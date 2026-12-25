@@ -7,6 +7,10 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
 import { createHash, pbkdf2Sync } from "node:crypto";
+// Gerçek saat; cmsPurge dakikasına (UTC 0–4) denk gelirse aynı saatin 5. dakikasına ileri alınır (≤ 5 dk; geri almak az önce
+// açılan yazıyı vakti gelmemiş yapar). Temizlik o dakikada tik bütçesinden 1 D1 alır; bütçe sınırındaki testlerde (e-posta adımı)
+// duvar saatine bağlı kararsızlık yapıyordu (25.12).
+const purgeDisi = () => { const t = Date.now(), m = Math.floor(t / 60000) % 60; return m < 5 ? t - (t % 60000) + (5 - m) * 60000 : t; };
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -936,7 +940,7 @@ test("bildirim: üretilemeyen yazıda hata e-postası (hak iade metni); gönderi
   const s = (await connect(call)).body.site;
   await call("POST", `/app/cms/${s.id}/run`, { body: { rid: RID } });
   const sent = [];
-  const out = await cmsTick(env, async () => LLM_FAIL(), { log: () => {}, mail: async (e, m) => { sent.push(m); throw new Error("smtp"); } });
+  const out = await cmsTick(env, async () => LLM_FAIL(), { log: () => {}, now: purgeDisi, mail: async (e, m) => { sent.push(m); throw new Error("smtp"); } });
   assert.equal(out.produce_failed, 1, JSON.stringify(out));
   assert.equal(sent.length, 1);
   assert.match(sent[0].subject, /üretilemedi/);
@@ -949,7 +953,7 @@ test("bildirim: üretilemeyen yazıda hata e-postası (hak iade metni); gönderi
   db.prepare("UPDATE gen_usage SET n = 0 WHERE kind = 'cm' OR kind = 'cu'").run();
   assert.equal((await call("POST", `/app/cms/${s.id}/run`, { body: { rid: RID2 } })).status, 200);
   const { sent: sent2, mail } = mailSpy();
-  const out2 = await cmsTick(env, async () => LLM_FAIL(), { log: () => {}, mail });
+  const out2 = await cmsTick(env, async () => LLM_FAIL(), { log: () => {}, now: purgeDisi, mail });
   assert.equal(out2.mailed, 1, JSON.stringify(out2));
   assert.equal(sent2.length, 1);
   assert.equal(ne(), 1);
@@ -977,7 +981,7 @@ test("önden hazırlama: yuvadan 3 saat önce üretilir, yuvaya dek bekler, 'yaz
   const slot = onCal(db, s.id, Date.now() + 3 * 3600e3); // 3–4 saat sonra
   const { sent, mail } = mailSpy();
   // tik bütçesi: zamanlama turları üretimi bir sonraki tike (cron'da bir dakika sonra) bırakabilir
-  const tick2 = async () => { const a = await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail }), b = await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail });
+  const tick2 = async () => { const a = await cmsTick(env, async () => LLM_OK(), { log: () => {}, now: purgeDisi, mail }), b = await cmsTick(env, async () => LLM_OK(), { log: () => {}, now: purgeDisi, mail });
     return Object.fromEntries(Object.keys(a).map(k => [k, a[k] + b[k]])); };
   const out = await tick2();
   assert.deepEqual([out.scheduled, out.produced, out.pushed], [1, 1, 0], JSON.stringify(out));
@@ -1621,14 +1625,14 @@ test("cron5 boşta yoklaması: aday yoksa tik tek ifade (temizlik, iptal, gönde
   const { db, env, call } = setup();
   // 1) hiç site yok
   let c = sayanEnv(env);
-  let out = await cmsTick(c.env, NO_NET, { log: () => {}, now: () => Date.now() });
+  let out = await cmsTick(c.env, NO_NET, { log: () => {}, now: purgeDisi });
   assert.deepEqual(c.sql, [CMS_IDLE_SQL]);
   assert.equal(out.scheduled + out.produced + out.pushed + out.stale + out.cancelled, 0);
   // 2) bağlı site, sıradaki yuva gelecekte (önden hazırlık 0 sa): yine tek ifade
   const s = (await connect(call)).body.site;
   db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '+2 days') WHERE id = ?").run(s.id);
   c = sayanEnv(env);
-  await cmsTick(c.env, NO_NET, { log: () => {} });
+  await cmsTick(c.env, NO_NET, { log: () => {}, now: purgeDisi });
   assert.deepEqual(c.sql, [CMS_IDLE_SQL]);
   // 3) duraklatılmış sitede hazır yazı (send_now yok): gönderim adayı değil → tek ifade; send_now = 1 olunca gönderilir
   const r = await pushReq(call, s.id, PUSH_BODY());
@@ -1636,24 +1640,24 @@ test("cron5 boşta yoklaması: aday yoksa tik tek ifade (temizlik, iptal, gönde
   db.prepare("UPDATE cms_sites SET state = 'duraklatildi' WHERE id = ?").run(s.id);
   db.prepare("UPDATE cms_posts SET send_now = 0 WHERE id = ?").run(r.body.post.id);
   c = sayanEnv(env);
-  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: purgeDisi });
   assert.deepEqual([c.sql, out.pushed, pushes], [[CMS_IDLE_SQL], 0, 0]);
   db.prepare("UPDATE cms_posts SET send_now = 1 WHERE id = ?").run(r.body.post.id);
   c = sayanEnv(env);
-  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: purgeDisi });
   assert.deepEqual([out.pushed, pushes], [1, 1], JSON.stringify(out));
   assert.equal(c.sql[0], CMS_IDLE_SQL);
   assert.ok(c.sql.some(q => q.includes("SET state = 'gonderiliyor'")), "gönderim sorgusu çalıştı");
   assert.ok(!c.sql.some(q => q.includes("last_error = 'unknown_result'")), "temizlik adayı yok: sorgusu yok");
   // 4) kirası dolmuş gönderim (g): temizlik çalışır, yazı basarisiz/unknown_result
   db.prepare("UPDATE cms_posts SET state = 'gonderiliyor', lease_until = '2000-01-01 00:00:00' WHERE id = ?").run(r.body.post.id);
-  out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: purgeDisi });
   assert.equal(out.stale, 1);
   assert.deepEqual({ ...db.prepare("SELECT state, last_error FROM cms_posts WHERE id = ?").get(r.body.post.id) }, { state: "basarisiz", last_error: "unknown_result" });
   // 5) vakti gelen site (s): zamanlama + aynı tikte üretim (yoklamada üretim adayı yoktu; cron'daki gibi 49 D1)
   db.prepare("UPDATE cms_sites SET state = 'aktif', next_run_at = datetime('now', '-1 minutes') WHERE id = ?").run(s.id);
   c = sayanEnv(env);
-  out = await cmsTick(c.env, async () => LLM_OK(), { log: () => {}, d1: 49, sub: 48 });
+  out = await cmsTick(c.env, async () => LLM_OK(), { log: () => {}, d1: 49, sub: 48, now: purgeDisi });
   assert.deepEqual([out.scheduled, out.produced], [1, 1], JSON.stringify(out));
 });
 
@@ -1670,13 +1674,13 @@ test("cron5 boşta yoklaması: atlanan adım bütçeden bugünkü payını düş
   // bütçe: yoklama 1 + atlanan temizlik 1 + iptal 1 + gönderim 5 (sorgusuz da düşülür) + zamanlama 2 × 9 = 26; kalan 4, üretim (11) bu tike sığmaz
   db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '-1 minutes') WHERE id = ?").run(s.id);
   assert.equal(CMS_IDLE_MIN_D1, 30);
-  let out = await cmsTick(env, async () => LLM_OK(), { log: () => {}, d1: CMS_IDLE_MIN_D1 });
+  let out = await cmsTick(env, async () => LLM_OK(), { log: () => {}, d1: CMS_IDLE_MIN_D1, now: purgeDisi });
   assert.deepEqual([out.scheduled, out.produced], [1, 0], JSON.stringify(out));
-  out = await cmsTick(env, async () => LLM_OK(), { log: () => {} });
+  out = await cmsTick(env, async () => LLM_OK(), { log: () => {}, now: purgeDisi });
   assert.equal(out.produced, 1, JSON.stringify(out));
   // tablolar yok: sessizce boş sonuç
   const yok = setup(freshDb({ cms: false }));
-  const o = await cmsTick(yok.env, NO_NET, { log: () => assert.fail("log yok") });
+  const o = await cmsTick(yok.env, NO_NET, { log: () => assert.fail("log yok"), now: purgeDisi });
   assert.equal(Object.values(o).reduce((a, b) => a + b, 0), 0);
   // dakika 0–4: 90 günlük temizlik yoklamadan bağımsız çalışır
   const c2 = sayanEnv(env);
