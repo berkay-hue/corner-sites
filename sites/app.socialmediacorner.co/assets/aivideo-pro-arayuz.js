@@ -140,7 +140,7 @@
    vpux35a inceleme 2 (?v=p60): plan kuyrukta yazılırken (surucu.durum().kuyruk, adım 'yonet') "İptal et" onayı işin durduğunu söylemez:
    "Beklemeyi bırakıyor musun?" — plan sunucuda sürer, bitince Projeler'de durur, o sürede yeni Pro video başlamaz (tek açık iş kilidi);
    tehlike tonu yok, onaydan sonraki bilgi satırı da buna göre. Kuyruk dışında metinler ve ton aynen.
-   vpux32d (?v=p61; YOL §6 D1, vpux32c PR "Sonraki iş"): (1) sonuç Ayrıntılar'ında "Kaynaklar" — proje.kaynaklar'ın adı + dış bağlantı (yeni
+   vpux32d (?v=p62; YOL §6 D1, vpux32c PR "Sonraki iş"): (1) sonuç Ayrıntılar'ında "Kaynaklar" — proje.kaynaklar'ın adı + dış bağlantı (yeni
    sekme, rel noopener noreferrer, yalnız https; URL metin olarak görünmez), altında olgu cümlesi; Metni düzelt ile rakamı silinen kaynak
    süzülür (kaynaklar()). (2) önizlemenin altında, sesin altında kit ck-onay "Videoya “Yapay zekâ verisidir” notu ekle" (varsayılan kapalı;
    seçim iş başına bu tarayıcıda, smc-vp-yz; revize/tekrar kaynağın seçimini alır): açıkken not kapanış sahnesinde küçük hap olarak
@@ -243,13 +243,13 @@
       dnt_oyun: 'Videonun açılışı bir seçim oyunu gibi yazılmıştı; konu odaklı videoda konu doğrudan anlatılır.',
       dnt_uydurma_oran: 'Planda kaynağını gösteremediğimiz bir oran vardı; kaynaksız oranı videoya koymuyoruz.',
       dnt_uydurma_rakam: 'Planda kaynağını gösteremediğimiz bir rakam vardı; kaynaksız rakamı videoya koymuyoruz.',
-      dnt_uydurma_ikisi: 'Planda kaynağını gösteremediğimiz oran ve rakamlar vardı; kaynaksız rakamı videoya koymuyoruz.',
+      dnt_uydurma_ikisi: 'Planda kaynağını gösteremediğimiz oran ve rakamlar vardı; kaynaksız rakamları videoya koymuyoruz.',
       dntBaslikRakam: 'Video planında kaynaksız bir rakam vardı',
-      dntRakamEk: 'Ücretsiz yeniden denemede rakamlar yalnız kaynağı varsa yazılır; yoksa “çoğu ekip” gibi bir ifade kullanılır.',
+      dntRakamEk: 'Ücretsiz yeniden denemede kaynağı olmayan rakam yerine “çoğu ekip” gibi bir ifade istenir; istemindeki rakamlar kullanılabilir.',
       dntFormRakam: 'İstemini düzenleyip yeniden başlatabilirsin', dntFormRakamMetin: 'Videoda geçmesini istediğin bir rakam varsa istemine kendin yaz; istemdeki rakamlar kullanılabilir.',
       aKaynak: 'Kaynaklar', kaynakYeni: ' (yeni sekmede açılır)', kaynakAd: 'Kaynak {n}',
       yzEtiket: 'Videoya “Yapay zekâ verisidir” notu ekle', yzYardim: 'Not, kapanış sahnesinde küçük yazıyla görünür.', yzNot: 'Yapay zekâ verisidir',
-      yzAcildi: 'Not eklendi; önizleme kapanış sahnesini gösteriyor.', yzKapandi: 'Not kaldırıldı.', yzDegisti: 'Not değişti; video yeniden hazırlanacak.',
+      yzAcildi: 'Not eklendi; önizleme kapanış sahnesini gösteriyor.', yzAcildiSonra: 'Not eklendi; kapanış sahnesinde görünecek.', yzKapandi: 'Not kaldırıldı.', yzDegisti: 'Not değişti; video yeniden hazırlanacak.',
       yzDegistiKart: 'Not değişti; video yeniden hazırlanacak. Paylaşım kartı kapandı: “Paylaş veya planla” ile yeniden aç, yazdığın açıklama yerinde.',
       yzPaylasimSurer: 'Paylaşım gönderiliyor; bitince notu değiştirebilirsin.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
@@ -384,11 +384,11 @@
       dnt_uydurma_rakam: 'The plan had a number we couldn’t back with a source; we don’t put unsourced figures in a video.',
       dnt_uydurma_ikisi: 'The plan had percentages and numbers we couldn’t back with a source; we don’t put unsourced figures in a video.',
       dntBaslikRakam: 'The video plan had an unsourced figure',
-      dntRakamEk: 'On the free retry, figures are only written when they have a source; otherwise it uses wording like “most teams”.',
+      dntRakamEk: 'On the free retry, we ask for wording like “most teams” instead of figures without a source; figures in your prompt can be used.',
       dntFormRakam: 'Edit your prompt and start again', dntFormRakamMetin: 'If you want a figure in the video, write it in your prompt yourself; figures in your prompt can be used.',
       aKaynak: 'Sources', kaynakYeni: ' (opens in a new tab)', kaynakAd: 'Source {n}',
       yzEtiket: 'Add an “AI-generated data” note to the video', yzYardim: 'The note appears in small type on the closing scene.', yzNot: 'AI-generated data',
-      yzAcildi: 'Note added; the preview shows the closing scene.', yzKapandi: 'Note removed.', yzDegisti: 'The note changed; the video will be prepared again.',
+      yzAcildi: 'Note added; the preview shows the closing scene.', yzAcildiSonra: 'Note added; it’ll show on the closing scene.', yzKapandi: 'Note removed.', yzDegisti: 'The note changed; the video will be prepared again.',
       yzDegistiKart: 'The note changed; the video will be prepared again. The share card closed: open it again with “Share or schedule”, your caption is kept.',
       yzPaylasimSurer: 'Your post is being sent; you can change the note once it’s done.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', duzenlendi: 'Edited',
@@ -487,7 +487,9 @@
      (aivideo-pro-olgu.js kaynakKur). Gösterilen: yalnız https bağlantısı (kimlik bilgisiz, ≤ 2048), ad kaynak_ad (boşsa "Kaynak n"); URL
      metin olarak hiç görünmez. Metni Düzelt (/pro/metin) ile rakamı videodan silinen kaynak süzülür: olgunun sayısı (ve metnindeki 10'dan
      büyük, yıl olmayan sayılar; sunucu olguSayilari) görünür metinde (başlık, sahne metinleri, seçenek etiketleri, kapanış) geçmeli; sıra
-     bağlamındaki 1…madde sayısı sayılmaz (sunucu kaynakKur ile aynı kural; seslendirme videoda duyulmadığı için sayılmaz). En çok 8. */
+     bağlamındaki 1…madde sayısı sayılmaz. Sayı okuma sunucu metinSayilari ile aynı (saat, noktalı saat, 7/24, oran; yıl kuralında "2000
+     müşteri" / "1999 TL" yıl değil). Tek fark: sunucu kaynakKur seslendirmeyi de tarar; Viral Pro'da seslendirme ne duyulur ne görünür,
+     bu yüzden yalnız seslendirmede geçen rakamın kaynağı gösterilmez (bilinçli; test). En çok 8. */
   const KAYNAK_MAX = 8, KAYNAK_URL_MAX = 2048;
   function httpsAdres(u) {
     if (typeof u !== 'string' || !u || u.length > KAYNAK_URL_MAX || typeof URL !== 'function') return '';
@@ -497,7 +499,18 @@
   }
   const SAAT_RE = /(?<![\p{L}\d])\d{1,2}:\d{2}(?!\d)/gu;
   const SABIT_RE = /(?<![\p{L}\d])(?:7\/24|24\/7|1:1|80\/20|1[- ]on[- ]1)(?![\d\p{L}])/giu;
+  const NOKTA_SAAT_RE = /(?<![\p{L}\d.,%])(\d{1,2})\.(\d{2})(?![\d.,])/gu;
+  const SAAT_ON_RE = /(?:\b(?:saat|sabah|öğle|ogle|öğleden sonra|akşam|aksam|gece|at|by|until|from)\s*|\d{1,2}[.:]\d{2}\s*[-–—]\s*)$/iu;
+  const SAAT_ARD_RE = /^(?:['’](?:d[ae]|t[ae]|d[ae]n|t[ae]n|y?[ae]|e kadar|a kadar)(?!\p{L})|\s+(?:d[ae]|t[ae])(?!\p{L})|\s*(?:am|pm|a\.m\.|p\.m\.)(?!\p{L})|\s*[-–—]\s*\d{1,2}[.:]\d{2}(?!\d))/iu;
+  function noktaSaat(t) {   // Türkçe "10.00'da", "saat 09.30": saat, sayı değil (sunucuyla aynı)
+    if (t.indexOf('.') < 0) return t;
+    return t.replace(NOKTA_SAAT_RE, (m, sa, dk, i) => (Number(sa) <= 23 && Number(dk) <= 59
+      && (SAAT_ON_RE.test(t.slice(Math.max(0, i - 24), i)) || SAAT_ARD_RE.test(t.slice(i + m.length, i + m.length + 12))) ? ' '.repeat(m.length) : m));
+  }
   const SAYI_RE = /(?<![\p{L}\d.,])\d+(?:[.,]\d+)*/gu;
+  const ORAN_ON_RE = /(?:%|\b[yY][üu]zde|\bYÜZDE)\s*$/u, ORAN_ARD_RE = /^\s*(?:%|percent\b|per cent\b|pct\b)/iu;
+  const YIL_DEGIL_ARD_RE = /^\s*(?:TL|₺|USD|EUR|GBP|\$|€|£|lira|dolar|euro|bin(?!\p{L})|milyon|milyar|k(?!\p{L})|x(?!\p{L})|adet|kişi|kisi|müşteri|musteri|firma|şirket|sirket|çalışan|calisan|kullanıcı|kullanici|takipçi|takipci|lead|people|users?(?!\p{L})|customers?|clients?|companies|firms|employees|followers|leads?(?!\p{L})|dk(?!\p{L})|dakika|saniye|sn(?!\p{L})|gün|gun(?!\p{L})|hafta|ay(?!\p{L})|minutes?|hours?|days?|weeks?|months?|seconds?|km|kg)/iu;
+  const YIL_DEGIL_ON_RE = /(?:[$€£₺]|\b(?:TL|USD|EUR))\s*$/u;
   const SIRA_ON_RE = /(?:#|\b(?:ad[ıi]m|madde|step|tip|no\.?))\s*$/iu;
   const SIRA_ARD_RE = /^(?:[.)](?!\d)|\/\d|['’]?(?:inci|[ıi]nc[ıi]|uncu|üncü|nc[ıiuü]|st|nd|rd|th)(?!\p{L}))/iu;
   const sayiAnahtar = n => String(Math.round(n * 1e6) / 1e6);
@@ -511,12 +524,14 @@
   }
   function metinSayilari(s) {
     if (typeof s !== 'string' || !/\d/.test(s)) return [];
-    const t = s.replace(SAAT_RE, ' ').replace(SABIT_RE, ' '), l = [];
+    const t = noktaSaat(s.replace(SAAT_RE, ' ').replace(SABIT_RE, ' ')), l = [];
     for (const m of t.matchAll(SAYI_RE)) {
       const d = sayiYorum(m[0]);
       if (!d.length) continue;
       const on = t.slice(Math.max(0, m.index - 8), m.index), ard = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
-      l.push({ d, sira: SIRA_ON_RE.test(on) || SIRA_ARD_RE.test(ard) || t.trim() === m[0], yil: d.length === 1 && /^(?:19|20)\d\d$/.test(m[0]) });
+      const oran = ORAN_ON_RE.test(on) || ORAN_ARD_RE.test(ard);
+      l.push({ d, sira: SIRA_ON_RE.test(on) || SIRA_ARD_RE.test(ard) || t.trim() === m[0],
+        yil: !oran && d.length === 1 && /^(?:19|20)\d\d$/.test(m[0]) && !YIL_DEGIL_ARD_RE.test(ard) && !YIL_DEGIL_ON_RE.test(on) });
       if (l.length >= 64) break;
     }
     return l;
@@ -2277,6 +2292,8 @@
       }
       yzYaz(depoY, r.is_id, acik);
       const O = oniz;
+      /* inceleme 2: çalarken ciz() bir şey yapmaz (not son sahneye gelince görünür); durum o an gösterilmeyen sahneyi "gösteriyor" demez */
+      const gosterir = !!(O && O.Z && typeof O.ciz === 'function' && !(typeof O.caliyor === 'function' && O.caliyor()));
       if (O && O.Z) {
         O.Z.not = acik ? yzMetin(r) : '';
         if (typeof O.ciz === 'function') {
@@ -2286,7 +2303,7 @@
       }
       if (G && typeof G.kareSon === 'function') G.kareSon();
       const b = hazirBirak(dis, yk);
-      durumYaz(dis.durumP, b.vardi ? (b.kartVardi ? M.yzDegistiKart : M.yzDegisti) : acik ? M.yzAcildi : M.yzKapandi);
+      durumYaz(dis.durumP, b.vardi ? (b.kartVardi ? M.yzDegistiKart : M.yzDegisti) : acik ? (gosterir ? M.yzAcildi : M.yzAcildiSonra) : M.yzKapandi);
     }
     /* Müzik istendi ama videoda ses izi yok: tek cümle, indirme cümlesinden ÖNCE (inceleme 8: önemli bilgi başta okunur) */
     const sesNotu = s => (s && s.ses === 'muzik' && !s.sesVar ? M.sesEklenemedi : '');

@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p72" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p73" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -147,14 +147,14 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p50"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p51"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p10", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p34", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p6", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p6", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p61", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p62", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2468,8 +2468,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p50', VA = 'p61'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p72" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p51', VA = 'p62'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p73" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3859,14 +3859,14 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux32d ?v: vp-kapi V p34 / VC p50 / VA p61 / VK p10 / VJ p6 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p72; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux32d ?v: vp-kapi V p34 / VC p51 / VA p62 / VK p10 / VJ p6 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p73; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p34', VC = 'p50', VA = 'p61', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p34', VC = 'p51', VA = 'p62', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -5610,6 +5610,17 @@ test("vpux32d kaynaklar(): yalnız https (kimlik bilgisiz, ≤ 2048), rakamı g�
   // saat, 7/24 ve yıl kaynağı "kullanılmış" saymaz; 10.000 → 10000
   const s = K32(); s.baslik = "09:30'da 7/24 destek"; s.sahneler[2].metinler[1].metin = "10.000 müşteri"; s.kaynaklar = [{ metin: "m", sayi: 9, kaynak_url: "https://a.org/", kaynak_ad: "Saat" }, { metin: "m", sayi: 10000, kaynak_url: "https://b.org/", kaynak_ad: "Bin" }];
   assert.deepEqual(A.kaynaklar(s).map(k => k.ad), ["Bin"]);
+  // inceleme 1a: sayı okuma sunucuyla eş — "2000 müşteriye" yıl değil (olgu metnindeki 2000 kullanılmış sayılır), "1999 TL" yıl değil,
+  // noktalı saat ("saat 10.00'da") sayı değil; düzenlenmemiş projede istemci sunucunun yazdığı kaynağı düşürmez
+  const y = K32(); y.baslik = "2000 müşteriye ulaştık"; y.sahneler[2].metinler[1].metin = "Paket 1999 TL, toplantı saat 10.00'da";
+  y.kaynaklar = [{ metin: "Ajans 2000 müşteriye hizmet veriyor.", sayi: 35, kaynak_url: "https://m.org/", kaynak_ad: "Müşteri" },
+    { metin: "m", sayi: 1999, kaynak_url: "https://f.org/", kaynak_ad: "Fiyat" }, { metin: "m", sayi: 10, kaynak_url: "https://s.org/", kaynak_ad: "Saat" }];
+  assert.deepEqual(A.kaynaklar(y).map(k => k.ad), ["Müşteri", "Fiyat"]);
+  assert.deepEqual(A.kaynaklar(y).map(k => k.url), kaynakKur(y, y.kaynaklar).map(x => x.kaynak_url), "sunucu paritesi (yıl/saat kuralı)");
+  // inceleme 1b (bilinçli fark): yalnız seslendirmede geçen rakam videoda ne görünür ne duyulur; sunucu yazar, istemci göstermez
+  const v = K32(); v.baslik = "Alıcılar önce araştırıyor"; v.sahneler[2].metinler[1].metin = "Kısa"; v.sahneler[1].seslendirme = "Alıcıların yüzde 75'i önce araştırıyor.";
+  assert.deepEqual(kaynakKur(v, v.kaynaklar).map(x => x.kaynak_ad), ["Örnek Araştırma"], "sunucu seslendirmeyi tarar");
+  assert.deepEqual(A.kaynaklar(v), [], "istemci yalnız görünür metni tarar");
 });
 
 const V32 = (ek = {}) => ({ ...V217(), proje: K32(), ...ek });
@@ -5721,8 +5732,13 @@ test("vpux32d 'Yapay zekâ verisidir': sesin altında kit ck-onay, varsayılan k
     assert.ok(await bekleKos(() => E.yazi.some(z => z[2] === A.METIN.en.yzNot)), "çalarken son sahnede EN not " + lang);
     assert.equal(E.yazi.some(z => z[2] === A.METIN.tr.yzNot), false);
     assert.equal(birincilX(E.panel).length, 1, "tek amber " + lang);
+    // inceleme 2: çalarken kapatıp açınca durum "gösteriyor" demez (o an kapanış sahnesi gösterilmiyor), "görünecek" der
+    const ecb = yzKutu(E);
+    ecb.checked = false; degistir(ecb);
+    ecb.checked = true; degistir(ecb);
+    assert.ok(await bekleKos(() => parca(E).dp.textContent === M.yzAcildiSonra), "çalarken: görünecek " + lang + " " + parca(E).dp.textContent);
   }
-  for (const k of ["yzEtiket", "yzYardim", "yzNot", "yzAcildi", "yzKapandi", "yzDegisti", "yzDegistiKart", "yzPaylasimSurer"]) for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k], dil + " " + k);
+  for (const k of ["yzEtiket", "yzYardim", "yzNot", "yzAcildi", "yzAcildiSonra", "yzKapandi", "yzDegisti", "yzDegistiKart", "yzPaylasimSurer"]) for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k], dil + " " + k);
   assert.equal(A.METIN.tr.yzNot, "Yapay zekâ verisidir"); assert.equal(A.METIN.en.yzNot, "AI-generated data");
 });
 

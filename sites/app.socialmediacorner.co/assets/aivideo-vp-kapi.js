@@ -153,10 +153,12 @@
   LLM hatası NDJSON yolundaki hata ekranıyla, durum().kuyruk), VA p59→p60 (kuyruktaki planın iptal onayı "Beklemeyi bırak"). Dalın ara
   sürümleri (p70, V p33) yayınlanmadı.
   vpux32d (p71→p72): VA p60→p61 (sonuç Ayrıntılar'ında "Kaynaklar", "Yapay zekâ verisidir" notu, kaynaksız rakam taslağı insan diliyle),
-  VC p49→p50 (kaynak listesi ve not onayı); V aynı. */
+  VC p49→p50 (kaynak listesi ve not onayı); V aynı.
+  vpux32d inceleme (p72→p73): VA p61→p62 (kaynak sayı okuma sunucuyla eş: yıl/saat/oran; çalarken not durumu "görünecek"; rakam metinleri),
+  VC p50→p51 (son sürüm artışı); V aynı. */
 (function (w, d) {
   'use strict';
-  var V = 'p34', VC = 'p50', VA = 'p61', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p34', VC = 'p51', VA = 'p62', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
