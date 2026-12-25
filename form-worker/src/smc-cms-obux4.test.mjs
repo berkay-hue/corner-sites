@@ -7,8 +7,8 @@
 //    Sıradaki yazılar'daki var olan hataMetni('quota') uyarısına bağlı; tık istek atmaz.
 // 3) E5.2: 429 daily_limit {reset_at} → düğme reset_at'a kadar pasif, neden kartta (var olan HATA.daily_limit), yeniden yüklemede de
 //    (sessionStorage) pasif; ikinci tık istek atmaz; reset_at yok/bozuksa İstanbul gece yarısı.
-// 4) N3: site "hata" + SITE_FATAL (auth/forbidden) → "Şimdi paylaş" pasif + "Şimdi paylaşmak için önce bağlantıyı düzelt."; tık onay açmaz, istek atmaz.
-//    Onay ek metni duraklatılmış ile hatalı siteyi ayırır.
+// 4) N3: site "hata" + SITE_FATAL (auth/forbidden) → "Şimdi paylaş" çizilmez (kit aria-disabled tıkını durdurur, .rw-a pasif görünümü siler),
+//    yerinde neden "Şimdi paylaşmak için önce bağlantıyı düzelt."; istek ve onay yolu yok. Onay ek metni duraklatılmış ile hatalı siteyi ayırır.
 // 5) A4.7: unknown_result satırında "Yeniden gönder" kit onayı açar (iptal "Vazgeç", odak kitte Vazgeç'te); Vazgeç → POST yok, onay → tek POST.
 //    Öteki başarısızlarda onay yok. Kit yoksa satır içi onay (ilk tık göndermez).
 // 6) E5.1: "Şimdi bir yazı yaz" sonuç notu kipe göre; "Hazırlanan ve gönderilen yazılar listesinde görünür" yok.
@@ -53,8 +53,9 @@ class Dugum {
   get classList() { const s = this; return { contains: (c) => s.className.split(/\s+/).includes(c), toggle() {}, 0: s.className.split(/\s+/)[0] }; }
   tumu(f, out = []) { for (const c of this.childNodes) { if (c.tagName !== "#text") { if (f(c)) out.push(c); c.tumu(f, out); } } return out; }
   sinifli(...k) { return this.tumu((e) => k.every((x) => e.className.split(/\s+/).includes(x))); }
-  /* yalnız ".sinif" seçicisi (yenidenGonder: li.querySelector('.bildirim')) */
-  querySelector(sec) { const m = /^\.([\w-]+)$/.exec(sec); return m ? this.sinifli(m[1])[0] || null : null; }
+  /* yalnız ".sinif" ve '[ad="değer"]' seçicileri (yenidenGonder: li.querySelector('.bildirim'); tekrarGit: [data-yazi="…"], [data-eylem="tekrar"]) */
+  querySelector(sec) { const m = /^\.([\w-]+)$/.exec(sec); if (m) return this.sinifli(m[1])[0] || null;
+    const a = /^\[([\w-]+)="([^"]*)"\]$/.exec(sec); return a ? this.tumu((e) => e.getAttribute(a[1]) === a[2])[0] || null : null; }
   dugme(re) { return this.tumu((e) => e.tagName === "BUTTON" && re.test(e.textContent))[0] || null; }
 }
 const DURUM = new Dugum("p"); /* #cms-durum (sayfanın kalıcı durum satırı) */
@@ -68,7 +69,7 @@ function yukle({ en = false, t0 = T0, oturum = null, onay = null, kit = true } =
   const ctx = { document, window, crypto: globalThis.crypto, Intl, Date: sahteDate(t0), URL, Math, JSON, Promise, console, setTimeout: (f, ms) => { zaman.push({ f, ms }); return zaman.length; }, clearTimeout: () => {} };
   vm.runInNewContext(GOVDE + "\n;this.kur=function(v){veri=v;hataYardim={}};", ctx);
   ctx.istekler = []; ctx.yanit = () => ({ _s: 200, ok: true });
-  ctx.api = { istek: (yol, yontem, govde) => { ctx.istekler.push(yontem + " " + yol); return Promise.resolve(ctx.yanit(yol, yontem, govde)); }, bosMu: () => false, mesgul: () => () => {}, genelHata() {} };
+  ctx.api = { istek: (yol, yontem, govde) => { ctx.istekler.push(yontem + " " + yol); return Promise.resolve(ctx.yanit(yol, yontem, govde)); }, bosMu: (b) => b.getAttribute("aria-busy") === "true" || b.getAttribute("aria-disabled") === "true", mesgul: () => () => {}, genelHata() {} };
   ctx.onaylar = [];
   if (kit) { window.ck = { onayla() {} }; window.ckOdak = { onayDialog: (o) => { ctx.onaylar.push(o); return Promise.resolve(onay ? onay(o) : false); } }; }
   ctx.zaman = zaman; ctx.depo = depo;
@@ -260,6 +261,18 @@ test("3 E5.2: daily_limit → düğme reset_at'a kadar pasif, neden kartta (HATA
   assert.equal(yazDugme(c3.siteKart(site())).getAttribute("aria-disabled"), null);
   /* reset_at yok / bozuk / geçmiş → sıradaki İstanbul gece yarısı; çok uzak → gece yarısı */
   for (const v of [undefined, "x", new Date(T0 - SA).toISOString(), new Date(T0 + 5 * GUN).toISOString()]) assert.equal(c.gunSonu(v), reset, String(v));
+  /* odak kartta pasif düğmeye döndüyse aynı cümle sayfa duyurusuyla ikinci kez okunmaz; odak kart dışındaysa duyurulur */
+  for (const [odakta, bek] of [[true, ""], [false, "Bu site için bugünkü elle yazı hakkını kullandın (günde 1). Yarın yeniden deneyebilirsin; planlı yazılar takvimine göre sürer."]]) {
+    const o4 = yukle({ oturum: new Map() });
+    hazirla(o4, [site()], []);
+    o4.K = { not: new Dugum("div") };
+    const kart = o4.siteKart(site()), pb = yazDugme(kart); pb.setAttribute("aria-disabled", "true");
+    o4.kartBul = () => kart; o4.document.activeElement = odakta ? pb : null;
+    o4.yanit = c.yanit; DURUM.textContent = "";
+    o4.simdiYaz(site(), new Dugum("button")); await bosalt();
+    for (const z of o4.zaman.filter((x) => x.ms <= 50)) z.f();
+    assert.equal(DURUM.textContent, bek, "odakta=" + odakta);
+  }
   /* EN */
   const e = yukle({ en: true, oturum: new Map(oturum) });
   hazirla(e, [site()], []);
@@ -269,22 +282,18 @@ test("3 E5.2: daily_limit → düğme reset_at'a kadar pasif, neden kartta (HATA
 
 /* ---- 4) N3 ---- */
 const paylas = (li) => li.dugme(/^(Şimdi paylaş|Publish now)$/);
-test("4 N3: hatalı (auth/forbidden) sitede 'Şimdi paylaş' pasif + neden 'önce bağlantıyı düzelt'; tık onay açmaz, istek atmaz; onay ek metni durumu ayırır", async () => {
+test("4 N3: hatalı (auth/forbidden) sitede 'Şimdi paylaş' çizilmez, yerinde neden 'önce bağlantıyı düzelt'; istek/onay yolu yok; onay ek metni durumu ayırır", async () => {
   for (const kod of ["auth", "forbidden"]) for (const en of [false, true]) {
     const c = yukle({ en, onay: () => true });
     const s = site({ state: "hata", last_error: kod }), p = yazi({ id: 72, publish_at: sql(T1) });
     hazirla(c, [s], [p]);
-    const li = c.yakinOge(p), b = paylas(li);
-    assert.equal(b.getAttribute("aria-disabled"), "true", kod);
-    const n = li.tumu((x) => x.getAttribute("id") === b.getAttribute("aria-describedby"));
-    assert.equal(n.length, 1);
-    assert.equal(n[0].textContent, en ? "Fix the connection first to publish now." : "Şimdi paylaşmak için önce bağlantıyı düzelt.");
-    b.tikla(); await bosalt();
-    assert.equal(c.onaylar.length, 0, "onay açılmaz");
-    assert.deepEqual(c.istekler, [], "istek yok");
-    assert.equal(li.sinifli("bildirim")[0].textContent, en ? "This post can’t be sent until the connection is fixed; the site card above shows the problem." : "Bağlantı düzelmeden bu yazı gönderilemez; sorun yukarıdaki site kartında yazıyor.", "tık geri bildirimi");
-    /* öteki eylemler (Önizle, Ertele, Atla) açık */
-    assert.equal(li.dugme(/^(Atla|Skip)$/).getAttribute("aria-disabled"), null);
+    const li = c.yakinOge(p);
+    assert.equal(paylas(li), null, kod + ": tepki vermeyen düğme çizilmez");
+    const n = li.sinifli("ipucu");
+    assert.deepEqual(n.map((x) => x.textContent), [en ? "Fix the connection first to publish now." : "Şimdi paylaşmak için önce bağlantıyı düzelt."]);
+    /* öteki eylemler (Önizle, Düzenle, Ertele, Atla) açık ve tıklanır */
+    for (const re of [/^(Önizle|Preview)$/, /^(Düzenle|Edit)$/, /^(Ertele|Reschedule)$/, /^(Atla|Skip)$/]) assert.equal(li.dugme(re).getAttribute("aria-disabled"), null, String(re));
+    assert.deepEqual([c.onaylar.length, c.istekler], [0, []]);
   }
   /* etkin, duraklatılmış ve geçici hatalı sitede açık; onay ek metni ayrı */
   const c = yukle({ onay: () => false });
@@ -340,8 +349,33 @@ test("5 A4.7: unknown_result → 'Yeniden gönder' kit onayı (Vazgeç; POST yok
   sat.dugme(/^Yeniden gönder$/).tikla(); await bosalt();
   assert.deepEqual(y.istekler, []);
   assert.match(sat.sinifli("bildirim")[0].textContent, /^Sitende bu yazı yoksa yeniden gönder\. Varsa çift yazı oluşur\./);
+  const yb = sat.dugme(/^Yeniden gönder$/); yb.odak = false;
   sat.dugme(/^Sitede kontrol ettim, gönder$/).tikla(); await bosalt();
   assert.deepEqual(y.istekler, ["POST /app/cmsposts/68/retry"]);
+  assert.equal(yb.odak, true, "onay düğmesi silinmeden önce odak Yeniden gönder'e döner");
+  /* onay açıkken liste yeniden çizilirse gönderim yeni satırdaki aynı düğmeyle yapılır (sessizce düşmez) */
+  let yeniB = null;
+  const r = yukle({ onay: () => { eski.isConnected = false; r.yazilarCiz0(); yeniB = r.K.yazilar.sinifli("cms-yazi")[0].dugme(/^Yeniden gönder$/); return true; } });
+  hazirla(r, [site()], [P[0]]);
+  r.yanit = c.yanit;
+  const eski = gecmis(r)[0].dugme(/^Yeniden gönder$/);
+  eski.tikla(); await bosalt(); await bosalt();
+  assert.ok(yeniB && yeniB !== eski);
+  assert.equal(yeniB.getAttribute("data-eylem"), "tekrar");
+  assert.equal(r.K.yazilar.sinifli("cms-yazi")[0].getAttribute("data-yazi"), "68");
+  assert.deepEqual(r.istekler, ["POST /app/cmsposts/68/retry"], "yeni düğmeyle tek POST");
+  /* yazının durumu değiştiyse (yeniden gönder yok) ya da yazı yoksa gönderilmez, var olan liste notu yazılır */
+  for (const [yeni, bek] of [[[{ ...P[0], state: "gonderildi", last_error: null }], "Yazının durumu değişti; liste yenilendi."], [[], null]]) {
+    const q = yukle({ onay: () => { eskiQ.isConnected = false; hazirla(q, [site()], yeni); q.yazilarCiz0(); return true; } });
+    hazirla(q, [site()], [P[0]]);
+    q.yanit = c.yanit; DURUM.textContent = "";
+    const eskiQ = gecmis(q)[0].dugme(/^Yeniden gönder$/);
+    eskiQ.tikla(); await bosalt(); await bosalt();
+    for (const z of q.zaman.filter((x) => x.ms <= 50)) z.f();
+    assert.deepEqual(q.istekler, [], "gönderim yok");
+    if (bek) assert.equal(q.K.yazilar.sinifli("cms-yazi")[0].sinifli("bildirim")[0].textContent, bek);
+    else assert.equal(DURUM.textContent, "Bu yazı artık yok; liste yenilendi.");
+  }
 });
 
 /* ---- 6) E5.1 ---- */
@@ -385,12 +419,12 @@ test("7 değişmeyenler: hak/kota dizeleri ve PRO_CAGRI aynen; B3 dizeleri eklen
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("?v: cms.js f20 TR + EN sayfada, eski f19 hiçbir HTML'de yok", () => {
+test("?v: cms.js f21 TR + EN sayfada, eski f19/f20 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f19"/, p); say += (h.match(/\/assets\/cms\.js\?v=f20"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f21"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f20" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f21" defer></script>'), p);
 });

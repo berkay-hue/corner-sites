@@ -979,8 +979,10 @@ function simdiYaz(s,b){
       if(tekrar)durumTazele(anahtar);
       yoklaBastan();return}
     var h=hataBilgi(j);if(!h){bitti();return}
-    /* obux4 E5.2: günlük elle hak bitti → düğme reset_at'a kadar pasif, neden kartta; aynı cümle kart notunda tekrar edilmez, sayfa duyurusuyla okunur */
-    if(h.k==='daily_limit'){elleYaz(anahtar,gunSonu(j.reset_at));bitti();kartNotu(anahtar,'');kartTaze(anahtar);duyur(h.m);return}
+    /* obux4 E5.2: günlük elle hak bitti → düğme reset_at'a kadar pasif, neden kartta; aynı cümle kart notunda tekrar edilmez.
+       Odak pasif düğmeye döndüyse neden onun açıklamasıyla okunur; değilse sayfa duyurusuyla (cümle iki kez okunmaz) */
+    if(h.k==='daily_limit'){elleYaz(anahtar,gunSonu(j.reset_at));bitti();kartNotu(anahtar,'');kartTaze(anahtar);
+      var kt=kartBul(anahtar),oa=d.activeElement;if(!(kt&&oa&&kt.contains(oa)&&oa.getAttribute('aria-disabled')==='true'))duyur(h.m);return}
     if(!TAZELE_HATA[h.k]){bitti();kartNotu(anahtar,h.m,'hata',h.bag);return}
     hataTazele(anahtar,h,bitti);
   });
@@ -1183,7 +1185,7 @@ function yazilarCiz0(){
   /* Faz 8 C8: satır ailesi (.rows/.rw); li yerine role=listitem, metin sütunu ≤80ch */
   var ul=el('div','cms-yazi-liste rows',null,{role:'list'});
   veri.posts.forEach(function(p){
-    var li=el('div','sheet cms-yazi rw',null,{role:'listitem'}),s=siteBul(p.cms_site_id),gd=gorunenDurum(p,s);
+    var li=el('div','sheet cms-yazi rw',null,{role:'listitem','data-yazi':String(p.id)}),s=siteBul(p.cms_site_id),gd=gorunenDurum(p,s);
     ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',str(p.title)||L('(başlıksız)','(untitled)')),rozetEl(gd)));
     var meta=[s?str(s.label||sitePlat(s)):'',tarihEtiket(p,gd)].filter(Boolean).join(' · ');
     if(meta)li.appendChild(el('p','ince rw-m',meta));
@@ -1196,7 +1198,7 @@ function yazilarCiz0(){
     if((p.state==='gonderildi'||p.state==='yayinlandi')&&str(p.title).trim()){var kq='?konu='+encodeURIComponent(uyarlaKonu(p));
       ey.appendChild(el('a','bag',L('LinkedIn\'e uyarla','Adapt for LinkedIn'),{href:(EN?'/en/':'/')+kq}));
       ey.appendChild(el('a','bag',L('Instagram\'a uyarla','Adapt for Instagram'),{href:(EN?'/en/visual':'/gorsel')+kq}))}
-    if(gd.tekrar){var rb=el('button','btn btn-cizgi btn-kucuk',L('Yeniden gönder','Send again'),{type:'button'});
+    if(gd.tekrar){var rb=el('button','btn btn-cizgi btn-kucuk',L('Yeniden gönder','Send again'),{type:'button','data-eylem':'tekrar'});
       /* obux4 A4.7: sonucu belirsiz gönderimde yazı sitede olabilir; yeniden göndermeden önce kit onayı (odak Vazgeç'te) */
       if(gd.kod==='belirsiz'){rb.setAttribute('aria-haspopup','dialog');rb.addEventListener('click',function(){if(!api.bosMu(rb))tekrarOnay(p,rb,li)})}
       else rb.addEventListener('click',function(){yenidenGonder(p,rb,li)});ey.appendChild(rb)}
@@ -1218,11 +1220,21 @@ function uyarlaKonu(p){
 function tekrarOnay(p,b,li){
   var o={baslik:L('Yazı yeniden gönderilsin mi?','Send this post again?'),metin:L('Sitende bu yazı yoksa yeniden gönder. Varsa çift yazı oluşur.','Only send it again if the post isn’t on your site. If it is, you’ll get a duplicate.'),tamam:L('Sitede kontrol ettim, gönder','I checked my site, send it')};
   var O=window.ckOdak;
-  if(O&&O.onayDialog&&window.ck&&window.ck.onayla){O.onayDialog({baslik:o.baslik,metin:o.metin,tamam:o.tamam,iptal:L('Vazgeç','Cancel'),donus:b}).then(function(ok){if(ok&&b.isConnected)yenidenGonder(p,b,li)});return}
+  if(O&&O.onayDialog&&window.ck&&window.ck.onayla){O.onayDialog({baslik:o.baslik,metin:o.metin,tamam:o.tamam,iptal:L('Vazgeç','Cancel'),donus:b}).then(function(ok){if(ok)tekrarGit(p,b,li)});return}
   /* kit yoksa satır içi onay: uyarı + ayrı onay düğmesi (ilk tık göndermez) */
   var sn=li.querySelector('.bildirim');if(!sn)return;not(sn,o.metin,'uyari');
-  var e=el('button','btn btn-cizgi btn-kucuk',o.tamam,{type:'button'});e.addEventListener('click',function(){not(sn,'');yenidenGonder(p,b,li)});
+  /* onay düğmesi notla birlikte silinir: odak önce Yeniden gönder'e döner (body'ye düşmez) */
+  var e=el('button','btn btn-cizgi btn-kucuk',o.tamam,{type:'button'});e.addEventListener('click',function(){if(b.isConnected)b.focus();not(sn,'');tekrarGit(p,b,li)});
   sn.appendChild(e);e.focus();
+}
+/* onay açıkken yoklama listeyi yeniden çizdiyse gönderim yeni satırdaki aynı düğmeyle yapılır; yazı artık yeniden gönderilecek
+   durumda değilse ya da yoksa sessizce düşmez, var olan liste notu yazılır */
+function tekrarGit(p,b,li){
+  if(b.isConnected){yenidenGonder(p,b,li);return}
+  var id=String(p.id),l2=K.yazilar&&K.yazilar.querySelector('[data-yazi="'+cssK(id)+'"]'),b2=l2&&l2.querySelector('[data-eylem="tekrar"]'),p2=veri.posts.filter(function(x){return String(x.id)===id})[0];
+  if(b2&&p2){var a=d.activeElement;if(!a||a===d.body||!a.isConnected)b2.focus();yenidenGonder(p2,b2,l2);return}
+  var m=l2?L('Yazının durumu değişti; liste yenilendi.','This post’s status changed; the list has been refreshed.'):L('Bu yazı artık yok; liste yenilendi.','This post no longer exists; the list has been refreshed.'),sn=l2&&l2.querySelector('.bildirim');
+  if(sn)not(sn,m,'uyari');else duyur(m);
 }
 function yenidenGonder(p,b,li){
   if(api.bosMu(b))return;
@@ -1282,13 +1294,12 @@ function yakinOge(p){
     dugme('Önizle','Preview',function(b){panelAc(b,function(pn){yakinOnizle(p,pn,sn)})});
     dugme('Düzenle','Edit',function(b){panelAc(b,function(pn){yakinDuzenle(p,pn,sn)})});
     dugme('Ertele','Reschedule',function(b){panelAc(b,function(pn){yakinErtele(p,pn,sn)})});
-    if(!p.send_now){var sb=dugme('Şimdi paylaş','Publish now',function(b){
-        /* satır düğmesi pasif görünümü taşımaz (.rw-a); tık istek atmaz, nedeni ve nerede düzeltileceğini satır notunda söyler */
-        if(b.getAttribute('aria-disabled')==='true'){not(sn,L('Bağlantı düzelmeden bu yazı gönderilemez; sorun yukarıdaki site kartında yazıyor.','This post can’t be sent until the connection is fixed; the site card above shows the problem.'),'uyari');return}
-        yakinOnay(b,yakinSimdiOnay(p,s),function(){yakinSimdiGit(p,b,sn)},function(){panelAc(b,function(pn){yakinSimdi(p,pn,sn,s)})})});
-      /* obux4 N3: anahtarı reddedilen ya da yetkisi olmayan sitede gönderim aynı hatayla düşer; düğme odaklanabilir pasif, nedeni satırda */
-      if(siteBozuk(s)){var nid=uid('neden');sb.setAttribute('aria-disabled','true');sb.removeAttribute('aria-expanded');dby(sb,nid,true);
-        neden=el('p','ipucu',L('Şimdi paylaşmak için önce bağlantıyı düzelt.','Fix the connection first to publish now.'),{id:nid})}}
+    /* obux4 N3: anahtarı reddedilen ya da yetkisi olmayan sitede gönderim aynı hatayla düşer. "Şimdi paylaş" çizilmez, yalnız nedeni yazılır:
+       kit aria-disabled düğmenin tıkını yakalama aşamasında durdurur, .rw-a satır kuralı da pasif görünümü siler (CSS değişmez);
+       çizilseydi öteki eylemlerle aynı görünen ve tepki vermeyen bir düğme olurdu */
+    if(!p.send_now){if(siteBozuk(s))neden=el('p','ipucu',L('Şimdi paylaşmak için önce bağlantıyı düzelt.','Fix the connection first to publish now.'));
+      else dugme('Şimdi paylaş','Publish now',function(b){
+        yakinOnay(b,yakinSimdiOnay(p,s),function(){yakinSimdiGit(p,b,sn)},function(){panelAc(b,function(pn){yakinSimdi(p,pn,sn,s)})})})}
   }
   if(!kilitli())dugme('Atla','Skip',function(b){yakinOnay(b,yakinAtlaOnay(p),function(){yakinAtlaGit(p,b,sn)},function(){panelAc(b,function(pn){yakinAtla(p,pn,sn)})})});
   ekle(li,ey,neden,panel,sn);
