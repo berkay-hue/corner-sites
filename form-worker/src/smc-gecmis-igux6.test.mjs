@@ -144,7 +144,8 @@ for (const dil of ["tr", "en"]) {
     /* igux8: meta tür adı tek sözlükten tam ad (raydaki adlar; padAd(x,true)) */
     assert.equal(r.satir("8").m.children[0].textContent, dil === "en" ? "Short video" : "Kısa video");
     assert.equal(r.satir("3").m.children[0].textContent, dil === "en" ? "Images & carousels" : "Görsel ve karusel");
-    assert.equal(r.satir("9").m.children[2].textContent, dil === "en" ? "Expires in 3 days" : "Silinmesine 3 gün");
+    /* kayıt 2 saat önce (saat(2)); takvim günüyle sayıldığı için gece yarısından sonraki ilk 2 saatte 2 gün kalır (#3 ile aynı kabul) */
+    assert.match(r.satir("9").m.children[2].textContent, dil === "en" ? /^Expires in [23] days$/ : /^Silinmesine [23] gün$/);
     assert.ok(!r.kok.hepsi().some((e) => sinif(e, "metin") || sinif(e, "kayit-ac") || e.tagName === "ARTICLE"), "eski satır içi gövde ve Tamamını göster yok");
   });
 }
