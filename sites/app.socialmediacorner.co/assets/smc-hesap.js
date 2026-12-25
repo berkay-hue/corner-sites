@@ -7,7 +7,7 @@
 var d=document,root=d.documentElement,body=d.body;
 var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Taslak geri alındı.":"Draft restored.","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Tür":"Type","Tür:":"Type:","Tümü":"All","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Bugün {s} silinir":"Expires today at {s}","Yarın {s} silinir":"Expires tomorrow at {s}","1 taslak bugün silinecek":"1 draft expires today","Tüm taslakları göster":"Show all drafts","Silinecekleri göster":"Show expiring drafts","Geçmiş’te göster":"Show in History","Yüklenen {m} taslağa göre. Daha eski taslaklarda başkaları da olabilir.":"Based on the {m} drafts loaded. Older drafts may include more.","Bugün silinecek taslak yok":"No drafts expire today","Yüklenen {m} taslakta bugün silinecek yok":"None of the {m} loaded drafts expire today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
 "Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
-"Bekleyenler":"Waiting on you","Onay bekliyor":"Awaiting approval","Başarısız":"Failed","İlgini bekliyor":"Needs your attention","Cevap bekliyor":"Awaiting reply","Yayın kuyruğu":"Publishing queue","Chatbot":"Chatbot","1 yayın başarısız":"1 post failed to publish","{n} yayın başarısız":"{n} posts failed to publish","1 gönderi ilgini bekliyor":"1 post needs your attention","{n} gönderi ilgini bekliyor":"{n} posts need your attention","Yayın kuyruğuna git":"Open publishing queue","Bekleyen işler alınamadı.":"Couldn’t load what’s waiting on you.","Yayın kuyruğu durumu alınamadı.":"Couldn’t load the publishing queue status.","Chatbot durumu alınamadı.":"Couldn’t load the chatbot status.","Viral Pro durumu alınamadı.":"Couldn’t load the Viral Pro status.","İzlenmeye hazır":"Ready to watch","Hazırlanıyor":"Preparing","{n} taslak bugün silinecek":"{n} drafts expire today",
+"Bekleyenler":"Waiting on you","Onay bekliyor":"Awaiting approval","Başarısız":"Failed","İlgini bekliyor":"Needs your attention","Cevap bekliyor":"Awaiting reply","Yayın kuyruğu":"Publishing queue","Chatbot":"Chatbot","1 yayın başarısız":"1 post failed to publish","{n} yayın başarısız":"{n} posts failed to publish","1 gönderi ilgini bekliyor":"1 post needs your attention","{n} gönderi ilgini bekliyor":"{n} posts need your attention","Yayın kuyruğuna git":"Open publishing queue","Bekleyen işler alınamadı.":"Couldn’t load what’s waiting on you.","Yayın kuyruğu durumu alınamadı.":"Couldn’t load the publishing queue status.","Chatbot durumu alınamadı.":"Couldn’t load the chatbot status.","Viral Pro durumu alınamadı.":"Couldn’t load the Viral Pro status.","Yayın kuyruğu ve Chatbot durumu alınamadı.":"Couldn’t load the publishing queue and chatbot status.","Yayın kuyruğu ve Viral Pro durumu alınamadı.":"Couldn’t load the publishing queue and Viral Pro status.","Chatbot ve Viral Pro durumu alınamadı.":"Couldn’t load the chatbot and Viral Pro status.","İzlenmeye hazır":"Ready to watch","Hazırlanıyor":"Preparing","{n} taslak bugün silinecek":"{n} drafts expire today",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
 "Bağlantılar ya da Panel sayfasında bu hesabın bağlantısını kaldır.":"Remove this account’s connection on the Connections or Panel page.",
@@ -1735,11 +1735,12 @@ function gbBekleY(jk){var oz=jk._s===200&&!jk.plan_required&&jk.ozet&&typeof jk.
 /* gbux8 inceleme B4: Sıradaki adım şeridi kuyruk yanıtı gelir gelmez beslenir (Chatbot ucu yavaşsa 3 sn'lik son sınırdan sonra şerit başarısız
    yayını bilmeden çizilip ikinci kez değişmesin); kart yine iki yanıtı bekleyip tek kez çizilir */
 function gbBekleYukle(b,bitir){if(!$('#gb-bekle')){gbBitti('bekle');gbAdimVeri('k',1);return}
-  var p;if(ORNEK)p=Promise.resolve(gbBekleOrnek());
+  var p,py=false;if(ORNEK)p=Promise.resolve(gbBekleOrnek());
   else{var pk=istek('/publish/jobs?ozet=1','GET');
     pk.then(function(jk){if(jk._s===401||!$('#gb-bekle'))return;GB_ADIM.y=gbBekleY(jk);gbAdimVeri('k',1)});
-    p=Promise.all([pk,istek('/gen/bot/konusmalar?ozet=yalniz','GET'),istek('/gen/aivideo/pro/liste','POST',{ozet:1})])}
-  p.then(function(r){if(bitir)bitir();GB_BEK={jk:r[0],jb:r[1]};gbBekleCiz(r[0],r[1],b,r[2]);
+    /* vpux38 inceleme B5: bu sekmede Pro'nun kapalı olduğu (404) biliniyorsa ve o andan sonra yeni Pro işi başlamadıysa uç yeniden sorulmaz */
+    py=avpYok();p=Promise.all([pk,istek('/gen/bot/konusmalar?ozet=yalniz','GET'),py?Promise.resolve({_s:404,error:'not_found'}):istek('/gen/aivideo/pro/liste','POST',{ozet:1})])}
+  p.then(function(r){if(bitir)bitir();if(!ORNEK&&!py&&r[2]&&r[2]._s===404)avpYokYaz();GB_BEK={jk:r[0],jb:r[1]};gbBekleCiz(r[0],r[1],b,r[2]);
     /* vpux38: kabuk bildirimi ilk özeti karttan alır (ikinci istek yok; kartta görünen iş toast'la yinelenmez) */
     if(!b)avpBildirim(r[2],gbBekleCanli)})}
 /* gbux8 inceleme B1: kart kalkınca odak görünen ilk başlığa (Başlarken kipinde boş kartlar ve ızgara display:none olabilir) */
@@ -1759,17 +1760,20 @@ function gbBekleSatir(jk,jb,jp){var sx=ORNEK&&MOCKHOST?'#ornek':'',satir=[],hk0=
   /* ozet'siz 200 (0034 öncesi göç) sessiz; 404/not_ready sessiz */
   else if(jb._s!==200&&!bolumYok(jb))hb0=jb;
   /* vpux38: Viral Pro (üçüncü kaynak). Pro kapalı kullanıcıda uç 404 verir: sessiz (gbux8 sözleşmesi). İki satır: izlenmeye hazır (sahibi henüz
-     açmadı) ve hazırlanıyor; ikisi de Viral Pro sekmesine götürür. Hak sayısı yazılmaz. */
+     açmadı) ve hazırlanıyor; ikisi de Viral Pro sekmesine götürür. Hak sayısı yazılmaz. İnceleme B3: 403 (e-postası doğrulanmamış) da sessiz —
+     Yeniden dene onu çözmez; doğrulama istemini sayfanın kendi akışı gösterir (bildirim dosyası da 403'te sessiz durur). */
   var po=gbBekleP(jp);
   if(po){var hp=yol('aivideo')+(dil==='en'?'?tab=viral-pro':'?sekme=viral-pro')+sx;
     [['İzlenmeye hazır',gbSay(po.hazir)],['Hazırlanıyor',gbSay(po.suruyor)]].forEach(function(x){if(x[1])satir.push({ad:x[0],m:'Viral Pro',n:x[1],href:hp,ik:'video'})})}
-  else if(jp&&jp._s!==200&&!bolumYok(jp))hp0=jp;
+  else if(jp&&jp._s!==200&&jp._s!==403&&!bolumYok(jp))hp0=jp;
   return {satir:satir,y:y,hata:[hk0,hb0,hp0].filter(Boolean),hk0:hk0,hb0:hb0}}
-function gbBekleCiz(jk,jb,b,jp){var k=$('#gb-bekle');if(!k)return;var gk=k.closest('.gb-kart')||k;
+function gbBekleCiz(jk,jb,b,jp,sessiz){var k=$('#gb-bekle');if(!k)return;var gk=k.closest('.gb-kart')||k;
   if(jk._s===401||jb._s===401){oturumBitti();return}
   var S=gbBekleSatir(jk,jb,jp||null),satir=S.satir,y=S.y;
-  /* uyarı cümlesi hangi kaynağın gelmediğini söyler: gelen satırlar yanında "hiçbiri alınamadı" sanılmasın */
-  var hata=S.hata[0]||null,hc=S.hata.length>1?'Bekleyen işler alınamadı.':S.hk0?'Yayın kuyruğu durumu alınamadı.':S.hb0?'Chatbot durumu alınamadı.':'Viral Pro durumu alınamadı.';
+  /* uyarı cümlesi hangi kaynağın gelmediğini söyler: gelen satırlar yanında "hiçbiri alınamadı" sanılmasın. vpux38 inceleme B1: genel cümle
+     yalnız hiçbir satır gelmediğinde (üç kaynak da gelmedi ya da Pro kapalı/sıfırken öteki ikisi); satır varken gelmeyen iki kaynak adıyla
+     (kod satırı ilk gelmeyenin) */
+  var hata=S.hata[0]||null,nh=S.hata.length,hc=nh>1&&!satir.length?'Bekleyen işler alınamadı.':nh>1?(S.hk0&&S.hb0?'Yayın kuyruğu ve Chatbot durumu alınamadı.':S.hk0?'Yayın kuyruğu ve Viral Pro durumu alınamadı.':'Chatbot ve Viral Pro durumu alınamadı.'):S.hk0?'Yayın kuyruğu durumu alınamadı.':S.hb0?'Chatbot durumu alınamadı.':'Viral Pro durumu alınamadı.';
   GB_ADIM.y=y;kartBitir(k);gk.removeAttribute('data-gb-ilk');
   /* gbux8 inceleme B2: yalnız uyarıyla çizilen kart da ipucu bırakır (1 iskelet satırı; hata sürerse sonraki açılışta alttakiler daha az itilir).
      vpux38: Viral Pro ile kart 5 satıra çıkabilir; ipucu gb-iskelet.js'in okuduğu 1–3 aralığında kalır (HTML'deki üç iskelet satırı) */
@@ -1781,25 +1785,27 @@ function gbBekleCiz(jk,jb,b,jp){var k=$('#gb-bekle');if(!k)return;var gk=k.close
       gv.appendChild(a);gv.appendChild(el('span','rw-m',t(x.m),{id:mid}));li.appendChild(gv);li.appendChild(el('span','rw-x gb-say',String(x.n),{'aria-hidden':'true'}));ul.appendChild(li)});
     k.appendChild(ul)}
   if(hata)k.appendChild(gbUyari(hc,hata,gbBekleYukle));
+  /* vpux38 inceleme B2: canlı güncelleme sessiz — #gb-durum yeniden yazılmaz (öteki kartların uyarısı ikinci kez okunmaz), şerit aynı */
+  if(sessiz)return;
   gbAdimVeri('k',1);
   /* Yeniden dene sonrası kart kalktıysa (hepsi sıfır) odak sonraki kartın başlığına geçer (BODY'ye düşmez) */
   if(gk.hidden){if(b){var h=gbGorunurBaslik();if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:GB_KB})}}gbBitti('bekle');return}
   gbBitti('bekle',hata?hc:null,b)}
 /* vpux38: kabuk bildirimi yeni özet getirince (iş hazırlanıyordu, şimdi izlenmeye hazır) kart yerinde güncellenir — yalnız kart görünürken,
    satır sayısı aynıysa (kayma yok, CLS 0), uyarı yokken ve odak kartın içinde değilken. Öteki durumda kart açılıştaki hâlinde kalır;
-   değişikliği toast söyler, sonraki açılış doğru çizer. Duyuru yok (toast duyurur). */
+   değişikliği toast söyler, sonraki açılış doğru çizer. Duyuru yok (toast duyurur): gbBekleCiz sessiz kipte gbBitti/gbDuyur çağırmaz. */
 var GB_BEK=null;
 function gbBekleCanli(jp){var k=$('#gb-bekle'),c=GB_BEK;if(!k||!c||!gbBekleP(jp))return;var gk=k.closest('.gb-kart')||k,ae=document.activeElement;
   if(gk.hidden||k.getAttribute('aria-busy')==='true'||$('.ck-uyari',k)||(ae&&k.contains(ae)))return;
   var S=gbBekleSatir(c.jk,c.jb,jp);if(S.hata.length||!S.satir.length||S.satir.length!==$$('li.rw',k).length)return;
-  gbBekleCiz(c.jk,c.jb,null,jp)}
+  gbBekleCiz(c.jk,c.jb,null,jp,true)}
 /* vpux38 (vpux3/YOL.md §1(b) vpux38): Viral Pro kabuk bildirimi — tembel yükleyici. aivideo-pro-surucu.js bu tarayıcıda süren Pro işini
    localStorage smc-avpro-is'e yazar ([{is_id, zaman}], 24 sa; eski biçim tek nesne). Kayıt yoksa ya da bildirim dosyası son kez "sakin"
    gördüğünde (süren iş kalmamıştı ya da Pro kapalı) kayıt aynıysa (smc-avpro-bil.i = en yeni kaydın zamanı) hiçbir şey yüklenmez ve ağ isteği
    atılmaz. Yeni iş başlayınca (kayıt değişir) yeniden yüklenir. Genel bakışta Bekleyenler kartı yanıt verdikten sonra (ilk özetle; LCP/INP
    değişmez), öteki korumalı sayfalarda tarayıcı boşalınca. ÖRNEK kipinde yok. Dosya Viral Pro sayfasında yüklenmez (orada aivideo-vp-kapi.js
    bildirir; smc-hesap.js o sayfada yok). */
-var AVP_V='f1',AVP_D='smc-avpro-is',AVP_I='smc-avpro-bil',avpYuk=false;
+var AVP_V='f2',AVP_D='smc-avpro-is',AVP_I='smc-avpro-bil',avpYuk=false;
 function avpImza(){var s=depo('l'),l=null,n=Date.now(),m=0;try{l=JSON.parse((s&&s.getItem(AVP_D))||'null')}catch(e){l=null}
   if(l&&typeof l==='object'&&!Array.isArray(l))l=[l];if(!Array.isArray(l))return '';
   l.forEach(function(x){var z=x&&typeof x.is_id==='string'&&x.is_id?Number(x.zaman):0;if(z>n-864e5&&z<=n+6e4&&z>m)m=z});return m?String(m):''}
@@ -1811,8 +1817,15 @@ function avpBildirim(ilk,degisti){if(ORNEK||avpYuk)return;var im=avpImza();if(!i
     href:yol('aivideo')+(dil==='en'?'?tab=viral-pro':'?sekme=viral-pro')})};
   e.onerror=function(){avpYuk=false};
   d.head.appendChild(e)}
-function avpSonra(){if(ORNEK||SAYFA==='genel')return;var f=function(){avpBildirim(null,null)};
+function avpSonra(){if(ORNEK||SAYFA==='genel'||SAYFA==='odeme')return;var f=function(){avpBildirim(null,null)};
   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(f,{timeout:3000});else zaman(f,1500)}
+/* vpux38 inceleme B7: ödeme sayfasında yüklenmez ("Aç" ödemenin ortasında sayfadan çıkarırdı). İnceleme B5: Pro kapalı (404) bu sekmede
+   sessionStorage smc-avpro-yok = "{sahip}:{an}" ile hatırlanır (hesap değişince geçmez); bu tarayıcıda o andan sonra Pro işi başladıysa
+   (smc-avpro-is daha yeni) yine sorulur */
+var AVP_Y='smc-avpro-yok';
+function avpYok(){if(!SAHIP_ID)return false;var v='';try{var s=depo('s');v=(s&&s.getItem(AVP_Y))||''}catch(e){v=''}
+  var i=v.lastIndexOf(':'),z=i>0&&v.slice(0,i)===SAHIP_ID?Number(v.slice(i+1)):0;return z>0&&Number(avpImza()||0)<=z}
+function avpYokYaz(){if(!SAHIP_ID)return;try{var s=depo('s');if(s)s.setItem(AVP_Y,SAHIP_ID+':'+Date.now())}catch(e){}}
 /* gbux2 (24.12): Sıradaki adım şeridi — başlığın altında tek ck-uyari--uyari, içinde sayfanın tek birincili (data-birincil). Öncelik yalnız
    eldeki veriyle (YOL §2.2): 1) hak yok (#hak[data-hak="0"]; başlık haptaki metnin aynısı, eylem var olan "Planları gör"), 2) bağlantı yetkisi
    (yenile/taken; başlık "{Platform}: " + rozet metni, eylem "Yeniden yetkilendir" → Bağlı hesaplar), 3) bugün silinecek taslak (kalanGun; eylem

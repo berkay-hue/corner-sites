@@ -221,7 +221,7 @@ test("gbux8 kısmi hata: gelen satır kalır, altında gbux1 uyarısı (ck-uyari
 
 test("gbux8 Yeniden dene iki ucu yineler; hepsi 0 gelirse kart kalkar ve odak Son taslaklar başlığına geçer (BODY'ye düşmez)", async () => {
   let n = 0; const kuyruk = () => (n++ ? { ...PRO0 } : { _s: 500, error: "server" });
-  const S = kur({ kuyruk, bot: botO(0) }); S.ctx.genelYukle(); await S.coz();
+  const S = kur({ kuyruk, bot: botO(0), pro: PRO_OZ(0, 0) }); S.ctx.genelYukle(); await S.coz();
   const once = S.istekler.length; S.$("#gb-bekle button").tikla(); await S.coz();
   assert.deepEqual(S.istekler.slice(once), ["/publish/jobs?ozet=1", "/gen/bot/konusmalar?ozet=yalniz", "/gen/aivideo/pro/liste"], "vpux38: üç kaynak birlikte yinelenir");
   assert.equal(S.D.bekle.hidden, true); assert.equal(S.D.odak && S.D.odak.getAttribute("id"), "gb-h-taslak");
@@ -381,7 +381,7 @@ for (const [p, bas] of [["genel-bakis.html", "Bekleyenler"], ["en/overview.html"
   assert.equal((g.match(/ck-iskelet--satir/g) || []).length, 3); assert.ok(g.includes('aria-busy="true"'));
   assert.doesNotMatch(h.slice(k, t), /style=|btn-ana|data-birincil/);
   assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f77" defer></script>'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f78" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[12]"|smc-hesap\.css\?v=f3[23]"|gb-iskelet\.js\?v=f[78]"/);
 });
@@ -453,7 +453,7 @@ test("vpux38 Bekleyenler: Pro kapalı (404), not_ready ve özetsiz 200 (vpux38 �
   assert.equal(E.$("#gb-bekle .ck-uyari__baslik").textContent, "Couldn’t load the Viral Pro status.");
   assert.equal(E.$("#gb-bekle .ck-uyari__metin").textContent, "Check your connection and try again.");
   const C = kur({ kuyruk: PRO0, bot: { _s: 500, error: "server" }, pro: { _s: 500, error: "server" } }); C.ctx.genelYukle(); await C.coz();
-  assert.equal(C.$("#gb-bekle .ck-uyari__baslik").textContent, "Bekleyen işler alınamadı.", "iki kaynak gelmedi: genel cümle");
+  assert.equal(C.$("#gb-bekle .ck-uyari__baslik").textContent, "Bekleyen işler alınamadı.", "iki kaynak gelmedi, satır yok: genel cümle (satırlı eşi inceleme B1 testinde)");
   /* Yeniden dene üç ucu yineler; Pro gelince satırlar ve uyarı kalkar */
   let n = 0; const R = kur({ kuyruk: PRO0, bot: botO(0), pro: () => (n++ ? PRO_OZ(1, 0) : { _s: 500, error: "server" }) }); R.ctx.genelYukle(); await R.coz();
   R.$("#gb-bekle button").tikla(); await R.coz();
@@ -467,7 +467,7 @@ test("vpux38 yükleyici: süren iş kaydı yoksa bildirim dosyası yüklenmez ve
   assert.equal(S.istekler.filter((y) => y === "/gen/aivideo/pro/liste").length, 1, "yalnız kartın kendi özeti");
   const zaman = Date.now() - 60000, P = PRO_OZ(1, 0);
   const K = kur({ kuyruk: PRO0, bot: botO(0), pro: P, avp: DEPO_AVP(zaman) }); K.ctx.genelYukle(); await K.coz();
-  assert.equal(K.betikler.length, 1); assert.equal(K.betikler[0].src, "/assets/aivideo-pro-bildirim.js?v=f1"); assert.equal(K.betikler[0].async, true);
+  assert.equal(K.betikler.length, 1); assert.equal(K.betikler[0].src, "/assets/aivideo-pro-bildirim.js?v=f2"); assert.equal(K.betikler[0].async, true);
   let o = null; K.ctx.window.SmcAvProBildirim = { kur: (x) => { o = x; } }; K.betikler[0].onload();
   assert.equal(o.imza, String(zaman)); assert.deepEqual({ ...o.ilk }, { ...P }, "kartın özeti ilk yanıt (ikinci istek yok)");
   assert.equal(o.href, "/aivideo?sekme=viral-pro"); assert.equal(o.dil, "tr"); assert.equal(o.istek, K.ctx.istek); assert.equal(o.degisti, K.ctx.gbBekleCanli);
@@ -507,9 +507,67 @@ test("vpux38 canlı güncelleme: satır sayısı aynıysa kart yerinde değişir
 
 test("vpux38 EN sözlük + kaynak: Pro satır ve uyarı dizeleri eşli; yükleyici smc-hesap.js'te küçük, Web Notification API yok, ?v pin", () => {
   for (const [tr, en] of Object.entries({ "İzlenmeye hazır": "Ready to watch", "Hazırlanıyor": "Preparing", "Viral Pro durumu alınamadı.": "Couldn’t load the Viral Pro status." })) assert.equal(EN[tr], en, tr);
-  assert.ok(HESAP.includes("var AVP_V='f1',AVP_D='smc-avpro-is',AVP_I='smc-avpro-bil'"));
+  assert.ok(HESAP.includes("var AVP_V='f2',AVP_D='smc-avpro-is',AVP_I='smc-avpro-bil'"));
   assert.ok(HESAP.includes("oturumKur(r.user);yukle();avpSonra();"), "korumalı sayfa oturum doğrulanınca");
   const blok = kes("var AVP_V=", "function avpSonra(");
   assert.doesNotMatch(blok + oku("assets/aivideo-pro-bildirim.js").replace(/\/\*[\s\S]*?\*\//g, ""), /\bNotification\b|requestPermission|serviceWorker/);
   assert.ok(blok.length < 1600, "yükleyici küçük: " + blok.length);
+});
+
+/* ---------- vpux38 inceleme düzeltmeleri (B1, B2, B3, B5, B7) ---------- */
+test("vpux38 inceleme B1: genel cümle yalnız hiç satır gelmediğinde; iki kaynak gelmediyse satırlar dururken ikisi adıyla (TR + EN)", async () => {
+  const E500 = { _s: 500, error: "server" };
+  for (const [o, cumle, n] of [
+    [{ kuyruk: PRO3, bot: E500, pro: E500 }, "Chatbot ve Viral Pro durumu alınamadı.", 2],
+    [{ kuyruk: E500, bot: E500, pro: PRO_OZ(1, 0) }, "Yayın kuyruğu ve Chatbot durumu alınamadı.", 1],
+    [{ kuyruk: E500, bot: botO(2), pro: E500 }, "Yayın kuyruğu ve Viral Pro durumu alınamadı.", 1],
+    [{ kuyruk: E500, bot: E500, pro: E500 }, "Bekleyen işler alınamadı.", 0],
+    [{ kuyruk: E500, bot: E500, pro: PRO_OZ(0, 0) }, "Bekleyen işler alınamadı.", 0],
+    [{ kuyruk: E500, bot: E500, pro: { _s: 404 } }, "Bekleyen işler alınamadı.", 0],
+  ]) {
+    const S = kur(o); S.ctx.genelYukle(); await S.coz();
+    assert.equal(satirlar(S).length, n, cumle); assert.equal(S.$("#gb-bekle .ck-uyari__baslik").textContent, cumle);
+    assert.equal(S.$$("#gb-bekle .ck-uyari").length, 1, "tek uyarı");
+  }
+  const E = kur({ dil: "en", kuyruk: PRO3, bot: E500, pro: E500 }); E.ctx.genelYukle(); await E.coz();
+  assert.equal(E.$("#gb-bekle .ck-uyari__baslik").textContent, "Couldn’t load the chatbot and Viral Pro status.");
+  for (const [tr, en] of Object.entries({ "Yayın kuyruğu ve Chatbot durumu alınamadı.": "Couldn’t load the publishing queue and chatbot status.",
+    "Yayın kuyruğu ve Viral Pro durumu alınamadı.": "Couldn’t load the publishing queue and Viral Pro status.", "Chatbot ve Viral Pro durumu alınamadı.": "Couldn’t load the chatbot and Viral Pro status." })) assert.equal(EN[tr], en, tr);
+});
+
+test("vpux38 inceleme B2: canlı güncelleme sessiz — #gb-durum yeniden yazılmaz (öteki kartın uyarısı ikinci kez okunmaz)", async () => {
+  const S = kur({ kuyruk: PRO0, bot: botO(2), pro: PRO_OZ(1, 0) }); S.ctx.genelYukle(); await S.coz();
+  S.D.durum.textContent = "Önceki duyuru";
+  S.ctx.gbBekleCanli(PRO_OZ(0, 1));
+  assert.deepEqual(satirlar(S).map((x) => x.ad), ["Cevap bekliyor: 2", "İzlenmeye hazır: 1"]);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(S.D.durum.textContent, "Önceki duyuru", "duyuru bölgesine dokunulmaz (toast duyurur)");
+});
+
+test("vpux38 inceleme B3: Pro ucu 403 (e-posta doğrulanmamış) kartta sessiz — kalıcı uyarı yok", async () => {
+  const S = kur({ kuyruk: PRO3, bot: botO(0), pro: { _s: 403, error: "email_unverified" } }); S.ctx.genelYukle(); await S.coz();
+  assert.deepEqual(satirlar(S).map((x) => x.m), ["Yayın kuyruğu", "Yayın kuyruğu"]); assert.equal(S.$("#gb-bekle .ck-uyari"), null);
+  const B = kur({ kuyruk: PRO0, bot: botO(0), pro: { _s: 403, error: "email_unverified" } }); B.ctx.genelYukle(); await B.coz();
+  assert.equal(B.D.bekle.hidden, true);
+});
+
+test("vpux38 inceleme B5: bu sekmede Pro kapalı (404) öğrenildiyse uç yeniden sorulmaz; başka hesap ya da sonradan başlayan Pro işi yine sorar", async () => {
+  const say = (S) => S.istekler.filter((y) => y === "/gen/aivideo/pro/liste").length;
+  const S = kur({ kuyruk: { _s: 500, error: "server" }, bot: botO(0), pro: { _s: 404, error: "not_found" } }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(say(S), 1); assert.match(S.depoV["smc-avpro-yok"] || "", /^42:\d+$/);
+  S.$("#gb-bekle button").tikla(); await S.coz();
+  assert.equal(say(S), 1, "Yeniden dene Pro'yu yeniden sormaz"); assert.equal(S.istekler.filter((y) => y === "/publish/jobs?ozet=1").length, 2);
+  const K = kur({ kuyruk: PRO3, bot: botO(0), pro: PRO_OZ(1, 0) }); K.depoV["smc-avpro-yok"] = "42:" + Date.now(); K.ctx.genelYukle(); await K.coz();
+  assert.equal(say(K), 0, "sonraki açılış: istek yok"); assert.deepEqual(satirlar(K).map((x) => x.m), ["Yayın kuyruğu", "Yayın kuyruğu"]); assert.equal(K.$("#gb-bekle .ck-uyari"), null);
+  const H = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(1, 0) }); H.depoV["smc-avpro-yok"] = "7:" + Date.now(); H.ctx.genelYukle(); await H.coz();
+  assert.equal(say(H), 1, "başka hesabın işareti geçmez");
+  const Y = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(1, 0), avp: DEPO_AVP(Date.now() - 60000) }); Y.depoV["smc-avpro-yok"] = "42:" + (Date.now() - 120000); Y.ctx.genelYukle(); await Y.coz();
+  assert.equal(say(Y), 1, "işaretten sonra bu tarayıcıda Pro işi başladı: sorulur"); assert.deepEqual(satirlar(Y).map((x) => x.ad), ["Hazırlanıyor: 1"]);
+  const O = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(1, 0) }); O.ctx.genelYukle(); await O.coz(); assert.equal(O.depoV["smc-avpro-yok"], undefined, "200: işaret yazılmaz");
+});
+
+test("vpux38 inceleme B7: bildirim dosyası ödeme sayfasında yüklenmez; öteki korumalı sayfada boşta yüklenir", () => {
+  const A = kur({ avp: DEPO_AVP() }); A.ctx.SAYFA = "odeme"; A.ctx.window.requestIdleCallback = (f) => f(); A.ctx.avpSonra(); assert.equal(A.betikler.length, 0);
+  const E = kur({ avp: DEPO_AVP() }); E.ctx.SAYFA = "editor"; E.ctx.window.requestIdleCallback = (f) => f(); E.ctx.avpSonra(); assert.equal(E.betikler.length, 1);
+  assert.equal(E.betikler[0].src, "/assets/aivideo-pro-bildirim.js?v=f2");
 });

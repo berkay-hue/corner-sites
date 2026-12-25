@@ -157,3 +157,16 @@ test("vpux38 bildirim kaynağı: Web Notification API, service worker, /pro/is v
   assert.doesNotMatch(kod, /\bNotification\b|requestPermission|serviceWorker|\/pro\/is|innerHTML|insertAdjacentHTML|\.style\b|setAttribute\('style'/);
   assert.match(kod, /GORUNUR = 20000, GIZLI = 60000/);
 });
+
+test("vpux38 inceleme B6: art arda üçüncü geçici hatada yoklama durur (sakin sayılmaz); arada başarılı yanıt sayacı sıfırlar", async () => {
+  const S = kur(); S.yanit({ _s: 500, error: "server" }); S.basla(); await S.bekle(); await S.bekle();
+  assert.deepEqual(S.zamanlayici(), [20000]);
+  S.yanit({ _s: 503, error: "migration_pending" }); await S.ilerle(); assert.deepEqual(S.zamanlayici(), [20000], "iki hata: sürer");
+  S.yanit("red"); await S.ilerle(); assert.deepEqual(S.zamanlayici(), [], "üçüncü: durur"); assert.equal(S.isaret(), null, "sakin işaret yok: sonraki sayfa yeniden dener");
+  assert.equal(S.istekler.length, 3); assert.equal(S.B.HATA_SINIR, 3);
+  const R = kur(); R.yanit({ _s: 500 }); R.basla(); await R.bekle(); await R.bekle();
+  R.yanit({ _s: 0, error: "network" }); await R.ilerle();
+  R.yanit(oz(1, 0)); await R.ilerle();
+  R.yanit({ _s: 500 }); await R.ilerle(); R.yanit({ _s: 500 }); await R.ilerle();
+  assert.deepEqual(R.zamanlayici(), [20000], "başarılı yanıt sayacı sıfırladı");
+});

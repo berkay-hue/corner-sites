@@ -44,7 +44,7 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.doesNotMatch(a, /<div class="ck-kart__bas">[^\n]*class="bag"/);
     assert.equal((a.match(/data-birincil/g) || []).length, 1, "tek birincil başlık düğmesi");
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f77" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f78" defer></script>'));
     assert.doesNotMatch(h, /smc-hesap\.css\?v=f28|smc-hesap\.js\?v=f47/);
   });
 
