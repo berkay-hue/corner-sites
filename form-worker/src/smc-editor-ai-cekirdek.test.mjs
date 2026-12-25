@@ -355,7 +355,7 @@ test("ai: uygula kurgu — yeni kurgu, kilitli klip ve elle metin korunur, geçe
   assert.deepEqual(m, ["Kilitli yazı", "Elle yazdığım", "Yeni ürün"]); // AI metni (m1) yerine yenisi; kilitli + etiketsiz kalır
   assert.equal(r.proje.ai.baslik, "Yeni ürün");
   assert.deepEqual(r.proje.ai.muzik_onerisi, { ruh_hali: "enerjik", tempo: "hizli" });
-  assert.equal(AI.uygula(C.yeniProje("9:16"), { kurgu: { klipler: [{ kaynak: "varlik:99", araliklar: [[0, 1]] }] } }, { kip: "kurgu", ozet: OZET }).hata.error, "ai_bos");
+  assert.equal(AI.uygula(C.yeniProje("9:16"), { kurgu: { klipler: [{ kaynak: "varlik:99", araliklar: [[0, 1]] }] } }, { kip: "kurgu", ozet: OZET }).hata.error, "uygulanamadi"); // 25.12: sunucu başarılıyken (kredi düşmüş) "iade edildi" denmez
   // kilitli klip varsa geçersiz AI yanıtı projeyi boşaltmaz: kilitli klip kalır
   assert.deepEqual(AI.uygula(p, { kurgu: { klipler: [{ kaynak: "varlik:99", araliklar: [[0, 1]] }] } }, { kip: "kurgu", ozet: OZET }).proje.klipler.map(k => k.ai && k.ai.id), ["k2"]);
 });
@@ -732,4 +732,38 @@ test("kapsam: bu dal mevcut hiçbir dosyayı değiştirmez (yalnız 3 yeni dosya
   const durum = execFileSync("git", ["-C", DEPO, "diff", "--name-status", "origin/smc-editor-e1a-istemci", "--", ...yollar], { encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual([...degisen, ...yeni].filter(f => !izinli.has(f)), []);
   assert.ok(durum.every(s => s.startsWith("A")), durum.join(" | "));
+});
+
+// 25.12 ai_bos düzeltmesi (editor-ai.js f2, inceleme f3): sunucu nedeni doğru iletiyi seçer; sunucu başarılıyken yerel uygulama hatası "iade" demez
+test("ai f2: ai_bos { neden: degismedi | suzgec } ayrı TR+EN ileti; bilinmeyen neden genel ai_bos iletisi; uygulanamadi iade demez", () => {
+  const genelTr = AI.hataMetin({ error: "ai_bos", _s: 502 }, "tr"), genelEn = AI.hataMetin({ error: "ai_bos", _s: 502 }, "en");
+  assert.equal(genelTr, AI.M.tr.ai_bos);
+  for (const [neden, anahtar] of [["degismedi", "ai_degismedi"], ["suzgec", "ai_suzgec"]]) {
+    const tr = AI.hataMetin({ error: "ai_bos", neden, _s: 502 }, "tr"), en = AI.hataMetin({ error: "ai_bos", neden, _s: 502 }, "en");
+    assert.equal(tr, AI.M.tr[anahtar]);
+    assert.equal(en, AI.M.en[anahtar]);
+    assert.notEqual(tr, genelTr);
+    assert.notEqual(en, genelEn);
+    assert.match(tr, /kredin iade edildi/); // sunucu bu yolda krediyi iade eder (hak metni aynı)
+    assert.match(en, /credits were refunded/);
+  }
+  for (const neden of ["aralik_gecersiz", "klip_kalmadi", "__proto__", 5]) assert.equal(AI.hataMetin({ error: "ai_bos", neden }, "tr"), genelTr, String(neden));
+  const ut = AI.hataMetin({ error: "uygulanamadi", yerel: true }, "tr"), ue = AI.hataMetin({ error: "uygulanamadi", yerel: true }, "en");
+  assert.equal(ut, AI.M.tr.uygulanamadi);
+  assert.equal(ue, AI.M.en.uygulanamadi);
+  assert.doesNotMatch(ut, /iade/);
+  assert.doesNotMatch(ue, /refund/);
+  for (const k of ["ai_degismedi", "ai_suzgec", "uygulanamadi", "ai_bos_revize"]) { assert.ok(AI.M.tr[k] && AI.M.en[k], k); assert.notEqual(AI.M.tr[k], AI.M.en[k], k); }
+  // f3 inceleme: düzeltmede (kip revize) genel ai_bos "isteğini" der; nedenli ileti kipten bağımsız; uygulanamadi kredinin düştüğünü söyler
+  assert.equal(AI.hataMetin({ error: "ai_bos" }, "tr", "revize"), AI.M.tr.ai_bos_revize);
+  assert.match(AI.M.tr.ai_bos_revize, /İsteğini değiştir/);
+  assert.match(AI.M.en.ai_bos_revize, /Change your request/);
+  assert.equal(AI.hataMetin({ error: "ai_bos" }, "tr", "kurgu"), genelTr);
+  assert.equal(AI.hataMetin({ error: "ai_bos", neden: "degismedi" }, "en", "revize"), AI.M.en.ai_degismedi);
+  assert.match(AI.M.tr.uygulanamadi, /kredinden düşüldü/);
+  assert.match(AI.M.en.uygulanamadi, /used credits/);
+  assert.match(AI.M.tr.ai_degismedi, /^İsteğine göre AI/);
+  assert.match(AI.M.tr.ai_suzgec, /rakamı ya da ifadeyi/);
+  // uygula: kurgu nesnesi yok / klip kalmadı → yerel uygulanamadi
+  assert.deepEqual(AI.uygula(C.yeniProje("9:16"), { kurgu: 5 }, { kip: "kurgu", ozet: OZET }).hata, { error: "uygulanamadi", yerel: true });
 });

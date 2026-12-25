@@ -952,3 +952,41 @@ test("yaşam döngüsü: sifirla tabanı ve yığını sıfırlar; başka proje 
   assert.notEqual(d.d.activeElement, kurgula);
   assert.equal(d.kap.children.length, 0);
 });
+
+test("f9 (25.12): düzelt ai_bos { neden } → nedene göre ileti; 'AI düzeltmeyi hazırlıyor' durum satırı hata gelince temizlenir", async () => {
+  for (const [neden, dil] of [["degismedi", "tr"], ["suzgec", "en"], [undefined, "tr"]]) {
+    const yanit = { ok: false, error: "ai_bos", _s: 502, ...(neden && { neden }) };
+    const b = kurulum({ dil, proje: PROJE_AI(), istek: () => Promise.resolve(yanit) });
+    b.q("eap-revize-not").value = "Metinleri daha enerjik yap";
+    b.q("eap-duzelt").click();
+    assert.ok(b.q("eap-durum").textContent.length > 0, "istek sürerken durum satırı dolu");
+    await bekle();
+    assert.equal(b.st.yazilan.length, 0);
+    const h = b.q("eap-revize").tum("eap-hata")[0];
+    assert.equal(h.hidden, false);
+    assert.equal(h.textContent, AI.hataMetin(yanit, dil, "revize"));
+    if (neden) assert.notEqual(h.textContent, AI.hataMetin({ error: "ai_bos" }, dil, "revize"));
+    else assert.equal(h.textContent, AI.M[dil].ai_bos_revize, "düzeltmede genel ileti 'isteğini' der (notunu değil)");
+    assert.equal(b.q("eap-durum").textContent, "", "hata sonrası 'hazırlıyor' kalmaz");
+  }
+});
+
+test("f10 inceleme (B2): sunucu başarılı ama yanıt uygulanamadı → durum satırı temizlenir, düşen kredi bakiyeye yansır, iade denmez", async () => {
+  for (const dil of ["tr", "en"]) {
+    const kredi = { dusen: 5, bakiye: 0 };
+    // kilitli klibi olmayan AI kurgusu; yanıt yalnız projede olmayan kaynak döndürür → uygula'da klip kalmaz (yerel uygulanamadi)
+    const proje = { id: 7, surum: 4, json: { surum: 1, oran: "9:16", klipler: [{ kaynak: "varlik:1", tur: "gorsel", bas: 0, bit: 3, ai: { id: "k1" } }], metinler: [] } };
+    const yanit = { ok: true, kurgu: { klipler: [{ id: "x9", kaynak: "varlik:99", araliklar: [[0, 1]] }], metinler: [], gecisler: [] }, kredi, _s: 200 };
+    const b = kurulum({ dil, proje, istek: () => Promise.resolve(yanit) });
+    b.q("eap-revize-not").value = "Metinleri daha enerjik yap";
+    b.q("eap-duzelt").click();
+    await bekle();
+    assert.equal(b.st.yazilan.length, 0, "proje değişmedi");
+    assert.deepEqual(b.st.kredi, [kredi], "bakiye sunucunun döndürdüğü krediyle yenilendi");
+    const h = b.q("eap-revize").tum("eap-hata")[0];
+    assert.equal(h.hidden, false);
+    assert.equal(h.textContent, AI.M[dil].uygulanamadi);
+    assert.doesNotMatch(h.textContent, dil === "tr" ? /iade/ : /refund/);
+    assert.equal(b.q("eap-durum").textContent, "", "'hazırlıyor' kalmaz");
+  }
+});

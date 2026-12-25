@@ -1,4 +1,4 @@
-/* editor-ai.js?v=f1 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
+/* editor-ai.js?v=f3 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
    Bu fazda DOM'a dokunmaz ve kendiliğinden ağ isteği atmaz: istek kurucular gövde döndürür; ağ çağrısı yapan yardımcılar E1a'nın API
    sarmalayıcısını parametre olarak alır: istek(yol, yontem, govde, secenek{signal}) → Promise<JSON + _s (HTTP durum)> (smc-hesap.js
    istek kalıbı; ağ hatasında {error:"network", _s:0}). Kullanıcı ve AI metni yalnız veridir.
@@ -42,6 +42,10 @@ var M={
     geri_siniri:'Bu proje için bugün yeterince geri bildirim gönderdin. Teşekkürler!',
     cok_istek:'Çok fazla deneme. Biraz bekleyip yeniden dene.',
     ai_bos:'AI kullanılabilir bir kurgu çıkaramadı; kredin iade edildi. Notunu değiştirip yeniden dene.',
+    ai_bos_revize:'AI kullanılabilir bir düzeltme çıkaramadı; kredin iade edildi. İsteğini değiştirip yeniden dene.',
+    ai_degismedi:'İsteğine göre AI kurguda değiştirecek bir şey bulamadı; kredin iade edildi. Kesim, sıra, metin, geçiş, başlık ya da müzikle ilgili bir değişiklik isteyip yeniden dene.',
+    ai_suzgec:'AI’nın önerisi senin yazmadığın bir rakam ya da iddia içerdiği için uygulanmadı; kredin iade edildi. Kullanmak istediğin rakamı ya da ifadeyi isteğine yazıp yeniden dene.',
+    uygulanamadi:'AI önerisi projene uygulanamadı; kurgun değişmedi. Bu deneme kredinden düşüldü; yeniden denemek yine kredi harcar.',
     llm_hata:'AI yanıtı tamamlanamadı; kredin iade edildi. Yeniden dene.',
     llm_yogun:'AI şu an yoğun; kredin iade edildi. Biraz sonra yeniden dene.',
     llm_gecikti:'AI yanıtı gecikti; kredin iade edildi. Yeniden dene.',
@@ -98,6 +102,10 @@ var M={
     geri_siniri:'You’ve sent enough feedback for this project today. Thank you!',
     cok_istek:'Too many attempts. Wait a moment and try again.',
     ai_bos:'AI couldn’t produce a usable edit; your credits were refunded. Change your note and try again.',
+    ai_bos_revize:'AI couldn’t produce a usable revision; your credits were refunded. Change your request and try again.',
+    ai_degismedi:'For your request, AI found nothing to change in your edit; your credits were refunded. Ask for a change to cuts, order, text, transitions, the title or music and try again.',
+    ai_suzgec:'AI’s suggestion included a number or claim you didn’t write, so it wasn’t applied; your credits were refunded. Add the figure or wording you want to use to your request and try again.',
+    uygulanamadi:'The AI suggestion couldn’t be applied to your project; your edit is unchanged. This attempt used credits, and trying again will use credits again.',
     llm_hata:'The AI response didn’t complete; your credits were refunded. Try again.',
     llm_yogun:'AI is busy right now; your credits were refunded. Try again shortly.',
     llm_gecikti:'The AI response took too long; your credits were refunded. Try again.',
@@ -486,7 +494,8 @@ function toplamSure(klipler){
 }
 /* proje: güncel proje json'u; yanit: sunucu yanıtı ({kurgu, uyari?}) ya da yalnız kurgu nesnesi; o.kip "kurgu"|"revize",
    o.ozet: istekte giden özet klipleri (kaynak → süre), o.tur?: {kaynak: "video"|"gorsel"} (projede olmayan kaynak için).
-   Girdiyi DEĞİŞTİRMEZ. → {proje, uyari:[kod…]} | {hata:{error}}.
+   Girdiyi DEĞİŞTİRMEZ. → {proje, uyari:[kod…]} | {hata:{error}}. Yalnız sunucu başarılı döndükten sonra çağrılır (kredi düşmüştür): yanıt
+   uygulanamazsa yerel "uygulanamadi" (25.12; eskiden ai_bos "kredin iade edildi" diyordu, bu yolda iade yok).
    - kurgu: AI klipleri çizelgenin yerine geçer; açıkça kilitlenmiş (ai.kilit) klipler eski konumlarına geri konur. ai etiketli kilitsiz
      metinler değişir; kullanıcı metinleri ve kilitli metinler kalır.
    - revize: kilitli öğeler (sunucu zaten korur; çift güvence) yanıttan değil, ESKİ projeden aynen alınır; yanıtta yoksa eski konumuna
@@ -495,7 +504,7 @@ function uygula(proje,yanit,o){
   o=o||{};
   var kip=o.kip==='revize'?'revize':'kurgu';
   var ku=nesne(yanit)&&nesne(yanit.kurgu)?yanit.kurgu:yanit;
-  if(!nesne(ku))return {hata:{error:'ai_bos'}};
+  if(!nesne(ku))return {hata:yerel('uygulanamadi')};
   var p=kopya(nesne(proje)?proje:{});
   var eski=Array.isArray(p.klipler)?p.klipler:[],eskiMetin=Array.isArray(p.metinler)?p.metinler:[];
   var sure=sureHarita(o.ozet),turH={},uyari=[];
@@ -590,7 +599,7 @@ function uygula(proje,yanit,o){
     });
   }
   if(out.length>S.KLIP_MAX){out=out.slice(0,S.KLIP_MAX);uyariEkle('klip_cok')}
-  if(!out.length)return {hata:{error:'ai_bos'}};
+  if(!out.length)return {hata:yerel('uygulanamadi')};
   var sonK=out[out.length-1];
   if(nesne(sonK.ai)&&nesne(sonK.ai.gecis)){
     if(sonK.ai.gecis.kilit===true)uyariEkle('kilit_gecis_disi');else delete sonK.ai.gecis;
@@ -822,8 +831,10 @@ var KOD={
   ai_bos:'ai_bos', llm_fail:'llm_hata', llm_busy:'llm_yogun', llm_timeout:'llm_gecikti', not_ready:'not_ready',
   migration_pending:'gecmis_hazir_degil', kip:'istek_bozuk', id:'istek_bozuk', kilit_kisa:'kilit_kisa', ozet_eksik:'ozet_eksik',
   sure_disi:'sure_disi', cok_klip:'cok_klip', cok_metin:'cok_metin', metin_gecersiz:'metin_gecersiz', mesgul:'mesgul',
-  iptal:'durduruldu', eski:'eski'
+  iptal:'durduruldu', eski:'eski', uygulanamadi:'uygulanamadi'
 };
+/* ai_bos nedeni (sunucu editor-ai.js iz.neden; 25.12): yalnız kullanıcının yapabileceği bir şey değiştiren nedenler ayrı iletiye gider */
+var AI_BOS_NEDEN={degismedi:'ai_degismedi',suzgec:'ai_suzgec'};
 var ALAN={'not.hedef_sn':'hedef','not.platform':'platform','not.amac':'amac','not.ton':'ton','istek':'duzelt_istek'};
 function krediMetin(j,dil){
   var s=metin(dil,'kredi_on');
@@ -831,12 +842,15 @@ function krediMetin(j,dil){
   if(sayi(j.bakiye))s+=metin(dil,'kredi_bakiye',{bakiye:j.bakiye});
   return s+'.';
 }
-/* j: sunucu yanıtı (error, _s, alanlar) ya da yerel hata nesnesi → kullanıcıya gösterilecek TR/EN metin (textContent ile yazılır) */
-function hataMetin(j,dil){
+/* j: sunucu yanıtı (error, _s, alanlar) ya da yerel hata nesnesi → kullanıcıya gösterilecek TR/EN metin (textContent ile yazılır).
+   kip (isteğe bağlı, f3): "revize" ise genel ai_bos iletisi "isteğini" der ("notunu" E3 kurgu alanıdır). */
+function hataMetin(j,dil,kip){
   if(!nesne(j))return metin(dil,'genel');
   var kod=typeof j.error==='string'?j.error:'';
   if(!kod&&j._s===0)return metin(dil,'ag');
   if(kod==='kredi')return krediMetin(j,dil);
+  if(kod==='ai_bos'&&typeof j.neden==='string'&&has.call(AI_BOS_NEDEN,j.neden))return metin(dil,AI_BOS_NEDEN[j.neden]);
+  if(kod==='ai_bos'&&kip==='revize')return metin(dil,'ai_bos_revize');
   if(kod==='daily_limit')return metin(dil,'gun_siniri',{max:sayi(j.max)?j.max:S.GUN});
   if(kod==='bad_input'){
     var f=typeof j.field==='string'?j.field:'';
