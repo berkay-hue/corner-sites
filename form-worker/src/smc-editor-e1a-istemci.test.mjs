@@ -336,7 +336,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f7" defer', '/assets/editor-iz.js?v=f3" defer', '/assets/editor-oynat.js?v=f5" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f8" defer',
       '/assets/aivideo-ses.js?v=f5" defer', '/assets/aivideo-seslendir.js?v=f6" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f4" defer',
-      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f3" defer', '/assets/editor-ai-panel.js?v=f10" defer', '/assets/editor.js?v=f44" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f74" defer',
+      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f3" defer', '/assets/editor-ai-panel.js?v=f10" defer', '/assets/editor.js?v=f44" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f75" defer',
       '/assets/ust-hesap.js?v=f28" defer', '/assets/hak-cip.js?v=f29" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, (E6b) editor-iz, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');

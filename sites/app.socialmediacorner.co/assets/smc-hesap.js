@@ -62,7 +62,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Kopyala: {k}":"Copy: {k}",
 "Videoya çevir":"Turn into video",
 "Kopyalanamadı. Metni seçip elle kopyala.":"Couldn’t copy. Select the text and copy it manually.",
-"Kopyalandı.":"Copied.","Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.":"Couldn’t copy; the text is selected, press Ctrl/⌘+C to copy it.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption",
+"Kopyalandı.":"Copied.","Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.":"Couldn’t copy; the text is selected, press Ctrl/⌘+C to copy it.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption","Editör’de düzenle":"Edit in Editor","Editör’de düzenle · Pro’da var":"Edit in Editor · Available on Pro",
 "Kurumsal":"Corporate",
 "Net ve kısa":"Short and clear",
 "Oturumun sona erdi. Yeniden giriş yap.":"Your session has ended. Log in again.",
@@ -1079,7 +1079,7 @@ function avSayi(v,a,b){return typeof v==='number'&&isFinite(v)&&v>=a&&v<=b?Math.
 function avYukle(){var M=avModul();if(!M)return Promise.resolve();return M.liste().then(function(l){avListe=Array.isArray(l)?l.slice(0,10):[];avCiz()},function(){avListe=[];avCiz()})}
 function avCiz(){
   var s=$('#av-projeler');if(!s)return;
-  var M=avModul(),yalniz=plat==='aivideo',ul=$('#avp-liste'),bosK=$('#avp-bos'),yeni=avHref(dil==='en'?'?new=1':'?yeni=1'),sil=avSilinir(M),sy;
+  var M=avModul(),yalniz=plat==='aivideo',ul=$('#avp-liste'),bosK=$('#avp-bos'),yeni=avHref(dil==='en'?'?new=1':'?yeni=1'),sil=avSilinir(M),eds=avEdDurum(),sy;
   $('#kayitlar').hidden=yalniz;var ht=$('#h-taslak');if(ht&&yalniz)ht.hidden=true;
   /* igux3 (saklama 1.3, 2.3): sonuç satırındaki "Stüdyo taslakları 3 gün saklanır." AI Video süzgecinde görünmez (orada yalnız bölümün kendi saklama kutusu);
      öteki her durumda (Tümü, tür süzgeçleri, bulunamadı, liste hatası, yükleniyor) görünür */
@@ -1117,8 +1117,11 @@ function avCiz(){
        ::after katmanının üstünde (konumlu, DOM’da sonra). 390 genişlikte de iki öğe görünür: satırın tek görünen etiketi artık "Sil" değil */
     /* inceleme 6: "Aç" ipucu ikincil mürekkep + sağ ok (gidiş ipucu; hayalet düğme "Kopyala"dan ayrılır); ≤360’ta gizli (satırın tamamı bağlantı) */
     var ey=el('div','rw-a avp-eylem'),ai=el('span','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{'aria-hidden':'true'});ai.appendChild(ikonYap(TIKON.ac));ey.appendChild(ai);
-    if(sil){var m=digerKur('avp-diger','ad-'+x.id,ad,['data-avp-diger',x.id]),u2=el('ul','ck-acilir__liste');
-      digerOge(u2,'button','Sil',{'data-avp-sil':x.id},function(){avSil(x)},'ck-acilir__oge--tehlike avp-sil');m.p.appendChild(u2);ey.appendChild(m.k)}
+    /* igux11 (yeniden 2.2, saklama 1.4; YOL §2-C): Diğer menüsünde Sil’den önce Editör’de düzenle (avEdOge çizimdeki duruma göre gizler; sonra avEdYaz) */
+    if(sil||eds!=='yok'){var m=digerKur('avp-diger','ad-'+x.id,ad,['data-avp-diger',x.id]),u1=el('ul','ck-acilir__liste');avEdOge(u1,x,eds);m.p.appendChild(u1);
+      if(sil){var u2=el('ul','ck-acilir__liste');m.p.appendChild(el('hr','ck-acilir__ayrac'));
+        digerOge(u2,'button','Sil',{'data-avp-sil':x.id},function(){avSil(x)},'ck-acilir__oge--tehlike avp-sil');m.p.appendChild(u2)}
+      ey.appendChild(m.k)}
     li.appendChild(ey);ul.appendChild(li);
   });
   digerBagla(ul);
@@ -1150,6 +1153,31 @@ function bulYaz(n){var b=$('#bulunamadi'),s=$('#sonuc-say'),bb=$('#bul-b'),bm=$(
     tb.textContent=t(ara?'Süzgeçleri temizle':bitiyor?(plat==='hepsi'?'Tüm taslakları göster':'Süzgeçleri temizle'):'Tüm türleri göster');n=bb.textContent}
   if(typeof n==='string'&&s.textContent!==n)s.textContent=n;
   s.className='sonuc-say'+(on?' ck-gizli':'')}
+/* igux11 (yeniden 2.2, saklama 1.4; YOL §2-C/§2-D): AI satırının Diğer menüsünde "Editör’de düzenle" — /ai-video?taslak=<id>&editore=1 (EN ?draft=;
+   igux12: AI Video projeyi açınca var olan onay penceresini bir kez açar, kendiliğinden aktarmaz). Durum aivideo-editore.js durumAl ile aynı kural,
+   yalnız okunur: smcHak.editor {acik,kilit} (hak-cip.js, olay smc:editor), yoksa sessionStorage smc-editor ('1' açık, 'k' kilitli).
+   acik → bağlantı; kilit → var olan Pro gösterimi (aivideo-editore.js kilit bağlantısı: aynı ad + "Pro" rozeti, fiyat sayfasının Pro planı; hak-cip.js
+   proRozet gibi rozet aria-hidden, ad "· Pro’da var" ile okunur); yok → öğe yok. İki öğe de çizilir, li düzeyinde gizlenir (bayrak olayında liste
+   yeniden çizilmez: odak kopmaz; avEdYaz smc:editor'da günceller). Görünür öğesi kalmayan menü (Sil yok + Editör yok) gizlenir. Tek istisna:
+   çizimde menü hiç kurulmadıysa (Sil yok + Editör bilinmiyordu) ve Editör sonradan açık/kilitli gelirse liste bir kez yeniden çizilir. Aktarım mantığı aivideo-editore.js'te, değişmez. */
+function avEdDurum(){var H=window.smcHak,e=H&&H.editor,v=null;if(e&&(e.acik===true||e.kilit===true))return e.acik?'acik':'kilit';if(e&&e.acik===false)return 'yok';
+  try{v=sessionStorage.getItem('smc-editor')}catch(_){}return v==='1'?'acik':v==='k'?'kilit':'yok'}
+function avEdOge(ul,x,s){
+  var a=digerOge(ul,'a','Editör’de düzenle',{href:avHref((dil==='en'?'?draft=':'?taslak=')+x.id+'&editore=1')});a.setAttribute('data-avp-ed','acik');a.hidden=s!=='acik';
+  var k=digerOge(ul,'a','Editör’de düzenle',{href:dil==='en'?'/en/pricing#pl-pro':'/fiyatlar#pl-pro','aria-label':t('Editör’de düzenle · Pro’da var')}),o=k.children[0];
+  o.appendChild(el('span','ck-rozet ck-rozet--bilgi','Pro',{'data-pro-rozet':'','aria-hidden':'true'}));k.setAttribute('data-avp-ed','kilit');k.hidden=s!=='kilit'}
+function avEdYaz(){var s=avEdDurum();if(s!=='yok'&&$$('#avp-liste>li').length&&!$$('#avp-liste li[data-avp-ed]').length){avCiz();return}
+  $$('#avp-liste li[data-avp-ed]').forEach(function(li){li.hidden=li.getAttribute('data-avp-ed')!==s});
+  $$('#avp-liste .avp-diger').forEach(function(k){k.hidden=!$$('.ck-acilir__liste>li',k).some(function(li){return !li.hidden})})}
+/* igux11 (saklama 1.3/1.4/3.2; YOL §2-H): "Ne ne kadar saklanır?" açıklamasındaki ve ilk kullanım boşundaki "başka yerler" satırındaki bağlantılar
+   ([data-gc-erisim] av | vp | ed | ku) yalnız o erişim açıkken görünür; satırların metni (süreler) her durumda kalır. Hepsi yalnız okunur:
+   av = raydaki AI Video bağlantısı (avYeniAcik), vp = smcHak.viralpro (Viral Pro; yedek sessionStorage smc-viralpro + smc-aivideo, hak-cip.js kuralı),
+   ed = smcHak.editor.acik (yedek smc-editor '1'), ku = smcHak.kutuphane.acik (yedek smc-kutuphane '1'). Kilitli (Pro) ürün bağlantı almaz.
+   Boş durum satırı (#gc-baska) Viral Pro ya da Editör'den biri açıksa görünür, her cümle kendi erişimiyle. Bayraklar ve kilitliMi değişmez. */
+function gcErisim(){var H=window.smcHak||{},g=function(k){try{return sessionStorage.getItem(k)}catch(e){return null}},
+  ac=function(o,k,k2){return o&&typeof o.acik==='boolean'?o.acik:g(k)==='1'&&(!k2||g(k2)==='1')};
+  return {av:avYeniAcik(),vp:ac(H.viralpro,'smc-viralpro','smc-aivideo'),ed:ac(H.editor,'smc-editor'),ku:ac(H.kutuphane,'smc-kutuphane')}}
+function gcErisimYaz(){var e=gcErisim(),b=$('#gc-baska');$$('[data-gc-erisim]').forEach(function(x){x.hidden=!e[x.getAttribute('data-gc-erisim')]});if(b)b.hidden=!(e.vp||e.ed)}
 /* igux1 (yeniden 5.2): "Yeni AI Video" / "AI Video oluştur" yalnız raydaki AI Video bağlantısı görünürken (hak-cip.js avLink: /gen/quota aivideo
    bayrağı, yalnız okunur). Var olan projeleri açma ve silme her durumda açık kalır. */
 function avYeniAcik(){var a=typeof d.querySelector==='function'?d.querySelector('.st-rail a.st-link[data-aivideo]'):null;return !!(a&&!a.hidden)}
@@ -1385,6 +1413,9 @@ function gecmisKur(){
   kotaAl(planlaYaz);
   /* igux1 (yeniden 5.2): "Yeni AI Video" raydaki AI Video bağlantısını izler (hak-cip.js avLink); bayrak değişince yalnız görünürlük güncellenir */
   d.addEventListener('smc:aivideo',function(){avYeniYaz()});
+  /* igux11: saklama açıklaması ve boş durum bağlantıları erişimle; AI satırındaki Editör’de düzenle Editör durumuyla (liste yeniden çizilmez) */
+  gcErisimYaz();d.addEventListener('smc:aivideo',gcErisimYaz);d.addEventListener('smc:viralpro',gcErisimYaz);d.addEventListener('smc:kutuphane',gcErisimYaz);
+  d.addEventListener('smc:editor',function(){gcErisimYaz();avEdYaz()});
   /* igux2 (bul 2.2): ms = istek gecikmesi — yalnız yazarken 300 ms, tür seçimi ve "Süzgeçleri temizle"de 0. İstek sürerken liste meşgul
      (#kayitlar[aria-busy], soluk satırlar); yanıt (gecmisSonuc) ya da AI Video kipi meşguliyeti kaldırır. Hata listenin yerinde (gecmisSonuc → listeHata) */
   function yenile(ms){

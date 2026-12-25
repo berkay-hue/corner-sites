@@ -297,7 +297,7 @@ test("igux7: liste üstü dar ekranda sıkı — yalnız boşluk değerleri; met
     '  body[data-sayfa="gecmis"] .st-icerik .av-projeler{margin-bottom:var(--s4)}'].join("\n")));
   assert.equal((CSS.match(/@media \(max-width:600px\)\{\nbody\[data-sayfa="gecmis"\]/g) || []).length, 0, "ikinci girintisiz blok yok");
   assert.ok(SAYFA.tr.includes('<p class="giris-p">Hesabınla ürettiğin taslaklar. Ara, kopyala, gerekmeyeni sil.</p>'));
-  assert.ok(SAYFA.tr.includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
+  assert.ok(SAYFA.tr.includes('<span class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</span>'));
   assert.ok(SAYFA.tr.includes("AI Video projelerin yalnız bu tarayıcıda durur (en çok 10). Çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir."));
 });
 
@@ -308,9 +308,9 @@ test("igux7: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   for (const [k, v] of [["Stüdyo taslakları 3 gün saklanır, sonra silinir.", "Studio drafts are kept for 3 days, then deleted."], ["Bugün {s} silinir", "Expires today at {s}"], ["Silinmesine {n} gün", "Expires in {n} days"], ["Başka taslak yok.", "No more drafts."]]) assert.equal(EN[k], v, k);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux7 ?v ${d}: smc-hesap.js f74, smc-hesap.css f55; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
+  test(`igux7 ?v ${d}: smc-hesap.js f75, smc-hesap.css f56; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f75" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f56">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6\d|f7[01])"|smc-hesap\.css\?v=(f4\d|f5[012])"/);
   });
 }

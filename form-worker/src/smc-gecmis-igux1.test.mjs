@@ -70,7 +70,7 @@ function avCalistir({ dil = "tr", plat = "hepsi", liste, ray = { hidden: false }
   const $ = (s) => S[s];
   const window = { SmcAvProjeler: Object.assign({ liste() {}, silinebilir: () => silinebilir }, M), indexedDB: {}, SmcAvTaslakYaz: TY, ck: silinebilir ? { toast() { return {}; } } : undefined };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + "var TIKON=" + kesVar("var TIKON=") + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "suzgecGoster", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") + "\navCiz();return {avYeniYaz:avYeniYaz};");
+    AV_ON + "var TIKON=" + kesVar("var TIKON=") + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "suzgecGoster", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla", "avEdDurum", "avEdOge") + "\navCiz();return {avYeniYaz:avYeniYaz};");
   const r = f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   if (api) Object.assign(api, r);
   return S;
@@ -80,8 +80,9 @@ const projeler = (n) => Array.from({ length: n }, (_, i) => proje(i + 1));
 
 /* ---------- 1) saklama cümlesi ---------- */
 const BEKLENEN = {
-  tr: "AI Video projelerin yalnız bu tarayıcıda durur (en çok 10). Çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir.",
-  en: "Your AI Video projects live only in this browser (up to 10). They’re deleted when you log out or your session ends (30 days at most).",
+  /* igux11 (madde 4): kalıcı yol cümlesi eklendi; AI Video sayfasıyla birebir kalır */
+  tr: "AI Video projelerin yalnız bu tarayıcıda durur (en çok 10). Çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir. Kalıcı kopya için Editör’e aktar ya da videoyu indir.",
+  en: "Your AI Video projects live only in this browser (up to 10). They’re deleted when you log out or your session ends (30 days at most). For a permanent copy, send it to Editor or download the video.",
 };
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`igux1 #1 ${d}: AI Video saklama cümlesi dürüst, AI Video sayfasıyla birebir, kit bilgi kutusunda`, () => {
@@ -319,20 +320,20 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux9 artırdı): smc-hesap.js f74 (33 sayfa), smc-hesap.css f55 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux11 artırdı): smc-hesap.js f75 (33 sayfa), smc-hesap.css f56 (12 sayfa), aivideo-taslak-liste.js f7 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f74" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f55"/g) || []).length;
-    say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[3-6]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f75" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f56"/g) || []).length;
+    say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f7" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
-  assert.ok(ATL.startsWith("/* aivideo-taslak-liste.js?v=f6 "));
+  assert.ok(ATL.startsWith("/* aivideo-taslak-liste.js?v=f7 "));
 });
 
 /* ---------- inceleme düzeltmeleri ---------- */
