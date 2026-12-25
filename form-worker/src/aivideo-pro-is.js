@@ -78,6 +78,17 @@ export async function temasYaz(c, is, { gor = false, now = Date.now() } = {}) {
   return null;
 }
 
+// vpux35b (YOL vpux35b-3): adımlar kuyrukta mı? 'yonetmen'de tüketici yönetmeni sahiplendiyse (0059 arka sayacı > 0), 'sahne'de ayrıca
+// yönetmen adımının sonucu sahne: 1 taşıyorsa (tüketici sahneleri kuyruğa attı; aivideo-pro-arka.js). /pro/is bunu arka: true ile söyler,
+// istemci sahne istemez, yoklar. Kuyruğa hiç girmemiş işte (arka 0 ya da sütun yok) sorgu yok, alan yok: yanıt bayt bayt eskisi.
+export async function arkaAdimda(c, is) {
+  if (!(Number(is?.arka) > 0)) return false;
+  if (is.durum === "yonetmen") return true;
+  if (is.durum !== "sahne") return false;
+  const r = await c.db.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 0 AND adim = 'yonet'").bind(is.is_id).first();
+  try { return JSON.parse(r?.sonuc || "null")?.sahne === 1; } catch { return false; }
+}
+
 export const projeOku = is => { try { const p = JSON.parse(is?.proje || "null"); return nesne(p) ? p : null; } catch { return null; } };
 
 // Idempotent, tavanlı tek LLM adımı. o: { istem, schema, maxTokens, model, effort, ozellik, durum (işin beklenen durumu), ilerle, redAriza }
@@ -223,6 +234,7 @@ export async function proIsRoute(c) {
     // vpux216: "Metni düzelt" ile düzeltilmiş iş (girdi.metin.ozgun; özgün metin dönmez, yalnız uzunluğu: istemci sınırı aynı kuralla kurar)
     ...(!denetimKod && metinOzgun(g) && { duzenlendi: true, metin_ozgun: metinOzgun(g) }),
   };
+  if (await arkaAdimda(c, is)) govde.arka = true;
   if (await yonetimMi(c, a.user.id)) Object.assign(govde, { usd: Number(is.usd) / 1e6, tavan_usd: videoTavanMusd(pro) / 1e6 });
   return json(govde, 200, origin);
 }
@@ -333,11 +345,20 @@ const sahneGovde = (sahne, r, durum, tekrar, hata = null) => ({
   ok: true, sahne, kod: r.kod ?? null, yedek: Number(r.yedek) === 1, deneme: Number(r.deneme) || 0, hata, durum, tekrar,
 });
 
-async function sahneYaz(c, a, pro, is, sahneId, ilerle) {
+// vpux35b (YOL vpux35b-1): kuyruk tüketicisi de çağırır (aivideo-pro-arka.js, mesaj başına bir deneme). o.arka: son sahnenin 'tur' geçişi
+// gorulmedi = now da yazar (iş izlenebilir; sahibi /pro/is ile açınca NULL). o.deneme: mesajın denemesi; satırdaki deneme başkaysa (o deneme
+// bitti ya da başka mesaj ilerletti) 409 eski_deneme, LLM yok. Tarayıcı yolu (o boş) SQL ve yanıtıyla bayt bayt eskisi.
+export const TUR_GECIS_SQL = `UPDATE aivideo_pro_is SET durum = 'tur' WHERE is_id = ? AND durum = 'sahne'
+    AND (SELECT COUNT(*) FROM aivideo_pro_sahne WHERE is_id = ? AND (kod IS NOT NULL OR yedek = 1)) >= ?`;
+export const TUR_GECIS_ARKA_SQL = `UPDATE aivideo_pro_is SET durum = 'tur', gorulmedi = ? WHERE is_id = ? AND durum = 'sahne'
+    AND (SELECT COUNT(*) FROM aivideo_pro_sahne WHERE is_id = ? AND (kod IS NOT NULL OR yedek = 1)) >= ?`;
+export const turGecisArka = (c, isId, n, now = Date.now()) => c.db.prepare(TUR_GECIS_ARKA_SQL).bind(now, isId, isId, n).run();
+export async function sahneYaz(c, a, pro, is, sahneId, ilerle, o = {}) {
   const isId = is.is_id;
   const r0 = await c.db.prepare("SELECT kod, deneme, yedek FROM aivideo_pro_sahne WHERE is_id = ? AND sahne = ?").bind(isId, sahneId).first();
   if (r0 && (r0.kod !== null || Number(r0.yedek) === 1)) return yanit(200, sahneGovde(sahneId, r0, is.durum, true));
   if (is.durum !== "sahne") return hataYanit("durum", 409, { durum: is.durum });
+  if (o.deneme !== undefined && (Number(r0?.deneme) || 0) !== o.deneme) return hataYanit("eski_deneme", 409);
   const proje = projeOku(is);
   const v = proje && proSahneVeri(proje, sahneId);
   if (!v) return hataYanit("sahne_yok", 404);
@@ -373,8 +394,8 @@ async function sahneYaz(c, a, pro, is, sahneId, ilerle) {
     .bind(isId, sahneId, d.ok ? d.kod : null, yeni, yedek, now, isId, deneme).run();
   // her sahnenin kodu ya da yedeği varsa iş eleştiri turlarına geçer
   const n = proje.sahneler.length;
-  await c.db.prepare(`UPDATE aivideo_pro_is SET durum = 'tur' WHERE is_id = ? AND durum = 'sahne'
-    AND (SELECT COUNT(*) FROM aivideo_pro_sahne WHERE is_id = ? AND (kod IS NOT NULL OR yedek = 1)) >= ?`).bind(isId, isId, n).run();
+  if (o.arka) await turGecisArka(c, isId, n, now);
+  else await c.db.prepare(TUR_GECIS_SQL).bind(isId, isId, n).run();
   const son = await c.db.prepare("SELECT s.kod, s.deneme, s.yedek, i.durum FROM aivideo_pro_sahne s JOIN aivideo_pro_is i ON i.is_id = s.is_id WHERE s.is_id = ? AND s.sahne = ?")
     .bind(isId, sahneId).first();
   return yanit(200, sahneGovde(sahneId, son || {}, son?.durum || is.durum, r.tekrar === true, d.ok ? null : d.hata));

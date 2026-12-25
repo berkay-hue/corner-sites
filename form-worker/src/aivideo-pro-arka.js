@@ -1,5 +1,5 @@
 // Viral Pro arka plan (vpux35a, vpux3/YOL.md §1(b) vpux35a) — kuyruk tüketicisi. Kuyruk smc-avpro (bağlama AVPRO_Q; wrangler.toml), mesaj başına
-// tek adım (max_batch_size 1). Bu fazda iki adım var:
+// tek adım (max_batch_size 1). vpux35a'da iki adım vardı (yonet, dene); vpux35b sahne ve bekçiyi ekler (aşağıda, "vpux35b"):
 //   yonet: /pro/yonet'in arka yolu (aivideo-pro.js proYonetRoute → yonetAc + arkaGonder) HTTP'de rezervi, deneme hakkını ve iş satırını
 //          yazdı; burada yönetmen çağrısı, ölçüm, denetim, onarım turu, rezerv kapanışı ve iş güncellemesi (yonetKos, HTTP ile aynı işlev).
 //   dene:  LLM'siz, D1'e yazmayan canlı ölçüm (en çok 40 okuma + bekleme; sonuç yalnız günlükte). Yalnız hesap sahibinin panelden/API'den
@@ -18,7 +18,9 @@
 // havuz payı gün boyu boşuna sayılmasın): hiç teslim başlamadıysa 0 ile, ölü teslim varsa temkinli tahminle; taze sahip sürüyorsa dokunulmaz.
 // Kapanış yalnız açık rezervde (bitti = 0): yonetKos'un kapattığı rezervin ölçüsü ezilmez.
 import { proAyar, proGorunurUid, yonetIstem, yonetKos, yonetmenBayatKapat, oncekiProje, markaGirdi, rezervAdim, rezervKapat, noTable, nesne,
-  IS_ID_RE, PRO_KILIT_MS, ARKA_ADIM, ARKA_ADIM_AL, arkaAdimBitir as adimBitir, arkaAdimSonuc } from "./aivideo-pro.js";
+  IS_ID_RE, PRO_KILIT_MS, ARKA_ADIM, ARKA_ADIM_AL, arkaAdimBitir as adimBitir, arkaAdimSonuc, ARKA_BEKCI_SN, arkaBekciMesaj } from "./aivideo-pro.js";
+import { sahneYaz, projeOku, turGecisArka, SAHNE_ID_RE } from "./aivideo-pro-is.js";
+import { SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAdaySuz } from "./aivideo-pro-sema.js";
 import { ARASTIR_KUYRUK_MS } from "./aivideo-pro-arastir.js";
@@ -131,11 +133,156 @@ async function arkaYonet(c, m, now) {
     // vpux32c: araştırma adımı (kuyrukta duvar süresi sorun değil, daha uzun zaman aşımı) bitince adım kilidi yenilenir
     ilerle.tazele = () => adimTazele(c, is.is_id, Date.now());
     const s = await yonetKos(c, a, pro, { ...ist, uid, isId: is.is_id, rez: { id: m.rez.id, musd } }, ilerle, { arastirMs: ARASTIR_KUYRUK_MS });
-    await adimBitir(c, is.is_id, arkaAdimSonuc(s));
+    // vpux35b: istemci sahneleri de kuyrukta bekliyorsa (mesajda sahne: 1) ve plan denetimden geçip 'sahne'ye yazıldıysa adım sonucu bunu
+    // söyler (/pro/is arka: true) ve her sahne için ayrı mesaj gider. Gönderim düşerse bekçi ve istemcinin durgunluk yedeği tamamlar.
+    const dagit = m.sahne === 1 && s.govde?.ok === true && s.govde.denetim?.ok === true;
+    await adimBitir(c, is.is_id, dagit ? { ...arkaAdimSonuc(s), sahne: 1 } : arkaAdimSonuc(s));
+    if (dagit) await sahneDagit(c, is.is_id, s.govde.proje).catch(e => log("dagit", e));
     return { sonuc: "tamam", durum: s.durum };
   } finally {
     if (ek) await rezervKapat(c, ek.id, ekKalan).catch(e => log("ek rezerv", e));
   }
+}
+
+// ---------------------------------------------------------------- vpux35b: sahne ve bekçi ----------------------------------------------------------------
+// sahne: { v, adim: "sahne", is_id, sahne, deneme }. Mesaj başına TEK deneme (ücretsiz plan: çağrı başı 50 D1 sorgusu, 10 ms CPU; bir deneme
+// ≈ 15–20 sorgu). Bugünkü sahneYaz (aivideo-pro-is.js) aynen: llmAdim (is_id, 0, "sahne:<id>:<deneme>") idempotent, yerel onarım (sahneOnar),
+// SAHNE_DENEME_MAX ve yedek kuralı, son sahnede 'tur' geçişi (+ gorulmedi). Yerel onarım tutmazsa aynı sahnenin bir sonraki denemesi yeni
+// mesajla. Paralellik kuyruğun max_concurrency'si (4). Çift teslim: deneme satırdakinden farklıysa (eski_deneme) ya da sahne yazılmışsa LLM
+// yok; aynı deneme aynı anda iki teslimde llmAdim kilidi (suruyor → ARKA_TEKRAR_SN sonra; kilit bayatsa devralınır).
+// inceleme 3/9: sahne mesajları kademeli gider (i. mesaj min(i, SAHNE_KADEME_UST) × SAHNE_KADEME_SN gecikmeyle; 0/5/10/15 sn, kalanlar 15 sn):
+// ilk çağrı istem önbelleğini (PRO_DOC) yazıp sonrakiler okusun ve kısa bir aşırı yük anında paralel ilk dalganın geçici hataları HATA_SINIR'ı
+// birkaç saniyede doldurmasın. Kuyruk zaten 4'ten fazlasını aynı anda koşmadığından toplam süreye etkisi yok denecek kadar az.
+// bekci: { v, adim: "bekci", is_id, n (1..BEKCI_MAX), yonet? }. İş 'yonetmen'/'sahne'de ve son ilerlemeden (aivideo_pro_adim.zaman,
+// aivideo_pro_sahne.guncelleme) bu yana BEKCI_BAYAT_MS geçmişse eksik adımı yeniden kuyruğa koyar. İş başına en çok BEKCI_MAX bekçi: her n yuvası
+// aivideo_pro_adim (is_id, 0, "bekci:<n>") satırıyla bir kez çalışır (çift teslim bir şey yapmaz), zincir n < BEKCI_MAX iken sürer → sonsuz
+// döngü yok. Yönetmen evresi (inceleme 4): mesaj alınmadıysa açılıştan 90 sn sonra, sahibi öldüyse adım kilidi bayatlayınca (PRO_KILIT_MS)
+// yönetmen bir kez yeniden kuyruğa konur ("bekci:yonet" yuvası); ikincisinde vpux34'ün bayat yönetmen yolu (zaman arızası + iade, koşullu, tek
+// kez). Süren yönetmende zincir bitmez: sıradaki bekçi kilidin bayatlayacağı ana kurulur (zincir yine 3 ile sınırlı); yönetmen biterse sahne
+// dağıtımındaki devir (bekciDevir) aynı yuvayı alır, ikisinden biri boşa düşer. Sahne evresi (inceleme 5): zincirin son bekçisi BEKCI_SON_SN
+// sonra gelir ve sahne sahne bakar (iş ilerlerken tek bir kayıp mesajı da yakalar); öncekiler işin son ilerlemesine bakar. Satırlar sonuçlu
+// yazılır: silme korkuluğu (açık adım) onlara takılmaz; saklama ve hesap silme aivideo_pro_adim'i zaten kapsar.
+export const BEKCI_MAX = 3, BEKCI_BAYAT_MS = 90000, BEKCI_SON_SN = ARKA_TEKRAR_SN;
+export const SAHNE_TEKRAR_SN = 30;        // geçici LLM hatası (meşgul, zaman aşımı): kısa bekleme; 3. hatada iş arızaya düşer (HATA_SINIR)
+export const SAHNE_KADEME_SN = 5, SAHNE_KADEME_UST = 3;
+const GECICI = new Set(["llm_busy", "llm_timeout", "llm_fail", "server"]);
+const BEKCI_DURUM = Object.freeze(["yonetmen", "sahne"]);
+const YUVA_AL = "INSERT OR IGNORE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, ?, ?, 0, ?)";
+const yuvaAl = async (c, isId, ad, now) => Number((await c.db.prepare(YUVA_AL).bind(isId, ad, JSON.stringify({ bekci: ad }), now).run())?.meta?.changes) === 1;
+const sahneMesaj = (isId, sahne, deneme) => ({ v: 1, adim: "sahne", is_id: isId, sahne, deneme });
+const sahneIdleri = proje => (Array.isArray(proje?.sahneler) ? proje.sahneler : []).map(x => x?.id).filter(id => typeof id === "string" && SAHNE_ID_RE.test(id));
+// bir eşiğin dolacağı ana kurulan bekçinin gecikmesi (sn): en az ARKA_BEKCI_SN, eşikten 10 sn sonra
+const bekleSn = ms => Math.max(ARKA_BEKCI_SN, Math.ceil(Math.max(0, ms) / 1000) + 10);
+
+// Kuyruğa gönderim (bağlama yoksa false). Çoklu mesaj tek sendBatch (alt istek sayısı küçük); yoksa sırayla send. o.delaySeconds: hepsine;
+// o.kademe: i. mesaja ayrıca min(i, SAHNE_KADEME_UST) × kademe sn.
+export async function kuyrukGonder(env, govdeler, o = {}) {
+  const q = env?.AVPRO_Q;
+  if (!q || typeof q.send !== "function" || !govdeler.length) return false;
+  const gec = i => (Number(o.delaySeconds) || 0) + (o.kademe ? Math.min(i, SAHNE_KADEME_UST) * o.kademe : 0);
+  try {
+    if (govdeler.length > 1 && typeof q.sendBatch === "function") await q.sendBatch(govdeler.map((body, i) => (gec(i) ? { body, delaySeconds: gec(i) } : { body })));
+    else for (const [i, b] of govdeler.entries()) { if (gec(i)) await q.send(b, { delaySeconds: gec(i) }); else await q.send(b); }
+    return true;
+  } catch (e) { log("send", e); return false; }
+}
+
+// Yönetmen bitti, iş 'sahne'de: her sahne için deneme 0 mesajı (kademeli) + bekçi zincirinin sıradaki boş yuvası (yönetmen evresinde
+// kullanılanlar sayılır; son yuvaysa BEKCI_SON_SN sonra)
+const BEKCI_SAY = "SELECT COUNT(*) AS n FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 0 AND adim IN ('bekci:1', 'bekci:2', 'bekci:3')";
+async function sahneDagit(c, isId, proje) {
+  await kuyrukGonder(c.env, sahneIdleri(proje).map(id => sahneMesaj(isId, id, 0)), { kademe: SAHNE_KADEME_SN });
+  await bekciDevir(c, isId);
+}
+async function bekciDevir(c, isId) {
+  const r = await c.db.prepare(BEKCI_SAY).bind(isId).first();
+  const n = (Number(r?.n) || 0) + 1;
+  if (n <= BEKCI_MAX) await kuyrukGonder(c.env, [arkaBekciMesaj(isId, n)], { delaySeconds: n === BEKCI_MAX ? BEKCI_SON_SN : ARKA_BEKCI_SN });
+}
+
+// → { sonuc, ... } | { tekrar }
+async function arkaSahne(c, m) {
+  if (typeof m.is_id !== "string" || !IS_ID_RE.test(m.is_id) || typeof m.sahne !== "string" || !SAHNE_ID_RE.test(m.sahne)
+    || !Number.isInteger(m.deneme) || m.deneme < 0 || m.deneme >= SAHNE_DENEME_MAX) return { sonuc: "atla", neden: "mesaj" };
+  const is = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ?").bind(m.is_id).first();
+  if (!is || is.durum !== "sahne") return { sonuc: "atla", neden: "durum" };
+  const uid = Number(is.kullanici), pro = proAyar(c.env);
+  if (!pro || !(await proGorunurUid(c, uid))) return { sonuc: "atla", neden: "kapi" };
+  const s = await sahneYaz(c, { user: { id: uid }, site: SMC_APP }, pro, is, m.sahne, undefined, { arka: true, deneme: m.deneme });
+  const g = s.govde;
+  if (!g.ok) {
+    if (g.error === "suruyor") return { tekrar: ARKA_TEKRAR_SN };
+    if (GECICI.has(g.error) && !g.ariza) return { tekrar: SAHNE_TEKRAR_SN };
+    return { sonuc: "atla", neden: g.error };
+  }
+  if (g.kod || g.yedek || g.durum !== "sahne") return { sonuc: "tamam", durum: g.durum };
+  // yerel onarım tutmadı (yedek sınırına gelinmedi): aynı sahnenin sıradaki denemesi ayrı mesajla (gönderilemezse bekçi koyar)
+  const yeniden = await kuyrukGonder(c.env, [sahneMesaj(is.is_id, m.sahne, Number(g.deneme) || 0)]);
+  return { sonuc: "tamam", durum: g.durum, yeniden: yeniden ? 1 : 0 };
+}
+
+// Bekçi, yönetmen evresi → { devam, yeniden, gecikme? } (gecikme: sıradaki bekçi, sn)
+async function bekciYonet(c, is, yonet, now) {
+  const r = await c.db.prepare(ADIM_OKU).bind(is.is_id, ARKA_ADIM).first();
+  const acik = !!r && (r.sonuc === null || r.sonuc === undefined), yas = now - Number(is.olusturma);
+  // alınmadı, henüz 90 sn olmadı: 90 sn dolunca yeniden bak
+  if (!r && yas < BEKCI_BAYAT_MS) return { devam: true, yeniden: 0, gecikme: bekleSn(BEKCI_BAYAT_MS - yas) };
+  // süren yönetmen (kilit taze): zincir bitmez, kilit bayatlayınca bakılır (sahibi öldüyse orada yeniden kuyruğa)
+  if (acik && now - Number(r.zaman) < PRO_KILIT_MS) return { devam: true, yeniden: 0, gecikme: bekleSn(PRO_KILIT_MS - (now - Number(r.zaman))) };
+  // alınmadı (≥ 90 sn) ya da sahibi öldü: bir kez yeniden kuyruğa; sıradaki bekçi o çağrının kilidi bayatlayınca
+  if ((!r || acik) && yonet && await yuvaAl(c, is.is_id, "bekci:yonet", now) && await kuyrukGonder(c.env, [yonet])) return { devam: true, yeniden: 1, gecikme: ARKA_TEKRAR_SN };
+  // ikinci kez (ya da adım bitti ama iş kaldı): vpux34 bayat yolu; açılış ya da rezerv kilidi henüz bayat değilse o ana bir bekçi daha
+  const k = await yonetmenBayatKapat(c, is, Number(is.kullanici), now).catch(e => { log("bayat", e); return 0; });
+  return k ? { devam: false, yeniden: 0 } : { devam: true, yeniden: 0, gecikme: bekleSn(Number(is.olusturma) + PRO_KILIT_MS - now) };
+}
+
+// Bekçi, sahne evresi: yazılmamış sahnelerin sıradaki denemesi (o deneme taze bir çağrıda sürmüyorsa) yeniden kuyruğa. Önceki bekçiler işin son
+// ilerlemesi bayatsa (hepsi birden: gönderim düştü), son bekçi sahne sahne (o sahnenin son ilerlemesi bayatsa: tek kayıp mesaj). Hepsi yazılmış
+// ama 'tur' geçişi kaçmışsa geçiş burada (aynı koşullu UPDATE).
+const SAHNE_ADIM_RE = /^sahne:([a-z0-9_]+):\d+$/;
+async function bekciSahne(c, is, now, son) {
+  const [{ results: sat = [] }, { results: ad = [] }] = await Promise.all([
+    c.db.prepare("SELECT sahne, kod, yedek, deneme, guncelleme FROM aivideo_pro_sahne WHERE is_id = ?").bind(is.is_id).all(),
+    c.db.prepare("SELECT adim, sonuc IS NULL AS acik, zaman FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 0 AND (adim = 'yonet' OR adim LIKE 'sahne:%')")
+      .bind(is.is_id).all(),
+  ]);
+  let enSon = Number(is.olusturma) || 0;
+  for (const x of sat) enSon = Math.max(enSon, Number(x.guncelleme) || 0);
+  for (const x of ad) enSon = Math.max(enSon, Number(x.zaman) || 0);
+  const isBayat = now - enSon >= BEKCI_BAYAT_MS;
+  if (!isBayat && !son) return { devam: true, yeniden: 0 };
+  const sm = new Map(sat.map(x => [x.sahne, x])), am = new Map(ad.map(x => [x.adim, x])), sahneSon = new Map();
+  for (const x of ad) { const e = SAHNE_ADIM_RE.exec(x.adim); if (e) sahneSon.set(e[1], Math.max(sahneSon.get(e[1]) || 0, Number(x.zaman) || 0)); }
+  const ids = sahneIdleri(projeOku(is)), eksik = [];
+  for (const id of ids) {
+    const r = sm.get(id);
+    if (r && (r.kod !== null || Number(r.yedek) === 1)) continue;
+    const deneme = Number(r?.deneme) || 0;
+    if (deneme >= SAHNE_DENEME_MAX) continue;
+    const a = am.get(`sahne:${id}:${deneme}`);
+    if (a && Number(a.acik) === 1 && now - Number(a.zaman) < PRO_KILIT_MS) continue;   // bu deneme hâlâ sürüyor
+    if (!isBayat && now - Math.max(Number(r?.guncelleme) || 0, sahneSon.get(id) || 0) < BEKCI_BAYAT_MS) continue;   // son bekçi: bu sahne taze
+    eksik.push(sahneMesaj(is.is_id, id, deneme));
+  }
+  if (!eksik.length) {
+    if (ids.length) await turGecisArka(c, is.is_id, ids.length, now);
+    return { devam: true, yeniden: 0 };
+  }
+  return { devam: true, yeniden: (await kuyrukGonder(c.env, eksik, { kademe: SAHNE_KADEME_SN })) ? eksik.length : 0 };
+}
+
+async function arkaBekci(c, m, now) {
+  if (typeof m.is_id !== "string" || !IS_ID_RE.test(m.is_id) || !Number.isInteger(m.n) || m.n < 1 || m.n > BEKCI_MAX) return { sonuc: "atla", neden: "mesaj" };
+  const is = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ?").bind(m.is_id).first();
+  if (!is || !BEKCI_DURUM.includes(is.durum)) return { sonuc: "atla", neden: "durum" };
+  if (!(await yuvaAl(c, is.is_id, "bekci:" + m.n, now))) return { sonuc: "atla", neden: "kayitli" };
+  const yonet = nesne(m.yonet) && m.yonet.adim === ARKA_ADIM && m.yonet.is_id === m.is_id ? m.yonet : null;
+  const r = is.durum === "yonetmen" ? await bekciYonet(c, is, yonet, now) : await bekciSahne(c, is, now, m.n === BEKCI_MAX);
+  if (r.devam && m.n < BEKCI_MAX) {
+    const gecikme = r.gecikme ?? (m.n + 1 === BEKCI_MAX ? BEKCI_SON_SN : ARKA_BEKCI_SN);
+    await kuyrukGonder(c.env, [arkaBekciMesaj(is.is_id, m.n + 1, is.durum === "yonetmen" ? yonet : null)], { delaySeconds: gecikme });
+  }
+  return { sonuc: "tamam", durum: is.durum, yeniden: r.yeniden };
 }
 
 // LLM'siz canlı ölçüm: okuma sayısı ve bekleme mesajdan (sınırlı), yazım yok. Günlük satırı: duvar süresi ve yapılan okuma.
@@ -160,6 +307,8 @@ export async function proArkaAdim(env, govde, o = {}) {
   if (!nesne(govde)) return { sonuc: "atla", neden: "mesaj" };
   if (govde.adim === "dene") return proAyar(env) ? arkaDene(c, govde) : { sonuc: "atla", neden: "kapi" };
   if (govde.adim === ARKA_ADIM) return arkaYonet(c, govde, now);
+  if (govde.adim === "sahne") return arkaSahne(c, govde);
+  if (govde.adim === "bekci") return arkaBekci(c, govde, now);
   return { sonuc: "atla", neden: "adim" };
 }
 

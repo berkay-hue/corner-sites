@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p76" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p78" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -150,11 +150,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p54"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p36", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p38", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p6", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p8", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p65", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p67", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2469,8 +2469,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p54', VA = 'p65'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p76" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p54', VA = 'p67'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p78" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3863,12 +3863,12 @@ function sonIstemYaz(D, x) {
 
 test("vpux214 → vpux33 ?v: vp-kapi V p35 / VC p53 / VA p64 / VK p11 / VJ p6 / VD p7 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p75; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p36', VC = 'p54', VA = 'p65', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p38', VC = 'p54', VA = 'p67', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -5985,4 +5985,99 @@ test("vpux33 CSS (p54): plan kartında kanca, Kitle ve Açı ayrı tek satır (�
   for (const x of [".avp-plan-yorum>span{", ".avp-plan-kanca{"]) assert.ok(b.includes(x + "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"), "tek satır (…) " + x);
   assert.ok(!/avp-plan-yorum[^{]*::after|-webkit-line-clamp/.test(b), "inceleme 6: ayraç ve iki satır kesme yok");
   assert.ok(!/z-index|!important|url\(|accent|amber|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, "")));
+});
+
+test("vpux35b AR: kapatma uyarısı yalnız adımlar sunucuda kuyruktayken 'Sekmeyi kapatabilirsin…' (plan: kuyruk ya da arka; sahne: arka); kuyruk yok, kalite turları ve durgunlukta vpux34 metni; aynı öğe, rolsüz (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.ok(typeof M.kapatUyariArka === "string");
+    assert.ok(lang === "tr" ? /kapatabilirsin/.test(M.kapatUyariArka) && /plan ve sahneler sunucuda sürer/.test(M.kapatUyariArka) && /Kalite turları Viral Pro’yu açınca tamamlanır\./.test(M.kapatUyariArka)
+      : /You can close the tab/.test(M.kapatUyariArka) && /plan and scenes keep going on our server/.test(M.kapatUyariArka) && /quality rounds finish when you reopen Viral Pro\./.test(M.kapatUyariArka), lang);
+    assert.ok(!/24|tarayıcı|browser|kredi|credit|hak\b/.test(M.kapatUyariArka), "hak/kredi sözü yok " + lang);
+    let dr = { kuyruk: false, arka: false, adim: "yonet" };
+    const ek = w => { const o = w.SmcAvProSurucu.olustur; w.SmcAvProSurucu.olustur = x => Object.assign(o(x), { durum: () => dr }); };
+    const D = canliDom(lang, { ek });
+    const k = sinifli(D.panel, "avp-kapat");
+    assert.equal(k.length, 1);
+    const oge = k[0];
+    const adim = a => D.olay("adim", { adim: a, metin: "m-" + a, sahne_i: 0, sahne_n: a === "sahne" ? 6 : 0 });
+    assert.equal(oge.textContent, M.kapatUyari, "başta (kuyruk bilinmiyor) vpux34 " + lang);
+    const yol = [
+      [{ kuyruk: true, arka: false, adim: "yonet" }, ["arka", { arka: true }], M.kapatUyariArka, "plan kuyrukta"],
+      [{ kuyruk: true, arka: true, adim: "sahne" }, ["adim", "sahne"], M.kapatUyariArka, "sahneler kuyrukta"],
+      [{ kuyruk: true, arka: false, adim: "sahne" }, ["arka", { arka: false }], M.kapatUyari, "durgunluk: sürücü tarayıcıya döndü"],
+      [{ kuyruk: true, arka: true, adim: "temas" }, ["adim", "temas"], M.kapatUyari, "kalite turları tarayıcıda"],
+      [{ kuyruk: false, arka: true, adim: "yonet" }, ["adim", "yonet"], M.kapatUyariArka, "devam: /pro/is arka"],
+      [{ kuyruk: false, arka: false, adim: "sahne" }, ["adim", "sahne"], M.kapatUyari, "kuyruk yok"],
+    ];
+    for (const [d, [tip, v], beklenen, ad] of yol) {
+      dr = d;
+      if (tip === "adim") adim(v); else D.olay(tip, v);
+      const k2 = sinifli(D.panel, "avp-kapat");
+      assert.equal(k2.length, 1, ad);
+      assert.equal(k2[0], oge, "aynı öğe (yeniden kurulmaz) " + ad);
+      assert.equal(k2[0].textContent, beklenen, ad + " " + lang);
+      assert.equal(bul(k2[0], x => "role" in x.attrs || "aria-live" in x.attrs).length, 0, "rolsüz, duyurulmaz " + ad);
+    }
+  }
+});
+
+test("vpux35b AR: sahneler kuyruktayken İptal onayı işin durduğunu söylemez ('Beklemeyi bırak', sahneler sunucuda sürer, kalite turları Projeler'den; tehlike yok); onayda bilgi satırı; plan aşaması 35a metni; arka yoksa eski metin (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const k of ["iptalMetinArkaSahne", "iptalNotArkaSahne"]) assert.ok(typeof M[k] === "string" && M[k].includes(lang === "tr" ? "Projeler" : "Projects"), k + " " + lang);
+    assert.ok(lang === "tr" ? /Sahneler sunucuda yazılmaya devam eder/.test(M.iptalMetinArkaSahne) && /kalite turlarını/.test(M.iptalMetinArkaSahne)
+      : /scenes keep being written on our server/.test(M.iptalMetinArkaSahne) && /quality rounds/.test(M.iptalMetinArkaSahne), lang);
+    assert.ok(!/başlatamazsın|can’t start/.test(M.iptalMetinArkaSahne), "sahne aşamasında tek açık iş kilidi yok: söz yok " + lang);
+    for (const [dr, metin, not, tehlike] of [
+      [{ kuyruk: true, arka: true, adim: "sahne" }, M.iptalMetinArkaSahne, M.iptalNotArkaSahne, false],
+      [{ kuyruk: false, arka: true, adim: "sahne" }, M.iptalMetinArkaSahne, M.iptalNotArkaSahne, false],
+      [{ kuyruk: true, arka: true, adim: "yonet" }, M.iptalMetinArka, M.iptalNotArka, false],
+      [{ kuyruk: true, arka: false, adim: "sahne" }, M.iptalMetin, M.iptalNot, true],
+      [{ kuyruk: false, arka: true, adim: "elestiri" }, M.iptalMetin, M.iptalNot, true],
+    ]) {
+      const ek = w => { const o = w.SmcAvProSurucu.olustur; w.SmcAvProSurucu.olustur = x => Object.assign(o(x), { durum: () => dr }); };
+      const D = canliDom(lang, { onay: () => true, ek });
+      bul(D.panel, n => n.tag === "button" && n.textContent === M.iptal)[0].click(); await tik();
+      const s = D.sorular[0];
+      assert.deepEqual([s.metin, s.tehlike, s.tamam], [metin, tehlike, tehlike ? M.iptalTamam : M.iptalTamamArka], JSON.stringify(dr) + " " + lang);
+      assert.equal(s.baslik, tehlike ? M.iptalSoru : M.iptalSoruArka);
+      assert.equal(D.iptal, 1);
+      assert.equal(sinifli(sinifli(sinifli(D.panel, "avp-form")[0], "ck-uyari")[0], "ck-uyari__baslik")[0].textContent, not, JSON.stringify(dr) + " " + lang);
+    }
+  }
+});
+
+test("vpux35b inceleme 2: sahneler kuyruktayken 'Planı değiştir' yeni planı sorar ('Yeni plan yazılsın mı?' / 'Yeni plan yaz'; eski video sunucuda tamamlanıp Projeler'e düşer, tehlike yok); onayda bilgi kutusu bunu ve günlük sınır cümlesini söyler; İptal düğmesi ve kuyruksuz plan değişikliği eski metin (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.ok(lang === "tr" ? /Projeler’e düşer/.test(M.planDegisMetinArka) && /yeni bir Pro video/.test(M.planDegisMetinArka)
+      : /lands in Projects/.test(M.planDegisMetinArka) && /new Pro video/.test(M.planDegisMetinArka), lang);
+    for (const k of ["planDegisSoruArka", "planDegisMetinArka", "planDegisTamamArka", "planDegisNotArka"]) assert.ok(M[k] && !/VP-|_|iade|refund|kredi|credit/i.test(M[k]), k + " " + lang);
+    let dr = { kuyruk: true, arka: true, adim: "sahne" };
+    const ek = w => { const o = w.SmcAvProSurucu.olustur; w.SmcAvProSurucu.olustur = x => Object.assign(o(x), { durum: () => dr }); };
+    const D = canliDom(lang, { bekleyen: false, onay: () => true, ek });
+    gonderForm(D, "Müşteri ile kargo yazışması");
+    D.olay("is", { proje: VP28_PLAN(), devam: false });
+    const pd = dugmeX(D.panel, M.planDegistir)[0];
+    pd.click(); await tik();
+    const s = D.sorular[0];
+    assert.deepEqual([s.baslik, s.metin, s.tamam, s.iptal, s.tehlike], [M.planDegisSoruArka, M.planDegisMetinArka, M.planDegisTamamArka, M.iptalVazgec, false], lang);
+    assert.equal(s.donus[0], pd, lang);
+    assert.equal(D.iptal, 1, "onay: bu sayfadaki bekleme biter (sunucudaki iş ayrı karar) " + lang);
+    const kutu = sinifli(formu(D), "avp-uyari")[0];
+    assert.equal(sinifli(kutu, "ck-uyari__metin")[0].textContent, M.planDegisNotArka + " " + M.yenidenNot, lang);
+    // aynı durumda İptal düğmesi beklemeyi bırakmayı sorar
+    const E = canliDom(lang, { onay: () => true, ek });
+    bul(E.panel, n => n.tag === "button" && n.textContent === M.iptal)[0].click(); await tik();
+    assert.equal(E.sorular[0].baslik, M.iptalSoruArka, lang);
+    // kuyruk yokken Planı değiştir: vpux28 metni aynen
+    dr = { kuyruk: false, arka: false, adim: "sahne" };
+    const F = canliDom(lang, { bekleyen: false, onay: () => true, ek });
+    gonderForm(F, "Müşteri ile kargo yazışması");
+    F.olay("is", { proje: VP28_PLAN(), devam: false });
+    dugmeX(F.panel, M.planDegistir)[0].click(); await tik();
+    assert.deepEqual([F.sorular[0].baslik, F.sorular[0].tamam, F.sorular[0].tehlike], [M.iptalSoru, M.iptalTamam, true], lang);
+    assert.equal(sinifli(sinifli(formu(F), "avp-uyari")[0], "ck-uyari__metin")[0].textContent, M.yenidenNot, lang);
+  }
 });

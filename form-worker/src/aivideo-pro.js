@@ -588,13 +588,25 @@ export const ARKA_ADIM_AL = "INSERT OR IGNORE INTO aivideo_pro_adim (is_id, tur_
 export const arkaAdimSonuc = s => ({ durum: s.durum, ...(s.govde.ok ? {} : { error: s.govde.error }) });
 export const arkaAdimBitir = (c, isId, sonuc) => c.db.prepare("UPDATE aivideo_pro_adim SET sonuc = ? WHERE is_id = ? AND tur_no = 0 AND adim = ? AND sonuc IS NULL")
   .bind(JSON.stringify(sonuc), isId, ARKA_ADIM).run();
-export async function arkaGonder(env, ac, kaynakHata = null) {
-  const m = { v: 1, adim: "yonet", is_id: ac.isId, rez: { id: ac.rez.id, musd: ac.rez.musd }, ...(Array.isArray(kaynakHata) && kaynakHata.length && { onarim: kaynakHata }) };
+// vpux35b (YOL vpux35b-1/2): o.sahne = istemci sahne aşamasını da kuyrukta bekliyor (gövdede arka_sahne: 1; eski ?v sekmesi göndermez,
+// onun işi 35a'daki gibi yalnız yönetmen kuyrukta kalır: sahneleri tarayıcı yazar). Mesaj sahne: 1 taşır; tüketici yönetmen bitince her
+// sahne için ayrı mesaj atar. Aynı anda ilk bekçi (ARKA_BEKCI_SN sonra; n: 1) gönderilir: yönetmen mesajının kopyasını taşır (kaybolursa bir
+// kez yeniden kuyruğa koyabilsin). Bekçi gönderilemezse iş yine yürür (yalnız gözetimsiz); dönüş yalnız yönetmen mesajına bağlı.
+export const ARKA_BEKCI_SN = 60;
+export const arkaBekciMesaj = (isId, n, yonet = null) => ({ v: 1, adim: "bekci", is_id: isId, n, ...(yonet && { yonet }) });
+export async function arkaGonder(env, ac, kaynakHata = null, o = {}) {
+  const m = { v: 1, adim: "yonet", is_id: ac.isId, rez: { id: ac.rez.id, musd: ac.rez.musd }, ...(Array.isArray(kaynakHata) && kaynakHata.length && { onarim: kaynakHata }),
+    ...(o.sahne === true && { sahne: 1 }) };
   let boy = 0;
   try { boy = JSON.stringify(m).length; } catch { return false; }
   if (boy > ARKA_MESAJ_MAX) return false;
-  try { await env.AVPRO_Q.send(m); return true; }
+  try { await env.AVPRO_Q.send(m); }
   catch (e) { console.log("avpro arka send", String(e?.message || e).slice(0, 80)); return false; }
+  if (o.sahne === true) {
+    try { await env.AVPRO_Q.send(arkaBekciMesaj(ac.isId, 1, m), { delaySeconds: ARKA_BEKCI_SN }); }
+    catch (e) { console.log("avpro arka bekci send", String(e?.message || e).slice(0, 80)); }
+  }
+  return true;
 }
 
 export async function proYonetRoute(c) {
@@ -650,7 +662,8 @@ export async function proYonetRoute(c) {
     const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata, kancaHaric);
     if (ac.yanit) return json(ac.yanit.govde, ac.yanit.durum, origin);
     const kuyrukta = () => json({ ok: true, is_id: ac.ac.isId, kuyrukta: true, charged: false }, 202, origin);
-    if (await arkaGonder(env, ac.ac, kaynakHata)) return kuyrukta();
+    // vpux35b: arka_sahne: 1 = yeni istemci sahne aşamasını da /pro/is'ten yoklar (sahneler kuyrukta); yoksa 35a yolu (yalnız yönetmen)
+    if (await arkaGonder(env, ac.ac, kaynakHata, { sahne: body.arka_sahne === 1 })) return kuyrukta();
     const al = await c.db.prepare(ARKA_ADIM_AL).bind(ac.ac.isId, ARKA_ADIM, Date.now()).run()
       .then(r => Number(r?.meta?.changes) === 1, e => { console.log("avpro arka adim", String(e?.message || e).slice(0, 80)); return true; });
     if (!al) return kuyrukta();
