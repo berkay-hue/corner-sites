@@ -124,6 +124,27 @@
     videoDestek = !!(d && Array.isArray(d.media_types) && d.media_types.indexOf('video') >= 0);
     platformlar = d && Array.isArray(d.platforms) ? d.platforms.slice() : [];
     medyaYukle = !!(d && d.media_upload === true);
+    // ykux2: plan kapısı (P:469 yalnız planlı sitede gönderir); alan yoksa son bilinen değer kalır
+    if (d && sahip(d, 'plan_required')) planGerek = d.plan_required ? String(d.plan_required) : null;
+  }
+  /* ---- ykux2 (§2-O7): plan kilidi (Basic/deneme) ----
+     Liste yanıtındaki plan_required saklanır: undefined = henüz bilinmiyor, null = kapı yok (Pro), 'pro' = kilitli. Kilitliyken
+     yalnız yeni iş, gönderme, onay ve yeniden deneme kapanır (sunucu needPlan, P:31-33); düzenleme, iptal, "Yayında, işaretle" ve
+     görüntüleme açık kalır. 403 plan_required gelirse de kilitli sayılır (plan bu arada düştü). Kilit metni ve bağlantı var olan
+     dizelerden bayt bayt: smc-hesap.js Bağlı hesaplar "Otomatik paylaşım Pro planda." + "Planları gör"; hedef studyo-kurgu-yayin.js
+     PRO_BAG (Pro kartı). HATA.plan_required ("…yeniden dene") yalnız form 403 kutusunda kalır. Sunucu yine her yazmayı denetler. */
+  var planGerek;
+  var PLAN_KILIT = L('Otomatik paylaşım Pro planda.', 'Auto-sharing is on the Pro plan.');
+  var PLAN_BAG_AD = L('Planları gör', 'See plans'), PRO_BAG = (EN ? '/en/pricing' : '/fiyatlar') + '#pl-pro';
+  function planKilitli() { return !!planGerek; }
+  function planKilitYaz(res) { var p = res && res.data && res.data.plan; planGerek = typeof p === 'string' && /^[a-z]{1,20}$/.test(p) ? p : 'pro'; }
+  function planBag(sinif) { return h('a', { class: sinif || null, href: PRO_BAG, text: PLAN_BAG_AD }); }
+  // Eylem kartında ve listede: kit ck-uyari (bilgi tonu); onay / yeniden deneme bloğunun yerine
+  function planKilitUyari() {
+    return h('div', { class: 'ck-uyari kq-plan-kilit' }, [
+      h('div', { class: 'ck-uyari__govde' }, h('p', { class: 'ck-uyari__metin', text: PLAN_KILIT })),
+      h('div', { class: 'ck-uyari__eylem' }, planBag('btn btn-cizgi btn-kucuk'))
+    ]);
   }
   // Worker POST /publish/media açık mı (liste yanıtında media_upload); kapalıysa seçicide yalnız geçmiş + bağlantı
   var medyaYukle = false;
@@ -600,10 +621,14 @@
   function yenidenBaglaGerek(kod) { return /(^|:)(reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
 
   /* ---- Örnek kip: sahte sunucu (ağ yok) — studyo-kuyruk-ornek.js (Faz 9); dosya yoksa örnek istekleri ağ hatası döner ---- */
-  var sahte = window.Studyo && typeof window.Studyo.kuyrukSahte === 'function' ? window.Studyo.kuyrukSahte({
-    EN: EN, L: L, LIMITS: LIMITS, MAX_MEDIA: MAX_MEDIA, MAX_GUN: MAX_GUN, PAY_MS: PAY_MS, GUN_MS: GUN_MS, turTahmin: turTahmin, uzantiTur: uzantiTur, TT_GIZLILIK: TT_GIZLILIK, BITTI: BITTI, uzunluk: uzunluk, yerelMs: yerelMs, isoAl: isoAl, msAl: msAl, simdi: simdi,
-    get ORNEK_TASLAKLAR() { return ORNEK_TASLAKLAR; }
-  }) : { kur: function () {}, d: function () { return null; }, istek: function () { return Promise.resolve({ status: 0, data: { ok: false, error: 'network' } }); } };
+  // ykux2: plan kilidindeki soluk örnek liste de aynı kaynaktan, ayrı bir örnekle (örnek kipinin durumuna dokunmaz)
+  function sahteYeni() {
+    return window.Studyo && typeof window.Studyo.kuyrukSahte === 'function' ? window.Studyo.kuyrukSahte({
+      EN: EN, L: L, LIMITS: LIMITS, MAX_MEDIA: MAX_MEDIA, MAX_GUN: MAX_GUN, PAY_MS: PAY_MS, GUN_MS: GUN_MS, turTahmin: turTahmin, uzantiTur: uzantiTur, TT_GIZLILIK: TT_GIZLILIK, BITTI: BITTI, uzunluk: uzunluk, yerelMs: yerelMs, isoAl: isoAl, msAl: msAl, simdi: simdi,
+      get ORNEK_TASLAKLAR() { return ORNEK_TASLAKLAR; }
+    }) : null;
+  }
+  var sahte = sahteYeni() || { kur: function () {}, d: function () { return null; }, istek: function () { return Promise.resolve({ status: 0, data: { ok: false, error: 'network' } }); } };
 
   /* ---- Örnek kip: durum gezintisi ---- */
   var DURUMLAR = [
@@ -787,14 +812,15 @@
   }
 
   /* ---- Üst çubuk: görünüm sekmeleri ---- */
-  /* bos: kuyruk boşken "Geçmişten seç" yalnız boş durum kartında durur; tek birincil düğme kalır */
+  /* bos: kuyruk boşken "Geçmişten seç" yalnız boş durum kartında durur; tek birincil düğme kalır.
+     ykux2: plan kilitliyken "Gönderi ekle" ve "Geçmişten seç" çizilmez (yeni iş kapalı); sekmeler kalır */
   function ustCubuk(aktif, bos) {
     function sekme(ad, q, metin) {
       return h('a', { class: 'kq-sekme', href: lnk(q), 'aria-current': aktif === ad ? 'page' : null, 'data-ck-perf': ad === 'liste' ? 'sekme' : null, text: metin });
     }
     return h('div', { class: 'kq-ust' }, [
       h('nav', { class: 'kq-sekmeler', 'aria-label': L('Görünüm', 'View') }, [sekme('liste', 'liste', L('Liste', 'List')), sekme('takvim', 'takvim', L('Takvim', 'Calendar'))]),
-      h('div', { class: 'kq-ust-eylem' }, [
+      planKilitli() ? null : h('div', { class: 'kq-ust-eylem' }, [
         bos ? null : h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
         h('a', { class: bos ? 'btn btn-cizgi' : 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
       ])
@@ -844,6 +870,8 @@
         if (!res.data || !res.data.ok) return sayfaHata(res, my);
         var jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
         destekYaz(res.data);
+        // ykux2: kilitli ve iş yoksa liste yerine kilit görünümü (soluk örnek liste + kilit kartı); işi olan kilitli hesap listesini görür
+        if (!takvim && !jobs.length && planKilitli()) return kilitSayfa(my, 'liste');
         if (takvim) takvimGoster(jobs, hafta); else listeGoster(jobs);
       }
       if (ilkGorunum) ciz(); else requestAnimationFrame(function () { setTimeout(ciz, 0); });
@@ -899,24 +927,16 @@
     (kap || kok).appendChild(sec);
     return b;
   }
-  function listeGoster(jobs) {
-    var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
-    fr.appendChild(ustCubuk('liste', !jobs.length));
-    if (!jobs.length) { var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return bitti(bb); }
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Planlanan gönderiler', 'Scheduled posts') });
-    fr.appendChild(b);
-    var dn = dikkatNotu(jobs); if (dn) fr.appendChild(dn);
-    var acik = jobs.filter(function (j) { return !BITTI[j.state]; }).sort(siraFn);
-    var biten = jobs.filter(function (j) { return BITTI[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
-    if (!acik.length) fr.appendChild(h('p', { class: 'bildirim', text: L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
+  // Açık işler gün gün (liste ve kilitteki örnek liste aynı yapıyla); iş yoksa null
+  function gunTablosu(acik) {
     var gruplar = [], son = null;
     acik.forEach(function (j) {
       var ms = isMs(j), k = isFinite(ms) ? ist(ms).gun : '-';
       if (!son || son.k !== k) { son = { k: k, ms: ms, isler: [] }; gruplar.push(son); }
       son.isler.push(j);
     });
+    if (!gruplar.length) return null;
     var tablo = h('div', { class: 'kq-tablo' });
-    if (gruplar.length) fr.appendChild(tablo);
     gruplar.forEach(function (g) {
       var et = g.k === '-' ? '' : gunEtiket(g.k);
       var bas = g.k === '-' ? L('Tarihi yok', 'No date') : (et ? et + ' · ' : '') + gunAd(ist(g.ms));
@@ -924,6 +944,80 @@
       g.isler.forEach(function (j) { ul.appendChild(satir(j)); });
       tablo.appendChild(h('section', { class: 'kq-grup' }, [h('h3', { class: 'kq-gun-baslik', text: bas }), ul]));
     });
+    return tablo;
+  }
+
+  /* ---- ykux2: plan kilidi görünümü (liste boşken, #yeni, #gecmis, ?taslak / ?ek / ?kutuphane) ----
+     Kit §14: ck-kilitli > [inert] soluk örnek liste + ck-kilit-kart ck-durum ck-durum--kilit. Örnek satırlar studyo-kuyruk-ornek.js'ten
+     (yalnız taslak / onay / planlı, en çok 5; günler yarından başlayacak biçimde tam gün kaydırılır, saatler aynı). Örnek dosyası
+     yoksa ya da yanıt vermezse yalnız kart çizilir. Kartın bağlantısı .ck-kilitli içinde olduğu için panel.js birincil seçmez (amber yok). */
+  var KILIT_ORNEK_DURUM = { taslak: 1, onay_bekliyor: 1, planlandi: 1 }, KILIT_ORNEK_N = 5;
+  function kilitOrnekSec(jobs, an) {
+    var o = (Array.isArray(jobs) ? jobs : []).filter(function (j) { return KILIT_ORNEK_DURUM[j.state] && isFinite(isMs(j)); }).sort(siraFn).slice(0, KILIT_ORNEK_N);
+    if (!o.length) return o;
+    var fark = Math.round((gunBasi(ist(an).gun) + GUN_MS - gunBasi(ist(isMs(o[0])).gun)) / GUN_MS) * GUN_MS;
+    return o.map(function (j) {
+      var k = {};
+      Object.keys(j).forEach(function (x) { k[x] = j[x]; });
+      k.run_at = isoAl(isMs(j) + fark);
+      return k;
+    });
+  }
+  function kilitOrnekAl() {
+    var s = sahteYeni();
+    if (!s) return Promise.resolve([]);
+    s.kur('liste');
+    return Promise.resolve(s.istek('GET', '/publish/jobs')).then(function (r) { return kilitOrnekSec(r && r.data && r.data.jobs, simdi()); }, function () { return []; });
+  }
+  function kilitIkon() {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    [['class', 'ck-ikon'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    var r = document.createElementNS(NS, 'rect'), y = document.createElementNS(NS, 'path');
+    [['x', '5'], ['y', '11'], ['width', '14'], ['height', '10'], ['rx', '2']].forEach(function (a) { r.setAttribute(a[0], a[1]); });
+    y.setAttribute('d', 'M8 11V7a4 4 0 0 1 8 0v4');
+    svg.appendChild(r); svg.appendChild(y);
+    return h('span', { class: 'ck-durum__ikon', 'aria-hidden': 'true' }, svg);
+  }
+  // Kilit kartı: başlık (sayfa h2'si, odak buraya) + "Planları gör"
+  function planKilitKart() {
+    var b = h('h2', { class: 'ck-durum__baslik', id: 'kq-kilit-b', tabindex: '-1', text: PLAN_KILIT });
+    return { b: b, kart: h('div', { class: 'ck-kilit-kart ck-durum ck-durum--kilit kq-kilit-kart' }, [
+      kilitIkon(), b, h('div', { class: 'ck-durum__eylem' }, planBag('btn btn-ana'))
+    ]) };
+  }
+  function kilitGoster(fr, ornek) {
+    var k = planKilitKart(), tablo = ornek && ornek.length ? gunTablosu(ornek) : null;
+    fr.appendChild(tablo
+      ? h('section', { class: 'ck-kilitli kq-kilit', 'aria-labelledby': 'kq-kilit-b' }, [h('div', { class: 'kq-kilit-ornek', inert: true }, tablo), k.kart])
+      : h('section', { class: 'sheet kq-kilit kq-kilit-yalniz', 'aria-labelledby': 'kq-kilit-b' }, k.kart));
+    return k.b;
+  }
+  // ust: 'liste' → sekmeler (yeni iş düğmesiz); öteki rotalar → "← Kuyruğa dön"
+  function kilitSayfa(my, ust) {
+    kilitOrnekAl().then(function (ornek) {
+      if (my !== tur) return;
+      var fr = document.createDocumentFragment();
+      fr.appendChild(ust === 'liste' ? ustCubuk('liste', true)
+        : h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), text: L('← Kuyruğa dön', '← Back to the queue') })));
+      var b = kilitGoster(fr, ornek);
+      bosalt(kok);
+      kok.appendChild(fr);
+      bitti(b);
+    });
+  }
+  function listeGoster(jobs) {
+    var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
+    fr.appendChild(ustCubuk('liste', !jobs.length));
+    if (!jobs.length) { var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return bitti(bb); }
+    var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Planlanan gönderiler', 'Scheduled posts') });
+    fr.appendChild(b);
+    if (planKilitli()) fr.appendChild(planKilitUyari());
+    var dn = dikkatNotu(jobs); if (dn) fr.appendChild(dn);
+    var acik = jobs.filter(function (j) { return !BITTI[j.state]; }).sort(siraFn);
+    var biten = jobs.filter(function (j) { return BITTI[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
+    if (!acik.length) fr.appendChild(h('p', { class: 'bildirim', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
+    var tablo = gunTablosu(acik);
+    if (tablo) fr.appendChild(tablo);
     if (biten.length) {
       var ul2 = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
@@ -946,6 +1040,7 @@
       : t0.g + ' ' + (t0.a === t6.a ? '' : AY_TR[t0.a] + ' ') + '– ' + t6.g + ' ' + AY_TR[t6.a] + ' ' + t6.y;
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Haftalık takvim', 'Weekly calendar') });
     fr.appendChild(b);
+    if (planKilitli()) fr.appendChild(planKilitUyari());
     fr.appendChild(h('div', { class: 'kq-hafta-bar' }, [
       h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta - 1)), 'data-odak-anahtar': 'hafta-onceki', text: L('Önceki hafta', 'Previous week') }),
       h('p', { class: 'kq-hafta-ad', role: 'status', text: aralik }),
@@ -974,7 +1069,7 @@
       } else {
         li.appendChild(h('p', { class: 'kq-bos-gun', text: L('Plan yok', 'Nothing planned') }));
       }
-      if (gms + GUN_MS > simdi() && gms <= simdi() + MAX_GUN * GUN_MS) {
+      if (!planKilitli() && gms + GUN_MS > simdi() && gms <= simdi() + MAX_GUN * GUN_MS) {
         li.appendChild(h('a', { class: 'btn btn-metin btn-kucuk kq-gune-ekle', href: lnk('yeni&gun=' + t.gun), 'aria-label': L(gunAd(t) + ' gününe gönderi ekle', 'Add a post on ' + gunAd(t)), text: L('Bu güne ekle', 'Add to this day') }));
       }
       ol.appendChild(li);
@@ -1041,6 +1136,8 @@
       });
       return;
     }
+    // ykux2 (A-1.1): plan kilitliyken yeni gönderi formu açılmaz (#yeni, ?taslak, ?ek, ?kutuphane); düzenleme açık kalır
+    if (!job && planKilitli()) return kilitSayfa(my);
     bosalt(kok);
     var duzenle = !!job;
     var rid = rastgeleRid();
@@ -1921,9 +2018,12 @@
         if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod === 'platform_opts' && li ? 'li_opts' : kod); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
-        var izinsiz = son && son.status === 403 && kod === 'forbidden';
-        add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [formHataMetni(son, kod) + kodEk(kod), bagla ? ' ' : null,
-          bagla ? (kod === 'not_connected' ? bagLink('Hesap bağla', 'Connect account') : bagLink('Bağlı hesaplar', 'Connected accounts')) : null,
+        // ykux2 (D-6.2): 403 plan_required'da "Tekrar dene" yok (aynı istek yine 403 döner); yerine "Planları gör", kilit oturumda kalır
+        var plan = son && son.status === 403 && kod === 'plan_required';
+        if (plan) planKilitYaz(son);
+        var izinsiz = son && son.status === 403 && (kod === 'forbidden' || plan);
+        add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [formHataMetni(son, kod) + kodEk(kod), bagla || plan ? ' ' : null,
+          bagla ? (kod === 'not_connected' ? bagLink('Hesap bağla', 'Connect account') : bagLink('Bağlı hesaplar', 'Connected accounts')) : plan ? planBag() : null,
           bagla || izinsiz ? null : ' ', bagla || izinsiz ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
         odakla(formHata);
       });
@@ -1936,7 +2036,10 @@
     var id = parseInt(idStr, 10);
     yukleniyor();
     if (!(id > 0)) return sayfaHata({ status: 404, data: { error: 'not_found' } }, my);
-    api('GET', '/publish/jobs/' + id).then(function (res) {
+    // ykux2 (Y-6): ayrıntıya doğrudan gelindiyse plan kapısı henüz bilinmez; liste yanıtı bir kez, paralel sorulur (hata sessiz)
+    var planSor = planGerek === undefined && !ORNEK ? api('GET', '/publish/jobs').then(function (r) { if (r.data && r.data.ok) destekYaz(r.data); }) : null;
+    Promise.all([api('GET', '/publish/jobs/' + id), planSor]).then(function (ikili) {
+      var res = ikili[0];
       if (my !== tur) return;
       if (!res.data || !res.data.ok || !res.data.job) return sayfaHata(res, my);
       var j = res.data.job;
@@ -2507,6 +2610,7 @@
           ? L('Yüklenen dosyalar ' + gunS + ' gün saklanır; bu gönderi en geç ' + gunS + ' gün sonrasına planlanabilir. Daha yakın bir gün seç.', 'Uploaded files are kept for ' + gunS + ' days; this post can be scheduled at most ' + gunS + ' days ahead. Pick an earlier day.')
           : hataMetni(kod)]);
         if (kod === 'not_connected') add(p, [' ', bagLink('Hesap bağla', 'Connect account')]);
+        if (kod === 'plan_required') { planKilitYaz(res); add(p, [' ', planBag()]); } // ykux2: plan bu arada düştü
         if (kod === 'state') add(p, [' ', h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk', text: L('Yenile', 'Refresh'), onclick: function () { yenile(j.id); } })]);
         if (kod === 'media_url' || kod === 'media_type' || /^li_/.test(kod)) add(p, [' ', h('a', { href: lnk('duzenle=' + j.id), text: L('Düzenle', 'Edit') })]);
         if (kod === 'run_at' && secili !== 'yeni') {
@@ -2548,6 +2652,7 @@
       : youtube ? L('YouTube için önce video bağlantısı ekle (Düzenle).', 'Add a video link first for YouTube (Edit).')
       : L('Instagram için önce görsel ya da video bağlantısı ekle (Düzenle).', 'Add an image or video link first for Instagram (Edit).');
     var duzenleLink = function (metin) { return h('a', { class: 'btn btn-cizgi', href: lnk('duzenle=' + j.id), text: metin || L('Düzenle', 'Edit') }); };
+    var kilit = planKilitli(); // ykux2: gönderme, onay ve yeniden deneme kapalı; düzenleme, iptal, işaretleme açık
     if (j.state === 'taslak') {
       eylem.appendChild(h('p', { text: L('Taslak: henüz onaya gönderilmedi. Gönderdiğinde onayını bekler; onaylamadan yayınlanmaz.', 'Draft: not sent for approval yet. Once sent it waits for your approval; it is not published without it.') }));
       var gHata = h('p', { class: 'alan-hata', id: 'kq-gonder-h', role: 'alert' });
@@ -2563,15 +2668,21 @@
           var kod = hataKodu(res);
           if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
           gHata.textContent = hataMetni(kod, res && res.status);
+          if (kod === 'plan_required') { planKilitYaz(res); add(gHata, [' ', planBag()]); }
         });
       });
-      add(eylem, [h('div', { class: 'kq-dugmeler' }, [gonder, duzenleLink()]), gHata,
+      // ykux2 (O7): kilitliyken "Onaya gönder" yerine kilit kutusu; Düzenle ve iptal açık
+      add(eylem, [kilit ? planKilitUyari() : null, h('div', { class: 'kq-dugmeler' }, [kilit ? null : gonder, duzenleLink()]), kilit ? null : gHata,
         iptalAkis(j, L('Taslağı iptal et', 'Cancel draft'), L('Bu taslak iptal edilsin mi? Geri alınamaz.', 'Cancel this draft? This cannot be undone.'), L('İptal et', 'Cancel draft'))]);
     } else if (j.state === 'onay_bekliyor') {
       if (j.last_error === 'account_changed') eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: sonHata('account_changed') + ' ' + L('Yeniden onayla.', 'Approve again.') }));
-      if (j.last_error === 'plan_required') eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: sonHata('plan_required') + ' ' + L('Pro plana geçince yeniden onayla.', 'Approve again after you move to Pro.') }));
+      // ykux2: cron'un düşürdüğü işte not aynı; kilitliyken sonuna "Planları gör" eklenir ve ayrı kilit kutusu çizilmez (tek mesaj)
+      var planNotu = j.last_error === 'plan_required';
+      if (planNotu) eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari' }, [sonHata('plan_required') + ' ' + L('Pro plana geçince yeniden onayla.', 'Approve again after you move to Pro.'), kilit ? ' ' : null, kilit ? planBag() : null]));
       eylem.appendChild(h('p', { text: L('Onayını bekliyor. Onaylarsan seçilen saatte yayınlanır; onaylamazsan hiçbir şey yayınlanmaz.', 'Waiting for your approval. If you approve, it is published at the chosen time; otherwise nothing is published.') }));
-      if (igGorselsiz) {
+      if (kilit) {
+        add(eylem, [planNotu ? null : planKilitUyari(), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
+      } else if (igGorselsiz) {
         add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: tiktok
           ? L('TikTok için video bağlantısı gerekli. Önce gönderiyi düzenle.', 'TikTok needs a video link. Edit the post first.')
           : youtube ? L('YouTube için video bağlantısı gerekli. Önce gönderiyi düzenle.', 'YouTube needs a video link. Edit the post first.')
@@ -2619,14 +2730,17 @@
       ]);
     } else if (j.state === 'basarisiz') {
       var bagla = yenidenBaglaGerek(j.last_error);
-      var adimlar = h('ol', { class: 'kq-adimlar' });
-      if (bagla) adimlar.appendChild(h('li', null, [L('Hesabını yeniden bağla: ', 'Reconnect your account: '), bagLink('Bağlı hesaplar', 'Connected accounts')]));
-      adimlar.appendChild(h('li', { text: L('Ne zaman yayınlanacağını seç.', 'Choose when it should be published.') }));
-      adimlar.appendChild(h('li', { text: L('Yeniden onayla.', 'Approve again.') }));
+      var adimlar = kilit ? null : h('ol', { class: 'kq-adimlar' });
+      if (adimlar) {
+        if (bagla) adimlar.appendChild(h('li', null, [L('Hesabını yeniden bağla: ', 'Reconnect your account: '), bagLink('Bağlı hesaplar', 'Connected accounts')]));
+        adimlar.appendChild(h('li', { text: L('Ne zaman yayınlanacağını seç.', 'Choose when it should be published.') }));
+        adimlar.appendChild(h('li', { text: L('Yeniden onayla.', 'Approve again.') }));
+      }
       add(eylem, [
         h('div', { class: 'bildirim bildirim-hata kq-blok' }, [h('p', { class: 'kq-kalin', text: L('Yayınlanamadı', 'Not published') }), h('p', { text: sonHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.') })]),
         adimlar,
-        igGorselsiz || ttAyarsiz || ytAyarsiz ? h('p', { class: 'bildirim bildirim-uyari', text: tiktok
+        // ykux2: kilitliyken yeniden deneme bloğu ve adımlar yerine kilit kutusu
+        kilit ? planKilitUyari() : igGorselsiz || ttAyarsiz || ytAyarsiz ? h('p', { class: 'bildirim bildirim-uyari', text: tiktok
           ? L('TikTok için video bağlantısı ve görünürlük gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'TikTok needs a video link and a visibility setting; this post cannot be edited, add a new post.')
           : youtube ? L('YouTube için video bağlantısı, başlık ve çocuklara özel beyanı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'YouTube needs a video link, a title and the made-for-kids choice; this post cannot be edited, add a new post.')
           : L('Instagram için görsel ya da video bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image or video link; this post cannot be edited, add a new post.') }) : onayBlok(j, { retry: true }),
@@ -2666,14 +2780,15 @@
           h('p', { text: sonHata(j.last_error) || L('Gönderi yayınlanmış olabilir.', 'The post may have been published.') }),
           h('p', { text: L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle; yoksa yeniden dene. Kontrol etmeden yeniden denersen gönderi iki kez çıkabilir.', 'Check your ' + kanal + ' account first. If the post is there, mark it; if not, retry. Retrying without checking may publish it twice.') })
         ]),
-        h('div', { class: 'kq-dugmeler' }, [yayinda, tekrarAc]),
+        // ykux2: kilitliyken "Yayında değil, yeniden dene" yerine kilit kutusu; "Yayında, işaretle" açık
+        h('div', { class: 'kq-dugmeler' }, [yayinda, kilit ? null : tekrarAc]),
         dHata,
-        tekrarKap
+        kilit ? planKilitUyari() : tekrarKap
       ]);
     } else if (j.state === 'iptal') {
       add(eylem, [
         h('p', { class: 'bildirim', text: L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }),
-        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), h('a', { class: 'btn btn-metin', href: lnk('yeni'), text: L('Yeni gönderi ekle', 'Add a new post') })])
+        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), kilit ? null : h('a', { class: 'btn btn-metin', href: lnk('yeni'), text: L('Yeni gönderi ekle', 'Add a new post') })])
       ]);
     }
     // F18-2 Videoya çevir: bu gönderinin metni (ve görseli 1. sahne arka planı önerisi) AI Video brifine (?kaynak=j:<id>, EN ?source=).
@@ -2851,6 +2966,7 @@
       if (my !== tur) return;
       if (!res.data || !res.data.ok) return sayfaHata(res, my);
       destekYaz(res.data);
+      if (planKilitli()) return kilitSayfa(my); // ykux2: yeni iş kapalı, seçim listesi yerine kilit kartı
       bosalt(kok);
       var filtre = '', ara = '', zaman = 0, istekNo = 0, ilk = true;
       var b = h('h2', { class: 'kq-h2', tabindex: '-1', text: L('Geçmişten seç', 'Pick from history') });

@@ -452,6 +452,20 @@
 .kq-degisti .ck-uyari__eylem{margin-top:0}
 .kq-degisti{align-items:center}
 
+/* ---------- 17 · ykux2: plan kilidi (Basic/deneme; §2-O6/O7) ---------- */
+/* Kit §14: .ck-kilitli > [inert] soluk örnek liste + .ck-kilit-kart (kit ortalar ve kartı üstte tutar). Örnek kısa kalsa da kart sığsın
+   diye kabın en az yüksekliği; örnek yoksa kart tek başına boş durum kutusu ölçüsünde. Liste ve eylem kartındaki kutu kit ck-uyari */
+.kq-kilit{width:100%;margin-top:var(--s2)}
+.ck-kilitli.kq-kilit{min-height:var(--s-px320)}
+.kq-kilit-ornek{user-select:none}
+.kq-kilit-yalniz{justify-self:center;max-width:35rem;padding:0}
+.kq-kilit-kart .ck-durum__ikon{margin-inline:auto}
+.kq-kilit-kart .ck-durum__baslik{text-wrap:balance}
+.kq-plan-kilit{align-items:center;flex-wrap:wrap;column-gap:var(--s3);row-gap:var(--s2)}
+.kq-plan-kilit .ck-uyari__govde{flex:1 1 12rem}
+.kq-plan-kilit .ck-uyari__eylem{margin-top:0}
+.kq-eylem>.kq-plan-kilit{max-width:64ch}
+
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".
    Üstteki üç düğme (tek birincil) bugünkü düzeninde kalır; bayrak geç gelse de birincil yerinden oynamaz */
