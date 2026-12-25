@@ -455,22 +455,101 @@ test("10a değişmeyenler: hak/kota/kilit/plan dizeleri ve PRO_CAGRI aynen; B3 d
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("10b ?v: cms.js f22 (2 sayfa) ve studyo-blog.css f17 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("10b ?v: cms.js f23 (2 sayfa) ve studyo-blog.css f18 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, css = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21)"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f1[0-6]"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f22"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f17"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22)"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f1[0-7]"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f23"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f18"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f22" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f17">'), p);
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f23" defer></script>'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f18">'), p);
     assert.ok(oku(p).includes('cms.css?v=f15'), p + ": cms.css değişmedi");
   }
+});
+
+/* ---- 11) inceleme düzeltmeleri ---- */
+test("11a kilitte Duraklat: Geri al'lı toast yok (devam ettirme plan ister), kısa kart notu \"Duraklatıldı.\"; geriAl kilitte istek atmaz", async () => {
+  for (const en of [false, true]) {
+    const c = yukle({ en }); kokKur(c); hazirla(c, [site()], [], { lim: { kilit: true } });
+    c.sitelerCiz0();
+    c.yanit = () => ({ _s: 200, ok: true, site: site({ state: "duraklatildi" }) });
+    c.durum(site(), "pause", new Dugum("button")); await bosalt();
+    assert.equal(c.toastlar.length, 0);
+    assert.equal(c.kartNot["1"].m, en ? "Paused." : "Duraklatıldı.");
+    c.geriAl(1); await bosalt();
+    assert.deepEqual(c.istekler, ["POST /app/cms/1/pause"]);
+  }
+});
+
+test("11b bayat toast: karttan devam ettirince, site listeden düşünce ya da yeniden çizimde etkin görünce Geri al toast'u kapanır", async () => {
+  const kur = () => { const c = yukle(); kokKur(c); hazirla(c, [site()], []); c.sitelerCiz0(); c.kapanan = 0;
+    c.window.ck.toast = (o) => { c.toastlar.push(o); return { kapat() { c.kapanan++; } }; };
+    c.yanit = (yol) => ({ _s: 200, ok: true, site: site({ state: /pause$/.test(yol) ? "duraklatildi" : "aktif" }) }); return c; };
+  let c = kur();
+  c.durum(site(), "pause", new Dugum("button")); await bosalt();
+  assert.equal(c.toastlar.length, 1); assert.equal(c.kapanan, 0, "duraklatılmış kart çizilince toast kalır");
+  c.durum(site({ state: "duraklatildi" }), "resume", new Dugum("button")); await bosalt();
+  assert.equal(c.kapanan, 1, "karttaki Devam ettir toast'u kapatır");
+  c.sitelerCiz0(); assert.equal(c.kapanan, 1, "kapanmış toast ikinci kez kapatılmaz");
+  /* yoklama siteyi etkin getirdi */
+  c = kur(); c.durum(site(), "pause", new Dugum("button")); await bosalt();
+  c.siteKoy(site({ state: "aktif" })); c.sitelerCiz0(); assert.equal(c.kapanan, 1);
+  /* site listeden düştü */
+  c = kur(); c.durum(site(), "pause", new Dugum("button")); await bosalt();
+  c.veri.sites = []; c.sitelerCiz0(); assert.equal(c.kapanan, 1);
+  /* ikinci Duraklat öncekini kapatır (site başına tek toast) */
+  c = kur(); c.durum(site(), "pause", new Dugum("button")); await bosalt();
+  c.duraklatToast(1); assert.equal(c.kapanan, 1); assert.equal(c.toastlar.length, 2);
+});
+
+test("11c e-posta: Değiştir de pasif (neden uyarının metni), tık formu açmaz; Doğruladım 403 → kısa uyarı notu, ikinci Hesap bağlantısı yok", async () => {
+  for (const en of [false, true]) {
+    const c = yukle({ en }); kokKur(c); const s = site({ state: "duraklatildi", last_error: "email_unverified" }); hazirla(c, [s], []);
+    c.sitelerCiz0();
+    const k = c.K.siteler.childNodes[0];
+    const yd = k.sinifli("cms-yayin-degis")[0];
+    assert.equal(yd.getAttribute("aria-disabled"), "true");
+    assert.equal(yd.getAttribute("aria-describedby"), uyari(k).sinifli("ck-uyari__metin")[0].getAttribute("id"));
+    yd.tikla(); await bosalt();
+    assert.equal(k.sinifli("cms-duzen")[0].hidden, true); assert.deepEqual(c.istekler, []);
+    c.yanit = () => ({ _s: 403, ok: false, error: "email_unverified" });
+    c.durum(s, "resume", new Dugum("button")); await bosalt();
+    const n = c.kartNot["1"];
+    assert.equal(n.m, en ? "Your email still doesn’t look verified." : "E-posta adresin hâlâ doğrulanmamış görünüyor.");
+    assert.equal(n.tur, "uyari"); assert.equal(n.bag, null);
+    assert.notEqual(n.m, c.kaynakMetni("email_unverified"));
+  }
+  /* başka durumda email_unverified (ör. etkin sitede Şimdi yaz değil, devam) eski tam metin + bağlantı kalır */
+  const c = yukle(); kokKur(c); hazirla(c, [site({ state: "duraklatildi" })], []);
+  c.yanit = () => ({ _s: 403, ok: false, error: "email_unverified" });
+  c.durum(site({ state: "duraklatildi" }), "resume", new Dugum("button")); await bosalt();
+  assert.ok(c.kartNot["1"].bag, "uyarı kutusu yokken Hesap bağlantısı notta");
+});
+
+test("11d A5.1: anahtar hatasında Tekrar dene başarılıysa not yine reddedilirse yapılacağı söyler; öteki hatalarda yalnız \"Yeniden etkin.\"", async () => {
+  for (const [le, ek] of [["auth", true], ["forbidden", true], ["timeout", false]]) for (const en of [false, true]) {
+    const c = yukle({ en }); kokKur(c); const s = site({ state: "hata", last_error: le }); hazirla(c, [s], []);
+    c.yanit = () => ({ _s: 200, ok: true, site: site() });
+    c.durum(s, "resume", new Dugum("button")); await bosalt();
+    const m = c.kartNot["1"].m;
+    assert.equal(m, (en ? "Active again." : "Yeniden etkin.") + (ek ? " " + (en ? "If it’s rejected again, remove the site and connect it with a new key." : "Yine reddedilirse siteyi kaldırıp yeni anahtarla bağla.") : ""), le);
+  }
+});
+
+test("11e CSS: yayın satırı eylem çizgisine yapışmaz (günlük sınır ipucu sonda olsa da), ≤360 px eylem satırı kırılır, forced-colors'ta menü ayracı görünür", () => {
+  assert.match(SB, /\n\.bo-sayfa \.cms-site>p:last-of-type,\.bo-sayfa \.cms-site>p:has\(\+\.eylemler\)\{padding-bottom:var\(--s3b\)\}/);
+  assert.match(SB, /@media \(max-width:360px\)\{\n  \.bo-sayfa \.cms-site>\.eylemler\{flex-wrap:wrap\}\n  \.bo-sayfa \.cms-site>\.eylemler>\.btn\{min-width:auto\}\n\}/);
+  const fc = SB.slice(SB.indexOf("@media (forced-colors:active){"));
+  assert.match(fc, /\.bo-sayfa \.cms-diger \.ck-acilir__ayrac\{height:0;border-top:1px solid CanvasText\}/);
+  assert.match(SB, /\n\.bo-sayfa \.cms-yayin-degis\[aria-disabled="true"\]\{color:var\(--ck-mute\);text-decoration:none;cursor:not-allowed\}/, "pasif Değiştir etkin bağlantı gibi görünmez");
+  /* Değiştir yayın kutusuna odaklar (aria-label "Yayın biçimini değiştir" ile aynı beklenti) */
+  assert.ok(govde("siteKart").includes("if(tetik===yd&&ab.oi)ab.oi.focus();else duz.querySelector('h5').focus();"));
 });

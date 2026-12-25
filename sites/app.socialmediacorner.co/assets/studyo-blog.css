@@ -233,10 +233,13 @@
 .bo-sayfa .btn.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol-k))}
 .bo-sayfa .cms-site>.bildirim:not(:empty){margin:0 var(--s4) var(--s3);padding-inline:var(--s3)}
 .bo-sayfa .cms-site>.cms-duzen{padding-block:var(--s4);border-top:1px solid var(--line);border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg);background:var(--yuzey-2)}
-/* obux1 G3.3: son satır eylem çizgisine yapışmaz (kart her durumda tek sütun) */
-.bo-sayfa .cms-site>p:last-of-type{padding-bottom:var(--s3b)}
+/* obux1 G3.3: son satır eylem çizgisine yapışmaz (kart her durumda tek sütun). Eylem satırının hemen önündeki satır da
+   (yayın biçimi) boşluk alır: günlük sınır ipucu eylemlerin altına eklenince :last-of-type o olur */
+.bo-sayfa .cms-site>p:last-of-type,.bo-sayfa .cms-site>p:has(+.eylemler){padding-bottom:var(--s3b)}
 /* obux5 A4.5: salt okunur "Yayın biçimi: … · Değiştir"; Değiştir bağlantı görünümlü düğme, ayar formunu açar */
 .bo-sayfa .cms-yayin-degis{padding-inline:0;border:0;background:none;font:inherit;cursor:pointer}
+/* e-posta doğrulanmadan "Değiştir" pasif (aria-disabled, neden uyarının metni): bağlantı rengi ve alt çizgi kalkar, etkin görünmez */
+.bo-sayfa .cms-yayin-degis[aria-disabled="true"]{color:var(--ck-mute);text-decoration:none;cursor:not-allowed}
 /* obux5 A5.3 / G5.1: durum uyarısı (kit ck-uyari; ton kitten): başlık + metin solda, birincil sağda; dar ekranda birincil metnin altına iner */
 .bo-sayfa .cms-site>.cms-durum-k{flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:var(--s2) var(--s4) var(--s1b);padding:var(--s3) var(--s4)}
 .bo-sayfa .cms-durum-k .ck-uyari__govde{flex:1 1 18rem;gap:var(--s1)}
@@ -318,6 +321,11 @@
   .bo-sayfa .cms-form{padding:var(--s4)}
   .bo-sayfa [data-ekran]>.sheet.hata{margin-top:var(--s2);padding:var(--s6) var(--s4)}
 }
+/* 360 px ve altı: iki düğme + Diğer tek satıra sığmaz (TR "Doğruladım, devam ettir"); düğmeler küçülüp metin taşmak yerine satır kırılır */
+@media (max-width:360px){
+  .bo-sayfa .cms-site>.eylemler{flex-wrap:wrap}
+  .bo-sayfa .cms-site>.eylemler>.btn{min-width:auto}
+}
 @media (prefers-reduced-motion:no-preference){
   .bo-sayfa .cms-yazi-liste>.cms-yazi,.bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-hizli) ease,border-color var(--sure-hizli) ease}
 }
@@ -326,6 +334,8 @@
   /* obux1 G9.3: inset gölgeyle çizilen not/başarı kutusu ve rozet kenarı forced-colors'ta silinir; gerçek kenar (studyo-hesap.css'e dokunmadan).
      Tüm rozet tonları (ok/hata/uyari/sessiz/bilgi) aynı çerçeveyi alır; rozetler listede tutarlı görünür */
   .bo-sayfa .bildirim,.bo-sayfa .rozet{border:1px solid CanvasText}
+  /* obux5: Diğer menüsünde kit ayracı arka planla çizilir, forced-colors'ta silinir; Kaldır'ı ayıran çizgi kenarla görünür */
+  .bo-sayfa .cms-diger .ck-acilir__ayrac{height:0;border-top:1px solid CanvasText}
 }
 
 /* Faz 11 C6: <360 özet kartı iç boşluğu */

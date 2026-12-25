@@ -344,6 +344,7 @@ function kartYenile(id){
   var eski=kartBul(id);if(!eski||eski.contains(acik))return;
   var s=siteBul(id);
   if(s)K.siteler.replaceChild(siteKart(s),eski);else K.siteler.removeChild(eski);
+  toastSuz();
 }
 function odakAl(){
   var a=d.activeElement;if(!a||a===d.body||!K.siteler||!K.siteler.contains(a))return null;
@@ -785,6 +786,7 @@ function sitelerCiz0(){
   var liste=veri.sites.slice().sort(function(a,b){return (a.state==='kaldirildi')-(b.state==='kaldirildi')});
   K.sitelerB.hidden=!liste.length;k.hidden=!liste.length;
   liste.forEach(function(s){k.appendChild(siteKart(s))});
+  toastSuz();
   siraCiz();
 }
 
@@ -942,6 +944,8 @@ function siteKart(s){
     var yp=el('p','ince cms-yayin');
     yp.appendChild(d.createTextNode(L('Yayın biçimi: ','Publishing: ')+((+s.auto_publish||s.auto_publish===true)?L('Doğrudan yayınlanır','Published directly'):L('Taslak olarak gider','Sent as a draft'))+' · '));
     var yd=el('button','bag cms-yayin-degis',L('Değiştir','Change'),{type:'button','aria-expanded':'false','aria-label':L('Yayın biçimini değiştir','Change publishing')});
+    /* e-posta doğrulanmadan ayar kaydı 403 alır: "Değiştir" de pasif, neden uyarının metni (Ayarları düzenle ile aynı) */
+    if(sr0&&sr0.kod==='eposta'){yd.setAttribute('aria-disabled','true');dby(yd,uk._metin.getAttribute('id'),true)}
     yp.appendChild(yd);kart.appendChild(yp);acanlar.push(yd);
   }
   /* durumun birincili uyarının __eylem'inde (tek birincil; data-birincil panel.js'te amber) */
@@ -994,7 +998,8 @@ function siteKart(s){
     vz.addEventListener('click',function(){kapat(tetik)});
     ekle(duz,el('h5','cms-h4',L('Yazı ayarları','Post settings'),{tabindex:'-1'}),ab.kok,ekle(el('div','eylemler'),kay,vz));
     duz.onsubmit=function(e){e.preventDefault();ayarKaydet(s,ab,kay)};
-    duz.hidden=false;acik(true);duz.querySelector('h5').focus();
+    /* "Değiştir" (yayın biçimi) açtıysa odak doğrudan "Yazıları doğrudan yayınla" kutusunda; öteki açanlarda form başlığında */
+    duz.hidden=false;acik(true);if(tetik===yd&&ab.oi)ab.oi.focus();else duz.querySelector('h5').focus();
     /* Faz 6: Esc, Vazgeç yolunu izler (gizle, boşalt, odak formu açan düğmeye) */
     var O=window.ckOdak;if(O&&O.aciklik)O.aciklik(tetik,duz,{kapat:function(){if(vz.isConnected)vz.click()}});
   }
@@ -1128,15 +1133,22 @@ function tazeleTik(s,b){
 }
 function durum(s,ne,b){
   if(api.bosMu(b))return;
+  /* A5.1 ara çözümü: anahtar hatasında "Tekrar dene" yalnız devam ettirir; başarı notu, yine reddedilirse yapılacağı söyler */
+  var anahtarHata=ne==='resume'&&s.state==='hata'&&!!SITE_FATAL[str(s.last_error)],epostaBekl=ne==='resume'&&s.state==='duraklatildi'&&s.last_error==='email_unverified';
   var bitti=api.mesgul(b,ne==='pause'?L('Duraklatılıyor…','Pausing…'):L('Açılıyor…','Resuming…'));
   cagir('/app/cms/'+encodeURIComponent(s.id)+'/'+ne,'POST',{}).then(function(j){
     if(j._s===200&&j.site){bitti();siteKoy(j.site);sitelerCiz();
-      if(ne==='pause'&&duraklatToast(s.id)){odakSite(s.id);yakinTazele();return}
-      var kn=ne==='pause'?DURAKLAT_NOT():L('Yeniden etkin.','Active again.'),km=Number(j.moved)||0;
+      /* kilitte devam ettirme plan ister (403 plan_required): Geri al'lı toast ve "devam ettirince" cümlesi yok, kısa kart notu */
+      if(ne==='pause'&&!kilitli()&&duraklatToast(s.id)){odakSite(s.id);yakinTazele();return}
+      if(ne==='resume')toastKapat(s.id);
+      var kn=ne==='pause'?(kilitli()?L('Duraklatıldı.','Paused.'):DURAKLAT_NOT()):L('Yeniden etkin.','Active again.'),km=Number(j.moved)||0;
+      if(anahtarHata)kn+=' '+L('Yine reddedilirse siteyi kaldırıp yeni anahtarla bağla.','If it’s rejected again, remove the site and connect it with a new key.');
       if(ne==='resume'&&km>0){var ilk=yakinZaman(j.moved_first);kn+=' '+L('Yayın saati geçen '+km+' yazı sıradaki boş günlere kaydırıldı'+(ilk?'; ilki '+ilk.charAt(0).toLocaleLowerCase('tr')+ilk.slice(1):'')+'.',km+(km===1?' post whose time had passed was':' posts whose time had passed were')+' moved to the next free days'+(ilk?'; the first goes out '+ilk:'')+'.')}
       kartNotu(s.id,kn,'ok');odakSite(s.id);yakinTazele();if(ne==='resume'&&km>0){var y=yukle(true);if(y&&y.then)y.then(function(){yakinTazele()})}return}
     var h=hataBilgi(j);if(!h){bitti();return}
     if(TAZELE_HATA[h.k]){hataTazele(String(s.id),h,bitti);return}
+    /* e-posta kutusu zaten nedeni ve "Hesap sayfasına git"i gösteriyor: notta aynı cümle ve ikinci bağlantı yok */
+    if(epostaBekl&&h.k==='email_unverified'){bitti();kartNotu(s.id,L('E-posta adresin hâlâ doğrulanmamış görünüyor.','Your email still doesn’t look verified.'),'uyari');return}
     bitti();kartNotu(s.id,h.m,'hata',h.bag);
   });
 }
@@ -1148,11 +1160,16 @@ function duraklatToast(id){
   var C=window.ck;if(!(C&&typeof C.toast==='function'))return false;
   kartNotu(id,'');
   var k=kartBul(id),h=k&&k.querySelector('.bag-ad');
-  try{C.toast({metin:DURAKLAT_NOT(),tur:'bilgi',eylem:L('Geri al','Undo'),eylemFn:function(){geriAl(id)},odakGeri:h||undefined})}catch(e){return false}
+  toastKapat(id);
+  try{durakToast[String(id)]=C.toast({metin:DURAKLAT_NOT(),tur:'bilgi',eylem:L('Geri al','Undo'),eylemFn:function(){delete durakToast[String(id)];geriAl(id)},odakGeri:h||undefined})}catch(e){return false}
   return true;
 }
+/* Geri al toast'u site artık duraklatılmış değilse (karttan devam, kaldırma, kilit, listeden düşme) kapanır; bayat "Geri al" kalmaz */
+var durakToast={};
+function toastKapat(id){var t=durakToast[String(id)];delete durakToast[String(id)];if(t&&typeof t.kapat==='function'){try{t.kapat()}catch(e){}}}
+function toastSuz(){Object.keys(durakToast).forEach(function(id){var s=siteBul(id);if(!s||s.state!=='duraklatildi'||kilitli())toastKapat(id)})}
 function geriAl(id){
-  var s=siteBul(id);if(!s||s.state!=='duraklatildi')return;
+  var s=siteBul(id);if(!s||s.state!=='duraklatildi'||kilitli())return;
   var k=kartBul(id),b=k&&k.querySelector('[data-eylem="devam"]');
   durum(s,'resume',b||el('button'));
 }

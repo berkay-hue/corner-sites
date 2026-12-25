@@ -57,8 +57,8 @@ test('G3.3 (obux5 A4.5 ile): site kartı her durumda tek sütun; sağdaki yayın
   assert.doesNotMatch(SB, /\.cms-site[^{]*onay-k/, 'kartta yayın tercihi kutusu yok, kuralı da yok');
   assert.doesNotMatch(b, /\.bo-sayfa \.cms-site[^{]*\{grid-template-columns/, 'geniş ekranda iki sütun yok');
   assert.match(SB, /\.bo-sayfa \.cms-site\{display:grid;grid-template-columns:minmax\(0,1fr\);/);
-  // son paragraf eylem çizgisine yapışmaz
-  assert.equal(govde(SB, '.bo-sayfa .cms-site>p:last-of-type'), 'padding-bottom:var(--s3b)');
+  // son paragraf ve eylem satırının hemen önündeki paragraf (obux5 inceleme #6: günlük sınır ipucu sonda olsa da) eylem çizgisine yapışmaz
+  assert.equal(govde(SB, '.bo-sayfa .cms-site>p:last-of-type,.bo-sayfa .cms-site>p:has(+.eylemler)'), 'padding-bottom:var(--s3b)');
 });
 
 test('G1.3: platform kartında rozet adın altında, girintisiz (ızgara başlık, rozet margin 0)', () => {
