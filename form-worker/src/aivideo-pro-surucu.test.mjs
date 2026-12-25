@@ -1897,3 +1897,62 @@ test("vpux35b SR: kaldığı yerden sürmede (devam) 'yonetmen' + arka: true →
   await new Promise(r => setTimeout(r, 5));
   assert.equal(c.st.istekler.length, n, "iptalden sonra istek yok");
 });
+
+test("vpux35b inceleme 1: durgunlukta tarayıcıya dönülünce sunucu sahneyi hâlâ yazıyorsa (409 suruyor) yoklamaya geri dönülür — 'başka sekme' bekleme adımı yok, arka olayı yeniden true, durum().arka true; sunucu bitirir", async () => {
+  let sahneIst = 0;
+  const srv = arkaSunucu({ ilerle: oku => (oku < 70 ? 1 : 3), ozel2: (yol) => (yol === S.YOL.sahne ? (sahneIst++, js({ ok: false, error: "suruyor" }, 409)) : null) });
+  let k;
+  const durum = [];
+  k = kur({ f: srv.f, simdi: () => 1, uyku: async ms => { k.uykular.push(ms); durum.push(k.s.durum().arka); } });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(k.tip("hata").length, 0);
+  assert.equal(sahneIst, 1, "durgunlukta bir kez denendi, sonra yoklama");
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true, true, false, true]);
+  assert.equal(k.tip("adim").filter(a => a.adim === "bekle").length, 0, "suruyorBekle yok");
+  assert.equal(k.tip("mesaj").filter(m => /başka bir sekmede/.test(m.metin)).length, 0);
+  assert.equal(durum[durum.length - 1], true, "yoklamaya dönünce kapatma uyarısı yine sunucu metni");
+  assert.ok(k.uykular.every(x => x === 3000), "bekleme 25 sn değil, 3 sn yoklama");
+});
+
+test("vpux35b inceleme 1: yeni deneme (başarısız yazımdan sonra) de ilerleme sayılır — 390 sn boyunca yeni sahne yazılmasa da deneme 120 sn'de bir artıyorsa tarayıcı sahne istemez", async () => {
+  let oku = 0;
+  const KOD = "sahne(function (c, t, y) { /* kapak */ });";
+  const srv = sunucu({ ozel: (yol, g, st) => {
+    if (yol === S.YOL.yonet) return js({ ok: true, is_id: IS, kuyrukta: true, charged: false }, 202);
+    if (yol === S.YOL.is && st.durum === "sahne") {
+      oku++;
+      if (oku >= 130) { ["kapak", "cevap_1", "kapanis"].forEach(id => { st.kodlar[id] = KOD; }); st.durum = "tur"; return null; }
+      return js({ ok: true, is_id: IS, durum: "sahne", arka: true, tur_no: 0, tur_max: 3, proje: PROJE, deneme_hak: 0,
+        sahneler: sahneler().map(s => ({ ...s, kod: s.id === "kapak" ? KOD : null, yedek: false, deneme: s.id === "cevap_1" ? Math.floor(oku / 40) : s.id === "kapak" ? 1 : 0 })) });
+    }
+    return null;
+  } });
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(srv.st.istekler.filter(i => i.yol === S.YOL.sahne).length, 0);
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true, true]);
+});
+
+test("vpux35b inceleme 6: 'yonetmen'de arka: true görülen iş 'sahne'de arka alanı art arda 2 okumada yoksa (35a işi / geri alınan worker) tarayıcı yolu — 150 sn boş yoklama yok, arka olayı false", async () => {
+  const srv = arkaSunucu({ yonetArka: true, arkaYok: true });
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  assert.deepEqual(k.uykular, [3000, 3000], "yönetmen yoklaması + tek okumalık pay");
+  assert.deepEqual(srv.st.istekler.filter(i => i.yol === S.YOL.sahne).map(i => i.govde.sahne), ["cevap_1", "kapanis"], "sunucunun yazdığı kapak istenmez");
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true, true, false]);
+  assert.equal(k.s.durum().arka, false);
+  // tek okumalık eksik (yönetmenin iş durumu ile adım sonucu arasındaki an): yoklama sürer
+  let n = 0;
+  const srv2 = arkaSunucu({ ozel2: (yol, g, st, oku) => {
+    if (yol !== S.YOL.is || st.durum !== "sahne" || oku !== 1 || n) return null;
+    n++;
+    return js({ ok: true, is_id: IS, durum: "sahne", tur_no: 0, tur_max: 3, proje: PROJE, deneme_hak: 0, sahneler: sahneler() });
+  }, yonetArka: true });
+  const k2 = kur({ f: srv2.f, simdi: () => 1 });
+  assert.equal((await k2.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
+  assert.equal(n, 1);
+  assert.equal(srv2.st.istekler.filter(i => i.yol === S.YOL.sahne).length, 0, "arka geri geldi: sahneleri sunucu yazdı");
+});

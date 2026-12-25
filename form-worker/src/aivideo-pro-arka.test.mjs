@@ -572,7 +572,8 @@ test("vpux35b tüketici: yönetmen bitince her sahne için ayrı mesaj (deneme 0
   assert.equal(isOku(db, isId).durum, "sahne");
   const sahneM = tq.k.filter(x => x.body.adim === "sahne");
   assert.deepEqual(sahneM.map(x => x.body), SAHNE_IDLER.map(sahne => ({ v: 1, adim: "sahne", is_id: isId, sahne, deneme: 0 })));
-  assert.ok(sahneM.every(x => x.gecikme === 0));
+  // inceleme 3/9: kademeli (0/5/10/15 sn, kalanlar 15 sn): ilk çağrı önbelleği yazar, kısa aşırı yükte ilk dalga birden düşmez
+  assert.deepEqual(sahneM.map(x => x.gecikme), SAHNE_IDLER.map((_, i) => Math.min(i, 3) * 5));
   assert.deepEqual(tq.k.filter(x => x.body.adim === "bekci"), [{ body: { v: 1, adim: "bekci", is_id: isId, n: 1 }, gecikme: 60 }], "yönetmen evresinde yuva kullanılmadı → n 1");
   assert.deepEqual(JSON.parse(db.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND adim = 'yonet'").get(isId).sonuc), { durum: 200, sahne: 1 });
   const g = await call(db, { is_id: isId }, { env: { AIVIDEO_F18: ARKA_F18 } });
@@ -591,7 +592,7 @@ test("vpux35b tüketici: yönetmen bitince her sahne için ayrı mesaj (deneme 0
     for (let i = 1; i <= dolu; i++) x.db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, ?, '{}', 0, ?)").run(x.isId, "bekci:" + i, Date.now());
     const xq = kuyrukB();
     await ARKA.proArkaAdim(ENVQ(x.db, xq), x.q.k[0].body, { fetch: sirali([akis()]).f });
-    assert.deepEqual(xq.k.filter(m => m.body.adim === "bekci").map(m => m.body.n), beklenen, "dolu " + dolu);
+    assert.deepEqual(xq.k.filter(m => m.body.adim === "bekci").map(m => [m.body.n, m.gecikme]), beklenen.map(n => [n, 310]), "dolu " + dolu + " (son yuva 310 sn sonra)");
   }
   // denetim taslağı (onarım da tutmadı): dağıtım yok
   const d = await arkaIs();
@@ -724,7 +725,8 @@ test("vpux35b bekçi sahne evresi: son ilerleme < 90 sn → yalnız sonraki bek�
   assert.equal(r.yeniden, 4);
   const yeni = q.k.filter(x => x.body.adim === "sahne").map(x => [x.body.sahne, x.body.deneme]);
   assert.deepEqual(yeni, [["cevap_1", 1], ["cevap_3", 0], ["cevap_4", 0], ["kapanis", 0]], "kapak yazılmış, cevap_2 taze sürüyor (< 300 sn)");
-  assert.deepEqual(q.k.filter(x => x.body.adim === "bekci"), [{ body: b(3), gecikme: 60 }]);
+  assert.deepEqual(q.k.filter(x => x.body.adim === "sahne").map(x => x.gecikme), [0, 5, 10, 15], "yeniden koyma da kademeli");
+  assert.deepEqual(q.k.filter(x => x.body.adim === "bekci"), [{ body: b(3), gecikme: 310 }], "son bekçi kilit süresinden sonra (inceleme 5)");
   // n = 3: zincir biter (4. bekçi yok)
   q = kuyrukB();
   await ARKA.proArkaAdim(ENVQ(db, q), b(3), { now: T0 + 200000 });
@@ -738,6 +740,31 @@ test("vpux35b bekçi sahne evresi: son ilerleme < 90 sn → yalnız sonraki bek�
   assert.equal(q.k.length, 0);
   // bekçi yuvaları sonuçlu: silme korkuluğu (açık adım) takılmaz
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_adim WHERE is_id = ? AND adim LIKE 'bekci:%' AND sonuc IS NULL").get(isId).n, 0);
+});
+
+test("vpux35b inceleme 5: son bekçi sahne sahne bakar — iş ilerlerken kaybolan tek sahne mesajı (başarısız denemeden sonraki) yeniden kuyruğa; taze sahne, süren deneme ve yazılmış sahne konmaz; önceki bekçiler iş taze iken koymaz", async () => {
+  const db = freshDb();
+  const T0 = Date.now();
+  const isId = isEkle(db, { kullanici: 2, kodlar: { kapak: KOD, cevap_2: KOD } });
+  db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(T0 - 900000, isId);
+  db.prepare("UPDATE aivideo_pro_sahne SET guncelleme = ? WHERE is_id = ?").run(T0 - 20000, isId);   // iş taze: 20 sn önce sahne yazıldı
+  const adim = (ad, sonuc, zaman) => db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, ?, ?, 0, ?)").run(isId, ad, sonuc, zaman);
+  // cevap_1: deneme 0 başarısız (200 sn önce), deneme 1 mesajı kayboldu; cevap_3: deneme 0 taze sürüyor; cevap_4: 30 sn önce başarısız (taze)
+  db.prepare("INSERT INTO aivideo_pro_sahne (is_id, sahne, kod, deneme, yedek, guncelleme) VALUES (?, 'cevap_1', NULL, 1, 0, ?)").run(isId, T0 - 200000);
+  adim("sahne:cevap_1:0", '{"kod":"x"}', T0 - 260000);
+  adim("sahne:cevap_3:0", null, T0 - 40000);
+  db.prepare("INSERT INTO aivideo_pro_sahne (is_id, sahne, kod, deneme, yedek, guncelleme) VALUES (?, 'cevap_4', NULL, 1, 0, ?)").run(isId, T0 - 30000);
+  adim("sahne:kapanis:0", null, T0 - 10000);
+  const b = n => ({ v: 1, adim: "bekci", is_id: isId, n });
+  let q = kuyrukB();
+  assert.deepEqual(await ARKA.proArkaAdim(ENVQ(db, q), b(2), { now: T0 }), { sonuc: "tamam", durum: "sahne", yeniden: 0 }, "ara bekçi: iş taze");
+  q = kuyrukB();
+  assert.deepEqual(await ARKA.proArkaAdim(ENVQ(db, q), b(3), { now: T0 }), { sonuc: "tamam", durum: "sahne", yeniden: 1 });
+  assert.deepEqual(q.govde(), [{ v: 1, adim: "sahne", is_id: isId, sahne: "cevap_1", deneme: 1 }]);
+  // yeniden konan mesaj işlenir: LLM bir kez, sahne yazılır
+  const s = sirali([sahneAkis()]);
+  assert.deepEqual(await ARKA.proArkaAdim(ENVQ(db, kuyrukB()), q.k[0].body, { fetch: s.f }), { sonuc: "tamam", durum: "sahne" });
+  assert.equal(s.ist.length, 1);
 });
 
 test("vpux35b bekçi: bütün sahneler yazılmış ama 'tur' geçişi kaçmış → geçiş bekçide (gorulmedi ile); sonsuz döngü yok — kendi ürettiği mesajlar sonuna dek koşturulunca en çok 3 bekçi, LLM yalnız eksik sahneler kadar", async () => {
@@ -768,7 +795,7 @@ test("vpux35b bekçi: bütün sahneler yazılmış ama 'tur' geçişi kaçmış 
   assert.equal(islenen.filter(x => x === "sahne").length, 3 * SAHNE_IDLER.length, "her bekçi bir kez yeniden koydu");
 });
 
-test("vpux35b bekçi yönetmen evresi: mesaj alınmadı (adım satırı yok) ≥ 90 sn → yönetmen bir kez yeniden kuyruğa; ikincisinde bayat yol (zaman + iade tek kez); süren yönetmen → zincir durur (devir yönetmende); < 90 sn → izlemeye devam", async () => {
+test("vpux35b bekçi yönetmen evresi: mesaj alınmadı (adım satırı yok) ≥ 90 sn → yönetmen bir kez yeniden kuyruğa; ikincisinde bayat yol (zaman + iade tek kez); süren yönetmen → kilit bayatlayınca bakılır (inceleme 4); < 90 sn → izlemeye devam", async () => {
   const { db, q, isId } = await arkaIs();
   const [y, b1] = q.k.map(x => x.body);
   const T0 = Number(isOku(db, isId).olusturma);
@@ -788,16 +815,41 @@ test("vpux35b bekçi yönetmen evresi: mesaj alınmadı (adım satırı yok) ≥
   assert.equal(is.durum, "ariza");
   assert.equal(is.ariza, "zaman");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_iade").get().n, 1);
-  // süren yönetmen (adım satırı taze): bekçi bir şey koymaz, zinciri yönetmenin devri sürdürür
+  // inceleme 4: süren yönetmen (adım kilidi taze): zincir bitmez, sıradaki bekçi kilidin bayatlayacağı ana (kalan + 10 sn) kurulur;
+  // yönetmen biterse devir aynı yuvayı ister, ikisinden biri boşa düşer
   const x = await arkaIs();
-  x.db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, 'yonet', NULL, 0, ?)").run(x.isId, Date.now());
+  const xz = Date.now();
+  x.db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, 'yonet', NULL, 0, ?)").run(x.isId, xz);
   tq = kuyrukB();
-  assert.deepEqual(await ARKA.proArkaAdim(ENVQ(x.db, tq), x.q.k[1].body, { now: Date.now() + 200000 }), { sonuc: "tamam", durum: "yonetmen", yeniden: 0 });
-  assert.equal(tq.k.length, 0);
+  assert.deepEqual(await ARKA.proArkaAdim(ENVQ(x.db, tq), x.q.k[1].body, { now: xz + 200000 }), { sonuc: "tamam", durum: "yonetmen", yeniden: 0 });
+  assert.deepEqual(tq.k, [{ body: { ...x.q.k[1].body, n: 2 }, gecikme: 110 }], "kilit 200 sn'lik: 100 + 10 sn sonra");
   const xq = kuyrukB();
   x.db.prepare("DELETE FROM aivideo_pro_adim WHERE is_id = ? AND adim = 'yonet'").run(x.isId);
   await ARKA.proArkaAdim(ENVQ(x.db, xq), x.q.k[0].body, { fetch: sirali([akis()]).f });
   assert.deepEqual(xq.k.filter(m => m.body.adim === "bekci").map(m => m.body.n), [2], "devir sıradaki boş yuva");
+  assert.equal((await ARKA.proArkaAdim(ENVQ(x.db, kuyrukB()), tq.k[0].body, { now: xz + 320000 })).sonuc, "tamam", "ilk gelen yuvayı alır");
+  assert.deepEqual(await ARKA.proArkaAdim(ENVQ(x.db, kuyrukB()), xq.k.find(m => m.body.adim === "bekci").body, { now: xz + 330000 }), { sonuc: "atla", neden: "kayitli" }, "ikincisi boşa");
+  // inceleme 4: tüketici yönetmen ortasında öldü (adım kilidi bayat) → bekçi yönetmeni bir kez yeniden kuyruğa; o da ölürse sıradaki bekçi
+  // (kilit süresi sonra) bayat yolu (zaman arızası + tek iade) çalıştırır — zincir 3 bekçiyle biter, iş 'yonetmen'de kalmaz
+  const o = await arkaIs();
+  const [oy, ob] = o.q.k.map(m => m.body);
+  const oT = Number(isOku(o.db, o.isId).olusturma);
+  o.db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, 'yonet', NULL, 0, ?)").run(o.isId, oT + 1000);
+  o.db.prepare("UPDATE aivideo_pro_rezerv SET bas = ?").run(oT + 1000);
+  const zincir = [];
+  let om = ob, saat = oT + 60000;
+  for (let i = 0; i < 5 && om; i++) {
+    const oq = kuyrukB();
+    const r = await ARKA.proArkaAdim(ENVQ(o.db, oq), om, { now: saat });
+    const sonraki = oq.k.find(m => m.body.adim === "bekci");
+    zincir.push([om.n, r.yeniden, oq.k.filter(m => m.body.adim === "yonet").length, sonraki?.gecikme ?? null]);
+    om = sonraki?.body; saat += (sonraki?.gecikme || 0) * 1000;
+  }
+  assert.deepEqual(zincir, [[1, 0, 0, 251], [2, 1, 1, 310], [3, 0, 0, null]], "n1 kilit taze → kilit bayatlayınca; n2 yeniden kuyruk; n3 bayat yol");
+  assert.deepEqual(oy, o.q.k[0].body);
+  assert.equal(isOku(o.db, o.isId).durum, "ariza");
+  assert.equal(isOku(o.db, o.isId).ariza, "zaman");
+  assert.equal(o.db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_iade").get().n, 1);
   // bekçinin taşıdığı yönetmen mesajı başka işinse kullanılmaz (yalnız bayat yol)
   const z = await arkaIs();
   const zb = { ...z.q.k[1].body, yonet: { ...z.q.k[0].body, is_id: "f".repeat(32) } };

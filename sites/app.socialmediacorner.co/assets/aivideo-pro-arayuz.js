@@ -154,11 +154,13 @@
    aç" kutusu yalnız kendi ürün/marka/etkinlik tanıtımında. (3) Plan kartında atanan kanca ("Kanca: Sık hata", meta'nın üçüncü
    satırı) ve yönetmenin brif'inden "Kitle: …" / "Açı: …" (iki satır; sürücü yorum(proje) süzer; soru yok, düzenlenmez); sonuç Ayrıntılar'ında "Kanca"
    satırı. Kanca adları METIN k_<aile> (sunucu PRO_KANCA_ID ile parite; "oyun" gösterilmez). Hak, maliyet ve Başlat düğmesi değişmez.
-   vpux35b (?v=p66; YOL vpux3 vpux35b-4): kapatma uyarısı yalnız adımlar sunucuda kuyruktayken (bayrak açık: surucu.durum() plan aşamasında
+   vpux35b (?v=p67; YOL vpux3 vpux35b-4): kapatma uyarısı yalnız adımlar sunucuda kuyruktayken (bayrak açık: surucu.durum() plan aşamasında
    kuyruk/arka, sahne aşamasında arka) "Sekmeyi kapatabilirsin; plan ve sahneler sunucuda sürer. Kalite turları Viral Pro’yu açınca
    tamamlanır." der; kuyruk yoksa, kalite turlarında ve sürücü sahneleri kendisi yazmaya döndüyse vpux34 metni. Satır aynı öğe (metin
    değişir, rol yok, duyurulmaz); sürücünün 'arka' olayı ve her adım olayı yeniden seçer. Sahneler kuyruktayken İptal onayı da işin
-   durduğunu söylemez ("Beklemeyi bırak"; sahneler sunucuda sürer, kalite turları Projeler'den) — sunucudaki işi durdurmak ayrı karar. */
+   durduğunu söylemez ("Beklemeyi bırak"; sahneler sunucuda sürer, kalite turları Projeler'den) — sunucudaki işi durdurmak ayrı karar.
+   İnceleme (aynı ?v): sahneler kuyruktayken "Planı değiştir" yeni planı sorar ("Yeni plan yazılsın mı?" / "Yeni plan yaz"; eski video
+   sunucuda tamamlanıp Projeler'e düşer), bilgi kutusu bunu da söyler. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -236,6 +238,8 @@
       kapatUyariArka: 'Sekmeyi kapatabilirsin; plan ve sahneler sunucuda sürer. Kalite turları Viral Pro’yu açınca tamamlanır.',
       iptalMetinArkaSahne: 'Sahneler sunucuda yazılmaya devam eder ve bitince video Projeler’de durur; kalite turlarını oradan sürdürebilirsin.',
       iptalNotArkaSahne: 'Sahneler arka planda yazılıyor; bitince videoyu Projeler’de bulursun.',
+      planDegisSoruArka: 'Yeni plan yazılsın mı?', planDegisMetinArka: 'Bu video sunucuda tamamlanıp Projeler’e düşer; yeni plan yeni bir Pro video olarak başlar.',
+      planDegisTamamArka: 'Yeni plan yaz', planDegisNotArka: 'Önceki video sunucuda tamamlanıyor; Projeler’de bulursun.',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
       planKanca: 'Kanca: {k}', planKitle: 'Kitle: {x}', planAci: 'Açı: {x}',
       planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planDaha1: '+1 sahne daha', planSahneNo: 'Sahne {i}',
@@ -383,6 +387,8 @@
       kapatUyariArka: 'You can close the tab; the plan and scenes keep going on our server. The quality rounds finish when you reopen Viral Pro.',
       iptalMetinArkaSahne: 'The scenes keep being written on our server and the video lands in Projects when they’re done; you can continue the quality rounds from there.',
       iptalNotArkaSahne: 'The scenes are being written in the background; you’ll find the video in Projects when they’re done.',
+      planDegisSoruArka: 'Write a new plan?', planDegisMetinArka: 'This video still gets finished on our server and lands in Projects; the new plan starts as a new Pro video.',
+      planDegisTamamArka: 'Write a new plan', planDegisNotArka: 'The previous video is still being finished on our server; you’ll find it in Projects.',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
       planKanca: 'Hook: {k}', planKitle: 'Audience: {x}', planAci: 'Angle: {x}',
       planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planDaha1: '+1 more scene', planSahneNo: 'Scene {i}',
@@ -1528,8 +1534,10 @@
       const t = arkaPlan() ? M.kapatUyariArka : M.kapatUyari;
       if (G.kapat.textContent !== t) G.kapat.textContent = t;
     }
-    function iptalSor(no, dg, sonra) {
-      const arka = arkaPlan();
+    /* vpux35b inceleme 2: sahneler kuyruktayken "Planı değiştir" (tip 'plan') beklemeyi bırakmayı değil yeni planı sorar: eski video sunucuda
+       tamamlanır, yeni plan yeni bir Pro video olur (günlük sınır cümlesi planiDegistir'de, hak metni aynı) */
+    function iptalSor(no, dg, sonra, tip) {
+      const arka = arkaPlan(), pd = arka === 'sahne' && tip === 'plan';
       const yap = () => {
         if (!aktif || no !== kosu) return;
         aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; sonra(arka); odakla();
@@ -1537,8 +1545,9 @@
       };
       const O = w.ckOdak, ck = w.ck;
       if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }
-      O.onayDialog({ baslik: arka ? M.iptalSoruArka : M.iptalSoru, metin: arka === 'sahne' ? M.iptalMetinArkaSahne : arka ? M.iptalMetinArka : M.iptalMetin,
-        tamam: arka ? M.iptalTamamArka : M.iptalTamam,
+      O.onayDialog({ baslik: pd ? M.planDegisSoruArka : arka ? M.iptalSoruArka : M.iptalSoru,
+        metin: pd ? M.planDegisMetinArka : arka === 'sahne' ? M.iptalMetinArkaSahne : arka ? M.iptalMetinArka : M.iptalMetin,
+        tamam: pd ? M.planDegisTamamArka : arka ? M.iptalTamamArka : M.iptalTamam,
         iptal: M.iptalVazgec, tehlike: !arka, donus: [dg, '#avp-panel .avp-aciklama', bas] })
         .then(ok => { if (ok) yap(); }, () => {});
     }
@@ -1650,7 +1659,7 @@
       dahaYaz(G.planSatir.length);
       if (!G.rev) {
         const no = kosu, eski = { baslik: o.baslik, bicim: o.bicim };
-        const pd = dugme(M.planDegistir, 'btn-cizgi avp-plan-degistir', () => iptalSor(no, pd, () => planiDegistir(eski)));
+        const pd = dugme(M.planDegistir, 'btn-cizgi avp-plan-degistir', () => iptalSor(no, pd, arka => planiDegistir(eski, arka), 'plan'));
         k.appendChild(pd);
       }
       G.planBicim = o.bicim;
@@ -1682,9 +1691,10 @@
     /* N2.2: iş durdu (iptal onayıyla); form: istem yerinde (sonIstem), planın biçimi seçili (listede yoksa Otomatik), odak istem alanında,
        bilgi kutusu önceki planı söyler. Günlük sınır varsa mevcut "Yeniden başlatmak günlük Pro sayından düşer." cümlesi (hak metni aynı,
        iade vaadi yok); sınırsız yöneticide cümle yok. */
-    function planiDegistir(eski) {
+    function planiDegistir(eski, arka) {
       const gunluk = B.sinirsiz !== true && Number(B.gunluk) > 0;
-      form({ tur: 'bilgi', baslik: f(M.oncekiPlan, { ad: eski.baslik || M.a_plan, b: bicimAdi(eski.bicim) }), metin: gunluk ? M.yenidenNot : '' },
+      const metin = [arka === 'sahne' ? M.planDegisNotArka : '', gunluk ? M.yenidenNot : ''].filter(Boolean).join(' ');   // vpux35b inceleme 2
+      form({ tur: 'bilgi', baslik: f(M.oncekiPlan, { ad: eski.baslik || M.a_plan, b: bicimAdi(eski.bicim) }), metin },
         { bicim: eski.bicim, odakIstem: true });
     }
     /* hazırlanan sahne sayısı kadar satır ✓ (renk değil biçim, CSS); ekran okuyucuya "(tamamlandı)". Sahne aşaması geçildiyse hepsi. */

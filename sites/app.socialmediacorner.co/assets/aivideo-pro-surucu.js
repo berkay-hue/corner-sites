@@ -47,14 +47,15 @@
    vpux33 (?v=p35; YOL vpux3 vpux33-3/4): yorum(proje) → { kanca, kitle, aci } | null (yönetmenin kanca ailesi ve brif'i biçimce süzülür;
    arayüz plan kartında gösterir, soru sorulmaz). Yedek kodda konu × madde dalı: büyük sıra numarası + başlık + alt (maddeNo: sahne
    listesindeki madde sırası; sahneListe ve tur sonucu aynı numarayı verir). Ağ akışı ve gövde değişmez.
-   vpux35b (?v=p37; YOL vpux3 vpux35b-3): yonet gövdesi arka_sahne: 1 da taşır (sunucu sahneleri de kuyrukta yazabilir; eski sunucu alanı yok
+   vpux35b (?v=p38; YOL vpux3 vpux35b-3): yonet gövdesi arka_sahne: 1 da taşır (sunucu sahneleri de kuyrukta yazabilir; eski sunucu alanı yok
    sayar). /pro/is arka: true derse (adımlar sunucuda kuyrukta) 'sahne' aşamasında /pro/sahne istenmez: /pro/is aynı aralıkla yoklanır
    (görünürken 3 sn, gizliyken 15 sn) ve "Sahne n / m" sayacı yanıttaki yazılmış sahne sayısından gelir; iş 'tur'a geçince turlar bugünkü
    gibi tarayıcıda. Sunucu ARKA_DURGUN_MS boyunca yeni sahne yazmazsa (kuyruk gönderimi düştü, havuz doldu…) sürücü kalan sahneleri bugünkü
    yoldan kendisi ister (llmAdim idempotent: aynı deneme ikinci kez ücretlenmez, süren sahne 409 suruyor). Bayrak kapalı, eski sunucu ya da
    arka alanı yoksa bugünkü yol. Kaldığı yerden sürmede 'yonetmen'deki iş arka: true ise 25 sn değil 3 sn'lik yoklama. durum().arka: bu
    koşunun adımları sunucuda (arayüz kapatma uyarısı ve iptal onayı); kuyruğa girilince ve durgunlukta tarayıcıya dönülünce 'arka' olayı
-   ({ arka: true|false }) gider. */
+   ({ arka: true|false }) gider. İnceleme (aynı ?v): yeni deneme de ilerleme sayılır; durgunlukta sunucu sahneyi hâlâ yazıyorsa (409) yoklamaya
+   dönülür; 'sahne'de arka alanı art arda 2 okumada yoksa tarayıcı yolu. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -80,9 +81,11 @@
   /* vpux35a: kuyruktaki yönetmen işinin yoklaması — görünürken 3 sn, gizliyken 15 sn (3 sn'lik uykularla; görünür olunca hemen); toplam
      bekleme üst sınırı vpux34 yönetmen beklemesiyle aynı (10 dk) */
   const KUYRUK_MS = 3000, KUYRUK_GIZLI_MS = 15000, KUYRUK_UST_MS = YONET_BEKLE_UST * 25 * 1000;
-  /* vpux35b: kuyruktaki sahnelerde yeni sahne yazılmadan geçen bu süreden sonra sürücü kalanları kendisi ister (sunucu bekçisi 90 sn bayat
-     + 60 sn aralık: önce bekçiye şans) */
-  const ARKA_DURGUN_MS = 150 * 1000;
+  /* vpux35b: kuyruktaki sahnelerde ilerleme (yeni sahne ya da yeni deneme) olmadan geçen bu süreden sonra sürücü kalanları kendisi ister
+     (sunucu bekçisi 90 sn bayat + 60 sn aralık: önce bekçiye şans). İnceleme 1: sunucu o sahneyi hâlâ yazıyorsa (409 suruyor) sürücü
+     yoklamaya döner (en çok ARKA_DON_UST kez; sonra bugünkü bekleme). İnceleme 6: 'sahne'de /pro/is arka alanı art arda 2 okumada yoksa
+     (35a işi, geri alınan worker) hemen tarayıcı yolu (tek okumalık pay: yönetmenin iş durumu ile adım sonucu arasındaki an) */
+  const ARKA_DURGUN_MS = 150 * 1000, ARKA_DON_UST = 3, ARKA_YOK_UST = 2;
   /* vpux35a inceleme 1: yönetmenin LLM hata kodları → HTTP durumu (sunucu LLM_HATA ile eş; NDJSON hata satırındaki durum) */
   const LLM_ARIZA = Object.freeze({ llm_busy: 503, refused: 422, llm_timeout: 503, llm_fail: 502 });
   const YOL = {
@@ -589,7 +592,7 @@
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
       mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false,
-      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0, arka: false, arkaMs: 0, arkaDurgun: false };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
+      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0, arka: false, arkaMs: 0, arkaDurgun: false, arkaIz: 0, arkaDon: 0, arkaYok: 0 };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
       const t = setTimeout(coz, ms);
@@ -745,9 +748,10 @@
     async function sahneBekle(is_id, d) {
       const l = Array.isArray(d.sahneler) ? d.sahneler : [];
       const hazir = l.filter(x => x && (x.kod || x.yedek)).length;
+      const iz = l.reduce((t, x) => t + (x && Number(x.deneme) > 0 ? Number(x.deneme) : 0), 0);   // inceleme 1: yeni deneme de ilerleme
       const ilk = D.adim !== 'sahne';
-      if (ilk) D.arkaMs = 0;
-      else if (hazir > D.sahneI) D.arkaMs = 0;
+      if (ilk || hazir > D.sahneI || iz > D.arkaIz) D.arkaMs = 0;
+      D.arkaIz = iz;
       if (ilk || hazir !== D.sahneI || l.length !== D.sahneN) { D.sahneN = l.length; D.sahneI = hazir; adim('sahne'); }
       if (D.arkaMs >= ARKA_DURGUN_MS) { D.arkaDurgun = true; olay('arka', { arka: false }); return; }
       D.arkaMs += await yokla();
@@ -765,6 +769,9 @@
           try { r = await istek(YOL.sahne, { is_id, sahne: s.id, akis: true }); } catch (e) {
             if (YENIDEN_OKU.indexOf(e.kod) >= 0) return;  // iş artık 'sahne' değil (taslak/tur): /pro/is yeniden okunur
             if (e.kod !== 'suruyor') throw e;
+            /* vpux35b inceleme 1: sahneler kuyruktaydı, durgunlukta buraya dönüldü ama sunucu bu sahneyi hâlâ yazıyor → yoklamaya dön
+               (kapatma uyarısı yeniden "sunucuda sürer"; 'başka sekme' bekleme cümlesi çıkmaz) */
+            if (D.arka && D.arkaDurgun && D.arkaDon < ARKA_DON_UST) { D.arkaDon++; D.arkaDurgun = false; D.arkaMs = 0; olay('arka', { arka: true }); return; }
             /* bu sahneyi başka çağrı yazıyor: bekle → /pro/is → bittiyse sıradakine geç, değilse aynı sahneyi yeniden iste */
             await suruyorBekle(is_id);
             const g = await isOku(is_id);
@@ -874,7 +881,11 @@
           throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, hakYok ? { is_id } : { is_id, deneme_hak: d.deneme_hak }, en);
         }
         /* vpux35b: sahneler kuyruktaysa yoklanır (durgunlukta bugünkü yol); bekleme döngü sınırına sayılmaz (ARKA_DURGUN_MS) */
-        if (durum === 'sahne' && D.arka && !D.arkaDurgun) { await sahneBekle(is_id, d); d = null; dongu--; continue; }
+        if (durum === 'sahne' && D.arka && !D.arkaDurgun) {
+          if (d.arka === true) D.arkaYok = 0;
+          else if (++D.arkaYok >= ARKA_YOK_UST) { D.arka = false; olay('arka', { arka: false }); }   // inceleme 6: sahneler kuyrukta değil
+          if (D.arka) { await sahneBekle(is_id, d); d = null; dongu--; continue; }
+        }
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
         if (durum === 'yonetmen') { await (D.kuyruk || D.arka ? kuyrukBekle(is_id) : yonetmenBekle(is_id)); d = null; dongu--; continue; }   // bekleme döngü sınırına sayılmaz (YONET_BEKLE_UST / KUYRUK_UST_MS)
         if (durum !== 'tur') throw ProHata('suruyor', 0, { is_id }, en);
@@ -924,7 +935,7 @@
       }
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
       D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null; D.bicim = null; D.planOlay = false; D.yonetBekle = 0;
-      D.kuyruk = false; D.kuyrukMs = 0; D.arka = false; D.arkaMs = 0; D.arkaDurgun = false;
+      D.kuyruk = false; D.kuyrukMs = 0; D.arka = false; D.arkaMs = 0; D.arkaDurgun = false; D.arkaIz = 0; D.arkaDon = 0; D.arkaYok = 0;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
       const p = (async () => {
         try { return await f(); } catch (e) {
