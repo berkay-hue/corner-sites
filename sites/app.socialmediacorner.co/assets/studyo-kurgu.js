@@ -679,7 +679,7 @@ function guncelle(o){
   ozetYaz();kucuklerZamanla();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
-  kayitZamanla();
+  kayitZamanla();brifTazele();
 }
 
 /* Tasarım */
@@ -862,7 +862,8 @@ function medyaAl(){
   var m={template:st.t.template,aspect:st.t.aspect,palette:paletId(),vurgu:st.t.vurgu||'',brand:{name:kirp(st.t.ad,60),handle:kirp(st.t.kulp,40)},
     caption:kirp(st.aciklama,2000),scenes:sah,photos:foto};
   /* C2: üç seçenek (yok | stok | video); videolar yalnız klip varsa yazılır (eski kayıt şeması aynı kalır) */
-  if(GS)m.mode=gTercih();
+  /* gkux3 inceleme #1: plan bilgisi beklenirken kayıtlı seçim (gBek) korunur; yoksa ara kayıt Görselsiz'e döner */
+  if(GS)m.mode=gBek||gTercih();
   if(vid.length)m.videos=vid;
   var lv=kd&&marka.logo&&varlikId(marka.logoVarlik),av=kd&&marka.arka&&varlikId(marka.arkaVarlik),ly=!!marka.logo&&!lv,ay=!!marka.arka&&!av;
   if(ly||ay)m.yerel={logo:ly,arka:ay};
@@ -937,6 +938,14 @@ function taslakVarlik(dr,geri){
   dr.scenes.slice(0,st.sahneler.length).forEach(function(x,i){var id=x&&typeof x==='object'?varlikId(x.varlik_id):0;if(id&&!st.sahneler[i].gorsel&&!st.sahneler[i].bekleyen)varlikKoy(i,id,'',{geri:geri})});
 }
 if(S.medya){S.medya.sonAl=function(){return st?medyaAl():null};S.medya.sonVer=sonVer}
+/* gkux3 (O2): kabuğun brif çipleri sonucu anlatır: slayt/sahne sayısı ve görseli (fotoğraf ya da klip; yüklenmekte olan dahil) olan
+   slayt sayısı. Slayt silme/ekleme, görsel ekleme/kaldırma ve geri yüklemeden sonra özet değiştiyse brif yeniden yazılır (S.brif) */
+function kurguOzet(){if(!st||!st.sahneler)return null;var g=0,v=0;
+  st.sahneler.forEach(function(s){var k=!!(s.video||s.vbekleyen);if(k)v++;if(k||s.gorsel||s.bekleyen)g++});
+  return {sahne:st.sahneler.length,gorselli:g,video:v}}
+S.kurguOzet=kurguOzet;
+var BRIF_IZ='';
+function brifTazele(){if(typeof S.brif!=='function')return;var o=kurguOzet(),iz=o?o.sahne+'/'+o.gorselli+'/'+o.video:'';if(iz===BRIF_IZ)return;BRIF_IZ=iz;S.brif()}
 
 
 /* Sahneler */
@@ -1032,7 +1041,7 @@ var PRO_CAGRI=T('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79
 function kilitSatir(i){
   var k=el('div','kr-so-gorsel kr-gorsel-kilit'),id='kr-kilit-'+MOD+'-'+i,bt=denemeDurum()==='bitti';
   var r=el('span','kr-pro-rozet');r.appendChild(ikon('kilit'));r.appendChild(el('span',null,T('Pro’da var','In Pro')));k.appendChild(r);
-  var m=el('span','ipucu kr-gorsel-ipucu',bt?DENEME_BITTI+'.':T('Sahnelere Pexels fotoğrafı ekleme Pro ve Enterprise planlarında.','Adding Pexels photos to scenes comes with the Pro and Enterprise plans.'));m.id=id;k.appendChild(m);
+  var m=el('span','ipucu kr-gorsel-ipucu',bt?DENEME_BITTI+'.':(VID?T('Sahnelere Pexels fotoğrafı ekleme Pro ve Enterprise planlarında.','Adding Pexels photos to scenes comes with the Pro and Enterprise plans.'):T('Slaytlara Pexels fotoğrafı ekleme Pro ve Enterprise planlarında.','Adding Pexels photos to slides comes with the Pro and Enterprise plans.')));m.id=id;k.appendChild(m);
   var a=el('a','kr-kilit-bag',PRO_CAGRI);a.href=PRO_BAG;a.setAttribute('aria-describedby',id);k.appendChild(a);
   return k;
 }
@@ -1200,6 +1209,7 @@ function gorselYenile(i,odak){
   if(es&&y)li.replaceChild(y,es);else if(es)es.remove();else if(y)li.appendChild(y);
   if(odak&&y){var b=y.querySelector(odak);if(b)b.focus()}
   if(DG&&DG.dlg.open)degisZamanla();
+  brifTazele();
 }
 /* arama kutusunun ön değeri: konu (yoksa başlık, yoksa slayt metni); vurgu yıldızları atılır, 100 karaktere sözcük sınırında kısaltılır */
 function aramaMetni(v){
@@ -1817,8 +1827,10 @@ var gVid=VID&&GS?GS.querySelector('input[value="video"]'):null,gSecili='yok';
 function gTercih(){if(!GS)return 'stok';if(!stokVar())return 'yok';return gVid&&gVid.checked?'video':gStok&&gStok.checked?'stok':'yok'}
 function gIsaretli(){return gVid&&gVid.checked?gVid:gStok&&gStok.checked?gStok:gYok}
 function gRadyo(k){return k==='video'&&gVid?gVid:k==='stok'?gStok:gYok}
-/* kayıttan geri yükleme (sonVer): erişim açık değilse yalnız tercih saklanır, açılınca gYaz uygular */
-function gSec(k){if(!GS)return;if(gDurum()==='acik'||k==='yok'){gRadyo(k).checked=true;gSecili=k}gNotYaz()}
+/* kayıttan geri yükleme (sonVer): erişim açık değilse kayıtlı seçim bekler (gBek); plan bilgisi gelip erişim açılınca gYaz uygular,
+   kilit ya da görsel arama yoksa düşer. change olayı atılmaz (işleyicide otomatik ekleme durdurma ve duyuru yan etkisi var) */
+var gBek='';
+function gSec(k){if(!GS)return;if(gDurum()==='acik'||k==='yok'){gRadyo(k).checked=true;gSecili=k;gBek=''}else gBek=k;gNotYaz()}
 /* Faz 3 açık sorun: kabuğun 'hata' (kota sorgusu başarısız) ve misafir 'kilit' durumları da okunur; sorgu yoldayken 'bekle' */
 function gDurum(){
   if(stokVar())return 'acik';if(stokKilit())return 'kilit';
@@ -1878,13 +1890,16 @@ function gYaz(){
   var kil=[gStok];if(gVid)kil.push(gVid);
   if(dr==='acik'){
     kil.forEach(function(r){r.removeAttribute('aria-disabled')});
-    if(ilk){var k=null;try{k=S.depo(GTK)}catch(e){}gRadyo(k==='video'||k==='stok'?k:'yok').checked=true}
-  }else{kil.forEach(function(r){r.setAttribute('aria-disabled','true')});if(gIsaretli()!==gYok)gYok.checked=true}
+    if(gBek){gRadyo(gBek).checked=true;gBek=''}
+    else if(ilk){var k=null;try{k=S.depo(GTK)}catch(e){}gRadyo(k==='video'||k==='stok'?k:'yok').checked=true}
+  }else{kil.forEach(function(r){r.setAttribute('aria-disabled','true')});if(gIsaretli()!==gYok)gYok.checked=true;if(dr==='kilit'||dr==='yok')gBek=''}
   /* harcama sürerken tüm seçenekler kilitli (aria-disabled + fieldset aria-busy) */
   if(gMesgul()){gYok.setAttribute('aria-disabled','true');kil.forEach(function(r){r.setAttribute('aria-disabled','true')});GS.setAttribute('aria-busy','true')}
   else{gYok.removeAttribute('aria-disabled');GS.removeAttribute('aria-busy')}
   if(gNot&&gNot.id)[gYok,gStok,gVid].forEach(function(r){dby(r,gNot.id,!!r&&r.getAttribute('aria-disabled')==='true'||!!r&&(r.getAttribute('aria-describedby')||'').indexOf(gNot.id)>=0)});
   gSecili=gIsaretli().value;gSon=dr;gNotYaz();
+  /* gkux3: seçim kodla değişti (kayıtlı seçim, kilit): change atılmadığı için brif ("Ayarları değiştirdin") burada yenilenir */
+  if(typeof S.brif==='function')S.brif();
 }
 if(GS){
   [gYok,gStok,gVid].forEach(function(r){if(r)r.addEventListener('change',function(){
@@ -1943,6 +1958,8 @@ kok.addEventListener('studyo:taslak',function(e){
   var det=e.detail||{};
   if(!window.SmcMotor||!det.draft)return;
   var tm=false;sonDet=det;
+  /* gkux3 inceleme #2: yeni taslakta (geri yükleme değil) eski kaydın bekleyen görsel seçimi düşer */
+  if(!det.geri)gBek='';
   try{kur(det);e.preventDefault();tm=true;taslakVarlik(det.draft,!!det.geri)}
   catch(x){otoDur();
     var kr=kok.querySelector('.kr');if(kr)kr.remove();
