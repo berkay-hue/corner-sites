@@ -313,8 +313,8 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days'; igux9: 'E
 
 for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f56, smc-hesap.css f37, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f56">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f75" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f76" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });

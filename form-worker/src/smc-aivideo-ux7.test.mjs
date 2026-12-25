@@ -46,7 +46,7 @@ const PL = { paletCoz: (f) => (f.palet === 'bozuk' ? { zemin: 'red', vurgu: '#12
 test('ön koşul: aivideo.js ≤889 satır, sözdizimi geçerli; modül ağ/HTML dizesi/satır içi stil kullanmaz', () => {
   assert.ok(JS.split('\n').length <= 889, 'aivideo.js satır bütçesi');
   assert.doesNotThrow(() => new Function(JS));
-  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f7 /);
+  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f8 /);
   assert.doesNotMatch(SRC, /\bfetch\s*\(|XMLHttpRequest|innerHTML|outerHTML|insertAdjacentHTML|cssText|setAttribute\('style'|\.style\.(?!setProperty\('--avp-r')/);
   assert.equal((SRC.match(/style\.setProperty\(/g) || []).length, 1, 'renk yalnız --avp-r özel özelliğiyle');
 });
@@ -196,7 +196,7 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
 
 test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f51; aivideo.css f31, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f7" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f86" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f8" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f86" defer></script>'));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f67">'));
     assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f30" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);

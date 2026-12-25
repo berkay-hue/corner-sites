@@ -320,20 +320,20 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux11 artırdı): smc-hesap.js f75 (33 sayfa), smc-hesap.css f56 (12 sayfa), aivideo-taslak-liste.js f7 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux11 artırdı): smc-hesap.js f76 (33 sayfa), smc-hesap.css f57 (12 sayfa), aivideo-taslak-liste.js f8 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[3-6]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f75" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f56"/g) || []).length;
-    say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f7" defer/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[3-7]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f76" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f57"/g) || []).length;
+    say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f8" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
-  assert.ok(ATL.startsWith("/* aivideo-taslak-liste.js?v=f7 "));
+  assert.ok(ATL.startsWith("/* aivideo-taslak-liste.js?v=f8 "));
 });
 
 /* ---------- inceleme düzeltmeleri ---------- */

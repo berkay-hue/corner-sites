@@ -101,12 +101,12 @@ const gorunur = (e) => { for (let x = e; x; x = x.parentNode) { if (x.hidden && 
 /* ---------- 1) Ne ne kadar saklanır? ---------- */
 const SATIR = {
   tr: [["Stüdyo taslakları", "3 gün; sonra kendiliğinden silinir.", null],
-    ["AI Video projeleri", "Yalnız bu tarayıcıda, en çok 10; çıkış yaptığında ya da oturumun sona erdiğinde silinir.", ["/ai-video", "av", "AI Video’yu aç"]],
+    ["AI Video projeleri", "Yalnız bu tarayıcıda, en çok 10; çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir.", ["/ai-video", "av", "AI Video’yu aç"]],
     ["Viral Pro videoları", "30 gün; Viral Pro › Projeler’de durur.", ["/ai-video?sekme=viral-pro", "vp", "Viral Pro’yu aç"]],
     ["Editör projeleri", "Sen silene kadar kalır; en çok 50 proje.", ["/editor", "ed", "Editör’ü aç"]],
     ["Kütüphane", "Sen silene kadar kalır; sildiğin dosyalar 30 gün çöp kutusunda durur.", ["/kutuphane", "ku", "Kütüphane’yi aç"]]],
   en: [["Studio drafts", "3 days, then deleted automatically.", null],
-    ["AI Video projects", "Only in this browser, up to 10; deleted when you log out or your session ends.", ["/en/ai-video", "av", "Open AI Video"]],
+    ["AI Video projects", "Only in this browser, up to 10; deleted when you log out or your session ends (30 days at most).", ["/en/ai-video", "av", "Open AI Video"]],
     ["Viral Pro videos", "30 days, in Viral Pro › Projects.", ["/en/ai-video?tab=viral-pro", "vp", "Open Viral Pro"]],
     ["Editor projects", "Kept until you delete them; up to 50 projects.", ["/en/editor", "ed", "Open Editor"]],
     ["Library", "Kept until you delete it; deleted files stay in the trash for 30 days.", ["/en/library", "ku", "Open Library"]]],
@@ -275,8 +275,8 @@ for (const dil of ["tr", "en"]) {
 
 /* ---------- 5) başka yerler ---------- */
 const BASKA = {
-  tr: '<p class="ck-durum__metin gc-baska" id="gc-baska" hidden><span data-gc-erisim="vp" hidden>Viral Pro videoların <a href="/ai-video?sekme=viral-pro">Viral Pro › Projeler</a>’de 30 gün kalır.</span> <span data-gc-erisim="ed" hidden>Editör projelerin sen silene kadar <a href="/editor">Editör</a>’de kalır.</span></p>',
-  en: '<p class="ck-durum__metin gc-baska" id="gc-baska" hidden><span data-gc-erisim="vp" hidden>Your Viral Pro videos stay in <a href="/en/ai-video?tab=viral-pro">Viral Pro › Projects</a> for 30 days.</span> <span data-gc-erisim="ed" hidden>Your Editor projects stay in <a href="/en/editor">Editor</a> until you delete them.</span></p>',
+  tr: '<p class="ck-durum__metin gc-baska" id="gc-baska" hidden><span data-gc-erisim="vp" hidden>Viral Pro videoların <a href="/ai-video?sekme=viral-pro">Viral Pro</a> › Projeler’de 30 gün kalır.</span> <span data-gc-erisim="ed" hidden>Editör projelerin sen silene kadar <a href="/editor">Editör</a>’de kalır.</span></p>',
+  en: '<p class="ck-durum__metin gc-baska" id="gc-baska" hidden><span data-gc-erisim="vp" hidden>Your Viral Pro videos stay in <a href="/en/ai-video?tab=viral-pro">Viral Pro</a> › Projects for 30 days.</span> <span data-gc-erisim="ed" hidden>Your Editor projects stay in <a href="/en/editor">Editor</a> until you delete them.</span></p>',
 };
 for (const dil of ["tr", "en"]) {
   test(`igux11 #5 ${dil}: ilk kullanım boşunda eylemin altında "başka yerler" satırı; gizli başlar, iki parça erişime göre`, () => {
@@ -303,10 +303,10 @@ test("igux11 CSS: kapalı açıklama satır yüksekliğini değiştirmez (>600 f
     '.avp-diger[hidden]{display:none}',
   ]) assert.ok(CSS.includes(s), s);
   const i = CSS.indexOf("@media (max-width:600px){\n  /* igux3 inceleme 4"), m = CSS.slice(i, CSS.indexOf("\n}", i));
-  for (const s of ['.sonuc-satir>.gc-sakla-d{grid-row:2}', '.sonuc-satir:has(>.gc-sakla-d){display:grid}', '.gc-sakla-l>li{grid-template-columns:minmax(0,1fr)}', '.gc-sakla-bag{grid-column:1;justify-self:start}'])
+  for (const s of ['.sonuc-satir>.gc-sakla-d{grid-row:2}', '.sonuc-satir:has(>.gc-sakla-d){display:grid}', '.gc-sakla-l>li{grid-template-columns:minmax(0,1fr)}', '.gc-sakla-ac{margin-inline-start:0}', '.gc-sakla-bag{grid-column:1;justify-self:start}'])
     assert.ok(m.includes(s), s);
   assert.match(CSS, /@media \(pointer:coarse\)\{body\[data-sayfa="gecmis"\] \.st-icerik :is\(\.gc-sakla-ozet,\.gc-sakla-bag\)\{padding-block:var\(--s3\);margin-block:calc\(0px - var\(--s3\)\)\}\}/, "dokunmatikte 44 px");
-  assert.match(CSS, /@media \(forced-colors:active\)\{\n  body\[data-sayfa="gecmis"\] \.st-icerik \.gc-sakla-ac\{color:LinkText\}\n  body\[data-sayfa="gecmis"\] \.st-icerik \.gc-sakla-ic\{border-color:CanvasText\}/);
+  assert.match(CSS, /@media \(forced-colors:active\)\{\n  body\[data-sayfa="gecmis"\] \.st-icerik \.gc-sakla-ac\{color:ButtonText\}\n  body\[data-sayfa="gecmis"\] \.st-icerik \.gc-sakla-ic\{border-color:CanvasText\}/);
   const yeni = CSS.split("\n").filter((l) => /gc-sakla|gc-baska|avp-diger(\[hidden\]| \.ck-acilir__oge>\.ck-rozet)/.test(l) && !l.trim().startsWith("/*")).join("\n");
   assert.doesNotMatch(yeni, /#[0-9a-f]{3,6}\b|rgb\(|z-index:\d/i, "sabit renk ya da z-index yok");
 });
@@ -331,15 +331,15 @@ function htmller(dir, acc = []) {
   for (const a of readdirSync(dir)) { const p = dir + "/" + a; const st = statSync(p); if (st.isDirectory()) htmller(p, acc); else if (a.endsWith(".html")) acc.push(p); }
   return acc;
 }
-test("igux11 ?v: smc-hesap.js f75 (33 sayfa), smc-hesap.css f56 (12), aivideo-taslak-liste.js f7 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux11 ?v: smc-hesap.js f76 (33 sayfa), smc-hesap.css f57 (12), aivideo-taslak-liste.js f8 (ai-video TR + EN); eski sürüm yok", () => {
   const kokDir = new URL(".", S).pathname.replace(/\/$/, "");
   let js = 0, css = 0, atl = 0;
   for (const p of htmller(kokDir)) {
     const h = readFileSync(p, "utf8");
-    if (h.includes("smc-hesap.js")) { assert.match(h, /smc-hesap\.js\?v=f75"/, p); js++; }
-    if (h.includes("smc-hesap.css")) { assert.match(h, /smc-hesap\.css\?v=f56"/, p); css++; }
-    if (h.includes("aivideo-taslak-liste.js")) { assert.match(h, /aivideo-taslak-liste\.js\?v=f7"/, p); atl++; }
+    if (h.includes("smc-hesap.js")) { assert.match(h, /smc-hesap\.js\?v=f76"/, p); js++; }
+    if (h.includes("smc-hesap.css")) { assert.match(h, /smc-hesap\.css\?v=f57"/, p); css++; }
+    if (h.includes("aivideo-taslak-liste.js")) { assert.match(h, /aivideo-taslak-liste\.js\?v=f8"/, p); atl++; }
   }
   assert.equal(js, 33); assert.equal(css, 12); assert.equal(atl, 2);
-  assert.match(ATL.slice(0, 200), /aivideo-taslak-liste\.js\?v=f7/);
+  assert.match(ATL.slice(0, 200), /aivideo-taslak-liste\.js\?v=f8/);
 });

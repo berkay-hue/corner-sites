@@ -365,7 +365,7 @@ body[data-sayfa="gecmis"] .st-icerik .gc-sakla-indir{margin:0;color:var(--ink2)}
 /* dokunmatikte özetin ve satır bağlantılarının vurulabilir alanı 44 px (dolgu eksi payla dengelenir: satır yüksekliği değişmez) */
 @media (pointer:coarse){body[data-sayfa="gecmis"] .st-icerik :is(.gc-sakla-ozet,.gc-sakla-bag){padding-block:var(--s3);margin-block:calc(0px - var(--s3))}}
 @media (forced-colors:active){
-  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac{color:LinkText}
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac{color:ButtonText}
   body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ic{border-color:CanvasText}
 }
 /* igux11: AI satırının Diğer menüsü yalnız görünür öğesi varken (Sil yok + Editör kapalı → gizli); kilitli "Editör’de düzenle"de kitin Pro rozeti */
@@ -504,7 +504,7 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__a{width:calc
    notu (#taslak-yok) AI listesinin altında tek satır, 13 px --ink2; bağlantı kitin alt çizgili bağlantısı (amber değil) */
 body[data-sayfa="gecmis"] .st-icerik .gc-bos>.ck-durum__baslik{max-width:100%;overflow-wrap:anywhere}
 body[data-sayfa="gecmis"] .st-icerik .gc-bos>.ck-durum__metin{font:var(--t-13)}
-/* igux11 (saklama 3.2): ilk kullanım boşunda "başka yerler" satırı — eylemin altında ikincil not (13 px --ink3); bağlantılar kitin alt çizgili bağlantısı */
+/* igux11 (saklama 3.2): ilk kullanım boşunda "başka yerler" satırı — eylemin altında ikincil not (13 px --ink3); bağlantılar sayfanın genel a rengi (--accent-strong metin, dolgu değil; tek birincil sayılmaz) */
 body[data-sayfa="gecmis"] .st-icerik .gc-bos>.gc-baska{margin-top:var(--s2);color:var(--ink3)}
 body[data-sayfa="gecmis"] .st-icerik .gc-bos>.gc-baska[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .taslak-yok{margin:0;color:var(--ink2);font:var(--t-13)}
@@ -574,6 +574,9 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet-grup>.ck-iskelet{width:var(-
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir:has(>.gc-sakla-d){display:grid}
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir:has(>.gc-sakla-d)>.sonuc-say:not(:empty):not(.ck-gizli){float:none;margin:0;line-height:var(--ck-lh-12)}
   body[data-sayfa="gecmis"] .st-icerik .sonuc-say:not(:empty):not(.ck-gizli)+.gc-sakla-d>.gc-sakla-ozet::before{content:none}
+  /* igux11 inceleme 1: ≤360'ta (TR+EN) özet iki satıra kırılır (cümle + ipucu sığmaz); kırılınca ipucu satır başından başlasın — aradaki boşluk
+     satır sonunda düşer, ek pay yok. 390'da tek satır, ayrım yalnız boşluk */
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac{margin-inline-start:0}
   /* igux11: dar ekranda satır başına ad, altında açıklama ve bağlantı (iki sütun sığmaz) */
   body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ic{padding:var(--s1) var(--s3) var(--s3)}
   body[data-sayfa="gecmis"] .st-icerik .gc-sakla-l>li{grid-template-columns:minmax(0,1fr)}

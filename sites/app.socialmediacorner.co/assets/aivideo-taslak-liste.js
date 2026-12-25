@@ -1,4 +1,4 @@
-/* aivideo-taslak-liste.js?v=f7 — AI Video "Projeler" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15; AX16 A 11.1–11.4). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-liste.js?v=f8 — AI Video "Projeler" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15; AX16 A 11.1–11.4). aivideo.js'ten ÖNCE yüklenir.
    Davranış (açma, silme + Geri al, 10/10 sınırı) aivideo.js ve aivideo-taslak-yaz.js'te kalır; bu dosya yalnız DOM kurar:
    - AX16 (A 11.3, ortak dil §2.9): nesnenin adı "proje" ("Projeler", "1 / 10 proje"); "taslak" yalnız kayıt durumunda (aivideo-taslak-db).
    - ust(): saklama cümlesi (O15; igux1: dürüst metin — projeler yalnız bu tarayıcıda, çıkışta ve oturum bitince silinir; Geçmiş ile birebir) + "n / 10 proje" sayacı (ck-rozet; 10/10'da --uyari ve "bir proje sil" uyarısı).

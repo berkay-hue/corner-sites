@@ -391,9 +391,9 @@ test("igux9 kapsam: saklama süresi (3 gün) ve sunucu değişmedi; yeni kodda V
   for (const H of Object.values(SAYFA)) assert.doesNotMatch(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), /style=|<script>(?!<)/);
 });
 for (const [d, H] of [...Object.entries(SAYFA), ...Object.entries(GENEL).map(([k, v]) => ["genel-" + k, v])]) {
-  test(`igux9 ?v ${d}: smc-hesap.js f75, smc-hesap.css f56 (igux11 artırdı); eski sürüm (f74 / f55 ve öncesi) yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f75" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f56">'));
+  test(`igux9 ?v ${d}: smc-hesap.js f76, smc-hesap.css f57 (igux11 artırdı); eski sürüm (f74 / f55 ve öncesi) yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f76" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[0-4]"|smc-hesap\.css\?v=f5[0-5]"/);
   });
 }
