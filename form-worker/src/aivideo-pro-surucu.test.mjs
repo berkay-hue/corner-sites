@@ -177,7 +177,7 @@ test("akış: yonet → sahneler → 2 tur (puan 6 → 9) → bitti; istemci tur
   const yollar = st.istekler.map(i => i.yol.split("?")[0].replace("/gen/aivideo/pro/", ""));
   assert.deepEqual(yollar, ["yonet", "is", "sahne", "sahne", "sahne", "is", "imza", "sayfa", "imza", "sayfa"]);
   const yonet = st.istekler[0];
-  assert.deepEqual(yonet.govde, { istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30, akis: true, arka: 1 });   // vpux35a arka: 1
+  assert.deepEqual(yonet.govde, { istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30, akis: true, arka: 1, arka_sahne: 1 });   // vpux35a arka: 1, vpux35b arka_sahne: 1
   assert.equal(yonet.init.headers.authorization, "Bearer " + "J".repeat(43));
   assert.equal(yonet.init.credentials, "omit");
   assert.ok(st.istekler.every(i => !/tur_max|usd|esik|puan/.test(typeof i.govde === "string" ? i.govde : JSON.stringify(i.govde ?? ""))));
@@ -266,7 +266,7 @@ test("arıza: /is durum ariza → 'ariza' (is_id + deneme_hak ile); ariza=tavan 
   const { st, f } = sunucu();
   const { s } = kur({ f });
   await s.tekrar(IS);
-  assert.deepEqual(st.istekler[0].govde, { tekrar: IS, akis: true, arka: 1 });
+  assert.deepEqual(st.istekler[0].govde, { tekrar: IS, akis: true, arka: 1, arka_sahne: 1 });
 });
 
 test("hata kodları: sunucu kodu → TR/EN metin; 404 gövdesiz → not_found; ağ kopması → 'ag'", async () => {
@@ -1773,24 +1773,127 @@ test("vpux35a SR: kuyrukta gelmeyen yanıt (eski sunucu / bayrak kapalı) bugün
   assert.deepEqual(k2.uykular, [25000]);
 });
 
-test("vpux35a sözleşme: gerçek worker + kuyruk — baslat → 202 kuyrukta → tüketici yönetmeni yürütür → sürücü /pro/is ile sahneye geçer → 6 sahne → 2 tur → bitti; LLM 1 + 6 + 2", async () => {
+test("vpux35a → vpux35b sözleşme: gerçek worker + kuyruk — baslat → 202 kuyrukta → tüketici yönetmeni yürütür ve 6 sahneyi kuyruğa atar → sürücü /pro/sahne istemeden /pro/is'i yoklar → 'tur' → 2 tur → bitti; LLM 1 + 6 + 2", async () => {
   const ARKA = await import("./aivideo-pro-arka.js");
   const db = freshDb();
   const mesajlar = [];
   const ARKA_F18 = F18({ acik: "", arka: "" });
   const llm = sahteFetch(akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
-  const w = workerFetch(db, llm.f, { AIVIDEO_F18: ARKA_F18, AVPRO_Q: { send: async m => { mesajlar.push(JSON.parse(JSON.stringify(m))); } } });
-  const ENVK = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "claude-sonnet-5-5", AIVIDEO_ENABLED: "1", AIVIDEO_F18: ARKA_F18 };
-  let tuketildi = 0;
-  const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); tuketildi++; } };
+  const Q = { send: async m => { mesajlar.push(JSON.parse(JSON.stringify(m))); }, sendBatch: async l => { for (const x of l) mesajlar.push(JSON.parse(JSON.stringify(x.body))); } };
+  const w = workerFetch(db, llm.f, { AIVIDEO_F18: ARKA_F18, AVPRO_Q: Q });
+  const ENVK = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "claude-sonnet-5-5", AIVIDEO_ENABLED: "1", AIVIDEO_F18: ARKA_F18, AVPRO_Q: Q };
+  const tuketilen = [];
+  const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); tuketilen.push(m.adim); } };
   const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
   const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
-  assert.equal(tuketildi, 1);
   assert.equal(r.durum, "bitti");
+  assert.equal(tuketilen.filter(x => x === "yonet").length, 1);
+  assert.equal(tuketilen.filter(x => x === "sahne").length, SAHNE_IDLER.length);
+  assert.ok(tuketilen.filter(x => x === "bekci").length <= 3, "bekçi en çok 3");
   assert.equal(isOku(db, r.is_id).arka, 1);
   assert.equal(llm.istekler.length, 1 + 6 + 2);
   assert.equal(w.kayit[0].yol, S.YOL.yonet);
   assert.equal(w.kayit[0].status, 202);
+  assert.equal(w.kayit.filter(x => x.yol === S.YOL.sahne).length, 0, "sahneleri tüketici yazdı");
   assert.equal(k.tip("is")[0].devam, false);
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true], "kuyrukta yanıtı (sahneler tek uykuda bitti: /pro/is doğrudan 'tur')");
+  assert.equal(isOku(db, r.is_id).gorulmedi, null, "sürücü açıkken /pro/is okuması gorulmedi'yi temizledi");
+});
+
+// ---- vpux35b: sahneler kuyrukta (/pro/is arka: true → /pro/sahne yok, yoklama + sayaç; durgunlukta bugünkü yol) ----
+/* sahne aşamasında arka: true dönen sahte sunucu. ilerle(oku) → o okumada yazılmış sahne sayısı (sunucu kuyrukta yazıyor); 3'e ulaşınca 'tur' */
+const arkaSunucu = (o = {}) => {
+  let oku = 0;
+  const srv = sunucu({ ...o, ozel: (yol, g, st) => {
+    if (o.ozel2) { const r = o.ozel2(yol, g, st, oku); if (r) return r; }
+    if (yol === S.YOL.yonet) return js({ ok: true, is_id: IS, kuyrukta: true, charged: false }, 202);
+    if (yol === S.YOL.is && st.durum === "sahne") {
+      oku++;
+      if (oku <= (o.yonetmenN ?? 1)) return js({ ok: true, is_id: IS, durum: "yonetmen", arka: o.yonetArka ?? undefined, tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 });
+      const n = Math.min(3, o.ilerle ? o.ilerle(oku) : oku - (o.yonetmenN ?? 1) - 1);
+      ["kapak", "cevap_1", "kapanis"].slice(0, Math.max(0, n)).forEach(id => { if (!(id in st.kodlar)) st.kodlar[id] = `sahne(function (c, t, y) { /* arka ${id} */ });`; });
+      if (Object.keys(st.kodlar).length >= 3) st.durum = "tur";
+      return js({ ok: true, is_id: IS, durum: "sahne", ...(o.arkaYok ? {} : { arka: true }), tur_no: 0, tur_max: 3, proje: PROJE, deneme_hak: 0,
+        sahneler: sahneler().map(s => ({ ...s, kod: st.kodlar[s.id] ?? null, yedek: false })) });
+    }
+    return null;
+  } });
+  return srv;
+};
+
+test("vpux35b SR: /pro/is arka: true sahnede → /pro/sahne istenmez; 3 sn'lik yoklama; 'Sahne n / m' sayacı yanıttaki yazılmış sahne sayısından (0 → 1 → 2 → 3); 'tur'da turlar tarayıcıda; 'arka' olayı ve durum().arka", async () => {
+  const srv = arkaSunucu();
+  let k, arkaAni = null;
+  const f = async (u, i) => { if (u.endsWith(S.YOL.imza) && k && arkaAni === null) arkaAni = k.s.durum().arka; return srv.f(u, i); };
+  const durumlar = [];
+  k = kur({ f, simdi: () => 1, uyku: async ms => { durumlar.push(k.s.durum()); k.uykular.push(ms); } });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi hataları", bicim: "oto" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(k.tip("hata").length, 0);
+  const yollar = srv.st.istekler.map(i => i.yol.split("?")[0].replace("/gen/aivideo/pro/", ""));
+  assert.equal(yollar.filter(y => y === "sahne").length, 0, "sahne isteği yok");
+  assert.deepEqual(srv.st.istekler[0].govde, { istem: "Satış ekiplerinin pazartesi hataları", bicim: "oto", dil: "tr", akis: true, arka: 1, arka_sahne: 1 });
+  const sayac = k.tip("adim").filter(a => a.adim === "sahne").map(a => [a.sahne_i, a.sahne_n]);
+  assert.deepEqual(sayac, [[0, 3], [1, 3], [2, 3], [3, 3]], "yazılmış sahne sayısı (her okumada bir yeni sahne)");
+  assert.ok(k.uykular.every(x => x === 3000), "3 sn");
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true, true], "kuyrukta yanıtı + /pro/is arka (durum().arka false → true)");
+  assert.equal(durumlar.some(d => d.adim === "sahne" && d.arka === true), true, "sahne aşamasında durum().arka");
+  assert.equal(arkaAni, true, "turlarda da D.arka true kalır (arayüz aşamaya bakar)");
+  assert.equal(k.tip("is").length, 1);
+  assert.equal(k.tip("is")[0].hazir, 0);
+  // mesaj kuralı: sahne cümlesi 90 sn'de bir (zaman ilerlemezken tek)
+  assert.equal(k.tip("mesaj").filter(m => m.adim === "sahne").length, 1);
+});
+
+test("vpux35b SR: sunucu 150 sn yeni sahne yazmazsa (uyku toplamı) kalan sahneler bugünkü yoldan — yalnız yazılmamışlar; 'arka' false olayı, durum().arka false; ilerleme durgunluk sayacını sıfırlar", async () => {
+  // 1 sahne yazıldı, sonra hiç ilerleme yok
+  const srv = arkaSunucu({ ilerle: oku => (oku >= 3 ? 1 : 0) });
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  const sahneIst = srv.st.istekler.filter(i => i.yol === S.YOL.sahne).map(i => i.govde.sahne);
+  assert.deepEqual(sahneIst, ["cevap_1", "kapanis"], "yazılmış kapak istenmez");
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true, true, false]);
+  assert.equal(k.s.durum().arka, false);
+  // durgunluk: ilerlemeden sonra 150 sn (50 × 3 sn) bekledi
+  const okumalar = srv.st.istekler.filter(i => i.yol === S.YOL.is).length;
+  assert.ok(okumalar >= 52 && okumalar <= 56, "okuma " + okumalar);   // yönetmen 1 + sahne 2 + 50 durgun yoklama + tur
+  // gizliyken 15 sn'lik uykularla da aynı durgunluk süresi (sonsuz yoklama yok)
+  const srv2 = arkaSunucu({ ilerle: () => 0 });
+  let uyku = 0;
+  const s2 = S.olustur({ api: API + "/", fetch: srv2.f, jeton: () => "J".repeat(43), depo: depoYap(), Pro: proYap(), olay: () => {}, simdi: () => 1, gizli: () => true, uyku: async ms => { uyku += ms; } });
+  await s2.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.ok(uyku >= 150000 && uyku <= 165000 + 3000, "toplam uyku " + uyku);
+  assert.ok(srv2.st.istekler.filter(i => i.yol === S.YOL.sahne).length === 3);
+});
+
+test("vpux35b SR: arka alanı yoksa (eski worker, bayrak kapalı) sahneler bugünkü yoldan hemen (bekleme yok); kuyrukta yönetmen + eski worker da öyle", async () => {
+  const srv = arkaSunucu({ arkaYok: true });
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.deepEqual(srv.st.istekler.filter(i => i.yol === S.YOL.sahne).map(i => i.govde.sahne), ["kapak", "cevap_1", "kapanis"]);
+  assert.equal(k.uykular.length, 1, "yalnız yönetmen yoklaması");
+  assert.equal(k.s.durum().arka, false);
+});
+
+test("vpux35b SR: kaldığı yerden sürmede (devam) 'yonetmen' + arka: true → 3 sn'lik yoklama (25 sn değil); sahne + arka: true → yoklama, devam:true plan kartı; iptal → yeni istek yok", async () => {
+  const srv = arkaSunucu({ yonetmenN: 2, yonetArka: true });
+  const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1 });
+  const r = await k.s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.deepEqual(k.uykular.slice(0, 2), [3000, 3000]);
+  assert.equal(srv.st.istekler.filter(i => i.yol === S.YOL.sahne).length, 0);
+  assert.equal(k.tip("is")[0].devam, true, "devam koşusu: plan kartı sessiz");
+  assert.deepEqual(k.tip("arka").map(x => x.arka), [true]);
+  // iptal yoklama uykusunda
+  const c = arkaSunucu({ ilerle: () => 0 });
+  let s3;
+  const k3 = kur({ f: c.f, simdi: () => 1, uyku: async () => { if (s3.durum().adim === "sahne") s3.iptal(); } });
+  s3 = k3.s;
+  await assert.rejects(s3.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.kod === "iptal");
+  const n = c.st.istekler.length;
+  assert.equal(c.st.istekler.filter(i => i.yol === S.YOL.sahne).length, 0);
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(c.st.istekler.length, n, "iptalden sonra istek yok");
 });

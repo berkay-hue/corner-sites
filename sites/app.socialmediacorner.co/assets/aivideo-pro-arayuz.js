@@ -153,7 +153,12 @@
    Otomatik'te "Önerimiz" yalnız konu ya da çelişkisiz güçlü oyun işaretinde (sunucu bekçisiyle aynı), zayıf işaret söz vermez; "AI Video’da
    aç" kutusu yalnız kendi ürün/marka/etkinlik tanıtımında. (3) Plan kartında atanan kanca ("Kanca: Sık hata", meta'nın üçüncü
    satırı) ve yönetmenin brif'inden "Kitle: …" / "Açı: …" (iki satır; sürücü yorum(proje) süzer; soru yok, düzenlenmez); sonuç Ayrıntılar'ında "Kanca"
-   satırı. Kanca adları METIN k_<aile> (sunucu PRO_KANCA_ID ile parite; "oyun" gösterilmez). Hak, maliyet ve Başlat düğmesi değişmez. */
+   satırı. Kanca adları METIN k_<aile> (sunucu PRO_KANCA_ID ile parite; "oyun" gösterilmez). Hak, maliyet ve Başlat düğmesi değişmez.
+   vpux35b (?v=p66; YOL vpux3 vpux35b-4): kapatma uyarısı yalnız adımlar sunucuda kuyruktayken (bayrak açık: surucu.durum() plan aşamasında
+   kuyruk/arka, sahne aşamasında arka) "Sekmeyi kapatabilirsin; plan ve sahneler sunucuda sürer. Kalite turları Viral Pro’yu açınca
+   tamamlanır." der; kuyruk yoksa, kalite turlarında ve sürücü sahneleri kendisi yazmaya döndüyse vpux34 metni. Satır aynı öğe (metin
+   değişir, rol yok, duyurulmaz); sürücünün 'arka' olayı ve her adım olayı yeniden seçer. Sahneler kuyruktayken İptal onayı da işin
+   durduğunu söylemez ("Beklemeyi bırak"; sahneler sunucuda sürer, kalite turları Projeler'den) — sunucudaki işi durdurmak ayrı karar. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -228,6 +233,9 @@
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
       iptalSoruArka: 'Beklemeyi bırakıyor musun?', iptalMetinArka: 'Plan sunucuda yazılmaya devam eder ve bitince Projeler’de durur; oradan kaldığı yerden sürdürebilirsin. Plan bitene kadar yeni Pro video başlatamazsın.',
       iptalTamamArka: 'Beklemeyi bırak', iptalNotArka: 'Plan arka planda yazılıyor; bitince Projeler’de bulursun.',
+      kapatUyariArka: 'Sekmeyi kapatabilirsin; plan ve sahneler sunucuda sürer. Kalite turları Viral Pro’yu açınca tamamlanır.',
+      iptalMetinArkaSahne: 'Sahneler sunucuda yazılmaya devam eder ve bitince video Projeler’de durur; kalite turlarını oradan sürdürebilirsin.',
+      iptalNotArkaSahne: 'Sahneler arka planda yazılıyor; bitince videoyu Projeler’de bulursun.',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
       planKanca: 'Kanca: {k}', planKitle: 'Kitle: {x}', planAci: 'Açı: {x}',
       planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planDaha1: '+1 sahne daha', planSahneNo: 'Sahne {i}',
@@ -372,6 +380,9 @@
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
       iptalSoruArka: 'Stop waiting here?', iptalMetinArka: 'The plan keeps being written on our server and lands in Projects when it’s done; you can pick it up from there. You can’t start a new Pro video until the plan is finished.',
       iptalTamamArka: 'Stop waiting', iptalNotArka: 'The plan is being written in the background; you’ll find it in Projects when it’s done.',
+      kapatUyariArka: 'You can close the tab; the plan and scenes keep going on our server. The quality rounds finish when you reopen Viral Pro.',
+      iptalMetinArkaSahne: 'The scenes keep being written on our server and the video lands in Projects when they’re done; you can continue the quality rounds from there.',
+      iptalNotArkaSahne: 'The scenes are being written in the background; you’ll find the video in Projects when they’re done.',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
       planKanca: 'Hook: {k}', planKitle: 'Audience: {x}', planAci: 'Angle: {x}',
       planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planDaha1: '+1 more scene', planSahneNo: 'Scene {i}',
@@ -1500,8 +1511,22 @@
        da odak düştüyse) bir tur sonra G.odak'a alınır — onayDialog'un kendi denetiminden sonra çalışır. Kit yoksa sormadan (eski davranış). */
     /* vpux35a inceleme 2: plan kuyrukta yazılıyorsa (sunucu yönetmeni tarayıcıdan bağımsız sürdürür) iptal planı durdurmaz: onay bunu
        söyler (tehlike tonu yok), onayda yalnız bu sayfadaki bekleme biter; plan bitince Projeler'de durur. sonra(arka) metni seçer */
+    /* vpux35b: hangi aşama sunucuda kuyrukta → 'plan' (yönetmen: bu koşu kuyruğa aldı ya da /pro/is arka), 'sahne' (yalnız /pro/is arka;
+       sürücü durgunlukta tarayıcıya döndüyse false gelir) ya da null (kuyruk yok, kalite turları) */
     function arkaPlan() {
-      try { const s = surucu.durum(); return !!(s && s.kuyruk === true && s.adim === 'yonet'); } catch (e) { return false; }
+      try {
+        const s = surucu.durum();
+        if (!s) return null;
+        if (s.adim === 'yonet' && (s.kuyruk === true || s.arka === true)) return 'plan';
+        if (s.adim === 'sahne' && s.arka === true) return 'sahne';
+      } catch (e) { /* eski sürücü */ }
+      return null;
+    }
+    /* vpux35b: kapatma uyarısı aşamaya göre (aynı öğe, yalnız metin; duyurulmaz) */
+    function kapatYaz() {
+      if (!G || !G.kapat) return;
+      const t = arkaPlan() ? M.kapatUyariArka : M.kapatUyari;
+      if (G.kapat.textContent !== t) G.kapat.textContent = t;
     }
     function iptalSor(no, dg, sonra) {
       const arka = arkaPlan();
@@ -1512,7 +1537,8 @@
       };
       const O = w.ckOdak, ck = w.ck;
       if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }
-      O.onayDialog({ baslik: arka ? M.iptalSoruArka : M.iptalSoru, metin: arka ? M.iptalMetinArka : M.iptalMetin, tamam: arka ? M.iptalTamamArka : M.iptalTamam,
+      O.onayDialog({ baslik: arka ? M.iptalSoruArka : M.iptalSoru, metin: arka === 'sahne' ? M.iptalMetinArkaSahne : arka ? M.iptalMetinArka : M.iptalMetin,
+        tamam: arka ? M.iptalTamamArka : M.iptalTamam,
         iptal: M.iptalVazgec, tehlike: !arka, donus: [dg, '#avp-panel .avp-aciklama', bas] })
         .then(ok => { if (ok) yap(); }, () => {});
     }
@@ -1548,6 +1574,7 @@
       /* geçen süre yalnız görsel (aria-hidden, canlı bölge dışında, her saniye); ekran okuyucu sabit süre cümlesini okur. vpux28 (U3.3): satır
          14 px --ink (bekleyen kişinin baktığı bilgi); kapatma uyarısı kutu değil tek satır ck-yardim (anlam aynı, rolsüz: kalıcı bilgi) */
       const sp = el('p', 'avp-sure'), sg = el('span', null), bilgi = el('p', 'ck-yardim avp-kapat', M.kapatUyari);
+      G.kapat = bilgi;
       sg.setAttribute('aria-hidden', 'true');
       sp.appendChild(sg); sp.appendChild(el('span', 'sr', M.notSure));
       sag.appendChild(sp); sag.appendChild(bilgi);
@@ -1573,7 +1600,7 @@
       else { sure(); if (typeof w.setInterval === 'function') G.sayac = w.setInterval(sure, 1000); }
       const ey = el('div', 'av-eylem');
       const no = kosu;
-      const ib = dugme(M.iptal, 'btn-cizgi', () => iptalSor(no, ib, arka => form({ tur: 'bilgi', baslik: arka ? M.iptalNotArka : M.iptalNot })));
+      const ib = dugme(M.iptal, 'btn-cizgi', () => iptalSor(no, ib, arka => form({ tur: 'bilgi', baslik: arka === 'sahne' ? M.iptalNotArkaSahne : arka ? M.iptalNotArka : M.iptalNot })));
       ey.appendChild(ib);
       sag.appendChild(ey);
       izg.appendChild(sag); izg.appendChild(pk); b.appendChild(izg);
@@ -1728,6 +1755,9 @@
           G.asama[1].ek.textContent = f(M.sahneSay, { i: Math.min(v.sahne_i + 1, v.sahne_n), n: v.sahne_n });
           cubuk(v.sahne_n, v.sahne_i);
         } else if (v.adim !== 'bekle') cubuk(0);   // çizim oranı 'ilerleme' olayıyla gelir; bekle'de çubuk olduğu gibi kalır
+        kapatYaz();   // vpux35b: kalite turlarına geçince (tarayıcıda) uyarı vpux34 metnine döner
+      } else if (tip === 'arka') {
+        kapatYaz();   // vpux35b: sürücü adımların sunucuda (kuyruk) sürdüğünü ya da tarayıcıya döndüğünü bildirdi
       } else if (tip === 'ilerleme' && G && G.ilerleme) {
         cubuk(1, Number(v.oran) || 0);
       } else if (tip === 'mesaj' && G && G.mesaj) {

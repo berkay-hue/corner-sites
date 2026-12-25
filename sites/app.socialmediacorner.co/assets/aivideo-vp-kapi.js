@@ -158,10 +158,12 @@
   VC p50→p52 (son sürüm artışı); V aynı.
   vpux33 (p74→p75): VK p10→p11 (yerel süzgeç konuyu tanır, oyun işaretleri sunucu bekçisiyle birebir, biçim dışı dar; yönetim sayfası aynı
   ?v), V p34→p35 (yorum(proje): kanca + kitle + açı; yedek kodda konu × madde dalı), VA p63→p64 (iki B2B Dene çipi önce, öneri kuralları,
-  plan kartında Kanca + Kitle · Açı, Ayrıntılar'da Kanca), VD p6→p7 (Metni düzelt'te "Madde n"), VC p52→p53 (kart yüksekliği, yorum satırı). */
+  plan kartında Kanca + Kitle · Açı, Ayrıntılar'da Kanca), VD p6→p7 (Metni düzelt'te "Madde n"), VC p52→p53 (kart yüksekliği, yorum satırı).
+  vpux35b (p76→p77): V p36→p37 (sahneler kuyrukta: /pro/is arka → yoklama + "Sahne n/m", 150 sn durgunlukta tarayıcı yolu; arka_sahne: 1;
+  'arka' olayı), VA p65→p66 (kapatma uyarısı kuyruktayken "Sekmeyi kapatabilirsin…", sahneler kuyruktayken İptal onayı metni). */
 (function (w, d) {
   'use strict';
-  var V = 'p36', VC = 'p54', VA = 'p65', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p37', VC = 'p54', VA = 'p66', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
