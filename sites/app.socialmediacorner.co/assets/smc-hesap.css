@@ -341,6 +341,17 @@ body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say{min-height:var(--ck
 body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:empty{min-height:0}
 body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{max-width:none;margin:0;color:var(--ink2);font:var(--t-13)}
 body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:"·";content:"·" / "";margin-inline-end:var(--s2);color:var(--ink3)}
+/* igux9 (saklama 1.2): silinecekler uyarısı sonuç satırının altında, AI Video bölümünün ve listenin üstünde (390'da ilk ekranda) — kit
+   ck-uyari--uyari tek satırlık sıkı biçimde: ikon, başlık (+ "Yüklenen {m} taslağa göre…" notu, 13 px --ink2) ve sağda "Göster" / "Tüm taslakları
+   göster". Metin en az 12rem; sığmazsa düğme alt satıra, sağa iner (390'da uzun "Tüm taslakları göster" metni dar sütuna sıkıştırmaz);
+   düğme metni kırılmaz */
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor{flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:0 0 var(--s3);padding:var(--s2) var(--s3)}
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor>.ck-ikon{flex:none;margin-top:0}
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__govde{flex:1 1 12rem;gap:var(--s0)}
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__baslik{font:var(--t-14);font-weight:var(--ck-fw-kalin)}
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__metin{color:var(--ink2);font:var(--t-13)}
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__eylem{flex:none;margin-block:0;margin-inline-start:auto}
+body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__eylem>.btn{white-space:nowrap}
 
 /* liste: TEK kart; satırlar studyo.css satır ailesi (.rows > .rw; igux6), aralarında 1 px çizgi */
 body[data-sayfa="gecmis"] .st-icerik .kayitlar{display:block;grid-template-columns:none;gap:0;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}

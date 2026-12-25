@@ -117,7 +117,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { const m = dil === "en" ? EN[s] || s : s; return p ? m.replace(/\{(\w+)\}/g, (x, k) => p[k]) : m; }, ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün silinecek") : "Silinmesine 2 gün"),
+    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün silinecek") : "Silinmesine 2 gün"), bugunSilinir: (s) => silinecek.includes(s),
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: () => {}, oturumBitti: () => { ctx.oturum = true; }, hataGoster: () => {}, depo: () => depoL, SON_HATA: null,
@@ -338,7 +338,7 @@ test("gbux8 B4: birden çok taslak bugün siliniyorsa şerit birini seçmez — 
   const S = kur({ taslak: T, silinecek: ["b", "c"], kuyruk: PRO0, bot: botO(0) }); S.ctx.genelYukle(); await S.coz(); S.hak(PRO_HAK, "2", "Bu ay 56/60 kaldı");
   const u = S.$("#gb-adim .ck-uyari");
   assert.equal(S.$(".ck-uyari__baslik", u).textContent, "2 taslak bugün silinecek"); assert.equal(S.$(".ck-uyari__metin", u), null);
-  assert.deepEqual([S.$("a.btn", u).textContent, S.$("a.btn", u).getAttribute("href")], ["İçerik geçmişi", "/gecmis"]);
+  assert.deepEqual([S.$("a.btn", u).textContent, S.$("a.btn", u).getAttribute("href")], ["İçerik geçmişi", "/gecmis?bitiyor=1"], "igux9: bugün silinecekler süzgecine derin bağlantı");
   const E = kur({ dil: "en", taslak: T, silinecek: ["a", "b", "c"], kuyruk: PRO0, bot: botO(0) }); E.ctx.genelYukle(); await E.coz(); E.hak(PRO_HAK, "2", "56/60 left");
   assert.equal(E.$("#gb-adim .ck-uyari__baslik").textContent, "3 drafts expire today");
   const B = kur({ taslak: T, silinecek: ["c"], kuyruk: PRO0, bot: botO(0) }); B.ctx.genelYukle(); await B.coz(); B.hak(PRO_HAK, "2", "Bu ay 56/60 kaldı");
@@ -378,8 +378,8 @@ for (const [p, bas] of [["genel-bakis.html", "Bekleyenler"], ["en/overview.html"
   const g = h.slice(h.indexOf('id="gb-bekle"'), h.indexOf("</section>", k));
   assert.equal((g.match(/ck-iskelet--satir/g) || []).length, 3); assert.ok(g.includes('aria-busy="true"'));
   assert.doesNotMatch(h.slice(k, t), /style=|btn-ana|data-birincil/);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[12]"|smc-hesap\.css\?v=f3[23]"|gb-iskelet\.js\?v=f[78]"/);
 });

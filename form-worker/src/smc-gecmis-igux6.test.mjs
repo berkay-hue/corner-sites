@@ -86,12 +86,12 @@ function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
   const navigator = { clipboard: { writeText: (m) => { kayit.kopya.push(m); return { then: (ok) => ok() }; } } };
   const window = { smcHak: { avpt: () => true }, ck: { toast: (o) => { kayit.toast.push(o); return { kapat() {} }; } }, ckOdak, getSelection: () => null };
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "navigator", "kayit",
-    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3,PAD=" + kesVar("var PAD=").replace(/;$/, "") +
+    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,sonSay='',sunucuBos=false,dahaVar=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3," + HESAP.match(/var (SAAT_EK_BIR=[^;]*);/)[1] + ",PAD=" + kesVar("var PAD=").replace(/;$/, "") +
     ",KUYRUK_PLAN=/^(pro|enterprise)$/,TON=" + kesVar("var TON=").replace(/;$/, "") + ";var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){}function seritCiz(m){kayit.serit.push(m);return el('div','gc-serit')}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}" +
     "function silAc(){}function odakVer(){}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz", "suzgecGoster",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "gecmisCiz", "suzgecGoster",
       /* igux7: tarih grupları ve satır kurucu */
       "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref",
       "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
@@ -337,13 +337,17 @@ test("igux6 inceleme 1/5/6/8 CSS: ≤360 Kopyala yalnız ikon + Aç gizli; öniz
 });
 
 /* ---------- 3) Bugün silinecek ---------- */
-test("igux6 #3: yalnız 'Bugün silinecek' data-sil-bugun alır; CSS --warn + --t-13-o, forced-colors'ta CanvasText", () => {
+/* igux9: "Bugün silinecek" yerine kesin an ("Bugün 15:19’da silinir" / "Yarın …"); işaret yalnız bugün silinecekte. Saate bağlı olmamak için
+   beklenen etiket satırın tarihinden aynı kuralla hesaplanır (kesin değerler smc-gecmis-igux9'da sabit saatle) */
+test("igux6 #3 (igux9): yalnız bugün silinecek data-sil-bugun alır; CSS --warn + --t-13-o, forced-colors'ta CanvasText", () => {
   const r = ciz();
   const s8 = r.satir("8").m.children[2], s9 = r.satir("9").m.children[2];
-  assert.equal(s8.textContent, "Bugün silinecek"); assert.ok(s8.hasAttribute("data-sil-bugun"));
-  assert.equal(s9.textContent, "Silinmesine 3 gün"); assert.ok(!s9.hasAttribute("data-sil-bugun"));
+  const bugun8 = new Date(Date.parse(LISTE.find((x) => x.id === "8").tarih.replace(" ", "T") + "Z") + 72 * 36e5).toDateString() === new Date().toDateString();
+  assert.match(s8.textContent, bugun8 ? /^Bugün \d\d:\d\d’(da|de|ta|te) silinir$/ : /^Yarın \d\d:\d\d’(da|de|ta|te) silinir$/); assert.equal(s8.hasAttribute("data-sil-bugun"), bugun8);
+  assert.equal(s8.tagName, "TIME");
+  assert.match(s9.textContent, /^Silinmesine [23] gün$/); assert.ok(!s9.hasAttribute("data-sil-bugun"));
   assert.ok(!r.satir("7").m.children[2].hasAttribute("data-sil-bugun"));
-  assert.equal(ciz({ dil: "en" }).satir("8").m.children[2].textContent, "Expires today");
+  assert.match(ciz({ dil: "en" }).satir("8").m.children[2].textContent, bugun8 ? /^Expires today at \d\d:\d\d$/ : /^Expires tomorrow at \d\d:\d\d$/);
   assert.equal(kural('body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-m>[data-sil-bugun]'), "color:var(--warn);font:var(--t-13-o)");
   assert.match(CSS, /@media \(forced-colors:active\)\{\n[^@]*  body\[data-sayfa="gecmis"\] \.st-icerik \.gc-rows \.rw-m>\[data-sil-bugun\]\{color:CanvasText\}/);
   /* ÖRNEK modunda silinme süresi yazılmaz (eski kural) */
@@ -393,9 +397,9 @@ test("igux6: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.ok(SAYFA.tr.includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux6 ?v ${d} (igux8 artırdı): smc-hesap.js f72, smc-hesap.css f53; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+  test(`igux6 ?v ${d} (igux9 artırdı): smc-hesap.js f73, smc-hesap.css f54; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6[6-9]|f7[01])"|smc-hesap\.css\?v=(f4[7-9]|f5[012])"/);
   });
 }

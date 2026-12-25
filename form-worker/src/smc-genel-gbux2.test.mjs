@@ -33,8 +33,8 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }
@@ -152,7 +152,7 @@ function kur({ dil = "tr", yanit, silinecek = [], ipucu = "" }) {
     t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k]); return r; },
     ikonYap: () => yeni("svg", "ikon"),
     yol: (k) => "/" + k, studyoHref: (x) => (x.p === "linkedin" ? "" : "/video?taslak=" + x.id), padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),
-    kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün silinecek") : "Silinmesine 2 gün"),
+    kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün silinecek") : "Silinmesine 2 gün"), bugunSilinir: (s) => silinecek.includes(s),
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: (ad) => log.ekran.push(ad), oturumBitti: () => {}, hataGoster: () => {}, depo: (t) => (t === "l" ? depoS : null), SON_HATA: null, SAHIP_ID: null,
@@ -244,7 +244,7 @@ test("gbux2 bugün silinecek: başlık 'Bugün silinecek', metin konu, eylem tas
   const L = kur({ dil: "en", yanit: { ...OK, drafts: () => ({ _s: 200, drafts: [T2, T3] }) }, silinecek: ["b", "c"] }); tek(L); await L.coz(); L.sure();
   s = L.serit();
   /* gbux8 (gbux7 inceleme B4): iki taslak bugün siliniyorsa şerit birini seçmez — sayılı başlık, İçerik geçmişi */
-  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["2 drafts expire today", undefined, "Content history", "/gecmis", null], "birden çok: sayılı başlık, Geçmiş");
+  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["2 drafts expire today", undefined, "Content history", "/gecmis?expiring=1", null], "birden çok: sayılı başlık, Geçmiş (igux9: süzgece derin bağlantı)");
 });
 
 test("gbux2 hiçbir koşul yok: şerit çizilmez, kap boş, Yeni içerik oluştur birincil kalır, ipucu yazılmaz", async () => {

@@ -95,7 +95,7 @@ test("igux2 #1: suzgecKilit arama kutusunu salt okunur + aria-disabled yapar, T�
   assert.equal(ara.readOnly, false);
   for (const x of [ara, r1, r2]) assert.equal(x.hasAttribute("aria-disabled"), false);
   /* yükleme sürerken tür değişmez (igux8: seçim yok sayılır, istek yok; tetik açılmaz — turKilit) */
-  assert.ok(kes(HESAP, "function gecmisKur(").includes("if(ilkYuk||v===plat)return;plat=v;turYaz();gcAdresYaz(true);yenile(0)"));
+  assert.ok(kes(HESAP, "function gecmisKur(").includes("if(ilkYuk||v===plat)return;plat=v;if(v==='aivideo')bitiyor=false;turYaz();gcAdresYaz(true);yenile(0)"));
 });
 test("igux2 #1: ilk yanıt gelene dek sayaç boş (AI sayısı tek başına yazılmaz); yanıtta iskelet ve meşguliyet kalkar", () => {
   const c = kes(HESAP, "function avCiz(");
@@ -151,7 +151,7 @@ test("igux2 #2: ağ hatasında kartta tek cümle (ck-durum kartında 'sunucu yan
 function sonucKur() {
   const iz = [];
   const f = new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisAc", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir",
-    "var SINIR_KOD=/^(limit|trial_ended|plan_required)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null;\n" + F("tamSayfa", "gecmisSonuc") + "\nreturn {sonuc:gecmisSonuc,ilk:function(){return ilkYuk}};");
+    "var SINIR_KOD=/^(limit|trial_ended|plan_required)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false;\n" + F("tamSayfa", "gecmisSonuc") + "\nreturn {sonuc:gecmisSonuc,ilk:function(){return ilkYuk}};");
   const api = f(() => iz.push("oturum"), (j) => j._s === 404 || (j._s === 503 && j.error === "not_ready"), (a, o) => iz.push("ekran:" + a + ":" + (o ? 1 : 0)),
     (k, o, s) => iz.push("tam:" + k + ":" + s), () => iz.push("ac"), () => iz.push("ciz"), (j) => iz.push("kart-ici:" + j._s), (on) => iz.push("kilit:" + on), (on) => iz.push("mesgul:" + on), () => iz.push("daha-temiz"));
   return { api, iz };
@@ -245,7 +245,7 @@ test("igux2 #4: listeHata eski listeyi ve sayıyı temizler, sayaç 'Sonuçlar a
   D["#kayitlar"].appendChild(el("article", "sheet kayit", "Eski sonuç")); D["#sonuc-say"].textContent = "8 taslak"; D["#f-suzgec"].hidden = true;
   const iz = [];
   const f = new Function("$", "t", "gcUyari", "taslakYinele", "dahaUyariKaldir", "avCiz",
-    "var liste=[1,2],dahaVar=true,sunucuBos=true,sonSay='8 taslak',silNesil=0;\n" + F("listeHata") + "\nreturn {h:listeHata,d:function(){return [liste,dahaVar,sunucuBos,sonSay]}};");
+    "var liste=[1,2],dahaVar=true,listeBit=true,sunucuBos=true,sonSay='8 taslak',silNesil=0;function bitiyorYaz(){}\n" + F("listeHata") + "\nreturn {h:listeHata,d:function(){return [liste,dahaVar,sunucuBos,sonSay]}};");
   const api = f((s) => D[s], (s) => s, (j, y) => { iz.push("uyari:" + j._s + ":" + (typeof y)); return el("div", "gc-uyari", "U"); }, () => {}, () => iz.push("daha-temiz"), () => iz.push("av"));
   api.h({ _s: 500 });
   assert.deepEqual(api.d(), [[], false, false, "Sonuçlar alınamadı"]);
@@ -291,7 +291,7 @@ test("igux2 #5: istek sürerken liste meşgul; tür seçimi ve temizle 0 ms, yaz
   const D = { "#daha": new E("div"), "#daha-btn": new E("button"), "#daha-not": new E("p") };
   D["#daha-btn"].hidden = true; D["#daha-not"].textContent = "Başka taslak yok.";
   const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "avCiz", "silGonder", "listeMesgul", "gecmisSonuc", "taslakGetir",
-    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + kes(HESAP, "function yenile(") + "\nreturn {yenile:yenile,plat:function(v){plat=v}};");
+    "var q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + kes(HESAP, "function yenile(") + "\nreturn {yenile:yenile,plat:function(v){plat=v}};");
   const api = f(null, null, (s) => D[s], (fn, ms) => { gecikme = ms; return 1; }, () => iz.push("ciz"), () => iz.push("av"), () => iz.push("sil"), (on) => iz.push("mesgul:" + on), () => {}, () => Promise.resolve({ _eski: true }));
   api.yenile(0);
   assert.deepEqual(iz, ["mesgul:true", "av"], "meşgul işareti istekten önce; igux5: yenileme silmeyi göndermez");
@@ -303,8 +303,8 @@ test("igux2 #5: istek sürerken liste meşgul; tür seçimi ve temizle 0 ms, yaz
   assert.deepEqual(iz, ["mesgul:false", "ciz"]);
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("q=this.value.trim().slice(0,100);yenile(300)"));
-  assert.ok(k.includes("plat=v;turYaz();gcAdresYaz(true);yenile(0)"));
-  assert.ok(k.includes("q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);"));
+  assert.ok(k.includes("plat=v;if(v==='aivideo')bitiyor=false;turYaz();gcAdresYaz(true);yenile(0)"));
+  assert.ok(k.includes("q='';plat='hepsi';bitiyor=false;$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);"));
 });
 test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart içi hata, sayaç satırı ayrılı; renk/sabit yok", () => {
   const kur = (sec) => { const m = CSS.match(new RegExp(sec.replace(/[[\]().*+?^$|\\]/g, "\\$&") + "\\{([^}]*)\\}")); assert.ok(m, sec); return m[1]; };
@@ -327,10 +327,10 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf("/* igux6 (bul 1.1/1.4")).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v (igux8 artırdı): smc-hesap.js f72 ve smc-hesap.css f53 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux9 artırdı): smc-hesap.js f73 ve smc-hesap.css f54 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
     assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-6])"|smc-hesap\.css\?v=f(3[89]|4[0-7])"/);
   }
 });

@@ -67,8 +67,8 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
   });
 }
 
@@ -240,7 +240,7 @@ function kur({ ss = {}, kok: kok0 = {}, gbn = "", yanit, kullanici = {} } = {}) 
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k) => p[k]) : s), ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün",
+    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün", bugunSilinir: () => false,
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: () => {}, oturumBitti: () => {}, hataGoster: () => {}, depo: (t) => (t === "l" ? depoL : depoS), SON_HATA: null,

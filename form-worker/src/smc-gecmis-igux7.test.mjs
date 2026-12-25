@@ -79,12 +79,12 @@ function ciz({ dil = "tr", liste = LISTE, dahaVar = false, ornek = false } = {})
   const kayit = { av: 0, sessiz: 0, bagla: 0, say: 0 };
   const window = { smcHak: { avpt: () => true }, ck: { toast() { return { kapat() {} }; } }, ckOdak: { aciklik: () => () => {} }, getSelection: () => null };
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "dahaVar", "kayit",
-    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',q='',plat='hepsi',sonSay='',sunucuBos=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,PLAN_K='k',KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3,PAD=" + kesVar("var PAD=").replace(/;$/, "") +
+    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,sonSay='',sunucuBos=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,PLAN_K='k',KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3," + HESAP.match(/var (SAAT_EK_BIR=[^;]*);/)[1] + ",PAD=" + kesVar("var PAD=").replace(/;$/, "") +
     ",KUYRUK_PLAN=/^(pro|enterprise)$/,TON=" + kesVar("var TON=").replace(/;$/, "") + ";var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){kayit.av++;kayit.sonSay=sonSay}function sayacYaz(){kayit.say++;kayit.sonSay=sonSay}function avSessiz(){kayit.sessiz++}function seritCiz(){return el('div','gc-serit')}" +
     "function yol(k){return '/'+k}function silAc(){}function kopyala(){}function onizleAc(){}var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "platUyar", "suzulmus", "gecmisCiz", "suzgecGoster", "sayacMetin", "satirEkle", "satirKur", "gecmisEkle",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "gecmisCiz", "suzgecGoster", "sayacMetin", "satirEkle", "satirKur", "gecmisEkle",
       "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar",
       "kapakSrc", "tarihNesne", "goreTarih", "kalanGun", "tonAd", "sayi") +
     "\ngecmisCiz();return {ekle:function(l){liste=liste.concat(l);return gecmisEkle(l)},ciz:gecmisCiz,dahaYok:function(){dahaVar=false},gunBoz:function(){gcGun='eski'},sayac:function(){return sonSay},grupNo:grupNo,gunFark:gunFark,saatYaz:saatYaz,goreTarih:goreTarih,sayacMetin:sayacMetin};");
@@ -192,7 +192,7 @@ test("igux7 #2: eklenen sayfa yalnız o anki süzgece uyanları ekler; E1 işare
   assert.equal(yb.length, 1); assert.equal(bul(yb[0], "kayit-ad").getAttribute("id"), "kt-20");
   const c = kes(HESAP, "function gecmisEkle(");
   assert.ok(c.includes("if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}"), "hata/boş durumda ya da gün değişince tam çizim");
-  assert.ok(c.includes("satirEkle(kap,g)") && c.includes("g=(gelen||[]).filter(platUyar)"));
+  assert.ok(c.includes("satirEkle(kap,g)") && c.includes("g=(gelen||[]).filter(gcUyar)"));
   assert.doesNotMatch(c, /textContent=''/, "kapsayıcı temizlenmez");
 });
 test("igux7 #2: Daha eski işleyicisi — gecmisEkle, odak ilk yeni satırın başlığına, tek duyuru '{n} içerik daha yüklendi'; son sayfada not sessiz", () => {
@@ -308,9 +308,9 @@ test("igux7: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   for (const [k, v] of [["Stüdyo taslakları 3 gün saklanır, sonra silinir.", "Studio drafts are kept for 3 days, then deleted."], ["Bugün silinecek", "Expires today"], ["Silinmesine {n} gün", "Expires in {n} days"], ["Başka taslak yok.", "No more drafts."]]) assert.equal(EN[k], v, k);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux7 ?v ${d}: smc-hesap.js f72, smc-hesap.css f53; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+  test(`igux7 ?v ${d}: smc-hesap.js f73, smc-hesap.css f54; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6\d|f7[01])"|smc-hesap\.css\?v=(f4\d|f5[012])"/);
   });
 }

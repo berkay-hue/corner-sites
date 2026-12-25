@@ -53,7 +53,7 @@ class E {
   set textContent(v) { this._t = String(v); this.children = []; this.yazim = (this.yazim || 0) + 1; }
   get textContent() { return this._t + this.children.map((c) => c.textContent).join(""); }
 }
-const AV_ON = "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n";
+const AV_ON = "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10,bitiyor=false;\n";
 const SEC = ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#bul-b", "#bul-m", "#temizle", "#daha", "#f-suzgec",
   "#gecmis-bos", ".saklama", "#taslak-yok", "#tur-aivideo", "#avp-sayac", "#avp-not", "#avp-dolu", "#h-avp", "#h-gecmis"];
 /* avCiz sahte DOM'da: bul = gecmisCiz'in #bulunamadi için verdiği karar (true = görünür); ray = raydaki AI Video bağlantısı; modul = IndexedDB/modül var */
@@ -164,7 +164,8 @@ test("igux3 #2: EN sözlükte yeni dizeler; Temizle düğmesi aramadan sonra ara
   assert.equal(EN["Tüm türleri göster"], "Show all types");
   assert.equal(EN["Süzgeçleri temizle"], "Clear filters");
   const k = kes(HESAP, "function gecmisKur(");
-  assert.ok(k.includes("$('#temizle').addEventListener('click',function(){var ara=!!q;q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()});"));
+  /* igux9: "bugün silinecek" süzgeci de temizlenir; yalnız o açıksa odak arama kutusuna */
+  assert.ok(k.includes("$('#temizle').addEventListener('click',function(){var ara=!!q||(bitiyor&&plat==='hepsi');q='';plat='hepsi';bitiyor=false;$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()});"));
 });
 
 test("igux3 inceleme 1: istek sürerken (#kayitlar[aria-busy]) bulunamadı yazılmaz — başlık/düğme eski hâlinde, sayaç boş ve gizli; yanıtta tek yazım", () => {
@@ -189,7 +190,7 @@ test("igux3 inceleme 1: istek sürerken (#kayitlar[aria-busy]) bulunamadı yazı
 for (const [dil, metin, ad] of [["tr", "Stüdyo taslakları 3 gün saklanır.", "İçerikleri süz"], ["en", "Studio drafts are kept for 3 days.", "Filter content"]]) {
   test(`igux3 #3 ${dil}: saklama cümlesi #sonuc-say'ın yanında, süzgeç formunun hemen altında (yapışkan bölgenin dışında); başlık bloğunda yok; sayı 3 gün`, () => {
     const h = SAYFA[dil];
-    assert.ok(h.includes(`</div>\n        </div>\n      </form>\n      <div class="sonuc-satir">\n        <p class="sonuc-say" id="sonuc-say" role="status"></p>\n        <p class="saklama" id="gc-saklama">${metin}</p>\n      </div>\n      <section class="av-projeler"`));
+    assert.ok(h.includes(`</div>\n        </div>\n      </form>\n      <div class="sonuc-satir">\n        <p class="sonuc-say" id="sonuc-say" role="status"></p>\n        <p class="saklama" id="gc-saklama">${metin}</p>\n      </div>\n      <div class="ck-uyari ck-uyari--uyari gc-bitiyor" id="gc-bitiyor" hidden>`), "igux9: silinecekler uyarısı sonuç satırının hemen altında");
     assert.ok(h.includes(`role="search" aria-label="${ad}" novalidate>`), "form adı arama kapsamını söyler (inceleme 5)");
     assert.doesNotMatch(h, /Taslakları süz|Filter drafts|>Taslaklar 3 gün|>Drafts are kept/);
     const bas = h.slice(h.indexOf('<div class="ekran-bas">'), h.indexOf("</div>", h.indexOf('<div class="ekran-bas">')));

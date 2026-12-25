@@ -98,7 +98,7 @@ test("igux8 #1: Instagram açıklaması ile Reels kancası ayrı süzülür (ist
 });
 test("igux8 #1: sunucu isteği platform + kind sözlükten; AI Video sunucuya gitmez", () => {
   const istekler = [];
-  const getir = (plat, q = "") => new Function("istek", "plat", "q", "liste", PAD_SRC + "var gecmisIstek=0,bekleyen=[],silNesil=0;\n" + F("bekleyenMi", "taslakGetir") + "\nreturn taslakGetir;")(
+  const getir = (plat, q = "") => new Function("istek", "plat", "q", "liste", PAD_SRC + "var gecmisIstek=0,bekleyen=[],silNesil=0,bitiyor=false,listeBit=false;\n" + F("bekleyenMi", "taslakGetir", "sunucuBitiyor") + "\nreturn taslakGetir;")(
     (u) => { istekler.push(u); return new Promise(() => {}); }, plat, q, [])(false);
   for (const p of ["hepsi", "linkedin", "instagram", "reels", "blog", "video", "gorsel"]) getir(p);
   getir("reels", "kahve");
@@ -148,7 +148,7 @@ for (const dil of ["tr", "en"]) {
 }
 test("igux8 #1: Tür seçimi — menü tıklaması türü değiştirir, adrese yazar (push), listeyi 0 ms yeniler, odağı tetiğe verir; ilk yüklemede yok", () => {
   const k = kes(HESAP, "function gecmisKur(");
-  assert.ok(k.includes("$('#gc-tur-p').addEventListener('click',function(e){var o=e.target.closest('[data-tur]'),b=$('#gc-tur-ac');if(!o)return;if(b)b.focus();\n    var v=o.getAttribute('data-tur');if(ilkYuk||v===plat)return;plat=v;turYaz();gcAdresYaz(true);yenile(0)});"));
+  assert.ok(k.includes("$('#gc-tur-p').addEventListener('click',function(e){var o=e.target.closest('[data-tur]'),b=$('#gc-tur-ac');if(!o)return;if(b)b.focus();\n    var v=o.getAttribute('data-tur');if(ilkYuk||v===plat)return;plat=v;if(v==='aivideo')bitiyor=false;turYaz();gcAdresYaz(true);yenile(0)});"));
   /* kit dinleyicisinden SONRA Esc zincirine kayıt (digerBagla sırası) */
   const a = k.indexOf("C.baslat($('#gc-tursec'))"), b = k.indexOf("$('#gc-tur-ac').addEventListener('click',function(){digerEsc(this)});");
   assert.ok(a > 0 && b > a);
@@ -178,7 +178,7 @@ function adres(dil, href, { modul = true } = {}) {
   const tasi = (u) => { loc.href = new URL(u, loc.href).href; };
   const history = { pushState: (s, t, u) => { kayit.push(["push", u, s]); tasi(u); }, replaceState: (s, t, u) => { kayit.push(["replace", u, s]); tasi(u); } };
   const ara = new E("input"); ara.value = "";
-  const api = new Function("location", "history", "dil", "avModul", "$", PAD_SRC + "var q='',plat='hepsi';\n" + F("gcAdresOku", "gcAdresYaz") +
+  const api = new Function("location", "history", "dil", "avModul", "$", PAD_SRC + "var q='',plat='hepsi',bitiyor=false;\n" + F("gcAdresOku", "gcAdresYaz") +
     "\nreturn {oku:gcAdresOku,yaz:gcAdresYaz,durum:function(){return [q,plat]},set:function(a,b){q=a;plat=b}};")(loc, history, dil, () => modul, (s) => (s === "#ara" ? ara : null));
   return { api, loc, kayit, ara };
 }
@@ -213,8 +213,9 @@ test("igux8 #3: arama yazılırken adres gecikmeli (300 ms) replace; temizle pus
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("$('#ara').addEventListener('input',function(){q=this.value.trim().slice(0,100);yenile(300);clearTimeout(adresZ);adresZ=zaman(function(){gcAdresYaz(false)},300)});"));
   /* inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir (gcPopBekle), ilk yanıt çizilince gecmisSonuc işler */
-  assert.ok(k.includes("gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat;gcAdresOku();turYaz();if(q!==q0||plat!==p0)yenile(0)};\n  window.addEventListener('popstate',function(){gcPop()});"));
-  assert.ok(k.includes("q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()"));
+  /* igux9: yalnız ?bitiyor değiştiyse istek yok (istemci süzgeci); sunucuda süzülmüş listeden çıkılıyorsa yeniden istenir */
+  assert.ok(k.includes("gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat,b0=bitiyor;gcAdresOku();turYaz();\n    if(q!==q0||plat!==p0||(b0&&!bitiyor&&listeBit))yenile(0);else if(b0!==bitiyor)gecmisCiz()};\n  window.addEventListener('popstate',function(){gcPop()});"));
+  assert.ok(k.includes("q='';plat='hepsi';bitiyor=false;$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()"));
 });
 
 /* ---------- 2) "/" kısayolu ---------- */
@@ -335,7 +336,7 @@ test("igux8 inceleme 2: süzgeç gizlenirken odak içindeyse boş durumun bağla
 test("igux8 inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir; ilk yanıt (başarı ya da liste hatası) çizilince işlenir", () => {
   const kayit = [];
   /* gerçek gecmisAc (gcAcik=true) ile */
-  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
+  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
     "\ngcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;kayit.push('pop')};\nreturn {sonuc:gecmisSonuc,pop:function(){gcPop()}};";
   const kur = () => new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir", "kayit", src)(
     () => {}, () => false, () => {}, () => {}, () => kayit.push("ciz"), () => kayit.push("hata"), () => {}, () => {}, () => {}, kayit);
@@ -383,9 +384,9 @@ test("igux8 kapsam: yeni kodda Viral bayrağı, kilitliMi, hak/fiyat, innerHTML,
   for (const H of Object.values(SAYFA)) assert.doesNotMatch(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), /style=|<script>(?!<)/);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux8 ?v ${d}: smc-hesap.js f72, smc-hesap.css f53; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+  test(`igux8 ?v ${d}: smc-hesap.js f73, smc-hesap.css f54; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[01]"|smc-hesap\.css\?v=f5[12]"/);
   });
 }

@@ -157,7 +157,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { const m = dil === "en" ? EN[s] || s : s; return p ? m.replace(/\{(\w+)\}/g, (x, k) => p[k]) : m; }, ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün",
+    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün", bugunSilinir: () => false,
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: () => {}, oturumBitti: () => { ctx.oturum = true; }, hataGoster: () => {}, depo: () => depoL, SON_HATA: null,
@@ -186,7 +186,7 @@ const GT = { t0: "Bugün 14:20", t1: "Bugün 06:30", t2: "Dün", t3: "2 gün ön
 const KG = { t0: "Silinmesine 3 gün", t1: "Silinmesine 3 gün", t2: "Silinmesine 2 gün", t3: "Silinmesine 1 gün", t4: "Bugün silinecek" };
 function hazirla(S, dil = "tr") {
   S.ctx.goreTarih = (s) => ({ metin: GT[s], tam: "tam:" + s, iso: "iso:" + s });
-  S.ctx.kalanGun = (s) => (KG[s] === "Bugün silinecek" ? S.ctx.t("Bugün silinecek") : KG[s]);
+  S.ctx.kalanGun = (s) => (KG[s] === "Bugün silinecek" ? S.ctx.t("Bugün silinecek") : KG[s]); S.ctx.bugunSilinir = (s) => KG[s] === "Bugün silinecek";
   S.ctx.padAd = (x) => ({ linkedin: "LinkedIn", video: x.tur === "carousel" ? "Karusel" : "Video", blog: "Blog", instagram: "Reels" })[x.p];
   S.ctx.studyoHref = (x) => (x.p === "linkedin" ? "" : "/st?t=" + x.id);
   return S;
@@ -307,8 +307,8 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires
 
 for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f56, smc-hesap.css f37, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });
