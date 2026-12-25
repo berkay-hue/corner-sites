@@ -40,7 +40,7 @@ body[data-studyo=gorsel]:not([data-kip=kompakt]) #form.st-yaz{border-block:1px s
 body[data-studyo=gorsel] #form .st-konu{min-height:104px;max-height:40vh;resize:vertical}
 body[data-studyo=gorsel] #form .st-alt .ipucu{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
 
-/* Kart sayısı: tek satırlı bölmeli ray ("7 kart dengeli") */
+/* Slayt sayısı: tek satırlı bölmeli ray ("7 slayt dengeli") */
 body[data-studyo=gorsel] #form .cipler:not(.st-gorsel) .st-bolum{grid-template-columns:repeat(3,auto)}
 body[data-studyo=gorsel] #form .cipler:not(.st-gorsel) .st-bolum .cip label:has(small){flex-flow:row wrap;align-content:center;align-items:baseline;justify-content:center;column-gap:var(--s1);row-gap:0;min-height:var(--kontrol);padding-inline:var(--s-px5)}
 body[data-studyo=gorsel] #form .st-gorsel .st-bolum .cip label:has(small){min-height:44px}
@@ -53,6 +53,41 @@ body[data-studyo=gorsel] #form .st-gorsel-not{margin-top:var(--s0);font-size:var
 body[data-studyo=gorsel] #form .st-gonder{gap:var(--s2);margin:auto 0 0;padding:var(--s1) 0 var(--s4)}
 body[data-studyo=gorsel] #form .st-uret{width:100%}
 body[data-studyo=gorsel] #form .st-kvkk{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
+
+/* gkux2: gönder bandının iki parçası. ≥1024'te ve çekmecede (kompakt) ikisi de görünmez kutu: .st-gonder'in çocukları eskisi gibi tek bantta
+   (boş #form-not .not:empty ile görünmez, sıra farkı yer tutmaz). <1024 ilk ekranda yalnız .gs-bant (#uret + #form-not) alt çubuğun üstüne
+   yapışır; .gs-akis (hak satırı #st-form-alt, #turnstile, KVKK satırı) akışta, formun sonunda kalır. Metinler aynen. */
+/* bant yüksekliği (48 px düğme + iki iç boşluk + üst çizgi) kökte: scroll-padding-bottom html üzerinde okunur */
+html:has(>body[data-studyo=gorsel]){--gs-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);--gs-uyari-h:calc(var(--s9) * 3)}
+body[data-studyo=gorsel] #form :is(.gs-bant,.gs-akis){display:contents}
+/* örnek konu şeridi: yalnız <1024 ilk ekranda (≥1024'te örnekler tuvalde görünür) */
+body[data-studyo=gorsel] #form .gs-ornek-serit{display:none}
+@media (max-width:1023px){
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit{display:grid;gap:var(--s1b);min-width:0}
+  body[data-studyo=gorsel] #form .gs-ornek-ad{font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3)}
+  body[data-studyo=gorsel] #form .gs-ornek-kay{display:flex;gap:var(--s2);min-width:0;margin-inline:calc(0px - var(--s4));padding:0 var(--s4) var(--s1);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--s4);scrollbar-width:none}
+  body[data-studyo=gorsel] #form .gs-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}
+  /* tuvaldeki örnek listesi şeridin eşi: <1024'te bir kez görünür (şeritte) */
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik #d-bos>.st-ornekler{display:none}
+  /* yapışkan bant: .st-gonder görünmez kutu olur, bandın sınırı formun kendisi */
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder{display:contents}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);display:flex;flex-direction:column;gap:var(--s2);margin:0 calc(0px - var(--s4));padding:var(--s2) var(--s4);border-top:1px solid var(--line);background:var(--surface)}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant .st-uret{min-height:var(--s-px48)}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-akis{display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s4)}
+  html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+  /* plan bilgisi alınamadıysa kabuk uyarıyı #uret'in hemen üstüne, yani banda koyar (studyo-kabuk.js kotaUyariKur): kilitli düğme nedeni ve
+     "Tekrar dene" ile birlikte görünür kalır. Bantta sıkı düzen (başlık, neden, kod solda; düğme sağda), kaydırma payı uyarı kadar artar. */
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari{padding:var(--s2) var(--s3)}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari .ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);row-gap:var(--s0);align-items:center}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari .ck-uyari__govde>:not(.ck-uyari__eylem){grid-column:1}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari .ck-uyari__eylem{grid-column:2;grid-row:1/span 3;margin-top:0}
+  html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+}
+@media (max-width:860px){
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
+  html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+  html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + var(--gs-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+}
 
 @media (min-width:1024px){
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form.st-yaz{position:sticky;top:var(--st-ust);align-self:start;height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-block:0;border-right:1px solid var(--line)}
@@ -69,12 +104,12 @@ body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-oniz
 body[data-studyo=gorsel] main#icerik .st-onizle>.st-durum-k,
 body[data-studyo=gorsel] main#icerik .st-onizle>.st-yuk{width:100%;min-height:0;margin:auto}
 
-/* 3a) boş durum: canlı örnek kart yığını + başlık + örnek konular */
+/* 3a) boş durum: başlık + metin + canlı örnek kart yığını + örnek konular; görsel sıra DOM sırası (order yok, gkux2 / O8) */
 body[data-studyo=gorsel] main#icerik #d-bos{max-width:800px;padding:var(--s2) 0;gap:var(--s3);align-items:flex-start;justify-content:flex-start;border:0;background:transparent;text-align:left}
-body[data-studyo=gorsel] main#icerik #d-bos>h2{order:1;max-width:20ch;font:var(--t-20-k);letter-spacing:var(--ls-n02);text-wrap:balance}
-body[data-studyo=gorsel] main#icerik #d-bos>p{order:2;max-width:46ch;color:var(--ink2);font:var(--t-14)}
-body[data-studyo=gorsel] main#icerik #d-bos>.st-ornekler{order:3;width:100%;max-width:420px;margin-top:var(--s2);gap:var(--s1b)}
-body[data-studyo=gorsel] main#icerik #d-bos>.kr-ornek{order:4;position:relative;isolation:isolate;align-self:center;width:100%;max-width:220px;margin-top:var(--s3);gap:var(--s2b)}
+body[data-studyo=gorsel] main#icerik #d-bos>h2{max-width:20ch;font:var(--t-20-k);letter-spacing:var(--ls-n02);text-wrap:balance}
+body[data-studyo=gorsel] main#icerik #d-bos>p{max-width:46ch;color:var(--ink2);font:var(--t-14)}
+body[data-studyo=gorsel] main#icerik #d-bos>.st-ornekler{width:100%;max-width:420px;margin-top:var(--s2);gap:var(--s1b)}
+body[data-studyo=gorsel] main#icerik #d-bos>.kr-ornek{position:relative;isolation:isolate;align-self:center;width:100%;max-width:220px;margin-top:var(--s3);gap:var(--s2b)}
 body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>.st-simge{display:none}
 body[data-studyo=gorsel] #d-bos .st-ornekler-ad{font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3)}
 body[data-studyo=gorsel] #d-bos .st-ornek{min-height:36px;padding:var(--s1b) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);transition:border-color var(--sure-hizli) var(--egri,ease),background var(--sure-hizli) var(--egri,ease)}

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>Görsel ve karusel · Social Media Corner</title>
-<meta name="description" content="Konunu yaz; Instagram ve LinkedIn için kart kart karusel taslağı ve gönderi açıklaması al.">
+<meta name="description" content="Konunu yaz; Instagram ve LinkedIn için slayt slayt karusel taslağı ve gönderi açıklaması al.">
 <link rel="canonical" href="/gorsel">
 <link rel="alternate" hreflang="tr" href="/gorsel">
 <link rel="alternate" hreflang="en" href="/en/visual">
@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/studyo-kurgu.css?v=f4">
-<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f14">
+<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f15">
 </head>
 <body data-studyo="gorsel">
 <script src="/assets/panel.js?v=f20" async></script>
@@ -58,7 +58,7 @@
     <div class="st-grup" data-grup="marka" role="group" aria-labelledby="ray-g-marka"><p class="st-grup-ad" id="ray-g-marka">Marka</p><a class="st-link" href="/hesap/kurulum" data-ipucu="Marka sesi" aria-label="Marka sesi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="st-link-ad ck-yan__metin">Marka sesi</span></a><a class="st-link" href="/hesap/baglantilar" data-ipucu="Bağlı hesaplar" aria-label="Bağlı hesaplar"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="st-link-ad ck-yan__metin">Bağlı hesaplar</span></a><a class="st-link" href="/kutuphane" hidden data-kutuphane data-ipucu="Kütüphane" aria-label="Kütüphane"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m15 5.2 3.7-1 3 14.6-3.7 1z"/></svg><span class="st-link-ad ck-yan__metin">Kütüphane</span></a></div>
   </nav>
   <main class="st-icerik" id="icerik" tabindex="-1" aria-labelledby="h-gorsel">
-    <div class="st-bas"><div><h1 id="h-gorsel" tabindex="-1">Görsel ve karusel</h1><p>Konunu yaz; kartları ve gönderi açıklamasını biz yazalım.</p></div></div>
+    <div class="st-bas"><div><h1 id="h-gorsel" tabindex="-1">Görsel ve karusel</h1><p>Konunu yaz; slaytları ve gönderi açıklamasını biz yazalım. Her slayt ayrı PNG olarak da iner.</p></div></div>
     <noscript><p class="not not-uyari">Bu araç JavaScript ile çalışır.</p></noscript>
     <div class="st-izgara">
       <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
@@ -69,16 +69,24 @@
           <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
           <p class="not" id="aktarim-not" hidden></p>
         </div>
+        <div class="gs-ornek-serit" role="group" aria-labelledby="gs-ornek-ad">
+          <p class="gs-ornek-ad" id="gs-ornek-ad">Örnek konular</p>
+          <div class="gs-ornek-kay">
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Online mağazada sepet terkini azaltmanın 7 yolu">Sepet terkini azaltmak</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Yeni başlayanlar için kişisel bütçe hazırlama adımları">Kişisel bütçe adımları</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Ofiste ergonomik çalışma düzeni için kontrol listesi">Ergonomik ofis düzeni</button>
+          </div>
+        </div>
         <fieldset class="cipler">
-          <legend class="st-etiket">Kart sayısı</legend>
+          <legend class="st-etiket">Slayt sayısı</legend>
           <div class="cip-sira st-bolum">
-            <span class="cip"><input type="radio" name="length" id="u-5" value="5"><label for="u-5">5 kart<small>hızlı</small></label></span>
-            <span class="cip"><input type="radio" name="length" id="u-7" value="7" checked><label for="u-7">7 kart<small>dengeli</small></label></span>
-            <span class="cip"><input type="radio" name="length" id="u-10" value="10"><label for="u-10">10 kart<small>rehber</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-5" value="5"><label for="u-5">5 slayt<small>hızlı</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-7" value="7" checked><label for="u-7">7 slayt<small>dengeli</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-10" value="10"><label for="u-10">10 slayt<small>rehber</small></label></span>
           </div>
         </fieldset>
         <fieldset class="cipler st-gorsel" id="gorsel-secim" data-durum="bekle" aria-describedby="gorsel-not">
-          <legend class="st-etiket">Kart görselleri</legend>
+          <legend class="st-etiket">Slayt görselleri</legend>
           <div class="cip-sira st-bolum">
             <span class="cip"><input type="radio" name="scene_images" id="g-yok" value="yok" checked><label for="g-yok">Görselsiz<small>metin ve renk</small></label></span>
             <span class="cip"><input type="radio" name="scene_images" id="g-stok" value="stok" aria-disabled="true" aria-describedby="gorsel-not"><label for="g-stok"><span class="st-gorsel-ad"><svg class="ikon st-gorsel-kilit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2"/></svg>Görselli</span><small>Pexels stok fotoğraf</small></label></span>
@@ -127,17 +135,22 @@
         <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Marka sesi</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">Yok</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Tarayıcı profili:</span> <span class="ses-ad" id="ses-ad">yok</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Düzenle</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
         <div class="sr" aria-hidden="true"><label>Bu alanı boş bırak <input type="text" name="website" aria-label="Bu alanı boş bırak" tabindex="-1" autocomplete="off"></label></div>
         <div class="st-gonder">
+          <div class="gs-bant">
           <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Karusel yaz</span><span class="st-bedel">1 hak</span></button>
-          <div id="turnstile"></div>
           <p class="not" id="form-not" role="alert"></p>
+          </div>
+          <div class="gs-akis">
+          <p class="st-form-alt ipucu" id="st-form-alt" aria-live="polite" hidden></p>
+          <div id="turnstile"></div>
           <p class="st-kvkk">Konu metnin taslak için yapay zekâ sağlayıcısına (ABD) iletilir; taslak, konusuyla birlikte hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>
+          </div>
         </div>
       </form>
       <div class="st-onizle" aria-label="Önizleme">
         <div class="st-yuzey st-durum-k" id="d-bos">
           <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></span>
           <h2>Karuselin burada kurulur</h2>
-          <p>Konunu yaz; kapaktan kapanışa her kartın metnini ve gönderi açıklamasını hazırlarız.</p>
+          <p>Konunu yaz; kapaktan kapanışa her slaytın metnini ve gönderi açıklamasını hazırlarız.</p>
           <div class="st-ornekler">
             <p class="st-ornekler-ad">Örnek konular</p>
             <button type="button" class="st-ornek" data-konu="Online mağazada sepet terkini azaltmanın 7 yolu"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Online mağazada sepet terkini azaltmanın 7 yolu</span></button>
@@ -153,13 +166,13 @@
           <button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Vazgeç</button>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
-          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Karusel taslağın</h2><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Yeni taslak</span></button></div>
+          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Karusel taslağın</h2><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni taslak</span></button></div>
             <section class="st-medya" id="studyo-medya" data-mod="gorsel" aria-label="Karusel taslağı">
-              <p class="st-motor-yer">Kartlar aşağıda. Görsel önizleme ve PNG dışa aktarma bu alanda açılır.</p>
+              <p class="st-motor-yer">Slaytlar aşağıda. Görsel önizleme ve PNG dışa aktarma bu alanda açılır.</p>
               <div id="sb-yer" hidden></div>
               <div class="st-arac" role="group" aria-label="Taslak araçları">
                 <button type="button" class="btn btn-ana" id="sb-kopya-aciklama"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Açıklamayı kopyala</span></button>
-                <button type="button" class="btn btn-cizgi" id="sb-kopya-sahne"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Kart metinlerini kopyala</span></button>
+                <button type="button" class="btn btn-cizgi" id="sb-kopya-sahne"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Slayt metinlerini kopyala</span></button>
               </div>
             </section>
           <p class="st-cubuk-not not" id="cubuk-not" role="status"></p>
