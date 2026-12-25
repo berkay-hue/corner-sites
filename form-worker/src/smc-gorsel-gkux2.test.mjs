@@ -164,9 +164,9 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
   assert.ok(EN.includes('<h1 id="h-gorsel" tabindex="-1">Images &amp; carousels</h1><p>Describe your topic; we write the slides and the caption. Each slide also downloads as a separate PNG.</p>'));
 });
 
-test("?v: studyo-gorsel.css f17 her iki sayfada tek ve güncel", () => {
+test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f19">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f20">'), ad);
   }
 });

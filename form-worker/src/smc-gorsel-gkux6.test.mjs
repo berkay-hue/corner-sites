@@ -1,8 +1,9 @@
 // node --test src/smc-gorsel-gkux6.test.mjs — Görsel ve karusel gkux6: hata ve duvar ilk ekranda, tek birincil, açma notu ve odak payı (YOL gkux6).
 // Ağ yok; gorsel.html, en/visual.html, studyo-gorsel.css, studyo-kabuk.js (aktarimDuyur) + değişmediği doğrulanan panel.js / duvar metinleri.
 // AK-A6-1 / AK-A1-6 / GR-A6-2: <1024'te görünür hata ya da duvar kartı formun üstünde (order:-1, O8'in tek istisnası); #hata-tekrar çizgili,
-//   birincil formun yapışkan "Karusel yaz"ı. gkux5 inceleme #4: eylemsiz duvarda (girişliyken kapasite, genel kapasite, günlük sınır) "Teklif al"
-//   data-birincil-yedek ile tek birincil; duvarın kendi eylemi ([data-birincil]) varken o seçilir.
+//   birincil formun yapışkan "Karusel yaz"ı. gkux5 inceleme #4: kapasite duvarında "Teklif al" (kabuk yalnız orada data-birincil-yedek verir)
+//   tek birincil; günlük sınır ve genel kapasite duvarında teklif amber olmaz; duvarın kendi eylemi ([data-birincil]) varken o seçilir.
+//   Duvar görünürken (<1024) formun bandı akışta kalır (yapışkan bant alt çubuğun altında yarım kalmaz).
 // AK-A6-2 / GR-A6-3: duvarın çıkışları çerçevesiz, üst çizgiyle ayrılan bölüm. DG-A4-1 notu: #aktarim-not kit bilgi uyarısı, duyuru #durum'dan tek.
 // GR-A3-6: kompakt kipte kaydırma payı üst çubuk + brif (--brif-h).
 import { test } from "node:test";
@@ -61,6 +62,15 @@ test("AK-A1-6: plan bilgisi alınamadı uyarısı bantta, pasif 'Karusel yaz'ın
   assert.ok(medya(GC, "@media (max-width:1023px) and (min-height:501px){").includes("#form .gs-bant{position:sticky;"));
 });
 
+test("inceleme #1: <1024 duvar görünürken formun bandı akışta (uzun duvar kartında yapışkan bant alt çubuğun altında yarım kalmaz); hata kartında yapışkan kalır", () => {
+  const st = "body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara:has(>.st-onizle>#d-duvar:not([hidden])) #form .gs-bant{position:static}";
+  const blok = medya(GC, "@media (max-width:1023px){");
+  assert.ok(blok.includes(st), "<1024 bloğunda");
+  assert.ok(temiz(GC).indexOf(st) > temiz(GC).indexOf("#form .gs-bant{position:sticky;"), "yapışkan kuraldan sonra (daha özgül ve sonra)");
+  assert.ok(!/#d-hata[^{]*\)[^{]*#form \.gs-bant\{position:static\}/.test(temiz(GC)), "hata kartında bant yapışkan kalır");
+  for (const [ad, h] of SAYFA) assert.ok(h.indexOf('<div class="gs-bant">') > h.indexOf('<form class="st-yaz" id="form"') && h.indexOf('<div class="gs-bant">') < h.indexOf('<div class="st-onizle"'), ad + ": bant formun içinde");
+});
+
 test("GR-A6-2 (O4): hata kartında 'Tekrar dene' çizgili (btn-cizgi), birincil formun 'Karusel yaz'ı; metin ve bedel etiketi kabukta aynen (TR + EN)", () => {
   for (const [ad, h, m] of [["tr", TR, "Tekrar dene"], ["en", EN, "Try again"]]) {
     assert.ok(h.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-cizgi" id="hata-tekrar">${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
@@ -100,25 +110,29 @@ function panelIsaretle(ogeler) {
   return () => { const b = w.smcBirincil(); return { b: b && b.ad, n: ogeler.filter((x) => x.hasAttribute("data-ck-birincil")).length }; };
 }
 /* Görsel sayfasının aday düğmeleri: HTML'deki sınıf ve özniteliklerle */
-function sayfaDugmeleri({ gorunum, uretPasif = false, eylem = null, teklif = true, bekleme = false, riza = false }) {
+function sayfaDugmeleri({ gorunum, uretPasif = false, eylem = null, teklif = true, yedek = false, bekleme = false, riza = false }) {
   const uret = new E("st-uret", { type: "submit", ...(uretPasif ? { "aria-disabled": "true" } : {}) }, { formda: true, ad: "Karusel yaz" });
   const tekrar = new E("btn btn-cizgi", {}, { gorunur: gorunum === "hata", ad: "Tekrar dene" });
   const planlar = new E("btn btn-ana", { "data-birincil": "" }, { gorunur: gorunum === "duvar" && eylem === "planlar", ad: "Planları karşılaştır" });
   const listeye = new E("btn btn-ana", { type: "submit", ...(riza ? {} : { "aria-disabled": "true" }) }, { formda: true, gorunur: gorunum === "duvar" && bekleme, ad: "Listeye ekle" });
-  const teklifB = new E("btn btn-cizgi", { "data-teklif": "limit", "data-birincil-yedek": "" }, { gorunur: gorunum === "duvar" && teklif, ad: "Teklif al" });
+  const teklifB = new E("btn btn-cizgi", { "data-teklif": "limit", ...(yedek ? { "data-birincil-yedek": "" } : {}) }, { gorunur: gorunum === "duvar" && teklif, ad: "Teklif al" });
   const kopya = new E("btn btn-ana", {}, { gorunur: gorunum === "sonuc", ad: "Açıklamayı kopyala" });
   return [uret, kopya, tekrar, planlar, listeye, teklifB];
 }
-test("O4 + gkux5 inceleme #4: tek birincil — hata: Karusel yaz; plan/deneme duvarı: Planları karşılaştır; eylemsiz duvar (girişliyken kapasite/genel/günlük): Teklif al", () => {
+test("O4 + gkux5 inceleme #4: tek birincil — hata: Karusel yaz; plan/deneme duvarı: Planları karşılaştır; kapasite duvarı: Teklif al; günlük sınır/genel kapasite: teklif amber değil", () => {
   const h = HTML_TEKLIF();
-  for (const [ad, s] of SAYFA) assert.ok(s.includes(h[ad]), ad + ": Teklif al data-birincil-yedek, çizgili");
+  for (const [ad, s] of SAYFA) assert.ok(s.includes(h[ad]), ad + ": Teklif al çizgili, HTML'de yedek işareti yok (kabuk verir)");
+  /* kabuk: yedek işareti yalnız Görsel'de ve yalnız kapasite duvarında; öbür duvarlarda kaldırılır */
+  assert.ok(K.includes("if(tb&&VG)tb.toggleAttribute('data-birincil-yedek',sc==='kapasite');"));
+  assert.ok(K.includes("VG=SM==='gorsel'"));
   const d = (o) => panelIsaretle(sayfaDugmeleri(o))();
   assert.deepEqual(d({ gorunum: "hata" }), { b: "Karusel yaz", n: 1 }, "hata ekranında birincil formun düğmesi (çizgili Tekrar dene aday değil)");
   assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, eylem: "planlar" }), { b: "Planları karşılaştır", n: 1 }, "duvarın eylemi Teklif al'dan önce");
-  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true }), { b: "Teklif al", n: 1 }, "kapasite duvarı birincilsiz kalmaz");
-  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, bekleme: true }), { b: "Teklif al", n: 1 }, "misafir: rıza yokken Listeye ekle pasif");
-  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, bekleme: true, riza: true }), { b: "Listeye ekle", n: 1 }, "rızayla bekleme listesi birincil, amber tek");
-  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, teklif: false }), { b: null, n: 0 }, "giriş/çok yakında: teklif bölümü gizli (kabuk) — yedek görünmez");
+  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, yedek: true }), { b: "Teklif al", n: 1 }, "kapasite duvarı birincilsiz kalmaz");
+  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true }), { b: null, n: 0 }, "günlük sınır / genel kapasite: satış teklifi amber olmaz (\"Senden istenen: hiçbir şey\")");
+  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, yedek: true, bekleme: true }), { b: "Teklif al", n: 1 }, "misafir kapasite: rıza yokken Listeye ekle pasif");
+  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, yedek: true, bekleme: true, riza: true }), { b: "Listeye ekle", n: 1 }, "rızayla bekleme listesi birincil, amber tek");
+  assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, teklif: false, yedek: true }), { b: null, n: 0 }, "giriş/çok yakında: teklif bölümü gizli (kabuk) — yedek görünmez");
   assert.deepEqual(d({ gorunum: "bos" }), { b: "Karusel yaz", n: 1 }, "boş: yedek gizli duvarda, aday değil");
   /* panel.js sırası ve duvarEylem/duvarHazirla mantığı değişmedi */
   assert.ok(PJ.includes("var SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type=\"submit\"]','[data-birincil-yedek]'];"));
@@ -126,7 +140,7 @@ test("O4 + gkux5 inceleme #4: tek birincil — hata: Karusel yaz; plan/deneme du
   assert.ok(K.includes("var cz=$('#c-biz'),czs=cz&&cz.closest('section');if(czs)czs.hidden=D.yakinda||sc==='giris';"));
 });
 function HTML_TEKLIF() {
-  return { tr: '<p><button type="button" class="btn btn-cizgi" data-teklif="limit" data-birincil-yedek>Teklif al</button></p>', en: '<p><button type="button" class="btn btn-cizgi" data-teklif="limit" data-birincil-yedek>Get a quote</button></p>' };
+  return { tr: '<p><button type="button" class="btn btn-cizgi" data-teklif="limit">Teklif al</button></p>', en: '<p><button type="button" class="btn btn-cizgi" data-teklif="limit">Get a quote</button></p>' };
 }
 
 /* ---------- 3) duvarda kart içinde kart yok ---------- */
@@ -204,16 +218,16 @@ test("kaynak: gkux6 bölümünde satır içi stil ve HTML dizesi yok; sayfaya ö
   assert.ok(!/#d-duvar[^{]*\{[^}]*var\(--accent\)/.test(g) && !/#d-hata[^{]*\{[^}]*var\(--accent\)/.test(g));
 });
 
-test("?v: studyo-gorsel.css f19 (TR + EN), studyo-kabuk.js f39 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
-  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f19">'), ad);
+test("?v: studyo-gorsel.css f20 (TR + EN), studyo-kabuk.js f40 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
+  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f20">'), ad);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f39", p); n++; }
-    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f19", p);
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f40", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f20", p);
   }
   assert.equal(n, 20);
 });

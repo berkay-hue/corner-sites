@@ -649,6 +649,9 @@ function duvarHazirla(sc){
      gkux5 DG-A6-1: girişliyken genel kapasite ve kapasite duvarında da (yalnız Teklif al ve süre bilgisi kalır); oturumsuz misafirde aynen */
   var cz=$('#c-biz'),czs=cz&&cz.closest('section');if(czs)czs.hidden=D.yakinda||sc==='giris'; /* A15: deneme bitti → mevcut Teklif al kalır */
   var tb=czs&&$('[data-teklif]',czs);if(tb)tb.setAttribute('data-teklif',sc==='kapasite'?'cap':'limit');
+  /* gkux6 (gkux5 inceleme #4): Görsel'de kapasite duvarının tek çıkışı "Teklif al": sayfanın birincili olur (panel.js data-birincil-yedek).
+     Günlük sınır ve genel kapasite duvarında olmaz ("Senden istenen: hiçbir şey" / "senin kullanımınla ilgili değil" metinleriyle çelişir) */
+  if(tb&&VG)tb.toggleAttribute('data-birincil-yedek',sc==='kapasite');
   /* L12 A6-1/B9-1: duvar görünürken #uret aria-disabled + nötr (sayfanın birincili duvarın eylemi); görünüm değişince goster() geri açar
      (çok yakında ve kapasite kilidi quotaSor'a kadar kalır) */
   D.duvarKilit=true;if(uretB)uretB.setAttribute('aria-disabled','true');
