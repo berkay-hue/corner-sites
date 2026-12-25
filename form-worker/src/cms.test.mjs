@@ -21,7 +21,7 @@ globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"
 
 const { platform } = await import("./platform.js");
 const { APP_ROUTES } = await import("./sites.js");
-const { nextRunAt, cmsPurge, cmsTick, cmsOAuthCallback } = await import("./cms.js");
+const { nextRunAt, cmsPurge, cmsTick, cmsOAuthCallback, CMS_IDLE_SQL, CMS_IDLE_MIN_D1 } = await import("./cms.js");
 const { PROVIDERS } = await import("./cms-providers.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -1604,4 +1604,117 @@ test("push: CMS_ENABLED kapalı 503 not_ready; cms tabloları yok 503; APP_ROUTE
   assert.deepEqual([off.status, off.body.error], [503, "not_ready"]);
   const none = await pushReq(setup(freshDb({ cms: false })).call, 1, PUSH_BODY());
   assert.deepEqual([none.status, none.body.error], [503, "not_ready"]);
+});
+
+// ---- cron5: boşta yoklaması (*/5 cron CPU'su: bağlama çağrısı sayısı) ----
+const sayanEnv = env => {
+  const sql = [];
+  const DB = { ...env.DB, prepare: q => { sql.push(q); return env.DB.prepare(q); }, batch: async l => { sql.push(`batch:${l.length}`); return env.DB.batch(l); } };
+  return { env: { ...env, DB }, sql };
+};
+const DK10 = () => Date.UTC(2026, 11, 25, 10, 10); // cmsPurge dakikası (0–4) dışında
+
+test("cron5 boşta yoklaması: aday yoksa tik tek ifade (temizlik, iptal, gönderim, zamanlama, üretim sorgusu yok); aday olan adım çalışır", async t => {
+  stubProviders(t);
+  let pushes = 0;
+  stubPush(t, async () => { pushes++; return { ok: true, remote_id: "9", url: "https://blog.example.test/x" }; });
+  const { db, env, call } = setup();
+  // 1) hiç site yok
+  let c = sayanEnv(env);
+  let out = await cmsTick(c.env, NO_NET, { log: () => {}, now: () => Date.now() });
+  assert.deepEqual(c.sql, [CMS_IDLE_SQL]);
+  assert.equal(out.scheduled + out.produced + out.pushed + out.stale + out.cancelled, 0);
+  // 2) bağlı site, sıradaki yuva gelecekte (önden hazırlık 0 sa): yine tek ifade
+  const s = (await connect(call)).body.site;
+  db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '+2 days') WHERE id = ?").run(s.id);
+  c = sayanEnv(env);
+  await cmsTick(c.env, NO_NET, { log: () => {} });
+  assert.deepEqual(c.sql, [CMS_IDLE_SQL]);
+  // 3) duraklatılmış sitede hazır yazı (send_now yok): gönderim adayı değil → tek ifade; send_now = 1 olunca gönderilir
+  const r = await pushReq(call, s.id, PUSH_BODY());
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  db.prepare("UPDATE cms_sites SET state = 'duraklatildi' WHERE id = ?").run(s.id);
+  db.prepare("UPDATE cms_posts SET send_now = 0 WHERE id = ?").run(r.body.post.id);
+  c = sayanEnv(env);
+  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.deepEqual([c.sql, out.pushed, pushes], [[CMS_IDLE_SQL], 0, 0]);
+  db.prepare("UPDATE cms_posts SET send_now = 1 WHERE id = ?").run(r.body.post.id);
+  c = sayanEnv(env);
+  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.deepEqual([out.pushed, pushes], [1, 1], JSON.stringify(out));
+  assert.equal(c.sql[0], CMS_IDLE_SQL);
+  assert.ok(c.sql.some(q => q.includes("SET state = 'gonderiliyor'")), "gönderim sorgusu çalıştı");
+  assert.ok(!c.sql.some(q => q.includes("last_error = 'unknown_result'")), "temizlik adayı yok: sorgusu yok");
+  // 4) kirası dolmuş gönderim (g): temizlik çalışır, yazı basarisiz/unknown_result
+  db.prepare("UPDATE cms_posts SET state = 'gonderiliyor', lease_until = '2000-01-01 00:00:00' WHERE id = ?").run(r.body.post.id);
+  out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.equal(out.stale, 1);
+  assert.deepEqual({ ...db.prepare("SELECT state, last_error FROM cms_posts WHERE id = ?").get(r.body.post.id) }, { state: "basarisiz", last_error: "unknown_result" });
+  // 5) vakti gelen site (s): zamanlama + aynı tikte üretim (yoklamada üretim adayı yoktu; cron'daki gibi 49 D1)
+  db.prepare("UPDATE cms_sites SET state = 'aktif', next_run_at = datetime('now', '-1 minutes') WHERE id = ?").run(s.id);
+  c = sayanEnv(env);
+  out = await cmsTick(c.env, async () => LLM_OK(), { log: () => {}, d1: 49, sub: 48 });
+  assert.deepEqual([out.scheduled, out.produced], [1, 1], JSON.stringify(out));
+});
+
+test("cron5 boşta yoklaması: atlanan adım bütçeden bugünkü payını düşer (bütçe akışı aynı); satır okunamazsa bütün adımlar bugünkü gibi; cms tabloları yoksa sessiz; temizlik dakikası ayrı", async t => {
+  stubProviders(t);
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '+2 days') WHERE id = ?").run(s.id);
+  // satır okunamazsa (null): bugünkü 5 adım sorgusu çalışır
+  const c = sayanEnv(env);
+  const DB = { ...c.env.DB, prepare: q => (q === CMS_IDLE_SQL ? { bind: () => ({ first: async () => null }) } : c.env.DB.prepare(q)) };
+  await cmsTick({ ...c.env, DB }, NO_NET, { log: () => {}, now: DK10 });
+  assert.equal(c.sql.length, 5, c.sql.map(q => q.slice(0, 40)).join(" | "));
+  // bütçe: yoklama 1 + atlanan temizlik 1 + iptal 1 + gönderim 5 (sorgusuz da düşülür) + zamanlama 2 × 9 = 26; kalan 4, üretim (11) bu tike sığmaz
+  db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '-1 minutes') WHERE id = ?").run(s.id);
+  assert.equal(CMS_IDLE_MIN_D1, 30);
+  let out = await cmsTick(env, async () => LLM_OK(), { log: () => {}, d1: CMS_IDLE_MIN_D1 });
+  assert.deepEqual([out.scheduled, out.produced], [1, 0], JSON.stringify(out));
+  out = await cmsTick(env, async () => LLM_OK(), { log: () => {} });
+  assert.equal(out.produced, 1, JSON.stringify(out));
+  // tablolar yok: sessizce boş sonuç
+  const yok = setup(freshDb({ cms: false }));
+  const o = await cmsTick(yok.env, NO_NET, { log: () => assert.fail("log yok") });
+  assert.equal(Object.values(o).reduce((a, b) => a + b, 0), 0);
+  // dakika 0–4: 90 günlük temizlik yoklamadan bağımsız çalışır
+  const c2 = sayanEnv(env);
+  await cmsTick({ ...c2.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: () => Date.UTC(2026, 11, 25, 10, 2) });
+  assert.ok(c2.sql.some(q => q.includes("SET markdown = NULL")), "purge");
+  // yoklama koşulları adım sorgularıyla aynı (gönderim sitesi PUSH_SITE ile tek yerde)
+  const src = read("./cms.js");
+  assert.equal(src.split("${PUSH_SITE}").length - 1, 2, "yoklama + gönderim sorgusu");
+  assert.match(CMS_IDLE_SQL, /next_run_at IS NOT NULL AND next_run_at <= \?\) AS s/);
+});
+
+test("cron5 inceleme 4: dar bütçede (CMS_IDLE_MIN_D1 altı: yayın bu turda ağır iş yaptı) yoklama yok, adımlar bugünkü gibi; d1 = 1'de temizlik, 2'de temizlik + iptal çalışır", async t => {
+  stubProviders(t);
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const r = await pushReq(call, s.id, PUSH_BODY());
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '+2 days') WHERE id = ?").run(s.id);
+  const bayat = () => db.prepare("UPDATE cms_posts SET state = 'gonderiliyor', lease_until = '2000-01-01 00:00:00' WHERE id = ?").run(r.body.post.id);
+  // d1 = 1 (yayın 49 D1 harcadı): yoklama yerine temizlik
+  bayat();
+  let c = sayanEnv(env);
+  let out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: DK10, d1: 1 });
+  assert.equal(out.stale, 1, JSON.stringify(out));
+  assert.ok(!c.sql.includes(CMS_IDLE_SQL), "dar bütçede yoklama yok");
+  assert.equal(c.sql.length, 1);
+  // d1 = 2: temizlik + iptal (iki adım sorgusu, bugünkü gibi)
+  bayat();
+  c = sayanEnv(env);
+  out = await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: DK10, d1: 2 });
+  assert.equal(out.stale, 1, JSON.stringify(out));
+  assert.equal(c.sql.length, 2, c.sql.map(q => q.slice(0, 40)).join(" | "));
+  assert.ok(!c.sql.includes(CMS_IDLE_SQL));
+  // eşik ve üstü: yoklama ilk ifade
+  c = sayanEnv(env);
+  await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: DK10, d1: CMS_IDLE_MIN_D1 });
+  assert.equal(c.sql[0], CMS_IDLE_SQL);
+  c = sayanEnv(env);
+  await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: DK10, d1: CMS_IDLE_MIN_D1 - 1 });
+  assert.ok(!c.sql.includes(CMS_IDLE_SQL));
 });

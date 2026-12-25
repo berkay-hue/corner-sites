@@ -16,7 +16,7 @@ registerHooks({
   },
 });
 
-const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS, cleanIgOpts, jobCost } = await import("./publish.js");
+const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS, cleanIgOpts, jobCost, IDLE_D1, IDLE_SQL } = await import("./publish.js");
 const { fakeProvider, COST, LI, IG_API, liEscape, retryAfter, instagram } = await import("./publish-providers.js");
 const { encrypt, decrypt, writeScope } = await import("./oauth.js");
 const worker = (await import("./index.js")).default;
@@ -529,7 +529,7 @@ test("LinkedIn 201 → yayinlandi + remote_id; tek istek, kaçışlı metin, say
   const f = fakeProvider([LI_OK()]);
   const logs = [];
   const r = await s.tick(f, { log: l => logs.push(l) });
-  assert.deepEqual(r, { leased: 1, done: [{ id, to: "yayinlandi", code: null }], released: 0, sub: 1, d1: 13 });
+  assert.deepEqual(r, { leased: 1, done: [{ id, to: "yayinlandi", code: null }], released: 0, sub: 1, d1: IDLE_D1 + 13 });
   const j = s.row(id);
   assert.deepEqual([j.state, j.remote_id, j.lease_until, j.attempts, j.next_try_at], ["yayinlandi", "urn:li:share:7001", null, 0, null]);
   assert.equal(f.calls.length, 1);
@@ -561,7 +561,7 @@ test("IG: konteyner IN_PROGRESS → planlandi (60 sn, deneme değil); sonraki tu
   const f1 = fakeProvider([IG_LIMIT(), { body: { id: "C77" } }, { body: { status_code: "IN_PROGRESS" } }, { body: { status_code: "IN_PROGRESS" } }]);
   const r1 = await s.tick(f1);
   assert.deepEqual(r1.done, [{ id, to: "planlandi", code: "ig_in_progress" }]);
-  assert.equal(r1.d1, 14);
+  assert.equal(r1.d1, IDLE_D1 + 14);
   assert.deepEqual([s.row(id).container_id, s.row(id).attempts], ["C77", 0]);
   near(s.inSec(id), 60);
   assert.equal(f1.calls[0].url.startsWith(`${IG_API}/1789/content_publishing_limit?`), true);
@@ -673,7 +673,7 @@ test("IG video: REELS konteyneri (video_url, share_to_feed), IN_PROGRESS → pla
     { body: { status_code: "IN_PROGRESS" } }]);
   const r1 = await s.tick(f1);
   assert.deepEqual(r1.done, [{ id, to: "planlandi", code: "ig_in_progress" }]);
-  assert.equal(r1.d1, 14, "video iş başına D1 ifadesi görselle aynı");
+  assert.equal(r1.d1, IDLE_D1 + 14, "video iş başına D1 ifadesi görselle aynı");
   assert.equal(f1.calls.length, 4);
   assert.deepEqual([s.row(id).container_id, s.row(id).attempts, s.row(id).last_error], ["C88", 0, "ig_in_progress"]);
   near(s.inSec(id), 60);
@@ -926,7 +926,7 @@ test("bütçe: LIMIT alt istek ve D1'den hesaplanır (sub 18 → 2 (LinkedIn 9),
   s = await mk();
   f = fakeProvider(() => LI_OK());
   r = await s.tick(f, { sub: 5 });
-  assert.deepEqual(r, { leased: 0, done: [], released: 0, sub: 0, d1: 9 });
+  assert.deepEqual(r, { leased: 0, done: [], released: 0, sub: 0, d1: IDLE_D1 + 9 });
   assert.equal(f.calls.length, 0);
   // Varsayılan bütçede en kötü durum 50'yi aşmaz: 6 IG işi
   s = setup({ PUBLISH_PER_RUN: "6", PUBLISH_PLATFORMS: "instagram" });
@@ -961,7 +961,7 @@ test("kirası alınıp işlenmeyen iş planlandi'ya döner: süre (deadline) ve 
   const f = fakeProvider(() => { t += 25000; return LI_OK(); });
   const r = await s.tick(f, { clock: () => t });
   assert.deepEqual([r.leased, r.released, r.done.map(d => d.id)], [3, 2, [ids[0]]]);
-  assert.equal(r.d1, 9 + 1 + 1 + 2 + 2);
+  assert.equal(r.d1, IDLE_D1 + 9 + 1 + 1 + 2 + 2);
   for (const id of ids.slice(1)) {
     assert.deepEqual([s.row(id).state, s.row(id).lease_until, s.row(id).attempts], ["planlandi", null, 0]);
     assert.deepEqual(s.lastEvent(id), { from_state: "yayinlaniyor", to_state: "planlandi", note: "deadline", actor: null });
@@ -3097,4 +3097,70 @@ test("F18-15 düzenleme: platform_opts null beyanı silmez (TikTok + YouTube), i
   const r2 = await t.s.call("PUT", `/publish/jobs/${id2}`, { token: t.u.token, body: { platform_opts: null } });
   const sonra = t.s.row(id2).platform_opts;
   assert.equal(sonra == null || JSON.parse(sonra).ai_uretim === undefined, true, `${once} → ${sonra} ${r2.status}`);
+});
+
+// ---- cron5: boşta yoklaması (*/5 cron CPU'su: bağlama çağrısı sayısı) ----
+test("cron5 boşta yoklaması: kuyruk boşken tur tek ifade (hazırlık, plan düşüşü, kira yok); taslak/onay bekleyen iş boş sayılır; planlandi, yayinlaniyor ve 90 günlük gövde adayı bugünkü yolu açar", async () => {
+  const s = setup();
+  const u = s.user("bos@x.co");
+  await s.connect(u, "linkedin", "ext-bos");
+  const sayac = () => ({ p: s.n.prepare, b: s.n.batch, sql: s.n.sql.length });
+  const tur = async () => { const a = sayac(); const r = await s.tick(fakeProvider(() => LI_OK())); return { r, prepare: s.n.prepare - a.p, batch: s.n.batch - a.b, sql: s.n.sql.slice(a.sql) }; };
+  // 1) hiç iş yok
+  let t = await tur();
+  assert.deepEqual(t.r, { leased: 0, done: [], released: 0, sub: 0, d1: IDLE_D1, idle: true });
+  assert.deepEqual([t.prepare, t.batch, t.sql], [1, 0, [IDLE_SQL]], "yalnız yoklama");
+  // 2) taslak ve onay bekleyen iş: hazırlık ifadeleri bunlara dokunmaz → yine boş
+  const taslak = await s.job(u, "linkedin", { approve: false });
+  const bekleyen = await s.job(u, "linkedin", { approve: false });
+  ok(await s.call("POST", `/publish/jobs/${bekleyen}/submit`, { token: u.token }));
+  t = await tur();
+  assert.equal(t.r.idle, true);
+  assert.deepEqual([s.row(taslak).state, s.row(bekleyen).state], ["taslak", "onay_bekliyor"]);
+  // 3) planlandi iş: bugünkü yol (hazırlık batch'i + plan düşüşü + kira), yayınlanır
+  const id = await s.job(u, "linkedin");
+  t = await tur();
+  assert.equal(t.r.idle, undefined);
+  assert.deepEqual(t.r.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.equal(t.r.d1, IDLE_D1 + 13);
+  assert.equal(t.sql[0], IDLE_SQL, "önce yoklama");
+  assert.equal(t.batch, 3, "hazırlık + plan düşüşü + sonuç batch'i");
+  // 4) yalnız yayınlanmış iş, gövdesi 90 günden eski: boşaltma adayı → bugünkü yol gövdeyi boşaltır; sonraki tur yine boş
+  s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-91 days') WHERE id = ?").run(id);
+  t = await tur();
+  assert.equal(t.r.idle, undefined);
+  assert.equal(s.row(id).body, "");
+  t = await tur();
+  assert.equal(t.r.idle, true);
+  // 5) kirası dolmuş yayinlaniyor iş (yarıda kalmış tur): bugünkü yol kontrol'e alır
+  const id2 = await s.job(u, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '-1 minutes') WHERE id = ?").run(id2);
+  t = await tur();
+  assert.equal(t.r.idle, undefined);
+  assert.equal(s.row(id2).state, "kontrol");
+});
+
+test("cron5 boşta yoklaması: yoklama koşulu hazırlık, plan düşüşü ve kira ifadelerinin üst kümesi (her ifade planlandi/yayinlaniyor ya da 90 günlük yayinlandi/iptal satırına dokunur); satır okunamazsa bugünkü yol", async () => {
+  const src = read("./publish.js");
+  const prep = src.slice(src.indexOf("const prepBatch = DB => ["), src.indexOf("// Plan düşüşü (HTTP plan kapısının"));
+  const ifadeler = prep.split("DB.prepare(").slice(1);
+  assert.equal(ifadeler.length, 7);
+  for (const q of ifadeler) assert.match(q, /\$\{EXPIRED\}|\$\{STALE\}|\$\{CHANGED\}|state IN \('yayinlandi', 'iptal'\) AND body <> '' AND updated_at <= datetime\('now', '-90 days'\)/);
+  assert.match(src, /const EXPIRED = "state = 'yayinlaniyor' AND/);
+  assert.match(src, /const STALE = `state = 'planlandi' AND/);
+  assert.match(src, /const CHANGED = `state = 'planlandi' AND/);
+  assert.match(src, /const PLAN_DROP = `state = 'planlandi' AND/);
+  assert.match(src, /export const LEASE_SQL = `UPDATE publish_jobs SET state = 'yayinlaniyor'[^`]*\nWHERE state = 'planlandi' AND/);
+  assert.match(IDLE_SQL, /state IN \('planlandi', 'yayinlaniyor'\)\) AS a/);
+  assert.match(IDLE_SQL, /state IN \('yayinlandi', 'iptal'\) AND body <> '' AND updated_at <= datetime\('now', '-90 days'\)\) AS b/);
+  // Yoklama satırı beklenmedik biçimde (sahte D1 null döner): bugünkü yol çalışır, iş yayınlanır
+  const s = setup();
+  const u = s.user("bicim@x.co");
+  await s.connect(u, "linkedin", "ext-bicim");
+  const id = await s.job(u, "linkedin");
+  const env = { ...s.env, DB: { ...s.env.DB, prepare: sql => (sql === IDLE_SQL ? { first: async () => null } : s.env.DB.prepare(sql)) } };
+  const r = await s.tick(fakeProvider(() => LI_OK()), {}, env);
+  assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+  // bütçe: 1 + 9 + 1 + 6×6 + 2 ≤ 50 (MAX_PER_RUN 6)
+  assert.ok(IDLE_D1 + 9 + 1 + 6 * 6 + 2 <= 50);
 });

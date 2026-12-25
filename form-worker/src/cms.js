@@ -812,6 +812,19 @@ async function oauthFinish(c) {
 // bütçe yetmezse adım bir sonraki tike kalır. Her adım kendi kirası (lease_until) ile tekrar/eşzamanlılığa dayanıklı.
 const LEASE_MS = 4 * 60 * 1000, PURGE_DAYS = 90, PURGE_BATCH = 200;
 const PUSH_PER_TICK = 2, SCHEDULE_PER_TICK = 2, PRODUCE_PER_TICK = 1, CANCEL_PER_TICK = 2;
+// Boşta yoklaması (cron5, 25.12: */5 cron CPU'su 7 → 9 ms, ücretsiz plan sınırı 10 ms). CPU'yu bağlama çağrısı sayısı belirliyor (yerel
+// workerd: D1 çağrısı başına ≈ 0,4–0,7 ms, JS ≈ 0,02 ms); boş tikte temizlik, iptal, gönderim, zamanlama ve üretim 5 çağrıydı. Tek ifade hangi
+// adımın adayı olduğunu söyler: g/u = o durumda yazı var mı (temizlik g; iptal ve üretim u), h = gönderilebilir sitedeki hazır yazı
+// (PUSH_SITE, gönderim sorgusuyla aynı koşul), s = vakti gelmiş (önden hazırlık dahil) aktif site. Hepsi adım sorgularının üst kümesi;
+// aday yoksa o adımın sorgusu atlanır. Satır okunamazsa (beklenmeyen biçim, geçici hata) bütün adımlar bugünkü gibi çalışır.
+const PUSH_SITE = "(s.state = 'aktif' OR (p.send_now = 1 AND s.state IN ('duraklatildi', 'hata')))";
+export const CMS_IDLE_SQL = `SELECT EXISTS (SELECT 1 FROM cms_posts WHERE state = 'gonderiliyor') AS g,
+  EXISTS (SELECT 1 FROM cms_posts WHERE state = 'uretiliyor') AS u,
+  EXISTS (SELECT 1 FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.state = 'hazir' AND ${PUSH_SITE}) AS h,
+  EXISTS (SELECT 1 FROM cms_sites WHERE state = 'aktif' AND next_run_at IS NOT NULL AND next_run_at <= ?) AS s`;
+// Yoklama yalnız bütçe bol iken (boş yayın turunda cmsTick ≈ 49 D1 alır): yoğun turda (yayın ≥ 21 D1 harcadı) kazancı yok, üstelik dar
+// bütçede yoklamanın 1 ifadesi temizlik/iptal/gönderim adımlarından birini sonraki tike itebilir (cron5 inceleme 4) → bugünkü yol
+export const CMS_IDLE_MIN_D1 = 30;
 const PUSH_MAX = 5, PRODUCE_MAX = 3; // publish.js MAX_ATTEMPTS ile aynı gönderim tavanı; üretim (LLM) 3 deneme
 const TOPIC_MAX = 300, GOAL_MAX = 1500, AVOID_TITLES = 20, EXCERPT_MAX = 160;
 const RETRYABLE = new Set(["rate", "server", "timeout", "network"]);
@@ -984,8 +997,19 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
     }
   });
 
+  // 0) boşta yoklaması (CMS_IDLE_SQL, 1 ifade): adayı olmayan adım atlanır. Tablolar yoksa bugünkü gibi sessizce çıkılır.
+  // Bütçe CMS_IDLE_MIN_D1'in altındaysa (yayın bu turda ağır iş yaptı) yoklama yok, bugünkü yol: dar bütçede 1 ifade bir adımı ertelemesin
+  let idle = null;
+  if (B.d1 >= CMS_IDLE_MIN_D1 && !(await step("idle", async () => {
+    if (!take(1)) return;
+    idle = await db.prepare(CMS_IDLE_SQL).bind(sqlTime(now() + leadMs(env))).first();
+  }))) return out;
+  // Atlanan adım, boş sorgusunun bugün düştüğü payı yine düşer (take, sorgusuz): bütçe akışı ve öteki adımların sırası aynı kalır
+  const aday = k => !idle || Number(idle[k]) !== 0;
+
   // 1) temizlik: kirası dolmuş gönderim → sonucu bilinmiyor (körlemesine tekrar çift yazı olur; kullanıcı "yeniden dene" ile seçer)
-  if (!(await step("stale", async () => {
+  if (!aday("g")) take(1);
+  else if (!(await step("stale", async () => {
     if (!take(1)) return;
     const { results } = await db.prepare(
       `UPDATE cms_posts SET state = 'basarisiz', last_error = 'unknown_result', lease_until = NULL, updated_at = datetime('now') WHERE state = 'gonderiliyor' AND lease_until < ?
@@ -995,7 +1019,8 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
     for (const p of results || []) note({ kind: "push_err", post_id: p.id, user_id: p.user_id, site_id: p.cms_site_id, title: p.title, err: "unknown_result" });
   }))) return out;
   // kaldırılmış sitenin üretim bekleyen (kotası düşülmüş) yazıları: iade + iptal
-  await step("cancel", async () => {
+  if (!aday("u")) take(1);
+  else await step("cancel", async () => {
     if (!take(1)) return;
     const { results } = await db.prepare(
       "SELECT p.id, p.user_id, p.cms_site_id, p.slot, p.month, p.day FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.state = 'uretiliyor' AND s.state = 'kaldirildi' LIMIT ?",
@@ -1010,6 +1035,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
 
   // 2) gönderim: 'hazir' + site aktif (ya da elle istenmiş: send_now + site duraklatılmış/hata); kira + attempts önce yazılır
   for (let i = 0; i < PUSH_PER_TICK; i++) {
+    if (!aday("h")) { take(5, 8); break; }
     let more = false;
     await step("push", async () => {
       if (!take(5, 8)) return;
@@ -1017,7 +1043,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
       const p = await db.prepare(
         `UPDATE cms_posts SET state = 'gonderiliyor', lease_until = ?, attempts = attempts + 1, updated_at = datetime('now')
          WHERE id = (SELECT p.id FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id
-                     WHERE p.state = 'hazir' AND (p.next_try_at IS NULL OR p.next_try_at <= ?) AND (s.state = 'aktif' OR (p.send_now = 1 AND s.state IN ('duraklatildi', 'hata'))) ORDER BY p.next_try_at LIMIT 1)
+                     WHERE p.state = 'hazir' AND (p.next_try_at IS NULL OR p.next_try_at <= ?) AND ${PUSH_SITE} ORDER BY p.next_try_at LIMIT 1)
            AND state = 'hazir' RETURNING *`,
       ).bind(lease(), t).first();
       if (!p) return;
@@ -1075,6 +1101,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
 
   // 3) zamanlama: vakti gelen aktif site → kota (aylık lb + günlük u) → 'uretiliyor' (charged=1) ya da 'kota' satırı; next_run_at ilerler
   for (let i = 0; i < SCHEDULE_PER_TICK; i++) {
+    if (!aday("s")) { take(9); break; }
     let more = false;
     await step("schedule", async () => {
       if (!take(9)) return;
@@ -1134,6 +1161,8 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
 
   // 4) üretim: 'uretiliyor' (zamanlanmış ya da elle; kota önden düşülmüş) → LLM → isteğe bağlı Pexels kapak → 'hazir'
   for (let i = 0; i < PRODUCE_PER_TICK; i++) {
+    // zamanlama bu tikte yazı açtıysa üretim adayı var (yoklama ondan önceydi): bugünkü gibi aynı tikte üretilir
+    if (!aday("u") && !out.scheduled) { take(11, 3); break; }
     await step("produce", async () => {
       if (!take(11, 3)) return; // en kötü yol 11 sorgu: kira + site + ses + kullanıcı + başlıklar + kaydet + refundBatch (elle tetikte 5 deyim)
       const t = T();
