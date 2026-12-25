@@ -112,7 +112,7 @@ for (const dil of ['tr', 'en']) {
       'panel.css': v('/assets/panel.css'), 'panel.js': v('/assets/panel.js'), 'tokens.css': v('/assets/tokens.css'), 'boot.css': v('/assets/boot.css'),
       'theme.js': v('/assets/theme.js'), 'hak-cip.js': v('/assets/hak-cip.js'),
     }, {
-      'rakip-radar.css': 'f7', 'rakip-radar.js': 'f8', 'smc-hesap.js': 'f74', 'ust-hesap.js': 'f28', 'studyo.css': 'f36', 'studyo-hesap.css': 'f19',
+      'rakip-radar.css': 'f7', 'rakip-radar.js': 'f8', 'smc-hesap.js': 'f74', 'ust-hesap.js': 'f28', 'studyo.css': 'f38', 'studyo-hesap.css': 'f19',
       'panel.css': 'f18', 'panel.js': 'f20', 'tokens.css': 'f19', 'boot.css': 'f5', 'theme.js': 'f20', 'hak-cip.js': 'f29',
     });
     assert.ok(!/cms\.(css|js)|studyo-blog\.css/.test(H), 'cms/studyo-blog yüklenmemeli');
@@ -170,7 +170,7 @@ test('benzerKonu: ≤300 karakter, TR/EN önek, denetim karakterleri temizlenir'
 function alBaglam(kind, depo) {
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
   const c = { EN: false, KONU_MAX, String, Math, JSON, isFinite, Date, sessionStorage: ss, cfg: { kind }, konu: { value: '' }, konuSay: null,
-    aktarildi: false, sayacYaz() {}, benzerNot() { c.not = true }, T: (a) => a, uygulandi: 0 };
+    aktarildi: false, sayacYaz() {}, konuSayacYaz() {}, benzerNot() { c.not = true }, T: (a) => a, uygulandi: 0 };
   c.cfg.benzerUygula = () => { c.uygulandi++ };
   vm.createContext(c);
   const varSatir = KABUK.match(/^var BENZER_TUR=.*$/m);

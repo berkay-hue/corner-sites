@@ -77,7 +77,7 @@ test('A1-1 işaretleme: konu alanının sonunda "Hazır konuyla dene" grubu, 3 .
 });
 
 test('A1-1 davranış: kabuğun [data-konu] işleyicisi (belge geneli) form çiplerini de bağlar: konuyu yazar, sayacı günceller, hatayı siler, odağı konuya verir (kabuk aynen)', () => {
-  assert.match(KABUK, /\$\$\('\[data-konu\]'\)\.forEach\(function\(b\)\{b\.addEventListener\('click',function\(\)\{konu\.value=b\.getAttribute\('data-konu'\);sayacYaz\(konu,konuSay,KONU_MAX\);alanHata\(konu,konuHataEl,''\);konu\.focus\(\);/);
+  assert.match(KABUK, /\$\$\('\[data-konu\]'\)\.forEach\(function\(b\)\{b\.addEventListener\('click',function\(\)\{konu\.value=b\.getAttribute\('data-konu'\);konuSayacYaz\(\);alanHata\(konu,konuHataEl,''\);konu\.focus\(\);/);
   for (const [ad, s] of SAYFA) for (const k of bosListe(s)) assert.ok(k.length <= 300, ad + ': hazır konu KONU_MAX içinde');
 });
 

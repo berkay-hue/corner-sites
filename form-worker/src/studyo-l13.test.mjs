@@ -385,7 +385,7 @@ test("inceleme #2 CSS: LinkedIn ≤1023 plan uyarısı görünürken birincil ya
   assert.ok(css.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:sticky;'));
 });
 
-test("?v: studyo-kabuk.js f36 ve studyo-kurgu.js f26 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f38 ve studyo-kurgu.js f26 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -393,7 +393,7 @@ test("?v: studyo-kabuk.js f36 ve studyo-kurgu.js f26 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f36", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f38", p);
     for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f26", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }
