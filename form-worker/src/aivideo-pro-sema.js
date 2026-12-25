@@ -7,6 +7,7 @@
 
 import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { fold } from "./gen-prompt.js";
+import { rakamDenetle } from "./aivideo-pro-olgu.js";
 
 export const PRO_SEMA_SURUM = "pro1";
 // Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta. vpux31a: "konu" (konu odaklı, oyunsuz)
@@ -290,6 +291,9 @@ function yasakDenetle(h, obj, kat) {
 // kurallarından sonra, onlarla birlikte raporlanır). Verilmezse ya da boşsa kural yok (metin düzeltme ve eski çağrılar).
 // opt.kanca (vpux32b): sunucunun bu iş için seçtiği kanca adayları (girdi.kanca_aday); proje kanca_tur'u bunların dışındaysa kanca_aday_disi.
 // Verilmezse yalnız kimlik (enum) denetlenir.
+// opt.rakam (vpux32c, Berkay 25.12 D1): { istem, not?, olgular?, sure_sn? } — konu biçiminde başlık, sahne metinleri ve kapanıştaki oran/rakam
+// istemde, revize notunda, araştırma olgularında ya da yapısal sayılarda (1…madde sayısı, süre) olmalı; değilse uydurma_oran / uydurma_rakam
+// (aivideo-pro-olgu.js). Verilmezse kural yok (metin düzeltme: kullanıcının kendi metni; eski çağrılar).
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -400,6 +404,7 @@ export function proDenetle(obj, opt = {}) {
   if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
   brifDenetle(h, obj);
   kancaDenetle(h, obj, opt.kanca);
+  rakamDenetle(h, obj, opt.rakam);
   const kat = yasakKatla(opt.yasak);
   if (kat.length) yasakDenetle(h, obj, kat);
   return sonuc();

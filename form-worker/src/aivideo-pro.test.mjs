@@ -134,7 +134,8 @@ async function call(db, body, { who = "B", env = {}, f = HATA_YOK, path = "/gen/
 }
 const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
 // vpux32b: tohum ve ondan türeyen kanca_aday satırı iş başına değişir; mesaj karşılaştırmaları ikisini birlikte atar
-const TOHUM_SATIR = /- tohum: \d+(?:\n- kanca_aday: [^\n]*)?/;
+// vpux32c: tohumun altında sırayla kanca_aday, istemdeki_rakamlar (konu / oto-konu), kapanis_notu (finans/sağlık/hukuk) satırları
+const TOHUM_SATIR = /- tohum: \d+(?:\n- kanca_aday: [^\n]*)?(?:\n- istemdeki_rakamlar: [^\n]*)?(?:\n- kapanis_notu: [^\n]*)?/;
 const kullanim = db => db.prepare("SELECT * FROM llm_usage WHERE feature = ?").all(PRO_OZELLIK).map(r => ({ ...r }));
 
 // ---- kapı ----
@@ -679,7 +680,8 @@ test("vpux31a uç: oto'da konu projesi denetimden geçer, iş sahneye geçer, ka
   db = freshDb();
   const kotu = konuProje(); kotu.baslik = "1–6 arası bir kart seç: Day trader'ın gününü değiştirecek alışkanlık";
   r = await call(db, GOVDE, { f: sahteFetch(akis(kotu)).f });
-  assert.deepEqual(r.body.denetim.hatalar.map(h => h.kod), ["oyun_kalibi"]);
+  // vpux32c: "1–6" kancadaki 6 da kaynaksız rakam (4 madde; sıra bağlamı değil)
+  assert.deepEqual(r.body.denetim.hatalar.map(h => h.kod), ["oyun_kalibi", "uydurma_rakam"]);
   is = db.prepare("SELECT durum, taslak_neden FROM aivideo_pro_is").get();
   assert.deepEqual({ ...is }, { durum: "taslak", taslak_neden: "denetim" });
 });
@@ -1014,7 +1016,7 @@ test("vpux220 uç: niyet cevapları yönetmen kullanıcı mesajında ayrı blokt
   assert.equal(r.status, 200);
   const m = s.istekler[0].body.messages[0].content, m0 = s0.istekler[0].body.messages[0].content;
   assert.deepEqual(s.istekler[0].body.system, s0.istekler[0].body.system, "sistem bloğu bayt bayt aynı");
-  assert.match(m, /- tohum: \d+\n- kanca_aday: [^\n]*\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
+  assert.match(m, /- tohum: \d+\n- kanca_aday: [^\n]*\n- istemdeki_rakamlar: [^\n]*\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
   assert.equal(m0.includes("netleştirme"), false, "cevapsız istek eskisi gibi");
   assert.equal(m.replace(TOHUM_SATIR, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle [^\n]*\n\n/, ""), m0.replace(TOHUM_SATIR, ""));
   const k = db.prepare("SELECT is_id, girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
@@ -1283,7 +1285,7 @@ test("vpux32b uç: yeni işte kanca adayları tohumdan (kancaAday) — kullanıc
   assert.deepEqual(kancaSatir(s.istekler[0]), aday);
   assert.ok(aday.every(x => ["liste", "tek_degisiklik", "kimlik", "senaryo"].includes(x)), aday.join());
   const m = mesajMetni(s.istekler[0]);
-  assert.match(m, new RegExp(`- tohum: ${tohum}\\n- kanca_aday: ${aday.join(", ")} \\(birini seç; kanca_tur'a yaz\\)\\n\\n`));
+  assert.match(m, new RegExp(`- tohum: ${tohum}\\n- kanca_aday: ${aday.join(", ")} \\(birini seç; kanca_tur'a yaz\\)\\n- istemdeki_rakamlar: yok [^\\n]*\\n- kapanis_notu: Yatırım tavsiyesi değildir\\. [^\\n]*\\n\\n`));
   const b = s.istekler[0].body;
   assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 4), ["sema", "brif", "kanca_tur", "bicim"]);
   assert.ok(b.system[0].text.includes("# 7. Kanca kütüphanesi"));
