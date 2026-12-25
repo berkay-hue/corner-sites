@@ -1008,6 +1008,9 @@ function aktarimNot(m,giris,ek){var n=$('#aktarim-not');if(!n)return;n.textConte
   if(ek&&ek.href){var l=el('a',null,ek.metin);l.href=ek.href;n.appendChild(d.createTextNode(' '));n.appendChild(l)}
   if(ek&&ek.kod){n.appendChild(d.createTextNode(' '));n.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+ek.kod))}
   n.hidden=false}
+/* gkux6 (DG-A4-1 notu): Geçmiş'ten açma notu ekran okuyucuya da bir kez söylenir (#durum; not canlı bölge değil, hidden→görünür geçişi
+   güvenilir okunmaz). Başka araç ve "açılamadı" yolları durum()'u zaten kendileri çağırır (gkux1 inceleme #6) */
+function aktarimDuyur(m,giris){aktarimNot(m,giris);durum(m)}
 function geriYukle(){if(!sonAcik()||!form)return;var id=urlTaslak();if(id){taslakAc(id);return}
   if(aktarildi||D.view==='duvar'||D.kartVar||D.mesgul)return;var k=sonOku();if(k)sonUygula(k,new Date(k.ts).toISOString())}
 /* sessiz: duyuruyu çağıran yapar (Geri al bildirimi kendi canlı bölgesidir, O5; yerel kopya yedeğinde kendi metni) */
@@ -1081,7 +1084,7 @@ function gecmisGeriAl(y){var ck=window.ck;if(!ck||typeof ck.toast!=='function')r
     if(ok){formAyar(y.q);baslikOdak()}}});return true}
 /* zorla: sayfa modülü (blog bekleyen yoklaması) eski geri getirilmiş sonucun yerine yeni taslağı açar */
 function taslakAc(id,zorla){
-  if(!oturumJeton()){aktarimNot(T('Geçmiş’teki taslağı açmak için giriş yap.','Sign in to open the draft from your History.'),true);return}
+  if(!oturumJeton()){aktarimDuyur(T('Geçmiş’teki taslağı açmak için giriş yap.','Sign in to open the draft from your History.'),true);return}
   al('/app/drafts/'+id,12000).then(function(j){
     if(D.mesgul||(D.kartVar&&!zorla))return;var x=j&&j.draft;if(!x||typeof x.body!=='string'){taslakAcilamadi(id,null,'format');return}
     var dr=null;if(typeof cfg.taslakCevir==='function'){try{dr=cfg.taslakCevir(x)}catch(e){dr=null}}
@@ -1095,10 +1098,10 @@ function taslakAc(id,zorla){
     var y=zorla?null:sonOku(),eski=y&&y.ts>ts&&sonFarkli(y,k)&&window.ck&&typeof window.ck.toast==='function'?y:null;
     gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}
   },function(h){var c=h&&h.kod;
-    if(c==='auth'||c==='login_required'||c==='invalid'){oturumSina();aktarimNot(T('Oturumun kapanmış; taslağı açmak için yeniden giriş yap.','Your session has ended; sign in again to open the draft.'),true);return}
+    if(c==='auth'||c==='login_required'||c==='invalid'){oturumSina();aktarimDuyur(T('Oturumun kapanmış; taslağı açmak için yeniden giriş yap.','Your session has ended; sign in again to open the draft.'),true);return}
     if(sonYedek(id))return;
-    if(c==='not_found')aktarimNot(T('Taslak bulunamadı ya da 3 günlük saklama süresi doldu.','The draft wasn’t found, or its 3-day storage has ended.'));
-    else aktarimNot(T('Taslak şu an açılamadı; biraz sonra sayfayı yenile.','The draft couldn’t be opened right now; refresh the page in a moment.'))});
+    if(c==='not_found')aktarimDuyur(T('Taslak bulunamadı ya da 3 günlük saklama süresi doldu.','The draft wasn’t found, or its 3-day storage has ended.'));
+    else aktarimDuyur(T('Taslak şu an açılamadı; biraz sonra sayfayı yenile.','The draft couldn’t be opened right now; refresh the page in a moment.'))});
 }
 function medyaYerel(id){return jsonOku('studyo-medya-'+id)}
 function medyaYerelYaz(id,m){if(m==null)depo('studyo-medya-'+id,null);else try{localStorage.setItem('studyo-medya-'+id,JSON.stringify(m))}catch(e){}}

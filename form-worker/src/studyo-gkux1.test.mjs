@@ -148,7 +148,7 @@ function kabukOrtam({ kind = "carousel", mod = "gorsel", en = false, toast = tru
     sonUygula: (k, tarih, sessiz, notMetin) => { kayit.uygula.push({ k: JSON.parse(JSON.stringify(k)), sessiz: !!sessiz, not: notMetin || "" }); D.sonKayit = k; D.kartVar = true; D.view = "sonuc"; return true; },
   };
   const kod = ["function el(", "function depo(", "function dilAl(", "var SON_GUN=", "function sonAnah(", "function jsonOku(", "function sonAcik(", "function sonMedya(",
-    "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
+    "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "function aktarimDuyur(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
     "function taslakAcilamadi(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={taslakAc:taslakAc,taslakArac:taslakArac,ARAC:ARAC,gecBekBitir:gecBekBitir};", ctx);
@@ -386,14 +386,14 @@ test("kaynak: gkux1 bölümlerinde satır içi stil, HTML dizesi ve innerHTML yo
   assert.ok(/taslakCevir:taslakCevir/.test(MEDYA));
 });
 
-test("?v: studyo-kabuk.js f38 her stüdyo HTML'sinde (TR + en/), studyo-medya.js ap13 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f39 her stüdyo HTML'sinde (TR + en/), studyo-medya.js ap13 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { kabuk: 0, medya: 0 }, medyaSayfa = [];
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f38", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f39", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap13", p); say.medya++; medyaSayfa.push(p); }
   }
   assert.deepEqual(say, { kabuk: 20, medya: 4 });

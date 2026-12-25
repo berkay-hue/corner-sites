@@ -107,7 +107,7 @@ test("2a) örnek şeridi: konu alanının hemen altında 3 data-konu düğmesi, 
   for (const [ad, h] of SAYFA) {
     const i = h.indexOf('<div class="gs-ornek-serit" role="group" aria-labelledby="gs-ornek-ad">');
     assert.ok(i > 0, ad + ": şerit var");
-    assert.ok(h.lastIndexOf('<p class="not" id="aktarim-not" hidden></p>', i) > h.indexOf('id="konu"'), ad + ": konu alanından sonra");
+    assert.ok(h.lastIndexOf('<p class="ck-uyari ck-uyari--bilgi" id="aktarim-not" hidden></p>', i) > h.indexOf('id="konu"'), ad + ": konu alanından sonra");
     assert.ok(i < h.indexOf('<fieldset class="cipler">'), ad + ": slayt sayısından önce");
     const s = h.slice(i, h.indexOf("</div>\n        </div>", i));
     const dug = [...s.matchAll(/<button type="button" class="btn btn-cizgi btn-kucuk" data-konu="([^"]+)">[^<]+<\/button>/g)].map((x) => x[1]);
@@ -131,8 +131,11 @@ test("2b) şerit CSS: yalnız <1024 ilk ekranda, yatay kaydırma, 44 px; tuvalde
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik #d-bos>.st-ornekler{display:none}"));
 });
 
-test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sırası)", () => {
-  assert.ok(!/(^|[;{\s])order\s*:/.test(GC), "order kalmadı");
+test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sırası); tek istisna gkux6 hata/duvar kartı (O8)", () => {
+  /* gkux6: <1024'te görünür #d-hata / #d-duvar kartı formun üstüne çıkar; başka order kuralı yok */
+  const ist = "body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}";
+  assert.ok(GC.includes(ist), "gkux6 istisnası");
+  assert.ok(!/(^|[;{\s])order\s*:/.test(GC.replace(ist, "")), "order kalmadı");
   for (const s of ["main#icerik #d-bos>h2{max-width:20ch;", "main#icerik #d-bos>p{max-width:46ch;", "main#icerik #d-bos>.st-ornekler{width:100%;", "main#icerik #d-bos>.kr-ornek{position:relative;"]) assert.ok(GC.includes("body[data-studyo=gorsel] " + s), s);
 });
 
@@ -164,6 +167,6 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
 test("?v: studyo-gorsel.css f17 her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f18">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f19">'), ad);
   }
 });

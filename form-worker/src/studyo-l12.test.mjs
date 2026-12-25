@@ -138,9 +138,10 @@ test("B9-1: deneme ve demo duvarı — 'Planları karşılaştır' birincil, dö
   s.ctx.duvarGoster("demo", false);
   assert.deepEqual(s.hucreler(), [["Deneme", "4 LinkedIn+blog, 1 video+görsel"], ["Deneme bitişi", "28 Aralık 2026"]]);
   assert.deepEqual(s.eylemler().map((x) => [x.metin, x.birincil]), [["Planları karşılaştır", true]]);
-  // "Teklif al" (data-teklif) her Stüdyo sayfasında btn-cizgi: amber almaz
+  // "Teklif al" (data-teklif) her Stüdyo sayfasında btn-cizgi: duvarın eylemi varken amber almaz. gkux6: Görsel'de data-birincil-yedek
+  // (panel.js sırasında [data-birincil]'den sonra): yalnız eylemsiz duvarda (kapasite, günlük sınır) tek birincil olur
   for (const f of ["index.html", "en/index.html", "blog.html", "gorsel.html", "video.html", "instagram-aciklama-uretici.html", "reels-kanca-uretici.html"])
-    assert.match(oku(f), /<button type="button" class="btn btn-cizgi" data-teklif="limit">/, f);
+    assert.match(oku(f), f === "gorsel.html" ? /<button type="button" class="btn btn-cizgi" data-teklif="limit" data-birincil-yedek>/ : /<button type="button" class="btn btn-cizgi" data-teklif="limit">/, f);
 });
 
 test("B9-2: 'Sınır' hücresi hiçbir duvarda yok; günlük duvarlarda Yenilenme + Senden istenen kalır; eylemsiz duvarda satır gizli", () => {
@@ -334,7 +335,7 @@ test("inceleme #4: zorunlu renklerde kilitli üret metni ve kenarı GrayText (st
   assert.ok(css.slice(son).includes('.st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){color:GrayText;border-color:GrayText}'));
 });
 
-test("?v: studyo-kabuk.js f38 ve hak-cip.js f25 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f39 ve hak-cip.js f25 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -342,7 +343,7 @@ test("?v: studyo-kabuk.js f38 ve hak-cip.js f25 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f38", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f39", p);
     for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f29", p);
     say.kabuk += k.length; say.hak += c.length;
   }

@@ -169,9 +169,18 @@ body[data-studyo=gorsel] main#icerik #d-hata{max-width:480px;gap:var(--s2b);padd
 body[data-studyo=gorsel] #d-hata .st-hata-alt{justify-content:flex-start;align-items:center}
 body[data-studyo=gorsel] main#icerik #d-duvar{max-width:760px;gap:var(--s3);padding:var(--s6);border-radius:var(--ck-r-lg)}
 body[data-studyo=gorsel] main#icerik #d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
-body[data-studyo=gorsel] #d-duvar .cikis{border:1px solid var(--line);background:var(--yuzey-2);box-shadow:none}
+/* gkux6 (AK-A6-2, GR-A6-3): duvarın çıkışları (Ekipten teklif al, bekleme listesi) kart içinde kart değil: çerçevesiz, üst çizgiyle ayrılan bölüm.
+   Metin ve fiyat aynen; "Teklif al" data-birincil-yedek (H): eylemsiz duvarlarda (girişliyken kapasite, genel kapasite, günlük sınır) sayfanın tek
+   birincili olur, duvarın kendi eylemi ([data-birincil] Planları karşılaştır) varken panel.js sırası onu seçer */
+body[data-studyo=gorsel] #d-duvar .cikis{padding:var(--s3) 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 @container kr (min-width:680px){
   body[data-studyo=gorsel] main#icerik #d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+}
+/* gkux6 (AK-A6-1, AK-A1-6, GR-A6-2): <1024 ilk ekranda hata ya da duvar kartı formun üstüne çıkar (konu alanının üstü); O8'in tek bilinçli istisnası.
+   DOM sırası aynı (odak kabukta kart başlığına gider); formun yapışkan bandı ("Karusel yaz") yerinde kalır. Plan bilgisi alınamadı uyarısı zaten
+   bantta, pasif düğmenin hemen üstünde (kotaUyariKur). */
+@media (max-width:1023px){
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}
 }
 @media (max-width:768px){
   body[data-studyo=gorsel] main#icerik #d-hata,
@@ -346,3 +355,11 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-ac{display:inl
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-gonder{flex:1 1 100%}
 }
 /* gkux4 GR-A3-2 / GR-A5-3 (O3): Yayınla düğmesine sayfa amberi yok; dolguyu ve pasif görünümü panel.js birincil seçimi + panel.css / studyo.css verir */
+
+/* ---------- 5) gkux6 ---------- */
+/* DG-A4-1 notu: #aktarim-not kit bilgi uyarısı (ck-uyari ck-uyari--bilgi, H). İçerik kabukta düz metin + bağlantı + ck-durum__kod olarak yazılır:
+   satır akışı için blok; Rakip Radarı notu (.st-benzer) kendi esnek düzeninde kalır. Duyuru kabuktan tek kez (#durum). */
+body[data-studyo=gorsel] #aktarim-not.ck-uyari{margin:0;overflow-wrap:anywhere}
+body[data-studyo=gorsel] #aktarim-not.ck-uyari:not(.st-benzer){display:block}
+/* GR-A3-6: sonuçta yapışkan brif (kompakt) odakla gelinen öğeyi örtmez: kaydırma payı üst çubuk + brif yüksekliği (--brif-h, kabuk ResizeObserver) */
+:root:has(>body[data-studyo=gorsel][data-kip=kompakt]){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}

@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f38">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/studyo-kurgu.css?v=f4">
-<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f18">
+<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f19">
 </head>
 <body data-studyo="gorsel">
 <script src="/assets/panel.js?v=f20" async></script>
@@ -67,7 +67,7 @@
           <textarea class="st-girdi st-konu" id="konu" name="topic" maxlength="350" rows="4" required placeholder="Örn. İlk kez ev alacaklar için 7 adımlık kontrol listesi" aria-describedby="konu-sayac konu-hata"></textarea>
           <div class="st-alt"><p class="ipucu">Liste, adım adım rehber ya da karşılaştırma iyi çalışır.</p><span class="sayac" id="konu-sayac">0 / 300</span></div>
           <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
-          <p class="not" id="aktarim-not" hidden></p>
+          <p class="ck-uyari ck-uyari--bilgi" id="aktarim-not" hidden></p>
         </div>
         <div class="gs-ornek-serit" role="group" aria-labelledby="gs-ornek-ad">
           <p class="gs-ornek-ad" id="gs-ornek-ad">Örnek konular</p>
@@ -182,7 +182,7 @@
           <h2 id="hata-baslik" tabindex="-1"></h2>
           <p id="hata-metin"></p>
           <p class="ipucu" id="hata-hak"></p>
-          <div class="st-hata-alt"><button type="button" class="btn btn-ana" id="hata-tekrar">Tekrar dene</button><p class="st-kod" id="hata-kod"></p></div>
+          <div class="st-hata-alt"><button type="button" class="btn btn-cizgi" id="hata-tekrar">Tekrar dene</button><p class="st-kod" id="hata-kod"></p></div>
         </div>
         <div class="st-yuzey st-durum-k" id="d-duvar" hidden>
           <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
@@ -236,7 +236,7 @@
         <section class="cikis sheet" aria-labelledby="c-biz">
           <h3 class="cikis-baslik" id="c-biz" tabindex="-1">Ekipten teklif al</h3>
           <p>Strateji, görsel üretim ve hesap yönetimi Social Media Corner ekibinde. E-postanı bırak, markana göre teklif hazırlayalım.</p>
-          <p><button type="button" class="btn btn-cizgi" data-teklif="limit">Teklif al</button></p>
+          <p><button type="button" class="btn btn-cizgi" data-teklif="limit" data-birincil-yedek>Teklif al</button></p>
         </section>
           </div>
         </div>
@@ -387,7 +387,7 @@
 <script src="/assets/smc-ses-hazir.js?v=ap9" defer></script>
 <script src="/assets/smc-ses.js?v=f11" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
-<script src="/assets/studyo-kabuk.js?v=f38" defer></script>
+<script src="/assets/studyo-kabuk.js?v=f39" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-medya.js?v=ap13" defer></script>
 <script src="/assets/studyo-motor.js?v=f8" defer></script>
