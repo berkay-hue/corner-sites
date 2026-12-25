@@ -1362,20 +1362,47 @@ export const SYNC_D1 = 9; // kira, token, yenileme, son senkron işareti, ölç�
 // LinkedIn 10: kira, token, son senkron işareti, ölçülecek gönderiler (liDue) + batch'te ölçüm, şirket gönderileri ve
 // ölçümleri (postWrites), synced_at, elle eklenen gönderi ölçümleri, kira bırakma
 const D1_OF = p => p === "linkedin" ? SYNC_D1 + 1 : SYNC_D1;
-export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50 } = {}) {
-  // sub/d1 (Faz 13): harcanan alt istek ve D1 sorgusu; index.js saatlik dalı kalanı radarTick'e verir
-  const out = { synced: 0, failed: 0, changed: 0, busy: 0, deferred: 0, sub: 0, d1: 0 };
+// cron17b: vadesi gelen hesapların sorgusu (hazır platform yoksa null). Saatlik cron bunu temizlik batch'ine koyar (cron-saatlik.js,
+// bağlama çağrısı yok) ve sonucu syncDue'ya adaylar olarak verir; adaylar yoksa syncDue sorguyu kendisi yapar (eski yol).
+export function syncDueDeyim(env, db = env?.DB) {
   const ready = SYNCED.filter(p => oauthReady(env, p));
-  if (!ready.length || budget < SYNC_MIN || max < 1 || d1 < 1 + SYNC_D1) return out;
-  const { results = [] } = await env.DB.prepare(
-    `SELECT id, user_id, platform FROM social_accounts
+  if (!ready.length || !db) return null;
+  return db.prepare(
+    `SELECT id, user_id, platform, next_sync_at, COALESCE(next_sync_at, connected_at, created_at) AS vade FROM social_accounts
      WHERE status = 'connected' AND external_id IS NOT NULL AND platform IN (${ready.map(() => "?").join(", ")})
        AND (next_sync_at IS NULL OR next_sync_at <= datetime('now'))
      ORDER BY next_sync_at IS NOT NULL, next_sync_at, id LIMIT 20`,
-  ).bind(...ready).all();
-  let spent = 0, picked = 0, used = 1;
+  ).bind(...ready);
+}
+// Ertelenen hesap bu kadar süredir vadesi geçmişse "sync deferred" kaydı düşülür (açlık işareti: hesap hiçbir saatin bütçesine
+// sığmıyor, ör. 25.12 radar payından sonra YouTube 35 > 32). Olağan erteleme (sonraki saat alır) kayıtsız: cron17b, yalıtılmış
+// sürecin ilk console.log'u yerel workerd'de ≈ 5 ms CPU (ilk biçimleyici kurulumu), saatlik turun çoğu bu ilk çağrıyı öder.
+// Vade: next_sync_at; NULL ise (yeni bağlanmış ya da yeniden bağlanmış, hiç senkronlanmamış) bağlanma anı (connected_at, yoksa created_at;
+// sorgudaki vade sütunu): bütçeye hiç sığmayan yeni hesap da 6 saat sonra kayda düşer (inceleme 3). Vade okunamazsa kayıt yok.
+export const SYNC_GECIKME_MS = 6 * 36e5;
+const vadeMs = v => (v ? Date.parse(String(v).replace(" ", "T") + "Z") : NaN);
+const hesapVade = a => vadeMs(a?.vade ?? a?.next_sync_at);
+export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, adaylar = null, now = Date.now() } = {}) {
+  // sub/d1 (Faz 13): harcanan alt istek ve D1 sorgusu; index.js saatlik dalı kalanı radarTick'e verir. adaylar (cron17b): vade
+  // sorgusunun sonucu önceden (batch'te, D1 bütçesine orada sayıldı) alındıysa sorgu yapılmaz ve d1'den düşülmez
+  const out = { synced: 0, failed: 0, changed: 0, busy: 0, deferred: 0, sub: 0, d1: 0 };
+  const onceden = Array.isArray(adaylar);
+  if (onceden && !adaylar.length) return out;
+  const secim = onceden ? 0 : 1;
+  if (budget < SYNC_MIN || max < 1 || d1 < secim + SYNC_D1) return out;
+  let results = adaylar;
+  if (!onceden) {
+    const st = syncDueDeyim(env);
+    if (!st) return out;
+    ({ results = [] } = await st.all());
+  }
+  let spent = 0, picked = 0, used = secim, gecikmis = 0;
   for (const a of results) {
-    if (!Number.isFinite(COST[a.platform]) || picked >= max || spent + COST[a.platform] > budget || used + D1_OF(a.platform) > d1) { out.deferred++; continue; }
+    if (!Number.isFinite(COST[a.platform]) || picked >= max || spent + COST[a.platform] > budget || used + D1_OF(a.platform) > d1) {
+      out.deferred++;
+      if (now - hesapVade(a) > SYNC_GECIKME_MS) gecikmis++;
+      continue;
+    }
     used++;
     try {
       const lease = await env.DB.prepare(
@@ -1425,7 +1452,7 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50 } 
       console.log("sync", a.platform, "db", e?.message?.slice(0, 80));
     }
   }
-  if (out.deferred) console.log("sync deferred", out.deferred); // sonraki saatte
+  if (gecikmis) console.log("sync deferred", out.deferred, "gecikmis", gecikmis); // olağan erteleme kayıtsız, sonraki saatte
   out.sub = spent; out.d1 = used;
   return out;
 }

@@ -481,7 +481,7 @@ const tamamla = db => {
     for (const p of sql.split(/;\s*\n/)) { if (p.trim()) try { db.exec(p + ";"); } catch {} }
   }
 };
-test("index.js scheduled (Pazartesi 07:17 → UTC saat grubu 1, bayrak açık, rapor adım 5 sırada): temizlik tek batch; bekleyen e-posta kaç olursa olsun toplam D1 ≤ 50 (turda en çok 29 e-posta); bütçe yetmezse rapor ertelenir, d1 negatife inmez", async () => {
+test("index.js scheduled (Pazartesi 07:17 → UTC saat grubu 1, bayrak açık, rapor adım 5 sırada): temizlik tek batch; bekleyen e-posta kaç olursa olsun toplam D1 ≤ 50 (turda en çok 27 e-posta, cron17b); bütçe yetmezse rapor ertelenir, d1 negatife inmez", async () => {
   const { default: worker } = await import("./index.js");
   const tur = async (n, tam = true) => {
     const db = freshDb();
@@ -498,26 +498,29 @@ test("index.js scheduled (Pazartesi 07:17 → UTC saat grubu 1, bayrak açık, r
     Date.now = () => saat(7);
     console.log = () => {};
     try { await worker.scheduled({ cron: "17 * * * *" }, env); } finally { Date.now = eski; console.log = log; }
-    assert.equal(gonderilen.length, Math.min(n, 29), `${n} bekleyen → ${gonderilen.length} e-posta`);
+    assert.equal(gonderilen.length, Math.min(n, 27), `${n} bekleyen → ${gonderilen.length} e-posta`);
     return { n: c.n, batch, adim: one(db, "SELECT adim FROM aivideo_puan_rapor WHERE hafta = '2026-W51'").adim };
   };
   const sonuc = {};
   for (const n of [0, 5, 13, 20, 26, 33, 40]) sonuc[n] = await tur(n);
   if (process.env.SONUC_YAZ) process.stderr.write(JSON.stringify(sonuc) + "\n");
   for (const n of [0, 5, 13, 20, 26, 33, 40]) assert.ok(sonuc[n].n <= 50, `${n} e-posta → ${sonuc[n].n} ifade`);
-  // saat 7: her saatlik 12 ifade (YouTube 5 + giriş denemesi 1 dahil, cron17 inceleme 3) + grup 1 (üretim sayaçları 4) = 16 ifade, tek batch çağrısı (ödemenin temizlik batch'i yok: iyzico anahtarı yok)
+  // saat 7: her saatlik 13 ifade (YouTube 5 + giriş denemesi 1 + cron17b yoklama 1 dahil) + grup 1 (üretim sayaçları 4) = 17 ifade, tek batch çağrısı
+  // (cron17b: yoklama ödemede/radarda iş yok der → odemeCron ve radarTick çağrılmaz)
   assert.equal(sonuc[26].batch, 1, "temizlik tek batch (rapor ertelendi)");
   assert.equal(sonuc[0].batch, 2, "temizlik batch'i + rapor adımının batch'i");
   assert.deepEqual([sonuc[0].adim, sonuc[5].adim, sonuc[13].adim, sonuc[20].adim], [5, 5, 5, 5], "bütçe yeterken rapor adımı çalışır (eskiden 20 e-postada ertelenirdi)");
   assert.deepEqual([sonuc[26].adim, sonuc[33].adim, sonuc[40].adim], [4, 4, 4], "bütçe yetmezse rapor ertelenir");
-  // 40 bekleyen (cron17 inceleme 1): bekleyen okuması en çok 29 satır → temizlik (16) + 29 işaret + ödemenin okuması/temizliği (2) = 47;
-  // eskiden 15 + 40 = 55 (> 50: sınırı aşan işaret düşer, e-posta ertesi saat yine giderdi). Kalan 11 sonraki saat. d1 negatife inmez
-  assert.equal(sonuc[40].n, 16 + 29 + 2, JSON.stringify(sonuc));
-  // şema eksik (cms_posts vb. yok): batch düşer, ifadeler tek tek; bütçe 2 × 16 düşer (sayaç da batch'i + tek tekleri sayar), e-postalar
+  // 40 bekleyen (cron17 inceleme 1): bekleyen okuması en çok 27 satır (cron17b) → temizlik (17) + 27 işaret = 44 (ödeme yoklamada boş:
+  // eskiden + okuma/temizlik 2); cron17 öncesi 15 + 40 = 55 (> 50: sınırı aşan işaret düşer, e-posta ertesi saat yine giderdi). Kalan 13
+  // sonraki saat. d1 negatife inmez
+  assert.equal(sonuc[40].n, 17 + 27, JSON.stringify(sonuc));
+  // şema eksik (cms_posts vb. yok): batch düşer, ifadeler tek tek; bütçe 2 × 17 düşer (sayaç da batch'i + tek tekleri sayar), e-postalar
   // yine gider, toplam 50'yi aşmaz
   const eksik = await tur(5, false);
   assert.ok(eksik.n <= 50, JSON.stringify(eksik));
-  assert.equal(eksik.n, 2 * 16 + 5 + 2 + (eksik.adim === 5 ? 10 : 0), JSON.stringify(eksik));
+  // cron17b: eksik şemada yoklama da düşer (abonelik yok) → bilinmiyor → odemeCron eskisi gibi koşar (okuma + temizlik 2)
+  assert.equal(eksik.n, 2 * 17 + 5 + 2 + (eksik.adim === 5 ? 10 : 0), JSON.stringify(eksik));
 });
 
 // ---- madde 15: not_metin yalnız rapora ----
