@@ -378,19 +378,27 @@ function sayacYaz(inp,say,max){if(!inp||!say)return;var n=inp.value.length;say.t
 var KONU_ATILAN=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0]|\uDB40[\uDC00-\uDC7F]/g;
 function konuDeger(){var v=konu.value;try{v=v.normalize('NFC')}catch(e){}return v.replace(KONU_ATILAN,'').replace(/\s+/g,' ').trim()}
 /* gkux5 O9 (AK-A1-4): konu sayacı doğrulama ve sunucuyla tek ölçü. KONU_YAKIN'dan sonra uyarı tonu (.sayac-yakin); KONU_MAX aşılınca hata tonu,
-   alan aria-invalid ve #konu-hata "N karakter fazla; kısalt.". #konu-hata role=alert: metin durum değişince hemen yazılır; aşım sürerken sayı
-   her tuşta değil, yazmaya ara verince (KONU_ASIM_MS) güncellenir. maxlength 350 yapıştırma payı kalır: metin kesilmez, veri kaybolmaz. */
-var KONU_YAKIN=280,KONU_ASIM_MS=900,konuAsim=0,konuAsimZ=null;
+   alan aria-invalid ve #konu-hata "N karakter fazla; kısalt.". #konu-hata role=alert: metin durum değişince hemen yazılır ve okunur.
+   gkux5 inceleme #2: aşım sürerken görünen sayı her tuşta sayaçla aynı (aria-hidden span, okunmaz); ekran okuyucunun okuduğu .sr span
+   yazmaya ara verince (KONU_ASIM_MS) tek kez güncellenir. maxlength 350 yapıştırma payı kalır: metin kesilmez, veri kaybolmaz. */
+var KONU_YAKIN=280,KONU_ASIM_MS=900,konuAsim=0,konuAsimZ=null,konuAsimGor=null,konuAsimSr=null;
 function konuFazlaMetin(n){return T(n+' karakter fazla; kısalt.',n+(n===1?' character':' characters')+' too many; shorten it.')}
-function asimGosteriliyor(){return !!(konuAsim&&konuHataEl&&!konuHataEl.hidden&&konuHataEl.textContent===konuFazlaMetin(konuAsim))}
-function konuAsimYaz(f){konuAsim=f;alanHata(konu,konuHataEl,konuFazlaMetin(f))}
+function asimGosteriliyor(){return !!(konuAsim&&konuHataEl&&!konuHataEl.hidden&&konuAsimSr&&konuAsimSr.parentNode===konuHataEl)}
+/* tam yazım (aşım başlar ya da gönderilir): görünen ve okunan metin birlikte, bölge bir kez değişir */
+function konuAsimYaz(f){
+  konuAsim=f;if(!konuHataEl)return;var m=konuFazlaMetin(f);
+  if(!konuAsimGor){konuAsimGor=el('span');konuAsimGor.setAttribute('aria-hidden','true');konuAsimSr=el('span','sr')}
+  konuAsimGor.textContent=m;konuAsimSr.textContent=m;konuHataEl.textContent='';konuHataEl.appendChild(konuAsimGor);konuHataEl.appendChild(konuAsimSr);
+  konuHataEl.hidden=false;if(konu)konu.setAttribute('aria-invalid','true');
+}
 function konuSayacYaz(){
   if(!konu)return;var n=konuDeger().length,fazla=Math.max(0,n-KONU_MAX),gos=asimGosteriliyor();
   if(konuSay){konuSay.textContent=n+' / '+KONU_MAX;konuSay.classList.toggle('sayac-uyari',fazla>0);konuSay.classList.toggle('sayac-yakin',!fazla&&n>KONU_YAKIN)}
   clearTimeout(konuAsimZ);konuAsimZ=null;
   if(!fazla){konuAsim=0;if(gos)alanHata(konu,konuHataEl,'');return}
   if(!gos){konuAsimYaz(fazla);return}
-  if(fazla!==konuAsim)konuAsimZ=setTimeout(function(){konuAsimZ=null;var f=Math.max(0,konuDeger().length-KONU_MAX);if(f&&asimGosteriliyor())konuAsimYaz(f)},KONU_ASIM_MS);
+  var m=konuFazlaMetin(fazla);if(konuAsimGor.textContent!==m)konuAsimGor.textContent=m;
+  if(fazla!==konuAsim)konuAsimZ=setTimeout(function(){konuAsimZ=null;var f=Math.max(0,konuDeger().length-KONU_MAX);if(f&&asimGosteriliyor()){konuAsim=f;konuAsimSr.textContent=konuFazlaMetin(f)}},KONU_ASIM_MS);
 }
 function secili(ad){var i=form&&$('input[name="'+ad+'"]:checked',form);return i?i.value:''}
 function ozetYaz(){
@@ -429,21 +437,24 @@ function dogrula(){
 }
 
 /* ---- yükleniyor: döner metin, geçen süre, ilerleme çubuğu (tahmini; gerçek ilerleme değildir) ---- */
-var yukT=null,yukBas=0;
+var yukT=null,yukBas=0,yukIlkZ=null;
 function sureYaz(s){var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x}
 function yukBasla(){
   yukBas=Date.now();var me=$('#yuk-metin'),se=$('#yuk-sure'),bar=$('#d-yuk .st-ilerleme span'),liste=cfg.yuk||[],son=-1,beklenen=cfg.sure||20;
   if(bar)bar.style.setProperty('--ilerleme','2%');
-  function adim(){
+  /* gkux5 inceleme #1: #yuk-metin html'de ilk adımla dolu gelir ve bölge gizliden görünüre geçer; aynı metni yeniden yazmak okunmaz.
+     Bölge önce boşalır, ilk adım kısa gecikmeyle yazılır (ust-hesap.js duyur deseni): yükleme bir kez ve güvenilir duyurulur. */
+  clearTimeout(yukIlkZ);yukIlkZ=null;if(me&&liste[0]&&liste[0][0]<=0)me.textContent='';
+  function adim(ilk){
     var s=Math.floor((Date.now()-yukBas)/1000),i=-1;
     liste.forEach(function(x,n){if(s>=x[0])i=n});
-    if(i!==son&&i>=0&&me){son=i;me.textContent=T(liste[i][1],liste[i][2])}
+    if(i!==son&&i>=0&&me){son=i;var m=T(liste[i][1],liste[i][2]);if(ilk===true)yukIlkZ=setTimeout(function(){yukIlkZ=null;if(yukT)me.textContent=m},60);else{clearTimeout(yukIlkZ);yukIlkZ=null;me.textContent=m}}
     if(se)se.textContent=T('Geçen süre ','Elapsed ')+sureYaz(s)+(cfg.sureMetin?' · '+T(cfg.sureMetin[0],cfg.sureMetin[1]):'');
     if(bar)bar.style.setProperty('--ilerleme',Math.min(94,Math.round(100*(1-Math.exp(-s/(beklenen*0.75)))))+'%');
   }
-  adim();clearInterval(yukT);yukT=setInterval(adim,1000);
+  adim(true);clearInterval(yukT);yukT=setInterval(adim,1000);
 }
-function durdur(){clearInterval(yukT);yukT=null}
+function durdur(){clearInterval(yukT);yukT=null;clearTimeout(yukIlkZ);yukIlkZ=null}
 
 /* ---- üretim ---- */
 function hakYok(){duvarGoster(duvarSc(),true)}
@@ -462,8 +473,9 @@ function yukle(q){
   q=q||D.sonGovde;if(!q)return;D.sonGovde=q;
   var no=++D.istek,gi=secili('scene_images');D.vazgec=false;D.ac=window.AbortController?new AbortController():null;
   sonBekBitir(false);gecBekBitir();uretMesgul(true);goster('yuk',false);yukGoster();yukBasla();
-  /* gkux5 AK-A2-4: ilk adımı yalnız #yuk-metin (role=status) duyurur; o bölge olmayan sayfada eski genel duyuru kalır */
-  var ym=$('#yuk-metin');if(!ym||ym.getAttribute('role')!=='status')durum(T(cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][1]:'Yazılıyor…',cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][2]:'Writing…'));
+  /* gkux5 AK-A2-4: ilk adımı yalnız #yuk-metin (role=status) duyurur; o bölge olmayan sayfada eski genel duyuru kalır.
+     İnceleme #1: bölge varken ortak duyuru boşaltılır (Tekrar dene'den önceki hata metni yükleme boyunca bayat kalmaz). */
+  var ym=$('#yuk-metin');if(ym&&ym.getAttribute('role')==='status')durum('');else durum(T(cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][1]:'Yazılıyor…',cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][2]:'Writing…'));
   tsAl().then(function(tok){if(no!==D.istek)throw {kod:'vazgec'};q.ts=tok;q.t=Date.now()-T0;return post(cfg.yol,q,cfg.ms,false,D.ac)}).then(function(r){
     if(no!==D.istek)return;
     durdur();tsSifirla();hakAl(r);D.acik=true;depo('smc-acik','1');var g=gunAl();if(g)depo('smc-son',g);

@@ -5,7 +5,9 @@
 // AK-A1-4: 280'den sonra sayaç uyarı tonu (.sayac-yakin), 300 aşılınca hata tonu (.sayac-uyari) + aria-invalid + #konu-hata
 //     "N karakter fazla; kısalt."; metin durum değişince yazılır, aşım sürerken her tuşta değil (ara verince); 300'e inince temizlenir.
 //     maxlength 350 yapıştırma payı kalır.
-// AK-A2-4: yükleme başında ilk adımı yalnız #yuk-metin (role=status) duyurur; S.durum yazılmaz (bölge yoksa eski yol).
+//     İnceleme #2: aşım sürerken görünen sayı her tuşta sayaçla aynı (aria-hidden span); okunan .sr span ara verince tek güncelleme.
+// AK-A2-4: yükleme başında ilk adımı yalnız #yuk-metin (role=status) duyurur; ortak duyuru boşaltılır (bölge yoksa eski yol).
+//     İnceleme #1: #yuk-metin önce boşalır, ilk adım 60 ms sonra yazılır (aynı metni yeniden yazmak okunmaz); durdur bekleyeni iptal eder.
 // DG-A6-2: bad_input + field konu/amaç/örnek dışında → hata ekranında "Sayfayı yenile" (yenile yolu), kod bad_input.
 // DG-A6-1: girişliyken global ve kapasite duvarında bekleme listesi gizli; oturumsuz misafirde aynen.
 // Fonksiyonlar kaynaktan kesilip küçük sahte ortamda çalıştırılır (studyo-gkux3.test.mjs deseni).
@@ -29,10 +31,14 @@ function kes(src, bas) {
   return src.slice(i + 1, m ? m.index : src.length);
 }
 
-/* ---- sahte öğe: textContent yazımları sayılır ---- */
+/* ---- sahte öğe: textContent yazımları sayılır; çocuklar (appendChild) textContent'e katılır, textContent yazımı çocukları siler ---- */
 function eleman(o = {}) {
-  const e = { hidden: false, attrs: {}, sinif: new Set(), yazim: 0, _t: "", ...o };
-  Object.defineProperty(e, "textContent", { get() { return e._t; }, set(v) { e._t = String(v); e.yazim++; } });
+  const e = { hidden: false, attrs: {}, sinif: new Set(), yazim: 0, _t: "", cocuk: [], parentNode: null, className: "", ...o };
+  Object.defineProperty(e, "textContent", {
+    get() { return e._t + e.cocuk.map((c) => c.textContent).join(""); },
+    set(v) { e._t = String(v); e.cocuk.forEach((c) => { c.parentNode = null; }); e.cocuk = []; e.yazim++; },
+  });
+  e.appendChild = (c) => { if (c.parentNode) c.parentNode.cocuk = c.parentNode.cocuk.filter((x) => x !== c); c.parentNode = e; e.cocuk.push(c); return c; };
   e.getAttribute = (k) => (k in e.attrs ? e.attrs[k] : null);
   e.setAttribute = (k, v) => { e.attrs[k] = String(v); };
   e.removeAttribute = (k) => { delete e.attrs[k]; };
@@ -47,7 +53,7 @@ function konuOrtam({ en = false } = {}) {
   const konu = eleman({ value: "" }), konuSay = eleman(), konuHataEl = eleman({ hidden: true });
   const zam = [];
   const ctx = {
-    konu, konuSay, konuHataEl, KONU_MAX: 300, T: (a, b) => (en ? b : a), Math, String,
+    konu, konuSay, konuHataEl, KONU_MAX: 300, T: (a, b) => (en ? b : a), Math, String, el: (t, c) => eleman({ tag: t, className: c || "" }),
     setTimeout: (f, ms) => { zam.push({ f, ms }); return zam.length; }, clearTimeout: (n) => { if (n && zam[n - 1]) zam[n - 1].f = null; },
   };
   vm.createContext(ctx);
@@ -57,6 +63,11 @@ function konuOrtam({ en = false } = {}) {
   return { ctx, f: ctx.f, konu, konuSay, konuHataEl, yaz, zamanla, bekleyen: () => zam.filter((x) => x.f).length };
 }
 const metin = (n, h = "a") => h.repeat(n);
+/* görünen: .sr dışı metin; okunan: aria-hidden dışı metin (ekran okuyucu) */
+const gorunen = (e) => e._t + e.cocuk.filter((c) => c.className !== "sr").map((c) => c.textContent).join("");
+const okunan = (e) => e._t + e.cocuk.filter((c) => c.getAttribute("aria-hidden") !== "true").map((c) => c.textContent).join("");
+const hataMetni = (e) => { const g = gorunen(e); assert.equal(okunan(e), g, "görünen = okunan"); return g; };
+const srCocuk = (e) => e.cocuk.find((c) => c.className === "sr");
 const sunucuKabul = (v) => { const s = clean(v); return s.length >= 1 && s.length <= MAX.topic; };
 
 test("O9 ölçü: sunucu konuyu temizleyip UTF-16 .length ile 300'e karşı ölçer (değişmedi)", () => {
@@ -97,7 +108,7 @@ test("O9 emoji: sayaç UTF-16 sayar (Array.from değil); 150 emoji = 300 geçer,
   assert.equal(sunucuKabul(o.f.konuDeger()), true);
   o.yaz("🚀".repeat(151));
   assert.equal(o.konuSay.textContent, "302 / 300"); assert.equal(o.konuSay.sinif.has("sayac-uyari"), true);
-  assert.equal(o.konuHataEl.textContent, "2 karakter fazla; kısalt.");
+  assert.equal(hataMetni(o.konuHataEl), "2 karakter fazla; kısalt.");
   assert.equal(sunucuKabul(o.f.konuDeger()), false, "sunucu da reddeder");
   /* çoklu boşluk: ham 416, sıkıştırılmış 298 → sayaç 298, sunucu kabul */
   let s = ""; while (s.replace(/\s+/g, " ").trim().length < 290) s += "Satış  ekibi 🚀   ";
@@ -126,30 +137,39 @@ test("AK-A1-4 sayaç tonları: ≤280 nötr, 281–300 uyarı (.sayac-yakin), 30
   assert.equal(o.konuSay.textContent, "320 / 300");
   assert.equal(o.konuSay.sinif.has("sayac-uyari"), true); assert.equal(o.konuSay.sinif.has("sayac-yakin"), false);
   assert.equal(o.konu.getAttribute("aria-invalid"), "true");
-  assert.equal(o.konuHataEl.hidden, false); assert.equal(o.konuHataEl.textContent, "20 karakter fazla; kısalt.");
+  assert.equal(o.konuHataEl.hidden, false); assert.equal(hataMetni(o.konuHataEl), "20 karakter fazla; kısalt.");
   assert.equal(o.konu.value.length, 320, "metin kesilmez");
 });
 
-test("AK-A1-4 duyuru: hata metni durum değişince bir kez; aşım sürerken her tuşta yazılmaz, ara verince tek güncelleme; 300'e inince temizlenir", () => {
+test("AK-A1-4 duyuru: hata metni durum değişince bir kez okunur; aşım sürerken görünen sayı her tuşta sayaçla aynı, okunan ara verince tek güncelleme; 300'e inince temizlenir", () => {
   const o = konuOrtam();
   o.yaz(metin(320));
-  assert.equal(o.konuHataEl.yazim, 1);
+  assert.equal(o.konuHataEl.yazim, 1); assert.equal(hataMetni(o.konuHataEl), "20 karakter fazla; kısalt.");
+  const sr = srCocuk(o.konuHataEl), gor = o.konuHataEl.cocuk.find((c) => c !== sr);
+  assert.ok(sr && gor); assert.equal(gor.getAttribute("aria-hidden"), "true", "görünen span okunmaz"); assert.equal(o.konuHataEl.cocuk.length, 2);
+  const srYazim = sr.yazim;
   o.yaz(metin(321)); o.yaz(metin(322)); o.yaz(metin(323));
-  assert.equal(o.konuHataEl.yazim, 1, "her tuşta role=alert yeniden konuşmaz");
-  assert.equal(o.konuHataEl.textContent, "20 karakter fazla; kısalt.");
+  assert.equal(o.konuHataEl.yazim, 1, "role=alert bölgesi her tuşta yeniden kurulmaz");
+  assert.equal(sr.yazim, srYazim, "okunan metin her tuşta değişmez");
+  assert.equal(okunan(o.konuHataEl), "20 karakter fazla; kısalt.");
+  assert.equal(gorunen(o.konuHataEl), "23 karakter fazla; kısalt.", "görünen sayı sayaçla aynı (inceleme #2)");
   assert.equal(o.konuSay.textContent, "323 / 300", "sayaç her tuşta güncel (canlı bölge değil)");
   assert.equal(o.bekleyen(), 1, "tek bekleyen güncelleme");
   assert.deepEqual(o.zamanla(), [900]);
-  assert.equal(o.konuHataEl.yazim, 2); assert.equal(o.konuHataEl.textContent, "23 karakter fazla; kısalt.");
+  assert.equal(sr.yazim, srYazim + 1); assert.equal(hataMetni(o.konuHataEl), "23 karakter fazla; kısalt."); assert.equal(o.konuHataEl.yazim, 1);
   /* aynı sayıya dönünce yazım yok */
-  o.yaz(metin(323)); assert.equal(o.bekleyen(), 0); assert.equal(o.konuHataEl.yazim, 2);
+  o.yaz(metin(323)); assert.equal(o.bekleyen(), 0); assert.equal(sr.yazim, srYazim + 1);
+  /* geri silerken de görünen sayı hemen, okunan ara verince */
+  o.yaz(metin(310)); assert.equal(gorunen(o.konuHataEl), "10 karakter fazla; kısalt."); assert.equal(okunan(o.konuHataEl), "23 karakter fazla; kısalt.");
+  o.zamanla(); assert.equal(hataMetni(o.konuHataEl), "10 karakter fazla; kısalt.");
   /* bekleyen güncelleme varken sınıra inerse güncelleme düşer, hata temizlenir */
   o.yaz(metin(330)); assert.equal(o.bekleyen(), 1);
   o.yaz(metin(300));
-  assert.equal(o.bekleyen(), 0); assert.equal(o.konuHataEl.hidden, true); assert.equal(o.konuHataEl.textContent, "");
+  assert.equal(o.bekleyen(), 0); assert.equal(o.konuHataEl.hidden, true); assert.equal(o.konuHataEl.textContent, ""); assert.equal(o.konuHataEl.cocuk.length, 0);
   assert.equal(o.konu.getAttribute("aria-invalid"), null); assert.deepEqual([...o.konuSay.sinif], ["sayac-yakin"]);
-  /* yeniden aşınca hemen */
-  o.yaz(metin(301)); assert.equal(o.konuHataEl.textContent, "1 karakter fazla; kısalt.");
+  /* yeniden aşınca hemen (görünen ve okunan birlikte) */
+  o.yaz(metin(301)); assert.equal(hataMetni(o.konuHataEl), "1 karakter fazla; kısalt."); assert.equal(o.konuHataEl.cocuk.length, 2);
+  assert.equal(/innerHTML|insertAdjacentHTML/.test(kes(KABUK, "function konuAsimYaz(")), false, "HTML dizesi yok");
 });
 
 test("AK-A1-4: başka bir konu hatası görünürken aşım olursa yerine aşım metni gelir; aşım yokken başka hataya dokunmaz", () => {
@@ -158,15 +178,16 @@ test("AK-A1-4: başka bir konu hatası görünürken aşım olursa yerine aşım
   o.yaz(metin(10));
   assert.equal(o.konuHataEl.textContent, "Konu boş. Ne hakkında yazacağını bir cümleyle anlat.", "sayaç başka hatayı silmez (input dinleyicisi siler)");
   o.yaz(metin(310));
-  assert.equal(o.konuHataEl.textContent, "10 karakter fazla; kısalt.");
+  assert.equal(hataMetni(o.konuHataEl), "10 karakter fazla; kısalt.");
   /* input dinleyicisi: aşım görünürken silmez, değilse eski davranış (yazınca hata kalkar) */
   assert.ok(KABUK.includes("konu.addEventListener('input',function(){konuSayacYaz();if(!asimGosteriliyor()&&konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});"));
 });
 
 test("AK-A1-4 EN: \"20 characters too many; shorten it.\" (tekilde character)", () => {
   const o = konuOrtam({ en: true });
-  o.yaz(metin(320)); assert.equal(o.konuHataEl.textContent, "20 characters too many; shorten it.");
-  o.yaz(metin(301)); o.zamanla(); assert.equal(o.konuHataEl.textContent, "1 character too many; shorten it.");
+  o.yaz(metin(320)); assert.equal(hataMetni(o.konuHataEl), "20 characters too many; shorten it.");
+  o.yaz(metin(301)); assert.equal(gorunen(o.konuHataEl), "1 character too many; shorten it.");
+  o.zamanla(); assert.equal(hataMetni(o.konuHataEl), "1 character too many; shorten it.");
 });
 
 test("AK-A1-4 dogrula: 300 üstünde gönderince aynı metin (tek ölçü), istek gitmez; 300'de geçer", () => {
@@ -176,7 +197,7 @@ test("AK-A1-4 dogrula: 300 üstünde gönderince aynı metin (tek ölçü), iste
   vm.runInContext(kes(KABUK, "function dogrula(") + "\nthis.dogrula=dogrula;", ctx);
   o.konu.value = metin(320);
   assert.equal(ctx.dogrula(), false);
-  assert.equal(o.konuHataEl.textContent, "20 karakter fazla; kısalt."); assert.equal(ctx.acilan, o.konu);
+  assert.equal(hataMetni(o.konuHataEl), "20 karakter fazla; kısalt."); assert.equal(ctx.acilan, o.konu);
   o.konu.value = metin(300); assert.equal(ctx.dogrula(), true);
   o.konu.value = "   "; assert.equal(ctx.dogrula(), false); assert.match(o.konuHataEl.textContent, /^Konu boş\./);
   assert.equal(KABUK.includes("Konu en çok '+KONU_MAX"), false, "eski ayrı metin yok");
@@ -219,11 +240,38 @@ function yukleOrtam(ym) {
 }
 test("AK-A2-4: yükleme başında #yuk-metin role=status varsa S.durum yazılmaz (ilk adım tek duyuru); bölge yoksa eski genel duyuru", () => {
   const ym = eleman(); ym.attrs.role = "status";
-  assert.deepEqual(yukleOrtam(ym).durum, []);
+  assert.deepEqual(yukleOrtam(ym).durum, [""], "ilk adım ortak bölgeye yazılmaz; önceki (hata) duyurusu boşaltılır (inceleme #1)");
   assert.deepEqual(yukleOrtam(null).durum, ["Konunu okuyoruz…"]);
   const ymr = eleman(); assert.deepEqual(yukleOrtam(ymr).durum, ["Konunu okuyoruz…"], "role'süz bölge duyurmaz → eski yol");
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "blog.html", "en/blog.html", "index.html", "en/index.html"])
     assert.ok(oku(p).includes('<p id="yuk-metin" role="status">'), p);
+});
+
+/* ---- yukBasla: ilk adım boşaltılmış bölgeye gecikmeyle (inceleme #1) ---- */
+function yukBaslaOrtam(liste) {
+  const me = eleman({ _t: "Konunu okuyoruz…" }), zam = [];
+  const ctx = {
+    cfg: { yuk: liste }, T: (a) => a, Date, Math, $: (s) => (s === "#yuk-metin" ? me : null),
+    setTimeout: (f, ms) => { zam.push({ f, ms }); return zam.length; }, clearTimeout: (n) => { if (n && zam[n - 1]) zam[n - 1].f = null; },
+    setInterval: () => 99, clearInterval() {},
+  };
+  vm.createContext(ctx);
+  vm.runInContext(["var yukT", "function sureYaz(", "function yukBasla(", "function durdur("].map((b) => kes(KABUK, b)).join("\n") + "\nthis.yukBasla=yukBasla;this.durdur=durdur;", ctx);
+  const zamanla = () => { const z = zam.filter((x) => x.f); zam.length = 0; z.forEach((x) => x.f()); return z.map((x) => x.ms); };
+  return { ctx, me, zamanla, bekleyen: () => zam.filter((x) => x.f).length };
+}
+test("İnceleme #1: yukBasla #yuk-metin'i önce boşaltır, ilk adımı 60 ms sonra yazar (metin gerçekten değişir); durdur bekleyeni iptal eder", () => {
+  const L = [[0, "Konunu okuyoruz…", "Reading your topic…"], [5, "Kart sırası planlanıyor…", "Planning…"]];
+  const o = yukBaslaOrtam(L);
+  o.ctx.yukBasla();
+  assert.equal(o.me.textContent, "", "bölge boşaldı");
+  assert.deepEqual(o.zamanla(), [60]);
+  assert.equal(o.me.textContent, "Konunu okuyoruz…", "ilk adım boş bölgeye yazıldı: değişim okunur");
+  const d = yukBaslaOrtam(L); d.ctx.yukBasla(); d.ctx.durdur();
+  assert.equal(d.bekleyen(), 0, "durdur gecikmeli yazımı iptal eder");
+  /* ilk adım 0. saniyede değilse html metni silinmez */
+  const g = yukBaslaOrtam([[3, "Sonra", "Later"]]); g.ctx.yukBasla();
+  assert.equal(g.me.textContent, "Konunu okuyoruz…"); assert.equal(g.bekleyen(), 0);
 });
 
 /* ---- hataIsle: bad_input alanı ---- */
