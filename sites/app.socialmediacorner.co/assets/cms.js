@@ -174,7 +174,8 @@ function hataBilgi(j,kaynak){
   if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return null}
   /* 403 email_unverified: CMS'te değişiklik yapan uçlar (probe, connect, settings, run, resume, cmsposts, cmsoauth) doğrulama ister */
   var bag=k==='email_unverified'?[L('Hesap sayfasına git','Go to your Account page'),HESAP]:k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
-  var m=k==='rate'?hizMetni(j):(kaynak&&j.error&&j._s>=400&&j._s<500)?kaynakMetni(k):hataMetni(k||String(j._s));
+  /* bad_input: bizim doğrulamamız (bad(field)) ya da sitenin 400'ü; O2 gereği her zaman yerel HATA ("sen" dili) */
+  var m=k==='rate'?hizMetni(j):(kaynak&&j.error&&k!=='bad_input'&&j._s>=400&&j._s<500)?kaynakMetni(k):hataMetni(k||String(j._s));
   if(k==='plan_frequency'&&siklikOk(+j.max)&&+j.max<7)m=(EN?'Your plan allows up to '+j.max+' post'+(+j.max>1?'s':'')+' a week. Daily posts are on the Enterprise plan.':'Planın haftada en çok '+j.max+' yazıya izin veriyor. Günde 1 yazı Enterprise planda.');
   return {k:k,m:m,bag:bag};
 }
@@ -803,8 +804,10 @@ function siraCiz0(){
   var aktif=veri.sites.filter(function(s){return s.state==='aktif'});
   if(!aktif.length){
     /* obux3 N4: hatalı (bağlantısı bozuk) sitede "devam ettir" önerilmez; devam ettirmek bozuk anahtarla hak yakar */
-    var hatali=veri.sites.some(function(s){return s.state==='hata'});
+    var hatali=veri.sites.some(function(s){return s.state==='hata'}),durmus=veri.sites.some(function(s){return s.state==='duraklatildi'});
+    /* inceleme: hatalı ve duraklatılmış site birlikteyse iki kısa cümle; duraklatılmış siteyi devam ettirme ipucu kaybolmaz */
     k.appendChild(el('p','ince',hatali?L('Bağlantıda sorun var; düzelince sıradaki yazılar burada görünür.','There’s a problem with the connection; once it’s fixed, upcoming posts appear here.')
+      +(durmus?' '+L('Duraklatılmış siteni devam ettirirsen onun yazıları da burada görünür.','If you resume your paused site, its posts appear here too.'):'')
       :veri.sites.some(function(s){return s.state!=='kaldirildi'})?L('Etkin site yok. Duraklatılmış bir siteyi devam ettirince sıradaki yazılar burada görünür.','No active sites. Resume a paused site to see upcoming posts here.'):L('Site bağladığında sıradaki yazıların tarihi ve saati burada görünür.','Once you connect a site, the dates and times of upcoming posts appear here.')));
     return;
   }
@@ -1003,7 +1006,7 @@ function gorunenDurum(p,s){
     if(ss==='kaldirildi')return r(so,'kaldirildi','Kaldırıldı','Removed','sessiz');
     if(ss==='duraklatildi'){
       if(se==='email_unverified')return r(so,'eposta','E-posta doğrulanmadı','Email not verified','uyari');
-      if(se==='plan_frequency'||(se==='plan_required'&&kilitli()))return r(so,'plan','Plan düştü','Plan changed','uyari');
+      if(se==='plan_frequency'||(se==='plan_required'&&kilitli()))return r(so,'plan','Plan düştü','Plan downgraded','uyari');
       return r(so,'duraklatildi','Duraklatıldı','Paused','notr');
     }
     return so;
@@ -1017,9 +1020,14 @@ function gorunenDurum(p,s){
   function gidis(zm){return L(zm+' '+fiil,'Goes out '+zm+' '+fiil)}
   if(st==='uretiliyor'){
     r(o,'yaziliyor','Yazılıyor','Being written','bilgi');o.nokta=true;
-    var zu=yakinZaman(p.publish_at);if(zu)o.zaman=gidis(zu);
+    var zu=yakinZaman(p.publish_at);
+    /* inceleme: duraklatılmış ya da hatalı sitede yazı hazır olunca bekler (hazir dalındaki bek ile aynı kural); zaman cümlesi gidişi vaat etmez */
+    if(!!s&&(s.state==='duraklatildi'||s.state==='hata')&&!p.send_now)o.zaman=s.state==='hata'
+      ?L('Bağlantıda sorun olduğu için hazır olunca bekleyecek; bağlantı düzelince gönderilir.','Because of a connection problem, it will wait once it’s ready; it goes out once the connection is fixed.')
+      :L('Site duraklatıldığı için hazır olunca bekleyecek; devam ettirince gönderilir.','The site is paused, so it will wait once it’s ready; it goes out after you resume.');
+    else if(zu)o.zaman=gidis(zu);
     /* E2.2: üretim servisi yoğun (W last_error 'busy' + geri çekilme); bilgi tonunda bekleme nedeni */
-    if(le==='busy')o.ek=o.metin=L('Yazma servisi şu an yoğun. Yazın sırada; birkaç dakika içinde hazırlanmaya devam eder.','The writing service is busy right now. Your post is in line and continues within a few minutes.');
+    if(le==='busy')o.ek=o.metin=L('Yazma servisi şu an yoğun. Yazı sırada; birkaç dakika içinde hazırlanmaya devam eder.','The writing service is busy right now. Your post is in line and continues within a few minutes.');
     return o;
   }
   if(st==='hazir'){
@@ -1031,7 +1039,9 @@ function gorunenDurum(p,s){
     if(bek){
       r(o,'bekliyor','Bekliyor','Waiting','notr');
       if(s.state==='hata'){o.metin=L('Bağlantıda sorun olduğu için bekliyor.','Waiting because of a connection problem.');
-        o.zaman=L('Bağlantıda sorun olduğu için bekliyor; bağlantı düzelince gönderilir.','It’s waiting because of a connection problem; it goes out once the connection is fixed.')}
+        /* W resume (hata → aktif) saati geçmiş planlı yazıyı sıradaki boş güne kaydırır (replanLate) */
+        o.zaman=gec?L('Yayın saati geçti. Bağlantıda sorun olduğu için bekliyor; düzelince sıradaki boş güne kaydırılır.','Its time has passed. It’s waiting because of a connection problem; once it’s fixed, it moves to the next free day.')
+          :L('Bağlantıda sorun olduğu için bekliyor; bağlantı düzelince gönderilir.','It’s waiting because of a connection problem; it goes out once the connection is fixed.')}
       else{o.metin=L('Site duraklatıldığı için bekliyor.','Waiting because the site is paused.');
         o.zaman=gec?L('Yayın saati geçti. Site duraklatıldığı için bekliyor; devam ettirince sıradaki boş güne kaydırılır.','Its time has passed. It’s waiting because the site is paused; when you resume, it moves to the next free day.')
           :L('Site duraklatıldığı için bekliyor. Devam ettirirsen '+kucuk(zm)+' '+fiil+'.','It’s waiting because the site is paused. If you resume, it goes out '+zm+' '+fiil+'.')}
@@ -1040,8 +1050,8 @@ function gorunenDurum(p,s){
     /* E2.1: geçici gönderim hatası → sunucu yazıyı hazir + last_error + next_try_at ile geri koyar (publish_at = sıradaki deneme) */
     if(le){
       r(o,'yeniden','Yeniden denenecek','Retrying','uyari');
-      o.zaman=o.metin=gec||!zm?L('Bir gönderim denemesi olmadı; birkaç dakika içinde yeniden denenecek.','A send attempt didn’t go through; it will be retried within a few minutes.')
-        :L('Bir gönderim denemesi olmadı; sıradaki deneme '+kucuk(zm)+'.','A send attempt didn’t go through; next try '+zm+'.');
+      o.zaman=o.metin=gec||!zm?L('Gönderim denemesi başarısız oldu; birkaç dakika içinde yeniden denenecek.','A send attempt didn’t go through; it will be retried within a few minutes.')
+        :L('Gönderim denemesi başarısız oldu; sıradaki deneme '+kucuk(zm)+'.','A send attempt didn’t go through; next try '+zm+'.');
       return o;
     }
     r(o,'hazir','Hazır','Ready','notr');
@@ -1059,7 +1069,8 @@ function gorunenDurum(p,s){
     var tek=!p.content_deleted&&p.has_content!==false&&!kilitli();
     /* E3.6: sonucu belli değil; yerel metin + sitende kontrol bağlantısı */
     if(le==='unknown_result'){r(o,'belirsiz','Sonuç belirsiz','Unconfirmed','uyari');o.metin=kaynakMetni(le);o.tekrar=tek;
-      var bu=guvenliUrl(s&&s.base_url);if(bu)o.bag={m:L('Sitende aç','Open your site'),href:bu,dis:true};return o}
+      /* remote_url varsa satırın "Sitede aç" eylemi yeter; adı benzer, hedefi farklı ikinci bağlantı çizilmez (WCAG 2.4.4) */
+      var bu=guvenliUrl(s&&s.base_url);if(bu&&!guvenliUrl(p.remote_url))o.bag={m:L('Sitende aç','Open your site'),href:bu,dis:true};return o}
     r(o,'gonderilemedi','Gönderilemedi','Failed','hata');o.hata=true;o.tekrar=tek;
     if(le)o.metin=kaynakMetni(le);
     return o;
@@ -1083,10 +1094,16 @@ function rozetEl(g){
   if(g.nokta)e.appendChild(el('span','ck-rozet__nokta',null,{'aria-hidden':'true'}));
   e.appendChild(d.createTextNode(g.ad));return e;
 }
-/* obux3 N2: geçmiş meta tarihi etiketli; planlı yazıda gönderim anı (slot), elle yazıda hazırlanma anı (created_at) */
-function tarihEtiket(p){
-  if(zamanCoz(p.slot))return L('Gönderim: ','Send time: ')+ist(p.slot);
-  var c=ist(p.created_at);return c?L('Hazırlandı: ','Prepared: ')+c:'';
+/* obux3 N2 (O9): geçmiş meta tarihi etiketli ve durumla çelişmez.
+   "Gönderim:" yalnız gönderilmiş yazıda (planlı slot) ve gidecek hazır yazıda (güncel publish_at; erteleme/kaydırma/yeniden deneme slot'u
+   değiştirmez). "Hazırlandı:" (created_at) yalnız içeriği yazılmış yazıda. Yazılmamış ya da gönderimi bekleyen/başarısız yazıda
+   "Gönderim:" yazılmaz; uygun etiket yoksa tarih çizilmez (yeni etiket seti O9 dışı). */
+function tarihEtiket(p,g){
+  var st=str(p.state),k=g&&g.kod,yazildi=p.has_content!==false||!!p.content_deleted,c=ist(p.created_at),h=c?L('Hazırlandı: ','Prepared: ')+c:'';
+  if(st==='gonderildi'||st==='yayinlandi')return zamanCoz(p.slot)?L('Gönderim: ','Send time: ')+ist(p.slot):h;
+  if(st==='hazir'){var pm=zamanCoz(p.publish_at);return k==='hazir'&&pm&&pm.getTime()>Date.now()?L('Gönderim: ','Send time: ')+ist(p.publish_at):h}
+  if(st==='uretiliyor'||st==='kota'||k==='yazilamadi'||!yazildi)return '';
+  return h;
 }
 
 /* ---- yazılar ---- */
@@ -1099,7 +1116,7 @@ function yazilarCiz0(){
   veri.posts.forEach(function(p){
     var li=el('div','sheet cms-yazi rw',null,{role:'listitem'}),s=siteBul(p.cms_site_id),gd=gorunenDurum(p,s);
     ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',str(p.title)||L('(başlıksız)','(untitled)')),rozetEl(gd)));
-    var meta=[s?str(s.label||sitePlat(s)):'',tarihEtiket(p)].filter(Boolean).join(' · ');
+    var meta=[s?str(s.label||sitePlat(s)):'',tarihEtiket(p,gd)].filter(Boolean).join(' · ');
     if(meta)li.appendChild(el('p','ince rw-m',meta));
     if(gd.metin){var mp=el('p',(gd.hata?'alan-hata':'ince')+' cms-yazi-acik',gd.metin+(gd.bag?' ':''));
       if(gd.bag)mp.appendChild(gd.bag.dis?disBag(gd.bag.href,gd.bag.m):el('a','bag',gd.bag.m,{href:gd.bag.href}));li.appendChild(mp)}

@@ -73,16 +73,20 @@ test("1 gorunenDurum: state × last_error × site.state tablosu (≥ 14 kombinas
   // [ad, yazı, site, kod, rozet, ton, nokta, metin (regex|""), zaman (regex|null), tekrar]
   const T = [
     ["uretiliyor", { state: "uretiliyor", title: null, publish_at: ileri, slot: ileri }, AKTIF, "yaziliyor", "Yazılıyor", "bilgi", true, /^$/, /sitene taslak olarak gönderilecek$/, false],
-    ["uretiliyor+busy (E2.2)", { state: "uretiliyor", title: null, last_error: "busy", publish_at: ileri }, AKTIF, "yaziliyor", "Yazılıyor", "bilgi", true, /^Yazma servisi şu an yoğun\. Yazın sırada/, /gönderilecek$/, false],
+    ["uretiliyor+busy (E2.2)", { state: "uretiliyor", title: null, last_error: "busy", publish_at: ileri }, AKTIF, "yaziliyor", "Yazılıyor", "bilgi", true, /^Yazma servisi şu an yoğun\. Yazı sırada; birkaç dakika içinde hazırlanmaya devam eder\.$/, /gönderilecek$/, false],
     ["hazir aktif ileri", { publish_at: ileri }, AKTIF, "hazir", "Hazır", "notr", false, /^$/, /^Yarın saat \d\d:\d\d sitene taslak olarak gönderilecek$/, false],
     ["hazir publish kipi", { publish_at: ileri, mode: "publish" }, AKTIF, "hazir", "Hazır", "notr", false, /^$/, /^Yarın saat \d\d:\d\d sitende yayınlanacak$/, false],
     ["hazir gec + etkin (E2.4)", { publish_at: gecmis }, AKTIF, "hazir", "Hazır", "notr", false, /^$/, /^Sırada: birkaç dakika içinde sitene taslak olarak gönderilecek$/, false],
     ["hazir send_now", { publish_at: gecmis, send_now: 1 }, DUR, "hazir", "Hazır", "notr", false, /^$/, /^Sırada: birkaç dakika/, false],
-    ["hazir + last_error (E2.1)", { publish_at: yakin, last_error: "timeout" }, AKTIF, "yeniden", "Yeniden denenecek", "uyari", false, /^Bir gönderim denemesi olmadı; sıradaki deneme (bugün|yarın) saat \d\d:\d\d\.$/, /sıradaki deneme/, false],
+    ["hazir + last_error (E2.1)", { publish_at: yakin, last_error: "timeout" }, AKTIF, "yeniden", "Yeniden denenecek", "uyari", false, /^Gönderim denemesi başarısız oldu; sıradaki deneme (bugün|yarın) saat \d\d:\d\d\.$/, /sıradaki deneme/, false],
     ["hazir + last_error, saati geçti", { publish_at: gecmis, last_error: "server" }, AKTIF, "yeniden", "Yeniden denenecek", "uyari", false, /birkaç dakika içinde yeniden denenecek\.$/, /yeniden denenecek/, false],
     ["hazir + duraklatıldı gec (E3.5)", { publish_at: gecmis }, DUR, "bekliyor", "Bekliyor", "notr", false, /^Site duraklatıldığı için bekliyor\.$/, /^Yayın saati geçti\. Site duraklatıldığı için bekliyor/, false],
     ["hazir + duraklatıldı ileri", { publish_at: ileri, last_error: "timeout" }, DUR, "bekliyor", "Bekliyor", "notr", false, /^Site duraklatıldığı için bekliyor\.$/, /^Site duraklatıldığı için bekliyor\. Devam ettirirsen yarın saat \d\d:\d\d sitene taslak olarak gönderilecek\.$/, false],
-    ["hazir + site hata", { publish_at: ileri }, HATALI, "bekliyor", "Bekliyor", "notr", false, /^Bağlantıda sorun olduğu için bekliyor\.$/, /bağlantı düzelince gönderilir\.$/, false],
+    ["hazir + site hata", { publish_at: ileri }, HATALI, "bekliyor", "Bekliyor", "notr", false, /^Bağlantıda sorun olduğu için bekliyor\.$/, /^Bağlantıda sorun olduğu için bekliyor; bağlantı düzelince gönderilir\.$/, false],
+    ["hazir + site hata, saati geçti (W resume replanLate)", { publish_at: gecmis }, HATALI, "bekliyor", "Bekliyor", "notr", false, /^Bağlantıda sorun olduğu için bekliyor\.$/, /^Yayın saati geçti\. Bağlantıda sorun olduğu için bekliyor; düzelince sıradaki boş güne kaydırılır\.$/, false],
+    ["uretiliyor + duraklatıldı (gidiş vaat edilmez)", { state: "uretiliyor", title: null, publish_at: ileri, slot: ileri }, DUR, "yaziliyor", "Yazılıyor", "bilgi", true, /^$/, /^Site duraklatıldığı için hazır olunca bekleyecek; devam ettirince gönderilir\.$/, false],
+    ["uretiliyor + site hata", { state: "uretiliyor", title: null, publish_at: ileri, slot: ileri }, HATALI, "yaziliyor", "Yazılıyor", "bilgi", true, /^$/, /^Bağlantıda sorun olduğu için hazır olunca bekleyecek; bağlantı düzelince gönderilir\.$/, false],
+    ["uretiliyor elle (send_now) + duraklatıldı", { state: "uretiliyor", title: null, send_now: 1, publish_at: ileri }, DUR, "yaziliyor", "Yazılıyor", "bilgi", true, /^$/, /sitene taslak olarak gönderilecek$/, false],
     ["gonderiliyor", { state: "gonderiliyor" }, AKTIF, "gonderiliyor", "Gönderiliyor", "bilgi", true, /^$/, null, false],
     ["gonderildi taslak", { state: "gonderildi", remote_url: "https://blog.kuzey.com/?p=1" }, AKTIF, "gonderildi", "Sitene gönderildi (taslak)", "ok", false, /^$/, null, false],
     ["yayinlandi", { state: "yayinlandi", mode: "publish" }, AKTIF, "yayinlandi", "Yayınlandı", "ok", false, /^$/, null, false],
@@ -123,6 +127,8 @@ test("1 gorunenDurum: state × last_error × site.state tablosu (≥ 14 kombinas
   assert.equal(c.gorunenDurum(yazi({ state: "basarisiz", last_error: "llm_fail", title: null }), AKTIF).hata, true);
   const b = c.gorunenDurum(yazi({ state: "basarisiz", last_error: "unknown_result" }), AKTIF).bag;
   assert.deepEqual([b.m, b.href, b.dis], ["Sitende aç", "https://blog.kuzey.com/", true]);
+  /* remote_url varsa satırın "Sitede aç" eylemi yeter; benzer adlı ikinci bağlantı yok (WCAG 2.4.4) */
+  assert.equal(c.gorunenDurum(yazi({ state: "basarisiz", last_error: "unknown_result", remote_url: "https://blog.kuzey.com/?p=7" }), AKTIF).bag, null);
   assert.equal(c.gorunenDurum(yazi({ state: "basarisiz", last_error: "unknown_result" }), site({ base_url: "javascript:alert(1)" })).bag, null, "güvensiz adres bağlanmaz");
   /* kota: var olan Planları gör bağlantısı */
   const kb = c.gorunenDurum(yazi({ state: "kota", last_error: "trial_ended" }), AKTIF).bag;
@@ -145,6 +151,9 @@ test("1b gorunenDurum EN: aynı tablo İngilizce (rozet ve zaman cümlesi)", () 
   assert.equal(g({ state: "basarisiz", last_error: "llm_fail", title: null }).ad, "Not written");
   assert.equal(g({ state: "basarisiz", last_error: "refused", title: null }).metin, "This post couldn’t be written. Try changing the topic or the brief.");
   assert.equal(g({ state: "basarisiz", last_error: "unknown_result" }).ad, "Unconfirmed");
+  assert.equal(g({ publish_at: ileri, last_error: "timeout" }).metin, g({ publish_at: ileri, last_error: "timeout" }).zaman);
+  assert.match(g({ state: "uretiliyor", publish_at: ileri }, DUR).zaman, /^The site is paused, so it will wait once it’s ready; it goes out after you resume\.$/);
+  assert.match(g({ state: "uretiliyor", publish_at: ileri }, site({ state: "hata" })).zaman, /^Because of a connection problem, it will wait once it’s ready; it goes out once the connection is fixed\.$/);
   assert.equal(g({ state: "basarisiz", last_error: "timeout" }).metin, "The site did not respond in time. Try again shortly.");
   assert.equal(g({ state: "iptal", last_error: "skipped" }).ad, "Skipped");
   assert.equal(g({ state: "kota", last_error: "trial_ended" }).metin, "Your trial has ended. Upgrade to Pro to use blog autopilot.");
@@ -171,6 +180,7 @@ test("1c gorunenDurum(null, site): O1 site satırları (Etkin ok · Duraklatıld
   hazirla(e, [], []);
   assert.deepEqual(["aktif", "duraklatildi", "hata"].map((s) => e.gorunenDurum(null, site({ state: s })).ad), ["Active", "Paused", "Needs attention"]);
   assert.equal(e.gorunenDurum(null, site({ state: "duraklatildi", last_error: "email_unverified" })).ad, "Email not verified");
+  assert.equal(e.gorunenDurum(null, site({ state: "duraklatildi", last_error: "plan_frequency" })).ad, "Plan downgraded");
 });
 
 test("2 hata metninin kaynağı (O2 / N1 / E3.4 / E4.3): kendi uçlarımızda yerel HATA, ERROR_HELP yalnız probe/push kaynaklı kodda", () => {
@@ -192,6 +202,9 @@ test("2 hata metninin kaynağı (O2 / N1 / E3.4 / E4.3): kendi uçlarımızda ye
   assert.match(c.hataBilgi({ error: "rate", _s: 400 }, true).m, /istek sınırına takıldık\. Biraz sonra yeniden dene\.$/);
   assert.equal(c.hataBilgi({ error: "auth", _s: 400 }, true).m, ERROR_HELP.auth.tr);
   assert.equal(c.hataBilgi({ error: "not_found", _s: 400 }, true).m, ERROR_HELP.not_found.tr);
+  /* bad_input (O2): bizim doğrulamamız (field) ya da sitenin 400'ü; probe/connect formunda da yerel HATA, ERROR_HELP'in "siz"li metni yok */
+  assert.equal(c.hataBilgi({ error: "bad_input", _s: 400, field: "days" }, true).m, "Bazı alanlar eksik ya da hatalı. Kontrol edip yeniden dene.");
+  assert.equal(c.hataBilgi({ error: "bad_input", _s: 400 }, true).m, "Bazı alanlar eksik ya da hatalı. Kontrol edip yeniden dene.");
   /* probe formunda da ağ/5xx bizim: yerel */
   assert.equal(c.hataBilgi({ error: "network", _s: 0 }, true).m, "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.");
   assert.equal(c.hataBilgi({ error: "server", _s: 500 }, true).m, "Sunucuda bir sorun oldu. Biraz sonra yeniden dene.");
@@ -241,6 +254,10 @@ test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçeri
     yazi({ id: 6, state: "basarisiz", title: "Belirsiz", last_error: "unknown_result" }),
     yazi({ id: 7, state: "hazir", title: "Hazır yazı", publish_at: yarin(), slot: yarin() }),
     yazi({ id: 8, state: "uretiliyor", title: null, last_error: "busy", publish_at: sql(Date.now() + 50 * SA), slot: sql(Date.now() + 50 * SA) }),
+    yazi({ id: 9, state: "basarisiz", title: "Gönderilemeyen", last_error: "auth", slot, created_at: olus }),
+    yazi({ id: 10, state: "kota", title: null, last_error: "quota", slot, created_at: olus, has_content: false }),
+    yazi({ id: 11, state: "hazir", title: "Ertelenen", slot, publish_at: sql(Date.UTC(2099, 0, 5, 7, 0, 0)), created_at: olus }),
+    yazi({ id: 12, state: "hazir", title: "Yeniden denenecek", last_error: "timeout", slot, publish_at: sql(Date.now() + SA), created_at: olus }),
   ];
   hazirla(c, [site()], P);
   c.K = { yazilar: new Dugum("div"), yakin: new Dugum("div"), sira: new Dugum("div") };
@@ -253,6 +270,15 @@ test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçeri
   /* N2 */
   assert.equal(pler(bul(1))[0], "Kuzey Blog · Gönderim: 29 Aralık 10:00");
   assert.equal(pler(bul(2))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
+  /* N2 inceleme: "Gönderim:" gönderilmemiş yazıda yok; gidecek hazır yazıda güncel publish_at (slot değil); yazılmamış yazıda tarih yok */
+  assert.equal(pler(bul(9))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
+  assert.equal(pler(bul(10))[0], "Kuzey Blog");
+  assert.equal(pler(bul(3))[0], "Kuzey Blog");
+  assert.equal(pler(bul(8))[0].startsWith("Kuzey Blog"), true);
+  assert.doesNotMatch(pler(bul(8))[0], /Gönderim|Hazırlandı/);
+  assert.equal(pler(bul(11))[0], "Kuzey Blog · Gönderim: 5 Ocak 10:00");
+  assert.equal(pler(bul(12))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
+  for (const i of [3, 4, 5, 6, 8, 9, 10, 12]) assert.doesNotMatch(pler(bul(i))[0], /Gönderim:/, "gönderilmemiş yazı " + i);
   /* E3.1: Yazılamadı, hata tonu, İçerik silindi yok, Yeniden gönder yok */
   assert.equal(rozet(bul(3)).textContent, "Yazılamadı");
   assert.equal(rozet(bul(3)).className, "rozet rozet-hata");
@@ -292,6 +318,10 @@ test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçeri
   hazirla(c, [site({ state: "duraklatildi" })], []);
   c.K.sira = new Dugum("div"); c.siraCiz0();
   assert.equal(c.K.sira.textContent, "Etkin site yok. Duraklatılmış bir siteyi devam ettirince sıradaki yazılar burada görünür.");
+  /* N4 inceleme: hatalı + duraklatılmış birlikte → iki kısa cümle */
+  hazirla(c, [site({ state: "hata", last_error: "auth" }), site({ id: 2, state: "duraklatildi" })], []);
+  c.K.sira = new Dugum("div"); c.siraCiz0();
+  assert.equal(c.K.sira.textContent, "Bağlantıda sorun var; düzelince sıradaki yazılar burada görünür. Duraklatılmış siteni devam ettirirsen onun yazıları da burada görünür.");
   const e = yukle({ en: true });
   hazirla(e, [site({ state: "hata", last_error: "auth" })], []);
   e.K = { sira: new Dugum("div") }; e.siraCiz0();
@@ -324,12 +354,12 @@ test("4 değişmeyenler: hak/kota/kilit dizeleri ve PRO_CAGRI aynen; B3 dizeleri
   assert.doesNotMatch(JS, /hakkın iade edildi|O gün yazı sınırına|O ayın blog yazısı hakkı/, "B3 dizeleri bu turda yok");
 });
 
-test("?v: cms.js f18 TR + EN sayfada, eski f17 hiçbir HTML'de yok", () => {
+test("?v: cms.js f19 TR + EN sayfada, eski f18 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f17"/, p); say += (h.match(/\/assets\/cms\.js\?v=f18"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f18"/, p); say += (h.match(/\/assets\/cms\.js\?v=f19"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f18" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f19" defer></script>'), p);
 });
