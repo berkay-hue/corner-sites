@@ -461,5 +461,5 @@ test("kaynak: wrangler AIVIDEO_F18 posttan=1; 0043 yalnız ekleme, sqlite_sequen
     assert.ok(s.includes("Videoya çevir"), `${f} metin`);
   }
   assert.ok(A("smc-hesap.js").includes("Turn into video"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(read(`../../sites/app.socialmediacorner.co/${h}`).includes("/assets/aivideo.js?v=f84"), h);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(read(`../../sites/app.socialmediacorner.co/${h}`).includes("/assets/aivideo.js?v=f85"), h);
 });
