@@ -494,3 +494,28 @@ test("vpux32b kuyruk: kanca adayları HTTP'de (yonetAc) bir kez üretilir, girdi
   assert.deepEqual(ist2.kanca, ["hata"]);
   assert.match(JSON.stringify(ist2.istem), /- kanca_aday: hata \(birini seç/);
 });
+
+test("vpux32b inceleme 3 kuyruk: denetim taslağının ücretsiz tekrarında mesajın onarım listesi kanca_aday_disi taşımaz (öteki kodlar gider); yeni adaylar kaynağın kanca_tur'u hariç", async () => {
+  const { isDenetle } = await import("./aivideo-pro.js");
+  const { kancaAday } = await import("./aivideo-pro-kanca.js");
+  const g0 = { ...GOVDE, bicim: "konu", kanca_aday: ["liste", "kimlik", "soru"], kabuk: "kp1?v=2" };
+  const proje = { ...kotu(), kanca_tur: "hata" };
+  const once = isDenetle(proje, g0, proAyar({ AIVIDEO_F18: ARKA_F18 })).hatalar.map(h => h.kod);
+  assert.ok(once.includes("kanca_aday_disi") && once.length > 1, "kaynakta kanca_aday_disi ve başka hata var: " + once);
+  const db = freshDb();
+  db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, proje, deneme_hak, taslak_neden) VALUES (?, 2, 'taslak', 0, 1, ?, 5, ?, 1, 'denetim')`)
+    .run("d".repeat(32), JSON.stringify(g0), JSON.stringify(proje));
+  const q = kuyruk();
+  const r = await call(db, { tekrar: "d".repeat(32), arka: 1 }, { f: HATA_YOK, path: "/gen/aivideo/pro/yonet", env: { AIVIDEO_F18: ARKA_F18, AVPRO_Q: q } });
+  assert.equal(r.body.kuyrukta, true);
+  const o = q.mesajlar[0].onarim;
+  assert.ok(Array.isArray(o) && o.length > 0 && !o.some(h => h.kod === "kanca_aday_disi"), JSON.stringify(o));
+  const yeni = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id <> ?").get("d".repeat(32));
+  const aday = JSON.parse(yeni.girdi).kanca_aday;
+  assert.deepEqual(aday, kancaAday(GOVDE.istem, yeni.tohum, "tr", "hata"));
+  assert.ok(!aday.includes("hata"));
+  const s = sirali([akis()]);
+  await ARKA.proArkaAdim(ENVK(db), q.mesajlar[0], { fetch: s.f });
+  const m = JSON.stringify(s.ist[0].messages);
+  assert.ok(!m.includes("kanca_aday_disi") && m.includes("- kanca_aday: " + aday.join(", ")));
+});

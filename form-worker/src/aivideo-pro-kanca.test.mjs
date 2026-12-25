@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { PRO_KANCA, KANCA_VARSAYILAN, KANCA_HAVUZ, kancaAday, kancaIsaret, istemRakam, kancaSatirlari, ISTEM_RAKAM_MAX } = await import("./aivideo-pro-kanca.js");
+const { PRO_KANCA, KANCA_VARSAYILAN, KANCA_YEDEK, KANCA_HAVUZ, kancaAday, kancaIsaret, istemRakam, kancaSatirlari, ISTEM_RAKAM_MAX } = await import("./aivideo-pro-kanca.js");
 const { PRO_KANCA_ID, PRO_KANCA_OYUN, PRO_OYUN_BICIM, PRO_BICIM, PRO_BICIM_BETA, kancaAdaySuz, kancaIzin } = await import("./aivideo-pro-sema.js");
 
 const B2B = PRO_KANCA_ID.filter(x => x !== PRO_KANCA_OYUN);
@@ -81,6 +81,54 @@ test("vpux32b kancaAday: aynı tohum aynı sırayı, farklı tohum farklı ilk a
   for (const t of [NaN, -1, 1.5, "3", null]) assert.deepEqual(kancaAday(istem, t, "tr"), kancaAday(istem, 0, "tr"), String(t));
 });
 
+test("vpux32b inceleme 1: havuz 3'ten az eşleşmede varsayılan + yedekle 5'e tamamlanır, en güçlü aile her adayda; zayıf işaretli istemde tohum kümeyi değiştirir; haric (ücretsiz tekrarda kaynağın kanca_tur'u) hiç aday olmaz", () => {
+  assert.deepEqual([...KANCA_YEDEK], ["tek_degisiklik", "hata", "atliyor", "karsi_sezgi"]);
+  assert.ok(Object.isFrozen(KANCA_YEDEK) && [...KANCA_VARSAYILAN, ...KANCA_YEDEK].every(x => B2B.includes(x) && x !== "rakam"));
+  assert.equal(new Set([...KANCA_VARSAYILAN, ...KANCA_YEDEK]).size, 7);
+  for (const s of [...TR_B2B, ...EN_B2B, "Kurumsal kimlik", "Excel mi Notion mı?"]) {
+    const es = idler(s), kume = new Set();
+    for (const t of TOHUM) {
+      const a = kancaAday(s, t, "tr");
+      a.forEach(x => kume.add(x));
+      if (es.length) assert.ok(a.includes(es[0]), `${s}: en güçlü aile ${es[0]} her adayda (${a})`);
+      // ücretsiz tekrar: kaynağın seçtiği her aday dışarıda kalır, liste yine 3 B2B ailesi
+      for (const x of a) {
+        const b = kancaAday(s, (t + 1) >>> 0, "tr", x);
+        assert.ok(b.length === 3 && !b.includes(x) && b.every(y => B2B.includes(y)), `${s} haric ${x} → ${b}`);
+      }
+    }
+    assert.ok(kume.size <= KANCA_HAVUZ, s);
+    if (es.length < 3) assert.ok(kume.size > 3, `${s}: zayıf işarette tohum kümeyi değiştirir (${[...kume]})`);
+  }
+  assert.deepEqual(new Set(TOHUM.flatMap(t => kancaAday("Kurumsal kimlik", t, "tr"))), new Set(["liste", "kimlik", "soru", "tek_degisiklik", "hata"]));
+  assert.deepEqual(kancaAday("Excel mi Notion mı?", 0, "tr", ["liste", "x", 3]), ["karsilastirma", "kimlik", "soru"], "dizi haric; bilinmeyen öğe yok sayılır");
+  assert.deepEqual(kancaAday("Excel mi Notion mı?", 0, "tr", "karsilastirma"), ["liste", "kimlik", "soru"], "çapa haricse eşleşmesiz pencere");
+  for (const h of [null, undefined, 5, {}, "", "oyun"]) assert.deepEqual(kancaAday("Excel mi Notion mı?", 9, "tr", h), kancaAday("Excel mi Notion mı?", 9, "tr"), String(h));
+});
+
+test("vpux32b inceleme 2: rakam işareti sayı başına (basamak değil); harfe bitişik rakam ve yalın 19xx/20xx yılı rakam ailesini aday yapmaz; istemRakam B2B/Q4'ten sayı sızdırmaz, yılı tutar", () => {
+  const p = s => kancaIsaret(s).find(x => x.id === "rakam")?.puan || 0;
+  assert.equal(p("2026'da 5 hata"), 1);
+  assert.equal(p("1500 TL ile 12 ayda 3,5 kat"), 3, "en çok 3, her sayı bir");
+  assert.equal(p("12345"), 1, "tek sayı tek eşleşme");
+  for (const s of ["B2B", "Q4", "H1 2026", "2026 trendleri", "1999'dan beri", "B2B2C", "SaaS B2B 2025"]) assert.equal(p(s), 0, s);
+  for (const s of ["%20 indirim", "15dk", "2026.5 sürümü", "10x büyüme", "Günde 15 dakika"]) assert.ok(p(s) > 0, s);
+  for (const t of TOHUM.slice(0, 16)) assert.ok(!kancaAday("B2B SaaS şirketleri için 2026 içerik trendleri", t, "tr").includes("rakam"));
+  assert.deepEqual(istemRakam("B2B Q4 planı 2026, H1'de 3 hedef"), [3, 2026]);
+});
+
+test("vpux32b inceleme 5–6: kalıplar konuya nötr — EN karsi_sezgi kendi \"yanlış deme\" kuralına uyar; sabit sayı, saat ve trader dili yok ({n}/{saat} yer tutucu)", () => {
+  const k = id => PRO_KANCA.find(x => x.id === id);
+  assert.doesNotMatch(k("karsi_sezgi").en, /\bwrong\b/i);
+  assert.doesNotMatch(k("karsi_sezgi").tr, /yanlış/i);
+  for (const x of PRO_KANCA) {
+    if (x.id === PRO_KANCA_OYUN) continue;
+    assert.doesNotMatch(x.tr + " " + x.en, /\d|piyasa|işleme|market|\bthe open\b/i, x.id);
+  }
+  assert.match(k("rakam").tr, /\{n\}/);
+  assert.match(k("senaryo").tr, /\{saat\}/);
+});
+
 // 20 TR + 10 EN B2B konusu: üçü de B2B ailesi, beklenen aile havuzda
 const TR_B2B = ["SaaS satış ekibinin pazartesi sabahı yaptığı hatalar", "İK ekibi için işe alım sürecinde 5 adım", "Muhasebecilerin yıl sonunda atladığı kontroller",
   "Emlakçılar için ilan fotoğrafı ipuçları", "E-ticaret sitelerinde sepeti terk etmenin gizli maliyeti", "Kurucuların ilk yıl keşke bilseydim dediği şeyler",
@@ -108,7 +156,11 @@ const YANLIS_POZITIF = [["Teknoloji şirketleri için teklif yazımı", ["tek_de
   ["Saatçi dükkanı için Instagram", ["senaryo"]], ["Yolculuk sektöründe müşteri deneyimi", ["liste", "keske"]], ["Seyahat acentesi için kampanya", ["liste"]],
   ["Hatay'da restoran açmak", ["hata"]], ["Cooperation across departments", ["kimlik"]], ["Opening hours for clinics", ["senaryo"]], ["Today's market recap", ["senaryo"]],
   ["Sakin bir ofis düzeni", ["uyari"]], ["Daily standup notes", ["senaryo"]], ["Kurumsal kimlik", ["kimlik"]], ["Yorgun ekipler için motivasyon", ["soru"]],
-  ["Ürün fotoğrafı çekimi", ["kimlik", "rakam"]], ["Cevap sonraki videoda değil, bu videoda", ["rakam"]], ["Teklif hazırlama süreci", ["tek_degisiklik", "atliyor"]]];
+  ["Ürün fotoğrafı çekimi", ["kimlik", "rakam"]], ["Cevap sonraki videoda değil, bu videoda", ["rakam"]], ["Teklif hazırlama süreci", ["tek_degisiklik", "atliyor"]],
+  // inceleme 32b-2 ve 32b-7: harfe bitişik rakam ve yalın yıl sayı değil; virgülle ayrılan iki soru eki kıyas değil
+  ["B2B satış ekipleri için LinkedIn'de güven kazanmanın yolları", ["rakam"]], ["B2B SaaS şirketleri için 2026 içerik trendleri", ["rakam"]],
+  ["Q4 planning for B2B sales teams", ["rakam"]], ["H1 hedefleri ve B2C2B kanalları", ["rakam"]], ["İşe yarar mı, değer mi?", ["karsilastirma"]],
+  ["Bu araç pahalı mı; ekip kullanır mı?", ["karsilastirma"]]];
 
 test("vpux32b kancaAday tablo: 20 TR + 10 EN B2B konusu üç B2B adayı alır; beklenen aileler havuzda; TR ve EN yanlış pozitif tuzakları eşleşmez", () => {
   assert.equal(TR_B2B.length, 20);

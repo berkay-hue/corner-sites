@@ -1335,21 +1335,23 @@ test("vpux32b uç: revize kaynağın kanca adaylarını aynen kullanır; ücrets
   assert.deepEqual(kancaSatir(v.istekler[0]), aday0);
   assert.deepEqual(isGirdi(db, rv.body.is_id).kanca_aday, aday0);
   assert.deepEqual(rv.body.denetim, { ok: true, hatalar: [] });
-  // ücretsiz yeniden deneme: yeni tohum → kancaAday(istem, yeni tohum)
+  // ücretsiz yeniden deneme: yeni tohum → kancaAday(istem, yeni tohum, kaynağın kanca_tur'u hariç) — ikinci deneme başka bir açı (inceleme 1)
   db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', taslak_neden = 'esik', deneme_hak = 1 WHERE is_id = ?").run(k);
   const t = kancaFetch(a => a[0]);
   const rt = await call(db, { tekrar: k }, { f: t.f });
   assert.equal(rt.status, 200);
   const yt = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rt.body.is_id);
-  const aday1 = kancaAday(DAY.istem, yt.tohum, "tr");
+  const aday1 = kancaAday(DAY.istem, yt.tohum, "tr", aday0[0]);
   assert.deepEqual(JSON.parse(yt.girdi).kanca_aday, aday1);
   assert.deepEqual(kancaSatir(t.istekler[0]), aday1);
-  // revize işinin ücretsiz denemesi de yeni aday üretir (kaynak var)
+  assert.ok(!aday1.includes(aday0[0]), "kaynağın seçtiği aile yeni adaylarda yok");
+  // revize işinin ücretsiz denemesi de yeni aday üretir (kaynak var; revize a[1]'i seçmişti)
   db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', taslak_neden = 'esik', deneme_hak = 1 WHERE is_id = ?").run(rv.body.is_id);
   const t2 = kancaFetch(a => a[0]);
   const rt2 = await call(db, { tekrar: rv.body.is_id }, { f: t2.f });
   const y2 = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rt2.body.is_id);
-  assert.deepEqual(JSON.parse(y2.girdi).kanca_aday, kancaAday(DAY.istem, y2.tohum, "tr"));
+  assert.deepEqual(JSON.parse(y2.girdi).kanca_aday, kancaAday(DAY.istem, y2.tohum, "tr", aday0[1]));
+  assert.ok(!JSON.parse(y2.girdi).kanca_aday.includes(aday0[1]));
   assert.ok(JSON.parse(y2.girdi).revize, "revize bağı korunur");
   // kayıtlı liste bozulmuşsa (elle) revize yenisini üretir; bozuk öğe satıra girmez
   db.prepare("UPDATE aivideo_pro_is SET girdi = json_set(girdi, '$.kanca_aday', json('[\"<b>x</b>\",\"oyun\"]')) WHERE is_id = ?").run(k);
@@ -1358,6 +1360,31 @@ test("vpux32b uç: revize kaynağın kanca adaylarını aynen kullanır; ücrets
   const y3 = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rv2.body.is_id);
   assert.deepEqual(JSON.parse(y3.girdi).kanca_aday, kancaAday(DAY.istem, y3.tohum, "tr"));
   assert.ok(!mesajMetni(v2.istekler[0]).split("<kullanici_istemi>")[0].includes("<b>"));
+});
+
+test("vpux32b inceleme 3: denetim taslağının ücretsiz tekrarı kanca_aday_disi'yi taşımaz (eski izin yeni aday satırıyla çelişmez); kaynağın kanca_tur'u yeni adaylarda yok; tek hata buysa denetim bloğu yok", async () => {
+  const db = freshDb();
+  db.exec(M("0059_avpro_arka"));
+  const s = kancaFetch(() => "uyari");
+  const r = await call(db, { ...DAY, istem: "Excel mi Notion mı?" }, { f: s.f });
+  const k = r.body.is_id;
+  // kaynak proje en güçlü aileyi (karsilastirma) eski listenin dışında seçmiş olsun: denetim taslağı, tek hata kanca_aday_disi
+  db.prepare(`UPDATE aivideo_pro_is SET deneme_hak = 1, girdi = json_set(girdi, '$.kanca_aday', json('["liste","kimlik","soru"]')),
+    proje = json_set(proje, '$.kanca_tur', 'karsilastirma') WHERE is_id = ?`).run(k);
+  const is = await call(db, { is_id: k }, { path: "/gen/aivideo/pro/is" });
+  assert.deepEqual(is.body.denetim_kodlari, ["kanca_aday_disi"]);
+  const t = kancaFetch(a => a[0]);
+  const rt = await call(db, { tekrar: k }, { f: t.f });
+  assert.equal(rt.status, 200);
+  const m = mesajMetni(t.istekler[0]);
+  assert.ok(!m.includes("kanca_aday_disi") && !m.includes("<denetim_hatalari>"), "eski listenin izni gitmez");
+  const yt = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rt.body.is_id);
+  const aday = kancaAday("Excel mi Notion mı?", yt.tohum, "tr", "karsilastirma");
+  assert.ok(!aday.includes("karsilastirma"));
+  assert.deepEqual(kancaSatir(t.istekler[0]), aday);
+  assert.deepEqual(JSON.parse(yt.girdi).kanca_aday, aday);
+  assert.equal(t.istekler.length, 1, "yeni adaydan seçen proje onarımsız geçer");
+  assert.deepEqual(rt.body.denetim, { ok: true, hatalar: [] });
 });
 
 test("vpux32b uç: seçili oyun biçiminde aday satırı yalnız oyun; proje oyun yazarsa geçer, B2B ailesi yazarsa kanca_aday_disi (izin oyun); kancasız eski iş /pro/is'te kural almaz; 30 günde kanca_aday düşer", async () => {

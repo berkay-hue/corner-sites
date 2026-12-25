@@ -367,8 +367,9 @@ async function onarimTuru(c, pro, o) {
 // vpux35a (YOL vpux35a-3): gövde ikiye bölündü. yonetAc (HTTP'de: kapı sonrası istem, rezerv, deneme hakkı düşümü, iş satırı) ve yonetKos
 // (HTTP'de ya da kuyruk tüketicisinde: LLM, ölçüm, denetim, onarım turu, rezerv kapanışı, iş güncellemesi). Kuyruk yolu kapalıyken yonet
 // ikisini sırayla çağırır: D1 yazımları, istem ve yanıt bayt bayt eskisi (aivideo-pro-arka.test.mjs altın karşılaştırması).
-async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null) {
-  const ac = await yonetAc(c, a, pro, g0, kaynak, onceki, kaynakHata);
+// kancaHaric (vpux32b inceleme 1): ücretsiz tekrarda kaynak projenin kanca_tur'u; yeni adaylara girmez (ikinci deneme başka açı).
+async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null) {
+  const ac = await yonetAc(c, a, pro, g0, kaynak, onceki, kaynakHata, kancaHaric);
   return ac.yanit || yonetKos(c, a, pro, ac.ac, ilerle);
 }
 
@@ -385,14 +386,15 @@ export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki 
 }
 
 // → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
-export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null) {
+export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null) {
   // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
   // vpux216: kaynağın metin düzeltme kaydı (girdi.metin) yeni işe geçmez: yeni işin metni yönetmenden gelir
   // vpux32b: kanca adayları da taşınmaz — ücretsiz tekrar (kaynak) yeni tohumla yeni aday üretir; revize (revizeGirdi) kaynağın listesini taşır
   const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, kanca_aday: eskiKanca, ...g } = g0 || {};
   const tohum = tohumUret();
   // vpux32b: kanca aileleri kullanıcıya sorulmaz; sunucu istemden 3 aday çıkarır, yönetmen seçer, denetim kanca_tur ∈ aday ister
-  const kanca = (!kaynak && g.revize && kancaAdaySuz(eskiKanca)) || kancaAday(g.istem, tohum, g.dil);
+  // ücretsiz tekrarda kaynağın seçtiği aile (kancaHaric) yeni adaylara girmez
+  const kanca = (!kaynak && g.revize && kancaAdaySuz(eskiKanca)) || kancaAday(g.istem, tohum, g.dil, kaynak ? kancaHaric : null);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
   // vpux31b: liste istemin güçlü oyun işaretine göre daralır (aivideo-pro-oto.js; işaret yoksa ["konu","sohbet"], kart oyunu listede yok)
@@ -547,7 +549,7 @@ export async function proYonetRoute(c) {
   if (a.site === SMC_APP && a.user.email_verified === 0 && smtpReady(env)) return fail("email_unverified", 403, origin);
   // ücretsiz yeniden deneme: { tekrar: is_id } — aynı istem (kaynak işin girdisi), yeni tohum; hak kaynakta 1 ise
   // revize: { revize: is_id, not } — bitmiş/taslak işin projesi + kullanıcı notu ile ücretli yeni iş (aynı istem, bicim, dil, süre)
-  let girdi, kaynak = null, onceki = null, kaynakHata = null;
+  let girdi, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null;
   if (nesne(body) && "revize" in body) {
     const r = await revizeGirdi(c, a, body);
     if (r.hata) return fail(r.hata[0], r.hata[1], origin, r.hata[2]);
@@ -566,7 +568,10 @@ export async function proYonetRoute(c) {
     kaynak = body.tekrar;
     // vpux211 (B2.3): denetim taslağının ücretsiz tekrarı kaynak projenin denetim hatalarını ilk çağrıda taşır (onarım turuyla aynı blok;
     // kodlar kayıtlı projeden, kaynak işin girdisi ve izinli listesiyle yeniden hesaplanır — ek LLM yok)
-    if (denetimTaslagiMi(k)) { const p = projeJson(k); if (p) kaynakHata = isDenetle(p, girdi, proAyar(env), await markaGirdi(c, a, girdi)).hatalar; }
+    // vpux32b (inceleme 3): kanca_aday_disi taşınmaz — tekrar yeni tohumla yeni aday listesi alır, eski listenin "izin"i yeni satırla çelişirdi
+    if (denetimTaslagiMi(k)) { const p = projeJson(k); if (p) kaynakHata = isDenetle(p, girdi, proAyar(env), await markaGirdi(c, a, girdi)).hatalar.filter(h => h.kod !== "kanca_aday_disi"); }
+    // vpux32b (inceleme 1, §5-17): kaynak projenin kanca ailesi yeni adaylardan çıkar → ikinci deneme gerçekten başka bir açı dener
+    { const kt = projeJson(k)?.kanca_tur; if (typeof kt === "string") kancaHaric = kt; }
     // vpux25 (N1.2 c): "oto" girdisi kaynak işin (denetimden geçmiş) proje biçiminde kilitlenir; değişmezse girdi bayt bayt aynı kalır
     girdi = bicimKilit(girdi, denetimTaslagiMi(k) ? null : projeJson(k));
     // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa (ya da denetimden
@@ -585,7 +590,7 @@ export async function proYonetRoute(c) {
   // aynı satırla sahiplenir: tüketici önce aldıysa yanıt yine kuyrukta (ikinci yönetmen çağrısı ve ikinci ücret yok); burada alındıysa
   // tüketici adımı sürüyor görür, 310 sn sonra kayıtlı sonucu (ya da işin 'yonetmen' dışına geçtiğini) bulup bırakır.
   if (body.arka === 1 && typeof env.AVPRO_Q?.send === "function" && await arkaAcik(c, pro, a.user.id)) {
-    const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata);
+    const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata, kancaHaric);
     if (ac.yanit) return json(ac.yanit.govde, ac.yanit.durum, origin);
     const kuyrukta = () => json({ ok: true, is_id: ac.ac.isId, kuyrukta: true, charged: false }, 202, origin);
     if (await arkaGonder(env, ac.ac, kaynakHata)) return kuyrukta();
@@ -601,8 +606,8 @@ export async function proYonetRoute(c) {
     const s = await kos();
     return json(s.govde, s.durum, origin);
   }
-  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata));
-  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki, kaynakHata);
+  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata, kancaHaric));
+  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki, kaynakHata, kancaHaric);
   return json(s.govde, s.durum, origin);
 }
 

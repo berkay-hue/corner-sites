@@ -195,7 +195,7 @@ test("istem avp5: 1)–6) biçim satırları avp3'ten bayt bayt sabit; giriş, �
   assert.equal(sha(bolum("# 6.", "# 7.").slice(0, -1)), "3e555d9dcc906ecd4d359f41ab1a6361152b3795f8c5e3a243a3595cc7b3f6f4", "§6");
   assert.equal(sha(bolum("# 0.", "# 1.")), "b6efb71c0b4c6b24c5095e17cfb88792f422b05d3404aec1ccf09f429e68b98a", "§0 (avp5)");
   assert.equal(sha(bolum("# 4.", "# 5.")), "c718acc4c1506a771ef9d6248c774e90ad52c35294707949ed49d4eb3f543c04", "§4 (avp5)");
-  assert.equal(sha(bolum("# 7.")), "616e1d99612ef8be6e91cfafd32090353e5e3baf857d5049aaaff671dc1689df", "§7 (avp5)");
+  assert.equal(sha(bolum("# 7.")), "aae86261d08a02223eafa02e7ec8ed1c2ce503b72fa9e7cd47cd33ebac0383d9", "§7 (avp5)");
   // §4'ten kanca_tur satırı çıkarılınca avp4'ün §4'ü; ondan brif satırı da çıkarılınca avp3'ün §4'ü
   const s4 = bolum("# 4.", "# 5.").split("\n").filter(x => !x.startsWith("- kanca_tur: "));
   assert.equal(sha(s4.join("\n")), "378fd83c5d4aa3fbdafecf99167c6345cf6f4d45dd943143ca67118203f3acbb", "§4 = avp4 + kanca_tur satırı");
@@ -271,7 +271,7 @@ test("istem avp5: beta satırları — burç simgesi yok, algı resmi motifleri,
 
 // ---- vpux25: sistem bloğu bayt bayt aynı; oto satırı izinli listeyi taşır; süre matrisi istemde ----
 test("vpux25 → vpux32b: PRO_SISTEM_BLOK tamamı sha256 sabit (avp5) ve PRO_ISTEM_SURUM avp5 — izinli liste yalnız kullanıcı mesajında", () => {
-  assert.equal(sha(PRO_SISTEM_BLOK), "eb0d1242a40fbf683e7d4f0bc8c869e1982658e94ee0982bf7dd2b6993460acb");
+  assert.equal(sha(PRO_SISTEM_BLOK), "872d6d3ccbb58179d5eae3a7f07bf562a6d6e8fb653df2e58664592d6cf9e84b");
   assert.equal(PRO_ISTEM_SURUM, "avp5");
   assert.ok(!PRO_SISTEM_BLOK.includes("yalnız şunlar"), "izinli liste sistem bloğuna girmez");
   const a = proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1, izinli: ["ikili_sec", "sohbet", "test"] });
@@ -301,7 +301,7 @@ test("vpux25 proIstem matris: burç 15 → 30, test 60 → 45 (eski kayıtlı gi
 // ---- vpux211 (B2.3): onarım bloğu yalnız kullanıcı mesajında ----
 test("vpux211 proIstem onarim: sistem bloğu ve sha aynı (avp5); onarımsız/boş/geçersiz liste kullanıcı mesajı bayt bayt eskisi; blok son yönergeden önce", async () => {
   const { onarimSatirlari, ONARIM_MAX } = await import("./aivideo-pro-istem.js");
-  assert.equal(sha(PRO_SISTEM_BLOK), "eb0d1242a40fbf683e7d4f0bc8c869e1982658e94ee0982bf7dd2b6993460acb");
+  assert.equal(sha(PRO_SISTEM_BLOK), "872d6d3ccbb58179d5eae3a7f07bf562a6d6e8fb653df2e58664592d6cf9e84b");
   assert.equal(PRO_ISTEM_SURUM, "avp5");
   const g = { istem: "Pazarlama kutuları", bicim: "ikili_sec", dil: "tr", sure_sn: 30, tohum: 5 };
   const duz = proIstem(g);
@@ -351,7 +351,7 @@ test("vpux211 onarimSatirlari: kod başına tek satır (ilk yol + kaç yerde), �
 
 test("vpux220: niyet cevapları yalnız kullanıcı mesajında — PRO_SISTEM_BLOK sha256 aynı, cevapsız/boş/geçersiz niyette kullanıcı mesajı bayt bayt eskisi", async () => {
   const { niyetSatirlari, PRO_NIYET_SORU, NIYET_BRIF_KITLE } = await import("./aivideo-pro-istem.js");
-  assert.equal(sha(PRO_SISTEM_BLOK), "eb0d1242a40fbf683e7d4f0bc8c869e1982658e94ee0982bf7dd2b6993460acb");
+  assert.equal(sha(PRO_SISTEM_BLOK), "872d6d3ccbb58179d5eae3a7f07bf562a6d6e8fb653df2e58664592d6cf9e84b");
   assert.equal(PRO_ISTEM_SURUM, "avp5");
   const g = { istem: "Müşteri tipleri", bicim: "oto", dil: "en", sure_sn: 30, tohum: 4 };
   const duz = proIstem(g);
@@ -388,7 +388,7 @@ test("vpux220: niyet cevapları yalnız kullanıcı mesajında — PRO_SISTEM_BL
 
 test("vpux219: marka sesi yalnız kullanıcı mesajında — PRO_SISTEM_BLOK sha256 aynı (avp5); markasız/boş/geçersiz markada kullanıcı mesajı bayt bayt eskisi; blok netleştirmeden sonra, konudan önce", async () => {
   const { markaSatirlari, markaSesiSuz, markaKelime, PRO_MARKA_TON, MARKA_YASAK_MAX, MARKA_TON_MAX } = await import("./aivideo-pro-istem.js");
-  assert.equal(sha(PRO_SISTEM_BLOK), "eb0d1242a40fbf683e7d4f0bc8c869e1982658e94ee0982bf7dd2b6993460acb");
+  assert.equal(sha(PRO_SISTEM_BLOK), "872d6d3ccbb58179d5eae3a7f07bf562a6d6e8fb653df2e58664592d6cf9e84b");
   assert.equal(PRO_ISTEM_SURUM, "avp5");
   const g = { istem: "Müşteri tipleri", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 4 };
   const duz = proIstem(g);
