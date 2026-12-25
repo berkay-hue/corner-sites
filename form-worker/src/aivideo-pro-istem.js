@@ -287,6 +287,7 @@ export function markaSatirlari(marka) {
 // vpux219 (GX4.1): marka = { tonlar, yasak } (markaSesiSuz; girdi.marka_sesi açıksa aivideo-pro.js hesaptan okur); netleştirme bloğunun
 // altında <marka_sesi> veri bloğu. Yoksa ya da boşsa kullanıcı mesajı bayt bayt eskisi. vpux32a: blokta brif'in de bu tona uyması istenir;
 // netleştirmede Kitle cevabı varsa blok sonunda NIYET_BRIF_KITLE satırı.
+// vpux310: yeni işte (kural ≥ PRO_KURAL_SURUM) metin_siniri satırının altında palet_ailesi satırı (paletSatiri; revizede önceki proje varken yok).
 // vpux32a: kısa istemde (istemKisaMi) konu etiketinin altında sabit "İstem kısa: §0'a göre geliştir." satırı; sistem bloğu ve sha aynı.
 // vpux32b: kanca = sunucunun kanca adayları (kancaAday; girdi.kanca_aday) → tohum satırının altında "- kanca_aday: …" parametre satırı. Satıra
 // yalnız sabit tablodaki kimlikler girer (kancaAdaySuz; kullanıcı metni girmez). Seçili oyun biçiminde satır yalnız "oyun" der; oto listesinde
@@ -318,6 +319,36 @@ export function uyariSatiri(istem, dil) {
 export function kaliteSatiri(kural) {
   if (!(Number(kural) >= PRO_KURAL_SURUM)) return null;
   return `- metin_siniri: başlık en çok ${L.KANCA_BASLIK_MAX} karakter ve ${L.KANCA_KELIME_MAX} kelime; cevap metinleri ve konu maddeleri (rol "baslik") en çok ${L.DEGER_MAX} karakter, ayrıntı seslendirmede; başlık ve kapak seslendirmesi selamlama ya da "bu videoda" ile açılmaz; etkileşim çağrısı yalnız kapanışta (seçim oyunu kapağındaki "seç, yorumlara yaz" serbest); bu sınırlar §4'teki üst sınırlardan önce gelir`;
+}
+// ---- vpux310: palet ailesi (görünüm çeşitliliği) ----
+// D1'de 4/4 işin ikincil rengi aynıydı (#2EC4B6, krem zemin, turuncu vurgu): model konudan bağımsız tek bir varsayılana dönüyordu. Yeni işte
+// (girdi.kural ≥ PRO_KURAL_SURUM) kullanıcı mesajına tohumdan seçilen 8 aileden biri girer; sistem bloğu ve sha (avp5) DEĞİŞMEZ, §4'teki
+// palet kuralı (zemin açık ve parlak, metin yüksek kontrastlı, vurgu tek renk) aynen geçerli. Aileler o kurala uyar (test: metin/zemin ≥ 7,
+// vurgu/zemin ≥ 4,5, metin/ikincil ≥ 7; WCAG). İnceleme 1: ikincil orta tonda — kp1 onu zemin üstünde çizgi, iz ve bağlantı olarak da çizer,
+// bu yüzden ikincil/zemin ≥ 1,8 (eski tekdüze palet 2,05; aileler 1,90–2,02). İnceleme 2: açık bir renk isteği (istem ya da revize notu) aileden
+// önce gelir; aile yalnız varsayılan. Aynı tohum aynı aileyi verir (onarım turu ve kuyruk yeniden kurulumu aynı satırı görür);
+// ücretsiz yeniden deneme yeni tohumla başka aile alabilir. Revizede önceki proje gidiyorsa satır yok (önceki paleti koru talimatıyla çelişmesin).
+// Satıra yalnız bu tablodaki sabit değerler girer (kullanıcı metni girmez). Eski işte satır yok (kullanıcı mesajı bayt bayt eskisi).
+export const PRO_PALET_AILE = Object.freeze([
+  Object.freeze({ ad: "buz mavisi zemin, kobalt vurgu, mercan ikincil", zemin: "#EAF3FF", metin: "#0B1B3A", vurgu: "#1F5BFF", ikincil: "#FF8E73" }),
+  Object.freeze({ ad: "adaçayı zemin, zümrüt vurgu, hardal ikincil", zemin: "#EEF6EC", metin: "#10261C", vurgu: "#0B7A52", ikincil: "#E2A311" }),
+  Object.freeze({ ad: "şeftali zemin, kiremit vurgu, lavanta ikincil", zemin: "#FFF0E6", metin: "#2A1408", vurgu: "#C4321A", ikincil: "#B6A2F1" }),
+  Object.freeze({ ad: "lila zemin, menekşe vurgu, gül pembesi ikincil", zemin: "#F3EEFF", metin: "#1E1235", vurgu: "#6D28D9", ikincil: "#F48BAE" }),
+  Object.freeze({ ad: "limon zemin, fuşya vurgu, gök mavisi ikincil", zemin: "#FFFBE0", metin: "#1A1A1A", vurgu: "#D1166F", ikincil: "#6BBBF0" }),
+  Object.freeze({ ad: "kâğıt beyazı zemin, kırmızı vurgu, taş grisi ikincil (editoryal)", zemin: "#F7F5F0", metin: "#111111", vurgu: "#C81E1E", ikincil: "#A8B0BD" }),
+  Object.freeze({ ad: "nane zemin, domates vurgu, deniz mavisi ikincil", zemin: "#E8FBF5", metin: "#0F2A2A", vurgu: "#C62F28", ikincil: "#6FBFE6" }),
+  Object.freeze({ ad: "kum zemin, çivit vurgu, kayısı ikincil", zemin: "#F6EFE3", metin: "#1C1A2E", vurgu: "#3B3FD0", ikincil: "#E49A67" }),
+]);
+// tohum (uint32) → 1..8. Tek çarpım mod 8'de yalnız sırayı değiştirir: aile tohumun 0–2. ve 16–18. bitlerine bağlıdır (inceleme 5). Tohum
+// crypto.getRandomValues ile üretildiği için dağılım düzgün; kanca adaylarının t % 3 dizisiyle birlikte 24 hücre dengeli (test).
+export function paletAilesi(tohum) {
+  const t = Number.isInteger(tohum) && tohum >= 0 && tohum <= 0xffffffff ? tohum : 0;
+  return (Math.imul((t ^ (t >>> 16)) >>> 0, 0x45d9f3b) >>> 0) % PRO_PALET_AILE.length + 1;
+}
+export function paletSatiri(kural, tohum, revize) {
+  if (!(Number(kural) >= PRO_KURAL_SURUM) || revize?.onceki) return null;
+  const n = paletAilesi(tohum), a = PRO_PALET_AILE[n - 1];
+  return `- palet_ailesi: ${n} (${a.ad}; örnek zemin ${a.zemin}, metin ${a.metin}, vurgu ${a.vurgu}, ikincil ${a.ikincil}; varsayılan olarak bu aileyi kullan, tonları konuya göre aile içinde ayarlayabilirsin; istemde ya da kullanıcı notunda açık bir renk isteği varsa o önce gelir; §4'teki palet kuralı aynen geçerli, metin zeminle ve ikincille yüksek kontrastlı kalsın, ikincil zeminden ayrışsın)`;
 }
 // olgular (aivideo-pro-arastir.js arastirAyikla) → veri bloğu satırları; geçersiz ya da boş → [] (kullanıcı mesajı bayt bayt eskisi)
 export function arastirmaSatirlari(olgular) {
@@ -359,6 +390,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
   const rakamS = rakamSatiri(b, izin, istem, revize?.not, arS.length > 0);
   const uyariS = uyariSatiri(istem, d);
   const kaliteS = kaliteSatiri(kural);
+  const paletS = paletSatiri(kural, t, revize);
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
     `- bicim: ${b}${b === "oto" ? ` (konuya göre sen seç; §1'e göre; yalnız şunlar: ${izin.join(", ")})` : " (yalnız bu biçim)"}`,
@@ -369,6 +401,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
     ...(rakamS ? [rakamS] : []),
     ...(uyariS ? [uyariS] : []),
     ...(kaliteS ? [kaliteS] : []),
+    ...(paletS ? [paletS] : []),
     "",
     ...(niy.length ? [
       "Kullanıcının netleştirme seçimleri (formda sabit seçeneklerden seçti; biçim kuralları önce gelir, kurala uymayan seçimi kurala göre uyarla):",

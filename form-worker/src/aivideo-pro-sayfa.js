@@ -61,6 +61,13 @@ const sahneKodlari = async (c, isId, proje) => {
   return (Array.isArray(proje?.sahneler) ? proje.sahneler : []).filter(s => s && typeof s.id === "string")
     .map(s => ({ id: s.id, kod: m.get(s.id)?.kod ?? null, yedek: Number(m.get(s.id)?.yedek) === 1 }));
 };
+// vpux310: işin kullanıcı istemi (girdi.istem) ve revize notu (girdi.revize.not); saklama sildiyse ya da girdi bozuksa null
+export const girdiMetin = is => {
+  let g = null;
+  try { g = JSON.parse(is?.girdi ?? "null"); } catch { /* bozuk girdi: ikisi de null */ }
+  return { istem: typeof g?.istem === "string" ? g.istem : null, not: typeof g?.revize?.not === "string" ? g.revize.not : null };
+};
+export const girdiIstem = is => girdiMetin(is).istem;
 const adimOku = async (c, isId, tur, adim) => {
   const r = await c.db.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = ? AND adim = ?").bind(isId, tur, adim).first();
   try { return JSON.parse(r?.sonuc ?? "null"); } catch { return null; }
@@ -148,7 +155,8 @@ export async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   if (!proje) return { durum: 404, govde: { ok: false, error: "sahne_yok", charged: false } };
   const sahneler = await sahneKodlari(c, isId, proje);
   const kurallar = await adimOku(c, isId, tur, "kurallar");
-  const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm });
+  // vpux310 (avpe4, D5): eleştirmen işin istemini ve revize notunu da görür (içerik puanı yalnız ölçüm; kapı görsel puanda)
+  const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm, ...girdiMetin(is) });
   const { model, effort } = elestiriModel(pro);
   const r = await llmAdim(c, a, pro, is, tur, "elestiri", { istem, schema: ELESTIRI_SEMA, maxTokens: ELESTIRI_MAX_TOKENS, model, effort,
     ozellik: "avpro_elestiri", durum: "tur", ilerle });
