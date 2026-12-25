@@ -64,26 +64,33 @@ body[data-studyo=gorsel] #form :is(.gs-bant,.gs-akis){display:contents}
 body[data-studyo=gorsel] #form .gs-ornek-serit{display:none}
 @media (max-width:1023px){
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit{display:grid;gap:var(--s1b);min-width:0}
+  /* konu yazılmışsa şerit kalkar: örnek düğmesi alanı onaysız ezer (kodla atanan değer Ctrl+Z ile dönmez); alan boşken yine görünür */
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form:has(#konu:not(:placeholder-shown)) .gs-ornek-serit{display:none}
   body[data-studyo=gorsel] #form .gs-ornek-ad{font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3)}
-  body[data-studyo=gorsel] #form .gs-ornek-kay{display:flex;gap:var(--s2);min-width:0;margin-inline:calc(0px - var(--s4));padding:0 var(--s4) var(--s1);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--s4);scrollbar-width:none}
+  body[data-studyo=gorsel] #form .gs-ornek-kay{display:flex;gap:var(--s2);min-width:0;margin-inline:calc(0px - var(--s4));margin-block-start:calc(0px - var(--s1));padding:var(--s1) var(--s4);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--s4);scrollbar-width:none}
   body[data-studyo=gorsel] #form .gs-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}
   /* tuvaldeki örnek listesi şeridin eşi: <1024'te bir kez görünür (şeritte) */
   body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik #d-bos>.st-ornekler{display:none}
   /* yapışkan bant: .st-gonder görünmez kutu olur, bandın sınırı formun kendisi */
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder{display:contents}
-  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);display:flex;flex-direction:column;gap:var(--s2);margin:0 calc(0px - var(--s4));padding:var(--s2) var(--s4);border-top:1px solid var(--line);background:var(--surface)}
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{display:flex;flex-direction:column;gap:var(--s2);margin:0 calc(0px - var(--s4));padding:var(--s2) var(--s4);border-top:1px solid var(--line);background:var(--surface)}
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant .st-uret{min-height:var(--s-px48)}
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-akis{display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s4)}
-  html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
   /* plan bilgisi alınamadıysa kabuk uyarıyı #uret'in hemen üstüne, yani banda koyar (studyo-kabuk.js kotaUyariKur): kilitli düğme nedeni ve
      "Tekrar dene" ile birlikte görünür kalır. Bantta sıkı düzen (başlık, neden, kod solda; düğme sağda), kaydırma payı uyarı kadar artar. */
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari{padding:var(--s2) var(--s3)}
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari .ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);row-gap:var(--s0);align-items:center}
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari .ck-uyari__govde>:not(.ck-uyari__eylem){grid-column:1}
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant>.st-kota-uyari .ck-uyari__eylem{grid-column:2;grid-row:1/span 3;margin-top:0}
+}
+/* yapışma yalnız yeterli yükseklikte: kısa ekranda (yatay telefon, ≤500 px) bant + alt çubuk ekranın yarısını kaplıyordu; orada bant akışta kalır,
+   kaydırma payı studyo.css'teki varsayılana döner */
+@media (max-width:1023px) and (min-height:501px){
+  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
+  html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
   html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
 }
-@media (max-width:860px){
+@media (max-width:860px) and (min-height:501px){
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
   html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
   html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + var(--gs-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}

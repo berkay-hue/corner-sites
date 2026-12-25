@@ -59,15 +59,18 @@ test("1c) hak ve KVKK metinleri, #uret içeriği bayt bayt aynı (TR + EN)", () 
   assert.ok(TR.includes('<span class="st-balon" id="hak-balon" role="tooltip">Her üretim 1 hak kullanır.</span>'));
 });
 
-test("1d) CSS: kutular varsayılan display:contents; <1024 ilk ekranda bant yapışkan, 48 px düğme, alt çubuk + safe-area üstünde; akış kutusu", () => {
+test("1d) CSS: kutular varsayılan display:contents; <1024 ilk ekranda bant yapışkan (yalnız yükseklik ≥501), 48 px düğme, alt çubuk + safe-area üstünde; akış kutusu", () => {
   assert.ok(GC.includes("body[data-studyo=gorsel] #form :is(.gs-bant,.gs-akis){display:contents}"));
   const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder{display:contents}"));
-  assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);display:flex;"));
+  assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{display:flex;flex-direction:column;"));
   assert.ok(m.includes("#form .gs-bant .st-uret{min-height:var(--s-px48)}"));
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-akis{display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s4)}"));
-  assert.ok(m.includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + "), "scroll-padding bant kadar");
-  const a = medya(GC, "@media (max-width:860px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant");
+  assert.ok(!/position:sticky|scroll-padding-bottom/.test(m), "yapışma ve kaydırma payı yükseklik koşullu blokta");
+  const y = medya(GC, "@media (max-width:1023px) and (min-height:501px){");
+  assert.ok(y.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}"));
+  assert.ok(y.includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + "), "scroll-padding bant kadar");
+  const a = medya(GC, "@media (max-width:860px) and (min-height:501px){");
   assert.ok(a.includes("#form .gs-bant{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}"), "≤860 alt sekme çubuğunun üstünde");
   assert.ok(a.includes("scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + "));
   assert.ok(GC.includes("html:has(>body[data-studyo=gorsel]){--gs-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);"), "bant yüksekliği kökte tanımlı");
@@ -78,10 +81,17 @@ test("1d-2) plan bilgisi alınamadıysa kabuk uyarısı bantta (#uret'in üstü)
   const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
   assert.ok(m.includes("#form .gs-bant>.st-kota-uyari .ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;"));
   assert.ok(m.includes("#form .gs-bant>.st-kota-uyari .ck-uyari__eylem{grid-column:2;grid-row:1/span 3;margin-top:0}"));
-  assert.ok(m.includes("html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-uyari-h) + "));
-  const a = medya(GC, "@media (max-width:860px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant");
+  assert.ok(medya(GC, "@media (max-width:1023px) and (min-height:501px){").includes("html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-uyari-h) + "));
+  const a = medya(GC, "@media (max-width:860px) and (min-height:501px){");
   assert.ok(a.includes("html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + var(--gs-uyari-h) + "));
   assert.ok(GC.includes("--gs-uyari-h:calc(var(--s9) * 3)}"));
+});
+
+test("1d-3) kısa ekran (yükseklik ≤500, yatay telefon): bant yapışmaz, kaydırma payı studyo.css varsayılanında; yapışkan/pay kuralı koşulsuz blokta yok", () => {
+  const kosulsuz = GC.split(/@media \(max-width:(1023|860)px\) and \(min-height:501px\)\{/)[0];
+  assert.ok(!/\.gs-bant\{[^}]*position:sticky/.test(kosulsuz), "koşulsuz yapışkan bant yok");
+  assert.ok(!/body\[data-studyo=gorsel\]:not\(\[data-kip=kompakt\]\)\)\{scroll-padding-bottom/.test(kosulsuz), "koşulsuz kaydırma payı yok");
+  assert.equal((GC.match(/and \(min-height:501px\)\{/g) || []).length, 2);
 });
 
 test("1e) ≥1024 ve çekmece düzeni değişmedi: eski yapışkan .st-gonder kuralları aynen", () => {
@@ -115,6 +125,9 @@ test("2b) şerit CSS: yalnız <1024 ilk ekranda, yatay kaydırma, 44 px; tuvalde
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit{display:grid;"));
   assert.ok(/#form \.gs-ornek-kay\{display:flex;[^}]*overflow-x:auto;/.test(m), "yatay kaydırma");
   assert.ok(m.includes("#form .gs-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}"), "44 px hedef");
+  assert.ok(m.includes("margin-block-start:calc(0px - var(--s1));padding:var(--s1) var(--s4);overflow-x:auto;"), "odak halkası üstte kırpılmaz (üst pay + eşit eksi kenar)");
+  assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form:has(#konu:not(:placeholder-shown)) .gs-ornek-serit{display:none}"), "yazılmış konu varken şerit yok (onaysız ezme olmaz)");
+  for (const h of [TR, EN]) assert.ok(/<textarea class="st-girdi st-konu" id="konu"[^>]* placeholder="[^"]+"/.test(h), "konu alanında boş olmayan placeholder (:placeholder-shown çalışır)");
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik #d-bos>.st-ornekler{display:none}"));
 });
 
@@ -147,9 +160,9 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
   assert.ok(EN.includes('<h1 id="h-gorsel" tabindex="-1">Images &amp; carousels</h1><p>Describe your topic; we write the slides and the caption. Each slide also downloads as a separate PNG.</p>'));
 });
 
-test("?v: studyo-gorsel.css f15 her iki sayfada tek ve güncel", () => {
+test("?v: studyo-gorsel.css f16 her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f15">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f16">'), ad);
   }
 });
