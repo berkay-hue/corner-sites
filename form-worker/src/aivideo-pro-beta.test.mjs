@@ -443,6 +443,16 @@ test("vpux310 palet ailesi: sistem bloğu sha256 avp5 aynı; satır yalnız yeni
   for (let t = 0; t < 8000; t++) dagilim[paletAilesi(t) - 1]++;
   assert.ok(Math.min(...dagilim) > 700 && Math.max(...dagilim) < 1300, "ardışık tohumlarda da dengeli: " + dagilim);
   for (const t of [-1, 1.5, 2 ** 32, "7", null]) assert.equal(paletAilesi(t), paletAilesi(0), String(t));
+  // inceleme 5: kanca sırası (t % 3) ile aile bağımsız — rastgele tohumlarda 3 × 8 = 24 hücre dengeli
+  const hucre = new Array(24).fill(0);
+  let x = 0x9e3779b9;
+  for (let i = 0; i < 24000; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; const t = x >>> 0; hucre[(t % 3) * 8 + paletAilesi(t) - 1]++; }
+  assert.ok(Math.min(...hucre) > 800 && Math.max(...hucre) < 1200, "kanca × aile dengeli: " + hucre);
+  // inceleme 2: aile yalnız varsayılan; istemdeki ya da nottaki açık renk isteği önce gelir (sistem bloğu ve sha aynı)
+  const satir = paletSatiri(2, 5, null);
+  assert.match(satir, /varsayılan olarak bu aileyi kullan/);
+  assert.match(satir, /istemde ya da kullanıcı notunda açık bir renk isteği varsa o önce gelir/);
+  assert.ok(!satir.includes("aileden çıkma"));
   // revize: önceki proje gidiyorsa satır yok (önceki paleti koru); önceki proje yoksa (yalnız not) satır var
   const onceki = { sema: "pro1", baslik: "x", palet: { zemin: "#FFFFFF", metin: "#000000", vurgu: "#FF0000", ikincil: "#00FF00" } };
   assert.equal(proIstem({ ...gir, tohum: 5, kural: 2, revize: { onceki, not: "Daha kısa olsun" } }).user.includes("palet_ailesi"), false);
@@ -451,7 +461,7 @@ test("vpux310 palet ailesi: sistem bloğu sha256 avp5 aynı; satır yalnız yeni
   // seçim oyunu biçiminde de (görünüm çeşitliliği biçimden bağımsız); kullanıcı metni satıra girmez
   const oyun = proIstem({ ...gir, istem: "Hangi kutu? <b>", bicim: "ikili_sec", tohum: 9, kural: 2 }).user.match(/- palet_ailesi: [^\n]*/)[0];
   assert.ok(!oyun.includes("kutu") && !oyun.includes("<"));
-  // aileler: zemin açık ve parlak, metin/zemin ≥ 7, vurgu/zemin ≥ 4,5, metin/ikincil ≥ 7 (WCAG); 8 farklı zemin/vurgu/ikincil; eski tekdüze ikincil yok
+  // aileler: zemin açık ve parlak, metin/zemin ≥ 7, vurgu/zemin ≥ 4,5, metin/ikincil ≥ 7, ikincil/zemin ≥ 1,8 (WCAG); 8 farklı zemin/vurgu/ikincil; eski tekdüze ikincil yok
   const kanal = c => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
   const L = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return 0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b); };
   const K = (x, y) => { const p = L(x), q = L(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
@@ -462,6 +472,8 @@ test("vpux310 palet ailesi: sistem bloğu sha256 avp5 aynı; satır yalnız yeni
     assert.ok(K(f.metin, f.zemin) >= 7, f.ad + " metin/zemin");
     assert.ok(K(f.vurgu, f.zemin) >= 4.5, f.ad + " vurgu/zemin");
     assert.ok(K(f.metin, f.ikincil) >= 7, f.ad + " metin/ikincil");
+    // inceleme 1: ikincil kp1'de zemin üstünde çizgi/iz/bağlantı da çizer → zeminden ayrışsın (eski tekdüze palet 2,05)
+    assert.ok(K(f.ikincil, f.zemin) >= 1.8, f.ad + " ikincil/zemin " + K(f.ikincil, f.zemin).toFixed(2));
     assert.ok(!/[<>&]/.test(f.ad));
   }
   for (const k of ["zemin", "vurgu", "ikincil"]) assert.equal(new Set(PRO_PALET_AILE.map(f => f[k])).size, 8, k);
