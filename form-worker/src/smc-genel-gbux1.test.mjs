@@ -43,7 +43,7 @@ for (const [p, dil, yuk] of SAYFA) {
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f76" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f78" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
@@ -247,7 +247,8 @@ test("gbux1 kaynak: eski p.ince hata satırları ve ölü radar red dalı yok; y
   assert.ok(HESAP.includes('"Taslaklar alınamadı.":"Couldn’t load drafts."'));
   /* hak/fiyat/Viral dokunulmaz: kart uyarısı Planları gör ya da hak metni yazmaz (gbux2: "Planları gör" yalnız Sıradaki adım şeridinde, smc-genel-gbux2) */
   assert.doesNotMatch(kes("function gbKartHata(", "function genelYukle("), /Planları gör|fiyatlar|viral/i);
-  assert.doesNotMatch(GENEL, /viral/i);
+  /* vpux38: Bekleyenler kartının üçüncü kaynağı Viral Pro (ayrı ürün; adı ve sekme adresi) — Viral bayrağı/hak kodu yine yok */
+  assert.doesNotMatch(GENEL.replace(/viral[ -]pro/gi, ""), /viral/i);
 });
 
 /* ---------- 4) hataSun: ağda tek cümle ---------- */

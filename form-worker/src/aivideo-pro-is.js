@@ -6,6 +6,7 @@
 //   POST /gen/aivideo/pro/sahne { is_id, sahne, akis? }      → tek sahnenin kodu (Sonnet; ≤2 yeniden yazım, sonra kütüphane sahnesi)
 //   POST /gen/aivideo/pro/liste { imlec? }                   → vpux213 Projeler: sahibin son 30 günlük işleri (sayfa 30; vpux34: süren
 //                                                              yonetmen/sahne/tur işleri de, satırda tur_no; gövdede tur_max)
+//   POST /gen/aivideo/pro/liste { ozet: 1 }                  → vpux38: { suruyor, hazir, hazir_son } (Bekleyenler kartı + kabuk bildirimi; tek ifade)
 //   POST /gen/aivideo/pro/sil   { is_id }                    → vpux213: bitti/taslak işi siler (kişisel alanlar boşalır, durum silindi);
 //                                                              vpux34: 'tur' işi de (açık adım korkuluğu aynen); vpux36: geçici
 //                                                              temas sayfaları (R2 gecici/avpro/<is>/) da silinir
@@ -285,11 +286,41 @@ const listeSatir = r => {
   };
 };
 
+// ---- vpux38: özet ({ ozet: 1 }) — Genel bakış "Bekleyenler" kartı ve kabuk bildirimi (aivideo-pro-bildirim.js) ----
+// Tek ifade, yalnız sayılar (başlık, istem, proje metni dönmez); dizin idx_aivideo_pro_is_kul (kullanici, olusturma). Yazım yok: bayat yönetmen
+// kapanışı (/pro/is ve tam liste yapar) burada çalışmaz; özet onu zaten süren saymaz. Saklama sınırı tam listeyle aynı (PRO_SAKLAMA_GUN).
+//   suruyor: kullanıcının beklediği iş — taze yönetmen (yonetmenBayatMi'nin tersi: proje var ya da PRO_KILIT_MS dolmadı); sahnede iş ya
+//            kuyrukta (arka > 0, açılıştan OZET_ARKA_MS içinde: bekçi zinciri en çok 3 tur) ya da tarayıcı son OZET_TEMAS_MS'te dokundu
+//            (tarayıcı yolu; sekme kapanınca sahneler ilerlemez, "hazırlanıyor" demek yanlış olur). Kalite turunu bekleyen 'tur' işi sayılmaz
+//            (izlenebilir; Projeler rozeti söyler).
+//   hazir:   izlenebilir hâle gelip sahibinin henüz açmadığı iş (gorulmedi dolu; /pro/is ile açınca NULL olur). hazir_son: en yeni gorulmedi (ms)
+//            — kabuk bildirimi aynı işi iki kez duyurmasın diye (yoksa null).
+// 0059 uygulanmadıysa (sütun yok) 503 migration_pending (mevcut desen).
+export const OZET_TEMAS_MS = 4 * TEMAS_ARALIK;   // 120 sn: tarayıcı yolu en sık 30 sn'de bir temas yazar
+export const OZET_ARKA_MS = 30 * 60000;
+const OZET_HAZIR = "gorulmedi IS NOT NULL AND durum IN ('tur', 'bitti', 'taslak')";
+const OZET_SQL = `SELECT
+    COALESCE(SUM(CASE WHEN durum = 'yonetmen' AND (proje IS NOT NULL OR olusturma >= ?) THEN 1
+      WHEN durum = 'sahne' AND ((arka > 0 AND olusturma >= ?) OR temas >= ?) THEN 1 ELSE 0 END), 0) AS suruyor,
+    COALESCE(SUM(CASE WHEN ${OZET_HAZIR} THEN 1 ELSE 0 END), 0) AS hazir,
+    MAX(CASE WHEN ${OZET_HAZIR} THEN gorulmedi END) AS hazir_son
+  FROM aivideo_pro_is
+  WHERE kullanici = ? AND olusturma >= ? AND durum IN ('yonetmen', 'sahne', 'tur', 'bitti', 'taslak')`;
+async function proOzet(c, uid, now = Date.now()) {
+  let r;
+  try {
+    r = await c.db.prepare(OZET_SQL).bind(now - PRO_KILIT_MS, now - OZET_ARKA_MS, now - OZET_TEMAS_MS, uid, now - PRO_SAKLAMA_GUN * 864e5).first();
+  } catch (e) { if (noTable(e)) return fail("migration_pending", 503, c.origin); throw e; }
+  const son = Number(r?.hazir_son);
+  return json({ ok: true, suruyor: Number(r?.suruyor) || 0, hazir: Number(r?.hazir) || 0, hazir_son: son > 0 ? son : null }, 200, c.origin);
+}
+
 export async function proListeRoute(c) {
   const on = await proOn(c);
   if (on.yanit) return on.yanit;
   const { a, pro } = on, { origin } = c, body = c.body ?? {};
   if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
+  if (body.ozet !== undefined) return body.ozet === 1 ? proOzet(c, a.user.id) : fail("bad_input", 400, origin, { field: "ozet" });
   let im = null;
   if (body.imlec !== undefined && body.imlec !== null && body.imlec !== "") {
     const m = typeof body.imlec === "string" && IMLEC_RE.exec(body.imlec);
