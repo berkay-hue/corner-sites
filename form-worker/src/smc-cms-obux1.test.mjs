@@ -59,6 +59,9 @@ test('G3.3: site kartı iki sütunu yalnız yayın tercihi (.onay-k) varken; kil
   assert.match(b, /\.bo-sayfa \.cms-site:has\(>\.onay-k\)>:is\(\.eylemler,\.bildirim,\.cms-duzen\)\{grid-column:1\/-1\}/);
   assert.doesNotMatch(b, /\.bo-sayfa \.cms-site\{grid-template-columns/, 'koşulsuz iki sütun kalmadı');
   assert.doesNotMatch(b, /\.bo-sayfa \.cms-site>\*\{grid-column:1\}/);
+  // sağ sütun kuralı da :has() altında (0,4,0): :has desteklemeyen tarayıcıda örtük 2. sütun açılmaz, sıraya bağlı özgüllük eşitliği yok
+  assert.match(b, /\.bo-sayfa \.cms-site:has\(>\.onay-k\)>\.onay-k\{grid-column:2;grid-row:1\/span 5;/);
+  assert.doesNotMatch(SB, /\.bo-sayfa \.cms-site>\.onay-k\{grid-column:2/, 'koşulsuz sağ sütun kuralı kalmadı');
   // tek sütunlu kartta son paragraf eylem çizgisine yapışmaz
   assert.equal(govde(SB, '.bo-sayfa .cms-site:not(:has(>.onay-k))>p:last-of-type'), 'padding-bottom:var(--s3b)');
 });
@@ -67,15 +70,17 @@ test('G1.3: platform kartında rozet adın altında, girintisiz (ızgara başlı
   assert.equal(govde(CC, '.cms-pl-bas'), 'display:grid;justify-items:start;gap:var(--s1)');
   assert.equal(govde(CC, '.cms-pl-bas>.rozet,.cms-yazi-bas>.rozet'), 'margin:0');
   assert.equal(govde(CC, '.cms-site>.bag-bas>.rozet'), 'margin-inline-start:var(--s2)', 'site kartı başlığındaki rozet aralığı korunur');
-  assert.equal(govde(SB, '.bo-sayfa .cms-pl-bas'), 'display:grid;justify-items:start;gap:var(--s1)');
-  assert.equal(govde(SB, '.bo-sayfa .cms-pl-bas>.rozet'), 'margin:0');
+  // cms.css yalnız blog-otomatik sayfalarında yüklenir: düzeltme temel kuralda, studyo-blog.css'te aynı kuralın kopyası yok
+  assert.doesNotMatch(SB, /\.cms-pl-bas[^{]*\{/, 'studyo-blog.css\'te cms-pl-bas kopyası yok');
   assert.doesNotMatch(SB + CC, /\.cms-pl-bas\{display:flex/, 'eski flex/space-between başlık kalmadı');
 });
 
-test('G9.3: forced-colors\'ta not/başarı kutusu ve bilgi rozeti gerçek kenarla çizilir (studyo-hesap.css değişmez)', () => {
+test('G9.3: forced-colors\'ta not/başarı kutusu ve tüm rozet tonları gerçek kenarla çizilir (studyo-hesap.css değişmez)', () => {
   assert.match(SHC, /\n\.bildirim\{[^}]*border:0;[^}]*box-shadow:inset 3px 0 0 var\(--accent-isaret\)\}/, 'kabuk .bildirim kuralı aynen');
   const fc = forcedBloklar(SB).join('\n');
-  assert.match(fc, /\.bo-sayfa \.bildirim,\.bo-sayfa \.rozet-bilgi\{border:1px solid CanvasText\}/);
+  assert.match(fc, /\.bo-sayfa \.bildirim,\.bo-sayfa \.rozet\{border:1px solid CanvasText\}/);
+  const fcDisi = forcedBloklar(SB).reduce((t, bl) => t.replace(bl, ''), SB);
+  assert.doesNotMatch(fcDisi, /\.bo-sayfa \.rozet\{border/, 'kenar yalnız forced-colors bloğunda (normal temada kutu boyu değişmez)');
 });
 
 test('G3.4: "Kaldır" tehlike renginde, kart küçük düğmeleri masaüstünde ≥ 32 px (kabuk .btn-kucuk değişmez)', () => {
@@ -110,7 +115,7 @@ test('G2.5: "Nereden bulurum?" açılırı girdiye bağlı — üst çizgi ve do
 
 test('kapsam: obux1 kuralları .bo-sayfa altında (blog.html\'in .bl-sayfa kuralları etkilenmez); !important yok', () => {
   const kurallar = SB.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('@') && l.includes('{'));
-  const ilgili = kurallar.filter((l) => /cms-kaldir|\.btn\.btn-kucuk|alan-hata|\.acilir|cms-pl-bas|cms-plan-kilit \.cms-h3|onay-k|cms-yazi-bas|\.ince\{|rozet-bilgi/.test(l.split('{')[0]));
+  const ilgili = kurallar.filter((l) => /cms-kaldir|\.btn\.btn-kucuk|alan-hata|\.acilir|cms-plan-kilit \.cms-h3|onay-k|cms-yazi-bas|\.ince\{|\.rozet\{/.test(l.split('{')[0]));
   assert.ok(ilgili.length >= 12, 'obux1 kuralları bulundu: ' + ilgili.length);
   for (const l of ilgili) for (const x of l.split('{')[0].split(/,(?![^(]*\))/)) assert.ok(x.trim().startsWith('.bo-sayfa '), l);
   assert.doesNotMatch(SB + CC, /!important/);

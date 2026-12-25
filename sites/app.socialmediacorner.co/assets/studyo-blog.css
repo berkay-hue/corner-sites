@@ -231,12 +231,13 @@
 .bo-sayfa .btn.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol-k))}
 .bo-sayfa .cms-site>.bildirim:not(:empty){margin:0 var(--s4) var(--s3);padding-inline:var(--s3)}
 .bo-sayfa .cms-site>.cms-duzen{padding-block:var(--s4);border-top:1px solid var(--line);background:var(--yuzey-2)}
-/* obux1 G3.3: sağ sütun yalnız yayın tercihi (.onay-k) varken; kilitli/kaldırılmış kart tek sütun, rozet kart kenarına hizalı, son satır eylem çizgisine yapışmaz */
+/* obux1 G3.3: sağ sütun yalnız yayın tercihi (.onay-k) varken; kilitli/kaldırılmış kart tek sütun, rozet kart kenarına hizalı, son satır eylem çizgisine yapışmaz.
+   .onay-k kuralı da :has() altında (0,4,0): :has desteklemeyen tarayıcıda kart zarifçe tek sütun kalır, sıra kırılganlığı yok */
 .bo-sayfa .cms-site:not(:has(>.onay-k))>p:last-of-type{padding-bottom:var(--s3b)}
 @media (min-width:1100px){
   .bo-sayfa .cms-site:has(>.onay-k){grid-template-columns:minmax(0,1fr) minmax(280px,360px)}
   .bo-sayfa .cms-site:has(>.onay-k)>*{grid-column:1}
-  .bo-sayfa .cms-site>.onay-k{grid-column:2;grid-row:1/span 5;align-content:center;margin-top:0;border-top:0;border-left:1px solid var(--line)}
+  .bo-sayfa .cms-site:has(>.onay-k)>.onay-k{grid-column:2;grid-row:1/span 5;align-content:center;margin-top:0;border-top:0;border-left:1px solid var(--line)}
   .bo-sayfa .cms-site:has(>.onay-k)>p:last-of-type{padding-bottom:var(--s3b)}
   .bo-sayfa .cms-site:has(>.onay-k)>:is(.eylemler,.bildirim,.cms-duzen){grid-column:1/-1}
 }
@@ -281,8 +282,6 @@
 .bo-sayfa .cms-pl-izgara{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--s2)}
 .bo-sayfa .cms-pl{gap:1px;min-height:56px;padding:var(--s2b) var(--s3);border-radius:var(--ck-r-md)}
 .bo-sayfa .cms-pl-ad{font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde)}
-.bo-sayfa .cms-pl-bas{display:grid;justify-items:start;gap:var(--s1)}
-.bo-sayfa .cms-pl-bas>.rozet{margin:0}
 .bo-sayfa .cms-pl-kapali,.bo-sayfa .cms-pl-gri{border-style:dashed;background:transparent}
 .bo-sayfa .cms-pl-gri .cms-pl-ad{color:var(--ink2)}
 @media (hover:hover){
@@ -321,8 +320,9 @@
 }
 @media (forced-colors:active){
   .bo-sayfa .cms-ozet,.bo-sayfa .cms-yazi-liste,.bo-sayfa .cms-sira-o{border-color:CanvasText}
-  /* obux1 G9.3: inset gölgeyle çizilen not/başarı kutusu ve bilgi rozeti kenarı forced-colors'ta silinir; gerçek kenar (studyo-hesap.css'e dokunmadan) */
-  .bo-sayfa .bildirim,.bo-sayfa .rozet-bilgi{border:1px solid CanvasText}
+  /* obux1 G9.3: inset gölgeyle çizilen not/başarı kutusu ve rozet kenarı forced-colors'ta silinir; gerçek kenar (studyo-hesap.css'e dokunmadan).
+     Tüm rozet tonları (ok/hata/uyari/sessiz/bilgi) aynı çerçeveyi alır; rozetler listede tutarlı görünür */
+  .bo-sayfa .bildirim,.bo-sayfa .rozet{border:1px solid CanvasText}
 }
 
 /* Faz 11 C6: <360 özet kartı iç boşluğu */

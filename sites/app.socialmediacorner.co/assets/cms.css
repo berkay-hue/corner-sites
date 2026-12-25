@@ -17,7 +17,8 @@
 /* platform kartları */
 .cms-pl-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s3)}
 .cms-pl{display:grid;gap:var(--s1);align-content:start;min-height:var(--dokunma);padding:var(--g2);text-align:left;font:inherit;color:var(--ink)}
-/* obux1 G1.3: platform kartı başlığı ızgara; rozet adın altında kendi satırında, girintisiz (satır kırılınca kalan sol boşluk yok) */
+/* obux1 G1.3: platform kartı başlığı ızgara; rozet adın altında kendi satırında, girintisiz (satır kırılınca kalan sol boşluk yok).
+   cms.css yalnız blog-otomatik sayfalarında yüklenir; düzeltme temel kuralda, studyo-blog.css'te ayrıca geçersiz kılma gerekmez */
 .cms-pl-bas{display:grid;justify-items:start;gap:var(--s1)}
 /* rozet aralığı rozetin kendisinde (Faz 8 sözleşmesi: kapsayıcı yatay gap 0); başlığın altına düşen rozet (platform kartı, yazı satırı) girintisiz */
 .cms-site>.bag-bas>.rozet{margin-inline-start:var(--s2)}
