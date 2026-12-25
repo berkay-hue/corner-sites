@@ -15,7 +15,7 @@ import { chatbot } from "./chatbot.js";
 import { SITES } from "./sites.js";
 // K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
 import { isVarlikGet, varlikImzaGet, varlikTemizUygula } from "./varlik.js";
-import { cronSaat, saatlikTemizlik, SYNC_TUR } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü)
+import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü)
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
@@ -288,11 +288,13 @@ export default {
     // cron17 (ücretsiz plan 10 ms CPU; 25.12 canlı tail saatlik turda 17–32 ms): CPU'yu bağlama çağrısı sayısı belirliyor (canlıda çağrı
     // başı ≈ 0,5 ms; tek D1 batch'i ifade sayısından bağımsız ≈ 1 çağrı). Saklama temizliği (cron-saatlik modülü saatlikTemizlik) her saat
     // TEK batch: bekleyen e-posta okuması + her saatlik işler (3 gün taslak/blog gövdesi, 24 saat AI Video önbelleği, SAKLAMA_30'un saat % 6
-    // sırası, yarım/çöp varlık seçimi) + UTC saat % 3 grubu (0: oturum/OAuth/doğrulama temizliği + 12 ay smc form; 1: YouTube 29 gün +
-    // üretim sayaçları; 2: chatbot 90/365 gün + puan saklama). Boş tur 30 çağrıdan 10'a iner; plan ve gecikme sınırları modül başında.
+    // sırası, yarım/çöp varlık seçimi, YouTube 29 gün, 1 günlük giriş denemeleri) + UTC saat % 3 grubu (0: oturum/OAuth/doğrulama temizliği
+    // + 12 ay smc form; 1: üretim sayaçları; 2: chatbot 90/365 gün + puan saklama). Boş tur 30 çağrıdan 10'a iner; plan ve gecikme sınırları
+    // modül başında.
     const saat = cronSaat(event?.scheduledTime);
     const tm = await saatlikTemizlik(env, saat);
-    const results = tm.bekleyen;
+    // inceleme 1: işaret payı batch'ten sonra kalandan (bekleyen okuması zaten ≤ BEKLEYEN_EN_COK; batch düştüyse pay daralır, kalan sonraki saat)
+    const results = tm.bekleyen.slice(0, epostaPayi(tm.d1));
     for (const r of results) await deliver(env, { ...r, fields: JSON.parse(r.fields) });
     // K1 yarım kalmış / 30 günlük çöp varlıklar: seçim batch'teydi; satır geldiyse R2 silme + 2 D1 ifadesi (en çok 50 satır, kalanı sonraki saat)
     let vd1 = 0;
@@ -301,9 +303,9 @@ export default {
     // (tüketici zaten siler; bu yalnız yarıda kalanlar için; 5 dk'lık dal da 10 dk'da bir siler). D1 yok; en çok 2 listeleme (500'er) + 2 toplu silme
     try { await geciciTemizle(env, Date.now()); } catch (e) { console.log("avpro gecici", e?.message?.slice(0, 80)); }
     // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu; batch'teki her ifade ayrı sayılır): temizlik batch'i (bu saatin
-    // ifadeleri, 12–15), e-posta başına işaret (1), varlık silmesi (0 ya da 2) düşülür; kalan d1 sırayla ödemeye, senkrona, radara ve haftalık
+    // ifadeleri, 16–19), e-posta başına işaret (1), varlık silmesi (0 ya da 2) düşülür; kalan d1 sırayla ödemeye, senkrona, radara ve haftalık
     // rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş o saat atlanır, sonraki saat
-    // dener. (Bekleyen e-posta > 33 ise sabit işler yine çalışır: önceden var olan sınır, LIMIT 50.)
+    // dener. Sabit yük + e-posta işaretleri 50'yi aşmaz: bekleyen okuması en çok BEKLEYEN_EN_COK (29) satır, işaret payı epostaPayi.
     let d1 = Math.max(0, 50 - tm.d1 - results.length - vd1);
     const kalan = n => { d1 = Math.max(0, d1 - (Number(n) || 0)); };
     // iyzico abonelik dönem sonu (odeme modülü odemeCron): iptal/ödenmedi + 3 gün → bitti (plan demo), webhook'u kaçmış aktif

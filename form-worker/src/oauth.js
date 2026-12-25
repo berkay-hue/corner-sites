@@ -426,9 +426,9 @@ export async function disconnectOAuth(env, userId, p, f = fetch) {
 // Saatlik cron ve senkron gecikmesi için 30 güne bir gün pay bırakılır. Tablo ya da sütun yoksa (0001, 0006, 0007
 // uygulanmamış) o adımda silinecek veri yoktur, diğer adım yine çalışır.
 export const YT_RETAIN_DAYS = 29;
-// cron17: beş ifade ytRetentionDeyim'de; saatlik dal (cron-saatlik.js) bunları 3 saatte bir tek D1 batch'inde koşar (29 gün + en çok
-// 3 saat, bir tur atlanırsa 6 saat < 30 gün). ytRetention() batch başarısızsa ve testlerde: ifade grupları eskisi gibi (0001/0006/0007 yoksa
-// o grup atlanır)
+// cron17: beş ifade ytRetentionDeyim'de; saatlik dal (cron-saatlik.js) bunları her saat öbür temizliklerle tek D1 batch'inde koşar (29 gün
+// + en çok 1 saat, bir tur atlanırsa 2 saat: gizlilik metnindeki "en fazla 29 gün" eskisi gibi). ytRetention() artık yalnız testlerde
+// (batch düşünce cron-saatlik aynı ifadeleri tek tek koşar): ifade grupları eskisi gibi (0001/0006/0007 yoksa o grup atlanır)
 export function ytRetentionDeyim(db) {
   const age = `-${YT_RETAIN_DAYS} days`;
   const stale = `SELECT id FROM posts p WHERE p.platform = 'youtube' AND p.account_id IS NOT NULL

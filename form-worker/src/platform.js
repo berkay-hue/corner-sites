@@ -665,8 +665,9 @@ const canEdit = async c => { const p = await perms(c); return !p || p.includes("
 
 // cron'dan: süresi dolan oturumlar ve sıfırlama linkleri, eski deneme kayıtları, süresi dolan OAuth state'leri.
 // oauth_states OAuth göçünde; ayrı ifade, tablo yoksa ya da hata verirse diğer temizlik yine yapılır.
-// cron17: ifadeler CLEANUP_SQL'de; saatlik dal (cron-saatlik.js) bunları 3 saatte bir tek D1 batch'inde koşar, cleanup() o batch
-// başarısızsa ve testlerde kullanılır (okuyan her sorgu süreyi zaten kendisi süzer: silme yalnız temizlik)
+// cron17: ifadeler CLEANUP_SQL'de; saatlik dal (cron-saatlik.js) bunları tek D1 batch'inde koşar: auth_attempts (1 gün) her saat, öbürleri
+// 3 saatte bir (okuyan her sorgu süreyi zaten kendisi süzer: silme yalnız temizlik). cleanup() artık yalnız testlerde kullanılır (batch
+// düşünce cron-saatlik aynı ifadeleri tek tek koşar, bu fonksiyonu çağırmaz)
 export const CLEANUP_SQL = Object.freeze([
   "DELETE FROM sessions WHERE expires_at < datetime('now')",
   "DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')",
@@ -692,7 +693,7 @@ export async function cleanup(env) {
 }
 
 // app.socialmediacorner.co form kayıtlarının saklama süresi: 12 aydan eski submissions satırları (pazarlama sitesi + uygulama,
-// sites.js submitSites) saatlik cron'da silinir. Tek D1 ifadesi (index.js bütçesi). Öbür sitelerin kayıtlarına dokunulmaz.
+// sites.js submitSites) saatlik cron'da (cron-saatlik.js, 3 saatte bir) silinir; smcRetention() artık yalnız testlerde. Öbür sitelerin kayıtlarına dokunulmaz.
 export const SMC_SUBMIT_KEEP = "-12 months";
 export const smcRetentionDeyim = db => [db.prepare(
   "DELETE FROM submissions WHERE site IN ('socialmediacorner.co', 'app.socialmediacorner.co') AND created_at < datetime('now', ?)",
@@ -709,7 +710,7 @@ export async function smcRetention(env) {
 export const DRAFT_KEEP_DAYS = 3;
 const KEEP = `-${DRAFT_KEEP_DAYS} days`;
 export const CMS_DONE_STATES = ["gonderildi", "yayinlandi", "basarisiz", "kota", "iptal"];
-// cron17: saatlik dal bu iki ifadeyi her saat, öbür temizliklerle aynı D1 batch'inde koşar (keepDaysDeyim); keepDays() batch başarısızsa
+// cron17: saatlik dal bu iki ifadeyi her saat, öbür temizliklerle aynı D1 batch'inde koşar (keepDaysDeyim); keepDays() artık yalnız testlerde
 export const keepDaysDeyim = db => [
   db.prepare("DELETE FROM drafts WHERE created_at < datetime('now', ?)").bind(KEEP),
   db.prepare(`UPDATE cms_posts SET markdown = NULL WHERE markdown IS NOT NULL

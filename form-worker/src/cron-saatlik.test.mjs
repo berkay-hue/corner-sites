@@ -1,7 +1,7 @@
 // node --test src/cron-saatlik.test.mjs — cron17: saatlik cron'un CPU payı (ücretsiz plan 10 ms). Saklama temizliği her saat tek D1 batch'i
 // (cron-saatlik.js), ağır temizlikler UTC saat % 3'e göre dönüşümlü; saklama sözleri en geç bir tur gecikmeyle tutulur; senkron yeniden
-// çalışır (25.12 radar payından beri D1 payı yetmiyordu), turda en çok 1 hesap; modül üst düzeyinde ağır kurulum yok (publish IST, classify
-// sözlüğü). D1 yerine node:sqlite; şema = schema.sql + bütün göçler (çakışan ifade atlanır, canlı D1 gibi).
+// çalışır (25.12 radar payından beri D1 payı yetmiyordu), turda en çok 1 hesap; classify sözlüğü ilk kullanımda kurulur (publish IST bilerek
+// modül düzeyinde, inceleme 2). D1 yerine node:sqlite; şema = schema.sql + bütün göçler (çakışan ifade atlanır, canlı D1 gibi).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -73,7 +73,7 @@ const kos = async (env, saat, gun = 28) => {
 const n = (db, sql) => db.prepare(sql).get().n;
 
 // ---- 1. Plan: her saat tek batch, ağır temizlikler 3 saatte bir ----
-test("cron17 plan: her saatlik işler 24 saatte 24 kez, gruptakiler 8 kez (UTC saat % 3); saat başına 12/15/13 ifade", () => {
+test("cron17 plan: her saatlik işler 24 saatte 24 kez, gruptakiler 8 kez (UTC saat % 3); saat başına 17/16/19 ifade; bekleyen sınırı + en kötü yük = 50", () => {
   const kac = new Map();
   for (let h = 0; h < 24; h++) for (const ad of C.saatlikIsler(h)) kac.set(ad, (kac.get(ad) || 0) + 1);
   for (const ad of C.SAATLIK_HER) assert.equal(kac.get(ad), 24, ad);
@@ -81,9 +81,18 @@ test("cron17 plan: her saatlik işler 24 saatte 24 kez, gruptakiler 8 kez (UTC s
   // her iş tam bir grupta (aynı iş iki kez koşmaz, hiçbiri dışarıda kalmaz)
   const hepsi = [...C.SAATLIK_HER, ...C.SAATLIK_GRUP.flat()];
   assert.equal(new Set(hepsi).size, hepsi.length);
-  assert.deepEqual(new Set(hepsi), new Set(["bekleyen", "keepDays", "genSaatlik", "varlikSec", "cleanup", "smcRetention", "ytRetention", "genSayac", "botCleanup", "puanSaklama"]));
+  assert.deepEqual(new Set(hepsi), new Set(["bekleyen", "keepDays", "genSaatlik", "varlikSec", "girisDeneme", "cleanup", "smcRetention", "ytRetention", "genSayac", "botCleanup", "puanSaklama"]));
   const db = d1(tamDb());
-  assert.deepEqual([0, 1, 2, 3, 23].map(h => C.saatlikPlan(db, h).reduce((a, p) => a + p.st.length, 0)), [12, 15, 13, 12, 13]);
+  const ifade = h => C.saatlikPlan(db, h).reduce((a, p) => a + p.st.length, 0);
+  assert.deepEqual([0, 1, 2, 3, 23].map(ifade), [17, 16, 19, 17, 19]);
+  // inceleme 1: SAATLIK_EN_COK plandan sayılan en kalabalık saat; bekleyen okuması + en kötü sabit yük (batch + varlık silmesi) = 50
+  assert.equal(Math.max(...Array.from({ length: 24 }, (_, h) => ifade(h))), C.SAATLIK_EN_COK);
+  assert.equal(C.BEKLEYEN_EN_COK + C.SAATLIK_EN_COK + C.VARLIK_SIL_D1, 50);
+  assert.match(C.BEKLEYEN_SQL, new RegExp(`LIMIT ${C.BEKLEYEN_EN_COK}$`));
+  // inceleme 3: gizlilik metnindeki iki süre (YouTube 29 gün, giriş denemeleri 1 gün) her saat
+  assert.ok(C.SAATLIK_HER.includes("ytRetention") && C.SAATLIK_HER.includes("girisDeneme"));
+  assert.deepEqual(C.saatlikPlan(db, 4).find(p => p.ad === "girisDeneme").st.map(x => x.sql), ["DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')"]);
+  assert.ok(!C.saatlikPlan(db, 0).find(p => p.ad === "cleanup").st.some(x => x.sql.includes("auth_attempts")), "deneme silmesi iki kez koşmaz");
   assert.equal(C.saatlikPlan(db, 5)[0].ad, "bekleyen", "bekleyen e-posta okuması ilk ifade (eski dalda da ilk sorguydu)");
   // saat sınırları: negatif/kesirli/geçersiz saat grubu bozmaz; scheduledTime yoksa şimdiki saat
   assert.deepEqual([-1, 25, 2.9, NaN, "x"].map(C.saatGrubu), [2, 1, 2, 0, 0]);
@@ -98,7 +107,7 @@ test("cron17 saklama sözleri: her işin iki koşusu arası en çok 1 tur (her s
   const enUzun = (h, atla = -1) => { const a = h.filter(x => x !== atla); let m = 0; for (let i = 1; i < a.length; i++) m = Math.max(m, a[i] - a[i - 1]); return m; };
   const tur = ad => (C.SAATLIK_HER.includes(ad) ? 1 : C.SAATLIK_DONUS);
   // söz (gün) → en kötü silinme = söz + bir tur atlanınca aralık
-  const SOZ = { keepDays: DRAFT_KEEP_DAYS, genSaatlik: 1, varlikSec: 1, cleanup: 1, smcRetention: 365, ytRetention: YT_RETAIN_DAYS, genSayac: 2, botCleanup: 90, puanSaklama: 90 };
+  const SOZ = { keepDays: DRAFT_KEEP_DAYS, genSaatlik: 1, varlikSec: 1, girisDeneme: 1, cleanup: 1, smcRetention: 365, ytRetention: YT_RETAIN_DAYS, genSayac: 2, botCleanup: 90, puanSaklama: 90 };
   for (const [ad, gun] of Object.entries(SOZ)) {
     const h = koşular(ad);
     assert.equal(enUzun(h), tur(ad), `${ad}: olağan aralık`);
@@ -108,8 +117,9 @@ test("cron17 saklama sözleri: her işin iki koşusu arası en çok 1 tur (her s
     assert.equal(atlamali, 2 * tur(ad), `${ad}: bir tur atlanınca`);
     assert.ok(gun * GUN_MS + atlamali * SAAT_MS < (gun + 1) * GUN_MS, `${ad}: ${gun} gün + ${atlamali} sa bir sonraki güne taşmaz`);
   }
-  // YouTube politikası (III.E.4) 30 gün: 29 gün + 6 sa < 30 gün
-  assert.ok(YT_RETAIN_DAYS * GUN_MS + 2 * C.SAATLIK_DONUS * SAAT_MS < 30 * GUN_MS);
+  // YouTube: gizlilik metni "en fazla 29 gün" eskisi gibi 1 sa (atlanırsa 2 sa) gecikmeyle; politika (III.E.4) 30 günü hiç aşmaz
+  assert.equal(enUzun(koşular("ytRetention")), 1);
+  assert.ok(YT_RETAIN_DAYS * GUN_MS + 2 * SAAT_MS < 30 * GUN_MS);
   // SAKLAMA_30 sırası değişmedi: her ifade 6 saatte bir (günde 4), 30 güne en çok 6 sa (atlanırsa 12)
   const s30 = new Map();
   for (let h = 0; h < 24; h++) { const [, sql] = C.saatlikPlan(d1(tamDb()), h).find(p => p.ad === "genSaatlik").st.map(s => s.sql); s30.set(sql, (s30.get(sql) || 0) + 1); }
@@ -176,7 +186,7 @@ test("cron17 boş saat: D1'e tek temizlik batch'i + ödemenin okuması; ayrı te
     // temizlik batch'i (1 çağrı) + ödeme (iyzico anahtarı yok: okuma + bekleyen temizliği = 2) + radar okuması (1); senkron kapalı (METRICS_ENABLED yok)
     assert.equal(c.batch, 1, `saat ${h}: tek batch`);
     assert.equal(c.cagri, 1 + 2 + 1, `saat ${h}: ${c.cagri} çağrı`);
-    assert.equal(c.ifade, [12, 15, 13][h] + 2 + 1, `saat ${h}: ${c.ifade} ifade`);
+    assert.equal(c.ifade, [17, 16, 19][h] + 2 + 1, `saat ${h}: ${c.ifade} ifade`);
   }
 });
 
@@ -201,13 +211,33 @@ test("cron17 batch düşerse (eksik tablo) ifadeler tek tek koşar: öbür tablo
   const out = await (async () => { const log = console.log, s = []; console.log = (...a) => s.push(a.join(" ")); try { return [await C.saatlikTemizlik(env, 2), s]; } finally { console.log = log; } })();
   const [tm, log] = out;
   assert.equal(tm.toplu, false);
-  assert.equal(tm.d1, 2 * 13);
-  assert.equal(tm.cagri, 1 + 13);
+  assert.equal(tm.d1, 2 * 19);
+  assert.equal(tm.cagri, 1 + 19);
   assert.ok(log.some(x => /^saatlik toplu no such table: aivideo_ornek_iz/.test(x)), log.join("\n"));
   assert.ok(!log.some(x => /^saatlik puanSaklama/.test(x)), "tablo yok hatası tek tek koşuda sessiz (eski davranış)");
   assert.deepEqual([KALAN.her(db).slice(0, 2), n(db, "SELECT count(*) n FROM bot_leads")], [[1, 1], 1], "öbür ifadeler koştu");
   assert.equal(tm.varlik.length, 1, "varlık seçimi tek tek koşuda da döner");
   assert.equal(tm.bekleyen.length, 0);
+});
+
+// ---- 3b. inceleme 1: bekleyen e-posta birikmesi D1 sınırını aşmaz (çift e-posta yok, tur yarıda kalmaz) ----
+test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 29'unu gönderir, D1 ≤ 50, kalan 11 sonraki saat; batch düşerse pay daralır", async () => {
+  const db = tamDb();
+  for (let i = 0; i < 40; i++) db.prepare("INSERT INTO submissions (site, page, fields, emailed) VALUES (?, '/iletisim', '[[\"ad\",\"A\"]]', 0)").run(SMC);
+  const giden = [];
+  const mail = { send: async m => { giden.push(m); } };
+  for (const [h, beklenen] of [[2, 29], [5, 11]]) {
+    const c = { cagri: 0, ifade: 0, sql: [] };
+    const env = { DB: d1(db, c), VARLIK: r2(), MAIL: mail, MAIL_FROM: "form@ornek.test", MAIL_TO: "biz@ornek.test" };
+    const log = await kos(env, h);
+    assert.equal(giden.length, h === 2 ? 29 : 40, `saat ${h}: ${giden.length} e-posta`);
+    assert.ok(c.ifade <= 50, `saat ${h}: ${c.ifade} D1 ifadesi ≤ 50`);
+    assert.equal(c.sql.filter(x => x.startsWith("UPDATE submissions SET emailed = 1")).length, beklenen);
+    assert.deepEqual(log.filter(x => /^(saatlik|odeme cron|sync|radar|puan rapor)/.test(x)), [], log.join("\n"));
+  }
+  assert.equal(n(db, "SELECT count(*) n FROM submissions WHERE emailed = 0"), 0);
+  // batch düştüyse bütçeden 2 × ifade düşülür: işaret payı daralır, seçilen ama gönderilmeyenler sonraki saate kalır
+  assert.deepEqual([C.epostaPayi(C.SAATLIK_EN_COK), C.epostaPayi(2 * C.SAATLIK_EN_COK), C.epostaPayi(60), C.epostaPayi(undefined)], [29, 10, 0, 29]);
 });
 
 // ---- 4. Senkron: 25.12 radar payından beri hiç çalışmıyordu; şimdi turda en çok 1 hesap ----
@@ -225,7 +255,7 @@ test("cron17 senkron: boş saatte hesap sorgusu yine yapılır (D1 payı ≥ 1 +
   try { await kos(env, 0); } finally { globalThis.fetch = f; }
   assert.ok(c.sql.some(s => s.includes("SELECT id, user_id, platform FROM social_accounts")), "senkron sorgusu");
   assert.equal(c.sql.filter(s => s.includes("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')")).length, 1, "tek hesap kiralandı");
-  assert.ok(SYNC_D1 + 1 <= 50 - 17 - 14 - 5, "en kötü temizlik (17) + ödeme tavanı (14) + radar payı (5) sonrası tek hesaba pay kalır");
+  assert.ok(SYNC_D1 + 1 <= 50 - C.SAATLIK_EN_COK - 14 - 5, "en kötü temizlik batch'i (19) + ödeme tavanı (14) + radar payı (5) sonrası tek hesaba pay kalır");
   const src = read("./index.js");
   assert.match(src, /await syncDue\(env, fetch, \{ budget: Math\.max\(0, 40 - results\.length - o\.sub - RD_ALT\), d1: Math\.max\(0, d1 - 5\), max: SYNC_TUR \}\)/);
 });
@@ -235,7 +265,7 @@ test("cron17 index.js: saatlik dal saatlikTemizlik'i scheduledTime'ın UTC saati
   const src = read("./index.js");
   const dal = src.slice(src.indexOf("    const saat = cronSaat(event?.scheduledTime);"), src.indexOf("// salescorner rakip analizi"));
   assert.ok(dal.length > 500);
-  assert.match(dal, /const tm = await saatlikTemizlik\(env, saat\);\n    const results = tm\.bekleyen;/);
+  assert.match(dal, /const tm = await saatlikTemizlik\(env, saat\);\n.*\n    const results = tm\.bekleyen\.slice\(0, epostaPayi\(tm\.d1\)\);/);
   for (const eski of ["await cleanup(env)", "await ytRetention(env)", "await genCleanup(", "await keepDays(env)", "await botCleanup(env)", "await smcRetention(env)", "puanTemizlikDeyim("])
     assert.ok(!dal.includes(eski), eski);
   assert.match(dal, /if \(tm\.varlik\.length\) \{ try \{ vd1 = await varlikTemizUygula\(env, tm\.varlik\); \}/);
@@ -245,19 +275,14 @@ test("cron17 index.js: saatlik dal saatlikTemizlik'i scheduledTime'ın UTC saati
   assert.match(src, /if \(geciciTuru\(event\.scheduledTime\) && 50 - used\.sub >= 2\) \{/);
 });
 
-// ---- 6. Modül üst düzeyi: ağır kurulum ilk kullanıma ertelendi ----
-test("cron17 tembel kurulum: publish.js içe aktarılınca saat dilimli Intl.DateTimeFormat kurulmaz, ilk yerel run_at'te bir kez kurulur", async () => {
-  const Orj = Intl.DateTimeFormat;
-  let kurulan = 0;
-  Intl.DateTimeFormat = new Proxy(Orj, { construct(t, a) { if (a[1]?.timeZone === "Europe/Istanbul") kurulan++; return new t(...a); } });
-  try {
-    const P = await import(`./publish.js?tembel=${Date.now()}`);
-    assert.equal(kurulan, 0, "içe aktarmada kurulmadı");
-    assert.equal(P.parseRunAt("2026-12-28T10:00"), "2026-12-28 07:00:00");
-    assert.equal(P.parseRunAt("2026-07-01 09:30"), "2026-07-01 06:30:00");
-    assert.equal(kurulan, 1, "bir kez kuruldu, sonra yeniden kullanıldı");
-  } finally { Intl.DateTimeFormat = Orj; }
-  assert.match(read("./publish.js"), /const ist = \(\) => \(IST \?\?= new Intl\.DateTimeFormat\("en-US", \{ timeZone: "Europe\/Istanbul"/);
+// ---- 6. Modül üst düzeyi: classify sözlüğü ilk kullanıma ertelendi; publish IST bilerek modül düzeyinde (inceleme 2) ----
+test("cron17 inceleme 2: publish.js saat dilimli biçimleyicisi modül düzeyinde kalır (ICU ilk yükü /publish isteğine taşınmaz), run_at aynen", async () => {
+  const P = await import("./publish.js");
+  assert.equal(P.parseRunAt("2026-12-28T10:00"), "2026-12-28 07:00:00");
+  assert.equal(P.parseRunAt("2026-07-01 09:30"), "2026-07-01 06:30:00");
+  const src = read("./publish.js");
+  assert.match(src, /^const IST = new Intl\.DateTimeFormat\("en-US", \{ timeZone: "Europe\/Istanbul"/m);
+  assert.ok(!/IST \?\?=/.test(src), "tembel kurulum geri gelmedi");
 });
 
 test("cron17 tembel kurulum: classify.js içe aktarılınca sözlük kurulmaz (toLocaleLowerCase çağrısı yok), ilk sınıflandırmada bir kez kurulur", async () => {
