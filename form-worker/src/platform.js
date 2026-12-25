@@ -885,7 +885,9 @@ const foldTerm = s => [...s].map(ch => TR_FOLD[ch] || ch).join("").replace(/[A-Z
 // igux10 ?bitiyor=1: yalnız silinmesine ≤ 24 saat kalanlar (created_at < now - BITIYOR; DRAFT_KEEP_DAYS'ten türer, 3 gün → 48 saat),
 // en acil önce (id ASC), aynı 50 tavanı. İstemci (smc-hesap.js gcUyar) kendi takvim gününe göre "bugün silinir" ile yeniden süzer;
 // sunucu kullanıcının saat dilimini bilmediği için geniş kümeyi döndürür. Sıra ASC olduğundan next burada yalnız "daha var" işaretidir
-// (istemci "Daha eski"yi bitiyor'suz, kendi son id'siyle ister). Öteki süzgeçlerle birleşir; başka değer 400 bitiyor. Yalnız SELECT.
+// (istemci "Daha eski"yi bitiyor'suz, kendi son id'siyle ister); bitiyor ile before'a verilirse aynı satırlar döner, imleç değildir.
+// Bilinen sınır: 50'den çok taslak bitiyorsa yalnız en acil 50 gelir, kalanı (daha yeni) için id > ? imleci istemci fazıyla gelir.
+// Öteki süzgeçlerle birleşir; başka değer 400 bitiyor. Yalnız SELECT.
 const BITIYOR = `-${(DRAFT_KEEP_DAYS - 1) * 24} hours`;
 async function listDrafts(c) {
   const { q = "", platform = "", before = "", bitiyor = "" } = c.query;
