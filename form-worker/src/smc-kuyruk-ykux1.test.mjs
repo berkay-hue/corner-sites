@@ -400,8 +400,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f29"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f26"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f30"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f27"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[678]"|studyo-kuyruk\.css\?v=f2[345]"/, d);
   }
 });

@@ -123,9 +123,10 @@
   function destekYaz(d) {
     videoDestek = !!(d && Array.isArray(d.media_types) && d.media_types.indexOf('video') >= 0);
     platformlar = d && Array.isArray(d.platforms) ? d.platforms.slice() : [];
-    medyaYukle = !!(d && d.media_upload === true);
     // ykux2: plan kapısı (P:469 yalnız planlı sitede gönderir); alan yoksa son bilinen değer kalır
     if (d && sahip(d, 'plan_required')) planGerek = d.plan_required ? String(d.plan_required) : null;
+    // ykux2: POST /publish/media da plana bağlı (P:450 needPlan); kilitliyken "Dosya yükle" çizilmez, ?ek dosyası boşuna gönderilmez
+    medyaYukle = !!(d && d.media_upload === true) && !planKilitli();
   }
   /* ---- ykux2 (§2-O7): plan kilidi (Basic/deneme) ----
      Liste yanıtındaki plan_required saklanır: undefined = henüz bilinmiyor, null = kapı yok (Pro), 'pro' = kilitli. Kilitliyken
@@ -137,7 +138,7 @@
   var PLAN_KILIT = L('Otomatik paylaşım Pro planda.', 'Auto-sharing is on the Pro plan.');
   var PLAN_BAG_AD = L('Planları gör', 'See plans'), PRO_BAG = (EN ? '/en/pricing' : '/fiyatlar') + '#pl-pro';
   function planKilitli() { return !!planGerek; }
-  function planKilitYaz(res) { var p = res && res.data && res.data.plan; planGerek = typeof p === 'string' && /^[a-z]{1,20}$/.test(p) ? p : 'pro'; }
+  function planKilitYaz(res) { var p = res && res.data && res.data.plan; planGerek = typeof p === 'string' && /^[a-z]{1,20}$/.test(p) ? p : 'pro'; medyaYukle = false; }
   function planBag(sinif) { return h('a', { class: sinif || null, href: PRO_BAG, text: PLAN_BAG_AD }); }
   // Eylem kartında ve listede: kit ck-uyari (bilgi tonu); onay / yeniden deneme bloğunun yerine
   function planKilitUyari() {
@@ -229,7 +230,9 @@
     var g = gorunenDurum(j, simdi());
     return h('span', { class: 'rozet ' + TON_SINIF[g.ton] + (g.nokta && !noktasiz ? ' kq-rozet-nokta' : ''), 'data-durum': g.kod, text: g.ad });
   }
-  function ornekRozet() { return ORNEK ? h('span', { class: 'rozet rozet-sessiz', text: L('örnek', 'sample') }) : null; }
+  // ykux2: kilit kartının arkasındaki soluk örnek satırlar da "örnek" rozetiyle (kullanıcının kendi işi sanılmasın)
+  var kilitOrnekCiz = false;
+  function ornekRozet() { return ORNEK || kilitOrnekCiz ? h('span', { class: 'rozet rozet-sessiz', text: L('örnek', 'sample') }) : null; }
   function videoRozet(j) {
     // Instagram Hikâye/Karusel listede biçim adıyla işaretlenir; Gönderi/Reels eskisi gibi (video → Video)
     var b = j && j.platform === 'instagram' ? igBicim(j) : '';
@@ -978,15 +981,17 @@
     svg.appendChild(r); svg.appendChild(y);
     return h('span', { class: 'ck-durum__ikon', 'aria-hidden': 'true' }, svg);
   }
-  // Kilit kartı: başlık (sayfa h2'si, odak buraya) + "Planları gör"
+  // Kilit kartı: başlık (sayfa h2'si, odak buraya) + "Planları gör" (çizgi: .ck-kilitli içi birincil seçilmez, örneksiz kolda da aynı görünsün)
   function planKilitKart() {
     var b = h('h2', { class: 'ck-durum__baslik', id: 'kq-kilit-b', tabindex: '-1', text: PLAN_KILIT });
     return { b: b, kart: h('div', { class: 'ck-kilit-kart ck-durum ck-durum--kilit kq-kilit-kart' }, [
-      kilitIkon(), b, h('div', { class: 'ck-durum__eylem' }, planBag('btn btn-ana'))
+      kilitIkon(), b, h('div', { class: 'ck-durum__eylem' }, planBag('btn btn-cizgi'))
     ]) };
   }
   function kilitGoster(fr, ornek) {
-    var k = planKilitKart(), tablo = ornek && ornek.length ? gunTablosu(ornek) : null;
+    var k = planKilitKart(), tablo = null;
+    kilitOrnekCiz = true;
+    try { tablo = ornek && ornek.length ? gunTablosu(ornek) : null; } finally { kilitOrnekCiz = false; }
     fr.appendChild(tablo
       ? h('section', { class: 'ck-kilitli kq-kilit', 'aria-labelledby': 'kq-kilit-b' }, [h('div', { class: 'kq-kilit-ornek', inert: true }, tablo), k.kart])
       : h('section', { class: 'sheet kq-kilit kq-kilit-yalniz', 'aria-labelledby': 'kq-kilit-b' }, k.kart));
@@ -994,6 +999,7 @@
   }
   // ust: 'liste' → sekmeler (yeni iş düğmesiz); öteki rotalar → "← Kuyruğa dön"
   function kilitSayfa(my, ust) {
+    if (kok.getAttribute('aria-busy') !== 'true') yukleniyor(); // ykux2: hash geçişinde eski görünüm örnek yüklenirken kalmaz
     kilitOrnekAl().then(function (ornek) {
       if (my !== tur) return;
       var fr = document.createDocumentFragment();
@@ -1539,10 +1545,13 @@
         ? ['By approving the post, you agree to TikTok\'s ', bc, bc ? ' and ' : null, muzik, '.']
         : ['Gönderiyi onaylayarak TikTok\'un ', bc, bc ? ' ve ' : null, muzik, ' koşullarını kabul edersin.']);
     }
+    // ykux2: /publish/tiktok/creator da plana bağlı (P:399 needPlan); kilitliyken istek atılmaz, "Tekrar dene" yerine kilit + Planları gör
+    function ttKilitNotu() { add(ttKimlik, h('p', { class: 'bildirim bildirim-uyari' }, [PLAN_KILIT, ' ', planBag()])); }
     function ttYukle() {
       if (ttYuklendi) return;
       ttYuklendi = true;
       bosalt(ttKimlik);
+      if (planKilitli()) return ttKilitNotu();
       ttKimlik.appendChild(h('p', { class: 'ipucu', text: L('TikTok hesabı okunuyor…', 'Reading the TikTok account…') }));
       api('GET', '/publish/tiktok/creator').then(function (res) {
         if (my !== tur) return;
@@ -1550,6 +1559,7 @@
         bosalt(ttKimlik);
         if (!d || !d.ok || !d.creator) {
           var kod = hataKodu(res);
+          if (kod === 'plan_required') { planKilitYaz(res); return ttKilitNotu(); }
           var bag = kod === 'not_found' || kod === 'not_connected' || kod === 'reconnect_required';
           var tx = kod === 'not_found' || kod === 'not_connected' ? L('Bağlı TikTok hesabı yok. Önce TikTok hesabını bağla; taslağı yine de kaydedebilirsin.', 'No TikTok account is connected. Connect your TikTok account first; you can still save the draft.')
             : kod === 'reconnect_required' ? L('TikTok hesabının paylaşım izni yok. Bağlı hesaplar\'da TikTok kartındaki "Paylaşım izni ver" ile izin ver; taslağı yine de kaydedebilirsin.', 'Your TikTok account has no posting permission. Use "Allow posting" on the TikTok card in Connected accounts; you can still save the draft.')
@@ -1857,6 +1867,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (mesgul) return;
+      // ykux2: yeni iş 403 plan_required aldıysa düğmeler pasif (aynı istek yine 403); mesaj ve "Planları gör" yerinde kalır
+      if (!duzenle && planKilitli()) { sonEylem = null; odakla(formHata); return; }
       var eylem = sonEylem || anaBtn.getAttribute('data-eylem');
       sonEylem = null;
       bosalt(formHata);
@@ -2020,9 +2032,12 @@
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
         // ykux2 (D-6.2): 403 plan_required'da "Tekrar dene" yok (aynı istek yine 403 döner); yerine "Planları gör", kilit oturumda kalır
         var plan = son && son.status === 403 && kod === 'plan_required';
-        if (plan) planKilitYaz(son);
+        if (plan) {
+          planKilitYaz(son);
+          if (!duzenle) [anaBtn, taslakBtn].forEach(function (bt) { if (bt) { bt.setAttribute('aria-disabled', 'true'); bt.setAttribute('aria-describedby', 'kq-form-plan'); } });
+        }
         var izinsiz = son && son.status === 403 && (kod === 'forbidden' || plan);
-        add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [formHataMetni(son, kod) + kodEk(kod), bagla || plan ? ' ' : null,
+        add(formHata, h('p', { class: 'bildirim bildirim-hata', id: plan ? 'kq-form-plan' : null }, [formHataMetni(son, kod) + kodEk(kod), bagla || plan ? ' ' : null,
           bagla ? (kod === 'not_connected' ? bagLink('Hesap bağla', 'Connect account') : bagLink('Bağlı hesaplar', 'Connected accounts')) : plan ? planBag() : null,
           bagla || izinsiz ? null : ' ', bagla || izinsiz ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
         odakla(formHata);
@@ -2654,7 +2669,8 @@
     var duzenleLink = function (metin) { return h('a', { class: 'btn btn-cizgi', href: lnk('duzenle=' + j.id), text: metin || L('Düzenle', 'Edit') }); };
     var kilit = planKilitli(); // ykux2: gönderme, onay ve yeniden deneme kapalı; düzenleme, iptal, işaretleme açık
     if (j.state === 'taslak') {
-      eylem.appendChild(h('p', { text: L('Taslak: henüz onaya gönderilmedi. Gönderdiğinde onayını bekler; onaylamadan yayınlanmaz.', 'Draft: not sent for approval yet. Once sent it waits for your approval; it is not published without it.') }));
+      // ykux2: kilitliyken gönderme kapalı; "Gönderdiğinde…" cümlesi kapalı eylemi önermesin diye çizilmez
+      if (!kilit) eylem.appendChild(h('p', { text: L('Taslak: henüz onaya gönderilmedi. Gönderdiğinde onayını bekler; onaylamadan yayınlanmaz.', 'Draft: not sent for approval yet. Once sent it waits for your approval; it is not published without it.') }));
       var gHata = h('p', { class: 'alan-hata', id: 'kq-gonder-h', role: 'alert' });
       var gonder = h('button', { type: 'button', class: 'btn btn-ana', 'aria-disabled': igGorselsiz ? 'true' : null, 'aria-describedby': igGorselsiz ? 'kq-gonder-h' : null, text: L('Onaya gönder', 'Send for approval') });
       if (igGorselsiz) gHata.textContent = medyaGerekMetni;
@@ -2675,11 +2691,11 @@
       add(eylem, [kilit ? planKilitUyari() : null, h('div', { class: 'kq-dugmeler' }, [kilit ? null : gonder, duzenleLink()]), kilit ? null : gHata,
         iptalAkis(j, L('Taslağı iptal et', 'Cancel draft'), L('Bu taslak iptal edilsin mi? Geri alınamaz.', 'Cancel this draft? This cannot be undone.'), L('İptal et', 'Cancel draft'))]);
     } else if (j.state === 'onay_bekliyor') {
-      if (j.last_error === 'account_changed') eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: sonHata('account_changed') + ' ' + L('Yeniden onayla.', 'Approve again.') }));
+      if (j.last_error === 'account_changed') eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: sonHata('account_changed') + (kilit ? '' : ' ' + L('Yeniden onayla.', 'Approve again.')) }));
       // ykux2: cron'un düşürdüğü işte not aynı; kilitliyken sonuna "Planları gör" eklenir ve ayrı kilit kutusu çizilmez (tek mesaj)
       var planNotu = j.last_error === 'plan_required';
       if (planNotu) eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari' }, [sonHata('plan_required') + ' ' + L('Pro plana geçince yeniden onayla.', 'Approve again after you move to Pro.'), kilit ? ' ' : null, kilit ? planBag() : null]));
-      eylem.appendChild(h('p', { text: L('Onayını bekliyor. Onaylarsan seçilen saatte yayınlanır; onaylamazsan hiçbir şey yayınlanmaz.', 'Waiting for your approval. If you approve, it is published at the chosen time; otherwise nothing is published.') }));
+      if (!kilit) eylem.appendChild(h('p', { text: L('Onayını bekliyor. Onaylarsan seçilen saatte yayınlanır; onaylamazsan hiçbir şey yayınlanmaz.', 'Waiting for your approval. If you approve, it is published at the chosen time; otherwise nothing is published.') }));
       if (kilit) {
         add(eylem, [planNotu ? null : planKilitUyari(), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else if (igGorselsiz) {
@@ -2778,7 +2794,9 @@
         h('div', { class: 'bildirim bildirim-uyari kq-blok' }, [
           h('p', { class: 'kq-kalin', text: L('Sonuç belirsiz', 'Result unclear') }),
           h('p', { text: sonHata(j.last_error) || L('Gönderi yayınlanmış olabilir.', 'The post may have been published.') }),
-          h('p', { text: L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle; yoksa yeniden dene. Kontrol etmeden yeniden denersen gönderi iki kez çıkabilir.', 'Check your ' + kanal + ' account first. If the post is there, mark it; if not, retry. Retrying without checking may publish it twice.') })
+          // ykux2: kilitliyken yeniden deneme kapalı; yalnız kontrol + işaretle kısmı kalır
+          h('p', { text: kilit ? L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle.', 'Check your ' + kanal + ' account first. If the post is there, mark it.')
+            : L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle; yoksa yeniden dene. Kontrol etmeden yeniden denersen gönderi iki kez çıkabilir.', 'Check your ' + kanal + ' account first. If the post is there, mark it; if not, retry. Retrying without checking may publish it twice.') })
         ]),
         // ykux2: kilitliyken "Yayında değil, yeniden dene" yerine kilit kutusu; "Yayında, işaretle" açık
         h('div', { class: 'kq-dugmeler' }, [yayinda, kilit ? null : tekrarAc]),
@@ -3144,6 +3162,8 @@
       if (my !== tur) return null;
       if (!res.data || !res.data.ok) { sayfaHata(res, my); return null; }
       destekYaz(res.data);
+      // ykux2: kilitliyken form açılmaz; dosya POST /publish/media'ya gönderilmez (o da 403 döner), formGoster kilit kartını çizer
+      if (planKilitli()) { ekBekliyor = ''; return {}; }
       return ekEkle(null);
     }).then(function (on) {
       if (!on || my !== tur) return;
@@ -3205,6 +3225,13 @@
       if (my !== tur) return null;
       if (!res.data || !res.data.ok) { sayfaHata(res, my); return null; }
       destekYaz(res.data);
+      // ykux2: kilitliyken form açılmaz; taslak okunmaz, ?ek dosyası yüklenmez, adres temizlenir, kilit kartı çizilir
+      if (planKilitli()) {
+        taslakBekliyor = 0; aktifTaslak = 0; ekBekliyor = '';
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* adres aynı kalır */ }
+        kilitSayfa(my);
+        return null;
+      }
       if (ORNEK) return { d: ORNEK_TASLAK };
       return api('GET', '/app/drafts?before=' + (id + 1)).then(function (r2) {
         var x = r2.data && r2.data.ok && Array.isArray(r2.data.drafts) ? r2.data.drafts[0] : null;

@@ -254,7 +254,7 @@ test('B6 kaynak: Yeni proje düğmesiyle aynı akış (yeniProje(yeniB): düğme
 test('C ?v: studyo-kuyruk.js f29 / .css f26 (yayın kuyruğu TR + EN), editor.js f29 (Editör TR + EN) — tek, eski sürüm yok', () => {
   for (const s of ['yayin-kuyrugu.html', 'en/publish-queue.html']) {
     const h = oku(s);
-    for (const v of ['/assets/studyo-kuyruk.js?v=f29"', '/assets/studyo-kuyruk.css?v=f26"']) assert.equal(h.split(v).length - 1, 1, s + ' ' + v);
+    for (const v of ['/assets/studyo-kuyruk.js?v=f30"', '/assets/studyo-kuyruk.css?v=f27"']) assert.equal(h.split(v).length - 1, 1, s + ' ' + v);
     assert.ok(!/studyo-kuyruk\.js\?v=f2[0-8]"|studyo-kuyruk\.css\?v=f(1\d|2[0-5])"/.test(h), s);
   }
   for (const s of ['editor.html', 'en/editor.html']) {

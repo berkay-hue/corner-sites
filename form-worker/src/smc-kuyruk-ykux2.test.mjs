@@ -106,7 +106,7 @@ const is = (id, state, ek = {}) => ({ id, rid: "r" + id, platform: "linkedin", s
 const ISLER = [is(30, "onay_bekliyor"), is(31, "onay_bekliyor", { last_error: "plan_required" }), is(40, "taslak"), is(23, "basarisiz", { dk: -1500, last_error: "reconnect", attempts: 1 }),
   is(25, "kontrol", { dk: -1400, last_error: "lease_expired" }), is(42, "iptal", { dk: -3000 }), is(43, "yayinlandi", { dk: -4000 })];
 
-function kur({ hash = "#liste", search = "", plan = "pro", isler = ISLER, en = false, yazma403 = false, ornek = true } = {}) {
+function kur({ hash = "#liste", search = "", plan = "pro", isler = ISLER, en = false, yazma403 = false, ornek = true, medya = false, platformlar = ["linkedin", "instagram"] } = {}) {
   const kokEl = new Dugum("div"); kokEl.setAttribute("id", "kq-kok"); kokEl.className = "kq-kok";
   const belgeKok = new Dugum("html"); BELGE.kok = belgeKok; BELGE.aktif = null;
   const main = new Dugum("main"); main.setAttribute("id", "icerik"); belgeKok.appendChild(main);
@@ -117,9 +117,9 @@ function kur({ hash = "#liste", search = "", plan = "pro", isler = ISLER, en = f
   const loc = { hash, search, hostname: "app.socialmediacorner.co", pathname: en ? "/en/publish-queue" : "/yayin-kuyrugu", replace() {} };
   const yanit = (yontem, yol) => {
     istek.push(yontem + " " + yol);
-    const liste = { ok: true, jobs: isler, enabled: true, media_types: ["image", "video"], li_formats: ["image"], platforms: ["linkedin", "instagram"], media_upload: true, ...(plan === "alan-yok" ? {} : { plan_required: plan }) };
+    const liste = { ok: true, jobs: isler, enabled: true, media_types: ["image", "video"], li_formats: ["image"], platforms: platformlar, media_upload: true, ...(plan === "alan-yok" ? {} : { plan_required: plan }) };
     if (yol === "/publish/jobs" && yontem === "GET") return [200, liste];
-    if (yontem !== "GET" && ((plan && plan !== "alan-yok") || yazma403) && (yol === "/publish/jobs" || /\/(submit|approve|retry)$/.test(yol))) return [403, { ok: false, error: "plan_required", plan: "pro" }];
+    if (((yontem !== "GET" && (yol === "/publish/jobs" || yol === "/publish/media" || /\/(submit|approve|retry)$/.test(yol))) || yol.startsWith("/publish/tiktok/creator")) && ((plan && plan !== "alan-yok") || yazma403)) return [403, { ok: false, error: "plan_required", plan: "pro" }];
     const m = /^\/publish\/jobs\/(\d+)$/.exec(yol);
     if (m && yontem === "GET") { const j = isler.find((x) => x.id === +m[1]); return j ? [200, { ok: true, job: j, events: [] }] : [404, { ok: false, error: "not_found" }]; }
     if (yol.startsWith("/app/drafts")) return [200, { ok: true, drafts: [{ id: 501, kind: "linkedin", body: "Taslak", created_at: Z(dk(-200)) }] }];
@@ -147,12 +147,18 @@ function kur({ hash = "#liste", search = "", plan = "pro", isler = ISLER, en = f
   win.document = document; win.location = loc;
   vm.createContext(ctx);
   ctx.window.Studyo = {};
+  // ?ek: Stüdyo medya seçici saplaması; hazırla çağrılırsa yükleyiciyi (POST /publish/media) gerçekten çalıştırır
+  const ms = { oku: 0, hazirla: 0 };
+  if (medya) ctx.window.Studyo.medyaSec = {
+    ekOku: () => { ms.oku++; return Promise.resolve({ tur: "gorsel", ad: "a.jpg", dosyalar: [] }); },
+    hazirla: (k, o) => { ms.hazirla++; return Promise.resolve(o.yukle({}, 0)).then(() => ({ ok: false, kod: "server" })); },
+  };
   if (ornek) vm.runInContext(ORN.replace("var S = window.Studyo;", "var S = window.Studyo;"), ctx);
   vm.runInContext(K, ctx);
   // mikro görevleri ve setTimeout/rAF kuyruğunu boşalt
   const bekle = async () => { for (let i = 0; i < 30; i++) { await new Promise((r) => setImmediate(r)); while (zaman.length) zaman.shift()(); } };
   const git = async (h) => { loc.hash = h; (dinle.hashchange || []).forEach((f) => f()); await bekle(); };
-  return { kok: kokEl, main, istek, bekle, git, loc };
+  return { kok: kokEl, main, istek, bekle, git, loc, ms };
 }
 const metinler = (kap, sec) => kap.querySelectorAll(sec).map((x) => x.textContent);
 const gorunurDugmeler = (kok) => kok.querySelectorAll("button, a.btn").filter((x) => !x.closest("[inert]") && !x.closest("[hidden]")).map((x) => x.textContent);
@@ -188,7 +194,11 @@ test("2a liste boş + kilitli: ck-kilitli > [inert] örnek liste (≤5, yarında
     assert.equal(ik.getAttribute("aria-hidden"), "true");
     assert.equal(ik.children[0].ns, "http://www.w3.org/2000/svg");
     const a = kart.querySelector(".ck-durum__eylem a");
-    assert.deepEqual([a.textContent, a.getAttribute("href"), a.className], [en ? "See plans" : "Planları gör", en ? "/en/pricing#pl-pro" : "/fiyatlar#pl-pro", "btn btn-ana"]);
+    assert.deepEqual([a.textContent, a.getAttribute("href"), a.className], [en ? "See plans" : "Planları gör", en ? "/en/pricing#pl-pro" : "/fiyatlar#pl-pro", "btn btn-cizgi"]);
+    // örnek satırlar "örnek" rozetiyle (kullanıcının kendi işi sanılmaz); ornekRozet dizesi aynen
+    const orRoz = ornek.querySelectorAll(".rozet.rozet-sessiz").filter((x) => !x.hasAttribute("data-durum"));
+    assert.equal(orRoz.length, satirlar.length, "her örnek satırda rozet");
+    assert.ok(orRoz.every((x) => x.textContent === (en ? "sample" : "örnek")));
     assert.deepEqual(gorunurDugmeler(k.kok), [en ? "See plans" : "Planları gör"], "Gönderi ekle / Geçmişten seç / Kendim yazacağım çizilmez");
     assert.equal(k.kok.querySelector(".kq-ust-eylem"), null);
     assert.deepEqual(metinler(k.kok, "a.kq-sekme"), en ? ["List", "Calendar"] : ["Liste", "Takvim"], "sekmeler kalır");
@@ -201,6 +211,7 @@ test("2b kilit örneği: ornek.js yoksa yalnız kart (sheet); örnek seçimi yal
   assert.equal(k.kok.querySelector(".ck-kilitli"), null);
   const y = k.kok.querySelector("section.sheet.kq-kilit.kq-kilit-yalniz");
   assert.ok(y && y.querySelector(".ck-kilit-kart.ck-durum.ck-durum--kilit"));
+  assert.equal(y.querySelector(".ck-durum__eylem a").className, "btn btn-cizgi", "iki kolda aynı düğme (örneksiz kolda amber yok)");
   // gerçek ornek.js satırlarıyla: saatler korunur, durumlar süzülür
   const k2 = kur({ plan: "pro", isler: [] }); await k2.bekle();
   const satir = k2.kok.querySelectorAll(".kq-kilit-ornek a.kq-satir");
@@ -220,6 +231,7 @@ test("2c kilitli ama işi var: liste görünür (görüntüleme açık), üstte 
   assert.deepEqual([a.textContent, a.getAttribute("href"), a.className], ["Planları gör", "/fiyatlar#pl-pro", "btn btn-cizgi btn-kucuk"]);
   assert.ok(k.kok.querySelectorAll("a.kq-satir").length >= 5, "işler listede, tıklanabilir");
   assert.equal(k.kok.querySelector("[inert]"), null);
+  assert.ok(!metinler(k.kok, ".rozet").includes("örnek"), "gerçek işlerde örnek rozeti yok");
   assert.equal(k.kok.children.indexOf(u), k.kok.children.indexOf(k.kok.querySelector("h2.kq-h2")) + 1, "kutu başlığın hemen altında");
   await k.git("#takvim");
   assert.ok(k.kok.querySelector(".kq-plan-kilit"));
@@ -240,12 +252,53 @@ test("3 #yeni, #gecmis, ?taslak, ?ek, ?kutuphane: form yerine aynı kilit kartı
     assert.deepEqual(gorunurDugmeler(k.kok), ["Planları gör"], hash + search);
     assert.ok(!k.istek.some((x) => x.startsWith("POST")), "yazma isteği yok");
   }
+  // ?ek: dosya okunmaz / POST /publish/media'ya gönderilmez (o da 403); ?taslak: /app/drafts sorulmaz
+  const e = kur({ plan: "pro", search: "?ek=ek-abcdef12", medya: true }); await e.bekle();
+  assert.ok(e.kok.querySelector("section.ck-kilitli.kq-kilit"));
+  assert.deepEqual([e.ms.oku, e.ms.hazirla], [0, 0], "ek dosyası okunmaz, yüklenmez");
+  assert.ok(!e.istek.includes("POST /publish/media"), "POST /publish/media yok");
+  const ep = kur({ plan: null, search: "?ek=ek-abcdef12", medya: true }); await ep.bekle();
+  assert.ok(ep.istek.includes("POST /publish/media") && ep.ms.hazirla === 1, "Pro'da ?ek eskisi gibi yüklenir (saplama doğru)");
+  const t = kur({ plan: "pro", search: "?taslak=501&ek=ek-abcdef12", medya: true }); await t.bekle();
+  assert.ok(t.kok.querySelector("section.ck-kilitli.kq-kilit"));
+  assert.ok(!t.istek.some((x) => x.includes("/app/drafts")), "taslak okunmaz");
+  assert.deepEqual([t.ms.oku, t.ms.hazirla], [0, 0]);
+  await t.git("#liste");
+  assert.ok(t.kok.querySelector(".kq-plan-kilit") && !t.kok.querySelector(".ck-kilitli"), "bekleyen taslak/ek tüketildi, liste açılır");
   const d = kur({ plan: "pro", hash: "#duzenle=30" }); await d.bekle();
   assert.ok(d.kok.querySelector("form"), "düzenleme açık (P:31-33)");
   assert.equal(d.kok.querySelector(".ck-kilitli"), null);
+  const yukleBtn = (k) => k.kok.querySelectorAll("button").find((x) => x.textContent === "Dosya yükle");
+  assert.equal(yukleBtn(d).hidden, true, "kilitliyken Dosya yükle gizli (POST /publish/media plana bağlı)");
+  const dp = kur({ plan: null, hash: "#duzenle=30" }); await dp.bekle();
+  assert.equal(yukleBtn(dp).hidden, false, "Pro'da Dosya yükle var");
+  // TikTok işini düzenleme: creator isteği atılmaz, "Tekrar dene" yerine kilit + Planları gör
+  const ttIs = [is(45, "onay_bekliyor", { platform: "tiktok", media_type: "video", media_url: "https://x.test/v.mp4" })];
+  const tt = kur({ plan: "pro", hash: "#duzenle=45", isler: ttIs, platformlar: ["linkedin", "instagram", "tiktok"] }); await tt.bekle();
+  assert.ok(tt.kok.querySelector("form"), "TikTok düzenleme açık");
+  assert.ok(!tt.istek.some((x) => x.includes("/publish/tiktok/creator")), "creator isteği yok");
+  const ttNot = tt.kok.querySelectorAll(".bildirim-uyari").find((x) => x.textContent.startsWith("Otomatik paylaşım Pro planda."));
+  assert.ok(ttNot && ttNot.textContent === "Otomatik paylaşım Pro planda. Planları gör", "TikTok kilit notu");
+  assert.ok(!gorunurDugmeler(tt.kok).includes("Tekrar dene"));
+  // plan bu arada düştüyse (creator 403): aynı not, Tekrar dene yok
+  const tt2 = kur({ plan: null, yazma403: true, hash: "#duzenle=45", isler: ttIs, platformlar: ["linkedin", "instagram", "tiktok"] }); await tt2.bekle();
+  assert.ok(tt2.istek.some((x) => x.includes("/publish/tiktok/creator")));
+  assert.ok(tt2.kok.querySelectorAll(".bildirim-uyari").some((x) => x.textContent === "Otomatik paylaşım Pro planda. Planları gör"), "creator 403 → kilit notu");
+  assert.ok(!gorunurDugmeler(tt2.kok).includes("Tekrar dene"));
   // Pro: form açılır (değişmedi)
   const p = kur({ plan: null, hash: "#yeni" }); await p.bekle();
   assert.ok(p.kok.querySelector("form"));
+});
+
+test("3b hash geçişi (liste → #yeni / #gecmis): kilit kartı gelene dek eski görünüm aria-busy'siz kalmaz", async () => {
+  const k = kur({ plan: "pro" }); await k.bekle();
+  for (const h of ["#yeni", "#gecmis"]) {
+    await k.git(h);
+    assert.ok(k.kok.querySelector("section.ck-kilitli.kq-kilit"), h);
+    assert.equal(k.kok.getAttribute("aria-busy"), null, h + " bitti() aria-busy'yi kaldırır");
+    await k.git("#liste");
+  }
+  assert.match(K, /function kilitSayfa\(my, ust\) \{\n    if \(kok\.getAttribute\('aria-busy'\) !== 'true'\) yukleniyor\(\);/);
 });
 
 /* ---------- 4 ---------- */
@@ -264,6 +317,18 @@ test("4 ayrıntı (kilitli): onay / gönderme / yeniden deneme yerine kilit kutu
     assert.ok(!gorunurDugmeler(e).some((x) => /Onayla|Onaya gönder|yeniden dene/.test(x)), "#" + id);
     assert.equal(e.querySelectorAll("a").filter((a) => a.getAttribute("href") === "/fiyatlar#pl-pro").length, 1, "#" + id + " tek Planları gör");
   }
+  // kilitliyken kapalı eylemi öneren cümleler çizilmez; kontrol işinde yalnız "kontrol et + işaretle" kısmı kalır
+  const metinOku = async (id, plan) => { const k = kur({ plan, hash: "#is=" + id }); await k.bekle(); return k.kok.querySelector(".kq-eylem").textContent; };
+  for (const id of [30, 31, 40, 25]) assert.doesNotMatch(await metinOku(id, "pro"), /Onaylarsan|Gönderdiğinde|yeniden dene|Yeniden onayla\./, "#" + id);
+  assert.match(await metinOku(25, "pro"), /Önce LinkedIn hesabını kontrol et\. Gönderi oradaysa işaretle\.(?!;)/);
+  assert.match(await metinOku(30, null), /Onayını bekliyor\. Onaylarsan seçilen saatte yayınlanır/, "Pro'da cümle aynen");
+  assert.match(await metinOku(40, null), /Gönderdiğinde onayını bekler/);
+  assert.match(await metinOku(25, null), /Gönderi oradaysa işaretle; yoksa yeniden dene\. Kontrol etmeden yeniden denersen/);
+  const ac = [is(32, "onay_bekliyor", { last_error: "account_changed" })];
+  const acK = kur({ plan: "pro", hash: "#is=32", isler: ac }); await acK.bekle();
+  assert.doesNotMatch(acK.kok.querySelector(".kq-eylem").textContent, /Yeniden onayla/, "hesap değişti notu kilitliyken onay istemez");
+  const acP = kur({ plan: null, hash: "#is=32", isler: ac }); await acP.bekle();
+  assert.match(acP.kok.querySelector(".kq-eylem .bildirim-uyari").textContent, / Yeniden onayla\.$/);
   // cron'un düşürdüğü işte not aynı + Planları gör, ayrı kutu yok (tek mesaj)
   const k = kur({ plan: "pro", hash: "#is=31" }); await k.bekle();
   const not = k.kok.querySelector(".kq-eylem .bildirim-uyari");
@@ -305,6 +370,15 @@ test("5 403 plan_required: formda 'Tekrar dene' yok + Planları gör (metin ayne
   assert.equal(kutu.textContent, "Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene. (Kod: plan_required) Planları gör");
   assert.equal(kutu.querySelectorAll("button").length, 0, "Tekrar dene yok");
   assert.equal(kutu.querySelector("a").getAttribute("href"), "/fiyatlar#pl-pro");
+  // düğmeler pasif (aria-disabled + nedeni kutu); yeniden basınca istek atılmaz, mesaj yerinde kalır
+  assert.equal(kutu.getAttribute("id"), "kq-form-plan");
+  for (const bt of form.querySelectorAll("button[data-eylem]")) assert.deepEqual([bt.getAttribute("aria-disabled"), bt.getAttribute("aria-describedby")], ["true", "kq-form-plan"], bt.textContent);
+  const n = k.istek.filter((x) => x.startsWith("POST")).length;
+  form.querySelector('button[data-eylem="onaya"]').click();
+  form.dispatchEvent({ type: "submit", preventDefault() {}, target: form });
+  await k.bekle();
+  assert.equal(k.istek.filter((x) => x.startsWith("POST")).length, n, "ikinci basışta istek yok");
+  assert.equal(k.kok.querySelector("#kq-form-plan"), kutu, "mesaj yerinde");
   await k.git("#yeni");
   assert.equal(k.kok.querySelector("form"), null, "403'ten sonra yeni form kilitli");
   // onay 403'ü
@@ -347,9 +421,9 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f29"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f26"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[0-8]"|studyo-kuyruk\.css\?v=f(1\d|2[0-5])"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f30"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f27"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f5"'), d + " örnek dosyası değişmedi");
   }
 });
