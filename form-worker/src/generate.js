@@ -1890,7 +1890,8 @@ export const PRO_SAKLAMA = Object.freeze([
 // yalnız {bicim, dil, sure_sn, revize.kaynak}, proje NULL, sahne kodu NULL, adım sonucu tur puanına iner, not NULL). İş satırı ölçüm
 // alanlarıyla 'silindi' durumunda kalır (sütun TEXT, CHECK yok → göç yok). Tek atomik batch (sıra: önce iş, sonra bağımlılar). İlk ifade
 // yalnız sahibin bitti/taslak işini (vpux34: kalite turlarını bekleyen 'tur' işini de; aivideo-pro-is.js SIL_DURUM ile eş) çevirir;
-// bağımlılar yalnız iş bu kullanıcıda 'silindi' ise boşalır (başkasının işine dokunulmaz).
+// bağımlılar yalnız iş bu kullanıcıda 'silindi' ise boşalır (başkasının işine dokunulmaz). vpux36 (D4): eleştiri kuyruğunun geçici temas
+// sayfaları (R2 gecici/avpro/<is>/) D1 dışında: /pro/sil (aivideo-pro-is.js) ve hesap silme (platform.js) aivideo-pro-gecici.js ile siler.
 // Açık LLM adımı (sonuc NULL, kilidi taze: zaman > now - PRO_KILIT_MS) varken iş çevrilmez: iş bu arada taslağa düşmüş olsa da eski sekmede
 // bekleyen adım bitince sonucunu ve sahne kodunu yeniden yazardı (vpux213 inceleme). Bayat kilit (worker yarıda öldü) silmeyi engellemez.
 const PRO_SILINDI = "EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ? AND durum = 'silindi')";

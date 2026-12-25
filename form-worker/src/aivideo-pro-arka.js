@@ -1,5 +1,5 @@
 // Viral Pro arka plan (vpux35a, vpux3/YOL.md §1(b) vpux35a) — kuyruk tüketicisi. Kuyruk smc-avpro (bağlama AVPRO_Q; wrangler.toml), mesaj başına
-// tek adım (max_batch_size 1). vpux35a'da iki adım vardı (yonet, dene); vpux35b sahne ve bekçiyi ekler (aşağıda, "vpux35b"):
+// tek adım (max_batch_size 1). vpux35a'da iki adım vardı (yonet, dene); vpux35b sahne ve bekçiyi, vpux36 eleştiriyi ekler (aşağıda):
 //   yonet: /pro/yonet'in arka yolu (aivideo-pro.js proYonetRoute → yonetAc + arkaGonder) HTTP'de rezervi, deneme hakkını ve iş satırını
 //          yazdı; burada yönetmen çağrısı, ölçüm, denetim, onarım turu, rezerv kapanışı ve iş güncellemesi (yonetKos, HTTP ile aynı işlev).
 //   dene:  LLM'siz, D1'e yazmayan canlı ölçüm (en çok 40 okuma + bekleme; sonuç yalnız günlükte). Yalnız hesap sahibinin panelden/API'den
@@ -17,13 +17,17 @@
 // inceleme 4: LLM çağrılmayan erken çıkışlar HTTP'nin açtığı rezervi açık bırakmaz (tek açık iş kilidi 5 dk boyunca boşuna tutulmasın,
 // havuz payı gün boyu boşuna sayılmasın): hiç teslim başlamadıysa 0 ile, ölü teslim varsa temkinli tahminle; taze sahip sürüyorsa dokunulmaz.
 // Kapanış yalnız açık rezervde (bitti = 0): yonetKos'un kapattığı rezervin ölçüsü ezilmez.
+// vpux36: eleştiri adımı (aşağıda, "vpux36"): /pro/sayfa'nın R2'ye geçici yazdığı temas sayfasını okur, bugünkü eleştiri + yama yolunu
+// (aivideo-pro-sayfa.js sayfaIsle) çalıştırır, sonra nesneyi siler.
 import { proAyar, proGorunurUid, yonetIstem, yonetKos, yonetmenBayatKapat, oncekiProje, markaGirdi, rezervAdim, rezervKapat, noTable, nesne,
-  IS_ID_RE, PRO_KILIT_MS, ARKA_ADIM, ARKA_ADIM_AL, arkaAdimBitir as adimBitir, arkaAdimSonuc, ARKA_BEKCI_SN, arkaBekciMesaj } from "./aivideo-pro.js";
+  IS_ID_RE, PRO_KILIT_MS, ARKA_ADIM, ARKA_ADIM_AL, arkaAdimBitir as adimBitir, arkaAdimSonuc, ARKA_BEKCI_SN, arkaBekciMesaj, PRO_TUR_UST } from "./aivideo-pro.js";
 import { sahneYaz, projeOku, turGecisArka, SAHNE_ID_RE } from "./aivideo-pro-is.js";
 import { SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAdaySuz } from "./aivideo-pro-sema.js";
 import { ARASTIR_KUYRUK_MS } from "./aivideo-pro-arastir.js";
+import { sayfaIsle, pngMi, SAYFA_MAX, ARKA_ELESTIRI } from "./aivideo-pro-sayfa.js";
+import { geciciOku, geciciSil, geciciAnahtar } from "./aivideo-pro-gecici.js";
 
 export const ARKA_KUYRUK = "smc-avpro";
 export const ARKA_TEKRAR_SN = 310;        // PRO_KILIT_MS (300 sn) + 10 sn: bayat adım kilidi devralınabilir
@@ -285,6 +289,40 @@ async function arkaBekci(c, m, now) {
   return { sonuc: "tamam", durum: is.durum, yeniden: r.yeniden };
 }
 
+// ---------------------------------------------------------------- vpux36: eleştiri ----------------------------------------------------------------
+// elestiri: { v, adim: "elestiri", is_id, tur, sha }. Mesaj başına tek eleştiri (Opus, görselli; ≈ 45 sn duvar, CPU bugünkü HTTP isteğiyle
+// aynı iş: base64 + istem). Sıra: iş satırı → kapı → R2'den PNG (hesap anahtarıyla) → sayfaIsle (llmAdim (is_id, tur, 'elestiri')
+// idempotent: çift teslimde ikinci LLM yok) → nesne silinir. İş bu turu artık beklemiyorsa (işlendi, silindi, taslak/arıza) nesne silinir,
+// LLM yok. Nesne yoksa (send hatasında HTTP sildi, cron sildi) atla; özeti mesajınkinden farklıysa (aynı tura yeni yükleme) atla ve nesneye
+// dokunma: yeni mesaj işler. Geçici LLM hatasında 30 sn sonra yeniden (3. hatada iş HATA_SINIR ile arızaya düşer); adım başka çağrıda
+// sürüyorsa 310 sn sonra (kilit o zaman devralınır). İstemci /pro/is { tur } yoklar; mesaj kaybolursa durgunlukta bugünkü yoldan gönderir.
+const HEX64 = /^[0-9a-f]{64}$/;
+async function arkaElestiri(c, m) {
+  if (typeof m.is_id !== "string" || !IS_ID_RE.test(m.is_id) || !Number.isInteger(m.tur) || m.tur < 1 || m.tur > PRO_TUR_UST
+    || typeof m.sha !== "string" || !HEX64.test(m.sha)) return { sonuc: "atla", neden: "mesaj" };
+  const sil = () => geciciSil(c.env, [geciciAnahtar(m.is_id, m.tur)]).catch(e => log("gecici", e));
+  const is = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ?").bind(m.is_id).first();
+  if (!is || is.durum !== "tur" || Number(is.tur_no) !== m.tur - 1) { await sil(); return { sonuc: "atla", neden: "durum" }; }
+  const uid = Number(is.kullanici), pro = proAyar(c.env);
+  if (!pro || !(await proGorunurUid(c, uid))) { await sil(); return { sonuc: "atla", neden: "kapi" }; }
+  let g;
+  try { g = await geciciOku(c.env, m.is_id, m.tur, uid); } catch (e) { log("gecici oku", e); return { tekrar: SAHNE_TEKRAR_SN }; }
+  if (!g) return { sonuc: "atla", neden: "png_yok" };
+  if (g.sha !== m.sha) return { sonuc: "atla", neden: "eski" };
+  if (!pngMi(g.png) || g.png.length > SAYFA_MAX) { await sil(); return { sonuc: "atla", neden: "png" }; }
+  await c.db.prepare("UPDATE aivideo_pro_is SET arka = arka + 1 WHERE is_id = ?").bind(is.is_id).run().catch(e => { if (!noTable(e)) throw e; });
+  const s = await sayfaIsle(c, { user: { id: uid }, site: SMC_APP }, pro, is, m.tur, m.sha, g.png);
+  const r = s.govde;
+  if (!r.ok) {
+    if (r.error === "suruyor") return { tekrar: ARKA_TEKRAR_SN };
+    if (GECICI.has(r.error) && !r.ariza) return { tekrar: SAHNE_TEKRAR_SN };
+    await sil();
+    return { sonuc: "atla", neden: r.error };
+  }
+  await sil();
+  return { sonuc: "tamam", durum: r.durum, tur: r.tur };
+}
+
 // LLM'siz canlı ölçüm: okuma sayısı ve bekleme mesajdan (sınırlı), yazım yok. Günlük satırı: duvar süresi ve yapılan okuma.
 async function arkaDene(c, m) {
   const sorgu = kirp(m.sorgu, 0, DENE_SORGU_MAX), bekle = kirp(m.bekle_ms, 0, DENE_BEKLE_MAX);
@@ -309,6 +347,7 @@ export async function proArkaAdim(env, govde, o = {}) {
   if (govde.adim === ARKA_ADIM) return arkaYonet(c, govde, now);
   if (govde.adim === "sahne") return arkaSahne(c, govde);
   if (govde.adim === "bekci") return arkaBekci(c, govde, now);
+  if (govde.adim === ARKA_ELESTIRI) return arkaElestiri(c, govde);
   return { sonuc: "atla", neden: "adim" };
 }
 

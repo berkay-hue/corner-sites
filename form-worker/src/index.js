@@ -18,6 +18,7 @@ import { isVarlikGet, varlikImzaGet } from "./varlik.js";
 import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
+import { geciciTemizle } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa)
 
 // 10 dakikada IP başına en fazla RATE, ağ öneki (IPv4 /24, IPv6 /48) başına NET_RATE gönderim;
 // site başına günde en fazla SUBMIT_MAIL_DAY (varsayılan MAIL_DAY) bildirim e-postası
@@ -260,6 +261,9 @@ export default {
     try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
     // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje, F18-2 aivideo_kaynak ve vpux22 Viral Pro içeriği (30 gün, 6 ifadelik sırada her saat biri) ve K1 yarım kalmış varlık yüklemeleri (1 gün) + 30 günlük çöp (R2 nesnesi de silinir, kit başvurusu NULL): her saat 9 ifade
     try { await genCleanup(env, new Date(event?.scheduledTime || Date.now()).getUTCHours()); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
+    // vpux36 (D4): Viral Pro eleştiri kuyruğunun geçici temas sayfaları (R2 VARLIK gecici/avpro/<is>/<tur>.png): 1 saatten eskiler silinir
+    // (tüketici zaten siler; bu yalnız yarıda kalanlar için). D1 yok; en çok 2 listeleme (500'er) + 2 toplu silme
+    try { await geciciTemizle(env, Date.now()); } catch (e) { console.log("avpro gecici", e?.message?.slice(0, 80)); }
     // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
     // Chatbot saklama (chatbot modülü botCleanup, 4 ifade): 90 günden eski mesaj/konuşma, 365 günden eski lead,

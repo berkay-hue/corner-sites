@@ -1,12 +1,14 @@
 // AI Video Pro (F19-5 + F19-6, plan ~/smc-ai-video/F19-YONETMEN-PLAN.md §2.1 e, §2.2 d–e, §2.4, §3) — iş durumu ve sahne yazarı.
 //   POST /gen/aivideo/pro/is    { is_id }                    → iş durumu (proje, sahneler: sunucunun kurduğu veri + kod/yedek;
 //                                                              denetim taslağında sahneler [], proje {baslik, bicim}, denetim_kodlari;
-//                                                              vpux213: girdi_bicim ("oto"/biçim, istem dönmez) + kabuk ("kp1?v=2" | null))
+//                                                              vpux213: girdi_bicim ("oto"/biçim, istem dönmez) + kabuk ("kp1?v=2" | null);
+//                                                              vpux36: gövdede tur varsa elestiri { tur, acik, sonuc? } — kuyruktaki eleştiri)
 //   POST /gen/aivideo/pro/sahne { is_id, sahne, akis? }      → tek sahnenin kodu (Sonnet; ≤2 yeniden yazım, sonra kütüphane sahnesi)
 //   POST /gen/aivideo/pro/liste { imlec? }                   → vpux213 Projeler: sahibin son 30 günlük işleri (sayfa 30; vpux34: süren
 //                                                              yonetmen/sahne/tur işleri de, satırda tur_no; gövdede tur_max)
 //   POST /gen/aivideo/pro/sil   { is_id }                    → vpux213: bitti/taslak işi siler (kişisel alanlar boşalır, durum silindi);
-//                                                              vpux34: 'tur' işi de (açık adım korkuluğu aynen)
+//                                                              vpux34: 'tur' işi de (açık adım korkuluğu aynen); vpux36: geçici
+//                                                              temas sayfaları (R2 gecici/avpro/<is>/) da silinir
 //   (vpux216: /pro/metin aivideo-pro-metin.js'te; /pro/is düzeltilmiş işte duzenlendi + metin_ozgun döner)
 // Kapı aivideo-pro.js ile aynı (AIVIDEO_F18.pro; "" = yalnız yönetim); kapalıyken generate() 404 verir. Başkasının işi 404 (varlığı sızmaz).
 // llmAdim: her LLM adımı (sahne, eleştiri) (is_id, tur_no, adim) üzerinde idempotenttir: aynı adımın ikinci isteği kayıtlı sonucu alır,
@@ -23,11 +25,13 @@ import { smtpReady } from "./smtp.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
   turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti, isDenetle, markaGirdi, SAHIP_SQL,
-  yonetmenBayatKapat, yonetmenBayatMi,
+  yonetmenBayatKapat, yonetmenBayatMi, PRO_TUR_UST,
 } from "./aivideo-pro.js";
 import { PRO_BICIM, PRO_SURE_SN, proBaslikGecer } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 import { ozgunBoy } from "./aivideo-pro-metin.js";
+import { elestiriDurum } from "./aivideo-pro-sayfa.js";
+import { geciciSil, geciciAnahtarlar } from "./aivideo-pro-gecici.js";
 
 const SMC_APP = "app.socialmediacorner.co";
 export const HATA_SINIR = 3;                 // işte bu kadar geçici LLM arızası → arıza + iade
@@ -235,6 +239,8 @@ export async function proIsRoute(c) {
     ...(!denetimKod && metinOzgun(g) && { duzenlendi: true, metin_ozgun: metinOzgun(g) }),
   };
   if (await arkaAdimda(c, is)) govde.arka = true;
+  // vpux36: istemci kuyruktaki eleştiriyi yokluyor ({ is_id, tur }) → elestiri { tur, acik, sonuc? }; tur yoksa sorgu ve alan yok
+  if (Number.isInteger(body.tur) && body.tur >= 1 && body.tur <= PRO_TUR_UST) govde.elestiri = await elestiriDurum(c, pro, is, body.tur);
   if (await yonetimMi(c, a.user.id)) Object.assign(govde, { usd: Number(is.usd) / 1e6, tavan_usd: videoTavanMusd(pro) / 1e6 });
   return json(govde, 200, origin);
 }
@@ -337,6 +343,8 @@ export async function proSilRoute(c) {
     const acik = await c.db.prepare("SELECT 1 AS x FROM aivideo_pro_adim WHERE is_id = ? AND sonuc IS NULL AND zaman > ? LIMIT 1").bind(isId, kilitSinir).first();
     return acik ? fail("suruyor", 409, origin) : fail("durum", 409, origin);
   }
+  // vpux36 (D4): eleştiri kuyruğunun geçici temas sayfaları (R2 gecici/avpro/<is>/<tur>.png) da gider; düşerse saatlik temizlik ≤ 1 sa'te siler
+  await geciciSil(c.env, geciciAnahtarlar(isId)).catch(e => console.log("avpro sil gecici", String(e?.message || e).slice(0, 80)));
   return json({ ok: true, is_id: isId, silindi: true }, 200, origin);
 }
 

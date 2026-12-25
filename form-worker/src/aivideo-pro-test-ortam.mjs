@@ -180,3 +180,29 @@ export function isEkle(db, { kullanici = 2, durum = "sahne", tur_no = 0, usd = 0
 export const isOku = (db, isId) => ({ ...db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ?").get(isId) });
 export const kullanim = (db, ozellik) => db.prepare("SELECT * FROM llm_usage WHERE feature = ?").all(ozellik).map(r => ({ ...r }));
 export const hepsiKod = (kod = KOD) => Object.fromEntries(SAHNE_IDLER.map(id => [id, kod]));
+
+// vpux36: sahte R2 (VARLIK) — put/get/delete/list; SSE-C anahtarı tutmayan okuma R2 gibi hata atar; uploaded saat verilebilir (t()).
+// ops: çağrı kaydı. VARLIK_ANAHTAR: 64 hex ana sır (varlik-depo.js sifreHazir)
+export const VARLIK_ANAHTAR = "ab".repeat(32);
+export function r2Sahte({ t = () => Date.now() } = {}) {
+  const m = new Map(), ops = [];
+  return {
+    m, ops,
+    put: async (key, body, o = {}) => { ops.push(["put", key]); m.set(key, { bayt: new Uint8Array(body), o, uploaded: new Date(t()) }); return { key }; },
+    get: async (key, o = {}) => {
+      ops.push(["get", key]);
+      const x = m.get(key);
+      if (!x) return null;
+      if ((x.o.ssecKey || null) !== (o.ssecKey || null)) throw new Error("get: SSE-C anahtarı tutmuyor");
+      return { key, customMetadata: x.o.customMetadata, arrayBuffer: async () => x.bayt.slice().buffer };
+    },
+    delete: async keys => { for (const k of [].concat(keys)) { ops.push(["delete", k]); m.delete(k); } },
+    list: async ({ prefix = "", limit = 1000, cursor } = {}) => {
+      ops.push(["list", prefix]);
+      // imleç anahtar tabanlı (R2 gibi: araya silme girse de sonraki sayfa atlamaz)
+      const l = [...m.keys()].filter(k => k.startsWith(prefix) && (!cursor || k > cursor)).sort();
+      const s = l.slice(0, limit);
+      return { objects: s.map(key => ({ key, uploaded: m.get(key).uploaded })), truncated: l.length > limit, ...(l.length > limit && { cursor: s.at(-1) }) };
+    },
+  };
+}
