@@ -3251,3 +3251,185 @@ test("ytreauth kesici: yeniden bağlanmadan önceki 'reconnect' düşüşleri ke
   assert.equal((await s.tick(f)).leased, 0);
   assert.equal(s.row(bekle).state, "planlandi");
 });
+
+// ---- ykux3: başarısız işi kuyruktan kaldır (B1 a: basarisiz → iptal; B2 a: kaldırma kesiciyi sıfırlamaz) ----
+test("ykux3 kaldır: basarisiz → iptal 200, olay 'dismissed', updated_at korunur, hata 'dismissed:' önekiyle kalır, idem_key boşalır; kontrol 409", async () => {
+  assert.equal(canMove("basarisiz", "iptal"), true);
+  assert.equal(canMove("kontrol", "iptal"), false);
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "abc");
+  const id = await s.job(u, "linkedin");
+  const f = fakeProvider(() => ({ status: 403, body: {} }));
+  assert.deepEqual((await s.tick(f)).done.map(d => [d.id, d.to, d.code]), [[id, "basarisiz", "li_forbidden"]]);
+  // Hata anı sabit bir geçmiş ana çekilir: kaldırma "şimdi" yazsaydı fark görünürdü
+  s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-2 hours') WHERE id = ?").run(id);
+  const once = s.row(id);
+  assert.ok(once.idem_key, "onaylı işin idem_key'i var");
+  const act = a => s.call("POST", `/publish/jobs/${id}/${a}`, { token: u.token });
+  const r = ok(await act("cancel"));
+  assert.equal(r.body.job.state, "iptal");
+  assert.equal(r.body.job.last_error, "dismissed:li_forbidden");
+  assert.equal(r.body.job.updated_at, once.updated_at.replace(" ", "T") + "Z");
+  const sonra = s.row(id);
+  assert.deepEqual([sonra.state, sonra.last_error, sonra.updated_at, sonra.idem_key, sonra.attempts, sonra.approved_at],
+    ["iptal", "dismissed:li_forbidden", once.updated_at, null, once.attempts, once.approved_at]);
+  assert.deepEqual(s.lastEvent(id), { from_state: "basarisiz", to_state: "iptal", note: "dismissed", actor: u.id });
+  // Ayrıntıda olay ve iş aynı (eski istemci listesi iptal'i "Yayınlanan ve iptal edilenler"de gösterir)
+  const g = ok(await s.call("GET", `/publish/jobs/${id}`, { token: u.token })).body;
+  assert.deepEqual([g.job.state, g.events[0].note, g.events[0].by], ["iptal", "dismissed", "user"]);
+  // İkinci kaldırma, yeniden deneme ve "yayınlandı" işareti 409; satır değişmez
+  fails(await act("cancel"), 409, "state");
+  fails(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, body: { run_at: isoAgo(0) } }), 409, "state");
+  fails(await act("done"), 409, "state");
+  assert.deepEqual(s.row(id), sonra);
+  assert.equal(s.events(id).filter(e => e.note === "dismissed").length, 1);
+  // Kodsuz başarısız iş: önek tek başına (COALESCE)
+  const bos = await s.job(u, "linkedin", { approve: false });
+  s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', last_error = NULL WHERE id = ?").run(bos);
+  assert.equal(ok(await s.call("POST", `/publish/jobs/${bos}/cancel`, { token: u.token })).body.job.last_error, "dismissed:");
+  // kontrol: iş yayınlanmış olabilir, kaldırılamaz (409, satır ve olaylar aynı)
+  const k = await s.job(u, "linkedin");
+  await s.tick(fakeProvider(() => ({ status: 503 })));
+  assert.deepEqual([s.row(k).state, s.row(k).last_error], ["kontrol", "li_503"]);
+  const kOnce = s.row(k), kOlay = s.events(k).length;
+  fails(await s.call("POST", `/publish/jobs/${k}/cancel`, { token: u.token }), 409, "state");
+  assert.deepEqual(s.row(k), kOnce);
+  assert.equal(s.events(k).length, kOlay);
+  // Öteki iptaller eskisi gibi: not 'cancelled', hata dokunulmaz, updated_at yenilenir
+  const p = await s.job(u, "linkedin", { run_at: new Date(Date.now() + 3600000).toISOString() });
+  s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-2 hours') WHERE id = ?").run(p);
+  const pOnce = s.row(p);
+  ok(await s.call("POST", `/publish/jobs/${p}/cancel`, { token: u.token }));
+  assert.deepEqual([s.row(p).state, s.row(p).last_error, s.lastEvent(p).note], ["iptal", null, "cancelled"]);
+  assert.notEqual(s.row(p).updated_at, pOnce.updated_at);
+});
+
+test("ykux3 kaldır: başkasının işi 404; SMC basic planda da açık (kaldırma plan kapısında değil, yeniden deneme 403)", async () => {
+  const APP = "https://app.socialmediacorner.co", SMC = "app.socialmediacorner.co";
+  const s = setup({ ACCOUNTS_ENABLED: "1", PUBLISH_SITES: `${SITE},${SMC}` });
+  s.db.exec(read("../migrations/0018_plans.sql"));
+  const u = s.user("b@x.co", SMC), o = s.user("o@x.co", SMC);
+  s.db.prepare("UPDATE users SET plan = 'basic' WHERE id IN (?, ?)").run(u.id, o.id);
+  const acc = await s.connect(u, "linkedin", "bb");
+  const id = Number(s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state, last_error)
+    VALUES (?, ?, ?, 'bb', 'linkedin', 'x', 'h', 'basarisiz', 'reconnect')`).run(u.id, SMC, acc).lastInsertRowid);
+  fails(await s.call("POST", `/publish/jobs/${id}/cancel`, { token: o.token, origin: APP }), 404, "not_found");
+  fails(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, origin: APP, body: { run_at: isoAgo(0) } }), 403, "plan_required");
+  assert.equal(s.row(id).state, "basarisiz");
+  const r = ok(await s.call("POST", `/publish/jobs/${id}/cancel`, { token: u.token, origin: APP }));
+  assert.deepEqual([r.body.job.state, r.body.job.last_error], ["iptal", "dismissed:reconnect"]);
+});
+
+test("ykux3 kesici: kaldırılan 3 başarısız iş kesiciyi sıfırlamaz; son hatadan sonra (kaldırmadan önce ya da sonra) onaylanan iş kiralanır; kaldırılan bayat ve eski reconnect sayılmaz", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  const acc = await s.connect(u, "linkedin", "abc");
+  const fail = (note, ago) => Number(s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform,
+    body, body_hash, state, last_error, updated_at) VALUES (?, ?, ?, 'abc', 'linkedin', 'x', 'h', 'basarisiz', ?, datetime('now', ?))`).run(u.id, SITE, acc, note, ago).lastInsertRowid);
+  const kaldir = async id => {
+    const once = s.row(id).updated_at;
+    ok(await s.call("POST", `/publish/jobs/${id}/cancel`, { token: u.token }));
+    assert.deepEqual([s.row(id).state, s.row(id).updated_at], ["iptal", once]);
+  };
+  const onayli = async ago => {
+    const id = await s.job(u, "linkedin");
+    s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', ?) WHERE id = ?").run(ago, id);
+    return id;
+  };
+  const f = fakeProvider(() => LI_OK());
+  // Art arda 3 hata (10, 9, 8 dk önce), üçü de kaldırılır
+  const hatalar = [fail("li_500", "-10 minutes"), fail("li_forbidden", "-9 minutes"), fail("li_400", "-8 minutes")];
+  for (const h of hatalar) await kaldir(h);
+  // Son hatadan önce onaylanmış iş: kaldırma kesiciyi açmaz, yeniden onay olmadan kiralanmaz
+  const eski = await onayli("-1 hours");
+  assert.equal((await s.tick(f)).leased, 0);
+  assert.equal(s.row(eski).state, "planlandi");
+  assert.equal(f.calls.length, 0);
+  // Son hatadan sonra ama kaldırmadan önce onaylanmış iş kiralanır (son hata anı kaldırma anı değil: updated_at korunur)
+  s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', '-5 minutes') WHERE id = ?").run(eski);
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(eski).state, "yayinlandi");
+  // Yeni başarı pencereye girdi (yayinlandi + 2 kaldırılmış): kesici kapalı, eski onaylı iş de kiralanır
+  const sonraki = await onayli("-1 hours");
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(sonraki).state, "yayinlandi");
+  // Yeniden 3 hata + kaldırma; kaldırmadan sonra onaylanan iş kiralanır, öncekiler bekler
+  s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-30 minutes') WHERE state = 'yayinlandi'").run();
+  const ikinci = [fail("li_500", "-3 minutes"), fail("li_500", "-2 minutes"), fail("li_400", "-1 minutes")];
+  for (const h of ikinci) await kaldir(h);
+  const bekleyen = await onayli("-20 minutes");
+  assert.equal((await s.tick(f)).leased, 0);
+  s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now') WHERE id = ?").run(bekleyen);
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(bekleyen).state, "yayinlandi");
+  // Kaldırılan bayat ('stale') ve bağlanmadan önceki 'reconnect' hataları önekli de sayılmaz
+  const t = setup();
+  const v = t.user("v@x.co");
+  const acc2 = await t.connect(v, "linkedin", "vv");
+  t.db.prepare("UPDATE social_accounts SET connected_at = datetime('now', '-30 minutes') WHERE id = ?").run(acc2);
+  const fail2 = (note, ago) => Number(t.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform,
+    body, body_hash, state, last_error, updated_at) VALUES (?, ?, ?, 'vv', 'linkedin', 'x', 'h', 'basarisiz', ?, datetime('now', ?))`).run(v.id, SITE, acc2, note, ago).lastInsertRowid);
+  for (const id of [fail2("li_500", "-50 minutes"), fail2("reconnect", "-40 minutes"), fail2("stale", "-5 minutes"), fail2("li_400", "-4 minutes")]) {
+    ok(await t.call("POST", `/publish/jobs/${id}/cancel`, { token: v.token }));
+    assert.match(t.row(id).last_error, /^dismissed:/);
+  }
+  const vj = await t.job(v, "linkedin");
+  t.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', '-2 hours') WHERE id = ?").run(vj);
+  // Sayılanlar yalnız li_500 ve li_400 (2 < 3): kesici kapalı
+  assert.equal((await t.tick(f)).leased, 1);
+  assert.equal(t.row(vj).state, "yayinlandi");
+});
+
+test("ykux3 kesici: düz iptal (cancelled, önek yok) kesiciye ve pencereye girmez; kaldırma sorgusu 1 batch (UPDATE + olay)", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  const acc = await s.connect(u, "linkedin", "abc");
+  // Eski yol: elle iptal'e çekilmiş başarısız işler (önek yok) kesiciye sayılmaz (testlerdeki "devre kesiciye takılmasın" kalıbı)
+  for (const ago of ["-3 minutes", "-2 minutes", "-1 minutes"]) s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform,
+    body, body_hash, state, last_error, updated_at) VALUES (?, ?, ?, 'abc', 'linkedin', 'x', 'h', 'iptal', 'li_500', datetime('now', ?))`).run(u.id, SITE, acc, ago);
+  const id = await s.job(u, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', '-1 hours') WHERE id = ?").run(id);
+  assert.equal((await s.tick(fakeProvider(() => LI_OK()))).leased, 1);
+  // CPU: kaldırma bugünkü iptalle aynı sayıda D1 çağrısı (own okuma + 1 batch + yanıt için own okuma)
+  const b = Number(s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state, last_error)
+    VALUES (?, ?, ?, 'abc', 'linkedin', 'x', 'h', 'basarisiz', 'li_400')`).run(u.id, SITE, acc).lastInsertRowid);
+  const c = await s.job(u, "linkedin", { approve: false });
+  const say = async jid => {
+    const p0 = s.n.prepare, b0 = s.n.batch;
+    ok(await s.call("POST", `/publish/jobs/${jid}/cancel`, { token: u.token }));
+    return [s.n.prepare - p0, s.n.batch - b0];
+  };
+  const kaldirma = await say(b), iptal = await say(c);
+  assert.deepEqual(kaldirma, iptal);
+  assert.equal(kaldirma[1], 1);
+});
+
+test("ykux3 kesici: kodsuz (NULL) başarısız iş kaldırılınca sayımı değişmez (bağlanmadan önceki kodsuz düşüş önce de sonra da sayılmaz)", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  const acc = await s.connect(u, "linkedin", "abc");
+  s.db.prepare("UPDATE social_accounts SET connected_at = datetime('now', '-30 minutes') WHERE id = ?").run(acc);
+  const ids = ["-50 minutes", "-45 minutes", "-40 minutes"].map(ago => Number(s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id,
+    account_external_id, platform, body, body_hash, state, last_error, updated_at) VALUES (?, ?, ?, 'abc', 'linkedin', 'x', 'h', 'basarisiz', NULL,
+    datetime('now', ?))`).run(u.id, SITE, acc, ago).lastInsertRowid));
+  const onayli = async () => {
+    const id = await s.job(u, "linkedin");
+    s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', '-2 hours') WHERE id = ?").run(id);
+    return id;
+  };
+  const f = fakeProvider(() => LI_OK());
+  // Önce: kodsuz eski düşüşler sayılmaz, eski onaylı iş kiralanır
+  const a = await onayli();
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(a).state, "yayinlandi");
+  s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-60 minutes') WHERE id = ?").run(a);
+  // Sonra: üçü kaldırılır ('dismissed:'), sayım aynı kalır
+  for (const id of ids) {
+    ok(await s.call("POST", `/publish/jobs/${id}/cancel`, { token: u.token }));
+    assert.equal(s.row(id).last_error, "dismissed:");
+  }
+  const b = await onayli();
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(b).state, "yayinlandi");
+});

@@ -231,3 +231,27 @@ test("ozet: 100'den fazla işte sayım kuyruk listesinin aralığında — özet
   s.jobs(v, "yayinlandi", 99);
   assert.deepEqual((await s.call("/publish/jobs?ozet=1", { token: v.token, origin: APP })).body.ozet, { ...ZERO, kontrol: 1 });
 });
+
+// ykux3: başarısız işi kuyruktan kaldırma (basarisiz → iptal) Genel bakış sayısını 1 azaltır; kontrol kaldırılamaz, sayı aynı.
+// Bu dosyanın D1 sahtesi batch'i reddeder (özet tek sorgu); kaldırma çağrısı için batch'i sırayla koşan sarmalayıcı.
+test("ozet: ykux3 kaldırılan başarısız iş sayıdan düşer (basarisiz −1), kontrol 409 ve sayı aynı; liste işi 'iptal' döner", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  s.jobs(u, "basarisiz", 2);
+  s.jobs(u, "kontrol", 1);
+  const env = { ...s.env, DB: { ...s.env.DB, batch: async list => { const out = []; for (const st of list) out.push(await st.run()); return out; } } };
+  const ozet = async () => (await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP, e: env })).body.ozet;
+  assert.deepEqual(await ozet(), { ...ZERO, basarisiz: 2, kontrol: 1 });
+  const [b] = s.db.prepare("SELECT id FROM publish_jobs WHERE state = 'basarisiz' ORDER BY id").all().map(r => r.id);
+  const k = s.db.prepare("SELECT id FROM publish_jobs WHERE state = 'kontrol'").get().id;
+  const r = await s.call(`/publish/jobs/${b}/cancel`, { token: u.token, origin: APP, method: "POST", e: env });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.job.state, "iptal");
+  assert.deepEqual(await ozet(), { ...ZERO, basarisiz: 1, kontrol: 1 });
+  const rk = await s.call(`/publish/jobs/${k}/cancel`, { token: u.token, origin: APP, method: "POST", e: env });
+  assert.deepEqual([rk.status, rk.body.error], [409, "state"]);
+  assert.deepEqual(await ozet(), { ...ZERO, basarisiz: 1, kontrol: 1 });
+  const l = (await s.call("/publish/jobs", { token: u.token, origin: APP, e: env })).body.jobs;
+  assert.equal(l.find(j => j.id === b).state, "iptal");
+  assert.equal(l.filter(j => j.id === b).length, 1);
+});
