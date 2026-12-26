@@ -130,7 +130,7 @@ test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-vi
     const h = readFileSync(p, "utf8");
     const t = h.match(/\/assets\/tokens\.css\?v=[a-z0-9]+/g) || [], v = h.match(/\/assets\/studyo-video\.css\?v=[a-z0-9]+/g) || [];
     if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f21"], p); tk++; }
-    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f33"], p); vd++; }
+    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f35"], p); vd++; }
   }
   assert.ok(tk >= 58, "tokens.css " + tk);
   assert.equal(vd, 2);

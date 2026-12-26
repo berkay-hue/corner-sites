@@ -293,20 +293,20 @@ test("d3) meşgulken ana parça aria-busy, ▾ ve tüm menü öğeleri (PDF dahi
 
 /* ---------- e) KU + Video ---------- */
 test("e1) KU: bilgi satırı 'tek PDF; ayrı PNG’ler İndir’in yanındaki menüde' (EN eşi; inceleme: mobilde satır ▾'nın yanında değil), tek görselde '1080×1350 PNG' aynı; belge simgesi; MV kurgu-degis f9", () => {
-  assert.ok(KU.includes(":st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');"));
+  assert.ok(KU.includes("if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');return}"), "kvux13: Görsel metni aynı, aktarBilgiYaz'da");
   assert.ok(!KU.includes("dosyalar sırayla iner"), "ana tık artık PNG dizisi değil");
   assert.ok(KU.includes("  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'\n};"));
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17',"));
   assert.ok(KU.includes("ctx.aktar=function(fn){if(sesliMi())sesCtx();tembel('kurgu-degis.js',kapOf(R.aktarBilgi),function(m){m[fn]()})};"), "pdfAktar aynı tembel yoldan");
 });
 
-test("e2) Video: dışa aktarma değişmedi (bölünmüş İndir yok, 'İndir (MP4)' + 'Bu kareyi PNG indir', bilgi metni aynı); PDF yalnız Görsel'de", () => {
+test("e2) Video: kvux13'ten beri bölünmüş İndir (ana tık video, ▾ 'Bu kare (PNG)'); PDF yalnız Görsel'de", () => {
   const s = KU.slice(KU.indexOf("function eylemKur(){"), KU.indexOf("\n}\n", KU.indexOf("function eylemKur(){")));
-  assert.ok(s.includes("if(!VID)ey.appendChild(indirKur());"), "bölünmüş İndir yalnız Görsel'de (kvux2: Yayınla iki dalda)");
-  assert.ok(KU.includes("R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video')"));
+  assert.ok(s.includes("  ey.appendChild(indirKur());") && !s.includes("if(!VID)ey.appendChild(indirKur());"), "bölünmüş İndir iki sayfada (kvux13)");
+  const vl = KE.slice(KE.indexOf("var VINDIR=["), KE.indexOf("];", KE.indexOf("var VINDIR=[")));
+  assert.ok(vl.includes("{id:'video',fn:'videoAktar',ref:'videoB'}") && vl.includes("{id:'kare',fn:'pngAktar',ref:'pngB',ikon:'resim',ad:T('Bu kare (PNG)','This frame (PNG)')}"));
   const ak = KE.slice(KE.indexOf("function aktarKur(){"), KE.indexOf("function aktarNot("));
-  assert.ok(ak.includes("dugme('btn-cizgi','indir',T('Bu kareyi PNG indir','Download this frame as PNG'))") && ak.includes("T('İndir (MP4)','Download (MP4)'):T('İndir (WebM)','Download (WebM)')"));
-  assert.ok(!/PDF|pdf/.test(ak), "Video kartında PDF yok");
+  assert.ok(!/PDF|pdf/.test(vl + ak), "Video seçeneklerinde ve durum bloğunda PDF yok");
   assert.ok(KD.includes("function videoAktar(gecti){\n  if(ctx.st.mesgul)return;\n  aktarHata('');"), "videoAktar aynı");
 });
 
@@ -334,7 +334,7 @@ test("f1) kaynak: CSP uyumu, ağ/kütüphane/sunucu yok, motor değişmedi; PNG 
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
-  const V = { "studyo-kurgu.js": ["f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
+  const V = { "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

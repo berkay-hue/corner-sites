@@ -31,6 +31,8 @@ kutAcik:kutAcik,kutDurum:kutDurum,varlikId:varlikId,varlikRef:varlikRef,varlikSr
 get STOK_ONB(){return STOK_ONB}};
 var KS=S.kurguSes(ctx),KE=S.kurguEk(ctx);
 ctx.KS=KS;ctx.KE=KE;
+/* kvux13 inceleme #3: seslendirme başlayınca/bitince İndir'in bilgi satırı da tazelenir ("ses hazırlanıyor" ilk sahnenin sesi bitmeden görünür) */
+if(typeof KS.sesIzle==='function')KS.sesIzle(function(){aktarBilgiYaz()});
 /* 09.12: video yayınla/paylaş kartı (studyo-kurgu-yayin.js) aynı ctx'i köprüden okur; davranış değişmez */
 ctx.kok=kok;S.kurguKopru=ctx;
 var ridGecerli=KS.ridGecerli,sesCtx=KS.sesCtx,sesDur=KS.sesDur,sesDur2=KS.sesDur2,sesHakBilgi=KS.sesHakBilgi,sesKartKur=KS.sesKartKur,sesOto=KS.sesOto,sesTampon=KS.sesTampon,
@@ -384,17 +386,18 @@ function kur(det){
   if(VID){
     /* video: oynatıcının altında tek sütun — Sahneler (açık) → Ses kartı → Tasarım → Marka → Açıklama; dışa aktarma oynatıcıda */
     pn.appendChild(grup('sahne',T('Sahneler','Scenes'),sahnelerKur(),true));
-    var sg=sesKartKur();R.sesGrup=sg;pn.appendChild(sg);seslerAl().then(function(){if(st&&R.sesGrup===sg){sesYaz();if(st.ses.acik&&st.ses.geri)sesOto('geri')}});
+    /* kvux13: ses listesi gelince İndir'in bilgi satırındaki ses durumu da tazelenir */
+    var sg=sesKartKur();R.sesGrup=sg;pn.appendChild(sg);seslerAl().then(function(){if(st&&R.sesGrup===sg){sesYaz();aktarBilgiYaz();if(st.ses.acik&&st.ses.geri)sesOto('geri')}});
     pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),false));
     pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));
   }else{
     pn.appendChild(grup('sahne',st.tek?T('İçerik','Content'):T('Slaytlar','Slides'),sahnelerKur(),true));
     pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),false));
     pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));
-    /* gkux9: "Diğer indirmeler" kartı kalktı (indirme eylem satırında). gkux11: Görsel kaynakları (Pexels yoksa gizli) Gönderi açıklamasının
-       hemen önünde — ipucu "açıklamaya ekle" diyor; panelin başında asıl düzenlemeyi aşağı itmez */
-    pn.appendChild(kaynakKur());
   }
+  /* gkux9: "Diğer indirmeler" kartı kalktı (indirme eylem satırında; kvux13'ten beri Video'da da). gkux11: Görsel kaynakları (Pexels yoksa gizli)
+     Gönderi açıklamasının hemen önünde — ipucu "açıklamaya ekle" diyor; panelin başında asıl düzenlemeyi aşağı itmez */
+  pn.appendChild(kaynakKur());
   /* 09.12: alt araç çubuğu kaldırıldı — "Açıklamayı kopyala" Gönderi açıklaması grubunda (metnin altında), "Sahne metinlerini kopyala"
      sahnelerKur() içinde "Sahne ekle" yanında; görselde (karusel) davranış aynı: araç açıklama grubuna girer */
   var ac=aciklamaKur(arac);pn.appendChild(grup('aciklama',T('Gönderi açıklaması','Post caption'),ac,false));
@@ -468,23 +471,22 @@ function sahneKur(){
   bt.addEventListener('click',tamDegis);R.buyutB=bt;kn.appendChild(bt);
   sar.appendChild(kn);
   k.appendChild(eylemKur());
-  /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */
-  if(!VID)k.appendChild(aktarKur());
+  /* gkux9 + kvux13: indirme bilgisi, ilerleme, not, uyarı ve hata eylem satırının hemen altında (kart yok; iki sayfada aynı) */
+  k.appendChild(aktarKur());
   /* gkux11: oran notu oran satırının altında (Tasarım'daki oran kartları kalktı); Görsel'de durum bloğundan sonra, İndir bilgisi düğmesine yakın kalır */
   k.appendChild(kirpNotKur());
 
   var sr=el('ol','kr-serit');sr.setAttribute('aria-label',VID?T('Sahnelere git','Go to scene'):T('Slaytlara git','Go to slide'));R.serit=sr;sr.hidden=!!st.tek;k.appendChild(sr);
   seritKur();if(!VID)noktaKur();
-  if(VID)k.appendChild(aktarKur());
   return k;
 }
-/* oynatıcının hemen altındaki ana eylemler. gkux9 (O4): birincil İndir satırın başında (Görsel: bölünmüş İndir ▾, studyo-kurgu-ek.js indirKur;
-   Video: İndir (MP4), aktarKur ekler), ardından çizgili "Yayınla / Paylaş" ve "Medyayı değiştir", sonra Oran.
-   kvux2 AK-D2: "Yayınla / Paylaş" Video'da da (önceden yalnız Görsel): sonuçtan son adıma tek tık; Video'da İndir aktarKur'da satırın başına girer. */
+/* oynatıcının hemen altındaki ana eylemler. gkux9 (O4): birincil İndir satırın başında (bölünmüş İndir ▾, studyo-kurgu-ek.js indirKur; kvux13'ten
+   beri Video'da da: ana tık video, ▾ menüsünde "Bu kare (PNG)"), ardından çizgili "Yayınla / Paylaş" ve "Medyayı değiştir", sonra Oran.
+   kvux2 AK-D2: "Yayınla / Paylaş" Video'da da (önceden yalnız Görsel): sonuçtan son adıma tek tık. */
 var ORAN_AD={'9:16':['Dikey','Vertical'],'1:1':['Kare','Square'],'4:5':['Portre','Portrait'],'16:9':['Yatay','Landscape']};
 function eylemKur(){
   var ey=el('div','kr-eylem');ey.setAttribute('role','group');ey.setAttribute('aria-label',VID?T('Video eylemleri','Video actions'):st.tek?T('Görsel eylemleri','Image actions'):T('Karusel eylemleri','Carousel actions'));R.eylem=ey;
-  if(!VID)ey.appendChild(indirKur());
+  ey.appendChild(indirKur());
   var yb=dugme('btn-cizgi kr-yayin-git','yukle',T('Yayınla / Paylaş','Publish / Share'));yb.addEventListener('click',yayinaGit);R.yayinB=yb;ey.appendChild(yb);
   var db=dugme('btn-cizgi kr-degis-ac','resim',T('Medyayı değiştir','Swap media'));db.setAttribute('aria-haspopup','dialog');db.setAttribute('aria-controls','kr-degis');
   db.addEventListener('click',function(){degisAc(VID?(st.oynat?sahneNo(st.oynat.time):0):st.slayt,db)});R.degisB=db;ey.appendChild(db);
@@ -725,11 +727,31 @@ function ozetYaz(){
   R.oz_sahne.textContent=st.tek?'':birim(st.sahneler.length)+(VID?' · '+sn(st.toplam):'');
   if(R.oz_ses)sesYaz();
   R.oz_aciklama.textContent=st.aciklama?(EN?st.aciklama.length+' chars':st.aciklama.length+' karakter'):T('boş','empty');
-  var a=M.aspects[st.t.aspect];
-  R.meta.textContent=birim(st.sahneler.length)+(VID?' · '+sn(st.toplam):'')+' · '+st.t.aspect+' · '+a[0]+'×'+a[1];
+  var a=M.aspects[st.t.aspect],oe=' · '+st.t.aspect+' · '+a[0]+'×'+a[1];
+  /* kvux13 (AK-D1 eki): Video'da oran ve çözünürlük ayrı parçada; ≤600'de gizli (studyo-video.css), satır yalnız "5 sahne · 15 sn" */
+  if(VID){R.meta.textContent=birim(st.sahneler.length)+' · '+sn(st.toplam);R.meta.appendChild(el('span','kr-meta-ek',oe))}else R.meta.textContent=birim(st.sahneler.length)+oe;
   if(!VID)indirYaz(st.sahneler.length);
   kaynakYaz();
-  if(R.aktarBilgi)R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video'):st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');
+  aktarBilgiYaz();
+}
+/* İndir'in bilgi satırı (aria-describedby). kvux13: Video'da tekrar yok (oran ve çözünürlük meta satırında): "Kayıt videonun süresi kadar sürer
+   (15 sn) · sesli/sessiz"; ses durumu Ses kartının durumundan (sesBilgi). Tarayıcı video kaydedemiyorsa satır gizli (yerine neden notu, aktarKur) */
+function aktarBilgiYaz(){
+  if(!R.aktarBilgi||!st)return;var a=M.aspects[st.t.aspect];
+  if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');return}
+  if(!M.videoFormat()){R.aktarBilgi.textContent='';R.aktarBilgi.hidden=true;return}
+  var s=sn(st.toplam),m=T('Kayıt videonun süresi kadar sürer ('+s+') · ','Recording takes as long as the video ('+s+') · ')+sesBilgi();
+  if(R.aktarBilgi.textContent!==m)R.aktarBilgi.textContent=m;
+}
+/* Ses kartının durumu tek sözcükle: seslendirme kapalı (ya da hiç sahnenin sesi yok) → sessiz; seslendirme sürüyor → ses hazırlanıyor;
+   sesi hazır olmayan sahne varsa "n sahne sessiz"; hepsi hazırsa sesli. Kaynak KS'nin durumu (SES, sesEksik, sesTampon; Ses kartı özetiyle aynı) */
+function sesBilgi(){
+  var SES=KS.SES;
+  if(!(st.ses&&st.ses.acik&&SES&&SES.durum==='acik'&&R.sesAc&&R.sesAc.checked))return T('sessiz','silent');
+  if(SES.iptal)return T('ses hazırlanıyor','voiceover in progress');
+  if(!st.sahneler.some(function(s){return !!sesTampon(s)}))return T('sessiz','silent');
+  var e=KS.sesEksik().length;
+  return e?T(e+' sahne sessiz',e+(e===1?' scene':' scenes')+' silent'):T('sesli','with sound');
 }
 function guncelle(o){
   o=o||{};baslangiclar();senkron();
@@ -2243,12 +2265,14 @@ function liSerit(){
   var eb=s.querySelector('button'),hazir=!!(liB&&liB.isConnected&&!liB.hidden);if(eb&&eb.hidden===hazir)eb.hidden=!hazir;
 }
 /* kvux11 (DG-C1): video kaydından önce ses kapısı (KS.sesHazirMi, İndir ile aynı soru, LinkedIn sözüyle); "Sessiz ekle" bu işi gecti=true ile
-   yeniden çağırır; seslendirme sürerken yazılan not seslendirme bitince silinir */
+   yeniden çağırır; seslendirme sürerken yazılan not seslendirme bitince silinir.
+   kvux13: kayıt sırasında sekme gizlendiyse (KE.gizliIzle, kvux4'ün tek yardımcısı; İndir ve Yayınla ile aynı) yönlendirme yapılmaz: kartta uyarı
+   kutusu + "Yeniden kaydet" / "Bu hâliyle ekle" (liGizliUyar) */
 function liEkle(b,gecti){
   if(!st||st.mesgul)return;
   var j=liIsaret();
   if(!j){b.hidden=true;liSerit();aktarNot(T('LinkedIn gönderisine dönüş süresi doldu. Dosyayı indirip LinkedIn sayfasında “Medya ekle” ile yükleyebilirsin.','The link back to your LinkedIn post has expired. Download the file and upload it with “Add media” on the LinkedIn page.'),'uyari');return}
-  var a=M.aspects[st.t.aspect]||[0,0],ad='smc-'+slug(),is,ac=null,sesli=false;
+  var a=M.aspects[st.t.aspect]||[0,0],ad='smc-'+slug(),is,ac=null,sesli=false,gz=null,an=null,st0=st;
   if(VID){
     if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}
     if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}},'linkedin'))return;
@@ -2259,6 +2283,7 @@ function liEkle(b,gecti){
   if(VID){
     R.kayit.hidden=false;ilerleYaz(0);
     S.durum(T('Video kaydı başladı. Yaklaşık '+sureSoz(st.toplam)+' sürer.','Video recording started. It takes about '+sureSoz(st.toplam)+'.'));
+    gz=KE.gizliIzle();an=liAnlik();
     is=M.exportVideo(proje(),{signal:ac.signal,onProgress:ilerleYaz}).then(function(r){
       return {k:{tur:'video',ad:ad+'.'+r.ext,mime:r.blob.type||('video/'+r.ext),boyut:r.blob.size,dosya:r.blob,en:a[0],boy:a[1],sure:st.toplam,sayfa:0,sessiz:sesli&&r.audio===false},dosyalar:[[r.blob,ad+'.'+r.ext]]};
     });
@@ -2271,19 +2296,14 @@ function liEkle(b,gecti){
     });
   }
   is.then(function(c){
+    var gizli=gz?gz.bitir():false;gz=null;
     /* kvux6 inceleme #1: kayıt bitti; kayıt bloğu gizlenir, kilit ve kabuk işareti kalkar: aşağıdaki yönlendirmede tarayıcı "Siteden ayrılsın mı?" demez */
     if(VID){if(ac&&st&&st.iptal===ac)st.iptal=null;if(R.kayit)R.kayit.hidden=true;KE.kayitBitti()}
     var k=ekDoldur(c.k,j.taslak);
-    return liYaz(k).then(function(){
-      S.durum(T('Hazır. LinkedIn gönderine dönülüyor…','Ready. Going back to your LinkedIn post…'));
-      location.href=(j.dil==='en'?'/en/':'/')+'?ek='+encodeURIComponent(k.id);
-    },function(){
-      /* tarayıcı saklayamadı (gizli pencere, dolu disk): dosya yine de kullanıcıda kalsın */
-      var z=Promise.resolve();
-      c.dosyalar.forEach(function(x,i){z=z.then(function(){indir(x[0],x[1]);return i<c.dosyalar.length-1?bekle(400):null})});
-      return z.then(function(){var m=T('Tarayıcı dosyayı saklayamadı; bunun yerine indirildi. LinkedIn sayfasında “Medya ekle” › “Cihazından yükle” ile ekleyebilirsin.','The browser couldn’t store the file, so it was downloaded instead. On the LinkedIn page, attach it with “Add media” › “Upload from your device”.');aktarNot(m,'uyari');S.durum(m)});
-    });
+    if(gizli&&st===st0){liGizliUyar(b,c,k,j,st0,an);return}
+    return liGonder(c,k,j);
   }).catch(function(e){
+    if(gz){gz.bitir();gz=null}
     if(e&&e.name==='AbortError'){var i=T('Kayıt iptal edildi.','Recording cancelled.');aktarNot(i);S.durum(i)}
     else{var m=VID?hataMetni(e):T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.');aktarNot(m,'hata');S.durum(m)}
   }).then(function(){
@@ -2291,6 +2311,39 @@ function liEkle(b,gecti){
     pasif(b,false);b.removeAttribute('aria-busy');
   });
 }
+/* LinkedIn'e götürür: kayıt tarayıcıda saklanır ve ?ek= ile gönderiye dönülür; saklanamazsa dosya indirilir */
+function liGonder(c,k,j){
+  return liYaz(k).then(function(){
+    S.durum(T('Hazır. LinkedIn gönderine dönülüyor…','Ready. Going back to your LinkedIn post…'));
+    location.href=(j.dil==='en'?'/en/':'/')+'?ek='+encodeURIComponent(k.id);
+  },function(){
+    /* tarayıcı saklayamadı (gizli pencere, dolu disk): dosya yine de kullanıcıda kalsın */
+    var z=Promise.resolve();
+    c.dosyalar.forEach(function(x,i){z=z.then(function(){indir(x[0],x[1]);return i<c.dosyalar.length-1?bekle(400):null})});
+    return z.then(function(){var m=T('Tarayıcı dosyayı saklayamadı; bunun yerine indirildi. LinkedIn sayfasında “Medya ekle” › “Cihazından yükle” ile ekleyebilirsin.','The browser couldn’t store the file, so it was downloaded instead. On the LinkedIn page, attach it with “Add media” › “Upload from your device”.');aktarNot(m,'uyari');S.durum(m)});
+  });
+}
+/* kvux13: gerçek zamanlı kayıt gizli sekmede kare atlamış olabilir: Video'nun İndir uyarısıyla aynı söz (KE.aktarUyari, tek duyuru). "Yeniden kaydet"
+   kaydı baştan alır (ses kapısından yine geçer); "Bu hâliyle ekle" aynı kaydı götürür, kayıttan sonra kurgu değiştiyse (liAnlik farklı) eski kaydı
+   götürmez, yeniden kaydı önerir. Odak başlatan düğmede kalır (kutu görünür alana gelir) */
+function liGizliUyar(b,c,k,j,st0,an){
+  var B=T('Kayıt sırasında sekmeden çıktın; videoda takılma olabilir.','You left this tab during recording; the video may stutter.'),yk=T('Yeniden kaydet','Record again');
+  KE.aktarUyari(B,T('Önizlemeyi izleyip yeniden kaydet ya da bu hâliyle LinkedIn gönderine ekle.','Watch the preview, then record again or attach it to your LinkedIn post as it is.'),function(){liEkle(b)},b,
+    {etiket:yk,ikinci:{ad:T('Bu hâliyle ekle','Attach as it is'),fn:function(){
+      if(!st||st!==st0||st.mesgul)return;
+      if(!liAyni(an,liAnlik())){KE.aktarUyari(T('Kayıttan sonra videoyu değiştirdin; bu kayıt güncel değil.','You changed the video after recording; this recording is out of date.'),T('Güncel hâli için yeniden kaydet.','Record again to use the current version.'),function(){liEkle(b)},b,{etiket:yk});return}
+      mesgul(true,true);pasif(b,true);b.setAttribute('aria-busy','true');
+      var son=function(){if(st===st0)mesgul(false);pasif(b,false);b.removeAttribute('aria-busy')};
+      liGonder(c,k,j).then(son,son);
+    }}});
+}
+/* kurgunun o anki hâli: düz alanlar metin olarak, görsel/klip/ses/logo nesneleri başvuruyla (proje() her çağrıda yeni nesne verir) */
+function liAnlik(){
+  var p=proje(),r=[p.logo,p.bgImage];p.logo=p.bgImage=null;
+  p.scenes.forEach(function(x){r.push(x.image,x.audio);x.image=x.audio=null});
+  return {j:JSON.stringify(p),r:r};
+}
+function liAyni(a,b){if(!a||!b||a.j!==b.j||a.r.length!==b.r.length)return false;for(var i=0;i<a.r.length;i++)if(a.r[i]!==b.r[i])return false;return true}
 liKur();
 if(window.MutationObserver)new MutationObserver(liKur).observe(kok,{childList:true});
 /* ══ LinkedIn bloğu sonu ══ */

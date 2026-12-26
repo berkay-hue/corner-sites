@@ -278,19 +278,15 @@ function eylemOrtam({ vid, en = false }) {
   return { ey, ctx, K: K2 };
 }
 const etk = (ey) => ey.children.map((c) => (c.classList.contains("kr-oran-k") ? "Oran" : c.textContent));
-test("AK-D2 Video: satır İndir (MP4) | Yayınla / Paylaş | Medyayı değiştir | Oran (KE İndir'i başa koyar); Yayınla çizgili, birincil yalnız İndir; tık yayinaGit (TR + EN)", () => {
+test("AK-D2 Video: satır İndir ▾ | Yayınla / Paylaş | Medyayı değiştir | Oran (kvux13: İndir eylemKur'da, Görsel'deki gibi); Yayınla çizgili, birincil yalnız İndir; tık yayinaGit (TR + EN)", () => {
   for (const en of [false, true]) {
     const o = eylemOrtam({ vid: true, en });
-    assert.deepEqual(etk(o.ey), en ? ["Publish / Share", "Swap media", "Oran"] : ["Yayınla / Paylaş", "Medyayı değiştir", "Oran"]);
-    /* KE aktarKur: İndir (MP4) satırın başına (studyo-kurgu-ek.js ctx.R.eylem.insertBefore(vb,firstChild)) */
-    const vb = oge("button"); vb.className = "btn btn-ana kr-indir-d"; vb.setAttribute("data-birincil", ""); vb.textContent = en ? "Download (MP4)" : "İndir (MP4)";
-    o.ctx.R.eylem.insertBefore(vb, o.ctx.R.eylem.firstChild);
-    assert.deepEqual(etk(o.ey), en ? ["Download (MP4)", "Publish / Share", "Swap media", "Oran"] : ["İndir (MP4)", "Yayınla / Paylaş", "Medyayı değiştir", "Oran"]);
+    assert.deepEqual(etk(o.ey), en ? ["Download", "Publish / Share", "Swap media", "Oran"] : ["İndir", "Yayınla / Paylaş", "Medyayı değiştir", "Oran"]);
     const yb = o.ctx.R.yayinB; assert.equal(yb.className, "btn btn-cizgi kr-yayin-git"); assert.equal(yb.hasAttribute("data-birincil"), false);
-    assert.equal(o.ey.children.filter((c) => c.hasAttribute("data-birincil") || /btn-ana/.test(c.className)).length, 1, "tek birincil");
+    const bir = o.ey.children.flatMap((c) => [c, ...c.children]).filter((c) => c.hasAttribute("data-birincil") || /btn-ana/.test(c.className)); assert.equal(bir.length, 1, "tek birincil");
     yb.tikla(); assert.equal(o.K.yayina, 1);
   }
-  assert.ok(KE.includes("if(ctx.R.eylem)ctx.R.eylem.insertBefore(vb,ctx.R.eylem.firstChild);else dg.appendChild(vb);"), "KE aynı");
+  assert.ok(!KE.includes("ctx.R.eylem.insertBefore(vb,ctx.R.eylem.firstChild)"), "kvux13: KE satıra ayrı İndir (MP4) koymaz");
 });
 test("AK-D2 Görsel dalı değişmedi: İndir ▾ | Yayınla / Paylaş | Medyayı değiştir | Oran", () => {
   const o = eylemOrtam({ vid: false });
@@ -317,7 +313,7 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
    ?v
    ===================================================================================================================== */
 test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
+  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

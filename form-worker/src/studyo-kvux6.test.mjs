@@ -99,7 +99,9 @@ function keOrtam({ vid = true, en = false, mesgulAyar = true } = {}) {
     S: Sx, M: { videoFormat: () => ({ ext: "mp4" }) }, R, listeKur() {}, guncelle() {}, oynatYaz() {}, tekil: (i) => (i + 1) + ". sahne", kaynakMetni: () => "", AZ: true,
     vidBirak() {}, varlikBirak() {}, stokVar: () => true, denemeDurum: () => "", MESGUL_NEDEN: vid ? "Dışa aktarma sürüyor; bitince ya da İptal edince açılır." : "Önceki istek sürüyor.", kutDurum: () => false, marka: {}, $: () => null, aktar() {} };
   vm.runInNewContext(KE, { window, document: doc, URL: { revokeObjectURL() {} }, Promise, setTimeout, clearTimeout });
-  const api = window.Studyo.kurguEk(ctx);
+  const ham = window.Studyo.kurguEk(ctx);
+  /* kvux13: KU sahneKur sırası — Video'da İndir ▾ eylemKur'da (indirKur, satırın başı), durum bloğu (aktarKur) ondan sonra; İndir bilgi satırını açıklama olarak okur */
+  const api = Object.assign({}, ham, { aktarKur: () => { if (vid && !R.indirG) eylem.insertBefore(ham.indirKur(), eylem.firstChild); return ham.aktarKur(); } });
   return { api, K, ctx, doc, R, kartlar, metin, ok, st };
 }
 const inertMi = (e) => e.hasAttribute("inert");
@@ -155,11 +157,11 @@ test("inceleme #4: kayıt kilidinde tek neden — kartın meşgul sözü gizli, 
   const kart = o.doc.getElementById("kr-video-mesgul"), kn = o.doc.getElementById("kr-video-kayit-neden");
   assert.ok(!kart || kart.hidden, "kart sözü görünmez"); assert.equal(kn.hidden, false);
   assert.ok(R.videoB, "İndir düğmesi kuruldu");
-  assert.ok(pasifMi(R.videoB)); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-kayit-neden");
-  o.api.mesgul(false); assert.equal(R.videoB.getAttribute("aria-describedby"), null); assert.equal(kn.hidden, true);
+  assert.ok(pasifMi(R.videoB)); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-aktar-bilgi kr-video-kayit-neden", "kvux13: bilgi satırı + tek kayıt nedeni");
+  o.api.mesgul(false); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-aktar-bilgi"); assert.equal(kn.hidden, true);
   /* kısa iş (Bu kareyi PNG indir): kvux4 kısa sözü kartta */
   const k = keOrtam(); k.doc.body.appendChild(k.api.aktarKur()); k.api.mesgul(true, true); const kk = k.doc.getElementById("kr-video-mesgul");
-  assert.equal(kk.textContent, KISA_TR); assert.equal(kk.hidden, false); assert.equal(k.ctx.R.videoB.getAttribute("aria-describedby"), "kr-video-mesgul");
+  assert.equal(kk.textContent, KISA_TR); assert.equal(kk.hidden, false); assert.equal(k.ctx.R.videoB.getAttribute("aria-describedby"), "kr-video-aktar-bilgi kr-video-mesgul");
   /* Görsel: ctx.MESGUL_NEDEN kartta, kayıt nedeni yok */
   const g = keOrtam({ vid: false }); g.doc.body.appendChild(g.api.aktarKur()); g.api.mesgul(true); const gk = g.doc.getElementById("kr-gorsel-mesgul");
   assert.equal(gk.textContent, "Önceki istek sürüyor."); assert.equal(gk.hidden, false); assert.equal(g.doc.getElementById("kr-gorsel-kayit-neden"), null);
@@ -177,7 +179,7 @@ test("inceleme #1/#2: kayitBitti — kayıt bitip iş sürerken (yükleme, kuyru
   assert.ok(o.kartlar.every((k) => !inertMi(k))); assert.ok(!pasifMi(R.degisB) && !pasifMi(R.oranSel));
   assert.equal(o.doc.getElementById("kr-video-kayit-neden").hidden, true);
   const kart = o.doc.getElementById("kr-video-mesgul"); assert.equal(kart.textContent, KISA_TR, "İptal yokken 'İptal edince' denmez"); assert.equal(kart.hidden, false);
-  assert.ok(pasifMi(R.videoB), "iş sürüyor: İndir hâlâ pasif"); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-mesgul");
+  assert.ok(pasifMi(R.videoB), "iş sürüyor: İndir hâlâ pasif"); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-aktar-bilgi kr-video-mesgul");
   assert.equal(o.st.mesgul, true);
   o.api.mesgul(false); assert.deepEqual(o.K.isaret, ["kayit:1", "kayit:0"], "fazladan kapanış yok"); assert.equal(kart.hidden, true);
   /* kilit yokken (kısa iş, Görsel) bir şey yapmaz */
@@ -404,7 +406,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), motor v
 
 /* ---------- ?v ---------- */
 test("?v: studyo-kabuk.js f53 (tüm sayfalar), studyo-kurgu.js f50, studyo-kurgu-ek.js f20, studyo-kurgu.css f22 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f20 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f15, kurgu-ses-ui.js f3; eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f21", "f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18"] };
+  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f23", "f22", "f21", "f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

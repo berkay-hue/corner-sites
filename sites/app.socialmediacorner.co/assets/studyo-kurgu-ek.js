@@ -6,20 +6,25 @@
    duyuru S.durum'dan bir kez). Kaynak kopyalama tek bildirim. Silme hemen uygulanır + kit "Geri al" bildirimi; silinen öğe ve görseli
    bildirim kapanana dek bellekte (yerelBirak/vidBirak ertelenir). Sıralamada odak aynı yöndeki düğmede kalır, uçta "Zaten en üstte." (pasif düğmenin açıklaması).
    gkux9 (O4): Görsel'de "Diğer indirmeler" kartı yok. İndirme önizlemenin altındaki eylem satırında tek birincil bölünmüş "İndir" (indirKur);
-   bilgi, ilerleme ve hata satırın hemen altında (aktarKur → .kr-aktar-durum), "Görsel kaynakları" panelin başında (kaynakKur). Video'da kart
-   ve içeriği aynı; "İndir (MP4)" satırın başında tek birincil.
+   bilgi, ilerleme ve hata satırın hemen altında (aktarKur → .kr-aktar-durum), "Görsel kaynakları" panelde (kaynakKur). Video kvux13'e kadar
+   kartta kaldı (aşağıda).
    gkux16 (K1): tek görselde (ctx.tekMi) İndir ana tıkı tek PNG (pngAktar); düğme "İndir · PNG".
    gkux17 (K2): karuselde ana tık "Tümü (PDF)" (kurgu-degis.js pdfAktar; istemcide JPEG + elle yazılmış PDF), ▾ menüsünde "Tüm slaytlar (PNG)"
    ve "Bu slayt (PNG)". Tek görselde ana tık yine tek PNG, ▾ menüsünde ikincil "PDF" (LinkedIn belge karuseli çok sayfalı içindir).
    kvux4 (yalnız Video): video dışa aktarmasının bitiş sözleşmesi (kurgu-degis.js videoAktar). Başarıda notta sonraki adım (aktarHazir:
    "Paylaşmaya hazır · Yayınla / Paylaş", bağlantı kartı açar), uyarıda kit ck-uyari--uyari kutusu + "Yeniden indir" (aktarUyari), hata
    kodları hataMetniYerel'de (kodek, tuval, kayit_hata). Biçim WebM ise İndir satırının altında kalıcı uyarı (kr-webm-uyari). Kayıt
-   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; yalnız videoAktar kullanır).
+   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; videoAktar, YY planla (kvux9), KU liEkle (kvux13)).
    kvux6 (DG-B1/B2): video kaydı sürerken (Video'da mesgul(true), kisa değil) düzenleme kilitli: panelin kartları inert + aria-busy (Yayınla
    kartı hariç: kendi kaydını başlatır, durumunu orada duyurur ve st.mesgul'a zaten bakar), eylem satırında "Medyayı değiştir" ve Oran pasif,
    satırın altında tek neden (KAYIT_NEDEN); İptal açık. Kabuğa S.mesgulAyar('kayit') bildirilir (çıkış onayı, brif Yeniden üret kilidi).
    Görsel'de kilit yok (PNG/PDF işleri kısa; davranış aynı). Kayıt bitip iş sürerken (yükleme, kuyruğa/LinkedIn'e kayıt) kayitBitti()
-   kilidi ve işareti kaldırır; kurgu-degis.js degisAc kilidi kayitKilitli() ile okur. */
+   kilidi ve işareti kaldırır; kurgu-degis.js degisAc kilidi kayitKilitli() ile okur.
+   kvux13 (AK-D3 = GR-C9): Video da Görsel'in sözleşmesinde. "Diğer indirmeler" kartı yok: eylem satırının başında bölünmüş birincil İndir ▾
+   (indirKur; ana tık video, rozet MP4/WebM; ▾ menüsünde "Bu kare (PNG)"; tarayıcı video kaydedemiyorsa ana tık kare PNG, ▾ yok), durum bloğu
+   (.kr-aktar-durum: bilgi, kayıt ilerlemesi, not, uyarı ve hata kutusu, WebM uyarısı) satırın hemen altında, "Görsel kaynakları" panelde
+   Gönderi açıklamasının önünde (studyo-kurgu.js). aktarUyari'nin eylem adı ve ikinci eylemi seçilebilir (LinkedIn köprüsü: "Yeniden kaydet" /
+   "Bu hâliyle ekle"; videoAktar'da eskisi gibi "Yeniden indir"). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -36,8 +41,15 @@ var INDIR=[
   {id:'hepsi',fn:'hepsiAktar',ref:'hepsiB',ikon:'resim',ad:T('Tüm slaytlar (PNG)','All slides (PNG)')},
   {id:'tek',fn:'pngAktar',ref:'pngB',ikon:'resim',ad:T('Bu slayt (PNG)','This slide (PNG)')}
 ];
+/* kvux13: Video'nun seçenekleri: ana tık video (rozet MP4/WebM, indirYaz), ▾ menüsünde o anki kare PNG. Tarayıcı video kaydedemiyorsa yalnız kare PNG
+   (ana tık; ▾ gizli). ref'ler kurgu-degis.js'in odak ve kilit sözleşmesi: R.videoB (videoAktar, ses kapısı), R.pngB (pngAktar → odakYeri ▾) */
+var VINDIR=[
+  {id:'video',fn:'videoAktar',ref:'videoB'},
+  {id:'kare',fn:'pngAktar',ref:'pngB',ikon:'resim',ad:T('Bu kare (PNG)','This frame (PNG)')}
+];
+function vidFormat(){return ctx.M&&typeof ctx.M.videoFormat==='function'?ctx.M.videoFormat():null}
 /* tek görselde "Bu slayt" ile "Tüm slaytlar" aynı dosya: yalnız tek PNG (ana) + PDF (menü) */
-function secenekler(tek){return tek?[INDIR[2],INDIR[0]]:INDIR}
+function secenekler(tek){if(VID)return vidFormat()?VINDIR:VINDIR.slice(1);return tek?[INDIR[2],INDIR[0]]:INDIR}
 /* bölünmüş düğme: [İndir · PDF][▾] (tek görselde [İndir · PNG][▾]). Ana parça sayfanın tek birincili (data-birincil → panel.js data-ck-birincil, tek amber); ▾ çizgili
    (amber değil). Menü kit açılırı: data-ck-acilir + -liste (Enter/Space/↓ ile açılınca odak ilk öğede, oklar öğeler arasında, Esc ve dışarı
    tıklama kapatır, Esc odağı ▾'ya döndürür). Öğe seçilince odak ▾'ya döner (öğe gizlenen panelde kalmaz), iş başlar; panel kit'çe kapanır. */
@@ -62,16 +74,21 @@ function indirKur(){
     R[o.ref]=x;li.appendChild(x);ul.appendChild(li);
   });
   p.appendChild(ul);g.appendChild(p);
-  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır; ana parça tek düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek) */
-  if(!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
+  /* kit yoksa menü açılamaz (ya da menüde seçenek yok: video kaydedemeyen tarayıcıda Video): ▾ gizlenir, ana tık yine çalışır; ana parça tek
+     düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek) */
+  if(sc.length<2||!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
   return g;
 }
 /* ana parçanın rozetini ve erişilebilir adını tazeler ("PDF" · "İndir, tüm slaytlar: PDF, 7 sayfa"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
    inceleme: ad aria-label'da tek metin (ayrı gizli span flex öğesi olduğundan tarayıcı "İndir , tüm…" diye fazladan boşluk koyuyordu) */
 function indirYaz(n){var R=ctx.R,a=INDIR[0],b=R.indirB;if(!R.indirEk)return;
+  /* kvux13: Video'da rozet kaydın biçimi (MP4 / WebM), ad "İndir, video: MP4"; kayıt yoksa "PNG", ad "İndir, bu kare: PNG" */
+  if(VID){var f=vidFormat(),bc=f?(f.ext==='mp4'?'MP4':'WebM'):'PNG';R.indirEk.textContent=bc;
+    if(b)b.setAttribute('aria-label',f?T('İndir, video: ','Download, video: ')+bc:T('İndir, bu kare: PNG','Download, this frame: PNG'));return}
   if(tekMi()){R.indirEk.textContent='PNG';if(b)b.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
   R.indirEk.textContent=a.kisa(n);if(b)b.setAttribute('aria-label',T('İndir','Download')+', '+a.ek(n))}
-/* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (Görsel'de panelin başında, Video'da kartta) */
+/* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (iki sayfada da panelde, Gönderi açıklamasının
+   önünde; kvux13'ten önce Video'da "Diğer indirmeler" kartındaydı) */
 function kaynakKur(){
   var kn=el('div','kr-kaynak');kn.hidden=true;ctx.R.kaynak=kn;
   var kb=el('div','kr-kaynak-ust');kb.appendChild(el('p','st-etiket',T('Görsel kaynakları','Image credits')));
@@ -84,46 +101,26 @@ function kaynakKur(){
 }
 function aktarKur(){
   silBitir();kayitSifirla();
-  /* gkux9: Görsel'de kart başlığı ve düğmeler yok (düğmeler eylem satırında); kalan durum bloğu satırın hemen altına konur */
-  var f=ctx.M.videoFormat(),k;
-  if(VID){
-    k=el('section','kr-aktar');k.setAttribute('aria-labelledby','kr-aktar-h-'+MOD);
-    var h=el('h3','kr-aktar-h',T('Diğer indirmeler','More downloads'));h.id='kr-aktar-h-'+MOD;k.appendChild(h);
-    var dg=el('div','kr-aktar-d');
-    var etk=f&&f.ext==='mp4'?T('İndir (MP4)','Download (MP4)'):T('İndir (WebM)','Download (WebM)');
-    /* gkux9 (O4): Video'nun dışa aktarması da eylem satırının başında tek birincil (Görsel ile aynı sözleşme); kart içeriği aynı */
-    var vb=dugme('btn-ana kr-indir-d','indir',etk);vb.setAttribute('data-birincil','');ctx.R.videoB=vb;
-    if(!f){pasif(vb,true);vb.hidden=true}
-    vb.addEventListener('click',function(){if(!pasifMi(vb))ctx.aktar('videoAktar')});
-    if(ctx.R.eylem)ctx.R.eylem.insertBefore(vb,ctx.R.eylem.firstChild);else dg.appendChild(vb);
-    /* kvux4 (AK-D6a): biçim WebM ise İndir satırının altında kalıcı uyarı; İndir'in açıklaması da olur. Söz tek kaynakta (WEBM_B/WEBM_M):
-       YY Video kipinde aynı sözü kullanır; bu kutu varken kanal listesinde yalnız kısa neden (WEBM_IG) gösterir (ctx.R.webmU). Satırın son öğesi: uzun metin
-       flex satırında kendi satırına iner, ek CSS gerekmez */
-    ctx.R.webmU=null;
-    if(f&&f.ext==='webm'){var wu=uyariKutu('kr-webm-uyari',WEBM_B,WEBM_M);
-      wu.k.id='kr-'+MOD+'-webm';(ctx.R.eylem||dg).appendChild(wu.k);dby(vb,wu.k.id,true);ctx.R.webmU=wu.k}
-    var pb=dugme('btn-cizgi','indir',T('Bu kareyi PNG indir','Download this frame as PNG'));ctx.R.pngB=pb;
-    pb.addEventListener('click',function(){if(!pasifMi(pb))ctx.aktar('pngAktar')});dg.appendChild(pb);
-    k.appendChild(dg);
-  }else{
-    k=el('div','kr-aktar-durum');
-  }
-  ctx.R.aktarBilgi=el('p','ipucu kr-aktar-bilgi');ctx.R.aktarBilgi.id='kr-'+MOD+'-aktar-bilgi';k.appendChild(ctx.R.aktarBilgi);
-  if(!VID&&ctx.R.indirB)dby(ctx.R.indirB,ctx.R.aktarBilgi.id,true);
-  if(VID&&!f){var u=el('p','not not-uyari',T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.'));k.appendChild(u)}
+  /* gkux9 + kvux13: iki sayfada da kart başlığı ve düğmeler yok (düğmeler eylem satırında, indirKur); durum bloğu satırın hemen altına konur
+     (studyo-kurgu.js sahneKur). Sıra: bilgi (İndir'in açıklaması), [Video] kayıt ilerlemesi, not, uyarı kutusu, hata kutusu, [Video] WebM uyarısı */
+  var R=ctx.R,f=VID?vidFormat():null,k=el('div','kr-aktar-durum');
+  R.aktarBilgi=el('p','ipucu kr-aktar-bilgi');R.aktarBilgi.id='kr-'+MOD+'-aktar-bilgi';k.appendChild(R.aktarBilgi);
+  /* kvux13: tarayıcı video kaydedemiyorsa "kayıt süresi" bilgisi yok; İndir (kare PNG) nedenini açıklama olarak okur */
+  if(VID&&!f){R.aktarBilgi.hidden=true;var u=el('p','not not-uyari kr-kayit-yok',T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.'));
+    u.id='kr-'+MOD+'-kayit-yok';k.appendChild(u);if(R.indirB)dby(R.indirB,u.id,true)}
+  else if(R.indirB)dby(R.indirB,R.aktarBilgi.id,true);
 
   if(VID){
-    k.appendChild(kaynakKur());
-    var ky=el('div','kr-kayit');ky.hidden=true;ctx.R.kayit=ky;
-    var ku=el('div','kr-kayit-ust');ctx.R.yuzde=el('span','kr-yuzde','');ku.appendChild(el('span','kr-kayit-ad',T('Video kaydediliyor','Recording video')));ku.appendChild(ctx.R.yuzde);
-    var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);ctx.R.kayitIptal=ip;
+    var ky=el('div','kr-kayit');ky.hidden=true;R.kayit=ky;
+    var ku=el('div','kr-kayit-ust');R.yuzde=el('span','kr-yuzde','');ku.appendChild(el('span','kr-kayit-ad',T('Video kaydediliyor','Recording video')));ku.appendChild(R.yuzde);
+    var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);R.kayitIptal=ip;
     ky.appendChild(ku);
     var bar=el('div','st-ilerleme kr-cubuk');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');
-    bar.setAttribute('aria-label',T('Video kaydı','Video recording'));ctx.R.cubuk=bar;ctx.R.cubukIc=el('span');bar.appendChild(ctx.R.cubukIc);ky.appendChild(bar);
+    bar.setAttribute('aria-label',T('Video kaydı','Video recording'));R.cubuk=bar;R.cubukIc=el('span');bar.appendChild(R.cubukIc);ky.appendChild(bar);
     ky.appendChild(el('p','ipucu',T('Kayıt gerçek zamanlı; sekmeyi açık tut.','Recording runs in real time; keep this tab open.')));
     k.appendChild(ky);
   }
-  ctx.R.aktarNot=el('p','not kr-aktar-not');k.appendChild(ctx.R.aktarNot);
+  R.aktarNot=el('p','not kr-aktar-not');k.appendChild(R.aktarNot);
   /* gkux7: hata kutusu (kit ck-uyari--hata; başlık + kısa neden + kod + tek eylem). Rol yok: duyuru aktarHata'dan S.durum ile bir kez */
   var hk=el('div','ck-uyari ck-uyari--hata kr-aktar-hata');hk.hidden=true;hk.appendChild(ikon('uyari','ck-ikon'));var hg=el('div','ck-uyari__govde');
   var hb=el('p','ck-uyari__baslik'),hm=el('p','ck-uyari__metin'),hkod=el('p','ck-durum__kod'),he=el('div','ck-uyari__eylem');
@@ -131,15 +128,23 @@ function aktarKur(){
   hy.addEventListener('click',function(){var f=AH.fn,b=AH.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');f()});
   he.appendChild(hy);hg.appendChild(hb);hg.appendChild(hm);hg.appendChild(hkod);hg.appendChild(he);hk.appendChild(hg);k.appendChild(hk);
   AH={k:hk,b:hb,m:hm,kod:hkod,fn:null,odak:null};
-  /* kvux4: uyarı kutusu (yalnız Video; kit ck-uyari--uyari, rol yok: duyuru aktarUyari'dan S.durum ile bir kez) + tek eylem "Yeniden indir" */
+  /* kvux4: uyarı kutusu (yalnız Video; kit ck-uyari--uyari, rol yok: duyuru aktarUyari'dan S.durum ile bir kez) + eylem "Yeniden indir".
+     kvux13: eylemin adı ve ikinci (metin) eylem aktarUyari'nin o parametresiyle seçilir (LinkedIn köprüsü) */
   AU=null;
   if(VID){
     var uk=uyariKutu('kr-aktar-uyari','','');uk.k.hidden=true;
-    var ue=el('div','ck-uyari__eylem'),uy=dugme('btn-cizgi btn-kucuk kr-aktar-uyari-d','indir',T('Yeniden indir','Download again'));
+    var ue=el('div','ck-uyari__eylem'),uy=dugme('btn-cizgi btn-kucuk kr-aktar-uyari-d',null),ui=ikon('indir',''),ys=el('span',null,T('Yeniden indir','Download again'));uy.appendChild(ui);uy.appendChild(ys);
     uy.addEventListener('click',function(){var f=AU&&AU.fn,b=AU&&AU.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarUyari('');f()});
-    ue.appendChild(uy);uk.g.appendChild(ue);k.insertBefore(uk.k,hk);
-    AU={k:uk.k,b:uk.b,m:uk.m,e:ue,fn:null,odak:null};
+    var u2=dugme('btn-metin btn-kucuk kr-aktar-uyari-d2',null),y2=el('span');u2.appendChild(y2);u2.hidden=true;
+    u2.addEventListener('click',function(){var f=AU&&AU.fn2,b=AU&&AU.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarUyari('');f()});
+    ue.appendChild(uy);ue.appendChild(u2);uk.g.appendChild(ue);k.insertBefore(uk.k,hk);
+    AU={k:uk.k,b:uk.b,m:uk.m,e:ue,ys:ys,u2:u2,y2:y2,fn:null,fn2:null,odak:null,u:uy,ik:ui,ikAd:'indir'};
   }
+  /* kvux4 (AK-D6a): biçim WebM ise kalıcı uyarı; İndir'in açıklaması da olur. Söz tek kaynakta (WEBM_B/WEBM_M): YY Video kipinde aynı sözü kullanır;
+     bu kutu varken kanal listesinde yalnız kısa neden (WEBM_IG) gösterir (R.webmU). kvux13: eylem satırından durum bloğunun sonuna taşındı */
+  R.webmU=null;
+  if(f&&f.ext==='webm'){var wu=uyariKutu('kr-webm-uyari',WEBM_B,WEBM_M);
+    wu.k.id='kr-'+MOD+'-webm';k.appendChild(wu.k);if(R.videoB)dby(R.videoB,wu.k.id,true);R.webmU=wu.k}
   return k;
 }
 /* kvux4: WebM uyarısının tek sözü (İndir altındaki kutu + YY Video kipi WEBM) */
@@ -153,11 +158,16 @@ function uyariKutu(cls,baslik,metin){
   var b=el('p','ck-uyari__baslik',baslik),m=el('p','ck-uyari__metin',metin);g.appendChild(b);g.appendChild(m);k.appendChild(g);
   return {k:k,g:g,b:b,m:m};
 }
-/* kvux4: aktarUyari(baslik, aciklama, yenidenFn, odakDugme) kutuyu gösterir, görünür alana getirir ve bir kez duyurur; aktarUyari('') gizler */
+/* kvux4: aktarUyari(baslik, aciklama, yenidenFn, odakDugme) kutuyu gösterir, görünür alana getirir ve bir kez duyurur; aktarUyari('') gizler.
+   kvux13: o = {etiket, ikinci:{ad, fn}} isteğe bağlı: birinci eylemin adı (varsayılan "Yeniden indir") ve ikinci metin eylemi.
+   kvux13 inceleme #4: ad verilince ("Yeniden kaydet") ikon indirme değil 'tekrar' (hata kutusundaki "Yeniden dene" ile aynı) */
 var AU=null;
-function aktarUyari(baslik,aciklama,fn,odak){
+function aktarUyari(baslik,aciklama,fn,odak,o){
   if(!AU)return;var ic=AU.k.contains(d.activeElement);
-  if(!baslik){AU.k.hidden=true;AU.fn=null;AU.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
+  if(!baslik){AU.k.hidden=true;AU.fn=null;AU.fn2=null;AU.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
+  var ik=o&&o.ikinci;AU.ys.textContent=o&&o.etiket?o.etiket:T('Yeniden indir','Download again');
+  var ia=o&&o.etiket?'tekrar':'indir';if(AU.ikAd!==ia&&AU.ik){var ni=ikon(ia,'');AU.u.insertBefore(ni,AU.ik);AU.ik.remove();AU.ik=ni;AU.ikAd=ia}
+  AU.fn2=ik&&typeof ik.fn==='function'?ik.fn:null;AU.y2.textContent=AU.fn2?ik.ad:'';AU.u2.hidden=!AU.fn2;
   AU.b.textContent=baslik;AU.m.textContent=aciklama||'';AU.m.hidden=!aciklama;AU.fn=typeof fn==='function'?fn:null;AU.odak=odak||null;AU.e.hidden=!AU.fn;AU.k.hidden=false;
   if(AU.k.scrollIntoView)try{AU.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
   S.durum(baslik+(aciklama?' '+aciklama:''));
@@ -205,6 +215,7 @@ function mesgulSoz(x,metin,kl){var mn='kr-'+MOD+'-mesgul',kid='kr-'+MOD+'-kayit-
   aktarDugmeler().forEach(function(b){dby(b,mn,x&&!kl);dby(b,kid,kl)})}
 function mesgul(x,kisa){ctx.st.mesgul=x;var kl=!!(x&&VID&&!kisa);
   kayitKilit(kl);mesgulSoz(x,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,kl);
+  if(kl)Promise.resolve().then(kayitGor);
   if(x&&AU&&!AU.k.hidden)aktarUyari('',null,null,ctx.R.videoB);
   aktarDugmeler().forEach(function(b){pasif(b,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
@@ -233,6 +244,10 @@ function kayitKilit(x){
   [R.degisB,R.oranSel].forEach(function(b){if(b){pasif(b,x);dby(b,id,x)}});
   kayitIsaret(x);
 }
+/* kvux13 inceleme #1: kayıt bloğu (ilerleme, %, İptal) açılınca görünür alana gelir: telefonda İndir'in altında ilk ekranın dışında kalıyordu.
+   Blok mesgul(true)'dan hemen sonra aynı adımda açılır (kurgu-degis.js videoAktar, studyo-kurgu.js liEkle); kaydırma o adım bitince. Odak İndir'de
+   kalır; alt çubuk payı studyo-video.css'te (scroll-margin-bottom) */
+function kayitGor(){var k=ctx.R.kayit;if(!KL||!k||k.hidden||!k.scrollIntoView)return;try{k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}}
 function kayitSifirla(){if(KL){KL=null;kayitIsaret(false)}}
 /* kvux6 inceleme #1/#2: kayıt bitti ama iş sürüyor (Yayınla yüklemesi; kuyruğa ya da LinkedIn'e kayıt ve yönlendirme): kilit ve kabuk
    işareti hemen kalkar. Yönlendirmede tarayıcının "Siteden ayrılsın mı?" penceresi çıkmaz, ortada İptal yokken "İptal edince" denmez:

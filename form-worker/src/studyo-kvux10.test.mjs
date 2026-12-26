@@ -156,7 +156,7 @@ test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — kaydırıcı, ka
   assert.match(KU, /if\(VID\)\{\n {4}var b=el\('button','kr-buyuk'\)/);
   assert.match(KU, /if\(VID\)\{\n {4}var o=dugme\('btn-cizgi kr-ikon-d',null,null,T\('Oynat','Play'\)\);[^\n]*\n {4}var r=el\('input','kr-kaydir'\)/);
   const KE = oku("assets/studyo-kurgu-ek.js");
-  assert.match(KE, /if\(VID\)\{\n {4}k\.appendChild\(kaynakKur\(\)\);\n {4}var ky=el\('div','kr-kayit'\)/);
+  assert.match(KE, /if\(VID\)\{\n {4}var ky=el\('div','kr-kayit'\)/, "kvux13: kaynak kartı panelde; kayıt kutusu yine yalnız VID'de");
   assert.match(oku("assets/studyo-kurgu-ses.js"), /var cb=el\('input','kr-ses-kutu'\)/);
   assert.ok(islev(KU, "gorselSatir0").startsWith("function gorselSatir0(s,i){\n  if(VID)return medyaSatir(s,i);"));
   /* değişen kurallar Görsel'e özgü değil; Görsel'in kendi stil dosyası bu sınıflara dokunmaz */
@@ -168,7 +168,7 @@ test("kvux10 ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (Video + Görsel, TR 
   for (const p of SAYFA) {
     const h = oku(p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f25"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f54"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f56"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f22") && !h.includes("studyo-kurgu.js?v=f50"), p);
   }
 });

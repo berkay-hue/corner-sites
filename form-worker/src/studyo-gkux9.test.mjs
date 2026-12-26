@@ -4,7 +4,7 @@
 //    Seçenekler tek listede (INDIR): ana = ilk, menü = geri kalanı. gkux17 (K2) güncellemesi: ana "İndir" + "PDF" (ad "İndir, tüm slaytlar: PDF, 7 sayfa",
 //    pdfAktar), menüde "Tüm slaytlar (PNG)" (hepsiAktar) ve "Bu slayt (PNG)" (pngAktar); öğe seçilince odak ▾'ya. PDF ayrıntıları studyo-gkux17.
 // b) aktarKur: Görsel'de "Diğer indirmeler" kartı yok, durum bloğu (bilgi + ilerleme + hata) satırın altında; Görsel kaynakları kaynakKur'da.
-//    Video'da kart ve içeriği aynı ("Bu kareyi PNG indir"), "İndir (MP4)" satırın başında tek birincil.
+//    kvux13: Video da aynı sözleşmede (bölünmüş İndir ▾: ana video, ▾ "Bu kare (PNG)"; kart yok).
 // c) mesgul: birincil aria-busy (panel.js birincili taşımaz, dolgu kalır), ▾ ve öğe pasif; Video'da kayıt desteklenmiyorsa busy yok.
 // d) aktarHata: iş düğmesi menü öğesiyse (gizli panel) Yeniden dene odağı ▾'ya verir. gkux7 kodları ve tek duyuru aynı.
 // e) KU: satır sırası İndir ▾ → Yayınla / Paylaş (çizgili) → Medyayı değiştir (çizgili) → Oran; durum bloğu satırın hemen altında,
@@ -136,17 +136,27 @@ test("b1) aktarKur (Görsel): kart ve başlık yok; durum bloğu = bilgi + ilerl
   assert.equal(o.eylem.cocuk.length, 1, "Görsel'de aktarKur satıra düğme eklemez");
 });
 
-test("b2) aktarKur (Video): kart ve içeriği aynı ('Diğer indirmeler', 'Bu kareyi PNG indir', kaynak, kayıt); İndir (MP4) satırın başında tek birincil", () => {
-  const o = ortam({ vid: true }); const degis = new E("button", o.doc, "btn btn-cizgi kr-degis-ac"); o.eylem.appendChild(degis);
-  const k = o.api.aktarKur();
-  assert.ok(k.sinifVar("kr-aktar")); assert.equal(k.querySelector("kr-aktar-h").textContent, "Diğer indirmeler");
-  assert.equal(k.querySelector("kr-aktar-d").cocuk.map((b) => b.textContent).join("|"), "Bu kareyi PNG indir", "Video menü/kart içeriği değişmedi");
-  assert.ok(k.querySelector("kr-kaynak") && k.querySelector("kr-kayit") && k.querySelector("kr-aktar-hata"));
-  const vb = o.ctx.R.videoB; assert.equal(o.eylem.cocuk[0], vb, "satırın başında"); assert.equal(o.eylem.cocuk[1], degis);
-  assert.ok(vb.sinifVar("btn-ana") && vb.sinifVar("kr-indir-d")); assert.equal(vb.getAttribute("data-birincil"), ""); assert.equal(vb.textContent, "İndir (MP4)");
-  vb.click(); assert.deepEqual(o.K.aktar, ["videoAktar"]);
-  const u = ortam({ vid: true, vf: false }); u.api.aktarKur(); assert.equal(u.ctx.R.videoB.hidden, true); assert.ok(pasifMi(u.ctx.R.videoB));
-  assert.equal(u.ctx.R.hepsiB, undefined, "Video'da bölünmüş düğme yok");
+test("b2) Video (kvux13): Görsel sözleşmesi — bölünmüş İndir ▾ (ana video MP4, ▾ 'Bu kare (PNG)'), kart yok; durum bloğu = bilgi + kayıt + not + uyarı + hata", () => {
+  const o = ortam({ vid: true }); const g = o.api.indirKur(); o.eylem.appendChild(g); const k = o.api.aktarKur();
+  const [ana, ok, p] = g.cocuk;
+  assert.ok(ana.sinifVar("btn-ana") && ana.sinifVar("kr-indir-ana")); assert.equal(ana.getAttribute("data-birincil"), ""); assert.equal(ana.textContent, "İndirMP4");
+  assert.equal(ana.getAttribute("aria-label"), "İndir, video: MP4"); assert.equal(ok.hidden, false); assert.equal(g.sinifVar("kr-indir-g--tek"), false);
+  assert.equal(ok.getAttribute("aria-controls"), "kr-video-indir-menu"); assert.equal(p.id, "kr-video-indir-menu");
+  const ogeler = p.querySelectorAll("ck-acilir__oge"); assert.deepEqual(ogeler.map((x) => x.textContent), ["Bu kare (PNG)"]); assert.equal(ogeler[0].getAttribute("data-indir"), "kare");
+  assert.equal(o.ctx.R.videoB, ana); assert.equal(o.ctx.R.indirB, ana); assert.equal(o.ctx.R.pngB, ogeler[0]); assert.equal(o.ctx.R.hepsiB, undefined); assert.equal(o.ctx.R.pdfB, undefined);
+  ana.click(); ogeler[0].focus(); ogeler[0].click(); assert.deepEqual(o.K.aktar, ["videoAktar", "pngAktar"]); assert.equal(o.doc.activeElement, ok, "PNG seçilince odak ▾'da");
+  assert.ok(k.sinifVar("kr-aktar-durum") && !k.sinifVar("kr-aktar")); assert.equal(k.querySelector("kr-aktar-h"), null, "'Diğer indirmeler' başlığı yok");
+  assert.ok(!k.textContent.includes("Diğer indirmeler")); assert.equal(k.querySelector("kr-kaynak"), null, "Görsel kaynakları panelde (studyo-kurgu.js)");
+  assert.deepEqual(k.cocuk.map((x) => x.className.split(" ").pop()), ["kr-aktar-bilgi", "kr-kayit", "kr-aktar-not", "kr-aktar-uyari", "kr-aktar-hata"]);
+  assert.equal(ana.getAttribute("aria-describedby"), "kr-video-aktar-bilgi"); assert.equal(o.eylem.cocuk.length, 1, "aktarKur satıra düğme eklemez");
+  const e = ortam({ vid: true, en: true }); const ge = e.api.indirKur(); assert.equal(ge.cocuk[0].getAttribute("aria-label"), "Download, video: MP4");
+  assert.deepEqual(ge.querySelectorAll("ck-acilir__oge").map((x) => x.textContent), ["This frame (PNG)"]);
+  /* tarayıcı video kaydedemiyor: ana tık kare PNG, ▾ yok, bilgi (kayıt süresi) gizli, neden notu İndir'in açıklaması */
+  const u = ortam({ vid: true, vf: false }); const gu = u.api.indirKur(); u.eylem.appendChild(gu); const ku = u.api.aktarKur();
+  assert.equal(gu.cocuk[0].textContent, "İndirPNG"); assert.equal(gu.cocuk[0].getAttribute("aria-label"), "İndir, bu kare: PNG"); assert.equal(gu.cocuk[1].hidden, true); assert.ok(gu.sinifVar("kr-indir-g--tek"));
+  assert.equal(u.ctx.R.videoB, undefined); assert.equal(u.ctx.R.pngB, gu.cocuk[0]); gu.cocuk[0].click(); assert.deepEqual(u.K.aktar, ["pngAktar"]);
+  assert.equal(ku.querySelector("kr-aktar-bilgi").hidden, true); const ny = ku.querySelector("kr-kayit-yok");
+  assert.equal(ny.textContent, "Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin."); assert.equal(gu.cocuk[0].getAttribute("aria-describedby"), "kr-video-kayit-yok");
 });
 
 test("b3) kaynakKur: Görsel kaynakları panelin başında ayrı blok (Pexels yoksa gizli), kopyalama aynı", () => {
@@ -162,8 +172,10 @@ test("c1) mesgul: birincil İndir aria-busy (birincil yerinde kalır), ▾ ve 'B
   assert.equal(ana.getAttribute("aria-busy"), "true"); assert.ok(pasifMi(ana) && pasifMi(ok) && pasifMi(oge));
   o.api.mesgul(false);
   assert.equal(ana.getAttribute("aria-busy"), null); assert.ok(!pasifMi(ana) && !pasifMi(ok) && !pasifMi(oge));
-  const v = ortam({ vid: true }); v.api.aktarKur(); v.api.mesgul(true); assert.equal(v.ctx.R.videoB.getAttribute("aria-busy"), "true"); v.api.mesgul(false); assert.equal(v.ctx.R.videoB.getAttribute("aria-busy"), null);
-  const u = ortam({ vid: true, vf: false }); u.api.aktarKur(); u.api.mesgul(true); assert.equal(u.ctx.R.videoB.getAttribute("aria-busy"), null, "desteklenmeyen kayıt meşgul görünmez"); u.api.mesgul(false); assert.ok(pasifMi(u.ctx.R.videoB));
+  const v = ortam({ vid: true }); v.api.indirKur(); v.api.aktarKur(); v.api.mesgul(true); assert.equal(v.ctx.R.videoB.getAttribute("aria-busy"), "true"); assert.ok(pasifMi(v.ctx.R.indirOk) && pasifMi(v.ctx.R.pngB));
+  v.api.mesgul(false); assert.equal(v.ctx.R.videoB.getAttribute("aria-busy"), null); assert.ok(!pasifMi(v.ctx.R.videoB) && !pasifMi(v.ctx.R.pngB));
+  /* kvux13: kayıt desteklenmiyorsa ana tık kare PNG; o iş sürerken meşgul, bitince açık */
+  const u = ortam({ vid: true, vf: false }); u.api.indirKur(); u.api.aktarKur(); u.api.mesgul(true, true); assert.equal(u.ctx.R.indirB.getAttribute("aria-busy"), "true"); u.api.mesgul(false); assert.ok(!pasifMi(u.ctx.R.indirB)); assert.equal(u.ctx.R.videoB, undefined);
   const panel = oku("assets/panel.js"); assert.ok(panel.includes("(x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true'"), "panel.js meşgul birincili korur");
 });
 
@@ -186,21 +198,20 @@ test("d1) aktarHata: iş düğmesi menü öğesiyse Yeniden dene odağı ▾'ya 
 
 /* ---------- e) KU ---------- */
 function eylemKaynak() { const a = KU.indexOf("function eylemKur(){"); return KU.slice(a, KU.indexOf("\n}\n", a)); }
-test("e1) KU eylemKur: sıra İndir ▾ → Yayınla / Paylaş (çizgili) → Medyayı değiştir (çizgili) → Oran; Video'da İndir (MP4) aktarKur'dan başa", () => {
+test("e1) KU eylemKur: sıra İndir ▾ → Yayınla / Paylaş (çizgili) → Medyayı değiştir (çizgili) → Oran; iki sayfada aynı (kvux13)", () => {
   const s = eylemKaynak();
   const i1 = s.indexOf("ey.appendChild(indirKur());"), i2 = s.indexOf("dugme('btn-cizgi kr-yayin-git','yukle',T('Yayınla / Paylaş','Publish / Share'))"), i3 = s.indexOf("dugme('btn-cizgi kr-degis-ac','resim',T('Medyayı değiştir','Swap media'))"), i4 = s.indexOf("el('div','kr-oran-k')");
   assert.ok(i1 > 0 && i1 < i2 && i2 < i3 && i3 < i4, [i1, i2, i3, i4].join(","));
-  /* kvux2 AK-D2: bölünmüş İndir yalnız Görsel'de; Yayınla / Paylaş iki dalda da (Video'da İndir (MP4) aktarKur'da başa girer) */
-  assert.ok(s.includes("if(!VID)ey.appendChild(indirKur());\n  var yb=dugme('btn-cizgi kr-yayin-git'"), "bölünmüş İndir yalnız Görsel'de, Yayınla iki dalda");
+  /* kvux2 AK-D2: Yayınla / Paylaş iki dalda da; kvux13: bölünmüş İndir de iki dalda (Video'da ana tık video) */
+  assert.ok(s.includes("  ey.appendChild(indirKur());\n  var yb=dugme('btn-cizgi kr-yayin-git'") && !s.includes("if(!VID)ey.appendChild(indirKur())"), "bölünmüş İndir ve Yayınla iki dalda");
   assert.ok(!KU.includes("'btn-ana kr-degis-ac'"), "Medyayı değiştir artık birincil değil");
   assert.ok(!/btn-ana/.test(s), "satırda KU'dan btn-ana yok (birincil KE'de tek)");
 });
 
-test("e2) KU sahneKur/kur: Görsel'de durum bloğu satırın hemen altında (şeritten önce), kaynak bloğu panelde (gkux11: açıklamanın önünde); kit yalnız İndir grubunu bağlar", () => {
-  assert.ok(KU.includes("  k.appendChild(eylemKur());\n  /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */\n  if(!VID)k.appendChild(aktarKur());\n  /* gkux11: oran notu oran satırının altında (Tasarım'daki oran kartları kalktı); Görsel'de durum bloğundan sonra, İndir bilgisi düğmesine yakın kalır */\n  k.appendChild(kirpNotKur());\n\n  var sr=el('ol','kr-serit');"), "gkux11: durum bloğu eylem satırının hemen altında, oran notu ondan sonra");
-  assert.ok(KU.includes("if(VID)k.appendChild(aktarKur());"), "Video'da kart yerinde");
-  assert.ok(KU.includes("    pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));\n    /* gkux9: \"Diğer indirmeler\" kartı kalktı"), "Diğer indirmeler kartı yok");
-  assert.ok(/\n    pn\.appendChild\(kaynakKur\(\)\);\n  \}/.test(KU), "kaynak bloğu duruyor (gkux11: panelin başı yerine Gönderi açıklamasının önünde)");
+test("e2) KU sahneKur/kur: durum bloğu satırın hemen altında (şeritten önce; kvux13: Video'da da), kaynak bloğu panelde (gkux11: açıklamanın önünde; kvux13: iki sayfada); kit yalnız İndir grubunu bağlar", () => {
+  assert.ok(KU.includes("  k.appendChild(eylemKur());\n  /* gkux9 + kvux13: indirme bilgisi, ilerleme, not, uyarı ve hata eylem satırının hemen altında (kart yok; iki sayfada aynı) */\n  k.appendChild(aktarKur());\n  /* gkux11: oran notu oran satırının altında (Tasarım'daki oran kartları kalktı); Görsel'de durum bloğundan sonra, İndir bilgisi düğmesine yakın kalır */\n  k.appendChild(kirpNotKur());\n\n  var sr=el('ol','kr-serit');"), "durum bloğu eylem satırının hemen altında, oran notu ondan sonra");
+  assert.ok(!KU.includes("if(VID)k.appendChild(aktarKur());") && !KU.includes("if(!VID)k.appendChild(aktarKur());"), "kvux13: Video kartı şeridin altında değil");
+  assert.ok(/\n  \}\n  \/\* gkux9: "Diğer indirmeler" kartı kalktı[^]*?\*\/\n  pn\.appendChild\(kaynakKur\(\)\);\n/.test(KU), "kaynak bloğu iki dalda da Gönderi açıklamasının önünde");
   assert.ok(!/pn\.appendChild\(aktarKur\(\)\)/.test(KU));
   assert.ok(KU.includes("kok.insertBefore(kr,kok.firstChild);\n  /* gkux9: İndir ▾ kit açılırı (kurgu sayfa açıldıktan sonra kurulur; yalnız bu grup bağlanır) */\n  if(R.indirG&&window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(R.indirG);"));
   /* köprü kipinde (LinkedIn'e ekle) o düğme satırın başına girer: DOM'da İndir'den önce, panel.js ilk [data-birincil]'i seçer */
@@ -266,8 +277,8 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f54"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f21"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f56"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f23"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f25"], p);
   }
   let n = 0;
