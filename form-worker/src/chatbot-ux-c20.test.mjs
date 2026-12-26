@@ -38,7 +38,7 @@ function d1(db, o = {}) {
       const r = db.prepare(sql).get(...args);
       if (!r) return null;
       const x = { ...r };
-      if (o.bayat && sql.startsWith("SELECT b.*") && "web_son_gorulme" in x) x.web_son_gorulme = null;
+      if (o.bayat && /^SELECT b\.[\s\S]*WHERE b\.web_anahtar = \?$/.test(sql) && "web_son_gorulme" in x) x.web_son_gorulme = null; // widget satırı (W_BOT_SEC ya da botcfg W_BOT_KISA)
       return x;
     },
     run: async () => {

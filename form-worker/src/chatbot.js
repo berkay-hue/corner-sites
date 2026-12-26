@@ -1314,6 +1314,23 @@ function botGorulmeYaz(env, ctx, bot, origin, now) {
 const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at, u.site AS u_site,
   (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no
   FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
+// botcfg (26.12 canlı CPU): b.* niyetler + dizin + bilgi taşır (canlıda satır başına ≈ 60 KB); D1 yanıtı her istekte JSON'dan çözülür.
+// Bu metinler yalnız cevap/lead üreten uçlarda (POST mesaj, POST lead) gerekir. OPTIONS yalnız izinli alanları okur; config, yeni,
+// puan ve uyuşmayan yöntem/uç W_BOT_KISA ile (kapı + config alanları). Satır seçimi (JOIN users, web_anahtar), kapılar ve yanıtlar
+// birebir aynı; yalnız taşınan sütunlar azalır. W_BOT_KISA web_son_gorulme'yi (0057) adıyla ister: göç öncesi "no such column" →
+// W_BOT_SEC'e düşülür (eski davranış: görülme yazılmaz).
+const W_BOT_ON = "SELECT b.web_alanlar FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?";
+const W_BOT_KISA = `SELECT b.id, b.user_id, b.ad, b.dil, b.aktif, b.web_aktif, b.web_anahtar, b.web_alanlar, b.web_gorunum, b.karsilama, b.menu,
+  b.bulunamazsa, b.web_son_gorulme, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at, u.site AS u_site,
+  (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no
+  FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
+// tam: POST mesaj/lead (cevapla, bildirim bütün satırı kullanır)
+export const wBotSql = (method, uc) => method === "OPTIONS" ? W_BOT_ON : method === "POST" && (uc === "mesaj" || uc === "lead") ? W_BOT_SEC : W_BOT_KISA;
+async function wBotOku(env, key, sql) {
+  if (sql !== W_BOT_KISA) return env.DB.prepare(sql).bind(key).first();
+  try { return await env.DB.prepare(sql).bind(key).first(); }
+  catch (e) { if (!notReadyErr(e)) throw e; return env.DB.prepare(W_BOT_SEC).bind(key).first(); }
+}
 
 // §5.2 widget hız sınırları; tek reserve (UTC+3 gün). tur: "mesaj" | "lead" | "yeni" (konuşma açma) | "guncel" | "puan". oturum yeni ise bwo atlanır.
 // IPv6 /48 öneki (ipPrefix /64 verir; tek kullanıcı /48'in 65536 /64'ünü dolaşarak IP sınırlarını aşmasın). IPv4: null.
@@ -1357,7 +1374,7 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
   if (uc === "yeni" && req.method === "POST" && wYeniIpHiz(ip, io.now ?? Date.now())) return wHata(429, "hiz");
   let origin = null;
   try {
-    const bot = await env.DB.prepare(W_BOT_SEC).bind(key).first();
+    const bot = await wBotOku(env, key, wBotSql(req.method, uc));
     if (!bot) return onIstek ? botFail(null, 404, "bulunamadi") : wHata(404, "bulunamadi");
     // OPTIONS izinsiz alanda ACAO almaz (ön istek düşer); GET/POST yanıtı ise okunabilir hata döner, işlem yapılmaz
     if (!botOriginIzinli(ham, botJsonAl(bot.web_alanlar, []))) return onIstek ? botFail(null, 403, "origin") : wHata(403, "origin");
