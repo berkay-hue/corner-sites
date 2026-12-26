@@ -188,10 +188,12 @@
   V p43→p44 (an yedek çiziminde alt yazı başlığın son satırının altından), VD p9→p10 (yeniden sürüm).
   vpux43 (p88→p89; kp1?v=3 anlatı primitifleri): VK p14→p15 (KAYNAK kp1?v=3), V p44→p45 (yedek sayaç sahnesi gerçek sayıyı sayar, sayı yoksa
   sayaç yok), VD p10→p11 (Metni düzelt'te saat/etiket en çok 24 karakter + hap cümlesi; önizleme saat, ışık, duraklar ve sayaç sayısı
-  sunucuyla aynı). */
+  sunucuyla aynı).
+  vpux43 inceleme (p89→p90; yayından önce son sürüm): V p45→p46 (yedek sayaç % işaretini bütün sahne metinlerinden okur), VD p11→p12
+  (önizleme AM/PM saat, kısa durak, durak sırası, yıl sayılmaz; saat/etiket cümlesi iç terimsiz), VK p15→p16 (yeniden sürüm). */
 (function (w, d) {
   'use strict';
-  var V = 'p45', VC = 'p58', VA = 'p73', VK = 'p15', VJ = 'p8', VD = 'p11', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p46', VC = 'p58', VA = 'p73', VK = 'p16', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

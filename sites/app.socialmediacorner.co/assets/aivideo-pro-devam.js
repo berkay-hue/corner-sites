@@ -286,7 +286,7 @@
   function saatCoz(v) {
     const m = typeof v === 'string' && v.length <= 40 ? /^\s*([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?!\d)(?:\s?([ap])\.?\s?m\.?(?![a-z]))?/i.exec(v) : null;
     if (!m) return null;
-    const sa = Number(m[1]), ap = m[3] && sa >= 1 && sa <= 12 ? m[3].toLowerCase() : '';
+    const sa = Number(m[1]), ap = m[3] && sa >= 1 && sa <= 12 ? (m[3] === 'p' || m[3] === 'P' ? 'p' : 'a') : '';
     return { dk: (ap ? (sa % 12) + (ap === 'p' ? 12 : 0) : sa) * 60 + Number(m[2]), kisa: ap ? sa + ':' + m[2] + (ap === 'p' ? ' PM' : ' AM') : (sa < 10 ? '0' : '') + sa + ':' + m[2] };
   }
   const saatDk = v => { const z = saatCoz(v); return z ? z.dk : -1; };
