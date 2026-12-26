@@ -1181,7 +1181,6 @@ function sonUygula(k,tarih,sessiz,notMetin){
   try{cfg.goster(r,q,{geri:true})}catch(e){D.kartVar=false;D.son=null;D.sonKayit=null;return false}
   goster('sonuc',false);kayitNot(r,false,k.ts);
   var ek='';try{ek=cfg.sonVer(k.media||null)}catch(e){}
-  /* kvux8 inceleme #6: eksik kopya açıldıysa satır notu ve duyurusu (geri getirildi duyurusuna eklenir) */
   var ke=kesikAcilis(k.media);if(ke)ek=(typeof ek==='string'&&ek?ek+' ':'')+ke;
   /* gkux3: kayıtlı medya (görseller, görsel seçimi) uygulandıktan sonra brif yeniden yazılır */
   brifYaz();
