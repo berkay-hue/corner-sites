@@ -473,7 +473,7 @@ test("vpux41 sahne paritesi: PRO_SAHNE_EK'te anılan her y yardımcısı kp1 YAR
 
 // ---------------------------------------------------------------- eleştirmen avpe5 ----------------------------------------------------------------
 test("vpux41 eleştirmen avpe5 (vpux43: avpe6): içerik puanında istek alanı (yalnız ölçüm); avpe4 üç alanlı kayıt üç alanla döner; görsel anlatım maddesi yalnız konu", async () => {
-  assert.equal(PRO_ELESTIRI_SURUM, "avpe6", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar");
+  assert.equal(PRO_ELESTIRI_SURUM, "avpe7", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar; vpux44: yeniden alanı");
   assert.deepEqual([...ICERIK_ALAN], ["kanca", "deger", "konu", "istek"]);
   assert.deepEqual(icerikTemizle({ kanca: 8, deger: 7, konu: 9, istek: 2 }), { kanca: 8, deger: 7, konu: 9, istek: 2 });
   // inceleme (doğruluk D5): avpe4 kaydı (istek yok) ölçümü kaybetmez; başka alan eksikse yine null

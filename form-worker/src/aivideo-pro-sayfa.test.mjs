@@ -110,7 +110,7 @@ test("sayfa: PNG Opus'a base64 görsel blok gider; yamalar sunucuda uygulanır, 
   assert.equal(r.body.durum, "tur");
   assert.equal(r.body.puan, 6);
   assert.equal(r.body.esik, 8);
-  assert.equal(r.body.surum, "avpe6");
+  assert.equal(r.body.surum, "avpe7");   // vpux44: yeniden alanı
   assert.deepEqual(r.body.uygulanan, [0]);
   assert.deepEqual(r.body.hatalar.map(h => [h.i, h.hata]), [[1, "denetim:yasak:window"], [2, "yok"]]);
   assert.equal(r.body.tekrar, false);
@@ -467,9 +467,9 @@ test("vpux36 inceleme 1: günlük Pro havuzu bu eleştiriye yetmiyorsa kuyruk yo
 // ---- vpux310: eleştirmen içerik puanı (avpe4 → avpe5 vpux41: istek alanı; yalnız ölçüm) ve istem geçişi ----
 test("vpux310 avpe5: şemada zorunlu icerik {kanca, deger, konu, istek} tamsayı; sistemde içerik puanı 'yalnız ölçüm' ve istem VERİ; istem önbellekli veri bloğunda kaçışlı, etiket kapatılamaz", async () => {
   const E = await import("./aivideo-pro-elestir.js");
-  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe6");
+  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe7");
   const S = E.ELESTIRI_SEMA;
-  assert.deepEqual(S.required, ["bitti", "puan", "notlar", "yamalar", "icerik"]);
+  assert.deepEqual(S.required, ["bitti", "puan", "notlar", "yamalar", "icerik", "yeniden"], "vpux44: yeniden en sonda");
   assert.deepEqual(Object.keys(S.properties).slice(0, 4), ["bitti", "puan", "notlar", "yamalar"], "eski alanların sırası aynı (görsel puan önce)");
   assert.deepEqual(S.properties.icerik, { type: "object", properties: { kanca: { type: "integer" }, deger: { type: "integer" }, konu: { type: "integer" }, istek: { type: "integer" } },
     required: ["kanca", "deger", "konu", "istek"], additionalProperties: false });
@@ -505,8 +505,8 @@ test("vpux310 elestiriTemizle: icerik 0–10 tamsayıya kırpılır; eksik, say�
     assert.equal(icerikTemizle(v), null, JSON.stringify(v));
   assert.deepEqual(icerikTemizle({ kanca: 5, deger: 5, konu: 5 }), { kanca: 5, deger: 5, konu: 5 }, "avpe4 kaydı: istek yok, ölçüm kalır");
   const eski = { bitti: false, puan: 6, notlar: "n", yamalar: [] };
-  assert.deepEqual(elestiriTemizle(eski), { ...eski, icerik: null });
-  assert.deepEqual(elestiriTemizle({ ...eski, icerik: { kanca: 3, deger: 4, konu: 5, istek: 2 } }), { ...eski, icerik: { kanca: 3, deger: 4, konu: 5, istek: 2 } });
+  assert.deepEqual(elestiriTemizle(eski), { ...eski, icerik: null, yeniden: [] }, "vpux44: avpe6 kaydında yeniden yok → []");
+  assert.deepEqual(elestiriTemizle({ ...eski, icerik: { kanca: 3, deger: 4, konu: 5, istek: 2 } }), { ...eski, icerik: { kanca: 3, deger: 4, konu: 5, istek: 2 }, yeniden: [] });
 });
 
 test("vpux310 uç: eleştirmen işin istemini görür (kaçışlı, önbellekli veri bloğunda); şema icerik ister; kalite kapısı GÖRSEL puanda — içerik puanı bitti/tur/taslak kararını, yanıtı ve teslim puanını değiştirmez, adım kaydında durur", async () => {
@@ -522,7 +522,7 @@ test("vpux310 uç: eleştirmen işin istemini görür (kaçışlı, önbellekli 
   assert.equal(ra.body.teslim_puan, 9);
   assert.equal("icerik" in ra.body, false, "yalnız ölçüm: yanıta girmez");
   const b0 = sa.istekler[0].body;
-  assert.deepEqual(b0.output_config.format.schema.required, ["bitti", "puan", "notlar", "yamalar", "icerik"]);
+  assert.deepEqual(b0.output_config.format.schema.required, ["bitti", "puan", "notlar", "yamalar", "icerik", "yeniden"]);   // vpux44
   const [veri, , , metin] = b0.messages[0].content;
   assert.match(veri.text, /<\/proje>\n<kullanici_istemi>\nMuhasebe ekipleri için &lt;b&gt;ay sonu&lt;\/b&gt; &amp; kapanış\n<\/kullanici_istemi>$/);
   assert.ok(!metin.text.includes("Muhasebe"), "istem küçük tur metnine girmez");

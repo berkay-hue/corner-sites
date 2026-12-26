@@ -186,6 +186,31 @@ test("pro istemci: temasSayfasi — sahte host ile 12 kare doğru hücrelere, 36
   assert.equal(H.kayit.kapat, 0, "verilen host kapatılmaz");
 });
 
+test("vpux44 pro istemci: temasSayfasi sahne başı kp1 ölçümünü toplar (host 'kare' olcum en kötü değer, 'yedek' nedeni); yalnız sorunlu sahneler; dinleyiciler bırakılır; on() yoksa boş", async () => {
+  const H = sahteHost({ bos: ["c"] }), T = sahteTuval();
+  const dinle = { kare: [], yedek: [] };
+  let birakilan = 0;
+  H.on = (ad, fn) => { dinle[ad].push(fn); return () => { birakilan++; }; };
+  const kare0 = H.kare;
+  const OL = { a: [{ metin: 3, metinSigmadi: 1, kirpilanAlan: 50, ikonYok: 0, atlanan: 0, eleman: 4, ikonAd: [] }, { metinSigmadi: 2, kirpilanAlan: 10, ikonYok: 1, eleman: 5, ikonAd: ["roket", "roket", "kalkan"] }],
+    b: [{ metinSigmadi: 0, kirpilanAlan: 0, ikonYok: 0, eleman: 0 }, { eleman: 0 }, { eleman: 0 }] };
+  const say = {};
+  H.kare = async (id, ...r) => { const b = await kare0(id, ...r); const i = say[id] = (say[id] ?? -1) + 1; const o = OL[id] && OL[id][Math.min(i, OL[id].length - 1)];
+    if (b) for (const f of dinle.kare) f({ id, olcum: o || { eleman: 3 } }); return b; };
+  H.yukle0 = H.yukle;
+  H.yukle = async (l) => { const r = await H.yukle0(l); for (const f of dinle.yedek) f({ id: "c", neden: "calisma" }); return r; };
+  const L = [sahne("a", 3), sahne("b", 3), sahne("c", 3), sahne("d", 3)];
+  const S = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H, tuval: T.tuval });
+  assert.deepEqual([...S.olcum].sort((x, y) => (x.s < y.s ? -1 : 1)), [
+    { s: "a", kare: 3, ms: 2, ka: 50, iy: 1, ad: ["roket", "kalkan"], at: 0, bos: 0, n: "" },
+    { s: "b", kare: 3, ms: 0, ka: 0, iy: 0, ad: [], at: 0, bos: 1, n: "" },
+    { s: "c", kare: 0, ms: 0, ka: 0, iy: 0, ad: [], at: 0, bos: 0, n: "calisma" },
+  ], "d temiz: listede yok");
+  assert.equal(birakilan, 2, "kare + yedek dinleyicisi bırakıldı");
+  const H2 = sahteHost(), S2 = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H2, tuval: sahteTuval().tuval });
+  assert.deepEqual(S2.olcum, [], "eski host (on yok)");
+});
+
 test("pro istemci: temasSayfasi — 24 sahnede yalnız gereken ≤ 12 sahne yüklenir; kare hatası yer tutucuya düşer; sahne yoksa hata", async () => {
   const H = sahteHost({ hata: ["s1"] }), T = sahteTuval();
   const L = Array.from({ length: 24 }, (_, i) => sahne("s" + i, 1));
@@ -273,7 +298,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p16" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p17" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });

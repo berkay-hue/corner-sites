@@ -225,7 +225,7 @@ test("vpux43 Metni düzelt: rol ust (saat/etiket hapı) sınırı UST_MAX 24 —
 });
 
 test("vpux43 eleştirmen avpe6: görsel anlatım maddesi elle saat/mekânı y.pro.saat / y.pro.ortam'a geçirmeyi ve an sahnelerinde zamanın akışını söyler; vpux41 cümlesi kalır", () => {
-  assert.equal(PRO_ELESTIRI_SURUM, "avpe6");
+  assert.equal(PRO_ELESTIRI_SURUM, "avpe7");   // vpux44: yeniden alanı (avpe6 maddesi aynen)
   for (const k of ["konu biçiminde görsel anlatım", "bunları yamayla y.ikon ya da y.pro.karakter'e geçir", "elle çizilmiş saati y.pro.saat'e", "y.pro.ortam'a geçir",
     "saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli", "zemin paleti aynı kalmalı"]) assert.ok(ELESTIRI_SISTEM.includes(k), k);
 });

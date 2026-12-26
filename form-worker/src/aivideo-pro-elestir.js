@@ -16,7 +16,11 @@ import { projeVeri, istemTemizle } from "./aivideo-pro-istem.js";
 // kavramsız süs, elle kaba nesne) eklendi: bunlar yamayla y.ikon ya da y.pro.karakter'e geçirilebilir.
 // avpe6 (vpux43, kp1?v=3): PRO_DOC'a anlatı primitifleri (y.pro.saat, y.pro.zamanCizgisi, y.pro.ortam) girdi; görsel anlatım maddesi elle çizilmiş
 // saat, masa, ekran, oda ya da pencereyi bunlara geçirmeyi ve an sahnelerinde zamanın akışını (saat hapı, zaman çizgisi, pencere ışığı) söyler.
-export const PRO_ELESTIRI_SURUM = "avpe6";
+// avpe7 (vpux44): "yeniden" alanı (turda en çok YENIDEN_MAX sahne id'si): yamayla düzeltilemeyecek sahneyi eleştirmen işaretler, sıradaki turun
+// başında SAHNE YAZARI (Sonnet) o sahneyi eleştiri notuyla baştan yazar (aivideo-pro-kapi.js; sahnenin deneme sayacı içinde). Kural 5 ("kodu yeniden
+// yazma") eleştirmen için aynen geçerli. Kurallar bloğunda sahne başı kp1 ölçüm sayaçları (kuralOlc "sahne") okunur.
+export const PRO_ELESTIRI_SURUM = "avpe7";
+export const YENIDEN_MAX = 2;
 export const ELESTIRI_MAX_TOKENS = 12000;   // plan §2.1 g
 export const KURAL_MAX = 8192;               // istemcinin kural ölçümü JSON'u (bayt)
 export const ICERIK_ALAN = Object.freeze(["kanca", "deger", "konu", "istek"]);   // vpux310: içerik puanı alanları (0–10, yalnız ölçüm); vpux41: istek
@@ -30,13 +34,14 @@ export const ELESTIRI_SEMA = Object.freeze({
     yamalar: { type: "array", items: { type: "object", properties: { sahne: { type: "string" }, eski: { type: "string" }, yeni: { type: "string" } },
       required: ["sahne", "eski", "yeni"], additionalProperties: false } },
     icerik: { type: "object", properties: Object.fromEntries(ICERIK_ALAN.map(k => [k, { type: "integer" }])), required: [...ICERIK_ALAN], additionalProperties: false },
+    yeniden: { type: "array", items: { type: "string" } },
   },
-  required: ["bitti", "puan", "notlar", "yamalar", "icerik"],
+  required: ["bitti", "puan", "notlar", "yamalar", "icerik", "yeniden"],
   additionalProperties: false,
 });
 
 export const ELESTIRI_SISTEM = `Sen kısa dikey videolar (9:16, 1080x1920) için bir kreatif yönetmen ve kod eleştirmenisin. Sana bir videonun temas sayfası (her sahneden kareler, 3 sütun x 4 satır ızgara; sahneler soldan sağa, yukarıdan aşağı), tarayıcının ölçtüğü deterministik kural sonuçları, yönetmenin proje JSON'u, kullanıcının istemi ve her sahnenin çizim kodu verilir. Görevin: kareleri gör, sorunları bul, kodda küçük yamalarla düzelt.
-Çıktın JSON: { "bitti": bool, "puan": 0-10 tamsayı, "notlar": "en çok 400 karakter", "yamalar": [ { "sahne": "<sahne id>", "eski": "<koddaki birebir parça>", "yeni": "<yerine>" } ], "icerik": { "kanca": 0-10, "deger": 0-10, "konu": 0-10, "istek": 0-10 } }.
+Çıktın JSON: { "bitti": bool, "puan": 0-10 tamsayı, "notlar": "en çok 400 karakter", "yamalar": [ { "sahne": "<sahne id>", "eski": "<koddaki birebir parça>", "yeni": "<yerine>" } ], "icerik": { "kanca": 0-10, "deger": 0-10, "konu": 0-10, "istek": 0-10 }, "yeniden": [ "<sahne id>" ] }.
 
 YAMA KURALLARI (sunucu denetler; uymayan yama atılır):
 1. "eski" o sahnenin kodunda TAM BİR KEZ, karakteri karakterine geçer. Benzersiz olacak kadar uzun, gereksiz uzun olmayan bir parça seç.
@@ -45,7 +50,9 @@ YAMA KURALLARI (sunucu denetler; uymayan yama atılır):
 4. Ekrandaki yazı yalnız y.veri'den gelir; yamayla yeni metin, marka ya da sayı ekleme.
 5. Kodu yeniden yazma; yalnız sorunlu satırı değiştir.
 
-NEYE BAKARSIN (önem sırasıyla): okunurluk (metin kesilmesi, taşma, güvenli alan dışı, düşük kontrast, çok küçük yazı), boş ya da bozuk kare, öğelerin üst üste binmesi, karakter/balon yerleşimi, sahneler arası tutarlılık (palet, karakterler), hareket ritmi, kurgunun projeye sadakati, konu biçiminde görsel anlatım (ardışık sahnelerde aynı yerleşimin tekrarı, ikon + metin kartı kalıbı, kavramsız süs: yüzen daire ya da ızgara, elle kaba nesne ya da insan çizimi; bunları yamayla y.ikon ya da y.pro.karakter'e geçir; elle çizilmiş saati y.pro.saat'e, elle çizilmiş masa, ekran, oda, pencere ya da şehri y.pro.ortam'a geçir; ölçüleri y.w'ye göreli tut; an sahnelerinde zaman akıyor mu: saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli, zemin paleti aynı kalmalı). Kural sonuçlarında ihlal varsa önce onları düzelt.
+YENİDEN YAZIM ("yeniden"): yamayla düzeltilemeyecek bir sahne varsa (kurgu baştan yanlış, kare boş ya da bozuk, sahne çizilemiyor, görsel anlatım hiç yok) o sahnenin id'sini "yeniden"e yaz; turda en çok ${YENIDEN_MAX} sahne. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar: notlarda o sahne için neyin değişmesi gerektiğini somut söyle ve o sahneye yama yazma. Yamayla düzelen sorun için "yeniden" kullanma; gerek yoksa boş liste. Son turda "yeniden" boş olur (sonrası yok). "bitti" true ise "yeniden" boştur.
+
+NEYE BAKARSIN (önem sırasıyla): okunurluk (metin kesilmesi, taşma, güvenli alan dışı, düşük kontrast, çok küçük yazı), boş ya da bozuk kare, öğelerin üst üste binmesi, karakter/balon yerleşimi, sahneler arası tutarlılık (palet, karakterler), hareket ritmi, kurgunun projeye sadakati, konu biçiminde görsel anlatım (ardışık sahnelerde aynı yerleşimin tekrarı, ikon + metin kartı kalıbı, kavramsız süs: yüzen daire ya da ızgara, elle kaba nesne ya da insan çizimi; bunları yamayla y.ikon ya da y.pro.karakter'e geçir; elle çizilmiş saati y.pro.saat'e, elle çizilmiş masa, ekran, oda, pencere ya da şehri y.pro.ortam'a geçir; ölçüleri y.w'ye göreli tut; an sahnelerinde zaman akıyor mu: saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli, zemin paleti aynı kalmalı). Kural sonuçlarında ihlal varsa önce onları düzelt. Kurallarda "sahne" listesi kp1'in sahne başı ölçümüdür (her kare için en kötü değer): ms = sığmayıp gizlenen metin, ka = güvenli alan dışında kırpılan alan (px²), iy = bilinmeyen ikon adı (ad listesi), at = atlanan öğe, bos = boş kare, n = çizilemedi (calisma = çalışma hatası, derleme, yasak, zaman).
 
 PUAN: 10 yayına hazır; 8 küçük kusur; 6 belirgin kusur; 4 ve altı bozuk. "bitti" true yalnız düzeltilecek bir şey kalmadıysa (o zaman yamalar boş). Puan dürüst olsun; kalite kapısı puana göre sunucuda işler.
 
@@ -102,5 +109,17 @@ export function elestiriTemizle(obj) {
   const o = obj && typeof obj === "object" ? obj : {};
   const puan = Math.max(0, Math.min(10, Math.round(Number(o.puan)) || 0));
   const yamalar = (Array.isArray(o.yamalar) ? o.yamalar : []).slice(0, 16);
-  return { bitti: o.bitti === true, puan, notlar: typeof o.notlar === "string" ? [...o.notlar].slice(0, 400).join("") : "", yamalar, icerik: icerikTemizle(o.icerik) };
+  return { bitti: o.bitti === true, puan, notlar: typeof o.notlar === "string" ? [...o.notlar].slice(0, 400).join("") : "", yamalar, icerik: icerikTemizle(o.icerik),
+    yeniden: yenidenTemizle(o.yeniden) };
+}
+// vpux44: yeniden → tekil, biçimli sahne id'leri (SAHNE_ID_RE ile eş), en çok YENIDEN_MAX; alan yoksa (avpe6 kaydı) ya da bozuksa []. Sahnenin
+// projede olup olmadığı ve deneme hakkı aivideo-pro-kapi.js'te denetlenir.
+const SAHNE_ID = /^[a-z][a-z0-9_]{0,23}$/;
+export function yenidenTemizle(v) {
+  const o = [];
+  for (const x of Array.isArray(v) ? v.slice(0, 16) : []) {
+    if (o.length >= YENIDEN_MAX) break;
+    if (typeof x === "string" && SAHNE_ID.test(x) && !o.includes(x)) o.push(x);
+  }
+  return o;
 }

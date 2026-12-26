@@ -76,7 +76,13 @@
    vpux42 (?v=p43; sunucu vpux41): yedek kodda konu × an dalı (ykAn: rol "ust" kapsül hap + başlık + alt, sahnenin karakteri kp1
    y.pro.karakter ile); mesajListe(adim, bicim, en, yapi) an yapılarında (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV) sahne
    aşamasında MESAJ_AN; D.yapi planın yapısı (planYapi). Ağ akışı ve gövdeler değişmez.
-   vpux42 inceleme (?v=p44): an yedek çiziminde alt yazı başlığın satır sayısına göre konumlanır (tek satırlık başlıkta kopuk boşluk yok). */
+   vpux42 inceleme (?v=p44): an yedek çiziminde alt yazı başlığın satır sayısına göre konumlanır (tek satırlık başlıkta kopuk boşluk yok).
+   vpux44 (?v=p47; sunucu aivideo-pro-kapi.js): kuralOlc sahne başı kp1 ölçüm sayaçlarını da gönderir (sahne: [{ s, kare, ms, ka, iy, ad, at, bos, n }],
+   temasSayfasi olcum; ≤ 24 kayıt, 8 KB içinde). /pro/imza gövdesi onar: 1 + akis: true taşır: sunucu çalışma anı hatası, ölçüm ihlali ya da
+   önceki turun eleştirmen "yeniden" listesi için sahneyi Opus'tan önce Sonnet'e baştan yazdırırsa imza yerine { yeniden_ciz, sahneler } döner;
+   sürücü aynı turu yeni kodla bir kez daha çizer ve imzayı yeniden ister (sunucu kapıyı turda bir kez açar; ikinci istek imzayı verir). Kapı
+   sürerken NDJSON bekle satırı onarim: 1 taşır → 'onar' adımı ("Sorunlu sahneler yeniden yazılıyor"). Eski sunucu onar alanını yok sayar
+   (imza döner, akış eskisi). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -138,16 +144,28 @@
   const TASLAK_NEDEN = ['tavan', 'tur', 'esik', 'denetim'];
 
   /* kuralOlc(ts) → temas sayfasının deterministik ölçümü (/pro/imza 'kurallar', ≤ 8 KB): çizilemeyen kareler ve reddedilen sahneler.
-     Eleştirmen bunu görselle birlikte görür; LLM yok, ek ücret yok. */
+     Eleştirmen bunu görselle birlikte görür; LLM yok, ek ücret yok. vpux44: sahne = kp1'in sahne başı ölçüm sayaçları (temasSayfasi olcum;
+     ms sığmayan metin, ka kırpılan alan px², iy bilinmeyen ikon + ad, at atlanan öğe, bos boş kare, n çizilemedi nedeni). Sunucu kapısı bunlarla
+     sahneyi Opus'tan önce yeniden yazdırır; eleştirmen sayıyı görür, görüntüden tahmin etmez. */
+  const SAYAC = v => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(Math.round(v), 1e9) : 0);
+  const IKON_AD = /^[A-Za-z0-9_-]{1,40}$/;   // sunucu kuralSahne IKON_RE ile aynı küme (ASCII)
+  const KURAL_SINIR = 8000;                  // sunucu KURAL_MAX 8192 bayt; pay bırakılır, sahne kayıtları sondan düşer
+  const bayt = o => { const j = JSON.stringify(o); return typeof TextEncoder === 'function' ? new TextEncoder().encode(j).length : j.length * 3; };
   function kuralOlc(ts) {
     const kr = Array.isArray(ts && ts.kareler) ? ts.kareler : [];
     const kes = (v, n) => String(v == null ? '' : v).slice(0, n);
-    return {
+    const o = {
       kare: kr.length,
       cizilemeyen: kr.filter(k => k && k.durum === 'yedek').slice(0, 12).map(k => ({ k: Number(k.k) || 0, sahne: kes(k.sahne, 40) })),
       red: (Array.isArray(ts && ts.red) ? ts.red : []).slice(0, 24).map(r => ({ sahne: kes(r && r.id, 40), hata: kes(r && r.hata, 24) })),
       boyut: Number(ts && ts.boyut) || 0,
+      sahne: (Array.isArray(ts && ts.olcum) ? ts.olcum : []).filter(x => x && typeof x === 'object').slice(0, 24).map(x => ({
+        s: kes(x.s, 40), kare: SAYAC(x.kare), ms: SAYAC(x.ms), ka: SAYAC(x.ka), iy: SAYAC(x.iy),
+        ad: (Array.isArray(x.ad) ? x.ad : []).filter(a => typeof a === 'string' && IKON_AD.test(a)).slice(0, 4), at: SAYAC(x.at),
+        bos: x.bos === 1 ? 1 : 0, n: kes(x.n, 24) })),
     };
+    while (o.sahne.length && bayt(o) > KURAL_SINIR) o.sahne.pop();
+    return o;
   }
   /* Sunucu yanıtından sonuç ekranı alanları (eski sunucuda alan yoksa null) */
   function sonucEk(r) {
@@ -495,10 +513,10 @@
   const ADIM = {
     tr: { yonet: 'Yönetmen planı yazıyor', sahne: 'Sahneler hazırlanıyor', temas: 'Sahneler çiziliyor', imza: 'Kareler kontrol ediliyor',
       elestiri: 'Eleştirmen inceliyor', son: 'Son video hazırlanıyor', bitti: 'Hazır', devam: 'Kaldığın yerden sürüyor',
-      bekle: 'Önceki adım bitiyor, bekleniyor', onarim: 'Plan biçimin kurallarına göre düzeltiliyor' },
+      bekle: 'Önceki adım bitiyor, bekleniyor', onarim: 'Plan biçimin kurallarına göre düzeltiliyor', onar: 'Sorunlu sahneler yeniden yazılıyor' },
     en: { yonet: 'Director is writing the plan', sahne: 'Preparing the scenes', temas: 'Drawing the scenes', imza: 'Checking the frames',
       elestiri: 'Critic is reviewing', son: 'Preparing the final video', bitti: 'Ready', devam: 'Resuming where you left off',
-      bekle: 'Waiting for the previous step to finish', onarim: 'Fixing the plan to fit the format’s rules' },
+      bekle: 'Waiting for the previous step to finish', onarim: 'Fixing the plan to fit the format’s rules', onar: 'Rewriting the scenes that had problems' },
   };
   const MESAJ = {
     tr: {
@@ -510,6 +528,7 @@
       son: ['Son dokunuşlar yapılıyor.'],
       bekle: ['Bu iş başka bir sekmede ya da kopan bağlantıda sürüyordu; o adımın bitmesini bekliyoruz.'],
       onarim: ['İlk plan biçimin kurallarına tam uymadı; yönetmen planı bir kez daha yazıyor.', 'Düzeltilen plan kontrol edilecek; uyarsa sahnelere geçilir.'],
+      onar: ['Bazı sahneler düzgün çizilmedi; eleştirmene gitmeden önce bu sahneler baştan yazılıyor.', 'Yeni sahneler birazdan yeniden çizilecek.'],
     },
     en: {
       yonet: ['The director is splitting the story into scenes.', 'Planning the hook, flow and ending.', 'The plan is almost ready; scenes are next.'],
@@ -520,6 +539,7 @@
       son: ['Final touches.'],
       bekle: ['This job was running in another tab or a dropped connection; waiting for that step to finish.'],
       onarim: ['The first plan didn’t fully follow the format’s rules; the director is writing it once more.', 'The fixed plan gets checked next; if it fits, scenes start.'],
+      onar: ['Some scenes didn’t draw well; they’re being rewritten before the critic sees them.', 'The new scenes will be drawn again in a moment.'],
     },
   };
 
@@ -733,7 +753,8 @@
       try {
         if (yanit.status === 200 && /ndjson/i.test(ct)) {
           /* vpux211 (B2.3): yönetmen onarım turu — sunucu bekle satırında onarim: 1 → 'onarim' adımı (bir kez; yalnız yönetmen akışında) */
-          r = await ndjsonOku(yanit, b => { if (b && b.onarim && D.adim === 'yonet') adim('onarim'); olay('bekle', b); mesajDene(D.adim); });
+          /* vpux44: imza adımında onarim: 1 = sunucunun kalite kapısı sahneleri yeniden yazıyor → 'onar' (bir kez) */
+          r = await ndjsonOku(yanit, b => { if (b && b.onarim && D.adim === 'yonet') adim('onarim'); else if (b && b.onarim && D.adim === 'imza') adim('onar'); olay('bekle', b); mesajDene(D.adim); });
         } else {
           let j = null;
           try { j = await yanit.json(); } catch (e) { j = null; }
@@ -896,17 +917,31 @@
       if (!P || typeof P.temasSayfasi !== 'function' || typeof P.sayfaOzet !== 'function') throw ProHata('temas', 0, null, en);
       const kabuk = kabukProje(proje);
       D.tur = tur_no + 1;
-      adim('temas');
-      let ts;
-      try {
-        ts = await P.temasSayfasi(kabuk, L.map(s => ({ id: s.id, sure: s.sure, veri: s.veri, kod: s.kod })),
-          { host: o.host || undefined, ilerleme: p => olay('ilerleme', { adim: 'temas', oran: p }) });
-      } catch (e) { throw ProHata('temas', 0, null, en); }
-      kontrol();
-      if (!ts || !ts.blob) throw ProHata('temas', 0, null, en);
-      const sha = await P.sayfaOzet(ts.blob);
-      adim('imza');
-      const im = await istek(YOL.imza, { is_id, tur_no: D.tur, sha256: sha, kurallar: kuralOlc(ts) });
+      D.cizilen = null;
+      let ts, sha, im;
+      /* vpux44: sunucu kapısı sahne yeniden yazdıysa (yeniden_ciz) aynı tur yeni kodla bir kez daha çizilir; kapı turda bir kez açılır, bu yüzden
+         ikinci istek imzayı verir (savunma: en çok 2 çizim, üçüncüsünde onar alanı gitmez) */
+      for (let cizim = 0; ; cizim++) {
+        adim('temas');
+        try {
+          ts = await P.temasSayfasi(kabuk, L.map(s => ({ id: s.id, sure: s.sure, veri: s.veri, kod: s.kod })),
+            { host: o.host || undefined, ilerleme: p => olay('ilerleme', { adim: 'temas', oran: p }) });
+        } catch (e) { throw ProHata('temas', 0, null, en); }
+        kontrol();
+        if (!ts || !ts.blob) throw ProHata('temas', 0, null, en);
+        sha = await P.sayfaOzet(ts.blob);
+        adim('imza');
+        im = await istek(YOL.imza, Object.assign({ is_id, tur_no: D.tur, sha256: sha, kurallar: kuralOlc(ts) }, cizim < 2 ? { onar: 1, akis: true } : {}));
+        if (!(im && im.yeniden_ciz === true && Array.isArray(im.sahneler))) break;
+        const yeni = new Map(im.sahneler.filter(x => x && typeof x.id === 'string').map(x => [x.id, x])), no = maddeNo(L);
+        L = L.map(s => {
+          const y = yeni.get(s.id);
+          if (!y) return s;
+          const kod = typeof y.kod === 'string' && y.kod ? y.kod : null;
+          return Object.assign({}, s, { kod: kod || sahneYedek(s, no.get(s.id)), yedek: !kod });
+        });
+        D.cizilen = L;   // ilerlet: bu turda puanlanan sürüm (önizleme)
+      }
       adim('elestiri');
       const q = '?is=' + encodeURIComponent(is_id) + '&tur=' + D.tur + '&imza=' + encodeURIComponent(im.imza) + '&akis=1';
       let r, arka = true;   // vpux36: ilk gönderim arka=1 (sunucu eleştiriyi kuyruğa alabilir); kuyruk sonuçsuz kalırsa bugünkü yol
@@ -1014,11 +1049,12 @@
           olay('ara', araKur(is_id, proje, L, d, gEk, D.ilkDurum !== 'tur'));
         }
         let r;
-        const Lonce = L;   // vpux37 inceleme 2: bu turda puanlanan sürüm (yamalar uygulanmadan önceki kodlar)
+        let Lonce = L;   // vpux37 inceleme 2: bu turda puanlanan sürüm (yamalar uygulanmadan önceki kodlar)
         try { r = await turYap(is_id, proje, L, D.tur); } catch (e) {
           if (YENIDEN_OKU.indexOf(e.kod) >= 0) { d = null; continue; }   // başka sekme ilerletti ya da tavan → taslak: durumu yeniden oku
           throw e;
         }
+        if (D.cizilen) { Lonce = D.cizilen; L = D.cizilen; D.cizilen = null; }   // vpux44: kapı sahne yeniden yazdı; puanlanan sürüm yeni kodlu
         D.tur = Number(r.tur) || D.tur;
         D.tur_max = Number(r.tur_max) || D.tur_max;
         const yeni = new Map((Array.isArray(r.sahneler) ? r.sahneler : []).map(s => [s.id, s])), no = maddeNo(L);
