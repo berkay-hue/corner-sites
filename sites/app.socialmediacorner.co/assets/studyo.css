@@ -711,11 +711,14 @@ dialog.kr-buyut-dlg::backdrop{background:var(--renk-perde-60)}
 /* gkux14 (O8): kayıt satırındaki satır içi bağlantılar en az --hedef (ince 24, kaba 44); satır akışı --hedef-pay ile korunur (fiyat-plan.css .pl-not .bag kalıbı) */
 .son-not a,.son-not .son-temizle{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 /* gkux14: başlık bloğu (.son-bas: başlık + bilgi satırı) kalan genişliği alır, Yeni taslak + ⋯ aynı satırın sağında kalır; bilgi blok içinde sarar.
-   ≤600: blok açılır; başlık ile Yeni taslak + ⋯ ilk satırda, bilgi satırı altında tam genişlik (uzun kayıt bilgisi dar sütunda sarmaz) */
+   ≤600: blok açılır; başlık ile Yeni taslak + ⋯ ilk satırda, bilgi satırı altında tam genişlik (uzun kayıt bilgisi dar sütunda sarmaz).
+   Başlık kalan genişlikte sarar (320 EN "Your carousel draft"): Yeni taslak + ⋯ alta düşmez, bilgi satırı hep başlığın hemen altında */
 .st-sonuc-ust>.son-bas{flex:1 1 0;min-width:0}
-@media (max-width:600px){#d-sonuc .st-sonuc-ust:has(>.son-bas){flex-wrap:wrap;row-gap:var(--s1)}.st-sonuc-ust>.son-bas{display:contents}.st-sonuc-ust>.son-bas>.son-not{order:1;flex:1 1 100%}}
+@media (max-width:600px){#d-sonuc .st-sonuc-ust:has(>.son-bas){flex-wrap:wrap;row-gap:var(--s1)}.st-sonuc-ust>.son-bas{display:contents}.st-sonuc-ust>.son-bas>:not(.son-not){flex:1 1 0;min-width:0;overflow-wrap:break-word}.st-sonuc-ust>.son-bas>.son-not{order:1;flex:1 1 100%}}
 /* kayıt hatası .not satırında (Video başlık şeridi: koyu sahne) kod satırın rengini alır; kitin --ck-mute'u orada 2,9:1 kalıyordu */
 .son-not.not-uyari .ck-durum__kod{color:inherit}
+/* kayıt hatasının eylemleri (Tekrar dene + Geçmişi aç / Giriş yap) aynı hizada; eylemdeki bağlantı satır içi değil, kendi hedefini --hedef ile alır */
+.son-not .ck-uyari__eylem{align-items:center}.son-not .ck-uyari__eylem a{display:inline-flex;align-items:center;min-block-size:var(--hedef,24px);margin-block:0;padding-block:0}
 .bl-mp4{margin-top:var(--s3);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .bl-mp4[hidden]{display:none}
 .bl-mp4-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}

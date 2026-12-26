@@ -564,20 +564,20 @@ function planlaGoster(){var a=$('#kayit-planla');if(!a)return;var k=$('#kayit-pl
 function kayitNot(r,tek,ts){var n=$('#kayit-not');if(n){n.textContent='';n.hidden=true}koruK($('#son-not'),function(){kayitNot0(r,tek,ts)})}
 function kayitNot0(r,tek,ts){D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)hakemGizle();D.kayitHata=null;D.kayitIds=null;
   var kb=$('#kayit-bilgi');if(kb&&kb.parentNode)kb.parentNode.removeChild(kb);
-  if(!(r&&Array.isArray(r.draft_ids)&&r.draft_ids.length)){if(ts==null&&kayitBekleniyor(r))D.kayitHata={tur:'kayit'};kayitHataYaz();return}
+  if(!(r&&Array.isArray(r.draft_ids)&&r.draft_ids.length)){if(ts==null&&kayitBekleniyor(r))D.kayitHata={tur:'kayit',n:r.drafts.length};kayitHataYaz();return}
   var p=sonSatir();if(!p)return;
   kb=el('span');kb.id='kayit-bilgi';var sm=$('#son-not-m');p.insertBefore(kb,sm?sm.nextSibling:p.firstChild);
   D.kayitIds=r.draft_ids.map(String);
   var an=silinmeAn(ts==null?Date.now():ts);
-  kb.appendChild(d.createTextNode(T('Geçmiş’e kaydedildi · ','Saved to History · ')+(an?T(an+' kadar duruyor · ','Kept until '+an+' · '):'')));
+  kb.appendChild(d.createTextNode(T('Geçmiş’e kaydedildi\u00a0· ','Saved to History\u00a0· ')+(an?T(an+' kadar duruyor\u00a0· ','Kept until '+an+'\u00a0· '):'')));
   var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';kb.appendChild(a);
   /* L14 C1-3: sayfanın kendi yayın kartı varsa (cfg.kayitPlanla===false: LinkedIn, gkux14'ten beri Görsel ve Video) kayıt satırında ikinci bir
      Planla yok. Ayraç bağlantıyla aynı kapta (#kayit-planla-k): plan kuyruğa izin vermiyorsa (C5-2) ikisi birlikte gizlenir */
   if(cfg&&typeof cfg.taslakId==='function'&&cfg.kayitPlanla!==false){var pk=el('span');pk.id='kayit-planla-k';pk.hidden=true;var pl=el('a',null,T('Planla','Schedule'));pl.id='kayit-planla';pl.setAttribute('aria-label',T('Seçili taslağı yayın kuyruğunda planla','Schedule the selected draft in the publishing queue'));
-    pk.appendChild(d.createTextNode(' · '));pk.appendChild(pl);kb.appendChild(pk)}
+    pk.appendChild(d.createTextNode('\u00a0· '));pk.appendChild(pl);kb.appendChild(pk)}
   /* ayraç bağlantıyla aynı kapta: gizliyken boş " · " kalmaz */
   var vk=el('span');vk.id='kayit-avpt';vk.hidden=true;var v=el('a',null,T('Videoya çevir','Turn into video'));v.setAttribute('aria-label',T('Seçili taslağı AI Video brifine çevir','Turn the selected draft into an AI Video brief'));
-  vk.appendChild(d.createTextNode(' · '));vk.appendChild(v);kb.appendChild(vk);
+  vk.appendChild(d.createTextNode('\u00a0· '));vk.appendChild(v);kb.appendChild(vk);
   if(cfg&&typeof cfg.taslakId==='function')planlaYaz(cfg.taslakId(r.draft_ids,!!tek));else avptYaz(r.draft_ids[0]);
   kayitHataYaz()}
 /* gkux14: Geçmiş'teki silinme anı = kayıt anı + 3 gün (sunucu DRAFT_KEEP_DAYS, SON_GUN). "27 Aralık 14:05’e" (EN "27 December, 14:05"); yerel saat
@@ -593,8 +593,13 @@ function silinmeAn(ts,simdi){var an=Number(ts)+SON_GUN;if(!isFinite(an)||an<=(si
    408 ve 429'da "Tekrar dene" aynı kaydı yeniden gönderir. Satır kit ck-uyari--uyari olur (Video başlık şeridinde kendi .not-uyari'si),
    kod yalnız ck-durum__kod'da. Satır canlı bölge değil: duyuru durum() ile bir kez (üretimde "hazır" duyurusuna eklenir). */
 function kayitBekleniyor(r){return !!(r&&Array.isArray(r.drafts)&&r.drafts.length&&!ORNEK_KIP&&$('#kayit-not')&&oturumJeton())}
-function kayitHataMetin(h){return h.tur==='medya'?T('Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','Your latest edit couldn’t be saved to History; it’s kept in this browser.')
-  :sonAcik()?T('Bu taslak Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','This draft couldn’t be saved to History; it’s kept in this browser.'):T('Bu taslak Geçmiş’e kaydedilemedi.','This draft couldn’t be saved to History.')}
+/* inceleme: üç taslaklı sayfalarda (LinkedIn, IG, Reels) çoğul; medya 401 = oturum kapanmış (giriş bağlantısı), 404 = taslak Geçmiş'te yok */
+function kayitHataMetin(h){var y=sonAcik();
+  if(h.tur==='medya')return h.oturum?T('Oturumun kapanmış; son düzenlemeni Geçmiş’e kaydetmek için yeniden giriş yap. Şimdilik bu tarayıcıda duruyor.','Your session has ended; sign in again to save your latest edit to History. For now it’s kept in this browser.')
+    :h.kod==='404'?T('Bu taslak artık Geçmiş’te yok, saklama süresi dolmuş olabilir. Son düzenlemen bu tarayıcıda duruyor.','This draft is no longer in History; its storage time may have ended. Your latest edit is kept in this browser.')
+    :T('Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','Your latest edit couldn’t be saved to History; it’s kept in this browser.');
+  if(h.n>1)return y?T('Bu taslaklar Geçmiş’e kaydedilemedi; bu tarayıcıda duruyorlar.','These drafts couldn’t be saved to History; they’re kept in this browser.'):T('Bu taslaklar Geçmiş’e kaydedilemedi.','These drafts couldn’t be saved to History.');
+  return y?T('Bu taslak Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','This draft couldn’t be saved to History; it’s kept in this browser.'):T('Bu taslak Geçmiş’e kaydedilemedi.','This draft couldn’t be saved to History.')}
 function kayitHataEk(){var h=D.kayitHata;return h&&h.tur==='kayit'?' '+kayitHataMetin(h):''}
 function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),sm=$('#son-not-m'),kh=$('#kayit-hata');
   if(!h){if(kh&&kh.parentNode)kh.parentNode.removeChild(kh);if(kb)kb.hidden=false;if(sm)sm.hidden=false;
@@ -603,15 +608,21 @@ function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),s
   if(!kh){kh=el('span','ck-uyari__govde');kh.id='kayit-hata';p.insertBefore(kh,kb?kb.nextSibling:sm?sm.nextSibling:p.firstChild)}
   kh.textContent='';kh.appendChild(el('span','ck-uyari__metin',kayitHataMetin(h)));
   if(h.kod)kh.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+h.kod));
-  if(h.tekrar){var e=el('span','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';b.id='kayit-tekrar';
-    if(h.bekle){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}b.addEventListener('click',kayitTekrar);e.appendChild(b);kh.appendChild(e)}
+  /* eylemler: Tekrar dene (geçici hata), Giriş yap (401), Geçmişi aç (medya hatasında taslak Geçmiş'te durur; bilgi parçası gizliyken bağlantı kaybolmaz; 404'te yok) */
+  var e=el('span','ck-uyari__eylem');
+  if(h.tekrar){var b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';b.id='kayit-tekrar';
+    if(h.bekle){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}b.addEventListener('click',kayitTekrar);e.appendChild(b)}
+  if(h.tur==='medya'&&h.oturum){var g=el('a',null,T('Giriş yap','Sign in'));g.href=hesapYol(false);e.appendChild(g)}
+  else if(h.tur==='medya'&&h.kod!=='404'){var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';e.appendChild(a)}
+  if(e.firstChild)kh.appendChild(e);
   if(kb)kb.hidden=true;if(sm)sm.hidden=true;
   p.className=/(^| )not( |$)/.test(satirSinif)?satirSinif+' not-uyari':'son-not ck-uyari ck-uyari--uyari'}
 var hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};
 /* medya kaydı sonucu (yalnız en son istek, sayfa açıkken; id satırdaki taslaklardan biriyse) */
 function medyaHata(id,no,kalici,kod,tekrar,m){if(kalici||medyaS[id]!==no||!D.kayitIds||D.kayitIds.indexOf(id)<0)return;
   var o=D.kayitHata,once=!!(o&&o.tur==='medya'&&o.id===id),bek=once&&o.bekle;
-  D.kayitHata={tur:'medya',id:id,kod:kod,tekrar:!!tekrar,m:m};koruK($('#son-not'),kayitHataYaz);if(!once||bek)durum(kayitHataMetin(D.kayitHata))}
+  var oturum=kod==='401';if(oturum)oturumSina();
+  D.kayitHata={tur:'medya',id:id,kod:kod,tekrar:!!tekrar,oturum:oturum,m:m};koruK($('#son-not'),kayitHataYaz);if(!once||bek)durum(kayitHataMetin(D.kayitHata))}
 function medyaTamam(id,no){var o=D.kayitHata;if(medyaS[id]!==no||!o||o.tur!=='medya'||o.id!==id)return;
   var kh=$('#kayit-hata'),ic=!!(kh&&kh.contains(d.activeElement));D.kayitHata=null;kayitHataYaz();
   if(ic){var a=$('#kayit-bilgi a'),O=window.ckOdak;if(O&&O.odakVer)O.odakVer([a,$('#sonuc-baslik')]);else if(a)a.focus()}

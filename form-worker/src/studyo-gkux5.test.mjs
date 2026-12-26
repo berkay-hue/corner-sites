@@ -341,7 +341,7 @@ test("DG-A6-1: girişliyken global ve kapasite duvarında bekleme listesi gizli;
   for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes('<section class="cikis sheet" id="bekleme" aria-labelledby="c-bekle">'), p);
 });
 
-test("?v: studyo-kabuk.js f43 her stüdyo HTML'sinde (20), studyo.css f39 (53); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f44 her stüdyo HTML'sinde (20), studyo.css f40 (53); eski sürüm yok", () => {
   const say = { kabuk: 0, css: 0 };
   const gez = (dir, rel = "") => {
     for (const ad of readdirSync(new URL(dir, S))) {
@@ -349,8 +349,8 @@ test("?v: studyo-kabuk.js f43 her stüdyo HTML'sinde (20), studyo.css f39 (53); 
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f43", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f39", p); say.css++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f44", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f40", p); say.css++; }
     }
   };
   gez("");
