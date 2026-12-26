@@ -152,7 +152,8 @@
 .kr-yazi .sayac{opacity:0}
 .kr-yazi:focus-within .sayac,.kr-yazi .sayac.kr-sayac-uzun{opacity:1}
 /* gkux13 (O9 yumuşak sınır): öneri aşılınca hata kırmızısı değil uyarı tonu; kalınlık rengi görmeyen için de ayırır. Altında ne olacağını söyleyen kısa metin
-   (studyo-kurgu.js uzunNot). Yüksek karşıtlıkta renk sistemden gelir, metin ve kalınlık kalır. */
+   (studyo-kurgu.js uzunNot). Yüksek karşıtlıkta renk sistemden gelir, metin ve kalınlık kalır. Renk bilerek kit belirteci --ck-warn; kabuktaki
+   .sayac.sayac-yakin (studyo.css, eski --warn takma adı) ile bugün aynı değer, kabuk tarafı ayrı fazda kit belirtecine geçer. */
 .kr-yazi .sayac.kr-sayac-uzun{color:var(--ck-warn);font-weight:var(--w-600)}
 .kr-yazi-not{margin:0;font:var(--f-ipucu);color:var(--ck-warn)}
 .kr-ack{min-height:var(--s-px150)}

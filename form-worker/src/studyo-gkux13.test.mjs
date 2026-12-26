@@ -119,6 +119,13 @@ test("b4) KC: uyarı sayacı --ck-warn + kalın (renk görmeyen için de ayrış
   assert.ok(MS.includes("--ck-warn: #b93d0b;") && MS.includes("--ck-warn: #ff8a4c;"));
 });
 
+test("b5) O9 sayım UTF-16 .length: 40 emoji = 80 / 70 uyarı (maxLength 160 ile aynı ölçü)", () => {
+  const a = alan({ deger: "" });
+  a.ta.yaz("\u{1F600}".repeat(40));
+  assert.equal(durum(a).sayac, "80 / 70");
+  assert.equal(durum(a).uzun, true);
+});
+
 /* ---------- c) tek duyuru ---------- */
 test("c1) eşik aşıldığı an S.durum bir kez: 71, 72, 73 tek duyuru; altına inip yeniden aşınca bir kez daha; kısalırken duyuru yok", () => {
   const a = alan({ deger: "x".repeat(70) });
@@ -150,7 +157,8 @@ test("e1) sınır değerleri, sayım ve açıklama sayacı aynı; *vurgu* sözdi
   assert.ok(KU.includes("UZ_MET=70,UZ_ALT=120,UZ_ACK=2200;"));
   assert.ok(KU.includes("function sayacYaz(ta,say,max){var n=Array.from(ta.value).length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}"), "açıklama (2200 sert sınır) hata tonunda kalır");
   assert.ok(KU.includes("ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);"));
-  assert.ok(fn("function oneriSayac(").includes("var n=Array.from(ta.value).length"), "sayım aynı yöntem");
+  assert.ok(fn("function oneriSayac(").includes("var n=ta.value.length,"), "sayım O9: UTF-16 .length (maxLength ile aynı ölçü)");
+  assert.ok(!fn("function oneriSayac(").includes("Array.from"), "O9: Array.from kullanılmaz");
   assert.ok(fn("function yaziAlani(").includes("R.kareler[i].setAttribute('aria-label',tekil(i)+(ta.value?': '+ta.value.replace(/\\*/g,'').slice(0,60):''));"));
   assert.equal((KU.match(/sayac-uyari/g) || []).length, 1, "sayac-uyari yalnız açıklama sayacında");
 });
@@ -168,12 +176,12 @@ test("f1) karusel kipinde Görselli/Görselsiz notu ve duyurusu 'slayt' der (Vid
 });
 
 /* ---------- g) ?v ---------- */
-test("g1) ?v: studyo-kurgu.js f36 + studyo-kurgu.css f12 yalnız Görsel + Video (TR + EN); eski f35 / f11 yok", () => {
+test("g1) ?v: studyo-kurgu.js f37 + studyo-kurgu.css f13 yalnız Görsel + Video (TR + EN); eski f35 / f36 / f11 / f12 yok", () => {
   const yukleyen = [];
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f36"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f12"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f37"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f13"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });

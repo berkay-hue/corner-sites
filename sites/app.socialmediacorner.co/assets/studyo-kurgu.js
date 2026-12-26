@@ -999,14 +999,14 @@ function sayacYaz(ta,say,max){var n=Array.from(ta.value).length;say.textContent=
    alır, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
    orana göre değişir ("küçülebilir"); alt satır o boyda da sığmazsa sonu "…" ile kesilir. Ekran metni 160 karakter içinde kesilmiyor (beş şablon × üç oran ölçüldü).
    Not canlı bölge değil: eşik aşıldığı an S.durum ile bir kez duyurulur (duyur yalnız yazarken), alan notu aria-describedby ile okur.
-   Sayım, sınır değerleri ve maxLength aynı. */
+   Sayım O9: UTF-16 .length, maxLength ile aynı ölçü (emoji 2 sayılır; sayaç 160'ta durmayı açıklar). Sınır değerleri ve maxLength aynı. */
 function uzunNot(tur){
   if(tur==='a')return VID?T('Biraz uzun; sahnede yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller in the scene and is cut off with “…” if it still doesn’t fit.')
     :T('Biraz uzun; slaytta yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller on the slide and is cut off with “…” if it still doesn’t fit.');
   return VID?T('Biraz uzun; sahnede yazı küçülebilir.','A bit long; the text may get smaller in the scene.'):T('Biraz uzun; slaytta yazı küçülebilir.','A bit long; the text may get smaller on the slide.');
 }
 function oneriSayac(ta,say,not,max,etiket,duyur){
-  var n=Array.from(ta.value).length,uzun=n>max,once=!not.hidden;
+  var n=ta.value.length,uzun=n>max,once=!not.hidden;
   say.textContent=n+' / '+max;say.classList.toggle('kr-sayac-uzun',uzun);
   if(uzun===once)return;
   not.hidden=!uzun;dby(ta,not.id,uzun);
