@@ -263,17 +263,19 @@ test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 28'ini gönder
 });
 
 // ---- 4. Senkron: cron17'de saatlik turda yeniden çalıştı (turda 1 hesap); cron17c'de */5 dalının senkron turuna taşındı ----
-test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira); */5 dalında yalnız UTC dakika 40 turunda, turda en çok SYNC_TUR (1) hesap", async () => {
+test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira); */5 dalında yalnız UTC dakika 40 ve 50 turlarında, turda en çok SYNC_TUR (1) hesap", async () => {
   const { SYNC_D1 } = await import("./oauth.js");
   assert.equal(C.SYNC_TUR, 1);
-  assert.equal(C.SENKRON_DK, 40);
-  // senkron turu saatte tek */5 tiki; saatlik tur (17) ve geçici temizlik turları (5, 15, …, 55) ile çakışmaz
+  assert.deepEqual(C.SENKRON_DKLAR, [40, 50]);
+  // senkron turu saatte iki */5 tiki (inceleme 5: biri atlanırsa öbürü); saatlik tur (17) ve geçici temizlik turları (5, 15, …, 55) ile çakışmaz
   const { geciciTuru } = await import("./aivideo-pro-gecici.js");
   const dk = Array.from({ length: 12 }, (_, i) => i * 5).filter(m => C.senkronTuru(Date.UTC(2026, 11, 28, 3, m)));
-  assert.deepEqual(dk, [40]);
-  assert.equal(geciciTuru(Date.UTC(2026, 11, 28, 3, 40)), false);
+  assert.deepEqual(dk, [40, 50]);
+  for (const m of dk) assert.equal(geciciTuru(Date.UTC(2026, 11, 28, 3, m)), false, `dakika ${m} geçici temizlik turu değil`);
   assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 44, 59)), true);
   assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 45)), false);
+  assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 54, 59)), true);
+  assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 55)), false);
   assert.equal(typeof C.senkronTuru(undefined), "boolean");
   const kur = () => {
     const db = tamDb();
@@ -312,20 +314,20 @@ test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira);
   } finally { globalThis.fetch = f; }
   const src = read("./index.js");
   const yayin = src.slice(src.indexOf("if (event?.cron === PUBLISH_CRON)"), src.indexOf("return;\n    }"));
-  assert.match(yayin, /if \(senkronTuru\(event\.scheduledTime\) && used\.sub === 0 && metricsEnabled\(env\)\) \{/);
-  assert.match(yayin, /await syncDue\(env, fx\.f, \{ budget: Math\.max\(0, Math\.min\(40, 50 - used\.sub\)\), d1: Math\.max\(0, 50 - used\.d1\), max: SYNC_TUR \}\)/);
-  assert.ok(yayin.indexOf("await syncDue(") > yayin.indexOf("publishTick(env)") && yayin.indexOf("await syncDue(") < yayin.indexOf("cmsTick(env"), "yayından sonra, cms'ten önce (payı cms'ten düşer)");
+  assert.match(yayin, /if \(senkronTuru\(event\.scheduledTime\) && used\.sub === 0 && cmsBosta\(co, cf\.n\) && metricsEnabled\(env\)\) \{/);
+  assert.match(yayin, /await syncDue\(env, fx\.f, \{ budget: Math\.min\(40, cb\.sub\), d1: cb\.d1, max: SYNC_TUR \}\)/);
+  assert.ok(yayin.indexOf("await syncDue(") > yayin.indexOf("cmsTick(env"), "inceleme 2: blog tikinden sonra (blog önce, senkron kalan payla)");
   assert.ok(!src.slice(src.indexOf("    const saat = cronSaat(event?.scheduledTime);")).includes("syncDue("), "saatlik dalda senkron yok");
   assert.ok(!/\bradarPay\b/.test(src) && !/import \{[^}]*\bRD_ALT\b/.test(src), "radar payı kalktı (senkron ayrı turda)");
 });
 
-test("cron17c senkron turu bütçesi: yayın kuyruğu bu turda dış istek yaptıysa ya da hata verdiyse senkron sonraki saate kalır; harcadığı cmsTick payından düşer", async () => {
+test("cron17c senkron turu bütçesi: yayın kuyruğu bu turda dış istek yaptıysa ya da hata verdiyse senkron sıradaki senkron tikine kalır; blog tiki önce koşar, senkron kalan payı alır", async () => {
   const P = await import("./publish.js");
   const src = read("./index.js");
   // publishTick hata → used = { sub: 50, d1: 50 } (eski kural) → used.sub === 0 değil, senkron atlanır
   assert.match(src, /let used = \{ sub: 50, d1: 50 \};/);
-  assert.match(src, /used\.sub \+= Math\.max\(s\.sub \|\| 0, fx\.n\); used\.d1 \+= s\.d1 \|\| 0;/);
-  assert.match(src, /try \{ await cmsTick\(env, fetch, \{ d1: Math\.max\(0, 50 - used\.d1\), sub: Math\.max\(0, 50 - used\.sub\) \}\); \}/);
+  // inceleme 2: cmsTick kalan payı yerinde düşülen bütçe nesnesiyle alır; senkron ondan sonra, cb'de kalanla
+  assert.match(src, /const cb = \{ d1: Math\.max\(0, 50 - used\.d1\), sub: Math\.max\(0, 50 - used\.sub\) \};\n      const cf = sayanFetch\(fetch\);\n      let co = null;\n      try \{ co = await cmsTick\(env, cf\.f, \{ butce: cb \}\); \}/);
   assert.equal(P.PUBLISH_CRON, "*/5 * * * *");
   // yayın bayrağı açık ama kuyruk boş → publishTick 0 alt istek → senkron koşar (vade sorgusu)
   const db = tamDb(); hesap(db, 1, "tiktok");
@@ -335,6 +337,53 @@ test("cron17c senkron turu bütçesi: yayın kuyruğu bu turda dış istek yapt�
   try { await kos5({ ...SENKRON_ENV, PUBLISH_ENABLED: "1", PUBLISH_SITES: SMC, PUBLISH_PLATFORMS: "instagram", PUBLISH_PER_RUN: "3", DB: d1(db, c) }, 40); }
   finally { globalThis.fetch = f; }
   assert.equal(c.sql.filter(x => x.startsWith(KIRA)).length, 1, "boş kuyrukta senkron koştu");
+});
+
+test("cron17c inceleme 2: blog tiki dışarı iş yaptıysa (gönderim, yeniden denenecek hata dahil; e-posta) senkron o tik koşmaz; boşta blog tikinden sonra kalan pay Instagram/YouTube senkronuna yeter", async () => {
+  const { cmsTick } = await import("./cms.js");
+  // cmsBosta: dönüş yok (hata) → koşmuş; gerçek alt istek ya da e-posta/gönderim/üretim sayacı → koşmuş; yalnız D1 işi (stale, zamanlama) → boşta
+  assert.equal(C.cmsBosta(null), false);
+  assert.equal(C.cmsBosta({}), true);
+  assert.equal(C.cmsBosta({ stale: 2, scheduled: 1, quota: 1, cancelled: 1 }), true);
+  for (const k of ["pushed", "push_failed", "produced", "produce_failed", "mailed", "mail_skipped"]) assert.equal(C.cmsBosta({ [k]: 1 }), false, k);
+  assert.equal(C.cmsBosta({}, 1), false, "sayaçsız gerçek istek (yeniden denenecek gönderim hatası)");
+  // boşta blog tiki (CMS + üretim açık, iş yok): muhasebe payı düşülür, kalan senkrona yeter (YouTube COST 35 en büyüğü, D1 1 + 10)
+  const GEN = { CMS_ENABLED: "1", GEN_ENABLED: "1", ANTHROPIC_API_KEY: "x", GEN_SALT: "x", TURNSTILE_SECRET: "x" };
+  const cb = { d1: 50, sub: 50 };
+  const c0 = { cagri: 0, ifade: 0, sql: [] };
+  const out = await cmsTick({ ...GEN, DB: d1(tamDb(), c0) }, async () => { throw new Error("ağ yok"); }, { butce: cb, log: () => {}, now: () => Date.UTC(2026, 11, 28, 10, 40) });
+  assert.equal(C.cmsBosta(out), true);
+  assert.ok(cb.sub >= 35 && cb.d1 >= 11, `kalan ${JSON.stringify(cb)}`);
+  assert.ok(c0.ifade <= 50 - cb.d1, "gerçek D1 ≤ muhasebe");
+  // butce verilmezse eski davranış (d1/sub sayıları)
+  const out2 = await cmsTick({ ...GEN, DB: d1(tamDb()) }, async () => { throw new Error("ağ yok"); }, { d1: 50, sub: 50, log: () => {} });
+  assert.deepEqual(out2, out);
+  // uçtan uca dakika 40: boşta blog + vadeli YouTube → senkron kiralar
+  const f = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("{}", { status: 500 });
+    let db = tamDb(); hesap(db, 3, "youtube");
+    let c = { cagri: 0, ifade: 0, sql: [] };
+    await kos5({ ...SENKRON_ENV, ...GEN, DB: d1(db, c) }, 40);
+    assert.ok(c.sql.some(x => x.startsWith("SELECT EXISTS (SELECT 1 FROM cms_posts")), "blog tiki koştu (boşta yoklaması)");
+    assert.equal(c.sql.filter(x => x.startsWith(KIRA)).length, 1, "boşta blogdan sonra YouTube kiralandı");
+    assert.ok(c.ifade <= 50, `${c.ifade} D1`);
+    // blog gönderimi dışarı istek yaptı (sağlayıcı 500 → yeniden denenecek hata, sayaç artmaz): senkron yok, hesap vadeli kalır
+    db = tamDb(); hesap(db, 3, "youtube");
+    const { encrypt } = await import("./oauth.js");
+    const kutu = await encrypt({ OAUTH_TOKEN_KEY: SENKRON_ENV.OAUTH_TOKEN_KEY }, JSON.stringify({ app_password: "p" }));
+    const site = Number(db.prepare("INSERT INTO cms_sites (user_id, site, platform, base_url, config, secret_box, state) VALUES (1, ?, 'wordpress', 'https://blog.ornek.test', ?, ?, 'aktif')").run(SMC, JSON.stringify({ api_root: "https://blog.ornek.test/wp-json/", username: "u" }), kutu).lastInsertRowid);
+    db.prepare("INSERT INTO cms_posts (cms_site_id, user_id, slot, state, title, markdown) VALUES (?, 1, 'x', 'hazir', 'T', 'gövde')").run(site);
+    let istek = 0;
+    globalThis.fetch = async () => { istek++; return new Response("{}", { status: 500 }); };
+    c = { cagri: 0, ifade: 0, sql: [] };
+    const log = await kos5({ ...SENKRON_ENV, ...GEN, DB: d1(db, c) }, 40);
+    assert.ok(c.sql.some(x => x.startsWith("UPDATE cms_posts SET state = 'gonderiliyor'")), "gönderim denendi");
+    assert.ok(!senkronVar(c), `blog dışarı iş yaptı → senkron sıradaki tike (${istek} istek) ` + log.join(" | "));
+    assert.ok(!log.some(x => x.startsWith("senkron ")));
+    assert.ok(istek > 0, "gönderim sağlayıcıya gitti");
+    assert.equal(db.prepare("SELECT state FROM cms_posts").get().state, "hazir", "yeniden denenecek hata: sayaç artmadı, yalnız sayanFetch yakaladı");
+  } finally { globalThis.fetch = f; }
 });
 
 // ---- 5. index.js saatlik dalı ve yorum düzeltmesi ----
@@ -657,6 +706,8 @@ test("cron17b inceleme 1: yoklamanın radar biti ⇔ radarTick seçimi boş değ
 
 // ---- 9. cron17c gözlem satırı: biçim sabit, kişisel veri yok, log izleyicinin hata desenine takılmaz, boş turda yazılmaz ----
 // ~/.smc-log/suz.py HATA_ONEK (26.12) ve seviye öneki kuralı: satır "log " + mesaj olarak bu desenle sınanır; eşleşen satır hata sayılır
+// ~/.smc-log/suz.py (repo dışı log izleyici) HATA_ONEK'in 26.12.2026 kopyası (satır 7) ve log süzgeci (satır 34: error/warn ile başlayan ya da
+// HATA_ONEK'e uyan satır hata sayılır). suz.py değişirse bu kopya ELLE güncellenmeli; test kendiliğinden fark etmez
 const HATA_ONEK = /"olay"\s*:\s*"hata"|iade|cleanup|retention|publish|^cms|avpro gecici|odeme cron|radar|hata|error|fail|exception/i;
 const izleyiciHata = satir => ["error", "warn"].some(x => `log ${satir}`.startsWith(x)) || HATA_ONEK.test(`log ${satir}`);
 const SATIR_BICIM = /^saatlik f[012] tb=(ok|tek) y=o[01?]r[01?]( (tm|ep|vr|gc|od|rk|pr):\d+ms\/\d+i\/\d+d)+ t=\d+ms\/\d+i\/\d+d$/;
@@ -683,6 +734,16 @@ test("cron17c saatlikIz: koşan adımlar sırasıyla, toplam alt istek/D1 adıml
   b = t; t += C.IZ_ESIK_MS;
   iz3.adim("tm", b, -3, "x", false);
   assert.equal(iz3.satir(), `saatlik f1 tb=ok y=o?r? tm:${C.IZ_ESIK_MS}ms/0i/0d t=${C.IZ_ESIK_MS}ms/0i/0d`);
+  // inceleme 4: tek adım IZ_ADIM_ESIK_MS'yi aşarsa (ör. yavaş temizlik batch'i) tur 1 sn'nin altında da olsa satır yazılır; altındaysa yazılmaz
+  assert.equal(C.IZ_ADIM_ESIK_MS, 300);
+  for (const [sure, yazilir] of [[C.IZ_ADIM_ESIK_MS - 1, false], [C.IZ_ADIM_ESIK_MS, true]]) {
+    const iz4 = C.saatlikIz(2, saat);
+    b = t; t += sure;
+    iz4.adim("tm", b, 0, 20, false);
+    iz4.adim("gc", t, 1, 0, false);
+    const s4 = iz4.satir({ toplu: true, yoklama: { odeme: 0, radar: 0 } });
+    assert.equal(s4, yazilir ? `saatlik f2 tb=ok y=o0r0 tm:${sure}ms/0i/20d gc:0ms/1i/0d t=${sure}ms/1i/20d` : null, `tm ${sure} ms`);
+  }
 });
 
 test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri taşımaz (yalnız sayı ve kod), satır kurma maliyeti ≪ 0,1 ms", () => {

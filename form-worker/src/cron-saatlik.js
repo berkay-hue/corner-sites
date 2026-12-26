@@ -13,10 +13,11 @@
 //
 // cron17c (26.12 canlı 02:17 UTC turu: faz 2, CPU 21 ms, duvar 4706 ms, kayıt boş): ağır olan faz 2 temizliği değil, aynı turdaki
 // Instagram hesap senkronuydu (canlı D1: hesap 15'in ölçümü 02:17:49'da yazılmış; başarılı senkron kayıt yazmaz). Yerel workerd soğuk:
-// boş tur faz 0/1/2 = 3,2 / 3,5 / 3,4 ms; aynı tur Instagram senkronuyla 18,6 ms (22 dış istek + JSON + token çözme + gönderi yazımı).
-// Düzeltme: hesap senkronu saatlik turdan */5 dalına taşındı (index.js; saatte bir, UTC dakika SENKRON_DK turunda, yayın kuyruğu o tur
-// boştaysa); saatlik tur temizlik/e-posta/ödeme/radar ile sınırlı ve senkronun CPU'su onlarla aynı çağrıya binmez. Gözlem: kayda değer
-// bir şey olan saatlik turda tek satır (saatlikIz), senkron denenen */5 turunda tek satır (senkronSatir).
+// boş tur faz 0/1/2 = 2,45 / 2,44 / 2,19 ms; aynı tur Instagram senkronuyla 12,3 ms (22 dış istek + JSON + token çözme + gönderi yazımı;
+// canlı/yerel ≈ 1,7). Düzeltme: hesap senkronu saatlik turdan */5 dalına taşındı (index.js; saatte iki tik, UTC dakika SENKRON_DKLAR,
+// yayın kuyruğu ve blog tiki o tur dış iş yapmadıysa); saatlik tur temizlik/e-posta/ödeme/radar ile sınırlı ve senkronun CPU'su onlarla
+// aynı çağrıya binmez. Senkron turunun kendisi tek çağrıda yerelde ≈ 12 ms (canlıda ≈ 20 ms) kalır: bölmek ara durum ister (ayrı iş).
+// Gözlem: kayda değer bir şey olan saatlik turda tek satır (saatlikIz), senkron denenen */5 turunda tek satır (senkronSatir).
 //
 // Plan (UTC saat; scheduledTime'dan):
 //   her saat : bekleyen e-posta okuması (eski dalın ilk sorgusu), keepDays (3 gün taslak / blog gövdesi), aivideo_sonuc (24 saat önbellek),
@@ -42,11 +43,19 @@ import { liListe } from "./radar.js";
 
 export const SAATLIK_DONUS = 3;
 // Senkron (oauth.js syncDue) turda en çok bu kadar hesap: bir hesabın senkronu 7–35 dış istek + yanıt JSON'u (CPU); 25.12 öncesi
-// D1 payı da fiilen tek hesaba yetiyordu. cron17c: senkron turu */5 dalında saatte bir (UTC dakika SENKRON_DK..SENKRON_DK+4, yani
-// tek */5 tiki); saatlik turla (dakika 17) ve geçici temizlik turlarıyla (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz
+// D1 payı da fiilen tek hesaba yetiyordu. cron17c: senkron turu */5 dalında saatte iki tik (UTC dakika 40–44 ve 50–54); saatlik turla
+// (dakika 17) ve geçici temizlik turlarıyla (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz. İki tik (inceleme 5): biri
+// yayın/blog işi yüzünden atlanırsa öbürü koşar; ikisi de koşarsa saatte 2 hesap (her hesap günde bir kez vadeli olduğu için senkronlu,
+// yani ağır çağrı sayısı hesap sayısı kadar kalır; vadeli hesap yoksa tik yalnız 1 vade sorgusu)
 export const SYNC_TUR = 1;
-export const SENKRON_DK = 40;
-export const senkronTuru = ms => Math.floor(new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCMinutes() / 5) === SENKRON_DK / 5;
+export const SENKRON_DKLAR = Object.freeze([40, 50]);
+export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCMinutes() / 5));
+// cmsTick (cms.js) bu tur dışarı iş yaptı mı: istek = cmsTick'e verilen sayanFetch'in saydığı gerçek alt istek (gönderim sağlayıcıları ve
+// üretim/stok görseli bu fetch'ten geçer; yeniden denenecek gönderim hatası sayaç artırmaz, bu yüzden sayaç tek başına yetmez), e-posta
+// (SMTP, ayrı yol) sayaçlardan. Yaptıysa senkron o tik koşmaz (inceleme 2: ağır iki iş aynı çağrıya binmez; çağrı CPU yüzünden kesilirse
+// blog işi senkronla gitmez). Dönüş yoksa (hata) koşmuş sayılır
+const CMS_DIS = ["pushed", "push_failed", "produced", "produce_failed", "mailed", "mail_skipped"];
+export const cmsBosta = (o, istek = 0) => !!o && typeof o === "object" && !(Number(istek) > 0) && CMS_DIS.every(k => !(Number(o[k]) > 0));
 export const saatGrubu = saat => ((Math.trunc(Number(saat) || 0) % SAATLIK_DONUS) + SAATLIK_DONUS) % SAATLIK_DONUS;
 // scheduledTime → UTC saat (sayı değilse şimdiki saat)
 export const cronSaat = ms => new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCHours();
@@ -176,12 +185,16 @@ export async function saatlikTemizlik(env, saat, now = Date.now()) {
 //   (o ödeme, r rakip radarı; ? = okunamadı, adım temkinli yoldan koştu). Kodlar yalnız koşan adımlar için, koşma sırasıyla:
 //   tm temizlik batch'i, ep e-posta gönderimi, vr varlık silme, gc geçici R2 temizliği, od ödeme (odemeCron), rk rakip radarı (radarTick),
 //   pr haftalık puan raporu. Duvar süresi Date.now() farkıdır (Workers'ta saat G/Ç'de ilerler: adımın dış bekleyişini gösterir, CPU'yu
-//   değil); alt istek ve D1 sayıları adımların bütçe muhasebesidir (index.js'in 50/50 hesabında kullandığı sayılar).
+//   değil); alt istek (i) ve D1 (d) sayıları adımların bütçe muhasebesidir, gerçek istek sayısı değil (index.js'in 50/50 hesabındaki
+//   sayılar: ör. ep için i = gönderilen e-posta, vr için sabit 1). y bitleri aday SAYISI değil, var/yok (YOKLAMA_SQL EXISTS).
 // CPU (cron17c ölçümü, yerel workerd, inspector'sız): bir console.log çağrısı sıcak yalıtımda ≈ 2–3 µs, ama yalıtımın İLK console.log'u
 // ≈ 1 ms (biçimleyicinin ilk kurulumu; saatlik yol pratikte hep soğuk). Bu yüzden satır yalnız turda kayda değer bir şey olduysa yazılır:
 // temizlik batch'i ve geçici R2 listelemesi dışında bir adım koştuysa, geçici temizlik nesne sildiyse ya da birden çok sayfa listelediyse,
-// batch düştüyse ya da tur IZ_ESIK_MS'den uzun sürdüyse. Boş tur satırsızdır (eskisi gibi 0 kayıt; satır yok = boş tur).
+// batch düştüyse, tur IZ_ESIK_MS'den ya da tek adım (ör. temizlik batch'i) IZ_ADIM_ESIK_MS'den uzun sürdüyse (inceleme 4: yavaş temizlik
+// görünür olur). Boş tur satırsızdır (eskisi gibi 0 kayıt; satır yok = boş ve hızlı tur). Kalan kör nokta: duvarı kısa ama CPU'su yüksek
+// boş tur satır yazmaz (Workers'ta CPU kodun içinden okunamaz); onu tail olayının cpu alanı gösterir.
 export const IZ_ESIK_MS = 1000;
+export const IZ_ADIM_ESIK_MS = 300;
 const tamSayi = v => Math.max(0, Math.trunc(Number(v) || 0));
 const yBit = v => (v === 0 || v === 1 ? v : "?");
 export function saatlikIz(saat, simdi = () => Date.now()) {
@@ -190,10 +203,10 @@ export function saatlikIz(saat, simdi = () => Date.now()) {
   return {
     // bas: adımın başladığı an (simdi()); onemli = false yalnız her turun sabit adımları için (tm, boş gc)
     adim(kod, bas, istek = 0, ifade = 0, onemli = true) {
-      const i = tamSayi(istek), d = tamSayi(ifade);
-      adimlar.push(`${kod}:${tamSayi(simdi() - bas)}ms/${i}i/${d}d`);
+      const i = tamSayi(istek), d = tamSayi(ifade), ms = tamSayi(simdi() - bas);
+      adimlar.push(`${kod}:${ms}ms/${i}i/${d}d`);
       sr += i; d1 += d;
-      if (onemli) kayda = true;
+      if (onemli || ms >= IZ_ADIM_ESIK_MS) kayda = true;
     },
     // → satır ya da null (boş tur)
     satir({ toplu = true, yoklama = null } = {}) {

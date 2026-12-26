@@ -955,10 +955,12 @@ export async function cmsPurge(env) {
   return Number(r?.meta?.changes) || 0;
 }
 
-export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => console.log(m), now = () => Date.now(), mail = smtpSend } = {}) {
+// butce (cron17c, isteğe bağlı): { d1, sub } nesnesi verilirse d1/sub yerine o kullanılır ve yerinde düşülür; tik bitince içinde kalan pay
+// olur (index.js */5 dalı cms'ten sonra koşan senkron turuna kalanı verir). Verilmezse eskisi gibi.
+export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, butce = null, log = m => console.log(m), now = () => Date.now(), mail = smtpSend } = {}) {
   const out = { stale: 0, cancelled: 0, purged: 0, pushed: 0, push_failed: 0, scheduled: 0, quota: 0, plan_paused: 0, email_paused: 0, produced: 0, produce_failed: 0, mailed: 0, mail_skipped: 0 };
   if (env?.CMS_ENABLED !== "1" || !env.DB) return out;
-  const B = { d1, sub };
+  const B = butce || { d1, sub };
   const take = (q, s = 0) => { if (B.d1 < q || B.sub < s) return false; B.d1 -= q; B.sub -= s; return true; };
   const db = env.DB, io = cmsIo(env, f, now, log), gen = genEnabled(env);
   const T = () => sqlTime(now()), lease = () => sqlTime(now() + LEASE_MS);

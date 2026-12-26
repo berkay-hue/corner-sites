@@ -15,7 +15,7 @@ import { chatbot } from "./chatbot.js";
 import { SITES } from "./sites.js";
 // K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
 import { isVarlikGet, varlikImzaGet, varlikTemizUygula } from "./varlik.js";
-import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, senkronTuru, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
+import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, senkronTuru, cmsBosta, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
@@ -283,22 +283,28 @@ export default {
         try { const g = await geciciTemizle(env, Date.now(), 50 - used.sub >= 4 ? 2 : 1, GECICI_LISTE_SEYREK, { eskisizse: true }); used.sub += g.liste + g.sil; }
         catch (e) { used.sub += 2; console.log("avpro gecici", e?.message?.slice(0, 80)); }
       }
+      // Blog tiki (cms modülü cmsTick) kalan payla; butce nesnesi yerinde düşülür, tik bitince içinde kalan pay olur (senkron turu için)
+      const cb = { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) };
+      const cf = sayanFetch(fetch);
+      let co = null;
+      try { co = await cmsTick(env, cf.f, { butce: cb }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
       // cron17c: günlük metrik senkronu (oauth modülü syncDue, METRICS_ENABLED "1") saatlik turdan buraya taşındı. Canlı 26.12 02:17 UTC:
-      // saatlik tur 21 ms CPU / 4,7 sn duvar = aynı turdaki Instagram hesap senkronu (yerel workerd: boş saatlik tur ≈ 3,4 ms, senkronlu
-      // 18,6 ms). Saatte bir, UTC dakika 40 turunda (senkronTuru; saatlik tur dakika 17, geçici temizlik 5, 15, …, 55), yalnız yayın
-      // kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır): ağır iki iş aynı çağrıya binmez, senkron sonraki
-      // saate kalır. Turda en çok SYNC_TUR (1) hesap; bütçe eskisi gibi en çok 40 alt istek ve kalan D1, harcadığı cmsTick'in payından düşer.
-      // Vade listesini syncDue kendisi sorar (1 D1). Hesap kiraya alındıysa tek gözlem satırı (cron-saatlik.js senkronSatir).
-      if (senkronTuru(event.scheduledTime) && used.sub === 0 && metricsEnabled(env)) {
+      // saatlik tur 21 ms CPU / 4,7 sn duvar = aynı turdaki Instagram hesap senkronu (yerel workerd soğuk: boş saatlik tur ≈ 2,2–2,5 ms,
+      // senkronlu 12,3 ms). Saatte iki tik, UTC dakika 40 ve 50 (senkronTuru; saatlik tur dakika 17, geçici temizlik 5, 15, …, 55). Yalnız
+      // yayın kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır) ve blog tiki dışarı iş yapmadıysa
+      // (cmsBosta: sayanFetch'in saydığı alt istek ve e-posta sayaçları 0; hata = yaptı sayılır): ağır iki iş aynı çağrıya binmez, senkron sıradaki senkron tikine kalır (inceleme 2). Blog önce
+      // koşar, kullanıcının planlı yazısı senkron yüzünden gecikmez. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve blog
+      // tikinden kalan pay (boşta tikin muhasebesi ≈ 39 alt istek / ≈ 22 D1: Instagram 31, YouTube 35, D1 1 + 9 sığar). Vade listesini
+      // syncDue kendisi sorar (1 D1). Senkronun kendisi tek çağrıda yerelde ≈ 12 ms (canlıda ≈ 20 ms; 10 ms sınırının üstü, bilinen açık).
+      // Hesap kiraya alındıysa tek gözlem satırı (cron-saatlik.js senkronSatir).
+      if (senkronTuru(event.scheduledTime) && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
         const bas = Date.now(), fx = sayanFetch(fetch);
         let s = { sub: 0, d1: 0 };
-        try { s = (await syncDue(env, fx.f, { budget: Math.max(0, Math.min(40, 50 - used.sub)), d1: Math.max(0, 50 - used.d1), max: SYNC_TUR })) || s; }
-        catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
-        used.sub += Math.max(s.sub || 0, fx.n); used.d1 += s.d1 || 0;
+        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR })) || s; }
+        catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
         const satir = senkronSatir(s, Date.now() - bas, fx);
         if (satir) console.log(satir);
       }
-      try { await cmsTick(env, fetch, { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
       return;
     }
     // cron17 (ücretsiz plan 10 ms CPU; 25.12 canlı tail saatlik turda 17–32 ms): CPU'yu bağlama çağrısı sayısı belirliyor (canlıda çağrı
