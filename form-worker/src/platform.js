@@ -1990,7 +1990,7 @@ const importPosts = postsRoute(async c => {
 // Saatte OLDER_RATE istek (her biri platforma 30'a kadar çağrı). Dönüş: {added, more, full}; panel listeyi GET posts ile yeniler.
 const OLDER_RATE = 10;
 const OLDER_FAIL = { busy: ["busy", 409], changed: ["busy", 409], not_connected: ["not_connected", 409], full: ["posts_full", 409],
-  not_configured: ["not_configured", 409], account_changed: ["account_changed", 409] };
+  not_configured: ["not_configured", 409], account_changed: ["account_changed", 409], reauth_required: ["not_connected", 409] };
 const olderPosts = postsRoute(async c => {
   const { env, user } = c;
   need(ROLES.includes(user.role));
@@ -2013,7 +2013,8 @@ const olderPosts = postsRoute(async c => {
 // Gövde: {}. Gönderinin kendi kitlesini sağlayıcıdan tazeler (oauth.js fetchPostAudience); taze, desteklenmeyen ya da yeni
 // gönderide çağrı yapılmaz. Saatte POST_AUD_RATE istek. Dönüş: {audience, fetched, reason?}; sağlayıcı hatasında da 200 (kayıtlı kitle)
 const POST_AUD_RATE = 40;
-const POST_AUD_FAIL = { busy: "busy", changed: "busy", not_connected: "not_connected", account_changed: "not_connected", not_configured: "not_connected", no_api: "not_connected" };
+const POST_AUD_FAIL = { busy: "busy", changed: "busy", not_connected: "not_connected", account_changed: "not_connected", not_configured: "not_connected", no_api: "not_connected",
+  reauth_required: "not_connected" };
 const postAudience = postsRoute(async (c, id) => {
   const { env, user } = c;
   need(ROLES.includes(user.role));
