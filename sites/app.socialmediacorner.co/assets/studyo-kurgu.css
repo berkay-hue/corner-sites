@@ -19,15 +19,11 @@
 .kr-cerceve[aria-busy="true"] .kr-tuval{opacity:0}
 .kr-tuval:focus-visible{outline:none}
 .kr-cerceve:has(.kr-tuval:focus-visible){box-shadow:var(--odak-halka),var(--yuk-2)}
-/* kvux10 (GR-C3): büyük oynat düğmesi ortada ilk sahnenin başlığını örtüyordu (390'da "ADIMDA"). Küçük (--s9), yarı saydam ve sağ alt köşede: şablonlar
-   ilk sahne metnini güvenli alanın içine yazar, köşe güvenli alanın dışında kalır. <600'de çerçeve 1:1 ve 16:9'da alçak olduğu için düğme bir dokunma
-   hedefi boyunda ve köşeye daha yakın (bütün şablon ve oranlarda metinle kesişme 0). Etiketi ("Tekrar oynat") düğmenin solunda, çerçevenin içinde. */
-.kr-buyuk{position:absolute;right:var(--s3);bottom:var(--s3);display:grid;place-items:center;width:var(--s9);height:var(--s9);margin:0;padding:0;border:0;border-radius:50%;background:var(--renk-perde-45);color:var(--renk-beyaz);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
+.kr-buyuk{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:var(--s10);height:var(--s10);margin:calc(0px - var(--s7)) 0 0 calc(0px - var(--s7));padding:0;border:0;border-radius:50%;background:var(--renk-perde-58);color:var(--renk-beyaz);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
 .kr-buyuk .ikon{width:var(--ikon-m);height:var(--ikon-m);margin-left:var(--s-px3)}
-.kr-buyuk:hover{background:var(--renk-perde-66);transform:scale(1.05)}
+.kr-buyuk:hover{background:var(--renk-perde-74);transform:scale(1.05)}
 .kr-buyuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-@media (max-width:599.98px){.kr-buyuk{right:var(--s2);bottom:var(--s2);width:var(--dokunma);height:var(--dokunma)}}
-.kr-buyuk[data-yazi]::after{content:attr(data-yazi);position:absolute;top:50%;right:100%;transform:translateY(-50%);margin-right:var(--s2);padding:var(--s-px3) var(--s2b);border-radius:var(--r-999);background:var(--renk-perde-66);color:var(--renk-beyaz);font:var(--t-12-k);line-height:var(--ck-lh-12);white-space:nowrap;pointer-events:none}
+.kr-buyuk[data-yazi]::after{content:attr(data-yazi);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:var(--s2);padding:var(--s-px3) var(--s2b);border-radius:var(--r-999);background:var(--renk-perde-66);color:var(--renk-beyaz);font:var(--t-12-k);line-height:var(--ck-lh-12);white-space:nowrap;pointer-events:none}
 .kr-kontrol{display:flex;align-items:center;gap:var(--s3);min-width:0}
 .kr-ikon-d{width:var(--dokunma);padding:0;flex:none}
 .kr-ikon-d.btn-kucuk{width:var(--s-px36)}

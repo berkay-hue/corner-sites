@@ -1275,9 +1275,10 @@ function gorselSatir0(s,i){
 var DG=null,DG_T=0,YEREL_N=0;
 function medyaTur(s){return s.video&&s.video.hazir?'video':s.gorsel?(s.gorsel.kaynak==='varlik'?'varlik':s.gorsel.yerel?'yerel':'foto'):(s.bekleyen||s.vbekleyen)?'bekle':s.varlikYok?'silik':'yok'}
 function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğraf','Photo'):t==='yerel'?T('Kendi dosyan','Your file'):t==='varlik'?T('Kütüphanenden','From your library'):t==='silik'?kutYokMetni():t==='bekle'?T('Yükleniyor…','Loading…'):T('Görselsiz · renk','No media · colour')}
-/* kvux10 (AK-E1): görselsiz sahnenin karesi paletin gerçek zemininde (seçilen palet ya da şablonun varsayılanı); CSP uyumlu CSS değişkeni.
-   Palet ya da şablon değişince guncelle satırları yeniden kurmadan kareleri tazeler */
-function medyaRenk(sw){var p=bul(M.palettes,paletId());if(p)sw.style.setProperty('--kr-renk',p.bg)}
+/* kvux10 (AK-E1): görselsiz sahnenin karesi videodaki zeminin renginde (seçilen palet ya da şablonun varsayılanı); CSP uyumlu CSS değişkeni.
+   Kart şablonu tuvali vurgu rengiyle boyar (palet zemini yalnız ortadaki kartta), kare de vurgu renginde. Palet ya da şablon değişince guncelle
+   satırları yeniden kurmadan kareleri tazeler */
+function medyaRenk(sw){var p=bul(M.palettes,paletId());if(p)sw.style.setProperty('--kr-renk',st.t.template==='kart'?p.accent:p.bg)}
 function medyaRenkTazele(){if(VID&&R.liste)R.liste.querySelectorAll('.kr-so-medya[data-tur="yok"] .kr-medya-renk').forEach(function(sw){medyaRenk(sw)})}
 /* sahne listesinde tek satır: küçük resim (ya da renk) + tür + künye + "Medya" (pencereyi o sahnede açar) */
 function medyaSatir(s,i){

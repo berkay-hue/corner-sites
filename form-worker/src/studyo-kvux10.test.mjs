@@ -1,14 +1,15 @@
 // node --test src/studyo-kvux10.test.mjs — 26.12 Kısa video kvux10: oynatıcı ve sahne kartı görünümü (YOL kvux10). Ağ yok.
 // Değişen: studyo-kurgu.css (KC), studyo-kurgu.js (KU; medyaSatir + guncelle'de karelerin tazelenmesi), ?v (Video + Görsel, TR + EN).
-// Değişmeyen: Görsel'de kurulan öğeler (.kr-buyuk, .kr-kaydir, .kr-kayit, ses kutusu ve süre alanı yalnız VID'de kurulur), sunucu, metinler.
+// Değişmeyen: Görsel'de kurulan öğeler (.kr-kaydir, .kr-kayit, ses kutusu ve süre alanı yalnız VID'de kurulur), büyük oynat düğmesi (.kr-buyuk), sunucu, metinler.
 // (GR-C7) forced-colors: .kr-kaydir izi CanvasText (dolu kısım Highlight), tutamaç Highlight; webkit + moz ayrı kurallar.
-// (AK-E1) görselsiz sahnenin karesi (.kr-medya-renk) paletin gerçek zemininde (--kr-renk); eski gradyan yedek; .kr-varlik-yok uyarı tonu korunur.
+// (AK-E1) görselsiz sahnenin karesi (.kr-medya-renk) videodaki zeminin renginde (--kr-renk: palet bg; Kart şablonunda palet accent, çünkü Kart
+//         tuvali vurgu rengiyle boyar); eski gradyan yedek; .kr-varlik-yok uyarı tonu korunur.
 // (GR-D2) "Süre" ve "sn" gövde etiket yazısında (--t-13-k / --t-13); girdi tabular-nums kalır.
 // (GR-C8) .kr-kayit zemini --sunken, .kr-yuzde rengi --ink; çubuğun dolu kısmı amber kalır.
 // (Y3) .kr-ses-kutu accent-color --sel-mark; .kr-ses-ac ve .kr-ses-l en az bir dokunma hedefi yüksekliğinde, dikeyde ortalı.
-// (GR-C3) .kr-buyuk küçük (--s9), yarı saydam (--renk-perde-45), sağ alt köşede (--s3); <600'de --dokunma + --s2; etiketi solunda.
-//         Ölçüm: 5 şablon × 4 oran × TR/EN × markalı/markasız, 390 ve 1280'de ilk sahne metniyle kesişme 0 (ölçüm sürücüsü, PR notu).
-// ?v: studyo-kurgu.css f20, studyo-kurgu.js f48 (video.html, en/video.html, gorsel.html, en/visual.html).
+// (GR-C3) koşullu madde PR'dan çıktı: köşedeki düğme uzun ilk sahne metniyle (Altyazı/Kart 4:5, Altyazı 1:1) ve Minimal'in logosuyla kesişiyordu;
+//         .kr-buyuk ve etiketi tabandaki gibi (ortada) kalır.
+// ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (video.html, en/video.html, gorsel.html, en/visual.html).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -76,7 +77,7 @@ function satirKur(paletId, sahne, ozel = {}) {
   vm.runInNewContext([islev(KU, "bul"), islev(KU, "medyaTur"), islev(KU, "medyaAd"), islev(KU, "medyaRenk"), islev(KU, "medyaRenkTazele"), islev(KU, "medyaSatir"), "var SONUC=medyaSatir(sahne,0);"].join("\n"), Object.assign(ctx, { sahne }));
   return { satir: ctx.SONUC, PAL, ctx };
 }
-test("AK-E1 JS: görselsiz sahnenin karesi paletin gerçek zemini (Gece #0b1622, Krem #f3ede3, şablon varsayılanı); silinmiş varlık ve video karesinde değişken yok", () => {
+test("AK-E1 JS: görselsiz sahnenin karesi videodaki zemin (Gece #0b1622, Krem #f3ede3, Kart'ta accent); silinmiş varlık ve video karesinde değişken yok", () => {
   const kare = (s) => s.satir.cocuk.find((c) => c.className.includes("kr-medya-renk"));
   const g = satirKur("gece", {}); assert.equal(kare(g).props["--kr-renk"], "#0b1622"); assert.equal(g.satir.attrs["data-tur"], "yok");
   const k = satirKur("krem", {}); assert.equal(kare(k).props["--kr-renk"], "#f3ede3");
@@ -84,6 +85,10 @@ test("AK-E1 JS: görselsiz sahnenin karesi paletin gerçek zemini (Gece #0b1622,
   const s = satirKur("gece", { varlikYok: true }); assert.equal(s.satir.attrs["data-tur"], "silik"); assert.ok(kare(s).className.includes("kr-varlik-yok")); assert.equal(kare(s).props["--kr-renk"], undefined);
   const v = satirKur("gece", { video: { hazir: true, poster: "" } }); assert.equal(v.satir.attrs["data-tur"], "video"); assert.equal(kare(v).props["--kr-renk"], undefined);
   const b = satirKur("gece", { bekleyen: {} }); assert.equal(b.satir.attrs["data-tur"], "bekle"); assert.equal(kare(b).props["--kr-renk"], undefined);
+  /* Kart şablonu tuvali vurgu rengiyle boyar: kare paletin accent'i (Mercan #ff5a36, Gece #5fd3a6); öteki şablonlar bg */
+  const kM = satirKur("mercan", {}, { st: { t: { template: "kart" } } }); assert.equal(kare(kM).props["--kr-renk"], "#ff5a36");
+  const kG = satirKur("gece", {}, { st: { t: { template: "kart" } } }); assert.equal(kare(kG).props["--kr-renk"], "#5fd3a6");
+  const aG = satirKur("gece", {}, { st: { t: { template: "altyazi" } } }); assert.equal(kare(aG).props["--kr-renk"], "#0b1622");
   /* tanımsız palet (bozuk tercih): değişken yazılmaz, CSS yedeği kalır */
   const y = satirKur("yok-boyle-palet", {}); assert.equal(kare(y).props["--kr-renk"], undefined);
 });
@@ -100,7 +105,7 @@ test("AK-E1 JS: palet ya da şablon değişince guncelle kareleri satırları ye
   const kareler = [{ props: {}, style: { setProperty(k, v) { this.props[k] = v; } } }, { props: {}, style: { setProperty(k, v) { this.props[k] = v; } } }];
   for (const x of kareler) x.style.setProperty = x.style.setProperty.bind(x);
   const PAL = vm.runInNewContext("(" + MO.slice(MO.indexOf("const palettes = [") + 16, MO.indexOf("];", MO.indexOf("const palettes = [")) + 1) + ")");
-  const ctx = { M: { palettes: PAL }, VID: true, paletId: () => "krem", R: { liste: { querySelectorAll: (s) => { assert.equal(s, '.kr-so-medya[data-tur="yok"] .kr-medya-renk'); return kareler; } } } };
+  const ctx = { M: { palettes: PAL }, st: { t: { template: "kinetik" } }, VID: true, paletId: () => "krem", R: { liste: { querySelectorAll: (s) => { assert.equal(s, '.kr-so-medya[data-tur="yok"] .kr-medya-renk'); return kareler; } } } };
   vm.runInNewContext([islev(KU, "bul"), islev(KU, "medyaRenk"), tz, "medyaRenkTazele();"].join("\n"), ctx);
   assert.deepEqual(kareler.map((x) => x.props["--kr-renk"]), ["#f3ede3", "#f3ede3"]);
   /* Görsel'de (VID false) dokunmaz */
@@ -138,24 +143,16 @@ test("Y3 ses kutusu: işaret rengi --sel-mark (amber değil); satır ve etiket �
   assert.ok(KC.includes(".kr-ses-kutu:disabled{cursor:not-allowed}.kr-ses-kutu:disabled+.kr-ses-l{color:var(--ink2);cursor:not-allowed}"));
 });
 
-test("GR-C3 büyük oynat düğmesi: küçük, yarı saydam, sağ alt köşede; <600'de dokunma hedefi boyunda; etiketi solunda ve çerçevenin içinde", () => {
+test("GR-C3 (koşullu) PR'dan çıktı: büyük oynat düğmesi ve etiketi tabandaki gibi ortada; köşe/küçültme kuralı yok", () => {
   const b = kural(KC, ".kr-buyuk");
-  for (const p of ["right:var(--s3)", "bottom:var(--s3)", "width:var(--s9)", "height:var(--s9)", "margin:0", "background:var(--renk-perde-45)"]) assert.ok(b.includes(p), p);
-  assert.ok(!/left:50%|top:50%|calc\(0px - var\(--s7\)\)/.test(b), "ortalama kalktı");
-  assert.match(kural(KC, ".kr-buyuk:hover"), /background:var\(--renk-perde-66\)/);
-  const m = medya(KC, "@media (max-width:599.98px)").join("\n");
-  assert.ok(m.includes(".kr-buyuk{right:var(--s2);bottom:var(--s2);width:var(--dokunma);height:var(--dokunma)}"));
+  for (const p of ["left:50%", "top:50%", "width:var(--s10)", "height:var(--s10)", "background:var(--renk-perde-58)"]) assert.ok(b.includes(p), p);
+  assert.match(kural(KC, ".kr-buyuk:hover"), /background:var\(--renk-perde-74\)/);
   const e = kural(KC, ".kr-buyuk[data-yazi]::after");
-  for (const p of ["top:50%", "right:100%", "transform:translateY(-50%)", "margin-right:var(--s2)", "white-space:nowrap", "pointer-events:none"]) assert.ok(e.includes(p), p);
-  assert.ok(!e.includes("left:50%") && !e.includes("top:100%"));
-  /* hareket azaltıldığında büyüme yok (kural korunur) */
-  assert.ok(medya(KC, "@media (prefers-reduced-motion:reduce)").some((x) => x.includes(".kr-buyuk:hover,.kr-stok-foto:hover{transform:none}")));
-  /* varsayım: şablonlar ilk sahne metnini güvenli alanın içine yazar (Altyazı alttan S.b'ye kadar), köşe güvenli alanın dışında kalır */
-  assert.ok(MO.includes("const SAFE = { '9:16': [250, 130, 400, 100], '1:1': [96, 96, 96, 96], '4:5': [100, 96, 110, 96], '16:9': [90, 130, 90, 130] };"));
-  assert.ok(MO.includes("return { head: head, sub: sub, x: S.x, ind: ind, y0: S.b - 16 - head.height - subH };"));
+  assert.ok(e.includes("top:100%") && e.includes("left:50%") && e.includes("transform:translateX(-50%)"));
+  assert.ok(!medya(KC, "@media (max-width:599.98px)").some((x) => x.includes(".kr-buyuk")));
 });
 
-test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — oynat düğmesi, kaydırıcı, kayıt kutusu, ses kutusu ve süre alanı yalnız VID'de kurulur", () => {
+test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — kaydırıcı, kayıt kutusu, ses kutusu ve süre alanı yalnız VID'de kurulur", () => {
   assert.match(KU, /if\(VID\)\{\n {4}var b=el\('button','kr-buyuk'\)/);
   assert.match(KU, /if\(VID\)\{\n {4}var o=dugme\('btn-cizgi kr-ikon-d',null,null,T\('Oynat','Play'\)\);[^\n]*\n {4}var r=el\('input','kr-kaydir'\)/);
   const KE = oku("assets/studyo-kurgu-ek.js");
@@ -164,14 +161,14 @@ test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — oynat düğmesi,
   assert.ok(islev(KU, "gorselSatir0").startsWith("function gorselSatir0(s,i){\n  if(VID)return medyaSatir(s,i);"));
   /* değişen kurallar Görsel'e özgü değil; Görsel'in kendi stil dosyası bu sınıflara dokunmaz */
   const GC = temiz(oku("assets/studyo-gorsel.css"));
-  for (const c of [".kr-buyuk", ".kr-kaydir", ".kr-kayit", ".kr-yuzde", ".kr-ses-kutu", ".kr-ses-ac", ".kr-sn-l", ".kr-medya-renk"]) assert.ok(!GC.includes(c), c);
+  for (const c of [".kr-kaydir", ".kr-kayit", ".kr-yuzde", ".kr-ses-kutu", ".kr-ses-ac", ".kr-sn-l", ".kr-medya-renk"]) assert.ok(!GC.includes(c), c);
 });
 
-test("kvux10 ?v: studyo-kurgu.css f20, studyo-kurgu.js f48 (Video + Görsel, TR + EN); eski sürüm yok", () => {
+test("kvux10 ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (Video + Görsel, TR + EN); eski sürüm yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f20"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f48"], p);
-    assert.ok(!h.includes("studyo-kurgu.css?v=f19") && !h.includes("studyo-kurgu.js?v=f47"), p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f23"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f51"], p);
+    assert.ok(!h.includes("studyo-kurgu.css?v=f22") && !h.includes("studyo-kurgu.js?v=f50"), p);
   }
 });
