@@ -271,8 +271,10 @@ export default {
     if (event?.cron === PUBLISH_CRON) {
       // Ücretsiz plan çağrı başına 50 alt istek + 50 D1 sorgusu: publishTick'in harcadığı düşülür, kalan cmsTick'e (A14, cms modülü).
       // publishTick hata atarsa harcaması bilinmez: tam bütçe harcanmış sayılır, cmsTick o tur çalışmaz.
+      // synctik2: yk.senkron = yayın kuyruğunun boşta yoklamasındaki vadeli senkron hesabı biti (publish.js IDLE_SQL s; 0 | 1 | null/yok bilinmiyor)
       let used = { sub: 50, d1: 50 };
-      try { const r = await publishTick(env); used = { sub: r?.sub || 0, d1: r?.d1 || 0 }; } catch (e) { console.log("publish", e?.message?.slice(0, 80)); }
+      const yk = {};
+      try { const r = await publishTick(env, fetch, { yoklama: yk }); used = { sub: r?.sub || 0, d1: r?.d1 || 0 }; } catch (e) { console.log("publish", e?.message?.slice(0, 80)); }
       // vpux36 inceleme 2 (D4 ≤ 1 sa): eleştiri kuyruğunun geçici temas sayfaları burada da (tek listeleme + en çok 1 toplu silme, D1 yok);
       // yalnız en az 2 alt istek kaldıysa, harcadığı cmsTick'in payından düşer. Atlanırsa saatlik görev aynı işi yapar.
       // cron5: CPU'yu bağlama çağrısı sayısı belirlediği için (R2 listelemesi ≈ 1 D1 çağrısı) her 2. turda (geciciTuru: UTC dakika 5, 15, …,
@@ -297,7 +299,9 @@ export default {
       // sıradaki senkron tikine kalır (cron17c inceleme 2). Blog önce koşar. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve
       // blog tikinden kalan pay (parçanın en kötüsü Instagram o2 20 istek, D1 1 + 9 sığar). Vade listesini syncDue kendisi sorar (1 D1).
       // Bir parçaya kira denendiyse tek gözlem satırı (cron-saatlik.js senkronSatir, parça bilgisiyle).
-      if (senkronTuru(event.scheduledTime) && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
+      // synctik2: yayın kuyruğunun boşta yoklaması vadeli hesap yok dediyse (yk.senkron 0) senkron dalı hiç koşmaz: syncDue, vade listesi
+      // (D1 çağrısı) ve token anahtarı yok; bilinmiyorsa (yayın kapalı, satır okunamadı) bugünkü gibi syncDue kendisi sorar
+      if (senkronTuru(event.scheduledTime) && yk.senkron !== 0 && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
         const bas = Date.now(), fx = sayanFetch(fetch);
         let s = { sub: 0, d1: 0 };
         try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR, parca: SYNC_PARCA })) || s; }

@@ -47,8 +47,9 @@ export const SAATLIK_DONUS = 3;
 // dilimi ya da ölçüm, oauth.js fetchParca). cron17c: senkron tiki */5 dalında, saatlik turla (dakika 17) ve geçici temizlik turlarıyla
 // (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz. synctik: bir hesabın turu birkaç parça (Instagram ≤ 50 gönderide
 // 3 + ölçüm, TikTok 1 sayfa + ölçüm, …) olduğu için saatte 5 tik: UTC dakika 10, 20, 30, 40, 50 (dakika 0 değil: blog tikinin temizlik adımı (cmsPurge)
-// dakika 0–4'te, cms.js). Günde 120 tik; tik yayın/blog işi yüzünden atlanırsa parça sonraki tike kalır. Vadeli hesap yoksa tik yalnız
-// 1 vade sorgusu.
+// dakika 0–4'te, cms.js). Günde 120 tik; tik yayın/blog işi yüzünden atlanırsa parça sonraki tike kalır. Vadeli hesap yoksa (synctik2)
+// senkron dalı D1'e hiç gitmez: yayın kuyruğunun boşta yoklaması (publish.js IDLE_SQL s, oauth.js SENKRON_VADE_SQL) bunu zaten söyler;
+// yoklama yoksa (yayın kapalı) 1 vade sorgusu.
 export const SYNC_TUR = 1;
 export const SYNC_PARCA = 1;
 export const SENKRON_DKLAR = Object.freeze([10, 20, 30, 40, 50]);
@@ -242,10 +243,10 @@ export function sayanFetch(f = globalThis.fetch) {
 //   senkron sn:<duvar>ms/<gerçek alt istek>i/<D1 ifadesi>d/<sağlayıcı> <parça>><sonraki> s<kaydedilen>f<başarısız>c<değişti>b<meşgul>e<ertelenen>
 //   synctik: sağlayıcı syncDue'nun platform kodu (ig|tt|yt|li; yoksa ilk isteğin ana makinesinden, yoksa x); parça l<k> liste dilimi, o ölçüm
 //   (gönderiler açıkken Instagram'da o1, o2 ve k kitle; YouTube'da o kanal, v1/v2 video raporları; LinkedIn'de o toplamlar, s/s2 şirket
-//   sayfaları), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur bitti (~1 gün sonra, turun başından), x başarısız/
-//   çakıştı/meşgul/süresi dolmuş kira
+//   sayfaları; synctik2: sb/s2b sayfanın ikinci gönderi dilimi), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur
+//   bitti (~1 gün sonra, turun başından), x başarısız/çakıştı/meşgul/süresi dolmuş kira
 //   (tur baştan, ~1 ya da ~6 saat sonra); s kaydedilen parça (ara + son). Örnek: senkron sn:612ms/3i/6d/ig l1>l2 s1f0c0b0e0
-const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li)>(l\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
+const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|k|v1|v2|s2?b?|li)>(l\d{1,2}|o|o1|o2|k|v1|v2|s2?b?|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
 export function senkronSatir(s, ms, fx) {
   const k = ["failed", "changed", "busy", "deferred"].map(a => tamSayi(s?.[a]));
   const kayit = tamSayi(s?.synced) + tamSayi(s?.ara);
