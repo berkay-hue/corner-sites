@@ -41,10 +41,10 @@ function ayristir(t){
   hepsi();return B;
 }
 /* satır içi: **kalın**, *eğik* / _eğik_, `kod`, [metin](url) → {t:'a', v:metin, u:url}
-   byux3: isaretli=true (yalnız kâğıt) → [doğrulanmalı: …] / [verify: …] bağlantı kalıbından önce {t:'m', v:işaretin tam metni} olur.
+   byux3: isaretli=true (yalnız kâğıt) → [doğrulanmalı: …] (DOĞRULANMALI da) / [verify: …] bağlantı kalıbından önce {t:'m', v:işaretin tam metni} olur.
    HTML/Markdown/.md çıktısı işaretsiz çağırır: çıktılar bayt bayt eskisi gibi, işaret düz metin kalır */
 var SATIR_RE=/(\*\*|__)(.+?)\1|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)[^)]*\)|(\*|_)(?![\s*_])(.*?[^\s\\])\6/g;
-var ISARET_RE=/(\[(?:doğrulanmalı|verify):\s*[^\]]+\])|(\*\*|__)(.+?)\2|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)[^)]*\)|(\*|_)(?![\s*_])(.*?[^\s\\])\7/gi;
+var ISARET_RE=/(\[(?:doğrulanmal[ıI]|verify):\s*[^\]]+\])|(\*\*|__)(.+?)\2|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)[^)]*\)|(\*|_)(?![\s*_])(.*?[^\s\\])\7/gi;
 function satirIci(s,isaretli){
   var out=[],re=isaretli?ISARET_RE:SATIR_RE,o=isaretli?1:0,i=0,m;re.lastIndex=0;
   while((m=re.exec(s))){
@@ -61,12 +61,13 @@ function satirIci(s,isaretli){
 }
 var ETIKET={b:'strong',i:'em',c:'code'};
 /* önizleme: kalın ve (byux3) eğik iç içe çizilir; işaret eğik/kalın içinde de mark olur. Kod düz metin kalır (içindeki işaret sayılmaz) */
-function iciDom(hedef,s){
-  satirIci(s,true).forEach(function(p){
+function iciDom(hedef,s,isaretsiz){
+  satirIci(s,!isaretsiz).forEach(function(p){
     if(p.t==='x')hedef.appendChild(d.createTextNode(p.v));
-    else if(p.t==='m'){var mk=el('mark','bl-isaret',p.v);mk.tabIndex=-1;hedef.appendChild(mk)}
+    /* işaretin içi de biçimli çizilir (dışa aktarılan HTML'deki gibi), içinde yeniden işaret aranmaz */
+    else if(p.t==='m'){var mk=el('mark','bl-isaret');mk.tabIndex=-1;iciDom(mk,p.v,true);hedef.appendChild(mk)}
     else if(p.t==='a')hedef.appendChild(el('span',null,p.v));
-    else if(p.t==='b'||p.t==='i'){var b=el(ETIKET[p.t]);iciDom(b,p.v);hedef.appendChild(b)}
+    else if(p.t==='b'||p.t==='i'){var b=el(ETIKET[p.t]);iciDom(b,p.v,isaretsiz);hedef.appendChild(b)}
     else hedef.appendChild(el(ETIKET[p.t],null,p.v));
   });
 }
@@ -222,6 +223,8 @@ function rozetYaz(){
 function isaretGit(){
   var m=$('#bl-makale mark.bl-isaret');if(!m)return;
   if(m.scrollIntoView)try{m.scrollIntoView({block:'center'})}catch(e){}
+  /* halka yalnız rozetle gelince (fareyle işarete tıklamak halka çizmez); odak gidince işaret kalkar */
+  m.setAttribute('data-git','');m.addEventListener('blur',function(){m.removeAttribute('data-git')},{once:true});
   m.focus({preventScroll:true});
 }
 /* Görselsiz: blokHtml(B) ile birebir aynı dizge */

@@ -313,12 +313,15 @@ function siteAdi(si){return String(si.s.label||'').trim()||gorHost(si.s.base_url
 function isaretCumle(n){return T('Yazıda '+n+' doğrulanmalı yer var; köşeli parantezler sitende görünür.','The post has '+n+(n===1?' place':' places')+' to verify; the square brackets will show on your site.')}
 function yayinOnay(si,plan,devam){
   var ck=window.ck,n=isaretSay();
-  if(!ck||typeof ck.onayla!=='function'){devam();return}
+  /* kit yoksa ya da tarayıcıda <dialog> showModal yoksa (çok eski Safari) kit penceresi açılmaz, söz çözülmez: sormadan gönder */
+  if(!ck||typeof ck.onayla!=='function'||typeof window.HTMLDialogElement!=='function'||typeof HTMLDialogElement.prototype.showModal!=='function'){devam();return}
   var ad=siteAdi(si),m=plan
     ?T('Planladığın saatte “'+ad+'” sitesinde herkese açık olur. Yayından sonra geri almak için sitenden kaldırman gerekir.','It goes public on “'+ad+'” at the time you scheduled. Once it’s live, you’ll need to remove it from your site to undo it.')
     :T('“'+ad+'” sitesinde herkese açık olur. Geri almak için sitenden kaldırman gerekir.','It goes public on “'+ad+'”. To undo it, you’ll need to remove it from your site.');
   if(n)m+=' '+isaretCumle(n);
   soruyor=true;
+  /* kit odağı açılıştaki etkin öğeye geri verir; Safari/iOS'ta tık düğmeyi odaklamaz (odak body'de kalırdı) */
+  try{gb.focus({preventScroll:true})}catch(_f){}
   ck.onayla({baslik:plan?T('Yazı planladığın saatte sitende yayınlansın mı?','Publish the post on your site at the scheduled time?'):T('Yazı sitende hemen yayınlansın mı?','Publish the post on your site right away?'),
     metin:m,tamam:plan?T('Yayını planla','Schedule publishing'):T('Sitende yayınla','Publish on your site'),iptal:T('Vazgeç','Cancel')})
     .then(function(evet){soruyor=false;if(evet&&kart.isConnected&&!kart.hidden)devam()},function(){soruyor=false});

@@ -9,7 +9,7 @@
 //    kit yoksa eski davranış. TR + EN.
 // c) studyo-blog.css: işaret (--warn-soft, odak halkası, fc Mark/MarkText), rozet (hedef --kontrol / 44, geniş kapta satır içi), taslak notu,
 //    adres tek satır + üç nokta (taşmaz); yalnız .bl-* kapsamı.
-// d) ?v: studyo-blog.js f18, studyo-blog-yayin.js f7 (2 sayfa), studyo-blog.css f26 (4 sayfa); eski yok. Kaynak: innerHTML / satır içi stil / confirm yok.
+// d) ?v: studyo-blog.js f19, studyo-blog-yayin.js f8 (2 sayfa), studyo-blog.css f27 (4 sayfa); eski yok. Kaynak: innerHTML / satır içi stil / confirm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -175,6 +175,7 @@ test("a3) rozete tıklayınca odak ilk işarette (kaydırma kâğıtta); köprü
     let kay = null; const ilk = b.$("#bl-makale mark.bl-isaret"); ilk.scrollIntoView = (o) => { kay = o; };
     b.$("#bl-isaret-rozet").click();
     assert.equal(b.doc.activeElement, ilk); assert.equal(JSON.stringify(kay), "{\"block\":\"center\"}");
+    assert.equal(ilk.getAttribute("data-git"), "", "rozetle gelince halka işareti"); ilk.dispatchEvent({ type: "blur" }); assert.equal(ilk.getAttribute("data-git"), null, "odak gidince kalkar");
     assert.equal(b.S.blogKopru.isaret(), 3);
     b.cfg().temizle(); assert.equal(b.S.blogKopru.isaret(), 0);
   }
@@ -199,9 +200,25 @@ test("a5) Google önizlemesi adresi: tam adres title'da (dar alanda tek satır +
   assert.equal(u.getAttribute("title"), "kuzey.com › blog › musteri-kaybini-azalt");
 });
 
+test("a6) inceleme: büyük harfli işaret (DOĞRULANMALI / VERIFY) de işaretlenir; işaretin içi biçimli çizilir, içinde yeniden işaret aranmaz; çıktılar eski ayrıştırıcıyla", async () => {
+  const metin = { tr: "## A\n\nOran [DOĞRULANMALI: tarih] ve [doğrulanmalı: **yüzde** oranı] metin.", en: "## A\n\nRate [VERIFY: date] and [verify: **percent** rate] text." };
+  for (const en of [false, true]) {
+    const b = kurB({ en }); b.cfg().goster(TASLAK(en, { text: metin[en ? "en" : "tr"] }), { topic: "x" }, { geri: true });
+    const m = b.$("#bl-makale").querySelectorAll("mark");
+    assert.deepEqual(m.map((x) => x.textContent), en ? ["[VERIFY: date]", "[verify: percent rate]"] : ["[DOĞRULANMALI: tarih]", "[doğrulanmalı: yüzde oranı]"]);
+    assert.equal(m[1].querySelector("strong").textContent, en ? "percent" : "yüzde", "işaret içinde kalın, çıplak ** yok");
+    assert.equal(m[1].querySelectorAll("mark").length, 0);
+    assert.equal(b.S.blogKopru.isaret(), 2);
+    const c = await b.cikti();
+    assert.ok(!/<mark/.test(c.html));
+    assert.ok(c.html.includes(en ? "[verify: <strong>percent</strong> rate]" : "[doğrulanmalı: <strong>yüzde</strong> oranı]"), "HTML eski ayrıştırıcıyla");
+    assert.ok(c.md.includes(metin[en ? "en" : "tr"].slice(6)), "Markdown aynen");
+  }
+});
+
 /* ---------- b) studyo-blog-yayin.js ---------- */
 function yanit(status, data) { return Promise.resolve({ ok: status < 400, status, text: async () => JSON.stringify(data) }); }
-async function kurY({ en = false, isaret = 0, cevap = false, ck = true, siteler } = {}) {
+async function kurY({ en = false, isaret = 0, cevap = false, ck = true, siteler, dialog = true } = {}) {
   const doc = belge(en), el = yap(doc), b = doc.body;
   const meta = ekle(doc, b, "meta"); meta.setAttribute("name", "api-base"); meta.setAttribute("content", "https://api.test");
   const ana = ekle(doc, b, "div.bl-sayfa", [["div.bl-ana", ["div.bl-okur", "div.bl-dok"]]]).querySelector(".bl-ana");
@@ -215,7 +232,9 @@ async function kurY({ en = false, isaret = 0, cevap = false, ck = true, siteler 
   };
   const ctx = { Studyo: S, document: doc, fetch, setTimeout, clearTimeout, Promise, Date, JSON, Array, Math, String, Number, Object, RegExp, URL, encodeURIComponent, Uint8Array, crypto: globalThis.crypto };
   ctx.window = ctx; ctx.open = () => null;
-  if (ck) ctx.ck = { onayla(o) { k.onay.push(o); return new Promise((coz) => { if (cevap === "bekle") k.bekleyen.push(coz); else coz(cevap); }); } };
+  if (dialog) ctx.HTMLDialogElement = class { showModal() {} };
+  k.odak = [];
+  if (ck) ctx.ck = { onayla(o) { k.onay.push(o); k.odak.push(doc.activeElement); return new Promise((coz) => { if (cevap === "bekle") k.bekleyen.push(coz); else coz(cevap); }); } };
   vm.createContext(ctx); vm.runInContext(Y, ctx); await bekle(5);
   const kart = ana.querySelector("#bl-yayin");
   const radyo = (ad, deger) => kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
@@ -300,6 +319,14 @@ test("b5) pencere açıkken ikinci tık yeni pencere ve istek açmaz; Vazgeç so
   assert.equal(y.post().length, 1);
   const z = await kurY({ ck: false }); z.sec(z.radyo("bicim", "publish")); await z.gonder();
   assert.equal(z.post().length, 1, "kit yüklenmediyse eski davranış");
+  /* inceleme: <dialog> showModal yoksa kit penceresi açılmaz, söz çözülmezdi; sormadan gönderir, düğme kilitlenmez */
+  const w = await kurY({ dialog: false, cevap: "bekle" }); w.sec(w.radyo("bicim", "publish")); await w.gonder();
+  assert.equal(w.k.onay.length, 0); assert.equal(w.post().length, 1, "showModal yoksa eski davranış");
+});
+
+test("b7) inceleme: pencere açılmadan önce odak gönder düğmesinde (Safari/iOS'ta tık odaklamaz; kit kapanınca odağı oraya döndürür)", async () => {
+  const y = await kurY({ cevap: false }); y.sec(y.radyo("bicim", "publish")); await y.gonder();
+  assert.equal(y.k.odak[0], y.kart.querySelector(".bl-yy-gonder"));
 });
 
 test("b6) kaynak: onay yalnız publish dalında (taslak ve işaretsiz planlı sorulmaz), onayda webGonder(true) yeniden doğrular; yerel confirm yok", () => {
@@ -314,9 +341,10 @@ test("b6) kaynak: onay yalnız publish dalında (taslak ve işaretsiz planlı so
 /* ---------- c) studyo-blog.css ---------- */
 const SBy = yorumsuz(SB);
 const kural = (sec) => { const i = SBy.indexOf(sec + "{"); assert.ok(i >= 0, "kural yok: " + sec); return SBy.slice(i + sec.length + 1, SBy.indexOf("}", i)); };
-test("c1) işaret: --warn-soft zemin + --warn-on-soft metin, odak halkası her zaman; fc'de Mark/MarkText", () => {
+test("c1) işaret: --warn-soft zemin + --warn-on-soft metin, odak halkası rozetle gelince (data-git) her zaman, fareyle tıklayınca yok; fc'de Mark/MarkText", () => {
   assert.match(kural(".bl-sayfa .bl-makale mark.bl-isaret"), /background:var\(--warn-soft\);color:var\(--warn-on-soft\)/);
-  assert.equal(kural(".bl-sayfa .bl-makale mark.bl-isaret:focus"), "outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--s0)");
+  assert.equal(kural(".bl-sayfa .bl-makale mark.bl-isaret:focus"), "outline:none");
+  assert.equal(kural(".bl-sayfa .bl-makale mark.bl-isaret[data-git]:focus"), "outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--s0)");
   const i = SBy.indexOf("@media (forced-colors:active){"), fc = SBy.slice(i, SBy.indexOf("@media print", i));
   assert.ok(fc.includes(".bl-sayfa .bl-makale mark.bl-isaret{forced-color-adjust:none;background:Mark;color:MarkText}"));
   assert.ok(fc.includes(".bl-sayfa .st-sonuc-ust .bl-isaret-rozet{border-color:ButtonText;color:ButtonText}"));
@@ -341,22 +369,22 @@ test("c3) taslak notu simgeli ayrı satır; adres tek satır + üç nokta ve kar
 });
 
 /* ---------- d) ?v + kaynak ---------- */
-test("d) ?v: studyo-blog.js f18 ve studyo-blog-yayin.js f7 (TR + EN), studyo-blog.css f26 (4 sayfa); eski yok; innerHTML / satır içi stil yok", () => {
+test("d) ?v: studyo-blog.js f19 ve studyo-blog-yayin.js f8 (TR + EN), studyo-blog.css f27 (4 sayfa); eski yok; innerHTML / satır içi stil yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, bj = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-5])"|\/assets\/studyo-blog\.js\?v=f1[0-7]"|\/assets\/studyo-blog-yayin\.js\?v=f[1-6]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f26"/g) || []).length;
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f18"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f7"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-6])"|\/assets\/studyo-blog\.js\?v=f1[0-8]"|\/assets\/studyo-blog-yayin\.js\?v=f[1-7]"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f27"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f19"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f8"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f18" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f7" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f8" defer></script>'), p);
   }
   for (const s of [B, Y].map(yorumsuz)) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(/.test(s));
 });
