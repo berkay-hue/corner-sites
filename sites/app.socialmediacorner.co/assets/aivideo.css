@@ -509,6 +509,11 @@ form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not
 .av-serit .ck-sekme:hover{color:var(--ck-fg)}
 .av-serit .ck-sekme[aria-selected="true"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
 #aivideo-kok[role="tabpanel"]:focus-visible{outline-offset:var(--ck-s4);border-radius:var(--ck-r)}
+/* vpux40 (Berkay 26.12): sekme paneline Tab'la gelinmediyse (boş yere tık, programla odak; ardından ok/boşluk tuşu) büyük halka yok. Öznitelik
+   aivideo-vp-kapi.js'te; Tab / Shift+Tab ile gelince öznitelik yok, halka kit kuralıyla görünür. ≥861: şerit ana alanın tamamı kadar (AI Video
+   stüdyosu ve Viral Pro gövdesi de ana alanı doldurur: iki sekmede şeridin alt çizgisi içeriğin sağ kenarıyla hizalı); ≤860 değişmez */
+#aivideo-kok[data-odak-sessiz]:focus-visible,#avp-panel[data-odak-sessiz]:focus-visible{outline:none}
+@media (min-width:861px){.av-serit{max-width:none}}
 .av-serit-ad{font-weight:var(--ck-fw-orta)}
 .av-serit-not{font-size:var(--ck-fs-12);font-weight:var(--ck-fw-normal);color:var(--ck-mute)}
 @media (forced-colors:active){.av-serit .ck-sekme[aria-selected="true"]{border-color:Highlight;color:Highlight}}
@@ -1025,6 +1030,7 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
    Panelin dikey dolgusu aivideo-pro.css'teki .avp-panel ile aynı: Pro stili sonradan gelince bekleme bloğu 8 px aşağı kaymaz. */
 .av-isk-serit{display:none;gap:var(--ck-s24);max-width:var(--olcu);height:calc(var(--ck-s8) * 2 + var(--ck-s2) + var(--ck-lh-14) * 2 + 3px);margin-bottom:var(--g2);padding:var(--ck-s8) var(--ck-s12);border-bottom:thin solid var(--line)}
 #icerik:has(>#aivideo-kok[data-durum="bekle"]:not([hidden]),>#avp-panel:not([hidden])>[data-vp-yukle])>.av-serit[hidden]+.av-isk-serit{display:flex}
+@media (min-width:861px){.av-isk-serit{max-width:none}}   /* vpux40: iskelet şerit gerçek şeritle aynı genişlikte (≥861 ana alanın tamamı; açılışta kayma yok) */
 #avp-panel{padding-block:var(--s2)}
 /* AX17 inceleme: şerit yeri gerçek şerit gibi iki sekme (ad + not satırı yüksekliğinde iki ck-iskelet; aralık iki sekme dolgusu kadar)
    ve liste alt çizgisi; dar ekranda sekmeler gibi eşit pay */

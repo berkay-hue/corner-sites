@@ -174,10 +174,14 @@
   çağrılmış olabilir): V p41→p42 (önizleme o ana kadarki en iyi tur), VA p68→p69 (sınıfsız öğede odak dönüşü, duran turda neden + kod,
   Ayrıntılar'da tek sayım, Projeler'den açılan kartta "‹ Projeler", son hâl notu), VJ p7→p8 (rozet "İzlenebilir · kalite turu 2/3 bekliyor"),
   VC p55→p56 (durma satırı, kesik halka).
-  vpux39 (p82→p84): VA p69→p71 (sunucunun yeni kalite kodları denetim taslağında insan diliyle; yalnız metne takılan planda "Forma dön"). */
+  vpux39 (p82→p84): VA p69→p71 (sunucunun yeni kalite kodları denetim taslağında insan diliyle; yalnız metne takılan planda "Forma dön").
+  vpux40 (p84→p85; Berkay 26.12 "sağ taraf bomboş"): VC p56→p57 (geniş ekranda gövde ana alanı doldurur: form iki sütun, sonuç üç bölge,
+  bekleme ekranında geniş plan kartı). Sekme paneli odak halkası: panel (tabindex=0) yalnız Tab / Shift+Tab ile gelinince APG halkasını
+  gösterir; panelin boş yerine tıklanınca ya da programla odak verilince data-odak-sessiz (aivideo.css) — ardından ok/boşluk tuşuyla
+  kaydırınca Chrome'un açtığı büyük mavi çerçeve çıkmaz. */
 (function (w, d) {
   'use strict';
-  var V = 'p42', VC = 'p56', VA = 'p71', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p42', VC = 'p57', VA = 'p71', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -227,6 +231,17 @@
     });
   }
   function serit(acik) { var n = seritEl(); if (n) n.hidden = !acik; kokRol(); }
+  /* vpux40: iki sekme paneli (#aivideo-kok, #avp-panel) tabindex=0 taşır; boş yerine fareyle/dokunarak tıklanınca odak panele geçer ve
+     ardından bir tuş (ok, boşluk) Chrome'da :focus-visible açıp bütün paneli büyük halkayla çeviriyordu. Odak panele Tab'la gelmediyse
+     panel data-odak-sessiz alır (halka aivideo.css'te gizli); Tab / Shift+Tab ile gelince öznitelik yok, halka görünür (APG tabpanel). */
+  var tabSon = false;
+  function panelMi(t) { return !!t && typeof t.setAttribute === 'function' && (t.id === 'avp-panel' || t.id === 'aivideo-kok'); }
+  function odakGeldi(e) {
+    var t = e && e.target;
+    if (!panelMi(t)) return;
+    if (tabSon) t.removeAttribute('data-odak-sessiz'); else t.setAttribute('data-odak-sessiz', '');
+  }
+  function odakGitti(e) { var t = e && e.target; if (panelMi(t)) t.removeAttribute('data-odak-sessiz'); }
   function duyur(t) { var du = d.getElementById('durum'); if (du) du.textContent = t; }
   function adres(vp, it) {   // it: kullanıcı tıklaması geçmişe yeni kayıt yazar (Geri önceki sekmeye döner); diğerleri yerinde düzeltir
     var l = konum();
@@ -441,6 +456,11 @@
       if (ad === SEKME && hak === false) { sec('ai-video', false); return; }
       if (ad !== simdi) sec(ad, 'it');
     });
+    d.addEventListener('keydown', function (e) { tabSon = !!e && e.key === 'Tab'; }, true);   // vpux40: odak panele Tab'la mı geldi
+    d.addEventListener('pointerdown', function () { tabSon = false; }, true);
+    d.addEventListener('mousedown', function () { tabSon = false; }, true);
+    d.addEventListener('focusin', odakGeldi);
+    d.addEventListener('focusout', odakGitti);
     d.addEventListener('DOMContentLoaded', kokRol);   // kit bağlamasından sonra (kit dinleyicisi önce kuruldu)
     d.addEventListener('smc:viralpro', kokRol);   // AX19: hak-cip iskeleti kaldırınca (hata yanıtı dahil) kök rolü şeride uyar
     d.addEventListener('avp-hazir', hazirIsaret);
