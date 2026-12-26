@@ -303,11 +303,21 @@ body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup[open]{pad
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup>summary,body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>details.kr-grup>summary{min-height:44px;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 /* kvux7 (AK-G3 = GR-D1): Ses kartı öteki panel kartlarıyla (Tasarım, Marka, Gönderi açıklaması) aynı kenar, zemin, köşe ve iç boşlukta. Kart
    stili sarmalayıcıda (.kr-ses-kart: details + hızlı "Dinle"); böylece "Dinle" kartın içinde, özet satırıyla aynı hizada kalır. İçteki details
-   kendi çizgisini (.st-acilir üst kenarı) ve boşluğunu bırakır. İşaretleme studyo-kurgu-ses.js sesKartKur'da aynı */
+   kendi çizgisini (.st-acilir üst kenarı) ve boşluğunu bırakır. İşaretleme studyo-kurgu-ses.js sesKartKur'da aynı.
+   İnceleme #1–#2: açık kartta içerik "Dinle" sütununun soluna sıkışmasın (320'de 170/256 px) ve aç/kapa oku öteki kartlarla aynı
+   çizgide kalsın. Sarmalayıcı iki sütunlu ızgara: details iki sütunu da kaplar (içerik tam genişlik), hızlı "Dinle" yalnız özet satırının
+   üstünde, okun solunda durur. Sağ pay = ok kutusu (studyo.css .st-acilir>summary::after: --s0 + --s1b + --s1) + özet aralığı (--s2);
+   .st-ozet aynı genişlikte (--s-px88 + --s2) yer bırakır. Ses ayarları açıkken içerideki "Dinle (ücretsiz)" aynı işi yaptığı için
+   (dinleYaz ikisini birlikte yazar) üstteki hızlı Dinle gizlenir: çift düğme yok. Gizli kart [hidden] ile kapalı kalır */
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart{margin:0;padding:var(--s0) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart:has(>details.kr-grup[open]){padding-bottom:var(--s4)}
-body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>details.kr-grup{margin:0;padding:0;border:0;background:transparent}
-body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>.kr-ses-hizli{margin-top:0}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;--kr-dinle-yer:0px}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>details.kr-grup{grid-area:1/1/2/3;min-width:0;margin:0;padding:0;border:0;background:transparent}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>.kr-ses-hizli{grid-area:1/2/2/3;margin-top:0;min-width:var(--s-px88);margin-right:calc(var(--s0) + var(--s1b) + var(--s1) + var(--s2))}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart:has(>.kr-ses-hizli:not([hidden])){--kr-dinle-yer:calc(var(--s-px88) + var(--s2))}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart:has(>details.kr-grup[open] .kr-ses-ayar:not([hidden])){--kr-dinle-yer:0px}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart:has(>details.kr-grup[open] .kr-ses-ayar:not([hidden]))>.kr-ses-hizli{display:none}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>details.kr-grup>summary>.st-ozet{margin-right:var(--kr-dinle-yer)}
 /* Yayınla / Paylaş kartı (studyo-kurgu-yayin.js) — 09.12: açık düzenleme panelinin sonunda, alt çubuğun hemen üstünde.
    kvux7 (AK-H2 = GR-E1, Görsel gkux4 eşi): kartta sayfa amberi yok: üst kenar öteki kartlar gibi --line, rozet nötr (--sunken/--ink), gönder
    düğmesine zorla dolgu yok (sayfanın tek amberi panel.js'in seçtiği birincil, sonuçta İndir) */

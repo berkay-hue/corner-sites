@@ -11,7 +11,9 @@
 //         rozet + "Kuyruğa taslak ekle", ayrıca üst kenar); tam sayfada dolgulu amber 1 (İndir); iki kanal seçili → ikisinde ✓; forced-colors'ta
 //         seçilmemiş haplar CanvasText sınırlı; Ses kartı ile Tasarım kartı kenar/zemin/köşe/iç boşlukta fark 0, özet üstü 3/3 px, Dinle
 //         ortası özetle 0 px.
-// ?v: studyo-video.css f32 (video TR + EN).
+// İnceleme #1–#2: Ses kartı iki sütunlu ızgara; details tam genişlik (320'de açık içerik 170 → 256 px), hızlı Dinle özet satırında okun
+//         solunda (ok öteki kartlarla aynı x), ayarlar açıkken üstteki Dinle gizli (içerideki "Dinle (ücretsiz)" kalır).
+// ?v: studyo-video.css f33 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -107,11 +109,33 @@ test("AK-G3: Ses kartı Tasarım kartıyla aynı kenar, zemin, köşe ve iç bo�
   }
   assert.ok(!/display/.test(ses), "display KC'de kalır (gizli kart [hidden] ile kapanır)");
   assert.equal(kural(VC, PANEL + ">.kr-ses-kart:has(>details.kr-grup[open])"), kural(VC, PANEL + ">details.kr-grup[open]"), "açıkken alt boşluk aynı");
-  assert.equal(kural(VC, PANEL + ">.kr-ses-kart>details.kr-grup"), "margin:0;padding:0;border:0;background:transparent", "içteki details çizgisiz");
+  assert.ok(kural(VC, PANEL + ">.kr-ses-kart>details.kr-grup").endsWith("margin:0;padding:0;border:0;background:transparent"), "içteki details çizgisiz");
   assert.ok(VC.includes(PANEL + ">details.kr-grup>summary," + PANEL + ">.kr-ses-kart>details.kr-grup>summary{min-height:44px;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}"));
-  assert.equal(kural(VC, PANEL + ">.kr-ses-kart>.kr-ses-hizli"), "margin-top:0", "Dinle özet satırıyla aynı hizada");
+  assert.ok(kural(VC, PANEL + ">.kr-ses-kart>.kr-ses-hizli").includes("margin-top:0"), "Dinle özet satırıyla aynı hizada");
   // .st-acilir üst çizgisi içteki details'te olurdu (studyo.css); sarmalayıcı kenarı yerine geçer
   assert.ok(SC.includes(".st-acilir{border-top:1px solid var(--line);padding-top:var(--g2)}"));
+});
+
+test("kvux7 inceleme #1–#2: açık Ses kartında içerik tam genişlik, Dinle yalnız özet satırında okun solunda; ayarlar açıkken çift Dinle yok", () => {
+  const K = PANEL + ">.kr-ses-kart";
+  // ızgara yalnız görünür kartta: gizli kart KC'deki [hidden]{display:none} ile kapalı kalır
+  assert.ok(!VC.includes(K + "{display"), "display yalnız :not([hidden]) kuralında");
+  assert.equal(kural(VC, K + ":not([hidden])"), "display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;--kr-dinle-yer:0px");
+  assert.ok(kural(VC, K + ">details.kr-grup").startsWith("grid-area:1/1/2/3;min-width:0;"), "details iki sütunu da kaplar: açık içerik tam genişlik");
+  assert.equal(kural(VC, K + ">.kr-ses-hizli"), "grid-area:1/2/2/3;margin-top:0;min-width:var(--s-px88);margin-right:calc(var(--s0) + var(--s1b) + var(--s1) + var(--s2))");
+  // sağ pay = studyo.css'teki ok kutusu (::after genişlik --s1b, kenar payları --s0/--s1) + özet aralığı --s2
+  assert.ok(SC.includes(".st-acilir>summary{min-height:var(--s-px36);gap:var(--s2);font:var(--t-13-o)}"));
+  assert.ok(SC.includes(".st-acilir>summary::after{width:var(--s1b);height:var(--s1b);margin:0 var(--s1) 0 var(--s0);"));
+  assert.equal(kural(VC, K + ":has(>.kr-ses-hizli:not([hidden]))"), "--kr-dinle-yer:calc(var(--s-px88) + var(--s2))");
+  assert.equal(kural(VC, K + ">details.kr-grup>summary>.st-ozet"), "margin-right:var(--kr-dinle-yer)");
+  // ayarlar açıkken içerideki "Dinle (ücretsiz)" aynı işi yapar (dinleYaz ikisini birlikte yazar): üstteki gizlenir, özet payı sıfırlanır
+  const AY = K + ":has(>details.kr-grup[open] .kr-ses-ayar:not([hidden]))";
+  assert.equal(kural(VC, AY), "--kr-dinle-yer:0px");
+  assert.equal(kural(VC, AY + ">.kr-ses-hizli"), "display:none");
+  assert.ok(KS.includes("var ay=el('div','kr-ses-ayar');ay.hidden=true;ctx.R.sesAyar=ay;"));
+  assert.ok(KS.includes("ctx.R.sesAyar.hidden=!(acik&&ctx.st.ses.acik);"));
+  assert.ok(KS.includes("var dn=dugme('btn-cizgi btn-kucuk kr-ses-dinle','oynat',T('Dinle (ücretsiz)','Listen (free)')"));
+  assert.ok(/function dinleYaz\(x\)\{\n  var q=ctx\.R\.sesHizli;[\s\S]*?var b=ctx\.R\.sesDinle;/.test(KS), "dinleYaz iki düğmeyi birlikte yazar");
 });
 
 test("AK-G3: Dinle kartın içinde — işaretleme KS'de aynı (sarmalayıcı = details + hızlı Dinle), KC düzeni değişmedi", () => {
@@ -132,9 +156,9 @@ test("kvux7 kapsam: kvux5 ve kvux4 korunur; satır içi stil yok; açıklamalar 
   assert.ok(HAM.includes("kvux7 (AK-G3 = GR-D1)") && HAM.includes("kvux7 (AK-H1 = GR-E2") && HAM.includes("kvux7 (AK-H2 = GR-E1"), "açıklamalar");
 });
 
-test("kvux7 ?v: studyo-video.css f32 video TR + EN; eski sürüm yok", () => {
+test("kvux7 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of [["tr", TR], ["en", EN]]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f32">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f33">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });
