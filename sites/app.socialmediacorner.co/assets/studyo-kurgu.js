@@ -365,7 +365,9 @@ function kur(det){
   var iz=el('div','kr-izgara');kr.appendChild(iz);
   iz.appendChild(sahneKur());
   var pn=el('div','kr-panel');iz.appendChild(pn);
-  var genis=kok.getBoundingClientRect().width>=600||window.innerWidth>1023;
+  /* gkux11 (AK-A3-3): iki sayfada aynı sıra — asıl düzenleme (Sahneler / Slaytlar) her genişlikte açık başlar, Tasarım kapalı (özet satırı
+     şablon · palet), sonra Marka ve Gönderi açıklaması; Yayınla kartı panelin sonunda (studyo-kurgu-yayin.js). Oran Tasarım'da değil,
+     önizlemenin altındaki tek seçimde (O11). */
   if(VID){
     /* video: oynatıcının altında tek sütun — Sahneler (açık) → Ses kartı → Tasarım → Marka → Açıklama; dışa aktarma oynatıcıda */
     pn.appendChild(grup('sahne',T('Sahneler','Scenes'),sahnelerKur(),true));
@@ -373,12 +375,12 @@ function kur(det){
     pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),false));
     pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));
   }else{
-    /* gkux9: "Diğer indirmeler" kartı kalktı (indirme eylem satırında); Görsel kaynakları panelin başında kalır (Pexels yoksa gizli) */
-    pn.appendChild(kaynakKur());
-    pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),true));
-    /* 10.12 sadeleştirme: Slaytlar (asıl düzenleme) Marka'dan önce; Marka isteğe bağlı, kapalı başlar (özet satırı ne girildiğini söyler) */
-    pn.appendChild(grup('sahne',T('Slaytlar','Slides'),sahnelerKur(),genis));
+    pn.appendChild(grup('sahne',T('Slaytlar','Slides'),sahnelerKur(),true));
+    pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),false));
     pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));
+    /* gkux9: "Diğer indirmeler" kartı kalktı (indirme eylem satırında). gkux11: Görsel kaynakları (Pexels yoksa gizli) Gönderi açıklamasının
+       hemen önünde — ipucu "açıklamaya ekle" diyor; panelin başında asıl düzenlemeyi aşağı itmez */
+    pn.appendChild(kaynakKur());
   }
   /* 09.12: alt araç çubuğu kaldırıldı — "Açıklamayı kopyala" Gönderi açıklaması grubunda (metnin altında), "Sahne metinlerini kopyala"
      sahnelerKur() içinde "Sahne ekle" yanında; görselde (karusel) davranış aynı: araç açıklama grubuna girer */
@@ -451,6 +453,8 @@ function sahneKur(){
   bt.addEventListener('click',tamDegis);R.buyutB=bt;kn.appendChild(bt);
   sar.appendChild(kn);
   k.appendChild(eylemKur());
+  /* gkux11: oran notu oran seçiminin olduğu satırın hemen altında (Tasarım'daki oran kartları kalktı) */
+  k.appendChild(kirpNotKur());
   /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */
   if(!VID)k.appendChild(aktarKur());
 
@@ -477,6 +481,11 @@ function eylemKur(){
   se.value=st.t.aspect;se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(T('Oran: ','Aspect ratio: ')+se.value)}});
   R.oranSel=se;ok.appendChild(se);ey.appendChild(ok);
   return ey;
+}
+/* oran değişince ve kırpılan medya varsa görünür; canlı bölge değil (değişimi S.durum "Oran: …" söyler) */
+function kirpNotKur(){
+  R.kirpNot=el('p','ipucu kr-kirp-not',VID?T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'):T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos are cropped to fit. Fix any with “Swap media” if needed.'));
+  R.kirpNot.hidden=true;return R.kirpNot;
 }
 /* gkux9: "Yayınla / Paylaş" kartı açmaz, ona götürür: kart görünür alana kayar (kartın scroll-margin'i; azaltılmış harekette anında), odak kart
    başlığına (tabIndex=-1) geçer. Kart henüz kurulmadıysa (yayın modülü gelmedi) tek satır durum. */
@@ -633,8 +642,13 @@ function noktaCiz(){
     var b=el('button','kr-nokta');b.type='button';b.setAttribute('aria-label',tekil(i));
     b.addEventListener('click',function(){slaytGit(i)});R.noktalar.appendChild(b);
   });
-  R.noktalar.hidden=st.sahneler.length>12;
+  noktaGizle();
 }
+/* gkux11 (GR-A3-8): <600'de noktalar gizli — 16 px'lik hedefler yerine "‹ 1 / 7 ›" ve film şeridi kalır; 12'den fazla slaytta da gizli.
+   Genişlik değişince (döndürme, pencere) yeniden bakılır. */
+var DAR=window.matchMedia?window.matchMedia('(max-width: 599.98px)'):null;
+function noktaGizle(){if(!st||!R||!R.noktalar)return;R.noktalar.hidden=st.sahneler.length>12||!!(DAR&&DAR.matches)}
+if(DAR&&!VID){if(DAR.addEventListener)DAR.addEventListener('change',noktaGizle);else if(DAR.addListener)DAR.addListener(noktaGizle)}
 
 /* film şeridi */
 function seritKur(){koruCiz(R.serit,seritCiz)}
@@ -678,7 +692,8 @@ function grup(ad,baslik,ic,acik){
 }
 function ozetYaz(){
   if(!R.oz_tasarim)return;
-  R.oz_tasarim.textContent=adi(tplO(st.t.template))+' · '+st.t.aspect+' · '+adi(bul(M.palettes,paletId()));
+  /* gkux11: Tasarım özeti yalnız grubun içindekini söyler (şablon · palet); oran meta satırında ve seçimde */
+  R.oz_tasarim.textContent=adi(tplO(st.t.template))+' · '+adi(bul(M.palettes,paletId()));
   var mk=[];if(st.t.ad)mk.push(st.t.ad);if(marka.logo)mk.push(T('logo','logo'));if(marka.arka)mk.push(T('fotoğraf','photo'));
   R.oz_marka.textContent=mk.length?mk.join(' · '):T('ad, logo, fotoğraf','name, logo, photo');
   baslangiclar();
@@ -721,20 +736,7 @@ function tasarimKur(){
   });
   f1.appendChild(g1);ic.appendChild(f1);
 
-  var f2=alanGrubu(T('Oran','Aspect ratio'),'kr-oranlar');var g2=el('div','kr-oran-izgara');
-  var ipucu={'9:16':T('Reels · Hikâye','Reels · Story'),'1:1':T('Kare','Square'),'4:5':T('Akış','Feed'),'16:9':T('Yatay','Landscape')};
-  ['9:16','1:1','4:5','16:9'].forEach(function(a){
-    if(!M.aspects[a])return;
-    var sek=el('span','kr-oran-sekil');sek.setAttribute('aria-hidden','true');sek.style.setProperty('--kr-oran',String(oranSayi(a)));
-    var met=el('span','kr-oran-yazi');met.appendChild(el('b',null,a));met.appendChild(el('small',null,ipucu[a]));
-    var x=secim('oran',a,a===st.t.aspect,[sek,met]);
-    x.i.addEventListener('change',function(){if(!x.i.checked)return;oranSec(a);S.durum(T('Oran: ','Aspect ratio: ')+a)});
-    g2.appendChild(x.k);
-  });
-  f2.appendChild(g2);
-  R.kirpNot=el('p','ipucu kr-kirp-not',VID?T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'):T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse karttan değiştir.','Aspect ratio changed; photos are cropped to fit. Swap one from its card if needed.'));
-  R.kirpNot.hidden=true;f2.appendChild(R.kirpNot);ic.appendChild(f2);
-
+  /* gkux11 (O11): oran kartları kalktı; oran yalnız önizlemenin altındaki seçimle (eylemKur), not kirpNotKur'da */
   var f3=alanGrubu(T('Renk paleti','Colour palette'),'kr-paletler');var g3=el('div','kr-palet-izgara');R.paletRadyo=[];
   M.palettes.forEach(function(p){
     var sw=el('span','kr-renk');sw.setAttribute('aria-hidden','true');sw.style.setProperty('--p-bg',p.bg);sw.style.setProperty('--p-fg',p.fg);sw.style.setProperty('--p-ac',p.accent);
@@ -761,14 +763,13 @@ function tasarimKur(){
 function paletRadyoYaz(){var id=paletId();(R.paletRadyo||[]).forEach(function(i){i.checked=i.value===id});if(R.vurgu&&!st.t.vurgu)R.vurgu.value=(bul(M.palettes,id)||{}).accent||'#8a63f2'}
 function sifirYaz(){if(R.sifir)R.sifir.hidden=!(st.t.vurgu||st.t.paletSecildi)}
 
-/* ---- C1·7 oran seçimi: tasarım paneli ve formdaki #oran-secim çipleri aynı yoldan geçer ---- */
+/* ---- C1·7 oran seçimi: önizlemenin altındaki seçim (gkux11: Tasarım'daki kartlar kalktı) ve formdaki #oran-secim çipleri aynı yoldan geçer ---- */
 var ORANLAR=['9:16','1:1','4:5','16:9'],OC=$('#oran-secim');
 function oranSec(a){
   if(ORANLAR.indexOf(a)<0)return;
   if(st&&M&&M.aspects[a]){
     if(st.t.aspect!==a){
       st.t.aspect=a;oranYaz();if(st.oynat)st.oynat.resize();
-      var r=kok.querySelector('input[name="kr-'+MOD+'-oran"][value="'+a+'"]');if(r&&!r.checked)r.checked=true;
       guncelle({tercih:true});kirpNot();vidOranDegis();
     }
   }else{
@@ -1026,7 +1027,7 @@ function listeCiz(){
     ol.appendChild(li);
   });
   pasif(R.ekle,n>=MAXS);
-  if(R.ekle){var en='kr-'+MOD+'-dolu';nedenP(en,R.ekle,T('Listede en çok {n} öğe olabilir; yenisini eklemek için birini silin.','The list holds up to {n} items; delete one to add another.').replace('{n}',MAXS),n>=MAXS);dby(R.ekle,en,n>=MAXS)}
+  if(R.ekle){var en='kr-'+MOD+'-dolu';nedenP(en,R.ekle,T('Listede en çok {n} öğe olabilir; yenisini eklemek için birini sil.','The list holds up to {n} items; delete one to add another.').replace('{n}',MAXS),n>=MAXS);dby(R.ekle,en,n>=MAXS)}
   if(R.ekle){R.ekle.removeAttribute('title');if(n>=MAXS)R.ekle.setAttribute('data-ipucu',T('En fazla '+MAXS,'Up to '+MAXS));else R.ekle.removeAttribute('data-ipucu')}
 }
 function yaziAlani(i,tur,etiket,deger,oneri,max,satir,yaz){
@@ -1133,7 +1134,7 @@ function ilkBos(){for(var k=0;k<st.sahneler.length;k++)if(!st.sahneler[k].gorsel
 /* 25.11: deneme görseli kullanıldıysa kilit satırından sonraki görselsiz kartlarda/sahnelerde kısa not (bağlantı yalnız kilit satırında, tekrarlanmaz) */
 function kisaKilit(){
   var k=el('div','kr-so-gorsel kr-gorsel-kisa');k.appendChild(ikon('kilit'));
-  k.appendChild(el('span','ipucu',VID?T('Diğer sahnelere görsel Pro planda.','Images for other scenes on Pro.'):T('Diğer kartlara görsel Pro planda.','Images for other cards on Pro.')));
+  k.appendChild(el('span','ipucu',VID?T('Diğer sahnelere görsel Pro planda.','Images for other scenes on Pro.'):T('Diğer slaytlara görsel Pro planda.','Images for other slides on Pro.')));
   return k;
 }
 /* K3: karuselde kütüphane düğmesi + silinmiş dosya uyarısı; bayrak kapalı ve uyarı yokken satır gorselSatir0 ile aynen */
@@ -1334,7 +1335,7 @@ function gorselNesne(p,im){
   var u=p.src&&(p.src.large2x||p.src.large||p.src.medium)||'';
   return {img:im,id:p.id,photographer:String(p.photographer||''),photographer_url:p.photographer_url||'',url:p.url||PX,alt:String(p.alt||''),thumb:(p.src&&p.src.medium)||u,src:u,w:+p.width||0,h:+p.height||0};
 }
-function kartAd(n){return VID?T(n+' sahneye',n+(n===1?' scene':' scenes')):T(n+' karta',n+(n===1?' card':' cards'))}
+function kartAd(n){return VID?T(n+' sahneye',n+(n===1?' scene':' scenes')):T(n+' slayta',n+(n===1?' slide':' slides'))}
 function otoYukMetni(o){return o.tek?T('Deneme görseli ekleniyor…','Adding the trial image…'):T('Görseller ekleniyor…','Adding images…')}
 /* panelin üstündeki not; duyurular S.durum ile (not canlı bölge değil) */
 function otoNot(tur,m,ek){
@@ -1408,7 +1409,7 @@ function otoHata(o,r){
   if(k==='plan'){ek=planBag();stokYayin(true)}
   else if(k==='login_required'){ek=el('a','st-gorsel-bag',T('Giriş yap','Sign in'));ek.href=girisYol()}
   else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Hesap sayfası','Account page'));ek.href=hesapYolu()}
-  else if(k==='bos'||k==='bad_input'){tur='uyari';if(stokVar())m+=' '+(VID?T('Sahnelerde “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each scene.'):T('Kartlarda “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each card.'))}
+  else if(k==='bos'||k==='bad_input'){tur='uyari';if(stokVar())m+=' '+(VID?T('Sahnelerde “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each scene.'):T('Slaytlarda “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each slide.'))}
   /* günlük kişi limiti yarın yenilenir: Tekrar dene yok; genel yoğunlukta (scope global) var */
   else if(k!=='not_ready'&&!(k==='limit'&&r.scope!=='global'))ek=otoTekrar(o);
   otoNot(tur,m,ek);S.durum(m);
@@ -1489,7 +1490,7 @@ function otoDeneme(o){
         if(yer){s.gorsel=gorselNesne(p,im);s.oto=true}
         stokYayin(true);
         if(!otoGecerli(o))return;
-        otoTemiz(o);if(yer){guncelle();S.durum(T((VID?'İlk sahneye':'İlk karta')+' deneme görseli eklendi. ','Trial image added to the first '+(VID?'scene':'card')+'. ')+DENEME_BITTI+'.')}
+        otoTemiz(o);if(yer){guncelle();S.durum(T((VID?'İlk sahneye':'İlk slayta')+' deneme görseli eklendi. ','Trial image added to the first '+(VID?'scene':'slide')+'. ')+DENEME_BITTI+'.')}
         return;
       }
       if(!otoGecerli(o))return;

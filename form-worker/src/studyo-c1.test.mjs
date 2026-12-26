@@ -27,7 +27,7 @@ test('C1·6 büyüt: tam ekran düğmesi, F kısayolu, webkit + <dialog> yedeği
   assert.match(CSS, /dialog\.kr-buyut-dlg\{/);
 });
 
-test('C1·7 oran: formda #oran-secim (TR + en/), kurgu oranSec ile tasarım paneli eşit; 16:9 tam genişlik', () => {
+test('C1·7 oran: formda #oran-secim (TR + en/), kurgu oranSec ile önizleme altındaki seçim eşit (gkux11: Tasarım kartları yok); 16:9 tam genişlik', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
     assert.match(h, /<fieldset class="cipler" id="oran-secim">/, dil);
     for (const v of ['9:16', '1:1', '16:9']) assert.ok(h.includes(`name="kr_oran" `) && h.includes(`value="${v}"`), `${dil} ${v}`);
@@ -37,7 +37,7 @@ test('C1·7 oran: formda #oran-secim (TR + en/), kurgu oranSec ile tasarım pane
   assert.match(SAYFA.tr, /dikey ya da yatay bir video/);
   assert.match(SAYFA.en, /vertical or landscape video/);
   assert.match(KURGU, /function oranSec\(a\)/);
-  assert.match(KURGU, /oranSec\(a\);S\.durum/);
+  assert.match(KURGU, /oranSec\(se\.value\);S\.durum/);
   assert.match(KURGU, /kr-kirp-not/);
   assert.match(CSS, /\.kr-cerceve\[data-aspect="16:9"\]\{width:100%;[^}]*calc\(\(100dvh - var\(--kr-pay\)\) \* 16 \/ 9\)\)\}/);
   assert.match(CSS, /\.kr-cerceve\{--kr-oran:\.5625;--kr-pay:330px;/);
