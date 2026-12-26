@@ -334,7 +334,7 @@ test("f1) kaynak: CSP uyumu, ağ/kütüphane/sunucu yok, motor değişmedi; PNG 
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
-  const V = { "studyo-kurgu.js": ["f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
+  const V = { "studyo-kurgu.js": ["f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

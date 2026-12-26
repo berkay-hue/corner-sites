@@ -269,8 +269,8 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
-    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
+  const V = { "studyo-kabuk.js": ["f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
+    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
