@@ -1,6 +1,6 @@
 /* Stüdyo · Blog "Yayınla / Paylaş" kartı (09.12). Yalnız /blog ve /en/blog: studyo-blog.js'in köprüsünü (S.blogKopru) okur,
    yazı hazırken .bl-ana içinde .bl-dok'tan sonra kart kurar (sticky .bl-dok pointer-events:none, içine konmaz).
-   Kanallar: Web sitesi (otomatik; Blog otomatikte bağlı CMS sitesine POST /app/cms/:id/push, taslak ya da yayın, şimdi ya da planlı),
+   Kanallar: Web sitesi (otomatik; Otomatik blog’da bağlı CMS sitesine POST /app/cms/:id/push, taslak ya da yayın, şimdi ya da planlı),
    LinkedIn (hızlı paylaş: başlık + açıklama kopyalanır, paylaşım sayfası yeni sekmede açılır), Instagram görseli (/gorsel?konu=).
    GET /app/cms kart ilk görünür olduğunda ve oturum varsa bir kez okunur; hata olursa "Tekrar dene". Yardımcılar
    studyo-kurgu-yayin.js'ten kopyalanıp uyarlandı (o dosya değişmez). Satır içi stil ve innerHTML yok; dış adres LinkedIn paylaşım sayfası. */
@@ -61,8 +61,8 @@ function hataKodu(y){var k0=y&&y.data&&y.data.error;if(k0)return String(k0);if(y
 var HATA={
   plan_required:T('Web sitesine gönderim Pro planda. Planını yükselttikten sonra yeniden dene.','Sending to your website is on the Pro plan. Upgrade your plan, then try again.'),
   email_unverified:DOGRULA,
-  site_state:T('Bu site şu an gönderime hazır değil (bağlantı bekliyor ya da kaldırılmış). Blog otomatikte sitenin durumuna bak.','This site is not ready to receive posts right now (waiting for connection or removed). Check the site status in Blog autopilot.'),
-  not_found:T('Bu site bulunamadı. Kaldırılmış olabilir; Blog otomatikte kontrol et.','This site was not found. It may have been removed; check Blog autopilot.'),
+  site_state:T('Bu site şu an gönderime hazır değil (bağlantı bekliyor ya da kaldırılmış). Otomatik blog’da sitenin durumuna bak.','This site is not ready to receive posts right now (waiting for connection or removed). Check the site status in Blog autopilot.'),
+  not_found:T('Bu site bulunamadı. Kaldırılmış olabilir; Otomatik blog’da kontrol et.','This site was not found. It may have been removed; check Blog autopilot.'),
   daily_limit:T('Günlük gönderim sınırı doldu. Yarın yeniden dene.','The daily sending limit is reached. Try again tomorrow.'),
   bad_input:T('Yazı gönderilemedi: başlık ya da metin geçersiz. Yazıyı yeniden oluşturup dene.','The post could not be sent: the title or text is invalid. Create the post again and retry.'),
   at:T('Gün ve saat geçmiş ya da 30 günden uzak. Yeni bir gün ve saat seç.','The day and time is in the past or more than 30 days away. Pick a new day and time.'),
@@ -78,12 +78,12 @@ function hataMetni(kod,durum){
   return H&&H.metin&&!HATA[kod]&&durum>=500?H.metin(durum,t):t;
 }
 function bag(href,metin){var a=el('a','bl-yy-bag',metin);a.href=href;return a}
-/* Hataya göre yol bağlantısı (Pro / hesap / giriş / Blog otomatik) */
+/* Hataya göre yol bağlantısı (Pro / hesap / giriş / Otomatik blog) */
 function yolBag(kod){
   if(kod==='plan_required')return bag(PRO_BAG,T('Pro’ya geç','Upgrade to Pro'));
   if(kod==='email_unverified')return bag(HESAP,T('Hesap sayfası','Account page'));
   if(kod==='auth')return bag(GIRIS,T('Giriş yap','Sign in'));
-  if(kod==='site_state'||kod==='not_found')return bag(OTO,T('Blog otomatiği aç','Open Blog autopilot'));
+  if(kod==='site_state'||kod==='not_found')return bag(OTO,T('Otomatik blog’u aç','Open Blog autopilot'));
   return null;
 }
 function uzunluk(s){return Array.from(String(s||'')).length}
@@ -97,6 +97,8 @@ function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',
 function baslikAl(){var b=String(k.baslik()||'').replace(/\s+/g,' ').trim().slice(0,300);if(/[\ud800-\udbff]$/.test(b))b=b.slice(0,-1);return b}
 function liMetin(){var b=String(k.baslik()||'').trim(),m=String(k.meta()||'').trim();return b&&m?b+'\n\n'+m:(b||m)}
 function host(u){try{return new URL(String(u||'')).hostname}catch(_h){return ''}}
+/* sitenin dili İngilizce mi (lang yoksa sayfa dili); künye ve dil uyarısı buna göre */
+function siteEN(s){var l=s&&s.lang;return l==='en'||l==='tr'?l==='en':EN}
 
 /* ---- kart ---- */
 var on='bl-yy-';
@@ -128,6 +130,10 @@ var web=el('div','bl-yy-web');form.appendChild(web);
 var sf=el('fieldset','cipler bl-yy-site');sf.appendChild(el('legend',null,T('Site','Site')));
 var bekleP=el('p','ipucu bl-yy-yukleniyor',T('Bağlı siteler okunuyor…','Reading your connected sites…'));sf.appendChild(bekleP);
 var ss=el('div','cip-sira');sf.appendChild(ss);
+/* byux1 (E4-5): seçili sitenin dili (GET /app/cms lang) yazının dilinden (sayfa dili) farklıysa engellemeyen kit uyarısı */
+/* role=status yok: uyarı seçili sitenin radyosuna aria-describedby ile bağlanır, kalıcı bağlam olarak okunur */
+var dilUy=el('div','ck-uyari ck-uyari--uyari cipler-ara bl-yy-dil');dilUy.id=on+'dil';dilUy.hidden=true;
+var dilP=el('p','ck-uyari__metin'),dilG=el('div','ck-uyari__govde');dilG.appendChild(dilP);dilUy.appendChild(dilG);sf.appendChild(dilUy);
 var sNot=el('p','ipucu bl-yy-site-not');sNot.hidden=true;sf.appendChild(sNot);
 web.appendChild(sf);
 var bf=el('fieldset','cipler bl-yy-bicim');bf.appendChild(el('legend',null,T('Nasıl gönderilsin?','How should it be sent?')));
@@ -166,7 +172,7 @@ var webD='bekle',siteler=[],kalici=null,listeP=null,is=false,son=null,anahtar=nu
 function kanal(){return kWeb.checked?'web':kLi.checked?'linkedin':'instagram'}
 function seciliSite(){for(var i=0;i<siteler.length;i++){if(siteler[i].i.checked)return siteler[i]}return null}
 function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
-/* sonuç alanı: [metin, düğüm…] */
+/* sonuç alanı: [metin, düğüm…]; tek canlı bölge (byux1: S.durum'a ikinci kez yazılmaz); ton: ok | uyari | hata (studyo.css .not-*) */
 function ciktiYaz(parcalar,tur){
   while(cikti.firstChild)cikti.removeChild(cikti.firstChild);
   cikti.className='not bl-yy-cikti'+(tur?' not-'+tur:'');
@@ -197,7 +203,16 @@ function durumYaz(){
   var ig=c==='instagram';gb.hidden=ig;igA.hidden=!ig;
   if(ig){var b=baslikAl().slice(0,200);igA.href=GORSEL+(b?'?konu='+encodeURIComponent(b):'')}
   pasif(gb,is||(w&&!(webD==='hazir'&&seciliSite())));
-  etiketYaz();
+  etiketYaz();dilYaz();
+}
+function dilYaz(){
+  var si=seciliSite(),fark=!!(si&&webD==='hazir'&&siteEN(si.s)!==EN);
+  siteler.forEach(function(x){if(fark&&x===si)x.i.setAttribute('aria-describedby',dilUy.id);else x.i.removeAttribute('aria-describedby')});
+  if(fark===!dilUy.hidden)return;
+  while(dilP.firstChild)dilP.removeChild(dilP.firstChild);
+  dilUy.hidden=!fark;if(!fark)return;
+  dilP.appendChild(d.createTextNode(T('Bu site İngilizce, bu yazı Türkçe. İngilizce yazıyı ','This site is in Turkish, this post is in English. You can generate a Turkish post on the ')));
+  dilP.appendChild(bag(EN?'/blog':'/en/blog',T('İngilizce Blog sayfasında','Turkish Blog page')));dilP.appendChild(d.createTextNode(T(' üretebilirsin.','.')));
 }
 [kWeb,kLi,kIg,bTaslak,bYayin,zSimdi,zPlan].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
 ti.addEventListener('input',function(){hataYaz('')});
@@ -227,7 +242,7 @@ function sitelerKur(v){
   ss.hidden=!siteler.length;
   if(!siteler.length){
     webD='bos';
-    siteNot([hep.some(function(s){return s&&s.state!=='kaldirildi'})?T('Gönderime hazır site yok; sitenin bağlantısını Blog otomatikte kontrol et. ','No site is ready to receive posts; check the site connection in Blog autopilot. ')
+    siteNot([hep.some(function(s){return s&&s.state!=='kaldirildi'})?T('Gönderime hazır site yok; sitenin bağlantısını Otomatik blog’da kontrol et. ','No site is ready to receive posts; check the site connection in Blog autopilot. ')
       :T('Henüz bağlı site yok. ','No site is connected yet. '),bag(OTO,T('Site bağla','Connect a site'))]);
   }else{webD='hazir';siteNot(null)}
 }
@@ -280,25 +295,25 @@ function webGonder(){
   }
   var govde={title:baslik,markdown:md,mode:mode},kp=k.kapak();
   if(at)govde.at=at;
-  if(kp&&kp.url){govde.cover_url=kp.url;govde.cover_credit=(T('Fotoğraf: ','Photo: ')+(kp.credit||'Pexels')+' / Pexels').slice(0,200)}
+  if(kp&&kp.url){govde.cover_url=kp.url;govde.cover_credit=((siteEN(si.s)?'Photo: ':'Fotoğraf: ')+(kp.credit||'Pexels')+' / Pexels').slice(0,200)}
   /* çift tıklama / ağ hatasından sonra yeniden deneme: aynı içerik aynı rid → sunucu aynı satırı döner */
   var an=[si.s.id,mode,at||'',baslik,md.length,basit(md),govde.cover_url||''].join('|');
   /* başarıyla gönderilmiş aynı yazı (aynı site, kip, saat, içerik) ikinci kez gönderilmez; bir şey değişince yeniden açılır */
   if(son&&son.ok&&son.an===an){hataYaz(T('Bu yazı bu siteye zaten gönderildi. Yazıyı, siteyi, kipi ya da saati değiştirirsen yeniden gönderebilirsin.','This post was already sent to this site. Change the post, site, mode or time to send it again.'));return}
   govde.rid=son&&son.an===an?son.rid:rastgeleRid();son={an:an,rid:govde.rid};
   is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');ciktiYaz([T('Gönderiliyor…','Sending…')]);
-  S.durum&&S.durum(T('Yazı sitene gönderiliyor…','Sending the post to your site…'));
   api('POST','/app/cms/'+encodeURIComponent(si.s.id)+'/push',govde).then(function(y){
     is=false;gb.removeAttribute('aria-busy');
     if(!kart.isConnected)return;
     var kod=hataKodu(y);
     if(y.data&&y.data.ok){
       if(son)son.ok=true;
-      var izle=bag(OTO,T('Blog otomatikte izle','Track it in Blog autopilot'));
+      var izle=bag(OTO,T('Otomatik blog’da izle','Track it in Blog autopilot'));
       var m=at?T('Planlandı: '+tarihYaz(Date.parse(at))+' — o saatte '+(mode==='publish'?'sitende yayınlanır.':'sitene taslak olarak gider.'),
           'Scheduled: '+tarihYaz(Date.parse(at))+' — it '+(mode==='publish'?'goes live on your site':'reaches your site as a draft')+' then.')
-        :T('Sıraya alındı — birkaç dakika içinde sitende görünür.','Queued — it shows up on your site within a few minutes.');
-      ciktiYaz([m,' ',izle],'basari');S.durum&&S.durum(m);durumYaz();return;
+        :mode==='publish'?T('Sıraya alındı: birkaç dakika içinde sitende yayında olur.','Queued: it goes live on your site within a few minutes.')
+        :T('Sıraya alındı: birkaç dakika içinde sitenin yönetim panelinde taslak olarak görünür.','Queued: it shows up as a draft in your site’s admin panel within a few minutes.');
+      ciktiYaz([m,' ',izle],'ok');durumYaz();return;
     }
     if(kod==='not_ready'||y.status===503){son=null;ciktiYaz([hataMetni('not_ready')],'uyari');webKapat();return}
     if(kod==='bad_input'){var f=y.data&&y.data.field;son=null;
@@ -310,7 +325,7 @@ function webGonder(){
     var mt2=hataMetni(kod,y.status);
     if(kod==='daily_limit'&&y.data&&y.data.reset_at){var r=Date.parse(y.data.reset_at);if(isFinite(r))mt2=T('Günlük gönderim sınırı doldu. '+tarihYaz(r)+' sonrası yeniden dene.','The daily sending limit is reached. Try again after '+tarihYaz(r)+'.')}
     var p=[mt2],yb=yolBag(kod);if(yb){p.push(' ');p.push(yb)}
-    ciktiYaz(p,'hata');S.durum&&S.durum(mt2);
+    ciktiYaz(p,'hata');
     if(kod==='auth'){webD='giris';siteNot([T('Web sitene göndermek için giriş yap. ','Sign in to send to your website. '),bag(GIRIS,T('Giriş yap','Sign in'))])}
     else if(kod==='plan_required'){webD='plan'}
     else if(kod==='site_state'||kod==='not_found'){listeP=null}
@@ -343,8 +358,8 @@ function liGonder(){
   /* pencere tıklama anında açılır (açılır pencere engeli); kopyalama ardından */
   var w=null;try{w=window.open(LI_URL,'_blank','noopener')}catch(_w){w=null}
   hizliYaz(metin);
-  S.kopyala(metin,function(){var m=T('Metin kopyalandı. LinkedIn’de yapıştırıp paylaş.','Text copied. Paste it on LinkedIn and share.');ciktiYaz([m],'basari');S.durum&&S.durum(m)},
-    function(){var m=T('Metin kopyalanamadı; aşağıdaki düğmeyle yeniden dene.','The text could not be copied; try again with the button below.');ciktiYaz([m],'uyari');S.durum&&S.durum(m)});
+  S.kopyala(metin,function(){var m=T('Metin kopyalandı. LinkedIn’de yapıştırıp paylaş.','Text copied. Paste it on LinkedIn and share.');ciktiYaz([m],'ok')},
+    function(){var m=T('Metin kopyalanamadı; aşağıdaki düğmeyle yeniden dene.','The text could not be copied; try again with the button below.');ciktiYaz([m],'uyari')});
   void w;
   var ae=d.activeElement;if(!ae||ae===d.body||ae===gb)hz.focus({preventScroll:false});
 }
