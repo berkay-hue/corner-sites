@@ -73,6 +73,12 @@ const LI_POST_CALLS = LI_POST_METS.length + 1;
 export const LI_ORGS = 2, LI_ORG_POSTS = 100;
 const LI_STAT_CHUNK = 50;
 const LI_ORG_CALLS = 2 + Math.ceil(LI_ORG_POSTS / LI_STAT_CHUNK) + 1;
+// synctik2: senkron parçasında bir şirket sayfasının gönderi listesi LI_DILIM'lik dilimlerle (posts finder start/count): sayfa başına
+// LI_DILIM_SAYI dilim. Dilimin en kötü çağrısı: liste + istatistik (share ve ugcPost ayrı, LI_STAT_CHUNK kimlik bir istekte); sayfanın ilk
+// diliminde + takipçi (LI_ORG_CALLS gibi). Ölçümde (PR.md) parçanın süresi gönderi sayısına çok az bağlı (25'lik dilim 50'likten
+// ucuz değil): dilim sayısı 2'de kalır
+export const LI_DILIM = 50, LI_DILIM_SAYI = LI_ORG_POSTS / LI_DILIM;
+const LI_DILIM_CALLS = 1 + Math.ceil(LI_DILIM / LI_STAT_CHUNK) + 1;
 const YTA = "https://youtubeanalytics.googleapis.com/v2", YT_AUDIENCE = "https://www.googleapis.com/auth/yt-analytics.readonly";
 
 // refresh: süresi bu kadar içinde dolacak token yenilenir (Instagram 60 gün, TikTok 1 gün, YouTube 1 saat geçerli).
@@ -112,11 +118,17 @@ export class ProviderError extends Error {
 export const errText = e => `${e?.name || "Error"}: ${String(e?.message ?? e)}`.replace(/\s+/g, " ")
   .replace(/"[^"]*"|'[^']*'/g, "\"…\"").replace(/[A-Za-z0-9_\-.~+/=]{24,}/g, "…").slice(0, 160);
 
+// synctik2: çözülmüş anahtar yalıtım başına bir kez (aynı OAUTH_TOKEN_KEY için); oauthReady platform başına çağırır (senkron vade
+// listesinde 4 kez), soğuk yalıtımda base64 çözme her seferinde ≈ 0,1 ms idi. Dönen dizi değiştirilmez (importKey kopyalar)
+let anahtarOnbellek = null;
 function tokenKey(env) {
-  try {
-    const k = unb64u(String(env?.OAUTH_TOKEN_KEY || "").trim());
-    return k.length === 32 ? k : null;
-  } catch { return null; }
+  const h = String(env?.OAUTH_TOKEN_KEY || "").trim();
+  if (anahtarOnbellek?.h !== h) {
+    let k = null;
+    try { const b = unb64u(h); k = b.length === 32 ? b : null; } catch { /* geçersiz anahtar: hazır değil */ }
+    anahtarOnbellek = { h, k };
+  }
+  return anahtarOnbellek.k;
 }
 
 export const oauthReady = (env, p) => OAUTH.includes(p) && !!env?.[PROVIDERS[p].id] && !!env?.[PROVIDERS[p].secret] && !!tokenKey(env);
@@ -1136,19 +1148,32 @@ const API = {
     // istatistiği alınamayan gönderi bu senkronda aktarılmaz.
     // sira (synctik, LinkedIn s1/s2 parçaları): yalnız o sıradaki sayfa; sayfanın hatası atılmaz, { err } döner (öteki parça sürer).
     // Dönüşte n: yönetilen sayfa sayısı (en çok LI_ORGS)
-    async orgs(token, f, { sira = null } = {}) {
+    // dilim (synctik2, sira ile): gönderi listesinin yalnız o sıradaki LI_DILIM'lik dilimi (start = dilim × LI_DILIM, count = LI_DILIM);
+    // ayıklama ve istatistik tek istekteki gibi, dilim başına (iki dilimin birleşimi count = LI_ORG_POSTS'luk tek listeyle aynı gönderiler).
+    // İlk dilim sayfanın adını ve takipçisini de alır; sonraki dilim yalnız gönderileri (org: { id, posts }, ad ve takipçi isteği yok).
+    // Dönüşte dolu: dilim tam geldi (ham öğe sayısı LI_DILIM ya da yanıtta sonraki sayfa; sonraki dilimde gönderi olabilir)
+    async orgs(token, f, { sira = null, dilim = null } = {}) {
       const acl = await json(f, `${LI}/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED&count=10`, liRest(token));
       const hepsi = [...new Set((acl.elements || []).map(e => String(e.organization || e.organizationTarget || "").match(/^urn:li:organization:(\d{1,20})$/)?.[1]).filter(Boolean))].slice(0, LI_ORGS);
       const ids = sira == null ? hepsi : hepsi.slice(sira, sira + 1), n = hepsi.length;
       if (!ids.length) return { orgs: [], posts: [], n };
-      const names = await json(f, `${LI}/rest/organizations?ids=List(${ids.join(",")})`, liRest(token)).then(b => b.results || {}, () => ({}));
+      const ek = sira != null && dilim > 0;
+      const names = ek ? {} : await json(f, `${LI}/rest/organizations?ids=List(${ids.join(",")})`, liRest(token)).then(b => b.results || {}, () => ({}));
       const finder = { headers: { ...liRest(token).headers, "x-restli-method": "FINDER" } };
+      const sayfa = sira != null && dilim != null ? `count=${LI_DILIM}&start=${dilim * LI_DILIM}` : `count=${LI_ORG_POSTS}`;
+      let dolu = false;
       const one = async id => {
         const urn = encodeURIComponent(`urn:li:organization:${id}`);
         const [list, net] = await Promise.all([
-          json(f, `${LI}/rest/posts?author=${urn}&q=author&count=${LI_ORG_POSTS}&sortBy=CREATED`, finder),
-          json(f, `${LI}/rest/networkSizes/${urn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`, liRest(token)).catch(() => null),
+          json(f, `${LI}/rest/posts?author=${urn}&q=author&${sayfa}&sortBy=CREATED`, finder),
+          ek ? null : json(f, `${LI}/rest/networkSizes/${urn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`, liRest(token)).catch(() => null),
         ]);
+        // synctik2 inceleme 3: LinkedIn listeyi süzüp (gizli/silinmiş) istenenden az öğe döndürse de sonraki konumlarda gönderi olabilir:
+        // ham öğe sayısı dilim kadarsa ya da yanıt sonraki sayfayı söylüyorsa (paging.links rel next, paging.total) dilim tam sayılır.
+        // Yanlış "tam" yalnız boş bir sonraki dilim demek (en çok LI_DILIM_SAYI)
+        const pg = list.paging || {};
+        dolu = (list.elements || []).length >= LI_DILIM || (Array.isArray(pg.links) && pg.links.some(l => l?.rel === "next"))
+          || (Number.isFinite(pg.total) && pg.total > ((dilim || 0) + 1) * LI_DILIM);
         const items = (list.elements || []).filter(x => typeof x?.id === "string" && /^urn:li:(share|ugcPost):\d{10,22}$/.test(x.id)
           && x.lifecycleState === "PUBLISHED" && x.distribution?.feedDistribution !== "NONE").slice(0, LI_ORG_POSTS);
         const stats = new Map();
@@ -1166,7 +1191,7 @@ const API = {
         const posts = items.filter(x => stats.has(x.id)).map(x => liOrgPost(x, stats.get(x.id))).filter(Boolean);
         const n = names[id] || {};
         return {
-          org: { id, name: cleanHandle(n.localizedName), vanity: typeof n.vanityName === "string" && /^[\w-]{1,100}$/.test(n.vanityName) ? n.vanityName : null,
+          org: ek ? { id, posts: posts.length } : { id, name: cleanHandle(n.localizedName), vanity: typeof n.vanityName === "string" && /^[\w-]{1,100}$/.test(n.vanityName) ? n.vanityName : null,
             followers: whole(net?.firstDegreeSize), posts: posts.length },
           posts,
         };
@@ -1175,7 +1200,7 @@ const API = {
       const ok = got.filter(x => !x.err);
       if (!ok.length && sira != null) return { orgs: [], posts: [], n, err: got[0].err instanceof ProviderError ? got[0].err.code : "error" };
       if (!ok.length) throw got[0].err;
-      return { orgs: ok.map(x => x.org), posts: ok.flatMap(x => x.posts).sort((a, b) => b.date.localeCompare(a.date)), n };
+      return { orgs: ok.map(x => x.org), posts: ok.flatMap(x => x.posts).sort((a, b) => b.date.localeCompare(a.date)), n, dolu };
     },
   },
 };
@@ -1207,7 +1232,11 @@ export function liPostRef(u) {
 // en çok 60 kod noktası; boşsa null.
 // synctik: yazdırılabilir ASCII adda (en sık durum) Unicode sınıflı düzenli ifade hiç kurulmaz (soğuk yalıtımda derlemesi CPU); sonuç
 // aynı: bu aralıkta silinecek karakter yok, kod noktası = karakter
-const ASCII_AD = /^[\x20-\x7e]*$/;
+// Hızlı yol: yazdırılabilir ASCII + Latin-1 ekinin harf/simgeleri (U+00A0–U+00AC, U+00AE–U+00FF; U+00AD yumuşak tire Cf, U+0080–U+009F Cc
+// hariç) + Latin Genişletilmiş-A/B (U+0100–U+024F; Türkçe ğ, ı, ş, İ dahil). Bu aralıkta Cc/Cf/Zl/Zp yok ve hepsi BMP: yavaş yolla birebir
+// aynı sonuç (kod birimi = kod noktası). synctik2: yavaş yolun Unicode özellik sınıfları soğuk yalıtımda ilk kullanımda ≈ 0,27 ms derleniyordu
+// (LinkedIn'de her parçanın kimlik isteğindeki ad Türkçe karakterli; ölçüm PR.md)
+const ASCII_AD = /^[\x20-\x7e\u00a0-\u00ac\u00ae-\u024f]*$/;
 export const cleanHandle = v => typeof v === "string" && ASCII_AD.test(v) ? v.trim().slice(0, 60).trim() || null : [...(typeof v === "string" ? v : "").replace(/[\p{Cc}\p{Zl}\p{Zp}]|(?![\u200c\u200d])\p{Cf}/gu, "").trim()]
   .slice(0, 60).join("").trim() || null;
 // Platform kimliği: yalnız metin ya da sayı, boş değil, en çok 128 karakter; değilse "no_id".
@@ -1275,6 +1304,9 @@ export async function fetchMetrics(p, token, f = fetch, { liPosts = [] } = {}) {
 //              (YT_VIDEO_CALLS'ın iki yarısı; seçim D1'deki izlenme özetinden ve kanalın kırılımından, ytSecim) → video kitlesi.
 //            LinkedIn o toplamlar (takipçi + LI_TOTALS) → ölçüm (kitle s'ye kadar bir öncekinden), s ilk şirket sayfası → gönderileri ve
 //              ölçümün kitlesi ({orgs}), ikinci sayfa varsa s2 → gönderileri, kitleye eklenir; elle eklenen gönderi varsa li.
+//              synctik2: şirket sayfası parçası gönderi listesinin bir dilimi (LI_DILIM gönderi; s/s2 ilk dilim + sayfanın adı ve takipçisi,
+//              sb ve s2b sonraki dilim → gönderileri, kitledeki sayfanın gönderi sayısına eklenir; dilim tam gelmezse
+//              sayfa biter). 100 gönderili sayfa tek parçada yerelde logsuz ≈ 10–11 ms idi (sınır 10).
 //   li      : LinkedIn elle eklenen gönderilerin ölçümü (liDueDeyim, en çok LI_POSTS) → kira NEXT.ok.
 // Her parça kendi profil isteğiyle kimliği doğrular (withToken: kimlik uyuşmazlığı, kalıcı yetki hatası, karşılaştır-yaz aynen).
 // Parça imleci next_sync_at'in milisaniye hanesinde: "YYYY-MM-DD HH:MM:SS.kkk" (göç yok). Parçalar arası değer turun başladığı an (− 1 sn)
@@ -1285,6 +1317,12 @@ export async function fetchMetrics(p, token, f = fetch, { liPosts = [] } = {}) {
 export const PARCA_N = Object.freeze({ instagram: 15, tiktok: TT_PAGE, youtube: 15 });
 const LISTE_TAVAN = { instagram: IG_PAGE * IG_PAGES, tiktok: TT_PAGE * TT_PAGES, youtube: YT_PAGE * YT_PAGES };
 export const PARCA_OLCUM = 50, PARCA_LI = 51, PARCA_O2 = 52, PARCA_KITLE = 53, PARCA_V1 = 54, PARCA_V2 = 55, PARCA_SIRKET = 56, PARCA_SIRKET2 = 57;
+// synctik2: şirket sayfası dilimleri: k = PARCA_SIRKET + 2 × dilim + sıra (56 s, 57 s2, 58 sb, 59 s2b; LI_DILIM_SAYI'ya göre);
+// { tur: "sirket" | "sirket2", k, d } (ilk dilimde d yok). Devam imleci 56/57 #1156'daki s/s2 ile aynı anlamda (yayın sırasında yarım tur)
+export const sirketParca = (sira, d = 0) => PARCA_SIRKET + 2 * d + sira;
+// Dilim harfi: 1 → b, 2 → c, … Gözlem satırının kalıbı (cron-saatlik.js PARCA_IZ s2?b?) yalnız LI_DILIM_SAYI 2'yi tanır (bilinmeyen kod
+// satırda "?"); LI_DILIM küçülürse PARCA_IZ ve testteki kopyası birlikte genişletilir (synctik2 inceleme 6)
+const dilimHarf = d => String.fromCharCode(97 + d);
 export const KIRA_EK = 500;
 // Instagram ölçümü (gönderiler açıkken) üç parça: o1 son 12 + ilk IG_YARIM gönderinin insights'ı, o2 son 12 + kalanların insights'ı
 // + ölçüm (metric_snapshots; ilk yarının izlenmesi D1'den, o1'in gönderi kitlesi yamasından), k kitle (8 kırılım) → ölçümün kitlesi
@@ -1298,7 +1336,9 @@ export const parcaNo = v => { const m = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.(\d{3}
 export function parcaOf(p, k, posts = true) {
   if (p === "linkedin") {
     if (!posts) return { tur: "olcum", k: PARCA_OLCUM };
-    return k === PARCA_LI ? { tur: "li", k } : k === PARCA_SIRKET ? { tur: "sirket", k } : k === PARCA_SIRKET2 ? { tur: "sirket2", k } : { tur: "toplam", k: PARCA_OLCUM };
+    if (k === PARCA_LI) return { tur: "li", k };
+    const j = k - PARCA_SIRKET, d = j >> 1;
+    return j >= 0 && j < 2 * LI_DILIM_SAYI ? { tur: j % 2 ? "sirket2" : "sirket", k, ...(d ? { d } : {}) } : { tur: "toplam", k: PARCA_OLCUM };
   }
   if (p === "instagram" && posts && k === PARCA_OLCUM) return { tur: "olcum1", k };
   if (p === "instagram" && posts && k === PARCA_O2) return { tur: "olcum2", k };
@@ -1310,12 +1350,16 @@ export function parcaOf(p, k, posts = true) {
   return { tur: "liste", k: k >= 1 && k <= LISTE_PARCA_EN_COK(p) ? k : 1 };
 }
 const KOD = { olcum: "o", olcum1: "o1", olcum2: "o2", kitle: "k", kanal: "o", video1: "v1", video2: "v2", toplam: "o", sirket: "s", sirket2: "s2", li: "li" };
-export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : KOD[pc.tur] || "x");
+export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : (KOD[pc.tur] || "x") + (pc.d && KOD[pc.tur] ? dilimHarf(pc.d) : ""));
 // Parça bitince sıradaki parça numarası (null: tur bitti → NEXT.ok). liste: sonraki dilim ya da ölçüm; Instagram o1 → o2 → k; YouTube
-// o → v1 → (seçimin ikinci yarısı varsa) v2; LinkedIn o → s → (ikinci şirket sayfası varsa) s2 → (ölçülecek elle eklenen gönderi varsa) li
-export const sonrakiParca = (pc, { more = false, li = false } = {}) => pc.tur === "liste" ? (more ? pc.k + 1 : PARCA_OLCUM)
+// o → v1 → (seçimin ikinci yarısı varsa) v2; LinkedIn o → s → (dilim tam geldiyse) sb → (ikinci şirket sayfası varsa) s2 → (dilim
+// tam geldiyse) s2b → (ölçülecek elle eklenen gönderi varsa) li. LinkedIn'de more: dilim tam geldi (sonraki dilimde gönderi olabilir),
+// ikinci: ikinci şirket sayfası var (ilk sayfanın dilimlerinde)
+export const sonrakiParca = (pc, { more = false, li = false, ikinci = false } = {}) => pc.tur === "liste" ? (more ? pc.k + 1 : PARCA_OLCUM)
   : pc.tur === "olcum1" ? PARCA_O2 : pc.tur === "olcum2" ? PARCA_KITLE : pc.tur === "kanal" ? PARCA_V1 : pc.tur === "video1" && more ? PARCA_V2
-    : pc.tur === "toplam" ? PARCA_SIRKET : pc.tur === "sirket" && more ? PARCA_SIRKET2 : (pc.tur === "sirket" || pc.tur === "sirket2") && li ? PARCA_LI : null;
+    : pc.tur === "toplam" ? PARCA_SIRKET
+      : (pc.tur === "sirket" || pc.tur === "sirket2") && more && (pc.d || 0) + 1 < LI_DILIM_SAYI ? pc.k + 2
+        : pc.tur === "sirket" && ikinci ? PARCA_SIRKET2 : (pc.tur === "sirket" || pc.tur === "sirket2") && li ? PARCA_LI : null;
 
 // Parçanın sağlayıcı çağrıları (withToken'ın `use`'u). liste → { external_id, handle, followers, posts, posts_recent, more }; ölçüm →
 // fetchMetrics biçimi (posts yok; LinkedIn s hariç) + yama (Instagram: son gönderilerin günlük ölçümü ve kitlesi, YouTube: video kitlesi);
@@ -1336,10 +1380,14 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
     if (pc.tur === "sirket" || pc.tur === "sirket2") {
       // s: ilk sayfa; yetki listesi alınamazsa (eski bağda kapsam yok) ya da sayfa alınamazsa ölçümün kitlesinde orgs_err (fetchMetrics'teki
       // gibi; ikinci sayfa gelirse s2 onu {orgs: [ikinci]} yapar: biri gelirse gelen listelenir). s2: ikinci sayfa kitleye eklenir (org_ek)
-      const org = await API.linkedin.orgs(token, f, { sira: pc.tur === "sirket" ? 0 : 1 }).catch(e => ({ err: e instanceof ProviderError ? e.code : "error", n: 0 }));
+      // synctik2: s/s2 sayfanın ilk gönderi dilimi; sonraki dilimler (d ≥ 1): gönderileri + kitledeki sayfaya gönderi sayısı (org_say).
+      // Son gönderiler (günlük ölçüm) ilk dilimin ilk SAMPLE'ı; sonrakiler haftalık. Dilim düşerse o ve sonraki dilimlerin gönderileri bu tur
+      // aktarılmaz (sayfa orada biter)
+      const org = await API.linkedin.orgs(token, f, { sira: pc.tur === "sirket" ? 0 : 1, dilim: pc.d || 0 }).catch(e => ({ err: e instanceof ProviderError ? e.code : "error", n: 0 }));
       const orgPosts = org.posts || [];
-      const kitle = pc.tur === "sirket" ? { audience: org.err ? { orgs_err: org.err } : { orgs: org.orgs } } : { org_ek: org.orgs?.[0] ?? null };
-      return { ...kim, posts: orgPosts, posts_recent: Math.min(orgPosts.length, SAMPLE), ...kitle, more: pc.tur === "sirket" && org.n > 1 };
+      const kitle = pc.d ? { org_say: org.orgs?.[0]?.posts ? org.orgs[0] : null }
+        : pc.tur === "sirket" ? { audience: org.err ? { orgs_err: org.err } : { orgs: org.orgs } } : { org_ek: org.orgs?.[0] ?? null };
+      return { ...kim, posts: orgPosts, posts_recent: pc.d ? 0 : Math.min(orgPosts.length, SAMPLE), ...kitle, more: !org.err && !!org.dolu, ikinci: pc.tur === "sirket" && org.n > 1 };
     }
     const tried = liPosts.filter(x => liPostRef(x.url));
     return { ...kim, li_tried: tried.map(x => x.id), li_posts: tried.length ? await API.linkedin.postStats(token, f, tried) : [] };
@@ -1716,8 +1764,9 @@ function liPostWrites(env, a, externalId, leaseAt, tried, stats, edits = true) {
 // ölçüm 3; YouTube liste yenileme + kanal + YT_PAGES kimlik sayfası + video parçası, ölçüm yenileme + kanal + son 12 kimlik + sayıları
 // + kanalın 9 raporu + YT_VIDEO_CALLS video raporu (gönderiler açıkken: o kanal raporlarıyla, v1/v2 yenileme + kanal + video raporlarının
 // yarısı); LinkedIn ölçüm kimlik + takipçi + LI_TOTALS + şirket sayfaları (yenileme yok; gönderiler açıkken o kimlik + takipçi + LI_TOTALS,
-// s/s2 kimlik + yetki listesi + sayfa adı + bir sayfanın LI_ORG_CALLS'ı), li kimlik + gönderi başına LI_POST_CALLS (bütçeden artan kadar,
-// en çok LI_POSTS; sığmayanlar sırada kalır, synced_at).
+// s/s2 kimlik + yetki listesi + sayfa adı + takipçi + ilk gönderi diliminin LI_DILIM_CALLS'ı, sonraki dilimler kimlik + yetki listesi +
+// LI_DILIM_CALLS),
+// li kimlik + gönderi başına LI_POST_CALLS (bütçeden artan kadar, en çok LI_POSTS; sığmayanlar sırada kalır, synced_at).
 const PARCA_COST = {
   instagram: {
     liste: k => 4 + Math.ceil(((k - 1) * PARCA_N.instagram) / IG_PAGE), olcum: () => 4 + SAMPLE + IG_RETRY + 8,
@@ -1726,8 +1775,9 @@ const PARCA_COST = {
   tiktok: { liste: k => 2 + k, olcum: () => 3 },
   youtube: { liste: () => 3 + YT_PAGES, olcum: () => 4 + 9 + YT_VIDEO_CALLS, kanal: () => 4 + 9, video1: () => 2 + YT_VIDEO_YARIM, video2: () => 2 + YT_VIDEO_YARIM },
   linkedin: {
-    olcum: () => 2 + LI_TOTALS.length + 2 + LI_ORGS * LI_ORG_CALLS, toplam: () => 2 + LI_TOTALS.length, sirket: () => 1 + 2 + LI_ORG_CALLS,
-    sirket2: () => 1 + 2 + LI_ORG_CALLS,
+    olcum: () => 2 + LI_TOTALS.length + 2 + LI_ORGS * LI_ORG_CALLS, toplam: () => 2 + LI_TOTALS.length,
+    sirket: k => (k >= sirketParca(0, 1) ? 2 + LI_DILIM_CALLS : 1 + 2 + 1 + LI_DILIM_CALLS),
+    sirket2: k => (k >= sirketParca(0, 1) ? 2 + LI_DILIM_CALLS : 1 + 2 + 1 + LI_DILIM_CALLS),
     li: () => 1 + LI_POST_CALLS,
   },
 };
@@ -1738,7 +1788,9 @@ export const SYNC_MIN = Math.min(...Object.entries(PARCA_COST).flatMap(([, c]) =
 // elle eklenen gönderiler, Instagram o2'de + bugünkü gönderi izlenmeleri = 3), yenileme, son senkron işareti ve yazım batch'i: liste
 // TikTok'ta ad değişikliği + gönderiler + gönderi ölçümleri + (hesabın hiç ölçümü yoksa, l1) geçici ölçüm + kira bırakma (5); ölçüm:
 // ölçüm + kitle yaması + son gönderi ölçümleri (Instagram) + kira bırakma (≤ 4); k: ölçümün kitlesi + kira bırakma (2); v1/v2: kitle
-// yaması + kira bırakma (2); s: ölçümün kitlesi + şirket gönderileri 2 + kira bırakma (4); li: synced_at + ölçümler + kira bırakma (3).
+// yaması + kira bırakma (2); s: ölçümün kitlesi + şirket gönderileri 2 + kira bırakma (4; sonraki dilimlerde kitle yerine sayfanın gönderi
+// sayısı);
+// li: synced_at + ölçümler + kira bırakma (3).
 // En kötüsü Instagram o2, LinkedIn s (kira batch'i 3 + yenileme + işaret + 4) ve TikTok l1 (2 + 2 + 5): 9
 export const SYNC_D1 = 9;
 // Kira: o an + 15 dk − 1 sn ve parça imleci + KIRA_EK; − 1 sn: imleçli değer aynı saniyenin düz değerinden büyük olduğu için vade (≤ now)
@@ -1749,16 +1801,21 @@ const KIRA_SURE_MS = 15 * 6e4;
 const sqlSaat = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 // Vadesi gelen hesapların sorgusu (hazır platform yoksa null): önce yarım turu olan (imleçli; başlamış tur önce biter, ölçüm ile gönderi
 // listesi arası kısa kalır), sonra hiç senkronlanmamış (NULL), sonra en eski vade
+const VADELI = "status = 'connected' AND external_id IS NOT NULL AND (next_sync_at IS NULL OR next_sync_at <= datetime('now'))";
 export function syncDueDeyim(env, db = env?.DB) {
   const ready = SYNCED.filter(p => oauthReady(env, p));
   if (!ready.length || !db) return null;
   return db.prepare(
     `SELECT id, user_id, platform, next_sync_at, COALESCE(next_sync_at, connected_at, created_at) AS vade FROM social_accounts
-     WHERE status = 'connected' AND external_id IS NOT NULL AND platform IN (${ready.map(() => "?").join(", ")})
-       AND (next_sync_at IS NULL OR next_sync_at <= datetime('now'))
+     WHERE ${VADELI} AND platform IN (${ready.map(() => "?").join(", ")})
      ORDER BY COALESCE(length(next_sync_at), 0) <> 23, next_sync_at IS NOT NULL, next_sync_at, id LIMIT 20`,
   ).bind(...ready);
 }
+// synctik2 (boş senkron tiki): vadeli hesap var mı. syncDueDeyim'in koşulunun üst kümesi (platform süzgeci yok: 0 ise vade listesi kesin
+// boş; 1 ise syncDue kendi listesini sorar, bugünkü yol). Yayın kuyruğunun */5 boşta yoklamasına (publish.js IDLE_SQL) sütun olarak katılır:
+// senkron tikinde vadeli hesap yoksa index.js syncDue'yu hiç çağırmaz (ayrı D1 çağrısı, vade listesi, token anahtarı yok). Kanıt (PR.md):
+// boş senkron dalı yerelde soğuk ≈ 0,5–0,9 ms (D1 çağrısı ≈ 0,3, anahtar çözme ×4, ilk derleme), turun kalanı dakika 30/40'ta aynı
+export const SENKRON_VADE_SQL = `EXISTS (SELECT 1 FROM social_accounts WHERE ${VADELI})`;
 // Ertelenen hesap bu kadar süredir vadesi geçmişse "sync deferred" kaydı düşülür (açlık işareti: hesap hiçbir tikin bütçesine sığmıyor).
 // Olağan erteleme (sonraki tik alır) kayıtsız: yalıtılmış sürecin ilk console.log'u soğuk yalıtımda ≈ 1 ms CPU.
 // Vade: next_sync_at; NULL ise (yeni bağlanmış ya da yeniden bağlanmış, hiç senkronlanmamış) bağlanma anı (connected_at, yoksa created_at;
@@ -1805,10 +1862,11 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
     // Tur bitti: ok vadesi turun başından (+ 1 sn: t0 − 1 sn idi), en erken NEXT.changed sonra (tur aç kalıp uzadıysa)
     const bitir = () => env.DB.prepare("UPDATE social_accounts SET next_sync_at = MAX(datetime(?, ?, '+1 seconds'), datetime('now', ?)) WHERE id = ? AND next_sync_at = ?")
       .bind(tur.t0, NEXT.ok, NEXT.changed, a.id, lease.next_sync_at);
-    const liRows = a.platform === "linkedin" ? (er?.results || []).filter(r => liPostRef(r.url)) : [];
+    // synctik2: elle eklenen LinkedIn gönderileri yalnız li parçasında süzülür (adres ayrıştırması); şirket sayfası parçası yalnız "var mı"ya
+    // bakar (ilk okunabilen satırda durur)
     let liPosts = [];
     if (pc.tur === "li") {
-      liPosts = liRows.slice(0, Math.max(1, Math.min(LI_POSTS, Math.floor((budget - spent + cost - 1) / LI_POST_CALLS))));
+      liPosts = (er?.results || []).filter(r => liPostRef(r.url)).slice(0, Math.max(1, Math.min(LI_POSTS, Math.floor((budget - spent + cost - 1) / LI_POST_CALLS))));
       spent += Math.max(0, liPosts.length - 1) * LI_POST_CALLS;
     }
     let m;
@@ -1826,7 +1884,8 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
       await release(changed ? NEXT.changed : NEXT.fail).run();
       return null;
     }
-    const sonraki = sonrakiParca(pc, { more: m.more, li: liRows.length > 0 });
+    const sirketMi = pc.tur === "sirket" || pc.tur === "sirket2";
+    const sonraki = sonrakiParca(pc, { more: m.more, ikinci: m.ikinci, li: sirketMi && (er?.results || []).some(r => liPostRef(r.url)) });
     const olcumYaz = ["olcum", "olcum2", "kanal", "toplam"].includes(pc.tur);
     // Kitlesi sonraki parçada gelen ölçüm (Instagram o2 → k, LinkedIn o → s): o güne kadar bir önceki ölçümün kitlesini taşır (panel
     // arada boş kitle göstermez) ve o günün oauth satırının yerine geçer (kitle parçası düşüp tur baştan koşunca aynı güne ikinci satır yok)
@@ -1855,18 +1914,29 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
            AND NOT EXISTS (SELECT 1 FROM metric_snapshots WHERE account_id = ?)`,
       ).bind(m.followers, a.id, x, L, a.id)] : []),
       // Instagram k, LinkedIn s: turun ölçümüne (o2/o'nun yazdığı, hesabın en son oauth ölçümü) kitle
-      ...(pc.tur === "kitle" || pc.tur === "sirket" ? [env.DB.prepare(
+      ...(pc.tur === "kitle" || (pc.tur === "sirket" && !pc.d) ? [env.DB.prepare(
         `UPDATE metric_snapshots SET audience = ?
          WHERE id = (SELECT MAX(id) FROM metric_snapshots WHERE account_id = ? AND source = 'oauth')
            AND EXISTS (SELECT 1 FROM social_accounts WHERE id = ? AND status = 'connected' AND external_id = ? AND next_sync_at = ?)`,
       ).bind(m.audience ? JSON.stringify(m.audience) : null, a.id, a.id, x, L)] : []),
       // LinkedIn s2: ikinci sayfa turun ölçümünün kitlesine eklenir (s'nin listesine; s orgs_err yazdıysa yalnız ikinci listelenir)
-      ...(pc.tur === "sirket2" && m.org_ek ? [env.DB.prepare(
+      ...(pc.tur === "sirket2" && !pc.d && m.org_ek ? [env.DB.prepare(
         `UPDATE metric_snapshots SET audience = CASE WHEN json_valid(audience) AND json_type(audience, '$.orgs') = 'array'
            THEN json_insert(audience, '$.orgs[#]', json(?1)) ELSE json_object('orgs', json_array(json(?1))) END
          WHERE id = (SELECT MAX(id) FROM metric_snapshots WHERE account_id = ?2 AND source = 'oauth')
            AND EXISTS (SELECT 1 FROM social_accounts WHERE id = ?2 AND status = 'connected' AND external_id = ?3 AND next_sync_at = ?4)`,
       ).bind(JSON.stringify(m.org_ek), a.id, x, L)] : []),
+      // synctik2 sonraki dilimler (sb…, s2b…): dilimin gönderileri kitledeki aynı sayfanın gönderi sayısına eklenir (dilimlerin toplamı tek
+      // listedeki sayıyla aynı); sayfa kitlede yoksa (ilk dilim orgs_err yazdı) dokunulmaz
+      ...(pc.d && m.org_say ? [env.DB.prepare(
+        `UPDATE metric_snapshots SET audience = json_set(audience,
+           (SELECT '$.orgs[' || o.key || '].posts' FROM json_each(audience, '$.orgs') o WHERE json_extract(o.value, '$.id') = ?1),
+           (SELECT COALESCE(json_extract(o.value, '$.posts'), 0) + ?2 FROM json_each(audience, '$.orgs') o WHERE json_extract(o.value, '$.id') = ?1))
+         WHERE id = (SELECT MAX(id) FROM metric_snapshots WHERE account_id = ?3 AND source = 'oauth')
+           AND json_valid(audience) AND json_type(audience, '$.orgs') = 'array'
+           AND EXISTS (SELECT 1 FROM json_each(audience, '$.orgs') o WHERE json_extract(o.value, '$.id') = ?1)
+           AND EXISTS (SELECT 1 FROM social_accounts WHERE id = ?3 AND status = 'connected' AND external_id = ?4 AND next_sync_at = ?5)`,
+      ).bind(String(m.org_say.id), m.org_say.posts, a.id, x, L)] : []),
       ...(gonderi && a.platform === "tiktok" ? [ttRename(env, a, x, L, gonderi)] : []),
       ...(gonderi ? postWrites(env, a, x, L, gonderi, m.posts_recent, ed, olcumJson(m.posts)) : []),
       // Ölçüm parçası: son gönderilerin kitlesi (Instagram insights'ı, YouTube video kitlesi) ve Instagram'da günün izlenme/erişimi
