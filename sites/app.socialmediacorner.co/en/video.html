@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/studyo-kurgu.css?v=f17">
-<link rel="stylesheet" href="/assets/studyo-video.css?v=f26">
+<link rel="stylesheet" href="/assets/studyo-video.css?v=f28">
 </head>
 <body data-studyo="video">
 <script src="/assets/panel.js?v=f20" async></script>
@@ -68,8 +68,16 @@
           <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
           <p class="not" id="aktarim-not" hidden></p>
         </div>
+        <div class="vd-ornek-serit" role="group" aria-labelledby="vd-ornek-ad">
+          <p class="vd-ornek-ad sr" id="vd-ornek-ad">Example topics</p>
+          <div class="vd-ornek-kay">
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="What happens at the first visit to our dental clinic">First dental visit</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="The making of our handmade candles">Making handmade candles</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Month-end close in accounting software in 3 steps">Month-end close in 3 steps</button>
+          </div>
+        </div>
         <fieldset class="cipler">
-          <legend class="st-etiket">Duration</legend>
+          <legend class="st-etiket">Length</legend>
           <div class="cip-sira st-bolum">
             <span class="cip"><input type="radio" name="length" id="u-15" value="15"><label for="u-15">15 s<small>quick hook</small></label></span>
             <span class="cip"><input type="radio" name="length" id="u-30" value="30" checked><label for="u-30">30 s<small>most topics</small></label></span>
@@ -122,7 +130,7 @@
           </div>
         </details>
         <details class="st-acilir" id="stil-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Write like an example<span class="st-ozet" id="stil-ozet"></span></summary>
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Match a sample’s style<span class="st-ozet" id="stil-ozet"></span></summary>
           <div class="st-acilir-ic">
             <p class="st-ornek-acik">Paste a piece you like or one of your own posts; we match its voice, sentence length and structure. The content itself is not copied.</p>
             <div class="st-alan">
@@ -136,20 +144,25 @@
         <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Brand voice</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">None</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Browser profile:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Edit</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
         <div class="sr" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" aria-label="Leave this field empty" tabindex="-1" autocomplete="off"></label></div>
         <div class="st-gonder">
+          <div class="vd-bant">
           <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Write video draft</span><span class="st-bedel">1 credit</span></button>
-          <div id="turnstile"></div>
           <p class="not" id="form-not" role="alert"></p>
-          <p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">KVKK privacy notice</a></p>
+          </div>
+          <div class="vd-akis">
+          <p class="st-form-alt ipucu" id="st-form-alt" aria-live="polite" hidden></p>
+          <div id="turnstile"></div>
+          <p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">Privacy notice (KVKK)</a></p>
+          </div>
         </div>
       </form>
       <div class="st-onizle" aria-label="Preview">
         <div class="st-yuzey st-durum-k" id="d-bos">
           <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></span>
           <h2>Your video draft will appear here</h2>
-          <p>We write the on-screen text and length of every scene, plus the post caption.</p>
+          <p>We write the scenes, their timing and the caption; you edit, then download or share the video.</p>
           <div class="st-ornekler">
             <p class="st-ornekler-ad">Try an example</p>
-            <button type="button" class="st-ornek" data-konu="What happens at the first visit to our dental clinic, in 30 seconds"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>What happens at the first visit to our dental clinic, in 30 seconds</span></button>
+            <button type="button" class="st-ornek" data-konu="What happens at the first visit to our dental clinic"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>What happens at the first visit to our dental clinic</span></button>
             <button type="button" class="st-ornek" data-konu="The making of our handmade candles"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>The making of our handmade candles</span></button>
             <button type="button" class="st-ornek" data-konu="Month-end close in accounting software in 3 steps"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Month-end close in accounting software in 3 steps</span></button>
           </div>
@@ -161,7 +174,7 @@
           <div class="isk-izgara" aria-busy="true"><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span></div>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
-          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your video draft</h2><div class="st-sonuc-meta"><p class="st-cubuk-not not" id="cubuk-not" role="status"></p><p class="not not-ok" id="kayit-not" role="status" hidden></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>New draft</span></button></div>
+          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your video draft</h2><div class="st-sonuc-meta"><p class="st-cubuk-not not" id="cubuk-not" role="status"></p><p class="not not-ok" id="kayit-not" role="status" hidden></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New draft</span></button></div>
             <section class="st-medya" id="studyo-medya" data-mod="video" aria-label="Video draft">
               <p class="st-motor-yer">The scenes are below. Preview and video export open in this area.</p>
               <div id="sb-yer" hidden></div>
@@ -215,7 +228,7 @@
                 <input type="checkbox" id="b-riza" name="consent" aria-describedby="b-riza-hata">
                 <span><b>Explicit consent.</b> <span id="b-riza-yazi">I agree to my e-mail address being processed for the account-version announcement.</span> <span class="zor">(required)</span></span>
               </label>
-              <p class="kvkk"><a href="/en/privacy">KVKK privacy notice</a></p>
+              <p class="kvkk"><a href="/en/privacy">Privacy notice (KVKK)</a></p>
               <p class="alan-hata" id="b-riza-hata" role="alert" hidden></p>
             </div>
             <label class="onay" for="b-ileti">
@@ -284,7 +297,7 @@
           <li>You get a quote built around your needs. You don’t have to accept it.</li>
         </ol>
       </div>
-      <p class="kvkk">Your details are used only to prepare the quote. <a href="/en/privacy">KVKK privacy notice</a></p>
+      <p class="kvkk">Your details are used only to prepare the quote. <a href="/en/privacy">Privacy notice (KVKK)</a></p>
     </form>
     <p class="not not-ok" id="t-tamam" role="status" tabindex="-1" hidden></p>
   </div>
@@ -366,7 +379,7 @@
         <button type="button" class="btn btn-cizgi" id="ses-vazgec">Cancel</button>
         <button type="button" class="btn btn-cizgi ses-sil" id="ses-sil" hidden>Delete profile</button>
       </div>
-      <p class="kvkk">The profile stays in this browser. When you’re signed in, saving it also writes the sector, tones, sample text and banned words to your account’s brand voice; the brand name, audience, form of address and emoji setting are not written to the server. When generating, it is sent to an AI provider (USA) to produce the drafts; when you’re signed in, the resulting drafts are saved to your account’s history for 3 days. Don’t enter personal data. <a href="/en/privacy">KVKK privacy notice</a></p>
+      <p class="kvkk">The profile stays in this browser. When you’re signed in, saving it also writes the sector, tones, sample text and banned words to your account’s brand voice; the brand name, audience, form of address and emoji setting are not written to the server. When generating, it is sent to an AI provider (USA) to produce the drafts; when you’re signed in, the resulting drafts are saved to your account’s history for 3 days. Don’t enter personal data. <a href="/en/privacy">Privacy notice (KVKK)</a></p>
     </form>
     <div class="ses-onay" id="ses-onay" hidden>
       <p><b>Delete the profile?</b> The brand voice in this browser is removed; this can’t be undone.</p>

@@ -39,16 +39,26 @@ body[data-studyo="video"] #icerik #form #oran-secim label[for="o-11"]::before{wi
 body[data-studyo="video"] #icerik #form #oran-secim label[for="o-45"]::before{width:15px;height:19px}
 body[data-studyo="video"] #icerik #form #oran-secim label[for="o-169"]::before{width:22px;height:12px}
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{padding:var(--s-px7) var(--s1b);gap:var(--s0)}
-@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #form #oran-secim .cip input:hover+label,
-body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:not([aria-disabled="true"]):hover+label{border-color:var(--edge);background:var(--yuzey-2)}}
+@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #form #oran-secim .cip input:not(:checked):hover+label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:not([aria-disabled="true"]):not(:checked):hover+label{border-color:var(--edge);background:var(--yuzey-2)}}
+/* kvux3 (AK-A2 = GR-A1): seçili kart Görsel'in nötr dilinde: ikincil dolgu (kit --ck-surface-3) + 2 px mürekkep kenar (1 px kenar + iç çizgi,
+   kutu ölçüsü değişmez) + sağ üstte ✓ (::after; Oran'da ::before biçim simgesi). Amber yalnız sayfanın birincilinde (Video taslağı yaz) */
+body[data-studyo="video"] #icerik #form #oran-secim .cip label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{position:relative}
 body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label,
-body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label{border-color:var(--accent-isaret);background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent-isaret)}
-body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:var(--accent-strong);background:var(--renk-vurgu-18)}
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::after,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label::after{content:"";position:absolute;top:var(--s2);inset-inline-end:var(--s2b);width:var(--s1b);height:var(--s2b);border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* Sahne görselleri kartı dar ve ortalı (320'de ~92 px, yan boşluk 6 px): ✓ köşeye yakın durur, başlığa değmez */
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label::after{top:var(--s1);inset-inline-end:var(--s1b)}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:var(--ink)}
 body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label small,
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label small{color:var(--ink2)}
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input[aria-disabled="true"]+label{border-style:dashed;border-color:var(--line);background:transparent;color:var(--ink2);box-shadow:none}
 body[data-studyo="video"] #icerik #form #oran-secim .cip input:focus-visible+label,
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:focus-visible+label{border-color:var(--focus);box-shadow:var(--odak-halka)}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked:focus-visible+label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked:focus-visible+label{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
 body[data-studyo="video"] #icerik #form .st-gorsel-not{margin:var(--s1b) 0 0}
 
 /* açılır satırlar: kenardan kenara çizgili denetçi satırı */
@@ -67,6 +77,51 @@ body[data-studyo="video"] #icerik #form .st-gonder{position:sticky;bottom:0;z-in
 body[data-studyo="video"] #icerik #form .st-gonder .st-uret{width:100%}
 body[data-studyo="video"] #icerik #form .st-gonder #form-not:empty{display:none}
 body[data-studyo="video"] #icerik #form .st-kvkk{margin:0;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
+/* kvux3 (AK-A3, Görsel gkux2 kalıbı): gönder bandının iki parçası. ≥1024'te ve çekmecede (kompakt) ikisi de görünmez kutu: .st-gonder'in
+   çocukları eskisi gibi tek bantta (boş #form-not görünmez). <1024 ilk ekranda yalnız .vd-bant (#uret + #form-not) alt çubuğun üstüne yapışır;
+   .vd-akis (hak satırı #st-form-alt, #turnstile, KVKK satırı) akışta, formun sonunda kalır. Metinler aynen, yalnız yerleri değişti. */
+/* bant yüksekliği (48 px düğme + iki iç boşluk + üst çizgi) kökte: scroll-padding-bottom html üzerinde okunur */
+html:has(>body[data-studyo="video"]){--vd-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);--vd-uyari-h:calc(var(--s9) * 3)}
+body[data-studyo="video"] #icerik #form :is(.vd-bant,.vd-akis){display:contents}
+/* örnek konu şeridi (AK-A1): yalnız <1024 ilk ekranda (≥1024'te örnekler tuvalde görünür); davranış kabuktaki [data-konu] bağı */
+body[data-studyo="video"] #icerik #form .vd-ornek-serit{display:none}
+@media (max-width:1023px){
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-ornek-serit{display:grid;gap:var(--s1b);min-width:0}
+  /* konu yazılmışsa şerit kalkar: örnek düğmesi alanı onaysız ezer; alan boşken yine görünür */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form:has(#konu:not(:placeholder-shown)) .vd-ornek-serit{display:none}
+  /* ilk ekranda Sahne görselleri bandın üstünde kalsın: konu alanı 3 satır (≥1024'te 4 satır, değişmez); şerit adı yalnız ekran okuyucuda (.sr) */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form textarea.st-konu{height:calc(var(--ck-lh-16) * 3 + var(--s2b) * 2 + 2px)}
+  body[data-studyo="video"] #icerik #form .vd-ornek-kay{display:flex;gap:var(--s2);min-width:0;margin-block-start:calc(0px - var(--s1));padding-block:var(--s1);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  body[data-studyo="video"] #icerik #form .vd-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}
+  /* tuvaldeki örnek listesi şeridin eşi: <1024'te bir kez görünür (şeritte) */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #d-bos>.st-ornekler{display:none}
+  /* yapışkan bant: .st-gonder görünmez kutu olur, bandın sınırı formun kendisi */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .st-gonder{display:contents}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{display:flex;flex-direction:column;gap:var(--s2);padding-block:var(--s2);border-top:1px solid var(--line);background:var(--surface)}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant .st-uret{min-height:var(--s-px48)}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-akis{display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s4)}
+  /* plan bilgisi alınamadıysa kabuk uyarıyı #uret'in hemen üstüne, yani banda koyar (studyo-kabuk.js kotaUyariKur): sıkı düzen, düğme sağda */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant>.st-kota-uyari{padding:var(--s2) var(--s3)}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant>.st-kota-uyari .ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);row-gap:var(--s0);align-items:center}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant>.st-kota-uyari .ck-uyari__govde>:not(.ck-uyari__eylem){grid-column:1}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant>.st-kota-uyari .ck-uyari__eylem{grid-column:2;grid-row:1/span 3;margin-top:0}
+}
+/* dar ekranda (form iç boşluğu --vd-ic iken) bant ve şerit kenardan kenara: çizgi ve kaydırma alanı ekran kenarına dayanır */
+@media (max-width:672px){
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{margin-inline:calc(0px - var(--vd-ic));padding-inline:var(--vd-ic)}
+  body[data-studyo="video"] #icerik #form .vd-ornek-kay{margin-inline:calc(0px - var(--vd-ic));padding-inline:var(--vd-ic);scroll-padding-inline:var(--vd-ic)}
+}
+/* yapışma yalnız yeterli yükseklikte (≤500 px yatay telefonda bant akışta kalır); kaydırma payı bant (+ plan uyarısı) kadar */
+@media (max-width:1023px) and (min-height:501px){
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
+  html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+  html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + var(--vd-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+}
+@media (max-width:860px) and (min-height:501px){
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
+  html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+  html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + var(--vd-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+}
 
 /* ---------- 2 · tam kip (üretimden önce) ---------- */
 body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface);box-shadow:none;padding-inline:max(var(--vd-ic),calc((100% - var(--s-px640)) / var(--k-2)))}
@@ -89,25 +144,30 @@ body[data-studyo="video"] #icerik .st-onizle>*{min-width:0}
   body[data-studyo="video"] #icerik .st-onizle{padding:var(--s6)}
 }
 
-/* ---------- 3 · boş durum: örnek sahne + başlık + örnek istemler ---------- */
+/* ---------- 3 · boş durum: başlık + metin + örnek sahne + örnek istemler; görsel sıra DOM sırası (order yok, kvux3) ---------- */
 body[data-studyo="video"] #icerik #d-bos{width:100%;max-width:860px;min-height:0;margin:auto;padding:var(--s2) 0;border:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--s2b);text-align:left}
 body[data-studyo="video"] #icerik #d-bos>.st-simge{display:none}
-body[data-studyo="video"] #icerik #d-bos>h2{order:1;margin:0;font:var(--t-20-k);letter-spacing:var(--ls-n02);color:var(--ink);text-wrap:balance}
-body[data-studyo="video"] #icerik #d-bos>p{order:2;max-width:46ch;margin:0;font-size:var(--ck-fs-14);line-height:var(--ck-lh-14);color:var(--ink2)}
-body[data-studyo="video"] #icerik #d-bos>.st-ornekler{order:3;display:flex;flex-direction:column;align-items:stretch;gap:var(--s1b);width:100%;max-width:none;margin:var(--s2b) 0 0}
+body[data-studyo="video"] #icerik #d-bos>h2{margin:0;font:var(--t-20-k);letter-spacing:var(--ls-n02);color:var(--ink);text-wrap:balance}
+body[data-studyo="video"] #icerik #d-bos>p{max-width:46ch;margin:0;font-size:var(--ck-fs-14);line-height:var(--ck-lh-14);color:var(--ink2)}
+body[data-studyo="video"] #icerik #d-bos>.st-ornekler{display:flex;flex-direction:column;align-items:stretch;gap:var(--s1b);width:100%;max-width:none;margin:var(--s2b) 0 0}
 body[data-studyo="video"] #icerik #d-bos .st-ornekler-ad{margin:0 0 var(--s0);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3);text-align:left}
 body[data-studyo="video"] #icerik #d-bos .st-ornek{display:flex;align-items:center;justify-content:flex-start;gap:var(--s2b);width:100%;min-height:44px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-align:left;white-space:normal;cursor:pointer;transition:border-color var(--sure-hizli),background-color var(--sure-hizli),transform var(--sure-hizli)}
-body[data-studyo="video"] #icerik #d-bos .st-ornek>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--accent-strong)}
+body[data-studyo="video"] #icerik #d-bos .st-ornek>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}
 body[data-studyo="video"] #icerik #d-bos .st-ornek>span{flex:1 1 auto;min-width:0}
 body[data-studyo="video"] #icerik #d-bos .st-ornek::after{content:"";flex:none;width:7px;height:7px;margin-right:var(--s0);border-top:1.5px solid var(--ink3);border-right:1.5px solid var(--ink3);transform:rotate(45deg);transition:transform var(--sure-hizli)}
-@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #d-bos .st-ornek:hover{border-color:var(--edge);background:var(--yuzey-2)}}
+@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #d-bos .st-ornek:hover{border-color:var(--edge);background:var(--yuzey-2)}body[data-studyo="video"] #icerik #d-bos .st-ornek:hover>.ikon{color:var(--ink2)}}
 @media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #d-bos .st-ornek:hover::after{transform:translateX(2px) rotate(45deg)}}
 body[data-studyo="video"] #icerik #d-bos .st-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-color:var(--focus)}
 /* örnek önizleme: iki temada da koyu sahne kartı */
-body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4;align-self:center;width:auto;max-width:none;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) var(--s2);gap:var(--s2);border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2);color-scheme:dark;--ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);--sunken:var(--renk-sahne-cukur);--yuzey-hover:var(--renk-sahne-hover);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);--odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus)}
+body[data-studyo="video"] #icerik #d-bos .kr-ornek{align-self:center;width:auto;max-width:none;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) var(--s2);gap:var(--s2);border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2);color-scheme:dark;--ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);--sunken:var(--renk-sahne-cukur);--yuzey-hover:var(--renk-sahne-hover);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);--odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus)}
 body[data-studyo="video"] #icerik #d-bos .kr-ornek-cerceve{width:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);border-radius:var(--ck-r-lg);box-shadow:0 0 0 1px var(--sahne-cizgi)}
 body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt{max-width:264px;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--renk-sahne-ink3)}
 body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt>span{min-width:0}
+/* tek sütunda (kapsayıcı <600: dar masaüstü, yakınlaştırma, klasik kaydırma çubuğu) örnekler önizlemeden önce: kurgu-ek .kr-ornek'i listenin önüne ekler */
+@container kr (max-width:599px){
+  body[data-studyo="video"] #icerik #d-bos>.st-ornekler{order:3}
+  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}
+}
 @container kr (min-width:600px){
   body[data-studyo="video"] #icerik #d-bos{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:none;column-gap:clamp(var(--s6),5cqw,var(--s9));row-gap:var(--s2b);align-items:start;align-content:normal}
   body[data-studyo="video"] #icerik #d-bos>h2{grid-area:2/2/3/3;font-size:var(--ck-fs-24);line-height:var(--ck-lh-24)}
@@ -325,6 +385,9 @@ body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a,.son-temizle):fo
   body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label small,
   body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label small,
   body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:HighlightText;background:transparent}
+  /* seçili ve odaklı kart: Highlight zeminde Highlight halka seçilmez; ayrık CanvasText çerçeve */
+  body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked:focus-visible+label,
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik);box-shadow:none}
   body[data-studyo="video"] #icerik .st-onizle{background:Canvas}
 }
 /* b2: yükleme başlığı, sınır kartı iki sütun, programatik başlık odağı */

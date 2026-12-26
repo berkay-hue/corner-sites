@@ -4,7 +4,7 @@
 //     görünür, "Düzenle" sola yaslı. Kurallar paylaşılan studyo.css'te; studyo-video.css'teki satır içi (etiket solda, 13 px) kurallar kalktı.
 //     IG/Reels (seçici yok) etkilenmez: profil satırı kuralları .ses-secim~ ile sınırlı. smc-ses.js davranışı DEĞİŞMEZ.
 // (2) aivideo-ses.js görünür TR metinlerinde kalan iki düz kesme işareti (YouTube'da, MB'tan) → ’; EN metinler aynı.
-// ?v: studyo.css f40 (tüm sayfalar), studyo-video.css f26 (video TR + EN), aivideo-ses.js f5 (ai-video + editor TR + EN).
+// ?v: studyo.css f40 (tüm sayfalar), studyo-video.css f28 (video TR + EN), aivideo-ses.js f5 (ai-video + editor TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -91,14 +91,14 @@ test("TK1 (2) aivideo-ses.js: görünür TR metinlerde düz kesme işareti yok (
   for (const [k, v] of en) assert.ok(!v.includes("’"), "EN değişmedi: " + k);
 });
 
-test("TK1 ?v: studyo.css f40 tüm sayfalarda, studyo-video.css f26 video TR + EN, aivideo-ses.js f5 ai-video + editor TR + EN; eski sürüm yok", () => {
+test("TK1 ?v: studyo.css f40 tüm sayfalarda, studyo-video.css f28 video TR + EN, aivideo-ses.js f5 ai-video + editor TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const f of readdirSync(d)) { const p = d + "/" + f; if (statSync(p).isDirectory()) { if (!/^(assets|kit|_)/.test(f)) gez(p); } else if (f.endsWith(".html")) html.push(p); } };
   gez(new URL(".", S).pathname.replace(/\/$/, ""));
   const say = { st: 0, vd: 0, av: 0 };
   for (const p of html) {
     const h = readFileSync(p, "utf8");
-    for (const [d, v, a] of [["studyo.css", "f40", "st"], ["studyo-video.css", "f26", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
+    for (const [d, v, a] of [["studyo.css", "f40", "st"], ["studyo-video.css", "f28", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
       const m = h.match(new RegExp(`/assets/${d.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || [];
       if (!m.length) continue;
       assert.deepEqual(m, [`/assets/${d}?v=${v}`], p + " " + d);
@@ -109,5 +109,5 @@ test("TK1 ?v: studyo.css f40 tüm sayfalarda, studyo-video.css f26 video TR + EN
   assert.equal(say.vd, 2);
   assert.equal(say.av, 4);
   for (const p of ["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) assert.ok(oku(p).includes('/assets/aivideo-ses.js?v=f5" defer'), p);
-  for (const p of ["video.html", "en/video.html"]) assert.ok(oku(p).includes('/assets/studyo-video.css?v=f26"'), p);
+  for (const p of ["video.html", "en/video.html"]) assert.ok(oku(p).includes('/assets/studyo-video.css?v=f28"'), p);
 });
