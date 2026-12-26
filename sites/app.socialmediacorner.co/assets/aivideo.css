@@ -509,6 +509,11 @@ form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not
 .av-serit .ck-sekme:hover{color:var(--ck-fg)}
 .av-serit .ck-sekme[aria-selected="true"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
 #aivideo-kok[role="tabpanel"]:focus-visible{outline-offset:var(--ck-s4);border-radius:var(--ck-r)}
+/* vpux40 (Berkay 26.12): sekme paneline Tab'la gelinmediyse (boş yere tık, programla odak; ardından ok/boşluk tuşu) büyük halka yok. Öznitelik
+   aivideo-vp-kapi.js'te; Tab / Shift+Tab ile gelince öznitelik yok, halka kit kuralıyla görünür. ≥861: şerit ana alanın tamamı kadar (AI Video
+   stüdyosu ve Viral Pro gövdesi de ana alanı doldurur: iki sekmede şeridin alt çizgisi içeriğin sağ kenarıyla hizalı); ≤860 değişmez */
+#aivideo-kok[data-odak-sessiz]:focus-visible,#avp-panel[data-odak-sessiz]:focus-visible{outline:none}
+@media (min-width:861px){.av-serit{max-width:none}}
 .av-serit-ad{font-weight:var(--ck-fw-orta)}
 .av-serit-not{font-size:var(--ck-fs-12);font-weight:var(--ck-fw-normal);color:var(--ck-mute)}
 @media (forced-colors:active){.av-serit .ck-sekme[aria-selected="true"]{border-color:Highlight;color:Highlight}}
@@ -700,6 +705,17 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 #avp-panel>.avp-durum-kutu{width:100%;max-width:var(--olcu)}
 /* inceleme: Pro stili yüklenmeden (vp_hak, hak beklemesinde vp_zaman) başlık ile metin bitişmesin; aivideo-pro.css .avp-durum-ic ile aynı */
 #avp-panel>.avp-durum-kutu>.avp-durum-ic{display:flex;flex-direction:column;align-items:center;gap:var(--ck-s8)}
+/* vpux40 inceleme 3: ≥861'de form iki sütun ve tam genişlik (aivideo-pro.css vpux40); bekleme iskeleti de aynı genişlikte ve ≥48rem panelde iki
+   sütun (solda etiket + istem alanı, sağda satırlar + Başlat): yüklenince düzen genişlikte zıplamaz. Kapı hata kutusu gövdedeki hata kutusuyla
+   aynı hizada (ikisi de tam genişlik, ck-durum içeriği ortalı, metin kitte en çok 48ch). Pro stili yüklenmeden çalışsın diye kapsayıcı burada da
+   tanımlı (aivideo-pro.css'teki ile aynı ad); ≤860 değişmez */
+@media (min-width:861px){
+#avp-panel{container:avp-panel/inline-size}
+.avp-yukle,#avp-panel>.avp-durum-kutu{max-width:none}
+@container avp-panel (min-width:48rem){
+.avp-yukle>.av-bas-sol{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;column-gap:var(--g3)}
+.avp-yukle>.av-bas-sol>:nth-child(-n+2){grid-column:1}
+.avp-yukle>.av-bas-sol>:nth-child(n+3){grid-column:2}}}
 /* ---------- UX bölüm 8 (B01, B09; O4, O6, O7) ----------
    B01-2: yapışkan çubukta Oynat + birincil sağa yaslı (kayıt durumu solda kalan yeri alır); ≤640'ta tek satır: durum solda
    (kesilmez, gerekirse iki satıra sarar), Oynat yalnız ikon (ad span'da kalır, görsel gizli), birincil en sağda.
@@ -1025,6 +1041,7 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
    Panelin dikey dolgusu aivideo-pro.css'teki .avp-panel ile aynı: Pro stili sonradan gelince bekleme bloğu 8 px aşağı kaymaz. */
 .av-isk-serit{display:none;gap:var(--ck-s24);max-width:var(--olcu);height:calc(var(--ck-s8) * 2 + var(--ck-s2) + var(--ck-lh-14) * 2 + 3px);margin-bottom:var(--g2);padding:var(--ck-s8) var(--ck-s12);border-bottom:thin solid var(--line)}
 #icerik:has(>#aivideo-kok[data-durum="bekle"]:not([hidden]),>#avp-panel:not([hidden])>[data-vp-yukle])>.av-serit[hidden]+.av-isk-serit{display:flex}
+@media (min-width:861px){.av-isk-serit{max-width:none}}   /* vpux40: iskelet şerit gerçek şeritle aynı genişlikte (≥861 ana alanın tamamı; açılışta kayma yok) */
 #avp-panel{padding-block:var(--s2)}
 /* AX17 inceleme: şerit yeri gerçek şerit gibi iki sekme (ad + not satırı yüksekliğinde iki ck-iskelet; aralık iki sekme dolgusu kadar)
    ve liste alt çizgisi; dar ekranda sekmeler gibi eşit pay */
