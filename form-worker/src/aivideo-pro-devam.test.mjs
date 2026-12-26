@@ -460,7 +460,7 @@ test("vpux216 saf: metinSinir sunucuyla aynı (⌈n × 1,15⌉, şema tavanı); 
   const p = mdProje();
   for (const y of ["baslik", "secenekler.1.etiket", "karakterler.0.ad", "sahneler.1.metinler.1.metin"]) assert.equal(DV.yolOku(p, y), metinAlan(y).oku(p), y);
   for (const y of ["sahneler.1.metinler.9.metin", "sahneler.1.duzen", "kod", "sahneler.x.metinler.0.metin"]) assert.equal(DV.yolOku(p, y), undefined, y);
-  assert.deepEqual(DV.MD_MAX, { baslik: 80, metin: 120, etiket: 40, ad: 40 });
+  assert.deepEqual(DV.MD_MAX, { baslik: 80, metin: 120, etiket: 40, ad: 40, ust: 24 }, "vpux43: rol ust (saat/etiket hapı) sunucu UST_MAX");
 });
 
 test("vpux216 GX0 kodOkur: kod y.veri'den metinler/etiketler/karakterler okuyorsa açık; sabit yazılı kod pasif; kod yoksa (yedek çizim) açık", () => {

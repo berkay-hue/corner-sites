@@ -1282,6 +1282,33 @@ test("vpux212 B2.5: Mum seç — kapak ve sayaç sahnesinde seçenek sayısı ka
   assert.deepEqual([s8.length, new Set(s8.map(a => a[2])).size], [8, 2], "8 mum iki satır");
 });
 
+// vpux43: genel yedek sayaç sahnesi sunucunun veri.sayilar'ındaki gerçek sayıyı sayar (eskiden sayilar hep [] → 100); % başlıktan önek/sonek
+function ykSayac(baslik, alt = "Altı ayda para kaybetti", bicim = "konu") {
+  return { sema: "pro1", bicim, dil: "tr", baslik: "Day trade", sure_ms: 8000, tohum: 3, palet: { ...YK_PAL }, karakterler: [], secenekler: [],
+    sahneler: [
+      { id: "kapak", duzen: "kapak", sure_ms: 4000, ...ykBos, metinler: [{ rol: "baslik", metin: "Day trade" }], secenekler: [] },
+      { id: "kanit", duzen: "sayac", sure_ms: 4000, ...ykBos, metinler: [{ rol: "baslik", metin: baslik }, { rol: "alt", metin: alt }], secenekler: [] },
+    ], kapanis: "Takip et.", aciklama: "", etiketler: [] };
+}
+test("vpux43 yedek sayaç: veri.sayilar'daki gerçek sayı (%80 → 80, önek %), 80% → sonek, ondalık tek basamak; sayı yoksa sayaç yok (100 sayılmaz), başlık ortada", () => {
+  for (const b of ["konu", "ikili_sec"]) {
+    const k = ykCizB(b, ykVeri(ykSayac("%80'den fazlası", "Altı ayda para kaybetti", b), "kanit"));
+    const sk = k.find(x => x.ad === "P.skor");
+    assert.ok(sk, b);
+    assert.deepEqual([sk.a[1], sk.a[3].onEk, sk.a[3].sonEk, sk.a[3].ondalik, sk.a[3].etiket], [80, "%", "", 0, "Altı ayda para kaybetti"], b);
+    assert.ok(ykYazi(k).includes("%80'den fazlası"));
+  }
+  const s2 = ykCizB("konu", ykVeri(ykSayac("80% kaybeder"), "kanit")).find(x => x.ad === "P.skor").a;
+  assert.deepEqual([s2[1], s2[3].onEk, s2[3].sonEk], [80, "", "%"]);
+  const s3 = ykCizB("konu", ykVeri(ykSayac("2,5 kat daha hızlı"), "kanit")).find(x => x.ad === "P.skor").a;
+  assert.deepEqual([s3[1], s3[3].ondalik, s3[3].onEk, s3[3].sonEk], [2.5, 1, "", ""]);
+  const yok = ykCizB("konu", ykVeri(ykSayac("Çoğu kişi kaybeder", "Maliyetler sonrası"), "kanit"));
+  assert.deepEqual(ykP(yok).filter(x => x === "P.skor"), [], "sayı yoksa 100 sayan sayaç yok");
+  const by = yok.filter(x => x.ad === "c.fillText").find(x => x.a[0] === "Çoğu kişi kaybeder");
+  assert.ok(by && by.a[2] > 1920 * 0.3, "başlık ortada: " + (by && by.a[2]));
+  assert.ok(Buffer.byteLength(S.YEDEK_KOD) <= 3300);
+});
+
 test("vpux212 inceleme 2/7: ad eşlemesi tam ad ya da bilinen ek — 'Kocaman', 'Yayıncı', 'Boğaz', 'kusursuz', 'yüzde', 'category', 'start' eşleşmez; ekli adlar eşleşir; aynı burç ikinci kez hücre almaz", () => {
   const tip = ["Fırsatçı", "Kocaman sepet", "Kararsız", "Hızlı", "Yayıncı", "Kuponcu", "Sadık", "Meraklı", "Boğaz dostu", "Gösterişçi", "Planlı", "Son dakikacı"];
   const p = ykBurc(1, tip);

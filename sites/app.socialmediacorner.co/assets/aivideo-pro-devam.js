@@ -25,7 +25,7 @@
    "Geri al" (önceki metinleri aynı uçla geri yazar). Sunucu reddi (bağlantı, kod, uzunluk, biçim kuralı) ilgili alanın altında insan
    diliyle; ağ/çakışma hatası formun altında ck-durum + kod. Yazılan taslak iş başına bellekte (kart yeniden kurulsa da kaybolmaz).
    DOM yalnız createElement/textContent/setAttribute; satır içi stil yok. Saf yardımcılar (filmYap, kareler, toplamSn, kutuphaneAd, kotaMi, boyutMu,
-   sahneMetni, kodOkur, metinAlanlar, uygula, farklar, metinSinir, hataKod) DOM'suz; Node testi require eder. */
+   sahneMetni, kodOkur, metinAlanlar, uygula, farklar, metinSinir, hataKod; vpux43: sayacSayilari, saatDk, isikHesap) DOM'suz; Node testi require eder. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -45,6 +45,7 @@
       mdAyni: 'Aynı yazı şurada da geçiyor: {l}.', mdPasif: 'Bu sahnenin yazısı kodda; düzenlenemiyor.',
       mdPasifGrup: 'Bu yazılar kodda; düzenlenemiyor.', mdOnizle: 'Önizlemede gör', mdKaydet: 'Kaydet', mdVazgec: 'Değişiklikleri at', mdKapat: 'Kapat',
       mdSayac: '{n} / {m}', mdBos: 'Bu alanı boş bırakamazsın.', mdUzun: 'En çok {m} karakter yazabilirsin; yazı sahneye sığsın.',
+      mdUzunUst: 'Saat ya da etiket en çok {m} karakter olabilir; küçük hapın içine sığsın.',
       mdBaglanti: 'Bağlantı ekleyemezsin; videoda tıklanmaz.', mdKod: 'Kod ya da etiket gibi görünen kısmı kaldır.',
       mdKontrol: 'Görünmeyen bir karakter var; bu kısmı yeniden yaz.', mdBurc: 'Burç işareti ya da emoji kullanma; işaretler çizimde zaten var.',
       mdSonraki: 'Bu biçimde kapanış, cevabın sonraki videoda geleceğini söylemeli.', mdKural: 'Bu değişiklik videonun kurallarına uymuyor; biraz değiştirip yeniden dene.',
@@ -67,6 +68,7 @@
       mdAyni: 'The same text also appears in {l}.', mdPasif: 'This scene’s text is in its code; it can’t be edited.',
       mdPasifGrup: 'These words are in the code; they can’t be edited.', mdOnizle: 'See in preview', mdKaydet: 'Save', mdVazgec: 'Discard changes', mdKapat: 'Close',
       mdSayac: '{n} / {m}', mdBos: 'This field can’t be empty.', mdUzun: 'Use at most {m} characters so the text fits the scene.',
+      mdUzunUst: 'A time or label can be at most {m} characters so it fits the small tag.',
       mdBaglanti: 'You can’t add links; they aren’t clickable in a video.', mdKod: 'Remove the part that looks like code or a tag.',
       mdKontrol: 'There’s an invisible character; retype this part.', mdBurc: 'Don’t use zodiac signs or emoji; the drawing already shows the signs.',
       mdSonraki: 'In this format the ending has to say the answer comes in the next video.', mdKural: 'This change doesn’t fit the video’s rules; adjust it and try again.',
@@ -139,7 +141,8 @@
   };
 
   /* ---------- vpux216 (GX3.4): Metni düzelt — saf yardımcılar (sunucu aivideo-pro-metin.js / proSahneVeri ile eş) ---------- */
-  const MD_MAX = Object.freeze({ baslik: 80, metin: 120, etiket: 40, ad: 40 });   // sunucu PRO_SINIR: BASLIK_MAX, METIN_MAX, SECENEK_ETIKET_MAX, AD_MAX
+  /* vpux43: ust = rol "ust" (saat ya da etiket hapı) sahne metni; sunucu metinAlan(yol, proje) UST_MAX ile aynı */
+  const MD_MAX = Object.freeze({ baslik: 80, metin: 120, etiket: 40, ad: 40, ust: 24 });   // sunucu PRO_SINIR: BASLIK_MAX, METIN_MAX, SECENEK_ETIKET_MAX, AD_MAX, UST_MAX
   const MD_YOL = /^(?:(baslik)|secenekler\.(\d{1,2})\.etiket|karakterler\.(\d{1,2})\.ad|sahneler\.(\d{1,2})\.metinler\.(\d{1,2})\.metin)$/;
   const harf = s => Array.from(String(s == null ? '' : s)).length;
   const nfc = s => { const t = String(s == null ? '' : s); return typeof t.normalize === 'function' ? t.normalize('NFC') : t; };
@@ -208,7 +211,7 @@
         if (!m || typeof m.metin !== 'string') return;
         say[m.rol] = (say[m.rol] || 0) + 1;
         const ad = A.rol[m.rol] || A.rol.alt;
-        alanlar.push(alan('sahneler.' + i + '.metinler.' + j + '.metin', top[m.rol] > 1 ? ad + ' ' + say[m.rol] : ad, 'metin'));
+        alanlar.push(alan('sahneler.' + i + '.metinler.' + j + '.metin', top[m.rol] > 1 ? ad + ' ' + say[m.rol] : ad, m.rol === 'ust' ? 'ust' : 'metin'));
       });
       const k = kodlar.get(s.id);
       const dz = (A.duzen[s.duzen] || A.duzen.metin) + (md ? ' ' + md : '');
@@ -242,6 +245,60 @@
      veri.baslik, veri.metinler (≤6, ≤120), veri.etiketler (≤8), veri.pro.metinler / secenekler.etiket / karakterler.ad (≤400). Öbür veri
      alanları ve sahne kodu aynen. t: ilk değişen sahnenin ortası (önizleme o anı çizer) */
   const kes = (v, n) => (typeof v === 'string' ? Array.from(v.replace(/[\u0000-\u001f\u007f]+/g, ' ')).slice(0, n).join('') : '');
+  /* vpux43: sunucu proSahneVeri'nin metinden türeyen yeni alanları (aynı kural; parite testi): sayaç sahnesinde veri.sayilar
+     (sayacSayilari: aivideo-pro-olgu metinSayilari d[0], sıra numarası ve saat hariç, oranlar önce, ≤ 8) ve konu × an sahnesinde
+     veri.pro.saat / isik / onceki_saat / duraklar (rol ust metni SS:DD ise). Metni düzelt saati değiştirince önizleme de o saati çizer. */
+  const SAAT_RE = /(?<![\p{L}\d])\d{1,2}:\d{2}(?!\d)/gu, Y24_RE = /(?<![\p{L}\d])(?:7\/24|24\/7|1:1|80\/20|1[- ]on[- ]1)(?![\d\p{L}])/giu;
+  const NS_RE = /(?<![\p{L}\d.,%])(\d{1,2})\.(\d{2})(?![\d.,])/gu;
+  const SON_RE = /(?:\b(?:saat|sabah|öğle|ogle|öğleden sonra|akşam|aksam|gece|at|by|until|from)\s*|\d{1,2}[.:]\d{2}\s*[-–—]\s*)$/iu;
+  const SARD_RE = /^(?:[\u0027’](?:d[ae]|t[ae]|d[ae]n|t[ae]n|y?[ae]|e kadar|a kadar)(?!\p{L})|\s+(?:d[ae]|t[ae])(?!\p{L})|\s*(?:am|pm|a\.m\.|p\.m\.)(?!\p{L})|\s*[-–—]\s*\d{1,2}[.:]\d{2}(?!\d))/iu;
+  const SY_RE = /(?<![\p{L}\d.,])\d+(?:[.,]\d+)*/gu, ORON_RE = /(?:%|\b[yY][üu]zde|\bYÜZDE)\s*$/u, ORARD_RE = /^\s*(?:%|percent\b|per cent\b|pct\b)/iu;
+  const SRON_RE = /(?:#|\b(?:ad[ıi]m|madde|step|tip|no\.?))\s*$/iu, SRARD_RE = /^(?:[.)](?!\d)|\/\d|[\u0027’]?(?:inci|[ıi]nc[ıi]|uncu|üncü|nc[ıiuü]|st|nd|rd|th)(?!\p{L}))/iu;
+  function ilkYorum(t) {   // "10.000" → 10000; "4,5" → 4.5; "12" → 12 (sunucu yorumlar()[0])
+    const ay = t.match(/[.,]/g), g = t.split(/[.,]/);
+    if (!ay) return Number(t);
+    if (g[0].length <= 3 && g.slice(1).every(x => x.length === 3)) return Number(g.join(''));
+    return ay.length === 1 ? Number(t.replace(',', '.')) : NaN;
+  }
+  function sayacSayilari(metinler) {
+    const on = [], ard = [];
+    dizi(metinler).forEach(s => {
+      if (typeof s !== 'string' || !/\d/.test(s)) return;
+      let t = s.replace(SAAT_RE, ' ').replace(Y24_RE, ' ');
+      if (t.indexOf('.') >= 0) t = t.replace(NS_RE, (m, sa, dk, i) => (Number(sa) <= 23 && Number(dk) <= 59
+        && (SON_RE.test(t.slice(Math.max(0, i - 24), i)) || SARD_RE.test(t.slice(i + m.length, i + m.length + 12))) ? ' '.repeat(m.length) : m));
+      let n = 0;
+      for (const m of t.matchAll(SY_RE)) {
+        if (++n > 64) break;
+        const d = ilkYorum(m[0]), o = t.slice(Math.max(0, m.index - 8), m.index), a = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
+        if (!Number.isFinite(d) || SRON_RE.test(o) || SRARD_RE.test(a) || t.trim() === m[0]) continue;
+        (ORON_RE.test(o) || ORARD_RE.test(a) ? on : ard).push(d);
+      }
+    });
+    return on.concat(ard).slice(0, 8);
+  }
+  const saatDk = v => { const m = typeof v === 'string' && v.length <= 40 ? /^\s*([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?!\d)/.exec(v) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
+  function isikHesap(dk) {
+    const h = dk / 60, r = x => Math.round(x * 100) / 100;
+    if (h < 5 || h >= 20) return 0.1;
+    if (h < 7) return r(0.1 + (h - 5) / 2 * 0.6);
+    if (h < 9) return r(0.7 + (h - 7) / 2 * 0.3);
+    return h < 17 ? 1 : r(1 - (h - 17) / 3 * 0.9);
+  }
+  const ustAl = x => { const m = dizi(x && x.metinler).find(y => y && y.rol === 'ust' && typeof y.metin === 'string'); return m ? kes(m.metin, 24).trim() : ''; };
+  function anAlan(pro, PS, ps) {   // sunucu proSahneVeri konu × an dalı (veri.pro.no varsa sahne değer sahnesidir)
+    ['saat', 'isik', 'onceki_saat', 'duraklar'].forEach(k => { delete pro[k]; });
+    const deger = (x, j) => x && (x.duzen === 'madde' || x.duzen === 'an') && j > 0 && j < PS.length - 1;
+    const anlar = PS.filter((x, j) => x && x.duzen === 'an' && deger(x, j)), ai = anlar.indexOf(ps), u = ustAl(ps), dk = saatDk(u);
+    if (ai < 0) return;
+    if (dk >= 0) {
+      pro.saat = u; pro.isik = isikHesap(dk);
+      const on = ai > 0 ? ustAl(anlar[ai - 1]) : '';
+      if (saatDk(on) >= 0) pro.onceki_saat = on;
+    }
+    const dur = anlar.map(ustAl);
+    if (dur.length >= 2 && dur.length <= 8 && dur.every(x => saatDk(x) >= 0)) pro.duraklar = dur;
+  }
   function uygula(proje, L, deg) {
     const p = JSON.parse(JSON.stringify(proje || {}));
     const fl = farklar(proje, deg);
@@ -257,10 +314,12 @@
       v.baslik = kes(p.baslik, 120);
       v.metinler = pm.slice(0, 6).map(m => kes(m.metin, 120));
       v.etiketler = dizi(ps.secenekler).map(id => secById.get(id)).filter(Boolean).slice(0, 24).slice(0, 8).map(x => kes(x.etiket, 120));
+      v.sayilar = ps.duzen === 'sayac' ? sayacSayilari(pm.map(m => m.metin)) : [];
       if (pro) {
         if (Array.isArray(pro.metinler)) pro.metinler = pm.slice(0, pro.metinler.length);   // sunucu boyut güvenliği kısaltmışsa aynı uzunluk
         if (Array.isArray(pro.secenekler)) pro.secenekler = pro.secenekler.map(x => { const y = x && secById.get(x.id); return y ? Object.assign({}, x, { etiket: kes(y.etiket, 400) }) : x; });
         if (Array.isArray(pro.karakterler)) pro.karakterler = pro.karakterler.map(x => { const y = x && karById.get(x.id); return y ? Object.assign({}, x, { ad: kes(y.ad, 400) }) : x; });
+        if (p.bicim === 'konu' && ps.duzen === 'an') anAlan(pro, PS, ps);
       }
       return Object.assign({}, s, { veri: v });
     });
@@ -281,9 +340,9 @@
     if (L2[si]) t += sureSn(L2[si]) / 2;
     return { proje: p, L: L2, t, n: fl.length };
   }
-  /* sunucu ret kodu → insan dili (alan altında) */
-  function hataKod(kod, max, M) {
-    const T = { bos: 'mdBos', uzun: 'mdUzun', baglanti: 'mdBaglanti', kod: 'mdKod', etiket: 'mdKod', kontrol: 'mdKontrol', tur: 'mdKural',
+  /* sunucu ret kodu → insan dili (alan altında); vpux43: saat/etiket alanında (tur ust) uzunluk cümlesi hapı anlatır */
+  function hataKod(kod, max, M, tur) {
+    const T = { bos: 'mdBos', uzun: tur === 'ust' ? 'mdUzunUst' : 'mdUzun', baglanti: 'mdBaglanti', kod: 'mdKod', etiket: 'mdKod', kontrol: 'mdKontrol', tur: 'mdKural',
       burc_isaret: 'mdBurc', sonraki_video_cta: 'mdSonraki' };
     return f(M[T[kod] || 'mdKural'], { m: max });
   }
@@ -479,7 +538,7 @@
             if (gi.value === a.deger) delete tk.deg[a.yol]; else tk.deg[a.yol] = gi.value;
             say();
             if (dp.textContent === M.mdOnizlendi || dp.textContent === M.mdYok) dp.textContent = '';   // yazınca eski bilgi satırı kalkar
-            if (!hp.hidden) { const h = yerelHata(o); hataYaz(o, h ? hataKod(h, a.max, M) : ''); }   // hata yazarken kalkar
+            if (!hp.hidden) { const h = yerelHata(o); hataYaz(o, h ? hataKod(h, a.max, M, a.tur) : ''); }   // hata yazarken kalkar
             ozetYaz();
           });
           say();
@@ -527,7 +586,7 @@
       }
       function yerelKontrol() {
         const l = [];
-        alanlar.forEach(o => { const h = yerelHata(o); hataYaz(o, h ? hataKod(h, o.a.max, M) : ''); if (h) l.push(o); });
+        alanlar.forEach(o => { const h = yerelHata(o); hataYaz(o, h ? hataKod(h, o.a.max, M, o.a.tur) : ''); if (h) l.push(o); });
         return l;
       }
       function ozetYaz() {
@@ -668,7 +727,7 @@
           if (!o) o = alanlar.find(z => z.a.yol.indexOf(e.yol + '.') === 0 && fl.some(q => q.yol === z.a.yol));
           if (!o) o = alanlar.find(z => fl.some(q => q.yol === z.a.yol));
           if (o) {
-            hataYaz(o, hataKod(e.kod, Number(e.max) || o.a.max, M));
+            hataYaz(o, hataKod(e.kod, Number(e.max) || o.a.max, M, o.a.tur));
             if (dlg && !dlg.open) sayfaAc(); else if (!dlg && !kok.open) { kok.open = true; tk.acik = true; }
             hatalaraGit([o]);
             return;
@@ -737,5 +796,5 @@
   }
 
   return Object.freeze({ METIN, ORAN, FPS, sahneMetni, filmYap, toplamSn, kareler, kutuphaneAd, kotaMi, boyutMu, kayitDosya, kur,
-    AD, MD_MAX, metinSinir, yolCoz, yolOku, kodOkur, metinAlanlar, farklar, uygula, hataKod });
+    AD, MD_MAX, metinSinir, yolCoz, yolOku, kodOkur, metinAlanlar, farklar, uygula, hataKod, sayacSayilari, saatDk, isikHesap });
 });

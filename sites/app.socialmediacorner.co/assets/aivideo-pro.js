@@ -10,6 +10,8 @@
      çağrısı DIŞARIDAN verilir; bu dosya ağ isteği yapmaz), sayfaOzet (F19-6 iş imzası için SHA-256 onaltılık).
    - F19-11: BICIMLER (id, tr, en, beta; sunucu PRO_BICIM_BILGI ile aynı) + bicimBilgi(id): Pro arayüzü beta biçimlere "beta" çipi koyar
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
+   - vpux43: kp1?v=3 anlatı primitifleri (y.pro.saat, y.pro.zamanCizgisi, y.pro.ortam). Yalnız ekleme: v=2 işleri aynı dosyada aynen oynar
+     (Projeler kabukUyum "kp1?v=2" → uyumlu).
    - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
    - vpux27: niyetIpucu(istem) yerel niyet süzgeci (TR/EN anahtar kelime tablosu, ağsız); Pro formu biçim önerisi ve AI Video yönlendirmesi için kullanır.
    - vpux31a: BICIMLER'e "konu" (Konu odaklı / Topic-led, hazır, her süre; sunucu PRO_BICIM_BILGI ile aynı sırada, sonda).
@@ -29,7 +31,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=2';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum)
+  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=3';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum); v=3 (vpux43): saat, zamanCizgisi, ortam
   const SURUM = 'pro1';
   const PRO_SAHNE_MAX = 24, AKTIF_IFRAME = 3, VERI_MAX = 16384, KOD_MAX = 12288, TOPLAM_MAX = 40960;
   const SAYFA = Object.freeze({ w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });

@@ -22,7 +22,7 @@
    { tur: 'son', sonuc } (bekleme ekranı kurulmadan doğrudan sonuç), hiçbiri yoksa { tur: 'yok' }; 404 (başka cihazda silinmiş) kayıt
    sessizce düşer. sonuc(is_id): Projeler'den açılan işin sonucu (bitmemişse { bitmedi: true }). liste(imlec) / sil(is_id): vpux213 uçları;
    silmede 404 başarı sayılır (iş zaten yok), keepalive sayfadan çıkışta. Sonuç nesnesi girdi_bicim ("oto"/biçim) ve kabuk_surum
-   ("kp1?v=2" | null; Projeler yeniden çizim uyumu) taşır.
+   ("kp1?v=3" | "kp1?v=2" | null; Projeler yeniden çizim uyumu) taşır.
    vpux212 (?v=p24; B2.5): yedek sahne kodu biçime göre (yedekKod(bicim); biçim sahne verisinin pro.bicim alanı): burç ızgarası/burç rozeti,
    ilk ne gördün algı resmi, mum dizisi; öteki biçimler bugünkü genel düzen (YEDEK_KOD). Sabit "Sohbet"/"..." metinleri kalktı. kp1 değişmez.
    vpux212 inceleme (?v=p25): ad eşlemesi tam ad ya da bilinen ek (önek yanlış pozitifi yok), aynı burç ikinci kez hücre almaz, iki karakter
@@ -311,10 +311,12 @@
       '  if (kb && sz2) P.balon(c, sz2, kb.agizX, kb.agizY, {ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
       '  else yazi(sz2, H(0.2), 64);',
       '}'],
+    /* vpux43: sayı sunucunun veri.sayilar'ından (sahne metnindeki gerçek sayı, ör. "%80'den fazlası" → 80; eskiden hep [] → 100 sayıyordu);
+       başlıkta "%80" ise önek, "80%" ise sonek %; ondalıklı sayı tek basamak. Sayı yoksa sayaç çizilmez, başlık ortada düz metin (genel kod ≤ 3300 B). */
     sayac: ['if (d === "sayac") {',
-      '  var sy = (v.sayilar || [])[0];',
-      '  P.skor(c, typeof sy === "number" ? sy : 100, y.aralik(t, 0, s * 0.7), {etiket: alt || undefined});',
-      '  yazi(bas, H(0.15), 64);',
+      '  var sy = (v.sayilar || [])[0], on = /%\\d/.test(bas) ? "%" : "";',
+      '  if (sy != null) P.skor(c, sy, y.aralik(t, 0, s * 0.7), {etiket: alt || undefined, onEk: on, sonEk: !on && /\\d%/.test(bas) ? "%" : "", ondalik: sy % 1 && 1});',
+      '  yazi(bas, H(sy != null ? 0.15 : 0.4), 64);',
       '}'],
     kapak: ['if (d === "kapak" || d === "kapanis") {',
       '  var kt = bas || alt || (v.etiketler || [])[0];',

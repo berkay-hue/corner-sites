@@ -2,11 +2,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PRO_AD, PRO_LISTE, PRO_KARAKTER, PRO_IFADE, PRO_GECIS, PRO_BURC, PRO_MOTIF, PRO_DOC, PRO_KABUK } from "./aivideo-pro-kutuphane-doc.js";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { PRO_AD, PRO_LISTE, PRO_KARAKTER, PRO_IFADE, PRO_GECIS, PRO_BURC, PRO_MOTIF, PRO_ORTAM, PRO_DOC, PRO_KABUK, PRO_KABUK_V } from "./aivideo-pro-kutuphane-doc.js";
 
 const KOK = new URL("../../apps/smc-sahne/public/", import.meta.url);
-const KP1 = readFileSync(new URL("kp1.html", KOK), "utf8");
-const K5 = readFileSync(new URL("k5.html", KOK), "utf8");
+// vpux43: seyrek checkout'ta (apps/smc-sahne diskte yok) dosya depodaki HEAD sürümünden okunur; eskiden bu test orada ENOENT ile kırılıyordu
+const oku = ad => {
+  try { return readFileSync(new URL(ad, KOK), "utf8"); } catch {
+    return execFileSync("git", ["show", `HEAD:apps/smc-sahne/public/${ad}`], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8", maxBuffer: 8 << 20 });
+  }
+};
+const KP1 = oku("kp1.html");
+const K5 = oku("k5.html");
 const dizi = (re) => { const m = KP1.match(re); assert.ok(m, String(re)); return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]); };
 
 test("pro doc: kp1 PRO nesnesinin anahtarları = PRO_AD + PRO_LISTE (aynı sıra)", () => {
@@ -48,4 +56,16 @@ test("pro doc (F19-11 beta): burç ve motif adları kp1 BURC_AD / MOTIF_AD ile a
   assert.ok(KP1.includes("burclar: _dondur(BURC_AD.slice()), motifler: _dondur(MOTIF_AD.slice())"));
   // belge glif yazı tipi / emoji önermez: burç Unicode işaretleri (U+2648..2653) yok
   assert.equal(/[\u2648-\u2653]/.test(PRO_DOC), false);
+});
+
+test("pro doc (vpux43, kp1?v=3): anlatı primitifleri saat / zamanCizgisi / ortam ve ortam adları kp1 ORTAM_AD ile aynı; kabuk sürümü 3", () => {
+  assert.equal(PRO_KABUK_V, "3");
+  assert.deepEqual(dizi(/var ORTAM_AD = \[([^\]]*)\]/), [...PRO_ORTAM]);
+  assert.equal(PRO_ORTAM.length, 6);
+  for (const ad of ["saat", "zamanCizgisi", "ortam"]) assert.ok(PRO_AD.includes(ad) && PRO_DOC.includes(`y.pro.${ad}(c, `), ad);
+  assert.ok(PRO_LISTE.includes("ortamlar") && PRO_DOC.includes("y.pro.ortamlar"));
+  for (const ad of PRO_ORTAM) assert.ok(new RegExp(`\\b${ad}\\b`).test(PRO_DOC), ad);
+  for (const t of ["analog", "dijital", "hap"]) assert.ok(PRO_DOC.includes(t), t);
+  assert.ok(KP1.includes("ortamlar: _dondur(ORTAM_AD.slice())"));
+  assert.ok(KP1.includes("vpux43 (?v=3)"), "kabuk başlığı v3'ü anar");
 });

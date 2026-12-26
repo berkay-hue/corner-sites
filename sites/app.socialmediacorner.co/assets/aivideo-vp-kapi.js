@@ -185,10 +185,13 @@
   "An n" ve "Saat ya da etiket").
   vpux42 inceleme (p87→p88): VA p72→p73 (an yapısında sohbet işareti Otomatik'te Konu odaklı önerir — sunucu otoYapiDaralt paritesi;
   yalnız yapı kodlarında "Forma dön" + anlatım ipucu; POV adı "Karakterin gözünden"), VK p13→p14 (otoYapiKonu; AN_YAPI → DARALT_YAPI),
-  V p43→p44 (an yedek çiziminde alt yazı başlığın son satırının altından), VD p9→p10 (yeniden sürüm). */
+  V p43→p44 (an yedek çiziminde alt yazı başlığın son satırının altından), VD p9→p10 (yeniden sürüm).
+  vpux43 (p88→p89; kp1?v=3 anlatı primitifleri): VK p14→p15 (KAYNAK kp1?v=3), V p44→p45 (yedek sayaç sahnesi gerçek sayıyı sayar, sayı yoksa
+  sayaç yok), VD p10→p11 (Metni düzelt'te saat/etiket en çok 24 karakter + hap cümlesi; önizleme saat, ışık, duraklar ve sayaç sayısı
+  sunucuyla aynı). */
 (function (w, d) {
   'use strict';
-  var V = 'p44', VC = 'p58', VA = 'p73', VK = 'p14', VJ = 'p8', VD = 'p10', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p45', VC = 'p58', VA = 'p73', VK = 'p15', VJ = 'p8', VD = 'p11', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
