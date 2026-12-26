@@ -312,11 +312,12 @@
       '  else yazi(sz2, H(0.2), 64);',
       '}'],
     /* vpux43: sayı sunucunun veri.sayilar'ından (sahne metnindeki gerçek sayı, ör. "%80'den fazlası" → 80; eskiden hep [] → 100 sayıyordu);
-       başlıkta "%80" ise önek, "80%" ise sonek %; ondalıklı sayı tek basamak. Sayı yoksa sayaç çizilmez, başlık ortada düz metin (genel kod ≤ 3300 B). */
+       sahne metinlerinden birinde "%80" ise önek, "80%" ise sonek % (inceleme: yalnız başlığa bakınca "%80'i" alt satırdayken çıplak 80 çıkıyordu;
+       sunucu oranı sayilar'ın başına koyar; RegExp test diziyi virgülle birleştirir); ondalıklı sayı tek basamak. Sayı yoksa sayaç çizilmez, başlık ortada düz metin (genel kod ≤ 3300 B). */
     sayac: ['if (d === "sayac") {',
-      '  var sy = (v.sayilar || [])[0], on = /%\\d/.test(bas) ? "%" : "";',
-      '  if (sy != null) P.skor(c, sy, y.aralik(t, 0, s * 0.7), {etiket: alt || undefined, onEk: on, sonEk: !on && /\\d%/.test(bas) ? "%" : "", ondalik: sy % 1 && 1});',
-      '  yazi(bas, H(sy != null ? 0.15 : 0.4), 64);',
+      '  var sy = (v.sayilar || [])[0], tm = v.metinler, on = /%\\d/.test(tm) ? "%" : "";',
+      '  if (sy >= 0) P.skor(c, sy, y.aralik(t, 0, s * .7), {etiket: alt || undefined, onEk: on, sonEk: !on && /\\d%/.test(tm) ? "%" : "", ondalik: sy % 1 && 1});',
+      '  yazi(bas, H(sy >= 0 ? .15 : .4), 64);',
       '}'],
     kapak: ['if (d === "kapak" || d === "kapanis") {',
       '  var kt = bas || alt || (v.etiketler || [])[0];',

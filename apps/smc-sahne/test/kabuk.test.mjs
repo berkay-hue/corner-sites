@@ -2587,3 +2587,47 @@ test('kp1 vpux43: denetim grupları (ortam, zamanCizgisi, saat); dilsiz — yaln
   const ort = await kareP('y.pro.ortam(c, "kafe", { t: 2 }); y.pro.ortam(c, "sehir", { isik: 0 });', { onsoz: '', denetim: 0 });
   assert.equal(yazilarP(ort.ops).length, 0, 'ortam yazı çizmez');
 });
+
+// vpux43 inceleme (yayından önce, kp1?v=3 aynı): İngilizce AM/PM saat, kadransız etiket hapı, tek boy durak etiketleri ve sığmayınca seçme,
+// ortamın düz üst bandı (ust) ve yazı alanı (bos), ofiste karakter ekranı örtmez
+test('kp1 vpux43 inceleme: AM/PM saat sunucu kuralıyla aynı ("1:00 PM" 780, "12:15 AM" 15, "13:00 PM" 780); 12 saatlik kadranda 1:00 PM = 13:00', async () => {
+  const govde = 'var P = y.pro, l = ["1:00 PM", "12:15 AM", "12:30 pm", "6:30 p.m.", "13:00 PM", "06:30 Açılış", "7:05am", "11:00 AMca"];' +
+    'c.fillText(l.map(function (s) { var r = P.saat(c, s, 100, 100, 50); return r ? r.dk : -1; }).join(","), 0, 0);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  assert.ok(yazilarP(ops).includes('780,15,750,1110,780,390,425,660'), JSON.stringify(yazilarP(ops)));
+  const kadran = async (d) => (await kareP('y.pro.saat(c, ' + JSON.stringify(d) + ', 540, 900, 400);', { onsoz: '', denetim: 0 })).ops;
+  assert.deepEqual(await kadran('1:00 PM'), await kadran('13:00'));
+  assert.deepEqual(await kadran('9:30 PM'), await kadran(1290));
+});
+
+test('kp1 vpux43 inceleme: saat olmayan hap (Önce, aşama adı) kadransız düz etiket; saatli hapta kadran var', async () => {
+  const yok = await kareP('y.pro.saat(c, "Önce", 540, 400, 96, { tur: "hap" });', { onsoz: '', denetim: 0 });
+  const var_ = await kareP('y.pro.saat(c, "06:30", 540, 400, 96, { tur: "hap" });', { onsoz: '', denetim: 0 });
+  assert.equal(opSay(yok.ops, 'arc'), 0, 'kadran yok');
+  assert.ok(opSay(var_.ops, 'arc') >= 2, 'kadran var');
+  assert.deepEqual(yazilarP(yok.ops), ['Önce']);
+});
+
+// gerçekçi sahte bağlamda (genişlik = harf · px · 0,5) "12:30 PM" en küçük boyda (31,8 px) 8 duraklı aralığa (115 px) sığmaz, "06:30" sığar
+test('kp1 vpux43 inceleme: durak etiketleri kesilmez; 8 uzun etiket sığmazsa yalnız etkin + ilk + son (bitişik değilse) yazılır', async () => {
+  const k = await kareP('y.pro.zamanCizgisi(c, ["06:30", "09:30", "12:30", "15:45", "21:00"], 2);', { denetim: 0 });
+  assert.deepEqual(yazilarP(k.ops), ['06:30', '09:30', '12:30', '15:45', '21:00']);
+  const L8 = ['6:30 AM', '7:15 AM', '8:00 AM', '9:00 AM', '12:30 PM', '3:00 PM', '5:30 PM', '10:00 PM'];
+  const u = await kareP('y.pro.zamanCizgisi(c, ' + JSON.stringify(L8) + ', 4);', { denetim: 0 });
+  assert.deepEqual(yazilarP(u.ops), ['6:30 AM', '12:30 PM', '10:00 PM'], 'ilk, etkin, son; kesik etiket yok');
+  const u1 = await kareP('y.pro.zamanCizgisi(c, ' + JSON.stringify(L8) + ', 1);', { denetim: 0 });
+  assert.deepEqual(yazilarP(u1.ops), ['7:15 AM', '10:00 PM'], 'etkine bitişik ilk durak yazılmaz');
+  const d8 = await kareP('y.pro.zamanCizgisi(c, ["06:30", "07:15", "08:00", "09:00", "12:30", "15:00", "17:30", "22:00"], 7);', { denetim: 0 });
+  assert.equal(yazilarP(d8.ops).length, 8, '8 kısa saat sığar');
+  assert.ok(yazilarP(d8.ops).every((s) => !s.includes('…')));
+});
+
+test('kp1 vpux43 inceleme: ortam ust bandı güvenli alanın üstünde ve bos onun altında; pencere ikisinin altında; ofiste karakter ekranı örtmez', async () => {
+  for (const tur of ['masa', 'ofis', 'ev', 'kafe', 'sahne', 'sehir']) for (const isik of [1, 0.1]) {
+    const g = 'var o = y.pro.ortam(c, "' + tur + '", { isik: ' + isik + ' }), gv = y.guvenli, u = o.ust, b = o.bos, p = o.pencere, e = o.ekranlar[0];' +
+      'c.fillText([Object.isFrozen(u), u.x === gv.x && u.y === gv.y && u.w === gv.w, Math.round(u.y + u.h), b.y >= u.y + u.h, b.x === gv.x && b.w === gv.w, b.h >= y.h * 0.14,' +
+      ' !p || p.y > b.y + b.h, !e || e.x > o.yer.x + o.yer.boy * 0.25 || e.y > o.yer.y - o.yer.boy * 0.4 || "' + tur + '" !== "ofis"].join("|"), 0, 0);';
+    const r = await kareP(g, { onsoz: '', denetim: 0 });
+    assert.deepEqual(yazilarP(r.ops), ['true|true|480|true|true|true|true|true'], tur + ' ' + isik);
+  }
+});

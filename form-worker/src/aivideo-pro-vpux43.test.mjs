@@ -48,14 +48,19 @@ test("vpux43 avps5: A/K/M anlatı primitiflerini anar (saat hapı, ortam ilk çi
   assert.equal(PRO_SAHNE_SURUM, "avps5");
   for (const k of ["saat (analog, dijital, hap), zaman çizgisi ve mekân (ortam: masa, ofis, ev, kafe, sahne, sehir)", "y.pro.ortam ile ilk çizim", "kullanıcı mesajında önerilen ortam varsa o",
     "Kullanıcı mesajında önerilen ikonlar varsa nesneleri o adlarla çiz", "y.pro.saat(c, ust, x, y, boy, {tur: 'hap', onceki: y.veri.pro.onceki_saat", "y.veri.pro.isik verildiyse {isik}",
-    "y.pro.zamanCizgisi(c, duraklar, no - 1", "Saati, masayı, ekranı elle çizme.", "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "rol \"ust\" metni üstte küçük hap",
+    "y.pro.zamanCizgisi(c, duraklar, y.veri.pro.durak", "ortamın ust bandında", "baslik ve alt ortamın bos alanında", "Saati, masayı, ekranı elle çizme.", "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "rol \"ust\" metni üstte küçük hap",
     "zemin paleti aynı kalır"]) assert.ok(PRO_SAHNE_EK.includes(k), k);
   assert.equal(PRO_KABUK_V, "3");
   assert.deepEqual([...PRO_ORTAM], ["masa", "ofis", "ev", "kafe", "sahne", "sehir"]);
   for (const a of ["saat", "zamanCizgisi", "ortam"]) { assert.ok(PRO_AD.includes(a), a); assert.ok(PRO_DOC.includes("y.pro." + a + "("), "PRO_DOC y.pro." + a); }
   assert.ok(PRO_DOC.length <= 9000, "PRO_DOC ≤ 9000 karakter: " + PRO_DOC.length);
   // ölçüm (1080×1920): zaman çizgisi varsayılan üst bantta; örnek saat hapını onun altına koyar (üst üste binme ölçümde görüldü, düzeltildi)
-  assert.ok(PRO_DOC.includes("sy = z ? z.y + z.h + 60 * u : b.y + 70 * u"), "PRO_DOC an örneği hap/zaman çizgisi çakışmasız");
+  assert.ok(PRO_DOC.includes("sy = z ? z.y + z.h + 60 * u : (o.ust || b).y + 70 * u"), "PRO_DOC an örneği hap/zaman çizgisi çakışmasız");
+  // inceleme: etkin durak sunucunun durak alanı (no - 1 madde ile karışık yapıda yanlış durak seçerdi); ortam ust/bos düz zemin; an'da L yok
+  assert.ok(PRO_DOC.includes("y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t})") && !PRO_DOC.includes("v.no - 1"));
+  assert.ok(PRO_DOC.includes("ust: {x, y, w, h}, bos: {x, y, w, h}") && PRO_DOC.includes("düz zemindir, pencere ve eşya bunların altında"));
+  assert.ok(PRO_DOC.includes('"1:00 PM"'), "PRO_DOC saat AM/PM okur");
+  assert.ok(PRO_SAHNE_EK.includes('L. duzen "an" değilse ve y.veri.pro.yerlesim verildiyse uygula'));
   assert.ok(PRO_SAHNE_EK.includes("saat hapını onun döndürdüğü kutunun altına koy; ikisi üst üste binmez"));
   // sistem bloğu önbellekte (değişmeyen önek): sahneye göre değişen öneri satırı sistemde değil, kullanıcı mesajında
   const ist = sahneIstem(gunAkisi(), "an_1", pv(gunAkisi(), "an_1"));
@@ -65,10 +70,14 @@ test("vpux43 avps5: A/K/M anlatı primitiflerini anar (saat hapı, ortam ilk çi
 test("vpux43 öneri satırları: yalnız konu; Yerleşim sunucunun atadığı yerleşimle aynı, ikonlar kanonik ikon adı (≤ 3), ortam 6 türden biri; ikili seçte satır yok", () => {
   const p = gunAkisi();
   const u1 = user(p, "an_1");
-  assert.match(u1, /Yerleşim \(sunucu atadı, uygula\): gorsel_ust — ana görsel üst yarıda, metin altta\./);
+  // inceleme: an sahnesinde Yerleşim satırı yok (M kuralı hap üstte, karakter altta der; "gorsel_ust" ikinci, çelişen bir "uygula" olurdu)
+  assert.ok(!u1.includes("Yerleşim"), "an sahnesinde Yerleşim satırı yok");
+  const pm = gunAkisi(); pm.sahneler[1].duzen = "madde"; pm.sahneler[2].duzen = "madde";
+  assert.match(user(pm, "an_1"), /Yerleşim \(sunucu atadı, uygula\): gorsel_ust — ana görsel üst yarıda, metin altta\./);
+  assert.match(user(pm, "an_2"), /Yerleşim \(sunucu atadı, uygula\): gorsel_alt/);
+  assert.ok(!user(pm, "an_3").includes("Yerleşim"), "madde ile karışık yapıda an sahnesi yine satırsız");
   assert.match(u1, /Önerilen ikonlar \(y\.ikon adı\): saat, masaustu\./, "'saat ikonu' önce, 'iki ekran' nesne; 'ev ofisi' mekândır (bina ikonu değil)");
   assert.match(u1, /Önerilen ortam \(y\.pro\.ortam türü\): ev\./, "ev ofisi → ev");
-  assert.match(user(p, "an_2"), /Yerleşim \(sunucu atadı, uygula\): gorsel_alt/);
   const uk = user(p, "kapak");
   assert.ok(!uk.includes("Yerleşim"), "kapakta yerleşim yok");
   assert.match(uk, /Önerilen ikonlar \(y\.ikon adı\): sutun_grafik, kahve_fincani\./);
@@ -96,7 +105,8 @@ test("vpux43 ikonOneri / ortamOneri: 'ikonu' önündeki sözcük önce, renk tar
   for (const y of [null, 7, "", "<script>alert(1)</script>", "x".repeat(5000)]) assert.deepEqual(ikonOneri(y).filter(a => !IKON_AD_SET.has(a)), [], String(y).slice(0, 20));
   const or = [["Masa başında trader", "masa"], ["Kafede laptopla çalışan kadın", "kafe"], ["Laptopla kafede", "masa"], ["Kafede çalışan kadın", "kafe"], ["Akşam evde koltukta telefon", "ev"],
     ["Ofiste toplantı", "ofis"], ["Konferans podyumunda konuşmacı", "sahne"], ["Sahne boyunca yazı kayar", ""], ["Şehirde trafik", "sehir"], ["Two screens on a desk", "masa"],
-    ["Ekranın ortasında büyük sayaç", ""], ["masaj salonu", ""], ["salonda kanepe", "ev"], ["", ""], [null, ""]];
+    ["Ekranın ortasında büyük sayaç", ""], ["masaj salonu", ""], ["salonda kanepe", "ev"], ["", ""], [null, ""],
+    ["Dil kursu sınıfında öğrenci", ""], ["Spot ışığında ürün", ""], ["Yoga kursu", ""]];   // inceleme: "kursu" ve "spot" podyum değil
   for (const [y, b] of or) assert.equal(ortamOneri(y), b, String(y));
 });
 
@@ -121,7 +131,26 @@ test("vpux43 konu × an verisi: saat (ust SS:DD), onceki_saat, isik (saatten), d
   assert.ok(Buffer.byteLength(JSON.stringify(pv(p, "an_3"))) <= 16384);
   // saat ve ışık kuralı (kp1 saatDk ile aynı kalıp)
   assert.deepEqual(["06:45", "6.30", " 23:59", "24:00", "9:5", "09:30'da", "abc", "", null, 930].map(saatDk), [405, 390, 1439, -1, -1, 570, -1, -1, -1, -1]);
+  // inceleme 1: İngilizce 12 saat (sema saatDk ile aynı): PM öğleden sonra, 12 AM gece yarısı, 12 PM öğle; 13:00 PM 24 saat; "AMca" AM değil
+  assert.deepEqual(["1:00 PM", "12:15 AM", "12:30 pm", "6:30 p.m.", "9:30PM", "13:00 PM", "11:00 AMca", "7:05 am Uyanış"].map(saatDk), [780, 15, 750, 1110, 1290, 780, 660, 425]);
   assert.deepEqual([0, 300, 360, 420, 480, 540, 1020, 1080, 1140, 1200].map(isikHesap), [0.1, 0.1, 0.4, 0.7, 0.85, 1, 1, 0.7, 0.4, 0.1]);
+});
+
+test("vpux43 inceleme: EN gün akışı AM/PM — ışık ve önceki saat doğru (1:00 PM gündüz, 9:30 PM gece); duraklar kısa saat, durak an sırası; madde ile karışık yapıda durak an sırasıdır", () => {
+  const p = gunAkisi(["6:30 AM", "11:00 AM", "1:00 PM", "6:15 PM", "9:30 PM"]);
+  p.dil = "en";
+  const v = i => pv(p, "an_" + i).pro;
+  assert.deepEqual([v(3).isik, v(5).isik, v(3).onceki_saat], [1, 0.1, "11:00 AM"]);
+  assert.deepEqual(v(1).duraklar, ["6:30 AM", "11:00 AM", "1:00 PM", "6:15 PM", "9:30 PM"]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(i => v(i).durak), [0, 1, 2, 3, 4]);
+  // perde arkası: ust "saat + aşama adı" → durak etiketi yalnız saat (8 durakta kesilmez), hap tam metni gösterir
+  const pa = gunAkisi(["06:30 Uyanış", "07:15 Kahve ve plan", "09:00 Ekip toplantısı", "12:30 Öğle arası", "22:00 Uyku"]);
+  assert.deepEqual(pv(pa, "an_2").pro.duraklar, ["06:30", "07:15", "09:00", "12:30", "22:00"]);
+  assert.equal(pv(pa, "an_2").pro.saat, "07:15 Kahve ve plan");
+  const k = gunAkisi(["6.30", "08:30", "10:00", "12:30", "18:30"]);
+  k.sahneler[1].duzen = "madde";   // değer sahneleri: madde, an, an, an, an → an_2 no 2 ama ilk an (durak 0)
+  assert.deepEqual([pv(k, "an_2").pro.no, pv(k, "an_2").pro.durak, pv(k, "an_2").pro.duraklar[0]], [2, 0, "08:30"]);
+  assert.equal("durak" in pv(gunAkisi(["Sabah", "Açılış", "Öğle", "Kapanış", "Akşam"]), "an_2").pro, false, "saatsiz yapıda durak yok");
 });
 
 test("vpux43 sayaç: veri.sayilar metindeki gerçek sayılar (%80 → 80; sıra numarası ve saat sayılmaz, oran önce); sayaç dışı düzende []", () => {
@@ -130,7 +159,8 @@ test("vpux43 sayaç: veri.sayilar metindeki gerçek sayılar (%80 → 80; sıra 
   assert.deepEqual(pv(p, "an_1").sayilar, []);
   assert.deepEqual(pv(p, "kapak").sayilar, []);
   const t = [[["%80'den fazlası", "kaybetti"], [80]], [["3 adımda %40 tasarruf"], [40, 3]], [["Adım 3", "1.250 müşteri"], [1250]], [["10.00'da 2,5 kat"], [2.5]],
-    [["Saat 09:30", "7/24 destek"], []], [["3… 2… 1…"], [3, 2, 1]], [["yüzde 12 artış"], [12]], [["1. aşama", "%5"], [5]], [[], []], [[null, 4], []]];
+    [["Saat 09:30", "7/24 destek"], []], [["3… 2… 1…"], [3, 2, 1]], [["yüzde 12 artış"], [12]], [["1. aşama", "%5"], [5]], [[], []], [[null, 4], []],
+    [["2024'te 1.200 firma"], [1200]], [["2026 planı 20 kişi"], [20]], [["1999 TL ile 2000 müşteriye"], [1999, 2000]]];   // inceleme 4: yalın yıl sayılmaz
   for (const [m, b] of t) assert.deepEqual(sayacSayilari(m), b, JSON.stringify(m));
   assert.equal(sayacSayilari(Array(20).fill("1 2 3")).length, 8);
 });
@@ -148,9 +178,16 @@ test("vpux43 istemci paritesi: Metni düzelt önizlemesi (DV.uygula) sunucu proS
   const u2 = DV.uygula(p, L, { "sahneler.3.metinler.0.metin": "Açılış" });
   for (const s of u2.L) assert.deepEqual(s.veri, pv(JSON.parse(JSON.stringify(u2.proje)), s.id), "etiket " + s.id);
   const cumle = ["%80'den fazlası", "3 adımda %40 tasarruf", "Adım 3 ve 1.250 müşteri", "10.00'da 2,5 kat", "Saat 09:30, 7/24", "3… 2… 1…", "yüzde 12", "1. aşama %5",
-    "10.000 takipçi", "4,5 kat", "1.234.567 TL", "#2 sırada 30 gün", "3/5 kişi", "2026 planı 20 kişi", "sabah 8.45'te 15 dk", "", "x".repeat(300)];
+    "10.000 takipçi", "4,5 kat", "1.234.567 TL", "#2 sırada 30 gün", "3/5 kişi", "2026 planı 20 kişi", "sabah 8.45'te 15 dk", "", "x".repeat(300),
+    "2024'te 1.200 firma", "1999 TL", "$2020 bütçe", "2000 müşteriye", "2019 ve 2024 arasında %30"];
   for (const c of cumle) assert.deepEqual(DV.sayacSayilari([c]), sayacSayilari([c]), c);
-  for (const s of ["06:45", "6.30", "23:59", "24:00", "x", "", null]) assert.equal(DV.saatDk(s), saatDk(s), String(s));
+  for (const s of ["06:45", "6.30", "23:59", "24:00", "x", "", null, "1:00 PM", "12:15 AM", "6:30 p.m.", "13:00 PM", "11:00 AMca", "07:15 Kahve"]) assert.equal(DV.saatDk(s), saatDk(s), String(s));
+  // EN AM/PM ve madde ile karışık yapı: durak/duraklar paritesi
+  const pe = gunAkisi(["6:30 AM", "11:00 AM", "1:00 PM", "6:15 PM", "9:30 PM"]); pe.sahneler[1].duzen = "madde";
+  const Le = pe.sahneler.map(s => ({ id: s.id, kod: "sahne(function(){});", sure: s.sure_ms / 1000, veri: pv(pe, s.id) }));
+  const ue = DV.uygula(pe, Le, { "sahneler.3.metinler.0.metin": "2:00 PM Lunch" });
+  for (const s of ue.L) assert.deepEqual(s.veri, pv(JSON.parse(JSON.stringify(ue.proje)), s.id), "EN " + s.id);
+  assert.deepEqual([ue.L[3].veri.pro.isik, ue.L[3].veri.pro.durak, ue.L[2].veri.pro.duraklar[1]], [1, 1, "2:00 PM"]);
   for (let dk = 0; dk < 1440; dk += 15) assert.equal(DV.isikHesap(dk), isikHesap(dk), String(dk));
 });
 
@@ -180,8 +217,9 @@ test("vpux43 Metni düzelt: rol ust (saat/etiket hapı) sınırı UST_MAX 24 —
     assert.equal(bas.tur, "metin");
     assert.ok(DV.METIN[EN ? "en" : "tr"].mdUzunUst.includes("{m}"));
   }
-  const M = { mdUzun: "En çok {m} karakter yazabilirsin; yazı sahneye sığsın.", mdUzunUst: "Saat ya da etiket en çok {m} karakter olabilir; küçük hapın içine sığsın.", mdKural: "x" };
-  assert.equal(DV.hataKod("uzun", 24, M, "ust"), "Saat ya da etiket en çok 24 karakter olabilir; küçük hapın içine sığsın.");
+  const M = { mdUzun: "En çok {m} karakter yazabilirsin; yazı sahneye sığsın.", mdUzunUst: DV.METIN.tr.mdUzunUst, mdKural: "x" };
+  assert.equal(DV.hataKod("uzun", 24, M, "ust"), "Saat ya da etiket en çok 24 karakter olabilir; üstteki küçük etikete sığsın.", "inceleme 9: iç terim (hap) yok");
+  assert.ok(!/hap/i.test(DV.METIN.tr.mdUzunUst) && !/\bpill\b/i.test(DV.METIN.en.mdUzunUst));
   assert.equal(DV.hataKod("uzun", 120, M, "metin"), "En çok 120 karakter yazabilirsin; yazı sahneye sığsın.");
   assert.equal(DV.hataKod("uzun", 120, M), "En çok 120 karakter yazabilirsin; yazı sahneye sığsın.", "tür verilmezse eski cümle");
 });

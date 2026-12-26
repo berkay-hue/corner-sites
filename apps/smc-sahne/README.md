@@ -27,7 +27,9 @@ arayüz/sürücü/css p3), 3) en son worker (`wrangler deploy`). Worker'ın sahn
 Yayından önce `kp1?v=2` ve yeni p2/p3 adreslerini çağırmayın (immutable önbellek).
 vpux43 (`kp1?v=3`, yalnız ekleme): anlatı primitifleri `y.pro.saat` (analog | dijital | hap; `onceki` + `akis` ile ibre döner),
 `y.pro.zamanCizgisi` (2–8 durak, `etkin` = son varılan durak), `y.pro.ortam` (`y.pro.ortamlar`: masa, ofis, ev, kafe, sahne, sehir; tam kare,
-paletten düşük kontrastlı mekân, `isik` 0..1 pencere ışığı; döner `bos`/`yer`/`ekranlar`). v=2 işleri aynı dosyada aynen oynar.
+paletten düşük kontrastlı mekân, `isik` 0..1 pencere ışığı; döner `ust`/`bos`/`yer`/`ekranlar`: `ust` güvenli alanın üst bandı
+(zaman çizgisi + saat hapı) ve `bos` (yazı) düz zemin, pencere ve eşya onların altında). Saat `"1:00 PM"` gibi 12 saatlik biçimi okur;
+saat olmayan hap kadransız etikettir; durak etiketleri tek boyda, sığmazsa yalnız etkin + ilk + son yazılır. v=2 işleri aynı dosyada aynen oynar.
 Yayın sırası: 1) bu Pages projesi (kp1.html), 2) site (`aivideo-pro.js?v=p15` KAYNAK `kp1?v=3`, `aivideo-vp-kapi.js?v=p89`), 3) en son
 worker (`wrangler deploy`; sahne istemi avps5 ve eleştirmen avpe6 yeni primitifleri çağırtır — eski kp1'de TypeError → yedek sahne).
 Yayından önce `kp1?v=3` ve yeni p15/p89 adreslerini çağırmayın.

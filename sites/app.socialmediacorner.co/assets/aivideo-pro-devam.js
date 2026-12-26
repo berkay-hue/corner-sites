@@ -45,7 +45,7 @@
       mdAyni: 'Aynı yazı şurada da geçiyor: {l}.', mdPasif: 'Bu sahnenin yazısı kodda; düzenlenemiyor.',
       mdPasifGrup: 'Bu yazılar kodda; düzenlenemiyor.', mdOnizle: 'Önizlemede gör', mdKaydet: 'Kaydet', mdVazgec: 'Değişiklikleri at', mdKapat: 'Kapat',
       mdSayac: '{n} / {m}', mdBos: 'Bu alanı boş bırakamazsın.', mdUzun: 'En çok {m} karakter yazabilirsin; yazı sahneye sığsın.',
-      mdUzunUst: 'Saat ya da etiket en çok {m} karakter olabilir; küçük hapın içine sığsın.',
+      mdUzunUst: 'Saat ya da etiket en çok {m} karakter olabilir; üstteki küçük etikete sığsın.',
       mdBaglanti: 'Bağlantı ekleyemezsin; videoda tıklanmaz.', mdKod: 'Kod ya da etiket gibi görünen kısmı kaldır.',
       mdKontrol: 'Görünmeyen bir karakter var; bu kısmı yeniden yaz.', mdBurc: 'Burç işareti ya da emoji kullanma; işaretler çizimde zaten var.',
       mdSonraki: 'Bu biçimde kapanış, cevabın sonraki videoda geleceğini söylemeli.', mdKural: 'Bu değişiklik videonun kurallarına uymuyor; biraz değiştirip yeniden dene.',
@@ -247,12 +247,15 @@
   const kes = (v, n) => (typeof v === 'string' ? Array.from(v.replace(/[\u0000-\u001f\u007f]+/g, ' ')).slice(0, n).join('') : '');
   /* vpux43: sunucu proSahneVeri'nin metinden türeyen yeni alanları (aynı kural; parite testi): sayaç sahnesinde veri.sayilar
      (sayacSayilari: aivideo-pro-olgu metinSayilari d[0], sıra numarası ve saat hariç, oranlar önce, ≤ 8) ve konu × an sahnesinde
-     veri.pro.saat / isik / onceki_saat / duraklar (rol ust metni SS:DD ise). Metni düzelt saati değiştirince önizleme de o saati çizer. */
+     veri.pro.saat / isik / onceki_saat / duraklar / durak (rol ust metni SS:DD ya da S:DD AM/PM ise; duraklar kısa saat, durak an sırası;
+     yalın yıl sayaç sayısı değil). Metni düzelt saati değiştirince önizleme de o saati çizer. */
   const SAAT_RE = /(?<![\p{L}\d])\d{1,2}:\d{2}(?!\d)/gu, Y24_RE = /(?<![\p{L}\d])(?:7\/24|24\/7|1:1|80\/20|1[- ]on[- ]1)(?![\d\p{L}])/giu;
   const NS_RE = /(?<![\p{L}\d.,%])(\d{1,2})\.(\d{2})(?![\d.,])/gu;
   const SON_RE = /(?:\b(?:saat|sabah|öğle|ogle|öğleden sonra|akşam|aksam|gece|at|by|until|from)\s*|\d{1,2}[.:]\d{2}\s*[-–—]\s*)$/iu;
   const SARD_RE = /^(?:[\u0027’](?:d[ae]|t[ae]|d[ae]n|t[ae]n|y?[ae]|e kadar|a kadar)(?!\p{L})|\s+(?:d[ae]|t[ae])(?!\p{L})|\s*(?:am|pm|a\.m\.|p\.m\.)(?!\p{L})|\s*[-–—]\s*\d{1,2}[.:]\d{2}(?!\d))/iu;
   const SY_RE = /(?<![\p{L}\d.,])\d+(?:[.,]\d+)*/gu, ORON_RE = /(?:%|\b[yY][üu]zde|\bYÜZDE)\s*$/u, ORARD_RE = /^\s*(?:%|percent\b|per cent\b|pct\b)/iu;
+  const YD_ARD = /^\s*(?:TL|₺|USD|EUR|GBP|\$|€|£|lira|dolar|euro|bin(?!\p{L})|milyon|milyar|k(?!\p{L})|x(?!\p{L})|adet|kişi|kisi|müşteri|musteri|firma|şirket|sirket|çalışan|calisan|kullanıcı|kullanici|takipçi|takipci|lead|people|users?(?!\p{L})|customers?|clients?|companies|firms|employees|followers|leads?(?!\p{L})|dk(?!\p{L})|dakika|saniye|sn(?!\p{L})|gün|gun(?!\p{L})|hafta|ay(?!\p{L})|minutes?|hours?|days?|weeks?|months?|seconds?|km|kg)/iu;
+  const YD_ON = /(?:[$€£₺]|\b(?:TL|USD|EUR))\s*$/u;   /* sunucu olgu YIL_DEGIL_ARD_RE / YIL_DEGIL_ON_RE: yalın yıl ("2024'te") sayaç sayısı değil */
   const SRON_RE = /(?:#|\b(?:ad[ıi]m|madde|step|tip|no\.?))\s*$/iu, SRARD_RE = /^(?:[.)](?!\d)|\/\d|[\u0027’]?(?:inci|[ıi]nc[ıi]|uncu|üncü|nc[ıiuü]|st|nd|rd|th)(?!\p{L}))/iu;
   function ilkYorum(t) {   // "10.000" → 10000; "4,5" → 4.5; "12" → 12 (sunucu yorumlar()[0])
     const ay = t.match(/[.,]/g), g = t.split(/[.,]/);
@@ -272,12 +275,21 @@
         if (++n > 64) break;
         const d = ilkYorum(m[0]), o = t.slice(Math.max(0, m.index - 8), m.index), a = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
         if (!Number.isFinite(d) || SRON_RE.test(o) || SRARD_RE.test(a) || t.trim() === m[0]) continue;
-        (ORON_RE.test(o) || ORARD_RE.test(a) ? on : ard).push(d);
+        const oran = ORON_RE.test(o) || ORARD_RE.test(a);
+        if (!oran && /^(?:19|20)\d\d$/.test(m[0]) && !YD_ARD.test(a) && !YD_ON.test(o)) continue;
+        (oran ? on : ard).push(d);
       }
     });
     return on.concat(ard).slice(0, 8);
   }
-  const saatDk = v => { const m = typeof v === 'string' && v.length <= 40 ? /^\s*([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?!\d)/.exec(v) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
+  /* saat: baştaki SS:DD / S.DD + isteğe bağlı AM/PM (yalnız 1..12 saatte) → { dk, kisa } (kisa: zaman çizgisi durağı "06:30" | "1:00 PM") */
+  function saatCoz(v) {
+    const m = typeof v === 'string' && v.length <= 40 ? /^\s*([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?!\d)(?:\s?([ap])\.?\s?m\.?(?![a-z]))?/i.exec(v) : null;
+    if (!m) return null;
+    const sa = Number(m[1]), ap = m[3] && sa >= 1 && sa <= 12 ? m[3].toLowerCase() : '';
+    return { dk: (ap ? (sa % 12) + (ap === 'p' ? 12 : 0) : sa) * 60 + Number(m[2]), kisa: ap ? sa + ':' + m[2] + (ap === 'p' ? ' PM' : ' AM') : (sa < 10 ? '0' : '') + sa + ':' + m[2] };
+  }
+  const saatDk = v => { const z = saatCoz(v); return z ? z.dk : -1; };
   function isikHesap(dk) {
     const h = dk / 60, r = x => Math.round(x * 100) / 100;
     if (h < 5 || h >= 20) return 0.1;
@@ -287,7 +299,7 @@
   }
   const ustAl = x => { const m = dizi(x && x.metinler).find(y => y && y.rol === 'ust' && typeof y.metin === 'string'); return m ? kes(m.metin, 24).trim() : ''; };
   function anAlan(pro, PS, ps) {   // sunucu proSahneVeri konu × an dalı (veri.pro.no varsa sahne değer sahnesidir)
-    ['saat', 'isik', 'onceki_saat', 'duraklar'].forEach(k => { delete pro[k]; });
+    ['saat', 'isik', 'onceki_saat', 'duraklar', 'durak'].forEach(k => { delete pro[k]; });
     const deger = (x, j) => x && (x.duzen === 'madde' || x.duzen === 'an') && j > 0 && j < PS.length - 1;
     const anlar = PS.filter((x, j) => x && x.duzen === 'an' && deger(x, j)), ai = anlar.indexOf(ps), u = ustAl(ps), dk = saatDk(u);
     if (ai < 0) return;
@@ -296,8 +308,8 @@
       const on = ai > 0 ? ustAl(anlar[ai - 1]) : '';
       if (saatDk(on) >= 0) pro.onceki_saat = on;
     }
-    const dur = anlar.map(ustAl);
-    if (dur.length >= 2 && dur.length <= 8 && dur.every(x => saatDk(x) >= 0)) pro.duraklar = dur;
+    const dur = anlar.map(x => saatCoz(ustAl(x)));
+    if (dur.length >= 2 && dur.length <= 8 && dur.every(Boolean)) { pro.duraklar = dur.map(x => x.kisa); pro.durak = ai; }
   }
   function uygula(proje, L, deg) {
     const p = JSON.parse(JSON.stringify(proje || {}));

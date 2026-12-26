@@ -93,23 +93,24 @@ y.pro.mum(c, x, y, boy, o) -> {x, y, w, h}
   o: renk (gövde; varsayılan vurgu), t (saniye: alev titremesi), yanik (false: alev yok), secili (true: büyük hale, false: soluk), ilerleme.
 
 y.pro.saat(c, deger, x, y, boy, o) -> {x, y, w, h, dk}
-  Saat; deger "SS:DD" dizgisi (ör. "06:30"; baştaki saat okunur) ya da gün dakikası (0..1439). (x, y) merkez.
+  Saat; deger "SS:DD" dizgisi (ör. "06:30", "1:00 PM"; baştaki saat okunur) ya da gün dakikası (0..1439). (x, y) merkez.
   o.tur: analog (varsayılan; kadran, boy çap; saat okunamazsa çizmez) | dijital (koyu panelde saat yazısı, boy yükseklik) |
-     hap (vurgu renkli kapsül: solda küçük kadran, sağda etiket; an sahnesinin üst hapı; boy yükseklik).
+     hap (vurgu renkli kapsül: saat okunursa solda küçük kadran, sağda etiket; an sahnesinin üst hapı; boy yükseklik).
   o: etiket (hapta yazı; varsayılan deger), onceki + akis (0..1: ibreler önceki saatten bu saate döner; ardışık an sahnelerinde
      zaman akar), t (saniye: saniye ibresi döner), renk (varsayılan vurgu), zemin, yaziRenk, maxGenislik, ilerleme.
 
 y.pro.zamanCizgisi(c, duraklar, etkin, o) -> {x, y, w, h, duraklar: [{x, y, i}, ...]}
   Günün ilerleyişi: 2..8 duraklı ray (duraklar kısa dizgi, ör. saatler; sayı verilirse SS:DD). etkin 0..n-1 son ulaşılan durak
-  (kesirli: ray iki durak arasına dek dolar); öncesi dolu, etkin halkalı ve nabızlı, sonrası soluk.
+  (kesirli: ray iki durak arasına dek dolar); öncesi dolu, etkin halkalı ve nabızlı, sonrası soluk. Etiketler tek boyda;
+  sığmazsa yalnız etkin, ilk ve son durak yazılı.
   o: yon (yatay: varsayılan, güvenli alanın üstünde ince bant | dikey: solda şerit, etiketler sağda), alan {x, y, w, h},
      etiketler (false: yazısız), boyut, renk, t, ilerleme.
 
-y.pro.ortam(c, tur, o) -> {x, y, w, h, zemin, bos: {x, y, w, h}, yer: {x, y, boy}, ekranlar: [{x, y, w, h}], pencere}
+y.pro.ortam(c, tur, o) -> {x, y, w, h, zemin, ust: {x, y, w, h}, bos: {x, y, w, h}, yer: {x, y, boy}, ekranlar: [{x, y, w, h}], pencere}
   Tam kare mekân arka düzlemi; sahnenin İLK çizimi (zemini kendisi boyar). tur y.pro.ortamlar içinden: ${PRO_ORTAM.join(", ")}.
-  Eşyalar paletten düşük kontrastlı tonlar (yazı okunur kalır), canlı ayrıntı alt üçte birde. Dönüşte zemin masa ya da zemin
-  çizgisi (y), bos yazı için boş alan, yer karakter için önerilen ayak ortası ve boy, ekranlar masa ve ofiste ekran kutuları
-  (içine y.pro.skor, y.ikon ya da kısa yazı konabilir), pencere varsa kutusu.
+  Eşyalar paletten düşük kontrastlı tonlar; ust (güvenli alanın üst bandı: zaman çizgisi ve saat hapı) ve bos (onun altında yazı alanı)
+  düz zemindir, pencere ve eşya bunların altında. Dönüşte zemin masa ya da zemin çizgisi (y), yer karakter için önerilen ayak ortası
+  ve boy, ekranlar masa ve ofiste ekran kutuları (içine y.pro.skor, y.ikon ya da kısa yazı konabilir), pencere varsa kutusu.
   o: isik (0..1: 1 gündüz, 0 gece; yalnız pencere ve gökyüzü değişir, zemin paleti aynı kalır), ekran (grafik | mum | bos),
      renk (eşya rengi; varsayılan ikincil), zemin, t (buhar, ekran ve pencere ışıkları oynar), ilerleme.
 
@@ -119,7 +120,7 @@ y.veri.pro (yalnız kp1): sahneler arası durum (ör. kim konuşuyor, skor, sohb
 
 Örnek: var v = y.veri.pro || {}, k = y.pro.karakter(c, "selin", 540, 1500, 700, {ifade: "gulen", t: t, konus: true});
        if (k && v.soz) y.pro.balon(c, v.soz, k.agizX, k.agizY, {ilerleme: y.aralik(t, 0.3, 0.8)});
-Örnek (an; zaman çizgisi üstte, saat hapı onun altında, üst üste binmez):
+Örnek (an; zaman çizgisi ust bandında, saat hapı onun altında, üst üste binmez; başlık bos alanında):
        var o = y.pro.ortam(c, "masa", {isik: v.isik, t: t}) || {}, b = o.bos || y.guvenli, u = y.w / 1080;
-       var z = v.duraklar ? y.pro.zamanCizgisi(c, v.duraklar, v.no - 1, {t: t}) : null, sy = z ? z.y + z.h + 60 * u : b.y + 70 * u;
+       var z = v.duraklar ? y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t}) : null, sy = z ? z.y + z.h + 60 * u : (o.ust || b).y + 70 * u;
        if (v.saat) y.pro.saat(c, v.saat, y.w / 2, sy, 96 * u, {tur: "hap", onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});`;

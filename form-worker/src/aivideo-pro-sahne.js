@@ -24,6 +24,9 @@ import { metinSayilari } from "./aivideo-pro-olgu.js";
 // (yönergeden ikonEsle, renk sözcükleri ve belirsiz sözcükler hariç, ≤3 kanonik ad), Önerilen ortam (yönergeden, 6 türden biri) ve
 // Yerleşim (pro.yerlesim'in açıklaması). Veri: konu × an sahnesinde saat (ust SS:DD ise), onceki_saat, isik (saatten gün ışığı 0..1),
 // duraklar (bütün an saatleri, 2..8, hepsi saatse); her biçimde sayac sahnesinin sayilar'ı metindeki gerçek sayılar (eskiden hep []).
+// avps5 inceleme (yayından önce, sürüm aynı): saat İngilizce 12 saat biçimini de okur ("1:00 PM" → 13:00; sema saatDk ile aynı kural);
+// duraklar kısa saat ("06:30", "1:00 PM"; ust'ün tamamı değil) ve durak (an sırası, zaman çizgisinin etkin durağı); an sahnesinde Yerleşim
+// satırı yok (M kuralı yerleşimi belirler); ortam ust bandı (zaman çizgisi + hap) ve bos (yazı) düz zemin; yıl sayaç sayısı değil.
 export const PRO_SAHNE_SURUM = "avps5";
 export const SAHNE_MAX_TOKENS = 8000;   // plan §2.1 e
 export const SAHNE_DENEME_MAX = 3;      // 1 yazım + en çok 2 yeniden yazım; sonra kütüphane sahnesi (yedek)
@@ -55,9 +58,9 @@ I. İKON ADLARI (y.ikon adı; başka ad leke çizer):
 ${IKON_LISTE}
 J–M yalnız y.veri.pro.bicim "konu" iken geçerlidir (öteki biçimlerin ızgara, sohbet ve karakter serileri kendi düzenindedir):
 J. İnsan ve nesneyi y.ikon (listedeki adla) ya da y.pro.karakter ile çiz; elle yol çizerek insan, ekran, masa yapma. y.veri.pro.karakterler[i].kim ve .renk verildiyse o karakteri her zaman y.pro.karakter(c, k.kim, x, y, boy, {renk: k.renk, …}) ile çiz: aynı kişi bütün sahnelerde aynı görünür.
-K. Her eleman bir kavram gösterir; kavramsız en çok 1 soluk şekil. Arka düzlem bir mekândır: y.pro.ortam ile ilk çizim (kullanıcı mesajında önerilen ortam varsa o; döndüğü bos alanına yazı, yer noktasına karakter, ekranlar kutusuna ekran içeriği) ya da y.ikon nesneleri ve y.doku; yüzen daire ya da ızgara değil (y.pro.kapak'ın kendi dekoru serbest). Kullanıcı mesajında önerilen ikonlar varsa nesneleri o adlarla çiz.
-L. y.veri.pro.yerlesim verildiyse uygula (komşu sahneler farklı yerleşim alır): gorsel_ust = ana görsel üst yarıda, metin altta; gorsel_alt = metin üstte, ana görsel alt yarıda; yakin_plan = ana görsel büyük ve ortada, metin okunur bir bantta.
-M. duzen "an" (zaman ya da olay durağı): rol "ust" metni üstte küçük hap, y.pro.saat(c, ust, x, y, boy, {tur: 'hap', onceki: y.veri.pro.onceki_saat, akis: …}) ile (saat değilse de hap etiketi olur); arka düzlem y.pro.ortam (y.veri.pro.isik verildiyse {isik}: pencere ışığı günle değişir); ana karakter y.pro.karakter ile ortamın yer noktasında; rol "baslik" o anda olan şey, rol "alt" küçük satır; y.veri.pro.duraklar verildiyse y.pro.zamanCizgisi(c, duraklar, no - 1, …) ince bir bantta günün neresinde olunduğunu gösterir (saat hapını onun döndürdüğü kutunun altına koy; ikisi üst üste binmez); ardışık an sahnelerinde zaman ilerler (ibreler, pencere ışığı, ekran; zemin paleti aynı kalır). Saati, masayı, ekranı elle çizme. y.veri.pro.no ve adet değer sahnesinin sırasıdır (madde ya da an; 1..adet); sıra rozeti bunlardan çizilir, sira/toplam değil.`;
+K. Her eleman bir kavram gösterir; kavramsız en çok 1 soluk şekil. Arka düzlem bir mekândır: y.pro.ortam ile ilk çizim (kullanıcı mesajında önerilen ortam varsa o; döndüğü ust bandı zaman çizgisi ve hap için, bos alanına yazı, yer noktasına karakter, ekranlar kutusuna ekran içeriği) ya da y.ikon nesneleri ve y.doku; yüzen daire ya da ızgara değil (y.pro.kapak'ın kendi dekoru serbest). Kullanıcı mesajında önerilen ikonlar varsa nesneleri o adlarla çiz.
+L. duzen "an" değilse ve y.veri.pro.yerlesim verildiyse uygula (komşu sahneler farklı yerleşim alır; an sahnesinin yerleşimi M'dir): gorsel_ust = ana görsel üst yarıda, metin altta; gorsel_alt = metin üstte, ana görsel alt yarıda; yakin_plan = ana görsel büyük ve ortada, metin okunur bir bantta.
+M. duzen "an" (zaman ya da olay durağı): rol "ust" metni üstte küçük hap, y.pro.saat(c, ust, x, y, boy, {tur: 'hap', onceki: y.veri.pro.onceki_saat, akis: …}) ile (saat değilse de hap etiketi olur); arka düzlem y.pro.ortam (y.veri.pro.isik verildiyse {isik}: pencere ışığı günle değişir); ana karakter y.pro.karakter ile ortamın yer noktasında; rol "baslik" o anda olan şey, rol "alt" küçük satır; y.veri.pro.duraklar verildiyse y.pro.zamanCizgisi(c, duraklar, y.veri.pro.durak, …) ortamın ust bandında günün neresinde olunduğunu gösterir (saat hapını onun döndürdüğü kutunun altına koy; ikisi üst üste binmez; baslik ve alt ortamın bos alanında); ardışık an sahnelerinde zaman ilerler (ibreler, pencere ışığı, ekran; zemin paleti aynı kalır). Saati, masayı, ekranı elle çizme. y.veri.pro.no ve adet değer sahnesinin sırasıdır (madde ya da an; 1..adet); sıra rozeti bunlardan çizilir, sira/toplam değil.`;
 
 const SISTEM = Object.freeze([
   Object.freeze({ type: "text", text: SAHNE_SISTEM_BLOK }),
@@ -90,9 +93,16 @@ export const sahneBul = (proje, id) => dizi(proje?.sahneler).find(s => s && s.id
 // Yerleşim açıklaması (L kuralıyla aynı dil; kullanıcı mesajında "Yerleşim" satırı)
 export const YERLESIM_ACIKLAMA = Object.freeze({ gorsel_ust: "ana görsel üst yarıda, metin altta", gorsel_alt: "metin üstte, ana görsel alt yarıda",
   yakin_plan: "ana görsel büyük ve ortada, metin okunur bir bantta" });
-// Saat: baştaki "SS:DD" ya da "S.DD" (kp1 saatDk ile aynı kural) → gün dakikası, yoksa -1
-const SAAT_BAS = /^\s*([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?!\d)/;
-export const saatDk = v => { const m = typeof v === "string" && v.length <= 40 ? SAAT_BAS.exec(v) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
+// Saat: baştaki "SS:DD" ya da "S.DD", ardından isteğe bağlı AM/PM (kp1 saatDk ile aynı kural; inceleme: "1:00 PM" → 780, sema saatDk gibi;
+// AM/PM yalnız 1..12 saatte, "13:00 PM" 24 saat sayılır) → { dk, kisa } ya da null. kisa zaman çizgisi durağı: "06:30" ya da "1:00 PM".
+const SAAT_BAS = /^\s*([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?!\d)(?:\s?([ap])\.?\s?m\.?(?![a-z]))?/i;
+function saatCoz(v) {
+  const m = typeof v === "string" && v.length <= 40 ? SAAT_BAS.exec(v) : null;
+  if (!m) return null;
+  const s = Number(m[1]), ap = m[3] && s >= 1 && s <= 12 ? m[3].toLowerCase() : "";
+  return { dk: (ap ? (s % 12) + (ap === "p" ? 12 : 0) : s) * 60 + Number(m[2]), kisa: ap ? `${s}:${m[2]} ${ap === "p" ? "PM" : "AM"}` : `${String(s).padStart(2, "0")}:${m[2]}` };
+}
+export const saatDk = v => saatCoz(v)?.dk ?? -1;
 // gün ışığı (y.pro.ortam isik): gece 0,1; 05–07 şafak, 07–09 sabah, 09–17 gündüz 1, 17–20 akşam inişi
 export function isikHesap(dk) {
   const h = dk / 60, r = x => Math.round(x * 100) / 100;
@@ -132,7 +142,7 @@ const ORTAM_SOZ = Object.freeze([
   ["ofis", /^(?:ofis|buro|toplanti|plaza|office|meeting|workplace)/],
   ["ev", /^(?:ev|evde|evin|evi|evden|eve|salon|mutfak|koltuk|kanepe|yatak|home|house|kitchen|sofa|bedroom)$/],
   ["kafe", /^(?:kafe|kafede|cafe|kahveci|barista|restoran|restaurant|bistro)/],
-  ["sahne", /^(?:podyum|konser|konferans|kursu|stage|concert|keynote|spot)/],
+  ["sahne", /^(?:podyum|konser|konferans|stage|concert|keynote)/],
   ["sehir", /^(?:sehir|sokak|cadde|trafik|metro|city|street|skyline|downtown)/],
 ]);
 export function ortamOneri(yonerge) {
@@ -140,10 +150,11 @@ export function ortamOneri(yonerge) {
   for (let i = 0; i < w.length; i++) { if (kareMi(w, i)) continue; const o = ORTAM_SOZ.find(([, re]) => re.test(w[i])); if (o) return o[0]; }
   return "";
 }
-// Sayaç sayıları: metinlerdeki sayıların ilk yorumu (metinSayilari d[0]); sıra numarası ("Adım 3", "1.") ve saat sayılmaz; oranlar önce
-// ("3 adımda %40" → [40, 3]); ≤ 8. İstemci Metni düzelt önizlemesi (aivideo-pro-devam.js sayacSayilari) aynı kural.
+// Sayaç sayıları: metinlerdeki sayıların ilk yorumu (metinSayilari d[0]); sıra numarası ("Adım 3", "1."), saat ve yalın yıl ("2024'te";
+// metinSayilari yil bayrağı) sayılmaz; oranlar önce ("3 adımda %40" → [40, 3]); ≤ 8. İstemci Metni düzelt önizlemesi (aivideo-pro-devam.js
+// sayacSayilari) aynı kural.
 export function sayacSayilari(metinler) {
-  const l = dizi(metinler).flatMap(m => metinSayilari(m)).filter(x => !x.sira && Number.isFinite(x.d[0]));
+  const l = dizi(metinler).flatMap(m => metinSayilari(m)).filter(x => !x.sira && !x.yil && Number.isFinite(x.d[0]));
   return [...l.filter(x => x.oran), ...l.filter(x => !x.oran)].map(x => x.d[0]).slice(0, 8);
 }
 const ustAl = x => kes(dizi(x?.metinler).find(m => m && m.rol === "ust" && typeof m.metin === "string")?.metin, 24).trim();
@@ -180,7 +191,8 @@ export function proSahneVeri(proje, sahneId) {
       if (deger(s, i)) { pro.no = L.slice(0, i + 1).filter(deger).length; pro.yerlesim = PRO_YERLESIM[(pro.no - 1) % PRO_YERLESIM.length]; }
     }
     if (typeof proje.yapi === "string" && PRO_YAPI_AD.includes(proje.yapi)) pro.yapi = proje.yapi;
-    // vpux43: an sahnesinde saat (ust SS:DD ise), önceki an'ın saati (ibreler ondan döner), gün ışığı ve bütün an saatleri (zaman çizgisi)
+    // vpux43: an sahnesinde saat (ust SS:DD ise), önceki an'ın saati (ibreler ondan döner), gün ışığı ve bütün an saatleri (zaman çizgisi;
+    // inceleme: durak etiketi kısa saat, ust'ün tamamı 8 durakta kesiliyordu; durak = bu an'ın sırası, madde ile karışık yapıda no - 1 yanlıştı)
     if (s.duzen === "an" && deger(s, i)) {
       const anlar = L.filter((x, j) => x && x.duzen === "an" && deger(x, j)), ai = anlar.indexOf(s), u = ustAl(s), dk = saatDk(u);
       if (dk >= 0) {
@@ -188,8 +200,8 @@ export function proSahneVeri(proje, sahneId) {
         const on = ai > 0 ? ustAl(anlar[ai - 1]) : "";
         if (saatDk(on) >= 0) pro.onceki_saat = on;
       }
-      const dur = anlar.map(ustAl);
-      if (dur.length >= 2 && dur.length <= 8 && dur.every(x => saatDk(x) >= 0)) pro.duraklar = dur;
+      const dur = anlar.map(x => saatCoz(ustAl(x)));
+      if (dur.length >= 2 && dur.length <= 8 && dur.every(Boolean)) { pro.duraklar = dur.map(x => x.kisa); pro.durak = ai; }
     }
     if (karakterler.length) {
       const kadro = kadroEsle(proje.karakterler);
@@ -225,7 +237,8 @@ export function sahneIstem(proje, sahneId, veri, oncekiHata = "") {
     // vpux41 inceleme (doğruluk O2, sadakat D6): bütçe ve açı yalnız konu biçiminde; öteki biçimlerin kullanıcı mesajı eskisi (KURALLAR 8: 12 KB)
     ...(konu ? [`Kod bütçesi: en çok ${kodButce(dizi(proje?.sahneler).length)} bayt.`] : []),
     // vpux43: sunucunun deterministik önerileri (yalnız konu; yalnız sabit ad kümeleri, kullanıcı metni geçmez)
-    ...(konu && YERLESIM_ACIKLAMA[veri?.pro?.yerlesim] ? [`Yerleşim (sunucu atadı, uygula): ${veri.pro.yerlesim} — ${YERLESIM_ACIKLAMA[veri.pro.yerlesim]}.`] : []),
+    // inceleme: an sahnesinde yerleşim M kuralındadır (hap üstte, karakter altta); "gorsel_ust" gibi ikinci bir "uygula" çelişirdi
+    ...(konu && s.duzen !== "an" && YERLESIM_ACIKLAMA[veri?.pro?.yerlesim] ? [`Yerleşim (sunucu atadı, uygula): ${veri.pro.yerlesim} — ${YERLESIM_ACIKLAMA[veri.pro.yerlesim]}.`] : []),
     ...(konu && ikon.length ? [`Önerilen ikonlar (y.ikon adı): ${ikon.join(", ")}.`] : []),
     ...(konu && ortam ? [`Önerilen ortam (y.pro.ortam türü): ${ortam}.`] : []),
     ...(konu && aci ? [`Videonun açısı (yalnız bağlam; ekrana yazma): ${aci}`] : []),

@@ -1282,7 +1282,7 @@ test("vpux212 B2.5: Mum seç — kapak ve sayaç sahnesinde seçenek sayısı ka
   assert.deepEqual([s8.length, new Set(s8.map(a => a[2])).size], [8, 2], "8 mum iki satır");
 });
 
-// vpux43: genel yedek sayaç sahnesi sunucunun veri.sayilar'ındaki gerçek sayıyı sayar (eskiden sayilar hep [] → 100); % başlıktan önek/sonek
+// vpux43: genel yedek sayaç sahnesi sunucunun veri.sayilar'ındaki gerçek sayıyı sayar (eskiden sayilar hep [] → 100); % sahne metinlerinden önek/sonek
 function ykSayac(baslik, alt = "Altı ayda para kaybetti", bicim = "konu") {
   return { sema: "pro1", bicim, dil: "tr", baslik: "Day trade", sure_ms: 8000, tohum: 3, palet: { ...YK_PAL }, karakterler: [], secenekler: [],
     sahneler: [
@@ -1300,6 +1300,12 @@ test("vpux43 yedek sayaç: veri.sayilar'daki gerçek sayı (%80 → 80, önek %)
   }
   const s2 = ykCizB("konu", ykVeri(ykSayac("80% kaybeder"), "kanit")).find(x => x.ad === "P.skor").a;
   assert.deepEqual([s2[1], s2[3].onEk, s2[3].sonEk], [80, "", "%"]);
+  // inceleme 5: % işareti alt satırda ("%80'i") — başlık yüzde içermese de sayaç önek % alır
+  const s4 = ykCizB("konu", ykVeri(ykSayac("Yatırımcıların çoğu", "%80'i altı ayda kaybetti"), "kanit")).find(x => x.ad === "P.skor").a;
+  assert.deepEqual([s4[1], s4[3].onEk, s4[3].sonEk], [80, "%", ""]);
+  // inceleme 4: yalın yıl sayılmaz ("2024'te 1.200 firma" → 1200, "2.024" değil)
+  const s5 = ykCizB("konu", ykVeri(ykSayac("2024'te 1.200 firma", "Geçen yıl"), "kanit")).find(x => x.ad === "P.skor").a;
+  assert.deepEqual([s5[1], s5[3].onEk, s5[3].sonEk], [1200, "", ""]);
   const s3 = ykCizB("konu", ykVeri(ykSayac("2,5 kat daha hızlı"), "kanit")).find(x => x.ad === "P.skor").a;
   assert.deepEqual([s3[1], s3[3].ondalik, s3[3].onEk, s3[3].sonEk], [2.5, 1, "", ""]);
   const yok = ykCizB("konu", ykVeri(ykSayac("Çoğu kişi kaybeder", "Maliyetler sonrası"), "kanit"));
