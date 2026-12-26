@@ -8,7 +8,9 @@
    gkux9 (O4): Görsel'de "Diğer indirmeler" kartı yok. İndirme önizlemenin altındaki eylem satırında tek birincil bölünmüş "İndir" (indirKur);
    bilgi, ilerleme ve hata satırın hemen altında (aktarKur → .kr-aktar-durum), "Görsel kaynakları" panelin başında (kaynakKur). Video'da kart
    ve içeriği aynı; "İndir (MP4)" satırın başında tek birincil.
-   gkux16 (K1): tek görselde (ctx.tekMi) İndir ana tıkı tek PNG (pngAktar), ▾ menüsü yok ("Bu slayt" seçeneği anlamsız); düğme "İndir · PNG". */
+   gkux16 (K1): tek görselde (ctx.tekMi) İndir ana tıkı tek PNG (pngAktar); düğme "İndir · PNG".
+   gkux17 (K2): karuselde ana tık "Tümü (PDF)" (kurgu-degis.js pdfAktar; istemcide JPEG + elle yazılmış PDF), ▾ menüsünde "Tüm slaytlar (PNG)"
+   ve "Bu slayt (PNG)". Tek görselde ana tık yine tek PNG, ▾ menüsünde ikincil "PDF" (LinkedIn belge karuseli çok sayfalı içindir). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -17,46 +19,48 @@ ipucuVer=ctx.ipucuVer,kaynakMetni=ctx.kaynakMetni,listeKur=ctx.listeKur,nedenP=c
 slaytGit=ctx.slaytGit,stokVar=ctx.stokVar,tekil=ctx.tekil,vidBirak=ctx.vidBirak;
 /* ---- dışa aktarma ---- */
 /* gkux9 (AK-A3-1, AK-A5-1, GR-A5-1): İndir seçenekleri tek listede. Ana tık listenin ilki, ▾ menüsü geri kalanı (aynı sırayla).
-   gkux17 (K2) "Tümü (PDF)"yı listenin başına ekler: ana tık o olur, "Tüm slaytlar (PNG)" menüye iner; düğme ve menü bu listeden kurulur. */
+   gkux17 (K2): "Tümü (PDF)" listenin başında: ana tık o, "Tüm slaytlar (PNG)" ve "Bu slayt (PNG)" menüde. ref: işin "Yeniden dene" odağı
+   (R.pdfB / R.hepsiB / R.pngB; ana parçaysa ana düğme, menü öğesiyse öğe → odakYeri ▾). Tek görselde sıra secenekler()'de: tek PNG ana, "PDF" menüde. */
 var INDIR=[
-  {id:'hepsi',fn:'hepsiAktar',ikon:'indir',ad:T('Tüm slaytlar (PNG)','All slides (PNG)'),kisa:function(n){return n+' PNG'},ek:T('tüm slaytlar','all slides')},
-  {id:'tek',fn:'pngAktar',ikon:'resim',ad:T('Bu slayt (PNG)','This slide (PNG)')}
+  {id:'pdf',fn:'pdfAktar',ref:'pdfB',ikon:'belge',ad:T('Tümü (PDF)','All (PDF)'),tekAd:'PDF',kisa:function(){return 'PDF'},ek:function(n){return T('tüm slaytlar: PDF, '+n+' sayfa','all slides: PDF, '+n+(n===1?' page':' pages'))}},
+  {id:'hepsi',fn:'hepsiAktar',ref:'hepsiB',ikon:'resim',ad:T('Tüm slaytlar (PNG)','All slides (PNG)')},
+  {id:'tek',fn:'pngAktar',ref:'pngB',ikon:'resim',ad:T('Bu slayt (PNG)','This slide (PNG)')}
 ];
-/* bölünmüş düğme: [İndir · 7 PNG][▾]. Ana parça sayfanın tek birincili (data-birincil → panel.js data-ck-birincil, tek amber); ▾ çizgili
+/* tek görselde "Bu slayt" ile "Tüm slaytlar" aynı dosya: yalnız tek PNG (ana) + PDF (menü) */
+function secenekler(tek){return tek?[INDIR[2],INDIR[0]]:INDIR}
+/* bölünmüş düğme: [İndir · PDF][▾] (tek görselde [İndir · PNG][▾]). Ana parça sayfanın tek birincili (data-birincil → panel.js data-ck-birincil, tek amber); ▾ çizgili
    (amber değil). Menü kit açılırı: data-ck-acilir + -liste (Enter/Space/↓ ile açılınca odak ilk öğede, oklar öğeler arasında, Esc ve dışarı
    tıklama kapatır, Esc odağı ▾'ya döndürür). Öğe seçilince odak ▾'ya döner (öğe gizlenen panelde kalmaz), iş başlar; panel kit'çe kapanır. */
 function tekMi(){return !!(ctx.tekMi&&ctx.tekMi())}
 function indirKur(){
-  var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),ana=tek?INDIR[1]:INDIR[0];
+  var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),sc=secenekler(tek),ana=sc[0];
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
   var b=el('button','btn btn-ana kr-indir-ana');b.type='button';b.setAttribute('data-birincil','');
-  b.appendChild(ikon(INDIR[0].ikon));b.appendChild(el('span','kr-indir-ad',T('İndir','Download')));
+  b.appendChild(ikon('indir'));b.appendChild(el('span','kr-indir-ad',T('İndir','Download')));
   R.indirEk=el('span','kr-indir-ek');b.appendChild(R.indirEk);
   b.addEventListener('click',function(){if(!pasifMi(b))ctx.aktar(ana.fn)});
-  R.hepsiB=b;g.appendChild(b);indirYaz(ctx.st?ctx.st.sahneler.length:0);
+  R.indirB=b;R[ana.ref]=b;g.appendChild(b);indirYaz(ctx.st?ctx.st.sahneler.length:0);
   var ok=el('button','btn btn-cizgi kr-indir-ok');ok.type='button';ok.setAttribute('data-ck-acilir','');ok.setAttribute('data-ck-acilir-liste','');
   ok.setAttribute('aria-controls',id);ok.setAttribute('aria-expanded','false');ok.setAttribute('aria-label',T('Diğer indirme seçenekleri','More download options'));
   ok.appendChild(ikon('asagi'));R.indirOk=ok;g.appendChild(ok);
   var p=el('div','ck-acilir__panel ck-acilir__panel--sol kr-indir-menu');p.id=id;p.hidden=true;
   var ul=el('ul','ck-acilir__liste');
-  INDIR.slice(1).forEach(function(o){
+  sc.slice(1).forEach(function(o){
     var li=el('li'),x=el('button','ck-acilir__oge kr-indir-oge');x.type='button';x.setAttribute('data-indir',o.id);
-    x.appendChild(ikon(o.ikon));x.appendChild(el('span',null,o.ad));
+    x.appendChild(ikon(o.ikon));x.appendChild(el('span',null,tek&&o.tekAd?o.tekAd:o.ad));
     x.addEventListener('click',function(){if(pasifMi(x))return;ok.focus();ctx.aktar(o.fn)});
-    if(o.id==='tek')R.pngB=x;li.appendChild(x);ul.appendChild(li);
+    R[o.ref]=x;li.appendChild(x);ul.appendChild(li);
   });
   p.appendChild(ul);g.appendChild(p);
-  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır; ana parça tek düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek).
-     gkux16: tek görselde menüde seçenek kalmaz (tek PNG ana tıkta): aynı görünüm; hata "Yeniden dene"nin odağı ana düğme */
-  if(tek){ok.hidden=true;g.classList.add('kr-indir-g--tek');R.pngB=b}
-  else if(!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
+  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır; ana parça tek düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek) */
+  if(!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
   return g;
 }
-/* ana parçadaki sayıyı ve erişilebilir adı tazeler ("7 PNG" · "İndir, tüm slaytlar: 7 PNG"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
+/* ana parçanın rozetini ve erişilebilir adını tazeler ("PDF" · "İndir, tüm slaytlar: PDF, 7 sayfa"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
    inceleme: ad aria-label'da tek metin (ayrı gizli span flex öğesi olduğundan tarayıcı "İndir , tüm…" diye fazladan boşluk koyuyordu) */
-function indirYaz(n){var R=ctx.R,a=INDIR[0],m=a.kisa(n);if(!R.indirEk)return;
-  if(tekMi()){R.indirEk.textContent='PNG';if(R.hepsiB)R.hepsiB.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
-  R.indirEk.textContent=m;if(R.hepsiB)R.hepsiB.setAttribute('aria-label',T('İndir','Download')+', '+a.ek+': '+m)}
+function indirYaz(n){var R=ctx.R,a=INDIR[0],b=R.indirB;if(!R.indirEk)return;
+  if(tekMi()){R.indirEk.textContent='PNG';if(b)b.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
+  R.indirEk.textContent=a.kisa(n);if(b)b.setAttribute('aria-label',T('İndir','Download')+', '+a.ek(n))}
 /* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (Görsel'de panelin başında, Video'da kartta) */
 function kaynakKur(){
   var kn=el('div','kr-kaynak');kn.hidden=true;ctx.R.kaynak=kn;
@@ -89,7 +93,7 @@ function aktarKur(){
     k=el('div','kr-aktar-durum');
   }
   ctx.R.aktarBilgi=el('p','ipucu kr-aktar-bilgi');ctx.R.aktarBilgi.id='kr-'+MOD+'-aktar-bilgi';k.appendChild(ctx.R.aktarBilgi);
-  if(!VID&&ctx.R.hepsiB)dby(ctx.R.hepsiB,ctx.R.aktarBilgi.id,true);
+  if(!VID&&ctx.R.indirB)dby(ctx.R.indirB,ctx.R.aktarBilgi.id,true);
   if(VID&&!f){var u=el('p','not not-uyari',T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.'));k.appendChild(u)}
 
   if(VID){
@@ -131,9 +135,9 @@ function aktarHata(baslik,aciklama,kod,fn,odak){
 /* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
 function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'basari'});else S.toast(m)}
 function mesgul(x){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,ctx.MESGUL_NEDEN,x);
-  [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.indirOk].forEach(function(b){if(b){pasif(b,x);dby(b,mn,x)}});
+  [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i}).forEach(function(b){pasif(b,x);dby(b,mn,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
-  [ctx.R.videoB,ctx.R.hepsiB].forEach(function(b){if(b){if(x)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}});
+  [ctx.R.videoB,ctx.R.indirB].forEach(function(b){if(b){if(x)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}});
   if(ctx.R.videoB&&!ctx.M.videoFormat()){pasif(ctx.R.videoB,true);ctx.R.videoB.removeAttribute('aria-busy')}if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
 function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
 /* Faz 10: metin ckHata.metin'den geçer (hata bir HTTP kodu taşıyorsa "(Kod: N)" eklenir); ckHata yoksa yerel metin */
