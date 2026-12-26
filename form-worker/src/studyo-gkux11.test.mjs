@@ -130,7 +130,7 @@ test("c2) oran yalnız önizleme altındaki select ile: eylemKur'da tek seçim (
   const s = fn("function eylemKur(){");
   assert.equal((s.match(/el\('select'/g) || []).length, 1);
   assert.ok(s.includes("ORANLAR.forEach(function(a){var o=el('option',null,a+' · '+T(ORAN_AD[a][0],ORAN_AD[a][1]));o.value=a;se.appendChild(o)});"));
-  assert.ok(s.includes("se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(T('Oran: ','Aspect ratio: ')+se.value)}});"));
+  assert.ok(s.includes("se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});"));
   assert.equal((KU.match(/oranSec\(/g) || []).length, 3, "yalnız tanım + önizleme altındaki select + formdaki #oran-secim çipi (Tasarım kartı yok)");
   /* oranSec çalıştırılır: kök sorgusu (eski radyo eşleme) yok; select ve meta aynı yoldan tazelenir */
   const iz = { guncelle: 0, kirp: 0, oranYaz: 0 }, sel = { value: "4:5" };
@@ -139,21 +139,43 @@ test("c2) oran yalnız önizleme altındaki select ile: eylemKur'da tek seçim (
   vm.runInNewContext(fn("function oranSec(") + fn("function oranCipYaz(") + "\noranSec('1:1');", g);
   assert.equal(g.st.t.aspect, "1:1"); assert.equal(sel.value, "1:1"); assert.deepEqual(iz, { guncelle: 1, kirp: 1, oranYaz: 1 });
 });
-test("c3) oran notu oran satırının hemen altında (eylemKur → kirpNotKur → durum bloğu); medya kırpılınca görünür; TR + EN, Görsel 'Medyayı değiştir' der", () => {
+test("c3) oran notu oran satırının altında (eylemKur → Görsel'de durum bloğu → kirpNotKur); medya kırpılınca görünür; TR + EN, Görsel 'Medyayı değiştir' der", () => {
   const sk = fn("function sahneKur(){");
   const i1 = sk.indexOf("k.appendChild(eylemKur());"), i2 = sk.indexOf("k.appendChild(kirpNotKur());"), i3 = sk.indexOf("if(!VID)k.appendChild(aktarKur());"), i4 = sk.indexOf("var sr=el('ol','kr-serit')");
-  assert.ok(i1 > 0 && i1 < i2 && i2 < i3 && i3 < i4, [i1, i2, i3, i4].join(","));
-  const kur = (vid, en) => { const doc = belge(), g = { el: elF(doc), R: {}, VID: vid, T: en ? TEN : T }; vm.runInNewContext(fn("function kirpNotKur(){") + "\nthis.n=kirpNotKur();", g); return g; };
+  assert.ok(i1 > 0 && i1 < i3 && i3 < i2 && i2 < i4, [i1, i3, i2, i4].join(","));
+  const kur = (vid, en) => { const doc = belge(), g = { el: elF(doc), R: {}, VID: vid, MOD: vid ? "video" : "gorsel", T: en ? TEN : T }; vm.runInNewContext(fn("function kirpNotKur(){") + "\nthis.n=kirpNotKur();", g); return g; };
   const a = kur(false, false);
   assert.equal(a.n, a.R.kirpNot); assert.equal(a.n.hidden, true); assert.ok(a.n.sinifVar("ipucu") && a.n.sinifVar("kr-kirp-not")); assert.equal(a.n.tagName, "P");
+  assert.equal(a.n.id, "kr-gorsel-kirp-not"); assert.equal(kur(true, false).n.id, "kr-video-kirp-not");
   assert.equal(a.n.textContent, "Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.");
   assert.equal(kur(false, true).n.textContent, "Aspect ratio changed; photos are cropped to fit. Fix any with “Swap media” if needed.");
   assert.equal(kur(true, false).n.textContent, "Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.");
   assert.ok(!KU.includes("Gerekirse karttan değiştir") && !KU.includes("Swap one from its card"));
-  /* kirpNot görünürlüğü aynı */
-  const g = { R: { kirpNot: { hidden: true } }, st: { t: { aspect: "1:1" }, sahneler: [{}, { gorsel: {} }] }, vidKirpilir: () => false };
-  vm.runInNewContext(fn("function kirpNot(){") + "\nkirpNot();", g); assert.equal(g.R.kirpNot.hidden, false);
+  /* kirpNot görünürlüğü: kırpılan medya varken görünür ve oran seçimini açıklar; medya kalmayınca kapanır, bağ da kalkar */
+  const sel = { oz: {}, getAttribute(a) { return this.oz[a] ?? null; }, setAttribute(a, b) { this.oz[a] = String(b); }, removeAttribute(a) { delete this.oz[a]; } };
+  const g = { R: { kirpNot: { hidden: true, id: "kr-gorsel-kirp-not" }, oranSel: sel }, st: { ilkOran: "9:16", t: { aspect: "1:1" }, sahneler: [{}, { gorsel: {} }] }, vidKirpilir: () => false };
+  const dbyF = KU.slice(KU.indexOf("function dby("), KU.indexOf("\nfunction ", KU.indexOf("function dby(")) + 1);
+  vm.runInNewContext(dbyF + fn("function kirpNot(){") + "\nkirpNot();", g); assert.equal(g.R.kirpNot.hidden, false);
+  assert.equal(sel.oz["aria-describedby"], "kr-gorsel-kirp-not");
   g.st.sahneler = [{}, {}]; vm.runInNewContext("kirpNot();", g); assert.equal(g.R.kirpNot.hidden, true);
+  assert.equal(sel.oz["aria-describedby"], undefined);
+  /* taslağın ilk oranına dönülünce kapanır (9:16 → 1:1 → 9:16) */
+  g.st.sahneler = [{ gorsel: {} }]; vm.runInNewContext("kirpNot();", g); assert.equal(g.R.kirpNot.hidden, false);
+  g.st.t.aspect = "9:16"; vm.runInNewContext("kirpNot();", g); assert.equal(g.R.kirpNot.hidden, true);
+  assert.equal(sel.oz["aria-describedby"], undefined);
+  /* medya değişince de bakılır: guncelle kirpNot'u çağırır; ilk oran taslak kurulurken saklanır */
+  assert.ok(fn("function guncelle(o){").includes("ozetYaz();kucuklerZamanla();kirpNot();"));
+  assert.ok(KU.includes("st=durumKur(det);st.konu=aramaMetni(det.body&&det.body.topic);st.ilkOran=st.t.aspect;R={};"));
+});
+test("c4) oran duyurusu tek: 'Oran: 1:1'; kırpma notu görünürse kısa ek (Görsel fotoğraflar, Video fotoğraf ve videolar); TR + EN", () => {
+  const duy = (vid, en, gizli) => { const g = { R: { kirpNot: gizli == null ? null : { hidden: gizli } }, VID: vid, T: en ? TEN : T }; vm.runInNewContext(fn("function oranDuyuru(") + "\nthis.m=oranDuyuru('1:1');", g); return g.m; };
+  assert.equal(duy(false, false, true), "Oran: 1:1");
+  assert.equal(duy(false, false, null), "Oran: 1:1");
+  assert.equal(duy(false, true, true), "Aspect ratio: 1:1");
+  assert.equal(duy(false, false, false), "Oran: 1:1. Fotoğraflar kırpılır.");
+  assert.equal(duy(false, true, false), "Aspect ratio: 1:1. Photos are cropped.");
+  assert.equal(duy(true, false, false), "Oran: 1:1. Fotoğraf ve videolar kırpılır.");
+  assert.equal(duy(true, true, false), "Aspect ratio: 1:1. Photos and videos are cropped.");
 });
 
 /* ---------- d) noktalar ---------- */
@@ -205,9 +227,9 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 });
 
 /* ---------- f) ?v ---------- */
-test("f1) ?v: studyo-kurgu.js f34 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
+test("f1) ?v: studyo-kurgu.js f35 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f34"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f35"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f6','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'}"));

@@ -358,7 +358,7 @@ function kur(det){
   if(R.ro){try{R.ro.disconnect()}catch(e){}}
   aracGeri();var eski=kok.querySelector('.kr');if(eski)eski.remove();
   var hn=kok.querySelector('.kr-hata');if(hn)hn.remove();
-  st=durumKur(det);st.konu=aramaMetni(det.body&&det.body.topic);R={};baslangiclar();
+  st=durumKur(det);st.konu=aramaMetni(det.body&&det.body.topic);st.ilkOran=st.t.aspect;R={};baslangiclar();
   var arac=ARAC;
 
   var kr=el('div','kr');R.kr=kr;
@@ -453,10 +453,10 @@ function sahneKur(){
   bt.addEventListener('click',tamDegis);R.buyutB=bt;kn.appendChild(bt);
   sar.appendChild(kn);
   k.appendChild(eylemKur());
-  /* gkux11: oran notu oran seçiminin olduğu satırın hemen altında (Tasarım'daki oran kartları kalktı) */
-  k.appendChild(kirpNotKur());
   /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */
   if(!VID)k.appendChild(aktarKur());
+  /* gkux11: oran notu oran satırının altında (Tasarım'daki oran kartları kalktı); Görsel'de durum bloğundan sonra, İndir bilgisi düğmesine yakın kalır */
+  k.appendChild(kirpNotKur());
 
   var sr=el('ol','kr-serit');sr.setAttribute('aria-label',VID?T('Sahnelere git','Go to scene'):T('Slaytlara git','Go to slide'));R.serit=sr;k.appendChild(sr);
   seritKur();if(!VID)noktaKur();
@@ -478,14 +478,20 @@ function eylemKur(){
   var ol=el('label','kr-oran-l',T('Oran','Ratio'));ol.htmlFor=id;ok.appendChild(ol);
   var se=el('select','st-girdi kr-oran-sec');se.id=id;
   ORANLAR.forEach(function(a){var o=el('option',null,a+' · '+T(ORAN_AD[a][0],ORAN_AD[a][1]));o.value=a;se.appendChild(o)});
-  se.value=st.t.aspect;se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(T('Oran: ','Aspect ratio: ')+se.value)}});
+  se.value=st.t.aspect;se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});
   R.oranSel=se;ok.appendChild(se);ey.appendChild(ok);
   return ey;
 }
-/* oran değişince ve kırpılan medya varsa görünür; canlı bölge değil (değişimi S.durum "Oran: …" söyler) */
+/* tek duyuru: "Oran: 1:1"; kırpma notu görünürse kısa eki de söylenir (not canlı bölge değil) */
+function oranDuyuru(a){
+  var m=T('Oran: ','Aspect ratio: ')+a;
+  if(R.kirpNot&&!R.kirpNot.hidden)m+=VID?T('. Fotoğraf ve videolar kırpılır.','. Photos and videos are cropped.'):T('. Fotoğraflar kırpılır.','. Photos are cropped.');
+  return m;
+}
+/* oran değişince ve kırpılan medya varsa görünür; görünürken oran seçimini aria-describedby ile açıklar (kirpNot) */
 function kirpNotKur(){
   R.kirpNot=el('p','ipucu kr-kirp-not',VID?T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'):T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos are cropped to fit. Fix any with “Swap media” if needed.'));
-  R.kirpNot.hidden=true;return R.kirpNot;
+  R.kirpNot.id='kr-'+MOD+'-kirp-not';R.kirpNot.hidden=true;return R.kirpNot;
 }
 /* gkux9: "Yayınla / Paylaş" kartı açmaz, ona götürür: kart görünür alana kayar (kartın scroll-margin'i; azaltılmış harekette anında), odak kart
    başlığına (tabIndex=-1) geçer. Kart henüz kurulmadıysa (yayın modülü gelmedi) tek satır durum. */
@@ -710,7 +716,7 @@ function guncelle(o){
   o=o||{};baslangiclar();senkron();
   if(o.yapi){seritKur();noktaKur()}
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
-  ozetYaz();kucuklerZamanla();
+  ozetYaz();kucuklerZamanla();kirpNot();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
   kayitZamanla();brifTazele();
@@ -786,7 +792,9 @@ function oranCipYaz(a){
 function kirpNot(){
   if(!R.kirpNot||!st)return;
   var a=st.t.aspect;
-  R.kirpNot.hidden=!st.sahneler.some(function(s){return s.gorsel||s.bekleyen||s.video&&vidKirpilir(s.video,a)});
+  /* gkux11: guncelle'den de çağrılır; taslağın ilk oranına dönülünce ya da kırpılacak medya kalmayınca kapanır */
+  R.kirpNot.hidden=a===st.ilkOran||!st.sahneler.some(function(s){return s.gorsel||s.bekleyen||s.video&&vidKirpilir(s.video,a)});
+  dby(R.oranSel,R.kirpNot.id,!R.kirpNot.hidden);
 }
 if(OC&&VID){
   oranCipYaz(ORANLAR.indexOf(tercihOku().aspect)>=0?tercihOku().aspect:'9:16');
