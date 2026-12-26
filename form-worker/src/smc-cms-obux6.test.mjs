@@ -173,8 +173,8 @@ test("2 O7 çizim: tek liste (çip şeridi ve Yaklaşan yok), açıklama tek sat
   e.siraCiz0();
   assert.doesNotMatch(e.K.sira.textContent, /draft/i);
   /* başlıklar: Sıradaki yazılar / Up next, Gönderilenler / Sent posts; eski liste adları yok */
-  assert.ok(JS.includes("K.siraB=el('h3','cms-h3',L('Sıradaki yazılar','Up next'));"));
-  assert.ok(JS.includes("K.yazilarB=el('h3','cms-h3',L('Gönderilenler','Sent posts'));"));
+  assert.ok(JS.includes("K.siraB=el('h2','cms-h3',L('Sıradaki yazılar','Up next'));"));
+  assert.ok(JS.includes("K.yazilarB=el('h2','cms-h3',L('Gönderilenler','Sent posts'));"));
   assert.doesNotMatch(JS, /Yaklaşan yazılar|Upcoming drafts|Upcoming posts|Hazırlanan ve gönderilen|Prepared and sent posts|K\.yakin\b|function yakinCiz|function yakinOge/);
 });
 
@@ -464,19 +464,19 @@ test("11 CSS: satır kuralları .bo-sayfa altında; liste kartı overflow kırpm
   assert.doesNotMatch(SB + CC, /!important/);
 });
 
-test("12 ?v: cms.js f25 / cms.css f17 (2 sayfa), studyo-blog.css f20 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f26 / cms.css f17 (2 sayfa), studyo-blog.css f21 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-4])"/, p);
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-5])"/, p);
     assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f1[0-6]"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f1[0-9]"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f25"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|20)"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f26"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f20"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f21"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
 });
