@@ -117,7 +117,9 @@ body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt>span{min-width:0}
 }
 
 /* ---------- 4 · yükleniyor: koyu sahnede iskelet kareler ---------- */
-body[data-studyo="video"] #icerik #d-yuk{width:100%;max-width:680px;min-height:0;margin:auto;padding:var(--s5);gap:var(--s3b);border:0;border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2);color:var(--sahne-ink);color-scheme:dark;--surface:var(--sahne-yuzey);--sunken:var(--renk-sahne-cukur);--yuzey-hover:var(--renk-sahne-hover);--ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);--line:var(--sahne-cizgi);--edge:var(--sahne-edge);--accent:var(--sahne-accent);--focus:var(--sahne-accent);--odak-halka:0 0 0 2px var(--sahne-bg),0 0 0 4px var(--sahne-accent)}
+/* kvux1: ray (--yuzey-2), iskelet (.isk zemini + ışıltı) ve odak sahneye eşlenir; odak halkası nötr (--sahne-odak). Görünür tek amber ilerleme dolusu:
+   dönen halka (.st-cark) sahnede nötr ton. Vazgeç Görsel'deki gibi ilerleme satırının sağında (.st-yuk-ust), çizgili küçük düğme */
+body[data-studyo="video"] #icerik #d-yuk{width:100%;max-width:680px;min-height:0;margin:auto;padding:var(--s5);gap:var(--s3b);border:0;border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2);color:var(--sahne-ink);color-scheme:dark;--surface:var(--sahne-yuzey);--sunken:var(--renk-sahne-cukur);--yuzey-hover:var(--renk-sahne-hover);--ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);--line:var(--sahne-cizgi);--edge:var(--sahne-edge);--accent:var(--sahne-accent);--yuzey-2:var(--renk-sahne-cukur);--iskelet:var(--renk-sahne-cukur);--iskelet-parlak:var(--renk-sahne-hover);--accent-soft:var(--renk-sahne-cukur);--accent-isaret:var(--sahne-ink2);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);--odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus)}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust p{margin:0;color:var(--sahne-ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-sure{margin:0;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--renk-sahne-ink3)}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-sure:empty{display:none}
@@ -127,7 +129,12 @@ body[data-studyo="video"]:has(#o-11:checked) #icerik #d-yuk .isk-kutu{aspect-rat
 body[data-studyo="video"]:has(#o-45:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:4/5}
 body[data-studyo="video"]:has(#o-169:checked) #icerik #d-yuk .isk-izgara{grid-template-columns:repeat(2,minmax(0,1fr))}
 body[data-studyo="video"]:has(#o-169:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:16/9}
-body[data-studyo="video"] #icerik #d-yuk #yuk-vazgec{align-self:flex-start}
+body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}
+body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto}
+/* yüksek karşıtlıkta kabuk .isk GrayText dolgusu 4 büyük kutuda sayfanın en ağır öğesi olur: çerçeveli boş kutu yeter (Görsel ile aynı) */
+@media (forced-colors:active){
+  body[data-studyo="video"] #icerik #d-yuk .isk-kutu{background:Canvas;border:1px solid GrayText}
+}
 
 /* ---------- 5 · hata + duvar: tuvalde ortalı kart ---------- */
 body[data-studyo="video"] #icerik #d-hata{width:100%;max-width:460px;min-height:0;margin:auto;padding:var(--s6b);gap:var(--s2b);align-items:flex-start;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1);text-align:left}
@@ -181,9 +188,12 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{color-scheme:dark;
   --ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);--line:var(--sahne-cizgi);--edge:var(--sahne-edge);
   --accent:var(--sahne-accent);--accent-strong:var(--renk-sahne-accent-guclu);--accent-soft:var(--renk-sahne-accent-zemin);--on-accent:var(--renk-sahne-on-accent);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);
   --eylem:var(--renk-sahne-eylem);--eylem-hover:var(--renk-beyaz);--eylem-ink:var(--renk-sahne-on-accent);--ters-bg:var(--renk-siyah);--segment-secili:var(--renk-sahne-segment);--danger:var(--renk-sahne-tehlike);--on-danger:var(--renk-sahne-on-accent);
+  --ok:var(--renk-sahne-ok);--ok-soft:var(--renk-sahne-ok-zemin);--warn:var(--renk-sahne-uyari);--warn-soft:var(--renk-sahne-uyari-zemin);--danger-soft:var(--renk-sahne-hata-zemin);--disabled-alan:var(--renk-sahne-cukur);
   --odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus);
   display:flex;flex-direction:column;gap:var(--s4);margin:0;padding:var(--s2) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) var(--s6b);border:0;border-radius:0;background:var(--sahne-bg);color:var(--sahne-ink);box-shadow:none}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>*{min-width:0}
+/* kvux1 (O7): sahnede pasif düğme sahne çukur tonunda ve düz kenarlı; kesik çizgi yalnız kilitli seçenekte (.cip, .kr-gorsel-kilit bu kuralın dışında) */
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .btn:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]):not(.cip *){border-style:solid}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-cerceve{border-radius:var(--ck-r-lg);box-shadow:0 0 0 1px var(--sahne-cizgi),0 24px 60px -24px var(--renk-siyah-80)}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar{padding:var(--s3b);border:1px solid var(--sahne-cizgi);border-radius:var(--ck-r-lg);background:var(--sahne-yuzey);box-shadow:none}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--sahne-ink2)}

@@ -155,6 +155,6 @@ test("Video sayfası değişmedi; ?v studyo-gorsel.css her iki sayfada tek ve g�
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);
-  // video sayfasının Üretiliyor ekranı aynı kaldı (bu faz yalnız Görsel)
-  assert.ok(oku("video.html").includes('<button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Vazgeç</button>'));
+  // bu faz yalnız Görsel'di; Video'nun Üretiliyor ekranı sonradan kvux1'de aynı kalıba geçti (Vazgeç ilerleme satırında, btn-cizgi): studyo-kvux1.test.mjs
+  assert.ok(oku("video.html").includes('<p id="yuk-metin" role="status">Konunu okuyoruz…</p><button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">Vazgeç</button></div>'));
 });
