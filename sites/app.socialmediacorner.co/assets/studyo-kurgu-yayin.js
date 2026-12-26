@@ -320,7 +320,11 @@ function kartKur(pn){
   var tl=el('label',null,T('Gün ve saat','Day and time'));var ti=el('input','st-girdi');ti.type='datetime-local';ti.id=on+'tarih';tl.htmlFor=ti.id;
   var tip=el('p','ipucu');tip.id=on+'tarih-ip';
   ti.setAttribute('aria-describedby',tip.id);tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);zf.appendChild(tk);
-  var hemenP=el('p','ipucu',T('Hemen: yaklaşık 2 dakika içinde paylaşılır.','Now: posted in about 2 minutes.'));zf.appendChild(hemenP);
+  /* gkux8: taslak yolunda (medya yükleme kapalı) "Hemen" paylaşmaz, taslağı kuyruğa ekler; ipucu bunu söyler (sinirYaz günceller) */
+  var HEMEN=T('Hemen: yaklaşık 2 dakika içinde paylaşılır.','Now: posted in about 2 minutes.'),
+    HEMEN_TASLAK=GORSEL?T('Taslak kuyruğa eklenir; görselleri onay adımında eklersin.','The draft is added to the queue; you add the images at the approval step.')
+      :T('Taslak kuyruğa eklenir; videoyu onay adımında eklersin.','The draft is added to the queue; you add the video at the approval step.');
+  var hemenP=el('p','ipucu',HEMEN);zf.appendChild(hemenP);
   form.appendChild(zf);
   /* açıklama */
   var ak=el('div','alan-k kr-yy-ack');
@@ -572,6 +576,7 @@ function kartKur(pn){
   /* planlama sınırı: video yüklenecekse 6 gün (sunucuda 7 gün saklanır), taslak yolunda 180 gün */
   function uzak(){return taslakMi()?UZAK:UZAK_MEDYA}
   function sinirYaz(){
+    hemenP.textContent=taslakMi()?HEMEN_TASLAK:HEMEN;
     if(GENEL){
       tip.textContent=taslakMi()?T('Saat Türkiye saatiyle (İstanbul). En erken 10 dakika sonrası, en geç 180 gün içinde.','Time is in Türkiye time (Istanbul). At least 10 minutes from now, at most 180 days ahead.')
         :T('Saat Türkiye saatiyle (İstanbul). En erken 10 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen video 7 gün saklanır).','Time is in Türkiye time (Istanbul). At least 10 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days).');
@@ -753,7 +758,8 @@ function kartKur(pn){
     var govde={rid:rastgeleRid(),platform:p.p,body:p.f==='story'?'':o.metin,media_type:GORSEL?'image':'video',platform_opts:p.p==='tiktok'?o.tt:p.p==='youtube'?o.yt:{format:p.f}};
     /* karusel: öğeler yüklendiyse items (2–10), media_url ilk öğe; taslak yolunda (öğe yok) medyasız düz gönderi —
        sunucu öğesiz karuseli ig_items ile reddeder; görseller zaten indirildi, kullanıcı onayda ekler */
-    if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else govde.platform_opts={format:'post'}}
+    var tek=false; /* gkux8: karusel tek gönderiye düştü (sonuç satırı söyler) */
+    if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else{govde.platform_opts={format:'post'};tek=true}}
     else if(o.url)govde.media_url=o.url;if(o.runAt)govde.run_at=o.runAt;
     if(c.KAYNAK)govde.kaynak=c.KAYNAK;
     function sonuc(y,asama){var kod=hataKodu(y);if(asama==='ac'&&kod==='not_found')kod='not_connected';
@@ -762,7 +768,7 @@ function kartKur(pn){
     return isAc(p,govde).then(function(y){
       if(!(y.data&&y.data.ok&&y.data.job))return sonuc(y,'ac');
       var id=y.data.job.id;
-      if(o.taslak)return {p:p,ok:true};
+      if(o.taslak)return {p:p,ok:true,tek:tek};
       return api('POST','/publish/jobs/'+id+'/submit',{}).then(function(y2){
         if(!(y2.data&&y2.data.ok))return sonuc(y2,'gonder');
         return api('POST','/publish/jobs/'+id+'/approve',{run_at:o.runAt}).then(function(y3){
@@ -775,8 +781,12 @@ function kartKur(pn){
   function sonucYaz(sonuclar,o){
     var iyi=sonuclar.filter(function(x){return x.ok}),kotu=sonuclar.filter(function(x){return !x.ok}),parca=[];
     var adlar=function(l){return l.map(function(x){return x.p.ad}).join(', ')};
+    /* gkux8: karusel öğesiz gitti (taslak yolunda görsel yüklenmez) → kuyrukta tek gönderi var; söz eylemle aynı olsun.
+       Not satırın başında: sürpriz olan bilgi uzun yedek metninde gömülmesin, "(Instagram Karusel)" adının ardına düşmesin.
+       Yükleme yolunda karusel en az 2 öğeyle gider (ig_items denetimi + tüm slaytlar yüklenir), not gerekmez. */
+    var tekNot=o.taslak&&iyi.some(function(x){return x.tek})?T('Karusel yerine tek gönderi taslağı açıldı.','A single-post draft was opened instead of a carousel.')+' ':'';
     if(o.taslak){
-      if(iyi.length){parca.push(YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
+      if(iyi.length){parca.push(tekNot+YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
       else parca.push(GORSEL?T('Görseller indirildi; taslak eklenemedi.','The images were downloaded; the draft could not be added.'):T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
     }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+(GENEL?T(' (Türkiye saati)',' (Türkiye time)'):'')+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
     if(kotu.length){
