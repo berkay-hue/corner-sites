@@ -29,9 +29,9 @@ function indirKur(){
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
   var b=el('button','btn btn-ana kr-indir-ana');b.type='button';b.setAttribute('data-birincil','');
   b.appendChild(ikon(ana.ikon));b.appendChild(el('span','kr-indir-ad',T('İndir','Download')));
-  b.appendChild(el('span','sr',', '+ana.ek+': '));R.indirEk=el('span','kr-indir-ek',ana.kisa(ctx.st?ctx.st.sahneler.length:0));b.appendChild(R.indirEk);
+  R.indirEk=el('span','kr-indir-ek');b.appendChild(R.indirEk);
   b.addEventListener('click',function(){if(!pasifMi(b))ctx.aktar(ana.fn)});
-  R.hepsiB=b;g.appendChild(b);
+  R.hepsiB=b;g.appendChild(b);indirYaz(ctx.st?ctx.st.sahneler.length:0);
   var ok=el('button','btn btn-cizgi kr-indir-ok');ok.type='button';ok.setAttribute('data-ck-acilir','');ok.setAttribute('data-ck-acilir-liste','');
   ok.setAttribute('aria-controls',id);ok.setAttribute('aria-expanded','false');ok.setAttribute('aria-label',T('Diğer indirme seçenekleri','More download options'));
   ok.appendChild(ikon('asagi'));R.indirOk=ok;g.appendChild(ok);
@@ -44,12 +44,13 @@ function indirKur(){
     if(o.id==='tek')R.pngB=x;li.appendChild(x);ul.appendChild(li);
   });
   p.appendChild(ul);g.appendChild(p);
-  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır */
-  if(!window.ck||typeof window.ck.baslat!=='function')ok.hidden=true;
+  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır; ana parça tek düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek) */
+  if(!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
   return g;
 }
-/* ana parçadaki sayıyı tazeler ("7 PNG"); ozetYaz çağırır */
-function indirYaz(n){if(ctx.R.indirEk)ctx.R.indirEk.textContent=INDIR[0].kisa(n)}
+/* ana parçadaki sayıyı ve erişilebilir adı tazeler ("7 PNG" · "İndir, tüm slaytlar: 7 PNG"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
+   inceleme: ad aria-label'da tek metin (ayrı gizli span flex öğesi olduğundan tarayıcı "İndir , tüm…" diye fazladan boşluk koyuyordu) */
+function indirYaz(n){var R=ctx.R,a=INDIR[0],m=a.kisa(n);if(!R.indirEk)return;R.indirEk.textContent=m;if(R.hepsiB)R.hepsiB.setAttribute('aria-label',T('İndir','Download')+', '+a.ek+': '+m)}
 /* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (Görsel'de panelin başında, Video'da kartta) */
 function kaynakKur(){
   var kn=el('div','kr-kaynak');kn.hidden=true;ctx.R.kaynak=kn;

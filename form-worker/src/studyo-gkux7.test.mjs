@@ -328,11 +328,11 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 });
 
 /* ---------- f) ?v ---------- */
-test("f1) ?v: studyo-kurgu.js f30 + studyo-kurgu-ek.js f10 (Görsel + Video, TR + EN); tembel kurgu-degis.js f4; eski yok", () => {
+test("f1) ?v: studyo-kurgu.js f31 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f4; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f30"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f10"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f31"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f11"], p);
   }
   assert.match(KU, /var MV=\{'kurgu-degis\.js':'f4',/);
 });

@@ -84,9 +84,10 @@ test("a1) indirKur: bölünmüş düğme — ana parça tek birincil (btn-ana + 
   assert.ok(g.sinifVar("ck-acilir") && g.sinifVar("kr-indir-g"));
   const [ana, ok, p] = g.cocuk;
   assert.ok(ana.sinifVar("btn-ana") && ana.sinifVar("kr-indir-ana")); assert.equal(ana.getAttribute("data-birincil"), "", "panel.js [data-birincil] → data-ck-birincil (tek amber)");
-  assert.equal(ana.cocuk[0].ad, "indir"); assert.equal(ana.textContent, "İndir, tüm slaytlar: 7 PNG", "görünen 'İndir' + '7 PNG' adın içinde (WCAG 2.5.3)");
-  assert.ok(ana.cocuk[2].sinifVar("sr")); assert.equal(ana.cocuk[3].textContent, "7 PNG"); assert.ok(ana.cocuk[3].sinifVar("kr-indir-ek"));
-  assert.equal(ana.getAttribute("aria-label"), null, "ad içerikten (görünen metinle aynı)");
+  assert.equal(ana.cocuk[0].ad, "indir"); assert.equal(ana.textContent, "İndir7 PNG", "görünen: 'İndir' + rozet '7 PNG'");
+  assert.equal(ana.cocuk.length, 3); assert.equal(ana.cocuk[2].textContent, "7 PNG"); assert.ok(ana.cocuk[2].sinifVar("kr-indir-ek"));
+  assert.equal(ana.getAttribute("aria-label"), "İndir, tüm slaytlar: 7 PNG", "inceleme: ad tek metin (fazladan boşluk yok); görünen 'İndir' + '7 PNG' adın içinde (WCAG 2.5.3)");
+  assert.equal(g.sinifVar("kr-indir-g--tek"), false);
   assert.ok(ok.sinifVar("btn-cizgi") && !ok.sinifVar("btn-ana"), "▾ çizgili (amber değil; panel.js .btn-ana yedeği de değil)");
   assert.equal(ok.getAttribute("data-ck-acilir"), "", "değersiz (kit bağlama işaretiyle çakışmasın)"); assert.equal(ok.getAttribute("data-ck-acilir-liste"), "");
   assert.equal(ok.getAttribute("aria-controls"), "kr-gorsel-indir-menu"); assert.equal(ok.getAttribute("aria-expanded"), "false"); assert.equal(ok.getAttribute("aria-label"), "Diğer indirme seçenekleri");
@@ -97,7 +98,7 @@ test("a1) indirKur: bölünmüş düğme — ana parça tek birincil (btn-ana + 
   assert.equal(ogeler[0].getAttribute("aria-haspopup"), null, "seçince kit paneli kapatır");
   assert.equal(o.ctx.R.hepsiB, ana); assert.equal(o.ctx.R.pngB, ogeler[0]); assert.equal(o.ctx.R.indirOk, ok); assert.equal(o.ctx.R.indirG, g);
   const e = ortam({ en: true }); const ge = e.api.indirKur();
-  assert.equal(ge.cocuk[0].textContent, "Download, all slides: 7 PNG"); assert.equal(ge.cocuk[1].getAttribute("aria-label"), "More download options");
+  assert.equal(ge.cocuk[0].getAttribute("aria-label"), "Download, all slides: 7 PNG"); assert.equal(ge.cocuk[1].getAttribute("aria-label"), "More download options");
   assert.equal(ge.querySelector("ck-acilir__oge").textContent, "This slide (PNG)");
 });
 
@@ -113,10 +114,12 @@ test("a3) seçenekler tek listede: ana = ilk, menü = geri kalanı (gkux17 'Tüm
   assert.ok(/var INDIR=\[\n  \{id:'hepsi',fn:'hepsiAktar'/.test(KE) && KE.includes("{id:'tek',fn:'pngAktar'"));
   const kod = KE.replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(!/PDF/.test(kod), "PDF seçeneği yok (K2 → gkux17)");
   const o = ortam({ kit: false }); const g = o.api.indirKur(); assert.equal(g.cocuk[1].hidden, true); g.cocuk[0].click(); assert.deepEqual(o.K.aktar, ["hepsiAktar"]);
+  assert.ok(g.sinifVar("kr-indir-g--tek"), "inceleme: ▾ gizliyken ana parça tek düğme gibi yuvarlak köşeli");
 });
 
 test("a4) indirYaz: ana parçadaki sayı slayt sayısını izler; ozetYaz çağırır (eski 'Tüm slaytları indir (7)' metni yok)", () => {
   const o = ortam(); o.api.indirKur(); o.api.indirYaz(5); assert.equal(o.ctx.R.indirEk.textContent, "5 PNG");
+  assert.equal(o.ctx.R.hepsiB.getAttribute("aria-label"), "İndir, tüm slaytlar: 5 PNG", "erişilebilir ad sayıyla birlikte tazelenir");
   assert.ok(KU.includes("if(!VID)indirYaz(st.sahneler.length);")); assert.ok(!KU.includes("Tüm slaytları indir") && !KE.includes("Tüm slaytları indir"));
 });
 
@@ -234,7 +237,8 @@ test("g1) KC: bölünmüş düğme bitişik, ▾ amber boyanmaz (dolgu yalnız p
   const kur = KC.split("\n").filter((l) => /kr-indir-(g|ana|ok|ek|oge)|kr-yayin-git|kr-aktar-durum/.test(l));
   assert.ok(kur.length >= 10, kur.length);
   for (const l of kur) assert.ok(!/--accent|amber|data-ck-birincil/.test(l), "bu kurallar renk boyamaz: " + l);
-  assert.ok(KC.includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ana{flex:1 1 auto;min-width:0;min-height:var(--dokunma);border-start-end-radius:0;border-end-end-radius:0}"));
+  assert.ok(KC.includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ana{flex:1 1 auto;min-width:0;min-height:var(--dokunma)}"));
+  assert.ok(KC.includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g:not(.kr-indir-g--tek)>.kr-indir-ana{border-start-end-radius:0;border-end-end-radius:0}"), "köşeler yalnız ▾ varken düz");
   assert.ok(KC.includes(".kr-indir-ok{flex:none;min-width:var(--dokunma);min-height:var(--dokunma);margin-inline-start:-1px;"), "▾ 44 px dokunma hedefi, bitişik");
   assert.ok(KC.includes(".kr-indir-ok[hidden]{display:none}") && KC.includes(".kr-indir-ok[aria-expanded=\"true\"] .ikon{transform:rotate(180deg)}"));
   assert.ok(/@media \(max-width:600px\)\{\n  body:is\(\[data-studyo=video\],\[data-studyo=gorsel\]\) \.kr-indir-g\{flex-basis:100%\}\n\}/.test(KC));
@@ -243,21 +247,26 @@ test("g1) KC: bölünmüş düğme bitişik, ▾ amber boyanmaz (dolgu yalnız p
   assert.ok(!/style=|!important/.test(kur.join("\n")));
 });
 
+test("g3) inceleme: açık yüzeydeki menü ve hata kutusunda odak halkası kitin metin rengi (sahnenin açık mavisi beyaz zeminde 3:1'in altında)", () => {
+  assert.ok(KC.includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-menu{--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}"));
+  assert.ok(KC.includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-hata{--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}"), "Görsel + Video hata kutusu");
+});
+
 test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adları değişmedi", () => {
   for (const s of [KE, KU]) { const k = s.replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(k)); }
   const KD = oku("assets/kurgu-degis.js"); assert.ok(KD.includes("indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png')") && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
 });
 
 /* ---------- h) ?v ---------- */
-test("h1) ?v: studyo-kurgu.js f30, studyo-kurgu-ek.js f10, studyo-kurgu.css f5 (Görsel + Video, TR + EN); studyo-kabuk.js f41 her yükleyen HTML'de; eski yok", () => {
+test("h1) ?v: studyo-kurgu.js f31, studyo-kurgu-ek.js f11, studyo-kurgu.css f6 (Görsel + Video, TR + EN); studyo-kabuk.js f42 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f30"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f10"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f5"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f31"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f11"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f6"], p);
   }
   let n = 0;
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f41", yol); n++; } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f42", yol); n++; } } } };
   gez("");
   assert.equal(n, 20, "studyo-kabuk.js yükleyen 20 HTML");
 });
