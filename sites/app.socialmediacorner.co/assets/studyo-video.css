@@ -301,6 +301,8 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--
 @media (max-width:600px){
   /* kvux13 (AK-D1 eki): telefonda meta satırı yalnız "5 sahne · 15 sn"; oran ve çözünürlük (.kr-meta-ek, studyo-kurgu.js ozetYaz) ≥601'de */
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta-ek{display:none}
+  /* kvux13 inceleme #1: kayıt bloğu açılınca görünür alana kaydırılır (studyo-kurgu-ek.js kayitGor); alt sekme çubuğunun arkasında kalmasın */
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-kayit{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4))}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{--kr-pay:340px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))}
 }
 /* düzenleme paneli: açık tuvalde kartlar */

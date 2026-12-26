@@ -133,12 +133,12 @@ function aktarKur(){
   AU=null;
   if(VID){
     var uk=uyariKutu('kr-aktar-uyari','','');uk.k.hidden=true;
-    var ue=el('div','ck-uyari__eylem'),uy=dugme('btn-cizgi btn-kucuk kr-aktar-uyari-d','indir'),ys=el('span',null,T('Yeniden indir','Download again'));uy.appendChild(ys);
+    var ue=el('div','ck-uyari__eylem'),uy=dugme('btn-cizgi btn-kucuk kr-aktar-uyari-d',null),ui=ikon('indir',''),ys=el('span',null,T('Yeniden indir','Download again'));uy.appendChild(ui);uy.appendChild(ys);
     uy.addEventListener('click',function(){var f=AU&&AU.fn,b=AU&&AU.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarUyari('');f()});
     var u2=dugme('btn-metin btn-kucuk kr-aktar-uyari-d2',null),y2=el('span');u2.appendChild(y2);u2.hidden=true;
     u2.addEventListener('click',function(){var f=AU&&AU.fn2,b=AU&&AU.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarUyari('');f()});
     ue.appendChild(uy);ue.appendChild(u2);uk.g.appendChild(ue);k.insertBefore(uk.k,hk);
-    AU={k:uk.k,b:uk.b,m:uk.m,e:ue,ys:ys,u2:u2,y2:y2,fn:null,fn2:null,odak:null};
+    AU={k:uk.k,b:uk.b,m:uk.m,e:ue,ys:ys,u2:u2,y2:y2,fn:null,fn2:null,odak:null,u:uy,ik:ui,ikAd:'indir'};
   }
   /* kvux4 (AK-D6a): biçim WebM ise kalıcı uyarı; İndir'in açıklaması da olur. Söz tek kaynakta (WEBM_B/WEBM_M): YY Video kipinde aynı sözü kullanır;
      bu kutu varken kanal listesinde yalnız kısa neden (WEBM_IG) gösterir (R.webmU). kvux13: eylem satırından durum bloğunun sonuna taşındı */
@@ -159,12 +159,14 @@ function uyariKutu(cls,baslik,metin){
   return {k:k,g:g,b:b,m:m};
 }
 /* kvux4: aktarUyari(baslik, aciklama, yenidenFn, odakDugme) kutuyu gösterir, görünür alana getirir ve bir kez duyurur; aktarUyari('') gizler.
-   kvux13: o = {etiket, ikinci:{ad, fn}} isteğe bağlı: birinci eylemin adı (varsayılan "Yeniden indir") ve ikinci metin eylemi */
+   kvux13: o = {etiket, ikinci:{ad, fn}} isteğe bağlı: birinci eylemin adı (varsayılan "Yeniden indir") ve ikinci metin eylemi.
+   kvux13 inceleme #4: ad verilince ("Yeniden kaydet") ikon indirme değil 'tekrar' (hata kutusundaki "Yeniden dene" ile aynı) */
 var AU=null;
 function aktarUyari(baslik,aciklama,fn,odak,o){
   if(!AU)return;var ic=AU.k.contains(d.activeElement);
   if(!baslik){AU.k.hidden=true;AU.fn=null;AU.fn2=null;AU.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
   var ik=o&&o.ikinci;AU.ys.textContent=o&&o.etiket?o.etiket:T('Yeniden indir','Download again');
+  var ia=o&&o.etiket?'tekrar':'indir';if(AU.ikAd!==ia&&AU.ik){var ni=ikon(ia,'');AU.u.insertBefore(ni,AU.ik);AU.ik.remove();AU.ik=ni;AU.ikAd=ia}
   AU.fn2=ik&&typeof ik.fn==='function'?ik.fn:null;AU.y2.textContent=AU.fn2?ik.ad:'';AU.u2.hidden=!AU.fn2;
   AU.b.textContent=baslik;AU.m.textContent=aciklama||'';AU.m.hidden=!aciklama;AU.fn=typeof fn==='function'?fn:null;AU.odak=odak||null;AU.e.hidden=!AU.fn;AU.k.hidden=false;
   if(AU.k.scrollIntoView)try{AU.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
@@ -213,6 +215,7 @@ function mesgulSoz(x,metin,kl){var mn='kr-'+MOD+'-mesgul',kid='kr-'+MOD+'-kayit-
   aktarDugmeler().forEach(function(b){dby(b,mn,x&&!kl);dby(b,kid,kl)})}
 function mesgul(x,kisa){ctx.st.mesgul=x;var kl=!!(x&&VID&&!kisa);
   kayitKilit(kl);mesgulSoz(x,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,kl);
+  if(kl)Promise.resolve().then(kayitGor);
   if(x&&AU&&!AU.k.hidden)aktarUyari('',null,null,ctx.R.videoB);
   aktarDugmeler().forEach(function(b){pasif(b,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
@@ -241,6 +244,10 @@ function kayitKilit(x){
   [R.degisB,R.oranSel].forEach(function(b){if(b){pasif(b,x);dby(b,id,x)}});
   kayitIsaret(x);
 }
+/* kvux13 inceleme #1: kayıt bloğu (ilerleme, %, İptal) açılınca görünür alana gelir: telefonda İndir'in altında ilk ekranın dışında kalıyordu.
+   Blok mesgul(true)'dan hemen sonra aynı adımda açılır (kurgu-degis.js videoAktar, studyo-kurgu.js liEkle); kaydırma o adım bitince. Odak İndir'de
+   kalır; alt çubuk payı studyo-video.css'te (scroll-margin-bottom) */
+function kayitGor(){var k=ctx.R.kayit;if(!KL||!k||k.hidden||!k.scrollIntoView)return;try{k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}}
 function kayitSifirla(){if(KL){KL=null;kayitIsaret(false)}}
 /* kvux6 inceleme #1/#2: kayıt bitti ama iş sürüyor (Yayınla yüklemesi; kuyruğa ya da LinkedIn'e kayıt ve yönlendirme): kilit ve kabuk
    işareti hemen kalkar. Yönlendirmede tarayıcının "Siteden ayrılsın mı?" penceresi çıkmaz, ortada İptal yokken "İptal edince" denmez:

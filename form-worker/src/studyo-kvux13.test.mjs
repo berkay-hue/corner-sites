@@ -80,7 +80,7 @@ function keOrtam({ vid = true, en = false, ext = "mp4", ck = true } = {}) {
   if (ck) window.ck = { baslat() {} };
   const eylem = new E("div", doc, "kr-eylem"); doc.body.appendChild(eylem);
   const st = { mesgul: false, sahneler: [{ text: "a" }, { text: "b" }] };
-  const ctx = { T: en ? TEN : T, EN: en, VID: vid, MOD: vid ? "video" : "gorsel", d: doc, st, el: el(doc), dugme: dugmeF(doc), ikon: () => new E("svg", doc), pasif, pasifMi, dby, nedenP() {},
+  const ctx = { T: en ? TEN : T, EN: en, VID: vid, MOD: vid ? "video" : "gorsel", d: doc, st, el: el(doc), dugme: dugmeF(doc), ikon: (ad) => { const x = new E("svg", doc); x.attrs["data-ik"] = ad; return x; }, pasif, pasifMi, dby, nedenP() {},
     S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m) }, tekMi: () => false,
     M: { videoFormat: () => (ext ? { ext } : null) }, R: { eylem }, listeKur() {}, guncelle() {}, oynatYaz() {}, tekil: (i) => (i + 1) + ". sahne", kaynakMetni: () => "", AZ: true,
     vidBirak() {}, varlikBirak() {}, stokVar: () => true, denemeDurum: () => "", MESGUL_NEDEN: "", kutDurum: () => false, marka: {}, $: () => null, aktar: (fn) => K.aktar.push(fn) };
@@ -287,15 +287,41 @@ test("VC: eski .kr-aktar kart kuralı yok; ızgarada durum bloğu 3. satır (eyl
   assert.ok(KC.includes(".kr-aktar-durum"));
 });
 
+/* ---------- inceleme düzeltmeleri ---------- */
+test("inceleme #4: LinkedIn 'Yeniden kaydet' ikonu 'tekrar' (indirme değil); parametresiz çağrıda 'indir' geri gelir; düğmede tek ikon", () => {
+  const o = keOrtam(); const { ana, k } = o.kur(); const d = k.querySelector("kr-aktar-uyari").querySelector("kr-aktar-uyari-d");
+  const ik = () => d.cocuk.filter((c) => c.tagName === "SVG");
+  assert.deepEqual(ik().map((c) => c.attrs["data-ik"]), ["indir"]);
+  o.api.aktarUyari("B", "m", () => {}, ana, { etiket: "Yeniden kaydet", ikinci: { ad: "Bu hâliyle ekle", fn() {} } });
+  assert.deepEqual(ik().map((c) => c.attrs["data-ik"]), ["tekrar"]); assert.equal(d.cocuk[0], ik()[0], "ikon metnin önünde"); assert.equal(d.textContent, "Yeniden kaydet");
+  o.api.aktarUyari("B", "m", () => {}, ana); assert.deepEqual(ik().map((c) => c.attrs["data-ik"]), ["indir"]); assert.equal(d.textContent, "Yeniden indir");
+});
+test("inceleme #1: kayıt bloğu açılınca görünür alana kaydırılır (mesgul(true) adımı bitince, yalnız kayıt kilidinde); kısa işte ve Görsel'de kaydırma yok; telefonda alt çubuk payı", async () => {
+  const o = keOrtam(); o.kur(); const ky = o.ctx.R.kayit; const kay = []; ky.scrollIntoView = (x) => kay.push(x);
+  o.api.mesgul(true); ky.hidden = false; await Promise.resolve(); await Promise.resolve();
+  assert.equal(kay.length, 1); assert.deepEqual([kay[0].block, kay[0].behavior], ["nearest", "auto"], "AZ: anında");
+  ky.hidden = true; o.api.mesgul(false);
+  o.api.mesgul(true, true); await Promise.resolve(); await Promise.resolve(); assert.equal(kay.length, 1, "kısa iş (kare PNG) kayıt bloğunu açmaz, kaydırmaz"); o.api.mesgul(false);
+  const g = keOrtam({ vid: false }); g.kur(); const gk = g.ctx.R.kayit; let n = 0; if (gk) { gk.scrollIntoView = () => n++; } g.api.mesgul(true); await Promise.resolve(); assert.equal(n, 0, "Görsel");
+  assert.ok(islev(KE, "kayitGor").includes("if(!KL||!k||k.hidden||!k.scrollIntoView)return;"));
+  assert.ok(VC.includes('  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-kayit{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4))}'));
+  const m = VC.indexOf("@media (max-width:600px){\n  /* kvux13 (AK-D1 eki)"); assert.ok(m > 0 && VC.indexOf(".kr-aktar-durum>.kr-kayit{scroll-margin-bottom") > m, "≤600 bloğunda");
+});
+test("inceleme #3: seslendirme başlayınca/bitince bilgi satırı tazelenir (KS.sesIzle → aktarBilgiYaz; KS değişmedi)", () => {
+  assert.ok(KU.includes("ctx.KS=KS;ctx.KE=KE;\n/* kvux13 inceleme #3:") && KU.includes("if(typeof KS.sesIzle==='function')KS.sesIzle(function(){aktarBilgiYaz()});"));
+  assert.ok(/function sesIzle\(f\)/.test(KS) && KS.includes("if(izSon!==is){izSon=is;sesIzleyenler()}"));
+  assert.ok(islev(KU, "aktarBilgiYaz").startsWith("function aktarBilgiYaz(){\n  if(!R.aktarBilgi||!st)return;"), "kurgu yokken (ilk yükleme) erken döner");
+});
+
 /* ---------- ?v ---------- */
 const HTML = { "video.html": 1, "en/video.html": 1, "gorsel.html": 0, "en/visual.html": 0 };
-test("?v: studyo-kurgu.js f55, studyo-kurgu-ek.js f22 (Video + Görsel), studyo-video.css f34 (Video); eski sürüm hiçbir yerde kalmadı", () => {
+test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-video.css f35 (Video); eski sürüm hiçbir yerde kalmadı", () => {
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
-    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f55\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f22\""), h + " ek");
-    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f34\""), h + " vc");
+    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f56\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f23\""), h + " ek");
+    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f35\""), h + " vc");
   }
-  const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-4]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[01])\b|studyo-video\.css\?v=f(2\d|3[0-3])\b/;
+  const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;
   const gez = (d) => readdirSync(new URL(d, kok), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));
   for (const f of gez("")) assert.ok(!eski.test(readFileSync(new URL(f, kok), "utf8")), f);
 });

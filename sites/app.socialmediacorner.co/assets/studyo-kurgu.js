@@ -31,6 +31,8 @@ kutAcik:kutAcik,kutDurum:kutDurum,varlikId:varlikId,varlikRef:varlikRef,varlikSr
 get STOK_ONB(){return STOK_ONB}};
 var KS=S.kurguSes(ctx),KE=S.kurguEk(ctx);
 ctx.KS=KS;ctx.KE=KE;
+/* kvux13 inceleme #3: seslendirme başlayınca/bitince İndir'in bilgi satırı da tazelenir ("ses hazırlanıyor" ilk sahnenin sesi bitmeden görünür) */
+if(typeof KS.sesIzle==='function')KS.sesIzle(function(){aktarBilgiYaz()});
 /* 09.12: video yayınla/paylaş kartı (studyo-kurgu-yayin.js) aynı ctx'i köprüden okur; davranış değişmez */
 ctx.kok=kok;S.kurguKopru=ctx;
 var ridGecerli=KS.ridGecerli,sesCtx=KS.sesCtx,sesDur=KS.sesDur,sesDur2=KS.sesDur2,sesHakBilgi=KS.sesHakBilgi,sesKartKur=KS.sesKartKur,sesOto=KS.sesOto,sesTampon=KS.sesTampon,
