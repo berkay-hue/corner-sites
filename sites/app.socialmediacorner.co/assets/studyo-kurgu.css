@@ -27,6 +27,10 @@
 .kr-kontrol{display:flex;align-items:center;gap:var(--s3);min-width:0}
 .kr-ikon-d{width:var(--dokunma);padding:0;flex:none}
 .kr-ikon-d.btn-kucuk{width:var(--s-px36)}
+/* gkux12 (O7): pasif simge düğmesi zeminsiz ve kenarsız (studyo.css .btn pasif kuralının kesik kenarı/zemini yalnız metinli düğmelerde kalır);
+   simge --ink3 ve %45 opak. Odak halkası düğmede, soluklaşmaz. */
+.btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){border-color:transparent;background:transparent;box-shadow:none;color:var(--ink3)}
+.btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]) .ikon{opacity:.45}
 .kr-saat{flex:none;font:var(--f-sayac);color:var(--ink2);font-variant-numeric:tabular-nums;min-width:5.5ch;text-align:right}
 .kr-kaydir{--kr-dolu:0%;flex:1;min-width:0;height:var(--dokunma);margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
 .kr-kaydir::-webkit-slider-runnable-track{height:var(--s1b);border-radius:var(--r-hap);background:linear-gradient(to right,var(--accent) var(--kr-dolu),var(--edge) var(--kr-dolu))}
@@ -42,6 +46,8 @@
 .kr-nokta::before{content:"";width:var(--s2);height:var(--s2);border-radius:50%;background:var(--edge);transition:width var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
 .kr-nokta[aria-current="true"]::before{width:var(--s4);border-radius:var(--r-hap);background:var(--accent-isaret)}
 .kr-nokta:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* gkux12 (O8): ≥600'de nokta en az var(--ck-hit) genişlikte (<600'de noktalar zaten gizli, gkux11); 12 noktada satırı taşırmasın diye sırasının 1/12'sinden geniş olmaz */
+@media (min-width:600px){.kr-nokta{min-width:min(var(--ck-hit),calc(100% / 12))}}
 .kr-noktalar[hidden]+.kr-saat{flex:1;text-align:center}
 .kr-serit{--kr-oran:.5625;display:flex;gap:var(--s2);margin:0 calc(var(--s1) * (0 - var(--k-1)));padding:var(--s1);list-style:none;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
 .kr-serit li{flex:none}
@@ -75,34 +81,34 @@
 .kr-alan legend{padding:0;margin-bottom:var(--s2)}
 .kr-sec{position:relative;min-width:0}
 .kr-sec input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.kr-sec label{display:flex;align-items:center;gap:var(--s2);height:100%;border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
+.kr-sec label{position:relative;display:flex;align-items:center;gap:var(--s2);height:100%;border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
 .kr-sec input:hover+label{background:var(--yuzey-hover)}
-.kr-sec input:checked+label{border-color:var(--accent-isaret);box-shadow:inset 0 0 0 1px var(--accent-isaret);background:var(--accent-soft)}
+/* gkux12 (O3): seçili kart nötr — --ck-surface-3 zemin, 2 px mürekkep kenar (1 px kenar + 1 px iç çizgi), köşede ✓; amber yalnız sayfanın tek birincil düğmesinde */
+.kr-sec input:checked+label{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark);background:var(--ck-surface-3)}
+.kr-sec input:checked+label::after{content:"✓"/"";position:absolute;inset-block-start:var(--s1);inset-inline-end:var(--s1);display:grid;place-items:center;width:var(--s4b);height:var(--s4b);border-radius:50%;background:var(--sel-mark);color:var(--surface);box-shadow:0 0 0 2px var(--ck-surface-3);font:var(--t-12-k);line-height:1;pointer-events:none}
 .kr-sec input:focus-visible+label{box-shadow:var(--odak-halka)}
+.kr-sec input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
 .kr-sec-ad{font:var(--t-13-k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kr-sablon-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--s-px84),1fr));gap:var(--s2)}
+/* gkux12: Tasarım tek ızgara — şablon, palet ve "Kendi vurgu rengin" aynı sütunlarda; palet ızgarası fieldset'e açılır (display:contents),
+   böylece vurgu satırı paletin son hücresi olur (iki hücre genişliğinde). Palet kartı şablon kartı gibi dikey: renk üstte, ad altta (ad kesilmez). */
+.kr-sablonlar,.kr-paletler{--kr-hucre:minmax(var(--s-px96),1fr)}
+.kr-sablon-izgara{display:grid;grid-template-columns:repeat(auto-fill,var(--kr-hucre));gap:var(--s2)}
 .kr-sablonlar label{flex-direction:column;align-items:stretch;gap:var(--s1b);padding:var(--s1b) var(--s1b) var(--s2)}
 .kr-sablonlar canvas{display:block;width:100%;aspect-ratio:1;border-radius:calc(var(--r-m) - var(--r-4));background:var(--ters-bg)}
 .kr-sablonlar .kr-sec-ad{text-align:center}
-.kr-oran-izgara{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
-.kr-oranlar label{flex-direction:column;justify-content:center;gap:var(--s1b);min-height:var(--s-px84);padding:var(--s2) var(--s1);text-align:center}
-.kr-oran-sekil{--kr-oran:1;display:block;height:var(--s-px26);width:auto;aspect-ratio:var(--kr-oran);max-width:var(--dokunma);border:2px solid currentColor;border-radius:var(--r-4);color:var(--ink3)}
-.kr-oranlar input:checked+label .kr-oran-sekil{color:var(--accent-strong);background:var(--accent-soft)}
-.kr-oran-yazi{display:flex;flex-direction:column;gap:var(--s0);min-width:0}
-.kr-oran-yazi b{font:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--sayi)}
-.kr-oran-yazi small{font:var(--t-12);color:var(--ink3);overflow-wrap:anywhere}
-.kr-palet-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--s-px118),1fr));gap:var(--s2)}
-.kr-paletler label{padding:var(--s1b) var(--s2b) var(--s1b) var(--s1b);min-height:var(--dokunma)}
+.kr-paletler{display:grid;grid-template-columns:repeat(auto-fill,var(--kr-hucre));gap:var(--s2);align-items:stretch}
+.kr-palet-izgara{display:contents}
+.kr-palet-izgara label{flex-direction:column;justify-content:center;gap:var(--s1b);min-height:var(--dokunma);padding:var(--s2) var(--s1b);text-align:center}
 .kr-renk{position:relative;flex:none;width:var(--s-px30);height:var(--s-px30);border-radius:50%;background:var(--p-bg);box-shadow:inset 0 0 0 1px var(--renk-siyah-12);overflow:hidden}
 .kr-renk-ac{position:absolute;right:0;bottom:0;width:50%;height:50%;background:var(--p-ac)}
 .kr-renk-fg{position:absolute;left:var(--s-px5);top:var(--s-px7);width:var(--s-px11);height:var(--s-px3);border-radius:var(--r-2);background:var(--p-fg);box-shadow:0 5px 0 var(--p-fg)}
-.kr-vurgu{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3);margin-top:var(--s1)}
+.kr-vurgu{grid-column:span 2;display:flex;align-items:center;flex-wrap:wrap;gap:var(--s1) var(--s2);min-width:0;padding:var(--s1b);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface)}
 .kr-vurgu-g{flex:none;width:var(--dokunma);height:var(--dokunma);padding:var(--s-px3);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);cursor:pointer}
 .kr-vurgu-g::-webkit-color-swatch-wrapper{padding:0}
 .kr-vurgu-g::-webkit-color-swatch{border:0;border-radius:calc(var(--r-m) - var(--r-4))}
 .kr-vurgu-g::-moz-color-swatch{border:0;border-radius:calc(var(--r-m) - var(--r-4))}
 .kr-vurgu-g:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.kr-vurgu-l{font:var(--t-14-k);color:var(--ink);cursor:pointer}
+.kr-vurgu-l{flex:1 1 var(--s-px96);min-width:0;font:var(--t-13-k);color:var(--ink);text-align:start;cursor:pointer;overflow-wrap:anywhere}
 .kr-sifir{margin-left:auto}
 .kr-iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--s-px150),1fr));gap:var(--s3)}
 .kr-girdi-k{display:flex;flex-direction:column;gap:var(--s1b);min-width:0}
@@ -119,7 +125,7 @@
 .kr-yukle .alan-hata:empty{display:none}
 .kr-sahneler{display:flex;flex-direction:column;gap:var(--s3);list-style:none;container:krs/inline-size}
 .kr-sahne-o{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);transition:border-color var(--sure-hizli) var(--egri)}
-.kr-sahne-o:focus-within{border-color:var(--accent-isaret)}
+/* gkux12: odakta kart kenarı değişmez; tek odak halkası alanın kendi --ck-focus halkası (amber kart + mavi halka iki çerçeveydi) */
 /* dar kartta (360–400px) başlık + araçlar bir satır, süre alanı altta; geniş kartta üçü tek satır */
 .kr-so-ust{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no arac" "sn sn";align-items:center;gap:var(--s1) var(--s2);min-width:0}
 .kr-so-ust-tek{grid-template-areas:"no arac"}
@@ -237,13 +243,15 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
   .kr-sahne-k{padding:var(--s3)}
   .kr-cerceve{width:min(100%,calc(max(50vh,100vh - var(--s-px220)) * var(--kr-oran)));width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * var(--kr-oran)))}
   .kr-bos .kr-ornek{max-width:var(--s-px220);align-self:center}
-  .kr-oranlar label{min-height:var(--s-px76)}
 }
 @media (prefers-reduced-motion:reduce){
   .kr-buyuk:hover,.kr-stok-foto:hover{transform:none}
 }
 @media (forced-colors:active){
   .kr-sec input:checked+label,.kr-kare[aria-current="true"]{border:2px solid Highlight}
+  .kr-sec input:checked+label::after{border:1px solid CanvasText;background:Canvas;color:CanvasText;box-shadow:none}
+  .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){color:GrayText;border-color:GrayText}
+  .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]) .ikon{opacity:1}
   .kr-nokta[aria-current="true"]::before{background:Highlight}
   .kr-stok-foto{border:1px solid ButtonText}
 }
@@ -263,7 +271,7 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-ses-sat{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .kr-ses-sec{flex:1 1 var(--s-px160);min-width:0}
 .kr-ses-dinle{flex:none}
-.kr-ses-dinle[aria-pressed="true"]{border-color:var(--accent-isaret);color:var(--accent-strong)}
+.kr-ses-dinle[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 .kr-ses-olustur{align-self:flex-start}
 .kr-ses-ilerleme{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r-m);background:var(--accent-soft)}
 .kr-ses-say{margin-right:auto;font:var(--t-14-k);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -282,7 +290,12 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-ses-yeniden{align-self:flex-start}
 @media (forced-colors:active){.kr-ses-panel{border:1px solid CanvasText}}
 /* E4 sessiz düğmesi (oynatıcı kontrol satırı) */
-.kr-sessiz[aria-pressed="true"]{color:var(--accent-strong)}
+.kr-sessiz[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+/* gkux12: Video sahnesi iki temada koyu ve --ink/--surface/--yuzey-2'yi yerinde yeniden eşler (studyo-video.css). --sel-mark kökte çözüldüğü için
+   sahnede koyu mürekkep kalıyordu; burada sahnenin --ink'inden yeniden türetilir. --ck-surface-3 sahnede eşlenmediği için basılı Sessiz'in zemini
+   açık temada açık griye düşüyordu (simge 1,09:1); sahnede zemin sahnenin yükseltilmiş yüzeyi. */
+.kr-sahne-k{--sel-mark:var(--ink)}
+.kr-sahne-k .kr-sessiz[aria-pressed="true"]{background:var(--yuzey-hover)}
 /* E5 medya: seçici sekmeleri, klip süresi, alakasız notu */
 .kr-stok-sekme{display:flex;gap:var(--s1);padding:var(--s-px3);border-radius:var(--r-hap);background:var(--yuzey-2);align-self:flex-start}
 .kr-stok-sekme[hidden]{display:none}
@@ -392,11 +405,13 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-serit li{flex:none;scroll-snap-align:center}
 .kr-degis-kare{position:relative;display:grid;grid-template-columns:auto;justify-items:center;gap:var(--s1);width:var(--s-px96);min-height:var(--dokunma);padding:var(--s1b);border:2px solid transparent;border-radius:var(--r-m);background:transparent;color:var(--ink2);font:var(--f-ipucu);cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
 .kr-degis-kare:hover{background:var(--sunken)}
-.kr-degis-kare[aria-current]{border-color:var(--accent-isaret);background:var(--accent-soft);color:var(--ink)}
+/* gkux12 (O3): açık slayt nötr (2 px mürekkep kenar + --ck-surface-3). Köşedeki ✓ (.kr-degis-tik) "seçili" değil "hazır" demek: dolu mürekkep
+   daire Tasarım kartlarındaki seçili ✓'si ile karışmasın diye durum tonunda (--ok-soft zemin, --ok-on-soft işaret, --ok halka) */
+.kr-degis-kare[aria-current]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink)}
 .kr-degis-kare:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .kr-degis-kare canvas{display:block;max-width:100%;height:auto;max-height:var(--s-px84);border-radius:var(--r-s);background:var(--sunken)}
 .kr-degis-kno{position:absolute;top:var(--s2);left:var(--s2);min-width:var(--s5);padding:0 var(--s-px5);border-radius:var(--r-hap);background:var(--renk-perde-70);color:var(--renk-beyaz);font:var(--t-12-k);text-align:center}
-.kr-degis-tik{position:absolute;top:var(--s2);right:var(--s2);display:inline-flex;align-items:center;justify-content:center;width:var(--s5);height:var(--s5);border-radius:50%;background:var(--accent);color:var(--on-accent);font:var(--t-12-k)}
+.kr-degis-tik{position:absolute;top:var(--s2);right:var(--s2);display:inline-flex;align-items:center;justify-content:center;width:var(--s5);height:var(--s5);border-radius:50%;background:var(--ok-soft);color:var(--ok-on-soft);box-shadow:0 0 0 1px var(--ok);font:var(--t-12-k)}
 .kr-degis-kmet{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}
 .kr-degis-govde{display:grid;grid-template-columns:minmax(0,1fr) minmax(var(--s-px300),var(--s-px380));gap:var(--g3);min-height:0;padding:var(--g2) var(--g3);overflow:auto}
 .kr-degis-sahne{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
@@ -411,7 +426,10 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-sec .btn{justify-content:flex-start;width:100%;min-height:var(--dokunma);text-align:left}
 .kr-degis-q{margin-left:auto;padding-left:var(--s2);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink3);font-weight:var(--w-400);font-size:var(--fs-13)}
 .kr-degis-sec .kr-degis-kilit{padding:var(--s2) var(--s3);border-radius:var(--r-m);background:var(--sunken)}
-.kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border-color:var(--accent-isaret);color:var(--accent-strong)}
+/* gkux12 (O3): basılı "Görselsiz (renk)" ve "beğendim" nötr; ✓ ikisinde de satırın sonunda */
+.kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+.kr-degis-renk[aria-pressed="true"]::after{content:"✓"/"";margin-inline-start:auto;font-weight:var(--w-600)}
+.kr-degis-begen-tik{order:1;margin-inline-start:auto;font-weight:var(--w-600)}
 .kr-degis-hata:empty{display:none}
 .kr-degis-not{margin:0}
 .kr-degis-alt{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--g2);padding:var(--s2) var(--g2);padding-bottom:max(var(--s2),env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
@@ -445,6 +463,8 @@ dialog.kr-degis[open]{display:block}
   .kr-degis-alt .btn{flex:1 1 0}
 }
 @media (max-width:400px){.kr-degis-say{display:none}}
+/* gkux12: dar ekranda şerit karesinde yalnız numara ve küçük görsel (metin aria-label'da, sağdaki panelde de yazıyor) */
+@media (max-width:599.98px){.kr-degis-kmet{display:none}}
 @media (prefers-reduced-motion:reduce){
   body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt] #form.st-yaz,body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt][data-cekmece=acik] #form.st-yaz,.kr-degis-kare{transition:none}
   .kr-degis-serit{scroll-behavior:auto}
@@ -452,12 +472,15 @@ dialog.kr-degis[open]{display:block}
 @media (forced-colors:active){
   .kr-degis-kare[aria-current]{outline:2px solid Highlight}
   .kr-degis-tik{border:1px solid CanvasText}
+  .kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border:2px solid Highlight}
+  .kr-ses-dinle[aria-pressed="true"],.kr-sessiz[aria-pressed="true"]{border:2px solid Highlight}
   body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic,.kr-degis-yan{border-color:CanvasText}
 }
 
 /* ---- Kaskad koruması (Faz 9): bu dosya panel.css'ten sonra yüklenir. Kurgu bloğu eskiden studyo.css'te aşağıdaki kuralların ÖNÜNDEydi
    ve eşit özgüllükte onlara yenilirdi; aynı sonucu korumak için kurgu öğelerine düşen kısımları burada (kaynak sırasıyla) tekrarlanır.
-   Kaynak: studyo.css SEKMELER 2) · A4 ≤560 alt levha · A8 ≤860 sarma. Kaynak kural değişirse burayı da güncelle. ---- */
+   Kaynak: studyo.css SEKMELER 2) · A4 ≤560 alt levha · A8 ≤860 sarma. Kaynak kural değişirse burayı da güncelle.
+   İstisna (gkux12): .kr-degis-kmet bu listede yok — 76 px karede harf harf sarıp 4 satıra çıkıyordu (390-17); tek satır kalır, ≤600'de gizlenir. ---- */
 body:is([data-studyo=video],[data-studyo=gorsel]) .st-bas{max-width:var(--st-icerik-dar);margin-inline:0}
 body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 @media (max-width:560px){
@@ -467,7 +490,7 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
   dialog.kr-stok-dlg>.dlg{height:100%}
 }
 @media (max-width:860px){
-  .kr-sec-ad,.kr-no,.kr-degis-kmet,.kr-degis-q,.kr-yukle-dosya,body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-konu,body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi .kr-gorsel-kunye{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-wrap:pretty}
+  .kr-sec-ad,.kr-no,.kr-degis-q,.kr-yukle-dosya,body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-konu,body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi .kr-gorsel-kunye{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-wrap:pretty}
 }
 /* Faz 11 C6: <768 kaydırmalı şeritler */
 @media (max-width:767px){.kr-serit,.kr-degis-serit{scroll-padding-inline:var(--s4)}}
