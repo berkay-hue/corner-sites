@@ -184,6 +184,8 @@ function sesYaz(){
   /* kvux11 (AK-G1): kartın hızlı "Dinle"si yalnız seslendirme açıkken (kapalıyken ses seçimi de görünmez; örnek neyin örneği olduğu belirsizdi) */
   if(ctx.R.sesHizli){ctx.R.sesHizli.hidden=!(acik&&ctx.st.ses.acik);pasif(ctx.R.sesHizli,is||!acik)}
   sesIndirYaz(is);
+  /* kvux11 inceleme #1: seslendirme sürerken engellenen yolun kartta bıraktığı neden, seslendirme bitince (yalnız hâlâ o metin duruyorsa) silinir */
+  if(!is&&SES.bitince){var bt=SES.bitince;SES.bitince=null;bt.forEach(function(f){try{f()}catch(e){}})}
   [ctx.R.sesSec,ctx.R.sesDinle,ctx.R.sesHizli].forEach(function(b){dby(b,ctx.R.sesSay.id,is)});if(is)ctx.R.sesSay.parentNode.parentNode.setAttribute('aria-busy','true');else ctx.R.sesSay.parentNode.parentNode.removeAttribute('aria-busy');
   ctx.R.sesIl.hidden=!is;
   var ob=ctx.R.sesOlustur,sp=ob.querySelector('span'),rg=ridGecerli(),hb=sesHakBilgi(),yon=!!hb&&hb.limit==null&&hb.sinirsiz===true;  /* 23.12 yönetici: hak metni yok */
@@ -234,20 +236,46 @@ function sesIndirYaz(is){
    returnValue 'iptal'), bu yüzden iş yalnız "Sessiz indir" düğmesine gerçekten basıldıysa (tık ya da Enter/Space) başlar. Kart odağı kitin
    tetiğe odak geri vermesinden sonra (bir tur sonra) verilir.
    Seslendirme sürüyorsa iş başlamaz, neden söylenir (engel(m) ya da #durum). Dönüş: true = hazır, çağıran hemen sürdürür; false = soruldu/engellendi.
-   Ses bağlamı sorudan önce, kullanıcının kendi tıkında uyanır (sessiz inişte de hazır sahnelerin sesi kayda girer) */
+   Ses bağlamı sorudan önce, kullanıcının kendi tıkında uyanır (sessiz inişte de hazır sahnelerin sesi kayda girer).
+   kvux11 inceleme: kip ('indir' | 'kuyruk' | 'linkedin') sözü yola göre seçer (kuyruk ve LinkedIn dosya indirmez: "Sessiz aç" / "Sessiz ekle");
+   engel(m) bir işlev döndürürse seslendirme bitince çağrılır (kartta kalan neden silinir); açılış odağı sesi kaybettirmeyen "Ses kartına git"te
+   (kit iptal yuvasına autofocus verir, burada iptal sessiz iniştir); tüm sahneler sessizse başlık "Bazı" demez; en çok 3 sahne numarayla anılır */
+var SES_KIP={
+  indir:{fiil:['sessiz iner','will download without sound'],iptal:T('Sessiz indir','Download anyway'),neden:SES_SURUYOR},
+  kuyruk:{fiil:['kuyruğa sessiz gider','will go to the queue without sound'],iptal:T('Sessiz aç','Open anyway'),
+    neden:T('Seslendirme sürüyor; bitince kuyruğa sesli gider.','The voiceover is still being created; once it finishes, the video goes to the queue with sound.')},
+  linkedin:{fiil:['LinkedIn’e sessiz eklenir','will be added to LinkedIn without sound'],iptal:T('Sessiz ekle','Add anyway'),
+    neden:T('Seslendirme sürüyor; bitince LinkedIn’e sesli eklenir.','The voiceover is still being created; once it finishes, the video is added to LinkedIn with sound.')}
+};
+function sessizMetin(eks,k,tum){
+  var n=eks.length,no=eks.map(function(i){return i+1});
+  if(tum)return T('Video '+k.fiil[0]+'.','The video '+k.fiil[1]+'.');
+  if(n>3)return T(n+' sahne '+k.fiil[0]+'.',n+' scenes '+k.fiil[1]+'.');
+  var son=no[n-1],bas=no.slice(0,-1);
+  var tr=(bas.length?bas.map(function(x){return x+'.'}).join(', ')+' ve ':'')+son+'.';
+  var en=(n===1?'Scene ':'Scenes ')+(bas.length?bas.join(', ')+' and ':'')+son;
+  return T(tr+' sahne '+k.fiil[0]+'.',en+' '+k.fiil[1]+'.');
+}
 function sesAcikMi(){return !!(VID&&ctx.st&&ctx.st.ses&&ctx.st.ses.acik&&SES.durum==='acik'&&ctx.R.sesAc&&ctx.R.sesAc.checked)}
-function sesHazirMi(devam,tetik,engel){
+function sesHazirMi(devam,tetik,engel,kip){
   if(!sesAcikMi())return true;
-  if(SES.iptal){sesIndirYaz(true);if(typeof engel==='function')engel(SES_SURUYOR);else S.durum(SES_SURUYOR);return false}
-  var n=sesEksik().length;if(!n)return true;
+  var k=SES_KIP[kip]||SES_KIP.indir;
+  if(SES.iptal){
+    sesIndirYaz(true);
+    if(typeof engel==='function'){var sil=engel(k.neden);if(typeof sil==='function')(SES.bitince=SES.bitince||[]).push(sil)}else S.durum(k.neden);
+    return false;
+  }
+  var eks=sesEksik(),n=eks.length;if(!n)return true;
   var O=window.ckOdak,ck=window.ck;
   if(!ck||typeof ck.onayla!=='function')return true;
   if(SES.soruyor)return false;SES.soruyor=true;
   if(ctx.st.sahneler.some(function(s){return !!sesTampon(s)}))sesCtx();
-  var o={baslik:T('Bazı sahnelerin sesi hazır değil','Some scenes don’t have audio yet'),metin:T(n+' sahne sessiz iner.',n===1?'1 scene will download without sound.':n+' scenes will download without sound.'),
-    tamam:T('Ses kartına git','Go to the Voice card'),iptal:T('Sessiz indir','Download anyway'),donus:tetik?[tetik]:[]};
+  var tum=n>=sesSayi();
+  var o={baslik:tum?T('Sahnelerin sesi henüz hazır değil','None of the scenes have audio yet'):T('Bazı sahnelerin sesi hazır değil','Some scenes don’t have audio yet'),
+    metin:sessizMetin(eks,k,tum),tamam:T('Ses kartına git','Go to the Voice card'),iptal:k.iptal,donus:tetik?[tetik]:[]};
   var p=O&&typeof O.onayDialog==='function'?O.onayDialog(o):ck.onayla(o),dl=d.querySelectorAll?d.querySelectorAll('dialog.ck-modal'):[],dg=dl.length?dl[dl.length-1]:null,bu=ctx.st,sessiz=false;
   var sb=dg&&dg.querySelector&&dg.querySelector('button[value="iptal"]');if(sb)sb.addEventListener('click',function(){sessiz=true});
+  var tb=dg&&dg.querySelector&&dg.querySelector('button[value="tamam"]');if(tb&&tb.focus)tb.focus();
   Promise.resolve(p).then(function(ok){
     SES.soruyor=false;if(ctx.st!==bu)return;
     if(ok){setTimeout(function(){if(ctx.st===bu)sesKartaGit()},0);return}
@@ -340,6 +368,6 @@ function sesKartKur(){
 return {get RID_OM(){return RID_OM},set RID_OM(v){RID_OM=v},get RID_RE(){return RID_RE},set RID_RE(v){RID_RE=v},get SES(){return SES},set SES(v){SES=v},get SES_ALIAS(){return SES_ALIAS},set SES_ALIAS(v){SES_ALIAS=v},
 get TTS_ID(){return TTS_ID},set TTS_ID(v){TTS_ID=v},ridGecerli:ridGecerli,sesBag:sesBag,sesBuda:sesBuda,sesBul:sesBul,sesCtx:sesCtx,sesDili:sesDili,sesDur:sesDur,sesDur2:sesDur2,sesEksik:sesEksik,sesHakBilgi:sesHakBilgi,
 sesHakYaz:sesHakYaz,sesHata:sesHata,sesHizKaydet:sesHizKaydet,sesIlerle:sesIlerle,sesKalanYaz:sesKalanYaz,sesKartKur:sesKartKur,sesMetni:sesMetni,sesNot:sesNot,sesOto:sesOto,sesTampon:sesTampon,
-sesTasma:sesTasma,sesVarsayilan:sesVarsayilan,sesYaz:sesYaz,seslerAl:seslerAl,dinleYaz:dinleYaz,API_T:API_T,sesHazirMi:sesHazirMi,sesKartaGit:sesKartaGit,SES_SURUYOR:SES_SURUYOR};
+sesTasma:sesTasma,sesVarsayilan:sesVarsayilan,sesYaz:sesYaz,seslerAl:seslerAl,dinleYaz:dinleYaz,API_T:API_T,sesHazirMi:sesHazirMi,sesKartaGit:sesKartaGit,sesIndirYaz:sesIndirYaz,SES_SURUYOR:SES_SURUYOR};
 };
 })();

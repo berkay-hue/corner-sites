@@ -993,14 +993,15 @@ function kartKur(pn){
      kvux9: video kaydı sırasında sekme gizlendiyse (KE.gizliIzle, kvux4'ün tek yardımcısı) yönlendirme yapılmaz: kartta uyarı +
      "Yeniden kaydet" / "Bu hâliyle aç" (kayıt saklanmadan bekler; Bu hâliyle aç aynı kaydı kuyruğa götürür) */
   /* kvux11 (DG-C1): video kaydından önce ses kapısı (Stüdyo kurgusunun KS.sesHazirMi'si, İndir ile aynı soru; AI Video / Editör köprüsünde yok).
-     "Sessiz indir" planla(true) ile sürer; seslendirme sürüyorsa neden kartta */
+     "Sessiz aç" planla(true) ile sürer; seslendirme sürüyorsa neden kartta, seslendirme bitince (metin hâlâ oysa) silinir (kvux11 inceleme #1) */
+  function sesEngel(m){hataYaz(m);return function(){if(hata.textContent===m)hataYaz('')}}
   function planla(gecti){
     var st0=c.st,R0=c.R,M=c.M,KE=c.KE;
     if(is||!pb||!st0||!R0||!M)return;
     hataYaz('');
     if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}
     var a=(M.aspects&&st0.t&&M.aspects[st0.t.aspect])||[0,0],ad='smc-'+c.slug(),ac=null,sesli=false,uret,gz=null,pj=null;
-    if(!GORSEL&&gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){planla(true)},pb,hataYaz))return;
+    if(!GORSEL&&gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){planla(true)},pb,sesEngel,'kuyruk'))return;
     if(!GORSEL){
       sesli=st0.sahneler.some(function(x){return !!c.sesTampon(x)});
       var fmt=null;try{fmt=M.videoFormat({audio:sesli})}catch(_f){fmt=null}

@@ -2242,7 +2242,8 @@ function liSerit(){
   if(s.hidden){s.hidden=false;b.setAttribute('data-li-kopru','')}
   var eb=s.querySelector('button'),hazir=!!(liB&&liB.isConnected&&!liB.hidden);if(eb&&eb.hidden===hazir)eb.hidden=!hazir;
 }
-/* kvux11 (DG-C1): video kaydından önce ses kapısı (KS.sesHazirMi, İndir ile aynı soru); "Sessiz indir" bu işi gecti=true ile yeniden çağırır */
+/* kvux11 (DG-C1): video kaydından önce ses kapısı (KS.sesHazirMi, İndir ile aynı soru, LinkedIn sözüyle); "Sessiz ekle" bu işi gecti=true ile
+   yeniden çağırır; seslendirme sürerken yazılan not seslendirme bitince silinir */
 function liEkle(b,gecti){
   if(!st||st.mesgul)return;
   var j=liIsaret();
@@ -2250,7 +2251,7 @@ function liEkle(b,gecti){
   var a=M.aspects[st.t.aspect]||[0,0],ad='smc-'+slug(),is,ac=null,sesli=false;
   if(VID){
     if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}
-    if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m)}))return;
+    if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}},'linkedin'))return;
     sesli=st.sahneler.some(function(s){return !!sesTampon(s)});if(sesli)sesCtx();
     ac=new AbortController();st.iptal=ac;if(st.oynat)st.oynat.pause();
   }

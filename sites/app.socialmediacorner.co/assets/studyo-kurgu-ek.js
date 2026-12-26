@@ -209,7 +209,10 @@ function mesgul(x,kisa){ctx.st.mesgul=x;var kl=!!(x&&VID&&!kisa);
   aktarDugmeler().forEach(function(b){pasif(b,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
   [ctx.R.videoB,ctx.R.indirB].forEach(function(b){if(b){if(x)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}});
-  if(ctx.R.videoB&&!ctx.M.videoFormat()){pasif(ctx.R.videoB,true);ctx.R.videoB.removeAttribute('aria-busy')}if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
+  if(ctx.R.videoB&&!ctx.M.videoFormat()){pasif(ctx.R.videoB,true);ctx.R.videoB.removeAttribute('aria-busy')}
+  /* kvux11 inceleme #6: kısa iş (ör. kare PNG) seslendirme sürerken biterse İndir'in ses kilidi ve neden satırı geri kurulur */
+  var KS=ctx.KS;if(!x&&KS&&KS.SES&&KS.SES.iptal&&typeof KS.sesIndirYaz==='function')KS.sesIndirYaz(true);
+  if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
 /* kvux6 (DG-B1): kayıt kilidi. Kilitlenen kartlar KL'de tutulur; açılışta yalnız onlar geri açılır (önceden inert olan kart dokunulmadan
    kalır). Odak geri dönüşü kurulmaz: kayıt eylem satırından başlar, bitişte odağı kayıt işi verir (kurgu-degis.js bitir → İndir). Oran bir
    <select>: pasifken açılmaz ve değişmez (studyo-kurgu.js eylemKur, pasifMi); pasif görünümü studyo-kurgu.css'te. Kurgu yeniden kurulursa

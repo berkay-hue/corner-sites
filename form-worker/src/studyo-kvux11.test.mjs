@@ -122,12 +122,14 @@ test("AK-G1: hızlı 'Dinle' yalnız seslendirme açıkken görünür (kapalıyk
   assert.ok(KSK.includes("if(ctx.R.sesHizli){ctx.R.sesHizli.hidden=!(acik&&ctx.st.ses.acik);pasif(ctx.R.sesHizli,is||!acik)}"));
 });
 
-test("DG-C1: 5 sahnenin 3'ü seslendirilmişken onay — başlık, '2 sahne sessiz iner.', 'Ses kartına git' / 'Sessiz indir'; hak metni yok", async () => {
+test("DG-C1: 5 sahnenin 3'ü seslendirilmişken onay — başlık, '4. ve 5. sahne sessiz iner.', 'Ses kartına git' / 'Sessiz indir'; hak metni yok; açılış odağı 'Ses kartına git'", async () => {
   const o = ksOrtam(); let devam = 0;
   assert.equal(o.ks.sesHazirMi(() => devam++, o.videoB), false, "soruldu: çağıran sürdürmez");
   assert.equal(o.K.dialog.length, 1);
   const dg = o.K.dialog[0];
-  assert.deepEqual({ b: dg.baslik, m: dg.metin, t: dg.tamam, i: dg.iptal }, { b: "Bazı sahnelerin sesi hazır değil", m: "2 sahne sessiz iner.", t: "Ses kartına git", i: "Sessiz indir" });
+  assert.deepEqual({ b: dg.baslik, m: dg.metin, t: dg.tamam, i: dg.iptal }, { b: "Bazı sahnelerin sesi hazır değil", m: "4. ve 5. sahne sessiz iner.", t: "Ses kartına git", i: "Sessiz indir" });
+  /* inceleme #4: kit iptal yuvasına (burada sesi kaybettiren "Sessiz indir") autofocus verir; açılış odağı "Ses kartına git"e taşınır */
+  assert.equal(o.doc.activeElement.getAttribute("value"), "tamam", "ikinci Enter sessiz indirmez");
   assert.equal(dg.donus.length, 1); assert.equal(dg.donus[0], o.videoB, "Esc'te odak İndir'e döner"); assert.ok(!dg.tehlike);
   for (const x of [dg.baslik, dg.metin, dg.tamam, dg.iptal]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(x), x);
   assert.equal(o.ks.sesHazirMi(() => devam++, o.videoB), false); assert.equal(o.K.dialog.length, 1, "soru açıkken ikinci soru yok");
@@ -135,8 +137,58 @@ test("DG-C1: 5 sahnenin 3'ü seslendirilmişken onay — başlık, '2 sahne sess
   assert.equal(devam, 1, "'Sessiz indir' işi başlatır"); assert.equal(o.K.olustur, undefined, "seslendirme başlamaz");
   /* EN, tekil */
   const e = ksOrtam({ en: true, hazir: 4 }); e.ks.sesHazirMi(() => {}, e.videoB);
-  assert.deepEqual([e.K.dialog[0].baslik, e.K.dialog[0].metin, e.K.dialog[0].tamam, e.K.dialog[0].iptal], ["Some scenes don’t have audio yet", "1 scene will download without sound.", "Go to the Voice card", "Download anyway"]);
+  assert.deepEqual([e.K.dialog[0].baslik, e.K.dialog[0].metin, e.K.dialog[0].tamam, e.K.dialog[0].iptal], ["Some scenes don’t have audio yet", "Scene 5 will download without sound.", "Go to the Voice card", "Download anyway"]);
   const e2 = ksOrtam({ en: true, hazir: 1 }); e2.ks.sesHazirMi(() => {}, e2.videoB); assert.equal(e2.K.dialog[0].metin, "4 scenes will download without sound.");
+  /* inceleme #5: en çok 3 sahne numarayla; hepsi sessizse başlık "Bazı" demez */
+  const u = ksOrtam({ hazir: 2 }); u.ks.sesHazirMi(() => {}, u.videoB); assert.equal(u.K.dialog[0].metin, "3., 4. ve 5. sahne sessiz iner.");
+  const ue = ksOrtam({ en: true, hazir: 2 }); ue.ks.sesHazirMi(() => {}, ue.videoB); assert.equal(ue.K.dialog[0].metin, "Scenes 3, 4 and 5 will download without sound.");
+  const h4 = ksOrtam({ hazir: 4 }); h4.ks.sesHazirMi(() => {}, h4.videoB); assert.equal(h4.K.dialog[0].metin, "5. sahne sessiz iner.");
+  const y = ksOrtam({ hazir: 0 }); y.ks.sesHazirMi(() => {}, y.videoB);
+  assert.deepEqual([y.K.dialog[0].baslik, y.K.dialog[0].metin], ["Sahnelerin sesi henüz hazır değil", "Video sessiz iner."]);
+  const ye = ksOrtam({ en: true, hazir: 0 }); ye.ks.sesHazirMi(() => {}, ye.videoB);
+  assert.deepEqual([ye.K.dialog[0].baslik, ye.K.dialog[0].metin], ["None of the scenes have audio yet", "The video will download without sound."]);
+});
+
+test("inceleme #2: kuyruk ve LinkedIn yolları indirme sözü kullanmaz (kip); İndir sözü varsayılan", async () => {
+  const q = ksOrtam(); let dq = 0; q.ks.sesHazirMi(() => dq++, q.videoB, null, "kuyruk");
+  assert.deepEqual([q.K.dialog[0].baslik, q.K.dialog[0].metin, q.K.dialog[0].tamam, q.K.dialog[0].iptal], ["Bazı sahnelerin sesi hazır değil", "4. ve 5. sahne kuyruğa sessiz gider.", "Ses kartına git", "Sessiz aç"]);
+  q.cevap("iptal"); await bekle(1); assert.equal(dq, 1, "'Sessiz aç' sürdürür");
+  const qe = ksOrtam({ en: true }); qe.ks.sesHazirMi(() => {}, qe.videoB, null, "kuyruk");
+  assert.deepEqual([qe.K.dialog[0].metin, qe.K.dialog[0].iptal], ["Scenes 4 and 5 will go to the queue without sound.", "Open anyway"]);
+  const l = ksOrtam({ hazir: 0 }); l.ks.sesHazirMi(() => {}, l.videoB, null, "linkedin");
+  assert.deepEqual([l.K.dialog[0].metin, l.K.dialog[0].iptal], ["Video LinkedIn’e sessiz eklenir.", "Sessiz ekle"]);
+  const le = ksOrtam({ en: true, hazir: 4 }); le.ks.sesHazirMi(() => {}, le.videoB, null, "linkedin");
+  assert.deepEqual([le.K.dialog[0].metin, le.K.dialog[0].iptal], ["Scene 5 will be added to LinkedIn without sound.", "Add anyway"]);
+  /* seslendirme sürerken yolun nedeni */
+  const s = ksOrtam({ hazir: 1 }); s.ks.SES.iptal = {}; s.ks.sesYaz(); const m = [];
+  s.ks.sesHazirMi(() => {}, s.videoB, (x) => m.push(x), "kuyruk"); s.ks.sesHazirMi(() => {}, s.videoB, (x) => m.push(x), "linkedin"); s.ks.sesHazirMi(() => {}, s.videoB, (x) => m.push(x));
+  assert.deepEqual(m, ["Seslendirme sürüyor; bitince kuyruğa sesli gider.", "Seslendirme sürüyor; bitince LinkedIn’e sesli eklenir.", SURUYOR_TR]);
+  const se = ksOrtam({ en: true, hazir: 1 }); se.ks.SES.iptal = {}; se.ks.sesYaz(); const me = [];
+  se.ks.sesHazirMi(() => {}, se.videoB, (x) => me.push(x), "kuyruk"); se.ks.sesHazirMi(() => {}, se.videoB, (x) => me.push(x), "linkedin");
+  assert.deepEqual(me, ["The voiceover is still being created; once it finishes, the video goes to the queue with sound.", "The voiceover is still being created; once it finishes, the video is added to LinkedIn with sound."]);
+  for (const x of [...m, ...me]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(x), x);
+});
+
+test("inceleme #1 + #6: engelin kartta bıraktığı neden seslendirme bitince silinir; kısa iş bitince İndir'in ses kilidi geri kurulur", () => {
+  const o = ksOrtam({ hazir: 1 }); o.ks.SES.iptal = {}; o.ks.sesYaz();
+  let kart = "", sil = 0;
+  const engel = (m) => { kart = m; return () => { sil++; if (kart === m) kart = ""; }; };
+  o.ks.sesHazirMi(() => {}, o.videoB, engel, "kuyruk"); assert.equal(kart, "Seslendirme sürüyor; bitince kuyruğa sesli gider.");
+  o.ks.sesYaz(); assert.equal(sil, 0, "seslendirme sürerken silinmez");
+  o.ks.SES.iptal = null; o.ks.sesYaz(); assert.equal(sil, 1); assert.equal(kart, "");
+  o.ks.sesYaz(); assert.equal(sil, 1, "bir kez");
+  /* engel işlev döndürmezse (KD) bir şey kurulmaz */
+  const z = ksOrtam({ hazir: 1 }); z.ks.SES.iptal = {}; z.ks.sesYaz(); z.ks.sesHazirMi(() => {}, z.videoB, () => undefined); z.ks.SES.iptal = null; z.ks.sesYaz(); assert.ok(!z.ks.SES.bitince);
+  /* YY ve KU temizleyicileri yalnız hâlâ kendi metinleri duruyorsa siler */
+  assert.ok(YY.includes("function sesEngel(m){hataYaz(m);return function(){if(hata.textContent===m)hataYaz('')}}"));
+  assert.ok(KU.includes("function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}}"));
+  /* #6: KE.mesgul(false) seslendirme sürüyorsa kilidi yeniden uygular (KS.sesIndirYaz dışa açık, idempotent) */
+  const k = ksOrtam({ hazir: 1 }); k.ks.SES.iptal = {}; k.ks.sesYaz(); pasif(k.videoB, false); assert.equal(pasifMi(k.videoB), false);
+  k.ks.sesIndirYaz(true); assert.equal(pasifMi(k.videoB), true); assert.ok(!k.doc.getElementById("kr-video-ses-neden").hidden);
+  const KEK = oku("assets/studyo-kurgu-ek.js");
+  const mg = KEK.slice(KEK.indexOf("function mesgul(x,kisa){"), KEK.indexOf("/* kvux6 (DG-B1): kayıt kilidi."));
+  assert.ok(mg.includes("var KS=ctx.KS;if(!x&&KS&&KS.SES&&KS.SES.iptal&&typeof KS.sesIndirYaz==='function')KS.sesIndirYaz(true);"));
+  assert.ok(mg.indexOf("aktarDugmeler().forEach(function(b){pasif(b,x)});") < mg.indexOf("KS.sesIndirYaz(true)"), "düğmeler açıldıktan sonra");
 });
 
 test("DG-C1: 'Ses kartına git' Ses grubunu açar, odak mevcut 'Seslendir (1 hak)' düğmesinde; seslendirme başlamaz, iş başlamaz; Esc hiçbir şey yapmaz", async () => {
@@ -226,13 +278,13 @@ test("DG-C1 ölçüt: İndir — 5 sahnenin 3'ü seslendirilmişken onay; 'Sessi
 
 test("DG-C1: YY planla (video yolu) ve KU LinkedIn'e ekle aynı kapıdan geçer; Görsel ve KS'siz köprü (AI Video / Editör) korunur", () => {
   const pl = YY.slice(YY.indexOf("  function planla(gecti){"), YY.indexOf("  function gizliUyar("));
-  const kap = "if(!GORSEL&&gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){planla(true)},pb,hataYaz))return;";
+  const kap = "if(!GORSEL&&gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){planla(true)},pb,sesEngel,'kuyruk'))return;";
   assert.ok(pl.includes(kap)); assert.ok(pl.indexOf(kap) < pl.indexOf("ac=new AbortController();st0.iptal=ac;"), "kayıttan önce");
   assert.ok(pl.indexOf("if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}") < pl.indexOf(kap));
   assert.ok(YY.includes("pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});"), "tık argümansız: kapı çalışır");
   const g = YY.slice(YY.indexOf("  function gonder(){"), YY.indexOf("  /* kvux11 (DG-C1): video kaydından önce ses kapısı")); assert.ok(!g.includes("sesHazirMi"), "Yayınla gönderimi kapsam dışı (değişmedi)");
   const li = KU.slice(KU.indexOf("function liEkle(b,gecti){"));
-  const lk = "if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m)}))return;";
+  const lk = "if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}},'linkedin'))return;";
   assert.ok(li.includes(lk)); assert.ok(li.indexOf("if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}") < li.indexOf(lk));
   assert.ok(li.indexOf(lk) < li.indexOf("sesli=st.sahneler.some("));
   /* kurgu-ses-ui ücret yolu ve sunucu ucu aynı */
@@ -345,7 +397,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), hak met
   for (const m of ["T('Seslendir (1 hak)','Voice it (1 credit)')", "T('Yeniden seslendir (1 hak)','Voice again (1 credit)')", "T('1 hak kullanır','Uses 1 credit')", "T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.')"])
     assert.ok(KSK.includes(m), m);
   assert.ok(KSU.includes("S.durum(T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'))"));
-  for (const m of [KAYIP_TR, KAYIP_EN, SURUYOR_TR, SURUYOR_EN, "Bazı sahnelerin sesi hazır değil", "Ses kartına git", "Sessiz indir"]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(m), m);
+  for (const m of [KAYIP_TR, KAYIP_EN, SURUYOR_TR, SURUYOR_EN, "Bazı sahnelerin sesi hazır değil", "Sahnelerin sesi henüz hazır değil", "Ses kartına git", "Sessiz indir", "Sessiz aç", "Sessiz ekle"]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(m), m);
   /* kvux6 mesgulNeden sözüyle tutarlı (aynı özne, "bitince") */
   assert.ok(K.includes("ses:T('Seslendirme sürüyor; bitince ya da İptal edince yeniden üretebilirsin.'"));
   /* kvux4 '(n sahne sessiz)' eki, kvux6 kayitBitti, kvux9 gizliUyar korunur */
