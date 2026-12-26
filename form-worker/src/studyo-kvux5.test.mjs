@@ -12,7 +12,7 @@
 // İnceleme 4: kabuk <1024'te kart başlığına kaydırır; başlığın scroll-margin-top'u kart üst boşluğu + simge + aralık (kart kesik kalmaz).
 // İnceleme 8: ≤600 payı --kr-pay değişkeninde (340 px).
 // (GR-G1) #d-hata .st-hata-alt sola hizalı, dikeyde ortalı (Görsel eşi).
-// ?v: studyo-video.css f30 (video TR + EN).
+// ?v: studyo-video.css f31 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -196,9 +196,9 @@ test("kvux5 kapsam: kvux2/kvux3 kuralları yerinde; satır içi stil yok", () =>
   assert.ok(HAM.includes("kvux5 (AK-D1)") && HAM.includes("kvux5 (AK-I1"), "açıklamalar");
 });
 
-test("kvux5 ?v: studyo-video.css f30 video TR + EN; eski sürüm yok", () => {
+test("kvux5 ?v: studyo-video.css f31 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f30">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f31">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });
