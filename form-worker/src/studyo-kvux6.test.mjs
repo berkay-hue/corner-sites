@@ -23,8 +23,12 @@ const T = (tr, en) => tr;
 const TEN = (tr, en) => en;
 const KAYIT_TR = "Video kaydediliyor; bitince ya da İptal edince düzenleyebilirsin.";
 const KAYIT_EN = "Your video is recording; you can edit again when it finishes or you press Cancel.";
-const SES_TR = "Seslendirme sürüyor; bitince ya da iptal edince üretebilirsin.";
-const SES_EN = "The voiceover is still being created; you can regenerate when it finishes or you cancel it.";
+/* inceleme #7: brif sözü "Yeniden üret"e bağlı: üretmeyi söyler; iki kayıtta da düğmenin adı "İptal" */
+const BRIF_KAYIT_TR = "Video kaydediliyor; bitince ya da İptal edince yeniden üretebilirsin.";
+const BRIF_KAYIT_EN = "Your video is recording; you can regenerate when it finishes or you press Cancel.";
+const SES_TR = "Seslendirme sürüyor; bitince ya da İptal edince yeniden üretebilirsin.";
+const SES_EN = "The voiceover is still being created; you can regenerate when it finishes or you press Cancel.";
+const KISA_TR = "Dışa aktarma sürüyor; bitince açılır.";
 const CIKIS_ESKI = "Taslak hâlâ hazırlanıyor. Sayfadan çıkarsan bu sekmede yarıda kalabilir. Yine de çıkılsın mı?";
 const CIKIS_KAYIT = "Video kaydı sürüyor. Sayfadan çıkarsan kayıt yarıda kalır. Yine de çıkılsın mı?";
 const CIKIS_SES = "Seslendirme sürüyor. Sayfadan çıkarsan seslendirme yarıda kalır. Yine de çıkılsın mı?";
@@ -134,27 +138,80 @@ test("DG-B1: kilit yalnız video kaydında — Video'da kısa iş (Bu kareyi PNG
   const y = keOrtam({ mesgulAyar: false }); y.api.aktarKur(); y.api.mesgul(true); assert.ok(inertMi(y.kartlar[0])); y.api.mesgul(false); assert.ok(!inertMi(y.kartlar[0]));
 });
 
-test("DG-B1: önceden inert kart (ör. çekmece) dokunulmadan kalır; odak kilitlenen kartın içindeyse kilit kalkınca geri döner; kurgu yeniden kurulursa işaret sıfırlanır", () => {
+test("DG-B1: önceden inert kart (ör. çekmece) dokunulmadan kalır; kilit odağı taşımaz (bitişte odağı kayıt işi verir: inceleme #6); kurgu yeniden kurulursa işaret sıfırlanır", () => {
   const o = keOrtam(); o.api.aktarKur(); o.kartlar[3].setAttribute("inert", "");
   o.metin.focus(); o.api.mesgul(true); o.doc.activeElement = o.doc.body; /* tarayıcı inert alandaki odağı gövdeye düşürür */
   o.api.mesgul(false);
-  assert.ok(inertMi(o.kartlar[3]), "kilidin koymadığı inert kalkmaz"); assert.equal(o.doc.activeElement, o.metin, "odak yerine döner");
-  /* odak başka yere geçtiyse çekilmez */
-  const b = keOrtam(); b.api.aktarKur(); b.metin.focus(); b.api.mesgul(true); const x = b.doc.body.appendChild(new E("button", b.doc)); x.focus(); b.api.mesgul(false); assert.equal(b.doc.activeElement, x);
+  assert.ok(inertMi(o.kartlar[3]), "kilidin koymadığı inert kalkmaz"); assert.equal(o.doc.activeElement, o.doc.body, "kilit odak taşımaz; bitir İndir'e verir");
+  assert.ok(!/KL\.odak|od\.focus/.test(KE), "eski odak dönüşü kalktı");
+  assert.ok(KD.includes("st0.iptal=null;R.kayit.hidden=true;mesgul(false);\n    if(R.videoB&&R.videoB.isConnected!==false&&(!a||a===d.body||kd)&&R.videoB.focus)R.videoB.focus();"), "kvux4 odak kuralı aynı");
   /* kayıt sürerken kurgu yeniden kurulursa (aktarKur): eski kaydın bitişi gelmez, işaret burada kalkar */
   const r = keOrtam(); r.api.aktarKur(); r.api.mesgul(true); r.api.aktarKur(); assert.deepEqual(r.K.isaret, ["kayit:1", "kayit:0"]);
   r.api.mesgul(false); assert.deepEqual(r.K.isaret, ["kayit:1", "kayit:0"], "fazladan kapanış yok");
 });
 
+test("inceleme #4: kayıt kilidinde tek neden — kartın meşgul sözü gizli, İndir düğmeleri eylem satırındaki kayıt nedenine bağlı; kısa işte ve Görsel'de kvux4 sözü aynı", () => {
+  const o = keOrtam(); o.doc.body.appendChild(o.api.aktarKur()); const R = o.ctx.R; o.api.mesgul(true);
+  const kart = o.doc.getElementById("kr-video-mesgul"), kn = o.doc.getElementById("kr-video-kayit-neden");
+  assert.ok(!kart || kart.hidden, "kart sözü görünmez"); assert.equal(kn.hidden, false);
+  assert.ok(R.videoB, "İndir düğmesi kuruldu");
+  assert.ok(pasifMi(R.videoB)); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-kayit-neden");
+  o.api.mesgul(false); assert.equal(R.videoB.getAttribute("aria-describedby"), null); assert.equal(kn.hidden, true);
+  /* kısa iş (Bu kareyi PNG indir): kvux4 kısa sözü kartta */
+  const k = keOrtam(); k.doc.body.appendChild(k.api.aktarKur()); k.api.mesgul(true, true); const kk = k.doc.getElementById("kr-video-mesgul");
+  assert.equal(kk.textContent, KISA_TR); assert.equal(kk.hidden, false); assert.equal(k.ctx.R.videoB.getAttribute("aria-describedby"), "kr-video-mesgul");
+  /* Görsel: ctx.MESGUL_NEDEN kartta, kayıt nedeni yok */
+  const g = keOrtam({ vid: false }); g.doc.body.appendChild(g.api.aktarKur()); g.api.mesgul(true); const gk = g.doc.getElementById("kr-gorsel-mesgul");
+  assert.equal(gk.textContent, "Önceki istek sürüyor."); assert.equal(gk.hidden, false); assert.equal(g.doc.getElementById("kr-gorsel-kayit-neden"), null);
+});
+
+test("inceleme #1/#2: kayitBitti — kayıt bitip iş sürerken (yükleme, kuyruğa/LinkedIn'e kayıt) kilit ve kabuk işareti hemen kalkar, kart sözü İptal'siz kısa söz olur; yönlendirmede sayfa meşgul değil", () => {
+  /* KE ile kabuğun gerçek mesgulAyar/sayfaMesgul kodu birlikte */
+  const c = { T, mesgulNeden: {}, D: { mesgul: false }, Object, brifYaz() {}, formNotEl: null, formNot() {} };
+  vm.createContext(c); vm.runInContext(KABUK_KOD + "\nthis.f={mesgulAyar:mesgulAyar,sayfaMesgul:sayfaMesgul};", c);
+  const o = keOrtam(); o.ctx.S.mesgulAyar = (a, v) => { o.K.isaret.push(a + ":" + (v ? 1 : 0)); c.f.mesgulAyar(a, v); };
+  o.doc.body.appendChild(o.api.aktarKur()); const R = o.ctx.R; o.api.mesgul(true);
+  assert.equal(o.api.kayitKilitli(), true); assert.equal(c.f.sayfaMesgul(), true, "kayıt sürerken çıkış sorulur");
+  o.api.kayitBitti();
+  assert.equal(o.api.kayitKilitli(), false); assert.equal(c.f.sayfaMesgul(), false, "location.href öncesi: tarayıcı 'Siteden ayrılsın mı?' demez");
+  assert.ok(o.kartlar.every((k) => !inertMi(k))); assert.ok(!pasifMi(R.degisB) && !pasifMi(R.oranSel));
+  assert.equal(o.doc.getElementById("kr-video-kayit-neden").hidden, true);
+  const kart = o.doc.getElementById("kr-video-mesgul"); assert.equal(kart.textContent, KISA_TR, "İptal yokken 'İptal edince' denmez"); assert.equal(kart.hidden, false);
+  assert.ok(pasifMi(R.videoB), "iş sürüyor: İndir hâlâ pasif"); assert.equal(R.videoB.getAttribute("aria-describedby"), "kr-video-mesgul");
+  assert.equal(o.st.mesgul, true);
+  o.api.mesgul(false); assert.deepEqual(o.K.isaret, ["kayit:1", "kayit:0"], "fazladan kapanış yok"); assert.equal(kart.hidden, true);
+  /* kilit yokken (kısa iş, Görsel) bir şey yapmaz */
+  const k = keOrtam(); k.doc.body.appendChild(k.api.aktarKur()); k.api.mesgul(true, true); k.api.kayitBitti(); assert.equal(k.doc.getElementById("kr-video-mesgul").textContent, KISA_TR); assert.deepEqual(k.K.isaret, []);
+  const g = keOrtam({ vid: false }); g.doc.body.appendChild(g.api.aktarKur()); g.api.mesgul(true); g.api.kayitBitti(); assert.equal(g.doc.getElementById("kr-gorsel-mesgul").textContent, "Önceki istek sürüyor."); assert.deepEqual(g.K.isaret, []);
+});
+
+test("inceleme #1/#2: kaynak — LinkedIn'e ekle ve Kuyrukta planla yönlendirmeden önce, Yayınla gönderimi yüklemeden önce KE.kayitBitti çağırır (Görsel ve KE'siz sayfalar korumalı)", () => {
+  const Y = oku("assets/studyo-kurgu-yayin.js");
+  const li = KU.slice(KU.indexOf("function liEkle(b){")); const liT = li.indexOf("KE.kayitBitti()"), liH = li.indexOf("location.href=");
+  assert.ok(liT > 0 && liT < liH, "liEkle: kayitBitti yönlendirmeden önce");
+  assert.ok(li.includes("    if(VID){if(ac&&st&&st.iptal===ac)st.iptal=null;if(R.kayit)R.kayit.hidden=true;KE.kayitBitti()}\n    var k=ekDoldur(c.k,j.taslak);"));
+  const pl = Y.slice(Y.indexOf("  function planla(){")); const plT = pl.indexOf("KE.kayitBitti()"), plH = pl.indexOf("location.href=KUYRUK");
+  assert.ok(plT > 0 && plT < plH, "planla: kayitBitti yönlendirmeden önce");
+  assert.ok(pl.includes("if(!GORSEL){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;if(typeof KE.kayitBitti==='function')KE.kayitBitti()}"));
+  assert.ok(Y.includes("if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;if(typeof KE.kayitBitti==='function')KE.kayitBitti()}\n      var blob=r.blob"), "gönderim: yükleme öncesi");
+  assert.ok(KE.includes("kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL}"));
+});
+
 /* ---------- kurgu-degis: degisAc meşgul koruması ---------- */
-test("DG-B1: KD degisAc iş sürerken açılmaz (pencere kurulmaz); kaynak korumanın yeri", () => {
-  const doc = belge(), st = { mesgul: true, oynat: null, sahneler: [{ text: "a" }] };
-  const ctx = { T, EN: false, VID: true, MOD: "video", d: doc, st, M: {}, KE: { aktarNot() {}, mesgul() {} }, R: {}, S: { durum() {}, toast() {} } };
-  const window = {}; vm.runInNewContext(KD, { window, Promise, AbortController, setTimeout, clearTimeout, document: doc, history: { pushState() {} }, requestAnimationFrame() {} });
-  const api = window.ckModul["kurgu-degis"].kur(ctx);
-  assert.doesNotThrow(() => api.degisAc(0, null)); assert.equal(ctx.DG, undefined, "pencere kurulmadı");
-  st.mesgul = false; assert.throws(() => api.degisAc(0, null), "meşgul değilken açılmaya çalışır (sahte DOM'da kurulum atar)");
-  assert.ok(KD.includes("function degisAc(i,tetik){\n  if(!ctx.st||ctx.st.mesgul||!ctx.M||!ctx.st.sahneler.length)return;var x=degisKur();"));
+test("DG-B1 + inceleme #3: KD degisAc yalnız video kaydı kilidinde açılmaz; st.mesgul tek başına (Görsel PNG/PDF/Yayınla, kayıttan sonraki yükleme) engellemez", () => {
+  const kos = (mesgul, kilit, KEyok) => {
+    const doc = belge(), st = { mesgul, oynat: null, sahneler: [{ text: "a" }] };
+    const ctx = { T, EN: false, VID: true, MOD: "video", d: doc, st, M: {}, KE: KEyok ? { aktarNot() {}, mesgul() {} } : { aktarNot() {}, mesgul() {}, kayitKilitli: () => kilit }, R: {}, S: { durum() {}, toast() {} } };
+    const window = {}; vm.runInNewContext(KD, { window, Promise, AbortController, setTimeout, clearTimeout, document: doc, history: { pushState() {} }, requestAnimationFrame() {} });
+    const api = window.ckModul["kurgu-degis"].kur(ctx);
+    try { api.degisAc(0, null); } catch (e) { return "acmaya-calisti"; } /* sahte DOM'da pencere kurulumu atar */
+    return ctx.DG === undefined ? "acilmadi" : "acti";
+  };
+  assert.equal(kos(true, true), "acilmadi", "kayıt sürüyor");
+  assert.equal(kos(true, false), "acmaya-calisti", "Görsel / kısa iş / yükleme: eskisi gibi açılır");
+  assert.equal(kos(false, false), "acmaya-calisti");
+  assert.equal(kos(true, false, true), "acmaya-calisti", "KE'de kilit bilgisi yoksa (eski sayfa) engel yok");
+  assert.ok(KD.includes("function degisAc(i,tetik){\n  if(!ctx.st||kayitKilitli()||!ctx.M||!ctx.st.sahneler.length)return;var x=degisKur();"));
 });
 
 /* ---------- kurgu-ses-ui: seslendirme işareti ---------- */
@@ -223,11 +280,11 @@ test("Y4: brif — kayıtta Yeniden üret + 'Konu ve ayarlar' pasif, seste yaln�
   const bos = brifOrtam();
   assert.deepEqual(bos, { yeniden: { pasif: false, dby: null }, duzenle: { pasif: false, dby: null }, mesgulMetin: null, kota: false });
   const ky = brifOrtam({ neden: { kayit: 1 } });
-  assert.deepEqual(ky, { yeniden: { pasif: true, dby: "brif-mesgul" }, duzenle: { pasif: true, dby: "brif-mesgul" }, mesgulMetin: KAYIT_TR, kota: false });
+  assert.deepEqual(ky, { yeniden: { pasif: true, dby: "brif-mesgul" }, duzenle: { pasif: true, dby: "brif-mesgul" }, mesgulMetin: BRIF_KAYIT_TR, kota: false });
   const ss = brifOrtam({ neden: { ses: 1 } });
   assert.deepEqual(ss, { yeniden: { pasif: true, dby: "brif-mesgul" }, duzenle: { pasif: false, dby: null }, mesgulMetin: SES_TR, kota: false });
-  assert.equal(brifOrtam({ neden: { kayit: 1, ses: 1 } }).mesgulMetin, KAYIT_TR, "kayıt önce");
-  assert.equal(brifOrtam({ en: true, neden: { kayit: 1 } }).mesgulMetin, KAYIT_EN); assert.equal(brifOrtam({ en: true, neden: { ses: 1 } }).mesgulMetin, SES_EN);
+  assert.equal(brifOrtam({ neden: { kayit: 1, ses: 1 } }).mesgulMetin, BRIF_KAYIT_TR, "kayıt önce");
+  assert.equal(brifOrtam({ en: true, neden: { kayit: 1 } }).mesgulMetin, BRIF_KAYIT_EN); assert.equal(brifOrtam({ en: true, neden: { ses: 1 } }).mesgulMetin, SES_EN);
   /* Blog'un işaretleri brifi kilitlemez */
   assert.deepEqual(brifOrtam({ neden: { mp4: 1, gorsel: 1 } }), bos);
   /* kota hatası: eskisi gibi #brif-kota; kilit varken kilidin nedeni (çekmece açılamaz ya da sorun iş bitince yine görünür) */
@@ -290,14 +347,14 @@ test("Y4: mesgulAyar yalnız 'kayit'/'ses' değişince brifi yazar; kilit kalkı
   const z = kos("Konu boş."); z.f.mesgulAyar("kayit", true); z.f.mesgulAyar("kayit", false); assert.deepEqual(z.notlar, [], "başka not silinmez");
 });
 
-test("Y4: uret() başı kilidi okur — kayıt ya da seslendirme sürerken istek yok, neden formda (uyarı) ve #durum'da; kilit yokken eski akış", () => {
+test("Y4: uret() başı kilidi okur — kayıt ya da seslendirme sürerken istek yok, neden bir kez formda (uyarı, role=alert; #durum'a ayrıca yazılmaz); kilit yokken eski akış", () => {
   const kos = (neden) => {
     const c = { T, mesgulNeden: { ...neden }, cfg: { yol: "/gen/video" }, D: { mesgul: false, hakHata: "genel" }, Object, olay: [] };
     c.formNot = (m, t) => c.olay.push(["formNot", m, t]); c.durum = (m) => c.olay.push(["durum", m]); c.kotaOdak = () => c.olay.push(["kotaOdak"]); c.dogrula = () => false; c.yukle = () => c.olay.push(["yukle"]);
     vm.createContext(c); vm.runInContext([kes(K, "var KILIT_SOZ="), kes(K, "function kilitNeden("), kes(K, "function uret(")].join("\n") + "\nuret();", c); return c.olay;
   };
-  assert.deepEqual(kos({ kayit: 1 }), [["formNot", KAYIT_TR, "uyari"], ["durum", KAYIT_TR]]);
-  assert.deepEqual(kos({ ses: 1 }), [["formNot", SES_TR, "uyari"], ["durum", SES_TR]], "Yeniden üret kurguyu yeniden kurup seslendirmeyi kesmez");
+  assert.deepEqual(kos({ kayit: 1 }), [["formNot", BRIF_KAYIT_TR, "uyari"]], "inceleme #5: ekran okuyucu cümleyi iki kez söylemez");
+  assert.deepEqual(kos({ ses: 1 }), [["formNot", SES_TR, "uyari"]], "Yeniden üret kurguyu yeniden kurup seslendirmeyi kesmez");
   assert.deepEqual(kos({}), [["kotaOdak"]], "kilit yok: eski sıra (kota)");
   assert.deepEqual(kos({ mp4: 1 }), [["kotaOdak"]]);
 });
@@ -307,23 +364,26 @@ test("KU: R.panel başvurusu; Oran pasifken açılmaz, klavyeyle değişmez (Tab
   assert.ok(KU.includes("  var pn=el('div','kr-panel');iz.appendChild(pn);R.panel=pn;\n"));
   assert.ok(KU.includes("se.addEventListener('mousedown',function(e){if(pasifMi(se))e.preventDefault()});"));
   assert.ok(KU.includes("se.addEventListener('keydown',function(e){if(pasifMi(se)&&e.key!=='Tab')e.preventDefault()});"));
-  assert.ok(KU.includes("se.value=st.t.aspect;se.addEventListener('change',function(){if(pasifMi(se)){se.value=st.t.aspect;return}if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});"));
+  assert.ok(KU.includes("se.value=st.t.aspect;se.addEventListener('change',function(){if(pasifMi(se)){se.value=st.t.aspect;var kn=d.getElementById('kr-'+MOD+'-kayit-neden');if(kn&&!kn.hidden)S.durum(kn.textContent);return}if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});"));
   /* çalıştır: eylemKur'un seçim dinleyicileri */
   const satirlar = KU.split("\n").filter((x) => /^  se\.addEventListener|^  se\.value=st\.t\.aspect;se\.addEventListener/.test(x)).join("\n");
   const dinle = {}, se = { value: "9:16", attrs: {}, addEventListener: (t, f) => { dinle[t] = f; }, getAttribute(k) { return this.attrs[k] ?? null; } }, sec = [];
-  vm.runInNewContext(satirlar, { se, st: { t: { aspect: "9:16" } }, pasifMi: (b) => b.getAttribute("aria-disabled") === "true", oranSec: (a) => sec.push(a), oranDuyuru: (a) => a, S: { durum() {} } });
+  const duy = [], kn = { hidden: false, textContent: KAYIT_TR };
+  vm.runInNewContext(satirlar, { se, st: { t: { aspect: "9:16" } }, pasifMi: (b) => b.getAttribute("aria-disabled") === "true", oranSec: (a) => sec.push(a), oranDuyuru: (a) => a, S: { durum: (m) => duy.push(m) },
+    MOD: "video", d: { getElementById: (id) => (id === "kr-video-kayit-neden" ? kn : null) } });
   const tus = (key) => { const e = { key, d: false, preventDefault() { this.d = true; } }; dinle.keydown(e); return e.d; };
   se.attrs["aria-disabled"] = "true";
   assert.equal(tus("ArrowDown"), true); assert.equal(tus(" "), true); assert.equal(tus("Tab"), false, "Tab odaktan çıkar");
   const md = { d: false, preventDefault() { this.d = true; } }; dinle.mousedown(md); assert.equal(md.d, true, "liste açılmaz");
-  se.value = "1:1"; dinle.change(); assert.equal(se.value, "9:16"); assert.deepEqual(sec, []);
-  delete se.attrs["aria-disabled"]; assert.equal(tus("ArrowDown"), false); se.value = "1:1"; dinle.change(); assert.deepEqual(sec, ["1:1"]);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f13','kurgu-ses-ui.js':'f2','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
+  se.value = "1:1"; dinle.change(); assert.equal(se.value, "9:16"); assert.deepEqual(sec, []); assert.deepEqual(duy, [KAYIT_TR], "inceleme #7: iOS seçicisi mousedown'a bakmaz; geri dönüş duyurulur");
+  delete se.attrs["aria-disabled"]; assert.equal(tus("ArrowDown"), false); se.value = "1:1"; dinle.change(); assert.deepEqual(sec, ["1:1"]); assert.deepEqual(duy, [KAYIT_TR, "1:1"]);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f15','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
 });
 
 test("CSS: Oran pasif görünümü (kesikli kenar, devre dışı yüzey), neden eylem satırında kendi satırında; dar özet şeridinde neden konunun altına iner", () => {
   assert.ok(CSS.includes('body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec[aria-disabled="true"]{background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:not-allowed}'));
   assert.ok(CSS.includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-eylem>.st-neden{flex:1 1 100%;margin:0}"));
+  assert.ok(CSS.includes('@media (forced-colors:active){body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec[aria-disabled="true"]{color:GrayText;border-color:GrayText}}'), "inceleme #7: yüksek karşıtlıkta yazı da soluk");
   const m = CSS.slice(CSS.indexOf("@media (max-width:860px){"));
   assert.ok(m.includes("body[data-studyo=video] #icerik .st-brif-bilgi:has(>.st-brif-degisti:not([hidden])){flex-wrap:wrap;row-gap:var(--s0)}"));
   assert.ok(m.includes("body[data-studyo=video] #icerik .st-brif-bilgi>.st-brif-degisti{flex:1 1 100%}"));
@@ -336,14 +396,15 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), motor v
   assert.ok(oku("assets/studyo-motor.js").includes("resolve({ blob: blob, mime: fmt.mime, ext: fmt.ext, audio: !!adest });"));
   const B = oku("assets/studyo-blog.js");
   assert.ok(B.includes("S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');") && B.includes("function bit(){vid.ac=null;S.mesgulAyar('mp4',false);"));
-  for (const m of [KAYIT_TR, KAYIT_EN, SES_TR, SES_EN, CIKIS_KAYIT, CIKIS_SES]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(m), m);
-  /* sözler tek yerde: kabuğun kayıt nedeni KE ile aynı */
-  assert.ok(K.includes("kayit:T('" + KAYIT_TR + "','" + KAYIT_EN + "')") && KE.includes("var KAYIT_NEDEN=T('" + KAYIT_TR + "','" + KAYIT_EN + "')"));
+  for (const m of [KAYIT_TR, KAYIT_EN, BRIF_KAYIT_TR, BRIF_KAYIT_EN, SES_TR, SES_EN, CIKIS_KAYIT, CIKIS_SES]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(m), m);
+  /* sözler: eylem satırı düzenlemeyi, brif üretmeyi söyler; ikisi de "İptal" (düğmenin adı) */
+  assert.ok(K.includes("kayit:T('" + BRIF_KAYIT_TR + "','" + BRIF_KAYIT_EN + "')") && K.includes("ses:T('" + SES_TR + "','" + SES_EN + "')") && KE.includes("var KAYIT_NEDEN=T('" + KAYIT_TR + "','" + KAYIT_EN + "')"));
+  assert.ok(!K.includes("iptal edince"), "küçük harf iptal kalmadı");
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kabuk.js f51 (tüm sayfalar), studyo-kurgu.js f48, studyo-kurgu-ek.js f18, studyo-kurgu.css f20 (Video + Görsel, TR + EN); tembel kurgu-degis.js f13, kurgu-ses-ui.js f2; eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f51", "f50"], "studyo-kurgu.js": ["f48", "f47"], "studyo-kurgu-ek.js": ["f18", "f17"], "studyo-kurgu.css": ["f20", "f19"] };
+test("?v: studyo-kabuk.js f53 (tüm sayfalar), studyo-kurgu.js f50, studyo-kurgu-ek.js f20, studyo-kurgu.css f22 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f20 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f15, kurgu-ses-ui.js f3; eski yok", () => {
+  const V = { "studyo-kabuk.js": ["f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f20", "f19", "f18"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -357,6 +418,6 @@ test("?v: studyo-kabuk.js f51 (tüm sayfalar), studyo-kurgu.js f48, studyo-kurgu
       assert.equal(tum, yeni, `${p} ${f}`); say[f] = (say[f] || 0) + yeni;
     }
   }
-  assert.ok(say["studyo-kabuk.js"] >= 20, String(say["studyo-kabuk.js"])); assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu.css"], 4);
-  assert.ok(!/'kurgu-degis\.js':'f12'|'kurgu-ses-ui\.js':'f1'/.test(KU));
+  assert.ok(say["studyo-kabuk.js"] >= 20, String(say["studyo-kabuk.js"])); assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu.css"], 4); assert.equal(say["studyo-kurgu-yayin.js"], 8);
+  assert.ok(!/'kurgu-degis\.js':'f1[234]'|'kurgu-ses-ui\.js':'f[12]'/.test(KU));
 });

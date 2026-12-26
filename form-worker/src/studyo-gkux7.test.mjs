@@ -332,8 +332,8 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 test("f1) ?v: studyo-kurgu.js f39 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f6 (gkux10); eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f48"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f18"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f50"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f20"], p);
   }
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f13',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f15',/);
 });

@@ -477,13 +477,14 @@ function durdur(){clearInterval(yukT);yukT=null;clearTimeout(yukIlkZ);yukIlkZ=nu
 /* ---- üretim ---- */
 function hakYok(){duvarGoster(duvarSc(),true)}
 /* kvux6 (Y4): sayfanın bildirdiği video kaydı ya da seslendirme sürerken yeni üretim başlamaz (kurguyu yeniden kurmak kaydı sessizce iptal eder,
-   seslendirmeyi yarıda keser). Formdan da gelinse neden formda ve #durum'da bir kez söylenir */
-var KILIT_SOZ={kayit:T('Video kaydediliyor; bitince ya da İptal edince düzenleyebilirsin.','Your video is recording; you can edit again when it finishes or you press Cancel.'),
-  ses:T('Seslendirme sürüyor; bitince ya da iptal edince üretebilirsin.','The voiceover is still being created; you can regenerate when it finishes or you cancel it.')};
+   seslendirmeyi yarıda keser). Formdan da gelinse neden bir kez söylenir: #form-not (role=alert) yeter, #durum'a ayrıca yazılmaz.
+   Söz "Yeniden üret"e bağlı olduğundan üretmeyi söyler; iki kayıtta da düğmenin adı "İptal" */
+var KILIT_SOZ={kayit:T('Video kaydediliyor; bitince ya da İptal edince yeniden üretebilirsin.','Your video is recording; you can regenerate when it finishes or you press Cancel.'),
+  ses:T('Seslendirme sürüyor; bitince ya da İptal edince yeniden üretebilirsin.','The voiceover is still being created; you can regenerate when it finishes or you press Cancel.')};
 function kilitNeden(){return mesgulNeden.kayit?'kayit':mesgulNeden.ses?'ses':''}
 function uret(){
   if(!cfg||D.mesgul)return;
-  var kn=kilitNeden();if(kn){formNot(KILIT_SOZ[kn],'uyari');durum(KILIT_SOZ[kn]);return}
+  var kn=kilitNeden();if(kn){formNot(KILIT_SOZ[kn],'uyari');return}
   if(D.hakHata){kotaOdak();return}
   if(!dogrula())return;
   if(D.left===0&&!D.hakBilinmez){hakYok();return}

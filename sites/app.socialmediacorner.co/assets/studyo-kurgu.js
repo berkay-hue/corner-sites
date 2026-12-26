@@ -39,7 +39,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f13','kurgu-ses-ui.js':'f2','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f15','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -492,10 +492,11 @@ function eylemKur(){
   var ol=el('label','kr-oran-l',T('Oran','Ratio'));ol.htmlFor=id;ok.appendChild(ol);
   var se=el('select','st-girdi kr-oran-sec');se.id=id;
   ORANLAR.forEach(function(a){var o=el('option',null,a+' · '+T(ORAN_AD[a][0],ORAN_AD[a][1]));o.value=a;se.appendChild(o)});
-  /* kvux6: video kaydı sürerken pasif (studyo-kurgu-ek.js kayitKilit): açılmaz, klavyeyle değişmez (Tab geçer); yine de değişirse geri döner */
+  /* kvux6: video kaydı sürerken pasif (studyo-kurgu-ek.js kayitKilit): açılmaz, klavyeyle değişmez (Tab geçer); yine de değişirse (iOS seçicisi
+     mousedown'a bakmaz) geri döner ve neden bir kez duyurulur */
   se.addEventListener('mousedown',function(e){if(pasifMi(se))e.preventDefault()});
   se.addEventListener('keydown',function(e){if(pasifMi(se)&&e.key!=='Tab')e.preventDefault()});
-  se.value=st.t.aspect;se.addEventListener('change',function(){if(pasifMi(se)){se.value=st.t.aspect;return}if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});
+  se.value=st.t.aspect;se.addEventListener('change',function(){if(pasifMi(se)){se.value=st.t.aspect;var kn=d.getElementById('kr-'+MOD+'-kayit-neden');if(kn&&!kn.hidden)S.durum(kn.textContent);return}if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});
   R.oranSel=se;ok.appendChild(se);ey.appendChild(ok);
   return ey;
 }
@@ -2210,6 +2211,8 @@ function liEkle(b){
     });
   }
   is.then(function(c){
+    /* kvux6 inceleme #1: kayıt bitti; kayıt bloğu gizlenir, kilit ve kabuk işareti kalkar: aşağıdaki yönlendirmede tarayıcı "Siteden ayrılsın mı?" demez */
+    if(VID){if(ac&&st&&st.iptal===ac)st.iptal=null;if(R.kayit)R.kayit.hidden=true;KE.kayitBitti()}
     var k=ekDoldur(c.k,j.taslak);
     return liYaz(k).then(function(){
       S.durum(T('Hazır. LinkedIn gönderine dönülüyor…','Ready. Going back to your LinkedIn post…'));

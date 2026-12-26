@@ -234,7 +234,7 @@ test("inceleme #4: Tekrar dene başarısı tek duyuru — form altı satırı ka
 });
 
 test("A2-1 kaynak: üret kilidi tüm yollarda korunur (uret, uretMesgul, goster, brif), açıklama uyarı başlığı, quota iki yolda uyarıyı çizer", () => {
-  assert.match(KABUK, /function uret\(\)\{\n  if\(!cfg\|\|D\.mesgul\)return;\n  var kn=kilitNeden\(\);if\(kn\)\{formNot\(KILIT_SOZ\[kn\],'uyari'\);durum\(KILIT_SOZ\[kn\]\);return\}\n  if\(D\.hakHata\)\{kotaOdak\(\);return\}/);
+  assert.match(KABUK, /function uret\(\)\{\n  if\(!cfg\|\|D\.mesgul\)return;\n  var kn=kilitNeden\(\);if\(kn\)\{formNot\(KILIT_SOZ\[kn\],'uyari'\);return\}\n  if\(D\.hakHata\)\{kotaOdak\(\);return\}/);
   assert.ok(KABUK.includes("uretB.removeAttribute('aria-busy');if(!D.hakHata)uretB.removeAttribute('aria-disabled')"));
   assert.ok(KABUK.includes("if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')"));
   assert.ok(KABUK.includes("if(D.mesgul||D.hakHata||kn0)yu.setAttribute('aria-disabled','true')"));
@@ -395,8 +395,8 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f51", p);
-    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f48", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f53", p);
+    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f50", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }
   assert.deepEqual(say, { kabuk: 20, kurgu: 4 });

@@ -356,6 +356,7 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-l{font:var(--f-ipucu)
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec{min-height:var(--dokunma)}
 /* kvux6: video kaydı sürerken Oran pasif (aria-disabled; bilesenler.css select:disabled görünümü) ve tek neden satırın altında kendi satırında */
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec[aria-disabled="true"]{background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:not-allowed}
+@media (forced-colors:active){body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec[aria-disabled="true"]{color:GrayText;border-color:GrayText}}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-eylem>.st-neden{flex:1 1 100%;margin:0}
 /* gkux9 (O4): birincil İndir satırın başında. Görsel: bölünmüş düğme — ana parça dolgulu (panel.css [data-ck-birincil]), ▾ çizgili ve bitişik;
    menü kit .ck-acilir__panel. 390'da İndir kendi satırında, Yayınla / Paylaş ile Medyayı değiştir yan yana; Oran etiketi seçimin solunda */
