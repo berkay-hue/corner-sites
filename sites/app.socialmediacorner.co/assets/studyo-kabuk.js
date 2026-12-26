@@ -947,22 +947,39 @@ function formKur(){
 }
 /* ---- B (madde 3): son sonuç kalır. Sayfa modülü cfg.sonVer verirse (opt-in) son sonuç studyo-son-<kind>'a yazılır,
    sayfa açılınca (3 günden yeniyse, aynı dil) geri gelir; ?taslak=<id> (EN ?draft=<id>) Geçmiş'teki taslağı açar (giriş gerekir).
-   Görsel kurgusu (cfg.sonAl → media) POST /app/drafts/:id/media'ya gider; uç yoksa/hata verirse studyo-medya-<id>'de kalır (sessiz).
+   Görsel kurgusu (sayfanın S.medyaKaydet çağrısı, küçük kopya) POST /app/drafts/:id/media'ya gider; uç yoksa/hata verirse studyo-medya-<id>'de kalır.
+   Son kayıttaki medya cfg.sonAl()'dan gelir (gkux15: Görsel/Video'da küçültmesiz tam kopya).
    Üretim ya da sayfanın bildirdiği iş sürerken (mesgulAyar) sayfadan çıkışta onay sorulur. Anahtarları çıkışta D (oturum) temizler. */
 var SON_GUN=3*864e5,aktarildi=false,mesgulNeden={},cikisOnay=0,cikisSoruluyor=false,medyaT={},medyaB={},medyaS={};
 function uretBitti(){if(cfg&&typeof cfg.uretBitti==='function')try{cfg.uretBitti()}catch(e){}}
 function sonAnah(){return 'studyo-son-'+(cfg&&cfg.kind||'')}
 function jsonOku(k){var v=depo(k);if(!v)return null;try{var j=JSON.parse(v);return j&&typeof j==='object'?j:null}catch(e){return null}}
 function sonAcik(){return !!(cfg&&cfg.kind&&typeof cfg.sonVer==='function')}
-function sonMedya(){if(!cfg||typeof cfg.sonAl!=='function')return null;try{var m=cfg.sonAl();return m&&typeof m==='object'?m:null}catch(e){return null}}
+function sonMedya(o){if(!cfg||typeof cfg.sonAl!=='function')return null;try{var m=cfg.sonAl(o);return m&&typeof m==='object'?m:null}catch(e){return null}}
 /* L14: sonDonuk iken (Temizle'de sayfa sıfırlanırken, Geri al'da geri yüklenirken) medya sayfadan yeniden okunmaz: kayıttaki medya korunur */
 var sonDonuk=false;
+/* gkux15 (DG-A4-3): bu tarayıcının alanı dolarsa kayıp sessiz kalmaz. Sıra: eski kayıt silinip tam kayıt yeniden denenir; olmazsa sunucuya giden
+   küçük kopya (cfg.sonAl({kucuk:true})), o da olmazsa medyasız kayıt. Ne saklanabildiği kayıt başına bir kez (yalnız daha kötüsü yeniden) bildirimle
+   söylenir (O5: bildirim kendi canlı bölgesi, durum() yazılmaz). Geçmiş'teki kopya bundan etkilenmez; Geçmiş'e kaydedildiyse bildirim bunu da söyler. */
 function sonYaz(){var k=D.sonKayit;if(!k||!sonAcik())return;if(!sonDonuk)k.media=sonMedya();
-  try{localStorage.setItem(sonAnah(),JSON.stringify(k))}catch(e){try{var y={};for(var a in k)y[a]=k[a];y.media=null;localStorage.setItem(sonAnah(),JSON.stringify(y))}catch(e2){}}}
+  function dene(x){try{localStorage.setItem(sonAnah(),JSON.stringify(x));return true}catch(e){return false}}
+  if(dene(k))return;
+  depo(sonAnah(),null);if(dene(k))return;
+  var y={},a,tur='hic';for(a in k)y[a]=k[a];
+  if(k.media!=null){var km=sonDonuk?null:sonMedya({kucuk:true});
+    if(km&&JSON.stringify(km)!==JSON.stringify(k.media)){y.media=km;if(dene(y))tur='kucuk'}
+    if(tur==='hic'){y.media=null;if(dene(y))tur='medya'}}
+  kotaNot(tur)}
+function kotaNot(tur){var i=['','kucuk','medya','hic'].indexOf(tur);if(i<=(D.kotaNot||0))return;D.kotaNot=i;
+  var m=tur==='kucuk'?T('Bu tarayıcıda yer azaldı; son taslağın burada kısaltılarak saklandı.','This browser is low on space; your last draft was stored here in a shortened form.')
+    :tur==='medya'?T('Bu tarayıcıda yer kalmadı; son taslağın burada görselleri ve tasarım ayarları olmadan saklandı.','This browser is out of space; your last draft was stored here without its images and design settings.')
+    :T('Bu tarayıcıda yer kalmadı; son taslağın burada saklanamadı.','This browser is out of space; your last draft couldn’t be stored here.');
+  if(tur!=='kucuk'&&D.kayitIds&&D.kayitIds.length)m+=T(' Geçmiş’teki kopyası duruyor.',' The copy in your History is still there.');
+  var ck=window.ck;if(ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'bilgi'});else toast(m)}
 function sonKaydet(r,q){if(!sonAcik()||!r||!Array.isArray(r.drafts)||!r.drafts.length)return;sonNotKaldir();q=q||{};var qq={};
   ['topic','sector','tone','goal','length','scene_images'].forEach(function(a){if(typeof q[a]==='string'||typeof q[a]==='number')qq[a]=q[a]});
   if('scene_images' in qq&&!GORSEL_SEC.test(qq.scene_images))delete qq.scene_images;
-  D.sonKayit={v:1,ts:Date.now(),lang:dilAl(),r:{drafts:r.drafts,draft_ids:Array.isArray(r.draft_ids)?r.draft_ids:[]},q:qq,media:null};sonYaz()}
+  D.kotaNot=0;D.sonKayit={v:1,ts:Date.now(),lang:dilAl(),r:{drafts:r.drafts,draft_ids:Array.isArray(r.draft_ids)?r.draft_ids:[]},q:qq,media:null};sonYaz()}
 function sonOku(){var an=sonAnah(),ham=depo(an);if(!ham)return null;var k=jsonOku(an);
   if(!k||k.v!==1||typeof k.ts!=='number'||!k.r||!Array.isArray(k.r.drafts)||!k.r.drafts.length){depo(an,null);return null}
   var y=Date.now()-k.ts;if(y>SON_GUN||y<-6e4){depo(an,null);return null}

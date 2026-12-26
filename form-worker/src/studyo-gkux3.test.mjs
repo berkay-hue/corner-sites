@@ -351,7 +351,7 @@ test("inceleme #1: plan bilgisi beklenirken ara kayıt (medyaAl) bekleyen seçim
   const kos = (gBek, tercih) => {
     const ctx = { st: { sahneler: [{ text: "a", sub: "" }], t: { template: "t", aspect: "4:5", ad: "", kulp: "", vurgu: "" }, aciklama: "" }, GS: {}, gBek, gTercih: () => tercih,
       VID: false, PX: "https://www.pexels.com", marka: {}, kirp: (x, n) => String(x == null ? "" : x).slice(0, n), kutDurum: () => false, varlikId: () => 0, varlikRef: () => 0,
-      altTemiz: () => "", pxVid: () => false, pxSrc: () => false, pxSayfa: () => false, paletId: () => "p", sesVarsayilan: () => "", ridGecerli: () => false, boyutB: (o) => JSON.stringify(o).length, MB_HEDEF: 1e6, JSON, Number, Math, String, window: {} };
+      altTemiz: () => "", pxVid: () => false, pxSrc: () => false, pxSayfa: () => false, paletId: () => "p", sesVarsayilan: () => "", ridGecerli: () => false, boyutB: (o) => JSON.stringify(o).length, MB_HEDEF: 1e6, MEDYA_STR: 2000, JSON, Number, Math, String, window: {} };
     vm.createContext(ctx); vm.runInContext(fn(KURGU, "function medyaAl(") + "\nthis.m=medyaAl;", ctx);
     return ctx.m().mode;
   };
@@ -394,7 +394,7 @@ test("K7: EN Görsel'de bağlantı metni 'Privacy notice (KVKK)' (4 yer), eski m
   assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'), "hak metni aynı (K8)");
 });
 
-test("?v: studyo-kabuk.js f44 her stüdyo HTML'sinde (20), studyo-kurgu.js f37 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f45 her stüdyo HTML'sinde (20), studyo-kurgu.js f38 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const say = { kabuk: 0, kurgu: 0 };
   const gez = (dir, rel = "") => {
     for (const ad of readdirSync(new URL(dir, S))) {
@@ -402,8 +402,8 @@ test("?v: studyo-kabuk.js f44 her stüdyo HTML'sinde (20), studyo-kurgu.js f37 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f44", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f37", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f45", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f38", p); say.kurgu++; }
     }
   };
   gez("");
