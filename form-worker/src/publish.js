@@ -794,6 +794,7 @@ const senkronBit = row => (row?.s === 0 || row?.s === 1 ? row.s : null);
 // (bayat hariç) basarisiz ise, o son hatadan önce onaylanmış işler beklemede kalır; sahibin yeni onayı/yeniden denemesi açar.
 // ykux3 (B2 a): kuyruktan kaldırılan başarısız iş (iptal + 'dismissed:<kod>') kesicide basarisiz gibi sayılır, sayılmaz kuralı
 // öneksiz kodla bakar (kaldırılan bayat iş yine sayılmaz); updated_at kaldırmada korunduğu için pencere sırası ve son hata anı aynı kalır.
+// Kodsuz (NULL) başarısız iş kaldırılınca 'dismissed:' kalır; NULLIF onu yine NULL'a çevirir, böylece sayılmaz kuralı kaldırmadan önceki gibi işler.
 // Sayım yalnız 3'lük pencerenin içinde yapılır (pencere satırı yayinlandi değilse FAILED'dır: aynı SAYILMAZ ve aynı durum kümesi). Eski biçim
 // (FAILED satırları × "id IN pencere") her başarısız satır için pencereyi yeniden kuruyordu; iptal satırları eklenince kira sorgusu ağırlaşırdı.
 // ytreauth: hesabın son bağlanma anından (connected_at) önce 'reconnect' ile düşen işler de sayılmaz: kopuk hesapta birden çok iş
@@ -801,7 +802,7 @@ const senkronBit = row => (row?.s === 0 || row?.s === 1 ? row.s : null);
 // Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 ve ?4 TT_ONIZLEME listesi (JSON, boşsa TikTok herkese), ?5 ve ?6
 // YT_ONIZLEME listesi (JSON, boşsa YouTube herkese), ?7 LIMIT.
 const DISMISSED_SQL = x => `(${x}.state = 'iptal' AND ${x}.last_error LIKE '${DISMISSED}%')`;
-const HATA_SQL = x => `CASE WHEN ${DISMISSED_SQL(x)} THEN substr(${x}.last_error, ${DISMISSED.length + 1}) ELSE ${x}.last_error END`;
+const HATA_SQL = x => `CASE WHEN ${DISMISSED_SQL(x)} THEN NULLIF(substr(${x}.last_error, ${DISMISSED.length + 1}), '') ELSE ${x}.last_error END`;
 const SAYILMAZ = x => `COALESCE(${HATA_SQL(x)}, '') <> 'stale'
   AND NOT (${HATA_SQL(x)} = 'reconnect' AND ${x}.updated_at <= COALESCE(a.connected_at, ''))`;
 const FAILED = `(c.state = 'basarisiz' OR ${DISMISSED_SQL("c")}) AND ${SAYILMAZ("c")}`;
