@@ -181,7 +181,11 @@ function sesYaz(){
   ctx.R.sesAyar.hidden=!(acik&&ctx.st.ses.acik);
   var is=!!SES.iptal,n=sesSayi(),e=sesEksik().length;
   ctx.R.sesSec.disabled=is;pasif(ctx.R.sesDinle,is||!acik);
-  if(ctx.R.sesHizli){ctx.R.sesHizli.hidden=!acik;pasif(ctx.R.sesHizli,is||!acik)}
+  /* kvux11 (AK-G1): kartın hızlı "Dinle"si yalnız seslendirme açıkken (kapalıyken ses seçimi de görünmez; örnek neyin örneği olduğu belirsizdi) */
+  if(ctx.R.sesHizli){ctx.R.sesHizli.hidden=!(acik&&ctx.st.ses.acik);pasif(ctx.R.sesHizli,is||!acik)}
+  sesIndirYaz(is);
+  /* kvux11 inceleme #1: seslendirme sürerken engellenen yolun kartta bıraktığı neden, seslendirme bitince (yalnız hâlâ o metin duruyorsa) silinir */
+  if(!is&&SES.bitince){var bt=SES.bitince;SES.bitince=null;bt.forEach(function(f){try{f()}catch(e){}})}
   [ctx.R.sesSec,ctx.R.sesDinle,ctx.R.sesHizli].forEach(function(b){dby(b,ctx.R.sesSay.id,is)});if(is)ctx.R.sesSay.parentNode.parentNode.setAttribute('aria-busy','true');else ctx.R.sesSay.parentNode.parentNode.removeAttribute('aria-busy');
   ctx.R.sesIl.hidden=!is;
   var ob=ctx.R.sesOlustur,sp=ob.querySelector('span'),rg=ridGecerli(),hb=sesHakBilgi(),yon=!!hb&&hb.limit==null&&hb.sinirsiz===true;  /* 23.12 yönetici: hak metni yok */
@@ -215,6 +219,79 @@ function sesYaz(){
     if(ctx.R.sesNot.textContent!==m)sesNot(m,e?'':'ok');
   }
   if(ctx.R.oz_ses)ctx.R.oz_ses.textContent=sesOzet();
+}
+/* kvux11 (DG-C1): seslendirme sürerken Video'nun İndir'i pasif; neden eylem satırında kayıt nedeninin yerinde (Oran'dan sonra), aria-describedby.
+   Yalnız bu kilidi kurduysa geri açar (kayıt sürerken ya da tarayıcı video kaydedemiyorsa düğme pasif kalır; kvux6 KE.mesgul sözleşmesi) */
+var SES_SURUYOR=T('Seslendirme sürüyor; bitince sesli iner.','The voiceover is still being created; your download will have sound once it finishes.');
+function sesIndirYaz(is){
+  var R=ctx.R,vb=R&&R.videoB;if(!VID||!vb||typeof ctx.nedenP!=='function')return;
+  var id='kr-'+MOD+'-ses-neden',x=!!is&&!ctx.st.mesgul,ok=R.oranSel&&R.oranSel.parentNode;
+  ctx.nedenP(id,ok&&ok.parentNode===R.eylem?ok:R.eylem,SES_SURUYOR,x);dby(vb,id,x);
+  if(x){SES.indirKilit=vb;pasif(vb,true)}
+  else if(SES.indirKilit){var eski=SES.indirKilit;SES.indirKilit=null;if(eski===vb)pasif(vb,!!ctx.st.mesgul||!(ctx.M&&ctx.M.videoFormat&&ctx.M.videoFormat()))}
+}
+/* kvux11 (DG-C1): dışa aktarma kapısı — tek yardımcı (KD videoAktar, YY planla, KU LinkedIn'e ekle). Seslendirme açık (kutu işaretli) ve sesi
+   hazır olmayan sahne varsa kit onayı: "Ses kartına git" (birincil) Ses grubunu açar, odağı kartın mevcut düğmesine verir — seslendirme
+   başlamaz, hak metni eklenmez; "Sessiz indir" devam(). Esc ve zemin tıkı hiçbir şey başlatmaz: kit ikisini de "Vazgeç" sayar (false; zemin
+   returnValue 'iptal'), bu yüzden iş yalnız "Sessiz indir" düğmesine gerçekten basıldıysa (tık ya da Enter/Space) başlar. Kart odağı kitin
+   tetiğe odak geri vermesinden sonra (bir tur sonra) verilir.
+   Seslendirme sürüyorsa iş başlamaz, neden söylenir (engel(m) ya da #durum). Dönüş: true = hazır, çağıran hemen sürdürür; false = soruldu/engellendi.
+   Ses bağlamı sorudan önce, kullanıcının kendi tıkında uyanır (sessiz inişte de hazır sahnelerin sesi kayda girer).
+   kvux11 inceleme: kip ('indir' | 'kuyruk' | 'linkedin') sözü yola göre seçer (kuyruk ve LinkedIn dosya indirmez: "Sessiz aç" / "Sessiz ekle");
+   engel(m) bir işlev döndürürse seslendirme bitince çağrılır (kartta kalan neden silinir); açılış odağı sesi kaybettirmeyen "Ses kartına git"te
+   (kit iptal yuvasına autofocus verir, burada iptal sessiz iniştir); tüm sahneler sessizse başlık "Bazı" demez; en çok 3 sahne numarayla anılır */
+var SES_KIP={
+  indir:{fiil:['sessiz iner','will download without sound'],iptal:T('Sessiz indir','Download anyway'),neden:SES_SURUYOR},
+  kuyruk:{fiil:['kuyruğa sessiz gider','will go to the queue without sound'],iptal:T('Sessiz aç','Open anyway'),
+    neden:T('Seslendirme sürüyor; bitince kuyruğa sesli gider.','The voiceover is still being created; once it finishes, the video goes to the queue with sound.')},
+  linkedin:{fiil:['LinkedIn’e sessiz eklenir','will be added to LinkedIn without sound'],iptal:T('Sessiz ekle','Add anyway'),
+    neden:T('Seslendirme sürüyor; bitince LinkedIn’e sesli eklenir.','The voiceover is still being created; once it finishes, the video is added to LinkedIn with sound.')}
+};
+function sessizMetin(eks,k,tum){
+  var n=eks.length,no=eks.map(function(i){return i+1});
+  if(tum)return T('Video '+k.fiil[0]+'.','The video '+k.fiil[1]+'.');
+  if(n>3)return T(n+' sahne '+k.fiil[0]+'.',n+' scenes '+k.fiil[1]+'.');
+  var son=no[n-1],bas=no.slice(0,-1);
+  var tr=(bas.length?bas.map(function(x){return x+'.'}).join(', ')+' ve ':'')+son+'.';
+  var en=(n===1?'Scene ':'Scenes ')+(bas.length?bas.join(', ')+' and ':'')+son;
+  return T(tr+' sahne '+k.fiil[0]+'.',en+' '+k.fiil[1]+'.');
+}
+function sesAcikMi(){return !!(VID&&ctx.st&&ctx.st.ses&&ctx.st.ses.acik&&SES.durum==='acik'&&ctx.R.sesAc&&ctx.R.sesAc.checked)}
+function sesHazirMi(devam,tetik,engel,kip){
+  if(!sesAcikMi())return true;
+  var k=SES_KIP[kip]||SES_KIP.indir;
+  if(SES.iptal){
+    sesIndirYaz(true);
+    if(typeof engel==='function'){var sil=engel(k.neden);if(typeof sil==='function')(SES.bitince=SES.bitince||[]).push(sil)}else S.durum(k.neden);
+    return false;
+  }
+  var eks=sesEksik(),n=eks.length;if(!n)return true;
+  var O=window.ckOdak,ck=window.ck;
+  if(!ck||typeof ck.onayla!=='function')return true;
+  if(SES.soruyor)return false;SES.soruyor=true;
+  if(ctx.st.sahneler.some(function(s){return !!sesTampon(s)}))sesCtx();
+  var tum=n>=sesSayi();
+  var o={baslik:tum?T('Sahnelerin sesi henüz hazır değil','None of the scenes have audio yet'):T('Bazı sahnelerin sesi hazır değil','Some scenes don’t have audio yet'),
+    metin:sessizMetin(eks,k,tum),tamam:T('Ses kartına git','Go to the Voice card'),iptal:k.iptal,donus:tetik?[tetik]:[]};
+  var p=O&&typeof O.onayDialog==='function'?O.onayDialog(o):ck.onayla(o),dl=d.querySelectorAll?d.querySelectorAll('dialog.ck-modal'):[],dg=dl.length?dl[dl.length-1]:null,bu=ctx.st,sessiz=false;
+  var sb=dg&&dg.querySelector&&dg.querySelector('button[value="iptal"]');if(sb)sb.addEventListener('click',function(){sessiz=true});
+  var tb=dg&&dg.querySelector&&dg.querySelector('button[value="tamam"]');if(tb&&tb.focus)tb.focus();
+  Promise.resolve(p).then(function(ok){
+    SES.soruyor=false;if(ctx.st!==bu)return;
+    if(ok){setTimeout(function(){if(ctx.st===bu)sesKartaGit()},0);return}
+    if(sessiz&&typeof devam==='function')devam();
+  },function(){SES.soruyor=false});
+  return false;
+}
+/* Ses grubunu açar, görünür alana getirir; odak sırasıyla mevcut "Seslendir" düğmesi → hak bitti panelinin ilk bağlantısı → grup başlığı */
+function sesKartaGit(){
+  var R=ctx.R,g=R.sesGrup&&R.sesGrup.querySelector('details');if(!g)return;
+  g.open=true;
+  var h=R.sesOlustur&&!R.sesOlustur.hidden&&R.sesKilit&&!R.sesKilit.hidden?R.sesOlustur:null;
+  if(!h&&R.sesPanel&&!R.sesPanel.hidden)h=R.sesPanel.querySelector('a:not([hidden])');
+  if(!h)h=g.querySelector('summary');
+  if(h&&h.scrollIntoView)try{h.scrollIntoView({block:'center',behavior:S.azHareket&&S.azHareket()?'auto':'smooth'})}catch(e){}
+  if(h&&h.focus)h.focus({preventScroll:true});
 }
 function sesHata(e,i){
   var k=e&&e.kod;
@@ -291,6 +368,6 @@ function sesKartKur(){
 return {get RID_OM(){return RID_OM},set RID_OM(v){RID_OM=v},get RID_RE(){return RID_RE},set RID_RE(v){RID_RE=v},get SES(){return SES},set SES(v){SES=v},get SES_ALIAS(){return SES_ALIAS},set SES_ALIAS(v){SES_ALIAS=v},
 get TTS_ID(){return TTS_ID},set TTS_ID(v){TTS_ID=v},ridGecerli:ridGecerli,sesBag:sesBag,sesBuda:sesBuda,sesBul:sesBul,sesCtx:sesCtx,sesDili:sesDili,sesDur:sesDur,sesDur2:sesDur2,sesEksik:sesEksik,sesHakBilgi:sesHakBilgi,
 sesHakYaz:sesHakYaz,sesHata:sesHata,sesHizKaydet:sesHizKaydet,sesIlerle:sesIlerle,sesKalanYaz:sesKalanYaz,sesKartKur:sesKartKur,sesMetni:sesMetni,sesNot:sesNot,sesOto:sesOto,sesTampon:sesTampon,
-sesTasma:sesTasma,sesVarsayilan:sesVarsayilan,sesYaz:sesYaz,seslerAl:seslerAl,dinleYaz:dinleYaz,API_T:API_T};
+sesTasma:sesTasma,sesVarsayilan:sesVarsayilan,sesYaz:sesYaz,seslerAl:seslerAl,dinleYaz:dinleYaz,API_T:API_T,sesHazirMi:sesHazirMi,sesKartaGit:sesKartaGit,sesIndirYaz:sesIndirYaz,SES_SURUYOR:SES_SURUYOR};
 };
 })();

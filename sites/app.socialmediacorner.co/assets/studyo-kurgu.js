@@ -39,7 +39,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f15','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f17','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -1060,6 +1060,16 @@ function taslakVarlik(dr,geri){
 }
 /* gkux15: kabuk son kaydı tam ister (cfg.sonAl()); bu tarayıcının alanı dolunca {kucuk:true} ile sunucuya giden küçük kopyayı dener */
 if(S.medya){S.medya.sonAl=function(o){return st?medyaAl(!(o&&o.kucuk)):null};S.medya.sonVer=sonVer}
+/* kvux11 (AK-C3): kabuk uret() yeni taslaktan önce okur — yeni taslak ekrandaki kurgunun yerine geçince kaybolacak, kayda girmeyen bir şey
+   var mı: şu anki sahnelerin seslendirme tamponu (iki sesten biri; örnek ses sayılmaz), süren seslendirme ya da sahneye kendi yüklenen dosya
+   (medyaAl'daki m.yerel.sahne; blob: kurulumda bırakılır). Marka logosu / arka planı (m.yerel.logo|arka) modül düzeyinde tutulur ve yeni
+   kurguya geçer: kaybolmadığı için sorulmaz. Görsel'de yalnız yerel dosya. Yan etkisiz (medyaAl çağrılmaz) */
+function yerelVar(){return st.sahneler.some(function(s){return !!(s.gorsel&&s.gorsel.yerel)})}
+function sesTamponVar(){
+  var SES=KS.SES,tp=SES.tampon||{};
+  return st.sahneler.some(function(s){var m=KS.sesMetni(s);return !!m&&SES.liste.some(function(v){return !!tp[v.id+'|'+m]})});
+}
+S.kurguKayip=function(){if(!st)return false;if(VID&&(KS.SES.iptal||sesTamponVar()))return true;return yerelVar()};
 /* gkux3 (O2): kabuğun brif çipleri sonucu anlatır: slayt/sahne sayısı ve görseli (fotoğraf ya da klip; yüklenmekte olan dahil) olan
    slayt sayısı. Slayt silme/ekleme, görsel ekleme/kaldırma ve geri yüklemeden sonra özet değiştiyse brif yeniden yazılır (S.brif) */
 function kurguOzet(){if(!st||!st.sahneler)return null;var g=0,v=0;
@@ -2232,13 +2242,16 @@ function liSerit(){
   if(s.hidden){s.hidden=false;b.setAttribute('data-li-kopru','')}
   var eb=s.querySelector('button'),hazir=!!(liB&&liB.isConnected&&!liB.hidden);if(eb&&eb.hidden===hazir)eb.hidden=!hazir;
 }
-function liEkle(b){
+/* kvux11 (DG-C1): video kaydından önce ses kapısı (KS.sesHazirMi, İndir ile aynı soru, LinkedIn sözüyle); "Sessiz ekle" bu işi gecti=true ile
+   yeniden çağırır; seslendirme sürerken yazılan not seslendirme bitince silinir */
+function liEkle(b,gecti){
   if(!st||st.mesgul)return;
   var j=liIsaret();
   if(!j){b.hidden=true;liSerit();aktarNot(T('LinkedIn gönderisine dönüş süresi doldu. Dosyayı indirip LinkedIn sayfasında “Medya ekle” ile yükleyebilirsin.','The link back to your LinkedIn post has expired. Download the file and upload it with “Add media” on the LinkedIn page.'),'uyari');return}
   var a=M.aspects[st.t.aspect]||[0,0],ad='smc-'+slug(),is,ac=null,sesli=false;
   if(VID){
     if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}
+    if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}},'linkedin'))return;
     sesli=st.sahneler.some(function(s){return !!sesTampon(s)});if(sesli)sesCtx();
     ac=new AbortController();st.iptal=ac;if(st.oynat)st.oynat.pause();
   }

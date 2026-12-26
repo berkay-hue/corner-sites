@@ -158,7 +158,7 @@ test("GENEL planla: gönderim yolu — çift gönderim kilidi, kaynak/AI etiketi
   assert.match(KAYNAK, /else if\(planli\)\{ms=yerelOku\(ti\.value\);/);
   assert.match(KAYNAK, /if\(!\(ms>=Date\.now\(\)\+ERKEN-60000&&ms<=Date\.now\(\)\+uzak\(\)-60000\)\)\{hataYaz\(hataMetni\(taslak\?'run_at':'run_at_media'\),ti\);return\}\}/);
   // kilit: is bayrağı denetimden önce, kayıt/yükleme başlamadan set edilir
-  const g = KAYNAK.slice(KAYNAK.indexOf("function gonder(){"), KAYNAK.indexOf("function planla(){"));
+  const g = KAYNAK.slice(KAYNAK.indexOf("function gonder(){"), KAYNAK.indexOf("function planla(gecti){"));
   assert.ok(g.indexOf("if(is||!st0||!R0||!M)return;") >= 0);
   assert.ok(g.indexOf("planDenetle(") < g.indexOf("is=true;pasifYap(true)"), "denetim kilitten önce, ağdan önce");
   assert.ok(g.indexOf("is=true;pasifYap(true)") < g.indexOf("medyaYukle("), "kilit yüklemeden önce");
