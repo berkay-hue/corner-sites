@@ -140,7 +140,15 @@ const TR_MAP = { ı: "i", İ: "i", ş: "s", Ş: "s", ğ: "g", Ğ: "g", ü: "u", 
 export function slugify(s, max = 80) {
   const t = String(s ?? "").replace(/[ıİşŞğĞüÜöÖçÇ]/g, c => TR_MAP[c]).normalize("NFKD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  return t.slice(0, max).replace(/-+$/g, "") || "yazi";
+  return slugKes(t, max) || "yazi";
+}
+/* byux11: sınırı aşan slug sözcük sınırında kesilir (son "-"ten önce); tek sözcük sınırı aşıyorsa sert kesim.
+   Sınıra sığan slug olduğu gibi kalır: kayıtlı eski slug'lar sağlayıcıda yeniden slugify'dan geçince değişmez.
+   İstemci eşi: studyo-blog.js slug() (aynı algoritma, aynı 80 sınırı; studyo-byux11.test.mjs ortak tablo). */
+function slugKes(t, max) {
+  if (t.length <= max) return t;
+  const i = t.slice(0, max + 1).lastIndexOf("-");
+  return (i > 0 ? t.slice(0, i) : t.slice(0, max)).replace(/-+$/g, "");
 }
 
 const formBody = o => Object.entries(o).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");

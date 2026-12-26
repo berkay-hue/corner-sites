@@ -86,11 +86,14 @@ function blokHtml(B){return B.map(function(b){
 /* byux1: önce bağlantı adresi ](…) düşer, sonra işaretler; düz parantez içi açıklamalar sayımda kalır */
 function sade(s){return String(s||'').replace(/\]\([^)]*\)/g,']').replace(/[*_`#>\[\]]/g,'').trim()}
 function kelime(t){var m=sade(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu);return m?m.length:0}
-function slug(s){
-  var h={'ç':'c','ğ':'g','ı':'i','İ':'i','ö':'o','ş':'s','ü':'u','Ç':'c','Ğ':'g','Ö':'o','Ş':'s','Ü':'u','â':'a','î':'i','û':'u'};
-  var x=String(s||'').replace(/[çğıİöşüÇĞÖŞÜâîû]/g,function(c){return h[c]}).toLocaleLowerCase('en-US').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-  if(x.length>60)x=x.slice(0,61).replace(/-+[^-]*$/,'')||x.slice(0,60);
-  return x||'blog-taslagi';
+/* byux11: sunucu slugify'ın eşi (cms-providers.js): aynı dönüşüm (en-US küçük harf = toLowerCase; TR harfler önce eşlenir), 80 sınırı, sözcük sınırında kesim; önizleme siteye gidecek adresi gösterir.
+   yedek: boş slug yerine; önizlemede sunucunun 'yazi'sı, dosya adında 'blog-taslagi' */
+var SLUG_TR={'ı':'i','İ':'i','ş':'s','Ş':'s','ğ':'g','Ğ':'g','ü':'u','Ü':'u','ö':'o','Ö':'o','ç':'c','Ç':'c'};
+function slug(s,yedek){
+  var t=String(s==null?'':s).replace(/[ıİşŞğĞüÜöÖçÇ]/g,function(c){return SLUG_TR[c]}).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .toLocaleLowerCase('en-US').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  if(t.length>80){var i=t.slice(0,81).lastIndexOf('-');t=(i>0?t.slice(0,i):t.slice(0,80)).replace(/-+$/g,'')}
+  return t||(yedek==null?'blog-taslagi':yedek);
 }
 function not(m,tur){var n=$('#cubuk-not');if(!n)return;n.textContent=m||'';n.className='st-cubuk-not not'+(m&&tur?' not-'+tur:'')}
 
@@ -108,9 +111,15 @@ function olcer(id,n,dur,yok){
   var bar=$('.bl-cubuk span',k);if(bar)bar.style.setProperty('--ilerleme',Math.min(100,Math.round(100*n/max))+'%');
   var ds=$('.bl-olc-durum',k);if(ds)ds.textContent=dur[durum];
 }
+/* byux11: bağlı site seçiliyse (studyo-blog-yayin.js köprüye alanAdi yazar) onun adresi, yoksa örnek alan adı */
+function snipUrl(){
+  var u=$('#bl-snip-url');if(!u)return;
+  var h=S.blogKopru&&S.blogKopru.alanAdi;h=typeof h==='string'&&h?h:T('alanadin.com','yourdomain.com');
+  u.textContent=h+' › blog › '+slug(st.baslik,'yazi');
+}
 function snipYaz(){
   var ad=(window.SMCSes&&SMCSes.oku&&(SMCSes.oku()||{}).name)||'';
-  var u=$('#bl-snip-url');if(u)u.textContent=T('alanadin.com','yourdomain.com')+' › blog › '+slug(st.baslik);
+  snipUrl();
   var i=$('#bl-snip-harf');if(i)i.textContent=(ad.trim().charAt(0)||T('A','Y')).toLocaleUpperCase(EN?'en':'tr');
   var b=$('#bl-snip-baslik');if(b)b.textContent=Array.from(st.baslik).length>60?Array.from(st.baslik).slice(0,58).join('').replace(/\s+\S*$/,'')+' …':st.baslik;
   var m=$('#bl-snip-meta');if(m){m.textContent=Array.from(st.meta).length>158?Array.from(st.meta).slice(0,155).join('').replace(/\s+\S*$/,'')+' …':st.meta;
@@ -534,6 +543,9 @@ S.blogKopru={
   govde:function(){return st.md?mdGovde():''},
   kapak:function(){var f=yerF(-1),u=f?buyuk(f):'';return f&&PX_IMG.test(u)?{url:u,credit:String(f.photographer||'').trim().slice(0,200)}:null},
   taslakId:function(){return st.id},
+  /* byux11: kart yazar (seçili sitenin host'u ya da null); önizleme adresi yalnız görsel, ağ yok */
+  alanAdi:null,
+  alanAdiYenile:snipUrl,
   yenile:null
 };
 S.kaydet({
