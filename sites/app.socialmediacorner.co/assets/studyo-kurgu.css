@@ -291,6 +291,11 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 @media (forced-colors:active){.kr-ses-panel{border:1px solid CanvasText}}
 /* E4 sessiz düğmesi (oynatıcı kontrol satırı) */
 .kr-sessiz[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+/* gkux12: Video sahnesi iki temada koyu ve --ink/--surface/--yuzey-2'yi yerinde yeniden eşler (studyo-video.css). --sel-mark kökte çözüldüğü için
+   sahnede koyu mürekkep kalıyordu; burada sahnenin --ink'inden yeniden türetilir. --ck-surface-3 sahnede eşlenmediği için basılı Sessiz'in zemini
+   açık temada açık griye düşüyordu (simge 1,09:1); sahnede zemin sahnenin yükseltilmiş yüzeyi. */
+.kr-sahne-k{--sel-mark:var(--ink)}
+.kr-sahne-k .kr-sessiz[aria-pressed="true"]{background:var(--yuzey-hover)}
 /* E5 medya: seçici sekmeleri, klip süresi, alakasız notu */
 .kr-stok-sekme{display:flex;gap:var(--s1);padding:var(--s-px3);border-radius:var(--r-hap);background:var(--yuzey-2);align-self:flex-start}
 .kr-stok-sekme[hidden]{display:none}
@@ -400,12 +405,13 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-serit li{flex:none;scroll-snap-align:center}
 .kr-degis-kare{position:relative;display:grid;grid-template-columns:auto;justify-items:center;gap:var(--s1);width:var(--s-px96);min-height:var(--dokunma);padding:var(--s1b);border:2px solid transparent;border-radius:var(--r-m);background:transparent;color:var(--ink2);font:var(--f-ipucu);cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
 .kr-degis-kare:hover{background:var(--sunken)}
-/* gkux12 (O3): açık slayt nötr (2 px mürekkep kenar + --ck-surface-3); köşedeki ✓ (.kr-degis-tik) "hazır" demek, o da mürekkep */
+/* gkux12 (O3): açık slayt nötr (2 px mürekkep kenar + --ck-surface-3). Köşedeki ✓ (.kr-degis-tik) "seçili" değil "hazır" demek: dolu mürekkep
+   daire Tasarım kartlarındaki seçili ✓'si ile karışmasın diye durum tonunda (--ok-soft zemin, --ok-on-soft işaret, --ok halka) */
 .kr-degis-kare[aria-current]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink)}
 .kr-degis-kare:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .kr-degis-kare canvas{display:block;max-width:100%;height:auto;max-height:var(--s-px84);border-radius:var(--r-s);background:var(--sunken)}
 .kr-degis-kno{position:absolute;top:var(--s2);left:var(--s2);min-width:var(--s5);padding:0 var(--s-px5);border-radius:var(--r-hap);background:var(--renk-perde-70);color:var(--renk-beyaz);font:var(--t-12-k);text-align:center}
-.kr-degis-tik{position:absolute;top:var(--s2);right:var(--s2);display:inline-flex;align-items:center;justify-content:center;width:var(--s5);height:var(--s5);border-radius:50%;background:var(--sel-mark);color:var(--surface);font:var(--t-12-k)}
+.kr-degis-tik{position:absolute;top:var(--s2);right:var(--s2);display:inline-flex;align-items:center;justify-content:center;width:var(--s5);height:var(--s5);border-radius:50%;background:var(--ok-soft);color:var(--ok-on-soft);box-shadow:0 0 0 1px var(--ok);font:var(--t-12-k)}
 .kr-degis-kmet{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}
 .kr-degis-govde{display:grid;grid-template-columns:minmax(0,1fr) minmax(var(--s-px300),var(--s-px380));gap:var(--g3);min-height:0;padding:var(--g2) var(--g3);overflow:auto}
 .kr-degis-sahne{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
@@ -458,7 +464,7 @@ dialog.kr-degis[open]{display:block}
 }
 @media (max-width:400px){.kr-degis-say{display:none}}
 /* gkux12: dar ekranda şerit karesinde yalnız numara ve küçük görsel (metin aria-label'da, sağdaki panelde de yazıyor) */
-@media (max-width:600px){.kr-degis-kmet{display:none}}
+@media (max-width:599.98px){.kr-degis-kmet{display:none}}
 @media (prefers-reduced-motion:reduce){
   body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt] #form.st-yaz,body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt][data-cekmece=acik] #form.st-yaz,.kr-degis-kare{transition:none}
   .kr-degis-serit{scroll-behavior:auto}
@@ -467,6 +473,7 @@ dialog.kr-degis[open]{display:block}
   .kr-degis-kare[aria-current]{outline:2px solid Highlight}
   .kr-degis-tik{border:1px solid CanvasText}
   .kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border:2px solid Highlight}
+  .kr-ses-dinle[aria-pressed="true"],.kr-sessiz[aria-pressed="true"]{border:2px solid Highlight}
   body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic,.kr-degis-yan{border-color:CanvasText}
 }
 

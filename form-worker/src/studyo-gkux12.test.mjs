@@ -54,11 +54,12 @@ test("a2) köşede ✓: seçili etiketin ::after'ı, ekran okuyucuya okunmaz (al
   assert.ok(KC.indexOf(".kr-sec input:checked:focus-visible+label{") > KC.indexOf(".kr-sec input:focus-visible+label{"), "odak+seçili kuralı sonra gelir");
 });
 
-test("a3) Medyayı değiştir: açık slayt karesi, 'hazır' ✓ rozeti, basılı 'Görselsiz (renk)' ve 'beğendim' nötr; ✓ ikisinde de satır sonunda", () => {
+test("a3) Medyayı değiştir: açık slayt karesi nötr, 'hazır' ✓ rozeti seçili ✓'sinden ayrı (durum tonu), basılı 'Görselsiz (renk)' ve 'beğendim' nötr; ✓ ikisinde de satır sonunda", () => {
   assert.equal(kural(KC, ".kr-degis-kare[aria-current]"), "border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink)");
   assert.ok(kural(KC, ".kr-degis-kare").includes("border:2px solid transparent"), "kare kenarı 2 px");
   const tik = kural(KC, ".kr-degis-tik");
-  assert.ok(tik.includes("background:var(--sel-mark);color:var(--surface)") && !/accent/.test(tik));
+  /* inceleme: dolu mürekkep daire Tasarım kartlarındaki seçili ✓'si ile birebir aynıydı; "hazır" durum tonunda çizilir */
+  assert.ok(tik.includes("background:var(--ok-soft);color:var(--ok-on-soft);box-shadow:0 0 0 1px var(--ok)") && !/accent|sel-mark/.test(tik));
   const b = kural(KC, '.kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]');
   assert.equal(b, "border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)");
   assert.ok(kural(KC, '.kr-degis-renk[aria-pressed="true"]::after').startsWith('content:"✓"/"";margin-inline-start:auto'));
@@ -72,6 +73,13 @@ test("a4) Video eşleri: basılı 'Dinle' ve sessiz düğmesi de nötr (ykux O3 
   for (const s of ['.kr-ses-dinle[aria-pressed="true"]', '.kr-sessiz[aria-pressed="true"]']) {
     assert.equal(kural(KC, s), "border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)", s);
   }
+  /* inceleme: Video sahnesi belirteçleri yerinde yeniden eşler; --sel-mark kökte çözülüp koyu kalıyor, --ck-surface-3 açık gri kalıyordu
+     (açık temada basılı Sessiz simgesi 1,09:1). Sahnede --sel-mark sahnenin --ink'inden türetilir, zemin sahnenin yükseltilmiş yüzeyi. */
+  assert.ok(KC.includes("\n.kr-sahne-k{--sel-mark:var(--ink)}\n"));
+  assert.equal(kural(KC, '.kr-sahne-k .kr-sessiz[aria-pressed="true"]'), "background:var(--yuzey-hover)");
+  const SV = oku("assets/studyo-video.css");
+  assert.ok(/\.kr-sahne-k\{color-scheme:dark;[^}]*--yuzey-hover:var\(--renk-sahne-hover\)[^}]*--ink:var\(--sahne-ink\)/.test(SV), "sahne --yuzey-hover ve --ink'i eşliyor");
+  assert.ok(!/--sel-mark|--ck-surface-3/.test(kural(SV, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k')), "sahne bu ikisini eşlemiyor (KC eşler)");
 });
 
 test("a5) KC'de seçili/basılı durumlarda amber kalmadı; amber yalnız ilerleme (kaydırıcı), konum işareti (nokta, film şeridi) ve bilgi metinlerinde", () => {
@@ -88,6 +96,8 @@ test("a6) yüksek karşıtlık: seçili kart Highlight 2 px, ✓ sistem renginde
   assert.ok(fc.includes('.kr-sec input:checked+label,.kr-kare[aria-current="true"]{border:2px solid Highlight}'));
   assert.ok(fc.includes(".kr-sec input:checked+label::after{border:1px solid CanvasText;background:Canvas;color:CanvasText;box-shadow:none}"));
   assert.ok(fc.includes('.kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border:2px solid Highlight}'));
+  /* inceleme: basılı Dinle ve Sessiz'de iç çizgi ve zemin yüksek karşıtlıkta silinir; Highlight kenar ayırır */
+  assert.ok(fc.includes('.kr-ses-dinle[aria-pressed="true"],.kr-sessiz[aria-pressed="true"]{border:2px solid Highlight}'));
 });
 
 /* ---------- b) odakta tek halka ---------- */
@@ -157,13 +167,15 @@ test("e1) ≥600'de nokta en az var(--ck-hit) (24 px) genişlikte; 12 noktada sa
 });
 
 /* ---------- f) şerit etiketi ---------- */
-test("f1) şerit karesi etiketi: ≤860 sarma listesinde yok (76 px'de 4 satıra sarıyordu), ≤600'de gizli; metin aria-label'da kalır", () => {
+test("f1) şerit karesi etiketi: ≤860 sarma listesinde yok (76 px'de 4 satıra sarıyordu), <600'de gizli; metin aria-label'da kalır", () => {
   const sarma = KC.match(/@media \(max-width:860px\)\{\n  \.kr-sec-ad,[^{]*\{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;/);
   assert.ok(sarma, "kaskad koruması satırı");
   assert.ok(!sarma[0].includes(".kr-degis-kmet"), "kmet sarma listesinde değil");
   assert.ok(sarma[0].includes(".kr-sec-ad") && sarma[0].includes(".kr-degis-q"), "listenin geri kalanı aynı");
   assert.ok(kural(KC, ".kr-degis-kmet").includes("white-space:nowrap") && kural(KC, ".kr-degis-kmet").includes("text-overflow:ellipsis"), "tek satır");
-  assert.ok(KC.includes("@media (max-width:600px){.kr-degis-kmet{display:none}}"));
+  /* inceleme: kırılım gkux11 noktalarıyla aynı (<600 dar, ≥600 geniş); tam 600'de iki kural birden geçerli olmasın */
+  assert.ok(KC.includes("@media (max-width:599.98px){.kr-degis-kmet{display:none}}"));
+  assert.ok(!KC.includes("@media (max-width:600px){.kr-degis-kmet"));
   /* studyo.css sarma kuralı aynı (SC değişmedi); KC sonra yüklendiği için KC'nin tek satır kuralı kazanır */
   assert.ok(SC.includes(".kr-sec-ad,.kr-no,.kr-degis-kmet,.kr-degis-q,"));
   /* ekran okuyucu metni kaybetmez */
@@ -181,10 +193,10 @@ test("g1) gkux11'de kalkan oran kartlarının CSS'i KC'den silindi; işaretleme 
 });
 
 /* ---------- h) ?v ---------- */
-test("h1) ?v: studyo-kurgu.css f9 Görsel + Video (TR + EN); eski f8 yok; KC yalnız bu 4 sayfada", () => {
+test("h1) ?v: studyo-kurgu.css f11 Görsel + Video (TR + EN); eski f8/f9/f10 yok; KC yalnız bu 4 sayfada", () => {
   for (const p of SAYFALAR) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f9"], p);
-    assert.ok(!h.includes("studyo-kurgu.css?v=f8"), p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f11"], p);
+    assert.ok(!h.includes("studyo-kurgu.css?v=f8") && !h.includes("studyo-kurgu.css?v=f9") && !h.includes("studyo-kurgu.css?v=f10"), p);
   }
 });
