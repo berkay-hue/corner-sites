@@ -132,7 +132,7 @@
    dnt_madde_baslik, dnt_kanit, dnt_oyun). Sunucu konu'yu tanımıyorsa (eski worker) kart ve çip çıkmaz: liste sunucudan gelir.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, ORAN, oranOlcu, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
-   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, yalnizRakamMi, yalnizMetinMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz } (parite + paylaşım +
+   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, yalnizRakamMi, yalnizMetinMi, yalnizYapiMi, YAPI_KOD, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz } (parite + paylaşım +
    denetim + biçim/süre + plan kartı + istem alanı + kaynak/not testleri).
    vpux34 (?v=p59; YOL vpux34-3/6): kapatma uyarısı "bu tarayıcıda / 24 saat" demez (süren iş Projeler'de her cihazdan görünür): "…Viral Pro’yu
    açınca Projeler’den kaldığı yerden sürer." Projeler'den açılan süren iş (plan/sahne/kalite turları) devam akışıyla sürer (PJ devam kancası
@@ -181,7 +181,16 @@
    yeni işlerde) denetim taslağında insan diliyle (dnt_*, TR/EN). Plan yalnız metin kalitesine takıldıysa (yanında kaynaksız rakam olabilir;
    yalnizMetinMi) başlık "Video planının metni kalite kurallarına uymadı", hak varken ek satır "Ücretsiz yeniden denemede plan bu kurallara
    göre yeniden yazılır.", ikinci düğme "Forma dön" (odak istemde); "Biçimi değiştir" önerilmez (sorun biçimde değil). Formdaki ipucu
-   konu_kopuk varken "Konuyu ve kimin için olduğunu tek cümlede yaz", yoksa "Sorun istemde değil, planın metnindeydi" (inceleme 4). */
+   konu_kopuk varken "Konuyu ve kimin için olduğunu tek cümlede yaz", yoksa "Sorun istemde değil, planın metnindeydi" (inceleme 4).
+   vpux42 (?v=p72; sunucu vpux41 anlatı yapıları, kural 3): (1) yeni denetim kodları insan diliyle (dnt_an_*, dnt_yapi_*, dnt_baslik_vaat;
+   madde sayısı cümlesi yapıdan bağımsız); (2) baslik_vaat metin kalitesi sayılır (KALITE_KOD = sunucu PRO_KALITE_KOD + PRO_ISTEK_KOD);
+   (3) plan kartı metası ve Ayrıntılar'ın Biçim satırı yapının adını taşır ("Konu odaklı · Gün akışı"), rol "ust" sahne satırının önünde
+   ("07:30 · Kahve ve grafik"); (4) Konu odaklı'nın yardımı yapıdan bağımsız, istemden yapı okunduysa yapıya uygun söz; (5) kaynaklar'da
+   sıra üst sınırı madde + an; (6) yerel süzgeçte yapı önerisi (SmcAvPro.yapiIpucu): oyun ya da konu işareti yokken an yapısı Konu odaklı
+   önerir, neden yapıdan ("istemin bir günün akışını anlatıyor"); an yapılarında aşama cümlesi anlardan söz eder (sürücü mesajListe).
+   vpux42 inceleme (?v=p73): (1) an yapısında Konu odaklı önerisi sunucu daraltmasıyla aynı koşulda (SmcAvPro.otoYapiKonu: sohbet işareti
+   güçlü ya da zayıf olsa da; güçlü oyun işareti bozar); (2) yalnız yapı kodlarında ikinci düğme "Forma dön" (odak istemde, anlatımı istemde
+   açık yazma ipucu), başlık "istediğin anlatıma tam uymadı"; (4) POV adı "Karakterin gözünden". */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -231,6 +240,14 @@
       niyetOneri: 'Önerimiz: {b} · {n}; kesin seçim planda.', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
       n_konu: 'istemin bir konu anlatımına benziyor', n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
       n_ilk_ne_gordun: 'istemin bir algı testine benziyor', n_test: 'istemin cevabı sonraki videoya bırakıyor',
+      ny_liste: 'istemin bir listeye benziyor', ny_adim: 'istemin adım adım bir anlatıma benziyor', ny_karsilastirma: 'istemin bir karşılaştırmaya benziyor',
+      ny_mit_gercek: 'istemin yaygın inançları ele alıyor', ny_gun_akisi: 'istemin bir günün akışını anlatıyor', ny_perde_arkasi: 'istemin bir perde arkası anlatımına benziyor',
+      ny_hikaye: 'istemin bir hikâyeye benziyor', ny_once_sonra: 'istemin bir önce ve sonra anlatımına benziyor', ny_pov: 'istemin birinin gözünden anlatılıyor',
+      ya_liste: 'Liste', ya_adim: 'Adım adım', ya_karsilastirma: 'Karşılaştırma', ya_mit_gercek: 'Efsane ve gerçek', ya_gun_akisi: 'Gün akışı',
+      ya_perde_arkasi: 'Perde arkası', ya_hikaye: 'Hikâye', ya_once_sonra: 'Önce ve sonra', ya_pov: 'Karakterin gözünden',
+      yy_liste: '3–6 kısa madde', yy_adim: 'sırayla 3–6 adım', yy_karsilastirma: 'ölçüt ölçüt yan yana kıyas', yy_mit_gercek: '2–5 yaygın inanç ve gerçeği',
+      yy_gun_akisi: 'sabahtan akşama saat saat anlar', yy_perde_arkasi: 'aşama aşama perde arkası anları', yy_hikaye: 'dönümü ve sonucu olan bir hikâye',
+      yy_once_sonra: 'önce ve sonra hâli sırayla', yy_pov: 'ana karakterin gözünden anlar',
       gec_konu: 'Konu odaklı’ya geç', gec_ikili_sec: 'İkili seç’e geç', gec_sohbet: 'Sohbet’e geç', gec_burc_izgara: 'Burç ızgarası’na geç', gec_ilk_ne_gordun: 'İlk ne gördün’e geç', gec_test: 'Mum seç testi’ne geç',
       disiBaslik: 'Bu istek kendi ürününün ya da markanın tanıtımına benziyor; AI Video bunu daha iyi yapar.', avAc: 'AI Video’da aç', yineDe: 'Yine de Viral Pro ile yap',
       avTasindi: 'İstemin AI Video’ya taşındı.', avKisaldi: 'İstemin AI Video’nun {n} karakter sınırına göre kısaltıldı; sonunu kontrol et.',
@@ -239,7 +256,8 @@
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
       notHakYok: 'AI Video hakkından düşmez.',
       notGunluk: 'Günde en çok {n} Pro video başlatabilirsin.', notSinirsiz: 'Günlük Pro video sınırın yok (Sınırsız · yönetici).', notTur: 'Video en çok {n} inceleme turunda düzeltilir.',
-      y_konu: 'Konuyu doğrudan anlatır: güçlü bir kanca, 3–6 kısa madde, sonda takip çağrısı.',
+      y_konu: 'Konuyu doğrudan anlatır: güçlü bir kanca, istemine uyan bir akış, sonda takip çağrısı.',
+      y_konu_yapi: 'Konuyu doğrudan anlatır: güçlü bir kanca, {x}, sonda takip çağrısı.',
       y_ikili_sec: 'İzleyici ızgaradan birini seçer, cevaplar sırayla açılır.',
       y_sohbet: 'Mesaj balonlarıyla akan bir sohbet ekranı.',
       y_burc_izgara: '12 karakter tek ızgarada; sonra her biri kısa bir tepki verir.',
@@ -299,7 +317,7 @@
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
       dnt_yasak: 'Metinde marka sesindeki yasak kelimelerden biri geçti. Yeniden denemede yine kontrol edilir.',
-      dnt_konu_secenek: 'Konu odaklı videoda seçenek olmaz ama plan seçenek ekledi.', dnt_madde_sayisi: 'Konu odaklı videoda 3 ile 6 arası madde olur; plan bu sayıyı tutturamadı.',
+      dnt_konu_secenek: 'Konu odaklı videoda seçenek olmaz ama plan seçenek ekledi.', dnt_madde_sayisi: 'Plandaki madde sayısı bu anlatım için az ya da fazlaydı.',
       dnt_madde_baslik: 'Bazı maddelerin ekranda başlığı yoktu.', dnt_kanit: 'Planda birden fazla sayı sahnesi vardı; bu biçimde en çok bir tane olur.',
       dnt_oyun: 'Videonun açılışı bir seçim oyunu gibi yazılmıştı; konu odaklı videoda konu doğrudan anlatılır.',
       dnt_uydurma_oran: 'Planda kaynağını gösteremediğimiz bir oran vardı; kaynaksız oranı videoya koymuyoruz.',
@@ -313,9 +331,18 @@
       dnt_baslik_uzun: 'Başlık bir bakışta okunamayacak kadar uzundu; en çok 9 kelime ve 60 karakter olmalı.',
       dnt_deger_uzun: 'Madde ya da cevap metinlerinden biri ekranda okunamayacak kadar uzundu; en çok 60 karakter olmalı.',
       dnt_konu_kopuk: 'Plan yazdığın konudan uzaklaştı; istemindeki anahtar kelimeler videoda yeterince geçmedi.',
+      dnt_baslik_vaat: 'Başlık ya da açılış, istediğin videonun tamamını değil yalnız bir parçasını söylüyordu.',
+      dnt_yapi_istek: 'Plan istediğin anlatımı izlemedi; başka bir kurguyla yazılmıştı.',
+      dnt_an_sayisi: 'Anlatılan an sayısı videonun süresine uymadı.', dnt_an_saat: 'Bazı anlarda saat yazmıyordu.',
+      dnt_an_saat_sira: 'Saatler sırayla ilerlemiyordu.', dnt_an_kapsam: 'Anlar günün yalnız kısa bir dilimini gösterdi; gün akışı en az 6 saati kapsamalı.',
+      dnt_an_karakter: 'Ana karakter anların çoğunda görünmüyordu.', dnt_an_once_sonra: 'Önce ve sonra bölümleri eksikti ya da sırası karışıktı.',
+      dnt_yapi_rol: 'Bazı sahnelerde başlık, saat ya da kısa açıklama gibi gereken bir yazı eksikti.',
+      dnt_yapi_sayac: 'Bu anlatımda sayı sahnesi olmaz ama plan bir sayı sahnesi ekledi.',
       dntBaslikMetin: 'Video planının metni kalite kurallarına uymadı', dntMetinEk: 'Ücretsiz yeniden denemede plan bu kurallara göre yeniden yazılır.',
       dntFormMetin: 'İstemini netleştirip yeniden başlatabilirsin', dntFormMetinAcik: 'Konuyu ve kimin için olduğunu tek cümlede yazarsan plan konudan kopmaz.',
       dntFormKalite: 'Formdan yeniden başlatabilirsin', dntFormKaliteMetin: 'Sorun istemde değil, planın metnindeydi; yeni planda başlık ve metinler bu kurallara göre yazılır.',
+      dntBaslikYapi: 'Video planı istediğin anlatıma tam uymadı', dntYapiEk: 'Ücretsiz yeniden denemede plan aynı anlatımla, bu kurallara göre yeniden yazılır.',
+      dntFormYapiMetin: 'İstemin yerinde. İstediğin anlatımı (saat saat, önce ve sonra gibi) istemde açıkça yazarsan plan ona göre kurulur.',
       aKaynak: 'Kaynaklar', kaynakYeni: ' (yeni sekmede açılır)', kaynakAd: 'Kaynak {n}',
       yzEtiket: 'Videoya “Yapay zekâ verisidir” notu ekle', yzYardim: 'Not, kapanış sahnesinde küçük yazıyla görünür.', yzNot: 'Yapay zekâ verisidir',
       yzAcildi: 'Not eklendi; önizleme kapanış sahnesini gösteriyor.', yzAcildiSonra: 'Not eklendi; kapanış sahnesinde görünecek.', yzKapandi: 'Not kaldırıldı.', yzDegisti: 'Not değişti; video yeniden hazırlanacak.',
@@ -393,6 +420,14 @@
       niyetOneri: 'Our suggestion: {b} · {n}; final pick in the plan.', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
       n_konu: 'your prompt reads like a topic to explain', n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
       n_ilk_ne_gordun: 'your prompt sounds like a perception test', n_test: 'your prompt saves the answer for the next video',
+      ny_liste: 'your prompt reads like a list', ny_adim: 'your prompt reads like a step-by-step guide', ny_karsilastirma: 'your prompt reads like a comparison',
+      ny_mit_gercek: 'your prompt takes on common beliefs', ny_gun_akisi: 'your prompt describes a day in someone’s life', ny_perde_arkasi: 'your prompt reads like a behind-the-scenes look',
+      ny_hikaye: 'your prompt reads like a story', ny_once_sonra: 'your prompt reads like a before and after', ny_pov: 'your prompt is told through someone’s eyes',
+      ya_liste: 'List', ya_adim: 'Step by step', ya_karsilastirma: 'Comparison', ya_mit_gercek: 'Myth vs. fact', ya_gun_akisi: 'Day in the life',
+      ya_perde_arkasi: 'Behind the scenes', ya_hikaye: 'Story', ya_once_sonra: 'Before and after', ya_pov: 'POV',
+      yy_liste: '3–6 short points', yy_adim: '3–6 steps in order', yy_karsilastirma: 'a point-by-point comparison', yy_mit_gercek: '2–5 common beliefs and the truth',
+      yy_gun_akisi: 'timed moments from morning to evening', yy_perde_arkasi: 'behind-the-scenes moments in stages', yy_hikaye: 'a story with a turn and an outcome',
+      yy_once_sonra: 'the before and the after, in order', yy_pov: 'moments seen through one person’s eyes',
       gec_konu: 'Switch to Topic-led', gec_ikili_sec: 'Switch to Pick one', gec_sohbet: 'Switch to Chat', gec_burc_izgara: 'Switch to Zodiac grid', gec_ilk_ne_gordun: 'Switch to What did you see first', gec_test: 'Switch to Candle pick quiz',
       disiBaslik: 'This sounds like a promo for your own product or brand; AI Video does that better.', avAc: 'Open in AI Video', yineDe: 'Use Viral Pro anyway',
       avTasindi: 'Your prompt is now in AI Video.', avKisaldi: 'Your prompt was shortened to AI Video’s {n}-character limit; check the ending.',
@@ -401,7 +436,8 @@
       notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
       notHakYok: 'It doesn’t use your AI Video credits.',
       notGunluk: 'You can start up to {n} Pro videos a day.', notSinirsiz: 'You have no daily Pro video limit (Unlimited · admin).', notTur: 'The video is revised in up to {n} review rounds.',
-      y_konu: 'Gets straight to the topic: a strong hook, 3–6 short points, a follow call at the end.',
+      y_konu: 'Gets to the point: a strong hook, a flow that fits your prompt, a follow call at the end.',
+      y_konu_yapi: 'Gets to the point: a strong hook, {x}, a follow call at the end.',
       y_ikili_sec: 'Viewers pick one from a grid; the answers follow.',
       y_sohbet: 'A chat screen with message bubbles.',
       y_burc_izgara: '12 characters in one grid, then a reaction from each.',
@@ -461,7 +497,7 @@
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
       dnt_yasak: 'The text used one of your brand voice’s banned words. It’s checked again when you retry.',
-      dnt_konu_secenek: 'Topic-led videos have no choices, but the plan added some.', dnt_madde_sayisi: 'Topic-led videos have 3 to 6 points; the plan didn’t hit that number.',
+      dnt_konu_secenek: 'Topic-led videos have no choices, but the plan added some.', dnt_madde_sayisi: 'The plan had too few or too many points for this kind of video.',
       dnt_madde_baslik: 'Some points had no on-screen heading.', dnt_kanit: 'The plan had more than one number scene; this format allows one.',
       dnt_oyun: 'The opening read like a pick-one game; topic-led videos get straight to the topic.',
       dnt_uydurma_oran: 'The plan had a percentage we couldn’t back with a source; we don’t put unsourced figures in a video.',
@@ -475,9 +511,18 @@
       dnt_baslik_uzun: 'The title was too long to read at a glance; it should be 9 words and 60 characters at most.',
       dnt_deger_uzun: 'One of the point or answer texts was too long to read on screen; it should be 60 characters at most.',
       dnt_konu_kopuk: 'The plan drifted from your topic; the key words from your prompt barely appeared in the video.',
+      dnt_baslik_vaat: 'The title or opening promised only one part of the video you asked for, not the whole thing.',
+      dnt_yapi_istek: 'The plan didn’t follow the kind of story you asked for; it used a different structure.',
+      dnt_an_sayisi: 'The number of moments didn’t fit the video length.', dnt_an_saat: 'Some moments had no time on them.',
+      dnt_an_saat_sira: 'The times didn’t move forward in order.', dnt_an_kapsam: 'The moments covered only a short part of the day; a day in the life should span at least 6 hours.',
+      dnt_an_karakter: 'The main character was missing from most of the moments.', dnt_an_once_sonra: 'The before and after parts were missing or out of order.',
+      dnt_yapi_rol: 'Some scenes were missing a text they need, like a title, a time or a short line.',
+      dnt_yapi_sayac: 'This kind of story has no number scene, but the plan added one.',
       dntBaslikMetin: 'The video plan’s text didn’t meet our quality rules', dntMetinEk: 'On the free retry, the plan is rewritten to follow these rules.',
       dntFormMetin: 'Make your prompt clearer and start again', dntFormMetinAcik: 'Say the topic and who it’s for in one sentence, and the plan stays on topic.',
       dntFormKalite: 'You can start again from the form', dntFormKaliteMetin: 'The issue was in the plan’s text, not your prompt; the new plan writes the title and texts to these rules.',
+      dntBaslikYapi: 'The video plan didn’t fully follow the story you asked for', dntYapiEk: 'On the free retry, the plan is rewritten in the same structure, following these rules.',
+      dntFormYapiMetin: 'Your prompt is still here. Spell out the structure you want (hour by hour, before and after) and the plan follows it.',
       aKaynak: 'Sources', kaynakYeni: ' (opens in a new tab)', kaynakAd: 'Source {n}',
       yzEtiket: 'Add an “AI-generated data” note to the video', yzYardim: 'The note appears in small type on the closing scene.', yzNot: 'AI-generated data',
       yzAcildi: 'Note added; the preview shows the closing scene.', yzAcildiSonra: 'Note added; it’ll show on the closing scene.', yzKapandi: 'Note removed.', yzDegisti: 'The note changed; the video will be prepared again.',
@@ -558,7 +603,10 @@
     konu_secenek: 'dnt_konu_secenek', madde_sayisi: 'dnt_madde_sayisi', madde_baslik: 'dnt_madde_baslik', kanit_cok: 'dnt_kanit', oyun_kalibi: 'dnt_oyun',   // vpux31a: konu biçimi
     uydurma_oran: 'dnt_uydurma_oran', uydurma_rakam: 'dnt_uydurma_rakam',   // vpux32c/32d: kaynaksız oran / rakam (D1)
     kanca_giris: 'dnt_kanca_giris', kanca_yem: 'dnt_kanca_yem', baslik_uzun: 'dnt_baslik_uzun', deger_uzun: 'dnt_deger_uzun',
-    konu_kopuk: 'dnt_konu_kopuk' };   // vpux39: kanca ve metin kalite kuralları (yalnız yeni işler; sunucu PRO_KALITE_KOD)
+    konu_kopuk: 'dnt_konu_kopuk',   // vpux39: kanca ve metin kalite kuralları (yalnız yeni işler; sunucu PRO_KALITE_KOD)
+    /* vpux42: anlatı yapısı kuralları (sunucu vpux41 YAPI_KURAL, yapi_istek_disi, baslik_vaat; yalnız kural 3 işleri) */
+    baslik_vaat: 'dnt_baslik_vaat', yapi_istek_disi: 'dnt_yapi_istek', an_sayisi: 'dnt_an_sayisi', an_saat: 'dnt_an_saat', an_saat_sira: 'dnt_an_saat_sira',
+    an_kapsam: 'dnt_an_kapsam', an_karakter: 'dnt_an_karakter', an_once_sonra: 'dnt_an_once_sonra', yapi_rol: 'dnt_yapi_rol', yapi_sayac: 'dnt_yapi_sayac' };
   const DENETIM_GOSTER = 2;
   /* vpux32d: iki rakam kodu birlikteyse birbirine çok benzeyen iki cümle yerine tek birleşik cümle (ilkinin yerinde) */
   const RAKAM_KOD = ['uydurma_oran', 'uydurma_rakam'];
@@ -577,10 +625,18 @@
      rakam kuralı yine çalışır), ikinci yol "Forma dön" ("Biçimi değiştir" değil) */
   const yalnizRakamMi = kodlar => Array.isArray(kodlar) && kodlar.length > 0 && kodlar.every(k => RAKAM_KOD.indexOf(k) >= 0);
   /* vpux39: plan yalnız metin kalitesine (kanca, başlık/cevap uzunluğu, konu kopukluğu; yanında kaynaksız rakam da olabilir) takıldıysa sorun
-     biçimde değil: başlık metni söyler, hak varken ek satır ücretsiz denemenin ne yapacağını söyler, ikinci düğme "Forma dön" (odak istemde) */
-  const KALITE_KOD = ['kanca_giris', 'kanca_yem', 'baslik_uzun', 'deger_uzun', 'konu_kopuk'];
+     biçimde değil: başlık metni söyler, hak varken ek satır ücretsiz denemenin ne yapacağını söyler, ikinci düğme "Forma dön" (odak istemde).
+     vpux42: başlık sadakati (baslik_vaat) da metin kalitesidir (sunucu başlığı gizlemez: BASLIK_GIZLEMEZ = PRO_KALITE_KOD + PRO_ISTEK_KOD; parite testi) */
+  const KALITE_KOD = ['kanca_giris', 'kanca_yem', 'baslik_uzun', 'deger_uzun', 'konu_kopuk', 'baslik_vaat'];
   const yalnizMetinMi = kodlar => Array.isArray(kodlar) && kodlar.some(k => KALITE_KOD.indexOf(k) >= 0) &&
     kodlar.every(k => KALITE_KOD.indexOf(k) >= 0 || RAKAM_KOD.indexOf(k) >= 0);
+  /* vpux42 inceleme 2: plan yalnız anlatı yapısının kurallarına (sunucu vpux41: an sayısı/saati/sırası/kapsamı/karakteri, öncesi-sonrası,
+     yapı rolleri, sayı sahnesi, istenen yapıdan sapma; yanında metin kalitesi ya da kaynaksız rakam olabilir) takıldıysa biçimi değiştirmek
+     çözmez (Otomatik yine aynı yapıya daralır): başlık istediği anlatımı söyler, hak varken ek satır ücretsiz denemenin aynı anlatımla
+     yeniden yazacağını söyler, ikinci düğme "Forma dön" (odak istemde; form anlatımı istemde açık yazma ipucu verir). */
+  const YAPI_KOD = ['an_sayisi', 'an_saat', 'an_saat_sira', 'an_kapsam', 'an_karakter', 'an_once_sonra', 'yapi_rol', 'yapi_sayac', 'yapi_istek_disi'];
+  const yalnizYapiMi = kodlar => Array.isArray(kodlar) && kodlar.some(k => YAPI_KOD.indexOf(k) >= 0) &&
+    kodlar.every(k => YAPI_KOD.indexOf(k) >= 0 || KALITE_KOD.indexOf(k) >= 0 || RAKAM_KOD.indexOf(k) >= 0);
   const denetimMi = r => !!r && r.durum === 'taslak' && r.taslak_neden === 'denetim';
   /* vpux32d (YOL §6 D1): sonuç Ayrıntılar'ındaki "Kaynaklar". proje.kaynaklar [{ metin, sayi, kaynak_url, kaynak_ad }] sunucunun alanı
      (aivideo-pro-olgu.js kaynakKur). Gösterilen: yalnız https bağlantısı (kimlik bilgisiz, ≤ 2048), ad kaynak_ad (boşsa "Kaynak n"); URL
@@ -640,7 +696,8 @@
     const K = p && Array.isArray(p.kaynaklar) ? p.kaynaklar.filter(x => x && typeof x === 'object').slice(0, KAYNAK_MAX) : [];
     if (!K.length) return [];
     const S = Array.isArray(p.sahneler) ? p.sahneler.filter(x => x && typeof x === 'object').slice(0, 24) : [];
-    const ust = Math.max(1, S.filter((x, i) => x.duzen === 'madde' && i > 0 && i < S.length - 1).length);
+    /* vpux42: sıra bağlamındaki 1…n'in üst sınırı değer sahnesi sayısı (madde ya da an; sunucu proSahneVeri adet ile aynı) */
+    const ust = Math.max(1, S.filter((x, i) => (x.duzen === 'madde' || x.duzen === 'an') && i > 0 && i < S.length - 1).length);
     const metin = [p.baslik, p.kapanis];
     (Array.isArray(p.secenekler) ? p.secenekler : []).forEach(x => { if (x && typeof x === 'object') metin.push(x.etiket); });
     S.forEach(x => (Array.isArray(x.metinler) ? x.metinler.slice(0, 16) : []).forEach(m => { if (m && typeof m === 'object') metin.push(m.metin); }));
@@ -744,7 +801,11 @@
      sunucu) null: kart kurulmaz, iskelet kalır.
      vpux33 (YOL vpux3 vpux33-3): yorum (sürücünün yorum(proje) süzgecinden: { kanca, kitle, aci } | null) karta taşınır — yönetmenin istemi
      nasıl yorumladığı görünür ama soru sorulmaz, düzenlenemez. Yorum yoksa (eski proje, eski sürücü) alanlar boş. */
-  const PLAN_SATIR = 6, PLAN_HARF = 60, PLAN_ROL = ['baslik', 'cevap', 'balon', 'gelen', 'giden', 'secenek', 'alt', 'cta'];
+  /* vpux42: anlatı yapıları (sunucu PRO_YAPI, vpux41; parite testi). Rol "ust" küçük üst etikettir (saat, Önce/Sonra, ölçüt adı): satırın
+     önünde "07:30 · …" olarak durur; yalnız o varsa tek başına. Kartın metasında biçimin yanında yapının adı ("Konu odaklı · Gün akışı"). */
+  const YAPI = Object.freeze(['liste', 'gun_akisi', 'hikaye', 'once_sonra', 'adim', 'karsilastirma', 'mit_gercek', 'pov', 'perde_arkasi']);
+  const yapiSuz = v => (typeof v === 'string' && YAPI.indexOf(v) >= 0 ? v : '');
+  const PLAN_SATIR = 6, PLAN_HARF = 60, PLAN_ROL = ['baslik', 'cevap', 'balon', 'gelen', 'giden', 'secenek', 'alt', 'cta', 'ust'];
   function planOzeti(proje, yorum) {
     const p = proje && typeof proje === 'object' ? proje : null;
     const L = p && Array.isArray(p.sahneler) ? p.sahneler.filter(x => x && typeof x === 'object') : [];
@@ -753,12 +814,13 @@
     const satir = s => {
       const m = (Array.isArray(s.metinler) ? s.metinler : []).filter(x => x && typeof x.metin === 'string' && x.metin.trim());
       const x = PLAN_ROL.map(r => m.find(y => y.rol === r)).find(Boolean) || m.find(y => y.rol !== 'not');
-      return x ? kis(x.metin) : '';
+      const u = x && x.rol !== 'ust' ? m.find(y => y.rol === 'ust') : null;
+      return x ? kis((u ? u.metin.trim() + ' · ' : '') + x.metin) : '';
     };
     const ms = Number(p.sure_ms) > 0 ? Number(p.sure_ms) : L.reduce((t, x) => t + (Number(x.sure_ms) > 0 ? Number(x.sure_ms) : 0), 0);
     return {
       baslik: typeof p.baslik === 'string' ? p.baslik.trim() : '', bicim: typeof p.bicim === 'string' ? p.bicim : '',
-      n: L.length, sn: Math.round(ms / 1000), satirlar: L.slice(0, PLAN_SATIR).map(satir), daha: Math.max(0, L.length - PLAN_SATIR),
+      yapi: p.bicim === 'konu' ? yapiSuz(p.yapi) : '', n: L.length, sn: Math.round(ms / 1000), satirlar: L.slice(0, PLAN_SATIR).map(satir), daha: Math.max(0, L.length - PLAN_SATIR),
       kanca: yorum && typeof yorum.kanca === 'string' ? yorum.kanca : '', kitle: yorum && typeof yorum.kitle === 'string' ? yorum.kitle : '',
       aci: yorum && typeof yorum.aci === 'string' ? yorum.aci : '',
     };
@@ -1196,14 +1258,21 @@
       by.id = kimlik('by'); bsm.setAttribute('aria-describedby', by.id);
       const ad = 'avp-bicim-' + (++uid), radyolar = [];
       let otoOneri = '';   // vpux27 (N1.3): Otomatik'te süzgecin hazır biçim önerisi (yardım satırında y_oto'nun yerine)
+      /* vpux42: istemden okunan anlatı yapısı (SmcAvPro.yapiIpucu, sunucu yapiIsaret paritesi; karar sunucuda). Konu odaklı'nın yardımı yapıya
+         uyan sözü söyler ("güçlü bir kanca, sabahtan akşama saat saat anlar, …"); yapı yoksa yapıdan bağımsız y_konu */
+      let yapiIp = '', kyKonu = null;
+      const yKonu = () => (yapiIp ? f(M.y_konu_yapi, { x: M['yy_' + yapiIp] }) : M.y_konu);
+      const yardim = b => (b === OTO ? M.y_oto : b === 'konu' ? yKonu() : M['y_' + b] || '');
       const ozetYaz = () => {
         boz.textContent = bAd(bSec);
         if (bSec !== OTO && betaMi(bSec, B, P)) boz.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
-        by.textContent = bSec === OTO ? otoOneri || M.y_oto : M['y_' + bSec] || ''; by.hidden = !by.textContent.trim();
+        by.textContent = bSec === OTO ? otoOneri || M.y_oto : yardim(bSec); by.hidden = !by.textContent.trim();
+        if (kyKonu) kyKonu.textContent = yKonu();
       };
       const kartKur = (kap, b) => {
         const k = el('label', 'avp-secenek'), i = el('input'), ka = el('span', 'avp-secenek-ad', b === OTO ? M.bicimOto : bAd(b));
-        const ky = el('span', 'avp-secenek-yardim', b === OTO ? M.y_oto : M['y_' + b] || ''), ks = el('span', 'avp-secenek-sure', sureYaz(izinliSure(b, sureler, P)));
+        const ky = el('span', 'avp-secenek-yardim', yardim(b)), ks = el('span', 'avp-secenek-sure', sureYaz(izinliSure(b, sureler, P)));
+        if (b === 'konu' && secilebilir(b)) kyKonu = ky;
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); i.checked = b === varsay;
         ka.id = kimlik('ka'); ky.id = kimlik('ky'); ks.id = kimlik('ks');
         i.setAttribute('aria-labelledby', ka.id); i.setAttribute('aria-describedby', ky.id + (ks.textContent ? ' ' + ks.id : ''));
@@ -1320,6 +1389,16 @@
         if (G.niyetT) { clearTimeout(G.niyetT); G.niyetT = null; }
         let ip = null;
         try { ip = typeof P.niyetIpucu === 'function' ? P.niyetIpucu(ta.value) : null; } catch (e) { ip = null; }
+        /* vpux42: anlatı yapısı (sunucu yapiIsaret ile birebir). "an" yapısında (gün akışı, perde arkası, hikâye, öncesi-sonrası; POV ve
+           madde yapıları değil) sunucu Otomatik'te listeyi konuya daraltır (otoYapiDaralt). İnceleme 1: daraltma koşulu sunucuyla aynı
+           (SmcAvPro.otoYapiKonu: güçlü oyun işareti yoksa; sohbet işareti güçlü ya da zayıf olsa da) → Otomatik'te ve elle seçilmiş Konu
+           odaklı'da öneri Konu odaklı (Sohbet önerilmez, "Sohbet'e geç" açılmaz). Başka bir biçim elle seçiliyken yalnız istemde biçim işareti
+           yoksa Konu odaklı önerilir (kişi bilerek Sohbet seçtiyse yazışma istemi ona bırakılır). Biçim dışı kutusu bundan etkilenmez. */
+        let yp = null, anK = '';
+        try { yp = typeof P.yapiIpucu === 'function' ? P.yapiIpucu(ta.value) : null; } catch (e) { yp = null; }
+        yapiIp = yp && yapiSuz(yp.yapi) && M['yy_' + yp.yapi] ? yp.yapi : '';
+        try { anK = yapiIp && typeof P.otoYapiKonu === 'function' ? P.otoYapiKonu(ta.value, bicimVar ? bicimler.filter(x => !betaMi(x, B, P)) : null) : ''; } catch (e) { anK = ''; }
+        if (anK && !(ip && ip.bicim_disi === true) && (!ip || bSec === OTO || bSec === 'konu')) ip = { bicim: 'konu', neden: 'konu', guclu: false, celiski: false };
         if (!ta.value.trim()) disiKapali = false;
         const b = ip && ip.bicim && bicimVar && bicimler.indexOf(ip.bicim) >= 0 && ip.bicim !== pasifB ? ip.bicim : '';   // vpux29: önceki biçim önerilmez
         /* vpux33: "kesin" öneri = konu (sunucu güçlü işaret yokken ve çelişkide konuyu başa alır) ya da çelişkisiz güçlü oyun işareti (sunucu
@@ -1329,15 +1408,16 @@
         const kesin = !!b && (b === 'konu' || (ip.guclu !== false && ip.celiski !== true));
         let tur = '';
         otoOneri = '';
-        if (b && bSec === OTO) { if (kesin && !betaMi(b, B, P)) otoOneri = f(M.niyetOneri, { b: bAd(b), n: M['n_' + b] }); else if (kesin) tur = 'gec'; }
+        const nd = b === 'konu' && yapiIp ? M['ny_' + yapiIp] : M['n_' + b];   // vpux42: yapı biliniyorsa neden ondan ("istemin bir günün akışını anlatıyor")
+        if (b && bSec === OTO) { if (kesin && !betaMi(b, B, P)) otoOneri = f(M.niyetOneri, { b: bAd(b), n: nd }); else if (kesin) tur = 'gec'; }
         else if (b && bSec !== b && (kesin || bSec !== 'konu')) tur = 'gec';
         else if (!b && ip && ip.bicim_disi === true && !disiKapali) tur = 'disi';
         if (bicimVar) ozetYaz();
-        const anah = tur === 'gec' ? 'gec:' + b : tur;
+        const anah = tur === 'gec' ? 'gec:' + b + ':' + (b === 'konu' ? yapiIp : '') : tur;
         if (anah === niyetAnah) return '';
         niyetAnah = anah; nk.textContent = ''; nk.hidden = !tur;
         if (!tur) return '';
-        const baslik = tur === 'gec' ? f(M.niyetGec, { n: ilkBuyuk(M['n_' + b]), b: bAd(b) }) : M.disiBaslik;
+        const baslik = tur === 'gec' ? f(M.niyetGec, { n: ilkBuyuk(nd), b: bAd(b) }) : M.disiBaslik;
         nk.appendChild(tur === 'gec' ? niyetKutu(baslik, [{ x: M['gec_' + b], sinif: 'btn-cizgi', fn: () => bicimeGec(b) }])
           : niyetKutu(baslik, [{ x: M.avAc, sinif: 'btn-cizgi', fn: avAc }, { x: M.yineDe, sinif: 'btn-metin', fn: yineDe }]));
         return baslik;
@@ -1695,7 +1775,8 @@
       const h = el('h3', 'avp-plan-ad', o.baslik || M.a_plan), mt = el('p', 'avp-plan-meta'), bc = el('span', 'avp-plan-bicim'), sy = el('span', 'avp-plan-say');
       if (v.devam) kosuDevam = true;
       const oto = kosuOto && !kosuDevam;
-      bc.textContent = bicimAdi(o.bicim) + (oto ? ' ' + M.planOto : '');
+      const ya = o.yapi && M['ya_' + o.yapi] ? M['ya_' + o.yapi] : '';   // vpux42: "Konu odaklı · Gün akışı"
+      bc.textContent = bicimAdi(o.bicim) + (ya ? ' · ' + ya : '') + (oto ? ' ' + M.planOto : '');
       if (o.bicim && betaMi(o.bicim, B, P)) bc.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
       if (o.bicim) mt.appendChild(bc);   // sunucu biçimi her zaman yazar (enum); eski/eksik veride boş ad ve fazladan ayraç yok
       sy.appendChild(el('span', null, f(M.planSahne, { n: o.n })));
@@ -1726,13 +1807,13 @@
         const pd = dugme(M.planDegistir, 'btn-cizgi avp-plan-degistir', () => iptalSor(no, pd, arka => planiDegistir(eski, arka), 'plan'));
         k.appendChild(pd);
       }
-      G.planBicim = o.bicim;
+      G.planBicim = o.bicim; G.planYapi = o.yapi;   // vpux42: an yapılarında aşama cümlesi anlardan söz eder
       if (Number(v.hazir) > G.sahneBitti) G.sahneBitti = Number(v.hazir);
       planIsaretle();
       planSigdir();
       /* yazı büyütme / genişlik değişince yeniden sığdır; yalnız ölçüsü satırlardan bağımsız öğeler izlenir (kart sabit, başlık, meta): döngü yok */
       if (typeof w.ResizeObserver === 'function') { G.planRO = new w.ResizeObserver(() => planSigdir()); [k, h, mt].forEach(x => G.planRO.observe(x)); }
-      if (!v.devam) { duyur(f(M.planHazir, { b: bicimAdi(o.bicim), n: o.n }) + (o.baslik ? ' ' + o.baslik : '')); G.planSus = true; }
+      if (!v.devam) { duyur(f(M.planHazir, { b: bicimAdi(o.bicim) + (ya ? ' · ' + ya : ''), n: o.n }) + (o.baslik ? ' ' + o.baslik : '')); G.planSus = true; }
     }
     /* inceleme 2/4: "+n sahne daha" görünen satır sayısından (tekil EN "+1 more scene"); kalan yoksa gizli */
     function dahaYaz(gor) {
@@ -1808,7 +1889,7 @@
     function mesajYaz(v) {
       if (ASAMA_NO[v.adim] == null) { G.mesaj.textContent = v.metin; G.mesajAdim = null; return; }
       const t = S.MESAJ && S.MESAJ[EN ? 'en' : 'tr'];
-      const l = typeof S.mesajListe === 'function' ? S.mesajListe(v.adim, G.planBicim, EN) : t && t[v.adim];   // vpux28 N2.3: sahne aşamasında planın biçimine göre
+      const l = typeof S.mesajListe === 'function' ? S.mesajListe(v.adim, G.planBicim, EN, G.planYapi) : t && t[v.adim];   // vpux28 N2.3: sahne aşamasında planın biçimine göre
       const m = G.mesajlar[v.adim] || (Array.isArray(l) && l[0]) || '';
       G.mesaj.textContent = m; G.mesajAdim = m ? v.adim : null;
     }
@@ -2220,12 +2301,19 @@
         form({ tur: 'bilgi', baslik: konuKopuk ? M.dntFormMetin : M.dntFormKalite, metin: konuKopuk ? M.dntFormMetinAcik : M.dntFormKaliteMetin },
           { odakIstem: true }); odakla();
       };
+      const yalnizYapi = !yalnizMetin && yalnizYapiMi(kodlar);
+      const yapiyaDon = () => {
+        surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
+        form({ tur: 'bilgi', baslik: M.dntFormKalite, metin: M.dntFormYapiMetin }, { odakIstem: true }); odakla();
+      };
       const ey = [];
       if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(kaynakli(() => surucu.tekrar(r.is_id), r)), birincil: true });
-      ey.push({ x: yalnizMarka || yalnizRakam || yalnizMetin ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana',
-        fn: yalnizMarka ? markayaDon : yalnizRakam ? rakamaDon : yalnizMetin ? metneDon : degistir, birincil: !hak });
-      const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? (yalnizRakam ? M.dntRakamEk : yalnizMetin ? M.dntMetinEk : '') : M.hakYok;
-      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : yalnizRakam ? M.dntBaslikRakam : yalnizMetin ? M.dntBaslikMetin : M.dntBaslik,
+      ey.push({ x: yalnizMarka || yalnizRakam || yalnizMetin || yalnizYapi ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana',
+        fn: yalnizMarka ? markayaDon : yalnizRakam ? rakamaDon : yalnizMetin ? metneDon : yalnizYapi ? yapiyaDon : degistir, birincil: !hak });
+      const liste = denetimMetinleri(r.denetim_kodlari, M);
+      const ek = hak ? (yalnizRakam ? M.dntRakamEk : yalnizMetin ? M.dntMetinEk : yalnizYapi ? M.dntYapiEk : '') : M.hakYok;
+      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : yalnizRakam ? M.dntBaslikRakam : yalnizMetin ? M.dntBaslikMetin
+        : yalnizYapi ? M.dntBaslikYapi : M.dntBaslik,
         liste, ek, kodGor: true }, 'denetim', ey, true);
       k.className += ' avp-dnt';
       if (PJ && projeIs.has(r)) govde.appendChild(dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster()));   // vpux214: Projeler'den açıldı
@@ -2427,7 +2515,8 @@
       satir(M.aGeriTur, !ara && Number(r.geri_tur) > 0 ? f(M.geriTurNot, { n: r.geri_tur }) : '');
       satir(M.aYedek, yedekSay || '');
       satir(M.aMetin, r.metin_duzen ? M.aMetinDuzen : '');
-      satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
+      const ya = bc === 'konu' && r.proje ? M['ya_' + yapiSuz(r.proje.yapi)] || '' : '';   // vpux42: "Konu odaklı · Gün akışı"
+      satir(M.aBicim, bc ? (M['b_' + bc] || bc) + (ya ? ' · ' + ya : '') : '');
       const yo = yorumAl(r.proje);   // vpux33: atanan kanca (Ayrıntılar'da yalnız kanca; kitle ve açı plan kartında)
       satir(M.aKanca, yo && yo.kanca ? M['k_' + yo.kanca] || '' : '');
       satir(M.aSahne, L.length || '');
@@ -3423,5 +3512,5 @@
 
   return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS,
-    yalnizRakamMi, yalnizMetinMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, kur });
+    yalnizRakamMi, yalnizMetinMi, yalnizYapiMi, YAPI_KOD, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, KALITE_KOD, YAPI, kur });
 });

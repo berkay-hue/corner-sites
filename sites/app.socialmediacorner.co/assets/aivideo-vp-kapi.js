@@ -178,10 +178,17 @@
   vpux40 (p84→p86; Berkay 26.12 "sağ taraf bomboş"; inceleme sonrası bir kez daha artırıldı): VC p56→p58 (geniş ekranda gövde ana alanı doldurur: form iki sütun, sonuç üç bölge,
   bekleme ekranında geniş plan kartı). Sekme paneli odak halkası: panel (tabindex=0) yalnız Tab / Shift+Tab ile gelinince APG halkasını
   gösterir; panelin boş yerine tıklanınca ya da programla odak verilince data-odak-sessiz (aivideo.css) — ardından ok/boşluk tuşuyla
-  kaydırınca Chrome'un açtığı büyük mavi çerçeve çıkmaz. */
+  kaydırınca Chrome'un açtığı büyük mavi çerçeve çıkmaz.
+  vpux42 (p86→p87; sunucu vpux41 anlatı yapıları): VA p71→p72 (yeni denetim kodları insan diliyle, baslik_vaat metin kalitesi, plan kartı ve
+  Ayrıntılar'da yapı adı, "07:30 · …" satırları, Konu odaklı yardımı yapıya göre, yapı önerisi), V p42→p43 (yedek kodda konu × an dalı, an
+  yapılarında aşama cümlesi), VK p12→p13 (yapiIpucu, sunucu yapiIsaret paritesi; yönetim sayfası aynı ?v), VD p8→p9 (Metni düzelt'te
+  "An n" ve "Saat ya da etiket").
+  vpux42 inceleme (p87→p88): VA p72→p73 (an yapısında sohbet işareti Otomatik'te Konu odaklı önerir — sunucu otoYapiDaralt paritesi;
+  yalnız yapı kodlarında "Forma dön" + anlatım ipucu; POV adı "Karakterin gözünden"), VK p13→p14 (otoYapiKonu; AN_YAPI → DARALT_YAPI),
+  V p43→p44 (an yedek çiziminde alt yazı başlığın son satırının altından), VD p9→p10 (yeniden sürüm). */
 (function (w, d) {
   'use strict';
-  var V = 'p42', VC = 'p58', VA = 'p71', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p44', VC = 'p58', VA = 'p73', VK = 'p14', VJ = 'p8', VD = 'p10', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

@@ -72,7 +72,11 @@
    kendisinin yazdığı canlı koşuda (kuyruk yok) olay yok: bekleme ekranı turlarda da bugünkü gibi. 'elestiri' olayı { kuyruk } — turun
    eleştirisi sunucuda kuyrukta mı (kapatma uyarısı: bu tur sunucuda biter, sonraki turlar sekme ister); durum() ara ve elestiriArka taşır.
    durdur(): koşu durur, kayıt kalır (iptal()'den farkı; izlenebilir sonuçtan başka ekrana geçince).
-   Ağ akışı ve gövdeler değişmez. */
+   Ağ akışı ve gövdeler değişmez.
+   vpux42 (?v=p43; sunucu vpux41): yedek kodda konu × an dalı (ykAn: rol "ust" kapsül hap + başlık + alt, sahnenin karakteri kp1
+   y.pro.karakter ile); mesajListe(adim, bicim, en, yapi) an yapılarında (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV) sahne
+   aşamasında MESAJ_AN; D.yapi planın yapısı (planYapi). Ağ akışı ve gövdeler değişmez.
+   vpux42 inceleme (?v=p44): an yedek çiziminde alt yazı başlığın satır sayısına göre konumlanır (tek satırlık başlıkta kopuk boşluk yok). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -338,15 +342,44 @@
     '  yazi(bm, H(no ? 0.34 : 0.2), 64);',
     '  yazi(al("alt"), H(no ? 0.68 : 0.56), 44);',
   ];
+  /* vpux42 (sunucu vpux41 an düzeni): konu biçiminin "an" sahnesi (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV). Üstte rol "ust"
+     (saat ya da Önce/Sonra) vurgu renginde kapsül hap (yazı vurguUstu, yoksa zemin rengi; 44 px, hap 88 px, merkezi H(0.02)+44), altında
+     rol "baslik" ve "alt". Sahnenin ilk karakteri varsa kp1 y.pro.karakter ile alt yarıda (sunucu kadroEsle: k.kim + k.renk; aynı kişi her
+     sahnede aynı figür; kim çizilemezse 0 numaralı figür): başlık 64 px H(0.12)'den; alt yazı 44 px, başlığın son satırının hemen altından
+     (inceleme 3: başlığın satır sayısı yazi() ile aynı sarma kuralıyla sayılır — ortak yazi() değişmez, öteki dalların bayt bütçesi
+     dolu —; alt = başlık + satır (≤ 5) × 1,2 × punto + 28 px; tek satırlık başlıkta kopuk boşluk
+     kalmaz; 5 + 5 satırda ≈ H(0.5)'te biter), figürün başı ≈ H(0.56) → birbirine binmez. Karakter yoksa başlık 72 px H(0.3), alt aynı
+     kuralla (başlık yoksa alt başlığın yerinde).
+     Ölçüler × u, yazı g.w'de sarılır; hap yazısı en çok g.w genişliğinde. Kapsül c.roundRect ile (yoksa dikdörtgen). Kod ≤ 3 KB (test). */
+  const ykAn = () => [
+    '  var us = al("ust"), kr = (p.karakterler || [])[0], kf = kr ? {t: t, renk: kr.renk || undefined, ifade: P.ifadeler.indexOf(kr.ifade) >= 0 ? kr.ifade : "notr"} : 0;',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
+    '  if (kf) kb = P.karakter(c, kr.kim || kr.id, y.w / 2, H(1), g.h * 0.44, kf) || P.karakter(c, 0, y.w / 2, H(1), g.h * 0.44, kf);',
+    '  if (us) {',
+    '    yaz("", 0, 0, 44);',
+    '    var uw = Math.min(g.w, c.measureText(us).width + 72 * u), uh = 88 * u, ux = (y.w - uw) / 2, uy = H(0.02);',
+    '    c.fillStyle = k.vurgu || k.fg || "white"; c.beginPath();',
+    '    if (c.roundRect) c.roundRect(ux, uy, uw, uh, uh / 2); else c.rect(ux, uy, uw, uh);',
+    '    c.fill(); c.fillStyle = k.vurguUstu || k.bg || "black"; c.fillText(us, y.w / 2, uy + uh / 2, uw - 48 * u);',
+    '  }',
+    '  var bo = kb ? 64 : 72, by = H(kb ? 0.12 : 0.3), ws = String(bas).split(" "), cu = "";',
+    '  yaz("", 0, 0, bo); n = bas ? 1 : 0;',
+    '  for (i = 0; i < ws.length; i++) { var dn = cu ? cu + " " + ws[i] : ws[i]; if (c.measureText(dn).width > g.w && cu) { n++; cu = ws[i]; } else cu = dn; }',
+    '  yazi(bas, by, bo);',
+    '  yazi(alt, by + (n ? Math.min(n, 5) * bo * 1.2 + 28 : 0) * u, kb ? 44 : 52);',
+  ];
   const ykOnbellek = new Map();
   /* yedekKod(bicim, duzen, no) → o sahne için kod (aynı girdi aynı dizgi; önbellekli). Deneme biçimi değilse YEDEK_KOD. vpux33: konu × madde
-     kendi dalı (no: madde sırası, 1…; yoksa numarasız); konu'nun öteki düzenleri YEDEK_KOD (bugünkü genel düzen) */
+     kendi dalı (no: madde sırası, 1…; yoksa numarasız); vpux42: konu × an kendi dalı (ykAn; numarasız); konu'nun öteki düzenleri YEDEK_KOD */
   function yedekKod(b, d, no) {
     const has = (o, x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(o, x);
     if (b === 'konu' && d === 'madde') {
       const n = Number.isInteger(no) && no > 0 && no < 100 ? no : 0, an = 'konu|madde|' + n;
       if (!ykOnbellek.has(an)) ykOnbellek.set(an, ykKur(ykMadde(n)));
       return ykOnbellek.get(an);
+    }
+    if (b === 'konu' && d === 'an') {
+      if (!ykOnbellek.has('konu|an')) ykOnbellek.set('konu|an', ykKur(ykAn()));
+      return ykOnbellek.get('konu|an');
     }
     const bc = has(YK_DAL, b) ? b : '', dz = has(YK_GRUP, d) ? d : '';
     const an = bc + '|' + dz;
@@ -507,13 +540,22 @@
       konu: ['Building the hook and the opening frame.', 'Placing each point on its own scene.', 'Placing the ending and the call to follow.'],
     },
   };
-  function mesajListe(adim, bicim, en) {
+  /* vpux42: konu biçiminde "an" düzenli anlatı yapıları (sunucu YAPI_KURAL düzeni an: gün akışı, perde arkası, hikâye, öncesi-sonrası, POV)
+     sahne aşamasında maddeden değil anlardan söz eder (yapi verilmezse ya da madde yapısıysa bugünkü konu cümleleri) */
+  const AN_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra', 'pov']);
+  const MESAJ_AN = {
+    tr: ['Kanca ve açılış karesi kuruluyor.', 'Anlar sırayla kendi sahnelerine yerleşiyor.', 'Kapanış ve takip çağrısı yerleşiyor.'],
+    en: ['Building the hook and the opening frame.', 'Placing each moment on its own scene, in order.', 'Placing the ending and the call to follow.'],
+  };
+  function mesajListe(adim, bicim, en, yapi) {
+    if (adim === 'sahne' && bicim === 'konu' && AN_YAPI.indexOf(yapi) >= 0) return MESAJ_AN[en ? 'en' : 'tr'];
     const b = adim === 'sahne' && typeof bicim === 'string' ? MESAJ_BICIM[en ? 'en' : 'tr'][bicim] : null;
     if (Array.isArray(b) && b.length && Object.prototype.hasOwnProperty.call(MESAJ_BICIM.tr, bicim)) return b;
     const l = MESAJ[en ? 'en' : 'tr'][adim];
     return Array.isArray(l) ? l : [];
   }
   const planBicim = p => (p && typeof p === 'object' && typeof p.bicim === 'string' && KOD_RE.test(p.bicim) ? p.bicim : null);
+  const planYapi = p => (p && typeof p === 'object' && p.bicim === 'konu' && typeof p.yapi === 'string' && KOD_RE.test(p.yapi) ? p.yapi : null);
   function metin(tablo, en, k) { const t = tablo[en ? 'en' : 'tr']; return t[k] || t.genel || ''; }
   function hataMetni(kod, en) { return metin(HATA, en, HATA.tr[kod] ? kod : 'genel'); }
 
@@ -616,7 +658,7 @@
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
       mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false,
-      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0, arka: false, arkaMs: 0, arkaDurgun: false, arkaIz: 0, arkaDon: 0, arkaYok: 0,
+      dntKod: null, bicim: null, yapi: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0, arka: false, arkaMs: 0, arkaDurgun: false, arkaIz: 0, arkaDon: 0, arkaYok: 0,
       ara: false, ilkDurum: null, elestiriArka: false };   // vpux37: ara = 'ara' olayı bu koşuda gitti; ilkDurum = koşunun ilk /pro/is durumu; elestiriArka = turun eleştirisi kuyrukta   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
@@ -631,7 +673,7 @@
     function mesajDene(adim) {
       const t = simdi();
       if (adim === D.mesajAdim && t - D.mesajSon < aralik) return;
-      const liste = mesajListe(adim, D.bicim, en);
+      const liste = mesajListe(adim, D.bicim, en, D.yapi);
       if (!liste.length) return;
       const n = D.mesajSay[adim] || 0;
       D.mesajSay[adim] = n + 1;
@@ -926,7 +968,7 @@
           D.tur = Number(d.tur_no) || 0;
           proje = d.proje;
           L = sahneListe(d.sahneler);
-          if (planBicim(proje)) D.bicim = planBicim(proje);
+          if (planBicim(proje)) { D.bicim = planBicim(proje); D.yapi = planYapi(proje); }
           /* vpux28 (G16): kaldığı yerden sürmede plan kartı kayıtlı projeden kurulur (yönetmen yanıtı bu koşuda yok); biten sahneler işaretli */
           if (!D.planOlay && (d.durum === 'sahne' || d.durum === 'tur')) {
             D.planOlay = true;
@@ -1017,7 +1059,7 @@
         }
       }
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
-      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null; D.bicim = null; D.planOlay = false; D.yonetBekle = 0;
+      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null; D.bicim = null; D.yapi = null; D.planOlay = false; D.yonetBekle = 0;
       D.kuyruk = false; D.kuyrukMs = 0; D.arka = false; D.arkaMs = 0; D.arkaDurgun = false; D.arkaIz = 0; D.arkaDon = 0; D.arkaYok = 0;
       D.ara = false; D.ilkDurum = null; D.elestiriArka = false;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
@@ -1059,7 +1101,7 @@
         depoYaz(r.is_id);
         /* vpux28 (G16): plan kartı. Denetimden geçmeyen projenin metni gösterilmez (Y4): proje null */
         const gecti = !(r.denetim && r.denetim.ok === false);
-        if (gecti && planBicim(r.proje)) D.bicim = planBicim(r.proje);
+        if (gecti && planBicim(r.proje)) { D.bicim = planBicim(r.proje); D.yapi = planYapi(r.proje); }
         D.planOlay = true;
         olay('is', { is_id: r.is_id, proje: gecti ? r.proje : null, devam: false, hazir: 0 });
         return ilerlet(r.is_id);
@@ -1176,6 +1218,6 @@
     });
   }
 
-  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, yedekKod, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
+  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, yedekKod, HATA, ADIM, MESAJ, MESAJ_BICIM, MESAJ_AN, AN_YAPI, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
     sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe, metinDuzen, MARKA_TON, markaOzet, maddeNo, yorum, KANCA_ID, BRIF_MAX });
 });
