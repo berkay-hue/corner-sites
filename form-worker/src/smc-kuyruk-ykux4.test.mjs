@@ -228,7 +228,7 @@ test("1b Kaldır → POST cancel 200 → liste: not başta ve odakta, tek duyuru
     assert.deepEqual(k.istek.filter((x) => x.startsWith("POST")), ["POST /publish/jobs/23/cancel"]);
     assert.equal(k.loc.hash, "#liste", "listeye dönülür");
     const not = k.kok.querySelector("p.bildirim.bildirim-ok");
-    const m = en ? 'Removed from the queue. You can still find its text under "Published and cancelled".' : 'Kuyruktan kaldırıldı. Metnine "Yayınlanan ve iptal edilenler" bölümünden ulaşabilirsin.';
+    const m = en ? "Removed from the queue. You can still find its text under “Published and cancelled”." : "Kuyruktan kaldırıldı. Metnine “Yayınlanan ve iptal edilenler” bölümünden ulaşabilirsin.";
     assert.equal(not.textContent, m);
     assert.equal(k.kok.children.indexOf(not), 1, "sekmelerin hemen altında");
     assert.equal(BELGE.aktif, not, "odak nota");
@@ -237,13 +237,55 @@ test("1b Kaldır → POST cancel 200 → liste: not başta ve odakta, tek duyuru
     const a = k.kok.querySelectorAll('a[href="#is=23"]');
     assert.equal(a.length, 1, "çift kayıt yok");
     assert.ok(a[0].closest("details.kq-bitti"), "Yayınlanan ve iptal edilenler'de");
+    assert.equal(k.kok.querySelector("details.kq-bitti").getAttribute("open"), "", "not o bölümü gösterir: açık çizilir");
     assert.equal(k.kok.querySelector("details.kq-bitti summary").textContent, (en ? "Published and cancelled" : "Yayınlanan ve iptal edilenler") + " (3)");
     assert.equal(a[0].querySelector(".rozet[data-durum]").textContent, en ? "Cancelled" : "İptal edildi");
     assert.equal(k.kok.querySelector(".kq-dikkat").querySelectorAll("a.kq-satir").length, 2, "İlgini bekleyenler 3 → 2");
     assert.equal(k.db.find((x) => x.id === 23).last_error, "dismissed:li_forbidden");
-    // not bir kez: sonraki ayrıntıda yok
+    // not bir kez: sonraki ayrıntıda yok; listeye yeniden gelince bölüm yine kapalı
     await k.git("#is=23");
     assert.equal(k.kok.querySelector("p.bildirim-ok"), null);
+    await k.git("#liste");
+    assert.equal(k.kok.querySelector("details.kq-bitti").getAttribute("open"), null);
+  }
+});
+
+test("1d sayfa eskiyken iş yeniden planlandıysa 'Kaldır' düz iptal olur: 'kaldırıldı' denmez, uyarı ayrıntıda (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const k = kur({ hash: "#is=23", en, iptalDegis: (j) => { j.state = "planlandi"; j.last_error = null; } }); await k.bekle();
+    bul(k.kok, en ? "Remove from queue" : "Kuyruktan kaldır").click(); bul(k.kok, en ? "Remove" : "Kaldır").click(); await k.bekle();
+    assert.equal(k.loc.hash, "#is=23", "ayrıntıda kalınır");
+    const not = k.kok.querySelector("p.bildirim-uyari");
+    assert.equal(not.textContent, en ? "This post had been scheduled again in the meantime; its schedule was cancelled and it will not be published." : "Bu gönderi bu arada yeniden planlanmıştı; planı iptal edildi, yayınlanmayacak.");
+    assert.equal(BELGE.aktif, not);
+    assert.equal(k.kok.querySelector("p.bildirim-ok"), null);
+    assert.doesNotMatch(k.kok.textContent, /Kuyruktan kaldırıldı|Removed from the queue/);
+    assert.equal(k.olay[23][0].note, "cancelled");
+  }
+});
+
+test("1e liste notu boş kuyrukta da odakta ve duyurulur; hata sayfasından sonra eski not başka işe düşmez", async () => {
+  const k = kur({ hash: "#is=23", isler: [is(23, "basarisiz", { last_error: "li_forbidden" })] }); await k.bekle();
+  bul(k.kok, "Kuyruktan kaldır").click(); bul(k.kok, "Kaldır").click();
+  assert.deepEqual(k.istek.filter((x) => x.startsWith("POST")), ["POST /publish/jobs/23/cancel"]);
+  k.db.length = 0; // kaldırılan iş listeden çıkmış gibi: liste boş döner
+  await k.bekle();
+  assert.ok(k.kok.querySelector(".kq-bos"), "boş kuyruk kartı");
+  const not = k.kok.querySelector("p.bildirim-ok");
+  assert.ok(not, "not boş kartın üstünde");
+  assert.equal(BELGE.aktif, not, "odak nota");
+  assert.match(k.canli(), /^Kuyruktan kaldırıldı\./, "duyuru");
+  assert.match(K, /function sayfaHata\(res, my, yeniden\) \{\n    if \(my !== tur\) return;\n    bekleyenNot = null;/);
+});
+
+test("1f 'Bu metinle yeni gönderi' Ctrl / ⌘ / Shift / orta tıkla içerik taşımaz; sonraki #yeni boş", async () => {
+  const li = is(60, "iptal", { body: "Duyuru metni" });
+  for (const ek of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { button: 1 }]) {
+    const k = kur({ hash: "#is=60", isler: [li] }); await k.bekle();
+    const a = bul(k.kok, "Bu metinle yeni gönderi");
+    a.dispatchEvent({ type: "click", target: a, preventDefault() {}, stopPropagation() {}, ...ek });
+    await k.git("#yeni");
+    assert.equal(k.kok.querySelector("#kq-metin").value, "", JSON.stringify(ek));
   }
 });
 
@@ -403,14 +445,18 @@ test("5a liste: dikkat notu yok; 'İlgini bekleyenler' (en yeni üstte) + 'Planl
     assert.deepEqual(k.kok.querySelectorAll("section.kq-bolum").map((s) => s.getAttribute("aria-labelledby")), ["kq-dikkat-b", "kq-plan-b"]);
     assert.equal(k.kok.querySelectorAll("h2").length, 2, "sayfa h2'si grup başlıklarına dönüştü");
     const dikkat = k.kok.querySelector("section.kq-dikkat");
-    assert.deepEqual(dikkat.querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=30", "#is=23", "#is=25"], "updated_at azalan");
+    assert.deepEqual(dikkat.querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=30", "#is=23", "#is=25"], "görünen zaman azalan");
     assert.ok(dikkat.querySelector(".kq-liste-tarihli"), "tarihli satır (karışık günler)");
     const plan = k.kok.querySelectorAll("section.kq-bolum")[1];
     assert.deepEqual(plan.querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=44", "#is=41", "#is=40"], "run_at artan");
     assert.ok(plan.querySelectorAll("h3.kq-gun-baslik").length >= 2, "gün grupları");
     for (const id of [30, 40, 41, 44, 23, 25, 42, 43]) assert.equal(k.kok.querySelectorAll(`a[href="#is=${id}"]`).length, 1, "#" + id + " bir kez");
     assert.deepEqual(k.kok.querySelector("details.kq-bitti").querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=42", "#is=43"]);
+    assert.equal(k.kok.querySelector("details.kq-bitti").getAttribute("open"), null, "notsuz gelişte kapalı");
   }
+  // updated_at ile planlanan zaman ayrışınca sıra satırda görünen zamana göre (sütun tek yönde)
+  const k = kur({ isler: [is(70, "basarisiz", { dk: -300, upd: -5 }), is(71, "kontrol", { dk: -100, upd: -200 }), is(72, "onay_bekliyor", { dk: 2000, upd: -400 }), is(73, "basarisiz", { dk: -1000, upd: -1 })] }); await k.bekle();
+  assert.deepEqual(k.kok.querySelector("section.kq-dikkat").querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=72", "#is=71", "#is=70", "#is=73"]);
 });
 
 test("5b boş durumlar: dikkat yoksa yalnız Planlananlar; planlı yoksa yalnız İlgini bekleyenler; ikisi de yoksa eski not", async () => {
@@ -460,9 +506,9 @@ test("7 kaynak: CSS bloğu (token, kit), satır içi stil / HTML dizesi yok, hak
   for (const f of ["function listeGoster(", "function yeniMetinle(", "function iptalAkis(", "function kaldirildiMi(", "function dugmeSira("]) assert.doesNotMatch(kes(K, f), /style|innerHTML|insertAdjacentHTML/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f31"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f28"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f6"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f30"|studyo-kuyruk\.css\?v=f27"|studyo-kuyruk-ornek\.js\?v=f5"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f32"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f29"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[01]"|studyo-kuyruk\.css\?v=f2[78]"|studyo-kuyruk-ornek\.js\?v=f[56]"/, d);
   }
 });

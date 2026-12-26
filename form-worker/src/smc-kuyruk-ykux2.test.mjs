@@ -220,7 +220,7 @@ test("2b kilit örneği: ornek.js yoksa yalnız kart (sheet); örnek seçimi yal
   for (const d of durumlar) assert.ok(["taslak", "onay_bekliyor", "planlandi"].includes(d), d);
   assert.deepEqual(metinler(k2.kok, ".kq-kilit-ornek .kq-saat"), ["09:30", "18:00", "12:15", "10:00", "19:30"], "ornek.js saatleri aynen");
   assert.match(K, /var KILIT_ORNEK_DURUM = \{ taslak: 1, onay_bekliyor: 1, planlandi: 1 \}, KILIT_ORNEK_N = 5;/);
-  assert.doesNotMatch(ORN, /ykux2|plan_required/, "studyo-kuyruk-ornek.js içeriği değişmedi");
+  assert.doesNotMatch(ORN, /ykux2|plan_required/, "studyo-kuyruk-ornek.js ykux2'de kilit kuralı taşımaz (plan_required yok)");
 });
 
 test("2c kilitli ama işi var: liste görünür (görüntüleme açık), üstte kilit kutusu; takvimde 'Bu güne ekle' yok; iptal işinde 'Yeni gönderi ekle' yok", async () => {
@@ -423,9 +423,9 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f31"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f28"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f32"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f29"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
-    assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f6"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
+    assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }
 });

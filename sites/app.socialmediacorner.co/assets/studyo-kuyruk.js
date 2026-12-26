@@ -798,6 +798,7 @@
   }
   function sayfaHata(res, my, yeniden) {
     if (my !== tur) return;
+    bekleyenNot = null; // ykux4: hata sayfasında okunmayan not sonraki görünümde başka bir işin üstüne düşmez
     var kod = hataKodu(res);
     if (kod === 'not_ready') {
       var tn = $('#kq-taslak-not'), tno = $('#kq-taslak-no');
@@ -1017,9 +1018,12 @@
   function bolumBaslik(id, metin, n) {
     return h('h2', { tabindex: '-1', class: 'kq-h2 kq-bolum-b', id: id }, [metin, ' ', h('span', { class: 'kq-bolum-say', text: String(n) })]);
   }
-  // Eylemden sonra listeye dönülürse (Kuyruktan kaldır) bekleyen not listenin başında; odak ve duyuru ona
+  // Eylemden sonra listeye dönülürse (Kuyruktan kaldır) bekleyen not listenin başında; odak ve duyuru ona.
+  // bittiAc: not "Yayınlanan ve iptal edilenler"i gösteriyorsa o bölüm açık çizilir
+  var bittiAc = false;
   function listeNotu() {
     if (!bekleyenNot) return null;
+    bittiAc = !!bekleyenNot.bittiAc;
     var not = h('p', { class: 'bildirim bildirim-' + bekleyenNot.tur, tabindex: '-1', text: bekleyenNot.metin });
     bekleyenNot = null;
     return not;
@@ -1027,15 +1031,14 @@
   function listeGoster(jobs) {
     var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
     fr.appendChild(ustCubuk('liste', !jobs.length));
+    bittiAc = false;
     var not = listeNotu();
-    if (!jobs.length) { if (not) fr.appendChild(not); var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return bitti(bb); }
+    if (!jobs.length) { if (not) fr.appendChild(not); var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return not ? notOdak(not) : bitti(bb); }
     if (not) fr.appendChild(not);
     if (planKilitli()) fr.appendChild(planKilitUyari());
-    // ykux4 (D-5.1, G-1.3, H-5): önce ilgini bekleyenler (başarısız, kontrol, onay bekliyor; en yeni üstte), sonra planlananlar gün gün
-    var dikkat = jobs.filter(function (j) { return DIKKAT[j.state]; }).sort(function (a, c) {
-      var x = msAl(a.updated_at), y = msAl(c.updated_at);
-      return isFinite(x) && isFinite(y) && x !== y ? y - x : isFinite(x) !== isFinite(y) ? (isFinite(x) ? -1 : 1) : c.id - a.id;
-    });
+    // ykux4 (D-5.1, G-1.3, H-5): önce ilgini bekleyenler (başarısız, kontrol, onay bekliyor; en yeni üstte), sonra planlananlar gün gün.
+    // "En yeni" satırda görünen zamandır (planlanan gün ve saat): sütun yukarıdan aşağı tek yönde okunur (biten işlerle aynı sıra)
+    var dikkat = jobs.filter(function (j) { return DIKKAT[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
     var acik = jobs.filter(function (j) { return !BITTI[j.state] && !DIKKAT[j.state]; }).sort(siraFn);
     var biten = jobs.filter(function (j) { return BITTI[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
     var b = null;
@@ -1055,14 +1058,19 @@
     if (biten.length) {
       var ul2 = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
-      fr.appendChild(h('details', { class: 'kq-bitti' }, [
+      // kaldırma notu bu bölümü gösterir: notla gelince açık çizilir
+      fr.appendChild(h('details', { class: 'kq-bitti', open: bittiAc }, [
         h('summary', { text: L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')' }), ul2
       ]));
     }
     bosalt(kok);
     kok.appendChild(fr);
-    if (not) { bootKaldir(); kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); ilkGorunum = false; odakla(not); duyur(not.textContent); return; }
+    if (not) return notOdak(not);
     bitti(b);
+  }
+  // Liste notuyla bitiş: odak ve tek duyuru nota (boş kuyrukta da)
+  function notOdak(not) {
+    bootKaldir(); kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); ilkGorunum = false; odakla(not); duyur(not.textContent);
   }
   function takvimGoster(jobs, hafta) {
     var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
@@ -2447,7 +2455,9 @@
   // kopyaOn ile yalnız o geçişte taşınır (sayfa yenilenirse boş form). Kilitliyken yeni iş kapalı, metin yoksa düğme yok
   function yeniMetinle(j) {
     if (planKilitli() || !metinVar(j)) return null;
-    return h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Bu metinle yeni gönderi', 'New post with this text'), onclick: function () {
+    return h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Bu metinle yeni gönderi', 'New post with this text'), onclick: function (e) {
+      // yeni sekme / pencere (Ctrl, ⌘, Shift, orta tık) bu sekmede geçiş yapmaz: içerik taşınmaz, sonraki #yeni boş kalır
+      if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;
       var o = { kopya: j.id, platform: j.platform, body: j.body, media_url: j.media_url || '', media_type: j.media_type };
       if (j.platform === 'linkedin') o.li_bicim = liBicim(j);
       if (j.platform === 'instagram') o.bicim = igBicim(j);
@@ -2487,12 +2497,17 @@
       api('POST', '/publish/jobs/' + j.id + '/cancel', {}).then(function (res) {
         evetBtn.removeAttribute('aria-busy'); duyur('');
         if (res.data && res.data.ok) {
+          var yj = res.data.job || {};
           if (kaldir) {
-            bekleyenNot = { tur: 'ok', metin: L('Kuyruktan kaldırıldı. Metnine "Yayınlanan ve iptal edilenler" bölümünden ulaşabilirsin.', 'Removed from the queue. You can still find its text under "Published and cancelled".') };
+            // ykux4: sayfa eskiyken iş bu arada yeniden planlandıysa sunucu düz iptal yazar (dismissed yok); "kaldırıldı" denmez
+            if (res.data.job && !kaldirildiMi(yj)) {
+              bekleyenNot = { tur: 'uyari', metin: L('Bu gönderi bu arada yeniden planlanmıştı; planı iptal edildi, yayınlanmayacak.', 'This post had been scheduled again in the meantime; its schedule was cancelled and it will not be published.') };
+              return yenile(j.id);
+            }
+            bekleyenNot = { tur: 'ok', bittiAc: true, metin: L('Kuyruktan kaldırıldı. Metnine “Yayınlanan ve iptal edilenler” bölümünden ulaşabilirsin.', 'Removed from the queue. You can still find its text under “Published and cancelled”.') };
             return git('liste');
           }
           // ykux4: sayfa eskiyken iş bu arada başarısız olduysa sunucu iptali kaldırma olarak yazar; düz "İptal edildi" denmez
-          var yj = res.data.job || {};
           if (kaldirildiMi(yj)) {
             var neden = sonHata(yj.last_error);
             bekleyenNot = { tur: 'uyari', metin: L('Bu gönderi bu arada yayınlanamamıştı; kuyruktan kaldırıldı.', 'This post had failed to publish in the meantime; it was removed from the queue.') + (neden ? ' ' + L('Nedeni: ', 'Reason: ') + neden : '') };
