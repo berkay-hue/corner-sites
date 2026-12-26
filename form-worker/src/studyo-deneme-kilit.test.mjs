@@ -86,7 +86,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "rakip-radar.js": "f8", "rakip-radar.css": "f7",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
-    "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f16",
+    "studyo-kurgu-yayin.js": "f15", "studyo-linkedin-yayin.js": "f16",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f86", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f67", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
@@ -269,5 +269,6 @@ test("yayın kartı: yükleme tam MIME gönderir (video/mp4|webm, image/jpeg); �
   const Y = oku("assets/studyo-kurgu-yayin.js");
   const cagri = [...Y.matchAll(/medyaYukle\(([^)]*)\)/g)].map(m => m[1]).filter(a => !/^blob,tur$/.test(a));
   assert.deepEqual(cagri, ["blob,'video/'+ext", "b,'image/jpeg'"]);
-  assert.ok(Y.includes("if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else govde.platform_opts={format:'post'}}"));
+  // gkux8: aynı yük; düşüş yalnız işaretlenir (tek), sonuç satırı söyler
+  assert.ok(Y.includes("if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else{govde.platform_opts={format:'post'};tek=true}}"));
 });
