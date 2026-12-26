@@ -242,13 +242,13 @@ test("c3) silinmiş metinleri TR/EN eş; pencere notu ve marka yedeği aynı", (
 
 /* ---------- d) kayıt biçimi ---------- */
 function medyaAlKur(hak, marka) {
-  const c = { window: { smcHak: hak }, VID: true, GS: false, PX: "https://www.pexels.com", MB_HEDEF: 1e6, marka: marka || {},
+  const c = { window: { smcHak: hak }, VID: true, GS: false, PX: "https://www.pexels.com", MB_HEDEF: 1e6, MEDYA_STR: 2000, marka: marka || {},
     kirp: (s, n) => String(s == null ? "" : s).slice(0, n), pxVid: () => false, pxSrc: (u) => /^https:\/\/images\.pexels\.com\//.test(u || ""),
     pxSayfa: (u) => /^https:\/\/www\.pexels\.com\//.test(u || ""), paletId: () => "p1", sesVarsayilan: () => "a", ridGecerli: () => false,
     boyutB: (o) => JSON.stringify(o).length, JSON, Number };
   vm.createContext(c);
   vm.runInContext([satir(KURGU, "var VR_RE="), kes(KURGU, "function kutAcik()"), kes(KURGU, "function kutDurum()"), kes(KURGU, "function varlikId(v)"),
-    kes(KURGU, "function varlikRef(r)"), kes(KURGU, "function altTemiz(a)"), kes(KURGU, "function medyaAl()")].join("\n"), c);
+    kes(KURGU, "function varlikRef(r)"), kes(KURGU, "function altTemiz(a)"), kes(KURGU, "function medyaAl(tam)")].join("\n"), c);
   return c;
 }
 const PXF = { id: 11, src: "https://images.pexels.com/photos/11/a.jpeg", w: 10, h: 20, alt: "a", photographer: "P", url: "https://www.pexels.com/photo/11/" };
@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f37", "studyo-kurgu-ek.js": "f11", "studyo-medya.js": "ap15", "studyo-kurgu.css": "f13" };
+  const BEK = { "studyo-kurgu.js": "f39", "studyo-kurgu-ek.js": "f11", "studyo-medya.js": "ap17", "studyo-kurgu.css": "f13" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {

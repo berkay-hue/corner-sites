@@ -344,12 +344,12 @@ function htmller() {
   const gez = (u, rel) => { for (const ad of readdirSync(u)) { const v = new URL(ad, u); const st = statSync(v); if (st.isDirectory()) { if (!/^(assets|kit|node_modules)$/.test(ad)) gez(new URL(ad + "/", u), rel + ad + "/"); } else if (ad.endsWith(".html")) out.push(rel + ad); } };
   gez(kok, ""); return out;
 }
-test("?v: studyo-kabuk.js f44 (20 sayfa), studyo-medya.js ap15 (4 sayfa), studyo.css f40 (53+ sayfa); eski değer kalmadı", () => {
+test("?v: studyo-kabuk.js f46 (20 sayfa), studyo-medya.js ap17 (4 sayfa), studyo.css f40 (53+ sayfa); eski değer kalmadı", () => {
   const say = { k: 0, m: 0, c: 0 };
   for (const p of htmller()) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f44", p); say.k++; }
-    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap15", p); say.m++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f46", p); say.k++; }
+    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap17", p); say.m++; }
     for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f40", p); say.c++; }
   }
   assert.equal(say.k, 20); assert.equal(say.m, 4); assert.ok(say.c >= 53, JSON.stringify(say));

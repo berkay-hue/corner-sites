@@ -45,19 +45,20 @@ test('C1·7 oran: formda #oran-secim (TR + en/), kurgu oranSec ile önizleme alt
 });
 
 test('C1·2/3 kayıt: medyaAl şeması, S.medyaKaydet yoksa yerel yedek, geri yüklemede sonVer + OTO yok', () => {
-  assert.match(KURGU, /function medyaAl\(\)/);
+  assert.match(KURGU, /function medyaAl\(tam\)/);
   assert.match(KURGU, /typeof S\.medyaKaydet==='function'/);
   assert.match(KURGU, /'studyo-medya-'\+id/);
   assert.match(KURGU, /'studyo-son-'\+KIND/);
   assert.match(KURGU, /https:\/\/images\.pexels\.com\//);
-  assert.match(KURGU, /foto\.length<12/);
+  assert.match(KURGU, /FM=tam\?MAXS:12/);
+  assert.match(KURGU, /foto\.length<FM/);
   assert.match(KURGU, /MB_HEDEF=7000/);
   assert.match(KURGU, /S\.medya\.sonVer=sonVer/);
   assert.match(KURGU, /if\(tm&&!det\.geri\)otoKontrol\(\)/);
   assert.match(MEDYA, /goster:function\(r,q,o\)/);
   assert.match(MEDYA, /geri:!!\(o&&o\.geri\)/);
   assert.match(MEDYA, /api\.taslakId=/);
-  assert.match(MEDYA, /sonAl:function\(\)/);
+  assert.match(MEDYA, /sonAl:function\(o\)/);
   assert.match(MEDYA, /sonVer:function\(m\)/);
 });
 

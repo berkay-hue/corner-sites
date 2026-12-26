@@ -349,7 +349,7 @@ function ilk4(t){
 
 /* ================= DÜZENLEYİCİ ================= */
 function kur(det){
-  M=window.SmcMotor;otoDur();tamBirak();clearTimeout(KAYIT_T);KAYIT_T=null;
+  M=window.SmcMotor;otoDur();tamBirak();clearTimeout(KAYIT_T);KAYIT_T=null;clearTimeout(AK_T);AK_T=null;AK=null;GERI_NOT=null;
   if(DG&&DG.dlg.open){DG.sessiz=true;degisKapat()}
   if(st&&st.oynat){try{st.oynat.stop()}catch(e){}}
   if(st){vidHepsiBirak();st.sahneler.forEach(yerelBirak)}
@@ -716,7 +716,7 @@ function guncelle(o){
   o=o||{};baslangiclar();senkron();
   if(o.yapi){seritKur();noktaKur()}
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
-  ozetYaz();kucuklerZamanla();kirpNot();
+  ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
   kayitZamanla();brifTazele();
@@ -803,8 +803,10 @@ if(OC&&VID){
 
 /* ---- C1·2/3 medya kaydı: kurgu değişince 1,5 sn sonra taslağın medyası kaydedilir.
    S.medyaKaydet (kabuk, POST /app/drafts/:id/media; 404/ağ hatasında yerel yedek) varsa o; yoksa yalnız yerel yedek:
-   studyo-medya-<id> + studyo-son-<kind>.media. Şema W'nin sınırlarına göre: ≤12 foto (yalnız Pexels), ≤30 sahne, metin ≤2000, ~7 KB altı. */
-var KAYIT_T=null,KIND=VID?'video':'carousel',MB_HEDEF=7000;
+   studyo-medya-<id> + studyo-son-<kind>.media. Şema W'nin sınırlarına göre: ≤12 foto (yalnız Pexels), ≤30 sahne, metin ≤2000, ~7 KB altı.
+   gkux15 (DG-A4-3): bu tarayıcıdaki son kayıt (studyo-son-<kind>.media, S.medya.sonAl → kabuk) küçültmesiz ve sınırsız yazılır (medyaAl(true));
+   küçültme ve 2000/12 sınırı yalnız sunucuya giden kopyada. MEDYA_STR = sunucu platform.js MEDIA_LIM.str (Berkay K3 2200 kararı sunucuyla gelir). */
+var KAYIT_T=null,KIND=VID?'video':'carousel',MB_HEDEF=7000,MEDYA_STR=2000;
 function kayitZamanla(){
   if(!st||st.geri)return;
   clearTimeout(KAYIT_T);KAYIT_T=setTimeout(kayitYap,1500);
@@ -816,7 +818,7 @@ function taslakNo(){
 function kayitYap(){
   KAYIT_T=null;if(!st)return;
   var id=taslakNo();if(!id)return;
-  var m=medyaAl();if(!m)return;
+  var m=medyaAl();if(!m)return;ackSinir(m,false);
   if(typeof S.medyaKaydet==='function'){try{S.medyaKaydet(id,m);sonMedyaYaz(id,m);return}catch(e){}}
   yerelKaydet(id,m);
 }
@@ -829,7 +831,7 @@ function sonMedyaYaz(id,m){
   if(typeof S.sonGuncelle==='function'){try{S.sonGuncelle();return}catch(e){}}
   try{
     var r=JSON.parse(S.depo('studyo-son-'+KIND)||'null');
-    if(r&&typeof r==='object'&&r.r&&Array.isArray(r.r.draft_ids)&&String(r.r.draft_ids[0])===id){r.media=m;S.depo('studyo-son-'+KIND,JSON.stringify(r))}
+    if(r&&typeof r==='object'&&r.r&&Array.isArray(r.r.draft_ids)&&String(r.r.draft_ids[0])===id){r.media=st?medyaAl(true):m;S.depo('studyo-son-'+KIND,JSON.stringify(r))}
   }catch(e){}
 }
 window.addEventListener('pagehide',function(){
@@ -844,18 +846,21 @@ function pxSayfa(u){return typeof u==='string'&&(u.indexOf('https://www.pexels.c
 /* C2: Videolu klip yalnız videos.pexels.com (worker W2 mediaIn ile aynı sınır) */
 function pxVid(u){return typeof u==='string'&&u.indexOf('https://videos.pexels.com/')===0&&u.length<=600&&!/[\s"'<>\\]/.test(u)}
 function boyutB(o){var j=JSON.stringify(o);try{return new TextEncoder().encode(j).length}catch(e){return j.length*3}}
-function medyaAl(){
+/* tam: bu tarayıcıdaki son kayıt için (küçültme yok, açıklama tam, ≤MAXS foto/klip); yoksa sunucuya giden kopya (W sınırları + MB_HEDEF).
+   gkux15 (DG-A4-4): kendi yüklenen dosya (s.gorsel.yerel, blob:) kayda girmez; slayt/sahne numarası m.yerel.sahne'ye yazılır (geri yüklemede not) */
+function medyaAl(tam){
   if(!st)return null;
   /* K3: başvuru yalnız bayrak kesin açıkken (bilinmiyorsa sunucu 400 host ile tüm kaydı reddedebilir) ve yalnız yüklenip doğrulanmış
      görselden yazılır; yüklenmekte olan (bekleyen) kütüphane görseli silinmiş olabilir (400 varlik) → atlanır, yüklenince yeniden kaydedilir */
-  var foto=[],ids={},vid=[],vids={},kd=kutDurum()===true;
-  var sah=st.sahneler.slice(0,30).map(function(s){
+  var foto=[],ids={},vid=[],vids={},kd=kutDurum()===true,FM=tam?MAXS:12,yer=[];
+  var sah=st.sahneler.slice(0,30).map(function(s,i){
     var b=s.bekleyen,bv=!s.gorsel&&!!b&&b.kaynak==='varlik';if(bv)s.vrAtla=1;
+    if(s.gorsel&&s.gorsel.yerel)yer.push(i+1);
     var o={text:kirp(s.text,2000),sub:kirp(s.sub,2000),secs:VID?s.secs:0},g=s.gorsel||(bv?null:b),v=s.video&&s.video.hazir?s.video:s.vbekleyen;
     if(s.q)o.q=s.q;
     if(v&&pxVid(v.src)){
       var vk=String(v.id!=null?v.id:v.src);
-      if(vids[vk]==null&&vid.length<12){
+      if(vids[vk]==null&&vid.length<FM){
         var kv='v'+(vid.length+1);vids[vk]=kv;
         var y={k:kv,id:v.id!=null?v.id:'',src:v.src,w:+v.w||0,h:+v.h||0,dur:Math.round((+v.dur||0)*10)/10,user:kirp(v.user,120),url:pxSayfa(v.url)?v.url:PX+'/'};
         if(pxSrc(v.poster))y.poster=v.poster;
@@ -868,7 +873,7 @@ function medyaAl(){
     if(vn){
       /* K3: kütüphane görseli yalnız başvuru: src "varlik:<id>" + {kaynak:"varlik",id}; Pexels url/photographer yazılmaz (sunucu Pexels sayfası ister) */
       var vkey='v:'+vn;
-      if(ids[vkey]==null&&foto.length<12){
+      if(ids[vkey]==null&&foto.length<FM){
         var vk2='p'+(foto.length+1);ids[vkey]=vk2;
         var vf={k:vk2,kaynak:'varlik',id:vn,src:'varlik:'+vn,w:+g.w||0,h:+g.h||0},va=altTemiz(g.alt);if(va)vf.alt=va;
         foto.push(vf);
@@ -877,7 +882,7 @@ function medyaAl(){
     }
     else if(g&&pxSrc(g.src)){
       var key=String(g.id!=null?g.id:g.src);
-      if(ids[key]==null&&foto.length<12){
+      if(ids[key]==null&&foto.length<FM){
         var k='p'+(foto.length+1);ids[key]=k;
         var f={k:k,id:g.id!=null?g.id:'',src:g.src,w:+g.w||0,h:+g.h||0,alt:kirp(g.alt,300),photographer:kirp(g.photographer,120),url:pxSayfa(g.url)?g.url:PX+'/'};
         if(pxSayfa(g.photographer_url))f.photographer_url=g.photographer_url;
@@ -888,17 +893,18 @@ function medyaAl(){
     return o;
   });
   var m={template:st.t.template,aspect:st.t.aspect,palette:paletId(),vurgu:st.t.vurgu||'',brand:{name:kirp(st.t.ad,60),handle:kirp(st.t.kulp,40)},
-    caption:kirp(st.aciklama,2000),scenes:sah,photos:foto};
+    caption:tam?String(st.aciklama==null?'':st.aciklama):kirp(st.aciklama,MEDYA_STR),scenes:sah,photos:foto};
   /* C2: üç seçenek (yok | stok | video); videolar yalnız klip varsa yazılır (eski kayıt şeması aynı kalır) */
   /* gkux3 inceleme #1: plan bilgisi beklenirken kayıtlı seçim (gBek) korunur; yoksa ara kayıt Görselsiz'e döner */
   if(GS)m.mode=gBek||gTercih();
   if(vid.length)m.videos=vid;
   var lv=kd&&marka.logo&&varlikId(marka.logoVarlik),av=kd&&marka.arka&&varlikId(marka.arkaVarlik),ly=!!marka.logo&&!lv,ay=!!marka.arka&&!av;
-  if(ly||ay)m.yerel={logo:ly,arka:ay};
+  if(ly||ay||yer.length){m.yerel={logo:ly,arka:ay};if(yer.length)m.yerel.sahne=yer}
   /* K3: kütüphaneden seçilen logo / arka plan başvuru olarak kalır (bg_image anahtarı sunucuda görsel türü ister) */
   if(lv||av){m.marka={};if(lv)m.marka.logo='varlik:'+lv;if(av)m.marka.bg_image='varlik:'+av}
   /* F2: yalnız tercih (açık mı, hangi ses); ses verisi asla kayda girmez */
   if(VID&&st.ses&&(st.ses.acik||st.ses.id!==sesVarsayilan()||ridGecerli())){m.ses={acik:!!st.ses.acik,id:st.ses.id};if(ridGecerli()){m.ses.rid=st.ses.rid;m.ses.ridSon=st.ses.ridSon}}
+  if(tam){m.tam=1;return m}
   /* küçültme sırası: alt → açıklama → alt yazılar → sondaki sahneler */
   if(boyutB(m)>MB_HEDEF)foto.forEach(function(f){delete f.alt});
   if(boyutB(m)>MB_HEDEF){var fz=boyutB(m)-MB_HEDEF;m.caption=m.caption.slice(0,Math.max(0,m.caption.length-fz))}
@@ -907,6 +913,7 @@ function medyaAl(){
   function fotoSuz(){
     var kul={};sah.forEach(function(x){if(x.foto)kul[x.foto]=1;if(x.video)kul[x.video]=1});m.photos=foto.filter(function(f){return kul[f.k]});
     if(vid.length){m.videos=vid.filter(function(f){return kul[f.k]});if(!m.videos.length)delete m.videos}
+    if(m.yerel&&m.yerel.sahne){m.yerel.sahne=yer.filter(function(n){return n<=sah.length});if(!m.yerel.sahne.length)delete m.yerel.sahne}
   }
   fotoSuz();
   while(sah.length>1&&boyutB(m)>MB_HEDEF){sah.pop();fotoSuz()}
@@ -920,7 +927,8 @@ function sonVer(m){
   var dr={};var t0=sonDet.draft||{};for(var k in t0)if(Object.prototype.hasOwnProperty.call(t0,k))dr[k]=t0[k];
   if(Array.isArray(m.scenes)&&m.scenes.length)dr.scenes=m.scenes.slice(0,MAXS).map(function(x){x=x||{};var o={text:String(x.text||''),sub:String(x.sub||''),secs:Number(x.secs)||0},q=qOk(x.q);if(q)o.q=q;return o});
   /* açıklama yalnız boyut sınırında kırpıldıysa (taslağın başı + kayıt sınıra yakın) taslaktaki tam metin kalır; kullanıcı kısalttıysa kayıttaki geçer */
-  if(typeof m.caption==='string'){var dc=String(dr.caption||'');if(!(dc.length>m.caption.length&&dc.indexOf(m.caption)===0&&boyutB(m)>MB_HEDEF-400))dr.caption=m.caption}
+  /* gkux15: bu tarayıcının tam kopyası (tam:1; eski kayıtta sunucu sınırını ya da küçültme bütçesini aşan) açıklamasını olduğu gibi getirir */
+  if(typeof m.caption==='string'){var dc=String(dr.caption||'');if(m.tam===1||m.caption.length>MEDYA_STR||boyutB(m)>MB_HEDEF||!(dc.length>m.caption.length&&dc.indexOf(m.caption)===0&&boyutB(m)>MB_HEDEF-400))dr.caption=m.caption}
   var det2={kind:sonDet.kind,mod:sonDet.mod,draft:dr,body:sonDet.body,lang:sonDet.lang,marka:sonDet.marka,geri:true,medya:m};
   try{kur(det2)}catch(e){aracGeri();if(window.console&&console.warn)console.warn('kurgu geri',e&&e.message);return}
   sonDet=det2;st.geri=true;senkron();st.geri=false;
@@ -957,15 +965,39 @@ function sonVer(m){
   /* K3: kütüphaneden logo / arka plan (silinmişse Marka bölümünde uyarı); sahne başvurusu kayıtta yoksa taslağın varlik_id'si */
   if(m.marka&&typeof m.marka==='object'&&!Array.isArray(m.marka)&&typeof KE.markaVarlikKoy==='function'){KE.markaVarlikKoy('logo',varlikId(m.marka.logo));KE.markaVarlikKoy('arka',varlikId(m.marka.bg_image))}
   if(!(Array.isArray(m.scenes)&&m.scenes.length))taslakVarlik(sonDet.draft,true);
-  if(m.yerel&&typeof m.yerel==='object'&&((m.yerel.logo&&!marka.logo)||(m.yerel.arka&&!marka.arka)))
-    otoNot('',T('Logo / arka plan fotoğrafı yalnız bu tarayıcıda tutuluyordu; Marka bölümünden yeniden ekle.','Your logo / background photo was only kept in this browser; add it again in the Brand section.'));
+  var my=m.yerel&&typeof m.yerel==='object'?m.yerel:{},ys=yerelSahne(my.sahne);
+  GERI_NOT={sah:ys.map(function(n){return st.sahneler[n-1]}),logo:!!my.logo,arka:!!my.arka,metin:''};
+  ackSinir(ackOlc(),false);
+  return geriNotYaz();
+}
+/* gkux15 inceleme B3: geri yükleme notu (yerel logo / arka plan, yüklenen görselli slaytlar) otoNot'ta durur ve metni kabuğa döner: kabuk onu
+   "Son taslağın geri getirildi." duyurusuna ekler (O5 tek duyuru; otoNot canlı bölge değil). Slayta yeniden görsel ya da Marka'ya logo eklendikçe
+   (guncelle) not kısalır, hepsi tamamlanınca kalkar; başka bir not panelin üstüne geçtiyse izleme biter */
+var GERI_NOT=null;
+function geriNotMetin(g){var ys=[],yn=[];
+  g.sah.forEach(function(s){var i=s?st.sahneler.indexOf(s):-1;if(i>=0&&!s.gorsel&&!s.video&&!s.bekleyen&&!s.vbekleyen)ys.push(i+1)});ys.sort(function(x,y){return x-y});
+  if((g.logo&&!marka.logo)||(g.arka&&!marka.arka))yn.push(T('Logo / arka plan fotoğrafı yalnız bu tarayıcıda tutuluyordu; Marka bölümünden yeniden ekle.','Your logo / background photo was only kept in this browser; add it again in the Brand section.'));
+  if(ys.length)yn.push(yerelNot(ys));return yn.join(' ')}
+function geriNotYaz(){var g=GERI_NOT;if(!g||!st)return '';var m=geriNotMetin(g);g.metin=m;if(!m){GERI_NOT=null;return ''}otoNot('',m);return m}
+function geriNotTazele(){var g=GERI_NOT;if(!g)return;var n=R.oto;if(!st||!n||n.hidden||n.textContent!==g.metin){GERI_NOT=null;return}
+  var m=geriNotMetin(g);if(m===g.metin)return;g.metin=m;otoNot('',m);if(!m)GERI_NOT=null}
+/* gkux15 (DG-A4-4, K5 önerisi): kendi yüklediğin dosya yalnız o sekmede (blob:) durur; geri yüklemede hangi slaytta/sahnede olduğu söylenir.
+   Yalnız ekrandaki sahnelere düşen, tekrarsız tam sayılar (kayıt elle bozulmuş olabilir) */
+function yerelSahne(a){var n=st?st.sahneler.length:0,g={};return (Array.isArray(a)?a:[]).filter(function(x){if(typeof x!=='number'||x!==Math.floor(x)||x<1||x>n||g[x])return false;g[x]=1;return true}).sort(function(x,y){return x-y})}
+function yerelNot(ys){
+  var tr=ys.map(function(n){return n+'.'}),en=ys.map(String),c=ys.length>1;
+  function ve(l,v){return l.length>1?l.slice(0,-1).join(', ')+' '+v+' '+l[l.length-1]:l[0]}
+  var tA=ve(tr,'ve')+(VID?' sahnedeki':' slayttaki'),eA=(VID?(c?'scenes ':'scene '):(c?'slides ':'slide '))+ve(en,'and');
+  return c?T(tA+' yüklediğin görseller yalnız o sekmedeydi; “Medyayı değiştir”den yeniden ekle.','The images you uploaded to '+eA+' were only kept in that tab; add them again from “Swap media”.')
+    :T(tA+' yüklediğin görsel yalnız o sekmedeydi; “Medyayı değiştir”den yeniden ekle.','The image you uploaded to '+eA+' was only kept in that tab; add it again from “Swap media”.');
 }
 /* K3: /gen/video kutuphane:true yanıtında drafts[].scenes[].varlik_id → o sahneye kütüphane karesi (sıra hizalı); yoksa eski Pexels akışı */
 function taslakVarlik(dr,geri){
   if(!st||!dr||!Array.isArray(dr.scenes)||kutDurum()===false)return;
   dr.scenes.slice(0,st.sahneler.length).forEach(function(x,i){var id=x&&typeof x==='object'?varlikId(x.varlik_id):0;if(id&&!st.sahneler[i].gorsel&&!st.sahneler[i].bekleyen)varlikKoy(i,id,'',{geri:geri})});
 }
-if(S.medya){S.medya.sonAl=function(){return st?medyaAl():null};S.medya.sonVer=sonVer}
+/* gkux15: kabuk son kaydı tam ister (cfg.sonAl()); bu tarayıcının alanı dolunca {kucuk:true} ile sunucuya giden küçük kopyayı dener */
+if(S.medya){S.medya.sonAl=function(o){return st?medyaAl(!(o&&o.kucuk)):null};S.medya.sonVer=sonVer}
 /* gkux3 (O2): kabuğun brif çipleri sonucu anlatır: slayt/sahne sayısı ve görseli (fotoğraf ya da klip; yüklenmekte olan dahil) olan
    slayt sayısı. Slayt silme/ekleme, görsel ekleme/kaldırma ve geri yüklemeden sonra özet değiştiyse brif yeniden yazılır (S.brif) */
 function kurguOzet(){if(!st||!st.sahneler)return null;var g=0,v=0;
@@ -994,7 +1026,7 @@ function sahnelerKur(){
   listeKur();
   return ic;
 }
-function sayacYaz(ta,say,max){var n=Array.from(ta.value).length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
+function sayacYaz(ta,say,max){var n=ta.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
 /* gkux13 (GR-A3-5, O9 yumuşak sınır): Ekran metni (UZ_MET) ve Alt satır (UZ_ALT) öneri sınırıdır, hata değil. Aşınca sayaç uyarı tonu (.kr-sayac-uzun)
    alır, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
    orana göre değişir ("küçülebilir"); alt satır o boyda da sığmazsa sonu "…" ile kesilir. Ekran metni 160 karakter içinde kesilmiyor (beş şablon × üç oran ölçüldü).
@@ -1977,13 +2009,28 @@ if(GS){
 }
 
 /* Açıklama */
+/* gkux15 inceleme B1: ipucu sunucuya giden kopyadaki (medyaAl(), MEDYA_STR + MB_HEDEF küçültmesi) gerçek açıklama uzunluğunu söyler; küçültme
+   2000'den çok önce de kırpabilir (11 slayt + Pexels: ~900). Yalnız Geçmiş'e kaydedilen taslakta (taslak no var). Ölçü UTF-16 .length (O9, sunucu).
+   Yazarken 300 ms sonra, kurgu kaydında (kayitYap) ve geri yüklemede yenilenir; görünür olduğu an (yazarken) bir kez duyurulur, sayı değişince değil */
+var AK=null,AK_T=null;
+function ackOlc(){if(!st||!taslakNo())return null;try{return medyaAl()}catch(e){return null}}
+function ackZamanla(){clearTimeout(AK_T);AK_T=setTimeout(function(){AK_T=null;ackSinir(ackOlc(),true)},300)}
+function ackSinir(m,duyur){var a=AK;if(!a||!st)return;
+  var top=String(st.aciklama==null?'':st.aciklama).length,n=m&&typeof m.caption==='string'?m.caption.length:top,uzun=n<top&&!!taslakNo();
+  if(uzun){var ne=String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    var t=n?T('Geçmiş’e açıklamanın ilk '+n+' karakteri kaydedilir; bu tarayıcıda tamamı durur.','History keeps the first '+ne+' characters of the caption; the full text stays in this browser.')
+      :T('Açıklama Geçmiş’e kaydedilmiyor; bu tarayıcıda tamamı durur.','History doesn’t keep this caption; the full text stays in this browser.');
+    if(a.kn.textContent!==t)a.kn.textContent=t}
+  if(uzun===!a.kn.hidden)return;a.kn.hidden=!uzun;dby(a.ta,a.kn.id,uzun);if(uzun&&duyur)S.durum(a.kn.textContent)}
 function aciklamaKur(arac){
   var ic=el('div'),id='kr-'+MOD+'-aciklama';
   var bas=el('div','kr-yazi-ust');var l=el('label','kr-yazi-l',T('Açıklama metni','Caption text'));l.htmlFor=id;bas.appendChild(l);
   var say=el('span','sayac');say.id=id+'-say';bas.appendChild(say);ic.appendChild(bas);
   var ta=el('textarea','st-girdi kr-ta kr-ack');ta.id=id;ta.rows=7;ta.maxLength=UZ_ACK+200;ta.value=st.aciklama;ta.setAttribute('aria-describedby',id+'-say');
-  ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);senkron();ozetYaz();kayitZamanla()});
-  ic.appendChild(ta);sayacYaz(ta,say,UZ_ACK);
+  /* gkux15 (D8 istemci, O9 yumuşak sınır): Geçmiş kaydı açıklamayı kısaltırsa alanın altında kaç karakterin gittiği yazar (ackSinir), metin kesilmez */
+  var kn=el('p','kr-yazi-not');kn.id=id+'-kayit';kn.hidden=true;AK={ta:ta,kn:kn};
+  ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);ackZamanla();senkron();ozetYaz();kayitZamanla()});
+  ic.appendChild(ta);ic.appendChild(kn);sayacYaz(ta,say,UZ_ACK);ackSinir(ackOlc(),false);
   if(arac){arac.classList.add('kr-arac');ic.appendChild(arac)}
   return ic;
 }

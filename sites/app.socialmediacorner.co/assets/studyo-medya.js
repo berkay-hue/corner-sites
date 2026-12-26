@@ -131,8 +131,8 @@ S.kaydet({
   kayitPlanla:false,
   taslakCevir:taslakCevir,
   /* C1·3: kabuk (B) son taslağı kaydederken/geri yüklerken; kurgu yoksa no-op */
-  sonAl:function(){return typeof api.sonAl==='function'?api.sonAl():null},
-  sonVer:function(m){if(typeof api.sonVer==='function')api.sonVer(m)},
+  sonAl:function(o){return typeof api.sonAl==='function'?api.sonAl(o):null},
+  sonVer:function(m){return typeof api.sonVer==='function'?api.sonVer(m):''},
   basla:kur
 });
 })();

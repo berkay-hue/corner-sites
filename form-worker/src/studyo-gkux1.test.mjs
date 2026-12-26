@@ -149,7 +149,7 @@ function kabukOrtam({ kind = "carousel", mod = "gorsel", en = false, toast = tru
   };
   const kod = ["function el(", "function depo(", "function dilAl(", "var SON_GUN=", "function sonAnah(", "function jsonOku(", "function sonAcik(", "function sonMedya(",
     "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "function aktarimDuyur(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
-    "function taslakAcilamadi(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
+    "function taslakAcilamadi(", "function medyaKapsar(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={taslakAc:taslakAc,taslakArac:taslakArac,ARAC:ARAC,gecBekBitir:gecBekBitir};", ctx);
   const ac = async (id) => { ctx.f.taslakAc(id); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
@@ -379,22 +379,22 @@ test("Y3 bildirim yok: yerel daha eski, aynı taslak aynı kurgu, kit bildirimi 
 });
 
 test("kaynak: gkux1 bölümlerinde satır içi stil, HTML dizesi ve innerHTML yok; Geri al kalıbı sonTemizle ile aynı (ck.toast eylem)", () => {
-  const k = ["var ARAC=", "function aracKind(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(", "function taslakAcilamadi(", "function sonFarkli(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function aktarimNot("].map((b) => kes(KABUK, b)).join("\n");
+  const k = ["var ARAC=", "function aracKind(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(", "function taslakAcilamadi(", "function medyaKapsar(", "function sonFarkli(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function aktarimNot("].map((b) => kes(KABUK, b)).join("\n");
   const m = kes(MEDYA, "function taslakCevir(");
   for (const s of [k, m]) { assert.ok(!/\.style\b|innerHTML|insertAdjacentHTML|<[a-z]+[\s>]/i.test(s), "stil/HTML"); }
   assert.ok(/ck\.toast\(\{metin:T\('Geçmiş’teki taslak açıldı\.'.*eylem:T\('Geri al','Undo'\)/.test(k));
   assert.ok(/taslakCevir:taslakCevir/.test(MEDYA));
 });
 
-test("?v: studyo-kabuk.js f44 her stüdyo HTML'sinde (TR + en/), studyo-medya.js ap15 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (TR + en/), studyo-medya.js ap17 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { kabuk: 0, medya: 0 }, medyaSayfa = [];
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f44", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap15", p); say.medya++; medyaSayfa.push(p); }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f46", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap17", p); say.medya++; medyaSayfa.push(p); }
   }
   assert.deepEqual(say, { kabuk: 20, medya: 4 });
   assert.deepEqual(medyaSayfa.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
