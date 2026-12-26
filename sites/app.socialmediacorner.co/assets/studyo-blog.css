@@ -206,7 +206,8 @@
 .bo-sayfa .cms .ince{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ck-mute)}
 
 /* --- obux7 A4.2 / G3.1: durum şeridi (kit dl.ck-kpi-grup; tek yüzey, 1 px bölücü kitten). Değer metin (tarih, durum): 20/600, dar ekranda 16.
-   Amber yok (O3): eylemler bağlantı görünümlü; hedef --hedef (dokunmatikte 44 px). Dar ekranda iki sütun, Durum alt satırda tam genişlik --- */
+   Amber yok (O3): eylemler bağlantı görünümlü; hedef --hedef (dokunmatikte 44 px). Dar ekranda tek sütun: etiket solda, değer ve alt satır sağda;
+   360 px ve altında etiket üstte --- */
 .bo-sayfa .cms-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bo-sayfa .cms-kpi>.ck-kpi{gap:var(--s1);padding:var(--s3) var(--s4)}
 .bo-sayfa .cms-kpi .ck-kpi__deger{font:var(--t-20-k);letter-spacing:0;color:var(--ink)}
@@ -217,6 +218,8 @@
 .bo-sayfa .cms-kpi-eylem{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay);padding:0;border:0;background:none;font:inherit;vertical-align:middle;cursor:pointer}
 /* plan cümlesi (metin aynen) ızgaranın altında ince satır */
 .bo-sayfa .cms-tam{margin:var(--s2) 0 0}
+/* inceleme: yükleme iskeleti şeridin boyunda (cms.css 76 px özet kartınındı; yüklenince kayma olmasın). Ölçülen şerit: 1280 → 103, ≤768 → 206, ≤360 → 272 */
+.bo-sayfa .cms-isk-ozet{height:103px}
 
 /* --- obux7 A1.1: boş durum (kit ck-durum, ilk kullanım) — sola hizalı kart; 3 adım dar ekranda alt alta, geniş ekranda yan yana.
    ol yerel numarasını korur (list-style kalkınca bazı ekran okuyucular liste anlamını düşürür) --- */
@@ -364,13 +367,14 @@
   .bo-sayfa .cms-kpi .ck-kpi__deger,.bo-sayfa .cms-kpi .ck-kpi__degisim{grid-column:2}
   .bo-sayfa .cms-kpi .ck-kpi__deger{font:var(--t-16-k)}
   .bo-sayfa .cms-bos{padding:var(--s3b) var(--s4)}
+  .bo-sayfa .cms-isk-ozet{height:206px}
 }
 /* 360 px ve altı: iki düğme + Diğer tek satıra sığmaz (TR "Doğruladım, devam ettir"); düğmeler küçülüp metin taşmak yerine satır kırılır */
 @media (max-width:360px){
   .bo-sayfa .cms-site>.eylemler{flex-wrap:wrap}
   .bo-sayfa .cms-site>.eylemler>.btn{min-width:auto}
 }
-@media (max-width:360px){.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
+@media (max-width:360px){.bo-sayfa .cms-isk-ozet{height:272px}.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
 @media (prefers-reduced-motion:no-preference){
   .bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-hizli) ease,border-color var(--sure-hizli) ease}
 }

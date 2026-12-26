@@ -374,7 +374,8 @@ function ciz(){
   K.ozet=el('dl','ck-kpi-grup cms-kpi');
   K.not=el('div','bildirim',null,{role:'status','aria-live':'polite'});
   K.sitelerSay=el('span','cms-h-sayi');
-  K.sitelerB=ekle(el('h2','cms-h3',L('Bağlı siteler','Connected sites')),K.sitelerSay);
+  /* inceleme: boş düzende listede yalnız kaldırılmış siteler kalır; başlık bunu söyler, sayı yazılmaz */
+  K.sitelerB=ekle(el('h2','cms-h3',K.duzen==='bos'?L('Kaldırılan siteler','Disconnected sites'):L('Bağlı siteler','Connected sites')),K.sitelerSay);
   K.siteler=el('div','cms-siteler',null,{'data-gm-list':''});
   K.ekleB=el('h2','cms-h3',K.duzen==='bos'?L('Platformunu seç','Choose your platform'):L('Site bağla','Connect a site'));
   K.platform=el('div','cms-pl-izgara');
@@ -445,7 +446,7 @@ function koru(kap,ciz){
 /* Faz 5 C-5/C-6: yoklama (30 sn) yeniden çizimi tek görevde, boyamadan önce biter; kaydırma yeri korunur (satır içi stil yok) */
 function yenile(){
   var y=window.scrollY;
-  if(duzen()!==K.duzen){ciz();requestAnimationFrame(function(){if(window.scrollY!==y)window.scrollTo(0,y)});return}
+  if(duzen()!==K.duzen){var o=odakAl();ciz();odakVer(o);requestAnimationFrame(function(){if(window.scrollY!==y)window.scrollTo(0,y)});return}
   ozetCiz();if(!kilitli())doluCiz();
   if(!icinde(K.siteler)&&!K.siteler.querySelector('.cms-duzen:not([hidden])'))sitelerCiz();
   siraTazele();
@@ -458,7 +459,7 @@ function ozetCiz(){return koru(K.ozet,ozetCiz0)}
 function ozetCiz0(){
   var o=K.ozet;o.textContent='';
   var lim=veri.limits,used=lim.used||kullanilan();
-  if(K.sitelerSay)K.sitelerSay.textContent=kilitli()?'':' · '+(lim.sinirsiz?used+' · '+L('Sınırsız · yönetici','Unlimited · admin'):used+' / '+lim.sites);
+  if(K.sitelerSay)K.sitelerSay.textContent=duzen()!=='site'?'':' · '+(lim.sinirsiz?used+' · '+L('Sınırsız · yönetici','Unlimited · admin'):used+' / '+lim.sites);
   if(K.tam){
     var t=!kilitli()&&!lim.sinirsiz&&lim.sites>0&&used<lim.sites,u=K.tam;u.textContent='';u.hidden=!t;
     if(t){u.textContent=L('Planında '+siteSayisi(lim.sites)+' bağlanabilir. Ek site için ','Your plan includes '+siteSayisi(lim.sites)+'. Need more sites? ');
@@ -482,6 +483,15 @@ function kpiSiradaki(){
   veri.sites.forEach(function(s){if(s.state!=='aktif')return;var x=siradaki(s);if(x&&(!en||x.t<en.t)){en=x;es=s}});
   if(!en){
     if(veri.sites.some(function(s){return s.state==='aktif'}))return kpiHucre(et,L('Hesaplanıyor','Being scheduled'),[]);
+    /* inceleme: etkin site yok ama listede bekleyen yazı var (duraklatılmış ya da hatalı sitenin hazır yazısı): şerit listeyle çelişmez;
+       sayı + ilk yazının durumu + hazırsa Önizle (siraListe kilit=true: yalnız gerçek yazılar, planlı slot yok) */
+    var bek=siraListe(veri.sites,veri.posts,Infinity,true);
+    if(bek.length){
+      var p0=bek[0].p,s0=siteBul(p0.cms_site_id),n=bek.length,ba=[rozetEl(gorunenDurum(p0,s0))];
+      if(s0&&cokSite())ba.push(' · '+str(s0.label||sitePlat(s0)));
+      if(p0.state==='hazir')ba.push(cokSite()?' · ':'',kpiOnizleDugme(String(p0.id)));
+      return kpiHucre(et,EN?n+' post'+(n>1?'s':'')+' waiting':n+' yazı bekliyor',ba);
+    }
     var hatali=veri.sites.some(function(s){return s.state==='hata'});
     return kpiHucre(et,L('Planlı yazı yok','Nothing scheduled'),[hatali?L('Bağlantı düzelince yazılar yeniden planlanır.','Posts are scheduled again once the connection is fixed.'):L('Site duraklatıldı; devam ettirince yazılar yeniden planlanır.','The site is paused; posts are scheduled again when you resume.')]);
   }
@@ -489,11 +499,12 @@ function kpiSiradaki(){
   if(en.p)alt.push(rozetEl(gorunenDurum(en.p,es)));
   else alt.push(en.t-864e5<=Date.now()?L('Planlandı · yakında hazırlanır','Scheduled · prepared soon'):L('Planlandı · bir gün önce hazırlanır','Scheduled · prepared a day before'));
   if(cokSite())alt.push(' · '+str(es.label||sitePlat(es)));
-  if(en.p&&en.p.state==='hazir'){
-    var id=String(en.p.id),b=el('button','bag cms-kpi-eylem',L('Önizle','Preview'),{type:'button','aria-label':L('Sıradaki yazıyı önizle','Preview the next post'),'data-odak-anahtar':'kpi-onizle'});
-    b.addEventListener('click',function(){kpiOnizle(id)});alt.push(cokSite()?' · ':'',b);
-  }
+  if(en.p&&en.p.state==='hazir')alt.push(cokSite()?' · ':'',kpiOnizleDugme(String(en.p.id)));
   return kpiHucre(et,slotBaslik(en.t),alt);
+}
+function kpiOnizleDugme(id){
+  var b=el('button','bag cms-kpi-eylem',L('Önizle','Preview'),{type:'button','aria-label':L('Sıradaki yazıyı önizle','Preview the next post'),'data-odak-anahtar':'kpi-onizle'});
+  b.addEventListener('click',function(){kpiOnizle(id)});return b;
 }
 function azHareket(){try{return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){return true}}
 function kaydir(x,blok){if(!x||!x.scrollIntoView)return;try{x.scrollIntoView({block:blok||'start',behavior:azHareket()?'auto':'smooth'})}catch(e){x.scrollIntoView()}}
@@ -504,24 +515,28 @@ function kpiOnizle(id){
   kaydir(li);b.focus({preventScroll:true});
   if(b.getAttribute('aria-expanded')!=='true')b.click();
 }
-/* Son gönderim: gönderilmiş (gonderildi / yayinlandi) en yeni yazının gönderim zamanı (slot; elle yazıda slot yok → created_at) + "Sitede aç" */
+/* Son gönderim: gönderilmiş (gonderildi / yayinlandi) en yeni yazı + "Sitede aç". Gönderim anı slot'tur, yalnız geçmişteyse (satırdaki "Gönderim:"
+   ile aynı, tarihEtiket). inceleme: elle yazıda slot yok, "Şimdi paylaş"ta slot ileride kalır; gerçek gönderim anı istemciye gelmez (postOut'ta
+   alan yok, sunucu değişikliği gerekir): tarih uydurulmaz, değer durum adı, alt satır satırdaki etiket ("Hazırlandı: …"). Sıralamada ileri slot
+   şimdiye sayılır (o yazı az önce gitti) */
 function kpiSon(){
-  var et=L('Son gönderim','Last sent'),son=null,st=0;
-  veri.posts.forEach(function(p){if(p.state!=='gonderildi'&&p.state!=='yayinlandi')return;var t=zamanCoz(p.slot)||zamanCoz(p.created_at);t=t?t.getTime():0;if(!son||t>st){son=p;st=t}});
+  var et=L('Son gönderim','Last sent'),son=null,st=0,simdi=Date.now();
+  veri.posts.forEach(function(p){if(p.state!=='gonderildi'&&p.state!=='yayinlandi')return;var sl=zamanCoz(p.slot),c=zamanCoz(p.created_at),t=sl?Math.min(sl.getTime(),simdi):c?c.getTime():0;if(!son||t>st){son=p;st=t}});
   if(!son)return kpiHucre(et,L('Henüz yok','None yet'),[L('İlk yazı gidince burada görünür.','Shows here once your first post goes out.')]);
-  var alt=[gorunenDurum(son).ad],u=guvenliUrl(son.remote_url),ad=str(son.title).trim();
-  if(cokSite()){var s=siteBul(son.cms_site_id);if(s)alt.push(' · '+str(s.label||sitePlat(s)))}
-  if(u)alt.push(' · ',el('a','bag cms-kpi-eylem',L('Sitede aç','Open on site'),{href:u,rel:'noopener noreferrer',target:'_blank','aria-label':ad?L('Sitede aç: ','Open on site: ')+ad:L('Sitede aç','Open on site')}));
-  return kpiHucre(et,st?ist(st):L('Gönderildi','Sent'),alt);
+  var g=gorunenDurum(son),sl=zamanCoz(son.slot),gecti=!!(sl&&sl.getTime()<=simdi),u=guvenliUrl(son.remote_url),ad=str(son.title).trim(),pr=[],alt=[];
+  pr.push(gecti?g.ad:tarihEtiket(son,g));
+  if(cokSite()){var s=siteBul(son.cms_site_id);if(s)pr.push(str(s.label||sitePlat(s)))}
+  if(u)pr.push(el('a','bag cms-kpi-eylem',L('Sitede aç','Open on site'),{href:u,rel:'noopener noreferrer',target:'_blank','aria-label':ad?L('Sitede aç: ','Open on site: ')+ad:L('Sitede aç','Open on site')}));
+  pr.filter(Boolean).forEach(function(x,i){if(i)alt.push(' · ');alt.push(x)});
+  return kpiHucre(et,gecti?ist(son.slot):g.ad,alt);
 }
 /* Durum: önce site sorunu (hata > uyarı > duraklatıldı; siteSorun tablosu, başlığı), sonra tekrar gönderilebilen başarısız yazılar
    ("1 yazı gönderilemedi" → Gönderilenler'deki satır), yoksa "Sorun yok". Hak ve kota cümlesi yok (B3); kota uyarısı Sıradaki yazılar'da */
 function kpiDurum(){
-  var et=L('Durum','Status'),SIRA={hata:3,uyari:2},so=null,ss=null,sp=0;
-  veri.sites.forEach(function(s){var x=siteSorun(s);if(!x||!x.baslik)return;var p=SIRA[x.ton]||1;if(p>sp){so=x;ss=s;sp=p}});
+  var et=L('Durum','Status'),o=oncelikliSorun(),so=o.so,ss=o.ss,sp=o.sp;
   if(so&&sp>1){
-    var le=str(ss.last_error),m=sp===3?(HATA[le]?L(HATA[le][0],HATA[le][1]):so.metin):'';
-    return kpiHucre(et,so.baslik,[m?siteEk(ss,m):cokSite()?str(ss.label||sitePlat(ss)):''],sp===3?'hata':'');
+    var le=str(ss.last_error),m=sp===3?(HATA[le]?L(HATA[le][0],HATA[le][1]):so.metin):'',mt=m?siteEk(ss,m):cokSite()?str(ss.label||sitePlat(ss)):'';
+    return kpiHucre(et,so.baslik,[mt,mt?' · ':'',karttaGorDugme(ss)],sp===3?'hata':'');
   }
   var f=gonderilenler(veri.posts).filter(function(p){var g=gorunenDurum(p);return g.tekrar&&(g.kod==='gonderilemedi'||g.kod==='belirsiz')});
   if(f.length){
@@ -531,8 +546,22 @@ function kpiDurum(){
     a.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();gonderilenGit(hedef)});
     return kpiHucre(et,deger,[a],'hata');
   }
-  if(so)return kpiHucre(et,so.kod==='duraklatildi'?gorunenDurum(null,ss).ad:so.baslik,cokSite()?[str(ss.label||sitePlat(ss))]:[]);
+  if(so)return kpiHucre(et,so.kod==='duraklatildi'?gorunenDurum(null,ss).ad:so.baslik,cokSite()?[str(ss.label||sitePlat(ss)),' · ',karttaGorDugme(ss)]:[karttaGorDugme(ss)]);
   return kpiHucre(et,L('Sorun yok','All good'),[]);
+}
+/* inceleme: sayfadaki en öncelikli sorunlu site (hata > uyarı > öteki başlıklı durum; eşitlikte listedeki ilk kart). Şeritteki Durum ve kartlardaki
+   tek birincil (siteKart) aynı kaynaktan: birden çok sorunlu kartta yalnız bu kartın eylemi birincil, ötekiler çizgi düğme */
+function oncelikliSorun(){
+  var SIRA={hata:3,uyari:2},r={so:null,ss:null,sp:0};
+  if(kilitli())return r;
+  veri.sites.forEach(function(s){var x=siteSorun(s);if(!x||!x.baslik)return;var p=SIRA[x.ton]||1;if(p>r.sp){r.so=x;r.ss=s;r.sp=p}});
+  return r;
+}
+/* inceleme: Durum'daki site sorunundan karta yol — kart görünüme kayar, odak kartın adında (sonraki Tab kartın birincili) */
+function karttaGorDugme(s){
+  var id=String(s.id),ad=str(s.label||sitePlat(s)),b=el('button','bag cms-kpi-eylem',L('Bağlı sitelerde gör','Show in Connected sites'),{type:'button','aria-label':L('Bağlı sitelerde gör: ','Show in Connected sites: ')+ad});
+  b.addEventListener('click',function(){var k=kartBul(id),h=k&&k.querySelector('.bag-ad');if(!h)return;kaydir(k);h.focus({preventScroll:true})});
+  return b;
 }
 /* "Gönderilenler’de gör": satır ilk 10'un dışındaysa liste açılır; satır görünüme kayar, odak satırın başlığında (ekran okuyucu yazıyı duyar,
    sonraki Tab "Tekrar gönder") */
@@ -740,7 +769,7 @@ function formAc(p){
   if(p.auth==='oauth'){
     var ab=ayarBlok({},'');akis.ayar=ab;
     var ob=el('button','btn btn-ink',(EN?'Continue to ':'')+str(p.name)+(EN?'':' ile devam et'),{type:'submit','data-birincil-yedek':''});
-    ekle(fr,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),ab.kok),fnot,ekle(el('div','eylemler'),ob));
+    ekle(fr,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),ab.kok),fnot,ekle(el('div','eylemler'),ob),el('p','ipucu',L('Bağlantı bilgin şifreli saklanır.','Your connection details are stored encrypted.')));
     fr.addEventListener('submit',function(e){e.preventDefault();oauthBasla(ob)});
   }else{
     var bb=el('button','btn btn-ink',L('Bağlan ve kontrol et','Connect and check'),{type:'submit','data-birincil-yedek':''});
@@ -846,9 +875,10 @@ function kaydet(b){
     bitti();if(akis!==a)return;
     if(j._s===200&&j.site){
       siteKoy(j.site);veri.limits.used=Math.max(veri.limits.used,kullanilan());
-      a.inputs=null;formKapat();if(duzen()!==K.duzen)ciz();else{ozetCiz();sitelerCiz();doluCiz()}
-      var s=j.site,ne=ist(s.next_run_at);
-      not(K.not,str(s.label||sitePlat(s))+' '+L('bağlandı.','is connected.')+(ne?' '+L('İlk yazı: ','First post: ')+ne+'.':''),'ok');
+      a.inputs=null;formKapat();var yeni=duzen()!==K.duzen;if(yeni)ciz();else{ozetCiz();sitelerCiz();doluCiz()}
+      var s=j.site,ne=ist(s.next_run_at),bm=str(s.label||sitePlat(s))+' '+L('bağlandı.','is connected.')+(ne?' '+L('İlk yazı: ','First post: ')+ne+'.':'');
+      /* inceleme: sayfa baştan çizildiyse K.not yeni eklenmiş canlı bölgedir (aynı anda eklenip doldurulan bölge çoğu okuyucuda okunmaz); duyuru kalıcı #cms-durum'dan */
+      not(K.not,bm,'ok');if(yeni)duyur(bm);
       odakSite(s.id);return;
     }
     if(bolumYok(j)){not(a.fnot,hataMetni('not_ready'),'uyari');return}
@@ -1098,13 +1128,14 @@ function siteKart(s){
     yp.appendChild(yd);kart.appendChild(yp);acanlar.push(yd);
   }
   /* durumun birincili uyarının __eylem'inde (tek birincil; data-birincil panel.js'te amber) */
+  /* inceleme (obux7 ölçütü: ilk ekranda birincil ≤ 1): birden çok sorunlu kartta yalnız en öncelikli kartın eylemi birincil (oncelikliSorun) */
   if(uk&&sr0.eylem){
-    var ue=el('div','ck-uyari__eylem');
-    if(sr0.eylem==='hesap')birincil=el('a','btn btn-ana btn-kucuk',L('Hesap sayfasına git','Go to your Account page'),{href:HESAP,'data-birincil':'','data-eylem':'hesap'});
-    else if(sr0.eylem==='ayar'){birincil=el('button','btn btn-ana btn-kucuk',L('Ayarları düzenle','Edit settings'),{type:'button','aria-expanded':'false','data-birincil':'','data-eylem':'ayar'});acanlar.push(birincil)}
-    else{var rb=birincil=el('button','btn btn-ana btn-kucuk',sr0.eylem==='tekrar'?L('Tekrar dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),{type:'button','data-birincil':'','data-eylem':'devam'});
+    var ue=el('div','ck-uyari__eylem'),bas=oncelikliSorun().ss===s,bk=bas?'btn btn-ana btn-kucuk':'btn btn-cizgi btn-kucuk',bo=function(o){if(bas)o['data-birincil']='';return o};
+    if(sr0.eylem==='hesap')birincil=el('a',bk,L('Hesap sayfasına git','Go to your Account page'),bo({href:HESAP,'data-eylem':'hesap'}));
+    else if(sr0.eylem==='ayar'){birincil=el('button',bk,L('Ayarları düzenle','Edit settings'),bo({type:'button','aria-expanded':'false','data-eylem':'ayar'}));acanlar.push(birincil)}
+    else{var rb=birincil=el('button',bk,sr0.eylem==='tekrar'?L('Tekrar dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),bo({type:'button','data-eylem':'devam'}));
       rb.addEventListener('click',function(){durum(s,'resume',rb)})}
-    ue.appendChild(birincil);uk.appendChild(ue);
+    ue.appendChild(birincil);uk.appendChild(ue);if(!bas)birincil=null;
   }
 
   var ey=el('div','eylemler'),db=null,yn=null,menu=[];
@@ -1456,7 +1487,7 @@ function rozetEl(g){
    "Gönderim:" yazılmaz; uygun etiket yoksa tarih çizilmez (yeni etiket seti O9 dışı). */
 function tarihEtiket(p,g){
   var st=str(p.state),k=g&&g.kod,yazildi=p.has_content!==false||!!p.content_deleted,c=ist(p.created_at),h=c?L('Hazırlandı: ','Prepared: ')+c:'';
-  if(st==='gonderildi'||st==='yayinlandi')return zamanCoz(p.slot)?L('Gönderim: ','Send time: ')+ist(p.slot):h;
+  if(st==='gonderildi'||st==='yayinlandi'){var sl=zamanCoz(p.slot);return sl&&sl.getTime()<=Date.now()?L('Gönderim: ','Send time: ')+ist(p.slot):h}
   if(st==='hazir'){var pm=zamanCoz(p.publish_at);return k==='hazir'&&pm&&pm.getTime()>Date.now()?L('Gönderim: ','Send time: ')+ist(p.publish_at):h}
   if(st==='uretiliyor'||st==='kota'||k==='yazilamadi'||!yazildi)return '';
   return h;

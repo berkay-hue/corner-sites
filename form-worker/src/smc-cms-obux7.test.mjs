@@ -9,6 +9,7 @@
 // 5) "Gönderilenler’de gör": satır ilk 10'un dışındaysa liste açılır, odak satır başlığında. 6) G9.1 başlık sırası h1 → h2 → h3 → h4.
 // 7) A1.4 giriş cümlesi TR/EN; güvenlik cümlesi bağlanma formunun notunda. 8) EK: kart notu ve kart uyarısı canlı bölge değil; duyuru #cms-durum.
 // 9) Düzen değişince (boş ↔ site) sayfa baştan çizilir. 10) CSS .bo-sayfa altında, amber yok; eski özet kuralları kalktı. 11) ?v pinleri.
+// 14) İnceleme: Son gönderim tarih uydurmaz, tek birincil, Durum → kart yolu, Kaldırılan siteler, duyuru, OAuth notu, iskelet boyu.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -184,16 +185,16 @@ test("2 A4.2 site varken durum şeridi: dl.ck-kpi-grup, 3 hücre (Sıradaki · S
 test("3 Durum hücresi: site hatası > uyarı > duraklatıldı > başarısız yazı > Sorun yok; belirsiz sonuç; hak/kota cümlesi yok", () => {
   const d = (siteler, yazilar, en = false) => { const c = yukle({ en }); hazirla(c, siteler, yazilar); c.ciz(); return kpi(c)[2]; };
   let x = d([site({ state: "hata", last_error: "auth" })], [HATALI]);
-  assert.deepEqual([x.deger, x.alt], ["Siteye gönderilemiyor", "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene."]);
+  assert.deepEqual([x.deger, x.alt], ["Siteye gönderilemiyor", "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene. · Bağlı sitelerde gör"]);
   assert.ok(x.k.className.includes("cms-kpi-h--hata"));
   x = d([site({ state: "duraklatildi", last_error: "email_unverified", next_run_at: null })], [HATALI]);
-  assert.deepEqual([x.deger, x.alt, x.k.className.includes("--hata")], ["E-posta adresin doğrulanmadı", "", false]);
+  assert.deepEqual([x.deger, x.alt, x.k.className.includes("--hata")], ["E-posta adresin doğrulanmadı", "Bağlı sitelerde gör", false]);
   x = d([site({ state: "duraklatildi", last_error: "plan_frequency", per_week: 7, next_run_at: null })], []);
   assert.equal(x.deger, "Sıklık artık planına uygun");
   x = d([site({ state: "duraklatildi", next_run_at: null })], [HATALI]);
   assert.equal(x.deger, "1 yazı gönderilemedi", "elle duraklatma sorun değil: başarısız yazı önce");
   x = d([site({ state: "duraklatildi", next_run_at: null })], []);
-  assert.equal(x.deger, "Duraklatıldı");
+  assert.deepEqual([x.deger, x.alt], ["Duraklatıldı", "Bağlı sitelerde gör"]);
   x = d([site()], [GIDEN]);
   assert.deepEqual([x.deger, x.alt], ["Sorun yok", ""]);
   /* içeriği silinmiş (tekrar gönderilemez) ya da yazılamamış yazı sayılmaz */
@@ -207,7 +208,7 @@ test("3 Durum hücresi: site hatası > uyarı > duraklatıldı > başarısız ya
   assert.deepEqual([x.et, x.deger], ["Status", "We can’t send to your site"]);
   /* çok site: sorunlu sitenin adı alt satırda */
   x = d([site({ state: "hata", last_error: "auth" }), site({ id: 2, label: "Güney" })], []);
-  assert.equal(x.alt, "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene. · Kuzey Blog");
+  assert.equal(x.alt, "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene. · Kuzey Blog · Bağlı sitelerde gör");
   /* B3: kota bitse de Durum'a hak/kota cümlesi eklenmez (kota uyarısı Sıradaki yazılar'da) */
   const c = yukle(); hazirla(c, [site()], [], { kota: { lb_used: 20, lb_limit: 20 } }); c.ciz();
   assert.doesNotMatch(c.Kal().ozet.textContent, /hak|kota|Kota/);
@@ -221,7 +222,13 @@ test("4 Sıradaki hücresi: siradaki() en erkeni; planlı slot; etkin site yoksa
   assert.equal(x.k.dugme(/Önizle/), null, "planlı slotta önizleme yok");
   x = s([site()], [yazi({ id: 31, state: "uretiliyor", title: null, publish_at: sql(ist10(2026, 11, 26)), slot: sql(ist10(2026, 11, 26)) })]);
   assert.deepEqual([x.deger, x.k.sinifli("rozet")[0].textContent, x.k.dugme(/Önizle/)], ["Yarın saat 10:00", "Yazılıyor", null]);
+  /* inceleme: duraklatılmış sitede bekleyen hazır yazı listede görünüyorsa şerit de söyler (çelişmez) + Önizle */
   x = s([site({ state: "duraklatildi", next_run_at: null })], [HAZIR]);
+  assert.deepEqual([x.deger, x.alt], ["1 yazı bekliyor", "BekliyorÖnizle"], "tek sitede rozet + Önizle (etkin sitedeki gibi ayraçsız)");
+  assert.equal(x.k.dugme(/^Önizle$/).getAttribute("aria-label"), "Sıradaki yazıyı önizle");
+  x = s([site({ state: "duraklatildi", next_run_at: null })], [HAZIR, yazi({ id: 31, state: "uretiliyor", title: null })], true);
+  assert.equal(x.deger, "2 posts waiting");
+  x = s([site({ state: "duraklatildi", next_run_at: null })], []);
   assert.deepEqual([x.deger, x.alt], ["Planlı yazı yok", "Site duraklatıldı; devam ettirince yazılar yeniden planlanır."]);
   x = s([site({ state: "hata", last_error: "auth" })]);
   assert.deepEqual([x.deger, x.alt], ["Planlı yazı yok", "Bağlantı düzelince yazılar yeniden planlanır."]);
@@ -276,7 +283,7 @@ test("6 Gönderilenler’de gör: satır ilk 10'un dışındaysa liste açılır
 });
 
 test("7 G9.1 başlık sırası: h1 → bölüm h2 → kart adı h3 → kart içi form h4; h5 yok; çizimde atlama yok", () => {
-  for (const k of ["K.sitelerB=ekle(el('h2','cms-h3',L('Bağlı siteler','Connected sites')),K.sitelerSay);", "K.siraB=el('h2','cms-h3',", "K.yazilarB=el('h2','cms-h3',",
+  for (const k of ["K.sitelerB=ekle(el('h2','cms-h3',K.duzen==='bos'?L('Kaldırılan siteler','Disconnected sites'):L('Bağlı siteler','Connected sites')),K.sitelerSay);", "K.siraB=el('h2','cms-h3',", "K.yazilarB=el('h2','cms-h3',",
     "ekle(k,el('h2','cms-h3',L('Otomatik blog Pro ve Enterprise planlarda'", "el('h3','bag-ad',str(s.label||sitePlat(s)),{tabindex:'-1'})", "el('h4','cms-h4',L('Yazı ayarları','Post settings'),{tabindex:'-1'})",
     "pn.appendChild(el('h3','cms-h4',str(j.title)", "duz.querySelector('h4').focus()"]) assert.ok(JS.includes(k), k);
   assert.doesNotMatch(JS, /el\('h5'|el\('h3','cms-h3'|el\('h4','bag-ad'/);
@@ -328,10 +335,10 @@ test("9 EK: kart notu ve kart uyarısı canlı bölge değil; site her durumda s
 
 test("10 düzen değişince sayfa baştan çizilir (bağlanınca boştan siteye, kaldırınca siteden boşa, yenilemede ve yoklamada)", () => {
   assert.equal(govde("duzen").trim(), "function duzen(){return kilitli()?'kilit':kullanilan()?'site':'bos'}");
-  assert.match(govde("kaydet"), /formKapat\(\);if\(duzen\(\)!==K\.duzen\)ciz\(\);else\{ozetCiz\(\);sitelerCiz\(\);doluCiz\(\)\}/);
+  assert.match(govde("kaydet"), /formKapat\(\);var yeni=duzen\(\)!==K\.duzen;if\(yeni\)ciz\(\);else\{ozetCiz\(\);sitelerCiz\(\);doluCiz\(\)\}/);
   assert.match(govde("kaldirKur"), /if\(duzen\(\)!==K\.duzen\)ciz\(\);else\{ozetCiz\(\);sitelerCiz\(\);if\(K\.dolu\)doluCiz\(\)\}not\(K\.not,/);
   assert.match(govde("durumTazele"), /if\(duzen\(\)!==K\.duzen\)ciz\(\);/);
-  assert.match(govde("yenile"), /if\(duzen\(\)!==K\.duzen\)\{ciz\(\);/);
+  assert.match(govde("yenile"), /if\(duzen\(\)!==K\.duzen\)\{var o=odakAl\(\);ciz\(\);odakVer\(o\);/, "inceleme: düzen değişiminde odak korunur (durumTazele gibi)");
   /* yoklama: site kaldırılmış (başka sekme) → boş düzen */
   const c = yukle(); hazirla(c, [site()], [GIDEN]); c.ciz();
   assert.equal(c.Kal().duzen, "site");
@@ -360,21 +367,21 @@ test("11 CSS: yeni kurallar .bo-sayfa altında, amber yok, ol numarası korunur;
   for (const k of ["ck-kpi-grup", "ck-kpi__etiket", "ck-kpi__deger", "ck-kpi__degisim", "ck-durum", "ck-durum__baslik"]) assert.ok(kitMd.includes(k), k);
 });
 
-test("12 ?v: cms.js f26 (2 sayfa), studyo-blog.css f21 (4 sayfa), cms.css f17 değişmedi; eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f27 (2 sayfa), studyo-blog.css f22 (4 sayfa), cms.css f17 değişmedi; eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-5])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|20)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f26"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-6])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[01])"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f27"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f21"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f22"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f21">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f22">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {
@@ -382,4 +389,63 @@ test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni a
   assert.ok(govde("ozetCiz0").includes("L('Planında '+siteSayisi(lim.sites)+' bağlanabilir. Ek site için ','Your plan includes '+siteSayisi(lim.sites)+'. Need more sites? ')"));
   assert.ok(govde("kilitKutu").includes("'Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.'"));
   assert.match(govde("siteKart"), /var sr=siradaki\(s\);kart\.appendChild\(el\('p','bag-kim',sr\?L\('Sonraki yazı: ','Next post: '\)\+siraMetni\(sr,s,true\)/);
+});
+
+test("14 inceleme: Son gönderim tarih uydurmaz; birden çok sorunlu kartta tek birincil; Durum'dan karta yol; kaldırılan siteler başlığı; duyuru; OAuth notu; iskelet", () => {
+  /* erken gönderim (slot ileride) ve elle yazı (slot yok): değer durum adı, alt satır satırdaki etiketle aynı ("Hazırlandı: …") */
+  const ERKEN = yazi({ id: 40, state: "gonderildi", title: "Erken giden", remote_url: "https://blog.kuzey.com/?p=40", slot: sql(ist10(2026, 11, 29)), created_at: sql(T0 - 2 * SA) });
+  let c = yukle(); hazirla(c, [site()], [GIDEN, ERKEN]); c.ciz();
+  let h = kpi(c)[1];
+  assert.deepEqual([h.deger, h.alt], ["Sitene gönderildi (taslak)", "Hazırlandı: 25 Aralık 12:00 · Sitede aç"]);
+  assert.doesNotMatch(h.deger + h.alt, /29 Aralık/, "ileri slot gönderim zamanı diye yazılmaz");
+  const satir = c.Kal().yazilar.querySelector('[data-yazi="40"]');
+  assert.equal(satir.sinifli("rw-m")[0].textContent, "Hazırlandı: 25 Aralık 12:00", "satır ile şerit aynı etiket");
+  c = yukle(); hazirla(c, [site()], [yazi({ id: 41, state: "gonderildi", title: "Elle", slot: null })]); c.ciz();
+  h = kpi(c)[1];
+  assert.deepEqual([h.deger, h.alt], ["Sitene gönderildi (taslak)", "Hazırlandı: 25 Aralık 13:00"]);
+  c = yukle({ en: true }); hazirla(c, [site()], [GIDEN]); c.ciz();
+  assert.deepEqual(kpi(c)[1].deger, c.ist(GIDEN.slot), "geçmiş slot: tarih");
+
+  /* tek birincil: hata > uyarı > öteki; eşitlikte listedeki ilk kart. Öteki kartların eylemi çizgi düğme, data-birincil yok */
+  const UC = [site({ id: 1, label: "Kuzey", state: "duraklatildi", next_run_at: null }), site({ id: 2, label: "Güney", state: "hata", last_error: "auth" }),
+    site({ id: 3, label: "Batı", state: "duraklatildi", last_error: "email_unverified", next_run_at: null })];
+  c = yukle(); hazirla(c, UC, [], { lim: { sites: 3 } }); c.ciz();
+  const K = c.Kal(), bir = K.siteler.tumu((x) => x.hasAttribute("data-birincil"));
+  assert.equal(bir.length, 1);
+  assert.equal(bir[0].className, "btn btn-ana btn-kucuk");
+  assert.equal(c.kartBul(2).contains(bir[0]), true, "en öncelikli (hata) kart");
+  for (const id of [1, 3]) {
+    const e = c.kartBul(id).sinifli("ck-uyari__eylem")[0].childNodes[0];
+    assert.deepEqual([e.className, e.hasAttribute("data-birincil")], ["btn btn-cizgi btn-kucuk", false], "kart " + id);
+  }
+  assert.equal(c.oncelikliSorun().ss.id, 2);
+  /* Durum hücresi aynı siteyi adlandırır; "Bağlı sitelerde gör" karta kaydırır, odak kartın adında */
+  const d = kpi(c)[2], g = d.k.dugme(/^Bağlı sitelerde gör$/);
+  assert.match(d.alt, /Güney · Bağlı sitelerde gör$/);
+  assert.equal(g.getAttribute("aria-label"), "Bağlı sitelerde gör: Güney");
+  g.tikla();
+  assert.ok(c.kartBul(2).kaydi);
+  assert.equal(c.document.activeElement, c.kartBul(2).querySelector(".bag-ad"));
+  assert.ok(govde("siteKart").includes("if(!bas)birincil=null;"), "form kapanınca ikincil karta data-birincil geri yazılmaz");
+  /* eşit öncelik: ilk kart */
+  c = yukle(); hazirla(c, [UC[0], site({ id: 4, label: "Doğu", state: "duraklatildi", next_run_at: null })], [], { lim: { sites: 3 } }); c.ciz();
+  assert.equal(c.Kal().siteler.tumu((x) => x.hasAttribute("data-birincil")).length, 1);
+  assert.equal(c.kartBul(1).tumu((x) => x.hasAttribute("data-birincil")).length, 1);
+  /* plan kilidinde oncelikliSorun boş (kilit kartı ayrı tablo) */
+  c = yukle(); hazirla(c, UC, [], { lim: { kilit: true, sites: 0 } }); c.ciz();
+  assert.equal(c.oncelikliSorun().ss, null);
+
+  /* boş düzende kaldırılmış site: başlık "Kaldırılan siteler", sayı yok */
+  for (const en of [false, true]) {
+    c = yukle({ en }); hazirla(c, [site({ state: "kaldirildi", next_run_at: null })], [GIDEN], { lim: { used: 0 } }); c.ciz();
+    assert.equal(c.Kal().sitelerB.textContent, en ? "Disconnected sites" : "Kaldırılan siteler");
+  }
+  /* bağlanınca sayfa baştan çizildiyse duyuru kalıcı #cms-durum'dan (yeni eklenen K.not okunmayabilir) */
+  assert.match(govde("kaydet"), /not\(K\.not,bm,'ok'\);if\(yeni\)duyur\(bm\);/);
+  /* OAuth formunda da güvenlik cümlesi */
+  assert.ok(govde("formAc").includes("el('p','ipucu',L('Bağlantı bilgin şifreli saklanır.','Your connection details are stored encrypted.'))"));
+  /* iskelet şeridin boyunda (cms.css'e dokunulmadan) */
+  assert.match(SB, /\n\.bo-sayfa \.cms-isk-ozet\{height:103px\}/);
+  assert.match(SB.slice(SB.indexOf("/* --- dar ekran --- */")), /\.bo-sayfa \.cms-isk-ozet\{height:206px\}/);
+  assert.match(SB, /@media \(max-width:360px\)\{\.bo-sayfa \.cms-isk-ozet\{height:272px\}/);
 });
