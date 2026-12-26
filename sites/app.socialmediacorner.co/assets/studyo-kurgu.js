@@ -995,6 +995,23 @@ function sahnelerKur(){
   return ic;
 }
 function sayacYaz(ta,say,max){var n=Array.from(ta.value).length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
+/* gkux13 (GR-A3-5, O9 yumuşak sınır): Ekran metni (UZ_MET) ve Alt satır (UZ_ALT) öneri sınırıdır, hata değil. Aşınca sayaç uyarı tonu (.kr-sayac-uzun)
+   alır, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
+   orana göre değişir ("küçülebilir"); alt satır o boyda da sığmazsa sonu "…" ile kesilir. Ekran metni 160 karakter içinde kesilmiyor (beş şablon × üç oran ölçüldü).
+   Not canlı bölge değil: eşik aşıldığı an S.durum ile bir kez duyurulur (duyur yalnız yazarken), alan notu aria-describedby ile okur.
+   Sayım, sınır değerleri ve maxLength aynı. */
+function uzunNot(tur){
+  if(tur==='a')return VID?T('Biraz uzun; sahnede yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller in the scene and is cut off with “…” if it still doesn’t fit.')
+    :T('Biraz uzun; slaytta yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller on the slide and is cut off with “…” if it still doesn’t fit.');
+  return VID?T('Biraz uzun; sahnede yazı küçülebilir.','A bit long; the text may get smaller in the scene.'):T('Biraz uzun; slaytta yazı küçülebilir.','A bit long; the text may get smaller on the slide.');
+}
+function oneriSayac(ta,say,not,max,etiket,duyur){
+  var n=Array.from(ta.value).length,uzun=n>max,once=!not.hidden;
+  say.textContent=n+' / '+max;say.classList.toggle('kr-sayac-uzun',uzun);
+  if(uzun===once)return;
+  not.hidden=!uzun;dby(ta,not.id,uzun);
+  if(uzun&&duyur)S.durum(etiket+': '+not.textContent);
+}
 function listeKur(){koruCiz(R.liste,listeCiz)}
 function listeCiz(){
   var ol=R.liste;ol.textContent='';var n=st.sahneler.length;
@@ -1042,12 +1059,14 @@ function yaziAlani(i,tur,etiket,deger,oneri,max,satir,yaz){
   var k=el('div','kr-yazi'),id='kr-'+MOD+'-'+tur+'-'+i;
   var bas=el('div','kr-yazi-ust');var l=el('label','kr-yazi-l',etiket);l.htmlFor=id;bas.appendChild(l);
   var say=el('span','sayac');say.id=id+'-say';bas.appendChild(say);k.appendChild(bas);
-  var ta=el('textarea','st-girdi kr-ta');ta.id=id;ta.rows=satir;ta.maxLength=max;ta.value=deger||'';ta.setAttribute('aria-describedby',id+'-say');
+  /* gkux13: kr-ta-oto içeriğe göre büyür (KC field-sizing); desteklemeyen tarayıcıda rows yedeği kalır */
+  var ta=el('textarea','st-girdi kr-ta kr-ta-oto');ta.id=id;ta.rows=satir;ta.maxLength=max;ta.value=deger||'';ta.setAttribute('aria-describedby',id+'-say');
+  var not=el('p','kr-yazi-not',uzunNot(tur));not.id=id+'-not';not.hidden=true;
   var tz=0;
-  ta.addEventListener('input',function(){yaz(ta.value);sayacYaz(ta,say,oneri);
+  ta.addEventListener('input',function(){yaz(ta.value);oneriSayac(ta,say,not,oneri,etiket,true);
     if(tur==='m'&&R.kareler&&R.kareler[i])R.kareler[i].setAttribute('aria-label',tekil(i)+(ta.value?': '+ta.value.replace(/\*/g,'').slice(0,60):''));
     clearTimeout(tz);tz=setTimeout(function(){guncelle();if(VID&&st&&st.ses&&st.ses.acik)sesOto('metin')},60)});
-  k.appendChild(ta);sayacYaz(ta,say,oneri);
+  k.appendChild(ta);k.appendChild(not);oneriSayac(ta,say,not,oneri,etiket,false);
   return k;
 }
 
@@ -1894,9 +1913,9 @@ function gNotYaz(){
     if(gStok.checked){
       gNot.textContent=denemeDurum()==='var'
         ?(VID?T('Taslak hazır olunca ilk sahneye 1 deneme görseli otomatik eklenir; istersen kaldırırsın. Pro’da sınırsız.','When the draft is ready, the first scene gets 1 trial image automatically; you can remove it. Unlimited on Pro.')
-             :T('Taslak hazır olunca ilk karta 1 deneme görseli otomatik eklenir; istersen kaldırırsın. Pro’da sınırsız.','When the draft is ready, the first card gets 1 trial image automatically; you can remove it. Unlimited on Pro.'))
+             :T('Taslak hazır olunca ilk slayta 1 deneme görseli otomatik eklenir; istersen kaldırırsın. Pro’da sınırsız.','When the draft is ready, the first slide gets 1 trial image automatically; you can remove it. Unlimited on Pro.'))
         :(VID?T('Taslak hazır olunca her sahneye Pexels’ten otomatik fotoğraf eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, each scene gets a Pexels photo automatically; you can change or remove it.')
-             :T('Taslak hazır olunca her karta Pexels’ten otomatik fotoğraf eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, each card gets a Pexels photo automatically; you can change or remove it.'));
+             :T('Taslak hazır olunca her slayta Pexels’ten otomatik fotoğraf eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, each slide gets a Pexels photo automatically; you can change or remove it.'));
       return;
     }
     gNot.textContent=VID?T('Sahneler yalnız metin ve renkle hazırlanır. Görsel istersen “Görselli”yi seç.','Scenes use text and color only. Pick “With images” if you want photos.')
@@ -1948,8 +1967,8 @@ if(GS){
       :T('Videolu seçildi: taslak hazır olunca sahnelere Pexels video klibi otomatik eklenir.','With video: scenes get Pexels video clips automatically when the draft is ready.'));return}
     S.durum(gStok.checked
       ?(VID?(dn?T('Görselli seçildi: taslak hazır olunca ilk sahneye 1 deneme görseli otomatik eklenir.','With images: the first scene gets 1 trial image automatically when the draft is ready.'):T('Görselli seçildi: taslak hazır olunca sahnelere Pexels fotoğrafı otomatik eklenir.','With images: scenes get Pexels photos automatically when the draft is ready.'))
-           :(dn?T('Görselli seçildi: taslak hazır olunca ilk karta 1 deneme görseli otomatik eklenir.','With images: the first card gets 1 trial image automatically when the draft is ready.'):T('Görselli seçildi: taslak hazır olunca kartlara Pexels fotoğrafı otomatik eklenir.','With images: cards get Pexels photos automatically when the draft is ready.')))
-      :(VID?T('Görselsiz seçildi: sahneler yalnız metin ve renkle.','No images: scenes use text and color only.'):T('Görselsiz seçildi: kartlar yalnız metin ve renkle.','No images: cards use text and color only.')));
+           :(dn?T('Görselli seçildi: taslak hazır olunca ilk slayta 1 deneme görseli otomatik eklenir.','With images: the first slide gets 1 trial image automatically when the draft is ready.'):T('Görselli seçildi: taslak hazır olunca slaytlara Pexels fotoğrafı otomatik eklenir.','With images: slides get Pexels photos automatically when the draft is ready.')))
+      :(VID?T('Görselsiz seçildi: sahneler yalnız metin ve renkle.','No images: scenes use text and color only.'):T('Görselsiz seçildi: slaytlar yalnız metin ve renkle.','No images: slides use text and color only.')));
   })});
   d.addEventListener('studyo:harca',function(){gYaz()});
   setTimeout(function(){if(!gHak){gHak=true;gYaz()}},12000);

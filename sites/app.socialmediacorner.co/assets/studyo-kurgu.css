@@ -124,7 +124,7 @@
 .kr-yukle-dosya{min-width:0;flex:1;font:var(--f-sayac);color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kr-yukle .alan-hata:empty{display:none}
 .kr-sahneler{display:flex;flex-direction:column;gap:var(--s3);list-style:none;container:krs/inline-size}
-.kr-sahne-o{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);transition:border-color var(--sure-hizli) var(--egri)}
+.kr-sahne-o{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);transition:border-color var(--sure-hizli) var(--egri)}
 /* gkux12: odakta kart kenarı değişmez; tek odak halkası alanın kendi --ck-focus halkası (amber kart + mavi halka iki çerçeveydi) */
 /* dar kartta (360–400px) başlık + araçlar bir satır, süre alanı altta; geniş kartta üçü tek satır */
 .kr-so-ust{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no arac" "sn sn";align-items:center;gap:var(--s1) var(--s2);min-width:0}
@@ -145,9 +145,16 @@
 .kr-yazi-ust{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
 .kr-yazi-l{font:var(--t-13-k);color:var(--ink2)}
 .kr-ta{width:100%;min-height:0;resize:vertical;line-height:var(--lh-govde)}
-/* 10.12 sadeleştirme: karakter sayacı yalnız yazarken ya da sınır aşılınca görünür (aria-describedby ile her zaman okunur) */
+/* gkux13: slayt kartındaki iki satırlık alanlar (Ekran metni, Alt satır) içeriğe göre büyür, uzun metin alanın içinde kaydırılmaz;
+   desteklemeyen tarayıcıda rows=2 ve elle boyutlandırma kalır. En az bir dokunma hedefi yüksekliği; "textarea." öneki studyo.css'teki textarea.st-girdi resize:vertical kuralını geçmek için. */
+@supports (field-sizing:content){textarea.kr-ta-oto{field-sizing:content;min-height:var(--dokunma);resize:none}}
+/* 10.12 sadeleştirme: karakter sayacı yalnız yazarken ya da öneri aşılınca görünür (aria-describedby ile her zaman okunur) */
 .kr-yazi .sayac{opacity:0}
-.kr-yazi:focus-within .sayac,.kr-yazi .sayac.sayac-uyari{opacity:1}
+.kr-yazi:focus-within .sayac,.kr-yazi .sayac.kr-sayac-uzun{opacity:1}
+/* gkux13 (O9 yumuşak sınır): öneri aşılınca hata kırmızısı değil uyarı tonu; kalınlık rengi görmeyen için de ayırır. Altında ne olacağını söyleyen kısa metin
+   (studyo-kurgu.js uzunNot). Yüksek karşıtlıkta renk sistemden gelir, metin ve kalınlık kalır. */
+.kr-yazi .sayac.kr-sayac-uzun{color:var(--ck-warn);font-weight:var(--w-600)}
+.kr-yazi-not{margin:0;font:var(--f-ipucu);color:var(--ck-warn)}
 .kr-ack{min-height:var(--s-px150)}
 .kr-ekle{align-self:flex-start}
 /* sahne görseli (Pexels, isteğe bağlı) */
