@@ -162,10 +162,10 @@ test("inceleme #2: kuyruk ve LinkedIn yolları indirme sözü kullanmaz (kip); �
   /* seslendirme sürerken yolun nedeni */
   const s = ksOrtam({ hazir: 1 }); s.ks.SES.iptal = {}; s.ks.sesYaz(); const m = [];
   s.ks.sesHazirMi(() => {}, s.videoB, (x) => m.push(x), "kuyruk"); s.ks.sesHazirMi(() => {}, s.videoB, (x) => m.push(x), "linkedin"); s.ks.sesHazirMi(() => {}, s.videoB, (x) => m.push(x));
-  assert.deepEqual(m, ["Seslendirme sürüyor; bitince kuyruğa sesli gider.", "Seslendirme sürüyor; bitince LinkedIn’e sesli eklenir.", SURUYOR_TR]);
+  assert.deepEqual(m, ["Seslendirme sürüyor; bitince kuyrukta sesli açabilirsin.", "Seslendirme sürüyor; bitince LinkedIn’e sesli ekleyebilirsin.", SURUYOR_TR]);
   const se = ksOrtam({ en: true, hazir: 1 }); se.ks.SES.iptal = {}; se.ks.sesYaz(); const me = [];
   se.ks.sesHazirMi(() => {}, se.videoB, (x) => me.push(x), "kuyruk"); se.ks.sesHazirMi(() => {}, se.videoB, (x) => me.push(x), "linkedin");
-  assert.deepEqual(me, ["The voiceover is still being created; once it finishes, the video goes to the queue with sound.", "The voiceover is still being created; once it finishes, the video is added to LinkedIn with sound."]);
+  assert.deepEqual(me, ["The voiceover is still being created; once it finishes, you can open the video in the queue with sound.", "The voiceover is still being created; once it finishes, you can attach the video to LinkedIn with sound."]);
   for (const x of [...m, ...me]) assert.ok(!/\bhak\b|kredi|credit|TL|ücret/.test(x), x);
 });
 
@@ -173,7 +173,7 @@ test("inceleme #1 + #6: engelin kartta bıraktığı neden seslendirme bitince s
   const o = ksOrtam({ hazir: 1 }); o.ks.SES.iptal = {}; o.ks.sesYaz();
   let kart = "", sil = 0;
   const engel = (m) => { kart = m; return () => { sil++; if (kart === m) kart = ""; }; };
-  o.ks.sesHazirMi(() => {}, o.videoB, engel, "kuyruk"); assert.equal(kart, "Seslendirme sürüyor; bitince kuyruğa sesli gider.");
+  o.ks.sesHazirMi(() => {}, o.videoB, engel, "kuyruk"); assert.equal(kart, "Seslendirme sürüyor; bitince kuyrukta sesli açabilirsin.");
   o.ks.sesYaz(); assert.equal(sil, 0, "seslendirme sürerken silinmez");
   o.ks.SES.iptal = null; o.ks.sesYaz(); assert.equal(sil, 1); assert.equal(kart, "");
   o.ks.sesYaz(); assert.equal(sil, 1, "bir kez");
@@ -282,7 +282,8 @@ test("DG-C1: YY planla (video yolu) ve KU LinkedIn'e ekle aynı kapıdan geçer;
   assert.ok(pl.includes(kap)); assert.ok(pl.indexOf(kap) < pl.indexOf("ac=new AbortController();st0.iptal=ac;"), "kayıttan önce");
   assert.ok(pl.indexOf("if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}") < pl.indexOf(kap));
   assert.ok(YY.includes("pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});"), "tık argümansız: kapı çalışır");
-  const g = YY.slice(YY.indexOf("  function gonder(){"), YY.indexOf("  /* kvux11 (DG-C1): video kaydından önce ses kapısı")); assert.ok(!g.includes("sesHazirMi"), "Yayınla gönderimi kapsam dışı (değişmedi)");
+  /* kvux11b: Yayınla gönderimi de aynı kapıdan geçer (ayrıntı studyo-kvux11b.test.mjs) */
+  const g = YY.slice(YY.indexOf("  function gonder(gecti){"), YY.indexOf("  /* kvux11 (DG-C1): video kaydından önce ses kapısı")); assert.ok(g.includes("c.KS.sesHazirMi(function(){gonder(true)},gb,sesBekle,'gonder',sessizEtiket(s))"));
   const li = KU.slice(KU.indexOf("function liEkle(b,gecti){"));
   const lk = "if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}},'linkedin'))return;";
   assert.ok(li.includes(lk)); assert.ok(li.indexOf("if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}") < li.indexOf(lk));
@@ -406,8 +407,8 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), hak met
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f54, studyo-kurgu-ses.js f9, studyo-kurgu-ek.js f21 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f25 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f17; eski (main ve ara sürüm) yok", () => {
-  const V = { "studyo-kabuk.js": ["f57", ["f56", "f55"]], "studyo-kurgu.js": ["f54", ["f53", "f52"]], "studyo-kurgu-ses.js": ["f9", ["f8", "f7"]], "studyo-kurgu-yayin.js": ["f25", ["f24", "f23"]], "studyo-kurgu-ek.js": ["f21", ["f20"]] };
+test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f54, studyo-kurgu-ses.js f11 (kvux11b), studyo-kurgu-ek.js f21 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f27 (kvux11b; Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f17; eski (main ve ara sürüm) yok", () => {
+  const V = { "studyo-kabuk.js": ["f57", ["f56", "f55"]], "studyo-kurgu.js": ["f54", ["f53", "f52"]], "studyo-kurgu-ses.js": ["f11", ["f10", "f9", "f8", "f7"]], "studyo-kurgu-yayin.js": ["f27", ["f26", "f25", "f24", "f23"]], "studyo-kurgu-ek.js": ["f21", ["f20"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {
