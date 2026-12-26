@@ -190,7 +190,8 @@ test("e1) KU eylemKur: sıra İndir ▾ → Yayınla / Paylaş (çizgili) → Me
   const s = eylemKaynak();
   const i1 = s.indexOf("ey.appendChild(indirKur());"), i2 = s.indexOf("dugme('btn-cizgi kr-yayin-git','yukle',T('Yayınla / Paylaş','Publish / Share'))"), i3 = s.indexOf("dugme('btn-cizgi kr-degis-ac','resim',T('Medyayı değiştir','Swap media'))"), i4 = s.indexOf("el('div','kr-oran-k')");
   assert.ok(i1 > 0 && i1 < i2 && i2 < i3 && i3 < i4, [i1, i2, i3, i4].join(","));
-  assert.ok(s.includes("if(!VID){\n    ey.appendChild(indirKur());"), "bölünmüş İndir ve Yayınla yalnız Görsel'de");
+  /* kvux2 AK-D2: bölünmüş İndir yalnız Görsel'de; Yayınla / Paylaş iki dalda da (Video'da İndir (MP4) aktarKur'da başa girer) */
+  assert.ok(s.includes("if(!VID)ey.appendChild(indirKur());\n  var yb=dugme('btn-cizgi kr-yayin-git'"), "bölünmüş İndir yalnız Görsel'de, Yayınla iki dalda");
   assert.ok(!KU.includes("'btn-ana kr-degis-ac'"), "Medyayı değiştir artık birincil değil");
   assert.ok(!/btn-ana/.test(s), "satırda KU'dan btn-ana yok (birincil KE'de tek)");
 });
@@ -265,12 +266,12 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f43"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f45"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f15"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f17"], p);
   }
   let n = 0;
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f48", yol); n++; } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f50", yol); n++; } } } };
   gez("");
   assert.equal(n, 20, "studyo-kabuk.js yükleyen 20 HTML");
 });

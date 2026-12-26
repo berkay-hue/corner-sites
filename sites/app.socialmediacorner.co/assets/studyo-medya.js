@@ -75,6 +75,8 @@ function bicimYaz(){
   /* boş durum örneğinin arkasındaki karusel yığını (hayalet kartlar) tek görselde çizilmez: studyo-gorsel.css #d-bos[data-bicim=tek] */
   var bos=$('#d-bos');if(bos){if(tek)bos.setAttribute('data-bicim','tek');else bos.removeAttribute('data-bicim')}
   metinYaz(BICIM_METIN,tek);
+  /* kvux2 AK-C2: #gs-uret-ad biçimin adını aldı; sonuç ekrandaysa kabuk yine "Yeniden üret" yazar, sonuç kalkınca bu ad döner */
+  if(typeof S.uretEtiket==='function')S.uretEtiket();
 }
 /* kullanıcı seçimi: radyoyu değiştirir ve form change atar (kabuk brif + "Ayarları değiştirdin" + bicimYaz aynı olaydan) */
 function bicimSec(dv){
@@ -175,6 +177,8 @@ var CFG={
   aktarim:MOD==='gorsel'?['studyo-kanca']:['studyo-konu'],
   sureMetin:['genelde 30–45 sn','usually 30–45 s'],
   hazirMetin:MOD==='gorsel'?HAZIR_KAR:['Video taslağı hazır.','Video draft ready.'],
+  /* kvux2 AK-C2: sonuç varken çekmecedeki form düğmesi brifteki "Yeniden üret" ile aynı adı taşır (kabuk uretEtiket); bedel çipi aynen */
+  uretSonuc:['Yeniden üret','Regenerate'],
   yuk:MOD==='gorsel'?YUK_KAR
     :[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Açılış kancası seçiliyor…','Picking the opening hook…'],[14,'Sahneler ve süreleri yazılıyor…','Writing the scenes and timings…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
   /* gkux16: yükleme adımları ve hazır duyurusu isteğin biçimine göre (kabuk yukle() bu gövdeyle okur; Tekrar dene aynı gövdeyle) */

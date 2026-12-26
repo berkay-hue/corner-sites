@@ -157,19 +157,19 @@ test("c4) MD: yükleme adımları ve hazır duyurusu biçime göre; Görsel dı�
 });
 
 /* ---------- K: brif çipi + özet adı ---------- */
-test("d1) K: tekBicim istekten ya da formdan; brifAd özet ve çekmece başlığı (TR + EN)", () => {
+test("d1) K: tekBicim istekten ya da formdan; brifAd özetin adı (kvux2: çekmece başlığı biçimden bağımsız 'Konu ve ayarlar') (TR + EN)", () => {
   for (const en of [false, true]) {
-    const el = { attrs: {}, getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = v; } }, h = { textContent: "Karuseli düzenle" };
+    const el = { attrs: {}, getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = v; } }, h = { textContent: "Konu ve ayarlar" };
     let sec = "7";
     const ctx = { T: (a, b) => (en ? b : a), String, brifEl: el, $: (s) => (s === "#cek-baslik" ? h : null), secili: () => sec };
     vm.createContext(ctx);
     vm.runInContext(kes(K, "function tekBicim(") + kes(K, "function brifAd(") + "\nthis.f={tekBicim:tekBicim,brifAd:brifAd};", ctx);
     assert.equal(ctx.f.tekBicim({ length: "1" }), true); assert.equal(ctx.f.tekBicim({ length: 1 }), true); assert.equal(ctx.f.tekBicim({ length: "7" }), false);
     assert.equal(ctx.f.tekBicim(null), false); sec = "1"; assert.equal(ctx.f.tekBicim(null), true);
-    ctx.f.brifAd(true, true);
-    assert.equal(el.attrs["aria-label"], en ? "Image brief" : "Görsel özeti"); assert.equal(h.textContent, en ? "Edit image" : "Görseli düzenle");
-    ctx.f.brifAd(false, false);
-    assert.equal(el.attrs["aria-label"], en ? "Carousel brief" : "Karusel özeti"); assert.equal(h.textContent, en ? "Edit carousel" : "Karuseli düzenle");
+    ctx.f.brifAd(true);
+    assert.equal(el.attrs["aria-label"], en ? "Image brief" : "Görsel özeti"); assert.equal(h.textContent, "Konu ve ayarlar", "başlığa dokunulmaz");
+    ctx.f.brifAd(false);
+    assert.equal(el.attrs["aria-label"], en ? "Carousel brief" : "Karusel özeti"); assert.equal(h.textContent, "Konu ve ayarlar");
   }
   assert.ok(K.includes("if(tk)c0=[T('Biçim','Format'),T('Tek görsel','Single image')]") || /tk\?\[T\('Biçim','Format'\),T\('Tek görsel','Single image'\)\]/.test(K) || K.includes("[T('Biçim','Format'),T('Tek görsel','Single image')]"));
 });
@@ -269,7 +269,7 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f48", "f46", "f47"], "studyo-medya.js": ["ap19", "ap17", "ap18"], "studyo-kurgu.js": ["f43", "f42", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f11", "f12", "f13"],
+  const V = { "studyo-kabuk.js": ["f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f11", "f12", "f13"],
     "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };

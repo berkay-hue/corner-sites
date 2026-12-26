@@ -220,6 +220,9 @@ body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup[open]{pad
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup>summary{min-height:44px;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 /* Yayınla / Paylaş kartı (studyo-kurgu-yayin.js) — 09.12: açık düzenleme panelinin sonunda, alt çubuğun hemen üstünde; vurgu üst kenarda */
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
+/* kvux2 inceleme #1 (Görsel GR-A3-6 eşi): Video'da da "Yayınla / Paylaş" kısayolu var; kompakt kipte yapışkan brif odakla gelinen kartı
+   örtmesin: kaydırma payı üst çubuk + brif yüksekliği (--brif-h, kabuk ResizeObserver) */
+:root:has(>body[data-studyo="video"][data-kip="kompakt"]){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin[hidden],body[data-studyo="video"] #icerik .kr-panel>.kr-yayin [hidden]{display:none}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin p{margin:0}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
