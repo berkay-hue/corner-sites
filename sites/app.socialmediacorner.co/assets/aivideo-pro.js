@@ -16,6 +16,7 @@
    - vpux33: niyetIpucu konuyu tanır (konu işaretleri), oyun işaretleri sunucu bekçisiyle (aivideo-pro-oto.js) birebir, biçim dışı yalnız
      kendi ürün/marka/etkinlik tanıtımı; yanıt guclu + celiski taşır (vpux221 WIP'ten). İşaret yoksa null: Otomatik'te sunucu konuyu seçer.
    - vpux29: gorulmeyen(sureler) temas örneklemesinin dışında kalan sahne sayısı (Y5 ara çözüm; arayüz "Kalite kontrolünden geçti" etiketini buna göre yazar).
+   - vpux42 (?v=p13): yapiIpucu(istem) → { yapi, guclu, celiski }, sunucu yapiIsaret'in kopyası (YAPI_ISARET, YAPI_SIRA, AN_YAPI); yalnız ipucu, karar sunucuda.
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -146,6 +147,58 @@
     if (konu) return { bicim: 'konu', neden: 'konu', guclu: false, celiski: false };
     for (const k of NIYET) if (k.zayif && k.zayif.test(s)) return { bicim: k.bicim, neden: k.bicim, guclu: false, celiski: false };
     return null;
+  }
+
+  /* vpux42: anlatı yapısı ipucu — sunucu aivideo-pro-yapi.js yapiIsaret'in BİREBİR kopyası (parite testi kaynak düzeyinde + vpux41 derlemi).
+     Yalnız ipucu: arayüz Konu odaklı'nın yardımında yapıya uyan sözü ve Otomatik'te "Önerimiz"i gösterir; karar sunucuda (yapiSec,
+     otoYapiDaralt). Katlama sunucu otoMetni ile aynı (niyetMetni + 4000 UTF-16 kesimi). yapiIpucu(istem) → { yapi, guclu, celiski }.
+     AN_YAPI: sunucunun Otomatik'te listeyi konuya daralttığı "an" yapıları (YAPI_KURAL düzeni an, POV hariç). */
+  const YAPI_SIRA = Object.freeze(['pov', 'gun_akisi', 'once_sonra', 'mit_gercek', 'karsilastirma', 'hikaye', 'perde_arkasi', 'adim', 'liste']);
+  const AN_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra']);
+  const ysatir = (yapi, desen) => Object.freeze({ yapi, re: kalip(desen) });
+  const SIFAT_GUN = '(?<!\\ben )\\b(?!(?:yogun|uzun|butun|altin|uygun|olgun|derin|serin|kalin)\\b)\\w+\u0027?(?:in|un|nin|nun) (?:bir )?';
+  const RUTIN_EK = '(?:i|im|imiz|in|iniz)?\\b(?! (?:is|gorev|kontrol|rapor|takip))';
+  const YAPI_ISARET = Object.freeze([
+    ysatir('pov', ['\\bpov\\b', '\\bgoz(?:un|um|umuz)den\\b',
+      '\\bben bir \\w+(?: \\w+)? olarak\\b(?![^.!?]{0,80}(?:\\?|\\bm[iu]\\b|mal[iy]|mel[iy]|\\bnereden\\b|\\bnasil\\b|\\bne yap))',
+      '\\bpoint of view\\b', '\\bthrough the eyes of\\b']),
+    ysatir('gun_akisi', [
+      '\\bbir gun(?:u|unu|unun)\\b', SIFAT_GUN + 'gunu\\b(?! kurtar)', '\\bbir gece(?:si|sini)\\b', '\\bbir gunum\\b',
+      '\\bolarak (?:bir|1) gun(?:um|u)?\\b', '\\b\\w+(?:da|de|ta|te) (?:bir|1) gun(?:um|u)?(?=$|\\s?[:?!.,;()\\-\u2013\u2014])', '\\bilk gun(?:u|um|umuz)\\b',
+      SIFAT_GUN + '(?:pazartesisi|salisi|carsambasi|persembesi|cumasi|cumartesisi)\\b',
+      '\\bsabahtan aksama\\b', '\\bsabah(?:tan)? (?:aksam|gece)(?:a|ya)? kadar\\b', '\\b24 saati(?:m)?\\b', '\\bgunluk rutin' + RUTIN_EK,
+      '\\bgun akisi\\b', '\\bsaat saat\\b',
+      '\\b(?:a )?day in (?:the|my) life\\b', '\\b(?:a|one|my) (?:typical |normal |full )?day (?:of|as) (?:a|an|my)\\b',
+      '\\bdaily routine\\b(?! (?:tasks?|reports?|work|jobs?|chores?|checks?))',
+      '\\bfrom (?:morning|sunrise) (?:to|till|until) (?:night|evening|sunset)\\b', '\\b24 hours (?:of|in the life|as)\\b']),
+    ysatir('once_sonra', ['\\boncesi (?:ve )?sonrasi\\b', '\\bonce(?:si)? (?:ve|/) sonra(?:si)?\\b', '\\bbefore ?(?:and|&|vs\\.?|/) ?after\\b']),
+    ysatir('mit_gercek', ['\\befsane(?:ler|leri|si)?\\b', '\\byanlis bilinen\\b', '\\bsanilanin aksine\\b', '\\bmitler(?:i)?\\b', '\\bmit ve gercek',
+      '\\bmyths?\\b', '\\bmisconceptions?\\b']),
+    ysatir('karsilastirma', [
+      '(?<!\\b(?:dogru|yarar|olur|gerekir|sart|lazim|mumkun|var|yok|ise|yeter) )\\bm[iu]\\b[^.!?,;\\n]{1,40}?(?<!\\b(?:dogru|yanlis|yarar|olur|gerekir|sart|lazim|mumkun|var|yok|ise|yeter) )\\bm[iu]\\b',
+      '\\b(?:vs|versus|karsilastirma|kiyas)\\b', '\\barasindaki fark', '\\bvs\\.?\\b', '\\bcompared to\\b', '\\bdifference between\\b']),
+    ysatir('hikaye', ['\\bhikaye(?:si|sini|miz|mizi)?\\b', '\\bvaka\\b',
+      '\\bnasil (?:\\w+ )?(?:oldu|basardi|buldu|kazandi|batti|kurtardi|buyudu|kuruldu|degisti|donustu|olceklendi)\\b',
+      '\\bstory of\\b', '\\b(?:success|customer|origin) story\\b', '\\bcase study\\b', '\\bhow (?:i|we|she|he|they) (?:built|grew|lost|turned|went|made|got)\\b']),
+    ysatir('perde_arkasi', ['\\bperde arkas', '\\bisin mutfag', '\\bbehind the scenes\\b', '\\binside look\\b',
+      '\\b(?:sabah|aksam|gece) rutin' + RUTIN_EK, SIFAT_GUN + '(?:sabahi|aksami|haftasi)\\b', '\\bbir haftam\\b',
+      '\\b(?:morning|evening|night) routines?\\b']),
+    ysatir('adim', ['\\badim adim\\b', '\\bnasil (?:yapilir|kurulur|hazirlanir|olusturulur|yazilir|kullanilir|ayarlanir)\\b', '\\b\\d{1,2} adim(?:da)?\\b',
+      '\\bhow to\\b', '\\bstep[- ]by[- ]step\\b', '\\b\\d{1,2} steps?\\b']),
+    ysatir('liste', ['\\b\\d{1,2} (?:hata|ipucu|yol|madde|kural|sey|taktik|yontem|aliskanlik|soru|neden|isaret|arac)', '\\bliste (?:yap|olsun|halinde|seklinde)',
+      '\\bmadde madde\\b', '\\b\\d{1,2} (?:mistakes|tips|ways|things|rules|habits|reasons|signs|tools|questions)\\b', '\\btop \\d{1,2}\\b',
+      '\\b(?:make it|as) a list\\b']),
+  ]);
+  const SAYILI_RE = new RegExp(['\\b\\d{1,2} (?:hata|ipucu|yol|madde|kural|sey|taktik|yontem|aliskanlik|soru|neden|isaret|arac)',
+    '\\b\\d{1,2} (?:mistakes|tips|ways|things|rules|habits|reasons|signs|tools|questions)\\b', '\\btop \\d{1,2}\\b',
+    '\\b\\d{1,2} adim(?:da)?\\b', '\\b\\d{1,2} steps?\\b'].join('|'));
+  const SAYI_EZER = new Set(['gun_akisi', 'perde_arkasi']);
+
+  function yapiIpucu(istem) {
+    const s = niyetMetni(typeof istem === 'string' ? istem.slice(0, 4000) : istem == null ? '' : String(istem).slice(0, 4000));
+    const guclu = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
+    const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) ? guclu.find(y => y === 'liste' || y === 'adim') : null;
+    return { yapi: sayili || guclu[0] || null, guclu, celiski: guclu.length > 1 };
   }
 
   const sayi = x => typeof x === 'number' && Number.isFinite(x);
@@ -321,5 +374,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_URUN, NIYET_CELISKI, NIYET_KONU, niyetIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_URUN, NIYET_CELISKI, NIYET_KONU, niyetIpucu, niyetMetni, YAPI_SIRA, YAPI_ISARET, AN_YAPI, yapiIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });

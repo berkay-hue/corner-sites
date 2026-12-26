@@ -1161,6 +1161,7 @@ test("vpux212 B2.5: yedekKod her biçim × düzende sunucu denetiminden onarıms
     // vpux41: "an" yalnız konu biçiminin düzeni (deneme biçimlerinde bilinmeyen düzen gibi genel dala düşer; yönetmen onu deneme biçiminde yazmaz)
     if (PRO_BICIM_BETA.includes(b) && PRO_DUZEN.includes(d) && d !== "an") assert.ok(Buffer.byteLength(kod) <= 3002, ad + " " + Buffer.byteLength(kod));
     else if (b === "konu" && d === "madde") assert.ok(kod !== S.YEDEK_KOD && Buffer.byteLength(kod) <= 3002, "vpux33: konu × madde kendi dalı " + Buffer.byteLength(kod));
+    else if (b === "konu" && d === "an") assert.ok(kod !== S.YEDEK_KOD && Buffer.byteLength(kod) <= 3002, "vpux42: konu × an kendi dalı " + Buffer.byteLength(kod));
     else if (!PRO_BICIM_BETA.includes(b)) assert.equal(kod, S.YEDEK_KOD, "deneme biçimi değil: bugünkü genel kod " + ad);
   }
   assert.ok(Buffer.byteLength(S.YEDEK_KOD) <= 3300, "genel kod büyümedi: " + Buffer.byteLength(S.YEDEK_KOD));
@@ -2294,4 +2295,108 @@ test("vpux37 SR dosya: başlık notu ?v=p42; 'ara' yalnız ilk okuma 'tur' ya da
   assert.ok(SR.includes("if (!D.ara && (D.ilkDurum === 'tur' || (D.arka && !D.arkaDurgun)))"));
   const i = SR.indexOf("durdur() {"), j = SR.indexOf("},", i);
   assert.ok(i > 0 && !SR.slice(i, j).includes("depoSil"));
+});
+
+// ---------------------------------------------------------------- vpux42: sunucu vpux41 an düzeni — yedek kodda konu × an, an yapılarında aşama cümlesi ----------------------------------------------------------------
+const YK_GUN = (karakterli = true) => ({ sema: "pro1", bicim: "konu", yapi: "gun_akisi", dil: "tr", baslik: "Bir day traderın günü", sure_ms: 30000, tohum: 5, palet: { ...YK_PAL, vurguUstu: "#1a1a1a" },
+  karakterler: karakterli ? [{ id: "trader", ad: "Deniz", rol: "day trader", ifade: "mutlu" }] : [], secenekler: [],
+  sahneler: [{ id: "kapak", duzen: "kapak", sure_ms: 4000, ...ykBos, metinler: [{ rol: "baslik", metin: "Bir day traderın günü" }], secenekler: [] },
+    ...[["06:30", "Piyasa haberlerini tarıyor"], ["09:15", "Açılış zili, ilk işlem"], ["12:30", "Öğle arası, risk kontrolü"], ["15:45", "Son pozisyonu kapatıyor"], ["18:30", "Günün notlarını yazıyor"]]
+      .map(([s, b], i) => ({ id: "an" + (i + 1), duzen: "an", sure_ms: 4400, ...ykBos, karakterler: karakterli ? ["trader"] : [], secenekler: [],
+        metinler: [{ rol: "ust", metin: s }, { rol: "baslik", metin: b }, { rol: "alt", metin: "Grafikte kısa bir not ve bir kahve" }] })),
+    { id: "son", duzen: "kapanis", sure_ms: 4000, ...ykBos, metinler: [{ rol: "cta", metin: "Takip et" }], secenekler: [] }], kapanis: "Takip et.", aciklama: "", etiketler: [] });
+
+test("vpux42 SR: yedekKod konu × an kendi dalı — genel koddan ve madde dalından ayrı, ≤ 3002 bayt, sunucu denetiminden onarımsız, kp1 YASAK_SOZ/YASAK_BICIM'e takılmaz, önbellekli; numara argümanı yok sayılır; konu'nun öteki düzenleri ve öteki biçimlerin an düzeni bugünkü gibi", () => {
+  const kod = S.yedekKod("konu", "an"), r = denetleOnar(kod);
+  assert.notEqual(kod, S.YEDEK_KOD);
+  assert.notEqual(kod, S.yedekKod("konu", "madde", 1));
+  assert.notEqual(kod, S.yedekKod("konu", "madde"));
+  assert.ok(Buffer.byteLength(kod) <= 3002, Buffer.byteLength(kod));
+  assert.equal(r.ok, true, JSON.stringify(r.hatalar || r));
+  assert.equal(r.onarim || r.onarildi || false, false);
+  const blok = KP1.match(/var YASAK_SOZ = \[([\s\S]*?)\];/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  const yasak = [...blok.matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.ok(yasak.length > 10);
+  const kimlik = new Set(kod.replace(/"(?:[^"\\]|\\.)*"/g, '""').match(/[A-Za-z_$][\w$]*/g));
+  for (const w of yasak) assert.equal(kimlik.has(w), false, "yasak söz: " + w);
+  const yb = KP1.match(/var YASAK_BICIM = (\/[^\n]*\/[a-z]*);/);
+  if (yb) assert.equal(vm.runInNewContext(yb[1]).test(kod), false, "YASAK_BICIM");
+  assert.equal(S.yedekKod("konu", "an"), kod, "önbellekli");
+  assert.equal(S.yedekKod("konu", "an", 3), kod, "an numarasız");
+  assert.equal(S.yedekKod("konu", "metin"), S.yedekKod("konu", "kapak") === S.yedekKod("konu", "metin") ? S.yedekKod("konu", "kapak") : S.yedekKod("konu", "metin"));
+  assert.equal(S.yedekKod("ikili_sec", "an"), S.YEDEK_KOD, "konu dışı biçimde an düzeni genel kod");
+  assert.equal(S.yedekKod("", "an"), S.YEDEK_KOD);
+});
+
+test("vpux42 SR: konu × an yedek çizimi — üstte vurgu renginde kapsül hap ve saat, sahnenin karakteri kp1 P.karakter (kim + renk; çizilemezse 0 numaralı figür), başlık + alt yazı güvenli alanda, satırlar binmez, yazılar figürün üstünde biter (1080 ve 360 px; karaktersiz ve saatsiz da)", () => {
+  const uzun = "Piyasa açılmadan önce bütün haber akışını ve gece hareketlerini tek tek gözden geçiriyor ".repeat(2);
+  for (const w of [1080, 360]) for (const karakterli of [true, false]) {
+    const r = w / 1080, gy = 200 * r, gb = gy + 1520 * r, H = f => gy + 1520 * r * f;
+    const p = YK_GUN(karakterli);
+    p.sahneler[1].metinler[1].metin = uzun; p.sahneler[1].metinler[2].metin = uzun;
+    const v = ykVeri(p, "an1");
+    assert.equal(v.pro.duzen, "an");
+    const L = ykCizB("konu", v, { w });
+    const kar = L.filter(x => x.ad === "P.karakter");
+    if (karakterli) {
+      assert.equal(kar.length, 1, "figür bir kez " + w);
+      assert.equal(kar[0].a[1], v.pro.karakterler[0].kim || "trader", "sunucu kadroEsle kim");
+      assert.equal(kar[0].a[5].renk, v.pro.karakterler[0].renk || null, "renk sunucudan");
+      assert.equal(kar[0].a[5].ifade, "mutlu");
+    } else assert.equal(kar.length, 0, "karaktersiz: figür yok " + w);
+    const yz = L.filter(x => x.ad === "c.fillText");
+    assert.equal(yz[0].a[0], "06:30", "önce saat " + w);
+    assert.ok(L.some(x => x.ad === "c.roundRect" || x.ad === "c.rect"), "kapsül");
+    assert.ok(L.findIndex(x => x.ad === "c.fill") < L.findIndex(x => x.ad === "c.fillText" && x.a[0] === "06:30"), "hap önce, yazı üstünde");
+    assert.ok(yz[0].a[3] <= 920 * r, "hap yazısı güvenli genişlikte");
+    const ys = yz.slice(1).map(x => x.a[2]);
+    assert.ok(ys.length >= 6, "başlık ve alt satırları " + ys.length);
+    const bo = karakterli ? [64, 44] : [72, 52];
+    for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= Math.min(...bo) * r * 1.2 - 0.01, "satırlar binmez " + w + " " + i);
+    assert.ok(Math.min(...ys) - bo[0] * r / 2 >= H(0.02) + 88 * r, "başlık haptan sonra " + w);
+    assert.ok(Math.max(...ys) + bo[1] * r / 2 <= (karakterli ? H(1) - 1520 * r * 0.44 : gb), "yazılar figürün başından / güvenli alandan önce biter " + w + " " + karakterli);
+  }
+  // saatsiz an (hikâye): hap yok
+  const p = YK_GUN(); p.sahneler[2].metinler = p.sahneler[2].metinler.filter(m => m.rol !== "ust");
+  const L = ykCizB("konu", ykVeri(p, "an2"));
+  assert.equal(L.some(x => x.ad === "c.roundRect" || x.ad === "c.rect"), false, "ust yoksa hap yok");
+  assert.equal(L.filter(x => x.ad === "c.fillText")[0].a[0], "Açılış zili, ilk işlem");
+  // kim çizilemezse 0 numaralı figür
+  const L2 = ykCizB("konu", ykVeri(YK_GUN(), "an3"), { pro: { karakter: undefined } });
+  assert.deepEqual(L2.filter(x => x.ad === "P.karakter").map(x => x.a[1]).slice(-1), [0], "yedek figür 0");
+  // roundRect yoksa dikdörtgen (vm'de proxy her yöntemi verir: kodda yedek dal var)
+  assert.ok(S.yedekKod("konu", "an").includes("if (c.roundRect) c.roundRect(") && S.yedekKod("konu", "an").includes("else c.rect("));
+});
+
+test("vpux42 SR: MESAJ_AN (TR/EN, 1+ cümle, boş yok); mesajListe yalnız konu biçiminin an yapılarında sahne aşamasında MESAJ_AN; madde yapıları, yapısız eski proje ve öteki aşamalar bugünkü gibi; AN_YAPI = sunucu an düzenli yapılar (pov dahil)", async () => {
+  const { YAPI_KURAL, PRO_YAPI } = await import("./aivideo-pro-sema.js");
+  assert.deepEqual([...S.AN_YAPI].sort(), PRO_YAPI.filter(y => YAPI_KURAL[y].duzen === "an").sort());
+  for (const dil of ["tr", "en"]) {
+    assert.ok(S.MESAJ_AN[dil].length >= 1 && S.MESAJ_AN[dil].every(x => typeof x === "string" && x.trim() && !/'|_/.test(x)), dil);
+    for (const y of S.AN_YAPI) assert.deepEqual(S.mesajListe("sahne", "konu", dil === "en", y), S.MESAJ_AN[dil], dil + " " + y);
+    for (const y of ["liste", "adim", "karsilastirma", "mit_gercek", null, undefined, "constructor"]) assert.deepEqual(S.mesajListe("sahne", "konu", dil === "en", y), S.MESAJ_BICIM[dil].konu, dil + " " + y);
+    assert.deepEqual(S.mesajListe("yonet", "konu", dil === "en", "gun_akisi"), S.MESAJ[dil].yonet, "yalnız sahne aşaması");
+    assert.deepEqual(S.mesajListe("sahne", "sohbet", dil === "en", "gun_akisi"), S.MESAJ_BICIM[dil].sohbet, "yapı yalnız konu biçiminde");
+  }
+  assert.equal(S.MESAJ_AN.tr[1], "Anlar sırayla kendi sahnelerine yerleşiyor.");
+  assert.equal(S.MESAJ_AN.en[1], "Placing each moment on its own scene, in order.");
+  for (const dil of ["tr", "en"]) {   // kanca ve kapanış cümlesi konu ile aynı, orta cümle maddeden değil anlardan söz eder
+    assert.equal(S.MESAJ_AN[dil].length, S.MESAJ_BICIM[dil].konu.length);
+    assert.deepEqual([S.MESAJ_AN[dil][0], S.MESAJ_AN[dil][2]], [S.MESAJ_BICIM[dil].konu[0], S.MESAJ_BICIM[dil].konu[2]], dil);
+    assert.notEqual(S.MESAJ_AN[dil][1], S.MESAJ_BICIM[dil].konu[1], dil);
+  }
+});
+
+test("vpux42 SR: yönetmen yanıtındaki konu projesinin yapısı sahne mesajını seçer (gün akışı → MESAJ_AN); yapısız konu projesi bugünkü konu cümleleri (TR/EN)", async () => {
+  for (const en of [false, true]) for (const yapi of ["gun_akisi", undefined]) {
+    const proje = { ...PROJE, bicim: "konu", baslik: "Bir day traderın günü", ...(yapi ? { yapi } : {}) };
+    const { f } = sunucu({ ozel: (yol) => (yol === S.YOL.yonet ? ndj({ t: "son", durum: 200, is_id: IS, proje, denetim: { ok: true, hatalar: [] } }) : null) });
+    let saat = 0;
+    const k = kur({ f, en, simdi: () => (saat += S.MESAJ_ARALIK + 1) });
+    await k.s.baslat({ istem: "Day traderın bir günü", bicim: "oto" });
+    const sm = k.tip("mesaj").filter(m => m.adim === "sahne").map(m => m.metin), d = en ? "en" : "tr";
+    const bek = yapi ? S.MESAJ_AN[d] : S.MESAJ_BICIM[d].konu;
+    assert.ok(sm.length >= 2 && sm.every(x => bek.includes(x)), en + " " + yapi + " " + sm.join(" | "));
+    assert.ok(sm.includes(bek[1]), "orta cümle " + en + " " + yapi);
+  }
 });

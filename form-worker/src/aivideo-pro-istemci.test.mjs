@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p12" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p13" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -526,4 +526,55 @@ test("vpux29 Y5: gorulmeyen — temas sayfasının 12 anına düşmeyen sahne sa
   const L = Array(18).fill(1.5), Z = P.zamanlar(L), gor = new Set(Z.map(z => z.sahne));
   assert.equal(P.gorulmeyen(L), L.length - gor.size);
   assert.ok(/gorulmeyen/.test(KAYNAK_METIN.slice(0, KAYNAK_METIN.indexOf("(function"))) || KAYNAK_METIN.includes("zamanlar, gorulmeyen"), "dışa açık");
+});
+
+// ---------------------------------------------------------------- vpux42: yerel yapı süzgeci (yapiIpucu) — sunucu yapiIsaret paritesi ----------------------------------------------------------------
+// aivideo-pro-vpux41.test.mjs derleminin birebir kopyası (sunucu testi ile aynı istemler; istemci yalnız ipucu verir, karar sunucuda)
+const DERLEM41 = [
+  ["Day traderın bir günü", "gun_akisi"], ["Bir emlak danışmanının bir günü", "gun_akisi"], ["A day in the life of a SaaS account executive", "gun_akisi"],
+  ["Muhasebecinin sabahtan akşama mesaisi", "gun_akisi"], ["My morning routine as a startup founder", "perde_arkasi"],
+  ["Bir KOBİ'nin dijitalleşme hikâyesi", "hikaye"], ["How we grew from 0 to 100 customers", "hikaye"],
+  ["CRM kullanmadan önce ve sonra satış ekibi", "once_sonra"], ["Before and after: onboarding emails", "once_sonra"],
+  ["LinkedIn şirket sayfası nasıl kurulur", "adim"], ["Step-by-step guide to setting up a sales pipeline", "adim"],
+  ["Excel mi CRM mi?", "karsilastirma"], ["Spreadsheet vs CRM for small sales teams", "karsilastirma"],
+  ["Soğuk arama hakkındaki 5 efsane", "mit_gercek"], ["Cold email myths", "mit_gercek"],
+  ["POV: ilk müşteri toplantısına giren yeni SDR", "pov"], ["Through the eyes of a support agent", "pov"],
+  ["Bir ajansın perde arkası: kampanya nasıl hazırlanır", "perde_arkasi"], ["Behind the scenes of a product launch", "perde_arkasi"],
+  ["Satış ekiplerinin pazartesi sabahı yaptığı 4 hata", "liste"], ["10 tips for better LinkedIn posts", "liste"],
+  // yanlış pozitif tuzakları (22–27)
+  ["Günlük satış raporu nasıl hazırlanır", "adim"], ["Gün içinde 5 dakikalık mola", null], ["24 saatte teslimat", null],
+  ["Day trading için risk yönetimi", null], ["Günümüzde B2B pazarlama", null], ["Bir gün müşteri aradı", null],
+];
+// vpux41 inceleme (doğruluk Y2, sadakat Y1–Y2): sıfatlı "günü", deyim, rutin işler, tavsiye sorusu ve evet/hayır sorusu yapı açmaz; açık sayılı liste
+// gün akışı ve perde arkası işaretini ezer; "sabah/akşam rutini", "bir sabahı/haftası" perde arkasıdır (6 saat şartı yok); sık biçimler tanınır.
+const DERLEM41_INCELEME = [
+  ["Haftanın en yoğun günü için 5 ipucu", "liste"], ["Müşterinin günü kurtaran 3 cümle", null], ["Günlük rutin işleri otomatikleştirmenin 5 yolu", "liste"],
+  ["Sabah rutini olmayan satışçıların 3 hatası", "liste"], ["Muhasebe ekibinin günlük rutin işleri için CRM", null], ["Daily routine tasks you should automate", null],
+  ["How to automate your daily routine reports", "adim"], ["Bütün günü toplantıda geçiren yöneticiler", null], ["Black Friday: e-ticaretin en yoğun günü", null],
+  ["Sezonun en uzun günü", null], ["Kampanyanın altın günü", null], ["Ben bir pazarlamacı olarak nereden başlamalıyım", null],
+  ["Ben bir satışçı olarak ne yapmalıyım", null], ["LinkedIn reklamı işe yarar mı yoksa para kaybı mı", null], ["Doğru mu yanlış mı bilmiyorum ama CRM şart mı", null],
+  ["Day trader olarak bir gün", "gun_akisi"], ["Ofiste bir gün", "gun_akisi"], ["Bir pazarlama ajansında 1 gün", "gun_akisi"], ["Yeni bir çalışanın ilk günü", "gun_akisi"],
+  ["Bir CFO'nun pazartesisi", "gun_akisi"], ["Kurucu olarak 24 saatim", "gun_akisi"], ["Günlük rutinim", "gun_akisi"], ["My daily routine as a CFO", "gun_akisi"],
+  ["Bir yazılımcının sabahı", "perde_arkasi"], ["Bir satış müdürünün haftası", "perde_arkasi"], ["Muhasebeci olmak: bir haftam", "perde_arkasi"],
+  ["Bir girişimcinin sabah rutini", "perde_arkasi"], ["Akşam rutinim", "perde_arkasi"],
+  ["Bir startup nasıl büyüdü", "hikaye"], ["Kendi gözümden satış", "pov"], ["Ben bir satış temsilcisi olarak", "pov"], ["Excel mi yoksa CRM mi", "karsilastirma"],
+  ["Toplantıda bir gün müşteri itiraz etti", null], ["İlk günden sonuç alan 3 taktik", "liste"],
+];
+
+test("vpux42 yapiIpucu: sunucu yapiIsaret ile aynı derlemde aynı sonuç (yapı, güçlü liste, çelişki); düzenli ifade kaynakları ve öncelik sırası birebir; AN_YAPI = sunucu an düzenli yapıları − pov; hiç fırlatmaz", async () => {
+  const { yapiIsaret, YAPI_ISARET, YAPI_SIRA } = await import("./aivideo-pro-yapi.js");
+  const { YAPI_KURAL, PRO_YAPI } = await import("./aivideo-pro-sema.js");
+  assert.deepEqual([...P.YAPI_SIRA], [...YAPI_SIRA], "öncelik sırası");
+  assert.deepEqual(P.YAPI_ISARET.map(k => [k.yapi, k.re.source, k.re.flags]), YAPI_ISARET.map(k => [k.yapi, k.re.source, k.re.flags]), "düzenli ifadeler birebir");
+  const ek = ["", "   ", "Kahve mi çay mı?", "LinkedIn DM stratejisi: müşteri bulmanın 5 yolu", "Ürün demomuz için kısa bir video", "Bir KOBİ'nin hikâyesi, önce ve sonra",
+    "POV: bir günüm", "Day trader'ın bir günü", "BİR MUHASEBECİNİN BİR GÜNÜ", "İlk ne gördün? Yorumlara yaz", "x".repeat(5000) + " bir günü"];
+  for (const istem of [...DERLEM41, ...DERLEM41_INCELEME].map(x => x[0]).concat(ek)) {
+    const s = yapiIsaret(istem), c = P.yapiIpucu(istem);
+    assert.deepEqual({ yapi: c.yapi, guclu: [...c.guclu], celiski: c.celiski }, { yapi: s.yapi, guclu: [...s.guclu], celiski: s.celiski }, istem.slice(0, 80));
+  }
+  for (const [istem, beklenen] of [...DERLEM41, ...DERLEM41_INCELEME]) assert.equal(P.yapiIpucu(istem).yapi, beklenen, istem);
+  assert.deepEqual([...P.AN_YAPI].sort(), PRO_YAPI.filter(y => YAPI_KURAL[y].duzen === "an" && y !== "pov").sort(), "an yapıları (pov sohbete de uyar: öneri açmaz)");
+  for (const x of [null, undefined, 7, {}, [], "\u0000"]) assert.deepEqual(P.yapiIpucu(x).yapi, null, String(x));
+  assert.deepEqual(P.niyetIpucu("Day traderın bir günü"), null, "niyetIpucu değişmedi");
+  assert.ok(Object.isFrozen(P.YAPI_ISARET) && Object.isFrozen(P.AN_YAPI) && Object.isFrozen(P.YAPI_SIRA));
 });

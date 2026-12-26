@@ -128,12 +128,14 @@
   }
 
   /* vpux216: Metni düzelt alan adları (sahnenin rolü, düzeni); METIN düz kalır. vpux31a: konu biçiminin değer sahnesi düzeni "madde" (Madde / Point).
-     vpux33: madde grupları sırasıyla numaralı ("Sahne 3 · Madde 1", yedek çizimdeki büyük numarayla aynı sıra) */
+     vpux33: madde grupları sırasıyla numaralı ("Sahne 3 · Madde 1", yedek çizimdeki büyük numarayla aynı sıra).
+     vpux42 (sunucu vpux41): anlatı yapılarının değer sahnesi "an" (An / Moment; "Sahne 2 · An 1", sıra sunucu proSahneVeri no ile aynı: madde
+     ve an birlikte sayılır) ve küçük üst etiket rolü "ust" (Saat ya da etiket / Time or label) */
   const AD = {
-    tr: { rol: { baslik: 'Başlık', alt: 'Alt yazı', balon: 'Konuşma balonu', secenek: 'Seçenek yazısı', cevap: 'Cevap', gelen: 'Gelen mesaj', giden: 'Giden mesaj', cta: 'Kapanış çağrısı', not: 'Küçük not' },
-      duzen: { kapak: 'Kapak', izgara: 'Izgara', secim: 'Seçim', cevap: 'Cevap', sohbet: 'Sohbet', karakter: 'Karakter', metin: 'Metin', sayac: 'Sayaç', kapanis: 'Kapanış', madde: 'Madde' } },
-    en: { rol: { baslik: 'Title', alt: 'Subtitle', balon: 'Speech bubble', secenek: 'Option text', cevap: 'Answer', gelen: 'Incoming message', giden: 'Outgoing message', cta: 'Closing call to action', not: 'Small note' },
-      duzen: { kapak: 'Cover', izgara: 'Grid', secim: 'Choice', cevap: 'Answer', sohbet: 'Chat', karakter: 'Character', metin: 'Text', sayac: 'Countdown', kapanis: 'Closing', madde: 'Point' } },
+    tr: { rol: { baslik: 'Başlık', alt: 'Alt yazı', balon: 'Konuşma balonu', secenek: 'Seçenek yazısı', cevap: 'Cevap', gelen: 'Gelen mesaj', giden: 'Giden mesaj', cta: 'Kapanış çağrısı', not: 'Küçük not', ust: 'Saat ya da etiket' },
+      duzen: { kapak: 'Kapak', izgara: 'Izgara', secim: 'Seçim', cevap: 'Cevap', sohbet: 'Sohbet', karakter: 'Karakter', metin: 'Metin', sayac: 'Sayaç', kapanis: 'Kapanış', madde: 'Madde', an: 'An' } },
+    en: { rol: { baslik: 'Title', alt: 'Subtitle', balon: 'Speech bubble', secenek: 'Option text', cevap: 'Answer', gelen: 'Incoming message', giden: 'Outgoing message', cta: 'Closing call to action', not: 'Small note', ust: 'Time or label' },
+      duzen: { kapak: 'Cover', izgara: 'Grid', secim: 'Choice', cevap: 'Answer', sohbet: 'Chat', karakter: 'Character', metin: 'Text', sayac: 'Countdown', kapanis: 'Closing', madde: 'Point', an: 'Moment' } },
   };
 
   /* ---------- vpux216 (GX3.4): Metni düzelt — saf yardımcılar (sunucu aivideo-pro-metin.js / proSahneVeri ile eş) ---------- */
@@ -196,7 +198,7 @@
     const PS = dizi(p.sahneler);
     let mn = 0;   // vpux33: konu biçiminde madde sırası (sunucu kuralı: ilk ve son sahne madde sayılmaz) → "Sahne 3 · Madde 1"
     PS.forEach((s, i) => {
-      const md = p.bicim === 'konu' && s && s.duzen === 'madde' && i > 0 && i < PS.length - 1 ? ++mn : 0;
+      const md = p.bicim === 'konu' && s && (s.duzen === 'madde' || s.duzen === 'an') && i > 0 && i < PS.length - 1 ? ++mn : 0;
       const ms = dizi(s && s.metinler);
       if (!ms.some(m => m && typeof m.metin === 'string')) return;
       const say = {}, top = {};

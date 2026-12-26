@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f86" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p86" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p87" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -149,12 +149,12 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   o.window.smcHak.av({ aivideo_pro: PRO });
   assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p58"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
-    ["script", "/assets/aivideo-pro.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p42", false],
+    ["script", "/assets/aivideo-pro.js?v=p13", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p43", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p8", false],
-    ["script", "/assets/aivideo-pro-devam.js?v=p8", false],
+    ["script", "/assets/aivideo-pro-devam.js?v=p9", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p71", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p72", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2469,8 +2469,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p58', VA = 'p71'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p86" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p58', VA = 'p72'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p87" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3115,7 +3115,7 @@ const planSatirlar = D => sinifli(planKutu(D), "avp-plan-sahne")[0].children;
 
 test("vpux28 planOzeti: satır = sahnenin ilk görünür metni (başlık > cevap > balon > mesaj …, 'not' yok), tek satır ≤ 60 harf; ≤ 6 satır + kalan; süre sure_ms'ten (yoksa toplam); sahnesiz → null", () => {
   const o = A.planOzeti(VP28_PLAN());
-  assert.deepEqual(o, { baslik: "“Kargom nerede?” — destekle yazışma", bicim: "sohbet", n: 4, sn: 40, satirlar: ["Kargom nerede?", "Siparişim 3 gündür gelmedi", "Hemen bakıyorum", "Takip et"], daha: 0, kanca: "", kitle: "", aci: "" });
+  assert.deepEqual(o, { baslik: "“Kargom nerede?” — destekle yazışma", bicim: "sohbet", yapi: "", n: 4, sn: 40, satirlar: ["Kargom nerede?", "Siparişim 3 gündür gelmedi", "Hemen bakıyorum", "Takip et"], daha: 0, kanca: "", kitle: "", aci: "" });
   const uzun = "Çok uzun bir sahne metni ".repeat(5);
   const L = Array.from({ length: 9 }, (_, i) => VP28_SH("s" + i, i === 2 ? [] : i === 3 ? [{ rol: "alt", metin: "alt" }, { rol: "cevap", metin: "cevap" }] : [{ rol: "baslik", metin: i === 1 ? uzun : "  Satır\n" + i + "  " }], 2500));
   const p = A.planOzeti({ bicim: "ikili_sec", baslik: " B ", sahneler: L });
@@ -3863,12 +3863,12 @@ function sonIstemYaz(D, x) {
 
 test("vpux214 → vpux33 ?v: vp-kapi V p35 / VC p53 / VA p64 / VK p11 / VJ p6 / VD p7 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p75; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p42', VC = 'p58', VA = 'p71', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p43', VC = 'p58', VA = 'p72', VK = 'p13', VJ = 'p8', VD = 'p9', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -5539,7 +5539,8 @@ test("vpux31a AR: Otomatik'in örneği konu; sunucu konu'yu tanımıyorsa (eski 
 test("vpux31a AR: denetim taslağında konu kodları insan diliyle (TR/EN), kod metinde yok, her kodun cümlesi ayrı", () => {
   const K = { konu_secenek: "dnt_konu_secenek", madde_sayisi: "dnt_madde_sayisi", madde_baslik: "dnt_madde_baslik", kanit_cok: "dnt_kanit", oyun_kalibi: "dnt_oyun" };
   for (const [kod, a] of Object.entries(K)) assert.equal(A.DENETIM_KOD[kod], a, kod);
-  assert.equal(A.METIN.tr.dnt_madde_sayisi, "Konu odaklı videoda 3 ile 6 arası madde olur; plan bu sayıyı tutturamadı.");
+  // vpux42: madde sayısı yapıya göre değişir (efsane ve gerçek 2–5, öteki madde yapıları 3–6): cümle sayı söylemez
+  assert.equal(A.METIN.tr.dnt_madde_sayisi, "Plandaki madde sayısı bu anlatım için az ya da fazlaydı.");
   // inceleme 3: kural başlıkta da kapak metinlerinde de tetiklenir; cümle "başlık" değil "açılış" der
   assert.equal(A.METIN.tr.dnt_oyun, "Videonun açılışı bir seçim oyunu gibi yazılmıştı; konu odaklı videoda konu doğrudan anlatılır.");
   assert.equal(A.METIN.en.dnt_oyun, "The opening read like a pick-one game; topic-led videos get straight to the topic.");
@@ -5875,7 +5876,8 @@ test("vpux33 AR: Otomatik'te 'Önerimiz' yalnız konu ya da çelişkisiz güçl�
     const DEMO = { tr: "Ürün demomuz için kısa bir video", en: "Our product tour in 30 seconds" }[lang];
     let D = v26(lang);
     yaz27(D, KON); await bekle27();
-    assert.equal(yardim27(D).textContent, M.niyetOneri.replace("{b}", M.b_konu).replace("{n}", M.n_konu), "konu önerisi " + lang);
+    // vpux42: istem bir liste ("5 yolu / 5 ways") — neden yapıdan
+    assert.equal(yardim27(D).textContent, M.niyetOneri.replace("{b}", M.b_konu).replace("{n}", M.ny_liste), "konu önerisi " + lang);
     assert.equal(niyetK(D).hidden, true, lang);
     yaz27(D, ZAY); await bekle27();
     assert.equal(PRO_CEKIRDEK.niyetIpucu(ZAY).guclu, false, "zayıf işaret " + lang);
@@ -5917,7 +5919,9 @@ test("vpux33 AR: Otomatik'te 'Önerimiz' yalnız konu ya da çelişkisiz güçl�
     }
     for (const s of { tr: ["Duyuru e-postalarında 3 hata", "Lansmanda yapılan 3 hata", "Webinarımıza katılım için 3 ipucu"], en: ["Announcement emails: 3 mistakes", "Brand story: 5 steps"] }[lang]) {
       yaz27(D, s); await bekle27();   // inceleme 3: biçim dışı kökü + konu işareti → konu önerisi, AI Video kutusu yok
-      assert.equal(yardim27(D).textContent, M.niyetOneri.replace("{b}", M.b_konu).replace("{n}", M.n_konu), s);
+      const yp = PRO_CEKIRDEK.yapiIpucu(s).yapi;   // vpux42: liste/adım istemlerinde neden yapıdan
+      assert.ok(yp === "liste" || yp === "adim", s);
+      assert.equal(yardim27(D).textContent, M.niyetOneri.replace("{b}", M.b_konu).replace("{n}", M["ny_" + yp]), s);
       assert.equal(niyetK(D).hidden, true, s);
     }
   }
@@ -6493,5 +6497,194 @@ test("vpux39 denetim taslağı: kanca_giris / kanca_yem / baslik_uzun / deger_uz
     const R = canliDom(lang, { ek: tekrarYakala });
     R.olay("son", DNT({ denetim_kodlari: ["uydurma_oran"], proje: { bicim: "konu" } }));
     assert.equal(sinifli(sinifli(R.panel, "avp-dnt")[0], "ck-uyari__baslik")[0].textContent, M.dntBaslikRakam);
+  }
+});
+
+// ---------------------------------------------------------------- vpux42: sunucu vpux41 anlatı yapıları (istemci) ----------------------------------------------------------------
+/* sahte (fixture) gün akışı projesi: kapak + 5 an (ust SS:DD) + kapanış; ana karakter an sahnelerinde */
+const GUN42_AN = [["06:30", "Piyasa haberlerini tarıyor"], ["09:15", "Açılış zili, ilk işlem"], ["12:30", "Öğle arası, risk kontrolü"], ["15:45", "Son pozisyonu kapatıyor"], ["18:30", "Günün notlarını yazıyor"]];
+const GUN42 = (ek = {}) => ({ bicim: "konu", yapi: "gun_akisi", baslik: "Bir day traderın günü: açılıştan kapanışa", sure_ms: 30000, kanca_tur: "senaryo",
+  karakterler: [{ id: "trader", ad: "Deniz", rol: "day trader", ifade: "notr" }],
+  sahneler: [{ id: "kapak", duzen: "kapak", sure_ms: 4000, metinler: [{ rol: "baslik", metin: "Bir day traderın günü" }, { rol: "alt", metin: "Açılıştan kapanışa" }] },
+    ...GUN42_AN.map(([s, b], i) => ({ id: "an" + (i + 1), duzen: "an", sure_ms: 4400, karakterler: ["trader"], metinler: [{ rol: "ust", metin: s }, { rol: "baslik", metin: b }, { rol: "alt", metin: "Kısa not " + (i + 1) }] })),
+    { id: "son", duzen: "kapanis", sure_ms: 4000, metinler: [{ rol: "cta", metin: "Takip et, yarın devamı" }] }], ...ek });
+const YAPI_KODLAR42 = ["an_sayisi", "an_saat", "an_saat_sira", "an_kapsam", "an_karakter", "an_once_sonra", "yapi_rol", "yapi_sayac", "yapi_istek_disi", "baslik_vaat"];
+
+test("vpux42 (1) denetim: sunucunun yapı kodları (yapiKurallari + yapi_istek_disi + baslik_vaat) tabloda, TR/EN insan diliyle (ham kod, alt çizgi, düz kesme yok, kısa); madde sayısı cümlesi sayı söylemez; taslakta metin görünür, kod adı görünmez (TR/EN)", () => {
+  const sema = readFileSync(new URL("./aivideo-pro-sema.js", import.meta.url), "utf8");
+  const i = sema.indexOf("function yapiKurallari"), j = sema.indexOf("function bicimKurallari");
+  assert.ok(i > 0 && j > i);
+  const kodlar = new Set([...sema.slice(i, j).matchAll(/kod: "([a-z_]+)"/g)].map(m => m[1]));
+  for (const k of ["yapi_istek_disi", "baslik_vaat"]) { assert.ok(sema.includes(`kod: "${k}"`), k); kodlar.add(k); }
+  assert.ok(kodlar.size >= 12, [...kodlar].join());
+  for (const k of kodlar) assert.ok(k in A.DENETIM_KOD, "tabloda: " + k);
+  for (const k of YAPI_KODLAR42) assert.ok(kodlar.has(k), "sunucu üretir: " + k);
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const k of YAPI_KODLAR42) {
+      const x = M[A.DENETIM_KOD[k]];
+      assert.ok(typeof x === "string" && x.trim() && x.length <= 120, lang + " " + k);
+      assert.ok(!/_|'|\bkod\b|\bcode\b|\bust\b|\byapi\b/i.test(x), "insan dili " + lang + " " + k + ": " + x);
+      assert.deepEqual(A.denetimMetinleri([k], M), [x], "tek kod kendi cümlesi " + lang + " " + k);
+    }
+    assert.equal(new Set(YAPI_KODLAR42.map(k => M[A.DENETIM_KOD[k]])).size, YAPI_KODLAR42.length, "her kodun cümlesi ayrı " + lang);
+    assert.ok(!/\d/.test(M.dnt_madde_sayisi), "madde sayısı yapıya göre değişir (mit 2–5): sayı yok " + lang);
+    assert.ok(M.dnt_an_kapsam.includes("6"), "kapsam sınırı (AN_KAPSAM_DK 360) " + lang);
+    // taslak: yapı kodları — genel başlık, iki cümle, kod adı yok
+    const D = canliDom(lang, { ek: tekrarYakala });
+    D.olay("son", DNT({ denetim_kodlari: ["an_saat_sira", "an_kapsam", "yapi_istek_disi"], proje: { bicim: "konu", baslik: "Bir day traderın günü" } }));
+    const k = sinifli(D.panel, "avp-dnt")[0];
+    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, M.dntBaslik, lang);
+    assert.deepEqual(bul(k, x => x.tag === "li").map(x => x.textContent), [M.dnt_an_saat_sira, M.dnt_an_kapsam], "en çok 2 cümle " + lang);
+    assert.equal(/an_|yapi_|baslik_vaat/.test(k.textContent), false, "ham kod yok " + lang);
+    assert.ok(!gorunurMetin(k).includes(M.dntGenel), "somut neden genel cümleye düşmez " + lang);
+  }
+});
+
+test("vpux42 (2) KALITE_KOD paritesi: istemci listesi = sunucu PRO_KALITE_KOD + PRO_ISTEK_KOD (başlığı gizlemeyen kodlar); yalnız baslik_vaat (yanında rakam olabilir) metin kalitesi dalı: 'Video planının metni…' + Ücretsiz yeniden dene + Forma dön, formda 'Sorun istemde değil' (TR/EN)", async () => {
+  const { PRO_KALITE_KOD, PRO_ISTEK_KOD } = await import("./aivideo-pro-sema.js");
+  assert.deepEqual([...A.KALITE_KOD].sort(), [...PRO_KALITE_KOD, ...PRO_ISTEK_KOD].sort(), "parite");
+  assert.equal(A.yalnizMetinMi(["baslik_vaat"]), true);
+  assert.equal(A.yalnizMetinMi(["baslik_vaat", "uydurma_rakam"]), true);
+  assert.equal(A.yalnizMetinMi(["baslik_vaat", "an_saat"]), false, "yapı koduyla karışık: genel dal");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { ek: tekrarYakala });
+    D.olay("son", DNT({ is_id: "is-42", denetim_kodlari: ["baslik_vaat"], proje: { bicim: "konu", baslik: "Seans açılmadan bir dakika önce" } }));
+    const k = sinifli(D.panel, "avp-dnt")[0];
+    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, M.dntBaslikMetin, lang);
+    assert.deepEqual(bul(k, x => x.tag === "li").map(x => x.textContent), [M.dnt_baslik_vaat], lang);
+    assert.ok(gorunurMetin(k).includes(M.dntMetinEk), lang);
+    const ey = sinifli(k, "ck-uyari__eylem")[0].children;
+    assert.deepEqual(ey.map(b => b.textContent), [M.tekrar, M.geri], lang);
+    assert.equal(birincilX(D.panel).length, 1, "tek birincil " + lang);
+    ey[0].click();
+    assert.deepEqual(D.tekrarlar, ["is-42"], lang);
+    const F = canliDom(lang, { ek: tekrarYakala });
+    F.olay("son", DNT({ denetim_kodlari: ["baslik_vaat"], proje: { bicim: "konu" } }));
+    sinifli(sinifli(F.panel, "avp-dnt")[0], "ck-uyari__eylem")[0].children[1].click();
+    await tik();
+    assert.ok(gorunurMetin(F.panel).includes(M.dntFormKaliteMetin), "form ipucu: sorun istemde değil " + lang);
+  }
+});
+
+test("vpux42 (3) planOzeti + plan kartı: konu projesinin yapısı metada ('Konu odaklı · Gün akışı'), an satırı 'SS:DD · başlık', yalnız ust varsa o; yapısız/eski ve konu dışı proje aynen; bilinmeyen yapı adı yok; duyuru yapıyı söyler (TR/EN)", () => {
+  const o = A.planOzeti(GUN42());
+  assert.equal(o.yapi, "gun_akisi");
+  assert.deepEqual(o.satirlar, ["Bir day traderın günü", "06:30 · Piyasa haberlerini tarıyor", "09:15 · Açılış zili, ilk işlem", "12:30 · Öğle arası, risk kontrolü", "15:45 · Son pozisyonu kapatıyor", "18:30 · Günün notlarını yazıyor"]);
+  assert.equal(o.daha, 1);
+  assert.equal(A.planOzeti({ bicim: "konu", sahneler: [{ duzen: "an", metinler: [{ rol: "ust", metin: "Önce" }] }] }).satirlar[0], "Önce", "yalnız ust");
+  const uzun = A.planOzeti({ bicim: "konu", sahneler: [{ duzen: "an", metinler: [{ rol: "ust", metin: "07:30" }, { rol: "baslik", metin: "x".repeat(80) }] }] }).satirlar[0];
+  assert.ok(uzun.startsWith("07:30 · ") && Array.from(uzun).length === A.PLAN_SATIR * 10 && uzun.endsWith("…"), "60 harf sınırı birleşik satırda");
+  assert.equal(A.planOzeti(GUN42({ yapi: undefined })).yapi, "", "yapısız eski konu projesi");
+  assert.equal(A.planOzeti(GUN42({ yapi: "bilinmeyen" })).yapi, "");
+  assert.equal(A.planOzeti(GUN42({ bicim: "sohbet" })).yapi, "", "konu dışı biçimde yapı yok");
+  assert.deepEqual(A.planOzeti(VP28_PLAN()).satirlar, ["Kargom nerede?", "Siparişim 3 gündür gelmedi", "Hemen bakıyorum", "Takip et"], "eski proje aynen");
+  assert.deepEqual([...A.YAPI].sort(), ["adim", "gun_akisi", "hikaye", "karsilastirma", "liste", "mit_gercek", "once_sonra", "perde_arkasi", "pov"]);
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const y of A.YAPI) for (const p of ["ya_", "yy_", "ny_"]) assert.ok(typeof M[p + y] === "string" && M[p + y].trim() && !/'/.test(M[p + y]), lang + " " + p + y);
+    let D = canliDom(lang, { bekleyen: false, ek: YRM33 });
+    gonderForm(D, "Day traderın bir günü");
+    D.olay("is", { is_id: "a".repeat(32), proje: GUN42(), devam: false, hazir: 0 });
+    const k = planKutu(D), mt = sinifli(k, "avp-plan-meta")[0];
+    assert.equal(sinifli(mt, "avp-plan-bicim")[0].textContent, M.b_konu + " · " + M.ya_gun_akisi + " " + M.planOto, lang);
+    assert.deepEqual(planSatirlar(D).map(li => sinifli(li, "avp-plan-metin")[0].textContent).slice(1, 3), ["06:30 · Piyasa haberlerini tarıyor", "09:15 · Açılış zili, ilk işlem"], lang);
+    assert.equal(/gun_akisi|\bust\b/.test(k.textContent), false, "ham ad yok " + lang);
+    D = canliDom(lang, { bekleyen: false, ek: YRM33 });
+    gonderForm(D); D.olay("is", { proje: GUN42({ yapi: undefined }), devam: false });
+    assert.equal(sinifli(planKutu(D), "avp-plan-bicim")[0].textContent, M.b_konu + " " + M.planOto, "yapısız: bugünkü meta " + lang);
+  }
+  assert.equal(A.METIN.tr.ya_gun_akisi, "Gün akışı"); assert.equal(A.METIN.en.ya_gun_akisi, "Day in the life");
+  assert.deepEqual(Object.keys(A.METIN.tr).filter(x => /^(ya|yy|ny)_/.test(x)).sort(), Object.keys(A.METIN.en).filter(x => /^(ya|yy|ny)_/.test(x)).sort(), "TR/EN eş");
+});
+
+test("vpux42 (3) sonuç Ayrıntılar'ı: Biçim satırı 'Konu odaklı · Gün akışı'; yapısız konu ve öteki biçimler bugünkü gibi (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const deger = D => { const ad = sinifli(ayrinti(D), "avp-ayrinti-liste")[0].children.map(x => x.textContent); return ad[ad.indexOf(M.aBicim) + 1]; };
+    let D = canliDom(lang, { ek: YRM33 });
+    D.olay("son", V29({ proje: GUN42() }));
+    assert.equal(deger(D), M.b_konu + " · " + M.ya_gun_akisi, lang);
+    D = canliDom(lang, { ek: YRM33 });
+    D.olay("son", V29({ proje: GUN42({ yapi: undefined }) }));
+    assert.equal(deger(D), M.b_konu, "yapısız " + lang);
+    D = canliDom(lang, { ek: YRM33 });
+    D.olay("son", V29());
+    assert.equal(deger(D), M.b_ikili_sec, "öteki biçim " + lang);
+  }
+});
+
+test("vpux42 (4) y_konu yapıdan bağımsız ('3–6' yok); istemde yapı varsa Konu odaklı'nın yardımı ve kartı yapıya uygun söz; boşalınca yapıdan bağımsız; yardım ≤ 100 harf (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.ok(!/3–6|3-6|madde|points/.test(M.y_konu), "yapıdan bağımsız " + lang);
+    assert.ok(M.y_konu.length <= 90, lang);
+    for (const y of A.YAPI) assert.ok(M.y_konu_yapi.replace("{x}", M["yy_" + y]).length <= 100, "yapılı yardım kısa " + lang + " " + y);
+    const D = v26(lang); radyoSec(D, "konu");
+    const kart = () => bul(sinifli(D.panel, "avp-bicim")[0], x => x.tag === "label" && bul(x, i => i.tag === "input" && i.value === "konu").length)[0];
+    const ky = () => sinifli(kart(), "avp-secenek-yardim")[0].textContent;
+    assert.equal(yardim27(D).textContent, M.y_konu, lang);
+    yaz27(D, lang === "en" ? "A day in the life of a SaaS account executive" : "Day traderın bir günü"); await bekle27();
+    const bek = M.y_konu_yapi.replace("{x}", M.yy_gun_akisi);
+    assert.equal(yardim27(D).textContent, bek, "özet yardımı " + lang);
+    assert.equal(ky(), bek, "kart yardımı " + lang);
+    assert.equal(niyetK(D).hidden, true, "elle Konu odaklı: kutu yok " + lang);
+    yaz27(D, lang === "en" ? "Before and after: onboarding emails" : "CRM kullanmadan önce ve sonra satış ekibi"); await bekle27();
+    assert.equal(yardim27(D).textContent, M.y_konu_yapi.replace("{x}", M.yy_once_sonra), lang);
+    yaz27(D, ""); await bekle27();
+    assert.equal(yardim27(D).textContent, M.y_konu, "boş istem: yapıdan bağımsız " + lang);
+    assert.equal(ky(), M.y_konu, lang);
+  }
+});
+
+test("vpux42 (7) yerel süzgeç: oyun/konu işareti olmayan 'an' yapısı Otomatik'te Konu odaklı önerir (neden yapıdan); POV ve madde yapısı tek başına öneri açmaz; elle sohbet seçiliyken 'Konu odaklı’ya geç'; karar sunucuda (söz 'kesin seçim planda') (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const GUN = lang === "en" ? "A day in the life of a SaaS account executive" : "Day traderın bir günü";
+    assert.equal(PRO_CEKIRDEK.niyetIpucu(GUN), null, "niyetIpucu değişmedi: işaretsiz " + lang);
+    let D = v26(lang);
+    yaz27(D, GUN); await bekle27();
+    assert.equal(yardim27(D).textContent, M.niyetOneri.replace("{b}", M.b_konu).replace("{n}", M.ny_gun_akisi), lang);
+    assert.ok(yardim27(D).textContent.includes(lang === "en" ? "final pick in the plan" : "kesin seçim planda"), lang);
+    assert.equal(niyetK(D).hidden, true, lang);
+    yaz27(D, lang === "en" ? "Through the eyes of a support agent" : "POV: ilk müşteri toplantısına giren yeni SDR"); await bekle27();
+    assert.equal(yardim27(D).textContent, M.y_oto, "POV tek başına öneri açmaz (sunucu sohbeti de tutar) " + lang);
+    yaz27(D, lang === "en" ? "Behind the scenes of a product launch" : "Bir girişimcinin sabah rutini"); await bekle27();
+    if (lang === "tr") assert.equal(yardim27(D).textContent, M.niyetOneri.replace("{b}", M.b_konu).replace("{n}", M.ny_perde_arkasi), "perde arkası " + lang);
+    else assert.equal(niyetK(D).hidden, false, "EN: ürün lansmanı biçim dışı kutusu önce gelir (bugünkü kural) " + lang);
+    D = v26(lang); radyoSec(D, "sohbet");
+    yaz27(D, GUN); await bekle27();
+    assert.equal(niyetK(D).hidden, false, lang);
+    assert.ok(niyetK(D).textContent.includes(M.niyetGec.replace("{n}", M.ny_gun_akisi.charAt(0).toLocaleUpperCase(lang) + M.ny_gun_akisi.slice(1)).replace("{b}", M.b_konu)), lang);
+    assert.equal(bul(niyetK(D), x => x.tag === "button" && x.textContent === M.gec_konu).length, 1, lang);
+  }
+  // süzgeç yoksa (eski çekirdek) bugünkü davranış
+  const D = canliDom("tr", { bekleyen: false, bilgi: { sure_sn: SURE4 }, ek: w => { w.SmcAvPro = Object.assign({}, PRO_CEKIRDEK, { yapiIpucu: undefined }); } });
+  yaz27(D, "Day traderın bir günü"); await bekle27();
+  assert.equal(yardim27(D).textContent, A.METIN.tr.y_oto, "eski çekirdek: öneri yok");
+});
+
+test("vpux42 (6) kaynaklar: sıra bağlamındaki 1…n üst sınırı değer sahnesi sayısı (madde + an; sunucu maddeSayisi); an projesinde '3.' sıra numarası kaynağı göstermez, kaynaklı gerçek rakam gösterir", () => {
+  const p = GUN42({ kaynaklar: [{ metin: "Sıra", sayi: 3, kaynak_url: "https://example.com/a", kaynak_ad: "A" }, { metin: "Araştırma", sayi: 72, kaynak_url: "https://example.com/b", kaynak_ad: "B" }] });
+  p.sahneler.forEach(x => x.metinler.forEach(m => { if (m.rol === "alt") m.metin = "Kısa not"; }));   // sayısız alt metin: yalnız sınanan sayılar kalır
+  p.sahneler[3].metinler[1].metin = "3. an: Öğle arası, risk kontrolü";
+  p.sahneler[4].metinler[2].metin = "Traderların %72'si zarar eder";
+  assert.deepEqual(A.kaynaklar(p).map(x => x.ad), ["B"], "an sayısı (5) sıra sınırı: '3.' sıra, kaynak değil");
+  const eski = JSON.parse(JSON.stringify(p)); eski.sahneler.forEach(s => { if (s.duzen === "an") s.duzen = "metin"; });
+  assert.deepEqual(A.kaynaklar(eski).map(x => x.ad), ["A", "B"], "değer sahnesi yoksa sınır 1 (bugünkü kural)");
+});
+
+test("vpux42 aşama: arayüz planın yapısını sürücünün mesajListe'sine verir (an yapısı → MESAJ_AN, yapısız → konu cümleleri) (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) for (const yapi of ["gun_akisi", undefined]) {
+    const cagri = [];
+    const D = canliDom(lang, { bekleyen: false, ek: w => { YRM33(w); w.SmcAvProSurucu.mesajListe = (...a) => { cagri.push(a); return SUR.mesajListe(...a); }; } });
+    gonderForm(D, "Day traderın bir günü");
+    D.olay("is", { is_id: "a".repeat(32), proje: GUN42({ yapi }), devam: false, hazir: 0 });
+    D.olay("adim", { adim: "sahne", sahne_i: 1, sahne_n: 7, metin: "Sahneler" });
+    const son = cagri.filter(a => a[0] === "sahne").pop();
+    assert.deepEqual([son[1], son[3] || null], ["konu", yapi || null], lang + " " + yapi);
+    assert.deepEqual(SUR.mesajListe(...son), yapi ? SUR.MESAJ_AN[lang] : SUR.MESAJ_BICIM[lang].konu, lang);
+    assert.equal(sinifli(D.panel, "avp-mesaj")[0].textContent, (yapi ? SUR.MESAJ_AN[lang] : SUR.MESAJ_BICIM[lang].konu)[0], "satırda listenin ilk cümlesi " + lang);
   }
 });

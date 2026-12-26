@@ -672,7 +672,7 @@ test("vpux216 kapsam: düzenlenecek alan yoksa (proje yok, is_id yok, hepsi pasi
   const s = oku("assets/aivideo-pro-devam.js");
   assert.equal(/btn-ana/.test(s.slice(s.indexOf("vpux216 (GX3.4): Metni düzelt ----------"))), false);
   assert.equal(/kredi|credit|₺|\$/.test(JSON.stringify(Object.fromEntries(Object.entries(DV.METIN.tr).filter(([k]) => k.startsWith("md"))))), false, "ücret metni yok (ücretsiz)");
-  assert.deepEqual(Object.keys(DV.AD.tr.rol), ["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
+  assert.deepEqual(Object.keys(DV.AD.tr.rol), ["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not", "ust"]);   // vpux42: ust (sunucu vpux41)
   assert.deepEqual(Object.keys(DV.AD.tr.rol), Object.keys(DV.AD.en.rol)); assert.deepEqual(Object.keys(DV.AD.tr.duzen), Object.keys(DV.AD.en.duzen));
 });
 
@@ -762,4 +762,32 @@ test("vpux31a DV: madde düzeninin adı (TR 'Madde', EN 'Point'); düzen anahtar
   assert.equal(DV.AD.tr.duzen.madde, "Madde");
   assert.equal(DV.AD.en.duzen.madde, "Point");
   assert.deepEqual(Object.keys(DV.AD.tr.duzen), Object.keys(DV.AD.en.duzen));
+});
+
+test("vpux42 DV: Metni düzelt'te gün akışı projesinin an sahneleri sırayla numaralı ('Sahne 2 · An 1' / 'Scene 2 · Moment 1'), madde ve an birlikte sayılır (sunucu proSahneVeri no); rol ust 'Saat ya da etiket' / 'Time or label'; ham ad yok; öteki biçimlerde numara yok; sunucunun her rol ve düzeninin adı var (TR/EN)", async () => {
+  const sh = (id, duzen, ...m) => ({ id, duzen, sure_ms: 4000, metinler: m.map(([rol, metin]) => ({ rol, metin })), karakterler: [], secenekler: [], yonerge: "", seslendirme: "" });
+  const p = Object.assign(mdProje(), { bicim: "konu", yapi: "gun_akisi", baslik: "Bir day traderın günü", karakterler: [], secenekler: [],
+    sahneler: [sh("kapak", "kapak", ["baslik", "Bir günü"]), sh("a1", "an", ["ust", "06:30"], ["baslik", "Haberler"]), sh("a2", "an", ["ust", "12:30"], ["baslik", "Öğle"], ["alt", "Risk"]),
+      sh("a3", "an", ["ust", "18:30"], ["baslik", "Notlar"]), sh("kapanis", "kapanis", ["cta", "Takip et"])] });
+  for (const EN of [false, true]) {
+    const M = DV.METIN[EN ? "en" : "tr"], A = DV.AD[EN ? "en" : "tr"];
+    const G = DV.metinAlanlar(p, mdL(p), null, EN).filter(g => g.tur === "sahne");
+    assert.deepEqual(G.map(g => g.baslik), [M.mdSahne.replace("{n}", 1).replace("{d}", A.duzen.kapak),
+      ...[1, 2, 3].map(i => M.mdSahne.replace("{n}", i + 1).replace("{d}", A.duzen.an + " " + i)), M.mdSahne.replace("{n}", 5).replace("{d}", A.duzen.kapanis)]);
+    assert.equal(G[1].baslik, EN ? "Scene 2 · Moment 1" : "Sahne 2 · An 1");
+    assert.deepEqual(G[2].alanlar.map(a => a.etiket), [A.rol.ust, A.rol.baslik, A.rol.alt]);
+    assert.equal(A.rol.ust, EN ? "Time or label" : "Saat ya da etiket");
+    assert.equal(G.some(g => /\b(?:an|ust)\b/.test(g.baslik) && !/ An \d/.test(g.baslik)), false, "ham ad yok " + EN);
+    const k = Object.assign(mdProje(), { sahneler: mdProje().sahneler.map(x => Object.assign({}, x, { duzen: x.id === "cevap_1" ? "an" : x.duzen })) });
+    assert.ok(!/\d$/.test(DV.metinAlanlar(k, mdL(k), null, EN).filter(g => g.tur === "sahne")[1].baslik), "konu dışı biçimde an numarasız " + EN);
+    // karışık: madde ve an birlikte sayılır
+    const q = Object.assign({}, p, { sahneler: [p.sahneler[0], Object.assign({}, p.sahneler[1], { duzen: "madde" }), p.sahneler[2], p.sahneler[4]] });
+    assert.deepEqual(DV.metinAlanlar(q, mdL(q), null, EN).filter(g => g.tur === "sahne").slice(1, 3).map(g => g.baslik),
+      [M.mdSahne.replace("{n}", 2).replace("{d}", A.duzen.madde + " 1"), M.mdSahne.replace("{n}", 3).replace("{d}", A.duzen.an + " 2")]);
+  }
+  assert.deepEqual(Object.keys(DV.AD.tr.rol).sort(), Object.keys(DV.AD.en.rol).sort());
+  assert.deepEqual(Object.keys(DV.AD.tr.duzen).sort(), Object.keys(DV.AD.en.duzen).sort());
+  const { PRO_METIN_ROL, PRO_DUZEN } = await import("./aivideo-pro-sema.js");
+  for (const r of PRO_METIN_ROL) assert.ok(DV.AD.tr.rol[r] && DV.AD.en.rol[r], "sunucu rolünün adı var: " + r);
+  for (const d of PRO_DUZEN) assert.ok(DV.AD.tr.duzen[d] && DV.AD.en.duzen[d], "sunucu düzeninin adı var: " + d);
 });
