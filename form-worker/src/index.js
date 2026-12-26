@@ -9,13 +9,13 @@ import { generate, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGizli } from "
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { isMediaGet, mediaGet } from "./publish-media.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
-import { radarTick, RD_ALT } from "./radar.js";
+import { radarTick } from "./radar.js";
 import { odeme, odemeCron } from "./odeme.js";
 import { chatbot } from "./chatbot.js";
 import { SITES } from "./sites.js";
 // K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
 import { isVarlikGet, varlikImzaGet, varlikTemizUygula } from "./varlik.js";
-import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü)
+import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, senkronTuru, cmsBosta, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
@@ -283,7 +283,28 @@ export default {
         try { const g = await geciciTemizle(env, Date.now(), 50 - used.sub >= 4 ? 2 : 1, GECICI_LISTE_SEYREK, { eskisizse: true }); used.sub += g.liste + g.sil; }
         catch (e) { used.sub += 2; console.log("avpro gecici", e?.message?.slice(0, 80)); }
       }
-      try { await cmsTick(env, fetch, { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
+      // Blog tiki (cms modülü cmsTick) kalan payla; butce nesnesi yerinde düşülür, tik bitince içinde kalan pay olur (senkron turu için)
+      const cb = { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) };
+      const cf = sayanFetch(fetch);
+      let co = null;
+      try { co = await cmsTick(env, cf.f, { butce: cb }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
+      // cron17c: günlük metrik senkronu (oauth modülü syncDue, METRICS_ENABLED "1") saatlik turdan buraya taşındı. Canlı 26.12 02:17 UTC:
+      // saatlik tur 21 ms CPU / 4,7 sn duvar = aynı turdaki Instagram hesap senkronu (yerel workerd soğuk: boş saatlik tur ≈ 2,2–2,5 ms,
+      // senkronlu 12,3 ms). Saatte iki tik, UTC dakika 40 ve 50 (senkronTuru; saatlik tur dakika 17, geçici temizlik 5, 15, …, 55). Yalnız
+      // yayın kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır) ve blog tiki dışarı iş yapmadıysa
+      // (cmsBosta: sayanFetch'in saydığı alt istek ve e-posta sayaçları 0; hata = yaptı sayılır): ağır iki iş aynı çağrıya binmez, senkron sıradaki senkron tikine kalır (inceleme 2). Blog önce
+      // koşar, kullanıcının planlı yazısı senkron yüzünden gecikmez. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve blog
+      // tikinden kalan pay (boşta tikin muhasebesi ≈ 39 alt istek / ≈ 22 D1: Instagram 31, YouTube 35, D1 1 + 9 sığar). Vade listesini
+      // syncDue kendisi sorar (1 D1). Senkronun kendisi tek çağrıda yerelde ≈ 12 ms (canlıda ≈ 20 ms; 10 ms sınırının üstü, bilinen açık).
+      // Hesap kiraya alındıysa tek gözlem satırı (cron-saatlik.js senkronSatir).
+      if (senkronTuru(event.scheduledTime) && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
+        const bas = Date.now(), fx = sayanFetch(fetch);
+        let s = { sub: 0, d1: 0 };
+        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR })) || s; }
+        catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
+        const satir = senkronSatir(s, Date.now() - bas, fx);
+        if (satir) console.log(satir);
+      }
       return;
     }
     // cron17 (ücretsiz plan 10 ms CPU; 25.12 canlı tail saatlik turda 17–32 ms): CPU'yu bağlama çağrısı sayısı belirliyor (canlıda çağrı
@@ -293,68 +314,77 @@ export default {
     // + 12 ay smc form; 1: üretim sayaçları; 2: chatbot 90/365 gün + puan saklama). Boş tur 30 çağrıdan 10'a iner; plan ve gecikme sınırları
     // modül başında.
     const saat = cronSaat(event?.scheduledTime);
+    // cron17c gözlem: turda kayda değer bir şey olduysa tek satır (cron-saatlik.js saatlikIz: faz, batch, yoklama, koşan her adımın duvar
+    // süresi / alt istek / D1 ifadesi, toplam); boş tur satırsız (yalıtımın ilk console.log'u soğukta ≈ 1 ms CPU)
+    const iz = saatlikIz(saat);
+    let bas = Date.now();
     const tm = await saatlikTemizlik(env, saat);
+    iz.adim("tm", bas, 0, tm.d1, false);
     // inceleme 1: işaret payı batch'ten sonra kalandan (bekleyen okuması zaten ≤ BEKLEYEN_EN_COK; batch düştüyse pay daralır, kalan sonraki saat)
     const results = tm.bekleyen.slice(0, epostaPayi(tm.d1));
-    for (const r of results) await deliver(env, { ...r, fields: JSON.parse(r.fields) });
+    if (results.length) {
+      bas = Date.now();
+      for (const r of results) await deliver(env, { ...r, fields: JSON.parse(r.fields) });
+      iz.adim("ep", bas, results.length, results.length);
+    }
     // K1 yarım kalmış / 30 günlük çöp varlıklar: seçim batch'teydi; satır geldiyse R2 silme + 2 D1 ifadesi (en çok 50 satır, kalanı sonraki saat)
     let vd1 = 0;
-    if (tm.varlik.length) { try { vd1 = await varlikTemizUygula(env, tm.varlik); } catch (e) { vd1 = 2; console.log("varlik temizlik", e?.message?.slice(0, 80)); } }
+    if (tm.varlik.length) {
+      bas = Date.now();
+      try { vd1 = await varlikTemizUygula(env, tm.varlik); } catch (e) { vd1 = 2; console.log("varlik temizlik", e?.message?.slice(0, 80)); }
+      iz.adim("vr", bas, 1, vd1);
+    }
     // vpux36 (D4): Viral Pro eleştiri kuyruğunun geçici temas sayfaları (R2 VARLIK gecici/avpro/<is>/<tur>.png): 40 dk'dan eskiler silinir
     // (tüketici zaten siler; bu yalnız yarıda kalanlar için; 5 dk'lık dal da 10 dk'da bir siler). D1 yok; en çok 2 listeleme (500'er) + 2 toplu silme
-    try { await geciciTemizle(env, Date.now()); } catch (e) { console.log("avpro gecici", e?.message?.slice(0, 80)); }
+    bas = Date.now();
+    let g = { liste: 0, sil: 0 };
+    try { g = await geciciTemizle(env, Date.now()); } catch (e) { g = { liste: 1, sil: 0 }; console.log("avpro gecici", e?.message?.slice(0, 80)); }
+    iz.adim("gc", bas, (g?.liste || 0) + (g?.sil || 0), 0, g?.sil > 0 || g?.liste > 1);
     // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu; batch'teki her ifade ayrı sayılır): temizlik batch'i (bu saatin
-    // ifadeleri, 18–21), e-posta başına işaret (1), varlık silmesi (0 ya da 2) düşülür; kalan d1 sırayla ödemeye, senkrona, radara ve haftalık
+    // ifadeleri, 17–20), e-posta başına işaret (1), varlık silmesi (0 ya da 2) düşülür; kalan d1 sırayla ödemeye, radara ve haftalık
     // rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş o saat atlanır, sonraki saat
-    // dener. Sabit yük + e-posta işaretleri 50'yi aşmaz: bekleyen okuması en çok BEKLEYEN_EN_COK (27) satır, işaret payı epostaPayi.
+    // dener. Sabit yük + e-posta işaretleri 50'yi aşmaz: bekleyen okuması en çok BEKLEYEN_EN_COK (28) satır, işaret payı epostaPayi.
     let d1 = Math.max(0, 50 - tm.d1 - results.length - vd1);
     const kalan = n => { d1 = Math.max(0, d1 - (Number(n) || 0)); };
     // iyzico abonelik dönem sonu (odeme modülü odemeCron): iptal/ödenmedi + 3 gün → bitti (plan demo), webhook'u kaçmış aktif
-    // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı senkron, radar ve rapor bütçesinden düşülür. 0031 yoksa sessiz.
+    // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı radar ve rapor bütçesinden düşülür. 0031 yoksa sessiz.
     // cron17b: temizlik batch'indeki yoklama (cron-saatlik.js YOKLAMA_SQL) ödemede iş yok derse (odeme 0) odemeCron hiç çağrılmaz: boş turda
     // 6 bağlama çağrısı + soğuk yalıtımda modülün ilk derlemesi. Yoklama bilinmiyorsa (null) eskisi gibi koşar.
     let o = { sub: 0, d1: 0 };
     if (tm.yoklama?.odeme !== 0) {
+      bas = Date.now();
       try { o = (await odemeCron(env, { sub: Math.max(0, Math.min(6, 40 - results.length)), d1: Math.min(14, d1) })) || o; }
       catch (e) { o = { sub: 6, d1: 14 }; console.log("odeme cron", e?.message?.slice(0, 80)); }
+      iz.adim("od", bas, o.sub, o.d1);
     }
     kalan(o.d1);
-    // Günlük metrik senkronu (oauth modülü syncDue), METRICS_ENABLED "1" ise. Gönderilen her e-postayı bir alt istek sayıp kalanı
-    // senkrona bırakıyoruz. syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır.
-    // 25.12 radar payı: senkron her saat kalan bütçenin tamamını harcadığı için radar cron'da hiç çalışamıyordu (radarTick girişte
-    // sub < RD_ALT ya da d1 < 5 → sessiz dönüş; LinkedIn okuması hiç denenmedi). Senkrona giden bütçeden radarın en küçük payı
-    // (RD_ALT alt istek + 5 D1) ayrılır; senkron kalan işini sonraki saatte sürdürür.
-    // cron17: senkron turda en çok 1 hesap (SYNC_TUR). 25.12 radar payından beri temizlik + ödeme sonrası senkrona 8 D1 kalıyordu
-    // (< 1 + SYNC_D1): senkron hiç çalışmıyordu. Temizlik batch'e inince pay yine yeter; hesap sınırı CPU içindir (bir hesabın senkronu
-    // 7–30 dış istek + JSON) ve 25.12 öncesi fiili davranışla aynıdır (o zaman da D1 payı tek hesaba yetiyordu).
-    // cron17b: vade listesi batch'te geldiyse (tm.senkron) syncDue sorgu yapmaz; liste boşsa hiç çağrılmaz. Radar payı (RD_ALT + 5 D1)
-    // yalnız radarda vadesi gelen iş varken ayrılır (yoklama radar 1 ya da bilinmiyor): 25.12 radar payından beri YouTube (COST 35 >
-    // 40 − 8) hiçbir saatte sığmıyordu (canlı D1 26.12: iki YouTube hesabı 25.12 02:12'den beri vadeli, her saat "sync deferred 2").
-    const radarVar = tm.yoklama?.radar !== 0;
-    const radarPay = radarVar ? { sub: RD_ALT, d1: 5 } : { sub: 0, d1: 0 };
-    let s = { sub: 0, d1: 0 };
-    if (metricsEnabled(env) && (tm.senkron === null || tm.senkron.length)) {
-      try { s = (await syncDue(env, fetch, { budget: Math.max(0, 40 - results.length - o.sub - radarPay.sub), d1: Math.max(0, d1 - radarPay.d1), max: SYNC_TUR, adaylar: tm.senkron })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
-    }
-    kalan(s.d1);
-    // Faz 13 Rakip Radarı (radar modülü radarTick): senkrondan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
-    // istek, ≤4 D1); 0029 göçü yoksa sessiz. Ücretli servis/LLM yok. Harcadığını döner; hata = kalan bütçe harcanmış + ağır iş.
+    // cron17c: hesap senkronu (oauth modülü syncDue) artık */5 dalında, saatte bir (UTC dakika 40; yukarıda). 25.12 radar payı (senkron
+    // bütçesinden radar için RD_ALT + 5 D1 ayırma) ve cron17b'nin vade listesi/YouTube düzeltmesi de onunla gitti: radar ve senkron ayrı
+    // çağrılarda, birbirinin bütçesini yemez. Saatlik turda dış isteği olan adımlar yalnız ödeme ve radar.
+    // Faz 13 Rakip Radarı (radar modülü radarTick): kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt istek, ≤4 D1); 0029 göçü
+    // yoksa sessiz. Ücretli servis/LLM yok. Harcadığını döner; hata = kalan bütçe harcanmış + ağır iş.
     // cron17b: yoklama radarda vadesi gelen firma yok derse (radar 0) radarTick çağrılmaz (seçimi zaten boş dönerdi; 1 bağlama çağrısı)
     let r = { sub: 0, d1: 0, tarandi: 0 };
-    if (radarVar) {
-      try { r = (await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - o.sub - (s.sub || 0)), d1 })) || r; }
+    if (tm.yoklama?.radar !== 0) {
+      bas = Date.now();
+      try { r = (await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - o.sub), d1 })) || r; }
       catch (e) { r = { sub: 0, d1, tarandi: 1 }; console.log("radar", e?.message?.slice(0, 80)); }
+      iz.adim("rk", bas, r.sub, r.d1);
     }
     kalan(r.d1);
     // F13-2b haftalık puan raporu (aivideo-puan-rapor modülü puanRaporTick): yalnız Pazartesi UTC 03–14 ve puan_rapor bayrağı 1 iken,
     // her saat sıradaki tek adım (≤ PUAN_RAPOR_D1_MAX ifade, kapı dahil); başka gün/saatte 0 ifade. Yalnız yönetim raporu yazar,
     // hiçbir istem ya da seçim bunu okumaz. CPU (adım tek başına soğuk ≤ 5 ms; turun toplamını bağlama çağrısı sayısı belirler, cron17):
-    // aynı turda ağır iş çalıştıysa (ödeme/senkron/radar alt isteği ya da radar taraması) ya da kalan D1 < PUAN_RAPOR_D1_MAX ise adım
+    // aynı turda ağır iş çalıştıysa (ödeme/radar alt isteği ya da radar taraması) ya da kalan D1 < PUAN_RAPOR_D1_MAX ise adım
     // bu saat ertelenir (0 ifade). En sonda çalışır, kendinden sonra D1 harcayan iş yok; beklenmedik hata = tavan harcanmış sayılır.
-    const agir = (o.sub || 0) > 0 || (s.sub || 0) > 0 || (r.sub || 0) > 0 || (r.tarandi || 0) > 0;
+    const agir = (o.sub || 0) > 0 || (r.sub || 0) > 0 || (r.tarandi || 0) > 0;
     let rp = { d1: 0 };
+    bas = Date.now();
     try { rp = await puanRaporTick(env, Date.now(), { d1, agir }); if (rp.hata) console.log("puan rapor", rp.hata.slice(0, 80)); }
     catch (e) { rp = { d1: PUAN_RAPOR_D1_MAX }; console.log("puan rapor", e?.message?.slice(0, 80)); }
+    if (rp?.d1) iz.adim("pr", bas, 0, rp.d1);
+    const satir = iz.satir({ toplu: tm.toplu, yoklama: tm.yoklama });
+    if (satir) console.log(satir);
   },
 };
 
