@@ -962,8 +962,10 @@ var sonDonuk=false;
    küçük kopya (cfg.sonAl({kucuk:true})), o da olmazsa medyasız kayıt. Ne saklanabildiği kayıt başına bir kez (yalnız daha kötüsü yeniden) bildirimle
    söylenir (O5: bildirim kendi canlı bölgesi, durum() yazılmaz). Geçmiş'teki kopya bundan etkilenmez; Geçmiş'e kaydedildiyse bildirim bunu da söyler. */
 function sonYaz(){var k=D.sonKayit;if(!k||!sonAcik())return;if(!sonDonuk)k.media=sonMedya();
-  function dene(x){try{localStorage.setItem(sonAnah(),JSON.stringify(x));return true}catch(e){return false}}
-  if(dene(k))return;
+  var kota=false;
+  function dene(x){try{localStorage.setItem(sonAnah(),JSON.stringify(x));return true}catch(e){kota=kotaHata(e);return false}}
+  /* inceleme B8: depolama kapalıysa (SecurityError, gizli kip) sorun yer değil: bildirim yok, eski davranış (sessiz) */
+  if(dene(k)||!kota)return;
   depo(sonAnah(),null);if(dene(k))return;
   var y={},a,tur='hic';for(a in k)y[a]=k[a];
   if(k.media!=null){var km=sonDonuk?null:sonMedya({kucuk:true});
@@ -975,7 +977,9 @@ function kotaNot(tur){var i=['','kucuk','medya','hic'].indexOf(tur);if(i<=(D.kot
     :tur==='medya'?T('Bu tarayıcıda yer kalmadı; son taslağın burada görselleri ve tasarım ayarları olmadan saklandı.','This browser is out of space; your last draft was stored here without its images and design settings.')
     :T('Bu tarayıcıda yer kalmadı; son taslağın burada saklanamadı.','This browser is out of space; your last draft couldn’t be stored here.');
   if(tur!=='kucuk'&&D.kayitIds&&D.kayitIds.length)m+=T(' Geçmiş’teki kopyası duruyor.',' The copy in your History is still there.');
-  var ck=window.ck;if(ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'bilgi'});else toast(m)}
+  /* inceleme B4: görsellerin ya da kaydın tamamen gittiği bildirim kapatılana dek durur (kit sure:0); kısaltılmış kopya 6 sn */
+  var ck=window.ck,o={metin:m,tur:'bilgi'};if(tur!=='kucuk')o.sure=0;if(ck&&typeof ck.toast==='function')ck.toast(o);else toast(m)}
+function kotaHata(e){var n=e&&e.name||'',c=e&&e.code;return n==='QuotaExceededError'||n==='NS_ERROR_DOM_QUOTA_REACHED'||c===22||c===1014}
 function sonKaydet(r,q){if(!sonAcik()||!r||!Array.isArray(r.drafts)||!r.drafts.length)return;sonNotKaldir();q=q||{};var qq={};
   ['topic','sector','tone','goal','length','scene_images'].forEach(function(a){if(typeof q[a]==='string'||typeof q[a]==='number')qq[a]=q[a]});
   if('scene_images' in qq&&!GORSEL_SEC.test(qq.scene_images))delete qq.scene_images;
@@ -1104,15 +1108,16 @@ function aktarimDuyur(m,giris){aktarimNot(m,giris);durum(m)}
 function geriYukle(){if(!sonAcik()||!form)return;var id=urlTaslak();if(id){taslakAc(id);return}
   if(aktarildi||D.view==='duvar'||D.kartVar||D.mesgul)return;var k=sonOku();if(k)sonUygula(k,new Date(k.ts).toISOString())}
 /* sessiz: duyuruyu çağıran yapar (Geri al bildirimi kendi canlı bölgesidir, O5; yerel kopya yedeğinde kendi metni) */
+/* gkux15 inceleme B3: cfg.sonVer geri yüklemede kaybolan bir şeyi (yalnız o sekmedeki görsel) metinle döndürürse duyuruya eklenir (O5 tek duyuru) */
 function sonUygula(k,tarih,sessiz,notMetin){
   var r=k.r,q=k.q||{};D.kartVar=true;D.son={r:r,q:q};D.sonKayit=k;
   if(konu&&!konu.value.trim()&&typeof q.topic==='string'){konu.value=q.topic.slice(0,KONU_MAX);konuSayacYaz()}
   try{cfg.goster(r,q,{geri:true})}catch(e){D.kartVar=false;D.son=null;D.sonKayit=null;return false}
   goster('sonuc',false);kayitNot(r,false,k.ts);
-  try{cfg.sonVer(k.media||null)}catch(e){}
+  var ek='';try{ek=cfg.sonVer(k.media||null)}catch(e){}
   /* gkux3: kayıtlı medya (görseller, görsel seçimi) uygulandıktan sonra brif yeniden yazılır */
   brifYaz();
-  sonNot(sonTarih(tarih),notMetin);sonKoru();if(!sessiz)durum(T('Son taslağın geri getirildi.','Your last draft was restored.'));return true}
+  sonNot(sonTarih(tarih),notMetin);sonKoru();if(!sessiz)durum(T('Son taslağın geri getirildi.','Your last draft was restored.')+(typeof ek==='string'&&ek?' '+ek:''));return true}
 /* gkux1 (D1): taslağın aracı — smc-hesap.js studyoHref / padAnahtar ile aynı eşleme. Karusel 'video' satırıdır (ayrım meta.kind),
    kind'sız video Kısa video'nun, kind'sız Instagram satırı açıklamanın. Satır: [TR yol, EN yol, TR ad, EN ad] (ray adları). */
 var ARAC={linkedin:['/','/en/','LinkedIn','LinkedIn'],blog:['/blog','/en/blog','Blog','Blog'],video:['/video','/en/video','Kısa video','Short video'],
@@ -1156,6 +1161,18 @@ function taslakAcilamadi(id,x,kod){
 /* gkux1 (Y3): Geçmiş'teki taslak yerel son taslağın yerine geçer. Yerelde daha yeni ve farklı (başka taslak ya da farklı kurgu) bir
    son taslak varsa açılış hemen uygulanır ve "Geri al" bildirimi verilir (O6, sonTemizle kalıbı); Geri al yerel taslağı (medyasıyla)
    ekrana ve kayda geri koyar. Kit bildirimi yoksa eski davranış (yalnız açılış). */
+/* gkux15 inceleme B2: aynı taslağın bu tarayıcıdaki tam kopyası (media.tam) Geçmiş'teki kopyayı kapsıyorsa (Geçmiş kopyası onun küçültülmüşü:
+   aynı şablon/oran/palet, açıklama onunla başlıyor, sahne metinleri aynı sırada) tam kopya açılır, "Geri al" gerekmez. Bir şey eksikse eksiklik
+   küçültmeyle açıklanmalı (açıklama sunucu sınırında, ya da fotoğraf açıklamaları silinmiş / kayıt bütçeye yakın); değilse başka cihazda düzenlenmiş
+   sayılır ve eski yol (Geçmiş açılır + Geri al) kalır. */
+function medyaKapsar(y,s){if(!y||typeof y!=='object'||y.tam!==1)return false;if(s==null)return true;if(typeof s!=='object'||Array.isArray(s))return false;
+  if(y.template!==s.template||y.aspect!==s.aspect||y.palette!==s.palette)return false;
+  var yc=String(y.caption||''),sc=String(s.caption||''),ys=Array.isArray(y.scenes)?y.scenes:[],ss=Array.isArray(s.scenes)?s.scenes:[],i;
+  if(yc.indexOf(sc)!==0||ss.length>ys.length)return false;
+  for(i=0;i<ss.length;i++)if(String((ss[i]||{}).text||'')!==String((ys[i]||{}).text||''))return false;
+  if(sc.length===yc.length&&ss.length===ys.length)return true;
+  var fs=Array.isArray(s.photos)?s.photos:[],b=JSON.stringify(s).length;
+  return (sc.length===2000&&ss.length===ys.length)||(fs.length>0&&fs.every(function(f){return !f||!('alt' in f)}))||b>5000}
 function sonFarkli(y,k){if(String(y.r.draft_ids)!==String(k.r.draft_ids))return true;
   try{return y.media!=null&&JSON.stringify(y.media)!==JSON.stringify(k.media||null)}catch(e){return false}}
 function baslikOdak(){var h=$('#sonuc-baslik'),O=window.ckOdak;if(!h)return;if(O&&O.odakVer)O.odakVer([h],false);else h.focus({preventScroll:true});
@@ -1185,7 +1202,8 @@ function taslakAc(id,zorla){
     /* gkux1: brif ayarları (sunucunun meta'ya yazdığı süre ya da slayt sayısı, sektör, ton) konuyla birlikte q'ya; sonKaydet'in alanlarıyla aynı */
     var q={topic:typeof x.topic==='string'?x.topic:''};['length','sector','tone'].forEach(function(a){var v=meta[a];if((typeof v==='string'&&v)||(typeof v==='number'&&isFinite(v)))q[a]=v});
     var k={v:1,ts:ts,lang:dilAl(),r:{drafts:[dr],draft_ids:[Number(id)]},q:q,media:media||null};
-    var y=zorla?null:sonOku(),eski=y&&y.ts>ts&&sonFarkli(y,k)&&window.ck&&typeof window.ck.toast==='function'?y:null;
+    var y=zorla?null:sonOku();if(y&&String(y.r.draft_ids)===String(k.r.draft_ids)&&medyaKapsar(y.media,k.media))k.media=y.media;
+    var eski=y&&y.ts>ts&&sonFarkli(y,k)&&window.ck&&typeof window.ck.toast==='function'?y:null;
     gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}
   },function(h){var c=h&&h.kod;
     if(c==='auth'||c==='login_required'||c==='invalid'){oturumSina();aktarimDuyur(T('Oturumun kapanmış; taslağı açmak için yeniden giriş yap.','Your session has ended; sign in again to open the draft.'),true);return}

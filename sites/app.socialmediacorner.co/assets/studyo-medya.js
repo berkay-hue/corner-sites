@@ -132,7 +132,7 @@ S.kaydet({
   taslakCevir:taslakCevir,
   /* C1·3: kabuk (B) son taslağı kaydederken/geri yüklerken; kurgu yoksa no-op */
   sonAl:function(o){return typeof api.sonAl==='function'?api.sonAl(o):null},
-  sonVer:function(m){if(typeof api.sonVer==='function')api.sonVer(m)},
+  sonVer:function(m){return typeof api.sonVer==='function'?api.sonVer(m):''},
   basla:kur
 });
 })();

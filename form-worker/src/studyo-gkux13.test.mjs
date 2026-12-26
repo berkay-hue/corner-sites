@@ -155,7 +155,7 @@ test("d1) .kr-sahne-o iç boşluk --s2 (öğe arası --s2 aynı); odak kenarı y
 /* ---------- e) değişmeyenler ---------- */
 test("e1) sınır değerleri, sayım ve açıklama sayacı aynı; *vurgu* sözdizimi ve tuval etiketi aynı", () => {
   assert.ok(KU.includes("UZ_MET=70,UZ_ALT=120,UZ_ACK=2200;"));
-  assert.ok(KU.includes("function sayacYaz(ta,say,max){var n=Array.from(ta.value).length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}"), "açıklama (2200 sert sınır) hata tonunda kalır");
+  assert.ok(KU.includes("function sayacYaz(ta,say,max){var n=ta.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}"), "açıklama (2200 sert sınır) hata tonunda kalır");
   assert.ok(KU.includes("ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);"));
   assert.ok(fn("function oneriSayac(").includes("var n=ta.value.length,"), "sayım O9: UTF-16 .length (maxLength ile aynı ölçü)");
   assert.ok(!fn("function oneriSayac(").includes("Array.from"), "O9: Array.from kullanılmaz");

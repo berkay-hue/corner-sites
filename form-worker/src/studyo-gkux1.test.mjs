@@ -149,7 +149,7 @@ function kabukOrtam({ kind = "carousel", mod = "gorsel", en = false, toast = tru
   };
   const kod = ["function el(", "function depo(", "function dilAl(", "var SON_GUN=", "function sonAnah(", "function jsonOku(", "function sonAcik(", "function sonMedya(",
     "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "function aktarimDuyur(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
-    "function taslakAcilamadi(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
+    "function taslakAcilamadi(", "function medyaKapsar(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={taslakAc:taslakAc,taslakArac:taslakArac,ARAC:ARAC,gecBekBitir:gecBekBitir};", ctx);
   const ac = async (id) => { ctx.f.taslakAc(id); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
@@ -379,7 +379,7 @@ test("Y3 bildirim yok: yerel daha eski, aynı taslak aynı kurgu, kit bildirimi 
 });
 
 test("kaynak: gkux1 bölümlerinde satır içi stil, HTML dizesi ve innerHTML yok; Geri al kalıbı sonTemizle ile aynı (ck.toast eylem)", () => {
-  const k = ["var ARAC=", "function aracKind(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(", "function taslakAcilamadi(", "function sonFarkli(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function aktarimNot("].map((b) => kes(KABUK, b)).join("\n");
+  const k = ["var ARAC=", "function aracKind(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(", "function taslakAcilamadi(", "function medyaKapsar(", "function sonFarkli(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function aktarimNot("].map((b) => kes(KABUK, b)).join("\n");
   const m = kes(MEDYA, "function taslakCevir(");
   for (const s of [k, m]) { assert.ok(!/\.style\b|innerHTML|insertAdjacentHTML|<[a-z]+[\s>]/i.test(s), "stil/HTML"); }
   assert.ok(/ck\.toast\(\{metin:T\('Geçmiş’teki taslak açıldı\.'.*eylem:T\('Geri al','Undo'\)/.test(k));

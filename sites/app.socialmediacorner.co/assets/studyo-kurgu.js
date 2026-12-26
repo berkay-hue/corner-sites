@@ -349,7 +349,7 @@ function ilk4(t){
 
 /* ================= DÜZENLEYİCİ ================= */
 function kur(det){
-  M=window.SmcMotor;otoDur();tamBirak();clearTimeout(KAYIT_T);KAYIT_T=null;
+  M=window.SmcMotor;otoDur();tamBirak();clearTimeout(KAYIT_T);KAYIT_T=null;clearTimeout(AK_T);AK_T=null;AK=null;GERI_NOT=null;
   if(DG&&DG.dlg.open){DG.sessiz=true;degisKapat()}
   if(st&&st.oynat){try{st.oynat.stop()}catch(e){}}
   if(st){vidHepsiBirak();st.sahneler.forEach(yerelBirak)}
@@ -716,7 +716,7 @@ function guncelle(o){
   o=o||{};baslangiclar();senkron();
   if(o.yapi){seritKur();noktaKur()}
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
-  ozetYaz();kucuklerZamanla();kirpNot();
+  ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
   kayitZamanla();brifTazele();
@@ -818,7 +818,7 @@ function taslakNo(){
 function kayitYap(){
   KAYIT_T=null;if(!st)return;
   var id=taslakNo();if(!id)return;
-  var m=medyaAl();if(!m)return;
+  var m=medyaAl();if(!m)return;ackSinir(m,false);
   if(typeof S.medyaKaydet==='function'){try{S.medyaKaydet(id,m);sonMedyaYaz(id,m);return}catch(e){}}
   yerelKaydet(id,m);
 }
@@ -904,7 +904,7 @@ function medyaAl(tam){
   if(lv||av){m.marka={};if(lv)m.marka.logo='varlik:'+lv;if(av)m.marka.bg_image='varlik:'+av}
   /* F2: yalnız tercih (açık mı, hangi ses); ses verisi asla kayda girmez */
   if(VID&&st.ses&&(st.ses.acik||st.ses.id!==sesVarsayilan()||ridGecerli())){m.ses={acik:!!st.ses.acik,id:st.ses.id};if(ridGecerli()){m.ses.rid=st.ses.rid;m.ses.ridSon=st.ses.ridSon}}
-  if(tam)return m;
+  if(tam){m.tam=1;return m}
   /* küçültme sırası: alt → açıklama → alt yazılar → sondaki sahneler */
   if(boyutB(m)>MB_HEDEF)foto.forEach(function(f){delete f.alt});
   if(boyutB(m)>MB_HEDEF){var fz=boyutB(m)-MB_HEDEF;m.caption=m.caption.slice(0,Math.max(0,m.caption.length-fz))}
@@ -927,8 +927,8 @@ function sonVer(m){
   var dr={};var t0=sonDet.draft||{};for(var k in t0)if(Object.prototype.hasOwnProperty.call(t0,k))dr[k]=t0[k];
   if(Array.isArray(m.scenes)&&m.scenes.length)dr.scenes=m.scenes.slice(0,MAXS).map(function(x){x=x||{};var o={text:String(x.text||''),sub:String(x.sub||''),secs:Number(x.secs)||0},q=qOk(x.q);if(q)o.q=q;return o});
   /* açıklama yalnız boyut sınırında kırpıldıysa (taslağın başı + kayıt sınıra yakın) taslaktaki tam metin kalır; kullanıcı kısalttıysa kayıttaki geçer */
-  /* gkux15: sunucu sınırını ya da küçültme bütçesini aşan kayıt bu tarayıcının tam kopyasıdır: açıklaması olduğu gibi geçer */
-  if(typeof m.caption==='string'){var dc=String(dr.caption||'');if(m.caption.length>MEDYA_STR||boyutB(m)>MB_HEDEF||!(dc.length>m.caption.length&&dc.indexOf(m.caption)===0&&boyutB(m)>MB_HEDEF-400))dr.caption=m.caption}
+  /* gkux15: bu tarayıcının tam kopyası (tam:1; eski kayıtta sunucu sınırını ya da küçültme bütçesini aşan) açıklamasını olduğu gibi getirir */
+  if(typeof m.caption==='string'){var dc=String(dr.caption||'');if(m.tam===1||m.caption.length>MEDYA_STR||boyutB(m)>MB_HEDEF||!(dc.length>m.caption.length&&dc.indexOf(m.caption)===0&&boyutB(m)>MB_HEDEF-400))dr.caption=m.caption}
   var det2={kind:sonDet.kind,mod:sonDet.mod,draft:dr,body:sonDet.body,lang:sonDet.lang,marka:sonDet.marka,geri:true,medya:m};
   try{kur(det2)}catch(e){aracGeri();if(window.console&&console.warn)console.warn('kurgu geri',e&&e.message);return}
   sonDet=det2;st.geri=true;senkron();st.geri=false;
@@ -965,12 +965,22 @@ function sonVer(m){
   /* K3: kütüphaneden logo / arka plan (silinmişse Marka bölümünde uyarı); sahne başvurusu kayıtta yoksa taslağın varlik_id'si */
   if(m.marka&&typeof m.marka==='object'&&!Array.isArray(m.marka)&&typeof KE.markaVarlikKoy==='function'){KE.markaVarlikKoy('logo',varlikId(m.marka.logo));KE.markaVarlikKoy('arka',varlikId(m.marka.bg_image))}
   if(!(Array.isArray(m.scenes)&&m.scenes.length))taslakVarlik(sonDet.draft,true);
-  var yn=[],ys=m.yerel&&typeof m.yerel==='object'?yerelSahne(m.yerel.sahne):[];
-  if(m.yerel&&typeof m.yerel==='object'&&((m.yerel.logo&&!marka.logo)||(m.yerel.arka&&!marka.arka)))
-    yn.push(T('Logo / arka plan fotoğrafı yalnız bu tarayıcıda tutuluyordu; Marka bölümünden yeniden ekle.','Your logo / background photo was only kept in this browser; add it again in the Brand section.'));
-  if(ys.length)yn.push(yerelNot(ys));
-  if(yn.length)otoNot('',yn.join(' '));
+  var my=m.yerel&&typeof m.yerel==='object'?m.yerel:{},ys=yerelSahne(my.sahne);
+  GERI_NOT={sah:ys.map(function(n){return st.sahneler[n-1]}),logo:!!my.logo,arka:!!my.arka,metin:''};
+  ackSinir(ackOlc(),false);
+  return geriNotYaz();
 }
+/* gkux15 inceleme B3: geri yükleme notu (yerel logo / arka plan, yüklenen görselli slaytlar) otoNot'ta durur ve metni kabuğa döner: kabuk onu
+   "Son taslağın geri getirildi." duyurusuna ekler (O5 tek duyuru; otoNot canlı bölge değil). Slayta yeniden görsel ya da Marka'ya logo eklendikçe
+   (guncelle) not kısalır, hepsi tamamlanınca kalkar; başka bir not panelin üstüne geçtiyse izleme biter */
+var GERI_NOT=null;
+function geriNotMetin(g){var ys=[],yn=[];
+  g.sah.forEach(function(s){var i=s?st.sahneler.indexOf(s):-1;if(i>=0&&!s.gorsel&&!s.video&&!s.bekleyen&&!s.vbekleyen)ys.push(i+1)});ys.sort(function(x,y){return x-y});
+  if((g.logo&&!marka.logo)||(g.arka&&!marka.arka))yn.push(T('Logo / arka plan fotoğrafı yalnız bu tarayıcıda tutuluyordu; Marka bölümünden yeniden ekle.','Your logo / background photo was only kept in this browser; add it again in the Brand section.'));
+  if(ys.length)yn.push(yerelNot(ys));return yn.join(' ')}
+function geriNotYaz(){var g=GERI_NOT;if(!g||!st)return '';var m=geriNotMetin(g);g.metin=m;if(!m){GERI_NOT=null;return ''}otoNot('',m);return m}
+function geriNotTazele(){var g=GERI_NOT;if(!g)return;var n=R.oto;if(!st||!n||n.hidden||n.textContent!==g.metin){GERI_NOT=null;return}
+  var m=geriNotMetin(g);if(m===g.metin)return;g.metin=m;otoNot('',m);if(!m)GERI_NOT=null}
 /* gkux15 (DG-A4-4, K5 önerisi): kendi yüklediğin dosya yalnız o sekmede (blob:) durur; geri yüklemede hangi slaytta/sahnede olduğu söylenir.
    Yalnız ekrandaki sahnelere düşen, tekrarsız tam sayılar (kayıt elle bozulmuş olabilir) */
 function yerelSahne(a){var n=st?st.sahneler.length:0,g={};return (Array.isArray(a)?a:[]).filter(function(x){if(typeof x!=='number'||x!==Math.floor(x)||x<1||x>n||g[x])return false;g[x]=1;return true}).sort(function(x,y){return x-y})}
@@ -1016,7 +1026,7 @@ function sahnelerKur(){
   listeKur();
   return ic;
 }
-function sayacYaz(ta,say,max){var n=Array.from(ta.value).length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
+function sayacYaz(ta,say,max){var n=ta.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
 /* gkux13 (GR-A3-5, O9 yumuşak sınır): Ekran metni (UZ_MET) ve Alt satır (UZ_ALT) öneri sınırıdır, hata değil. Aşınca sayaç uyarı tonu (.kr-sayac-uzun)
    alır, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
    orana göre değişir ("küçülebilir"); alt satır o boyda da sığmazsa sonu "…" ile kesilir. Ekran metni 160 karakter içinde kesilmiyor (beş şablon × üç oran ölçüldü).
@@ -1999,17 +2009,28 @@ if(GS){
 }
 
 /* Açıklama */
+/* gkux15 inceleme B1: ipucu sunucuya giden kopyadaki (medyaAl(), MEDYA_STR + MB_HEDEF küçültmesi) gerçek açıklama uzunluğunu söyler; küçültme
+   2000'den çok önce de kırpabilir (11 slayt + Pexels: ~900). Yalnız Geçmiş'e kaydedilen taslakta (taslak no var). Ölçü UTF-16 .length (O9, sunucu).
+   Yazarken 300 ms sonra, kurgu kaydında (kayitYap) ve geri yüklemede yenilenir; görünür olduğu an (yazarken) bir kez duyurulur, sayı değişince değil */
+var AK=null,AK_T=null;
+function ackOlc(){if(!st||!taslakNo())return null;try{return medyaAl()}catch(e){return null}}
+function ackZamanla(){clearTimeout(AK_T);AK_T=setTimeout(function(){AK_T=null;ackSinir(ackOlc(),true)},300)}
+function ackSinir(m,duyur){var a=AK;if(!a||!st)return;
+  var top=String(st.aciklama==null?'':st.aciklama).length,n=m&&typeof m.caption==='string'?m.caption.length:top,uzun=n<top&&!!taslakNo();
+  if(uzun){var ne=String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    var t=n?T('Geçmiş’e açıklamanın ilk '+n+' karakteri kaydedilir; bu tarayıcıda tamamı durur.','History keeps the first '+ne+' characters of the caption; the full text stays in this browser.')
+      :T('Açıklama Geçmiş’e kaydedilmiyor; bu tarayıcıda tamamı durur.','History doesn’t keep this caption; the full text stays in this browser.');
+    if(a.kn.textContent!==t)a.kn.textContent=t}
+  if(uzun===!a.kn.hidden)return;a.kn.hidden=!uzun;dby(a.ta,a.kn.id,uzun);if(uzun&&duyur)S.durum(a.kn.textContent)}
 function aciklamaKur(arac){
   var ic=el('div'),id='kr-'+MOD+'-aciklama';
   var bas=el('div','kr-yazi-ust');var l=el('label','kr-yazi-l',T('Açıklama metni','Caption text'));l.htmlFor=id;bas.appendChild(l);
   var say=el('span','sayac');say.id=id+'-say';bas.appendChild(say);ic.appendChild(bas);
   var ta=el('textarea','st-girdi kr-ta kr-ack');ta.id=id;ta.rows=7;ta.maxLength=UZ_ACK+200;ta.value=st.aciklama;ta.setAttribute('aria-describedby',id+'-say');
-  /* gkux15 (D8 istemci, O9 yumuşak sınır): Geçmiş kaydı açıklamanın ilk MEDYA_STR karakterini tutar (sunucu sınırı, UTF-16 .length); aşınca alanın
-     altında ne olacağı yazar, metin kesilmez. Yalnız Geçmiş’e kaydedilen taslakta (taslak no var). Eşik aşıldığı an bir kez duyurulur (canlı bölge değil) */
-  var kn=el('p','kr-yazi-not',T('Geçmiş’e ilk 2000 karakter kaydedilir; bu tarayıcıda tamamı durur.','History keeps the first 2,000 characters; the full text stays in this browser.'));kn.id=id+'-kayit';kn.hidden=true;
-  function kayitSinir(duyur){var uzun=ta.value.length>MEDYA_STR&&!!taslakNo();if(uzun===!kn.hidden)return;kn.hidden=!uzun;dby(ta,kn.id,uzun);if(uzun&&duyur)S.durum(kn.textContent)}
-  ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);kayitSinir(true);senkron();ozetYaz();kayitZamanla()});
-  ic.appendChild(ta);ic.appendChild(kn);sayacYaz(ta,say,UZ_ACK);kayitSinir(false);
+  /* gkux15 (D8 istemci, O9 yumuşak sınır): Geçmiş kaydı açıklamayı kısaltırsa alanın altında kaç karakterin gittiği yazar (ackSinir), metin kesilmez */
+  var kn=el('p','kr-yazi-not');kn.id=id+'-kayit';kn.hidden=true;AK={ta:ta,kn:kn};
+  ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);ackZamanla();senkron();ozetYaz();kayitZamanla()});
+  ic.appendChild(ta);ic.appendChild(kn);sayacYaz(ta,say,UZ_ACK);ackSinir(ackOlc(),false);
   if(arac){arac.classList.add('kr-arac');ic.appendChild(arac)}
   return ic;
 }
