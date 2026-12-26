@@ -62,9 +62,13 @@ const MOVES = {
   onay_bekliyor: ["planlandi", "iptal"],
   planlandi: ["onay_bekliyor", "iptal", "yayinlaniyor", "basarisiz"],
   yayinlaniyor: ["yayinlandi", "basarisiz", "kontrol", "planlandi"],
-  basarisiz: ["planlandi"],
+  // ykux3 (B1 a): başarısız iş kuyruktan kaldırılabilir (iptal, olay notu 'dismissed'). kontrol'de iptal yok: iş yayınlanmış olabilir
+  basarisiz: ["planlandi", "iptal"],
   kontrol: ["planlandi", "yayinlandi"],
 };
+// ykux3 (B2 a): kaldırma kesiciyi sıfırlamaz. Kaldırılan işte updated_at (hata anı) korunur, last_error 'dismissed:' önekini alır;
+// kira kesicisi bu işleri hâlâ başarısız sayar (DISMISSED_SQL, HATA_SQL). Öneki yalnız bu yol yazar.
+const DISMISSED = "dismissed:";
 export const canMove = (from, to) => !!MOVES[from]?.includes(to);
 
 // Kapılar 1-3. Biri kapalıysa null: çağıran hiçbir şeye dokunmaz.
@@ -430,7 +434,9 @@ export async function publish(req, url, env, origin, f = fetch) {
     else if (act === "retry") await approve(c, job, true);
     else if (act === "cancel") {
       if (ttUploading(job)) throw new Bad("tt_uploading", 409);
-      await move(env, job, "iptal", user.id, "cancelled", ", idem_key = NULL");
+      // ykux3: başarısız işi kaldırma = aynı iki ifade (UPDATE + olay); updated_at yerinde, hata kodu önekle saklanır
+      if (job.state === "basarisiz") await move(env, job, "iptal", user.id, "dismissed", `, idem_key = NULL, last_error = '${DISMISSED}' || COALESCE(last_error, '')`, [], "", [], false);
+      else await move(env, job, "iptal", user.id, "cancelled", ", idem_key = NULL");
     }
     else if (act === "done") await move(env, job.state === "kontrol" ? job : { ...job, state: "-" }, "yayinlandi", user.id, "user_done");
     return ok(c, { job: view(await own(c, id)) });
@@ -594,10 +600,11 @@ async function edit(c, job) {
 }
 
 // Tek geçiş yolu (kullanıcı eylemleri): tablo dışı 409; koşullu UPDATE 0 satırsa (yarış) 409.
-async function move(env, job, to, actor, note, set = "", args = [], where = "", whereArgs = []) {
+// touch false: updated_at yazılmaz (ykux3 kaldırma; kesicinin "son hata anı" kaldırma anı olmasın)
+async function move(env, job, to, actor, note, set = "", args = [], where = "", whereArgs = [], touch = true) {
   if (!canMove(job.state, to)) throw new Bad("state", 409);
   const [u] = await env.DB.batch([
-    env.DB.prepare(`UPDATE publish_jobs SET state = ?, updated_at = datetime('now')${set} WHERE id = ? AND user_id = ? AND state = ?${where}`)
+    env.DB.prepare(`UPDATE publish_jobs SET state = ?${touch ? ", updated_at = datetime('now')" : ""}${set} WHERE id = ? AND user_id = ? AND state = ?${where}`)
       .bind(to, ...args, job.id, job.user_id, job.state, ...whereArgs),
     env.DB.prepare("INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT ?, ?, ?, ?, ? WHERE changes() > 0")
       .bind(job.id, actor, job.state, to, note),
@@ -785,13 +792,19 @@ const senkronBit = row => (row?.s === 0 || row?.s === 1 ? row.s : null);
 // Kira (TEKNIK-PLAN §3 SQL'i + platform eşleşmesi, yazma kapsamı ve art arda 3 başarısızlık kesicisi). Kapılar 4-6 burada;
 // hesap başına turda en çok 1 iş ve hesapta yayinlaniyor iş varken yenisi yok. Kesici: hesabın son 3 sonuçlanmış işi
 // (bayat hariç) basarisiz ise, o son hatadan önce onaylanmış işler beklemede kalır; sahibin yeni onayı/yeniden denemesi açar.
+// ykux3 (B2 a): kuyruktan kaldırılan başarısız iş (iptal + 'dismissed:<kod>') kesicide basarisiz gibi sayılır, sayılmaz kuralı
+// öneksiz kodla bakar (kaldırılan bayat iş yine sayılmaz); updated_at kaldırmada korunduğu için pencere sırası ve son hata anı aynı kalır.
+// Sayım yalnız 3'lük pencerenin içinde yapılır (pencere satırı yayinlandi değilse FAILED'dır: aynı SAYILMAZ ve aynı durum kümesi). Eski biçim
+// (FAILED satırları × "id IN pencere") her başarısız satır için pencereyi yeniden kuruyordu; iptal satırları eklenince kira sorgusu ağırlaşırdı.
 // ytreauth: hesabın son bağlanma anından (connected_at) önce 'reconnect' ile düşen işler de sayılmaz: kopuk hesapta birden çok iş
 // aynı anda düşer (STALE REAUTH_DUE), yeniden bağlanınca bekleyen iş bu eski hatalara takılmamalı. Bağlandıktan sonraki 'reconnect' sayılır.
 // Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 ve ?4 TT_ONIZLEME listesi (JSON, boşsa TikTok herkese), ?5 ve ?6
 // YT_ONIZLEME listesi (JSON, boşsa YouTube herkese), ?7 LIMIT.
-const SAYILMAZ = x => `COALESCE(${x}.last_error, '') <> 'stale'
-  AND NOT (${x}.last_error = 'reconnect' AND ${x}.updated_at <= COALESCE(a.connected_at, ''))`;
-const FAILED = `c.state = 'basarisiz' AND ${SAYILMAZ("c")}`;
+const DISMISSED_SQL = x => `(${x}.state = 'iptal' AND ${x}.last_error LIKE '${DISMISSED}%')`;
+const HATA_SQL = x => `CASE WHEN ${DISMISSED_SQL(x)} THEN substr(${x}.last_error, ${DISMISSED.length + 1}) ELSE ${x}.last_error END`;
+const SAYILMAZ = x => `COALESCE(${HATA_SQL(x)}, '') <> 'stale'
+  AND NOT (${HATA_SQL(x)} = 'reconnect' AND ${x}.updated_at <= COALESCE(a.connected_at, ''))`;
+const FAILED = `(c.state = 'basarisiz' OR ${DISMISSED_SQL("c")}) AND ${SAYILMAZ("c")}`;
 export const LEASE_SQL = `UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '+4 minutes'), updated_at = datetime('now')
 WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_NUMBER() OVER (PARTITION BY j.account_id ORDER BY j.run_at, j.id) AS rn
   FROM publish_jobs j
@@ -807,9 +820,9 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
     AND (j.platform <> 'youtube' OR NOT EXISTS (SELECT 1 FROM json_each(?)) OR CAST(j.user_id AS TEXT) IN (SELECT value FROM json_each(?)))
     AND COALESCE(j.next_try_at, j.run_at) <= datetime('now') AND j.run_at > datetime('now', '-24 hours')
     AND NOT EXISTS (SELECT 1 FROM publish_jobs b WHERE b.account_id = j.account_id AND b.state = 'yayinlaniyor')
-    AND NOT ((SELECT count(*) FROM publish_jobs c WHERE ${FAILED} AND c.id IN (SELECT c2.id FROM publish_jobs c2
-          WHERE c2.account_id = j.account_id AND c2.state IN ('yayinlandi', 'basarisiz') AND ${SAYILMAZ("c2")}
-          ORDER BY c2.updated_at DESC, c2.id DESC LIMIT 3)) >= 3
+    AND NOT ((SELECT count(*) FROM (SELECT c2.state FROM publish_jobs c2
+          WHERE c2.account_id = j.account_id AND (c2.state IN ('yayinlandi', 'basarisiz') OR ${DISMISSED_SQL("c2")}) AND ${SAYILMAZ("c2")}
+          ORDER BY c2.updated_at DESC, c2.id DESC LIMIT 3) w WHERE w.state <> 'yayinlandi') >= 3
       AND j.approved_at <= (SELECT max(c.updated_at) FROM publish_jobs c WHERE c.account_id = j.account_id AND ${FAILED})))
   WHERE rn = 1 ORDER BY run_at LIMIT ?) RETURNING *`;
 
