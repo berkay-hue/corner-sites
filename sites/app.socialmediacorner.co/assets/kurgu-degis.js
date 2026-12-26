@@ -70,11 +70,16 @@ function hepsiAktar(){
    gkux10 (AK-A3-6, GR-A3b-1/2, DG-M1 KD kısmı): karuselde terim "slayt" (Video'da "sahne"; VID dalı, tekil() ile aynı kural).
    Tek kapatma: başlıkta yalnız ✕ "Kapat"; ayakta sağdaki düğme son slayta kadar "Sonraki", son slaytta "Bitti" (pencereyi kapatır)
    ve pencerenin tek dolgulu düğmesi (kit ck-btn--birincil: mürekkep; amber yalnız sayfanın data-ck-birincil'inde, panel.js
-   diyaloğu birincil adayından çıkarır). Uçta pasif kalıp ipucu açan "Sonraki" yok: Esc ilk basışta kapatır.
-   "Bu slaytı beğendim" aria-pressed geçişli btn-cizgi + ✓ (basılıyken); geçiş yerinde kalır, ilerleme "Sonraki"de.
+   diyaloğu birincil adayından çıkarır). Sonda pasif kalıp ipucu açan "Sonraki" yok (orada Esc ilk basışta kapatır); ilk slaytta
+   pasif "Önceki"nin ipucu odakta/fare üstündeyken ortak Esc zinciri (ust-hesap.js) önce ipucuyu gizler (WCAG 1.4.13).
+   Bitti'ye dönüşten sonra 400 ms ve çift tıkın ikinci tıkı yok sayılır (art arda "Sonraki" pencereyi kapatmasın); son slayta
+   gelişte durum duyurusu Bitti'nin kapattığını söyler.
+   "Bu slaytı beğendim" aria-pressed geçişli btn-cizgi + ✓ (basılıyken); geçiş yerinde kalır, ilerleme "Sonraki"de. Düğme ile şerit
+   ✓'si aynı durumu gösterir (degisTamam): medyası hazır slayt basılı açılır; kapatınca şeritteki ✓ de kalkar (begen===false, o anki
+   medyaya bağlı: begenRef; medya değişince slayt yeniden medyasına göre hazır sayılır).
    Başlık sayacı konum söyler ("7 slayttan 3." / "Slide 3 of 7"); hazır sayısı yok (✓ şeritte kalır). */
 function kisaMetin(z){var m=String(z.text||z.sub||'').replace(/\*/g,'').replace(/\s+/g,' ').trim();return m.length>42?m.slice(0,40)+'…':m}
-function degisTamam(z){var t=medyaTur(z);return !!z.begen||t==='video'||t==='foto'||t==='yerel'||t==='varlik'}
+function degisTamam(z){if(z.begen===false&&z.begenRef===(z.gorsel||z.video||null))return false;var t=medyaTur(z);return !!z.begen||t==='video'||t==='foto'||t==='yerel'||t==='varlik'}
 /* bayat popstate koruması: studyo-kabuk.js'teki geriGit/geriYut ile aynı ortak sayaç (window.smcGeri) */
 function geriGit(){window.smcGeri=(window.smcGeri|0)+1;history.back()}
 function geriYut(e){if(e.smcYut===undefined){e.smcYut=(window.smcGeri|0)>0;if(e.smcYut)window.smcGeri--}return e.smcYut}
@@ -120,7 +125,8 @@ function degisKur(){
   dlg.addEventListener('cancel',function(e){e.preventDefault();degisKapat()});
   kp.addEventListener('click',degisKapat);
   x.onc.addEventListener('click',function(){if(!pasifMi(x.onc))degisGit(x.i-1)});
-  x.snr.addEventListener('click',function(){if(!ctx.st)return;if(x.i>=ctx.st.sahneler.length-1)degisKapat();else degisGit(x.i+1)});
+  x.snr.addEventListener('click',function(e){if(!ctx.st)return;
+    if(x.i>=ctx.st.sahneler.length-1){if(e.detail>1||Date.now()-x.snrT<400)return;degisKapat()}else degisGit(x.i+1)});
   dlg.addEventListener('keydown',function(e){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();degisKapat();return}
     var a=d.activeElement;
@@ -164,7 +170,7 @@ function degisZamanla(){clearTimeout(ctx.DG_T);ctx.DG_T=setTimeout(degisYaz,60)}
 function degisAc(i,tetik){
   if(!ctx.st||!ctx.M||!ctx.st.sahneler.length)return;var x=degisKur();
   if(ctx.st.oynat&&ctx.st.oynat.playing){ctx.st.oynat.pause();oynatYaz()}
-  x.i=Math.max(0,Math.min(ctx.st.sahneler.length-1,i|0));x.acan=tetik||ctx.R.degisB;degisHata('');x.durum.textContent='';
+  x.i=Math.max(0,Math.min(ctx.st.sahneler.length-1,i|0));x.acan=tetik||ctx.R.degisB;x.snrT=Date.now();degisHata('');x.durum.textContent='';
   if(x.dlg.showModal){if(!x.dlg.open)x.dlg.showModal()}else x.dlg.setAttribute('open','');
   d.documentElement.classList.add('kr-degis-acik');
   if(!x.hist){try{history.pushState({krDegis:1},'');x.hist=true}catch(e){x.hist=false}}
@@ -181,7 +187,8 @@ function degisGit(k){
   if(k===x.i){degisYaz();return}
   x.i=k;degisHata('');sahneyeGit(k);degisYaz();
   var b=x.serit.querySelector('[data-dg="k'+k+'"]');if(b&&b.scrollIntoView){try{b.scrollIntoView({block:'nearest',inline:'center',behavior:AZ?'auto':'smooth'})}catch(e){}}
-  var s=ctx.st.sahneler[k];degisDurum(tekil(k)+(s.text?': '+kisaMetin(s):'')+' · '+medyaAd(medyaTur(s)));
+  var s=ctx.st.sahneler[k],sn=k===ctx.st.sahneler.length-1;
+  degisDurum(tekil(k)+(s.text?': '+kisaMetin(s):'')+' · '+medyaAd(medyaTur(s))+(sn?(VID?T('. Son sahne; Bitti pencereyi kapatır.','. Last scene; Done closes this window.'):T('. Son slayt; Bitti pencereyi kapatır.','. Last slide; Done closes this window.')):''));
 }
 /* yeniden çizim: şerit, büyük önizleme, bilgi ve seçenekler; odak data-dg anahtarıyla aynı düğmeye geri konur */
 function degisYaz(){
@@ -247,16 +254,16 @@ function degisYaz(){
     degisDurum(T(tekil(i)+' görselsiz; tema rengi kullanılır.',tekil(i)+' has no media; the theme colour is used.'));
   });
   /* gkux10: geçişli düğme; ad sabit, durum aria-pressed (ekran okuyucu "basılı" der) + görünür ✓ */
-  var gb=ek(dugme('btn-cizgi kr-degis-begen',null,VID?T('Bu sahneyi beğendim','Keep this scene'):T('Bu slaytı beğendim','Keep this slide')),'begen');gb.setAttribute('aria-pressed',s.begen?'true':'false');
-  var gt=el('span','kr-degis-begen-tik','✓');gt.setAttribute('aria-hidden','true');gt.hidden=!s.begen;gb.insertBefore(gt,gb.firstChild);
+  var gb=ek(dugme('btn-cizgi kr-degis-begen',null,VID?T('Bu sahneyi beğendim','Keep this scene'):T('Bu slaytı beğendim','Keep this slide')),'begen');var gbB=degisTamam(s);gb.setAttribute('aria-pressed',gbB?'true':'false');
+  var gt=el('span','kr-degis-begen-tik','✓');gt.setAttribute('aria-hidden','true');gt.hidden=!gbB;gb.insertBefore(gt,gb.firstChild);
   gb.addEventListener('click',function(){
-    if(!ctx.st||ctx.st.sahneler[i]!==s)return;s.begen=!s.begen;degisYaz();
+    if(!ctx.st||ctx.st.sahneler[i]!==s)return;if(degisTamam(s)){s.begen=false;s.begenRef=s.gorsel||s.video||null}else s.begen=true;degisYaz();
   });
   }
   pasif(x.onc,i===0);
   var u0=i===0;x.oncN.hidden=!u0;dby(x.onc,x.oncN.id,u0);x.onc.removeAttribute('title');if(u0)x.onc.setAttribute('data-ipucu',x.oncN.textContent);else x.onc.removeAttribute('data-ipucu');
   /* sağdaki düğme: son slayta kadar Sonraki (→), sonda Bitti; yalnız değişince yeniden yazılır (odak ve ad sabit kalır) */
-  var son=i>=n-1;if(x.snrSon!==son){x.snrSon=son;x.snr.textContent='';x.snr.appendChild(el('span',null,son?T('Bitti','Done'):T('Sonraki','Next')));if(!son)x.snr.appendChild(ikon('ileri'))}
+  var son=i>=n-1;if(x.snrSon!==son){x.snrSon=son;if(son)x.snrT=Date.now();x.snr.textContent='';x.snr.appendChild(el('span',null,son?T('Bitti','Done'):T('Sonraki','Next')));if(!son)x.snr.appendChild(ikon('ileri'))}
   if(fk){var z=x.dlg.querySelector('[data-dg="'+fk+'"]');if(z&&z!==d.activeElement)z.focus({preventScroll:true})}
 }
 /* ---- stok seçici ---- */

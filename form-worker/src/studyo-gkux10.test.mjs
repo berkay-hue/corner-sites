@@ -4,7 +4,9 @@
 // b) Tek kapatma: başlıkta yalnız ✕ "Kapat" ("Bitti" yok); ayakta sağdaki düğme son slayta kadar "Sonraki" (ilerler), son slaytta
 //    "Bitti" (pencereyi kapatır, odak açan düğmeye döner); hiç pasif olmaz (uçta ipucu açıp ilk Esc'i yutan düğme yok);
 //    pencerede tek dolgulu düğme: kit ck-btn--birincil (btn-ana yok).
+// b5) İnceleme: Bitti'ye dönüşten sonra 400 ms ve çift tıkın ikinci tıkı yok sayılır; son slayta gelişte duyuru "Bitti pencereyi kapatır".
 // c) "Bu slaytı beğendim": aria-pressed geçişli btn-cizgi + ✓ (basılıyken); ad sabit, slayt değişmez; şeritte ✓ ona göre.
+// c2) İnceleme: düğme ile şerit ✓'si çelişmez — medyası hazır slayt basılı açılır, kapatınca ✓ kalkar, medya değişince geri gelir.
 // d) Sayaç: "0/6 sahne hazır" yerine konum ("7 slayttan 3." / "Slide 3 of 7"; Video "5 sahneden 1." / "Scene 1 of 5").
 // e) Esc ve cancel pencereyi kapatır, odak açan düğmeye döner. f) Stok seçici metinleri kipe göre.
 // b4) KC: .kr-degis .ck-btn kitin yazı rengini alır (taban button{color:inherit} mürekkep zeminde yazıyı 1,06:1 bırakıyordu). g) ?v.
@@ -73,7 +75,7 @@ function belge() {
 
 /* ---------- ortam: pencere modülü + paylaşılan durum ---------- */
 function ortam({ vid = false, en = false, n = 7, begen = [] } = {}) {
-  const doc = belge(), K = { git: [], durum: [], toast: [], geri: 0 };
+  const doc = belge(), K = { git: [], durum: [], toast: [], geri: 0, saat: 1e6 };
   const T = en ? (tr, e) => e : (tr) => tr;
   const el = (tag, cls, metin) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (metin != null) e.textContent = metin; return e; };
   const ikon = (ad) => { const s = new E("svg", doc, "ikon"); s.setAttribute("data-ikon", ad); s.setAttribute("aria-hidden", "true"); return s; };
@@ -92,14 +94,14 @@ function ortam({ vid = false, en = false, n = 7, begen = [] } = {}) {
     sahneyeGit: (i) => K.git.push(i), slaytGit() {}, oynatYaz() {}, gorselYenile() {}, guncelle() {}, vidBirak() {} };
   const window = { addEventListener() {}, smcGeri: 0 };
   const history = { state: null, pushState(s) { this.state = s; }, back() { K.geri++; this.state = null; } };
-  vm.runInNewContext(KD, { window, document: doc, history, Promise, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), URL, Image: class {} });
+  vm.runInNewContext(KD, { window, document: doc, history, Date: { now: () => K.saat }, Promise, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), URL, Image: class {} });
   const api = window.ckModul["kurgu-degis"].kur(ctx);
   const dlg = () => doc.body.querySelector("dialog.kr-degis");
   const q = (s) => dlg().querySelector(s);
   /* pencerenin tüm metni: görünür + aria-label + sr (gizli sr dahil; ekran okuyucu da duyar) */
   const tumMetin = () => { const d = dlg(); return [d.textContent, ...d.querySelectorAll("[aria-label]").map((e) => e.getAttribute("aria-label")), ...d.querySelectorAll("[data-ipucu]").map((e) => e.getAttribute("data-ipucu"))].join(" | "); };
   const konum = () => q(".kr-degis-serit").querySelectorAll(".kr-degis-kare").findIndex((b) => b.hasAttribute("aria-current"));
-  return { api, ctx, st, doc, K, opener, dlg, q, tumMetin, konum, ac: (i = 0) => { opener.focus(); api.degisAc(i, opener); } };
+  return { api, ctx, st, doc, K, opener, dlg, q, tumMetin, konum, ilerle: (ms = 500) => { K.saat += ms; }, ac: (i = 0) => { opener.focus(); api.degisAc(i, opener); } };
 }
 
 /* ---------- a) terim ---------- */
@@ -164,7 +166,7 @@ test("b2) ayaktaki sağ düğme: son slayta kadar Sonraki (→, ilerler), sonda 
   assert.equal(snr.getAttribute("aria-describedby"), null);
   assert.doesNotMatch(o.tumMetin(), /Zaten son sıradasın/);
   assert.equal(o.dlg().querySelectorAll("[id=\"kr-gorsel-dg-son\"]").length, 0);
-  snr.click(); assert.equal(o.dlg().open, false, "Bitti pencereyi kapatır"); assert.equal(o.doc.activeElement, o.opener, "odak açan düğmeye döner");
+  o.ilerle(); snr.click(); assert.equal(o.dlg().open, false, "Bitti pencereyi kapatır"); assert.equal(o.doc.activeElement, o.opener, "odak açan düğmeye döner");
   assert.equal(o.K.geri, 1, "geçmiş kaydı geri alınır");
   /* Önceki ile dönünce yeniden Sonraki olur; ilk slaytta Önceki pasif + neden (ipucu) kalır */
   o.ac(6); assert.equal(o.q(".kr-degis-snr").textContent, "Bitti");
@@ -174,7 +176,7 @@ test("b2) ayaktaki sağ düğme: son slayta kadar Sonraki (→, ilerler), sonda 
   o.q(".kr-degis-snr").click(); assert.equal(onc.getAttribute("aria-disabled"), null); assert.equal(onc.getAttribute("data-ipucu"), null);
   /* EN + Video */
   const e = ortam({ en: true, vid: true, n: 2 }); e.ac(0); assert.equal(e.q(".kr-degis-snr").textContent, "Next");
-  e.q(".kr-degis-snr").click(); assert.equal(e.q(".kr-degis-snr").textContent, "Done"); e.q(".kr-degis-snr").click(); assert.equal(e.dlg().open, false);
+  e.q(".kr-degis-snr").click(); assert.equal(e.q(".kr-degis-snr").textContent, "Done"); e.ilerle(); e.q(".kr-degis-snr").click(); assert.equal(e.dlg().open, false);
   await bekle(5);
 });
 
@@ -183,6 +185,28 @@ test("b3) tek slaytlı karusel: sağdaki düğme baştan Bitti; ArrowRight sonda
   assert.equal(o.q(".kr-degis-snr").textContent, "Bitti"); assert.equal(o.q(".kr-degis-onc").getAttribute("aria-disabled"), "true");
   const o2 = ortam({ n: 3 }); o2.ac(2); o2.dlg().yay("keydown", { key: "ArrowRight" }); assert.equal(o2.konum(), 2); assert.equal(o2.dlg().open, true);
   o2.dlg().yay("keydown", { key: "ArrowLeft" }); assert.equal(o2.konum(), 1); assert.equal(o2.q(".kr-degis-snr").textContent, "Sonraki");
+});
+
+test("b5) art arda Sonraki pencereyi kapatmaz: Bitti'ye dönüşten sonra 400 ms ve çift tıkın 2. tıkı yok sayılır; son slaytta duyuru", async () => {
+  const o = ortam(); o.ac(4); const snr = o.q(".kr-degis-snr");
+  snr.click(); assert.equal(o.konum(), 5); assert.equal(snr.textContent, "Sonraki");
+  snr.yay("click", { detail: 1 }); assert.equal(o.konum(), 6); assert.equal(snr.textContent, "Bitti");
+  snr.yay("click", { detail: 2 }); assert.equal(o.dlg().open, true, "çift tıkın ikinci tıkı kapatmaz");
+  o.ilerle(399); snr.click(); assert.equal(o.dlg().open, true, "400 ms içinde gelen tık (ya da Enter) kapatmaz");
+  o.ilerle(2); snr.yay("click", { detail: 2 }); assert.equal(o.dlg().open, true, "çift tık sonra da kapatmaz");
+  snr.yay("click", { detail: 1 }); assert.equal(o.dlg().open, false, "sonra tek tık kapatır");
+  /* son slayta gelişte duyuru Bitti'nin kapattığını söyler (TR / EN / Video); ara slaytlarda yok */
+  const durum = (x) => x.dlg().querySelectorAll("p.sr").find((p) => p.getAttribute("role") === "status").textContent;
+  const t = ortam(); t.ac(4); t.q(".kr-degis-snr").click(); await bekle(40); assert.doesNotMatch(durum(t), /Son slayt/);
+  t.q(".kr-degis-snr").click(); await bekle(40); assert.equal(durum(t), "7. slayt: Metin 7 · Görselsiz · renk. Son slayt; Bitti pencereyi kapatır.");
+  const e = ortam({ en: true }); e.ac(5); e.dlg().yay("keydown", { key: "ArrowRight" }); await bekle(40); assert.equal(durum(e), "Slide 7: Metin 7 · No media · colour. Last slide; Done closes this window.");
+  const v = ortam({ vid: true, n: 2 }); v.ac(0); v.q(".kr-degis-snr").click(); await bekle(40); assert.match(durum(v), /\. Son sahne; Bitti pencereyi kapatır\.$/);
+  /* sonda açılınca da ilk 400 ms tık kapatmaz (açan çift tıkın ikinci tıkı) */
+  const a = ortam(); a.ac(6); a.q(".kr-degis-snr").click(); assert.equal(a.dlg().open, true); a.ilerle(); a.q(".kr-degis-snr").click(); assert.equal(a.dlg().open, false);
+  /* KC: düğme genişliği sabit, ✕ sağ üstte (sayaç gizlenince de); ölü .kr-degis-bitti kuralı yok */
+  const KC = oku("assets/studyo-kurgu.css");
+  assert.ok(KC.includes(".kr-degis-snr{min-width:var(--s-px96)}")); assert.ok(KC.includes(".kr-degis-kapat{margin-inline-start:auto}"));
+  assert.ok(!KC.includes(".kr-degis-bitti"));
 });
 
 /* ---------- c) beğendim ---------- */
@@ -208,6 +232,20 @@ test("c1) Bu slaytı beğendim: aria-pressed geçişli btn-cizgi + ✓ (basılı
   o.ac(6); o.q(".kr-degis-begen").click(); assert.equal(o.dlg().open, true); assert.equal(o.konum(), 6); assert.equal(o.q(".kr-degis-begen").getAttribute("aria-pressed"), "true");
   /* önceden beğenili slayt basılı açılır */
   const p = ortam({ begen: [0] }); p.ac(0); assert.equal(p.q(".kr-degis-begen").getAttribute("aria-pressed"), "true");
+});
+
+test("c2) beğendim ile şerit ✓ çelişmez: medyası hazır slayt basılı; kapatınca ✓ kalkar; medya değişince ✓ geri gelir", () => {
+  const o = ortam(); o.st.sahneler[1].gorsel = { id: "p1" }; o.ac(1);
+  const kare = () => o.q(".kr-degis-serit").querySelectorAll(".kr-degis-kare")[1];
+  let b = o.q(".kr-degis-begen");
+  assert.equal(b.getAttribute("aria-pressed"), "true", "fotoğraflı slayt basılı açılır"); assert.ok(kare().querySelector(".kr-degis-tik"));
+  b.click(); b = o.q(".kr-degis-begen");
+  assert.equal(b.getAttribute("aria-pressed"), "false"); assert.equal(kare().querySelector(".kr-degis-tik"), null, "kapatınca şeritte ✓ yok");
+  assert.doesNotMatch(kare().getAttribute("aria-label"), /hazır/);
+  b.click(); assert.equal(o.q(".kr-degis-begen").getAttribute("aria-pressed"), "true"); assert.ok(kare().querySelector(".kr-degis-tik"));
+  o.q(".kr-degis-begen").click(); assert.equal(kare().querySelector(".kr-degis-tik"), null);
+  o.st.sahneler[1].gorsel = { id: "p2" }; o.api.degisYaz();
+  assert.equal(o.q(".kr-degis-begen").getAttribute("aria-pressed"), "true", "yeni medya: slayt yeniden hazır"); assert.ok(kare().querySelector(".kr-degis-tik"));
 });
 
 /* ---------- d) sayaç ---------- */
@@ -254,12 +292,12 @@ test("b4) KC: pencere içindeki kit düğmesi kitin yazı rengini alır (taban b
 });
 
 /* ---------- g) ?v ---------- */
-test("g1) ?v: tembel kurgu-degis.js f5 (studyo-kurgu.js MV), studyo-kurgu.js f32 + studyo-kurgu.css f7 Görsel + Video (TR + EN); eski yok", () => {
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f5',/);
+test("g1) ?v: tembel kurgu-degis.js f6 (studyo-kurgu.js MV), studyo-kurgu.js f33 + studyo-kurgu.css f8 Görsel + Video (TR + EN); eski yok", () => {
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f6',/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f32"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f7"], p);
-    assert.ok(!h.includes("studyo-kurgu.js?v=f31") && !h.includes("studyo-kurgu.css?v=f6"), p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f33"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f8"], p);
+    assert.ok(!h.includes("studyo-kurgu.js?v=f32") && !h.includes("studyo-kurgu.css?v=f7"), p);
   }
 });
