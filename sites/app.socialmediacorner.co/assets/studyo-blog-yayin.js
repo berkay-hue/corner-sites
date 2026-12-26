@@ -131,7 +131,8 @@ var sf=el('fieldset','cipler bl-yy-site');sf.appendChild(el('legend',null,T('Sit
 var bekleP=el('p','ipucu bl-yy-yukleniyor',T('Bağlı siteler okunuyor…','Reading your connected sites…'));sf.appendChild(bekleP);
 var ss=el('div','cip-sira');sf.appendChild(ss);
 /* byux1 (E4-5): seçili sitenin dili (GET /app/cms lang) yazının dilinden (sayfa dili) farklıysa engellemeyen kit uyarısı */
-var dilUy=el('div','ck-uyari ck-uyari--uyari bl-yy-dil');dilUy.setAttribute('role','status');dilUy.hidden=true;
+/* role=status yok: uyarı seçili sitenin radyosuna aria-describedby ile bağlanır, kalıcı bağlam olarak okunur */
+var dilUy=el('div','ck-uyari ck-uyari--uyari cipler-ara bl-yy-dil');dilUy.id=on+'dil';dilUy.hidden=true;
 var dilP=el('p','ck-uyari__metin'),dilG=el('div','ck-uyari__govde');dilG.appendChild(dilP);dilUy.appendChild(dilG);sf.appendChild(dilUy);
 var sNot=el('p','ipucu bl-yy-site-not');sNot.hidden=true;sf.appendChild(sNot);
 web.appendChild(sf);
@@ -206,12 +207,12 @@ function durumYaz(){
 }
 function dilYaz(){
   var si=seciliSite(),fark=!!(si&&webD==='hazir'&&siteEN(si.s)!==EN);
+  siteler.forEach(function(x){if(fark&&x===si)x.i.setAttribute('aria-describedby',dilUy.id);else x.i.removeAttribute('aria-describedby')});
   if(fark===!dilUy.hidden)return;
   while(dilP.firstChild)dilP.removeChild(dilP.firstChild);
   dilUy.hidden=!fark;if(!fark)return;
-  var yol=EN?'/blog':'/en/blog';
-  dilP.appendChild(d.createTextNode(T('Bu site İngilizce; yazın Türkçe. İngilizce yazı için ','This site is in Turkish; your post is in English. For a Turkish post, generate it on ')));
-  dilP.appendChild(bag(yol,yol));dilP.appendChild(d.createTextNode(T('’da üret.','.')));
+  dilP.appendChild(d.createTextNode(T('Bu site İngilizce, bu yazı Türkçe. İngilizce yazıyı ','This site is in Turkish, this post is in English. You can generate a Turkish post on the ')));
+  dilP.appendChild(bag(EN?'/blog':'/en/blog',T('İngilizce Blog sayfasında','Turkish Blog page')));dilP.appendChild(d.createTextNode(T(' üretebilirsin.','.')));
 }
 [kWeb,kLi,kIg,bTaslak,bYayin,zSimdi,zPlan].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
 ti.addEventListener('input',function(){hataYaz('')});

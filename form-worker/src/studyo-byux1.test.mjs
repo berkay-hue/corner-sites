@@ -104,8 +104,8 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f14" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f2" defer></script>'), ad + " ?v");
-    assert.ok(!/studyo-blog\.js\?v=f13|studyo-blog-yayin\.js\?v=f1"/.test(h), ad + ": eski ?v yok");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f15" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f3" defer></script>'), ad + " ?v");
+    assert.ok(!/studyo-blog\.js\?v=f1[34]|studyo-blog-yayin\.js\?v=f[12]"/.test(h), ad + ": eski ?v yok");
   }
 });
 
@@ -148,6 +148,14 @@ test("b2) kelime sayımı: parantez içi kalır, bağlantı adresi sayılmaz (CR
     b.cfg().goster({ drafts: [{ title: "T", meta: "M", text: "Bak [araştırmaya](https://example.com/uzun-bir-adres-yolu) şimdi." }], draft_ids: [1] }, { topic: "x" }, { geri: true });
     assert.equal(b.$("#bl-bilgi").cocuk[0].textContent, "3 " + kel, "adres sayılmaz");
   }
+});
+
+test("b2b) yan etki: MP4 sahne metni (kes) de sade() kullanır; parantez içi artık kalır, bağlantı adresi düşer", () => {
+  const kaynak = ["sade", "kes"].map((ad) => B.match(new RegExp("^function " + ad + "\\(.*$", "m"))[0]).join("\n");
+  const kes = vm.runInNewContext(kaynak + "\nkes", { String, Array });
+  assert.equal(kes("CRM (müşteri ilişkileri yönetimi) önemli.", 120), "CRM (müşteri ilişkileri yönetimi) önemli.");
+  assert.equal(kes("Bak [araştırmaya](https://example.com/uzun-adres) **şimdi**.", 120), "Bak araştırmaya şimdi.");
+  assert.equal(kes("CRM (müşteri ilişkileri yönetimi) ekibin ortak hafızasıdır", 40), "CRM (müşteri ilişkileri yönetimi)…");
 });
 
 test("b3) HTML: yalnız http(s) bağlantı <a rel=nofollow noopener> (adres kaçışlı); javascript:/mailto: metin; Markdown aynı; önizlemede sınıfsız span", () => {
@@ -295,23 +303,24 @@ test("c4) LinkedIn hızlı paylaş: başarı tonu not-ok, S.durum yok", async ()
   assert.ok(!/not-'\+|'basari'/.test(Y.replace(/cikti\.className='not bl-yy-cikti'\+\(tur\?' not-'\+tur:''\)/, "")), "basari tonu kalmadı");
 });
 
-test("c5) künye seçili sitenin dilinde; dil farkında engellemeyen ck-uyari (role=status), gönderim açık; lang yoksa sayfa dili", async () => {
+test("c5) künye seçili sitenin dilinde; dil farkında engellemeyen ck-uyari (role yok, seçili radyoya aria-describedby), gönderim açık; lang yoksa sayfa dili", async () => {
   /* TR sayfa: TR site → uyarı yok, "Fotoğraf:"; EN siteye geçince uyarı + "Photo:" */
   const y = await kurY({ siteler: [ST(), ST({ id: 2, label: "Kuzey EN", lang: "en" })] });
   assert.equal(y.uyari().hidden, true);
   await y.gonder(); assert.equal(y.k.istek.at(-1).govde.cover_credit, "Fotoğraf: Ayşe Demir / Pexels");
   y.sec(y.radyo("site", 2));
   const u = y.uyari();
-  assert.equal(u.hidden, false); assert.equal(u.className, "ck-uyari ck-uyari--uyari bl-yy-dil"); assert.equal(u.getAttribute("role"), "status");
-  assert.equal(u.querySelector(".ck-uyari__govde .ck-uyari__metin").textContent, "Bu site İngilizce; yazın Türkçe. İngilizce yazı için /en/blog’da üret.");
-  assert.equal(u.querySelector("a").href, "/en/blog");
+  assert.equal(u.hidden, false); assert.equal(u.className, "ck-uyari ck-uyari--uyari cipler-ara bl-yy-dil"); assert.equal(u.getAttribute("role"), null);
+  assert.equal(u.querySelector(".ck-uyari__govde .ck-uyari__metin").textContent, "Bu site İngilizce, bu yazı Türkçe. İngilizce yazıyı İngilizce Blog sayfasında üretebilirsin.");
+  assert.equal(u.querySelector("a").href, "/en/blog"); assert.equal(u.querySelector("a").textContent, "İngilizce Blog sayfasında");
+  assert.equal(y.radyo("site", 2).getAttribute("aria-describedby"), u.id); assert.equal(y.radyo("site", 1).getAttribute("aria-describedby"), null);
   assert.notEqual(y.kart.querySelector(".bl-yy-gonder").getAttribute("aria-disabled"), "true", "engellemez");
   await y.gonder(); assert.equal(y.k.istek.at(-1).govde.cover_credit, "Photo: Ayşe Demir / Pexels");
-  y.sec(y.radyo("site", 1)); assert.equal(y.uyari().hidden, true);
+  y.sec(y.radyo("site", 1)); assert.equal(y.uyari().hidden, true); assert.equal(y.radyo("site", 2).getAttribute("aria-describedby"), null);
   /* EN sayfa: TR site → uyarı + "Fotoğraf:" */
   const e = await kurY({ en: true, siteler: [ST()] });
   assert.equal(e.uyari().hidden, false);
-  assert.equal(e.uyari().textContent, "This site is in Turkish; your post is in English. For a Turkish post, generate it on /blog.");
+  assert.equal(e.uyari().textContent, "This site is in Turkish, this post is in English. You can generate a Turkish post on the Turkish Blog page.");
   await e.gonder(); assert.equal(e.k.istek.at(-1).govde.cover_credit, "Fotoğraf: Ayşe Demir / Pexels");
   /* lang yok: sayfa dili, uyarı yok */
   const z = await kurY({ en: true, siteler: [ST({ lang: undefined })] });
