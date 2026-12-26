@@ -40,9 +40,10 @@
    "Markdown kopyala" (studyo-blog-yayin.js birincilYaz #uret'e btn-ink verir: panel.js onu aday saymaz). Pasif/meşgul görünüm studyo.css'te kalır */
 .bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
 @media (hover:hover) and (pointer:fine){.bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
-/* byux2 (byux1 inceleme #7): yarıda kalan taslak notunun tek eylemi metnin altında, sola hizalı; masaüstünde ≥ 32 px, dokunmada 44 */
+/* byux2 (byux1 inceleme #7): yarıda kalan taslak notunun tek eylemi metnin altında, sola hizalı; masaüstünde ≥ 32 px, dokunmada 44; gri notta düğme olarak okunsun diye --edge kenar + --surface dolgu */
 .bl-sayfa #aktarim-not:not([hidden]):has(>.btn){display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
-.bl-sayfa #aktarim-not>.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol))}
+.bl-sayfa #aktarim-not>.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol));border-color:var(--edge);background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.bl-sayfa #aktarim-not>.btn-kucuk:hover{background:var(--yuzey-hover)}}
 
 /* --- tuval --- */
 #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{position:static;top:auto;min-width:0;padding:var(--s4);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1px) 0 0/16px 16px}
@@ -120,11 +121,22 @@
 .bl-duzen{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start}
 .bl-ana{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
 .bl-yan{display:grid;gap:var(--s3);min-width:0}
+/* geniş kap (≥976): kâğıt solda, SEO kartı sağda yapışkan. byux2: Yayınla kartı .bl-duzen'in ardında, kâğıt sütunu genişliğinde
+   (sıra kâğıt › araçlar › SEO › Yayınla; seçim satırları 1040 px'e yayılmaz) */
+@container kr (min-width:976px){
+  .bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}
+  .bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}
+  .bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}
+  .bl-yan{position:sticky;top:calc(var(--st-ust) + 16px)}
+  .bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+}
 /* kâğıt */
 .bl-sayfa .bl-okur{padding:var(--s7);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1)}
-/* byux2 (G3-1, O9): punto ve başlık düzeyleri studyo.css .bl-makale'den (gövde 16, özet 18, H2 20, H3 16). Ölçü: gövde yazısında 68ch ≈ 654 px
-   satıra ~90 karakter sığdırıyordu (ölçüldü: 1280'de 78, 1440'ta 92); 32em = 512 px satırı ≤ 75 karakterde tutar (TR ~72, EN ~69) */
-.bl-sayfa .bl-makale{max-width:32em;margin:0}
+/* byux2 (G3-1, O9): punto ve başlık düzeyleri studyo.css .bl-makale'den: gövde 16/400, özet 16 (--fs-18 kitte 16'ya eşli; --ink2 ve alt çizgiyle
+   ayrışır), H2 20/600, H3 16/600 (kit ölçeğinde 18 yok; kalınlıkla ayrışır). Ölçü: gövde yazısında 68ch ≈ 654 px satıra ~90 karakter
+   sığdırıyordu (ölçüldü: 1280'de 78, 1440'ta 92); 32em = 512 px satırı ≤ 75 karakterde tutar (TR ~72, EN ~69). Metin kâğıtta ortalanır
+   (studyo.css margin:0 auto): geniş kâğıtta sağda boş bant ve yarım özet çizgisi kalmaz */
+.bl-sayfa .bl-makale{max-width:32em}
 .bl-sayfa .bl-makale .bl-baslik{margin:0 0 var(--s3);font:var(--t-24-k);letter-spacing:var(--ls-n015);text-wrap:balance}
 .bl-sayfa .bl-makale p,.bl-sayfa .bl-makale ul,.bl-sayfa .bl-makale ol,.bl-sayfa .bl-makale blockquote{margin-bottom:var(--s3b)}
 .bl-sayfa .bl-makale li::marker{color:var(--ink3)}

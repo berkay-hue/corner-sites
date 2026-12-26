@@ -1,12 +1,12 @@
 // node --test src/studyo-byux2.test.mjs — 26.12 Blog yazısı byux2 (byux YOL §1 byux2): okuma, hiyerarşi ve tek amber (ortak CSS). Yalnız istemci.
-// a) studyo-blog.css (.bl-* bölgesi; .bo-* değişmez): okuma ölçüsü studyo.css'ten (≤68ch, 16/18/20/16), sonuç başlığı 16/600 + düz meta satırı
-//    (13 px --ink3 tabular-nums, "·" CSS'te), "Yeni taslak" + ⋯ tek grup, kart ve ölçer adları gövde yazısı (--govde) 13/600, ölü ≥976 yan sütun kuralı yok,
+// a) studyo-blog.css (.bl-* bölgesi; .bo-* değişmez): okuma puntoları studyo.css'ten (gövde 16/400, özet 16 --ink2 + çizgi, H2 20/600, H3 16/600; kitte 18 yok), ölçü 32em, sonuç başlığı 16/600 + düz meta satırı
+//    (13 px --ink3 tabular-nums, "·" CSS'te), "Yeni taslak" + ⋯ tek grup, kart ve ölçer adları gövde yazısı (--govde) 13/600, geniş kapta (≥976) kâğıt + SEO yanda yapışkan (metin kâğıtta ortalı),
 //    sayfaya özel amber yok (kart kenarı/rozet nötr, gönder btn-cizgi), sonuçta form düğmesi çizgili (.st-uret.btn-ink), forced-colors gönder
 //    ButtonFace/ButtonText + pasif GrayText + rozet CanvasText kenar; byux1'den kalanlar: kart içi bağlantı ≥ --hedef, iskelet tek kart + düzeyler,
-//    "Aynı konuyla yeniden yaz" ≥ 32 px.
+//    "Aynı konuyla yeniden yaz" ≥ 32 px, gri notta --edge kenar + --surface dolgu.
 // b) studyo-blog-yayin.js (vm + küçük sahte DOM): kart .bl-duzen'in ardında (SEO'dan sonra); gönder düğmeleri btn-cizgi; sonuç görünümünde
 //    #uret btn-ink alır, "Markdown kopyala" [data-birincil] (tek birincil), öteki görünümlerde #uret birincil kalır. TR + EN.
-// c) ?v: studyo-blog.css f24 (4 sayfa), studyo-blog-yayin.js f4 (2 sayfa); eski sürüm yok.
+// c) ?v: studyo-blog.css f25 (4 sayfa), studyo-blog-yayin.js f5 (2 sayfa); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -92,8 +92,9 @@ function ekle(doc, ana, tanim, cocuklar = []) {
 }
 
 /* ---------- a) studyo-blog.css ---------- */
-test("a1) okuma: .bl-makale puntoyu geri çekmez (font / max-width:none yok, ölçü 32em ≤ 75 karakter), özet/H2/H3 kopyası yok; studyo.css ≤68ch 16 · 18 · 20 · 16; 390 başlık 20", () => {
-  assert.equal(kural(bolum1, ".bl-sayfa .bl-makale"), "max-width:32em;margin:0", "≤ 75 karakter: 32em (gövde yazısında 68ch ~90 karakter)");
+test("a1) okuma: .bl-makale puntoyu geri çekmez (font / max-width:none yok, ölçü 32em ≤ 75 karakter), özet/H2/H3 kopyası yok; studyo.css gövde 16 · özet --fs-18 (= kitte 16) · H2 20 · H3 16/600; 390 başlık 20", () => {
+  assert.equal(kural(bolum1, ".bl-sayfa .bl-makale"), "max-width:32em", "≤ 75 karakter: 32em (gövde yazısında 68ch ~90 karakter); margin studyo.css'ten (0 auto, kâğıtta ortalı)");
+  assert.ok(ST.includes(".bl-makale{max-width:68ch;margin:0 auto;"), "metin kâğıtta ortalı");
   for (const s of [".bl-sayfa .bl-makale .bl-ozet{", ".bl-sayfa .bl-makale h2{", ".bl-sayfa .bl-makale h3{"]) assert.ok(!SBy.includes(s), s);
   assert.doesNotMatch(SBy, /\.bl-makale\{[^}]*max-width:none/);
   assert.ok(ST.includes(".bl-makale{max-width:68ch;margin:0 auto;font:var(--t-16);"));
@@ -118,9 +119,14 @@ test("a3) kart ve ölçer adları gövde yazısı (--govde) 13/600 (büyük harf
   assert.equal(kural(bolum1, ".bl-sayfa .bl-olc-sayi"), "font-variant-numeric:tabular-nums");
 });
 
-test("a4) SEO yayından önce: ölü @container kr ≥976 yan sütunu yok (.bl-duzen tek sütun, .bl-yan yapışkan değil)", () => {
-  assert.ok(!/@container kr \(min-width:976px\)/.test(SBy));
-  assert.ok(!/\.bl-yan\{[^}]*sticky/.test(SBy) && !/\.bl-duzen\{[^}]*720px/.test(SBy));
+test("a4) SEO yayından önce; geniş kapta (≥976) iki sütun korunur: kâğıt 720, SEO kartı sağda yapışkan, ölçer tek sütun, Yayınla kâğıt sütunu genişliğinde", () => {
+  const i = SBy.indexOf("@container kr (min-width:976px){"); assert.ok(i > 0 && i < bolum1.length, "≥976 kuralı 1. bölümde");
+  const g = SBy.slice(i, SBy.indexOf("\n}", i));
+  assert.ok(g.includes(".bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}"));
+  assert.ok(g.includes(".bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}"));
+  assert.ok(g.includes(".bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}"), "Yayınla kâğıt sütunu genişliğinde");
+  assert.ok(g.includes(".bl-yan{position:sticky;top:calc(var(--st-ust) + 16px)}"));
+  assert.ok(g.includes(".bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}"));
   assert.equal(kural(bolum1, ".bl-duzen"), "display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start");
 });
 
@@ -148,7 +154,8 @@ test("a7) byux1'den kalanlar: kart içi bağlantı ≥ --hedef; iskelet iç kart
   assert.match(kural(bolum1, ".bl-sayfa .bl-isk>.isk-satir+.isk-satir .isk-bas"), /height:var\(--s5\)/);
   assert.ok(ST.includes(".isk-sat{height:var(--s3)}"), "gövde satırı 12 px (s7 32 > s5 20 > s3 12)");
   assert.equal(kural(bolum1, ".bl-sayfa #aktarim-not:not([hidden]):has(>.btn)"), "display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)");
-  assert.equal(kural(bolum1, ".bl-sayfa #aktarim-not>.btn-kucuk"), "min-height:max(var(--ck-h-sm),var(--kontrol))");
+  assert.equal(kural(bolum1, ".bl-sayfa #aktarim-not>.btn-kucuk"), "min-height:max(var(--ck-h-sm),var(--kontrol));border-color:var(--edge);background:var(--surface)");
+  assert.ok(bolum1.includes("@media (hover:hover) and (pointer:fine){.bl-sayfa #aktarim-not>.btn-kucuk:hover{background:var(--yuzey-hover)}}"), "üstüne gelince yüzey değişir");
 });
 
 test("a8) kapsam: 1. bölüm ve yayın kartı kuralları yalnız Blog yazısı seçicileri (.bl-*/#uret değil .bo-*); satır içi stil yok", () => {
@@ -226,20 +233,20 @@ test("b4) Markdown kopyala pasifse ya da görünüm sonuç değilse #uret birinc
 });
 
 /* ---------- c) ?v ---------- */
-test("c) ?v: studyo-blog.css f24 (4 sayfa), studyo-blog-yayin.js f4 (2 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("c) ?v: studyo-blog.css f25 (4 sayfa), studyo-blog-yayin.js f5 (2 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-3])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-3]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f24"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f4"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-4])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-4]"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f25"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f5"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f4" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f5" defer></script>'), p);
 });
 
 test("a9) dar ekran (≤768): başlık + Yeni taslak + ⋯ ilk satırda, meta satırı altında tam genişlik; kart SEO'nun ardında 16 px aralıkla", () => {

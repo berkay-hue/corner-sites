@@ -455,7 +455,7 @@ test("10a değişmeyenler: hak/kota/kilit/plan dizeleri ve PRO_CAGRI aynen; B3 d
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("10b ?v: cms.js f28 (2 sayfa) ve studyo-blog.css f24 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("10b ?v: cms.js f28 (2 sayfa) ve studyo-blog.css f25 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -463,14 +463,14 @@ test("10b ?v: cms.js f28 (2 sayfa) ve studyo-blog.css f24 (4 sayfa); eski sürü
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-3])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-4])"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f28"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f24"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f25"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
     assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f28" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f24">'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f25">'), p);
     assert.ok(oku(p).includes('cms.css?v=f17'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });
