@@ -375,6 +375,7 @@ const BLOK_VIDEO = [
   "- video: <uzunluk> videonun saniye cinsinden süresidir. 15 ise 4-5, 30 ise 6-8, 60 ise 10-14 sahne yaz. Her sahnenin secs değeri 2 ile 8 arasındadır ve secs toplamı <uzunluk> değerine eşit ya da çok yakındır; <uzunluk> değerini aşmaz. Kanca sahnesi 2-3 saniyedir.",
   "- video seslendirme süresi: her sahnenin text'i ve sub'ı arka arkaya sesli okunur ve okuma secs içine sığmalıdır. Bir sahnede text ve sub toplam kelime sayısı secs × 2 (dil en ise secs × 2,3) değerini geçmez; 5 saniyelik sahne Türkçede en çok 10 kelimedir. Tüm sahnelerin toplam kelime sayısı istemin sonunda verilen sınırı geçmez. Sığmıyorsa sub'ı kısalt ya da boş bırak; text'i kısa tut. Sınırı aşan sub sunucuda cümle sınırından kesilir.",
   "- carousel: <uzunluk> slayt sayısıdır; tam o kadar sahne yaz. İlk slayt kapaktır: kaydırmaya değeceğini söyleyen bir başlık, gerekirse sub'da kısa bir alt başlık. Son slayt çağrıdır. Aradaki her slayt bir adım, madde ya da fikirdir; slayt numarası yazma. Her slaytın secs değeri 0'dır.",
+  "- carousel ve <uzunluk> 1 ise tek görseldir: yukarıdaki kapak ve son slayt sırası yerine şu geçerlidir; ayrı kapak ve çağrı slaytı yoktur, tam bir sahne yaz. text kancayla konunun öz mesajını tek satırda birleştirir: konunun en özgül ayrıntısıyla açılır ve okuyucu yalnız bu kartı görse de ana fikri alır. sub yumuşak çağrıdır; kaydetmeye, yorum yazmaya, takip etmeye ya da mesaj göndermeye davet eder, nedenini konudan alır ve boş kalmaz. Kanca, öz mesaj ve çağrı böylece aynı kartta durur. Açıklama kaydırmadan söz etmez; görseldeki mesajı açar ve ona neden değdiğini anlatır. Kalite ölçütleri çok slaytlı carousel ile aynıdır. secs 0'dır.",
 ].join("\n");
 
 export const SYSTEM_GEN = BLOK_A + "\n\n" + BLOK_B;
@@ -476,7 +477,8 @@ export const MAX = { topic: 300, goal: 200, text: 3000, total: 1500 };
 // A8 stüdyo listeleri ve sınırları (SOZLESME.md). style ve goal UTF-16, çıktı kod noktasıyla ölçülür.
 export const BLOG_LENGTHS = ["short", "medium", "long"];
 export const VIDEO_KINDS = ["video", "carousel"];
-export const VIDEO_LENGTHS = { video: ["15", "30", "60"], carousel: ["5", "7", "10"] };
+// gkux16 (K1): carousel "1" = tek görsel (Görsel sayfasındaki Biçim seçimi); istem dalı BLOK_VIDEO ve userVideo'da
+export const VIDEO_LENGTHS = { video: ["15", "30", "60"], carousel: ["1", "5", "7", "10"] };
 export const STUDIO_MAX = { style: 3000, blogGoal: 300, title: 90, meta: 160, blogText: 16000, videoTitle: 80, scene: 70, sub: 120, caption: 700 };
 
 // 29.11 seslendirme süre bütçesi. Neden: 30 sn video 0:48 ses verdi. İstemci (studyo-kurgu sesMetni) her sahnenin text'i ile
@@ -645,7 +647,9 @@ export function userVideo({ kind, topic, sector, tone, length, lang, style }) {
     `<bicim>${kind}</bicim>`, `<uzunluk>${length}</uzunluk>`, `<dil>${lang}</dil>`, ...stilLines(style), "</girdi>", "",
     kind === "video"
       ? `Yukarıdaki girdiyle ${length} saniyelik bir video taslağı yaz. Seslendirme sınırı: tüm sahnelerde text ve sub toplamı en çok ${kelimeButcesi(length, lang)} kelime; sahne başına en çok secs × ${String(sahneHizi(lang)).replace(".", ",")} kelime.`
-      : `Yukarıdaki girdiyle ${length} slaytlık bir carousel taslağı yaz.`];
+      : String(length) === "1"
+        ? "Yukarıdaki girdiyle tek görsellik bir carousel taslağı yaz: tek sahne; kanca, öz mesaj ve çağrı aynı kartta."
+        : `Yukarıdaki girdiyle ${length} slaytlık bir carousel taslağı yaz.`];
   return l.join("\n");
 }
 

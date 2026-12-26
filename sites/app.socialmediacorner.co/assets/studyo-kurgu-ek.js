@@ -7,7 +7,8 @@
    bildirim kapanana dek bellekte (yerelBirak/vidBirak ertelenir). Sıralamada odak aynı yöndeki düğmede kalır, uçta "Zaten en üstte." (pasif düğmenin açıklaması).
    gkux9 (O4): Görsel'de "Diğer indirmeler" kartı yok. İndirme önizlemenin altındaki eylem satırında tek birincil bölünmüş "İndir" (indirKur);
    bilgi, ilerleme ve hata satırın hemen altında (aktarKur → .kr-aktar-durum), "Görsel kaynakları" panelin başında (kaynakKur). Video'da kart
-   ve içeriği aynı; "İndir (MP4)" satırın başında tek birincil. */
+   ve içeriği aynı; "İndir (MP4)" satırın başında tek birincil.
+   gkux16 (K1): tek görselde (ctx.tekMi) İndir ana tıkı tek PNG (pngAktar), ▾ menüsü yok ("Bu slayt" seçeneği anlamsız); düğme "İndir · PNG". */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -24,11 +25,12 @@ var INDIR=[
 /* bölünmüş düğme: [İndir · 7 PNG][▾]. Ana parça sayfanın tek birincili (data-birincil → panel.js data-ck-birincil, tek amber); ▾ çizgili
    (amber değil). Menü kit açılırı: data-ck-acilir + -liste (Enter/Space/↓ ile açılınca odak ilk öğede, oklar öğeler arasında, Esc ve dışarı
    tıklama kapatır, Esc odağı ▾'ya döndürür). Öğe seçilince odak ▾'ya döner (öğe gizlenen panelde kalmaz), iş başlar; panel kit'çe kapanır. */
+function tekMi(){return !!(ctx.tekMi&&ctx.tekMi())}
 function indirKur(){
-  var R=ctx.R,id='kr-'+MOD+'-indir-menu',ana=INDIR[0];
+  var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),ana=tek?INDIR[1]:INDIR[0];
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
   var b=el('button','btn btn-ana kr-indir-ana');b.type='button';b.setAttribute('data-birincil','');
-  b.appendChild(ikon(ana.ikon));b.appendChild(el('span','kr-indir-ad',T('İndir','Download')));
+  b.appendChild(ikon(INDIR[0].ikon));b.appendChild(el('span','kr-indir-ad',T('İndir','Download')));
   R.indirEk=el('span','kr-indir-ek');b.appendChild(R.indirEk);
   b.addEventListener('click',function(){if(!pasifMi(b))ctx.aktar(ana.fn)});
   R.hepsiB=b;g.appendChild(b);indirYaz(ctx.st?ctx.st.sahneler.length:0);
@@ -44,13 +46,17 @@ function indirKur(){
     if(o.id==='tek')R.pngB=x;li.appendChild(x);ul.appendChild(li);
   });
   p.appendChild(ul);g.appendChild(p);
-  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır; ana parça tek düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek) */
-  if(!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
+  /* kit yoksa menü açılamaz: ▾ gizlenir, ana tık yine çalışır; ana parça tek düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek).
+     gkux16: tek görselde menüde seçenek kalmaz (tek PNG ana tıkta): aynı görünüm; hata "Yeniden dene"nin odağı ana düğme */
+  if(tek){ok.hidden=true;g.classList.add('kr-indir-g--tek');R.pngB=b}
+  else if(!window.ck||typeof window.ck.baslat!=='function'){ok.hidden=true;g.classList.add('kr-indir-g--tek')}
   return g;
 }
 /* ana parçadaki sayıyı ve erişilebilir adı tazeler ("7 PNG" · "İndir, tüm slaytlar: 7 PNG"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
    inceleme: ad aria-label'da tek metin (ayrı gizli span flex öğesi olduğundan tarayıcı "İndir , tüm…" diye fazladan boşluk koyuyordu) */
-function indirYaz(n){var R=ctx.R,a=INDIR[0],m=a.kisa(n);if(!R.indirEk)return;R.indirEk.textContent=m;if(R.hepsiB)R.hepsiB.setAttribute('aria-label',T('İndir','Download')+', '+a.ek+': '+m)}
+function indirYaz(n){var R=ctx.R,a=INDIR[0],m=a.kisa(n);if(!R.indirEk)return;
+  if(tekMi()){R.indirEk.textContent='PNG';if(R.hepsiB)R.hepsiB.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
+  R.indirEk.textContent=m;if(R.hepsiB)R.hepsiB.setAttribute('aria-label',T('İndir','Download')+', '+a.ek+': '+m)}
 /* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (Görsel'de panelin başında, Video'da kartta) */
 function kaynakKur(){
   var kn=el('div','kr-kaynak');kn.hidden=true;ctx.R.kaynak=kn;

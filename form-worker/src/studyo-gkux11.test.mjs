@@ -88,7 +88,7 @@ function ozet({ vid = false, en = false, aspect = "4:5", template = "kart", pale
     aspects: { "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] } };
   const st = { t: { template, aspect, palette, paletSecildi: secildi, ad: "" }, sahneler: Array.from({ length: vid ? 5 : 7 }, () => ({})), toplam: 15, aciklama: "abc" };
   const g = { R, M, st, VID: vid, EN: en, T: en ? TEN : T, marka: {}, baslangiclar() {}, sesYaz() {}, sn: (x) => x + " sn", indirYaz() {}, kaynakYaz() {} };
-  vm.runInNewContext(["function birim(", "function bul(", "function tplO(", "function adi(", "function paletId("].map(satir).join("") + fn("function ozetYaz("), g);
+  vm.runInNewContext(["function tekMi(", "function birim(", "function bul(", "function tplO(", "function adi(", "function paletId("].map(satir).join("") + fn("function ozetYaz("), g);
   vm.runInNewContext("ozetYaz()", g);
   return { tasarim: R.oz_tasarim.textContent, meta: R.meta.textContent };
 }
@@ -229,8 +229,8 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f39"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f40"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f6','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f7','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
 });

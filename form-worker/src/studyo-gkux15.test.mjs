@@ -1,7 +1,7 @@
 // node --test src/studyo-gkux15.test.mjs — 26.12 Görsel ve karusel gkux15 [ortak: KU (+ K, MD tek satır)] (gkux YOL §1 gkux15; DG-A4-3, DG-A4-4,
 // D8 istemci kısmı). Kayıt bütünlüğü: bu tarayıcıdaki son kayıt küçültmesiz (medyaAl(true) → S.medya.sonAl → kabuk studyo-son-<kind>), küçültme
 // yalnız sunucuya giden kopyada (POST /app/drafts/:id/media gövdesi ≤ 8192 bayt, sunucu mediaIn aynen geçer); kendi yüklenen görselin slayt/sahne
-// numarası m.yerel.sahne'de, geri yüklemede not; açıklama 2000'i geçince ipucu; alan dolunca kayıp sessiz kalmaz (küçük kopya → medyasız → bildirim).
+// numarası m.yerel.sahne'de, geri yüklemede not; açıklama sunucu kopyasından uzunsa ipucu (gkux16 K3: sınır 2200); alan dolunca kayıp sessiz kalmaz (küçük kopya → medyasız → bildirim).
 // Sunucu, MEDIA_BYTES ve 3 gün değişmez. Fonksiyonlar kaynaktan kesilip vm'de çalışır (smc-kutuphane-k3-istemci / studyo-gkux14 deseni).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -81,7 +81,7 @@ test("1) son kayıt tam: 11 slayt + Pexels + 2100 karakter küçültmesiz; sunuc
   const gov = JSON.stringify({ media: kuc });
   assert.ok(utf8(JSON.stringify(kuc)) <= 7000, "küçük kopya MB_HEDEF altında");
   assert.ok(utf8(gov) <= 8192, "POST gövdesi ≤ 8192 bayt: " + utf8(gov));
-  assert.ok(kuc.caption.length <= 2000, "sunucu kopyasında açıklama ≤ 2000");
+  assert.ok(kuc.caption.length <= 2200, "sunucu kopyasında açıklama ≤ 2200 (gkux16 K3)");
   assert.doesNotThrow(() => mediaIn(JSON.parse(JSON.stringify(kuc))), "sunucu sözleşmesi");
   assert.ok(kuc.photos.every((f) => !("alt" in f)), "küçültme sırası: önce alt");
 });
@@ -98,10 +98,10 @@ test("1b) 13 Pexels fotoğrafı: tam kopyada 13, sunucu kopyasında ≤ 12 (MEDI
   assert.equal(c.medyaAl().tam, undefined, "sunucuya giden kopyada tam yok");
 });
 
-test("1c) sunucu sınırları değişmedi: MEDIA_BYTES 8192, MEDIA_LIM.str 2000, 3 gün; istemci MEDYA_STR aynı ölçü", () => {
+test("1c) sunucu sınırları: MEDIA_BYTES 8192, MEDIA_LIM.str 2200 (gkux16 K3), 3 gün; istemci MEDYA_STR aynı ölçü", () => {
   assert.match(PLATFORM, /const MEDIA_BYTES = 8192, MEDIA_PHOTOS = 12, MEDIA_VIDEOS = 12, MEDIA_SCENES = 30;/);
-  assert.match(PLATFORM, /const MEDIA_LIM = \{ depth: 4, arr: 40, keys: 30, str: 2000, key: 40 \};/);
-  assert.match(KURGU, /MB_HEDEF=7000,MEDYA_STR=2000;/);
+  assert.match(PLATFORM, /const MEDIA_LIM = \{ depth: 4, arr: 40, keys: 30, str: 2200, key: 40 \};/);
+  assert.match(KURGU, /MB_HEDEF=7000,MEDYA_STR=2200;/);
   assert.match(KABUK, /var SON_GUN=3\*864e5,/);
   assert.match(KURGU, /caption:tam\?String\(st\.aciklama==null\?'':st\.aciklama\):kirp\(st\.aciklama,MEDYA_STR\)/);
   assert.match(KURGU, /if\(tam\)\{m\.tam=1;return m\}\n  \/\* küçültme sırası/);
@@ -162,7 +162,7 @@ test("3b) geri yüklemede açıklama: tam kopya (2000'den uzun ya da bütçe üs
   assert.match(sv, /if\(m\.tam===1\|\|m\.caption\.length>MEDYA_STR\|\|boyutB\(m\)>MB_HEDEF\|\|!\(dc\.length>m\.caption\.length&&dc\.indexOf\(m\.caption\)===0&&boyutB\(m\)>MB_HEDEF-400\)\)dr\.caption=m\.caption/);
   // davranış: sonVer'in açıklama satırı ayrı çalıştırılır
   const satirK = sv.slice(sv.indexOf("if(typeof m.caption==='string')"), sv.indexOf("\n", sv.indexOf("if(typeof m.caption==='string')")));
-  const calis = (m, dc) => { const c = { m, dr: { caption: dc }, MEDYA_STR: 2000, MB_HEDEF: 7000, boyutB: (o) => utf8(JSON.stringify(o)), String }; vm.createContext(c); vm.runInContext(satirK, c); return c.dr.caption; };
+  const calis = (m, dc) => { const c = { m, dr: { caption: dc }, MEDYA_STR: 2200, MB_HEDEF: 7000, boyutB: (o) => utf8(JSON.stringify(o)), String }; vm.createContext(c); vm.runInContext(satirK, c); return c.dr.caption; };
   const uzun = "a".repeat(2400), kisa = uzun.slice(0, 2100);
   assert.equal(calis({ caption: kisa, pad: "x".repeat(6700) }, uzun), kisa, "kullanıcının kısalttığı tam kopya korunur");
   assert.equal(calis({ caption: uzun.slice(0, 1500), pad: "x".repeat(5300) }, uzun), uzun, "küçük kopya sınıra yakın + taslağın başı → taslaktaki tam metin (eski davranış)");
@@ -181,13 +181,13 @@ class E {
   addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f) } yaz(v) { this.value = v; (this.dinle.input || []).forEach((f) => f()) }
   get classList() { const s = this; return { add(c) { s.className = (s.className + " " + c).trim() }, toggle(c, on) { const l = s.className.split(/\s+/).filter((x) => x && x !== c); if (on) l.push(c); s.className = l.join(" ") } } }
 }
-function ackKur({ en = false, taslak = "555", deger = "", sinir = 2000 } = {}) {
+function ackKur({ en = false, taslak = "555", deger = "", sinir = 2200 } = {}) {
   const k = { durum: [], kayit: 0, zaman: [] };
-  const c = { MOD: "gorsel", UZ_ACK: 2200, MEDYA_STR: 2000, T: (tr, e) => (en ? e : tr), st: { aciklama: deger }, String, Array, k,
+  const c = { MOD: "gorsel", UZ_ACK: 2200, MEDYA_STR: 2200, T: (tr, e) => (en ? e : tr), st: { aciklama: deger }, String, Array, k,
     el: (t, cl, m) => { const e = new E(t); if (cl) e.className = cl; if (m != null) e.textContent = m; return e },
     senkron() {}, ozetYaz() {}, kayitZamanla() { k.kayit++ }, taslakNo: () => taslak,
     /* sunucuya giden kopya: açıklama küçültmeyle `sinir` karaktere iner (11 slayt + Pexels ölçümünde ~939) */
-    medyaAl: () => ({ caption: c.st.aciklama.slice(0, Math.min(2000, c.sinir)) }), sinir, Math,
+    medyaAl: () => ({ caption: c.st.aciklama.slice(0, Math.min(2200, c.sinir)) }), sinir, Math,
     setTimeout: (f) => { k.zaman.push(f); return k.zaman.length }, clearTimeout: () => { k.zaman.length = 0 },
     S: { durum: (m) => k.durum.push(m) } };
   vm.createContext(c);
@@ -205,27 +205,28 @@ test("4) açıklama sunucu kopyasından uzunsa ipucu: alanın altında, aria-des
   assert.equal(a.not.className, "kr-yazi-not", "O9 yumuşak sınır: gkux13 uyarı tonu notu");
   assert.equal(a.ic.children.indexOf(a.not), a.ic.children.indexOf(a.ta) + 1, "alanın hemen altında");
   assert.equal(a.not.hidden, true);
-  a.yaz("x".repeat(2000)); assert.equal(a.not.hidden, true, "2000'de yok");
-  a.ta.yaz("x".repeat(2001)); assert.equal(a.not.hidden, true, "300 ms dolmadan değişmez (her tuşta medyaAl yok)");
+  /* gkux16 K3: sunucu sınırı 2200 (= UZ_ACK); 2000–2200 arası artık tam kaydedilir, ipucu yalnız 2200'ü aşınca */
+  a.yaz("x".repeat(2200)); assert.equal(a.not.hidden, true, "2200'de yok");
+  a.ta.yaz("x".repeat(2201)); assert.equal(a.not.hidden, true, "300 ms dolmadan değişmez (her tuşta medyaAl yok)");
   a.k.zaman.splice(0).forEach((f) => f());
-  assert.equal(a.not.hidden, false, "2001'de çıkar");
-  assert.equal(a.not.textContent, "Geçmiş’e açıklamanın ilk 2000 karakteri kaydedilir; bu tarayıcıda tamamı durur.");
+  assert.equal(a.not.hidden, false, "2201'de çıkar");
+  assert.equal(a.not.textContent, "Geçmiş’e açıklamanın ilk 2200 karakteri kaydedilir; bu tarayıcıda tamamı durur.");
   assert.match(a.ta.getAttribute("aria-describedby"), /kr-gorsel-aciklama-say kr-gorsel-aciklama-kayit/);
-  assert.equal(a.c.st.aciklama.length, 2001, "metin kesilmez");
-  a.yaz("x".repeat(2100));
-  assert.deepEqual(a.k.durum, ["Geçmiş’e açıklamanın ilk 2000 karakteri kaydedilir; bu tarayıcıda tamamı durur."], "görünür olduğu an bir kez");
+  assert.equal(a.c.st.aciklama.length, 2201, "metin kesilmez");
+  a.yaz("x".repeat(2300));
+  assert.deepEqual(a.k.durum, ["Geçmiş’e açıklamanın ilk 2200 karakteri kaydedilir; bu tarayıcıda tamamı durur."], "görünür olduğu an bir kez");
   a.yaz("x".repeat(1990));
   assert.equal(a.not.hidden, true); assert.doesNotMatch(a.ta.getAttribute("aria-describedby"), /-kayit/);
   // ölçü sunucununki: UTF-16 .length (emoji 2); sayaç da aynı ölçü (O9, inceleme B5)
-  a.yaz("😀".repeat(1001)); assert.equal(a.not.hidden, false, "2002 UTF-16 birimi");
-  assert.equal(a.say.textContent, "2002 / 2200", "sayaç UTF-16 .length (Array.from değil)");
+  a.yaz("😀".repeat(1101)); assert.equal(a.not.hidden, false, "2202 UTF-16 birimi");
+  assert.equal(a.say.textContent, "2202 / 2200", "sayaç UTF-16 .length (Array.from değil)");
   // EN
-  const e = ackKur({ en: true, deger: "y".repeat(2050) });
+  const e = ackKur({ en: true, deger: "y".repeat(2250) });
   assert.equal(e.not.hidden, false, "açılışta da (geri yüklenen uzun açıklama), duyurusuz");
-  assert.equal(e.not.textContent, "History keeps the first 2,000 characters of the caption; the full text stays in this browser.");
+  assert.equal(e.not.textContent, "History keeps the first 2,200 characters of the caption; the full text stays in this browser.");
   assert.equal(e.k.durum.length, 0);
   // Geçmiş'e kaydedilmeyen taslakta (taslak no yok) ipucu yok
-  const t = ackKur({ taslak: "", deger: "z".repeat(2100) }); assert.equal(t.not.hidden, true);
+  const t = ackKur({ taslak: "", deger: "z".repeat(2300) }); assert.equal(t.not.hidden, true);
 });
 test("4b) inceleme B1: küçültme açıklamayı 2000'den önce kırparsa ipucu gerçek sayıyı söyler (1990 karakterde de); sayı değişince yeniden duyurmaz; kayitYap da yeniler", () => {
   const a = ackKur({ sinir: 939 });
@@ -416,6 +417,6 @@ test("6) satır içi stil / HTML dizesi yok; ?v artışı (studyo-kurgu f39, stu
   assert.doesNotMatch(yeni, /\.style\b|innerHTML|insertAdjacentHTML|setAttribute\('style'|<(p|div|span|a|b|strong|br)[\s>/]/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.match(h, /studyo-kurgu\.js\?v=f39"/, p); assert.match(h, /studyo-kabuk\.js\?v=f46"/, p); assert.match(h, /studyo-medya\.js\?v=ap17"/, p);
+    assert.match(h, /studyo-kurgu\.js\?v=f40"/, p); assert.match(h, /studyo-kabuk\.js\?v=f47"/, p); assert.match(h, /studyo-medya\.js\?v=ap18"/, p);
   }
 });

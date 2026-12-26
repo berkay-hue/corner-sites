@@ -303,7 +303,7 @@ function validateBlog(b) {
   return length ? { v: { ...r.v, length } } : { field: "length" };
 }
 
-// A8 /gen/video: kind video|carousel, length kind'a göre ("15"|"30"|"60" saniye ya da "5"|"7"|"10" slayt); goal yok
+// A8 /gen/video: kind video|carousel, length kind'a göre ("15"|"30"|"60" saniye ya da "1"|"5"|"7"|"10" slayt; gkux16: "1" tek görsel); goal yok
 function validateVideo(b) {
   const r = validateGen(b, 0);
   if (r.field) return r;

@@ -6,7 +6,12 @@
    Dinleyici e.preventDefault() derse yedek sahne listesi çizilmez; dinleyici yoksa ya da iptal etmezse
    #sb-yer içine sade bir sahne listesi + açıklama çizilir. Son taslak Studyo.medya.taslak'ta durur.
    C1: detail.geri=true → kabuk son taslağı geri yüklüyor (goster(r,q,{geri:true})); ardından cfg.sonVer(media) kayıtlı
-   kurguyu (studyo-kurgu.js S.medya.sonVer) uygular. cfg.sonAl() kaydedilecek medyayı verir. Taslak no: Studyo.medya.taslakId. */
+   kurguyu (studyo-kurgu.js S.medya.sonVer) uygular. cfg.sonAl() kaydedilecek medyayı verir. Taslak no: Studyo.medya.taslakId.
+   gkux16 (K1): Görsel'de formun başında kit ck-seg "Biçim: Karusel (5–10 slayt) | Tek görsel" (#gs-bicim). Tek kaynak length radyosu:
+   "Tek görsel" gizli #u-1'i (value "1") seçer, "Karusel" son seçilen slayt sayısına (yoksa 7) döner; kabuk length'i, taslak kaydı (q.length,
+   sunucu meta.length) ve Geçmiş'ten açılış (formMeta) bu radyoyla çalışır. Seçim değişince "Slayt sayısı" gizlenir, alt başlık, alan adı,
+   ipucu, düğme ve boş durum metni tekile döner (asıl metinler HTML'den okunur, EN/TR sayfanın kendi metni). Sonuç başlığı formdan değil
+   sonucun isteğinden (q.length) yazılır: biçim sonradan değişse de ekrandaki taslağı anlatır. Hak, bedel ve kota metinleri aynen. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
@@ -40,6 +45,60 @@ function kutSira(){
 function kutIste(){var c=KUT&&!KUT.hidden&&kutAcik()&&KUT.querySelector('#st-kutuphane');return !!(c&&c.checked)}
 d.addEventListener('smc:kutuphane',kutSira);
 kutSira();
+
+/* ---- gkux16 (K1): Biçim seçimi (yalnız Görsel) ---- */
+var form=$('#form'),BIC=MOD==='gorsel'?$('#gs-bicim'):null,TEK_R=BIC&&form?$('#u-1',form):null,KAR_SON='';
+if(!TEK_R)BIC=null;
+function tekMi(q){return String(q&&q.length!=null?q.length:'')==='1'}
+function tekSecili(){return !!(TEK_R&&TEK_R.checked)}
+/* [seçici, öznitelik ('' = metin), tek görsel metni]; asıl (karusel) metin ilk yazımda öğeden saklanır */
+var BICIM_METIN=[
+  ['#gs-alt','',T('Konunu yaz; görseli ve gönderi açıklamasını biz yazalım. Görsel tek PNG olarak iner.','Describe your topic; we write the image and the caption. It downloads as a single PNG.')],
+  ['#gs-konu-ad','',T('Görsel ne anlatsın?','What should the image say?')],
+  ['#gs-konu-ipucu','',T('Tek bir ipucu, rakam ya da duyuru iyi çalışır.','A single tip, figure or announcement works well.')],
+  ['#konu','placeholder',T('Örn. İlk kez ev alacaklar için en önemli tek ipucu','E.g. The one tip every first-time home buyer needs')],
+  ['#gs-gorsel-ad','',T('Arka plan','Background')],
+  ['#gs-uret-ad','',T('Görsel yaz','Write image')],
+  ['#gs-bos-h','',T('Görselin burada kurulur','Your image takes shape here')],
+  ['#gs-bos-p','',T('Konunu yaz; görselin metnini ve gönderi açıklamasını hazırlarız.','Type your topic; we write the image text, plus the post caption.')],
+  /* boş durum örneği (studyo-kurgu-ek.js ornekKur, DOMContentLoaded'da kurulur; load'da yeniden yazılır) */
+  ['#d-bos .kr-ornek-alt>span','',T('Örnek önizleme · görselin bu tarzda görünür','Sample preview · your image will look like this')]
+],ASIL={};
+function metinYaz(liste,tek){liste.forEach(function(m){var e=$(m[0]);if(!e)return;var k=m[0]+'|'+m[1],v=m[1]?e.getAttribute(m[1]):e.textContent;
+  if(!(k in ASIL))ASIL[k]=v;var y=tek?m[2]:ASIL[k];if(v===y)return;if(m[1])e.setAttribute(m[1],y);else e.textContent=y})}
+/* formdaki seçimi (length radyosu) segmente, "Slayt sayısı"na ve metinlere yansıtır; form change ve açılışta */
+function bicimYaz(){
+  if(!BIC)return;var tek=tekSecili(),dv=tek?'tek':'karusel';
+  if(typeof BIC.ckSec==='function')BIC.ckSec(dv);
+  else Array.prototype.forEach.call(BIC.querySelectorAll('[role="radio"]'),function(b){var bu=b.getAttribute('data-deger')===dv;b.setAttribute('aria-checked',bu?'true':'false');b.tabIndex=bu?0:-1});
+  var fs=$('#gs-uzunluk');if(fs)fs.hidden=tek;
+  /* boş durum örneğinin arkasındaki karusel yığını (hayalet kartlar) tek görselde çizilmez: studyo-gorsel.css #d-bos[data-bicim=tek] */
+  var bos=$('#d-bos');if(bos){if(tek)bos.setAttribute('data-bicim','tek');else bos.removeAttribute('data-bicim')}
+  metinYaz(BICIM_METIN,tek);
+}
+/* kullanıcı seçimi: radyoyu değiştirir ve form change atar (kabuk brif + "Ayarları değiştirdin" + bicimYaz aynı olaydan) */
+function bicimSec(dv){
+  if(!BIC)return;var tek=dv==='tek';if(tek===tekSecili()){bicimYaz();return}
+  if(tek){var c=$('input[name="length"]:checked',form);if(c&&c!==TEK_R)KAR_SON=c.value;TEK_R.checked=true}
+  else{var r=KAR_SON&&$('input[name="length"][value="'+KAR_SON+'"]',form);if(!r||r===TEK_R||r.disabled)r=$('#u-7',form)||$('input[name="length"]:not(#u-1)',form);if(r)r.checked=true}
+  try{form.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){bicimYaz()}
+}
+/* geri yüklenen (yerel son taslak) sonucun biçimi formda da seçilir: çekmecedeki form ekrandaki taslakla aynı kipte açılır */
+function bicimUygula(q){
+  if(!BIC||!q||q.length==null)return;var tek=tekMi(q);if(tek===tekSecili())return;
+  if(tek){bicimSec('tek');return}
+  var r=$('input[name="length"][value="'+String(q.length)+'"]',form);if(r&&!r.disabled&&r.getAttribute('aria-disabled')!=='true'){KAR_SON=r.value}bicimSec('karusel')}
+/* sonuç başlığı ve bölge adı ekrandaki sonucun biçimini söyler */
+var SONUC_METIN=[['#sonuc-baslik','',T('Görsel taslağın','Your image draft')],['#studyo-medya','aria-label',T('Görsel taslağı','Image draft')]];
+function sonucBicim(q){if(MOD==='gorsel')metinYaz(SONUC_METIN,tekMi(q))}
+if(BIC){
+  BIC.addEventListener('ck-secim',function(e){bicimSec(e.detail&&e.detail.deger)});
+  /* kit yüklenmediyse (segment bağlanmadı) tıklama yine çalışır */
+  BIC.addEventListener('click',function(e){if(typeof BIC.ckSec==='function')return;var b=e.target.closest('[role="radio"]');if(b&&BIC.contains(b))bicimSec(b.getAttribute('data-deger'))});
+  form.addEventListener('change',bicimYaz);
+  bicimYaz();
+  window.addEventListener('load',bicimYaz);
+}
 
 /* ---- yedek görünüm: S3b motoru devralmazsa ---- */
 function yedekCiz(t){
@@ -106,17 +165,21 @@ function kur(){
   var ks=$('#sb-kopya-sahne');if(ks)ks.addEventListener('click',function(){if(api.taslak)kopya(sahneMetni(api.taslak),KIND==='video'?T('Sahne metinleri kopyalandı.','Scene text copied.'):T('Slayt metinleri kopyalandı.','Slide text copied.'))});
 }
 
-S.kaydet({
+var YUK_KAR=[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Slayt sırası planlanıyor…','Planning the slide order…'],[14,'Slayt metinleri yazılıyor…','Writing the slide text…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
+  YUK_TEK=[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Kanca ve ana mesaj seçiliyor…','Picking the hook and main message…'],[14,'Görselin metni yazılıyor…','Writing the image text…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
+  HAZIR_KAR=['Karusel taslağı hazır.','Carousel draft ready.'],HAZIR_TEK=['Görsel taslağı hazır.','Image draft ready.'];
+var CFG={
   kind:KIND,yol:'/gen/video',ms:70000,sure:35,hedefMax:0,
   aktarim:MOD==='gorsel'?['studyo-kanca']:['studyo-konu'],
   sureMetin:['genelde 30–45 sn','usually 30–45 s'],
-  hazirMetin:MOD==='gorsel'?['Karusel taslağı hazır.','Carousel draft ready.']:['Video taslağı hazır.','Video draft ready.'],
-  yuk:MOD==='gorsel'
-    ?[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Slayt sırası planlanıyor…','Planning the slide order…'],[14,'Slayt metinleri yazılıyor…','Writing the slide text…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']]
+  hazirMetin:MOD==='gorsel'?HAZIR_KAR:['Video taslağı hazır.','Video draft ready.'],
+  yuk:MOD==='gorsel'?YUK_KAR
     :[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Açılış kancası seçiliyor…','Picking the opening hook…'],[14,'Sahneler ve süreleri yazılıyor…','Writing the scenes and timings…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
-  govde:function(q){q.kind=KIND;delete q.goal;if(kutIste())q.kutuphane=true},
+  /* gkux16: yükleme adımları ve hazır duyurusu isteğin biçimine göre (kabuk yukle() bu gövdeyle okur; Tekrar dene aynı gövdeyle) */
+  govde:function(q){q.kind=KIND;delete q.goal;if(kutIste())q.kutuphane=true;if(MOD==='gorsel'){var tk=tekMi(q);CFG.yuk=tk?YUK_TEK:YUK_KAR;CFG.hazirMetin=tk?HAZIR_TEK:HAZIR_KAR}},
   goster:function(r,q,o){
     var t=temizle(r.drafts[0]||{});api.taslak=t;api.govde=q;not('');
+    sonucBicim(q);if(o&&o.geri)bicimUygula(q);
     api.taslakId=(r&&Array.isArray(r.draft_ids)&&r.draft_ids[0])||null;
     var ad=(window.SMCSes&&SMCSes.oku&&(SMCSes.oku()||{}).name)||'';
     var ev;try{ev=new CustomEvent('studyo:taslak',{bubbles:true,cancelable:true,detail:{kind:KIND,mod:MOD,draft:t,body:q,lang:S.dil(),marka:{name:ad},geri:!!(o&&o.geri)}})}catch(e){ev=null}
@@ -134,5 +197,6 @@ S.kaydet({
   sonAl:function(o){return typeof api.sonAl==='function'?api.sonAl(o):null},
   sonVer:function(m){return typeof api.sonVer==='function'?api.sonVer(m):''},
   basla:kur
-});
+};
+S.kaydet(CFG);
 })();

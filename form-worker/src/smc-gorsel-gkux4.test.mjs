@@ -151,7 +151,7 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
 test("Video sayfası değişmedi; ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f20">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f21">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);

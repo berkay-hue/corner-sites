@@ -314,13 +314,19 @@ function gorselDegisti(q){var gi=q&&GORSEL_SEC.test(q.scene_images)?q.scene_imag
   var fs=$('#gorsel-secim');if(!fs||fs.getAttribute('data-durum')==='bekle'||fs.getAttribute('aria-busy')==='true')return false;
   var r=$('input[name="scene_images"][value="'+gi+'"]',form);return !!r&&r.getAttribute('aria-disabled')!=='true'}
 function brifYaz(){if(brifEl)koruK(brifEl,brifYaz0)}
+/* gkux16 (K1): Görsel'in Biçim seçimi length "1" (tek görsel; studyo-medya.js). Sonuç/yükleme varken isteğin değeri, yoksa formdaki seçim */
+function tekBicim(q){return String(q&&q.length!=null?q.length:secili('length'))==='1'}
+function brifAd(tk,tf){if(!brifEl)return;var a=tk?T('Görsel özeti','Image brief'):T('Karusel özeti','Carousel brief');if(brifEl.getAttribute('aria-label')!==a)brifEl.setAttribute('aria-label',a);
+  var h=$('#cek-baslik'),m=tf?T('Görseli düzenle','Edit image'):T('Karuseli düzenle','Edit carousel');if(h&&h.textContent!==m)h.textContent=m}
 function brifYaz0(){
   var yuk=D.view==='yuk',q=yuk?D.sonGovde:(D.son&&D.son.q),kt=(q&&typeof q.topic==='string'&&q.topic)||konuDeger();
   var kn=$('#brif-konu');kn.textContent=kt?(Array.from(kt).length>140?Array.from(kt).slice(0,139).join('')+'…':kt):T('Konu yok','No topic');kn.title=kt||'';
   var cl=$('#brif-cip');cl.textContent='';
   /* gkux3 (O2): sonuç ekranında çipler ekrandaki sonucu anlatır (kurgunun özeti: slayt sayısı, görselli slayt); üretim sürerken istek */
-  var oz=yuk||!D.kartVar?null:kurguOzet();
-  (VG?[[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]
+  var oz=yuk||!D.kartVar?null:kurguOzet(),tk=VG&&tekBicim(q);
+  /* gkux16 (K1): tek görselde ilk çip biçimi söyler ("Biçim: Tek görsel"), slayt sayısı değil; özetin adı sonucu, çekmece başlığı formdaki seçimi izler */
+  if(VG)brifAd(tk,tekBicim(null));
+  (VG?[tk?[T('Biçim','Format'),T('Tek görsel','Single image')]:[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]).forEach(function(c){
     if(!c[1])return;var li=el('li','st-brif-c');
     if(Array.isArray(c[1])){li.appendChild(el('span','sr',c[0]+': '+c[1][1]));var gz=el('span','',c[1][0]);gz.setAttribute('aria-hidden','true');li.appendChild(gz)}

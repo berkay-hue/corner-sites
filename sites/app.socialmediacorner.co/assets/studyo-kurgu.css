@@ -403,6 +403,8 @@ dialog.kr-degis{width:100vw;max-width:none;height:100vh;height:100dvh;max-height
 dialog.kr-degis::backdrop{background:var(--renk-perde-60)}
 dialog.kr-degis[open]{display:block}
 .kr-degis-ic{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;min-width:0}
+/* gkux16 (K1): tek görselde şerit satırı yok (kurgu-degis.js x.ic[data-tek]); orta alan esner, alt çubuk dipte kalır */
+.kr-degis-ic[data-tek]{grid-template-rows:auto minmax(0,1fr) auto}
 .kr-degis-bas{display:flex;align-items:center;gap:var(--s2) var(--s3);padding:var(--s2) var(--g2);padding-top:max(var(--s2),env(safe-area-inset-top));background:var(--surface);border-bottom:1px solid var(--line)}
 .kr-degis-h{margin:0;font:var(--t-16-k)}
 .kr-degis-h:focus{outline:none}

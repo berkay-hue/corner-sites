@@ -138,6 +138,9 @@ body[data-studyo=gorsel] #d-bos .kr-ornek-cerceve::after{transform:translateX(10
   body[data-studyo=gorsel] #d-bos .kr-ornek-cerceve::before{transform:translateX(3%) rotate(3deg)}
   body[data-studyo=gorsel] #d-bos .kr-ornek-cerceve::after{transform:translateX(6%) rotate(6deg)}
 }
+/* gkux16 (K1): Biçim "Tek görsel" seçiliyken örnek tek kart; karusel yığını (hayalet kartlar) yok — studyo-medya.js #d-bos[data-bicim=tek] */
+body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::before,
+body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::after{content:none}
 /* Faz 8 C3: örnek rozeti ortak 20px kalıbında (studyo.css .kr-rozet: 0 8px, 12/500); yalnız konum burada */
 body[data-studyo=gorsel] #d-bos .kr-rozet{top:8px;left:8px}
 body[data-studyo=gorsel] #d-bos .kr-ornek-alt{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}

@@ -709,7 +709,7 @@ test('video sayfası satırı (medyaSatir): yüklü klip sahneden belirgin kısa
       dugme: (cls) => c.el('button', cls), alakasizKapat() {}, degisAc() {}, alakasizEkle() {},
       /* K3: bayrak kapalı = kütüphane düğmesi yok, satır eskisiyle aynı */
       kutAcik: () => false, kutDugme: () => c.el('button', 'kr-kut-ac') });
-    vm.runInContext(['medyaSatir', 'medyaTur', 'medyaAd', 'tekil'].map(fonk).join('\n'), c);
+    vm.runInContext(['medyaSatir', 'medyaTur', 'medyaAd', 'tekMi', 'tekil'] /* gkux16: tekil tekMi'ye bakar */.map(fonk).join('\n'), c);
     /* sahne 5 sn + 0,5 sn geçiş = 5,5 sn. 12 sn yeter (0); 4,5 sn biraz kısa, motor son kareyi tutar (1); 4,2 sn başa sarar (2); 2 sn çok kısa (3) */
     koy(c, s[0], dik(), 12); koy(c, s[1], dik(), 4.5); koy(c, s[2], dik(), 4.2); koy(c, s[3], dik(), 2);
     s[4].gorsel = { thumb: 'https://images.pexels.com/photos/1/a.jpeg' }; s[4].vkisa = true;
