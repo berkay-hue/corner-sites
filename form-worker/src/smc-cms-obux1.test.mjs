@@ -29,21 +29,19 @@ function forcedBloklar(src) {
   }
   return out;
 }
-/* (min-width:1100px) bloğu */
+/* (min-width:1100px) bloğu (obux6: liste satırı 769 px'te üç sütuna geçti, 1100 bloğu kalktı; yoksa boş) */
 function genisBlok(src) {
-  const i = src.indexOf('@media (min-width:1100px){'); assert.ok(i >= 0, '1100 bloğu');
+  const i = src.indexOf('@media (min-width:1100px){'); if (i < 0) return '';
   let d = 0, j = src.indexOf('{', i);
   for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) break; }
   return src.slice(i, j + 1);
 }
 
-test('G4.1: yazı satırında başlık ve rozet meta ile aynı sol çizgide (.rw-b sütun yönü × align-items:center çakışması)', () => {
+test('G4.1 (obux6 O8 ile): yazı satırı .rw-b (başlık + meta, sütun yönlü) solda, rozet sağ uçta; eski .cms-yazi-bas başlık satırı yok', () => {
   assert.match(ST, /\n\.rw-b\{display:flex;flex-direction:column;/, 'kabuk .rw-b sütun yönlü kalır');
-  assert.match(CC, /\n\.cms-yazi-bas\{[^}]*align-items:center/, 'cms.css temel kuralı (kapsayıcı) değişmez');
-  const g = govde(SB, '.bo-sayfa .cms-yazi .cms-yazi-bas');
-  assert.ok(g, 'sayfa kuralı');
-  assert.match(g, /align-items:flex-start/);
-  assert.match(g, /justify-content:flex-start/);
+  assert.doesNotMatch(CC + SB, /\.cms-yazi-bas/, 'başlık + rozet satırı (cms-yazi-bas) kalktı');
+  assert.equal(govde(SB, '.bo-sayfa .cms-yazi>.rw-b'), 'grid-column:1/-1;grid-row:1;gap:var(--s0)');
+  assert.match(govde(SB, '.bo-sayfa .cms-yazi>.rozet'), /^grid-column:1;grid-row:2;justify-self:start;/);
 });
 
 test('G6.1: kilit kutusunun h3\'ü üstte boşluksuz (bölüm başlığı margin\'i kilit içinde ezilir)', () => {
@@ -63,7 +61,7 @@ test('G3.3 (obux5 A4.5 ile): site kartı her durumda tek sütun; sağdaki yayın
 
 test('G1.3: platform kartında rozet adın altında, girintisiz (ızgara başlık, rozet margin 0)', () => {
   assert.equal(govde(CC, '.cms-pl-bas'), 'display:grid;justify-items:start;gap:var(--s1)');
-  assert.equal(govde(CC, '.cms-pl-bas>.rozet,.cms-yazi-bas>.rozet'), 'margin:0');
+  assert.equal(govde(CC, '.cms-pl-bas>.rozet'), 'margin:0');
   assert.equal(govde(CC, '.cms-site>.bag-bas>.rozet'), 'margin-inline-start:var(--s2)', 'site kartı başlığındaki rozet aralığı korunur');
   // cms.css yalnız blog-otomatik sayfalarında yüklenir: düzeltme temel kuralda, studyo-blog.css'te aynı kuralın kopyası yok
   assert.doesNotMatch(SB, /\.cms-pl-bas[^{]*\{/, 'studyo-blog.css\'te cms-pl-bas kopyası yok');
@@ -92,15 +90,15 @@ test('G9.2: meta/açıklama 13 px --ck-mute; 12 px yalnız rozet, platform çipi
   for (const s of ['.bo-sayfa .cms .ince', '.bo-sayfa .cms-site>p.ince']) {
     assert.equal(govde(SB, s), 'font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ck-mute)', s);
   }
-  assert.match(govde(SB, '.bo-sayfa .cms-yazi>p'), /^font-size:var\(--ck-fs-13\);line-height:var\(--ck-lh-13\);color:var\(--ck-mute\)$/);
+  assert.match(govde(SB, '.bo-sayfa .cms-yazi .rw-b>p'), /^margin:0;max-inline-size:var\(--olcu\);font-size:var\(--ck-fs-13\);line-height:var\(--ck-lh-13\);color:var\(--ck-mute\);/);
   assert.match(govde(SB, '.bo-sayfa .cms-site .cms-pl-et'), /font:var\(--t-12-o\)/, 'platform çipi 12 px kalır');
   assert.doesNotMatch(SB, /\.ince\{font-size:var\(--ck-fs-12\)/, '12 px meta kalmadı');
   assert.doesNotMatch(SB, /\.cms-yazi>p\{font-size:var\(--ck-fs-12\)/);
 });
 
 test('G4.4: yazı satırındaki neden satırı hata metni gibi: 13 px, normal ağırlık, tehlike rengi', () => {
-  assert.equal(govde(SB, '.bo-sayfa .cms-yazi>p.alan-hata'), 'font-weight:var(--ck-fw-normal);color:var(--danger)');
-  assert.ok(SB.indexOf('.bo-sayfa .cms-yazi>p.alan-hata{') > SB.indexOf('.bo-sayfa .cms-yazi>p{'), 'genel satır meta kuralından sonra');
+  assert.equal(govde(SB, '.bo-sayfa .cms-yazi .rw-b>p.alan-hata'), 'font-weight:var(--ck-fw-normal);color:var(--danger)');
+  assert.ok(SB.indexOf('.bo-sayfa .cms-yazi .rw-b>p.alan-hata{') > SB.indexOf('.bo-sayfa .cms-yazi .rw-b>p{'), 'genel satır meta kuralından sonra');
 });
 
 test('G2.5: "Nereden bulurum?" açılırı girdiye bağlı — üst çizgi ve dolgu yok, özet masaüstünde 32 px', () => {
