@@ -139,11 +139,29 @@ test("DG-A1 bağlantı hatası (istemci) eskisi gibi: aynı rid, her istemci tek
   assert.equal(o.K.govde.length, 4); assert.equal(new Set(o.K.govde.map((g) => g.rid)).size, 1, "dört gövdede tek rid");
 });
 
+test("DG-A1 inceleme #3: 200 + boş taslak → hata kartı; Tekrar dene yeni rid (sunucu eskisini başarılı saydı); o rid faturalı hatada da korunur", async () => {
+  const BOS = { ok: { ok: true, drafts: [], left: 26, cap: 40 } };
+  for (const sayfa of SAYFALAR) {
+    const o = ridOrtam({ sayfa, yanitlar: [BOS, LLM500, LLM500, BASARI] });
+    await o.uret();
+    assert.equal(o.ctx.D.rid, null, sayfa.ad + ": başarı dalı sıfırladı");
+    assert.equal(o.E["#hata-tekrar"].getAttribute("data-e"), "sunucu", sayfa.ad);
+    await o.tekrar();
+    assert.notEqual(o.K.govde[1].rid, o.K.govde[0].rid, sayfa.ad + ": boş taslaktan sonra yeni rid");
+    assert.match(o.K.govde[1].rid, /^[0-9a-f-]{36}$/);
+    assert.equal(o.E["#hata-kod"].textContent, "Kod: llm_fail · İstek no: " + o.K.govde[1].rid, sayfa.ad + ": kartta istek no görünür");
+    await o.tekrar();
+    assert.equal(o.K.govde[2].rid, o.K.govde[1].rid, sayfa.ad + ": faturalı hatadan sonra aynı rid (ücretsiz tekrar)");
+    assert.equal(o.K.sayac, 2, sayfa.ad + ": uuid iki kez (ilk üretim + boş taslak sonrası)");
+  }
+});
+
 test("DG-A1 kaynak: tekrarKur'da rid sıfırlama ve uuid yok; yeni rid yalnız başarıda (yukle) ve istekKur'da; sayfa modülleri rid'e dokunmaz; sunucu kuralı aynı", () => {
   const yorumsuz = (x) => x.replace(/\/\*[\s\S]*?\*\//g, "");
   const tk = yorumsuz(kes(K, "function tekrarKur("));
-  assert.ok(tk.includes("if(e==='istemci')D.deneme++;else D.deneme=0;\n  yukle(D.sonGovde);"));
-  assert.ok(!/uuid\(|D\.rid=null|sonGovde\.rid/.test(tk), "Tekrar dene yeni rid üretmez");
+  assert.ok(tk.includes("if(e==='istemci')D.deneme++;else D.deneme=0;\n  \n  if(!D.rid&&D.sonGovde)D.sonGovde.rid=D.rid=uuid();\n  yukle(D.sonGovde);"));
+  /* inceleme #3: tek uuid yeri koşullu (rid yalnız başarı dalı sıfırladıysa); rid sıfırlama yok */
+  assert.equal((tk.match(/uuid\(/g) || []).length, 1); assert.ok(!/D\.rid=null/.test(tk), "Tekrar dene rid sıfırlamaz");
   assert.equal((yorumsuz(K).match(/D\.rid=null/g) || []).length, 1, "tek sıfırlama yeri");
   assert.ok(kes(K, "function yukle(").includes("D.deneme=0;D.rid=null;uretMesgul(false);uretBitti();"), "başarı dalı");
   assert.ok(kes(K, "function istekKur(").includes("rid:D.rid||(D.rid=uuid())"));
@@ -197,7 +215,7 @@ test("Y1 Görsel tek görsel: brifAd başlığa dokunmaz (biçim değişse de 'K
   ctx.f(true); assert.equal(h.textContent, "Konu ve ayarlar"); assert.equal(el.attrs["aria-label"], "Görsel özeti");
   ctx.f(false); assert.equal(h.textContent, "Konu ve ayarlar"); assert.equal(el.attrs["aria-label"], "Karusel özeti");
   for (const x of ["Videoyu düzenle", "Karuseli düzenle", "Görseli düzenle", "'Edit video'", "'Edit carousel'", "'Edit image'", "T('Düzenle','Edit')", "Düzenle’yi", "Open Edit"]) assert.ok(!K.includes(x), x);
-  assert.ok(kes(K, "function brifYaz0(").includes("kotaBaslik()+T('. Konu ve ayarlar’ı açıp tekrar dene.','. Open Topic & settings to try again.')"));
+  assert.ok(kes(K, "function brifYaz0(").includes("kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.')"));
   assert.ok(kes(K, "function brifYaz0(").includes("if(VG)brifAd(tk);"));
 });
 
@@ -287,6 +305,10 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
   const g = { R: { kr }, S: { durum() { throw new Error("durum yazılmamalı"); } }, AZ: true, T: (a2) => a2 };
   vm.runInNewContext(src + ";this.f=yayinaGit;", g); g.f();
   assert.equal(JSON.stringify(odak), JSON.stringify({ preventScroll: true })); assert.equal(JSON.stringify(kay), JSON.stringify([{ block: "start", behavior: "auto" }]));
+  /* inceleme #1: Video'da da kompakt kipte kaydırma payı brifi sayar (Görsel GR-A3-6 ile aynı kural) */
+  const pay = "{scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}";
+  assert.ok(oku("assets/studyo-video.css").includes(':root:has(>body[data-studyo="video"][data-kip="kompakt"])' + pay));
+  assert.ok(oku("assets/studyo-gorsel.css").includes(":root:has(>body[data-studyo=gorsel][data-kip=kompakt])" + pay));
   assert.ok(oku("assets/studyo-kurgu.css").includes("body:is([data-studyo=video],[data-studyo=gorsel]) .kr-yayin-git{flex:1 1 var(--s-px140);min-height:var(--dokunma)}"));
   assert.ok(oku("assets/studyo-kurgu-yayin.js").includes("var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';h.tabIndex=-1;"));
 });

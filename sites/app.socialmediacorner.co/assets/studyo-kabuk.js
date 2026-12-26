@@ -337,7 +337,7 @@ function brifYaz0(){
     else{li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]))}
     cl.appendChild(li)});
   var dg=$('#brif-degisti');if(dg)dg.hidden=!(q&&!yuk&&((typeof q.topic==='string'&&konuDeger()&&konuDeger()!==q.topic)||(q.length!=null&&secili('length')&&secili('length')!==String(q.length))||(typeof q.sector==='string'&&secili('sector')&&secili('sector')!==q.sector)||gorselDegisti(q)));
-  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Konu ve ayarlar’ı açıp tekrar dene.','. Open Topic & settings to try again.'):''}
+  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}
   var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
     if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
 }
@@ -686,6 +686,9 @@ function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('cl
      sunucu aynı kimliğe tek ücretsiz tekrar açar; kimlik zaten kullanıldıysa sunucu normal ücrete kendisi düşer.
      Yeni kimlik yalnız başarıdan sonra (yukle başarı dalı sıfırlar, istekKur yenisini üretir). Düğme etiketi ve #hata-hak metni aynen. */
   if(e==='istemci')D.deneme++;else D.deneme=0;
+  /* kvux2 inceleme #3: 200 + boş taslakta başarı dalı kimliği sıfırladı (sunucu o kimliği başarılı saydı); tekrar yeni kimlikle gider ki
+     faturalı başarısızlıkta ücretsiz tekrar yine açılsın. Yeni kimlik bu yolda da yalnız bir başarıdan sonra doğar. */
+  if(!D.rid&&D.sonGovde)D.sonGovde.rid=D.rid=uuid();
   yukle(D.sonGovde);
 })}
 
