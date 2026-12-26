@@ -3,7 +3,7 @@
 // Kayıt D1'e yazılır; e-posta MAIL binding'i (Email Routing) üzerinden MAIL_TO adresine gider.
 import { EmailMessage } from "cloudflare:email";
 import { platform, emailUnverified, appKey, smcIpBanned } from "./platform.js";
-import { metaCallback, oauthCallback, syncDue, senkronHazir } from "./oauth.js";
+import { metaCallback, oauthCallback, syncDue, senkronHazir, senkronYoklama } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
 import { generate, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGizli } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
@@ -292,7 +292,10 @@ export default {
       // (sıradaki */5 tiki, ≤ 5 dk sonra; senkron dakikaları saatte 5, blog öbür 7 tikte ve senkron yokken her tikte). Blog tikinin soğuk
       // yalıtımdaki payı (boşta yoklaması dahil) yerelde ≈ 0,5–1,3 ms idi; senkron parçası tek başına sınıra yakın (ölçüm PR.md). Ağır iki iş
       // yine aynı çağrıya binmez (cron17c inceleme 2)
-      const senkronSirasi = senkronTuru(event.scheduledTime) && yk.senkron === 1 && used.sub === 0 && metricsEnabled(env) && senkronHazir(env, yk.liste);
+      // inceleme 7: senkron sırasında syncDue yine hiçbir şey yapmayabilir (kira meşgul, yalnız süresi dolmuş kira temizliği, erteleme); blog
+      // o zaman da en çok bir tik (≤ 5 dk) gecikir. Vade listesi yalnız senkron dakikasında çözülür (inceleme 6)
+      const senkronDk = senkronTuru(event.scheduledTime), liste = senkronDk ? senkronYoklama(yk) : null;
+      const senkronSirasi = senkronDk && yk.senkron === 1 && used.sub === 0 && metricsEnabled(env) && senkronHazir(env, liste);
       let co = null;
       if (!senkronSirasi) try { co = await cmsTick(env, cf.f, { butce: cb }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
       // cron17c: günlük metrik senkronu (oauth modülü syncDue, METRICS_ENABLED "1") saatlik turdan buraya taşındı (canlı 26.12 02:17 UTC:
@@ -302,15 +305,16 @@ export default {
       // Yalnız yayın kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır) ve blog tiki dışarı iş yapmadıysa
       // (cmsBosta: sayanFetch'in saydığı alt istek ve e-posta sayaçları 0; hata = yaptı sayılır): ağır iki iş aynı çağrıya binmez, senkron
       // sıradaki senkron tikine kalır (cron17c inceleme 2). Blog önce koşar. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve
-      // blog tikinden kalan pay (parçanın en kötüsü Instagram o2 20 istek, D1 1 + 9 sığar). Vade listesini syncDue kendisi sorar (1 D1).
+      // blog tikinden kalan pay (parçanın en kötüsü Instagram o2 20 istek, D1 1 + 9 sığar). Vade listesi yoklamadan (synctik3), okunamadıysa
+      // syncDue kendisi sorar (1 D1).
       // Bir parçaya kira denendiyse tek gözlem satırı (cron-saatlik.js senkronSatir, parça bilgisiyle).
       // synctik2: yayın kuyruğunun boşta yoklaması vadeli hesap yok dediyse (yk.senkron 0) senkron dalı hiç koşmaz: syncDue, vade listesi
       // (D1 çağrısı) ve token anahtarı yok; bilinmiyorsa (yayın kapalı, satır okunamadı) bugünkü gibi syncDue kendisi sorar
-      // synctik3: vade listesi yoklamadan (yk.liste; syncDue ayrı vade sorgusu yapmaz), okunamadıysa syncDue kendisi sorar
-      if (senkronSirasi || (senkronTuru(event.scheduledTime) && yk.senkron !== 0 && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env))) {
+      // synctik3: vade listesi yoklamadan (liste = senkronYoklama(yk); syncDue ayrı vade sorgusu yapmaz), okunamadıysa syncDue kendisi sorar
+      if (senkronSirasi || (senkronDk && yk.senkron !== 0 && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env))) {
         const bas = Date.now(), fx = sayanFetch(fetch);
         let s = { sub: 0, d1: 0 };
-        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR, parca: SYNC_PARCA, liste: yk.liste })) || s; }
+        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR, parca: SYNC_PARCA, liste })) || s; }
         catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
         const satir = senkronSatir(s, Date.now() - bas, fx);
         if (satir) console.log(satir);

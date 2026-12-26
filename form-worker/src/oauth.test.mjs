@@ -5729,6 +5729,89 @@ test("synctik3 TikTok y: bayat token ayrı tikte yalnız yenilenir (tek istek, i
   }
 });
 
+test("synctik3 inceleme 4: gönderi diliminde yetki listesi düşerse o sayfanın gönderi sayısı null (0 değil) ve ikinci sayfa yine denenir; her iki sayfanın ilk dilimi düşerse kitle orgs_err (\"sayfa yok\" değil)", async t => {
+  t.mock.method(console, "log", () => {});
+  // Yetki listesi: sk'de (1. çağrı) gelir, s'de (2. çağrı) 429, sonra yine gelir
+  const aclSirali = (bozuk, elements = [{ organization: ORG_A }, { organizationTarget: ORG_B }]) => {
+    let n = 0;
+    return { [`${LI_R}organizationAcls?`]: () => (++n === bozuk ? [429, { message: "x", status: 429 }] : [200, { elements }]) };
+  };
+  {
+    const { tur, kitle, gonderiler } = await dilimKur();
+    const p = await tur(dilimRoutes([100, 63], aclSirali(2)));
+    assert.deepEqual(p.map(x => x.iz), ["o>ob", "ob>sk", "sk>s", "s>s2", "s2>s2b", "s2b>ok"]);
+    assert.deepEqual(kitle().orgs.map(o => [o.id, o.posts]), [["111", null], ["222", 56]], "ilk sayfa alınamadı (null), ikincisi sayıldı (63 öğeden 56 yayında)");
+    assert.equal(gonderiler().filter(g => g.url.includes(":741")).length, 0);
+  }
+  {
+    // Tek sayfa: s'de yetki listesi düşer, s2 denenir (boş: yazım yok), ilk sayfanın sayısı null kalır
+    const { tur, kitle } = await dilimKur();
+    const p = await tur(dilimRoutes([100, 0], aclSirali(2, [{ organization: ORG_A }])));
+    assert.deepEqual(p.map(x => x.iz), ["o>ob", "ob>sk", "sk>s", "s>s2", "s2>ok"]);
+    assert.deepEqual(p.at(-1).istek, 2, "s2: kimlik + yetki listesi");
+    assert.deepEqual(kitle().orgs.map(o => [o.id, o.posts]), [["111", null]]);
+  }
+  {
+    // İki sayfanın da ilk dilimi düşer (sayfa hatası, kimlik var): ilki kitleden çıkar, sonuncusu kitleyi orgs_err yapar (tek listedeki gibi)
+    const { tur, kitle } = await dilimKur();
+    const p = await tur(dilimRoutes([100, 63], { [`${LI_R}posts?`]: [500, { message: "x" }] }));
+    assert.deepEqual(p.map(x => x.iz), ["o>ob", "ob>sk", "sk>s", "s>s2", "s2>ok"]);
+    const k = kitle();
+    assert.ok(typeof k.orgs_err === "string" && !("orgs" in k), JSON.stringify(k));
+    const tek = await fetchMetrics("linkedin", "t", fakeFetch(liRoutes(dilimRoutes([100, 63], { [`${LI_R}posts?`]: [500, { message: "x" }] }))));
+    assert.deepEqual(Object.keys(k), Object.keys(tek.audience));
+  }
+});
+
+test("synctik3 inceleme 3 ve 8: yenilenen TikTok token'ı kısa ömürlüyse (expires_in ≤ YENILE_AYRI_SN) parça aynı tikte koşar (tur kilitlenmez); kira alınamazsa satırda y değil parçanın kodu", async t => {
+  t.mock.method(console, "log", () => {});
+  const { YENILE_AYRI_SN } = await import("./oauth.js");
+  assert.ok(YENILE_AYRI_SN > 10 * 60 && YENILE_AYRI_SN < 86400, "bayat eşiğinin (10 dk) üstünde, 24 saatlik token'ın altında");
+  const { db, env, join } = await setup({ ...ALL, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "tiktok", "tt-1");
+  const bayat = () => db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes')").run();
+  const imlec = k => db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.${String(k).padStart(3, "0")}'`).run();
+  const kisa = sn => ttRoutes([[`${TT}/oauth/token/`, [200, { access_token: "tt-kisa", refresh_token: "tt-r", expires_in: sn, open_id: "tt-1" }]]]);
+  for (const sn of [300, YENILE_AYRI_SN]) {
+    imlec(2); bayat();
+    const f = fakeFetch(kisa(sn));
+    const r = await syncDueTam(env, f, { parca: 1, max: 1 });
+    assert.equal(r.iz[0].slice(0, 3), "l2>", `${sn} sn: parça aynı tikte (${r.iz})`);
+    const yol = f.calls.map(c => new URL(c.url).pathname);
+    assert.equal(yol[0], "/v2/oauth/token/");
+    assert.ok(yol.some(x => x.includes("/video/list/")), `${sn} sn: dilim istendi`);
+    assert.notEqual(parcaNo(db.prepare("SELECT next_sync_at FROM social_accounts").get().next_sync_at), 2, `${sn} sn: imleç ilerledi`);
+  }
+  // Uzun ömürlü yeni token: yalnız yenileme (y)
+  imlec(2); bayat();
+  const r2 = await syncDueTam(env, fakeFetch(kisa(YENILE_AYRI_SN + 1)), { parca: 1, max: 1 });
+  assert.deepEqual(r2.iz, ["y>l2"]);
+  // Kira alınamadı (liste eski: hesabın vadesi gelecekte) ve token bayat: satırda l1>x (yenileme denenmedi), sağlayıcıya istek yok
+  db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+1 days')").run();
+  bayat();
+  const sa = db.prepare("SELECT id, user_id, platform FROM social_accounts").get();
+  const f3 = fakeFetch(ttRoutes());
+  const r3 = await syncDueTam(env, f3, { parca: 1, max: 1, liste: [{ ...sa, next_sync_at: null, vade: null }] });
+  assert.deepEqual([r3.iz, r3.busy, f3.calls.length], [["l1>x"], 1, 0]);
+});
+
+test("synctik3 inceleme 5: o parçası öbür grubun toplamlarını hesabın en son OAuth ölçümünden taşır (arada oauth dışı satır olsa da)", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, tur } = await dilimKur();
+  const routes = dilimRoutes([3, 2]);
+  await tur(routes);
+  const [k] = liToplamGrup(1)[0];
+  const oauthSatir = () => db.prepare(`SELECT total_${k} AS v FROM metric_snapshots WHERE source = 'oauth' ORDER BY id DESC`).get().v;
+  const once = oauthSatir();
+  assert.ok(once != null, "tur ikinci grubun toplamını yazdı");
+  db.prepare("INSERT INTO metric_snapshots (account_id, source, followers) SELECT id, 'manual', 1 FROM social_accounts").run();
+  db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes')").run();
+  const r = await syncDueTam(env, fakeFetch(liRoutes(routes)), { parca: 1, max: 1 });
+  assert.deepEqual(r.iz, ["o>ob"]);
+  assert.equal(oauthSatir(), once, "ikinci grubun toplamı oauth satırından taşındı (manual satırdaki null değil)");
+});
+
 test("synctik3 CPU: LinkedIn (o, ob, sk, s, sb, s2, s2b; 100 + 100 gönderili iki sayfa) ve TikTok (l1, o) parçalarının sağlayıcı tarafı (yanıt ayrıştırma + dönüşüm) medyanı ≤ 4 ms (ısınmadan sonra; yanıtlar önceden hazır)", async () => {
   // Yanıt gövdeleri bir kez üretilir (sahte rota maliyeti ölçüme girmez); her çağrı yeni Response (gövde ayrıştırması ölçümde)
   const hazir = routes => {
