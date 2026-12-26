@@ -14,7 +14,9 @@ import { projeVeri, istemTemizle } from "./aivideo-pro-istem.js";
 // avpe5 (vpux41): içerik puanına "istek" (kullanıcının istediği biçim ve vaat karşılandı mı; ör. "X'in bir günü" → saat akışı ve aynı kişi) eklendi,
 // YALNIZ ÖLÇÜM (kapı görsel puanda; kapıya bağlamak Berkay kararı). NEYE BAKARSIN'a görsel anlatım (aynı yerleşim tekrarı, ikon + metin kartı kalıbı,
 // kavramsız süs, elle kaba nesne) eklendi: bunlar yamayla y.ikon ya da y.pro.karakter'e geçirilebilir.
-export const PRO_ELESTIRI_SURUM = "avpe5";
+// avpe6 (vpux43, kp1?v=3): PRO_DOC'a anlatı primitifleri (y.pro.saat, y.pro.zamanCizgisi, y.pro.ortam) girdi; görsel anlatım maddesi elle çizilmiş
+// saat, masa, ekran, oda ya da pencereyi bunlara geçirmeyi ve an sahnelerinde zamanın akışını (saat hapı, zaman çizgisi, pencere ışığı) söyler.
+export const PRO_ELESTIRI_SURUM = "avpe6";
 export const ELESTIRI_MAX_TOKENS = 12000;   // plan §2.1 g
 export const KURAL_MAX = 8192;               // istemcinin kural ölçümü JSON'u (bayt)
 export const ICERIK_ALAN = Object.freeze(["kanca", "deger", "konu", "istek"]);   // vpux310: içerik puanı alanları (0–10, yalnız ölçüm); vpux41: istek
@@ -43,7 +45,7 @@ YAMA KURALLARI (sunucu denetler; uymayan yama atılır):
 4. Ekrandaki yazı yalnız y.veri'den gelir; yamayla yeni metin, marka ya da sayı ekleme.
 5. Kodu yeniden yazma; yalnız sorunlu satırı değiştir.
 
-NEYE BAKARSIN (önem sırasıyla): okunurluk (metin kesilmesi, taşma, güvenli alan dışı, düşük kontrast, çok küçük yazı), boş ya da bozuk kare, öğelerin üst üste binmesi, karakter/balon yerleşimi, sahneler arası tutarlılık (palet, karakterler), hareket ritmi, kurgunun projeye sadakati, konu biçiminde görsel anlatım (ardışık sahnelerde aynı yerleşimin tekrarı, ikon + metin kartı kalıbı, kavramsız süs: yüzen daire ya da ızgara, elle kaba nesne ya da insan çizimi; bunları yamayla y.ikon ya da y.pro.karakter'e geçir, ölçüleri y.w'ye göreli tut). Kural sonuçlarında ihlal varsa önce onları düzelt.
+NEYE BAKARSIN (önem sırasıyla): okunurluk (metin kesilmesi, taşma, güvenli alan dışı, düşük kontrast, çok küçük yazı), boş ya da bozuk kare, öğelerin üst üste binmesi, karakter/balon yerleşimi, sahneler arası tutarlılık (palet, karakterler), hareket ritmi, kurgunun projeye sadakati, konu biçiminde görsel anlatım (ardışık sahnelerde aynı yerleşimin tekrarı, ikon + metin kartı kalıbı, kavramsız süs: yüzen daire ya da ızgara, elle kaba nesne ya da insan çizimi; bunları yamayla y.ikon ya da y.pro.karakter'e geçir; elle çizilmiş saati y.pro.saat'e, elle çizilmiş masa, ekran, oda, pencere ya da şehri y.pro.ortam'a geçir; ölçüleri y.w'ye göreli tut; an sahnelerinde zaman akıyor mu: saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli, zemin paleti aynı kalmalı). Kural sonuçlarında ihlal varsa önce onları düzelt.
 
 PUAN: 10 yayına hazır; 8 küçük kusur; 6 belirgin kusur; 4 ve altı bozuk. "bitti" true yalnız düzeltilecek bir şey kalmadıysa (o zaman yamalar boş). Puan dürüst olsun; kalite kapısı puana göre sunucuda işler.
 

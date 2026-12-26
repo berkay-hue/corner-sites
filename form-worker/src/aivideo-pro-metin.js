@@ -24,15 +24,17 @@ export const METIN_ALAN_MAX = 420;   // 24 sahne × 16 metin + 16 seçenek + 16 
 const YOL_RE = /^(?:baslik|secenekler\.(\d{1,2})\.etiket|karakterler\.(\d{1,2})\.ad|sahneler\.(\d{1,2})\.metinler\.(\d{1,2})\.metin)$/;
 const cp = s => [...s].length;
 
-// Yol → { max (şema sınırı), oku(proje), yaz(proje, v) } ya da null (bilinmeyen/olmayan alan)
-export function metinAlan(yol) {
+// Yol → { max (şema sınırı), oku(proje), yaz(proje, v) } ya da null (bilinmeyen/olmayan alan). vpux43: proje verilirse sahne metninin
+// şema sınırı rolüne göre: rol "ust" (saat ya da etiket hapı) UST_MAX 24, öteki roller METIN_MAX (vpux42 notu: eskiden ust de 120'ye dek
+// kabul edilip ancak proDenetle'de reddediliyordu; artık sınır baştan 24, istemci aynı kuralla sayar).
+export function metinAlan(yol, proje) {
   const m = typeof yol === "string" ? YOL_RE.exec(yol) : null;
   if (!m) return null;
   if (yol === "baslik") return { max: PRO_SINIR.BASLIK_MAX, oku: p => p?.baslik, yaz: (p, v) => { p.baslik = v; } };
   if (m[1] !== undefined) { const i = +m[1]; return { max: PRO_SINIR.SECENEK_ETIKET_MAX, oku: p => p?.secenekler?.[i]?.etiket, yaz: (p, v) => { p.secenekler[i].etiket = v; } }; }
   if (m[2] !== undefined) { const i = +m[2]; return { max: PRO_SINIR.AD_MAX, oku: p => p?.karakterler?.[i]?.ad, yaz: (p, v) => { p.karakterler[i].ad = v; } }; }
-  const i = +m[3], j = +m[4];
-  return { max: PRO_SINIR.METIN_MAX, oku: p => p?.sahneler?.[i]?.metinler?.[j]?.metin, yaz: (p, v) => { p.sahneler[i].metinler[j].metin = v; } };
+  const i = +m[3], j = +m[4], ust = proje?.sahneler?.[i]?.metinler?.[j]?.rol === "ust";
+  return { max: ust ? PRO_SINIR.UST_MAX : PRO_SINIR.METIN_MAX, oku: p => p?.sahneler?.[i]?.metinler?.[j]?.metin, yaz: (p, v) => { p.sahneler[i].metinler[j].metin = v; } };
 }
 // Sınır: min(şema, ⌈özgün × 1,15⌉) — tamsayı aritmetiğiyle (20 × 1,15 = 22,999… kayan nokta hatası yok)
 export const metinSinir = (ozgunN, max) => Math.min(max, Math.max(1, Math.floor((ozgunN * 115 + 99) / 100)));
@@ -59,7 +61,7 @@ export async function proMetinRoute(c) {
   const yeni = JSON.parse(is.proje);
   const gorulen = new Set(), degisen = [];
   for (const x of L) {
-    const al = nesne(x) ? metinAlan(x.yol) : null;
+    const al = nesne(x) ? metinAlan(x.yol, proje) : null;
     if (!al || gorulen.has(x.yol)) return fail("bad_input", 400, origin, { field: "yol", ...(nesne(x) && typeof x.yol === "string" && { yol: x.yol.slice(0, 40) }) });
     gorulen.add(x.yol);
     const simdi = al.oku(proje);

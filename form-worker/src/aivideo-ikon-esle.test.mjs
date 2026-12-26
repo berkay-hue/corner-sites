@@ -3,13 +3,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { IKON_ADLARI } from "./aivideo-ikon-adlari.js";
 import { IKON_AD_SET, IKON_EN, IKON_ONERI_MAX, IKON_TAKMA_K6, ikonCoz, ikonEsle, ikonSuz, katla } from "./aivideo-ikon-esle.js";
 
-const K3_KAYNAK = readFileSync(new URL("../../apps/smc-sahne/public/k3.html", import.meta.url), "utf8");
-const K6 = readFileSync(new URL("../../apps/smc-sahne/public/k6.html", import.meta.url), "utf8");
-const JSON_ADLAR = JSON.parse(readFileSync(new URL("../../apps/smc-sahne/araclar/ikon-adlari.json", import.meta.url), "utf8"));
+// vpux43: bu test "bilinen ilgisiz kırık" sayılıyordu; sebep seyrek checkout'ta apps/smc-sahne'nin diskte olmaması (ENOENT), ikon
+// eşlemesi doğruydu. Dosya yoksa depodaki HEAD sürümü okunur.
+const sahneOku = yol => {
+  try { return readFileSync(new URL(`../../apps/smc-sahne/${yol}`, import.meta.url), "utf8"); } catch {
+    return execFileSync("git", ["show", `HEAD:apps/smc-sahne/${yol}`], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8", maxBuffer: 8 << 20 });
+  }
+};
+const K3_KAYNAK = sahneOku("public/k3.html");
+const K6 = sahneOku("public/k6.html");
+const JSON_ADLAR = JSON.parse(sahneOku("araclar/ikon-adlari.json"));
 
 // k3.html'in ikon bloğunu (IKON_VERI … adCoz) kabuğun yardımcı işlevleriyle vm'de çalıştırır: kabuğun gerçek çözümleyicisi
 function k3Coz(K3 = K3_KAYNAK) {

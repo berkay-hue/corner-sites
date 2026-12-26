@@ -2050,7 +2050,7 @@ test('k5 D1 (k24-s02): görünmez metin delik/atlama doğurmaz; soluk (belirmekt
 
 // ================= kp1'e özgü (F19-4): y.pro elle çizilmiş kütüphane =================
 const KP1_HTML = SURUMLER[3].HTML, K5_HTML = SURUMLER[2].HTML;
-const PRO_AD = ['karakter', 'balon', 'kafes', 'kapak', 'sohbet', 'skor', 'gecis', 'burc', 'burcIzgara', 'ilkGor', 'mum'];
+const PRO_AD = ['karakter', 'balon', 'kafes', 'kapak', 'sohbet', 'skor', 'gecis', 'burc', 'burcIzgara', 'ilkGor', 'mum', 'saat', 'zamanCizgisi', 'ortam'];
 async function kareP(govde, { t = 1, tohum = 42, denetim = 1, onsoz = GERCEK_CTX, kabukYap = KP1.kabuk, veri = {} } = {}) {
   const k = kabukYap({ onsozEk: onsoz });
   const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri }], { palet: PAL8, tohum });
@@ -2094,15 +2094,15 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   assert.equal(s, K5_HTML, 'kp1 eksi eklemeler = k5');
 });
 
-test('kp1: y.pro dondurulmuş; 11 işlev + 16 karakter, 8 ifade, 6 geçiş, 12 burç, 10 motif listesi; k5 y.pro vermez', async () => {
+test('kp1: y.pro dondurulmuş; 14 işlev + 16 karakter, 8 ifade, 6 geçiş, 12 burç, 10 motif, 6 ortam listesi; k5 y.pro vermez', async () => {
   const govde = 'var P = y.pro; c.fillText(Object.keys(P).join(","), 0, 0); c.fillText(String(Object.isFrozen(P) && Object.isFrozen(P.karakterler)), 0, 0);' +
-    'c.fillText(P.karakterler.length + "/" + P.ifadeler.length + "/" + P.gecisler.length + "/" + P.burclar.length + "/" + P.motifler.length, 0, 0);' +
-    'c.fillText(String(Object.isFrozen(P.ifadeler) && Object.isFrozen(P.gecisler) && Object.isFrozen(P.burclar) && Object.isFrozen(P.motifler)), 0, 0);';
+    'c.fillText(P.karakterler.length + "/" + P.ifadeler.length + "/" + P.gecisler.length + "/" + P.burclar.length + "/" + P.motifler.length + "/" + P.ortamlar.length, 0, 0);' +
+    'c.fillText(String(Object.isFrozen(P.ifadeler) && Object.isFrozen(P.gecisler) && Object.isFrozen(P.burclar) && Object.isFrozen(P.motifler) && Object.isFrozen(P.ortamlar)), 0, 0);';
   const { ops } = await kareP(govde);
   const s = yazilarP(ops);
-  assert.deepEqual(s[0].split(','), [...PRO_AD, 'karakterler', 'ifadeler', 'gecisler', 'burclar', 'motifler']);
+  assert.deepEqual(s[0].split(','), [...PRO_AD, 'karakterler', 'ifadeler', 'gecisler', 'burclar', 'motifler', 'ortamlar']);
   assert.equal(s[1], 'true');
-  assert.equal(s[2], '16/8/6/12/10');
+  assert.equal(s[2], '16/8/6/12/10/6');
   assert.equal(s[3], 'true');
   const k5 = await kareP('c.fillText(typeof y.pro, 0, 0);', { kabukYap: K5.kabuk });
   assert.deepEqual(yazilarP(k5.ops), ['undefined']);
@@ -2482,4 +2482,152 @@ test('kp1 F19-11: ilkGor vurgu: seçilen motif vurgu renginde ve kalın, diğerl
   const { ops } = await kareP('y.pro.ilkGor(c, ["kus", "balik"], 0, { vurgu: 0, kamuflaj: 0 });', { onsoz: GERCEK_CTX });
   const ss = ops.filter((o) => o[0] === '=strokeStyle').map((o) => String(o[1]).toLowerCase());
   assert.ok(ss.includes(PAL8.vurgu.toLowerCase()), JSON.stringify(ss));
+});
+
+// ================= kp1 vpux43 (?v=3): anlatı primitifleri — saat, zamanCizgisi, ortam =================
+const ANLATI_VERI = { pro: { saatler: ['06:30', '09:30', '12:30', '15:45', '18:30'], ust: '09:30', etiket: 'Açılış öncesi' } };
+const ANLATI_HEPSI = 'var P = y.pro, g = y.guvenli, v = y.veri.pro;' +
+  'var o = P.ortam(c, "masa", { t: t, isik: 0.8, ekran: "mum" });' +
+  'var z = P.zamanCizgisi(c, v.saatler, 1, { t: t });' +
+  'var zd = P.zamanCizgisi(c, v.saatler, 2.5, { yon: "dikey", alan: { x: g.x, y: g.y + g.h * 0.3, w: g.w * 0.3, h: g.h * 0.4 } });' +
+  'var s = [P.saat(c, v.ust, g.x + g.w * 0.25, g.y + g.h * 0.2, 260, { t: t, onceki: "06:30", akis: 0.5 }),' +
+  ' P.saat(c, v.ust, g.x + g.w * 0.7, g.y + g.h * 0.2, 120, { tur: "dijital" }),' +
+  ' P.saat(c, v.ust, y.w / 2, g.y + g.h * 0.12, 90, { tur: "hap", etiket: v.etiket }),' +
+  ' P.saat(c, 1110, y.w / 2, g.y + g.h * 0.6, 100, { tur: "dijital" })];';
+
+test('kp1 vpux43: anlatı öğeleri hata atmadan çizer; dış görsel yok; save/restore dengeli; dondurulmuş kutular; altı ortamın hepsi', async () => {
+  const govde = ANLATI_HEPSI + 'c.fillText([Object.isFrozen(o), Object.isFrozen(o.ekranlar), o.ekranlar.length, o.zemin > y.h / 2, !!o.bos && o.bos.h > 0, !!o.yer && o.yer.boy > 0,' +
+    ' z.duraklar.length, Object.isFrozen(z.duraklar[0]), z.duraklar[1].x > z.duraklar[0].x, zd.duraklar[1].y > zd.duraklar[0].y, zd.duraklar[1].x === zd.duraklar[0].x,' +
+    ' s.every(function (k) { return k && Object.isFrozen(k); }), s[0].dk, s[2].dk, s[3].dk].join("|"), 0, 0);';
+  for (const onsoz of ['', GERCEK_CTX]) {
+    const { ops } = await kareP(govde, { onsoz, veri: ANLATI_VERI, t: 2.4, denetim: onsoz ? 1 : 0 });
+    assert.ok(yazilarP(ops).includes('true|true|2|true|true|true|5|true|true|true|true|true|570|570|1110'), JSON.stringify(yazilarP(ops)));
+    assert.equal(ops.filter((o) => o[0] === 'drawImage' || o[0] === 'createPattern' || o[0] === 'createLinearGradient' || o[0] === 'createRadialGradient').length, 0, 'dış görsel/desen/gradyan yok');
+    if (!onsoz) assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'save/restore dengesi');
+    assert.ok(ops.length > 300);
+  }
+  for (const tur of ['masa', 'ofis', 'ev', 'kafe', 'sahne', 'sehir']) for (const isik of [1, 0.2]) {
+    const g = 'var o = y.pro.ortam(c, "' + tur + '", { t: 1.3, isik: ' + isik + ' }); c.fillText([typeof o, o && o.w === y.w && o.h === y.h, o && o.zemin > y.h * 0.6 && o.zemin <= y.h, o && o.bos && o.bos.w > 0, o && o.yer && o.yer.x > 0].join("|"), 0, 0);';
+    const r = await kareP(g, { onsoz: '', denetim: 0 });
+    assert.deepEqual(yazilarP(r.ops), ['object|true|true|true|true'], tur + ' ' + isik);
+    const ilk = r.ops.find((o) => o[0] === 'fillRect');
+    assert.deepEqual(ilk.slice(1, 5), [0, 0, 1080, 1920], tur + ': ilk çizim tam kare zemin');
+    assert.equal(opSay(r.ops, 'save'), opSay(r.ops, 'restore'), tur + ' save/restore');
+    assert.ok(r.ops.length < 4000, tur + ' hafif: ' + r.ops.length + ' işlem');
+  }
+});
+
+test('kp1 vpux43: belirlenimci (aynı tohum aynı işlemler); tohum şehir siluetini, t buharı ve ekranı oynatır; isik yalnız gökyüzünü değiştirir', async () => {
+  const a = await kareP(ANLATI_HEPSI, { veri: ANLATI_VERI, t: 1.7 }), b = await kareP(ANLATI_HEPSI, { veri: ANLATI_VERI, t: 1.7 });
+  assert.deepEqual(a.ops, b.ops);
+  const sehir = 'y.pro.ortam(c, "sehir", { t: 1 });';
+  assert.notDeepEqual((await kareP(sehir, { tohum: 1 })).ops, (await kareP(sehir, { tohum: 2 })).ops);
+  const masa = (t) => 'y.pro.ortam(c, "masa", { t: ' + t + ' });';
+  assert.notDeepEqual((await kareP(masa(0.2))).ops, (await kareP(masa(1.9))).ops, 't hareket verir');
+  const gece = await kareP('y.pro.ortam(c, "ofis", { isik: 0 });', { onsoz: '', denetim: 0 }), gun = await kareP('y.pro.ortam(c, "ofis", { isik: 1 });', { onsoz: '', denetim: 0 });
+  const renk = (ops) => ops.filter((o) => o[0] === '=fillStyle').map((o) => String(o[1]).toLowerCase());
+  assert.notDeepEqual(renk(gece.ops), renk(gun.ops), 'gece ve gündüz farklı');
+  assert.equal(renk(gece.ops)[0], PAL8.bg, 'zemin paletin bg rengi (gece de)');
+  assert.equal(renk(gun.ops)[0], PAL8.bg);
+});
+
+test('kp1 vpux43: saat ibreleri — 06:30 ile 18:30 aynı kadran (12 saat), 09:30 farklı; onceki + akis 0 önceki saati gösterir; dijital sayıyı SS:DD yazar', async () => {
+  const kadran = async (d, ek = '') => (await kareP('y.pro.saat(c, ' + JSON.stringify(d) + ', 540, 900, 400' + (ek ? ', ' + ek : '') + ');', { onsoz: '', denetim: 0 })).ops;
+  assert.deepEqual(await kadran('06:30'), await kadran('18:30'));
+  assert.deepEqual(await kadran('06:30'), await kadran(390), 'dizgi = gün dakikası');
+  assert.deepEqual(await kadran('6.30'), await kadran('06:30'), 'noktalı saat');
+  assert.notDeepEqual(await kadran('09:30'), await kadran('06:30'));
+  assert.deepEqual(await kadran('09:30', '{ onceki: "06:30", akis: 0 }'), await kadran('06:30', '{ onceki: "06:30", akis: 0 }'), 'akis 0 = önceki saat');
+  assert.deepEqual(await kadran('09:30', '{ onceki: "06:30", akis: 1 }'), await kadran('09:30'), 'akis 1 = bu saat');
+  const d = await kareP('y.pro.saat(c, 545, 540, 900, 120, { tur: "dijital" }); y.pro.saat(c, 1439.9, 540, 1200, 120, { tur: "dijital" }); y.pro.saat(c, -60, 540, 1500, 120, { tur: "dijital" });', { onsoz: '', denetim: 0 });
+  assert.deepEqual(yazilarP(d.ops), ['09:05', '23:59', '23:00']);
+});
+
+test('kp1 vpux43: zaman çizgisi — etkin öncesi dolu, etkin halkalı, sonrası soluk; ilerleme 0 boş; kesirli etkin; etiketsiz seçenek', async () => {
+  const cz = (e, ek = '') => 'y.pro.zamanCizgisi(c, y.veri.pro.saatler, ' + e + (ek ? ', ' + ek : '') + ');';
+  const vurguDolgu = (ops) => { let n = 0, fs = ''; for (const o of ops) { if (o[0] === '=fillStyle') fs = String(o[1]).toLowerCase(); if (o[0] === 'fill' && fs === PAL8.vurgu) n++; } return n; };
+  const e0 = await kareP(cz(0), { veri: ANLATI_VERI, onsoz: '', denetim: 0 }), e3 = await kareP(cz(3), { veri: ANLATI_VERI, onsoz: '', denetim: 0 });
+  assert.equal(vurguDolgu(e0.ops), 1, 'yalnız etkin durak vurgu');
+  assert.equal(vurguDolgu(e3.ops), 4, '3 geçmiş + etkin');
+  assert.deepEqual(yazilarP(e3.ops), ANLATI_VERI.pro.saatler);
+  const bos = await kareP(cz(1, '{ ilerleme: 0 }'), { veri: ANLATI_VERI, onsoz: '', denetim: 0 });
+  assert.equal(opSay(bos.ops, 'fill') + opSay(bos.ops, 'stroke') + yazilarP(bos.ops).length, 0);
+  const kes = await kareP(cz(1.5), { veri: ANLATI_VERI, onsoz: '', denetim: 0 });
+  assert.equal(vurguDolgu(kes.ops), 2, '1,5 → son ulaşılan durak (1) etkin, ray ikinciye doğru yarıda');
+  const etsiz = await kareP(cz(2, '{ etiketler: false }'), { veri: ANLATI_VERI, onsoz: '', denetim: 0 });
+  assert.equal(yazilarP(etsiz.ops).length, 0);
+  const sayili = await kareP('y.pro.zamanCizgisi(c, [390, 570, "Akşam", {}], 1);', { onsoz: '', denetim: 0 });
+  assert.deepEqual(yazilarP(sayili.ops), ['06:30', '09:30', 'Akşam'], 'sayı saat olur, dizgi aynen, nesne yazısız');
+});
+
+test('kp1 vpux43: yanlış argüman undefined döner (hata atmaz); seçenekler tek okunur', async () => {
+  const govde = 'var P = y.pro, h = function () { throw 1; }, kotu = { get tur() { return h(); } };' +
+    'var r = [P.saat(c, "öğle", 1, 1, 10), P.saat(c, "25:00", 1, 1, 10), P.saat(c, "06:30", 1, 1, 0), P.saat(c, "06:30", "1", 1, 10), P.saat(null, "06:30", 1, 1, 10),' +
+    'P.saat(c, "06:30", 1, 1, 10, kotu), P.saat(c, "", 1, 1, 10, { tur: "hap" }), P.saat(c, {}, 1, 1, 10, { tur: "dijital" }), P.saat(c, "06:30", 1, 1, 10, { ilerleme: 0 }),' +
+    'P.zamanCizgisi(c, ["a"], 0), P.zamanCizgisi(c, "abc", 0), P.zamanCizgisi(null, ["a", "b"], 0), P.zamanCizgisi(c, ["a", "b"], 0, { get yon() { return h(); } }),' +
+    'P.ortam(c, "uzay"), P.ortam(c, 3), P.ortam({}, "masa"), P.ortam(c, "masa", { get isik() { return h(); } }), P.ortam(c, "ev", { ilerleme: 0 })];' +
+    'c.fillText(r.map(function (v) { return typeof v; }).join(","), 0, 0);' +
+    'var n = 0, tek = { get tur() { n++; return "hap"; } }; P.saat(c, "06:30", 500, 500, 80, tek);' +
+    'c.fillText([typeof P.saat(c, "Kapanıştan sonra", 500, 500, 80, { tur: "hap" }), typeof P.zamanCizgisi(c, Array(20).fill("x"), 30), n].join("/"), 0, 0);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  const s = yazilarP(ops);
+  assert.deepEqual(s.find((x) => x.startsWith('undefined,')).split(','), Array(18).fill('undefined'));
+  assert.equal(s.find((x) => x.startsWith('object/')), 'object/object/1');
+  assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'hata yolunda da restore');
+});
+
+test('kp1 vpux43: denetim grupları (ortam, zamanCizgisi, saat); dilsiz — yalnız verilen dizgiler (saat sayısı SS:DD)', async () => {
+  const { kayit } = await kareP(ANLATI_HEPSI, { veri: ANLATI_VERI, t: 2 });
+  assert.deepEqual(kayit.grup.map((x) => [x.tur, x.sira]), [['ortam', 0], ['zamanCizgisi', 0], ['zamanCizgisi', 1], ['saat', 0], ['saat', 1], ['saat', 2], ['saat', 3]]);
+  const { ops } = await kareP(ANLATI_HEPSI, { veri: ANLATI_VERI, t: 2, onsoz: '', denetim: 0 });
+  const verilen = [...ANLATI_VERI.pro.saatler, ANLATI_VERI.pro.ust, ANLATI_VERI.pro.etiket, '18:30'];
+  const cizilen = yazilarP(ops);
+  assert.ok(cizilen.includes('Açılış öncesi') && cizilen.includes('09:30') && cizilen.includes('18:30'), JSON.stringify(cizilen));
+  for (const s of cizilen) assert.ok(verilen.some((v) => v === s || v.startsWith(s.replace('…', '').trim())), 'kütüphane kendi metnini çizdi: ' + s);
+  const ort = await kareP('y.pro.ortam(c, "kafe", { t: 2 }); y.pro.ortam(c, "sehir", { isik: 0 });', { onsoz: '', denetim: 0 });
+  assert.equal(yazilarP(ort.ops).length, 0, 'ortam yazı çizmez');
+});
+
+// vpux43 inceleme (yayından önce, kp1?v=3 aynı): İngilizce AM/PM saat, kadransız etiket hapı, tek boy durak etiketleri ve sığmayınca seçme,
+// ortamın düz üst bandı (ust) ve yazı alanı (bos), ofiste karakter ekranı örtmez
+test('kp1 vpux43 inceleme: AM/PM saat sunucu kuralıyla aynı ("1:00 PM" 780, "12:15 AM" 15, "13:00 PM" 780); 12 saatlik kadranda 1:00 PM = 13:00', async () => {
+  const govde = 'var P = y.pro, l = ["1:00 PM", "12:15 AM", "12:30 pm", "6:30 p.m.", "13:00 PM", "06:30 Açılış", "7:05am", "11:00 AMca"];' +
+    'c.fillText(l.map(function (s) { var r = P.saat(c, s, 100, 100, 50); return r ? r.dk : -1; }).join(","), 0, 0);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  assert.ok(yazilarP(ops).includes('780,15,750,1110,780,390,425,660'), JSON.stringify(yazilarP(ops)));
+  const kadran = async (d) => (await kareP('y.pro.saat(c, ' + JSON.stringify(d) + ', 540, 900, 400);', { onsoz: '', denetim: 0 })).ops;
+  assert.deepEqual(await kadran('1:00 PM'), await kadran('13:00'));
+  assert.deepEqual(await kadran('9:30 PM'), await kadran(1290));
+});
+
+test('kp1 vpux43 inceleme: saat olmayan hap (Önce, aşama adı) kadransız düz etiket; saatli hapta kadran var', async () => {
+  const yok = await kareP('y.pro.saat(c, "Önce", 540, 400, 96, { tur: "hap" });', { onsoz: '', denetim: 0 });
+  const var_ = await kareP('y.pro.saat(c, "06:30", 540, 400, 96, { tur: "hap" });', { onsoz: '', denetim: 0 });
+  assert.equal(opSay(yok.ops, 'arc'), 0, 'kadran yok');
+  assert.ok(opSay(var_.ops, 'arc') >= 2, 'kadran var');
+  assert.deepEqual(yazilarP(yok.ops), ['Önce']);
+});
+
+// gerçekçi sahte bağlamda (genişlik = harf · px · 0,5) "12:30 PM" en küçük boyda (31,8 px) 8 duraklı aralığa (115 px) sığmaz, "06:30" sığar
+test('kp1 vpux43 inceleme: durak etiketleri kesilmez; 8 uzun etiket sığmazsa yalnız etkin + ilk + son (bitişik değilse) yazılır', async () => {
+  const k = await kareP('y.pro.zamanCizgisi(c, ["06:30", "09:30", "12:30", "15:45", "21:00"], 2);', { denetim: 0 });
+  assert.deepEqual(yazilarP(k.ops), ['06:30', '09:30', '12:30', '15:45', '21:00']);
+  const L8 = ['6:30 AM', '7:15 AM', '8:00 AM', '9:00 AM', '12:30 PM', '3:00 PM', '5:30 PM', '10:00 PM'];
+  const u = await kareP('y.pro.zamanCizgisi(c, ' + JSON.stringify(L8) + ', 4);', { denetim: 0 });
+  assert.deepEqual(yazilarP(u.ops), ['6:30 AM', '12:30 PM', '10:00 PM'], 'ilk, etkin, son; kesik etiket yok');
+  const u1 = await kareP('y.pro.zamanCizgisi(c, ' + JSON.stringify(L8) + ', 1);', { denetim: 0 });
+  assert.deepEqual(yazilarP(u1.ops), ['7:15 AM', '10:00 PM'], 'etkine bitişik ilk durak yazılmaz');
+  const d8 = await kareP('y.pro.zamanCizgisi(c, ["06:30", "07:15", "08:00", "09:00", "12:30", "15:00", "17:30", "22:00"], 7);', { denetim: 0 });
+  assert.equal(yazilarP(d8.ops).length, 8, '8 kısa saat sığar');
+  assert.ok(yazilarP(d8.ops).every((s) => !s.includes('…')));
+});
+
+test('kp1 vpux43 inceleme: ortam ust bandı güvenli alanın üstünde ve bos onun altında; pencere ikisinin altında; ofiste karakter ekranı örtmez', async () => {
+  for (const tur of ['masa', 'ofis', 'ev', 'kafe', 'sahne', 'sehir']) for (const isik of [1, 0.1]) {
+    const g = 'var o = y.pro.ortam(c, "' + tur + '", { isik: ' + isik + ' }), gv = y.guvenli, u = o.ust, b = o.bos, p = o.pencere, e = o.ekranlar[0];' +
+      'c.fillText([Object.isFrozen(u), u.x === gv.x && u.y === gv.y && u.w === gv.w, Math.round(u.y + u.h), b.y >= u.y + u.h, b.x === gv.x && b.w === gv.w, b.h >= y.h * 0.14,' +
+      ' !p || p.y > b.y + b.h, !e || e.x > o.yer.x + o.yer.boy * 0.25 || e.y > o.yer.y - o.yer.boy * 0.4 || "' + tur + '" !== "ofis"].join("|"), 0, 0);';
+    const r = await kareP(g, { onsoz: '', denetim: 0 });
+    assert.deepEqual(yazilarP(r.ops), ['true|true|480|true|true|true|true|true'], tur + ' ' + isik);
+  }
 });

@@ -306,7 +306,7 @@ test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi
   // vpux213 (Y6): yeni iş kabuk sürümünü yazar (kaynak eski iş: kabuksuz); vpux32b: ücretsiz tekrar kendi kanca adaylarını yazar (yeni tohum)
   const { kanca_aday, ...yg } = JSON.parse(yeni.girdi);
   // vpux39: yeni iş bugünkü kural sürümünü yazar (kaynak eski iş: kuralsız) → kalite kuralları yeni işte (vpux41: kural 3)
-  assert.deepEqual(yg, { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec", kural: 3, kabuk: "kp1?v=2" }, "istem/dil/süre aynı, oto → kaynak proje biçimi");
+  assert.deepEqual(yg, { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec", kural: 3, kabuk: "kp1?v=3" }, "istem/dil/süre aynı, oto → kaynak proje biçimi (vpux43: yeni iş kabuk v3)");
   assert.equal(kanca_aday.length, 3);
   assert.equal(isOku(db, k).deneme_hak, 2);
   const r2 = await call(db, { tekrar: k }, { path: YONET, f: HATA_YOK });

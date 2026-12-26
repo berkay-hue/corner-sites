@@ -25,6 +25,14 @@ arayüz/sürücü/css p3), 3) en son worker (`wrangler deploy`). Worker'ın sahn
 `y.pro.burc`/`burcIzgara`/`ilkGor`/`mum` çağırtır; bunlar yalnız `kp1?v=2`'de var — worker siteden önce çıkarsa eski
 `kp1?v=1` açan yönetim işi yedek sahneye düşer. Pages, site birleştirilmeden (blog-deploy) ÖNCE yayınlanmalı.
 Yayından önce `kp1?v=2` ve yeni p2/p3 adreslerini çağırmayın (immutable önbellek).
+vpux43 (`kp1?v=3`, yalnız ekleme): anlatı primitifleri `y.pro.saat` (analog | dijital | hap; `onceki` + `akis` ile ibre döner),
+`y.pro.zamanCizgisi` (2–8 durak, `etkin` = son varılan durak), `y.pro.ortam` (`y.pro.ortamlar`: masa, ofis, ev, kafe, sahne, sehir; tam kare,
+paletten düşük kontrastlı mekân, `isik` 0..1 pencere ışığı; döner `ust`/`bos`/`yer`/`ekranlar`: `ust` güvenli alanın üst bandı
+(zaman çizgisi + saat hapı) ve `bos` (yazı) düz zemin, pencere ve eşya onların altında). Saat `"1:00 PM"` gibi 12 saatlik biçimi okur;
+saat olmayan hap kadransız etikettir; durak etiketleri tek boyda, sığmazsa yalnız etkin + ilk + son yazılır. v=2 işleri aynı dosyada aynen oynar.
+Yayın sırası: 1) bu Pages projesi (kp1.html), 2) site (`aivideo-pro.js?v=p15` KAYNAK `kp1?v=3`, `aivideo-vp-kapi.js?v=p89`), 3) en son
+worker (`wrangler deploy`; sahne istemi avps5 ve eleştirmen avpe6 yeni primitifleri çağırtır — eski kp1'de TypeError → yedek sahne).
+Yayından önce `kp1?v=3` ve yeni p15/p89 adreslerini çağırmayın.
 Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.

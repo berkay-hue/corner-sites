@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { freshDb, call, akis, PALET, HATA_YOK } from "./aivideo-pro-test-ortam.mjs";
 import { butceOlc } from "./test-sure.mjs";
@@ -394,8 +395,8 @@ test("vpux41 rakam: an saatleri (06:45) ve an sayısı yapısal; saatli başlık
 });
 
 // ---------------------------------------------------------------- sahne yazarı avps4 ----------------------------------------------------------------
-test("vpux41 sahne avps4: göreli ölçü, kod bütçesi satırı yalnız konuda (n=8 → 4608, n=24 → 1194), J–M yalnız konu, kadro ve yerleşim, an düzeni; açı veride değil ≤ 16 KB", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps4");
+test("vpux41 sahne avps4 (vpux43: avps5): göreli ölçü, kod bütçesi satırı yalnız konuda (n=8 → 4608, n=24 → 1194), J–M yalnız konu, kadro ve yerleşim, an düzeni; açı veride değil ≤ 16 KB", () => {
+  assert.equal(PRO_SAHNE_SURUM, "avps5", "vpux43: anlatı primitifleri + öneri satırları");
   for (const k of ["Bütün ölçüler göreli: var u = y.w / 1080", "sabit piksel yazma", "Kullanıcı mesajında kod bütçesi varsa", "yoksa KURALLAR 8 (en çok 12 KB, hedef 10 KB)", "İKON ADLARI",
     "J–M yalnız y.veri.pro.bicim \"konu\" iken geçerlidir", "elle yol çizerek insan, ekran, masa yapma", "y.pro.karakter(c, k.kim, x, y, boy, {renk: k.renk",
     "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "y.veri.pro.yerlesim verildiyse uygula", "gorsel_ust", "gorsel_alt", "yakin_plan",
@@ -448,7 +449,9 @@ test("vpux41 sahne avps4: göreli ölçü, kod bütçesi satırı yalnız konuda
 
 test("vpux41 sahne paritesi: PRO_SAHNE_EK'te anılan her y yardımcısı kp1 YARDIM'da, y.pro.<ad> kp1 PRO'da; ikon adları kp1 IKON_VERI'de", t => {
   let kp1;
-  try { kp1 = execFileSync("git", ["show", "HEAD:apps/smc-sahne/public/kp1.html"], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8", maxBuffer: 8 << 20, stdio: ["ignore", "pipe", "ignore"] }); } catch { kp1 = null; }
+  // vpux43: önce çalışma ağacındaki kp1 (aynı commit'te değişen kabukla parite), sparse checkout'ta yoksa HEAD'deki
+  try { kp1 = readFileSync(fileURLToPath(new URL("../../apps/smc-sahne/public/kp1.html", import.meta.url)), "utf8"); } catch { kp1 = null; }
+  if (!kp1) try { kp1 = execFileSync("git", ["show", "HEAD:apps/smc-sahne/public/kp1.html"], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8", maxBuffer: 8 << 20, stdio: ["ignore", "pipe", "ignore"] }); } catch { kp1 = null; }
   if (!kp1) { t.skip("kp1.html okunamadı (sparse / git yok)"); return; }
   const anahtar = blok => [...blok.matchAll(/(?:^|[{,\s])([a-zA-Z]+)\s*:/g)].map(m => m[1]);
   const yardim = new Set(anahtar(kp1.match(/var YARDIM = _dondur\(\{([\s\S]*?)\}\);/)[1]));
@@ -469,8 +472,8 @@ test("vpux41 sahne paritesi: PRO_SAHNE_EK'te anılan her y yardımcısı kp1 YAR
 });
 
 // ---------------------------------------------------------------- eleştirmen avpe5 ----------------------------------------------------------------
-test("vpux41 eleştirmen avpe5: içerik puanında istek alanı (yalnız ölçüm); avpe4 üç alanlı kayıt üç alanla döner; görsel anlatım maddesi yalnız konu", async () => {
-  assert.equal(PRO_ELESTIRI_SURUM, "avpe5");
+test("vpux41 eleştirmen avpe5 (vpux43: avpe6): içerik puanında istek alanı (yalnız ölçüm); avpe4 üç alanlı kayıt üç alanla döner; görsel anlatım maddesi yalnız konu", async () => {
+  assert.equal(PRO_ELESTIRI_SURUM, "avpe6", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar");
   assert.deepEqual([...ICERIK_ALAN], ["kanca", "deger", "konu", "istek"]);
   assert.deepEqual(icerikTemizle({ kanca: 8, deger: 7, konu: 9, istek: 2 }), { kanca: 8, deger: 7, konu: 9, istek: 2 });
   // inceleme (doğruluk D5): avpe4 kaydı (istek yok) ölçümü kaybetmez; başka alan eksikse yine null
