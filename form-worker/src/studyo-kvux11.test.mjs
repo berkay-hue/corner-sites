@@ -406,19 +406,19 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), hak met
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kabuk.js f56 (tüm sayfalar), studyo-kurgu.js f53, studyo-kurgu-ses.js f8 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f24 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f16; eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f56", "f55"], "studyo-kurgu.js": ["f53", "f52"], "studyo-kurgu-ses.js": ["f8", "f7"], "studyo-kurgu-yayin.js": ["f24", "f23"] };
+test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f54, studyo-kurgu-ses.js f9, studyo-kurgu-ek.js f21 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f25 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f17; eski (main ve ara sürüm) yok", () => {
+  const V = { "studyo-kabuk.js": ["f57", ["f56", "f55"]], "studyo-kurgu.js": ["f54", ["f53", "f52"]], "studyo-kurgu-ses.js": ["f9", ["f8", "f7"]], "studyo-kurgu-yayin.js": ["f25", ["f24", "f23"]], "studyo-kurgu-ek.js": ["f21", ["f20"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {
     const h = oku(p);
-    for (const [f, [y, e]] of Object.entries(V)) {
+    for (const [f, [y, es]] of Object.entries(V)) {
       const q = f.replace(/\./g, "\\.");
-      assert.equal((h.match(new RegExp(`/assets/${q}\\?v=${e}"`, "g")) || []).length, 0, `${p} ${f} eski ${e}`);
+      for (const e of es) assert.equal((h.match(new RegExp(`/assets/${q}\\?v=${e}"`, "g")) || []).length, 0, `${p} ${f} eski ${e}`);
       const tum = (h.match(new RegExp(`/assets/${q}\\?v=`, "g")) || []).length, yeni = (h.match(new RegExp(`/assets/${q}\\?v=${y}"`, "g")) || []).length;
       assert.equal(tum, yeni, `${p} ${f}`); say[f] = (say[f] || 0) + yeni;
     }
   }
-  assert.ok(say["studyo-kabuk.js"] >= 20, String(say["studyo-kabuk.js"])); assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ses.js"], 4); assert.equal(say["studyo-kurgu-yayin.js"], 8);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f16','kurgu-ses-ui.js':'f3',") && !/'kurgu-degis\.js':'f15'/.test(KU));
+  assert.ok(say["studyo-kabuk.js"] >= 20, String(say["studyo-kabuk.js"])); assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ses.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu-yayin.js"], 8);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17','kurgu-ses-ui.js':'f3',") && !/'kurgu-degis\.js':'f1[56]'/.test(KU));
 });

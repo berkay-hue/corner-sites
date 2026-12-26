@@ -377,7 +377,7 @@ test("KU: R.panel başvurusu; Oran pasifken açılmaz, klavyeyle değişmez (Tab
   const md = { d: false, preventDefault() { this.d = true; } }; dinle.mousedown(md); assert.equal(md.d, true, "liste açılmaz");
   se.value = "1:1"; dinle.change(); assert.equal(se.value, "9:16"); assert.deepEqual(sec, []); assert.deepEqual(duy, [KAYIT_TR], "inceleme #7: iOS seçicisi mousedown'a bakmaz; geri dönüş duyurulur");
   delete se.attrs["aria-disabled"]; assert.equal(tus("ArrowDown"), false); se.value = "1:1"; dinle.change(); assert.deepEqual(sec, ["1:1"]); assert.deepEqual(duy, [KAYIT_TR, "1:1"]);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f16','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
 });
 
 test("CSS: Oran pasif görünümü (kesikli kenar, devre dışı yüzey), neden eylem satırında kendi satırında; dar özet şeridinde neden konunun altına iner", () => {
@@ -404,7 +404,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), motor v
 
 /* ---------- ?v ---------- */
 test("?v: studyo-kabuk.js f53 (tüm sayfalar), studyo-kurgu.js f50, studyo-kurgu-ek.js f20, studyo-kurgu.css f22 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f20 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f15, kurgu-ses-ui.js f3; eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f53", "f52", "f51", "f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f24", "f23", "f22", "f21", "f20", "f19", "f18"] };
+  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f21", "f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

@@ -519,7 +519,7 @@ test("10) kaynak: medyaGonder başarıda kaydı medyaTamam'a verir; yeni bloklar
 });
 
 test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo-medya.js ap23 (Video + Görsel, TR + EN); eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20"] };
+  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20"] };
   const htm = []; const gez = (u) => { for (const a of readdirSync(u)) { const p = new URL(a, u); if (statSync(p).isDirectory()) { if (!/^(kit|assets|w)$/.test(a)) gez(new URL(a + "/", u)); } else if (a.endsWith(".html")) htm.push(p); } };
   gez(S);
   const say = {};
@@ -529,5 +529,5 @@ test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo
   assert.ok(say["studyo-kabuk.js"] >= 20, "kabuk sayfaları: " + say["studyo-kabuk.js"]);
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-medya.js"], 4);
   for (const f of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(f);
-    assert.ok(h.includes("studyo-kurgu.js?v=f53") && h.includes("studyo-medya.js?v=ap23") && h.includes("studyo-kabuk.js?v=f56"), f); }
+    assert.ok(h.includes("studyo-kurgu.js?v=f54") && h.includes("studyo-medya.js?v=ap23") && h.includes("studyo-kabuk.js?v=f57"), f); }
 });
