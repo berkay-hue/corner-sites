@@ -153,7 +153,7 @@ test("b1) pdfAktar: slaytlar sırayla, aynı anda tek tuval (bitince width=0), J
   const notlar = o.K.not.map((x) => x[0]);
   assert.equal(notlar[0], "7 sayfalık PDF hazırlanıyor…"); assert.ok(notlar.includes("PDF hazırlanıyor… 3/7") && notlar.includes("PDF hazırlanıyor… 7/7"), notlar.join(","));
   assert.equal(notlar.at(-1), "", "bitince boşalır"); assert.ok(o.K.not.every((x) => x[1] === ""), "ton yok");
-  assert.deepEqual(o.K.durum, ["7 sayfalık PDF hazırlanıyor…"], "tek canlı duyuru: başlangıç");
+  assert.deepEqual(o.K.durum, ["7 sayfalık PDF hazırlanıyor…", ""], "tek canlı duyuru: başlangıç; bitince bekleyen duyuru iptal (inceleme)");
   assert.equal(o.K.indir.length, 1); assert.equal(o.K.indir[0].ad, "smc-sepet.pdf"); assert.equal(o.K.indir[0].b.type, "application/pdf");
   const p = pdfOku(await latin(o.K.indir[0].b)); assert.equal(p.count, 7);
   assert.match(o.K.toast[0], /^PDF indirmesi başladı: 7 sayfa, \d+ KB\.$/); assert.equal(o.K.toast.length, 1);
@@ -162,13 +162,13 @@ test("b1) pdfAktar: slaytlar sırayla, aynı anda tek tuval (bitince width=0), J
 
 test("b2) EN metinleri; tek görselde 1 sayfa, sayaçsız ilerleme ve tekil bildirim; oran 9:16 sayfası 810×1440", async () => {
   const e = kdOrtam({ en: true }); e.api.pdfAktar(); await bitir(e);
-  assert.deepEqual(e.K.durum, ["Preparing a 7-page PDF…"]); assert.ok(e.K.not.some((x) => x[0] === "Preparing the PDF… 3/7"));
+  assert.deepEqual(e.K.durum, ["Preparing a 7-page PDF…", ""]); assert.ok(e.K.not.some((x) => x[0] === "Preparing the PDF… 3/7"));
   assert.match(e.K.toast[0], /^PDF download started: 7 pages, \d+ KB\.$/);
   const t = kdOrtam({ tek: true, n: 1 }); t.api.pdfAktar(); await bitir(t);
-  assert.deepEqual(t.K.durum, ["PDF hazırlanıyor…"]); assert.deepEqual(t.K.not.map((x) => x[0]), ["PDF hazırlanıyor…", ""], "tek görselde sayaç yok");
+  assert.deepEqual(t.K.durum, ["PDF hazırlanıyor…", ""], "inceleme: tek sayfa 40 ms'den önce biterse başlangıç duyurusu bildirimden sonra okunmasın"); assert.deepEqual(t.K.not.map((x) => x[0]), ["PDF hazırlanıyor…", ""], "tek görselde sayaç yok");
   assert.equal(t.K.indir[0].ad, "smc-sepet.pdf", "tek görselde de PNG kalıbı (smc-<ad>)"); assert.match(t.K.toast[0], /^PDF indirmesi başladı \(\d+ KB\)\.$/);
   assert.equal(pdfOku(await latin(t.K.indir[0].b)).count, 1);
-  const te = kdOrtam({ tek: true, n: 1, en: true }); te.api.pdfAktar(); await bitir(te); assert.match(te.K.toast[0], /^PDF download started \(\d+ KB\)\.$/); assert.deepEqual(te.K.durum, ["Preparing the PDF…"]);
+  const te = kdOrtam({ tek: true, n: 1, en: true }); te.api.pdfAktar(); await bitir(te); assert.match(te.K.toast[0], /^PDF download started \(\d+ KB\)\.$/); assert.deepEqual(te.K.durum, ["Preparing the PDF…", ""]);
   const d = kdOrtam({ aspect: "9:16", n: 2 }); d.api.pdfAktar(); await bitir(d);
   const p = pdfOku(await latin(d.K.indir[0].b)); assert.deepEqual(p.sayfalar[0].mb, [810, 1440]); assert.equal(p.sayfalar[1].h, 1920);
   const b = kdOrtam({ aspect: "yok", n: 1 }); b.api.pdfAktar(); await bitir(b); assert.equal(pdfOku(await latin(b.K.indir[0].b)).sayfalar[0].h, 1920, "geçersiz oran motor gibi 9:16");
@@ -177,6 +177,17 @@ test("b2) EN metinleri; tek görselde 1 sayfa, sayaçsız ilerleme ve tekil bild
 test("b3) boyut metni: 1 MB altı KB, üstü virgüllü MB (EN noktalı); meşgulken ikinci tık yok sayılır", async () => {
   assert.ok(KD.includes("boyut=mb<1?Math.max(1,Math.round(b.size/1024))+' KB':(EN?mb.toFixed(1):mb.toFixed(1).replace('.',','))+' MB'"));
   const o = kdOrtam(); o.api.pdfAktar(); o.api.pdfAktar(); await bitir(o); assert.equal(o.K.indir.length, 1); assert.deepEqual(o.K.mesgul, [true, false]);
+});
+
+test("b4) inceleme: başarı dalı bekleyen başlangıç duyurusunu bildirimden ÖNCE iptal eder (S.durum(''); ck-duyuru 40 ms gecikmeli, tek sayfa daha hızlı biter)", async () => {
+  const g = KD.slice(KD.indexOf("function pdfAktar("), KD.indexOf("/* ---- görsel değiştir penceresi"));
+  const i = g.indexOf("S.durum('');hazir=true"), j = g.indexOf("bildir(tk?");
+  assert.ok(i > 0 && j > i, "S.durum('') bildirimden önce");
+  const sira = []; const o = kdOrtam({ tek: true, n: 1 });
+  const d0 = o.K.durum.push.bind(o.K.durum), t0 = o.K.toast.push.bind(o.K.toast);
+  o.K.durum.push = (m) => { sira.push("durum:" + m); return d0(m); }; o.K.toast.push = (m) => { sira.push("toast"); return t0(m); };
+  o.api.pdfAktar(); await bitir(o);
+  assert.deepEqual(sira, ["durum:PDF hazırlanıyor…", "durum:", "toast"]);
 });
 
 /* ---------- c) hatalar ---------- */
@@ -281,11 +292,11 @@ test("d3) meşgulken ana parça aria-busy, ▾ ve tüm menü öğeleri (PDF dahi
 });
 
 /* ---------- e) KU + Video ---------- */
-test("e1) KU: bilgi satırı 'tek PDF; ayrı PNG’ler yandaki menüde' (EN eşi), tek görselde '1080×1350 PNG' aynı; belge simgesi; MV kurgu-degis f9", () => {
-  assert.ok(KU.includes(":st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler yandaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to it');"));
+test("e1) KU: bilgi satırı 'tek PDF; ayrı PNG’ler İndir’in yanındaki menüde' (EN eşi; inceleme: mobilde satır ▾'nın yanında değil), tek görselde '1080×1350 PNG' aynı; belge simgesi; MV kurgu-degis f9", () => {
+  assert.ok(KU.includes(":st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');"));
   assert.ok(!KU.includes("dosyalar sırayla iner"), "ana tık artık PNG dizisi değil");
   assert.ok(KU.includes("  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'\n};"));
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f9',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f10',"));
   assert.ok(KU.includes("ctx.aktar=function(fn){if(sesliMi())sesCtx();tembel('kurgu-degis.js',kapOf(R.aktarBilgi),function(m){m[fn]()})};"), "pdfAktar aynı tembel yoldan");
 });
 
@@ -322,8 +333,8 @@ test("f1) kaynak: CSP uyumu, ağ/kütüphane/sunucu yok, motor değişmedi; PNG 
 });
 
 /* ---------- g) ?v ---------- */
-test("g1) ?v: studyo-kurgu.js f42, studyo-kurgu-ek.js f14, studyo-kurgu.css f16 (Görsel + Video, TR + EN), tembel kurgu-degis.js f9; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
-  const V = { "studyo-kurgu.js": ["f42", "f41"], "studyo-kurgu-ek.js": ["f14", "f13"], "studyo-kurgu.css": ["f16", "f15"] };
+test("g1) ?v: studyo-kurgu.js f43, studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
+  const V = { "studyo-kurgu.js": ["f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f13"], "studyo-kurgu.css": ["f17", "f16", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -339,5 +350,5 @@ test("g1) ?v: studyo-kurgu.js f42, studyo-kurgu-ek.js f14, studyo-kurgu.css f16 
     if (/studyo-motor\.js\?v=/.test(h)) assert.match(h, /studyo-motor\.js\?v=f8"/, p);
   }
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu.css"], 4);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f9',") && !KU.includes("'kurgu-degis.js':'f8'"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f10',") && !/'kurgu-degis\.js':'f[89]'/.test(KU));
 });

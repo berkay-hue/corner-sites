@@ -39,7 +39,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f9','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f10','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -725,7 +725,7 @@ function ozetYaz(){
   R.meta.textContent=birim(st.sahneler.length)+(VID?' · '+sn(st.toplam):'')+' · '+st.t.aspect+' · '+a[0]+'×'+a[1];
   if(!VID)indirYaz(st.sahneler.length);
   kaynakYaz();
-  if(R.aktarBilgi)R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video'):st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler yandaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to it');
+  if(R.aktarBilgi)R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video'):st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');
 }
 function guncelle(o){
   o=o||{};baslangiclar();senkron();

@@ -150,7 +150,8 @@ function pdfAktar(){
     for(var i=0;i<n;i++)(function(i){z=z.then(function(){return pdfSlayt(p,i,a[0],a[1])}).then(function(s){sayfalar.push(s);if(!tk)aktarNot(T('PDF hazırlanıyor… ','Preparing the PDF… ')+(i+1)+'/'+n)})})(i);
     return z.then(function(){var b=pdfYap(sayfalar);sayfalar.length=0;return b});
   }).then(function(b){
-    hazir=true;var mb=b.size/1048576,boyut=mb<1?Math.max(1,Math.round(b.size/1024))+' KB':(EN?mb.toFixed(1):mb.toFixed(1).replace('.',','))+' MB';
+    /* inceleme: tek sayfa 40 ms'lik duyuru gecikmesinden önce bitebilir; bekleyen başlangıç duyurusu iptal edilir (son okunan "hazırlanıyor" olmasın) */
+    S.durum('');hazir=true;var mb=b.size/1048576,boyut=mb<1?Math.max(1,Math.round(b.size/1024))+' KB':(EN?mb.toFixed(1):mb.toFixed(1).replace('.',','))+' MB';
     indir(b,ad);aktarNot('');
     bildir(tk?T('PDF indirmesi başladı ('+boyut+').','PDF download started ('+boyut+').'):T('PDF indirmesi başladı: '+n+' sayfa, '+boyut+'.','PDF download started: '+n+' pages, '+boyut+'.'));
   }).catch(function(){

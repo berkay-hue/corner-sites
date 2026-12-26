@@ -225,7 +225,7 @@ test("e2) KU: tek görselde gezinme (‹ › sayaç noktalar), şerit, Slayt ekl
   assert.ok(KU.includes("st.tek?a[0]+'×'+a[1]+' PNG':"));
   assert.ok(KU.includes("if(st.tek)kr.setAttribute('data-tek','');"));
   assert.ok(KU.includes("tekMi:tekMi,"), "ctx'e açık (KE, KD)");
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f9',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f10',"));
 });
 
 /* ---------- KE: İndir tek PNG ---------- */
@@ -269,8 +269,8 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f48", "f46", "f47"], "studyo-medya.js": ["ap19", "ap17", "ap18"], "studyo-kurgu.js": ["f42", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f14", "f11", "f12", "f13"],
-    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f16", "f13", "f14", "f15"] };
+  const V = { "studyo-kabuk.js": ["f48", "f46", "f47"], "studyo-medya.js": ["ap19", "ap17", "ap18"], "studyo-kurgu.js": ["f43", "f42", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f11", "f12", "f13"],
+    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

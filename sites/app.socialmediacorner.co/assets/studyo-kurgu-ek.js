@@ -19,10 +19,11 @@ ipucuVer=ctx.ipucuVer,kaynakMetni=ctx.kaynakMetni,listeKur=ctx.listeKur,nedenP=c
 slaytGit=ctx.slaytGit,stokVar=ctx.stokVar,tekil=ctx.tekil,vidBirak=ctx.vidBirak;
 /* ---- dışa aktarma ---- */
 /* gkux9 (AK-A3-1, AK-A5-1, GR-A5-1): İndir seçenekleri tek listede. Ana tık listenin ilki, ▾ menüsü geri kalanı (aynı sırayla).
-   gkux17 (K2): "Tümü (PDF)" listenin başında: ana tık o, "Tüm slaytlar (PNG)" ve "Bu slayt (PNG)" menüde. ref: işin "Yeniden dene" odağı
+   gkux17 (K2): Tümü (PDF) listenin başında: ana tık o ("İndir" + rozet "PDF", ad indirYaz'da), "Tüm slaytlar (PNG)" ve "Bu slayt (PNG)" menüde;
+   ad:'PDF' yalnız tek görselin menü öğesinde görünür (inceleme: kullanılmayan "Tümü (PDF)" metni kalktı). ref: işin "Yeniden dene" odağı
    (R.pdfB / R.hepsiB / R.pngB; ana parçaysa ana düğme, menü öğesiyse öğe → odakYeri ▾). Tek görselde sıra secenekler()'de: tek PNG ana, "PDF" menüde. */
 var INDIR=[
-  {id:'pdf',fn:'pdfAktar',ref:'pdfB',ikon:'belge',ad:T('Tümü (PDF)','All (PDF)'),tekAd:'PDF',kisa:function(){return 'PDF'},ek:function(n){return T('tüm slaytlar: PDF, '+n+' sayfa','all slides: PDF, '+n+(n===1?' page':' pages'))}},
+  {id:'pdf',fn:'pdfAktar',ref:'pdfB',ikon:'belge',ad:'PDF',kisa:function(){return 'PDF'},ek:function(n){return T('tüm slaytlar: PDF, '+n+' sayfa','all slides: PDF, '+n+(n===1?' page':' pages'))}},
   {id:'hepsi',fn:'hepsiAktar',ref:'hepsiB',ikon:'resim',ad:T('Tüm slaytlar (PNG)','All slides (PNG)')},
   {id:'tek',fn:'pngAktar',ref:'pngB',ikon:'resim',ad:T('Bu slayt (PNG)','This slide (PNG)')}
 ];
@@ -47,7 +48,7 @@ function indirKur(){
   var ul=el('ul','ck-acilir__liste');
   sc.slice(1).forEach(function(o){
     var li=el('li'),x=el('button','ck-acilir__oge kr-indir-oge');x.type='button';x.setAttribute('data-indir',o.id);
-    x.appendChild(ikon(o.ikon));x.appendChild(el('span',null,tek&&o.tekAd?o.tekAd:o.ad));
+    x.appendChild(ikon(o.ikon));x.appendChild(el('span',null,o.ad));
     x.addEventListener('click',function(){if(pasifMi(x))return;ok.focus();ctx.aktar(o.fn)});
     R[o.ref]=x;li.appendChild(x);ul.appendChild(li);
   });
