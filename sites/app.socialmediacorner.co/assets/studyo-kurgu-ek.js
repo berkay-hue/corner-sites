@@ -10,7 +10,11 @@
    ve içeriği aynı; "İndir (MP4)" satırın başında tek birincil.
    gkux16 (K1): tek görselde (ctx.tekMi) İndir ana tıkı tek PNG (pngAktar); düğme "İndir · PNG".
    gkux17 (K2): karuselde ana tık "Tümü (PDF)" (kurgu-degis.js pdfAktar; istemcide JPEG + elle yazılmış PDF), ▾ menüsünde "Tüm slaytlar (PNG)"
-   ve "Bu slayt (PNG)". Tek görselde ana tık yine tek PNG, ▾ menüsünde ikincil "PDF" (LinkedIn belge karuseli çok sayfalı içindir). */
+   ve "Bu slayt (PNG)". Tek görselde ana tık yine tek PNG, ▾ menüsünde ikincil "PDF" (LinkedIn belge karuseli çok sayfalı içindir).
+   kvux4 (yalnız Video): video dışa aktarmasının bitiş sözleşmesi (kurgu-degis.js videoAktar). Başarıda notta sonraki adım (aktarHazir:
+   "Paylaşmaya hazır · Yayınla / Paylaş", bağlantı kartı açar), uyarıda kit ck-uyari--uyari kutusu + "Yeniden indir" (aktarUyari), hata
+   kodları hataMetniYerel'de (kodek, tuval, kayit_hata). Biçim WebM ise İndir satırının altında kalıcı uyarı (kr-webm-uyari). Kayıt
+   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; yalnız videoAktar kullanır). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -87,6 +91,11 @@ function aktarKur(){
     if(!f){pasif(vb,true);vb.hidden=true}
     vb.addEventListener('click',function(){if(!pasifMi(vb))ctx.aktar('videoAktar')});
     if(ctx.R.eylem)ctx.R.eylem.insertBefore(vb,ctx.R.eylem.firstChild);else dg.appendChild(vb);
+    /* kvux4 (AK-D6a): biçim WebM ise İndir satırının altında kalıcı uyarı (YY WEBM ile aynı söz); İndir'in açıklaması da olur.
+       Satırın son öğesi: uzun metin flex satırında kendi satırına iner, ek CSS gerekmez */
+    if(f&&f.ext==='webm'){var wu=uyariKutu('kr-webm-uyari',T('Video WebM olarak iner.','The video downloads as WebM.'),
+      T('Tarayıcın MP4 üretemiyor. Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle indir.','Your browser can’t produce MP4. Instagram doesn’t accept this format and TikTok may reject it; download with an up-to-date Chrome or Safari.'));
+      wu.k.id='kr-'+MOD+'-webm';(ctx.R.eylem||dg).appendChild(wu.k);dby(vb,wu.k.id,true)}
     var pb=dugme('btn-cizgi','indir',T('Bu kareyi PNG indir','Download this frame as PNG'));ctx.R.pngB=pb;
     pb.addEventListener('click',function(){if(!pasifMi(pb))ctx.aktar('pngAktar')});dg.appendChild(pb);
     k.appendChild(dg);
@@ -116,7 +125,47 @@ function aktarKur(){
   hy.addEventListener('click',function(){var f=AH.fn,b=AH.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');f()});
   he.appendChild(hy);hg.appendChild(hb);hg.appendChild(hm);hg.appendChild(hkod);hg.appendChild(he);hk.appendChild(hg);k.appendChild(hk);
   AH={k:hk,b:hb,m:hm,kod:hkod,fn:null,odak:null};
+  /* kvux4: uyarı kutusu (yalnız Video; kit ck-uyari--uyari, rol yok: duyuru aktarUyari'dan S.durum ile bir kez) + tek eylem "Yeniden indir" */
+  AU=null;
+  if(VID){
+    var uk=uyariKutu('kr-aktar-uyari','','');uk.k.hidden=true;
+    var ue=el('div','ck-uyari__eylem'),uy=dugme('btn-cizgi btn-kucuk kr-aktar-uyari-d','indir',T('Yeniden indir','Download again'));
+    uy.addEventListener('click',function(){var f=AU&&AU.fn,b=AU&&AU.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarUyari('');f()});
+    ue.appendChild(uy);uk.g.appendChild(ue);k.insertBefore(uk.k,hk);
+    AU={k:uk.k,b:uk.b,m:uk.m,e:ue,fn:null,odak:null};
+  }
   return k;
+}
+/* kvux4: kit uyarı kutusu iskeleti (ikon + gövde: başlık + metin); eylemi çağıran ekler */
+function uyariKutu(cls,baslik,metin){
+  var k=el('div','ck-uyari ck-uyari--uyari '+cls);k.appendChild(ikon('uyari','ck-ikon'));var g=el('div','ck-uyari__govde');
+  var b=el('p','ck-uyari__baslik',baslik),m=el('p','ck-uyari__metin',metin);g.appendChild(b);g.appendChild(m);k.appendChild(g);
+  return {k:k,g:g,b:b,m:m};
+}
+/* kvux4: aktarUyari(baslik, aciklama, yenidenFn, odakDugme) kutuyu gösterir, görünür alana getirir ve bir kez duyurur; aktarUyari('') gizler */
+var AU=null;
+function aktarUyari(baslik,aciklama,fn,odak){
+  if(!AU)return;var ic=AU.k.contains(d.activeElement);
+  if(!baslik){AU.k.hidden=true;AU.fn=null;AU.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
+  AU.b.textContent=baslik;AU.m.textContent=aciklama||'';AU.m.hidden=!aciklama;AU.fn=typeof fn==='function'?fn:null;AU.odak=odak||null;AU.e.hidden=!AU.fn;AU.k.hidden=false;
+  if(AU.k.scrollIntoView)try{AU.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
+  S.durum(baslik+(aciklama?' '+aciklama:''));
+}
+/* kvux4: başarı notu sonraki adımı gösterir: "Paylaşmaya hazır · Yayınla / Paylaş" (bağlantı Yayınla kartına götürür; yayinaGit yoksa
+   sayfa içi bağlantı #kr-yayin). Not canlı bölge değil: başarı yalnız bildirimde duyurulur */
+function aktarHazir(){
+  var n=ctx.R.aktarNot;if(!n)return;aktarNot('');n.className='not kr-aktar-not not-ok';
+  n.appendChild(d.createTextNode(T('Paylaşmaya hazır · ','Ready to share · ')));
+  var a=el('a','kr-aktar-yayin',T('Yayınla / Paylaş','Publish / Share'));a.href='#kr-yayin';
+  a.addEventListener('click',function(e){if(typeof ctx.yayinaGit!=='function')return;e.preventDefault();ctx.yayinaGit()});
+  n.appendChild(a);
+}
+/* kvux4 (DG-B3a): kayıt sırasında sekme gizlendi mi? Başta çağrılır, bitir() dinleyiciyi kaldırır ve bir kez bile gizlendiyse true döner.
+   Gerçek zamanlı kayıt gizli sekmede kare atlayabilir (tarayıcı zamanlayıcıları kısar) */
+function gizliIzle(){
+  var o={gizli:!!d.hidden},f=function(){if(d.hidden)o.gizli=true};
+  if(d.addEventListener)d.addEventListener('visibilitychange',f);
+  return {bitir:function(){if(d.removeEventListener)d.removeEventListener('visibilitychange',f);if(d.hidden)o.gizli=true;return o.gizli}};
 }
 function aktarNot(m,tur){ctx.R.aktarNot.textContent=m||'';ctx.R.aktarNot.className='not kr-aktar-not'+(m&&tur?' not-'+tur:'')}
 /* gkux7: aktarHata(baslik, aciklama, kod, yenidenFn, odakDugme) kutuyu gösterir ve bir kez duyurur; aktarHata('') gizler */
@@ -147,6 +196,10 @@ function hataMetniYerel(sorun){
   var k=sorun&&sorun.message;
   if(k==='video_unsupported')return T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.');
   if(k==='empty_video')return T('Kayıt boş çıktı. Sekmeyi açık tutup tekrar dene.','The recording came out empty. Keep the tab open and try again.');
+  /* kvux4: kurgu-degis.js videoAktar'ın kodları (motorun reddi: NotSupportedError → kodek, SecurityError → tuval, öteki → kayit_hata) */
+  if(k==='kodek')return T('Tarayıcın bu video biçimini kaydedemedi. Chrome ya da Safari’nin güncel sürümüyle yeniden dene.','Your browser couldn’t record this video format. Try again with an up-to-date Chrome or Safari.');
+  if(k==='tuval')return T('Tarayıcı bir görseli güvenlik nedeniyle kayda almadı. O görseli “Medyayı değiştir”den değiştirip yeniden dene.','Your browser kept an image out of the recording for security reasons. Swap that image with “Swap media” and try again.');
+  if(k==='kayit_hata')return T('Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa kareleri PNG olarak indir.','Your browser stopped the recording partway. Try again, or download the frames as PNG.');
   return T('Dışa aktarılamadı. Tekrar dene; olmazsa kareleri PNG olarak indir.','Export failed. Try again, or download the frames as PNG.');
 }
 /* Marka */
@@ -381,7 +434,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();

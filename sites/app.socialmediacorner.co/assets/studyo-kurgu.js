@@ -26,7 +26,7 @@ get DENEME_BITTI(){return DENEME_BITTI},kilitSatir:kilitSatir,kaynakMetni:kaynak
 get YEREL_N(){return YEREL_N},set YEREL_N(v){YEREL_N=v},medyaTur:medyaTur,medyaAd:medyaAd,odakHedef:odakHedef,gorselYenile:gorselYenile,aramaMetni:aramaMetni,stokYonu:stokYonu,stokHata:stokHata,stokYayin:stokYayin,
 get OTO(){return OTO},gorselNesne:gorselNesne,baskaDugme:baskaDugme,vidBirak:vidBirak,baskaVideo:baskaVideo,gTercih:gTercih,
 vidSureBak:vidSureBak,vidSnParam:vidSnParam,vidGecerli:vidGecerli,vidKirpilir:vidKirpilir,vidSureSinif:vidSureSinif,pxSrc:pxSrc,vidAc:vidAc,vidKoy:vidKoy,izgaraYaz:izgaraYaz,stokIstek:stokIstek,sesSureUzat:sesSureUzat,liIsaret:liIsaret,sn:sn,
-kayitZamanla:kayitZamanla,zamanda:zamanda,ozetYaz:ozetYaz,tekMi:tekMi,
+kayitZamanla:kayitZamanla,zamanda:zamanda,ozetYaz:ozetYaz,tekMi:tekMi,yayinaGit:yayinaGit,
 kutAcik:kutAcik,kutDurum:kutDurum,varlikId:varlikId,varlikRef:varlikRef,varlikSrc:varlikSrc,varlikKoy:varlikKoy,varlikAl:varlikAl,varlikBirak:varlikBirak,kutSec:kutSec,kutAc:kutAc,kutDugme:kutDugme,kutYokMetni:kutYokMetni,
 get STOK_ONB(){return STOK_ONB}};
 var KS=S.kurguSes(ctx),KE=S.kurguEk(ctx);
@@ -39,7 +39,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f10','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f11','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -217,7 +217,8 @@ function dby(b,id,on){if(!b||!id)return;var l=(b.getAttribute('aria-describedby'
 function nedenP(id,sonra,metin,on){var p=d.getElementById(id);
   if(!p){if(!on||!sonra||!sonra.parentNode)return null;p=el('p','ipucu st-neden');p.id=id;sonra.parentNode.insertBefore(p,sonra.nextSibling)}
   if(p.textContent!==metin)p.textContent=metin;p.hidden=!on;return p}
-var MESGUL_NEDEN=T('Önceki istek sürüyor.','The previous request is still running.');
+/* kvux4 (AK-D5): Video'da meşgul nedeni dışa aktarmayı ve çıkışı söyler (kayıt bloğunda İptal var); Görsel'de eski metin (iş kısa, İptal yok) */
+var MESGUL_NEDEN=VID?T('Dışa aktarma sürüyor; bitince ya da İptal edince açılır.','Export in progress; available again when it finishes or you press Cancel.'):T('Önceki istek sürüyor.','The previous request is still running.');
 function pasifMi(b){return b.getAttribute('aria-disabled')==='true'}
 function sn(x){var v=Math.round(x*10)/10;return EN?v+' s':String(v).replace('.',',')+' sn'}
 /* dakika:saniye (48 → "0:48", 75,4 → "1:15") */

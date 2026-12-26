@@ -403,7 +403,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
       for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f50", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f45", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f46", p); say.kurgu++; }
     }
   };
   gez("");

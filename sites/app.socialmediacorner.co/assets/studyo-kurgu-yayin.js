@@ -33,7 +33,8 @@ function yerel(){
   function dugme(cls,ik,metin){var b=e1('button','btn '+cls);b.type='button';b.appendChild(ikon(ik));b.appendChild(e1('span',null,metin));return b}
   var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,KAPAK:null,AI:false,AIU:false,MUZIK:false,slugMetin:'',onSonuc:null,
     DOGRULA:t('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),
-    MESGUL_NEDEN:t('Önceki istek sürüyor.','The previous request is still running.'),
+    /* kvux4 (AK-D5): Video'nun meşgul metniyle aynı söz; GENEL kipte (AI Video, Editör) kayıt bloğu ve İptal yok, o yüzden yalnız "bitince" */
+    MESGUL_NEDEN:t('Dışa aktarma sürüyor; bitince açılır.','Export in progress; available again when it finishes.'),
     hesapYolu:function(){return en?'/en/hesap/settings':'/hesap/ayarlar'},
     girisYol:function(){return (en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname)},
     ikon:ikon,dugme:dugme,pasif:function(b,v){if(v)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')},

@@ -69,6 +69,8 @@
 .kr-aktar-d .btn{flex:1 1 auto}
 .kr-aktar-d .kr-aktar-ana{flex-basis:100%}
 .kr-aktar-bilgi{font-variant-numeric:tabular-nums}
+/* kvux4: başarı notundaki sonraki adım bağlantısı ("Paylaşmaya hazır · Yayınla / Paylaş") notun rengini alır; amber yalnız birincil İndir'de */
+.kr-aktar-not a{color:inherit;font-weight:var(--w-600);text-underline-offset:2px}
 .kr-kayit{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r-m);background:var(--accent-soft)}
 .kr-kayit-ust{display:flex;align-items:center;gap:var(--s2)}
 .kr-kayit-ad{font:var(--t-14-k);color:var(--ink)}
@@ -378,6 +380,9 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum>.ipucu{margin:
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum>.kr-aktar-hata{--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover)}
 /* inceleme: hata kutusu kitin açık yüzeyinde (Görsel ve Video); "Yeniden dene"nin odak halkası da kitin metin rengi (sahnenin açık mavisi 3:1'in altında) */
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-hata{--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
+/* kvux4: Video'da hata ve uyarı kutusu "Diğer indirmeler" kartında da kitin yüzeyinde; içindeki çizgili düğme (Yeniden dene / Yeniden indir) kitin metin,
+   kenar ve odak rengini alır (sahnenin açık metni açık temada kutunun açık zemininde okunmuyordu) */
+body[data-studyo=video] .kr-aktar>:is(.kr-aktar-hata,.kr-aktar-uyari){--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
 @media (max-width:600px){
   body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g{flex-basis:100%}
 }
