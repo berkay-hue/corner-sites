@@ -69,6 +69,97 @@ function hepsiAktar(){
     else aktarHata(T('PNG dosyaları oluşturulamadı.','Couldn’t create the PNG files.'),T('Tarayıcı slaytları dosyaya çeviremedi.','Your browser couldn’t turn the slides into files.'),pngKod(e),hepsiAktar,ctx.R.hepsiB);
   }).then(function(){mesgul(false)});
 }
+/* gkux17 (K2, Berkay kararı): "Tümü (PDF)" tamamen istemcide. Motorun PNG'siyle aynı çizim (SmcMotor.drawSlide = exportPng'nin renderFrame'i,
+   oran boyutunda tuval) → JPEG (toBlob image/jpeg 0.9) → elle yazılmış PDF 1.4: her slayt bir sayfa, sayfa slayt oranında (1 px = 0,75 pt),
+   görüntü /DCTDecode XObject. Harici kütüphane, servis ve sunucu CPU'su yok. Bellek: slaytlar sırayla çizilir, tuval bitince sıfırlanır
+   (width=0); JPEG'ler Blob kalır (büyük ArrayBuffer açılmaz), yalnız ilk 64 KB SOF için okunur, PDF Blob parçalarından kurulur.
+   Tek duyuru (gkux7 kalıbı): başlangıç bir kez S.durum; "PDF hazırlanıyor… 3/10" yalnız aktarNot'ta (görsel, canlı bölge değil), bitince
+   boşalır; başarı yalnız bildirimde. Hata: tek kutu, kod pdf_hata (çizim/JPEG/PDF) ya da indir_hata (indirme başlatılamadı), "Yeniden dene"
+   pdfAktar. Dosya adı PNG kalıbında: smc-<ad>.pdf. Tek görselde de çalışır (1 sayfa). */
+var PDF_PT=0.75,PDF_JPEG_Q=0.9;
+function pdfSayi(v){return String(Math.round(v*100)/100)}
+function pdfBayt(s){var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
+/* JPEG başlığı: SOI + ilk SOF işaretinden genişlik, yükseklik, bileşen sayısı; JPEG değilse null */
+function jpegBilgi(u){
+  if(!u||u.length<4||u[0]!==0xFF||u[1]!==0xD8)return null;
+  var i=2;
+  while(i+9<u.length){
+    if(u[i]!==0xFF){i++;continue}
+    var m=u[i+1];
+    if(m===0xFF){i++;continue}
+    if(m===0x01||(m>=0xD0&&m<=0xD8)){i+=2;continue}
+    if(m===0xD9||m===0xDA)return null;
+    var L=(u[i+2]<<8)|u[i+3];
+    if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return {h:(u[i+5]<<8)|u[i+6],w:(u[i+7]<<8)|u[i+8],n:u[i+9]};
+    i+=2+L;
+  }
+  return null;
+}
+/* sayfalar: [{jpg:Blob, w, h, n}] (w×h piksel, n bileşen) → application/pdf Blob. Nesneler: 1 katalog, 2 sayfa ağacı, 3 bilgi; slayt k için
+   sayfa 4+3k, içerik 5+3k, görüntü 6+3k. xref girdileri 20 bayt; ofsetler parçaların bayt boyundan sayılır (Blob kopyalanmaz). */
+function pdfYap(sayfalar){
+  var parca=[],boy=0,ofs=[],n=sayfalar.length,top=3+3*n;
+  function ekle(x,b){parca.push(x);boy+=b}
+  function yaz(s){var u=pdfBayt(s);ekle(u,u.length)}
+  function nesne(no,s){ofs[no]=boy;yaz(no+' 0 obj\n'+s+'\nendobj\n')}
+  yaz('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  var kids=[];for(var k=0;k<n;k++)kids.push((4+3*k)+' 0 R');
+  nesne(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  nesne(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>');
+  nesne(3,'<< /Producer (Social Media Corner) >>');
+  sayfalar.forEach(function(s,k){
+    var pw=pdfSayi(s.w*PDF_PT),ph=pdfSayi(s.h*PDF_PT),ic='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+    var cs=s.n===1?'/DeviceGray':s.n===4?'/DeviceCMYK /Decode [1 0 1 0 1 0 1 0]':'/DeviceRGB';
+    nesne(4+3*k,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+(6+3*k)+' 0 R >> >> /Contents '+(5+3*k)+' 0 R >>');
+    nesne(5+3*k,'<< /Length '+ic.length+' >>\nstream\n'+ic+'\nendstream');
+    ofs[6+3*k]=boy;
+    yaz((6+3*k)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+s.w+' /Height '+s.h+' /ColorSpace '+cs+' /BitsPerComponent 8 /Filter /DCTDecode /Length '+s.jpg.size+' >>\nstream\n');
+    ekle(s.jpg,s.jpg.size);yaz('\nendstream\nendobj\n');
+  });
+  var x=boy,t='xref\n0 '+(top+1)+'\n0000000000 65535 f \n';
+  for(var i=1;i<=top;i++)t+=('000000000'+ofs[i]).slice(-10)+' 00000 n \n';
+  yaz(t+'trailer\n<< /Size '+(top+1)+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+x+'\n%%EOF\n');
+  return new Blob(parca,{type:'application/pdf'});
+}
+function pdfHata(){return new Error('pdf_hata')}
+/* Blob.arrayBuffer yoksa (eski Safari) FileReader */
+function basOku(b){
+  if(typeof b.arrayBuffer==='function')return b.arrayBuffer();
+  return new Promise(function(ok,red){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){red(pdfHata())};r.readAsArrayBuffer(b)});
+}
+/* bir slayt: motor çizer (exportPng ile aynı renderFrame), JPEG Blob + SOF bilgisi; tuval hemen bırakılır */
+function pdfSlayt(p,i,W,H){
+  return new Promise(function(ok,red){
+    var cv=d.createElement('canvas');cv.width=W;cv.height=H;
+    var c=cv.getContext&&cv.getContext('2d');if(!c){red(pdfHata());return}
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);ctx.M.drawSlide(c,p,i);
+    cv.toBlob(function(b){cv.width=0;cv.height=0;if(b&&b.size)ok(b);else red(pdfHata())},'image/jpeg',PDF_JPEG_Q);
+  }).then(function(b){
+    return basOku(b.slice(0,65536)).then(function(ab){var j=jpegBilgi(new Uint8Array(ab));if(!j||!j.w||!j.h)throw pdfHata();return {jpg:b,w:j.w,h:j.h,n:j.n}});
+  });
+}
+function pdfAktar(){
+  if(ctx.st.mesgul)return;
+  var M=ctx.M,p=proje(),n=ctx.st.sahneler.length,tk=tekMi(),ad='smc-'+slug()+'.pdf',hazir=false;
+  var hz=tk?T('PDF hazırlanıyor…','Preparing the PDF…'):T(n+' sayfalık PDF hazırlanıyor…','Preparing a '+n+'-page PDF…');
+  mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
+  Promise.resolve(M&&typeof M.ready==='function'?M.ready():null).then(function(){
+    if(!M||typeof M.drawSlide!=='function'||!n)throw pdfHata();
+    var a=M.aspects&&(M.aspects[p.aspect]||M.aspects['9:16']);if(!a)throw pdfHata();
+    var sayfalar=[],z=Promise.resolve();
+    for(var i=0;i<n;i++)(function(i){z=z.then(function(){return pdfSlayt(p,i,a[0],a[1])}).then(function(s){sayfalar.push(s);if(!tk)aktarNot(T('PDF hazırlanıyor… ','Preparing the PDF… ')+(i+1)+'/'+n)})})(i);
+    return z.then(function(){var b=pdfYap(sayfalar);sayfalar.length=0;return b});
+  }).then(function(b){
+    /* inceleme: tek sayfa 40 ms'lik duyuru gecikmesinden önce bitebilir; bekleyen başlangıç duyurusu iptal edilir (son okunan "hazırlanıyor" olmasın) */
+    S.durum('');hazir=true;var mb=b.size/1048576,boyut=mb<1?Math.max(1,Math.round(b.size/1024))+' KB':(EN?mb.toFixed(1):mb.toFixed(1).replace('.',','))+' MB';
+    indir(b,ad);aktarNot('');
+    bildir(tk?T('PDF indirmesi başladı ('+boyut+').','PDF download started ('+boyut+').'):T('PDF indirmesi başladı: '+n+' sayfa, '+boyut+'.','PDF download started: '+n+' pages, '+boyut+'.'));
+  }).catch(function(){
+    aktarNot('');
+    if(hazir)aktarHata(T('PDF indirmesi başlatılamadı.','Couldn’t start the PDF download.'),T('Dosya hazırdı ama tarayıcı indirmeyi başlatmadı.','The file was ready, but your browser didn’t start the download.'),'indir_hata',pdfAktar,ctx.R.pdfB);
+    else aktarHata(T('PDF oluşturulamadı.','Couldn’t create the PDF.'),tk?T('Tarayıcı görseli PDF’e çeviremedi.','Your browser couldn’t turn the image into a PDF.'):T('Tarayıcı slaytları PDF’e çeviremedi.','Your browser couldn’t turn the slides into a PDF.'),'pdf_hata',pdfAktar,ctx.R.pdfB);
+  }).then(function(){mesgul(false)});
+}
 /* ---- görsel değiştir penceresi ----
    gkux10 (AK-A3-6, GR-A3b-1/2, DG-M1 KD kısmı): karuselde terim "slayt" (Video'da "sahne"; VID dalı, tekil() ile aynı kural).
    Tek kapatma: başlıkta yalnız ✕ "Kapat"; ayakta sağdaki düğme son slayta kadar "Sonraki", son slaytta "Bitti" (pencereyi kapatır)
@@ -484,6 +575,6 @@ function ara(sayfa){
     var m=stokHata(e);seciciDurum('hata',m);x.durum.textContent=m;
   });
 }
-return {degisAc:degisAc,degisKapat:degisKapat,degisYaz:degisYaz,degisZamanla:degisZamanla,secici:secici,videoAktar:videoAktar,pngAktar:pngAktar,hepsiAktar:hepsiAktar,sec:sec,odakla:odakla};
+return {degisAc:degisAc,degisKapat:degisKapat,degisYaz:degisYaz,degisZamanla:degisZamanla,secici:secici,videoAktar:videoAktar,pngAktar:pngAktar,hepsiAktar:hepsiAktar,pdfAktar:pdfAktar,pdfYap:pdfYap,jpegBilgi:jpegBilgi,sec:sec,odakla:odakla};
 }};
 })();

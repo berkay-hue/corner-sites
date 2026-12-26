@@ -424,6 +424,6 @@ test("6) satır içi stil / HTML dizesi yok; ?v artışı (studyo-kurgu f39, stu
   assert.doesNotMatch(yeni, /\.style\b|innerHTML|insertAdjacentHTML|setAttribute\('style'|<(p|div|span|a|b|strong|br)[\s>/]/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.match(h, /studyo-kurgu\.js\?v=f41"/, p); assert.match(h, /studyo-kabuk\.js\?v=f48"/, p); assert.match(h, /studyo-medya\.js\?v=ap19"/, p);
+    assert.match(h, /studyo-kurgu\.js\?v=f43"/, p); assert.match(h, /studyo-kabuk\.js\?v=f48"/, p); assert.match(h, /studyo-medya\.js\?v=ap19"/, p);
   }
 });

@@ -6,7 +6,9 @@
    Yüklenen logo / arka plan fotoğrafı yalnız tarayıcıda kalır (blob: URL), hiçbir yere gönderilmez.
    gkux16 (K1): Görsel'de istek length "1" ise (Biçim: Tek görsel; studyo-medya.js) st.tek: tek slayt düzenlenir. Slayt gezinmesi (‹ ›, sayaç,
    noktalar), film şeridi, Slayt ekle ve satırdaki taşı/sil gizli; terim sayısız "Slayt" (tekil), özet "Tek görsel", İndir ana tıkı tek PNG
-   (studyo-kurgu-ek.js), Medyayı değiştir penceresi tek slaytla (kurgu-degis.js). Hak ve plan metinleri aynen. */
+   (studyo-kurgu-ek.js), Medyayı değiştir penceresi tek slaytla (kurgu-degis.js). Hak ve plan metinleri aynen.
+   gkux17 (K2): karuselde İndir ana tıkı "Tümü (PDF)" (kurgu-degis.js pdfAktar, istemcide); bilgi satırı "tek PDF; ayrı PNG'ler yandaki menüde",
+   belge simgesi (IK.belge) menüdeki PDF seçeneği için. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
@@ -37,7 +39,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f8','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f10','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -168,7 +170,8 @@ var IK={
   ses:'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   sesKapali:'M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6',
   kutuphane:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
-  uyari:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01'
+  uyari:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01',
+  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'
 };
 
 function ikon(ad,cls){
@@ -722,7 +725,7 @@ function ozetYaz(){
   R.meta.textContent=birim(st.sahneler.length)+(VID?' · '+sn(st.toplam):'')+' · '+st.t.aspect+' · '+a[0]+'×'+a[1];
   if(!VID)indirYaz(st.sahneler.length);
   kaynakYaz();
-  if(R.aktarBilgi)R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video'):st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' PNG · dosyalar sırayla iner',a[0]+'×'+a[1]+' PNG · files download one by one');
+  if(R.aktarBilgi)R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video'):st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');
 }
 function guncelle(o){
   o=o||{};baslangiclar();senkron();

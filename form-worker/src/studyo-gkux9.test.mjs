@@ -1,8 +1,8 @@
 // node --test src/studyo-gkux9.test.mjs — 26.12 Görsel ve karusel gkux9 [ortak: studyo-kurgu.js + studyo-kurgu-ek.js + studyo-kurgu.css + studyo-kabuk.js:279]
 // Sonuç hiyerarşisi: önizlemenin altında tek birincil "İndir ▾" (AK-A3-1, AK-A5-1, GR-A5-1, GR-A3-2 birincil kısmı; YOL O4).
-// a) KE indirKur: bölünmüş düğme — ana parça btn-ana + data-birincil ("İndir" + "7 PNG"; ad "İndir, tüm slaytlar: 7 PNG"), ▾ çizgili kit açılırı
-//    (data-ck-acilir + -liste, değersiz; aria-controls panel), menüde "Bu slayt (PNG)". Ana tık hepsiAktar, öğe pngAktar + odak ▾'ya.
-//    Seçenekler tek listede (INDIR): ana = ilk, menü = geri kalanı → gkux17 "Tümü (PDF)"yı başa ekler; bu fazda PDF yok.
+// a) KE indirKur: bölünmüş düğme — ana parça btn-ana + data-birincil, ▾ çizgili kit açılırı (data-ck-acilir + -liste, değersiz; aria-controls panel).
+//    Seçenekler tek listede (INDIR): ana = ilk, menü = geri kalanı. gkux17 (K2) güncellemesi: ana "İndir" + "PDF" (ad "İndir, tüm slaytlar: PDF, 7 sayfa",
+//    pdfAktar), menüde "Tüm slaytlar (PNG)" (hepsiAktar) ve "Bu slayt (PNG)" (pngAktar); öğe seçilince odak ▾'ya. PDF ayrıntıları studyo-gkux17.
 // b) aktarKur: Görsel'de "Diğer indirmeler" kartı yok, durum bloğu (bilgi + ilerleme + hata) satırın altında; Görsel kaynakları kaynakKur'da.
 //    Video'da kart ve içeriği aynı ("Bu kareyi PNG indir"), "İndir (MP4)" satırın başında tek birincil.
 // c) mesgul: birincil aria-busy (panel.js birincili taşımaz, dolgu kalır), ▾ ve öğe pasif; Video'da kayıt desteklenmiyorsa busy yok.
@@ -79,47 +79,48 @@ function ortam({ vid = false, en = false, kit = true, vf = true, n = 7 } = {}) {
 }
 
 /* ---------- a) indirKur ---------- */
-test("a1) indirKur: bölünmüş düğme — ana parça tek birincil (btn-ana + data-birincil), ▾ çizgili kit açılırı, menüde 'Bu slayt (PNG)'", () => {
+test("a1) indirKur: bölünmüş düğme — ana parça tek birincil (btn-ana + data-birincil), ▾ çizgili kit açılırı, menüde 'Tüm slaytlar (PNG)' + 'Bu slayt (PNG)' (gkux17)", () => {
   const o = ortam(); const g = o.api.indirKur(); o.eylem.appendChild(g);
   assert.ok(g.sinifVar("ck-acilir") && g.sinifVar("kr-indir-g"));
   const [ana, ok, p] = g.cocuk;
   assert.ok(ana.sinifVar("btn-ana") && ana.sinifVar("kr-indir-ana")); assert.equal(ana.getAttribute("data-birincil"), "", "panel.js [data-birincil] → data-ck-birincil (tek amber)");
-  assert.equal(ana.cocuk[0].ad, "indir"); assert.equal(ana.textContent, "İndir7 PNG", "görünen: 'İndir' + rozet '7 PNG'");
-  assert.equal(ana.cocuk.length, 3); assert.equal(ana.cocuk[2].textContent, "7 PNG"); assert.ok(ana.cocuk[2].sinifVar("kr-indir-ek"));
-  assert.equal(ana.getAttribute("aria-label"), "İndir, tüm slaytlar: 7 PNG", "inceleme: ad tek metin (fazladan boşluk yok); görünen 'İndir' + '7 PNG' adın içinde (WCAG 2.5.3)");
+  assert.equal(ana.cocuk[0].ad, "indir"); assert.equal(ana.textContent, "İndirPDF", "görünen: 'İndir' + rozet 'PDF' (gkux17)");
+  assert.equal(ana.cocuk.length, 3); assert.equal(ana.cocuk[2].textContent, "PDF"); assert.ok(ana.cocuk[2].sinifVar("kr-indir-ek"));
+  assert.equal(ana.getAttribute("aria-label"), "İndir, tüm slaytlar: PDF, 7 sayfa", "inceleme: ad tek metin (fazladan boşluk yok); görünen 'İndir' + 'PDF' adın içinde (WCAG 2.5.3)");
   assert.equal(g.sinifVar("kr-indir-g--tek"), false);
   assert.ok(ok.sinifVar("btn-cizgi") && !ok.sinifVar("btn-ana"), "▾ çizgili (amber değil; panel.js .btn-ana yedeği de değil)");
   assert.equal(ok.getAttribute("data-ck-acilir"), "", "değersiz (kit bağlama işaretiyle çakışmasın)"); assert.equal(ok.getAttribute("data-ck-acilir-liste"), "");
   assert.equal(ok.getAttribute("aria-controls"), "kr-gorsel-indir-menu"); assert.equal(ok.getAttribute("aria-expanded"), "false"); assert.equal(ok.getAttribute("aria-label"), "Diğer indirme seçenekleri");
   assert.equal(ok.cocuk[0].ad, "asagi"); assert.equal(ok.hidden, false);
   assert.ok(p.sinifVar("ck-acilir__panel") && p.sinifVar("ck-acilir__panel--sol")); assert.equal(p.id, "kr-gorsel-indir-menu"); assert.equal(p.hidden, true);
-  const ogeler = p.querySelectorAll("ck-acilir__oge"); assert.equal(ogeler.length, 1);
-  assert.equal(ogeler[0].tagName, "BUTTON"); assert.equal(ogeler[0].type, "button"); assert.equal(ogeler[0].textContent, "Bu slayt (PNG)"); assert.equal(ogeler[0].cocuk[0].ad, "resim");
+  const ogeler = p.querySelectorAll("ck-acilir__oge"); assert.equal(ogeler.length, 2);
+  assert.deepEqual(ogeler.map((x) => x.textContent), ["Tüm slaytlar (PNG)", "Bu slayt (PNG)"]); assert.deepEqual(ogeler.map((x) => x.getAttribute("data-indir")), ["hepsi", "tek"]);
+  assert.equal(ogeler[1].tagName, "BUTTON"); assert.equal(ogeler[1].type, "button"); assert.equal(ogeler[1].cocuk[0].ad, "resim"); assert.equal(ogeler[0].cocuk[0].ad, "resim");
   assert.equal(ogeler[0].getAttribute("aria-haspopup"), null, "seçince kit paneli kapatır");
-  assert.equal(o.ctx.R.hepsiB, ana); assert.equal(o.ctx.R.pngB, ogeler[0]); assert.equal(o.ctx.R.indirOk, ok); assert.equal(o.ctx.R.indirG, g);
+  assert.equal(o.ctx.R.indirB, ana); assert.equal(o.ctx.R.pdfB, ana); assert.equal(o.ctx.R.hepsiB, ogeler[0]); assert.equal(o.ctx.R.pngB, ogeler[1]); assert.equal(o.ctx.R.indirOk, ok); assert.equal(o.ctx.R.indirG, g);
   const e = ortam({ en: true }); const ge = e.api.indirKur();
-  assert.equal(ge.cocuk[0].getAttribute("aria-label"), "Download, all slides: 7 PNG"); assert.equal(ge.cocuk[1].getAttribute("aria-label"), "More download options");
-  assert.equal(ge.querySelector("ck-acilir__oge").textContent, "This slide (PNG)");
+  assert.equal(ge.cocuk[0].getAttribute("aria-label"), "Download, all slides: PDF, 7 pages"); assert.equal(ge.cocuk[1].getAttribute("aria-label"), "More download options");
+  assert.deepEqual(ge.querySelectorAll("ck-acilir__oge").map((x) => x.textContent), ["All slides (PNG)", "This slide (PNG)"]);
 });
 
-test("a2) ana tık tüm slaytlar (hepsiAktar); menü öğesi odağı ▾'ya verir ve bu slaytı indirir (pngAktar); pasifken bir şey yapmaz", () => {
-  const o = ortam(); const g = o.api.indirKur(); o.eylem.appendChild(g); const [ana, ok, p] = g.cocuk; const oge = p.querySelector("ck-acilir__oge");
-  ana.click(); assert.deepEqual(o.K.aktar, ["hepsiAktar"]);
-  oge.focus(); oge.click(); assert.deepEqual(o.K.aktar, ["hepsiAktar", "pngAktar"]); assert.equal(o.doc.activeElement, ok, "odak gizlenen panelde kalmaz");
-  pasif(ana, true); pasif(oge, true); ana.click(); oge.click(); assert.equal(o.K.aktar.length, 2);
+test("a2) ana tık Tümü (PDF) (pdfAktar, gkux17); menü öğeleri odağı ▾'ya verir ve PNG'leri / bu slaytı indirir; pasifken bir şey yapmaz", () => {
+  const o = ortam(); const g = o.api.indirKur(); o.eylem.appendChild(g); const [ana, ok, p] = g.cocuk; const [hepsi, oge] = p.querySelectorAll("ck-acilir__oge");
+  ana.click(); assert.deepEqual(o.K.aktar, ["pdfAktar"]);
+  oge.focus(); oge.click(); assert.deepEqual(o.K.aktar, ["pdfAktar", "pngAktar"]); assert.equal(o.doc.activeElement, ok, "odak gizlenen panelde kalmaz");
+  hepsi.focus(); hepsi.click(); assert.deepEqual(o.K.aktar, ["pdfAktar", "pngAktar", "hepsiAktar"]); assert.equal(o.doc.activeElement, ok);
+  pasif(ana, true); pasif(oge, true); pasif(hepsi, true); ana.click(); oge.click(); hepsi.click(); assert.equal(o.K.aktar.length, 3);
 });
 
-test("a3) seçenekler tek listede: ana = ilk, menü = geri kalanı (gkux17 'Tümü (PDF)'yı başa ekler); bu fazda PDF yok; kit yoksa ▾ gizli", () => {
-  assert.ok(KE.includes(",tek=tekMi(),ana=tek?INDIR[1]:INDIR[0];") /* gkux16: tek görselde ana tık tek PNG */ && KE.includes("INDIR.slice(1).forEach(function(o){"));
-  assert.ok(/var INDIR=\[\n  \{id:'hepsi',fn:'hepsiAktar'/.test(KE) && KE.includes("{id:'tek',fn:'pngAktar'"));
-  const kod = KE.replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(!/PDF/.test(kod), "PDF seçeneği yok (K2 → gkux17)");
-  const o = ortam({ kit: false }); const g = o.api.indirKur(); assert.equal(g.cocuk[1].hidden, true); g.cocuk[0].click(); assert.deepEqual(o.K.aktar, ["hepsiAktar"]);
+test("a3) seçenekler tek listede: ana = ilk, menü = geri kalanı; gkux17 'Tümü (PDF)' başta; kit yoksa ▾ gizli", () => {
+  assert.ok(KE.includes(",tek=tekMi(),sc=secenekler(tek),ana=sc[0];") /* gkux16/17: tek görselde ana tık tek PNG */ && KE.includes("sc.slice(1).forEach(function(o){"));
+  assert.ok(/var INDIR=\[\n  \{id:'pdf',fn:'pdfAktar'/.test(KE) && KE.includes("{id:'hepsi',fn:'hepsiAktar'") && KE.includes("{id:'tek',fn:'pngAktar'"));
+  const o = ortam({ kit: false }); const g = o.api.indirKur(); assert.equal(g.cocuk[1].hidden, true); g.cocuk[0].click(); assert.deepEqual(o.K.aktar, ["pdfAktar"]);
   assert.ok(g.sinifVar("kr-indir-g--tek"), "inceleme: ▾ gizliyken ana parça tek düğme gibi yuvarlak köşeli");
 });
 
-test("a4) indirYaz: ana parçadaki sayı slayt sayısını izler; ozetYaz çağırır (eski 'Tüm slaytları indir (7)' metni yok)", () => {
-  const o = ortam(); o.api.indirKur(); o.api.indirYaz(5); assert.equal(o.ctx.R.indirEk.textContent, "5 PNG");
-  assert.equal(o.ctx.R.hepsiB.getAttribute("aria-label"), "İndir, tüm slaytlar: 5 PNG", "erişilebilir ad sayıyla birlikte tazelenir");
+test("a4) indirYaz: ana parçanın adı sayfa sayısını izler (rozet 'PDF'); ozetYaz çağırır (eski 'Tüm slaytları indir (7)' metni yok)", () => {
+  const o = ortam(); o.api.indirKur(); o.api.indirYaz(5); assert.equal(o.ctx.R.indirEk.textContent, "PDF");
+  assert.equal(o.ctx.R.indirB.getAttribute("aria-label"), "İndir, tüm slaytlar: PDF, 5 sayfa", "erişilebilir ad sayıyla birlikte tazelenir");
   assert.ok(KU.includes("if(!VID)indirYaz(st.sahneler.length);")); assert.ok(!KU.includes("Tüm slaytları indir") && !KE.includes("Tüm slaytları indir"));
 });
 
@@ -130,7 +131,7 @@ test("b1) aktarKur (Görsel): kart ve başlık yok; durum bloğu = bilgi + ilerl
   assert.equal(k.querySelector("kr-aktar-h"), null, "'Diğer indirmeler' başlığı yok"); assert.equal(k.querySelector("kr-aktar-d"), null); assert.equal(k.querySelector("kr-kaynak"), null);
   assert.ok(!k.textContent.includes("Diğer indirmeler"));
   const bilgi = k.querySelector("kr-aktar-bilgi"); assert.equal(bilgi.id, "kr-gorsel-aktar-bilgi"); assert.ok(bilgi.sinifVar("ipucu"));
-  assert.equal(o.ctx.R.hepsiB.getAttribute("aria-describedby"), "kr-gorsel-aktar-bilgi");
+  assert.equal(o.ctx.R.indirB.getAttribute("aria-describedby"), "kr-gorsel-aktar-bilgi");
   assert.ok(k.querySelector("kr-aktar-not") && k.querySelector("kr-aktar-hata")); assert.equal(k.querySelector("kr-kayit"), null);
   assert.equal(o.eylem.cocuk.length, 1, "Görsel'de aktarKur satıra düğme eklemez");
 });
@@ -173,8 +174,10 @@ test("d1) aktarHata: iş düğmesi menü öğesiyse Yeniden dene odağı ▾'ya 
   assert.equal(k.querySelector("ck-durum__kod").textContent, "Kod: png_fail"); assert.deepEqual(o.K.durum, ["1. slaytın PNG’si oluşturulamadı. Tarayıcı slaytı dosyaya çeviremedi."]);
   const yd = k.querySelector("kr-aktar-yeniden"); yd.focus(); yd.click();
   assert.equal(n, 1); assert.equal(o.doc.activeElement, o.ctx.R.indirOk, "gizli menü öğesi yerine ▾");
+  o.api.aktarHata("PDF oluşturulamadı.", "", "pdf_hata", () => n++, o.ctx.R.pdfB); k.querySelector("kr-aktar-yeniden").click();
+  assert.equal(o.doc.activeElement, o.ctx.R.indirB, "gkux17: ana parça (PDF) aynen"); assert.equal(n, 2);
   o.api.aktarHata("PNG dosyaları oluşturulamadı.", "", "png_hata", () => n++, o.ctx.R.hepsiB); k.querySelector("kr-aktar-yeniden").click();
-  assert.equal(o.doc.activeElement, o.ctx.R.hepsiB); assert.equal(n, 2);
+  assert.equal(o.doc.activeElement, o.ctx.R.indirOk, "gkux17: Tüm slaytlar (PNG) menüde → ▾"); assert.equal(n, 3);
   /* ▾ gizliyse (kit yok) öğe aynen kalır */
   const z = ortam({ kit: false }); const gz = z.api.indirKur(); z.eylem.appendChild(gz); z.doc.body.appendChild(z.api.aktarKur());
   z.api.aktarHata("x", "", "png_fail", () => {}, z.ctx.R.pngB); z.doc.body.querySelector("kr-aktar-yeniden").click(); assert.equal(z.doc.activeElement, z.ctx.R.pngB);
@@ -262,9 +265,9 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f41"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f13"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f15"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f43"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f15"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f17"], p);
   }
   let n = 0;
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f48", yol); n++; } } } };

@@ -353,7 +353,9 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-l{font:var(--f-ipucu)
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec{min-height:var(--dokunma)}
 /* gkux9 (O4): birincil İndir satırın başında. Görsel: bölünmüş düğme — ana parça dolgulu (panel.css [data-ck-birincil]), ▾ çizgili ve bitişik;
    menü kit .ck-acilir__panel. 390'da İndir kendi satırında, Yayınla / Paylaş ile Medyayı değiştir yan yana; Oran etiketi seçimin solunda */
-body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g{display:flex;flex:1 1 var(--s-px200);min-width:0;isolation:isolate}
+/* gkux17: menü iki öğeyle (Tüm slaytlar PNG + Bu slayt PNG) ≥861'de film şeridine iner; şeridin position:relative kareleri sonra boyandığı için
+   paneli örtüyordu → grup kendi katmanında (kit --ck-z-ic, yapışkan brif çubuğunun --ck-z-bar'ının altında kalır) */
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g{display:flex;flex:1 1 var(--s-px200);min-width:0;isolation:isolate;z-index:var(--ck-z-ic)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ana{flex:1 1 auto;min-width:0;min-height:var(--dokunma)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g:not(.kr-indir-g--tek)>.kr-indir-ana{border-start-end-radius:0;border-end-end-radius:0}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ek{margin-inline-start:var(--s1);padding:var(--s0) var(--s-px5);border:1px solid currentColor;border-radius:var(--ck-r-full);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);font-variant-numeric:tabular-nums}

@@ -225,22 +225,21 @@ test("e2) KU: tek görselde gezinme (‹ › sayaç noktalar), şerit, Slayt ekl
   assert.ok(KU.includes("st.tek?a[0]+'×'+a[1]+' PNG':"));
   assert.ok(KU.includes("if(st.tek)kr.setAttribute('data-tek','');"));
   assert.ok(KU.includes("tekMi:tekMi,"), "ctx'e açık (KE, KD)");
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f8',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f10',"));
 });
 
 /* ---------- KE: İndir tek PNG ---------- */
-test("f1) KE: tek görselde ana İndir pngAktar, ▾ gizli; etiket 'İndir · PNG' (TR + EN); karuselde eski metin", () => {
-  assert.ok(KE.includes("tek=tekMi(),ana=tek?INDIR[1]:INDIR[0]"));
-  assert.ok(KE.includes("if(tek){ok.hidden=true;g.classList.add('kr-indir-g--tek');R.pngB=b}"));
-  assert.ok(KE.includes("b.appendChild(ikon(INDIR[0].ikon))"), "indirme simgesi aynı");
-  for (const [en, tek, yazi, aria] of [[false, true, "PNG", "İndir, PNG"], [true, true, "PNG", "Download, PNG"], [false, false, "7 PNG", "İndir, tüm slaytlar: 7 PNG"]]) {
-    const R = { indirEk: { textContent: "" }, hepsiB: { a: {}, setAttribute(k, v) { this.a[k] = v; } } };
-    const ctx = { T: (a, b) => (en ? b : a), ctx: { R, tekMi: () => tek }, INDIR: [{ ek: en ? "all slides" : "tüm slaytlar", kisa: (n) => n + " PNG" }] };
+test("f1) KE: tek görselde ana İndir pngAktar (gkux17: ▾ menüsünde ikincil 'PDF'); etiket 'İndir · PNG' (TR + EN); karuselde 'İndir · PDF'", () => {
+  assert.ok(KE.includes("function secenekler(tek){return tek?[INDIR[2],INDIR[0]]:INDIR}"));
+  assert.ok(KE.includes("tek=tekMi(),sc=secenekler(tek),ana=sc[0];"));
+  assert.ok(KE.includes("b.appendChild(ikon('indir'))"), "indirme simgesi aynı");
+  for (const [en, tek, yazi, aria] of [[false, true, "PNG", "İndir, PNG"], [true, true, "PNG", "Download, PNG"], [false, false, "PDF", "İndir, tüm slaytlar: PDF, 7 sayfa"], [true, false, "PDF", "Download, all slides: PDF, 7 pages"]]) {
+    const R = { indirEk: { textContent: "" }, indirB: { a: {}, setAttribute(k, v) { this.a[k] = v; } } };
+    const ctx = { T: (a, b) => (en ? b : a), ctx: { R, tekMi: () => tek } };
     vm.createContext(ctx);
-    vm.runInContext(kes(KE, "function tekMi(") + kes(KE, "function indirYaz(") + "\nthis.f={indirYaz:indirYaz};", ctx);
+    vm.runInContext(kes(KE, "var INDIR=[") + kes(KE, "function tekMi(") + kes(KE, "function indirYaz(") + "\nthis.f={indirYaz:indirYaz};", ctx);
     ctx.f.indirYaz(7);
-    assert.equal(R.indirEk.textContent, yazi); if (tek) assert.equal(R.hepsiB.a["aria-label"], aria);
-    else assert.equal(R.hepsiB.a["aria-label"], aria);
+    assert.equal(R.indirEk.textContent, yazi); assert.equal(R.indirB.a["aria-label"], aria);
   }
 });
 
@@ -270,8 +269,8 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f48", "f46", "f47"], "studyo-medya.js": ["ap19", "ap17", "ap18"], "studyo-kurgu.js": ["f41", "f39", "f40"], "studyo-kurgu-ek.js": ["f13", "f11", "f12"],
-    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f15", "f13", "f14"] };
+  const V = { "studyo-kabuk.js": ["f48", "f46", "f47"], "studyo-medya.js": ["ap19", "ap17", "ap18"], "studyo-kurgu.js": ["f43", "f42", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f11", "f12", "f13"],
+    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

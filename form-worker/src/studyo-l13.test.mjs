@@ -394,7 +394,7 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
     for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f48", p);
-    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f41", p);
+    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f43", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }
   assert.deepEqual(say, { kabuk: 20, kurgu: 4 });
