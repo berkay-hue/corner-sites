@@ -773,7 +773,7 @@ function kartKur(pn){
         if(!(y2.data&&y2.data.ok))return sonuc(y2,'gonder');
         return api('POST','/publish/jobs/'+id+'/approve',{run_at:o.runAt}).then(function(y3){
           if(!(y3.data&&y3.data.ok))return sonuc(y3,'onay');
-          return {p:p,ok:true,tek:tek};
+          return {p:p,ok:true};
         });
       });
     });
@@ -781,13 +781,14 @@ function kartKur(pn){
   function sonucYaz(sonuclar,o){
     var iyi=sonuclar.filter(function(x){return x.ok}),kotu=sonuclar.filter(function(x){return !x.ok}),parca=[];
     var adlar=function(l){return l.map(function(x){return x.p.ad}).join(', ')};
-    /* gkux8: karusel öğesiz gitti (taslak yolunda görsel yüklenmez) → kuyrukta tek gönderi var; söz eylemle aynı olsun */
-    var tekNot=iyi.some(function(x){return x.tek})?(o.taslak?T('Karusel yerine tek gönderi taslağı açıldı.','A single-post draft was opened instead of a carousel.')
-      :T('Karusel yerine tek gönderi planlandı.','A single post was scheduled instead of a carousel.'))+' ':'';
+    /* gkux8: karusel öğesiz gitti (taslak yolunda görsel yüklenmez) → kuyrukta tek gönderi var; söz eylemle aynı olsun.
+       Not satırın başında: sürpriz olan bilgi uzun yedek metninde gömülmesin, "(Instagram Karusel)" adının ardına düşmesin.
+       Yükleme yolunda karusel en az 2 öğeyle gider (ig_items denetimi + tüm slaytlar yüklenir), not gerekmez. */
+    var tekNot=o.taslak&&iyi.some(function(x){return x.tek})?T('Karusel yerine tek gönderi taslağı açıldı.','A single-post draft was opened instead of a carousel.')+' ':'';
     if(o.taslak){
-      if(iyi.length){parca.push(YEDEK+' ('+adlar(iyi)+') '+tekNot);parca.push(kuyrukBag())}
+      if(iyi.length){parca.push(tekNot+YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
       else parca.push(GORSEL?T('Görseller indirildi; taslak eklenemedi.','The images were downloaded; the draft could not be added.'):T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
-    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+(GENEL?T(' (Türkiye saati)',' (Türkiye time)'):'')+' ('+adlar(iyi)+') '+tekNot+'· ');parca.push(kuyrukBag())}
+    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+(GENEL?T(' (Türkiye saati)',' (Türkiye time)'):'')+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
     if(kotu.length){
       var ul=el('ul','kr-yy-liste');
       kotu.forEach(function(x){

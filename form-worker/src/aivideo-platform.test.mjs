@@ -199,7 +199,7 @@ test("güvenli alan: platform çözünürlüğüne göre ölçeklenir; altyazı 
 test("paylaş kartı: tablo istemci kopyası kart betiğinden hemen önce (6 sayfa), sınır/uyarı/AI hatırlatması bağlı", () => {
   for (const f of ["gorsel.html", "video.html", "ai-video.html", "en/ai-video.html", "en/video.html", "en/visual.html"]) {
     const h = oku(f);
-    assert.ok(h.includes('<script src="/assets/aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f15" defer></script>'), f);
+    assert.ok(h.includes('<script src="/assets/aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f16" defer></script>'), f);
     assert.equal((h.match(/aivideo-platform\.js/g) || []).length, 1, f);
   }
   const Y = oku("assets/studyo-kurgu-yayin.js");
