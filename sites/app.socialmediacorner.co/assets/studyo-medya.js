@@ -148,14 +148,34 @@ function sahneMetni(t){return t.scenes.map(function(s,i){return (i+1)+'. '+s.tex
    + ilk "\n\n" + açıklama; satırdaki ilk " — " metni alt satırdan ayırır. Gövdede süre yok: Video'da seçilen süre
    (meta.length 15/30/60) sahnelere bölünür. Sahnesiz gövde null (kabuk "açılamadı" der). Medya kabukta meta.media ile sonVer'e gider. */
 function taslakMeta(x){var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}return m&&typeof m==='object'&&!Array.isArray(m)?m:{}}
+/* kvux8 (DG-D1): Geçmiş kopyası küçültülürken (studyo-kurgu.js medyaAl) düşen alt satırlar ve sondaki sahneler yalnız kayıttaki işaret
+   (media.kesik) varken gövdeden tamamlanır: kesik.sub = alt satırı küçültmeyle boşalan sahne numaraları (1'den), kesik.sahne = kurgudaki sahne
+   sayısı. Kurgu sahne ekleyip sildiyse gövdeyle sondan hizalanır (düşen sahneler hep sondakiler). İşaretsiz kayıtta ya da listede olmayan boş
+   alt satırda hiçbir şey gelmez: kullanıcının bilerek boşalttığı alt satır boş kalır. Aynı kural studyo-kurgu.js sonVer'de (kaynak taslak). */
+function kesikTamamla(sc,kay,ks){
+  if(!ks||typeof ks!=='object'||Array.isArray(ks)||!Array.isArray(kay)||!kay.length)return false;
+  var n=Number(ks.sahne),n0=Number.isInteger(n)&&n>sc.length&&n<=30?n:sc.length,fark=kay.length-n0,deg=false,i,k;
+  (Array.isArray(ks.sub)?ks.sub:[]).forEach(function(no){var j=no-1,y=kay[j+fark];
+    if(Number.isInteger(no)&&j>=0&&j<sc.length&&y&&typeof y==='object'&&!sc[j].sub&&y.sub){sc[j].sub=String(y.sub);deg=true}});
+  for(i=sc.length;i<n0;i++){k=kay[i+fark];if(!k||!(k.text||k.sub))break;sc.push({text:String(k.text||''),sub:String(k.sub||''),secs:Math.max(0,Number(k.secs)||0)});deg=true}
+  return deg}
+/* gövdeden gelen sahnenin süresi yok: seçilen sürenin (15/30/60) kalanı yarım saniyelik adımlarla onlara bölünür (artan adım baştakilere,
+   toplam tam seçilen süre); kalan yetmezse ya da süre bilinmiyorsa kayıttaki sahnelerin ortalaması. Hiç süre yoksa aşağıdaki eşit bölme (eski yol). */
+function sureDoldur(sc,len){var z=sc.filter(function(s){return !(s.secs>0)});if(!z.length||z.length===sc.length)return;
+  var top=sc.reduce(function(a,s){return a+(s.secs>0?s.secs:0)},0),kal=len===15||len===30||len===60?len-top:0,ad,taban,art;
+  if(kal>=z.length*0.5){ad=Math.round(kal*2);taban=Math.floor(ad/z.length);art=ad-taban*z.length;z.forEach(function(s,j){s.secs=(taban+(j<art?1:0))/2});return}
+  var bir=Math.max(0.5,Math.round(top/(sc.length-z.length)*2)/2);z.forEach(function(s){s.secs=bir})}
 function taslakCevir(x){
   if(!x||x.platform!=='video'||typeof x.body!=='string')return null;
   var m=taslakMeta(x),kd=typeof m.kind==='string'?m.kind:'';
   if(kd!==KIND&&!(KIND==='video'&&!kd))return null;
   var md=m.media&&typeof m.media==='object'&&!Array.isArray(m.media)?m.media:null,b=x.body.replace(/\r\n?/g,'\n'),i=b.indexOf('\n\n');
   var bas=i>=0?b.slice(0,i):b,cap=i>=0?b.slice(i+2).trim():'',sc;
-  if(md&&Array.isArray(md.scenes)&&md.scenes.length)sc=md.scenes.map(function(s){s=s&&typeof s==='object'?s:{};return {text:String(s.text||''),sub:String(s.sub||''),secs:Number(s.secs)||0}});
-  else sc=bas.split('\n').map(function(l){var j=l.indexOf(' — ');return j>=0?{text:l.slice(0,j),sub:l.slice(j+3),secs:0}:{text:l,sub:'',secs:0}});
+  var gv=bas.split('\n').map(function(l){var j=l.indexOf(' — ');return j>=0?{text:l.slice(0,j),sub:l.slice(j+3),secs:0}:{text:l,sub:'',secs:0}});
+  if(md&&Array.isArray(md.scenes)&&md.scenes.length){
+    sc=md.scenes.map(function(s){s=s&&typeof s==='object'?s:{};return {text:String(s.text||''),sub:String(s.sub||''),secs:Number(s.secs)||0}});
+    if(kesikTamamla(sc,gv,md.kesik))sureDoldur(sc,Number(m.length))}
+  else sc=gv;
   var t=temizle({angle:KIND,title:'',caption:cap||(md&&typeof md.caption==='string'?md.caption:''),scenes:sc});
   if(!t.scenes.length)return null;
   var len=Number(m.length);

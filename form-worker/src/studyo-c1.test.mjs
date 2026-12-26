@@ -71,7 +71,8 @@ test('C1 inceleme: kurgu değişince studyo-son kaydı da güncellenir, sahne at
   assert.match(KURGU, /S\.medyaKaydet\(id,m\);sonMedyaYaz\(id,m\)/);
   assert.match(KURGU, /function sonMedyaYaz\(id,m\)\{\s*if\(typeof S\.sonGuncelle==='function'\)/);
   // küçültmede her sahne atımından sonra kullanılmayan foto düşer (gereğinden çok sahne atılmaz)
-  assert.match(KURGU, /while\(sah\.length>1&&boyutB\(m\)>MB_HEDEF\)\{sah\.pop\(\);fotoSuz\(\)\}/);
+  // kvux8: sahne atımı kayda işaret yazar (m.kesik.sahne), fotoSuz her atımdan sonra yine çalışır
+  assert.match(KURGU, /while\(sah\.length>1&&boyutB\(m\)>MB_HEDEF\)\{sah\.pop\(\);m\.kesik=m\.kesik\|\|\{\};m\.kesik\.sahne=n0;[\s\S]{0,260}?fotoSuz\(\)\}/);
   // __proto__ / toString gibi oran adları kabul edilmez
   assert.match(KURGU, /Object\.prototype\.hasOwnProperty\.call\(M\.aspects,tr\.aspect\)/);
   // kayıtlı medyadaki şablon varsayılan paleti "seçildi" sayılmaz

@@ -619,11 +619,25 @@ function silinmeAn(ts,simdi){var an=Number(ts)+SON_GUN;if(!isFinite(an)||an<=(si
 function kayitBekleniyor(r){return !!(r&&Array.isArray(r.drafts)&&r.drafts.length&&!ORNEK_KIP&&$('#kayit-not')&&oturumJeton())}
 /* inceleme: üç taslaklı sayfalarda (LinkedIn, IG, Reels) çoğul; medya 401 = oturum kapanmış (giriş bağlantısı), 404 = taslak Geçmiş'te yok */
 function kayitHataMetin(h){var y=sonAcik();
+  if(h.tur==='kesik')return kesikMetin(h);
   if(h.tur==='medya')return h.oturum?T('Oturumun kapanmış; son düzenlemeni Geçmiş’e kaydetmek için yeniden giriş yap. Şimdilik bu tarayıcıda duruyor.','Your session has ended; sign in again to save your latest edit to History. For now it’s kept in this browser.')
     :h.kod==='404'?T('Bu taslak artık Geçmiş’te yok, saklama süresi dolmuş olabilir. Son düzenlemen bu tarayıcıda duruyor.','This draft is no longer in History; its storage time may have ended. Your latest edit is kept in this browser.')
     :T('Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','Your latest edit couldn’t be saved to History; it’s kept in this browser.');
   if(h.n>1)return y?T('Bu taslaklar Geçmiş’e kaydedilemedi; bu tarayıcıda duruyorlar.','These drafts couldn’t be saved to History; they’re kept in this browser.'):T('Bu taslaklar Geçmiş’e kaydedilemedi.','These drafts couldn’t be saved to History.');
   return y?T('Bu taslak Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','This draft couldn’t be saved to History; it’s kept in this browser.'):T('Bu taslak Geçmiş’e kaydedilemedi.','This draft couldn’t be saved to History.')}
+/* kvux8 (DG-D1): Geçmiş'e giden kopya sınırı (sunucu 8 KB, istemci studyo-kurgu.js MB_HEDEF) yüzünden alt satır ya da sondaki sahne düştüyse
+   (m.kesik) kayıt satırı bunu söyler: kayıt başarılı, ama Geçmiş kopyası eksik. Görsel'de "slayt", Video'da "sahne". TR sayı eki okunuştan
+   (13’ü, 12’si, 6’sı, 10’u, 20’si). Açıklama kısalması burada değil, açıklama alanının altında (studyo-kurgu.js ackSinir, gkux15). */
+var SAYI_EK=['','i','si','ü','ü','i','sı','si','i','u'],SAYI_EK_ON=['ı','u','si','u','ı','si','ı','i','i','ı'];
+function sayiEk(n){n=Math.abs(Math.floor(n));return n%10?SAYI_EK[n%10]:SAYI_EK_ON[Math.floor(n/10)%10]}
+function kesikMetin(h){var gs=!!(cfg&&cfg.kind==='carousel');
+  if(h.n0>h.n1)return T('Geçmiş kopyasına '+h.n0+(gs?' slayttan ':' sahneden ')+h.n1+'’'+sayiEk(h.n1)+' sığdı; tamamı bu tarayıcıda duruyor.',
+    h.n1+' of '+h.n0+(gs?' slides':' scenes')+' fit in the History copy; the full version is kept in this browser.');
+  return T('Geçmiş kopyasına '+h.sub+(gs?' slaytın':' sahnenin')+' alt satırı sığmadı; tamamı bu tarayıcıda duruyor.',
+    (h.sub===1?'The sub line of 1 '+(gs?'slide':'scene'):'The sub lines of '+h.sub+(gs?' slides':' scenes'))+' didn’t fit in the History copy; the full version is kept in this browser.')}
+function kesikOzet(m){var k=m&&m.kesik;if(!k||typeof k!=='object'||Array.isArray(k)||!Array.isArray(m.scenes)||!m.scenes.length)return null;
+  var n1=m.scenes.length,n0=Number(k.sahne),s=Array.isArray(k.sub)?k.sub.length:0;n0=Number.isInteger(n0)&&n0>n1?n0:n1;
+  return n0>n1||s>0?{n0:n0,n1:n1,sub:s}:null}
 function kayitHataEk(){var h=D.kayitHata;return h&&h.tur==='kayit'?' '+kayitHataMetin(h):''}
 function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),sm=$('#son-not-m'),kh=$('#kayit-hata');
   if(!h){if(kh&&kh.parentNode)kh.parentNode.removeChild(kh);if(kb)kb.hidden=false;if(sm)sm.hidden=false;
@@ -637,7 +651,7 @@ function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),s
   if(h.tekrar){var b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';b.id='kayit-tekrar';
     if(h.bekle){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}b.addEventListener('click',kayitTekrar);e.appendChild(b)}
   if(h.tur==='medya'&&h.oturum){var g=el('a',null,T('Giriş yap','Sign in'));g.href=hesapYol(false);e.appendChild(g)}
-  else if(h.tur==='medya'&&h.kod!=='404'){var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';e.appendChild(a)}
+  else if((h.tur==='medya'&&h.kod!=='404')||h.tur==='kesik'){var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';e.appendChild(a)}
   if(e.firstChild)kh.appendChild(e);
   if(kb)kb.hidden=true;if(sm)sm.hidden=true;
   p.className=/(^| )not( |$)/.test(satirSinif)?satirSinif+' not-uyari':'son-not ck-uyari ck-uyari--uyari'}
@@ -647,10 +661,20 @@ function medyaHata(id,no,kalici,kod,tekrar,m){if(kalici||medyaS[id]!==no||!D.kay
   var o=D.kayitHata,once=!!(o&&o.tur==='medya'&&o.id===id),bek=once&&o.bekle;
   var oturum=kod==='401';if(oturum)oturumSina();
   D.kayitHata={tur:'medya',id:id,kod:kod,tekrar:!!tekrar,oturum:oturum,m:m};koruK($('#son-not'),kayitHataYaz);if(!once||bek)durum(kayitHataMetin(D.kayitHata))}
-function medyaTamam(id,no){var o=D.kayitHata;if(medyaS[id]!==no||!o||o.tur!=='medya'||o.id!==id)return;
-  var kh=$('#kayit-hata'),ic=!!(kh&&kh.contains(d.activeElement));D.kayitHata=null;kayitHataYaz();
-  if(ic){var a=$('#kayit-bilgi a'),O=window.ckOdak;if(O&&O.odakVer)O.odakVer([a,$('#sonuc-baslik')]);else if(a)a.focus()}
-  durum(T('Geçmiş’e kaydedildi.','Saved to History.'))}
+/* kvux8: kayıt geçti ama kopya küçültmede eksildiyse (kesikOzet) satır uyarıya döner; metin değişmedikçe yeniden çizilmez ve duyurulmaz.
+   Sonraki tam sığan kayıt satırı sessizce geri getirir (yalnız önceki medya hatası "Geçmiş’e kaydedildi." diye duyurulur). Odak uyarının
+   içindeyse (Tekrar dene, Geçmişi aç) yeni satırın bağlantısına, yoksa sonuç başlığına geçer. */
+function medyaTamam(id,no,m){var o=D.kayitHata;if(medyaS[id]!==no)return;
+  var ks=kesikOzet(m),kh=$('#kayit-hata'),ic=!!(kh&&kh.contains(d.activeElement)),O=window.ckOdak,a;
+  if(ks&&D.kayitIds&&D.kayitIds.indexOf(id)>=0){var h={tur:'kesik',id:id,n0:ks.n0,n1:ks.n1,sub:ks.sub};
+    if(o&&o.tur==='kesik'&&o.id===id&&kesikMetin(o)===kesikMetin(h))return;
+    D.kayitHata=h;koruK($('#son-not'),kayitHataYaz);
+    if(ic){a=$('#kayit-hata a');if(O&&O.odakVer)O.odakVer([a,$('#sonuc-baslik')]);else if(a)a.focus()}
+    durum(kesikMetin(h));return}
+  if(!o||(o.tur!=='medya'&&o.tur!=='kesik')||o.id!==id)return;
+  D.kayitHata=null;kayitHataYaz();
+  if(ic){a=$('#kayit-bilgi a');if(O&&O.odakVer)O.odakVer([a,$('#sonuc-baslik')]);else if(a)a.focus()}
+  if(o.tur==='medya')durum(T('Geçmiş’e kaydedildi.','Saved to History.'))}
 function kayitTekrar(){var h=D.kayitHata;if(!h||h.tur!=='medya'||!h.tekrar||h.bekle)return;
   /* düğme yeniden çizilmez (odak üstünde kalır): yalnız meşgul işaretlenir; sonuç medyaTamam / medyaHata'dan */
   if(!hasOwn(medyaB,h.id))medyaB[h.id]=h.m===undefined?null:h.m;h.bekle=true;var b=$('#kayit-tekrar');if(b){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}medyaGonder(h.id,false)}
@@ -1252,7 +1276,7 @@ function medyaGonder(id,kalici){clearTimeout(medyaT[id]);delete medyaT[id];if(!h
   var tk=oturumJeton();if(!tk||!window.fetch||!API)return;var no=medyaS[id]=(medyaS[id]||0)+1;
   try{fetch(API+'/app/drafts/'+id+'/media',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({media:m}),credentials:'omit',cache:'no-store',keepalive:!!kalici})
     .then(function(r){if(!r.ok){medyaHata(id,no,kalici,String(r.status),/^(5\d\d|408|429)$/.test(String(r.status)),m);return}
-      return r.json().then(function(j){if(j&&j.ok!==false){if(medyaS[id]===no&&!hasOwn(medyaB,id))medyaYerelYaz(id,null);medyaTamam(id,no)}else medyaHata(id,no,kalici,'format',false,m)},function(){medyaHata(id,no,kalici,'format',false,m)})},
+      return r.json().then(function(j){if(j&&j.ok!==false){if(medyaS[id]===no&&!hasOwn(medyaB,id))medyaYerelYaz(id,null);medyaTamam(id,no,m)}else medyaHata(id,no,kalici,'format',false,m)},function(){medyaHata(id,no,kalici,'format',false,m)})},
       function(){medyaHata(id,no,kalici,'network',true,m)})}catch(e){}}
 function medyaHepsi(){Object.keys(medyaT).forEach(function(id){medyaGonder(id,true)})}
 /* kvux6: kurgunun 'kayit' (video kaydı) ve 'ses' (seslendirme) işaretleri brif kilidini de değiştirir (brifYaz); kilit kalkınca formda
