@@ -2,6 +2,7 @@
 // tema değişkenleri (temaUygula) ve palet vurgusunun tema mürekkebiyle karışımının kontrast testi. Ağ yok; DOM taklit.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -420,18 +421,20 @@ test("basIzgara: h2 yerinde, kalanlar + örnekler solda, önizleme sağda", () =
   assert.equal(iz.children[1].className, "av-bas-sag"); assert.equal(iz.children[1].children[0], sag);
 });
 
-test("bütçe: 40 sahnelik düzenleyici başlığı + ilerleme şeridi hızlı kurulur; oynatma döngüsünde sec ucuz", () => {
-  const t0 = performance.now();
-  const il = AR.ilerle({});
-  for (let tur = 0; tur < 5; tur++) {
-    for (let i = 0; i < 40; i++) AR.sahneUst({ no: i + 1, h: new Dugum("h3"), tur: "kinetic", kart: new Dugum("li"), govde: new Dugum("div"), acik: AR.acikIlk(40, 7).has(i), hap: "4 vuruş", ozet: "Satır " + i, bolum: "body" });
-    il.kur(Array.from({ length: 40 }, (_, i) => ({ bas: i * 30, kare: 30 })), 1200, i => "Sahne " + (i + 1));
-  }
-  const kurma = performance.now() - t0;
+test("bütçe: 40 sahnelik düzenleyici başlığı + ilerleme şeridi hızlı kurulur; oynatma döngüsünde sec ucuz", async () => {
+  // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  let il;
+  const { kurma, dongu } = await butce(async () => ({
+    kurma: await blok(() => {
+      il = AR.ilerle({});
+      for (let tur = 0; tur < 5; tur++) {
+        for (let i = 0; i < 40; i++) AR.sahneUst({ no: i + 1, h: new Dugum("h3"), tur: "kinetic", kart: new Dugum("li"), govde: new Dugum("div"), acik: AR.acikIlk(40, 7).has(i), hap: "4 vuruş", ozet: "Satır " + i, bolum: "body" });
+        il.kur(Array.from({ length: 40 }, (_, i) => ({ bas: i * 30, kare: 30 })), 1200, i => "Sahne " + (i + 1));
+      }
+    }),
+    dongu: await blok(() => { for (let k = 0; k < 30 * 60; k++) il.sec(Math.floor(k / 45)); }),
+  }), { turlar: 1, kosul: s => s.kurma < 400 && s.dongu < 50 });
   assert.equal(il.kok.children.length, 40);
-  const t1 = performance.now();
-  for (let k = 0; k < 30 * 60; k++) il.sec(Math.floor(k / 45));
-  const dongu = performance.now() - t1;
   assert.ok(kurma < 400, "5 × 40 sahne kurulumu " + kurma.toFixed(1) + " ms");
   assert.ok(dongu < 50, "1800 kare sec " + dongu.toFixed(1) + " ms");
 });

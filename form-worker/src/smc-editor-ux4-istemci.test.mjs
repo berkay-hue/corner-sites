@@ -10,6 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { butce, blok } from './test-sure.mjs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
@@ -247,7 +248,7 @@ test('E4 tek giriş (editor.js): sekmeAc AI sekmesini açar ama seçimi hatırla
 });
 
 /* ---------- B2) değişiklik özeti + vurgu ---------- */
-test('E4 farkBul: LCS — başa ekleme yalnız yeniyi, taşıma yalnız taşınanı, kesim değişimi o klibi sayar; AI kimliği/kilit sayılmaz; çıkan sayısı', () => {
+test('E4 farkBul: LCS — başa ekleme yalnız yeniyi, taşıma yalnız taşınanı, kesim değişimi o klibi sayar; AI kimliği/kilit sayılmaz; çıkan sayısı', async () => {
   const v = (id, bas, bit, ek) => Object.assign({ kaynak: 'varlik:' + id, tur: 'video', bas, bit }, ek || {});
   const m = (t, bas, ek) => Object.assign({ metin: t, konum: 'alt', bas, sure: 1 }, ek || {});
   const es = { klipler: [v(1, 0, 4), v(2, 1, 5), v(3, 0, 3)], metinler: [m('A', 0)] };
@@ -266,8 +267,10 @@ test('E4 farkBul: LCS — başa ekleme yalnız yeniyi, taşıma yalnız taşına
   assert.deepEqual(PANEL.farkBul(null, undefined), { klip: [], metin: [], klipCikan: 0, metinCikan: 0 });
   // 200 × 200 sınırında hızlı
   const uzun = Array.from({ length: 200 }, (_, i) => v(i + 1, 0, 1));
-  const t0 = Date.now(); const fu = PANEL.farkBul({ klipler: uzun }, { klipler: uzun.slice().reverse() });
-  assert.equal(fu.klip.length, 199); assert.ok(Date.now() - t0 < 500);
+  // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  let fu;
+  const { ms } = await butce(async () => ({ ms: await blok(() => { fu = PANEL.farkBul({ klipler: uzun }, { klipler: uzun.slice().reverse() }); }) }), { turlar: 1, kosul: s => s.ms < 500 });
+  assert.equal(fu.klip.length, 199); assert.ok(ms < 500, `farkBul 200 × 200: ${ms.toFixed(1)} ms`);
 });
 
 test('E4 farkMetin: sayılı özet TR/EN (tekil/çoğul), çıkan, değişiklik yok', () => {

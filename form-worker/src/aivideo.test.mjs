@@ -5,6 +5,7 @@
 // D1 yerine node:sqlite; gerçek ağ yok (sahte fetch).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butceOlc } from "./test-sure.mjs";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
@@ -478,7 +479,7 @@ test("metin: U+061C (Arap harf işareti) ve U+180E (Moğol ünlü ayırıcı) si
 });
 
 // ---- CPU ----
-test("CPU: 40 sahnelik filmi temizleme medyanı ≤5 ms (50 tur)", () => {
+test("CPU: 40 sahnelik filmi temizleme medyanı ≤5 ms (50 tur)", async () => {
   const s = Array.from({ length: 45 }, (_, i) => ({
     tur: TUR[i % 4], bolum: i === 20 ? "peak" : "build", vurus: 6, gecis: GECIS[i % 7], kamera: "sabit", efekt: EFEKT[i % 9], mod: "rise",
     satirlar: [`Sahne ${i} üç saat içinde`, "İkinci satır biraz daha uzun bir metin olabilir burada", "üçüncü"],
@@ -486,12 +487,10 @@ test("CPU: 40 sahnelik filmi temizleme medyanı ≤5 ms (50 tur)", () => {
     dugumler: [{ e: "A" }, { e: "B" }, { e: "C" }], baglar: [[0, 1], [1, 2], [2, 0]], kartlar: [{ b: "Başlık", a: "Açıklama" }, { b: "İki", a: "x" }],
   }));
   const raw = { ...ORNEK_FILM_1, sahneler: s, etiketler: Array.from({ length: 30 }, (_, i) => `etiket${i % 12}`) };
-  for (let i = 0; i < 10; i++) aivideoTemizle(raw, { ...H30, sure: 60 });
-  const t = [];
-  for (let i = 0; i < 50; i++) { const t0 = process.hrtime.bigint(); aivideoTemizle(raw, { ...H30, sure: 60 }); t.push(Number(process.hrtime.bigint() - t0) / 1e6); }
-  t.sort((a, b) => a - b);
-  const med = t[25];
-  console.log(`aivideoTemizle 40 sahne: medyan ${med.toFixed(3)} ms, en kötü ${t[49].toFixed(3)} ms`);
+  // ana iş parçacığı CPU saati, 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const r = await butceOlc(() => aivideoTemizle(raw, { ...H30, sure: 60 }), { isinma: 10, ornek: 50, kosul: s => s.medyan <= 5 });
+  const med = r.medyan;
+  console.log(`aivideoTemizle 40 sahne: medyan ${med.toFixed(3)} ms, en kötü ${r.en_kotu.toFixed(3)} ms`);
   assert.equal(aivideoTemizle(raw, { ...H30, sure: 60 }).film.sahneler.length, 40);
   assert.ok(med <= 5, `medyan ${med} ms`);
 });

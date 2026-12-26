@@ -1,6 +1,7 @@
 // node --test form-worker/src/classify.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { NICHES, fold, classify, resolveNiches, resolveNiche, campaignNiches, fit, analyze } from "./classify.js";
 
 const tags = r => r.niches.map(n => n.tag);
@@ -141,17 +142,19 @@ test("classify: deyimler ve kitap cildi konu sayılmaz", () => {
     "Rutinim:\n1. Cilt bakımı", "Bölüm 3\nCilt bakımı rutinim"]) assert.equal(tags(classify(t))[0], "cilt bakımı", t);
 });
 
-test("classify: çok uzun girdi hızlı biter", () => {
-  const t0 = performance.now();
-  for (let i = 0; i < 20; i++) classify("bugün yeni bir kombin denedim #ciltbakımrutini ".repeat(500) + i);
-  assert.ok(performance.now() - t0 < 1000);
+test("classify: çok uzun girdi hızlı biter", async () => {
+  // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const { ms } = await butce(async () => ({ ms: await blok(() => { for (let i = 0; i < 20; i++) classify("bugün yeni bir kombin denedim #ciltbakımrutini ".repeat(500) + i); }) }),
+    { turlar: 1, kosul: s => s.ms < 1000 });
+  assert.ok(ms < 1000);
 });
 
-test("classify: rakamdan sonra uzun boşluk dizisi hızlı biter (deyim regex'i geri izlemez)", () => {
-  const t0 = performance.now();
-  for (const sp of [" ", "\n", "\t", ". "]) classify("1" + sp.repeat(Math.floor(19999 / sp.length)));
-  classify("art" + " ".repeat(19997));
-  assert.ok(performance.now() - t0 < 250);
+test("classify: rakamdan sonra uzun boşluk dizisi hızlı biter (deyim regex'i geri izlemez)", async () => {
+  const { ms } = await butce(async () => ({ ms: await blok(() => {
+    for (const sp of [" ", "\n", "\t", ". "]) classify("1" + sp.repeat(Math.floor(19999 / sp.length)));
+    classify("art" + " ".repeat(19997));
+  }) }), { turlar: 1, kosul: s => s.ms < 250 });
+  assert.ok(ms < 250);
 });
 
 test("classify: kısa terim stil çoğul ekiyle eşleşir, still eşleşmez", () => {

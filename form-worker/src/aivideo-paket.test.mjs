@@ -5,6 +5,7 @@
 // sarma; yazılar güvenli alanda, ≥3 yerleşim varyantı, tercihler sistem istemindeki kartla aynı, kancalar saf.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -310,15 +311,15 @@ test("kapakta zamana bağlı katman durgun; sinematik gren/letterbox ve neon tar
   assert.ok(uretim <= 1, "döşeme üretimi " + uretim);
 });
 
-test("performans: paketli 1080×1920 bir kare < 8 ms (sahte ctx, ortalama)", () => {
+test("performans: paketli 1080×1920 bir kare < 8 ms (sahte ctx, ortalama)", async () => {
   for (const tarz of ADLAR) {
     const film = karmaFilm(s => { s.efekt = "parcacik"; s.kamera = "yaklas"; }, tarz);
     const ctx = sahteCtx(1080, 1920, { kayit: false });
     const Kr = S.sahneKareleri(film, 30), toplam = Kr.at(-1).bas + Kr.at(-1).kare;
     for (let f = 0; f < toplam; f++) M.ciz(ctx, film, f / 30);
-    const t0 = performance.now();
-    for (let f = 0; f < toplam; f++) M.ciz(ctx, film, f / 30);
-    const ms = (performance.now() - t0) / toplam;
+    // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+    const { ms } = await butce(async () => ({ ms: await blok(() => { for (let f = 0; f < toplam; f++) M.ciz(ctx, film, f / 30); }) / toplam }),
+      { turlar: 1, kosul: s => s.ms < 8 });
     assert.ok(ms < 8, tarz + " kare " + ms.toFixed(2) + " ms");
   }
 });

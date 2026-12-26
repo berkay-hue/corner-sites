@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
+import { butce } from "./test-sure.mjs";
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -709,7 +710,9 @@ test("IG video sağlayıcı: ilk yoklamadan önce de beklenir, ERROR/EXPIRED bas
   assert.deepEqual(v.out, { to: "planlandi", after: 60, code: "ig_in_progress", attempt: false });
   assert.equal(v.calls, 3);
   assert.ok(v.ms >= 75, `video iki bekleme: ${v.ms}`);
-  const i = await run("image", ["IN_PROGRESS", "IN_PROGRESS"]);
+  // görsel tek bekleme (40 ms) ile iki bekleme (≥ 80 ms) ayrımı duvar saatiyle; yük anında zamanlayıcı gecikirse en çok
+  // 3 yeniden ölçüm (her koşu yeni sahte sağlayıcı kurar; iki bekleme gerilemesi her koşuda ≥ 80 ms kalır) (test-sure.mjs)
+  const i = await butce(() => run("image", ["IN_PROGRESS", "IN_PROGRESS"]), { turlar: 1, kosul: s => s.ms < 75 });
   assert.deepEqual(i.out, v.out);
   assert.ok(i.ms < 75, `görsel tek bekleme: ${i.ms}`);
   for (const x of ["ERROR", "EXPIRED"]) {

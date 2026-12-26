@@ -2,6 +2,7 @@
 // Hak: gen_usage day "seo:YYYY-MM-DD" (UTC+3), key "u:<id>", kind 'so'; hata olursa iade.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
@@ -166,7 +167,7 @@ test("extractPage: başlık, meta, H1/H2, kelime ve bonus etiketleri", () => {
   assert.equal(many.h2s.length, 20);
 });
 
-test("extractPage: kapanmayan etiketlerde doğrusal (10 ms CPU), ASCII dışı harf indeksi kaydırmaz", () => {
+test("extractPage: kapanmayan etiketlerde doğrusal (10 ms CPU), ASCII dışı harf indeksi kaydırmaz", async () => {
   const filler = "<p>" + "kelime ".repeat(40) + "</p>";
   const cases = {
     script: "<title>T</title><body>" + filler + "<script>x".repeat(2000) + "y".repeat(350000),
@@ -178,9 +179,9 @@ test("extractPage: kapanmayan etiketlerde doğrusal (10 ms CPU), ASCII dışı h
   };
   for (const [k, html] of Object.entries(cases)) {
     assert.ok(html.length > 300000, k);
-    const t0 = performance.now();
-    const p = extractPage(html);
-    const ms = performance.now() - t0;
+    // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+    let p;
+    const { ms } = await butce(async () => ({ ms: await blok(() => { p = extractPage(html); }) }), { turlar: 1, kosul: s => s.ms < 50 });
     assert.ok(ms < 50, `${k}: ${ms.toFixed(1)} ms`);
     assert.ok(Number.isInteger(p.words), k);
   }

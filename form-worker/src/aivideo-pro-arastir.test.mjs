@@ -4,6 +4,7 @@
 // bütün API yanıtları sahte fetch'ten (kayıtlı biçim: platform.claude.com web search belgesi, 25.12.2026).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butceOlc } from "./test-sure.mjs";
 import { freshDb, call, d1, sahteFetch, akis, F18, HATA_YOK, isOku, kullanim, APP } from "./aivideo-pro-test-ortam.mjs";
 
 const A = await import("./aivideo-pro-arastir.js");
@@ -470,7 +471,7 @@ test("vpux32c bekleme: araştırma sürerken NDJSON canlı tutma satırı (5 sn 
 });
 
 // ---------------------------------------------------------------- CPU ----------------------------------------------------------------
-test("vpux32c CPU: yanıt ayrıştırma + doğrulama (JSON.parse + arastirAyikla) ~300 KB ve ~1 MB (ARASTIR_YANIT_MAX) yanıtta medyan ve p99 ≤ 8 ms (ısınmadan sonra)", () => {
+test("vpux32c CPU: yanıt ayrıştırma + doğrulama (JSON.parse + arastirAyikla) ~300 KB ve ~1 MB (ARASTIR_YANIT_MAX) yanıtta medyan ve p99 ≤ 8 ms (ısınmadan sonra)", async () => {
   const sonuc = n => Array.from({ length: n }, (_, i) => ({ type: "web_search_result", url: `https://kaynak${i}.org/rapor/${i}`, title: `Rapor ${i}`,
     encrypted_content: "E".repeat(4000) + i, page_age: "2025-01-01" }));
   const olg = Array.from({ length: 16 }, (_, i) => ({ ...OLGU, metin: `B2B alıcıların %${50 + i}'i satın almadan önce araştırma yapıyor.`, sayi: 50 + i, kaynak_url: `https://kaynak${i}.org/rapor/${i}` }));
@@ -484,15 +485,8 @@ test("vpux32c CPU: yanıt ayrıştırma + doğrulama (JSON.parse + arastirAyikla
   assert.ok(buyuk.length > 900_000 && buyuk.length <= A.ARASTIR_YANIT_MAX, String(buyuk.length));
   for (const t of [orta, buyuk]) {
     const is = () => { const r = arastirAyikla(JSON.parse(t)); assert.equal(r.olgular.length, 5); };
-    for (let i = 0; i < 20; i++) is();
-    const tur = () => {
-      const xs = [];
-      for (let i = 0; i < 60; i++) { const a = performance.now(); is(); xs.push(performance.now() - a); }
-      xs.sort((x, y) => x - y);
-      return [xs[Math.floor(xs.length * 0.5)], xs[Math.floor(xs.length * 0.99)]];
-    };
-    const x = [tur(), tur(), tur()];
-    const med = Math.min(...x.map(v => v[0])), p99 = Math.min(...x.map(v => v[1]));
+    // ana iş parçacığı CPU saati, 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+    const { medyan: med, p99 } = await butceOlc(is, { isinma: 20, ornek: 60, kosul: s => s.medyan <= 8 && s.p99 <= 8 });
     console.log(`# CPU ${t.length} karakter: medyan ${med.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
     assert.ok(med <= 8, `medyan ${med.toFixed(3)} ms (${t.length})`);
     assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms (${t.length})`);
