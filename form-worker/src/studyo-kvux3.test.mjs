@@ -2,7 +2,9 @@
 // studyo-video.css; JS, kabuk, Görsel dosyaları ve sunucu değişmez. Ağ yok.
 // (AK-A1) konu alanının altında örnek konu şeridi (.vd-ornek-serit, Görsel .gs-ornek-serit eşi): 3 btn btn-cizgi btn-kucuk + data-konu; davranış
 //         kabuktaki [data-konu] bağı (konuyu doldurur, odak konuya). <1024 ilk ekranda görünür; kompakt kipte ve konu doluyken gizli; tuvaldeki eş liste
-//         <1024'te gizli. #d-bos>* order kuralları kalktı (görsel sıra DOM sırası). Boş durum metni sonucu söyler ("MP4" geçmez, WebM düşüşü).
+//         <1024'te gizli. #d-bos>* order kuralları kalktı; yalnız tek sütunda (kapsayıcı <600) örnekler önizlemeden önce kalır (inceleme 1).
+//         <1024'te konu 3 satır, şerit adı yalnız ekran okuyucuda (.sr): 390 ilk ekranda Sahne görselleri bandın üstünde (inceleme 2).
+//         Boş durum metni sonucu söyler ("MP4" geçmez, WebM düşüşü).
 // (AK-A2 = GR-A1) seçili Oran / Sahne görselleri kartı nötr: --ck-surface-3 + --sel-mark 2 px + sağ üstte ✓ (::after); Oran simgesi --ink, zeminsiz;
 //         forced-colors kuralı ve kilitli kesik çizgi aynen.
 // (GR-A2) örnek ✦ simgesi --ink3, hover'da --ink2.
@@ -10,7 +12,7 @@
 //         scroll-padding-bottom bant kadar; bant ≤ 80 px; ≥1024 ve çekmece düzeni değişmez.
 // (AK-A4, yalnız EN) "Match a sample’s style", "Privacy notice (KVKK)" (4 yer, K7), "Duration" → "Length".
 // (DG-A2) örnek konudan süre ifadesi çıktı. (Y2) Yeni taslak simgesi "+".
-// ?v: studyo-video.css f26 (video TR + EN).
+// ?v: studyo-video.css f27 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -50,7 +52,7 @@ test("A1 örnek şeridi: konu alanının hemen altında, Süre'den önce; 3 btn-
     const dug = [...s.matchAll(/<button type="button" class="btn btn-cizgi btn-kucuk" data-konu="([^"]+)">[^<]+<\/button>/g)].map((x) => x[1]);
     assert.equal(dug.length, 3, ad + ": 3 düğme");
     assert.deepEqual(dug, tuvalKonu(h), ad + ": tuvaldeki örneklerin eşi");
-    assert.ok(s.includes(ad === "tr" ? '<p class="vd-ornek-ad" id="vd-ornek-ad">Örnek konular</p>' : '<p class="vd-ornek-ad" id="vd-ornek-ad">Example topics</p>'), ad + ": şerit adı");
+    assert.ok(s.includes(ad === "tr" ? '<p class="vd-ornek-ad sr" id="vd-ornek-ad">Örnek konular</p>' : '<p class="vd-ornek-ad sr" id="vd-ornek-ad">Example topics</p>'), ad + ": şerit adı (yalnız ekran okuyucuda; grup adı)");
     assert.ok(!/data-ck-birincil|btn-ana|btn-ink/.test(s), ad + ": şeritte amber/birincil yok");
     assert.equal((h.match(/id="vd-ornek-ad"/g) || []).length, 1, ad);
   }
@@ -74,8 +76,10 @@ test("A1 şerit CSS: yalnız <1024 ilk ekranda; konu doluyken ve kompakt kipte g
   assert.ok(medya(VC, "@media (max-width:672px){").includes(B + ".vd-ornek-kay{margin-inline:calc(0px - var(--vd-ic));padding-inline:var(--vd-ic);scroll-padding-inline:var(--vd-ic)}"));
 });
 
-test("A1 #d-bos: order kuralları kalktı (görsel sıra DOM sırası); boş durum kuralları yerinde", () => {
-  const bos = VC.split("\n").filter((s) => s.includes("#d-bos"));
+test("A1 #d-bos: temel order kuralları kalktı; yalnız tek sütunda (kapsayıcı <600) örnekler önizlemeden önce; boş durum kuralları yerinde", () => {
+  const dar = medya(VC, "@container kr (max-width:599px){");
+  assert.equal(dar.trim(), 'body[data-studyo="video"] #icerik #d-bos>.st-ornekler{order:3}\n  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}', "dar kapsayıcıda örnekler önce");
+  const bos = VC.replace("@container kr (max-width:599px){" + dar + "}", "").split("\n").filter((s) => s.includes("#d-bos"));
   assert.ok(bos.length > 5);
   for (const s of bos) assert.ok(!/[;{]order:/.test(s), "order kaldı: " + s.slice(0, 90));
   for (const s of ['#d-bos>h2{margin:0;font:var(--t-20-k);', '#d-bos>p{max-width:46ch;', '#d-bos>.st-ornekler{display:flex;', '#d-bos .kr-ornek{align-self:center;']) assert.ok(VC.includes('body[data-studyo="video"] #icerik ' + s), s);
@@ -115,6 +119,18 @@ test("A2 seçili Oran / Sahne görselleri kartı nötr: --ck-surface-3 + --sel-m
   // kit/temel belirteçler var: --sel-mark (studyo tokens + alias), --ck-surface-3 (kit)
   assert.match(oku("assets/tokens.css"), /--sel-mark:var\(--ink\)/);
   assert.match(oku("kit/tokens.css"), /--ck-surface-3:/);
+});
+
+test("İnceleme 2-4: <1024 konu 3 satır (≥1024 değişmez), şerit adı stilsiz; dar Sahne görselleri kartında ✓ köşede; forced-colors seçili+odakta CanvasText çerçeve", () => {
+  const m = SERIT_M();
+  assert.ok(m.includes(IK + "textarea.st-konu{height:calc(var(--ck-lh-16) * 3 + var(--s2b) * 2 + 2px)}"), "<1024 konu 3 satır");
+  assert.ok(!VC.replace(m, "").includes("textarea.st-konu{height"), "≥1024'te konu yüksekliği değişmez");
+  for (const h of [TR, EN]) assert.ok(h.includes('id="konu" name="topic" maxlength="350" rows="4"'), "rows=4 aynen");
+  assert.ok(!VC.includes(".vd-ornek-ad{"), "şerit adı görsel stil almaz (.sr)");
+  const ham = oku("assets/studyo-video.css");
+  assert.ok(ham.includes(B + "#gorsel-secim .cip input:checked+label::after{top:var(--s1);inset-inline-end:var(--s1b)}"), "dar kartta ✓ köşede");
+  const fc = medya(VC, "@media (forced-colors:active){\n  body[data-studyo=\"video\"] #icerik #form #oran-secim");
+  assert.ok(fc.includes(B + "#oran-secim .cip input:checked:focus-visible+label,\n  " + B + "#gorsel-secim .cip input:checked:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik);box-shadow:none}"), "forced-colors odak çerçevesi");
 });
 
 test("GR-A2 örnek ✦ simgesi --ink3, hover'da --ink2 (amber yok)", () => {
@@ -224,9 +240,9 @@ test("amber: formda tek amber birincil (#uret); satır içi stil ve HTML dizesi 
   }
 });
 
-test("kvux3 ?v: studyo-video.css f26 video TR + EN; eski sürüm yok", () => {
+test("kvux3 ?v: studyo-video.css f27 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f26">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f27">'), ad);
   }
 });
