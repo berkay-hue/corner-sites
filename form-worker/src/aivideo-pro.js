@@ -21,9 +21,11 @@ import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
-import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, PRO_SINIR, PRO_KURAL_SURUM, PRO_KALITE_KOD, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret, kancaAdaySuz } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, PRO_SINIR, PRO_KURAL_SURUM, PRO_KURAL_KALITE, PRO_KURAL_YAPI, PRO_KALITE_KOD, PRO_ISTEK_KOD, proDenetle, proSureUydur,
+  proOtoIzinli, burcBaslikIsaret, kancaAdaySuz, yapiSuz } from "./aivideo-pro-sema.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAday } from "./aivideo-pro-kanca.js";
+import { yapiSec } from "./aivideo-pro-yapi.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 import { proArastir, ARASTIR_HTTP_MS } from "./aivideo-pro-arastir.js";
@@ -291,6 +293,7 @@ export async function taslakYaz(neden, kos) {
 // denetlendiyse ve geçtiyse (kök düzey hata — tür/boyut — başlığı denetlemeden durur). kodlar: tekilleştirilmiş ihlal kodları (≤ 8; insan
 // dili istemcide). Doğrusal, LLM yok.
 export const DENETIM_KOD_MAX = 8;
+const BASLIK_GIZLEMEZ = Object.freeze([...PRO_KALITE_KOD, ...PRO_ISTEK_KOD]);
 export function denetimOzeti(proje, denetim) {
   const h = Array.isArray(denetim?.hatalar) ? denetim.hatalar.filter(nesne) : [];
   const kodlar = [...new Set(h.map(x => x.kod).filter(k => typeof k === "string" && k))].slice(0, DENETIM_KOD_MAX);
@@ -298,7 +301,8 @@ export function denetimOzeti(proje, denetim) {
   // vpux213 (inceleme): burç ızgarasında başlıktaki burç işareti, kural öteki hatalar yüzünden koşmamış olsa da başlığı düşürür (liste ile eş)
   // vpux39: kalite kodları (kanca_giris, baslik_uzun, konu_kopuk …) başlığı gizlemez — metin güvenliğinden geçmiş başlıktır ve Projeler listesi
   // (proBaslikGecer, yalnız metin güvenliği) ile /pro/is birebir kalır
-  const baslik = typeof proje.baslik === "string" && !h.some(x => !PRO_KALITE_KOD.includes(x.kod) && (x.yol === "" || x.yol === "baslik"))
+  // vpux41: istek uyumu kodu (baslik_vaat) da başlığı gizlemez (aynı gerekçe: başlık metin güvenliğinden geçti)
+  const baslik = typeof proje.baslik === "string" && !h.some(x => !BASLIK_GIZLEMEZ.includes(x.kod) && (x.yol === "" || x.yol === "baslik"))
     && !burcBaslikIsaret(proje.bicim, proje.baslik)
     ? proje.baslik : "";
   return { proje: { baslik, bicim: PRO_BICIM.includes(proje.bicim) ? proje.bicim : null }, kodlar };
@@ -320,12 +324,16 @@ export const rakamOpt = (g, olgular) => (typeof g?.istem === "string"
 // vpux39: kanca ve metin kalite kuralları yalnız girdi.kural ≥ PRO_KURAL_SURUM olan işte (yonetAc yeni işe yazar). Alansız eski iş kural almaz:
 // kayıtlı projelerin /pro/is denetim kodları ve ücretsiz tekrarın onarım satırları değişmez. İstem saklamayla silindiyse konu_kopuk koşmaz.
 // İnceleme 3: revize notu da gider (rakamOpt ile eş); konu_kopuk notun köklerini de sayar.
-export const kaliteOpt = g => (Number(g?.kural) >= PRO_KURAL_SURUM ? { kalite: { istem: typeof g.istem === "string" ? g.istem : "",
-  not: typeof g.revize?.not === "string" ? g.revize.not : "" } } : {});
+// vpux41: eşik PRO_KURAL_KALITE (2): kural 2 işleri vpux39 kurallarını korur. Kural ≥ PRO_KURAL_YAPI (3) işte başlık sadakati (vaat) ve girdinin yapısı da
+// gider (baslik_vaat; yapı yoksa yalnız kök kuralı).
+export const kaliteOpt = g => (Number(g?.kural) >= PRO_KURAL_KALITE ? { kalite: { istem: typeof g.istem === "string" ? g.istem : "",
+  not: typeof g.revize?.not === "string" ? g.revize.not : "", ...(Number(g.kural) >= PRO_KURAL_YAPI && { vaat: true, yapi: yapiSuz(g.yapi) }) } } : {});
+// vpux41: kullanıcının istediği yapı (girdi.yapi) yalnız kural ≥ PRO_KURAL_YAPI olan işte denetime gider (yapi_istek_disi)
+export const yapiOpt = g => (Number(g?.kural) >= PRO_KURAL_YAPI && yapiSuz(g?.yapi) ? { yapi: g.yapi } : {});
 export function isDenetle(proje, g, pro, marka = null) {
   const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
   return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }),
-    ...(Array.isArray(g?.kanca_aday) && { kanca: g.kanca_aday }), ...rakamOpt(g, kaynakOlgu(proje)), ...kaliteOpt(g) });
+    ...(Array.isArray(g?.kanca_aday) && { kanca: g.kanca_aday }), ...rakamOpt(g, kaynakOlgu(proje)), ...kaliteOpt(g), ...yapiOpt(g) });
 }
 
 // ---- vpux211 (B2.3): yönetmen onarım turu ----
@@ -406,22 +414,32 @@ export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki 
   return { g, tohum, izinli, marka, kanca, istemGir, istem, model, effort, maxTokens, F, kaynakHata, oncekiOlgu };
 }
 
+// vpux41: Otomatik'te yapı tanındıysa ve bekçi varsayılanı döndürdüyse (güçlü oyun işareti yok: liste yalnız konu ve sohbetten oluşuyor) liste
+// ["konu"] olur — istenen anlatı konu biçiminin alt kurgusudur. POV'da sohbet kalır (ben dili yazışma da olabilir). Oyun içeren liste değişmez.
+export function otoYapiDaralt(izinli, yapi) {
+  if (!Array.isArray(izinli) || !yapiSuz(yapi) || yapi === "pov" || !izinli.includes("konu") || !izinli.every(b => b === "konu" || b === "sohbet")) return izinli;
+  return ["konu"];
+}
 // → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
 export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null) {
   // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
   // vpux216: kaynağın metin düzeltme kaydı (girdi.metin) yeni işe geçmez: yeni işin metni yönetmenden gelir
   // vpux32b: kanca adayları da taşınmaz — ücretsiz tekrar (kaynak) yeni tohumla yeni aday üretir; revize (revizeGirdi) kaynağın listesini taşır
   // vpux39: kural sürümü de taşınmaz; her yeni iş (ilk, ücretsiz tekrar, revize) bugünkü sürümü alır (kalite kuralları yeni işlerde)
-  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, kanca_aday: eskiKanca, kural: _eskiKural, ...g1 } = g0 || {};
-  const g = { ...g1, kural: PRO_KURAL_SURUM };
+  // vpux41: yapı da taşınmaz; her yeni iş (ilk, ücretsiz tekrar, revize) yapıyı yeniden çıkarır (yapiSec: revize notu > revizede önceki proje > istem)
+  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, kanca_aday: eskiKanca, kural: _eskiKural, yapi: _eskiYapi, ...g1 } = g0 || {};
+  // vpux41: girdi.yapi D1'e yazılır; kuyruk (aivideo-pro-arka.js arkaIstem) aynı değeri ...g ile okur, yeniden üretmez. Acil kapama: yapi = null
+  // (kullanıcı mesajı eskisi olur; yalnız sistem bloğu avp6 kalır)
+  const yapi = yapiSec(g1, onceki);
+  const g = { ...g1, kural: PRO_KURAL_SURUM, ...(yapi && { yapi }) };
   const tohum = tohumUret();
   // vpux32b: kanca aileleri kullanıcıya sorulmaz; sunucu istemden 3 aday çıkarır, yönetmen seçer, denetim kanca_tur ∈ aday ister
-  // ücretsiz tekrarda kaynağın seçtiği aile (kancaHaric) yeni adaylara girmez
-  const kanca = (!kaynak && g.revize && kancaAdaySuz(eskiKanca)) || kancaAday(g.istem, tohum, g.dil, kaynak ? kancaHaric : null);
+  // ücretsiz tekrarda kaynağın seçtiği aile (kancaHaric) yeni adaylara girmez. vpux41: yapı verilince yapıya uyan aileler çapa olur
+  const kanca = (!kaynak && g.revize && kancaAdaySuz(eskiKanca)) || kancaAday(g.istem, tohum, g.dil, kaynak ? kancaHaric : null, yapi);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
   // vpux31b: liste istemin güçlü oyun işaretine göre daralır (aivideo-pro-oto.js; işaret yoksa ["konu","sohbet"], kart oyunu listede yok)
-  const izinli = g.bicim === "oto" ? proOtoIzinliIstem(pro, g.sure_sn, g.istem) : null;
+  const izinli = g.bicim === "oto" ? otoYapiDaralt(proOtoIzinliIstem(pro, g.sure_sn, g.istem), yapi) : null;
   const marka = await markaGirdi(c, a, g);
   const ac = yonetIstem(pro, g, { tohum, izinli, marka, onceki, kaynakHata, kanca });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
@@ -498,7 +516,7 @@ export async function yonetKos(c, a, pro, ac, ilerle, o = {}) {
   const olgular = olguBirlestir(oncekiOlgu, ar.olgular);   // revize: önceki kaynaklar önce (önceki metin onları kullanıyor), sonra yeni olgular
   const istemGirA = olgular.length ? { ...istemGir, arastirma: olgular } : istemGir;
   const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }), kanca,
-    ...rakamOpt(g, olgular), ...kaliteOpt(g) });
+    ...rakamOpt(g, olgular), ...kaliteOpt(g), ...yapiOpt(g) });
   try {
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });

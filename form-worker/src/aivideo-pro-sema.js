@@ -64,8 +64,17 @@ export function proIzinliSuz(izinli, sure_sn) {
 export const PRO_DIL = Object.freeze(["tr", "en"]);
 // vpux31a: "madde" = konu biçiminin değer sahnesi (rol baslik + alt; yeni rol yok). Sona eklendi; kp1 düzene göre dallanmaz, sahne yazarı
 // düzeni yalnız metin olarak görür.
-export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis", "madde"]);
-export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
+// vpux41: "an" = anlatı yapılarının (gün akışı, hikâye, öncesi-sonrası, POV, perde arkası) zaman ya da olay durağı; "ust" = küçük üst etiket
+// (saat SS:DD, "Önce"/"Sonra", ölçüt adı; ≤ UST_MAX). İkisi de SONA eklendi (indeks varsayımları bozulmaz); istemci yedek kodu bilinmeyen
+// düzende genel yedeği çizer.
+export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis", "madde", "an"]);
+export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not", "ust"]);
+// vpux41 (Berkay 26.12: "Day traderın bir günü" → kapak/sorun/4 ipucu kalıbı = "anlaşılmıyorum"): konu biçiminin anlatı yapısı. Kullanıcının
+// istediği biçim (aivideo-pro-yapi.js yapiIsaret) BAĞLAYICIDIR; yapı konu biçiminin içindeki alt kurgudur, otomatik seçilir (soru yok).
+// Sıra = şema enum sırası; liste ilk (bugünkü iskelet, emin değilsen).
+export const PRO_YAPI = Object.freeze(["liste", "gun_akisi", "hikaye", "once_sonra", "adim", "karsilastirma", "mit_gercek", "pov", "perde_arkasi"]);
+// girdi.yapi / opt.yapi / proje.yapi → bilinen yapı ya da null (kancaAdaySuz deseni; istem ile denetimin ortak süzgeci)
+export const yapiSuz = v => (typeof v === "string" && PRO_YAPI.includes(v) ? v : null);
 export const PRO_PALET = Object.freeze(["zemin", "metin", "vurgu", "ikincil"]);
 
 export const PRO_SINIR = Object.freeze({
@@ -94,11 +103,23 @@ export const PRO_SINIR = Object.freeze({
   // konu_kopuk: istemin ≥4 harfli kelimelerinin 4 harflik kökleri + 2–4 harflik kısaltmalar (CRM, KOBİ, B2B); kök ≤ KONU_KOK_AZ ise 1 eşleşme
   // yeter, değilse KONU_KOK_ESIK (inceleme 1: 5 harflik kök Türkçe ekte "seçimi"/"seçerken", 4 harfli gövdede "kutu"/"kutulu" yanlış red verirdi)
   KONU_KOK_MAX: 12, KONU_KOK_HARF: 4, KONU_KELIME_MIN: 4, KONU_KOK_ESIK: 2, KONU_KOK_AZ: 3, KONU_KISALTMA_MIN: 2,
+  // vpux41: anlatı yapıları. UST_MAX = rol "ust" (saat, Önce/Sonra, ölçüt adı); AN_SAYI = hedef süreye (sn, en yakın PRO_SURE_SN) göre kapak ile
+  // kapanış arasındaki "an" sahnesi sayısı [en az, en çok]; AN_KAPSAM_DK = gün akışında ilk ile son saat arası en az (dakika)
+  UST_MAX: 24,
+  AN_SAYI: Object.freeze({ 15: Object.freeze([3, 4]), 30: Object.freeze([4, 6]), 45: Object.freeze([5, 7]), 60: Object.freeze([6, 8]) }),
+  AN_KAPSAM_DK: 360,
+  MIT_MADDE_MIN: 2, MIT_MADDE_MAX: 5,
 });
 // vpux39: kalite kurallarının sürümü. yonetAc yeni işin girdisine yazar (girdi.kural); isDenetle / yönetmen denetimi yalnız kural ≥ bu değer
 // olan işte opt.kalite verir. Alansız ya da küçük sürümlü kayıtlı projeler eski kurallarla denetlenir (/pro/is, ücretsiz tekrar, Projeler).
-export const PRO_KURAL_SURUM = 2;
+// vpux41: sürüm 3 = yapı kuralları (YAPI_KURAL, yapi_istek_disi, baslik_vaat). Eşikler ayrıldı: kalite kuralları (vpux39) kural ≥ PRO_KURAL_KALITE
+// olan bütün işlerde, yapı kuralları yalnız kural ≥ PRO_KURAL_YAPI olan yeni işlerde koşar (kural 2 işleri vpux39 kurallarını kaybetmez).
+export const PRO_KURAL_SURUM = 3;
+export const PRO_KURAL_KALITE = 2, PRO_KURAL_YAPI = 3;
 export const PRO_KALITE_KOD = Object.freeze(["kanca_giris", "kanca_yem", "baslik_uzun", "deger_uzun", "konu_kopuk"]);
+// vpux41: istek uyumu kodları — başlığı gizlemez (denetimOzeti). PRO_KALITE_KOD'a bilerek eklenmedi: istemci parite testi yeni kodun istemci
+// metni olmadan oraya girmesine izin vermiyor (istemci metinleri sonraki PR).
+export const PRO_ISTEK_KOD = Object.freeze(["baslik_vaat"]);
 
 // vpux32a: brif = yönetmenin istemi geliştirdiği plan (kitle, sorun, tek açı, somut vaat); ekranda görünmez. Alan sırası şemadaki sıra.
 export const PRO_BRIF_ALAN = Object.freeze(["kitle", "sorun", "aci", "vaat"]);
@@ -138,6 +159,8 @@ const SAHNE_SEMA = O({
 export const PRO_SEMA = O({
   sema: E([PRO_SEMA_SURUM]),
   brif: O(Object.fromEntries(PRO_BRIF_ALAN.map(k => [k, S]))),
+  // vpux41: anlatı yapısı brif'ten hemen sonra, kanca'dan önce (yazım sırası: plan → yapı → kanca → biçim); konu dışı biçimlerde "liste"
+  yapi: E(PRO_YAPI),
   // vpux32b: kanca ailesi brif'ten hemen sonra, biçimden önce (sıra = yazım sırası: önce plan, sonra açı, sonra biçim)
   kanca_tur: E(PRO_KANCA_ID),
   bicim: E(PRO_BICIM),
@@ -280,6 +303,14 @@ function kancaDenetle(h, obj, kanca) {
   const izin = kancaIzin(obj.bicim, aday);
   if (!izin.includes(obj.kanca_tur)) h.push({ yol: "kanca_tur", kod: "kanca_aday_disi", izin: [...izin] });
 }
+// vpux41: istek uyumu. Kullanıcının istediği yapı (opt.yapi = girdi.yapi; aivideo-pro-yapi.js yapiSec) varsa konu projesinin yapi'si o olmalı
+// (yapi_istek_disi; beklenen onarım satırına enum olarak gider). Konu dışı biçimde kural yok (seçili sohbet vb.; Otomatik'te yapı tanınınca
+// izinli liste ["konu"] olur). Biçim kurallarından, brif'ten ve kancadan sonra koşar: onarım turu hepsini birlikte alır.
+function yapiDenetle(h, obj, istek) {
+  const y = yapiSuz(istek);
+  if (!y || obj.bicim !== "konu" || obj.yapi === y) return;
+  h.push({ yol: "yapi", kod: "yapi_istek_disi", beklenen: y });
+}
 function yasakDenetle(h, obj, kat) {
   const bak = (yol, v) => { if (yasakVar(v, kat)) h.push({ yol, kod: "yasak_kelime" }); };
   const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
@@ -386,7 +417,8 @@ function kaliteDenetle(h, obj, sahneler, kalite, dil) {
   if (bn > PRO_SINIR.KANCA_BASLIK_MAX) h.push({ yol: "baslik", kod: "baslik_uzun", max: PRO_SINIR.KANCA_BASLIK_MAX, n: bn, birim: "karakter" });
   else if (bk > PRO_SINIR.KANCA_KELIME_MAX) h.push({ yol: "baslik", kod: "baslik_uzun", max: PRO_SINIR.KANCA_KELIME_MAX, n: bk, birim: "kelime" });
   sahneler.forEach((sh, i) => {
-    const madde = obj.bicim === "konu" && sh.duzen === "madde" && i > 0 && i < son;
+    // vpux41: anlatı yapılarının an sahnesinin başlığı da değer metnidir (aynı sınır; ayrıntı rol "alt" satırında)
+    const madde = obj.bicim === "konu" && (sh.duzen === "madde" || sh.duzen === "an") && i > 0 && i < son;
     sh.metinler.forEach((m, j) => {
       if (m.rol !== "cevap" && !(madde && m.rol === "baslik")) return;
       const n = cp(m.metin);
@@ -404,6 +436,43 @@ function kaliteDenetle(h, obj, sahneler, kalite, dil) {
       if (n < esik && !(notKok.length && konuKokEslesen(notKok, gor) >= konuEsik(notKok.length))) h.push({ yol: "", kod: "konu_kopuk", min: esik, n });
     }
   }
+  // vpux41 (uygulama kararı): yalnız yapı tanınmış işte (kalite.yapi). Yapısız istemde konu kayması konu_kopuk'ta; tek başlıktaki kök eşleşmesi Türkçe
+  // ekte kırılgan ("bulur" / "bulmanın") ve ikinci ret videosuz denetim taslağı demek. Kapsam D6 ölçümüyle genişletilebilir.
+  if (kalite.vaat && obj.bicim === "konu" && yapiSuz(kalite.yapi)) baslikVaat(h, obj, ilk, kalite, dil);
+}
+// ---- vpux41: başlık sadakati (baslik_vaat; yalnız kalite.vaat = kural ≥ PRO_KURAL_YAPI, yalnız konu biçimi) ----
+// Başlık ve kapak (sahneler[0] rol baslik + alt) isteğin çekirdeğini ve vaadini taşımalı: kanca açılış olabilir, kapsamı daraltmaz ("Day traderın
+// bir günü" → "Seans açılmadan bir dakika önce: day trader masası" kalır). İki yüzey ayrı denetlenir. Kök kuralı (konuKokleri, konu_kopuk ile
+// aynı kökler) yalnız istem kısaysa (≤ 15 kelime; istemKisaMi ile eş) ve istemin dili dil parametresiyle aynıysa uygulanır. Eşik: kök ≤ 2 → hepsi,
+// ≤ 5 → 2, değilse 3. Yüzey geçer ⇔ eşik kadar kök geçer ya da yapının vaat deseni (YAPI_VAAT; katlanmış metinde) + en az 1 kök. Kök kuralı
+// uygulanmıyorsa yüzey geçer ⇔ yapının vaat deseni yoksa ya da tutuyorsa. Revize notunun kökleri yeterince geçiyorsa yüzey geçer (konu_kopuk
+// inceleme 3 ile aynı). CPU: iki kısa dizgide kök ve tek düzenli ifade taraması.
+export const YAPI_VAAT = Object.freeze({
+  gun_akisi: /\bgun(?:u|um|un|unu|unun)?\b|\bsabahtan\b|\baksama\b|\brutin|\b24 saat|\bday\b(?! ?traders?\b)|\bdaily\b|\broutine\b|\bmorning to\b/,
+  once_sonra: /\bonce(?:si)?\b|\bsonra(?:si)?\b|\bbefore\b|\bafter\b/,
+  adim: /\badim|\bnasil\b|\bsteps?\b|\bhow\b/,
+  mit_gercek: /\bmit(?:ler|leri|i)?\b|\befsane|\bgercek|\bmyths?\b|\btruths?\b|\bfacts?\b/,
+  pov: /\bpov\b|\bben\b|\bgozunden\b|\bi\b/,
+  perde_arkasi: /\bperde\b|\brutin|\bmutfa|\bbehind\b|\broutines?\b/,
+});
+export const ISTEM_KISA_KELIME_SEMA = 15;   // aivideo-pro-istem.js ISTEM_KISA_KELIME ile eş (test; döngü olmasın diye burada)
+const kisaMi = s => { const t = typeof s === "string" ? s.trim() : ""; return t !== "" && t.split(/\s+/).length <= ISTEM_KISA_KELIME_SEMA; };
+export const vaatEsik = n => (n <= 2 ? n : n <= 5 ? 2 : 3);
+function baslikVaat(h, obj, ilk, kalite, dil) {
+  const y = yapiSuz(kalite.yapi), vd = y ? YAPI_VAAT[y] || null : null;
+  const kokUyg = !!dil && typeof kalite.istem === "string" && istemDili(kalite.istem) === dil && kisaMi(kalite.istem);
+  const kok = kokUyg ? konuKokleri(kalite.istem) : [];
+  const notKok = kokUyg && typeof kalite.not === "string" && kalite.not ? konuKokleri(kalite.not) : [];
+  const gecer = metin => {
+    const vaat = !!vd && vd.test(konuKatla(metin));
+    if (!kokUyg) return !vd || vaat;
+    const n = konuKokEslesen(kok, [metin]);
+    if (n >= vaatEsik(kok.length) || (vaat && n >= 1)) return true;
+    return notKok.length > 0 && konuKokEslesen(notKok, [metin]) >= vaatEsik(notKok.length);
+  };
+  if (!gecer(obj.baslik)) h.push({ yol: "baslik", kod: "baslik_vaat" });
+  const kapak = ilk.metinler.filter(m => m.rol === "baslik" || m.rol === "alt").map(m => m.metin).join(" ");
+  if (kapak && !gecer(kapak)) h.push({ yol: "sahneler.0", kod: "baslik_vaat" });
 }
 
 // obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
@@ -416,6 +485,8 @@ function kaliteDenetle(h, obj, sahneler, kalite, dil) {
 // opt.rakam (vpux32c, Berkay 25.12 D1): { istem, not?, olgular?, sure_sn? } — konu biçiminde başlık, sahne metinleri ve kapanıştaki oran/rakam
 // istemde, revize notunda, araştırma olgularında ya da yapısal sayılarda (1…madde sayısı, süre) olmalı; değilse uydurma_oran / uydurma_rakam
 // (aivideo-pro-olgu.js). Verilmezse kural yok (metin düzeltme: kullanıcının kendi metni; eski çağrılar).
+// opt.yapi (vpux41): kullanıcının istediği anlatı yapısı (girdi.yapi, kural ≥ PRO_KURAL_YAPI); konu projesinin yapi'si başkaysa yapi_istek_disi.
+// Verilmezse yalnız projenin kendi yapi'sinin iskelet kuralı (YAPI_KURAL) koşar.
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -434,6 +505,8 @@ export function proDenetle(obj, opt = {}) {
   }
   if (!PRO_DIL.includes(obj.dil)) h.push({ yol: "dil", kod: "enum" });
   else if (opt.dil && opt.dil !== obj.dil) h.push({ yol: "dil", kod: "secilen_degil", beklenen: opt.dil });
+  // vpux41: yapı alanı hiç yoksa kural yok (avp6 öncesi kayıtlı projeler: /pro/is, ücretsiz tekrar, metin düzeltme); varsa enum
+  if (obj.yapi !== undefined && !PRO_YAPI.includes(obj.yapi)) h.push({ yol: "yapi", kod: "enum" });
   metinDenetle(h, "baslik", obj.baslik, PRO_SINIR.BASLIK_MAX);
   metinDenetle(h, "kapanis", obj.kapanis, PRO_SINIR.KAPANIS_MAX);
   metinDenetle(h, "aciklama", obj.aciklama, PRO_SINIR.ACIKLAMA_MAX, true);
@@ -509,7 +582,7 @@ export function proDenetle(obj, opt = {}) {
         if (!nesne(m)) return h.push({ yol: ym, kod: "tur" });
         if (!PRO_METIN_ROL.includes(m.rol)) h.push({ yol: `${ym}.rol`, kod: "enum" });
         if (m.rol === "gelen" || m.rol === "giden") mesaj++;
-        metinDenetle(h, `${ym}.metin`, m.metin, PRO_SINIR.METIN_MAX);
+        metinDenetle(h, `${ym}.metin`, m.metin, m.rol === "ust" ? PRO_SINIR.UST_MAX : PRO_SINIR.METIN_MAX);
       });
     }
     for (const [alan, kume] of [["karakterler", kar], ["secenekler", sec]]) {
@@ -523,15 +596,16 @@ export function proDenetle(obj, opt = {}) {
   else if (sahneler && Math.abs(toplam - obj.sure_ms) > PRO_SINIR.SURE_TOLERANS_MS) h.push({ yol: "sure_ms", kod: "toplam", n: toplam });
 
   // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
-  const yapi = !!(sahneler && sahneler.length && h.length === 0);
-  if (yapi) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
+  const temiz = !!(sahneler && sahneler.length && h.length === 0);
+  if (temiz) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
   brifDenetle(h, obj);
   kancaDenetle(h, obj, opt.kanca);
+  yapiDenetle(h, obj, opt.yapi);
   rakamDenetle(h, obj, opt.rakam);
   const kat = yasakKatla(opt.yasak);
   if (kat.length) yasakDenetle(h, obj, kat);
   // vpux39: yapı temizken (metinler dizgi, sahneler nesne) kalite kuralları; yalnız yeni işte (opt.kalite)
-  if (yapi && nesne(opt.kalite)) kaliteDenetle(h, obj, sahneler, opt.kalite, PRO_DIL.includes(opt.dil) ? opt.dil : null);
+  if (temiz && nesne(opt.kalite)) kaliteDenetle(h, obj, sahneler, opt.kalite, PRO_DIL.includes(opt.dil) ? opt.dil : null);
   return sonuc();
 }
 
@@ -542,6 +616,78 @@ function cevapDenetle(h, obj, sahneler) {
     if (!sahneler.some((sh, j) => j > 0 && j < sahneler.length - 1 && sh.secenekler.includes(s.id) && sh.metinler.some(m => m.rol === "cevap")))
       h.push({ yol: `secenekler.${i}`, kod: "cevap_yok" });
   });
+}
+
+// ---- vpux41: anlatı yapılarının iskelet kuralları (konu biçimi) ----
+// duzen: değer sahnesinin düzeni (kapak ile kapanış arasında sayılır; yanlış düzendeki sahne sayıya girmez → sayı hatası → onarım turu).
+// say: madde sayısı [en az, en çok]; an yapılarında sayı hedef süreden (anSayisi), once_sonra'da alt sınır min. rol: her değer sahnesinde
+// rol "baslik"tan başka zorunlu roller (yapi_rol). karakter: an sahnelerinin karakter taşıma oranı (0,5 = en az yarısı; 1 = her biri, bir eksik
+// tolere). saat: gün akışında rol "ust" SS:DD, artan (gece yarısında tek sarma serbest), ilk–son ≥ AN_KAPSAM_DK. sayac: en çok kanıt sahnesi
+// (0 → yapi_sayac; değilse kanit_cok). Sabit tablo; denetim O(sahne × metin).
+const MADDE_SAY = Object.freeze([PRO_SINIR.KONU_MADDE_MIN, PRO_SINIR.KONU_MADDE_MAX]);
+const K = o => Object.freeze({ rol: Object.freeze([]), karakter: 0, saat: false, ...o });
+export const YAPI_KURAL = Object.freeze({
+  liste: K({ duzen: "madde", say: MADDE_SAY, sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  adim: K({ duzen: "madde", say: MADDE_SAY, sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  karsilastirma: K({ duzen: "madde", say: MADDE_SAY, rol: Object.freeze(["ust"]), sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  mit_gercek: K({ duzen: "madde", say: Object.freeze([PRO_SINIR.MIT_MADDE_MIN, PRO_SINIR.MIT_MADDE_MAX]), rol: Object.freeze(["alt"]), sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  gun_akisi: K({ duzen: "an", rol: Object.freeze(["ust"]), karakter: 0.5, saat: true, sayac: 0 }),
+  perde_arkasi: K({ duzen: "an", rol: Object.freeze(["ust"]), karakter: 0.5, sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  hikaye: K({ duzen: "an", karakter: 0.5, sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  once_sonra: K({ duzen: "an", min: 2, rol: Object.freeze(["ust"]), sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  pov: K({ duzen: "an", karakter: 1, sayac: 0 }),
+});
+// hedef süre (ms) → [en az, en çok] an sahnesi: round(sn)'ye en yakın PRO_SURE_SN (eşitlikte kısa olan)
+export function anSayisi(sure_ms) {
+  const sn = Math.round((Number(sure_ms) || 0) / 1000);
+  return PRO_SINIR.AN_SAYI[PRO_SURE_SN.reduce((en, s) => (Math.abs(s - sn) < Math.abs(en - sn) ? s : en))];
+}
+// "06:45" → 405 dakika; SS:DD dışı (09.30, "Sabah", 25:00) → null. Tek ve iki basamaklı saat (7:05) kabul.
+const SAAT_DD_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+export const saatDk = v => { const m = typeof v === "string" ? SAAT_DD_RE.exec(v.trim()) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+// gece yarısı sarması yalnız geç saatten (≥ 18:00) erken saate (< 06:00): 12:00 → 09:30 sarma değil, sıra hatasıdır
+const SARMA_ONCE = 18 * 60, SARMA_SONRA = 6 * 60;
+function yapiKurallari(h, obj, sahneler, k) {
+  const son = sahneler.length - 1;
+  let deger = 0, kanit = 0, kar = 0;
+  const saat = [];
+  sahneler.forEach((sh, i) => {
+    if (sh.duzen === "sayac") kanit++;
+    if (sh.duzen !== k.duzen || i === 0 || i === son) return;
+    deger++;
+    const rolMetin = r => sh.metinler.find(m => m.rol === r && m.metin.trim());
+    if (!rolMetin("baslik")) h.push(k.duzen === "madde" ? { yol: `sahneler.${i}`, kod: "madde_baslik" } : { yol: `sahneler.${i}`, kod: "yapi_rol", beklenen: "baslik" });
+    for (const r of k.rol) if (!rolMetin(r)) h.push({ yol: `sahneler.${i}`, kod: "yapi_rol", beklenen: r });
+    if (sh.karakterler.length) kar++;
+    if (k.saat) {
+      const dk = saatDk(rolMetin("ust")?.metin);
+      if (dk === null) h.push({ yol: `sahneler.${i}`, kod: "an_saat" });
+      saat.push(dk);
+    }
+  });
+  if (k.duzen === "madde") {
+    if (deger < k.say[0] || deger > k.say[1]) h.push({ yol: "sahneler", kod: "madde_sayisi", min: k.say[0], max: k.say[1], n: deger });
+  } else {
+    const [a, b] = anSayisi(obj.sure_ms), min = k.min ?? a;
+    if (deger < min || deger > b) h.push({ yol: "sahneler", kod: "an_sayisi", min, max: b, n: deger });
+  }
+  if (kanit > k.sayac) h.push(k.sayac === 0 ? { yol: "sahneler", kod: "yapi_sayac", max: 0, n: kanit } : { yol: "sahneler", kod: "kanit_cok", max: k.sayac, n: kanit });
+  if (k.karakter && deger) {
+    const gerek = k.karakter >= 1 ? Math.max(1, deger - 1) : Math.ceil(deger * k.karakter);
+    if (kar < gerek) h.push({ yol: "sahneler", kod: "an_karakter", min: gerek, n: kar });
+  }
+  // saat sırası ve kapsamı yalnız bütün saatler okunduysa (eksik saat zaten an_saat aldı)
+  if (k.saat && saat.length >= 2 && !saat.includes(null)) {
+    let ek = 0, once = -1, ilk = saat[0], sira = true;
+    for (const dk of saat) {
+      let t = dk + ek;
+      if (t <= once && ek === 0 && once - ek >= SARMA_ONCE && dk < SARMA_SONRA) { ek = 1440; t = dk + ek; }
+      if (t <= once) { sira = false; break; }
+      once = t;
+    }
+    if (!sira) h.push({ yol: "sahneler", kod: "an_saat_sira" });
+    else if (once - ilk < PRO_SINIR.AN_KAPSAM_DK) h.push({ yol: "sahneler", kod: "an_kapsam", min: PRO_SINIR.AN_KAPSAM_DK, n: once - ilk });
+  }
 }
 
 function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
@@ -589,17 +735,9 @@ function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
       h.push({ yol: `sahneler.${sahneler.length - 1}`, kod: "sonraki_video_cta" });
   } else if (obj.bicim === "konu") {
     // vpux31a: konu odaklı — kanca (kapak) → 0–1 sorun (metin) → 3–6 değer (madde) → en çok 1 kanıt (sayac) → kapanış. Seçenek/ızgara yok.
+    // vpux41: iskelet projenin yapi'sına göre (YAPI_KURAL); yapi alanı olmayan kayıtlı proje bugünkü liste kuralıyla (bayt bayt aynı hatalar).
     if (n !== 0) h.push({ yol: "secenekler", kod: "konu_secenek", n });
-    let madde = 0, kanit = 0;
-    sahneler.forEach((sh, i) => {
-      if (sh.duzen === "sayac") kanit++;
-      if (sh.duzen !== "madde" || i === 0 || i === sahneler.length - 1) return;
-      madde++;
-      if (!sh.metinler.some(m => m.rol === "baslik" && m.metin.trim())) h.push({ yol: `sahneler.${i}`, kod: "madde_baslik" });
-    });
-    if (madde < PRO_SINIR.KONU_MADDE_MIN || madde > PRO_SINIR.KONU_MADDE_MAX)
-      h.push({ yol: "sahneler", kod: "madde_sayisi", min: PRO_SINIR.KONU_MADDE_MIN, max: PRO_SINIR.KONU_MADDE_MAX, n: madde });
-    if (kanit > PRO_SINIR.KONU_KANIT_MAX) h.push({ yol: "sahneler", kod: "kanit_cok", max: PRO_SINIR.KONU_KANIT_MAX, n: kanit });
+    yapiKurallari(h, obj, sahneler, YAPI_KURAL[obj.yapi === undefined ? "liste" : obj.yapi]);
     // seçim oyunu kalıbı yalnız kanca yüzeyinde: başlık ve kapak metinleri (kapanış CTA'sı "yorumlara yaz" diyebilir)
     if (oyunKalibi(obj.baslik)) h.push({ yol: "baslik", kod: "oyun_kalibi" });
     ilk.metinler.forEach((m, j) => { if (oyunKalibi(m.metin)) h.push({ yol: `sahneler.0.metinler.${j}.metin`, kod: "oyun_kalibi" }); });

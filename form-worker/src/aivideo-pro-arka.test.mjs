@@ -515,7 +515,9 @@ test("vpux32b inceleme 3 kuyruk: denetim taslağının ücretsiz tekrarında mes
   assert.ok(Array.isArray(o) && o.length > 0 && !o.some(h => h.kod === "kanca_aday_disi"), JSON.stringify(o));
   const yeni = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id <> ?").get("d".repeat(32));
   const aday = JSON.parse(yeni.girdi).kanca_aday;
-  assert.deepEqual(aday, kancaAday(GOVDE.istem, yeni.tohum, "tr", "hata"));
+  // vpux41: istem "… yaptığı 4 hata" liste yapısı taşır → yeni iş girdi.yapi liste, adaylar yapının çapasıyla (kaynağın kanca_tur'u yine hariç)
+  assert.equal(JSON.parse(yeni.girdi).yapi, "liste");
+  assert.deepEqual(aday, kancaAday(GOVDE.istem, yeni.tohum, "tr", "hata", "liste"));
   assert.ok(!aday.includes("hata"));
   const s = sirali([akis()]);
   await ARKA.proArkaAdim(ENVK(db), q.mesajlar[0], { fetch: s.f });

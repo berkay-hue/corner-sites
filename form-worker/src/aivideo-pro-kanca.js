@@ -32,6 +32,9 @@ const re = s => (s instanceof RegExp ? s : s ? new RegExp(s, "g") : null);
 const SAYI_ON = "(?<![\\p{L}\\d.,])";
 const RAKAM_ISARET = new RegExp(SAYI_ON + "(?!(?:19|20)\\d\\d(?![\\d]|[.,]\\d))\\d+(?:[.,]\\d+)?", "gu");
 const ISTEM_SAYI = new RegExp(SAYI_ON + "\\d+(?:[.,]\\d+)?", "gu");
+// vpux41: İngilizce meslek adına Türkçe ek ("traderın", "founderlar", "CEO'ya" değil: yalnız iyelik/yönelme/çoğul ekleri); "managerial",
+// "cooperation" yakalanmaz (kelime sonu ister). Tek pencere {0,4}, iç içe niceleyici yok.
+const KIMLIK_EK_S = "s?(?:'?(?:[iu]n|n[iu]n|[ae]|[iu]|l[ae]r[a-z]{0,4}))?\\b";
 const satir = (id, tr, en, uygun, degil, isaret) => Object.freeze({ id, tr, en, uygun, degil, isaret: re(isaret) });
 // Sıra PRO_KANCA_ID ile aynı (test). tr/en/uygun/degil yalnız sistem bloğu §7'ye girer; isaret yalnız sınıflandırıcıda.
 export const PRO_KANCA = Object.freeze([
@@ -55,9 +58,10 @@ export const PRO_KANCA = Object.freeze([
     "\\b(?:maliyet|kayip|kaybet|bosa|zarar|para kayb|zaman kayb|verim|israf|costs?\\b|costing|waste|losing|lose\\b|leaks?\\b|hidden)"),
   satir("kimlik", "{Kitle}'san bu video senin için", "If you're a {role}, this one's for you",
     "kitle net bir meslek ya da rol", "kitle belirsiz",
-    "\\b(?:day ?traders?\\b|traders?\\b|yatirimci|investors?\\b|satis (?:ekib|mudur|temsilci|yonetici|uzman)|satisci|sdrs?\\b|account executives?\\b|sales (?:reps?|teams?|managers?|leaders?|leads?)\\b|(?:cfo|ceo|cto|cmo|coo)s?\\b|kurucu|girisimci|founders?\\b|entrepreneurs?\\b|pazarlamaci|marketers?\\b|pazarlama (?:ekib|mudur|uzman)|emlakci|emlak danisman|real estate agents?\\b|realtors?\\b|insan kaynaklari|ik (?:ekib|uzman|mudur)|hr (?:teams?|managers?|leads?)\\b|recruiters?\\b|yazilimci|gelistirici|developers?\\b|muhasebeci|mali musavir|accountants?\\b|avukat|lawyers?\\b|doktor|hekim|eczaci|ogretmen|teachers?\\b|egitmen|danisman|consultants?\\b|freelancer|serbest calisan|tasarimci|designers?\\b|urun yonetici|product managers?\\b|proje yonetici|project managers?\\b|yonetici|managers?\\b|mudur|e-?ticaretci|magaza sahib|esnaf|restoranci|restoran sahib|kafe sahib|business owners?\\b|kobi)"),
-  satir("senaryo", "Saat {saat}, {an} bir dakika sonra başlıyor", "{time}, one minute before {moment}",
-    "rutin, gün, toplantı ya da açılış anıyla başlamak", "soyut kavram",
+    `\\b(?:day ?trader${KIMLIK_EK_S}|trader${KIMLIK_EK_S}|yatirimci|investor${KIMLIK_EK_S}|satis (?:ekib|mudur|temsilci|yonetici|uzman)|satisci|sdr${KIMLIK_EK_S}|account executive${KIMLIK_EK_S}|sales (?:reps?|teams?|managers?|leaders?|leads?)\\b|(?:cfo|ceo|cto|cmo|coo)${KIMLIK_EK_S}|kurucu|girisimci|founder${KIMLIK_EK_S}|entrepreneur${KIMLIK_EK_S}|pazarlamaci|marketer${KIMLIK_EK_S}|pazarlama (?:ekib|mudur|uzman)|emlakci|emlak danisman|real estate agent${KIMLIK_EK_S}|realtor${KIMLIK_EK_S}|insan kaynaklari|ik (?:ekib|uzman|mudur)|hr (?:teams?|managers?|leads?)\\b|recruiter${KIMLIK_EK_S}|yazilimci|gelistirici|developer${KIMLIK_EK_S}|muhasebeci|mali musavir|accountant${KIMLIK_EK_S}|avukat|lawyer${KIMLIK_EK_S}|doktor|hekim|eczaci|ogretmen|teacher${KIMLIK_EK_S}|egitmen|danisman|consultant${KIMLIK_EK_S}|freelancer|serbest calisan|tasarimci|designer${KIMLIK_EK_S}|urun yonetici|product manager${KIMLIK_EK_S}|proje yonetici|project manager${KIMLIK_EK_S}|yonetici|manager${KIMLIK_EK_S}|mudur|e-?ticaretci|magaza sahib|esnaf|restoranci|restoran sahib|kafe sahib|business owner${KIMLIK_EK_S}|kobi)`),
+  // vpux41: kalıp kapsamı daraltmasın ("Seans açılmadan bir dakika önce" aynen kopyalandı, bütün gün tek ana indi)
+  satir("senaryo", "Saat {saat}: {kitle}'ın günü başlıyor", "{time}: a {role}'s day begins",
+    "gün akışı, rutin, toplantı ya da açılış anıyla açmak; başlık yine bütün kapsamı taşır", "soyut kavram; istem bütün bir gün ya da süreçken kapsamı tek ana daraltmak",
     "\\b(?:sabah|aksam|saat(?:te|ler|i)?\\b|gun(?:unu|unun|unde|un|u|de|e|ler|luk)?\\b|acilis|acilmadan|toplanti|pazartesi|mesai|morning|day\\b|open\\b|meetings?\\b|monday|shift)"),
   satir("once_sonra", "Önce: {kötü durum}. Sonra: {iyi durum}.", "Before: … After: …",
     "dönüşüm, süreç iyileştirme", "ölçülemeyen dönüşüm vaadi",
@@ -99,11 +103,26 @@ export function kancaIsaret(istem) {
   return l.sort((a, b) => b.puan - a.puan || IDX.get(a.id) - IDX.get(b.id));
 }
 const don = (l, r) => [...l.slice(r % l.length), ...l.slice(0, r % l.length)];
-// istem + tohum (+ haric: dışarıda tutulacak aile kimliği ya da listesi) → 3 aday aile (oyun asla; rakam yalnız istemde sayı varken). Doğrusal.
-export function kancaAday(istem, tohum, dil, haric = null) {
+// vpux41: istenen anlatı yapısına (aivideo-pro-yapi.js yapiSec; girdi.yapi) uyan aileler. Yapı verilince bu aileler işaret ailelerinin ÖNÜNE
+// geçer (tekrarsız): ilki çapadır, her adayda kalır ("X'in bir günü" → perde_arkasi her tohumda aday; senaryo kapsamı tek ana daraltmasın).
+// Algoritmanın geri kalanı aynı; yapı verilmezse sonuç bayt bayt eskisi (tohum dağılımı ve 24 hücre testleri değişmez).
+export const YAPI_KANCA = Object.freeze({
+  gun_akisi: Object.freeze(["perde_arkasi", "kimlik", "senaryo"]),
+  pov: Object.freeze(["kimlik", "keske", "senaryo"]),
+  hikaye: Object.freeze(["keske", "once_sonra", "kimlik"]),
+  perde_arkasi: Object.freeze(["perde_arkasi", "kimlik", "uyari"]),
+  once_sonra: Object.freeze(["once_sonra", "tek_degisiklik", "gizli_bedel"]),
+  adim: Object.freeze(["atliyor", "liste", "kontrol"]),
+  karsilastirma: Object.freeze(["karsilastirma", "karsi_sezgi", "soru"]),
+  mit_gercek: Object.freeze(["karsi_sezgi", "hata", "soru"]),
+  liste: Object.freeze(["liste", "hata", "kontrol"]),
+});
+// istem + tohum (+ haric: dışarıda tutulacak aile kimliği ya da listesi; + yapi) → 3 aday aile (oyun asla; rakam yalnız istemde sayı varken). Doğrusal.
+export function kancaAday(istem, tohum, dil, haric = null, yapi = null) {
   void dil;
   const dis = new Set(typeof haric === "string" ? [haric] : Array.isArray(haric) ? haric : []);
-  const es = kancaIsaret(istem).map(x => x.id).filter(id => !dis.has(id)).slice(0, KANCA_HAVUZ);
+  const yk = typeof yapi === "string" && Object.hasOwn(YAPI_KANCA, yapi) ? YAPI_KANCA[yapi] : [];
+  const es = [...new Set([...yk, ...kancaIsaret(istem).map(x => x.id)])].filter(id => !dis.has(id)).slice(0, KANCA_HAVUZ);
   const havuz = [...es];
   if (havuz.length < PRO_KANCA_ADAY_MAX) for (const v of [...KANCA_VARSAYILAN, ...KANCA_YEDEK]) if (havuz.length < KANCA_HAVUZ && !havuz.includes(v) && !dis.has(v)) havuz.push(v);
   const t = Number.isInteger(tohum) && tohum >= 0 ? tohum : 0, sira = t % PRO_KANCA_ADAY_MAX, pencere = Math.floor(t / PRO_KANCA_ADAY_MAX);

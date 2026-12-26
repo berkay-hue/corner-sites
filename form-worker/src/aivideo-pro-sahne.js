@@ -5,29 +5,49 @@
 // sahneIstem: Sonnet sahne yazarı için { system, user }. Sistem blokları sabit (1 saat önbellek): genel sahne kuralları (SAHNE_SISTEM_BLOK,
 // bayt bayt aynı) + Pro ekleri + y.pro belgesi (PRO_DOC). Sahneye özgü her şey kullanıcı mesajındadır. Kullanıcı metni VERİDİR.
 
-import { SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, ONB_1SA } from "./aivideo-sahne-istem.js";
+import { SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, ONB_1SA, IKON_LISTE } from "./aivideo-sahne-istem.js";
 import { PRO_DOC, PRO_KABUK } from "./aivideo-pro-kutuphane-doc.js";
 import { utf8 } from "./aivideo-pro-yama.js";
 import { denetleOnar } from "./aivideo-sahne-kontrol.js";
 
 // avps3 (F19-8): F (JS dizelerinde tek tırnak) ve G (top/self/parent değişken adı değil) kuralları; sahneOnar yerel top onarımı
-export const PRO_SAHNE_SURUM = "avps3";
+// avps4 (vpux41): A göreli ölçü (tuval y.w×y.h, temas kareleri küçük; u = y.w/1080), D kod bütçesi kullanıcı mesajında, H–M kp1'in k3 yardımcıları
+// (y.ikon, y.sekil, y.hacim, y.egri, y.gradyan, y.golge, y.doku; imzalar YAR3 ile aynı), ikon adları (IKON_LISTE), insan/nesne y.ikon ya da
+// y.pro.karakter, kavramsız süs yok, ardışık yerleşim değişir, "an" düzeni (saat hapı + karakter + mekân). Veri: pro.yapi, no, adet, aci.
+// D1 ölçümü (teshis-kalite §0): 4 eleştiri turunun hepsi sabit piksel, kutu/daire nesne ve sıra hatalarına gidiyordu.
+export const PRO_SAHNE_SURUM = "avps4";
 export const SAHNE_MAX_TOKENS = 8000;   // plan §2.1 e
 export const SAHNE_DENEME_MAX = 3;      // 1 yazım + en çok 2 yeniden yazım; sonra kütüphane sahnesi (yedek)
 export { SAHNE_KOD_SEMA };
 
 const METIN_MAX = 120, DIZGI_MAX = 400, DIZI_MAX = 24, VERI_MAX = 16384;
+// aivideo-pro-sema.js PRO_YAPI ile birebir (test); sema içe aktarılmaz (sahne modülü sema'dan bağımsız kalır)
+export const PRO_YAPI_AD = Object.freeze(["liste", "gun_akisi", "hikaye", "once_sonra", "adim", "karsilastirma", "mit_gercek", "pov", "perde_arkasi"]);
+// vpux41: kod bütçesi (bayt) — temas sayfası istemcide 40 KB toplam kod sınırıyla gider (aivideo-pro-yama.js TOPLAM_MAX); zengin sahneler bu sınırı
+// aşmasın diye sahne sayısına bölünür, 512 bayt pay; üst sınır 6 KB (YAR3 ile aynı jeton hesabı)
+export const KOD_BUTCE_MAX = 6144, KOD_TOPLAM = 40960;
+export const kodButce = n => Math.min(KOD_BUTCE_MAX, Math.floor(KOD_TOPLAM / Math.max(1, n)) - 512);
 const kes = (s, n) => (typeof s === "string" ? [...s.replace(/[\u0000-\u001f\u007f]+/g, " ")].slice(0, n).join("") : "");
 const dizi = v => (Array.isArray(v) ? v : []);
 
 export const PRO_SAHNE_EK = `PRO KABUK (${PRO_KABUK}) EKLERİ — yukarıdaki kurallarla birlikte geçerlidir, çelişirse bunlar geçer:
-A. Tuval 1080x1920. y.pro kütüphanesi (aşağıda) karakter, balon, ızgara, kapak, sohbet, skor, geçiş, burç işareti ve burç ızgarası, algı resmi (ilkGor) ve mumu hazır çizer; önce onu kullan, elle çizimi süs için kullan. Burç işaretini yazı ya da emoji olarak yazma, y.pro.burc ile çiz.
+A. Tuval y.w×y.h (önizlemede ve temas sayfasında küçülür). Bütün ölçüler göreli: var u = y.w / 1080; her ölçüyü u ile çarp (aşağıdaki y.pro belgesindeki 1080x1920 piksel ölçüleri de); sabit piksel yazma. y.pro kütüphanesi (aşağıda) karakter, balon, ızgara, kapak, sohbet, skor, geçiş, burç işareti ve burç ızgarası, algı resmi (ilkGor) ve mumu hazır çizer; önce onu kullan, elle çizimi süs için kullan. Burç işaretini yazı ya da emoji olarak yazma, y.pro.burc ile çiz.
 B. Ekrandaki her yazı y.veri'den gelir: y.veri.baslik, y.veri.metinler[i], y.veri.etiketler[i] ya da y.veri.pro (metinler [{rol, metin}], secenekler [{id, etiket, karakter}], karakterler [{id, ad, rol, ifade}], sahne, duzen, sira, toplam, sure). Kendi metnini yazma.
 C. y.veri.pro yoksa ya da alan boşsa o öğeyi çizme; her erişimi denetle (var v = y.veri.pro || {}).
-D. Kod en çok 12 KB; KURALLAR 8'deki 10 KB hedeftir. "teknik" alanına "pro" yaz.
+D. Kod en çok kullanıcı mesajındaki kod bütçesi kadar (KURALLAR 8'in yerine geçer; her durumda en çok 12 KB). "teknik" alanına "pro" yaz.
 E. Sahne süresi y.sure saniyedir; giriş ilk %20'de, çıkış son %10'da. Geçiş örtüsü (y.pro.gecis) gerekiyorsa sahnenin en sonunda çağrılır.
 F. Kod içindeki JS dizelerinde yalnız tek tırnak kullan ('metin'); çift tırnak JSON çıktısında kaçış ister ve sahneyi bozar.
-G. top, self, parent gibi adları değişken adı olarak kullanma (yasak kelimedir); yerine ust ya da y0 kullan.`;
+G. top, self, parent gibi adları değişken adı olarak kullanma (yasak kelimedir); yerine ust ya da y0 kullan.
+H. Ek yardımcılar (ikon/sekil/hacim x,y merkez; renk: y.palet.<ad> değeri): y.ikon(c,ad,x,y,boyut,{stil:'cizgi'|'dolu'|'ton'|'rozet',bicim:'squircle',renk,kalinlik,ilerleme}),
+y.sekil(c,tur,x,y,w,h,{renk,cizgi,kalinlik,titre,kenar,kol,aci}) tur: squircle kapsul blob damla yaprak kemer dalga bulut cokgen yildiz,
+y.hacim(c,tur,x,y,w,h,{renk}) (kil; tur daire ya da sekil turu), y.egri(c,[[x,y],…],{kapali,dolgu,renk,kalinlik,ilerleme}),
+y.gradyan(c,'radyal'|'dogrusal',x0,y0,x1,y1,['bg','vurgu']) (yalnız palet anahtarı; c.fillStyle'a yazar; sekilde renk:'mevcut'), y.golge(c,{bulaniklik,dx,dy}) (y.golge(c) kapatır), y.doku(c,'gren'|'kagit'|'nokta',{yogunluk ≤0.15}).
+I. İKON ADLARI (y.ikon adı; başka ad leke çizer):
+${IKON_LISTE}
+J. İnsan ve nesneyi y.ikon (listedeki adla) ya da y.pro.karakter ile çiz; elle yol çizerek insan, ekran, masa yapma.
+K. Her eleman bir kavram gösterir; kavramsız en çok 1 soluk şekil. Arka düzlem bir mekândır (masa, ofis, ekran ikonları ya da y.doku), yüzen daire ya da ızgara değil.
+L. Ardışık iki sahne aynı yerleşimi kullanmaz (y.veri.pro.sira ve duzen'e bak).
+M. duzen "an" (zaman ya da olay durağı): rol "ust" metni üstte küçük hap (saat ya da aşama), ana karakter y.pro.karakter ile mekânda, rol "baslik" o anda olan şey, rol "alt" küçük satır; ardışık an sahnelerinde zaman ilerler (saat ikonu, ışık, ekran). y.veri.pro.no ve adet değer sahnesinin sırasıdır (madde ya da an; 1..adet); sıra rozeti bunlardan çizilir, sira/toplam değil.`;
 
 const SISTEM = Object.freeze([
   Object.freeze({ type: "text", text: SAHNE_SISTEM_BLOK }),
@@ -53,6 +73,16 @@ export function proSahneVeri(proje, sahneId) {
   const sure = Math.round(Number(s.sure_ms) || 4000) / 1000;
   const pro = { sahne: kes(s.id, 40), duzen: kes(s.duzen, 40), sira: i, toplam: L.length, sure, bicim: kes(proje.bicim, 40),
     metinler, secenekler, karakterler };
+  // vpux41: konu biçiminde değer sahnesinin sırası (madde | an; kapak ve kapanış dışı, 1..adet) — "3/8" gibi sahne sırası rozet hatası kalkar;
+  // yapı (enum) ve brif açısı (≤ 80) sahne yazarına bağlam. Hepsi proje JSON'undan deterministik; alan yoksa yazılmaz (eski proje verisi aynı).
+  if (proje.bicim === "konu") {
+    const deger = (x, j) => x && (x.duzen === "madde" || x.duzen === "an") && j > 0 && j < L.length - 1;
+    const adet = L.filter(deger).length;
+    if (adet) { pro.adet = adet; if (deger(s, i)) pro.no = L.slice(0, i + 1).filter(deger).length; }
+    if (typeof proje.yapi === "string" && PRO_YAPI_AD.includes(proje.yapi)) pro.yapi = proje.yapi;
+    const aci = kes(proje.brif?.aci, 80).trim();
+    if (aci) pro.aci = aci;
+  }
   const veri = {
     baslik: kes(proje.baslik, METIN_MAX),
     metinler: metinler.slice(0, 6).map(m => kes(m.metin, METIN_MAX)),
@@ -76,6 +106,7 @@ export function sahneIstem(proje, sahneId, veri, oncekiHata = "") {
     "<yonerge>", kes(s.yonerge, 400), "</yonerge>",
     "<sahne_verisi>", JSON.stringify(veri ?? {}), "</sahne_verisi>",
     "Palet (y.palet'e kabuk tarafından eşlenir): " + JSON.stringify(proje?.palet ?? {}),
+    `Kod bütçesi: en çok ${kodButce(dizi(proje?.sahneler).length)} bayt.`,
     ...(oncekiHata ? [`Önceki yazım denetimden geçmedi (${kes(oncekiHata, 120)}). Aynı hatayı yapmadan baştan yaz.`] : []),
     "Şimdi bu sahnenin kodunu JSON olarak yaz.",
   ].join("\n");

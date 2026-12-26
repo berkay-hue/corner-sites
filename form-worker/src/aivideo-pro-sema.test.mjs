@@ -233,7 +233,7 @@ test("proIstem: statik sistem bloğu tek parça, cache_control, girdiden bağım
   assert.equal(JSON.stringify(a.system), JSON.stringify(b.system), "önbellek öneki bayt bayt aynı");
   assert.ok(PRO_SISTEM_BLOK.length > 4500, `blok ${PRO_SISTEM_BLOK.length} karakter`);
   assert.ok(!PRO_SISTEM_BLOK.includes("kedi"));
-  assert.equal(PRO_ISTEM_SURUM, "avp5");
+  assert.equal(PRO_ISTEM_SURUM, "avp6");
   // biçim sırası: ikili_sec ilk sırada anlatılır
   const sira = PRO_BICIM.map(x => PRO_SISTEM_BLOK.indexOf(x));
   assert.ok(sira.every(i => i > 0));
@@ -467,7 +467,8 @@ test("vpux31a konu: üst veri hazır (beta değil), her süre, PRO_BICIM/PRO_BIC
   assert.deepEqual(PRO_BICIM_BILGI.map(b => b.id), [...PRO_BICIM], "ikisinin sırası aynı");
   assert.deepEqual({ ...PRO_BICIM_BILGI.at(-1), sure: [...PRO_BICIM_BILGI.at(-1).sure] }, { id: "konu", tr: "Konu odaklı", en: "Topic-led", beta: false, sure: [15, 30, 45, 60] });
   assert.ok(!PRO_BICIM_BETA.includes("konu"));
-  assert.equal(PRO_SEMA.properties.sahneler.items.properties.duzen.enum.at(-1), "madde");
+  assert.equal(PRO_SEMA.properties.sahneler.items.properties.duzen.enum.at(-2), "madde", "vpux41: ardından an eklendi");
+  assert.equal(PRO_SEMA.properties.sahneler.items.properties.duzen.enum.at(-1), "an");
   assert.deepEqual(PRO_SEMA.properties.bicim.enum, [...PRO_BICIM]);
   assert.deepEqual([PRO_SINIR.KONU_MADDE_MIN, PRO_SINIR.KONU_MADDE_MAX, PRO_SINIR.KONU_KANIT_MAX], [3, 6, 1]);
   for (const sn of PRO_SURE_SN) assert.equal(proSureUydur("konu", sn), sn);
@@ -566,7 +567,7 @@ const brifli = (o = konu()) => { const { sema, ...geri } = o; return { sema, bri
 test("vpux32a PRO_SEMA: brif sema'dan hemen sonra, bicim ve baslik'tan önce; dört alan (kitle, sorun, aci, vaat) dizgi ve zorunlu; sınır şemada değil", async () => {
   const { PRO_BRIF_ALAN } = await import("./aivideo-pro-sema.js");
   const k = Object.keys(PRO_SEMA.properties);
-  assert.deepEqual(k.slice(0, 5), ["sema", "brif", "kanca_tur", "bicim", "dil"], "vpux32b: kanca_tur brif ile bicim arasında");
+  assert.deepEqual(k.slice(0, 6), ["sema", "brif", "yapi", "kanca_tur", "bicim", "dil"], "vpux32b: kanca_tur brif ile bicim arasında; vpux41: yapi brif ile kanca_tur arasında");
   assert.ok(k.indexOf("brif") < k.indexOf("baslik") && k.indexOf("brif") < k.indexOf("sahneler"));
   assert.deepEqual([...PRO_BRIF_ALAN], ["kitle", "sorun", "aci", "vaat"]);
   assert.ok(Object.isFrozen(PRO_BRIF_ALAN));
@@ -726,7 +727,8 @@ const ADAY = ["liste", "kimlik", "senaryo"];
 test("vpux32b PRO_SEMA: kanca_tur brif ile bicim arasında, enum = PRO_KANCA_ID (16 B2B + oyun), zorunlu; PRO_SEMA_SURUM aynı", async () => {
   const { PRO_KANCA_ID } = await import("./aivideo-pro-sema.js");
   const k = Object.keys(PRO_SEMA.properties);
-  assert.equal(k.indexOf("kanca_tur"), k.indexOf("brif") + 1);
+  assert.equal(k.indexOf("kanca_tur"), k.indexOf("brif") + 2, "vpux41: arada yapi");
+  assert.equal(k.indexOf("yapi"), k.indexOf("brif") + 1);
   assert.equal(k.indexOf("bicim"), k.indexOf("kanca_tur") + 1);
   assert.deepEqual(PRO_SEMA.properties.kanca_tur, { type: "string", enum: [...PRO_KANCA_ID] });
   assert.equal(PRO_KANCA_ID.length, 17);
@@ -806,22 +808,24 @@ test("vpux32b proIstem: '- kanca_aday: …' satırı tohumun hemen altında, yal
 
 test("vpux32b istem avp5 §7 + §0 + §4: kanca kütüphanesi tablodan (17 aile satırı), kopyalama yok, kancada CTA yok, 8 kelime, 'Merhaba' girişi yok, rakam yalnız istemde/araştırmada (D1); §0 sırayı söyler, §1 başlığı 'önce' demez", async () => {
   const { kancaSatirlari } = await import("./aivideo-pro-kanca.js");
-  assert.equal(PRO_ISTEM_SURUM, "avp5");
+  assert.equal(PRO_ISTEM_SURUM, "avp6");
   const s7 = PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf("# 7. Kanca kütüphanesi\n"));
   assert.ok(s7.length > 0 && PRO_SISTEM_BLOK.endsWith(kancaSatirlari().join("\n") + "\n"), "§7 bloğun sonunda, aile satırları tablodan");
-  for (const k of ["kanca_aday satırı", "kanca_tur'a yaz", "(ikili_sec, burc_izgara, ilk_ne_gordun, test) kanca_tur her zaman oyun", "Kalıbı kopyalama: ilk kelimeyi ve açıyı koru, cümleyi konuya özgü yaz.",
+  for (const k of ["kanca_aday satırı", "kanca_tur'a yaz", "(ikili_sec, burc_izgara, ilk_ne_gordun, test) kanca_tur her zaman oyun", "Kalıbı kopyalama: ailenin açısını al; kalıptaki somut anı, sayıyı ya da süreyi (ör. \"bir dakika\") kopyalama, cümleyi konuya özgü yaz.",
+    "Kapsamı daraltmaz: videonun kapsamı brif ve yapıdan gelir.",
     "Ekranda en çok 8 kelime.", "\"Merhaba\", \"bugün size\", \"bu videoda\" ile açma.", "Oyun dışı ailelerde kancada çağrı yok", "Rakam ya da oran yalnız istemde ya da ayrıca verilen araştırılmış veride varsa yazılır; yoksa \"çoğu\", \"ilk günden\" gibi nitel ifade kullan."])
     assert.ok(s7.includes(k), k);
   // §0: önce brif, sonra kanca ailesi, sonra biçim; §1 başlığı artık "önce" demez (vpux32a inceleme 6)
   const s0 = PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf("# 0."), PRO_SISTEM_BLOK.indexOf("# 1."));
   assert.match(s0, /Her şeyden önce, biçimden de önce brif'i yaz:/);
-  assert.match(s0, /Sıra: brif, sonra kanca ailesi \(§7\), sonra biçim \(§1\)\./);
+  assert.match(s0, /Sıra: brif, sonra yapı \(§1 6\), sonra kanca ailesi \(§7\), sonra biçim\. Başlığı brif\.aci ve brif\.vaat'ten türet\./);
   assert.ok(PRO_SISTEM_BLOK.includes("\n# 1. Biçim\n") && !PRO_SISTEM_BLOK.includes("# 1. Önce"));
-  // §4: kanca_tur satırı brif satırının hemen altında
+  // §4: kanca_tur satırı brif satırının altında (vpux41: arada yapi satırı; sıra brif → yapi → kanca_tur)
   const sat = PRO_SISTEM_BLOK.split("\n");
   const kt = sat.findIndex(x => x.startsWith("- kanca_tur: "));
-  assert.equal(kt, sat.findIndex(x => x.startsWith("- brif: ")) + 1);
-  assert.match(sat[kt], /brif'ten hemen sonra, bicim'den önce yaz\. Kullanıcı mesajındaki kanca_aday satırındaki ailelerden biri; seçim oyunu biçimlerinde oyun\. Ekranda görünmez\./);
+  assert.equal(kt, sat.findIndex(x => x.startsWith("- brif: ")) + 2);
+  assert.equal(kt, sat.findIndex(x => x.startsWith("- yapi: ")) + 1);
+  assert.match(sat[kt], /yapi'dan hemen sonra, bicim'den önce yaz\. Kullanıcı mesajındaki kanca_aday satırındaki ailelerden biri; seçim oyunu biçimlerinde oyun\. Ekranda görünmez\./);
   assert.ok(!/[\u2648-\u2653\u26CE]|\p{Extended_Pictographic}/u.test(PRO_SISTEM_BLOK), "istemde simge/emoji yok");
   assert.ok(!/%/.test(s7), "kütüphanede oran yok");
 });
@@ -1043,7 +1047,7 @@ test("vpux39 ONARIM_ACIKLAMA: yeni beş kod insan diliyle tarif edilir (sınır 
   assert.ok(onarimSatirlari(proDenetle(kel, KAL()).hatalar)[0].startsWith("- baslik_uzun (baslik; en çok: 9; bulunan: 10; birim: kelime): "));
   assert.ok(!s.join("\n").includes("Gizli"), "model metni yok");
   assert.match(onarimSatirlari([{ yol: "", kod: "konu_kopuk", min: 2, n: 0 }])[0], /^- konu_kopuk \(proje; en az: 2; bulunan: 0\): görünür metinler istemin konusundan uzaklaştı/);
-  assert.equal(PRO_ISTEM_SURUM, "avp5");
+  assert.equal(PRO_ISTEM_SURUM, "avp6");
   assert.ok(!PRO_SISTEM_BLOK.includes("kanca_giris") && !PRO_SISTEM_BLOK.includes("konu_kopuk"), "kodlar sistem bloğuna girmez (sha aynı)");
 });
 
