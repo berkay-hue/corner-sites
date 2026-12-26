@@ -295,7 +295,7 @@ export default {
       // Yalnız yayın kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır) ve blog tiki dışarı iş yapmadıysa
       // (cmsBosta: sayanFetch'in saydığı alt istek ve e-posta sayaçları 0; hata = yaptı sayılır): ağır iki iş aynı çağrıya binmez, senkron
       // sıradaki senkron tikine kalır (cron17c inceleme 2). Blog önce koşar. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve
-      // blog tikinden kalan pay (parçanın en kötüsü YouTube ölçümü 29, D1 1 + 9 sığar). Vade listesini syncDue kendisi sorar (1 D1).
+      // blog tikinden kalan pay (parçanın en kötüsü Instagram o2 20 istek, D1 1 + 9 sığar). Vade listesini syncDue kendisi sorar (1 D1).
       // Bir parçaya kira denendiyse tek gözlem satırı (cron-saatlik.js senkronSatir, parça bilgisiyle).
       if (senkronTuru(event.scheduledTime) && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
         const bas = Date.now(), fx = sayanFetch(fetch);

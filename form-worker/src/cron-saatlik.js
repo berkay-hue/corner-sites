@@ -241,10 +241,11 @@ export function sayanFetch(f = globalThis.fetch) {
 // yalnız erteleme olduysa null (o turda CPU'yu ilk console.log'a harcamamak için; olağan erteleme eskisi gibi kayıtsız). Biçim:
 //   senkron sn:<duvar>ms/<gerçek alt istek>i/<D1 ifadesi>d/<sağlayıcı> <parça>><sonraki> s<kaydedilen>f<başarısız>c<değişti>b<meşgul>e<ertelenen>
 //   synctik: sağlayıcı syncDue'nun platform kodu (ig|tt|yt|li; yoksa ilk isteğin ana makinesinden, yoksa x); parça l<k> liste dilimi, o ölçüm
-//   (Instagram'da gönderiler açıkken o1, o2 ve k kitle), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur bitti (~1 gün
-//   sonra), x başarısız/çakıştı/meşgul
+//   (gönderiler açıkken Instagram'da o1, o2 ve k kitle; YouTube'da o kanal, v1/v2 video raporları; LinkedIn'de o toplamlar, s/s2 şirket
+//   sayfaları), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur bitti (~1 gün sonra, turun başından), x başarısız/
+//   çakıştı/meşgul/süresi dolmuş kira
 //   (tur baştan, ~1 ya da ~6 saat sonra); s kaydedilen parça (ara + son). Örnek: senkron sn:612ms/3i/6d/ig l1>l2 s1f0c0b0e0
-const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|k|li)>(l\d{1,2}|o|o1|o2|k|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
+const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li)>(l\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
 export function senkronSatir(s, ms, fx) {
   const k = ["failed", "changed", "busy", "deferred"].map(a => tamSayi(s?.[a]));
   const kayit = tamSayi(s?.synced) + tamSayi(s?.ara);

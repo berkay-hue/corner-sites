@@ -705,8 +705,9 @@ test("cron17b inceleme 1: yoklamanın radar biti ⇔ radarTick seçimi boş değ
 const HATA_ONEK = /"olay"\s*:\s*"hata"|iade|cleanup|retention|publish|^cms|avpro gecici|odeme cron|radar|hata|error|fail|exception/i;
 const izleyiciHata = satir => ["error", "warn"].some(x => `log ${satir}`.startsWith(x)) || HATA_ONEK.test(`log ${satir}`);
 const SATIR_BICIM = /^saatlik f[012] tb=(ok|tek) y=o[01?]r[01?]( (tm|ep|vr|gc|od|rk|pr):\d+ms\/\d+i\/\d+d)+ t=\d+ms\/\d+i\/\d+d$/;
-// synctik: sağlayıcıdan sonra denenen parçalar "<parça>><sonraki|ok|x>" (virgüllü; l<k> liste dilimi, o ölçüm, li LinkedIn elle eklenenler)
-const PARCA_IZ = "(l\\d{1,2}|o|o1|o2|k|li)>(l\\d{1,2}|o|o1|o2|k|li|ok|x)";
+// synctik: sağlayıcıdan sonra denenen parçalar "<parça>><sonraki|ok|x>" (virgüllü; l<k> liste dilimi, o ölçüm, o1/o2/k Instagram ölçümü,
+// v1/v2 YouTube video raporları, s/s2 LinkedIn şirket sayfaları, li LinkedIn elle eklenenler)
+const PARCA_IZ = "(l\\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li)>(l\\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li|ok|x)";
 const SENKRON_BICIM = new RegExp(`^senkron sn:\\d+ms/\\d+i/\\d+d/(ig|tt|yt|li|x)( ${PARCA_IZ}(,${PARCA_IZ})*)? s\\d+f\\d+c\\d+b\\d+e\\d+$`);
 
 test("cron17c saatlikIz: koşan adımlar sırasıyla, toplam alt istek/D1 adımların toplamı; boş tur (yalnız tm + boş gc, batch tuttu, < 1 sn) satırsız", () => {
@@ -755,6 +756,10 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
     C.senkronSatir({ synced: 0, ara: 0, failed: 1, changed: 0, busy: 0, deferred: 0, d1: 3, pl: "tt", iz: ["l1>x"] }, 40, { n: 1, pl: "tt" }),
     C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 9, pl: "ig", iz: ["o2>k"] }, 640, { n: 8, pl: "ig" }),
     C.senkronSatir({ synced: 1, ara: 0, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 6, pl: "ig", iz: ["k>ok"] }, 520, { n: 9, pl: "ig" }),
+    // synctik inceleme 2/3: YouTube o → v1 → v2, LinkedIn o → s → li; süresi dolmuş kira (x, sağlayıcı isteği yok) + sıradaki hesap
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 7, pl: "yt", iz: ["v1>v2"] }, 700, { n: 10, pl: "yt" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 9, pl: "li", iz: ["s2>li"] }, 900, { n: 11, pl: "li" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 1, changed: 0, busy: 0, deferred: 0, d1: 8, pl: "ig", iz: ["o2>x", "l1>l2"] }, 300, { n: 3, pl: "ig" }),
   ];
   for (const s of ornek) {
     assert.ok(SATIR_BICIM.test(s) || SENKRON_BICIM.test(s), s);
@@ -765,7 +770,8 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
   assert.equal(ornek[2], "senkron sn:4612ms/22i/9d/ig s1f0c0b0e2");
   assert.deepEqual(ornek.slice(4), ["senkron sn:812ms/3i/6d/ig l2>l3 s1f0c0b0e1", "senkron sn:2310ms/14i/7d/yt o>ok s1f0c0b0e0",
     "senkron sn:901ms/20i/12d/li o>li,li>x s1f0c1b0e0", "senkron sn:40ms/1i/3d/tt l1>x s0f1c0b0e0",
-    "senkron sn:640ms/8i/9d/ig o2>k s1f0c0b0e0", "senkron sn:520ms/9i/6d/ig k>ok s1f0c0b0e0"]);
+    "senkron sn:640ms/8i/9d/ig o2>k s1f0c0b0e0", "senkron sn:520ms/9i/6d/ig k>ok s1f0c0b0e0",
+    "senkron sn:700ms/10i/7d/yt v1>v2 s1f0c0b0e0", "senkron sn:900ms/11i/9d/li s2>li s1f0c0b0e0", "senkron sn:300ms/3i/8d/ig o2>x,l1>l2 s1f1c0b0e0"]);
   // parça izi yalnız [a-z0-9>] ve kısa: syncDue dışından gelen beklenmedik değer satıra metin taşıyamaz; pl syncDue'nunki önce
   assert.equal(C.senkronSatir({ synced: 1, pl: "ig", iz: ["Ayşe Hata <x@y>", "o>ok"] }, 1, { n: 1, pl: "yt" }), "senkron sn:1ms/1i/0d/ig ?,o>ok s1f0c0b0e0");
   assert.equal(C.senkronSatir({ synced: 1, pl: "hata", iz: ["l1>hata"] }, 1, { n: 1, pl: "yt" }), "senkron sn:1ms/1i/0d/yt ? s1f0c0b0e0");
