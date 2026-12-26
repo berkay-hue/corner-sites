@@ -46,7 +46,7 @@ function domOge(tag, id) {
 const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""));
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
-  "function kayitNot(", "function kayitNot0(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "function kayitHataEk(",
+  "function kayitNot(", "function kayitNot0(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
   "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
@@ -348,8 +348,8 @@ test("?v: studyo-kabuk.js f46 (20 sayfa), studyo-medya.js ap17 (4 sayfa), studyo
   const say = { k: 0, m: 0, c: 0 };
   for (const p of htmller()) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f53", p); say.k++; }
-    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap21", p); say.m++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f55", p); say.k++; }
+    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap23", p); say.m++; }
     for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f40", p); say.c++; }
   }
   assert.equal(say.k, 20); assert.equal(say.m, 4); assert.ok(say.c >= 53, JSON.stringify(say));

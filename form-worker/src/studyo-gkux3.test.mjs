@@ -221,7 +221,7 @@ test("AK-A4-1: sonKaydet q.scene_images'ı saklar (yalnız metin); sonUygula cfg
     cfg: { kind: "carousel", sonVer: () => sira.push("sonVer"), goster: () => sira.push("goster"), sonAl: () => null },
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     dilAl: () => "tr", konuSay: null, T: (a) => a, sonNotKaldir() {}, sonNot: () => sira.push("sonNot"), sonKoru() {}, sonTarih: () => "", durum() {}, sayacYaz() {}, konuSayacYaz() {},
-    goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"),
+    goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"), kesikAcilis: () => "", // kvux8: eksik kopya açılış notu (studyo-kvux8 9c)
   };
   const kod = ["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
@@ -403,8 +403,8 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f53", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f51", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f55", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f52", p); say.kurgu++; }
     }
   };
   gez("");

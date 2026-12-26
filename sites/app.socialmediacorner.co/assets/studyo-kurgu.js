@@ -925,10 +925,17 @@ function medyaAl(tam){
   /* F2: yalnız tercih (açık mı, hangi ses); ses verisi asla kayda girmez */
   if(VID&&st.ses&&(st.ses.acik||st.ses.id!==sesVarsayilan()||ridGecerli())){m.ses={acik:!!st.ses.acik,id:st.ses.id};if(ridGecerli()){m.ses.rid=st.ses.rid;m.ses.ridSon=st.ses.ridSon}}
   if(tam){m.tam=1;return m}
-  /* küçültme sırası: alt → açıklama → alt yazılar → sondaki sahneler */
+  /* küçültme sırası (kvux8, DG-D1): klip künyesinin yeniden kurulabilir alanları (poster, user_url; künye user + url ile kalır, sondaki
+     klipten başa) → foto alt → açıklama (ackKes: bayt hesabıyla, emoji fazla kırpılmaz) → alt satırlar → sondaki sahneler. Alt satır ya da
+     sahne düşerse kayda işaret yazılır (ölçüme dahil): m.kesik.sub = alt satırı küçültmeyle boşalan sahnelerin numaraları (1'den; zaten boş
+     olan sayılmaz, geri açılışta kullanıcının boşalttığı alt satır gelmez), m.kesik.sahne = kurgudaki sahne sayısı (yalnız sahne atıldıysa).
+     Geri açılışta eksikler yalnız bu işaret varken tamamlanır (studyo-medya.js taslakCevir gövdeden, sonVer taslaktan); kabuk satırda söyler. */
+  var i,n0=sah.length,bos=[];
+  for(i=vid.length-1;i>=0&&boyutB(m)>MB_HEDEF;i--)delete vid[i].poster;
+  for(i=vid.length-1;i>=0&&boyutB(m)>MB_HEDEF;i--)delete vid[i].user_url;
   if(boyutB(m)>MB_HEDEF)foto.forEach(function(f){delete f.alt});
-  if(boyutB(m)>MB_HEDEF){var fz=boyutB(m)-MB_HEDEF;m.caption=m.caption.slice(0,Math.max(0,m.caption.length-fz))}
-  for(var i=sah.length-1;i>=0&&boyutB(m)>MB_HEDEF;i--)sah[i].sub='';
+  if(boyutB(m)>MB_HEDEF)ackKes(m);
+  for(i=sah.length-1;i>=0&&boyutB(m)>MB_HEDEF;i--)if(sah[i].sub){sah[i].sub='';bos.unshift(i+1);m.kesik={sub:bos}}
   /* sahne atınca artık kullanılmayan fotoğraf da düşer; ölçüm her adımda süzülmüş hâlde yapılır */
   function fotoSuz(){
     var kul={};sah.forEach(function(x){if(x.foto)kul[x.foto]=1;if(x.video)kul[x.video]=1});m.photos=foto.filter(function(f){return kul[f.k]});
@@ -936,16 +943,51 @@ function medyaAl(tam){
     if(m.yerel&&m.yerel.sahne){m.yerel.sahne=yer.filter(function(n){return n<=sah.length});if(!m.yerel.sahne.length)delete m.yerel.sahne}
   }
   fotoSuz();
-  while(sah.length>1&&boyutB(m)>MB_HEDEF){sah.pop();fotoSuz()}
+  while(sah.length>1&&boyutB(m)>MB_HEDEF){sah.pop();m.kesik=m.kesik||{};m.kesik.sahne=n0;
+    /* atılan sahnenin alt satırı numara listesinden de düşer: sahne geri açılışta alt satırıyla birlikte gelir */
+    if(m.kesik.sub){m.kesik.sub=bos.filter(function(n){return n<=sah.length});if(!m.kesik.sub.length)delete m.kesik.sub}fotoSuz()}
   return m;
 }
+/* kvux8: açıklama tam aşan bayt kadar kısalır. Eski yol fazlayı bayt olarak bulup karakter olarak kesiyordu (Türkçe harf 2, emoji 4 bayt):
+   gerekenden 2–4 kat fazla giderdi. Bayt, JSON.stringify'ın yazdığı gibi sayılır (\n \" \\ 2, öteki denetim karakteri 6, vekil çift 4);
+   vekil çift bölünmez. Sayım tutmazsa (beklenmez) birer kod noktası daha düşer. */
+function ackKes(m){
+  var c=String(m.caption||''),fz=boyutB(m)-MB_HEDEF,i=c.length,k,h,n;
+  while(i>0&&fz>0){k=c.charCodeAt(i-1);n=1;
+    if(k>=0xDC00&&k<=0xDFFF&&i>1){h=c.charCodeAt(i-2);if(h>=0xD800&&h<=0xDBFF)n=2}
+    fz-=n===2?4:k===34||k===92||k===8||k===9||k===10||k===12||k===13?2:k<0x20||(k>=0xD800&&k<=0xDFFF)?6:k<0x80?1:k<0x800?2:3;i-=n}
+  m.caption=c.slice(0,i);
+  while(m.caption&&boyutB(m)>MB_HEDEF){i=m.caption.length;k=m.caption.charCodeAt(i-1);m.caption=m.caption.slice(0,i-(k>=0xDC00&&k<=0xDFFF&&i>1?2:1))}
+}
+/* kvux8: studyo-medya.js kesikTamamla'nın eşi (aynı kural): sc kayıttaki sahneler, kay tam kaynak (taslak sahneleri), ks m.kesik. Konuma güvenilmez
+   (kurgu sahneyi her yerden silebilir, sona ekleyebilir, taşıyabilir; kaynak hep ilk hâl): listedeki boş alt satır yalnız sahne metni kaynaktaki bir
+   sahneyle birebir aynıysa (boşluklar tek) o sahneden gelir; aynı metinli birden çok sahnenin alt satırı farklıysa ve konum da tutmuyorsa boş kalır.
+   Sondan düşen sahneler yalnız kaynak tam o kadar sahneyse ve tutulan sahnelerin metinleri kaynağın başıyla aynıysa gelir. Eşleşme yoksa eksik kalır:
+   yanlış yazmaktansa boş. */
+function kesikTamamla(sc,kay,ks,max){
+  if(!ks||typeof ks!=='object'||Array.isArray(ks)||!Array.isArray(kay)||!kay.length)return false;
+  var n=Number(ks.sahne),n0=Number.isInteger(n)&&n>sc.length&&n<=max?n:sc.length,deg=false,kul={},i,k;
+  function tx(x){return x&&typeof x==='object'?String(x.text||'').replace(/\s+/g,' ').trim():''}
+  (Array.isArray(ks.sub)?ks.sub:[]).forEach(function(no){var j=no-1,t,ad=[],s;
+    if(!Number.isInteger(no)||j<0||j>=sc.length||sc[j].sub||!(t=tx(sc[j])))return;
+    for(i=0;i<kay.length;i++)if(!kul[i]&&kay[i]&&kay[i].sub&&tx(kay[i])===t)ad.push(i);
+    s=ad.indexOf(j)>=0?j:ad[0];
+    if(s==null||(s!==j&&ad.some(function(x){return String(kay[x].sub)!==String(kay[s].sub)})))return;
+    kul[s]=1;sc[j].sub=String(kay[s].sub);deg=true});
+  if(n0>sc.length&&kay.length===n0&&sc.every(function(x,j){return tx(x)===tx(kay[j])}))
+    for(i=sc.length;i<n0;i++){k=kay[i];if(!k||typeof k!=='object'||!(k.text||k.sub))break;
+      var o={text:String(k.text||''),sub:String(k.sub||''),secs:Math.max(0,Number(k.secs)||0)},q=qOk(k.q);if(q)o.q=q;sc.push(o);deg=true}
+  return deg}
 
 /* ---- C1·3 geri yükleme: kabuk (B) cfg.sonVer(media) → S.medya.sonVer; taslak önce goster(…,{geri:true}) ile kurulmuş olur ---- */
 var sonDet=null;
 function sonVer(m){
   if(!m||typeof m!=='object'||Array.isArray(m)||!sonDet||!window.SmcMotor)return;
   var dr={};var t0=sonDet.draft||{};for(var k in t0)if(Object.prototype.hasOwnProperty.call(t0,k))dr[k]=t0[k];
-  if(Array.isArray(m.scenes)&&m.scenes.length)dr.scenes=m.scenes.slice(0,MAXS).map(function(x){x=x||{};var o={text:String(x.text||''),sub:String(x.sub||''),secs:Number(x.secs)||0},q=qOk(x.q);if(q)o.q=q;return o});
+  if(Array.isArray(m.scenes)&&m.scenes.length){dr.scenes=m.scenes.slice(0,MAXS).map(function(x){x=x||{};var o={text:String(x.text||''),sub:String(x.sub||''),secs:Number(x.secs)||0},q=qOk(x.q);if(q)o.q=q;return o});
+    /* kvux8: küçültülmüş Geçmiş kopyasında (m.kesik) düşen alt satırlar ve sondaki sahneler taslaktan gelir (?taslak= açılışında taslakCevir onları
+       gövdeden tamamlamıştır); işaretsiz kayıtta kayıt aynen geçer */
+    if(m.kesik)kesikTamamla(dr.scenes,t0.scenes,m.kesik,MAXS)}
   /* açıklama yalnız boyut sınırında kırpıldıysa (taslağın başı + kayıt sınıra yakın) taslaktaki tam metin kalır; kullanıcı kısalttıysa kayıttaki geçer */
   /* gkux15: bu tarayıcının tam kopyası (tam:1; eski kayıtta sunucu sınırını ya da küçültme bütçesini aşan) açıklamasını olduğu gibi getirir */
   if(typeof m.caption==='string'){var dc=String(dr.caption||'');if(m.tam===1||m.caption.length>MEDYA_STR||boyutB(m)>MB_HEDEF||!(dc.length>m.caption.length&&dc.indexOf(m.caption)===0&&boyutB(m)>MB_HEDEF-400))dr.caption=m.caption}
