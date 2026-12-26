@@ -266,11 +266,11 @@ test("c4) inceleme 3: Türkçe karakterli alan adı önizlemede yazıldığı gi
 });
 
 /* ---------- d) ?v + kapsam ---------- */
-test("d) ?v: studyo-blog.js f17, studyo-blog-yayin.js f6 (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
+test("d) ?v: studyo-blog.js f19, studyo-blog-yayin.js f8 (byux3) (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
   for (const [h, ad] of [[H, "blog.html"], [HE, "en/blog.html"]]) {
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f17" defer></script>'), ad);
-    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f6" defer></script>'), ad);
-    assert.ok(!/studyo-blog\.js\?v=f1[3456]"|studyo-blog-yayin\.js\?v=f[12345]"/.test(h), ad + ": eski ?v yok");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f8" defer></script>'), ad);
+    assert.ok(!/studyo-blog\.js\?v=f1[345678]"|studyo-blog-yayin\.js\?v=f[123456]"/.test(h), ad + ": eski ?v yok");
   }
   const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const s of [B, Y].map(yorumsuz)) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(s));

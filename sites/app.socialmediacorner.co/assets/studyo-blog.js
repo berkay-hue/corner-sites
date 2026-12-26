@@ -10,7 +10,7 @@
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null};
+var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0};
 /* görseller: is = iş sayacı (yeni üretim eskisini iptal eder), fotolar = tek aramanın listesi,
    yer = [{k:-1 kapak | k:n n. H2, f:foto|null}], tek = deneme (yalnız kapak, Başka görsel yok) */
 var secim=null,istGorsel=false,g={is:0,ac:null,fotolar:[],yer:[],sira:0,tek:false,yuklu:false,konu:'',bozuk:{},ist:false,harcandi:false};
@@ -40,26 +40,34 @@ function ayristir(t){
   });
   hepsi();return B;
 }
-/* satır içi: **kalın**, *eğik* / _eğik_, `kod`, [metin](url) → {t:'a', v:metin, u:url} */
-function satirIci(s){
-  var out=[],re=/(\*\*|__)(.+?)\1|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)[^)]*\)|(\*|_)(?![\s*_])(.*?[^\s\\])\6/g,i=0,m;
+/* satır içi: **kalın**, *eğik* / _eğik_, `kod`, [metin](url) → {t:'a', v:metin, u:url}
+   byux3: isaretli=true (yalnız kâğıt) → [doğrulanmalı: …] (DOĞRULANMALI da) / [verify: …] bağlantı kalıbından önce {t:'m', v:işaretin tam metni} olur.
+   HTML/Markdown/.md çıktısı işaretsiz çağırır: çıktılar bayt bayt eskisi gibi, işaret düz metin kalır */
+var SATIR_RE=/(\*\*|__)(.+?)\1|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)[^)]*\)|(\*|_)(?![\s*_])(.*?[^\s\\])\6/g;
+var ISARET_RE=/(\[(?:doğrulanmal[ıI]|verify):\s*[^\]]+\])|(\*\*|__)(.+?)\2|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)[^)]*\)|(\*|_)(?![\s*_])(.*?[^\s\\])\7/gi;
+function satirIci(s,isaretli){
+  var out=[],re=isaretli?ISARET_RE:SATIR_RE,o=isaretli?1:0,i=0,m;re.lastIndex=0;
   while((m=re.exec(s))){
     if(m.index>i)out.push({t:'x',v:s.slice(i,m.index)});
-    if(m[2]!=null)out.push({t:'b',v:m[2]});
-    else if(m[3]!=null)out.push({t:'c',v:m[3]});
-    else if(m[4]!=null)out.push({t:'a',v:m[4],u:m[5]||''});
-    else out.push({t:'i',v:m[7]});
+    if(o&&m[1]!=null)out.push({t:'m',v:m[1]});
+    else if(m[2+o]!=null)out.push({t:'b',v:m[2+o]});
+    else if(m[3+o]!=null)out.push({t:'c',v:m[3+o]});
+    else if(m[4+o]!=null)out.push({t:'a',v:m[4+o],u:m[5+o]||''});
+    else out.push({t:'i',v:m[7+o]});
     i=re.lastIndex;
   }
   if(i<s.length)out.push({t:'x',v:s.slice(i)});
   return out;
 }
 var ETIKET={b:'strong',i:'em',c:'code'};
-function iciDom(hedef,s){
-  satirIci(s).forEach(function(p){
+/* önizleme: kalın ve (byux3) eğik iç içe çizilir; işaret eğik/kalın içinde de mark olur. Kod düz metin kalır (içindeki işaret sayılmaz) */
+function iciDom(hedef,s,isaretsiz){
+  satirIci(s,!isaretsiz).forEach(function(p){
     if(p.t==='x')hedef.appendChild(d.createTextNode(p.v));
+    /* işaretin içi de biçimli çizilir (dışa aktarılan HTML'deki gibi), içinde yeniden işaret aranmaz */
+    else if(p.t==='m'){var mk=el('mark','bl-isaret');mk.tabIndex=-1;iciDom(mk,p.v,true);hedef.appendChild(mk)}
     else if(p.t==='a')hedef.appendChild(el('span',null,p.v));
-    else if(p.t==='b'){var b=el('strong');iciDom(b,p.v);hedef.appendChild(b)}
+    else if(p.t==='b'||p.t==='i'){var b=el(ETIKET[p.t]);iciDom(b,p.v,isaretsiz);hedef.appendChild(b)}
     else hedef.appendChild(el(ETIKET[p.t],null,p.v));
   });
 }
@@ -116,6 +124,8 @@ function snipUrl(){
   var u=$('#bl-snip-url');if(!u)return;
   var h=S.blogKopru&&S.blogKopru.alanAdi;h=typeof h==='string'&&h?h:T('alanadin.com','yourdomain.com');
   u.textContent=h+' › blog › '+slug(st.baslik,'yazi');
+  /* byux3: dar alanda adres tek satır + üç nokta (studyo-blog.css); tam adres imleç ipucunda */
+  u.setAttribute('title',u.textContent);
 }
 function snipYaz(){
   var ad=(window.SMCSes&&SMCSes.oku&&(SMCSes.oku()||{}).name)||'';
@@ -188,7 +198,34 @@ function makaleCiz(){
     blokDom(k,[b]);
     if(b.t==='h2'){n++;for(var i=0;i<g.yer.length;i++)if(g.yer[i].k===n){var x=yerDom(i);if(x)k.appendChild(x)}}
   });
+  st.is=k.querySelectorAll('mark.bl-isaret').length;rozetYaz();
   kopruYenile();
+}
+/* ---- byux3 (E2-1): doğrulanmalı işaretleri. İstem yazıya en çok 2 [doğrulanmalı: …] / [verify: …] koyar (gen-prompt.js);
+   kâğıtta mark.bl-isaret (tabindex=-1), başlık satırında sayı rozeti (düğme: ilk işarete kaydırır, odaklar). Dışa aktarılan metin değişmez ---- */
+var IK_UYARI='M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z';
+function rozetKutu(){
+  var r=$('#bl-isaret-rozet');if(r)return r;
+  var bi=$('#bl-bilgi');if(!bi||!bi.parentNode)return null;
+  r=el('button','btn btn-kucuk ck-rozet ck-rozet--uyari bl-isaret-rozet');r.type='button';r.id='bl-isaret-rozet';r.hidden=true;
+  var ns='http://www.w3.org/2000/svg',sv=d.createElementNS(ns,'svg'),pa=d.createElementNS(ns,'path');
+  sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');
+  pa.setAttribute('d',IK_UYARI);sv.appendChild(pa);r.appendChild(sv);
+  r.appendChild(el('span','bl-isaret-sayi'));r.appendChild(el('span','sr',T(': ilk yere git',': go to the first one')));
+  r.addEventListener('click',isaretGit);
+  bi.parentNode.insertBefore(r,bi.nextSibling);return r;
+}
+function rozetYaz(){
+  var n=st.is,r=n?rozetKutu():$('#bl-isaret-rozet');if(!r)return;
+  r.hidden=!n;if(!n)return;
+  var sy=$('.bl-isaret-sayi',r);if(sy)sy.textContent=T(n+' yer doğrulanmalı',n+(n===1?' place to verify':' places to verify'));
+}
+function isaretGit(){
+  var m=$('#bl-makale mark.bl-isaret');if(!m)return;
+  if(m.scrollIntoView)try{m.scrollIntoView({block:'center'})}catch(e){}
+  /* halka yalnız rozetle gelince (fareyle işarete tıklamak halka çizmez); odak gidince işaret kalkar */
+  m.setAttribute('data-git','');m.addEventListener('blur',function(){m.removeAttribute('data-git')},{once:true});
+  m.focus({preventScroll:true});
 }
 /* Görselsiz: blokHtml(B) ile birebir aynı dizge */
 function htmlTam(){
@@ -405,7 +442,7 @@ function sonVer(m){
 function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
-  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;devamGorsel=false;
+  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;rozetYaz();devamGorsel=false;
   S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kopruYenile();
 }
 
@@ -543,6 +580,8 @@ S.blogKopru={
   govde:function(){return st.md?mdGovde():''},
   kapak:function(){var f=yerF(-1),u=f?buyuk(f):'';return f&&PX_IMG.test(u)?{url:u,credit:String(f.photographer||'').trim().slice(0,200)}:null},
   taslakId:function(){return st.id},
+  /* byux3: kâğıttaki doğrulanmalı işareti sayısı (yayın onayı ve taslak notu için) */
+  isaret:function(){return st.md?st.is|0:0},
   /* byux11: kart yazar (seçili sitenin host'u ya da null); önizleme adresi yalnız görsel, ağ yok */
   alanAdi:null,
   alanAdiYenile:snipUrl,
