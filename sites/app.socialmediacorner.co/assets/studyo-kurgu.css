@@ -418,6 +418,9 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-alt .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 .kr-degis-ipucu{flex:1 1 auto;min-width:0;margin:0;text-align:center}
 .kr-degis .btn:focus-visible,.kr-degis-kapat:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* gkux10: pencerenin tek dolgulu düğmesi (ayakta Sonraki/Bitti) kit ck-btn--birincil (mürekkep). Taban "button{color:inherit}" katmansız
+   olduğu için kitin .ck-btn color:var(--_fg) kuralını eziyor, yazı zeminle aynı kalıyordu (1,06:1); studyo.css ".ck-modal .ck-btn" eşi. */
+.kr-degis .ck-btn{color:var(--_fg)}
 @media (max-width:860px){
   body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt] #form.st-yaz{top:auto;left:0;width:100%;max-height:88vh;max-height:88dvh;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:calc(var(--g3) + env(safe-area-inset-bottom));transform:translateY(100%)}
   body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt] .st-brif{margin-inline:calc((0 - var(--k-1)) * var(--g2));padding:var(--s2) var(--s2)}
