@@ -241,12 +241,12 @@ test("c) ?v: studyo-blog.css f25 (4 sayfa), studyo-blog-yayin.js f5 (2 sayfa); e
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-4])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-4]"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-5]"/, p);
     sb += (h.match(/\/assets\/studyo-blog\.css\?v=f25"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f5"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f6"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f5" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f6" defer></script>'), p);
 });
 
 test("a9) dar ekran (≤768): başlık + Yeni taslak + ⋯ ilk satırda, meta satırı altında tam genişlik; kart SEO'nun ardında 16 px aralıkla", () => {

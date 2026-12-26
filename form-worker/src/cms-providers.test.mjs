@@ -191,6 +191,17 @@ test("utf8B64 ve slugify Türkçe", () => {
   assert.equal(slugify("!!!"), "yazi");
 });
 
+test("byux11: slugify sınırı aşınca sözcük sınırında keser (80 aynı); tek sözcükse sert kesim; sığan slug aynen kalır", () => {
+  const b = "B2B SaaS şirketlerinde müşteri kaybını azaltmak için uygulanabilir yedi yöntem ve vaka örnekleri";
+  assert.equal(slugify(b), "b2b-saas-sirketlerinde-musteri-kaybini-azaltmak-icin-uygulanabilir-yedi-yontem");
+  assert.ok(slugify(b).length <= 80);
+  assert.equal(slugify("z".repeat(95)), "z".repeat(80));
+  assert.equal(slugify("ab-cd-ef", 5), "ab-cd");
+  assert.equal(slugify("ab-cdef", 5), "ab");
+  const eski = "e-donusum-rehberi-kobi-finans-ekipleri-icin-e-fatura-e-arsiv-ve-e-defter-gecisin"; // eski algoritmanın kayıtlı slug'ı
+  for (const max of [80, 100, 190, 200]) assert.equal(slugify(eski, max), eski);
+});
+
 // ---------------------------------------------------------------- WordPress
 const WP_PASS = "abcd EFGH ijkl MNOP qrst UVWX";
 const wpIndex = { name: "Örnek Blog", home: "https://ornek.com", namespaces: ["oembed/1.0", "wp/v2"], authentication: { "application-passwords": { endpoints: {} } } };

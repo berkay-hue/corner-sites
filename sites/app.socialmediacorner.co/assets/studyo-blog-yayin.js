@@ -97,6 +97,18 @@ function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',
 function baslikAl(){var b=String(k.baslik()||'').replace(/\s+/g,' ').trim().slice(0,300);if(/[\ud800-\udbff]$/.test(b))b=b.slice(0,-1);return b}
 function liMetin(){var b=String(k.baslik()||'').trim(),m=String(k.meta()||'').trim();return b&&m?b+'\n\n'+m:(b||m)}
 function host(u){try{return new URL(String(u||'')).hostname}catch(_h){return ''}}
+/* byux11: Google önizlemesindeki adres seçili sitenin host'u olur (köprü alanAdi); site yoksa / liste hazır değilse null = örnek alan adı. Yalnız görsel */
+/* byux11 inceleme 3: Türkçe karakterli alan adı önizlemede punycode (xn--) değil yazıldığı gibi görünür; ham metin URL'nin çözdüğü host'la aynı değilse URL'ninki kalır */
+function gorHost(u){
+  var h=host(u);if(!h||h.indexOf('xn--')<0)return h;
+  var m=/^[a-z][a-z0-9+.-]*:\/\/(?:[^\/?#@]*@)?([^\/?#:\s]+)/i.exec(String(u||'').trim()),r=m?m[1].replace(/İ/g,'i').toLocaleLowerCase('en-US'):'';
+  return r&&host('https://'+r)===h?r:h;
+}
+function alanAdiYaz(){
+  var si=webD==='hazir'?seciliSite():null,h=(si&&gorHost(si.s.base_url))||null;
+  if(k.alanAdi===h)return;k.alanAdi=h;
+  if(typeof k.alanAdiYenile==='function')try{k.alanAdiYenile()}catch(_a){}
+}
 /* sitenin dili İngilizce mi (lang yoksa sayfa dili); künye ve dil uyarısı buna göre */
 function siteEN(s){var l=s&&s.lang;return l==='en'||l==='tr'?l==='en':EN}
 
@@ -217,7 +229,7 @@ function durumYaz(){
   var ig=c==='instagram';gb.hidden=ig;igA.hidden=!ig;
   if(ig){var b=baslikAl().slice(0,200);igA.href=GORSEL+(b?'?konu='+encodeURIComponent(b):'')}
   pasif(gb,is||(w&&!(webD==='hazir'&&seciliSite())));
-  etiketYaz();dilYaz();
+  etiketYaz();dilYaz();alanAdiYaz();
 }
 function dilYaz(){
   var si=seciliSite(),fark=!!(si&&webD==='hazir'&&siteEN(si.s)!==EN);
