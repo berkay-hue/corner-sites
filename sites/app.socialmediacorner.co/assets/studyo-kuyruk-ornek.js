@@ -417,7 +417,13 @@
       if (act === 'submit') { if (j.state !== 'taslak') return hata(409, 'state'); if (j.platform === 'youtube' && !ytHazir(j.platform_opts)) return hata(400, 'yt_opts'); olay(j, 'taslak', 'onay_bekliyor', 'submitted'); }
       else if (act === 'approve') return onay(j, b, false);
       else if (act === 'retry') return onay(j, b, true);
-      else if (act === 'cancel') { if (!EDITABLE[j.state]) return hata(409, 'state'); if (j.uploaded) return hata(409, 'tt_uploading'); olay(j, j.state, 'iptal', 'cancelled'); }
+      else if (act === 'cancel') {
+        if (j.uploaded) return hata(409, 'tt_uploading');
+        // Başarısız işi kuyruktan kaldırma (worker gibi): not "dismissed", hata kodu "dismissed:" önekiyle, updated_at yerinde; kontrol 409
+        if (j.state === 'basarisiz') { var ua = j.updated_at; olay(j, 'basarisiz', 'iptal', 'dismissed'); j.updated_at = ua; j.last_error = 'dismissed:' + (j.last_error || ''); }
+        else if (!EDITABLE[j.state]) return hata(409, 'state');
+        else olay(j, j.state, 'iptal', 'cancelled');
+      }
       else if (act === 'done') { if (j.state !== 'kontrol') return hata(409, 'state'); olay(j, 'kontrol', 'yayinlandi', 'user_done'); }
       return cevap(200, { ok: true, job: kopya(j) });
     }

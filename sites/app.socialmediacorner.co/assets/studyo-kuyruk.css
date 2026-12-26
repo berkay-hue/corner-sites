@@ -3,7 +3,7 @@
    Vurgu (--accent) yalnız seçim ve odak içindir; birincil düğmeler mürekkep rengidir.
    İçindekiler: 1 ölçü · 2 örnek şeridi · 3 başlık · 4 kapı / yakında panelleri · 5 ortak parçalar
    6 araç çubuğu · 6b geçmişten seç · 7 liste · 8 takvim · 9 boş / hata · 10 form · 11 ayrıntı · 12 TikTok · 13 dar ekran · 14 hareket
-   15 medya · 16 durum tonu ve canlı durum (ykux1) · E5 boş kuyruk Editör yolu (sonda) */
+   15 medya · 16 durum tonu ve canlı durum (ykux1) · 17 plan kilidi (ykux2) · 18 liste grupları (ykux4) · E5 boş kuyruk Editör yolu (sonda) */
 
 /* ---------- 1 · Sayfa ölçüsü ---------- */
 .kq-bant,.kq-durumlar,.kq-bas,.kq-panel,.kq-kok{max-width:var(--st-icerik-orta)}
@@ -64,10 +64,6 @@
 .kq-kanal-instagram::before{border-radius:var(--ck-r-full)}
 .kq-kanal-tiktok::before{transform:rotate(45deg)}
 .kq-ozet{min-width:0;overflow-wrap:anywhere}
-/* dikkat notu: başlık + bağlantılar tek kompakt blok */
-.kq-dikkat-liste{display:flex;flex-wrap:wrap;gap:0 var(--s5);margin:0;padding:0;list-style:none}
-.kq-dikkat-liste li{min-width:0}
-.kq-dikkat-liste a{display:inline-flex;align-items:center;min-height:var(--kontrol-k);color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 
 /* ---------- 6 · Araç çubuğu (44 px, yapışkan): görünüm sekmeleri solda, eylem sağda ---------- */
 .kq-ust{position:sticky;top:var(--st-ust);z-index:var(--ck-z-yapiskan-alt);display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--dokunma);background:var(--bg);border-bottom:1px solid var(--line)}
@@ -342,7 +338,7 @@
   .kq-onay-kutu{width:var(--kutu);height:var(--kutu)}
   .kq-tt-alt{padding-left:calc(var(--s5) + var(--s2))}
   .kq-bilgi .dokum div{grid-template-columns:minmax(0,1fr);gap:0}
-  .kq-geri a,.kq-dikkat-liste a,.kq-adimlar a{min-height:var(--dokunma)}
+  .kq-geri a,.kq-adimlar a{min-height:var(--dokunma)}
 }
 /* ≤374: sekmeler + iki düğme sığmıyor; Takvim sekmesi düğmelerin altında kalmasın (WCAG 2.4.11) — iki satıra in */
 @media (max-width:374px){.kq-ust{flex-wrap:wrap;row-gap:0}}
@@ -465,6 +461,13 @@
 .kq-plan-kilit .ck-uyari__govde{flex:1 1 12rem}
 .kq-plan-kilit .ck-uyari__eylem{margin-top:0}
 .kq-eylem>.kq-plan-kilit{max-width:64ch}
+
+/* ---------- 18 · ykux4: liste grupları (İlgini bekleyenler · Planlananlar) ---------- */
+/* Eski dikkat notu kalktı: grup başlığı sayfa h2'si ölçüsünde + soluk adet; her grup kendi kartında. İkinci grup bir adım ayrılır */
+.kq-bolum{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2);min-width:0}
+.kq-bolum+.kq-bolum{margin-top:var(--s3)}
+.kq-bolum-b{display:flex;align-items:baseline;gap:var(--s2)}
+.kq-bolum-say{color:var(--ink3);font:var(--t-13);font-variant-numeric:tabular-nums}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".

@@ -192,6 +192,16 @@
     return b === 'multi_image' ? L('Çoklu görsel · ' + n + ' görsel', 'Multiple images · ' + n + ' images') : LI_BICIM_AD[b];
   }
   var BITTI = { yayinlandi: 1, iptal: 1 };
+  /* ykux4 (B1 a): başarısız iş "Kuyruktan kaldır" ile iptal'e iner; sunucu (ykux3) olay notunu "dismissed" yazar, hata kodunun başına
+     KALDIR_ONEK ekler. Kaldırılmış işi tanımak için önek yeter (liste olaysız gelir); ayrıntıda son olay da bakılır. */
+  var KALDIR_ONEK = 'dismissed:';
+  function kaldirildiMi(j, events) {
+    if (!j || j.state !== 'iptal') return false;
+    return String(j.last_error || '').indexOf(KALDIR_ONEK) === 0 || !!(events && events[0] && events[0].note === 'dismissed');
+  }
+  // İlgini bekleyenler (ykux4, D-5.1): listede gün gruplarının üstünde ayrı grup; Planlananlar'da tekrar görünmez
+  var DIKKAT = { basarisiz: 1, kontrol: 1, onay_bekliyor: 1 };
+  function metinVar(j) { return !!(j && typeof j.body === 'string' && j.body.trim()); }
   var YOL = EN
     ? { giris: '/en/hesap/login', baglanti: '/en/hesap/connections', masa: '/en/', gecmis: '/en/hesap/history' }
     : { giris: '/hesap/giris', baglanti: '/hesap/baglantilar', masa: '/', gecmis: '/hesap/gecmis' };
@@ -483,7 +493,10 @@
   }
   function sonHata(kod) {
     if (!kod) return '';
+    // ykux4: kuyruktan kaldırılan başarısız işte kod "dismissed:<kod>" (ykux3); yalnız ilk önek soyulur, alttaki neden okunur
     var k = String(kod);
+    if (k.indexOf(KALDIR_ONEK) === 0) k = k.slice(KALDIR_ONEK.length);
+    if (!k) return '';
     if (k.indexOf('max_attempts:') === 0) return L('Birkaç deneme başarısız oldu', 'Several attempts failed') + ' (' + sonHata(k.slice(13)).replace(/\.$/, '') + ').';
     // Instagram video hatası sayısal kodla gelir (ig_container_error:2207026): metin + kod
     var ek = /^(ig_container_error):(\d{3,7})$/.exec(k);
@@ -621,7 +634,8 @@
     if (/^yt_[A-Za-z0-9_]{1,64}$/.test(k)) return L('YouTube videoyu kabul etmedi', 'YouTube did not accept the video') + ' (' + k.slice(3) + ').';
     return L('Bilinmeyen hata', 'Unknown error') + ' (' + k + ').';
   }
-  function yenidenBaglaGerek(kod) { return /(^|:)(reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
+  // ykux4 (D-4.3): süresi dolan (stale) iş de çoğunlukla kopan bağlantıdan; "Bağlı hesaplar" adımı onda da çıkar
+  function yenidenBaglaGerek(kod) { return /(^|:)(stale|reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
 
   /* ---- Örnek kip: sahte sunucu (ağ yok) — studyo-kuyruk-ornek.js (Faz 9); dosya yoksa örnek istekleri ağ hatası döner ---- */
   // ykux2: plan kilidindeki soluk örnek liste de aynı kaynaktan, ayrı bir örnekle (örnek kipinin durumuna dokunmaz)
@@ -690,7 +704,7 @@
 
   /* ---- Yönlendirme ---- */
   var kok = $('#kq-kok');
-  var tur = 0, ilkGorunum = true, bekleyenNot = null;
+  var tur = 0, ilkGorunum = true, bekleyenNot = null, kopyaOn = null;
   var PANEL = { misafir: $('#kq-misafir'), yakinda: $('#kq-yakinda'), acik: $('#kq-acik') };
   function goster(ad) { Object.keys(PANEL).forEach(function (k) { if (PANEL[k]) PANEL[k].hidden = k !== ad; }); }
   // Odak izi: yeniden çizimden önce odak nerede? Durum gezintisi → orada kalır; kök içi → aynı anahtara döner
@@ -756,6 +770,7 @@
     odakYakala();
     tazeleDur(); // ykux1: sayfa değişince ayrıntı tazelemesi biter
     var my = ++tur;
+    var ko = kopyaOn; kopyaOn = null; // ykux4: "Bu metinle yeni gönderi" yalnız hemen ardından gelen #yeni'de kullanılır
     var gorunum = 'yeni' in p || p.duzenle || p.is || 'takvim' in p || 'gecmis' in p;
     // Bekleyen ?taslak / ?ek "Yeni gönderi" formunu zaten açar: #yeni ile gelinse de önce onlar tüketilir
     var bekleyenEngel = p.duzenle || p.is || 'takvim' in p || 'gecmis' in p;
@@ -764,7 +779,7 @@
     if (ekBekliyor && !bekleyenEngel) return ekYukle(my);
     if (kutBekliyor && !bekleyenEngel) return kutYukle(my);
     if ('gecmis' in p) return gecmisSec(my);
-    if ('yeni' in p) return formGoster(null, p.gun || '', my);
+    if ('yeni' in p) return formGoster(null, p.gun || '', my, ko || undefined);
     if (p.duzenle) return isYukle(p.duzenle, my, true);
     if (p.is) return isYukle(p.is, my, false);
     return listeYukle('takvim' in p, parseInt(p.hafta, 10) || 0, my);
@@ -879,19 +894,6 @@
       }
       if (ilkGorunum) ciz(); else requestAnimationFrame(function () { setTimeout(ciz, 0); });
     });
-  }
-  function dikkatNotu(jobs) {
-    var d = jobs.filter(function (j) { return j.state === 'basarisiz' || j.state === 'kontrol'; }).sort(siraFn);
-    if (!d.length) return null;
-    var ul = h('ul', { class: 'kq-dikkat-liste' });
-    d.forEach(function (j) {
-      ul.appendChild(h('li', null, h('a', { href: lnk('is=' + j.id) },
-        (DURUM_AD[j.state]) + ': ' + isAdi(j) + ' (' + kisaTarih(isMs(j)) + ')')));
-    });
-    return h('div', { class: 'bildirim bildirim-uyari kq-blok', role: 'note' }, [
-      h('p', { class: 'kq-kalin', text: d.length === 1 ? L('1 gönderi ilgini bekliyor', '1 post needs your attention') : L(d.length + ' gönderi ilgini bekliyor', d.length + ' posts need your attention') }),
-      ul
-    ]);
   }
   /* E5 (D07): Editör bayrağı — hak-cip.js smcHak.editor {acik} (bilinmiyorsa son bilinen sessionStorage smc-editor; '1' açık,
      'k' kilitli = kapalı sayılır; palet-veri.js edAcik ile aynı kaynak). Açıkken boş kuyruk videonun yolunu da anlatır. */
@@ -1011,19 +1013,45 @@
       bitti(b);
     });
   }
+  // ykux4: listedeki grup başlığı (h2 + adet); grup bölümü başlığıyla adlandırılır
+  function bolumBaslik(id, metin, n) {
+    return h('h2', { tabindex: '-1', class: 'kq-h2 kq-bolum-b', id: id }, [metin, ' ', h('span', { class: 'kq-bolum-say', text: String(n) })]);
+  }
+  // Eylemden sonra listeye dönülürse (Kuyruktan kaldır) bekleyen not listenin başında; odak ve duyuru ona
+  function listeNotu() {
+    if (!bekleyenNot) return null;
+    var not = h('p', { class: 'bildirim bildirim-' + bekleyenNot.tur, tabindex: '-1', text: bekleyenNot.metin });
+    bekleyenNot = null;
+    return not;
+  }
   function listeGoster(jobs) {
     var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
     fr.appendChild(ustCubuk('liste', !jobs.length));
-    if (!jobs.length) { var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return bitti(bb); }
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Planlanan gönderiler', 'Scheduled posts') });
-    fr.appendChild(b);
+    var not = listeNotu();
+    if (!jobs.length) { if (not) fr.appendChild(not); var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return bitti(bb); }
+    if (not) fr.appendChild(not);
     if (planKilitli()) fr.appendChild(planKilitUyari());
-    var dn = dikkatNotu(jobs); if (dn) fr.appendChild(dn);
-    var acik = jobs.filter(function (j) { return !BITTI[j.state]; }).sort(siraFn);
+    // ykux4 (D-5.1, G-1.3, H-5): önce ilgini bekleyenler (başarısız, kontrol, onay bekliyor; en yeni üstte), sonra planlananlar gün gün
+    var dikkat = jobs.filter(function (j) { return DIKKAT[j.state]; }).sort(function (a, c) {
+      var x = msAl(a.updated_at), y = msAl(c.updated_at);
+      return isFinite(x) && isFinite(y) && x !== y ? y - x : isFinite(x) !== isFinite(y) ? (isFinite(x) ? -1 : 1) : c.id - a.id;
+    });
+    var acik = jobs.filter(function (j) { return !BITTI[j.state] && !DIKKAT[j.state]; }).sort(siraFn);
     var biten = jobs.filter(function (j) { return BITTI[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
-    if (!acik.length) fr.appendChild(h('p', { class: 'bildirim', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
-    var tablo = gunTablosu(acik);
-    if (tablo) fr.appendChild(tablo);
+    var b = null;
+    if (dikkat.length) {
+      b = bolumBaslik('kq-dikkat-b', L('İlgini bekleyenler', 'Needs your attention'), dikkat.length);
+      var ul = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
+      dikkat.forEach(function (j) { ul.appendChild(satir(j, true)); });
+      fr.appendChild(h('section', { class: 'kq-bolum kq-dikkat', 'aria-labelledby': 'kq-dikkat-b' }, [b, h('div', { class: 'kq-tablo' }, ul)]));
+    }
+    // Planlananlar: ilgini bekleyen varken boşsa çizilmez; ikisi de boşsa eski "Açık gönderi yok" notu bu başlığın altında
+    if (acik.length || !dikkat.length) {
+      var pb = bolumBaslik('kq-plan-b', L('Planlananlar', 'Scheduled'), acik.length);
+      b = b || pb;
+      fr.appendChild(h('section', { class: 'kq-bolum', 'aria-labelledby': 'kq-plan-b' }, [pb, gunTablosu(acik) ||
+        h('p', { class: 'bildirim', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') })]));
+    }
     if (biten.length) {
       var ul2 = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
@@ -1033,6 +1061,7 @@
     }
     bosalt(kok);
     kok.appendChild(fr);
+    if (not) { bootKaldir(); kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); ilkGorunum = false; odakla(not); duyur(not.textContent); return; }
     bitti(b);
   }
   function takvimGoster(jobs, hafta) {
@@ -1153,7 +1182,8 @@
     if (!duzenle && platform === 'youtube' && !ytAcik()) platform = 'instagram';
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: duzenle ? L('Gönderiyi düzenle', 'Edit post') : L('Kuyruğa gönderi ekle', 'Add a post to the queue') });
     var secimden = !duzenle && on && on.secim;
-    kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk(duzenle ? 'is=' + job.id : secimden ? 'gecmis' : 'liste'), text: duzenle ? L('← Gönderiye dön', '← Back to the post') : secimden ? L('← Başka taslak seç', '← Pick another draft') : L('← Kuyruğa dön', '← Back to the queue') })));
+    var kopyadan = !duzenle && on && on.kopya ? on.kopya : 0; // ykux4: "Bu metinle yeni gönderi" (kaynak işin no'su)
+    kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk(duzenle ? 'is=' + job.id : kopyadan ? 'is=' + kopyadan : secimden ? 'gecmis' : 'liste'), text: duzenle || kopyadan ? L('← Gönderiye dön', '← Back to the post') : secimden ? L('← Başka taslak seç', '← Pick another draft') : L('← Kuyruğa dön', '← Back to the queue') })));
     kok.appendChild(b);
     if (!duzenle && !on) {
       kok.appendChild(h('p', { class: 'kq-gs-ipucu' }, [L('Stüdyo\'da ürettiğin bir taslak mı var? ', 'Made a draft in Studio? '),
@@ -1162,7 +1192,9 @@
     if (duzenle && job.state === 'planlandi') {
       kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('Bu gönderi planlandı. Kaydedersen onay düşer ve gönderi yeniden onayını bekler; onaylamadan yayınlanmaz.', 'This post is scheduled. If you save, the approval is removed and the post waits for your approval again; it is not published without it.') }));
     }
-    if (on && on.yok) {
+    if (kopyadan) {
+      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('#' + kopyadan + ' gönderisinden dolduruldu. Gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from post #' + kopyadan + '. Review it, pick a day and time, and send it for approval.') }));
+    } else if (on && on.yok) {
       kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('#' + on.id + ' taslağı bulunamadı (taslaklar 3 gün saklanır) ya da LinkedIn, Instagram veya video taslağı değil. Metni aşağıya kendin yazabilirsin.', 'Draft #' + on.id + ' was not found (drafts are kept for 3 days) or is not a LinkedIn, Instagram or video draft. You can write the text below yourself.') }));
     } else if (on && on.id && on.kaynak === 'video' && !on.media_url) {
       kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('İçerik geçmişi\'ndeki #' + on.id + ' video/karusel taslağının açıklamasıyla dolduruldu. Instagram gönderisi tek görselle ya da tek videoyla (Reels) yayınlanır: görsel ya da video bağlantısını ekle, gün ve saat seç, onaya gönder.', 'Filled with the caption of video/carousel draft #' + on.id + ' in Content history. The Instagram post goes out with a single image or a single video (Reels): add the image or video link, pick a day and time, and send it for approval.') }));
@@ -1292,6 +1324,7 @@
     // Instagram biçimi: Gönderi (görsel) · Reels (video) · Hikâye (görsel ya da video, metin paylaşılmaz) · Karusel (2–10 öğe)
     var bicim = job && job.platform === 'instagram' ? igBicim(job)
       : !job && on && on.bicim === 'carousel' && Array.isArray(on.items) && on.items.length >= KARUSEL_MIN ? 'carousel'
+      : !job && on && on.bicim === 'story' ? 'story'
       : medyaTur === 'video' ? 'reels' : 'post';
     var BICIM_IPUCU = {
       post: L('Akışta tek görsel; metin açıklama olur.', 'A single image in the feed; the text becomes the caption.'),
@@ -2387,7 +2420,14 @@
     ]);
   }
 
+  // Düğme sırası: boş kalırsa çizilmez (ör. metni boşalmış işte yalnız kopyala varsa)
+  function dugmeSira(kids) {
+    kids = kids.filter(function (k) { return k != null && k !== false; });
+    return kids.length ? h('div', { class: 'kq-dugmeler' }, kids) : null;
+  }
   function kopyalaDugmesi(j) {
+    // ykux4: 90 günden eski biten işin metni sunucuda boşaltılır; boş metin kopyalanmaz, düğme çizilmez
+    if (!metinVar(j)) return null;
     var not = h('p', { class: 'kq-kopya-not', role: 'status' });
     var bt = h('button', {
       type: 'button', class: 'btn btn-cizgi', text: L('Metni kopyala', 'Copy text'), onclick: function () {
@@ -2403,8 +2443,24 @@
     return h('div', { class: 'kq-kopya' }, [bt, not]);
   }
 
-  // İptal / reddet: onay grubu; Vazgeç odağı açan düğmeye geri verir
-  function iptalAkis(j, acKelime, soru, evet, surer) {
+  // ykux4 (A-7.2): düzenlenemeyen (iptal / başarısız) işin metni ve medyasıyla yeni gönderi formu. Bağlantı #yeni'ye gider; içerik
+  // kopyaOn ile yalnız o geçişte taşınır (sayfa yenilenirse boş form). Kilitliyken yeni iş kapalı, metin yoksa düğme yok
+  function yeniMetinle(j) {
+    if (planKilitli() || !metinVar(j)) return null;
+    return h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Bu metinle yeni gönderi', 'New post with this text'), onclick: function () {
+      var o = { kopya: j.id, platform: j.platform, body: j.body, media_url: j.media_url || '', media_type: j.media_type };
+      if (j.platform === 'linkedin') o.li_bicim = liBicim(j);
+      if (j.platform === 'instagram') o.bicim = igBicim(j);
+      if (igOgeler(j).length) o.items = igOgeler(j).slice();
+      var lb = ttAyar(j).title;
+      if (j.platform === 'linkedin' && typeof lb === 'string') o.li_baslik = lb;
+      kopyaOn = o;
+    } });
+  }
+
+  // İptal / reddet / kuyruktan kaldır: onay grubu; Vazgeç odağı açan düğmeye geri verir.
+  // kaldir (ykux4): başarısız işi kaldırma; başarıda listeye dönülür ve not orada okunur
+  function iptalAkis(j, acKelime, soru, evet, surer, kaldir) {
     var kap = h('div', { class: 'kq-iptal' });
     var acan = h('button', { type: 'button', class: 'btn btn-cizgi kq-tehlike-cizgi', 'aria-expanded': 'false', text: acKelime });
     var grup = h('div', { class: 'bildirim bildirim-uyari kq-blok', role: 'group', 'aria-label': acKelime, hidden: true });
@@ -2430,7 +2486,21 @@
       duyur(surer || L('İptal ediliyor…', 'Cancelling…'));
       api('POST', '/publish/jobs/' + j.id + '/cancel', {}).then(function (res) {
         evetBtn.removeAttribute('aria-busy'); duyur('');
-        if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', metin: L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }; return yenile(j.id); }
+        if (res.data && res.data.ok) {
+          if (kaldir) {
+            bekleyenNot = { tur: 'ok', metin: L('Kuyruktan kaldırıldı. Metnine "Yayınlanan ve iptal edilenler" bölümünden ulaşabilirsin.', 'Removed from the queue. You can still find its text under "Published and cancelled".') };
+            return git('liste');
+          }
+          // ykux4: sayfa eskiyken iş bu arada başarısız olduysa sunucu iptali kaldırma olarak yazar; düz "İptal edildi" denmez
+          var yj = res.data.job || {};
+          if (kaldirildiMi(yj)) {
+            var neden = sonHata(yj.last_error);
+            bekleyenNot = { tur: 'uyari', metin: L('Bu gönderi bu arada yayınlanamamıştı; kuyruktan kaldırıldı.', 'This post had failed to publish in the meantime; it was removed from the queue.') + (neden ? ' ' + L('Nedeni: ', 'Reason: ') + neden : '') };
+            return yenile(j.id);
+          }
+          bekleyenNot = { tur: 'ok', metin: L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') };
+          return yenile(j.id);
+        }
         var kod = hataKodu(res);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
         hata.textContent = hataMetni(kod, res && res.status);
@@ -2738,7 +2808,7 @@
         h('p', { class: 'bildirim bildirim-ok', text: L('Yayınlandı.', 'Published.') + (isFinite(msAl(j.updated_at)) ? ' ' + kisaTarih(msAl(j.updated_at)) + '.' : '') }),
         // YouTube gizliliği "Özel"e kilitlediyse (denetimsiz uygulama) video var ama herkese açık değil
         j.last_error === 'yt_private_locked' ? h('p', { class: 'bildirim', text: sonHata('yt_private_locked') }) : null,
-        h('div', { class: 'kq-dugmeler' }, [
+        dugmeSira([
           urn ? h('a', { class: 'btn btn-cizgi', href: 'https://www.linkedin.com/feed/update/' + urn + '/', target: '_blank', rel: 'noopener noreferrer', text: L('LinkedIn\'de aç', 'Open on LinkedIn') }) : null,
           ytId ? h('a', { class: 'btn btn-cizgi', href: 'https://www.youtube.com/shorts/' + encodeURIComponent(ytId), target: '_blank', rel: 'noopener noreferrer', text: L('YouTube\'da aç', 'Open on YouTube') }) : null,
           kopyalaDugmesi(j)
@@ -2760,7 +2830,10 @@
           ? L('TikTok için video bağlantısı ve görünürlük gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'TikTok needs a video link and a visibility setting; this post cannot be edited, add a new post.')
           : youtube ? L('YouTube için video bağlantısı, başlık ve çocuklara özel beyanı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'YouTube needs a video link, a title and the made-for-kids choice; this post cannot be edited, add a new post.')
           : L('Instagram için görsel ya da video bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image or video link; this post cannot be edited, add a new post.') }) : onayBlok(j, { retry: true }),
-        h('div', { class: 'kq-dugmeler' }, kopyalaDugmesi(j))
+        // ykux4: düzenlenemeyen işte "Bu metinle yeni gönderi" kopyalamanın yanında
+        dugmeSira([kopyalaDugmesi(j), !kilit && (igGorselsiz || ttAyarsiz || ytAyarsiz) ? yeniMetinle(j) : null]),
+        // ykux4 (B1 a, O5): başarısız işi kuyruktan kaldır; satır içi onay, geri alma yok (B8). kontrol dalında yok
+        iptalAkis(j, L('Kuyruktan kaldır', 'Remove from queue'), L('Bu gönderi kuyruktan kaldırılsın mı? Yayınlanmadı; metni kopyalayıp yeniden ekleyebilirsin.', 'Remove this post from the queue? It was not published; you can copy the text and add it again.'), L('Kaldır', 'Remove'), L('Kaldırılıyor…', 'Removing…'), true)
       ]);
     } else if (j.state === 'kontrol') {
       var tekrarKap = h('div', { class: 'kq-tekrar', hidden: true });
@@ -2804,9 +2877,11 @@
         kilit ? planKilitUyari() : tekrarKap
       ]);
     } else if (j.state === 'iptal') {
+      // ykux4 (Y-3): kuyruktan kaldırılan başarısız iş ayrı anlatılır; metin varsa "Bu metinle yeni gönderi", yoksa boş form bağlantısı
+      var yeniK = yeniMetinle(j);
       add(eylem, [
-        h('p', { class: 'bildirim', text: L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }),
-        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), kilit ? null : h('a', { class: 'btn btn-metin', href: lnk('yeni'), text: L('Yeni gönderi ekle', 'Add a new post') })])
+        h('p', { class: 'bildirim', text: kaldirildiMi(j, events) ? L('Kuyruktan kaldırıldı; yayınlanamamıştı.', 'Removed from the queue; it had not been published.') : L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }),
+        dugmeSira([kopyalaDugmesi(j), yeniK || (kilit ? null : h('a', { class: 'btn btn-metin', href: lnk('yeni'), text: L('Yeni gönderi ekle', 'Add a new post') }))])
       ]);
     }
     // F18-2 Videoya çevir: bu gönderinin metni (ve görseli 1. sahne arka planı önerisi) AI Video brifine (?kaynak=j:<id>, EN ?source=).
@@ -2862,7 +2937,7 @@
     // ykux1 (D-1.3): yeniden denenecek işte sıradaki deneme zamanı (tavan sayısı yazılmaz)
     if (gd.kod === 'yeniden') satirEkle(L('Sıradaki deneme', 'Next attempt'), kisaTarih(msAl(j.next_try_at)));
     // IG medyası / TikTok videosu işlenirken iş planlandi'da bekler: hata değil, bilgi
-    if (j.last_error) satirEkle(((j.last_error === 'ig_in_progress' || j.last_error === 'tt_processing') && j.state === 'planlandi') || (j.last_error === 'yt_private_locked' && j.state === 'yayinlandi') ? L('Durum notu', 'Status note') : L('Son hata', 'Last error'), sonHata(j.last_error));
+    if (sonHata(j.last_error)) satirEkle(((j.last_error === 'ig_in_progress' || j.last_error === 'tt_processing') && j.state === 'planlandi') || (j.last_error === 'yt_private_locked' && j.state === 'yayinlandi') ? L('Durum notu', 'Status note') : L('Son hata', 'Last error'), sonHata(j.last_error));
     if (j.remote_id) satirEkle(L('Gönderi kimliği', 'Post ID'), String(j.remote_id));
     satirEkle(L('Oluşturuldu', 'Created'), kisaTarih(msAl(j.created_at)));
     satirEkle(L('İş no', 'Job no.'), '#' + j.id);
@@ -2872,7 +2947,8 @@
     var NOT = {
       created: L('Oluşturuldu', 'Created'), submitted: L('Onaya gönderildi', 'Sent for approval'), edited: L('Düzenlendi', 'Edited'),
       approved: L('Onaylandı', 'Approved'), retry: L('Yeniden denemeye onaylandı', 'Approved for retry'), cancelled: L('İptal edildi', 'Cancelled'),
-      user_done: L('Elle yayınlandı olarak işaretlendi', 'Marked as published by hand'), claimed: L('Yayın başladı', 'Publishing started')
+      user_done: L('Elle yayınlandı olarak işaretlendi', 'Marked as published by hand'), claimed: L('Yayın başladı', 'Publishing started'),
+      dismissed: L('Kuyruktan kaldırıldı', 'Removed from the queue') // ykux4 (O5, Ç3)
     };
     var gec = h('ol', { class: 'kq-gecmis' });
     events.forEach(function (e) {

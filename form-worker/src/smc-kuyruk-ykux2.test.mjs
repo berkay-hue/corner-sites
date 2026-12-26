@@ -232,7 +232,9 @@ test("2c kilitli ama işi var: liste görünür (görüntüleme açık), üstte 
   assert.ok(k.kok.querySelectorAll("a.kq-satir").length >= 5, "işler listede, tıklanabilir");
   assert.equal(k.kok.querySelector("[inert]"), null);
   assert.ok(!metinler(k.kok, ".rozet").includes("örnek"), "gerçek işlerde örnek rozeti yok");
-  assert.equal(k.kok.children.indexOf(u), k.kok.children.indexOf(k.kok.querySelector("h2.kq-h2")) + 1, "kutu başlığın hemen altında");
+  // ykux4: sayfa h2'si grup başlıklarına dönüştü; kutu sekmelerin hemen altında, ilk grubun üstünde
+  assert.equal(k.kok.children.indexOf(u), k.kok.children.indexOf(k.kok.querySelector(".kq-ust")) + 1, "kutu sekmelerin hemen altında");
+  assert.equal(k.kok.children.indexOf(u) + 1, k.kok.children.indexOf(k.kok.querySelector("section.kq-bolum")), "kutu grupların üstünde");
   await k.git("#takvim");
   assert.ok(k.kok.querySelector(".kq-plan-kilit"));
   assert.equal(k.kok.querySelector(".kq-gune-ekle"), null);
@@ -304,7 +306,7 @@ test("3b hash geçişi (liste → #yeni / #gecmis): kilit kartı gelene dek eski
 /* ---------- 4 ---------- */
 test("4 ayrıntı (kilitli): onay / gönderme / yeniden deneme yerine kilit kutusu; Düzenle, iptal, işaretle açık", async () => {
   const bek = {
-    30: ["Planları gör", "Düzenle", "Reddet"], 40: ["Planları gör", "Düzenle", "Taslağı iptal et"], 23: ["Planları gör", "Metni kopyala"],
+    30: ["Planları gör", "Düzenle", "Reddet"], 40: ["Planları gör", "Düzenle", "Taslağı iptal et"], 23: ["Planları gör", "Metni kopyala", "Kuyruktan kaldır"],
     25: ["Yayında, işaretle", "Planları gör"], 31: ["Düzenle", "Reddet"],
   };
   for (const [id, d] of Object.entries(bek)) {
@@ -345,7 +347,7 @@ test("4b doğrudan ayrıntı: plan bir kez liste yanıtından öğrenilir (paral
   assert.deepEqual(k.istek.filter((x) => x.startsWith("GET /publish/jobs")).sort(), ["GET /publish/jobs", "GET /publish/jobs/30"]);
   await k.git("#is=40");
   assert.equal(k.istek.filter((x) => x === "GET /publish/jobs").length, 1, "ikinci ayrıntıda liste yeniden sorulmaz");
-  for (const [id, d] of [[30, ["Onayla ve planla", "Düzenle", "Reddet"]], [23, ["Onayla ve yeniden dene", "Metni kopyala"]], [25, ["Yayında, işaretle", "Yayında değil, yeniden dene"]], [40, ["Onaya gönder", "Düzenle", "Taslağı iptal et"]], [42, ["Metni kopyala", "Yeni gönderi ekle"]]]) {
+  for (const [id, d] of [[30, ["Onayla ve planla", "Düzenle", "Reddet"]], [23, ["Onayla ve yeniden dene", "Metni kopyala", "Kuyruktan kaldır"]], [25, ["Yayında, işaretle", "Yayında değil, yeniden dene"]], [40, ["Onaya gönder", "Düzenle", "Taslağı iptal et"]], [42, ["Metni kopyala", "Bu metinle yeni gönderi"]]]) {
     const p = kur({ plan: null, hash: "#is=" + id }); await p.bekle();
     assert.deepEqual(gorunurDugmeler(p.kok.querySelector(".kq-eylem")), d, "Pro #" + id);
     assert.equal(p.kok.querySelector(".kq-plan-kilit"), null);
@@ -421,9 +423,9 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f30"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f27"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f31"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f28"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
-    assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f5"'), d + " örnek dosyası değişmedi");
+    assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f6"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }
 });

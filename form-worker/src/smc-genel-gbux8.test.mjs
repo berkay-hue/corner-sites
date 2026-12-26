@@ -407,7 +407,9 @@ test("gbux8 EN sözlük: yeni dizeler eşli; var olan durum adları (Yayın kuyr
     "Yayın kuyruğu durumu alınamadı.": "Couldn’t load the publishing queue status.", "Chatbot durumu alınamadı.": "Couldn’t load the chatbot status.", "{n} taslak bugün silinecek": "{n} drafts expire today" };
   for (const [tr, en] of Object.entries(E)) assert.equal(EN[tr], en, tr);
   const KQ = oku("assets/studyo-kuyruk.js"), CB = oku("assets/chatbot.js");
-  for (const s of ["L('Onay bekliyor', 'Awaiting approval')", "L('Başarısız', 'Failed')", "'1 gönderi ilgini bekliyor', '1 post needs your attention'"]) assert.ok(KQ.includes(s), s);
+  // ykux4: kuyruktaki dikkat notu "İlgini bekleyenler" grubuna dönüştü; Genel bakış'ın "İlgini bekliyor" EN karşılığıyla aynı ad
+  for (const s of ["L('Onay bekliyor', 'Awaiting approval')", "L('Başarısız', 'Failed')", "L('İlgini bekleyenler', 'Needs your attention')"]) assert.ok(KQ.includes(s), s);
+  assert.equal(EN["İlgini bekliyor"], "Needs your attention");
   assert.ok(CB.includes("T('Cevap bekliyor','Awaiting reply')"));
 });
 
