@@ -191,7 +191,7 @@ test("yukle: q.scene_images D.son.q ve sonKaydet'e girer; POST gövdesine ve cfg
       cfg: { yol: "/gen/video", ms: 1, goster: (rr, q) => { kayit.goster = JSON.parse(JSON.stringify(q)); } },
       secili: (ad) => (ad === "scene_images" ? secim : ""),
       sonBekBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster() {}, yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, $: () => null, hakAl() {}, depo() {}, gunAl: () => "", uretBitti() {},
-      hataGoster() {}, hataIsle() {}, sonKoru() {}, kayitNot() {},
+      hataGoster() {}, hataIsle() {}, sonKoru() {}, kayitNot() {}, kayitHataEk: () => "",
       tsAl: () => Promise.resolve("tok"), post: (yol, q) => { kayit.post = JSON.parse(JSON.stringify(q)); return Promise.resolve(r); },
       sonKaydet: (rr, q) => { kayit.sonKaydet = JSON.parse(JSON.stringify(q)); },
     };
@@ -394,7 +394,7 @@ test("K7: EN Görsel'de bağlantı metni 'Privacy notice (KVKK)' (4 yer), eski m
   assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'), "hak metni aynı (K8)");
 });
 
-test("?v: studyo-kabuk.js f42 her stüdyo HTML'sinde (20), studyo-kurgu.js f37 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f44 her stüdyo HTML'sinde (20), studyo-kurgu.js f37 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const say = { kabuk: 0, kurgu: 0 };
   const gez = (dir, rel = "") => {
     for (const ad of readdirSync(new URL(dir, S))) {
@@ -402,7 +402,7 @@ test("?v: studyo-kabuk.js f42 her stüdyo HTML'sinde (20), studyo-kurgu.js f37 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f42", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f44", p); say.kabuk++; }
       for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f37", p); say.kurgu++; }
     }
   };

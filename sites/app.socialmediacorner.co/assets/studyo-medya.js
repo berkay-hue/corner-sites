@@ -1,5 +1,6 @@
 /* Stüdyo · Video / Görsel (A8-S2): /gen/video taslağını (sahneler + açıklama) alır.
-   Mod #studyo-medya[data-mod] özniteliğinden okunur: video → kind 'video' (15/30/60 sn), gorsel → kind 'carousel' (5/7/10 kart).
+   Mod #studyo-medya[data-mod] özniteliğinden okunur: video → kind 'video' (15/30/60 sn), gorsel → kind 'carousel' (5/7/10 slayt).
+   gkux14 (Y4, O1): karusel kipinde terim "slayt" (yedek görünüm, yükleme adımları, kopyalama bildirimi); Video'da "sahne" kalır.
    S3b sözleşmesi: her yeni taslakta #studyo-medya üzerinde iptal edilebilir 'studyo:taslak' olayı (bubbles) atılır:
      detail = {kind, mod, draft:{angle,title,scenes:[{text,sub,secs}],caption}, body:{…istek}, lang:'tr'|'en', marka:{name}}
    Dinleyici e.preventDefault() derse yedek sahne listesi çizilmez; dinleyici yoksa ya da iptal etmezse
@@ -45,15 +46,15 @@ function yedekCiz(t){
   var y=$('#sb-yer');if(!y)return;y.textContent='';y.hidden=false;
   var toplam=t.scenes.reduce(function(a,s){return a+s.secs},0);
   var oz=el('p','sb-ozet');
-  oz.appendChild(el('span',null,KIND==='video'?T(t.scenes.length+' sahne',t.scenes.length+(t.scenes.length===1?' scene':' scenes')):T(t.scenes.length+' kart',t.scenes.length+(t.scenes.length===1?' card':' cards'))));
+  oz.appendChild(el('span',null,KIND==='video'?T(t.scenes.length+' sahne',t.scenes.length+(t.scenes.length===1?' scene':' scenes')):T(t.scenes.length+' slayt',t.scenes.length+(t.scenes.length===1?' slide':' slides'))));
   if(KIND==='video'&&toplam)oz.appendChild(el('span',null,T('toplam ~'+toplam+' sn','~'+toplam+' s total')));
   oz.appendChild(el('span',null,yedekOran()));
   y.appendChild(oz);
   if(t.title){var h=el('h3','sb-baslik',t.title);y.appendChild(h)}
-  var ol=el('ol','sb-sahneler');ol.setAttribute('aria-label',KIND==='video'?T('Sahneler','Scenes'):T('Kartlar','Cards'));
+  var ol=el('ol','sb-sahneler');ol.setAttribute('aria-label',KIND==='video'?T('Sahneler','Scenes'):T('Slaytlar','Slides'));
   t.scenes.forEach(function(s,i){
     var li=el('li','sb-sahne');
-    li.appendChild(el('span','sb-no',(KIND==='video'?T('Sahne ','Scene '):T('Kart ','Card '))+(i+1)));
+    li.appendChild(el('span','sb-no',(KIND==='video'?T('Sahne ','Scene '):T('Slayt ','Slide '))+(i+1)));
     if(KIND==='video'&&s.secs){var su=el('span','sb-sure',s.secs+T(' sn',' s'));li.appendChild(su)}
     li.appendChild(el('p','sb-metin',s.text));
     if(s.sub)li.appendChild(el('p','sb-alt',s.sub));
@@ -102,7 +103,7 @@ function taslakCevir(x){
 }
 function kur(){
   var ka=$('#sb-kopya-aciklama');if(ka)ka.addEventListener('click',function(){if(api.taslak)kopya(api.taslak.caption,T('Açıklama kopyalandı.','Caption copied.'))});
-  var ks=$('#sb-kopya-sahne');if(ks)ks.addEventListener('click',function(){if(api.taslak)kopya(sahneMetni(api.taslak),KIND==='video'?T('Sahne metinleri kopyalandı.','Scene text copied.'):T('Kart metinleri kopyalandı.','Card text copied.'))});
+  var ks=$('#sb-kopya-sahne');if(ks)ks.addEventListener('click',function(){if(api.taslak)kopya(sahneMetni(api.taslak),KIND==='video'?T('Sahne metinleri kopyalandı.','Scene text copied.'):T('Slayt metinleri kopyalandı.','Slide text copied.'))});
 }
 
 S.kaydet({
@@ -111,7 +112,7 @@ S.kaydet({
   sureMetin:['genelde 30–45 sn','usually 30–45 s'],
   hazirMetin:MOD==='gorsel'?['Karusel taslağı hazır.','Carousel draft ready.']:['Video taslağı hazır.','Video draft ready.'],
   yuk:MOD==='gorsel'
-    ?[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Kart sırası planlanıyor…','Planning the card order…'],[14,'Kart metinleri yazılıyor…','Writing the card text…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']]
+    ?[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Slayt sırası planlanıyor…','Planning the slide order…'],[14,'Slayt metinleri yazılıyor…','Writing the slide text…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']]
     :[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Açılış kancası seçiliyor…','Picking the opening hook…'],[14,'Sahneler ve süreleri yazılıyor…','Writing the scenes and timings…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
   govde:function(q){q.kind=KIND;delete q.goal;if(kutIste())q.kutuphane=true},
   goster:function(r,q,o){
@@ -126,6 +127,8 @@ S.kaydet({
   /* tek taslak (draft_ids[0]); Planla kuyrukta açıklamayı Instagram metni yapar (studyo-kuyruk.js taslakOn):
      meta.kind 'video' → medya türü Video (Reels), 'carousel' → Görsel */
   taslakId:function(ids){return ids[0]},
+  /* gkux14 (AK-A5-3 "üç Planla"): Görsel ve Video'nun kendi Yayınla / Paylaş kartı var; kayıt satırında ikinci Planla yok (LinkedIn ile aynı) */
+  kayitPlanla:false,
   taslakCevir:taslakCevir,
   /* C1·3: kabuk (B) son taslağı kaydederken/geri yüklerken; kurgu yoksa no-op */
   sonAl:function(){return typeof api.sonAl==='function'?api.sonAl():null},
