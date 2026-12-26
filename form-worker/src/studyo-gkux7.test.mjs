@@ -201,7 +201,8 @@ function keOrtam({ vid = false, n = 7, en = false, kit = true } = {}) {
 }
 
 test("b1) aktarKur: hata kutusu kit ck-uyari--hata, rolsüz, kod yalnız ck-durum__kod; aktarHata bir kez duyurur, Yeniden dene çalışır", () => {
-  const o = keOrtam(); const k = o.api.aktarKur(); o.doc.body.appendChild(k);
+  /* gkux9: Görsel'de İndir eylem satırında (indirKur, KU sırası: önce satır, sonra durum bloğu) */
+  const o = keOrtam(); o.doc.body.appendChild(o.api.indirKur()); const k = o.api.aktarKur(); o.doc.body.appendChild(k);
   const hk = k.querySelector("kr-aktar-hata");
   assert.ok(hk && hk.sinifVar("ck-uyari") && hk.sinifVar("ck-uyari--hata")); assert.equal(hk.hidden, true); assert.equal(hk.getAttribute("role"), null, "rol yok: tek duyuru S.durum'dan");
   assert.equal(hk.cocuk[0].tagName, "SVG", "kit hata ikonu (.ck-uyari > .ck-ikon) gövdeden önce");
@@ -224,13 +225,13 @@ test("b1) aktarKur: hata kutusu kit ck-uyari--hata, rolsüz, kod yalnız ck-duru
 });
 
 test("b2) Görsel kaynaklarını kopyala: tek bildirim, S.durum yok", () => {
-  const o = keOrtam(); const k = o.api.aktarKur();
+  const o = keOrtam(); const k = o.api.kaynakKur();
   k.querySelector("kr-kaynak-kopya").click();
   assert.deepEqual(o.K.kopya, ["Foto: Ayşe (Pexels)"]); assert.deepEqual(o.K.toast, ["Görsel kaynakları kopyalandı."]); assert.deepEqual(o.K.durum, []);
 });
 
 test("b3) kit 'Geri al' bildirimi açıkken başarı kit bölgesine gider (üst üste binmez); kapanınca yine kabuk bildirimi", () => {
-  const o = keOrtam(); const k = o.api.aktarKur(); o.api.sil(5);
+  const o = keOrtam(); const k = o.api.kaynakKur(); o.api.sil(5);
   k.querySelector("kr-kaynak-kopya").click();
   assert.deepEqual(o.K.toast, [""]); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "Görsel kaynakları kopyalandı.", tur: "basari" })); assert.deepEqual(o.K.durum, []);
   o.api.bildir("3. slaytın PNG indirmesi başladı."); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "3. slaytın PNG indirmesi başladı.", tur: "basari" }));
@@ -327,11 +328,11 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 });
 
 /* ---------- f) ?v ---------- */
-test("f1) ?v: studyo-kurgu.js f28 + studyo-kurgu-ek.js f9 (Görsel + Video, TR + EN); tembel kurgu-degis.js f4; eski yok", () => {
+test("f1) ?v: studyo-kurgu.js f31 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f4; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f28"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f9"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f31"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f11"], p);
   }
   assert.match(KU, /var MV=\{'kurgu-degis\.js':'f4',/);
 });
