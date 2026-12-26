@@ -300,16 +300,25 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--
 body[data-studyo="video"] #icerik .st-onizle .kr-panel{display:flex;flex-direction:column;gap:var(--s2b);margin:0;padding:var(--s5) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) var(--s2)}
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup{margin:0;padding:var(--s0) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup[open]{padding-bottom:var(--s4)}
-body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup>summary{min-height:44px;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
-/* Yayınla / Paylaş kartı (studyo-kurgu-yayin.js) — 09.12: açık düzenleme panelinin sonunda, alt çubuğun hemen üstünde; vurgu üst kenarda */
-body[data-studyo="video"] #icerik .kr-panel>.kr-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup>summary,body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>details.kr-grup>summary{min-height:44px;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+/* kvux7 (AK-G3 = GR-D1): Ses kartı öteki panel kartlarıyla (Tasarım, Marka, Gönderi açıklaması) aynı kenar, zemin, köşe ve iç boşlukta. Kart
+   stili sarmalayıcıda (.kr-ses-kart: details + hızlı "Dinle"); böylece "Dinle" kartın içinde, özet satırıyla aynı hizada kalır. İçteki details
+   kendi çizgisini (.st-acilir üst kenarı) ve boşluğunu bırakır. İşaretleme studyo-kurgu-ses.js sesKartKur'da aynı */
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart{margin:0;padding:var(--s0) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart:has(>details.kr-grup[open]){padding-bottom:var(--s4)}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>details.kr-grup{margin:0;padding:0;border:0;background:transparent}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>.kr-ses-kart>.kr-ses-hizli{margin-top:0}
+/* Yayınla / Paylaş kartı (studyo-kurgu-yayin.js) — 09.12: açık düzenleme panelinin sonunda, alt çubuğun hemen üstünde.
+   kvux7 (AK-H2 = GR-E1, Görsel gkux4 eşi): kartta sayfa amberi yok: üst kenar öteki kartlar gibi --line, rozet nötr (--sunken/--ink), gönder
+   düğmesine zorla dolgu yok (sayfanın tek amberi panel.js'in seçtiği birincil, sonuçta İndir) */
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
 /* kvux2 inceleme #1 (Görsel GR-A3-6 eşi): Video'da da "Yayınla / Paylaş" kısayolu var; kompakt kipte yapışkan brif odakla gelinen kartı
    örtmesin: kaydırma payı üst çubuk + brif yüksekliği (--brif-h, kabuk ResizeObserver) */
 :root:has(>body[data-studyo="video"][data-kip="kompakt"]){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin[hidden],body[data-studyo="video"] #icerik .kr-panel>.kr-yayin [hidden]{display:none}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin p{margin:0}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
-body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--accent);color:var(--on-accent)}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--sunken);color:var(--ink)}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-baslik{margin:0;color:var(--ink);font:var(--t-16-k)}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-baslik:focus{outline:none}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
@@ -317,6 +326,20 @@ body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-form{display:flex;f
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
+/* kvux7 (AK-H1 = GR-E2, Görsel gkux4 GR-A5-2 eşi): kanallar çoklu seçim (onay kutusu): segment rayı yok, saran haplar; seçili nötr
+   (--ck-surface-3 + 2 px mürekkep) + ✓; iki kanal birlikte seçilince ikisi de işaretli okunur. "Ne zaman? Hemen / Planla" (radyo) segment
+   görünümünde kalır. Yalnız CSS, işaretleme studyo-kurgu-yayin.js'te aynı */
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip-sira{gap:var(--s2);padding:0;border-radius:0;background:transparent}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip-sira>.cip{flex:0 0 auto}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip label{gap:var(--s1b);padding:0 var(--s3);border-color:var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink)}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip:not(.cip-kapali) input:hover+label{background:var(--yuzey-hover)}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);font-weight:var(--w-600);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip:has(>input:checked)>label::before{content:"";flex:none;width:var(--s1b);height:var(--s2b);margin:0 var(--s0) var(--s0) 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
+body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
+@media (forced-colors:active){
+  body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
+}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .cip-kapali{opacity:.55}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .cip-kapali input,body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .cip-kapali label{cursor:not-allowed}
 body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b)}
@@ -361,10 +384,6 @@ body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-ac{display:inli
 }
 body[data-studyo="video"] #icerik #studyo-medya>.st-motor-yer,
 body[data-studyo="video"] #icerik #studyo-medya>#sb-yer{margin:var(--s4) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) 0}
-/* Yayınla düğmesi: sayfanın tek "gönder" eylemi kendi bağlamında — amber dolgu (panel.css birincil ile aynı token) */
-body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
-@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:not(:disabled):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
-body[data-studyo="video"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
 /* 09.12: alt araç çubuğu kaldırıldı — kopyala düğmeleri panel gruplarında (Sahneler: "Sahne ekle" yanında; Gönderi açıklaması: metnin altında).
    Önizleme kurulamazsa (.kr yok) araç #studyo-medya'da düz satır kalır */
 body[data-studyo="video"] #icerik #studyo-medya>.st-arac{margin:var(--s3) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) 0}
