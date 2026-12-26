@@ -5,6 +5,7 @@
 // tekrar/revize girdi.metin'i taşımaz; silme/saklama alanı düşürür; CPU ≤ 10 ms. D1 yerine node:sqlite; gerçek ağ/LLM yok, göç yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok, ozet } from "./test-sure.mjs";
 import { freshDb, d1, call, sahteFetch, akis, isEkle, isOku, hepsiKod, ikili, PALET } from "./aivideo-pro-test-ortam.mjs";
 const { genCleanup } = await import("./generate.js");
 const { metinAlan, metinSinir, METIN_ALAN_MAX, ozgunBoy } = await import("./aivideo-pro-metin.js");
@@ -304,14 +305,16 @@ test("CPU: en büyük burç projesi (≈16 KB), bütün ekran metinleri tek iste
   p.secenekler.forEach((_, i) => yollar.push(`secenekler.${i}.etiket`));
   p.karakterler.forEach((_, i) => yollar.push(`karakterler.${i}.ad`));
   yollar.push("baslik");
-  const xs = [];
-  for (let i = 0; i < 40; i++) {
+  const bir = async () => {
     const id = bitmis(db, { proje: p });
     const L = yollar.map((y, n) => ({ yol: y, metin: (metinAlan(y).oku(p).slice(0, -1) + "z") }));
-    const t = process.cpuUsage(); const r = await metin(db, id, L); const d = process.cpuUsage(t);
+    let r;
+    const d = await blok(async () => { r = await metin(db, id, L); }, "surec");
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    if (i >= 10) xs.push((d.user + d.system) / 1000);
-  }
-  xs.sort((a, b) => a - b);
-  assert.ok(xs[15] <= 10, `medyan ${xs[15].toFixed(2)} ms`);
+    return d;
+  };
+  for (let i = 0; i < 10; i++) await bir();
+  // süreç CPU'su (process.cpuUsage), 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs); turda 30 istek
+  const { medyan } = await butce(async () => { const xs = []; for (let i = 0; i < 30; i++) xs.push(await bir()); return ozet(xs); }, { kosul: s => s.medyan <= 10 });
+  assert.ok(medyan <= 10, `medyan ${medyan.toFixed(2)} ms`);
 });

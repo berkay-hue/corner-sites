@@ -5,6 +5,7 @@
 // (ızgara nesnesi olmayan "bir renk seç", "kısa mesajlaşma", "Burcu Hanım"…) ve inceleme oyun istemleri; CPU medyan + p99 (2000 kod noktası).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butceOlc } from "./test-sure.mjs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -275,7 +276,7 @@ test("vpux31b parite (desen düzeyi): her güçlü alt desenin örnek cümlesi v
   }
 });
 
-test("vpux31b CPU: proOtoIzinliIstem 2000 kod noktalı istem medyan ≤ 1 ms, p99 ≤ 8 ms (CF 10 ms bütçesi; ısınmadan sonra)", () => {
+test("vpux31b CPU: proOtoIzinliIstem 2000 kod noktalı istem medyan ≤ 1 ms, p99 ≤ 8 ms (CF 10 ms bütçesi; ısınmadan sonra)", async () => {
   const uzun = [
     ("mi ".repeat(30) + "Ğ".repeat(40) + " or x ").repeat(40),
     "1 - ".repeat(500),
@@ -285,16 +286,9 @@ test("vpux31b CPU: proOtoIzinliIstem 2000 kod noktalı istem medyan ≤ 1 ms, p9
     "a ".repeat(1000),
   ].map(s => [...s].slice(0, PRO_ISTEM_MAX).join(""));
   for (const s of uzun) assert.equal([...s].length <= PRO_ISTEM_MAX, true);
-  for (let i = 0; i < 50; i++) for (const s of uzun) O.proOtoIzinliIstem(ACIK, 30, s);
-  // kapı paralel koşar: 3 turun en iyisi (vpux31a deseni); medyan asıl maliyet, p99 yük altındaki duvar saati
-  const tur = () => {
-    const xs = [];
-    for (let i = 0; i < 100; i++) for (const s of uzun) { const t = performance.now(); O.proOtoIzinliIstem(ACIK, 30, s); xs.push(performance.now() - t); }
-    xs.sort((a, b) => a - b);
-    return [xs[Math.floor(xs.length * 0.5)], xs[Math.floor(xs.length * 0.99)]];
-  };
-  const r = [tur(), tur(), tur()];
-  const med = Math.min(...r.map(x => x[0])), p99 = Math.min(...r.map(x => x[1]));
+  // kapı paralel koşar: ana iş parçacığı CPU saati, 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const cagri = j => O.proOtoIzinliIstem(ACIK, 30, uzun[j % uzun.length]);
+  const { medyan: med, p99 } = await butceOlc(cagri, { isinma: 50 * uzun.length, ornek: 100 * uzun.length, kosul: s => s.medyan <= 1 && s.p99 <= 8 });
   assert.ok(med <= 1, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });

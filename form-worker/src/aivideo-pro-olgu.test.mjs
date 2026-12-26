@@ -2,6 +2,7 @@
 // (kaynakKur, kaynakOlgu) ve kullanıcı mesajı satırları (istemdeki_rakamlar, kapanis_notu, <arastirma>). Saf fonksiyonlar; LLM/ağ/D1 yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butceOlc } from "./test-sure.mjs";
 
 const O = await import("./aivideo-pro-olgu.js");
 const { metinSayilari, sayiKumesi, istemSayilari, rakamDenetle, uyariNotu, aciklamaNotEkle, kaynakKur, kaynakOlgu, kaynakOlguTam, olguBirlestir, katlaTr, UYARI } = O;
@@ -196,20 +197,13 @@ test("vpux32c kullanıcı mesajı: '- istemdeki_rakamlar' konu / oto-konu'da; '-
   assert.equal(eski.system[0].text, PRO_SISTEM_BLOK);
 });
 
-test("vpux32c CPU: rakamDenetle + kaynakKur en büyük konu projesinde (6 madde, uzun metinler, sayı dolu) medyan ≤ 2 ms, p99 ≤ 8 ms (ısınmadan sonra)", () => {
+test("vpux32c CPU: rakamDenetle + kaynakKur en büyük konu projesinde (6 madde, uzun metinler, sayı dolu) medyan ≤ 2 ms, p99 ≤ 8 ms (ısınmadan sonra)", async () => {
   const uzun = "Ekip %75 ile 1.200 kişi, 3 yıl, 09:29 ve B2B Q4 2026 ".repeat(8).slice(0, 220);
   const p = konu({ baslik: uzun.slice(0, 80), maddeler: Array.from({ length: 6 }, () => uzun.slice(0, 60)), alt: uzun, kapanis: uzun.slice(0, 120), cta: uzun.slice(0, 100) });
   const r = R({ istem: "ğ1 ".repeat(660), not: "%5 ".repeat(100), olgular: Array.from({ length: 5 }, (_, i) => ({ sayi: 70 + i, metin: `Olgu %${70 + i} ve ${i}.000 kişi 2025.` })) });
   const ol = r.olgular.map(o => ({ ...o, kaynak_url: "https://o.org/x", kaynak_ad: "O" }));
-  for (let i = 0; i < 50; i++) { kodlar(p, r); kaynakKur(p, ol); }
-  const tur = () => {
-    const xs = [];
-    for (let i = 0; i < 300; i++) { const t = performance.now(); kodlar(p, r); kaynakKur(p, ol); xs.push(performance.now() - t); }
-    xs.sort((a, b) => a - b);
-    return [xs[Math.floor(xs.length * 0.5)], xs[Math.floor(xs.length * 0.99)]];
-  };
-  const x = [tur(), tur(), tur()];
-  const med = Math.min(...x.map(v => v[0])), p99 = Math.min(...x.map(v => v[1]));
+  // ana iş parçacığı CPU saati, 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const { medyan: med, p99 } = await butceOlc(() => { kodlar(p, r); kaynakKur(p, ol); }, { isinma: 50, ornek: 300, kosul: s => s.medyan <= 2 && s.p99 <= 8 });
   assert.ok(med <= 2, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });

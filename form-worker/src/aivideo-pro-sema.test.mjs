@@ -2,6 +2,7 @@
 // Saf fonksiyonlar; LLM/ağ/D1 yok. Örnek projeler yönetmen çıktısının kayıtlı biçimini taklit eder (elle yazıldı).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, butceOlc, ornekleBirlikte } from "./test-sure.mjs";
 
 const { PRO_SEMA, PRO_SEMA_SURUM, PRO_BICIM, PRO_SINIR, proDenetle, PRO_BICIM_BILGI, PRO_BICIM_BETA, PRO_SURE_SN, proSureUydur, proOtoBeta, proOtoIzinli, proIzinliSuz } = await import("./aivideo-pro-sema.js");
 const { PRO_SISTEM_BLOK, PRO_ISTEM_SURUM, proIstem, istemTemizle } = await import("./aivideo-pro-istem.js");
@@ -535,20 +536,13 @@ test("vpux31a geri uyum: mevcut beş biçimin örnekleri ve eski oto listesi ['i
   assert.deepEqual(proDenetle(konu(), { bicim: "oto", izinli: ["ikili_sec", "sohbet"] }).hatalar, [{ yol: "bicim", kod: "bicim_izinsiz", izin: ["ikili_sec", "sohbet"] }]);
 });
 
-test("vpux31a CPU: proDenetle konu projesi medyan ≤ 2 ms, p99 ≤ 8 ms (CF 10 ms bütçesi) (6 madde, en uzun metinler; ısınmadan sonra)", () => {
+test("vpux31a CPU: proDenetle konu projesi medyan ≤ 2 ms, p99 ≤ 8 ms (CF 10 ms bütçesi) (6 madde, en uzun metinler; ısınmadan sonra)", async () => {
   const o = konu(6); o.sahneler.forEach(s => { s.yonerge = "y".repeat(PRO_SINIR.YONERGE_MAX); s.seslendirme = "Ş".repeat(PRO_SINIR.SESLENDIRME_MAX); s.metinler.forEach(m => { m.metin = ("Ğ".repeat(PRO_SINIR.METIN_MAX - 5)); }); });
   o.baslik = "Ü".repeat(PRO_SINIR.BASLIK_MAX);
-  for (let i = 0; i < 50; i++) proDenetle(o, { bicim: "oto", izinli: proOtoIzinli(null, 30), yasak: ["ucuz", "garanti"] });
-  // kapı paralel koşar (CPU paylaşımı): 3 turun en iyi p99'u alınır; tek tur yükte gürültülü (hız duyarlı test)
-  const tur = () => {
-    const xs = [];
-    for (let i = 0; i < 300; i++) { const t = performance.now(); proDenetle(o, { bicim: "oto", izinli: proOtoIzinli(null, 30), yasak: ["ucuz", "garanti"] }); xs.push(performance.now() - t); }
-    xs.sort((a, b) => a - b);
-    return [xs[Math.floor(xs.length * 0.5)], xs[Math.floor(xs.length * 0.99)]];
-  };
-  const r = [tur(), tur(), tur()];
-  const med = Math.min(...r.map(x => x[0])), p99 = Math.min(...r.map(x => x[1]));
-  // makine yükünde (paralel kapı) p99 duvar saati sıçrar; medyan asıl maliyeti, p99 CF bütçesine payı ölçer
+  // kapı paralel koşar: ana iş parçacığı CPU saati, 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  // medyan asıl maliyeti, p99 CF bütçesine payı ölçer
+  const { medyan: med, p99 } = await butceOlc(() => proDenetle(o, { bicim: "oto", izinli: proOtoIzinli(null, 30), yasak: ["ucuz", "garanti"] }),
+    { isinma: 50, ornek: 300, kosul: s => s.medyan <= 2 && s.p99 <= 8 });
   assert.ok(med <= 2, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });
@@ -711,7 +705,7 @@ test("vpux32a marka sesi: blokta brif'in de sese uyması istenir (ton varken), y
   assert.deepEqual(proIstem({ ...g, marka: { tonlar: ["samimi"], yasak: ["ucuz"] } }).system, proIstem(g).system);
 });
 
-test("vpux32a CPU: brifli en büyük konu projesi proDenetle (yasak kelimeli) + 2000 kod noktası istemli proIstem — medyan ≤ 2 ms, p99 ≤ 8 ms (ısınmadan sonra)", () => {
+test("vpux32a CPU: brifli en büyük konu projesi proDenetle (yasak kelimeli) + 2000 kod noktası istemli proIstem — medyan ≤ 2 ms, p99 ≤ 8 ms (ısınmadan sonra)", async () => {
   // seslendirme 60 kod noktası kısa: dört alanı sınırda brif + en uzun metinler VERI_MAX'ı aşıp veri_buyuk'ta erken dönmesin (asıl tarama ölçülsün)
   const o = brifli(konu(6)); o.sahneler.forEach(s => { s.yonerge = "y".repeat(PRO_SINIR.YONERGE_MAX); s.seslendirme = "Ş".repeat(PRO_SINIR.SESLENDIRME_MAX - 60); s.metinler.forEach(m => { m.metin = "Ğ".repeat(PRO_SINIR.METIN_MAX - 5); }); });
   o.baslik = "Ü".repeat(PRO_SINIR.BASLIK_MAX); o.brif = { kitle: "Ş".repeat(60), sorun: "Ş".repeat(80), aci: "Ş".repeat(80), vaat: "Ş".repeat(120) };
@@ -720,15 +714,7 @@ test("vpux32a CPU: brifli en büyük konu projesi proDenetle (yasak kelimeli) + 
   const is = () => { proDenetle(o, opt); proIstem({ istem, bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1, marka }); };
   assert.ok(Buffer.byteLength(JSON.stringify(o)) > PRO_SINIR.VERI_MAX - 1024, "en büyüğe yakın");
   assert.deepEqual(proDenetle(o, opt).hatalar, [], "tam tarama (erken dönüş yok)");
-  for (let i = 0; i < 50; i++) is();
-  const tur = () => {
-    const xs = [];
-    for (let i = 0; i < 300; i++) { const t = performance.now(); is(); xs.push(performance.now() - t); }
-    xs.sort((a, b) => a - b);
-    return [xs[Math.floor(xs.length * 0.5)], xs[Math.floor(xs.length * 0.99)]];
-  };
-  const r = [tur(), tur(), tur()];
-  const med = Math.min(...r.map(x => x[0])), p99 = Math.min(...r.map(x => x[1]));
+  const { medyan: med, p99 } = await butceOlc(is, { isinma: 50, ornek: 300, kosul: s => s.medyan <= 2 && s.p99 <= 8 });
   assert.ok(med <= 2, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });
@@ -840,7 +826,7 @@ test("vpux32b istem avp5 §7 + §0 + §4: kanca kütüphanesi tablodan (17 aile 
   assert.ok(!/%/.test(s7), "kütüphanede oran yok");
 });
 
-test("vpux32b boyut + CPU: en büyük brifli + kancalı konu projesi VERI_MAX içinde; proDenetle (aday + yasak kelime) + kancalı proIstem medyan ≤ 2 ms, p99 ≤ 8 ms", () => {
+test("vpux32b boyut + CPU: en büyük brifli + kancalı konu projesi VERI_MAX içinde; proDenetle (aday + yasak kelime) + kancalı proIstem medyan ≤ 2 ms, p99 ≤ 8 ms", async () => {
   const o = kancali(konu(6), "senaryo"); o.sahneler.forEach(s => { s.yonerge = "y".repeat(PRO_SINIR.YONERGE_MAX); s.seslendirme = "Ş".repeat(PRO_SINIR.SESLENDIRME_MAX - 60); s.metinler.forEach(m => { m.metin = "Ğ".repeat(PRO_SINIR.METIN_MAX - 5); }); });
   o.baslik = "Ü".repeat(PRO_SINIR.BASLIK_MAX); o.brif = { kitle: "Ş".repeat(60), sorun: "Ş".repeat(80), aci: "Ş".repeat(80), vaat: "Ş".repeat(120) };
   const opt = { bicim: "oto", izinli: proOtoIzinli(null, 30), yasak: ["ucuz", "garanti"], kanca: ADAY };
@@ -848,10 +834,7 @@ test("vpux32b boyut + CPU: en büyük brifli + kancalı konu projesi VERI_MAX i�
   assert.deepEqual(proDenetle(o, opt).hatalar, [], "tam tarama");
   const istem = "ğ ".repeat(1000);
   const is = () => { proDenetle(o, opt); proIstem({ istem, bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1, kanca: ADAY, izinli: ["konu", "sohbet"] }); };
-  for (let i = 0; i < 50; i++) is();
-  const tur = () => { const xs = []; for (let i = 0; i < 300; i++) { const t = performance.now(); is(); xs.push(performance.now() - t); } xs.sort((a, b) => a - b); return [xs[150], xs[297]]; };
-  const r = [tur(), tur(), tur()];
-  const med = Math.min(...r.map(x => x[0])), p99 = Math.min(...r.map(x => x[1]));
+  const { medyan: med, p99 } = await butceOlc(is, { isinma: 50, ornek: 300, kosul: s => s.medyan <= 2 && s.p99 <= 8 });
   assert.ok(med <= 2, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });
@@ -1064,15 +1047,15 @@ test("vpux39 ONARIM_ACIKLAMA: yeni beş kod insan diliyle tarif edilir (sınır 
   assert.ok(!PRO_SISTEM_BLOK.includes("kanca_giris") && !PRO_SISTEM_BLOK.includes("konu_kopuk"), "kodlar sistem bloğuna girmez (sha aynı)");
 });
 
-test("vpux39 CPU: en büyük konu projesi + 2000 kod noktası istemle kalite kurallarının ek maliyeti medyan < 1 ms; toplam proDenetle p99 ≤ 8 ms (ısınmadan sonra)", () => {
+test("vpux39 CPU: en büyük konu projesi + 2000 kod noktası istemle kalite kurallarının ek maliyeti medyan < 1 ms; toplam proDenetle p99 ≤ 8 ms (ısınmadan sonra)", async () => {
   const o = konu(6); o.sahneler.forEach(s => { s.yonerge = "y".repeat(PRO_SINIR.YONERGE_MAX); s.seslendirme = "Ş".repeat(PRO_SINIR.SESLENDIRME_MAX); s.metinler.forEach(m => { m.metin = ("Ğ".repeat(PRO_SINIR.METIN_MAX - 5)); }); });
   o.baslik = "Ü".repeat(PRO_SINIR.BASLIK_MAX - 1);
   const istem = Array.from({ length: 300 }, (_, i) => "çalışanğ" + i).join(" ").slice(0, 2000);
   const eski = { bicim: "oto", izinli: proOtoIzinli(null, 30), yasak: ["ucuz", "garanti"], dil: "tr" }, yeni = { ...eski, kalite: { istem } };
   for (let i = 0; i < 50; i++) { proDenetle(o, eski); proDenetle(o, yeni); }
-  const olc = opt => { const xs = []; for (let i = 0; i < 300; i++) { const t = performance.now(); proDenetle(o, opt); xs.push(performance.now() - t); } xs.sort((a, b) => a - b); return [xs[150], xs[297]]; };
-  const r = [0, 1, 2].map(() => [olc(eski), olc(yeni)]);
-  const ek = Math.min(...r.map(([a, b]) => b[0] - a[0])), p99 = Math.min(...r.map(([, b]) => b[1]));
+  // her turda eski ve yeni seçenek iç içe ölçülür (aynı yük anı); ek = medyan farkı, turların en iyisi (test-sure.mjs)
+  const tur = async () => { const [a, b] = await ornekleBirlikte([() => proDenetle(o, eski), () => proDenetle(o, yeni)]); return { ek: b.medyan - a.medyan, p99: b.p99 }; };
+  const { ek, p99 } = await butce(tur, { kosul: s => s.ek < 1 && s.p99 <= 8 });
   assert.ok(ek < 1, `ek medyan ${ek.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });

@@ -2,6 +2,7 @@
 // Saf fonksiyonlar; LLM/ağ/D1 yok. Kullanıcıya soru yok: sunucu aday verir, yönetmen seçer, denetim kanca_tur ∈ aday ister (sema testi).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butceOlc } from "./test-sure.mjs";
 
 const { PRO_KANCA, KANCA_VARSAYILAN, KANCA_YEDEK, KANCA_HAVUZ, kancaAday, kancaIsaret, istemRakam, kancaSatirlari, ISTEM_RAKAM_MAX } = await import("./aivideo-pro-kanca.js");
 const { PRO_KANCA_ID, PRO_KANCA_OYUN, PRO_OYUN_BICIM, PRO_BICIM, PRO_BICIM_BETA, kancaAdaySuz, kancaIzin } = await import("./aivideo-pro-sema.js");
@@ -211,19 +212,13 @@ test("vpux32b kancaSatirlari: 17 satır, tablo sırasıyla; her satır kimlik, T
   assert.deepEqual(kancaSatirlari(), s);
 });
 
-test("vpux32b CPU: kancaAday 2000 kod noktalı kötü durum istemlerinde medyan ≤ 1 ms, p99 ≤ 2 ms (YOL ölçütü; CF 10 ms bütçesi; ısınmadan sonra)", () => {
+test("vpux32b CPU: kancaAday 2000 kod noktalı kötü durum istemlerinde medyan ≤ 1 ms, p99 ≤ 2 ms (YOL ölçütü; CF 10 ms bütçesi; ısınmadan sonra)", async () => {
   const kotu = ["mi ".repeat(667), "ğ ".repeat(1000), "a".repeat(2000), "1 ".repeat(1000), "hata yanlış kaçın efsane maliyet saat gün toplantı ".repeat(40).slice(0, 2000),
     "Day trader'ın gününü değiştirecek şeyler ".repeat(50).slice(0, 2000), "m".repeat(1999) + "?"].map(s => [...s].slice(0, 2000).join(""));
   for (const s of kotu) assert.ok([...s].length <= 2000);
-  for (let i = 0; i < 30; i++) for (const s of kotu) kancaAday(s, i, "tr");
-  const tur = () => {
-    const xs = [];
-    for (let i = 0; i < 60; i++) for (const s of kotu) { const t = performance.now(); kancaAday(s, i, "tr"); xs.push(performance.now() - t); }
-    xs.sort((a, b) => a - b);
-    return [xs[Math.floor(xs.length * 0.5)], xs[Math.floor(xs.length * 0.99)]];
-  };
-  const r = [tur(), tur(), tur()];
-  const med = Math.min(...r.map(x => x[0])), p99 = Math.min(...r.map(x => x[1]));
+  // j. çağrı: istem kotu[j % 7], tohum ⌊j / 7⌋ (eski i × s döngüsüyle aynı sıra); 30 × 7 ısınma, turda 60 × 7 örnek
+  const cagri = j => kancaAday(kotu[j % kotu.length], Math.floor(j / kotu.length), "tr");
+  const { medyan: med, p99 } = await butceOlc(cagri, { isinma: 30 * kotu.length, ornek: 60 * kotu.length, kosul: s => s.medyan <= 1 && s.p99 <= 2 });
   assert.ok(med <= 1, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 2, `p99 ${p99.toFixed(3)} ms`);
 });

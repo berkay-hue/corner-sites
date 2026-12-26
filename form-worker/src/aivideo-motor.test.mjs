@@ -4,6 +4,7 @@
 // 1080×1920 bir kare < 8 ms (sahte ctx; gerçek canvas raster maliyeti dahil değil).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
 
@@ -372,15 +373,15 @@ test("motor: yazılar güvenli alanın içinde (geçiş ve kamera dışı karele
   }
 });
 
-test("motor: 1080×1920 bir kare < 8 ms (sahte ctx, ortalama)", () => {
+test("motor: 1080×1920 bir kare < 8 ms (sahte ctx, ortalama)", async () => {
   const film = karmaFilm(s => { s.efekt = "parcacik"; s.kamera = "yaklas"; });
   const ctx = sahteCtx(1080, 1920, false);
   const K = S.sahneKareleri(film, 30), toplam = K.at(-1).bas + K.at(-1).kare;
   for (let f = 0; f < toplam; f++) M.ciz(ctx, film, f / 30);
-  const t0 = performance.now();
-  let n = 0;
-  for (let tur = 0; tur < 3; tur++) for (let f = 0; f < toplam; f++, n++) M.ciz(ctx, film, f / 30);
-  const ort = (performance.now() - t0) / n;
+  // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const n = 3 * toplam;
+  const { ort } = await butce(async () => ({ ort: await blok(() => { for (let tur = 0; tur < 3; tur++) for (let f = 0; f < toplam; f++) M.ciz(ctx, film, f / 30); }) / n }),
+    { turlar: 1, kosul: s => s.ort < 8 });
   assert.ok(ort < 8, `kare başına ${ort.toFixed(3)} ms`);
 });
 

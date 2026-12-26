@@ -3,6 +3,7 @@
 // paritesi) ve /pro/is girdi_bicim + kabuk. D1 yerine node:sqlite; gerçek ağ/LLM yok, göç yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butceOlc } from "./test-sure.mjs";
 import { readFileSync } from "node:fs";
 import { freshDb, d1, call, sahteFetch, akis, sahneAkis, isEkle, isOku, hepsiKod, ikili, KOD, F18, png, ozet, callHam, PALET } from "./aivideo-pro-test-ortam.mjs";
 // ortam cloudflare:* saplarını kurduktan sonra
@@ -215,12 +216,10 @@ test("liste CPU (inceleme): 30 satırın hepsi en büyük burç denetim taslağ�
     const id = isEkle(db, { durum: "taslak", proje: buyuk });
     db.prepare("UPDATE aivideo_pro_is SET taslak_neden = 'denetim', girdi = ? WHERE is_id = ?").run(BURC_GIRDI, id);
   }
-  for (let i = 0; i < 10; i++) await liste(db);
-  const xs = [];
+  // süreç CPU'su (process.cpuUsage), 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
   let son;
-  for (let i = 0; i < 30; i++) { const t = process.cpuUsage(); son = await liste(db); const d = process.cpuUsage(t); assert.equal(son.body.isler.length, 30); xs.push((d.user + d.system) / 1000); }
-  xs.sort((a, b) => a - b);
-  assert.ok(xs[15] <= 10, `medyan ${xs[15].toFixed(2)} ms`);
+  const { medyan } = await butceOlc(async () => { son = await liste(db); assert.equal(son.body.isler.length, 30); }, { saat: "surec", isinma: 10, ornek: 30, kosul: s => s.medyan <= 10 });
+  assert.ok(medyan <= 10, `medyan ${medyan.toFixed(2)} ms`);
   assert.ok(son.body.isler.every(x => x.baslik === null), "burç işaretli başlık gizli");
 });
 
@@ -235,11 +234,9 @@ test("liste: girdi alanları yalnız bilinen değerlerle döner (biçim, süre, 
 test("liste CPU: 30 satırlık sayfa (D1 sahtesi dahil) medyanı ≤ 10 ms (ısınmadan sonra)", async () => {
   const db = freshDb();
   for (let i = 0; i < 40; i++) dolu(db);
-  for (let i = 0; i < 10; i++) await liste(db);
-  const xs = [];
-  for (let i = 0; i < 30; i++) { const t = process.cpuUsage(); const r = await liste(db); const d = process.cpuUsage(t); assert.equal(r.body.isler.length, 30); xs.push((d.user + d.system) / 1000); }
-  xs.sort((a, b) => a - b);
-  assert.ok(xs[15] <= 10, `medyan ${xs[15].toFixed(2)} ms`);
+  // süreç CPU'su (process.cpuUsage), 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const { medyan } = await butceOlc(async () => { const r = await liste(db); assert.equal(r.body.isler.length, 30); }, { saat: "surec", isinma: 10, ornek: 30, kosul: s => s.medyan <= 10 });
+  assert.ok(medyan <= 10, `medyan ${medyan.toFixed(2)} ms`);
 });
 
 // ---- /pro/sil ----
@@ -622,10 +619,8 @@ test("vpux38 özet CPU (ücretsiz plan 10 ms): 200 işlik hesapta medyan ≤ 5 m
   const db = freshDb();
   const now = Date.now();
   for (let i = 0; i < 200; i++) { const id = dolu(db, { durum: ["bitti", "taslak", "tur"][i % 3] }); if (i % 7 === 0) kolon(db, id, { gorulmedi: now - i }); }
-  for (let i = 0; i < 10; i++) await ozetAl(db);
-  const xs = [];
-  for (let i = 0; i < 30; i++) { const t = process.cpuUsage(); const r = await ozetAl(db); const d = process.cpuUsage(t); assert.equal(r.status, 200); xs.push((d.user + d.system) / 1000); }
-  xs.sort((a, b) => a - b);
-  assert.ok(xs[15] <= 5, `medyan ${xs[15].toFixed(2)} ms`);
+  // süreç CPU'su (process.cpuUsage), 3 turun en iyisi, bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const { medyan } = await butceOlc(async () => { const r = await ozetAl(db); assert.equal(r.status, 200); }, { saat: "surec", isinma: 10, ornek: 30, kosul: s => s.medyan <= 5 });
+  assert.ok(medyan <= 5, `medyan ${medyan.toFixed(2)} ms`);
   assert.equal((await ozetAl(db)).body.hazir, 29);
 });

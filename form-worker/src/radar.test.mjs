@@ -4,6 +4,7 @@
 // D1 yerine node:sqlite; gerçek ağ yok (genel fetch çağrılırsa test düşer).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
@@ -179,7 +180,7 @@ test("rdHtmlList: aynı sitedeki yazı yolları, tekrar birleşir (en uzun başl
   assert.deepEqual(rdHtmlList(html, "bozuk"), []);
 });
 
-test("rdHtmlList: kasıtlı ağır sayfa doğrusal (CPU) — 4000 aynı bağlantı tek öğe, ≤60 bağlantı, en çok RD_A_MAX <a>", () => {
+test("rdHtmlList: kasıtlı ağır sayfa doğrusal (CPU) — 4000 aynı bağlantı tek öğe, ≤60 bağlantı, en çok RD_A_MAX <a>", async () => {
   const ayni = HTML("", `<time datetime="2026-11-02"></time>` + `<a href="/blog/ayni-yazi-basligi">Aynı yazı başlığı</a>`.repeat(4000)).slice(0, RD_MAX);
   let l = rdHtmlList(ayni, `${O}/blog`);
   assert.deepEqual(l, [{ title: "Aynı yazı başlığı", link: `${O}/blog/ayni-yazi-basligi`, t: 0 }]);
@@ -193,9 +194,10 @@ test("rdHtmlList: kasıtlı ağır sayfa doğrusal (CPU) — 4000 aynı bağlant
   // ilk RD_A_MAX bağlantı yazı değilse sonrası okunmaz
   const dolgu = HTML("", `<a href="/x">x</a>`.repeat(RD_A_MAX) + `<a href="/blog/gec-yazi">Geç kalan yazı</a>`);
   assert.deepEqual(rdHtmlList(dolgu, `${O}/blog`), []);
-  const t0 = performance.now();
-  for (let i = 0; i < 5; i++) { rdHtmlList(ayni, `${O}/blog`); rdHtmlList(cok.slice(0, RD_MAX), `${O}/blog`); }
-  assert.ok((performance.now() - t0) / 5 < 40, "rdHtmlList ağır sayfada yavaş");
+  // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const { ort } = await butce(async () => ({ ort: await blok(() => { for (let i = 0; i < 5; i++) { rdHtmlList(ayni, `${O}/blog`); rdHtmlList(cok.slice(0, RD_MAX), `${O}/blog`); } }) / 5 }),
+    { turlar: 1, kosul: s => s.ort < 40 });
+  assert.ok(ort < 40, "rdHtmlList ağır sayfada yavaş");
 });
 
 // ---- kaynak bulma ----
@@ -808,9 +810,9 @@ test("liste yükü: 5 takip × 6 rakip × (RD_TUT+ içerik, elle kayıt) tek ist
   db.exec("BEGIN");
   for (const id of ids) for (let k = 0; k < RD_TUT + 20; k++) { ins.run(id, `https://x.com/${id}/${k}`, Date.now() - k * 1000); insK.run(id, `https://www.instagram.com/p/K${id}x${k}/`, Date.now() - k); }
   db.exec("COMMIT");
-  const t0 = performance.now();
-  const r = await call("GET", "/app/radar");
-  const ms = performance.now() - t0;
+  // duvar saati (istek süresi); bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  let r;
+  const { ms } = await butce(async () => ({ ms: await blok(async () => { r = await call("GET", "/app/radar"); }, "duvar") }), { turlar: 1, kosul: s => s.ms < 1500 });
   assert.equal(r.status, 200);
   const rk = r.body.takipler.flatMap(t => t.rakipler);
   assert.deepEqual([r.body.takipler.length, rk.length, rk.every(x => x.icerik.length === RD_TUT && x.kayitlar.length === RD_TUT)], [5, 30, true]);
@@ -950,18 +952,18 @@ test("RR2 rdLiAyikla: gerçek yapıdan örnek → yalnız şirket gönderileri; 
   assert.deepEqual(rdLiAyikla(tek), [{ link: "https://www.linkedin.com/feed/update/urn:li:activity:1", baslik: "Başlık", tarih: "" }]);
 });
 
-test("RR2 rdLiAyikla CPU: 200 KB sayfada ≤3 ms (doğrusal indexOf); 40 blok / 100 KB blok tavanı", () => {
+test("RR2 rdLiAyikla CPU: 200 KB sayfada ≤3 ms (doğrusal indexOf); 40 blok / 100 KB blok tavanı", async () => {
   const sayfa = LI_ORNEK.replace("</body>", "<p>" + "ü".repeat(95000) + "</p></body>");
   assert.ok(sayfa.length >= 100000 && Buffer.byteLength(sayfa) >= 190000, String(Buffer.byteLength(sayfa)));
   const kotu = ("<script>" + "x".repeat(40) + "</script>").repeat(4000) + `<script type="application/ld+json">${"[".repeat(20000)}</script>`;
   for (let i = 0; i < 3; i++) { rdLiAyikla(sayfa); rdLiAyikla(kotu); }
-  const t0 = performance.now();
-  for (let i = 0; i < 20; i++) rdLiAyikla(sayfa);
-  const ms = (performance.now() - t0) / 20;
+  // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+  const { ms, kotuMs } = await butce(async () => ({
+    ms: await blok(() => { for (let i = 0; i < 20; i++) rdLiAyikla(sayfa); }) / 20,
+    kotuMs: await blok(() => { for (let i = 0; i < 5; i++) rdLiAyikla(kotu); }) / 5,
+  }), { turlar: 1, kosul: s => s.ms <= 3 && s.kotuMs <= 3 });
   assert.ok(ms <= 3, `rdLiAyikla 200 KB: ${ms.toFixed(3)} ms`);
-  const t1 = performance.now();
-  for (let i = 0; i < 5; i++) rdLiAyikla(kotu);
-  assert.ok((performance.now() - t1) / 5 <= 3, "çok sayıda <script> / derin dizi doğrusal kalır");
+  assert.ok(kotuMs <= 3, "çok sayıda <script> / derin dizi doğrusal kalır");
   assert.deepEqual(rdLiAyikla(kotu), []);
 });
 

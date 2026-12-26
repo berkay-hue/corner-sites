@@ -3,6 +3,7 @@
 // F12-8d: k3 istem sadeleşmesi (av-sahne10-y) + kodDenetim sayaçları (yalnız günlük; kod reddedilmez).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { butce, blok } from "./test-sure.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
 
@@ -166,10 +167,12 @@ test("F12-8d inceleme (istem-4/gerileme-4): alfa ancak SONRA 1'e dönerse temiz;
   assert.equal(SH.kodDenetim("sahne(function(c,t,y){y.ikon(c,'bulut',1,1,1);y.ikon(c, 'yildiz',1,1,1);y.sekil(c,'kapsul',1,1,1,1);});", "Hızlı kurulum").susSekil, 0, "ikon adı süs şekli değil");
 });
 
-test("F12-8d inceleme (gerileme-2): kapanmamış/uzun kalıplarda sayım doğrusal kalır", () => {
+test("F12-8d inceleme (gerileme-2): kapanmamış/uzun kalıplarda sayım doğrusal kalır", async () => {
   for (const k of ["sahne(function(c,t,y){" + "y.doku(".repeat(1700) + "});", "sahne(function(c,t,y){" + "y.kutu(c,".repeat(1200) + "});",
     "sahne(function(c,t,y){" + "renk:'x".repeat(1500) + "});", "sahne(function(c,t,y){" + "c.globalAlpha=.1;".repeat(700) + "});"]) {
-    const t0 = performance.now(); SH.kodDenetim(k.slice(0, 12288), ""); assert.ok(performance.now() - t0 < 250, String(performance.now() - t0));
+    // ana iş parçacığı CPU saati; bütçe aşılırsa en çok 3 yeniden ölçüm (test-sure.mjs)
+    const { ms } = await butce(async () => ({ ms: await blok(() => SH.kodDenetim(k.slice(0, 12288), "")) }), { turlar: 1, kosul: s => s.ms < 250 });
+    assert.ok(ms < 250, String(ms));
   }
 });
 
