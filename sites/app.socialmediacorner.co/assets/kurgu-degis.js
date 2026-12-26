@@ -27,10 +27,13 @@ function vidHataKod(sorun){var m=sorun&&sorun.message,n=sorun&&sorun.name;return
 function vidHata(e){var k=vidHataKod(e);aktarHata(T('Video kaydedilemedi.','Couldn’t record the video.'),hataMetni({message:k}),k,k==='video_unsupported'?null:videoAktar,ctx.R.videoB)}
 /* "ses açık": kullanıcının gördüğü seslendirme kutusu işaretli (özellik kapalıyken kutu işaretsiz görünür); sesi hazır olmayan sahne sayısı */
 function sessizSahne(){var KS=ctx.KS,R=ctx.R;return VID&&KS&&typeof KS.sesEksik==='function'&&R.sesAc&&R.sesAc.checked&&ctx.st.ses&&ctx.st.ses.acik?KS.sesEksik().length:0}
-function videoAktar(){
+/* kvux11 (DG-C1): kayıttan önce ses kapısı (KS.sesHazirMi): sesi hazır olmayan sahne varsa onay; "Sessiz indir" bu işi gecti=true ile
+   yeniden çağırır (Yeniden dene / Yeniden indir tıkları kapıdan yine geçer). "(n sahne sessiz)" eki kvux4'teki gibi */
+function videoAktar(gecti){
   if(ctx.st.mesgul)return;
   aktarHata('');aktarUyari('');
   if(!ctx.M.videoFormat()){vidHata({message:'video_unsupported'});return}
+  var KS=ctx.KS;if(gecti!==true&&KS&&typeof KS.sesHazirMi==='function'&&!KS.sesHazirMi(function(){videoAktar(true)},ctx.R.videoB))return;
   /* F2: seslendirme varsa ortak ses bağlamı bu tıklamada (jest içinde) açılır; Safari yeni bağlamı askıda tutarsa motor onu kullanır */
   var sesli=VID&&ctx.st.sahneler.some(function(s){return !!ctx.sesTampon(s)});if(sesli)ctx.sesCtx();
   var ac=new AbortController(),st0=ctx.st;st0.iptal=ac;

@@ -492,7 +492,24 @@ function uret(){
   if(cfg.dogrula){var m=cfg.dogrula(q);if(m){formNot(m,'hata');return}}
   var boy=0;try{boy=new Blob([JSON.stringify(q)]).size}catch(e){boy=JSON.stringify(q).length*3}
   if(boy>GOVDE_MAX){var dt=$('#stil-acilir');if(stil&&stil.value.trim()){if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metni ya da konuyu kısalt.','Shorten the example text or the topic.'));formAc(stil)}else{alanHata(konu,konuHataEl,T('Örnek metni ya da konuyu kısalt.','Shorten the example text or the topic.'));formAc(konu)}return}
-  yukle(q);
+  uretOnay(function(){yukle(q)});
+}
+/* kvux11 (AK-C3): yeni taslak ekrandaki kurgunun yerine geçer. Kurgu kayda girmeyen bir şey taşıyorsa (Video: seslendirme ya da sahneye
+   yüklenen dosya; Görsel: yalnız yüklenen dosya) istekten önce kit onayı: "Yeniden üret" / "Vazgeç"; Vazgeç'te istek atılmaz, odak tetikte
+   kalır. Okuyucu sayfanın kancası (cfg.kayip) ya da kurgunun S.kurguKayip'i; LinkedIn/IG/Reels/Blog'da ikisi de yok: soru çıkmaz, akış aynı.
+   Soru açıkken ikinci gönderim yeni soru açmaz. Kit yoksa eski akış (sormadan) */
+var uretSoruluyor=false;
+function uretKayip(){var W=window.Studyo,f=cfg&&typeof cfg.kayip==='function'?cfg.kayip:W&&typeof W.kurguKayip==='function'?W.kurguKayip:null;if(!f)return false;try{return !!f()}catch(e){return false}}
+function uretOnay(devam){
+  if(uretSoruluyor)return;
+  var ck=window.ck,O=window.ckOdak;
+  if(!uretKayip()||!ck||typeof ck.onayla!=='function'){devam();return}
+  var gor=!!(cfg&&cfg.kind==='carousel'),o={baslik:T('Yeni taslak üretilsin mi?','Generate a new draft?'),
+    metin:gor?T('Yeni taslak ekrandakinin yerine geçer. Düzenlemelerin Geçmiş’te kalır; yüklediğin dosyalar bu sekmeden silinir.','The new draft replaces the one on screen. Your edits stay in History; the files you uploaded are removed from this tab.')
+      :T('Yeni taslak ekrandakinin yerine geçer. Düzenlemelerin Geçmiş’te kalır; seslendirme ve yüklediğin dosyalar bu sekmeden silinir.','The new draft replaces the one on screen. Your edits stay in History; the voiceover and the files you uploaded are removed from this tab.'),
+    tamam:T('Yeniden üret','Regenerate'),iptal:T('Vazgeç','Cancel'),tehlike:true};
+  uretSoruluyor=true;
+  Promise.resolve(O&&typeof O.onayDialog==='function'?O.onayDialog(o):ck.onayla(o)).then(function(ok){uretSoruluyor=false;if(ok&&!D.mesgul&&!kilitNeden())devam()},function(){uretSoruluyor=false});
 }
 function yukle(q){
   q=q||D.sonGovde;if(!q)return;D.sonGovde=q;

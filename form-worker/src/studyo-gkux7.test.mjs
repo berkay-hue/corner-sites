@@ -153,7 +153,7 @@ test("a4) videoAktar: başlarken eski PNG hata kutusu kapanır (duyurusuna dokun
   const o = kdOrtam({ vid: true }); o.api.videoAktar(); await bekle(5);
   /* kvux4: kayıt desteklenmiyorsa (sahte M.videoFormat null) ikinci çağrı kvux4 hata kutusudur (studyo-kvux4.test.mjs) */
   assert.equal(o.K.hata[0].b, "");
-  assert.ok(/function videoAktar\(\)\{\n  if\(ctx\.st\.mesgul\)return;\n  aktarHata\(''\);/.test(KD));
+  assert.ok(/function videoAktar\(gecti\)\{\n  if\(ctx\.st\.mesgul\)return;\n  aktarHata\(''\);/.test(KD));
 });
 
 /* ---------- b, c, d) studyo-kurgu-ek ---------- */
@@ -332,8 +332,8 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 test("f1) ?v: studyo-kurgu.js f39 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f6 (gkux10); eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f52"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f53"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f20"], p);
   }
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f15',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f16',/);
 });
