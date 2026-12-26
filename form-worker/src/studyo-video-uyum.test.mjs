@@ -38,7 +38,7 @@ const bekle = () => new Promise((r) => setImmediate(r));
 /* ---------- istemci düzeneği ---------- */
 const GERCEK = ['oranSayi', 'bul', 'tplO', 'vidOran', 'vidSapma', 'vidOranSinif', 'vidKirpilir', 'vidGecis', 'vidKalis', 'vidGerek', 'vidSureSinif', 'vidSnParam',
   'pxSrc', 'pxSayfa', 'pxVid', 'vidGecerli', 'vidKoy', 'vidAday', 'vidSiradaki', 'konuSorgu', 'stokSorgular', 'stokYonu', 'vidOnbellek', 'vidAraSn', 'vidTopla', 'vidAra',
-  'vidAcikMi', 'vidYeniden', 'vidOranHedef', 'vidOranAta', 'vidOranDegis', 'vidSureBak', 'vidSureIsle', 'kirpNot', 'otoGecerli', 'izgaraYaz'];
+  'vidAcikMi', 'vidYeniden', 'vidOranHedef', 'vidOranAta', 'vidOranDegis', 'vidSureBak', 'vidSureIsle', 'kirpNot', 'dby', 'otoGecerli', 'izgaraYaz'];
 const ON = [
   sabit(KURGU, /^var VID_ESIK=[^;]+;/m), sabit(KURGU, /^var VID_TUT=[^;]+;/m),
   "var vidOranZam=0,vidSureZam=0,OTO=null,SK=null,PX='https://www.pexels.com';",

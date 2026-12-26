@@ -2,7 +2,7 @@
 // a) Demo/Basic deneme görseli harcanırken (POST /gen/stock/use sürerken) Görselli/Görselsiz seçimi kilitli:
 //    studyo-kabuk.js 'studyo:harca' olayını başta ve sonda yayar; gorselSecim ve studyo-kurgu.js bu olayla iki radyoyu
 //    aria-disabled + fieldset aria-busy yapar, change'i geri çevirir ve MESGUL notunu gösterir.
-// b) Deneme görseli ilk karta/sahneye düşünce sonraki boş kartlarda kısa not: "Diğer kartlara görsel Pro planda".
+// b) Deneme görseli ilk slayta/sahneye düşünce sonraki boş slaytlarda kısa not: "Diğer slaytlara görsel Pro planda" (gkux11: karuselde terim slayt).
 // c) Değişen css/js için tüm HTML'lerde (TR + en/) tek ?v= değeri.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -56,9 +56,9 @@ test("a) kurgu (görsel/video): aynı kilit — S.stokHarciyor, aria-busy, chang
   assert.match(KURGU, /d\.addEventListener\('studyo:harca',function\(\)\{gYaz\(\)\}\)/);
 });
 
-test("b) kurgu: ilk boş kart tam kilit satırı, sonraki boş kartlar kısa 'Pro planda' notu (TR + EN, kart/sahne)", () => {
+test("b) kurgu: ilk boş slayt tam kilit satırı, sonraki boş slaytlar kısa 'Pro planda' notu (TR + EN, slayt/sahne)", () => {
   assert.match(KURGU, /function kisaKilit\(\)\{/);
-  for (const s of ["Diğer kartlara görsel Pro planda.", "Images for other cards on Pro.", "Diğer sahnelere görsel Pro planda.", "Images for other scenes on Pro."])
+  for (const s of ["Diğer slaytlara görsel Pro planda.", "Images for other slides on Pro.", "Diğer sahnelere görsel Pro planda.", "Images for other scenes on Pro."])
     assert.ok(KURGU.includes(s), s);
   assert.match(KURGU, /if\(!s\.gorsel&&stokKilit\(\)\)\{if\(!GS\|\|i===ilkBos\(\)\)return kilitSatir\(i\);return denemeDurum\(\)==='bitti'\?kisaKilit\(\):null\}/);
   assert.match(KURGU, /'kr-so-gorsel kr-gorsel-kisa'/);
@@ -73,7 +73,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f38", "studyo-kabuk.js": "f42", "hak-cip.js": "f29", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f33", "studyo-medya.js": "ap13", "studyo-motor.js": "f8",
+    "studyo.css": "f38", "studyo-kabuk.js": "f42", "hak-cip.js": "f29", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f35", "studyo-medya.js": "ap13", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f36", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f80", "ust-hesap.js": "f28", "studyo-hesap.css": "f19",
     "panel.css": "f18", "studyo-kuyruk.css": "f27", "studyo-linkedin.css": "f38", "theme.js": "f20", "smc-admin.css": "f23",

@@ -192,10 +192,11 @@ test("e1) KU eylemKur: sıra İndir ▾ → Yayınla / Paylaş (çizgili) → Me
   assert.ok(!/btn-ana/.test(s), "satırda KU'dan btn-ana yok (birincil KE'de tek)");
 });
 
-test("e2) KU sahneKur/kur: Görsel'de durum bloğu satırın hemen altında (şeritten önce), panelin başında kaynak; kit yalnız İndir grubunu bağlar", () => {
-  assert.ok(KU.includes("  k.appendChild(eylemKur());\n  /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */\n  if(!VID)k.appendChild(aktarKur());\n\n  var sr=el('ol','kr-serit');"));
+test("e2) KU sahneKur/kur: Görsel'de durum bloğu satırın hemen altında (şeritten önce), kaynak bloğu panelde (gkux11: açıklamanın önünde); kit yalnız İndir grubunu bağlar", () => {
+  assert.ok(KU.includes("  k.appendChild(eylemKur());\n  /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */\n  if(!VID)k.appendChild(aktarKur());\n  /* gkux11: oran notu oran satırının altında (Tasarım'daki oran kartları kalktı); Görsel'de durum bloğundan sonra, İndir bilgisi düğmesine yakın kalır */\n  k.appendChild(kirpNotKur());\n\n  var sr=el('ol','kr-serit');"), "gkux11: durum bloğu eylem satırının hemen altında, oran notu ondan sonra");
   assert.ok(KU.includes("if(VID)k.appendChild(aktarKur());"), "Video'da kart yerinde");
-  assert.ok(KU.includes("    pn.appendChild(kaynakKur());\n    pn.appendChild(grup('tasarim',"), "Diğer indirmeler kartı yerine kaynak bloğu");
+  assert.ok(KU.includes("    pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));\n    /* gkux9: \"Diğer indirmeler\" kartı kalktı"), "Diğer indirmeler kartı yok");
+  assert.ok(/\n    pn\.appendChild\(kaynakKur\(\)\);\n  \}/.test(KU), "kaynak bloğu duruyor (gkux11: panelin başı yerine Gönderi açıklamasının önünde)");
   assert.ok(!/pn\.appendChild\(aktarKur\(\)\)/.test(KU));
   assert.ok(KU.includes("kok.insertBefore(kr,kok.firstChild);\n  /* gkux9: İndir ▾ kit açılırı (kurgu sayfa açıldıktan sonra kurulur; yalnız bu grup bağlanır) */\n  if(R.indirG&&window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(R.indirG);"));
   /* köprü kipinde (LinkedIn'e ekle) o düğme satırın başına girer: DOM'da İndir'den önce, panel.js ilk [data-birincil]'i seçer */
@@ -258,10 +259,10 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 });
 
 /* ---------- h) ?v ---------- */
-test("h1) ?v: studyo-kurgu.js f33 (gkux10), studyo-kurgu-ek.js f11, studyo-kurgu.css f8 (gkux10) (Görsel + Video, TR + EN); studyo-kabuk.js f42 her yükleyen HTML'de; eski yok", () => {
+test("h1) ?v: studyo-kurgu.js f35 (gkux11), studyo-kurgu-ek.js f11, studyo-kurgu.css f8 (gkux10) (Görsel + Video, TR + EN); studyo-kabuk.js f42 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f33"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f35"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f11"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f8"], p);
   }
