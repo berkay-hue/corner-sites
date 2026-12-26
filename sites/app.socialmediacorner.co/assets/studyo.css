@@ -708,6 +708,14 @@ dialog.kr-buyut-dlg::backdrop{background:var(--renk-perde-60)}
 .son-temizle{padding:var(--s0) var(--s1b);border:0;background:none;font:inherit;color:var(--accent-strong);text-decoration:underline;text-underline-offset:2px;cursor:pointer;border-radius:var(--r-s)}
 .son-temizle:hover{color:var(--danger)}
 .son-temizle:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* gkux14 (O8): kayıt satırındaki satır içi bağlantılar en az --hedef (ince 24, kaba 44); satır akışı --hedef-pay ile korunur (fiyat-plan.css .pl-not .bag kalıbı) */
+.son-not a,.son-not .son-temizle{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
+/* gkux14: başlık bloğu (.son-bas: başlık + bilgi satırı) kalan genişliği alır, Yeni taslak + ⋯ aynı satırın sağında kalır; bilgi blok içinde sarar.
+   ≤600: blok açılır; başlık ile Yeni taslak + ⋯ ilk satırda, bilgi satırı altında tam genişlik (uzun kayıt bilgisi dar sütunda sarmaz) */
+.st-sonuc-ust>.son-bas{flex:1 1 0;min-width:0}
+@media (max-width:600px){#d-sonuc .st-sonuc-ust:has(>.son-bas){flex-wrap:wrap;row-gap:var(--s1)}.st-sonuc-ust>.son-bas{display:contents}.st-sonuc-ust>.son-bas>.son-not{order:1;flex:1 1 100%}}
+/* kayıt hatası .not satırında (Video başlık şeridi: koyu sahne) kod satırın rengini alır; kitin --ck-mute'u orada 2,9:1 kalıyordu */
+.son-not.not-uyari .ck-durum__kod{color:inherit}
 .bl-mp4{margin-top:var(--s3);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .bl-mp4[hidden]{display:none}
 .bl-mp4-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}

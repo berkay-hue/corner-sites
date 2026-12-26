@@ -164,6 +164,7 @@ function domOge(tag, id) {
     insertBefore(c, ref) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; },
     removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; return c; },
     get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; },
+    get firstChild() { return this.children[0] || null; },
     contains(x) { while (x) { if (x === this) return true; x = x.parentNode; } return false; },
     get textContent() { return this._t + this.children.map((c) => c.textContent).join(""); }, set textContent(v) { this._t = String(v); this.children = []; },
   };
@@ -181,9 +182,10 @@ function basSahne({ grup = true, kayitUstte = false, yeni = true, en = false } =
     d, EN: en, T: (tr, e) => (en ? e : tr), $: bul, String,
     el: (t, c, i) => { const e = domOge(t); if (c) e.className = c; if (i != null) e.textContent = i; return e; },
     getComputedStyle: (u) => ({ justifyContent: u.jc }),
-    window: { ck: { baslat: (m) => baslatilan.push(m) } }, sonTemizle() {},
+    window: { ck: { baslat: (m) => baslatilan.push(m) } }, sonTemizle() {}, D: {},
   };
-  const kod = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "function sonNot("].map((b) => kes(KABUK, b)).join("\n");
+  /* gkux14: satır sonSatir ile kurulur (sonNot ve kayitNot aynı satırı paylaşır) */
+  const kod = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={sonNot:sonNot,sonNotKaldir:sonNotKaldir};", ctx);
   return { f: ctx.f, kok, ust, h, yt, kn, bul, baslatilan };
@@ -311,10 +313,8 @@ test("C1-3 yayın kartı olan sayfa (cfg.kayitPlanla===false) kayıt satırında
   assert.ok(k0.includes("cfg.kayitPlanla!==false"));
   assert.ok(k0.includes("kayit-planla-k"));
   assert.ok(LI.includes("kayitPlanla:false,"));
-  for (const p of ["assets/studyo-gorsel.js", "assets/studyo-kurgu.js"]) {
-    let src = ""; try { src = oku(p); } catch { continue; }
-    assert.ok(!src.includes("kayitPlanla:false"), p + " Planla'yı korur");
-  }
+  // gkux14 (AK-A5-3 "üç Planla"): Görsel ve Video'nun da kendi Yayınla / Paylaş kartı var; Planla kayıt satırında yok (studyo-medya.js cfg)
+  assert.ok(oku("assets/studyo-medya.js").includes("kayitPlanla:false,"));
 });
 
 /* ---- B2-1 ---- */
@@ -373,14 +373,14 @@ test("L3 notu CSS: kalıcı bildirim varken #icerik alt boşluğu bildirim payı
 });
 
 /* ---- ?v ---- */
-test("?v: studyo-kabuk.js f42 her HTML'de; studyo-linkedin.js f36/.css f38 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f43 her HTML'de; studyo-linkedin.js f36/.css f38 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { kabuk: 0, li: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f42", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f43", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f36", p); say.li++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f38", p); say.licss++; }
   }

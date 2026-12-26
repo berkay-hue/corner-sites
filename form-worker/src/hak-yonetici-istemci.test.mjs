@@ -199,7 +199,7 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
 });
 
 test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
-  const V = { "hak-cip.js": ["f29", "f28", "f27"], "studyo-kabuk.js": ["f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34"], "smc-hesap.js": ["f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f58", "f57", "f56", "f55"], "aivideo.js": ["f86", "f85"], "aivideo-viral.js": ["f12", "f11"],
+  const V = { "hak-cip.js": ["f29", "f28", "f27"], "studyo-kabuk.js": ["f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34"], "smc-hesap.js": ["f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f58", "f57", "f56", "f55"], "aivideo.js": ["f86", "f85"], "aivideo-viral.js": ["f12", "f11"],
     "cms.js": ["f23", "f22", "f21"], "rakip-radar.js": ["f8", "f7", "f6"], "studyo-kurgu-ses.js": ["f5", "f4"], "ust-hesap.js": ["f28", "f27", "f26"], "smc-admin.js": ["a47", "a46"], "smc-admin.css": ["f23", "f22"],
     "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f44", "f43"], "aivideo-vp-kapi.js": ["p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35"] };
   const html = [];

@@ -489,7 +489,7 @@ function yukle(q){
     cfg.goster(r,q);goster('sonuc',true);
     sonKaydet(r,qs);
     kayitNot(r);
-    durum(cfg.hazirMetin?T(cfg.hazirMetin[0],cfg.hazirMetin[1]):T('Taslak hazır.','Draft ready.'));
+    durum((cfg.hazirMetin?T(cfg.hazirMetin[0],cfg.hazirMetin[1]):T('Taslak hazır.','Draft ready.'))+kayitHataEk());
   },function(h){if(no!==D.istek)return;durdur();tsSifirla();uretMesgul(false);uretBitti();hataIsle(h||{kod:'genel'});sonKoru()});
 }
 /* L14 B1-2: ≤1023'te yükleme kartı formun altında kalıyordu (390'da Vazgeç ilk ekranın dışında). Kart en yakın kenara kaydırılır
@@ -557,18 +557,68 @@ function planlaYaz(id){avptYaz(id);hakemYaz(id);D.planlaId=String(id==null?'':id
 function planlaGoster(){var a=$('#kayit-planla');if(!a)return;var k=$('#kayit-planla-k')||a,id=D.planlaId||'';
   if(!TASLAK_RE.test(id)||!kuyrukAcik()){k.hidden=true;a.removeAttribute('href');return}
   a.href=(EN?'/en/publish-queue?draft=':'/yayin-kuyrugu?taslak=')+id;k.hidden=false}
-function kayitNot(r,tek){var n=$('#kayit-not');if(n)koruK(n,function(){kayitNot0(n,r,tek)})}
-function kayitNot0(n,r,tek){n.textContent='';n.hidden=true;D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)hakemGizle();
-  if(r&&Array.isArray(r.draft_ids)&&r.draft_ids.length){n.appendChild(d.createTextNode(T('Geçmiş’e kaydedildi, 3 gün saklanır. ','Saved to History for 3 days. ')));var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';n.appendChild(a);
-    /* L14 C1-3: sayfanın kendi yayın kartı varsa (cfg.kayitPlanla===false, LinkedIn) kayıt satırında ikinci bir Planla yok. Ayraç bağlantıyla
-       aynı kapta (#kayit-planla-k): plan kuyruğa izin vermiyorsa (C5-2) ikisi birlikte gizlenir */
-    if(cfg&&typeof cfg.taslakId==='function'&&cfg.kayitPlanla!==false){var pk=el('span');pk.id='kayit-planla-k';pk.hidden=true;var p=el('a',null,T('Planla','Schedule'));p.id='kayit-planla';p.setAttribute('aria-label',T('Seçili taslağı yayın kuyruğunda planla','Schedule the selected draft in the publishing queue'));
-      pk.appendChild(d.createTextNode(' · '));pk.appendChild(p);n.appendChild(pk)}
-    /* ayraç bağlantıyla aynı kapta: gizliyken boş " · " kalmaz */
-    var vk=el('span');vk.id='kayit-avpt';vk.hidden=true;var v=el('a',null,T('Videoya çevir','Turn into video'));v.setAttribute('aria-label',T('Seçili taslağı AI Video brifine çevir','Turn the selected draft into an AI Video brief'));
-    vk.appendChild(d.createTextNode(' · '));vk.appendChild(v);n.appendChild(vk);
-    if(cfg&&typeof cfg.taslakId==='function')planlaYaz(cfg.taslakId(r.draft_ids,!!tek));else avptYaz(r.draft_ids[0]);
-    n.hidden=false}}
+/* gkux14 (O10, GR-A4-2, DG-A4-5): kayıt bilgisi tek yerde, başlığın altındaki bilgi satırında (#son-not, sonSatir): "Geçmiş’e kaydedildi ·
+   27 Aralık 14:05’e kadar duruyor · Geçmişi aç" (igux9 dili: gün sayısı değil kesin silinme anı). Eski yeşil şerit (#kayit-not, sayfa sonu)
+   kabukça boş ve gizli tutulur (HTML aynı; #hakem onun yanına kurulur). ts: kaydın anı (geri yüklemede k.ts, Geçmiş'ten açılışta
+   created_at); yoksa şimdi (yeni üretim, refine). Kayıt yapılamadıysa (girişli üretim, yanıtta draft_ids yok) aynı satır uyarı olur. */
+function kayitNot(r,tek,ts){var n=$('#kayit-not');if(n){n.textContent='';n.hidden=true}koruK($('#son-not'),function(){kayitNot0(r,tek,ts)})}
+function kayitNot0(r,tek,ts){D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)hakemGizle();D.kayitHata=null;D.kayitIds=null;
+  var kb=$('#kayit-bilgi');if(kb&&kb.parentNode)kb.parentNode.removeChild(kb);
+  if(!(r&&Array.isArray(r.draft_ids)&&r.draft_ids.length)){if(ts==null&&kayitBekleniyor(r))D.kayitHata={tur:'kayit'};kayitHataYaz();return}
+  var p=sonSatir();if(!p)return;
+  kb=el('span');kb.id='kayit-bilgi';var sm=$('#son-not-m');p.insertBefore(kb,sm?sm.nextSibling:p.firstChild);
+  D.kayitIds=r.draft_ids.map(String);
+  var an=silinmeAn(ts==null?Date.now():ts);
+  kb.appendChild(d.createTextNode(T('Geçmiş’e kaydedildi · ','Saved to History · ')+(an?T(an+' kadar duruyor · ','Kept until '+an+' · '):'')));
+  var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';kb.appendChild(a);
+  /* L14 C1-3: sayfanın kendi yayın kartı varsa (cfg.kayitPlanla===false: LinkedIn, gkux14'ten beri Görsel ve Video) kayıt satırında ikinci bir
+     Planla yok. Ayraç bağlantıyla aynı kapta (#kayit-planla-k): plan kuyruğa izin vermiyorsa (C5-2) ikisi birlikte gizlenir */
+  if(cfg&&typeof cfg.taslakId==='function'&&cfg.kayitPlanla!==false){var pk=el('span');pk.id='kayit-planla-k';pk.hidden=true;var pl=el('a',null,T('Planla','Schedule'));pl.id='kayit-planla';pl.setAttribute('aria-label',T('Seçili taslağı yayın kuyruğunda planla','Schedule the selected draft in the publishing queue'));
+    pk.appendChild(d.createTextNode(' · '));pk.appendChild(pl);kb.appendChild(pk)}
+  /* ayraç bağlantıyla aynı kapta: gizliyken boş " · " kalmaz */
+  var vk=el('span');vk.id='kayit-avpt';vk.hidden=true;var v=el('a',null,T('Videoya çevir','Turn into video'));v.setAttribute('aria-label',T('Seçili taslağı AI Video brifine çevir','Turn the selected draft into an AI Video brief'));
+  vk.appendChild(d.createTextNode(' · '));vk.appendChild(v);kb.appendChild(vk);
+  if(cfg&&typeof cfg.taslakId==='function')planlaYaz(cfg.taslakId(r.draft_ids,!!tek));else avptYaz(r.draft_ids[0]);
+  kayitHataYaz()}
+/* gkux14: Geçmiş'teki silinme anı = kayıt anı + 3 gün (sunucu DRAFT_KEEP_DAYS, SON_GUN). "27 Aralık 14:05’e" (EN "27 December, 14:05"); yerel saat
+   (Geçmiş sayfasıyla aynı: smc-hesap.js silinmeBilgi). TR yönelme eki saatin okunuşundan: son okunan sayı dakika, dakika 00 ise saat
+   ("14:05’e", "09:40’a", "12:00’ye", "16:30’a", "00:00’a"). An geçmişte ya da okunamıyorsa boş (satır yalnız "Geçmiş’e kaydedildi"). */
+var SAAT_YON_BIR=['a','e','ye','e','e','e','ya','ye','e','a'],SAAT_YON_ON=['a','a','ye','a','a','ye'];
+function saatYon(y){var n=y.getMinutes()||y.getHours();return n%10?SAAT_YON_BIR[n%10]:SAAT_YON_ON[n/10]}
+function silinmeAn(ts,simdi){var an=Number(ts)+SON_GUN;if(!isFinite(an)||an<=(simdi==null?Date.now():simdi))return '';
+  try{var y=new Date(an),L=EN?'en-GB':'tr-TR',g=y.toLocaleDateString(L,{day:'numeric',month:'long'}),s=y.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'});
+    return EN?g+', '+s:g+' '+s+'’'+saatYon(y)}catch(e){return ''}}
+/* gkux14: kayıt hatası. 'kayit' = girişli üretimin yanıtında draft_ids yok (sunucu Geçmiş'e yazamadı ya da oturum düşmüş; yeniden kayıt ucu yok,
+   tekrar üretim hak harcar: eylem yok). 'medya' = görsel/kurgu kaydı (POST /app/drafts/:id/media) başarısız: yerel kopya duruyor; ağ, 5xx,
+   408 ve 429'da "Tekrar dene" aynı kaydı yeniden gönderir. Satır kit ck-uyari--uyari olur (Video başlık şeridinde kendi .not-uyari'si),
+   kod yalnız ck-durum__kod'da. Satır canlı bölge değil: duyuru durum() ile bir kez (üretimde "hazır" duyurusuna eklenir). */
+function kayitBekleniyor(r){return !!(r&&Array.isArray(r.drafts)&&r.drafts.length&&!ORNEK_KIP&&$('#kayit-not')&&oturumJeton())}
+function kayitHataMetin(h){return h.tur==='medya'?T('Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','Your latest edit couldn’t be saved to History; it’s kept in this browser.')
+  :sonAcik()?T('Bu taslak Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.','This draft couldn’t be saved to History; it’s kept in this browser.'):T('Bu taslak Geçmiş’e kaydedilemedi.','This draft couldn’t be saved to History.')}
+function kayitHataEk(){var h=D.kayitHata;return h&&h.tur==='kayit'?' '+kayitHataMetin(h):''}
+function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),sm=$('#son-not-m'),kh=$('#kayit-hata');
+  if(!h){if(kh&&kh.parentNode)kh.parentNode.removeChild(kh);if(kb)kb.hidden=false;if(sm)sm.hidden=false;
+    if(p){p.className=satirSinif;if(!p.firstChild&&p.parentNode)p.parentNode.removeChild(p)}return}
+  p=p||sonSatir();if(!p)return;
+  if(!kh){kh=el('span','ck-uyari__govde');kh.id='kayit-hata';p.insertBefore(kh,kb?kb.nextSibling:sm?sm.nextSibling:p.firstChild)}
+  kh.textContent='';kh.appendChild(el('span','ck-uyari__metin',kayitHataMetin(h)));
+  if(h.kod)kh.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+h.kod));
+  if(h.tekrar){var e=el('span','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';b.id='kayit-tekrar';
+    if(h.bekle){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}b.addEventListener('click',kayitTekrar);e.appendChild(b);kh.appendChild(e)}
+  if(kb)kb.hidden=true;if(sm)sm.hidden=true;
+  p.className=/(^| )not( |$)/.test(satirSinif)?satirSinif+' not-uyari':'son-not ck-uyari ck-uyari--uyari'}
+var hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};
+/* medya kaydı sonucu (yalnız en son istek, sayfa açıkken; id satırdaki taslaklardan biriyse) */
+function medyaHata(id,no,kalici,kod,tekrar,m){if(kalici||medyaS[id]!==no||!D.kayitIds||D.kayitIds.indexOf(id)<0)return;
+  var o=D.kayitHata,once=!!(o&&o.tur==='medya'&&o.id===id),bek=once&&o.bekle;
+  D.kayitHata={tur:'medya',id:id,kod:kod,tekrar:!!tekrar,m:m};koruK($('#son-not'),kayitHataYaz);if(!once||bek)durum(kayitHataMetin(D.kayitHata))}
+function medyaTamam(id,no){var o=D.kayitHata;if(medyaS[id]!==no||!o||o.tur!=='medya'||o.id!==id)return;
+  var kh=$('#kayit-hata'),ic=!!(kh&&kh.contains(d.activeElement));D.kayitHata=null;kayitHataYaz();
+  if(ic){var a=$('#kayit-bilgi a'),O=window.ckOdak;if(O&&O.odakVer)O.odakVer([a,$('#sonuc-baslik')]);else if(a)a.focus()}
+  durum(T('Geçmiş’e kaydedildi.','Saved to History.'))}
+function kayitTekrar(){var h=D.kayitHata;if(!h||h.tur!=='medya'||!h.tekrar||h.bekle)return;
+  /* düğme yeniden çizilmez (odak üstünde kalır): yalnız meşgul işaretlenir; sonuç medyaTamam / medyaHata'dan */
+  if(!hasOwn(medyaB,h.id))medyaB[h.id]=h.m===undefined?null:h.m;h.bekle=true;var b=$('#kayit-tekrar');if(b){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}medyaGonder(h.id,false)}
 
 function hataIsle(h){
   var k=h.kod||'genel';if(k==='vazgec')return;var s=typeof h.left==='number';if(s)hakAl(h);
@@ -917,7 +967,7 @@ function sonMetin(i,text,id,sunucu){var k=D.sonKayit;i=Number(i);
   var ds=k.r.drafts.slice();ds[i]=y;k.r={drafts:ds,draft_ids:Array.isArray(k.r.draft_ids)?k.r.draft_ids.slice():[]};
   if(id!=null&&TASLAK_RE.test(String(id)))k.r.draft_ids[i]=Number(id);
   sonYaz();return true}
-function sonNotKaldir(){var n=$('#son-not');if(n&&n.parentNode)n.parentNode.removeChild(n);sonMenuGoster(false)}
+function sonNotKaldir(){var n=$('#son-not');if(n&&n.parentNode)n.parentNode.removeChild(n);sonMenuGoster(false);D.kayitHata=null;D.kayitIds=null}
 /* L14 B7-1: "Son taslağın" bilgisi başlığın hemen altında alt yazı; "Temizle" başlık satırındaki ⋯ menüsünde (Yeni taslak'ın yanında, kit
    açılırı). Başlık satırı iki uca yaslıysa (space-between: LinkedIn, Görsel, Video, IG, Reels) başlık + alt yazı tek blok (.son-bas) ve
    Yeni taslak + ⋯ tek grup (.ck-acilir: satır içi esnek, sarmaz; dar ekranda başlık bloğu daralır, alt yazı sarar). Başka satırda (Blog:
@@ -951,17 +1001,25 @@ function sonTarih(s,simdi){var t=Date.parse(s||'');if(!isFinite(t))return '';
     if(g===gun(n))return T('bugün','today');if(g===gun(n-864e5))return T('dün','yesterday');
     var dm=new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'});
     return EN?'on '+dm:dm+'’'+AY_EK[Number(g.slice(5,7))-1]}catch(e){return ''}}
-function sonNot(tarih,ozel){sonNotKaldir();var b=sonBas(),kn=$('#kayit-not'),m=b?sonMenu(b):null,p;
-  var metin=ozel?ozel:tarih?T('Son taslağın '+tarih+' yazıldı.','Your last draft was written '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
-  if(b&&kn&&b.ust.contains(kn)){p=el('p','not son-not',metin);p.id='son-not';kn.parentNode.insertBefore(p,kn)}
+/* gkux14: başlığın altındaki tek bilgi satırı (#son-not): sonNot (#son-not-m), kayitNot (#kayit-bilgi) ve kayıt hatası (#kayit-hata) aynı satırda.
+   Yer L14 B7-1 kuralıyla: kayıt satırı başlık şeridindeyse (Video) onun önü, iki uca yaslı satırda .son-bas içinde başlığın altı, sarmalı
+   satırda (Blog) satırın altı, başlık yoksa eski kayıt notunun önü. satirSinif: satırın olağan sınıfı (hata bitince geri gelir). */
+var satirSinif='';
+function sonSatir(){var p=$('#son-not');if(p)return p;var b=sonBas(),kn=$('#kayit-not');
+  if(b&&kn&&b.ust.contains(kn)){satirSinif='not son-not';p=el('p',satirSinif);kn.parentNode.insertBefore(p,kn)}
   else if(b&&b.grup){
     var bas=b.h.parentNode.classList&&b.h.parentNode.classList.contains('son-bas')?b.h.parentNode:null;
     if(!bas){bas=el('div','son-bas');b.h.parentNode.insertBefore(bas,b.h);bas.appendChild(b.h)}
-    p=el('p','ck-meta son-not',metin);p.id='son-not';bas.appendChild(p)}
-  else if(b){p=el('p','ck-meta son-not',metin);p.id='son-not';b.ust.parentNode.insertBefore(p,b.ust.nextSibling)}
-  else{if(!kn||!kn.parentNode)return;p=el('p','not son-not',metin);p.id='son-not';kn.parentNode.insertBefore(p,kn)}
+    satirSinif='ck-meta son-not';p=el('p',satirSinif);bas.appendChild(p)}
+  else if(b){satirSinif='ck-meta son-not';p=el('p',satirSinif);b.ust.parentNode.insertBefore(p,b.ust.nextSibling)}
+  else{if(!kn||!kn.parentNode)return null;satirSinif='not son-not';p=el('p',satirSinif);kn.parentNode.insertBefore(p,kn)}
+  p.id='son-not';return p}
+function sonNot(tarih,ozel){var b=sonBas(),m=b?sonMenu(b):null,p=sonSatir();if(!p)return;
+  var metin=ozel?ozel:tarih?T('Son taslağın '+tarih+' yazıldı.','Your last draft was written '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
+  var sm=$('#son-not-m');if(!sm){sm=el('span');sm.id='son-not-m';p.insertBefore(sm,p.firstChild)}sm.textContent=metin;sm.hidden=!!D.kayitHata;
   if(m){sonMenuGoster(true);return}
-  p.appendChild(d.createTextNode(' '));var c=el('button','son-temizle',T('Temizle','Clear'));c.type='button';c.id='son-temizle';
+  if($('#son-temizle'))return;
+  var c=el('button','son-temizle',T('Temizle','Clear'));c.type='button';c.id='son-temizle';
   c.setAttribute('aria-label',T('Son taslağı ekrandan ve bu tarayıcıdan temizle','Clear the last draft from the screen and this browser'));c.addEventListener('click',sonTemizle);p.appendChild(c)}
 /* L14 B7-2: Temizle ertelenmiş silmedir. Ekran hemen boşalır; yerel kayıt (yalnız bu tarayıcıdaki son taslak; Geçmiş'teki taslak durur)
    "Son taslak temizlendi. Geri al" bildirimi kapanınca, yeni üretim başlayınca ya da sayfadan çıkınca silinir. Geri al taslağı (düzenlenmiş
@@ -1022,7 +1080,7 @@ function sonUygula(k,tarih,sessiz,notMetin){
   var r=k.r,q=k.q||{};D.kartVar=true;D.son={r:r,q:q};D.sonKayit=k;
   if(konu&&!konu.value.trim()&&typeof q.topic==='string'){konu.value=q.topic.slice(0,KONU_MAX);konuSayacYaz()}
   try{cfg.goster(r,q,{geri:true})}catch(e){D.kartVar=false;D.son=null;D.sonKayit=null;return false}
-  goster('sonuc',false);kayitNot(r);
+  goster('sonuc',false);kayitNot(r,false,k.ts);
   try{cfg.sonVer(k.media||null)}catch(e){}
   /* gkux3: kayıtlı medya (görseller, görsel seçimi) uygulandıktan sonra brif yeniden yazılır */
   brifYaz();
@@ -1110,12 +1168,15 @@ function taslakAc(id,zorla){
 function medyaYerel(id){return jsonOku('studyo-medya-'+id)}
 function medyaYerelYaz(id,m){if(m==null)depo('studyo-medya-'+id,null);else try{localStorage.setItem('studyo-medya-'+id,JSON.stringify(m))}catch(e){}}
 function medyaKaydet(id,m){id=String(id==null?'':id);if(!TASLAK_RE.test(id))return;medyaB[id]=m===undefined?null:m;clearTimeout(medyaT[id]);medyaT[id]=setTimeout(function(){medyaGonder(id,false)},1500)}
-/* önce yerel kopya; sunucu kabul ederse (uç canlıysa) yerel kopya silinir. 404/405/413/ağ hatası sessiz: yerel kopya kalır */
-function medyaGonder(id,kalici){clearTimeout(medyaT[id]);delete medyaT[id];if(!Object.prototype.hasOwnProperty.call(medyaB,id))return;
+/* önce yerel kopya; sunucu kabul ederse (uç canlıysa) yerel kopya silinir. Hata (ağ, HTTP, ok:false) yerel kopyayı bırakır; gkux14: satırdaki
+   taslağın en son kaydıysa kayıt satırı uyarıya döner (medyaHata), sonraki başarılı kayıt satırı geri getirir (medyaTamam) */
+function medyaGonder(id,kalici){clearTimeout(medyaT[id]);delete medyaT[id];if(!hasOwn(medyaB,id))return;
   var m=medyaB[id];delete medyaB[id];medyaYerelYaz(id,m);
   var tk=oturumJeton();if(!tk||!window.fetch||!API)return;var no=medyaS[id]=(medyaS[id]||0)+1;
   try{fetch(API+'/app/drafts/'+id+'/media',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({media:m}),credentials:'omit',cache:'no-store',keepalive:!!kalici})
-    .then(function(r){if(!r.ok)return;return r.json().then(function(j){if(j&&j.ok!==false&&medyaS[id]===no&&!Object.prototype.hasOwnProperty.call(medyaB,id))medyaYerelYaz(id,null)},function(){})},function(){})}catch(e){}}
+    .then(function(r){if(!r.ok){medyaHata(id,no,kalici,String(r.status),/^(5\d\d|408|429)$/.test(String(r.status)),m);return}
+      return r.json().then(function(j){if(j&&j.ok!==false){if(medyaS[id]===no&&!hasOwn(medyaB,id))medyaYerelYaz(id,null);medyaTamam(id,no)}else medyaHata(id,no,kalici,'format',false,m)},function(){medyaHata(id,no,kalici,'format',false,m)})},
+      function(){medyaHata(id,no,kalici,'network',true,m)})}catch(e){}}
 function medyaHepsi(){Object.keys(medyaT).forEach(function(id){medyaGonder(id,true)})}
 function mesgulAyar(ad,v){if(v)mesgulNeden[ad]=1;else delete mesgulNeden[ad]}
 function sayfaMesgul(){return !!D.mesgul||Object.keys(mesgulNeden).length>0}
