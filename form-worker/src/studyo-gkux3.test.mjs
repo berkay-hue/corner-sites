@@ -221,7 +221,7 @@ test("AK-A4-1: sonKaydet q.scene_images'ı saklar (yalnız metin); sonUygula cfg
     cfg: { kind: "carousel", sonVer: () => sira.push("sonVer"), goster: () => sira.push("goster"), sonAl: () => null },
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     dilAl: () => "tr", konuSay: null, T: (a) => a, sonNotKaldir() {}, sonNot: () => sira.push("sonNot"), sonKoru() {}, sonTarih: () => "", durum() {}, sayacYaz() {}, konuSayacYaz() {},
-    goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"),
+    goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"), kesikAcilis: () => "", // kvux8: eksik kopya açılış notu (studyo-kvux8 9c)
   };
   const kod = ["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);

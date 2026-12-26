@@ -2,8 +2,9 @@
 // Geçmiş kopyası tam: sunucuya giden medya kopyası (POST /app/drafts/:id/media, sunucu MEDIA_BYTES 8192 aynen; istemci MB_HEDEF 7000) küçülürken
 // önce yeniden kurulabilir klip künyesi (poster, user_url; künye user + url ile kalır), sonra foto alt, sonra açıklama (bayt hesabıyla), sonra alt
 // satırlar, en son sondaki sahneler düşer. Alt satır ya da sahne düşerse kayda m.kesik yazılır; ?taslak= açılışında (studyo-medya.js taslakCevir)
-// ve geri yüklemede (studyo-kurgu.js sonVer) eksikler yalnız bu işaret varken tamamlanır; kullanıcının boşalttığı alt satır boş kalır. Kabuk kayıt
-// satırı eksik kopyayı söyler (ck-uyari--uyari). Görsel karusel kaydı (≤ 10 slayt) ve açılışı aynı. Fonksiyonlar kaynaktan kesilip vm'de çalışır.
+// ve geri yüklemede (studyo-kurgu.js sonVer) eksikler yalnız bu işaret varken ve yalnız sahne metni birebir eşleşen sahnelerden tamamlanır (inceleme #1:
+// konuma güvenilmez); kullanıcının boşalttığı alt satır boş kalır. Kabuk kayıt satırı eksik kopyayı bilgi parçasının yanında söyler (ck-uyari--uyari),
+// eksik kopya açılınca da (kesikAcilis). Görsel karusel kaydı (≤ 10 slayt) ve açılışı aynı. Fonksiyonlar kaynaktan kesilip vm'de çalışır.
 process.env.TZ = "Europe/Istanbul";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -114,7 +115,7 @@ const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""))
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
   "function kayitNot(", "function kayitNot0(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
-  "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
+  "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kesikAcilis(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
 function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = { kind: "carousel", sonVer() {}, taslakId: (ids) => ids[0], kayitPlanla: false }, fetchFn = null } = {}) {
@@ -294,15 +295,51 @@ test("6b) taslakCevir: işaretsiz kayıt aynen (eski davranış: boş alt satır
   assert.equal(g.scenes.length, 14); assert.equal(g.scenes.reduce((a, s) => a + s.secs, 0), 60);
 });
 
-test("6c) taslakCevir: kurgu sahne sildiyse kopya gövdeyle sondan hizalanır (düşen sahneler hep sondakiler)", () => {
+test("6c) taslakCevir (inceleme #1): konuma güvenilmez; alt satır yalnız sahne metni gövdedekiyle birebir aynıysa gelir, sondan düşen sahne yalnız gövde aynı sıradaysa", () => {
   const cfg = medyaCfg();
-  // kullanıcı 2. sahneyi sildi (13 sahne), küçültme sonuncuyu attı ve 12'nin (gövdede 13) alt satırını boşalttı
-  const sc = medyaSahne(14).filter((_, i) => i !== 1).slice(0, 12); sc[11].sub = "";
-  const t = cfg.taslakCevir(satirV({ scenes: sc, kesik: { sub: [12], sahne: 13 } }));
-  assert.equal(t.scenes.length, 13);
-  assert.equal(t.scenes[11].sub, SUB[12], "12. sahnenin alt satırı gövdenin 13. satırından");
-  assert.equal(t.scenes[12].text, TXT[13], "düşen son sahne gövdenin son satırı");
+  const sub = (t) => t.scenes.map((x) => x.sub);
+  // ortadan silme: kullanıcı 2. sahneyi sildi (13), küçültme sonuncuyu attı ve 12'nin (gövdede 13) alt satırını boşalttı
+  let sc = medyaSahne(14).filter((_, i) => i !== 1).slice(0, 12); sc[11].sub = "";
+  let t = cfg.taslakCevir(satirV({ scenes: sc, kesik: { sub: [12], sahne: 13 } }));
+  assert.equal(t.scenes[11].sub, SUB[12], "12. sahnenin alt satırı metni aynı olan gövde sahnesinden (13.)");
+  assert.equal(t.scenes[0].sub, SUB[0], "ilk sahneye silinen sahnenin alt satırı gelmez");
+  assert.equal(t.scenes.length, 12, "kaynak gövdeyle aynı sırada değil (bir sahne silinmiş): düşen sahne eklenmez");
   assert.equal(t.scenes[1].text, TXT[2], "silinen sahne geri gelmez");
+  // sona 2 sahne eklendi (16), 3–16'nın alt satırları küçültmede boşaldı
+  sc = [...medyaSahne(14), { text: "Yeni A", sub: "", secs: 3 }, { text: "Yeni B", sub: "", secs: 3 }].map((x, i) => (i >= 2 ? { ...x, sub: "" } : x));
+  t = cfg.taslakCevir(satirV({ scenes: sc, kesik: { sub: Array.from({ length: 14 }, (_, j) => j + 3) } }));
+  assert.deepEqual(sub(t).slice(0, 14), SUB, "gövdeyle eşleşen 14 sahnenin alt satırı kendi sahnesinden");
+  assert.deepEqual(sub(t).slice(14), ["", ""], "kullanıcının eklediği sahnelere gövde satırı yazılmaz");
+  // sona 2 sahne eklendi, ikisi de küçültmede düştü ve 14 sahnenin alt satırları boşaldı: gövde sahneleri tekrar olarak eklenmez
+  sc = medyaSahne(14, Array.from({ length: 14 }, (_, j) => j + 1));
+  t = cfg.taslakCevir(satirV({ scenes: sc, kesik: { sub: Array.from({ length: 14 }, (_, j) => j + 1), sahne: 16 } }));
+  assert.equal(t.scenes.length, 14, "kurgu 16 sahneydi ama gövde 14: eksik sahne bilinmiyor, tekrar yok");
+  assert.deepEqual(sub(t), SUB);
+  // yer değiştirme: 3 ile 5 yer değiştirdi, ikisinin alt satırı boşaldı
+  sc = medyaSahne(14); [sc[2], sc[4]] = [sc[4], sc[2]]; sc[2].sub = ""; sc[4].sub = "";
+  t = cfg.taslakCevir(satirV({ scenes: sc, kesik: { sub: [3, 5] } }));
+  assert.equal(t.scenes[2].sub, SUB[4]); assert.equal(t.scenes[4].sub, SUB[2]);
+  // metni düzenlenmiş sahne eşleşmez: boş kalır; boşluk farkı (kurgu satır kırabilir) eşleşmeye engel değil
+  sc = medyaSahne(14, [9, 10]); sc[8].text = "Kendi yazdığım sahne"; sc[9].text = TXT[9].replace(" ", "\n ");
+  t = cfg.taslakCevir(satirV({ scenes: sc, kesik: { sub: [9, 10] } }));
+  assert.equal(t.scenes[8].sub, "", "düzenlenmiş metin"); assert.equal(t.scenes[9].sub, SUB[9], "boşluklar tek sayılır");
+});
+
+test("6c-2) kesikTamamla: aynı metinli sahneler — konum tutarsa o, alt satırları aynıysa ilki, farklıysa ve konum tutmuyorsa boş; iki dosya eş", () => {
+  const k = kurguKesik(), d = medyaKesik();
+  const kay = [{ text: "Aynı", sub: "bir" }, { text: "Başka", sub: "iki" }, { text: "Aynı", sub: "üç" }];
+  for (const f of [(sc, ks) => k.kesikTamamla(sc, kay, ks, 30), (sc, ks) => d.kesikTamamla(sc, kay, ks)]) {
+    let sc = [{ text: "Aynı", sub: "" }, { text: "Başka", sub: "iki" }, { text: "Aynı", sub: "" }];
+    f(sc, { sub: [1, 3] }); assert.deepEqual(sc.map((x) => x.sub), ["bir", "iki", "üç"], "konum tutuyor");
+    sc = [{ text: "Başka", sub: "iki" }, { text: "Aynı", sub: "" }];
+    f(sc, { sub: [2] }); assert.equal(sc[1].sub, "", "iki aday, alt satırları farklı, konum tutmuyor: boş");
+    sc = [{ text: "", sub: "" }]; assert.equal(f(sc, { sub: [1] }), false, "metinsiz sahne eşleşmez");
+  }
+  const kay2 = [{ text: "Aynı", sub: "bir" }, { text: "Başka", sub: "iki" }, { text: "Aynı", sub: "bir" }];
+  for (const f of [(sc, ks) => k.kesikTamamla(sc, kay2, ks, 30), (sc, ks) => d.kesikTamamla(sc, kay2, ks)]) {
+    const sc = [{ text: "Başka", sub: "iki" }, { text: "Aynı", sub: "" }];
+    f(sc, { sub: [2] }); assert.equal(sc[1].sub, "bir", "adayların alt satırı aynı: o");
+  }
 });
 
 test("6d) Görsel ?taslak= açılışı aynı: karusel kaydı (işaretsiz) kayıttaki slaytlarla açılır, gövde birleşmez", () => {
@@ -352,21 +389,28 @@ test("7) sonVer: kesik kayıtta taslağın sahneleri tamamlar (iki dosyadaki kur
 
 /* ---------- kabuk: kayıt satırı ---------- */
 const CFG_V = { kind: "video", sonVer() {}, taslakId: (ids) => ids[0], kayitPlanla: false };
-test("8) kabuk metni: TR sayı eki okunuştan; Video 'sahne', Görsel 'slayt'; EN eşi; yalnız alt satır düştüyse kaç sahnenin alt satırı", () => {
+test("8) kabuk metni: TR sayı eki okunuştan; Video 'sahne', Görsel 'slayt'; EN eşi; sahne düştüyse alt satır kaybı da söylenir (inceleme #2); yalın dil (#8); açılış notu (#6)", () => {
   const s = sahne({ cfg: CFG_V });
   const EK = { 1: "i", 2: "si", 3: "ü", 4: "ü", 5: "i", 6: "sı", 7: "si", 8: "i", 9: "u", 10: "u", 11: "i", 12: "si", 13: "ü", 14: "ü", 16: "sı", 19: "u", 20: "si", 21: "i", 26: "sı", 29: "u", 30: "u" };
   for (const [n, e] of Object.entries(EK)) assert.equal(s.ctx.sayiEk(Number(n)), e, n);
-  assert.equal(s.ctx.kesikMetin({ n0: 14, n1: 13, sub: 0 }), "Geçmiş kopyasına 14 sahneden 13’ü sığdı; tamamı bu tarayıcıda duruyor.");
-  assert.equal(s.ctx.kesikMetin({ n0: 14, n1: 12, sub: 3 }), "Geçmiş kopyasına 14 sahneden 12’si sığdı; tamamı bu tarayıcıda duruyor.", "sahne düştüyse sahne söylenir");
-  assert.equal(s.ctx.kesikMetin({ n0: 22, n1: 22, sub: 13 }), "Geçmiş kopyasına 13 sahnenin alt satırı sığmadı; tamamı bu tarayıcıda duruyor.");
+  const m = (h) => s.ctx.kesikMetin(h);
+  assert.equal(m({ n0: 14, n1: 13, sub: 0 }), "Geçmiş’e 14 sahneden 13’ü sığdı; tam hâli yalnız bu tarayıcıda duruyor.", "yalnız sahne (kalanların alt satırı zaten boştu)");
+  assert.equal(m({ n0: 14, n1: 12, sub: 3 }), "Geçmiş’e 14 sahneden 12’si sığdı, alt satırları sığmadı; tam hâli yalnız bu tarayıcıda duruyor.", "iki kayıp birlikte");
+  assert.equal(m({ n0: 22, n1: 22, sub: 13 }), "Geçmiş’e 13 sahnenin alt satırı sığmadı; tam hâli yalnız bu tarayıcıda duruyor.");
+  assert.equal(m({ n0: 14, n1: 12, sub: 3, acilis: true }), "Bu taslak Geçmiş’e eksik kaydedilmişti: 14 sahneden 12’si sığmıştı, alt satırları sığmamıştı. Bulabildiğimiz eksikleri AI’ın ilk yazdığı metinle doldurduk; bir göz at.");
+  assert.equal(m({ n0: 22, n1: 22, sub: 13, acilis: true }), "Bu taslak Geçmiş’e eksik kaydedilmişti: 13 sahnenin alt satırı sığmamıştı. Bulabildiğimiz eksikleri AI’ın ilk yazdığı metinle doldurduk; bir göz at.");
+  assert.equal(m({ n0: 14, n1: 13, sub: 0, acilis: true }), "Bu taslak Geçmiş’e eksik kaydedilmişti: 14 sahneden 13’ü sığmıştı. Bulabildiğimiz eksikleri AI’ın ilk yazdığı metinle doldurduk; bir göz at.");
   const g = sahne();
-  assert.equal(g.ctx.kesikMetin({ n0: 11, n1: 10, sub: 0 }), "Geçmiş kopyasına 11 slayttan 10’u sığdı; tamamı bu tarayıcıda duruyor.");
-  assert.equal(g.ctx.kesikMetin({ n0: 11, n1: 11, sub: 2 }), "Geçmiş kopyasına 2 slaytın alt satırı sığmadı; tamamı bu tarayıcıda duruyor.");
-  const e = sahne({ en: true, cfg: CFG_V });
-  assert.equal(e.ctx.kesikMetin({ n0: 14, n1: 13, sub: 0 }), "13 of 14 scenes fit in the History copy; the full version is kept in this browser.");
-  assert.equal(e.ctx.kesikMetin({ n0: 14, n1: 14, sub: 1 }), "The sub line of 1 scene didn’t fit in the History copy; the full version is kept in this browser.");
-  assert.equal(e.ctx.kesikMetin({ n0: 14, n1: 14, sub: 5 }), "The sub lines of 5 scenes didn’t fit in the History copy; the full version is kept in this browser.");
-  assert.equal(sahne({ en: true }).ctx.kesikMetin({ n0: 11, n1: 10, sub: 0 }), "10 of 11 slides fit in the History copy; the full version is kept in this browser.");
+  assert.equal(g.ctx.kesikMetin({ n0: 11, n1: 10, sub: 0 }), "Geçmiş’e 11 slayttan 10’u sığdı; tam hâli yalnız bu tarayıcıda duruyor.");
+  assert.equal(g.ctx.kesikMetin({ n0: 11, n1: 11, sub: 2 }), "Geçmiş’e 2 slaytın alt satırı sığmadı; tam hâli yalnız bu tarayıcıda duruyor.");
+  const e = sahne({ en: true, cfg: CFG_V }), me = (h) => e.ctx.kesikMetin(h);
+  assert.equal(me({ n0: 14, n1: 13, sub: 0 }), "Only 13 of 14 scenes fit in History; the full version is only in this browser.");
+  assert.equal(me({ n0: 14, n1: 12, sub: 4 }), "Only 12 of 14 scenes fit in History, without their sub lines; the full version is only in this browser.");
+  assert.equal(me({ n0: 14, n1: 14, sub: 1 }), "The sub line of 1 scene didn’t fit in History; the full version is only in this browser.");
+  assert.equal(me({ n0: 14, n1: 14, sub: 5 }), "The sub lines of 5 scenes didn’t fit in History; the full version is only in this browser.");
+  assert.equal(me({ n0: 14, n1: 14, sub: 5, acilis: true }), "This draft was saved to History incomplete: the sub lines of 5 scenes didn’t fit. We filled the gaps we could with the AI’s first version; take a look.");
+  assert.equal(me({ n0: 14, n1: 12, sub: 4, acilis: true }), "This draft was saved to History incomplete: only 12 of 14 scenes fit, without their sub lines. We filled the gaps we could with the AI’s first version; take a look.");
+  assert.equal(sahne({ en: true }).ctx.kesikMetin({ n0: 11, n1: 10, sub: 0 }), "Only 10 of 11 slides fit in History; the full version is only in this browser.");
   // özet: işaretsiz, bozuk ya da etkisiz işaret → null
   const oz = (m) => duz(s.ctx.kesikOzet(m));
   assert.equal(oz({ scenes: [1, 2] }), null); assert.equal(oz({ scenes: [1], kesik: [] }), null); assert.equal(oz({ scenes: [1, 2], kesik: { sahne: 2 } }), null);
@@ -375,49 +419,57 @@ test("8) kabuk metni: TR sayı eki okunuştan; Video 'sahne', Görsel 'slayt'; E
   assert.deepEqual(oz({ scenes: [1, 2, 3], kesik: { sub: [3] } }), { n0: 3, n1: 3, sub: 1 });
 });
 
-test("9) kayıt satırı: kopya eksikse ck-uyari--uyari + Geçmişi aç (kod yok), bir kez duyuru; aynı eksikte yeniden çizim/duyuru yok; tam sığan kayıt sessizce geri getirir", async () => {
+const K13 = "Geçmiş’e 14 sahneden 13’ü sığdı, alt satırları sığmadı; tam hâli yalnız bu tarayıcıda duruyor.";
+test("9) kayıt satırı: kopya eksikse bilgi parçası görünür kalır (inceleme #3), uyarı onun ardından ck-uyari__metin; ck-uyari--uyari; duyuru yalnız geçişte ve sahne sayısı değişince (#4); tam sığan kayıt sessizce geri getirir", async () => {
   for (const yer of ["grup", "video"]) {
     const s = sahne({ yer, cfg: CFG_V });
     s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS); s.f.sonNot("bugün");
     s.ctx.medyaB["555"] = { scenes: Array(13).fill({}), kesik: { sahne: 14, sub: [10, 11] } };
     s.f.medyaGonder("555", false); await bekleMikro();
-    const p = s.bul("#son-not");
+    const p = s.bul("#son-not"), kb = s.bul("#kayit-bilgi");
     assert.equal(p.className, yer === "video" ? "not son-not not-uyari" : "son-not ck-uyari ck-uyari--uyari", yer);
-    assert.equal(gorunen(s.bul("#kayit-hata")), "Geçmiş kopyasına 14 sahneden 13’ü sığdı; tamamı bu tarayıcıda duruyor.Geçmişi aç");
-    assert.equal(s.bul("#kayit-hata a").href, "/hesap/gecmis");
-    assert.equal(s.bul("#kayit-hata").children[0].className, "ck-uyari__metin");
+    assert.equal(gorunen(s.bul("#kayit-hata")), K13, "uyarıda eylem yok");
+    assert.equal(s.bul("#kayit-hata").className, "ck-uyari__metin");
+    assert.equal(p.children.indexOf(s.bul("#kayit-hata")), p.children.indexOf(kb) + 1, "uyarı bilgi parçasının ardından");
+    assert.equal(kb.hidden, false, "kayıt bilgisi görünür"); assert.equal(s.bul("#son-not-m").hidden, false);
+    assert.match(gorunen(kb), /^Geçmiş’e kaydedildi\u00a0· 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç/);
     assert.equal(s.bul("#kayit-tekrar"), null, "kayıt geçti: Tekrar dene yok");
-    assert.equal(s.bul("#kayit-bilgi").hidden, true);
-    assert.deepEqual(s.k.durum, ["Geçmiş kopyasına 14 sahneden 13’ü sığdı; tamamı bu tarayıcıda duruyor."]);
+    assert.deepEqual(s.k.durum, [K13]);
     assert.equal(s.k.ls.has("studyo-medya-555"), false, "kayıt başarılı: yerel yedek silinir");
     const kh = s.bul("#kayit-hata");
     s.ctx.medyaB["555"] = { scenes: Array(13).fill({ x: 1 }), kesik: { sahne: 14, sub: [12] } }; s.f.medyaGonder("555", false); await bekleMikro();
     assert.equal(s.bul("#kayit-hata"), kh, "aynı metin: yeniden çizilmez"); assert.equal(s.k.durum.length, 1, "ve duyurulmaz");
     s.ctx.medyaB["555"] = { scenes: Array(14).fill({}), kesik: { sub: [13, 14] } }; s.f.medyaGonder("555", false); await bekleMikro();
-    assert.equal(s.k.durum.at(-1), "Geçmiş kopyasına 2 sahnenin alt satırı sığmadı; tamamı bu tarayıcıda duruyor."); assert.equal(s.k.durum.length, 2);
+    assert.equal(s.k.durum.at(-1), "Geçmiş’e 2 sahnenin alt satırı sığmadı; tam hâli yalnız bu tarayıcıda duruyor.", "kalan sahne sayısı değişti: duyurulur"); assert.equal(s.k.durum.length, 2);
+    s.ctx.medyaB["555"] = { scenes: Array(14).fill({}), kesik: { sub: [12, 13, 14] } }; s.f.medyaGonder("555", false); await bekleMikro();
+    assert.equal(gorunen(s.bul("#kayit-hata")), "Geçmiş’e 3 sahnenin alt satırı sığmadı; tam hâli yalnız bu tarayıcıda duruyor.", "alt satır sayısı sessizce güncellenir");
+    assert.equal(s.k.durum.length, 2, "yazdıkça değişen alt satır sayısı yeniden okunmaz");
     s.ctx.medyaB["555"] = { scenes: Array(14).fill({}) }; s.f.medyaGonder("555", false); await bekleMikro();
-    assert.equal(s.bul("#kayit-hata"), null, "tam sığdı: satır geri"); assert.equal(s.bul("#kayit-bilgi").hidden, false);
+    assert.equal(s.bul("#kayit-hata"), null, "tam sığdı: satır geri"); assert.equal(kb.hidden, false);
     assert.equal(s.bul("#son-not").className, yer === "video" ? "not son-not" : "ck-meta son-not");
     assert.equal(s.k.durum.length, 2, "geri dönüş sessiz");
   }
 });
 
-test("9b) kayıt satırı: medya hatasından sonra eksik kopya kaydı uyarıyı değiştirir (odak satırda kalır); başka taslak ve sayfadan çıkış kaydı satırı değiştirmez; eksik kopyadan sonraki hata hatayı gösterir", async () => {
+test("9b) kayıt satırı: medya hatasından sonra eksik kopya kaydı uyarıyı değiştirir (odak bilgi parçasının bağlantısına); başka taslak kaydı satırı değiştirmez; eksik kopyadan sonraki hata hatayı gösterir", async () => {
   let cevap = () => Promise.reject(new Error("ag"));
   const s = sahne({ cfg: CFG_V, fetchFn: (u, o) => cevap(u, o) });
   s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
   s.ctx.medyaB["555"] = { scenes: [{}] }; s.f.medyaGonder("555", false); await bekleMikro();
-  assert.equal(s.ctx.D.kayitHata.tur, "medya");
+  assert.equal(s.ctx.D.kayitHata.tur, "medya"); assert.equal(s.bul("#kayit-bilgi").hidden, true, "hata: bilgi parçası gizli (eski kalıp)");
   s.belge.activeElement = s.bul("#kayit-tekrar");
   let odak = null; s.ctx.window.ckOdak = { odakVer: (l) => { odak = l.find(Boolean); } };
   cevap = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) });
   s.ctx.medyaB["555"] = { scenes: [{}, {}], kesik: { sahne: 3 } }; s.bul("#kayit-tekrar").tikla(); await bekleMikro();
   assert.equal(s.ctx.D.kayitHata.tur, "kesik");
-  assert.equal(gorunen(s.bul("#kayit-hata")), "Geçmiş kopyasına 3 sahneden 2’si sığdı; tamamı bu tarayıcıda duruyor.Geçmişi aç");
-  assert.equal(odak, s.bul("#kayit-hata a"), "odak yeni satırın bağlantısına");
+  assert.equal(gorunen(s.bul("#kayit-hata")), "Geçmiş’e 3 sahneden 2’si sığdı; tam hâli yalnız bu tarayıcıda duruyor.");
+  assert.equal(s.bul("#kayit-bilgi").hidden, false);
+  assert.equal(odak, s.bul("#kayit-bilgi a"), "Tekrar dene kayboldu: odak bilgi parçasının Geçmişi aç bağlantısına");
+  assert.equal(s.bul("#kayit-bilgi a").href, "/hesap/gecmis");
   cevap = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
   s.ctx.medyaB["555"] = { scenes: [{}] }; s.f.medyaGonder("555", false); await bekleMikro();
   assert.equal(s.ctx.D.kayitHata.tur, "medya", "hata kesik uyarısının önüne geçer"); assert.ok(s.bul("#kayit-tekrar"));
+  assert.equal(s.bul("#kayit-hata").className, "ck-uyari__govde"); assert.equal(s.bul("#kayit-bilgi").hidden, true);
   const b = sahne({ cfg: CFG_V });
   b.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
   b.ctx.medyaB["777"] = { scenes: [{}], kesik: { sahne: 2 } }; b.f.medyaGonder("777", false); await bekleMikro();
@@ -429,9 +481,33 @@ test("9b) kayıt satırı: medya hatasından sonra eksik kopya kaydı uyarıyı 
   assert.equal(b.ctx.D.kayitHata, null); assert.equal(b.bul("#kayit-hata"), null);
 });
 
+test("9c) açılış (inceleme #6): eksik kopya Geçmiş'ten açılınca satır söyler; aynı sayılarla gelen eksik kayıt notu değiştirmez; tam sığan kayıt notu kaldırmaz; işaretsiz açılışta not yok", async () => {
+  const s = sahne({ cfg: CFG_V });
+  s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
+  const ac = s.ctx.kesikAcilis({ scenes: Array(14).fill({}), kesik: { sub: [9, 10, 11] } });
+  const AC = "Bu taslak Geçmiş’e eksik kaydedilmişti: 3 sahnenin alt satırı sığmamıştı. Bulabildiğimiz eksikleri AI’ın ilk yazdığı metinle doldurduk; bir göz at.";
+  assert.equal(ac, AC, "duyuru metni sonUygula'ya döner"); s.f.sonNot("bugün");
+  assert.equal(gorunen(s.bul("#kayit-hata")), AC); assert.equal(s.bul("#kayit-bilgi").hidden, false);
+  assert.equal(s.bul("#son-not-m").hidden, false, "sonNot eksik kopya uyarısında satırı gizlemez");
+  assert.equal(s.bul("#son-not").className, "son-not ck-uyari ck-uyari--uyari");
+  s.ctx.medyaB["555"] = { scenes: Array(14).fill({}), kesik: { sub: [9, 10, 11] } }; s.f.medyaGonder("555", false); await bekleMikro();
+  assert.equal(gorunen(s.bul("#kayit-hata")), AC, "aynı sayılar: açılış notu kalır"); assert.equal(s.k.durum.length, 0);
+  s.ctx.medyaB["555"] = { scenes: Array(14).fill({}) }; s.f.medyaGonder("555", false); await bekleMikro();
+  assert.equal(gorunen(s.bul("#kayit-hata")), AC, "tam kayıt açılan kopyayı anlatan notu kaldırmaz");
+  s.ctx.medyaB["555"] = { scenes: Array(14).fill({}), kesik: { sub: [11] } }; s.f.medyaGonder("555", false); await bekleMikro();
+  assert.equal(gorunen(s.bul("#kayit-hata")), "Geçmiş’e 1 sahnenin alt satırı sığmadı; tam hâli yalnız bu tarayıcıda duruyor.", "yeni eksik kayıt açılış notunun yerine");
+  assert.equal(s.k.durum.length, 0, "kalan sahne sayısı aynı: sessiz");
+  const b = sahne({ cfg: CFG_V });
+  b.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
+  assert.equal(b.ctx.kesikAcilis({ scenes: Array(14).fill({}), tam: 1 }), ""); assert.equal(b.ctx.kesikAcilis(null), ""); assert.equal(b.bul("#kayit-hata"), null);
+  const c = sahne({ cfg: CFG_V }); c.f.kayitNot({ drafts: [{}] }, false, TS);
+  assert.equal(c.ctx.kesikAcilis({ scenes: [{}], kesik: { sahne: 3 } }), "", "kayıt satırı yok");
+  assert.match(KABUK, /var ke=kesikAcilis\(k\.media\);if\(ke\)ek=\(typeof ek==='string'&&ek\?ek\+' ':''\)\+ke;/, "geri getirildi duyurusuna eklenir (gkux15 B3 ek yolu)");
+});
+
 test("10) kaynak: medyaGonder başarıda kaydı medyaTamam'a verir; yeni bloklarda satır içi stil / HTML dizesi yok; sunucu sınırları aynen; açıklama ipucu (gkux15) yerinde", () => {
   assert.match(kes(KABUK, "function medyaGonder("), /medyaYerelYaz\(id,null\);medyaTamam\(id,no,m\)\}/);
-  const blok = [kes(KABUK, "var SAYI_EK="), kes(KABUK, "function sayiEk("), kes(KABUK, "function kesikMetin("), kes(KABUK, "function kesikOzet("), kes(KABUK, "function medyaTamam("),
+  const blok = [kes(KABUK, "var SAYI_EK="), kes(KABUK, "function sayiEk("), kes(KABUK, "function kesikMetin("), kes(KABUK, "function kesikOzet("), kes(KABUK, "function medyaTamam("), kes(KABUK, "function kesikAcilis("),
     kesP(KURGU, "function ackKes(m)"), kesP(KURGU, "function kesikTamamla(sc,kay,ks,max)"), kesP(MEDYA, "function kesikTamamla(sc,kay,ks)"), kesP(MEDYA, "function sureDoldur(sc,len)")].join("\n");
   assert.ok(!/\.style\b|innerHTML|insertAdjacentHTML|cssText|['"]<[a-z]/.test(blok));
   assert.match(PLATFORM, /const MEDIA_BYTES = 8192, MEDIA_PHOTOS = 12, MEDIA_VIDEOS = 12, MEDIA_SCENES = 30;/);

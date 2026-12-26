@@ -959,15 +959,24 @@ function ackKes(m){
   m.caption=c.slice(0,i);
   while(m.caption&&boyutB(m)>MB_HEDEF){i=m.caption.length;k=m.caption.charCodeAt(i-1);m.caption=m.caption.slice(0,i-(k>=0xDC00&&k<=0xDFFF&&i>1?2:1))}
 }
-/* kvux8: studyo-medya.js kesikTamamla'nın eşi (aynı kural): sc kayıttaki sahneler, kay tam kaynak (taslak sahneleri), ks m.kesik. Yalnız listedeki
-   boş alt satır ve sondan düşen sahneler gelir; kurgu sahne ekleyip sildiyse kaynakla sondan hizalanır. */
+/* kvux8: studyo-medya.js kesikTamamla'nın eşi (aynı kural): sc kayıttaki sahneler, kay tam kaynak (taslak sahneleri), ks m.kesik. Konuma güvenilmez
+   (kurgu sahneyi her yerden silebilir, sona ekleyebilir, taşıyabilir; kaynak hep ilk hâl): listedeki boş alt satır yalnız sahne metni kaynaktaki bir
+   sahneyle birebir aynıysa (boşluklar tek) o sahneden gelir; aynı metinli birden çok sahnenin alt satırı farklıysa ve konum da tutmuyorsa boş kalır.
+   Sondan düşen sahneler yalnız kaynak tam o kadar sahneyse ve tutulan sahnelerin metinleri kaynağın başıyla aynıysa gelir. Eşleşme yoksa eksik kalır:
+   yanlış yazmaktansa boş. */
 function kesikTamamla(sc,kay,ks,max){
   if(!ks||typeof ks!=='object'||Array.isArray(ks)||!Array.isArray(kay)||!kay.length)return false;
-  var n=Number(ks.sahne),n0=Number.isInteger(n)&&n>sc.length&&n<=max?n:sc.length,fark=kay.length-n0,deg=false,i,k;
-  (Array.isArray(ks.sub)?ks.sub:[]).forEach(function(no){var j=no-1,y=kay[j+fark];
-    if(Number.isInteger(no)&&j>=0&&j<sc.length&&y&&typeof y==='object'&&!sc[j].sub&&y.sub){sc[j].sub=String(y.sub);deg=true}});
-  for(i=sc.length;i<n0;i++){k=kay[i+fark];if(!k||typeof k!=='object'||!(k.text||k.sub))break;
-    var o={text:String(k.text||''),sub:String(k.sub||''),secs:Math.max(0,Number(k.secs)||0)},q=qOk(k.q);if(q)o.q=q;sc.push(o);deg=true}
+  var n=Number(ks.sahne),n0=Number.isInteger(n)&&n>sc.length&&n<=max?n:sc.length,deg=false,kul={},i,k;
+  function tx(x){return x&&typeof x==='object'?String(x.text||'').replace(/\s+/g,' ').trim():''}
+  (Array.isArray(ks.sub)?ks.sub:[]).forEach(function(no){var j=no-1,t,ad=[],s;
+    if(!Number.isInteger(no)||j<0||j>=sc.length||sc[j].sub||!(t=tx(sc[j])))return;
+    for(i=0;i<kay.length;i++)if(!kul[i]&&kay[i]&&kay[i].sub&&tx(kay[i])===t)ad.push(i);
+    s=ad.indexOf(j)>=0?j:ad[0];
+    if(s==null||(s!==j&&ad.some(function(x){return String(kay[x].sub)!==String(kay[s].sub)})))return;
+    kul[s]=1;sc[j].sub=String(kay[s].sub);deg=true});
+  if(n0>sc.length&&kay.length===n0&&sc.every(function(x,j){return tx(x)===tx(kay[j])}))
+    for(i=sc.length;i<n0;i++){k=kay[i];if(!k||typeof k!=='object'||!(k.text||k.sub))break;
+      var o={text:String(k.text||''),sub:String(k.sub||''),secs:Math.max(0,Number(k.secs)||0)},q=qOk(k.q);if(q)o.q=q;sc.push(o);deg=true}
   return deg}
 
 /* ---- C1·3 geri yükleme: kabuk (B) cfg.sonVer(media) → S.medya.sonVer; taslak önce goster(…,{geri:true}) ile kurulmuş olur ---- */
