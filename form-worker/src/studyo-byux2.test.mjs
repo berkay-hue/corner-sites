@@ -6,7 +6,7 @@
 //    "Aynı konuyla yeniden yaz" ≥ 32 px, gri notta --edge kenar + --surface dolgu.
 // b) studyo-blog-yayin.js (vm + küçük sahte DOM): kart .bl-duzen'in ardında (SEO'dan sonra); gönder düğmeleri btn-cizgi; sonuç görünümünde
 //    #uret btn-ink alır, "Markdown kopyala" [data-birincil] (tek birincil), öteki görünümlerde #uret birincil kalır. TR + EN.
-// c) ?v: studyo-blog.css f25 (4 sayfa), studyo-blog-yayin.js f5 (2 sayfa); eski sürüm yok.
+// c) ?v: studyo-blog.css f26 (4 sayfa), studyo-blog-yayin.js f7 (2 sayfa; byux3 ile artı); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -233,20 +233,20 @@ test("b4) Markdown kopyala pasifse ya da görünüm sonuç değilse #uret birinc
 });
 
 /* ---------- c) ?v ---------- */
-test("c) ?v: studyo-blog.css f25 (4 sayfa), studyo-blog-yayin.js f5 (2 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("c) ?v: studyo-blog.css f26 (4 sayfa), studyo-blog-yayin.js f7 (2 sayfa; byux3); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-4])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-5]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f25"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f6"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-5])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-6]"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f26"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f7"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f6" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f7" defer></script>'), p);
 });
 
 test("a9) dar ekran (≤768): başlık + Yeni taslak + ⋯ ilk satırda, meta satırı altında tam genişlik; kart SEO'nun ardında 16 px aralıkla", () => {

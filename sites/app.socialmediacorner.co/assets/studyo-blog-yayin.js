@@ -1,5 +1,5 @@
 /* Stüdyo · Blog "Yayınla / Paylaş" kartı (09.12). Yalnız /blog ve /en/blog: studyo-blog.js'in köprüsünü (S.blogKopru) okur,
-   yazı hazırken .bl-ana içinde .bl-dok'tan sonra kart kurar (sticky .bl-dok pointer-events:none, içine konmaz).
+   yazı hazırken kartı .bl-duzen'in ardında (SEO kartından sonra) kurar; .bl-duzen yoksa .bl-ana içinde .bl-dok'tan sonra (sticky .bl-dok pointer-events:none, içine konmaz).
    Kanallar: Web sitesi (otomatik; Otomatik blog’da bağlı CMS sitesine POST /app/cms/:id/push, taslak ya da yayın, şimdi ya da planlı),
    LinkedIn (hızlı paylaş: başlık + açıklama kopyalanır, paylaşım sayfası yeni sekmede açılır), Instagram görseli (/gorsel?konu=).
    GET /app/cms kart ilk görünür olduğunda ve oturum varsa bir kez okunur; hata olursa "Tekrar dene". Yardımcılar
@@ -14,7 +14,8 @@ var OTO=EN?'/en/blog-autopilot':'/blog-otomatik',PRO_BAG=(EN?'/en/pricing':'/fiy
   GIRIS=EN?'/en/hesap/login?r=%2Fen%2Fblog':'/hesap/giris?r=%2Fblog',GORSEL=EN?'/en/visual':'/gorsel',
   LI_URL='https://www.linkedin.com/feed/?shareActive=true',LI_MAX=3000,UZAK=30*86400000,SEND=['aktif','duraklatildi','hata'];
 var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
-var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',aciklama:'M5 5h14v10H9l-4 4z',gonder:'M4 12h12m-5-5 5 5-5 5M20 5v14'};
+var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',aciklama:'M5 5h14v10H9l-4 4z',gonder:'M4 12h12m-5-5 5 5-5 5M20 5v14',
+  uyari:'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'};
 
 function ikon(ad){
   var ns='http://www.w3.org/2000/svg',s=d.createElementNS(ns,'svg'),p=d.createElementNS(ns,'path');
@@ -303,7 +304,26 @@ function listeYaz(yeni){
 
 /* ---- gönder: Web sitesi ---- */
 function basit(s){var x=0;for(var i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return x}
-function webGonder(){
+/* byux3 (A6-2/E4-4/E2-1, O7): geri alınamaz yayında kit onayı (ck.onayla; odak Vazgeç'te başlar, kapanınca gönder düğmesine döner).
+   Ne zaman: Yayın + Şimdi her zaman; Yayın + Planla yalnız yazıda doğrulanmalı işareti varsa. Taslak ve işaretsiz planlı gönderim sormaz.
+   Vazgeç'te istek gitmez; onayda webGonder(true) her şeyi yeniden doğrular. Kit yüklenmediyse eski davranış (sormadan gönderir) */
+var soruyor=false;
+function isaretSay(){try{return k.isaret?Math.max(0,k.isaret()|0):0}catch(_i){return 0}}
+function siteAdi(si){return String(si.s.label||'').trim()||gorHost(si.s.base_url)||T('bağlı site','your connected site')}
+function isaretCumle(n){return T('Yazıda '+n+' doğrulanmalı yer var; köşeli parantezler sitende görünür.','The post has '+n+(n===1?' place':' places')+' to verify; the square brackets will show on your site.')}
+function yayinOnay(si,plan,devam){
+  var ck=window.ck,n=isaretSay();
+  if(!ck||typeof ck.onayla!=='function'){devam();return}
+  var ad=siteAdi(si),m=plan
+    ?T('Planladığın saatte “'+ad+'” sitesinde herkese açık olur. Yayından sonra geri almak için sitenden kaldırman gerekir.','It goes public on “'+ad+'” at the time you scheduled. Once it’s live, you’ll need to remove it from your site to undo it.')
+    :T('“'+ad+'” sitesinde herkese açık olur. Geri almak için sitenden kaldırman gerekir.','It goes public on “'+ad+'”. To undo it, you’ll need to remove it from your site.');
+  if(n)m+=' '+isaretCumle(n);
+  soruyor=true;
+  ck.onayla({baslik:plan?T('Yazı planladığın saatte sitende yayınlansın mı?','Publish the post on your site at the scheduled time?'):T('Yazı sitende hemen yayınlansın mı?','Publish the post on your site right away?'),
+    metin:m,tamam:plan?T('Yayını planla','Schedule publishing'):T('Sitende yayınla','Publish on your site'),iptal:T('Vazgeç','Cancel')})
+    .then(function(evet){soruyor=false;if(evet&&kart.isConnected&&!kart.hidden)devam()},function(){soruyor=false});
+}
+function webGonder(onayli){
   var si=seciliSite();
   if(webD!=='hazir'||!si){
     var m=webD==='giris'?hataMetni('auth'):webD==='plan'?hataMetni('plan_required'):webD==='bos'?T('Önce bir site bağla.','Connect a site first.')
@@ -326,6 +346,7 @@ function webGonder(){
   var an=[si.s.id,mode,at||'',baslik,md.length,basit(md),govde.cover_url||''].join('|');
   /* başarıyla gönderilmiş aynı yazı (aynı site, kip, saat, içerik) ikinci kez gönderilmez; bir şey değişince yeniden açılır */
   if(son&&son.ok&&son.an===an){hataYaz(T('Bu yazı bu siteye zaten gönderildi. Yazıyı, siteyi, kipi ya da saati değiştirirsen yeniden gönderebilirsin.','This post was already sent to this site. Change the post, site, mode or time to send it again.'));return}
+  if(mode==='publish'&&!onayli&&(!at||isaretSay())){yayinOnay(si,!!at,function(){webGonder(true)});return}
   govde.rid=son&&son.an===an?son.rid:rastgeleRid();son={an:an,rid:govde.rid};
   is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');ciktiYaz([T('Gönderiliyor…','Sending…')]);
   api('POST','/app/cms/'+encodeURIComponent(si.s.id)+'/push',govde).then(function(y){
@@ -339,7 +360,11 @@ function webGonder(){
           'Scheduled: '+tarihYaz(Date.parse(at))+' — it '+(mode==='publish'?'goes live on your site':'reaches your site as a draft')+' then.')
         :mode==='publish'?T('Sıraya alındı: birkaç dakika içinde sitende yayında olur.','Queued: it goes live on your site within a few minutes.')
         :T('Sıraya alındı: birkaç dakika içinde sitenin yönetim panelinde taslak olarak görünür.','Queued: it shows up as a draft in your site’s admin panel within a few minutes.');
-      ciktiYaz([m,' ',izle],'ok');durumYaz();return;
+      /* byux3: taslakta işaret varsa soru yok; başarı satırının ardında uyarı notu (aynı canlı bölge) */
+      var n=mode==='draft'?isaretSay():0,uy=null;
+      if(n){uy=el('span','bl-yy-cikti-not');uy.appendChild(ikon('uyari'));
+        uy.appendChild(el('span',null,T(n+' doğrulanmalı yer var; yayınlamadan önce sitende düzelt.',n+(n===1?' place to verify; fix it':' places to verify; fix them')+' on your site before publishing.')))}
+      ciktiYaz([m,' ',izle,uy],'ok');durumYaz();return;
     }
     if(kod==='not_ready'||y.status===503){son=null;ciktiYaz([hataMetni('not_ready')],'uyari');webKapat();return}
     if(kod==='bad_input'){var f=y.data&&y.data.field;son=null;
@@ -392,7 +417,7 @@ function liGonder(){
 
 gb.addEventListener('click',function(){
   hataYaz('');
-  if(is)return;
+  if(is||soruyor)return;
   var c=kanal();
   if(c==='linkedin'){liGonder();return}
   if(pasifMi(gb)&&webD==='hazir'&&seciliSite())return;

@@ -115,6 +115,13 @@
 .bl-sayfa .st-sonuc-ust .bl-bilgi{display:flex;flex-wrap:wrap;gap:0 var(--s1b);margin:0;font:var(--t-13);font-variant-numeric:tabular-nums;color:var(--ink3)}
 .bl-sayfa .st-sonuc-ust .bl-bilgi span+span::before{content:"·"/"";margin-inline-end:var(--s1b)}
 .bl-sayfa .st-sonuc-ust .bl-bilgi:empty{display:none}
+/* byux3 (E2-1): "2 yer doğrulanmalı" rozeti; düğme (ilk işarete götürür), hedef --kontrol (ince 32, kaba 44). Uyarı tonu kit ck-rozet--uyari ile aynı.
+   Yer: geniş kapta (≥976) meta satırının ardında aynı satırda; daha dar kapta başlık satırının altında kendi satırında (::after satır kırar,
+   "Yeni taslak" + ⋯ yerinde kalır); ≤768'de meta satırı zaten tam genişlik, rozet onun altında */
+.bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:"";order:1;flex-basis:100%}
+.bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:2;min-height:var(--kontrol);padding:0 var(--s3);gap:var(--s1b);border:1px solid transparent;border-radius:var(--ck-r-full);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--t-13-k)}
+.bl-sayfa .st-sonuc-ust .bl-isaret-rozet .ikon{width:var(--s4);height:var(--s4)}
+@media (hover:hover) and (pointer:fine){.bl-sayfa .st-sonuc-ust .bl-isaret-rozet:hover{text-decoration:underline;text-underline-offset:2px}}
 /* "Yeni taslak" ve ⋯ (kabuk sonMenu, düğmenin hemen ardında) sağda tek grup: aralarında satır boşluğu (--s3) yerine --s1 */
 .bl-sayfa .st-sonuc-ust #yeni-taslak{margin-left:auto}
 .bl-sayfa .st-sonuc-ust>#yeni-taslak+.son-menu{margin-left:calc(var(--s1) - var(--s3))}
@@ -129,6 +136,9 @@
   .bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}
   .bl-yan{position:sticky;top:calc(var(--st-ust) + 16px)}
   .bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+  /* byux3: geniş kapta işaret rozeti meta satırında, satır kırılmaz */
+  .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:0}
+  .bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:none}
 }
 /* kâğıt */
 .bl-sayfa .bl-okur{padding:var(--s7);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1)}
@@ -143,6 +153,9 @@
 .bl-sayfa .bl-makale blockquote{border-left-color:var(--cizgi-guclu,var(--edge))}
 .bl-sayfa .bl-makale>:first-child{margin-top:0}
 .bl-sayfa .bl-makale>:last-child{margin-bottom:0}
+/* byux3 (E2-1): doğrulanmalı işareti kâğıtta vurgulu (metin aynen: köşeli parantezler dışa aktarmada da durur); rozetle odaklanınca halka her zaman görünür */
+.bl-sayfa .bl-makale mark.bl-isaret{padding:0 var(--s0);border-radius:var(--r-s);background:var(--warn-soft);color:var(--warn-on-soft);-webkit-box-decoration-break:clone;box-decoration-break:clone;scroll-margin:calc(var(--st-ust) + var(--s4)) 0 var(--s9) 0}
+.bl-sayfa .bl-makale mark.bl-isaret:focus{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--s0)}
 .bl-sayfa .bl-makale .bl-gorsel{margin-bottom:var(--s5)}
 .bl-sayfa .bl-makale .bl-gorsel figcaption{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
 .bl-sayfa .bl-gorsel-arac .btn{min-height:var(--kontrol-k)}
@@ -166,6 +179,10 @@
 .bl-sayfa .bl-olc-sayi{font-variant-numeric:tabular-nums}
 .bl-sayfa .bl-snip-baslik{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
 .bl-sayfa .bl-snip-meta{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
+/* byux3 (byux11 sonraki iş): adres tek satır, sığmazsa üç nokta (Google da kısaltır); tam adres title'da ve ekran okuyucuda.
+   flex-basis 0 + width 0: tek satır metin kartın en küçük genişliğini büyütmez (yan sütun ve dar ekran taşmaz), kalan yeri doldurur */
+.bl-sayfa .bl-snip-url>i{flex:none}
+.bl-sayfa .bl-snip-url>#bl-snip-url{flex:1 1 0;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bl-sayfa .bl-olcer{margin-top:var(--s3);padding-top:var(--s3)}
 
 /* --- hata + hak duvarı: ortalanmış kart --- */
@@ -190,6 +207,9 @@
   .bl-sayfa .st-sonuc-ust #yeni-taslak{min-height:44px}
   /* byux2 (G3-2): başlık ile "Yeni taslak" + ⋯ ilk satırda, meta satırı altında tam genişlik (390'da düğme ikinci satıra düşmez) */
   .bl-sayfa .st-sonuc-ust .bl-bilgi{order:1;flex:1 1 100%}
+  /* byux3: rozet meta satırının altında, kendi genişliğinde; dokunma hedefi 44 (≥976 kap kuralı dar ekranda da order:2'de tutulur) */
+  .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:2;min-height:44px}
+  .bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:none}
   .bl-sayfa .bl-olcer{grid-template-columns:minmax(0,1fr)}
   /* Faz 7 C4: dar ekranda başlık ve yazı içi uzun sözcük/adres taşmaz, sarar */
   .bl-sayfa .st-sonuc-ust h2{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}
@@ -205,6 +225,9 @@
   .bl-sayfa .bl-yayin .btn.bl-yy-gonder{background:ButtonFace;color:ButtonText;border-color:ButtonText}
   .bl-sayfa .bl-yayin .btn.bl-yy-gonder:is(:disabled,[aria-disabled="true"]){color:GrayText;border-color:GrayText}
   .bl-sayfa .bl-yayin .bl-yy-rozet{border:1px solid CanvasText}
+  /* byux3: işaret sistem vurgu renginde (Mark/MarkText); rozet düğme kenarıyla görünür */
+  .bl-sayfa .bl-makale mark.bl-isaret{forced-color-adjust:none;background:Mark;color:MarkText}
+  .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{border-color:ButtonText;color:ButtonText}
 }
 @media print{
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:0;background:none}
@@ -452,6 +475,9 @@
 .bl-sayfa .bl-yayin a.btn.bl-yy-gonder{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .bl-sayfa .bl-yayin .bl-yy-cikti:empty{display:none}
 .bl-sayfa .bl-yayin .bl-yy-cikti:focus{outline:none}
+/* byux3: taslak gönderildi ama yazıda doğrulanmalı yer var: başarı satırının altında simgeli not (simge --warn, metin --ink) */
+.bl-sayfa .bl-yayin .bl-yy-cikti-not{display:flex;align-items:flex-start;gap:var(--s1b);margin-top:var(--s2);padding-top:var(--s2);border-top:1px solid var(--line)}
+.bl-sayfa .bl-yayin .bl-yy-cikti-not>.ikon{flex:none;width:var(--s4);height:var(--s4);margin-top:var(--s0);color:var(--warn)}
 .bl-sayfa .bl-yayin .bl-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 .bl-sayfa .bl-yayin .bl-yy-hizli:focus{outline:none}
 .bl-sayfa .bl-yayin .bl-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
