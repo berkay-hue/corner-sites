@@ -27,12 +27,12 @@
 <link rel="stylesheet" href="/kit/alias/alias-smc.css?v=1.3.3">
 <link rel="stylesheet" href="/kit/bilesenler.css?v=1.3.0">
 <script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>
-<link rel="stylesheet" href="/assets/tokens.css?v=f19">
+<link rel="stylesheet" href="/assets/tokens.css?v=f21">
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/studyo-kurgu.css?v=f17">
-<link rel="stylesheet" href="/assets/studyo-video.css?v=f23">
+<link rel="stylesheet" href="/assets/studyo-video.css?v=f25">
 </head>
 <body data-studyo="video">
 <script src="/assets/panel.js?v=f20" async></script>
@@ -155,11 +155,10 @@
           </div>
         </div>
         <div class="st-yuzey st-yuk" id="d-yuk" hidden>
-          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Reading your topic…</p></div>
+          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Reading your topic…</p><button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">Cancel</button></div>
           <div class="st-ilerleme" aria-hidden="true"><span></span></div>
           <p class="st-yuk-sure" id="yuk-sure"></p>
-          <div class="isk-izgara"><span class="isk-kutu"></span><span class="isk-kutu"></span><span class="isk-kutu"></span><span class="isk-kutu"></span></div>
-          <button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Cancel</button>
+          <div class="isk-izgara" aria-busy="true"><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span></div>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
           <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your video draft</h2><div class="st-sonuc-meta"><p class="st-cubuk-not not" id="cubuk-not" role="status"></p><p class="not not-ok" id="kayit-not" role="status" hidden></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>New draft</span></button></div>

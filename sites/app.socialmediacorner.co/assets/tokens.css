@@ -338,6 +338,8 @@
   --renk-sahne-cukur:#22222a;--renk-sahne-yuzey-2:#1f1f26;--renk-sahne-hover:#2a2a33;--renk-sahne-ink3:#9c9ca6;--renk-sahne-on-accent:#0c0c0e;
   --renk-sahne-accent-guclu:#ffd27a;--renk-sahne-accent-zemin:#2e2410;--renk-sahne-accent-16:rgba(255,183,27,.16);
   --renk-sahne-eylem:#f4f4f5;--renk-sahne-segment:#2c2c36;--renk-sahne-segment-gorsel:#2e2e38;--renk-sahne-tehlike:#ff8f85;
+  /* kvux1: koyu sahnede durum notları (dışa aktarma bitti / uyarı / hata) — değerler koyu temanın --ok/--warn/--danger-soft ve --ok/--warn tonları */
+  --renk-sahne-ok-zemin:#163a24;--renk-sahne-uyari-zemin:#2f1608;--renk-sahne-hata-zemin:#30121a;--renk-sahne-ok:#5fd4a0;--renk-sahne-uyari:#ff8a4c;
   /* Corner Group şirket renkleri (alt bilgi) */
   --renk-cg-cg:#0b1020;--renk-cg-cg-koyu:#9aa4bf;--renk-cg-saas:#5b5bd6;--renk-cg-sales:#ea580c;--renk-cg-crm:#0891b2;--renk-cg-brand:#16a34a;
   /* Şablon paletleri (studyo-motor.js ile aynı, temadan bağımsız) */
