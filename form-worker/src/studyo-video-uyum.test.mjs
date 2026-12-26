@@ -708,13 +708,17 @@ test('video sayfası satırı (medyaSatir): yüklü klip sahneden belirgin kısa
     Object.assign(c, { ikon: () => c.el('svg'), vidKunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'), kunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'),
       dugme: (cls) => c.el('button', cls), alakasizKapat() {}, degisAc() {}, alakasizEkle() {},
       /* K3: bayrak kapalı = kütüphane düğmesi yok, satır eskisiyle aynı */
-      kutAcik: () => false, kutDugme: () => c.el('button', 'kr-kut-ac') });
+      kutAcik: () => false, kutDugme: () => c.el('button', 'kr-kut-ac'),
+      /* kvux10 (AK-E1): görselsiz karenin palet rengi ayrı testte (studyo-kvux10); burada yalnız hangi karede çağrıldığı */
+      medyaRenk: (sw) => { sw.paletRengi = true; } });
     vm.runInContext(['medyaSatir', 'medyaTur', 'medyaAd', 'tekMi', 'tekil'] /* gkux16: tekil tekMi'ye bakar */.map(fonk).join('\n'), c);
     /* sahne 5 sn + 0,5 sn geçiş = 5,5 sn. 12 sn yeter (0); 4,5 sn biraz kısa, motor son kareyi tutar (1); 4,2 sn başa sarar (2); 2 sn çok kısa (3) */
     koy(c, s[0], dik(), 12); koy(c, s[1], dik(), 4.5); koy(c, s[2], dik(), 4.2); koy(c, s[3], dik(), 2);
     s[4].gorsel = { thumb: 'https://images.pexels.com/photos/1/a.jpeg' }; s[4].vkisa = true;
     assert.deepEqual(s.slice(0, 4).map((x) => c.vidSureSinif(x.video, x)), [0, 1, 2, 3]);
-    const bilgi = s.map((x, i) => c.medyaSatir(x, i).cocuk.find((y) => y.className === 'kr-medya-bilgi'));
+    const satirlar = s.map((x, i) => c.medyaSatir(x, i)), bilgi = satirlar.map((k) => k.cocuk.find((y) => y.className === 'kr-medya-bilgi'));
+    /* kvux10: palet rengi yalnız görselsiz sahnenin karesinde (videolu ve fotoğraflı satırda kare yok ya da renk değil) */
+    assert.deepEqual(satirlar.map((k) => k.cocuk.some((y) => y.paletRengi === true)), [false, false, false, false, false, true]);
     const sinif = bilgi.map((b) => b.cocuk.map((y) => y.className));
     assert.deepEqual(sinif.slice(0, 2), [['kr-medya-tur', 'kr-gorsel-kunye'], ['kr-medya-tur', 'kr-gorsel-kunye']]);
     /* ipucu .kr-medya-bilgi'nin doğrudan çocuğu: künyenin (tek satır + üç nokta) içinde değil, ardında */
