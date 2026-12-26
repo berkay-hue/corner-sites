@@ -245,7 +245,7 @@ test("2b çağrı yerleri: probe ve connect kaynaklı (true), kart/yazı eylemle
   assert.doesNotMatch(JS, /YAZI_DURUM|SITE_DURUM/, "eski iki tablo kalktı (tek eşleme)");
 });
 
-test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçerik silindi, N4 (vm + sahte DOM)", () => {
+test("3 çizim: Gönderilenler satırı, Sıradaki satırı, N2 tarih etiketi, İçerik silindi, N4 (vm + sahte DOM)", () => {
   const c = yukle();
   const slot = sql(Date.UTC(2026, 11, 29, 7, 0, 0)), olus = sql(Date.UTC(2026, 11, 28, 7, 30, 0));
   const P = [
@@ -262,14 +262,17 @@ test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçeri
     yazi({ id: 11, state: "hazir", title: "Ertelenen", slot, publish_at: sql(Date.UTC(2099, 0, 5, 7, 0, 0)), created_at: olus }),
     yazi({ id: 12, state: "hazir", title: "Yeniden denenecek", last_error: "timeout", slot, publish_at: sql(Date.now() + SA), created_at: olus }),
   ];
-  hazirla(c, [site()], P);
-  c.K = { yazilar: new Dugum("div"), yakin: new Dugum("div"), sira: new Dugum("div") };
+  /* obux6: iki site (satır metasında site adı yalnız birden çok sitede yazılır); hazir/uretiliyor Sıradaki yazılar'da, kalanı Gönderilenler'de */
+  const S2 = [site(), site({ id: 2, label: "Güney Blog" })];
+  hazirla(c, S2, P);
+  c.K = { yazilar: new Dugum("div"), sira: new Dugum("div") };
   c.yazilarCiz0();
   const satir = c.K.yazilar.sinifli("cms-yazi");
-  assert.equal(satir.length, P.length);
-  const bul = (id) => satir[P.findIndex((p) => p.id === id)];
+  const GP = P.filter((p) => p.state !== "hazir" && p.state !== "uretiliyor");
+  assert.equal(satir.length, GP.length);
+  const bul = (id) => satir[GP.findIndex((p) => p.id === id)];
   const rozet = (e) => e.sinifli("rozet")[0];
-  const pler = (e) => e.childNodes.filter((x) => x.tagName === "P").map((x) => x.textContent);
+  const pler = (e) => e.sinifli("rw-b")[0].childNodes.filter((x) => x.tagName === "P").map((x) => x.textContent);
   /* N2 */
   assert.equal(pler(bul(1))[0], "Kuzey Blog · Gönderim: 29 Aralık 10:00");
   assert.equal(pler(bul(2))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
@@ -277,40 +280,40 @@ test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçeri
   assert.equal(pler(bul(9))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
   assert.equal(pler(bul(10))[0], "Kuzey Blog");
   assert.equal(pler(bul(3))[0], "Kuzey Blog");
-  assert.equal(pler(bul(8))[0].startsWith("Kuzey Blog"), true);
-  assert.doesNotMatch(pler(bul(8))[0], /Gönderim|Hazırlandı/);
-  assert.equal(pler(bul(11))[0], "Kuzey Blog · Gönderim: 5 Ocak 10:00");
-  assert.equal(pler(bul(12))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
-  for (const i of [3, 4, 5, 6, 8, 9, 10, 12]) assert.doesNotMatch(pler(bul(i))[0], /Gönderim:/, "gönderilmemiş yazı " + i);
-  /* E3.1: Yazılamadı, hata tonu, İçerik silindi yok, Yeniden gönder yok */
+  const te = (p) => c.tarihEtiket(p, c.gorunenDurum(p, S2[0]));
+  assert.doesNotMatch(te(P[7]), /Gönderim|Hazırlandı/);
+  assert.equal(te(P[10]), "Gönderim: 5 Ocak 10:00");
+  assert.equal(te(P[11]), "Hazırlandı: 28 Aralık 10:30");
+  for (const i of [3, 4, 5, 6, 9, 10]) assert.doesNotMatch(pler(bul(i))[0], /Gönderim:/, "gönderilmemiş yazı " + i);
+  for (const p of [P[7], P[11]]) assert.doesNotMatch(te(p), /Gönderim:/, "gönderilmemiş yazı " + p.id);
+  /* E3.1: Yazılamadı, hata tonu, İçerik silindi yok, Tekrar gönder yok */
   assert.equal(rozet(bul(3)).textContent, "Yazılamadı");
   assert.equal(rozet(bul(3)).className, "rozet rozet-hata");
   assert.deepEqual(pler(bul(3)).slice(1), ["Bu yazı yazılamadı."]);
-  assert.equal(bul(3).childNodes.filter((x) => x.tagName === "P")[1].className, "alan-hata cms-yazi-acik");
+  assert.equal(bul(3).sinifli("rw-b")[0].childNodes.filter((x) => x.tagName === "P")[1].className, "alan-hata cms-yazi-acik");
   assert.equal(bul(3).tumu((x) => x.tagName === "BUTTON").length, 0);
   /* başlıklı ve içeriği silinmiş yazıda not kalır */
   assert.ok(pler(bul(4)).includes("İçerik 3 gün sonra silindi."));
-  assert.ok(!satir.some((e, i) => !P[i].title && pler(e).includes("İçerik 3 gün sonra silindi.")), "başlıksız satırda İçerik silindi yok");
-  /* E3.4: kesin hata yerel metin + Yeniden gönder */
+  assert.ok(!satir.some((e, i) => !GP[i].title && pler(e).includes("İçerik 3 gün sonra silindi.")), "başlıksız satırda İçerik silindi yok");
+  /* E3.4: kesin hata yerel metin + Tekrar gönder (obux6 O5 adı) */
   assert.deepEqual(pler(bul(5)).slice(1), ["Site zamanında yanıt vermedi. Biraz sonra yeniden dene."]);
-  assert.deepEqual(bul(5).tumu((x) => x.tagName === "BUTTON").map((b) => b.textContent), ["Yeniden gönder"]);
+  assert.deepEqual(bul(5).tumu((x) => x.tagName === "BUTTON").map((b) => b.textContent), ["Tekrar gönder"]);
   /* E3.6: Sonuç belirsiz + Sitende aç (dış bağlantı) */
   const a6 = bul(6).tumu((x) => x.tagName === "A" && x.textContent === "Sitende aç")[0];
   assert.ok(a6, "Sitende aç");
   assert.deepEqual([a6.getAttribute("href"), a6.getAttribute("target"), a6.getAttribute("rel")], ["https://blog.kuzey.com/", "_blank", "noopener noreferrer"]);
+  /* Sıradaki yazılar satırı aynı eşlemeden (obux6: Yaklaşan listesi Sıradaki yazılar'a katıldı) */
+  c.api = { ...c.api, bosMu: () => false };
+  const o7 = c.siraOge(P[6]), o8 = c.siraOge(P[7]);
   /* süren iş: rozet noktası (aria-hidden) */
-  const n8 = rozet(bul(8));
+  const n8 = rozet(o8);
   assert.equal(n8.className, "rozet rozet-bilgi");
   assert.deepEqual([n8.childNodes[0].className, n8.childNodes[0].getAttribute("aria-hidden"), n8.textContent], ["ck-rozet__nokta", "true", "Yazılıyor"]);
-  /* Hazır nötr (iki listede aynı ton, G4.2) */
-  assert.equal(rozet(bul(7)).className, "rozet rozet-notr");
-  /* Yaklaşan satırı aynı eşlemeden */
-  c.api = { ...c.api, bosMu: () => false };
-  const o7 = c.yakinOge(P[6]), o8 = c.yakinOge(P[7]);
-  assert.equal(o7.sinifli("rozet")[0].className, "rozet rozet-notr");
-  assert.match(o7.sinifli("cms-yakin-zaman")[0].textContent, /^Yarın saat \d\d:\d\d sitene taslak olarak gönderilecek$/);
+  /* Hazır nötr (G4.2) */
+  assert.equal(rozet(o7).className, "rozet rozet-notr");
+  assert.match(o7.sinifli("cms-yakin-zaman")[0].textContent, /^Yarın saat \d\d:\d\d sitene taslak olarak gönderilecek · Kuzey Blog$/);
   assert.equal(o8.sinifli("rozet")[0].textContent, "Yazılıyor");
-  assert.ok(o8.childNodes.some((x) => x.tagName === "P" && /^Yazma servisi şu an yoğun/.test(x.textContent)), "E2.2 bekleme nedeni");
+  assert.ok(pler(o8).some((x) => /^Yazma servisi şu an yoğun/.test(x)), "E2.2 bekleme nedeni");
   /* TR'de "taslak olarak yayınlanacak" ve "yeniden denenecek" (hazir+last_error dışında) yok */
   const hepsi = c.K.yazilar.textContent + o7.textContent + o8.textContent;
   assert.doesNotMatch(hepsi, /taslak olarak yayınlanacak|yeniden denenecek/);
@@ -330,7 +333,7 @@ test("3 çizim: geçmiş satırı, Yaklaşan satırı, N2 tarih etiketi, İçeri
   e.K = { sira: new Dugum("div") }; e.siraCiz0();
   assert.equal(e.K.sira.textContent, "There’s a problem with the connection; once it’s fixed, upcoming posts appear here.");
   /* N2 EN */
-  hazirla(e, [site()], [P[0], P[1]]);
+  hazirla(e, [site(), site({ id: 2, label: "Güney Blog" })], [P[0], P[1]]);
   e.K.yazilar = new Dugum("div"); e.yazilarCiz0();
   const em = e.K.yazilar.sinifli("rw-m").map((x) => x.textContent);
   assert.match(em[0], /^Kuzey Blog · Send time: 29 December (at )?10:00$/);
@@ -357,12 +360,12 @@ test("4 değişmeyenler: hak/kota/kilit dizeleri ve PRO_CAGRI aynen; B3 dizeleri
   assert.doesNotMatch(JS, /hakkın iade edildi|O gün yazı sınırına|O ayın blog yazısı hakkı/, "B3 dizeleri bu turda yok");
 });
 
-test("?v: cms.js f23 (obux5) TR + EN sayfada, eski f19/f20/f21/f22 hiçbir HTML'de yok", () => {
+test("?v: cms.js f25 (obux6) TR + EN sayfada, eski f19/f20/f21/f22/f23/f24 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f23"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f25"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f23" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f25" defer></script>'), p);
 });

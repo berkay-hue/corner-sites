@@ -22,7 +22,7 @@
 .cms-pl-bas{display:grid;justify-items:start;gap:var(--s1)}
 /* rozet aralığı rozetin kendisinde (Faz 8 sözleşmesi: kapsayıcı yatay gap 0); başlığın altına düşen rozet (platform kartı, yazı satırı) girintisiz */
 .cms-site>.bag-bas>.rozet{margin-inline-start:var(--s2)}
-.cms-pl-bas>.rozet,.cms-yazi-bas>.rozet{margin:0}
+.cms-pl-bas>.rozet{margin:0}
 .cms-site>.bag-bas{column-gap:0}
 .cms-pl-ad{font:var(--t-16-k)}
 .cms-pl-sec{cursor:pointer}
@@ -61,20 +61,10 @@
 .cms-duzen{display:grid;gap:var(--g2);padding-top:var(--g2);border-top:1px solid var(--line)}
 .cms-kaldir{color:var(--danger)}
 
-/* yazılar */
-.cms-yazi-liste{display:grid;gap:var(--s3);list-style:none;padding:0;margin:0}
-.cms-yazi{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2);padding:var(--g2)}
-.cms-yazi>p{max-inline-size:var(--olcu)}
-.cms-yazi-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) 0}
-.cms-yazi-ad{min-width:0;overflow-wrap:anywhere;font:var(--t-16-k)}
-.cms-yazi .eylemler{margin-top:0}
-
-/* sıradaki yazılar */
+/* yazı listeleri (obux6 O7/O8: Sıradaki yazılar + Gönderilenler; ul.rows > li.rw, görünüm studyo-blog.css .bo-sayfa altında) */
+.cms-yazi-liste{list-style:none;padding:0;margin:0}
+.cms-yazi-ad{min-width:0;overflow-wrap:anywhere}
 .cms-sira{display:grid;gap:var(--s3)}
-.cms-sira-k{display:grid;gap:var(--s3);padding:var(--g2)}
-.cms-sira-liste{display:grid;gap:var(--s1);margin:0;padding-left:var(--s-rem1-25);font-variant-numeric:tabular-nums}
-.cms-sira-o::marker{color:var(--ink3)}
-.cms-yakin{display:grid;gap:var(--s3)}
 .cms-yakin-zaman{color:var(--ink2)}
 .cms-yakin-panel{gap:var(--s3)}
 .cms-yakin-metin{margin:0;max-height:24rem;overflow:auto;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);white-space:pre-wrap;overflow-wrap:anywhere;font:var(--t-14)}
@@ -108,4 +98,4 @@
 [data-gm-list]{min-height:var(--gm-min,auto)}
 
 /* Faz 11 C6: <360 özet/kart iç boşluğu */
-@media (width<360px){.cms-ozet,.cms-pl,.cms-yazi,.cms-sira-k,.cms-form,.cms-git,.cms-plan-kilit{padding:var(--s3)}}
+@media (width<360px){.cms-ozet,.cms-pl,.cms-form,.cms-git,.cms-plan-kilit{padding:var(--s3)}}
