@@ -410,12 +410,12 @@ test("5e) yeni taslak bildirim sayacını sıfırlar; kabuk cfg.sonAl'a seçene�
   assert.match(kes(KURGU, "function sonMedyaYaz(id,m)"), /r\.media=st\?medyaAl\(true\):m;/);
 });
 
-test("6) satır içi stil / HTML dizesi yok; ?v artışı (studyo-kurgu f38, studyo-kabuk f45, studyo-medya ap16) Görsel + Video TR/EN", () => {
+test("6) satır içi stil / HTML dizesi yok; ?v artışı (studyo-kurgu f39, studyo-kabuk f46, studyo-medya ap17) Görsel + Video TR/EN", () => {
   const yeni = [kes(KURGU, "function medyaAl(tam)"), kes(KURGU, "function yerelNot(ys)"), kes(KURGU, "function aciklamaKur(arac)"), kes(KURGU, "function ackSinir(m,duyur)"), kes(KURGU, "function geriNotMetin(g)"),
     kes(KABUK, "function sonYaz()"), kes(KABUK, "function kotaNot(tur)"), kes(KABUK, "function medyaKapsar(y,s)")].join("\n");
   assert.doesNotMatch(yeni, /\.style\b|innerHTML|insertAdjacentHTML|setAttribute\('style'|<(p|div|span|a|b|strong|br)[\s>/]/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.match(h, /studyo-kurgu\.js\?v=f38"/, p); assert.match(h, /studyo-kabuk\.js\?v=f45"/, p); assert.match(h, /studyo-medya\.js\?v=ap16"/, p);
+    assert.match(h, /studyo-kurgu\.js\?v=f39"/, p); assert.match(h, /studyo-kabuk\.js\?v=f46"/, p); assert.match(h, /studyo-medya\.js\?v=ap17"/, p);
   }
 });

@@ -176,12 +176,12 @@ test("f1) karusel kipinde Görselli/Görselsiz notu ve duyurusu 'slayt' der (Vid
 });
 
 /* ---------- g) ?v ---------- */
-test("g1) ?v: studyo-kurgu.js f38 + studyo-kurgu.css f13 yalnız Görsel + Video (TR + EN); eski f35 / f36 / f11 / f12 yok", () => {
+test("g1) ?v: studyo-kurgu.js f39 + studyo-kurgu.css f13 yalnız Görsel + Video (TR + EN); eski f35 / f36 / f11 / f12 yok", () => {
   const yukleyen = [];
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f38"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f13"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f39"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f13"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });
