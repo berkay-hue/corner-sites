@@ -302,7 +302,7 @@ test("e1) KU: bilgi satırı 'tek PDF; ayrı PNG’ler İndir’in yanındaki me
 
 test("e2) Video: dışa aktarma değişmedi (bölünmüş İndir yok, 'İndir (MP4)' + 'Bu kareyi PNG indir', bilgi metni aynı); PDF yalnız Görsel'de", () => {
   const s = KU.slice(KU.indexOf("function eylemKur(){"), KU.indexOf("\n}\n", KU.indexOf("function eylemKur(){")));
-  assert.ok(s.includes("if(!VID){\n    ey.appendChild(indirKur());"));
+  assert.ok(s.includes("if(!VID)ey.appendChild(indirKur());"), "bölünmüş İndir yalnız Görsel'de (kvux2: Yayınla iki dalda)");
   assert.ok(KU.includes("R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video')"));
   const ak = KE.slice(KE.indexOf("function aktarKur(){"), KE.indexOf("function aktarNot("));
   assert.ok(ak.includes("dugme('btn-cizgi','indir',T('Bu kareyi PNG indir','Download this frame as PNG'))") && ak.includes("T('İndir (MP4)','Download (MP4)'):T('İndir (WebM)','Download (WebM)')"));
@@ -333,8 +333,8 @@ test("f1) kaynak: CSP uyumu, ağ/kütüphane/sunucu yok, motor değişmedi; PNG 
 });
 
 /* ---------- g) ?v ---------- */
-test("g1) ?v: studyo-kurgu.js f43, studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
-  const V = { "studyo-kurgu.js": ["f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f13"], "studyo-kurgu.css": ["f17", "f16", "f15"] };
+test("g1) ?v: studyo-kurgu.js f44 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
+  const V = { "studyo-kurgu.js": ["f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f15", "f14", "f13"], "studyo-kurgu.css": ["f17", "f16", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

@@ -478,14 +478,13 @@ function sahneKur(){
   return k;
 }
 /* oynatıcının hemen altındaki ana eylemler. gkux9 (O4): birincil İndir satırın başında (Görsel: bölünmüş İndir ▾, studyo-kurgu-ek.js indirKur;
-   Video: İndir (MP4), aktarKur ekler), ardından çizgili "Yayınla / Paylaş" (yalnız Görsel) ve "Medyayı değiştir", sonra Oran. */
+   Video: İndir (MP4), aktarKur ekler), ardından çizgili "Yayınla / Paylaş" ve "Medyayı değiştir", sonra Oran.
+   kvux2 AK-D2: "Yayınla / Paylaş" Video'da da (önceden yalnız Görsel): sonuçtan son adıma tek tık; Video'da İndir aktarKur'da satırın başına girer. */
 var ORAN_AD={'9:16':['Dikey','Vertical'],'1:1':['Kare','Square'],'4:5':['Portre','Portrait'],'16:9':['Yatay','Landscape']};
 function eylemKur(){
   var ey=el('div','kr-eylem');ey.setAttribute('role','group');ey.setAttribute('aria-label',VID?T('Video eylemleri','Video actions'):st.tek?T('Görsel eylemleri','Image actions'):T('Karusel eylemleri','Carousel actions'));R.eylem=ey;
-  if(!VID){
-    ey.appendChild(indirKur());
-    var yb=dugme('btn-cizgi kr-yayin-git','yukle',T('Yayınla / Paylaş','Publish / Share'));yb.addEventListener('click',yayinaGit);R.yayinB=yb;ey.appendChild(yb);
-  }
+  if(!VID)ey.appendChild(indirKur());
+  var yb=dugme('btn-cizgi kr-yayin-git','yukle',T('Yayınla / Paylaş','Publish / Share'));yb.addEventListener('click',yayinaGit);R.yayinB=yb;ey.appendChild(yb);
   var db=dugme('btn-cizgi kr-degis-ac','resim',T('Medyayı değiştir','Swap media'));db.setAttribute('aria-haspopup','dialog');db.setAttribute('aria-controls','kr-degis');
   db.addEventListener('click',function(){degisAc(VID?(st.oynat?sahneNo(st.oynat.time):0):st.slayt,db)});R.degisB=db;ey.appendChild(db);
   var ok=el('div','kr-oran-k'),id='kr-'+MOD+'-oran-sec';

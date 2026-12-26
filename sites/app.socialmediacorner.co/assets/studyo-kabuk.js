@@ -188,11 +188,13 @@ function goster(v,odak){
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
   if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,konu].filter(Boolean));
 }
-/* L14 B2-1 (metin): ekranda bir sonuç varken form düğmesi yeni bir üretim olduğunu söyler (cfg.uretSonuc [tr,en]; LinkedIn "Yeni taslaklar yaz").
-   Hak etiketi (.st-bedel, hak-cip.js) aynen. Etiket yalnız görünüm değişince yazılır: meşgulken (yükleniyor) sonuç durumu değişmez, etiket de. */
+/* L14 B2-1 (metin): ekranda bir sonuç varken form düğmesi yeni bir üretim olduğunu söyler (cfg.uretSonuc [tr,en]; LinkedIn "Yeni taslaklar yaz",
+   kvux2: Video ve Görsel "Yeniden üret"). Hak etiketi (.st-bedel, hak-cip.js) aynen. Etiket görünüm değişince yazılır: meşgulken sonuç durumu değişmez.
+   kvux2: ilk metin, düğmede sonuç metninden başka bir metin her görüldüğünde yenilenir (Görsel'in biçim seçimi "Karusel yaz" / "Görsel yaz"
+   yazar, ardından Studyo.uretEtiket'i çağırır); sonuç kalkınca son seçimin adı döner. */
 var uretIlk=null;
 function uretEtiket(){if(!uretB||!cfg||!Array.isArray(cfg.uretSonuc))return;var s=uretB.querySelector('span:not(.st-bedel)');if(!s)return;
-  if(uretIlk==null)uretIlk=s.textContent;var m=D.kartVar?T(cfg.uretSonuc[0],cfg.uretSonuc[1]):uretIlk;if(s.textContent!==m)s.textContent=m}
+  var son=T(cfg.uretSonuc[0],cfg.uretSonuc[1]);if(uretIlk==null||s.textContent!==son)uretIlk=s.textContent;var m=D.kartVar?son:uretIlk;if(s.textContent!==m)s.textContent=m}
 function azHareket(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
 
 /* ---- Faz 7: yapışkan gönder çubuğu sabitken data-ck-sabit (CSS ≤860 alt boşluk: alt sekme çubuğu + safe-area, öğeler --alt-bar).
@@ -272,7 +274,8 @@ function brifKur(){
   var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;
   bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);bil.appendChild(kt);
   var ey=el('div','st-brif-eylem');
-  var du=el('button','btn btn-cizgi st-brif-d',T('Düzenle','Edit'));du.type='button';du.id='brif-duzenle';
+  /* kvux2 Y1: tetik ve çekmece başlığı aynı adı taşır: "Konu ve ayarlar" (EN "Topic & settings"); kimlik ve davranış aynı */
+  var du=el('button','btn btn-cizgi st-brif-d',T('Konu ve ayarlar','Topic & settings'));du.type='button';du.id='brif-duzenle';
   du.setAttribute('aria-controls','form');du.setAttribute('aria-expanded','false');
   du.addEventListener('click',function(){if(cek.acik)cekKapat();else formAc($('#cek-baslik'),du)});
   /* gkux9 (O4): ücretli eylem en parlak düğme değil: çizgili; sonucun birincili önizlemenin altındaki İndir. Bedel çipi ve metni aynı */
@@ -285,7 +288,7 @@ function brifKur(){
   if(window.ResizeObserver)new ResizeObserver(function(){root.style.setProperty('--brif-h',(brifEl.offsetHeight||0)+'px')}).observe(brifEl);
   form.addEventListener('change',brifYaz);konu.addEventListener('input',brifYaz);
   /* çekmece başlığı formun başında (yalnız kompakt kipte görünür; CSS) */
-  var bas=el('div','st-cek-bas'),h=el('h2','st-cek-baslik',VG?T('Karuseli düzenle','Edit carousel'):T('Videoyu düzenle','Edit video'));h.id='cek-baslik';h.tabIndex=-1;
+  var bas=el('div','st-cek-bas'),h=el('h2','st-cek-baslik',T('Konu ve ayarlar','Topic & settings'));h.id='cek-baslik';h.tabIndex=-1;
   var x=el('button','btn btn-cizgi btn-kucuk st-cek-kapat',T('Kapat','Close'));x.type='button';x.id='cek-kapat';
   x.addEventListener('click',function(){cekKapat()});
   bas.appendChild(h);bas.appendChild(x);form.insertBefore(bas,form.firstChild);
@@ -317,8 +320,8 @@ function gorselDegisti(q){var gi=q&&GORSEL_SEC.test(q.scene_images)?q.scene_imag
 function brifYaz(){if(brifEl)koruK(brifEl,brifYaz0)}
 /* gkux16 (K1): Görsel'in Biçim seçimi length "1" (tek görsel; studyo-medya.js). Sonuç/yükleme varken isteğin değeri, yoksa formdaki seçim */
 function tekBicim(q){return String(q&&q.length!=null?q.length:secili('length'))==='1'}
-function brifAd(tk,tf){if(!brifEl)return;var a=tk?T('Görsel özeti','Image brief'):T('Karusel özeti','Carousel brief');if(brifEl.getAttribute('aria-label')!==a)brifEl.setAttribute('aria-label',a);
-  var h=$('#cek-baslik'),m=tf?T('Görseli düzenle','Edit image'):T('Karuseli düzenle','Edit carousel');if(h&&h.textContent!==m)h.textContent=m}
+/* kvux2 Y1: çekmece başlığı biçimden bağımsız "Konu ve ayarlar" (tetikle aynı ad); yalnız özetin bölge adı sonucun biçimini söyler */
+function brifAd(tk){if(!brifEl)return;var a=tk?T('Görsel özeti','Image brief'):T('Karusel özeti','Carousel brief');if(brifEl.getAttribute('aria-label')!==a)brifEl.setAttribute('aria-label',a)}
 function brifYaz0(){
   var yuk=D.view==='yuk',q=yuk?D.sonGovde:(D.son&&D.son.q),kt=(q&&typeof q.topic==='string'&&q.topic)||konuDeger();
   var kn=$('#brif-konu');kn.textContent=kt?(Array.from(kt).length>140?Array.from(kt).slice(0,139).join('')+'…':kt):T('Konu yok','No topic');kn.title=kt||'';
@@ -326,7 +329,7 @@ function brifYaz0(){
   /* gkux3 (O2): sonuç ekranında çipler ekrandaki sonucu anlatır (kurgunun özeti: slayt sayısı, görselli slayt); üretim sürerken istek */
   var oz=yuk||!D.kartVar?null:kurguOzet(),tk=VG&&tekBicim(q);
   /* gkux16 (K1): tek görselde ilk çip biçimi söyler ("Biçim: Tek görsel"), slayt sayısı değil; özetin adı sonucu, çekmece başlığı formdaki seçimi izler */
-  if(VG)brifAd(tk,tekBicim(null));
+  if(VG)brifAd(tk);
   (VG?[tk?[T('Biçim','Format'),T('Tek görsel','Single image')]:[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz,tk):brifEtiket('scene_images')]]
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]).forEach(function(c){
     if(!c[1])return;var li=el('li','st-brif-c');
@@ -334,7 +337,7 @@ function brifYaz0(){
     else{li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]))}
     cl.appendChild(li)});
   var dg=$('#brif-degisti');if(dg)dg.hidden=!(q&&!yuk&&((typeof q.topic==='string'&&konuDeger()&&konuDeger()!==q.topic)||(q.length!=null&&secili('length')&&secili('length')!==String(q.length))||(typeof q.sector==='string'&&secili('sector')&&secili('sector')!==q.sector)||gorselDegisti(q)));
-  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Düzenle’yi açıp tekrar dene.','. Open Edit to try again.'):''}
+  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Konu ve ayarlar’ı açıp tekrar dene.','. Open Topic & settings to try again.'):''}
   var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
     if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
 }
@@ -679,7 +682,10 @@ function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('cl
   if(e==='duzenle'){var hh=HATA[D.hata]||HATA.genel;goster(D.kartVar?'sonuc':'bos',false);alanHata(konu,konuHataEl,hh.b+(hh.m?' '+hh.m:''));formAc(konu,b);konu.select();return}
   if(e==='yenile'){oturumDepo('smc-konu',konu.value);location.reload();return}
   if(D.left!==null&&D.left<=0&&!D.hakBilinmez){hakYok();return}
-  if(e==='istemci')D.deneme++;else{D.deneme=0;D.rid=null;if(D.sonGovde)D.sonGovde.rid=D.rid=uuid()}
+  /* kvux2 DG-A1: sunucu hatasından sonra "Tekrar dene" son gövdeyi aynı istek kimliğiyle gönderir. Faturalı başarısız denemeden sonra
+     sunucu aynı kimliğe tek ücretsiz tekrar açar; kimlik zaten kullanıldıysa sunucu normal ücrete kendisi düşer.
+     Yeni kimlik yalnız başarıdan sonra (yukle başarı dalı sıfırlar, istekKur yenisini üretir). Düğme etiketi ve #hata-hak metni aynen. */
+  if(e==='istemci')D.deneme++;else D.deneme=0;
   yukle(D.sonGovde);
 })}
 
@@ -1504,7 +1510,7 @@ window.Studyo={
   stokKullan:function(id){return post('/gen/stock/use',id?{id:id}:{},10000).then(function(r){if(r&&r.stock_trial){stokDenemeAl(r.stock_trial);if(r.stock_trial.used>=r.stock_trial.limit)D.stock=false}return r},function(e){if(e&&e.stock_trial)stokDenemeAl(e.stock_trial);if(e&&e.trial_used)D.stock=false;throw e})},
   /* AI Video F5: tek Turnstile yükleyicisi paylaşılır (aivideo.js #turnstile kutusunu kendisi kurar) */
   ts:{al:tsAl,sifirla:tsSifirla},
-  hakYaz:hakYaz,brif:brifYaz,brifYaz:brifYaz,formAc:function(){formAc(konu)},planlaYaz:planlaYaz,kancaDegis:kancaDegis,olay:olay,hata:hataIsle,kopyala:kopyala,toast:toast,durum:durum,dil:dilAl,T:T,goster:goster,
+  hakYaz:hakYaz,brif:brifYaz,brifYaz:brifYaz,uretEtiket:uretEtiket,formAc:function(){formAc(konu)},planlaYaz:planlaYaz,kancaDegis:kancaDegis,olay:olay,hata:hataIsle,kopyala:kopyala,toast:toast,durum:durum,dil:dilAl,T:T,goster:goster,
   D:D,el:el,$:$,$$:$$,depo:depo,oturumDepo:oturumDepo,yenMetin:yenMetin,cp:cp,azHareket:azHareket,
   /* ortak görsel yardımcıları (Görselli/Görselsiz; yukarıdaki blok) */
   gorselSecim:gorselSecim,stokDurum:stokDurum,hakHataMetni:hakHataMetni,hakTekrarDugme:hakTekrarDugme,hakTekrarKoy:hakTekrarKoy,

@@ -186,7 +186,7 @@ test("inceleme #1: kompakt kipte (video/görsel sonuç görünümü) kotaOdak ö
 test("inceleme #1 kaynak: brif 'Yeniden üret' kilitliyken görünür neden (#brif-kota, aria-describedby) ve pencere yakalaması kotaOdak(by)", () => {
   assert.ok(KABUK.includes("var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;"));
   const b = kes(KABUK, "function brifYaz0(");
-  assert.ok(b.includes("var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Düzenle’yi açıp tekrar dene.','. Open Edit to try again.'):''}"));
+  assert.ok(b.includes("var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Konu ve ayarlar’ı açıp tekrar dene.','. Open Topic & settings to try again.'):''}"));
   assert.ok(b.includes("if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')"));
   const f = kes(KABUK, "function formKur(");
   const satir = f.split("\n").find((x) => x.includes("window.addEventListener('click'"));
@@ -393,8 +393,8 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f48", p);
-    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f43", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f49", p);
+    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f44", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }
   assert.deepEqual(say, { kabuk: 20, kurgu: 4 });
