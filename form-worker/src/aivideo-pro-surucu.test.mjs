@@ -665,34 +665,56 @@ test("vpux44 sözleşme: kp1 ölçümünde çalışma anı hatası → /pro/imza
   assert.ok(llm.istekler[8].body.messages[0].content[1].text.includes(YENI), "Opus yeni kodu görür");
   const adimlar = tip("adim").map(a => a.adim);
   const i = adimlar.indexOf("onar");
-  assert.ok(i > 0 && adimlar[i - 1] === "imza" && adimlar[i + 1] === "temas", adimlar.join(","));
+  assert.ok(i > 0 && adimlar[i - 1] === "imza" && adimlar[i + 1] === "yeniciz", adimlar.join(","));
   assert.equal(tip("adim")[i].metin, "Sorunlu sahneler yeniden yazılıyor");
+  assert.equal(tip("adim")[i + 1].metin, "Yeni sahneler çiziliyor", "inceleme 4: yeniden çizim ayrı adım (liste geri gitmez)");
+  assert.equal(adimlar.filter(a => a === "temas").length, 1, "temas adımı turda bir kez");
   assert.equal(r.sahneler.find(x => x.id === "cevap_2").kod, YENI);
   const imzalar = w.kayit.filter(k => k.yol.endsWith("/imza"));
   assert.equal(imzalar.length, 2);
   assert.equal(isOku(db, r.is_id).durum, "bitti");
 });
 
-test("vpux44 sürücü: imza gövdesi onar: 1 + akis: true; eski sunucu (alanı yok sayar, imza döner) ile akış eskisi; yeniden_ciz yalnız iki kez izlenir (üçüncü istekte onar yok)", async () => {
+test("vpux44 sürücü: imza gövdesi onar: 1 + akis: true; yeniden çizimden sonra onar: 2; eski sunucu (alanı yok sayar, imza döner) ile akış eskisi; yeniden_ciz en çok iki kez izlenir (üçüncü istekte onar yok)", async () => {
   const { st, f } = sunucu();
   const { s } = kur({ f });
   await s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   const im = st.istekler.filter(i => i.yol === S.YOL.imza);
   assert.ok(im.every(i => i.govde.onar === 1 && i.govde.akis === true));
   assert.deepEqual(Object.keys(im[0].govde.kurallar), ["kare", "cizilemeyen", "red", "boyut", "sahne"]);
-  // savunma: sunucu hep yeniden_ciz derse en çok 2 yeniden çizim, sonra onar alanı gitmez → imza
-  let n = 0;
+  // savunma: sunucu hep yeniden_ciz derse (yeni sunucu onar: 2'de demez) en çok 2 yeniden çizim (toplam 3), sonra onar alanı gitmez → imza
+  const onarlar = [];
   const b = sunucu({ puanlar: [9], ozel: (yol, govde) => {
     if (yol !== S.YOL.imza) return null;
-    if (govde.onar === 1) { n++; return js({ ok: true, yeniden_ciz: true, onarilan: ["kapak"], sahneler: [{ id: "kapak", kod: "sahne(function (c, t, y) { /* yeni */ });", yedek: false }] }); }
+    onarlar.push(govde.onar);
+    if (govde.onar) return js({ ok: true, yeniden_ciz: true, onarilan: ["kapak"], sahneler: [{ id: "kapak", kod: "sahne(function (c, t, y) { /* yeni */ });", yedek: false }] });
     return js({ ok: true, imza: "e".repeat(64) });
   } });
   const k = kur({ f: b.f });
   const r = await k.s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
-  assert.equal(n, 2);
+  assert.deepEqual(onarlar, [1, 2, undefined]);
   assert.equal(k.Pro.cagri.length, 3);
   assert.match(k.Pro.cagri[1].sahneler[0].kod, /yeni/);
+  assert.deepEqual(k.tip("adim").map(a => a.adim).filter(a => a === "temas" || a === "yeniciz"), ["temas", "yeniciz", "yeniciz"]);
   assert.equal(r.durum, "bitti");
+});
+
+test("vpux44 inceleme 3: kapı başka istekte sürerken /pro/imza 409 suruyor → bekle + /is (hâlâ bu tur) → aynı çizimle yeniden sorulur; yeniden çizim yok, eski çizime imza istenmez", async () => {
+  let kapiSuruyor = 1;
+  const { st, f } = sunucu({ puanlar: [9], ozel: (yol) => (yol === S.YOL.imza && kapiSuruyor-- > 0 ? js({ ok: false, error: "suruyor", adim: "kapi" }, 409) : null) });
+  const { s, tip, uykular, Pro } = kur({ f });
+  const r = await s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.ok(uykular.includes(25000));
+  assert.equal(Pro.cagri.length, 1, "temas sayfası bir kez çizilir");
+  const im = st.istekler.filter(i => i.yol === S.YOL.imza);
+  assert.equal(im.length, 2);
+  assert.deepEqual([im[0].govde.onar, im[1].govde.onar, im[1].govde.sha256], [1, 1, im[0].govde.sha256], "aynı çizim, kapının sonucunu görmemiş (onar 1)");
+  const i1 = st.istekler.indexOf(im[0]), i2 = st.istekler.indexOf(im[1]);
+  assert.ok(st.istekler.slice(i1 + 1, i2).some(x => x.yol === S.YOL.is), "bekleme ile imza arasında /is");
+  const ad = tip("adim").map(a => a.adim);
+  assert.equal(ad[ad.indexOf("bekle") + 1], "imza", "bekleme sonrası imza adımına döner");
 });
 
 test("sözleşme: üye (Pro kapalı) → yonet 404 → not_found; tavan_video → taslak sonucu", async () => {

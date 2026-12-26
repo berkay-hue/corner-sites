@@ -58,12 +58,22 @@ export function b64(u8, yerelKullan = true) {
   return btoa(s);
 }
 
-const sahneKodlari = async (c, isId, proje) => {
-  const { results = [] } = await c.db.prepare("SELECT sahne, kod, yedek FROM aivideo_pro_sahne WHERE is_id = ?").bind(isId).all();
+// deneme: true → her sahnede deneme sayacı da (yalnız eleştirmen istemi için; yanıt gövdeleri eski alanlarla)
+const sahneKodlari = async (c, isId, proje, deneme = false) => {
+  const { results = [] } = await c.db.prepare("SELECT sahne, kod, yedek, deneme FROM aivideo_pro_sahne WHERE is_id = ?").bind(isId).all();
   const m = new Map(results.map(r => [r.sahne, r]));
   return (Array.isArray(proje?.sahneler) ? proje.sahneler : []).filter(s => s && typeof s.id === "string")
-    .map(s => ({ id: s.id, kod: m.get(s.id)?.kod ?? null, yedek: Number(m.get(s.id)?.yedek) === 1 }));
+    .map(s => ({ id: s.id, kod: m.get(s.id)?.kod ?? null, yedek: Number(m.get(s.id)?.yedek) === 1, ...(deneme && { deneme: Number(m.get(s.id)?.deneme) || 0 }) }));
 };
+// vpux44 inceleme 1: kapı destekli koşunun imzası kurallar satırına onar: 1 işareti koyar (eleştirmenin "yeniden" isteği ancak o koşuda
+// uygulanır). Eleştirmene giden ölçüm işaretsiz; yalnız işaretten oluşan satır (istemci ölçüm göndermedi) ölçüm yok sayılır.
+const ONAR_ISARET = "onar";
+export function kuralAyir(k) {
+  if (!nesne(k)) return { kurallar: null, onar: false };
+  if (!Object.hasOwn(k, ONAR_ISARET)) return { kurallar: k, onar: false };
+  const { [ONAR_ISARET]: o, ...r } = k;
+  return { kurallar: Object.keys(r).length ? r : null, onar: o === 1 };
+}
 // vpux310: işin kullanıcı istemi (girdi.istem) ve revize notu (girdi.revize.not); saklama sildiyse ya da girdi bozuksa null
 export const girdiMetin = is => {
   let g = null;
@@ -83,7 +93,8 @@ export async function proImzaRoute(c) {
   const { a, pro } = on, { body, origin } = c;
   if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
   const { tur_no: tur, sha256: sha, kurallar } = body;
-  if (body.onar !== undefined && body.onar !== 1) return fail("bad_input", 400, origin, { field: "onar" });
+  // onar: 1 = kapı açılabilir; 2 = kapının yeniden yazdığı sahneler çizildi (kapı yeniden açılmaz, imza)
+  if (body.onar !== undefined && body.onar !== 1 && body.onar !== 2) return fail("bad_input", 400, origin, { field: "onar" });
   if (!Number.isInteger(tur) || tur < 1 || tur > PRO_TUR_UST) return fail("bad_input", 400, origin, { field: "tur_no" });
   if (typeof sha !== "string" || !HEX64.test(sha)) return fail("bad_input", 400, origin, { field: "sha256" });
   let kural = null;
@@ -99,15 +110,18 @@ export async function proImzaRoute(c) {
   // vpux22: 30 günlük saklama projeyi boşalttıysa (generate.js PRO_SAKLAMA) imza verilmez, istemcinin kuralları yazılmaz
   if (!projeOku(is)) return fail("sahne_yok", 404, origin);
   if (tur !== Number(is.tur_no) + 1 || tur > turMax(pro)) return fail("tur_sira", 409, origin, { tur_no: Number(is.tur_no), tur_max: turMax(pro) });
-  if (kural !== null) {
+  const onar = body.onar === 1 || body.onar === 2;
+  if (kural !== null || onar) {
+    // onar varsa satır işaretli (kuralAyir); istemcinin kendi 'onar' anahtarı işaretle ezilir
+    const kayit = onar ? JSON.stringify({ ...(kural !== null ? kurallar : {}), [ONAR_ISARET]: 1 }) : kural;
     await c.db.prepare("INSERT OR REPLACE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, ?, 'kurallar', ?, 0, ?)")
-      .bind(is.is_id, tur, kural, Date.now()).run();
+      .bind(is.is_id, tur, kayit, Date.now()).run();
   }
   const imzaGovde = async () => ({ ok: true, is_id: is.is_id, tur_no: tur, imza: await imzala(c.env, is.is_id, tur, sha) });
-  if (body.onar !== 1) return json(await imzaGovde(), 200, origin);
+  if (!onar) return json(await imzaGovde(), 200, origin);
   // vpux44: kalite kapısı (Opus'tan önce Sonnet yeniden yazımı); kapı yoksa ya da hiçbir sahne değişmediyse imza (yanıt eskisiyle aynı alanlar)
   const calis = async ilerle => {
-    const k = await kapiIsle(c, a, pro, is, tur, kural !== null ? kurallar : null, ilerle);
+    const k = await kapiIsle(c, a, pro, is, tur, kural !== null ? kurallar : null, ilerle, body.onar);
     if (k?.hata) return { durum: k.hata[1], govde: { ok: false, error: k.hata[0], charged: false, ...(k.hata[2] || {}) } };
     if (k?.degisen.length) {
       return { durum: 200, govde: { ok: true, is_id: is.is_id, tur_no: tur, yeniden_ciz: true, onarilan: k.degisen,
@@ -171,10 +185,11 @@ export async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   const proje = projeOku(is);
   // vpux22: 30 günlük saklama projeyi boşalttıysa (generate.js PRO_SAKLAMA) eleştiri çağrısı yapılmaz (kesin hata, istemci döngüye girmez)
   if (!proje) return { durum: 404, govde: { ok: false, error: "sahne_yok", charged: false } };
-  const sahneler = await sahneKodlari(c, isId, proje);
-  const kurallar = await adimOku(c, isId, tur, "kurallar");
+  const sahneler = await sahneKodlari(c, isId, proje, true);
+  const { kurallar, onar } = kuralAyir(await adimOku(c, isId, tur, "kurallar"));
   // vpux310 (avpe4, D5): eleştirmen işin istemini ve revize notunu da görür (içerik puanı yalnız ölçüm; kapı görsel puanda)
-  const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm, ...girdiMetin(is) });
+  // vpux44 inceleme 1: "yeniden" yalnız kapı destekli koşuda ve son tur değilken; hakkı biten sahne istemde işaretli
+  const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm, ...girdiMetin(is), yenidenAcik: onar && tur < tm });
   const { model, effort } = elestiriModel(pro);
   const r = await llmAdim(c, a, pro, is, tur, "elestiri", { istem, schema: ELESTIRI_SEMA, maxTokens: ELESTIRI_MAX_TOKENS, model, effort,
     ozellik: "avpro_elestiri", durum: "tur", ilerle });

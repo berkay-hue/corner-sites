@@ -10,6 +10,7 @@ import { ONB_1SA } from "./aivideo-sahne-istem.js";
 import { PRO_DOC } from "./aivideo-pro-kutuphane-doc.js";
 import { YAMA_BOY, YAMA_MAX } from "./aivideo-pro-yama.js";
 import { projeVeri, istemTemizle } from "./aivideo-pro-istem.js";
+import { SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 
 // avpe5 (vpux41): içerik puanına "istek" (kullanıcının istediği biçim ve vaat karşılandı mı; ör. "X'in bir günü" → saat akışı ve aynı kişi) eklendi,
 // YALNIZ ÖLÇÜM (kapı görsel puanda; kapıya bağlamak Berkay kararı). NEYE BAKARSIN'a görsel anlatım (aynı yerleşim tekrarı, ikon + metin kartı kalıbı,
@@ -50,9 +51,9 @@ YAMA KURALLARI (sunucu denetler; uymayan yama atılır):
 4. Ekrandaki yazı yalnız y.veri'den gelir; yamayla yeni metin, marka ya da sayı ekleme.
 5. Kodu yeniden yazma; yalnız sorunlu satırı değiştir.
 
-YENİDEN YAZIM ("yeniden"): yamayla düzeltilemeyecek bir sahne varsa (kurgu baştan yanlış, kare boş ya da bozuk, sahne çizilemiyor, görsel anlatım hiç yok) o sahnenin id'sini "yeniden"e yaz; turda en çok ${YENIDEN_MAX} sahne. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar: notlarda o sahne için neyin değişmesi gerektiğini somut söyle ve o sahneye yama yazma. Yamayla düzelen sorun için "yeniden" kullanma; gerek yoksa boş liste. Son turda "yeniden" boş olur (sonrası yok). "bitti" true ise "yeniden" boştur.
+YENİDEN YAZIM ("yeniden"): yamayla düzeltilemeyecek bir sahne varsa (kurgu baştan yanlış, kare boş ya da bozuk, sahne çizilemiyor, görsel anlatım hiç yok) o sahnenin id'sini "yeniden"e yaz; turda en çok ${YENIDEN_MAX} sahne. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar: notlarda sahnenin id'sini anarak o sahne için neyin değişmesi gerektiğini somut söyle. Yeniden yazım her zaman yapılamayabilir: o sahnede tek satırla kesin düzelen bir sorun (taşan metin gibi) varsa onu yine yamala. Yamayla düzelen sorun için "yeniden" kullanma; gerek yoksa boş liste. <kodlar>'da yeniden="0" işaretli sahne baştan yazılamaz (hakkı bitti): onu "yeniden"e yazma, yamayla düzelt. Son turda "yeniden" boş olur (sonrası yok). "bitti" true ise "yeniden" boştur.
 
-NEYE BAKARSIN (önem sırasıyla): okunurluk (metin kesilmesi, taşma, güvenli alan dışı, düşük kontrast, çok küçük yazı), boş ya da bozuk kare, öğelerin üst üste binmesi, karakter/balon yerleşimi, sahneler arası tutarlılık (palet, karakterler), hareket ritmi, kurgunun projeye sadakati, konu biçiminde görsel anlatım (ardışık sahnelerde aynı yerleşimin tekrarı, ikon + metin kartı kalıbı, kavramsız süs: yüzen daire ya da ızgara, elle kaba nesne ya da insan çizimi; bunları yamayla y.ikon ya da y.pro.karakter'e geçir; elle çizilmiş saati y.pro.saat'e, elle çizilmiş masa, ekran, oda, pencere ya da şehri y.pro.ortam'a geçir; ölçüleri y.w'ye göreli tut; an sahnelerinde zaman akıyor mu: saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli, zemin paleti aynı kalmalı). Kural sonuçlarında ihlal varsa önce onları düzelt. Kurallarda "sahne" listesi kp1'in sahne başı ölçümüdür (her kare için en kötü değer): ms = sığmayıp gizlenen metin, ka = güvenli alan dışında kırpılan alan (px²), iy = bilinmeyen ikon adı (ad listesi), at = atlanan öğe, bos = boş kare, n = çizilemedi (calisma = çalışma hatası, derleme, yasak, zaman).
+NEYE BAKARSIN (önem sırasıyla): okunurluk (metin kesilmesi, taşma, güvenli alan dışı, düşük kontrast, çok küçük yazı), boş ya da bozuk kare, öğelerin üst üste binmesi, karakter/balon yerleşimi, sahneler arası tutarlılık (palet, karakterler), hareket ritmi, kurgunun projeye sadakati, konu biçiminde görsel anlatım (ardışık sahnelerde aynı yerleşimin tekrarı, ikon + metin kartı kalıbı, kavramsız süs: yüzen daire ya da ızgara, elle kaba nesne ya da insan çizimi; bunları yamayla y.ikon ya da y.pro.karakter'e geçir; elle çizilmiş saati y.pro.saat'e, elle çizilmiş masa, ekran, oda, pencere ya da şehri y.pro.ortam'a geçir; ölçüleri y.w'ye göreli tut; an sahnelerinde zaman akıyor mu: saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli, zemin paleti aynı kalmalı). Kural sonuçlarında ihlal varsa önce onları düzelt. Kurallarda "sahne" listesi kp1'in sahne başı ölçümüdür (her kare için en kötü değer): ms = sığmayıp gizlenen metin, ka = güvenli alan dışında kırpılan alan (px², 360x640 karede), iy = bilinmeyen ikon adı (ad listesi), at = atlanan öğe, bos = boş kare, n = çizilemedi (calisma = çalışma hatası, derleme, yasak, zaman).
 
 PUAN: 10 yayına hazır; 8 küçük kusur; 6 belirgin kusur; 4 ve altı bozuk. "bitti" true yalnız düzeltilecek bir şey kalmadıysa (o zaman yamalar boş). Puan dürüst olsun; kalite kapısı puana göre sunucuda işler.
 
@@ -63,12 +64,15 @@ ${PRO_DOC}`;
 
 const SISTEM = Object.freeze([Object.freeze({ type: "text", text: ELESTIRI_SISTEM, cache_control: ONB_1SA })]);
 
-// png64: base64 dizgisi (yalnız iletilir). sahneler: [{ id, kod|null, yedek }]. kurallar: istemcinin ölçümü (nesne ya da null).
+// png64: base64 dizgisi (yalnız iletilir). sahneler: [{ id, kod|null, yedek, deneme? }]. kurallar: istemcinin ölçümü (nesne ya da null).
 // istem (vpux310): işin kullanıcı istemi (girdi.istem); not: revize işinin kullanıcı notu (girdi.revize.not). Yoksa ya da boşsa etiket gitmez.
-export function elestiriIstem({ proje, sahneler, kurallar, png64, tur, turMax, istem = null, not = null }) {
+// yenidenAcik (vpux44 inceleme 1): bu koşu kapı destekli (imza onar işaretli) ve son tur değil. Açıkken deneme hakkı biten (deneme ≥
+// SAHNE_DENEME_MAX) ve kütüphane yedeğindeki sahne yeniden="0" ile işaretlenir; kapalıyken kod bloğu bayt bayt eskisi ve tur satırı "yeniden"i kapatır.
+export function elestiriIstem({ proje, sahneler, kurallar, png64, tur, turMax, istem = null, not = null, yenidenAcik = false }) {
+  const hakYok = s => yenidenAcik && (s.yedek || !s.kod || (Number(s.deneme) || 0) >= SAHNE_DENEME_MAX) ? ' yeniden="0"' : "";
   const kodlar = (Array.isArray(sahneler) ? sahneler : []).map(s => s.kod
-    ? `<sahne id="${s.id}">\n${s.kod}\n</sahne>`
-    : `<sahne id="${s.id}" yedek="1">(kütüphane hazır sahnesi; yamalanamaz)</sahne>`).join("\n");
+    ? `<sahne id="${s.id}"${hakYok(s)}>\n${s.kod}\n</sahne>`
+    : `<sahne id="${s.id}" yedek="1"${hakYok(s)}>(kütüphane hazır sahnesi; yamalanamaz)</sahne>`).join("\n");
   // Önbellek sırası (avpe3/avpe4): sabit/büyük veri önce ve cache_control'lü — proje turlar boyunca aynı, kodlar tur içi tekrarlarda aynı;
   // görsel ve küçük, her tur değişen metin (tur satırı, tarayıcı ölçümü, son talimat) en sonda. Toplam 3 kesme noktası (sistem dahil).
   // avpe4: istem ve revize notu turlar boyunca aynı → önbellekli veri bloğunda, projeden sonra; istemTemizle < > & dönüştürür
@@ -78,7 +82,7 @@ export function elestiriIstem({ proje, sahneler, kurallar, png64, tur, turMax, i
     ...(ist ? ["<kullanici_istemi>", ist, "</kullanici_istemi>"] : []), ...(nt ? ["<kullanici_notu>", nt, "</kullanici_notu>"] : [])].join("\n");
   const kod = ["<kodlar>", kodlar, "</kodlar>"].join("\n");
   const metin = [
-    `Tur ${tur} / ${turMax}.${tur >= turMax ? " Son tur: yalnız kesin düzeltmeler." : ""}`,
+    `Tur ${tur} / ${turMax}.${tur >= turMax ? " Son tur: yalnız kesin düzeltmeler." : ""}${!yenidenAcik && tur < turMax ? ' Bu koşuda "yeniden" kullanılamaz: boş liste yaz, sorunları yamayla düzelt.' : ""}`,
     // istemci verisi: < > & kaçışlı (projeVeri) — dizgi değeri </kurallar> ile etiketi kapatıp talimat ekleyemez
     "<kurallar>", kurallar ? projeVeri(kurallar) : "(ölçüm gönderilmedi)", "</kurallar>",
     "Şimdi temas sayfasını değerlendir ve JSON'u yaz.",

@@ -82,7 +82,10 @@
    önceki turun eleştirmen "yeniden" listesi için sahneyi Opus'tan önce Sonnet'e baştan yazdırırsa imza yerine { yeniden_ciz, sahneler } döner;
    sürücü aynı turu yeni kodla bir kez daha çizer ve imzayı yeniden ister (sunucu kapıyı turda bir kez açar; ikinci istek imzayı verir). Kapı
    sürerken NDJSON bekle satırı onarim: 1 taşır → 'onar' adımı ("Sorunlu sahneler yeniden yazılıyor"). Eski sunucu onar alanını yok sayar
-   (imza döner, akış eskisi). */
+   (imza döner, akış eskisi).
+   vpux44 inceleme (?v=p48): yeniden çizim ayrı 'yeniciz' adımı ("Yeni sahneler çiziliyor"; arayüzde İnceleme aşaması, liste geri gitmez) ve imza
+   onar: 2 ile istenir (kapı yeniden açılmaz); kapı başka istekte sürüyorsa 409 suruyor → bekle + /pro/is, aynı çizimle yeniden sorulur.
+   'onar' cümlesi kaynaktan bağımsız (eleştirmen isteği de olabilir): "Bazı sahneler baştan yazılıyor; eleştirmen yeni hâllerine bakacak." */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -513,10 +516,12 @@
   const ADIM = {
     tr: { yonet: 'Yönetmen planı yazıyor', sahne: 'Sahneler hazırlanıyor', temas: 'Sahneler çiziliyor', imza: 'Kareler kontrol ediliyor',
       elestiri: 'Eleştirmen inceliyor', son: 'Son video hazırlanıyor', bitti: 'Hazır', devam: 'Kaldığın yerden sürüyor',
-      bekle: 'Önceki adım bitiyor, bekleniyor', onarim: 'Plan biçimin kurallarına göre düzeltiliyor', onar: 'Sorunlu sahneler yeniden yazılıyor' },
+      bekle: 'Önceki adım bitiyor, bekleniyor', onarim: 'Plan biçimin kurallarına göre düzeltiliyor', onar: 'Sorunlu sahneler yeniden yazılıyor',
+      yeniciz: 'Yeni sahneler çiziliyor' },
     en: { yonet: 'Director is writing the plan', sahne: 'Preparing the scenes', temas: 'Drawing the scenes', imza: 'Checking the frames',
       elestiri: 'Critic is reviewing', son: 'Preparing the final video', bitti: 'Ready', devam: 'Resuming where you left off',
-      bekle: 'Waiting for the previous step to finish', onarim: 'Fixing the plan to fit the format’s rules', onar: 'Rewriting the scenes that had problems' },
+      bekle: 'Waiting for the previous step to finish', onarim: 'Fixing the plan to fit the format’s rules', onar: 'Rewriting the scenes that had problems',
+      yeniciz: 'Drawing the new scenes' },
   };
   const MESAJ = {
     tr: {
@@ -528,7 +533,8 @@
       son: ['Son dokunuşlar yapılıyor.'],
       bekle: ['Bu iş başka bir sekmede ya da kopan bağlantıda sürüyordu; o adımın bitmesini bekliyoruz.'],
       onarim: ['İlk plan biçimin kurallarına tam uymadı; yönetmen planı bir kez daha yazıyor.', 'Düzeltilen plan kontrol edilecek; uyarsa sahnelere geçilir.'],
-      onar: ['Bazı sahneler düzgün çizilmedi; eleştirmene gitmeden önce bu sahneler baştan yazılıyor.', 'Yeni sahneler birazdan yeniden çizilecek.'],
+      onar: ['Bazı sahneler baştan yazılıyor; eleştirmen yeni hâllerine bakacak.', 'Yeni sahneler birazdan yeniden çizilecek.'],
+      yeniciz: ['Baştan yazılan sahneler tarayıcında çiziliyor.'],
     },
     en: {
       yonet: ['The director is splitting the story into scenes.', 'Planning the hook, flow and ending.', 'The plan is almost ready; scenes are next.'],
@@ -539,7 +545,8 @@
       son: ['Final touches.'],
       bekle: ['This job was running in another tab or a dropped connection; waiting for that step to finish.'],
       onarim: ['The first plan didn’t fully follow the format’s rules; the director is writing it once more.', 'The fixed plan gets checked next; if it fits, scenes start.'],
-      onar: ['Some scenes didn’t draw well; they’re being rewritten before the critic sees them.', 'The new scenes will be drawn again in a moment.'],
+      onar: ['A few scenes are being rewritten; the critic will review the new versions.', 'The new scenes will be drawn again in a moment.'],
+      yeniciz: ['Your browser is drawing the rewritten scenes.'],
     },
   };
 
@@ -919,10 +926,12 @@
       D.tur = tur_no + 1;
       D.cizilen = null;
       let ts, sha, im;
-      /* vpux44: sunucu kapısı sahne yeniden yazdıysa (yeniden_ciz) aynı tur yeni kodla bir kez daha çizilir; kapı turda bir kez açılır, bu yüzden
-         ikinci istek imzayı verir (savunma: en çok 2 çizim, üçüncüsünde onar alanı gitmez) */
+      /* vpux44: sunucu kapısı sahne yeniden yazdıysa (yeniden_ciz) aynı tur yeni kodla bir kez daha çizilir ('yeniciz' adımı: aşama listesi
+         İnceleme'de kalır, geri gitmez) ve imza onar: 2 ile istenir (= kapının sonucunu çizdim; sunucu kapıyı yeniden açmaz, imzayı verir).
+         Savunma: en çok 2 yeniden çizim (toplam 3); üçüncü istekte onar alanı gitmez. Kapı başka istekte sürüyorsa (kopan akış, öteki sekme)
+         sunucu 409 suruyor döner: beklenir, iş hâlâ bu turdaysa aynı çizimle yeniden sorulur (kapı bittiyse sunucu yeniden_ciz ya da imza verir) */
       for (let cizim = 0; ; cizim++) {
-        adim('temas');
+        adim(cizim ? 'yeniciz' : 'temas');
         try {
           ts = await P.temasSayfasi(kabuk, L.map(s => ({ id: s.id, sure: s.sure, veri: s.veri, kod: s.kod })),
             { host: o.host || undefined, ilerleme: p => olay('ilerleme', { adim: 'temas', oran: p }) });
@@ -931,7 +940,16 @@
         if (!ts || !ts.blob) throw ProHata('temas', 0, null, en);
         sha = await P.sayfaOzet(ts.blob);
         adim('imza');
-        im = await istek(YOL.imza, Object.assign({ is_id, tur_no: D.tur, sha256: sha, kurallar: kuralOlc(ts) }, cizim < 2 ? { onar: 1, akis: true } : {}));
+        const govde = Object.assign({ is_id, tur_no: D.tur, sha256: sha, kurallar: kuralOlc(ts) }, cizim < 2 ? { onar: cizim ? 2 : 1, akis: true } : {});
+        for (;;) {
+          try { im = await istek(YOL.imza, govde); break; } catch (e) {
+            if (e.kod !== 'suruyor') throw e;
+            await suruyorBekle(is_id);
+            const g = await isOku(is_id);
+            if (g.durum !== 'tur' || Number(g.tur_no) !== D.tur - 1) throw ProHata('durum', 409, { is_id }, en);
+            adim('imza');
+          }
+        }
         if (!(im && im.yeniden_ciz === true && Array.isArray(im.sahneler))) break;
         const yeni = new Map(im.sahneler.filter(x => x && typeof x.id === 'string').map(x => [x.id, x])), no = maddeNo(L);
         L = L.map(s => {

@@ -23,6 +23,7 @@
    - vpux44 (?v=p17): temasSayfasi sahne başı kp1 ölçümünü de döndürür (olcum: host 'kare' olayındaki olcum, kare başı en kötü değer; host 'yedek'
      olayının nedeni). Sürücü bunu /pro/imza kurallarına koyar; sunucu çalışma anı hatası ya da ölçüm ihlali olan sahneyi Opus'tan önce Sonnet'e
      yeniden yazdırır (aivideo-pro-kapi.js). Host'ta on() yoksa (eski host, sınama) olcum boş dizi.
+   - vpux44 inceleme (?v=p18): kod aynı, yeniden sürüm (ölçümde ara sürüm çağrılmış olabilir).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {

@@ -392,7 +392,7 @@ export function paletSatiri(kural, tohum, revize) {
 // vpux44 (ar2): yapi (girdi.yapi) "an" düzenliyse (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV) olguların yeri tek satırla söylenir: genel
 // oran an sahnesine sayaç ya da başlık olarak itilmez, sorun ya da kapanış bağlamında durur; an sahnelerinde saat, süre ve rutin olguları. Yapı yoksa
 // ya da madde düzenliyse satır yok (blok bayt bayt eskisi).
-export const ARASTIRMA_AN_SATIRI = "Bu video bir an dizisi (istek_yapisi): genel bir oranı ya da istatistiği (ör. \"çoğu yatırımcı zarar eder\" türü) an sahnesinin başlığına ya da ortasına sayaç olarak koyma; böyle bir olguyu yalnız sorun sahnesinde ya da kapanışta bağlam olarak kullan. An sahnelerinde günün ya da işin akışını taşıyan olguları (saat, süre, rutin) kullan.";
+export const ARASTIRMA_AN_SATIRI = "Bu video bir an dizisi (istek_yapisi): genel bir oranı ya da istatistiği (ör. bir alanda çoğu kişinin başarısız olduğunu ya da kaybettiğini söyleyen genel oran) an sahnesinin başlığına ya da ortasına sayaç olarak koyma; böyle bir olguyu yalnız sorun sahnesinde ya da kapanışta bağlam olarak kullan. An sahnelerinde günün ya da işin akışını taşıyan olguları (saat, süre, rutin) kullan.";
 export function arastirmaSatirlari(olgular, yapi = null) {
   const l = (Array.isArray(olgular) ? olgular : []).filter(o => o && typeof o === "object" && typeof o.metin === "string" && Number.isFinite(o.sayi))
     .slice(0, ARASTIRMA_OLGU_MAX).map(o => ({ metin: o.metin, sayi: o.sayi, birim: typeof o.birim === "string" ? o.birim : "",

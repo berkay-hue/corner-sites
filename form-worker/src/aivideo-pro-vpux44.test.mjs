@@ -104,18 +104,20 @@ test("kapiAday: öncelik çalışma anı hatası > eleştirmen isteği > ölçü
   const ik = K.kapiAday({ sahneler: S(), kurallar: { sahne: [{ s: "kapanis", iy: 2, ad: ["roket", "<script>", "kalkan", "a b"] }] } })[0];
   assert.deepEqual([ik.neden, ik.ikon], [["ikon_yok"], ["roket", "kalkan"]], "ikon adları biçim süzgecinden");
   const ayni = K.kapiAday({ sahneler: S(), kurallar: { sahne: [{ s: "cevap_1", n: "calisma", ms: 1 }] }, yeniden: ["cevap_1"] });
-  assert.deepEqual(ayni.map(a => [a.id, a.kaynak, a.neden.join("+")]), [["cevap_1", "kapi", "calisma+metin_sigmadi"]], "aynı sahne bir kez");
+  assert.deepEqual(ayni.map(a => [a.id, a.kaynak, a.neden.join("+")]), [["cevap_1", "kapi", "elestiri+calisma+metin_sigmadi"]], "aynı sahne bir kez; eleştirmenin notu da gider (inceleme 1)");
 });
 
-test("kapiAday: deneme hakkı biten sahne yok (SAHNE_DENEME_MAX); kütüphane yedeği yalnız eleştirmen isteğiyle; kırpık eşiği, boş kare, istemci reddi yalnız 'boyut'; bilinmeyen/bozuk kayıt yok sayılır", () => {
+test("kapiAday: deneme hakkı biten sahne yok (SAHNE_DENEME_MAX); kütüphane yedeği (gerçekte deneme 3) aday değil; kodsuz sahne ölçümle seçilmez; kırpık eşiği 360x640 karede, boş kare, istemci reddi yalnız 'boyut'; bilinmeyen/bozuk kayıt yok sayılır", () => {
   assert.equal(SAHNE_DENEME_MAX, 3);
   const bitti = S({ cevap_1: { deneme: 3 } });
   assert.deepEqual(K.kapiAday({ sahneler: bitti, kurallar: { sahne: [{ s: "cevap_1", n: "calisma" }] }, yeniden: ["cevap_1"] }), []);
-  const yedek = S({ cevap_2: { kod: null, yedek: true, deneme: 2 } });
-  assert.deepEqual(K.kapiAday({ sahneler: yedek, kurallar: { sahne: [{ s: "cevap_2", n: "calisma" }] } }), [], "kodsuz sahne ölçümle seçilmez");
-  assert.deepEqual(K.kapiAday({ sahneler: yedek, kurallar: null, yeniden: ["cevap_2"] }).map(a => a.id), ["cevap_2"]);
+  // inceleme 6: yedek = 1 yalnız deneme SAHNE_DENEME_MAX'ta yazılır (aivideo-pro-is.js sahneYaz) → kapı yedeğe ulaşmaz (eleştirmen istemi yeniden="0")
+  const yedek = S({ cevap_2: { kod: null, yedek: true, deneme: 3 } });
+  assert.deepEqual(K.kapiAday({ sahneler: yedek, kurallar: { sahne: [{ s: "cevap_2", n: "calisma" }] }, yeniden: ["cevap_2"] }), [], "yedekteki sahne aday değil");
+  const kodsuz = S({ cevap_2: { kod: null, deneme: 1 } });
+  assert.deepEqual(K.kapiAday({ sahneler: kodsuz, kurallar: { sahne: [{ s: "cevap_2", n: "calisma" }] } }), [], "kodsuz sahne ölçümle seçilmez");
   const e = K.KIRPIK_ESIK;
-  assert.equal(e, Math.round(1080 * 1920 * 0.05));
+  assert.deepEqual([K.KARE_W, K.KARE_H, e], [360, 640, Math.round(360 * 640 * 0.05)], "inceleme 2: temas karesi ölçeğinde");
   assert.deepEqual(K.kapiAday({ sahneler: S(), kurallar: { sahne: [{ s: "kapak", ka: e - 1 }, { s: "cevap_1", ka: e }] } }).map(a => [a.id, a.neden[0]]), [["cevap_1", "kirpik"]]);
   assert.deepEqual(K.kapiAday({ sahneler: S(), kurallar: { sahne: [{ s: "kapak", bos: 1 }] } })[0].neden, ["bos"]);
   assert.deepEqual(K.kapiAday({ sahneler: S(), kurallar: { red: [{ sahne: "cevap_1", hata: "sinir" }, { sahne: "cevap_2", hata: "boyut" }] } }).map(a => [a.id, a.neden[0]]), [["cevap_2", "boyut"]]);
@@ -129,6 +131,12 @@ test("kapiNeden + sahneIstem duzelt: sabit cümleler, eleştirmen notu tırnakl�
   const t = K.kapiNeden(a, 'Kare 3 <b>boş</b> "x"');
   assert.match(t, /^kalite eleştirmeni bu sahneyi yamayla düzeltilemez bulup baştan yazılmasını istedi; eleştirmenin notu: "Kare 3  b boş \/b   x "; kod çizerken çalışma hatası verdi/);
   assert.match(t, /bilinmeyen ikon adı kullanıldı, yerine leke çizildi \(roket\)$/);
+  // inceleme 9: not sahne yazarına yalnız o sahneyi anan cümlelerle gider; hiçbiri anmıyorsa bütün not
+  const n = "Kapak iyi. cevap_3 boş kaldı; ortaya sayaç koy. cevap_30 ayrı sahne!\nkapanis cevap_3'e benzesin";
+  assert.equal(K.notSuz(n, "cevap_3"), "cevap_3 boş kaldı; ortaya sayaç koy. kapanis cevap_3'e benzesin");
+  assert.equal(K.notSuz("Genel olarak tempo düşük.", "cevap_3"), "Genel olarak tempo düşük.");
+  assert.equal(K.notSuz("", "cevap_3"), "");
+  assert.match(K.kapiNeden({ id: "cevap_3", neden: ["elestiri"], ikon: [] }, n), /^kalite eleştirmeni .* istedi; eleştirmenin notu \(yalnız cevap_3 ile ilgili kısmını uygula\): "cevap_3 boş kaldı; ortaya sayaç koy\. kapanis cevap_3'e benzesin"$/);
   const P = { bicim: "ikili_sec", dil: "tr", sahneler: [{ id: "x", duzen: "kapak", yonerge: "y" }] };
   const eski = sahneIstem(P, "x", {}, "");
   assert.equal(sahneIstem(P, "x", {}, "", null).user, eski.user);
@@ -147,18 +155,38 @@ test("eleştirmen avpe7: şemada zorunlu 'yeniden' (dizgi dizisi); sistem 'YENİ
   assert.equal(E.ELESTIRI_SEMA.required.at(-1), "yeniden");
   assert.match(E.ELESTIRI_SISTEM, /YENİDEN YAZIM \("yeniden"\): yamayla düzeltilemeyecek bir sahne varsa .* turda en çok 2 sahne\. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar/);
   assert.match(E.ELESTIRI_SISTEM, /5\. Kodu yeniden yazma; yalnız sorunlu satırı değiştir\./);
-  assert.match(E.ELESTIRI_SISTEM, /ms = sığmayıp gizlenen metin, ka = güvenli alan dışında kırpılan alan \(px²\), iy = bilinmeyen ikon adı/);
+  assert.match(E.ELESTIRI_SISTEM, /ms = sığmayıp gizlenen metin, ka = güvenli alan dışında kırpılan alan \(px², 360x640 karede\), iy = bilinmeyen ikon adı/);
+  // inceleme 1: yeniden yazım her zaman yapılamayabilir → kesin tek satırlık düzeltme yine yamalanır; hakkı biten sahne işaretli
+  assert.match(E.ELESTIRI_SISTEM, /Yeniden yazım her zaman yapılamayabilir: o sahnede tek satırla kesin düzelen bir sorun \(taşan metin gibi\) varsa onu yine yamala\./);
+  assert.match(E.ELESTIRI_SISTEM, /<kodlar>'da yeniden="0" işaretli sahne baştan yazılamaz \(hakkı bitti\): onu "yeniden"e yazma, yamayla düzelt\./);
+  assert.ok(!E.ELESTIRI_SISTEM.includes("o sahneye yama yazma"));
   assert.deepEqual(E.yenidenTemizle(["a_1", "a_1", "B", "<x>", 5, "c", "d"]), ["a_1", "c"]);
   assert.deepEqual(E.yenidenTemizle(undefined), []);
   assert.deepEqual(E.yenidenTemizle("kapak"), []);
   assert.deepEqual(E.elestiriTemizle({ puan: 7, yeniden: ["kapak", "kapanis", "cevap_1"] }).yeniden, ["kapak", "kapanis"]);
 });
 
+test("eleştirmen istemi (inceleme 1): yenidenAcik iken deneme hakkı biten ve yedekteki sahne yeniden=\"0\"; kapalıyken kod bloğu bayt bayt eskisi ve tur satırı \"yeniden\"i kapatır; son turda satır yok", () => {
+  const proje = { bicim: "ikili_sec", dil: "tr", sahneler: [{ id: "a" }, { id: "b" }, { id: "c" }] };
+  const sahneler = [{ id: "a", kod: KOD, yedek: false, deneme: 1 }, { id: "b", kod: KOD2, yedek: false, deneme: 3 }, { id: "c", kod: null, yedek: true, deneme: 3 }];
+  const o = { proje, sahneler, kurallar: null, png64: "QQ==", tur: 2, turMax: 4 };
+  const acik = E.elestiriIstem({ ...o, yenidenAcik: true }), kapali = E.elestiriIstem(o);
+  const kod = i => i.user[1].text, tur = i => i.user[3].text.split("\n")[0];
+  assert.ok(kod(acik).includes('<sahne id="a">\n') && kod(acik).includes('<sahne id="b" yeniden="0">\n'));
+  assert.ok(kod(acik).includes('<sahne id="c" yedek="1" yeniden="0">(kütüphane hazır sahnesi; yamalanamaz)</sahne>'));
+  assert.ok(!kod(kapali).includes("yeniden="), "eski koşu: kod bloğu eskisi");
+  assert.ok(kod(kapali).includes('<sahne id="c" yedek="1">(kütüphane'));
+  assert.equal(tur(acik), "Tur 2 / 4.");
+  assert.equal(tur(kapali), 'Tur 2 / 4. Bu koşuda "yeniden" kullanılamaz: boş liste yaz, sorunları yamayla düzelt.');
+  assert.equal(tur(E.elestiriIstem({ ...o, tur: 4 })), "Tur 4 / 4. Son tur: yalnız kesin düzeltmeler.");
+});
+
 // ============================================================ (2) uç: ucuz kapı ============================================================
-test("imza: onar alanı yalnız 1 (başka değer 400); onar yoksa yanıt ve D1 eskisi (kapı yok, LLM yok)", async () => {
+test("imza: onar alanı yalnız 1 ya da 2 (başka değer 400); onar yoksa yanıt ve D1 eskisi (kapı yok, LLM yok)", async () => {
   const db = freshDb(), isId = turIs(db), p = png();
   assert.equal((await imza(db, isId, 1, p, { onar: true })).body.field, "onar");
-  assert.equal((await imza(db, isId, 1, p, { onar: 2 })).body.field, "onar");
+  assert.equal((await imza(db, isId, 1, p, { onar: 3 })).body.field, "onar");
+  assert.equal((await imza(db, isId, 1, p, { onar: "1" })).body.field, "onar");
   const r = await imza(db, isId, 1, p, { kurallar: CALISMA });
   assert.deepEqual(Object.keys(r.body).sort(), ["imza", "is_id", "ok", "tur_no"]);
   assert.equal(adim(db, isId, 1, K.KAPI_ADIM), undefined);
@@ -188,8 +216,16 @@ test("ucuz kapı uçtan uca: çalışma anı hatası → Opus'tan önce Sonnet t
   assert.ok(Number(isOku(db, isId).usd) > 0, "video tavanı sayacına girer");
   assert.equal(isOku(db, isId).tur_no, 0, "tur harcanmaz");
   assert.deepEqual(adim(db, isId, 1, K.KAPI_ADIM), [{ id: "cevap_2", kaynak: "kapi", neden: ["calisma"], ok: true }]);
-  // tarayıcı yeniden çizdi: aynı tur, yeni ölçüm hâlâ hata gösterse de kapı turda bir kez → imza, LLM yok
-  const r2 = await imza(db, isId, 1, p2, { onar: 1, kurallar: CALISMA }, { f: HATA_YOK });
+  // inceleme 1: imza satırı kapı destekli koşu işaretini taşır (eleştirmene giden ölçüm işaretsiz)
+  const { kuralAyir } = await import("./aivideo-pro-sayfa.js");
+  assert.deepEqual(kuralAyir(adim(db, isId, 1, "kurallar")), { kurallar: CALISMA, onar: true });
+  // inceleme 3: kapının sonucunu görmemiş çizim (onar 1: kopan akış, öteki sekme) LLM'siz yeniden_ciz alır, eski çizime imza yok
+  const rt = await imza(db, isId, 1, p1, { onar: 1, kurallar: CALISMA }, { f: HATA_YOK });
+  assert.deepEqual([rt.body.yeniden_ciz, rt.body.onarilan, rt.body.imza], [true, ["cevap_2"], undefined]);
+  assert.equal(rt.body.sahneler.find(x => x.id === "cevap_2").kod, KOD2);
+  assert.equal(sahneSatir(db, isId, "cevap_2").deneme, 2, "deneme yeniden harcanmaz");
+  // tarayıcı yeniden çizdi (onar 2): yeni ölçüm hâlâ hata gösterse de kapı turda bir kez → imza, LLM yok
+  const r2 = await imza(db, isId, 1, p2, { onar: 2, kurallar: CALISMA }, { f: HATA_YOK });
   assert.match(r2.body.imza, /^[0-9a-f]{64}$/);
   const e = sahteFetch(elestiri({ puan: 9, bitti: true }));
   const r3 = await callHam(db, p2, { is: isId, tur: "1", imza: r2.body.imza }, { f: e.f });
@@ -257,11 +293,11 @@ test("eleştirmen 'yeniden' uçtan uca: tur 1 puan 5 + yeniden [cevap_3] → tur
   const s = sahteFetch(sahneAkis(KOD3));
   const i2 = await imza(db, isId, 2, p2, { onar: 1 }, { f: s.f });
   assert.deepEqual([i2.body.yeniden_ciz, i2.body.onarilan], [true, ["cevap_3"]]);
-  assert.ok(JSON.stringify(s.istekler[0].body.messages[0].content).includes("kalite eleştirmeni bu sahneyi yamayla düzeltilemez bulup baştan yazılmasını istedi; eleştirmenin notu: \\\"cevap_3 sahnesi boş"));
+  assert.ok(JSON.stringify(s.istekler[0].body.messages[0].content).includes("kalite eleştirmeni bu sahneyi yamayla düzeltilemez bulup baştan yazılmasını istedi; eleştirmenin notu (yalnız cevap_3 ile ilgili kısmını uygula): \\\"cevap_3 sahnesi boş"));
   assert.deepEqual(sahneSatir(db, isId, "cevap_3"), { kod: KOD3, deneme: 2, yedek: 0 });
   assert.equal(kullanim(db, K.YENIDEN_OZELLIK).length, 1);
   assert.equal(kullanim(db, K.KAPI_OZELLIK).length, 0, "eleştirmen isteği ayrı özellikte");
-  const i3 = await imza(db, isId, 2, p3, { onar: 1 }, { f: HATA_YOK });
+  const i3 = await imza(db, isId, 2, p3, { onar: 2 }, { f: HATA_YOK });
   const e2 = sahteFetch(elestiri({ puan: 8, bitti: true }));
   const t2 = await callHam(db, p3, { is: isId, tur: "2", imza: i3.body.imza }, { f: e2.f });
   assert.deepEqual([t2.body.durum, t2.body.teslim_puan], ["bitti", 8], "tur puanı arttı, eşik geçti");
@@ -270,21 +306,47 @@ test("eleştirmen 'yeniden' uçtan uca: tur 1 puan 5 + yeniden [cevap_3] → tur
   assert.equal(adim(db, isId, 2, "kod").cevap_3, KOD3);
 });
 
-test("eleştirmen 'yeniden' kütüphane yedeğindeki sahneye: geçen yazım kodu yazar ve yedek bayrağını kaldırır (yanıtta yedek: false); denetimden geçmezse yedek kalır", async () => {
+test("eleştirmen 'yeniden' kütüphane yedeğindeki sahneye (inceleme 6): gerçek durumda (deneme 3) kapı açılmaz, LLM yok, imza; eleştirmen istemi o sahneyi yeniden=\"0\" ile görür. Savunma: yedek bayraklı sahneye kod yazılırsa bayrak kalkar", async () => {
   const db = freshDb(), p = png(4096, 21);
   const a = turIs(db, { tur_no: 1, kodlar: { ...hepsiKod(), cevap_3: null } });
-  db.prepare("UPDATE aivideo_pro_sahne SET deneme = 2 WHERE is_id = ? AND sahne = 'cevap_3'").run(a);
+  db.prepare("UPDATE aivideo_pro_sahne SET deneme = 3, yedek = 1 WHERE is_id = ? AND sahne = 'cevap_3'").run(a);
   db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 1, 'elestiri', ?, 0, 1)").run(a, JSON.stringify({ bitti: false, puan: 5, notlar: "cevap_3 kütüphane sahnesi; konuya özel çiz.", yamalar: [], yeniden: ["cevap_3"] }));
-  const r = await imza(db, a, 2, p, { onar: 1 }, { f: sahteFetch(sahneAkis(KOD3)).f });
-  assert.deepEqual([r.body.yeniden_ciz, r.body.onarilan], [true, ["cevap_3"]]);
-  assert.deepEqual(r.body.sahneler.find(x => x.id === "cevap_3"), { id: "cevap_3", kod: KOD3, yedek: false });
-  assert.deepEqual(sahneSatir(db, a, "cevap_3"), { kod: KOD3, deneme: 3, yedek: 0 });
+  const r = await imza(db, a, 2, p, { onar: 1 }, { f: HATA_YOK });
+  assert.match(r.body.imza ?? "", /^[0-9a-f]{64}$/, JSON.stringify(r.body).slice(0, 200));
+  assert.equal(adim(db, a, 2, K.KAPI_ADIM), undefined, "aday yok: sahiplik satırı yok");
+  assert.deepEqual(sahneSatir(db, a, "cevap_3"), { kod: null, deneme: 3, yedek: 1 });
+  const e = sahteFetch(elestiri({ puan: 9, bitti: true }));
+  await callHam(db, p, { is: a, tur: "2", imza: r.body.imza }, { f: e.f });
+  assert.ok(e.istekler[0].body.messages[0].content[1].text.includes('<sahne id="cevap_3" yedek="1" yeniden="0">'), "eleştirmen hakkı biten sahneyi işaretli görür");
+  // savunma (bugün oluşmayan durum: yedek = 1 iken deneme < 3): geçen yazım kodu yazar ve yedek bayrağını kaldırır
   const b = turIs(db, { tur_no: 1, kodlar: { ...hepsiKod(), cevap_3: null } });
-  db.prepare("UPDATE aivideo_pro_sahne SET deneme = 2 WHERE is_id = ? AND sahne = 'cevap_3'").run(b);
+  db.prepare("UPDATE aivideo_pro_sahne SET deneme = 2, yedek = 1 WHERE is_id = ? AND sahne = 'cevap_3'").run(b);
   db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 1, 'elestiri', ?, 0, 1)").run(b, JSON.stringify({ bitti: false, puan: 5, notlar: "n", yamalar: [], yeniden: ["cevap_3"] }));
-  const r2 = await imza(db, b, 2, p, { onar: 1 }, { f: sahteFetch(sahneAkis("window.top.location='x'")).f });
-  assert.match(r2.body.imza ?? "", /^[0-9a-f]{64}$/, "değişen sahne yok → imza");
-  assert.deepEqual(sahneSatir(db, b, "cevap_3"), { kod: null, deneme: 3, yedek: 1 });
+  const r2 = await imza(db, b, 2, p, { onar: 1 }, { f: sahteFetch(sahneAkis(KOD3)).f });
+  assert.deepEqual(r2.body.sahneler.find(x => x.id === "cevap_3"), { id: "cevap_3", kod: KOD3, yedek: false });
+  assert.deepEqual(sahneSatir(db, b, "cevap_3"), { kod: KOD3, deneme: 3, yedek: 0 });
+});
+
+test("inceleme 3: kapı sürerken ikinci /pro/imza 409 suruyor (eski çizime imza yok); kilit bayatsa imza; kapı sürerken tur eleştirildiyse (tur_no ilerledi) yeni kod yazılmaz", async () => {
+  const db = freshDb(), p = png();
+  const a = turIs(db);
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 1, 'kapi', NULL, 0, ?)").run(a, Date.now());
+  const r = await imza(db, a, 1, p, { onar: 1, kurallar: CALISMA }, { f: HATA_YOK });
+  assert.deepEqual([r.status, r.body.error, r.body.imza], [409, "suruyor", undefined]);
+  const rn = await imza(db, a, 1, p, { onar: 2, akis: true, kurallar: CALISMA }, { f: HATA_YOK, ham: true });
+  const son = JSON.parse(rn.metin.trim().split("\n").at(-1));
+  assert.deepEqual([son.durum, son.error], [409, "suruyor"], "NDJSON'da da");
+  assert.equal(sahneSatir(db, a, "cevap_2").deneme, 1, "LLM yok, deneme aynı");
+  const { PRO_KILIT_MS } = await import("./aivideo-pro.js");
+  db.prepare("UPDATE aivideo_pro_adim SET zaman = ? WHERE is_id = ? AND tur_no = 1 AND adim = 'kapi'").run(Date.now() - PRO_KILIT_MS - 1000, a);
+  assert.match((await imza(db, a, 1, p, { onar: 1, kurallar: CALISMA }, { f: HATA_YOK })).body.imza ?? "", /^[0-9a-f]{64}$/, "sahibi ölmüş kapı → imza");
+  // kapı Sonnet'i beklerken başka istek turu eleştirip ilerletti → yazım atlanır (PNG ile kod ayrışmaz), imza
+  const b = turIs(db), s = sahteFetch(sahneAkis(KOD2));
+  const f = async (u, i) => { db.prepare("UPDATE aivideo_pro_is SET tur_no = 1 WHERE is_id = ?").run(b); return s.f(u, i); };
+  const r2 = await imza(db, b, 1, p, { onar: 1, kurallar: CALISMA }, { f });
+  assert.equal(s.istekler.length, 1);
+  assert.deepEqual(sahneSatir(db, b, "cevap_2"), { kod: KOD, deneme: 1, yedek: 0 });
+  assert.equal(r2.body.yeniden_ciz, undefined, JSON.stringify(r2.body).slice(0, 200));
 });
 
 test("eleştirmen 'yeniden': önceki tur en iyi tura geri döndüyse (yama.geri > 0) liste geçersiz; eski (avpe6) kayıtta alan yok → kapı yok", async () => {

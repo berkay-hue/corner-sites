@@ -192,7 +192,9 @@
    güçlü ya da zayıf olsa da; güçlü oyun işareti bozar); (2) yalnız yapı kodlarında ikinci düğme "Forma dön" (odak istemde, anlatımı istemde
    açık yazma ipucu), başlık "istediğin anlatıma tam uymadı"; (4) POV adı "Karakterin gözünden".
    vpux44 (?v=p74; sürücü p47): sürücünün yeni 'onar' adımı (kalite kapısı sorunlu sahneleri eleştirmenden önce yeniden yazıyor) aşama listesinde
-   "İnceleme" aşamasıdır; izlenebilir sonuçtaki tur satırı bu adımda da tur numarasını günceller. */
+   "İnceleme" aşamasıdır; izlenebilir sonuçtaki tur satırı bu adımda da tur numarasını günceller.
+   vpux44 inceleme (?v=p75; sürücü p48): kapının yeniden yazdığı sahnelerin çizimi ayrı 'yeniciz' adımı ("Yeni sahneler çiziliyor") ve o da
+   "İnceleme" aşamasıdır: liste Çizim'e geri dönmez, İnceleme'nin işareti kalmaz. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -1652,7 +1654,7 @@
 
     /* ---- bekleme: aşama listesi (ol, etkin aşamada aria-current="step"); çubuk yalnız ölçülebilir ilerlemede görünür ---- */
     const ASAMA = ['plan', 'sahne', 'cizim', 'inceleme'];
-    const ASAMA_NO = { yonet: 0, sahne: 1, temas: 2, imza: 3, onar: 3, elestiri: 3, bitti: ASAMA.length };   // vpux44: onar = inceleme
+    const ASAMA_NO = { yonet: 0, sahne: 1, temas: 2, imza: 3, onar: 3, yeniciz: 3, elestiri: 3, bitti: ASAMA.length };   // vpux44: onar ve yeniciz (kapının yeniden çizimi) = inceleme
     /* vpux28: iptal onayı tek yerde: "İptal et" ve "Planı değiştir" aynı soruyu (metin, tehlike tonu aynı) sorar; onayda iş bu koşuysa
        sürücü durur ve sonra() ekranı kurar (form). Kit diyalog kapanırken odağı açılıştaki öğeye geri verir; o öğe artık .sr başlıksa (ya
        da odak düştüyse) bir tur sonra G.odak'a alınır — onayDialog'un kendi denetiminden sonra çalışır. Kit yoksa sormadan (eski davranış). */
@@ -2002,7 +2004,7 @@
     function araSatir(v) {
       const A = G && G.ara;
       if (!A || A.son || A.durdu || !v) return;
-      if (['temas', 'imza', 'onar', 'elestiri'].indexOf(v.adim) >= 0 && Number(v.tur) > 0) A.n = Number(v.tur);
+      if (['temas', 'imza', 'onar', 'yeniciz', 'elestiri'].indexOf(v.adim) >= 0 && Number(v.tur) > 0) A.n = Number(v.tur);
       if (Number(v.tur_max) > 0) A.m = Number(v.tur_max);
       araYaz();
     }
