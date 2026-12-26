@@ -3167,3 +3167,51 @@ test("cron5 boşta yoklaması: yoklama koşulu hazırlık, plan düşüşü ve k
   // bütçe: 1 + 9 + 1 + 6×6 + 2 ≤ 50 (MAX_PER_RUN 6)
   assert.ok(IDLE_D1 + 9 + 1 + 6 * 6 + 2 <= 50);
 });
+
+// ytreauth (26.12): hesap kalıcı yetki hatasıyla düştüyse (oauth.js: status 'error', error 'reauth_required') zamanı gelen iş 24 saat
+// bayatlamayı beklemeden net hatayla düşer (basarisiz / 'reconnect'); zamanı gelmemiş iş beklemede kalır ve yeniden bağlanınca yayınlanır.
+test("ytreauth hazırlık: reauth_required hesabın zamanı gelen işi basarisiz/reconnect (istek yok), gelecekteki iş planlandi kalır; yeniden bağlanınca yayınlanır", async () => {
+  const s = setup();
+  const a = s.user("a@x.co"), b = s.user("b@x.co");
+  const accA = await s.connect(a, "linkedin", "aa");
+  await s.connect(b, "linkedin", "bb");
+  const due = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-5 minutes') WHERE id = ?").run(due);
+  const later = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '+3 hours') WHERE id = ?").run(later);
+  const other = await s.job(b, "linkedin"); // başka (sağlam) hesap etkilenmez
+  s.db.prepare("UPDATE social_accounts SET status = 'error', error = 'reauth_required' WHERE id = ?").run(accA);
+  const f = fakeProvider(() => LI_OK());
+  const r = await s.tick(f);
+  assert.deepEqual([s.row(due).state, s.row(due).last_error], ["basarisiz", "reconnect"]);
+  assert.deepEqual(s.lastEvent(due), { from_state: "planlandi", to_state: "basarisiz", note: "reconnect", actor: null });
+  assert.equal(s.row(later).state, "planlandi");
+  assert.equal(s.row(other).state, "yayinlandi");
+  assert.equal(r.leased, 1);
+  assert.equal(f.calls.length, 1);
+  // Başka bir hata (account_changed, başka kod) bu yolu açmaz: iş eski yolda bekler (24 sa sonra 'stale')
+  const hesap = (status, error) => s.db.prepare("UPDATE social_accounts SET status = ?, error = ? WHERE id = ?").run(status, error, accA);
+  for (const [status, err] of [["error", "account_changed"], ["error", "sync"]]) {
+    hesap("connected", null);
+    const j = await s.job(a, "linkedin");
+    s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-5 minutes') WHERE id = ?").run(j);
+    hesap(status, err);
+    await s.tick(f);
+    assert.equal(s.row(j).state, "planlandi", err);
+    s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(j);
+  }
+  // 24 saati geçmiş iş yine 'stale' (eski not korunur)
+  hesap("connected", null);
+  const old = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-25 hours') WHERE id = ?").run(old);
+  hesap("error", "reauth_required");
+  await s.tick(f);
+  assert.deepEqual([s.row(old).state, s.row(old).last_error], ["basarisiz", "stale"]);
+  // Yeniden bağlama (finishOAuth: status connected, error NULL): gelecekteki iş zamanında yayınlanır, düşen iş yeniden denenebilir
+  s.db.prepare("UPDATE social_accounts SET status = 'connected', error = NULL WHERE id = ?").run(accA);
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-1 minutes') WHERE id = ?").run(later);
+  ok(await s.call("POST", `/publish/jobs/${due}/retry`, { token: a.token }));
+  const r2 = await s.tick(f);
+  assert.equal(s.row(later).state, "yayinlandi");
+  assert.ok(r2.leased >= 1);
+});

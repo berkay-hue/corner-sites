@@ -725,16 +725,22 @@ async function creator(c, url, f) {
 // ---- cron: publishTick ----
 
 // Hazırlık (kiradan önce; tek batch 7 ifade, ardından plan düşüşü batch'i 2 ifade, toplam PREP_D1): süresi geçen kira →
-// kontrol (istek gitmiş olabilir); 24 sa bayat planlandi → basarisiz; hesap başka kimlikle yeniden bağlandıysa planlandi →
+// kontrol (istek gitmiş olabilir); 24 sa bayat planlandi → basarisiz (hesabı yeniden bağlanmalı olan zamanı gelmiş iş de: 'reconnect'); hesap başka kimlikle yeniden bağlandıysa planlandi →
 // onay_bekliyor (onay silinir); 90 gün saklama. Her geçiş önce olayını yazar (aynı koşul, aynı işlem).
 const EXPIRED = "state = 'yayinlaniyor' AND lease_until <= datetime('now')";
 // TikTok'ta publish_id kayıtlı iş (video yüklenmiş olabilir) bayatlayınca basarisiz değil kontrol'e düşer (tt_processing_timeout):
 // yayınlanmış olabilir, kullanıcı TikTok'ta bakar. Ek olarak onaydan beri 2 sa'tir işleniyor (tt_processing) yoklanan iş de.
 const TT_HELD = "platform = 'tiktok' AND container_id IS NOT NULL";
+// ytreauth (26.12): hesap kalıcı yetki hatasıyla düştüyse (oauth.js kaliciYetki: status 'error', error 'reauth_required') zamanı gelen
+// iş 24 saat bayatlamayı beklemeden basarisiz olur, last_error 'reconnect' (runJob'un yenileme reddiyle aynı kod; kuyruk "yeniden bağla"
+// der). Zamanı gelmemiş iş planlandi kalır: o ana kadar yeniden bağlanırsa yayınlanır. TT_HELD hariç (video yüklenmiş olabilir; eski yol).
+const REAUTH_DUE = `NOT (${TT_HELD}) AND COALESCE(next_try_at, run_at) <= datetime('now') AND EXISTS (SELECT 1 FROM social_accounts a
+  WHERE a.id = publish_jobs.account_id AND a.status = 'error' AND a.error = 'reauth_required')`;
 const STALE = `state = 'planlandi' AND (run_at <= datetime('now', '-24 hours') OR (${TT_HELD} AND EXISTS (SELECT 1 FROM publish_events e
-  WHERE e.job_id = publish_jobs.id AND e.note = 'tt_processing' AND e.at >= publish_jobs.approved_at AND e.at <= datetime('now', '-2 hours'))))`;
+  WHERE e.job_id = publish_jobs.id AND e.note = 'tt_processing' AND e.at >= publish_jobs.approved_at AND e.at <= datetime('now', '-2 hours')))
+  OR (${REAUTH_DUE}))`;
 const STALE_TO = `CASE WHEN ${TT_HELD} THEN 'kontrol' ELSE 'basarisiz' END`;
-const STALE_NOTE = `CASE WHEN ${TT_HELD} THEN 'tt_processing_timeout' ELSE 'stale' END`;
+const STALE_NOTE = `CASE WHEN ${TT_HELD} THEN 'tt_processing_timeout' WHEN run_at <= datetime('now', '-24 hours') THEN 'stale' ELSE 'reconnect' END`;
 const CHANGED = `state = 'planlandi' AND NOT (${TT_HELD}) AND id IN (SELECT j.id FROM publish_jobs j JOIN social_accounts a ON a.id = j.account_id
   WHERE j.state = 'planlandi' AND a.status = 'connected' AND a.external_id IS NOT j.account_external_id)`;
 const prepBatch = DB => [

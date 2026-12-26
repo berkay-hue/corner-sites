@@ -22,7 +22,7 @@ const {
   exchangeCode, fetchMetrics, encrypt, decrypt, syncAccount, oauthCallback, finishOAuth, OAuthFail,
   syncDue: syncDueTam, SYNC_MIN, SYNC_D1, pkceChallenge, disconnectOAuth, CHANGE_LIMIT, SYNCED, LISTED, CONNECTABLE, cleanHandle, fetchProfile, refreshToken,
   fetchOlderPosts, OLDER, postAudSkip, fetchPostAudience, MISSING, liPostRef, LI_POSTS, LI_TOTALS: LI_TOTAL_TYPES,
-  LI_ORGS, LI_ORG_POSTS, ttSandbox, istemciEnv,
+  LI_ORGS, LI_ORG_POSTS, ttSandbox, istemciEnv, kaliciYetki, REAUTH,
 } = await import("./oauth.js");
 const { LI_KEYS } = await import("./metrics.js");
 // Faz 13: syncDue dönüşüne harcama alanları (sub, d1) eklendi; sayım testleri eski şekli karşılaştırır, harcama ayrı testte
@@ -2843,13 +2843,15 @@ test("syncDue: linkedin ölçülür (COST 24: kimlik + takipçi + 10 toplam + ş
   assert.equal(f.calls.filter(c => c.url.includes("linkedin.com")).length, 13);
   assert.ok(f.calls.every(c => !c.url.startsWith(LI_TOKEN)));
 
-  // 60 günlük token dolunca yenileme yok: ağa çıkmadan no_refresh, kullanıcı yeniden bağlar
+  // 60 günlük token dolunca yenileme yok: ağa çıkmadan no_refresh, kullanıcı yeniden bağlar. ytreauth: kalıcı yetki hatası,
+  // hesap 'error' / reauth_required olur ve bir daha seçilmez (eskiden 'connected' kalıp 6 saatte bir boşuna denenirdi)
   db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-1 minutes') WHERE platform = 'linkedin'").run();
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL WHERE platform = 'linkedin'").run();
   const g = fakeFetch(liRoutes());
   assert.deepEqual(await syncDue(env, g), { ...ZERO, failed: 1 });
   assert.equal(g.calls.length, 0);
-  assert.deepEqual(li(), { handle: "Ayşe Yılmaz", error: "no_refresh" });
+  assert.deepEqual(li(), { handle: "Ayşe Yılmaz", error: "reauth_required" });
+  assert.equal(db.prepare("SELECT status FROM social_accounts WHERE platform = 'linkedin'").get().status, "error");
   near(due(db, brand.id, "linkedin"), 355);
   assert.equal(count(db, "metric_snapshots"), 2);
 });
@@ -4734,4 +4736,214 @@ test("POST /app/connect izin: yalnız 'yayin'/'dm' dizisi; biçim bozuksa 400 iz
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(!new URL(r.body.url).searchParams.get("scope").includes("manage_messages"));
   assert.equal((await go(["dm"])).status, 200);
+});
+
+// ---- ytreauth (26.12): kalıcı yetki hatası → hesap 'error' / reauth_required, senkron durur, yeniden bağlama düzeltir ----
+
+test("ytreauth kaliciYetki: yalnız belgelenmiş kalıcı yetki hataları; 5xx, 429, ağ, invalid_client ve ölçüm ucunun 401'i geçici", () => {
+  assert.equal(REAUTH, "reauth_required");
+  const kal = [
+    ["youtube", "400:invalid_grant"], ["tiktok", "400:invalid_grant"], ["tiktok", "200:invalid_grant"], // token ucu (Google, TikTok)
+    ["youtube", "no_refresh_token"], ["tiktok", "no_refresh_token"], ["linkedin", "no_refresh"],
+    ["instagram", "400:190"], ["instagram", "401:190"], ["linkedin", "401:http"], ["youtube", "reauth_required"],
+  ];
+  for (const [p, c] of kal) assert.equal(kaliciYetki(p, c), true, `${p} ${c}`);
+  const gec = [
+    ["youtube", "503:503"], ["youtube", "500:http"], ["youtube", "429:429"], ["tiktok", "429:rate_limit_exceeded"], ["youtube", "sync"],
+    ["youtube", "token"], ["youtube", "401:invalid_client"], ["tiktok", "400:invalid_client"], ["youtube", "403:403"],
+    ["youtube", "401:401"], ["tiktok", "401:access_token_invalid"], ["instagram", "400:100"], ["instagram", "500:1"],
+    ["linkedin", "500:http"], ["linkedin", "403:http"], ["linkedin", "429:http"], ["youtube", null], ["youtube", ""], ["instagram", "400:invalid_grant1"],
+  ];
+  for (const [p, c] of gec) assert.equal(kaliciYetki(p, c), false, `${p} ${c}`);
+  // invalid_grant yalnız yenilemede (token ucu) kalıcı; Instagram 190'da 459/464 (Facebook'ta düzeltilecek kontrol noktası) geçici
+  assert.equal(kaliciYetki("youtube", "400:invalid_grant", { yenileme: false }), false);
+  assert.equal(kaliciYetki("instagram", "400:190", { yenileme: false }), true);
+  assert.equal(kaliciYetki("instagram", "400:190", { detail: "/me sub=463 Error validating access token" }), true);
+  for (const sub of ["459", "464"]) assert.equal(kaliciYetki("instagram", "400:190", { detail: `/me sub=${sub} x` }), false, sub);
+});
+
+test("ytreauth syncDue: YouTube refresh invalid_grant → hesap error/reauth_required, saatlik turda bir daha denenmez; yeniden bağlama düzeltir", async t => {
+  const loglar = [];
+  t.mock.method(console, "log", (...a) => loglar.push(a.join(" ")));
+  let net = fakeFetch([]);
+  t.mock.method(globalThis, "fetch", (...a) => net(...a));
+  const { db, env, call, join } = await setup({ ...YT_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "kanal-sahibi@x.co");
+  await seed(db, env, a.id, "youtube", "UC1");
+  db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes')").run(); // bayat: önce yenileme
+  const row = () => ({ ...db.prepare("SELECT status, error, sync_changes FROM social_accounts WHERE user_id = ? AND platform = 'youtube'").get(a.id) });
+  const again = () => db.prepare("UPDATE social_accounts SET next_sync_at = NULL WHERE user_id = ?").run(a.id);
+  const tokenBefore = db.prepare("SELECT access_token FROM oauth_tokens").get().access_token;
+
+  const red = fakeFetch(ytRoutes([["https://oauth2.googleapis.com/token", [400, { error: "invalid_grant", error_description: "Token has been expired or revoked." }]]]));
+  assert.deepEqual(await syncDue(env, red), { ...ZERO, failed: 1 });
+  assert.equal(red.calls.length, 1); // yalnız token ucu
+  assert.deepEqual(row(), { status: "error", error: "reauth_required", sync_changes: 0 });
+  assert.equal(db.prepare("SELECT access_token FROM oauth_tokens").get().access_token, tokenBefore); // token satırına dokunulmaz
+  // Log: platform, kod ve sağlayıcının kodu; e-posta, kullanıcı adı, kanal kimliği, token yok
+  const l = loglar.filter(x => x.startsWith("sync "));
+  assert.deepEqual(l, ["sync youtube reauth_required 400:invalid_grant"]);
+  assert.ok(!loglar.some(x => /kanal-sahibi|UC1|eski|youtube-access|youtube-refresh/.test(x)), loglar.join("\n"));
+
+  // Sonraki saatlik tur (vade gelse bile): status 'connected' değil → seçilmez, sağlayıcıya istek yok
+  again();
+  const idle = fakeFetch(ytRoutes());
+  assert.deepEqual(await syncDue(env, idle), ZERO);
+  assert.equal(idle.calls.length, 0);
+  // syncDueDeyim (cron17b) adayları da boş: saatlik turda YouTube denemesi kalkar
+  const { syncDueDeyim } = await import("./oauth.js");
+  assert.deepEqual((await syncDueDeyim(env).all()).results, []);
+
+  // Panel: hata satırı nedeniyle (ham sağlayıcı kodu dönmez)
+  const yt = (await call("GET", "/app/connections", { token: a.token })).body.connections.find(c => c.platform === "youtube");
+  assert.equal(yt.status, "error");
+  assert.equal(yt.reason, "reauth_required");
+  assert.ok(!JSON.stringify(yt).includes("invalid_grant"));
+  // Eski gönderiler ve gönderi kitlesi HTTP uçları: bağlı değil gibi (409 not_connected), sağlayıcıya gidilmez
+  assert.deepEqual(fail(await call("POST", "/app/posts/older", { token: a.token, body: { platform: "youtube" } })), [409, "not_connected"]);
+
+  // Yeniden bağlama (OAuth geri dönüşü, finishOAuth): connected, error NULL, vade NULL (hemen senkron), sayaç 0.
+  // Token satırına dokunulmadığı için önceden verilmiş yükleme izni yeniden bağlanırken yine istenir (startOAuth verilenKapsam)
+  db.prepare("UPDATE oauth_tokens SET scope = ? WHERE platform = 'youtube'").run("https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.upload");
+  const bas = await call("POST", "/app/connect", { token: a.token, body: { platform: "youtube", izin: [] } });
+  assert.equal(bas.status, 200);
+  assert.ok(new URL(bas.body.url).searchParams.get("scope").split(" ").includes("https://www.googleapis.com/auth/youtube.upload"));
+  const ticket = await land(env, await start(call, a.token, "youtube"), "youtube");
+  net = fakeFetch(ytRoutes());
+  assert.equal((await finish(call, a.token, ticket)).status, 200);
+  assert.deepEqual(row(), { status: "connected", error: null, sync_changes: 0 });
+  assert.equal(due(db, a.id, "youtube"), null);
+  const yt2 = (await call("GET", "/app/connections", { token: a.token })).body.connections.find(c => c.platform === "youtube");
+  assert.deepEqual([yt2.status, "reason" in yt2], ["connected", false]);
+  const ok = fakeFetch(ytRoutes());
+  const r = await syncDue(env, ok);
+  assert.equal(r.synced, 1, JSON.stringify(r));
+});
+
+test("ytreauth syncDue: geçici hatalar (5xx, 429, ağ) eski yol — bağlı kalır, ~6 saat sonra yeniden; panel nedeni 'sync'", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, call, join } = await setup({ ...YT_ENV, OAUTH_TOKEN_KEY: KEY });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "youtube", "UC1");
+  const row = () => ({ ...db.prepare("SELECT status, error FROM social_accounts WHERE user_id = ? AND platform = 'youtube'").get(a.id) });
+  const reset = () => {
+    db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes')").run();
+    db.prepare("UPDATE social_accounts SET next_sync_at = NULL, error = NULL, status = 'connected' WHERE user_id = ?").run(a.id);
+  };
+  const TOK = "https://oauth2.googleapis.com/token";
+  for (const [ad, yanit, kod] of [
+    ["503", [503, { error: { code: 503, message: "backend" } }], "503:503"],
+    ["429", [429, { error: { code: 429, message: "rate" } }], "429:429"],
+    ["invalid_client (bizim yapılandırmamız)", [401, { error: "invalid_client", error_description: "x" }], "401:invalid_client"],
+  ]) {
+    reset();
+    assert.deepEqual(await syncDue(env, fakeFetch(ytRoutes([[TOK, yanit]]))), { ...ZERO, failed: 1 }, ad);
+    assert.deepEqual(row(), { status: "connected", error: kod }, ad);
+    near(due(db, a.id, "youtube"), 355);
+    const yt = (await call("GET", "/app/connections", { token: a.token })).body.connections.find(c => c.platform === "youtube");
+    assert.deepEqual([yt.status, yt.reason], ["error", "sync"], ad);
+  }
+  // Ağ hatası (fetch atar): ProviderError değil, "sync" yazılır, bağlı kalır
+  reset();
+  const ag = async () => { throw new TypeError("network"); };
+  assert.deepEqual(await syncDue(env, ag), { ...ZERO, failed: 1 });
+  assert.deepEqual(row(), { status: "connected", error: "sync" });
+  // Ölçüm ucunun 401'i (yenileme başarılı, erişim reddedildi) kalıcı sayılmaz: sonraki yenileme karar verir
+  reset();
+  const yasak = fakeFetch(ytRoutes([[`${YT}/channels?`, [401, { error: { code: 401, message: "Invalid Credentials" } }]]]));
+  assert.deepEqual(await syncDue(env, yasak), { ...ZERO, failed: 1 });
+  assert.deepEqual(row(), { status: "connected", error: "401:401" });
+});
+
+test("ytreauth: karşılaştır-yaz korunur — yenileme reddedilirken token başka yolla değiştiyse hesap düşmez ('changed')", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...YT_ENV, ...TT_ENV, OAUTH_TOKEN_KEY: KEY });
+  const a = await join("influencer", "a@x.co");
+  for (const [p, ext, url] of [["youtube", "UC1", "https://oauth2.googleapis.com/token"], ["tiktok", "tt-1", `${TT}/oauth/token/`]]) {
+    await seed(db, env, a.id, p, ext);
+    db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes') WHERE platform = ?").run(p);
+    const yeni = await encrypt(env, `${p}-baska-yol`);
+    const f = fakeFetch([[url, () => {
+      db.prepare("UPDATE oauth_tokens SET access_token = ? WHERE platform = ?").run(yeni, p); // TikTok refresh token'ı döndürür: eskisi reddedilir
+      return [400, { error: "invalid_grant", error_description: "x" }];
+    }]]);
+    await assert.rejects(syncAccount(env, a.id, p, f), coded("changed"), p);
+    assert.deepEqual({ ...db.prepare("SELECT status, error FROM social_accounts WHERE platform = ?").get(p) }, { status: "connected", error: null }, p);
+    // Bağ koparıldıysa da yazılmaz
+    db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes') WHERE platform = ?").run(p);
+    const kop = fakeFetch([[url, () => {
+      db.prepare("UPDATE social_accounts SET status = 'revoked', external_id = NULL WHERE platform = ?").run(p);
+      return [400, { error: "invalid_grant", error_description: "x" }];
+    }]]);
+    await assert.rejects(syncAccount(env, a.id, p, kop), coded("changed"), p);
+    assert.deepEqual({ ...db.prepare("SELECT status, error FROM social_accounts WHERE platform = ?").get(p) }, { status: "revoked", error: null }, p);
+  }
+});
+
+test("ytreauth: TikTok, Instagram ve LinkedIn eşdeğerleri; YouTube'da kayıtlı refresh token yoksa da kalıcı", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...ALL, ...LI_ENV });
+  const a = await join("brand", "a@x.co");
+  const st = p => ({ ...db.prepare("SELECT status, error FROM social_accounts WHERE platform = ?").get(p) });
+  const kopar = p => db.prepare("UPDATE social_accounts SET status = 'connected', error = NULL WHERE platform = ?").run(p);
+  const bayat = p => db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes') WHERE platform = ?").run(p);
+  const taze = p => db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '+30 days') WHERE platform = ?").run(p);
+
+  // TikTok: token ucu invalid_grant → kalıcı; ölçüm ucunun access_token_invalid'i → geçici
+  await seed(db, env, a.id, "tiktok", "tt-1");
+  bayat("tiktok");
+  await assert.rejects(syncAccount(env, a.id, "tiktok", fakeFetch(ttRoutes([[`${TT}/oauth/token/`, [400, { error: "invalid_grant", error_description: "Refresh token is invalid or expired.", log_id: "x" }]]]))),
+    e => e.code === "reauth_required" && e.detail === "400:invalid_grant");
+  assert.deepEqual(st("tiktok"), { status: "error", error: "reauth_required" });
+  kopar("tiktok"); taze("tiktok");
+  await assert.rejects(syncAccount(env, a.id, "tiktok", fakeFetch(ttRoutes([[`${TT}/user/info/`, [401, { error: { code: "access_token_invalid", message: "" } }]]]))), coded("401:access_token_invalid"));
+  assert.deepEqual(st("tiktok"), { status: "connected", error: "401:access_token_invalid" });
+
+  // Instagram: 190 (yenilemede de ölçümde de) kalıcı; alt kod 459 geçici
+  await seed(db, env, a.id, "instagram", "1784");
+  taze("instagram");
+  const ig190 = sub => [400, { error: { message: "Error validating access token", type: "OAuthException", code: 190, ...(sub ? { error_subcode: sub } : {}) } }];
+  await assert.rejects(syncAccount(env, a.id, "instagram", fakeFetch(igRoutes([[`${IGV}/me?`, ig190(459)]]))), coded("400:190"));
+  assert.deepEqual(st("instagram"), { status: "connected", error: "400:190" });
+  await assert.rejects(syncAccount(env, a.id, "instagram", fakeFetch(igRoutes([[`${IGV}/me?`, ig190(463)]]))), coded("reauth_required"));
+  assert.deepEqual(st("instagram"), { status: "error", error: "reauth_required" });
+  kopar("instagram"); bayat("instagram");
+  await assert.rejects(syncAccount(env, a.id, "instagram", fakeFetch(igRoutes([["https://graph.instagram.com/refresh_access_token?", ig190(null)]]))), coded("reauth_required"));
+  assert.deepEqual(st("instagram"), { status: "error", error: "reauth_required" });
+
+  // LinkedIn: ölçüm ucunun 401'i (yenileme yok) kalıcı; 500 geçici
+  await seed(db, env, a.id, "linkedin", "li-id-1");
+  taze("linkedin");
+  await assert.rejects(syncAccount(env, a.id, "linkedin", fakeFetch(liRoutes([[LI_ME, [500, { message: "Internal", status: 500 }]]]))), coded("500:http"));
+  assert.deepEqual(st("linkedin"), { status: "connected", error: "500:http" });
+  await assert.rejects(syncAccount(env, a.id, "linkedin", fakeFetch(liRoutes([[LI_ME, [401, { message: "The token used in the request has been revoked by the user", serviceErrorCode: 65601, status: 401 }]]]))), coded("reauth_required"));
+  assert.deepEqual(st("linkedin"), { status: "error", error: "reauth_required" });
+
+  // YouTube: kayıtlı refresh token yok → yenilenemez, ağa çıkmadan kalıcı
+  await seed(db, env, a.id, "youtube", "UC1");
+  db.prepare("UPDATE oauth_tokens SET refresh_token = NULL WHERE platform = 'youtube'").run();
+  bayat("youtube");
+  const yok = fakeFetch(ytRoutes());
+  await assert.rejects(syncAccount(env, a.id, "youtube", yok), e => e.code === "reauth_required" && e.detail === "no_refresh_token");
+  assert.equal(yok.calls.length, 0);
+  assert.deepEqual(st("youtube"), { status: "error", error: "reauth_required" });
+});
+
+test("ytreauth listConnections: hatalı satırın nedeni — yeni kod, yayından önce kayıtlı eski kod (400:invalid_grant) ve öteki hatalar", async () => {
+  const { db, env, join } = await setup({ ...ALL, ...LI_ENV });
+  const a = await join("brand", "a@x.co");
+  const ins = db.prepare("INSERT INTO social_accounts (user_id, platform, handle, external_id, status, error) VALUES (?, ?, ?, ?, ?, ?)");
+  const durum = async (p, status, error) => {
+    db.prepare("DELETE FROM social_accounts WHERE platform = ?").run(p);
+    ins.run(a.id, p, "h", "x-1", status, error);
+    const r = (await listConnections(env, a.id, "brand")).find(c => c.platform === p);
+    return [r.status, r.reason];
+  };
+  assert.deepEqual(await durum("youtube", "error", "reauth_required"), ["error", "reauth_required"]);
+  // Canlıdaki iki YouTube hesabı yayından hemen sonra (cron onları henüz düşürmeden): connected + eski kod → panel yine "yeniden bağla"
+  assert.deepEqual(await durum("youtube", "connected", "400:invalid_grant"), ["error", "reauth_required"]);
+  assert.deepEqual(await durum("linkedin", "connected", "no_refresh"), ["error", "reauth_required"]);
+  assert.deepEqual(await durum("tiktok", "error", "account_changed"), ["error", "account_changed"]);
+  assert.deepEqual(await durum("youtube", "connected", "503:503"), ["error", "sync"]);
+  assert.deepEqual(await durum("youtube", "connected", null), ["connected", undefined]);
 });

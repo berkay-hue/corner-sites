@@ -57,6 +57,14 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Instagram bağlantısı Meta’nın uygulama incelemesini bekliyor. İnceleme bitince bu düğme açılır.":"The Instagram connection is waiting for Meta’s app review. This button turns on when the review is done.",
 "Kaydediliyor…":"Saving…",
 "Kod: taken":"Code: taken",
+"Kod: reauth_required":"Code: reauth_required",
+"Bağlantı koptu":"Connection lost",
+"Yeniden bağla":"Reconnect",
+"Ayrıntılar":"Details",
+"{p} hesabını yeniden bağla":"Reconnect {p}",
+"{p} bağlantın koptu.":"Your {p} connection was lost.",
+"{p} bu hesaba erişim iznini geri çekti ya da iznin süresi doldu. Yeniden bağlayınca ölçümler kaldığı yerden sürer; o zamana kadar bu hesaba paylaşım yapılmaz. Taslakların etkilenmez.":"{p} withdrew access to this account or the permission expired. Reconnect and metrics pick up where they left off; until then nothing is posted to this account. Your drafts are not affected.",
+"Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da bağlantı uzun süre kullanılmayınca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.":"This usually happens when the permission is removed in your {p} account settings, the account password changes, or the connection goes unused for a long time. Reconnect takes you to the {p} consent screen; any posting permission you gave before is requested again.",
 "Kod: {k}":"Code: {k}",
 "Kopyala":"Copy",
 "Kopyala: {k}":"Copy: {k}",
@@ -618,7 +626,7 @@ function tonAd(k){return t(TON[k]||k)}
 /* ---- bağlantılar ---- */
 /* Kart: platform ikonu, durum çipi (Bağlı / Bağlı değil / Yakında), neden bağlanır, Pro rozeti + Planlar bağlantısı.
    Uçlar aynı: /app/connections, /app/connect (OAuth başlangıcı), /app/connect/finish, /app/disconnect. */
-var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet rozet-notr','Bağlı değil'],yenile:['rozet rozet-uyari','Yetki yenilenmeli'],izin:['rozet rozet-uyari','Yakında'],hazir:['rozet rozet-uyari','Yakında'],kapali:['rozet rozet-notr','Yakında'],taken:['rozet rozet-uyari','Bağlanamadı'],bekliyor:['rozet rozet-bilgi','Bağlanıyor']};
+var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet rozet-notr','Bağlı değil'],yenile:['rozet rozet-uyari','Yetki yenilenmeli'],izin:['rozet rozet-uyari','Yakında'],hazir:['rozet rozet-uyari','Yakında'],kapali:['rozet rozet-notr','Yakında'],taken:['rozet rozet-uyari','Bağlanamadı'],bekliyor:['rozet rozet-bilgi','Bağlanıyor'],koptu:['rozet rozet-uyari','Bağlantı koptu']};
 var SVGNS='http://www.w3.org/2000/svg';
 /* sade çizgi ikonlar; marka logosu dosyası yok */
 var PIKON={linkedin:[['rect',{x:3,y:3,width:18,height:18,rx:3}],['path',{d:'M8 10.5V17M8 7.25v.01M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17'}]],
@@ -635,22 +643,24 @@ function bagDurum(p,r,kapali){
   if(!r)return {s:kapali?'kapali':'hazir'};
   var kul=r.handle||r.label||'';
   if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null};
-  if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at};
+  if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,neden:r.reason==='reauth_required'?'reauth':null};
   if(r.status==='available')return {s:'yok'};
   if(p==='instagram'&&(r.status==='not_configured'||r.status==='review'||r.status==='no_api'))return {s:'izin'};
   return {s:'hazir'};
 }
 function bagCiz(){
   var kap=$('#baglar');kap.textContent='';
+  var koptuP=bagP.filter(function(p){return p!=='instagram'&&bagKoptu(bag[p])})[0]||null;
   bagP.forEach(function(p){
     var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
     var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'));bas.appendChild(adK);
-    bas.appendChild(el('span',ROZET[s][0],t(ROZET[s][1])));k.appendChild(bas);
+    var rz=rozetOf(B);bas.appendChild(el('span',rz[0],t(rz[1])));k.appendChild(bas);
     k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':p==='youtube'?'Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
     var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');var plA=el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'});pl.appendChild(plA);k.appendChild(pl);
-    /* Faz 8: birincil ipucu yalnız Meta dışı ilk eyleme (Planları gör); Meta .btn-ink düğmeleri işaretsiz kalır */
-    if(!kap.querySelector('[data-birincil]'))plA.setAttribute('data-birincil','');
+    /* Faz 8: birincil ipucu yalnız Meta dışı ilk eyleme (Planları gör); Meta .btn-ink düğmeleri işaretsiz kalır.
+       ytreauth: Meta dışı kopmuş bağlantı varsa sayfanın tek birincili onun "Yeniden bağla"sı (aşağıda); Planları gör işaretsiz */
+    if(!kap.querySelector('[data-birincil]')&&!koptuP)plA.setAttribute('data-birincil','');
     var ey=el('div','eylemler');
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
     if(s==='bagli'||s==='yenile'){if(B.kul){var kim=el('p','bag-kim-sira');kim.appendChild(el('span','bag-kim kullanici',B.kul));k.appendChild(kim)}
@@ -665,6 +675,15 @@ function bagCiz(){
         k.appendChild(el('p','ince',t(x[3])));
         ey.appendChild(btn('btn-ink btn-kucuk',x[2],null,function(b){baglan(p,b,[x[0]])}))});
       var kb=kaldirB();kb.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb)}
+    if(bagKoptu(B)){var ku=el('div','bildirim bildirim-uyari');ku.appendChild(el('strong',null,t('{p} bağlantın koptu.',{p:ad})));
+      ku.appendChild(el('p',null,t('{p} bu hesaba erişim iznini geri çekti ya da iznin süresi doldu. Yeniden bağlayınca ölçümler kaldığı yerden sürer; o zamana kadar bu hesaba paylaşım yapılmaz. Taslakların etkilenmez.',{p:ad})));k.appendChild(ku);
+      /* tek birincil: Meta dışı ilk kopmuş kartın düğmesi amber (.btn-ana + data-birincil, panel.js); Instagram'da .btn-ink kalır (Faz 8) */
+      var yb=btn(p===koptuP?'btn-ana btn-kucuk':'btn-ink btn-kucuk','Yeniden bağla',null,function(b){baglan(p,b)});yb.setAttribute('aria-label',t('{p} hesabını yeniden bağla',{p:ad}));
+      if(p===koptuP)yb.setAttribute('data-birincil','');ey.appendChild(yb);var kb3=kaldirB();kb3.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb3);
+      /* kod yalnız Ayrıntılar'da */
+      var kd=el('details','acilir');kd.appendChild(el('summary',null,t('Ayrıntılar')));
+      kd.appendChild(el('p','ince',t('Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da bağlantı uzun süre kullanılmayınca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.',{p:ad})));
+      kd.appendChild(el('p','kod',t('Kod: reauth_required')));k.appendChild(ey);k.appendChild(kd);kap.appendChild(k);return}
     if(s==='yenile'){var u=el('div','bildirim bildirim-uyari');u.appendChild(el('strong',null,t('{p} yetkisinin süresi doldu.',{p:ad})));u.appendChild(el('p',null,t('Yeniden yetkilendirince ölçümler kaldığı yerden sürer. Taslakların etkilenmez.')));k.appendChild(u);
       ey.appendChild(btn('btn-ink btn-kucuk','Yeniden yetkilendir',null,function(b){baglan(p,b)}));var kb2=kaldirB();kb2.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb2)}
     if(s==='yok'||s==='bekliyor'){
@@ -1700,14 +1719,19 @@ function gbTaslakCiz(){
   /* gbux6: başlık bağlantısı nötr btn-metin (.gb-git); kart başlığında tek bağlantı */
   var tg=gk&&gk.querySelector('.ck-kart__bas a');if(tg){tg.hidden=!son.length;if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
 }
+/* ytreauth (26.12; Bağlı hesaplar bagCiz de kullanır): sunucu hatalı satıra neden yazar (reason: reauth_required | account_changed | sync). reauth_required = sağlayıcı izni geri
+   çekti ya da süresi doldu; senkron durur, kullanıcı yeniden bağlar. Durum yine 'yenile' (kaldırma, Genel bakış sayımı aynı), yalnız metin ve
+   rozet "Bağlantı koptu" / "Yeniden bağla". Öteki nedenler eski metinde. */
+function bagKoptu(B){return !!B&&B.s==='yenile'&&B.neden==='reauth'}
+function rozetOf(B){return bagKoptu(B)?ROZET.koptu:(ROZET[B&&B.s]||ROZET.hazir)}
 function gbBagCiz(){
   /* gbux7: satır ailesi — .rw-i platform ikonu, .rw-t ad, .rw-x sağ uç (durum rozeti ve/veya fiil) */
-  var bk=kartBitir($('#gb-bag')),bu=el('ul','rows gb-rows');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','rw gb-bag');
+  var bk=kartBitir($('#gb-bag')),bu=el('ul','rows gb-rows');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=rozetOf(b),li=el('li','rw gb-bag');
     var ik=ikonYap(PIKON[p]);ik.setAttribute('class','ikon rw-i');li.appendChild(ik);li.appendChild(el('span','rw-t',BAGAD[p]));
     /* gbux2 (Y7): bağlı değilken rozet yok, yalnız "Bağla"; yetki düşmüşse rozet kalır, bağlantı var olan "Yeniden yetkilendir" fiilini alır */
     var sag=el('span','rw-x'),hd=yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':'');if(b.s!=='yok')sag.appendChild(el('span',r[0],t(r[1])));
     if(b.s==='yok')sag.appendChild(el('a','bag',t('Bağla'),{href:hd,'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
-    else if(b.s==='yenile')sag.appendChild(el('a','bag',t('Yeniden yetkilendir'),{href:hd,'aria-label':BAGAD[p]+': '+t('Yeniden yetkilendir')}));
+    else if(b.s==='yenile'){var fl=bagKoptu(b)?'Yeniden bağla':'Yeniden yetkilendir';sag.appendChild(el('a','bag',t(fl),{href:hd,'aria-label':BAGAD[p]+': '+t(fl)}))}
     li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu);gbBosIsaret(bk.closest('.gb-kart'),!gbBagVar());
 }
 /* vpux38 (25.12): üçüncü kaynak Viral Pro — POST /gen/aivideo/pro/liste {ozet:1}: "İzlenmeye hazır" ve "Hazırlanıyor" (meta "Viral Pro");
@@ -1861,8 +1885,9 @@ function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#
   if(yn>0)return {tur:'yayin',baslik:y.c?(yn===1?t('1 gönderi ilgini bekliyor'):t('{n} gönderi ilgini bekliyor',{n:yn})):(yn===1?t('1 yayın başarısız'):t('{n} yayın başarısız',{n:yn})),
     eylem:t('Yayın kuyruğuna git'),href:yol('kuyruk')+sx};
   /* gbux2 inceleme: yalnız yenile — taken yalnız Bağlı hesaplar'daki OAuth dönüşünde yerelde oluşur, buraya gelmez; gelse de fiili "Yeniden yetkilendir" değil */
-  if(g.b===1){var yp=bagP.filter(function(p){return (bag[p]||{}).s==='yenile'});
-    if(yp.length)return {tur:'yetki',baslik:yp.map(function(p){return BAGAD[p]}).join(', ')+': '+t(ROZET.yenile[1]),eylem:t('Yeniden yetkilendir'),href:yol('baglantilar')+sx}}
+  /* ytreauth: hepsi kopmuşsa (reauth_required) "Bağlantı koptu" / "Yeniden bağla"; karışıksa eski metin */
+  if(g.b===1){var yp=bagP.filter(function(p){return (bag[p]||{}).s==='yenile'}),hk=yp.length&&yp.every(function(p){return bagKoptu(bag[p])});
+    if(yp.length)return {tur:'yetki',baslik:yp.map(function(p){return BAGAD[p]}).join(', ')+': '+t((hk?ROZET.koptu:ROZET.yenile)[1]),eylem:t(hk?'Yeniden bağla':'Yeniden yetkilendir'),href:yol('baglantilar')+sx}}
   /* gbux8 (gbux7 inceleme B4): birden çok taslak bugün siliniyorsa şerit tek birini seçmez ("{n} taslak bugün silinecek" → İçerik geçmişi;
      şeritteki taslak görünen 5 satırda olmayabiliyordu). Tek taslaksa adıyla ve Stüdyo’da aç. */
   /* igux9 (saklama 1.2): eşleşme bugunSilinir ile (Geçmiş'teki uyarıyla aynı hesap); İçerik geçmişi bağlantısı "bugün silinecek" süzgecine derin

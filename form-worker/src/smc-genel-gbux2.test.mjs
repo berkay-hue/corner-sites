@@ -34,7 +34,7 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f78" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f79" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }

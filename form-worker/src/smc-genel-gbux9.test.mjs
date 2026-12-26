@@ -307,7 +307,7 @@ for (const [p, bas, git] of [["genel-bakis.html", "Rakip Radarı", "Radara git"]
   assert.deepEqual([...g.matchAll(/class="([^"]+)"/g)].map((m) => m[1]),
     ["ck-iskelet ck-iskelet--metin ck-iskelet--w60", "ck-iskelet ck-iskelet--kpi ck-iskelet--w40", "ck-iskelet ck-iskelet--satir", "ck-iskelet ck-iskelet--satir ck-iskelet--w80"]);
   assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f78" defer></script>'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f79" defer></script>'));
   assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[34]"|smc-hesap\.css\?v=f3[45]"/);
 });
 
