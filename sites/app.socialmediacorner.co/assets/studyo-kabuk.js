@@ -272,12 +272,14 @@ function brifKur(){
   var dg=el('p','st-brif-degisti',T('Ayarları değiştirdin; uygulamak için yeniden üret.','You changed the settings; regenerate to apply them.'));dg.id='brif-degisti';dg.hidden=true;
   /* L13 inceleme #1: plan bilgisi alınamadıysa kilitli "Yeniden üret"in görünür nedeni (aria-describedby); uyarının kendisi çekmecedeki formda */
   var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;
-  bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);bil.appendChild(kt);
+  /* kvux6 (Y4): video kaydı ya da seslendirme sürerken kilitli düğmelerin görünür nedeni (kurgunun mesgulAyar('kayit'|'ses') köprüsü) */
+  var km=el('p','st-brif-degisti');km.id='brif-mesgul';km.hidden=true;
+  bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);bil.appendChild(kt);bil.appendChild(km);
   var ey=el('div','st-brif-eylem');
   /* kvux2 Y1: tetik ve çekmece başlığı aynı adı taşır: "Konu ve ayarlar" (EN "Topic & settings"); kimlik ve davranış aynı */
   var du=el('button','btn btn-cizgi st-brif-d',T('Konu ve ayarlar','Topic & settings'));du.type='button';du.id='brif-duzenle';
   du.setAttribute('aria-controls','form');du.setAttribute('aria-expanded','false');
-  du.addEventListener('click',function(){if(cek.acik)cekKapat();else formAc($('#cek-baslik'),du)});
+  du.addEventListener('click',function(){if(du.getAttribute('aria-disabled')==='true')return;if(cek.acik)cekKapat();else formAc($('#cek-baslik'),du)});
   /* gkux9 (O4): ücretli eylem en parlak düğme değil: çizgili; sonucun birincili önizlemenin altındaki İndir. Bedel çipi ve metni aynı */
   var yu=el('button','btn btn-cizgi st-brif-d');yu.type='button';yu.id='brif-yeniden';
   yu.appendChild(d.createTextNode(T('Yeniden üret','Regenerate')));yu.appendChild(el('span','st-brif-bedel',T('1 hak','1 credit')));
@@ -337,9 +339,14 @@ function brifYaz0(){
     else{li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]))}
     cl.appendChild(li)});
   var dg=$('#brif-degisti');if(dg)dg.hidden=!(q&&!yuk&&((typeof q.topic==='string'&&konuDeger()&&konuDeger()!==q.topic)||(q.length!=null&&secili('length')&&secili('length')!==String(q.length))||(typeof q.sector==='string'&&secili('sector')&&secili('sector')!==q.sector)||gorselDegisti(q)));
-  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}
-  var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
-    if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
+  /* kvux6 (Y4): kayıt sürerken Yeniden üret ve "Konu ve ayarlar" pasif; seslendirme sürerken yalnız Yeniden üret. Tek neden #brif-mesgul
+     (kota uyarısı o sürede gizli: çekmece zaten açılamaz ya da sorun iş bitince yine görünür) */
+  var kn0=kilitNeden(),km=$('#brif-mesgul');if(km){km.hidden=!kn0;km.textContent=kn0?KILIT_SOZ[kn0]:''}
+  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul&&!kn0);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}
+  var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata||kn0)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
+    if(kn0)yu.setAttribute('aria-describedby','brif-mesgul');else if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
+  var du=$('#brif-duzenle');if(du){var dk=kn0==='kayit';if(dk)du.setAttribute('aria-disabled','true');else du.removeAttribute('aria-disabled');
+    if(dk)du.setAttribute('aria-describedby','brif-mesgul');else du.removeAttribute('aria-describedby')}
 }
 /* kendi history.back()'imiz eşzamansız: o gelmeden yeni çekmece/pencere açılırsa bayat popstate onu kapatmasın.
    Sayaç window'da ortak (studyo-kurgu.js'teki Medyayı değiştir penceresi de kullanır); aynı olayı tek kez yutar. */
@@ -469,8 +476,15 @@ function durdur(){clearInterval(yukT);yukT=null;clearTimeout(yukIlkZ);yukIlkZ=nu
 
 /* ---- üretim ---- */
 function hakYok(){duvarGoster(duvarSc(),true)}
+/* kvux6 (Y4): sayfanın bildirdiği video kaydı ya da seslendirme sürerken yeni üretim başlamaz (kurguyu yeniden kurmak kaydı sessizce iptal eder,
+   seslendirmeyi yarıda keser). Formdan da gelinse neden bir kez söylenir: #form-not (role=alert) yeter, #durum'a ayrıca yazılmaz.
+   Söz "Yeniden üret"e bağlı olduğundan üretmeyi söyler; iki kayıtta da düğmenin adı "İptal" */
+var KILIT_SOZ={kayit:T('Video kaydediliyor; bitince ya da İptal edince yeniden üretebilirsin.','Your video is recording; you can regenerate when it finishes or you press Cancel.'),
+  ses:T('Seslendirme sürüyor; bitince ya da İptal edince yeniden üretebilirsin.','The voiceover is still being created; you can regenerate when it finishes or you press Cancel.')};
+function kilitNeden(){return mesgulNeden.kayit?'kayit':mesgulNeden.ses?'ses':''}
 function uret(){
   if(!cfg||D.mesgul)return;
+  var kn=kilitNeden();if(kn){formNot(KILIT_SOZ[kn],'uyari');return}
   if(D.hakHata){kotaOdak();return}
   if(!dogrula())return;
   if(D.left===0&&!D.hakBilinmez){hakYok();return}
@@ -945,7 +959,7 @@ function formKur(){
      dokunmak/Enter/Space duvar başlığına götürür (≤1023 kaydırarak; dar ekranda duvar formun altında kalıyordu). window yakalaması kit'ten önce
      çalışır; tıklama yine kit'te durur. L13 A2-1: plan bilgisi alınamadıysa odak uyarının Tekrar dene düğmesine. L13 inceleme #1: kompakt
      kipte kilitli brif "Yeniden üret" de çıkışsız kalmaz (kotaOdak çekmeceyi açar, odak Tekrar dene'ye). */
-  window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata)kotaOdak(by)},true);
+  window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata&&!kilitNeden())kotaOdak(by)},true);
   konu.addEventListener('input',function(){konuSayacYaz();if(!asimGosteriliyor()&&konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
@@ -1241,9 +1255,16 @@ function medyaGonder(id,kalici){clearTimeout(medyaT[id]);delete medyaT[id];if(!h
       return r.json().then(function(j){if(j&&j.ok!==false){if(medyaS[id]===no&&!hasOwn(medyaB,id))medyaYerelYaz(id,null);medyaTamam(id,no)}else medyaHata(id,no,kalici,'format',false,m)},function(){medyaHata(id,no,kalici,'format',false,m)})},
       function(){medyaHata(id,no,kalici,'network',true,m)})}catch(e){}}
 function medyaHepsi(){Object.keys(medyaT).forEach(function(id){medyaGonder(id,true)})}
-function mesgulAyar(ad,v){if(v)mesgulNeden[ad]=1;else delete mesgulNeden[ad]}
+/* kvux6: kurgunun 'kayit' (video kaydı) ve 'ses' (seslendirme) işaretleri brif kilidini de değiştirir (brifYaz); kilit kalkınca formda
+   kalmış kilit nedeni (uret) silinir */
+function mesgulAyar(ad,v){var o=!!mesgulNeden[ad];if(v)mesgulNeden[ad]=1;else delete mesgulNeden[ad];if(o===!!v||(ad!=='kayit'&&ad!=='ses'))return;
+  brifYaz();if(!v&&formNotEl&&(formNotEl.textContent===KILIT_SOZ.kayit||formNotEl.textContent===KILIT_SOZ.ses)&&!kilitNeden())formNot('')}
 function sayfaMesgul(){return !!D.mesgul||Object.keys(mesgulNeden).length>0}
 var CIKIS=T('Taslak hâlâ hazırlanıyor. Sayfadan çıkarsan bu sekmede yarıda kalabilir. Yine de çıkılsın mı?','Your draft is still being prepared. If you leave, it may stop halfway in this tab. Leave anyway?');
+/* kvux6 (DG-B2): çıkış onayı süren işi söyler: video kaydı > seslendirme > öteki (üretim, Blog MP4/görsel: eski metin) */
+var CIKIS_NEDEN={kayit:T('Video kaydı sürüyor. Sayfadan çıkarsan kayıt yarıda kalır. Yine de çıkılsın mı?','Your video is still recording. If you leave, the recording stops halfway. Leave anyway?'),
+  ses:T('Seslendirme sürüyor. Sayfadan çıkarsan seslendirme yarıda kalır. Yine de çıkılsın mı?','The voiceover is still being created. If you leave, it stops halfway. Leave anyway?')};
+function cikisMetni(){var k=kilitNeden();return k?CIKIS_NEDEN[k]:CIKIS}
 /* Faz 9: örnek veri kipinde (API yok ya da yerel/önizleme + #ornek) çıkış uyarısı ve çıkışta medya kaydı kurulmaz: kaydedilecek
    sunucu taslağı yok, beforeunload dinleyicisi ölçüm turlarında (yeniden yükleme) gereksiz iş ve bfcache engeli olur */
 var ORNEK_KIP=!API||((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname))&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
@@ -1263,7 +1284,7 @@ function cikisKur(){
     /* tarayıcının yerel onay penceresi yerine ck.onayla (CSP + kit): tıklama durdurulur, onaylanırsa bağlantıya gidilir; ck yoksa beforeunload uyarısı devralır */
     var ck=window.ck;if(!ck||!ck.onayla)return;
     e.preventDefault();if(cikisSoruluyor)return;cikisSoruluyor=true;var hedef=u.href;
-    var O=window.ckOdak;(O&&O.onayDialog?O.onayDialog({metin:CIKIS,donus:[a,'#hesap-dugme']}):ck.onayla({metin:CIKIS})).then(function(ok){cikisSoruluyor=false;if(ok){cikisOnay=Date.now()+3000;liKopruBitir(a);location.href=hedef}},function(){cikisSoruluyor=false})},true);
+    var O=window.ckOdak,cm=cikisMetni();(O&&O.onayDialog?O.onayDialog({metin:cm,donus:[a,'#hesap-dugme']}):ck.onayla({metin:cm})).then(function(ok){cikisSoruluyor=false;if(ok){cikisOnay=Date.now()+3000;liKopruBitir(a);location.href=hedef}},function(){cikisSoruluyor=false})},true);
   if(ORNEK_KIP)return;
   window.addEventListener('pagehide',medyaHepsi);
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')medyaHepsi()});

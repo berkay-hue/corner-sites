@@ -73,20 +73,20 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f40", "studyo-kabuk.js": "f50", "hak-cip.js": "f29", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f47", "studyo-medya.js": "ap21", "studyo-motor.js": "f8",
+    "studyo.css": "f40", "studyo-kabuk.js": "f53", "hak-cip.js": "f29", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f50", "studyo-medya.js": "ap21", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f36", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f80", "ust-hesap.js": "f28", "studyo-hesap.css": "f19",
     "panel.css": "f18", "studyo-kuyruk.css": "f27", "studyo-linkedin.css": "f38", "theme.js": "f20", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f14", "smc-hesap.css": "f57", "chatbot.js": "f60", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f23", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f30", "studyo-video.css": "f33", "studyo-gorsel.css": "f22", "smc-admin.js": "a47", "smc-app.css": "f5",
     "cms.css": "f15", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f18",
-    "panel.js": "f20", "boot.css": "f5", "studyo-kurgu.css": "f19", "studyo-kurgu-ses.js": "f7", "studyo-kurgu-ek.js": "f17", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
+    "panel.js": "f20", "boot.css": "f5", "studyo-kurgu.css": "f22", "studyo-kurgu-ses.js": "f7", "studyo-kurgu-ek.js": "f20", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f8", "rakip-radar.css": "f7",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
-    "studyo-kurgu-yayin.js": "f18", "studyo-linkedin-yayin.js": "f16",
+    "studyo-kurgu-yayin.js": "f20", "studyo-linkedin-yayin.js": "f16",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f86", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f67", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",

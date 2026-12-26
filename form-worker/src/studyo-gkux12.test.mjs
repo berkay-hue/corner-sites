@@ -196,7 +196,7 @@ test("g1) gkux11'de kalkan oran kartlarının CSS'i KC'den silindi; işaretleme 
 test("h1) ?v: studyo-kurgu.css f13 Görsel + Video (TR + EN); eski f8/f9/f10 yok; KC yalnız bu 4 sayfada", () => {
   for (const p of SAYFALAR) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f19"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f22"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f8") && !h.includes("studyo-kurgu.css?v=f9") && !h.includes("studyo-kurgu.css?v=f10"), p);
   }
 });

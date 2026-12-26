@@ -296,7 +296,7 @@ test("e1) KU: bilgi satırı 'tek PDF; ayrı PNG’ler İndir’in yanındaki me
   assert.ok(KU.includes(":st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');"));
   assert.ok(!KU.includes("dosyalar sırayla iner"), "ana tık artık PNG dizisi değil");
   assert.ok(KU.includes("  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'\n};"));
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f12',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f15',"));
   assert.ok(KU.includes("ctx.aktar=function(fn){if(sesliMi())sesCtx();tembel('kurgu-degis.js',kapOf(R.aktarBilgi),function(m){m[fn]()})};"), "pdfAktar aynı tembel yoldan");
 });
 
@@ -334,7 +334,7 @@ test("f1) kaynak: CSP uyumu, ağ/kütüphane/sunucu yok, motor değişmedi; PNG 
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
-  const V = { "studyo-kurgu.js": ["f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f19", "f18", "f17", "f16", "f15"] };
+  const V = { "studyo-kurgu.js": ["f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -350,5 +350,5 @@ test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.
     if (/studyo-motor\.js\?v=/.test(h)) assert.match(h, /studyo-motor\.js\?v=f8"/, p);
   }
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu.css"], 4);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f12',") && !/'kurgu-degis\.js':'f[89]'/.test(KU));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f15',") && !/'kurgu-degis\.js':'f[89]'/.test(KU));
 });

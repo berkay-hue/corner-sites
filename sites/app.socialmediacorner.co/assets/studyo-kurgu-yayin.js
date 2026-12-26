@@ -872,7 +872,8 @@ function kartKur(pn){
     }
     uretildi.then(function(r){
       if(c.st!==st0||!k.isConnected)return null;
-      if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true}
+      /* kvux6 inceleme #2: kayıt bitti, yükleme ve kanal istekleri sürer: Video'nun kayıt kilidi ve çıkış işareti kalkar (KE.kayitBitti) */
+      if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;if(typeof KE.kayitBitti==='function')KE.kayitBitti()}
       var blob=r.blob,ext=r.ext==='webm'?'webm':'mp4';
       if(ext==='webm'&&s.some(function(p){return p.p==='instagram'})){igKapat();s=s.filter(function(p){return p.p!=='instagram'})}
       if(!s.length){var wm=webmSoz();ciktiYaz([wm],'uyari');S.durum(wm);return null}
@@ -957,6 +958,8 @@ function kartKur(pn){
     }
     uret.then(function(kay){
       if(c.st!==st0||!k.isConnected)return null;
+      /* kvux6 inceleme #1: kayıt bitti; kilit ve çıkış işareti kalkar: kuyruğa yönlendirmede tarayıcı "Siteden ayrılsın mı?" demez */
+      if(!GORSEL){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;if(typeof KE.kayitBitti==='function')KE.kayitBitti()}
       if(!kay){ciktiYaz([hataMetni('empty')],'hata');return null}
       return c.ekKaydet(kay,tid).then(function(id){
         S.durum(T('Hazır. Yayın kuyruğuna gidiliyor…','Ready. Going to the publish queue…'));

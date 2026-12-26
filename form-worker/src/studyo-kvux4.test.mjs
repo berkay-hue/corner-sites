@@ -293,11 +293,12 @@ test("inceleme: meşgul sözü İptal yokken İptal'den söz etmez (Video PNG: m
   /* nedenP ctx'ten kurulumda okunur: Video ve Görsel için ayrı kurulum */
   const doc = belge(), win = { addEventListener() {}, Studyo: {} }, nl = [];
   const mk = (vid) => ({ T, EN: false, VID: vid, MOD: vid ? "video" : "gorsel", d: doc, st: { mesgul: false, sahneler: [] }, el: el(doc), dugme: dugmeF(doc), ikon: () => new E("svg", doc), pasif, pasifMi, dby,
-    nedenP: (id, s, m, on) => nl.push([vid, m, on]), S: { toast() {}, durum() {} }, M: { videoFormat: () => ({ ext: "mp4" }) }, R: {}, oynatYaz() {}, MESGUL_NEDEN: vid ? "İPTALLİ" : "GÖRSEL", AZ: true });
+    nedenP: (id, s, m, on) => { if (/-mesgul$/.test(id)) nl.push([vid, m, on]); } /* kvux6: kayıt kilidinin nedeni ayrı kimlikte (kr-video-kayit-neden) */, S: { toast() {}, durum() {} }, M: { videoFormat: () => ({ ext: "mp4" }) }, R: {}, oynatYaz() {}, MESGUL_NEDEN: vid ? "İPTALLİ" : "GÖRSEL", AZ: true });
   vm.runInNewContext(KE, { window: win, document: doc, URL: { revokeObjectURL() {} }, Promise, setTimeout, clearTimeout });
   const av = win.Studyo.kurguEk(mk(true)); av.mesgul(true, true); av.mesgul(false); av.mesgul(true);
   const ag = win.Studyo.kurguEk(mk(false)); ag.mesgul(true, true);
-  assert.deepEqual(nl, [[true, "Dışa aktarma sürüyor; bitince açılır.", true], [true, "İPTALLİ", false], [true, "İPTALLİ", true], [false, "GÖRSEL", true]]);
+  /* kvux6 inceleme #4: video kaydında (kilit) kartın sözü gizli; tek neden eylem satırında (kr-video-kayit-neden) */
+  assert.deepEqual(nl, [[true, "Dışa aktarma sürüyor; bitince açılır.", true], [true, "İPTALLİ", false], [true, "İPTALLİ", false], [false, "GÖRSEL", true]]);
 });
 
 test("inceleme: yeni iş başlarken (mesgul(true): PNG, Planla, LinkedIn'e ekle) eski uyarı kutusu kapanır, odak kutudaysa İndir'e", () => {
@@ -318,7 +319,7 @@ test("inceleme: dosya indikten sonra bir aksaklık 'kaydedilemedi' demez; motor 
 
 /* ---------- ?v ---------- */
 test("?v (inceleme sonrası bir kez daha): studyo-kurgu.js f47, studyo-kurgu-ek.js f17, studyo-kurgu-ses.js f7, studyo-kurgu.css f19 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f18 (+ AI Video, Editör); tembel kurgu-degis.js f12; eski yok", () => {
-  const V = { "studyo-kurgu.js": ["f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f18", "f17", "f16"], "studyo-kurgu.css": ["f19", "f18", "f17"] };
+  const V = { "studyo-kurgu.js": ["f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f22", "f21", "f20", "f19", "f18", "f17"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -333,5 +334,5 @@ test("?v (inceleme sonrası bir kez daha): studyo-kurgu.js f47, studyo-kurgu-ek.
     }
   }
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu-ses.js"], 4); assert.equal(say["studyo-kurgu-yayin.js"], 8); assert.equal(say["studyo-kurgu.css"], 4);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f12',") && !/'kurgu-degis\.js':'f1[01]'/.test(KU));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f15',") && !/'kurgu-degis\.js':'f1[01]'/.test(KU));
 });

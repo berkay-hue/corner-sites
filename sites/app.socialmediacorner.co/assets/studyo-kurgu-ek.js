@@ -14,7 +14,12 @@
    kvux4 (yalnız Video): video dışa aktarmasının bitiş sözleşmesi (kurgu-degis.js videoAktar). Başarıda notta sonraki adım (aktarHazir:
    "Paylaşmaya hazır · Yayınla / Paylaş", bağlantı kartı açar), uyarıda kit ck-uyari--uyari kutusu + "Yeniden indir" (aktarUyari), hata
    kodları hataMetniYerel'de (kodek, tuval, kayit_hata). Biçim WebM ise İndir satırının altında kalıcı uyarı (kr-webm-uyari). Kayıt
-   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; yalnız videoAktar kullanır). */
+   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; yalnız videoAktar kullanır).
+   kvux6 (DG-B1/B2): video kaydı sürerken (Video'da mesgul(true), kisa değil) düzenleme kilitli: panelin kartları inert + aria-busy (Yayınla
+   kartı hariç: kendi kaydını başlatır, durumunu orada duyurur ve st.mesgul'a zaten bakar), eylem satırında "Medyayı değiştir" ve Oran pasif,
+   satırın altında tek neden (KAYIT_NEDEN); İptal açık. Kabuğa S.mesgulAyar('kayit') bildirilir (çıkış onayı, brif Yeniden üret kilidi).
+   Görsel'de kilit yok (PNG/PDF işleri kısa; davranış aynı). Kayıt bitip iş sürerken (yükleme, kuyruğa/LinkedIn'e kayıt) kayitBitti()
+   kilidi ve işareti kaldırır; kurgu-degis.js degisAc kilidi kayitKilitli() ile okur. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -78,7 +83,7 @@ function kaynakKur(){
   return kn;
 }
 function aktarKur(){
-  silBitir();
+  silBitir();kayitSifirla();
   /* gkux9: Görsel'de kart başlığı ve düğmeler yok (düğmeler eylem satırında); kalan durum bloğu satırın hemen altına konur */
   var f=ctx.M.videoFormat(),k;
   if(VID){
@@ -111,7 +116,7 @@ function aktarKur(){
     k.appendChild(kaynakKur());
     var ky=el('div','kr-kayit');ky.hidden=true;ctx.R.kayit=ky;
     var ku=el('div','kr-kayit-ust');ctx.R.yuzde=el('span','kr-yuzde','');ku.appendChild(el('span','kr-kayit-ad',T('Video kaydediliyor','Recording video')));ku.appendChild(ctx.R.yuzde);
-    var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);
+    var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);ctx.R.kayitIptal=ip;
     ky.appendChild(ku);
     var bar=el('div','st-ilerleme kr-cubuk');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');
     bar.setAttribute('aria-label',T('Video kaydı','Video recording'));ctx.R.cubuk=bar;ctx.R.cubukIc=el('span');bar.appendChild(ctx.R.cubukIc);ky.appendChild(bar);
@@ -192,14 +197,44 @@ function aktarHata(baslik,aciklama,kod,fn,odak){
 /* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
 function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'basari'});else S.toast(m)}
 /* kvux4: mesgul(x, kisa): kisa=true ise iş kayıt bloğunu (İptal) açmıyor (Video'da "Bu kareyi PNG indir"); söz İptal'den söz etmez.
-   Görsel'de söz hep ctx.MESGUL_NEDEN. Yeni iş başlarken eski uyarı kutusu (Yeniden indir) kapanır: başka işin sonucuyla yan yana kalmaz */
+   Görsel'de söz hep ctx.MESGUL_NEDEN. Yeni iş başlarken eski uyarı kutusu (Yeniden indir) kapanır: başka işin sonucuyla yan yana kalmaz.
+   kvux6 inceleme #4: video kaydı sürerken (kilit) kartın meşgul sözü gizli, İndir düğmeleri eylem satırındaki tek kayıt nedenine bağlı */
 var MESGUL_KISA=T('Dışa aktarma sürüyor; bitince açılır.','Export in progress; available again when it finishes.');
-function mesgul(x,kisa){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,x);
+function aktarDugmeler(){return [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i})}
+function mesgulSoz(x,metin,kl){var mn='kr-'+MOD+'-mesgul',kid='kr-'+MOD+'-kayit-neden';nedenP(mn,ctx.R.aktarNot,metin,x&&!kl);
+  aktarDugmeler().forEach(function(b){dby(b,mn,x&&!kl);dby(b,kid,kl)})}
+function mesgul(x,kisa){ctx.st.mesgul=x;var kl=!!(x&&VID&&!kisa);
+  kayitKilit(kl);mesgulSoz(x,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,kl);
   if(x&&AU&&!AU.k.hidden)aktarUyari('',null,null,ctx.R.videoB);
-  [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i}).forEach(function(b){pasif(b,x);dby(b,mn,x)});
+  aktarDugmeler().forEach(function(b){pasif(b,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
   [ctx.R.videoB,ctx.R.indirB].forEach(function(b){if(b){if(x)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}});
   if(ctx.R.videoB&&!ctx.M.videoFormat()){pasif(ctx.R.videoB,true);ctx.R.videoB.removeAttribute('aria-busy')}if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
+/* kvux6 (DG-B1): kayıt kilidi. Kilitlenen kartlar KL'de tutulur; açılışta yalnız onlar geri açılır (önceden inert olan kart dokunulmadan
+   kalır). Odak geri dönüşü kurulmaz: kayıt eylem satırından başlar, bitişte odağı kayıt işi verir (kurgu-degis.js bitir → İndir). Oran bir
+   <select>: pasifken açılmaz ve değişmez (studyo-kurgu.js eylemKur, pasifMi); pasif görünümü studyo-kurgu.css'te. Kurgu yeniden kurulursa
+   (aktarKur) kilit ve kabuk işareti sıfırlanır: eski kaydın bitişi yeni kurguya dokunmaz (kurgu-degis.js bitir) */
+var KAYIT_NEDEN=T('Video kaydediliyor; bitince ya da İptal edince düzenleyebilirsin.','Your video is recording; you can edit again when it finishes or you press Cancel.'),KL=null;
+function kayitIsaret(x){if(typeof S.mesgulAyar==='function')S.mesgulAyar('kayit',x)}
+function kayitKilit(x){
+  if(!!KL===x)return;
+  var R=ctx.R,id='kr-'+MOD+'-kayit-neden',pn=R.panel,i;
+  if(x){
+    KL=[];
+    if(pn)for(i=0;i<pn.children.length;i++){var c=pn.children[i];if(c.hasAttribute('inert')||c.classList.contains('kr-yayin'))continue;
+      c.setAttribute('inert','');c.setAttribute('aria-busy','true');KL.push(c)}
+  }else{KL.forEach(function(c){c.removeAttribute('inert');c.removeAttribute('aria-busy')});KL=null}
+  /* neden eylem satırının içinde, Oran'dan hemen sonra (satırın kendi satırına inen öğesi; WebM kutusu varsa ondan önce). Satır ızgara
+     hücresinde olduğundan dışına konan öğe Video'nun iki sütunlu düzeninde sütunun en altına düşüyordu */
+  var ok=R.oranSel&&R.oranSel.parentNode;nedenP(id,ok&&ok.parentNode===R.eylem?ok:R.eylem,KAYIT_NEDEN,x);
+  [R.degisB,R.oranSel].forEach(function(b){if(b){pasif(b,x);dby(b,id,x)}});
+  kayitIsaret(x);
+}
+function kayitSifirla(){if(KL){KL=null;kayitIsaret(false)}}
+/* kvux6 inceleme #1/#2: kayıt bitti ama iş sürüyor (Yayınla yüklemesi; kuyruğa ya da LinkedIn'e kayıt ve yönlendirme): kilit ve kabuk
+   işareti hemen kalkar. Yönlendirmede tarayıcının "Siteden ayrılsın mı?" penceresi çıkmaz, ortada İptal yokken "İptal edince" denmez:
+   kart sözü kısa söze döner (iş bitince açılır). Kilit yoksa (kısa iş, Görsel) bir şey yapmaz */
+function kayitBitti(){if(!KL)return;kayitKilit(false);if(ctx.st.mesgul)mesgulSoz(true,MESGUL_KISA,false)}
 function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
 /* Faz 10: metin ckHata.metin'den geçer (hata bir HTTP kodu taşıyorsa "(Kod: N)" eklenir); ckHata yoksa yerel metin */
 function hataMetni(sorun){var t=hataMetniYerel(sorun),H=window.ckHata;return H&&H.metin?H.metin(sorun,t):t}
@@ -445,7 +480,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();
