@@ -96,7 +96,7 @@ test("AK-H2: Yayınla kartında sayfa amberi yok — üst kenar --line, rozet n�
 test("AK-H2: birincil panel.js'te — İndir data-birincil, gönder .btn-ana (işaretsiz .btn-ana hayalet); pasif hal kabukta", () => {
   assert.ok(PJ.includes("var SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type=\"submit\"]','[data-birincil-yedek]'];"));
   assert.ok(YY.includes("var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));"));
-  assert.ok(/kr-indir-d[^\n]*setAttribute\('data-birincil',''\)/.test(oku("assets/studyo-kurgu-ek.js")), "İndir birincil adayı");
+  assert.ok(/kr-indir-ana[^\n]*setAttribute\('data-birincil',''\)/.test(oku("assets/studyo-kurgu-ek.js")), "İndir birincil adayı (kvux13: Video da bölünmüş İndir'in ana parçası)");
   assert.ok(SC.includes(".btn-ana{background:transparent;border-color:var(--line);color:var(--ink)}"), "işaretsiz .btn-ana hayalet");
   assert.ok(SC.includes('.btn:disabled,.btn[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);'));
 });
@@ -158,7 +158,7 @@ test("kvux7 kapsam: kvux5 ve kvux4 korunur; satır içi stil yok; açıklamalar 
 
 test("kvux7 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of [["tr", TR], ["en", EN]]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f33">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f34">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });

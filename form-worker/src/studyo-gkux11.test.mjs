@@ -68,11 +68,12 @@ test("a1) Görsel: Slaytlar (açık) → Tasarım (kapalı) → Marka (kapalı) 
   assert.deepEqual(panel({ en: true }).filter((x) => x.baslik).map((x) => x.baslik), ["Slides", "Design", "Brand", "Post caption"]);
   assert.ok(!/var genis=/.test(KU), "Slaytlar artık genişliğe bağlı değil");
 });
-test("a2) Video aynı sıra: Sahneler (açık) → Ses → Tasarım (kapalı) → Marka → Gönderi açıklaması; Yayınla kartı panelin sonunda (YY)", () => {
+test("a2) Video aynı sıra: Sahneler (açık) → Ses → Tasarım (kapalı) → Marka → Görsel kaynakları (kvux13) → Gönderi açıklaması; Yayınla kartı panelin sonunda (YY)", () => {
   for (const w of [390, 1280]) {
     const p = panel({ vid: true, w });
-    assert.deepEqual(p.map((x) => x.ad), ["sahne", "ses", "tasarim", "marka", "aciklama"]);
-    assert.deepEqual(p.map((x) => x.acik), [true, false, false, false, false]);
+    assert.deepEqual(p.map((x) => x.ad), ["sahne", "ses", "tasarim", "marka", "kr-kaynak", "aciklama"], "kvux13: Görsel kaynakları Görsel'deki gibi açıklamanın önünde");
+    assert.deepEqual(p.map((x) => x.acik), [true, false, false, false, false, false]);
+    assert.equal(p[4].gizli, true, "Pexels yokken kaynak bloğu gizli");
     assert.equal(p[0].baslik, "Sahneler");
   }
   const YY = oku("assets/studyo-kurgu-yayin.js");
@@ -87,7 +88,7 @@ function ozet({ vid = false, en = false, aspect = "4:5", template = "kart", pale
     palettes: [{ id: "mercan", name_tr: "Mercan", name_en: "Coral" }, { id: "mor", name_tr: "Marka moru", name_en: "Brand purple" }, { id: "gece", name_tr: "Gece", name_en: "Night" }],
     aspects: { "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] } };
   const st = { t: { template, aspect, palette, paletSecildi: secildi, ad: "" }, sahneler: Array.from({ length: vid ? 5 : 7 }, () => ({})), toplam: 15, aciklama: "abc" };
-  const g = { R, M, st, VID: vid, EN: en, T: en ? TEN : T, marka: {}, baslangiclar() {}, sesYaz() {}, sn: (x) => x + " sn", indirYaz() {}, kaynakYaz() {} };
+  const g = { R, M, st, VID: vid, EN: en, T: en ? TEN : T, el, marka: {}, baslangiclar() {}, sesYaz() {}, sn: (x) => x + " sn", indirYaz() {}, kaynakYaz() {}, aktarBilgiYaz() {} };
   vm.runInNewContext(["function tekMi(", "function birim(", "function bul(", "function tplO(", "function adi(", "function paletId("].map(satir).join("") + fn("function ozetYaz("), g);
   vm.runInNewContext("ozetYaz()", g);
   return { tasarim: R.oz_tasarim.textContent, meta: R.meta.textContent };
@@ -97,7 +98,7 @@ test("b1) Tasarım özeti 'Kart · Mercan' (şablon · palet, oran yok); meta sa
   assert.deepEqual(ozet({ aspect: "1:1" }), { tasarim: "Kart · Mercan", meta: "7 slayt · 1:1 · 1080×1080" }, "oran değişince özet aynı, meta değişir");
   assert.equal(ozet({ palette: "gece", secildi: true }).tasarim, "Kart · Gece");
   assert.deepEqual(ozet({ en: true }), { tasarim: "Card · Coral", meta: "7 slides · 4:5 · 1080×1350" });
-  assert.deepEqual(ozet({ vid: true, template: "kinetik", aspect: "9:16" }), { tasarim: "Kinetik · Marka moru", meta: "5 sahne · 15 sn · 9:16 · 1080×1920" }, "Video'da da");
+  assert.deepEqual(ozet({ vid: true, template: "kinetik", aspect: "9:16" }), { tasarim: "Kinetik · Marka moru", meta: "5 sahne · 15 sn · 9:16 · 1080×1920" }, "Video'da da (kvux13: oran ve çözünürlük .kr-meta-ek parçasında; ≤600'de gizli)");
   assert.ok(KU.includes("R.oz_tasarim.textContent=adi(tplO(st.t.template))+' · '+adi(bul(M.palettes,paletId()));"));
 });
 
@@ -139,9 +140,9 @@ test("c2) oran yalnız önizleme altındaki select ile: eylemKur'da tek seçim (
   vm.runInNewContext(fn("function oranSec(") + fn("function oranCipYaz(") + "\noranSec('1:1');", g);
   assert.equal(g.st.t.aspect, "1:1"); assert.equal(sel.value, "1:1"); assert.deepEqual(iz, { guncelle: 1, kirp: 1, oranYaz: 1 });
 });
-test("c3) oran notu oran satırının altında (eylemKur → Görsel'de durum bloğu → kirpNotKur); medya kırpılınca görünür; TR + EN, Görsel 'Medyayı değiştir' der", () => {
+test("c3) oran notu oran satırının altında (eylemKur → durum bloğu (kvux13: iki sayfada) → kirpNotKur); medya kırpılınca görünür; TR + EN, Görsel 'Medyayı değiştir' der", () => {
   const sk = fn("function sahneKur(){");
-  const i1 = sk.indexOf("k.appendChild(eylemKur());"), i2 = sk.indexOf("k.appendChild(kirpNotKur());"), i3 = sk.indexOf("if(!VID)k.appendChild(aktarKur());"), i4 = sk.indexOf("var sr=el('ol','kr-serit')");
+  const i1 = sk.indexOf("k.appendChild(eylemKur());"), i2 = sk.indexOf("k.appendChild(kirpNotKur());"), i3 = sk.indexOf("  k.appendChild(aktarKur());"), i4 = sk.indexOf("var sr=el('ol','kr-serit')");
   assert.ok(i1 > 0 && i1 < i3 && i3 < i2 && i2 < i4, [i1, i3, i2, i4].join(","));
   const kur = (vid, en) => { const doc = belge(), g = { el: elF(doc), R: {}, VID: vid, MOD: vid ? "video" : "gorsel", T: en ? TEN : T }; vm.runInNewContext(fn("function kirpNotKur(){") + "\nthis.n=kirpNotKur();", g); return g; };
   const a = kur(false, false);
@@ -229,7 +230,7 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f54"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f55"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f1'}"));

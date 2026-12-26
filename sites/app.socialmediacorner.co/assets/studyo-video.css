@@ -276,7 +276,12 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>*{min-width:0}
 /* kvux1 (O7): sahnede pasif düğme sahne çukur tonunda ve düz kenarlı; kesik çizgi yalnız kilitli seçenekte (.cip, .kr-gorsel-kilit bu kuralın dışında) */
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .btn:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]):not(.cip *){border-style:solid}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-cerceve{border-radius:var(--ck-r-lg);box-shadow:0 0 0 1px var(--sahne-cizgi),0 24px 60px -24px var(--renk-siyah-80)}
-body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar{padding:var(--s3b);border:1px solid var(--sahne-cizgi);border-radius:var(--ck-r-lg);background:var(--sahne-yuzey);box-shadow:none}
+/* kvux13 (AK-D3): "Diğer indirmeler" kartı yok; durum bloğu (.kr-aktar-durum, studyo-kurgu.css ortak kuralı) eylem satırının hemen altında. Uyarı
+   kutusu ("Yeniden indir" / LinkedIn "Yeniden kaydet" + metin düğmesi "Bu hâliyle ekle") ve WebM uyarısı kitin açık yüzeyinde: içindeki metin, çizgili ve metin düğmesi, odak halkası kitin
+   renklerini alır (sahnenin açık metni açık temada kutunun açık zemininde okunmaz; hata kutusu için aynı eşleme studyo-kurgu.css'te) */
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>:is(.kr-aktar-uyari,.kr-webm-uyari){--ink:var(--ck-fg);--ink2:var(--ck-fg-2);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
+/* kvux13: kayıt sürerken ilerleme bloğu "Kayıt gerçek zamanlı" der; süre bilgisi aynı şeyi ikinci kez söylemesin (ilerleme İndir'e bir satır yaklaşır) */
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-aktar-bilgi:has(~.kr-kayit:not([hidden])){display:none}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--sahne-ink2)}
 @container kr (min-width:900px){
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{display:grid;grid-template-columns:minmax(0,auto) minmax(320px,420px);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:clamp(var(--s6b),4cqw,var(--s9));row-gap:var(--s3b);justify-content:center;align-items:start;padding-top:var(--s3)}
@@ -284,8 +289,8 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-oyn-sar{grid-column:1;grid-row:1/span 4;align-self:start}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-sahne-ust{grid-row:1;padding-top:var(--s1b)}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-eylem{grid-row:2}
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-serit{grid-row:3}
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-aktar{grid-row:4}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-aktar-durum{grid-row:3}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-serit{grid-row:4}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-cerceve{--kr-pay:300px}
 }
 /* kvux5 (AK-D1): telefonda (≤600) oynatıcı, üst çubuk + yapışkan brif (--brif-h, kabuk ResizeObserver) + --kr-pay (340 px) kadar küçülür:
@@ -294,6 +299,8 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--
    360 px'in altına inmez (kısa ekranda kaydırılır). Geçmiş'ten açılışta kabuk kaydırmadığı için İndir alt çubuğun arkasında kalır: kabuk işi
    (PR "Sonraki iş"). Tam ekran (.kr-tam) kendi kuralında kalır; studyo-kurgu.css ortak ≤860 kuralı değişmez */
 @media (max-width:600px){
+  /* kvux13 (AK-D1 eki): telefonda meta satırı yalnız "5 sahne · 15 sn"; oran ve çözünürlük (.kr-meta-ek, studyo-kurgu.js ozetYaz) ≥601'de */
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta-ek{display:none}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{--kr-pay:340px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))}
 }
 /* düzenleme paneli: açık tuvalde kartlar */

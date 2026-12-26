@@ -179,21 +179,24 @@ function keOrtam({ vid = true, en = false, ext = "mp4", yayinaGit = true } = {})
     vidBirak() {}, varlikBirak() {}, stokVar: () => true, denemeDurum: () => "", MESGUL_NEDEN: "", kutDurum: () => false, marka: {}, $: () => null, aktar() {} };
   if (yayinaGit) ctx.yayinaGit = () => { K.git++; };
   vm.runInNewContext(KE, { window, document: doc, URL: { revokeObjectURL() {} }, Promise, setTimeout, clearTimeout });
-  const api = window.Studyo.kurguEk(ctx);
+  const ham = window.Studyo.kurguEk(ctx);
+  /* kvux13: KU sahneKur sırası — Video'da İndir ▾ eylemKur'da (indirKur, satırın başı), durum bloğu (aktarKur) ondan sonra kurulur */
+  const api = Object.assign({}, ham, { aktarKur: () => { if (vid && !ctx.R.indirG) eylem.insertBefore(ham.indirKur(), eylem.firstChild); return ham.aktarKur(); } });
   return { api, K, ctx, doc, eylem };
 }
 
-test("AK-D6(a): WebM'de İndir satırının son öğesi kit uyarısı (ck-uyari--uyari, rolsüz), İndir'in açıklaması; MP4'te ve Görsel'de yok", () => {
+test("AK-D6(a): WebM'de kalıcı kit uyarısı (ck-uyari--uyari, rolsüz), İndir'in açıklaması (kvux13: durum bloğunun son öğesi); MP4'te ve Görsel'de yok", () => {
   const o = keOrtam({ ext: "webm" }); const k = o.api.aktarKur(); o.doc.body.appendChild(k);
-  const vb = o.ctx.R.videoB, wu = o.eylem.cocuk.at(-1);
-  assert.equal(o.eylem.cocuk[0], vb, "İndir satırın başında (gkux9)");
+  const vb = o.ctx.R.videoB, wu = k.cocuk.at(-1);
+  assert.equal(o.eylem.cocuk[0].cocuk[0], vb, "İndir satırın başında (gkux9; kvux13: bölünmüş İndir'in ana parçası)");
+  assert.ok(!o.eylem.hepsi().some((x) => x.sinifVar("kr-webm-uyari")), "kvux13: eylem satırında değil");
   assert.ok(wu.sinifVar("kr-webm-uyari") && wu.sinifVar("ck-uyari") && wu.sinifVar("ck-uyari--uyari"), wu.className); assert.equal(wu.getAttribute("role"), null);
   assert.equal(wu.cocuk[0].tagName, "SVG", "kit ikon gövdeden önce");
   assert.equal(wu.querySelector("ck-uyari__baslik").textContent, "Video WebM olarak iner.");
   assert.match(wu.querySelector("ck-uyari__metin").textContent, /^Tarayıcın MP4 üretemiyor\. Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle indir\.$/);
   assert.equal(wu.id, "kr-video-webm"); assert.match(vb.getAttribute("aria-describedby"), /\bkr-video-webm\b/);
-  const e = keOrtam({ ext: "webm", en: true }); e.api.aktarKur(); assert.equal(e.eylem.cocuk.at(-1).querySelector("ck-uyari__baslik").textContent, "The video downloads as WebM.");
-  const m = keOrtam({ ext: "mp4" }); m.api.aktarKur(); assert.ok(!m.eylem.hepsi().some((x) => x.sinifVar("kr-webm-uyari")));
+  const e = keOrtam({ ext: "webm", en: true }); assert.equal(e.api.aktarKur().cocuk.at(-1).querySelector("ck-uyari__baslik").textContent, "The video downloads as WebM.");
+  const m = keOrtam({ ext: "mp4" }); const mk = m.api.aktarKur(); assert.ok(!m.eylem.hepsi().some((x) => x.sinifVar("kr-webm-uyari")) && !mk.querySelector("kr-webm-uyari"));
   const g = keOrtam({ vid: false, ext: "webm" }); const gk = g.api.aktarKur(); assert.ok(!g.eylem.hepsi().some((x) => x.sinifVar("kr-webm-uyari")) && !gk.querySelector("kr-aktar-uyari"), "Görsel değişmez");
   /* YY'nin WEBM sözüyle aynı söz: MP4 yok, Instagram kabul etmez, TikTok reddedebilir, güncel Chrome/Safari */
   assert.ok(YY.includes("Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle"));
@@ -211,8 +214,8 @@ test("aktarUyari: kit uyarı kutusu (rolsüz), bir kez duyurur, Yeniden indir i�
   d.focus(); d.click(); assert.equal(n, 1); assert.equal(uk.hidden, true); assert.equal(o.doc.activeElement, vb);
   o.api.aktarUyari("X", "", null); assert.equal(uk.querySelector("ck-uyari__metin").hidden, true); assert.equal(uk.querySelector("ck-uyari__eylem").hidden, true, "iş yoksa düğme gizli");
   const e = keOrtam({ en: true }); const ek = e.api.aktarKur(); assert.equal(ek.querySelector("kr-aktar-uyari-d").textContent, "Download again");
-  /* koyu sahnede kitin açık yüzeyindeki kutu: düğme kitin metin/kenar/odak rengini alır (açık temada beyaz metin okunmuyordu) */
-  assert.ok(oku("assets/studyo-kurgu.css").includes("body[data-studyo=video] .kr-aktar>:is(.kr-aktar-hata,.kr-aktar-uyari){--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}"));
+  /* koyu sahnede kitin açık yüzeyindeki kutu: düğme kitin metin/kenar/odak rengini alır (açık temada beyaz metin okunmuyordu); kvux13: durum bloğunda (studyo-video.css) */
+  assert.ok(oku("assets/studyo-video.css").includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>:is(.kr-aktar-uyari,.kr-webm-uyari){--ink:var(--ck-fg);--ink2:var(--ck-fg-2);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}'));
 });
 
 test("aktarHazir: not 'Paylaşmaya hazır · Yayınla / Paylaş', bağlantı #kr-yayin ve tıkta yayinaGit (sayfa kaymaz); yayinaGit yoksa düz bağlantı; EN", () => {
@@ -237,7 +240,7 @@ test("gizliIzle (tek yardımcı, ctx.KE): bitir() kayıt boyunca bir kez bile gi
   assert.equal(g.bitir(), false); assert.equal(o.doc.dinle.visibilitychange.length, 0);
   const g2 = o.api.gizliIzle(); o.doc.gizle(true); o.doc.gizle(false); assert.equal(g2.bitir(), true, "gizlenip geri gelse de iz kalır");
   o.doc.hidden = true; const g3 = o.api.gizliIzle(); o.doc.hidden = false; assert.equal(g3.bitir(), true); o.doc.hidden = false;
-  assert.ok(KD.includes("gizliIzle=KE.gizliIzle||") && (KD.match(/gizliIzle\(\)/g) || []).length === 1, "bu fazda yalnız videoAktar kullanır");
+  assert.ok(KD.includes("gizliIzle=KE.gizliIzle||") && (KD.match(/gizliIzle\(\)/g) || []).length === 1, "KD'de yalnız videoAktar kullanır (YY planla kvux9, KU liEkle kvux13 aynı yardımcıyı KE'den alır)");
 });
 
 test("hataMetniYerel: kodek / tuval / kayit_hata metinleri (TR + EN); eski metinler ve varsayılan aynen (YY de kullanır)", () => {
@@ -275,7 +278,7 @@ test("kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG/PDF yolla
 test("inceleme: WebM sözü tek kaynakta (KE.WEBM_SOZ); YY Video kipinde onu kullanır, İndir altındaki kutu görünürken kanal listesinde yalnız kısa neden (KE.WEBM_IG)", () => {
   const o = keOrtam({ ext: "webm" }); o.api.aktarKur();
   assert.equal(o.api.WEBM_SOZ, "Video WebM olarak iner. Tarayıcın MP4 üretemiyor. Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle indir.");
-  assert.equal(o.ctx.R.webmU, o.eylem.cocuk.at(-1), "kutu ctx.R.webmU'da");
+  assert.ok(o.ctx.R.webmU && o.ctx.R.webmU.sinifVar("kr-webm-uyari") && o.ctx.R.webmU.parentNode.sinifVar("kr-aktar-durum"), "kutu ctx.R.webmU'da (kvux13: durum bloğunda)");
   const m = keOrtam({ ext: "mp4" }); m.ctx.R.webmU = "eski"; m.api.aktarKur(); assert.equal(m.ctx.R.webmU, null, "MP4'te yeniden kurulumda temizlenir");
   assert.equal(keOrtam({ ext: "webm", en: true }).api.WEBM_SOZ, "The video downloads as WebM. Your browser can’t produce MP4. Instagram doesn’t accept this format and TikTok may reject it; download with an up-to-date Chrome or Safari.");
   assert.ok(YY.includes("function webmSoz(){var K=!GENEL&&!GORSEL&&c.KE;return K&&K.WEBM_SOZ||WEBM}"));
@@ -320,7 +323,7 @@ test("inceleme: dosya indikten sonra bir aksaklık 'kaydedilemedi' demez; motor 
 
 /* ---------- ?v ---------- */
 test("?v (inceleme sonrası bir kez daha): studyo-kurgu.js f47, studyo-kurgu-ek.js f17, studyo-kurgu-ses.js f7, studyo-kurgu.css f19 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f18 (+ AI Video, Editör); tembel kurgu-degis.js f12; eski yok", () => {
-  const V = { "studyo-kurgu.js": ["f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
+  const V = { "studyo-kurgu.js": ["f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
