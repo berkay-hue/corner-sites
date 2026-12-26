@@ -26,7 +26,7 @@ test("enIyi: her sayısal alanda küçüğü (alanlar farklı turlardan gelebili
   assert.deepEqual(enIyi({ ek: -0.5 }, { ek: 0.2, yeni: 3 }), { ek: -0.5, yeni: 3 });
 });
 
-test("butce: ilk grupta geçerse yeniden ölçmez; hiç geçmezse ara verip en çok 3 kez yeniden ölçer (4 grup × turlar) ve en iyiyi döner", async () => {
+test("butce: ilk grupta geçerse yeniden ölçmez; hiç geçmezse ara verip en çok 3 kez yeniden ölçer (4 grup × turlar) ve son grubun en iyisini döner", async () => {
   let n = 0;
   const r1 = await butce(() => ({ v: 10 - n++ }), { turlar: 3, kosul: s => s.v <= 100 });
   assert.deepEqual([r1.v, r1.deneme, r1.tur, n], [8, 1, 3, 3]);
@@ -40,6 +40,13 @@ test("butce: ilk grupta geçerse yeniden ölçmez; hiç geçmezse ara verip en �
   assert.deepEqual([r3.v, r3.deneme, r3.tur], [70, 2, 4], "ikinci grupta geçti, durdu");
   const r4 = await butce(() => ({ v: 1 }), { turlar: 1, yeniden: 0, kosul: () => false });
   assert.deepEqual([r4.deneme, r4.tur], [1, 1], "yeniden: 0 → tek grup");
+  // yeniden ölçüm önceki turları atar: ilk grubun şanslı turu (v 1) sonraki grupların kararına taşınmaz
+  n = 0;
+  const r5 = await butce(() => ({ v: n++ === 0 ? 1 : 50 }), { turlar: 3, ara: 0, kosul: s => s.v <= 10 });
+  assert.deepEqual([r5.v, r5.deneme, r5.tur], [1, 1, 3], "ilk grupta geçti");
+  n = 0;
+  const r6 = await butce(() => ({ v: n++ === 0 ? 20 : 50, w: n === 1 ? 50 : 1 }), { turlar: 3, ara: 0, kosul: s => s.v <= 10 && s.w <= 10 });
+  assert.deepEqual([r6.v, r6.w, r6.deneme, r6.tur], [50, 1, 4, 12], "son grup: ilk turun v'si (20) karara karışmaz");
   await assert.rejects(butce(() => ({ v: 1 }), {}), TypeError, "kosul zorunlu");
   await assert.rejects(butce(() => 5, { kosul: () => true }), TypeError, "tur nesne dönmeli");
   await assert.rejects(butce(() => ({}), { turlar: 0, kosul: () => true }), RangeError);
@@ -97,4 +104,16 @@ test("gerileme yakalanır (sabit iş, döngüye 2× iş): aynı turda iç içe �
   const r = await butce(tur, { turlar: 3, kosul: s => s.iki >= 1.5 * s.bir });
   // en iyi tur oranı korur: eşik 1×'in 1,5 katında olsaydı 2× iş en iyi turda da onu aşardı
   assert.ok(r.iki >= 1.5 * r.bir, `oran ${(r.iki / r.bir).toFixed(2)} (1× ${r.bir.toFixed(4)} ms, 2× ${r.iki.toFixed(4)} ms)`);
+});
+
+test("gerileme yakalanır (sabit iş, eşik denetimi): 1× işin en iyi medyanından türetilen 1,5× sınırı 2× iş 3 yeniden ölçümden sonra da aşar", async () => {
+  const N = 100000;
+  for (let i = 0; i < 30; i++) { karistir(N); karistir(2 * N); }
+  // sınır 1× işin en iyi medyanının 1,5 katı; 1× işin önce ve sonra ölçülür, küçüğü alınır (ölçüm arasında süreç
+  // hızlı/verimli çekirdek değiştirirse sınır yavaş çekirdekten türemesin)
+  const sinirAl = async () => 1.5 * (await butceOlc(() => karistir(N), { ornek: 60, kosul: () => true })).medyan;
+  let sinir = await sinirAl();
+  const iki = await butceOlc(() => karistir(2 * N), { ornek: 60, ara: 50, kosul: s => s.medyan <= sinir });
+  sinir = Math.min(sinir, await sinirAl());
+  assert.ok(iki.medyan > sinir, `2× en iyi medyan ${iki.medyan.toFixed(4)} ms, sınır ${sinir.toFixed(4)} ms, deneme ${iki.deneme}`);
 });

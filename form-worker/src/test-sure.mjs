@@ -8,8 +8,12 @@
 //      sayılsın isteniyorsa; ör. "önizleme ≤ 300 ms" gibi kullanıcının beklediği süre).
 //   2) tur: ölçüm K tur tekrarlanır; her istatistik için turların EN İYİSİ alınır (yük anlık sıçramadır; gerçek
 //      maliyet en iyi turda da görünür).
-//   3) yeniden: en iyi değerler bütçeyi geçmezse `ara` ms (varsayılan 1000) bekleyip en çok `yeniden` (varsayılan 3)
-//      kez K tur daha ölçülür (bekleme, paralel dosyaların anlık yükünün geçmesine fırsat verir).
+//   3) yeniden: en iyi değerler bütçeyi aşarsa `ara` ms (varsayılan 1000) bekleyip en çok `yeniden` (varsayılan 3)
+//      kez K tur daha ölçülür (bekleme, paralel dosyaların anlık yükünün geçmesine fırsat verir). Her yeniden ölçüm
+//      önceki turları ATAR: karar yalnız son grubun K turundan verilir (en iyi değer 4 × K turun en küçüğüne inip
+//      sınıra yakın bir gerilemeyi şans eseri gizlemesin).
+//   Not: ısınmasız tek blok ölçümlerde ilk grup soğuk kodu (JIT/regex derleme dahil), yeniden ölçümler ısınmış kodu
+//   ölçer; bütçeler kararlı durum maliyeti içindir.
 // Gerçek gerileme her turda görünür; ne en iyi tur ne yeniden ölçüm onu gizler (test-sure.test.mjs: 2× iş düşer).
 // TEST_SURE_IZ=1 ile her bütçe ölçümünün en iyi değerleri ve deneme sayısı "# test-sure" satırı olarak yazılır.
 import { performance } from "node:perf_hooks";
@@ -87,8 +91,8 @@ export function enIyi(a, b) {
 /**
  * Bütçe ölçümü: tur() bir tur ölçer ve sayısal alanlı nesne döner (ör. ornekle(...) ya da { kurma, dongu }).
  * `turlar` tur koşulur, her alanın en iyisi alınır; kosul(enIyi) sağlanmazsa `ara` ms bekleyip en çok `yeniden` kez
- * `turlar` tur daha (en iyi değerler önceki turlarla birlikte hesaplanır).
- * Dönüş: en iyi değerler + deneme (kaç ölçüm grubu koşuldu, 1…yeniden+1) + tur (toplam tur).
+ * `turlar` tur daha (önceki grup atılır; en iyi değerler yalnız yeni grubun turlarından hesaplanır).
+ * Dönüş: son grubun en iyi değerleri + deneme (kaç ölçüm grubu koşuldu, 1…yeniden+1) + tur (toplam tur).
  * Eşiği test yine kendi assert'iyle (aynı ifade ve mesajla) denetler; kosul yalnız "yeniden ölç" kararını verir.
  */
 export async function butce(tur, { turlar = 3, yeniden = 3, ara = 1000, kosul } = {}) {
@@ -97,6 +101,7 @@ export async function butce(tur, { turlar = 3, yeniden = 3, ara = 1000, kosul } 
   let en = null, sayi = 0, deneme = 0;
   while (deneme <= yeniden) {
     if (deneme++ > 0 && ara > 0) await new Promise(c => setTimeout(c, ara));
+    en = null;
     for (let k = 0; k < turlar; k++) {
       const s = await tur(sayi++);
       if (s === null || typeof s !== "object") throw new TypeError("tur() nesne dönmeli");

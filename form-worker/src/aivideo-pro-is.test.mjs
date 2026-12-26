@@ -694,11 +694,14 @@ test("vpux34 CPU: /pro/is (süren iş, temas yazımı) ve bayat yönetmen kapan�
   const tur = isEkle(db, { durum: "tur", kodlar: hepsiKod() });
   const temas = () => { db.prepare("UPDATE aivideo_pro_is SET temas = NULL WHERE is_id = ?").run(tur); return call(db, { is_id: tur }); };
   const { medyan: m1 } = await butceOlc(temas, { isinma: 5, ornek: 20, kosul: s => s.medyan <= 10 });
-  // bayat yönetmen işi bir kez kapanır: her tur kendi 25 işini kurar (ölçüm dışında)
+  // bayat yönetmen işi bir kez kapanır: her tur kendi 25 işini kurar ve sonunda siler (ölçüm dışında; tablo her turda aynı boyda)
+  const sil = db.prepare("DELETE FROM aivideo_pro_is WHERE is_id = ?");
   const { medyan: m2 } = await butce(async () => {
     const idler = Array.from({ length: 25 }, (_, i) => yonetmenIs(db, PRO_KILIT_MS + 1000 + i));
     for (let i = 0; i < 5; i++) await call(db, { is_id: idler[i] });
-    return ornekle(i => call(db, { is_id: idler[5 + i] }), { ornek: 20 });
+    const o = await ornekle(i => call(db, { is_id: idler[5 + i] }), { ornek: 20 });
+    for (const id of idler) sil.run(id);
+    return o;
   }, { kosul: s => s.medyan <= 10 });
   assert.ok(m1 <= 10, "is " + m1); assert.ok(m2 <= 10, "bayat " + m2);
 });
