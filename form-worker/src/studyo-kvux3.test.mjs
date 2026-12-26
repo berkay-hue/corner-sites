@@ -12,7 +12,7 @@
 //         scroll-padding-bottom bant kadar; bant ≤ 80 px; ≥1024 ve çekmece düzeni değişmez.
 // (AK-A4, yalnız EN) "Match a sample’s style", "Privacy notice (KVKK)" (4 yer, K7), "Duration" → "Length".
 // (DG-A2) örnek konudan süre ifadesi çıktı. (Y2) Yeni taslak simgesi "+".
-// ?v: studyo-video.css f27 (video TR + EN).
+// ?v: studyo-video.css f28 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -240,9 +240,9 @@ test("amber: formda tek amber birincil (#uret); satır içi stil ve HTML dizesi 
   }
 });
 
-test("kvux3 ?v: studyo-video.css f27 video TR + EN; eski sürüm yok", () => {
+test("kvux3 ?v: studyo-video.css f28 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f27">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f28">'), ad);
   }
 });
