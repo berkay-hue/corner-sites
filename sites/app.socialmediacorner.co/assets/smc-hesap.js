@@ -63,8 +63,9 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Ayrıntılar":"Details",
 "{p} hesabını yeniden bağla":"Reconnect {p}",
 "{p} bağlantın koptu.":"Your {p} connection was lost.",
-"{p} bu hesaba erişim iznini geri çekti ya da iznin süresi doldu. Yeniden bağlayınca ölçümler kaldığı yerden sürer; o zamana kadar bu hesaba paylaşım yapılmaz. Taslakların etkilenmez.":"{p} withdrew access to this account or the permission expired. Reconnect and metrics pick up where they left off; until then nothing is posted to this account. Your drafts are not affected.",
-"Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da bağlantı uzun süre kullanılmayınca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.":"This usually happens when the permission is removed in your {p} account settings, the account password changes, or the connection goes unused for a long time. Reconnect takes you to the {p} consent screen; any posting permission you gave before is requested again.",
+"{p} artık bu hesaba erişmemize izin vermiyor: izin kaldırılmış ya da süresi dolmuş. Yeniden bağlayınca ölçümler kaldığı yerden sürer; o zamana kadar bu hesaba paylaşım yapılmaz. Taslakların etkilenmez.":"{p} no longer lets us access this account: the permission was removed or has expired. Reconnect and metrics pick up where they left off; until then nothing is posted to this account. Your drafts are not affected.",
+"Yaklaşık bir ay yeniden bağlamazsan YouTube kuralı gereği bu kanalın eski ölçümleri silinir.":"If you don’t reconnect within about a month, YouTube’s rules require us to delete this channel’s past metrics.",
+"Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da iznin süresi dolunca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.":"This usually happens when the permission is removed in your {p} account settings, the account password changes, or the permission expires. Reconnect takes you to the {p} consent screen; any posting permission you gave before is requested again.",
 "Kod: {k}":"Code: {k}",
 "Kopyala":"Copy",
 "Kopyala: {k}":"Copy: {k}",
@@ -650,7 +651,7 @@ function bagDurum(p,r,kapali){
 }
 function bagCiz(){
   var kap=$('#baglar');kap.textContent='';
-  var koptuP=bagP.filter(function(p){return p!=='instagram'&&bagKoptu(bag[p])})[0]||null;
+  var koptuP=bagP.filter(function(p){return p!=='instagram'&&bagKoptu(bag[p])})[0]||null,koptuVar=bagP.some(function(p){return bagKoptu(bag[p])});
   bagP.forEach(function(p){
     var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
@@ -659,8 +660,9 @@ function bagCiz(){
     k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':p==='youtube'?'Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
     var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');var plA=el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'});pl.appendChild(plA);k.appendChild(pl);
     /* Faz 8: birincil ipucu yalnız Meta dışı ilk eyleme (Planları gör); Meta .btn-ink düğmeleri işaretsiz kalır.
-       ytreauth: Meta dışı kopmuş bağlantı varsa sayfanın tek birincili onun "Yeniden bağla"sı (aşağıda); Planları gör işaretsiz */
-    if(!kap.querySelector('[data-birincil]')&&!koptuP)plA.setAttribute('data-birincil','');
+       ytreauth: Meta dışı kopmuş bağlantı varsa sayfanın tek birincili onun "Yeniden bağla"sı (aşağıda); Planları gör işaretsiz.
+       İnceleme B8: yalnız Instagram kopuksa da Planları gör birincil olmaz (acil iş yeniden bağlamak; Meta düğmesi Faz 8 gereği amber değil) */
+    if(!kap.querySelector('[data-birincil]')&&!koptuVar)plA.setAttribute('data-birincil','');
     var ey=el('div','eylemler');
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
     if(s==='bagli'||s==='yenile'){if(B.kul){var kim=el('p','bag-kim-sira');kim.appendChild(el('span','bag-kim kullanici',B.kul));k.appendChild(kim)}
@@ -676,13 +678,15 @@ function bagCiz(){
         ey.appendChild(btn('btn-ink btn-kucuk',x[2],null,function(b){baglan(p,b,[x[0]])}))});
       var kb=kaldirB();kb.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb)}
     if(bagKoptu(B)){var ku=el('div','bildirim bildirim-uyari');ku.appendChild(el('strong',null,t('{p} bağlantın koptu.',{p:ad})));
-      ku.appendChild(el('p',null,t('{p} bu hesaba erişim iznini geri çekti ya da iznin süresi doldu. Yeniden bağlayınca ölçümler kaldığı yerden sürer; o zamana kadar bu hesaba paylaşım yapılmaz. Taslakların etkilenmez.',{p:ad})));k.appendChild(ku);
+      ku.appendChild(el('p',null,t('{p} artık bu hesaba erişmemize izin vermiyor: izin kaldırılmış ya da süresi dolmuş. Yeniden bağlayınca ölçümler kaldığı yerden sürer; o zamana kadar bu hesaba paylaşım yapılmaz. Taslakların etkilenmez.',{p:ad})));
+      /* inceleme B7: YouTube saklama kuralı (oauth.js YT_RETAIN_DAYS 29 gün): uzun kopuklukta eski ölçümler silinir */
+      if(p==='youtube')ku.appendChild(el('p',null,t('Yaklaşık bir ay yeniden bağlamazsan YouTube kuralı gereği bu kanalın eski ölçümleri silinir.')));k.appendChild(ku);
       /* tek birincil: Meta dışı ilk kopmuş kartın düğmesi amber (.btn-ana + data-birincil, panel.js); Instagram'da .btn-ink kalır (Faz 8) */
       var yb=btn(p===koptuP?'btn-ana btn-kucuk':'btn-ink btn-kucuk','Yeniden bağla',null,function(b){baglan(p,b)});yb.setAttribute('aria-label',t('{p} hesabını yeniden bağla',{p:ad}));
       if(p===koptuP)yb.setAttribute('data-birincil','');ey.appendChild(yb);var kb3=kaldirB();kb3.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb3);
       /* kod yalnız Ayrıntılar'da */
       var kd=el('details','acilir');kd.appendChild(el('summary',null,t('Ayrıntılar')));
-      kd.appendChild(el('p','ince',t('Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da bağlantı uzun süre kullanılmayınca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.',{p:ad})));
+      kd.appendChild(el('p','ince',t('Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da iznin süresi dolunca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.',{p:ad})));
       kd.appendChild(el('p','kod',t('Kod: reauth_required')));k.appendChild(ey);k.appendChild(kd);kap.appendChild(k);return}
     if(s==='yenile'){var u=el('div','bildirim bildirim-uyari');u.appendChild(el('strong',null,t('{p} yetkisinin süresi doldu.',{p:ad})));u.appendChild(el('p',null,t('Yeniden yetkilendirince ölçümler kaldığı yerden sürer. Taslakların etkilenmez.')));k.appendChild(u);
       ey.appendChild(btn('btn-ink btn-kucuk','Yeniden yetkilendir',null,function(b){baglan(p,b)}));var kb2=kaldirB();kb2.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb2)}
@@ -1885,8 +1889,10 @@ function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#
   if(yn>0)return {tur:'yayin',baslik:y.c?(yn===1?t('1 gönderi ilgini bekliyor'):t('{n} gönderi ilgini bekliyor',{n:yn})):(yn===1?t('1 yayın başarısız'):t('{n} yayın başarısız',{n:yn})),
     eylem:t('Yayın kuyruğuna git'),href:yol('kuyruk')+sx};
   /* gbux2 inceleme: yalnız yenile — taken yalnız Bağlı hesaplar'daki OAuth dönüşünde yerelde oluşur, buraya gelmez; gelse de fiili "Yeniden yetkilendir" değil */
-  /* ytreauth: hepsi kopmuşsa (reauth_required) "Bağlantı koptu" / "Yeniden bağla"; karışıksa eski metin */
-  if(g.b===1){var yp=bagP.filter(function(p){return (bag[p]||{}).s==='yenile'}),hk=yp.length&&yp.every(function(p){return bagKoptu(bag[p])});
+  /* ytreauth: kopmuş (reauth_required) hesap varsa şerit yalnız onları "Bağlantı koptu" / "Yeniden bağla" ile anar (satırla aynı ad;
+     geçici hata kendiliğinden yeniden denenir, inceleme B6); yoksa eski "Yetki yenilenmeli" */
+  if(g.b===1){var yp=bagP.filter(function(p){return (bag[p]||{}).s==='yenile'}),kp=yp.filter(function(p){return bagKoptu(bag[p])}),hk=kp.length>0;
+    if(hk)yp=kp;
     if(yp.length)return {tur:'yetki',baslik:yp.map(function(p){return BAGAD[p]}).join(', ')+': '+t((hk?ROZET.koptu:ROZET.yenile)[1]),eylem:t(hk?'Yeniden bağla':'Yeniden yetkilendir'),href:yol('baglantilar')+sx}}
   /* gbux8 (gbux7 inceleme B4): birden çok taslak bugün siliniyorsa şerit tek birini seçmez ("{n} taslak bugün silinecek" → İçerik geçmişi;
      şeritteki taslak görünen 5 satırda olmayabiliyordu). Tek taslaksa adıyla ve Stüdyo’da aç. */

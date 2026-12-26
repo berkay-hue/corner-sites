@@ -725,8 +725,8 @@ async function creator(c, url, f) {
 // ---- cron: publishTick ----
 
 // Hazırlık (kiradan önce; tek batch 7 ifade, ardından plan düşüşü batch'i 2 ifade, toplam PREP_D1): süresi geçen kira →
-// kontrol (istek gitmiş olabilir); 24 sa bayat planlandi → basarisiz (hesabı yeniden bağlanmalı olan zamanı gelmiş iş de: 'reconnect'); hesap başka kimlikle yeniden bağlandıysa planlandi →
-// onay_bekliyor (onay silinir); 90 gün saklama. Her geçiş önce olayını yazar (aynı koşul, aynı işlem).
+// kontrol (istek gitmiş olabilir); 24 sa bayat planlandi → basarisiz (yeniden bağlanmalı hesabın zamanı gelen işi de: 'reconnect');
+// hesap başka kimlikle yeniden bağlandıysa planlandi → onay_bekliyor (onay silinir); 90 gün saklama. Her geçiş önce olayını yazar (aynı koşul, aynı işlem).
 const EXPIRED = "state = 'yayinlaniyor' AND lease_until <= datetime('now')";
 // TikTok'ta publish_id kayıtlı iş (video yüklenmiş olabilir) bayatlayınca basarisiz değil kontrol'e düşer (tt_processing_timeout):
 // yayınlanmış olabilir, kullanıcı TikTok'ta bakar. Ek olarak onaydan beri 2 sa'tir işleniyor (tt_processing) yoklanan iş de.
@@ -778,9 +778,13 @@ const isIdle = row => !!row && Number(row.a) === 0 && Number(row.b) === 0;
 // Kira (TEKNIK-PLAN §3 SQL'i + platform eşleşmesi, yazma kapsamı ve art arda 3 başarısızlık kesicisi). Kapılar 4-6 burada;
 // hesap başına turda en çok 1 iş ve hesapta yayinlaniyor iş varken yenisi yok. Kesici: hesabın son 3 sonuçlanmış işi
 // (bayat hariç) basarisiz ise, o son hatadan önce onaylanmış işler beklemede kalır; sahibin yeni onayı/yeniden denemesi açar.
+// ytreauth: hesabın son bağlanma anından (connected_at) önce 'reconnect' ile düşen işler de sayılmaz: kopuk hesapta birden çok iş
+// aynı anda düşer (STALE REAUTH_DUE), yeniden bağlanınca bekleyen iş bu eski hatalara takılmamalı. Bağlandıktan sonraki 'reconnect' sayılır.
 // Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 ve ?4 TT_ONIZLEME listesi (JSON, boşsa TikTok herkese), ?5 ve ?6
 // YT_ONIZLEME listesi (JSON, boşsa YouTube herkese), ?7 LIMIT.
-const FAILED = "c.state = 'basarisiz' AND COALESCE(c.last_error, '') <> 'stale'";
+const SAYILMAZ = x => `COALESCE(${x}.last_error, '') <> 'stale'
+  AND NOT (${x}.last_error = 'reconnect' AND ${x}.updated_at <= COALESCE(a.connected_at, ''))`;
+const FAILED = `c.state = 'basarisiz' AND ${SAYILMAZ("c")}`;
 export const LEASE_SQL = `UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '+4 minutes'), updated_at = datetime('now')
 WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_NUMBER() OVER (PARTITION BY j.account_id ORDER BY j.run_at, j.id) AS rn
   FROM publish_jobs j
@@ -797,7 +801,7 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
     AND COALESCE(j.next_try_at, j.run_at) <= datetime('now') AND j.run_at > datetime('now', '-24 hours')
     AND NOT EXISTS (SELECT 1 FROM publish_jobs b WHERE b.account_id = j.account_id AND b.state = 'yayinlaniyor')
     AND NOT ((SELECT count(*) FROM publish_jobs c WHERE ${FAILED} AND c.id IN (SELECT c2.id FROM publish_jobs c2
-          WHERE c2.account_id = j.account_id AND c2.state IN ('yayinlandi', 'basarisiz') AND COALESCE(c2.last_error, '') <> 'stale'
+          WHERE c2.account_id = j.account_id AND c2.state IN ('yayinlandi', 'basarisiz') AND ${SAYILMAZ("c2")}
           ORDER BY c2.updated_at DESC, c2.id DESC LIMIT 3)) >= 3
       AND j.approved_at <= (SELECT max(c.updated_at) FROM publish_jobs c WHERE c.account_id = j.account_id AND ${FAILED})))
   WHERE rn = 1 ORDER BY run_at LIMIT ?) RETURNING *`;

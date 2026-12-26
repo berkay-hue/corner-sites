@@ -4889,12 +4889,22 @@ test("ytreauth: TikTok, Instagram ve LinkedIn eşdeğerleri; YouTube'da kayıtl�
   const bayat = p => db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes') WHERE platform = ?").run(p);
   const taze = p => db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '+30 days') WHERE platform = ?").run(p);
 
-  // TikTok: token ucu invalid_grant → kalıcı; ölçüm ucunun access_token_invalid'i → geçici
+  // TikTok: token ucu invalid_grant → art arda ikinci turda kalıcı (IKI_TUR, inceleme B4); ölçüm ucunun access_token_invalid'i → geçici
   await seed(db, env, a.id, "tiktok", "tt-1");
   bayat("tiktok");
-  await assert.rejects(syncAccount(env, a.id, "tiktok", fakeFetch(ttRoutes([[`${TT}/oauth/token/`, [400, { error: "invalid_grant", error_description: "Refresh token is invalid or expired.", log_id: "x" }]]]))),
-    e => e.code === "reauth_required" && e.detail === "400:invalid_grant");
+  const ttRed = () => fakeFetch(ttRoutes([[`${TT}/oauth/token/`, [400, { error: "invalid_grant", error_description: "Refresh token is invalid or expired.", log_id: "x" }]]]));
+  await assert.rejects(syncAccount(env, a.id, "tiktok", ttRed()), coded("400:invalid_grant"));
+  assert.deepEqual(st("tiktok"), { status: "connected", error: "400:invalid_grant" });
+  assert.equal((await listConnections(env, a.id, "brand")).find(c => c.platform === "tiktok").reason, "sync");
+  await assert.rejects(syncAccount(env, a.id, "tiktok", ttRed()), e => e.code === "reauth_required" && e.detail === "400:invalid_grant");
   assert.deepEqual(st("tiktok"), { status: "error", error: "reauth_required" });
+  // Yarış (B4): kuyruk yenilemiş ama D1'ye henüz yazmamışken senkron eski refresh token'la invalid_grant alır → hesap düşmez;
+  // kuyruğun yazdığı geçerli token'la sonraki tur başarılı, hata silinir
+  kopar("tiktok"); bayat("tiktok");
+  await assert.rejects(syncAccount(env, a.id, "tiktok", ttRed()), coded("400:invalid_grant"));
+  db.prepare("UPDATE oauth_tokens SET access_token = ?, expires_at = datetime('now', '+1 days') WHERE platform = 'tiktok'").run(await encrypt(env, "tt-kuyruk-yeni"));
+  await syncAccount(env, a.id, "tiktok", fakeFetch(ttRoutes()));
+  assert.deepEqual(st("tiktok"), { status: "connected", error: null });
   kopar("tiktok"); taze("tiktok");
   await assert.rejects(syncAccount(env, a.id, "tiktok", fakeFetch(ttRoutes([[`${TT}/user/info/`, [401, { error: { code: "access_token_invalid", message: "" } }]]]))), coded("401:access_token_invalid"));
   assert.deepEqual(st("tiktok"), { status: "connected", error: "401:access_token_invalid" });
@@ -4945,5 +4955,9 @@ test("ytreauth listConnections: hatalı satırın nedeni — yeni kod, yayından
   assert.deepEqual(await durum("linkedin", "connected", "no_refresh"), ["error", "reauth_required"]);
   assert.deepEqual(await durum("tiktok", "error", "account_changed"), ["error", "account_changed"]);
   assert.deepEqual(await durum("youtube", "connected", "503:503"), ["error", "sync"]);
+  // Instagram 190 (alt kod 459/464) ve TikTok'un ilk invalid_grant'ı bağlı satırda: sunucu hâlâ deniyor → "sync" (inceleme B5, B4)
+  assert.deepEqual(await durum("instagram", "connected", "400:190"), ["error", "sync"]);
+  assert.deepEqual(await durum("instagram", "error", "reauth_required"), ["error", "reauth_required"]);
+  assert.deepEqual(await durum("tiktok", "connected", "400:invalid_grant"), ["error", "sync"]);
   assert.deepEqual(await durum("youtube", "connected", null), ["connected", undefined]);
 });

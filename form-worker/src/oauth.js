@@ -168,7 +168,11 @@ export async function listConnections(env, userId, role = "influencer", site = n
       const out = SYNCED.includes(p) ? row(status, null, null, r) : row(status, NO_DATA, "no_data", r);
       // ytreauth: hatalı satırda neden (panel metni): reauth_required (kalıcı yetki hatası, eski kayıtlı kod da: 400:invalid_grant…),
       // account_changed ya da sync (son senkron geçici olarak başarısız, kendiliğinden yeniden denenir). Ham sağlayıcı kodu dönmez.
-      if (status === "error") out.reason = r.error === "account_changed" ? "account_changed" : kaliciYetki(p, r.error) ? REAUTH : "sync";
+      // Instagram (alt kod 459/464) ve TikTok (ilk invalid_grant, IKI_TUR) bağlı satırda kalıcı görünen kod bıraktıysa sunucu hâlâ deniyor: "sync"
+      if (status === "error") {
+        out.reason = r.error === "account_changed" ? "account_changed"
+          : kaliciYetki(p, r.error) && (r.status === "error" || !["instagram", ...IKI_TUR].includes(p)) ? REAUTH : "sync";
+      }
       const iz = site ? izinDurum(env, site, p, scopes.get(p), userId) : null;
       if (iz) out.izin = iz;
       return out;
@@ -1192,6 +1196,10 @@ export const CHANGE_LIMIT = 3;
 // code: ProviderError kodu ya da social_accounts.error'da kayıtlı eski kod (listConnections; yenileme bilgisi yok, invalid_grant yalnız
 // token ucundan gelir). detail: ProviderError.detail ("… sub=459 …").
 export const REAUTH = "reauth_required";
+// TikTok yenilemede refresh token'ı döndürür (eskisi geçersizleşir): yayın kuyruğu aynı anda yenilemiş ama D1'ye henüz yazmamışsa
+// senkronun eski refresh token'ı invalid_grant alır, karşılaştır-yaz bunu göremez. Bu yüzden TikTok'ta token ucunun invalid_grant'ı
+// ancak art arda ikinci turda (kayıtlı hata aynı kod) hesabı düşürür; ilkinde geçici yol (kod yazılır, +355 dk). (ytreauth inceleme B4)
+export const IKI_TUR = ["tiktok"];
 export function kaliciYetki(p, code, { yenileme = true, detail = "" } = {}) {
   const c = String(code ?? "");
   if (c === REAUTH || c === "no_refresh" || c === "no_refresh_token") return true;
@@ -1208,7 +1216,7 @@ async function withToken(env, userId, p, f, use) {
   if (!oauthReady(env, p)) throw new ProviderError("not_configured");
   // Yenilemesi olmayan platformda (LinkedIn) token yalnız süresi dolunca bayat; refreshToken "no_refresh" atar
   const row = await env.DB.prepare(
-    `SELECT t.access_token, t.refresh_token, (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now', ?)) AS stale, a.external_id
+    `SELECT t.access_token, t.refresh_token, (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now', ?)) AS stale, a.external_id, a.error
      FROM oauth_tokens t JOIN social_accounts a ON a.user_id = t.user_id AND a.platform = t.platform AND a.status = 'connected'
      WHERE t.user_id = ? AND t.platform = ?`,
   ).bind(PROVIDERS[p].refresh || "+0 minutes", userId, p).first();
@@ -1261,7 +1269,8 @@ async function withToken(env, userId, p, f, use) {
   } catch (e) {
     if (e instanceof ProviderError && (e.code === "changed" || e.code === "account_changed")) throw e;
     // Kalıcıysa hesap düşer; atılan hata REAUTH (detail: sağlayıcının kodu, log için; PII yok)
-    if (e instanceof ProviderError && kaliciYetki(p, e.code, { yenileme, detail: e.detail })) {
+    if (e instanceof ProviderError && kaliciYetki(p, e.code, { yenileme, detail: e.detail })
+      && !(IKI_TUR.includes(p) && /:invalid_grant$/.test(e.code) && row.error !== e.code)) {
       if (!(await koptu()).meta?.changes) throw new ProviderError("changed");
       throw new ProviderError(REAUTH, e.code);
     }

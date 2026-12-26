@@ -3215,3 +3215,39 @@ test("ytreauth hazırlık: reauth_required hesabın zamanı gelen işi basarisiz
   assert.equal(s.row(later).state, "yayinlandi");
   assert.ok(r2.leased >= 1);
 });
+
+// ytreauth inceleme B2: kopuk hesapta aynı turda 3 iş 'reconnect' ile düşer; yeniden bağlanınca (connected_at yenilenir) bu eski
+// hatalar art arda 3 başarısızlık kesicisine sayılmaz, önceden onaylanmış gelecekteki iş zamanında kiralanır. Bağlandıktan sonraki
+// 'reconnect' hataları yine sayılır (kesici korunur).
+test("ytreauth kesici: yeniden bağlanmadan önceki 'reconnect' düşüşleri kesiciye sayılmaz, sonrakiler sayılır", async () => {
+  const s = setup();
+  const a = s.user("a@x.co");
+  const acc = await s.connect(a, "linkedin", "aa");
+  const dus = [];
+  for (const dk of [-50, -40, -30]) {
+    const j = await s.job(a, "linkedin");
+    s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', ?) WHERE id = ?").run(`${dk} minutes`, j);
+    dus.push(j);
+  }
+  const yarin = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '+20 hours'), approved_at = datetime('now', '-1 hours') WHERE id = ?").run(yarin);
+  s.db.prepare("UPDATE social_accounts SET status = 'error', error = 'reauth_required' WHERE id = ?").run(acc);
+  const f = fakeProvider(() => LI_OK());
+  await s.tick(f);
+  assert.deepEqual(dus.map(j => [s.row(j).state, s.row(j).last_error]), dus.map(() => ["basarisiz", "reconnect"]));
+  assert.equal(f.calls.length, 0);
+  // Yeniden bağlama (finishOAuth: connected, error NULL, connected_at = şimdi); iş zamanı gelince kiralanır
+  s.db.prepare("UPDATE social_accounts SET status = 'connected', error = NULL, connected_at = datetime('now') WHERE id = ?").run(acc);
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-1 minutes') WHERE id = ?").run(yarin);
+  const r = await s.tick(f);
+  assert.equal(r.leased, 1);
+  assert.equal(s.row(yarin).state, "yayinlandi");
+  // Bağlandıktan sonraki 3 'reconnect' kesiciyi açar: daha önce onaylanmış iş bekler
+  s.db.prepare("UPDATE social_accounts SET connected_at = datetime('now', '-2 hours') WHERE id = ?").run(acc);
+  s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-10 minutes') WHERE state = 'yayinlandi'").run();
+  for (const j of dus) s.db.prepare("UPDATE publish_jobs SET updated_at = datetime('now', '-1 minutes') WHERE id = ?").run(j);
+  const bekle = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-1 minutes'), approved_at = datetime('now', '-30 minutes') WHERE id = ?").run(bekle);
+  assert.equal((await s.tick(f)).leased, 0);
+  assert.equal(s.row(bekle).state, "planlandi");
+});

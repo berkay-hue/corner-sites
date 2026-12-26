@@ -381,7 +381,7 @@ for (const [p, bas] of [["genel-bakis.html", "Bekleyenler"], ["en/overview.html"
   assert.equal((g.match(/ck-iskelet--satir/g) || []).length, 3); assert.ok(g.includes('aria-busy="true"'));
   assert.doesNotMatch(h.slice(k, t), /style=|btn-ana|data-birincil/);
   assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f79" defer></script>'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f80" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[12]"|smc-hesap\.css\?v=f3[23]"|gb-iskelet\.js\?v=f[78]"/);
 });
