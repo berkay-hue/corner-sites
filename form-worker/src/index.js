@@ -15,7 +15,7 @@ import { chatbot } from "./chatbot.js";
 import { SITES } from "./sites.js";
 // K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
 import { isVarlikGet, varlikImzaGet, varlikTemizUygula } from "./varlik.js";
-import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, senkronTuru, cmsBosta, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
+import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, SYNC_PARCA, senkronTuru, cmsBosta, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
@@ -288,19 +288,19 @@ export default {
       const cf = sayanFetch(fetch);
       let co = null;
       try { co = await cmsTick(env, cf.f, { butce: cb }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
-      // cron17c: günlük metrik senkronu (oauth modülü syncDue, METRICS_ENABLED "1") saatlik turdan buraya taşındı. Canlı 26.12 02:17 UTC:
-      // saatlik tur 21 ms CPU / 4,7 sn duvar = aynı turdaki Instagram hesap senkronu (yerel workerd soğuk: boş saatlik tur ≈ 2,2–2,5 ms,
-      // senkronlu 12,3 ms). Saatte iki tik, UTC dakika 40 ve 50 (senkronTuru; saatlik tur dakika 17, geçici temizlik 5, 15, …, 55). Yalnız
-      // yayın kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır) ve blog tiki dışarı iş yapmadıysa
-      // (cmsBosta: sayanFetch'in saydığı alt istek ve e-posta sayaçları 0; hata = yaptı sayılır): ağır iki iş aynı çağrıya binmez, senkron sıradaki senkron tikine kalır (inceleme 2). Blog önce
-      // koşar, kullanıcının planlı yazısı senkron yüzünden gecikmez. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve blog
-      // tikinden kalan pay (boşta tikin muhasebesi ≈ 39 alt istek / ≈ 22 D1: Instagram 31, YouTube 35, D1 1 + 9 sığar). Vade listesini
-      // syncDue kendisi sorar (1 D1). Senkronun kendisi tek çağrıda yerelde ≈ 12 ms (canlıda ≈ 20 ms; 10 ms sınırının üstü, bilinen açık).
-      // Hesap kiraya alındıysa tek gözlem satırı (cron-saatlik.js senkronSatir).
+      // cron17c: günlük metrik senkronu (oauth modülü syncDue, METRICS_ENABLED "1") saatlik turdan buraya taşındı (canlı 26.12 02:17 UTC:
+      // saatlik tur 21 ms CPU = aynı turdaki Instagram hesap senkronu). synctik: senkron tiki tek çağrıda bir hesabın BİR parçası (syncDue
+      // parca: 1; liste dilimi ya da ölçüm, oauth.js fetchParca); tur birkaç tike yayılır, imleç next_sync_at'te. Saatte SENKRON_DKLAR
+      // kadar tik (UTC dakika 10, 20, 30, 40, 50; senkronTuru; saatlik tur dakika 17, geçici temizlik 5, 15, …, 55, blog temizliği (cmsPurge) dakika 0–4).
+      // Yalnız yayın kuyruğu bu tur dış istek yapmadıysa (used.sub 0; publishTick hatasında 50 → atlanır) ve blog tiki dışarı iş yapmadıysa
+      // (cmsBosta: sayanFetch'in saydığı alt istek ve e-posta sayaçları 0; hata = yaptı sayılır): ağır iki iş aynı çağrıya binmez, senkron
+      // sıradaki senkron tikine kalır (cron17c inceleme 2). Blog önce koşar. Turda en çok SYNC_TUR (1) hesap; bütçe en çok 40 alt istek ve
+      // blog tikinden kalan pay (parçanın en kötüsü YouTube ölçümü 29, D1 1 + 9 sığar). Vade listesini syncDue kendisi sorar (1 D1).
+      // Bir parçaya kira denendiyse tek gözlem satırı (cron-saatlik.js senkronSatir, parça bilgisiyle).
       if (senkronTuru(event.scheduledTime) && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
         const bas = Date.now(), fx = sayanFetch(fetch);
         let s = { sub: 0, d1: 0 };
-        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR })) || s; }
+        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR, parca: SYNC_PARCA })) || s; }
         catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
         const satir = senkronSatir(s, Date.now() - bas, fx);
         if (satir) console.log(satir);
@@ -358,7 +358,7 @@ export default {
       iz.adim("od", bas, o.sub, o.d1);
     }
     kalan(o.d1);
-    // cron17c: hesap senkronu (oauth modülü syncDue) artık */5 dalında, saatte bir (UTC dakika 40; yukarıda). 25.12 radar payı (senkron
+    // cron17c: hesap senkronu (oauth modülü syncDue) artık */5 dalında (senkron tikleri; synctik: tik başına bir parça; yukarıda). 25.12 radar payı (senkron
     // bütçesinden radar için RD_ALT + 5 D1 ayırma) ve cron17b'nin vade listesi/YouTube düzeltmesi de onunla gitti: radar ve senkron ayrı
     // çağrılarda, birbirinin bütçesini yemez. Saatlik turda dış isteği olan adımlar yalnız ödeme ve radar.
     // Faz 13 Rakip Radarı (radar modülü radarTick): kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt istek, ≤4 D1); 0029 göçü
