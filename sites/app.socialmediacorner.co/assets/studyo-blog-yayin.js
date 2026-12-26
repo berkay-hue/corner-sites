@@ -156,15 +156,29 @@ var hzIp=el('p','ipucu bl-yy-hz-ip');hzIp.hidden=true;form.appendChild(hzIp);
 
 var hata=el('p','alan-hata bl-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;form.appendChild(hata);
 var eylem=el('div','bl-yy-eylem');
-var gb=dugme('bl-yy-gonder','gonder',T('Taslak olarak gönder','Send as draft'));gb.setAttribute('aria-describedby',hata.id);eylem.appendChild(gb);
-var igA=el('a','btn bl-yy-gonder bl-yy-ig');igA.appendChild(ikon('yukle'));var igSp=el('span',null,T('Görsel stüdyosunda aç','Open in the visual studio'));igA.appendChild(igSp);yeniSekme(igA);igA.hidden=true;eylem.appendChild(igA);
+var gb=dugme('btn-cizgi bl-yy-gonder','gonder',T('Taslak olarak gönder','Send as draft'));gb.setAttribute('aria-describedby',hata.id);eylem.appendChild(gb);
+var igA=el('a','btn btn-cizgi bl-yy-gonder bl-yy-ig');igA.appendChild(ikon('yukle'));var igSp=el('span',null,T('Görsel stüdyosunda aç','Open in the visual studio'));igA.appendChild(igSp);yeniSekme(igA);igA.hidden=true;eylem.appendChild(igA);
 form.appendChild(eylem);
 var cikti=el('div','not bl-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;kart.appendChild(cikti);
 /* hızlı paylaş kutusu: LinkedIn'den sonra açık kalır (metni kopyala / sayfayı aç), sonraki gönderimde yenilenir */
 var hz=el('div','bl-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
 
-var dok=ana.querySelector('.bl-dok');
-if(dok&&dok.parentNode===ana)ana.insertBefore(kart,dok.nextSibling);else ana.appendChild(kart);
+/* byux2 (A5-2/G5-1): kart SEO kartından sonra, .bl-duzen'in ardında: sıra kâğıt › araçlar › SEO › Yayınla. .bl-duzen yoksa .bl-dok'tan sonra */
+var dz=ana.parentNode,dok=ana.querySelector('.bl-dok');
+if(dz&&dz.classList&&dz.classList.contains('bl-duzen')&&dz.parentNode)dz.parentNode.insertBefore(kart,dz.nextSibling);
+else if(dok&&dok.parentNode===ana)ana.insertBefore(kart,dok.nextSibling);else ana.appendChild(kart);
+/* byux2 (O1/O2 tek amber): sonuç görünümünde sayfanın tek birincili her planda çalışan "Markdown kopyala" ([data-birincil]); form düğmesi
+   ("Yeniden üret · 1 hak") btn-ink alır, panel.js tek birincil sırası onu aday saymaz (studyo-linkedin.js L9 birincilYaz kalıbı). Öteki
+   görünümlerde (boş, yükleniyor, hata, duvar) form düğmesi birincil kalır. Görünüm studyo-blog.css'te (.st-uret.btn-ink çizgili) */
+var uretB=d.getElementById('uret'),mdB=d.getElementById('bl-kopya-md'),onz=d.querySelector('.bl-sayfa .st-onizle');
+function birincilYaz(){
+  var ik=onz.getAttribute('data-gorunum')==='sonuc'&&mdB.getAttribute('aria-disabled')!=='true'&&!mdB.disabled;
+  if(ik===uretB.classList.contains('btn-ink'))return;
+  if(ik)uretB.classList.add('btn-ink');else uretB.classList.remove('btn-ink');
+  if(typeof window.smcBirincil==='function')window.smcBirincil();
+}
+if(uretB&&mdB&&onz){mdB.setAttribute('data-birincil','');birincilYaz();
+  if(window.MutationObserver)new MutationObserver(birincilYaz).observe(onz,{attributes:true,attributeFilter:['data-gorunum']})}
 
 /* ---- durum ---- */
 /* webD: bekle | hazir | bos | plan | giris | hata | kapali (not_ready: kanal gizlenir) */
