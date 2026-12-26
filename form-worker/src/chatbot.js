@@ -1318,7 +1318,10 @@ const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits,
 // Bu metinler yalnız cevap/lead üreten uçlarda (POST mesaj, POST lead) gerekir. OPTIONS yalnız izinli alanları okur; config, yeni,
 // puan ve uyuşmayan yöntem/uç W_BOT_KISA ile (kapı + config alanları). Satır seçimi (JOIN users, web_anahtar), kapılar ve yanıtlar
 // birebir aynı; yalnız taşınan sütunlar azalır. W_BOT_KISA web_son_gorulme'yi (0057) adıyla ister: göç öncesi "no such column" →
-// W_BOT_SEC'e düşülür (eski davranış: görülme yazılmaz).
+// W_BOT_SEC'e düşülür (eski davranış: görülme yazılmaz). Düşüş yalıtım başına bir kez "bot w kisa dusus" kaydı yazar (yalnız D1 hata
+// metni, kişisel veri yok): ileride KISA'daki bir sütun yeniden adlandırılırsa kazanç sessizce kaybolmasın, log izleyici yakalasın.
+// Bu uçlarda (OPTIONS/config/yeni/puan) yeni bir bot alanı okursan sütunu W_BOT_KISA'ya (OPTIONS için W_BOT_ON) ekle; chatbot-botcfg
+// Proxy testi yalnız sınanan dalları yakalar.
 const W_BOT_ON = "SELECT b.web_alanlar FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?";
 const W_BOT_KISA = `SELECT b.id, b.user_id, b.ad, b.dil, b.aktif, b.web_aktif, b.web_anahtar, b.web_alanlar, b.web_gorunum, b.karsilama, b.menu,
   b.bulunamazsa, b.web_son_gorulme, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at, u.site AS u_site,
@@ -1326,10 +1329,16 @@ const W_BOT_KISA = `SELECT b.id, b.user_id, b.ad, b.dil, b.aktif, b.web_aktif, b
   FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
 // tam: POST mesaj/lead (cevapla, bildirim bütün satırı kullanır)
 export const wBotSql = (method, uc) => method === "OPTIONS" ? W_BOT_ON : method === "POST" && (uc === "mesaj" || uc === "lead") ? W_BOT_SEC : W_BOT_KISA;
+let wKisaDusuldu = false;
+export const _wKisaSifirla = () => { wKisaDusuldu = false; }; // yalnız test
 async function wBotOku(env, key, sql) {
   if (sql !== W_BOT_KISA) return env.DB.prepare(sql).bind(key).first();
   try { return await env.DB.prepare(sql).bind(key).first(); }
-  catch (e) { if (!notReadyErr(e)) throw e; return env.DB.prepare(W_BOT_SEC).bind(key).first(); }
+  catch (e) {
+    if (!notReadyErr(e)) throw e;
+    if (!wKisaDusuldu) { wKisaDusuldu = true; console.log(`bot w kisa dusus ${String(e?.message || e).slice(0, 120)}`); }
+    return env.DB.prepare(W_BOT_SEC).bind(key).first();
+  }
 }
 
 // §5.2 widget hız sınırları; tek reserve (UTC+3 gün). tur: "mesaj" | "lead" | "yeni" (konuşma açma) | "guncel" | "puan". oturum yeni ise bwo atlanır.

@@ -21,7 +21,7 @@ registerHooks({
 });
 globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 
-const { chatbot, wBotSql, _wYeniSifirla } = await import("./chatbot.js");
+const { chatbot, wBotSql, _wYeniSifirla, _wKisaSifirla } = await import("./chatbot.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -276,10 +276,18 @@ test("eşdeğerlik: OPTIONS/config/yeni/puan/mesaj/lead + kapalı/plan/deneme/se
 test("0057 öncesi: kısa okuma 'no such column' → b.* ile yeniden okunur; config yanıtı eskisiyle aynı, görülme yazılmaz", async () => {
   const eski = await setup({ on0057: true, eski: true }), yeni = await setup({ on0057: true });
   const ke = (await botKur(eski)).key, ky = (await botKur(yeni)).key;
-  for (const [uc, o] of [["config", {}], ["config", { method: "OPTIONS" }], ["yeni", { method: "POST", body: { oturum: "s_" + "Q".repeat(22) } }]]) {
-    const a = await eski.w(ke, uc, o), b = await yeni.w(ky, uc, o);
-    assert.deepEqual([b.status, b.headers, b.text], [a.status, a.headers, a.text], uc);
-  }
+  _wKisaSifirla();
+  const log = console.log; const satir = []; console.log = (...a) => satir.push(a.join(" "));
+  try {
+    for (const [uc, o] of [["config", {}], ["config", { method: "OPTIONS" }], ["yeni", { method: "POST", body: { oturum: "s_" + "Q".repeat(22) } }]]) {
+      const a = await eski.w(ke, uc, o), b = await yeni.w(ky, uc, o);
+      assert.deepEqual([b.status, b.headers, b.text], [a.status, a.headers, a.text], uc);
+    }
+  } finally { console.log = log; }
+  // düşüş görünür: yalıtım başına tek kayıt, yalnız D1 hata metni (iki düşüş → tek satır)
+  const dusus = satir.filter(x => x.startsWith("bot w kisa dusus"));
+  assert.equal(dusus.length, 1, satir.join(" | "));
+  assert.match(dusus[0], /no such column: (b\.)?web_son_gorulme/);
   const c = await yeni.w(ky, "config");
   assert.equal(c.status, 200, c.text);
   assert.equal(JSON.parse(c.text).aktif, true);
