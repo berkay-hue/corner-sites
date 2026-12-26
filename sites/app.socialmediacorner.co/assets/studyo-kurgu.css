@@ -386,7 +386,8 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-h{margin:0;font:var(--t-16-k)}
 .kr-degis-h:focus{outline:none}
 .kr-degis-say{flex:1 1 auto;min-width:0;color:var(--ink2);font:var(--f-ipucu);font-variant-numeric:tabular-nums}
-.kr-degis-bitti{min-height:var(--dokunma)}
+/* sayaç gizlenince (≤400) de ✕ sağ üst köşede kalır */
+.kr-degis-kapat{margin-inline-start:auto}
 .kr-degis-serit{display:flex;gap:var(--s2);margin:0;padding:var(--s2) var(--g2);list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;background:var(--surface);border-bottom:1px solid var(--line);scrollbar-width:thin}
 .kr-degis-serit li{flex:none;scroll-snap-align:center}
 .kr-degis-kare{position:relative;display:grid;grid-template-columns:auto;justify-items:center;gap:var(--s1);width:var(--s-px96);min-height:var(--dokunma);padding:var(--s1b);border:2px solid transparent;border-radius:var(--r-m);background:transparent;color:var(--ink2);font:var(--f-ipucu);cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
@@ -418,6 +419,11 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-alt .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 .kr-degis-ipucu{flex:1 1 auto;min-width:0;margin:0;text-align:center}
 .kr-degis .btn:focus-visible,.kr-degis-kapat:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* gkux10: pencerenin tek dolgulu düğmesi (ayakta Sonraki/Bitti) kit ck-btn--birincil (mürekkep). Taban "button{color:inherit}" katmansız
+   olduğu için kitin .ck-btn color:var(--_fg) kuralını eziyor, yazı zeminle aynı kalıyordu (1,06:1); studyo.css ".ck-modal .ck-btn" eşi. */
+.kr-degis .ck-btn{color:var(--_fg)}
+/* Sonraki → Bitti dönüşünde genişlik zıplamasın (aynı noktaya gelen tık hedefini korur) */
+.kr-degis-snr{min-width:var(--s-px96)}
 @media (max-width:860px){
   body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt] #form.st-yaz{top:auto;left:0;width:100%;max-height:88vh;max-height:88dvh;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:calc(var(--g3) + env(safe-area-inset-bottom));transform:translateY(100%)}
   body:is([data-studyo=video],[data-studyo=gorsel])[data-kip=kompakt] .st-brif{margin-inline:calc((0 - var(--k-1)) * var(--g2));padding:var(--s2) var(--s2)}
