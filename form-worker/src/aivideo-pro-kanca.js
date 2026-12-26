@@ -104,18 +104,21 @@ export function kancaIsaret(istem) {
 }
 const don = (l, r) => [...l.slice(r % l.length), ...l.slice(0, r % l.length)];
 // vpux41: istenen anlatı yapısına (aivideo-pro-yapi.js yapiSec; girdi.yapi) uyan aileler. Yapı verilince bu aileler işaret ailelerinin ÖNÜNE
-// geçer (tekrarsız): ilki çapadır, her adayda kalır ("X'in bir günü" → perde_arkasi her tohumda aday; senaryo kapsamı tek ana daraltmasın).
-// Algoritmanın geri kalanı aynı; yapı verilmezse sonuç bayt bayt eskisi (tohum dağılımı ve 24 hücre testleri değişmez).
+// geçer (tekrarsız): ilki çapadır, her adayda kalır. Algoritmanın geri kalanı aynı; yapı verilmezse sonuç bayt bayt eskisi (tohum dağılımı ve 24
+// hücre testleri değişmez).
+// İnceleme (sadakat O1 + D4): gün akışının çapası senaryo ("Saat {saat}: {kitle}'ın günü başlıyor" kapsamı korur; perde_arkasi kalıbı "… rutin"
+// başlığına götürüyordu). Her yapının listesi KANCA_HAVUZ (5) aile: çapa sabit, öteki iki aday tohumla dört aile arasında döner (eskiden üç aile
+// her tohumda aynıydı, yalnız sıra değişiyordu). Listeler yapıya uygun ailelerden; rakam ailesi yok (yalnız istemde sayı varken işaretten gelir).
 export const YAPI_KANCA = Object.freeze({
-  gun_akisi: Object.freeze(["perde_arkasi", "kimlik", "senaryo"]),
-  pov: Object.freeze(["kimlik", "keske", "senaryo"]),
-  hikaye: Object.freeze(["keske", "once_sonra", "kimlik"]),
-  perde_arkasi: Object.freeze(["perde_arkasi", "kimlik", "uyari"]),
-  once_sonra: Object.freeze(["once_sonra", "tek_degisiklik", "gizli_bedel"]),
-  adim: Object.freeze(["atliyor", "liste", "kontrol"]),
-  karsilastirma: Object.freeze(["karsilastirma", "karsi_sezgi", "soru"]),
-  mit_gercek: Object.freeze(["karsi_sezgi", "hata", "soru"]),
-  liste: Object.freeze(["liste", "hata", "kontrol"]),
+  gun_akisi: Object.freeze(["senaryo", "kimlik", "perde_arkasi", "keske", "soru"]),
+  pov: Object.freeze(["kimlik", "keske", "senaryo", "soru", "karsi_sezgi"]),
+  hikaye: Object.freeze(["keske", "once_sonra", "kimlik", "karsi_sezgi", "tek_degisiklik"]),
+  perde_arkasi: Object.freeze(["perde_arkasi", "kimlik", "uyari", "senaryo", "keske"]),
+  once_sonra: Object.freeze(["once_sonra", "tek_degisiklik", "gizli_bedel", "keske", "karsi_sezgi"]),
+  adim: Object.freeze(["atliyor", "liste", "kontrol", "uyari", "hata"]),
+  karsilastirma: Object.freeze(["karsilastirma", "karsi_sezgi", "soru", "gizli_bedel", "kimlik"]),
+  mit_gercek: Object.freeze(["karsi_sezgi", "hata", "soru", "uyari", "keske"]),
+  liste: Object.freeze(["liste", "hata", "kontrol", "kimlik", "atliyor"]),
 });
 // istem + tohum (+ haric: dışarıda tutulacak aile kimliği ya da listesi; + yapi) → 3 aday aile (oyun asla; rakam yalnız istemde sayı varken). Doğrusal.
 export function kancaAday(istem, tohum, dil, haric = null, yapi = null) {

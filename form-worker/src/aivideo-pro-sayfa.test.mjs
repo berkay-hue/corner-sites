@@ -496,13 +496,14 @@ test("vpux310 avpe5: şemada zorunlu icerik {kanca, deger, konu, istek} tamsayı
   assert.equal(E.elestiriIstem({ proje: {}, sahneler: [], png64: "", tur: 1, turMax: 4, istem: "   " }).user[0].text.includes("kullanici_istemi"), false);
 });
 
-test("vpux310 elestiriTemizle: icerik 0–10 tamsayıya kırpılır; eksik, sayı olmayan ya da eski (avpe3, avpe4 üç alanlı) kayıtta null — puan ve öteki alanlar aynen", async () => {
+test("vpux310 elestiriTemizle: icerik 0–10 tamsayıya kırpılır; eksik, sayı olmayan ya da eski (avpe3) kayıtta null, avpe4 üç alanlı kayıt üç alanla (vpux41 inceleme D5) — puan ve öteki alanlar aynen", async () => {
   const { elestiriTemizle, icerikTemizle } = await import("./aivideo-pro-elestir.js");
   assert.deepEqual(icerikTemizle({ kanca: 7, deger: 12, konu: -3, istek: 4 }), { kanca: 7, deger: 10, konu: 0, istek: 4 });
   assert.deepEqual(icerikTemizle({ kanca: 6.6, deger: 0, konu: 10, istek: 11, fazla: 5 }), { kanca: 7, deger: 0, konu: 10, istek: 10 });
-  for (const v of [undefined, null, 5, "x", [], {}, { kanca: 5, deger: 5 }, { kanca: 5, deger: 5, konu: 5 }, { kanca: "8", deger: 5, konu: 5, istek: 5 }, { kanca: NaN, deger: 5, konu: 5, istek: 5 },
+  for (const v of [undefined, null, 5, "x", [], {}, { kanca: 5, deger: 5 }, { kanca: 5, deger: 5, istek: 5 }, { kanca: "8", deger: 5, konu: 5, istek: 5 }, { kanca: NaN, deger: 5, konu: 5, istek: 5 },
     { kanca: 5, deger: 5, konu: 5, istek: Infinity }])
     assert.equal(icerikTemizle(v), null, JSON.stringify(v));
+  assert.deepEqual(icerikTemizle({ kanca: 5, deger: 5, konu: 5 }), { kanca: 5, deger: 5, konu: 5 }, "avpe4 kaydı: istek yok, ölçüm kalır");
   const eski = { bitti: false, puan: 6, notlar: "n", yamalar: [] };
   assert.deepEqual(elestiriTemizle(eski), { ...eski, icerik: null });
   assert.deepEqual(elestiriTemizle({ ...eski, icerik: { kanca: 3, deger: 4, konu: 5, istek: 2 } }), { ...eski, icerik: { kanca: 3, deger: 4, konu: 5, istek: 2 } });

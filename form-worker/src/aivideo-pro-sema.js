@@ -71,7 +71,7 @@ export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "so
 export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not", "ust"]);
 // vpux41 (Berkay 26.12: "Day traderın bir günü" → kapak/sorun/4 ipucu kalıbı = "anlaşılmıyorum"): konu biçiminin anlatı yapısı. Kullanıcının
 // istediği biçim (aivideo-pro-yapi.js yapiIsaret) BAĞLAYICIDIR; yapı konu biçiminin içindeki alt kurgudur, otomatik seçilir (soru yok).
-// Sıra = şema enum sırası; liste ilk (bugünkü iskelet, emin değilsen).
+// Sıra = şema enum sırası; liste ilk (bugünkü iskelet; istek yoksa yönetmen istemin doğal anlatısını seçer, avp6).
 export const PRO_YAPI = Object.freeze(["liste", "gun_akisi", "hikaye", "once_sonra", "adim", "karsilastirma", "mit_gercek", "pov", "perde_arkasi"]);
 // girdi.yapi / opt.yapi / proje.yapi → bilinen yapı ya da null (kancaAdaySuz deseni; istem ile denetimin ortak süzgeci)
 export const yapiSuz = v => (typeof v === "string" && PRO_YAPI.includes(v) ? v : null);
@@ -438,41 +438,54 @@ function kaliteDenetle(h, obj, sahneler, kalite, dil) {
   }
   // vpux41 (uygulama kararı): yalnız yapı tanınmış işte (kalite.yapi). Yapısız istemde konu kayması konu_kopuk'ta; tek başlıktaki kök eşleşmesi Türkçe
   // ekte kırılgan ("bulur" / "bulmanın") ve ikinci ret videosuz denetim taslağı demek. Kapsam D6 ölçümüyle genişletilebilir.
-  if (kalite.vaat && obj.bicim === "konu" && yapiSuz(kalite.yapi)) baslikVaat(h, obj, ilk, kalite, dil);
+  // İnceleme (doğruluk Y1): yalnız kapsamı bir zaman ya da dönüşüm aralığı olan anlatı yapılarında (YAPI_VAAT anahtarları: gun_akisi, once_sonra, pov,
+  // perde_arkasi). Liste, adım, karşılaştırma, mit ve hikâyede kapak tasarım gereği kancadır ("Pazartesi 09:00. Pipeline hâlâ boş.") ve istemin
+  // köklerini tekrarlamaz; bu yapılarda konu kayması konu_kopuk ile korunur.
+  if (kalite.vaat && obj.bicim === "konu" && yapiSuz(kalite.yapi) && YAPI_VAAT[kalite.yapi]) baslikVaat(h, obj, ilk, kalite, dil);
 }
-// ---- vpux41: başlık sadakati (baslik_vaat; yalnız kalite.vaat = kural ≥ PRO_KURAL_YAPI, yalnız konu biçimi) ----
+// ---- vpux41: başlık sadakati (baslik_vaat; yalnız kalite.vaat = kural ≥ PRO_KURAL_YAPI, yalnız konu biçimi, yalnız YAPI_VAAT yapıları) ----
 // Başlık ve kapak (sahneler[0] rol baslik + alt) isteğin çekirdeğini ve vaadini taşımalı: kanca açılış olabilir, kapsamı daraltmaz ("Day traderın
 // bir günü" → "Seans açılmadan bir dakika önce: day trader masası" kalır). İki yüzey ayrı denetlenir. Kök kuralı (konuKokleri, konu_kopuk ile
 // aynı kökler) yalnız istem kısaysa (≤ 15 kelime; istemKisaMi ile eş) ve istemin dili dil parametresiyle aynıysa uygulanır. Eşik: kök ≤ 2 → hepsi,
 // ≤ 5 → 2, değilse 3. Yüzey geçer ⇔ eşik kadar kök geçer ya da yapının vaat deseni (YAPI_VAAT; katlanmış metinde) + en az 1 kök. Kök kuralı
-// uygulanmıyorsa yüzey geçer ⇔ yapının vaat deseni yoksa ya da tutuyorsa. Revize notunun kökleri yeterince geçiyorsa yüzey geçer (konu_kopuk
+// uygulanmıyorsa yüzey geçer ⇔ yapının vaat deseni tutuyorsa. Revize notunun kökleri yeterince geçiyorsa yüzey geçer (konu_kopuk
 // inceleme 3 ile aynı). CPU: iki kısa dizgide kök ve tek düzenli ifade taraması.
+// İnceleme (sadakat O1, doğruluk D3): gün akışında "rutin/routine" yalnız istem rutin diyorsa vaat sayılır ("seans öncesi rutini" günü daraltır);
+// istemde geçmeyen dilim kelimesi (öncesi, sonrası, dakika, ilk saat, açılmadan, before, minute) gün akışı BAŞLIĞINI her durumda düşürür (Projeler'deki
+// ad; kapakta kanca açılışı olabilir, kapak yüzeyi alt satırla birlikte vaadi taşıyorsa geçer). POV'da tek
+// "i" yalnız kesme işaretsiz ("CRM'i" değil); öncesi-sonrası iki ucu birlikte ister ("sonra" tek başına yaygın kelime).
 export const YAPI_VAAT = Object.freeze({
-  gun_akisi: /\bgun(?:u|um|un|unu|unun)?\b|\bsabahtan\b|\baksama\b|\brutin|\b24 saat|\bday\b(?! ?traders?\b)|\bdaily\b|\broutine\b|\bmorning to\b/,
-  once_sonra: /\bonce(?:si)?\b|\bsonra(?:si)?\b|\bbefore\b|\bafter\b/,
-  adim: /\badim|\bnasil\b|\bsteps?\b|\bhow\b/,
-  mit_gercek: /\bmit(?:ler|leri|i)?\b|\befsane|\bgercek|\bmyths?\b|\btruths?\b|\bfacts?\b/,
-  pov: /\bpov\b|\bben\b|\bgozunden\b|\bi\b/,
-  perde_arkasi: /\bperde\b|\brutin|\bmutfa|\bbehind\b|\broutines?\b/,
+  gun_akisi: /\bgun(?:u|um|un|unu|unun)?\b|\bsabahtan\b|\baksama\b|\b24 saat|\bday\b(?! ?traders?\b)|\bdaily\b|\bmorning to\b/,
+  once_sonra: /\bonce(?:si)?\b[^]{0,80}?\bsonra(?:si)?\b|\bsonra(?:si)?\b[^]{0,80}?\bonce(?:si)?\b|\bbefore\b[^]{0,80}?\bafter\b|\bafter\b[^]{0,80}?\bbefore\b/,
+  pov: /\bpov\b|\bben\b|\bgoz(?:un|um|umuz)den\b|(?<!')\bi\b/,
+  perde_arkasi: /\bperde\b|\brutin|\bmutfa|\bbehind\b|\broutines?\b|\bsabah|\bhafta/,
 });
+const RUTIN_VAAT = /\brutin|\broutines?\b/;
+const GUN_DILIM_RE = /\b(?:oncesi|sonrasi|dakika|ilk saat|acilmadan|before|minutes?)\b/g;
 export const ISTEM_KISA_KELIME_SEMA = 15;   // aivideo-pro-istem.js ISTEM_KISA_KELIME ile eş (test; döngü olmasın diye burada)
 const kisaMi = s => { const t = typeof s === "string" ? s.trim() : ""; return t !== "" && t.split(/\s+/).length <= ISTEM_KISA_KELIME_SEMA; };
 export const vaatEsik = n => (n <= 2 ? n : n <= 5 ? 2 : 3);
 function baslikVaat(h, obj, ilk, kalite, dil) {
   const y = yapiSuz(kalite.yapi), vd = y ? YAPI_VAAT[y] || null : null;
+  if (!vd) return;
+  const istemK = typeof kalite.istem === "string" ? konuKatla(kalite.istem.slice(0, 4000)) : "";
+  const gun = y === "gun_akisi", rutinIstem = gun && RUTIN_VAAT.test(istemK);
   const kokUyg = !!dil && typeof kalite.istem === "string" && istemDili(kalite.istem) === dil && kisaMi(kalite.istem);
   const kok = kokUyg ? konuKokleri(kalite.istem) : [];
   const notKok = kokUyg && typeof kalite.not === "string" && kalite.not ? konuKokleri(kalite.not) : [];
-  const gecer = metin => {
-    const vaat = !!vd && vd.test(konuKatla(metin));
-    if (!kokUyg) return !vd || vaat;
+  const dilimli = m => { for (const x of m.matchAll(GUN_DILIM_RE)) if (!istemK.includes(x[0])) return true; return false; };
+  const gecer = (metin, baslik) => {
+    const mk = konuKatla(metin);
+    if (baslik && gun && dilimli(mk)) return false;
+    const vaat = vd.test(mk) || (rutinIstem && RUTIN_VAAT.test(mk));
+    if (!kokUyg) return vaat;
     const n = konuKokEslesen(kok, [metin]);
     if (n >= vaatEsik(kok.length) || (vaat && n >= 1)) return true;
     return notKok.length > 0 && konuKokEslesen(notKok, [metin]) >= vaatEsik(notKok.length);
   };
-  if (!gecer(obj.baslik)) h.push({ yol: "baslik", kod: "baslik_vaat" });
+  if (!gecer(obj.baslik, true)) h.push({ yol: "baslik", kod: "baslik_vaat" });
   const kapak = ilk.metinler.filter(m => m.rol === "baslik" || m.rol === "alt").map(m => m.metin).join(" ");
-  if (kapak && !gecer(kapak)) h.push({ yol: "sahneler.0", kod: "baslik_vaat" });
+  if (kapak && !gecer(kapak, false)) h.push({ yol: "sahneler.0", kod: "baslik_vaat" });
 }
 
 // obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
@@ -634,7 +647,7 @@ export const YAPI_KURAL = Object.freeze({
   gun_akisi: K({ duzen: "an", rol: Object.freeze(["ust"]), karakter: 0.5, saat: true, sayac: 0 }),
   perde_arkasi: K({ duzen: "an", rol: Object.freeze(["ust"]), karakter: 0.5, sayac: PRO_SINIR.KONU_KANIT_MAX }),
   hikaye: K({ duzen: "an", karakter: 0.5, sayac: PRO_SINIR.KONU_KANIT_MAX }),
-  once_sonra: K({ duzen: "an", min: 2, rol: Object.freeze(["ust"]), sayac: PRO_SINIR.KONU_KANIT_MAX }),
+  once_sonra: K({ duzen: "an", min: 2, rol: Object.freeze(["ust"]), sayac: PRO_SINIR.KONU_KANIT_MAX, etiket: true }),
   pov: K({ duzen: "an", karakter: 1, sayac: 0 }),
 });
 // hedef süre (ms) → [en az, en çok] an sahnesi: round(sn)'ye en yakın PRO_SURE_SN (eşitlikte kısa olan)
@@ -643,13 +656,24 @@ export function anSayisi(sure_ms) {
   return PRO_SINIR.AN_SAYI[PRO_SURE_SN.reduce((en, s) => (Math.abs(s - sn) < Math.abs(en - sn) ? s : en))];
 }
 // "06:45" → 405 dakika; SS:DD dışı (09.30, "Sabah", 25:00) → null. Tek ve iki basamaklı saat (7:05) kabul.
+// İnceleme (sadakat D2): İngilizce 12 saat biçimi de kabul ("6:45 AM" → 405, "6:30 pm" → 1110, "12:15 AM" → 15); gereksiz onarım turu açılmaz.
 const SAAT_DD_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
-export const saatDk = v => { const m = typeof v === "string" ? SAAT_DD_RE.exec(v.trim()) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const SAAT_AMPM_RE = /^(0?[1-9]|1[0-2]):([0-5]\d) ?([ap])\.? ?m\.?$/i;
+export const saatDk = v => {
+  if (typeof v !== "string") return null;
+  const t = v.trim(), m = SAAT_DD_RE.exec(t);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  const a = SAAT_AMPM_RE.exec(t);
+  return a ? (Number(a[1]) % 12 + (a[3].toLowerCase() === "p" ? 12 : 0)) * 60 + Number(a[2]) : null;
+};
+// İnceleme (sadakat D3): öncesi-sonrası an sahnelerinin rol "ust" etiketi Önce/Before ya da Sonra/After ile başlar; en az birer tane, önceler sonralardan
+// önce (an_once_sonra). Katlanmış metinde baş eşleşmesi; sabit maliyet.
+const ONCE_RE = /^(?:once|before)\b/, SONRA_RE = /^(?:sonra|after)\b/;
 // gece yarısı sarması yalnız geç saatten (≥ 18:00) erken saate (< 06:00): 12:00 → 09:30 sarma değil, sıra hatasıdır
 const SARMA_ONCE = 18 * 60, SARMA_SONRA = 6 * 60;
 function yapiKurallari(h, obj, sahneler, k) {
   const son = sahneler.length - 1;
-  let deger = 0, kanit = 0, kar = 0;
+  let deger = 0, kanit = 0, kar = 0, sonOnce = -1, ilkSonra = -1;
   const saat = [];
   sahneler.forEach((sh, i) => {
     if (sh.duzen === "sayac") kanit++;
@@ -659,6 +683,11 @@ function yapiKurallari(h, obj, sahneler, k) {
     if (!rolMetin("baslik")) h.push(k.duzen === "madde" ? { yol: `sahneler.${i}`, kod: "madde_baslik" } : { yol: `sahneler.${i}`, kod: "yapi_rol", beklenen: "baslik" });
     for (const r of k.rol) if (!rolMetin(r)) h.push({ yol: `sahneler.${i}`, kod: "yapi_rol", beklenen: r });
     if (sh.karakterler.length) kar++;
+    if (k.etiket) {
+      const u = katla(rolMetin("ust")?.metin.trim() || "");
+      if (ONCE_RE.test(u)) sonOnce = i;
+      else if (SONRA_RE.test(u) && ilkSonra < 0) ilkSonra = i;
+    }
     if (k.saat) {
       const dk = saatDk(rolMetin("ust")?.metin);
       if (dk === null) h.push({ yol: `sahneler.${i}`, kod: "an_saat" });
@@ -671,6 +700,7 @@ function yapiKurallari(h, obj, sahneler, k) {
     const [a, b] = anSayisi(obj.sure_ms), min = k.min ?? a;
     if (deger < min || deger > b) h.push({ yol: "sahneler", kod: "an_sayisi", min, max: b, n: deger });
   }
+  if (k.etiket && deger && (sonOnce < 0 || ilkSonra < 0 || ilkSonra < sonOnce)) h.push({ yol: "sahneler", kod: "an_once_sonra" });
   if (kanit > k.sayac) h.push(k.sayac === 0 ? { yol: "sahneler", kod: "yapi_sayac", max: 0, n: kanit } : { yol: "sahneler", kod: "kanit_cok", max: k.sayac, n: kanit });
   if (k.karakter && deger) {
     const gerek = k.karakter >= 1 ? Math.max(1, deger - 1) : Math.ceil(deger * k.karakter);

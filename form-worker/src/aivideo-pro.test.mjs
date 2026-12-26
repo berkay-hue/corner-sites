@@ -690,24 +690,24 @@ test("vpux31a uç: oto'da konu projesi denetimden geçer, iş sahneye geçer, ka
   assert.deepEqual({ ...is }, { durum: "taslak", taslak_neden: "denetim" });
 });
 
-test("vpux31b uç: B2B tuzak istemde (DM) model ikili seç yazarsa bicim_izinsiz → onarım turu konu yazar → iş sahne; kayıtlı liste [konu] (vpux41: liste yapısı oto'yu daraltır); açık oyun istemi [ikili_sec, konu]", async () => {
+test("vpux31b uç: B2B tuzak istemde (DM) model ikili seç yazarsa bicim_izinsiz → onarım turu konu yazar → iş sahne; kayıtlı liste [konu, sohbet] (vpux41 inceleme: liste yapısı oto'yu daraltmaz); açık oyun istemi [ikili_sec, konu]", async () => {
   const db = freshDb();
-  // vpux41: "… bulmanın 5 yolu" liste yapısı → girdi.yapi liste, oto listesi [konu]; onarılmış proje yapi liste ve başlık isteğin köklerini taşır
-  const dm = { ...konuProje(), yapi: "liste", baslik: "LinkedIn DM ile müşteri bulmanın 4 yolu" };
-  dm.sahneler[0].metinler[0].metin = "DM ile müşteri bulmak";
+  // vpux41: "… bulmanın 5 yolu" liste yapısı → girdi.yapi liste (istek satırı); inceleme (doğruluk O3, Y1): oto listesi [konu, sohbet] kalır ve kanca kapak
+  // (konuProje'nin kapağı) baslik_vaat almaz — liste yapısında başlık sadakati konu_kopuk ile korunur
+  const dm = { ...konuProje(), yapi: "liste" };
   const s = siraliFetch([akis(ikili()), akis(dm)]);
   const r = await call(db, { ...GOVDE, istem: "LinkedIn'de DM ile müşteri bulmanın 5 yolu" }, { f: s.f });
   assert.equal(r.status, 200);
   assert.equal(s.istekler.length, 2, "tek onarım çağrısı");
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
   assert.equal(r.body.proje.bicim, "konu");
-  assert.ok(mesajMetni(s.istekler[0]).includes("- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: konu)"));
+  assert.ok(mesajMetni(s.istekler[0]).includes("- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: konu, sohbet)"));
   assert.ok(mesajMetni(s.istekler[0]).includes("- istek_yapisi: liste ("));
-  assert.match(mesajMetni(s.istekler[1]), /<denetim_hatalari>\n- bicim_izinsiz \(bicim; izin: konu\)/);
+  assert.match(mesajMetni(s.istekler[1]), /<denetim_hatalari>\n- bicim_izinsiz \(bicim; izin: konu, sohbet\)/);
   assert.deepEqual(s.istekler[1].body.system, s.istekler[0].body.system, "sistem bloğu (avp3) aynı");
   const is = db.prepare("SELECT durum, girdi FROM aivideo_pro_is").get();
   assert.equal(is.durum, "sahne");
-  assert.deepEqual(JSON.parse(is.girdi).oto_izinli, ["konu"]);
+  assert.deepEqual(JSON.parse(is.girdi).oto_izinli, ["konu", "sohbet"]);
   assert.equal(JSON.parse(is.girdi).yapi, "liste");
   // açık oyun istemi: kendi biçimi + konu (ikili proje tek çağrıda geçer)
   const db2 = freshDb();

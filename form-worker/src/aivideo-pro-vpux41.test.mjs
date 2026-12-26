@@ -89,7 +89,7 @@ function gunAkisi(saatler = AN.map(a => a[0])) {
     sema: "pro1",
     brif: { kitle: "Gün içi işlem yapan bireysel trader'lar", sorun: "Gün boyu plansız ve duygusal işlem", aci: "Disiplinli bir day trader'ın sabahtan akşama günü",
       vaat: "Bir işlem gününün saat saat akışını görmek" },
-    yapi: "gun_akisi", kanca_tur: "perde_arkasi", bicim: "konu", dil: "tr", baslik: "Day trader'ın bir günü: sabahtan akşama", sure_ms: 30000, tohum: 7,
+    yapi: "gun_akisi", kanca_tur: "senaryo", bicim: "konu", dil: "tr", baslik: "Day trader'ın bir günü: sabahtan akşama", sure_ms: 30000, tohum: 7,
     palet: { ...PALET }, karakterler: [{ id: "kaan", ad: "Kaan", rol: "day trader", ifade: "odaklı" }], secenekler: [],
     sahneler: [
       { id: "kapak", duzen: "kapak", sure_ms: 3500, ...b, karakterler: ["kaan"], metinler: [{ rol: "baslik", metin: "Day trader'ın bir günü" }, { rol: "alt", metin: "Sabahtan akşama tek masa" }],
@@ -104,12 +104,12 @@ function gunAkisi(saatler = AN.map(a => a[0])) {
   };
 }
 // /pro/yonet'in kayıtlı girdisi gibi (yeni iş: kural 3, yapi gun_akisi)
-const GIRDI3 = { istem: GUN, bicim: "oto", dil: "tr", sure_sn: 30, kural: 3, yapi: "gun_akisi", oto_izinli: ["konu"], kanca_aday: ["perde_arkasi", "kimlik", "senaryo"] };
+const GIRDI3 = { istem: GUN, bicim: "oto", dil: "tr", sure_sn: 30, kural: 3, yapi: "gun_akisi", oto_izinli: ["konu"], kanca_aday: ["senaryo", "kimlik", "perde_arkasi"] };
 
 // ---------------------------------------------------------------- 3.1 derlem: yapı işareti ----------------------------------------------------------------
 const DERLEM = [
   ["Day traderın bir günü", "gun_akisi"], ["Bir emlak danışmanının bir günü", "gun_akisi"], ["A day in the life of a SaaS account executive", "gun_akisi"],
-  ["Muhasebecinin sabahtan akşama mesaisi", "gun_akisi"], ["My morning routine as a startup founder", "gun_akisi"],
+  ["Muhasebecinin sabahtan akşama mesaisi", "gun_akisi"], ["My morning routine as a startup founder", "perde_arkasi"],
   ["Bir KOBİ'nin dijitalleşme hikâyesi", "hikaye"], ["How we grew from 0 to 100 customers", "hikaye"],
   ["CRM kullanmadan önce ve sonra satış ekibi", "once_sonra"], ["Before and after: onboarding emails", "once_sonra"],
   ["LinkedIn şirket sayfası nasıl kurulur", "adim"], ["Step-by-step guide to setting up a sales pipeline", "adim"],
@@ -122,9 +122,24 @@ const DERLEM = [
   ["Günlük satış raporu nasıl hazırlanır", "adim"], ["Gün içinde 5 dakikalık mola", null], ["24 saatte teslimat", null],
   ["Day trading için risk yönetimi", null], ["Günümüzde B2B pazarlama", null], ["Bir gün müşteri aradı", null],
 ];
+// vpux41 inceleme (doğruluk Y2, sadakat Y1–Y2): sıfatlı "günü", deyim, rutin işler, tavsiye sorusu ve evet/hayır sorusu yapı açmaz; açık sayılı liste
+// gün akışı ve perde arkası işaretini ezer; "sabah/akşam rutini", "bir sabahı/haftası" perde arkasıdır (6 saat şartı yok); sık biçimler tanınır.
+const DERLEM_INCELEME = [
+  ["Haftanın en yoğun günü için 5 ipucu", "liste"], ["Müşterinin günü kurtaran 3 cümle", null], ["Günlük rutin işleri otomatikleştirmenin 5 yolu", "liste"],
+  ["Sabah rutini olmayan satışçıların 3 hatası", "liste"], ["Muhasebe ekibinin günlük rutin işleri için CRM", null], ["Daily routine tasks you should automate", null],
+  ["How to automate your daily routine reports", "adim"], ["Bütün günü toplantıda geçiren yöneticiler", null], ["Black Friday: e-ticaretin en yoğun günü", null],
+  ["Sezonun en uzun günü", null], ["Kampanyanın altın günü", null], ["Ben bir pazarlamacı olarak nereden başlamalıyım", null],
+  ["Ben bir satışçı olarak ne yapmalıyım", null], ["LinkedIn reklamı işe yarar mı yoksa para kaybı mı", null], ["Doğru mu yanlış mı bilmiyorum ama CRM şart mı", null],
+  ["Day trader olarak bir gün", "gun_akisi"], ["Ofiste bir gün", "gun_akisi"], ["Bir pazarlama ajansında 1 gün", "gun_akisi"], ["Yeni bir çalışanın ilk günü", "gun_akisi"],
+  ["Bir CFO'nun pazartesisi", "gun_akisi"], ["Kurucu olarak 24 saatim", "gun_akisi"], ["Günlük rutinim", "gun_akisi"], ["My daily routine as a CFO", "gun_akisi"],
+  ["Bir yazılımcının sabahı", "perde_arkasi"], ["Bir satış müdürünün haftası", "perde_arkasi"], ["Muhasebeci olmak: bir haftam", "perde_arkasi"],
+  ["Bir girişimcinin sabah rutini", "perde_arkasi"], ["Akşam rutinim", "perde_arkasi"],
+  ["Bir startup nasıl büyüdü", "hikaye"], ["Kendi gözümden satış", "pov"], ["Ben bir satış temsilcisi olarak", "pov"], ["Excel mi yoksa CRM mi", "karsilastirma"],
+  ["Toplantıda bir gün müşteri itiraz etti", null], ["İlk günden sonuç alan 3 taktik", "liste"],
+];
 
 test("vpux41 derlem: 27 istemde yapı işareti beklenen yapıyı verir (TR + EN; yanlış pozitif tuzakları null); öncelik sırası tablo ile aynı", () => {
-  for (const [istem, beklenen] of DERLEM) assert.equal(yapiIsaret(istem).yapi, beklenen, istem);
+  for (const [istem, beklenen] of [...DERLEM, ...DERLEM_INCELEME]) assert.equal(yapiIsaret(istem).yapi, beklenen, istem);
   assert.deepEqual([...YAPI_SIRA], ["pov", "gun_akisi", "once_sonra", "mit_gercek", "karsilastirma", "hikaye", "perde_arkasi", "adim", "liste"]);
   assert.deepEqual(new Set(YAPI_SIRA), new Set(PRO_YAPI), "her yapının bir öncelik yeri var");
   assert.deepEqual([...PRO_YAPI_AD], [...PRO_YAPI], "sahne modülündeki kopya sema ile birebir");
@@ -140,19 +155,25 @@ test("vpux41 derlem: 27 istemde yapı işareti beklenen yapıyı verir (TR + EN;
   assert.ok(YAPI_ISARET.length >= PRO_YAPI.length);
 });
 
-test("vpux41 yapiSec: yalnız konu/oto; revize notu istemi ezer; revizede notsuz önceki konu projesinin yapısı korunur; seçili sohbet → null", () => {
+test("vpux41 yapiSec: yalnız konu/oto; revize notu istemi ezer; revizede boş notta önceki konu projesinin yapısı, işaretsiz notta yapı bağlanmaz; seçili sohbet → null", () => {
   assert.equal(yapiSec({ istem: GUN, bicim: "oto" }), "gun_akisi");
   assert.equal(yapiSec({ istem: GUN, bicim: "konu" }), "gun_akisi");
   for (const bicim of ["sohbet", "ikili_sec", "burc_izgara", "ilk_ne_gordun", "test"]) assert.equal(yapiSec({ istem: GUN, bicim }), null, bicim);
   assert.equal(yapiSec({ istem: "Kurumsal kimlik", bicim: "oto" }), null, "işaretsiz istem: yapı yok (model seçer)");
   assert.equal(yapiSec({ istem: GUN, bicim: "oto", revize: { kaynak: "x", not: "liste yap, madde madde olsun" } }, gunAkisi()), "liste", "not istemi ezer");
-  assert.equal(yapiSec({ istem: "Kurumsal kimlik", bicim: "oto", revize: { kaynak: "x", not: "Daha kısa olsun" } }, gunAkisi()), "gun_akisi", "önceki projenin yapısı");
+  assert.equal(yapiSec({ istem: "Kurumsal kimlik", bicim: "oto", revize: { kaynak: "x", not: "" } }, gunAkisi()), "gun_akisi", "boş not: önceki projenin yapısı");
+  // inceleme (doğruluk O1): işaretsiz not kapsamı değiştirmiş olabilir → bağlayıcı yapı yok (ne önceki proje ne istem); model önceki projeyi görür
+  assert.equal(yapiSec({ istem: GUN, bicim: "oto", revize: { kaynak: "x", not: "Sadece öğle arası molasını anlat" } }, gunAkisi()), null, "işaretsiz not");
+  assert.equal(yapiSec({ istem: GUN, bicim: "oto", revize: { kaynak: "x", not: "Daha kısa olsun" } }, gunAkisi()), null);
   assert.equal(yapiSec({ istem: GUN, bicim: "oto", revize: { kaynak: "x", not: "" } }, { ...gunAkisi(), bicim: "sohbet" }), "gun_akisi", "önceki konu değilse istem");
   assert.equal(yapiSec(null), null);
 });
 
-test("vpux41 oto daraltma: yapı tanındıysa [konu, sohbet] → [konu]; POV'da sohbet kalır; oyunlu liste ve yapısız istem aynen", () => {
+test("vpux41 oto daraltma: an düzenli yapı tanındıysa [konu, sohbet] → [konu]; POV ve madde yapılarında sohbet kalır; oyunlu liste ve yapısız istem aynen", () => {
   assert.deepEqual(otoYapiDaralt(["konu", "sohbet"], "gun_akisi"), ["konu"]);
+  // inceleme (doğruluk O3): yalnız an düzenli anlatılar daraltır; madde yapıları sohbeti korur
+  for (const y of ["hikaye", "once_sonra", "perde_arkasi"]) assert.deepEqual(otoYapiDaralt(["konu", "sohbet"], y), ["konu"], y);
+  for (const y of ["liste", "adim", "karsilastirma", "mit_gercek"]) assert.deepEqual(otoYapiDaralt(["konu", "sohbet"], y), ["konu", "sohbet"], y);
   assert.deepEqual(otoYapiDaralt(["konu", "sohbet"], "pov"), ["konu", "sohbet"]);
   assert.deepEqual(otoYapiDaralt(["ikili_sec", "konu"], "liste"), ["ikili_sec", "konu"]);
   assert.deepEqual(otoYapiDaralt(["konu", "sohbet"], null), ["konu", "sohbet"]);
@@ -167,13 +188,17 @@ test("vpux41 kanca: kimlik eki (traderın, founderlar, CEO'lar) tanınır, İngi
   assert.ok(ids("CEO'lar neden LinkedIn kullanmalı").includes("kimlik"));
   assert.ok(!ids("Cooperation across departments").includes("kimlik"));
   assert.ok(!ids("managerial skills").includes("kimlik"));
+  const setler = new Set();
+  assert.equal(YAPI_KANCA.gun_akisi[0], "senaryo", "inceleme (sadakat O1): gün akışı çapası senaryo (kapsamı korur)");
   for (let t = 0; t < 60; t++) {
     const a = kancaAday(GUN, t, "tr", null, "gun_akisi");
-    assert.ok(a.includes("perde_arkasi") && a.length === 3, t + " " + a);
-    assert.deepEqual(new Set(a), new Set(YAPI_KANCA.gun_akisi), "gün akışı çapası üç aile");
+    assert.ok(a.includes("senaryo") && a.length === 3 && new Set(a).size === 3, t + " " + a);
+    assert.ok(a.every(x => YAPI_KANCA.gun_akisi.includes(x)), "adaylar yapının ailelerinden");
+    setler.add([...a].sort().join());
     assert.deepEqual(kancaAday(GUN, t, "tr", null, null), kancaAday(GUN, t, "tr"), "yapısız çağrı eskisiyle aynı");
     assert.deepEqual(kancaAday(GUN, t, "tr", null, "uydurma"), kancaAday(GUN, t, "tr"), "bilinmeyen yapı yok sayılır");
   }
+  assert.ok(setler.size >= 4, "inceleme (sadakat D4): tohum aday kümesini değiştirir: " + setler.size);
   assert.deepEqual(new Set(Object.keys(YAPI_KANCA)), new Set(PRO_YAPI));
   for (const [y, l] of Object.entries(YAPI_KANCA)) assert.ok(l.length <= KANCA_HAVUZ && !l.includes("oyun"), y);
 });
@@ -225,6 +250,8 @@ test("vpux41 şema: yapi enum brif ile kanca_tur arasında; PRO_DUZEN sonuna an,
   assert.deepEqual(anSayisi(30000), [4, 6]);
   assert.deepEqual(anSayisi(52000), [5, 7], "eşitlikte kısa olan");
   assert.deepEqual([saatDk("06:45"), saatDk("7:05"), saatDk("23:59"), saatDk("09.30"), saatDk("Sabah"), saatDk("25:00"), saatDk(null)], [405, 425, 1439, null, null, null, null]);
+  // inceleme (sadakat D2): İngilizce 12 saat biçimi
+  assert.deepEqual(["6:45 AM", "6:30 pm", "12:15 AM", "12:00 PM", "9:05 a.m.", "13:00 PM", "0:30 AM"].map(saatDk), [405, 1110, 15, 720, 545, null, null]);
   assert.equal(yapiSuz("gun_akisi"), "gun_akisi");
   assert.equal(yapiSuz("x"), null);
   assert.deepEqual([...PRO_ISTEK_KOD], ["baslik_vaat"]);
@@ -291,9 +318,17 @@ test("vpux41 iskeletler: her yapının asgari geçerli projesi geçer; mit_gerce
   assert.deepEqual(kod(proDenetle(kabukT("hikaye", an(4)))), []);
   assert.deepEqual(kod(proDenetle(kabukT("hikaye", an(4, { kar: false })))), ["an_karakter"]);
   assert.deepEqual(kod(proDenetle(kabukT("once_sonra", an(2, { ust: i => (i ? "Sonra" : "Önce") })))), [], "önce/sonra 2 an yeter (süre tablosu değil)");
+  // inceleme (sadakat D3): Önce/Sonra etiketi ve sırası
+  assert.deepEqual(kod(proDenetle(kabukT("once_sonra", an(3, { ust: i => ["Önce: Excel", "Önce", "Sonra: CRM"][i] })))), []);
+  assert.deepEqual(kod(proDenetle(kabukT("once_sonra", an(2, { ust: () => "Before" })))), ["an_once_sonra"], "hepsi Önce");
+  assert.deepEqual(kod(proDenetle(kabukT("once_sonra", an(2, { ust: i => (i ? "Before" : "After") })))), ["an_once_sonra"], "sıra ters");
+  assert.deepEqual(kod(proDenetle(kabukT("once_sonra", an(2, { ust: i => (i ? "After" : "Before") })))), []);
   assert.deepEqual(kod(proDenetle(kabukT("pov", an(4)))), []);
   const pov = kabukT("pov", an(4)); pov.sahneler[1].karakterler = []; pov.sahneler[2].karakterler = [];
   assert.deepEqual(kod(proDenetle(pov)), ["an_karakter"], "POV: en çok bir an karaktersiz");
+  // inceleme (sadakat Y1): sabah rutini = perde_arkasi: 05:30 → 08:30 geçer (gün akışının 6 saat şartı yok)
+  assert.deepEqual(kod(proDenetle(kabukT("perde_arkasi", an(4, { ust: i => ["05:30", "06:15", "07:30", "08:30"][i] })))), []);
+  assert.equal(yapiIsaret("Bir girişimcinin sabah rutini").yapi, "perde_arkasi");
   // yapısız kayıtlı proje: bugünkü liste kuralı (aynı hata sırası)
   const eski = kabukT(undefined, madde(2)); delete eski.yapi;
   assert.deepEqual(proDenetle(eski).hatalar, [{ yol: "sahneler", kod: "madde_sayisi", min: 3, max: 6, n: 2 }]);
@@ -314,15 +349,34 @@ test("vpux41 baslik_vaat: istek kapsamını taşıyan başlık geçer, tek ana d
   assert.equal(vaat("Bir emlak danışmanının bir günü", "gun_akisi", "Saat 09:00, ilk randevu"), 2);
   assert.equal(vaat("A day in the life of a SaaS account executive", "gun_akisi", "A day in the life of an account executive", undefined, "en"), 0);
   assert.equal(vaat("A day in the life of a SaaS account executive", "gun_akisi", "One minute before the demo call", undefined, "en"), 2);
-  assert.equal(vaat("Bir KOBİ'nin dijitalleşme hikâyesi", "hikaye", "Bir KOBİ'nin dijitalleşme hikâyesi"), 0);
-  assert.equal(vaat("Bir KOBİ'nin dijitalleşme hikâyesi", "hikaye", "Kâğıt faturaya veda"), 2);
+  // inceleme (doğruluk Y1): hikâye, liste, adım, karşılaştırma ve mitte kapak tasarım gereği kancadır → baslik_vaat koşmaz (konu_kopuk korur)
+  assert.equal(vaat("Bir KOBİ'nin dijitalleşme hikâyesi", "hikaye", "Kâğıt faturaya veda"), 0);
+  // §1 6) örneği ve PR öncesi geçen en yaygın istem türü: makul başlık + kanca kapak geçer (TR + EN)
+  const kancaKapak = [["Satış ekiplerinin pazartesi sabahı yaptığı 4 hata", "liste", "Pazartesi sabahı satışı öldüren 4 hata", "Pazartesi 09:00. Pipeline hâlâ boş."],
+    ["LinkedIn'de DM ile müşteri bulmanın 5 yolu", "liste", "DM ile müşteri bulmanın 5 yolu", "İlk mesajın neden yanıtsız kalıyor?"],
+    ["LinkedIn şirket sayfası nasıl kurulur", "adim", "Şirket sayfanı 4 adımda kur", "Sayfan boş görünüyor mu?"],
+    ["Excel mi CRM mi?", "karsilastirma", "Excel mi CRM mi: 4 ölçüt", "Hangisi seni yavaşlatıyor?"],
+    ["Soğuk arama hakkındaki 5 efsane", "mit_gercek", "Soğuk aramanın 5 efsanesi", "Herkes bunu yanlış biliyor"]];
+  for (const [istem, y, b, k] of kancaKapak) assert.equal(vaat(istem, y, b, k), 0, istem);
+  assert.equal(vaat("10 tips for better LinkedIn posts", "liste", "Better LinkedIn posts in 4 moves", "Nobody reads your posts?", "en"), 0);
   // yapı yok (opt.kalite.yapi null) → baslik_vaat koşmaz (konu_kopuk ayrı kural)
   const p = { ...gunAkisi(), baslik: "Kâğıt faturaya veda" };
   assert.equal(kod(proDenetle(p, { kalite: { istem: "Bir KOBİ'nin dijitalleşme hikâyesi", not: "", vaat: true, yapi: null }, dil: "tr" })).includes("baslik_vaat"), false);
   // kök kuralı yalnız istem dili proje diliyle aynıyken; değilse yapının vaat deseni (gün akışında "gün", "sabahtan", "daily" …)
   assert.equal(vaat(GUN, "gun_akisi", "A trader's daily routine", undefined, "en"), 0);
+  // inceleme (sadakat O1): "rutin" gün akışı vaadi değil (istem rutin demiyorsa); dilim kelimesi başlığı düşürür, kapak alt satırla vaadi taşıyabilir
+  assert.equal(vaat(GUN, "gun_akisi", "Day trader'ın seans öncesi rutini", "Day trader'ın bir günü"), 1, "başlık daralttı");
+  assert.equal(vaat(GUN, "gun_akisi", "Day trader'ın sabah rutini", "Day trader'ın bir günü"), 1, "rutin vaat değil");
+  assert.equal(vaat("Bir CFO'nun günlük rutini", "gun_akisi", "CFO'nun günlük rutini"), 0, "istem rutin diyorsa vaat");
+  assert.equal(vaat(GUN, "gun_akisi", "Seans açılmadan: trader'ın bir günü", "Trader'ın bir günü"), 1, "vaat olsa da dilim kelimesi başlığı düşürür");
+  assert.equal(vaat("Day traderın seans öncesi günü", "gun_akisi", "Day trader'ın seans öncesi günü"), 0, "istemde geçen dilim serbest");
+  // inceleme (doğruluk D3): POV'da "CRM'i" tek "i" değil; öncesi-sonrası iki ucu birlikte ister
+  assert.equal(vaat("POV: CRM'e geçen satış ekibi", "pov", "Ekip CRM'i seviyor", undefined, "en"), 2);
+  assert.equal(vaat("POV: CRM'e geçen satış ekibi", "pov", "POV: I run the sales team", undefined, "en"), 0);
+  assert.equal(vaat("CRM kullanmadan önce ve sonra satış ekibi", "once_sonra", "Toplantıdan sonra", undefined, "en"), 2);
+  assert.equal(vaat("CRM kullanmadan önce ve sonra satış ekibi", "once_sonra", "Önce Excel, sonra CRM", undefined, "en"), 0);
   assert.equal(vaat(GUN, "gun_akisi", "One minute before the bell", undefined, "en"), 2);
-  // revize notu yeni kapsamı söylüyorsa notun kökleri de geçer (başlık notu taşır)
+  // revize notu yeni kapsamı söylüyorsa notun kökleri de geçer (başlık notu taşır; yapiSec işaretsiz notta yapı bağlamaz, bu yalnız bir güvenlik ağıdır)
   const rv = { ...gunAkisi(), baslik: "Trader'ın öğle arası molası" };
   const rvOpt = not => ({ kalite: { istem: GUN, not, vaat: true, yapi: "gun_akisi" }, dil: "tr" });
   const rvBaslik = not => proDenetle(rv, rvOpt(not)).hatalar.some(h => h.yol === "baslik" && h.kod === "baslik_vaat");
@@ -340,10 +394,13 @@ test("vpux41 rakam: an saatleri (06:45) ve an sayısı yapısal; saatli başlık
 });
 
 // ---------------------------------------------------------------- sahne yazarı avps4 ----------------------------------------------------------------
-test("vpux41 sahne avps4: göreli ölçü, kod bütçesi satırı (n=8 → 4608, n=24 → 1194), ikon ve karakter kuralları, an düzeni; veri no/adet/yapi/aci ≤ 16 KB", () => {
+test("vpux41 sahne avps4: göreli ölçü, kod bütçesi satırı yalnız konuda (n=8 → 4608, n=24 → 1194), J–M yalnız konu, kadro ve yerleşim, an düzeni; açı veride değil ≤ 16 KB", () => {
   assert.equal(PRO_SAHNE_SURUM, "avps4");
-  for (const k of ["Bütün ölçüler göreli: var u = y.w / 1080", "sabit piksel yazma", "kullanıcı mesajındaki kod bütçesi", "İKON ADLARI", "elle yol çizerek insan, ekran, masa yapma",
-    "Arka düzlem bir mekândır", "Ardışık iki sahne aynı yerleşimi kullanmaz", "duzen \"an\"", "rol \"ust\" metni üstte küçük hap"]) assert.ok(PRO_SAHNE_EK.includes(k), k);
+  for (const k of ["Bütün ölçüler göreli: var u = y.w / 1080", "sabit piksel yazma", "Kullanıcı mesajında kod bütçesi varsa", "yoksa KURALLAR 8 (en çok 12 KB, hedef 10 KB)", "İKON ADLARI",
+    "J–M yalnız y.veri.pro.bicim \"konu\" iken geçerlidir", "elle yol çizerek insan, ekran, masa yapma", "y.pro.karakter(c, k.kim, x, y, boy, {renk: k.renk",
+    "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "y.veri.pro.yerlesim verildiyse uygula", "gorsel_ust", "gorsel_alt", "yakin_plan",
+    "duzen \"an\"", "rol \"ust\" metni üstte küçük hap", "zemin paleti aynı kalır"]) assert.ok(PRO_SAHNE_EK.includes(k), k);
+  assert.ok(!PRO_SAHNE_EK.includes("Ardışık iki sahne aynı yerleşimi kullanmaz"), "inceleme (sadakat O2): komşuyu görmeyen yazara uyulamaz kural kalktı");
   assert.ok(PRO_SAHNE_EK.includes(IKON_LISTE), "ikon listesi YAR3 ile aynı kaynaktan");
   assert.deepEqual([kodButce(8), kodButce(24), kodButce(3), kodButce(0)], [4608, 1194, 6144, 6144]);
   const p = gunAkisi();
@@ -351,7 +408,19 @@ test("vpux41 sahne avps4: göreli ölçü, kod bütçesi satırı (n=8 → 4608,
   assert.equal(v.pro.no, 2);
   assert.equal(v.pro.adet, 5);
   assert.equal(v.pro.yapi, "gun_akisi");
-  assert.equal(v.pro.aci, "Disiplinli bir day trader'ın sabahtan akşama günü");
+  // inceleme (doğruluk D1): brif.aci veriye girmez (ekrana çıkmasın); kullanıcı mesajında "ekrana yazma" notlu bağlam satırı
+  assert.equal("aci" in v.pro, false);
+  assert.match(JSON.stringify(sahneIstem(p, "an_2", v).user), /Videonun açısı \(yalnız bağlam; ekrana yazma\): Disiplinli bir day trader'ın sabahtan akşama günü/);
+  // inceleme (sadakat Y3): kadroda olan ad korunur, gömlek ana karakterde vurgu; inceleme (sadakat O2): değer sahnesi sırayla yerleşim alır
+  assert.deepEqual(v.pro.karakterler, [{ id: "kaan", ad: "Kaan", rol: "day trader", ifade: "odaklı", kim: "kaan", renk: "vurgu" }]);
+  assert.deepEqual(AN.map((_, i) => proSahneVeri(p, `an_${i + 1}`).veri.pro.yerlesim), ["gorsel_ust", "gorsel_alt", "yakin_plan", "gorsel_ust", "gorsel_alt"]);
+  assert.equal(proSahneVeri(p, "kapak").veri.pro.yerlesim, undefined, "kapakta yerleşim yok");
+  // kadroda olmayan adlar çakışmasız sabit kadro adı alır; aynı proje her sahnede aynı figür
+  const kad = { ...p, karakterler: [{ id: "a", ad: "Elif", rol: "trader", ifade: "" }, { id: "b", ad: "Ada", rol: "müdür", ifade: "" }, { id: "c", ad: "Kerem", rol: "analist", ifade: "" }] };
+  kad.sahneler = p.sahneler.map(x => ({ ...x, karakterler: ["a", "b", "c"] }));
+  const kl = id => proSahneVeri(kad, id).veri.pro.karakterler.map(k => [k.id, k.kim, k.renk].join(":"));
+  assert.deepEqual(kl("an_1"), ["a:arda:vurgu", "b:ada:ikincil", "c:beren:ikincil"]);
+  assert.deepEqual(kl("an_4"), kl("an_1"), "sahneden bağımsız");
   assert.ok(Buffer.byteLength(JSON.stringify(v)) <= 16384);
   const kv = proSahneVeri(p, "kapak").veri;
   assert.equal(kv.pro.no, undefined, "kapakta sıra yok");
@@ -361,11 +430,15 @@ test("vpux41 sahne avps4: göreli ölçü, kod bütçesi satırı (n=8 → 4608,
   assert.deepEqual([pv(ornek, "madde_3").no, pv(ornek, "madde_3").adet, pv(ornek, "kanit").no], [3, 4, undefined]);
   assert.equal(pv(ornek, "madde_1").yapi, undefined, "yapısız eski proje: alan yok");
   const uzunAci = { ...gunAkisi(), brif: { ...gunAkisi().brif, aci: "a".repeat(200) } };
-  assert.equal(pv(uzunAci, "an_1").aci.length, 80);
+  assert.match(JSON.stringify(sahneIstem(uzunAci, "an_1", proSahneVeri(uzunAci, "an_1").veri).user), new RegExp("ekrana yazma\\): " + "a".repeat(80) + "\\\\n"));
   // ikili seç (konu değil): yeni alanlar yazılmaz (eski veri bayt bayt)
   const ik = { ...gunAkisi(), bicim: "ikili_sec" };
   const iv = pv(ik, "an_1");
-  assert.ok(!("no" in iv) && !("adet" in iv) && !("yapi" in iv) && !("aci" in iv));
+  assert.ok(!("no" in iv) && !("adet" in iv) && !("yapi" in iv) && !("aci" in iv) && !("yerlesim" in iv));
+  assert.deepEqual(iv.karakterler, [{ id: "kaan", ad: "Kaan", rol: "day trader", ifade: "odaklı" }], "konu dışında kadro alanı yok");
+  // inceleme (doğruluk O2, sadakat D6): bütçe ve açı satırı yalnız konuda; öteki biçimde kullanıcı mesajı eskisi (KURALLAR 8)
+  const iu = sahneIstem(ik, "an_1", proSahneVeri(ik, "an_1").veri).user;
+  assert.ok(!iu.includes("Kod bütçesi") && !iu.includes("Videonun açısı"), iu);
   const metin = x => JSON.stringify(x);
   assert.match(metin(sahneIstem(p, "an_2", v)), /Kod bütçesi: en çok 5339 bayt\./, "7 sahne: floor(40960 / 7) − 512");
   assert.match(metin(sahneIstem(ornek, "madde_1", proSahneVeri(ornek, "madde_1").veri)), /Kod bütçesi: en çok 4608 bayt\./, "8 sahne");
@@ -396,17 +469,24 @@ test("vpux41 sahne paritesi: PRO_SAHNE_EK'te anılan her y yardımcısı kp1 YAR
 });
 
 // ---------------------------------------------------------------- eleştirmen avpe5 ----------------------------------------------------------------
-test("vpux41 eleştirmen avpe5: içerik puanında istek alanı (yalnız ölçüm), dört alan zorunlu; eski üç alanlı kayıt null", () => {
+test("vpux41 eleştirmen avpe5: içerik puanında istek alanı (yalnız ölçüm); avpe4 üç alanlı kayıt üç alanla döner; görsel anlatım maddesi yalnız konu", async () => {
   assert.equal(PRO_ELESTIRI_SURUM, "avpe5");
   assert.deepEqual([...ICERIK_ALAN], ["kanca", "deger", "konu", "istek"]);
   assert.deepEqual(icerikTemizle({ kanca: 8, deger: 7, konu: 9, istek: 2 }), { kanca: 8, deger: 7, konu: 9, istek: 2 });
-  assert.equal(icerikTemizle({ kanca: 8, deger: 7, konu: 9 }), null);
+  // inceleme (doğruluk D5): avpe4 kaydı (istek yok) ölçümü kaybetmez; başka alan eksikse yine null
+  assert.deepEqual(icerikTemizle({ kanca: 8, deger: 7, konu: 9 }), { kanca: 8, deger: 7, konu: 9 });
+  assert.equal(icerikTemizle({ kanca: 8, deger: 7, istek: 9 }), null);
+  assert.equal(icerikTemizle({ kanca: 8 }), null);
+  const { ELESTIRI_SISTEM } = await import("./aivideo-pro-elestir.js");
+  assert.ok(ELESTIRI_SISTEM.includes("konu biçiminde görsel anlatım"), "inceleme (doğruluk O2): görsel anlatım maddesi yalnız konu");
+  assert.ok(ELESTIRI_SISTEM.includes("anlatı yapılarında: akışı ve dönümü somut anlarla görüyor mu"), "inceleme (sadakat O4)");
 });
 
 // ---------------------------------------------------------------- CPU ----------------------------------------------------------------
 test("vpux41 CPU: 2000 kod noktalı kötü durum istemlerinde yapiIsaret medyan ≤ 1 ms, p99 ≤ 8 ms; en büyük gün akışı projesinde istekli proDenetle medyan < 1 ms", async () => {
   const kotu = ["gün ".repeat(500), "bir günü ".repeat(222), "a".repeat(2000), "önce sonra ".repeat(181), "day in the life ".repeat(125), "nasıl ".repeat(333), "ğ1:".repeat(666),
-    "mi mı vs ".repeat(222), "perde arkası ".repeat(153)].map(s => [...s].slice(0, 2000).join(""));
+    "mi mı vs ".repeat(222), "perde arkası ".repeat(153), "ben bir satış uzmanı olarak ".repeat(72), "haftanın en yoğun günü ".repeat(87), "ofiste bir gün ".repeat(134),
+    "yarar mı şart mı ".repeat(118)].map(s => [...s].slice(0, 2000).join(""));
   let j = 0;
   const { medyan, p99 } = await butceOlc(() => yapiIsaret(kotu[j++ % kotu.length]), { isinma: 50, ornek: 400, kosul: s => s.medyan <= 1 && s.p99 <= 8 });
   assert.ok(medyan <= 1, `yapiIsaret medyan ${medyan.toFixed(3)} ms`);
@@ -446,7 +526,7 @@ test("vpux41 uç 1: 'Day traderın bir günü' → örnek liste planı reddedili
   assert.equal(g.yapi, "gun_akisi");
   assert.deepEqual(g.oto_izinli, ["konu"]);
   assert.equal(g.kural, 3);
-  assert.deepEqual(new Set(g.kanca_aday), new Set(YAPI_KANCA.gun_akisi));
+  assert.ok(g.kanca_aday.length === 3 && g.kanca_aday.includes("senaryo") && g.kanca_aday.every(x => YAPI_KANCA.gun_akisi.includes(x)), g.kanca_aday.join());
 });
 
 test("vpux41 uç 2–3: uyumlu plan tek çağrıda geçer; iki plan da uymazsa denetim taslağı, ücretsiz tekrarın ilk çağrısı yapi_istek_disi'yi taşır", async () => {
@@ -464,7 +544,8 @@ test("vpux41 uç 2–3: uyumlu plan tek çağrıda geçer; iki plan da uymazsa d
   assert.deepEqual({ ...db.prepare("SELECT durum, taslak_neden FROM aivideo_pro_is WHERE is_id = ?").get(k) }, { durum: "taslak", taslak_neden: "denetim" });
   const st = await call(db, { is_id: k });
   assert.ok(st.body.denetim_kodlari.includes("yapi_istek_disi"), "isDenetle kayıtlı girdiyle (kural 3, yapi)");
-  const t = siraliFetch([akis(gunAkisi())]);
+  // ücretsiz tekrar kaynağın ailesini (senaryo) dışarıda tutar → çapa kimlik
+  const t = siraliFetch([akis({ ...gunAkisi(), kanca_tur: "kimlik" })]);
   const rt = await call(db, { tekrar: k }, { f: t.f, path: YONET });
   assert.equal(rt.status, 200, JSON.stringify(rt.body));
   const mt = mesajMetni(t.istekler[0]);

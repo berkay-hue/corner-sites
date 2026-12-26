@@ -22,7 +22,7 @@ import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
 import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, PRO_SINIR, PRO_KURAL_SURUM, PRO_KURAL_KALITE, PRO_KURAL_YAPI, PRO_KALITE_KOD, PRO_ISTEK_KOD, proDenetle, proSureUydur,
-  proOtoIzinli, burcBaslikIsaret, kancaAdaySuz, yapiSuz } from "./aivideo-pro-sema.js";
+  proOtoIzinli, burcBaslikIsaret, kancaAdaySuz, yapiSuz, YAPI_KURAL } from "./aivideo-pro-sema.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAday } from "./aivideo-pro-kanca.js";
 import { yapiSec } from "./aivideo-pro-yapi.js";
@@ -416,8 +416,11 @@ export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki 
 
 // vpux41: Otomatik'te yapı tanındıysa ve bekçi varsayılanı döndürdüyse (güçlü oyun işareti yok: liste yalnız konu ve sohbetten oluşuyor) liste
 // ["konu"] olur — istenen anlatı konu biçiminin alt kurgusudur. POV'da sohbet kalır (ben dili yazışma da olabilir). Oyun içeren liste değişmez.
+// İnceleme (doğruluk O3): yalnız "an" düzenli anlatı yapıları daraltır (gün akışı, hikâye, öncesi-sonrası, perde arkası). Madde yapıları (liste, adım,
+// karşılaştırma, mit) sohbeti korur: "DM ile müşteri bulmanın 5 yolu" yazışma ekranıyla da anlatılabilir; konu seçilirse yapı yine bağlar.
 export function otoYapiDaralt(izinli, yapi) {
-  if (!Array.isArray(izinli) || !yapiSuz(yapi) || yapi === "pov" || !izinli.includes("konu") || !izinli.every(b => b === "konu" || b === "sohbet")) return izinli;
+  if (!Array.isArray(izinli) || !yapiSuz(yapi) || yapi === "pov" || YAPI_KURAL[yapi].duzen !== "an" || !izinli.includes("konu")
+    || !izinli.every(b => b === "konu" || b === "sohbet")) return izinli;
   return ["konu"];
 }
 // → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
