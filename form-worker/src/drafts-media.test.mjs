@@ -187,10 +187,16 @@ test("media boyut ve şema: ≤12 foto/video, ≤30 sahne, ≤8192 bayt (413), e
   const fits = { scenes: Array.from({ length: 30 }, () => ({ text: "Kısa başlık metni", sub: "alt yazı", secs: 3 })) };
   assert.equal((await post(fits)).status, 200);
   assert.deepEqual(metaOf(id).media, fits);
+  // gkux16 (K3): metin sınırı 2200 (Instagram açıklama sınırı): 2200 karakterlik açıklama tam saklanır, 2201 400 media
+  const ig = { caption: "a".repeat(2200) };
+  assert.equal((await post(ig)).status, 200);
+  assert.equal(metaOf(id).media.caption.length, 2200);
+  assert.equal((await post(fits)).status, 200);
   // genel sınırlar: derinlik, uzun metin, çok anahtar, uygunsuz anahtar adı, uzun dizi
   for (const m of [
     { a: { b: { c: { d: { e: 1 } } } } },
-    { scenes: [{ text: "x".repeat(2001) }] },
+    { scenes: [{ text: "x".repeat(2201) }] },
+    { caption: "a".repeat(2201) },
     Object.fromEntries(Array.from({ length: 31 }, (_, i) => [`k${i}`, 1])),
     { "kötü-anahtar": 1 },
     { list: Array.from({ length: 41 }, () => 1) },

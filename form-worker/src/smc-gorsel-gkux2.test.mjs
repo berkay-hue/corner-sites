@@ -52,8 +52,9 @@ test("1b) hak-cip.js sayfadaki #st-form-alt'ı kullanır (#uret artık .st-gonde
 });
 
 test("1c) hak ve KVKK metinleri, #uret içeriği bayt bayt aynı (TR + EN)", () => {
-  assert.ok(TR.includes('<span>Karusel yaz</span><span class="st-bedel">1 hak</span></button>'));
-  assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'));
+  /* gkux16 (K1): ad parçası id aldı (Biçim seçimiyle "Görsel yaz"); bedel parçası bayt bayt aynı */
+  assert.ok(TR.includes('<span id="gs-uret-ad">Karusel yaz</span><span class="st-bedel">1 hak</span></button>'));
+  assert.ok(EN.includes('<span id="gs-uret-ad">Write carousel</span><span class="st-bedel">1 credit</span></button>'));
   assert.ok(TR.includes('<p class="st-kvkk">Konu metnin taslak için yapay zekâ sağlayıcısına (ABD) iletilir; taslak, konusuyla birlikte hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>'));
   assert.ok(EN.includes('<p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">Privacy notice (KVKK)</a></p>'));
   assert.ok(TR.includes('<span class="st-balon" id="hak-balon" role="tooltip">Her üretim 1 hak kullanır.</span>'));
@@ -140,9 +141,9 @@ test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sı
 });
 
 test("3) terim: kart → slayt (TR), cards → slides (EN); EN örnek metin akordeonu \"Match a sample’s style\"", () => {
-  for (const s of ['<legend class="st-etiket">Slayt sayısı</legend>', '<label for="u-5">5 slayt<small>', '<label for="u-7">7 slayt<small>', '<label for="u-10">10 slayt<small>', '<legend class="st-etiket">Slayt görselleri</legend>',
+  for (const s of ['<legend class="st-etiket">Slayt sayısı</legend>', '<label for="u-5">5 slayt<small>', '<label for="u-7">7 slayt<small>', '<label for="u-10">10 slayt<small>', '<legend class="st-etiket" id="gs-gorsel-ad">Slayt görselleri</legend>',
     "her slaytın metnini", "<span>Slayt metinlerini kopyala</span>", '<p class="st-motor-yer">Slaytlar aşağıda.', "için slayt slayt karusel taslağı"]) assert.ok(TR.includes(s), s);
-  for (const s of ['<legend class="st-etiket">Number of slides</legend>', '<label for="u-5">5 slides<small>', '<label for="u-7">7 slides<small>', '<label for="u-10">10 slides<small>', '<legend class="st-etiket">Slide images</legend>',
+  for (const s of ['<legend class="st-etiket">Number of slides</legend>', '<label for="u-5">5 slides<small>', '<label for="u-7">7 slides<small>', '<label for="u-10">10 slides<small>', '<legend class="st-etiket" id="gs-gorsel-ad">Slide images</legend>',
     "we write every slide from cover to close", "<span>Copy slide text</span>", '<p class="st-motor-yer">The slides are below.', "slide-by-slide carousel draft", "Match a sample’s style<span class=\"st-ozet\" id=\"stil-ozet\"></span>"]) assert.ok(EN.includes(s), s);
   const gorunen = (h) => h.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
   assert.ok(!/\b(kart|kartı|kartın|kartları|Kart|Kartlar)\b/.test(gorunen(TR)), "TR sayfada kart terimi kalmadı");
@@ -160,13 +161,14 @@ test("4) Yeni taslak: kalem yerine + (ekle) simgesi; düğme ve davranış aynı
 });
 
 test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN eşi)", () => {
-  assert.ok(TR.includes('<h1 id="h-gorsel" tabindex="-1">Görsel ve karusel</h1><p>Konunu yaz; slaytları ve gönderi açıklamasını biz yazalım. Her slayt ayrı PNG olarak da iner.</p>'));
-  assert.ok(EN.includes('<h1 id="h-gorsel" tabindex="-1">Images &amp; carousels</h1><p>Describe your topic; we write the slides and the caption. Each slide also downloads as a separate PNG.</p>'));
+  /* gkux16 (K1): alt başlık id aldı (Biçim "Tek görsel"de cümle değişir; studyo-medya.js) */
+  assert.ok(TR.includes('<h1 id="h-gorsel" tabindex="-1">Görsel ve karusel</h1><p id="gs-alt">Konunu yaz; slaytları ve gönderi açıklamasını biz yazalım. Her slayt ayrı PNG olarak da iner.</p>'));
+  assert.ok(EN.includes('<h1 id="h-gorsel" tabindex="-1">Images &amp; carousels</h1><p id="gs-alt">Describe your topic; we write the slides and the caption. Each slide also downloads as a separate PNG.</p>'));
 });
 
 test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f20">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f22">'), ad);
   }
 });

@@ -8,7 +8,7 @@ var AZ=ctx.AZ,EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,aramaMetni=ctx.a
 denemeDurum=ctx.denemeDurum,denemeKalan=ctx.denemeKalan,dis=ctx.dis,dugme=ctx.dugme,el=ctx.el,gTercih=ctx.gTercih,girisYol=ctx.girisYol,gorselNesne=ctx.gorselNesne,gorselYenile=ctx.gorselYenile,guncelle=ctx.guncelle,iki=ctx.iki,
 ikon=ctx.ikon,ilk4=ctx.ilk4,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
 odakHedef=ctx.odakHedef,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,proje=ctx.proje,sahneNo=ctx.sahneNo,sahneyeGit=ctx.sahneyeGit,slaytGit=ctx.slaytGit,slug=ctx.slug,stokHata=ctx.stokHata,stokKilit=ctx.stokKilit,
-stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
+stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,tekilK=ctx.tekilK,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
 var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
 vidAc=ctx.vidAc,vidGecerli=ctx.vidGecerli,vidKirpilir=ctx.vidKirpilir,vidKoy=ctx.vidKoy,vidSnParam=ctx.vidSnParam,vidSureSinif=ctx.vidSureSinif,pxSrc=ctx.pxSrc;
 /* ---- dışa aktarma (düğmeler studyo-kurgu-ek.js aktarKur'da) ---- */
@@ -40,15 +40,18 @@ function videoAktar(){
    kaç dosyanın başladığı yazılır. Ham hata metni gösterilmez. "Yeniden dene" hatadaki slaytı/sahneyi indirir. Başarı bildirimi bildir()
    ile: kit "Geri al" bildirimi açıkken kit bölgesine gider (üst üste binmez). Motor, PNG boyutu ve dosya adları aynı. */
 function pngKod(sorun){return sorun&&sorun.message==='png_fail'?'png_fail':'png_hata'}
+/* gkux16 (K1): tek görsel (studyo-kurgu.js st.tek) — sıra numarası yok: dosya smc-<ad>.png, metinler "PNG indirmesi başladı." */
+function tekMi(){return !!(ctx.tekMi&&ctx.tekMi())}
 function pngAktar(ix){
   if(ctx.st.mesgul)return;
   var n=ctx.st.sahneler.length,i=typeof ix==='number'&&ix>=0&&ix<n?ix:(VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt);
   mesgul(true);aktarNot('');aktarHata('');
+  var tk=tekMi();
   ctx.M.exportPng(proje(),i).then(function(b){
-    indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png');
-    bildir(VID?T((i+1)+'. sahnenin PNG indirmesi başladı.','Scene '+(i+1)+' PNG download started.'):T((i+1)+'. slaytın PNG indirmesi başladı.','Slide '+(i+1)+' PNG download started.'));
+    indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png');
+    bildir(tk?T('PNG indirmesi başladı.','PNG download started.'):VID?T((i+1)+'. sahnenin PNG indirmesi başladı.','Scene '+(i+1)+' PNG download started.'):T((i+1)+'. slaytın PNG indirmesi başladı.','Slide '+(i+1)+' PNG download started.'));
   },function(e){
-    aktarHata(VID?T((i+1)+'. sahnenin PNG’si oluşturulamadı.','Couldn’t create the PNG for scene '+(i+1)+'.'):T((i+1)+'. slaytın PNG’si oluşturulamadı.','Couldn’t create the PNG for slide '+(i+1)+'.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),pngKod(e),function(){pngAktar(i)},ctx.R.pngB);
+    aktarHata(tk?T('PNG oluşturulamadı.','Couldn’t create the PNG.'):VID?T((i+1)+'. sahnenin PNG’si oluşturulamadı.','Couldn’t create the PNG for scene '+(i+1)+'.'):T((i+1)+'. slaytın PNG’si oluşturulamadı.','Couldn’t create the PNG for slide '+(i+1)+'.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),pngKod(e),function(){pngAktar(i)},ctx.R.pngB);
   }).then(function(){mesgul(false)});
 }
 function hepsiAktar(){
@@ -86,7 +89,7 @@ function geriYut(e){if(e.smcYut===undefined){e.smcYut=(window.smcGeri|0)>0;if(e.
 function degisKur(){
   if(ctx.DG)return ctx.DG;
   var x={},dlg=el('dialog','kr-degis');dlg.id='kr-degis';dlg.setAttribute('aria-labelledby','kr-degis-h');dlg.setAttribute('aria-describedby','kr-degis-ipucu');
-  var ic=el('div','kr-degis-ic');dlg.appendChild(ic);
+  var ic=el('div','kr-degis-ic');dlg.appendChild(ic);x.ic=ic;
   var bas=el('div','kr-degis-bas');
   var h=el('h2','kr-degis-h',T('Medyayı değiştir','Swap media'));h.id='kr-degis-h';h.tabIndex=-1;bas.appendChild(h);
   x.say=el('span','kr-degis-say');bas.appendChild(x.say);
@@ -98,14 +101,14 @@ function degisKur(){
   x.no=el('h3','kr-degis-no');yan.appendChild(x.no);
   x.metin=el('p','kr-degis-metin');yan.appendChild(x.metin);
   x.bilgi=el('div','kr-degis-bilgi');yan.appendChild(x.bilgi);
-  var sh=el('p','kr-degis-sec-h',VID?T('Bu sahne için','For this scene'):T('Bu slayt için','For this slide'));sh.id='kr-degis-sec-h';yan.appendChild(sh);
+  var sh=el('p','kr-degis-sec-h',VID?T('Bu sahne için','For this scene'):T('Bu slayt için','For this slide'));sh.id='kr-degis-sec-h';yan.appendChild(sh);x.secH=sh;
   x.sec=el('div','kr-degis-sec');x.sec.setAttribute('role','group');x.sec.setAttribute('aria-labelledby','kr-degis-sec-h');yan.appendChild(x.sec);
   x.hata=el('p','alan-hata kr-degis-hata');x.hata.setAttribute('role','alert');yan.appendChild(x.hata);
   yan.appendChild(el('p','ipucu kr-degis-not',T('Yüklediğin dosya yalnız bu sekmede kalır (kaydedilmez); PNG, JPG ya da WebP, en fazla 5 MB.','Your upload stays in this tab only (not saved); PNG, JPG or WebP, up to 5 MB.')));
   gv.appendChild(yan);ic.appendChild(gv);
   var alt=el('div','kr-degis-alt');
   x.onc=dugme('btn-cizgi kr-degis-onc','geri',T('Önceki','Previous'));alt.appendChild(x.onc);
-  var ip=el('p','ipucu kr-degis-ipucu',VID?T('← → ile sahneler arasında geç · Esc kapatır','Use ← → to move between scenes · Esc closes'):T('← → ile slaytlar arasında geç · Esc kapatır','Use ← → to move between slides · Esc closes'));ip.id='kr-degis-ipucu';alt.appendChild(ip);
+  var ip=el('p','ipucu kr-degis-ipucu',VID?T('← → ile sahneler arasında geç · Esc kapatır','Use ← → to move between scenes · Esc closes'):T('← → ile slaytlar arasında geç · Esc kapatır','Use ← → to move between slides · Esc closes'));ip.id='kr-degis-ipucu';alt.appendChild(ip);x.ipucu=ip;
   x.snr=dugme('ck-btn ck-btn--birincil kr-degis-snr');x.snrSon=null;alt.appendChild(x.snr);ic.appendChild(alt);
   /* Faz 5 C-2: ilk sıradaki Önceki kapalıyken nedeni okunur (sr) ve fareyle görünür (ipucu); Sonraki hiç kapanmaz (sonda Bitti) */
   x.oncN=el('span','sr',T('Zaten ilk sıradasın.','Already at the first one.'));x.oncN.id='kr-'+MOD+'-dg-ilk';x.oncN.hidden=true;alt.appendChild(x.oncN);
@@ -155,7 +158,7 @@ function degisKur(){
       s.gorsel={img:im,id:'yerel-'+(++ctx.YEREL_N),photographer:'',photographer_url:'',url:'',alt:'',thumb:u,src:u,w:im.naturalWidth,h:im.naturalHeight,yerel:true};
       s.bekleyen=null;s.vbekleyen=null;s.elle=true;s.oto=false;s.begen=true;
       gorselYenile(i);guncelle();degisYaz();
-      degisDurum(T(tekil(i)+' için kendi dosyan eklendi; yalnız bu sekmede kalır.','Your file was added to '+tekil(i).toLocaleLowerCase('en-US')+'; it stays in this tab only.'));
+      degisDurum(T(tekil(i)+' için kendi dosyan eklendi; yalnız bu sekmede kalır.','Your file was added to '+tekilK(i)+'; it stays in this tab only.'));
     };
     im.onerror=function(){URL.revokeObjectURL(u);degisHata(T('Görsel açılamadı; başka bir dosya dene.','Couldn’t open the image; try another file.'))};
     im.src=u;
@@ -211,11 +214,16 @@ function degisYaz(){
     li.appendChild(b);x.serit.appendChild(li);
   });
   x.say.textContent=VID?T(n+' sahneden '+(i+1)+'.','Scene '+(i+1)+' of '+n):T(n+' slayttan '+(i+1)+'.','Slide '+(i+1)+' of '+n);
+  /* gkux16 (K1): tek görselde şerit, konum sayacı, Önceki ve sıra başlığı yok; sağdaki düğme doğrudan Bitti. Pencere aynı nesne olduğundan
+     (ilk açılışta kurulur) her çizimde ayarlanır: aynı sayfada karusel ↔ tek görsel arasında geçilebilir */
+  var tk=tekMi();x.serit.hidden=tk;if(tk)x.ic.setAttribute('data-tek','');else x.ic.removeAttribute('data-tek');x.say.hidden=tk;x.onc.hidden=tk;x.no.hidden=tk;
+  x.secH.textContent=tk?T('Bu görsel için','For this image'):VID?T('Bu sahne için','For this scene'):T('Bu slayt için','For this slide');
+  x.ipucu.textContent=tk?T('Esc kapatır','Esc closes'):VID?T('← → ile sahneler arasında geç · Esc kapatır','Use ← → to move between scenes · Esc closes'):T('← → ile slaytlar arasında geç · Esc kapatır','Use ← → to move between slides · Esc closes');
   /* büyük önizleme: kutuya sığan en büyük boy (yalnız çizim; oynatıcı ayrı) */
   var bw=x.sahne.clientWidth||320,bh=x.sahne.clientHeight||320,w=Math.max(96,Math.floor(Math.min(bw,bh*a[0]/a[1])));
   boyut(x.cv,ctx.st.t.aspect,w);x.cv.style.setProperty('--dg-w',w+'px');
   try{ctx.M.drawSlide(x.cv.getContext('2d'),p,i)}catch(e){}
-  x.cv.setAttribute('aria-label',T(tekil(i)+' önizlemesi','Preview of '+tekil(i).toLocaleLowerCase('en-US'))+(s.text?': '+kisaMetin(s):''));
+  x.cv.setAttribute('aria-label',(tk?T('Görsel önizlemesi','Image preview'):T(tekil(i)+' önizlemesi','Preview of '+tekilK(i)))+(s.text?': '+kisaMetin(s):''));
   x.no.textContent=tekil(i)+' / '+n;
   x.metin.textContent=String(s.text||'').replace(/\*/g,'')||T('(Ekran metni boş)','(No screen text)');
   x.bilgi.textContent='';x.bilgi.appendChild(el('span','kr-medya-tur',medyaAd(t)));
@@ -251,17 +259,17 @@ function degisYaz(){
     yerelBirak(s);if(s.video){vidBirak(s.video.el);s.video=null}
     s.gorsel=null;s.bekleyen=null;s.vbekleyen=null;s.elle=true;s.oto=false;s.begen=true;
     gorselYenile(i);guncelle();degisYaz();
-    degisDurum(T(tekil(i)+' görselsiz; tema rengi kullanılır.',tekil(i)+' has no media; the theme colour is used.'));
+    degisDurum(tk?T('Görsel arka plansız; tema rengi kullanılır.','The image has no background; the theme colour is used.'):T(tekil(i)+' görselsiz; tema rengi kullanılır.',tekil(i)+' has no media; the theme colour is used.'));
   });
   /* gkux10: geçişli düğme; ad sabit, durum aria-pressed (ekran okuyucu "basılı" der) + görünür ✓ */
-  var gb=ek(dugme('btn-cizgi kr-degis-begen',null,VID?T('Bu sahneyi beğendim','Keep this scene'):T('Bu slaytı beğendim','Keep this slide')),'begen');var gbB=degisTamam(s);gb.setAttribute('aria-pressed',gbB?'true':'false');
+  var gb=ek(dugme('btn-cizgi kr-degis-begen',null,VID?T('Bu sahneyi beğendim','Keep this scene'):tk?T('Bu görseli beğendim','Keep this image'):T('Bu slaytı beğendim','Keep this slide')),'begen');var gbB=degisTamam(s);gb.setAttribute('aria-pressed',gbB?'true':'false');
   var gt=el('span','kr-degis-begen-tik','✓');gt.setAttribute('aria-hidden','true');gt.hidden=!gbB;gb.insertBefore(gt,gb.firstChild);
   gb.addEventListener('click',function(){
     if(!ctx.st||ctx.st.sahneler[i]!==s)return;if(degisTamam(s)){s.begen=false;s.begenRef=s.gorsel||s.video||null}else s.begen=true;degisYaz();
   });
   }
   pasif(x.onc,i===0);
-  var u0=i===0;x.oncN.hidden=!u0;dby(x.onc,x.oncN.id,u0);x.onc.removeAttribute('title');if(u0)x.onc.setAttribute('data-ipucu',x.oncN.textContent);else x.onc.removeAttribute('data-ipucu');
+  var u0=i===0&&!tk;x.oncN.hidden=!u0;dby(x.onc,x.oncN.id,u0);x.onc.removeAttribute('title');if(u0)x.onc.setAttribute('data-ipucu',x.oncN.textContent);else x.onc.removeAttribute('data-ipucu');
   /* sağdaki düğme: son slayta kadar Sonraki (→), sonda Bitti; yalnız değişince yeniden yazılır (odak ve ad sabit kalır) */
   var son=i>=n-1;if(x.snrSon!==son){x.snrSon=son;if(son)x.snrT=Date.now();x.snr.textContent='';x.snr.appendChild(el('span',null,son?T('Bitti','Done'):T('Sonraki','Next')));if(!son)x.snr.appendChild(ikon('ileri'))}
   if(fk){var z=x.dlg.querySelector('[data-dg="'+fk+'"]');if(z&&z!==d.activeElement)z.focus({preventScroll:true})}
@@ -413,12 +421,12 @@ function sec(p,b){
     yerelBirak(s);if(s.video){vidBirak(s.video.el);s.video=null}s.gorsel=gorselNesne(p,im);s.elle=true;s.oto=false;
     /* deneme hakkı bittiyse (kabuk stock=false yaptı) tüm satırlar yeniden çizilir: ötekiler kilide döner */
     function satirlar(){if(stokVar())gorselYenile(i);else stokYayin(true)}
-    if(sessiz){satirlar();guncelle();S.durum(T(tekil(i)+' için deneme görseli eklendi.','Trial image added to '+tekil(i).toLocaleLowerCase('en-US')+'.'));return}
+    if(sessiz){satirlar();guncelle();S.durum(T(tekil(i)+' için deneme görseli eklendi.','Trial image added to '+tekilK(i)+'.'));return}
     x.odak=null;satirlar();
     x.odak=odakHedef(i);
     x.kapat();guncelle();
     if(VID)sahneyeGit(i);else slaytGit(i);
-    S.durum(T(tekil(i)+' için görsel eklendi. Fotoğraf: '+s.gorsel.photographer+' (Pexels).','Image added to '+tekil(i).toLocaleLowerCase('en-US')+'. Photo by '+s.gorsel.photographer+' on Pexels.')+(denemeDurum()==='bitti'?' '+ctx.DENEME_BITTI+'.':''));
+    S.durum(T(tekil(i)+' için görsel eklendi. Fotoğraf: '+s.gorsel.photographer+' (Pexels).','Image added to '+tekilK(i)+'. Photo by '+s.gorsel.photographer+' on Pexels.')+(denemeDurum()==='bitti'?' '+ctx.DENEME_BITTI+'.':''));
   }
   im.onerror=function(){
     birak();b.removeAttribute('aria-busy');b.classList.remove('kr-stok-yukleniyor');if(sira!==x.sira)return;
@@ -438,7 +446,7 @@ function secici(i,tetik,tur){
   x.qEn=s.q&&on===s.q||!sq&&ctx.st.q&&on===ctx.st.q?on:'';
   /* ön değerin kaynağı kipe göre söylenir: konu varsa videonun/karuselin konusu, yoksa içerik; boşsa hiç anılmaz */
   var kay=!on?'':sq?(VID?T('Arama kutusu bu sahneden dolduruldu; istersen değiştir. ','The search is prefilled from this scene; change it if you like. '):T('Arama kutusu bu slayttan dolduruldu; istersen değiştir. ','The search is prefilled from this slide; change it if you like. ')):ctx.st.konu&&!ctx.st.q?(VID?T('Arama kutusu videonun konusuyla dolu; istersen değiştir. ','The search starts with your video’s topic; change it if you like. '):T('Arama kutusu karuselin konusuyla dolu; istersen değiştir. ','The search starts with your carousel’s topic; change it if you like. ')):T('Arama kutusu içerikten dolduruldu; istersen değiştir. ','The search is prefilled from your content; change it if you like. ');
-  x.hedef.textContent=vs?T(tekil(i)+' için arka plan. '+kay+'Sen seçmedikçe değişmez.','Background for '+tekil(i).toLocaleLowerCase('en-US')+'. '+kay+'Nothing changes unless you pick one.'):T(tekil(i)+' için arka plan. '+kay+'Sen seçmedikçe görsel eklenmez.','Background for '+tekil(i).toLocaleLowerCase('en-US')+'. '+kay+'Nothing is added unless you pick a photo.');
+  x.hedef.textContent=vs?T(tekil(i)+' için arka plan. '+kay+'Sen seçmedikçe değişmez.','Background for '+tekilK(i)+'. '+kay+'Nothing changes unless you pick one.'):T(tekil(i)+' için arka plan. '+kay+'Sen seçmedikçe görsel eklenmez.','Background for '+tekilK(i)+'. '+kay+'Nothing is added unless you pick a photo.');
   x.vazgec.textContent=s.gorsel||s.video&&s.video.hazir?T('Vazgeç','Cancel'):T('Görselsiz devam','Continue without an image');
   var dn=denemeDurum()==='var';x.deneme.hidden=!dn;
   if(dn){var kl=denemeKalan();x.denemeB.textContent=T(kl+' deneme görseli hakkın var','You have '+kl+' trial image'+(kl===1?'':'s'))}

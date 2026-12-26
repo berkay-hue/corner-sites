@@ -300,6 +300,43 @@ test("/gen/video carousel: slayt sayısı = length, secs 0'a sabitlenir; yanlı�
   assert.throws(() => parse(llmBody([videoDraft({ scenes: scenes(5, 0) })]), 1, undefined, videoSpec("carousel", "5")), e => e.why === "length_or_angle");
 });
 
+// gkux16 (K1): Görsel sayfasında Biçim "Tek görsel" → kind carousel + length "1". Gerçek AI yok: üretilen istem metni ve sözleşme denetlenir.
+test("/gen/video carousel length \"1\" (tek görsel): kabul edilir, tam 1 sahne, istem tek kart dalını taşır, hak aynı (1)", async () => {
+  const tek = carDraft({ title: "Tek görsel", scenes: [{ text: "Sepet terkini 3 adımda azalt", sub: "Kaydet, ekibinle bu hafta dene.", secs: 4 }] });
+  const s = setup({ llm: [ok([tek]), ok([carDraft({ scenes: scenes(2, 0) })])] });
+  const r = await s.video({ kind: "carousel", length: "1" });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.drafts[0].angle, r.body.drafts[0].scenes.length, r.body.drafts[0].scenes[0].secs], ["carousel", 1, 0]);
+  assert.equal(r.body.left, 2, "tek görsel de 1 üretim hakkı harcar");
+  const u = s.calls.llm[0].messages[0].content;
+  assert.ok(u.includes("<bicim>carousel</bicim>") && u.includes("<uzunluk>1</uzunluk>"));
+  assert.ok(u.endsWith("Yukarıdaki girdiyle tek görsellik bir carousel taslağı yaz: tek sahne; kanca, öz mesaj ve çağrı aynı kartta."), u.slice(-160));
+  assert.ok(!u.includes("1 slaytlık"));
+  assert.equal(s.calls.llm[0].system, SYSTEM_VIDEO);
+  assert.ok(SYSTEM_VIDEO.includes("- carousel ve <uzunluk> 1 ise tek görseldir"), "system: tek kart dalı");
+  assert.ok(/kapak ve son slayt sırası yerine[^\n]*Kanca, öz mesaj ve çağrı böylece aynı kartta durur\.[^\n]*Açıklama kaydırmadan söz etmez/.test(SYSTEM_VIDEO));
+  // çok slaytlı kural aynen kalır (kapak + çağrı)
+  assert.ok(SYSTEM_VIDEO.includes("- carousel: <uzunluk> slayt sayısıdır; tam o kadar sahne yaz. İlk slayt kapaktır"));
+  // iki sahne dönerse llm_fail (sahne sayısı = 1)
+  const f = await s.video({ kind: "carousel", length: "1" });
+  assert.deepEqual([f.status, f.body.error], [502, "llm_fail"]);
+  assert.doesNotThrow(() => parse(llmBody([tek]), 1, undefined, videoSpec("carousel", "1")));
+  assert.throws(() => parse(llmBody([carDraft({ scenes: [] })]), 1, undefined, videoSpec("carousel", "1")));
+  // video'da "1" yok; sayı olarak 1 de geçersiz (yalnız dize listesi)
+  for (const [b, alan] of [[{ kind: "video", length: "1" }, "length"], [{ kind: "carousel", length: 1 }, "length"], [{ kind: "carousel", length: "2" }, "length"]]) {
+    const x = await s.video(b);
+    assert.deepEqual([x.status, x.body.error, x.body.field], [400, "bad_input", alan], JSON.stringify(b));
+  }
+});
+
+test("sahte sağlayıcı: carousel length \"1\" tek sahneli geçerli taslak", async () => {
+  const s = setup({ env: { GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8788" } });
+  const c = await s.video({ kind: "carousel", length: "1" });
+  assert.equal(c.status, 200);
+  assert.deepEqual([c.body.drafts[0].angle, c.body.drafts[0].scenes.length, c.body.drafts[0].scenes[0].secs], ["carousel", 1, 0]);
+  assert.equal(s.calls.llm.length, 0);
+});
+
 test("kota ve iade linkedin ile aynı: üç uç aynı anon hakkından düşer, busy tam iade", async () => {
   const busy = { status: 529, body: { type: "error", error: { type: "overloaded_error" } }, headers: { "retry-after": "0" } };
   const s = setup({ llm: [busy, busy, ok([blogDraft()]), ok([videoDraft()]), ok(liDrafts())] });

@@ -90,7 +90,7 @@ function ortam({ vid = false, en = false, n = 7, begen = [] } = {}) {
     KE: { aktarNot() {}, hataMetni: () => "x", ilerleYaz() {}, mesgul() {}, sure() {}, yerelBirak() {}, vidSekmeVar: () => false },
     R: { liste: null, degisB: opener }, TURLER: ["image/png", "image/jpeg", "image/webp"], MAXB: 5e6, YEREL_N: 0,
     boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz · renk", "No media · colour")),
-    kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => false, stokKilit: () => false, ilk4: () => "", tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))),
+    kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => false, stokKilit: () => false, ilk4: () => "", tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))), tekilK: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))).toLocaleLowerCase("en-US"),
     sahneyeGit: (i) => K.git.push(i), slaytGit() {}, oynatYaz() {}, gorselYenile() {}, guncelle() {}, vidBirak() {} };
   const window = { addEventListener() {}, smcGeri: 0 };
   const history = { state: null, pushState(s) { this.state = s; }, back() { K.geri++; this.state = null; } };
@@ -293,11 +293,11 @@ test("b4) KC: pencere içindeki kit düğmesi kitin yazı rengini alır (taban b
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: tembel kurgu-degis.js f6 (studyo-kurgu.js MV), studyo-kurgu.js f39 + studyo-kurgu.css f13 Görsel + Video (TR + EN); eski yok", () => {
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f6',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f8',/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f39"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f13"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f41"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f15"], p);
     assert.ok(!h.includes("studyo-kurgu.js?v=f32") && !h.includes("studyo-kurgu.css?v=f7"), p);
   }
 });

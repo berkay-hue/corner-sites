@@ -110,7 +110,7 @@ test("a2) ana tık tüm slaytlar (hepsiAktar); menü öğesi odağı ▾'ya veri
 });
 
 test("a3) seçenekler tek listede: ana = ilk, menü = geri kalanı (gkux17 'Tümü (PDF)'yı başa ekler); bu fazda PDF yok; kit yoksa ▾ gizli", () => {
-  assert.ok(KE.includes(",ana=INDIR[0];") && KE.includes("INDIR.slice(1).forEach(function(o){"));
+  assert.ok(KE.includes(",tek=tekMi(),ana=tek?INDIR[1]:INDIR[0];") /* gkux16: tek görselde ana tık tek PNG */ && KE.includes("INDIR.slice(1).forEach(function(o){"));
   assert.ok(/var INDIR=\[\n  \{id:'hepsi',fn:'hepsiAktar'/.test(KE) && KE.includes("{id:'tek',fn:'pngAktar'"));
   const kod = KE.replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(!/PDF/.test(kod), "PDF seçeneği yok (K2 → gkux17)");
   const o = ortam({ kit: false }); const g = o.api.indirKur(); assert.equal(g.cocuk[1].hidden, true); g.cocuk[0].click(); assert.deepEqual(o.K.aktar, ["hepsiAktar"]);
@@ -255,19 +255,19 @@ test("g3) inceleme: açık yüzeydeki menü ve hata kutusunda odak halkası kiti
 
 test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adları değişmedi", () => {
   for (const s of [KE, KU]) { const k = s.replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(k)); }
-  const KD = oku("assets/kurgu-degis.js"); assert.ok(KD.includes("indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png')") && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
+  const KD = oku("assets/kurgu-degis.js"); assert.ok(KD.includes("indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png')") /* gkux16: tek görselde sırasız ad */ && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
 });
 
 /* ---------- h) ?v ---------- */
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f39"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f11"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f13"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f41"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f13"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f15"], p);
   }
   let n = 0;
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f46", yol); n++; } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f48", yol); n++; } } } };
   gez("");
   assert.equal(n, 20, "studyo-kabuk.js yükleyen 20 HTML");
 });

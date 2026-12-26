@@ -939,12 +939,13 @@ async function getDraft(c, id) {
 
 // Taslağın görsel kurgusu (karusel/video şablonu, sahneler, Pexels foto/video seçimi, blog görsel yerleşimi) meta.media'ya
 // yazılır; GET /app/drafts(/:id) onu meta içinde döndürür. Gövde {media:{...}} (null = sil). Yalnız düz JSON (en çok 4 kat,
-// dizi ≤ 40, nesne ≤ 30 anahtar, metin ≤ 2000); adres taşıyan anahtarlar (src/poster/url/href/link/image/img/thumb/logo/
+// dizi ≤ 40, nesne ≤ 30 anahtar, metin ≤ 2200); adres taşıyan anahtarlar (src/poster/url/href/link/image/img/thumb/logo/
 // bgImage) yalnız Pexels: photos[].src ve poster images.pexels.com, videos[].src videos.pexels.com, sayfa bağlantısı
 // www.pexels.com. ≤ MEDIA_PHOTOS foto, ≤ MEDIA_VIDEOS video, ≤ MEDIA_SCENES sahne, UTF-8 JSON ≤ MEDIA_BYTES (413 size).
 // Başkasının, başka sitenin ya da süresi dolmuş taslağı yokmuş gibi 404. meta'nın öteki alanlarına (kind, tone ...) dokunulmaz.
 const MEDIA_BYTES = 8192, MEDIA_PHOTOS = 12, MEDIA_VIDEOS = 12, MEDIA_SCENES = 30;
-const MEDIA_LIM = { depth: 4, arr: 40, keys: 30, str: 2000, key: 40 };
+// gkux16 (K3): str 2200 = Instagram açıklama sınırı; Görsel/Video kurgusundaki açıklama Geçmiş'e tam yazılır (önceden 2000, 400 media)
+const MEDIA_LIM = { depth: 4, arr: 40, keys: 30, str: 2200, key: 40 };
 const PX_IMG = "https://images.pexels.com/", PX_VID = "https://videos.pexels.com/", PX_PAGE = ["https://www.pexels.com/", "https://pexels.com/"];
 // adres anahtarı: bu adlar ve bunlarla biten her ad (photographer_url, user_url, bgImage, thumbSrc ...; istemci photographer_url'i <a href>'e koyar)
 const MEDIA_URL_KEYS = new Set(["src", "poster", "url", "href", "link", "image", "img", "thumb", "logo", "bgImage"]);

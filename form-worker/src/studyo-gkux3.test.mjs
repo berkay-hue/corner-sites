@@ -77,7 +77,7 @@ function brifOrtam({ vg = true, en = false, form, ozet, view = "sonuc", kartVar 
   const D = { view, kartVar, son: q ? { q } : null, sonGovde, hakHata: "", mesgul: false };
   const Studyo = ozet === undefined ? {} : { kurguOzet: () => (typeof ozet === "function" ? ozet() : ozet) };
   const ctx = {
-    D, VG: vg, form, d, Array, String, JSON, window: { Studyo },
+    D, VG: vg, form, d, Array, String, JSON, window: { Studyo }, brifEl: null, /* gkux16: brifAd (özet adı) */
     T: (tr, e) => (en ? e : tr),
     $: (s, k) => {
       if (k === form) return form.querySelector(s);
@@ -92,7 +92,7 @@ function brifOrtam({ vg = true, en = false, form, ozet, view = "sonuc", kartVar 
     secili: (ad) => { const i = form.querySelector('input[name="' + ad + '"]:checked'); return i ? i.value : ""; },
     kotaBaslik: () => "Plan bilgisi alınamadı",
   };
-  const kod = ["function brifEtiket(", "function kurguOzet(", "function gorselOzet(", "var GORSEL_SEC=", "function gorselDegisti(", "function brifYaz0("].map((b) => kes(KABUK, b)).join("\n");
+  const kod = ["function brifEtiket(", "function kurguOzet(", "function gorselOzet(", "var GORSEL_SEC=", "function gorselDegisti(", "function brifYaz0(", "function tekBicim(", "function brifAd("] /* gkux16: tek görsel çipi + özet adı */.map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={brifYaz0:brifYaz0};", ctx);
   /* görünen: "Etiket: görünen metin" (ekran okuyucu metni ayrıysa yalnız aria-hidden kısa biçim); okunan: aria-hidden olmayan her şey */
@@ -391,7 +391,7 @@ test("K7: EN Görsel'de bağlantı metni 'Privacy notice (KVKK)' (4 yer), eski m
   assert.equal(EN.includes("KVKK privacy notice"), false);
   assert.ok(EN.includes('<p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">Privacy notice (KVKK)</a></p>'));
   assert.ok(TR.includes('<a href="/kvkk">KVKK Aydınlatma Metni</a></p>'));
-  assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'), "hak metni aynı (K8)");
+  assert.ok(EN.includes('<span id="gs-uret-ad">Write carousel</span><span class="st-bedel">1 credit</span></button>'), "hak metni aynı (K8; gkux16 ad parçasına id)");
 });
 
 test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 Görsel + Video (TR + EN); eski sürüm yok", () => {
@@ -402,8 +402,8 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f46", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f39", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f48", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f41", p); say.kurgu++; }
     }
   };
   gez("");

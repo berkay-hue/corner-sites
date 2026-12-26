@@ -191,7 +191,7 @@ function keOrtam({ vid = false, n = 7, en = false, kit = true } = {}) {
     S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m), kopyala: (m, ok) => { K.kopya.push(m); ok(); } },
     M: { videoFormat: () => (vid ? { ext: "webm" } : null) }, R: { liste, ekle }, listeKur, guncelle() {}, oynatYaz() {},
     slaytGit: (j) => { st.slayt = j; K.git.push(["slayt", j]); }, sahneyeGit: (j) => K.git.push(["sahne", j]),
-    tekil: (i) => (vid ? (en ? "Scene " + (i + 1) : (i + 1) + ". sahne") : (en ? "Slide " + (i + 1) : (i + 1) + ". slayt")),
+    tekil: (i) => (vid ? (en ? "Scene " + (i + 1) : (i + 1) + ". sahne") : (en ? "Slide " + (i + 1) : (i + 1) + ". slayt")), tekilK: (i) => (vid ? (en ? "Scene " + (i + 1) : (i + 1) + ". sahne") : (en ? "Slide " + (i + 1) : (i + 1) + ". slayt")).toLocaleLowerCase("en-US"),
     kaynakMetni: () => "Foto: Ayşe (Pexels)", AZ: false, vidBirak: (v) => K.vidBirak.push(v), varlikBirak: (id) => K.varlik.push(id), stokVar: () => true, denemeDurum: () => "",
     MESGUL_NEDEN: "", kutDurum: () => false, marka: {}, $: () => null };
   const g = { window, document: doc, MutationObserver: MO, URL: { revokeObjectURL: (u) => K.yerel.push(u) }, Promise, setTimeout, clearTimeout };
@@ -320,7 +320,7 @@ test("e1) KU: slayt sayacı (R.sira) canlı bölge değil; sayaç görsel kalır
 test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adları değişmedi", () => {
   const kd = KD.replace(/\/\*[\s\S]*?\*\//g, ""), ke = KE.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const s of [kd, ke]) assert.ok(!/innerHTML|\.style\.(?!setProperty)|confirm\(|alert\(/.test(s));
-  assert.ok(KD.includes("indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png')") && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
+  assert.ok(KD.includes("indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png')") /* gkux16: tek görselde sırasız ad */ && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
   const basari = KD.slice(KD.indexOf("function pngAktar("), KD.indexOf("/* ---- görsel değiştir"));
   assert.ok(!/indirildi|downloaded as PNG/.test(basari), "PNG yolunda 'indirildi' yok");
   assert.deepEqual(basari.match(/S\.durum\([^)]*\)/g), ["S.durum(hz)"], "PNG yolunda tek S.durum: hepsiAktar başlangıcı (hata duyurusu aktarHata'da)");
@@ -331,8 +331,8 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 test("f1) ?v: studyo-kurgu.js f39 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f6 (gkux10); eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f39"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f11"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f41"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f13"], p);
   }
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f6',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f8',/);
 });

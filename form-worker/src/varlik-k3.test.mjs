@@ -227,10 +227,11 @@ test("bayrak kapalı / alan yok / true değil / kütüphane boş / girişsiz / b
 
 // Sabit taban: K3 öncesi main'de (b5400e02) aynı girdiyle kurulan /gen/video LLM istek gövdesinin (system + user + şema +
 // max_tokens, JSON) sha256'sı. Kütüphanesiz / bayrak kapalı istek bu değerlerle bayt bayt aynı kalmalı (istem bilerek değişirse güncellenir).
+// gkux16 (K1, 26.12): SYSTEM_VIDEO'ya tek görsel (carousel length "1") dalı eklendi; üç değer bilerek güncellendi (istem önbelleği değişir).
 const MAIN_SHA = {
-  video: "da627b7f177c51b106973948d2f19c3e473731716edaada7b7d6e2feddb45ce8",
-  carousel: "8dbaf05f836ca46287078b2971db866eded89d343d64d2150e149abcbb7c56c7",
-  video60_en: "16de09b53597c43001013edbe25f3f0221e9c6684788e89b965b5eb5aac85df5",
+  video: "b430ed529613969ddf9cd15426b5e86b353a7b3fb0a78ad1de53b4ea9614ad7b",
+  carousel: "78a21ee38812b06dbb414dd7fea50159ede73c5e4e5cba30bc5e94d87bb4381b",
+  video60_en: "706df67499a152ff713140dfc0f6de811b47424a65032ec12e667c32f1d500d1",
 };
 test("kütüphanesiz /gen/video isteği main'deki gövdenin sabit sha256'sıyla aynı (girişsiz, kutuphane yok / bayrak kapalı)", async () => {
   const girdi = { video: {}, carousel: { kind: "carousel", length: "7" }, video60_en: { length: "60", lang: "en", tone: "cesur" } };

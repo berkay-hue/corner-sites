@@ -63,7 +63,7 @@ const Tf = (en) => (a, b) => (en ? b : a);
 function medyaKur(hak, en = false) {
   const fs = el("fieldset"); fs.id = "gorsel-secim";
   const n = el("p", "ipucu"); n.id = "gorsel-not"; fs.appendChild(el("div", "cip")); fs.appendChild(n);
-  const c = { window: { smcHak: hak }, $: (s) => (s === "#gorsel-secim" ? fs : null), el, T: Tf(en), KIND: "video" };
+  const c = { window: { smcHak: hak }, $: (s) => (s === "#gorsel-secim" ? fs : null), el, T: Tf(en), KIND: "video", MOD: "video" }; // gkux16: govde MOD'a bakar (Görsel'de tek görsel yükleme metni)
   vm.createContext(c);
   vm.runInContext([kes(MEDYA, "function kutAcik()"), "var KUT=null;", kes(MEDYA, "function kutSira()"), kes(MEDYA, "function kutIste()"),
     "var govde=" + satir(MEDYA, "govde:function(q)").replace(/^\s*govde:/, "").replace(/,\s*$/, "") + ";"].join("\n"), c);
@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f39", "studyo-kurgu-ek.js": "f11", "studyo-medya.js": "ap17", "studyo-kurgu.css": "f13" };
+  const BEK = { "studyo-kurgu.js": "f41", "studyo-kurgu-ek.js": "f13", "studyo-medya.js": "ap19", "studyo-kurgu.css": "f15" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {
@@ -422,7 +422,7 @@ test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
     }
   }
   const mv = vm.runInNewContext("(" + satir(KURGU, "var MV=").match(/MV=(\{[^}]*\})/)[1] + ")");
-  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f6", "kurgu-ses-ui.js": "f1", "varlik.js": "f1", "kutuphane-secici.js": "f1" });
+  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f8", "kurgu-ses-ui.js": "f1", "varlik.js": "f1", "kutuphane-secici.js": "f1" });
   for (const p of ["kutuphane.html", "en/library.html"]) assert.match(oku(p), /\/assets\/varlik\.js\?v=f1"/, p);
   assert.ok(existsSync(new URL("assets/kutuphane-secici.js", kok)));
   assert.match(SECICI, /MK\['kutuphane-secici'\]=\{kur:function\(ctx\)\{/);
