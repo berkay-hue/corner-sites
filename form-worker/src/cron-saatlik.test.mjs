@@ -318,8 +318,10 @@ test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira);
   } finally { globalThis.fetch = f; }
   const src = read("./index.js");
   const yayin = src.slice(src.indexOf("if (event?.cron === PUBLISH_CRON)"), src.indexOf("return;\n    }"));
-  assert.match(yayin, /if \(senkronTuru\(event\.scheduledTime\) && yk\.senkron !== 0 && used\.sub === 0 && cmsBosta\(co, cf\.n\) && metricsEnabled\(env\)\) \{/);
-  assert.match(yayin, /await syncDue\(env, fx\.f, \{ budget: Math\.min\(40, cb\.sub\), d1: cb\.d1, max: SYNC_TUR, parca: SYNC_PARCA \}\)/);
+  // synctik3: yoklamanın vade listesinde hazır hesap varsa senkron sırası (blog tiki koşmaz); yoksa bugünkü koşul (blog boştaysa)
+  assert.match(yayin, /const senkronSirasi = senkronTuru\(event\.scheduledTime\) && yk\.senkron === 1 && used\.sub === 0 && metricsEnabled\(env\) && senkronHazir\(env, yk\.liste\);/);
+  assert.match(yayin, /if \(senkronSirasi \|\| \(senkronTuru\(event\.scheduledTime\) && yk\.senkron !== 0 && used\.sub === 0 && cmsBosta\(co, cf\.n\) && metricsEnabled\(env\)\)\) \{/);
+  assert.match(yayin, /await syncDue\(env, fx\.f, \{ budget: Math\.min\(40, cb\.sub\), d1: cb\.d1, max: SYNC_TUR, parca: SYNC_PARCA, liste: yk\.liste \}\)/);
   assert.ok(yayin.indexOf("await syncDue(") > yayin.indexOf("cmsTick(env"), "inceleme 2: blog tikinden sonra (blog önce, senkron kalan payla)");
   assert.ok(!src.slice(src.indexOf("    const saat = cronSaat(event?.scheduledTime);")).includes("syncDue("), "saatlik dalda senkron yok");
   assert.ok(!/\bradarPay\b/.test(src) && !/import \{[^}]*\bRD_ALT\b/.test(src), "radar payı kalktı (senkron ayrı turda)");
@@ -331,7 +333,8 @@ test("cron17c senkron turu bütçesi: yayın kuyruğu bu turda dış istek yapt�
   // publishTick hata → used = { sub: 50, d1: 50 } (eski kural) → used.sub === 0 değil, senkron atlanır
   assert.match(src, /let used = \{ sub: 50, d1: 50 \};/);
   // inceleme 2: cmsTick kalan payı yerinde düşülen bütçe nesnesiyle alır; senkron ondan sonra, cb'de kalanla
-  assert.match(src, /const cb = \{ d1: Math\.max\(0, 50 - used\.d1\), sub: Math\.max\(0, 50 - used\.sub\) \};\n      const cf = sayanFetch\(fetch\);\n      let co = null;\n      try \{ co = await cmsTick\(env, cf\.f, \{ butce: cb \}\); \}/);
+  // synctik3: senkron sırasında (yoklamada hazır vadeli hesap) blog tiki koşmaz; öbür turlarda aynen
+  assert.match(src, /const cb = \{ d1: Math\.max\(0, 50 - used\.d1\), sub: Math\.max\(0, 50 - used\.sub\) \};\n      const cf = sayanFetch\(fetch\);\n(      \/\/.*\n)+      const senkronSirasi = [^\n]*;\n      let co = null;\n      if \(!senkronSirasi\) try \{ co = await cmsTick\(env, cf\.f, \{ butce: cb \}\); \}/);
   assert.equal(P.PUBLISH_CRON, "*/5 * * * *");
   // yayın bayrağı açık ama kuyruk boş → publishTick 0 alt istek → senkron koşar (vade sorgusu)
   const db = tamDb(); hesap(db, 1, "tiktok");
@@ -707,7 +710,8 @@ const izleyiciHata = satir => ["error", "warn"].some(x => `log ${satir}`.startsW
 const SATIR_BICIM = /^saatlik f[012] tb=(ok|tek) y=o[01?]r[01?]( (tm|ep|vr|gc|od|rk|pr):\d+ms\/\d+i\/\d+d)+ t=\d+ms\/\d+i\/\d+d$/;
 // synctik: sağlayıcıdan sonra denenen parçalar "<parça>><sonraki|ok|x>" (virgüllü; l<k> liste dilimi, o ölçüm, o1/o2/k Instagram ölçümü,
 // v1/v2 YouTube video raporları, s/s2 LinkedIn şirket sayfaları (synctik2: sb/s2b sayfanın ikinci gönderi dilimi), li LinkedIn elle eklenenler)
-const PARCA_IZ = "(l\\d{1,2}|o|o1|o2|k|v1|v2|s2?b?|li)>(l\\d{1,2}|o|o1|o2|k|v1|v2|s2?b?|li|ok|x)";
+// synctik3: ob (LinkedIn ikinci toplam grubu), sk (şirket sayfası künyesi), y (TikTok yalnız token yenilemesi; yalnız solda)
+const PARCA_IZ = "(l\\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|y)>(l\\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|ok|x)";
 const SENKRON_BICIM = new RegExp(`^senkron sn:\\d+ms/\\d+i/\\d+d/(ig|tt|yt|li|x)( ${PARCA_IZ}(,${PARCA_IZ})*)? s\\d+f\\d+c\\d+b\\d+e\\d+$`);
 
 test("cron17c saatlikIz: koşan adımlar sırasıyla, toplam alt istek/D1 adımların toplamı; boş tur (yalnız tm + boş gc, batch tuttu, < 1 sn) satırsız", () => {
@@ -765,6 +769,13 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
     C.senkronSatir({ synced: 1, ara: 0, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 7, pl: "li", iz: ["s2b>ok"] }, 480, { n: 5, pl: "li" }),
     C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 6, pl: "li", iz: ["sb>s2"] }, 410, { n: 4, pl: "li" }),
     C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 6, pl: "li", iz: ["s2b>li"] }, 405, { n: 4, pl: "li" }),
+    // synctik3: LinkedIn o → ob → sk → s, TikTok y → l1 (yalnız token yenilemesi), y düşerse y>x
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 6, pl: "li", iz: ["o>ob"] }, 820, { n: 7, pl: "li" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 6, pl: "li", iz: ["ob>sk"] }, 700, { n: 6, pl: "li" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 7, pl: "li", iz: ["sk>s"] }, 600, { n: 5, pl: "li" }),
+    C.senkronSatir({ synced: 1, ara: 0, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 7, pl: "li", iz: ["sk>ok"] }, 600, { n: 3, pl: "li" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 5, pl: "tt", iz: ["y>l1"] }, 300, { n: 1, pl: "tt" }),
+    C.senkronSatir({ synced: 0, ara: 0, failed: 1, changed: 0, busy: 0, deferred: 0, d1: 4, pl: "tt", iz: ["y>x"] }, 300, { n: 1, pl: "tt" }),
   ];
   for (const s of ornek) {
     assert.ok(SATIR_BICIM.test(s) || SENKRON_BICIM.test(s), s);
@@ -778,7 +789,11 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
     "senkron sn:640ms/8i/9d/ig o2>k s1f0c0b0e0", "senkron sn:520ms/9i/6d/ig k>ok s1f0c0b0e0",
     "senkron sn:700ms/10i/7d/yt v1>v2 s1f0c0b0e0", "senkron sn:900ms/11i/9d/li s2>li s1f0c0b0e0", "senkron sn:300ms/3i/8d/ig o2>x,l1>l2 s1f1c0b0e0",
     "senkron sn:650ms/7i/7d/li s>sb s1f0c0b0e0", "senkron sn:480ms/5i/7d/li s2b>ok s1f0c0b0e0", "senkron sn:410ms/4i/6d/li sb>s2 s1f0c0b0e0",
-    "senkron sn:405ms/4i/6d/li s2b>li s1f0c0b0e0"]);
+    "senkron sn:405ms/4i/6d/li s2b>li s1f0c0b0e0", "senkron sn:820ms/7i/6d/li o>ob s1f0c0b0e0", "senkron sn:700ms/6i/6d/li ob>sk s1f0c0b0e0",
+    "senkron sn:600ms/5i/7d/li sk>s s1f0c0b0e0", "senkron sn:600ms/3i/7d/li sk>ok s1f0c0b0e0", "senkron sn:300ms/1i/5d/tt y>l1 s1f0c0b0e0",
+    "senkron sn:300ms/1i/4d/tt y>x s0f1c0b0e0"]);
+  // synctik3: tanınmayan grup harfi (oc) ve y'nin sağda olması satıra girmez
+  assert.equal(C.senkronSatir({ ara: 1, iz: ["ob>oc", "l1>y"], pl: "li" }, 9, { n: 3 }), "senkron sn:9ms/3i/0d/li ?,? s1f0c0b0e0");
   // tanınmayan dilim kodu (ör. sc, s3) satıra girmez
   assert.equal(C.senkronSatir({ ara: 1, iz: ["sb>sc", "s2>s3"], pl: "li" }, 9, { n: 3 }), "senkron sn:9ms/3i/0d/li ?,? s1f0c0b0e0");
   // parça izi yalnız [a-z0-9>] ve kısa: syncDue dışından gelen beklenmedik değer satıra metin taşıyamaz; pl syncDue'nunki önce
@@ -843,18 +858,19 @@ test("synctik2 boş senkron tiki: vadeli hesap yoksa dakika 40'ta tek D1 çağr�
       await kos5({ ...SENKRON_ENV, ...YAYIN, DB: d1(db, c2) }, dk);
       assert.equal(c2.cagri, 1, `dakika ${dk}`);
     }
-    // 2) vadeli hesap var: syncDue vade listesini sorar ve kiralar (bugünkü yol)
+    // 2) vadeli hesap var: syncDue kiralar; synctik3: vade listesi yoklamadan (ayrı vade sorgusu yok), blog tiki bu tik koşmaz
     db = tamDb(); hesap(db, 1, "tiktok", gelecek); hesap(db, 2, "youtube");
     c = { cagri: 0, ifade: 0, sql: [] };
     log = await kos5({ ...SENKRON_ENV, ...YAYIN, DB: d1(db, c) }, 40);
-    assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 1, "vade listesi");
+    assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 0, "vade listesi yoklamada");
     assert.equal(c.sql.filter(x => x.startsWith(KIRA)).length, 1, "kira");
     assert.match(log.find(x => x.startsWith("senkron ")) || "", /^senkron sn:\d+ms\/0i\/\d+d\/yt o>x s0f1c0b0e0$/);
-    // 3) süresi dolmuş kira (imleç ≥ 500) da vadeli sayılır: syncDue NEXT.fail yazar
+    // 3) süresi dolmuş kira (imleç ≥ 500) da vadeli sayılır: syncDue NEXT.fail yazar (synctik3: liste yoklamadan)
     db = tamDb(); hesap(db, 1, "tiktok", "2026-01-01 00:00:00.550");
     c = { cagri: 0, ifade: 0, sql: [] };
     await kos5({ ...SENKRON_ENV, ...YAYIN, DB: d1(db, c) }, 40);
-    assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 1);
+    assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 0);
+    assert.equal(db.prepare("SELECT next_sync_at > datetime('now', '+5 hours') AS v FROM social_accounts").get().v, 1, "NEXT.fail");
     // 4) yoklama biti okunamazsa (yayın kapalı: publishTick yoklamaz) syncDue kendisi sorar (vadeli hesap olmasa da 1 vade sorgusu)
     db = tamDb(); hesap(db, 1, "tiktok", gelecek);
     c = { cagri: 0, ifade: 0, sql: [] };
@@ -900,4 +916,88 @@ test("synctik2 publishTick yoklama nesnesi: boşta yoklamasının s biti yoklama
   // yoklama verilmezse eski çağrı biçimi
   const r = await P.publishTick({ ...YAYIN, DB: d1(tamDb()) }, fetch);
   assert.equal(r.idle, true);
+});
+
+// ---- synctik3: vade listesi boşta yoklamasında; senkron sırasında blog tiki koşmaz ----
+test("synctik3 boşta yoklamasının l sütunu: vade listesi syncDueDeyim'in satırlarıyla aynı (sıra, tavan, imleç, NULL vade); hazır olmayan platform listede ama syncDue'da süzülür; bozuk/aşırı liste null", async () => {
+  const P = await import("./publish.js");
+  const O = await import("./oauth.js");
+  assert.ok(P.IDLE_SQL.includes(`${O.SENKRON_LISTE_SQL} AS l`));
+  const hesap = (db, id, p, v) => {
+    db.prepare("INSERT OR IGNORE INTO users (id, site, email, name, role, pass, plan) VALUES (?, ?, ?, 'U', 'brand', 'x', 'pro')").run(id, SMC, `u${id}@ornek.test`);
+    db.prepare("INSERT INTO social_accounts (id, user_id, platform, external_id, status, next_sync_at) VALUES (?, ?, ?, ?, 'connected', ?)").run(id, id, p, `e${id}`, v);
+  };
+  const db = tamDb();
+  const sat = [[1, "tiktok", null], [2, "youtube", "2026-01-01 00:00:00"], [3, "tiktok", "2026-01-01 00:00:00.052"], [4, "youtube", "2025-06-01 00:00:00"],
+    [5, "tiktok", "2099-01-01 00:00:00"], [6, "linkedin", null], [7, "youtube", "2026-01-01 00:00:00.556"], [8, "tiktok", "2025-01-01 10:00:00.003"]];
+  for (const [id, p, v] of sat) hesap(db, id, p, v);
+  db.prepare("INSERT INTO users (id, site, email, name, role, pass, plan) VALUES (9, ?, 'u9@ornek.test', 'U', 'brand', 'x', 'pro')").run(SMC);
+  db.prepare("INSERT INTO social_accounts (id, user_id, platform, status, next_sync_at) VALUES (9, 9, 'tiktok', 'connected', NULL)").run();
+  const row = db.prepare(P.IDLE_SQL).get();
+  const liste = O.senkronListe(row.l);
+  const beklenen = (await O.syncDueDeyim({ ...SENKRON_ENV, DB: d1(db) }).all()).results;
+  // LinkedIn anahtarı yok: listede var (platform süzgeci yok), syncDue'da süzülür; geri kalanı satır satır aynı
+  assert.deepEqual(liste.filter(a => a.platform !== "linkedin"), beklenen);
+  assert.deepEqual(liste.map(a => a.id), [8, 3, 7, 1, 6, 4, 2], "yarım tur önce (imleçli), sonra hiç senkronlanmamış, sonra en eski vade; gelecek vade ve external_id'siz yok");
+  assert.equal(O.senkronHazir(SENKRON_ENV, liste), true);
+  assert.equal(O.senkronHazir(SENKRON_ENV, liste.filter(a => a.platform === "linkedin")), false, "yalnız hazır olmayan platform");
+  assert.equal(O.senkronHazir(SENKRON_ENV, null), false);
+  // Tavan: 25 vadeli hesap → 20 satır, sıra aynı
+  const db2 = tamDb();
+  for (let i = 1; i <= 25; i++) hesap(db2, i, i % 2 ? "tiktok" : "youtube", `2026-01-${String(1 + (i % 9)).padStart(2, "0")} 00:00:00`);
+  const l2 = O.senkronListe(db2.prepare(P.IDLE_SQL).get().l);
+  assert.equal(l2.length, O.SENKRON_LISTE_N);
+  assert.deepEqual(l2, (await O.syncDueDeyim({ ...SENKRON_ENV, DB: d1(db2) }).all()).results);
+  // Ayrıştırma: sıra alt sorguya güvenmez (karışık gelse de aynı sıra); bozuk JSON, beklenmeyen satır ve tavandan uzun liste → null
+  const karisik = JSON.stringify([[2, 1, "youtube", null, "x"], [1, 1, "tiktok", "2026-01-01 00:00:00.051", "y"]]);
+  assert.deepEqual(O.senkronListe(karisik).map(a => a.id), [1, 2]);
+  for (const bozuk of ["{", "{}", JSON.stringify([["1", 1, "tiktok"]]), JSON.stringify([[1, 1, 3]]), JSON.stringify(Array.from({ length: 21 }, (_, i) => [i, 1, "tiktok", null, null])), null, 5])
+    assert.equal(O.senkronListe(bozuk), null, String(bozuk));
+  assert.deepEqual(O.senkronListe("[]"), []);
+  // publishTick yoklaması: s 1 iken liste çözülür, s 0 iken boş; satır yoksa bilinmiyor
+  const YAYIN = { PUBLISH_ENABLED: "1", PUBLISH_SITES: SMC, PUBLISH_PLATFORMS: "instagram", PUBLISH_PER_RUN: "3" };
+  const yk = {};
+  await P.publishTick({ ...YAYIN, DB: d1(db) }, async () => { throw new Error("ağ yok"); }, { yoklama: yk });
+  assert.deepEqual([yk.senkron, yk.liste?.map(a => a.id)], [1, [8, 3, 7, 1, 6, 4, 2]]);
+  const db3 = tamDb(); hesap(db3, 1, "tiktok", "2099-01-01 00:00:00");
+  const yk3 = {};
+  await P.publishTick({ ...YAYIN, DB: d1(db3) }, async () => { throw new Error("ağ yok"); }, { yoklama: yk3 });
+  assert.deepEqual([yk3.senkron, yk3.liste], [0, []]);
+});
+
+test("synctik3 senkron sırası: dakika 40'ta yayın boşken yoklamada hazır vadeli hesap varsa blog tiki koşmaz ve syncDue ayrı vade sorgusu yapmaz; hazır hesap yoksa, senkron dakikası değilse ya da yoklama yoksa blog tiki aynen", async () => {
+  const YAYIN = { PUBLISH_ENABLED: "1", PUBLISH_SITES: SMC, PUBLISH_PLATFORMS: "instagram", PUBLISH_PER_RUN: "3" };
+  const GEN = { CMS_ENABLED: "1", GEN_ENABLED: "1", ANTHROPIC_API_KEY: "x", GEN_SALT: "x", TURNSTILE_SECRET: "x" };
+  const CMS = "SELECT EXISTS (SELECT 1 FROM cms_posts";
+  const blogVar = c => c.sql.some(x => x.startsWith(CMS));
+  const f = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 500 });
+  try {
+    // 1) hazır vadeli hesap (TikTok): yoklama (1) + kira batch'i (1) + işaret (1) + kira bırakma (1); blog yok, vade sorgusu yok
+    let db = tamDb(); hesap(db, 1, "tiktok");
+    let c = { cagri: 0, ifade: 0, sql: [] };
+    let log = await kos5({ ...SENKRON_ENV, ...YAYIN, ...GEN, DB: d1(db, c) }, 40);
+    assert.ok(!blogVar(c), "senkron sırasında blog tiki yok");
+    assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 0, "vade listesi yoklamadan");
+    assert.equal(c.sql.filter(x => x.startsWith(KIRA)).length, 1, "kira");
+    assert.ok(c.cagri <= 4, `${c.cagri} bağlama çağrısı`);
+    assert.match(log.find(x => x.startsWith("senkron ")) || "", /^senkron sn:\d+ms\/0i\/\d+d\/tt o>x s0f1c0b0e0$/);
+    // 2) vadeli hesap yalnız hazır olmayan platformda (LinkedIn anahtarı yok): blog tiki koşar, senkron D1'e gitmez
+    db = tamDb(); hesap(db, 1, "linkedin");
+    c = { cagri: 0, ifade: 0, sql: [] };
+    log = await kos5({ ...SENKRON_ENV, ...YAYIN, ...GEN, DB: d1(db, c) }, 40);
+    assert.ok(blogVar(c), "blog tiki koştu");
+    assert.ok(!senkronVar(c) && !log.some(x => x.startsWith("senkron ")), "senkron yok: " + log.join(" | "));
+    // 3) senkron dakikası değil (35): blog tiki aynen, senkron yok
+    db = tamDb(); hesap(db, 1, "tiktok");
+    c = { cagri: 0, ifade: 0, sql: [] };
+    await kos5({ ...SENKRON_ENV, ...YAYIN, ...GEN, DB: d1(db, c) }, 35);
+    assert.ok(blogVar(c) && !senkronVar(c));
+    // 4) yoklama yok (yayın kapalı): blog tiki koşar, syncDue vade listesini kendisi sorar (bugünkü yol)
+    db = tamDb(); hesap(db, 1, "tiktok");
+    c = { cagri: 0, ifade: 0, sql: [] };
+    await kos5({ ...SENKRON_ENV, ...GEN, DB: d1(db, c) }, 40);
+    assert.ok(blogVar(c));
+    assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 1);
+  } finally { globalThis.fetch = f; }
 });

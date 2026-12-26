@@ -3,7 +3,7 @@
 // Kayıt D1'e yazılır; e-posta MAIL binding'i (Email Routing) üzerinden MAIL_TO adresine gider.
 import { EmailMessage } from "cloudflare:email";
 import { platform, emailUnverified, appKey, smcIpBanned } from "./platform.js";
-import { metaCallback, oauthCallback, syncDue } from "./oauth.js";
+import { metaCallback, oauthCallback, syncDue, senkronHazir } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
 import { generate, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGizli } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
@@ -288,8 +288,13 @@ export default {
       // Blog tiki (cms modülü cmsTick) kalan payla; butce nesnesi yerinde düşülür, tik bitince içinde kalan pay olur (senkron turu için)
       const cb = { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) };
       const cf = sayanFetch(fetch);
+      // synctik3: senkron tikinde yayın kuyruğu boşsa ve yoklamanın vade listesinde hazır hesap varsa bu tik senkronundur: blog tiki koşmaz
+      // (sıradaki */5 tiki, ≤ 5 dk sonra; senkron dakikaları saatte 5, blog öbür 7 tikte ve senkron yokken her tikte). Blog tikinin soğuk
+      // yalıtımdaki payı (boşta yoklaması dahil) yerelde ≈ 0,5–1,3 ms idi; senkron parçası tek başına sınıra yakın (ölçüm PR.md). Ağır iki iş
+      // yine aynı çağrıya binmez (cron17c inceleme 2)
+      const senkronSirasi = senkronTuru(event.scheduledTime) && yk.senkron === 1 && used.sub === 0 && metricsEnabled(env) && senkronHazir(env, yk.liste);
       let co = null;
-      try { co = await cmsTick(env, cf.f, { butce: cb }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
+      if (!senkronSirasi) try { co = await cmsTick(env, cf.f, { butce: cb }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
       // cron17c: günlük metrik senkronu (oauth modülü syncDue, METRICS_ENABLED "1") saatlik turdan buraya taşındı (canlı 26.12 02:17 UTC:
       // saatlik tur 21 ms CPU = aynı turdaki Instagram hesap senkronu). synctik: senkron tiki tek çağrıda bir hesabın BİR parçası (syncDue
       // parca: 1; liste dilimi ya da ölçüm, oauth.js fetchParca); tur birkaç tike yayılır, imleç next_sync_at'te. Saatte SENKRON_DKLAR
@@ -301,10 +306,11 @@ export default {
       // Bir parçaya kira denendiyse tek gözlem satırı (cron-saatlik.js senkronSatir, parça bilgisiyle).
       // synctik2: yayın kuyruğunun boşta yoklaması vadeli hesap yok dediyse (yk.senkron 0) senkron dalı hiç koşmaz: syncDue, vade listesi
       // (D1 çağrısı) ve token anahtarı yok; bilinmiyorsa (yayın kapalı, satır okunamadı) bugünkü gibi syncDue kendisi sorar
-      if (senkronTuru(event.scheduledTime) && yk.senkron !== 0 && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env)) {
+      // synctik3: vade listesi yoklamadan (yk.liste; syncDue ayrı vade sorgusu yapmaz), okunamadıysa syncDue kendisi sorar
+      if (senkronSirasi || (senkronTuru(event.scheduledTime) && yk.senkron !== 0 && used.sub === 0 && cmsBosta(co, cf.n) && metricsEnabled(env))) {
         const bas = Date.now(), fx = sayanFetch(fetch);
         let s = { sub: 0, d1: 0 };
-        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR, parca: SYNC_PARCA })) || s; }
+        try { s = (await syncDue(env, fx.f, { budget: Math.min(40, cb.sub), d1: cb.d1, max: SYNC_TUR, parca: SYNC_PARCA, liste: yk.liste })) || s; }
         catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
         const satir = senkronSatir(s, Date.now() - bas, fx);
         if (satir) console.log(satir);
