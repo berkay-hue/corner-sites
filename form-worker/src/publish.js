@@ -6,7 +6,7 @@
 // Saatler UTC, SQLite biçimi ('YYYY-MM-DD HH:MM:SS'); API ISO (…Z) döner, yerel saat girişi Europe/Istanbul sayılır.
 // Token, metin ve sağlayıcı yanıtı log'a ve olaylara yazılmaz; yalnız kısa kodlar.
 
-import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, ytOnizleme, istemciEnv, SENKRON_VADE_SQL } from "./oauth.js";
+import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, ytOnizleme, istemciEnv, SENKRON_VADE_SQL, SENKRON_LISTE_SQL } from "./oauth.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { queueAllowed, QUEUE_PLANS } from "./plans.js";
 import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, YT_PRIVACY, tiktokCreator, liCost } from "./publish-providers.js";
@@ -775,10 +775,12 @@ const planDropBatch = DB => [
 // olarak yazılır ve index.js'e geçer: 0 ise o turun senkron dalı D1'e hiç gitmez). Bu turun yayın davranışını ve dönüşünü değiştirmez
 export const IDLE_SQL = `SELECT EXISTS (SELECT 1 FROM publish_jobs WHERE state IN ('planlandi', 'yayinlaniyor')) AS a,
   EXISTS (SELECT 1 FROM publish_jobs WHERE state IN ('yayinlandi', 'iptal') AND body <> '' AND updated_at <= datetime('now', '-90 days')) AS b,
-  ${SENKRON_VADE_SQL} AS s`;
+  ${SENKRON_VADE_SQL} AS s, ${SENKRON_LISTE_SQL} AS l`;
 const isIdle = row => !!row && Number(row.a) === 0 && Number(row.b) === 0;
 // 0 | 1 | null (satır yok ya da beklenmeyen değer: bilinmiyor, index.js senkronu bugünkü gibi dener)
 const senkronBit = row => (row?.s === 0 || row?.s === 1 ? row.s : null);
+// synctik3: l = vade listesinin kendisi (oauth.js SENKRON_LISTE_SQL; syncDue ayrı D1 çağrısı yapmaz). Ham metin olarak geçer; inceleme 6: JSON
+// ayrıştırması yalnız senkron dakikasında (index.js, oauth.js senkronYoklama)
 
 // Kira (TEKNIK-PLAN §3 SQL'i + platform eşleşmesi, yazma kapsamı ve art arda 3 başarısızlık kesicisi). Kapılar 4-6 burada;
 // hesap başına turda en çok 1 iş ve hesapta yayinlaniyor iş varken yenisi yok. Kesici: hesabın son 3 sonuçlanmış işi
@@ -925,14 +927,15 @@ async function finish(env, job, out) {
 }
 
 // 5 dakikalık cron. sub/d1: bu çağrıya kalan alt istek ve D1 bütçesi. Kapı kapalıysa 0 D1, 0 istek.
-// yoklama (synctik2, isteğe bağlı nesne): boşta yoklamasının vadeli senkron hesabı biti yoklama.senkron'a yazılır (0 | 1 | null)
+// yoklama (synctik2, isteğe bağlı nesne): boşta yoklamasının vadeli senkron hesabı biti yoklama.senkron'a yazılır (0 | 1 | null);
+// synctik3: vade listesinin ham metni yoklama.listeHam'a (oauth.js senkronYoklama çözer)
 export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = Date.now, deadlineMs = DEADLINE_MS, pollWait = 3000, log = console.log, yoklama = null } = {}) {
   const g = gates(env);
   if (!g) return { skipped: true };
   const t0 = clock();
   const st = { sub, used: 0, d1: IDLE_D1 };
   const bos = await env.DB.prepare(IDLE_SQL).first();
-  if (yoklama) yoklama.senkron = senkronBit(bos);
+  if (yoklama) { yoklama.senkron = senkronBit(bos); yoklama.listeHam = bos?.l ?? null; }
   if (isIdle(bos)) return { leased: 0, done: [], released: 0, sub: 0, d1: st.d1, idle: true };
   await env.DB.batch(prepBatch(env.DB));
   // Plan düşüşü okunamazsa (0018 yok ya da hata) planlı siteler bu tur kiralanmaz: HTTP kapısı gibi kapalı kalır
