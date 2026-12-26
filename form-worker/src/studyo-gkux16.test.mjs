@@ -80,7 +80,7 @@ function mdSahne({ en = false, kit = true } = {}) {
     "#gs-uzunluk": oge("gs-uzunluk", ""), "#d-bos": oge("d-bos", ""), "#sonuc-baslik": oge("sonuc-baslik", "Karusel taslağın"), "#studyo-medya": oge("studyo-medya", "", { "aria-label": "Karusel taslağı" }),
   };
   const segB = ["karusel", "tek"].map((dv, i) => ({ attrs: { "data-deger": dv, "aria-checked": i ? "false" : "true" }, tabIndex: i ? -1 : 0, getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = String(v); } }));
-  const kayit = { sec: [], change: 0 };
+  const kayit = { sec: [], change: 0, duy: [] };
   const BIC = { querySelectorAll: () => segB };
   if (kit) BIC.ckSec = (dv) => { kayit.sec.push(dv); segB.forEach((b) => { const bu = b.attrs["data-deger"] === dv; b.attrs["aria-checked"] = bu ? "true" : "false"; b.tabIndex = bu ? 0 : -1; }); };
   const $ = (s) => {
@@ -89,7 +89,8 @@ function mdSahne({ en = false, kit = true } = {}) {
     if (s === "#u-7") return R[2]; if (s === 'input[name="length"]:not(#u-1)') return R[1];
     return E[s] || null;
   };
-  const ctx = { T: (a, b) => (en ? b : a), MOD: "gorsel", $, String, Array, Event: class { constructor(t) { this.type = t; } } };
+  const ctx = { T: (a, b) => (en ? b : a), MOD: "gorsel", $, String, Array, Event: class { constructor(t) { this.type = t; } }, bicimSessiz: false,
+    S: { durum: (m) => kayit.duy.push(m) } };
   ctx.form = { dispatchEvent() { kayit.change++; ctx.bicimYaz(); return true; } };
   ctx.BIC = BIC; ctx.TEK_R = R[0]; ctx.KAR_SON = "";
   vm.createContext(ctx);
@@ -117,7 +118,10 @@ test("c1) MD: Tek görsel seçilince #u-1 işaretli, Slayt sayısı gizli, metin
   // 10 seçiliyken tek → karusel: 10 korunur
   s.R[3].checked = true; s.f.bicimSec("tek"); s.f.bicimSec("karusel"); assert.equal(s.R[3].checked, true);
   // aynı seçim tekrar: change atılmaz
-  const c = s.kayit.change; s.f.bicimSec("karusel"); assert.equal(s.kayit.change, c);
+  const c = s.kayit.change, dy = s.kayit.duy.length; s.f.bicimSec("karusel"); assert.equal(s.kayit.change, c); assert.equal(s.kayit.duy.length, dy, "değişmeyen seçim duyurulmaz");
+  // inceleme 7: kullanıcı seçimi tek seferlik duyurulur (alan kalkar/gelir)
+  assert.equal(s.kayit.duy[0], "Tek görsel: slayt sayısı gerekmez.");
+  assert.equal(s.kayit.duy[1], "Karusel: slayt sayısını seçebilirsin.");
 });
 test("c2) MD: EN metinler; kit yoksa segment aria-checked/tabIndex elle eşlenir", () => {
   const s = mdSahne({ en: true, kit: false });
@@ -136,6 +140,8 @@ test("c3) MD: geri yükleme (bicimUygula) taslağın biçimini forma koyar; sonu
   s.f.sonucBicim({ length: "7" });
   assert.equal(s.E["#sonuc-baslik"].textContent, "Karusel taslağın"); assert.equal(s.E["#studyo-medya"].getAttribute("aria-label"), "Karusel taslağı");
   s.f.bicimUygula(null); s.f.bicimUygula({}); assert.equal(s.R[3].checked, true, "q yoksa dokunmaz");
+  assert.deepEqual(s.kayit.duy, [], "geri yükleme sessiz (duyuru yalnız kullanıcı seçiminde)");
+  assert.equal(s.ctx.bicimSessiz, false);
 });
 test("c4) MD: yükleme adımları ve hazır duyurusu biçime göre; Görsel dışında (Video) segment yok", () => {
   assert.match(MD, /var YUK_KAR=\[\[0,'Konunu okuyoruz…'/);
@@ -172,12 +178,39 @@ test("d1) K: tekBicim istekten ya da formdan; brifAd özet ve çekmece başlığ
 test("e1) KU: st.tek yalnız Görsel + length \"1\"; tekil/birim sayısız; fazla sahne gelirse ilki", () => {
   assert.ok(KU.includes("tek:!VID&&!!det.body&&String(det.body.length)==='1'"));
   assert.ok(KU.includes(".slice(0,!VID&&det.body&&String(det.body.length)==='1'?1:MAXS)"));
-  for (const [VID, tek, en, i, bek, bn] of [[false, true, false, 0, "Slayt", "Tek görsel"], [false, true, true, 0, "Slide", "Single image"], [false, false, false, 2, "3. slayt", "7 slayt"], [true, true, false, 1, "2. sahne", "7 sahne"]]) {
+  /* inceleme 6: tek görselde terim "Görsel" (pencerenin "Bu görsel için" / "Görsel önizlemesi" diliyle aynı); EN cümle içi tekilK */
+  for (const [VID, tek, en, i, bek, bn, kk] of [[false, true, false, 0, "Görsel", "Tek görsel", "the image"], [false, true, true, 0, "Image", "Single image", "the image"], [false, false, false, 2, "3. slayt", "7 slayt", "3. slayt"], [false, false, true, 2, "Slide 3", "7 slides", "slide 3"], [true, true, false, 1, "2. sahne", "7 sahne", "2. sahne"]]) {
     const ctx = { VID, EN: en, T: (a, b) => (en ? b : a), st: { tek } };
     vm.createContext(ctx);
-    vm.runInContext(kes(KU, "function tekMi(") + kes(KU, "function birim(") + kes(KU, "function tekil(") + "\nthis.f={birim:birim,tekil:tekil};", ctx);
-    assert.equal(ctx.f.tekil(i), bek); assert.equal(ctx.f.birim(7), en && !tek ? "7 slides" : bn);
+    vm.runInContext(kes(KU, "function tekMi(") + kes(KU, "function birim(") + kes(KU, "function tekil(") + kes(KU, "function tekilK(") + "\nthis.f={birim:birim,tekil:tekil,tekilK:tekilK};", ctx);
+    assert.equal(ctx.f.tekil(i), bek); assert.equal(ctx.f.birim(7), bn); assert.equal(ctx.f.tekilK(i), kk);
   }
+  assert.ok(KU.includes("tekil:tekil,tekilK:tekilK,"), "ctx'e açık (KD)");
+  const kucuk = /tekil\([a-z]+\)\.toLocaleLowerCase\('en-US'\)/g;
+  assert.deepEqual(KU.match(kucuk), ["tekil(i).toLocaleLowerCase('en-US')"], "EN cümle içi biçim tek yerden (tekilK'nin kendisi)");
+  assert.equal(KD.match(kucuk), null);
+  // "Görsel görseli kaldırıldı" / "Görsel görselsiz" çakışmaları kendi dalında
+  assert.ok(KU.includes("S.durum(tekMi()?T('Arka plan görseli kaldırıldı.','Background image removed.'):T(tekil(i)+' görseli kaldırıldı.',tekil(i)+' image removed.'));"));
+  assert.ok(KD.includes("degisDurum(tk?T('Görsel arka plansız; tema rengi kullanılır.','The image has no background; the theme colour is used.'):T(tekil(i)+' görselsiz; tema rengi kullanılır.'"));
+});
+test("e1b) K: inceleme 6 — tek görselde brif görsel çipi sayısız (\"Görselli\"), karuselde \"Görselli · n/m\"", () => {
+  for (const en of [false, true]) {
+    const ctx = { T: (a, b) => (en ? b : a), VG: true, brifEtiket: () => "" };
+    vm.createContext(ctx);
+    vm.runInContext(kes(K, "function gorselOzet(") + "\nthis.g=gorselOzet;", ctx);
+    assert.equal(ctx.g({ sahne: 1, gorselli: 1, video: 0 }, true), en ? "With images" : "Görselli");
+    assert.equal(ctx.g({ sahne: 1, gorselli: 0, video: 0 }, true), en ? "No images" : "Görselsiz");
+    const k = ctx.g({ sahne: 7, gorselli: 5, video: 0 }, false);
+    assert.equal(k[0], en ? "With images · 5/7" : "Görselli · 5/7");
+  }
+  assert.ok(K.includes("[T('Görsel','Visuals'),oz?gorselOzet(oz,tk):brifEtiket('scene_images')]]"));
+});
+test("e1c) KE: inceleme 5 — boş durum örneği Biçim'i izler: tek görselde tek kart, dönmez, oynat yok, ekran okuyucu metni tekil", () => {
+  assert.ok(KE.includes("function bicimUyg(){var tk=!VID&&bos.getAttribute('data-bicim')==='tek';if(tk===tekO)return;tekO=tk;p.scenes=tk?TEK:KAR;i=0;etiketYaz();"));
+  assert.ok(KE.includes("tg.hidden=tk;if(tk||bos.hidden)dur();else if(calis)bas();ciz()}"));
+  assert.ok(KE.includes("clearInterval(zam);if(tekO)return;zam=setInterval("));
+  assert.ok(KE.includes("attributeFilter:['hidden','data-bicim']"));
+  assert.ok(KE.includes("T('Örnek görsel önizlemesi: ilk mesaj ipucu, tek görsel.','Sample image preview: a first-message tip, single image.')"));
 });
 test("e2) KU: tek görselde gezinme (‹ › sayaç noktalar), şerit, Slayt ekle, satır başı gizli; etiketler tekil", () => {
   assert.ok(KU.includes("if(st.tek){g.hidden=true;R.noktalar.hidden=true;R.sira.hidden=true;n.hidden=true}"));
@@ -192,7 +225,7 @@ test("e2) KU: tek görselde gezinme (‹ › sayaç noktalar), şerit, Slayt ekl
   assert.ok(KU.includes("st.tek?a[0]+'×'+a[1]+' PNG':"));
   assert.ok(KU.includes("if(st.tek)kr.setAttribute('data-tek','');"));
   assert.ok(KU.includes("tekMi:tekMi,"), "ctx'e açık (KE, KD)");
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f7',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f8',"));
 });
 
 /* ---------- KE: İndir tek PNG ---------- */
@@ -237,17 +270,17 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f47", "f46"], "studyo-medya.js": ["ap18", "ap17"], "studyo-kurgu.js": ["f40", "f39"], "studyo-kurgu-ek.js": ["f12", "f11"],
-    "studyo-gorsel.css": ["f21", "f20"], "studyo-kurgu.css": ["f14", "f13"] };
+  const V = { "studyo-kabuk.js": ["f48", "f46", "f47"], "studyo-medya.js": ["ap19", "ap17", "ap18"], "studyo-kurgu.js": ["f41", "f39", "f40"], "studyo-kurgu-ek.js": ["f13", "f11", "f12"],
+    "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f15", "f13", "f14"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = {};
   for (const p of html) {
     const h = oku(p);
-    for (const [f, [y, e]] of Object.entries(V)) {
+    for (const [f, [y, ...es]] of Object.entries(V)) {
       const q = f.replace(/\./g, "\\.");
-      assert.equal((h.match(new RegExp(`/assets/${q}\\?v=${e}"`, "g")) || []).length, 0, `${p} ${f} eski`);
+      for (const e of es) assert.equal((h.match(new RegExp(`/assets/${q}\\?v=${e}"`, "g")) || []).length, 0, `${p} ${f} eski ${e}`);
       const tum = (h.match(new RegExp(`/assets/${q}\\?v=`, "g")) || []).length, yeni = (h.match(new RegExp(`/assets/${q}\\?v=${y}"`, "g")) || []).length;
       assert.equal(tum, yeni, `${p} ${f}`); say[f] = (say[f] || 0) + yeni;
     }

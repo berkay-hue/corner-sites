@@ -382,9 +382,16 @@ test("5g) inceleme B2: aynı taslağın tam yerel kopyası Geçmiş kopyasını 
   // küçük örnek: iki kopya aynı içerik
   const ks = medyaAlKur(); ks.st = st11(3); ks.st.aciklama = "kısa";
   assert.equal(k.medyaKapsar(duz(ks.medyaAl(true)), duz(ks.medyaAl())), true);
-  // yalnız 2000 sınırında kırpılmış (küçük kurgu)
+  // 2200'ü aşmayan küçük kurgu: iki kopya aynı
   const ky = medyaAlKur(); ky.st = st11(2);
   assert.equal(k.medyaKapsar(duz(ky.medyaAl(true)), duz(ky.medyaAl())), true);
+  // yalnız sunucu sınırında kırpılmış (küçük kurgu, fotoğraf yok, JSON ≤ 5000): gkux16 K3 sonrası 2200, K3 öncesi kayıtlar 2000
+  const kucukTam = { tam: 1, template: "kart", aspect: "4:5", palette: "p", caption: "a".repeat(2400), scenes: [{ text: "Bir" }, { text: "İki" }], photos: [] };
+  const kirpik = (n) => ({ template: "kart", aspect: "4:5", palette: "p", caption: "a".repeat(n), scenes: [{ text: "Bir" }, { text: "İki" }], photos: [] });
+  assert.equal(k.medyaKapsar(kucukTam, kirpik(2200)), true, "2400 karakterlik tam kopya, sunucu 2200'de kırptı → tam açılır");
+  assert.equal(k.medyaKapsar(kucukTam, kirpik(2000)), true, "K3 öncesi 2000'de kırpılmış Geçmiş kopyası → tam açılır");
+  assert.equal(k.medyaKapsar(kucukTam, kirpik(2100)), false, "sınır dışı bir uzunlukta kısalmış = başka cihazda düzenlenmiş");
+  assert.ok(JSON.stringify(kirpik(2200)).length <= 5000, "örnek bütçe dalına düşmüyor");
   // tam işareti yoksa (eski kayıt) hiçbir şey değişmez
   const eski = { ...tam }; delete eski.tam;
   assert.equal(k.medyaKapsar(eski, kuc), false);
@@ -417,6 +424,6 @@ test("6) satır içi stil / HTML dizesi yok; ?v artışı (studyo-kurgu f39, stu
   assert.doesNotMatch(yeni, /\.style\b|innerHTML|insertAdjacentHTML|setAttribute\('style'|<(p|div|span|a|b|strong|br)[\s>/]/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.match(h, /studyo-kurgu\.js\?v=f40"/, p); assert.match(h, /studyo-kabuk\.js\?v=f47"/, p); assert.match(h, /studyo-medya\.js\?v=ap18"/, p);
+    assert.match(h, /studyo-kurgu\.js\?v=f41"/, p); assert.match(h, /studyo-kabuk\.js\?v=f48"/, p); assert.match(h, /studyo-medya\.js\?v=ap19"/, p);
   }
 });

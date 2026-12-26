@@ -299,10 +299,11 @@ function brifKur(){
 function kurguOzet(){var f=window.Studyo&&window.Studyo.kurguOzet;if(typeof f!=='function')return null;
   try{var o=f();return o&&o.sahne>0?o:null}catch(e){return null}}
 /* görsel çipi: "Görselli · 7/7" (Video'da klip varsa "Videolu · n/m", karışıksa "(4 klip)"), görselli slayt yoksa "Görselsiz"; adlar formdaki
-   seçenek adlarıyla aynı. İnceleme #4: kısa biçim ekran okuyucuda "yedi bölü yedi" okunmasın diye [görünen, ekran okuyucu metni] döner */
-function gorselOzet(o){if(!(o.gorselli>0))return brifEtiket('scene_images','yok')||T('Görselsiz','No images');
+   seçenek adlarıyla aynı. İnceleme #4: kısa biçim ekran okuyucuda "yedi bölü yedi" okunmasın diye [görünen, ekran okuyucu metni] döner.
+   gkux16 inceleme 6: tek görselde sayı yok ("Görselli" / "Görselsiz"; "1/1" ve "1 slaytın 1 tanesinde" söylenmez) */
+function gorselOzet(o,tek){if(!(o.gorselli>0))return brifEtiket('scene_images','yok')||T('Görselsiz','No images');
   var kl=o.video>0&&!VG,ad=kl?brifEtiket('scene_images','video')||T('Videolu','With video'):brifEtiket('scene_images','stok')||T('Görselli','With images'),
-    n=o.gorselli,m=o.sahne,v=o.video,g=ad+' · '+n+'/'+m+(kl&&v<n?T(' ('+v+' klip)',' ('+v+(v===1?' clip)':' clips)')):''),
+    n=o.gorselli,m=o.sahne,v=o.video;if(tek&&VG)return ad;var g=ad+' · '+n+'/'+m+(kl&&v<n?T(' ('+v+' klip)',' ('+v+(v===1?' clip)':' clips)')):''),
     sr=ad+', '+(VG?T(m+' slaytın '+n+' tanesinde görsel var',n+' of '+m+(m===1?' slide ':' slides ')+(n===1?'has':'have')+' visuals')
       :T(m+' sahnenin '+n+' tanesinde görsel var',n+' of '+m+(m===1?' scene ':' scenes ')+(n===1?'has':'have')+' visuals'))
       +(kl?T(', '+v+' tanesi video klibi',', '+v+(v===1?' is a video clip':' are video clips')):'');
@@ -326,7 +327,7 @@ function brifYaz0(){
   var oz=yuk||!D.kartVar?null:kurguOzet(),tk=VG&&tekBicim(q);
   /* gkux16 (K1): tek görselde ilk çip biçimi söyler ("Biçim: Tek görsel"), slayt sayısı değil; özetin adı sonucu, çekmece başlığı formdaki seçimi izler */
   if(VG)brifAd(tk,tekBicim(null));
-  (VG?[tk?[T('Biçim','Format'),T('Tek görsel','Single image')]:[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]
+  (VG?[tk?[T('Biçim','Format'),T('Tek görsel','Single image')]:[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz,tk):brifEtiket('scene_images')]]
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]).forEach(function(c){
     if(!c[1])return;var li=el('li','st-brif-c');
     if(Array.isArray(c[1])){li.appendChild(el('span','sr',c[0]+': '+c[1][1]));var gz=el('span','',c[1][0]);gz.setAttribute('aria-hidden','true');li.appendChild(gz)}
@@ -1170,7 +1171,8 @@ function taslakAcilamadi(id,x,kod){
 /* gkux15 inceleme B2: aynı taslağın bu tarayıcıdaki tam kopyası (media.tam) Geçmiş'teki kopyayı kapsıyorsa (Geçmiş kopyası onun küçültülmüşü:
    aynı şablon/oran/palet, açıklama onunla başlıyor, sahne metinleri aynı sırada) tam kopya açılır, "Geri al" gerekmez. Bir şey eksikse eksiklik
    küçültmeyle açıklanmalı (açıklama sunucu sınırında, ya da fotoğraf açıklamaları silinmiş / kayıt bütçeye yakın); değilse başka cihazda düzenlenmiş
-   sayılır ve eski yol (Geçmiş açılır + Geri al) kalır. */
+   sayılır ve eski yol (Geçmiş açılır + Geri al) kalır. Sunucu sınırı gkux16 K3 ile 2200 (studyo-kurgu.js MEDYA_STR, sunucunun medya açıklama sınırıyla aynı); 2000,
+   K3 öncesi kaydedilmiş Geçmiş kopyaları için kalır. */
 function medyaKapsar(y,s){if(!y||typeof y!=='object'||y.tam!==1)return false;if(s==null)return true;if(typeof s!=='object'||Array.isArray(s))return false;
   if(y.template!==s.template||y.aspect!==s.aspect||y.palette!==s.palette)return false;
   var yc=String(y.caption||''),sc=String(s.caption||''),ys=Array.isArray(y.scenes)?y.scenes:[],ss=Array.isArray(s.scenes)?s.scenes:[],i;
@@ -1178,7 +1180,7 @@ function medyaKapsar(y,s){if(!y||typeof y!=='object'||y.tam!==1)return false;if(
   for(i=0;i<ss.length;i++)if(String((ss[i]||{}).text||'')!==String((ys[i]||{}).text||''))return false;
   if(sc.length===yc.length&&ss.length===ys.length)return true;
   var fs=Array.isArray(s.photos)?s.photos:[],b=JSON.stringify(s).length;
-  return (sc.length===2000&&ss.length===ys.length)||(fs.length>0&&fs.every(function(f){return !f||!('alt' in f)}))||b>5000}
+  return ((sc.length===2200||sc.length===2000)&&ss.length===ys.length)||(fs.length>0&&fs.every(function(f){return !f||!('alt' in f)}))||b>5000}
 function sonFarkli(y,k){if(String(y.r.draft_ids)!==String(k.r.draft_ids))return true;
   try{return y.media!=null&&JSON.stringify(y.media)!==JSON.stringify(k.media||null)}catch(e){return false}}
 function baslikOdak(){var h=$('#sonuc-baslik'),O=window.ckOdak;if(!h)return;if(O&&O.odakVer)O.odakVer([h],false);else h.focus({preventScroll:true});

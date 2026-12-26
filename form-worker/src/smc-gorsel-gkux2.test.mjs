@@ -169,6 +169,6 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
 test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f21">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f22">'), ad);
   }
 });

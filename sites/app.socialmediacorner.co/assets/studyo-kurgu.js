@@ -16,7 +16,7 @@ var AZ=S.azHareket();
 /* Faz 9: seslendirme ve ek bölümler ayrı dosyalarda (studyo-kurgu-ses.js, studyo-kurgu-ek.js; bu dosyadan önce defer yüklenir).
    Paylaşılan kapanış durumu ctx ile verilir (getter/setter); davranış aynı. Dosyalar yoksa olay iptal edilmez, studyo-medya yedeği çizilir. */
 if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function')return;
-var ctx={S:S,T:T,el:el,d:d,EN:EN,MOD:MOD,VID:VID,ikon:ikon,dugme:dugme,ipucuVer:ipucuVer,pasif:pasif,dby:dby,pasifMi:pasifMi,dk:dk,get DOGRULA(){return DOGRULA},tekil:tekil,get M(){return M},set M(v){M=v},get st(){return st},
+var ctx={S:S,T:T,el:el,d:d,EN:EN,MOD:MOD,VID:VID,ikon:ikon,dugme:dugme,ipucuVer:ipucuVer,pasif:pasif,dby:dby,pasifMi:pasifMi,dk:dk,get DOGRULA(){return DOGRULA},tekil:tekil,tekilK:tekilK,get M(){return M},set M(v){M=v},get st(){return st},
 get R(){return R},bul:bul,oynatYaz:oynatYaz,sesOlustur:sesOlustur,grup:grup,guncelle:guncelle,hesapYolu:hesapYolu,girisYol:girisYol,$:$,AZ:AZ,get TURLER(){return TURLER},get MAXB(){return MAXB},nedenP:nedenP,
 get MESGUL_NEDEN(){return MESGUL_NEDEN},sureSoz:sureSoz,iki:iki,get marka(){return marka},proje:proje,sahneNo:sahneNo,boyut:boyut,slug:slug,indir:indir,bekle:bekle,ilk4:ilk4,sahneyeGit:sahneyeGit,slaytGit:slaytGit,
 get sesTampon(){return sesTampon},get sesCtx(){return sesCtx},listeKur:listeKur,get PX(){return PX},get SK(){return SK},set SK(v){SK=v},stokVar:stokVar,stokKilit:stokKilit,denemeDurum:denemeDurum,denemeKalan:denemeKalan,
@@ -37,7 +37,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f7','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f8','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -260,8 +260,10 @@ function vidSnParam(n){n=+n;return n>0?String(Math.min(60,Math.max(0.5,Math.roun
 function nesne(){return EN?'scene':'sahne'}
 function tekMi(){return !!(!VID&&st&&st.tek)}
 function birim(n){return tekMi()?T('Tek görsel','Single image'):VID?(EN?n+(n===1?' scene':' scenes'):n+' sahne'):(EN?n+(n===1?' slide':' slides'):n+' slayt')}
-/* gkux16: tek görselde sıra numarası yok ("Slayt"; "Slayt görseli kaldırıldı.") */
-function tekil(i){return tekMi()?T('Slayt','Slide'):VID?T((i+1)+'. sahne','Scene '+(i+1)):T((i+1)+'. slayt','Slide '+(i+1))}
+/* gkux16: tek görselde sıra numarası yok; inceleme 6: terim pencerenin geri kalanıyla aynı, "Görsel" ("Bu görsel için", "Görsel önizlemesi").
+   tekilK: EN cümle içi biçim ("Photo added to the image." / "… to slide 3."); "Görsel görseli" gibi çakışan cümleler kendi dalında */
+function tekil(i){return tekMi()?T('Görsel','Image'):VID?T((i+1)+'. sahne','Scene '+(i+1)):T((i+1)+'. slayt','Slide '+(i+1))}
+function tekilK(i){return tekMi()?'the image':tekil(i).toLocaleLowerCase('en-US')}
 
 /* ---- tercihler (cihazda) ---- */
 function tercihOku(){try{var x=JSON.parse(S.depo(TK)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return {}}}
@@ -1073,9 +1075,9 @@ function listeCiz(){
       sk.appendChild(sl);sk.appendChild(si);sk.appendChild(sb);ust.appendChild(sk);
     }
     var ar=el('div','kr-so-arac');
-    var yu=dugme('btn-hafif kr-ikon-d','yukari',null,T(tekil(i)+' yukarı taşı','Move '+tekil(i).toLocaleLowerCase('en-US')+' up'));pasif(yu,i===0);
-    var as=dugme('btn-hafif kr-ikon-d','asagi',null,T(tekil(i)+' aşağı taşı','Move '+tekil(i).toLocaleLowerCase('en-US')+' down'));pasif(as,i===n-1);
-    var si2=dugme('btn-hafif kr-ikon-d kr-sil','sil',null,T(tekil(i)+' sil','Delete '+tekil(i).toLocaleLowerCase('en-US')));pasif(si2,n<=1);
+    var yu=dugme('btn-hafif kr-ikon-d','yukari',null,T(tekil(i)+' yukarı taşı','Move '+tekilK(i)+' up'));pasif(yu,i===0);
+    var as=dugme('btn-hafif kr-ikon-d','asagi',null,T(tekil(i)+' aşağı taşı','Move '+tekilK(i)+' down'));pasif(as,i===n-1);
+    var si2=dugme('btn-hafif kr-ikon-d kr-sil','sil',null,T(tekil(i)+' sil','Delete '+tekilK(i)));pasif(si2,n<=1);
     yu.addEventListener('click',function(){if(!pasifMi(yu))tasi(i,-1,'yukari')});
     as.addEventListener('click',function(){if(!pasifMi(as))tasi(i,1,'asagi')});
     si2.addEventListener('click',function(){if(!pasifMi(si2))sil(i)});
@@ -1249,7 +1251,7 @@ function gorselSatir0(s,i){
   var kl=dugme('btn-hafif kr-gorsel-kaldir','kapat',T('Kaldır','Remove'));kl.appendChild(el('span','sr',' · '+tekil(i)));
   kl.addEventListener('click',function(){
     yerelBirak(st.sahneler[i]);st.sahneler[i].gorsel=null;st.sahneler[i].bekleyen=null;st.sahneler[i].elle=true;if(stokVar())gorselYenile(i,'.kr-gorsel-ekle');else gorselTumu(i);guncelle();
-    S.durum(T(tekil(i)+' görseli kaldırıldı.',tekil(i)+' image removed.'));
+    S.durum(tekMi()?T('Arka plan görseli kaldırıldı.','Background image removed.'):T(tekil(i)+' görseli kaldırıldı.',tekil(i)+' image removed.'));
   });
   /* deneme görseli kullanıldıysa değiştirme yok (yeni fotoğraf yeni hak ister); kaldırma serbest */
   if(stokVar())ar.appendChild(dg);
@@ -1359,7 +1361,7 @@ function vidSec(v,b){
     yerelBirak(s);s.gorsel=null;s.bekleyen=null;s.vbekleyen=null;s.elle=true;s.oto=false;vidKoy(s,v,ve);
     x.odak=null;x.odak=odakHedef(i);
     x.kapat();guncelle();sahneyeGit(i);
-    S.durum(T(tekil(i)+' için video eklendi. Video: '+(v.user||'Pexels')+' (Pexels).','Video added to '+tekil(i).toLocaleLowerCase('en-US')+'. Video by '+(v.user||'Pexels')+' on Pexels.'));
+    S.durum(T(tekil(i)+' için video eklendi. Video: '+(v.user||'Pexels')+' (Pexels).','Video added to '+tekilK(i)+'. Video by '+(v.user||'Pexels')+' on Pexels.'));
   });
 }
 /* Faz 11: arama isteği (oran + sahne süresi; önbellek anahtarında oran var, süre yok) burada; arama arayüzü kurgu-degis.js'te */
@@ -1590,7 +1592,7 @@ function baskaDugme(s,i){
     otoYukle(o,gecerli,function(p,im){
       if(!p){pasif(b,false);b.removeAttribute('aria-busy');S.durum(T('Başka fotoğraf yüklenemedi.','Couldn’t load another photo.'));return}
       yerelBirak(s);if(s.video){vidBirak(s.video.el);s.video=null}s.gorsel=gorselNesne(p,im);s.elle=true;gorselYenile(i,'.kr-gorsel-baska');guncelle();
-      S.durum(T(tekil(i)+' için başka görsel eklendi. Fotoğraf: '+s.gorsel.photographer+' (Pexels).','Another image added to '+tekil(i).toLocaleLowerCase('en-US')+'. Photo by '+s.gorsel.photographer+' on Pexels.'));
+      S.durum(T(tekil(i)+' için başka görsel eklendi. Fotoğraf: '+s.gorsel.photographer+' (Pexels).','Another image added to '+tekilK(i)+'. Photo by '+s.gorsel.photographer+' on Pexels.'));
     },String(s.gorsel.id),s);
   });
   return b;
@@ -1703,7 +1705,7 @@ function baskaVideo(s,i){
         if(!st||st.oto!==o||st.sahneler[i]!==s){vidBirak(ve);return}
         if(!ve){o.vbozuk[id]=true;dene();return}
         yerelBirak(s);s.gorsel=null;s.bekleyen=null;s.elle=true;vidKoy(s,v,ve);gorselYenile(i,'.kr-gorsel-baska');guncelle();
-        S.durum(T(tekil(i)+' için başka video eklendi. Video: '+(v.user||'Pexels')+' (Pexels).','Another video added to '+tekil(i).toLocaleLowerCase('en-US')+'. Video by '+(v.user||'Pexels')+' on Pexels.'));
+        S.durum(T(tekil(i)+' için başka video eklendi. Video: '+(v.user||'Pexels')+' (Pexels).','Another video added to '+tekilK(i)+'. Video by '+(v.user||'Pexels')+' on Pexels.'));
       });
     })();
   });

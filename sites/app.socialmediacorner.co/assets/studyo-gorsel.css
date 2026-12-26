@@ -141,6 +141,14 @@ body[data-studyo=gorsel] #d-bos .kr-ornek-cerceve::after{transform:translateX(10
 /* gkux16 (K1): Biçim "Tek görsel" seçiliyken örnek tek kart; karusel yığını (hayalet kartlar) yok — studyo-medya.js #d-bos[data-bicim=tek] */
 body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::before,
 body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::after{content:none}
+/* gkux16 inceleme 3: Biçim segmentinde seçili alt çizgi nötr (kitte marka işareti --ck-brand-mark); amber yalnız tek birincilde ("Görsel yaz").
+   Emsal aivideo-pro.css .avp-surum, studyo-linkedin.css L5. Forced-colors'ta kitin Highlight kuralı geçerli. */
+body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
+/* gkux16 inceleme 4: ≤560 dar segmentte "Carousel (5–10 slides)" iç boşluğa yapışıyordu (320'de metin 141 px, alan 139); iç boşluk daralır,
+   büyük yazıda metin iki satıra ortalanarak sarar (kit nowrap'ı yalnız burada; chatbot.css C1 kalıbı). Metinler K1 gereği aynı. */
+@media (max-width:560px){
+  body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"]{padding:var(--ck-s4) var(--ck-s8);white-space:normal;text-align:center}
+}
 /* Faz 8 C3: örnek rozeti ortak 20px kalıbında (studyo.css .kr-rozet: 0 8px, 12/500); yalnız konum burada */
 body[data-studyo=gorsel] #d-bos .kr-rozet{top:8px;left:8px}
 body[data-studyo=gorsel] #d-bos .kr-ornek-alt{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}

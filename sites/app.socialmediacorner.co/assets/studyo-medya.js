@@ -47,7 +47,7 @@ d.addEventListener('smc:kutuphane',kutSira);
 kutSira();
 
 /* ---- gkux16 (K1): Biçim seçimi (yalnız Görsel) ---- */
-var form=$('#form'),BIC=MOD==='gorsel'?$('#gs-bicim'):null,TEK_R=BIC&&form?$('#u-1',form):null,KAR_SON='';
+var form=$('#form'),BIC=MOD==='gorsel'?$('#gs-bicim'):null,TEK_R=BIC&&form?$('#u-1',form):null,KAR_SON='',bicimSessiz=false;
 if(!TEK_R)BIC=null;
 function tekMi(q){return String(q&&q.length!=null?q.length:'')==='1'}
 function tekSecili(){return !!(TEK_R&&TEK_R.checked)}
@@ -82,12 +82,14 @@ function bicimSec(dv){
   if(tek){var c=$('input[name="length"]:checked',form);if(c&&c!==TEK_R)KAR_SON=c.value;TEK_R.checked=true}
   else{var r=KAR_SON&&$('input[name="length"][value="'+KAR_SON+'"]',form);if(!r||r===TEK_R||r.disabled)r=$('#u-7',form)||$('input[name="length"]:not(#u-1)',form);if(r)r.checked=true}
   try{form.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){bicimYaz()}
+  /* inceleme 7: alan kalkıp geldiği için tek seferlik duyuru (yalnız kullanıcı seçiminde; geri yüklemede sessiz) */
+  if(!bicimSessiz&&typeof S.durum==='function')S.durum(tek?T('Tek görsel: slayt sayısı gerekmez.','Single image: no slide count needed.'):T('Karusel: slayt sayısını seçebilirsin.','Carousel: you can pick the number of slides.'))
 }
 /* geri yüklenen (yerel son taslak) sonucun biçimi formda da seçilir: çekmecedeki form ekrandaki taslakla aynı kipte açılır */
 function bicimUygula(q){
   if(!BIC||!q||q.length==null)return;var tek=tekMi(q);if(tek===tekSecili())return;
-  if(tek){bicimSec('tek');return}
-  var r=$('input[name="length"][value="'+String(q.length)+'"]',form);if(r&&!r.disabled&&r.getAttribute('aria-disabled')!=='true'){KAR_SON=r.value}bicimSec('karusel')}
+  bicimSessiz=true;try{if(tek){bicimSec('tek');return}
+  var r=$('input[name="length"][value="'+String(q.length)+'"]',form);if(r&&!r.disabled&&r.getAttribute('aria-disabled')!=='true'){KAR_SON=r.value}bicimSec('karusel')}finally{bicimSessiz=false}}
 /* sonuç başlığı ve bölge adı ekrandaki sonucun biçimini söyler */
 var SONUC_METIN=[['#sonuc-baslik','',T('Görsel taslağın','Your image draft')],['#studyo-medya','aria-label',T('Görsel taslağı','Image draft')]];
 function sonucBicim(q){if(MOD==='gorsel')metinYaz(SONUC_METIN,tekMi(q))}

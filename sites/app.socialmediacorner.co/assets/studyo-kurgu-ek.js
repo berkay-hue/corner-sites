@@ -343,7 +343,11 @@ function ornekKur(){
   var fig=el('figure','kr-ornek');
   var cer=el('div','kr-ornek-cerceve');cer.style.setProperty('--kr-oran',String(a[0]/a[1]));
   var cv=el('canvas','kr-ornek-tuval');cv.setAttribute('role','img');
-  cv.setAttribute('aria-label',VID?T('Örnek video önizlemesi: sabah rutini, 4 sahne.','Sample video preview: a morning routine in 4 scenes.'):T('Örnek karusel önizlemesi: ilk mesaj ipuçları, 5 slayt.','Sample carousel preview: first-message tips, 5 slides.'));
+  /* gkux16 inceleme 5: Görsel'de Biçim "Tek görsel" (#d-bos[data-bicim=tek], studyo-medya.js) seçiliyken örnek tek kart: kanca + öz mesaj + çağrı
+     aynı kartta, dönmez, oynat düğmesi yok; ekran okuyucu metni görünenle aynı. Karusele dönünce 5 slayt kaldığı yerden değil baştan döner. */
+  var KAR=p.scenes,TEK=[{text:T('İlk mesajda önce *adıyla* seslen','In a first DM, open with their *name*'),sub:T('Sonra tek, kolay bir soru sor. Kaydet!','Then ask one easy question. Save this!'),secs:0}],tekO=false;
+  function etiketYaz(){cv.setAttribute('aria-label',VID?T('Örnek video önizlemesi: sabah rutini, 4 sahne.','Sample video preview: a morning routine in 4 scenes.'):tekO?T('Örnek görsel önizlemesi: ilk mesaj ipucu, tek görsel.','Sample image preview: a first-message tip, single image.'):T('Örnek karusel önizlemesi: ilk mesaj ipuçları, 5 slayt.','Sample carousel preview: first-message tips, 5 slides.'))}
+  etiketYaz();
   cer.appendChild(cv);cer.appendChild(el('span','kr-rozet',T('Örnek','Sample')));fig.appendChild(cer);
   var cap=el('figcaption','kr-ornek-alt');
   cap.appendChild(el('span',null,VID?T('Örnek önizleme · taslağın böyle oynar','Sample preview · your draft plays like this'):T('Örnek önizleme · slaytların böyle görünür','Sample preview · your slides look like this')));
@@ -355,7 +359,7 @@ function ornekKur(){
   function dugmeYaz(){tg.textContent='';tg.appendChild(ikon(calis?'dur':'oynat',calis?'':'ikon-dolu'));var e=calis?T('Örneği duraklat','Pause sample'):T('Örneği oynat','Play sample');tg.setAttribute('aria-label',e);ipucuVer(tg,e)}
   function bas(){
     if(VID){if(oyn)oyn.resume()}
-    else{clearInterval(zam);zam=setInterval(function(){i=(i+1)%p.scenes.length;ciz()},2400)}
+    else{clearInterval(zam);if(tekO)return;zam=setInterval(function(){i=(i+1)%p.scenes.length;ciz()},2400)}
   }
   function dur(){if(VID){if(oyn)oyn.pause()}else clearInterval(zam)}
   if(VID){
@@ -365,7 +369,10 @@ function ornekKur(){
   if(window.ResizeObserver)new ResizeObserver(function(){if(oyn)oyn.resize();else ciz()}).observe(cer);
   dugmeYaz();
   tg.addEventListener('click',function(){calis=!calis;kullanici=true;if(calis)bas();else dur();dugmeYaz()});
-  if(window.MutationObserver)new MutationObserver(function(){if(bos.hidden)dur();else if(calis)bas()}).observe(bos,{attributes:true,attributeFilter:['hidden']});
+  function bicimUyg(){var tk=!VID&&bos.getAttribute('data-bicim')==='tek';if(tk===tekO)return;tekO=tk;p.scenes=tk?TEK:KAR;i=0;etiketYaz();
+    tg.hidden=tk;if(tk||bos.hidden)dur();else if(calis)bas();ciz()}
+  bicimUyg();
+  if(window.MutationObserver)new MutationObserver(function(m){if(m.some(function(x){return x.attributeName==='data-bicim'}))bicimUyg();if(bos.hidden)dur();else if(calis)bas()}).observe(bos,{attributes:true,attributeFilter:['hidden','data-bicim']});
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
