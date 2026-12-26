@@ -7,18 +7,22 @@
 // (GR-C5) kompakt kipte kök scroll-padding-top = üst çubuk + brif + s3 (kvux2'de eklenmişti; Görsel eşi) — korunur.
 // (AK-I1) <1024'te hata/duvar görünürken önizleme formun üstünde (order:-1, Görsel gkux6 eşi); kompakt kipte değil.
 // (AK-I2) #d-duvar .cikis çerçevesiz + üst çizgi (Görsel eşi); duvar metinleri ve fiyat aynen.
-// (AK-I3) #hata-tekrar btn-ana → btn-cizgi (etiket aynı; sayfanın tek amberi bandın birincili).
+// (AK-I3) #hata-tekrar btn-ana → btn-cizgi (etiket aynı; sayfanın tek amberi bandın birincili). İnceleme 1: data-birincil-yedek; tam kipte
+//         .st-uret önce gelir, kompakt kipte (#uret çekmecede) ya da #uret pasifken "Tekrar dene" sayfanın tek birincili olur.
+// İnceleme 4: kabuk <1024'te kart başlığına kaydırır; başlığın scroll-margin-top'u kart üst boşluğu + simge + aralık (kart kesik kalmaz).
+// İnceleme 8: ≤600 payı --kr-pay değişkeninde (340 px).
 // (GR-G1) #d-hata .st-hata-alt sola hizalı, dikeyde ortalı (Görsel eşi).
-// ?v: studyo-video.css f29 (video TR + EN).
+// ?v: studyo-video.css f30 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const temiz = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const HAM = oku("assets/studyo-video.css"), VC = temiz(HAM), GC = temiz(oku("assets/studyo-gorsel.css")), KC = temiz(oku("assets/studyo-kurgu.css"));
-const K = oku("assets/studyo-kabuk.js");
+const K = oku("assets/studyo-kabuk.js"), PJ = oku("assets/panel.js");
 const TR = oku("video.html"), EN = oku("en/video.html");
 const SAYFA = [["tr", TR], ["en", EN]];
 const V = 'body[data-studyo="video"] #icerik ';
@@ -44,14 +48,14 @@ function ustDuzey(css, secici) {
   return der === 0;
 }
 
-test("AK-D1 ≤600: oynatıcı genişliği üst çubuk + brif + 340 px payla; 360 px taban; tam ekran hariç; vh yedeği", () => {
+test("AK-D1 ≤600: oynatıcı genişliği üst çubuk + brif + --kr-pay (340 px) payla; 360 px taban; tam ekran hariç; vh yedeği", () => {
   const m = medya(VC, "@media (max-width:600px)");
   const sec = V + ".st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve";
   const g = kural(m, sec);
-  assert.equal(g, "width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - 340px) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - 340px) * var(--kr-oran)))");
+  assert.equal(g, "--kr-pay:340px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))");
   assert.ok(!ustDuzey(VC, sec), "yalnız medya içinde");
-  /* 390×844 hesabı: 844 − 48 − 85 (iki satırlı brif) − 340 = 371 ≥ 360 */
-  assert.ok(844 - 48 - 85 - 340 >= 360);
+  assert.equal((m.match(/--kr-pay:340px/g) || []).length, 1, "pay tek yerde");
+  assert.ok(!/- 340px\)/.test(g), "ham pay yok, değişken kullanılır");
   /* ortak ≤860 kuralı ve tam ekran kuralı değişmez */
   assert.ok(KC.includes("@media (max-width:860px){\n  .kr-sahne-k{padding:var(--s3)}\n  .kr-cerceve{width:min(100%,calc(max(50vh,100vh - var(--s-px220)) * var(--kr-oran)));width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * var(--kr-oran)))}"));
   assert.ok(KC.includes(".kr-oyn-sar.kr-tam .kr-cerceve{width:min(100%,calc((100vh - var(--s-px96)) * var(--kr-oran)));width:min(100%,calc((100dvh - var(--s-px96)) * var(--kr-oran)));align-self:center}"));
@@ -104,13 +108,77 @@ test("AK-I2 duvar çıkışları çerçevesiz, üst çizgili (Görsel eşi); met
 
 test("AK-I3 #hata-tekrar çizgili (btn-cizgi), etiket aynı; sayfada btn-ana sayısı bir azaldı", () => {
   for (const [ad, h, m] of [["tr", TR, "Tekrar dene"], ["en", EN, "Try again"]]) {
-    assert.ok(h.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-cizgi" id="hata-tekrar">${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
+    assert.ok(h.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-cizgi" id="hata-tekrar" data-birincil-yedek>${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
+    assert.equal((h.match(/data-birincil-yedek/g) || []).length, 1, ad + ": sayfada tek yedek");
     assert.ok(!/class="btn btn-ana" id="hata-tekrar"/.test(h), ad);
     assert.ok(!/id="hata-tekrar"[^>]*(style=|data-ck-birincil)/.test(h), ad);
   }
   /* kabuk düğmenin yalnız metnini/aria-label'ını yazar, sınıfına dokunmaz */
   assert.ok(K.includes("var b=$('#hata-tekrar');b.setAttribute('data-e',h.e);b.removeAttribute('aria-label');"));
   assert.ok(!/#hata-tekrar'\)[^;]*className/.test(K));
+});
+
+/* panel.js işaretleyicisi (smcBirincil) sahte DOM'da: sınıf ve öznitelikler HTML'deki gibi */
+class E {
+  constructor(cls, a = {}, o = {}) { this.className = cls; this.a = { ...a }; this.gorunur = o.gorunur !== false; this.formda = !!o.formda; this.ad = o.ad || cls; this.disabled = false; }
+  get classList() { const s = this; return { contains: (c) => s.className.split(/\s+/).includes(c), add: (c) => { if (!s.className.split(/\s+/).includes(c)) s.className += " " + c; }, remove: (c) => { s.className = s.className.split(/\s+/).filter((x) => x !== c).join(" "); } }; }
+  hasAttribute(k) { return Object.prototype.hasOwnProperty.call(this.a, k); }
+  getAttribute(k) { return this.hasAttribute(k) ? this.a[k] : null; }
+  setAttribute(k, v) { this.a[k] = String(v); }
+  removeAttribute(k) { delete this.a[k]; }
+  closest(s) { return !this.gorunur && /\[hidden\]/.test(s) ? {} : null; }
+  getClientRects() { return this.gorunur ? [{}] : []; }
+}
+function isaretle(ogeler) {
+  const bas = PJ.indexOf("(function(){\n  'use strict';\n  if(window.smcBirincil)return;");
+  assert.ok(bas > 0, "panel.js işaretleyici bloğu");
+  const eslesir = (x, s) => {
+    if (s === ".st-uret") return x.classList.contains("st-uret");
+    if (s === ".btn-ana") return x.classList.contains("btn-ana");
+    if (s === "[data-birincil]") return x.hasAttribute("data-birincil");
+    if (s === "[data-birincil-yedek]") return x.hasAttribute("data-birincil-yedek");
+    if (s === "[data-ck-birincil]") return x.hasAttribute("data-ck-birincil");
+    if (s === 'form [type="submit"]') return x.getAttribute("type") === "submit" && x.formda;
+    throw new Error("seçici: " + s);
+  };
+  const ic = { querySelectorAll: (s) => ogeler.filter((x) => eslesir(x, s)) };
+  const w = { addEventListener() {} };
+  const d = { readyState: "complete", hidden: false, querySelector: (s) => (s === "main#icerik" ? ic : null), addEventListener() {} };
+  vm.runInNewContext(PJ.slice(bas), { window: w, document: d });
+  const b = w.smcBirincil();
+  return { b: b && b.ad, n: ogeler.filter((x) => x.hasAttribute("data-ck-birincil")).length };
+}
+function dugmeler({ gorunum, kompakt = false, uretPasif = false }) {
+  /* kompakt kipte #uret "Konu ve ayarlar" çekmecesinde: kapalıyken çizilmez */
+  const uret = new E("st-uret", { type: "submit", ...(uretPasif ? { "aria-disabled": "true" } : {}) }, { formda: true, gorunur: !kompakt, ad: "Video taslağı yaz" });
+  const tekrar = new E("btn btn-cizgi", { "data-birincil-yedek": "" }, { gorunur: gorunum === "hata", ad: "Tekrar dene" });
+  const sonTaslak = new E("btn btn-cizgi", {}, { gorunur: gorunum === "hata" && kompakt, ad: "Son taslağa dön" });
+  const indir = new E("btn btn-ana kr-indir-d", {}, { gorunur: gorunum === "sonuc", ad: "İndir" });
+  return [uret, tekrar, sonTaslak, indir];
+}
+
+test("İnceleme 1: tek birincil — tam kipte hata: formun düğmesi; kompakt kipte ya da #uret pasifken hata: Tekrar dene; sonuçta İndir yedekten önce", () => {
+  assert.ok(PJ.includes("var SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type=\"submit\"]','[data-birincil-yedek]'];"), "panel.js sırası aynı");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata" })), { b: "Video taslağı yaz", n: 1 }, "tam kip: çizgili Tekrar dene amber olmaz");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata", kompakt: true })), { b: "Tekrar dene", n: 1 }, "kompakt kip: hata ekranı birincilsiz kalmaz");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata", uretPasif: true })), { b: "Tekrar dene", n: 1 }, "#uret pasif");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "sonuc", kompakt: true })), { b: "İndir", n: 1 }, "gizli kartın yedeği aday değil");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "bos" })), { b: "Video taslağı yaz", n: 1 });
+});
+
+test("İnceleme 4: hata/duvar başlığının kaydırma payı kart üst boşluğu + simge + aralık (kart üst çubuğun altında kesik kalmaz)", () => {
+  for (const r of [V + "#d-hata>h2{scroll-margin-top:calc(var(--s6b) + var(--s8) + var(--s2b))}", V + "#d-duvar>h2{scroll-margin-top:calc(var(--s6) + var(--s8) + var(--s3))}"]) {
+    assert.equal(VC.split(r).length, 2, "tek kural: " + r);
+    assert.ok(ustDuzey(VC, r.slice(0, r.indexOf("{"))), "üst düzeyde (her genişlikte)");
+  }
+  /* bileşenler: kartın üst boşluğu, simge (studyo.css .st-simge --s8) ve kart aralığı */
+  assert.ok(VC.includes(V + "#d-hata{width:100%;max-width:460px;min-height:0;margin:auto;padding:var(--s6b);gap:var(--s2b);"));
+  assert.ok(VC.includes(V + "#d-duvar{width:100%;max-width:920px;min-height:0;margin:auto;padding:var(--s6);"));
+  const SC = temiz(oku("assets/studyo.css"));
+  assert.ok(SC.includes(".st-durum-k{align-items:center;gap:var(--s3);"));
+  assert.ok(SC.includes(".st-simge{width:var(--s8);height:var(--s8);"));
+  /* kabuk <1024'te başlığa start ile kaydırır (scroll-margin uygulanır) */
+  assert.ok(K.includes("if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start'"));
 });
 
 test("GR-G1 hata kartında eylem satırı sola hizalı (çekirdekteki ortalama kalkar), Görsel eşi", () => {
@@ -128,9 +196,9 @@ test("kvux5 kapsam: kvux2/kvux3 kuralları yerinde; satır içi stil yok", () =>
   assert.ok(HAM.includes("kvux5 (AK-D1)") && HAM.includes("kvux5 (AK-I1"), "açıklamalar");
 });
 
-test("kvux5 ?v: studyo-video.css f29 video TR + EN; eski sürüm yok", () => {
+test("kvux5 ?v: studyo-video.css f30 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f29">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f30">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });
