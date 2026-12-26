@@ -5404,7 +5404,7 @@ test("synctik inceleme 2: LinkedIn ölçümü o (toplamlar, kitle bir öncekinde
   assert.deepEqual([rl.iz, rl.sub], [["li>ok"], parcaCost("linkedin", { tur: "li" })]);
 });
 
-// ---- synctik2: LinkedIn şirket sayfası gönderi listesi dilimlere bölünür (s/s2 ilk dilim, sb/sc/sd ve s2b/s2c/s2d sonrakiler; posts finder start/count) ----
+// ---- synctik2: LinkedIn şirket sayfası gönderi listesi dilimlere bölünür (s/s2 ilk dilim, sb ve s2b sonraki; posts finder start/count) ----
 test("synctik2 parça modeli: şirket sayfası dilimleri 56–59 (k = 56 + 2 × dilim + sıra); dilim tam geldiyse sonraki dilim, sayfanın son diliminden ya da yarım dilimden sonra ikinci sayfa / li / ok; kodlar s, sb, s2, s2b", () => {
   assert.deepEqual([LI_DILIM, LI_DILIM_SAYI], [50, 2]);
   assert.deepEqual([[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, d]) => sirketParca(a, d)), [56, 57, 58, 59]);
@@ -5525,6 +5525,26 @@ test("synctik2 LinkedIn: dilim sınırları — tam dilimden sonraki boş dilim 
     assert.deepEqual(p.map(x => x.iz), ["o>s", "s>s2", "s2>s2b", "s2b>ok"]);
     assert.deepEqual(kitle(), { orgs: [{ id: "222", name: "Diğer", vanity: null, followers: 99, posts: 63 }] });
   }
+});
+
+test("synctik2 inceleme 3 LinkedIn: ilk dilim süzülüp az öğe dönse de yanıt sonraki sayfayı söylüyorsa (paging.links next ya da paging.total) sonraki dilim denenir; söylemiyorsa sayfa biter; dilim harfi 2 → c", async t => {
+  t.mock.method(console, "log", () => {});
+  const A = `${LI_R}posts?author=${encodeURIComponent(ORG_A)}&q=author&count=50&start=0`;
+  // İlk dilim 0–49 konumlarından 48 öğe (2'si LinkedIn'de süzülmüş); ikinci dilim (50–99) normal
+  const az = paging => ({ [A]: () => [200, { elements: span(0, 48, i => dilimPost(0, i)), ...(paging ? { paging } : {}) }] });
+  for (const [ad, paging, zincir] of [
+    ["next", { start: 0, count: 50, links: [{ rel: "next", type: "application/json", href: "/rest/posts?start=50" }] }, ["o>s", "s>sb", "sb>s2", "s2>ok"]],
+    ["total", { start: 0, count: 50, total: 100 }, ["o>s", "s>sb", "sb>s2", "s2>ok"]],
+    ["total son", { start: 0, count: 50, total: 48 }, ["o>s", "s>s2", "s2>ok"]],
+    ["yok", null, ["o>s", "s>s2", "s2>ok"]],
+    ["prev", { start: 0, count: 50, links: [{ rel: "prev", href: "/x" }] }, ["o>s", "s>s2", "s2>ok"]],
+  ]) {
+    const { tur, kitle } = await dilimKur();
+    const p = await tur(dilimRoutes([100, 30], az(paging)));
+    assert.deepEqual(p.map(x => x.iz), zincir, ad);
+    assert.equal(kitle().orgs[0].posts, zincir.includes("s>sb") ? 87 : 43, ad);
+  }
+  assert.equal(parcaKod({ tur: "sirket", k: 60, d: 2 }), "sc");
 });
 
 test("synctik2 token anahtarı çözümü önbellekli: aynı OAUTH_TOKEN_KEY bir kez çözülür; anahtar değişince (geçersiz, kısa, boş, geri dönüş) oauthReady ve şifreleme yeni anahtara göre", async () => {

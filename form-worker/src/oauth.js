@@ -1151,7 +1151,7 @@ const API = {
     // dilim (synctik2, sira ile): gönderi listesinin yalnız o sıradaki LI_DILIM'lik dilimi (start = dilim × LI_DILIM, count = LI_DILIM);
     // ayıklama ve istatistik tek istekteki gibi, dilim başına (iki dilimin birleşimi count = LI_ORG_POSTS'luk tek listeyle aynı gönderiler).
     // İlk dilim sayfanın adını ve takipçisini de alır; sonraki dilim yalnız gönderileri (org: { id, posts }, ad ve takipçi isteği yok).
-    // Dönüşte dolu: dilim tam geldi (ham öğe sayısı LI_DILIM; sonraki dilimde gönderi olabilir)
+    // Dönüşte dolu: dilim tam geldi (ham öğe sayısı LI_DILIM ya da yanıtta sonraki sayfa; sonraki dilimde gönderi olabilir)
     async orgs(token, f, { sira = null, dilim = null } = {}) {
       const acl = await json(f, `${LI}/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED&count=10`, liRest(token));
       const hepsi = [...new Set((acl.elements || []).map(e => String(e.organization || e.organizationTarget || "").match(/^urn:li:organization:(\d{1,20})$/)?.[1]).filter(Boolean))].slice(0, LI_ORGS);
@@ -1168,7 +1168,12 @@ const API = {
           json(f, `${LI}/rest/posts?author=${urn}&q=author&${sayfa}&sortBy=CREATED`, finder),
           ek ? null : json(f, `${LI}/rest/networkSizes/${urn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`, liRest(token)).catch(() => null),
         ]);
-        dolu = (list.elements || []).length >= LI_DILIM;
+        // synctik2 inceleme 3: LinkedIn listeyi süzüp (gizli/silinmiş) istenenden az öğe döndürse de sonraki konumlarda gönderi olabilir:
+        // ham öğe sayısı dilim kadarsa ya da yanıt sonraki sayfayı söylüyorsa (paging.links rel next, paging.total) dilim tam sayılır.
+        // Yanlış "tam" yalnız boş bir sonraki dilim demek (en çok LI_DILIM_SAYI)
+        const pg = list.paging || {};
+        dolu = (list.elements || []).length >= LI_DILIM || (Array.isArray(pg.links) && pg.links.some(l => l?.rel === "next"))
+          || (Number.isFinite(pg.total) && pg.total > ((dilim || 0) + 1) * LI_DILIM);
         const items = (list.elements || []).filter(x => typeof x?.id === "string" && /^urn:li:(share|ugcPost):\d{10,22}$/.test(x.id)
           && x.lifecycleState === "PUBLISHED" && x.distribution?.feedDistribution !== "NONE").slice(0, LI_ORG_POSTS);
         const stats = new Map();
@@ -1315,7 +1320,9 @@ export const PARCA_OLCUM = 50, PARCA_LI = 51, PARCA_O2 = 52, PARCA_KITLE = 53, P
 // synctik2: şirket sayfası dilimleri: k = PARCA_SIRKET + 2 × dilim + sıra (56 s, 57 s2, 58 sb, 59 s2b; LI_DILIM_SAYI'ya göre);
 // { tur: "sirket" | "sirket2", k, d } (ilk dilimde d yok). Devam imleci 56/57 #1156'daki s/s2 ile aynı anlamda (yayın sırasında yarım tur)
 export const sirketParca = (sira, d = 0) => PARCA_SIRKET + 2 * d + sira;
-const DILIM_HARF = ["", "b"];
+// Dilim harfi: 1 → b, 2 → c, … Gözlem satırının kalıbı (cron-saatlik.js PARCA_IZ s2?b?) yalnız LI_DILIM_SAYI 2'yi tanır (bilinmeyen kod
+// satırda "?"); LI_DILIM küçülürse PARCA_IZ ve testteki kopyası birlikte genişletilir (synctik2 inceleme 6)
+const dilimHarf = d => String.fromCharCode(97 + d);
 export const KIRA_EK = 500;
 // Instagram ölçümü (gönderiler açıkken) üç parça: o1 son 12 + ilk IG_YARIM gönderinin insights'ı, o2 son 12 + kalanların insights'ı
 // + ölçüm (metric_snapshots; ilk yarının izlenmesi D1'den, o1'in gönderi kitlesi yamasından), k kitle (8 kırılım) → ölçümün kitlesi
@@ -1343,7 +1350,7 @@ export function parcaOf(p, k, posts = true) {
   return { tur: "liste", k: k >= 1 && k <= LISTE_PARCA_EN_COK(p) ? k : 1 };
 }
 const KOD = { olcum: "o", olcum1: "o1", olcum2: "o2", kitle: "k", kanal: "o", video1: "v1", video2: "v2", toplam: "o", sirket: "s", sirket2: "s2", li: "li" };
-export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : (KOD[pc.tur] || "x") + (pc.d && KOD[pc.tur] ? DILIM_HARF[pc.d] || "?" : ""));
+export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : (KOD[pc.tur] || "x") + (pc.d && KOD[pc.tur] ? dilimHarf(pc.d) : ""));
 // Parça bitince sıradaki parça numarası (null: tur bitti → NEXT.ok). liste: sonraki dilim ya da ölçüm; Instagram o1 → o2 → k; YouTube
 // o → v1 → (seçimin ikinci yarısı varsa) v2; LinkedIn o → s → (dilim tam geldiyse) sb → (ikinci şirket sayfası varsa) s2 → (dilim
 // tam geldiyse) s2b → (ölçülecek elle eklenen gönderi varsa) li. LinkedIn'de more: dilim tam geldi (sonraki dilimde gönderi olabilir),

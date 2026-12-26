@@ -246,6 +246,7 @@ export function sayanFetch(f = globalThis.fetch) {
 //   sayfaları; synctik2: sb/s2b sayfanın ikinci gönderi dilimi), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur
 //   bitti (~1 gün sonra, turun başından), x başarısız/çakıştı/meşgul/süresi dolmuş kira
 //   (tur baştan, ~1 ya da ~6 saat sonra); s kaydedilen parça (ara + son). Örnek: senkron sn:612ms/3i/6d/ig l1>l2 s1f0c0b0e0
+// synctik2 inceleme 6: s2?b? yalnız 2 dilimi (sb, s2b) tanır; oauth.js LI_DILIM_SAYI artarsa burası ve testteki kopyası birlikte genişler
 const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|k|v1|v2|s2?b?|li)>(l\d{1,2}|o|o1|o2|k|v1|v2|s2?b?|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
 export function senkronSatir(s, ms, fx) {
   const k = ["failed", "changed", "busy", "deferred"].map(a => tamSayi(s?.[a]));
