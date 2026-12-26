@@ -265,6 +265,12 @@
 /* düğmesiz satırda (kota, iptal, Yazılıyor) rozet ayrı satır açmaz: başlığın sağında */
 .bo-sayfa .cms-yazi:not(:has(>.rw-a))>.rw-b{grid-column:1}
 .bo-sayfa .cms-yazi:not(:has(>.rw-a))>.rozet{grid-column:2;grid-row:1;align-self:start}
+/* dar ekran, düğmesiz satır: yalnız başlık rozetin yanında; meta ve neden satırları tam genişlikte (rozet sütunu metni daraltmaz) */
+@media (max-width:768px){
+  .bo-sayfa .cms-yazi-liste>.cms-yazi:not(:has(>.rw-a)){row-gap:var(--s0)}
+  .bo-sayfa .cms-yazi:not(:has(>.rw-a))>.rw-b{display:contents}
+  .bo-sayfa .cms-yazi:not(:has(>.rw-a))>.rw-b>:not(.rw-t){grid-column:1/-1}
+}
 .bo-sayfa .cms-yazi>:is(.bildirim,.cms-yakin-panel){grid-column:1/-1}
 .bo-sayfa .cms-yazi .rw-t{font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);color:var(--ink);overflow-wrap:anywhere}
 /* O10: meta 13 px --ck-mute; zaman cümlesi bir ton koyu (satırın asıl bilgisi) */
@@ -272,6 +278,11 @@
 .bo-sayfa .cms-yazi .rw-b>.cms-yakin-zaman{color:var(--ink2)}
 /* obux1 G4.4: neden satırı hata metni gibi (13 px, normal ağırlık, --danger) */
 .bo-sayfa .cms-yazi .rw-b>p.alan-hata{font-weight:var(--ck-fw-normal);color:var(--danger)}
+/* inceleme (O6): sunucunun uzun yardım metni Ayrıntılar'da; özet 13 px, açılan metin satırın ölçüsünde */
+.bo-sayfa .cms-yazi .rw-b>.cms-yazi-ayrinti{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
+.bo-sayfa .cms-yazi-ayrinti>p{margin:var(--s1) 0 0;max-inline-size:var(--olcu);overflow-wrap:anywhere}
+/* özet satırı boyamaz: dokunma hedefi --kontrol (dokunmatikte 44 px) kalır, görünür yükseklik 24 px (negatif blok payı); genişlik metin kadar (yandaki düğmeyle örtüşmez) */
+.bo-sayfa .cms-yazi-ayrinti>summary{inline-size:fit-content;margin-block:calc((var(--ck-s24) - var(--kontrol)) / var(--k-2))}
 /* kit .rw-a düğme kenarını siler; satırdaki düğmeler düz metin gibi görünmesin (DENETIM G4.3): site kartındaki gibi çizgili */
 .bo-sayfa .cms-yazi>.rw-a .btn:not([data-ck-birincil]){border-color:var(--line)}
 .bo-sayfa .cms-yazi>.bildirim:not(:empty){padding-inline:var(--s3)}
@@ -280,10 +291,12 @@
 .bo-sayfa .cms-yazi-liste>.cms-sira-slot{min-height:0;padding-block:var(--s2)}
 .bo-sayfa .cms-sira-slot .rw-t{font-weight:var(--ck-fw-normal);color:var(--ink2)}
 .bo-sayfa .cms-daha-k{margin-top:var(--s2)}
+/* geniş ekran: satırlar listenin ızgarasını paylaşır (subgrid); rozet sütunu her satırda aynı yerde başlar, düğmesiz satırda da */
 @media (min-width:769px){
-  .bo-sayfa .cms-yazi-liste>.cms-yazi{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:var(--s4)}
+  .bo-sayfa .cms-yazi-liste{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:var(--s4)}
+  .bo-sayfa .cms-yazi-liste>.cms-yazi{grid-column:1/-1;grid-template-columns:subgrid;align-items:center;column-gap:var(--s4)}
   .bo-sayfa .cms-yazi>.rw-b{grid-column:1}
-  .bo-sayfa .cms-yazi>.rozet{grid-column:2;grid-row:1;justify-self:end}
+  .bo-sayfa .cms-yazi>.rozet{grid-column:2;grid-row:1;justify-self:start}
   .bo-sayfa .cms-yazi>.rw-a{grid-column:3;grid-row:1;flex-wrap:nowrap}
 }
 
@@ -342,6 +355,8 @@
   .bo-sayfa .bildirim,.bo-sayfa .rozet{border:1px solid CanvasText}
   /* obux5: Diğer menüsünde kit ayracı arka planla çizilir, forced-colors'ta silinir; Kaldır'ı ayıran çizgi kenarla görünür */
   .bo-sayfa .cms-diger .ck-acilir__ayrac{height:0;border-top:1px solid CanvasText}
+  /* inceleme: "Yazılıyor" rozetinin noktası arka planla çizilir, forced-colors'ta silinir (kitin marka noktası kuralıyla aynı) */
+  .bo-sayfa .cms-yazi .ck-rozet__nokta{forced-color-adjust:none;background:CanvasText}
 }
 
 /* Faz 11 C6: <360 özet kartı iç boşluğu */

@@ -266,7 +266,8 @@ test("5 G4.3 satır eylemleri: Sıradaki Önizle + Diğer (Düzenle, Ertele, Şi
   assert.deepEqual([d.getAttribute("aria-label"), d.getAttribute("data-ck-acilir-liste"), d.getAttribute("aria-expanded"), d.getAttribute("data-odak-anahtar")], ["Diğer işlemler: Nakit akışı rehberi", "", "false", "y30-diger"]);
   assert.equal(h.sinifli("ck-acilir__panel")[0].getAttribute("id"), d.getAttribute("aria-controls"));
   /* yazılan yazı: yalnız Atla (hak geri verilir) */
-  for (const id of [31, 99]) { const y = bul(c.K.sira, id); assert.deepEqual(gorunen(y), ["Diğer"]); assert.deepEqual(menu(y), ["atla!"]); assert.equal(digerAc(y).getAttribute("aria-label"), "Diğer işlemler: Yeni yazı"); }
+  /* inceleme: başlıksız iki "Yeni yazı" satırı menü adında planlı zamanla ayrılır (elle istenende zaman yok) */
+  for (const [id, ad] of [[31, "Diğer işlemler: Yeni yazı, 27 Aralık 10:00"], [99, "Diğer işlemler: Yeni yazı"]]) { const y = bul(c.K.sira, id); assert.deepEqual(gorunen(y), ["Diğer"]); assert.deepEqual(menu(y), ["atla!"]); assert.equal(digerAc(y).getAttribute("aria-label"), ad); }
   /* hemen gönderilecek (send_now) hazır yazıda Şimdi paylaş yok */
   assert.deepEqual(menu(c.siraOge({ ...HAZIR, send_now: 1 })), ["duzenle", "ertele", "atla!"]);
   /* Gönderilenler */
@@ -449,7 +450,9 @@ test("11 CSS: satır kuralları .bo-sayfa altında; liste kartı overflow kırpm
   assert.match(SB, /\n\.bo-sayfa \.cms-yazi-liste\{display:flex;flex-direction:column;[^}]*border:1px solid var\(--line\);border-radius:var\(--ck-r-lg\);background:var\(--surface\)\}/);
   assert.match(SB, /\n\.bo-sayfa \.cms-yazi>\.rozet\{grid-column:1;grid-row:2;/);
   assert.match(SB, /\n\.bo-sayfa \.cms-yazi>\.rw-a\{grid-column:2;grid-row:2;/);
-  assert.match(SB, /@media \(min-width:769px\)\{\n  \.bo-sayfa \.cms-yazi-liste>\.cms-yazi\{grid-template-columns:minmax\(0,1fr\) auto auto;/);
+  /* inceleme: geniş ekranda satırlar listenin ızgarasını paylaşır (subgrid): rozet sütunu her satırda aynı yerde */
+  assert.match(SB, /@media \(min-width:769px\)\{\n  \.bo-sayfa \.cms-yazi-liste\{display:grid;grid-template-columns:minmax\(0,1fr\) auto auto;column-gap:var\(--s4\)\}\n  \.bo-sayfa \.cms-yazi-liste>\.cms-yazi\{grid-column:1\/-1;grid-template-columns:subgrid;/);
+  assert.match(SB, /\n  \.bo-sayfa \.cms-yazi>\.rozet\{grid-column:2;grid-row:1;justify-self:start\}/);
   assert.match(SB, /\.bo-sayfa \.cms-yazi \.rw-t\{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden\}/);
   assert.match(SB, /\n\.bo-sayfa \.cms-liste-acik\{margin:0 0 var\(--s2\);font-size:var\(--ck-fs-13\);/);
   assert.match(SB, /\n\.bo-sayfa \.cms-sira-slot \.rw-t\{font-weight:var\(--ck-fw-normal\);color:var\(--ink2\)\}/);
@@ -461,19 +464,96 @@ test("11 CSS: satır kuralları .bo-sayfa altında; liste kartı overflow kırpm
   assert.doesNotMatch(SB + CC, /!important/);
 });
 
-test("12 ?v: cms.js f24 / cms.css f16 (2 sayfa), studyo-blog.css f19 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f25 / cms.css f17 (2 sayfa), studyo-blog.css f20 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-3])"/, p);
-    assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f1[0-5]"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f1[0-8]"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f24"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f16"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f19"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-4])"/, p);
+    assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f1[0-6]"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f1[0-9]"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f25"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f20"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
+});
+
+test("13 inceleme: kilitte zaman cümlesi devam vaat etmez, boş liste gizli; Tekrar gönder odağı; sunucu alan hatası alanda; Ayrıntılar; CSS", async () => {
+  /* kilit: zaman satırında yalnız bekleme nedeni ("devam ettirince/ettirirsen … gönderilir" yok) */
+  const c = yukle();
+  hazirla(c, [site({ state: "duraklatildi", last_error: "plan_required" })], [HAZIR, YAZILIYOR], { lim: { kilit: true, sites: 0 } });
+  const K = kokKur(c); K.siraB = new Dugum("h3"); c.siraCiz0();
+  const h = satirlar(K.sira).find((x) => x.getAttribute("data-yazi") === "30");
+  assert.equal(h.sinifli("cms-yakin-zaman")[0].textContent, "Site duraklatıldığı için bekliyor.");
+  assert.doesNotMatch(K.sira.textContent, /devam ettir/);
+  assert.deepEqual([K.sira.hidden, K.siraB.hidden], [false, false]);
+  /* kilit + boş liste: başlık ve kap gizli ("devam ettirince" ipucu yok); kilit kalkınca yine görünür */
+  hazirla(c, [site({ state: "duraklatildi", last_error: "plan_required" })], [], { lim: { kilit: true, sites: 0 } });
+  c.siraCiz0();
+  assert.deepEqual([K.sira.hidden, K.siraB.hidden, K.sira.textContent], [true, true, ""]);
+  hazirla(c, [site({ state: "duraklatildi" })], []);
+  c.siraCiz0();
+  assert.deepEqual([K.sira.hidden, K.siraB.hidden], [false, false]);
+  /* kilitsiz duraklatılmış sitede zaman cümlesi aynen */
+  hazirla(c, [site({ state: "duraklatildi" })], [HAZIR]);
+  c.siraCiz0();
+  assert.match(K.sira.sinifli("cms-yakin-zaman")[0].textContent, /^Site duraklatıldığı için bekliyor\. Devam ettirirsen /);
+
+  /* Tekrar gönder: satır Gönderilenler'den Sıradaki'ye geçer; odak başka yazının "Sitede aç"ına değil, yazının Sıradaki satırına */
+  const r = yukle();
+  hazirla(r, [site()], GIDEN);
+  const R = kokKur(r); R.siraB = new Dugum("h3");
+  r.yanit = (yol) => (yol.endsWith("/retry") ? { _s: 200, ok: true, post: { ...GIDEN[2], state: "hazir", last_error: null, send_now: 1, publish_at: sql(T0) } } : { _s: 200, ok: true });
+  r.siraCiz0(); r.yazilarCiz0();
+  const tb = satirlar(R.yazilar).find((x) => x.getAttribute("data-yazi") === "27").dugme(/^Tekrar gönder$/);
+  tb.focus(); tb.tikla(); await bosalt(); await bosalt();
+  const y27 = satirlar(R.sira).find((x) => x.getAttribute("data-yazi") === "27"), t27 = y27.sinifli("rw-t")[0];
+  assert.equal(r.document.activeElement, t27);
+  assert.equal(t27.getAttribute("tabindex"), "-1");
+  assert.equal(satirlar(R.yazilar).filter((x) => x.getAttribute("data-yazi") === "27").length, 0);
+
+  /* sunucunun alan hatası (bad_input + field) panel açıkken alanın altında, aria-invalid, odak alanda; satır notu yok */
+  const a = yukle();
+  hazirla(a, [site()], [HAZIR]);
+  const A = kokKur(a);
+  a.yanit = (yol) => (yol.endsWith("/reschedule") ? { _s: 400, error: "bad_input", field: "at" } : { _s: 200, ok: true });
+  a.siraCiz0();
+  const li = satirlar(A.sira)[0];
+  menuOge(li, "ertele").tikla(); await bosalt();
+  const pn = li.sinifli("cms-yakin-panel")[0], g = pn.tumu((x) => x.tagName === "INPUT")[0];
+  g.odak = false; pn.dugme(/^Zamanı kaydet$/).tikla(); await bosalt(); await bosalt();
+  assert.deepEqual(a.istekler, ["POST /app/cmsposts/30/reschedule"]);
+  assert.equal(g.getAttribute("aria-invalid"), "true");
+  assert.equal(pn.tumu((x) => x.getAttribute("id") === g.getAttribute("aria-describedby"))[0].textContent, "Seçtiğin zaman geçersiz. Şu andan sonra ve en çok 30 gün içinde bir zaman seç.");
+  assert.equal(g.odak, true);
+  assert.equal(li.childNodes.filter((x) => x._satirNot && x.textContent).length, 0, "satır notu yok");
+  /* panel kapalıyken aynı hata satır notunda */
+  assert.match(govde("yakinHata"), /satirNot\(li,am,'hata'\)/);
+
+  /* O6: sunucunun uzun yardım metni (komut satırı) Ayrıntılar'da; satırda yerel kısa neden */
+  for (const en of [false, true]) {
+    const e = yukle({ en });
+    hazirla(e, [site()], [yazi({ id: 40, state: "basarisiz", title: "Başlık siliniyor", last_error: "header_stripped" }), GIDEN[2]]);
+    e.hataYardim = { header_stripped: { tr: "Sunucunuz Authorization başlığını siliyor. Apache'de: SetEnvIf Authorization", en: "Your server strips the Authorization header. On Apache: SetEnvIf Authorization" } };
+    const E = kokKur(e); e.yazilarCiz0();
+    const s40 = satirlar(E.yazilar).find((x) => x.getAttribute("data-yazi") === "40");
+    assert.equal(s40.sinifli("alan-hata")[0].textContent, en ? "Your server strips the Authorization header. Allow it through in your hosting settings." : "Sunucun Authorization başlığını siliyor. Barındırma ayarlarında bu başlığın geçmesine izin ver.");
+    const dt = s40.sinifli("cms-yazi-ayrinti")[0];
+    assert.deepEqual([dt.tagName, dt.className, dt.childNodes[0].tagName, dt.childNodes[0].textContent], ["DETAILS", "acilir cms-yazi-ayrinti", "SUMMARY", en ? "Details" : "Ayrıntılar"]);
+    assert.match(dt.childNodes[1].textContent, /SetEnvIf/);
+    assert.doesNotMatch(s40.sinifli("alan-hata")[0].textContent, /SetEnvIf/);
+    /* sunucu metni yerelle aynıysa (timeout) Ayrıntılar yok */
+    assert.equal(satirlar(E.yazilar).find((x) => x.getAttribute("data-yazi") === "27").sinifli("cms-yazi-ayrinti").length, 0);
+  }
+
+  /* CSS: Ayrıntılar 13 px; forced-colors'ta "Yazılıyor" noktası görünür */
+  assert.match(SB, /\n\.bo-sayfa \.cms-yazi \.rw-b>\.cms-yazi-ayrinti\{font-size:var\(--ck-fs-13\);/);
+  /* özet görünürde 24 px, dokunma hedefi --kontrol; dar ekranda düğmesiz satırın meta/neden satırları tam genişlik */
+  assert.match(SB, /\n\.bo-sayfa \.cms-yazi-ayrinti>summary\{inline-size:fit-content;margin-block:calc\(\(var\(--ck-s24\) - var\(--kontrol\)\) \/ var\(--k-2\)\)\}/);
+  assert.match(SB, /\n  \.bo-sayfa \.cms-yazi:not\(:has\(>\.rw-a\)\)>\.rw-b\{display:contents\}\n  \.bo-sayfa \.cms-yazi:not\(:has\(>\.rw-a\)\)>\.rw-b>:not\(\.rw-t\)\{grid-column:1\/-1\}/);
+  const fc = SB.slice(SB.lastIndexOf("@media (forced-colors:active){"));
+  assert.match(fc, /\.bo-sayfa \.cms-yazi \.ck-rozet__nokta\{forced-color-adjust:none;background:CanvasText\}/);
 });
