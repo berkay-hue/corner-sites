@@ -218,7 +218,7 @@ test("kaynak: gkux6 bölümünde satır içi stil ve HTML dizesi yok; sayfaya ö
   assert.ok(!/#d-duvar[^{]*\{[^}]*var\(--accent\)/.test(g) && !/#d-hata[^{]*\{[^}]*var\(--accent\)/.test(g));
 });
 
-test("?v: studyo-gorsel.css f20 (TR + EN), studyo-kabuk.js f40 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
+test("?v: studyo-gorsel.css f20 (TR + EN), studyo-kabuk.js f41 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f20">'), ad);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
@@ -226,7 +226,7 @@ test("?v: studyo-gorsel.css f20 (TR + EN), studyo-kabuk.js f40 her stüdyo HTML'
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f40", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f41", p); n++; }
     for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f20", p);
   }
   assert.equal(n, 20);

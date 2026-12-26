@@ -275,7 +275,8 @@ function brifKur(){
   var du=el('button','btn btn-cizgi st-brif-d',T('Düzenle','Edit'));du.type='button';du.id='brif-duzenle';
   du.setAttribute('aria-controls','form');du.setAttribute('aria-expanded','false');
   du.addEventListener('click',function(){if(cek.acik)cekKapat();else formAc($('#cek-baslik'),du)});
-  var yu=el('button','btn btn-ana st-brif-d');yu.type='button';yu.id='brif-yeniden';
+  /* gkux9 (O4): ücretli eylem en parlak düğme değil: çizgili; sonucun birincili önizlemenin altındaki İndir. Bedel çipi ve metni aynı */
+  var yu=el('button','btn btn-cizgi st-brif-d');yu.type='button';yu.id='brif-yeniden';
   yu.appendChild(d.createTextNode(T('Yeniden üret','Regenerate')));yu.appendChild(el('span','st-brif-bedel',T('1 hak','1 credit')));
   yu.setAttribute('aria-label',T('Yeniden üret, 1 hak','Regenerate, 1 credit'));
   yu.addEventListener('click',function(){if(D.mesgul||yu.getAttribute('aria-disabled')==='true')return;uret()});

@@ -330,6 +330,33 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-d{flex:1 1 var(--s-p
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-k{display:flex;flex-direction:column;gap:var(--s1);flex:0 1 var(--s-px190);min-width:0}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-l{font:var(--f-ipucu);font-weight:var(--w-600);color:var(--ink2)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-oran-sec{min-height:var(--dokunma)}
+/* gkux9 (O4): birincil İndir satırın başında. Görsel: bölünmüş düğme — ana parça dolgulu (panel.css [data-ck-birincil]), ▾ çizgili ve bitişik;
+   menü kit .ck-acilir__panel. 390'da İndir kendi satırında, Yayınla / Paylaş ile Medyayı değiştir yan yana; Oran etiketi seçimin solunda */
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g{display:flex;flex:1 1 var(--s-px200);min-width:0;isolation:isolate}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ana{flex:1 1 auto;min-width:0;min-height:var(--dokunma);border-start-end-radius:0;border-end-end-radius:0}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ek{margin-inline-start:var(--s1);padding:var(--s0) var(--s-px5);border:1px solid currentColor;border-radius:var(--ck-r-full);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);font-variant-numeric:tabular-nums}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ok{flex:none;min-width:var(--dokunma);min-height:var(--dokunma);margin-inline-start:-1px;padding-inline:var(--s2);border-start-start-radius:0;border-end-start-radius:0}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ok[hidden]{display:none}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ok .ikon{transition:transform var(--sure-hizli) var(--egri)}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-ok[aria-expanded="true"] .ikon{transform:rotate(180deg)}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g>.btn:focus-visible{position:relative;z-index:var(--ck-z-yapiskan)}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-oge .ikon{flex:none}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-yayin-git{flex:1 1 var(--s-px140);min-height:var(--dokunma)}
+body[data-studyo=gorsel] .kr-degis-ac{flex-basis:var(--s-px140)}
+body[data-studyo=gorsel] .kr-oran-k{flex-direction:row;align-items:center;gap:var(--s2)}
+body[data-studyo=gorsel] .kr-oran-l{flex:none}
+body[data-studyo=gorsel] .kr-oran-sec{flex:1 1 auto;min-width:0}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum>.ipucu{margin:0}
+/* hata kutusu Görsel'in koyu sahnesinde: kutu kitin yüzeyinde (açık temada açık); içindeki "Yeniden dene" de kitin metin ve kenar rengini alır */
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum>.kr-aktar-hata{--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover)}
+@media (max-width:600px){
+  body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g{flex-basis:100%}
+}
+/* ≥861'de önizleme İndir satırına yer bırakır: satır ilk ekranda (1280×800) görünür */
+@media (min-width:861px){
+  body[data-studyo=gorsel] .st-onizle .kr-cerceve{--kr-pay:var(--s-px400)}
+}
 /* ses kartı */
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-ses-kart{display:flex;align-items:flex-start;gap:var(--s2);min-width:0}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-ses-kart[hidden]{display:none}

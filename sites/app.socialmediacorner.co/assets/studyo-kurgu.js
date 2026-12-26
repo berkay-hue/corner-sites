@@ -30,7 +30,7 @@ ctx.KS=KS;ctx.KE=KE;
 ctx.kok=kok;S.kurguKopru=ctx;
 var ridGecerli=KS.ridGecerli,sesCtx=KS.sesCtx,sesDur=KS.sesDur,sesDur2=KS.sesDur2,sesHakBilgi=KS.sesHakBilgi,sesKartKur=KS.sesKartKur,sesOto=KS.sesOto,sesTampon=KS.sesTampon,
 sesVarsayilan=KS.sesVarsayilan,sesYaz=KS.sesYaz,seslerAl=KS.seslerAl;
-var aktarKur=KE.aktarKur,markaKur=KE.markaKur,ornekKur=KE.ornekKur,sil=KE.sil,sure=KE.sure,tasi=KE.tasi,vidSekmeVar=KE.vidSekmeVar,yerelBirak=KE.yerelBirak;
+var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.kaynakKur,markaKur=KE.markaKur,ornekKur=KE.ornekKur,sil=KE.sil,sure=KE.sure,tasi=KE.tasi,vidSekmeVar=KE.vidSekmeVar,yerelBirak=KE.yerelBirak;
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
@@ -373,7 +373,8 @@ function kur(det){
     pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),false));
     pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));
   }else{
-    pn.appendChild(aktarKur());
+    /* gkux9: "Diğer indirmeler" kartı kalktı (indirme eylem satırında); Görsel kaynakları panelin başında kalır (Pexels yoksa gizli) */
+    pn.appendChild(kaynakKur());
     pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),true));
     /* 10.12 sadeleştirme: Slaytlar (asıl düzenleme) Marka'dan önce; Marka isteğe bağlı, kapalı başlar (özet satırı ne girildiğini söyler) */
     pn.appendChild(grup('sahne',T('Slaytlar','Slides'),sahnelerKur(),genis));
@@ -385,6 +386,8 @@ function kur(det){
 
   var yer=kok.querySelector('.st-motor-yer');if(yer)yer.hidden=true;
   kok.insertBefore(kr,kok.firstChild);
+  /* gkux9: İndir ▾ kit açılırı (kurgu sayfa açıldıktan sonra kurulur; yalnız bu grup bağlanır) */
+  if(R.indirG&&window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(R.indirG);
 
   ozetYaz();oynaticiKur();
   R.ro=new ResizeObserver(function(){if(!st)return;if(st.oynat)st.oynat.resize();else slaytCiz();kucuklerZamanla()});
@@ -448,17 +451,24 @@ function sahneKur(){
   bt.addEventListener('click',tamDegis);R.buyutB=bt;kn.appendChild(bt);
   sar.appendChild(kn);
   k.appendChild(eylemKur());
+  /* gkux9: Görsel'de indirme bilgisi, ilerleme ve hata eylem satırının hemen altında (kart yok); Video'da kart şeridin altında */
+  if(!VID)k.appendChild(aktarKur());
 
   var sr=el('ol','kr-serit');sr.setAttribute('aria-label',VID?T('Sahnelere git','Go to scene'):T('Slaytlara git','Go to slide'));R.serit=sr;k.appendChild(sr);
   seritKur();if(!VID)noktaKur();
   if(VID)k.appendChild(aktarKur());
   return k;
 }
-/* oynatıcının hemen altındaki ana eylemler — Medyayı değiştir (birincil), Oran, İndir (video: MP4; görsel: tüm slaytlar) */
+/* oynatıcının hemen altındaki ana eylemler. gkux9 (O4): birincil İndir satırın başında (Görsel: bölünmüş İndir ▾, studyo-kurgu-ek.js indirKur;
+   Video: İndir (MP4), aktarKur ekler), ardından çizgili "Yayınla / Paylaş" (yalnız Görsel) ve "Medyayı değiştir", sonra Oran. */
 var ORAN_AD={'9:16':['Dikey','Vertical'],'1:1':['Kare','Square'],'4:5':['Portre','Portrait'],'16:9':['Yatay','Landscape']};
 function eylemKur(){
   var ey=el('div','kr-eylem');ey.setAttribute('role','group');ey.setAttribute('aria-label',VID?T('Video eylemleri','Video actions'):T('Karusel eylemleri','Carousel actions'));R.eylem=ey;
-  var db=dugme('btn-ana kr-degis-ac','resim',T('Medyayı değiştir','Swap media'));db.setAttribute('aria-haspopup','dialog');db.setAttribute('aria-controls','kr-degis');
+  if(!VID){
+    ey.appendChild(indirKur());
+    var yb=dugme('btn-cizgi kr-yayin-git','yukle',T('Yayınla / Paylaş','Publish / Share'));yb.addEventListener('click',yayinaGit);R.yayinB=yb;ey.appendChild(yb);
+  }
+  var db=dugme('btn-cizgi kr-degis-ac','resim',T('Medyayı değiştir','Swap media'));db.setAttribute('aria-haspopup','dialog');db.setAttribute('aria-controls','kr-degis');
   db.addEventListener('click',function(){degisAc(VID?(st.oynat?sahneNo(st.oynat.time):0):st.slayt,db)});R.degisB=db;ey.appendChild(db);
   var ok=el('div','kr-oran-k'),id='kr-'+MOD+'-oran-sec';
   var ol=el('label','kr-oran-l',T('Oran','Ratio'));ol.htmlFor=id;ok.appendChild(ol);
@@ -467,6 +477,14 @@ function eylemKur(){
   se.value=st.t.aspect;se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(T('Oran: ','Aspect ratio: ')+se.value)}});
   R.oranSel=se;ok.appendChild(se);ey.appendChild(ok);
   return ey;
+}
+/* gkux9: "Yayınla / Paylaş" kartı açmaz, ona götürür: kart görünür alana kayar (kartın scroll-margin'i; azaltılmış harekette anında), odak kart
+   başlığına (tabIndex=-1) geçer. Kart henüz kurulmadıysa (yayın modülü gelmedi) tek satır durum. */
+function yayinaGit(){
+  var k=R.kr&&R.kr.querySelector('.kr-yayin'),h=k&&k.querySelector('.kr-yy-baslik');
+  if(!k||k.hidden||!h){S.durum(T('Yayınla kartı henüz hazır değil; birazdan tekrar dene.','The Publish card isn’t ready yet; try again in a moment.'));return}
+  try{h.focus({preventScroll:true})}catch(e){h.focus()}
+  if(k.scrollIntoView)k.scrollIntoView({block:'start',behavior:AZ?'auto':'smooth'});
 }
 function oranYaz(){
   var a=M.aspects[st.t.aspect];R.cerceve.style.setProperty('--kr-oran',String(a[0]/a[1]));R.cerceve.setAttribute('data-aspect',st.t.aspect);
@@ -669,7 +687,7 @@ function ozetYaz(){
   R.oz_aciklama.textContent=st.aciklama?(EN?st.aciklama.length+' chars':st.aciklama.length+' karakter'):T('boş','empty');
   var a=M.aspects[st.t.aspect];
   R.meta.textContent=birim(st.sahneler.length)+(VID?' · '+sn(st.toplam):'')+' · '+st.t.aspect+' · '+a[0]+'×'+a[1];
-  if(R.hepsiB){var sp=R.hepsiB.querySelector('span');if(sp)sp.textContent=T('Tüm slaytları indir ('+st.sahneler.length+')','Download all slides ('+st.sahneler.length+')')}
+  if(!VID)indirYaz(st.sahneler.length);
   kaynakYaz();
   if(R.aktarBilgi)R.aktarBilgi.textContent=VID?T(a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · kayıt videonun süresi kadar sürer',a[0]+'×'+a[1]+' · '+sn(st.toplam)+' · recording takes as long as the video'):T(a[0]+'×'+a[1]+' PNG · dosyalar sırayla iner',a[0]+'×'+a[1]+' PNG · files download one by one');
 }
