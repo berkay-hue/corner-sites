@@ -263,15 +263,19 @@ test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 28'ini gönder
 });
 
 // ---- 4. Senkron: cron17'de saatlik turda yeniden çalıştı (turda 1 hesap); cron17c'de */5 dalının senkron turuna taşındı ----
-test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira); */5 dalında yalnız UTC dakika 40 ve 50 turlarında, turda en çok SYNC_TUR (1) hesap", async () => {
+test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira); */5 dalında yalnız senkron dakikalarında (synctik: 10, 20, 30, 40, 50), tikte en çok SYNC_TUR (1) hesabın SYNC_PARCA (1) parçası", async () => {
   const { SYNC_D1 } = await import("./oauth.js");
   assert.equal(C.SYNC_TUR, 1);
-  assert.deepEqual(C.SENKRON_DKLAR, [40, 50]);
-  // senkron turu saatte iki */5 tiki (inceleme 5: biri atlanırsa öbürü); saatlik tur (17) ve geçici temizlik turları (5, 15, …, 55) ile çakışmaz
+  assert.equal(C.SYNC_PARCA, 1);
+  assert.deepEqual(C.SENKRON_DKLAR, [10, 20, 30, 40, 50]);
+  // synctik: senkron tiki saatte beş */5 tiki (tur birkaç parça); saatlik tur (17), geçici temizlik turları (5, 15, …, 55) ve blog
+  // tikinin temizlik adımı (cmsPurge, dakika 0–4) ile çakışmaz
   const { geciciTuru } = await import("./aivideo-pro-gecici.js");
   const dk = Array.from({ length: 12 }, (_, i) => i * 5).filter(m => C.senkronTuru(Date.UTC(2026, 11, 28, 3, m)));
-  assert.deepEqual(dk, [40, 50]);
+  assert.deepEqual(dk, [10, 20, 30, 40, 50]);
   for (const m of dk) assert.equal(geciciTuru(Date.UTC(2026, 11, 28, 3, m)), false, `dakika ${m} geçici temizlik turu değil`);
+  assert.ok(dk.every(m => m >= 5), "blog temizliği (dakika 0–4) ile aynı çağrıda değil");
+  assert.match(read("./cms.js"), /if \(new Date\(now\(\)\)\.getUTCMinutes\(\) < 5\) await step\("purge"/);
   assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 44, 59)), true);
   assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 45)), false);
   assert.equal(C.senkronTuru(Date.UTC(2026, 11, 28, 3, 54, 59)), true);
@@ -301,8 +305,8 @@ test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira);
     assert.ok(c.ifade <= 1 + SYNC_D1, `${c.ifade} D1 ifadesi`);
     // gözlem satırı: kira denendi (sağlayıcı 500 → başarısız), gerçek alt istek sayısı ve sağlayıcı kodu
     assert.deepEqual(log.filter(x => x.startsWith("senkron ")).length, 1, log.join("\n"));
-    assert.match(log.find(x => x.startsWith("senkron ")), /^senkron sn:\d+ms\/0i\/\d+d\/x s0f1c0b0e1$/, "token yok → sağlayıcıya gidilmeden başarısız; ikinci hesap ertelendi");
-    for (const m of [0, 5, 15, 35, 45, 55]) {
+    assert.match(log.find(x => x.startsWith("senkron ")), /^senkron sn:\d+ms\/0i\/\d+d\/tt o>x s0f1c0b0e1$/, "token yok → sağlayıcıya gidilmeden başarısız (gönderisiz: ölçüm parçası); ikinci hesap ertelendi");
+    for (const m of [0, 5, 15, 25, 35, 45, 55]) {
       const c2 = { cagri: 0, ifade: 0, sql: [] };
       await kos5({ ...SENKRON_ENV, DB: d1(kur(), c2) }, m);
       assert.ok(!senkronVar(c2), `dakika ${m}: senkron yok`);
@@ -315,7 +319,7 @@ test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira);
   const src = read("./index.js");
   const yayin = src.slice(src.indexOf("if (event?.cron === PUBLISH_CRON)"), src.indexOf("return;\n    }"));
   assert.match(yayin, /if \(senkronTuru\(event\.scheduledTime\) && used\.sub === 0 && cmsBosta\(co, cf\.n\) && metricsEnabled\(env\)\) \{/);
-  assert.match(yayin, /await syncDue\(env, fx\.f, \{ budget: Math\.min\(40, cb\.sub\), d1: cb\.d1, max: SYNC_TUR \}\)/);
+  assert.match(yayin, /await syncDue\(env, fx\.f, \{ budget: Math\.min\(40, cb\.sub\), d1: cb\.d1, max: SYNC_TUR, parca: SYNC_PARCA \}\)/);
   assert.ok(yayin.indexOf("await syncDue(") > yayin.indexOf("cmsTick(env"), "inceleme 2: blog tikinden sonra (blog önce, senkron kalan payla)");
   assert.ok(!src.slice(src.indexOf("    const saat = cronSaat(event?.scheduledTime);")).includes("syncDue("), "saatlik dalda senkron yok");
   assert.ok(!/\bradarPay\b/.test(src) && !/import \{[^}]*\bRD_ALT\b/.test(src), "radar payı kalktı (senkron ayrı turda)");
@@ -518,7 +522,8 @@ const radarVadeli = db => {
 };
 const hesap = (db, id, p, sonraki = null) =>
   db.prepare("INSERT INTO social_accounts (id, user_id, platform, external_id, status, next_sync_at) VALUES (?, 1, ?, 'e', 'connected', ?)").run(id, p, sonraki);
-const KIRA = "UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')";
+// synctik: senkron kirası parça imleçli (oauth.js KIRA: strftime + milisaniye hanesinde parça numarası)
+const KIRA = "UPDATE social_accounts SET next_sync_at = strftime('%Y-%m-%d %H:%M:%S', 'now', ?, '-1 seconds') || printf('.%03d', ?)";
 // radarTick seçimi (yoklamanın radar EXISTS'i de "FROM radar_durum d JOIN radar_firma f" içerir; ayırt edici baş kullanılır)
 const RADAR_SECIM = "SELECT f.id, f.user_id, f.site, f.web, f.feed, f.li, f.takip_id";
 const kosFetch = async (env, saat) => {
@@ -581,46 +586,35 @@ test("cron17c senkron: YouTube (COST 35) */5 senkron turunda radar vadeli olsa d
   assert.deepEqual(log, []);
 });
 
-test("cron17b syncDue adaylar: önceden alınan liste boşsa D1'e hiç gitmez; doluysa vade sorgusu yapılmaz ve d1'den düşülmez; olağan erteleme kayıtsız, 6 saatten eski erteleme kayıtlı", async () => {
+// synctik: cron17b'nin adaylar yolu (önceden alınmış vade listesi) cron17c'den beri kullanılmıyordu (cron17c inceleme 8); kaldırıldı.
+// Erteleme kaydı aynı kuralla vade sorgusunun satırlarından
+test("synctik syncDue erteleme: olağan erteleme kayıtsız, 6 saatten eski erteleme kayıtlı (vade ya da NULL'da bağlanma anı); adaylar seçeneği yok", async () => {
   const { syncDue, SYNC_D1, SYNC_GECIKME_MS } = await import("./oauth.js");
-  const yasak = { prepare: () => { throw new Error("D1'e gidilmemeli"); }, batch: () => { throw new Error("D1'e gidilmemeli"); } };
-  const env = { ...SENKRON_ENV, DB: yasak };
-  assert.deepEqual(await syncDue(env, fetch, { adaylar: [] }), { synced: 0, failed: 0, changed: 0, busy: 0, deferred: 0, sub: 0, d1: 0 });
+  assert.ok(!/\badaylar\b/.test(read("./oauth.js").replace(/\/\/.*$/gm, "")), "adaylar yolu kalktı");
   const log = console.log, satir = [];
   console.log = (...a) => satir.push(a.join(" "));
+  const now = Date.now();
+  const iso = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
   try {
-    const now = Date.UTC(2026, 11, 26, 12, 0);
-    const iso = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
-    // bütçe YouTube'a yetmez (COST 35 > 20) → ertelenir; D1 yok
-    for (const [vade, kayit] of [[now - SYNC_GECIKME_MS - 6e4, true], [now - 36e5, false], [null, false]]) {
+    // bütçe YouTube ölçüm parçasına yetmez (29 > 20) → ertelenir; tek D1 (vade sorgusu)
+    for (const [vade, kayit] of [[now - SYNC_GECIKME_MS - 6e4, true], [now - 36e5, false]]) {
+      const db = tamDb(); hesap(db, 3, "youtube", iso(vade));
+      const c = { cagri: 0, ifade: 0, sql: [] };
       satir.length = 0;
-      const r = await syncDue(env, fetch, { budget: 20, d1: SYNC_D1, max: 1, adaylar: [{ id: 3, user_id: 1, platform: "youtube", next_sync_at: vade && iso(vade) }], now });
-      assert.deepEqual([r.deferred, r.d1], [1, 0]);
-      assert.deepEqual(satir, kayit ? ["sync deferred 1 gecikmis 1"] : [], String(vade));
+      const r = await syncDue({ ...SENKRON_ENV, DB: d1(db, c) }, fetch, { budget: 20, d1: 1 + SYNC_D1, max: 1, parca: 1, now });
+      assert.deepEqual([r.deferred, r.d1, c.cagri], [1, 1, 1]);
+      assert.deepEqual(satir, kayit ? ["sync deferred 1 gecikmis 1"] : [], iso(vade));
     }
     // inceleme 3: next_sync_at NULL (yeni/yeniden bağlanmış) → vade = bağlanma anı (sorgunun vade sütunu); 6 saatten eskiyse kayıt
     for (const [bag, kayit] of [[now - SYNC_GECIKME_MS - 6e4, true], [now - 36e5, false]]) {
+      const db = tamDb(); hesap(db, 3, "youtube");
+      db.prepare("UPDATE social_accounts SET connected_at = ?").run(iso(bag));
       satir.length = 0;
-      const r = await syncDue(env, fetch, { budget: 20, d1: SYNC_D1, max: 1, adaylar: [{ id: 3, user_id: 1, platform: "youtube", next_sync_at: null, vade: iso(bag) }], now });
+      const r = await syncDue({ ...SENKRON_ENV, DB: d1(db) }, fetch, { budget: 20, d1: 1 + SYNC_D1, max: 1, parca: 1, now });
       assert.equal(r.deferred, 1);
       assert.deepEqual(satir, kayit ? ["sync deferred 1 gecikmis 1"] : [], "NULL vade, bağlanma " + iso(bag));
     }
   } finally { console.log = log; }
-  // adaylarla d1 payı SYNC_D1 yeter (vade sorgusu batch'te sayıldı); eski yolda 1 + SYNC_D1 gerekir
-  const db = tamDb(); hesap(db, 1, "tiktok");
-  const c = { cagri: 0, ifade: 0, sql: [] };
-  const f = globalThis.fetch; globalThis.fetch = async () => new Response("{}", { status: 500 });
-  console.log = () => {};
-  try {
-    const adaylar = db.prepare("SELECT id, user_id, platform, next_sync_at FROM social_accounts").all().map(r => ({ ...r }));
-    const r = await syncDue({ ...SENKRON_ENV, DB: d1(db, c) }, globalThis.fetch, { budget: 40, d1: SYNC_D1, max: 1, adaylar });
-    assert.ok(!c.sql.some(s => s.startsWith("SELECT id, user_id, platform")), "vade sorgusu yok");
-    assert.equal(c.sql.filter(s => s.startsWith(KIRA)).length, 1);
-    assert.ok(r.d1 <= SYNC_D1);
-    const c2 = { cagri: 0, ifade: 0, sql: [] };
-    assert.equal((await syncDue({ ...SENKRON_ENV, DB: d1(tamDb(), c2) }, globalThis.fetch, { budget: 40, d1: SYNC_D1, max: 1 })).d1, 0, "eski yol: 1 + SYNC_D1 gerekir");
-    assert.equal(c2.cagri, 0);
-  } finally { globalThis.fetch = f; console.log = log; }
 });
 
 test("cron17b batch düşer ve yoklama da okunamazsa (abonelik tablosu yok) adımlar eskisi gibi koşar (temkinli yol)", async () => {
@@ -711,7 +705,10 @@ test("cron17b inceleme 1: yoklamanın radar biti ⇔ radarTick seçimi boş değ
 const HATA_ONEK = /"olay"\s*:\s*"hata"|iade|cleanup|retention|publish|^cms|avpro gecici|odeme cron|radar|hata|error|fail|exception/i;
 const izleyiciHata = satir => ["error", "warn"].some(x => `log ${satir}`.startsWith(x)) || HATA_ONEK.test(`log ${satir}`);
 const SATIR_BICIM = /^saatlik f[012] tb=(ok|tek) y=o[01?]r[01?]( (tm|ep|vr|gc|od|rk|pr):\d+ms\/\d+i\/\d+d)+ t=\d+ms\/\d+i\/\d+d$/;
-const SENKRON_BICIM = /^senkron sn:\d+ms\/\d+i\/\d+d\/(ig|tt|yt|li|x) s\d+f\d+c\d+b\d+e\d+$/;
+// synctik: sağlayıcıdan sonra denenen parçalar "<parça>><sonraki|ok|x>" (virgüllü; l<k> liste dilimi, o ölçüm, o1/o2/k Instagram ölçümü,
+// v1/v2 YouTube video raporları, s/s2 LinkedIn şirket sayfaları, li LinkedIn elle eklenenler)
+const PARCA_IZ = "(l\\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li)>(l\\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li|ok|x)";
+const SENKRON_BICIM = new RegExp(`^senkron sn:\\d+ms/\\d+i/\\d+d/(ig|tt|yt|li|x)( ${PARCA_IZ}(,${PARCA_IZ})*)? s\\d+f\\d+c\\d+b\\d+e\\d+$`);
 
 test("cron17c saatlikIz: koşan adımlar sırasıyla, toplam alt istek/D1 adımların toplamı; boş tur (yalnız tm + boş gc, batch tuttu, < 1 sn) satırsız", () => {
   let t = 1000;
@@ -752,6 +749,17 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
     "saatlik f0 tb=tek y=o?r? tm:80ms/0i/40d gc:20ms/1i/0d od:30ms/0i/2d rk:10ms/0i/1d t=140ms/1i/43d",
     C.senkronSatir({ synced: 1, failed: 0, changed: 0, busy: 0, deferred: 2, d1: 9 }, 4612, { n: 22, pl: "ig" }),
     C.senkronSatir({ synced: 0, failed: 1, changed: 0, busy: 0, deferred: 0, d1: 3 }, 583, { n: 1, pl: "yt" }),
+    // synctik: parça bilgisi (syncDue'nun pl ve iz'i); ara parça kaydı s'ye sayılır
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 1, d1: 6, pl: "ig", iz: ["l2>l3"] }, 812, { n: 3, pl: "ig" }),
+    C.senkronSatir({ synced: 1, ara: 0, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 7, pl: "yt", iz: ["o>ok"] }, 2310, { n: 14, pl: "yt" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 1, busy: 0, deferred: 0, d1: 12, pl: "li", iz: ["o>li", "li>x"] }, 901, { n: 20, pl: "li" }),
+    C.senkronSatir({ synced: 0, ara: 0, failed: 1, changed: 0, busy: 0, deferred: 0, d1: 3, pl: "tt", iz: ["l1>x"] }, 40, { n: 1, pl: "tt" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 9, pl: "ig", iz: ["o2>k"] }, 640, { n: 8, pl: "ig" }),
+    C.senkronSatir({ synced: 1, ara: 0, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 6, pl: "ig", iz: ["k>ok"] }, 520, { n: 9, pl: "ig" }),
+    // synctik inceleme 2/3: YouTube o → v1 → v2, LinkedIn o → s → li; süresi dolmuş kira (x, sağlayıcı isteği yok) + sıradaki hesap
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 7, pl: "yt", iz: ["v1>v2"] }, 700, { n: 10, pl: "yt" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 0, changed: 0, busy: 0, deferred: 0, d1: 9, pl: "li", iz: ["s2>li"] }, 900, { n: 11, pl: "li" }),
+    C.senkronSatir({ synced: 0, ara: 1, failed: 1, changed: 0, busy: 0, deferred: 0, d1: 8, pl: "ig", iz: ["o2>x", "l1>l2"] }, 300, { n: 3, pl: "ig" }),
   ];
   for (const s of ornek) {
     assert.ok(SATIR_BICIM.test(s) || SENKRON_BICIM.test(s), s);
@@ -760,6 +768,15 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
     assert.ok(!/@|https?:|token|[A-ZÇĞİÖŞÜ][a-zçğıöşü]+ [A-ZÇĞİÖŞÜ]/.test(s), "adres/e-posta/ad yok");
   }
   assert.equal(ornek[2], "senkron sn:4612ms/22i/9d/ig s1f0c0b0e2");
+  assert.deepEqual(ornek.slice(4), ["senkron sn:812ms/3i/6d/ig l2>l3 s1f0c0b0e1", "senkron sn:2310ms/14i/7d/yt o>ok s1f0c0b0e0",
+    "senkron sn:901ms/20i/12d/li o>li,li>x s1f0c1b0e0", "senkron sn:40ms/1i/3d/tt l1>x s0f1c0b0e0",
+    "senkron sn:640ms/8i/9d/ig o2>k s1f0c0b0e0", "senkron sn:520ms/9i/6d/ig k>ok s1f0c0b0e0",
+    "senkron sn:700ms/10i/7d/yt v1>v2 s1f0c0b0e0", "senkron sn:900ms/11i/9d/li s2>li s1f0c0b0e0", "senkron sn:300ms/3i/8d/ig o2>x,l1>l2 s1f1c0b0e0"]);
+  // parça izi yalnız [a-z0-9>] ve kısa: syncDue dışından gelen beklenmedik değer satıra metin taşıyamaz; pl syncDue'nunki önce
+  assert.equal(C.senkronSatir({ synced: 1, pl: "ig", iz: ["Ayşe Hata <x@y>", "o>ok"] }, 1, { n: 1, pl: "yt" }), "senkron sn:1ms/1i/0d/ig ?,o>ok s1f0c0b0e0");
+  assert.equal(C.senkronSatir({ synced: 1, pl: "hata", iz: ["l1>hata"] }, 1, { n: 1, pl: "yt" }), "senkron sn:1ms/1i/0d/yt ? s1f0c0b0e0");
+  // yalnız ara parça kaydı da satır yazar (kira denendi)
+  assert.equal(C.senkronSatir({ ara: 1, iz: ["l1>o"], pl: "tt" }, 9, { n: 3 }), "senkron sn:9ms/3i/0d/tt l1>o s1f0c0b0e0");
   // senkron satırı yalnız kira denendiyse; boş liste ya da yalnız erteleme → null
   assert.equal(C.senkronSatir({ synced: 0, failed: 0, changed: 0, busy: 0, deferred: 3, d1: 0 }, 50, { n: 0, pl: "" }), null);
   assert.equal(C.senkronSatir(undefined, 0, undefined), null);

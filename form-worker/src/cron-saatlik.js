@@ -17,6 +17,7 @@
 // canlı/yerel ≈ 1,7). Düzeltme: hesap senkronu saatlik turdan */5 dalına taşındı (index.js; saatte iki tik, UTC dakika SENKRON_DKLAR,
 // yayın kuyruğu ve blog tiki o tur dış iş yapmadıysa); saatlik tur temizlik/e-posta/ödeme/radar ile sınırlı ve senkronun CPU'su onlarla
 // aynı çağrıya binmez. Senkron turunun kendisi tek çağrıda yerelde ≈ 12 ms (canlıda ≈ 20 ms) kalır: bölmek ara durum ister (ayrı iş).
+// synctik: senkron tiki artık bir hesabın bir parçası (oauth.js fetchParca; imleç next_sync_at'te); tik sayısı saatte 2'den 5'e çıktı.
 // Gözlem: kayda değer bir şey olan saatlik turda tek satır (saatlikIz), senkron denenen */5 turunda tek satır (senkronSatir).
 //
 // Plan (UTC saat; scheduledTime'dan):
@@ -42,13 +43,15 @@ import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { liListe } from "./radar.js";
 
 export const SAATLIK_DONUS = 3;
-// Senkron (oauth.js syncDue) turda en çok bu kadar hesap: bir hesabın senkronu 7–35 dış istek + yanıt JSON'u (CPU); 25.12 öncesi
-// D1 payı da fiilen tek hesaba yetiyordu. cron17c: senkron turu */5 dalında saatte iki tik (UTC dakika 40–44 ve 50–54); saatlik turla
-// (dakika 17) ve geçici temizlik turlarıyla (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz. İki tik (inceleme 5): biri
-// yayın/blog işi yüzünden atlanırsa öbürü koşar; ikisi de koşarsa saatte 2 hesap (her hesap günde bir kez vadeli olduğu için senkronlu,
-// yani ağır çağrı sayısı hesap sayısı kadar kalır; vadeli hesap yoksa tik yalnız 1 vade sorgusu)
+// Senkron (oauth.js syncDue) tikte en çok bu kadar hesap ve hesabın en çok bu kadar parçası (synctik: SYNC_PARCA 1; bir parça = liste
+// dilimi ya da ölçüm, oauth.js fetchParca). cron17c: senkron tiki */5 dalında, saatlik turla (dakika 17) ve geçici temizlik turlarıyla
+// (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz. synctik: bir hesabın turu birkaç parça (Instagram ≤ 50 gönderide
+// 3 + ölçüm, TikTok 1 sayfa + ölçüm, …) olduğu için saatte 5 tik: UTC dakika 10, 20, 30, 40, 50 (dakika 0 değil: blog tikinin temizlik adımı (cmsPurge)
+// dakika 0–4'te, cms.js). Günde 120 tik; tik yayın/blog işi yüzünden atlanırsa parça sonraki tike kalır. Vadeli hesap yoksa tik yalnız
+// 1 vade sorgusu.
 export const SYNC_TUR = 1;
-export const SENKRON_DKLAR = Object.freeze([40, 50]);
+export const SYNC_PARCA = 1;
+export const SENKRON_DKLAR = Object.freeze([10, 20, 30, 40, 50]);
 export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCMinutes() / 5));
 // cmsTick (cms.js) bu tur dışarı iş yaptı mı: istek = cmsTick'e verilen sayanFetch'in saydığı gerçek alt istek (gönderim sağlayıcıları ve
 // üretim/stok görseli bu fetch'ten geçer; yeniden denenecek gönderim hatası sayaç artırmaz, bu yüzden sayaç tek başına yetmez), e-posta
@@ -218,7 +221,9 @@ export function saatlikIz(saat, simdi = () => Date.now()) {
 }
 
 // Senkron turunun (*/5 dalı, senkronTuru) dış isteklerini sayan fetch sarmalayıcısı: n = gerçek alt istek sayısı (syncDue'nun döndürdüğü
-// sub en kötü tahmindir, COST), pl = ilk isteğin sağlayıcı kodu (yalnız ana makine adından; adres, token, sorgu kaydedilmez)
+// sub en kötü tahmindir, PARCA_COST), pl = ilk isteğin sağlayıcı kodu (yalnız ana makine adından; adres, token, sorgu kaydedilmez).
+// synctik: pl istek anında değil okununca çözülür (adres ayrıştırması ve düzenli ifadeler soğuk yalıtımda CPU; senkron satırı syncDue'nun
+// platform kodunu kullanır, pl'ye düşmez)
 const PL_KOD = [[/(^|\.)instagram\.com$|(^|\.)facebook\.com$/, "ig"], [/(^|\.)tiktokapis\.com$|(^|\.)tiktok\.com$/, "tt"],
   [/(^|\.)googleapis\.com$|(^|\.)google\.com$|(^|\.)youtube\.com$/, "yt"], [/(^|\.)linkedin\.com$/, "li"]];
 export const saglayiciKod = u => {
@@ -227,15 +232,26 @@ export const saglayiciKod = u => {
   return (PL_KOD.find(([re]) => re.test(h)) || [null, "x"])[1];
 };
 export function sayanFetch(f = globalThis.fetch) {
-  const s = { n: 0, pl: "" };
-  s.f = (u, init) => { s.n++; if (!s.pl) s.pl = saglayiciKod(u); return f(u, init); };
+  let ilk;
+  const s = { n: 0, get pl() { return ilk === undefined ? "" : saglayiciKod(ilk); } };
+  s.f = (u, init) => { s.n++; if (ilk === undefined) ilk = u; return f(u, init); };
   return s;
 }
-// Senkron turunun tek satırı: yalnız bir hesaba kira denendiyse (kaydedildi, başarısız, değişti ya da meşgul); vade listesi boşsa ya da
+// Senkron turunun tek satırı: yalnız bir parçaya kira denendiyse (kaydedildi, başarısız, değişti ya da meşgul); vade listesi boşsa ya da
 // yalnız erteleme olduysa null (o turda CPU'yu ilk console.log'a harcamamak için; olağan erteleme eskisi gibi kayıtsız). Biçim:
-//   senkron sn:<duvar>ms/<gerçek alt istek>i/<D1 ifadesi>d/<sağlayıcı> s<kaydedilen>f<başarısız>c<değişti>b<meşgul>e<ertelenen>
+//   senkron sn:<duvar>ms/<gerçek alt istek>i/<D1 ifadesi>d/<sağlayıcı> <parça>><sonraki> s<kaydedilen>f<başarısız>c<değişti>b<meşgul>e<ertelenen>
+//   synctik: sağlayıcı syncDue'nun platform kodu (ig|tt|yt|li; yoksa ilk isteğin ana makinesinden, yoksa x); parça l<k> liste dilimi, o ölçüm
+//   (gönderiler açıkken Instagram'da o1, o2 ve k kitle; YouTube'da o kanal, v1/v2 video raporları; LinkedIn'de o toplamlar, s/s2 şirket
+//   sayfaları), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur bitti (~1 gün sonra, turun başından), x başarısız/
+//   çakıştı/meşgul/süresi dolmuş kira
+//   (tur baştan, ~1 ya da ~6 saat sonra); s kaydedilen parça (ara + son). Örnek: senkron sn:612ms/3i/6d/ig l1>l2 s1f0c0b0e0
+const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li)>(l\d{1,2}|o|o1|o2|k|v1|v2|s|s2|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
 export function senkronSatir(s, ms, fx) {
-  const k = ["synced", "failed", "changed", "busy", "deferred"].map(a => tamSayi(s?.[a]));
-  if (!(k[0] + k[1] + k[2] + k[3])) return null;
-  return `senkron sn:${tamSayi(ms)}ms/${tamSayi(fx?.n)}i/${tamSayi(s?.d1)}d/${fx?.pl || "x"} s${k[0]}f${k[1]}c${k[2]}b${k[3]}e${k[4]}`;
+  const k = ["failed", "changed", "busy", "deferred"].map(a => tamSayi(s?.[a]));
+  const kayit = tamSayi(s?.synced) + tamSayi(s?.ara);
+  if (!(kayit + k[0] + k[1] + k[2])) return null;
+  // İz ve kod yalnız bilinen biçimde (syncDue dışından beklenmedik değer satıra metin taşıyamaz; bilinmeyen parça "?")
+  const iz = Array.isArray(s?.iz) && s.iz.length ? ` ${s.iz.slice(0, 8).map(x => (PARCA_IZ.test(x) ? x : "?")).join(",")}` : "";
+  const pl = PL_KODLAR.includes(s?.pl) ? s.pl : fx?.pl || "x";
+  return `senkron sn:${tamSayi(ms)}ms/${tamSayi(fx?.n)}i/${tamSayi(s?.d1)}d/${pl}${iz} s${kayit}f${k[0]}c${k[1]}b${k[2]}e${k[3]}`;
 }
