@@ -175,13 +175,13 @@
   Ayrıntılar'da tek sayım, Projeler'den açılan kartta "‹ Projeler", son hâl notu), VJ p7→p8 (rozet "İzlenebilir · kalite turu 2/3 bekliyor"),
   VC p55→p56 (durma satırı, kesik halka).
   vpux39 (p82→p84): VA p69→p71 (sunucunun yeni kalite kodları denetim taslağında insan diliyle; yalnız metne takılan planda "Forma dön").
-  vpux40 (p84→p85; Berkay 26.12 "sağ taraf bomboş"): VC p56→p57 (geniş ekranda gövde ana alanı doldurur: form iki sütun, sonuç üç bölge,
+  vpux40 (p84→p86; Berkay 26.12 "sağ taraf bomboş"; inceleme sonrası bir kez daha artırıldı): VC p56→p58 (geniş ekranda gövde ana alanı doldurur: form iki sütun, sonuç üç bölge,
   bekleme ekranında geniş plan kartı). Sekme paneli odak halkası: panel (tabindex=0) yalnız Tab / Shift+Tab ile gelinince APG halkasını
   gösterir; panelin boş yerine tıklanınca ya da programla odak verilince data-odak-sessiz (aivideo.css) — ardından ok/boşluk tuşuyla
   kaydırınca Chrome'un açtığı büyük mavi çerçeve çıkmaz. */
 (function (w, d) {
   'use strict';
-  var V = 'p42', VC = 'p57', VA = 'p71', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p42', VC = 'p58', VA = 'p71', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -456,7 +456,9 @@
       if (ad === SEKME && hak === false) { sec('ai-video', false); return; }
       if (ad !== simdi) sec(ad, 'it');
     });
-    d.addEventListener('keydown', function (e) { tabSon = !!e && e.key === 'Tab'; }, true);   // vpux40: odak panele Tab'la mı geldi
+    /* vpux40: odak panele Tab'la mı geldi. İnceleme 6: değiştirici tuş (Cmd+Tab ile uygulama değiştirip dönme, Shift basılı tutma) bayrağı
+       düşürmez: Tab'la gelen klavye kullanıcısı dönüşte halkayı kaybetmez */
+    d.addEventListener('keydown', function (e) { var k = e && e.key; if (!/^(Meta|Control|Alt|Shift|AltGraph|CapsLock|OS)$/.test(String(k))) tabSon = k === 'Tab'; }, true);
     d.addEventListener('pointerdown', function () { tabSon = false; }, true);
     d.addEventListener('mousedown', function () { tabSon = false; }, true);
     d.addEventListener('focusin', odakGeldi);

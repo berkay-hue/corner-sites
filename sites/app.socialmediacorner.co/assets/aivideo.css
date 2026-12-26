@@ -705,6 +705,17 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 #avp-panel>.avp-durum-kutu{width:100%;max-width:var(--olcu)}
 /* inceleme: Pro stili yüklenmeden (vp_hak, hak beklemesinde vp_zaman) başlık ile metin bitişmesin; aivideo-pro.css .avp-durum-ic ile aynı */
 #avp-panel>.avp-durum-kutu>.avp-durum-ic{display:flex;flex-direction:column;align-items:center;gap:var(--ck-s8)}
+/* vpux40 inceleme 3: ≥861'de form iki sütun ve tam genişlik (aivideo-pro.css vpux40); bekleme iskeleti de aynı genişlikte ve ≥48rem panelde iki
+   sütun (solda etiket + istem alanı, sağda satırlar + Başlat): yüklenince düzen genişlikte zıplamaz. Kapı hata kutusu gövdedeki hata kutusuyla
+   aynı hizada (ikisi de tam genişlik, ck-durum içeriği ortalı, metin kitte en çok 48ch). Pro stili yüklenmeden çalışsın diye kapsayıcı burada da
+   tanımlı (aivideo-pro.css'teki ile aynı ad); ≤860 değişmez */
+@media (min-width:861px){
+#avp-panel{container:avp-panel/inline-size}
+.avp-yukle,#avp-panel>.avp-durum-kutu{max-width:none}
+@container avp-panel (min-width:48rem){
+.avp-yukle>.av-bas-sol{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;column-gap:var(--g3)}
+.avp-yukle>.av-bas-sol>:nth-child(-n+2){grid-column:1}
+.avp-yukle>.av-bas-sol>:nth-child(n+3){grid-column:2}}}
 /* ---------- UX bölüm 8 (B01, B09; O4, O6, O7) ----------
    B01-2: yapışkan çubukta Oynat + birincil sağa yaslı (kayıt durumu solda kalan yeri alır); ≤640'ta tek satır: durum solda
    (kesilmez, gerekirse iki satıra sarar), Oynat yalnız ikon (ad span'da kalır, görsel gizli), birincil en sağda.

@@ -564,8 +564,8 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-ara[data-durum="durdu"] .avp-ara-satir::before{border-style:dashed}
 @media (prefers-reduced-motion:reduce){.avp-ara[data-durum="surer"] .avp-ara-satir::before{animation:none}}
 @media (forced-colors:active){.avp-ara[data-durum="surer"] .avp-ara-satir::before{border-color:Highlight}.avp-ara[data-durum="bitti"] .avp-ara-satir::before{background:CanvasText;border-color:CanvasText}}
-/* ---------- vpux40 (p57; Berkay 26.12 "sağ taraf bomboş"): geniş ekranda gövde ana alanı doldurur ---------- */
-/* ≥861 gövde ve sonuç kartı --olcu'ya (70ch) sıkışmaz: ana alanın tamamı (üst sınır kabuğun --st-icerik-max'ı, 1280 px; içerik sola yaslı, şerit */
+/* ---------- vpux40 (p58; Berkay 26.12 "sağ taraf bomboş"): geniş ekranda gövde ana alanı doldurur ---------- */
+/* ≥861 gövde ve sonuç kartı --olcu'ya (70ch) sıkışmaz: ana alanın tamamı (üst sınır kabuğun --st-icerik-max'ı, 1280 px; kabuk gibi ortalı, şerit */
 /* aynı genişlikte, aivideo.css). Okunur satır uzunluğu metinde korunur (açıklama .av-yazi, tur notu, form ve bekleme cümleleri en çok --olcu). */
 /* Eşikler panel genişliğiyle (kapsayıcı sorgusu: dar menüde ana alan büyür) ve yalnız ≥861'de; ≤860 (yapışkan çubuklar) ve 390 değişmez. */
 /* Panel genişliği ≥48rem: form iki sütun — solda istem + Dene + öneri kutusu, sağda Biçim · Süre · Ayrıntılar + not + maliyet + Başlat (çok */
@@ -575,6 +575,9 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* misin?" | Ayrıntılar + Kaynaklar + sahne kareleri (sağ sütunun içinde iki sütun; Ayrıntılar DOM'da yine sağ sütunun son öğesi, satırları */
 /* kapsar, sondaki 1fr satır boyunu yalnız o taşır: orta sütun öğeleri aralanmaz; aralık satır aralığı yerine üst boşlukla). Bekleme ekranında */
 /* plan kartı en çok 32rem (60 harflik sahne satırı kesilmeden sığar), aşamalar yanında. Paylaşım kartı (alanlı form) en çok --olcu. */
+/* İnceleme (vpux40): sonuçta orta sütun ile Ayrıntılar eşit pay (1280'de Ayrıntılar en dar sütun kalmaz). Projeler listesi ≥48rem panelde */
+/* satır başına en çok ~28rem'lik kartlar ızgarası (satır adından "Aç"a göz atlaması kısa, sağ yarı boş kalmaz; okuma sırası DOM sırası). İkinci */
+/* form sütunu, Biçim ya da Süre satırı yoksa (tek biçim, süre listesi boş) ilk Ayrıntılar satırında, o da yoksa açıklama satırında başlar. */
 /* Biçim: iç içe at-kurallar satır başında, kapanış ayraçları son kuralın satırında (kapsam denetimi her kural satırını okur). */
 #avp-panel{container:avp-panel/inline-size}
 @media (min-width:861px){
@@ -586,9 +589,11 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
     .avp-form>*{break-inside:avoid;margin-block:0 var(--s3)}
     .avp-form>:last-child{margin-block-end:0}
     .avp-form>.avp-bicim-ac,.avp-form>.avp-sure-ac:not(.avp-bicim-ac~*){break-before:column;border-top:0;padding-top:0}
-    .avp-ornek-cipler:not([hidden]){flex-wrap:wrap;overflow:visible}}
+    .avp-form>.avp-marka-ac:not(.avp-bicim-ac~*):not(.avp-sure-ac~*),.avp-form>.avp-form-bilgi:not(.avp-bicim-ac~*):not(.avp-sure-ac~*):not(.avp-marka-ac~*){break-before:column;border-top:0;padding-top:0}
+    .avp-ornek-cipler:not([hidden]){flex-wrap:wrap;overflow:visible}
+    .avp-projeler-liste{grid-template-columns:repeat(auto-fill,minmax(min(100%,28rem),1fr))}}
 @container avp-panel (min-width:58rem){
-    .avp-sonuc-sag{grid-template-columns:minmax(15rem,22rem) minmax(16rem,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:var(--g3);row-gap:0}
+    .avp-sonuc-sag{grid-template-columns:minmax(15rem,1fr) minmax(16rem,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:var(--g3);row-gap:0}
     .avp-sonuc-sag>*{grid-column:1}
     .avp-sonuc-sag>*+*{margin-block-start:var(--s3)}
     .avp-sonuc-sag>.avp-ayrinti{grid-column:2;grid-row:1/-1;margin-block-start:0;border-top:0;padding-top:0}

@@ -39,6 +39,10 @@ test("vpux40: panel ≥48rem form iki sütun — çok sütunlu akış, ikinci s�
   assert.ok(c.includes(".avp-form>*{break-inside:avoid;margin-block:0 var(--s3)}"), "öğe sütunlar arasında bölünmez; ızgara aralığı üst-alt boşlukla");
   assert.ok(c.includes(".avp-form>:last-child{margin-block-end:0}"));
   assert.ok(c.includes(".avp-form>.avp-bicim-ac,.avp-form>.avp-sure-ac:not(.avp-bicim-ac~*){break-before:column;border-top:0;padding-top:0}"), "tek zorunlu kırılma: üçüncü sütun açılmaz");
+  /* inceleme 7: tek biçim + boş süre listesinde (Biçim ve Süre satırı DOM'da yok) kırılma Ayrıntılar'da, o da yoksa açıklama satırında */
+  assert.ok(c.includes(".avp-form>.avp-marka-ac:not(.avp-bicim-ac~*):not(.avp-sure-ac~*),.avp-form>.avp-form-bilgi:not(.avp-bicim-ac~*):not(.avp-sure-ac~*):not(.avp-marka-ac~*){break-before:column;border-top:0;padding-top:0}"), "yedek kırılma");
+  /* inceleme 2: Projeler satırları 1280 px boyunca uzamaz: ≤~28rem kart ızgarası */
+  assert.ok(c.includes(".avp-projeler-liste{grid-template-columns:repeat(auto-fill,minmax(min(100%,28rem),1fr))}"), "Projeler ızgarası");
   assert.ok(c.includes(".avp-ornek-cipler:not([hidden]){flex-wrap:wrap;overflow:visible}"), "Dene çipleri sarar (yatay tekerleksiz fare son çipe ulaşır)");
   /* ızgara aralığına göre yazılmış eksi paylar blok akışta komşu boşlukla aynı sonucu verir (s3 − s2 = s1; s3 − s3 = 0) */
   assert.ok(PRO.includes(".avp-bicim-ac+.avp-bicim-yardim{margin-block-start:calc(0px - var(--s2))}"));
@@ -47,7 +51,7 @@ test("vpux40: panel ≥48rem form iki sütun — çok sütunlu akış, ikinci s�
 
 test("vpux40: panel ≥58rem sonuç üç bölge — Ayrıntılar sağ sütunun ikinci sütununda satırları kapsar, orta sütun öğeleri aralanmaz; bekleme plan kartı ≤32rem", () => {
   const c = BOL.slice(BOL.indexOf("@container avp-panel (min-width:58rem){"));
-  assert.ok(c.includes(".avp-sonuc-sag{grid-template-columns:minmax(15rem,22rem) minmax(16rem,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:var(--g3);row-gap:0}"));
+  assert.ok(c.includes(".avp-sonuc-sag{grid-template-columns:minmax(15rem,1fr) minmax(16rem,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:var(--g3);row-gap:0}"));
   assert.ok(c.includes(".avp-sonuc-sag>*{grid-column:1}"));
   assert.ok(c.includes(".avp-sonuc-sag>*+*{margin-block-start:var(--s3)}"), "satır aralığı yerine üst boşluk: boş satırlar yer tutmaz");
   assert.ok(c.includes(".avp-sonuc-sag>.avp-ayrinti{grid-column:2;grid-row:1/-1;margin-block-start:0;border-top:0;padding-top:0}"), "son 1fr satırın boyunu yalnız Ayrıntılar taşır");
@@ -60,6 +64,19 @@ test("vpux40 aivideo.css: ≥861 şerit (ve iskelet şerit) ana alanın tamamı;
   assert.ok(AV.includes(".av-serit{min-width:0;max-width:var(--olcu);margin-bottom:var(--g2)}"), "dar ekranda şerit eski ölçüde");
   const t = AV.indexOf(".av-isk-serit{display:none;"), g = AV.indexOf("@media (min-width:861px){.av-isk-serit{max-width:none}}");
   assert.ok(t > 0 && g > t, "iskelet şeridin geniş kuralı temel kuralı ezer");
+});
+
+test("vpux40 inceleme 3 (aivideo.css): ≥861 bekleme iskeleti form genişliğinde ve ≥48rem panelde iki sütun; kapı hata kutusu gövdedeki gibi tam genişlik; ≤860 değişmez", () => {
+  assert.ok(AV.includes(".avp-yukle{display:grid;gap:var(--s3);width:100%;max-width:var(--olcu);min-width:0;padding-block:var(--s2)}"), "dar ekranda iskelet eski ölçüde");
+  assert.ok(AV.includes("#avp-panel>.avp-durum-kutu{width:100%;max-width:var(--olcu)}"), "dar ekranda kapı hatası eski ölçüde");
+  const t = AV.indexOf("#avp-panel>.avp-durum-kutu{width:100%;max-width:var(--olcu)}"), m = AV.indexOf("@media (min-width:861px){\n#avp-panel{container:avp-panel/inline-size}\n.avp-yukle,#avp-panel>.avp-durum-kutu{max-width:none}\n");
+  assert.ok(m > t, "geniş kural temel kurallardan sonra (aynı özgüllük)");
+  const b = AV.slice(m, AV.indexOf("}}}", m) + 3);
+  assert.ok(b.includes("@container avp-panel (min-width:48rem){"), "eşik formla aynı (Pro stili yüklenmeden de kapsayıcı tanımlı)");
+  assert.ok(b.includes(".avp-yukle>.av-bas-sol{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;column-gap:var(--g3)}"));
+  assert.ok(b.includes(".avp-yukle>.av-bas-sol>:nth-child(-n+2){grid-column:1}") && b.includes(".avp-yukle>.av-bas-sol>:nth-child(n+3){grid-column:2}"), "solda etiket + istem, sağda satırlar + Başlat");
+  assert.ok(KAPI.includes("['metin ck-iskelet--w60', 'metin av-isk-alan', 'satir ck-iskelet--w80', 'satir ck-iskelet--w40', 'satir av-isk-dugme']"), "iskelet çocukları beş (ikisi sol sütun)");
+  assert.ok(PRO.includes(".avp-durum-kutu{justify-self:stretch}"), "gövdedeki hata kutusu tam genişlik: iki hata aynı hizada");
 });
 
 test("vpux40 aivideo.css: panel data-odak-sessiz taşıyınca :focus-visible halkası yok (iki sekme paneli); kit dosyası değişmez", () => {
@@ -103,19 +120,25 @@ test("vpux40 vp-kapi: odak panele Tab'la gelmediyse data-odak-sessiz; Tab / Shif
     assert.equal(p.getAttribute("data-odak-sessiz"), "", p.id + " programla odak sessiz");
     O.ver("keydown", { key: "Tab" }); O.ver("focusin", { target: p });   // panel odaktayken yeniden Tab'la gelinirse öznitelik kalkar
     assert.equal(p.getAttribute("data-odak-sessiz"), null, p.id + " Tab sonrası");
+    /* inceleme 6: Cmd+Tab ile uygulama değiştirip dönen klavye kullanıcısı halkayı kaybetmez (değiştirici tuş bayrağı düşürmez) */
+    O.ver("focusout", { target: p }); O.ver("keydown", { key: "Meta" }); O.ver("focusin", { target: p });
+    assert.equal(p.getAttribute("data-odak-sessiz"), null, p.id + " Meta sonrası halka kalır");
+    for (const k of ["Shift", "Control", "Alt"]) { O.ver("focusout", { target: p }); O.ver("keydown", { key: k }); O.ver("focusin", { target: p }); assert.equal(p.getAttribute("data-odak-sessiz"), null, p.id + " " + k); }
+    O.ver("focusout", { target: p }); O.ver("keydown", { key: "Escape" }); O.ver("focusin", { target: p });
+    assert.equal(p.getAttribute("data-odak-sessiz"), "", p.id + " değiştirici olmayan tuş bayrağı düşürür");
   }
   O.ver("pointerdown", {}); O.ver("focusin", { target: O.dugme });
   assert.equal(O.dugme.getAttribute("data-odak-sessiz"), null, "panel dışındaki öğe");
   O.ver("focusin", { target: null }); O.ver("focusout", {});   // hedefsiz olay hata vermez
 });
 
-test("vpux40 ?v: vp-kapi p85 (VC p57) ai-video TR + EN; aivideo.css f68; eski sürümler yok", () => {
-  assert.ok(KAPI.includes("var V = 'p42', VC = 'p57', VA = 'p71'"));
-  assert.ok(KAPI.includes("vpux40 (p84→p85"));
+test("vpux40 ?v: vp-kapi p86 (VC p58) ai-video TR + EN; aivideo.css f69; eski sürümler yok", () => {
+  assert.ok(KAPI.includes("var V = 'p42', VC = 'p58', VA = 'p71'"));
+  assert.ok(KAPI.includes("vpux40 (p84→p86"));
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p85" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f68">').length - 1, 1, h);
-    assert.ok(!H.includes("aivideo-vp-kapi.js?v=p84") && !H.includes("aivideo.css?v=f67"), h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p86" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f69">').length - 1, 1, h);
+    for (const e of ["aivideo-vp-kapi.js?v=p85", "aivideo-vp-kapi.js?v=p84", "aivideo.css?v=f68", "aivideo.css?v=f67"]) assert.ok(!H.includes(e + '"'), h + " " + e);
   }
 });
