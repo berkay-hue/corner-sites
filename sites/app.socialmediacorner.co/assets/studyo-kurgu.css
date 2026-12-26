@@ -69,8 +69,9 @@
 .kr-aktar-d .btn{flex:1 1 auto}
 .kr-aktar-d .kr-aktar-ana{flex-basis:100%}
 .kr-aktar-bilgi{font-variant-numeric:tabular-nums}
-/* kvux4: başarı notundaki sonraki adım bağlantısı ("Paylaşmaya hazır · Yayınla / Paylaş") notun rengini alır; amber yalnız birincil İndir'de */
-.kr-aktar-not a{color:inherit;font-weight:var(--w-600);text-underline-offset:2px}
+/* kvux4: başarı notundaki sonraki adım bağlantısı ("Paylaşmaya hazır · Yayınla / Paylaş") notun rengini alır, alt çizgisi de (kitin amber
+   --ck-link-cizgi'si değil); amber yalnız birincil İndir'de */
+.kr-aktar-not a{color:inherit;font-weight:var(--w-600);text-underline-offset:2px;text-decoration-color:currentColor}
 .kr-kayit{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r-m);background:var(--accent-soft)}
 .kr-kayit-ust{display:flex;align-items:center;gap:var(--s2)}
 .kr-kayit-ad{font:var(--t-14-k);color:var(--ink)}

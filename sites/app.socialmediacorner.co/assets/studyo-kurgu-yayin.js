@@ -105,6 +105,8 @@ var YT_GIZLILIK={public:T('Herkese açık','Public'),unlisted:T('Liste dışı',
 var TT_MUZIK='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en',TT_BC='https://www.tiktok.com/legal/page/global/bc-policy/en';
 var WEBM=GENEL?T('Tarayıcın MP4 üretemedi (WebM). Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle yeniden dışa aktar.','Your browser could not produce MP4 (WebM). Instagram does not accept this format and TikTok may reject it; export again with an up-to-date Chrome or Safari.')
   :T('Tarayıcın MP4 üretemedi; Instagram için Chrome/Safari güncel sürüm','Your browser could not produce MP4; for Instagram use an up-to-date Chrome or Safari');
+/* kvux4: Video kipinde WebM sözü tek kaynaktan (KE.WEBM_SOZ, İndir altındaki kutunun sözü); KE yoksa eski söz */
+function webmSoz(){var K=!GENEL&&!GORSEL&&c.KE;return K&&K.WEBM_SOZ||WEBM}
 var YEDEK=GORSEL?T('Doğrudan görsel yükleme yakında açılıyor. Şimdilik görseller indirildi ve taslak kuyruğa eklendi; görseli herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
   'Direct image upload is opening soon. For now the images were downloaded and the draft was added to the queue; put the image at a public link, add it in the queue and approve.')
   :T('Doğrudan video yükleme yakında açılıyor. Şimdilik video indirildi ve taslak kuyruğa eklendi; videoyu herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
@@ -301,7 +303,7 @@ function kartKur(pn){
   var kf=el('fieldset','cipler kr-yy-kanal');kf.appendChild(el('legend',null,T('Kanallar','Channels')));
   var kgo=el('p','kr-yy-grup',T('Otomatik paylaş','Auto-post'));kgo.id=on+'g-oto';kf.appendChild(kgo);
   var ks=el('div','cip-sira');ks.setAttribute('role','group');ks.setAttribute('aria-labelledby',kgo.id);kf.appendChild(ks);
-  var webmP=el('p','ipucu kr-yy-webm',WEBM);webmP.hidden=true;kf.appendChild(webmP);
+  var webmP=el('p','ipucu kr-yy-webm',webmSoz());webmP.hidden=true;kf.appendChild(webmP);
   /* F18-15: gerçekçi AI medyada (c.AIU) Instagram/LinkedIn otomatik kanalı yok: API etiketi açamaz (IG is_ai_generated bağlı değil),
      cron etiketsiz yayımlardı. Yalnız hızlı paylaş (uygulamada etiket elle açılır); sunucu da 400 ai_uretim_dogrudan verir. */
   var aiuP=el('p','ipucu kr-yy-aiu',T('Bu video gerçekçi AI görüntü içerdiği için Instagram ve LinkedIn’e otomatik paylaşım kapalı: bu kanallarda “AI ile oluşturuldu” etiketi yalnız uygulamada açılabiliyor. Hızlı paylaşı kullan ve etiketi paylaşırken aç.','Because this video contains realistic AI imagery, automatic posting to Instagram and LinkedIn is off: on these channels the “Made with AI” label can only be turned on in the app. Use quick share and turn the label on when posting.'));
@@ -625,10 +627,12 @@ function kartKur(pn){
     (parcalar||[]).forEach(function(x){if(x==null)return;cikti.appendChild(typeof x==='string'?d.createTextNode(x):x)});
   }
   function kapat(i){i.checked=false;i.disabled=true;i.parentNode.classList.add('cip-kapali')}
-  /* WebM: Instagram (otomatik ve hızlı) kapanır */
+  /* WebM: Instagram (otomatik ve hızlı) kapanır. kvux4: Video'da İndir'in altındaki WebM kutusu (KE, c.R.webmU) görünürken uzun uyarı
+     burada tekrar edilmez; kapalı çiplerin yanında yalnız kısa neden kalır (KE.WEBM_IG) */
   function igKapat(){
     PL.forEach(function(p){if(p.p!=='instagram'||!ui.kanal[p.k])return;kapat(ui.kanal[p.k])});
-    webmP.hidden=false;
+    var wu=!GENEL&&c.R&&c.R.webmU,kisa=wu&&wu.isConnected&&!wu.hidden&&c.KE&&c.KE.WEBM_IG;
+    webmP.textContent=kisa||webmSoz();webmP.hidden=false;
   }
   function cip(p,sira){
     var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;
@@ -871,7 +875,7 @@ function kartKur(pn){
       if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true}
       var blob=r.blob,ext=r.ext==='webm'?'webm':'mp4';
       if(ext==='webm'&&s.some(function(p){return p.p==='instagram'})){igKapat();s=s.filter(function(p){return p.p!=='instagram'})}
-      if(!s.length){ciktiYaz([WEBM],'uyari');S.durum(WEBM);return null}
+      if(!s.length){var wm=webmSoz();ciktiYaz([wm],'uyari');S.durum(wm);return null}
       if(!blob||!blob.size){ciktiYaz([hataMetni('empty')],'hata');return null}
       var ad='smc-'+c.slug()+'.'+ext,dg2=dogru(s),eh=elleL(s),indirildi=false;
       /* video tek kez iner (hızlı paylaş, taslak ve yedek yol ortak) */

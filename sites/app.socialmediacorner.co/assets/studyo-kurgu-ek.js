@@ -91,11 +91,12 @@ function aktarKur(){
     if(!f){pasif(vb,true);vb.hidden=true}
     vb.addEventListener('click',function(){if(!pasifMi(vb))ctx.aktar('videoAktar')});
     if(ctx.R.eylem)ctx.R.eylem.insertBefore(vb,ctx.R.eylem.firstChild);else dg.appendChild(vb);
-    /* kvux4 (AK-D6a): biçim WebM ise İndir satırının altında kalıcı uyarı (YY WEBM ile aynı söz); İndir'in açıklaması da olur.
-       Satırın son öğesi: uzun metin flex satırında kendi satırına iner, ek CSS gerekmez */
-    if(f&&f.ext==='webm'){var wu=uyariKutu('kr-webm-uyari',T('Video WebM olarak iner.','The video downloads as WebM.'),
-      T('Tarayıcın MP4 üretemiyor. Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle indir.','Your browser can’t produce MP4. Instagram doesn’t accept this format and TikTok may reject it; download with an up-to-date Chrome or Safari.'));
-      wu.k.id='kr-'+MOD+'-webm';(ctx.R.eylem||dg).appendChild(wu.k);dby(vb,wu.k.id,true)}
+    /* kvux4 (AK-D6a): biçim WebM ise İndir satırının altında kalıcı uyarı; İndir'in açıklaması da olur. Söz tek kaynakta (WEBM_B/WEBM_M):
+       YY Video kipinde aynı sözü kullanır; bu kutu varken kanal listesinde yalnız kısa neden (WEBM_IG) gösterir (ctx.R.webmU). Satırın son öğesi: uzun metin
+       flex satırında kendi satırına iner, ek CSS gerekmez */
+    ctx.R.webmU=null;
+    if(f&&f.ext==='webm'){var wu=uyariKutu('kr-webm-uyari',WEBM_B,WEBM_M);
+      wu.k.id='kr-'+MOD+'-webm';(ctx.R.eylem||dg).appendChild(wu.k);dby(vb,wu.k.id,true);ctx.R.webmU=wu.k}
     var pb=dugme('btn-cizgi','indir',T('Bu kareyi PNG indir','Download this frame as PNG'));ctx.R.pngB=pb;
     pb.addEventListener('click',function(){if(!pasifMi(pb))ctx.aktar('pngAktar')});dg.appendChild(pb);
     k.appendChild(dg);
@@ -136,6 +137,11 @@ function aktarKur(){
   }
   return k;
 }
+/* kvux4: WebM uyarısının tek sözü (İndir altındaki kutu + YY Video kipi WEBM) */
+var WEBM_B=T('Video WebM olarak iner.','The video downloads as WebM.'),
+  WEBM_M=T('Tarayıcın MP4 üretemiyor. Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle indir.','Your browser can’t produce MP4. Instagram doesn’t accept this format and TikTok may reject it; download with an up-to-date Chrome or Safari.');
+/* YY kanal listesinde kapalı Instagram çiplerinin kısa nedeni (uzun uyarı İndir'in altında görünürken) */
+var WEBM_IG=T('Instagram kapalı: tarayıcın MP4 üretemiyor, video WebM iner.','Instagram is off: your browser can’t produce MP4, so the video downloads as WebM.');
 /* kvux4: kit uyarı kutusu iskeleti (ikon + gövde: başlık + metin); eylemi çağıran ekler */
 function uyariKutu(cls,baslik,metin){
   var k=el('div','ck-uyari ck-uyari--uyari '+cls);k.appendChild(ikon('uyari','ck-ikon'));var g=el('div','ck-uyari__govde');
@@ -152,10 +158,11 @@ function aktarUyari(baslik,aciklama,fn,odak){
   S.durum(baslik+(aciklama?' '+aciklama:''));
 }
 /* kvux4: başarı notu sonraki adımı gösterir: "Paylaşmaya hazır · Yayınla / Paylaş" (bağlantı Yayınla kartına götürür; yayinaGit yoksa
-   sayfa içi bağlantı #kr-yayin). Not canlı bölge değil: başarı yalnız bildirimde duyurulur */
-function aktarHazir(){
+   sayfa içi bağlantı #kr-yayin). WebM'de (webm=true) üstteki kutuyla çelişmesin diye "Instagram dışında paylaşmaya hazır".
+   Not canlı bölge değil: başarı yalnız bildirimde duyurulur */
+function aktarHazir(webm){
   var n=ctx.R.aktarNot;if(!n)return;aktarNot('');n.className='not kr-aktar-not not-ok';
-  n.appendChild(d.createTextNode(T('Paylaşmaya hazır · ','Ready to share · ')));
+  n.appendChild(d.createTextNode(webm?T('Instagram dışında paylaşmaya hazır · ','Ready to share outside Instagram · '):T('Paylaşmaya hazır · ','Ready to share · ')));
   var a=el('a','kr-aktar-yayin',T('Yayınla / Paylaş','Publish / Share'));a.href='#kr-yayin';
   a.addEventListener('click',function(e){if(typeof ctx.yayinaGit!=='function')return;e.preventDefault();ctx.yayinaGit()});
   n.appendChild(a);
@@ -184,7 +191,11 @@ function aktarHata(baslik,aciklama,kod,fn,odak){
 }
 /* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
 function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'basari'});else S.toast(m)}
-function mesgul(x){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,ctx.MESGUL_NEDEN,x);
+/* kvux4: mesgul(x, kisa): kisa=true ise iş kayıt bloğunu (İptal) açmıyor (Video'da "Bu kareyi PNG indir"); söz İptal'den söz etmez.
+   Görsel'de söz hep ctx.MESGUL_NEDEN. Yeni iş başlarken eski uyarı kutusu (Yeniden indir) kapanır: başka işin sonucuyla yan yana kalmaz */
+var MESGUL_KISA=T('Dışa aktarma sürüyor; bitince açılır.','Export in progress; available again when it finishes.');
+function mesgul(x,kisa){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,x);
+  if(x&&AU&&!AU.k.hidden)aktarUyari('',null,null,ctx.R.videoB);
   [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i}).forEach(function(b){pasif(b,x);dby(b,mn,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
   [ctx.R.videoB,ctx.R.indirB].forEach(function(b){if(b){if(x)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}});
@@ -198,7 +209,7 @@ function hataMetniYerel(sorun){
   if(k==='empty_video')return T('Kayıt boş çıktı. Sekmeyi açık tutup tekrar dene.','The recording came out empty. Keep the tab open and try again.');
   /* kvux4: kurgu-degis.js videoAktar'ın kodları (motorun reddi: NotSupportedError → kodek, SecurityError → tuval, öteki → kayit_hata) */
   if(k==='kodek')return T('Tarayıcın bu video biçimini kaydedemedi. Chrome ya da Safari’nin güncel sürümüyle yeniden dene.','Your browser couldn’t record this video format. Try again with an up-to-date Chrome or Safari.');
-  if(k==='tuval')return T('Tarayıcı bir görseli güvenlik nedeniyle kayda almadı. O görseli “Medyayı değiştir”den değiştirip yeniden dene.','Your browser kept an image out of the recording for security reasons. Swap that image with “Swap media” and try again.');
+  if(k==='tuval')return T('Bir sahnedeki görsel ya da klip güvenlik nedeniyle kayda alınamadı. Son eklediğin medyayı “Medyayı değiştir”den değiştirip yeniden dene.','An image or clip in one of the scenes couldn’t be recorded for security reasons. Swap the media you added most recently with “Swap media” and try again.');
   if(k==='kayit_hata')return T('Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa kareleri PNG olarak indir.','Your browser stopped the recording partway. Try again, or download the frames as PNG.');
   return T('Dışa aktarılamadı. Tekrar dene; olmazsa kareleri PNG olarak indir.','Export failed. Try again, or download the frames as PNG.');
 }
@@ -434,7 +445,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();
