@@ -24,7 +24,8 @@
    + hızlı kanal; otomatik yoksa yalnız hızlı yarı; taslak yolunda taslak sözü). "Kuyrukta planla" → "Yayın kuyruğunda aç" (dış bağlantı
    simgesi, davranış aynı). Gönder düğmesi kanal seçili değilken ya da tarayıcı video kaydedemezken baştan pasif; neden görünür ve
    aria-describedby ile okunur (gonderDurum). Video'da 16:9 + YouTube seçiliyse Shorts uyarısı (gönderimi durdurmaz). "Yayın kuyruğunda
-   aç" video kaydı sırasında sekme gizlendiyse (KE.gizliIzle, kvux4) yönlendirmeden önce uyarır: yeniden kaydet ya da bu hâliyle aç. */
+   aç" video kaydı sırasında sekme gizlendiyse (KE.gizliIzle, kvux4) yönlendirmeden önce uyarır: yeniden kaydet ya da bu hâliyle aç
+   (kayıttan sonra kurgu değiştiyse eski kayıt gitmez). Tarayıcı video kaydedemiyorsa neden giriş metninin yerinde uyarı olarak durur. */
 (function(){'use strict';
 var S0=window.Studyo,kc=S0&&S0.kurguKopru,GENEL=!(kc&&kc.kok);
 /* yerel köprü (GENEL): studyo-kurgu.js yardımcılarının aynısı; st/M SmcYayin.ac içinde hazır videoyla doldurulur */
@@ -595,15 +596,15 @@ function kartKur(pn){
   form.appendChild(hata);
   var ey=el('div','kr-yy-eylem');
   var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));
-  /* kvux9: pasifken tıklama gönderim yapmaz; neden (görünür satır) bir kez duyurulur */
-  gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder();else if(!is&&!nedenP.hidden)S.durum(nedenP.textContent)});
+  /* kvux9: pasifken tıklama gönderim yapmaz (kit aria-disabled tıklamayı zaten keser); neden görünür satırda, aria-describedby ile okunur */
+  gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
   /* Yayın kuyruğunda aç (kvux9; eski adı "Kuyrukta planla"): çıktı tarayıcıda saklanır (IndexedDB 'smc-ek', studyo-kurgu.js ekKaydet) ve
      yayın kuyruğunun formu ?ek=<id> ile bu medya seçili açılır; tarih, kanal ve biçim orada seçilir. Bu adımda sunucuya bir şey gitmez.
      Sayfa değiştiği için simge dış bağlantı (metnin ardında) */
   var pb=null;
   if(typeof c.ekKaydet==='function'&&window.indexedDB){
     pb=c.dugme('btn-cizgi kr-yy-planla',null,T('Yayın kuyruğunda aç','Open in publish queue'));pb.appendChild(disIkon());
-    pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla();else if(!is&&!nedenP.hidden)S.durum(nedenP.textContent)});
+    pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});
     ey.appendChild(pb);
   }
   ey.appendChild(gb);form.appendChild(ey);
@@ -671,8 +672,11 @@ function kartKur(pn){
   function girisYaz(){
     var oto=[],hz=[];
     PL.forEach(function(p){var i=ui.kanal[p.k];if(!i||i.disabled)return;var ad=PL_AD[p.p],l=p.elle?hz:oto;if(l.indexOf(ad)<0)l.push(ad)});
-    var m=girisMetni(oto,hz,taslakMi());girisP.textContent=m;girisP.hidden=!m;
+    /* kvux9 inceleme #2: tarayıcı video kaydedemiyorsa neden formdan önce, giriş metninin yerinde uyarı olarak durur (alttaki satır kalır) */
+    var m=fmtYok?fmtSoz():girisMetni(oto,hz,taslakMi());girisP.textContent=m;girisP.hidden=!m;
+    girisP.className=fmtYok?'not not-uyari kr-yy-giris':'ipucu kr-yy-giris';
   }
+  function fmtSoz(){var KE=c.KE;return KE&&KE.hataMetni?KE.hataMetni({message:'video_unsupported'}):T('Bu tarayıcı video kaydını desteklemiyor.','This browser can’t record video.')}
   [zHemen,zPlan].forEach(function(x){x.addEventListener('change',durumYaz)});
   function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
   /* sonuç alanı: [metin, düğüm…] */
@@ -755,14 +759,14 @@ function kartKur(pn){
      yalnız gönder pasif. Neden görünür satırda ve düğmelerin aria-describedby'ında. Söz Video'nun kayıt hatasıyla aynı (KE.hataMetni) */
   function gonderDurum(){
     if(is)return;
-    var KE=c.KE,m=fmtYok?(KE&&KE.hataMetni?KE.hataMetni({message:'video_unsupported'}):T('Bu tarayıcı video kaydını desteklemiyor.','This browser can’t record video.'))
+    var m=fmtYok?fmtSoz()
       :!secili().length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
     if(nedenP.textContent!==m)nedenP.textContent=m;nedenP.hidden=!m;
     c.pasif(gb,!!m);dby(gb,nedenP.id,!!m);
     if(pb){c.pasif(pb,fmtYok);dby(pb,nedenP.id,fmtYok)}
   }
   function listeYaz(yeni){
-    bekleP.hidden=false;form.hidden=true;kalici=null;ciktiYaz(null);
+    bekleP.hidden=false;form.hidden=true;girisP.hidden=true;kalici=null;ciktiYaz(null);
     listeAl(yeni).then(function(y){
       if(!k.isConnected)return;
       bekleP.hidden=true;
@@ -993,7 +997,7 @@ function kartKur(pn){
     if(is||!pb||!st0||!R0||!M)return;
     hataYaz('');
     if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}
-    var a=(M.aspects&&st0.t&&M.aspects[st0.t.aspect])||[0,0],ad='smc-'+c.slug(),ac=null,sesli=false,uret,gz=null;
+    var a=(M.aspects&&st0.t&&M.aspects[st0.t.aspect])||[0,0],ad='smc-'+c.slug(),ac=null,sesli=false,uret,gz=null,pj=null;
     if(!GORSEL){
       sesli=st0.sahneler.some(function(x){return !!c.sesTampon(x)});
       var fmt=null;try{fmt=M.videoFormat({audio:sesli})}catch(_f){fmt=null}
@@ -1008,6 +1012,7 @@ function kartKur(pn){
       R0.kayit.hidden=false;KE.ilerleYaz(0);
       S.durum(T('Video kaydı başladı. Yaklaşık '+c.sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+c.sureSoz(st0.toplam)+'.'));
       if(typeof KE.gizliIzle==='function')gz=KE.gizliIzle();
+      pj=c.proje();
       uret=M.exportVideo(c.proje(),{signal:ac.signal,onProgress:KE.ilerleYaz}).then(function(r){
         var ext=r.ext==='webm'?'webm':'mp4';
         if(!r.blob||!r.blob.size)return null;
@@ -1033,7 +1038,7 @@ function kartKur(pn){
       /* kvux6 inceleme #1: kayıt bitti; kilit ve çıkış işareti kalkar: kuyruğa yönlendirmede tarayıcı "Siteden ayrılsın mı?" demez */
       if(!GORSEL){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;if(typeof KE.kayitBitti==='function')KE.kayitBitti()}
       if(!kay){ciktiYaz([hataMetni('empty')],'hata');return null}
-      if(gizli){gizliUyar(kay,tid);return null}
+      if(gizli){gizliUyar(kay,tid,st0,pj);return null}
       return kuyrugaGit(kay,tid);
     }).then(bitir,function(_x){
       if(gz){gz.bitir();gz=null}
@@ -1042,15 +1047,34 @@ function kartKur(pn){
       ciktiYaz([m],iptal?null:'hata');S.durum(m);bitir();
     });
   }
-  /* kvux9: kayıt sırasında sekmeden çıkıldı (gerçek zamanlı kayıt kare atlamış olabilir): Video'nun İndir uyarısıyla aynı söz */
-  function gizliUyar(kay,tid){
+  /* kvux9: kayıt sırasında sekmeden çıkıldı (gerçek zamanlı kayıt kare atlamış olabilir): Video'nun İndir uyarısıyla aynı söz.
+     İnceleme #4: "Bu hâliyle aç" kayıttan sonra kurgu değiştiyse (proje farklı) eski kaydı götürmez, yeniden kaydı önerir; sürerken
+     iş meşgul (is), Yayınla ve "Yayın kuyruğunda aç" pasif */
+  function gizliUyar(kay,tid,st0,pj){
     var m=T('Kayıt sırasında sekmeden çıktın; videoda takılma olabilir. Yeniden kaydet ya da bu hâliyle yayın kuyruğunda aç.','You left this tab during recording; the video may stutter. Record again, or open it in the publish queue as it is.');
-    var yb=el('button','btn btn-metin kr-yy-tekrar',T('Yeniden kaydet','Record again')),db=el('button','btn btn-metin kr-yy-devam',T('Bu hâliyle aç','Open as it is'));
-    yb.type='button';db.type='button';
-    yb.addEventListener('click',function(){if(!is)planla()});
-    db.addEventListener('click',function(){if(is||c.pasifMi(db))return;c.pasif(db,true);c.pasif(yb,true);kuyrugaGit(kay,tid).then(function(){c.pasif(db,false);c.pasif(yb,false)})});
+    var yb=yenidenD(),db=el('button','btn btn-metin kr-yy-devam',T('Bu hâliyle aç','Open as it is'));
+    db.type='button';
+    db.addEventListener('click',function(){
+      if(is||c.pasifMi(db))return;
+      if(c.st!==st0||!ayniMi(pj,c.proje())){
+        var dm=T('Kayıttan sonra videoyu değiştirdin; bu kayıt güncel değil. Güncel hâli için yeniden kaydet.','You changed the video after recording; this recording is out of date. Record again to use the current version.');
+        var y2=yenidenD();ciktiYaz([dm,' ',y2],'uyari');S.durum(dm);y2.focus();return;
+      }
+      is=true;pasifYap(true);c.pasif(db,true);c.pasif(yb,true);
+      var son=function(){is=false;pasifYap(false);c.pasif(db,false);c.pasif(yb,false)};kuyrugaGit(kay,tid).then(son,son);
+    });
     ciktiYaz([m,' ',yb,' ',db],'uyari');S.durum(m);
     var ae=d.activeElement;if(!ae||ae===d.body||ae===pb)yb.focus();
+  }
+  function yenidenD(){var b=el('button','btn btn-metin kr-yy-tekrar',T('Yeniden kaydet','Record again'));b.type='button';b.addEventListener('click',function(){if(!is)planla()});return b}
+  /* proje karşılaştırması: düz nesne ve dizi alan alan; görsel/video öğesi ve ses tamponu başvuruyla (proje() önbellekteki nesneyi verir) */
+  function ayniMi(a,b){
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+    if(Array.isArray(a)){if(!Array.isArray(b)||a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(!ayniMi(a[i],b[i]))return false;return true}
+    var ts=Object.prototype.toString;if(ts.call(a)!=='[object Object]'||ts.call(b)!=='[object Object]')return false;
+    var ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;
+    return ka.every(function(x){return Object.prototype.hasOwnProperty.call(b,x)&&ayniMi(a[x],b[x])});
   }
   /* kayıt saklanır ve kuyruğun formu ?ek=<id> ile açılır; saklanamazsa dosyalar iner */
   function kuyrugaGit(kay,tid){

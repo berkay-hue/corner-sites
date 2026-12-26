@@ -8,7 +8,7 @@
 // e) Video'da 16:9 + YouTube seçiliyse ipucu uyarıya döner; 9:16'da sabit ipucu kalır; gönderimi durdurmaz; Oran değişince yenilenir.
 // f) "Yayın kuyruğunda aç" video yolunda kayıt sırasında sekme gizlendiyse (KE.gizliIzle) yönlendirmez: uyarı + "Yeniden kaydet" /
 //    "Bu hâliyle aç". Gizlenmediyse ya da KE yardımcısı yoksa eskisi gibi yönlendirir.
-// g) Değişmeyenler: AI etiketi metinleri, AI Video "siz" notu, sunucu; ?v f21.
+// g) Değişmeyenler: AI etiketi metinleri, AI Video "siz" notu, sunucu; ?v f22.
 // Dosya vm'de küçük sahte DOM ve sahte köprüyle çalışır; ağ sahte fetch, gerçek AI/ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -95,6 +95,9 @@ function ag(liste) {
   const fetch = (url, o = {}) => {
     const yol = String(url).replace("https://api.test", ""), yontem = o.method || "GET";
     istek.push({ yol, yontem });
+    /* "hata": ilk liste okuması 500 (Tekrar dene yolu), sonrakiler medya listesi */
+    if (yol === "/publish/jobs" && yontem === "GET" && liste === "hata" && !istek.some((x, i) => i < istek.length - 1 && x.yol === yol && x.yontem === "GET")) return cevap(500, { ok: false, error: "server" });
+    if (yol === "/publish/jobs" && yontem === "GET" && liste === "hata") return cevap(200, { ok: true, media_types: ["image", "video"], jobs: [], ...LISTE.medya });
     if (yol === "/publish/jobs" && yontem === "GET") return cevap(200, { ok: true, media_types: ["image", "video"], jobs: [], ...LISTE[liste] });
     if (yol === "/publish/media") return cevap(200, { ok: true, url: "https://m.test/" + istek.length + ".mp4" });
     if (yol === "/publish/jobs" && yontem === "POST") return cevap(200, { ok: true, job: { id: istek.length } });
@@ -273,8 +276,34 @@ test("c1) videoFormat yok: gönder ve 'Yayın kuyruğunda aç' baştan pasif; ne
     gb.click(); pb.click(); await bekle(10);
     assert.equal(istek.length, once, "ağ isteği yok");
     assert.equal(uretim.n, 0, "dışa aktarma yok");
-    assert.equal(duy.at(-1), m, "pasif tıklamada neden duyurulur");
+    /* inceleme #1: pasif tıklamayı kit (bilesenler.js, aria-disabled) yakalama aşamasında keser; kartın tıklama dalı yok */
+    assert.ok(!duy.includes(m), "pasif tıklamada ayrı duyuru yok (neden aria-describedby ile okunur)");
+    /* inceleme #2: neden formdan önce, giriş metninin yerinde uyarı */
+    assert.equal(giris(kart).textContent, m);
+    assert.equal(giris(kart).hidden, false);
+    assert.ok(giris(kart).sinifVar("not") && giris(kart).sinifVar("not-uyari") && !giris(kart).sinifVar("ipucu"));
   }
+  const n = kopruKur({}); await bekle(5);
+  assert.ok(giris(n.kart).sinifVar("ipucu") && !giris(n.kart).sinifVar("not-uyari"), "kayıt destekliyken giriş ipucu");
+});
+
+test("c2) inceleme #1: gönder/planla tıklama dinleyicisinde pasif dal yok (kit aria-disabled tıklamayı keser)", () => {
+  assert.ok(!/else if\(!is&&!nedenP\.hidden\)S\.durum/.test(YY));
+  assert.ok(YY.includes("gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});"));
+  assert.ok(YY.includes("pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});"));
+});
+
+test("a7) inceleme #3: liste hatası → Tekrar dene okurken eski giriş metni gizli; liste gelince yeniden yazılır", async () => {
+  const { kart, istek } = kopruKur({ liste: "hata" }); await bekle(5);
+  assert.equal(giris(kart).hidden, false, "liste yokken hızlı paylaş yarısı görünür");
+  const tk = cikti(kart).querySelector("button.kr-yy-tekrar");
+  assert.ok(tk, "Tekrar dene var");
+  tk.click();
+  assert.equal(giris(kart).hidden, true, "okunurken eski metin gizli");
+  assert.equal(kart.querySelector(".kr-yy-yukleniyor").hidden, false);
+  assert.ok(await bitene(() => !giris(kart).hidden));
+  assert.equal(giris(kart).textContent, V_TR);
+  assert.equal(istek.filter((x) => x.yol === "/publish/jobs" && x.yontem === "GET").length, 2);
 });
 
 /* ---------- d) kanal seçili değil ---------- */
@@ -386,6 +415,48 @@ test("f1) kayıt sırasında sekme gizlendi: yönlendirme yok, uyarı + Yeniden 
   assert.ok(await bitene(() => y.uretim.n === 2), "Yeniden kaydet yeniden dışa aktarır");
 });
 
+test("f4) inceleme #4: uyarıdan sonra kurgu değiştiyse Bu hâliyle aç eski kaydı götürmez, yeniden kaydı önerir; TR + EN", async () => {
+  for (const [dil, m] of [["tr", "Kayıttan sonra videoyu değiştirdin; bu kayıt güncel değil. Güncel hâli için yeniden kaydet."],
+    ["en", "You changed the video after recording; this recording is out of date. Record again to use the current version."]]) {
+    const { kart, kopru, ekler, location, uretim, duy } = kopruKur({ dil, gizli: true });
+    let metin = "Sahne 1";
+    kopru.proje = () => ({ aspect: "9:16", scenes: [{ text: metin, image: null }] });
+    await bekle(5);
+    planlaD(kart).click(); assert.ok(await bitene(() => cikti(kart).textContent));
+    metin = "Sahne 1 (düzeltildi)";
+    cikti(kart).querySelector("button.kr-yy-devam").click(); await bekle(10);
+    assert.equal(ekler.length, 0, "eski kayıt saklanmadı");
+    assert.equal(location.href.includes("?ek="), false, "yönlendirme yok");
+    assert.equal(cikti(kart).textContent.startsWith(m), true);
+    assert.ok(duy.includes(m));
+    const bt = cikti(kart).querySelectorAll("button");
+    assert.equal(bt.length, 1); assert.ok(bt[0].sinifVar("kr-yy-tekrar"));
+    bt[0].click();
+    assert.ok(await bitene(() => uretim.n === 2), "Yeniden kaydet yeniden dışa aktarır");
+  }
+  /* aynı proje (başvurular aynı, nesne yeni) → aynı kayıt kuyruğa gider */
+  const img = {}, a = kopruKur({ gizli: true });
+  a.kopru.proje = () => ({ aspect: "9:16", logo: img, scenes: [{ text: "x", image: img }] });
+  await bekle(5);
+  planlaD(a.kart).click(); assert.ok(await bitene(() => cikti(a.kart).textContent));
+  cikti(a.kart).querySelector("button.kr-yy-devam").click();
+  assert.ok(await bitene(() => a.location.href !== "/video"));
+  assert.equal(a.uretim.n, 1);
+});
+
+test("f5) inceleme #4: Bu hâliyle aç sürerken iş meşgul: Yayınla ve Yayın kuyruğunda aç pasif; saklama başarısızsa (indirme yolu) yeniden açılır", async () => {
+  const { kart, kopru } = kopruKur({ gizli: true }); await bekle(5);
+  let bitir; kopru.ekKaydet = () => new Promise((_ok, red) => { bitir = red; });
+  planlaD(kart).click(); assert.ok(await bitene(() => cikti(kart).textContent));
+  cikti(kart).querySelector("button.kr-yy-devam").click();
+  assert.equal(gonderD(kart).getAttribute("aria-disabled"), "true");
+  assert.equal(planlaD(kart).getAttribute("aria-disabled"), "true");
+  bitir(new Error("depo"));
+  assert.ok(await bitene(() => gonderD(kart).getAttribute("aria-disabled") === null));
+  assert.equal(planlaD(kart).getAttribute("aria-disabled"), null);
+  assert.ok(cikti(kart).textContent.startsWith("Tarayıcı dosyayı saklayamadı"));
+});
+
 test("f2) sekme gizlenmediyse ya da KE.gizliIzle yoksa eskisi gibi doğrudan kuyruğa gider", async () => {
   for (const gizli of [false, null]) {
     const { kart, location, ekler } = kopruKur({ gizli }); await bekle(5);
@@ -402,7 +473,8 @@ test("f3) kaynak: gizliIzle yalnız video yolunda, dışa aktarmadan önce başl
   assert.ok(gzI > 0 && gzI < exI);
   assert.ok(pl.includes("if(typeof KE.gizliIzle==='function')gz=KE.gizliIzle();"));
   assert.ok(pl.includes("if(gz){gz.bitir();gz=null}"), "ret yolunda dinleyici kalkar");
-  assert.ok(pl.indexOf("KE.kayitBitti()") < pl.indexOf("if(gizli){gizliUyar(kay,tid);return null}"));
+  assert.ok(pl.indexOf("KE.kayitBitti()") < pl.indexOf("if(gizli){gizliUyar(kay,tid,st0,pj);return null}"));
+  assert.ok(pl.indexOf("pj=c.proje();") > gzI && pl.indexOf("pj=c.proje();") < exI, "kayıt anının projesi dışa aktarmadan önce alınır");
   assert.ok(YY.indexOf("location.href=KUYRUK") > YY.indexOf("  function kuyrugaGit("));
 });
 
@@ -417,10 +489,10 @@ test("g1) değişmeyenler: AI etiketi metinleri, AI Video 'siz' notu, kanal kura
   assert.equal(/\.innerHTML|insertAdjacentHTML\(|\.style\.|setAttribute\('style'/.test(YY), false);
 });
 
-test("g2) ?v: studyo-kurgu-yayin.js f21 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f20 yok", () => {
+test("g2) ?v: studyo-kurgu-yayin.js f22 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f21 / f20 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f21" defer').length - 1, 1, f);
-    assert.equal(h.includes("studyo-kurgu-yayin.js?v=f20\""), false, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f22" defer').length - 1, 1, f);
+    assert.equal(/studyo-kurgu-yayin\.js\?v=f2[01]"/.test(h), false, f);
   }
 });
