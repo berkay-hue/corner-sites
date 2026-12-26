@@ -612,8 +612,10 @@ function kartKur(pn){
   ey.appendChild(gb);form.appendChild(ey);
   /* kvux9 (AK-H5, kvux7 ertelemesi): gönder pasifse nedeni eylem satırının altında görünür ve aria-describedby ile okunur */
   var nedenP=el('p','ipucu st-neden kr-yy-neden');nedenP.id=on+'neden';nedenP.hidden=true;form.appendChild(nedenP);
-  /* kvux11b: satırda iki parça (tek neden satırı): gönder nedeni (biçim yok / kanal yok) ve "Yayın kuyruğunda aç" nedeni (seslendirme
-     sürüyor). Her düğme yalnız kendi parçasına bağlı (aria-describedby); ikisi birden doluysa aralarında boşluk */
+  /* kvux11b: satırda iki parça (tek neden satırı): gönder nedeni (biçim yok / kanal yok) ve seslendirme nedeni. Gönder kendi parçasına,
+     seslendirme parçası iki düğmeye bağlı (aria-describedby; Yayınla pasif değil ama tıklanınca kayıt bu yüzden başlamaz); ikisi birden
+     doluysa aralarında boşluk. Sıra: önce kanal (önkoşul), sonra seslendirme (bekleme) — seslendirme parçası iki düğmeyi kapsadığından
+     düğme sırasına bağlı değil */
   var nedenG=el('span','kr-yy-neden-g'),nedenA=d.createTextNode(''),nedenK=el('span','kr-yy-neden-k');nedenG.id=on+'neden-g';nedenK.id=on+'neden-k';
   nedenP.appendChild(nedenG);nedenP.appendChild(nedenA);nedenP.appendChild(nedenK);
   var fmtYok=false;
@@ -764,19 +766,20 @@ function kartKur(pn){
   /* kvux9 (AK-H5): tarayıcı video kaydedemiyorsa (videoFormat yok) gönder ve "Yayın kuyruğunda aç" baştan pasif; kanal seçili değilse
      yalnız gönder pasif. Neden görünür satırda ve düğmelerin aria-describedby'ında. Söz Video'nun kayıt hatasıyla aynı (KE.hataMetni) */
   /* kvux11b (kvux11 inceleme #1'in "daha iyi" seçeneği): Stüdyo kurgusunda seslendirme sürerken (KS.sesSuruyor) "Yayın kuyruğunda aç" de
-     İndir gibi pasif; neden kuyruk sözüyle (KS.sesNeden('kuyruk')). Biçim yoksa tek söz iki düğmeye (kayıt zaten olmaz, ses nedeni yazılmaz).
-     Yayınla seslendirmede pasif olmaz (amber birincil; kanal ve biçim nedeni kendi): tıklanınca kapı (gonder → KS.sesHazirMi) nedeni söyler.
+     İndir gibi pasif; neden iki düğmeyi kapsayan sözle (KS.sesNeden('gonder'): "bitince sesli paylaşabilirsin"). Biçim yoksa tek söz iki
+     düğmeye (kayıt zaten olmaz, ses nedeni yazılmaz). Yayınla seslendirmede pasif olmaz (amber birincil; kanal ve biçim nedeni kendi):
+     tıklanınca kapı (gonder → KS.sesHazirMi) kayıt başlatmaz, aynı sözü S.durum ile duyurur (hata satırı yazılmaz: bekleme hata değil).
      Seslendirme başlayınca/bitince KS.sesIzle haber verir; kart DOM'dan çıktıysa dinleyici düşer */
   function sesSurer(){return !GORSEL&&!!pb&&!!c.KS&&typeof c.KS.sesSuruyor==='function'&&c.KS.sesSuruyor()}
   function gonderDurum(){
     if(is)return;
     var m=fmtYok?fmtSoz()
       :!secili().length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
-    var mk=!fmtYok&&sesSurer()?c.KS.sesNeden('kuyruk'):'';
+    var mk=!fmtYok&&sesSurer()?c.KS.sesNeden('gonder'):'';
     if(nedenG.textContent!==m)nedenG.textContent=m;if(nedenK.textContent!==mk)nedenK.textContent=mk;
     var ar=m&&mk?' ':'';if(nedenA.textContent!==ar)nedenA.textContent=ar;
     nedenP.hidden=!(m||mk);
-    c.pasif(gb,!!m);dby(gb,nedenG.id,!!m);
+    c.pasif(gb,!!m);dby(gb,nedenG.id,!!m);dby(gb,nedenK.id,!!mk);
     if(pb){c.pasif(pb,fmtYok||!!mk);dby(pb,nedenG.id,fmtYok);dby(pb,nedenK.id,!!mk)}
   }
   if(!GORSEL&&pb&&c.KS&&typeof c.KS.sesIzle==='function')c.KS.sesIzle(function(){if(!k.isConnected)return false;gonderDurum()});
@@ -898,9 +901,13 @@ function kartKur(pn){
     if(kotu.length)cikti.focus({preventScroll:false});
   }
 
-  /* kvux11b: gönderimin ses kapısındaki ikincil düğme, Yayınla düğmesinin o anki adına uyar (etiketYaz ile aynı sıra) */
+  /* kvux11b: gönderimin ses kapısındaki ikincil düğme, Yayınla düğmesinin o anki adına uyar (etiketYaz ile aynı sıra); inceleme: metnin
+     fiili de yola uyar (taslak paylaşılmaz kuyruğa eklenir, hızlı paylaş iner, plan planlanır; Yayınla'da KS varsayılanı "paylaşılır") */
   function sessizEtiket(s){
-    return yalnizElle(s)?T('Sessiz indir','Download anyway'):taslakMi()?T('Sessiz ekle','Add anyway'):zPlan.checked?T('Sessiz planla','Schedule anyway'):T('Sessiz yayınla','Publish anyway');
+    return yalnizElle(s)?{iptal:T('Sessiz indir','Download anyway'),fiil:['sessiz iner','will download without sound']}
+      :taslakMi()?{iptal:T('Sessiz ekle','Add anyway'),fiil:['kuyruğa sessiz eklenir','will be added to the queue without sound']}
+      :zPlan.checked?{iptal:T('Sessiz planla','Schedule anyway'),fiil:['sessiz planlanır','will be scheduled without sound']}
+      :T('Sessiz yayınla','Publish anyway');
   }
   function gonder(gecti){
     var st0=c.st,R0=c.R,M=c.M,KE=c.KE;
@@ -948,7 +955,7 @@ function kartKur(pn){
     /* kvux11b (öncelikli): video kaydından önce ses kapısı — planla ve İndir ile aynı soru (KS.sesHazirMi, kip 'gonder'): seslendirme
        sürerken neden kartta (bitince silinir), sesi hazır olmayan sahne varsa "Ses kartına git" / "Sessiz yayınla" (düğme adına göre).
        Tüm denetimlerden sonra: "Sessiz yayınla"dan sonra başka bir hata çıkmaz. AI Video / Editör köprüsünde KS yok: kapı yok */
-    if(gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){gonder(true)},gb,sesEngel,'gonder',sessizEtiket(s)))return;
+    if(gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){gonder(true)},gb,sesBekle,'gonder',sessizEtiket(s)))return;
     var sesli=st0.sahneler.some(function(x){return !!c.sesTampon(x)});
     var fmt=null;try{fmt=M.videoFormat({audio:sesli})}catch(_f){fmt=null}
     if(!fmt){hataYaz(KE.hataMetni({message:'video_unsupported'}));return}
@@ -1018,6 +1025,9 @@ function kartKur(pn){
   /* kvux11 (DG-C1): video kaydından önce ses kapısı (Stüdyo kurgusunun KS.sesHazirMi'si, İndir ile aynı soru; AI Video / Editör köprüsünde yok).
      "Sessiz aç" planla(true) ile sürer; seslendirme sürüyorsa neden kartta, seslendirme bitince (metin hâlâ oysa) silinir (kvux11 inceleme #1) */
   function sesEngel(m){hataYaz(m);return function(){if(hata.textContent===m)hataYaz('')}}
+  /* kvux11b inceleme #2: Yayınla seslendirme yüzünden durunca neden zaten ortak satırda (gonderDurum, iki düğmeye bağlı): kırmızı role=alert
+     satırı yazılmaz, söz yalnız S.durum ile duyurulur; satır seslendirme bitince kendiliğinden kalkar. Satır yoksa (kuyruk düğmesi yok) eski yol */
+  function sesBekle(m){gonderDurum();if(!nedenP.hidden&&nedenK.textContent===m){S.durum(m);return null}return sesEngel(m)}
   function planla(gecti){
     var st0=c.st,R0=c.R,M=c.M,KE=c.KE;
     if(is||!pb||!st0||!R0||!M)return;

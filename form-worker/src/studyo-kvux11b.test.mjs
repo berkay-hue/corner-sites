@@ -1,12 +1,14 @@
 // node --test src/studyo-kvux11b.test.mjs — 26.12 Kısa video kvux11b [ortak-VID: YY + KS] (kvux11 PR "Sonraki iş").
-// 1) Yayınla gönderimi (YY gonder) video kaydından önce ses kapısından geçer: KS.sesHazirMi(function(){gonder(true)}, gb, sesEngel, 'gonder',
-//    sessizEtiket(s)). Seslendirme sürerken kayıt başlamaz, neden kartta ("Seslendirme sürüyor; bitince sesli paylaşılır.", bitince silinir);
-//    bazı sahneler sessizse kvux11 onayı: "Ses kartına git" / "Sessiz yayınla" (Planla → "Sessiz planla", taslak → "Sessiz ekle", yalnız hızlı
-//    paylaş → "Sessiz indir"); metin "{n} sahne sessiz paylaşılır." / hepsi sessizse "Video sessiz paylaşılır."; seslendirme başlamaz, hak metni yok.
+// 1) Yayınla gönderimi (YY gonder) video kaydından önce ses kapısından geçer: KS.sesHazirMi(function(){gonder(true)}, gb, sesBekle, 'gonder',
+//    sessizEtiket(s)). Seslendirme sürerken kayıt başlamaz; neden Yayın kartının ortak satırında ("Seslendirme sürüyor; bitince sesli
+//    paylaşabilirsin.", iki düğmeye bağlı, bitince kalkar), S.durum ile duyurulur, kırmızı hata satırı yazılmaz; bazı sahneler sessizse kvux11
+//    onayı: "Ses kartına git" / "Sessiz yayınla" (Planla → "Sessiz planla", taslak → "Sessiz ekle", yalnız hızlı paylaş → "Sessiz indir"; metnin
+//    fiili de yola uyar); metin "{n} sahne sessiz paylaşılır." / hepsi sessizse "Video sessiz paylaşılır."; seslendirme başlamaz, hak metni yok.
 // 2) Sonuç başlığındaki "Yeni taslak" kurguyu kaybettirmez (yalnız formu açar, konuyu seçer); yeni üretim yine uretOnay sorusundan geçer. Kod
 //    değişmedi: bu dosya davranışı sabitler (kabuk ortak, tüm sayfalarda aynı).
-// 3) Seslendirme sürerken "Yayın kuyruğunda aç" ve LinkedIn köprüsünün "LinkedIn gönderisine ekle"si İndir gibi pasif, neden aria-describedby;
-//    kvux9 nedenleriyle (biçim yok / kanal yok) tek satırda, her düğme kendi parçasına bağlı. Yayınla pasif olmaz (kapı söyler).
+// 3) Seslendirme sürerken "Yayın kuyruğunda aç" ve LinkedIn köprüsünün "LinkedIn gönderisine ekle"si (eylem satırı + sayfa başı şeridi) İndir
+//    gibi pasif, neden aria-describedby; kvux9 nedenleriyle (biçim yok / kanal yok) tek satırda. Yayınla pasif olmaz (kapı söyler).
+// İnceleme: sözler kendiliğinden bir şey olacağını düşündürmez ("bitince … -abilirsin").
 // Dosyalar vm'de küçük sahte DOM ile çalışır (kvux9 / kvux11 deseni); gerçek AI/ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -261,18 +263,20 @@ const dbyMetin = (d, b) => (b.getAttribute("aria-describedby") || "").split(/\s+
 async function bitene(f, n = 60) { for (let i = 0; i < n; i++) { await bekle(2); if (f()) return true; } return false; }
 
 /* ---------- ortak ---------- */
-const GONDER_SURUYOR_TR = "Seslendirme sürüyor; bitince sesli paylaşılır.";
-const GONDER_SURUYOR_EN = "The voiceover is still being created; once it finishes, the video is shared with sound.";
-const KUYRUK_SURUYOR_TR = "Seslendirme sürüyor; bitince kuyruğa sesli gider.";
-const KUYRUK_SURUYOR_EN = "The voiceover is still being created; once it finishes, the video goes to the queue with sound.";
+/* inceleme #1: sözler kendiliğinden bir şey olacağını düşündürmez ("bitince … -abilirsin"); gönder sözü Yayın kartının ortak satırında iki düğmeyi kapsar */
+const GONDER_SURUYOR_TR = "Seslendirme sürüyor; bitince sesli paylaşabilirsin.";
+const GONDER_SURUYOR_EN = "The voiceover is still being created; once it finishes, you can share the video with sound.";
+const KUYRUK_SURUYOR_TR = "Seslendirme sürüyor; bitince kuyrukta sesli açabilirsin.";
+const KUYRUK_SURUYOR_EN = "The voiceover is still being created; once it finishes, you can open the video in the queue with sound.";
 const SURUYOR_TR = "Seslendirme sürüyor; bitince sesli iner.";
-const SURUYOR_LI_TR = "Seslendirme sürüyor; bitince sesli iner ve LinkedIn’e sesli eklenir.";
-const SURUYOR_LI_EN = "The voiceover is still being created; once it finishes, your download and your LinkedIn attachment will have sound.";
+const SURUYOR_LI_TR = "Seslendirme sürüyor; bitince sesli indirip LinkedIn’e ekleyebilirsin.";
+const SURUYOR_LI_EN = "The voiceover is still being created; once it finishes, you can download the video and attach it to LinkedIn with sound.";
+const ESKI_SOZ = /bitince sesli paylaşılır|kuyruğa sesli gider|LinkedIn’e sesli eklenir|is shared with sound|goes to the queue with sound/;
 const HAK_YOK = /\bhak\b|kredi|credit|TL|ücret/;
 /* gerçek KS (ksOrtam) + YY kartı (kopruKur): Stüdyo Video sayfasının iki parçası birlikte */
-async function ikili({ dil = "tr", hazir = 3, sesAcik = true, liste = "medya", fmt = "mp4" } = {}) {
+async function ikili({ dil = "tr", hazir = 3, sesAcik = true, liste = "medya", fmt = "mp4", ek = true } = {}) {
   const o = KSH.ksOrtam({ en: dil === "en", hazir, sesAcik });
-  const y = kopruKur({ dil, liste, fmt, KS: o.ks });
+  const y = kopruKur({ dil, liste, fmt, ek, KS: o.ks });
   await bekle(5);
   return { o, y, gb: gonderD(y.kart), pb: planlaD(y.kart), hata: () => y.kart.querySelector(".kr-yy-hata") };
 }
@@ -315,36 +319,54 @@ test("1c) metinler: hepsi sessizse 'Video sessiz paylaşılır.' (başlık 'Baz�
   assert.equal((await m({ dil: "en", hazir: 4 })).metin, "Scene 5 will be shared without sound.");
 });
 
-test("1d) ikincil düğme Yayınla'nın adına uyar: Planla → 'Sessiz planla', taslak yolu → 'Sessiz ekle', yalnız hızlı paylaş → 'Sessiz indir'; TR + EN", async () => {
-  for (const [dil, beklenen] of [["tr", ["Sessiz planla", "Sessiz ekle", "Sessiz indir"]], ["en", ["Schedule anyway", "Add anyway", "Download anyway"]]]) {
-    const p = await ikili({ dil }); const zp = p.y.kart.querySelectorAll("input").find((i) => i.type === "radio" && i.value === "plan");
-    zp.checked = true; zp.dispatchEvent({ type: "change", target: zp }); p.gb.click(); await bekle(2);
-    assert.equal(p.o.K.dialog[0].iptal, beklenen[0], dil + " planla");
-    const t = await ikili({ dil, liste: "taslak" }); t.gb.click(); await bekle(2); assert.equal(t.o.K.dialog[0].iptal, beklenen[1], dil + " taslak");
-    const h = await ikili({ dil }); sec(h.y.kart, "ig_reels", false); sec(h.y.kart, "linkedin", true); h.gb.click(); await bekle(2);
-    assert.equal(h.o.K.dialog[0].iptal, beklenen[2], dil + " hızlı paylaş");
-    for (const x of beklenen) assert.ok(!HAK_YOK.test(x), x);
+test("1d) ikincil düğme ve metnin fiili Yayınla'nın adına uyar: Planla → 'Sessiz planla' / 'sessiz planlanır', taslak → 'Sessiz ekle' / 'kuyruğa sessiz eklenir', yalnız hızlı paylaş → 'Sessiz indir' / 'sessiz iner'; TR + EN", async () => {
+  const B = {
+    tr: [["Sessiz planla", "4. ve 5. sahne sessiz planlanır.", "Video sessiz planlanır."], ["Sessiz ekle", "4. ve 5. sahne kuyruğa sessiz eklenir.", "Video kuyruğa sessiz eklenir."], ["Sessiz indir", "4. ve 5. sahne sessiz iner.", "Video sessiz iner."]],
+    en: [["Schedule anyway", "Scenes 4 and 5 will be scheduled without sound.", "The video will be scheduled without sound."], ["Add anyway", "Scenes 4 and 5 will be added to the queue without sound.", "The video will be added to the queue without sound."], ["Download anyway", "Scenes 4 and 5 will download without sound.", "The video will download without sound."]]
+  };
+  for (const [dil, beklenen] of Object.entries(B)) {
+    for (const hazir of [3, 0]) {
+      const x = (b) => (hazir ? b[1] : b[2]);
+      const p = await ikili({ dil, hazir }); const zp = p.y.kart.querySelectorAll("input").find((i) => i.type === "radio" && i.value === "plan");
+      zp.checked = true; zp.dispatchEvent({ type: "change", target: zp }); p.gb.click(); await bekle(2);
+      assert.deepEqual([p.o.K.dialog[0].iptal, p.o.K.dialog[0].metin], [beklenen[0][0], x(beklenen[0])], dil + " planla");
+      const t = await ikili({ dil, hazir, liste: "taslak" }); t.gb.click(); await bekle(2);
+      assert.deepEqual([t.o.K.dialog[0].iptal, t.o.K.dialog[0].metin], [beklenen[1][0], x(beklenen[1])], dil + " taslak");
+      const h = await ikili({ dil, hazir }); sec(h.y.kart, "ig_reels", false); sec(h.y.kart, "linkedin", true); h.gb.click(); await bekle(2);
+      assert.deepEqual([h.o.K.dialog[0].iptal, h.o.K.dialog[0].metin], [beklenen[2][0], x(beklenen[2])], dil + " hızlı paylaş");
+    }
+    for (const b of beklenen) for (const x of b) assert.ok(!HAK_YOK.test(x), x);
   }
   /* etiketYaz ile aynı sıra */
-  assert.ok(YY.includes("return yalnizElle(s)?T('Sessiz indir','Download anyway'):taslakMi()?T('Sessiz ekle','Add anyway'):zPlan.checked?T('Sessiz planla','Schedule anyway'):T('Sessiz yayınla','Publish anyway');"));
+  assert.ok(YY.includes("return yalnizElle(s)?{iptal:T('Sessiz indir','Download anyway'),fiil:['sessiz iner','will download without sound']}"));
+  assert.ok(YY.includes(":taslakMi()?{iptal:T('Sessiz ekle','Add anyway'),fiil:['kuyruğa sessiz eklenir','will be added to the queue without sound']}"));
+  assert.ok(YY.includes(":zPlan.checked?{iptal:T('Sessiz planla','Schedule anyway'),fiil:['sessiz planlanır','will be scheduled without sound']}"));
+  assert.ok(YY.includes(":T('Sessiz yayınla','Publish anyway');"));
   assert.ok(YY.includes("var m=yalnizElle(s)?(GORSEL?T('Görselleri indir ve paylaş','Download and share images'):T('Videoyu indir ve paylaş','Download and share video')):taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');"));
 });
 
-test("1e) seslendirme sürerken Yayınla kayıt başlatmaz; neden kartta (role=alert), seslendirme bitince silinir; Yayınla pasif olmaz (amber birincil kalır)", async () => {
+test("1e) seslendirme sürerken Yayınla kayıt başlatmaz; kırmızı hata satırı yok, neden ortak satırda (iki düğmeye bağlı) ve S.durum ile duyurulur; bitince kalkar; Yayınla pasif olmaz", async () => {
   for (const [dil, m] of [["tr", GONDER_SURUYOR_TR], ["en", GONDER_SURUYOR_EN]]) {
-    const { o, y, gb, hata } = await ikili({ dil, hazir: 1 });
+    const { o, y, gb, pb, hata } = await ikili({ dil, hazir: 1 });
     o.ks.SES.iptal = { abort() {} }; o.ks.sesYaz();
     assert.equal(gb.getAttribute("aria-disabled"), null, "Yayınla açık");
-    gb.click(); await bekle(5);
+    const d0 = y.duy.length; gb.click(); await bekle(5);
     assert.equal(y.uretim.n, 0); assert.equal(o.K.dialog.length, 0);
-    assert.equal(hata().hidden, false); assert.equal(hata().textContent, m); assert.equal(hata().getAttribute("role"), "alert");
-    assert.ok(!HAK_YOK.test(m));
+    assert.equal(hata().hidden, true, "bekleme hata değil: role=alert satırı yazılmaz"); assert.equal(hata().textContent, "");
+    assert.equal(neden(y.kart).hidden, false); assert.equal(neden(y.kart).textContent, m, "tek söz, tekrar yok");
+    assert.deepEqual(dbyMetin(y.d, gb), [m]); assert.deepEqual(dbyMetin(y.d, pb), [m]);
+    assert.deepEqual(y.duy.slice(d0), [m], "S.durum ile bir kez");
+    assert.ok(!HAK_YOK.test(m)); assert.ok(!ESKI_SOZ.test(m));
     o.ks.SES.iptal = null; o.ks.sesYaz();
-    assert.equal(hata().hidden, true, "bitince silinir");
+    assert.equal(neden(y.kart).hidden, true, "bitince kalkar"); assert.equal(gb.getAttribute("aria-describedby"), null);
   }
-  /* başka bir hata üzerine yazılmışsa silinmez */
-  const { o, gb, hata } = await ikili({ hazir: 1 }); o.ks.SES.iptal = {}; o.ks.sesYaz(); gb.click(); await bekle(2);
-  hata().textContent = "başka"; o.ks.SES.iptal = null; o.ks.sesYaz(); assert.equal(hata().textContent, "başka");
+  /* kuyruk düğmesi yoksa (IndexedDB yok: ortak satır yok) kvux11 yolu: neden hata satırında, bitince silinir; başka hata silinmez */
+  const { o, y, gb, hata } = await ikili({ hazir: 1, ek: false }); assert.equal(planlaD(y.kart), null);
+  o.ks.SES.iptal = {}; o.ks.sesYaz(); gb.click(); await bekle(2);
+  assert.equal(y.uretim.n, 0); assert.equal(hata().hidden, false); assert.equal(hata().textContent, GONDER_SURUYOR_TR);
+  o.ks.SES.iptal = null; o.ks.sesYaz(); assert.equal(hata().hidden, true);
+  const b = await ikili({ hazir: 1, ek: false }); b.o.ks.SES.iptal = {}; b.o.ks.sesYaz(); b.gb.click(); await bekle(2);
+  b.hata().textContent = "başka"; b.o.ks.SES.iptal = null; b.o.ks.sesYaz(); assert.equal(b.hata().textContent, "başka");
 });
 
 test("1f) sesler hazırsa / seslendirme kapalıysa soru yok, kayıt hemen; Görsel ve KS'siz köprü (AI Video / Editör) kapısız", async () => {
@@ -353,7 +375,7 @@ test("1f) sesler hazırsa / seslendirme kapalıysa soru yok, kayıt hemen; Görs
   const n = kopruKur({}); await bekle(5); gonderD(n.kart).click(); await bekle(2); assert.equal(n.uretim.n, 1, "KS yok: eski akış");
   /* kapı tüm denetimlerden sonra, kayıttan önce; Görsel kapıdan önce ayrılır */
   const g = YY.slice(YY.indexOf("  function gonder(gecti){"), YY.indexOf("  /* Yayın kuyruğunda aç: video"));
-  const kap = "if(gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){gonder(true)},gb,sesEngel,'gonder',sessizEtiket(s)))return;";
+  const kap = "if(gecti!==true&&c.KS&&typeof c.KS.sesHazirMi==='function'&&!c.KS.sesHazirMi(function(){gonder(true)},gb,sesBekle,'gonder',sessizEtiket(s)))return;";
   assert.ok(g.includes(kap));
   assert.ok(g.indexOf("if(GORSEL){gonderGorsel(") < g.indexOf(kap));
   assert.ok(g.indexOf("hataYaz(T('YouTube için videonun çocuklara özel olup olmadığını seç.'") < g.indexOf(kap), "YouTube/TikTok denetimleri önce");
@@ -403,28 +425,30 @@ test("2) 'Yeni taslak' kurguyu kaybettirmez: yalnız formu açar (kompakt kipte 
 });
 
 /* ---------- 3) kuyruk + LinkedIn pasif ---------- */
-test("3a) seslendirme sürerken 'Yayın kuyruğunda aç' pasif, neden kuyruk sözüyle (aria-describedby); Yayınla açık; bitince açılır; TR + EN", async () => {
-  for (const [dil, m] of [["tr", KUYRUK_SURUYOR_TR], ["en", KUYRUK_SURUYOR_EN]]) {
+test("3a) seslendirme sürerken 'Yayın kuyruğunda aç' pasif, neden iki düğmeyi kapsayan sözle (aria-describedby ikisinde); Yayınla açık; bitince açılır; TR + EN", async () => {
+  for (const [dil, m] of [["tr", GONDER_SURUYOR_TR], ["en", GONDER_SURUYOR_EN]]) {
     const { o, y, gb, pb } = await ikili({ dil, hazir: 1 });
     assert.equal(pb.getAttribute("aria-disabled"), null); assert.equal(neden(y.kart).hidden, true);
     o.ks.SES.iptal = {}; o.ks.sesYaz();
     assert.equal(pb.getAttribute("aria-disabled"), "true");
     assert.deepEqual(dbyMetin(y.d, pb), [m]);
     assert.equal(neden(y.kart).hidden, false); assert.equal(neden(y.kart).textContent, m);
-    assert.equal(gb.getAttribute("aria-disabled"), null); assert.equal(gb.getAttribute("aria-describedby"), null, "Yayınla bu nedene bağlı değil");
+    assert.equal(gb.getAttribute("aria-disabled"), null); assert.deepEqual(dbyMetin(y.d, gb), [m], "Yayınla da aynı nedene bağlı (tıklanınca kayıt başlamaz)");
     const once = y.ekler.length; pb.click(); await bekle(5); assert.equal(y.ekler.length, once, "pasif tık kuyruğa götürmez");
     o.ks.SES.iptal = null; o.ks.sesYaz();
     assert.equal(pb.getAttribute("aria-disabled"), null); assert.equal(pb.getAttribute("aria-describedby"), null); assert.equal(neden(y.kart).hidden, true);
+    assert.equal(gb.getAttribute("aria-describedby"), null);
   }
 });
 
-test("3b) kvux9 nedenleriyle tek satır: kanal yok + seslendirme → iki parça, her düğme kendi parçası; biçim yok → tek söz iki düğmeye, ses sözü yok", async () => {
+test("3b) kvux9 nedenleriyle tek satır: kanal yok + seslendirme → iki parça (önce önkoşul), Yayınla iki parçaya, kuyruk yalnız ses parçasına; biçim yok → tek söz iki düğmeye, ses sözü yok", async () => {
   const { o, y, gb, pb } = await ikili({ hazir: 1 });
   o.ks.SES.iptal = {}; o.ks.sesYaz(); sec(y.kart, "ig_reels", false);
-  assert.equal(neden(y.kart).textContent, "Önce en az bir kanal seç. " + KUYRUK_SURUYOR_TR);
-  assert.deepEqual(dbyMetin(y.d, gb), ["Önce en az bir kanal seç."]); assert.deepEqual(dbyMetin(y.d, pb), [KUYRUK_SURUYOR_TR]);
+  assert.equal(neden(y.kart).textContent, "Önce en az bir kanal seç. " + GONDER_SURUYOR_TR);
+  assert.deepEqual(dbyMetin(y.d, gb), ["Önce en az bir kanal seç.", GONDER_SURUYOR_TR]); assert.deepEqual(dbyMetin(y.d, pb), [GONDER_SURUYOR_TR]);
   o.ks.SES.iptal = null; o.ks.sesYaz();
   assert.equal(neden(y.kart).textContent, "Önce en az bir kanal seç.", "ayraç da kalkar"); assert.equal(pb.getAttribute("aria-disabled"), null);
+  assert.deepEqual(dbyMetin(y.d, gb), ["Önce en az bir kanal seç."]);
   const f = await ikili({ hazir: 1, fmt: null }); f.o.ks.SES.iptal = {}; f.o.ks.sesYaz();
   const fm = "Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.";
   assert.equal(neden(f.y.kart).textContent, fm); assert.deepEqual(dbyMetin(f.y.d, f.pb), [fm]); assert.deepEqual(dbyMetin(f.y.d, f.gb), [fm]);
@@ -458,6 +482,15 @@ test("3d) KS.sesIzle yalnız kilit değişince haber verir (her sesYaz'da değil
 function liEkle(o, gizli = false) {
   const li = new KSH.E("button", o.doc, "btn btn-ana kr-li-ekle"); li.hidden = gizli; o.R.eylem.insertBefore(li, o.R.eylem.firstChild); return li;
 }
+/* sayfa başındaki köprü şeridi (studyo-kurgu.js liSerit: .kr-li-serit içinde ilk button = "LinkedIn gönderisine ekle") */
+function liSerit(o) {
+  const s = o.doc.body.insertBefore(new KSH.E("div", o.doc, "ck-uyari kr-li-serit"), o.doc.body.firstChild);
+  const ey = s.appendChild(new KSH.E("div", o.doc, "ck-uyari__eylem")); const b = ey.appendChild(new KSH.E("button", o.doc, "btn btn-cizgi btn-kucuk"));
+  ey.appendChild(new KSH.E("a", o.doc, "btn btn-metin btn-kucuk"));
+  o.doc.querySelector = (sel) => (sel === ".kr-li-serit" ? s : null);
+  s.querySelector = (sel) => (sel === "button" ? b : null);
+  return b;
+}
 test("3e) LinkedIn köprüsü: seslendirme sürerken 'LinkedIn gönderisine ekle' de pasif; İndir ile tek neden satırı, birleşik söz; bitince açılır; TR + EN", () => {
   for (const [en, m] of [[false, SURUYOR_LI_TR], [true, SURUYOR_LI_EN]]) {
     const o = KSH.ksOrtam({ en, hazir: 1 }); const li = liEkle(o);
@@ -478,6 +511,19 @@ test("3e) LinkedIn köprüsü: seslendirme sürerken 'LinkedIn gönderisine ekle
   /* kayıt sürüyorsa (mesgul) kilit bitince pasif kalır; kilit kurulmadıysa dokunulmaz */
   const m = KSH.ksOrtam({ hazir: 1 }); const ml = liEkle(m); m.ks.SES.iptal = {}; m.ks.sesYaz(); m.st.mesgul = true; m.ks.SES.iptal = null; m.ks.sesYaz(); assert.equal(KSH.pasifMi(ml), true);
   const t = KSH.ksOrtam({ hazir: 1 }); const tl = liEkle(t); KSH.pasif(tl, true); t.ks.sesYaz(); assert.equal(KSH.pasifMi(tl), true);
+  /* inceleme #3: şeritteki "LinkedIn gönderisine ekle" de aynı kilitle pasif + aynı nedene bağlı; bitince açılır (şerit düğmesi mesgulde de
+     açık kalır: odağı ilerlemeyi gösteren asıl düğmeye taşır); köprü düğmesi gizliyse şerite dokunulmaz */
+  for (const en of [false, true]) {
+    const r = KSH.ksOrtam({ en, hazir: 1 }); liEkle(r); const sb = liSerit(r);
+    r.ks.SES.iptal = {}; r.ks.sesYaz();
+    assert.equal(KSH.pasifMi(sb), true); assert.equal(sb.getAttribute("aria-describedby"), "kr-video-ses-neden");
+    assert.equal(r.doc.getElementById("kr-video-ses-neden").textContent, en ? SURUYOR_LI_EN : SURUYOR_LI_TR);
+    r.ks.SES.iptal = null; r.ks.sesYaz();
+    assert.equal(KSH.pasifMi(sb), false); assert.equal(sb.getAttribute("aria-describedby"), null);
+  }
+  const rm = KSH.ksOrtam({ hazir: 1 }); liEkle(rm); const rsb = liSerit(rm); rm.ks.SES.iptal = {}; rm.ks.sesYaz(); rm.st.mesgul = true; rm.ks.sesYaz();
+  assert.equal(KSH.pasifMi(rsb), false, "kayıt sürerken şerit düğmesi açık (odak taşır)"); rm.st.mesgul = false; rm.ks.SES.iptal = null; rm.ks.sesYaz(); assert.equal(KSH.pasifMi(rsb), false);
+  const rg = KSH.ksOrtam({ hazir: 1 }); liEkle(rg, true); const rgb = liSerit(rg); rg.ks.SES.iptal = {}; rg.ks.sesYaz(); assert.equal(KSH.pasifMi(rgb), false);
   /* seslendirme sürerken düğme sonradan eklenirse sonraki sesYaz'da kilitlenir */
   const s = KSH.ksOrtam({ hazir: 1 }); s.ks.SES.iptal = {}; s.ks.sesYaz(); const sl = liEkle(s); s.ks.sesYaz(); assert.equal(KSH.pasifMi(sl), true); assert.equal(s.doc.getElementById("kr-video-ses-neden").textContent, SURUYOR_LI_TR);
 });
@@ -488,15 +534,18 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok); kurgu-s
   assert.ok(!/\.style\.(?!setProperty)/.test(yorumsuz(KSK)));
   assert.ok(!KSU.includes("sesHazirMi")); assert.ok(KSU.includes("fetch(API_T+'/gen/tts',"));
   for (const m of ["T('Seslendir (1 hak)','Voice it (1 credit)')", "T('Yeniden seslendir (1 hak)','Voice again (1 credit)')", "T('1 hak kullanır','Uses 1 credit')"]) assert.ok(KSK.includes(m), m);
-  for (const m of [GONDER_SURUYOR_TR, GONDER_SURUYOR_EN, SURUYOR_LI_TR, SURUYOR_LI_EN, "Sessiz yayınla", "Sessiz planla", "Sessiz ekle", "Publish anyway", "Schedule anyway"]) assert.ok(!HAK_YOK.test(m), m);
+  for (const m of [GONDER_SURUYOR_TR, GONDER_SURUYOR_EN, KUYRUK_SURUYOR_TR, KUYRUK_SURUYOR_EN, SURUYOR_LI_TR, SURUYOR_LI_EN, "Sessiz yayınla", "Sessiz planla", "Sessiz ekle", "Publish anyway", "Schedule anyway"]) assert.ok(!HAK_YOK.test(m), m);
+  /* inceleme #1: kendiliğinden olacakmış gibi söz kalmadı */
+  for (const s of [KSK, YY]) assert.ok(!ESKI_SOZ.test(s), "eski söz");
   /* kvux11 kapıları korunur */
   assert.ok(YY.includes("!c.KS.sesHazirMi(function(){planla(true)},pb,sesEngel,'kuyruk'))return;"));
   assert.ok(YY.includes("function sesEngel(m){hataYaz(m);return function(){if(hata.textContent===m)hataYaz('')}}"));
+  assert.ok(YY.includes("function sesBekle(m){gonderDurum();if(!nedenP.hidden&&nedenK.textContent===m){S.durum(m);return null}return sesEngel(m)}"));
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kurgu-yayin.js f26 (Video, Görsel, AI Video, Editör; TR + EN), studyo-kurgu-ses.js f10 (Video + Görsel; TR + EN); eski yok", () => {
-  const V = { "studyo-kurgu-yayin.js": ["f26", ["f25", "f24"]], "studyo-kurgu-ses.js": ["f10", ["f9", "f8"]] };
+test("?v: studyo-kurgu-yayin.js f27 (Video, Görsel, AI Video, Editör; TR + EN), studyo-kurgu-ses.js f11 (Video + Görsel; TR + EN); eski yok", () => {
+  const V = { "studyo-kurgu-yayin.js": ["f27", ["f26", "f25", "f24"]], "studyo-kurgu-ses.js": ["f11", ["f10", "f9", "f8"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {
