@@ -134,6 +134,12 @@ body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margi
 /* yüksek karşıtlıkta kabuk .isk GrayText dolgusu 4 büyük kutuda sayfanın en ağır öğesi olur: çerçeveli boş kutu yeter (Görsel ile aynı) */
 @media (forced-colors:active){
   body[data-studyo="video"] #icerik #d-yuk .isk-kutu{background:Canvas;border:1px solid GrayText}
+  /* O7 düz kenarı kesik çizgiyi alınca yüksek karşıtlıkta pasif düğmeyi etkin olandan ayıran işaret GrayText olur (studyo-kurgu.css .kr-ikon-d kalıbı) */
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .btn:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]):not(.cip *){color:GrayText;border-color:GrayText}
+}
+/* azaltılmış harekette kabuk kuralı halkayı tek renk doldurur (boş radyo düğmesi gibi okunur): sahnede duran bir yay kalır */
+@media (prefers-reduced-motion:reduce){
+  body[data-studyo="video"] #icerik #d-yuk .st-cark{border-color:var(--renk-sahne-cukur);border-top-color:var(--sahne-ink2)}
 }
 
 /* ---------- 5 · hata + duvar: tuvalde ortalı kart ---------- */

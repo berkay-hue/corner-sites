@@ -5,7 +5,7 @@
 // (GR-B1) #d-yuk odak halkası nötr (--ck-focus:var(--sahne-odak) üçlüsü), ray --yuzey-2 sahne çukuru; dönen halka sahnede nötr → görünür tek amber ilerleme dolusu.
 // (AK-B1) iskelet: video.html + en/video.html'de .isk isk-kutu + .isk-izgara aria-busy; --iskelet/--iskelet-parlak sahneye eşli.
 // (AK-B3) Vazgeç ilerleme satırında (.st-yuk-ust), btn btn-cizgi btn-kucuk — Görsel'deki ile aynı yer ve biçim (GC 3b eşi).
-// ?v: tokens.css f20 (tokens.css'i yükleyen tüm sayfalar), studyo-video.css f24 (video TR + EN).
+// ?v: tokens.css f21 (tokens.css'i yükleyen tüm sayfalar), studyo-video.css f25 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -62,6 +62,8 @@ test("C2 (O7): sahnede pasif düğme düz kenarlı; kilitli seçenek (.cip / .kr
   assert.match(VC, /#gorsel-secim \.cip input\[aria-disabled="true"\]\+label\{border-style:dashed;/);
   assert.match(yorumsuz(oku("assets/studyo-kurgu.css")), /\.kr-gorsel-kilit\{[^}]*border:1px dashed var\(--line\)/);
   assert.equal((VC.match(/border-style:solid/g) || []).length, 1, "düz kenar kuralı tek");
+  // yüksek karşıtlık: kesik çizgi gidince pasif işareti GrayText (studyo-kurgu.css .kr-ikon-d kalıbı)
+  assert.match(VC, /@media \(forced-colors:active\)\{[^@]*body\[data-studyo="video"\] #icerik \.st-onizle \.kr-sahne-k \.btn:is\(:disabled,\[aria-disabled="true"\]\):not\(\[aria-busy="true"\]\):not\(\.cip \*\)\{color:GrayText;border-color:GrayText\}/);
 });
 
 test("B1 #d-yuk: odak nötr (--sahne-odak üçlüsü), ray --yuzey-2 sahne çukuru, dönen halka nötr; ilerleme dolusu amber kalır", () => {
@@ -73,6 +75,8 @@ test("B1 #d-yuk: odak nötr (--sahne-odak üçlüsü), ray --yuzey-2 sahne çuku
   assert.match(SC, /\.st-ilerleme\{[^}]*background:var\(--yuzey-2\)/);
   assert.match(SC, /\.st-ilerleme span\{[^}]*background:var\(--accent\)/);
   assert.match(SC, /\.st-cark\{[^}]*border:2px solid var\(--accent-soft\);border-top-color:var\(--accent-isaret\)/);
+  // azaltılmış harekette sahnede duran yay (kabuktaki tek renk halka radyo düğmesi gibi okunuyordu)
+  assert.match(VC, /@media \(prefers-reduced-motion:reduce\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.st-cark\{border-color:var\(--renk-sahne-cukur\);border-top-color:var\(--sahne-ink2\)\}\s*\}/);
   // aynı üçlü örnek kartta (kr-ornek) ve sahnede (kr-sahne-k) de var: bekleme kartı artık onlarla tutarlı
   assert.ok(SAHNE.includes("--ck-focus:var(--sahne-odak)"));
 });
@@ -87,7 +91,7 @@ test("B2 iskelet: TR + EN .isk isk-kutu ×4, .isk-izgara aria-busy; sahne eşlem
   assert.ok(YUK.includes("--iskelet:var(--renk-sahne-cukur)") && YUK.includes("--iskelet-parlak:var(--renk-sahne-hover)"));
   assert.match(SC, /\.isk\{[^}]*background:linear-gradient\(90deg,var\(--iskelet\) 0,var\(--iskelet-parlak\) 40%,var\(--iskelet\) 80%\)[^}]*animation:st-parla/);
   assert.match(SC, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.isk\{animation:none;background:var\(--iskelet\)\}/);
-  assert.match(VC, /@media \(forced-colors:active\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.isk-kutu\{background:Canvas;border:1px solid GrayText\}\s*\}/);
+  assert.match(VC, /@media \(forced-colors:active\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.isk-kutu\{background:Canvas;border:1px solid GrayText\}/);
   // oran: 9:16 dört sütun, 1:1 / 4:5 kare oranı, 16:9 iki sütun
   assert.match(VC, /#d-yuk \.isk-izgara\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(VC, /:has\(#o-169:checked\) #icerik #d-yuk \.isk-izgara\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
@@ -96,10 +100,13 @@ test("B2 iskelet: TR + EN .isk isk-kutu ×4, .isk-izgara aria-busy; sahne eşlem
 
 test("B3 Vazgeç: TR + EN ilerleme satırında btn btn-cizgi btn-kucuk; Görsel'deki satırla aynı yapı; kartın dibindeki eski düğme ve kural yok", () => {
   const satir = (h) => { const i = h.indexOf('<div class="st-yuk-ust">'); return h.slice(i, h.indexOf("</div>", i) + 6); };
+  // yapı parça parça (Görsel'in metnine bayt bayt bağlanmaz): çark → durum metni (role=status) → Vazgeç
+  const yapi = (s) => [/^<div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"><\/span>/.test(s), /<p id="yuk-metin" role="status">[^<]+<\/p>/.test(s), /<button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">[^<]+<\/button><\/div>$/.test(s)];
   for (const [ad, h, g, lab] of [["video.html", TR, GTR, "Vazgeç"], ["en/video.html", EN, GEN, "Cancel"]]) {
     const s = satir(h);
     assert.ok(s.endsWith(`<button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">${lab}</button></div>`), ad);
-    assert.equal(s, satir(g), ad + ": Görsel'in Üretiliyor satırıyla birebir aynı");
+    assert.deepEqual(yapi(s), [true, true, true], ad + ": çark + durum metni + Vazgeç");
+    assert.deepEqual(yapi(satir(g)), [true, true, true], ad + ": Görsel'in Üretiliyor satırı aynı yapıda");
     assert.equal(h.split('id="yuk-vazgec"').length - 1, 1, ad + ": tek Vazgeç");
     assert.ok(!h.includes("btn-hafif btn-kucuk\" id=\"yuk-vazgec\""), ad);
     assert.ok(!/ style="/.test(h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"'))), ad + ": satır içi stil yok");
@@ -114,7 +121,7 @@ test("B3 Vazgeç: TR + EN ilerleme satırında btn btn-cizgi btn-kucuk; Görsel'
   assert.match(oku("assets/studyo-kabuk.js"), /var vz=\$\('#yuk-vazgec'\);if\(vz\)vz\.addEventListener\('click',vazgec\);/);
 });
 
-test("kvux1 ?v: tokens.css f20 tokens.css'i yükleyen TÜM sayfalarda, studyo-video.css f24 video TR + EN; eski sürüm yok", () => {
+test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-video.css f25 video TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const f of readdirSync(d)) { const p = d + "/" + f; if (statSync(p).isDirectory()) { if (!/^(assets|kit|_)/.test(f)) gez(p); } else if (f.endsWith(".html")) html.push(p); } };
   gez(new URL(".", S).pathname.replace(/\/$/, ""));
@@ -122,8 +129,8 @@ test("kvux1 ?v: tokens.css f20 tokens.css'i yükleyen TÜM sayfalarda, studyo-vi
   for (const p of html) {
     const h = readFileSync(p, "utf8");
     const t = h.match(/\/assets\/tokens\.css\?v=[a-z0-9]+/g) || [], v = h.match(/\/assets\/studyo-video\.css\?v=[a-z0-9]+/g) || [];
-    if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f20"], p); tk++; }
-    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f24"], p); vd++; }
+    if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f21"], p); tk++; }
+    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f25"], p); vd++; }
   }
   assert.ok(tk >= 58, "tokens.css " + tk);
   assert.equal(vd, 2);

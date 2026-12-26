@@ -148,7 +148,7 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
   assert.ok(!/var\(--accent-isaret\)/.test(c), "GC'de amber işaret kenarı yok");
 });
 
-test("Video sayfası değişmedi; ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
+test("Video sayfası studyo-gorsel.css yüklemez (Üretiliyor satırı kvux1'de aynı kalıba geçti); ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f22">'), ad);
