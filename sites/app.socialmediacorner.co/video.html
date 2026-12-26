@@ -69,6 +69,14 @@
           <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
           <p class="not" id="aktarim-not" hidden></p>
         </div>
+        <div class="vd-ornek-serit" role="group" aria-labelledby="vd-ornek-ad">
+          <p class="vd-ornek-ad" id="vd-ornek-ad">Örnek konular</p>
+          <div class="vd-ornek-kay">
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Diş kliniğimizde ilk muayenede neler oluyor">Diş kliniğinde ilk muayene</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="El yapımı mumlarımızın üretim aşamaları">El yapımı mum üretimi</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Muhasebe yazılımında ay sonu kapanışı 3 adımda">Ay sonu kapanışı 3 adımda</button>
+          </div>
+        </div>
         <fieldset class="cipler">
           <legend class="st-etiket">Süre</legend>
           <div class="cip-sira st-bolum">
@@ -137,20 +145,25 @@
         <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Marka sesi</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">Yok</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Tarayıcı profili:</span> <span class="ses-ad" id="ses-ad">yok</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Düzenle</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
         <div class="sr" aria-hidden="true"><label>Bu alanı boş bırak <input type="text" name="website" aria-label="Bu alanı boş bırak" tabindex="-1" autocomplete="off"></label></div>
         <div class="st-gonder">
+          <div class="vd-bant">
           <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Video taslağı yaz</span><span class="st-bedel">1 hak</span></button>
-          <div id="turnstile"></div>
           <p class="not" id="form-not" role="alert"></p>
+          </div>
+          <div class="vd-akis">
+          <p class="st-form-alt ipucu" id="st-form-alt" aria-live="polite" hidden></p>
+          <div id="turnstile"></div>
           <p class="st-kvkk">Konu metnin taslak için yapay zekâ sağlayıcısına (ABD) iletilir; taslak, konusuyla birlikte hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>
+          </div>
         </div>
       </form>
       <div class="st-onizle" aria-label="Önizleme">
         <div class="st-yuzey st-durum-k" id="d-bos">
           <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></span>
           <h2>Video taslağın burada görünecek</h2>
-          <p>Her sahnenin ekran metnini ve süresini, altına da gönderi açıklamasını yazarız.</p>
+          <p>Sahneleri, sürelerini ve gönderi açıklamasını yazarız; sen düzenler, videoyu indirir ya da paylaşırsın.</p>
           <div class="st-ornekler">
             <p class="st-ornekler-ad">Bir örnekle dene</p>
-            <button type="button" class="st-ornek" data-konu="Diş kliniğimizde ilk muayenede neler oluyor, 30 saniyede"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Diş kliniğimizde ilk muayenede neler oluyor, 30 saniyede</span></button>
+            <button type="button" class="st-ornek" data-konu="Diş kliniğimizde ilk muayenede neler oluyor"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Diş kliniğimizde ilk muayenede neler oluyor</span></button>
             <button type="button" class="st-ornek" data-konu="El yapımı mumlarımızın üretim aşamaları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>El yapımı mumlarımızın üretim aşamaları</span></button>
             <button type="button" class="st-ornek" data-konu="Muhasebe yazılımında ay sonu kapanışı 3 adımda"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Muhasebe yazılımında ay sonu kapanışı 3 adımda</span></button>
           </div>
@@ -162,7 +175,7 @@
           <div class="isk-izgara" aria-busy="true"><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span></div>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
-          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Video taslağın</h2><div class="st-sonuc-meta"><p class="st-cubuk-not not" id="cubuk-not" role="status"></p><p class="not not-ok" id="kayit-not" role="status" hidden></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Yeni taslak</span></button></div>
+          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Video taslağın</h2><div class="st-sonuc-meta"><p class="st-cubuk-not not" id="cubuk-not" role="status"></p><p class="not not-ok" id="kayit-not" role="status" hidden></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni taslak</span></button></div>
             <section class="st-medya" id="studyo-medya" data-mod="video" aria-label="Video taslağı">
               <p class="st-motor-yer">Sahneler aşağıda. Önizleme ve video dışa aktarma bu alanda açılır.</p>
               <div id="sb-yer" hidden></div>
