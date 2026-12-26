@@ -7,7 +7,7 @@
 // aivideo-pro-sema.js proDenetle'de reddedilir.
 
 import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, PRO_OYUN_BICIM, PRO_KANCA_OYUN, PRO_KURAL_KALITE, PRO_KURAL_YAPI,
-  PRO_YAPI, proSureUydur, proIzinliSuz, kancaAdaySuz, yapiSuz } from "./aivideo-pro-sema.js";
+  PRO_YAPI, YAPI_KURAL, proSureUydur, proIzinliSuz, kancaAdaySuz, yapiSuz } from "./aivideo-pro-sema.js";
 import { kancaSatirlari } from "./aivideo-pro-kanca.js";
 import { istemSayilari, uyariNotu } from "./aivideo-pro-olgu.js";
 import { YAPI_SATIR } from "./aivideo-pro-yapi.js";
@@ -217,8 +217,10 @@ export function onarimSatirlari(hatalar) {
 }
 
 // ---- vpux220 (NX3): netleştirme soruları ----
-// Niyet ucu (aivideo-pro-niyet.js) en çok NIYET_CEVAP_MAX soru seçer; soru kimliği ve seçenekleri bu SABİT tablodan gelir (model serbest
-// metin soru yazmaz; TR/EN soru metni istemci tablosunda). Başlatma gövdesinde niyet: { cevaplar: [{ id, deger }] } (proGovde) yalnız bu
+// vpux44 (pn3): /pro/niyet ucu (soruları seçen Sonnet çağrısı) kaldırıldı — hiçbir istemci çağırmıyordu (Viral Pro soru sormaz: kanca ve yapı otomatik;
+// biçim önerisi yerel niyetIpucu, yapı sunucuda yapiSec). Başlatma gövdesindeki niyet alanı kalır: kayıtlı eski işlerin tekrar/revize girdisi
+// (girdi.niyet) aynı satırları üretsin, kullanıcı mesajı değişmesin. Soru kimliği ve seçenekleri bu SABİT tablodan gelir (kullanıcı
+// metni girmez). Başlatma gövdesinde niyet: { cevaplar: [{ id, deger }] } (proGovde) yalnız bu
 // tablodaki çiftleri taşıyabilir; "fark_etmez" geçerli bir cevaptır ama yönetmene satır olarak gitmez. ad/etiket yalnız yönetmen
 // kullanıcı mesajının satırıdır (sistem bloğu Türkçe; görünür metnin dili yine dil parametresi).
 export const NIYET_FARK_ETMEZ = "fark_etmez";
@@ -227,7 +229,7 @@ const sabit = o => Object.freeze(Object.fromEntries(Object.entries(o).map(([k, v
 export const PRO_NIYET_SORU = sabit({
   kitle: { ad: "Kitle", secenek: { musteri: "Müşteriler", ekip: "Ekip", genel: "Genel izleyici" } },
   ton: { ad: "Ton", secenek: { esprili: "Esprili", samimi: "Samimi", ciddi: "Ciddi" } },
-  // 4/6/8/16 = İkili SEÇ ızgarası (PRO_SINIR.IKILI_SECENEK); test biçiminde 16 niyet ucunda düşer, başlatmada kurala göre uyarlanır
+  // 4/6/8/16 = İkili SEÇ ızgarası (PRO_SINIR.IKILI_SECENEK); test biçiminde 16 başlatmada kurala göre uyarlanır
   secenek_sayisi: { ad: "Seçenek sayısı", secenek: { 4: "4", 6: "6", 8: "8", 16: "16" } },
 });
 const soruVar = (id, deger) => typeof id === "string" && Object.hasOwn(PRO_NIYET_SORU, id)
@@ -387,7 +389,11 @@ export function paletSatiri(kural, tohum, revize) {
   return `- palet_ailesi: ${n} (${a.ad}; örnek zemin ${a.zemin}, metin ${a.metin}, vurgu ${a.vurgu}, ikincil ${a.ikincil}; varsayılan olarak bu aileyi kullan, tonları konuya göre aile içinde ayarlayabilirsin; istemde ya da kullanıcı notunda açık bir renk isteği varsa o önce gelir; §4'teki palet kuralı aynen geçerli, metin zeminle ve ikincille yüksek kontrastlı kalsın, ikincil zeminden ayrışsın)`;
 }
 // olgular (aivideo-pro-arastir.js arastirAyikla) → veri bloğu satırları; geçersiz ya da boş → [] (kullanıcı mesajı bayt bayt eskisi)
-export function arastirmaSatirlari(olgular) {
+// vpux44 (ar2): yapi (girdi.yapi) "an" düzenliyse (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV) olguların yeri tek satırla söylenir: genel
+// oran an sahnesine sayaç ya da başlık olarak itilmez, sorun ya da kapanış bağlamında durur; an sahnelerinde saat, süre ve rutin olguları. Yapı yoksa
+// ya da madde düzenliyse satır yok (blok bayt bayt eskisi).
+export const ARASTIRMA_AN_SATIRI = "Bu video bir an dizisi (istek_yapisi): genel bir oranı ya da istatistiği (ör. bir alanda çoğu kişinin başarısız olduğunu ya da kaybettiğini söyleyen genel oran) an sahnesinin başlığına ya da ortasına sayaç olarak koyma; böyle bir olguyu yalnız sorun sahnesinde ya da kapanışta bağlam olarak kullan. An sahnelerinde günün ya da işin akışını taşıyan olguları (saat, süre, rutin) kullan.";
+export function arastirmaSatirlari(olgular, yapi = null) {
   const l = (Array.isArray(olgular) ? olgular : []).filter(o => o && typeof o === "object" && typeof o.metin === "string" && Number.isFinite(o.sayi))
     .slice(0, ARASTIRMA_OLGU_MAX).map(o => ({ metin: o.metin, sayi: o.sayi, birim: typeof o.birim === "string" ? o.birim : "",
       kaynak_ad: typeof o.kaynak_ad === "string" ? o.kaynak_ad : "", tarih: typeof o.tarih === "string" ? o.tarih : "" }));
@@ -398,6 +404,7 @@ export function arastirmaSatirlari(olgular) {
     `- arastirma: ${projeVeri(l)}`,
     "</arastirma>",
     "Rakam ya da oran yazacaksan bu olgulardan konuya uyanları kullan; sayıyı ve anlamını değiştirme, uymayan olguyu kullanma. Kaynak adlarını görünür metne yazma (kaynaklar sonuç ekranında ayrıca gösterilir).",
+    ...(yapiSuz(yapi) && YAPI_KURAL[yapi].duzen === "an" ? [ARASTIRMA_AN_SATIRI] : []),
     "",
   ];
 }
@@ -424,7 +431,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
   const niyKitle = niy.length > 0 && niyetCevapSuz(niyet).cevaplar.some(c => c.id === "kitle");
   const kancaS = kancaSatiri(kanca, b, izin);
   const yapiS = yapiSatiri(yapi, b, izin);
-  const arS = arastirmaSatirlari(arastirma);
+  const arS = arastirmaSatirlari(arastirma, yapi);
   const rakamS = rakamSatiri(b, izin, istem, revize?.not, arS.length > 0, kural);
   const uyariS = uyariSatiri(istem, d);
   const kaliteS = kaliteSatiri(kural);

@@ -189,7 +189,7 @@ export function proGovde(body) {
   if (bicim !== "oto" && !PRO_BICIM.includes(bicim)) return { hata: ["bad_input", 400, { field: "bicim" }] };
   if (dil !== "tr" && dil !== "en") return { hata: ["bad_input", 400, { field: "dil" }] };
   if (!PRO_SURE_SN.includes(sure_sn)) return { hata: ["bad_input", 400, { field: "sure_sn" }] };
-  // vpux220 (NX3): netleştirme cevapları (niyet ucu soruları) yalnız PRO_NIYET_SORU tablosundaki çiftler; "fark_etmez" düşer, hiç cevap
+  // vpux220 (NX3): netleştirme cevapları yalnız PRO_NIYET_SORU tablosundaki çiftler (vpux44: soru ucu kaldırıldı, alan eski işler için); "fark_etmez" düşer, hiç cevap
   // kalmazsa alan girdiye yazılmaz (girdi bayt bayt eskisi). Girdiyle saklanır (mevcut girdi sütunu; göç yok), tekrar aynısını taşır.
   let niyet = null;
   if (body.niyet !== undefined && body.niyet !== null) {
@@ -477,7 +477,8 @@ export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kayna
 // Bayrak kapalıyken (pro.arastir yok) ya da süzgeç dışında yol, istem ve D1 yazımları önceki gibi (yalnız D2 notu ve rakam satırı/kuralı yeni).
 async function arastirAdim(c, pro, ac, ilerle, ms) {
   const { g, izinli, uid } = ac;
-  const ar = await proArastir(c, pro, { uid, istem: g.istem, dil: g.dil, bicim: g.bicim, izinli, zaman: ms, ilerle,
+  // vpux44 (ar2): yapı (girdi.yapi) araştırmaya ve önbellek anahtarına gider; yoksa null
+  const ar = await proArastir(c, pro, { uid, istem: g.istem, dil: g.dil, bicim: g.bicim, izinli, yapi: g.yapi ?? null, zaman: ms, ilerle,
     tavanKalan: videoTavanMusd(pro) - rezervTahmin(ac.istem, ac.maxTokens, ac.F),
     rezerv: { al: musd => rezervAdim(c, pro, uid, musd), kapat: (id, kalan) => rezervKapat(c, id, kalan) } })
     .catch(e => { console.log("avpro arastir", String(e?.message || e).slice(0, 80)); return null; });

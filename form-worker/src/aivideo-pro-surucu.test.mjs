@@ -644,6 +644,79 @@ test("sözleşme: gerçek worker uçları — yonet → 6 sahne → tur 1 (puan 
   assert.equal(Pro.cagri[0].sahneler.length, 6);
 });
 
+test("vpux44 sözleşme: kp1 ölçümünde çalışma anı hatası → /pro/imza (onar: 1) Opus'tan önce Sonnet yeniden yazımı → 'onar' adımı → aynı tur yeni kodla yeniden çizilir → imza → eleştiri yeni kodu puanlar", async () => {
+  const db = freshDb();
+  const { sahteKod } = await import("./aivideo-sahne-istem.js");
+  const YENI = sahteKod.replace("var n=12", "var n=17");
+  const llm = sahteFetch(akis(), ...SAHNE_IDLER.map(() => sahneAkis()), sahneAkis(YENI), elestiri({ puan: 9, bitti: true }));
+  const w = workerFetch(db, llm.f);
+  const Pro = proYap();
+  const ilk = Pro.temasSayfasi;
+  // ilk çizim: cevap_2 kp1'de çalışma hatası verdi (host 'yedek' calisma); sonraki çizim temiz
+  Pro.temasSayfasi = async (...a) => { const t = await ilk(...a); return Pro.cagri.length === 1 ? { ...t, kareler: [], olcum: [{ s: "cevap_2", kare: 2, n: "calisma" }] } : t; };
+  const { s, tip } = kur({ f: w.f, Pro, jeton: () => tok("B") });
+  const r = await s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(tip("hata").length, 0, JSON.stringify(tip("hata")[0]));
+  assert.deepEqual([r.durum, r.tur], ["bitti", 1], "kapı turu harcamaz");
+  assert.equal(Pro.cagri.length, 2, "aynı tur iki kez çizildi");
+  assert.equal(Pro.cagri[1].sahneler.find(x => x.id === "cevap_2").kod, YENI, "ikinci çizim yeni kodla");
+  assert.equal(llm.istekler.length, 1 + 6 + 1 + 1);
+  assert.equal(llm.istekler[7].body.model, "claude-sonnet-5-5");
+  assert.ok(llm.istekler[8].body.messages[0].content[1].text.includes(YENI), "Opus yeni kodu görür");
+  const adimlar = tip("adim").map(a => a.adim);
+  const i = adimlar.indexOf("onar");
+  assert.ok(i > 0 && adimlar[i - 1] === "imza" && adimlar[i + 1] === "yeniciz", adimlar.join(","));
+  assert.equal(tip("adim")[i].metin, "Sorunlu sahneler yeniden yazılıyor");
+  assert.equal(tip("adim")[i + 1].metin, "Yeni sahneler çiziliyor", "inceleme 4: yeniden çizim ayrı adım (liste geri gitmez)");
+  assert.equal(adimlar.filter(a => a === "temas").length, 1, "temas adımı turda bir kez");
+  assert.equal(r.sahneler.find(x => x.id === "cevap_2").kod, YENI);
+  const imzalar = w.kayit.filter(k => k.yol.endsWith("/imza"));
+  assert.equal(imzalar.length, 2);
+  assert.equal(isOku(db, r.is_id).durum, "bitti");
+});
+
+test("vpux44 sürücü: imza gövdesi onar: 1 + akis: true; yeniden çizimden sonra onar: 2; eski sunucu (alanı yok sayar, imza döner) ile akış eskisi; yeniden_ciz en çok iki kez izlenir (üçüncü istekte onar yok)", async () => {
+  const { st, f } = sunucu();
+  const { s } = kur({ f });
+  await s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const im = st.istekler.filter(i => i.yol === S.YOL.imza);
+  assert.ok(im.every(i => i.govde.onar === 1 && i.govde.akis === true));
+  assert.deepEqual(Object.keys(im[0].govde.kurallar), ["kare", "cizilemeyen", "red", "boyut", "sahne"]);
+  // savunma: sunucu hep yeniden_ciz derse (yeni sunucu onar: 2'de demez) en çok 2 yeniden çizim (toplam 3), sonra onar alanı gitmez → imza
+  const onarlar = [];
+  const b = sunucu({ puanlar: [9], ozel: (yol, govde) => {
+    if (yol !== S.YOL.imza) return null;
+    onarlar.push(govde.onar);
+    if (govde.onar) return js({ ok: true, yeniden_ciz: true, onarilan: ["kapak"], sahneler: [{ id: "kapak", kod: "sahne(function (c, t, y) { /* yeni */ });", yedek: false }] });
+    return js({ ok: true, imza: "e".repeat(64) });
+  } });
+  const k = kur({ f: b.f });
+  const r = await k.s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.deepEqual(onarlar, [1, 2, undefined]);
+  assert.equal(k.Pro.cagri.length, 3);
+  assert.match(k.Pro.cagri[1].sahneler[0].kod, /yeni/);
+  assert.deepEqual(k.tip("adim").map(a => a.adim).filter(a => a === "temas" || a === "yeniciz"), ["temas", "yeniciz", "yeniciz"]);
+  assert.equal(r.durum, "bitti");
+});
+
+test("vpux44 inceleme 3: kapı başka istekte sürerken /pro/imza 409 suruyor → bekle + /is (hâlâ bu tur) → aynı çizimle yeniden sorulur; yeniden çizim yok, eski çizime imza istenmez", async () => {
+  let kapiSuruyor = 1;
+  const { st, f } = sunucu({ puanlar: [9], ozel: (yol) => (yol === S.YOL.imza && kapiSuruyor-- > 0 ? js({ ok: false, error: "suruyor", adim: "kapi" }, 409) : null) });
+  const { s, tip, uykular, Pro } = kur({ f });
+  const r = await s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.ok(uykular.includes(25000));
+  assert.equal(Pro.cagri.length, 1, "temas sayfası bir kez çizilir");
+  const im = st.istekler.filter(i => i.yol === S.YOL.imza);
+  assert.equal(im.length, 2);
+  assert.deepEqual([im[0].govde.onar, im[1].govde.onar, im[1].govde.sha256], [1, 1, im[0].govde.sha256], "aynı çizim, kapının sonucunu görmemiş (onar 1)");
+  const i1 = st.istekler.indexOf(im[0]), i2 = st.istekler.indexOf(im[1]);
+  assert.ok(st.istekler.slice(i1 + 1, i2).some(x => x.yol === S.YOL.is), "bekleme ile imza arasında /is");
+  const ad = tip("adim").map(a => a.adim);
+  assert.equal(ad[ad.indexOf("bekle") + 1], "imza", "bekleme sonrası imza adımına döner");
+});
+
 test("sözleşme: üye (Pro kapalı) → yonet 404 → not_found; tavan_video → taslak sonucu", async () => {
   const db = freshDb();
   const w = workerFetch(db, async () => { throw new Error("LLM çağrılmamalı"); });
@@ -675,8 +748,20 @@ test("sürücü: kuralOlc — yedek kareler + red listesi, sınırlar ve kırpma
   assert.equal(o.red.length, 24);
   assert.equal(o.red[0].hata.length, 24);
   assert.equal(o.boyut, 1234);
-  assert.deepEqual(S.kuralOlc(null), { kare: 0, cizilemeyen: [], red: [], boyut: 0 });
+  assert.deepEqual(S.kuralOlc(null), { kare: 0, cizilemeyen: [], red: [], boyut: 0, sahne: [] });   // vpux44: sahne sayaçları
   assert.ok(JSON.stringify(S.kuralOlc({ kareler: Array(200).fill({ k: 1, sahne: "y".repeat(99), durum: "yedek" }), red })).length < 8192);
+});
+
+test("vpux44 sürücü: kuralOlc sahne başı kp1 sayaçları (temasSayfasi olcum) — biçim, kırpma, ikon adı süzgeci; en kötü durumda bile ≤ 8 KB (sahne kayıtları sondan düşer)", () => {
+  const o = S.kuralOlc({ kareler: [], red: [], olcum: [{ s: "cevap_2", kare: 2, ms: 3.4, ka: -5, iy: 1, ad: ["roket", "<x>", "çiçek", "kalkan"], at: 2, bos: 1, n: "calisma" }, null, 5] });
+  assert.deepEqual(o.sahne, [{ s: "cevap_2", kare: 2, ms: 3, ka: 0, iy: 1, ad: ["roket", "kalkan"], at: 2, bos: 1, n: "calisma" }]);
+  const kotu = Array.from({ length: 40 }, (_, i) => ({ s: "s".repeat(39) + i, kare: 1e12, ms: 1e12, ka: 1e12, iy: 1e12, ad: ["a".repeat(40), "b".repeat(40), "c".repeat(40), "d".repeat(40), "e".repeat(40)], at: 1e12, bos: 1, n: "n".repeat(60) }));
+  const kareler = Array.from({ length: 30 }, (_, i) => ({ k: i, sahne: "ğ".repeat(60), durum: "yedek" }));
+  const red = Array.from({ length: 30 }, (_, i) => ({ id: "ş".repeat(60), hata: "h".repeat(40) }));
+  const b = S.kuralOlc({ kareler, red, olcum: kotu, boyut: 1 });
+  assert.ok(new TextEncoder().encode(JSON.stringify(b)).length <= 8000, "sunucu KURAL_MAX 8192 altında");
+  assert.ok(b.sahne.length > 0 && b.sahne.length <= 24);
+  assert.equal(b.sahne[0].ms, 1e9, "sayaç üst sınırı");
 });
 
 test("sürücü: sonucEk — teslim_puan önceliği, geçersiz neden null, eski sunucu alanları yok", () => {

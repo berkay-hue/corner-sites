@@ -190,10 +190,14 @@
   sayaç yok), VD p10→p11 (Metni düzelt'te saat/etiket en çok 24 karakter + hap cümlesi; önizleme saat, ışık, duraklar ve sayaç sayısı
   sunucuyla aynı).
   vpux43 inceleme (p89→p90; yayından önce son sürüm): V p45→p46 (yedek sayaç % işaretini bütün sahne metinlerinden okur), VD p11→p12
-  (önizleme AM/PM saat, kısa durak, durak sırası, yıl sayılmaz; saat/etiket cümlesi iç terimsiz), VK p15→p16 (yeniden sürüm). */
+  (önizleme AM/PM saat, kısa durak, durak sırası, yıl sayılmaz; saat/etiket cümlesi iç terimsiz), VK p15→p16 (yeniden sürüm).
+  vpux44 (p90→p91; sunucunun kalite kapısı, Opus'tan önce sahne yeniden yazımı): VK p16→p17 (temasSayfasi sahne başı kp1 ölçümü), V p46→p47 (kuralOlc sahne
+  sayaçları, /pro/imza onar: 1 + yeniden_ciz ile aynı turun yeniden çizimi, 'onar' adımı), VA p73→p74 ('onar' = İnceleme aşaması).
+  vpux44 inceleme (p91→p92): V p47→p48 (yeniden çizim 'yeniciz' adımı, imza onar: 2, kapı sürerken 409 suruyor → bekle + yeniden sor, kaynaktan
+  bağımsız 'onar' cümlesi), VA p74→p75 ('yeniciz' = İnceleme aşaması; liste geri gitmez), VK p17→p18 (yeniden sürüm). */
 (function (w, d) {
   'use strict';
-  var V = 'p46', VC = 'p58', VA = 'p73', VK = 'p16', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p48', VC = 'p58', VA = 'p75', VK = 'p18', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
