@@ -30,7 +30,7 @@ function sesOlustur(){
   if(!ridGecerli()){ctx.st.ses.rid='';ctx.st.ses.ridSon=0}
   var ac=new AbortController(),bu=ctx.st,id=ctx.st.ses.id,n=is.length,k=0,uzun=[],ilkHata=null,denenen={};
   is.forEach(function(x){denenen[id+'|'+x.m]=1});
-  KS.SES.iptal=ac;sesNot('');sesIlerle(0,n);sesYaz();
+  KS.SES.iptal=ac;sesIsaret(true);sesNot('');sesIlerle(0,n);sesYaz();
   S.durum(T(n+' sahne seslendiriliyor…','Voicing '+n+(n===1?' scene…':' scenes…')));
   var z=Promise.resolve();
   is.forEach(function(x){z=z.then(function(){
@@ -84,12 +84,16 @@ function sesOlustur(){
     var m=sesHata(e,e&&e.i);sesNot(m,sesBag(e)?'uyari':'hata',sesBag(e));S.durum(m);
   }).then(function(){
     if(KS.SES.iptal===ac)KS.SES.iptal=null;
+    if(!KS.SES.iptal)sesIsaret(false);
     if(ctx.st===bu){sesYaz();ozetYaz();kayitZamanla();
       /* üretim sürerken değişen metin/ses: bu turda denenmemiş eksik varsa (oturum açıkken) bir kez daha */
       if(ctx.st.ses.acik&&ridGecerli()&&sesEksik().some(function(i){return !denenen[ctx.st.ses.id+'|'+sesMetni(ctx.st.sahneler[i])]}))sesOto('metin');
     }
   });
 }
+/* kvux6 (DG-B2, Y4): seslendirme sürerken kabuk bilir: sayfadan çıkışta "Seslendirme sürüyor…" onayı, brif "Yeniden üret" pasif.
+   İşaret döngünün sonunda kalkar; kurgu yeniden kurulup seslendirme durdurulduysa da (sesDur → SES.iptal boş) kalkar, yeni tur sürüyorsa kalmaz */
+function sesIsaret(x){if(typeof S.mesgulAyar==='function')S.mesgulAyar('ses',x)}
 /* tek istek: mp3 → AudioBuffer; dış iptal + 30 sn zaman aşımı */
 function ttsIste(govde,tk,dis){
   var ac=new AbortController(),zm=false,tm=setTimeout(function(){zm=true;ac.abort()},30000),bag=function(){ac.abort()};

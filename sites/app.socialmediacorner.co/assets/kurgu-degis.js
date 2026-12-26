@@ -294,8 +294,10 @@ function degisKur(){
 function degisHata(m){if(ctx.DG)ctx.DG.hata.textContent=m||''}
 function degisDurum(m){if(!ctx.DG)return;ctx.DG.durum.textContent='';var x=ctx.DG;setTimeout(function(){x.durum.textContent=m||''},30)}
 function degisZamanla(){clearTimeout(ctx.DG_T);ctx.DG_T=setTimeout(degisYaz,60)}
+/* kvux6 (DG-B1): iş sürerken (video kaydı, PNG/PDF) pencere açılmaz: kayıt ekrandakiyle aynı kalır, sahnenin klibi kayıt ortasında bırakılmaz.
+   Video'da düğme pasif ve nedeni eylem satırında (studyo-kurgu-ek.js kayitKilit); Görsel'in işleri anlık, fark edilmez */
 function degisAc(i,tetik){
-  if(!ctx.st||!ctx.M||!ctx.st.sahneler.length)return;var x=degisKur();
+  if(!ctx.st||ctx.st.mesgul||!ctx.M||!ctx.st.sahneler.length)return;var x=degisKur();
   if(ctx.st.oynat&&ctx.st.oynat.playing){ctx.st.oynat.pause();oynatYaz()}
   x.i=Math.max(0,Math.min(ctx.st.sahneler.length-1,i|0));x.acan=tetik||ctx.R.degisB;x.snrT=Date.now();degisHata('');x.durum.textContent='';
   if(x.dlg.showModal){if(!x.dlg.open)x.dlg.showModal()}else x.dlg.setAttribute('open','');

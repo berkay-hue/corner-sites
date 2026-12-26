@@ -186,16 +186,16 @@ test("inceleme #1: kompakt kipte (video/görsel sonuç görünümü) kotaOdak ö
 test("inceleme #1 kaynak: brif 'Yeniden üret' kilitliyken görünür neden (#brif-kota, aria-describedby) ve pencere yakalaması kotaOdak(by)", () => {
   assert.ok(KABUK.includes("var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;"));
   const b = kes(KABUK, "function brifYaz0(");
-  assert.ok(b.includes("var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}"));
-  assert.ok(b.includes("if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')"));
+  assert.ok(b.includes("var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul&&!kn0);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}"));
+  assert.ok(b.includes("if(kn0)yu.setAttribute('aria-describedby','brif-mesgul');else if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')"), "kvux6: kayıt/ses nedeni önce");
   const f = kes(KABUK, "function formKur(");
   const satir = f.split("\n").find((x) => x.includes("window.addEventListener('click'"));
-  assert.ok(satir.includes("by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata)kotaOdak(by)"));
+  assert.ok(satir.includes("by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata&&!kilitNeden())kotaOdak(by)"), "kvux6: kayıt/ses kilidinde çekmece açılmaz");
   // çalıştır: kilitli brif düğmesine dokunma → kotaOdak(by); kilit yoksa, hata yoksa ya da meşgulken dokunmaz
-  const kos = ({ hata = "genel", kilit = true, mesgul = false } = {}) => {
+  const kos = ({ hata = "genel", kilit = true, mesgul = false, kn = "" } = {}) => {
     const by = oge("button", "brif-yeniden"); if (kilit) by.setAttribute("aria-disabled", "true");
     const cagri = []; let dinle = null;
-    const ctx = { D: { view: "sonuc", mesgul, hakHata: hata }, uretB: oge("button", "uret"), goster() {}, kotaOdak: (t) => cagri.push(t),
+    const ctx = { D: { view: "sonuc", mesgul, hakHata: hata }, uretB: oge("button", "uret"), goster() {}, kotaOdak: (t) => cagri.push(t), kilitNeden: () => kn,
       pasif: (x) => x.getAttribute("aria-disabled") === "true", window: { addEventListener: (t, fn) => { dinle = fn; } } };
     vm.runInNewContext(satir, ctx);
     dinle({ target: { closest: (q) => (q === "#brif-yeniden" ? by : null) } });
@@ -205,6 +205,8 @@ test("inceleme #1 kaynak: brif 'Yeniden üret' kilitliyken görünür neden (#br
   assert.deepEqual(kos({ hata: "" }), [], "kota hatası yok (ör. meşgul kilidi)");
   assert.deepEqual(kos({ kilit: false }), []);
   assert.deepEqual(kos({ mesgul: true }), []);
+  assert.deepEqual(kos({ kn: "kayit" }), [], "kvux6: video kaydı sürerken kota çekmecesi açılmaz");
+  assert.deepEqual(kos({ kn: "ses" }), []);
   assert.ok(kes(KABUK, "function kotaOdak(").includes("var kc=VK&&kip==='kompakt';if(kc&&!cek.acik)cekAc(tetik);"));
 });
 
@@ -232,10 +234,10 @@ test("inceleme #4: Tekrar dene başarısı tek duyuru — form altı satırı ka
 });
 
 test("A2-1 kaynak: üret kilidi tüm yollarda korunur (uret, uretMesgul, goster, brif), açıklama uyarı başlığı, quota iki yolda uyarıyı çizer", () => {
-  assert.match(KABUK, /function uret\(\)\{\n  if\(!cfg\|\|D\.mesgul\)return;\n  if\(D\.hakHata\)\{kotaOdak\(\);return\}/);
+  assert.match(KABUK, /function uret\(\)\{\n  if\(!cfg\|\|D\.mesgul\)return;\n  var kn=kilitNeden\(\);if\(kn\)\{formNot\(KILIT_SOZ\[kn\],'uyari'\);durum\(KILIT_SOZ\[kn\]\);return\}\n  if\(D\.hakHata\)\{kotaOdak\(\);return\}/);
   assert.ok(KABUK.includes("uretB.removeAttribute('aria-busy');if(!D.hakHata)uretB.removeAttribute('aria-disabled')"));
   assert.ok(KABUK.includes("if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')"));
-  assert.ok(KABUK.includes("if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true')"));
+  assert.ok(KABUK.includes("if(D.mesgul||D.hakHata||kn0)yu.setAttribute('aria-disabled','true')"));
   assert.ok(KABUK.includes("var IDS=['st-form-alt','duvar-baslik','st-kota-uyari-b'];"));
   assert.ok(KABUK.includes("D.hakHata&&!D.mesgul&&$('#st-kota-uyari-b')?'st-kota-uyari-b':'st-form-alt'"));
   assert.ok(KABUK.includes("if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak()"), "pencere yakalaması: duvar (L12) + kota");
@@ -393,8 +395,8 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f50", p);
-    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f47", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f51", p);
+    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f48", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }
   assert.deepEqual(say, { kabuk: 20, kurgu: 4 });

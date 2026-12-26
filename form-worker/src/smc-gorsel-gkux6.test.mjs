@@ -226,7 +226,7 @@ test("?v: studyo-gorsel.css f20 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f50", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f51", p); n++; }
     for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f22", p);
   }
   assert.equal(n, 20);

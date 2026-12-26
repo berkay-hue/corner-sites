@@ -14,7 +14,11 @@
    kvux4 (yalnız Video): video dışa aktarmasının bitiş sözleşmesi (kurgu-degis.js videoAktar). Başarıda notta sonraki adım (aktarHazir:
    "Paylaşmaya hazır · Yayınla / Paylaş", bağlantı kartı açar), uyarıda kit ck-uyari--uyari kutusu + "Yeniden indir" (aktarUyari), hata
    kodları hataMetniYerel'de (kodek, tuval, kayit_hata). Biçim WebM ise İndir satırının altında kalıcı uyarı (kr-webm-uyari). Kayıt
-   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; yalnız videoAktar kullanır). */
+   sırasında sekme gizlendi mi: tek yardımcı gizliIzle() (ctx.KE üzerinden; yalnız videoAktar kullanır).
+   kvux6 (DG-B1/B2): video kaydı sürerken (Video'da mesgul(true), kisa değil) düzenleme kilitli: panelin kartları inert + aria-busy (Yayınla
+   kartı hariç: kendi kaydını başlatır, durumunu orada duyurur ve st.mesgul'a zaten bakar), eylem satırında "Medyayı değiştir" ve Oran pasif,
+   satırın altında tek neden (KAYIT_NEDEN); İptal açık. Kabuğa S.mesgulAyar('kayit') bildirilir (çıkış onayı, brif Yeniden üret kilidi).
+   Görsel'de kilit yok (PNG/PDF işleri kısa; davranış aynı). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -78,7 +82,7 @@ function kaynakKur(){
   return kn;
 }
 function aktarKur(){
-  silBitir();
+  silBitir();kayitSifirla();
   /* gkux9: Görsel'de kart başlığı ve düğmeler yok (düğmeler eylem satırında); kalan durum bloğu satırın hemen altına konur */
   var f=ctx.M.videoFormat(),k;
   if(VID){
@@ -111,7 +115,7 @@ function aktarKur(){
     k.appendChild(kaynakKur());
     var ky=el('div','kr-kayit');ky.hidden=true;ctx.R.kayit=ky;
     var ku=el('div','kr-kayit-ust');ctx.R.yuzde=el('span','kr-yuzde','');ku.appendChild(el('span','kr-kayit-ad',T('Video kaydediliyor','Recording video')));ku.appendChild(ctx.R.yuzde);
-    var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);
+    var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);ctx.R.kayitIptal=ip;
     ky.appendChild(ku);
     var bar=el('div','st-ilerleme kr-cubuk');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');
     bar.setAttribute('aria-label',T('Video kaydı','Video recording'));ctx.R.cubuk=bar;ctx.R.cubukIc=el('span');bar.appendChild(ctx.R.cubukIc);ky.appendChild(bar);
@@ -195,11 +199,37 @@ function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.t
    Görsel'de söz hep ctx.MESGUL_NEDEN. Yeni iş başlarken eski uyarı kutusu (Yeniden indir) kapanır: başka işin sonucuyla yan yana kalmaz */
 var MESGUL_KISA=T('Dışa aktarma sürüyor; bitince açılır.','Export in progress; available again when it finishes.');
 function mesgul(x,kisa){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,x);
+  kayitKilit(!!(x&&VID&&!kisa));
   if(x&&AU&&!AU.k.hidden)aktarUyari('',null,null,ctx.R.videoB);
   [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i}).forEach(function(b){pasif(b,x);dby(b,mn,x)});
   /* gkux9: birincil İndir meşgulken aria-busy: panel.js birincili başka düğmeye taşımaz, dolgu durur, tıklamayı kit yutar */
   [ctx.R.videoB,ctx.R.indirB].forEach(function(b){if(b){if(x)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}});
   if(ctx.R.videoB&&!ctx.M.videoFormat()){pasif(ctx.R.videoB,true);ctx.R.videoB.removeAttribute('aria-busy')}if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
+/* kvux6 (DG-B1): kayıt kilidi. Kilitlenen kartlar ve kilit anındaki odak KL'de tutulur; açılışta yalnız onlar geri açılır. Odak kilitlenen
+   kartın içindeyse kilit kalkınca oraya döner (odak sayfa gövdesine düştüyse ya da gizlenen kayıt bloğunda kaldıysa). Oran bir <select>:
+   pasifken açılmaz ve değişmez (studyo-kurgu.js eylemKur, pasifMi); pasif görünümü studyo-kurgu.css'te. Kurgu yeniden kurulursa (aktarKur) kilit ve kabuk işareti sıfırlanır:
+   eski kaydın bitişi yeni kurguya dokunmaz (kurgu-degis.js bitir) */
+var KAYIT_NEDEN=T('Video kaydediliyor; bitince ya da İptal edince düzenleyebilirsin.','Your video is recording; you can edit again when it finishes or you press Cancel.'),KL=null;
+function kayitIsaret(x){if(typeof S.mesgulAyar==='function')S.mesgulAyar('kayit',x)}
+function kayitKilit(x){
+  if(!!KL===x)return;
+  var R=ctx.R,id='kr-'+MOD+'-kayit-neden',a=d.activeElement,pn=R.panel,i;
+  if(x){
+    KL={kart:[],odak:null};
+    if(pn)for(i=0;i<pn.children.length;i++){var c=pn.children[i];if(c.hasAttribute('inert')||c.classList.contains('kr-yayin'))continue;
+      if(a&&c.contains(a))KL.odak=a;c.setAttribute('inert','');c.setAttribute('aria-busy','true');KL.kart.push(c)}
+  }else{
+    KL.kart.forEach(function(c){c.removeAttribute('inert');c.removeAttribute('aria-busy')});
+    var od=KL.odak;KL=null;
+    if(od&&od.isConnected&&(!a||a===d.body||(R.kayit&&R.kayit.contains(a))))try{od.focus({preventScroll:true})}catch(e){}
+  }
+  /* neden eylem satırının içinde, Oran'dan hemen sonra (satırın kendi satırına inen öğesi; WebM kutusu varsa ondan önce). Satır ızgara
+     hücresinde olduğundan dışına konan öğe Video'nun iki sütunlu düzeninde sütunun en altına düşüyordu */
+  var ok=R.oranSel&&R.oranSel.parentNode;nedenP(id,ok&&ok.parentNode===R.eylem?ok:R.eylem,KAYIT_NEDEN,x);
+  [R.degisB,R.oranSel].forEach(function(b){if(b){pasif(b,x);dby(b,id,x)}});
+  kayitIsaret(x);
+}
+function kayitSifirla(){if(KL){KL=null;kayitIsaret(false)}}
 function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
 /* Faz 10: metin ckHata.metin'den geçer (hata bir HTTP kodu taşıyorsa "(Kod: N)" eklenir); ckHata yoksa yerel metin */
 function hataMetni(sorun){var t=hataMetniYerel(sorun),H=window.ckHata;return H&&H.metin?H.metin(sorun,t):t}

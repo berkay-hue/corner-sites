@@ -130,7 +130,7 @@ test("c2) oran yalnız önizleme altındaki select ile: eylemKur'da tek seçim (
   const s = fn("function eylemKur(){");
   assert.equal((s.match(/el\('select'/g) || []).length, 1);
   assert.ok(s.includes("ORANLAR.forEach(function(a){var o=el('option',null,a+' · '+T(ORAN_AD[a][0],ORAN_AD[a][1]));o.value=a;se.appendChild(o)});"));
-  assert.ok(s.includes("se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});"));
+  assert.ok(s.includes("se.addEventListener('change',function(){if(pasifMi(se)){se.value=st.t.aspect;return}if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});"), "kvux6: kayıtta pasif seçim geri döner");
   assert.equal((KU.match(/oranSec\(/g) || []).length, 3, "yalnız tanım + önizleme altındaki select + formdaki #oran-secim çipi (Tasarım kartı yok)");
   /* oranSec çalıştırılır: kök sorgusu (eski radyo eşleme) yok; select ve meta aynı yoldan tazelenir */
   const iz = { guncelle: 0, kirp: 0, oranYaz: 0 }, sel = { value: "4:5" };
@@ -229,8 +229,8 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f47"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f48"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f12','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f13','kurgu-ses-ui.js':'f2','varlik.js':'f1','kutuphane-secici.js':'f1'}"));
 });

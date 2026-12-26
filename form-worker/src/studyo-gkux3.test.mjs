@@ -91,6 +91,7 @@ function brifOrtam({ vg = true, en = false, form, ozet, view = "sonuc", kartVar 
     konuDeger: () => konu,
     secili: (ad) => { const i = form.querySelector('input[name="' + ad + '"]:checked'); return i ? i.value : ""; },
     kotaBaslik: () => "Plan bilgisi alınamadı",
+    kilitNeden: () => "", KILIT_SOZ: {}, /* kvux6: kayıt/ses kilidi yok */
   };
   const kod = ["function brifEtiket(", "function kurguOzet(", "function gorselOzet(", "var GORSEL_SEC=", "function gorselDegisti(", "function brifYaz0(", "function tekBicim(", "function brifAd("] /* gkux16: tek görsel çipi + özet adı */.map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
@@ -402,8 +403,8 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f50", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f47", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f51", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f48", p); say.kurgu++; }
     }
   };
   gez("");

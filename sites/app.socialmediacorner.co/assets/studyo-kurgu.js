@@ -39,7 +39,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f12','kurgu-ses-ui.js':'f1','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f13','kurgu-ses-ui.js':'f2','varlik.js':'f1','kutuphane-secici.js':'f1'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -377,7 +377,7 @@ function kur(det){
   var kr=el('div','kr');R.kr=kr;if(st.tek)kr.setAttribute('data-tek','');
   var iz=el('div','kr-izgara');kr.appendChild(iz);
   iz.appendChild(sahneKur());
-  var pn=el('div','kr-panel');iz.appendChild(pn);
+  var pn=el('div','kr-panel');iz.appendChild(pn);R.panel=pn;
   /* gkux11 (AK-A3-3): iki sayfada aynı sıra — asıl düzenleme (Sahneler / Slaytlar) her genişlikte açık başlar, Tasarım kapalı (özet satırı
      şablon · palet), sonra Marka ve Gönderi açıklaması; Yayınla kartı panelin sonunda (studyo-kurgu-yayin.js). Oran Tasarım'da değil,
      önizlemenin altındaki tek seçimde (O11). */
@@ -492,7 +492,10 @@ function eylemKur(){
   var ol=el('label','kr-oran-l',T('Oran','Ratio'));ol.htmlFor=id;ok.appendChild(ol);
   var se=el('select','st-girdi kr-oran-sec');se.id=id;
   ORANLAR.forEach(function(a){var o=el('option',null,a+' · '+T(ORAN_AD[a][0],ORAN_AD[a][1]));o.value=a;se.appendChild(o)});
-  se.value=st.t.aspect;se.addEventListener('change',function(){if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});
+  /* kvux6: video kaydı sürerken pasif (studyo-kurgu-ek.js kayitKilit): açılmaz, klavyeyle değişmez (Tab geçer); yine de değişirse geri döner */
+  se.addEventListener('mousedown',function(e){if(pasifMi(se))e.preventDefault()});
+  se.addEventListener('keydown',function(e){if(pasifMi(se)&&e.key!=='Tab')e.preventDefault()});
+  se.value=st.t.aspect;se.addEventListener('change',function(){if(pasifMi(se)){se.value=st.t.aspect;return}if(se.value!==st.t.aspect){oranSec(se.value);S.durum(oranDuyuru(se.value))}});
   R.oranSel=se;ok.appendChild(se);ey.appendChild(ok);
   return ey;
 }
