@@ -316,8 +316,8 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
 /* =====================================================================================================================
    ?v
    ===================================================================================================================== */
-test("?v: studyo-kabuk.js f49, studyo-medya.js ap20, studyo-kurgu.js f44 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f49", "f48"], "studyo-medya.js": ["ap20", "ap19"], "studyo-kurgu.js": ["f44", "f43"] };
+test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
+  const V = { "studyo-kabuk.js": ["f50", "f49", "f48"], "studyo-medya.js": ["ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
