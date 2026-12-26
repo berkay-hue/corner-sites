@@ -78,8 +78,8 @@ export function sayiKumesi(...kaynak) {
 }
 const icinde = (s, k) => s.d.some(v => k.has(ANAHTAR(v)));
 const yilMi = s => s.yil === true;
-// madde sayısı: kapak ve kapanış dışındaki "madde" düzenli sahneler
-const maddeSayisi = sahneler => sahneler.filter((s, i) => s && s.duzen === "madde" && i > 0 && i < sahneler.length - 1).length;
+// madde sayısı: kapak ve kapanış dışındaki değer sahneleri — "madde" ve (vpux41) anlatı yapılarının "an" sahnesi ("5 an" yapısal sayıdır)
+const maddeSayisi = sahneler => sahneler.filter((s, i) => s && (s.duzen === "madde" || s.duzen === "an") && i > 0 && i < sahneler.length - 1).length;
 // Kullanıcı mesajı satırı için istemdeki sayılar (ilk yorum, artan, tekrarsız, en çok 12)
 export function istemSayilari(...metinler) {
   const l = [];

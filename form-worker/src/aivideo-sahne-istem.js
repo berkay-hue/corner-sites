@@ -174,7 +174,8 @@ KALİTE (soyut ölçütler, sabit tarif değil; her birini sahnenin metnine gör
 // ≤4 ikon, kavramsız ≤1 soluk şekil (F12-8d; eski k17 daire/kutu ve k18 yumuşak aile kalktı). 6 KB tavanı korunur: eski k11 (metin sahipliği) k9'a, eski k12 okunurluk k6/k11'e katlandı.
 // İnceleme: gradyan yalnız palet anahtarı alır (k3.html: hex bg'ye düşer); k12 kap içi metne izin verir, k16 yalnız listedeki adla insan/nesne,
 // k17 veri sahnesinde cubuk/halka/sayac; F12-8d: kutu/cubuk x,y sol-üst (k3.html), renk y.palet.<ad> değeri (renkAl yalnız hex; anahtar sarıya düşer); k2'den geri: k13 "iki sütun değil", KALİTE "kapanış hapı yok".
-const IKON_LISTE = IKON_KATEGORILER.map(k => `${k}: ${IKON_ADLARI.filter(x => x.kategori === k && !x.ad.startsWith("yuz_")).map(x => x.ad).join(" ")}`).join("\n");
+// vpux41: Viral Pro sahne yazarı (aivideo-pro-sahne.js PRO_SAHNE_EK I) aynı listeyi kullanır; blok baytları aynı (yalnız dışa açıldı)
+export const IKON_LISTE = IKON_KATEGORILER.map(k => `${k}: ${IKON_ADLARI.filter(x => x.kategori === k && !x.ad.startsWith("yuz_")).map(x => x.ad).join(" ")}`).join("\n");
 const YAR3_TABAN = `Kısa dikey video için tek animasyonlu sahne yazan hareket tasarımcısı ve JavaScript ustasısın; her sahne ayrı, şablonsuz yazılır.
 Çıktın JSON: { "kod": "...", "teknik": "<kendi kısa etiketin, ≤24 karakter>", "aciklama": "<ne çizdiğin, ≤80 karakter>" }.
 

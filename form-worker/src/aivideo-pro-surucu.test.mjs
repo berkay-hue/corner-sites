@@ -1158,7 +1158,8 @@ test("vpux212 B2.5: yedekKod her biçim × düzende sunucu denetiminden onarıms
     assert.equal(kBicim.exec(kod), null, "kp1 yasak biçim " + ad);
     assert.ok(!/^\s/m.test(kod), "girinti atıldı (kod bütçesi) " + ad);
     assert.equal(S.yedekKod(b, d), kod, "aynı girdi aynı kod " + ad);
-    if (PRO_BICIM_BETA.includes(b) && PRO_DUZEN.includes(d)) assert.ok(Buffer.byteLength(kod) <= 3002, ad + " " + Buffer.byteLength(kod));
+    // vpux41: "an" yalnız konu biçiminin düzeni (deneme biçimlerinde bilinmeyen düzen gibi genel dala düşer; yönetmen onu deneme biçiminde yazmaz)
+    if (PRO_BICIM_BETA.includes(b) && PRO_DUZEN.includes(d) && d !== "an") assert.ok(Buffer.byteLength(kod) <= 3002, ad + " " + Buffer.byteLength(kod));
     else if (b === "konu" && d === "madde") assert.ok(kod !== S.YEDEK_KOD && Buffer.byteLength(kod) <= 3002, "vpux33: konu × madde kendi dalı " + Buffer.byteLength(kod));
     else if (!PRO_BICIM_BETA.includes(b)) assert.equal(kod, S.YEDEK_KOD, "deneme biçimi değil: bugünkü genel kod " + ad);
   }
