@@ -207,12 +207,21 @@ body[data-studyo="video"] #icerik #d-hata{width:100%;max-width:460px;min-height:
 body[data-studyo="video"] #icerik #d-hata>h2{margin:0;font:var(--t-16-k)}
 body[data-studyo="video"] #icerik #d-hata>p{margin:0;max-width:none}
 body[data-studyo="video"] #icerik #d-hata .st-hata-alt{width:100%;margin-top:var(--s1b)}
+/* kvux5 (GR-G1, Görsel GC eşi): "Tekrar dene" kart başlığıyla aynı sol kenarda; kod düğmenin yanında dikeyde ortalı (çekirdekteki ortalama kalkar) */
+body[data-studyo="video"] #icerik #d-hata .st-hata-alt{justify-content:flex-start;align-items:center}
 body[data-studyo="video"] #icerik #d-duvar{width:100%;max-width:920px;min-height:0;margin:auto;padding:var(--s6);border-radius:var(--ck-r-lg);box-shadow:var(--yuk-1)}
 body[data-studyo="video"] #icerik #d-duvar>h2{margin:0;font:var(--t-20-k);letter-spacing:var(--ls-n01)}
 body[data-studyo="video"] #icerik #d-duvar .st-duvar-ic{width:100%;gap:var(--s3)}
-body[data-studyo="video"] #icerik #d-duvar .cikis{border-radius:var(--ck-r-lg);box-shadow:none}
+/* kvux5 (AK-I2, Görsel gkux6 eşi): duvarın çıkışları (bekleme listesi, Ekipten teklif al) kart içinde kart değil: çerçevesiz, üst çizgiyle ayrılan
+   bölüm. Metin ve fiyat aynen */
+body[data-studyo="video"] #icerik #d-duvar .cikis{padding:var(--s3) 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 @container kr (max-width:719px){
   body[data-studyo="video"] #icerik #d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1fr)}
+}
+/* kvux5 (AK-I1, Görsel gkux6 eşi): <1024 ilk ekranda hata ya da duvar kartı formun üstüne çıkar; başlığı ve eylemi ilk ekranda okunur.
+   DOM sırası aynı (odak kabukta kart başlığına gider); kompakt kipte (çekmece) düzen değişmez */
+@media (max-width:1023px){
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}
 }
 
 /* ---------- 6 · kompakt kip: özet şeridi ---------- */
@@ -227,6 +236,8 @@ body[data-studyo="video"] #icerik .st-brif-d{min-height:var(--kontrol);padding:0
 body[data-studyo="video"] #icerik .st-brif-bedel{background:var(--renk-akim-16)}
 @media (max-width:768px){
   body[data-studyo="video"] #icerik .st-brif-cip{display:none}
+  /* kvux5 (AK-C1): konu tek satır; uzun ya da İngilizce konu brifi büyütüp sahneyi aşağı itmez. Tam metin title'da ve "Konu ve ayarlar" çekmecesinde */
+  body[data-studyo="video"] #icerik .st-brif-konu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
   body[data-studyo="video"] #icerik .st-brif-ic{gap:var(--s2)}
   body[data-studyo="video"] #icerik .st-brif-d{padding:0 var(--s2b)}
 }
@@ -272,6 +283,14 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-serit{grid-row:3}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-aktar{grid-row:4}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-cerceve{--kr-pay:300px}
+}
+/* kvux5 (AK-D1): telefonda (≤600) oynatıcı, üst çubuk + yapışkan brif (--brif-h, kabuk ResizeObserver) + 340 px pay kadar küçülür: sonuç
+   açılınca İndir ilk ekranda. Pay = sonuç başlığı ve bilgi satırı + ÖNİZLEME satırı + oynatıcı denetimleri + İndir (390×844 ölçümü: üretimden
+   sonra başlığa kayınca İndir alt sekme çubuğunun üstünde; Geçmiş'ten açılışta bilgi satırı iki satır olsa da ilk ekranda). Plandaki 300 px
+   üretim sonrası İndir'i alt çubuğun altında bırakıyordu. Dikey oynatıcı 360 px'in altına inmez (kısa ekranda kaydırılır). Tam ekran (.kr-tam)
+   kendi kuralında kalır; studyo-kurgu.css ortak ≤860 kuralı değişmez */
+@media (max-width:600px){
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - 340px) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - 340px) * var(--kr-oran)))}
 }
 /* düzenleme paneli: açık tuvalde kartlar */
 body[data-studyo="video"] #icerik .st-onizle .kr-panel{display:flex;flex-direction:column;gap:var(--s2b);margin:0;padding:var(--s5) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) var(--s2)}

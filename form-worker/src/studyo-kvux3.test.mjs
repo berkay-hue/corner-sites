@@ -240,9 +240,9 @@ test("amber: formda tek amber birincil (#uret); satır içi stil ve HTML dizesi 
   }
 });
 
-test("kvux3 ?v: studyo-video.css f28 video TR + EN; eski sürüm yok", () => {
+test("kvux3 ?v: studyo-video.css f29 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f28">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f29">'), ad);
   }
 });

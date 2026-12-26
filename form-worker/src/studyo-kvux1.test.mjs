@@ -121,7 +121,7 @@ test("B3 Vazgeç: TR + EN ilerleme satırında btn btn-cizgi btn-kucuk; Görsel'
   assert.match(oku("assets/studyo-kabuk.js"), /var vz=\$\('#yuk-vazgec'\);if\(vz\)vz\.addEventListener\('click',vazgec\);/);
 });
 
-test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-video.css f28 video TR + EN; eski sürüm yok", () => {
+test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-video.css f29 video TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const f of readdirSync(d)) { const p = d + "/" + f; if (statSync(p).isDirectory()) { if (!/^(assets|kit|_)/.test(f)) gez(p); } else if (f.endsWith(".html")) html.push(p); } };
   gez(new URL(".", S).pathname.replace(/\/$/, ""));
@@ -130,7 +130,7 @@ test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-vi
     const h = readFileSync(p, "utf8");
     const t = h.match(/\/assets\/tokens\.css\?v=[a-z0-9]+/g) || [], v = h.match(/\/assets\/studyo-video\.css\?v=[a-z0-9]+/g) || [];
     if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f21"], p); tk++; }
-    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f28"], p); vd++; }
+    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f29"], p); vd++; }
   }
   assert.ok(tk >= 58, "tokens.css " + tk);
   assert.equal(vd, 2);
