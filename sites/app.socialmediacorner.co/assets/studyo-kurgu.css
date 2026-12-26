@@ -72,10 +72,11 @@
 /* kvux4: başarı notundaki sonraki adım bağlantısı ("Paylaşmaya hazır · Yayınla / Paylaş") notun rengini alır, alt çizgisi de (kitin amber
    --ck-link-cizgi'si değil); amber yalnız birincil İndir'de */
 .kr-aktar-not a{color:inherit;font-weight:var(--w-600);text-underline-offset:2px;text-decoration-color:currentColor}
-.kr-kayit{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r-m);background:var(--accent-soft)}
+/* kvux10 (GR-C8): kayıt kutusu nötr zeminde, yüzde mürekkep renginde; amber yalnız çubuğun dolu kısmında (ve birincil İndir'de) */
+.kr-kayit{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r-m);background:var(--sunken)}
 .kr-kayit-ust{display:flex;align-items:center;gap:var(--s2)}
 .kr-kayit-ad{font:var(--t-14-k);color:var(--ink)}
-.kr-yuzde{margin-right:auto;font:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--sayi);color:var(--accent-strong);font-variant-numeric:tabular-nums}
+.kr-yuzde{margin-right:auto;font:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--sayi);color:var(--ink);font-variant-numeric:tabular-nums}
 .kr-cubuk{height:var(--s1b);background:var(--surface)}
 .kr-cubuk span{transition:width var(--sure-250) linear}
 .kr-hata{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
@@ -134,9 +135,10 @@
 .kr-so-ust-tek{grid-template-areas:"no arac"}
 .kr-no{grid-area:no;font:var(--t-13-k);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-sn-k{grid-area:sn;display:inline-flex;align-items:center;gap:var(--s2)}
-.kr-sn-l{font:var(--f-sayac);color:var(--ink3)}
+/* kvux10 (GR-D2): "Süre" ve "sn" gövde etiket yazısında (kartın öteki etiketleri gibi; mono yazı yalnız sayılarda). Girdi tabular-nums kalır */
+.kr-sn-l{font:var(--t-13-k);color:var(--ink2)}
 .kr-sn{width:var(--s11);min-height:var(--dokunma);padding:0 var(--s2b);text-align:right;font-variant-numeric:tabular-nums}
-.kr-sn-b{font:var(--f-sayac);color:var(--ink3)}
+.kr-sn-b{font:var(--t-13);color:var(--ink3)}
 .kr-so-arac{grid-area:arac;display:flex;gap:var(--s0)}
 .kr-so-arac .kr-ikon-d{width:var(--dokunma);min-height:var(--dokunma)}
 @container krs (min-width:400px){
@@ -265,6 +267,13 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
   .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]) .ikon{opacity:1}
   .kr-nokta[aria-current="true"]::before{background:Highlight}
   .kr-stok-foto{border:1px solid ButtonText}
+  /* kvux10 (GR-C7): kaydırıcının izi sistem renginde (gradyan renkleri zorlanmıyordu, iz görünmüyordu): dolu kısım Highlight, kalan CanvasText; tutamaç Highlight */
+  .kr-kaydir::-webkit-slider-runnable-track{background:linear-gradient(to right,Highlight var(--kr-dolu),CanvasText var(--kr-dolu))}
+  .kr-kaydir::-moz-range-track{background:CanvasText}
+  .kr-kaydir::-moz-range-progress{background:Highlight}
+  .kr-kaydir::-webkit-slider-thumb{border-color:Canvas;background:Highlight}
+  .kr-kaydir::-moz-range-thumb{border-color:Canvas;background:Highlight}
+  body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-renk{border:1px solid CanvasText}
 }
 /* gorselli:kurgu */
 .kr-oto{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
@@ -272,10 +281,13 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-oto[hidden]{display:none}
 /* F2: AI seslendirme (video) */
 .kr-ses{display:flex;flex-direction:column;gap:var(--s3)}
-.kr-ses-ac{display:flex;align-items:flex-start;gap:var(--s2)}
-.kr-ses-kutu{flex:none;width:var(--s5);height:var(--s5);margin:var(--s0) 0 0;accent-color:var(--accent-strong);cursor:pointer}
+/* kvux10 (Y3): satır ve etiket bir dokunma hedefi yüksekliğinde (390'daki tek <44 hedef buydu), kutu ortada. İşaretli kutu amber değil: seçim işareti
+   rengi (--sel-mark; sahne dışında --ink, sahnede sahnenin mürekkebi). Yüksek karşıtlıkta sistem rengi kalır. Etiket yazısı kadar geniş: satırın boş
+   sağ ucuna dokunmak kutuyu (seslendirmeyi) değiştirmez */
+.kr-ses-ac{display:flex;align-items:center;gap:var(--s2);min-height:var(--dokunma)}
+.kr-ses-kutu{flex:none;width:var(--s5);height:var(--s5);margin:0;accent-color:var(--sel-mark);cursor:pointer}
 .kr-ses-kutu:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--r-4)}
-.kr-ses-l{font:var(--t-14-k);color:var(--ink);cursor:pointer}
+.kr-ses-l{display:flex;align-items:center;min-width:0;min-height:var(--dokunma);font:var(--t-14-k);color:var(--ink);cursor:pointer}
 .kr-ses-kutu:disabled{cursor:not-allowed}.kr-ses-kutu:disabled+.kr-ses-l{color:var(--ink2);cursor:not-allowed}
 .kr-ses-ayar{display:flex;flex-direction:column;gap:var(--s2)}
 .kr-ses-ayar[hidden],.kr-ses-ilerleme[hidden],.kr-ses-olustur[hidden]{display:none}
@@ -401,10 +413,11 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-ses-kart[hidden]{display:n
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-ses-kart>.kr-grup{flex:1 1 auto;min-width:0}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-ses-hizli{flex:none;min-height:var(--dokunma);margin-top:var(--s0)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-ses-hizli[hidden]{display:none}
-/* sahne listesinde medya satırı (tek düğme; düzenleme pencerede) */
+/* sahne listesinde medya satırı (tek düğme; düzenleme pencerede). kvux10 (AK-E1): görselsiz sahnenin karesi paletin gerçek zemininde (--kr-renk,
+   studyo-kurgu.js medyaSatir); ince çizgi açık paleti açık yüzeyden ayırır. Silinmiş varlık karesi (.kr-varlik-yok) uyarı tonunda kalır */
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-so-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-so-medya .kr-gorsel-kucuk{flex:none}
-body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-renk{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--dokunma);height:var(--dokunma);border-radius:var(--r-s);background:linear-gradient(135deg,var(--accent-soft),var(--sunken));color:var(--ink2)}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-renk{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--dokunma);height:var(--dokunma);border-radius:var(--r-s);background:var(--kr-renk,linear-gradient(135deg,var(--accent-soft),var(--sunken)));box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi{flex:1 1 var(--s-px140);min-width:0;display:flex;flex-direction:column;gap:var(--s0)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-tur{font:var(--f-ipucu);font-weight:var(--w-600);color:var(--ink)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi .kr-gorsel-kunye{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

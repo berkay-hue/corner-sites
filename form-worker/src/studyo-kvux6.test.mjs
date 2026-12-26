@@ -404,7 +404,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), motor v
 
 /* ---------- ?v ---------- */
 test("?v: studyo-kabuk.js f53 (tüm sayfalar), studyo-kurgu.js f50, studyo-kurgu-ek.js f20, studyo-kurgu.css f22 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f20 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f15, kurgu-ses-ui.js f3; eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f20", "f19", "f18"] };
+  const V = { "studyo-kabuk.js": ["f53", "f52", "f51", "f50"], "studyo-kurgu.js": ["f51", "f50", "f49", "f48", "f47"], "studyo-kurgu-ek.js": ["f20", "f19", "f18", "f17"], "studyo-kurgu.css": ["f23", "f22", "f21", "f20", "f19"], "studyo-kurgu-yayin.js": ["f20", "f19", "f18"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

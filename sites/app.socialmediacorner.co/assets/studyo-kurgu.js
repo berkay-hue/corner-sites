@@ -735,7 +735,7 @@ function guncelle(o){
   o=o||{};baslangiclar();senkron();
   if(o.yapi){seritKur();noktaKur()}
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
-  ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();
+  ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();medyaRenkTazele();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
   kayitZamanla();brifTazele();
@@ -1275,12 +1275,17 @@ function gorselSatir0(s,i){
 var DG=null,DG_T=0,YEREL_N=0;
 function medyaTur(s){return s.video&&s.video.hazir?'video':s.gorsel?(s.gorsel.kaynak==='varlik'?'varlik':s.gorsel.yerel?'yerel':'foto'):(s.bekleyen||s.vbekleyen)?'bekle':s.varlikYok?'silik':'yok'}
 function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğraf','Photo'):t==='yerel'?T('Kendi dosyan','Your file'):t==='varlik'?T('Kütüphanenden','From your library'):t==='silik'?kutYokMetni():t==='bekle'?T('Yükleniyor…','Loading…'):T('Görselsiz · renk','No media · colour')}
+/* kvux10 (AK-E1): görselsiz sahnenin karesi videodaki zeminin renginde (seçilen palet ya da şablonun varsayılanı); CSP uyumlu CSS değişkeni.
+   Kart şablonu tuvali vurgu rengiyle boyar (palet zemini yalnız ortadaki kartta), kare de vurgu renginde. Palet ya da şablon değişince guncelle
+   satırları yeniden kurmadan kareleri tazeler */
+function medyaRenk(sw){var p=bul(M.palettes,paletId());if(p)sw.style.setProperty('--kr-renk',st.t.template==='kart'?p.accent:p.bg)}
+function medyaRenkTazele(){if(VID&&R.liste)R.liste.querySelectorAll('.kr-so-medya[data-tur="yok"] .kr-medya-renk').forEach(function(sw){medyaRenk(sw)})}
 /* sahne listesinde tek satır: küçük resim (ya da renk) + tür + künye + "Medya" (pencereyi o sahnede açar) */
 function medyaSatir(s,i){
   var t=medyaTur(s),k=el('div','kr-so-gorsel kr-so-medya'+(t==='yok'||t==='bekle'||t==='silik'?'':' kr-so-gorsel-var'));k.setAttribute('data-tur',t);
   var u=t==='video'?s.video.poster:(t==='foto'||t==='yerel'||t==='varlik')?s.gorsel.thumb:'';
   if(u){var im=el('img','kr-gorsel-kucuk');im.src=u;im.alt='';im.width=44;im.height=44;im.decoding='async';k.appendChild(im)}
-  else{var sw=el('span','kr-medya-renk'+(t==='silik'?' kr-varlik-yok':''));sw.setAttribute('aria-hidden','true');if(t==='video')sw.appendChild(ikon('video'));else if(t==='silik')sw.appendChild(ikon('resim'));k.appendChild(sw)}
+  else{var sw=el('span','kr-medya-renk'+(t==='silik'?' kr-varlik-yok':''));sw.setAttribute('aria-hidden','true');if(t==='video')sw.appendChild(ikon('video'));else if(t==='silik')sw.appendChild(ikon('resim'));else if(t==='yok')medyaRenk(sw);k.appendChild(sw)}
   var bl=el('div','kr-medya-bilgi');bl.appendChild(el('span','kr-medya-tur',medyaAd(t)));
   if(t==='video')bl.appendChild(vidKunye(s.video));else if(t==='foto'||t==='varlik')bl.appendChild(kunye(s.gorsel));
   /* klip sahneden belirgin kısa: başa sarar. İpucu künyenin kardeşi (künye tek satır + üç nokta; içine konursa kesilir) */
