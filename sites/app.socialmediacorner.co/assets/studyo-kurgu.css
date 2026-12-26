@@ -54,11 +54,14 @@
 .kr-kare{position:relative;display:block;height:var(--s-px84);aspect-ratio:var(--kr-oran);max-width:var(--s-px150);padding:0;border:2px solid transparent;border-radius:var(--r-s);background:var(--ters-bg);overflow:hidden;opacity:.72;transition:opacity var(--sure-hizli) var(--egri),border-color var(--sure-hizli) var(--egri)}
 .kr-kare canvas{display:block;width:100%;height:100%}
 .kr-kare:hover{opacity:1}
-.kr-kare[aria-current="true"]{border-color:var(--accent-isaret);opacity:1}
+/* kvux12 (GR-C6): etkin kare nötr: çerçeve --ink, numara rozeti dolu (--ink / --bg) = renksiz ikinci işaret; amber yalnız sayfadaki tek birincil eylemde.
+   Şerit koyu sahnede (.kr-sahne-k --ink/--bg yeniden eşlenir): açık çerçeve, açık rozet; forced-colors kuralı (Highlight) aşağıda kalır */
+.kr-kare[aria-current="true"]{border-color:var(--ink);opacity:1}
 .kr-kare:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);opacity:1}
 .kr-kare-no,.kr-kare-sn{position:absolute;bottom:var(--s-px3);padding:1px var(--s-px5);border-radius:var(--r-hap);background:var(--renk-siyah-55);color:var(--renk-beyaz);font:var(--ck-fw-kalin) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi)}
 .kr-kare-no{left:var(--s-px3);top:var(--s-px3);bottom:auto}
 .kr-kare-sn{right:var(--s-px3)}
+.kr-kare[aria-current="true"] .kr-kare-no{background:var(--ink);color:var(--bg)}
 /* panel */
 .kr-panel{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
 .kr-grup{padding-top:var(--s2)}
@@ -176,11 +179,13 @@
 .kr-gorsel-kaldir:hover{color:var(--danger);background:var(--danger-soft)}
 /* A9b: Pexels kilidi (plan anon/basic) — rozet + kısa açıklama + planlar bağlantısı; renkler tema belirteçlerinden (açık/koyu) */
 .kr-gorsel-kilit{padding:var(--s2) var(--s3);border:1px dashed var(--line);border-radius:var(--r-m);background:var(--yuzey-2)}
-.kr-pro-rozet{display:inline-flex;align-items:center;gap:var(--s1);height:20px;min-height:20px;padding:0 var(--s2);border-radius:var(--ck-r-full);font:var(--t-12-o);white-space:nowrap;background:var(--info-soft);color:var(--info-on-soft)}
+.kr-pro-rozet{display:inline-flex;align-items:center;gap:var(--s1);height:20px;min-height:20px;padding:0 var(--s2);border-radius:var(--ck-r-full);font:var(--t-12-o);white-space:nowrap;background:var(--sunken);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--cizgi-guclu)}
 .kr-pro-rozet .ikon{width:var(--ikon-s);height:var(--ikon-s)}
 .kr-gorsel-kilit .kr-gorsel-ipucu{flex:1 1 12rem;min-width:0}
-.kr-kilit-bag{display:inline-flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s2);border-radius:var(--r-s);color:var(--accent-strong);font-weight:var(--w-600)}
-@media (forced-colors:active){.kr-pro-rozet{border:1px solid CanvasText}}
+/* kvux12 (GR-F1): kilit satırı nötr: rozet --sunken / --ink2 + ince --cizgi-guclu kenar (kilit kutusu da çukur tonda; kit .ck-rozet--marka deseni), yükseltme bağlantısı --ink + alt çizgi (metin ve fiyat studyo-kurgu.js kilitSatir'de, değişmez) */
+.kr-kilit-bag{display:inline-flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s2);border-radius:var(--r-s);color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}
+.kr-kilit-bag:hover{text-decoration-thickness:2px}
+@media (forced-colors:active){.kr-pro-rozet{border:1px solid CanvasText}.kr-kilit-bag{color:LinkText}}
 @container krs (min-width:440px){
   .kr-so-gorsel-var{grid-template-columns:var(--dokunma) minmax(0,1fr) auto;grid-template-areas:"i k a";align-items:center}
 }
