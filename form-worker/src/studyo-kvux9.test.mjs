@@ -8,7 +8,7 @@
 // e) Video'da 16:9 + YouTube seçiliyse ipucu uyarıya döner; 9:16'da sabit ipucu kalır; gönderimi durdurmaz; Oran değişince yenilenir.
 // f) "Yayın kuyruğunda aç" video yolunda kayıt sırasında sekme gizlendiyse (KE.gizliIzle) yönlendirmez: uyarı + "Yeniden kaydet" /
 //    "Bu hâliyle aç". Gizlenmediyse ya da KE yardımcısı yoksa eskisi gibi yönlendirir.
-// g) Değişmeyenler: AI etiketi metinleri, AI Video "siz" notu, sunucu; ?v f22.
+// g) Değişmeyenler: AI etiketi metinleri, AI Video "siz" notu, sunucu; ?v f23.
 // Dosya vm'de küçük sahte DOM ve sahte köprüyle çalışır; ağ sahte fetch, gerçek AI/ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -489,10 +489,10 @@ test("g1) değişmeyenler: AI etiketi metinleri, AI Video 'siz' notu, kanal kura
   assert.equal(/\.innerHTML|insertAdjacentHTML\(|\.style\.|setAttribute\('style'/.test(YY), false);
 });
 
-test("g2) ?v: studyo-kurgu-yayin.js f22 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f21 / f20 yok", () => {
+test("g2) ?v: studyo-kurgu-yayin.js f23 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f22 / f21 / f20 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f22" defer').length - 1, 1, f);
-    assert.equal(/studyo-kurgu-yayin\.js\?v=f2[01]"/.test(h), false, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f23" defer').length - 1, 1, f);
+    assert.equal(/studyo-kurgu-yayin\.js\?v=f2[012]"/.test(h), false, f);
   }
 });
