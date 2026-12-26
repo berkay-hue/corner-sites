@@ -249,7 +249,8 @@ test("3 çizim: Gönderilenler satırı, Sıradaki satırı, N2 tarih etiketi, �
   const c = yukle();
   const slot = sql(Date.UTC(2026, 11, 29, 7, 0, 0)), olus = sql(Date.UTC(2026, 11, 28, 7, 30, 0));
   const P = [
-    yazi({ id: 1, state: "gonderildi", title: "Planlı yazı", slot, created_at: olus, remote_url: "https://blog.kuzey.com/?p=9" }),
+    /* obux7 inceleme: gönderilmiş yazının "Gönderim:" tarihi yalnız geçmiş slot (ileri slot = erken gönderim, tarih uydurulmaz); test saatten bağımsız */
+    yazi({ id: 1, state: "gonderildi", title: "Planlı yazı", slot: sql(Date.UTC(2026, 11, 22, 7, 0, 0)), created_at: olus, remote_url: "https://blog.kuzey.com/?p=9" }),
     yazi({ id: 2, state: "gonderildi", title: "Elle yazı", slot: null, created_at: olus }),
     yazi({ id: 3, state: "basarisiz", title: null, last_error: "llm_fail", has_content: false, content_deleted: true }),
     yazi({ id: 4, state: "basarisiz", title: "Eski yazı", last_error: "timeout", content_deleted: true, has_content: false }),
@@ -274,7 +275,7 @@ test("3 çizim: Gönderilenler satırı, Sıradaki satırı, N2 tarih etiketi, �
   const rozet = (e) => e.sinifli("rozet")[0];
   const pler = (e) => e.sinifli("rw-b")[0].childNodes.filter((x) => x.tagName === "P").map((x) => x.textContent);
   /* N2 */
-  assert.equal(pler(bul(1))[0], "Kuzey Blog · Gönderim: 29 Aralık 10:00");
+  assert.equal(pler(bul(1))[0], "Kuzey Blog · Gönderim: 22 Aralık 10:00");
   assert.equal(pler(bul(2))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
   /* N2 inceleme: "Gönderim:" gönderilmemiş yazıda yok; gidecek hazır yazıda güncel publish_at (slot değil); yazılmamış yazıda tarih yok */
   assert.equal(pler(bul(9))[0], "Kuzey Blog · Hazırlandı: 28 Aralık 10:30");
@@ -336,7 +337,7 @@ test("3 çizim: Gönderilenler satırı, Sıradaki satırı, N2 tarih etiketi, �
   hazirla(e, [site(), site({ id: 2, label: "Güney Blog" })], [P[0], P[1]]);
   e.K.yazilar = new Dugum("div"); e.yazilarCiz0();
   const em = e.K.yazilar.sinifli("rw-m").map((x) => x.textContent);
-  assert.match(em[0], /^Kuzey Blog · Send time: 29 December (at )?10:00$/);
+  assert.match(em[0], /^Kuzey Blog · Send time: 22 December (at )?10:00$/);
   assert.match(em[1], /^Kuzey Blog · Prepared: 28 December (at )?10:30$/);
 });
 
@@ -360,12 +361,12 @@ test("4 değişmeyenler: hak/kota/kilit dizeleri ve PRO_CAGRI aynen; B3 dizeleri
   assert.doesNotMatch(JS, /hakkın iade edildi|O gün yazı sınırına|O ayın blog yazısı hakkı/, "B3 dizeleri bu turda yok");
 });
 
-test("?v: cms.js f25 (obux6) TR + EN sayfada, eski f19/f20/f21/f22/f23/f24 hiçbir HTML'de yok", () => {
+test("?v: cms.js f28 (obux7) TR + EN sayfada, eski f19…f27 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f25"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f28"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f25" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f28" defer></script>'), p);
 });

@@ -112,7 +112,7 @@ test("1a A5.3/G5.3/G5.1: her sorunlu durumda tam 1 birincil (uyarının __eylem'
     const k = c.siteKart(s), u = uyari(k), b = birincil(k);
     assert.ok(u, ad + ": uyarı var");
     assert.equal(u.className, sinif, ad);
-    assert.equal(u.getAttribute("role"), "status", ad + ": O6 ilk çizim");
+    assert.equal(u.getAttribute("role"), null, ad + ": obux7 EK: kart uyarısı canlı bölge değil (sayfada ≤ 3 canlı bölge)");
     assert.equal(u.sinifli("ck-uyari__baslik")[0].textContent, baslik, ad);
     assert.equal(b.length, 1, ad + ": tam 1 birincil");
     assert.equal(b[0].textContent, bir, ad);
@@ -455,22 +455,22 @@ test("10a değişmeyenler: hak/kota/kilit/plan dizeleri ve PRO_CAGRI aynen; B3 d
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("10b ?v: cms.js f25 (2 sayfa) ve studyo-blog.css f20 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("10b ?v: cms.js f28 (2 sayfa) ve studyo-blog.css f23 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, css = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24)"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f1[0-9]"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f25"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f20"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-2])"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f28"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f23"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f25" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f20">'), p);
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f28" defer></script>'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f23">'), p);
     assert.ok(oku(p).includes('cms.css?v=f17'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });
@@ -551,5 +551,5 @@ test("11e CSS: yayın satırı eylem çizgisine yapışmaz (günlük sınır ipu
   assert.match(fc, /\.bo-sayfa \.cms-diger \.ck-acilir__ayrac\{height:0;border-top:1px solid CanvasText\}/);
   assert.match(SB, /\n\.bo-sayfa \.cms-yayin-degis\[aria-disabled="true"\]\{color:var\(--ck-mute\);text-decoration:none;cursor:not-allowed\}/, "pasif Değiştir etkin bağlantı gibi görünmez");
   /* Değiştir yayın kutusuna odaklar (aria-label "Yayın biçimini değiştir" ile aynı beklenti) */
-  assert.ok(govde("siteKart").includes("if(tetik===yd&&ab.oi)ab.oi.focus();else duz.querySelector('h5').focus();"));
+  assert.ok(govde("siteKart").includes("if(tetik===yd&&ab.oi)ab.oi.focus();else duz.querySelector('h4').focus();"), "obux7 G9.1: kart içi form başlığı h4");
 });

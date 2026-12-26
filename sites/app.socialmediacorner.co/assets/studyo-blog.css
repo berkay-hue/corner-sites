@@ -196,19 +196,41 @@
 .bo-sayfa #cms-govde>.bildirim:not(:empty){margin:var(--s3) 0 0}
 .bo-sayfa #cms-govde>.ipucu{margin-top:var(--s2)}
 
-/* --- başlık ölçeği (v2): 16 / 13 --- */
+/* --- başlık ölçeği (v2): 16 / 13 ---
+   obux7 G9.1 (O10): bölüm başlıkları h2 (sınıf adı .cms-h3 kaldı), 16/600 Stüdyo'nun öteki sayfalarıyla aynı; sayı ("1 / 1") başlığın içinde soluk */
 .bo-sayfa .cms h2{font:var(--t-16-k);letter-spacing:0}
-.bo-sayfa .cms-h3{display:flex;align-items:center;gap:var(--s2);margin:var(--s6b) 0 var(--s2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);letter-spacing:0;color:var(--ink)}
+.bo-sayfa .cms-h3{display:flex;align-items:center;gap:var(--s2);margin:var(--s6b) 0 var(--s2);font:var(--t-16-k);letter-spacing:0;color:var(--ink)}
+.bo-sayfa .cms-h-sayi{font-weight:var(--ck-fw-normal);font-variant-numeric:tabular-nums;color:var(--ck-mute)}
 .bo-sayfa .cms-h4{margin:0;font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);letter-spacing:0;color:var(--ink)}
 /* obux1 G9.2: meta/açıklama 13 px --ck-mute; 12 px yalnız rozet, platform çipi ve özet mikro etiketinde */
 .bo-sayfa .cms .ince{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ck-mute)}
 
-/* --- özet: iki hücreli ölçü şeridi --- */
-.bo-sayfa .cms-ozet{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;padding:0;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
-.bo-sayfa .cms-ozet-k{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s0) var(--s3b);padding:var(--s3) var(--s4)}
-.bo-sayfa .cms-ozet-k>.ince{grid-column:1/-1;font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:var(--ls-p04);text-transform:uppercase;color:var(--ink3)}
-.bo-sayfa .cms-ozet-k>.cms-sayi{grid-column:1;grid-row:2;font:var(--t-20-k);font-variant-numeric:tabular-nums;color:var(--ink)}
-.bo-sayfa .cms-ozet>.cms-tam{margin:0;padding:0 var(--s4) var(--s3)}
+/* --- obux7 A4.2 / G3.1: durum şeridi (kit dl.ck-kpi-grup; tek yüzey, 1 px bölücü kitten). Değer metin (tarih, durum): 20/600, dar ekranda 16.
+   Amber yok (O3): eylemler bağlantı görünümlü; hedef --hedef (dokunmatikte 44 px). Dar ekranda tek sütun: etiket solda, değer ve alt satır sağda;
+   360 px ve altında etiket üstte --- */
+.bo-sayfa .cms-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bo-sayfa .cms-kpi>.ck-kpi{gap:var(--s1);padding:var(--s3) var(--s4)}
+.bo-sayfa .cms-kpi .ck-kpi__deger{font:var(--t-20-k);letter-spacing:0;color:var(--ink)}
+.bo-sayfa .cms-kpi-h--hata .ck-kpi__deger{color:var(--danger)}
+.bo-sayfa .cms-kpi .ck-kpi__degisim{display:block;color:var(--ink2);overflow-wrap:anywhere}
+.bo-sayfa .cms-kpi .ck-kpi__degisim>.rozet{margin-inline-end:var(--s2)}
+/* eylem satır yüksekliğini büyütmez: görünür satır 1lh, dokunma hedefi --hedef (negatif blok payı --hedef-pay) */
+.bo-sayfa .cms-kpi-eylem{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay);padding:0;border:0;background:none;font:inherit;vertical-align:middle;cursor:pointer}
+/* plan cümlesi (metin aynen) ızgaranın altında ince satır */
+.bo-sayfa .cms-tam{margin:var(--s2) 0 0}
+/* inceleme: yükleme iskeleti şeridin boyunda (cms.css 76 px özet kartınındı; yüklenince kayma olmasın). Ölçülen şerit: 1280 → 103, ≤768 → 206, ≤360 → 272 */
+.bo-sayfa .cms-isk-ozet{height:103px}
+
+/* --- obux7 A1.1: boş durum (kit ck-durum, ilk kullanım) — sola hizalı kart; 3 adım dar ekranda alt alta, geniş ekranda yan yana.
+   ol yerel numarasını korur (list-style kalkınca bazı ekran okuyucular liste anlamını düşürür) --- */
+.bo-sayfa .cms-bos{align-items:stretch;gap:var(--s2);padding:var(--s4) var(--s5);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);text-align:start}
+.bo-sayfa .cms-bos .ck-durum__baslik{margin:0;font:var(--t-16-k);letter-spacing:0;color:var(--ink)}
+.bo-sayfa .cms-adimlar{display:grid;gap:var(--s1b);margin:0;padding:0 0 0 var(--s5);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
+.bo-sayfa .cms-adimlar>li{min-width:0;padding-inline-start:var(--s0)}
+.bo-sayfa .cms-adimlar>li::marker{font-weight:var(--w-600);color:var(--ink)}
+@media (min-width:769px){
+  .bo-sayfa .cms-adimlar{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--s7)}
+}
 
 /* --- bağlı site: tek sütunlu kart (obux5 A4.5: sağdaki yayın tercihi sütunu kalktı), durum uyarısı üstte, eylem şeridi altta.
    overflow görünür: "Diğer" menüsünün paneli kartın dışına taşabilir; alttaki ayar formu köşeyi kendi yarıçapıyla izler --- */
@@ -338,18 +360,26 @@
   .bo-sayfa .cms-pl{min-height:44px}
   .bo-sayfa .cms-form{padding:var(--s4)}
   .bo-sayfa [data-ekran]>.sheet.hata{margin-top:var(--s2);padding:var(--s6) var(--s4)}
+  /* dar ekran: tek sütun, etiket solda dar sütunda; değer ve alt satır sağda (üç hücre üç kısa satır) */
+  .bo-sayfa .cms-kpi{grid-template-columns:minmax(0,1fr)}
+  .bo-sayfa .cms-kpi>.ck-kpi{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:var(--s0) var(--s3);align-items:baseline;padding:var(--s2b) var(--s4)}
+  .bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:1/span 2}
+  .bo-sayfa .cms-kpi .ck-kpi__deger,.bo-sayfa .cms-kpi .ck-kpi__degisim{grid-column:2}
+  .bo-sayfa .cms-kpi .ck-kpi__deger{font:var(--t-16-k)}
+  .bo-sayfa .cms-bos{padding:var(--s3b) var(--s4)}
+  .bo-sayfa .cms-isk-ozet{height:206px}
 }
 /* 360 px ve altı: iki düğme + Diğer tek satıra sığmaz (TR "Doğruladım, devam ettir"); düğmeler küçülüp metin taşmak yerine satır kırılır */
 @media (max-width:360px){
   .bo-sayfa .cms-site>.eylemler{flex-wrap:wrap}
   .bo-sayfa .cms-site>.eylemler>.btn{min-width:auto}
 }
-@media (max-width:360px){.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}}
+@media (max-width:360px){.bo-sayfa .cms-isk-ozet{height:272px}.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
 @media (prefers-reduced-motion:no-preference){
   .bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-hizli) ease,border-color var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
-  .bo-sayfa .cms-ozet,.bo-sayfa .cms-yazi-liste{border-color:CanvasText}
+  .bo-sayfa .cms-bos,.bo-sayfa .cms-yazi-liste{border-color:CanvasText}
   /* obux1 G9.3: inset gölgeyle çizilen not/başarı kutusu ve rozet kenarı forced-colors'ta silinir; gerçek kenar (studyo-hesap.css'e dokunmadan).
      Tüm rozet tonları (ok/hata/uyari/sessiz/bilgi) aynı çerçeveyi alır; rozetler listede tutarlı görünür */
   .bo-sayfa .bildirim,.bo-sayfa .rozet{border:1px solid CanvasText}
@@ -359,8 +389,6 @@
   .bo-sayfa .cms-yazi .ck-rozet__nokta{forced-color-adjust:none;background:CanvasText}
 }
 
-/* Faz 11 C6: <360 özet kartı iç boşluğu */
-@media (width<360px){.cms-ozet-k{padding:var(--s3)}}
 
 /* ==========================================================================
    09.12 Blog "Yayınla / Paylaş" kartı (studyo-blog-yayin.js) — video stüdyosundaki .kr-yayin ile aynı görünüm.
