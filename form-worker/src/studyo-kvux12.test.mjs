@@ -3,9 +3,9 @@
 // (GR-C6) .kr-kare[aria-current="true"] çerçevesi --ink (amber değil); etkin karenin numara rozeti dolu (--ink / --bg): renksiz ikinci işaret.
 //         Şerit koyu sahne kartında (.kr-sahne-k) durur; orada --ink / --bg sahne belirteçlerine eşlenir (açık çerçeve, açık rozet).
 //         forced-colors kuralı (border:2px solid Highlight) kalır.
-// (GR-F1) .kr-pro-rozet nötr (--sunken / --ink2 + ince --cizgi-guclu kenar); .kr-kilit-bag --ink + alt çizgi (forced: LinkText). Metin ve fiyat (KU kilitSatir, PRO_CAGRI) bayt bayt aynı.
+// (GR-F1) .kr-pro-rozet nötr (--sunken / --ink2 + ince --edge kenar); .kr-kilit-bag --ink + alt çizgi (forced: LinkText). Metin ve fiyat (KU kilitSatir, PRO_CAGRI) bayt bayt aynı.
 // Değişmeyen: .kr-nokta (Görsel karusel noktası), kvux10 kuralları (forced .kr-kaydir izi, nötr .kr-kayit, .kr-ses-kutu), kvux6 kilit kuralları, sunucu.
-// ?v: studyo-kurgu.css f24 (video.html, en/video.html, gorsel.html, en/visual.html).
+// ?v: studyo-kurgu.css f25 (video.html, en/video.html, gorsel.html, en/visual.html).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -68,11 +68,11 @@ test("GR-C6: forced-colors kuralı kalır; karusel noktası (.kr-nokta) değişm
 
 test("GR-F1: Pro rozeti nötr (--sunken / --ink2), yükseltme bağlantısı --ink + alt çizgi; amber yok", () => {
   const r = kural(KC, ".kr-pro-rozet");
-  assert.match(r, /background:var\(--sunken\);color:var\(--ink2\);box-shadow:inset 0 0 0 1px var\(--cizgi-guclu\)$/, "kilit kutusu da çukur tonda: rozet ince kenarla seçilir");
+  assert.match(r, /background:var\(--sunken\);color:var\(--ink2\);box-shadow:inset 0 0 0 1px var\(--edge\)$/, "kilit kutusu da çukur tonda: rozet ince kenarla seçilir");
   assert.ok(!AMBER.test(r), r);
   const b = kural(KC, ".kr-kilit-bag");
   assert.match(b, /color:var\(--ink\);/);
-  assert.match(b, /text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px/);
+  assert.match(b, /text-decoration:underline;text-underline-offset:3px/);
   assert.match(b, /min-height:var\(--dokunma\)/, "dokunma hedefi korunur");
   assert.ok(!AMBER.test(b), b);
   assert.equal(kural(KC, ".kr-kilit-bag:hover"), "text-decoration-thickness:2px");
@@ -95,10 +95,10 @@ test("kvux10 / kvux6 kuralları korunur", () => {
   assert.match(KC, /\.kr-gorsel-kilit\{[^}]*border:1px dashed var\(--line\)/);
 });
 
-test("kvux12 ?v: studyo-kurgu.css f24 (Video + Görsel, TR + EN); eski f23 yok", () => {
+test("kvux12 ?v: studyo-kurgu.css f25 (Video + Görsel, TR + EN); eski f23 / f24 yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f24"], p);
-    assert.ok(!h.includes("studyo-kurgu.css?v=f23"), p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f25"], p);
+    assert.ok(!h.includes("studyo-kurgu.css?v=f23") && !h.includes("studyo-kurgu.css?v=f24"), p);
   }
 });
