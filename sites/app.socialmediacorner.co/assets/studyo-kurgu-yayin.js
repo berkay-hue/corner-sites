@@ -19,7 +19,13 @@
    yöntem); en erken 10 dakika sonrası, en geç 6 gün (yüklenen video 7 gün saklanır). Geçmiş, olmayan (saat geçişi) ve 6 günden uzak
    saat için ayrı hata metni. Köprü kipi (Video/Görsel) eskisi gibi cihaz saatiyle, 5 dakika sınırıyla çalışır.
    21.12 (Editör E5, GENEL kip): kapat() kartın Blob/kapak başvurularını bırakır (yalnız en son açılan kartınsa); window.Studyo yoksa
-   (editör) genel duyurular ortak canlı bölgeye (window.ckDuyur, ust-hesap.js) gider. */
+   (editör) genel duyurular ortak canlı bölgeye (window.ckDuyur, ust-hesap.js) gider.
+   26.12 (kvux9, metin ve durum doğruluğu): giriş metni sabit değil, kanal listesi kurulunca gerçek çiplerden yazılır (girisYaz: otomatik
+   + hızlı kanal; otomatik yoksa yalnız hızlı yarı; taslak yolunda taslak sözü). "Kuyrukta planla" → "Yayın kuyruğunda aç" (dış bağlantı
+   simgesi, davranış aynı). Gönder düğmesi kanal seçili değilken ya da tarayıcı video kaydedemezken baştan pasif; neden görünür ve
+   aria-describedby ile okunur (gonderDurum). Video'da 16:9 + YouTube seçiliyse Shorts uyarısı (gönderimi durdurmaz). "Yayın kuyruğunda
+   aç" video kaydı sırasında sekme gizlendiyse (KE.gizliIzle, kvux4) yönlendirmeden önce uyarır: yeniden kaydet ya da bu hâliyle aç
+   (kayıttan sonra kurgu değiştiyse eski kayıt gitmez). Tarayıcı video kaydedemiyorsa neden giriş metninin yerinde uyarı olarak durur. */
 (function(){'use strict';
 var S0=window.Studyo,kc=S0&&S0.kurguKopru,GENEL=!(kc&&kc.kok);
 /* yerel köprü (GENEL): studyo-kurgu.js yardımcılarının aynısı; st/M SmcYayin.ac içinde hazır videoyla doldurulur */
@@ -216,6 +222,28 @@ function yolBag(kod){
   var a=el('a','kr-yy-bag',m);a.href=h;return a;
 }
 function kuyrukBag(m){var a=el('a','kr-yy-bag',m||T('Yayın kuyruğunda gör','See it in the publish queue'));a.href=KUYRUK;return a}
+/* kvux9: aria-describedby'a kimlik ekler/çıkarır (köprüsüz GENEL kipte de çalışsın diye yerel) */
+function dby(b,id,on){if(!b||!id)return;var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});
+  if(on)l.push(id);if(l.length)b.setAttribute('aria-describedby',l.join(' '));else b.removeAttribute('aria-describedby')}
+/* kvux9: dış bağlantı simgesi (köprünün ikon tablosunda yok; satır içi stil yok, yalnız path) */
+function disIkon(){var NS='http://www.w3.org/2000/svg',s=d.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+  s.setAttribute('class','ikon kr-yy-dis');var p=d.createElementNS(NS,'path');p.setAttribute('d','M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5');s.appendChild(p);return s}
+/* kvux9: giriş metni için ad listesi: "A, B ve C" / "A, B and C"; TR'de yönelme eki son ada (Instagram’a, LinkedIn’e) */
+var YONELME={Instagram:'’a',TikTok:'’a','YouTube Shorts':'’a',LinkedIn:'’e'};
+function adDiz(l){return l.length<2?l.join(''):l.slice(0,-1).join(', ')+T(' ve ',' and ')+l[l.length-1]}
+function adlara(l){return adDiz(l)+(EN?'':(YONELME[l[l.length-1]]||'’a'))}
+/* kvux9: kart giriş cümlesi. oto/hz: platform adları (tekil); taslak: medya yükleme kapalı (taslakMi). Saf; SmcYayin._giris ile testlere açık */
+function girisMetni(oto,hz,taslak){
+  var hc=hz.length?(EN?'quick-share to '+adDiz(hz)+(GORSEL?': the images download, you copy the caption and open the share page.':': the video downloads, you copy the caption and open the upload page.')
+    :adlara(hz)+(GORSEL?' hızlı paylaş: görseller iner, açıklamayı kopyalar, paylaşım sayfasını açarsın.':' hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.')):'';
+  var buyuk=function(m){return m.charAt(0).toLocaleUpperCase(EN?'en':'tr')+m.slice(1)};
+  if(!oto.length)return buyuk(hc);
+  if(taslak)return (GORSEL?T('Kuyruğa taslak eklenir; görselleri onay adımında eklersin.','The draft is added to the queue; you add the images at the approval step.')
+    :T('Kuyruğa taslak eklenir; videoyu onay adımında eklersin.','The draft is added to the queue; you add the video at the approval step.'))+(hc?' '+buyuk(hc):'');
+  var ig=GORSEL&&oto.indexOf('Instagram')>=0?T(' (Gönderi, Karusel ya da Hikâye)',' (Post, Carousel or Story)'):'';
+  var oc=EN?'Post to '+adDiz(oto)+' automatically at the time you pick'+ig:adlara(oto)+' seçtiğin saatte otomatik paylaş'+ig;
+  return hc?oc+'; '+hc:oc+'.';
+}
 function uzunluk(s){return Array.from(String(s||'')).length}
 /* YouTube açıklaması UTF-8 bayt sayar (publish.js cleanBody) */
 function bayt(s){return new TextEncoder().encode(String(s||'')).length}
@@ -274,7 +302,7 @@ function aiTercihAl(){if(!aiTercihP)aiTercihP=api('GET','/app/profile').then(fun
   var t=y.data.user.profile&&y.data.user.profile.ai_etiket;aiTercih=t==='ac'||t==='kapali'?t:null;if(!aiTercih)aiTercihP=null;return aiTercih});return aiTercihP}
 function ttAl(yeni){if(!ttP||yeni)ttP=api('GET','/publish/tiktok/creator').then(function(y){if(!(y.data&&y.data.ok))ttP=null;return y});return ttP}
 
-var sayac=0,ackEsitle=null;
+var sayac=0,ackEsitle=null,oranEsitle=null;
 /* 09.12 ("nerede?"): kart koyu önizleme sütunu yerine açık düzenleme panelinin sonunda; .kr yenilenince kart onunla gider,
    yeni .kr gelince (kok childList) yeniden kurulur. */
 function kartBul(){var p=c.R&&c.R.kr&&c.R.kr.isConnected?c.R.kr.querySelector('.kr-panel'):null;return p?{p:p,k:p.querySelector('.kr-yayin')}:null}
@@ -288,7 +316,8 @@ function kartKur(pn){
   var k=el('section','kr-yayin');k.id='kr-yayin';k.setAttribute('aria-labelledby',on+'h');
   var ust=el('div','kr-yy-ust');var rozet=el('span','kr-yy-rozet');rozet.appendChild(c.ikon('yukle'));ust.appendChild(rozet);
   var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';h.tabIndex=-1;ust.appendChild(h);k.appendChild(ust);
-  k.appendChild(el('p','ipucu kr-yy-giris',GORSEL?T('Instagram’a seçtiğin saatte otomatik paylaş (Gönderi, Karusel ya da Hikâye); LinkedIn ve TikTok’a hızlı paylaş: görseller iner, açıklamayı kopyalar, paylaşım sayfasını açarsın.','Post to Instagram automatically at the time you pick (Post, Carousel or Story); quick-share to LinkedIn and TikTok: the images download, you copy the caption and open the share page.'):T('Instagram, TikTok ve (bağlıysa) YouTube Shorts’a seçtiğin saatte otomatik paylaş; LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.','Post to Instagram, TikTok and (if connected) YouTube Shorts automatically at the time you pick; quick-share to LinkedIn: the video downloads, you copy the caption and open the upload page.')));
+  /* kvux9: giriş metni kanal listesi gelince gerçek çiplerden yazılır (girisYaz); liste okunurken gizli ("okunuyor" satırı görünür) */
+  var girisP=el('p','ipucu kr-yy-giris');girisP.hidden=true;k.appendChild(girisP);
   var bekleP=el('p','ipucu kr-yy-yukleniyor',T('Paylaşım kanalları okunuyor…','Reading the publishing channels…'));k.appendChild(bekleP);
   var form=el('div','kr-yy-form');form.hidden=true;k.appendChild(form);
   var hata=el('p','alan-hata kr-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;
@@ -312,6 +341,9 @@ function kartKur(pn){
   var kgh=el('p','kr-yy-grup',T('Hızlı paylaş','Quick share'));kgh.id=on+'g-hz';kf.appendChild(kgh);
   var ks2=el('div','cip-sira');ks2.setAttribute('role','group');ks2.setAttribute('aria-labelledby',kgh.id);kf.appendChild(ks2);
   var elleP=el('p','ipucu kr-yy-elle-ip');kf.appendChild(elleP);
+  /* kvux9 (DG-E1): Video'da 16:9 + YouTube seçiliyse Shorts uyarısı (gönderimi durdurmaz); YouTube çipleri nedeni aria-describedby ile okur */
+  var oranP=el('p','not not-uyari kr-yy-oran',T('16:9 video Shorts sayılmaz; Shorts için Oran’ı 9:16 ya da 1:1 yap.','A 16:9 video doesn’t count as a Short; for Shorts, set Ratio to 9:16 or 1:1.'));
+  oranP.id=on+'oran';oranP.hidden=true;kf.appendChild(oranP);
   form.appendChild(kf);
   /* zaman */
   var zf=el('fieldset','cipler kr-yy-zaman');zf.appendChild(el('legend',null,T('Ne zaman?','When?')));
@@ -366,6 +398,8 @@ function kartKur(pn){
   function sayYaz(){var u=uzunluk(aiK&&aiK.k.checked?aiEkle(ta.value,EN):ta.value);say.textContent=u+' / '+lim;say.classList.toggle('sayac-uyari',u>lim);plUyar()}
   ta.addEventListener('input',function(){ackElle=true;sayYaz()});
   /* stüdyo açıklaması değişince (kart açıklamasına elle dokunulmadıysa) eşitlenir; kok dinleyicisi tek (dosya sonunda), son kart bağlanır */
+  /* kvux9: Video'da Oran değişince 16:9 Shorts uyarısı ve hızlı paylaş ipucu yenilenir (dinleyici dosya sonunda, son kart bağlanır) */
+  oranEsitle=function(){if(k.isConnected&&!form.hidden)ipYaz()};
   ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')){ta.value=t.value;sayYaz()}};
   sayYaz();
   /* GENEL (AI Video): "AI ile üretildi" etiketi (E13), kendi müzik uyarısı, kapak önizlemesi + indir. Köprü sayfalarında yok. */
@@ -561,16 +595,22 @@ function kartKur(pn){
 
   form.appendChild(hata);
   var ey=el('div','kr-yy-eylem');
-  var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
-  /* Kuyrukta planla: çıktı tarayıcıda saklanır (IndexedDB 'smc-ek', studyo-kurgu.js ekKaydet) ve yayın kuyruğunun formu
-     ?ek=<id> ile bu medya seçili açılır; tarih, kanal ve biçim orada seçilir. Bu adımda sunucuya bir şey gitmez. */
+  var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));
+  /* kvux9: pasifken tıklama gönderim yapmaz (kit aria-disabled tıklamayı zaten keser); neden görünür satırda, aria-describedby ile okunur */
+  gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
+  /* Yayın kuyruğunda aç (kvux9; eski adı "Kuyrukta planla"): çıktı tarayıcıda saklanır (IndexedDB 'smc-ek', studyo-kurgu.js ekKaydet) ve
+     yayın kuyruğunun formu ?ek=<id> ile bu medya seçili açılır; tarih, kanal ve biçim orada seçilir. Bu adımda sunucuya bir şey gitmez.
+     Sayfa değiştiği için simge dış bağlantı (metnin ardında) */
   var pb=null;
   if(typeof c.ekKaydet==='function'&&window.indexedDB){
-    pb=c.dugme('btn-cizgi kr-yy-planla','ekle',T('Kuyrukta planla','Schedule in queue'));
+    pb=c.dugme('btn-cizgi kr-yy-planla',null,T('Yayın kuyruğunda aç','Open in publish queue'));pb.appendChild(disIkon());
     pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});
     ey.appendChild(pb);
   }
   ey.appendChild(gb);form.appendChild(ey);
+  /* kvux9 (AK-H5, kvux7 ertelemesi): gönder pasifse nedeni eylem satırının altında görünür ve aria-describedby ile okunur */
+  var nedenP=el('p','ipucu st-neden kr-yy-neden');nedenP.id=on+'neden';nedenP.hidden=true;form.appendChild(nedenP);
+  var fmtYok=false;
   k.appendChild(cikti);
   k.appendChild(hz);
 
@@ -600,24 +640,43 @@ function kartKur(pn){
   /* açıklama sınırı: seçili kanallardan (Hikâye hariç) en düşüğü */
   function limitAl(s){var m=0;s.forEach(function(p){if(p.f!=='story'&&p.lim&&(!m||p.lim<m))m=p.lim});return m||UZ}
   function durumYaz(){
-    var s=secili(),dg=dogru(s),eh=elleL(s),yalnizHik=s.length>0&&s.every(function(p){return p.f==='story'}),hik=s.some(function(p){return p.f==='story'});
+    var s=secili(),dg=dogru(s),yalnizHik=s.length>0&&s.every(function(p){return p.f==='story'}),hik=s.some(function(p){return p.f==='story'});
     hikP.hidden=!hik;ta.disabled=false;ak.classList.toggle('kr-yy-soluk',yalnizHik);
     lim=limitAl(s);sayYaz();
     var tt=dg.some(function(p){return p.p==='tiktok'});tf.hidden=!tt;if(tt)ttYukle(false);
     yf.hidden=!dg.some(function(p){return p.p==='youtube'});
     /* yalnız hızlı paylaş seçiliyse zaman sorulmaz (video/görseller hemen iner) */
     zf.hidden=yalnizElle(s);
+    ipYaz();
+    tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
+    sinirYaz();if(zPlan.checked&&!ti.value)ti.value=GENEL?istDeger(Date.now()+60*60000):yerelDeger(Date.now()+60*60000);
+    etiketYaz();girisYaz();gonderDurum();
+  }
+  /* hızlı paylaş ipucu + kvux9 16:9 Shorts uyarısı: kanal ve oran değişince (oranEsitle, dosya sonu) yeniden yazılır */
+  function ipYaz(){
+    var s=secili(),dg=dogru(s),eh=elleL(s);
     var ip=GORSEL?T('Hızlı paylaşta görseller bilgisayarına iner; açıklamayı kopyalayıp açılan sayfada görselleri yüklersin.','With quick share the images download to your computer; copy the caption and upload the images on the page that opens.')
       :T('Hızlı paylaşta video bilgisayarına iner; açıklamayı kopyalayıp açılan sayfada videoyu yüklersin.','With quick share the video downloads to your computer; copy the caption and upload the video on the page that opens.');
     if(GORSEL&&dg.some(function(p){return p.f==='carousel'})){var n=c.st?c.st.sahneler.length:0;
       ip+=' '+(n<2?T('Karusel için en az 2 slayt gerekli.','A carousel needs at least 2 slides.'):n>KARUSEL_EN?T('Karusele ilk '+KARUSEL_EN+' slayt girer.','Only the first '+KARUSEL_EN+' slides go into the carousel.'):'')}
     if(GORSEL&&c.st&&c.st.t&&c.st.t.aspect==='9:16'&&dg.some(function(p){return p.f!=='story'}))ip+=' '+IG_ORAN;
-    if(eh.some(function(p){return p.p==='youtube'}))ip+=' '+T('YouTube Shorts için video en çok 3 dakika, dikey ya da kare olmalı.','For YouTube Shorts the video must be at most 3 minutes, vertical or square.');
+    /* kvux9 (DG-E1): 16:9'da sabit ipucunun yerini uyarı alır (9:16 ve 1:1'de ipucu aynen kalır) */
+    var yt169=!GORSEL&&!!(c.st&&c.st.t&&c.st.t.aspect==='16:9')&&s.some(function(p){return p.p==='youtube'});
+    if(!yt169&&eh.some(function(p){return p.p==='youtube'}))ip+=' '+T('YouTube Shorts için video en çok 3 dakika, dikey ya da kare olmalı.','For YouTube Shorts the video must be at most 3 minutes, vertical or square.');
     elleP.textContent=ip;
-    tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
-    sinirYaz();if(zPlan.checked&&!ti.value)ti.value=GENEL?istDeger(Date.now()+60*60000):yerelDeger(Date.now()+60*60000);
-    etiketYaz();
+    oranP.hidden=!yt169;
+    ['youtube','yt_shorts'].forEach(function(x){dby(ui.kanal[x],oranP.id,yt169&&!!ui.kanal[x]&&ui.kanal[x].checked)});
   }
+  /* kvux9 (AK-H3, DG-E2): giriş cümlesi kartta gerçekten duran, kullanılabilir çiplerden (kapalı çip sayılmaz: Pro gerekli, WebM'de
+     Instagram). Platform adı bir kez (Reels + Hikâye → Instagram) */
+  function girisYaz(){
+    var oto=[],hz=[];
+    PL.forEach(function(p){var i=ui.kanal[p.k];if(!i||i.disabled)return;var ad=PL_AD[p.p],l=p.elle?hz:oto;if(l.indexOf(ad)<0)l.push(ad)});
+    /* kvux9 inceleme #2: tarayıcı video kaydedemiyorsa neden formdan önce, giriş metninin yerinde uyarı olarak durur (alttaki satır kalır) */
+    var m=fmtYok?fmtSoz():girisMetni(oto,hz,taslakMi());girisP.textContent=m;girisP.hidden=!m;
+    girisP.className=fmtYok?'not not-uyari kr-yy-giris':'ipucu kr-yy-giris';
+  }
+  function fmtSoz(){var KE=c.KE;return KE&&KE.hataMetni?KE.hataMetni({message:'video_unsupported'}):T('Bu tarayıcı video kaydını desteklemiyor.','This browser can’t record video.')}
   [zHemen,zPlan].forEach(function(x){x.addEventListener('change',durumYaz)});
   function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
   /* sonuç alanı: [metin, düğüm…] */
@@ -632,7 +691,8 @@ function kartKur(pn){
   function igKapat(){
     PL.forEach(function(p){if(p.p!=='instagram'||!ui.kanal[p.k])return;kapat(ui.kanal[p.k])});
     var wu=!GENEL&&c.R&&c.R.webmU,kisa=wu&&wu.isConnected&&!wu.hidden&&c.KE&&c.KE.WEBM_IG;
-    webmP.textContent=kisa||webmSoz();webmP.hidden=false;
+    /* kvux9: tarayıcı hiç kaydedemiyorsa (fmtYok) WebM sözü yanlış olur; neden gönder altındaki satırda */
+    webmP.textContent=kisa||webmSoz();webmP.hidden=fmtYok;girisYaz();
   }
   function cip(p,sira){
     var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;
@@ -663,6 +723,7 @@ function kartKur(pn){
       :v&&v.ok?T('Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin.','There is no open channel for automatic video posting on this account; you can use quick share.')
       :T('Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin.','Automatic posting is not available right now; you can use quick share.');
     bosP.hidden=varOto;
+    fmtYok=!GORSEL&&!fmt;
     if(!GORSEL&&(!fmt||fmt.ext==='webm'))igKapat();
     Object.keys(once).forEach(function(x){var i=ui.kanal[x];if(once[x]&&i&&!i.disabled)i.checked=true});
     if(!secili().length){
@@ -692,9 +753,20 @@ function kartKur(pn){
     (ad==='plan'?zPlan:zHemen).checked=true;durumYaz();
     if(ad==='plan')ti.focus();else (ui.kanal[dogru(secili())[0].k]||zHemen).focus();
   }
-  function pasifYap(x){c.pasif(gb,x);if(pb)c.pasif(pb,x)}
+  /* kvux9: iş sürerken ikisi de pasif; iş yokken gonderDurum karar verir */
+  function pasifYap(x){if(x){c.pasif(gb,true);if(pb)c.pasif(pb,true)}else gonderDurum()}
+  /* kvux9 (AK-H5): tarayıcı video kaydedemiyorsa (videoFormat yok) gönder ve "Yayın kuyruğunda aç" baştan pasif; kanal seçili değilse
+     yalnız gönder pasif. Neden görünür satırda ve düğmelerin aria-describedby'ında. Söz Video'nun kayıt hatasıyla aynı (KE.hataMetni) */
+  function gonderDurum(){
+    if(is)return;
+    var m=fmtYok?fmtSoz()
+      :!secili().length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
+    if(nedenP.textContent!==m)nedenP.textContent=m;nedenP.hidden=!m;
+    c.pasif(gb,!!m);dby(gb,nedenP.id,!!m);
+    if(pb){c.pasif(pb,fmtYok);dby(pb,nedenP.id,fmtYok)}
+  }
   function listeYaz(yeni){
-    bekleP.hidden=false;form.hidden=true;kalici=null;ciktiYaz(null);
+    bekleP.hidden=false;form.hidden=true;girisP.hidden=true;kalici=null;ciktiYaz(null);
     listeAl(yeni).then(function(y){
       if(!k.isConnected)return;
       bekleP.hidden=true;
@@ -898,7 +970,7 @@ function kartKur(pn){
         var kod=hataKodu(y);
         if(y.status===503||kod==='not_ready'){
           /* medya deposu kapalı: yedek yol (indir + medyasız taslak) */
-          liste.media_upload=false;etiketYaz();sinirYaz();o.taslak=true;if(!planli)o.runAt=null;indirBir();
+          liste.media_upload=false;etiketYaz();sinirYaz();girisYaz();o.taslak=true;if(!planli)o.runAt=null;indirBir();
           return Promise.all(s.map(function(p){return kanalIs(p,o)})).then(function(l){sonucYaz(l,o)});
         }
         if(!(y.data&&y.data.ok&&typeof y.data.url==='string')){
@@ -916,14 +988,16 @@ function kartKur(pn){
     });
   }
 
-  /* Kuyrukta planla: video → tur 'video'; tek slayt → 'gorsel'; çok slayt → 'karusel' (kareler[], PNG). Taslak numarası
-     (sayısal) varsa kuyruğa &taslak= ile geçer. Saklanamazsa (gizli pencere, dolu disk) dosyalar indirilir. */
+  /* Yayın kuyruğunda aç: video → tur 'video'; tek slayt → 'gorsel'; çok slayt → 'karusel' (kareler[], PNG). Taslak numarası
+     (sayısal) varsa kuyruğa &taslak= ile geçer. Saklanamazsa (gizli pencere, dolu disk) dosyalar indirilir.
+     kvux9: video kaydı sırasında sekme gizlendiyse (KE.gizliIzle, kvux4'ün tek yardımcısı) yönlendirme yapılmaz: kartta uyarı +
+     "Yeniden kaydet" / "Bu hâliyle aç" (kayıt saklanmadan bekler; Bu hâliyle aç aynı kaydı kuyruğa götürür) */
   function planla(){
     var st0=c.st,R0=c.R,M=c.M,KE=c.KE;
     if(is||!pb||!st0||!R0||!M)return;
     hataYaz('');
     if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}
-    var a=(M.aspects&&st0.t&&M.aspects[st0.t.aspect])||[0,0],ad='smc-'+c.slug(),ac=null,sesli=false,uret;
+    var a=(M.aspects&&st0.t&&M.aspects[st0.t.aspect])||[0,0],ad='smc-'+c.slug(),ac=null,sesli=false,uret,gz=null,pj=null;
     if(!GORSEL){
       sesli=st0.sahneler.some(function(x){return !!c.sesTampon(x)});
       var fmt=null;try{fmt=M.videoFormat({audio:sesli})}catch(_f){fmt=null}
@@ -937,6 +1011,8 @@ function kartKur(pn){
     if(!GORSEL){
       R0.kayit.hidden=false;KE.ilerleYaz(0);
       S.durum(T('Video kaydı başladı. Yaklaşık '+c.sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+c.sureSoz(st0.toplam)+'.'));
+      if(typeof KE.gizliIzle==='function')gz=KE.gizliIzle();
+      pj=c.proje();
       uret=M.exportVideo(c.proje(),{signal:ac.signal,onProgress:KE.ilerleYaz}).then(function(r){
         var ext=r.ext==='webm'?'webm':'mp4';
         if(!r.blob||!r.blob.size)return null;
@@ -957,24 +1033,61 @@ function kartKur(pn){
       is=false;pb.removeAttribute('aria-busy');pasifYap(false);
     }
     uret.then(function(kay){
+      var gizli=gz?gz.bitir():false;gz=null;
       if(c.st!==st0||!k.isConnected)return null;
       /* kvux6 inceleme #1: kayıt bitti; kilit ve çıkış işareti kalkar: kuyruğa yönlendirmede tarayıcı "Siteden ayrılsın mı?" demez */
       if(!GORSEL){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;if(typeof KE.kayitBitti==='function')KE.kayitBitti()}
       if(!kay){ciktiYaz([hataMetni('empty')],'hata');return null}
-      return c.ekKaydet(kay,tid).then(function(id){
-        S.durum(T('Hazır. Yayın kuyruğuna gidiliyor…','Ready. Going to the publish queue…'));
-        location.href=KUYRUK+'?ek='+encodeURIComponent(id)+(tid?'&taslak='+tid:'');
-      },function(){
-        var dosyalar=kay.tur==='karusel'?kay.kareler.map(function(x,i){return [x,ad+'-'+c.iki(i+1)+'.png']}):[[kay.dosya,kay.ad]];
-        return topluIndir(dosyalar,null).then(function(){
-          var m=T('Tarayıcı dosyayı saklayamadı; bunun yerine indirildi. Yayın kuyruğunda yeni gönderi formundan dosyayı yükleyebilirsin.','The browser couldn’t store the file, so it was downloaded instead. You can upload it from the new post form in the publish queue.');
-          ciktiYaz([m,' ',kuyrukBag(T('Yayın kuyruğunu aç','Open the publish queue'))],'uyari');S.durum(m);
-        });
-      });
+      if(gizli){gizliUyar(kay,tid,st0,pj);return null}
+      return kuyrugaGit(kay,tid);
     }).then(bitir,function(_x){
+      if(gz){gz.bitir();gz=null}
       var iptal=_x&&_x.name==='AbortError';
       var m=iptal?T('Kayıt iptal edildi.','Recording cancelled.'):GORSEL?T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.'):KE.hataMetni(_x);
       ciktiYaz([m],iptal?null:'hata');S.durum(m);bitir();
+    });
+  }
+  /* kvux9: kayıt sırasında sekmeden çıkıldı (gerçek zamanlı kayıt kare atlamış olabilir): Video'nun İndir uyarısıyla aynı söz.
+     İnceleme #4: "Bu hâliyle aç" kayıttan sonra kurgu değiştiyse (proje farklı) eski kaydı götürmez, yeniden kaydı önerir; sürerken
+     iş meşgul (is), Yayınla ve "Yayın kuyruğunda aç" pasif */
+  function gizliUyar(kay,tid,st0,pj){
+    var m=T('Kayıt sırasında sekmeden çıktın; videoda takılma olabilir. Yeniden kaydet ya da bu hâliyle yayın kuyruğunda aç.','You left this tab during recording; the video may stutter. Record again, or open it in the publish queue as it is.');
+    var yb=yenidenD(),db=el('button','btn btn-metin kr-yy-devam',T('Bu hâliyle aç','Open as it is'));
+    db.type='button';
+    db.addEventListener('click',function(){
+      if(is||c.pasifMi(db))return;
+      if(c.st!==st0||!ayniMi(pj,c.proje())){
+        var dm=T('Kayıttan sonra videoyu değiştirdin; bu kayıt güncel değil. Güncel hâli için yeniden kaydet.','You changed the video after recording; this recording is out of date. Record again to use the current version.');
+        var y2=yenidenD();ciktiYaz([dm,' ',y2],'uyari');S.durum(dm);y2.focus();return;
+      }
+      is=true;pasifYap(true);c.pasif(db,true);c.pasif(yb,true);
+      var son=function(){is=false;pasifYap(false);c.pasif(db,false);c.pasif(yb,false)};kuyrugaGit(kay,tid).then(son,son);
+    });
+    ciktiYaz([m,' ',yb,' ',db],'uyari');S.durum(m);
+    var ae=d.activeElement;if(!ae||ae===d.body||ae===pb)yb.focus();
+  }
+  function yenidenD(){var b=el('button','btn btn-metin kr-yy-tekrar',T('Yeniden kaydet','Record again'));b.type='button';b.addEventListener('click',function(){if(!is)planla()});return b}
+  /* proje karşılaştırması: düz nesne ve dizi alan alan; görsel/video öğesi ve ses tamponu başvuruyla (proje() önbellekteki nesneyi verir) */
+  function ayniMi(a,b){
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+    if(Array.isArray(a)){if(!Array.isArray(b)||a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(!ayniMi(a[i],b[i]))return false;return true}
+    var ts=Object.prototype.toString;if(ts.call(a)!=='[object Object]'||ts.call(b)!=='[object Object]')return false;
+    var ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;
+    return ka.every(function(x){return Object.prototype.hasOwnProperty.call(b,x)&&ayniMi(a[x],b[x])});
+  }
+  /* kayıt saklanır ve kuyruğun formu ?ek=<id> ile açılır; saklanamazsa dosyalar iner */
+  function kuyrugaGit(kay,tid){
+    var ad='smc-'+c.slug();
+    return c.ekKaydet(kay,tid).then(function(id){
+      S.durum(T('Hazır. Yayın kuyruğuna gidiliyor…','Ready. Going to the publish queue…'));
+      location.href=KUYRUK+'?ek='+encodeURIComponent(id)+(tid?'&taslak='+tid:'');
+    },function(){
+      var dosyalar=kay.tur==='karusel'?kay.kareler.map(function(x,i){return [x,ad+'-'+c.iki(i+1)+'.png']}):[[kay.dosya,kay.ad]];
+      return topluIndir(dosyalar,null).then(function(){
+        var m=T('Tarayıcı dosyayı saklayamadı; bunun yerine indirildi. Yayın kuyruğunda yeni gönderi formundan dosyayı yükleyebilirsin.','The browser couldn’t store the file, so it was downloaded instead. You can upload it from the new post form in the publish queue.');
+        ciktiYaz([m,' ',kuyrukBag(T('Yayın kuyruğunu aç','Open the publish queue'))],'uyari');S.durum(m);
+      });
     });
   }
 
@@ -1045,7 +1158,7 @@ function kartKur(pn){
           var kod=hataKodu(dur);
           if(dur.status===503||kod==='not_ready'){
             /* medya deposu kapalı: yedek yol (indir + medyasız taslak) */
-            liste.media_upload=false;etiketYaz();sinirYaz();o.taslak=true;if(!planli)o.runAt=null;
+            liste.media_upload=false;etiketYaz();sinirYaz();girisYaz();o.taslak=true;if(!planli)o.runAt=null;
             return taslakYol();
           }
           var p=[hataMetni(kod,dur.status),' '],yb=yolBag(kod);if(yb)p.push(yb);ciktiYaz(p,'hata');S.durum(hataMetni(kod,dur.status));return null;
@@ -1067,6 +1180,8 @@ function kartKur(pn){
 
 if(!GENEL){
 kok.addEventListener('input',function(ev){if(ackEsitle)ackEsitle(ev)});
+/* kvux9: oran seçimi (önizleme altındaki .kr-oran-sec ya da formdaki #oran-secim çipleri) kendi dinleyicisinde st.t.aspect'i yazar, sonra buraya kabarır */
+if(typeof d.addEventListener==='function')d.addEventListener('change',function(ev){var t=ev.target;if(oranEsitle&&t&&((t.classList&&t.classList.contains('kr-oran-sec'))||t.name==='kr_oran'))oranEsitle()});
 kur();
 if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true});
 }else{
@@ -1092,7 +1207,7 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       return {kok:kk,yol:ky.yol,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
         if(c.M===M0){c.M=null;c.st=null;c.KAPAK=null;c.onSonuc=null}}};
     },
-    _aiEkle:aiEkle,_aiVarsayilan:aiVarsayilan,_atifEkle:atifEkle,_slug:slugYap,
+    _aiEkle:aiEkle,_aiVarsayilan:aiVarsayilan,_giris:girisMetni,_atifEkle:atifEkle,_slug:slugYap,
     _plan:{oku:istOku,deger:istDeger,denetle:planDenetle,hata:planHata,ERKEN:ERKEN_GENEL,UZAK:UZAK_MEDYA}
   };
 }
