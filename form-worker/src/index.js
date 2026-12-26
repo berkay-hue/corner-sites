@@ -145,12 +145,13 @@ function harden(r) {
 // İstek yönlendirmesi; fetch() her yanıtı harden() ile döner
 async function route(req, env, ctx) {
   const url = new URL(req.url);
-  const origin = allowedOrigin(env, req.headers.get("origin"));
   // Chatbot (chatbot modülü): web widget'ı /bot/w/* (müşteri sitelerinden; Origin'i botun web_alanlar listesiyle kendisi
   // denetler, OPTIONS ve CORS başlıklarını kendisi verir) ve Instagram DM webhook'u /bot/ig/webhook (Meta sunucusu, Origin
   // yok, X-Hub-Signature-256 ile korunur). Genel OPTIONS'tan ÖNCE: widget origin'leri ALLOWED_HOSTS'ta değil.
-  // ctx şart: webhook 200'ü hemen döner, işi ctx.waitUntil içinde yapar.
-  if (url.pathname.startsWith("/bot/")) return chatbot(req, url, env, origin, ctx);
+  // allowedOrigin'den de ÖNCE (botcfg): /bot/* yolları platform origin'ini hiç kullanmaz; her widget isteğinde boşa URL ayrıştırma
+  // ve Pages listesi kurulmasın (ücretsiz plan 10 ms CPU). ctx şart: webhook 200'ü hemen döner, işi ctx.waitUntil içinde yapar.
+  if (url.pathname.startsWith("/bot/")) return chatbot(req, url, env, null, ctx);
+  const origin = allowedOrigin(env, req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response(null, {
     status: origin ? 204 : 403,
     headers: origin ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "86400", vary: "Origin" } : {},
