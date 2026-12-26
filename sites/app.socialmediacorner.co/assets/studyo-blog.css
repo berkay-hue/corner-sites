@@ -36,6 +36,14 @@
 .bl-sayfa .st-gonder{display:flex;flex-direction:column;gap:var(--s2);margin:0 calc((0 - var(--k-1)) * var(--st-kenar));padding:var(--s3) var(--st-kenar);border-top:1px solid var(--line);background:var(--surface)}
 .bl-sayfa .st-gonder .st-uret{width:100%}
 .bl-sayfa .st-gonder .st-kvkk{margin:0;font:var(--t-12);color:var(--ink3)}
+/* byux2 (O1/O2 tek amber): sonuç görünümünde form düğmesi ("Yeniden üret · 1 hak") ikincil, çizgili; sayfanın tek data-ck-birincil'i
+   "Markdown kopyala" (studyo-blog-yayin.js birincilYaz #uret'e btn-ink verir: panel.js onu aday saymaz). Pasif/meşgul görünüm studyo.css'te kalır */
+.bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
+@media (hover:hover) and (pointer:fine){.bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
+/* byux2 (byux1 inceleme #7): yarıda kalan taslak notunun tek eylemi metnin altında, sola hizalı; masaüstünde ≥ 32 px, dokunmada 44; gri notta düğme olarak okunsun diye --edge kenar + --surface dolgu */
+.bl-sayfa #aktarim-not:not([hidden]):has(>.btn){display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
+.bl-sayfa #aktarim-not>.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol));border-color:var(--edge);background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.bl-sayfa #aktarim-not>.btn-kucuk:hover{background:var(--yuzey-hover)}}
 
 /* --- tuval --- */
 #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{position:static;top:auto;min-width:0;padding:var(--s4);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1px) 0 0/16px 16px}
@@ -91,32 +99,45 @@
 /* --- yükleniyor: kâğıt iskeleti --- */
 .bl-sayfa .st-yuzey.st-yuk{min-height:0;padding:var(--s6) var(--s7) var(--s7)}
 @container kr (max-width:560px){.bl-sayfa .st-yuzey.st-yuk{padding:var(--s4)}}
+/* byux2 (byux1 inceleme #6): iskelet kâğıdın kendisi, iç kart yok (kenar ve dolgu kalkar); düzeyler ayrışır:
+   başlık 32 px + özet satırları ve altında çizgi (makaledeki özet çizgisi), ara başlık 20 px, gövde 12 px; bölümler arası makaledeki gibi geniş */
+.bl-sayfa .bl-isk.isk-kart{gap:var(--s6);margin-top:var(--s2);padding:0;border:0;border-radius:0}
+.bl-sayfa .bl-isk>.isk-satir:first-child{padding-bottom:var(--s5);border-bottom:1px solid var(--line)}
+.bl-sayfa .bl-isk>.isk-satir:first-child .isk-bas{width:80%;height:var(--s7);margin-bottom:var(--s1)}
+.bl-sayfa .bl-isk>.isk-satir+.isk-satir .isk-bas{width:46%;height:var(--s5)}
 
 /* --- sonuç: başlık satırı + kâğıt + yüzen araç çubuğu + yan sütun --- */
 .bl-sayfa .st-sonuc{gap:var(--s3)}
 .bl-sayfa .st-sonuc-ust{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:var(--s1) var(--s3);min-height:44px}
-.bl-sayfa .st-sonuc-ust h2{font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);letter-spacing:0;flex:0 0 auto;max-width:100%;overflow:visible;white-space:nowrap;text-overflow:clip}
+.bl-sayfa .st-sonuc-ust h2{font:var(--t-16-k);letter-spacing:0;flex:0 0 auto;max-width:100%;overflow:visible;white-space:nowrap;text-overflow:clip}
 #icerik.bl-sayfa #sonuc-baslik:focus,#icerik.bl-sayfa #sonuc-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);box-shadow:none}
-.bl-sayfa .st-sonuc-ust .bl-bilgi{display:flex;flex-wrap:wrap;gap:var(--s1);margin:0;font:var(--t-12-o);font-variant-numeric:tabular-nums;color:var(--ink2)}
-.bl-sayfa .st-sonuc-ust .bl-bilgi span{display:inline-flex;align-items:center;min-height:20px;padding:0 var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface)}
+/* byux2 (G3-2, O9): sayılar rozet değil, düz meta satırı (13 px --ink3, tabular-nums); ayraç "·" CSS'te, ekran okuyucuya okunmaz */
+.bl-sayfa .st-sonuc-ust .bl-bilgi{display:flex;flex-wrap:wrap;gap:0 var(--s1b);margin:0;font:var(--t-13);font-variant-numeric:tabular-nums;color:var(--ink3)}
+.bl-sayfa .st-sonuc-ust .bl-bilgi span+span::before{content:"·"/"";margin-inline-end:var(--s1b)}
 .bl-sayfa .st-sonuc-ust .bl-bilgi:empty{display:none}
+/* "Yeni taslak" ve ⋯ (kabuk sonMenu, düğmenin hemen ardında) sağda tek grup: aralarında satır boşluğu (--s3) yerine --s1 */
 .bl-sayfa .st-sonuc-ust #yeni-taslak{margin-left:auto}
+.bl-sayfa .st-sonuc-ust>#yeni-taslak+.son-menu{margin-left:calc(var(--s1) - var(--s3))}
 .bl-duzen{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start}
 .bl-ana{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
 .bl-yan{display:grid;gap:var(--s3);min-width:0}
+/* geniş kap (≥976): kâğıt solda, SEO kartı sağda yapışkan. byux2: Yayınla kartı .bl-duzen'in ardında, kâğıt sütunu genişliğinde
+   (sıra kâğıt › araçlar › SEO › Yayınla; seçim satırları 1040 px'e yayılmaz) */
 @container kr (min-width:976px){
   .bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}
   .bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}
+  .bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}
   .bl-yan{position:sticky;top:calc(var(--st-ust) + 16px)}
   .bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
 }
 /* kâğıt */
 .bl-sayfa .bl-okur{padding:var(--s7);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1)}
-.bl-sayfa .bl-makale{max-width:none;margin:0;font:var(--t-14)}
+/* byux2 (G3-1, O9): punto ve başlık düzeyleri studyo.css .bl-makale'den: gövde 16/400, özet 16 (--fs-18 kitte 16'ya eşli; --ink2 ve alt çizgiyle
+   ayrışır), H2 20/600, H3 16/600 (kit ölçeğinde 18 yok; kalınlıkla ayrışır). Ölçü: gövde yazısında 68ch ≈ 654 px satıra ~90 karakter
+   sığdırıyordu (ölçüldü: 1280'de 78, 1440'ta 92); 32em = 512 px satırı ≤ 75 karakterde tutar (TR ~72, EN ~69). Metin kâğıtta ortalanır
+   (studyo.css margin:0 auto): geniş kâğıtta sağda boş bant ve yarım özet çizgisi kalmaz */
+.bl-sayfa .bl-makale{max-width:32em}
 .bl-sayfa .bl-makale .bl-baslik{margin:0 0 var(--s3);font:var(--t-24-k);letter-spacing:var(--ls-n015);text-wrap:balance}
-.bl-sayfa .bl-makale .bl-ozet{margin-bottom:var(--s6);padding-bottom:var(--s4);font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
-.bl-sayfa .bl-makale h2{margin:var(--s6b) 0 var(--s2);font:var(--t-16-k);letter-spacing:var(--ls-n005)}
-.bl-sayfa .bl-makale h3{margin:var(--s5) 0 var(--s1b);font:var(--t-16-k)}
 .bl-sayfa .bl-makale p,.bl-sayfa .bl-makale ul,.bl-sayfa .bl-makale ol,.bl-sayfa .bl-makale blockquote{margin-bottom:var(--s3b)}
 .bl-sayfa .bl-makale li::marker{color:var(--ink3)}
 .bl-sayfa .bl-makale blockquote{border-left-color:var(--cizgi-guclu,var(--edge))}
@@ -140,6 +161,9 @@
 .bl-sayfa .bl-snip{padding:var(--s4);box-shadow:none}
 .bl-sayfa .bl-snip-ad{flex-wrap:wrap;gap:var(--s0) var(--s3);margin-bottom:var(--s3)}
 .bl-sayfa .bl-snip-ad small{font:var(--t-12);letter-spacing:0;text-transform:none}
+/* byux2 (G5-2, O9): kart ve ölçer adları metin, gövde yazısı (--govde) 13/600 (eş aralıklı yazı yalnız sayıda: .bl-olc-sayi tabular-nums) */
+.bl-sayfa .bl-snip-ad b,.bl-sayfa .bl-olc-ust>span:first-child{font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);letter-spacing:0;text-transform:none;color:var(--ink)}
+.bl-sayfa .bl-olc-sayi{font-variant-numeric:tabular-nums}
 .bl-sayfa .bl-snip-baslik{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
 .bl-sayfa .bl-snip-meta{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .bl-sayfa .bl-olcer{margin-top:var(--s3);padding-top:var(--s3)}
@@ -164,6 +188,8 @@
   .bl-sayfa .bl-dok .st-arac .btn{flex:1 1 calc(50% - 6px);min-height:44px;justify-content:center}
   .bl-sayfa .bl-dok .st-arac .bosluk{display:none}
   .bl-sayfa .st-sonuc-ust #yeni-taslak{min-height:44px}
+  /* byux2 (G3-2): başlık ile "Yeni taslak" + ⋯ ilk satırda, meta satırı altında tam genişlik (390'da düğme ikinci satıra düşmez) */
+  .bl-sayfa .st-sonuc-ust .bl-bilgi{order:1;flex:1 1 100%}
   .bl-sayfa .bl-olcer{grid-template-columns:minmax(0,1fr)}
   /* Faz 7 C4: dar ekranda başlık ve yazı içi uzun sözcük/adres taşmaz, sarar */
   .bl-sayfa .st-sonuc-ust h2{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}
@@ -175,6 +201,10 @@
 @media (forced-colors:active){
   .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac,.bl-sayfa .bl-yayin{border-color:CanvasText}
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{background:Canvas}
+  /* byux2 (G4-2): kart gönder düğmesinin etiketi yüksek kontrastta okunur; pasifte GrayText. Rozet dolgusu silinir, kenarla görünür */
+  .bl-sayfa .bl-yayin .btn.bl-yy-gonder{background:ButtonFace;color:ButtonText;border-color:ButtonText}
+  .bl-sayfa .bl-yayin .btn.bl-yy-gonder:is(:disabled,[aria-disabled="true"]){color:GrayText;border-color:GrayText}
+  .bl-sayfa .bl-yayin .bl-yy-rozet{border:1px solid CanvasText}
 }
 @media print{
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:0;background:none}
@@ -392,13 +422,14 @@
 
 /* ==========================================================================
    09.12 Blog "Yayınla / Paylaş" kartı (studyo-blog-yayin.js) — video stüdyosundaki .kr-yayin ile aynı görünüm.
-   Kanallar: Web sitesi (otomatik), LinkedIn + Instagram görseli (hızlı paylaş). .bl-ana içinde .bl-dok'tan sonra durur.
+   Kanallar: Web sitesi (otomatik), LinkedIn + Instagram görseli (hızlı paylaş). byux2: .bl-duzen'in ardında (SEO kartından sonra) durur.
    ========================================================================== */
-.bl-sayfa .bl-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
+/* byux2 (A5-2/O1): kart .st-sonuc içinde SEO kartının ardında (.st-sonuc aralığı 12 + 4 = .bl-duzen aralığı 16); kenar tek renk --line, rozet nötr */
+.bl-sayfa .bl-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:var(--s1) 0 0;padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
 .bl-sayfa .bl-yayin[hidden],.bl-sayfa .bl-yayin [hidden]{display:none}
 .bl-sayfa .bl-yayin p{margin:0}
 .bl-sayfa .bl-yayin .bl-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
-.bl-sayfa .bl-yayin .bl-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.bl-sayfa .bl-yayin .bl-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--ck-surface-3);color:var(--ink)}
 .bl-sayfa .bl-yayin .bl-yy-baslik{margin:0;color:var(--ink);font:var(--t-16-k)}
 .bl-sayfa .bl-yayin .bl-yy-baslik:focus{outline:none}
 .bl-sayfa .bl-yayin .bl-yy-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
@@ -413,13 +444,12 @@
 .bl-sayfa .bl-yayin .bl-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-13,var(--ck-fs-14))/var(--ck-lh-14) var(--govde)}
 .bl-sayfa .bl-yayin .bl-yy-grup~.bl-yy-grup{margin-top:var(--s3)}
 .bl-sayfa .bl-yayin .bl-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* byux2 (O11, byux1 inceleme): satır içi bağlantı hedefi ≥ --hedef (ince 24, kaba 44); satır akışı --hedef-pay ile korunur (studyo.css .son-not a kalıbı) */
+.bl-sayfa .bl-yayin .bl-yy-bag{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 .bl-sayfa .bl-yayin .bl-yy-tekrar{min-height:var(--dokunma)}
 .bl-sayfa .bl-yayin .bl-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
 .bl-sayfa .bl-yayin .bl-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma)}
 .bl-sayfa .bl-yayin a.btn.bl-yy-gonder{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-.bl-sayfa .bl-yayin .btn.bl-yy-gonder{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
-@media (hover:hover) and (pointer:fine){.bl-sayfa .bl-yayin .btn.bl-yy-gonder:not(:disabled,[aria-disabled="true"]):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
-.bl-sayfa .bl-yayin .btn.bl-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
 .bl-sayfa .bl-yayin .bl-yy-cikti:empty{display:none}
 .bl-sayfa .bl-yayin .bl-yy-cikti:focus{outline:none}
 .bl-sayfa .bl-yayin .bl-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
