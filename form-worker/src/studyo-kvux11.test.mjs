@@ -282,7 +282,8 @@ test("DG-C1: YY planla (video yolu) ve KU LinkedIn'e ekle aynı kapıdan geçer;
   assert.ok(pl.includes(kap)); assert.ok(pl.indexOf(kap) < pl.indexOf("ac=new AbortController();st0.iptal=ac;"), "kayıttan önce");
   assert.ok(pl.indexOf("if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}") < pl.indexOf(kap));
   assert.ok(YY.includes("pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});"), "tık argümansız: kapı çalışır");
-  const g = YY.slice(YY.indexOf("  function gonder(){"), YY.indexOf("  /* kvux11 (DG-C1): video kaydından önce ses kapısı")); assert.ok(!g.includes("sesHazirMi"), "Yayınla gönderimi kapsam dışı (değişmedi)");
+  /* kvux11b: Yayınla gönderimi de aynı kapıdan geçer (ayrıntı studyo-kvux11b.test.mjs) */
+  const g = YY.slice(YY.indexOf("  function gonder(gecti){"), YY.indexOf("  /* kvux11 (DG-C1): video kaydından önce ses kapısı")); assert.ok(g.includes("c.KS.sesHazirMi(function(){gonder(true)},gb,sesEngel,'gonder',sessizEtiket(s))"));
   const li = KU.slice(KU.indexOf("function liEkle(b,gecti){"));
   const lk = "if(gecti!==true&&!KS.sesHazirMi(function(){liEkle(b,true)},b,function(m){aktarNot(m,'uyari');S.durum(m);return function(){if(R.aktarNot&&R.aktarNot.textContent===m)aktarNot('')}},'linkedin'))return;";
   assert.ok(li.includes(lk)); assert.ok(li.indexOf("if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}") < li.indexOf(lk));
@@ -406,8 +407,8 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), hak met
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f54, studyo-kurgu-ses.js f9, studyo-kurgu-ek.js f21 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f25 (Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f17; eski (main ve ara sürüm) yok", () => {
-  const V = { "studyo-kabuk.js": ["f57", ["f56", "f55"]], "studyo-kurgu.js": ["f54", ["f53", "f52"]], "studyo-kurgu-ses.js": ["f9", ["f8", "f7"]], "studyo-kurgu-yayin.js": ["f25", ["f24", "f23"]], "studyo-kurgu-ek.js": ["f21", ["f20"]] };
+test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f54, studyo-kurgu-ses.js f10 (kvux11b), studyo-kurgu-ek.js f21 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f26 (kvux11b; Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f17; eski (main ve ara sürüm) yok", () => {
+  const V = { "studyo-kabuk.js": ["f57", ["f56", "f55"]], "studyo-kurgu.js": ["f54", ["f53", "f52"]], "studyo-kurgu-ses.js": ["f10", ["f9", "f8", "f7"]], "studyo-kurgu-yayin.js": ["f26", ["f25", "f24", "f23"]], "studyo-kurgu-ek.js": ["f21", ["f20"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {
