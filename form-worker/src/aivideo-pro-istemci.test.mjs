@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p13" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p14" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -561,7 +561,7 @@ const DERLEM41_INCELEME = [
   ["Toplantıda bir gün müşteri itiraz etti", null], ["İlk günden sonuç alan 3 taktik", "liste"],
 ];
 
-test("vpux42 yapiIpucu: sunucu yapiIsaret ile aynı derlemde aynı sonuç (yapı, güçlü liste, çelişki); düzenli ifade kaynakları ve öncelik sırası birebir; AN_YAPI = sunucu an düzenli yapıları − pov; hiç fırlatmaz", async () => {
+test("vpux42 yapiIpucu: sunucu yapiIsaret ile aynı derlemde aynı sonuç (yapı, güçlü liste, çelişki); düzenli ifade kaynakları ve öncelik sırası birebir; DARALT_YAPI = sunucu an düzenli yapıları − pov; hiç fırlatmaz", async () => {
   const { yapiIsaret, YAPI_ISARET, YAPI_SIRA } = await import("./aivideo-pro-yapi.js");
   const { YAPI_KURAL, PRO_YAPI } = await import("./aivideo-pro-sema.js");
   assert.deepEqual([...P.YAPI_SIRA], [...YAPI_SIRA], "öncelik sırası");
@@ -573,8 +573,41 @@ test("vpux42 yapiIpucu: sunucu yapiIsaret ile aynı derlemde aynı sonuç (yapı
     assert.deepEqual({ yapi: c.yapi, guclu: [...c.guclu], celiski: c.celiski }, { yapi: s.yapi, guclu: [...s.guclu], celiski: s.celiski }, istem.slice(0, 80));
   }
   for (const [istem, beklenen] of [...DERLEM41, ...DERLEM41_INCELEME]) assert.equal(P.yapiIpucu(istem).yapi, beklenen, istem);
-  assert.deepEqual([...P.AN_YAPI].sort(), PRO_YAPI.filter(y => YAPI_KURAL[y].duzen === "an" && y !== "pov").sort(), "an yapıları (pov sohbete de uyar: öneri açmaz)");
+  assert.deepEqual([...P.DARALT_YAPI].sort(), PRO_YAPI.filter(y => YAPI_KURAL[y].duzen === "an" && y !== "pov").sort(), "an yapıları (pov sohbete de uyar: öneri açmaz)");
+  assert.equal(P.AN_YAPI, undefined, "inceleme 5: çekirdekte ad daraltmaya özgü (sürücünün AN_YAPI'si pov'u da içerir)");
   for (const x of [null, undefined, 7, {}, [], "\u0000"]) assert.deepEqual(P.yapiIpucu(x).yapi, null, String(x));
   assert.deepEqual(P.niyetIpucu("Day traderın bir günü"), null, "niyetIpucu değişmedi");
-  assert.ok(Object.isFrozen(P.YAPI_ISARET) && Object.isFrozen(P.AN_YAPI) && Object.isFrozen(P.YAPI_SIRA));
+  assert.ok(Object.isFrozen(P.YAPI_ISARET) && Object.isFrozen(P.DARALT_YAPI) && Object.isFrozen(P.YAPI_SIRA));
+});
+
+test("vpux42 inceleme 1 otoYapiKonu: sunucu otoYapiDaralt(proOtoIzinliIstem(pro, süre, istem), yapiSec(...)) ile aynı derlemde aynı karar (daraltma oldu mu); sohbet işareti (güçlü/zayıf) daraltmayı bozmaz, güçlü oyun işareti bozar; izin listesi dışındaki oyun işareti daraltmayı bozmaz; hiç fırlatmaz", async () => {
+  const { proOtoIzinliIstem } = await import("./aivideo-pro-oto.js");
+  const { registerHooks } = await import("node:module");
+  registerHooks({ resolve(spec, ctx, next) {   // sunucu modülü cloudflare:* içe aktarır; yalnız saf otoYapiDaralt kullanılır (ağ yok)
+    if (spec === "cloudflare:sockets") return { url: "data:text/javascript,export const connect=()=>{throw new Error('sockets')}", shortCircuit: true };
+    if (spec === "cloudflare:email") return { url: "data:text/javascript,export class EmailMessage{}", shortCircuit: true };
+    return next(spec, ctx);
+  } });
+  await import("./generate.js");   // modül çizgesi giriş sırasıyla (aivideo-pro.js doğrudan ilk yüklenirse döngüde rezervTahmin henüz yok)
+  const { otoYapiDaralt } = await import("./aivideo-pro.js");
+  const { yapiSec } = await import("./aivideo-pro-yapi.js");
+  const { proOtoIzinli } = await import("./aivideo-pro-sema.js");
+  const ek = ["Mesajlaşma ekranında bir stajyerin ilk günü", "A day in the life of a recruiter, told as a chat screen",
+    "Bir müşteri temsilcisinin bir günü, WhatsApp yazışması olarak", "A day in the life of a recruiter, told through texting",
+    "Bir girişimcinin bir günü: ilk ne gördün?", "Burcuna göre bir satışçının bir günü", "Bir kart seç: bir CFO'nun bir günü",
+    "POV: mesajlaşma ekranında ilk müşteri", "Ürün lansmanında bir günüm", "Bir KOBİ'nin hikâyesi, önce ve sonra", "Before and after: our CRM cleanup chat screen",
+    "Behind the scenes of a product launch", "Bir girişimcinin sabah rutini, mum seç", "x".repeat(5000) + " bir günü chat screen", "", "Kahve mi çay mı?"];
+  const pros = [[null, 30], [null, 15], [{ oto_beta: ["burc_izgara", "ilk_ne_gordun", "test"] }, 30], [{ oto_beta: ["burc_izgara", "ilk_ne_gordun", "test"] }, 60]];
+  let daralan = 0;
+  for (const istem of [...DERLEM41, ...DERLEM41_INCELEME].map(x => x[0]).concat(ek)) {
+    for (const [pro, sn] of pros) {
+      const izinli = proOtoIzinliIstem(pro, sn, istem), sonuc = otoYapiDaralt(izinli, yapiSec({ istem, bicim: "oto" }));
+      const sunucu = sonuc !== izinli, c = P.otoYapiKonu(istem, proOtoIzinli(pro, sn));
+      assert.equal(!!c, sunucu, istem.slice(0, 80) + " " + JSON.stringify(pro) + " " + sn);
+      if (c) { assert.deepEqual(sonuc, ["konu"]); assert.equal(c, yapiSec({ istem, bicim: "oto" })); daralan++; }
+    }
+  }
+  assert.ok(daralan >= 20, "derlemde daralan örnek var: " + daralan);
+  assert.equal(P.otoYapiKonu("Mesajlaşma ekranında bir stajyerin ilk günü"), "gun_akisi", "izin verilmezse bütün biçimler");
+  for (const x of [null, undefined, 7, {}, [], "\u0000"]) assert.equal(P.otoYapiKonu(x), "", String(x));
 });

@@ -16,7 +16,8 @@
    - vpux33: niyetIpucu konuyu tanır (konu işaretleri), oyun işaretleri sunucu bekçisiyle (aivideo-pro-oto.js) birebir, biçim dışı yalnız
      kendi ürün/marka/etkinlik tanıtımı; yanıt guclu + celiski taşır (vpux221 WIP'ten). İşaret yoksa null: Otomatik'te sunucu konuyu seçer.
    - vpux29: gorulmeyen(sureler) temas örneklemesinin dışında kalan sahne sayısı (Y5 ara çözüm; arayüz "Kalite kontrolünden geçti" etiketini buna göre yazar).
-   - vpux42 (?v=p13): yapiIpucu(istem) → { yapi, guclu, celiski }, sunucu yapiIsaret'in kopyası (YAPI_ISARET, YAPI_SIRA, AN_YAPI); yalnız ipucu, karar sunucuda.
+   - vpux42 (?v=p14): yapiIpucu(istem) → { yapi, guclu, celiski }, sunucu yapiIsaret'in kopyası (YAPI_ISARET, YAPI_SIRA, DARALT_YAPI); yalnız ipucu,
+     karar sunucuda. otoYapiKonu(istem, izin): sunucu Otomatik'te listeyi konuya daraltacak mı (otoYapiDaralt paritesi).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -152,9 +153,10 @@
   /* vpux42: anlatı yapısı ipucu — sunucu aivideo-pro-yapi.js yapiIsaret'in BİREBİR kopyası (parite testi kaynak düzeyinde + vpux41 derlemi).
      Yalnız ipucu: arayüz Konu odaklı'nın yardımında yapıya uyan sözü ve Otomatik'te "Önerimiz"i gösterir; karar sunucuda (yapiSec,
      otoYapiDaralt). Katlama sunucu otoMetni ile aynı (niyetMetni + 4000 UTF-16 kesimi). yapiIpucu(istem) → { yapi, guclu, celiski }.
-     AN_YAPI: sunucunun Otomatik'te listeyi konuya daralttığı "an" yapıları (YAPI_KURAL düzeni an, POV hariç). */
+     DARALT_YAPI: sunucunun Otomatik'te listeyi konuya daralttığı "an" yapıları (YAPI_KURAL düzeni an, POV hariç; vpux42 inceleme 5: ad
+     daraltmaya özgü, sürücünün an düzeni listesi AN_YAPI POV'u da içerir). */
   const YAPI_SIRA = Object.freeze(['pov', 'gun_akisi', 'once_sonra', 'mit_gercek', 'karsilastirma', 'hikaye', 'perde_arkasi', 'adim', 'liste']);
-  const AN_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra']);
+  const DARALT_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra']);
   const ysatir = (yapi, desen) => Object.freeze({ yapi, re: kalip(desen) });
   const SIFAT_GUN = '(?<!\\ben )\\b(?!(?:yogun|uzun|butun|altin|uygun|olgun|derin|serin|kalin)\\b)\\w+\u0027?(?:in|un|nin|nun) (?:bir )?';
   const RUTIN_EK = '(?:i|im|imiz|in|iniz)?\\b(?! (?:is|gorev|kontrol|rapor|takip))';
@@ -199,6 +201,18 @@
     const guclu = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
     const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) ? guclu.find(y => y === 'liste' || y === 'adim') : null;
     return { yapi: sayili || guclu[0] || null, guclu, celiski: guclu.length > 1 };
+  }
+  /* vpux42 inceleme 1: otoYapiKonu(istem, izin) → sunucu Otomatik'te listeyi konuya daraltacaksa o yapı, yoksa ''. Sunucu
+     otoYapiDaralt(proOtoIzinliIstem(pro, süre, istem), yapiSec(...)) ile aynı koşul: yapı DARALT_YAPI'da ve izinli biçimler arasında konu ile
+     sohbet dışında güçlü (kapsanmamış) oyun işareti yok. Güçlü ya da zayıf sohbet işareti daraltmayı bozmaz ("bir stajyerin ilk günü,
+     mesajlaşma ekranında" → Konu odaklı · Gün akışı). izin: Otomatik'in seçebileceği biçimler (dizi değilse hepsi). Katlama yapiIpucu gibi. */
+  function otoYapiKonu(istem, izin) {
+    const y = yapiIpucu(istem).yapi;
+    if (!y || DARALT_YAPI.indexOf(y) < 0) return '';
+    const s = niyetMetni(typeof istem === 'string' ? istem.slice(0, 4000) : String(istem).slice(0, 4000));
+    const ok = b => b !== 'konu' && (!Array.isArray(izin) || izin.indexOf(b) >= 0);
+    const ham = NIYET.filter(k => ok(k.bicim) && k.re.test(s)), kapsanan = new Set(ham.flatMap(k => k.kapsar));
+    return ham.some(k => !kapsanan.has(k.bicim) && k.bicim !== 'sohbet') ? '' : y;
   }
 
   const sayi = x => typeof x === 'number' && Number.isFinite(x);
@@ -374,5 +388,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_URUN, NIYET_CELISKI, NIYET_KONU, niyetIpucu, niyetMetni, YAPI_SIRA, YAPI_ISARET, AN_YAPI, yapiIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_URUN, NIYET_CELISKI, NIYET_KONU, niyetIpucu, niyetMetni, YAPI_SIRA, YAPI_ISARET, DARALT_YAPI, yapiIpucu, otoYapiKonu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });

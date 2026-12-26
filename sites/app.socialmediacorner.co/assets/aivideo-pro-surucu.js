@@ -75,7 +75,8 @@
    Ağ akışı ve gövdeler değişmez.
    vpux42 (?v=p43; sunucu vpux41): yedek kodda konu × an dalı (ykAn: rol "ust" kapsül hap + başlık + alt, sahnenin karakteri kp1
    y.pro.karakter ile); mesajListe(adim, bicim, en, yapi) an yapılarında (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV) sahne
-   aşamasında MESAJ_AN; D.yapi planın yapısı (planYapi). Ağ akışı ve gövdeler değişmez. */
+   aşamasında MESAJ_AN; D.yapi planın yapısı (planYapi). Ağ akışı ve gövdeler değişmez.
+   vpux42 inceleme (?v=p44): an yedek çiziminde alt yazı başlığın satır sayısına göre konumlanır (tek satırlık başlıkta kopuk boşluk yok). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -344,8 +345,11 @@
   /* vpux42 (sunucu vpux41 an düzeni): konu biçiminin "an" sahnesi (gün akışı, perde arkası, hikâye, öncesi-sonrası, POV). Üstte rol "ust"
      (saat ya da Önce/Sonra) vurgu renginde kapsül hap (yazı vurguUstu, yoksa zemin rengi; 44 px, hap 88 px, merkezi H(0.02)+44), altında
      rol "baslik" ve "alt". Sahnenin ilk karakteri varsa kp1 y.pro.karakter ile alt yarıda (sunucu kadroEsle: k.kim + k.renk; aynı kişi her
-     sahnede aynı figür; kim çizilemezse 0 numaralı figür): başlık 64 px H(0.12)'den, alt yazı 44 px H(0.38)'den (en çok 5 satır, ≈ H(0.5)'te
-     biter), figürün başı ≈ H(0.56) → birbirine binmez. Karakter yoksa başlık 72 px H(0.3), alt 52 px H(0.58) (genel düzenin yerleşimi).
+     sahnede aynı figür; kim çizilemezse 0 numaralı figür): başlık 64 px H(0.12)'den; alt yazı 44 px, başlığın son satırının hemen altından
+     (inceleme 3: başlığın satır sayısı yazi() ile aynı sarma kuralıyla sayılır — ortak yazi() değişmez, öteki dalların bayt bütçesi
+     dolu —; alt = başlık + satır (≤ 5) × 1,2 × punto + 28 px; tek satırlık başlıkta kopuk boşluk
+     kalmaz; 5 + 5 satırda ≈ H(0.5)'te biter), figürün başı ≈ H(0.56) → birbirine binmez. Karakter yoksa başlık 72 px H(0.3), alt aynı
+     kuralla (başlık yoksa alt başlığın yerinde).
      Ölçüler × u, yazı g.w'de sarılır; hap yazısı en çok g.w genişliğinde. Kapsül c.roundRect ile (yoksa dikdörtgen). Kod ≤ 3 KB (test). */
   const ykAn = () => [
     '  var us = al("ust"), kr = (p.karakterler || [])[0], kf = kr ? {t: t, renk: kr.renk || undefined, ifade: P.ifadeler.indexOf(kr.ifade) >= 0 ? kr.ifade : "notr"} : 0;',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
@@ -357,8 +361,11 @@
     '    if (c.roundRect) c.roundRect(ux, uy, uw, uh, uh / 2); else c.rect(ux, uy, uw, uh);',
     '    c.fill(); c.fillStyle = k.vurguUstu || k.bg || "black"; c.fillText(us, y.w / 2, uy + uh / 2, uw - 48 * u);',
     '  }',
-    '  yazi(bas, H(kb ? 0.12 : 0.3), kb ? 64 : 72);',
-    '  yazi(alt, H(kb ? 0.38 : 0.58), kb ? 44 : 52);',
+    '  var bo = kb ? 64 : 72, by = H(kb ? 0.12 : 0.3), ws = String(bas).split(" "), cu = "";',
+    '  yaz("", 0, 0, bo); n = bas ? 1 : 0;',
+    '  for (i = 0; i < ws.length; i++) { var dn = cu ? cu + " " + ws[i] : ws[i]; if (c.measureText(dn).width > g.w && cu) { n++; cu = ws[i]; } else cu = dn; }',
+    '  yazi(bas, by, bo);',
+    '  yazi(alt, by + (n ? Math.min(n, 5) * bo * 1.2 + 28 : 0) * u, kb ? 44 : 52);',
   ];
   const ykOnbellek = new Map();
   /* yedekKod(bicim, duzen, no) → o sahne için kod (aynı girdi aynı dizgi; önbellekli). Deneme biçimi değilse YEDEK_KOD. vpux33: konu × madde
