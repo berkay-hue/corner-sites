@@ -83,7 +83,7 @@ function sesKur(){
   var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'),T('Seslendirmeyi iptal et','Cancel the voiceover'));ip.addEventListener('click',function(){if(SES.iptal)SES.iptal.abort()});iu.appendChild(ip);il.appendChild(iu);
   var bar=el('div','st-ilerleme kr-cubuk');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');
   bar.setAttribute('aria-label',T('Seslendirme','Voiceover'));ctx.R.sesBar=bar;ctx.R.sesBarIc=el('span');bar.appendChild(ctx.R.sesBarIc);il.appendChild(bar);ay.appendChild(il);
-  ay.appendChild(el('p','ipucu',T('Her sahnenin metni seçtiğin sesle okunur; sahne gerekirse sese göre uzar (en çok 15 sn). Bir video 1 hak kullanır; 24 saat içinde ses ve metin değişiklikleri ek hak harcamaz. Ses MP4’e eklenir, yalnız bu sekmede tutulur.','Each scene’s text is read in the voice you pick; a scene grows to fit its audio if needed (up to 15 s). One video uses 1 credit; voice and text changes within 24 hours don’t use another. The audio goes into the MP4 and stays only in this tab.')));
+  ay.appendChild(el('p','ipucu',T('Her sahnenin metni seçtiğin sesle okunur; sahne gerekirse sese göre uzar (en çok 15 sn). Bir video 1 hak kullanır; 24 saat içinde ses ve metin değişiklikleri ek hak harcamaz. Ses videoya eklenir, yalnız bu sekmede tutulur.','Each scene’s text is read in the voice you pick; a scene grows to fit its audio if needed (up to 15 s). One video uses 1 credit; voice and text changes within 24 hours don’t use another. The audio goes into the video and stays only in this tab.')));
   ic.appendChild(ay);
   var nt=el('p','not kr-ses-not');nt.id=id+'-not';nt.setAttribute('aria-live','polite');ctx.R.sesNot=nt;ic.appendChild(nt);
   cb.addEventListener('change',function(){
@@ -211,7 +211,7 @@ function sesYaz(){
       :e&&bitti?''
       :e&&!rg?(ctx.st.ses.yeniden?T('Bu videonun seslendirme oturumu bitti; yeniden seslendirme 1 hak kullanır.','This video’s voiceover session has ended; voicing it again uses 1 credit.'):T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'))
       :e?T(e+' sahnenin sesi güncel değil.',e===1?'1 scene’s audio is out of date.':e+' scenes’ audio is out of date.')
-      :T('Sesli önizleme hazır — ▶ ile dinle. MP4 de sesli iner.','Voiced preview ready — press ▶ to listen. The MP4 includes it too.');
+      :T('Sesli önizleme hazır — ▶ ile dinle. İndirdiğin video da sesli olur.','Voiced preview ready — press ▶ to listen. Your downloaded video has sound too.');
     if(ctx.R.sesNot.textContent!==m)sesNot(m,e?'':'ok');
   }
   if(ctx.R.oz_ses)ctx.R.oz_ses.textContent=sesOzet();

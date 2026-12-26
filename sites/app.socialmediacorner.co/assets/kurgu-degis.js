@@ -12,25 +12,58 @@ stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.su
 var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
 vidAc=ctx.vidAc,vidGecerli=ctx.vidGecerli,vidKirpilir=ctx.vidKirpilir,vidKoy=ctx.vidKoy,vidSnParam=ctx.vidSnParam,vidSureSinif=ctx.vidSureSinif,pxSrc=ctx.pxSrc;
 /* ---- dışa aktarma (düğmeler studyo-kurgu-ek.js aktarKur'da) ---- */
+/* kvux4: video dışa aktarması gkux7 sözleşmesinde. Bitiş durumları tek tabloda (kvux YOL §kvux4):
+   - başarı: bildirim "MP4 indirmesi başladı." (biçim kaydın kendi biçimi r.ext; WebM düğmedeki gibi yazılır), ses açıkken sesi hazır olmayan sahne varsa
+     "(n sahne sessiz)" eki; notta sonraki adım "Paylaşmaya hazır · Yayınla / Paylaş" (KE.aktarHazir; WebM'de "Instagram dışında paylaşmaya
+     hazır"). S.durum yok (tek duyuru).
+   - tarayıcı sesi almadı (seslendirme vardı, r.audio===false) ya da kayıt sırasında sekme gizlendi (KE.gizliIzle): bildirim yok,
+     kartta kit uyarı kutusu + "Yeniden indir" (KE.aktarUyari, S.durum bir kez). Dosya yine iner.
+   - hata: kartta tek hata kutusu "Video kaydedilemedi." + neden + kod + "Yeniden dene" (KE.aktarHata, S.durum bir kez). Kodlar:
+     video_unsupported (yeniden deneme yok), empty_video, kodek (NotSupportedError), tuval (SecurityError), kayit_hata (öteki). Ham metin yok.
+   - iptal: eskisi gibi not + S.durum.
+   Bitişte odak gizlenen kayıt bloğunda (İptal) ya da sayfa gövdesinde kaldıysa İndir'e döner. Motor (studyo-motor.js) ve dosya adı aynı. */
+var aktarUyari=KE.aktarUyari||function(){},aktarHazir=KE.aktarHazir||function(){},gizliIzle=KE.gizliIzle||function(){return {bitir:function(){return false}}};
+function vidHataKod(sorun){var m=sorun&&sorun.message,n=sorun&&sorun.name;return m==='video_unsupported'||m==='empty_video'?m:n==='NotSupportedError'?'kodek':n==='SecurityError'?'tuval':'kayit_hata'}
+function vidHata(e){var k=vidHataKod(e);aktarHata(T('Video kaydedilemedi.','Couldn’t record the video.'),hataMetni({message:k}),k,k==='video_unsupported'?null:videoAktar,ctx.R.videoB)}
+/* "ses açık": kullanıcının gördüğü seslendirme kutusu işaretli (özellik kapalıyken kutu işaretsiz görünür); sesi hazır olmayan sahne sayısı */
+function sessizSahne(){var KS=ctx.KS,R=ctx.R;return VID&&KS&&typeof KS.sesEksik==='function'&&R.sesAc&&R.sesAc.checked&&ctx.st.ses&&ctx.st.ses.acik?KS.sesEksik().length:0}
 function videoAktar(){
   if(ctx.st.mesgul)return;
-  aktarHata('');
-  if(!ctx.M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}
+  aktarHata('');aktarUyari('');
+  if(!ctx.M.videoFormat()){vidHata({message:'video_unsupported'});return}
   /* F2: seslendirme varsa ortak ses bağlamı bu tıklamada (jest içinde) açılır; Safari yeni bağlamı askıda tutarsa motor onu kullanır */
   var sesli=VID&&ctx.st.sahneler.some(function(s){return !!ctx.sesTampon(s)});if(sesli)ctx.sesCtx();
-  var ac=new AbortController();ctx.st.iptal=ac;
-  if(ctx.st.oynat)ctx.st.oynat.pause();mesgul(true);aktarNot('');
+  var ac=new AbortController(),st0=ctx.st;st0.iptal=ac;
+  if(st0.oynat)st0.oynat.pause();mesgul(true);aktarNot('');
   ctx.R.kayit.hidden=false;ilerleYaz(0);
-  S.durum(T('Video kaydı başladı. Yaklaşık '+sureSoz(ctx.st.toplam)+' sürer.','Video recording started. It takes about '+sureSoz(ctx.st.toplam)+'.'));
-  var ad='smc-'+slug()+'.';
-  ctx.M.exportVideo(proje(),{signal:ac.signal,onProgress:ilerleYaz}).then(function(r){
-    indir(r.blob,ad+r.ext);var m=T('Video indirildi ('+r.ext.toLocaleUpperCase('en-US')+').','Video downloaded ('+r.ext.toLocaleUpperCase('en-US')+').');
-    if(sesli&&r.audio===false){m=T('Video sessiz indirildi ('+r.ext.toLocaleUpperCase('en-US')+'): tarayıcı seslendirmeyi kayda almadı. Önizlemeyi bir kez oynatıp tekrar indir.','Video downloaded without sound ('+r.ext.toLocaleUpperCase('en-US')+'): the browser didn’t record the voiceover. Play the preview once, then download again.');aktarNot(m,'uyari');S.durum(m);return}
-    aktarNot(m,'ok');S.toast(m);S.durum(m);
+  S.durum(T('Video kaydı başladı. Yaklaşık '+sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+sureSoz(st0.toplam)+'.'));
+  var ad='smc-'+slug()+'.',gz=gizliIzle(),sessiz=sessizSahne(),indi=false,is;
+  function bitir(){
+    if(ctx.st!==st0||st0.iptal!==ac)return;
+    var R=ctx.R,a=d.activeElement,kd=R.kayit&&a&&typeof R.kayit.contains==='function'&&R.kayit.contains(a);
+    st0.iptal=null;R.kayit.hidden=true;mesgul(false);
+    if(R.videoB&&R.videoB.isConnected!==false&&(!a||a===d.body||kd)&&R.videoB.focus)R.videoB.focus();
+  }
+  /* inceleme: motor eşzamanlı atarsa da aynı ret yolu (gizliIzle dinleyicisi kalkar, kutu çıkar) */
+  try{is=ctx.M.exportVideo(proje(),{signal:ac.signal,onProgress:ilerleYaz})}catch(e0){is=Promise.reject(e0)}
+  is.then(function(r){
+    var gizli=gz.bitir(),B=r.ext==='webm'?'WebM':String(r.ext||'').toLocaleUpperCase('en-US'),sesYok=sesli&&r.audio===false;
+    indir(r.blob,ad+r.ext);indi=true;
+    if(sesYok||gizli){
+      aktarUyari(sesYok?T('Video sessiz kaydedildi.','The video was recorded without sound.'):T('Kayıt sırasında sekmeden çıktın; videoda takılma olabilir.','You left this tab during recording; the video may stutter.'),
+        sesYok&&gizli?T('Tarayıcı seslendirmeyi kayda almadı; kayıt sırasında sekmeden de çıktın. Önizlemeyi bir kez oynatıp yeniden indir.','Your browser didn’t record the voiceover, and you left this tab during recording. Play the preview once, then download again.')
+        :sesYok?T('Tarayıcı seslendirmeyi kayda almadı. Önizlemeyi bir kez oynatıp yeniden indir.','Your browser didn’t record the voiceover. Play the preview once, then download again.')
+        :T('Önizlemeyi izleyip gerekirse yeniden indir.','Watch the preview and download again if needed.'),videoAktar,ctx.R.videoB);
+      return;
+    }
+    bildir(sessiz?T(B+' indirmesi başladı ('+sessiz+' sahne sessiz).',B+' download started ('+sessiz+(sessiz===1?' scene':' scenes')+' silent).'):T(B+' indirmesi başladı.',B+' download started.'));
+    aktarHazir(r.ext==='webm');
   },function(e){
+    gz.bitir();
     if(e&&e.name==='AbortError'){aktarNot(T('Kayıt iptal edildi.','Recording cancelled.'));S.durum(T('Kayıt iptal edildi.','Recording cancelled.'))}
-    else{var m=hataMetni(e);aktarNot(m,'hata');S.durum(m)}
-  }).then(function(){if(ctx.st&&ctx.st.iptal===ac){ctx.st.iptal=null;ctx.R.kayit.hidden=true;mesgul(false)}});
+    else vidHata(e);
+  /* dosya inmişse sonraki adımdaki bir aksaklık "kaydedilemedi" demez (dosya inmiştir) */
+  }).then(bitir,function(e){bitir();if(!indi)vidHata(e)});
 }
 /* gkux7 (DG-A5-1/2, AK-A5-2, O5): indirmeyi tarayıcı yapar; sayfa yalnız başlattığını bilir ("indirildi" denmez, izin reddi görünmez).
    Tek duyuru: başarı yalnız bildirim (bildir(), kendi canlı bölgesi); aktarNot yalnız ilerlemede ("3 / 7 dosya…") görünür, bitince boşalır;
@@ -45,7 +78,7 @@ function tekMi(){return !!(ctx.tekMi&&ctx.tekMi())}
 function pngAktar(ix){
   if(ctx.st.mesgul)return;
   var n=ctx.st.sahneler.length,i=typeof ix==='number'&&ix>=0&&ix<n?ix:(VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt);
-  mesgul(true);aktarNot('');aktarHata('');
+  mesgul(true,true);aktarNot('');aktarHata('');
   var tk=tekMi();
   ctx.M.exportPng(proje(),i).then(function(b){
     indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png');

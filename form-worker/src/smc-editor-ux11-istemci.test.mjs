@@ -365,7 +365,7 @@ test('editor.js: sonucKur çağrısı istek (a.istek) ve dışa aktarılan oran�
   assert.doesNotMatch(sk, /innerHTML|outerHTML|insertAdjacentHTML|\.style\.|\.on[a-z]+\s*=|setAttribute\('style'|fetch\(|autoplay:|\.play\(\)/);
   assert.ok(sk.includes("o.istek('/app/connections','GET')"));
   // Safari/Firefox tarayıcı uyarısı ve studyo-kurgu-yayin ?v dokunulmadı
-  for (const h of Object.values(SAYFA)) assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f16" defer').length - 1, 1);
+  for (const h of Object.values(SAYFA)) assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f18" defer').length - 1, 1);
 });
 
 test('editor.css E11: dosya sonunda bölüm; önizleme sabit yükseklik + oran kutusu; kanal bağlantısı 44 px dokunmatik; yayın kartı tek sütun; Kanallar 2×2; renk yok', () => {
