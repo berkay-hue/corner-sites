@@ -237,6 +237,8 @@ window.smcCmsBasla=function(a){
   if(basladi)return;basladi=true;api=a||{};ORNEK=!!api.ORNEK;
   kok=$('#cms');if(!kok)return;kok.hidden=false;
   if(d.addEventListener)d.addEventListener('visibilitychange',gorunurluk);
+  if(window.addEventListener)window.addEventListener('resize',baslikKirpSonra);
+  try{if(d.fonts&&d.fonts.ready)d.fonts.ready.then(baslikKirpSonra)}catch(e){}
   var b=biletBitir();donusNotu();kaldirKur();
   if(b)b.then(function(){yukle(false)});else yukle(false);
 };
@@ -456,7 +458,22 @@ function kartYenile(id){
   var eski=kartBul(id);if(!eski||eski.contains(acik))return;
   var s=siteBul(id);
   if(s)K.siteler.replaceChild(siteKart(s),eski);else K.siteler.removeChild(eski);
+  /* obux12: yalnız bu kart yeniden çizildi; sayfanın en öncelikli sorunu değiştiyse durum birincili öteki karta geçer (açık formlu kart dahil) */
+  birincilEsitle();
   toastSuz();
+}
+/* obux12 (obux7 kalanı): kartlardaki durum eylemi tek kaynaktan (oncelikliSorun) — en öncelikli kartınki btn-ana, ötekiler btn-cizgi;
+   data-birincil yalnız en öncelikli kartta ve o kartın ayar formu kapalıyken (açıkken sayfanın tek amber'i formun Kaydet'i). tek: yalnız o kart.
+   Kartlar K.siteler'in doğrudan çocukları; düğme ve form kart çizilirken kart._durumB / kart._duz olarak saklanır */
+function birincilEsitle(tek){
+  if(!tek&&!K.siteler)return;
+  var os=oncelikliSorun().ss,oid=os?String(os.id):'',l=tek?[tek]:Array.prototype.slice.call(K.siteler.childNodes);
+  l.forEach(function(k){
+    var b=k&&k._durumB;if(!b)return;
+    var bas=k.getAttribute('data-site')===oid;
+    b.className='btn '+(bas?'btn-ana':'btn-cizgi')+' btn-kucuk';
+    if(bas&&!(k._duz&&!k._duz.hidden))b.setAttribute('data-birincil','');else b.removeAttribute('data-birincil');
+  });
 }
 function odakAl(){
   var a=d.activeElement;if(!a||a===d.body||!K.siteler||!K.siteler.contains(a))return null;
@@ -499,9 +516,9 @@ function ciz(){
   K.form=el('div','cms-form-k');if(akis&&akis.fr)K.form.appendChild(akis.fr);else akis=null;
   /* obux6 O7: tarih çipleri ile eski Yaklaşan listesi tek "Sıradaki yazılar" listesinde; geçmiş "Gönderilenler" */
   K.siraB=el('h2','cms-h3',L('Sıradaki yazılar','Up next'));
-  K.sira=el('div','cms-sira');
+  K.sira=el('div','cms-sira');baslikDinle(K.sira);
   K.yazilarB=el('h2','cms-h3',L('Gönderilenler','Sent posts'));
-  K.yazilar=el('div','cms-yazilar',null,{'data-gm-list':''});
+  K.yazilar=el('div','cms-yazilar',null,{'data-gm-list':''});baslikDinle(K.yazilar);
   if(K.duzen==='kilit'){
     /* plan kilidi: özet, platform kartları ve form eklenmez (ozetCiz bağsız öğeye yazar); Sıradaki yalnız bekleyen yazı varsa (planlı slot yok, eylem yok) */
     akis=null;
@@ -709,7 +726,7 @@ function gonderilenGit(id){
   var sec='[data-yazi="'+cssK(id)+'"]',y=K.yazilar.querySelector(sec);
   if(!y&&!gonderilenTum){gonderilenTum=true;yazilarCiz();y=K.yazilar.querySelector(sec)}
   var t=y&&y.querySelector('.rw-t');if(!t)return;
-  t.setAttribute('tabindex','-1');kaydir(y,'center');t.focus({preventScroll:true});
+  if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');kaydir(y,'center');t.focus({preventScroll:true});
 }
 /* sınır doluysa: "Site bağla" başlığı, platform kartları ve form gizli; açıklama bağlı sitelerin altında ince satır (K.dolu, metin aynen).
    Bağlı site kaldırılınca başlık ve kartlar geri gelir */
@@ -1098,9 +1115,10 @@ function ebeveynler(opts){
 function adim2Ciz(j){
   var a=akis,k=a.adim2;k.textContent='';a.adim='secim';adim1Goster(a,false);
   a.bb.hidden=true;if(a.bb.parentNode)a.bb.parentNode.hidden=true;
-  /* obux9 A3.2(a) / G2.6: bağlantı tek satır (kit ck-uyari--ok); Bilgileri değiştir __eylem içinde hayalet düğme */
+  /* obux9 A3.2(a) / G2.6: bağlantı tek satır (kit ck-uyari--ok); Bilgileri değiştir __eylem içinde hayalet düğme.
+     obux12: ayrıntı ayrı span'da; ≤ 520 px'te "Bağlantı çalışıyor." ile düğme üst satırda, ayrıntı altta (cms.css; düğme alta inmez) */
   var hesap=j.account||{},hb=el('div','ck-uyari ck-uyari--ok cms-hesap'),hg=el('div','ck-uyari__govde');
-  ekle(hg,ekle(el('p','ck-uyari__metin cms-hesap-ozet'),el('strong',null,L('Bağlantı çalışıyor.','Connection works.')),d.createTextNode(' '+baglantiOzet(a,hesap))));
+  ekle(hg,ekle(el('p','ck-uyari__metin cms-hesap-ozet'),el('strong',null,L('Bağlantı çalışıyor.','Connection works.')),d.createTextNode(' '),el('span','cms-hesap-ayrinti',baglantiOzet(a,hesap))));
   var degis=el('button','btn btn-hafif btn-kucuk',L('Bilgileri değiştir','Change details'),{type:'button'});
   degis.addEventListener('click',function(){a.adim='giris';a.probe=null;adim1Goster(a,true);k.textContent='';k.hidden=true;a.bb.hidden=false;if(a.bb.parentNode)a.bb.parentNode.hidden=false;not(a.fnot,'');adimIsaret(a,1);if(a.alanlar[0])a.alanlar[0].g.focus()});
   ekle(hb,hg,ekle(el('div','ck-uyari__eylem'),degis));k.appendChild(hb);
@@ -1273,6 +1291,7 @@ function siraListe(sites,posts,adet,kilit){
 }
 /* birden çok site varsa satırda site adı da yazılır; tek sitede her satırda aynı ad gürültüdür */
 function cokSite(){return veri.sites.length>1}
+function cokEtkin(){return veri.sites.filter(function(s){return s&&s.state==='aktif'}).length>1}
 function siteEk(s,m){return s&&cokSite()?(m?m+' · ':'')+str(s.label||sitePlat(s)):m}
 /* planlı slot satırının başlığı: zaman (İstanbul); saati geçmişse cron birkaç dakika içinde hazırlar */
 function slotBaslik(t){
@@ -1320,7 +1339,7 @@ function siraCiz0(){
   k.appendChild(el('p','ince cms-liste-acik',L('Saatler İstanbul saati; hazır olan yazı için e-posta gelir.','Times are Istanbul time; you get an email when a post is ready.')));
   var ul=el('ul','rows cms-yazi-liste');
   l.forEach(function(o){ul.appendChild(o.p?siraOge(o.p):siraSlot(o))});
-  k.appendChild(ul);kitBaslat(ul);
+  k.appendChild(ul);kitBaslat(ul);baslikKirpSonra();
 }
 function kitBaslat(k){var C=window.ck;if(C&&typeof C.baslat==='function'){try{C.baslat(k)}catch(e){}}}
 /* planlı boş slot: soluk, eylemsiz; "hazırlanır" = slot − 24 saat (O9) */
@@ -1406,7 +1425,9 @@ function siteKart(s){
     uk=uyariKutu(sr0);kart.appendChild(uk);
   }
   /* obux4 A4.1 (O9): "Sonraki yazı" çiplerle aynı kaynaktan (siradaki); hazırlanan ya da hazır yazı next_run_at'tan önce gelir */
-  if(!kl&&s.state==='aktif'){var sr=siradaki(s);kart.appendChild(el('p','bag-kim',sr?L('Sonraki yazı: ','Next post: ')+siraMetni(sr,s,true):L('Sonraki yazı zamanı hesaplanıyor.','Next post time is being scheduled.')))}
+  /* obux12 (obux7 #12): sıradaki zamanın ana yeri durum şeridi (Sıradaki); listede her yazı kendi satırında. Kart satırı yalnız birden çok etkin
+     sitede kalır (şerit yalnız en erkenini gösterir, öteki sitenin sıradakini kart söyler); tek etkin sitede şeridin tekrarıydı, kalktı */
+  if(!kl&&s.state==='aktif'&&cokEtkin()){var sr=siradaki(s);kart.appendChild(el('p','bag-kim',sr?L('Sonraki yazı: ','Next post: ')+siraMetni(sr,s,true):L('Sonraki yazı zamanı hesaplanıyor.','Next post time is being scheduled.')))}
   kart.appendChild(el('p','ince',plan(s)));
   var duz=el('form','cms-duzen',null,{hidden:'',novalidate:''}),acanlar=[];
   /* obux5 A4.5: kart düzeyindeki "Yazıları doğrudan yayınla" kutusu kalktı; salt okunur satır, "Değiştir" ayar formunu açar (tercih yalnız formda) */
@@ -1426,7 +1447,7 @@ function siteKart(s){
     else if(sr0.eylem==='ayar'){birincil=el('button',bk,L('Ayarları düzenle','Edit settings'),bo({type:'button','aria-expanded':'false','data-eylem':'ayar'}));acanlar.push(birincil)}
     else{var rb=birincil=el('button',bk,sr0.eylem==='tekrar'?L('Tekrar dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),bo({type:'button','data-eylem':'devam'}));
       rb.addEventListener('click',function(){durum(s,'resume',rb)})}
-    ue.appendChild(birincil);uk.appendChild(ue);if(!bas)birincil=null;
+    ue.appendChild(birincil);uk.appendChild(ue);kart._durumB=birincil;
   }
 
   var ey=el('div','eylemler'),db=null,yn=null,menu=[];
@@ -1461,7 +1482,7 @@ function siteKart(s){
   /* ayar formu: "Ayarları düzenle", durum birincili (plan düştü) ve "Değiştir" aynı formu açar; açanların hepsi aria-expanded taşır.
      Form açıkken durumun birincili data-birincil bırakır, formun "Ayarları kaydet"i alır (btn-ink panel.js'te yalnız data-birincil-yedek ile aday):
      sayfanın tek amber'i kayıt düğmesi olur (O4) */
-  function acik(v){acanlar.forEach(function(x){x.setAttribute('aria-expanded',v?'true':'false')});if(birincil&&birincil!==db){if(v)birincil.removeAttribute('data-birincil');else birincil.setAttribute('data-birincil','')}}
+  function acik(v){acanlar.forEach(function(x){x.setAttribute('aria-expanded',v?'true':'false')});birincilEsitle(kart)}
   function kapat(don){duz.hidden=true;duz.textContent='';acik(false);if(don&&don.isConnected)don.focus()}
   function ac(tetik){
     if(!duz.hidden){kapat(null);return}
@@ -1477,7 +1498,7 @@ function siteKart(s){
   }
   acanlar.forEach(function(x){x.addEventListener('click',function(){if(x.getAttribute('aria-disabled')==='true')return;ac(x)})});
   duz.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented||duz.hidden||(window.ckOdak&&window.ckOdak.aciklik))return;var v=duz.querySelector('.eylemler .btn-cizgi[type=button]');if(v){e.preventDefault();v.click()}});
-  kart._not=sn;
+  kart._not=sn;kart._duz=duz;
   var C=window.ck;if(C&&typeof C.baslat==='function'){try{C.baslat(kart)}catch(e){}}
   return kart;
 }
@@ -1784,6 +1805,40 @@ function tarihEtiket(p,g){
   return h;
 }
 
+/* ---- obux12 (obux6 7b): dar ekranda (≤ 768 px) başlık iki satırda kırpılır (studyo-blog.css); kırpılan başlık dokununca ya da
+   Enter / Boşluk ile tamamını gösterir (içeriği silinmiş, sitede adresi olmayan yazı dahil). Yalnız gerçekten kırpılan başlık düğme olur
+   (role=button, tabindex 0, aria-expanded); geniş ekranda ve sığan başlıkta düz metin. Açık başlıklar yeniden çizimde açık kalır (yazı id'si) */
+var DAR_EKRAN='(max-width:768px)',acikBaslik={},kirpZ=false;
+function sinifVar(x,c){return typeof x.className==='string'&&(' '+x.className+' ').indexOf(' '+c+' ')>=0}
+/* x'ten yukarı (kap hariç) koşulu sağlayan ilk öğe; closest gibi ama yalnız parentNode ile */
+function ustBul(x,kap,f){for(;x&&x!==kap&&x.getAttribute;x=x.parentNode)if(f(x))return x;return null}
+function darMi(){try{return !!(window.matchMedia&&window.matchMedia(DAR_EKRAN).matches)}catch(e){return false}}
+function baslikKirp(kap){
+  if(!kap||!kap.isConnected||!kap.querySelectorAll)return;
+  var dar=darMi();
+  Array.prototype.forEach.call(kap.querySelectorAll('.rw-t'),function(t){
+    var li=ustBul(t,kap,function(x){return x.getAttribute('data-yazi')!=null}),id=li&&li.getAttribute('data-yazi');if(!id)return;
+    var acik=!!acikBaslik[id],kesik=dar&&(acik||t.scrollHeight>t.clientHeight+1);
+    if(kesik){t.setAttribute('role','button');t.setAttribute('tabindex','0');t.setAttribute('aria-expanded',acik?'true':'false');return}
+    if(t.getAttribute('role')==='button'){t.removeAttribute('role');t.removeAttribute('aria-expanded');if(t.getAttribute('tabindex')==='0')t.removeAttribute('tabindex')}
+  });
+}
+function baslikKirpSonra(){
+  if(kirpZ)return;kirpZ=true;
+  var f=function(){kirpZ=false;baslikKirp(K.sira);baslikKirp(K.yazilar)};
+  if(window.requestAnimationFrame)window.requestAnimationFrame(f);else setTimeout(f,0);
+}
+function baslikCevir(t,kap){
+  var li=ustBul(t,kap,function(x){return x.getAttribute('data-yazi')!=null}),id=li&&li.getAttribute('data-yazi');if(!id)return;
+  if(acikBaslik[id])delete acikBaslik[id];else acikBaslik[id]=1;
+  t.setAttribute('aria-expanded',acikBaslik[id]?'true':'false');
+}
+function baslikDinle(k){
+  function bul(x){return ustBul(x,k,function(y){return sinifVar(y,'rw-t')&&y.getAttribute('role')==='button'})}
+  k.addEventListener('click',function(e){var t=bul(e.target);if(t)baslikCevir(t,k)});
+  k.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var t=e.target;if(!t||!t.getAttribute||!sinifVar(t,'rw-t')||t.getAttribute('role')!=='button')return;e.preventDefault();baslikCevir(t,k)});
+}
+
 /* ---- obux6 O8: ortak satır parçaları ----
    Satır notu görünür ama canlı bölge değil: satır başına aria-live yok (G4.6); listelerin duyurusu sayfanın tek durum satırından (#cms-durum,
    duyur). Sayfadaki canlı bölgeler: #cms-durum ve sayfa notu (K.not); obux7 EK: site kartı notu ve kart uyarısı da canlı değil. */
@@ -1814,11 +1869,11 @@ function yazilarCiz0(){
   k.appendChild(el('p','ince cms-liste-acik',L('Son 30 yazı','Last 30 posts')));
   var ul=el('ul','rows cms-yazi-liste'),n=gonderilenTum?l.length:Math.min(l.length,GONDERILEN_ILK);
   l.slice(0,n).forEach(function(p){ul.appendChild(gonderilenOge(p))});
-  k.appendChild(ul);kitBaslat(ul);
+  k.appendChild(ul);kitBaslat(ul);baslikKirpSonra();
   if(n<l.length){
     var kalan=l.length-n,ilk=String(l[n].id),db=el('button','btn btn-cizgi btn-kucuk cms-daha',L('Daha fazla göster ('+kalan+')','Show more ('+kalan+')'),{type:'button','data-odak-anahtar':'gonderilen-daha'});
     /* açılan ilk yeni satıra odak (düğme kaybolur, odak body'ye düşmez) */
-    db.addEventListener('click',function(){gonderilenTum=true;yazilarCiz();var y=K.yazilar.querySelector('[data-yazi="'+cssK(ilk)+'"]'),t=y&&y.querySelector('.rw-t');if(t){t.setAttribute('tabindex','-1');t.focus()}});
+    db.addEventListener('click',function(){gonderilenTum=true;yazilarCiz();var y=K.yazilar.querySelector('[data-yazi="'+cssK(ilk)+'"]'),t=y&&y.querySelector('.rw-t');if(t){if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');t.focus()}});
     k.appendChild(ekle(el('div','eylemler cms-daha-k'),db));
   }
 }

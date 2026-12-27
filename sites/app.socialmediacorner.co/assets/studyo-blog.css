@@ -801,6 +801,16 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   /* uzun başlık satırı boyamasın: dar ekranda iki satır (tam başlık DOM'da; Önizle / Sitede aç tamamını gösterir) */
   .bo-sayfa .cms-yazi-liste>.cms-yazi{padding-block:var(--s2);row-gap:var(--s1b)}
   .bo-sayfa .cms-yazi .rw-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  /* obux12 (obux6 7b): kırpılan başlık (cms.js role=button) dokununca ya da Enter / Boşluk ile tamamını gösterir; açıkken kırpma yok */
+  .bo-sayfa .cms-yazi .rw-t[role="button"]{border-radius:var(--r-s);cursor:pointer}
+  .bo-sayfa .cms-yazi .rw-t[role="button"]:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+  .bo-sayfa .cms-yazi .rw-t[aria-expanded="true"]{display:block;-webkit-line-clamp:none;line-clamp:none;overflow:visible}
+  /* obux12: düğmeli satırda rozet ve düğmeler sarılan tek sıra (ızgara iki sütunu rozeti daraltıp düğmenin altına taşırıyordu, 320 px
+     "Sitene gönderildi (taslak)"); sığmazsa düğmeler alt satıra iner, sağa yaslı. Başlık, not ve panel tam satır */
+  .bo-sayfa .cms-yazi-liste>.cms-yazi:has(>.rw-a){display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s3)}
+  .bo-sayfa .cms-yazi:has(>.rw-a)>:is(.rw-b,.bildirim,.cms-yakin-panel){flex:1 1 100%}
+  .bo-sayfa .cms-yazi:has(>.rw-a)>.rozet{flex:0 1 auto}
+  .bo-sayfa .cms-yazi:has(>.rw-a)>.rw-a{flex:0 1 auto;margin-inline-start:auto}
   .bo-sayfa .cms-form{padding:var(--s4)}
   .bo-sayfa [data-ekran]>.sheet.hata{margin-top:var(--s2);padding:var(--s6) var(--s4)}
   /* dar ekran: tek sütun, etiket solda dar sütunda; değer ve alt satır sağda (üç hücre üç kısa satır) */

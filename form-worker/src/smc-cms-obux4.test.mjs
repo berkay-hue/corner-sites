@@ -84,6 +84,8 @@ function hazirla(ctx, siteler, yazilar, kota = {}) {
 const saat = (o) => Array.from(o, (x) => [x.t, x.p ? x.p.id : null]);
 
 /* ---- 1) sıradaki yazı: tek kaynak ---- */
+/* obux12: kartın "Sonraki yazı" satırı yalnız birden çok etkin sitede; ikinci etkin site (planı uzak, listeyi etkilemez) */
+const IKINCI = site({ id: 9, label: "Güney Blog", base_url: "https://blog.guney.com", next_run_at: sql(ist10(2027, 0, 12)) });
 const PENCERE = { s: site({ per_week: 1, days: [5], hour: 10, next_run_at: sql(ist10(2027, 0, 1)) }), p: [yazi({ id: 70, slot: sql(T1), publish_at: sql(T1) })] };
 const GUNDE1 = { s: site({ per_week: 7, days: [1, 2, 3, 4, 5, 6, 7], hour: 10, next_run_at: sql(ist10(2026, 11, 27)) }), p: [yazi({ id: 71, slot: sql(T1), publish_at: sql(T1) })] };
 
@@ -172,20 +174,24 @@ test("1d çizim: site kartı 'Sonraki yazı' ve Sıradaki yazılar listesi aynı
   assert.deepEqual(sat.map((x) => x.getAttribute("data-yazi")), ["1", "2", "3", null, null]);
   assert.deepEqual(sat.slice(0, 3).map((x) => x.sinifli("rozet")[0].textContent), ["Hazır", "Yazılıyor", "Yeniden denenecek"]);
   assert.deepEqual(sat.slice(3).map((x) => x.sinifli("rw-b")[0].textContent), ["29 Aralık 10:00Planlandı · bir gün önce hazırlanır", "30 Aralık 10:00Planlandı · bir gün önce hazırlanır"]);
+  /* obux12 (obux7 #12): tek etkin sitede kartta "Sonraki yazı" yok (şeridin tekrarıydı); satır birden çok etkin sitede, aynı kaynaktan */
+  assert.equal(c.siteKart(s).sinifli("bag-kim").length, 0, "tek etkin site: kart satırı yok");
+  hazirla(c, [s, IKINCI], P);
   const k = c.siteKart(s);
   assert.equal(k.sinifli("bag-kim")[0].textContent, "Sonraki yazı: 26 Aralık 10:00 (İstanbul) · Hazır");
   /* hazırlık penceresi: kartta next_run_at (1 Ocak) değil, hazır yazı */
-  hazirla(c, [PENCERE.s], PENCERE.p);
+  hazirla(c, [PENCERE.s, IKINCI], PENCERE.p);
   assert.equal(c.siteKart(PENCERE.s).sinifli("bag-kim")[0].textContent, "Sonraki yazı: 26 Aralık 10:00 (İstanbul) · Hazır");
+  hazirla(c, [PENCERE.s], PENCERE.p);
   c.K.sira = new Dugum("div"); c.siraCiz0();
   assert.equal(c.K.sira.sinifli("cms-yazi")[0].getAttribute("data-yazi"), "70");
   assert.match(c.K.sira.sinifli("cms-yakin-zaman")[0].textContent, /^Yarın saat 10:00 sitene taslak olarak gönderilecek$/);
   /* zaman yoksa eski metin */
-  hazirla(c, [site({ next_run_at: null })], []);
+  hazirla(c, [site({ next_run_at: null }), IKINCI], []);
   assert.equal(c.siteKart(site({ next_run_at: null })).sinifli("bag-kim")[0].textContent, "Sonraki yazı zamanı hesaplanıyor.");
   /* EN */
   const e = yukle({ en: true });
-  hazirla(e, [PENCERE.s], PENCERE.p);
+  hazirla(e, [PENCERE.s, IKINCI], PENCERE.p);
   assert.match(e.siteKart(PENCERE.s).sinifli("bag-kim")[0].textContent, /^Next post: 26 December (at )?10:00 \(Istanbul\) · Ready$/);
 });
 
@@ -430,7 +436,7 @@ test("?v: cms.js f35 TR + EN sayfada, eski f19…f27 hiçbir HTML'de yok", () =>
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f36"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f37"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f36" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f37" defer></script>'), p);
 });

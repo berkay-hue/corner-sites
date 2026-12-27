@@ -45,13 +45,23 @@
    aradaki boşluğu korur. Dokunma hedefi değişmez */
 .cms-hesap>.ck-uyari__govde{flex:1 1 14rem;margin-inline-end:var(--s3)}
 .cms-hesap>.ck-uyari__eylem{margin-top:0;margin-inline-start:calc(0px - var(--s3))}
+/* obux12 (obux9 kalanı): dar ekranda düğme metnin altına inmez; "Bağlantı çalışıyor." ve düğme üst satırda, ayrıntı (platform · adres · kullanıcı)
+   altta tam genişlikte. Paragraf ve gövde kutusu görünüm için çözülür (display:contents), metin sırası ve okuma aynı */
+@media (max-width:520px){
+  .cms-hesap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s1) var(--s2)}
+  .cms-hesap>.ck-uyari__govde,.cms-hesap .cms-hesap-ozet{display:contents}
+  .cms-hesap .cms-hesap-ozet>strong{grid-column:1;grid-row:1}
+  .cms-hesap .cms-hesap-ayrinti{grid-column:1/-1;grid-row:2}
+  .cms-hesap>.ck-uyari__eylem{grid-column:2;grid-row:1;margin:0;justify-self:end}
+}
 .cms-saat{max-width:12rem}
 .cms-ayar .secim-sira label{min-width:3.25rem;justify-content:center}
 .cms-ayar .secim-grup[hidden]{display:none}
 /* sıklık: Günde 1 plan kilidi. Zemin dolgusuz: segment izinde dolu hücre (özellikle koyu temada) seçili sanılıyordu; ayrımı kesik kenar,
    üstü çizili yazı ve kilit notu taşır */
 .cms-siklik .secim input:disabled{cursor:not-allowed}
-.cms-siklik .secim input:disabled+label{background:transparent;border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
+/* obux12 (obux9 kalanı): kesik kenar segmentte saydamdı (.segment .secim label), iki temada da görünmüyordu; alan kenarı rengi (--edge) */
+.cms-siklik .secim input:disabled+label{border-color:var(--edge);background:transparent;border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
 .cms-kilit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
 
 /* bağlı siteler */
@@ -62,7 +72,6 @@
 /* Faz 7 C4: uzun site/hesap/platform adı ve adres taşmaz, sarar */
 .cms-site .bag-ad,.cms-site .bag-ad-k,.cms-pl-ad,.cms-pl-et,.cms-hesap p{min-width:0;overflow-wrap:anywhere}
 .cms-duzen{display:grid;gap:var(--g2);padding-top:var(--g2);border-top:1px solid var(--line)}
-.cms-kaldir{color:var(--danger)}
 
 /* yazı listeleri (obux6 O7/O8: Sıradaki yazılar + Gönderilenler; ul.rows > li.rw, görünüm studyo-blog.css .bo-sayfa altında) */
 .cms-yazi-liste{list-style:none;padding:0;margin:0}
