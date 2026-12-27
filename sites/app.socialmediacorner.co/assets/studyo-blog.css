@@ -6,7 +6,9 @@
 /* =====================================================================
    1) BLOG YAZISI — denetçi (sol) + noktalı tuval (sağ)
    ===================================================================== */
-.st-icerik.bl-sayfa{max-width:none;padding-top:0;padding-left:0;padding-right:0}
+.st-icerik.bl-sayfa{max-width:none;padding-top:0;padding-left:0;padding-right:0;--bl-bas-h:calc(var(--s3) + var(--s3) + var(--lh-h1) + 1px)}
+/* byux5 (Y3): --bl-bas-h = sayfa başı satırı (h1 + iki --s3 + alt çizgi). İki sütunda başlık yapışkan ve bu yükseklikte sabit; form ve ızgara
+   yüksekliği bu payla hesaplanır (1280×800 boş durumda sayfa kaymaz, gönder bandı ve KVKK ilk ekranda) */
 .bl-sayfa>.st-bas{margin:0;padding:var(--s3) var(--st-kenar);border-bottom:1px solid var(--line);background:var(--surface)}
 .bl-sayfa>.st-bas p{color:var(--ink3);font:var(--t-13)}
 .bl-sayfa>noscript>.not{margin:var(--s3) var(--st-kenar)}
@@ -28,14 +30,29 @@
 .bl-sayfa form.st-yaz>fieldset>legend.st-etiket,
 .bl-sayfa .ses-satir label[for="ses-sec"]{display:block;margin-bottom:var(--s1b);padding:0;font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:var(--ls-p05);text-transform:uppercase;color:var(--ink3)}
 .bl-sayfa form.st-yaz .st-etiket .zor{font-weight:var(--w-400);letter-spacing:0;text-transform:none}
-.bl-sayfa form.st-yaz .st-konu{min-height:88px;resize:vertical}
+.bl-sayfa form.st-yaz .st-konu{min-height:80px;resize:vertical}
+/* byux5 (Y3 + G1-1): konu kutusu her genişlikte 80 px başlar (iki sütunda 1280×800 boş form KVKK dahil bandın üstüne sığar); destekleyen
+   tarayıcıda yazdıkça büyür (en çok 8 satır), desteklemeyende sabit kalır ve elle büyütülür */
+.bl-sayfa form.st-yaz #konu{height:80px}
+@supports (field-sizing:content){.bl-sayfa form.st-yaz #konu{field-sizing:content;height:auto;max-height:calc(8lh + var(--s2b) + var(--s2b) + 2px)}}
 .bl-sayfa form.st-yaz .st-alt .ipucu{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
 .bl-sayfa form.st-yaz .st-gorsel-not{margin-top:var(--s1b);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
 .bl-sayfa .st-ornek-acik{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
 .bl-sayfa .ses-satir{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
-.bl-sayfa .st-gonder{display:flex;flex-direction:column;gap:var(--s2);margin:0 calc((0 - var(--k-1)) * var(--st-kenar));padding:var(--s3) var(--st-kenar);border-top:1px solid var(--line);background:var(--surface)}
+.bl-sayfa .st-gonder{display:flex;flex-direction:column;gap:var(--s2);margin:0 calc((0 - var(--k-1)) * var(--st-kenar));padding:var(--s2) var(--st-kenar) var(--s3);border-top:1px solid var(--line);background:var(--surface)}
+/* byux5 (G1-3): hak satırı düğmenin hemen altında (aradaki boşluk --s1), 12/16 */
+.bl-sayfa .st-gonder .st-form-alt{margin:calc(0px - var(--s1)) 0 0;font:var(--t-12)}
 .bl-sayfa .st-gonder .st-uret{width:100%}
-.bl-sayfa .st-gonder .st-kvkk{margin:0;font:var(--t-12);color:var(--ink3)}
+/* byux5 (G1-3): KVKK form akışında, bandın hemen üstünde (metin aynen; DOM'da düğmeden önce). Bantta yalnız düğme ve hak satırı kalır.
+   Bağlantı hedefi ≥ --hedef (ince 24, kaba 44), satır akışı --hedef-pay ile korunur (byux2 .bl-yy-bag kalıbı) */
+.bl-sayfa form.st-yaz>.st-kvkk{margin:0;padding:var(--s2) 0;border-top:1px solid var(--line);font:var(--t-12);color:var(--ink3)}
+.bl-sayfa form.st-yaz>.st-kvkk a{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
+/* byux5 (G1-2): uzunluk ve görsel segmentleri izin içinde kalır (min-width:0), eşit yükseklikte (stretch); aralıklar sabit genişlikli rakamla */
+.bl-sayfa form.st-yaz .st-bolum{align-items:stretch}
+.bl-sayfa form.st-yaz .st-bolum>.cip,.bl-sayfa form.st-yaz .st-bolum>.cip>label{min-width:0}
+.bl-sayfa form.st-yaz .st-bolum small{font-variant-numeric:tabular-nums}
+/* byux5 (A1-1 + G1-1): konunun altında yatay kaydırmalı örnek çipleri; yalnız ≤768 (geniş ekranda kâğıttaki liste var). Dokununca konu dolar (studyo-kabuk.js [data-konu]) */
+.bl-sayfa .bl-ornek-cip{display:none}
 /* byux2 (O1/O2 tek amber): sonuç görünümünde form düğmesi ("Yeniden üret · 1 hak") ikincil, çizgili; sayfanın tek data-ck-birincil'i
    "Markdown kopyala" (studyo-blog-yayin.js birincilYaz #uret'e btn-ink verir: panel.js onu aday saymaz). Pasif/meşgul görünüm studyo.css'te kalır */
 .bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
@@ -59,12 +76,21 @@
 @media (min-width:769px){
   .st-icerik.bl-sayfa{container:bl/inline-size}
   @container bl (min-width:720px){
-    .bl-sayfa .st-izgara{grid-template-columns:var(--yaz-en) minmax(0,1fr);min-height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));min-height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px))}
-    .bl-sayfa form.st-yaz{position:sticky;top:var(--st-ust);align-self:start;height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
-    .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s3) var(--s4)}
+    /* byux5 (Y3): başlık satırı yapışkan, yüksekliği --bl-bas-h; tanıtım satırı burada da yalnız ekran okuyucuda (yükseklik her genişlikte aynı) */
+    .bl-sayfa>.st-bas{position:sticky;top:var(--st-ust);z-index:var(--ck-z-yapiskan);box-sizing:border-box;height:var(--bl-bas-h);align-items:center}
+    .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+    .bl-sayfa .st-izgara{grid-template-columns:var(--yaz-en) minmax(0,1fr);min-height:calc(100vh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));min-height:calc(100dvh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px))}
+    .bl-sayfa form.st-yaz{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h));align-self:start;height:calc(100vh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
+    .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) var(--s3)}
+    /* byux5 (Y3): 1280×800 boş formda KVKK dahil her şey bandın üstünde: bölüm payı --s2b, açılır satırlar ince imleçte 36 px (≥ 32) */
+    .bl-sayfa form.st-yaz>.st-alan,.bl-sayfa form.st-yaz>fieldset,.bl-sayfa form.st-yaz>.ses-satir{padding-block:var(--s2b)}
+    @media (pointer:fine){.bl-sayfa form.st-yaz>.st-acilir>summary{min-height:36px}}
     #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s6)}
   }
 }
+
+/* byux5: ≥769'da yapışkan başlık satırı odaklanan ya da kaydırılan öğeyi örtmez (tek sütunlu 769–975'te yalnız fazladan pay) */
+@media (min-width:769px){html:has(main.bl-sayfa){scroll-padding-top:calc(var(--st-ust,48px) + var(--bl-bas-h,0px) + var(--s4))}}
 
 /* --- boş durum: kâğıt --- */
 .bl-sayfa .st-yuzey.bl-bos{display:block;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left}
@@ -134,7 +160,7 @@
   .bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}
   .bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}
   .bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}
-  .bl-yan{position:sticky;top:calc(var(--st-ust) + 16px)}
+  .bl-yan{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h) + 16px)}
   .bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
   /* byux3: geniş kapta işaret rozeti meta satırında, satır kırılmaz */
   .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:0}
@@ -195,9 +221,22 @@
 /* --- dar ekran --- */
 @media (max-width:768px){
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s3)}
-  /* ilk ekranda "Üret" alt sekme çubuğunun üstünde kalsın: tanıtım satırı gizlenir, konu kutusu kısalır */
-  .bl-sayfa .st-bas p{display:none}
-  .bl-sayfa form.st-yaz #konu{height:96px;min-height:88px}
+  /* byux5 (A1-1 + G1-1, DENETIM §2-3 tek düzen): ilk ekranda alt yazı, konu, örnek çipleri ve birincil birlikte. Alt yazı geri (13 px --ink3),
+     konu 80 px, örnekler konunun altında çip; kâğıttaki örnek listesi gizli */
+  .bl-sayfa>.st-bas p{margin-top:var(--s0);text-wrap:balance}
+  .bl-sayfa .bl-ornek-cip{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) calc(0px - var(--st-kenar)) 0;padding:var(--s1) var(--st-kenar);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--st-kenar);scrollbar-width:none}
+  .bl-sayfa .bl-ornek-cip::-webkit-scrollbar{display:none}
+  .bl-sayfa .bl-ornek-ad{flex:none;font:var(--t-13);color:var(--ink3);white-space:nowrap}
+  .bl-sayfa .bl-ornek-cip .st-ornek{flex:none;width:auto;min-height:44px;gap:var(--s1b);padding:0 var(--s3);border-color:var(--edge);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink);font:var(--t-13-o);white-space:nowrap}
+  .bl-sayfa .bl-ornek-cip .st-ornek>span{flex:none}
+  .bl-sayfa .bl-bos .st-ornekler{display:none}
+  /* byux5 (A1-2): gönder bandı alt sekme çubuğunun üstüne yapışır; bantta yalnız düğme ve hak satırı (≤ 80 px). Odaklanan alan bandın altında kalmaz (kök kaydırma payı + --gonder-h) */
+  .bl-sayfa .st-gonder{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);padding-top:var(--s1b);padding-bottom:var(--s2)}
+  /* studyo.css A7 yapışınca alt payı --s3 + --ck-alt-ortu + safe-area yapar; bant zaten alt çubuğun üstünde: alt çubuk payı yerine
+     --s2 - --s3 (alt pay --s2 + safe-area, yapışık ve akıştaki bant aynı boyda) */
+  .bl-sayfa .st-gonder[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3))}
+  .bl-sayfa .st-gonder .st-uret{min-height:44px}
+  html:has(main.bl-sayfa){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}
   .bl-sayfa .bl-okur{padding:var(--s5) var(--s4)}
   .bl-sayfa .bl-makale .bl-baslik{font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}
   /* araçlar yazının üstünde, sabit değil: alt sekme çubuğuyla üst üste binmez */
@@ -217,7 +256,7 @@
   .bl-sayfa .bl-makale .bl-baslik,.bl-sayfa .bl-makale h2,.bl-sayfa .bl-makale h3,.bl-sayfa .bl-makale p,.bl-sayfa .bl-makale li{overflow-wrap:anywhere}
 }
 @media (prefers-reduced-motion:no-preference){
-  .bl-sayfa .bl-bos .st-ornek{transition:background-color var(--sure-hizli) ease}
+  .bl-sayfa .bl-bos .st-ornek,.bl-sayfa .bl-ornek-cip .st-ornek{transition:background-color var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
   .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac,.bl-sayfa .bl-yayin{border-color:CanvasText}
