@@ -94,8 +94,8 @@ export const ERROR_HELP = {
 export const UNSUPPORTED = [
   {
     id: "ikas", name: "ikas",
-    reason_tr: "ikas Admin API'de blog uç noktası ya da izni yok (canlı şema incelendi).",
-    reason_en: "The ikas Admin API has no blog endpoint or scope (live schema checked).",
+    reason_tr: "ikas Admin API'de blog uç noktası ya da izni yok.",
+    reason_en: "The ikas Admin API has no blog endpoint or scope.",
   },
   {
     id: "ticimax", name: "Ticimax",

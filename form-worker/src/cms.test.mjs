@@ -1722,3 +1722,132 @@ test("cron5 inceleme 4: dar bütçede (CMS_IDLE_MIN_D1 altı: yayın bu turda a�
   await cmsTick({ ...c.env, GEN_ENABLED: "0" }, NO_NET, { log: () => {}, now: DK10, d1: CMS_IDLE_MIN_D1 - 1 });
   assert.ok(!c.sql.includes(CMS_IDLE_SQL));
 });
+
+// ---- obux2: GET /app/cms küçük salt okuma alanları (redirect_uri, keep_until, content_deleted, bekleyen yazılar) ----
+// Bitmiş/bekleyen yazıyı doğrudan ekler (updated_at verilebilir); döner id
+function yaziEkle(db, siteId, o) {
+  return Number(db.prepare(`INSERT INTO cms_posts (cms_site_id, user_id, slot, title, markdown, state, last_error, next_try_at, send_now, created_at, updated_at)
+    VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?), datetime('now', ?))`).run(siteId, o.slot, o.title ?? null, o.md ?? null, o.state, o.err ?? null,
+    o.next ?? null, o.send_now ?? 0, o.yas ?? "-1 hours", o.guncel ?? o.yas ?? "-1 hours").lastInsertRowid);
+}
+// D1 ifade sayacı (setup'taki d1'in prepare'ini sarar)
+function sayac(env) { const p = env.DB.prepare, n = { n: 0, sql: [] }; env.DB = { ...env.DB, prepare: sql => { n.n++; n.sql.push(sql); return p(sql); } }; return n; }
+
+test("obux2 E4.1: providers[].redirect_uri yalnız kendi API kaydı açılan OAuth sağlayıcısında (IdeaSoft); oauth start'ın gönderdiği adresle aynı", async () => {
+  for (const [extra, base] of [[{}, "https://forms.test"], [{ OAUTH_REDIRECT_BASE: "https://corner-forms.ornek.workers.dev/" }, "https://corner-forms.ornek.workers.dev"]]) {
+    const { call } = setup(freshDb(), extra);
+    const l = await call("GET", "/app/cms");
+    assert.equal(l.status, 200);
+    const red = Object.fromEntries(l.body.providers.filter(p => "redirect_uri" in p).map(p => [p.id, p.redirect_uri]));
+    assert.deepEqual(red, { ideasoft: `${base}/oauth/cms/ideasoft/callback` });
+    // anahtar sağlayıcılarında ve uygulaması bizde olan wpcom'da alan hiç yok (null değil)
+    for (const p of l.body.providers) if (p.id !== "ideasoft") assert.equal("redirect_uri" in p, false, p.id);
+    assert.ok(!JSON.stringify(l.body.providers).includes(ENV.WPCOM_CLIENT_SECRET), "secret yok");
+    const st = await call("POST", "/app/cmsoauth/start", { body: { platform: "ideasoft", inputs: { store: "https://magaza.ornek.com", client_id: "cid-1", client_secret: "gizli-anahtar-123456" } } });
+    assert.equal(st.status, 200, JSON.stringify(st.body));
+    assert.equal(new URL(st.body.url).searchParams.get("redirect_uri"), red.ideasoft, "kayda girilen adres = yetki isteğindeki adres");
+  }
+});
+
+test("obux2 E3.3: keep_until = updated_at + DRAFT_KEEP_DAYS, yalnız bitmiş ve gövdesi duran yazıda; keepDays o an geçince gövdeyi boşaltır", async t => {
+  stubProviders(t);
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const { keepDays, DRAFT_KEEP_DAYS, CMS_DONE_STATES } = await import("./platform.js");
+  assert.equal(DRAFT_KEEP_DAYS, 3);
+  const id = {};
+  for (const st of CMS_DONE_STATES) id[st] = yaziEkle(db, s.id, { slot: "d-" + st, title: "T " + st, md: "# g", state: st, yas: "-2 days", guncel: "-1 days" });
+  id.eski = yaziEkle(db, s.id, { slot: "d-eski", title: "Eski", md: "# g", state: "gonderildi", yas: "-5 days", guncel: "-4 days" });
+  id.bos = yaziEkle(db, s.id, { slot: "d-bos", title: "Boş", md: null, state: "gonderildi" });
+  id.hazir = yaziEkle(db, s.id, { slot: "d-hazir", title: "H", md: "# g", state: "hazir", next: "2099-01-01 07:00:00" });
+  id.uret = yaziEkle(db, s.id, { slot: "2099-01-02 07:00:00", state: "uretiliyor" });
+  id.yolda = yaziEkle(db, s.id, { slot: "d-yolda", title: "Y", md: "# g", state: "gonderiliyor" });
+  const beklenen = r => new Date(Date.parse(r.updated_at.replace(" ", "T") + "Z") + DRAFT_KEEP_DAYS * 864e5).toISOString().slice(0, 19).replace("T", " ");
+  const l = await call("GET", "/app/cms"), by = Object.fromEntries(l.body.posts.map(p => [p.id, p]));
+  for (const st of CMS_DONE_STATES) {
+    const r = db.prepare("SELECT updated_at FROM cms_posts WHERE id = ?").get(id[st]);
+    assert.equal(by[id[st]].keep_until, beklenen(r), st);
+    assert.match(by[id[st]].keep_until, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/, "istemcinin zamanCoz biçimi (UTC)");
+  }
+  for (const k of ["bos", "hazir", "uret", "yolda"]) assert.equal(by[id[k]].keep_until, null, k);
+  // eski yazının anı geçmiş: saatlik temizlik (keepDays) gövdeyi boşaltır → keep_until null, content_deleted true; öbürleri kalır
+  assert.ok(by[id.eski].keep_until < new Date().toISOString().replace("T", " "), "geçmiş an");
+  await keepDays(env);
+  const l2 = await call("GET", "/app/cms"), by2 = Object.fromEntries(l2.body.posts.map(p => [p.id, p]));
+  assert.deepEqual([by2[id.eski].keep_until, by2[id.eski].content_deleted, by2[id.eski].has_content], [null, true, false]);
+  for (const st of CMS_DONE_STATES) assert.equal(by2[id[st]].keep_until, by[id[st]].keep_until, st);
+});
+
+test("obux2 E3.1: content_deleted yalnız yazılmış (başlıklı) ve boşaltılmış yazıda; llm_fail/refused başlıksız yazıda false", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  const id = {
+    llm: yaziEkle(db, s.id, { slot: "e1", state: "basarisiz", err: "llm_fail" }),
+    ret: yaziEkle(db, s.id, { slot: "e2", title: "  ", state: "basarisiz", err: "refused" }),
+    gonderilemedi: yaziEkle(db, s.id, { slot: "e3", title: "Gitmeyen yazı", state: "basarisiz", err: "timeout" }),
+    duruyor: yaziEkle(db, s.id, { slot: "e4", title: "Duran", md: "# g", state: "basarisiz", err: "timeout" }),
+    gonderildi: yaziEkle(db, s.id, { slot: "e5", title: "Giden", state: "gonderildi" }),
+    yayinlandi: yaziEkle(db, s.id, { slot: "e6", title: "Yayında", state: "yayinlandi" }),
+    kota: yaziEkle(db, s.id, { slot: "e7", state: "kota", err: "quota" }),
+    iptal: yaziEkle(db, s.id, { slot: "e8", title: "Atlanan", state: "iptal", err: "skipped" }),
+  };
+  const by = Object.fromEntries((await call("GET", "/app/cms")).body.posts.map(p => [p.id, p.content_deleted]));
+  assert.deepEqual(Object.fromEntries(Object.entries(id).map(([k, v]) => [k, by[v]])),
+    { llm: false, ret: false, gonderilemedi: true, duruyor: false, gonderildi: true, yayinlandi: true, kota: false, iptal: false });
+  // /app/cmsposts (yoklama) aynı postOut'u kullanır
+  const p = Object.fromEntries((await call("GET", "/app/cmsposts")).body.posts.map(x => [x.id, x.content_deleted]));
+  assert.deepEqual([p[id.llm], p[id.gonderilemedi]], [false, true]);
+});
+
+test("obux2 E3.7: 30'luk pencerenin dışında kalan hazir/uretiliyor yazılar aynı tek ifadeyle döner; GET'in D1 ifade sayısı artmaz", async t => {
+  stubProviders(t);
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const n0 = sayac(env);
+  await call("GET", "/app/cms");
+  const bos = n0.n;
+  // en eski iki yazı bekliyor (ileri tarihli push + planlı üretim), üstüne 31 gönderilmiş yazı
+  const hazir = yaziEkle(db, s.id, { slot: "manual:push-eski", title: "Yıl sonu listesi", md: "# g", state: "hazir", next: "2099-01-01 07:00:00", send_now: 1, yas: "-40 days" });
+  const uret = yaziEkle(db, s.id, { slot: "2099-01-03 07:00:00", state: "uretiliyor", yas: "-39 days" });
+  for (let i = 0; i < 31; i++) yaziEkle(db, s.id, { slot: "g" + i, title: "Giden " + i, state: "gonderildi", yas: `-${30 - i} days` });
+  const n = sayac(env);
+  const l = await call("GET", "/app/cms");
+  assert.equal(l.status, 200);
+  assert.equal(n.n, bos, "D1 ifade sayısı yazı sayısından bağımsız");
+  const q = n.sql.filter(x => /FROM cms_posts p JOIN cms_sites/.test(x));
+  assert.equal(q.length, 1, "yazılar tek ifade");
+  assert.match(q[0], /\bUNION\b/);
+  assert.doesNotMatch(q[0], /\b(INSERT|UPDATE|DELETE)\b/i, "salt okuma");
+  const ids = l.body.posts.map(p => p.id);
+  assert.equal(ids.length, 32, "30 son yazı + pencere dışındaki 2 bekleyen");
+  assert.ok(ids.includes(hazir) && ids.includes(uret));
+  assert.equal(l.body.posts.filter(p => p.state === "gonderildi").length, 30, "gönderilenler yine son 30");
+  assert.ok(!ids.includes(Math.min(...ids.filter(x => x !== hazir && x !== uret)) - 1), "31. gönderilen yazı dışarıda");
+  // sıra eskisi gibi created_at DESC: bekleyen eski yazılar en sonda, tekrar yok
+  assert.deepEqual(ids.slice(-2), [uret, hazir]);
+  assert.equal(new Set(ids).size, ids.length);
+  const h = l.body.posts.find(p => p.id === hazir);
+  assert.deepEqual([h.state, h.publish_at, h.send_now, h.keep_until, h.content_deleted], ["hazir", "2099-01-01 07:00:00", 1, null, false]);
+  // yoklama ucu da aynı kümeyi döner
+  assert.deepEqual((await call("GET", "/app/cmsposts")).body.posts.map(p => p.id), ids);
+  // başka kullanıcının / sitenin bekleyen yazısı karışmaz
+  const l2 = await call("GET", "/app/cms", { token: tok("M") });
+  assert.deepEqual(l2.body.posts, []);
+});
+
+test("obux2 E3.7: bekleyen kısım da LIST_POSTS ile sınırlı; en yakın gidiş önce, elle tetik (zamansız) en başta", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  const ileri = [];
+  for (let i = 0; i < 31; i++) ileri.push(yaziEkle(db, s.id, { slot: "manual:p" + i, title: "P" + i, md: "# g", state: "hazir", next: `2099-01-${String(31 - i).padStart(2, "0")} 07:00:00`, send_now: 1, yas: `-${90 - i} days` }));
+  const elle = yaziEkle(db, s.id, { slot: "manual:elle", state: "uretiliyor", yas: "-100 days" });
+  for (let i = 0; i < 30; i++) yaziEkle(db, s.id, { slot: "g" + i, title: "G" + i, state: "gonderildi", yas: `-${30 - i} hours` });
+  const l = await call("GET", "/app/cms"), ids = new Set(l.body.posts.map(p => p.id));
+  assert.equal(l.body.posts.length, 60);
+  assert.ok(ids.has(elle), "zamansız elle yazı kesilmez");
+  // 32 bekleyenden 30'u: elle yazı + en yakın 29 gidiş; en uzak iki gidiş (31 ve 30 Ocak, i = 0 ve 1) dışarıda
+  const disarida = ileri.filter(x => !ids.has(x));
+  assert.deepEqual(disarida, [ileri[0], ileri[1]]);
+});

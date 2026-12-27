@@ -14,6 +14,8 @@ import { makeLlm, LlmError } from "./llm.js";
 import { kaydet, faturali } from "./llm-usage.js";
 import { cmsBackPath, siteConf } from "./sites.js";
 import { smtpReady, smtpSend, smtpFrom } from "./smtp.js";
+// Döngü (cms.js → platform.js → cms.js, generate.js'teki gibi): iki sabit yalnız istek anında (postOut) okunur, modül tepesinde değil
+import { DRAFT_KEEP_DAYS, CMS_DONE_STATES } from "./platform.js";
 
 export class CmsError extends Error {
   constructor(code, status = 400, extra = null) { super(code); this.code = code; this.status = status; this.extra = extra; }
@@ -85,9 +87,17 @@ export const postOut = p => ({
   slot: str(p.slot).startsWith("manual:") ? null : p.slot || null,
   publish_at: p.state === "hazir" ? p.next_try_at || null : p.state === "uretiliyor" && Number.isFinite(slotMs(p.slot)) ? p.slot : null,
   has_content: !!p.markdown, send_now: p.send_now ? 1 : 0,
-  // içerik vardı ama saklama süresi doldu (platform.js keepDays 3 gün, cmsPurge 90 gün): istemci "silindi" yazar, yeniden göndermeyi gizler
-  content_deleted: !p.markdown && ["gonderildi", "yayinlandi", "basarisiz"].includes(p.state),
+  // içerik vardı ama saklama süresi doldu (platform.js keepDays 3 gün, cmsPurge 90 gün): istemci "silindi" yazar, yeniden göndermeyi gizler.
+  // obux2 E3.1: başarısız yazıda yalnız başlıklıysa (yazılmış, sonra boşaltılmış); yazılamayan (llm_fail/refused, başlıksız) yazıda içerik hiç olmadı
+  content_deleted: !p.markdown && (p.state === "gonderildi" || p.state === "yayinlandi" || (p.state === "basarisiz" && !!str(p.title).trim())),
+  keep_until: keepUntil(p),
 });
+// obux2 E3.3: bitmiş yazının gövdesinin silineceği an (UTC 'YYYY-MM-DD HH:MM:SS'): updated_at + DRAFT_KEEP_DAYS, platform.js keepDaysDeyim
+// ile aynı kural (saatlik cron o andan sonraki ilk turda boşaltır). Yalnız bitmiş durumda ve gövde hâlâ duruyorsa; öteki her durumda null.
+function keepUntil(p) {
+  const u = slotMs(p.updated_at);
+  return p.markdown && CMS_DONE_STATES.includes(p.state) && Number.isFinite(u) ? sqlTime(u + DRAFT_KEEP_DAYS * DAY) : null;
+}
 
 // ---- zamanlama: İstanbul sabit UTC+3; days ISO (1=Pzt..7=Paz), hour İstanbul saati; from'dan kesin sonraki ilk an ----
 const IST = 3 * 3600 * 1000, DAY = 86400 * 1000;
@@ -252,6 +262,10 @@ function providerOf(id) {
   return p;
 }
 // OAuth sağlayıcısı da gereken env'leri (wpcom: WPCOM_CLIENT_ID/SECRET) tanımlıysa hazır; bağlantı /app/cmsoauth/start ile
+// obux2 E4.1 / A2.1: kullanıcının kendi API kaydını açtığı OAuth sağlayıcısında (alanlarda client_id; clientIdOf ile aynı ayrım, bugün
+// IdeaSoft) kayda girilecek yönlendirme adresi: oauthStart'ın gönderdiği redirectUri ile birebir. Secret taşımaz; wpcom gibi uygulaması
+// bizde olan sağlayıcıda kullanıcı adres girmez, alan yok.
+const appRedirect = p => p.auth === "oauth" && !!p.oauth && (p.fields || []).some(f => f.key === "client_id");
 const readyOf = (env, p) => (p.requires || []).every(k => env?.[k]) ? { ready: true } : { ready: false, reason: "not_ready" };
 
 // Dış istekten önce üç sayaç birlikte ayrılır (reserve: tek batch, biri dolarsa artanlar geri alınır, engellenen deneme sayılmaz).
@@ -330,9 +344,17 @@ async function kullaniciOku(db, id) {
   try { return await db.prepare(`SELECT u.*, ${YONETICI_SUTUN} FROM users u WHERE u.id = ?`).bind(id).first(); }
   catch (e) { if (!NO_TABLE.test(String(e?.message || ""))) throw e; return db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first(); }
 }
+// obux2 E3.7: son LIST_POSTS yazı + o pencerenin dışında kalan bekleyen yazılar (hazir/uretiliyor; ör. ileri tarihe kurulmuş eski "Blog'a
+// gönder" yazısı) TEK ifadede (UNION, salt okuma; GET'in D1 ifade sayısı artmaz). Bekleyen kısım da LIST_POSTS ile sınırlı, en yakın gidiş
+// önce (elle tetik ve zamansız olan en başta: istemcinin "Sıradaki yazılar" sırası). Çıktı eskisi gibi created_at DESC, id DESC.
 const userPosts = c => c.env.DB.prepare(
-  "SELECT p.* FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ? ORDER BY p.created_at DESC, p.id DESC LIMIT ?",
-).bind(c.user.id, c.site, LIST_POSTS).all();
+  `SELECT * FROM (SELECT p.* FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ?
+     ORDER BY p.created_at DESC, p.id DESC LIMIT ?)
+   UNION
+   SELECT * FROM (SELECT p.* FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ? AND p.state IN ('hazir', 'uretiliyor')
+     ORDER BY COALESCE(CASE WHEN p.state = 'hazir' THEN p.next_try_at WHEN p.slot NOT LIKE 'manual:%' THEN p.slot END, '') ASC, p.id ASC LIMIT ?)
+   ORDER BY created_at DESC, id DESC`,
+).bind(c.user.id, c.site, LIST_POSTS, c.user.id, c.site, LIST_POSTS).all();
 
 // ---- uçlar ----
 async function list(c) {
@@ -349,6 +371,7 @@ async function list(c) {
   const providers = Object.values(PROVIDERS).map(p => ({
     id: p.id, name: p.name, auth: p.auth, stored_as: p.stored_as || p.id, ...readyOf(env, p),
     notes_tr: p.notes_tr || "", notes_en: p.notes_en || "", fields: p.fields || [],
+    ...(appRedirect(p) && { redirect_uri: redirectUri(env, c.api, `cms/${p.id}`) }),
   }));
   return ok(c, {
     providers, unsupported: UNSUPPORTED, error_help: ERROR_HELP,
