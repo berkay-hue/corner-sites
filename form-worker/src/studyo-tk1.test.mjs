@@ -91,14 +91,14 @@ test("TK1 (2) aivideo-ses.js: görünür TR metinlerde düz kesme işareti yok (
   for (const [k, v] of en) assert.ok(!v.includes("’"), "EN değişmedi: " + k);
 });
 
-test("TK1 ?v: studyo.css f41 (gbux12) tüm sayfalarda, studyo-video.css f33 video TR + EN, aivideo-ses.js f5 ai-video + editor TR + EN; eski sürüm yok", () => {
+test("TK1 ?v: studyo.css f42 (gbux12) tüm sayfalarda, studyo-video.css f33 video TR + EN, aivideo-ses.js f5 ai-video + editor TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const f of readdirSync(d)) { const p = d + "/" + f; if (statSync(p).isDirectory()) { if (!/^(assets|kit|_)/.test(f)) gez(p); } else if (f.endsWith(".html")) html.push(p); } };
   gez(new URL(".", S).pathname.replace(/\/$/, ""));
   const say = { st: 0, vd: 0, av: 0 };
   for (const p of html) {
     const h = readFileSync(p, "utf8");
-    for (const [d, v, a] of [["studyo.css", "f41", "st"], ["studyo-video.css", "f35", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
+    for (const [d, v, a] of [["studyo.css", "f42", "st"], ["studyo-video.css", "f35", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
       const m = h.match(new RegExp(`/assets/${d.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || [];
       if (!m.length) continue;
       assert.deepEqual(m, [`/assets/${d}?v=${v}`], p + " " + d);

@@ -238,7 +238,7 @@ test("ust-hesap.js: açık modal (mobil ray, çekmece) varken \"/\" ve Ctrl/⌘K
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v zinciri: palet-veri f9 → palet.js f23 → ust-hesap.js f31 (gbux12); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
+test("?v zinciri: palet-veri f9 → palet.js f23 → ust-hesap.js f32 (gbux12); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
   assert.ok(PV.includes("ckModulAl('palet-veri.js','f9')"));
   assert.ok(PL.includes("Y('palet-veri.js','f9')") && PL.includes("ckModulAl('palet.js','f23')") && PL.includes("ckModulAl('palet-veri.js','f9')"));
   assert.ok(UH.includes("Y('palet.js','f23'):import('/assets/palet.js?v=f23')"));
@@ -249,7 +249,7 @@ test("?v zinciri: palet-veri f9 → palet.js f23 → ust-hesap.js f31 (gbux12); 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f31" }, say = {};
+  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f32" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

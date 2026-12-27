@@ -331,13 +331,13 @@ function htmller(dir, acc = []) {
   for (const a of readdirSync(dir)) { const p = dir + "/" + a; const st = statSync(p); if (st.isDirectory()) htmller(p, acc); else if (a.endsWith(".html")) acc.push(p); }
   return acc;
 }
-test("igux11 ?v: smc-hesap.js f80 (33 sayfa), smc-hesap.css f58 (12; gbux12), aivideo-taslak-liste.js f8 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux11 ?v: smc-hesap.js f80 (33 sayfa), smc-hesap.css f59 (12; gbux12), aivideo-taslak-liste.js f8 (ai-video TR + EN); eski sürüm yok", () => {
   const kokDir = new URL(".", S).pathname.replace(/\/$/, "");
   let js = 0, css = 0, atl = 0;
   for (const p of htmller(kokDir)) {
     const h = readFileSync(p, "utf8");
     if (h.includes("smc-hesap.js")) { assert.match(h, /smc-hesap\.js\?v=f80"/, p); js++; }
-    if (h.includes("smc-hesap.css")) { assert.match(h, /smc-hesap\.css\?v=f58"/, p); css++; }
+    if (h.includes("smc-hesap.css")) { assert.match(h, /smc-hesap\.css\?v=f59"/, p); css++; }
     if (h.includes("aivideo-taslak-liste.js")) { assert.match(h, /aivideo-taslak-liste\.js\?v=f8"/, p); atl++; }
   }
   assert.equal(js, 33); assert.equal(css, 12); assert.equal(atl, 2);

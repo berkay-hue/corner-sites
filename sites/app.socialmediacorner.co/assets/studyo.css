@@ -54,21 +54,26 @@ a:hover{color:var(--ink)}
    Geniş ekranda ray düğmesinin yanında en çok 320 px: ikon + "Sayfa ya da araç ara" + <kbd>/</kbd> (Kütüphane ve İçerik geçmişinde Ctrl/⌘K:
    orada "/" sayfa araması); boyu ray düğmesiyle aynı (--kb-kontrol). Yazı sığmıyorsa (≤560 ya da 561–860'ta orta alan 200 px'ten darsa: uzun hap/ad) yalnız
    ikon: --kb-kontrol (44) kare, hak hapının yanına yaslı, ad aria-label'da. ≤860 orta alan ikondan dar olmaz: hap daralır ve A3 kuralıyla iki
-   satıra iner (320'de), üst üste binme yok. kbd yalnız fiziksel klavyede (ince işaretçi, >560). Dokunmatikte basılı kalan :hover zemini
-   yok. JS yoksa gizli (paleti açamaz). */
+   satıra iner (320'de), üst üste binme yok; ≤560 orta alan tam ikon genişliğinde (sol boşluk yok): hap 320 ve 414'te en çok iki satır, çubuktan
+   taşmaz. Editörde proje açıkken (<600, body.ed-mb-acik) ortada ray düğmesi görünür, Ara gizlenir (palet hesap menüsünde ve "/" ile).
+   Kütüphane/İçerik geçmişi kbd'si JS Ctrl K ya da ⌘K yazana kadar görünmez. Dokunmatikte basılı kalan :hover zemini kitin zemininde kalır.
+   JS yoksa gizli (paleti açamaz). */
 .st-ara{flex:0 1 var(--s-px320);width:auto;min-width:0;min-height:var(--kb-kontrol);gap:var(--s2);color:var(--ink3);font:var(--t-13)}
 .st-ara>.ikon{width:var(--ikon-s);height:var(--ikon-s)}
 html:not(.js) .st-ara{display:none}
-@media (hover:none){.st-ara:hover{background:var(--yuzey-2)}}
+@media (hover:none){.st-ara:hover{background:var(--ck-surface-2)}}
 @media (max-width:560px),(pointer:coarse){.st-ara .ck-kbd{display:none}}
+.st-ara[data-kisayol="k"]:not([data-kisayol-hazir]) .ck-kbd{visibility:hidden}
 @media (max-width:860px){.st-ust-orta{min-width:calc(var(--kb-kontrol) + var(--s2b))}}
 @media (min-width:561px) and (max-width:860px){.st-ust-orta{container-type:inline-size}}
 @media (max-width:560px){
+  .st-ust-orta:has(>.st-ara){min-width:var(--kb-kontrol);padding-left:0}
   .st-ust-orta>.st-ara{flex:none;width:var(--kb-kontrol);height:var(--kb-kontrol);margin-inline-start:auto;color:var(--ink2)}
   .st-ust-orta>.st-ara:not(:hover){background:transparent}
   .st-ara>.ikon{width:var(--ikon-m);height:var(--ikon-m)}
 }
 @media (max-width:560px) and (hover:none){.st-ust-orta>.st-ara:hover{background:transparent}}
+@media (max-width:599.98px){body.ed-mb-acik .st-ust-orta>.st-ara{display:none}}
 @container (max-width:12.5rem){
   .st-ust-orta>.st-ara{flex:none;width:var(--kb-kontrol);height:var(--kb-kontrol);margin-inline-start:auto;padding:0;justify-content:center;border-color:transparent;color:var(--ink2)}
   .st-ust-orta>.st-ara:not(:hover){background:transparent}

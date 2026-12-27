@@ -545,18 +545,20 @@ d.addEventListener('keydown',function(e){
   var o=d.activeElement;paletAc(o&&o!==d.body?o:null);
 });
 if(window.requestIdleCallback)window.requestIdleCallback(paletOnceAl,{timeout:1500});else setTimeout(paletOnceAl,300);
-/* gbux12 (HZ-4.1): paleti açan düğmeler belge düzeyinde dinlenir — değeri boş [data-palet] (üst çubuk "Ara" .st-ara, Genel bakış ızgarası
-   "Tüm araçlar", hesap menüsündeki "Komut paleti" satırı). AI Video renk paleti çipleri data-palet="<anahtar>" taşır, eşleşmez.
+/* gbux12 (HZ-4.1): paleti açan düğmeler belge düzeyinde dinlenir — değeri boş data-palet taşıyan <button> (üst çubuk "Ara" .st-ara, Genel bakış
+   ızgarası "Tüm araçlar", hesap menüsündeki "Komut paleti" satırı). AI Video renk paleti çipleri (div + radyo) data-palet="<anahtar>" taşır,
+   ne değer ne etiketle eşleşir.
    Menü satırı kapanan menünün düğmesini (hesap düğmesi), ötekiler kendini açan öğe yapar: Esc/Kapat odağı oraya döndürür.
-   Kütüphanede (#981) ve İçerik geçmişinde (igux8) "/" sayfa aramasıdır: oradaki Ara düğmesi (data-kisayol="k") Ctrl/⌘K'yi gösterir ve bildirir. */
+   Kütüphanede (#981) ve İçerik geçmişinde (igux8) "/" sayfa aramasıdır: oradaki Ara düğmesi (data-kisayol="k") Ctrl/⌘K'yi gösterir ve bildirir;
+   kbd yazılana kadar gizli (data-kisayol-hazir, studyo.css): Mac'te ilk boyamada "Ctrl K" görünmez. */
 d.addEventListener('click',function(e){
-  var t=e.target,b=t&&t.nodeType===1&&t.closest?t.closest('[data-palet=""]'):null;
+  var t=e.target,b=t&&t.nodeType===1&&t.closest?t.closest('button[data-palet=""]'):null;
   if(!b||e.defaultPrevented||b.disabled)return;
   e.preventDefault();
   paletAc(b.closest('#hesap-menu')?$('#hesap-dugme'):b);
 });
 $$('.st-ara[data-kisayol="k"]').forEach(function(b){
-  var k=$('.ck-kbd',b);b.setAttribute('aria-keyshortcuts',MAC?'Meta+K':'Control+K');if(k)k.textContent=MAC?'⌘K':'Ctrl K';
+  var k=$('.ck-kbd',b);b.setAttribute('aria-keyshortcuts',MAC?'Meta+K':'Control+K');if(k)k.textContent=MAC?'⌘K':'Ctrl K';b.setAttribute('data-kisayol-hazir','');
 });
 
 /* Faz 11: genel ipucu kenarda taşmasın — öğe görünümün sol/sağ kenarına 120 px'ten yakınsa data-ipucu-yon=bas/son
