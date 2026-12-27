@@ -5,13 +5,16 @@
 // adları kp1 tablolarıyla aynı ve PRO_DOC kabuğun YASAK_SOZ sözcüklerinden hiçbirini içermez.
 // F19-11: beta biçimler için burc / burcIzgara / ilkGor / mum işlevleri ile burclar / motifler listeleri (BURC_AD, MOTIF_AD eşlenir).
 // vpux43 (kp1?v=3): anlatı primitifleri saat / zamanCizgisi / ortam ve ortamlar listesi (ORTAM_AD eşlenir); PRO_KABUK_V 3.
+// vpux45 (kp1?v=4, yalnız ekleme): zamanCizgisi dönüşüne alt ve saat (hap yuvası), o.saat ile hapı kendisi yuvaya çizer (canlı ilk koşu: sahne
+// kodunun koyduğu hap 3 tur zaman çizgisinin üstüne bindi). kp1 ölçümüne kontrast, saat/zaman çizgisi çakışması ve kapanış hiyerarşisi
+// sayaçları girdi (yalnız sayaç; aivideo-pro-kapi.js okur). v3 işleri aynı dosyada aynı pikseli verir.
 // Bağımsız modül: hiçbir şey içe aktarmaz, Worker'a bağlanmaz (F19-5'te istem modülü içe aktarır).
 
 export const PRO_KABUK = "kp1";
-// vpux213 (Y6): kabuk sürümü. İstemci kabuğu https://smc-sahne.pages.dev/kp1?v=3 adresinden yükler (assets/aivideo-pro.js KAYNAK; parite
+// vpux213 (Y6): kabuk sürümü. İstemci kabuğu https://smc-sahne.pages.dev/kp1?v=4 adresinden yükler (assets/aivideo-pro.js KAYNAK; parite
 // testi aivideo-pro-liste.test.mjs). Yeni iş girdi.kabuk = PRO_KABUK_KAYIT yazar; kp1 değişen faz bu sayıyı da artırır, eski işin kaydı
 // eski sürümü gösterir (Projeler açılışında "yeniden çizilemiyor" kararı istemcide).
-export const PRO_KABUK_V = "3";   // vpux43: v=3 anlatı primitifleri (saat, zamanCizgisi, ortam); v=2 işleri aynı dosyada aynen oynar (yalnız ekleme)
+export const PRO_KABUK_V = "4";   // vpux45: v=4 zaman çizgisinin saat yuvası + ölçüm ekleri; v=3 (vpux43 anlatı primitifleri) ve v=2 işleri aynı dosyada aynen oynar (yalnız ekleme)
 export const PRO_KABUK_KAYIT = `${PRO_KABUK}?v=${PRO_KABUK_V}`;
 export const PRO_KUTUPHANE_SURUM = "pro2";
 
@@ -99,12 +102,16 @@ y.pro.saat(c, deger, x, y, boy, o) -> {x, y, w, h, dk}
   o: etiket (hapta yazı; varsayılan deger), onceki + akis (0..1: ibreler önceki saatten bu saate döner; ardışık an sahnelerinde
      zaman akar), t (saniye: saniye ibresi döner), renk (varsayılan vurgu), zemin, yaziRenk, maxGenislik, ilerleme.
 
-y.pro.zamanCizgisi(c, duraklar, etkin, o) -> {x, y, w, h, duraklar: [{x, y, i}, ...]}
+y.pro.zamanCizgisi(c, duraklar, etkin, o) -> {x, y, w, h, alt, saat: {x, y, w, h}, duraklar: [{x, y, i}, ...]}
   Günün ilerleyişi: 2..8 duraklı ray (duraklar kısa dizgi, ör. saatler; sayı verilirse SS:DD). etkin 0..n-1 son ulaşılan durak
   (kesirli: ray iki durak arasına dek dolar); öncesi dolu, etkin halkalı ve nabızlı, sonrası soluk. Etiketler tek boyda;
   sığmazsa yalnız etkin, ilk ve son durak yazılı.
-  o: yon (yatay: varsayılan, güvenli alanın üstünde ince bant | dikey: solda şerit, etiketler sağda), alan {x, y, w, h},
-     etiketler (false: yazısız), boyut, renk, t, ilerleme.
+  o.saat verilirse (an sahnesinin saati, ör. v.saat) saat hapını zaman çizgisinin hemen altındaki kendi yuvasına kütüphane çizer; ikisi
+  hiçbir zaman üst üste binmez, hap yazısının rengi okunur seçilir. Hapı ayrıca y.pro.saat ile çizme.
+  Dönüş: alt etiketler (ve hap) dahil çizimin alt sınırı (y; başlığı bunun altına koy), saat hapın kutusu (o.saat yoksa hap için boş yuva).
+  o: yon (yatay: varsayılan, güvenli alanın üstünde ince bant | dikey: solda şerit, etiketler sağda), alan {x, y, w, h} (yatayda verme:
+     varsayılan bant ortamın ust bandının üstüdür), etiketler (false: yazısız), boyut, renk, t, ilerleme,
+     saat (hap yazısı), onceki + akis (hap kadranı önceki saatten döner), saatBoy (hap yüksekliği; varsayılan 96 * u), saatEtiket.
 
 y.pro.ortam(c, tur, o) -> {x, y, w, h, zemin, ust: {x, y, w, h}, bos: {x, y, w, h}, yer: {x, y, boy}, ekranlar: [{x, y, w, h}], pencere}
   Tam kare mekân arka düzlemi; sahnenin İLK çizimi (zemini kendisi boyar). tur y.pro.ortamlar içinden: ${PRO_ORTAM.join(", ")}.
@@ -120,7 +127,8 @@ y.veri.pro (yalnız kp1): sahneler arası durum (ör. kim konuşuyor, skor, sohb
 
 Örnek: var v = y.veri.pro || {}, k = y.pro.karakter(c, "selin", 540, 1500, 700, {ifade: "gulen", t: t, konus: true});
        if (k && v.soz) y.pro.balon(c, v.soz, k.agizX, k.agizY, {ilerleme: y.aralik(t, 0.3, 0.8)});
-Örnek (an; zaman çizgisi ust bandında, saat hapı onun altında, üst üste binmez; başlık bos alanında):
+Örnek (an; zaman çizgisi ust bandında, saat hapı onun yuvasında, üst üste binmez; başlık bos alanında, zaman çizgisinin alt sınırının altında):
        var o = y.pro.ortam(c, "masa", {isik: v.isik, t: t}) || {}, b = o.bos || y.guvenli, u = y.w / 1080;
-       var z = v.duraklar ? y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t}) : null, sy = z ? z.y + z.h + 60 * u : (o.ust || b).y + 70 * u;
-       if (v.saat) y.pro.saat(c, v.saat, y.w / 2, sy, 96 * u, {tur: "hap", onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});`;
+       var z = v.duraklar ? y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t, saat: v.saat, onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)}) : null;
+       if (!z && v.saat) y.pro.saat(c, v.saat, y.w / 2, (o.ust || b).y + 70 * u, 96 * u, {tur: "hap", onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});
+       var by = z && z.alt + 40 * u > b.y ? z.alt + 40 * u : b.y;   // başlık (rol "baslik") ve alt satır by'den aşağıda, bos içinde`;

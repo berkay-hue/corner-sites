@@ -396,7 +396,7 @@ test("vpux41 rakam: an saatleri (06:45) ve an sayısı yapısal; saatli başlık
 
 // ---------------------------------------------------------------- sahne yazarı avps4 ----------------------------------------------------------------
 test("vpux41 sahne avps4 (vpux43: avps5): göreli ölçü, kod bütçesi satırı yalnız konuda (n=8 → 4608, n=24 → 1194), J–M yalnız konu, kadro ve yerleşim, an düzeni; açı veride değil ≤ 16 KB", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps5", "vpux43: anlatı primitifleri + öneri satırları");
+  assert.equal(PRO_SAHNE_SURUM, "avps6", "vpux43: anlatı primitifleri + öneri satırları; vpux45: hap zaman çizgisinin yuvasında, N kapanış, O kontrast");
   for (const k of ["Bütün ölçüler göreli: var u = y.w / 1080", "sabit piksel yazma", "Kullanıcı mesajında kod bütçesi varsa", "yoksa KURALLAR 8 (en çok 12 KB, hedef 10 KB)", "İKON ADLARI",
     "J–M yalnız y.veri.pro.bicim \"konu\" iken geçerlidir", "elle yol çizerek insan, ekran, masa yapma", "y.pro.karakter(c, k.kim, x, y, boy, {renk: k.renk",
     "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "y.veri.pro.yerlesim verildiyse uygula", "gorsel_ust", "gorsel_alt", "yakin_plan",
@@ -473,7 +473,7 @@ test("vpux41 sahne paritesi: PRO_SAHNE_EK'te anılan her y yardımcısı kp1 YAR
 
 // ---------------------------------------------------------------- eleştirmen avpe5 ----------------------------------------------------------------
 test("vpux41 eleştirmen avpe5 (vpux43: avpe6): içerik puanında istek alanı (yalnız ölçüm); avpe4 üç alanlı kayıt üç alanla döner; görsel anlatım maddesi yalnız konu", async () => {
-  assert.equal(PRO_ELESTIRI_SURUM, "avpe7", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar; vpux44: yeniden alanı");
+  assert.equal(PRO_ELESTIRI_SURUM, "avpe8", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar; vpux44: yeniden alanı; vpux45: yama yazamıyorsan yeniden");
   assert.deepEqual([...ICERIK_ALAN], ["kanca", "deger", "konu", "istek"]);
   assert.deepEqual(icerikTemizle({ kanca: 8, deger: 7, konu: 9, istek: 2 }), { kanca: 8, deger: 7, konu: 9, istek: 2 });
   // inceleme (doğruluk D5): avpe4 kaydı (istek yok) ölçümü kaybetmez; başka alan eksikse yine null

@@ -754,8 +754,11 @@ test("sürücü: kuralOlc — yedek kareler + red listesi, sınırlar ve kırpma
 
 test("vpux44 sürücü: kuralOlc sahne başı kp1 sayaçları (temasSayfasi olcum) — biçim, kırpma, ikon adı süzgeci; en kötü durumda bile ≤ 8 KB (sahne kayıtları sondan düşer)", () => {
   const o = S.kuralOlc({ kareler: [], red: [], olcum: [{ s: "cevap_2", kare: 2, ms: 3.4, ka: -5, iy: 1, ad: ["roket", "<x>", "çiçek", "kalkan"], at: 2, bos: 1, n: "calisma" }, null, 5] });
-  assert.deepEqual(o.sahne, [{ s: "cevap_2", kare: 2, ms: 3, ka: 0, iy: 1, ad: ["roket", "kalkan"], at: 2, bos: 1, n: "calisma" }]);
-  const kotu = Array.from({ length: 40 }, (_, i) => ({ s: "s".repeat(39) + i, kare: 1e12, ms: 1e12, ka: 1e12, iy: 1e12, ad: ["a".repeat(40), "b".repeat(40), "c".repeat(40), "d".repeat(40), "e".repeat(40)], at: 1e12, bos: 1, n: "n".repeat(60) }));
+  assert.deepEqual(o.sahne, [{ s: "cevap_2", kare: 2, ms: 3, ka: 0, iy: 1, ad: ["roket", "kalkan"], at: 2, bos: 1, n: "calisma", kd: 0, uc: 0, ck: 0 }]);
+  // vpux45: kp1?v=4 ölçüm ekleri (kd düşük kontrast, uc saat/zaman çizgisi çakışması, ck kapanışta CTA küçük) aynı sayaç süzgecinden
+  const v45 = S.kuralOlc({ kareler: [], red: [], olcum: [{ s: "kapak", kare: 3, kd: 2.6, uc: "1", ck: -1 }, { s: "kapanis", kare: 1, ck: 1, kd: Infinity }] });
+  assert.deepEqual(v45.sahne.map(x => [x.s, x.kd, x.uc, x.ck]), [["kapak", 3, 0, 0], ["kapanis", 0, 0, 1]]);
+  const kotu = Array.from({ length: 40 }, (_, i) => ({ s: "s".repeat(39) + i, kare: 1e12, ms: 1e12, ka: 1e12, iy: 1e12, ad: ["a".repeat(40), "b".repeat(40), "c".repeat(40), "d".repeat(40), "e".repeat(40)], at: 1e12, bos: 1, n: "n".repeat(60), kd: 1e12, uc: 1e12, ck: 1e12 }));
   const kareler = Array.from({ length: 30 }, (_, i) => ({ k: i, sahne: "ğ".repeat(60), durum: "yedek" }));
   const red = Array.from({ length: 30 }, (_, i) => ({ id: "ş".repeat(60), hata: "h".repeat(40) }));
   const b = S.kuralOlc({ kareler, red, olcum: kotu, boyut: 1 });
