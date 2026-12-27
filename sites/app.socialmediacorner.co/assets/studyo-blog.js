@@ -235,6 +235,14 @@ function kontrolYaz(){
    Alan → st (tek kaynak) → kâğıdın başı (yalnız başlık + özet yeniden yazılır; görseller yeniden çizilmez), önizleme + ölçer, HTML, köprü, kayıt.
    Alan değeri yalnız program değiştirince yazılır (alanYaz): yazarken imleç ve boşluk bozulmaz. */
 function tekSatir(x){return String(x==null?'':x).replace(/\s+/g,' ').trim()}
+/* byux14 inceleme 1+3: meta açıklama sunucunun draftDesc'iyle (generate.js) birebir aynı temizlenir: C0/C1 kontrol, satır/paragraf ayırıcı,
+   yön (LRM/RLM/ALM, gömme/geçersiz kılma/yalıtma) ve görünmez biçim (U+200B, U+2060–2064) karakterleri boşluk, tek satır.
+   ZWNJ/ZWJ (U+200C/D) kalır: Farsça yazım ve birleşik emoji. Üretimde, Geçmiş'te ve medya kaydında aynı süzgeç: ham ve temiz değer
+   "yerel düzenleme" sanılmaz. Kullanıcının yazdığı alan (alanDegis) süzülmez; imleç ve uzunluk bozulmaz */
+var META_GIZLI=/[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069]/g;
+/* metaSuz: yalnız süzgeç (üretim: model zaten ≤160 verir, kesme yok; uzunluk öğüdü aynen). metaSade: + 160 kod noktası (Geçmiş desc'i, medya kaydı) */
+function metaSuz(x){return tekSatir(String(x==null?'':x).replace(META_GIZLI,' '))}
+function metaSade(x){return Array.from(metaSuz(x)).slice(0,160).join('').trim()}
 function alanYaz(){var b=$('#bl-baslik-girdi'),m=$('#bl-meta-girdi');if(b&&b.value!==st.baslik)b.value=st.baslik;if(m&&m.value!==st.meta)m.value=st.meta;boyYaz(b);boyYaz(m);oneriYaz()}
 /* byux7 inceleme 3: iki alan da metin alanı, içeriğe göre uzar (field-sizing: başlık 1→3, meta 2→6 satır). Desteklemeyen tarayıcıda rows ile (stil yazılmaz) */
 var BOY_CSS=!!(window.CSS&&typeof CSS.supports==='function'&&CSS.supports('field-sizing','content'));
@@ -386,7 +394,7 @@ function htmlTam(){
 }
 function ciz(r,q){
   var x=r.drafts[0]||{};
-  st.baslik=tekSatir(x.title);st.meta=tekSatir(x.meta);st.md=String(x.text||'').trim();
+  st.baslik=tekSatir(x.title);st.meta=metaSuz(x.meta);st.md=String(x.text||'').trim();
   ilk={baslik:st.baslik,meta:st.meta};st.surum++;geriKapat();
   /* byux8: seçilen uzunluk (kelime kontrolü); bilinmiyorsa satır çıkmaz */
   st.uz=q&&typeof q.length==='string'&&UZUNLUK.hasOwnProperty(q.length)?q.length:null;
@@ -600,18 +608,18 @@ function sonVer(m){
   if(g.ist)gorselSur();
 }
 /* byux14 (B1): Geçmiş satırı → taslak. Gövde "başlık\n\nMarkdown" (kabuğun eski blog yoluyla aynı); meta açıklama satırın meta.desc'i
-   (sunucu ≤160 kod noktası, tek satır yazar; burada da tekSatir + 160 kesme). meta JSON dizesi ya da nesne gelebilir; bozuksa ya da desc yoksa ''.
+   (sunucu draftDesc ile süzülmüş yazar; burada da aynı süzgeç: metaSade). meta JSON dizesi ya da nesne gelebilir; bozuksa ya da desc yoksa ''.
    Başka platformun satırı null (kabuk "açılamadı" der). */
 function taslakCevir(x){
   if(!x||x.platform!=='blog'||typeof x.body!=='string')return null;
   var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}
-  var ds=m&&typeof m==='object'&&typeof m.desc==='string'?Array.from(tekSatir(m.desc)).slice(0,160).join(''):'';
+  var ds=m&&typeof m==='object'&&typeof m.desc==='string'?metaSade(m.desc):'';
   var b=x.body,i=b.indexOf('\n\n');
   return i>0?{title:b.slice(0,i).replace(/^#+\s*/,'').trim(),meta:ds,text:b.slice(i+2)}:{title:'',meta:ds,text:b}}
 /* byux7: kayıttaki düzenlenmiş başlık / meta (string ise; eski kayıtta alan yok) st'yi kurar, kâğıt ve önizleme yeniden çizilir */
 function basVer(b){
   /* byux7 inceleme 7: kesme kod noktasıyla (üretim sınırı karakter; emoji ortadan bölünmez) */
-  var t=typeof b.title==='string'?Array.from(tekSatir(b.title)).slice(0,300).join(''):null,mm=typeof b.meta==='string'?Array.from(tekSatir(b.meta)).slice(0,160).join(''):null;
+  var t=typeof b.title==='string'?Array.from(tekSatir(b.title)).slice(0,300).join(''):null,mm=typeof b.meta==='string'?metaSade(b.meta):null;
   if((t==null||t===st.baslik)&&(mm==null||mm===st.meta)){alanYaz();return}
   if(t!=null)st.baslik=t;if(mm!=null)st.meta=mm;
   makaleCiz();st.html=htmlTam();snipYaz();alanYaz();

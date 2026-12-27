@@ -624,11 +624,13 @@ const oneLine = v => String(v ?? "").replace(/\s+/g, " ").trim();
 const sceneLine = x => (oneLine(x.sub) ? `${oneLine(x.text)} — ${oneLine(x.sub)}` : oneLine(x.text));
 export const draftBody = d => Array.isArray(d.scenes) ? `${d.scenes.map(sceneLine).join("\n")}\n\n${d.caption}`
   : typeof d.meta === "string" ? `${d.title}\n\n${d.text}` : typeof d.say === "string" ? `${d.text}\n\n${d.say}` : d.text;
-// byux14: blog meta açıklaması → meta.desc. C0/C1 kontrol, satır/paragraf ayırıcı ve yön biçimlendirme (LRM/RLM, gömme/geçersiz kılma/yalıtma)
-// karakterleri boşluğa döner, boşluklar teke iner; en çok 160 kod noktası (llm.js SPECS.blog sınırıyla aynı). Boş kalırsa alan yazılmaz.
+// byux14: blog meta açıklaması → meta.desc. C0/C1 kontrol, satır/paragraf ayırıcı, yön biçimlendirme (LRM/RLM/ALM, gömme/geçersiz kılma/yalıtma)
+// ve görünmez biçim (U+200B, U+2060–2064; inceleme 3) karakterleri boşluğa döner (ZWNJ/ZWJ kalır: Farsça yazım,
+// birleşik emoji; U+FEFF \s ile gider), boşluklar teke iner; en çok 160 kod noktası (llm.js SPECS.blog sınırıyla aynı). Boş kalırsa alan yazılmaz.
 const DESC_MAX = 160;
 export const draftDesc = x => typeof x !== "string" ? ""
-  : Array.from(x.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()).slice(0, DESC_MAX).join("").trim();
+  : Array.from(x.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()).slice(0, DESC_MAX).join("").trim();
+// İstemci studyo-blog.js metaSade aynı karakter sınıfını kullanır (byux14 inceleme 1): ikisi birlikte değişir.
 // Girişli kullanıcı: yukarıdaki üç koşul + sessionUser. { user, site, P } (P = planLimits: 0018 yoksa null) ya da null.
 // İstek başına bir kez sorulur (c.acct); oturum sorgusu hatası yutulur → anonim.
 async function account(c) {

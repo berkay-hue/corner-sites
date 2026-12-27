@@ -5,7 +5,8 @@
 // b) studyo-blog.js (vm + byux7 sahte DOM): cfg.taslakCevir Geçmiş satırını taslağa çevirir; meta = meta.desc (dize ya da nesne meta), yoksa ''.
 //    Geçmiş'ten / bekleyen yoklamasından açılan yazıda ölçer, önizleme, kâğıt özeti, alan ve köprü desc'i taşır; byux7 düzenlemesi (medya blog.meta,
 //    boş bırakılmış dahil) her zaman önceliklidir ve "Önerilen açıklamaya dön" desc'e döndürür. desc'siz eski satırda byux1 nötr ölçeri kalır.
-// c) kabuk taslakAc cfg.taslakCevir'i kullanır (kabuk değişmedi); ?v studyo-blog.js f26 (TR + EN), eski f25 hiçbir HTML'de yok.
+//    İnceleme 1: istemci meta'yı sunucunun draftDesc'iyle aynı sınıfla süzer (metaSuz/metaSade); yön/görünmez karakterli düzenlenmemiş taslak "düzenleme" sayılmaz.
+// c) kabuk taslakAc cfg.taslakCevir'i kullanır (kabuk değişmedi); ?v studyo-blog.js f27 (TR + EN; inceleme sonrası son artış), eski f26 ve öncesi hiçbir HTML'de yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -137,6 +138,10 @@ test("a4) draftDesc: ≤160 kod noktası (emoji bölünmez), tek satır, kontrol
   assert.equal(draftDesc("a\u0000b\u001fc\u007fd\u009fe\u2028f\u2029g"), "a b c d e f g");
   assert.equal(draftDesc("x\u200ey\u200fz\u202aq\u202ew\u2066v\u2069"), "x y z q w v");
   assert.equal(draftDesc("Emoji 👍🏽 ve birleşik 👩‍💻 kalır"), "Emoji 👍🏽 ve birleşik 👩‍💻 kalır", "ZWJ (U+200D) yön karakteri değil, kalır");
+  /* inceleme 3: görünmez biçim karakterleri (ZWSP, ALM, U+2060–2064) de boşluk; ZWNJ (Farsça yazım) ve BOM (\s) */
+  assert.equal(draftDesc("g\u200bh\u061ci\u2060j\u2061k\u2064l"), "g h i j k l");
+  assert.equal(draftDesc("می\u200cخواهم"), "می\u200cخواهم", "ZWNJ kalır");
+  assert.equal(draftDesc("\ufeffa"), "a");
   const uzun = "😀".repeat(200);
   assert.equal(draftDesc(uzun), "😀".repeat(160), "160 kod noktası, son emoji bütün");
   assert.equal(draftDesc("a".repeat(159) + " b"), "a".repeat(159), "kesimden sonra sondaki boşluk atılır");
@@ -330,18 +335,40 @@ test("b6) bekleyen yolu: yoklama S.taslakAc(id, zorla) çağırır; kabuk cfg.ta
   assert.equal(b.S.blogKopru.meta(), DESC); assert.equal(b.$("#bl-olc-meta").getAttribute("data-d"), "ok");
 });
 
+test("b7) inceleme 1: modelin meta'sında yön / görünmez karakter varken düzenlenmemiş taslak 'yerel düzenleme' sayılmaz (yeni ve eski medya kaydı, TR + EN)", () => {
+  const ham = "\u200e" + DESC.replace("müşteri", "müşteri\u200b") + "\u2066";
+  for (const en of [false, true]) {
+    /* üretim anında: alan, önizleme ve medya kaydı süzülmüş değeri taşır (sunucunun desc'iyle aynı) */
+    const u = kurB({ en }); u.basla(); u.cfg().goster(TASLAK({ meta: ham }), { topic: "x" });
+    assert.equal(u.S.blogKopru.meta(), draftDesc(ham)); assert.equal(u.$("#bl-meta-girdi").value, draftDesc(ham));
+    assert.equal(u.k.medya.at(-1)[1].blog.meta, draftDesc(ham), "medya kaydı süzülmüş meta");
+    /* Geçmiş'ten açılış: sunucu desc = draftDesc(ham); medya kaydı yeni (süzülmüş) ya da eski istemcinin ham değeri — ikisinde de dönüş gizli */
+    for (const med of [u.k.medya.at(-1)[1], MED({ meta: ham })]) {
+      const b = kurB({ en }); b.basla(); ac(b, SATIR(META({ desc: draftDesc(ham) })), med);
+      assert.equal(b.S.blogKopru.meta(), draftDesc(ham)); assert.equal(b.$("#bl-meta-girdi").value, draftDesc(ham));
+      assert.equal(b.$("#bl-meta-oneri").hidden, true, "düzenlenmemiş taslakta 'Önerilen açıklamaya dön' gizli");
+      assert.equal(b.$("#bl-olc-meta .bl-olc-sayi").textContent, Array.from(draftDesc(ham)).length + " / 160");
+    }
+  }
+  /* istemci süzgeci sunucununkiyle aynı karakter sınıfı (ikisi birlikte değişir) */
+  const sinif = (t, re) => (re.exec(t) || [])[1];
+  const sv = sinif(readFileSync(new URL("./generate.js", import.meta.url), "utf8"), /draftDesc = x => [^\n]*\n\s*: Array\.from\(x\.replace\(\/(\[[^\]]+\])\/g/);
+  const cv = sinif(B, /var META_GIZLI=\/(\[[^\]]+\])\/g;/);
+  assert.ok(sv && cv, "iki sınıf bulundu"); assert.equal(cv, sv);
+});
+
 /* ---------- c) kabuk + ?v ---------- */
 test("c1) kabuk taslakAc önce cfg.taslakCevir'i kullanır (kabuk değişmedi); studyo-blog.js onu cfg'ye verir", () => {
   assert.ok(K.includes("var dr=null;if(typeof cfg.taslakCevir==='function'){try{dr=cfg.taslakCevir(x)}catch(e){dr=null}}"));
   assert.ok(B.includes("sonAl:sonAl,sonVer:sonVer,temizle:temizle,taslakCevir:taslakCevir,"));
 });
 
-test("c2) ?v: studyo-blog.js f26 Blog TR + EN'de; eski f25 ve öncesi hiçbir HTML'de yok", () => {
+test("c2) ?v: studyo-blog.js f27 Blog TR + EN'de; eski f26 ve öncesi hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-5])"/, p); n += (h.match(/\/assets\/studyo-blog\.js\?v=f26"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-6])"/, p); n += (h.match(/\/assets\/studyo-blog\.js\?v=f27"/g) || []).length; }
   assert.equal(n, 2);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f26" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f27" defer></script>'), p);
 });
