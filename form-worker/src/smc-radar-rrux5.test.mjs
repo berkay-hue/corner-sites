@@ -99,6 +99,8 @@ function kit(bolge, c) {
 }
 
 const UST = ['function L(', 'function str(', 'function sayi(', 'function kes(', 'function dz(', 'function idK(', 'function el(', 'function ekle(', 'function ikon('];
+/* rrux5 inceleme 2: iskelet elle eklenecek kanalı tarama başında bilir (elleKanallar ve yardımcıları gerçek) */
+const SOSYAL = ['function guvenli(', 'function igAdres(', 'function liAdres(', 'function liEtkin(', 'function liOtoOk(', 'function elleKanallar('];
 const M_SATIR = () => 'var M={' + kes(JS, 'var M={').slice('var M={'.length);
 const F = (...adlar) => adlar.map((a) => kes(JS, '  function ' + a + '(')).join('\n');
 const TAK = (id, rakipler = [], o = {}) => ({ id, firma: 'Firma ' + id, sira: id, kapsam_disi: false, yeni7: 0, rakipler, ...o });
@@ -115,10 +117,10 @@ function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit
   const d = { createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), createTextNode: metin, body, get activeElement() { return belge.aktif || body; } };
   const MOS = [];
   const c = {
-    EN: en, d, govde, body, not, ekleB, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout,
+    EN: en, d, govde, body, not, ekleB, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout, URL, IG_KOK: 'https://www.instagram.com/',
     SVG: 'svg', IKON: { arti: ['M'], sil: ['M'] }, ORNEK: false, H: null,
     durum: { limits: { max: 5, used: takipler.length, plan: 'pro' }, takipler, oto: { li: false } },
-    bekleyen: null, silinen: {}, silSor: null, silT: null, sonuclar: {}, acikMap: {}, taraniyor: {},
+    bekleyen: null, silinen: {}, silSor: null, silSorEsc: null, silT: null, sonuclar: {}, acikMap: {}, taraniyor: {},
     istekler: [], bildirim: [], genel: [], odaklar: [], toastlar: [], cizSay: 0, yukleSay: 0,
     esc: (x) => String(x),
     $: (s, k) => hepsi(k || body, s)[0] || null, $$: (s, k) => hepsi(k || body, s),
@@ -136,19 +138,20 @@ function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit
   if (!kitYok) c.window.ck = kit(bolge, c);
   c.MOS = MOS;
   vm.createContext(c);
-  vm.runInContext([...UST.map((b) => kes(JS, b)), M_SATIR(), kes(JS, 'function limAl('),
+  vm.runInContext([...UST.map((b) => kes(JS, b)), M_SATIR(), kes(JS, 'function limAl('), ...SOSYAL.map((b) => kes(JS, b)),
     'function baslikId(t){return \'rr-t-\'+idK(t.id)+\'-b\'}', 'function rBaslikId(r){return \'rr-r-\'+idK(r.id)+\'-b\'}',
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
     /* sade çizim: takip başlığı + Sil; rakip bloğu + gönderi Sil düğmeleri */
     `function ciz(){cizSay++;govde.textContent='';durum.takipler.forEach(function(t){var s=el('section','rr-takip',null,{'data-takip':str(t.id)}),bas=el('div','rr-takip__bas');
       bas.appendChild(el('h2',null,t.firma,{id:baslikId(t),tabindex:'-1'}));bas.appendChild(el('button',null,'Sil',{'data-rr':'takip-sil','data-id':str(t.id)}));s.appendChild(bas);
-      var so=sonuclar[str(t.id)];if(so&&so.v)s.appendChild(so.el);
+      var so=sonuclar[str(t.id)];if(so&&so.v){if(so.el.getAttribute('role')==='alert')so.el.setAttribute('role','status');s.appendChild(so.el)}
       t.rakipler.forEach(function(r){var w=el('div','rr-rakip',null,{'data-rakip':str(r.id)});w.appendChild(el('h3',null,r.ad,{id:rBaslikId(r),tabindex:'-1'}));
         r.kayitlar.forEach(function(k){w.appendChild(el('button',null,'Sil',{'data-rr':'kayit-sil','data-id':str(r.id),'data-kid':str(k.id)}))});s.appendChild(w)});
       govde.appendChild(s)})}`,
     'function kartBul(id){return $(\'.rr-takip[data-takip="\'+esc(id)+\'"]\',govde)}',
     F('takipBul', 'rakipBul', 'kayitBul', 'silAnahtar', 'geriKoy', 'silSecici', 'toastVer', 'sayfaHatasi', 'hataCoz', 'erkenMetin', 'hataGoster', 'ilkOge', 'silToast', 'silToastBitir',
-      'geriAl', 'silAc', 'silGonder', 'onceSil', 'ozetYaz', 'kodlu', 'rakipTakip', 'sonucKutu', 'sonucBekle', 'sonucYaz', 'sonucGoster', 'sonucSil', 'sonucCiz', 'rakipGit')].join('\n'), c);
+      'geriAl', 'silAc', 'silGonder', 'onceSil', 'ozetYaz', 'kodlu', 'rakipTakip', 'sonucKutu', 'sonucBekle', 'sonucYaz', 'sonucGoster', 'sonucSil', 'sonucCiz', 'rakipGit',
+      'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat')].join('\n'), c);
   c.ciz();
   c.dugme = (s) => hepsi(govde, s)[0];
   c.aktif = () => belge.aktif;
@@ -315,7 +318,7 @@ test('rrux5 kart içi sonuç: kart yeniden çizilince korunur (aynı öğe), son
   c.sonucSil(t); assert.equal(c.sonuclar['1'], undefined); assert.equal(x.parentNode, null);
   c.ciz(); assert.equal(hepsi(c.govde, '.rr-sonuc').length, 0);
   /* sayfa yenilenince harita boş başlar */
-  assert.match(JS, /,sonuclar=\{\},silT=null,kayitTetik=null;/);
+  assert.match(JS, /,sonuclar=\{\},silT=null,kayitTetik=null,formEsc=null,silSorEsc=null;/);
 });
 
 test('rrux5 kart içi sonuç: okunamayan kaynak → --uyari + ilgili rakibe giden bağlantı; ikinci satır + Gönderi ekle; hata → --hata, role alert, kod ayrı satırda', async () => {
@@ -368,7 +371,8 @@ test('rrux5 tara: sonuç kart içinde (sonucYaz), başta iskelet (sonucBekle); h
   /* rrux4 #6: "Yeni: n" (7 gün) rozetiyle çelişmesin */
   assert.ok(kes(JS, '  function sonucMetin(').includes("'Tarama bitti: '+ok+' rakip tarandı. Bu taramada yeni içerik yok.'"));
   /* takipCiz bölgeyi eylem şeridinin altına taşır */
-  assert.ok(kes(JS, '  function takipCiz(').includes('ekle(bas,sol,ey);s.appendChild(bas);\n    var so=sonuclar[id];if(so&&so.v)s.appendChild(so.el);'));
+  assert.ok(kes(JS, '  function takipCiz(').includes("ekle(bas,sol,ey);s.appendChild(bas);"));
+  assert.ok(kes(JS, '  function takipCiz(').includes("var so=sonuclar[id];if(so&&so.v){if(so.el.getAttribute('role')==='alert')so.el.setAttribute('role','status');s.appendChild(so.el)}"));
 });
 
 test('rrux5 sonucGoster: sonuç görünmüyorsa en yakın kenara kaydırılır; yalnız odak bu kartta / body’de iken (arama kutusundaki kullanıcı yerinde kalır)', async () => {
@@ -388,6 +392,91 @@ test('rrux5 sonucGoster: sonuç görünmüyorsa en yakın kenara kaydırılır; 
   } finally { delete El.prototype.scrollIntoView; }
 });
 
+/* ---------- inceleme düzeltmeleri ---------- */
+test('rrux5 inceleme 1: satır içi silme onayı Esc zincirine kaydolur (yalnız odak içindeyken açık); kapanış yeniden çizmez, tetik yerinde kalır, odak ona', () => {
+  const c = ortam({ takipler: [TAK(1, [RAK(11, 1, [KAY(31, 11)])]), TAK(2)] });
+  const kayit = [];
+  c.window.ckOdak = { aciklik(tetik, panel, o) { const k = { tetik, panel, o, sil: 0 }; kayit.push(k); return () => { k.sil++; }; } };
+  c.silSorAc('1');
+  assert.equal(c.silSor, '1'); assert.equal(kayit.length, 1);
+  const k = kayit[0], tb = c.dugme('[data-rr="takip-sil"][data-id="1"]');
+  assert.equal(k.tetik, tb, 'tetik: kartın Sil düğmesi'); assert.equal(k.panel, '.rr-sil-sor');
+  /* sahte onay grubu (sade çizim çizmez) */
+  const sq = new El('div'); sq.setAttribute('class', 'rr-sil-sor'); const vz = new El('button'); sq.appendChild(vz); tb.parentNode.parentNode.appendChild(sq);
+  vz.focus(); assert.equal(k.o.acikMi(), true, 'odak onaydayken açık');
+  c.dugme('[data-rr="takip-sil"][data-id="2"]').focus(); assert.equal(k.o.acikMi(), false, 'başka yerdeki Esc onayı kapatmaz (eski davranış)');
+  vz.focus();
+  const cs = c.cizSay;
+  k.o.kapat();
+  assert.equal(c.silSor, null); assert.equal(k.sil, 1, 'kayıt silinir');
+  assert.equal(c.cizSay, cs, 'kapanış yeniden çizmez: zincirin kapatmadan önce bulduğu tetik bağlı kalır');
+  assert.equal(sq.parentNode, null, 'onay kalktı'); assert.ok(tb.isConnected); assert.equal(c.aktif(), tb, 'odak Sil düğmesine');
+  /* takip silinince (Evet, sil) kayıt da silinir */
+  c.silSorAc('1'); assert.equal(kayit.length, 2);
+  c.silAc('takip', '1', null, c.dugme('[data-rr="takip-sil"][data-id="1"]'));
+  assert.equal(kayit[1].sil, 1); assert.equal(c.silSor, null);
+});
+
+test('rrux5 inceleme 1: Benzerini oluştur menüsü ve takip formu Esc zincirine kaydolur; kök Esc kapattığını kite iletmez (kalıcı toast açık kalır), arama kutusu yalnız yazıyı siler', () => {
+  const BA = kes(JS, '  function benzerAc('), BK = kes(JS, '  function benzerKapat('), FA = kes(JS, '  function formAc('), FK = kes(JS, '  function formKapat(');
+  assert.ok(BA.includes("acik.esc=escKaydol(b,m,function(){benzerKapat(true)},function(){return !!acik&&acik.m===m});"));
+  assert.ok(BK.includes('if(o.esc)o.esc();'), 'menü kapanınca kayıt silinir');
+  assert.ok(FA.includes("formEsc=escKaydol(formTetik,formK,function(){formKapat(true)},function(){return !formK.hidden&&durum.takipler.length>0&&formK.contains(d.activeElement)});"),
+    'form: yalnız odak içindeyken; boş durumda (tetik kapanışta yeniden çizilir) kök dinleyicisine kalır');
+  assert.ok(FK.includes('if(formEsc){formEsc();formEsc=null}'));
+  /* tetiklerin id'si: zincir yeniden çizilen tetiği id ile bulur */
+  const TC = kes(JS, '  function takipCiz(');
+  assert.ok(TC.includes("dzB.id='rr-t-'+idK(id)+'-duzenle';tsB.id='rr-t-'+idK(id)+'-sil';"));
+  assert.ok(JS.includes("{type:'button',id:'rr-ekle','data-rr':'ekle',") && JS.includes("{type:'button',id:'rr-ekle-bos','data-rr':'ekle',"));
+  /* kök dinleyicisi defaultPrevented'a bakmaz (zincirin 4. adımı yalnız preventDefault eder); kapattıysa stopPropagation */
+  const KD = JS.slice(JS.indexOf("kok.addEventListener('keydown'"), JS.indexOf("d.addEventListener('click'"));
+  assert.ok(!/defaultPrevented/.test(KD));
+  assert.ok(KD.includes("if(e.target===araI){if(araI.value){araI.value='';sorgu='';araUygula(true)}else kapandi=false}"));
+  assert.ok(KD.includes('if(kapandi){e.preventDefault();e.stopPropagation()}'));
+});
+
+test('rrux5 inceleme 2: elle eklenecek kanal varsa (Instagram ya da otomatik okunmayan LinkedIn) iskelet ikinci satırı ve Gönderi ekle yerini de ayırır', () => {
+  const durumlar = [
+    [RAK(11, 1, [], { ig: '@ornek' }), true],
+    [RAK(12, 1, [], { li: 'https://www.linkedin.com/company/x/', durum: { li_oto: false } }), true],
+    [RAK(13, 1, [], { li: 'https://www.linkedin.com/company/x/', durum: { li_oto: true, li_hata: 'authwall' } }), true],
+    [RAK(14, 1, [], { li: 'https://www.linkedin.com/company/x/', durum: { li_oto: true, li_hata: '' } }), false],
+    [RAK(15, 1), false],
+  ];
+  for (const [r, elle] of durumlar) {
+    const c = ortam({ takipler: [TAK(1, [r])] });
+    c.sonucBekle(c.durum.takipler[0]);
+    const x = c.sonuclar['1'].el;
+    assert.equal(hepsi(x, '.ck-iskelet.rr-sonuc__isk').length, elle ? 3 : 2, r.id);
+    assert.equal(hepsi(x, '.rr-sonuc__isk--m2').length, elle ? 1 : 0, r.id);
+    const ey = hepsi(x, '.ck-uyari__eylem')[0];
+    assert.equal(!!ey, elle, r.id);
+    if (ey) { const b = hepsi(ey, '.ck-iskelet.rr-sonuc__isk-btn')[0]; assert.ok(b); assert.equal(b.getAttribute('aria-hidden'), 'true'); }
+  }
+});
+
+test('rrux5 inceleme 3: hata sonucu bir kez duyurulur (role alert); kart yeniden çizilince aynı öğe status olur (yeniden okunmaz)', async () => {
+  const c = ortam({ takipler: [TAK(1), TAK(2)] });
+  const t = c.durum.takipler[0];
+  c.sonucBekle(t); c.sonucYaz(t, { tur: 'hata', m: 'Bir sorun oldu. Biraz sonra yeniden dene.', kod: 'server' }); await bekle(70);
+  const x = c.sonuclar['1'].el;
+  assert.equal(x.getAttribute('role'), 'alert');
+  c.ciz();
+  assert.equal(hepsi(c.dugme('.rr-takip[data-takip="1"]'), '.rr-sonuc')[0], x);
+  assert.equal(x.getAttribute('role'), 'status'); assert.match(x.className, /ck-uyari--hata/, 'görünüm aynı');
+  c.sonucBekle(t); c.sonucYaz(t, { tur: 'hata', m: 'Yine.', kod: 'server' }); await bekle(70);
+  assert.equal(x.getAttribute('role'), 'alert', 'yeni hata yine duyurulur');
+});
+
+test('rrux5 inceleme 6: "k rakibin kaynağı okunamadı." bağlantısındaki rakip artık yoksa liste yenilenir ve "artık yok" hata toast’u çıkar', async () => {
+  const c = ortam({ takipler: [TAK(1, [RAK(11, 1)])] });
+  c.rakipGit(99);
+  assert.equal(c.yukleSay, 1);
+  await bekle(5);
+  const t = c.toastlar.at(-1);
+  assert.equal(t.o.metin, 'Bu kayıt artık yok; liste yenilendi.'); assert.equal(t.o.tur, 'hata');
+});
+
 /* ---------- CSS + kapsam + ?v ---------- */
 test('rrux5 CSS: kart içi sonuç kit ck-uyari üstüne yalnız aralık; iskelet; dar ekranda düğme alta; dokunmatikte ≥ 44 px; renk sabiti yok', () => {
   const kurallar = CSS.split('}').filter((k) => /rr-sonuc/.test(k));
@@ -398,6 +487,11 @@ test('rrux5 CSS: kart içi sonuç kit ck-uyari üstüne yalnız aralık; iskelet
   assert.match(CSS, /\.rr-sonuc\{flex-wrap:wrap\}\s*\.rr-sonuc>\.ck-uyari__eylem\{flex-basis:100%\}/);
   assert.match(CSS, /@media \(pointer:coarse\),\(max-width:560px\)\{\s*\.rr-sonuc__git\{display:inline-block;padding-block:var\(--ck-s12\);margin-block:calc\(0px - var\(--ck-s12\)\)\}/);
   assert.match(CSS, /\.rr-sonuc \.btn/, 'kaba işaretçide düğme min-height listesinde');
+  /* inceleme 2, 5, 7 */
+  assert.match(CSS, /\.ck-uyari\.rr-sonuc--bekle\{border-color:var\(--line\);background:var\(--yuzey-2\)\}/, 'bekleme zemini nötr');
+  assert.match(CSS, /\.rr-sonuc__isk--m2\{width:80%;margin-top:calc\(var\(--ck-s4\) \+ var\(--ck-s2\)\)\}/);
+  assert.match(CSS, /\.rr-sonuc__isk-btn\{width:8\.5rem;height:var\(--kontrol-k\)\}/);
+  assert.match(CSS, /\.rr-sonuc__git:has\(~\.rr-sonuc__git\)\{padding-bottom:0;margin-bottom:0\}\s*\.rr-sonuc__git~\.rr-sonuc__git\{padding-top:0;margin-top:0\}\s*\.rr-sonuc__isk-btn\{height:var\(--dokunma\)\}/);
 });
 
 test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / satır içi stil yok; J ≤ 900; kit / smc-hesap değişmedi', () => {

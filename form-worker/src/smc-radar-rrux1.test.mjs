@@ -118,6 +118,8 @@ function ortam({ takipler = [], limits = { max: 5, used: takipler.length, plan: 
     $: (s, k) => (k && typeof k.q === 'function' ? k.q(s) : s === '#not' ? nt : null), $$: () => [], odak: () => null, sec: () => '', esc: (x) => x, rBaslikId: () => 'x',
     ustGuncelle: () => {}, cizKoru: () => { c.cizSay++; },
     /* rrux5: Silindi + Geri al kitin toast'unda (silToast smc-radar-rrux5'te ayrıca sınanır); öteki sonuçlar toastVer ile */
+    /* rrux5 inceleme 1: satır içi onayın Esc kaydı (smc-radar-rrux5'te sınanır) */
+    silSorKayit: (id) => { c.silSor = id; },
     silToast: () => { c.geriAlSay++; }, toastVer: (m, t) => { c.bildirim.push([m, t || '']); return null; },
     yukle: () => { c.yukleSay++; c.log.push({ u: 'YUKLE' }); return new Promise((r) => setTimeout(() => { c.log.push({ u: 'YUKLE-bitti' }); r(true); }, 5)); },
   };

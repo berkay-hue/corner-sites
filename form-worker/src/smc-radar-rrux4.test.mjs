@@ -84,7 +84,7 @@ function ortam({ takipler, en = false } = {}) {
   const c = {
     EN: en, d, govde, body, arama, not, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String,
     durum: { limits: { max: 5, used: 1, plan: 'pro' }, takipler: takipler.map((t) => t), oto: { li: false } },
-    taraniyor: {}, acikMap: {}, silSor: null, bekleyen: null, acik: null, ORNEK: false, H: null, DIL: en ? 'en' : 'tr', YER: 'tr-TR',
+    window: {}, silSorEsc: null, taraniyor: {}, acikMap: {}, silSor: null, bekleyen: null, acik: null, ORNEK: false, H: null, DIL: en ? 'en' : 'tr', YER: 'tr-TR',
     istekler: [], bildirim: [], duyuru: [], genel: [], yukleSay: 0, getSay: 0, cizSay: 0, odaklar: [], benzerKapandi: 0,
     yukleYanit: true, yukleOnce: null, getYanit: () => ({ _s: 200, ok: true }),
     /* rrux5: Şimdi tara sonucu kart içi bölgede (sonucYaz; smc-radar-rrux5'te ayrıca sınanır): burada tek satıra indirilip bildirim listesine yazılır */
@@ -115,7 +115,7 @@ function ortam({ takipler, en = false } = {}) {
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
     'function ciz(){cizSay++;govde.textContent=\'\';var l=el(\'div\',\'rr-liste\');durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
     F('cagri', 'takipBul', 'otoR', 'cip', 'durumCip', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz', 'taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin',
-      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'sayfaHatasi', 'hataGoster', 'kodlu')].join('\n'), c);
+      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'sayfaHatasi', 'hataGoster', 'kodlu')].join('\n'), c);
   c.ciz();
   c.dugme = (id) => hepsi(govde, `[data-rr="tara"][data-id="${id}"]`)[0];
   c.rozet = (id) => { const k = hepsi(govde, `.rr-takip[data-takip="${id}"]`)[0]; const r = k && hepsi(k, '.rr-cipler')[0]; return r && r.children[0] ? r.children[0].textContent : null; };

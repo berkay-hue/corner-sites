@@ -51,12 +51,16 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-takip__eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .rr-not{overflow-wrap:anywhere}
 /* rrux5: Şimdi tara sonucu kartın içinde, eylem şeridinin altında (kit ck-uyari). Tarama sürerken iskelet yeri ayırır: ≤560 px iki satır,
-   üstünde bir satır (sonuç cümlesinin olağan boyu; biten tarama içeriği itmez). Gönderi ekle metnin yanında, dar ekranda altında */
+   üstünde bir satır (sonuç cümlesinin olağan boyu; biten tarama içeriği itmez). Elle eklenecek kanal varsa ikinci satır + Gönderi ekle yeri
+   de ayrılır (--m2, -btn). Bekleme zemini nötr (sonuçta renk bir kez gelir). Gönderi ekle metnin yanında, dar ekranda altında */
 .rr-sonuc{min-width:0}
 .rr-sonuc .ck-uyari__metin{font:var(--t-14);overflow-wrap:anywhere}
+.ck-uyari.rr-sonuc--bekle{border-color:var(--line);background:var(--yuzey-2)}
 .rr-sonuc--bekle .ck-uyari__govde{gap:0}
 .rr-sonuc__isk{width:100%;height:var(--ck-s12);margin-block:var(--ck-s4)}
 .rr-sonuc__isk--2{width:60%}
+.rr-sonuc__isk--m2{width:80%;margin-top:calc(var(--ck-s4) + var(--ck-s2))}
+.rr-sonuc__isk-btn{width:8.5rem;height:var(--kontrol-k)}
 .rr-sonuc__git{color:var(--ink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .rr-sonuc .ck-durum__kod{overflow-wrap:anywhere}
 .rr-sonuc>.ck-uyari__eylem{flex:none;margin-top:0}
@@ -148,6 +152,11 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 /* rrux5: cümle içindeki "rakibe git" bağlantısı dokunmatikte ≥ 44 px hedef (20 px satır + 2 × 12 px); satır aralığı değişmez (eksi dış boşluk) */
 @media (pointer:coarse),(max-width:560px){
   .rr-sonuc__git{display:inline-block;padding-block:var(--ck-s12);margin-block:calc(0px - var(--ck-s12))}
+  /* iki bağlantı art arda satırlara düşerse hedefler üst üste binmesin (inceleme 7): ilki yalnız yukarı, ikincisi yalnız aşağı büyür
+     (32 px, satır aralığı değişmez; tek bağlantıda 44 px) */
+  .rr-sonuc__git:has(~.rr-sonuc__git){padding-bottom:0;margin-bottom:0}
+  .rr-sonuc__git~.rr-sonuc__git{padding-top:0;margin-top:0}
+  .rr-sonuc__isk-btn{height:var(--dokunma)}
 }
 @media (forced-colors:active){
   .rr-begen[aria-pressed="true"]{border:2px solid CanvasText}
