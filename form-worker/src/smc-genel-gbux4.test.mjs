@@ -65,9 +65,12 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.ok(z.includes(`<div class="gb-diger"><span class="gb-diger-ad">${S.diger}</span>` + S.ek.map(([y, a]) => `<a class="bag" href="${y}">${a}</a>`).join("") + "</div>"));
     assert.deepEqual(S.ek, R.diger.map((r) => [r[0], r[1]]), "Diğer araçlar raydakiyle aynı");
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
-    assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
+    /* gbux12: başlık satırında yalnız "Tüm araçlar" (btn-metin, amber değil) — ızgaranın kendisinde düğme yok */
+    const zb = z.match(/<div class="gb-olustur-bas">[\s\S]*?<\/div>\n/)[0];
+    assert.deepEqual(zb.match(/class="btn[^"]*"/g), ['class="btn btn-metin btn-kucuk gb-tum"']);
+    assert.doesNotMatch(z.replace(zb, ""), /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f59">'));
     assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f80" defer></script>'));
   });
 }
