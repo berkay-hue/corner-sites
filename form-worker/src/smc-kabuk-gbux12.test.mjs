@@ -12,7 +12,7 @@
 // 4) CSS: studyo.css .st-ara (≤560 ve 561–860'ta orta alan dar ise yalnız ikon, --kb-kontrol kare, sağa yaslı; orta alan ikondan dar
 //    olmaz, ≤560 tam ikon genişliği (hap 320/414'te en çok iki satır); editörde proje açıkken <600 gizli; kbd ince işaretçide, Kütüphane
 //    kbd'si JS yazana dek gizli; dokunmatik :hover zemini kitin zemini), smc-hesap.css .gb-olustur-bas.
-// 5) ?v: ust-hesap.js f33 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (12); eski sürüm yok.
+// 5) ?v: ust-hesap.js f34 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (12); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -195,8 +195,8 @@ test("ust-hesap.js gbux12 bölümü: satır içi stil ve HTML dizesi yok", () =>
 });
 
 /* ---------- 5) ?v ---------- */
-test("?v: ust-hesap.js f33 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (12); eski sürüm yok", () => {
-  const V = { "ust-hesap.js": "f33", "studyo.css": "f42", "smc-hesap.css": "f59" }, say = {};
+test("?v: ust-hesap.js f34 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (12); eski sürüm yok", () => {
+  const V = { "ust-hesap.js": "f34", "studyo.css": "f42", "smc-hesap.css": "f59" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

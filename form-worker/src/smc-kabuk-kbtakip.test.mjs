@@ -6,7 +6,7 @@
 // 2) aivideo.js ptYerel: "Videoya çevir" (?kaynak=d:<id>) Blog'da bu tarayıcıda düzenlenmiş gövdeyi (kabuk son kaydı studyo-son-blog) brife
 //    govde olarak yollar; başka taslak/dil, eski kayıt, düzenlenmemiş ya da bozuk kayıtta '' (Geçmiş'teki ilk hâl). Eski sunucu 413'te govde'siz
 //    yeniden istenir. Sunucu tarafı aivideo-posttan.test.mjs "kbtakip" testlerinde.
-// 3) ?v: palet.js f24 → ust-hesap.js f33 (43 sayfa); aivideo.js f87 (TR + EN).
+// 3) ?v: palet.js f25 → ust-hesap.js f34 (43 sayfa); aivideo.js f88 (TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -266,20 +266,20 @@ test("byux13 sınırı korunur: Blog'daki dürüst not ve İlk hâline dön metn
 });
 
 /* ---------- 3) ?v ---------- */
-test("?v: palet.js f24 → ust-hesap.js f33 (43 sayfa, TR + EN); aivideo.js f87 (ai-video TR + EN); eski sürüm yok", () => {
-  assert.ok(UH.includes("Y('palet.js','f24'):import('/assets/palet.js?v=f24')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f24';"));
-  assert.ok(!/palet\.js','f23'|palet\.js\?v=f23\b|\['palet\.js'\]='f23'/.test(UH + PL));
+test("?v: palet.js f25 → ust-hesap.js f34 (43 sayfa, TR + EN); aivideo.js f88 (ai-video TR + EN); eski sürüm yok", () => {
+  assert.ok(UH.includes("Y('palet.js','f25'):import('/assets/palet.js?v=f25')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f25';"));
+  assert.ok(!/palet\.js','f2[34]'|palet\.js\?v=f2[34]\b|\['palet\.js'\]='f2[34]'/.test(UH + PL));
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let uh = 0, av = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/ust-hesap\.js\?v=f3[12]"/.test(h), p);
-    assert.ok(!/aivideo\.js\?v=f8[56]"/.test(h), p);
-    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f33"/g) || []).length;
-    av += (h.match(/\/assets\/aivideo\.js\?v=f87"/g) || []).length;
+    assert.ok(!/ust-hesap\.js\?v=f3[123]"/.test(h), p);
+    assert.ok(!/aivideo\.js\?v=f8[567]"/.test(h), p);
+    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f34"/g) || []).length;
+    av += (h.match(/\/assets\/aivideo\.js\?v=f88"/g) || []).length;
   }
   assert.equal(uh, 43); assert.equal(av, 2);
 });

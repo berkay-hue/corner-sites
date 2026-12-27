@@ -208,7 +208,7 @@ test('A 3.2 aivideo.js: Ayrıntılar yalnız ayar hatasında açılır (istem ve
   assert.ok(B.includes('if(!v){ay.open=true;o.renk.ilk.focus();return}'), 'ayar hatası açar (değişmedi)');
   assert.ok(B.includes("onceki=anlik();var an=doldur(b,true),n=aiSay();AR.ayrintiOzet(sm,n,EN);if(puIst){puIst.sifirla();puIst.kok.hidden=false}gelOk(!n?(an?T('İstem geliştirildi; Akış da dolduruldu.','Prompt improved; Flow is filled in.'):T('İstem geliştirildi.','Prompt improved.')):an?"), 'inceleme #4: n=0 iken şerit Ayrıntılar demez');
   assert.ok(B.includes("var an=doldur(b,true),n=aiSay();AR.ayrintiOzet(sm,n,EN);if(typeof y.kaynak==='string'"), 'gönderiden brif de');
-  assert.ok(B.includes("gelOk(!n?(an?T('Gönderiden brif hazırlandı; Akış da dolduruldu. Düzenle, sonra Video oluştur’a bas.'"));
+  assert.ok(B.includes("gelOk((!n?(an?T('Gönderiden brif hazırlandı; Akış da dolduruldu. Düzenle, sonra Video oluştur’a bas.'"));
   assert.ok(B.includes("function aiSay(){return AR.aiAlanSay(onceki,anlik(),{brif:!!(br&&!br.kok.hidden),pt:ptSecim,secim:{dil:o.dil.value,sure:o.sure.value,oran:o.oran.value}})}"));
   assert.ok(!B.includes('br.say'), 'elle eklenen brif maddeleri sayılmaz (önce/sonra farkı)');
   assert.ok(kes(B, 'function geriYukle(){').includes("AR.ayrintiOzet(sm,0,EN);yaz('not',T('Önceki istem geri yüklendi.','The previous prompt was restored.'));konuK.after(not);konu.focus()"), 'geri al: özet ilk metnine, bilgi yukarıda kalır');
@@ -308,7 +308,7 @@ test('Ek: Viral B-kanca düğmesi SMC btn sisteminde (btn btn-cizgi btn-kucuk); 
 
 test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f12, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
   for (const [ad, h] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f87"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f69"']) assert.ok(h.includes(s), ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f88"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f69"']) assert.ok(h.includes(s), ad + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f60"', '/assets/aivideo.css?v=f61"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
   }
 });
