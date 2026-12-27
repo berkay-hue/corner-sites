@@ -249,13 +249,19 @@ export function sayanFetch(f = globalThis.fetch) {
 // synctik2 inceleme 6: s2?b? yalnız 2 dilimi (sb, s2b) tanır; oauth.js LI_DILIM_SAYI artarsa burası ve testteki kopyası birlikte genişler.
 // synctik3: LinkedIn ob (ikinci toplam grubu; LI_TOPLAM_SAYI 2), sk (şirket sayfası künyesi), TikTok y (yalnız token yenilemesi; sonraki
 // aynı parça, ör. y>l1). Örnek: senkron sn:820ms/6i/6d/li o>ob s1f0c0b0e0
-const PARCA_IZ = /^(l\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|y)>(l\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|ok|x)$/, PL_KODLAR = ["ig", "tt", "yt", "li"];
+// synctik4: Instagram o1b (ölçümün ikinci üçte biri). İz büyük bir düzenli ifade yerine küme + küçük ifadeyle denetlenir (canlıda her senkron
+// tikinde bir kez derlenen alternatifli ifade; yerel ölçümde ≈ 0,1–0,3 ms); kabul edilen kodlar aynı (+ o1b), testteki PARCA_IZ kopyası
+// biçimi doğrular
+const PARCA_KODLAR = new Set(["o", "o1", "o1b", "o2", "ob", "k", "v1", "v2", "sk", "s", "sb", "s2", "s2b", "li"]), LISTE_KODU = /^l\d{1,2}$/;
+const izKodu = (x, sag) => PARCA_KODLAR.has(x) || LISTE_KODU.test(x) || (sag ? x === "ok" || x === "x" : x === "y");
+export const izGecerli = x => { const i = typeof x === "string" ? x.indexOf(">") : -1; return i > 0 && izKodu(x.slice(0, i), false) && izKodu(x.slice(i + 1), true); };
+const PL_KODLAR = ["ig", "tt", "yt", "li"];
 export function senkronSatir(s, ms, fx) {
   const k = ["failed", "changed", "busy", "deferred"].map(a => tamSayi(s?.[a]));
   const kayit = tamSayi(s?.synced) + tamSayi(s?.ara);
   if (!(kayit + k[0] + k[1] + k[2])) return null;
   // İz ve kod yalnız bilinen biçimde (syncDue dışından beklenmedik değer satıra metin taşıyamaz; bilinmeyen parça "?")
-  const iz = Array.isArray(s?.iz) && s.iz.length ? ` ${s.iz.slice(0, 8).map(x => (PARCA_IZ.test(x) ? x : "?")).join(",")}` : "";
+  const iz = Array.isArray(s?.iz) && s.iz.length ? ` ${s.iz.slice(0, 8).map(x => (izGecerli(x) ? x : "?")).join(",")}` : "";
   const pl = PL_KODLAR.includes(s?.pl) ? s.pl : fx?.pl || "x";
   return `senkron sn:${tamSayi(ms)}ms/${tamSayi(fx?.n)}i/${tamSayi(s?.d1)}d/${pl}${iz} s${kayit}f${k[0]}c${k[1]}b${k[2]}e${k[3]}`;
 }

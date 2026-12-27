@@ -846,10 +846,12 @@ const API = {
     // Kitle: takipçiler (follower_demographics) ve bu ay etkileşenler (engaged_audience_demographics), kırılım
     // başına bir çağrı (Instagram tek kırılım kabul eder, timeframe zorunlu). 100'den az takipçide ya da etkileşimde
     // Instagram boş döner; hata da boş sayılır. Ülke ve şehrin yalnız ilk 45 değeri gelir: payda cinsiyet toplamı.
-    async audience(token, f) {
+    // yetki (synctik4, kimliksiz k parçası): kalıcı yetki hatası (190) boş sayılmaz, yukarı çıkar (kimlik isteği yokken token'ın düştüğünü
+    // ilk o görür; yoksa bugünün kitlesi boşla ezilirdi)
+    async audience(token, f, { yetki = false } = {}) {
       const get = (metric, breakdown) => json(f, igUrl("me/insights", {
         metric, period: "lifetime", timeframe: "this_month", metric_type: "total_value", breakdown, access_token: token,
-      })).then(b => igBreakdown(b, breakdown), () => []);
+      })).then(b => igBreakdown(b, breakdown), e => { if (yetki && yetkiHatasi("instagram", e)) throw e; return []; });
       const one = async metric => {
         const [age, gender, country, city] = await Promise.all(["age", "gender", "country", "city"].map(k => get(metric, k)));
         const total = sumOf(gender);
@@ -1123,6 +1125,8 @@ const API = {
         ...list.map(([, type]) => total(type)),
       ]);
       if (!grup && tot.every(x => x.err)) throw tot[0].err;
+      // synctik4: sonraki grupta (ob, kimliksiz) bütün türler kalıcı yetki hatasıyla düştüyse (401) hata yukarı çıkar: toplamlar null'la ezilmez
+      if (grup && tot.every(x => x.err && yetkiHatasi("linkedin", x.err))) throw tot[0].err;
       return {
         ...(grup ? {} : { followers: fol.elements?.[0]?.memberFollowersCount }),
         totals: Object.fromEntries(list.map(([k], i) => [k, tot[i].err ? null : tot[i].v])),
@@ -1341,6 +1345,10 @@ export async function fetchMetrics(p, token, f = fetch, { liPosts = [] } = {}) {
 //   y       : (synctik3, TikTok) bayat token yalnız yenilenir; parça sonraki tikte aynı imleçle.
 //   li      : LinkedIn elle eklenen gönderilerin ölçümü (liDueDeyim, en çok LI_POSTS) → kira NEXT.ok.
 // Her parça kendi profil isteğiyle kimliği doğrular (withToken: kimlik uyuşmazlığı, kalıcı yetki hatası, karşılaştır-yaz aynen).
+// synctik4: turun ortasındaki parçalar (KIMLIKSIZ: Instagram l2+, o1, o1b, k; TikTok l2+; LinkedIn ob, sk, s/s2/sb/s2b) profil istemez,
+// kimlik satırdakidir (turun ilk parçası doğruladı; yeniden bağlama next_sync_at'i NULL yapar). Kalıcı yetki hatası bu parçaların kendi
+// isteğinde yutulmaz, parçayı düşürür (REAUTH aynen); takipçi ve ad isteyen parçalar (IG l1/o2, TT l1/o, LI o/li, YouTube) kimlikli kalır.
+// Başarılı parçanın hesap işareti (hata silme, ad, uyuşmazlık sayacı) ayrı D1 çağrısı değil, yazım batch'inde (isaretDeyim).
 // Parça imleci next_sync_at'in milisaniye hanesinde: "YYYY-MM-DD HH:MM:SS.kkk" (göç yok). Parçalar arası değer turun başladığı an (− 1 sn)
 // + sıradaki parça (hep vadeli; tur bitince ok vadesi turun başından sayılır, günlük senkron kaymaz). Kira değeri o an + 15 dk + parça +
 // KIRA_EK: süresi dolmuş kira (parça yarıda kaldı: yalıtım CPU sınırında öldü ya da D1 hatası) devam imlecinden ayrılır, tur NEXT.fail
@@ -1357,13 +1365,19 @@ export const PARCA_OLCUM = 50, PARCA_LI = 51, PARCA_O2 = 52, PARCA_KITLE = 53, P
 // (çift kayıt yok). Bu koddaki imleçler eski kodda (geri alma) 60–66 → "toplam": tur baştan, kayıp yok
 export const PARCA_TOPLAM = 59, PARCA_KUNYE = 62, PARCA_SIRKET = 63, PARCA_SIRKET2 = 64, PARCA_SIRKET_ESKI = 56;
 export const sirketParca = (sira, d = 0) => PARCA_SIRKET + 2 * d + sira;
-// Dilim harfi: 1 → b, 2 → c, … Gözlem satırının kalıbı (cron-saatlik.js PARCA_IZ s2?b?, ob) yalnız LI_DILIM_SAYI ve LI_TOPLAM_SAYI 2'yi
-// tanır (bilinmeyen kod satırda "?"); LI_DILIM ya da LI_TOPLAM_N küçülürse PARCA_IZ ve testteki kopyası birlikte genişletilir (synctik2 inceleme 6)
+// Dilim harfi: 1 → b, 2 → c, … Gözlem satırının kod kümesi (cron-saatlik.js PARCA_KODLAR; synctik4 öncesi PARCA_IZ ifadesi: s2?b?, ob,
+// o1b) yalnız LI_DILIM_SAYI ve LI_TOPLAM_SAYI 2'yi tanır (bilinmeyen kod satırda "?"); LI_DILIM ya da LI_TOPLAM_N küçülürse PARCA_KODLAR
+// ve testteki kopyası birlikte genişletilir (synctik2 inceleme 6)
 const dilimHarf = d => String.fromCharCode(97 + d);
 export const KIRA_EK = 500;
-// Instagram ölçümü (gönderiler açıkken) üç parça: o1 son 12 + ilk IG_YARIM gönderinin insights'ı, o2 son 12 + kalanların insights'ı
-// + ölçüm (metric_snapshots; ilk yarının izlenmesi D1'den, o1'in gönderi kitlesi yamasından), k kitle (8 kırılım) → ölçümün kitlesi
-const IG_YARIM = SAMPLE / 2;
+// Instagram ölçümü (gönderiler açıkken; synctik3) üç parça: o1 son 12 + ilk yarının insights'ı, o2 son 12 + kalanların insights'ı
+// + ölçüm (metric_snapshots; ilk yarının izlenmesi D1'den, o1'in gönderi kitlesi yamasından), k kitle (8 kırılım) → ölçümün kitlesi.
+// synctik4 (canlı 27.12 o1>o2 13–22 ms, o2>k 11–15 ms): insights üçe bölünür, IG_UCTE'şer: o1 ilk üçte bir, o1b (PARCA_O1B) ikinci üçte
+// bir, o2 son üçte bir + ölçüm (önceki iki parçanın izlenmesi D1'den; alınamayan yeniden istenir). o2'nin numarası (52) ve anlamı (ölçüm
+// parçası) aynı: synctik3'ün yarım turu (o1 ilk 6'yı yazmış, imleç 52) yeni kodda o2'den sürer, ilk sekizin D1'de olmayan izlenmesi (6, 7)
+// o2'de istenir. Geri almada 67 eski kodda liste l1'e düşer (tur baştan, kayıp yok)
+const IG_UCTE = SAMPLE / 3;
+export const PARCA_O1B = 67;
 // YouTube video raporları iki parça: v1 seçimin ilk YT_VIDEO_YARIM çağrısı, v2 kalanı (seçim iki parçada aynı: ytSecim)
 const YT_VIDEO_YARIM = YT_VIDEO_CALLS / 2;
 export const LISTE_PARCA_EN_COK = p => Math.ceil(LISTE_TAVAN[p] / PARCA_N[p]);
@@ -1381,6 +1395,7 @@ export function parcaOf(p, k, posts = true) {
     return j >= 0 && j < 2 * LI_DILIM_SAYI ? { tur: j % 2 ? "sirket2" : "sirket", k, ...(d ? { d } : {}) } : { tur: "toplam", k: PARCA_OLCUM };
   }
   if (p === "instagram" && posts && k === PARCA_OLCUM) return { tur: "olcum1", k };
+  if (p === "instagram" && posts && k === PARCA_O1B) return { tur: "olcum1", k, d: 1 };
   if (p === "instagram" && posts && k === PARCA_O2) return { tur: "olcum2", k };
   if (p === "instagram" && posts && k === PARCA_KITLE) return { tur: "kitle", k };
   if (p === "youtube" && posts && k === PARCA_OLCUM) return { tur: "kanal", k };
@@ -1398,7 +1413,7 @@ export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : (KOD[pc.tur] ||
 // LinkedIn'de more: künyede sayfa var, dilimde dilim tam geldi (sonraki dilimde gönderi olabilir); ikinci: ikinci şirket sayfası var (ilk
 // sayfanın dilimlerinde)
 export const sonrakiParca = (pc, { more = false, li = false, ikinci = false } = {}) => pc.tur === "liste" ? (more ? pc.k + 1 : PARCA_OLCUM)
-  : pc.tur === "olcum1" ? PARCA_O2 : pc.tur === "olcum2" ? PARCA_KITLE : pc.tur === "kanal" ? PARCA_V1 : pc.tur === "video1" && more ? PARCA_V2
+  : pc.tur === "olcum1" ? (pc.d ? PARCA_O2 : PARCA_O1B) : pc.tur === "olcum2" ? PARCA_KITLE : pc.tur === "kanal" ? PARCA_V1 : pc.tur === "video1" && more ? PARCA_V2
     : pc.tur === "toplam" ? ((pc.g || 0) + 1 < LI_TOPLAM_SAYI ? PARCA_TOPLAM + (pc.g || 0) + 1 : PARCA_KUNYE)
       : pc.tur === "kunye" && more ? sirketParca(0)
         : (pc.tur === "sirket" || pc.tur === "sirket2") && more && (pc.d || 0) + 1 < LI_DILIM_SAYI ? pc.k + 2
@@ -1410,12 +1425,29 @@ export const sonrakiParca = (pc, { more = false, li = false, ikinci = false } = 
 // { external_id, handle, li_tried, li_posts }. ytItems: YouTube ölçümünde D1'deki aktarılmış videolar ({ url, date, unlisted[, wv, kanal] },
 // ytItemsDeyim); igGunluk: Instagram o2'de bugünkü izlenmeler ({ mid, views }, igGunlukDeyim).
 const ytId = u => String(u).slice(String(u).indexOf("?v=") + 3);
-export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], igGunluk = [] } = {}) {
+// synctik4: turun ortasındaki parçalar kimlik (profil) isteği yapmaz: kimliği turun ilk veri parçası doğrular (Instagram l1, TikTok l1 ve
+// o, LinkedIn o; uyuşmazlık sayacı, ad tazeleme orada), ortadakiler kira batch'inde okunan kimlikle (token satırının external_id'si) yazar.
+// Güvenlik aynı: her yazım kira + hesap bağlı + kimlik koşullu (OWN); yeniden bağlama next_sync_at'i NULL yapar (kira düşer), eski bağın
+// token'ıyla alınan veri yeni bağa yazılmaz. Takipçi gereken parçalar (Instagram o2, TikTok o, l1'in geçici ölçümü) ve YouTube (değişmez)
+// kimlikle kalır. Canlı 27.12: tik başına sabit pay baskın (1 istekli tt y>l1 11 ms); bir dış istek yerelde ≈ 0,25 ms
+const KIMLIKSIZ = {
+  instagram: pc => (pc.tur === "liste" && pc.k > 1) || pc.tur === "olcum1" || pc.tur === "kitle",
+  tiktok: pc => pc.tur === "liste" && pc.k > 1,
+  linkedin: pc => (pc.tur === "toplam" && pc.g > 0) || pc.tur === "kunye" || pc.tur === "sirket" || pc.tur === "sirket2",
+};
+// Kimliksiz parçada sağlayıcı hatasını yutan çağrılar (Instagram kitle, LinkedIn ob/sk/s) kalıcı yetki hatasını yukarı atar: token düştüyse
+// parça eskiden kimlik isteğinde düşerdi (withToken: REAUTH), şimdi o çağrıda düşer; veri boşla ezilmez. li (elle eklenen gönderiler; seyrek,
+// bütün hataları yutar) kimlikle kalır
+const yetkiHatasi = (p, e) => e instanceof ProviderError && kaliciYetki(p, e.code, { yenileme: false, detail: e.detail });
+export const kimliksizMi = (p, pc) => !!KIMLIKSIZ[p]?.(pc);
+// kimlik (synctik4, syncDue): token satırının external_id'si; verilmezse (null) her parça kimlik ister (eski yol)
+export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], igGunluk = [], kimlik = null } = {}) {
   if (!SYNCED.includes(p)) throw new ProviderError("no_api");
+  const kimsiz = kimlik != null && kimliksizMi(p, pc);
   if (p === "linkedin") {
     if (pc.tur === "olcum") return fetchMetrics(p, token, f);
-    const pr = await API.linkedin.profile(token, f);
-    const kim = { external_id: extId(pr.external_id), handle: cleanHandle(pr.handle) };
+    const pr = kimsiz ? null : await API.linkedin.profile(token, f);
+    const kim = kimsiz ? { external_id: extId(kimlik), handle: null } : { external_id: extId(pr.external_id), handle: cleanHandle(pr.handle) };
     if (pc.tur === "toplam") {
       // synctik3: o ilk toplam grubu + takipçi → ölçüm (öbür grupların toplamları ve kitle bir öncekinden), ob… sonraki grup → turun ölçümüne
       const st = await API.linkedin.stats(token, f, pc.g || 0);
@@ -1425,7 +1457,8 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
     if (pc.tur === "kunye") {
       // synctik3 sk: şirket sayfalarının künyesi → ölçümün kitlesi ({orgs}, gönderi sayıları 0; dilimler ekler). Yetki listesi alınamazsa (eski
       // bağda kapsam yok) orgs_err (fetchMetrics'teki gibi) ve gönderi dilimi yok
-      const k = await API.linkedin.kunye(token, f).catch(e => ({ err: e instanceof ProviderError ? e.code : "error" }));
+      // synctik4: kalıcı yetki hatası (401) künyede boş kitle sayılmaz, yukarı çıkar (kimliksiz parça; eskiden kimlik isteği düşürürdü)
+      const k = await API.linkedin.kunye(token, f).catch(e => { if (yetkiHatasi(p, e)) throw e; return { err: e instanceof ProviderError ? e.code : "error" }; });
       return { ...kim, audience: k.err ? { orgs_err: k.err } : { orgs: k.orgs }, more: !k.err && k.n > 0 };
     }
     if (pc.tur === "sirket" || pc.tur === "sirket2") {
@@ -1434,7 +1467,7 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
       // sonraki dilimlerin gönderileri bu tur aktarılmaz (sayfa orada biter); ilk dilim düşerse sayfa kitleden çıkar (org_sil; tek listede
       // alınamayan sayfa listelenmez)
       const sira = pc.tur === "sirket" ? 0 : 1;
-      const org = await API.linkedin.orgs(token, f, { sira, dilim: pc.d || 0 }).catch(e => ({ err: e instanceof ProviderError ? e.code : "error", n: 0 }));
+      const org = await API.linkedin.orgs(token, f, { sira, dilim: pc.d || 0 }).catch(e => { if (yetkiHatasi(p, e)) throw e; return { err: e instanceof ProviderError ? e.code : "error", n: 0 }; });
       const orgPosts = org.posts || [];
       // synctik3 inceleme 4: yetki listesi düştüyse (ör. 429; sayfa kimliği yok) hangi sayfa olduğu sk'nin kitlesinden sırayla bilinir: o sayfanın
       // gönderi sayısı "alınamadı" (null; 0 değil) ve ikinci sayfa olabilir (s2 denenir; tek sayfa varsa boş döner, yazım yok)
@@ -1448,8 +1481,8 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
     const tried = liPosts.filter(x => liPostRef(x.url));
     return { ...kim, li_tried: tried.map(x => x.id), li_posts: tried.length ? await API.linkedin.postStats(token, f, tried) : [] };
   }
-  const pr = await API[p].profile(token, f);
-  const kim = { external_id: extId(pr.external_id), ...scoped(pr), handle: cleanHandle(pr.handle) };
+  const pr = kimsiz ? { followers: null } : await API[p].profile(token, f);
+  const kim = kimsiz ? { external_id: extId(kimlik), handle: null } : { external_id: extId(pr.external_id), ...scoped(pr), handle: cleanHandle(pr.handle) };
   if (pc.tur === "liste") {
     const { items, more } = await API[p].dilim(token, f, ...(p === "youtube" ? [pr, pc.k, PARCA_N[p]] : [pc.k, PARCA_N[p]]));
     const rows = p === "instagram" ? items.map(m => igItem(m)) : p === "tiktok" ? items.map(v => ({ post: ttPost(v) })) : items;
@@ -1464,16 +1497,17 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
     const v = kanal ? await API.youtube.videoKitle(token, f, items, { few: kanal === "few", yari: pc.tur === "video1" ? 1 : 2 }) : { secilen: [], more: false };
     return { ...kim, yama: v.secilen.map(x => ({ url: x.post.url, audience: x.kitle })), more: v.more };
   }
-  if (pc.tur === "kitle") return { ...kim, audience: await API.instagram.audience(token, f).catch(() => null) };
+  if (pc.tur === "kitle") return { ...kim, audience: await API.instagram.audience(token, f, { yetki: kimsiz }).catch(e => { if (kimsiz && yetkiHatasi(p, e)) throw e; return null; }) };
   if (pc.tur === "olcum1" || pc.tur === "olcum2") {
-    // o1: ilk IG_YARIM gönderinin insights'ı; o2: kalanlar + ilk yarıdan bugünkü izlenmesi D1'de olmayanlar (o1'de alınamadı, gönderi
-    // olarak aktarılmadı ya da gün döndü: yeniden istenir, ortalama tek parçadaki gibi)
+    // synctik4: o1 ilk IG_UCTE gönderinin insights'ı, o1b sonraki IG_UCTE; o2 kalanlar + önceki iki parçadan bugünkü izlenmesi D1'de
+    // olmayanlar (o1/o1b'de alınamadı, gönderi olarak aktarılmadı ya da gün döndü: yeniden istenir, ortalama tek parçadaki gibi)
     const gun = new Map(igGunluk.map(r => [r.mid, r.views]));
-    const last = await API.instagram.son(token, f, pc.tur === "olcum1" ? (m, i) => i < IG_YARIM : (m, i) => i >= IG_YARIM || !gun.has(m.id));
-    const yeni = pc.tur === "olcum1" ? last.slice(0, IG_YARIM) : last.filter((x, i) => i >= IG_YARIM || !gun.has(x.post?.audience?.mid));
+    const bas = pc.tur === "olcum1" ? (pc.d || 0) * IG_UCTE : 0, son = bas + IG_UCTE, once = 2 * IG_UCTE;
+    const last = await API.instagram.son(token, f, pc.tur === "olcum1" ? (m, i) => i >= bas && i < son : (m, i) => i >= once || !gun.has(m.id));
+    const yeni = pc.tur === "olcum1" ? last.slice(bas, son) : last.filter((x, i) => i >= once || !gun.has(x.post?.audience?.mid));
     const yama = yeni.filter(x => x.post).map(x => ({ url: x.post.url, likes: x.post.likes, comments: x.post.comments, views: x.post.views, reach: x.post.reach, audience: x.post.audience }));
     if (pc.tur === "olcum1") return { ...kim, yama };
-    const views = last.map((x, i) => (i < IG_YARIM && gun.has(x.post?.audience?.mid) ? gun.get(x.post.audience.mid) : x.views));
+    const views = last.map((x, i) => (i < once && gun.has(x.post?.audience?.mid) ? gun.get(x.post.audience.mid) : x.views));
     return {
       ...kim, followers: num(pr.followers), avg_views: avg(views), avg_likes: avg(last.map(x => x.likes)), avg_comments: avg(last.map(x => x.comments)),
       posts_sampled: last.length, posts: [], posts_recent: 0, audience: null, yama,
@@ -1574,8 +1608,11 @@ export function kaliciYetki(p, code, { yenileme = true, detail = "" } = {}) {
 // batch'inde okuduğu token satırı (tokenDeyim; ayrı D1 çağrısı yok); undefined ise burada okunur.
 // opts.yenile (synctik3, syncDue): token bayatsa yalnız yenilenir ({ yenilendi: true }; sağlayıcıya başka istek ve son senkron işareti yok),
 // bayat değilse parça her zamanki gibi
+// synctik4 (syncDue): opts.isaretSonra → başarıda son senkron işareti burada yazılmaz, çağıran yazım batch'ine koyar (isaretDeyim; ayrı D1
+// çağrısı yok); opts.devamY(enc) → ayrı tikteki yalnız-yenilemede token yazımıyla aynı batch'e girecek devam ifadesi (yeni token'ın şifrelisi)
 export async function syncAccount(env, userId, p, f = fetch, opts = {}) {
-  return withToken(env, userId, p, f, access => opts.parca ? fetchParca(p, access, f, opts.parca, opts) : fetchMetrics(p, access, f, opts), opts.row, !!opts.yenile);
+  return withToken(env, userId, p, f, access => opts.parca ? fetchParca(p, access, f, opts.parca, opts) : fetchMetrics(p, access, f, opts), opts.row, !!opts.yenile,
+    { isaretSonra: !!opts.isaretSonra, devamY: opts.devamY || null });
 }
 // Bağlı hesabın token satırı (withToken). Yenilemesi olmayan platformda (LinkedIn) token yalnız süresi dolunca bayat; refreshToken
 // "no_refresh" atar
@@ -1589,7 +1626,7 @@ const tokenDeyim = (env, userId, p) => env.DB.prepare(
 // synctik3 inceleme 3: ayrı tikte yalnız yenileme için yeni token'ın en az ömrü: bayat eşiği (PROVIDERS refresh, 10 dk) + bir saat (senkron
 // tikleri arası ≥ 10 dk; TikTok token'ı 24 saat)
 export const YENILE_AYRI_SN = 70 * 60;
-async function withToken(env, userId, p, f, use, onceden = undefined, yalnizYenile = false) {
+async function withToken(env, userId, p, f, use, onceden = undefined, yalnizYenile = false, { isaretSonra = false, devamY = null } = {}) {
   if (!SYNCED.includes(p)) throw new ProviderError("no_api");
   if (!oauthReady(env, p)) throw new ProviderError("not_configured");
   const row = onceden !== undefined ? onceden : await tokenDeyim(env, userId, p).first();
@@ -1628,18 +1665,24 @@ async function withToken(env, userId, p, f, use, onceden = undefined, yalnizYeni
       const t = await refreshToken(istemciEnv(env, userId, p), p, { access_token: access, refresh_token: rt }, f);
       yenileme = false;
       const next = await encrypt(env, t.access_token);
-      const r = await env.DB.prepare(
+      const yaz = env.DB.prepare(
         "UPDATE oauth_tokens SET access_token = ?, refresh_token = COALESCE(?, refresh_token), expires_at = datetime('now', ?), updated_at = datetime('now') WHERE user_id = ? AND platform = ? AND access_token = ?",
-      ).bind(next, await encrypt(env, t.refresh_token), expiry(t), userId, p, row.access_token).run();
+      ).bind(next, await encrypt(env, t.refresh_token), expiry(t), userId, p, row.access_token);
+      // synctik3 inceleme 3: yeni token bir sonraki senkron tikinde de bayat sayılacak kadar kısa ömürlüyse (expires_in ≤ YENILE_AYRI_SN) yalnız
+      // yenileyip durmak turu kilitlerdi (her tik yeniler, imleç yerinde): parça bu tikte, eski satır içi yoldaki gibi koşar
+      const ayri = yalnizYenile && !(num(t.expires_in) !== null && num(t.expires_in) <= YENILE_AYRI_SN);
+      // synctik4: ayrı tikteki yenilemede token yazımı ve devam imleci tek batch'te (bir D1 çağrısı az). Devam ifadesi yeni token'a bağlı
+      // (devamY: oauth_tokens'ta bu şifreli değer var mı): token yazılamadıysa imleç de ilerlemez, "changed" eskisi gibi (kira NEXT.changed)
+      const [r, d] = ayri && devamY ? await env.DB.batch([yaz, devamY(next)]) : [await yaz.run(), null];
       if (!r.meta?.changes) throw new ProviderError("changed");
       cur = next;
       access = t.access_token;
-      // synctik3 inceleme 3: yeni token bir sonraki senkron tikinde de bayat sayılacak kadar kısa ömürlüyse (expires_in ≤ YENILE_AYRI_SN) yalnız
-      // yenileyip durmak turu kilitlerdi (her tik yeniler, imleç yerinde): parça bu tikte, eski satır içi yoldaki gibi koşar
-      if (yalnizYenile && !(num(t.expires_in) !== null && num(t.expires_in) <= YENILE_AYRI_SN)) return { yenilendi: true };
+      if (ayri) return { yenilendi: true, ...(d ? { devam: !!d.meta?.changes } : {}) };
     }
     const m = await use(access);
     if (m.external_id !== row.external_id) throw new ProviderError(await mismatch());
+    // synctik4: syncDue işareti yazım batch'inde yazar (isaretDeyim, kira + kimlik koşullu; ayrı D1 çağrısı yok)
+    if (isaretSonra) return m;
     if (!(await mark(null, m.handle, m.scoped_id ?? null)).meta?.changes) throw new ProviderError("changed");
     return m;
   } catch (e) {
@@ -1834,7 +1877,7 @@ function liPostWrites(env, a, externalId, leaseAt, tried, stats, edits = true) {
 const PARCA_COST = {
   instagram: {
     liste: k => 4 + Math.ceil(((k - 1) * PARCA_N.instagram) / IG_PAGE), olcum: () => 4 + SAMPLE + IG_RETRY + 8,
-    olcum1: () => 4 + IG_YARIM + IG_RETRY, olcum2: () => 4 + SAMPLE + IG_RETRY, kitle: () => 2 + 8,
+    olcum1: () => 4 + IG_UCTE + IG_RETRY, olcum2: () => 4 + SAMPLE + IG_RETRY, kitle: () => 2 + 8,
   },
   tiktok: { liste: k => 2 + k, olcum: () => 3 },
   youtube: { liste: () => 3 + YT_PAGES, olcum: () => 4 + 9 + YT_VIDEO_CALLS, kanal: () => 4 + 9, video1: () => 2 + YT_VIDEO_YARIM, video2: () => 2 + YT_VIDEO_YARIM },
@@ -1866,6 +1909,14 @@ export const SYNC_D1 = 9;
 // geçmişte: hep vadeli) ve sıradaki parça
 const KIRA = "strftime('%Y-%m-%d %H:%M:%S', 'now', ?, '-1 seconds') || printf('.%03d', ?)";
 const KIRA_SURE_MS = 15 * 6e4;
+// synctik4: son senkron işareti (withToken'daki mark'ın başarı yolu: hata silinir, ad ve kapsamlı kimlik tazelenir, uyuşmazlık sayacı
+// sıfırlanır) parçanın yazım batch'inde, kira bırakmadan önce (ayrı D1 çağrısı yok; canlıda bağlama çağrısı başına ≈ 0,5 ms CPU). Koşulu
+// öteki yazımlarınki (kira bizde, hesap bağlı, kimlik aynı); token koşulu yok: kira bizdeyken token'ı yalnız yayın kuyruğu aynı hesap için
+// yenileyebilir, ölçüm yine o hesabın. Kimliksiz parçada ad ve kapsamlı kimlik gelmez (null: eskisi kalır)
+const isaretDeyim = (env, a, x, L, m) => env.DB.prepare(
+  `UPDATE social_accounts SET error = NULL, handle = COALESCE(?, handle), scoped_id = COALESCE(?, scoped_id), updated_at = datetime('now'), sync_changes = 0
+   WHERE id = ? AND status = 'connected' AND external_id = ? AND next_sync_at = ?`,
+).bind(m.handle ?? null, m.scoped_id ?? null, a.id, x, L);
 const sqlSaat = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 // Vadesi gelen hesapların sorgusu (hazır platform yoksa null): önce yarım turu olan (imleçli; başlamış tur önce biter, ölçüm ile gönderi
 // listesi arası kısa kalır), sonra hiç senkronlanmamış (NULL), sonra en eski vade
@@ -1981,11 +2032,18 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
       liPosts = (er?.results || []).filter(r => liPostRef(r.url)).slice(0, Math.max(1, Math.min(LI_POSTS, Math.floor((budget - spent + cost - 1) / LI_POST_CALLS))));
       spent += Math.max(0, liPosts.length - 1) * LI_POST_CALLS;
     }
+    // synctik4: ayrı tikteki yenilemenin devam imleci token yazımıyla aynı batch'te, yeni token'a bağlı (withToken devamY)
+    const devamY = enc => env.DB.prepare(
+      `UPDATE social_accounts SET next_sync_at = ? || printf('.%03d', ?) WHERE id = ? AND next_sync_at = ?
+         AND EXISTS (SELECT 1 FROM oauth_tokens WHERE user_id = ? AND platform = ? AND access_token = ?)`,
+    ).bind(tur.t0, pc.k, a.id, lease.next_sync_at, a.user_id, a.platform, enc);
     let m;
     try {
       m = await syncAccount(env, a.user_id, a.platform, f, {
         parca: pc, liPosts, ytItems: YT_OLCUM.includes(pc.tur) ? er?.results || [] : [],
-        igGunluk: pc.tur === "olcum2" ? er?.results || [] : [], row, yenile,
+        igGunluk: pc.tur === "olcum2" ? er?.results || [] : [], row, yenile, isaretSonra: true, devamY: yenile ? devamY : null,
+        // synctik4: turun ortasındaki kimliksiz parçalar (kimliksizMi) kimlik isteği yerine kira batch'inde okunan kimliği kullanır
+        kimlik: row?.external_id ?? null,
       });
     } catch (e) {
       const changed = e instanceof ProviderError && e.code === "changed";
@@ -1997,8 +2055,8 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
       return null;
     }
     if (m?.yenilendi) {
-      // Yalnız token yenilendi: aynı parça sonraki tikte (devam imleci aynı; yazım yok)
-      if (!(await devam(pc.k).run())?.meta?.changes) { out.changed++; out.iz.push(`${kod}>x`); return null; }
+      // Yalnız token yenilendi: aynı parça sonraki tikte (devam imleci aynı; yazım yok). synctik4: devam token yazımının batch'inde koştu
+      if (!(m.devam ?? (await devam(pc.k).run())?.meta?.changes)) { out.changed++; out.iz.push(`${kod}>x`); return null; }
       out.ara++;
       out.iz.push(`${kod}>${parcaKod(pc)}`);
       return pc.k;
@@ -2082,6 +2140,7 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
       ...(posts && m.yama?.length ? [audYama(env, a, x, L, JSON.stringify(m.yama.map(y => ({ url: y.url, audience: y.audience }))))] : []),
       ...(posts && m.yama?.length && a.platform === "instagram" ? [postWrites(env, a, x, L, "[]", m.yama.length, ed, olcumJson(m.yama))[1]] : []),
       ...(m.li_tried?.length ? liPostWrites(env, a, x, L, m.li_tried, m.li_posts, ed) : []),
+      isaretDeyim(env, a, x, L, m),
       sonraki === null ? bitir() : devam(sonraki),
     ], n => used + n <= d1 && (used += n, true));
     // Ölçüm parçasında ölçümün kendisi, ötekilerde kira bırakma: 0 satır = kira başkasına geçti (ölçüm/gönderi yazılmadı)

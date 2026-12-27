@@ -20,7 +20,7 @@ const {
   ytRetention, YT_RETAIN_DAYS,
   NOT_CONFIGURED, NO_DATA, OAUTH, ProviderError, oauthReady, redirectUri, listConnections, authorizeUrl,
   exchangeCode, fetchMetrics, fetchParca, encrypt, decrypt, syncAccount, oauthCallback, finishOAuth, OAuthFail,
-  syncDue: syncDueTam, SYNC_MIN, SYNC_D1, parcaCost, parcaNo, parcaOf, parcaKod, PARCA_N, PARCA_OLCUM, PARCA_LI, PARCA_O2, PARCA_KITLE, PARCA_V1, PARCA_V2, PARCA_SIRKET, PARCA_SIRKET2, PARCA_TOPLAM, PARCA_KUNYE, PARCA_SIRKET_ESKI, LI_TOPLAM_SAYI, LI_TOPLAM_N, liToplamGrup, sirketParca, KIRA_EK, sonrakiParca, LISTE_PARCA_EN_COK, pkceChallenge, disconnectOAuth, CHANGE_LIMIT, SYNCED, LISTED, CONNECTABLE, cleanHandle, fetchProfile, refreshToken,
+  syncDue: syncDueTam, SYNC_MIN, SYNC_D1, parcaCost, parcaNo, parcaOf, parcaKod, PARCA_N, PARCA_OLCUM, PARCA_LI, PARCA_O2, PARCA_O1B, PARCA_KITLE, PARCA_V1, PARCA_V2, PARCA_SIRKET, PARCA_SIRKET2, PARCA_TOPLAM, PARCA_KUNYE, PARCA_SIRKET_ESKI, LI_TOPLAM_SAYI, LI_TOPLAM_N, liToplamGrup, sirketParca, KIRA_EK, sonrakiParca, LISTE_PARCA_EN_COK, pkceChallenge, disconnectOAuth, CHANGE_LIMIT, SYNCED, LISTED, CONNECTABLE, cleanHandle, fetchProfile, refreshToken,
   fetchOlderPosts, OLDER, postAudSkip, fetchPostAudience, MISSING, liPostRef, LI_POSTS, LI_TOTALS: LI_TOTAL_TYPES,
   LI_ORGS, LI_ORG_POSTS, LI_DILIM, LI_DILIM_SAYI, ttSandbox, istemciEnv, kaliciYetki, REAUTH,
 } = await import("./oauth.js");
@@ -30,7 +30,8 @@ const { butceOlc } = await import("./test-sure.mjs");
 // synctik: ara (kaydedilen ara parça), pl ve iz (gözlem satırı) de ayrı testte; synced = turu biten hesap
 // Varsayılan bütçe 60: gönderiler açıkken Instagram turu dört parça (l1 4 + o1 14 + o2 20 + k 10 = 48 en kötü istek) tek çağrıda biter
 // (cron tik başına bir parça verir, bütçesi 40); bütçe veren test kendi bütçesiyle
-const syncDue = async (env, f, o = {}) => { const { sub, d1, ara, pl, iz, ...r } = await syncDueTam(env, f, { budget: 60, ...o }); return r; };
+// synctik4: Instagram turu 5 parça (o1b) → tam tur için D1 payı 50'den büyük (canlıda tik başına bir parça, payı aşmaz)
+const syncDue = async (env, f, o = {}) => { const { sub, d1, ara, pl, iz, ...r } = await syncDueTam(env, f, { budget: 60, d1: 80, ...o }); return r; };
 
 const SCHEMA = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 const METRICS = readFileSync(new URL("../migrations/0001_metrics.sql", import.meta.url), "utf8");
@@ -1787,8 +1788,8 @@ test("syncDue: D1 sınırı — liste + parça başına en çok SYNC_D1 ifade, s
   assert.deepEqual({ ...db.prepare("SELECT followers, avg_views, posts_sampled FROM metric_snapshots").get() }, { followers: 5400, avg_views: null, posts_sampled: null });
   assert.equal(count(db, "posts"), IG_POSTS.length);
   assert.equal(due(db, b.id, "instagram"), null);
-  // Sonraki tikler: yarım tur (a'nın ölçüm parçaları o1, o2, k) yeni hesaptan önce; ölçüm o2'de geçici satırın yerine geçer, kitle k'de
-  for (const [iz, olcum] of [["o1>o2", 1], ["o2>k", 1], ["k>ok", 1]]) {
+  // Sonraki tikler: yarım tur (a'nın ölçüm parçaları o1, o1b, o2, k) yeni hesaptan önce; ölçüm o2'de geçici satırın yerine geçer, kitle k'de
+  for (const [iz, olcum] of [["o1>o1b", 1], ["o1b>o2", 1], ["o2>k", 1], ["k>ok", 1]]) {
     const two = counted(env.DB);
     const r2 = await syncDueTam({ ...env, DB: two.DB }, f, { d1: 1 + SYNC_D1 });
     assert.deepEqual([r2.synced, r2.deferred, r2.iz], [iz === "k>ok" ? 1 : 0, 1, [iz]]);
@@ -2122,9 +2123,9 @@ test("syncDue: elle girilen gönderi senkronda sahiplenilir; başka hesabınki v
 
   // İlk senkron (token yenilemeli en kötü yol) CCC'yi sahiplenir; D1 ifade sayısı parça başına SYNC_D1'i aşmaz (synctik: liste + ölçüm)
   const d1 = counted(env.DB);
-  const ilk = await syncDueTam({ ...env, DB: d1.DB }, fakeFetch(igPostRoutes([IG_REFRESH])), { budget: 60 });
-  assert.deepEqual([ilk.synced, ilk.iz], [1, ["l1>o1", "o1>o2", "o2>k", "k>ok"]]);
-  assert.ok(d1.n() <= ilk.d1 && ilk.d1 <= 1 + 4 * SYNC_D1, `${d1.n()} ${ilk.d1}`);
+  const ilk = await syncDueTam({ ...env, DB: d1.DB }, fakeFetch(igPostRoutes([IG_REFRESH])), { budget: 60, d1: 1 + 5 * SYNC_D1 });
+  assert.deepEqual([ilk.synced, ilk.iz], [1, ["l1>o1", "o1>o1b", "o1b>o2", "o2>k", "k>ok"]]);
+  assert.ok(d1.n() <= ilk.d1 && ilk.d1 <= 1 + 5 * SYNC_D1, `${d1.n()} ${ilk.d1}`);
   const acc = igAcc(db, a.id);
   assert.deepEqual({ ...db.prepare("SELECT id, platform, type, date, caption, thumb, account_id FROM posts WHERE url = ?").get(MANUAL.url) },
     { id: ccc, platform: "instagram", type: "carousel", date: "2026-10-22", caption: IG_POSTS[2].caption, thumb: IG_POSTS[2].thumb, account_id: acc });
@@ -3115,12 +3116,12 @@ test("syncDue: LinkedIn elle eklenen gönderiler bütçeden artan kadar (en çok
   const again = () => db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
 
   // Bütçe 52 (synctik3): toplamlar o 7 + ob 6 + künye 5 + li parçası (synctik: kendi kimlik isteği 1 + 5 gönderi × 5) = 44. Önce hiç
-  // denenmeyenler, en yeni (büyük id) önce. İstek: o 7 (kimlik + takipçi + 5 toplam), ob 6 (kimlik + 5 toplam), sk 2 (kimlik + yetki
+  // denenmeyenler, en yeni (büyük id) önce. İstek: o 7 (kimlik + takipçi + 5 toplam), ob 5 (synctik4: kimliksiz, 5 toplam), sk 1 (yetki
   // listesi, sayfa yok: gönderi dilimi yok), li kimlik + 5 × 4
   const f = fakeFetch(liRoutes([liEntity(table)]));
   assert.deepEqual(await syncDue(env, f, { budget: 52 }), { ...ZERO, synced: 1 });
   assert.equal(LI_POSTS, 5);
-  assert.equal(f.calls.length, 7 + 6 + 2 + 1 + 5 * 4);
+  assert.equal(f.calls.length, 7 + 5 + 1 + 1 + 5 * 4);
   const first = ids.slice(2);
   assert.deepEqual(tried(), first);
   assert.deepEqual(snaps(), first.map((id, i) => ({ post_id: id, likes: 10 * (13 + i), comments: 13 + i, views: 1000 * (13 + i), reach: 500 * (13 + i) })));
@@ -3131,7 +3132,7 @@ test("syncDue: LinkedIn elle eklenen gönderiler bütçeden artan kadar (en çok
   again();
   const g = fakeFetch(liRoutes([liEntity(table)]));
   assert.deepEqual(await syncDue(env, g, { budget: 29 }), { ...ZERO, synced: 1 });
-  assert.equal(g.calls.length, 7 + 6 + 2 + 1 + 2 * 4);
+  assert.equal(g.calls.length, 7 + 5 + 1 + 1 + 2 * 4);
   assert.deepEqual(tried(), ids);
 
   // Yöneticinin düzelttiği günün ölçümü ezilmez; gelmeyen tür son ölçülenle sürer
@@ -3150,9 +3151,10 @@ test("syncDue: LinkedIn elle eklenen gönderiler bütçeden artan kadar (en çok
   db.prepare("UPDATE post_snaps SET views = 7 WHERE post_id = ?").run(ids[2]);
   again();
   let me = 0;
-  const steal = fakeFetch(liRoutes([[LI_ME, () => { if (++me === 4) db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+5 hours')").run(); return [200, { id: "li-id-1", localizedFirstName: "Ayşe" }]; }], liEntity(table)]));
+  // synctik4: kimlik isteği yalnız o ve li'de (ob, sk kimliksiz): ikincisi li'nin
+  const steal = fakeFetch(liRoutes([[LI_ME, () => { if (++me === 2) db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+5 hours')").run(); return [200, { id: "li-id-1", localizedFirstName: "Ayşe" }]; }], liEntity(table)]));
   const sr = await syncDueTam(env, steal, { budget: 30 });
-  assert.deepEqual([me, sr.ara, sr.changed, sr.iz], [4, 3, 1, ["o>ob", "ob>sk", "sk>li", "li>x"]]);
+  assert.deepEqual([me, sr.ara, sr.changed, sr.iz], [2, 3, 1, ["o>ob", "ob>sk", "sk>li", "li>x"]]);
   assert.equal(db.prepare("SELECT synced_at FROM posts WHERE id = ?").get(ids[2]).synced_at, null);
   assert.equal(snaps().find(r => r.post_id === ids[2]).views, 7);
 
@@ -5016,12 +5018,13 @@ test("synctik parça imleci: next_sync_at'in milisaniye hanesi; imleçsiz ya da 
     [2, 50, 51, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(parcaOf("instagram", 0), { tur: "liste", k: 1 });
   assert.deepEqual(parcaOf("instagram", 3), { tur: "liste", k: 3 });
-  // Instagram ölçümü gönderiler açıkken üç parça: o1 (50) → o2 (52) → k (53); gönderisiz tek parça
-  assert.deepEqual([PARCA_OLCUM, PARCA_O2, PARCA_KITLE].map(k => parcaOf("instagram", k)), [{ tur: "olcum1", k: 50 }, { tur: "olcum2", k: 52 }, { tur: "kitle", k: 53 }]);
+  // Instagram ölçümü gönderiler açıkken (synctik4) dört parça: o1 (50) → o1b (67) → o2 (52) → k (53); gönderisiz tek parça
+  assert.deepEqual([PARCA_OLCUM, PARCA_O1B, PARCA_O2, PARCA_KITLE].map(k => parcaOf("instagram", k)), [{ tur: "olcum1", k: 50 }, { tur: "olcum1", k: 67, d: 1 }, { tur: "olcum2", k: 52 }, { tur: "kitle", k: 53 }]);
+  assert.deepEqual([PARCA_OLCUM, PARCA_O1B].map(k => parcaKod(parcaOf("instagram", k))), ["o1", "o1b"]);
   assert.deepEqual([PARCA_OLCUM, PARCA_O2, PARCA_KITLE].map(k => parcaOf("instagram", k, false)), [0, 0, 0].map(() => ({ tur: "olcum", k: 50 })));
   assert.deepEqual([PARCA_O2, PARCA_KITLE].map(k => parcaOf("tiktok", k)), [{ tur: "liste", k: 1 }, { tur: "liste", k: 1 }], "o2/k yalnız Instagram'da");
-  assert.deepEqual([[{ tur: "liste", k: 2 }, { more: true }], [{ tur: "liste", k: 3 }, {}], [{ tur: "olcum1", k: 50 }], [{ tur: "olcum2", k: 52 }], [{ tur: "kitle", k: 53 }],
-    [{ tur: "olcum", k: 50 }, { li: true }], [{ tur: "olcum", k: 50 }], [{ tur: "li", k: 51 }]].map(([pc, o]) => sonrakiParca(pc, o)), [3, 50, 52, 53, null, null, null, null]);
+  assert.deepEqual([[{ tur: "liste", k: 2 }, { more: true }], [{ tur: "liste", k: 3 }, {}], [{ tur: "olcum1", k: 50 }], [{ tur: "olcum1", k: 67, d: 1 }], [{ tur: "olcum2", k: 52 }], [{ tur: "kitle", k: 53 }],
+    [{ tur: "olcum", k: 50 }, { li: true }], [{ tur: "olcum", k: 50 }], [{ tur: "li", k: 51 }]].map(([pc, o]) => sonrakiParca(pc, o)), [3, 50, 67, 52, 53, null, null, null, null]);
   // synctik inceleme 2: YouTube ölçümü o (kanal) → v1 → (ikinci yarı varsa) v2. synctik3 LinkedIn: o (ilk toplam grubu) → ob (60) → sk (62,
   // künye) → (sayfa varsa) s (63) → (ikinci sayfa varsa) s2 (64) → (elle eklenen varsa) li
   assert.deepEqual([[{ tur: "kanal", k: 50 }], [{ tur: "video1", k: 54 }, { more: true }], [{ tur: "video1", k: 54 }], [{ tur: "video2", k: 55 }, { more: true }],
@@ -5058,7 +5061,7 @@ test("synctik parça imleci: next_sync_at'in milisaniye hanesi; imleçsiz ya da 
   for (const p of ["instagram", "tiktok", "youtube"]) for (let k = 1; k <= LISTE_PARCA_EN_COK(p); k++) assert.ok(parcaCost(p, { tur: "liste", k }) <= 40, `${p} l${k}`);
   for (const p of SYNCED) assert.ok(parcaCost(p, { tur: "olcum", k: PARCA_OLCUM }) <= 40, p);
   assert.ok(parcaCost("linkedin", { tur: "li", k: PARCA_LI }) <= 40);
-  assert.deepEqual(["olcum1", "olcum2", "kitle"].map(tur => parcaCost("instagram", { tur })), [14, 20, 10]);
+  assert.deepEqual(["olcum1", "olcum2", "kitle"].map(tur => parcaCost("instagram", { tur })), [12, 20, 10]);
   // synctik inceleme 2: YouTube ölçümü 29 → o 13 + v1/v2 10'ar; LinkedIn ölçümü 24 → o 12 + s/s2 (gönderisiz kipte eski tek parça);
   // synctik2: s/s2 sayfanın ilk gönderi dilimi 7 (kimlik + yetki + ad + takipçi + liste + 2 istatistik), sonraki dilimler 5
   assert.deepEqual(["kanal", "video1", "video2", "olcum"].map(tur => parcaCost("youtube", { tur })), [13, 10, 10, 29]);
@@ -5084,7 +5087,7 @@ const igIns = [`${IGV}/n`, u => [200, { data: [{ name: "views", total_value: { v
 const imlec = (db, userId, p) => db.prepare("SELECT next_sync_at FROM social_accounts WHERE user_id = ? AND platform = ?").get(userId, p).next_sync_at;
 const vadeli = (db, userId, p) => db.prepare("SELECT next_sync_at <= datetime('now') AS v FROM social_accounts WHERE user_id = ? AND platform = ?").get(userId, p).v === 1;
 
-test("synctik Instagram: tik başına bir parça — 32 gönderi 3 liste dilimi (15 + 15 + 2) + ölçüm üç parça (o1, o2, k); ölçüm o2'de, kitle ve NEXT.ok k'de; her parça kendi bütçesinde", async t => {
+test("synctik Instagram: tik başına bir parça — 32 gönderi 3 liste dilimi (15 + 15 + 2) + ölçüm (synctik4) dört parça (o1, o1b, o2, k); ölçüm o2'de, kitle ve NEXT.ok k'de; her parça kendi bütçesinde; turun ortası kimlik istemez", async t => {
   t.mock.method(console, "log", () => {});
   const { db, env, join } = await setup({ ...IG_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
   const a = await join("influencer", "a@x.co");
@@ -5113,6 +5116,8 @@ test("synctik Instagram: tik başına bir parça — 32 gönderi 3 liste dilimi 
   // Liste dilimindeki gönderinin günlük ölçümü (beğeni/yorum) yazılır, izlenme ölçüm parçasında
   assert.deepEqual(snapsOf(db, "https://www.instagram.com/p/N3/"), [{ at: today(), likes: 3, comments: 1, views: null, reach: null }]);
   ({ r, f } = await tik("l2>l3", 30));
+  // synctik4: turun ortası (l2) kimlik (profil) istemez
+  assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me?`)).length, 0, "l2'de kimlik isteği yok");
   // önceki 15 gönderi yalnız kimlik alanıyla atlanır (tek istek), dilim oradan
   assert.deepEqual(f.calls.filter(c => c.url.startsWith(`${IGV}/me/media?`)).map(c => { const q = new URL(c.url).searchParams; return [q.get("fields") === "id", q.get("limit"), q.get("after")]; }),
     [[true, "15", null], [false, "15", "o15"]]);
@@ -5122,18 +5127,25 @@ test("synctik Instagram: tik başına bir parça — 32 gönderi 3 liste dilimi 
   assert.equal(imlec(db, a.id, "instagram").slice(0, 19), t0, "parçalar arası değer turun başı");
   assert.equal(count(db, "metric_snapshots"), 1);
   const ig = i => JSON.parse(db.prepare("SELECT audience FROM posts WHERE url = ?").get(`https://www.instagram.com/p/N${i}/`).audience || "{}").ig;
-  // o1: son 12 (yalnız sayı alanları) + ilk 6'nın insights'ı → gönderi kitlesi ve günün izlenmesi; ölçüm yok
-  ({ r, f } = await tik("o1>o2", 32));
-  assert.deepEqual(insightsOf(f), span(0, 6, i => `n${i}`));
+  // o1: son 12 (yalnız sayı alanları) + ilk 4'ün insights'ı → gönderi kitlesi ve günün izlenmesi; ölçüm yok (synctik4: üçte bir, kimliksiz)
+  ({ r, f } = await tik("o1>o1b", 32));
+  assert.deepEqual(insightsOf(f), span(0, 4, i => `n${i}`));
   assert.ok(f.calls.filter(c => c.url.startsWith(`${IGV}/me/media?`)).every(c => new URL(c.url).searchParams.get("limit") === "12"));
-  assert.deepEqual([ig(5)?.views, ig(6)], [1005, undefined]);
+  assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me?`)).length, 0, "o1'de kimlik isteği yok");
+  assert.deepEqual([ig(3)?.views, ig(4)], [1003, undefined]);
+  assert.equal(count(db, "metric_snapshots"), 1);
+  // o1b: sonraki 4
+  ({ r, f } = await tik("o1b>o2", 32));
+  assert.deepEqual(insightsOf(f), span(4, 8, i => `n${i}`));
+  assert.deepEqual([ig(7)?.views, ig(8)], [1007, undefined]);
   assert.equal(count(db, "metric_snapshots"), 1);
   // önceki günün ölçümü ve kitlesi (o2'nin yazdığı ölçüm k'ye kadar onu taşır); bugünkü geçici satır kalkar
   db.prepare("DELETE FROM metric_snapshots").run();
   db.prepare("INSERT INTO metric_snapshots (account_id, source, followers, audience, taken_at) SELECT id, 'oauth', 1, '{\"eski\":1}', datetime('now', '-1 days') FROM social_accounts").run();
-  // o2: kalan 6'nın insights'ı; ortalama 12 gönderiden (ilk 6'nın izlenmesi D1'den) → ölçüm, kitle bir öncekinden
+  // o2: kalan 4'ün insights'ı; ortalama 12 gönderiden (ilk 8'in izlenmesi D1'den) → ölçüm, kitle bir öncekinden; takipçi için kimlikli
   ({ r, f } = await tik("o2>k", 32));
-  assert.deepEqual(insightsOf(f), span(6, 12, i => `n${i}`));
+  assert.deepEqual(insightsOf(f), span(8, 12, i => `n${i}`));
+  assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me?`)).length, 1, "o2 kimlikli (takipçi)");
   assert.deepEqual(olc(), { followers: 5400, avg_views: avgOf(span(0, 12, i => 1000 + i)), avg_likes: avgOf(span(0, 12, i => i)), posts_sampled: 12, audience: '{"eski":1}' });
   assert.equal(count(db, "metric_snapshots"), 2);
   assert.equal(parcaNo(imlec(db, a.id, "instagram")), PARCA_KITLE);
@@ -5141,6 +5153,7 @@ test("synctik Instagram: tik başına bir parça — 32 gönderi 3 liste dilimi 
   ({ r, f } = await tik("k>ok", 32));
   assert.deepEqual([r.synced, r.ara], [1, 0]);
   assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me/insights?`)).length, 8);
+  assert.equal(f.calls.length, 8, "k: yalnız 8 kırılım (kimliksiz)");
   assert.equal(olc().audience, null);
   assert.equal(count(db, "metric_snapshots"), 2);
   near(due(db, a.id, "instagram"), 1435);
@@ -5199,23 +5212,26 @@ test("synctik: yarım tur hata/çakışma/yeniden bağlamada baştan başlar; ki
   // yeniden bağlama (finishOAuth next_sync_at'i NULL yapar): yarım tur taşınmaz, l1'den
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
   assert.deepEqual((await tik()).iz, ["l1>l2"]);
-  // l2 sürerken kira başkasına geçer: dilim yazılmaz, changed; kira geri kurulmaz
+  // l2 sürerken kira başkasına geçer: dilim yazılmaz, changed; kira geri kurulmaz (synctik4: l2 kimliksiz, kira liste isteğinde düşer)
   const posts = count(db, "posts");
-  const al = [`${IGV}/me?`, () => { db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')").run(); return [200, { user_id: "1784", username: "inf_ig", followers_count: 5400 }]; }];
+  const al = [`${IGV}/me/media?`, u => { db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')").run(); return igOfset(32)[1](u); }];
   const rc = await tik([al]);
   assert.deepEqual([rc.changed, rc.iz], [1, ["l2>x"]]);
   assert.equal(count(db, "posts"), posts);
   near(due(db, a.id, "instagram"), 15);
-  // kimlik değişti (sağlayıcı başka hesap): NEXT.changed, imleçsiz
-  db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.002'").run();
+  // kimlik değişti (sağlayıcı başka hesap): NEXT.changed, imleçsiz. synctik4: kimliği turun ilk parçası (l1) doğrular
+  db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.001'").run();
   const rk = await tik([[`${IGV}/me?`, [200, { user_id: "9999", username: "baska" }]]]);
-  assert.deepEqual([rk.changed, rk.iz], [1, ["l2>x"]]);
+  assert.deepEqual([rk.changed, rk.iz], [1, ["l1>x"]]);
   near(due(db, a.id, "instagram"), 55);
   assert.equal(parcaNo(imlec(db, a.id, "instagram")), 0);
-  // kalıcı yetki hatası (Instagram 190) ölçüm parçasında: hesap error/REAUTH, bir daha seçilmez
+  // kalıcı yetki hatası (Instagram 190) ölçüm parçasında: hesap error/REAUTH, bir daha seçilmez. synctik4: k kimliksiz; kitle isteğinin
+  // 190'ı boş kitle sayılmaz, parçayı düşürür (bugünün kitlesi boşla ezilmez)
   db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.053', sync_changes = 0").run();
-  const rr = await tik([[`${IGV}/me?`, [400, { error: { message: "expired", type: "OAuthException", code: 190, error_subcode: 463 } }]]]);
+  const kitleOnce = db.prepare("SELECT audience FROM metric_snapshots ORDER BY id DESC").get()?.audience ?? null;
+  const rr = await tik([[`${IGV}/me/insights?`, [400, { error: { message: "expired", type: "OAuthException", code: 190, error_subcode: 463 } }]]]);
   assert.deepEqual([rr.failed, rr.iz], [1, ["k>x"]]);
+  assert.equal(db.prepare("SELECT audience FROM metric_snapshots ORDER BY id DESC").get()?.audience ?? null, kitleOnce, "kitle ezilmedi");
   assert.deepEqual({ ...db.prepare("SELECT status, error FROM social_accounts").get() }, { status: "error", error: REAUTH });
   assert.ok(logs.some(x => x.startsWith(`sync instagram ${REAUTH}`)), logs.join("\n"));
   const sonra = await tik();
@@ -5325,16 +5341,17 @@ test("synctik inceleme 6: kitle parçası düşüp tur aynı gün baştan koşun
   const tik = (extra = []) => syncDueTam(env, fakeFetch(igRoutes([...extra, IG_REFRESH, igIns, igOfset(32)])), { parca: 1, max: 1 });
   const geri = () => db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || substr(next_sync_at, 20)").run();
   const iz = [];
-  for (let i = 0; i < 5; i++) iz.push((await tik()).iz[0]);
-  assert.deepEqual(iz, ["l1>l2", "l2>l3", "l3>o1", "o1>o2", "o2>k"]);
+  for (let i = 0; i < 6; i++) iz.push((await tik()).iz[0]);
+  assert.deepEqual(iz, ["l1>l2", "l2>l3", "l3>o1", "o1>o1b", "o1b>o2", "o2>k"]);
   assert.equal(count(db, "metric_snapshots"), 2, "dünkü + bugünkü (geçici satır yok: hesabın ölçümü vardı)");
-  // k düşer (kitle isteği değil profil hatası: parça başarısız) → NEXT.fail, tur baştan
-  const rk = await tik([[`${IGV}/me?`, [500, { error: { message: "x", code: 1 } }]]]);
+  // k düşer (synctik4: k kimliksiz ve kitle hatasını yutar; yarıda kalan k = süresi dolmuş kira) → NEXT.fail, tur baştan
+  db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-20 minutes') || '.${PARCA_KITLE + KIRA_EK}'`).run();
+  const rk = await tik();
   assert.deepEqual(rk.iz, ["k>x"]);
   db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes')").run();
   const iz2 = [];
-  for (let i = 0; i < 6; i++) { iz2.push((await tik()).iz[0]); geri(); }
-  assert.deepEqual(iz2, ["l1>l2", "l2>l3", "l3>o1", "o1>o2", "o2>k", "k>ok"]);
+  for (let i = 0; i < 7; i++) { iz2.push((await tik()).iz[0]); geri(); }
+  assert.deepEqual(iz2, ["l1>l2", "l2>l3", "l3>o1", "o1>o1b", "o1b>o2", "o2>k", "k>ok"]);
   assert.equal(count(db, "metric_snapshots"), 2);
   assert.deepEqual(db.prepare("SELECT followers, posts_sampled FROM metric_snapshots ORDER BY id").all().map(r => [r.followers, r.posts_sampled]), [[1, null], [5400, 12]]);
 });
@@ -5417,8 +5434,9 @@ test("synctik inceleme 2: LinkedIn ölçümü o (toplamlar, kitle bir öncekinde
   // s düşer → tur baştan; o aynı günün satırını yeniler (ikinci satır yok), kitleyi korur
   db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes')").run();
   await tik();
-  db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || substr(next_sync_at, 20)").run();
-  const rx = await tik([[LI_ME, [500, { message: "x" }]]]);
+  // synctik4: ob kimliksiz ve tür hatasını yutar; yarıda kalan ob (süresi dolmuş kira) turu baştan başlatır
+  db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-20 minutes') || '.${PARCA_TOPLAM + 1 + KIRA_EK}'`).run();
+  const rx = await tik();
   assert.deepEqual(rx.iz, ["ob>x"]);
   assert.equal(count(db, "metric_snapshots"), 2);
   assert.deepEqual(JSON.parse(son().audience).orgs, orgs);
@@ -5748,7 +5766,7 @@ test("synctik3 inceleme 4: gönderi diliminde yetki listesi düşerse o sayfanı
     const { tur, kitle } = await dilimKur();
     const p = await tur(dilimRoutes([100, 0], aclSirali(2, [{ organization: ORG_A }])));
     assert.deepEqual(p.map(x => x.iz), ["o>ob", "ob>sk", "sk>s", "s>s2", "s2>ok"]);
-    assert.deepEqual(p.at(-1).istek, 2, "s2: kimlik + yetki listesi");
+    assert.deepEqual(p.at(-1).istek, 1, "s2: yetki listesi (synctik4: kimliksiz)");
     assert.deepEqual(kitle().orgs.map(o => [o.id, o.posts]), [["111", null]]);
   }
   {
@@ -5839,4 +5857,155 @@ test("synctik3 CPU: LinkedIn (o, ob, sk, s, sb, s2, s2b; 100 + 100 gönderili ik
     const { medyan } = await butceOlc(is, { isinma: 5, ornek: 20, kosul: s => s.medyan <= 4 });
     assert.ok(medyan <= 4, `${ad}: ${medyan.toFixed(2)} ms`);
   }
+});
+
+// ---- synctik4: tik başına sabit pay — işaret yazım batch'inde, TikTok y'de token yazımı + devam tek batch, turun ortası kimliksiz,
+// Instagram ölçümü üçte bir insights'la (o1, o1b, o2) ----
+// D1 bağlama çağrılarını sayar (batch tek çağrı; canlıda CPU'yu çağrı sayısı belirler)
+const cagriSay = DB => {
+  let n = 0;
+  const wrap = s => ({ bind: (...a) => wrap(s.bind(...a)), all: () => (n++, s.all()), first: () => (n++, s.first()), run: () => (n++, s.run()), raw: s });
+  return { DB: { ...DB, prepare: sql => wrap(DB.prepare(sql)), batch: list => (n++, DB.batch(list.map(x => x.raw))) }, n: () => n };
+};
+
+test("synctik4 işaret: başarılı parça kira batch'i + tek yazım batch'i (ayrı işaret çağrısı yok); işaret hatayı siler, uyuşmazlık sayacını sıfırlar, kimliksiz parçada adı korur; kira düşerse işaret de yazılmaz", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...IG_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "instagram", "1784");
+  const hesap = () => ({ ...db.prepare("SELECT error, handle, sync_changes FROM social_accounts").get() });
+  const tik = async (routes = []) => {
+    const c = cagriSay(env.DB);
+    const r = await syncDueTam({ ...env, DB: c.DB }, fakeFetch(igRoutes([...routes, IG_REFRESH, igIns, igOfset(32)])), { parca: 1, max: 1 });
+    return { r, n: c.n() };
+  };
+  // l1 (kimlikli): ad tazelenir, hata silinir, sayaç sıfır (token taze: yenileme çağrısı yok)
+  db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '+30 days')").run();
+  db.prepare("UPDATE social_accounts SET error = 'sync', handle = 'eski_ad', sync_changes = 2").run();
+  const l1 = await tik();
+  assert.deepEqual([l1.r.iz, l1.n], [["l1>l2"], 3], "l1: vade sorgusu + kira batch'i + yazım batch'i (eskiden + ayrı işaret çağrısı)");
+  assert.deepEqual(hesap(), { error: null, handle: "inf_ig", sync_changes: 0 });
+  // l2 (kimliksiz): ad değişmez (kimlik isteği yok), hata silinir
+  db.prepare("UPDATE social_accounts SET error = 'sync', handle = 'elle_ad'").run();
+  const l2 = await tik();
+  assert.deepEqual([l2.r.iz, l2.n], [["l2>l3"], 3], "l2: aynı");
+  assert.deepEqual(hesap(), { error: null, handle: "elle_ad", sync_changes: 0 });
+  // Kira parça sürerken başkasına geçer: ne dilim ne işaret yazılır
+  db.prepare("UPDATE social_accounts SET error = 'sync'").run();
+  const kap = [`${IGV}/me/media?`, u => { db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')").run(); return igOfset(32)[1](u); }];
+  const rc = await tik([kap]);
+  assert.deepEqual([rc.r.iz, rc.r.changed], [["l3>x"], 1]);
+  assert.equal(hesap().error, "sync", "işaret yazılmadı");
+});
+
+test("synctik4 TikTok y: token yazımı ve devam imleci tek batch (D1 çağrısı kira batch'i + 1); token başka yolla değiştiyse imleç ilerlemez, changed (kira NEXT.changed); kira düştüyse changed, token yine yazılır", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...TT_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "tiktok", "tt-1");
+  const bayat = () => db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '-5 minutes')").run();
+  const imlec = k => db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.${String(k).padStart(3, "0")}'`).run();
+  const tok = () => db.prepare("SELECT access_token FROM oauth_tokens").get().access_token;
+  imlec(2); bayat();
+  const c = cagriSay(env.DB);
+  const r = await syncDueTam({ ...env, DB: c.DB }, fakeFetch(ttRoutes()), { parca: 1, max: 1 });
+  assert.deepEqual([r.iz, r.ara], [["y>l2"], 1]);
+  assert.equal(c.n(), 1 + 1 + 1, "vade sorgusu + kira batch'i + token/devam batch'i");
+  assert.equal(parcaNo(imlec2(db)), 2);
+  // Yenileme sürerken token başka yolla değişir (yayın kuyruğu): token yazılmaz, imleç ilerlemez → changed, kira NEXT.changed (eskisi gibi)
+  imlec(2); bayat();
+  const baska = await encrypt(env, "tt-kuyruk");
+  const yaris = fakeFetch(ttRoutes([[`${TT}/oauth/token/`, () => {
+    db.prepare("UPDATE oauth_tokens SET access_token = ?").run(baska);
+    return [200, { access_token: "tt-yeni", refresh_token: "tt-r2", expires_in: 86400, open_id: "tt-1" }];
+  }]]));
+  const ry = await syncDueTam(env, yaris, { parca: 1, max: 1 });
+  assert.deepEqual([ry.iz, ry.changed], [["y>x"], 1]);
+  assert.equal(tok(), baska, "kuyruğun token'ı kaldı");
+  near(due(db, a.id), 55);
+  assert.equal(parcaNo(imlec2(db)), 0);
+  // Yenileme sürerken kira başkasına geçer: token yazılır (yenilenen refresh token kaybolmaz), imleç yazılmaz → changed
+  imlec(2); bayat();
+  const once = tok();
+  const kap = fakeFetch(ttRoutes([[`${TT}/oauth/token/`, () => {
+    db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')").run();
+    return [200, { access_token: "tt-yeni-2", refresh_token: "tt-r3", expires_in: 86400, open_id: "tt-1" }];
+  }]]));
+  const rk = await syncDueTam(env, kap, { parca: 1, max: 1 });
+  assert.deepEqual([rk.iz, rk.changed], [["y>x"], 1]);
+  assert.notEqual(tok(), once, "yeni token yazıldı");
+  assert.equal(await decrypt(env, tok()), "tt-yeni-2");
+  near(due(db, a.id), 15);
+});
+const imlec2 = db => db.prepare("SELECT next_sync_at FROM social_accounts").get().next_sync_at;
+
+test("synctik4 kimliksiz parçalar: kimlik isteği yalnız turun ilk veri parçasında ve takipçi gerekenlerde (IG l1/o2, TT l1/o, LI o/li); YouTube değişmez; fetchParca kimlik verilmezse eskisi gibi ister", async t => {
+  const { kimliksizMi } = await import("./oauth.js");
+  const kimlikli = [["instagram", 1], ["instagram", PARCA_O2], ["tiktok", 1], ["tiktok", PARCA_OLCUM], ["linkedin", PARCA_OLCUM], ["linkedin", PARCA_LI],
+    ["youtube", 1], ["youtube", 2], ["youtube", PARCA_OLCUM], ["youtube", PARCA_V1], ["youtube", PARCA_V2]];
+  const kimliksiz = [["instagram", 2], ["instagram", 3], ["instagram", PARCA_OLCUM], ["instagram", PARCA_O1B], ["instagram", PARCA_KITLE], ["tiktok", 2],
+    ["linkedin", PARCA_TOPLAM + 1], ["linkedin", PARCA_KUNYE], ...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([s, d]) => ["linkedin", sirketParca(s, d)])];
+  for (const [p, k] of kimlikli) assert.equal(kimliksizMi(p, parcaOf(p, k)), false, `${p} ${k}`);
+  for (const [p, k] of kimliksiz) assert.equal(kimliksizMi(p, parcaOf(p, k)), true, `${p} ${k}`);
+  // Gönderisiz kip (tek ölçüm parçası) hep kimlikli
+  for (const p of SYNCED) assert.equal(kimliksizMi(p, parcaOf(p, 0, false)), false, p);
+  // fetchParca: kimlik verilirse kimliksiz parça profil istemez, kimliği kendisi taşır; verilmezse ister
+  const f1 = fakeFetch(igRoutes([igIns, igOfset(32)]));
+  const m1 = await fetchParca("instagram", "t", f1, parcaOf("instagram", PARCA_OLCUM), { kimlik: "1784" });
+  assert.deepEqual([m1.external_id, m1.handle, f1.calls.some(c => c.url.startsWith(`${IGV}/me?`))], ["1784", null, false]);
+  const f2 = fakeFetch(igRoutes([igIns, igOfset(32)]));
+  const m2 = await fetchParca("instagram", "t", f2, parcaOf("instagram", PARCA_OLCUM));
+  assert.deepEqual([m2.handle, f2.calls.some(c => c.url.startsWith(`${IGV}/me?`))], ["inf_ig", true]);
+  // İki yolun verisi (kimlik dışında) aynı
+  assert.deepEqual(m1.yama, m2.yama);
+});
+
+test("synctik4 kimliksiz parçada kalıcı yetki hatası veriyi boşla ezmez: LinkedIn ob (bütün türler 401), sk ve s (yetki listesi 401) hesabı REAUTH'a düşürür; geçici hata eskisi gibi yutulur", async t => {
+  t.mock.method(console, "log", () => {});
+  const yetki401 = [401, { message: "The token used in the request has been revoked by the user", serviceErrorCode: 65601, status: 401 }];
+  for (const [k, kod, over] of [
+    [PARCA_TOPLAM + 1, "ob", { [LI_POST]: yetki401 }],
+    [PARCA_KUNYE, "sk", { [`${LI_R}organizationAcls?`]: yetki401 }],
+    [sirketParca(0), "s", { [`${LI_R}organizationAcls?`]: yetki401 }],
+  ]) {
+    const { db, env } = await dilimKur();
+    db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.0${k}'`).run();
+    const toplam = () => ({ ...db.prepare("SELECT total_saves, audience FROM metric_snapshots ORDER BY id DESC").get() });
+    const once = toplam();
+    const r = await syncDueTam(env, fakeFetch(liRoutes(dilimRoutes([3, 2], over))), { parca: 1, max: 1 });
+    assert.deepEqual([r.iz, r.failed], [[`${kod}>x`], 1], kod);
+    assert.deepEqual({ ...db.prepare("SELECT status, error FROM social_accounts").get() }, { status: "error", error: REAUTH }, kod);
+    assert.deepEqual(toplam(), once, `${kod}: ölçüm ezilmedi`);
+  }
+  // Geçici hata (500) kimliksiz ob'de yine yalnız o türü boşaltır, parça sürer (synctik3 davranışı)
+  const { db, env } = await dilimKur();
+  db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.0${PARCA_TOPLAM + 1}'`).run();
+  const r = await syncDueTam(env, fakeFetch(liRoutes(dilimRoutes([3, 2], { [LI_POST]: [500, { message: "x" }] }))), { parca: 1, max: 1 });
+  assert.deepEqual(r.iz, ["ob>sk"]);
+  assert.equal(db.prepare("SELECT status FROM social_accounts").get().status, "connected");
+});
+
+test("synctik4 Instagram o2 eski imleci: synctik3'ün yarım turu (o1 ilk 6'yı yazmış, imleç 52) yeni kodda o2'den sürer; D1'de bugünkü izlenmesi olmayanlar (6, 7) ve son üçte bir istenir, ortalama 12 gönderiden; geri almada 67 eski kodun bilmediği imleç (liste l1)", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...IG_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "instagram", "1784");
+  const tik = () => syncDueTam(env, fakeFetch(igRoutes([IG_REFRESH, igIns, igOfset(32)])), { parca: 1, max: 1 });
+  for (const iz of ["l1>l2", "l2>l3", "l3>o1", "o1>o1b"]) assert.deepEqual((await tik()).iz, [iz]);
+  // Eski o1 ilk 6'yı yazmış gibi: 4 ve 5'in bugünkü izlenmesi D1'de (o1b koşmadan), imleç 52 (eski o2)
+  const f0 = fakeFetch(igRoutes([igIns, igOfset(32)]));
+  const ek = await fetchParca("instagram", "t", f0, parcaOf("instagram", PARCA_O1B));
+  const iki = ek.yama.filter(y => ["https://www.instagram.com/p/N4/", "https://www.instagram.com/p/N5/"].includes(y.url));
+  assert.equal(iki.length, 2);
+  for (const y of iki) db.prepare("UPDATE posts SET audience = ? WHERE url = ?").run(JSON.stringify(y.audience), y.url);
+  db.prepare(`UPDATE social_accounts SET next_sync_at = substr(next_sync_at, 1, 19) || '.0${PARCA_O2}'`).run();
+  const f = fakeFetch(igRoutes([IG_REFRESH, igIns, igOfset(32)]));
+  const r = await syncDueTam(env, f, { parca: 1, max: 1 });
+  assert.deepEqual(r.iz, ["o2>k"]);
+  assert.deepEqual(insightsOf(f), span(6, 12, i => `n${i}`), "6, 7 (D1'de yok) + son üçte bir");
+  assert.deepEqual({ ...db.prepare("SELECT avg_views, posts_sampled FROM metric_snapshots ORDER BY id DESC").get() }, { avg_views: avgOf(span(0, 12, i => 1000 + i)), posts_sampled: 12 });
+  // 67 yalnız Instagram'da o1b; öbür platformlarda bilinmeyen imleç ilk parçaya düşer
+  assert.deepEqual(parcaOf("tiktok", PARCA_O1B), { tur: "liste", k: 1 });
+  assert.deepEqual(parcaOf("instagram", PARCA_O1B, false), { tur: "olcum", k: PARCA_OLCUM });
+  assert.ok(PARCA_O1B < KIRA_EK);
 });
