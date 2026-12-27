@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/seo-analiz.css?v=f16">
+<link rel="stylesheet" href="/assets/seo-analiz.css?v=f17">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
 </head>
 <body>
@@ -93,7 +93,7 @@
       </section>
 
       <section class="sa-sonuc" id="sa-sonuc" aria-labelledby="sa-sonuc-b" hidden>
-        <div class="st-sonuc-ust sa-rapor-ust"><div class="sa-rapor-bas"><h2 id="sa-sonuc-b" tabindex="-1">SEO raporu</h2><p class="sa-adres" id="sa-adres"></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="sa-yeni"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Yeni analiz</span></button></div>
+        <div class="st-sonuc-ust sa-rapor-ust"><div class="sa-rapor-bas"><h2 id="sa-sonuc-b" tabindex="-1">SEO raporu</h2><p class="sa-adres" id="sa-adres"></p></div><a class="btn btn-ana btn-kucuk sa-blog-ust" id="sa-blog-ust" href="/blog" data-birincil><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog yazısına dönüştür</span></a></div>
         <section class="st-yuzey sa-kutu sa-puan-k" aria-labelledby="sa-puan-b">
           <h3 class="sr" id="sa-puan-b">SEO puanı</h3>
           <div class="sa-puan-sol">
@@ -104,10 +104,10 @@
             <p class="sa-seviye" id="sa-seviye"></p>
             <p class="sr" id="sa-puan-sr"></p>
           </div>
-          <div class="sa-puan-sag" role="group" aria-labelledby="sa-dokum-b">
-            <h3 id="sa-dokum-b">Puan dökümü</h3>
+          <details class="sa-puan-sag sa-dokum" id="sa-dokum" open>
+            <summary class="sa-dokum-ac"><h3 id="sa-dokum-b">Puan dökümü</h3></summary>
             <ul class="sa-cubuklar" id="sa-cubuklar"></ul>
-          </div>
+          </details>
         </section>
         <div class="sa-iki">
           <section class="st-yuzey sa-kutu sa-sorun-k" aria-labelledby="sa-sorun-b">
@@ -116,17 +116,19 @@
           </section>
           <section class="st-yuzey sa-kutu sa-kw-k" aria-labelledby="sa-kw-b">
             <h3 id="sa-kw-b">Anahtar kelimeler</h3>
+            <div class="sa-kw-gruplar" id="sa-kw-gruplar"></div>
+          </section>
+        </div>
+        <section class="st-yuzey sa-kutu sa-tablo-kart" id="sa-tablo-kart" aria-labelledby="sa-tablo-b" hidden>
+          <h3 id="sa-tablo-b">Anahtar kelime tahminleri</h3>
           <p class="ipucu">Hacim ve rekabet yapay zekânın kaba tahminidir; gerçek arama verisi değildir.</p>
-          <div class="sa-kw-gruplar" id="sa-kw-gruplar"></div>
-          <div class="sa-tablo-k" id="sa-tablo-k" hidden>
+          <div class="sa-tablo-k" id="sa-tablo-k" role="region" aria-labelledby="sa-tablo-b" tabindex="0">
             <table class="sa-tablo">
-              <caption class="sr">Anahtar kelime tahminleri</caption>
               <thead><tr><th scope="col">Anahtar kelime</th><th scope="col">Tahmini aylık hacim</th><th scope="col">Rekabet</th><th scope="col">Arama niyeti</th></tr></thead>
               <tbody id="sa-kw-tablo"></tbody>
             </table>
           </div>
-          </section>
-        </div>
+        </section>
         <section class="st-yuzey sa-kutu sa-sayfa-k" aria-labelledby="sa-sayfa-b">
           <h3 id="sa-sayfa-b">Sayfada bulunanlar</h3>
           <dl class="sa-dl" id="sa-sayfa"></dl>
@@ -139,7 +141,7 @@
             <div class="sa-taslak-arac"><button type="button" class="btn btn-cizgi btn-kucuk" id="sa-kopya-hepsi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Tümünü kopyala</span></button></div>
             <article class="sa-makale" id="sa-makale"></article>
           </details>
-          <div class="alt-sira"><a class="btn btn-ana" id="sa-blog" href="/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog yazısına dönüştür</span></a></div>
+          <div class="alt-sira"><a class="btn btn-cizgi" id="sa-blog" href="/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog yazısına dönüştür</span></a></div>
         </section>
       </section>
       <section class="sa-bos" id="sa-bos" aria-labelledby="sa-bos-b">
@@ -168,7 +170,7 @@
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f62" defer></script>
 <script src="/assets/ust-hesap.js?v=f34" defer></script>
-<script src="/assets/seo-analiz.js?v=f16" defer></script>
+<script src="/assets/seo-analiz.js?v=f17" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
 </html>
