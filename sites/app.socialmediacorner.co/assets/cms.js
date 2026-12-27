@@ -712,7 +712,9 @@ function radyoGrup(baslik,ad,liste,deger,cls){
   fs.appendChild(sg);return fs;
 }
 function radyoDeger(kap,ad){var r=kap.querySelector('input[name="'+ad+'"]:checked');return r?r.value:''}
-function ayarBlok(s,onerilenAd){
+/* sec.tarz: kurulum formu (2. adım ve OAuth) dil/uzunluk/ton/kısa bilgi/konular alanlarını "Yazı tarzı" açılırına alır;
+   kart "Ayarları düzenle" formu (sec yok) eski düz düzende kalır (obux9 YOL: kart değişmez) */
+function ayarBlok(s,onerilenAd,sec){
   s=s||{};var ad=uid('g'),kap=el('div','cms-ayar'),hk;
   var mx=siklikMax(),pw=siklikOk(+s.per_week)?+s.per_week:1,pwIlk=pw;
   if(pw>mx){pw=[3,2,1].filter(function(n){return n<=mx})[0]||1}
@@ -785,13 +787,15 @@ function ayarBlok(s,onerilenAd){
 
   /* obux9 A3.2(b) / G2.2b: takvim (sıklık, günler, saat) ve Doğrudan yayınla görünür; dil, uzunluk, ton, kısa bilgi ve konular
      "Yazı tarzı (isteğe bağlı)" açılırında. Özet satırı seçili değerleri yazar (değişince güncellenir) */
-  var tarz=el('details','cms-tarz'),toz=el('span','cms-tarz-ozet');
-  ekle(tarz,ekle(el('summary'),ekle(el('span','cms-tarz-ad',L('Yazı tarzı','Writing style')),el('span','ince',' '+L('(isteğe bağlı)','(optional)'))),toz),ekle(el('div','cms-tarz-ic'),dilG,uzG,tonG,bk,tk));
-  function tarzOzet(){var n=konuDizi(ta.value).length;
-    toz.textContent=[etiketBul(DIL,radyoDeger(dilG,ad+'-dil')),etiketBul(UZUNLUK,radyoDeger(uzG,ad+'-uz')),etiketBul(TON,radyoDeger(tonG,ad+'-ton')),n?(EN?n+' topic'+(n>1?'s':''):n+' konu'):''].filter(Boolean).join(' · ')}
-  tarzOzet();kap.addEventListener('change',tarzOzet);ta.addEventListener('input',tarzOzet);
-
-  ekle(kap,lk,pwG,gfs,sk,ok,tarz);
+  var tarz=null;
+  if(sec&&sec.tarz){
+    tarz=el('details','cms-tarz');var toz=el('span','cms-tarz-ozet');
+    ekle(tarz,ekle(el('summary'),ekle(el('span','cms-tarz-ad',L('Yazı tarzı','Writing style')),el('span','ince',' '+L('(isteğe bağlı)','(optional)'))),toz),ekle(el('div','cms-tarz-ic'),dilG,uzG,tonG,bk,tk));
+    var tarzOzet=function(){var n=konuDizi(ta.value).length;
+      toz.textContent=[etiketBul(DIL,radyoDeger(dilG,ad+'-dil')),etiketBul(UZUNLUK,radyoDeger(uzG,ad+'-uz')),etiketBul(TON,radyoDeger(tonG,ad+'-ton')),n?(EN?n+' topic'+(n>1?'s':''):n+' konu'):''].filter(Boolean).join(' · ')};
+    tarzOzet();kap.addEventListener('change',tarzOzet);ta.addEventListener('input',tarzOzet);
+    ekle(kap,lk,pwG,gfs,sk,ok,tarz);
+  }else ekle(kap,lk,pwG,gfs,sk,dilG,uzG,tonG,bk,tk,ok);
   return {kok:kap,oi:oi,tarz:tarz,
   /* obux9 A3.1: canlı özetin okuduğu takvim (doğrulamasız; oku() ile aynı alanlar) */
   anlik:function(){var per=+radyoDeger(pwG,ad+'-pw')||1;
@@ -810,7 +814,7 @@ function ayarBlok(s,onerilenAd){
     else if(uzun.length){hataYaz(ta,th,L('Her konu en çok 160 karakter olabilir.','Each topic can be at most 160 characters.'));gec=false;ilk=ilk||ta}
     else hataYaz(ta,th,'');
     /* obux9: hatalı alan kapalı "Yazı tarzı" içindeyse açılır, odak alana gider */
-    if(ilk&&tarz.contains(ilk))tarz.open=true;
+    if(ilk&&tarz&&tarz.contains(ilk))tarz.open=true;
     if(ilk)ilk.focus();
     return {ok:gec,settings:{label:label,auto_publish:oi.checked,per_week:per,days:gs2,hour:+ss.value,lang:radyoDeger(dilG,ad+'-dil')||'tr',length:radyoDeger(uzG,ad+'-uz')||'medium',tone:radyoDeger(tonG,ad+'-ton')||'samimi',brief:bt.value.trim().slice(0,1000),topics:sat}};
   }};
@@ -844,7 +848,10 @@ function ozetSatirlari(o,simdi){
 /* kit ck-uyari (nötr bilgi), aria-live polite + aria-atomic: değişiklikten 300 ms sonra tek seferde yazılır (tek duyuru) */
 function ozetKur(ab){
   var k=el('div','ck-uyari cms-takvim-ozet',null,{'aria-live':'polite','aria-atomic':'true'}),z=null;
-  function yaz(){z=null;var g=el('div','ck-uyari__govde');ozetSatirlari(ab.anlik(),Date.now()).forEach(function(x){g.appendChild(el('p','ck-uyari__metin',x))});k.textContent='';k.appendChild(g)}
+  /* metin değişmediyse (ton, dil, site adı gibi takvim dışı değişiklik) DOM'a dokunulmaz: aria-atomic bölge aynı metni yeniden okumaz */
+  var son=null;
+  function yaz(){z=null;var sat=ozetSatirlari(ab.anlik(),Date.now()),m=sat.join('\n');if(m===son)return;son=m;
+    var g=el('div','ck-uyari__govde');sat.forEach(function(x){g.appendChild(el('p','ck-uyari__metin',x))});k.textContent='';k.appendChild(g)}
   yaz();
   ab.kok.addEventListener('change',function(){if(z)clearTimeout(z);z=setTimeout(yaz,300)});
   return k;
@@ -899,7 +906,7 @@ function formAc(p){
   var fnot=el('div','bildirim',null,{role:'alert'});
   akis.alanlar=alanlar;akis.fr=fr;akis.fnot=fnot;akis.akap=akap;
   if(p.auth==='oauth'){
-    var ab=ayarBlok({},'');akis.ayar=ab;
+    var ab=ayarBlok({},'',{tarz:true});akis.ayar=ab;
     var ob=el('button','btn btn-ink',(EN?'Continue to ':'')+str(p.name)+(EN?'':' ile devam et'),{type:'submit','data-birincil-yedek':''});
     /* obux9 A3.1 (O11): OAuth'ta da kaydetmeden önce takvim özeti; G2.2d: form ayağı dar ekranda yapışkan (studyo-blog.css .cms-ayak) */
     ekle(fr,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),ab.kok),fnot,ozetKur(ab),ekle(el('div','eylemler cms-ayak'),ob),el('p','ipucu',L('Bağlantı bilgin şifreli saklanır.','Your connection details are stored encrypted.')));
@@ -1003,7 +1010,7 @@ function adim2Ciz(j){
     keys.forEach(function(key){if(!sec[key].ust)doldur(key)});
     keys.forEach(function(key){sec[key].s.addEventListener('change',function(){hataYaz(sec[key].s,sec[key].h,'');keys.forEach(function(k2){if(sec[k2].ust===key)doldur(k2)})})});
   }
-  var ab=ayarBlok({},str(hesap.name));a.ayar=ab;
+  var ab=ayarBlok({},str(hesap.name),{tarz:true});a.ayar=ab;
   ekle(k,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),keys.length?sk:null,ab.kok));
   var kb=el('button','btn btn-ink',L('Kaydet ve bağla','Save and connect'),{type:'submit','data-birincil-yedek':''});a.kb=kb;
   /* obux9 A3.1 / G2.2c: "Kaydet ve bağla"nın üstünde canlı özet; G2.2d: ayak dar ekranda yapışkan, düğme tam genişlik (studyo-blog.css) */

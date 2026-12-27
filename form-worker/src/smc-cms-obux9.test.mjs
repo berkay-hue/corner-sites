@@ -166,7 +166,10 @@ test("1 A3.3 / A3.2(a) / G2.6: 2. adımda 1. adım alanları, kurulum notu ve 'y
   /* CSS: gizli öğeler grid/flex ile görünmez; bağlantı satırı sarar, düğme kit eylem boşluğunu almaz */
   assert.ok(CC.includes(".cms-alanlar[hidden],.cms-notlar[hidden],.cms-form>.ipucu[hidden],.cms-form>.eylemler[hidden]{display:none}"));
   assert.equal(kural(".cms-hesap", CC), "flex-wrap:wrap;align-items:center;row-gap:var(--s1)");
-  assert.equal(kural(".cms-hesap>.ck-uyari__eylem", CC), "margin-top:0");
+  /* inceleme #6: alta inen hayalet düğmenin yazısı bağlantı metniyle hizalı; aynı satırda aradaki boşluk korunur */
+  assert.equal(kural(".cms-hesap>.ck-uyari__govde", CC), "flex:1 1 14rem;margin-inline-end:var(--s3)");
+  assert.equal(kural(".cms-hesap>.ck-uyari__eylem", CC), "margin-top:0;margin-inline-start:calc(0px - var(--s3))");
+  assert.match(oku("assets/bilesenler.css"), /\.btn-kucuk\{min-height:var\(--dokunma\);padding:0 var\(--s3\)/, "kaydırma düğmenin iç boşluğu kadar");
   assert.doesNotMatch(CC, /\.cms-hesap\{display:grid/);
 });
 
@@ -206,12 +209,26 @@ test("2 A3.2(b) / G2.2b / G2.3: takvim, Doğrudan yayınla, Kategori görünür;
     const o = a.ayar.oku();
     assert.equal(o.ok, false); assert.equal(tarz.open, true); assert.equal(c.document.activeElement, ta);
   }
-  /* kart ayar formu (aynı ayarBlok) da aynı yapıyı kullanır; ayarlar değişmeden okunur */
+  /* inceleme #3 (YOL: kart değişmez): kart "Ayarları düzenle" formu ayarBlok'u seçeneksiz çağırır; açılır yok, alanlar eski düz sırada */
   const c = yukle(); hazirla(c);
-  const ab = c.ayarBlok({ per_week: 2, days: [2, 4], hour: 9, lang: "en", length: "long", tone: "ogretici", brief: "B2B", topics: ["a", "b", "c"], auto_publish: 1 }, "");
+  const S0 = { per_week: 2, days: [2, 4], hour: 9, lang: "en", length: "long", tone: "ogretici", brief: "B2B", topics: ["a", "b", "c"], auto_publish: 1 };
+  const kb = c.ayarBlok(S0, "");
+  assert.equal(kb.tarz, null);
+  assert.equal(kb.kok.sinifli("cms-tarz").length, 0, "kart formunda Yazı tarzı açılırı yok");
+  assert.deepEqual(kb.kok.childNodes.map(ad), ["div.alan-k", "fieldset.secim-grup", "fieldset.secim-grup.cms-gunler", "div.alan-k.cms-saat-k", "fieldset.secim-grup", "fieldset.secim-grup", "fieldset.secim-grup", "div.alan-k", "div.alan-k", "div.onay-k"]);
+  assert.ok(JS.includes("duz.textContent='';var ab=ayarBlok(s,'');"), "kart çağrısı seçeneksiz");
+  assert.equal((JS.match(/ayarBlok\(\{\},(?:''|str\(hesap\.name\)),\{tarz:true\}\)/g) || []).length, 2, "yalnız kurulum formları (2. adım ve OAuth) açılırlı");
+  /* kart hatası açılırsız da odaklanır */
+  kb.kok.tumu((e) => e.localName === "textarea")[1].value = Array.from({ length: 31 }, (_, i) => "k" + i).join("\n");
+  assert.equal(kb.oku().ok, false);
+  kb.kok.tumu((e) => e.localName === "textarea")[1].value = "a\nb\nc";
+  /* kurulum formunda (tarz) aynı ayarlar değişmeden okunur, özet seçili değerler */
+  const ab = c.ayarBlok(S0, "", { tarz: true });
   assert.equal(ab.tarz.childNodes[0].sinifli("cms-tarz-ozet")[0].textContent, "İngilizce · Uzun · Öğretici · 3 konu");
-  const st = ab.oku().settings;
-  assert.equal(JSON.stringify([st.per_week, st.days, st.hour, st.lang, st.length, st.tone, st.brief, st.topics, st.auto_publish]), JSON.stringify([2, [2, 4], 9, "en", "long", "ogretici", "B2B", ["a", "b", "c"], true]));
+  for (const b of [ab, kb]) {
+    const st = b.oku().settings;
+    assert.equal(JSON.stringify([st.per_week, st.days, st.hour, st.lang, st.length, st.tone, st.brief, st.topics, st.auto_publish]), JSON.stringify([2, [2, 4], 9, "en", "long", "ogretici", "B2B", ["a", "b", "c"], true]));
+  }
   /* G2.3 CSS: formdaki grup başlıkları 16/600 + ayraç + 24 px; kart formu ve önizleme başlığının .cms-h4 kuralı aynen */
   assert.equal(kural(".bo-sayfa .cms-form .cms-h4"), "padding-top:var(--s6);border-top:1px solid var(--line);font:var(--t-16-k);letter-spacing:0");
   assert.equal(kural(".bo-sayfa .cms-h4"), "margin:0;font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);letter-spacing:0;color:var(--ink)");
@@ -235,7 +252,11 @@ test("3 A3.4 / G2.4 (O3): segmentler .cms-seg--2/--3; ≤ 520 px eşit sütunlu 
   const m = CC.slice(CC.indexOf("@media (max-width:520px){\n  .cms-seg{"));
   assert.ok(m.startsWith("@media (max-width:520px){\n  .cms-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}\n  .cms-seg--3{grid-template-columns:repeat(3,minmax(0,1fr))}"));
   assert.ok(m.includes(".cms-ayar .secim-sira{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s0)}"), "günler 7 sütun");
-  assert.ok(CC.includes("@media (max-width:374px){.cms-ayar .secim-sira{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s1)}}"), "çok dar ekranda 44 px'in altına inmez");
+  /* inceleme #4: 375–389 px'te 7 sütun 42 px'e düşüyordu; 389 ve altında 4 sütun (iki satır), her gün ≥ 44 px */
+  assert.ok(CC.includes("@media (max-width:389px){.cms-ayar .secim-sira{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s1)}}"), "dar ekranda 44 px'in altına inmez");
+  assert.doesNotMatch(CC, /max-width:374px/);
+  /* inceleme #7: kilitli seçenek dolgusuz (dolu hücre seçili sanılmaz); kesik kenar + üstü çizili */
+  assert.ok(CC.includes(".cms-siklik .secim input:disabled+label{background:transparent;border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}"));
   assert.doesNotMatch(CC, /\.cms-siklik\{display:flex\}/, "eski yalnız-sıklık kuralı kalktı");
   /* seçili: yüzey + 2 px --ink (1 px kenar + 1 px iç çizgi) + 600; amber belirteci yok; Doğrudan yayınla onay kutusu da nötr */
   assert.equal(kural(".bo-sayfa .cms-ayar .segment .secim input:checked+label"), "border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink);font-weight:var(--w-600)");
@@ -308,6 +329,17 @@ test("5 A3.1 / G2.2c (O9, O11): canlı özet 'Kaydet ve bağla'nın üstünde; c
     assert.deepEqual(satirlar(oz), en
       ? ["The first post starts being prepared within a few minutes.", "Goes live on your site: 25 December at 15:00 (Istanbul).", "About 4 posts a month."]
       : ["İlk yazı birkaç dakika içinde hazırlanmaya başlar.", "Sitende yayınlanır: 25 Aralık 15:00 (İstanbul).", "Ayda yaklaşık 4 yazı."]);
+    /* inceleme #2 (tek duyuru): takvim dışı değişiklik (ton, site adı) metni değiştirmez; bölgenin DOM'una dokunulmaz, ekran okuyucu yeniden okumaz */
+    const g0 = oz.childNodes[0], z1 = c.zaman.length;
+    for (const x of ayar.tumu((e) => e.localName === "input" && e.at.type === "radio" && e.at.name.endsWith("-ton"))) x.checked = x.at.value === "cesur";
+    ayar.ates("change");
+    c.zaman.slice(z1).forEach((z) => z.f());
+    assert.equal(oz.childNodes.length, 1); assert.equal(oz.childNodes[0], g0, "aynı metinde düğüm yeniden yazılmaz");
+    /* takvim değişince yeniden yazılır */
+    const z2 = c.zaman.length; ss.value = "16"; ayar.ates("change"); c.zaman.slice(z2).forEach((z) => z.f());
+    assert.notEqual(oz.childNodes[0], g0);
+    assert.match(satirlar(oz)[1], /16:00/);
+    ss.value = "15"; ayar.ates("change"); c.zaman.slice(-1)[0].f();
     /* gün sayısı sıklıkla tutmazsa yol gösterir */
     gun.forEach((g) => { g.checked = g.at.value === "1"; });
     const r2 = ayar.tumu((e) => e.localName === "input" && e.at.type === "radio" && e.at.name.endsWith("-pw"));
@@ -465,21 +497,21 @@ test("12 değişmeyenler: hak/fiyat/plan metinleri, PRO_CAGRI, Enterprise kilit 
   assert.ok(JS.includes("var IST_MS=3*36e5;"));
 });
 
-test("13 ?v: cms.js f31, cms.css f18 (Otomatik blog TR + EN), studyo-blog.css f43 (Blog + Otomatik blog TR + EN); eski f30 / f17 / f42 hiçbir HTML'de yok; pinler", () => {
+test("13 ?v: cms.js f32, cms.css f19 (Otomatik blog TR + EN), studyo-blog.css f44 (Blog + Otomatik blog TR + EN); eski f31 / f18 / f43 hiçbir HTML'de yok; pinler", () => {
   const html = [];
   (function gez(d) { for (const f of readdirSync(new URL(d, S))) { const y = d + f; if (statSync(new URL(y, S)).isDirectory()) gez(y + "/"); else if (f.endsWith(".html")) html.push(y); } })("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(1\d|2\d|30)"/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f(1[0-7])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-3]\d|4[0-2])"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f31"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f18"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f43"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(1\d|2\d|3[01])"/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f(1[0-8])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-3]\d|4[0-3])"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f19"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f44"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f31" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/cms.css?v=f18">'), p);
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f32" defer></script>'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/cms.css?v=f19">'), p);
   }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f43">'), p);
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f31", "f30", "f29", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f31"[\s\S]*"cms\.css": "f18"[\s\S]*"studyo-blog\.css": "f43"/);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">'), p);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f32", "f31", "f30", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f32"[\s\S]*"cms\.css": "f19"[\s\S]*"studyo-blog\.css": "f44"/);
 });

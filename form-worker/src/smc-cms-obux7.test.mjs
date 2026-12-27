@@ -368,7 +368,7 @@ test("11 CSS: yeni kurallar .bo-sayfa altında, amber yok, ol numarası korunur;
   for (const k of ["ck-kpi-grup", "ck-kpi__etiket", "ck-kpi__deger", "ck-kpi__degisim", "ck-durum", "ck-durum__baslik"]) assert.ok(kitMd.includes(k), k);
 });
 
-test("12 ?v: cms.js f31 (2 sayfa), studyo-blog.css f43 (4 sayfa), cms.css f18; eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f44 (4 sayfa), cms.css f19; eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -377,12 +377,12 @@ test("12 ?v: cms.js f31 (2 sayfa), studyo-blog.css f43 (4 sayfa), cms.css f18; e
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f31"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f18"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f43"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f19"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f44"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f43">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {
