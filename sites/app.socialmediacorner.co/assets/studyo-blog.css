@@ -591,8 +591,7 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 .bo-sayfa .cms-pl{gap:var(--s1);min-height:var(--ck-s64);padding:var(--s4);border-radius:var(--ck-r-md)}
 /* obux8 A1.3 / G1.2: kart adı 14/600 (eski 13 px ezmesi kalktı); alt satır .bo-sayfa .cms .ince (13 px --ck-mute) */
 .bo-sayfa .cms-pl-ad{font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
-.bo-sayfa .cms-pl-kapali,.bo-sayfa .cms-pl-gri{border-style:dashed;background:transparent}
-.bo-sayfa .cms-pl-gri .cms-pl-ad{color:var(--ink2)}
+.bo-sayfa .cms-pl-kapali{border-style:dashed;background:transparent}
 @media (hover:hover){
   .bo-sayfa button.cms-pl-sec:hover{border-color:var(--cizgi-guclu);background:var(--yuzey-2)}
 }
@@ -621,11 +620,13 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 /* obux8 A2.3: kurulum notu kit ck-uyari (bilgi tonu), 13 px */
 .bo-sayfa .cms-notlar .ck-uyari__govde{gap:var(--s1)}
 .bo-sayfa .cms-notlar .ck-uyari__metin{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink)}
-/* obux8 A2.3: "Nereden bulurum?" etiketin yanında, nötr ve altı çizili; yardım girdinin altında */
+/* obux8 A2.3: "Nereden bulurum?" etiketin yanında, nötr ve altı çizili; yardım girdinin altında.
+   SMC btn-metin düğmesi (inceleme): görünüm bağlantı gibi kalır, btn-kucuk yüksekliği ve btn-metin zemini bu sayfada ezilir */
 .bo-sayfa .cms-alan-bas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s1) var(--s3)}
 .bo-sayfa .cms-alan-bas>.etiket{min-width:0}
-.bo-sayfa .cms-yardim-ac{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay);padding:0;border:0;border-radius:var(--r-s);background:none;color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
-.bo-sayfa .cms-yardim-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.bo-sayfa .btn.btn-metin.cms-yardim-ac{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay);padding:0;border:0;border-radius:var(--r-s);background:none;color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
+.bo-sayfa .btn.btn-metin.cms-yardim-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+@media (hover:hover) and (pointer:fine){.bo-sayfa .btn.btn-metin.cms-yardim-ac:hover{background:none;color:var(--ink)}}
 .bo-sayfa .cms-yardim{padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
 .bo-sayfa .cms-yardim[hidden]{display:none}
 .bo-sayfa .cms-yardim ol{display:grid;gap:var(--s1);margin:0;padding:0 0 0 var(--s5);list-style:decimal}
@@ -638,11 +639,11 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 .bo-sayfa .cms-kopya-sira>.btn{flex:none}
 /* obux8 A2.3: seçili gün çipi nötr (studyo-hesap.css amber seçimi bu sayfada geçersiz) */
 .bo-sayfa .cms-ayar .secim-sira .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
-/* obux8 E4.5: OAuth dönüş notunda kod ayrı satırda */
-.bo-sayfa #not>.ck-durum__kod{flex:1 1 100%}
+/* obux8 E4.5: OAuth dönüş notunda kod ayrı satırda (paragrafların okuma genişliği sınırı tam satırı kısaltmasın) */
+.bo-sayfa #not>.ck-durum__kod{flex:1 1 100%;max-width:none}
 .bo-sayfa .cms-form{gap:var(--s4);padding:var(--s5);border-radius:var(--ck-r-lg)}
 .bo-sayfa .cms-form-ad{font:var(--t-16-k);letter-spacing:0}
-/* obux1 G2.5: "Nereden bulurum?" girdiye bağlı; üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
+/* obux1 G2.5 (obux8'den beri yalnız "Platformun listede yok mu?" özeti): üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
 .bo-sayfa .cms .acilir{padding-top:0;border-top:0}
 .bo-sayfa .cms .acilir summary{min-height:var(--kontrol)}
 /* obux5 G6.3: kilit kartı bağlı site kartıyla aynı genişlikte (studyo-hesap.css .st-icerik .cms-plan-kilit 784 px sınırı bu sayfada kalkar; metin aynen) */
@@ -680,6 +681,11 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 @media (max-width:360px){
   .bo-sayfa .cms-site>.eylemler{flex-wrap:wrap}
   .bo-sayfa .cms-site>.eylemler>.btn{min-width:auto}
+}
+/* obux8 inceleme: 360 px ve altında adım satırı sarabilir (EN); bağlayıcı çizgi ikinci satırın başında boşta kalmaz, adımlar arası boşlukla ayrılır */
+@media (max-width:360px){
+  .bo-sayfa .cms-adimlar--form>li+li::before{display:none}
+  .bo-sayfa .cms-adimlar.cms-adimlar--form{column-gap:var(--s4)}
 }
 @media (max-width:360px){.bo-sayfa .cms-isk-ozet{height:272px}.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
 @media (prefers-reduced-motion:no-preference){

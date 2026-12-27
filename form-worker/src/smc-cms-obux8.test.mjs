@@ -9,7 +9,7 @@
 // 6) G2.7: form açıkken ızgara "WordPress · Değiştir" satırına iner; Değiştir ızgarayı açar, odak seçili kartta, form yerinde.
 // 7) A2.1: redirect_uri (https, OAuth) varsa salt okunur adres + Kopyala (pano + CK toast "Adres kopyalandı."); yoksa kutu yok.
 // 8) E4.5: ?cms=denied kendi cümlesi; öteki kodlar hataMetni metni + ayrı satırda "Kod: …". 9) E4.7 bağlandı cümlesi (iki yer).
-// ?v (byux12a #1212 sonrası tabana alındı): cms.js f29, studyo-blog.css f40. 10) CSS kapsamı (.bo-sayfa, amber yok, kit sınıfları var), değişmeyenler, ?v pinleri.
+// ?v (byux12a #1212 sonrası tabana alındı): cms.js f30, studyo-blog.css f41. 10) CSS kapsamı (.bo-sayfa, amber yok, kit sınıfları var), değişmeyenler, ?v pinleri.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -168,7 +168,7 @@ test("3 A2.3 / G2.1 (O3): kurulum notu ck-uyari; 'Nereden bulurum?' etiketin yan
   for (const k of al) {
     assert.deepEqual(k.childNodes.map(ad), ["div.cms-alan-bas", "input.kutu", "p.alan-hata", "div.cms-yardim"]);
     const [lb, b] = k.childNodes[0].childNodes;
-    assert.equal(lb.localName, "label"); assert.equal(b.className, "cms-yardim-ac"); assert.equal(b.getAttribute("type"), "button");
+    assert.equal(lb.localName, "label"); assert.equal(b.className, "btn btn-metin btn-kucuk cms-yardim-ac", "SMC btn-* düğmesi"); assert.equal(b.getAttribute("type"), "button");
     assert.equal(b.textContent, "Nereden bulurum?");
     const pn = k.childNodes[3];
     assert.equal(b.getAttribute("aria-controls"), pn.getAttribute("id")); assert.equal(pn.hidden, true); assert.equal(b.getAttribute("aria-expanded"), "false");
@@ -183,8 +183,11 @@ test("3 A2.3 / G2.1 (O3): kurulum notu ck-uyari; 'Nereden bulurum?' etiketin yan
   assert.equal(kural('.bo-sayfa button.cms-pl-sec[aria-pressed="true"]'), "border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink)");
   assert.ok(SB.indexOf('.bo-sayfa button.cms-pl-sec[aria-pressed="true"]') > SB.indexOf(".bo-sayfa button.cms-pl-sec:hover"), "fare üstü kuralından sonra");
   assert.equal(kural(".bo-sayfa .cms-ayar .secim-sira .secim input:checked+label"), "border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)");
-  assert.match(kural(".bo-sayfa .cms-yardim-ac"), /color:var\(--ink2\);.*text-decoration:underline/);
-  assert.match(kural(".bo-sayfa .cms-yardim-ac"), /min-height:var\(--hedef\);margin-block:var\(--hedef-pay\)/, "hedef ≥ 24 / dokunmatik 44");
+  /* btn-metin + btn-kucuk görünümü bu sayfada ezilir (0,4,0 > .bo-sayfa .btn.btn-kucuk ve .btn.btn-metin:hover): bağlantı gibi, zeminsiz */
+  const ya = kural(".bo-sayfa .btn.btn-metin.cms-yardim-ac");
+  assert.match(ya, /min-height:var\(--hedef\);margin-block:var\(--hedef-pay\);padding:0;border:0;.*background:none;color:var\(--ink2\);.*text-decoration:underline/, "nötr, altı çizili; hedef ≥ 24 / dokunmatik 44");
+  assert.ok(SB.includes("{.bo-sayfa .btn.btn-metin.cms-yardim-ac:hover{background:none;color:var(--ink)}}"), "fare üstünde zemin yok, metin koyulaşır");
+  assert.ok(!SB.includes(".bo-sayfa .cms-yardim-ac{"), "eski düğme seçicisi kalmadı");
   assert.match(oku("assets/cms.css"), /@media \(forced-colors:active\)\{\n  \.cms-pl-sec\[aria-pressed="true"\]\{outline:2px solid Highlight\}/, "forced-colors Highlight kenarı korunur");
 });
 
@@ -213,12 +216,15 @@ test("4 A2.2 / G2.2a (O11): '1 Bağlantı · 2 Takvim ve ton' aria-current; adı
   const c = yukle(), K = hazirla(c);
   c.formAc(IDEA);
   assert.equal(K.form.sinifli("cms-adimlar--form").length, 0, "OAuth tek ekran: adım satırı yok");
+  /* inceleme: 360 px ve altında satır sararsa bağlayıcı çizgi gizli */
+  assert.match(SB, /@media \(max-width:360px\)\{\n  \.bo-sayfa \.cms-adimlar--form>li\+li::before\{display:none\}\n  \.bo-sayfa \.cms-adimlar\.cms-adimlar--form\{column-gap:var\(--s4\)\}\n\}/);
   assert.ok(SB.includes(".bo-sayfa .cms-adimlar.cms-adimlar--form{display:flex;"), "boş durumun üç adımlık grid'inden ayrı görünüm");
   assert.match(kural('.bo-sayfa .cms-adimlar--form>[aria-current="step"]>.cms-adim-no'), /background:var\(--ink\)/);
 });
 
 test("5 A2.4: probe auth → gizli alan, not_found / ssrf → adres alanı (aria-invalid + kısa metin + odak); başka kodda işaret yok; düzeltince kalkar", async () => {
-  const durumlar = [["auth", "secret", "Kabul edilmedi. Yeniden kopyalayıp yapıştır.", "Not accepted. Copy and paste it again."],
+  /* WordPress'te kullanıcı adı alanı da var: auth metni kullanıcı adını da söyler (işaret yine yalnız gizli alanda) */
+  const durumlar = [["auth", "secret", "Kabul edilmedi. Kullanıcı adını kontrol et, şifreyi yeniden kopyalayıp yapıştır.", "Not accepted. Check the username, then copy and paste the password again."],
     ["not_found", "url", "Bu adreste site bulunamadı.", "No site was found at this address."], ["ssrf", "url", "Herkese açık bir https adresi gir.", "Enter a public https address."]];
   for (const en of [false, true]) for (const [kod, tur, tr, enm] of durumlar) {
     const c = yukle({ en }), K = hazirla(c);
@@ -235,6 +241,14 @@ test("5 A2.4: probe auth → gizli alan, not_found / ssrf → adres alanı (aria
     hedef.g.ates("input");
     assert.equal(hedef.g.getAttribute("aria-invalid"), null); assert.equal(hedef.h.textContent, "");
     void K;
+  }
+  /* kullanıcı adı alanı olmayan sağlayıcıda (Ghost) kısa metin */
+  for (const en of [false, true]) {
+    const c = yukle({ en }); hazirla(c); c.formAc(GHOST); const a = c.Akis(); doldur(a);
+    c.yanit = () => ({ _s: 400, ok: false, error: "auth" });
+    c.probe(a.bb); await bosalt();
+    const g = a.alanlar.find((x) => x.f.type === "secret");
+    assert.equal(g.h.textContent, en ? "Not accepted. Copy and paste it again." : "Kabul edilmedi. Yeniden kopyalayıp yapıştır.");
   }
   for (const kod of ["rate", "forbidden", "server"]) {
     const c = yukle(); hazirla(c); c.formAc(WP); const a = c.Akis(); doldur(a);
@@ -314,6 +328,9 @@ test("8 E4.5: ?cms=denied kendi cümlesi (kodsuz); öteki kodlar 'tamamlanamadı
   assert.deepEqual({ ...ce.donusMetni("auth") }, { m: "The site connection couldn’t be completed. The key or user details were not accepted. Copy them again and retry.", tur: "uyari", kod: "auth" });
   assert.deepEqual({ ...c.donusMetni("xyz") }, { m: "Site bağlantısı tamamlanamadı. Bir sorun oldu. Biraz sonra yeniden dene.", tur: "uyari", kod: "xyz" });
   assert.equal(c.donusMetni("<b>x</b>").kod, "", "güvensiz kod yazılmaz");
+  /* inceleme: dönüşte not_ready "bölüm yakında açılıyor" demez (bölüm açık; W anahtarı çözemedi): genel metin, kod ayrı satırda */
+  assert.deepEqual({ ...c.donusMetni("not_ready") }, { m: "Site bağlantısı tamamlanamadı. Bir sorun oldu. Biraz sonra yeniden dene.", tur: "uyari", kod: "not_ready" });
+  assert.deepEqual({ ...ce.donusMetni("not_ready") }, { m: "The site connection couldn’t be completed. Something went wrong. Try again shortly.", tur: "uyari", kod: "not_ready" });
   assert.ok(!/\(Kod:|\(Code:/.test(c.donusMetni("xyz").m), "metinde satır içi kod yok");
   for (const [arama, beklenen, kod] of [["?cms=denied", "İzin verilmedi; bağlanmak için onay ekranında İzin ver’e bas.", null], ["?cms=auth&a=1", "Site bağlantısı tamamlanamadı. Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene.", "Kod: auth"]]) {
     const x = yukle({ arama });
@@ -325,7 +342,7 @@ test("8 E4.5: ?cms=denied kendi cümlesi (kodsuz); öteki kodlar 'tamamlanamadı
   }
   const e = yukle({ en: true, arama: "?cms=server" }); e.donusNotu();
   assert.equal(e.NOT.childNodes[1].textContent, "Code: server");
-  assert.equal(kural(".bo-sayfa #not>.ck-durum__kod"), "flex:1 1 100%", "kod ayrı satırda");
+  assert.equal(kural(".bo-sayfa #not>.ck-durum__kod"), "flex:1 1 100%;max-width:none", "kod ayrı satırda (paragraf okuma genişliği tam satırı kısaltmaz)");
 });
 
 test("9 E4.7: bağlandı cümlesi (OAuth dönüşü ve bilet) 'bir gün önce hazırlanır; önizleyip onaylayabilirsin'", async () => {
@@ -365,22 +382,73 @@ test("11 değişmeyenler: PRO_CAGRI, kilit kutusu ve plan cümlesi aynen; ayarBl
   assert.ok(govde("ayarBlok").includes("var bsay=el('span','sayac',null,{'aria-live':'polite'})"), "sayaç obux9'a kaldı");
 });
 
-test("12 ?v: cms.js f29 (2 sayfa), studyo-blog.css f40 (4 sayfa), cms.css f17 değişmedi; eski cms.js f28 ve studyo-blog.css f39 ve öncesi hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f30 (2 sayfa), studyo-blog.css f41 (4 sayfa), cms.css f17 değişmedi; eski cms.js f29 ve studyo-blog.css f40 ve öncesi hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-8])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9])"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f29"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-9])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9]|40)"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f30"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f40"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f41"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f29" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f40">'), p);
-  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f29", "f28", /);
-  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f29"[\s\S]*"studyo-blog\.css": "f40"/);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f30" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f41">'), p);
+  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f30", "f29", "f28", /);
+  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f30"[\s\S]*"studyo-blog\.css": "f41"/);
+});
+
+test("13 inceleme: form açıkken sayfa baştan çizilince (düzen değişti) form girilenlerle yerinde kalır; aynı kart formu açar; kilitte ve sınır doluyken kapanır", () => {
+  const SITE = { id: 1, platform: "wordpress", provider: "wordpress", label: "Kuzey", base_url: "https://k.com", state: "aktif", per_week: 1, days: [2], hour: 10, next_run_at: null };
+  for (const en of [false, true]) {
+    const c = yukle({ en }), K0 = hazirla(c, { lim: { sites: 2 }, sites: [SITE] });
+    c.formAc(WP); const a = c.Akis(); doldur(a);
+    const fr = K0.form.childNodes[0];
+    /* bağlı site kaldırıldı: düzen site → bos, ciz() */
+    c.kur({ providers: [WP, GHOST, CF, IDEA, WPCOM], unsupported: UNSUP, sites: [], posts: [], limits: { sites: 2, used: 0, per_week_max: 3, kilit: false, sinirsiz: false }, quota: { lb_used: 0, lb_limit: 20, lb_ek: 0, sinirsiz: false } });
+    c.ciz();
+    const K = c.Kal();
+    assert.equal(c.Akis(), a, "akış sürer");
+    assert.equal(K.form.childNodes[0], fr, "aynı form yeni kapta");
+    assert.equal(a.alanlar[0].g.value, "https://blog.kuzey.com", "girilenler kaybolmaz");
+    assert.deepEqual([K.platform.hidden, K.plSecili.hidden], [true, false]);
+    assert.equal(K.plSecili.childNodes[0].textContent, "WordPress");
+    assert.equal(kart(K, "wordpress").getAttribute("aria-pressed"), "true");
+    /* Değiştir → aynı kart: ızgara iner, odak form başlığında (BODY'ye düşmez) */
+    K.plSecili.childNodes[2].click(); kart(K, "wordpress").click();
+    assert.deepEqual([K.platform.hidden, K.plSecili.hidden], [true, false]);
+    assert.equal(c.document.activeElement, a.h3);
+  }
+  /* kaba bağlı olmayan eski akış (savunma): aynı karta tıklamak formu yeniden kurar */
+  const c2 = yukle(), K2 = hazirla(c2); c2.formAc(WP);
+  const eski = c2.Akis(); K2.form.removeChild(K2.form.childNodes[0]);
+  kart(K2, "wordpress").click();
+  assert.notEqual(c2.Akis(), eski); assert.equal(K2.form.childNodes.length, 1); assert.equal(c2.document.activeElement, c2.Akis().h3);
+  /* kilit düzeninde form kapanır */
+  const c3 = yukle(); hazirla(c3); c3.formAc(WP);
+  c3.kur({ providers: [WP], unsupported: [], sites: [], posts: [], limits: { sites: 0, used: 0, per_week_max: 0, kilit: true, sinirsiz: false }, quota: { lb_used: 0, lb_limit: 0, lb_ek: 0, sinirsiz: false } });
+  c3.ciz(); assert.equal(c3.Akis(), null);
+  /* sınır doluyken (site düzenine geçiş, 1/1) form kapanır */
+  const c4 = yukle(); hazirla(c4); c4.formAc(WP);
+  c4.kur({ providers: [WP], unsupported: [], sites: [SITE], posts: [], limits: { sites: 1, used: 1, per_week_max: 3, kilit: false, sinirsiz: false }, quota: { lb_used: 0, lb_limit: 20, lb_ek: 0, sinirsiz: false } });
+  c4.ciz(); assert.equal(c4.Akis(), null); assert.equal(c4.Kal().form.childNodes.length, 0);
+});
+
+test("14 inceleme: 2. adıma geçince ilk denetim görünür alanın altındaysa ortaya kayar (odak başlıkta kalır); görünürse kaydırma yok", async () => {
+  for (const [alt, beklenen] of [[900, { block: "center" }], [600, undefined]]) {
+    const c = yukle(), K = hazirla(c); c.window.innerHeight = 844;
+    c.formAc(WP); const a = c.Akis(); doldur(a); c.yanit = () => PROBE_OK;
+    const eski = Dugum.prototype.getBoundingClientRect;
+    Dugum.prototype.getBoundingClientRect = function () { return { top: alt - 44, bottom: alt }; };
+    try { c.probe(a.bb); await bosalt(); } finally { if (eski) Dugum.prototype.getBoundingClientRect = eski; else delete Dugum.prototype.getBoundingClientRect; }
+    const ik = a.adim2.tumu((e) => e.localName === "select" || e.localName === "input")[0];
+    assert.ok(ik, "2. adımda denetim var");
+    assert.deepEqual(ik.kaydi ? { ...ik.kaydi } : ik.kaydi, beklenen, String(alt));
+    assert.equal(c.document.activeElement, a.h3, "odak başlıkta");
+    void K;
+  }
 });

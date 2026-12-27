@@ -259,12 +259,13 @@ function biletBitir(){
 /* obux8 E4.7: bağlanınca ilk yazının ne zaman hazırlanacağı (O9: hazırlanır = slottan bir gün önce) */
 function BAGLANDI(){return L('Siten bağlandı. İlk yazı, planladığın saatten bir gün önce hazırlanır; önizleyip onaylayabilirsin.','Your site is connected. The first post is prepared a day before the time you picked; you can preview and approve it.')}
 /* obux8 E4.5: OAuth dönüş kodu (W cmsOAuthCallback ?cms=<kod>). denied: kullanıcı izin ekranında vazgeçti, kendi cümlesi (kodsuz);
-   öteki kodlar: ne olduğu + hataMetni metni (satır içi kod yok), kod ayrı satırda (ck-durum__kod, yalnız güvenli kısa ad) */
+   öteki kodlar: ne olduğu + hataMetni metni (satır içi kod yok), kod ayrı satırda (ck-durum__kod, yalnız güvenli kısa ad).
+   not_ready dönüşte bölüm kapalı demek değil (W: anahtar çözülemedi); "yakında açılıyor" yerine genel metin */
 function donusMetni(v){
   v=str(v);
   if(v==='ok')return {m:BAGLANDI(),tur:'ok',kod:''};
   if(v==='denied')return {m:L('İzin verilmedi; bağlanmak için onay ekranında İzin ver’e bas.','Permission wasn’t granted; to connect, press Allow on the approval screen.'),tur:'uyari',kod:''};
-  var kod=/^[a-z0-9_]{1,40}$/i.test(v)?v:'',b=HATA[kod];
+  var kod=/^[a-z0-9_]{1,40}$/i.test(v)?v:'',b=kod==='not_ready'?null:HATA[kod];
   return {m:L('Site bağlantısı tamamlanamadı. ','The site connection couldn’t be completed. ')+(b?L(b[0],b[1]):L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.')),tur:'uyari',kod:kod};
 }
 function donusNotu(){
@@ -397,7 +398,9 @@ function ciz(){
   K.tam=el('p','ince cms-tam',null,{hidden:''});
   /* obux5 A4.6 / G5.4: sınır doluyken "Site bağla" başlığı ve platform kartları çizilmez; açıklama kartların altında ince satır */
   K.dolu=el('p','ince cms-dolu',null,{hidden:''});
-  K.form=el('div','cms-form-k');
+  /* obux8 inceleme: sayfa baştan çizilirken (düzen değişti: site kaldırıldı, yoklama) açık bağlanma formu girilenlerle yeni kaba taşınır;
+     akis ile form hep birlikte kalır (ızgara "WordPress · Değiştir" satırında, altında form). Kilit düzeninde ve sınır doluyken form kapanır (aşağıda) */
+  K.form=el('div','cms-form-k');if(akis&&akis.fr)K.form.appendChild(akis.fr);else akis=null;
   /* obux6 O7: tarih çipleri ile eski Yaklaşan listesi tek "Sıradaki yazılar" listesinde; geçmiş "Gönderilenler" */
   K.siraB=el('h2','cms-h3',L('Sıradaki yazılar','Up next'));
   K.sira=el('div','cms-sira');
@@ -654,7 +657,7 @@ function platformSecili(){Array.prototype.forEach.call(K.platform.querySelectorA
 function yardimCiz(metin,id){
   metin=str(metin).trim();if(!metin)return null;
   var pn=el('div','cms-yardim',null,{id:id+'-y',hidden:''});
-  var b=el('button','cms-yardim-ac',L('Nereden bulurum?','Where do I find this?'),{type:'button','aria-expanded':'false','aria-controls':pn.id});
+  var b=el('button','btn btn-metin btn-kucuk cms-yardim-ac',L('Nereden bulurum?','Where do I find this?'),{type:'button','aria-expanded':'false','aria-controls':pn.id});
   b.addEventListener('click',function(){var ac=pn.hidden;pn.hidden=!ac;b.setAttribute('aria-expanded',ac?'true':'false')});
   var sat=metin.split(/\n+/).map(function(x){return x.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim()}).filter(Boolean);
   if(sat.length>1){var ol=el('ol');sat.forEach(function(s){ol.appendChild(el('li',null,s))});pn.appendChild(ol)}
@@ -824,7 +827,7 @@ function kopyala(i){
   else yedek();
 }
 function formAc(p){
-  if(akis&&akis.p.id===p.id){K.plAcik=false;plGorunum();var h=K.form.querySelector('h3');if(h)h.focus();return}
+  if(akis&&akis.p.id===p.id&&akis.fr&&K.form.contains(akis.fr)){K.plAcik=false;plGorunum();var h=K.form.querySelector('h3');if(h)h.focus();return}
   akis={p:p,adim:'giris'};K.plAcik=false;platformSecili();plGorunum();
   var f=K.form;f.textContent='';
   var fr=el('form','sheet form cms-form',null,{novalidate:'',autocomplete:'off'}),bas=el('div','cms-form-bas');
@@ -876,10 +879,11 @@ function probe(b){
   });
 }
 /* obux8 A2.4: probe hatası hangi alandansa o alan işaretlenir (aria-invalid + alan altı kısa metin) ve odak oraya gider:
-   auth → gizli alan (anahtar/şifre), not_found / ssrf → adres alanı. Formun üstündeki hata kutusu (tam metin) aynen kalır */
+   auth → gizli alan (anahtar/şifre; kullanıcı adı alanı da varsa metin onu da söyler), not_found / ssrf → adres alanı. Formun üstündeki hata kutusu (tam metin) aynen kalır */
 function alanIsaretle(a,kod){
   kod=str(kod);var tur=kod==='auth'?'secret':(kod==='not_found'||kod==='ssrf')?'url':'';if(!tur)return null;
-  var m=kod==='auth'?L('Kabul edilmedi. Yeniden kopyalayıp yapıştır.','Not accepted. Copy and paste it again.'):kod==='ssrf'?L('Herkese açık bir https adresi gir.','Enter a public https address.'):L('Bu adreste site bulunamadı.','No site was found at this address.');
+  var ka=dz(a.alanlar).some(function(x){return x.f.key==='username'});
+  var m=kod==='auth'?(ka?L('Kabul edilmedi. Kullanıcı adını kontrol et, şifreyi yeniden kopyalayıp yapıştır.','Not accepted. Check the username, then copy and paste the password again.'):L('Kabul edilmedi. Yeniden kopyalayıp yapıştır.','Not accepted. Copy and paste it again.')):kod==='ssrf'?L('Herkese açık bir https adresi gir.','Enter a public https address.'):L('Bu adreste site bulunamadı.','No site was found at this address.');
   var ilk=null;dz(a.alanlar).forEach(function(x){if(x.f.type===tur){hataYaz(x.g,x.h,m);ilk=ilk||x.g}});
   if(ilk)ilk.focus();return ilk;
 }
@@ -943,6 +947,9 @@ function adim2Ciz(j){
   k.hidden=false;
   /* obux8 A2.2: adım değişince form başlığı odağa alınır, adım satırı 2'yi gösterir; tek duyuru (#cms-durum) */
   adimIsaret(a,2);if(a.h3)a.h3.focus();
+  /* obux8 inceleme: dar ekranda kilitli 1. adım alanları ekranı doldurur; 2. adımın ilk denetimi görünmüyorsa o ortaya kayar (odak başlıkta kalır) */
+  var ik=k.querySelector('select:not([disabled]),input');
+  try{if(ik&&ik.getBoundingClientRect().bottom>(window.innerHeight||d.documentElement.clientHeight))ik.scrollIntoView({block:'center'})}catch(e){}
   duyur(L('Bağlantı çalışıyor. 2. adım: Takvim ve ton.','Connection works. Step 2: Schedule and tone.'));
 }
 function secimTopla(){

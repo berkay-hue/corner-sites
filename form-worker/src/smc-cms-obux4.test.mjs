@@ -425,12 +425,12 @@ test("7 değişmeyenler: hak/kota dizeleri ve PRO_CAGRI aynen; B3 dizeleri eklen
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("?v: cms.js f29 TR + EN sayfada, eski f19…f27 hiçbir HTML'de yok", () => {
+test("?v: cms.js f30 TR + EN sayfada, eski f19…f27 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f29"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f30"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f29" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f30" defer></script>'), p);
 });
