@@ -27,11 +27,11 @@ function azHareket(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-m
 function sayi(n,k){return (k?Number(n).toFixed(k):String(n)).replace('.',EN?'.':',')}
 /* dtux8: binlik ayraçlı tam sayı (TR 1.120, EN 1,120) ve analiz zamanı (bugünse "bugün 14:20", değilse "27 Ara 14:20"; yil → "27 Ara 2026 14:20") */
 function binlik(n){n=Math.max(0,Math.round(Number(n)||0));try{return n.toLocaleString(EN?'en-US':'tr-TR')}catch(e){return String(n)}}
+/* tarih ve saat ayrı biçimlenip boşlukla birleşir: TR ile EN aynı düzende ("27 Ara 14:20" / "27 Dec 14:20", virgülsüz) */
 function zaman(iso,yil){var t=new Date(String(iso||''));if(!iso||isNaN(t.getTime()))return '';
-  var bugun=!yil&&new Date().toDateString()===t.toDateString(),o={hour:'2-digit',minute:'2-digit'};
-  if(!bugun){o.day='numeric';o.month='short';if(yil)o.year='numeric'}
-  var s;try{s=new Intl.DateTimeFormat(EN?'en-GB':'tr-TR',o).format(t)}catch(e){return ''}
-  return bugun?T('bugün ','today ')+s:s}
+  var bugun=!yil&&new Date().toDateString()===t.toDateString(),dl=EN?'en-GB':'tr-TR',o={day:'numeric',month:'short'};if(yil)o.year='numeric';
+  var s,g='';try{s=new Intl.DateTimeFormat(dl,{hour:'2-digit',minute:'2-digit'}).format(t);if(!bugun)g=new Intl.DateTimeFormat(dl,o).format(t)}catch(e){return ''}
+  return bugun?T('bugün ','today ')+s:g+' '+s}
 function kopyala(t,ok){
   var tamam=function(){if(S.toast)S.toast(ok||T('Kopyalandı.','Copied.'));else canli(ok||T('Kopyalandı.','Copied.'))},
       olmadi=function(){if(S.toast)S.toast(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))};
@@ -278,14 +278,19 @@ function oneri(r){
   var ana=String((((r.keywords||{}).primary||[])[0])||'').slice(0,120),konu=String(g.seo_title||ana).slice(0,300),q=[];
   if(konu)q.push('konu='+encodeURIComponent(konu));if(ana)q.push('anahtar='+encodeURIComponent(ana));
   var hr=BLOG+(q.length?'?'+q.join('&'):'');$('#sa-blog').href=hr;var bu=$('#sa-blog-ust');if(bu)bu.href=hr}
-/* dtux8 (VE-16): girilen ile analiz edilen adres karşılaştırması; sondaki "/" ve http→https fark sayılmaz */
-function adresAnahtar(s){return String(s||'').trim().replace(/^https?:\/\//i,'').replace(/\/+$/,'')}
+/* dtux8 (VE-16): girilen ile analiz edilen adres karşılaştırması; sondaki "/", http→https, #parça ve alan adının sonundaki "."
+   fark sayılmaz (sunucu da #parçayı ve sondaki noktayı atar, seo.js normUrl) */
+function adresAnahtar(s){s=String(s||'').trim();if(!s)return '';
+  var v=/^[a-z][a-z0-9+.-]*:\/\//i.test(s)?s:'https://'+s.replace(/^\/+/,'');
+  try{var u=new URL(v);return u.hostname.replace(/\.$/,'')+(u.port?':'+u.port:'')+u.pathname.replace(/\/+$/,'')+u.search}
+  catch(e){return s.replace(/#.*$/,'').replace(/^https?:\/\//i,'').replace(/\/+$/,'')}}
 function sonucGoster(r,geri){
   son=r;var a=$('#sa-adres');a.textContent='';
   var u=String(r.url||'');a.appendChild(d.createTextNode(T('Analiz edilen sayfa: ','Analysed page: ')));
   var l=el('a',null,u);l.href=/^https?:\/\//.test(u)?u:'#';l.target='_blank';l.rel='noopener noreferrer nofollow';a.appendChild(l);
   /* dtux8 (OZ-13): analiz zamanı adres satırında */
-  var z=zaman(r.analyzed_at);if(z){a.appendChild(d.createTextNode(' · '));var tm=el('time',null,z);tm.setAttribute('datetime',String(r.analyzed_at));a.appendChild(tm)}
+  /* ayraç zamanla birlikte satır kırmaz (sa-zaman nowrap): dar ekranda "·" önceki satırın sonunda tek kalmaz */
+  var z=zaman(r.analyzed_at);if(z){a.appendChild(d.createTextNode(' '));var zs=el('span','sa-zaman','· '),tm=el('time',null,z);tm.setAttribute('datetime',String(r.analyzed_at));zs.appendChild(tm);a.appendChild(zs)}
   var yn=$('#sa-yonlendi'),fark=!!(girilen&&u&&adresAnahtar(girilen)!==adresAnahtar(u));
   if(yn){yn.hidden=!fark;$('#sa-yon-gir').textContent=fark?girilen:'';$('#sa-yon-son').textContent=fark?u:''}
   /* dtux8 (VE-13): sunucu sayfada çok az metin bulduysa (warn:"thin_html", dtux5) puanın üstünde uyarı */
@@ -303,8 +308,9 @@ function sonucGoster(r,geri){
   canli(T('Analiz tamamlandı. SEO puanı '+((r.seo_score||{}).total||0)+'.','Analysis complete. SEO score '+((r.seo_score||{}).total||0)+'.')+(ince&&ib?' '+ib.textContent+'.':''))}
 
 /* ---- son rapor (dtux8, OZ-13/VE-15): yalnız bu sekmede (sessionStorage), sunucuya gitmez. Yenilemede geri gelir, yeni analiz
-   başlayınca silinir. Oturum değişirse (başka hesap) okunmaz: kayıt belirtecin özetine bağlı; dil değişirse de okunmaz. ---- */
-var RAPOR_K='smc-seo-rapor',RAPOR_ALAN=['url','analyzed_at','seo_score','page_info','keywords','issues','generated_content','warn'];
+   başlayınca silinir. Oturum değişirse (başka hesap) okunmaz: kayıt belirtecin özetine bağlı; dil değişirse de okunmaz.
+   Anahtar studyo-son- önekinde: çıkışta/oturum bitince ust-hesap + smc-hesap YEREL_ON listesi onu da siler (ortak dosyaya dokunmadan). ---- */
+var RAPOR_K='studyo-son-seo-rapor',RAPOR_ALAN=['url','analyzed_at','seo_score','page_info','keywords','issues','generated_content','warn'];
 function ozet(s){var h=5381;s=String(s||'');for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
 function raporDepo(){try{return window.sessionStorage||null}catch(e){return null}}
 function raporSil(){var s=raporDepo();if(s)try{s.removeItem(RAPOR_K)}catch(e){}}
