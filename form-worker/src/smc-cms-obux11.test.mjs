@@ -15,6 +15,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { mdSpans } from "./cms-providers.js";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
@@ -89,6 +90,8 @@ function yukle({ en = false, onay = null, kit = true, aciklik = false, gizli = f
   return ctx;
 }
 const bosalt = () => new Promise((r) => setImmediate(r));
+/* kit onayı kapanınca odak ve devam adımı bir tur sonra (setTimeout 0; inceleme #1): söz zinciri + o anki zamanlayıcılar */
+const onayBit = async (c) => { await bosalt(); await bosalt(); await ilerle(c, c.saat.t); await bosalt(); };
 /* bekleyen zamanlayıcıları saat sırasıyla çalıştırır (bitis anına kadar); her birinden sonra söz zinciri boşalır */
 async function ilerle(c, bitis) {
   for (;;) {
@@ -211,10 +214,10 @@ test("2 G8.1 düzenleme: alan adı Yazı / Post, altında ## ipucu (aria-describ
 });
 
 test("3 G8.2 Kaydet + Vazgeç; temiz formda soru yok, kirli formda kit onayı; Esc (zincir ve kitsiz) aynı yol; başka panel / menü eylemi de sorar", async () => {
-  let kabul = false;
-  const c = yukle({ aciklik: true, onay: () => kabul });
+  let karar = () => false;
+  const c = yukle({ aciklik: true, onay: (o) => karar(o) });
   hazirla(c);
-  c.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "Nakit akışı rehberi", markdown: "## Giriş\r\nMetin" } : cms());
+  c.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "Nakit akışı rehberi", markdown: "## Giriş\r\nMetin" } : yol.endsWith("/skip") || yol.endsWith("/now") ? { _s: 200, ok: true, post: { ...HAZIR, state: yol.endsWith("/skip") ? "iptal" : "hazir", send_now: 1 } } : cms());
   const li = satir(c, 30), pn = li.sinifli("cms-yakin-panel")[0], diger = li.sinifli("cms-diger-ac")[0];
   const duzenleAc = async () => { menuOge(li, "duzenle").tikla(); await bosalt(); return { bi: pn.etiketli("input")[0], mt: pn.etiketli("textarea")[0] }; };
   /* ayak: Kaydet (birincil, btn-ana) + Vazgeç (btn-cizgi), bu sırada */
@@ -225,49 +228,70 @@ test("3 G8.2 Kaydet + Vazgeç; temiz formda soru yok, kirli formda kit onayı; E
   /* temiz (textarea \r\n'yi kendisi düzeltse de): Vazgeç soru sormadan kapatır, odak paneli açan düğmeye (Diğer) */
   diger.odak = false; ey.childNodes[1].tikla(); await bosalt();
   assert.deepEqual([pn.hidden, c.onaylar.length, diger.odak], [true, 0, true]);
-  /* kirli: Vazgeç onay sorar; "Düzenlemeye dön": form açık, değer aynen, odak alanda */
+  /* kirli: Vazgeç onay sorar; "Düzenlemeye dön": form açık, değer aynen, odak yazı alanında (Vazgeç'te değil; inceleme #1) */
   ({ bi, mt } = await duzenleAc());
-  mt.value = "## Giriş\nMetin değişti"; mt.focus();
+  mt.value = "## Giriş\nMetin değişti";
   pn.sinifli("eylemler")[0].childNodes[1].focus();
   pn.sinifli("eylemler")[0].childNodes[1].tikla(); await bosalt(); await bosalt();
   assert.equal(c.onaylar.length, 1);
   assert.deepEqual([c.onaylar[0].baslik, c.onaylar[0].metin, c.onaylar[0].tamam, c.onaylar[0].iptal, c.onaylar[0].tehlike],
     ["Değişiklikler kaydedilmedi", "Çıkarsan başlıkta ve yazıda yaptığın değişiklikler kaybolur.", "Değişiklikleri at", "Düzenlemeye dön", true]);
+  /* inceleme #1: kit close dinleyicisi odağı pencereyi açana (Vazgeç) geri verir; bizim odak adımı ondan sonra (zamanlayıcıda) */
+  assert.notEqual(c.document.activeElement, mt, "odak adımı söz zincirinde değil");
+  pn.sinifli("eylemler")[0].childNodes[1].focus();
+  await onayBit(c);
   assert.deepEqual([pn.hidden, mt.value], [false, "## Giriş\nMetin değişti"]);
-  assert.equal(c.document.activeElement, pn.sinifli("eylemler")[0].childNodes[1], "dönüşte odak çıkışı başlatan öğede (panelin içinde)");
-  /* Esc (kit zinciri: ckOdak.aciklik kapat) kirli formda yine sorar */
-  mt.focus();
-  c.acikliklar[c.acikliklar.length - 1].o.kapat(); await bosalt(); await bosalt();
-  assert.deepEqual([c.onaylar.length, pn.hidden, c.document.activeElement], [2, false, mt], "Esc: soru, form açık, odak alanda");
+  assert.equal(c.document.activeElement, mt, "dönüşte odak yazı alanında");
+  /* başlık alanındayken Esc (kit zinciri): soru, "Düzenlemeye dön"de odak başlık alanına döner */
+  bi.focus();
+  c.acikliklar[c.acikliklar.length - 1].o.kapat(); await onayBit(c);
+  assert.deepEqual([c.onaylar.length, pn.hidden, c.document.activeElement], [2, false, bi], "Esc: soru, form açık, odak başladığı alanda");
   /* Düzenle'ye ikinci tık (aç / kapa) da sorar */
-  menuOge(li, "duzenle").tikla(); await bosalt(); await bosalt();
+  menuOge(li, "duzenle").tikla(); await onayBit(c);
   assert.deepEqual([c.onaylar.length, pn.hidden], [3, false]);
-  /* menü eylemi (Atla): önce değişiklik sorusu; "Düzenlemeye dön"de Atla onayına geçilmez */
-  menuOge(li, "atla").tikla(); await bosalt(); await bosalt();
-  assert.deepEqual([c.onaylar.length, c.onaylar[3].tamam, pn.hidden], [4, "Değişiklikleri at", false]);
+  /* menü eylemi Atla (inceleme #8): tek soru, Atla'nın kendi onayı; Vazgeç'te düzenleme yerinde kalır, istek yok */
+  let once = c.istekler.length;
+  menuOge(li, "atla").tikla(); await onayBit(c);
+  assert.deepEqual([c.onaylar.length, c.onaylar[3].tamam, pn.hidden, mt.value, c.istekler.length], [4, "Evet, atla", false, "## Giriş\nMetin değişti", once]);
   /* kabul: Önizle'ye geçince değişiklikler atılır, önizleme açılır */
-  kabul = true;
-  li.dugme(/^Önizle$/).tikla(); await bosalt(); await bosalt();
+  karar = () => true;
+  li.dugme(/^Önizle$/).tikla(); await onayBit(c);
   assert.deepEqual([c.onaylar.length, pn.hidden, pn.sinifli("cms-yakin-metin").length, pn.etiketli("textarea").length], [5, false, 1, 0]);
   /* önizleme panelinde kirli denetimi yok: Önizle'ye ikinci tık soru sormadan kapatır */
   li.dugme(/^Önizle$/).tikla(); await bosalt();
   assert.deepEqual([c.onaylar.length, pn.hidden], [5, true]);
   /* kirli + kabul ile Vazgeç: kapanır, odak açan düğmede, istek yok */
   ({ bi, mt } = await duzenleAc());
-  bi.value = "Yeni başlık"; const once = c.istekler.length; diger.odak = false;
-  pn.sinifli("eylemler")[0].childNodes[1].tikla(); await bosalt(); await bosalt();
+  bi.value = "Yeni başlık"; once = c.istekler.length; diger.odak = false;
+  pn.sinifli("eylemler")[0].childNodes[1].tikla(); await onayBit(c);
   assert.deepEqual([c.onaylar.length, pn.hidden, diger.odak, c.istekler.length], [6, true, true, once]);
   /* kirli + kabul ile Esc (kit zinciri): kapanır, odak paneli açan düğmeye (alan silindiği için başlığa düşmez) */
   ({ bi, mt } = await duzenleAc());
-  const don = pn._don; mt.value = "değişti"; mt.focus(); c.document.activeElement = mt;
-  c.acikliklar[c.acikliklar.length - 1].o.kapat(); await bosalt(); await bosalt();
+  const don = pn._don; mt.value = "değişti"; mt.focus();
+  c.acikliklar[c.acikliklar.length - 1].o.kapat(); await onayBit(c);
   assert.deepEqual([c.onaylar.length, pn.hidden, c.document.activeElement === don, !!don], [7, true, true, true]);
-  /* kirli + Atla kabul: önce değişiklik sorusu, sonra Atla onayı (iki soru), panel kapanmış */
+  /* kirli + Ertele, "Değişiklikleri at" (inceleme #1): Ertele paneli açılır, odak tarih girdisinde (Diğer'e geri verme ezmez) */
   ({ bi, mt } = await duzenleAc());
-  bi.value = "Yine değişti";
-  menuOge(li, "atla").tikla(); await bosalt(); await bosalt(); await bosalt();
-  assert.equal(c.onaylar[c.onaylar.length - 2].tamam, "Değişiklikleri at");
-  assert.notEqual(c.onaylar[c.onaylar.length - 1].tamam, "Değişiklikleri at", "ardından Atla'nın kendi onayı");
+  mt.value = "yine değişti";
+  menuOge(li, "ertele").tikla(); await bosalt(); await bosalt();
+  diger.focus(); /* kitin geri vermesi */
+  await onayBit(c);
+  const tg = pn.etiketli("input")[0];
+  assert.deepEqual([c.onaylar.length, pn.hidden, pn._ne, tg.getAttribute("type"), c.document.activeElement === tg], [8, false, "ertele", "datetime-local", true]);
+  /* kirli + Şimdi paylaş (inceleme #8): önce değişiklik sorusu; paylaşım onayında Vazgeç → düzenleme yerinde kalır, istek yok */
+  ({ bi, mt } = await duzenleAc());
+  mt.value = "paylaşmadan önce";
+  karar = (o) => o.tamam === "Değişiklikleri at";
+  once = c.istekler.length;
+  menuOge(li, "simdi").tikla(); await onayBit(c); await onayBit(c);
+  assert.deepEqual(c.onaylar.slice(-2).map((o) => o.tamam), ["Değişiklikleri at", "Evet, şimdi paylaş"]);
+  assert.deepEqual([pn.hidden, pn._ne, mt.value, c.istekler.length], [false, "duzenle", "paylaşmadan önce", once]);
+  /* kirli + Atla kabul: tek soru (Atla), panel kapanır, atlama isteği gider */
+  karar = () => true;
+  const n0 = c.onaylar.length;
+  menuOge(li, "atla").tikla(); await onayBit(c);
+  assert.deepEqual([c.onaylar.length - n0, c.onaylar[c.onaylar.length - 1].tamam, pn.hidden], [1, "Evet, atla", true]);
+  assert.ok(c.istekler.includes("POST /app/cmsposts/30/skip"));
 });
 
 test("3b G8.2 kit zinciri yokken Esc (panel keydown) aynı yol; kit hiç yokken kirli form da kapanır (tarayıcı onay kutusu yok)", async () => {
@@ -465,7 +489,7 @@ test("6 CSS: önizleme tipografisi, kontrol satırı .bo-sayfa altında (blog.ht
   assert.doesNotMatch(JS, /\.style\.|setAttribute\('style'/);
 });
 
-test("7 değişmeyenler + ?v: cms.js f35 (Otomatik blog TR + EN), studyo-blog.css f49 (4 sayfa), cms.css f21 aynen; eski f34 / f48 hiçbir HTML'de yok; pinler", () => {
+test("7 değişmeyenler + ?v: cms.js f36 (Otomatik blog TR + EN), studyo-blog.css f50 (4 sayfa), cms.css f21 aynen; eski f35 / f49 hiçbir HTML'de yok; pinler", () => {
   assert.match(JS, /var PRO_CAGRI=L\('Pro’ya geç · 3\.299 TL\/ay, KDV dahil','Upgrade to Pro · \$79\/mo, VAT included'\);/);
   /* Esc'nin bugünkü davranışı: kit zinciri yoksa panel keydown, varsa ckOdak.aciklik (ikisi de birak üzerinden kapat) */
   assert.match(JS, /panel\.addEventListener\('keydown',function\(e\)\{if\(e\.key!=='Escape'\|\|e\.defaultPrevented\|\|panel\.hidden\|\|\(window\.ckOdak&&window\.ckOdak\.aciklik\)\)return;e\.preventDefault\(\);birak\(/);
@@ -473,12 +497,102 @@ test("7 değişmeyenler + ?v: cms.js f35 (Otomatik blog TR + EN), studyo-blog.cs
   let js = 0, sb = 0, cc = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f35")/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f49")/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f35"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f49"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f36")/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f50")/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f36"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f50"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length;
   }
   assert.deepEqual([js, sb, cc], [2, 4, 2]);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f35", "f34", "f33", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f35"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f49"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f36", "f35", "f34", "f33", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f36"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f50"/);
+});
+
+/* inceleme #2–#6 */
+test("8 inceleme #2 Yenile: 401 / köken genel akışa, 403 izin metni (ikisinde yoklama durur); 429 hizMetni, yoklama sürer", async () => {
+  const kur = async (hata) => {
+    const c = yukle(); const gh = [];
+    c.api.genelHata = (j) => gh.push(j._s + ":" + (j.error || ""));
+    c.yanit = () => cms();
+    await c.yukle(false);
+    c.yanit = () => hata;
+    c.Kal().kontrol.dugme(/^Yenile$/).tikla(); await bosalt(); await bosalt(); await bosalt();
+    const bekleyen = c.zaman.filter((z) => !z.iptal && !z.bitti && z.ms >= 30000).length;
+    return { c, gh, K: c.Kal(), bekleyen };
+  };
+  for (const h of [{ _s: 401, error: "auth" }, { _s: 403, error: "origin" }]) {
+    const { gh, K, bekleyen } = await kur(h);
+    assert.deepEqual(gh, [h._s + ":" + h.error], "genel oturum / köken akışı");
+    assert.deepEqual([K.kontrolNot.hidden, bekleyen], [true, 0], "yerel not yok, yoklama durdu");
+  }
+  {
+    const { c, gh, K, bekleyen } = await kur({ _s: 403, error: "forbidden" });
+    assert.deepEqual([gh.length, bekleyen, K.kontrolNot.hidden], [0, 0, false]);
+    assert.equal(K.kontrolNot.textContent, "Yenilenemedi. Bu bölümü görme yetkin yok. Hesap sahibine ya da yöneticine danış.");
+    assert.doesNotMatch(K.kontrolNot.textContent, /anahtar/);
+    /* yoklama durdu: 30 dakikada istek yok */
+    const n = GETler(c); await ilerle(c, c.saat.t + 30 * DK);
+    assert.equal(GETler(c), n);
+  }
+  {
+    const { c, K, bekleyen } = await kur({ _s: 429, error: "rate" });
+    assert.equal(K.kontrolNot.textContent, "Yenilenemedi. Çok fazla deneme yaptın. Daha sonra yeniden dene.");
+    assert.equal(bekleyen, 1, "429 geçici: yoklama sıradaki aralıkla sürer");
+    assert.equal(c.zaman.filter((z) => !z.iptal && !z.bitti && z.ms >= 30000)[0].ms, 30000);
+  }
+  /* EN izin metni */
+  const e = yukle({ en: true });
+  e.yanit = () => cms(); await e.yukle(false);
+  e.yanit = () => ({ _s: 403, error: "forbidden" });
+  e.Kal().kontrol.dugme(/^Refresh$/).tikla(); await bosalt(); await bosalt(); await bosalt();
+  assert.equal(e.Kal().kontrolNot.textContent, "Couldn’t refresh. You don’t have access to this section. Ask the account owner or your admin.");
+  /* yoklama isteği 429: sürer; 403: durur */
+  for (const [h, beklenen] of [[{ _s: 429, error: "rate" }, 16], [{ _s: 403, error: "forbidden" }, 2]]) {
+    const y = yukle(); let m = 0;
+    y.yanit = () => (++m === 2 ? h : cms());
+    await y.yukle(false); await ilerle(y, T0 + 30 * DK);
+    assert.equal(GETler(y), beklenen, "yoklama " + h._s);
+  }
+});
+
+test("8b inceleme #3 yanıt yarışı: Yenile yanıtı eski kalsa da yoklama baştan kurulur; #4 görünür olunca kalan süre son istekten", async () => {
+  const c = yukle();
+  c.yanit = () => cms();
+  await c.yukle(false); await ilerle(c, T0 + 60 * DK);
+  assert.equal(c.Kal().kontrolNot.hidden, false, "bütçe bitti, not görünür");
+  assert.equal(c.zaman.filter((z) => !z.iptal && !z.bitti && z.ms >= 30000).length, 0);
+  /* her okuma sırasında yerel bir işlem işleniyor (surum artar): üç okuma da eski, yanıt uygulanmaz */
+  c.yanit = () => { c.surum += 1; return cms(); };
+  c.Kal().kontrol.dugme(/^Yenile$/).tikla(); await bosalt(); await bosalt(); await bosalt(); await bosalt();
+  assert.equal(c.Durum().yoklaSay, 0);
+  assert.deepEqual(c.zaman.filter((z) => !z.iptal && !z.bitti && z.ms >= 30000).map((z) => z.ms), [30000], "yoklama baştan kuruldu");
+  assert.equal(c.Kal().kontrolNot.hidden, true);
+  /* #4: yoklama ağ hatasıyla düşer, hemen gizlenir; 10 sn sonra görünür → kalan süre düşen istekten sayılır (60 − 11 sn) */
+  const v = yukle(); let n = 0;
+  v.yanit = () => (++n === 2 ? { _s: 0 } : cms());
+  v.window.smcCmsBasla(v.api); await bosalt(); await bosalt();
+  await ilerle(v, T0 + 30000);
+  assert.equal(GETler(v), 2, "ilk yükleme + düşen yoklama");
+  v.saat.t = T0 + 31000; v.document.hidden = true; v.document.dinle.visibilitychange[0]();
+  v.saat.t = T0 + 41000; v.document.hidden = false; v.document.dinle.visibilitychange[0]();
+  await ilerle(v, T0 + 89999);
+  assert.equal(GETler(v), 2, "düşen istekten bu yana aralık dolmadan istek yok");
+  await ilerle(v, T0 + 90000);
+  assert.equal(GETler(v), 3);
+});
+
+test("8c inceleme #5 liste işareti (iç içe li'de circle değil) ve #6 satır içi Markdown W mdSpans ile aynı", () => {
+  assert.match(SB, /\.bo-sayfa \.cms-yakin-metin>ul\{list-style-type:disc\}/);
+  assert.match(SB, /\.bo-sayfa \.cms-yakin-metin>ol\{list-style-type:decimal\}/);
+  const c = yukle();
+  const duz = (k) => { const out = []; const yur = (n, f) => { for (const x of n.childNodes) { if (x.tagName === "#text") { if (x.textContent) out.push({ t: x.textContent, ...f }); } else yur(x, { ...f, ...(x.localName === "strong" ? { b: 1 } : x.localName === "em" ? { i: 1 } : x.localName === "code" ? { c: 1, t0: x._t } : {}) }); } if (n._t && n.localName === "code") out.push({ t: n._t, ...f }); }; yur(k, {}); return out; };
+  const birles = (l) => l.reduce((a, x) => { const k = (x.b ? "b" : "") + (x.i ? "i" : "") + (x.c ? "c" : ""), s = a[a.length - 1]; if (s && s.k === k) s.t += x.t; else a.push({ k, t: x.t }); return a; }, []);
+  const istemci = (s) => birles(duz(c.mdSatir(c.document.createElement("p"), s)).map((x) => ({ t: x.t, b: x.b, i: x.i, c: x.c })));
+  const sunucu = (s) => birles(mdSpans(s).map((x) => ({ t: x.text, b: x.bold, i: x.italic, c: x.code })));
+  for (const s of ["my_var and *bold* x_y", "[t](javascript:alert(1))", "[a **b**](https://x.com/a_b) c", "**kalın** ve *eğik* ve `kod` ve __alt__ ve _eğik_",
+    "dosya_adi_burada ve _gerçek_", "[metin](https://ornek.com (parantez))", "a * b * c", "<img src=x onerror=alert(1)>", "**iç *eğik* kalın**", "`a_b_c` _x_"]) {
+    assert.deepEqual(istemci(s), sunucu(s), s);
+  }
+  /* inceleme #6 örnekleri: *bold* snake_case eşleşmesi atlanınca düz kalır; güvensiz / parantezli adres düz metin */
+  assert.deepEqual(istemci("my_var and *bold* x_y"), [{ k: "", t: "my_var and *bold* x_y" }]);
+  assert.deepEqual(istemci("[t](javascript:alert(1))"), [{ k: "", t: "[t](javascript:alert(1))" }]);
 });

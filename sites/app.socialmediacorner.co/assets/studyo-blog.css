@@ -632,6 +632,9 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
 .bo-sayfa .cms-yakin-metin>:is(h5,h6){font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 .bo-sayfa .cms-yakin-metin>:first-child{margin-top:0}
 .bo-sayfa .cms-yakin-metin>:is(ul,ol){padding-inline-start:var(--s5)}
+/* inceleme #5: önizleme satırın li'si içinde; tarayıcının iç içe liste (ul ul → circle) işareti ezilir */
+.bo-sayfa .cms-yakin-metin>ul{list-style-type:disc}
+.bo-sayfa .cms-yakin-metin>ol{list-style-type:decimal}
 .bo-sayfa .cms-yakin-metin li+li{margin-top:var(--s1)}
 .bo-sayfa .cms-yakin-metin li::marker{color:var(--ink3)}
 .bo-sayfa .cms-yakin-metin strong{font-weight:var(--w-600)}

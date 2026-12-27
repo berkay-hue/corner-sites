@@ -307,8 +307,8 @@ test("?v: studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomati
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=f38"/), 2);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f38")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f49"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f49")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f50"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f50")/), 0);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f49">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f50">')); }
 });

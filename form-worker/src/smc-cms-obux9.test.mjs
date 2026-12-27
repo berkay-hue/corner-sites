@@ -504,14 +504,14 @@ test("13 ?v: cms.js f35, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f4
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(1\d|2\d|3[01])"/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f(1[0-8])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-3]\d|4[0-3])"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f35"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f49"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f36"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f50"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f35" defer></script>'), p);
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f36" defer></script>'), p);
     assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/cms.css?v=f21">'), p);
   }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f49">'), p);
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f35", "f34", "f33", "f32", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f35"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f49"/);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f50">'), p);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f36", "f35", "f34", "f33", "f32", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f36"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f50"/);
 });

@@ -304,8 +304,9 @@ function yukle(sessiz,odak){
     if(j._s===200){sonKontrol=Date.now();kontrolHata=''}
     if(j._s===200&&sessiz&&veri&&!guncelMi(a)){yoklaKur();return}
     if(j._s===200){sonGet=a.no;hataYardim=(j.error_help&&typeof j.error_help==='object')?j.error_help:{};veri=normal(j);if(sessiz)yenile();else ciz();yoklaKur();return}
-    /* obux11: yoklama isteği ağ ya da sunucu hatasıyla düşerse sıradaki aralıkla sürer (sayaç sınırı aynı); oturum ve izin hatasında durur */
-    if(sessiz){if(veri&&(j._s===0||j._s>=500))yoklaKur();return}
+    /* obux11: yoklama isteği ağ, sunucu ya da istek sınırı (429) hatasıyla düşerse sıradaki aralıkla sürer (sayaç sınırı aynı);
+       oturum ve izin hatasında durur */
+    if(sessiz){if(veri&&yoklaSurer(j))yoklaKur();return}
     g.textContent='';
     /* obux10 G7.2 (+ inceleme): ilk yüklemede kart canlı bölge değil; başlık ve metin kalıcı #cms-durum'dan (role=status) duyurulur
        (içerikle birlikte eklenen bölge çoğu okuyucuda okunmaz). "Tekrar dene"den (odak) sonra gelen hata ve izin yok kartı role=alert */
@@ -356,7 +357,7 @@ function durumIkon(tur){
    30 + 60 + 13 × 120 sn ≈ 27,5 dk (30 dakikada ≤ 15 GET). Aralık hiç kısalmaz. Sekme gizliyken zamanlayıcı kurulmaz, istek gitmez;
    görünür olunca aralığın kalanı beklenir (son kontrolden bu yana aralık dolduysa hemen). Bütçe bitince listenin altında
    "Hâlâ yazılıyor…" satırı; "Yenile" sayacı baştan başlatır */
-var YOKLA_ARA=[30000,60000,120000],YOKLA_MAX=15,yoklaBekle=false,sonKontrol=0,kontrolHata='';
+var YOKLA_ARA=[30000,60000,120000],YOKLA_MAX=15,yoklaBekle=false,sonKontrol=0,sonIstek=0,kontrolHata='';
 function yoklaAra(){return YOKLA_ARA[Math.min(yoklaSay,YOKLA_ARA.length-1)]}
 function suruyor(dur){return !!(veri&&veri.posts.some(function(p){return dur?p.state===dur:SURUYOR[p.state]}))}
 function yoklaKur(){
@@ -365,12 +366,17 @@ function yoklaKur(){
   if(suruyor()&&yoklaSay<YOKLA_MAX){if(d.hidden)yoklaBekle=true;else yoklaZ=setTimeout(yoklaAt,yoklaAra())}
   kontrolCiz();
 }
-function yoklaAt(){yoklaZ=null;if(d.hidden){yoklaBekle=true;return}yoklaSay+=1;yukle(true)}
+function yoklaAt(){yoklaZ=null;if(d.hidden){yoklaBekle=true;return}yoklaSay+=1;sonIstek=Date.now();yukle(true)}
+/* oturum ya da izin hatası: yoklama durur (sayaç olduğu gibi; kullanıcı eylemi yeniden kurar) */
+function yoklaDur(){if(yoklaZ){clearTimeout(yoklaZ);yoklaZ=null}yoklaBekle=false;kontrolCiz()}
 function yoklaBastan(){yoklaSay=0;yoklaKur()}
+/* geçici hata (ağ, 429, 5xx): yoklama sürer; öteki (401, 403, 4xx) durur */
+function yoklaSurer(j){return j._s===0||j._s===429||j._s>=500}
 function gorunurluk(){
   if(d.hidden){if(yoklaZ){clearTimeout(yoklaZ);yoklaZ=null;yoklaBekle=true}return}
   if(!yoklaBekle||yoklaZ)return;yoklaBekle=false;
-  yoklaZ=setTimeout(yoklaAt,Math.max(0,yoklaAra()-(Date.now()-sonKontrol)));
+  /* inceleme #4: kalan süre son istekten (başarısız yoklama dahil) sayılır; iki istek arası aralıktan kısa kalmaz */
+  yoklaZ=setTimeout(yoklaAt,Math.max(0,yoklaAra()-(Date.now()-Math.max(sonKontrol,sonIstek))));
 }
 /* "Son kontrol HH:MM · Yenile" (İstanbul saati, sayfadaki öteki saatlerle aynı); yoklama bittiyse ve yazı hâlâ sürüyorsa altında not */
 function saatAd(t){var y=new Date(t+IST_MS);return iki(y.getUTCHours())+':'+iki(y.getUTCMinutes())}
@@ -389,14 +395,22 @@ function kontrolSatir(){
   K.kontrol=ekle(el('p','cms-kontrol',null,{hidden:''}),K.kontrolZ,el('span','cms-pl-ayrac','·',{'aria-hidden':'true'}),b);
   kontrolCiz();
 }
-/* Yenile: aynı uç (durumTazele; açık panel ve girilenler korunur), yoklama sayacı baştan; başarısızsa saat değişmez, nedeni altında */
+/* Yenile: aynı uç (durumTazele; açık panel ve girilenler korunur), yoklama sayacı baştan; başarısızsa saat değişmez, nedeni altında.
+   inceleme #2: oturum düştüyse / köken hatasında genel akış (sayfanın öteki yolları gibi); izin yoksa sayfa durumuyla aynı izin metni;
+   ikisinde de yoklama durur. 429'da ne zaman deneneceği (hizMetni); ağ ve sunucu hatasında yoklama sıradaki aralıkla sürer */
 function kontrolYenile(b){
   if(api.bosMu(b))return;
-  var bitti=api.mesgul(b,L('Yenileniyor…','Refreshing…'));kontrolHata='';yoklaSay=0;
+  var bitti=api.mesgul(b,L('Yenileniyor…','Refreshing…'));kontrolHata='';yoklaSay=0;sonIstek=Date.now();
   Promise.resolve(durumTazele(null)).then(null,function(){return {_s:0}}).then(function(j){
     bitti();j=j||{_s:0};
     if(j._s===200)duyur(L('Liste yenilendi.','The list has been refreshed.'));
-    else{var hk=String(j.error||(j._s===0?'network':'server'));kontrolHata=L('Yenilenemedi. ','Couldn’t refresh. ')+hataSade(/^[a-z0-9_]{1,40}$/i.test(hk)?hk:'server');yoklaKur();duyur(kontrolHata)}
+    else if(j._s===401||(j._s===403&&j.error==='origin')){yoklaDur();api.genelHata(j)}
+    else{
+      var hk=String(j.error||(j._s===0?'network':j._s===429?'rate':'server')),izin=j._s===403&&j.error==='forbidden';
+      kontrolHata=L('Yenilenemedi. ','Couldn’t refresh. ')+(izin?L('Bu bölümü görme yetkin yok. Hesap sahibine ya da yöneticine danış.','You don’t have access to this section. Ask the account owner or your admin.')
+        :j._s===429?hizMetni(j):hataSade(/^[a-z0-9_]{1,40}$/i.test(hk)?hk:'server'));
+      if(yoklaSurer(j))yoklaKur();else yoklaDur();duyur(kontrolHata);
+    }
     /* düzen değiştiyse (sayfa baştan çizildi) odak yeni Yenile'ye */
     if(!b.isConnected&&K.kontrol&&K.kontrol.isConnected&&(!d.activeElement||d.activeElement===d.body)){var y=K.kontrol.querySelector('[data-odak-anahtar="cms-yenile"]');if(y)y.focus()}
   });
@@ -421,7 +435,8 @@ function durumTazele(id){
     var j=r.j,idler=Object.keys(tazeIdler);tazeP=null;tazeIdler={};
     if(!j||j._s!==200||!veri)return j||{_s:0};
     sonKontrol=Date.now();kontrolHata='';
-    if(!guncelMi(r.a)){kontrolCiz();return j}
+    /* inceleme #3: yanıt yarışı kaybetse de yoklama (Yenile sayacı sıfırladıysa baştan) yeniden kurulur */
+    if(!guncelMi(r.a)){yoklaKur();return j}
     sonGet=r.a.no;
     var o=odakAl();
     hataYardim=(j.error_help&&typeof j.error_help==='object')?j.error_help:{};veri=normal(j);
@@ -1913,14 +1928,19 @@ function siraOge(p){
     if(don&&don.isConnected)don.focus();
   }
   /* obux11 G8.2: kaydedilmemiş düzenlemeden çıkış (Vazgeç, Esc, başka panel, menü eylemi) önce kit onayı; "Düzenlemeye dön"de odak
-     alana geri döner. Temiz formda soru yok */
+     alana geri döner (çıkış bir alandan başladıysa o alana, yoksa yazı alanına). Temiz formda soru yok.
+     inceleme #1: kit kapanışta odağı pencereyi açan öğeye geri verir (close dinleyicisi, söz çözüldükten sonra); odak ve devam adımı
+     bir tur sonra çalışır, yoksa geri verme onları ezer (dönüşte alan, atıp Ertele açınca tarih girdisi) */
   function birak(devam){
     var k=panel._kirli;if(!(k&&k()&&!panel.hidden)){devam();return}
     var O=window.ckOdak,a=d.activeElement;if(!(O&&O.onayDialog&&window.ck&&window.ck.onayla)){devam();return}
     O.onayDialog({baslik:L('Değişiklikler kaydedilmedi','Your changes aren’t saved'),metin:L('Çıkarsan başlıkta ve yazıda yaptığın değişiklikler kaybolur.','If you leave, the changes to the title and post are lost.'),
       tamam:L('Değişiklikleri at','Discard changes'),iptal:L('Düzenlemeye dön','Keep editing'),tehlike:true,donus:a}).then(function(ok){
-      if(ok){devam(true);return}
-      var x=a&&a.isConnected&&panel.contains(a)?a:panel.querySelector('textarea');if(x)x.focus();
+      setTimeout(function(){
+        if(ok){devam(true);return}
+        if(panel.hidden||!panel.isConnected)return;
+        var x=a&&a.isConnected&&panel.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)?a:panel.querySelector('textarea');if(x)x.focus();
+      },0);
     });
   }
   li._birak=birak;
@@ -1942,10 +1962,13 @@ function siraOge(p){
     ey.appendChild(onb);
     menu.push({x:L('Düzenle','Edit'),eylem:'duzenle',fn:function(t){ac('duzenle',t,function(pn){yakinDuzenle(p,pn,li)})}});
     menu.push({x:L('Ertele','Reschedule'),eylem:'ertele',fn:function(t){ac('ertele',t,function(pn){yakinErtele(p,pn,li)})}});
-    if(!p.send_now&&!siteBozuk(s))menu.push({x:L('Şimdi paylaş','Publish now'),eylem:'simdi',fn:function(t){birak(function(at){if(at)kapat(null);
-      yakinOnay(t,yakinSimdiOnay(p,s),function(x){yakinSimdiGit(p,x,li)},function(){ac('simdi',t,function(pn){yakinSimdi(p,pn,li,s)})})})}});
+    /* inceleme #8: kirli formda Şimdi paylaş önce değişiklik sorusu (kaydedilmiş hâl gider), düzenleme ancak paylaşım onaylanınca atılır:
+       ikinci pencerede Vazgeç'te düzenleme yerinde kalır */
+    if(!p.send_now&&!siteBozuk(s))menu.push({x:L('Şimdi paylaş','Publish now'),eylem:'simdi',fn:function(t){birak(function(at){
+      yakinOnay(t,yakinSimdiOnay(p,s),function(x){if(at)kapat(null);yakinSimdiGit(p,x,li)},function(){ac('simdi',t,function(pn){yakinSimdi(p,pn,li,s)})})})}});
   }
-  if(!kl)menu.push({x:L('Atla','Skip'),eylem:'atla',tehlike:true,fn:function(t){birak(function(at){if(at)kapat(null);yakinOnay(t,yakinAtlaOnay(p),function(x){yakinAtlaGit(p,x,li)},function(){ac('atla',t,function(pn){yakinAtla(p,pn,li)})})})}});
+  /* inceleme #8: Atla tek soru (yazı atlanınca düzenleme anlamsız); düzenleme Atla onaylanınca atılır, Vazgeç'te yerinde kalır */
+  if(!kl)menu.push({x:L('Atla','Skip'),eylem:'atla',tehlike:true,fn:function(t){yakinOnay(t,yakinAtlaOnay(p),function(x){if(!panel.hidden)kapat(null);yakinAtlaGit(p,x,li)},function(){ac('atla',t,function(pn){yakinAtla(p,pn,li)})})}});
   if(menu.length)ey.appendChild(digerMenu(null,menu,{ad:L('Diğer işlemler: ','More actions: ')+madi,anahtar:'y'+id+'-diger'}));
   ekle(li,b,rozetEl(gd),ey.childNodes.length?ey:null,panel);
   return li;
@@ -2037,17 +2060,24 @@ function mdBloklar(md){
   }
   hepsi();return B;
 }
-var MD_SATIR=/`([^`\n]+)`|(\*\*|__)(\S(?:[\s\S]*?\S)?)\2|\[([^\]\n]{1,300})\]\([^)\n]*\)|(\*|_)(\S(?:[\s\S]*?\S)?)\5/g;
+/* inceleme #6: satır içi W mdSpans / emph ile aynı iki geçiş: önce bağlantı (W deseni; adres parantez ve boşluk içermez, yoksa düz metin),
+   metni vurgu geçişinden geçer; snake_case içindeki _…_ eşleşmesi bütünüyle atlanır (W emph `continue` gibi) */
+var MD_BAG=/\[([^\]\n]{1,300})\]\(\s*<?([^\s()<>]{1,2000})>?(?:\s+"[^"\n]*")?\s*\)/g;
+var MD_SATIR=/`([^`\n]+)`|(\*\*|__)(\S(?:[\s\S]*?\S)?)\2|(\*|_)(\S(?:[\s\S]*?\S)?)\4/g;
 function mdSatir(k,s){
+  var re=new RegExp(MD_BAG.source,'g'),i=0,m;
+  while((m=re.exec(s))){mdVurgu(k,s.slice(i,m.index));mdVurgu(k,m[1]);i=re.lastIndex}
+  mdVurgu(k,s.slice(i));
+  return k;
+}
+function mdVurgu(k,s){
   var re=new RegExp(MD_SATIR.source,'g'),i=0,m;
   while((m=re.exec(s))){
-    /* snake_case içindeki alt çizgi eğik değil (W emph ile aynı) */
-    if(m[5]==='_'&&/\w/.test(s.charAt(m.index-1)||'')){re.lastIndex=m.index+1;continue}
+    if(m[4]==='_'&&/\w/.test(s.charAt(m.index-1)||''))continue;
     if(m.index>i)k.appendChild(d.createTextNode(s.slice(i,m.index)));
     if(m[1]!=null)k.appendChild(el('code',null,m[1]));
-    else if(m[2])mdSatir(k.appendChild(el('strong')),m[3]);
-    else if(m[4]!=null)mdSatir(k,m[4]);
-    else mdSatir(k.appendChild(el('em')),m[6]);
+    else if(m[2])mdVurgu(k.appendChild(el('strong')),m[3]);
+    else mdVurgu(k.appendChild(el('em')),m[5]);
     i=re.lastIndex;
   }
   if(i<s.length)k.appendChild(d.createTextNode(s.slice(i)));

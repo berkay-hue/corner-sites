@@ -394,6 +394,8 @@ test("9 paneller: Önizle (aria-expanded) / Düzenle / Ertele açılır, ikinci 
   /* Ertele: değişiklikler atılınca Düzenle'nin yerine açılır, girdiye odak */
   kabul = true;
   menuOge(li, "ertele").tikla(); await bosalt();
+  /* obux11 inceleme #1: onaydan sonraki adım kitin odak geri vermesinden sonra (setTimeout 0) */
+  for (const z of c.zaman.filter((x) => !x.ms && !x.bitti)) { z.bitti = true; z.f(); }
   const g = pn.tumu((x) => x.tagName === "INPUT")[0];
   assert.deepEqual([g.getAttribute("type"), g.odak, pn.tumu((x) => x.tagName === "TEXTAREA").length], ["datetime-local", true, 0]);
   /* odak listedeyken de çizilmez; panel kapalı ve odak dışarıdaysa çizilir */
@@ -481,9 +483,9 @@ test("12 ?v: cms.js f35 / cms.css f21 (2 sayfa), studyo-blog.css f49 (4 sayfa); 
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f1[0-6]"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f35"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f36"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f49"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f50"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
 });
