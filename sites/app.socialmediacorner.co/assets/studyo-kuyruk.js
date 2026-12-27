@@ -263,7 +263,32 @@
   }
   // ykux5 (G-1.6): bugünden 14 gün ötesi (İstanbul günü) Planlananlar'da "Sonraki haftalar" içinde kapalı durur
   var UZAK_GUN = 14;
-  function uzakMi(j, an) { var m = msAl(j && j.run_at); return isFinite(m) && m >= gunBasi(ist(an).gun) + UZAK_GUN * GUN_MS; }
+  /* ykux11 (27.12 EK, G-1.6): uzun kuyrukta yakın günler de katlanır. Planlananlar'da açık görünen satırlar (açık işler + son 24 saatte
+     yayınlananlar) gün gün sayılır; sayı YAKIN_SATIR'a ulaştıktan sonra gelen ilk gün (yarından sonra) ve ötesi kapalı bölüme iner.
+     Gün bölünmez; bugün, yarın ve geçmiş günler hep açık, ilk dolu gün de hep açık. 14 gün kuralı tavan olarak kalır.
+     Dönüş: kapalı bölümün başladığı an (İstanbul gün başı) — bu andan sonraki tarihli açık işler "Sonraki günler / haftalar" içinde. */
+  var YAKIN_SATIR = 8;
+  function uzakSinir(gorunen, an) {
+    var bugun = gunBasi(ist(an).gun), tavan = bugun + UZAK_GUN * GUN_MS, yarinSonu = bugun + 2 * GUN_MS, say = {}, gunler = [], n = 0;
+    gorunen.forEach(function (j) {
+      var m = isMs(j);
+      if (!isFinite(m) || m >= tavan) return;
+      var g = gunBasi(ist(m).gun);
+      if (!say[g]) { say[g] = 0; gunler.push(g); }
+      say[g]++;
+    });
+    gunler.sort(function (a, b) { return a - b; });
+    for (var i = 0; i < gunler.length; i++) {
+      if (n >= YAKIN_SATIR && gunler[i] >= yarinSonu) return gunler[i];
+      n += say[gunler[i]];
+    }
+    return tavan;
+  }
+  // Listede kapalı bölümün sınırı (liste ve canlı tazelemenin yer izi aynı kuralı kullanır)
+  function listeSinir(jobs, an) {
+    return uzakSinir(jobs.filter(function (j) { return (!BITTI[j.state] && !DIKKAT[j.state]) || yeniYayinMi(j, an); }), an);
+  }
+  function uzakMi(j, an, sinir) { var m = msAl(j && j.run_at); return isFinite(m) && m >= (sinir == null ? gunBasi(ist(an).gun) + UZAK_GUN * GUN_MS : sinir); }
   // ykux5 (Y-1 kısa vadeli): sunucu kullanıcının son LIST_LIMIT işini döner (publish.js LIST_LIMIT ile aynı); dolunca listede ipucu
   var LIST_LIMIT = 100;
   function metinVar(j) { return !!(j && typeof j.body === 'string' && j.body.trim()); }
@@ -401,6 +426,12 @@
   }
   var SIM_SIMDI = Date.parse('2026-11-23T09:00:00+03:00');
   function simdi() { return ORNEK ? SIM_SIMDI : Date.now(); }
+  /* ykux11 (G-1.2a, yalnız tarih): liste gün başlığı tek biçim — "Bugün · Cuma, 25 Aralık" / "Today · Friday 25 December";
+     bugün ve yarın dışında yalnız gün ve tarih ("Salı, 29 Aralık"). Tipografi (--f-ust) değişmez */
+  function gunBaslik(gun, t) {
+    var et = gunEtiket(gun), tarih = EN ? GUN_EN[t.hg] + ' ' + t.g + ' ' + AY_EN[t.a] : GUN_TR[t.hg] + ', ' + t.g + ' ' + AY_TR[t.a];
+    return (et ? et + ' · ' : '') + tarih;
+  }
   function gunEtiket(gun) {
     var bugun = ist(simdi()).gun, yarin = ist(simdi() + GUN_MS).gun;
     if (gun === bugun) return L('Bugün', 'Today');
@@ -1038,15 +1069,51 @@
     if (t) return t;
     return j.platform === 'instagram' && igBicim(j) === 'story' ? L('Hikâye (metinsiz)', 'Story (no text)') : '';
   }
+  /* ykux11 (G-1.4): kanal işareti — satır ailesinin .rw-i'si, 20 px tek renk çizgi ikon (kit ck-ikon, currentColor). LinkedIn ve Instagram
+     raydaki çizimler (LinkedIn gönderisi, Instagram açıklaması); TikTok ve YouTube Bağlı hesaplar'daki çizimler (smc-hesap.js PIKON):
+     ürün içinde bir kanal tek ikonla görünür. Kanal adı meta satırında yazılı; ikon süs (aria-hidden) */
+  var KANAL_IKON = {
+    linkedin: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 3 }], ['path', { d: 'M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7' }]],
+    instagram: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 5 }], ['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M17.5 6.5v.01' }]],
+    tiktok: [['path', { d: 'M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5' }], ['path', { d: 'M14 4c.5 2.5 2.5 4 5 4' }]],
+    youtube: [['rect', { x: 2.5, y: 5.5, width: 19, height: 13, rx: 4 }], ['path', { d: 'M10 9.5v5l4.5-2.5z' }]]
+  };
+  function kanalIkon(p) {
+    var parca = KANAL_IKON[p];
+    if (!parca) return h('span', { class: 'rw-i kq-kanal-ikon', 'aria-hidden': 'true' });
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    [['class', 'ck-ikon rw-i kq-kanal-ikon'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['data-kanal', p]].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    parca.forEach(function (x) {
+      var e = document.createElementNS(NS, x[0]);
+      Object.keys(x[1]).forEach(function (k) { e.setAttribute(k, String(x[1][k])); });
+      svg.appendChild(e);
+    });
+    return svg;
+  }
+  /* ykux11 (G-1.4): satırın meta metni "LinkedIn · Video · AI Video" — tür, biçim ve kaynak rozet değil metin (sağ uçta yalnız durum
+     rozeti). Örnek satırda (örnek kip, kilit arkasındaki soluk liste) "örnek" de burada */
+  function metaParcalar(j) {
+    var b = j && j.platform === 'instagram' ? igBicim(j) : '', l = [KANAL[j.platform] || String(j.platform || '')];
+    if (b === 'story' || b === 'carousel') l.push(BICIM_AD[b]);
+    else if (isTur(j) === 'video') l.push(L('Video', 'Video'));
+    if (j.kaynak === 'aivideo') l.push(L('AI Video', 'AI Video'));
+    if (ORNEK || kilitOrnekCiz) l.push(L('örnek', 'sample'));
+    return l;
+  }
   function satir(j, tarihli) {
     var ms = isMs(j);
     // Faz 8 C8: satır ailesi (.rows/.rw); li yerine role=listitem kap, bağlantı rolü korunur; metin sütunu ≤80ch.
     // ykux5: data-kq-is = yerinde güncellenecek satır; data-odak-anahtar = yeniden çizimde odak aynı işe döner; yayınlanan satır soluk
+    // ykux11 (G-1.4): saat · .rw-i kanal ikonu · .rw-b (.rw-t başlık + .rw-m meta) · .rw-x yalnız durum rozeti. Geniş ekranda saat sol
+    // sütunda, dar ekranda (CSS: .rw-b display:contents) meta satırının başında; DOM sırası tek (bağlantının adı iki genişlikte aynı)
     return h('div', { class: 'kq-satir-o' + (j.state === 'yayinlandi' ? ' kq-satir-yayinda' : ''), role: 'listitem', 'data-kq-is': String(j.id) }, h('a', { class: 'kq-satir rw', href: lnk('is=' + j.id), 'data-odak-anahtar': 'is-' + j.id }, [
       h('span', { class: 'kq-saat', text: isFinite(ms) ? (tarihli ? kisaTarih(ms) : ist(ms).saat) : '—' }),
-      h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] || j.platform }),
-      h('span', { class: 'kq-ozet rw-t', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
-      h('span', { class: 'kq-satir-son rw-x' }, [ornekRozet(), aiRozet(j), videoRozet(j), durumRozet(j)])
+      kanalIkon(j.platform),
+      h('span', { class: 'rw-b kq-satir-b' }, [
+        h('span', { class: 'kq-ozet rw-t', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
+        h('span', { class: 'rw-m kq-meta', text: metaParcalar(j).join(' · ') })
+      ]),
+      h('span', { class: 'kq-satir-son rw-x' }, durumRozet(j))
     ]));
   }
 
@@ -1122,8 +1189,7 @@
     if (!gruplar.length) return null;
     var tablo = h('div', { class: 'kq-tablo' });
     gruplar.forEach(function (g) {
-      var et = g.k === '-' ? '' : gunEtiket(g.k);
-      var bas = g.k === '-' ? L('Tarihi yok', 'No date') : (et ? et + ' · ' : '') + gunAd(ist(g.ms));
+      var bas = g.k === '-' ? L('Tarihi yok', 'No date') : gunBaslik(g.k, ist(g.ms));
       var ul = h('div', { class: 'kq-liste rows', role: 'list', 'data-gm-list': '' });
       g.isler.forEach(function (j) { ul.appendChild(satir(j)); });
       tablo.appendChild(h('section', { class: 'kq-grup' }, [h('h3', { class: 'kq-gun-baslik', text: bas }), ul]));
@@ -1233,8 +1299,10 @@
     var acik = jobs.filter(function (j) { return !BITTI[j.state] && !DIKKAT[j.state]; });
     // ykux5: son 24 saatte yayınlananlar gün grubunda kalır; 14 günden ötesi "Sonraki haftalar" içinde
     var yeni = jobs.filter(function (j) { return yeniYayinMi(j, an); });
-    var yakin = acik.filter(function (j) { return !uzakMi(j, an); }).concat(yeni).sort(siraFn);
-    var uzak = acik.filter(function (j) { return uzakMi(j, an); }).sort(siraFn);
+    // ykux11 (27.12 EK): kapalı bölüm sınırı satır bütçesiyle (uzakSinir); 14 günden erken başlarsa adı "Sonraki günler"
+    var sinir = listeSinir(jobs, an), erken = sinir < gunBasi(ist(an).gun) + UZAK_GUN * GUN_MS;
+    var yakin = acik.filter(function (j) { return !uzakMi(j, an, sinir); }).concat(yeni).sort(siraFn);
+    var uzak = acik.filter(function (j) { return uzakMi(j, an, sinir); }).sort(siraFn);
     var biten = jobs.filter(function (j) { return BITTI[j.state] && !yeniYayinMi(j, an); }).sort(function (a, c) { return siraFn(c, a); });
     var b = null;
     if (dikkat.length) {
@@ -1251,7 +1319,7 @@
       var plan = [pb];
       if (!acik.length) plan.push(h('p', { class: 'kq-acik-yok', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
       plan.push(gunTablosu(yakin));
-      if (uzak.length) plan.push(acilir('uzak', 'kq-uzak', L('Sonraki haftalar', 'Later weeks') + ' (' + uzak.length + ')', gunTablosu(uzak), sessiz && 'uzak' in acikDurum ? acikDurum.uzak : !yakin.length));
+      if (uzak.length) plan.push(acilir('uzak', 'kq-uzak', (erken ? L('Sonraki günler', 'Later days') : L('Sonraki haftalar', 'Later weeks')) + ' (' + uzak.length + ')', gunTablosu(uzak), sessiz && 'uzak' in acikDurum ? acikDurum.uzak : !yakin.length));
       fr.appendChild(h('section', { class: 'kq-bolum', 'aria-labelledby': 'kq-plan-b' }, plan));
     }
     if (biten.length) {
@@ -1318,7 +1386,7 @@
     fr.appendChild(ol);
     var tarihsiz = jobs.filter(function (j) { return !BITTI[j.state] && !isFinite(isMs(j)); }).length;
     if (tarihsiz) fr.appendChild(h('p', { class: 'ipucu' }, [
-      L(tarihsiz + ' gönderinin tarihi yok; ', tarihsiz + ' post(s) have no date; '),
+      L(tarihsiz + ' gönderinin tarihi yok; ', tarihsiz === 1 ? '1 post has no date; ' : tarihsiz + ' posts have no date; '),
       h('a', { href: lnk('liste'), text: L('listede gör', 'see them in the list') }), '.'
     ]));
     bosalt(kok);
@@ -2529,14 +2597,15 @@
   var LISTE_DUYURU = { yayinlandi: 1, basarisiz: 1, kontrol: 1 };
   function listeAnahtar(j, an) { return isImza(j) + '|' + gorunenAnahtar(j, an); }
   // Satırın yeri: listede bölüm + planlanan zaman (gün ve sıra), takvimde planlanan zaman (gün)
-  function bolumAl(j, an, kip) {
+  // ykux11: sinir = listedeki kapalı bölüm sınırı (listeSinir; satır bütçesi): bir işin bölümü öteki işlere de bağlı
+  function bolumAl(j, an, kip, sinir) {
     var r = String(j.run_at || '');
     if (kip === 'takvim') return r;
-    return (DIKKAT[j.state] ? 'dikkat' : BITTI[j.state] && !yeniYayinMi(j, an) ? 'bitti' : uzakMi(j, an) ? 'uzak' : 'plan') + '|' + r;
+    return (DIKKAT[j.state] ? 'dikkat' : BITTI[j.state] && !yeniYayinMi(j, an) ? 'bitti' : uzakMi(j, an, sinir) ? 'uzak' : 'plan') + '|' + r;
   }
   function listeIz(jobs, an, kip) {
-    var o = {};
-    jobs.forEach(function (j) { o[j.id] = { k: listeAnahtar(j, an), b: bolumAl(j, an, kip), s: j.state }; });
+    var o = {}, sinir = kip === 'takvim' ? null : listeSinir(jobs, an);
+    jobs.forEach(function (j) { o[j.id] = { k: listeAnahtar(j, an), b: bolumAl(j, an, kip, sinir), s: j.state }; });
     return o;
   }
   function acikSay(jobs) { return jobs.filter(function (j) { return !BITTI[j.state] && !DIKKAT[j.state]; }).length; }
@@ -2656,7 +2725,7 @@
   function gorunus(el) {
     if (!el.tagName) return el.textContent;
     var c = el.childNodes;
-    return el.tagName + '.' + (el.className || '') + (c.length ? '[' + Array.prototype.map.call(c, gorunus).join(',') + ']' : '"' + el.textContent + '"');
+    return el.tagName + '.' + (el.getAttribute ? el.getAttribute('class') || '' : '') + (c.length ? '[' + Array.prototype.map.call(c, gorunus).join(',') + ']' : '"' + el.textContent + '"');
   }
   function odakVer(el) { if (!el) return; try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); } }
   // Kapalı bölümün içindeki öğe görünmez (özeti hariç): odak oraya verilmez

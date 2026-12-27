@@ -195,10 +195,12 @@ test("2a liste boş + kilitli: ck-kilitli > [inert] örnek liste (≤5, yarında
     assert.equal(ik.children[0].ns, "http://www.w3.org/2000/svg");
     const a = kart.querySelector(".ck-durum__eylem a");
     assert.deepEqual([a.textContent, a.getAttribute("href"), a.className], [en ? "See plans" : "Planları gör", en ? "/en/pricing#pl-pro" : "/fiyatlar#pl-pro", "btn btn-cizgi"]);
-    // örnek satırlar "örnek" rozetiyle (kullanıcının kendi işi sanılmaz); ornekRozet dizesi aynen
-    const orRoz = ornek.querySelectorAll(".rozet.rozet-sessiz").filter((x) => !x.hasAttribute("data-durum"));
-    assert.equal(orRoz.length, satirlar.length, "her örnek satırda rozet");
-    assert.ok(orRoz.every((x) => x.textContent === (en ? "sample" : "örnek")));
+    // örnek satırlar "örnek" işaretiyle (kullanıcının kendi işi sanılmaz); ornekRozet dizesi aynen. ykux11 (G-1.4): satırda tek rozet
+    // (durum); "örnek" meta satırının sonunda metin
+    assert.equal(ornek.querySelectorAll(".rozet").filter((x) => !x.hasAttribute("data-durum")).length, 0, "satırda durum dışı rozet yok");
+    const orMeta = ornek.querySelectorAll("a.kq-satir .rw-m").map((x) => x.textContent);
+    assert.equal(orMeta.length, satirlar.length, "her örnek satırda meta");
+    assert.ok(orMeta.every((x) => x.endsWith(" · " + (en ? "sample" : "örnek"))), orMeta.join(" | "));
     assert.deepEqual(gorunurDugmeler(k.kok), [en ? "See plans" : "Planları gör"], "Gönderi ekle / Geçmişten seç / Kendim yazacağım çizilmez");
     assert.equal(k.kok.querySelector(".kq-ust-eylem"), null);
     assert.deepEqual(metinler(k.kok, "a.kq-sekme"), en ? ["List", "Calendar"] : ["Liste", "Takvim"], "sekmeler kalır");
@@ -426,8 +428,8 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f40"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f37"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f41"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f38"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }

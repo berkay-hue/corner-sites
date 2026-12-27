@@ -372,8 +372,9 @@ test("4a liste: kaldırma notu ck-uyari--ok (odakta); 'Açık gönderi yok' dolg
 });
 
 test("4b iki grup kartında sütun hizası: tarihli grup sayfadaysa saatli satırlar aynı ilk sütunu alır (yalnız ≥ 769)", () => {
-  assert.match(KC, /@media \(min-width:769px\)\{\.kq-kok:has\(\.kq-liste-tarihli\) \.kq-satir\{grid-template-columns:7\.25rem 6\.5rem minmax\(0,1fr\) auto\}\}/);
-  assert.match(KC, /\.kq-liste-tarihli \.kq-satir\{grid-template-columns:7\.25rem 6\.5rem minmax\(0,1fr\) auto\}/, "tarihli grubun ilk sütunu aynı genişlik");
+  // ykux11 (G-1.4): kanal sütunu 20 px ikon (--ikon-m)
+  assert.match(KC, /@media \(min-width:769px\)\{\.kq-kok:has\(\.kq-liste-tarihli\) \.kq-satir\{grid-template-columns:7\.25rem var\(--ikon-m\) minmax\(0,1fr\) auto\}\}/);
+  assert.match(KC, /\.kq-liste-tarihli \.kq-satir\{grid-template-columns:7\.25rem var\(--ikon-m\) minmax\(0,1fr\) auto\}/, "tarihli grubun ilk sütunu aynı genişlik");
   assert.match(kes(K, "function listeGoster("), /kq-liste kq-liste-tarihli rows/);
 });
 
@@ -407,8 +408,8 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f40"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f37"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f41"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f38"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);
   }
