@@ -1475,10 +1475,8 @@ S.kaydet({
   /* L14: Yayınla kartı kuyruğa kendi yolunu verir (Diğer ⋯ › Yayın kuyruğunda aç); kayıt satırında ikinci Planla yok (C1-3).
      Sonuç varken form düğmesi "Yeni taslaklar yaz · 1 hak" (B2-1; "Metni ayarla" ücretsiz, bu yeni üretim) */
   kayitPlanla:false,uretSonuc:['Yeni taslaklar yaz','Write new drafts'],
-  /* Faz 13: Rakip Radarı "Benzerini oluştur" — kabuk konuyu yazdıktan sonra çağırır; #hedef yalnız boşsa özgünlük yönergesi (≤200), sayaç input ile */
-  benzerUygula:function(k,o){var h=$('#hedef'),t=o&&o.T||T;if(!h||h.value.trim())return;
-    h.value=t('Özgün ol: kaynaktaki cümleleri, başlığı ve yapıyı kopyalama; fikri markamızın deneyimiyle anlat.','Be original: don’t copy the source’s sentences, title or structure; tell the idea through our brand’s experience.').slice(0,200);
-    h.dispatchEvent(new Event('input',{bubbles:true}))},
+  /* Faz 13: Rakip Radarı "Benzerini oluştur" — B4 (27.12) sonrası sayfaya özgü kanca yok; konu, not ve kaynak kabuktan gelir. #hedef boş kalır:
+     gönderinin amacıdır, "Özgün ol" yönergesi istemde etkisizdi (girdi talimat değil) ve "amaç var" özetini yanlış yakıyordu */
   sureMetin:['genelde 20–30 sn','usually 20–30 s'],
   hazirMetin:['3 taslak hazır.','3 drafts ready.'],
   yuk:[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[10,'Hikâye, liste ve görüş taslakları yazılıyor…','Writing story, list and opinion drafts…'],[22,'Son kontroller yapılıyor…','Running final checks…'],[36,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],

@@ -397,7 +397,7 @@ test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan b
 test('L8 ?v: studyo-linkedin.css f38, .js f36 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
     assert.equal(s.split('/assets/studyo-linkedin.css?v=f38"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f36"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f38"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });
