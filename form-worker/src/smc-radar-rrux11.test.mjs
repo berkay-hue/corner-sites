@@ -5,7 +5,7 @@
 // 3) Beğen (UX-8): --accent-soft kalktı; kalp ikonu, basılıyken dolu kalp + --ink kenar; forced'da 2 px + CanvasText dolgu.
 // 4) Benzer sırası (B14: OZ-14, UX-24): ilk düğme kaynağın kanalı; başta görünür soru "Ne oluşturalım?" (role=group etiketi);
 //    ilk seçenek vurgulu ikincil (kalın --ink kenar), amber değil; hak notu metni ve yeri (düğmelerin hemen üstü) aynen.
-// ?v rakip-radar.js f22, rakip-radar.css f12. vm: gerçek kaynak gövdeleri, küçük sahte DOM.
+// ?v rakip-radar.js f23, rakip-radar.css f13 (inceleme: forced kaynak rozeti köşesi). vm: gerçek kaynak gövdeleri, küçük sahte DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -108,6 +108,9 @@ test('rrux11 B16 (HI-8, UX-25): forced-colors\'ta #rr-kok içindeki tüm rozetle
   assert.match(F, /#rr-kok \.rozet\{border:1px solid CanvasText\}/);
   assert.match(F, /#rr-kok \.rozet-hata\{border-width:2px\}/);
   assert.ok(F.indexOf('#rr-kok .rozet{') < F.indexOf('#rr-kok .rozet-hata{'), 'hata kalınlığı genel kuraldan sonra (aynı özgüllük)');
+  /* iki satıra kırılabilen kaynak rozeti (.rr-kaynak .rozet white-space:normal) hap değil, orta köşe: kalın kenar metne değmez */
+  assert.match(CSS, /\.rr-kaynak \.rozet\{[^}]*white-space:normal/);
+  assert.match(F, /#rr-kok \.rr-kaynak \.rozet\{border-radius:var\(--ck-r-md\)\}/);
   /* SC (kabuk) aynen: kenarsız rozet, durum zeminde; radar kuralı #rr-kok ile kabuktan özgül */
   assert.ok(SC.includes('.rozet{display:inline-flex;align-items:center;gap:var(--s1);min-height:20px;height:20px;padding:0 var(--s2);border-radius:var(--ck-r-full);font:var(--t-12-o);white-space:nowrap;background:var(--yuzey-2);color:var(--ink-2);border:0}'));
   /* kartta çizilen her rozet .rozet sınıfı taşır (kural hepsini kapsar): durum, Yeni: n, Plan dışı, kanal, Yeni, kaynak hatası */
@@ -245,7 +248,7 @@ test('rrux11 B14: menü — soru "Ne oluşturalım?" başta ve grubun etiketi; h
 });
 
 /* ---------- kapsam ---------- */
-test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinler (hak notu, silme, beğen) aynen; Viral/kilit/fiyat yok; ?v rakip-radar.js f22 + rakip-radar.css f12 (TR + EN), eskiler yok', () => {
+test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinler (hak notu, silme, beğen) aynen; Viral/kilit/fiyat yok; ?v rakip-radar.js f23 + rakip-radar.css f13 (TR + EN), eskiler yok', () => {
   assert.ok(JS.split('\n').length <= 900, 'rakip-radar.js 900 satırı aşmamalı');
   const yeni = ['benzerSira', 'benzerAc', 'begeniYaz'].map((f) => kes(JS, (f === 'benzerSira' ? 'function ' : '  function ') + f + '(')).join('\n');
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
@@ -253,8 +256,8 @@ test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinl
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Ne oluşturalım?','What should we create?')"]) assert.ok(JS.includes(m), m);
   for (const k of CSS.split('}').filter((x) => /rr-(begen|benzer|sil-sor|sosyal)|#rr-kok \.rozet/.test(x))) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i.test(k.replace(/#rr-kok/g, '')), k);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f22" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f12">'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f21"') && !h.includes('rakip-radar.css?v=f11"'), d + ': eski sürüm yok');
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f23" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
+    assert.ok(!h.includes('rakip-radar.js?v=f22"') && !h.includes('rakip-radar.css?v=f12"') && !h.includes('rakip-radar.js?v=f21"') && !h.includes('rakip-radar.css?v=f11"'), d + ': eski sürüm yok');
   }
 });

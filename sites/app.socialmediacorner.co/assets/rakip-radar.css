@@ -179,5 +179,7 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
   /* rrux11 (B16: HI-8, UX-25): durum rozetleri zeminsiz kalınca kenarla ayrılır; hata 2 px */
   #rr-kok .rozet{border:1px solid CanvasText}
   #rr-kok .rozet-hata{border-width:2px}
+  /* kırılabilen kaynak rozeti (iki satır) hap köşesinde metne değmesin */
+  #rr-kok .rr-kaynak .rozet{border-radius:var(--ck-r-md)}
   #rr-kok .btn>.ikon,.rr-son>summary>.ikon,.rr-bos .ck-durum__ikon>.ikon{stroke:CanvasText}
 }
