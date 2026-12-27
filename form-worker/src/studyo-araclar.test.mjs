@@ -426,6 +426,10 @@ test("dtux1 örnek çipleri (OZ-1, UX-7): konunun altında tuvaldeki üç örnek
   assert.ok(DAR1.includes("#form:has(#konu:not(:placeholder-shown)) .ar-ornek-cip{display:none}"));
   assert.ok(DAR1.includes("#d-bos .st-ornekler{display:none}"));
   assert.ok(DAR1.indexOf("#d-bos .st-ornekler{display:none}") > 0 && CSS3.indexOf("#d-bos .st-ornekler{display:grid") < CSS3.indexOf(DAR1), "gizleme kuralı genel kuraldan sonra");
+  // 673–768: form iç boşluğu 16 px'ten geniş; çip satırı taşmaz, sarar (kesik çip yok)
+  const ORTA = blokKes(CSS3, "@media (min-width:673px) and (max-width:768px){");
+  assert.ok(ORTA.includes(".ar-ornek-cip{flex-wrap:wrap;margin-inline:0;padding-inline:0;overflow:visible}"));
+  assert.ok(CSS3.indexOf(ORTA) > CSS3.indexOf(DAR1), "dar bloktan sonra");
   const fc = CSS3.slice(CSS3.indexOf("@media (forced-colors:active){\n  #form.st-yaz"));
   assert.ok(fc.slice(0, fc.indexOf("\n}")).includes("#d-bos .st-ornek:focus-visible,.ar-ornek-cip .st-ornek:focus-visible{outline-color:Highlight}"));
 });
@@ -446,9 +450,11 @@ test("dtux1 iskelet (HI-8): kapsayıcıda .isk yok (forced-colors'ta dolu kutu o
   assert.match(ST, /\.isk\{background:GrayText\}/);
 });
 
-test("dtux1 boş durum hizası (UX-14): hayalet ve örnek listesi aynı genişlik (470); hayalet sekmelerde etkin sekme görünümü yok", () => {
+test("dtux1 boş durum hizası (UX-14): hayalet ve örnek listesi aynı genişlik (IG 470, Reels 360); hayalet sekmelerde etkin sekme görünümü yok", () => {
   assert.match(CSS3, /\n\.ar-hayalet\{width:100%;max-width:470px;/);
   assert.match(CSS3, /\n#d-bos \.st-ornekler\{display:grid;gap:0;width:100%;max-width:470px;/);
+  // Reels: sonuç dar 9:16 çerçeve; sekme şeridi ve liste 360'ta birlikte (sol kenar yine aynı)
+  assert.match(CSS3, /\nbody\[data-arac="reels"\] \.ar-hayalet,body\[data-arac="reels"\] #d-bos \.st-ornekler\{max-width:360px\}/);
   assert.match(CSS3, /\n#d-bos\{max-width:520px;/, "kap ikisinden geniş: ikisi de ortalı, sol kenar aynı");
   assert.equal(CSS3.includes(".ar-h-sekme span:first-child"), false);
   assert.match(CSS3, /\n\.ar-h-sekme\{[^}]*color:var\(--ink3\)/);

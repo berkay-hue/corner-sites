@@ -41,8 +41,9 @@
 #icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){position:static}
 #icerik .st-onizle>*{width:100%;margin-inline:auto}
 
-/* boş durum: hayalet gönderi + örnek listesi. dtux1 (UX-14): hayalet ve liste aynı genişlikte (470 px, sonuçtaki IG kartıyla aynı), sol kenarları
-   aynı çizgide. Hayalet sekmeler gerçek sekme gibi durmaz: üçü de --ink3, etkin sekme çizgisi yok */
+/* boş durum: hayalet gönderi + örnek listesi. dtux1 (UX-14): hayalet ve liste aynı genişlikte, sol kenarları aynı çizgide (IG'de 470 px,
+   sonuçtaki IG kartıyla aynı; Reels'te 360 px, sekme şeridi dar telefon çerçevesinden kopmaz). Hayalet sekmeler gerçek sekme gibi durmaz:
+   üçü de --ink3, etkin sekme çizgisi yok */
 #d-bos{max-width:520px;min-height:0;margin-block:auto;padding:var(--s2) 0 var(--g2);gap:var(--s2);border:0;background:transparent;box-shadow:none}
 #d-bos>h2{margin-top:var(--s1)}
 .ar-hayalet{width:100%;max-width:470px;pointer-events:none;user-select:none;-webkit-mask-image:linear-gradient(var(--renk-siyah) 66%,transparent);mask-image:linear-gradient(var(--renk-siyah) 66%,transparent)}
@@ -56,6 +57,7 @@
 .ar-h-c{display:block;height:8px;border-radius:var(--ck-r-sm);background:var(--edge);opacity:.24}
 .ar-h-c.k{width:34%}.ar-h-c.o{width:58%}.ar-h-c.u{width:90%}
 #d-bos .st-ornekler{display:grid;gap:0;width:100%;max-width:470px;margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden;text-align:left}
+body[data-arac="reels"] .ar-hayalet,body[data-arac="reels"] #d-bos .st-ornekler{max-width:360px}
 #d-bos .st-ornekler-ad{margin:0;padding:var(--s-px9) var(--s3b);background:var(--yuzey-2)}
 #d-bos .st-ornek{min-height:44px;padding:var(--s2b) var(--s3b);border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 #d-bos .st-ornek::after{content:"";flex:none;width:6px;height:6px;margin-right:var(--s1);border-top:1.5px solid var(--ink3);border-right:1.5px solid var(--ink3);transform:rotate(45deg)}
@@ -138,6 +140,10 @@
   .ar-ornek-cip .st-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);box-shadow:none}
   #d-bos .st-ornekler{display:none}
   #ar-arac{align-self:stretch}
+}
+/* dtux1: 673–768'de form iç boşluğu 16 px'ten geniş (ortalı 640 sütun); çip satırı kenara taşmaz, sarar: üç örnek de görünür, kesik çip yok */
+@media (min-width:673px) and (max-width:768px){
+  .ar-ornek-cip{flex-wrap:wrap;margin-inline:0;padding-inline:0;overflow:visible}
 }
 @media (max-width:599px){
 }
