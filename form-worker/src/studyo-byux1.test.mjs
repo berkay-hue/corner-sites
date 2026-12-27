@@ -105,7 +105,7 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), ad + " ?v");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f13" defer></script>'), ad + " ?v");
     assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
   }
 });
@@ -254,9 +254,10 @@ async function kurY({ en = false, siteler, push = () => [200, { ok: true }], kap
   ctx.window = ctx; ctx.open = (u) => { k.acilan.push(u); return null; };
   vm.createContext(ctx); vm.runInContext(Y, ctx); await bekle(5);
   const kart = ana.querySelector("#bl-yayin");
-  const radyo = (ad, deger) => kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
-  const sec = (i) => { kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
-  const gonder = async () => { kart.querySelector(".bl-yy-gonder").click(); await bekle(5); };
+  /* byux9: kanal artık sekme (role=tab, tıklama); site / kip / zaman radyo */
+  const radyo = (ad, deger) => ad === "kanal" ? kart.querySelector("#bl-yy-kanal-" + deger) : kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
+  const sec = (i) => { if (i.getAttribute("role") === "tab") { i.click(); return; } kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
+  const gonder = async () => { kart.querySelector(".bl-yy-gonder").click(); await bekle(40); };
   return { k, kart, radyo, sec, gonder, cikti: () => kart.querySelector(".bl-yy-cikti"), uyari: () => kart.querySelector(".bl-yy-dil"), S };
 }
 const ST = (o = {}) => ({ id: 1, platform: "wordpress", provider: "wordpress", label: "Kuzey TR", base_url: "https://kuzey.com", state: "aktif", lang: "tr", ...o });
@@ -288,7 +289,9 @@ test("c3) hata: tek bölge (not-hata, S.durum yok), 'Otomatik blog’da …' met
     const y = await kurY({ en, siteler: [ST()], push: () => [409, { ok: false, error: "site_state" }] });
     await y.gonder();
     assert.equal(y.cikti().className, "not bl-yy-cikti not-hata"); assert.deepEqual(y.k.durum, []);
-    assert.ok(y.cikti().textContent.endsWith(en ? "Check the site status in Blog autopilot. Open Blog autopilot" : "Otomatik blog’da sitenin durumuna bak. Otomatik blog’u aç"), y.cikti().textContent);
+    /* byux9: ck-durum (neden ayrı satırda, eylem tek bağlantı) */
+    assert.ok(y.cikti().querySelector(".ck-durum__metin").textContent.endsWith(en ? "Check the site status in Blog autopilot." : "Otomatik blog’da sitenin durumuna bak."), y.cikti().textContent);
+    assert.equal(y.cikti().querySelector(".ck-durum__eylem a").textContent, en ? "Open Blog autopilot" : "Otomatik blog’u aç");
   }
   const y = await kurY({ siteler: [ST({ state: "bekliyor" })] });
   assert.equal(y.kart.querySelector(".bl-yy-site-not").textContent, "Gönderime hazır site yok; sitenin bağlantısını Otomatik blog’da kontrol et. Site bağla");
@@ -296,10 +299,11 @@ test("c3) hata: tek bölge (not-hata, S.durum yok), 'Otomatik blog’da …' met
   assert.ok(Y.includes("not_found:T('Bu site bulunamadı. Kaldırılmış olabilir; Otomatik blog’da kontrol et.','This site was not found. It may have been removed; check Blog autopilot.')"));
 });
 
-test("c4) LinkedIn hızlı paylaş: başarı tonu not-ok, S.durum yok", async () => {
+test("c4) LinkedIn hızlı paylaş: başarı tek kutuda (byux9), S.durum yok", async () => {
   const y = await kurY({ siteler: [ST()] });
   y.sec(y.radyo("kanal", "linkedin")); await y.gonder();
-  assert.equal(y.cikti().textContent, "Metin kopyalandı. LinkedIn’de yapıştırıp paylaş."); assert.equal(y.cikti().className, "not bl-yy-cikti not-ok");
+  assert.equal(y.cikti().textContent, "", "byux9: sonuç alanında ikinci cümle yok");
+  assert.equal(y.kart.querySelector(".bl-yy-hz-durum").textContent, "Metin kopyalandı"); assert.equal(y.kart.querySelector(".bl-yy-hizli").className, "bl-yy-hizli");
   assert.deepEqual(y.k.durum, []); assert.equal(y.k.acilan.length, 1);
   assert.ok(!/not-'\+|'basari'/.test(Y.replace(/cikti\.className='not bl-yy-cikti'\+\(tur\?' not-'\+tur:''\)/, "")), "basari tonu kalmadı");
 });
@@ -311,7 +315,7 @@ test("c5) künye seçili sitenin dilinde; dil farkında engellemeyen ck-uyari (r
   await y.gonder(); assert.equal(y.k.istek.at(-1).govde.cover_credit, "Fotoğraf: Ayşe Demir / Pexels");
   y.sec(y.radyo("site", 2));
   const u = y.uyari();
-  assert.equal(u.hidden, false); assert.equal(u.className, "ck-uyari ck-uyari--uyari cipler-ara bl-yy-dil"); assert.equal(u.getAttribute("role"), null);
+  assert.equal(u.hidden, false); assert.equal(u.className, "ck-uyari ck-uyari--uyari bl-yy-dil"); assert.equal(u.getAttribute("role"), null);
   assert.equal(u.querySelector(".ck-uyari__govde .ck-uyari__metin").textContent, "Bu site İngilizce, bu yazı Türkçe. İngilizce yazıyı İngilizce Blog sayfasında üretebilirsin.");
   assert.equal(u.querySelector("a").href, "/en/blog"); assert.equal(u.querySelector("a").textContent, "İngilizce Blog sayfasında");
   assert.equal(y.radyo("site", 2).getAttribute("aria-describedby"), u.id); assert.equal(y.radyo("site", 1).getAttribute("aria-describedby"), null);

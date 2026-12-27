@@ -118,11 +118,11 @@ test("a2) ?v: studyo-blog.js f23 + studyo-blog-yayin.js f12 (TR + EN), studyo-bl
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-3])"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|2[0-3])"|\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[01])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f35"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f25"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f12"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f36"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f25"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f13"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), p); }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f35">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f13" defer></script>'), p); }
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f36">'), p);
 });
 
 test("a3) CSS: kurallar .bl-sayfa altında (.bo-* yok); ölçer tek sütun; meta alanı 2 satırdan 6 satıra (field-sizing); ad etiketi label; --accent yok", () => {
@@ -338,8 +338,9 @@ async function kurY({ en = false, ls, kimlikVar = true, cevap = false } = {}) {
   ctx.ck = { onayla(o) { k.onay.push(o.baslik); return Promise.resolve(cevap); } };
   vm.createContext(ctx); vm.runInContext(Y, ctx); await bekle(5);
   const kart = ana.querySelector("#bl-yayin"), gb = () => kart.querySelector("button.bl-yy-gonder");
-  const radyo = (ad, deger) => kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
-  const sec = (i) => { kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
+  /* byux9: kanal artık sekme (role=tab, tıklama); site / kip / zaman radyo */
+  const radyo = (ad, deger) => ad === "kanal" ? kart.querySelector("#bl-yy-kanal-" + deger) : kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
+  const sec = (i) => { if (i.getAttribute("role") === "tab") { i.click(); return; } kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
   return { k, kart, gb, sec, radyo, durum, kopru, etiket: () => gb().querySelector("span").textContent, gonder: async () => { gb().click(); await bekle(5); },
     post: () => k.istek.filter((x) => x.o.method === "POST"), yenile: async (o) => { Object.assign(durum, o); kopru.yenile(); await bekle(5); } };
 }
@@ -446,7 +447,8 @@ test("d6) inceleme 1: boş başlıkla gönderimde kendi cümlesi, odak başlık 
     await y.yenile({ baslik: "  " }); await y.gonder();
     assert.equal(y.post().length, 0);
     const h = y.kart.querySelector(".bl-yy-hata"); assert.equal(h.hidden, false);
-    assert.equal(h.textContent, en ? "The title is empty; add one in the Title field of the Google preview." : "Başlık boş; Google önizlemesindeki Başlık alanına yaz.");
+    /* byux9 (byux8 sonraki iş): kart adı "SEO kontrolü" */
+    assert.equal(h.textContent, en ? "The title is empty; add one in the Title field of the SEO check." : "Başlık boş; SEO kontrolündeki Başlık alanına yaz.");
     assert.equal(alan.odak, true);
   }
   assert.ok(Y.includes("title:T('Yazının başlığı boş ya da 300 karakterden uzun.'"), "sunucu hata metni aynı");
