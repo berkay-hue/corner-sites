@@ -460,7 +460,7 @@ test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutu
   }
   assert.doesNotMatch(kes(K, "function ayrintiGoster("), /innerHTML|insertAdjacentHTML|\.style\.|'style'|style:/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f40"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f37"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f42"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f39"').length - 1, 1, d);
   }
 });

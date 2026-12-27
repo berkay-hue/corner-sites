@@ -553,7 +553,7 @@ test("4 saat dilimi matrisi: satır saatleri her bölgede aynı; fark satırı y
       assert.equal(k.kok.querySelector(".kq-saat-ipucu").textContent, (en ? "Times are in Istanbul time." : "Saatler İstanbul saatiyle.") + (en ? eng : tr), cihaz.bolge);
     }
     assert.deepEqual(ilk.saatler, en ? ["#is=3 25 Dec, 00:15", "#is=4 11:30", "#is=2 23:45", "#is=1 09:00"] : ["#is=3 25 Ara 00:15", "#is=4 11:30", "#is=2 23:45", "#is=1 09:00"], "İstanbul duvar saati");
-    assert.deepEqual(ilk.gunler, en ? ["Today · Friday 25 December", "Tomorrow · Saturday 26 December"] : ["Bugün · 25 Aralık Cuma", "Yarın · 26 Aralık Cumartesi"]);
+    assert.deepEqual(ilk.gunler, en ? ["Today · Friday 25 December", "Tomorrow · Saturday 26 December"] : ["Bugün · Cuma, 25 Aralık", "Yarın · Cumartesi, 26 Aralık"], "ykux11: gün başlığı tek biçim");
   }
 });
 
@@ -578,8 +578,8 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f40"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f37"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f42"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f39"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);
   }
