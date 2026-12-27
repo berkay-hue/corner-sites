@@ -275,7 +275,8 @@
   .sa-cubuklar{grid-template-columns:minmax(0,1fr)}
   .st-icerik .sa-rapor-ust{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:var(--s3)}
   .sa-rapor-ust>.btn{width:100%}
-  .sa-sorunlar li{grid-template-columns:auto minmax(0,1fr);row-gap:var(--s1)}
+  /* numara rozeti hep ilk satır hizasında (rozet 20 px = satır yüksekliği 13/20); tek satırlı madde yine dikeyde ortada */
+  .sa-sorunlar li{grid-template-columns:auto minmax(0,1fr);row-gap:var(--s1);align-items:start;align-content:center}
   .sa-sorun-git{grid-column:2;justify-self:start;margin:calc(0px - var(--s1b)) 0 calc(0px - var(--s1));margin-inline-start:calc(0px - var(--s1))}
   .sa-bos-ust{align-items:flex-start;flex-direction:column}
   .st-icerik .sa-hata{grid-template-columns:minmax(0,1fr);gap:var(--s2)}

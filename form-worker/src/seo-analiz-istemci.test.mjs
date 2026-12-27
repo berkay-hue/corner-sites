@@ -196,15 +196,18 @@ test("dtux7 HTML: puan dökümü açılır (details, özet içinde h3), tablo ke
     assert.ok(h.includes(`<details class="sa-puan-sag sa-dokum" id="sa-dokum" open>\n            <summary class="sa-dokum-ac"><h3 id="sa-dokum-b">${dokum}</h3></summary>\n            <ul class="sa-cubuklar" id="sa-cubuklar"></ul>\n          </details>`), p + ": döküm");
     const kw = h.match(/<section class="st-yuzey sa-kutu sa-kw-k"[\s\S]*?<\/section>/)[0];
     assert.doesNotMatch(kw, /<table|sa-tablo-k|class="ipucu"/, p + ": çip kartında tablo yok");
-    const kart = h.match(/<section class="st-yuzey sa-kutu sa-tablo-kart" id="sa-tablo-kart" aria-labelledby="sa-tablo-b" hidden>[\s\S]*?<\/section>/);
+    const kart = h.match(/<section class="st-yuzey sa-kutu sa-tablo-kart" id="sa-tablo-kart" hidden>[\s\S]*?<\/section>/);
     assert.ok(kart, p + ": tablo kartı");
     assert.ok(kart[0].includes(`<h3 id="sa-tablo-b">${tablo}</h3>`), p + ": kart başlığı var olan başlık dizesi");
     assert.ok(kart[0].includes('<div class="sa-tablo-k" id="sa-tablo-k" role="region" aria-labelledby="sa-tablo-b" tabindex="0">'), p + ": kaydırma kabı");
     assert.match(kart[0], /<p class="ipucu">(Hacim ve rekabet|Volume and competition)/, p + ": tahmin notu tabloyla");
+    /* inceleme: ad tek bölgede (kaydırma kabı); dış kart adsız, tablo da aynı başlıkla adlanır (caption kalktı) */
+    assert.ok(kart[0].includes('<table class="sa-tablo" aria-labelledby="sa-tablo-b">'), p + ": tablonun adı");
+    assert.equal((kart[0].match(/role="region"/g) || []).length, 1, p + ": tek bölge");
     /* sıra: puan → sorunlar | çipler → tablo → sayfada bulunanlar → öneri */
     const i = (s) => h.indexOf(s);
     assert.ok(i('class="sa-iki"') < i("sa-tablo-kart") && i("sa-tablo-kart") < i("sa-sayfa-k") && i("sa-puan-k") < i('class="sa-iki"'), p + ": sıra");
-    assert.match(h, /seo-analiz\.css\?v=f17/, p); assert.match(h, /seo-analiz\.js\?v=f17/, p);
+    assert.match(h, /seo-analiz\.css\?v=f18/, p); assert.match(h, /seo-analiz\.js\?v=f18/, p);
   }
 });
 
@@ -238,6 +241,8 @@ test("dtux7 davranış (TR, 390): döküm kapalı; meta kural maddesinde 'Öneri
   const alan = $("#sa-alan-meta");
   assert.equal(alan.getAttribute("role"), "group"); assert.equal(alan.getAttribute("tabindex"), "-1");
   assert.equal(doc.getElementById(alan.getAttribute("aria-labelledby")).textContent, "Meta açıklama");
+  const acik = doc.getElementById(alan.getAttribute("aria-describedby"));
+  assert.ok(acik && acik.className === "sa-alan-deger" && acik.textContent.length > 0, "grup önerilen metinle açıklanır");
   assert.equal(s[0].a.click(), false, "varsayılan gezinme engellendi");
   assert.equal(doc.activeElement, alan, "odak önerilen alanda");
   assert.ok(alan.hasAttribute("data-git"), "fareyle gelince de odak halkası");
