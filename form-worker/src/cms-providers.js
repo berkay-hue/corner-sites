@@ -538,7 +538,7 @@ const wordpress = {
         } else note(io, "wordpress", "media", up.ok ? statusErr(up.status) : up.error, up.status);
       }
     }
-    const body = { title: str(post.title, 300), content: postHtml(post), status: mode === "publish" ? "publish" : "draft", excerpt: str(post.excerpt, 1000), slug: slugify(post.slug || post.title, 190) };
+    const body = { title: str(post.title, 300), content: postHtml(post), status: mode === "publish" ? "publish" : "draft", excerpt: str(plainText(post.excerpt), 1000), slug: slugify(post.slug || post.title, 190) };
     if (media != null) body.featured_media = media;
     if (config.category) body.categories = [Number(config.category)].filter(Number.isFinite);
     const r = await guardedFetch(io, wpUrl(root, "wp/v2/posts"), jsonInit("POST", { authorization: auth }, body), T);
@@ -1363,7 +1363,7 @@ const wpcom = {
     const blog = String(config?.blog_id || "");
     if (!SITE_ID_RE.test(blog) || !creds?.access_token) return fail("bad_input");
     // Kapak görseli gönderilmiyor: v1.1 featured_image bir ek kimliği bekliyor; URL ile yükleme doğrulanmadı (DOĞRULANMALI).
-    const body = { title: str(post.title, 300), content: postHtml(post), excerpt: str(post.excerpt, 1000), slug: slugify(post.slug || post.title, 190), status: mode === "publish" ? "publish" : "draft" };
+    const body = { title: str(post.title, 300), content: postHtml(post), excerpt: str(plainText(post.excerpt), 1000), slug: slugify(post.slug || post.title, 190), status: mode === "publish" ? "publish" : "draft" };
     if (Array.isArray(post.tags) && post.tags.length) body.tags = post.tags.slice(0, 20).map(t => str(t, 100)).filter(Boolean).join(",");
     const r = await guardedFetch(io, `${WPC}/rest/v1.1/sites/${blog}/posts/new`, jsonInit("POST", { authorization: `Bearer ${creds.access_token}` }, body), { timeoutMs: PUSH_MS, allowHosts: WPC_HOSTS });
     if (!r.ok) { note(io, "wpcom", "create", r.error); return r.error === "timeout" ? fail("unknown_result", { retry: false }) : fail(r.error); }

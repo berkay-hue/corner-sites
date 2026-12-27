@@ -8,7 +8,7 @@ import { PROVIDERS, UNSUPPORTED, ERROR_HELP, slugify, escHtml } from "./cms-prov
 import { encrypt, decrypt, redirectUri, returnBase } from "./oauth.js";
 import { planLimits, PLANS, CMS_FREQS, SINIRSIZ, YONETICI_SUTUN } from "./plans.js";
 import { hakKalemleri, EK_GUN, EK_KIND, ekKey } from "./hak-ek.js";
-import { genDay, resetAt, genEnabled, keyOf, ipPrefix, reserve, decr, DECR, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts } from "./generate.js";
+import { genDay, resetAt, genEnabled, keyOf, ipPrefix, reserve, decr, DECR, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts, draftDesc } from "./generate.js";
 import { TONES, SECTORS, STUDIO_MAX } from "./gen-prompt.js";
 import { makeLlm, LlmError } from "./llm.js";
 import { kaydet, faturali } from "./llm-usage.js";
@@ -555,9 +555,11 @@ async function edit(c, id) {
   if (!md || md.length > STUDIO_MAX.blogText * 2) bad("markdown");
   const p = await ownPost(c, id);
   if (p.state !== "hazir" || p.site_state === "kaldirildi") bad("state");
+  // byux15: başlık ya da gövde değişince meta açıklaması (panelde görünmez) eskir → NULL; özet yine düzenlenen metnin ilk paragrafından olur
   const row = await c.env.DB.prepare(
-    "UPDATE cms_posts SET title = ?, slug = ?, markdown = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state = 'hazir' RETURNING *",
-  ).bind(title, slugify(title) || null, md, p.id, c.user.id).first();
+    `UPDATE cms_posts SET meta = CASE WHEN title = ? AND markdown = ? THEN meta ELSE NULL END, title = ?, slug = ?, markdown = ?,
+     updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state = 'hazir' RETURNING *`,
+  ).bind(title, md, title, slugify(title) || null, md, p.id, c.user.id).first();
   if (!row) bad("state");
   return ok(c, { post: postOut(row) });
 }
@@ -607,6 +609,7 @@ async function reschedule(c, id) {
 // duraklatılmış/hata sitede de o saatte gider, yeniden başlatma (replanLate) onu takvim yuvasına taşımaz.
 // Aynı rid → aynı satır (slot 'manual:<rid>', sınır ikinci kez düşmez). Hak/kota harcamaz (charged 0); kötüye kullanıma karşı
 // kullanıcı başına günde PUSH_PER_DAY gönderim (gen_usage kind 'cs', anahtar keyOf(salt|gün|cs|user_id); göç yok).
+// byux15 (B2, göç 0060): gövdede isteğe bağlı meta (SEO meta açıklaması) → cms_posts.meta; gönderimde sağlayıcıya özet (excerpt) olarak gider.
 const PUSH_PER_DAY = 10, COVER_URL_MAX = 1000, CREDIT_MAX = 200;
 const pexelsCover = v => {
   const s = str(v).trim();
@@ -638,6 +641,10 @@ async function push(c, id) {
   const cover = pexelsCover(b.cover_url);
   const credit = cover && typeof b.cover_credit === "string" ? b.cover_credit.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim() : "";
   if (credit.length > CREDIT_MAX) bad("cover_credit");
+  // byux15 (B2): istemcinin meta açıklaması; byux14 draftDesc süzgeci (kontrol/yön/görünmez karakterler boşluk, tek satır, ≤ 160 kod noktası).
+  // Yok ya da boş → NULL (gönderimde özet bugünkü gibi markdown'dan); dize değilse 400 meta
+  if (b.meta != null && typeof b.meta !== "string") bad("meta");
+  const meta = draftDesc(b.meta) || null;
   const day = genDay(), key = await keyOf(env, day, "cs", String(uid));
   const r = await reserve(env.DB, day, [{ name: "cs", kind: "cs", key, inc: 1, max: planLimits(c.user)?.yonetici ? SINIRSIZ : PUSH_PER_DAY }]);  // 23.12 yönetici: günlük gönderim tavanı yok
   if (!r.ok) {
@@ -646,9 +653,9 @@ async function push(c, id) {
     fail("daily_limit", 429, { reset_at: resetAt() });
   }
   const row = await env.DB.prepare(
-    `INSERT INTO cms_posts (cms_site_id, user_id, slot, state, title, slug, markdown, cover_url, cover_credit, mode, charged, send_now, next_try_at)
-     VALUES (?, ?, ?, 'hazir', ?, ?, ?, ?, ?, ?, 0, ?, COALESCE(?, datetime('now'))) ON CONFLICT(cms_site_id, slot) DO NOTHING RETURNING *`,
-  ).bind(s.id, uid, slot, title, slugify(title) || null, md, cover, cover ? credit || null : null, mode, 1, next).first();
+    `INSERT INTO cms_posts (cms_site_id, user_id, slot, state, title, slug, markdown, meta, cover_url, cover_credit, mode, charged, send_now, next_try_at)
+     VALUES (?, ?, ?, 'hazir', ?, ?, ?, ?, ?, ?, ?, 0, ?, COALESCE(?, datetime('now'))) ON CONFLICT(cms_site_id, slot) DO NOTHING RETURNING *`,
+  ).bind(s.id, uid, slot, title, slugify(title) || null, md, meta, cover, cover ? credit || null : null, mode, 1, next).first();
   if (row) return ok(c, { post: postOut(row) });
   // Eşzamanlı aynı rid: öteki ekledi; bu rezervasyonu geri al
   await env.DB.prepare("UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ?").bind(day, key).run();
@@ -864,7 +871,8 @@ async function refundBatch(env, p, state, err, { manual: withManual = true, P } 
   ]);
 }
 
-// Markdown'dan düz özet (cms_posts'ta meta sütunu yok): başlık olmayan ilk paragraf, biçim işaretleri atılır
+// Markdown'dan düz özet: başlık olmayan ilk paragraf, biçim işaretleri atılır. byux15'ten beri yalnız yedek: yazının meta açıklaması
+// (cms_posts.meta, göç 0060) varsa özet odur; meta'sız eski satırda ve meta boş gönderilen yazıda bu
 function excerptOf(md) {
   const para = str(md).split(/\n\s*\n/).map(s => s.trim()).find(s => s && !/^(#|```|[-*+] |\d+\. |>|\|)/.test(s)) || "";
   const t = para.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim();
@@ -946,10 +954,10 @@ export function cmsMail(env, n, row) {
   };
 }
 
-// 90 günden eski yazıların gövdesi (markdown) boşaltılır, satır kalır (liste/kota geçmişi). Gönderilmemiş eski 'hazir' iptal.
+// 90 günden eski yazıların gövdesi (markdown) ve meta açıklaması (byux15) boşaltılır, satır kalır (liste/kota geçmişi). Gönderilmemiş eski 'hazir' iptal.
 export async function cmsPurge(env) {
   const r = await env.DB.prepare(
-    `UPDATE cms_posts SET markdown = NULL, state = CASE WHEN state = 'hazir' THEN 'iptal' ELSE state END, updated_at = datetime('now')
+    `UPDATE cms_posts SET markdown = NULL, meta = NULL, state = CASE WHEN state = 'hazir' THEN 'iptal' ELSE state END, updated_at = datetime('now')
      WHERE id IN (SELECT id FROM cms_posts WHERE created_at < datetime('now', ?) AND markdown IS NOT NULL AND state NOT IN ('uretiliyor', 'gonderiliyor') LIMIT ?)`,
   ).bind(`-${PURGE_DAYS} days`, PURGE_BATCH).run();
   return Number(r?.meta?.changes) || 0;
@@ -1062,7 +1070,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, butce = null,
         const config = jsonOr(s.config, {});
         delete config[OPTS];
         const post = {
-          title: str(p.title), slug: p.slug || slugify(p.title), markdown: str(p.markdown), excerpt: excerptOf(p.markdown), lang: s.lang || "tr",
+          title: str(p.title), slug: p.slug || slugify(p.title), markdown: str(p.markdown), excerpt: str(p.meta).trim() || excerptOf(p.markdown), lang: s.lang || "tr",
           ...(p.cover_url ? { cover: { url: p.cover_url, alt: str(p.title).slice(0, 200), credit: str(p.cover_credit) } } : {}),
         };
         try { res = await prov.push(post, { config, creds, mode: p.mode === "publish" ? "publish" : "draft" }, io); }
@@ -1242,10 +1250,11 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, butce = null,
       }
       // Gönderim anı: zamanlanmış yazıda slot (geçmişteyse şimdi), elle tetikte şimdi
       const sm = slotMs(p.slot), pubMs = Number.isFinite(sm) ? Math.max(sm, now()) : now(), pub = sqlTime(pubMs);
+      // byux15 (B2): modelin meta açıklaması da yazılır (draftDesc; boşsa NULL → gönderimde özet markdown'dan)
       const st = [db.prepare(
-        `UPDATE cms_posts SET state = 'hazir', title = ?, slug = ?, markdown = ?, cover_url = ?, cover_credit = ?, attempts = 0, next_try_at = ?, lease_until = NULL,
+        `UPDATE cms_posts SET state = 'hazir', title = ?, slug = ?, markdown = ?, meta = ?, cover_url = ?, cover_credit = ?, attempts = 0, next_try_at = ?, lease_until = NULL,
          last_error = NULL, updated_at = datetime('now') WHERE id = ? AND state = 'uretiliyor'`,
-      ).bind(title, slugify(title) || null, str(d.text).slice(0, STUDIO_MAX.blogText * 2), cover?.url || null, cover?.credit || null, pub, p.id)];
+      ).bind(title, slugify(title) || null, str(d.text).slice(0, STUDIO_MAX.blogText * 2), draftDesc(d.meta) || null, cover?.url || null, cover?.credit || null, pub, p.id)];
       // Kuyruktaki konu yalnız başarıda düşülür; kullanıcı listeyi bu arada değiştirdiyse (CAS) dokunulmaz
       if (queued) st.push(db.prepare(`UPDATE cms_sites SET topics = ?, updated_at = datetime('now') WHERE id = ? AND topics = ?
         AND EXISTS (SELECT 1 FROM cms_posts WHERE id = ? AND state = 'hazir')`).bind(JSON.stringify(topics.slice(1)), s.id, s.topics, p.id));

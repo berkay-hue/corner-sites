@@ -14,7 +14,11 @@
    byux9: kanal sekmeleri, özet satırı + Değiştir, ara ipucu, ck-durum hata sözleşmesi (kod ayrı satırda), LinkedIn önizleme + tek sonuç kutusu +
    "LinkedIn gönderisine uyarla"; boş başlık cümlesi "SEO kontrolündeki Başlık alanı" (kart byux8'de "SEO kontrolü" oldu). Ayrıntı kart bölümünde.
    byux9 inceleme: gün/saat hatasında Değiştir paneli açılır + odak alana; liste yeniden denemesinde odak korunur; ck-durum eylemi düğme görünümü;
-   401'de tek duyuru; gönderilmiş özet "gönderildi"; tek sitede düz metin; Değiştir ok simgesi; kopyalama hatasında önizleme seçili gelir. */
+   401'de tek duyuru; gönderilmiş özet "gönderildi"; tek sitede düz metin; Değiştir ok simgesi; kopyalama hatasında önizleme seçili gelir.
+   byux15 (B2): push gövdesinde meta (SEO kontrolündeki Meta açıklama; boşsa alan gitmez, sunucu özeti bugünkü gibi ilk paragraftan yapar). rid anahtarı
+   ve gönderim kaydının içerik özeti metayı da içerir: aynı yazı + farklı meta yeniden gönderilebilir ("Gönderildi" kalkar, yeniden gönderim sorulur,
+   "Önceki sürüm gönderildi" notu çıkar). Özet byux7 başlık kuralıyla: önerilen meta düzenlenmediyse özet eskisiyle bayt bayt aynı (eski kayıtlar
+   "Gönderildi" kalır). byux9 ara ipucu ("özet ilk paragraftan") kalktı; kapak varsa yalnız "Kapak görseli ve fotoğrafçı adı da gönderilir." */
 (function(){'use strict';
 var S=window.Studyo,k=S&&S.blogKopru,d=document;if(!k||!S.el||!S.T)return;
 var ana=d.querySelector('.bl-sayfa .bl-ana');if(!ana)return;
@@ -128,7 +132,7 @@ function siteEN(s){var l=s&&s.lang;return l==='en'||l==='tr'?l==='en':EN}
    başlıkları ve kartın giriş paragrafı kalktı, her sekmenin altında tek satırlık açıklama var. Web sitesi: özet satırı ("“Site” sitesine · taslak
    olarak · şimdi gider") + "Değiştir" (kit ck-acilir, kartın içinde açılır): Site (2'den çok sitede select, değilse segment), "Sitede nasıl
    dursun?" Taslak | Yayında (G4-4: seçenek durum adı, fiil yalnız düğmede), "Ne zaman?" Şimdi | Planla; ≥ 560 px kapsayıcıda yan yana.
-   Ara ipucu (A6-6, B2 onaylanana kadar). Hata sözleşmesi (G4-6, E4-7/E6-1): liste ve push hataları ck-durum (başlık, kısa neden, ayrı Kod: satırı,
+   Ara ipucu byux15'te kalktı (meta siteye gidiyor), yerinde yalnız kapak notu. Hata sözleşmesi (G4-6, E4-7/E6-1): liste ve push hataları ck-durum (başlık, kısa neden, ayrı Kod: satırı,
    tek eylem); kod metne gömülmez. LinkedIn (A6-4/G4-7): kopyalanacak metnin salt okunur önizlemesi, sonuçta tek kutu (durum + Tekrar kopyala +
    LinkedIn'i aç), ikinci eylem "LinkedIn gönderisine uyarla" (/?konu=, yeni sekme; üretim kendiliğinden başlamaz, bu sayfada hak düşmez). */
 var on='bl-yy-';
@@ -195,8 +199,8 @@ ayar.appendChild(zf);
    de görünsün diye özet satırının altında. role=status yok: uyarı seçili sitenin denetimine aria-describedby ile bağlanır, kalıcı bağlam */
 var dilUy=el('div','ck-uyari ck-uyari--uyari bl-yy-dil');dilUy.id=on+'dil';dilUy.hidden=true;
 var dilP=el('p','ck-uyari__metin'),dilG=el('div','ck-uyari__govde');dilG.appendChild(dilP);dilUy.appendChild(dilG);web.appendChild(dilUy);
-/* A6-6 ara ipucu: B2 (siteye gerçek meta) onaylanana kadar sitedeki özetin nereden geldiği; kapak varsa o da */
-var araP=el('p','ipucu bl-yy-ara');araP.hidden=true;web.appendChild(araP);
+/* byux15: A6-6 ara ipucu kalktı (sitedeki özet artık SEO kontrolündeki meta açıklama). Kapak görseli varsa, siteye gittiği tek satırla söylenir (byux9 öncesi cümle) */
+var kapakP=el('p','ipucu bl-yy-kapak',T('Kapak görseli ve fotoğrafçı adı da gönderilir.','The cover image and photographer credit are sent too.'));kapakP.hidden=true;web.appendChild(kapakP);
 
 /* LinkedIn paneli: kopyalanacak metnin salt okunur önizlemesi + sonuç kutusu */
 var liP=sLi.p;
@@ -303,7 +307,7 @@ function durumYaz(){
   var c=kanal(),w=c==='web';
   if(webD==='kapali'&&w){sekmeSec(kLi);c='linkedin';w=false}
   var hazir=webD==='hazir'&&!!seciliSite();
-  /* hata ya da site yokken özet, Değiştir (kip ve zaman alanları) ve ara ipucu gizli */
+  /* hata ya da site yokken özet, Değiştir (kip ve zaman alanları) ve kapak notu gizli */
   if(!hazir)ayarKapat();
   ozet.hidden=!hazir;
   sf.hidden=!siteler.length;
@@ -313,9 +317,7 @@ function durumYaz(){
   if(zPlan.checked){sinirYaz();if(!ti.value)ti.value=yerelDeger(Date.now()+60*60000)}
   var gt=hazir&&!is?gonderim():null;
   if(hazir)ozetP.textContent=ozetMetin(gt);
-  araP.hidden=!hazir;
-  if(hazir)araP.textContent=k.kapak()?T('Sitedeki özet yazının ilk paragrafından oluşur; kapak görseli ve fotoğrafçı adı da gider.','The summary on your site is made from the post’s first paragraph; the cover image and photographer credit go too.')
-    :T('Sitedeki özet yazının ilk paragrafından oluşur.','The summary on your site is made from the post’s first paragraph.');
+  kapakP.hidden=!(hazir&&k.kapak());
   var li=c==='linkedin',ig=c==='instagram';
   if(li){liOnM.textContent=liMetin();var kq=uyarlaKonu();uyA.href=(EN?'/en/':'/')+(kq?'?konu='+encodeURIComponent(kq):'')}
   /* LinkedIn'den sonra tek kutu: düğmenin yerini kutunun Tekrar kopyala / LinkedIn'i aç düğmeleri alır */
@@ -484,8 +486,12 @@ function kayitEkle(x){
 function taslakAnahtar(){var id=k.taslakId();return (id==null?'':String(id))+'|'+basit(kimlikAl())}
 /* inceleme 2: Pexels görselinin boyut sorgusu (?h=650 / ?w=940) özete girmez; Geçmiş'ten açılan yazıda görsel adresleri başka boyutla gelir */
 function pxSade(s){return String(s||'').replace(/(https:\/\/images\.pexels\.com\/[^?\s)"]*)\?[^\s)"]*/g,'$1')}
-function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak(),o=pxSade(md),b=baslikAl();
-  return {md:md,kp:kp,h:o.length+':'+basit(o)+':'+pxSade(kp&&kp.url)+(b!==kimlikAl()?':b'+basit(b):'')}}
+/* byux15: meta da özete girer, başlıkla aynı kuralla: önerilen meta (köprü kimlikMeta) düzenlenmediyse özet eskisiyle bayt bayt aynı
+   (meta gitmeden önceki kayıtlar "Gönderildi" kalır); düzenlenince ':m' parçası eklenir, düğme açılır, fark notu çıkar */
+function metaAl(){return String(k.meta()||'').replace(/\s+/g,' ').trim()}
+function metaIlk(){return typeof k.kimlikMeta==='function'?String(k.kimlikMeta()||'').replace(/\s+/g,' ').trim():metaAl()}
+function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak(),o=pxSade(md),b=baslikAl(),m=metaAl();
+  return {md:md,kp:kp,m:m,h:o.length+':'+basit(o)+':'+pxSade(kp&&kp.url)+(b!==kimlikAl()?':b'+basit(b):'')+(m!==metaIlk()?':m'+basit(m):'')}}
 function kayitAt(g){return g.at?yerelDeger(Date.parse(g.at)):''}
 /* inceleme 3: planlanan saati geçmiş kayıt gitmiş sayılır; "Şimdi" ile aynıdır (geçmiş saat formu geçersiz bırakmasın) */
 function atGecti(g){return !!g.at&&!(Date.parse(g.at)>Date.now())}
@@ -577,10 +583,12 @@ function webGonder(onayli){
     at=new Date(Math.max(ms,Date.now())).toISOString();atSec=new Date(ms).toISOString();
   }
   var govde={title:baslik,markdown:md,mode:mode},kp=ic.kp;
+  /* byux15 (B2): meta açıklama sitede yazının özeti olur; boşsa alan gitmez (sunucu özeti ilk paragraftan yapar) */
+  if(ic.m)govde.meta=ic.m;
   if(at)govde.at=at;
   if(kp&&kp.url){govde.cover_url=kp.url;govde.cover_credit=((siteEN(si.s)?'Photo: ':'Fotoğraf: ')+(kp.credit||'Pexels')+' / Pexels').slice(0,200)}
   /* çift tıklama / ağ hatasından sonra yeniden deneme: aynı içerik aynı rid → sunucu aynı satırı döner */
-  var an=[si.s.id,mode,at||'',baslik,md.length,basit(md),govde.cover_url||''].join('|');
+  var an=[si.s.id,mode,at||'',baslik,md.length,basit(md),govde.cover_url||'',ic.m.length,basit(ic.m)].join('|');
   /* inceleme 5: aynı gönderim zaten onaylandıysa (ağ / sunucu hatasından sonra yeniden deneme) pencere bir daha açılmaz */
   if(!onayli&&son&&son.an===an&&son.onay)onayli=true;
   /* byux4: bu siteye daha önce gönderilmiş taslak (kip, saat ya da içerik değişti): yeniden gönderim ikinci yazı demek, önce sorulur */

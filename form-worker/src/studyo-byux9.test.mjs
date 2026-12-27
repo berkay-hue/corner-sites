@@ -256,11 +256,11 @@ test("b4) 2'den çok site: select (adı legend'dan), seçim özet ve push'a gide
   assert.equal(z.$("#bl-yy-site-sec").hidden, true); assert.equal(z.radyo("site", 1).checked, true); assert.equal(z.radyo("site", 2).checked, false);
 });
 
-test("b5) hata ya da site yokken özet, Değiştir (kip ve zaman alanları) ve ara ipucu gizli; açık panel kapanır", async () => {
+test("b5) hata ya da site yokken özet, Değiştir (kip ve zaman alanları) ve kapak notu (byux15: ara ipucunun yerinde) gizli; açık panel kapanır", async () => {
   for (const liste of [[[500, { ok: false, error: "server" }]], [[200, { ok: true, providers: [], sites: [], posts: [] }]], [[200, { ok: true, providers: [], sites: [], posts: [], limits: { plan_required: "pro" } }]]]) {
     const y = await kurY({ liste });
     assert.equal(y.$(".bl-yy-ozet").hidden, true); assert.equal(gorunur(y.$(".bl-yy-bicim")), false); assert.equal(gorunur(y.$(".bl-yy-zaman")), false);
-    assert.equal(y.$(".bl-yy-ara").hidden, true); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
+    assert.equal(y.$(".bl-yy-kapak").hidden, true); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
   }
   const y = await kurY({ liste: [[200, { ok: true, providers: [], sites: [SITE1()], posts: [] }], [500, { ok: false, error: "server" }]] });
   y.$("#bl-yy-degistir").click(); assert.equal(y.$("#bl-yy-ayar").hidden, false);
@@ -272,15 +272,14 @@ test("b5) hata ya da site yokken özet, Değiştir (kip ve zaman alanları) ve a
   assert.equal(z.$("#bl-yy-degistir").getAttribute("aria-expanded"), "true", "liste yeniden okunmadıkça açık kalır");
 });
 
-test("b6) ara ipucu (A6-6): sitedeki özet ilk paragraftan; kapak varsa kapak görseli ve fotoğrafçı adı da (TR + EN)", async () => {
+test("b6) ara ipucu (A6-6) byux15'te kalktı (meta siteye gidiyor); kapak varsa yalnız kapak notu (TR + EN)", async () => {
   for (const en of [false, true]) {
     const y = await kurY({ en });
-    assert.equal(y.$(".bl-yy-ara").hidden, false);
-    assert.equal(y.$(".bl-yy-ara").textContent, en ? "The summary on your site is made from the post’s first paragraph." : "Sitedeki özet yazının ilk paragrafından oluşur.");
+    assert.equal(y.$(".bl-yy-ara"), null, "ara ipucu yok");
+    assert.equal(y.$(".bl-yy-kapak").hidden, true, "kapaksız yazıda not gizli");
     await y.yenile({ kapak: { url: "https://images.pexels.com/photos/1/a.jpeg", credit: "Ayşe" } });
-    assert.equal(y.$(".bl-yy-ara").textContent, en ? "The summary on your site is made from the post’s first paragraph; the cover image and photographer credit go too."
-      : "Sitedeki özet yazının ilk paragrafından oluşur; kapak görseli ve fotoğrafçı adı da gider.");
-    assert.equal(y.$(".bl-yy-kapak"), null, "ayrı kapak satırı kalktı");
+    assert.equal(y.$(".bl-yy-kapak").hidden, false);
+    assert.equal(y.$(".bl-yy-kapak").textContent, en ? "The cover image and photographer credit are sent too." : "Kapak görseli ve fotoğrafçı adı da gönderilir.");
   }
 });
 
@@ -438,18 +437,18 @@ test("f1) CSS: yayın bölgesi .bl-sayfa .bl-yayin altında; Değiştir paneli a
   assert.ok(SB.includes("  .bl-sayfa .bl-yayin :is(.bl-yy-ozet,.bl-yy-li-on,.bl-yy-hizli){border:1px solid CanvasText}"));
 });
 
-test("f2) ?v: studyo-blog-yayin.js f14 (TR + EN), studyo-blog.css f37 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f37 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let yy = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-3])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f14"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-5])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f14" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 
