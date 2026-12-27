@@ -6,7 +6,7 @@
 //    "Aynı konuyla yeniden yaz" ≥ 32 px, gri notta --edge kenar + --surface dolgu.
 // b) studyo-blog-yayin.js (vm + küçük sahte DOM): kart .bl-duzen'in ardında (SEO'dan sonra); gönder düğmeleri btn-cizgi; sonuç görünümünde
 //    #uret btn-ink alır, "Markdown kopyala" [data-birincil] (tek birincil), öteki görünümlerde #uret birincil kalır. TR + EN.
-// c) ?v: studyo-blog.css f27 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; byux4 ile artı); eski sürüm yok.
+// c) ?v: studyo-blog.css f29 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; byux4 ile artı); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -125,7 +125,7 @@ test("a4) SEO yayından önce; geniş kapta (≥976) iki sütun korunur: kâğı
   assert.ok(g.includes(".bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}"));
   assert.ok(g.includes(".bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}"));
   assert.ok(g.includes(".bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}"), "Yayınla kâğıt sütunu genişliğinde");
-  assert.ok(g.includes(".bl-yan{position:sticky;top:calc(var(--st-ust) + 16px)}"));
+  assert.ok(g.includes(".bl-yan{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h) + 16px)}"), "byux5: yapışkan başlık satırının altında");
   assert.ok(g.includes(".bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}"));
   assert.equal(kural(bolum1, ".bl-duzen"), "display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start");
 });
@@ -233,16 +233,16 @@ test("b4) Markdown kopyala pasifse ya da görünüm sonuç değilse #uret birinc
 });
 
 /* ---------- c) ?v ---------- */
-test("c) ?v: studyo-blog.css f27 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; byux4); eski sürümler hiçbir HTML'de yok", () => {
+test("c) ?v: studyo-blog.css f29 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; byux4); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-6])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-8])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f27"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f29"/g) || []).length;
     yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f10"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
