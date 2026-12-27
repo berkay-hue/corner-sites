@@ -211,8 +211,9 @@ async function kur({ en = false, cms = () => [200, { ok: true, providers: [{ id:
   if (!yOlmasin) vm.runInContext(Y, ctx);
   cfg.goster(TASLAK(), { topic: "x" }, { geri: true }); await bekle(10);
   const kart = b.querySelector("#bl-yayin");
-  const radyo = (ad, deger) => kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
-  const sec = (i) => { kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
+  /* byux9: kanal artık sekme (role=tab, tıklama); site / kip / zaman radyo */
+  const radyo = (ad, deger) => ad === "kanal" ? kart.querySelector("#bl-yy-kanal-" + deger) : kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
+  const sec = (i) => { if (i.getAttribute("role") === "tab") { i.click(); return; } kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
   return { S, k, kart, radyo, sec, url: () => b.querySelector("#bl-snip-url").textContent, cfg: () => cfg };
 }
 test("c1) bağlı site seçiliyse önizleme adresi sitenin host'u; site değişince güncellenir; slug sunucuyla aynı (TR + EN)", async () => {
@@ -266,10 +267,10 @@ test("c4) inceleme 3: Türkçe karakterli alan adı önizlemede yazıldığı gi
 });
 
 /* ---------- d) ?v + kapsam ---------- */
-test("d) ?v: studyo-blog.js f20, studyo-blog-yayin.js f10 (byux4) (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
+test("d) ?v: studyo-blog.js, studyo-blog-yayin.js güncel sürümde (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
   for (const [h, ad] of [[H, "blog.html"], [HE, "en/blog.html"]]) {
     assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>'), ad);
-    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f14" defer></script>'), ad);
     assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[123456]"/.test(h), ad + ": eski ?v yok");
   }
   const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");

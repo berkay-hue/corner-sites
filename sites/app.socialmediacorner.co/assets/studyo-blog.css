@@ -346,6 +346,7 @@
 }
 @media (prefers-reduced-motion:no-preference){
   .bl-sayfa .bl-bos .st-ornek,.bl-sayfa .bl-ornek-cip .st-ornek{transition:background-color var(--sure-hizli) ease}
+  .bl-sayfa .bl-yayin .bl-yy-degistir>.ikon{transition:transform var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
   .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac,.bl-sayfa .bl-yayin{border-color:CanvasText}
@@ -354,6 +355,9 @@
   .bl-sayfa .bl-yayin .btn.bl-yy-gonder{background:ButtonFace;color:ButtonText;border-color:ButtonText}
   .bl-sayfa .bl-yayin .btn.bl-yy-gonder:is(:disabled,[aria-disabled="true"]){color:GrayText;border-color:GrayText}
   .bl-sayfa .bl-yayin .bl-yy-rozet{border:1px solid CanvasText}
+  /* byux9: özet, önizleme ve LinkedIn sonuç kutusu dolgusu silinir, kenarla görünür; Değiştir paneli kit kenarı almaz */
+  .bl-sayfa .bl-yayin :is(.bl-yy-ozet,.bl-yy-li-on,.bl-yy-hizli){border:1px solid CanvasText}
+  .bl-sayfa .bl-yayin .bl-yy-ayar{border:0;border-top:1px solid CanvasText}
   /* byux3: işaret sistem vurgu renginde (Mark/MarkText); rozet düğme kenarıyla görünür */
   .bl-sayfa .bl-makale mark.bl-isaret{forced-color-adjust:none;background:Mark;color:MarkText}
   .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{border-color:ButtonText;color:ButtonText}
@@ -588,7 +592,46 @@
 .bl-sayfa .bl-yayin .bl-yy-baslik{margin:0;color:var(--ink);font:var(--t-16-k)}
 .bl-sayfa .bl-yayin .bl-yy-baslik:focus{outline:none}
 .bl-sayfa .bl-yayin .bl-yy-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
-.bl-sayfa .bl-yayin .bl-yy-form,.bl-sayfa .bl-yayin .bl-yy-web{display:flex;flex-direction:column;gap:var(--s4)}
+/* byux9 (A6-3/G4-3): kanal sekmeleri (kit ck-sekmeler) + sekme başına panel; sekme ≥ 44. Kart kapsayıcı (Değiştir paneli ≥ 560'ta yan yana) */
+.bl-sayfa .bl-yayin{container:bl-yy/inline-size}
+.bl-sayfa .bl-yayin .bl-yy-sekmeler{margin-top:calc(0px - var(--s1))}
+.bl-sayfa .bl-yayin .bl-yy-sekmeler .ck-sekme{min-height:var(--dokunma)}
+.bl-sayfa .bl-yayin .bl-yy-panel{display:flex;flex-direction:column;gap:var(--s3)}
+.bl-sayfa .bl-yayin .bl-yy-panel[hidden]{display:none}
+/* byux9: özet satırı + Değiştir (kit ck-acilir; panel kartın içinde akışta açılır, açılır menü kutusu çizilmez) */
+.bl-sayfa .bl-yayin .bl-yy-ozet{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.bl-sayfa .bl-yayin .bl-yy-ozet[hidden]{display:none}
+.bl-sayfa .bl-yayin .bl-yy-ozet-metin{flex:1 1 12rem;min-width:0;color:var(--ink);font:var(--t-14-o);overflow-wrap:anywhere}
+.bl-sayfa .bl-yayin .bl-yy-degis{display:contents}
+.bl-sayfa .bl-yayin .bl-yy-degistir{flex:none;margin-inline:calc(0px - var(--s2))}
+/* byux9 inceleme 9: Değiştir'in ok simgesi açıkken döner (durum yalnız aria-expanded'da kalmaz) */
+.bl-sayfa .bl-yayin .bl-yy-degistir[aria-expanded="true"]>.ikon{transform:rotate(180deg)}
+.bl-sayfa .bl-yayin .bl-yy-ayar{position:static;z-index:auto;flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);min-width:0;max-width:none;margin:0;padding:var(--s3) 0 var(--s1);border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;animation:none}
+.bl-sayfa .bl-yayin .bl-yy-ayar[hidden]{display:none}
+/* ≥ 560 px kartta "Sitede nasıl dursun?" ve "Ne zaman?" yan yana; site satırı tam genişlik */
+@container bl-yy (min-width:560px){
+  .bl-sayfa .bl-yayin .bl-yy-ayar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bl-sayfa .bl-yayin .bl-yy-ayar>.bl-yy-site{grid-column:1/-1}
+}
+.bl-sayfa .bl-yayin .bl-yy-site-sec{width:100%;min-height:var(--dokunma)}
+/* byux9 inceleme 8: tek sitede seçim yerine düz metin */
+.bl-sayfa .bl-yayin .bl-yy-site-tek{color:var(--ink);font:var(--t-14-o);overflow-wrap:anywhere}
+/* byux9 inceleme 2: yeniden denemede odak yükleniyor satırında (tabindex -1): çerçeve çizilmez, metin okunur */
+.bl-sayfa .bl-yayin .bl-yy-yukleniyor:focus{outline:none}
+/* byux9 (G4-6, O4): liste ve push hatası ck-durum; not kutusunun içinde sola yaslı, sıkı (kit boş durum boşluğu kartı uzatırdı) */
+.bl-sayfa .bl-yayin .bl-yy-durum{align-items:flex-start;gap:var(--s1);padding:0;text-align:start;color:var(--ink)}
+.bl-sayfa .bl-yayin .bl-yy-durum>.ck-durum__baslik{color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.bl-sayfa .bl-yayin .bl-yy-durum>.ck-durum__metin{max-width:none;color:var(--ink)}
+.bl-sayfa .bl-yayin .bl-yy-durum>.ck-durum__kod{color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}
+.bl-sayfa .bl-yayin .bl-yy-durum>.ck-durum__eylem{justify-content:flex-start;margin-top:var(--s1)}
+.bl-sayfa .bl-yayin .bl-yy-liste-hata[hidden]{display:none}
+/* byux9 (A6-4): LinkedIn'e gidecek metnin salt okunur önizlemesi */
+.bl-sayfa .bl-yayin .bl-yy-li-on{display:flex;flex-direction:column;gap:var(--s1);padding:var(--s2b) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
+.bl-sayfa .bl-yayin .bl-yy-li-on-ad{color:var(--ink2);font:var(--t-13)}
+.bl-sayfa .bl-yayin .bl-yy-li-metin{color:var(--ink);font:var(--t-14-o);white-space:pre-line;overflow-wrap:anywhere}
+/* byux9 inceleme 6: kopyalama başarısızsa önizleme odak alır ve metin seçili gelir; odak çerçevesi kit odak rengiyle */
+.bl-sayfa .bl-yayin .bl-yy-li-metin:focus{outline:none}
+.bl-sayfa .bl-yayin .bl-yy-li-metin:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
 .bl-sayfa .bl-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
 .bl-sayfa .bl-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 .bl-sayfa .bl-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -596,12 +639,12 @@
 .bl-sayfa .bl-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b);margin-top:var(--s2)}
 .bl-sayfa .bl-yayin .st-girdi{width:100%;min-height:var(--dokunma)}
 .bl-sayfa .bl-yayin .cipler>.ipucu{margin-top:var(--s2)}
-.bl-sayfa .bl-yayin .bl-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-13,var(--ck-fs-14))/var(--ck-lh-14) var(--govde)}
-.bl-sayfa .bl-yayin .bl-yy-grup~.bl-yy-grup{margin-top:var(--s3)}
 .bl-sayfa .bl-yayin .bl-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
 /* byux2 (O11, byux1 inceleme): satır içi bağlantı hedefi ≥ --hedef (ince 24, kaba 44); satır akışı --hedef-pay ile korunur (studyo.css .son-not a kalıbı) */
 .bl-sayfa .bl-yayin .bl-yy-bag{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 .bl-sayfa .bl-yayin .bl-yy-tekrar{min-height:var(--dokunma)}
+/* byux9 inceleme 4: ck-durum eylemi bağlantı olsa da düğme görünümünde */
+.bl-sayfa .bl-yayin a.bl-yy-tekrar{text-decoration:none}
 .bl-sayfa .bl-yayin .bl-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
 .bl-sayfa .bl-yayin .bl-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma)}
 .bl-sayfa .bl-yayin a.btn.bl-yy-gonder{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
@@ -610,17 +653,21 @@
 /* byux3: taslak gönderildi ama yazıda doğrulanmalı yer var: başarı satırının altında simgeli not (simge --warn, metin --ink) */
 .bl-sayfa .bl-yayin .bl-yy-cikti-not{display:flex;align-items:flex-start;gap:var(--s1b);margin-top:var(--s2);padding-top:var(--s2);border-top:1px solid var(--line)}
 .bl-sayfa .bl-yayin .bl-yy-cikti-not>.ikon{flex:none;width:var(--s4);height:var(--s4);margin-top:var(--s0);color:var(--warn)}
-.bl-sayfa .bl-yayin .bl-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
-.bl-sayfa .bl-yayin .bl-yy-hizli:focus{outline:none}
-.bl-sayfa .bl-yayin .bl-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
-.bl-sayfa .bl-yayin .bl-yy-hz-baslik{margin:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
-.bl-sayfa .bl-yayin .bl-yy-hz-adim{color:var(--ink2)}
-.bl-sayfa .bl-yayin .bl-yy-hz-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.bl-sayfa .bl-yayin .bl-yy-hz-bag{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0;padding:0;list-style:none}
-.bl-sayfa .bl-yayin .bl-yy-hz-sira .btn,.bl-sayfa .bl-yayin .btn.bl-yy-ac{min-height:var(--dokunma)}
-.bl-sayfa .bl-yayin .btn.bl-yy-ac{display:inline-flex;align-items:center;text-decoration:none}
+.bl-sayfa .bl-yayin .bl-yy-uyarla{display:inline-flex;align-items:center;gap:var(--s1b);margin-inline-end:auto;text-decoration:none}
+/* byux9 (G4-7): LinkedIn sonucu tek kutu: durum satırı + [Tekrar kopyala] [LinkedIn'i aç] aynı satırda (390'da da) */
+.bl-sayfa .bl-yayin .bl-yy-hizli{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s2b) var(--s3);border-radius:var(--r-m);background:var(--ok-soft);box-shadow:inset 3px 0 0 var(--ok)}
+.bl-sayfa .bl-yayin .bl-yy-hizli--uyari{background:var(--warn-soft);box-shadow:inset 3px 0 0 var(--warn)}
+.bl-sayfa .bl-yayin .bl-yy-hizli[hidden]{display:none}
+.bl-sayfa .bl-yayin .bl-yy-hz-durum{display:flex;flex:1 1 12rem;align-items:flex-start;gap:var(--s1b);min-width:0;color:var(--ink);font:var(--t-14-o)}
+.bl-sayfa .bl-yayin .bl-yy-hz-ik{display:inline-flex;flex:none;margin-top:var(--s0)}
+.bl-sayfa .bl-yayin .bl-yy-hz-ik>.ikon{width:var(--s4);height:var(--s4);color:var(--ok)}
+.bl-sayfa .bl-yayin .bl-yy-hizli--uyari .bl-yy-hz-ik>.ikon{color:var(--warn)}
+.bl-sayfa .bl-yayin .bl-yy-hz-sira{display:flex;flex:0 1 auto;gap:var(--s2)}
+.bl-sayfa .bl-yayin .bl-yy-hz-sira>.btn{min-height:var(--dokunma);background:var(--surface)}
+.bl-sayfa .bl-yayin .btn.bl-yy-ac{display:inline-flex;align-items:center;justify-content:center;gap:var(--s1b);text-decoration:none}
 @media (max-width:768px){
   .bl-sayfa .bl-yayin{padding:var(--s3b)}
-  .bl-sayfa .bl-yayin .bl-yy-gonder,.bl-sayfa .bl-yayin .bl-yy-hz-sira .btn,.bl-sayfa .bl-yayin .bl-yy-hz-bag>li{flex:1 1 100%}
-  .bl-sayfa .bl-yayin .bl-yy-hz-bag .btn{width:100%;justify-content:center}
+  .bl-sayfa .bl-yayin .bl-yy-gonder{flex:1 1 100%}
+  .bl-sayfa .bl-yayin .bl-yy-hz-sira{flex:1 1 100%}
+  .bl-sayfa .bl-yayin .bl-yy-hz-sira>.btn{flex:1 1 0;min-width:0;padding-inline:var(--s2)}
 }

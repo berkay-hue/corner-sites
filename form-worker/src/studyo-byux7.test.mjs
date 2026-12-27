@@ -1,7 +1,7 @@
 // node --test src/studyo-byux7.test.mjs — 27.12 Blog yazısı byux7 (byux YOL §1 byux7): başlık ve meta düzenleme, meta kalıcılığı. Yalnız istemci.
 // a) blog.html + en/blog.html: SEO kartında "Başlık" (textarea.st-girdi rows 1, maxlength 90; inceleme 3) ve "Meta açıklama" (textarea rows 2, maxlength 160); etiket for=,
 //    ölçer sayısı + öğüt aria-describedby; "Önerilen başlığa dön" / "Önerilen açıklamaya dön" btn-metin, gizli; satır içi stil yok.
-//    ?v studyo-blog.js f23, studyo-blog-yayin.js f12, studyo-blog.css f33 (Blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok.
+//    ?v studyo-blog.js, studyo-blog-yayin.js, studyo-blog.css (Blog TR + EN, Otomatik blog TR + EN) güncel sürümde (sonraki fazlar yükseltir); eski sürüm hiçbir HTML'de yok.
 // b) studyo-blog.js (vm + küçük sahte DOM, tüm dosya çalışır): alan → st (tek kaynak) → kâğıt başı, önizleme, ölçer, Markdown/HTML ilk satır, köprü
 //    (baslik/meta; kimlik = önerilen başlık), kayıt (sonGuncelle + medyaKaydet). Boş başlık/meta öğüdü; byux1 nötr ölçer (kayıtta meta yok) korunur.
 //    "Önerilene dön" + kit Geri al (yeni yazımda bildirim kapanır; başka taslakta Geri al etkisiz). Meta'da Enter satır açmaz.
@@ -110,7 +110,7 @@ test("a1) SEO kartı alanları: etiket for=, başlık textarea rows 1 maxlength 
   }
 });
 
-test("a2) ?v: studyo-blog.js f23 + studyo-blog-yayin.js f12 (TR + EN), studyo-blog.css f33 (4 sayfa); eski sürüm hiçbir HTML'de yok", () => {
+test("a2) ?v: studyo-blog.js + studyo-blog-yayin.js (TR + EN), studyo-blog.css (4 sayfa) güncel sürümde; eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -118,11 +118,11 @@ test("a2) ?v: studyo-blog.js f23 + studyo-blog-yayin.js f12 (TR + EN), studyo-bl
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-3])"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|2[0-3])"|\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[01])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f35"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f25"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f12"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f25"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f14"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), p); }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f35">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f14" defer></script>'), p); }
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 
 test("a3) CSS: kurallar .bl-sayfa altında (.bo-* yok); ölçer tek sütun; meta alanı 2 satırdan 6 satıra (field-sizing); ad etiketi label; --accent yok", () => {
@@ -338,8 +338,9 @@ async function kurY({ en = false, ls, kimlikVar = true, cevap = false } = {}) {
   ctx.ck = { onayla(o) { k.onay.push(o.baslik); return Promise.resolve(cevap); } };
   vm.createContext(ctx); vm.runInContext(Y, ctx); await bekle(5);
   const kart = ana.querySelector("#bl-yayin"), gb = () => kart.querySelector("button.bl-yy-gonder");
-  const radyo = (ad, deger) => kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
-  const sec = (i) => { kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
+  /* byux9: kanal artık sekme (role=tab, tıklama); site / kip / zaman radyo */
+  const radyo = (ad, deger) => ad === "kanal" ? kart.querySelector("#bl-yy-kanal-" + deger) : kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
+  const sec = (i) => { if (i.getAttribute("role") === "tab") { i.click(); return; } kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
   return { k, kart, gb, sec, radyo, durum, kopru, etiket: () => gb().querySelector("span").textContent, gonder: async () => { gb().click(); await bekle(5); },
     post: () => k.istek.filter((x) => x.o.method === "POST"), yenile: async (o) => { Object.assign(durum, o); kopru.yenile(); await bekle(5); } };
 }
@@ -446,7 +447,8 @@ test("d6) inceleme 1: boş başlıkla gönderimde kendi cümlesi, odak başlık 
     await y.yenile({ baslik: "  " }); await y.gonder();
     assert.equal(y.post().length, 0);
     const h = y.kart.querySelector(".bl-yy-hata"); assert.equal(h.hidden, false);
-    assert.equal(h.textContent, en ? "The title is empty; add one in the Title field of the Google preview." : "Başlık boş; Google önizlemesindeki Başlık alanına yaz.");
+    /* byux9 (byux8 sonraki iş): kart adı "SEO kontrolü" */
+    assert.equal(h.textContent, en ? "The title is empty; add one in the Title field of the SEO check." : "Başlık boş; SEO kontrolündeki Başlık alanına yaz.");
     assert.equal(alan.odak, true);
   }
   assert.ok(Y.includes("title:T('Yazının başlığı boş ya da 300 karakterden uzun.'"), "sunucu hata metni aynı");
