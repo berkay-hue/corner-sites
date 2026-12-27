@@ -276,7 +276,9 @@ test('rrux1 VE-1: takipKaydet, tara, kayitKaydet ve begen yazmadan (cagri) önce
   const bg = kes(JS, '  function begen(');
   ara(bg, "if(onceSil(b,function(){var nb=$(sec('begen',rid,kid),govde);if(nb)begen(rid,kid,nb)}))return;", 'cagri(');
   ara(bg, 'onceSil(', 'x.begeni=yeni');
-  assert.match(kes(JS, '  function yukle('), /durum\.takipler=listeAl\(j\)\.filter\(suz\)/);
+  /* rrux4 inceleme: liste uygulaması listeUygula'ya taşındı (yukle + Şimdi tara sonrası sessiz yenileme ortak) */
+  assert.match(kes(JS, '  function yukle('), /listeUygula\(j\);return true/);
+  assert.match(kes(JS, '  function listeUygula('), /durum\.takipler=listeAl\(j\)\.filter\(suz\)/);
 });
 
 test('rrux1 kapsam: metinler aynı (Silindi / Geri al / Kapat / Silinemedi), ağ yalnız a.istek, J ≤ 900 satır, HTML dizesi / stil yok', () => {
@@ -288,9 +290,9 @@ test('rrux1 kapsam: metinler aynı (Silindi / Geri al / Kapat / Silinemedi), ağ
 
 test('rrux1 ?v: rakip-radar.js f11 (rrux10; TR + EN), smc-hesap.js f83 yükleyen 33 sayfada; eski f10 / f9 / f8 / f82 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f12" defer></script>'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f11"') && !h.includes('rakip-radar.js?v=f10"') && !h.includes('rakip-radar.js?v=f9"') && !h.includes('rakip-radar.js?v=f8"'), d);
-    assert.ok(h.indexOf('/assets/rakip-radar.js?v=f12"') < h.indexOf('/assets/smc-hesap.js?v=f83"'), d + ': radar smc-hesap’tan önce');
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f15" defer></script>'), d);
+    assert.ok(!h.includes('rakip-radar.js?v=f14"') && !h.includes('rakip-radar.js?v=f13"') && !h.includes('rakip-radar.js?v=f12"') && !h.includes('rakip-radar.js?v=f11"') && !h.includes('rakip-radar.js?v=f10"') && !h.includes('rakip-radar.js?v=f9"') && !h.includes('rakip-radar.js?v=f8"'), d);
+    assert.ok(h.indexOf('/assets/rakip-radar.js?v=f15"') < h.indexOf('/assets/smc-hesap.js?v=f83"'), d + ': radar smc-hesap’tan önce');
   }
   const sayfalar = [];
   const gez = (u, onek = '') => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!['assets', 'kit', 'demo'].includes(f)) gez(new URL(f + '/', u), onek + f + '/'); } else if (f.endsWith('.html')) sayfalar.push(onek + f); } };
