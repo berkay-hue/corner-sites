@@ -791,6 +791,8 @@ S.blogKopru={
   meta:function(){return st.meta},
   /* byux7: üretimin önerdiği başlık; gönderim kaydının anahtarı (düzenleme kaydı kaybettirmez) */
   kimlik:function(){return ilk.baslik},
+  /* byux15: üretimin önerdiği meta (Geçmiş'te desc; yoksa ''): gönderim kaydının içerik özeti meta düzenlenmediyse eskisiyle aynı kalır */
+  kimlikMeta:function(){return ilk.meta},
   /* byux7 inceleme 1: boş başlıkla gönderimde odak başlık alanına */
   baslikAlani:function(){return $('#bl-baslik-girdi')},
   md:function(){return st.md?mdTam():''},

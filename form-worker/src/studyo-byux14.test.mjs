@@ -363,12 +363,12 @@ test("c1) kabuk taslakAc önce cfg.taslakCevir'i kullanır (kabuk değişmedi); 
   assert.ok(B.includes("sonAl:sonAl,sonVer:sonVer,temizle:temizle,taslakCevir:taslakCevir,"));
 });
 
-test("c2) ?v: studyo-blog.js f27 Blog TR + EN'de; eski f26 ve öncesi hiçbir HTML'de yok", () => {
+test("c2) ?v: studyo-blog.js f28 (byux15) Blog TR + EN'de; eski f27 ve öncesi hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-6])"/, p); n += (h.match(/\/assets\/studyo-blog\.js\?v=f27"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-7])"/, p); n += (h.match(/\/assets\/studyo-blog\.js\?v=f28"/g) || []).length; }
   assert.equal(n, 2);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f27" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f28" defer></script>'), p);
 });

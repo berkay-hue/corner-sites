@@ -74,7 +74,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
     "studyo.css": "f40", "studyo-kabuk.js": "f60", "hak-cip.js": "f29", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f56", "studyo-medya.js": "ap23", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f27", "studyo-linkedin.js": "f36", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
+    "studyo-blog.js": "f28", "studyo-linkedin.js": "f36", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f80", "ust-hesap.js": "f28", "studyo-hesap.css": "f19",
     "panel.css": "f18", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f20", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f14", "smc-hesap.css": "f57", "chatbot.js": "f60", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f28", "seo-analiz.js": "f16",
@@ -88,7 +88,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "varlik.js": "f1",
     "studyo-kurgu-yayin.js": "f27", "studyo-linkedin-yayin.js": "f16",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
-    "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f14",
+    "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f15",
     "aivideo.js": "f86", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f69", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f5", "aivideo-seslendir.js": "f6", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f30", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",

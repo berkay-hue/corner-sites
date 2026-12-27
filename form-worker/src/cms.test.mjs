@@ -31,7 +31,7 @@ const { PROVIDERS } = await import("./cms-providers.js");
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans"].map(n => read(`../migrations/${n}.sql`));
-const CMS = ["0019_cms", "0021_cms_send_now"].map(n => read(`../migrations/${n}.sql`)).join("\n");
+const CMS = ["0019_cms", "0021_cms_send_now", "0060_cms_posts_meta"].map(n => read(`../migrations/${n}.sql`)).join("\n");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({

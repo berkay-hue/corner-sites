@@ -1095,7 +1095,8 @@ async function exportData(c) {
     cms_sites: (await listOr(env, `SELECT id, platform, label, base_url, config, state, auto_publish, per_week, days, hour, lang, length, tone, brief,
       topics, next_run_at, created_at, updated_at FROM cms_sites WHERE user_id = ? AND site = ? ORDER BY id`, user.id, site))
       .map(r => { const { last_error, hint, ...o } = siteOut(r); return o; }),
-    cms_posts: await listOr(env, `SELECT id, cms_site_id, title, slug, markdown, cover_url, cover_credit, state, mode, remote_url, created_at, updated_at
+    // byux15: meta (yazının meta açıklaması, göç 0060) kullanıcı içeriği; dışa aktarmada başlığın yanında
+    cms_posts: await listOr(env, `SELECT id, cms_site_id, title, slug, meta, markdown, cover_url, cover_credit, state, mode, remote_url, created_at, updated_at
       FROM cms_posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
     aivideo_begeni: await listOr(env, `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
