@@ -362,9 +362,12 @@ test("5c A4.5 kit yoksa: taslak→yayın kaydı satır içi onay ister, ilk tık
 test("5d form açıkken tek amber kayıt düğmesinde: formun Ayarları kaydet'i data-birincil + data-birincil-yedek (btn-ink panel.js adayı); durum birincili bırakır", () => {
   const sk = govde("siteKart");
   assert.match(sk, /var kay=el\('button','btn btn-ink btn-kucuk',L\('Ayarları kaydet','Save settings'\),\{type:'submit','data-birincil':'','data-birincil-yedek':''\}\)/);
-  /* obux12: durum birincili form açıkken bırakır, kapanınca en öncelikli kartsa geri alır (birincilEsitle, tek kaynak oncelikliSorun) */
+  /* obux12: sayfada herhangi bir ayar formu açıkken durum birincili bırakır (kart sırasından bağımsız), kapanınca en öncelikli kart geri alır
+     (birincilEsitle, tek kaynak oncelikliSorun; bağlı kartta tüm kartlar eşitlenir) */
   assert.ok(sk.includes("function acik(v){acanlar.forEach(function(x){x.setAttribute('aria-expanded',v?'true':'false')});birincilEsitle(kart)}"));
-  assert.ok(JS.includes("if(bas&&!(k._duz&&!k._duz.hidden))b.setAttribute('data-birincil','');else b.removeAttribute('data-birincil');"));
+  assert.ok(JS.includes("if(tek&&K.siteler&&tek.parentNode===K.siteler)tek=null;"));
+  assert.ok(JS.includes("var formAcik=l.some(function(k){return k&&k._duz&&!k._duz.hidden});"));
+  assert.ok(JS.includes("if(bas&&!formAcik)b.setAttribute('data-birincil','');else b.removeAttribute('data-birincil');"));
   /* plan düştüğünde kayıt sonrası odak sıradaki adımda (Şimdi devam ettir) */
   assert.match(govde("ayarGit"), /var k=kartBul\(s\.id\),dv=planliydi&&k\?k\.querySelector\('\[data-eylem="devam"\]'\):null;\s*if\(dv\)dv\.focus\(\);else odakSite\(s\.id\);/);
 });
@@ -467,14 +470,14 @@ test("10b ?v: cms.js f35 (2 sayfa) ve studyo-blog.css f49 (4 sayfa); eski sürü
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f37"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f51"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f38"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f52"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f37" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f51">'), p);
-    assert.ok(oku(p).includes('cms.css?v=f22'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f38" defer></script>'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f52">'), p);
+    assert.ok(oku(p).includes('cms.css?v=f23'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });
 

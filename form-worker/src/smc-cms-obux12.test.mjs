@@ -7,7 +7,7 @@
 //    tabindex 0, aria-expanded); sığan başlık ve geniş ekran düz metin; açık başlık yeniden çizimde açık kalır.
 // 4) 320 px Gönderilenler: düğmeli satırda rozet + düğmeler sarılan tek sıra (rozet düğmenin altına girmez). 5) Form: "Bilgileri değiştir"
 //    ≤ 520 px'te "Bağlantı çalışıyor." ile üst satırda. 6) Kilitli segmentin kesik kenarı görünür (--edge). 7) cms.css ölü .cms-kaldir yok.
-// 8) Değişmeyenler, ?v pinleri.
+// 8) Değişmeyenler, ?v pinleri. İnceleme: form açıkken amber kart sırasından bağımsız formun Kaydet'i (1d).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -54,7 +54,7 @@ class Dugum {
   getClientRects() { return [1]; }
   get textContent() { return this.tagName === "#text" ? this._t : this._t + this.childNodes.map((c) => c.textContent).join(""); }
   set textContent(v) { this.childNodes = []; this._t = v == null ? "" : String(v); }
-  get classList() { const s = this; return { contains: (c) => s.className.split(/\s+/).includes(c), toggle() {}, add() {}, 0: s.className.split(/\s+/)[0] }; }
+  get classList() { const s = this; return { contains: (c) => s.className.split(/\s+/).includes(c), toggle: (c, f) => { const l = s.className.split(/\s+/).filter(Boolean), v = l.includes(c), on = f === undefined ? !v : !!f; if (on && !v) l.push(c); if (!on && v) l.splice(l.indexOf(c), 1); s.className = l.join(" "); return on; }, add() {}, 0: s.className.split(/\s+/)[0] }; }
   tumu(f, out = []) { for (const c of this.childNodes) { if (c.tagName !== "#text") { if (f(c)) out.push(c); c.tumu(f, out); } } return out; }
   sinifli(...k) { return this.tumu((e) => k.every((x) => e.className.split(/\s+/).includes(x))); }
   querySelector(sec) { let m = /^\.([\w-]+):not\(\[hidden\]\)$/.exec(sec); if (m) return this.sinifli(m[1]).filter((x) => !x.hidden)[0] || null;
@@ -88,6 +88,9 @@ function hazirla(c, sites, posts = [], lim = {}) {
 }
 const birincilSay = (c) => c.Kal().siteler.tumu((x) => x.hasAttribute("data-birincil")).length;
 const durumB = (c, id) => c.kartBul(id).sinifli("ck-uyari__eylem")[0].childNodes[0];
+/* sınıf sırası classList.toggle ile değişebilir: küme olarak karşılaştır */
+const sinif = (b) => b.className.split(/\s+/).filter(Boolean).sort().join(" ");
+const ANA = "btn btn-ana btn-kucuk", CIZGI = "btn btn-cizgi btn-kucuk";
 const formAcik = (c, id) => !c.kartBul(id).sinifli("cms-duzen")[0].hidden;
 const ayarDugme = (c, id) => c.kartBul(id).sinifli("eylemler")[0].childNodes.find((x) => x.getAttribute("data-eylem") === "ayar");
 const vazgec = (c, id) => c.kartBul(id).sinifli("cms-duzen")[0].dugme(/^(Vazgeç|Cancel)$/);
@@ -95,8 +98,8 @@ const vazgec = (c, id) => c.kartBul(id).sinifli("cms-duzen")[0].dugme(/^(Vazgeç
 test("1a tek kart yenilenince birincil öteki karta geçer: A (hata) düzelir, B'nin formu açık → B btn-ana (form açıkken data-birincil formda), kapanınca B'de", () => {
   const c = yukle();
   hazirla(c, [site({ id: 1, label: "Kuzey", state: "hata", last_error: "auth" }), site({ id: 2, label: "Güney", state: "duraklatildi", next_run_at: null })]);
-  assert.deepEqual([durumB(c, 1).className, durumB(c, 1).hasAttribute("data-birincil")], ["btn btn-ana btn-kucuk", true]);
-  assert.deepEqual([durumB(c, 2).className, durumB(c, 2).hasAttribute("data-birincil")], ["btn btn-cizgi btn-kucuk", false]);
+  assert.deepEqual([sinif(durumB(c, 1)), durumB(c, 1).hasAttribute("data-birincil")], [ANA, true]);
+  assert.deepEqual([sinif(durumB(c, 2)), durumB(c, 2).hasAttribute("data-birincil")], [CIZGI, false]);
   ayarDugme(c, 2).tikla();
   assert.ok(formAcik(c, 2));
   /* A düzeldi; açık form yüzünden yalnız A yeniden çizilir (kartYenile) */
@@ -104,7 +107,7 @@ test("1a tek kart yenilenince birincil öteki karta geçer: A (hata) düzelir, B
   c.kartYenile(1);
   assert.ok(formAcik(c, 2), "B'nin formu ve girilenler yerinde");
   assert.equal(c.kartBul(1).sinifli("cms-durum-k").length, 0, "A'da sorun kutusu yok");
-  assert.equal(durumB(c, 2).className, "btn btn-ana btn-kucuk", "en öncelikli artık B");
+  assert.equal(sinif(durumB(c, 2)), ANA, "en öncelikli artık B");
   assert.equal(durumB(c, 2).hasAttribute("data-birincil"), false, "form açıkken amber formun Kaydet'inde");
   const kay = c.kartBul(2).sinifli("cms-duzen")[0].dugme(/^Ayarları kaydet$/);
   assert.ok(kay.hasAttribute("data-birincil"));
@@ -114,7 +117,7 @@ test("1a tek kart yenilenince birincil öteki karta geçer: A (hata) düzelir, B
   assert.equal(birincilSay(c), 1);
 });
 
-test("1b ters yön: A (duraklatıldı, birincil) formu açıkken B hataya düşer → A çizgi düğme, form kapanınca A'ya data-birincil geri yazılmaz (2 olmaz)", () => {
+test("1b ters yön: A (duraklatıldı, birincil) formu açıkken B hataya düşer → A çizgi düğme, B btn-ana ama amber formun Kaydet'inde; form kapanınca B'de (2 olmaz)", () => {
   for (const en of [false, true]) {
     const c = yukle({ en });
     hazirla(c, [site({ id: 1, label: "Kuzey", state: "duraklatildi", next_run_at: null }), site({ id: 2, label: "Güney" })]);
@@ -123,16 +126,42 @@ test("1b ters yön: A (duraklatıldı, birincil) formu açıkken B hataya düşe
     assert.equal(durumB(c, 1).hasAttribute("data-birincil"), false);
     c.siteKoy(site({ id: 2, label: "Güney", state: "hata", last_error: "forbidden" }));
     c.kartYenile(2);
-    assert.deepEqual([durumB(c, 2).className, durumB(c, 2).hasAttribute("data-birincil")], ["btn btn-ana btn-kucuk", true]);
-    assert.equal(durumB(c, 1).className, "btn btn-cizgi btn-kucuk", "A artık ikincil");
+    assert.deepEqual([sinif(durumB(c, 2)), durumB(c, 2).hasAttribute("data-birincil")], [ANA, false], "A'nın formu açık: amber formun Kaydet'i (O4)");
+    assert.equal(sinif(durumB(c, 1)), CIZGI, "A artık ikincil");
+    assert.equal(birincilSay(c), 1, "yalnız A'nın Kaydet'i");
     vazgec(c, 1).tikla();
     assert.equal(durumB(c, 1).hasAttribute("data-birincil"), false, "önce: kapanınca A'ya geri yazılıyordu (2 birincil)");
+    assert.equal(durumB(c, 2).hasAttribute("data-birincil"), true, "form kapanınca birincil en öncelikli karta (B) döner");
+    assert.equal(birincilSay(c), 1);
+  }
+});
+
+test("1d inceleme: form açıkken amber kart sırasından bağımsız formun Kaydet'i (hata kartı önde ya da arkada); kapanınca hata kartında; panel.js sınıfı silinmez", () => {
+  for (const en of [false, true]) for (const hataOnde of [true, false]) {
+    const c = yukle({ en });
+    const H = site({ id: 1, label: "Kuzey", state: "hata", last_error: "auth" }), P = site({ id: 2, label: "Güney", state: "duraklatildi", next_run_at: null });
+    hazirla(c, hataOnde ? [H, P] : [P, H]);
+    assert.deepEqual([durumB(c, 1).hasAttribute("data-birincil"), durumB(c, 2).hasAttribute("data-birincil")], [true, false]);
+    /* panel.js amber düğmeye ck-btn--birincil ekler; eşitleme onu silmemeli */
+    durumB(c, 1).className += " ck-btn--birincil";
+    ayarDugme(c, 2).tikla();
+    assert.ok(formAcik(c, 2));
+    const kay = c.kartBul(2).sinifli("cms-duzen")[0].dugme(en ? /^Save settings$/ : /^Ayarları kaydet$/);
+    assert.ok(kay.hasAttribute("data-birincil"), "Kaydet amber adayı");
+    assert.equal(durumB(c, 1).hasAttribute("data-birincil"), false, "önce: hata kartı öndeyse amber onun Tekrar dene'sinde kalıyordu");
+    assert.equal(birincilSay(c), 1, hataOnde ? "hata önde" : "hata arkada");
+    assert.equal(sinif(durumB(c, 1)), "btn btn-ana btn-kucuk ck-btn--birincil", "classList: panel.js sınıfı yerinde");
+    vazgec(c, 2).tikla();
+    assert.deepEqual([durumB(c, 1).hasAttribute("data-birincil"), durumB(c, 2).hasAttribute("data-birincil")], [true, false]);
     assert.equal(birincilSay(c), 1);
   }
 });
 
 test("1c tek kaynak: birincilEsitle oncelikliSorun'dan okur; kart düğmesi ve formu kartta saklanır; kartYenile sonunda çağrılır", () => {
   assert.match(govde("birincilEsitle"), /var os=oncelikliSorun\(\)\.ss/);
+  assert.match(govde("birincilEsitle"), /var formAcik=l\.some\(/);
+  assert.match(govde("birincilEsitle"), /b\.classList\.toggle\('btn-ana',bas\);b\.classList\.toggle\('btn-cizgi',!bas\);/);
+  assert.doesNotMatch(govde("birincilEsitle"), /b\.className=/);
   assert.match(govde("kartYenile"), /replaceChild\(siteKart\(s\),eski\);else K\.siteler\.removeChild\(eski\);[\s\S]*birincilEsitle\(\);/);
   assert.match(govde("siteKart"), /kart\._durumB=birincil;/);
   assert.match(govde("siteKart"), /kart\._not=sn;kart\._duz=duz;/);
@@ -273,19 +302,19 @@ test("7 cms.css ölü .cms-kaldir kuralı yok; kaldırma diyaloğu id'leri yerin
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.match(oku(p), /id="cms-kaldir-evet"/);
 });
 
-test("8 değişmeyenler + ?v: cms.js f37, cms.css f22 (Otomatik blog TR + EN), studyo-blog.css f51 (4 sayfa); eski f36 / f21 / f50 hiçbir HTML'de yok; pinler", () => {
+test("8 değişmeyenler + ?v: cms.js f38, cms.css f23 (Otomatik blog TR + EN), studyo-blog.css f52 (4 sayfa); eski f36–f37 / f21–f22 / f50–f51 hiçbir HTML'de yok; pinler", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f37")/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=(?!f22")/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f51")/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f37"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f22"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f51"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f38")/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=(?!f23")/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f52")/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f38"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f52"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f37", "f36", "f35", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f37"[\s\S]*"cms\.css": "f22"[\s\S]*"studyo-blog\.css": "f51"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f38", "f37", "f36", "f35", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f38"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f52"/);
   /* değişmeyenler: hak/plan/kilit dizeleri ve PRO_CAGRI, satır içi stil / innerHTML yok, yeni kurallarda amber ve !important yok */
   for (const x of ["PLAN_KILIT_AKTIF", "PLAN_DUSTU", "PRO_CAGRI"]) assert.ok(JS.includes(x), x);
   assert.doesNotMatch(JS.replace(/\/\*[\s\S]*?\*\//g, ""), /innerHTML|\.style\.|setAttribute\('style'/);

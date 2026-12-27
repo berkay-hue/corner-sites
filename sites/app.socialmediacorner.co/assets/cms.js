@@ -463,16 +463,19 @@ function kartYenile(id){
   toastSuz();
 }
 /* obux12 (obux7 kalanı): kartlardaki durum eylemi tek kaynaktan (oncelikliSorun) — en öncelikli kartınki btn-ana, ötekiler btn-cizgi;
-   data-birincil yalnız en öncelikli kartta ve o kartın ayar formu kapalıyken (açıkken sayfanın tek amber'i formun Kaydet'i). tek: yalnız o kart.
-   Kartlar K.siteler'in doğrudan çocukları; düğme ve form kart çizilirken kart._durumB / kart._duz olarak saklanır */
+   data-birincil yalnız en öncelikli kartta ve sayfada açık ayar formu yokken: herhangi bir kartın formu açıksa sayfanın tek amber'i o formun
+   Kaydet'i olur (O4), kart sırası fark etmez. tek: yalnız o kart (sayfaya bağlı değilken). Sınıflar classList ile değişir: panel.js'in
+   eklediği ck-btn--birincil silinmez. Kartlar K.siteler'in doğrudan çocukları; düğme ve form kart çizilirken kart._durumB / kart._duz olarak saklanır */
 function birincilEsitle(tek){
   if(!tek&&!K.siteler)return;
+  if(tek&&K.siteler&&tek.parentNode===K.siteler)tek=null;
   var os=oncelikliSorun().ss,oid=os?String(os.id):'',l=tek?[tek]:Array.prototype.slice.call(K.siteler.childNodes);
+  var formAcik=l.some(function(k){return k&&k._duz&&!k._duz.hidden});
   l.forEach(function(k){
     var b=k&&k._durumB;if(!b)return;
     var bas=k.getAttribute('data-site')===oid;
-    b.className='btn '+(bas?'btn-ana':'btn-cizgi')+' btn-kucuk';
-    if(bas&&!(k._duz&&!k._duz.hidden))b.setAttribute('data-birincil','');else b.removeAttribute('data-birincil');
+    b.classList.toggle('btn-ana',bas);b.classList.toggle('btn-cizgi',!bas);
+    if(bas&&!formAcik)b.setAttribute('data-birincil','');else b.removeAttribute('data-birincil');
   });
 }
 function odakAl(){
