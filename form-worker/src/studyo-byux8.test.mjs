@@ -137,10 +137,10 @@ test("a3) ?v: studyo-blog.js (TR + EN), studyo-blog.css (4 sayfa) güncel sürü
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-9]|[12][0-9]|3[0-4])"|\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-4])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f30"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f31"/g) || []).length;
   }
   assert.deepEqual([sb, bj], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f30" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f31" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 
@@ -337,12 +337,15 @@ test("b9) video öğesi: 'Videoya dönüştür (MP4)' / '(WebM)' (TR + EN); temi
   b.cfg().temizle(); assert.equal(b.liste().length, 0); assert.equal(b.ozet(), "");
 });
 
-test("b10) kaynak: innerHTML / satır içi stil yok; liste DOM ile kurulur (HTML dizesi yok); anahtar sözcük kontrolü yok (O14)", () => {
+test("b10) kaynak: innerHTML / satır içi stil yok; liste DOM ile kurulur (HTML dizesi yok); anahtar sözcük kontrolü yalnız byux16 bloğunda (O14 → B3)", () => {
   const i = B.indexOf("/* ---- byux8 (A5-1 Z"), j = B.indexOf("/* ---- byux7 (A4-1a / E2-2)");
   const k = B.slice(i, j).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(i > 0 && j > i);
   assert.doesNotMatch(k, /innerHTML|insertAdjacentHTML|\.style\.|style=|<li|<span/);
-  assert.doesNotMatch(k, /anahtar s[öo]zc[üu]k|keyword/i);
+  /* byux16 (Berkay B3 27.12): anahtar sözcük satırları yalnız byux16 bloğunda (kwSatirlar; taslak anahtar sözcükle üretildiyse); öteki byux8 satırlarında yok */
+  const a = B.indexOf("/* ---- byux16 (B3)", i), z = B.indexOf("function kontroller()", a);
+  assert.ok(a > i && z > a && z < j);
+  assert.doesNotMatch((B.slice(i, a) + B.slice(z, j)).replace(/\/\*[\s\S]*?\*\//g, "").replace(/kwSatirlar\(l\);/, ""), /anahtar s[öo]zc[üu]k|keyword/i);
   assert.doesNotMatch(B.replace(/\/\*[\s\S]*?\*\//g, ""), /\.innerHTML\s*=/);
 });
 

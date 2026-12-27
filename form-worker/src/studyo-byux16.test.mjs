@@ -1,6 +1,6 @@
 // node --test src/studyo-byux16.test.mjs — 27.12 Blog yazısı byux16 (byux YOL koşullu byux16, Berkay B3 onayı 27.12): anahtar sözcük desteği.
 // a) blog.html + en/blog.html: konu alanının ardında ayrı "Anahtar sözcük (isteğe bağlı)" alanı (#anahtar, name=keyword, ≤ 60, ipucu + sayaç);
-//    konu ipucu artık yalnız okuru ve ana fikri ister; ?v studyo-blog.js f30 (TR + EN), eski f29 hiçbir HTML'de yok. studyo-blog.css ve kabuk değişmedi.
+//    konu ipucu artık yalnız okuru ve ana fikri ister; ?v studyo-blog.js f31 (TR + EN; inceleme turu f30 → f31), eski f30 ve öncesi hiçbir HTML'de yok. studyo-blog.css ve kabuk değişmedi.
 // b) worker (generate.js + gen-prompt.js): /gen/blog keyword alır (temizlenir, boşluklar teke iner, 0..60; aşarsa 400 keyword); istem
 //    <girdi> içinde nötrlenmiş <anahtar_sozcuk> + kapanıştan sonra tek yerleştirme satırı (BLOG_KW_SATIR). System (önbellekli blok) aynı;
 //    keyword yoksa user içeriği eskisiyle bayt bayt aynı (Otomatik blog dahil). D1 meta'ya kullanıcı metni girmez (göç yok).
@@ -63,18 +63,18 @@ test("a1) #anahtar alanı konunun hemen ardında, Uzunluk'tan önce: etiket, nam
   }
 });
 
-test("a2) ?v: studyo-blog.js f30 (TR + EN); eski f29 ve öncesi hiçbir HTML'de yok; studyo-blog.css f37 (4 sayfa, değişmedi)", () => {
+test("a2) ?v: studyo-blog.js f31 (TR + EN); eski f30 ve öncesi hiçbir HTML'de yok; studyo-blog.css f37 (4 sayfa, değişmedi)", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let bj = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-9])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f30"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-9]|30)"/, p);
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f31"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
   }
   assert.deepEqual([bj, sb], [2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f30" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f31" defer></script>'), p);
 });
 
 /* ---------- b) worker ---------- */
@@ -334,8 +334,10 @@ test("c2) keyword'lü taslak: meta satırının ardından dört satır (başlık
     assert.deepEqual(l.map((x) => x.k), ["baslik", "meta", "kw-baslik", "kw-meta", "kw-giris", "kw-h2", "h2", "kelime", "isaret"]);
     const q = en ? "“churn”" : "“müşteri kaybı”";
     assert.deepEqual(b.kw().map((x) => [x.d, x.t, x.e]), en
-      ? [["ok", q + " appears in the title", null], ["ok", q + " appears in the meta description", null], ["ok", q + " appears in the first 100 words", null], ["ok", q + " appears in 1 section heading", null]]
-      : [["ok", q + " başlıkta geçiyor", null], ["ok", q + " meta açıklamada geçiyor", null], ["ok", q + " ilk 100 kelimede geçiyor", null], ["ok", q + " 1 ara başlıkta geçiyor", null]]);
+      ? [["ok", "The keyword " + q + " appears in the title", null], ["ok", "The keyword appears in the meta description", null], ["ok", "The keyword appears in the first 100 words", null], ["ok", "The keyword appears in 1 section heading", null]]
+      : [["ok", "Anahtar sözcük " + q + " başlıkta geçiyor", null], ["ok", "Anahtar sözcük meta açıklamada geçiyor", null], ["ok", "Anahtar sözcük ilk 100 kelimede geçiyor", null], ["ok", "Anahtar sözcük 1 ara başlıkta geçiyor", null]]);
+    /* inceleme 7: ifade listede yalnız bir kez (ilk satır) */
+    assert.equal(b.kw().filter((x) => x.t.includes(q)).length, 1);
     assert.equal(b.ozet(), en ? "All 8 checks pass" : "8 kontrolün hepsi tamam");
     assert.equal(b.$("#bl-kontrol-liste li[data-k=\"kw-baslik\"]").firstChild.className, "ck-rozet ck-rozet--ok");
   }
@@ -346,11 +348,13 @@ test("c3) eksik yerler: uyarı + eylem (başlık / açıklama alanına odak); gi
   b.cfg().goster(TASLAK({ text: "## A\n\n" + sozcuk(99) + " müşteri başarısı burada.\n\n## B\n\nx\n\n## C\n\ny" }), { topic: "x", keyword: "müşteri başarısı" });
   const l = b.kw();
   assert.deepEqual(l.map((x) => [x.k, x.d, x.e]), [["kw-baslik", "uyari", "Başlığı düzenle"], ["kw-meta", "uyari", "Açıklamayı düzenle"], ["kw-giris", "uyari", null], ["kw-h2", "uyari", null]]);
-  assert.deepEqual(l.map((x) => x.t), ["“müşteri başarısı” başlıkta geçmiyor", "“müşteri başarısı” meta açıklamada geçmiyor", "“müşteri başarısı” ilk 100 kelimede geçmiyor", "“müşteri başarısı” hiçbir ara başlıkta geçmiyor"]);
+  assert.deepEqual(l.map((x) => x.t), ["Anahtar sözcük “müşteri başarısı” başlıkta geçmiyor", "Anahtar sözcük meta açıklamada geçmiyor", "Anahtar sözcük ilk 100 kelimede geçmiyor", "Anahtar sözcük hiçbir ara başlıkta geçmiyor"]);
   assert.equal(b.ozet(), "8 kontrolden 4'ü tamam", "uzunluk bilinmiyor: kelime satırı yok");
   assert.equal(b.$("#bl-kontrol-liste li[data-k=\"kw-giris\"]").firstChild.className, "ck-rozet ck-rozet--uyari");
   b.doc.activeElement = null; l[0].li.querySelector("button").click(); assert.equal(b.doc.activeElement, b.$("#bl-baslik-girdi"));
   l[1].li.querySelector("button").click(); assert.equal(b.doc.activeElement, b.$("#bl-meta-girdi"));
+  /* inceleme 6: eylem düğmesi satır metnine bağlı (aynı adlı "Başlığı düzenle" ekran okuyucuda ayrılır) */
+  for (const x of l.filter((y) => y.e)) { const mt = x.li.querySelector(".bl-kontrol-metin"); assert.equal(x.li.querySelector("button").getAttribute("aria-describedby"), mt.id); assert.equal(mt.id, "bl-kontrol-m-" + x.k); }
   /* düzenleme satırı yerinde çevirir: başlığa ve metaya eklenince tamam, eylem kalkar */
   const li0 = l[0].li;
   b.yaz("#bl-baslik-girdi", "Müşteri başarısı ekibini erken devreye almanın yolları");
@@ -362,7 +366,7 @@ test("c3) eksik yerler: uyarı + eylem (başlık / açıklama alanına odak); gi
   assert.deepEqual(b.kw().map((y) => y.d), ["ok", "ok", "uyari", "uyari"]);
   const e = kurB({ en: true }); e.basla();
   e.cfg().goster(TASLAK({ title: "A title", meta: "A meta", text: "## A\n\nx\n\n## B\n\ny" }), { topic: "x", keyword: "customer success" });
-  assert.deepEqual(e.kw().map((y) => y.t), ["“customer success” isn’t in the title", "“customer success” isn’t in the meta description", "“customer success” isn’t in the first 100 words", "“customer success” isn’t in any section heading"]);
+  assert.deepEqual(e.kw().map((y) => y.t), ["The keyword “customer success” isn’t in the title", "The keyword isn’t in the meta description", "The keyword isn’t in the first 100 words", "The keyword isn’t in any section heading"]);
   assert.deepEqual(e.kw().map((y) => y.e), ["Edit the title", "Edit the description", null, null]);
 });
 
@@ -381,7 +385,7 @@ test("c4) eşleşme kuralı: son kelimeye ek, büyük/küçük ve I/İ, ’ ile 
   assert.equal(dene("**Müşteri** _kaybı_ notları", "müşteri kaybı"), "ok", "Markdown işaretleri sayılmaz");
   const b = kurB(); b.basla();
   b.cfg().goster(TASLAK({ text: "## Müşteri kaybı nedir\n\nx\n\n## Müşteri kaybını ölçmek\n\ny\n\n### Müşteri kaybı alt\n\nz" }), { topic: "x", keyword: "müşteri kaybı" });
-  assert.equal(b.kw()[3].t, "“müşteri kaybı” 2 ara başlıkta geçiyor", "H3 sayılmaz");
+  assert.equal(b.kw()[3].t, "Anahtar sözcük 2 ara başlıkta geçiyor", "H3 sayılmaz");
 });
 
 test("c5) anahtar sözcüksüz taslakta satırlar yok (O12); temizle satırları kaldırır; kayıt blog.kw = '' (biliniyor: anahtar sözcüksüz)", () => {
@@ -435,7 +439,54 @@ test("c7) bekleyen yolu: sayfadan ayrılınca açılan taslak (medya kaydı yok)
 });
 
 test("c8) kaynak: kabuk ve studyo-blog.css değişmedi (sayfa hook'u cfg.govde); istemci kuralı sunucuyla aynı sınır (60)", () => {
-  assert.ok(/var KW_MAX=60;/.test(B));
+  assert.ok(/var KW_MAX=60[,;]/.test(B));
   assert.ok(!/style\.|innerHTML/.test(B.slice(B.indexOf("/* ---- byux16"), B.indexOf("function kontroller()"))), "satır içi stil / HTML dizesi yok");
   assert.ok(!oku("assets/studyo-kabuk.js").includes("keyword"), "kabuk keyword bilmez (cfg.govde ekler)");
+});
+
+test("c9) inceleme 1/4/5: TR ünsüz yumuşaması ve ünlü düşmesi (yalnız ünlüyle başlayan ekte); kısaltma ve EN kısa kelime yalnız tam / kesme işaretli ek; C++ ≠ C; görünmez karakter süzülür", () => {
+  const dene = (baslik, kw, en = false) => { const b = kurB({ en }); b.basla(); b.cfg().goster(TASLAK({ title: baslik }), { topic: "x", keyword: kw }); return b.kw()[0].d; };
+  for (const [t, k] of [["Siber güvenliği güçlendirmek", "siber güvenlik"], ["Kitabı yazmak", "kitap"], ["Ağacı dikmek", "ağaç"], ["Müşteri kaybı neden olur", "müşteri kayıp"],
+    ["Kurumsal kimliği yenilemek", "kurumsal kimlik"], ["SEO uyumlu içeriği yazmak", "SEO uyumlu içerik"], ["Marka rengi seçimi", "marka renk"], ["Şehri tanıtan video", "şehir"],
+    ["Kurumsal kimlik rehberi", "kurumsal kimlik"], ["Kurumsal kimliğin önemi", "kurumsal kimlik"]])
+    assert.equal(dene(t, k), "ok", k + " ~ " + t);
+  for (const [t, k] of [["Kitbı yazmak", "kitap"], ["Kurumsal kimliğ", "kurumsal kimlik"], ["Kimlğe", "kimlik"]]) assert.equal(dene(t, k), "uyari", "değişmiş kök yalnız ünlüden önce: " + t);
+  assert.equal(dene("Siber güvenliği güçlendirmek", "cyber security", true), "uyari");
+  assert.equal(dene("Booğ notes", "book", true), "uyari", "EN'de yumuşama yok");
+  assert.equal(dene("Aile işletmeleri", "AI"), "uyari", "kısaltma: kelime başı ön eki sayılmaz");
+  assert.equal(dene("AI’ın işletmelere etkisi", "AI"), "ok", "kısaltma + kesme işaretli ek");
+  assert.equal(dene("Seoul ofisi açıldı", "SEO"), "uyari");
+  assert.equal(dene("SEO'nun temelleri", "SEO"), "ok");
+  assert.equal(dene("B2Bler için", "B2B"), "uyari"); assert.equal(dene("B2B'de satış", "B2B"), "ok");
+  assert.equal(dene("Seoul office", "seo", true), "uyari", "EN ≤ 3 harf: yalnız tam / 's / -s");
+  assert.equal(dene("Five apps for teams", "app", true), "ok");
+  assert.equal(dene("Sosyal ağda görünür olmak", "sosyal ağ"), "ok", "TR küçük harfli kısa kelime ek alır");
+  assert.equal(dene("MÜŞTERİ KAYBINI azaltmak", "MÜŞTERİ KAYBI"), "ok", "tümü büyük harfli ifade kısaltma sayılmaz");
+  assert.equal(dene("C eğitimi", "C++ eğitimi"), "uyari", "C++ ≠ C");
+  assert.equal(dene("C++ eğitimi rehberi", "C++ eğitimi"), "ok");
+  assert.equal(dene("C# ile API", "C#"), "ok");
+  assert.equal(dene("E-posta ile satış", "e\u200Bposta"), "uyari", "sunucu gibi: görünmez karakter atılır → 'eposta'");
+  const b = kurB(); b.basla(); b.cfg().goster(TASLAK({ title: "Eposta ile satış" }), { topic: "x", keyword: "e\u200Bposta" });
+  assert.equal(b.kw()[0].d, "ok"); assert.equal(b.cfg().sonAl().blog.kw, "eposta");
+  const q = { topic: "x" }; b.yaz("#anahtar", "e\u200Bposta\u2060 bülteni"); b.cfg().govde(q); assert.equal(q.keyword, "eposta bülteni", "gövde sunucu temizliğiyle aynı");
+});
+
+test("c10) inceleme 2/3/9: alanda düz Enter göndermez, odak Uzunluk'a geçer (⌘/Ctrl+Enter ve IME aynen); kw'siz bekleyen yolu kayıt yazmaz; sayaç sınıra yakınken uyarı tonu", async () => {
+  const b = kurB(); const u = b.doc.createElement("input"); u.setAttribute("name", "length"); u.id = "u-medium"; b.doc.body.appendChild(u);
+  b.basla();
+  const a = b.$("#anahtar");
+  let e = a.dispatchEvent({ type: "keydown", key: "Enter" }); assert.equal(e.defaultPrevented, true); assert.equal(b.doc.activeElement, u);
+  for (const ev of [{ metaKey: true }, { ctrlKey: true }, { isComposing: true }, { keyCode: 229 }]) { e = a.dispatchEvent({ type: "keydown", key: "Enter", ...ev }); assert.equal(e.defaultPrevented, false, JSON.stringify(ev)); }
+  e = a.dispatchEvent({ type: "keydown", key: "a" }); assert.equal(e.defaultPrevented, false);
+  b.yaz("#anahtar", "x".repeat(55)); assert.ok(!a.parentNode.querySelector("#anahtar-sayac").sinifVar("sayac-yakin"));
+  b.yaz("#anahtar", "x".repeat(56)); const s = b.$("#anahtar-sayac"); assert.ok(s.sinifVar("sayac-yakin")); assert.ok(!s.sinifVar("sayac-uyari"));
+  b.yaz("#anahtar", ""); assert.ok(!s.sinifVar("sayac-yakin"));
+  /* bekleyen kaydı kw '' (anahtar sözcüksüz üretildi): sonVer kayıt yazmaz (tabanla aynı: bu yolda POST yok) */
+  const c = kurB(); c.S.oturumJeton = () => "tok"; c.S.D = { mesgul: false, son: null };
+  c.k.depo["studyo-bekleyen-blog"] = JSON.stringify({ ts: Date.now() - 60e3, topic: "x", ist: false, kw: "" });
+  c.S.al = () => Promise.resolve({ drafts: [{ id: 556, topic: "x", platform: "blog", created_at: new Date(Date.now() - 30e3).toISOString().slice(0, 19).replace("T", " ") }] });
+  let once = 0;
+  c.S.taslakAc = (id) => { const r = TASLAK(); r.draft_ids = [id]; c.cfg().goster(r, { topic: "x" }, { geri: true }); once = c.k.medya.length; c.cfg().sonVer(null); };
+  c.basla(); await new Promise((r) => setTimeout(r, 20));
+  assert.equal(c.k.medya.length, once, "kw'siz bekleyen: medya kaydı yok"); assert.equal(c.kw().length, 0);
 });
