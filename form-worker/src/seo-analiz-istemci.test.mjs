@@ -3,6 +3,8 @@
 // 96 px, döküm kapalı), sorun → önerilen metin bağlantısı (yalnız kural maddeleri, başlık ve meta), anahtar kelime tablosu tam satır
 // kart + odaklanabilir bölge + cümle düzeninde başlık, Blog köprüsünde konu + anahtar. Davranış: gerçek HTML küçük sahte DOM'a
 // ayrıştırılır, seo-analiz.js vm'de çalışır, /gen/seo sahte fetch ile yanıtlanır (ağ yok). Kural maddeleri seo.js ruleIssues'tan gelir.
+// dtux8: teknik etiketler (page_info.tech), içerik derinliği kademesi, ana kelime kaynağı, ince HTML uyarısı (warn), yönlendirme notu,
+// analiz zamanı, Markdown kaynak satırı ve sekmede (sessionStorage) kalıcılık: aynı depolarla yeniden kurmak = sayfa yenileme.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -138,25 +140,31 @@ function belge(html, lang) {
 }
 const TOK = "a".repeat(43);
 function depo() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
-/* sayfayı kur, adresi yazıp gönder, sahte /gen/seo yanıtını bekle */
-async function calistir(sayfa, dil, yanit, { dar = false } = {}) {
-  const doc = belge(oku(sayfa), dil), istekler = [];
-  const ls = depo(); ls.setItem("smc-oturum", TOK);
+/* sayfayı kur (seo-analiz.js çalışır). dtux8: aynı ss/ls ile yeniden kurmak = sayfa yenileme; search = ?url= */
+function kur(sayfa, dil, yanit, { dar = false, ss = depo(), ls = null, search = "", tok = TOK, fetchFn = null } = {}) {
+  const doc = belge(oku(sayfa), dil), istekler = [], pano = [];
+  if (!ls) { ls = depo(); ls.setItem("smc-oturum", tok); }
   const ctx = {
     document: doc, console, setTimeout, clearTimeout, setInterval, clearInterval, URL, URLSearchParams, AbortController, Promise, JSON,
-    performance: { now: () => 0 }, requestAnimationFrame: (f) => setTimeout(() => f(0), 0), navigator: {},
-    location: { search: "", pathname: "/" + sayfa, assign() {} }, sessionStorage: depo(), localStorage: ls,
+    performance: { now: () => 0 }, requestAnimationFrame: (f) => setTimeout(() => f(0), 0),
+    navigator: { clipboard: { writeText: (t) => { pano.push(t); return Promise.resolve(); } } },
+    location: { search, pathname: "/" + sayfa, assign() {} }, sessionStorage: ss, localStorage: ls,
     matchMedia: (q) => ({ matches: /reduce/.test(q) || (/max-width:\s*768px/.test(q) && dar) }),
-    fetch: (url, o) => { istekler.push([url, JSON.parse(o.body)]); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(structuredClone(yanit)) }); },
+    fetch: (url, o) => { istekler.push([url, JSON.parse(o.body)]); if (fetchFn) return fetchFn(url, o); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(structuredClone(yanit)) }); },
   };
   ctx.window = ctx;
   vm.runInNewContext(SJ, ctx, { filename: "seo-analiz.js" });
   const $ = (s) => doc.querySelector(s);
-  $("#sa-url").value = "ornek.com/blog/icerik-takvimi";
+  return { doc, $, istekler, ss, ls, pano };
+}
+/* sayfayı kur, adresi yazıp gönder, sahte /gen/seo yanıtını bekle */
+async function calistir(sayfa, dil, yanit, o = {}) {
+  const k = kur(sayfa, dil, yanit, o), { $ } = k;
+  $("#sa-url").value = o.girdi || "ornek.com/blog/icerik-takvimi";
   $("#sa-form").dispatchEvent(olay("submit"));
   for (let i = 0; i < 10 && $("#sa-sonuc").hidden; i++) await new Promise((r) => setTimeout(r, 0));
   assert.equal($("#sa-sonuc").hidden, false, sayfa + ": sonuç görünür");
-  return { doc, $, istekler };
+  return k;
 }
 
 /* ---------- fikstür: kural maddeleri sunucunun kendi ruleIssues çıktısı ---------- */
@@ -207,7 +215,7 @@ test("dtux7 HTML: puan dökümü açılır (details, özet içinde h3), tablo ke
     /* sıra: puan → sorunlar | çipler → tablo → sayfada bulunanlar → öneri */
     const i = (s) => h.indexOf(s);
     assert.ok(i('class="sa-iki"') < i("sa-tablo-kart") && i("sa-tablo-kart") < i("sa-sayfa-k") && i("sa-puan-k") < i('class="sa-iki"'), p + ": sıra");
-    assert.match(h, /seo-analiz\.css\?v=f18/, p); assert.match(h, /seo-analiz\.js\?v=f18/, p);
+    assert.match(h, /seo-analiz\.css\?v=f19/, p); assert.match(h, /seo-analiz\.js\?v=f19/, p);
   }
 });
 
@@ -285,4 +293,195 @@ test("dtux7 eşleme yalnız kural maddeleri: seo.js ruleIssues'ın başlık/meta
     const r3 = await calistir(sayfa, dil, fikstur(dil, SAYFA_BILGI(), { gen: { meta_description: "" } }));
     assert.equal(sorunSatirlari(r3.$).filter((x) => x.a).length, 0, dil + ": boş alana bağlantı yok");
   }
+});
+
+/* ---------- dtux8: rapor doğruluğu ve kalıcılığı ---------- */
+const alt = ($, ad) => $("#sa-cubuklar").children.find((li) => li.querySelector(".sa-cubuk-ad").textContent === ad)?.querySelector(".sa-cubuk-alt").textContent;
+const SAYFA_TR = ["seo-analizi.html", "tr"], SAYFA_EN = ["en/seo-analysis.html", "en"];
+/* fikstürün page_info'suna dtux5 alanları (tech) ve öteki yanıt alanları */
+const yanitla = (dil, { tech, words, ...ek } = {}) => { const r = fikstur(dil); if (tech !== undefined) r.page_info.tech = tech; if (words !== undefined) r.page_info.word_count = words; return { ...r, ...ek }; };
+const TUM = { canonical: true, og_title: true, ld_json: true, viewport: true };
+
+test("dtux8 teknik etiketler (OZ-12, VE-11): tech varsa eksikler adıyla ya da 'Dördü de var'; tech yoksa (eski yanıt) 'Kontrol edilenler' (TR + EN)", async () => {
+  const B = { tr: "Teknik etiketler", en: "Technical tags" };
+  const bek = {
+    tr: ["Eksik: canonical, JSON-LD", "Eksik: og:title", "Dördü de var: canonical, og:title, JSON-LD, viewport", "Kontrol edilenler: canonical, og:title, JSON-LD, viewport"],
+    en: ["Missing: canonical, JSON-LD", "Missing: og:title", "All four present: canonical, og:title, JSON-LD, viewport", "Checked: canonical, og:title, JSON-LD, viewport"] };
+  for (const [sayfa, dil] of [SAYFA_TR, SAYFA_EN]) {
+    const durumlar = [{ ...TUM, canonical: false, ld_json: false }, { ...TUM, og_title: false }, TUM, undefined];
+    for (let i = 0; i < durumlar.length; i++) {
+      const { $ } = await calistir(sayfa, dil, yanitla(dil, { tech: durumlar[i] }));
+      assert.equal(alt($, B[dil]), bek[dil][i], dil + " " + i);
+    }
+  }
+});
+
+test("dtux8 içerik derinliği (VE-10): alt yazı sunucunun kademesini söyler (1.500+ tam puan), binlik ayraçlı; kelime satırı aynı biçim", async () => {
+  const durumlar = [[1120, "1.120 kelime · tam puan için 1.500+", "1,120 words · 1,500+ for full score", "1.120", "1,120"],
+    [640, "640 kelime · tam puan için 1.500+", "640 words · 1,500+ for full score", "640", "640"],
+    [1500, "1.500 kelime · tam puan", "1,500 words · full score", "1.500", "1,500"],
+    [0, "0 kelime · tam puan için 1.500+", "0 words · 1,500+ for full score", "0", "0"]];
+  for (const [w, tr, en, ktr, ken] of durumlar) {
+    for (const [[sayfa, dil], b, k] of [[SAYFA_TR, tr, ktr], [SAYFA_EN, en, ken]]) {
+      const { $ } = await calistir(sayfa, dil, yanitla(dil, { words: w }));
+      assert.equal(alt($, dil === "en" ? "Content depth" : "İçerik derinliği"), b, dil + " " + w);
+      const dt = $("#sa-sayfa").children.find((x) => /^(Kelime sayısı|Word count)$/.test(x.textContent));
+      assert.equal(dt.parentNode.children[dt.parentNode.children.indexOf(dt) + 1].textContent, k, dil + " kelime satırı " + w);
+    }
+  }
+  /* eşik sunucuyla aynı: seo.js scoreSeo 1500'de tam puan */
+  assert.match(readFileSync(new URL("./seo.js", import.meta.url), "utf8"), /const content_depth = w >= 1500 \? 20 :/);
+});
+
+test("dtux8 ana kelime kaynağı (VE-12): yoğunluk alt yazısı kelimenin yapay zekâ seçimi olduğunu söyler; kelime yoksa eski metin", async () => {
+  const tr = await calistir(...SAYFA_TR, yanitla("tr"));
+  assert.equal(alt(tr.$, "Anahtar kelime yoğunluğu"), "Yapay zekânın seçtiği ana kelime: “içerik takvimi” · %0,42 · hedef %0,5–2,5");
+  const en = await calistir(...SAYFA_EN, yanitla("en"));
+  assert.equal(alt(en.$, "Keyword density"), "Main keyword picked by the AI: “içerik takvimi” · 0.42% · target 0.5–2.5%");
+  const r = yanitla("tr"); r.seo_score = { ...r.seo_score, keyword: null };
+  assert.equal(alt((await calistir(...SAYFA_TR, r)).$, "Anahtar kelime yoğunluğu"), "Ana anahtar kelime yok");
+});
+
+test("dtux8 ince HTML (VE-13): HTML'de puanın üstünde kit uyarısı (ck-uyari--uyari, role=status, gizli); kısa sayfa ve tarayıcıda yüklenen metin birlikte anılır (TR + EN)", () => {
+  for (const [p, dil] of SAYFA) {
+    const h = oku(p), b = dil === "en" ? "We found very little text on this page" : "Sayfada çok az metin bulduk";
+    const m = h.match(/<div class="ck-uyari ck-uyari--uyari sa-ince" id="sa-ince" role="status" hidden><svg class="ck-ikon"[^>]*>[\s\S]*?<\/svg><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="sa-ince-b">([^<]+)<\/p><p class="ck-uyari__metin">([^<]+)<\/p><\/div><\/div>/);
+    assert.ok(m, p + ": uyarı yapısı");
+    assert.equal(m[1], b, p);
+    assert.match(m[2], dil === "en" ? /very short.*load later in the browser/ : /çok kısa.*tarayıcıda sonradan yükleniyor/, p + ": iki durum birlikte");
+    const i = (s) => h.indexOf(s);
+    assert.ok(i('class="st-sonuc-ust sa-rapor-ust"') < i('id="sa-ince"') && i('id="sa-ince"') < i("sa-puan-k"), p + ": rapor başlığıyla puan arasında");
+    assert.equal((h.match(/btn-ana/g) || []).length, 1, p + ": tek btn-ana");
+  }
+});
+
+test("dtux8 ince HTML davranış: warn=thin_html → uyarı görünür ve bitiş duyurusuna eklenir; uyarısız yanıtta gizli", async () => {
+  for (const [sayfa, dil] of [SAYFA_TR, SAYFA_EN]) {
+    const a = await calistir(sayfa, dil, yanitla(dil, { warn: "thin_html", words: 12 }));
+    assert.equal(a.$("#sa-ince").hidden, false, dil + ": uyarı görünür");
+    await new Promise((r) => setTimeout(r, 40));
+    assert.ok(a.$("#sa-canli").textContent.endsWith(" " + a.$("#sa-ince-b").textContent + "."), dil + ": duyuru: " + a.$("#sa-canli").textContent);
+    const b = await calistir(sayfa, dil, yanitla(dil));
+    assert.equal(b.$("#sa-ince").hidden, true, dil + ": uyarısız gizli");
+  }
+});
+
+test("dtux8 yönlendirme notu (VE-16): girilen ile analiz edilen adres farklıysa not; sondaki / ve http→https fark sayılmaz", async () => {
+  const durum = [["ornek.com/blog", "https://www.ornek.com/blog/yeni", true], ["http://ornek.com/blog/", "https://ornek.com/blog", false],
+    ["ornek.com/blog/icerik-takvimi", "https://ornek.com/blog/icerik-takvimi", false], ["https://ornek.com/a", "https://ornek.com/b", true]];
+  for (const [[sayfa, dil], on] of [[SAYFA_TR, "Yönlendirildi:"], [SAYFA_EN, "Redirected:"]]) {
+    for (const [g, u, var_] of durum) {
+      const { $ } = await calistir(sayfa, dil, yanitla(dil, { url: u }), { girdi: g });
+      assert.equal($("#sa-yonlendi").hidden, !var_, dil + " " + g + " → " + u);
+      if (var_) {
+        assert.equal($("#sa-yonlendi").textContent, on + " " + new URL(/^https?:/.test(g) ? g : "https://" + g).href + " → " + u);
+        assert.ok($("#sa-yonlendi").parentNode.classList.contains("sa-rapor-bas"), "adres satırının altında");
+      }
+    }
+  }
+  assert.match(SC, /\.sa-adres,\.sa-yonlendi\{font:var\(--t-12\);color:var\(--ink3\);overflow-wrap:anywhere\}/, "sönük not, uzun adres sarar");
+});
+
+test("dtux8 analiz zamanı (OZ-13): adres satırında <time datetime>; bugünse 'bugün SS:DD', değilse '27 Ara 14:20' (yerel saat)", async () => {
+  const iso = "2026-12-27T11:20:00.000Z";
+  for (const [sayfa, dil] of [SAYFA_TR, SAYFA_EN]) {
+    const { $ } = await calistir(sayfa, dil, yanitla(dil, { analyzed_at: iso }));
+    const t = $("#sa-adres time");
+    assert.equal(t.getAttribute("datetime"), iso);
+    const bek = new Intl.DateTimeFormat(dil === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+    const bugun = new Date().toDateString() === new Date(iso).toDateString();
+    if (!bugun) assert.equal(t.textContent, bek, dil);
+    assert.ok($("#sa-adres").textContent.endsWith(" · " + t.textContent), dil + ": adres · zaman");
+    const simdi = new Date().toISOString(), b = await calistir(sayfa, dil, yanitla(dil, { analyzed_at: simdi }));
+    const ss = new Intl.DateTimeFormat(dil === "en" ? "en-GB" : "tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date(simdi));
+    assert.equal(b.$("#sa-adres time").textContent, (dil === "en" ? "today " : "bugün ") + ss, dil + ": bugün");
+    const c = await calistir(sayfa, dil, yanitla(dil, { analyzed_at: "bozuk" }));
+    assert.equal(c.$("#sa-adres time"), null, dil + ": geçersiz zamanda time yok");
+  }
+});
+
+test("dtux8 Tümünü kopyala: Markdown sonunda 'Kaynak: <url> · <tarih>' satırı (yıl dahil)", async () => {
+  const iso = "2026-12-27T11:20:00.000Z";
+  for (const [sayfa, dil] of [SAYFA_TR, SAYFA_EN]) {
+    const { $, pano } = await calistir(sayfa, dil, yanitla(dil, { analyzed_at: iso }));
+    $("#sa-kopya-hepsi").click(); await new Promise((r) => setTimeout(r, 0));
+    assert.equal(pano.length, 1);
+    const z = new Intl.DateTimeFormat(dil === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+    assert.ok(pano[0].startsWith("# İçerik Takvimi"), dil);
+    assert.ok(pano[0].endsWith("\n\n" + (dil === "en" ? "Source: " : "Kaynak: ") + "https://ornek.com/blog/icerik-takvimi · " + z + "\n"), dil + ": " + JSON.stringify(pano[0].slice(-80)));
+  }
+});
+
+test("dtux8 kalıcılık: son rapor yalnız bu sekmede (sessionStorage); yenilemede istek atmadan geri gelir, odak/duyuru yok; hak alanı saklanmaz", async () => {
+  for (const [sayfa, dil] of [SAYFA_TR, SAYFA_EN]) {
+    const r = yanitla(dil, { tech: TUM, words: 1120, warn: "thin_html", url: "https://www.ornek.com/blog/yeni" });
+    const a = await calistir(sayfa, dil, r, { girdi: "ornek.com/blog" });
+    const kayit = JSON.parse(a.ss.getItem("smc-seo-rapor"));
+    assert.equal(kayit.v, 1); assert.equal(kayit.l, dil); assert.equal(kayit.g, "https://ornek.com/blog");
+    assert.deepEqual(Object.keys(kayit.r).sort(), ["analyzed_at", "generated_content", "issues", "keywords", "page_info", "seo_score", "url", "warn"]);
+    assert.equal(JSON.stringify(kayit).includes(TOK), false, "belirteç saklanmaz");
+    assert.equal(a.ls.getItem("smc-seo-rapor"), null, "localStorage'a yazılmaz");
+    /* yenileme: aynı sekme depoları, form boş */
+    const b = kur(sayfa, dil, null, { ss: a.ss, ls: a.ls });
+    assert.equal(b.istekler.length, 0, "istek 0");
+    assert.equal(b.$("#sa-sonuc").hidden, false, "rapor geri geldi");
+    assert.equal(b.$("#sa-url").value, "https://ornek.com/blog", "girilen adres girdide");
+    assert.equal(b.$("#sa-yonlendi").hidden, false, "yönlendirme notu da geri gelir");
+    assert.equal(b.$("#sa-ince").hidden, false, "ince uyarısı da geri gelir");
+    assert.equal(alt(b.$, dil === "en" ? "Technical tags" : "Teknik etiketler"), dil === "en" ? "All four present: canonical, og:title, JSON-LD, viewport" : "Dördü de var: canonical, og:title, JSON-LD, viewport");
+    assert.ok(b.$("#sa-adres time"), "zaman da geri gelir");
+    await new Promise((x) => setTimeout(x, 40));
+    assert.equal(b.$("#sa-canli").textContent, "", "yenilemede duyuru yok");
+    assert.equal(b.doc.activeElement.localName, "body", "yenilemede odak taşınmaz");
+    b.$("#sa-kopya-hepsi").click(); await new Promise((x) => setTimeout(x, 0));
+    assert.match(b.pano[0], /(Kaynak|Source): https:\/\/www\.ornek\.com\/blog\/yeni · /, "kopya geri gelen raporla çalışır");
+  }
+});
+
+test("dtux8 kalıcılık: yeni analiz başlayınca kayıt silinir; başka oturum, başka dil ya da başka ?url= adresinde eski rapor açılmaz", async () => {
+  const [sayfa, dil] = SAYFA_TR;
+  const a = await calistir(sayfa, dil, yanitla(dil));
+  assert.ok(a.ss.getItem("smc-seo-rapor"));
+  /* yeni analiz: istek yolda iken kayıt çoktan silinmiş olmalı; hata gelirse de geri yazılmaz */
+  let bitir; const b = kur(sayfa, dil, null, { ss: a.ss, ls: a.ls, fetchFn: () => new Promise((r) => { bitir = r; }) });
+  assert.equal(b.$("#sa-sonuc").hidden, false);
+  b.$("#sa-url").value = "ornek.com/baska"; b.$("#sa-form").dispatchEvent(olay("submit"));
+  assert.equal(b.ss.getItem("smc-seo-rapor"), null, "yeni analiz başlayınca silindi");
+  bitir({ ok: false, status: 422, json: () => Promise.resolve({ ok: false, error: "fetch_failed", reason: "http_404" }) });
+  for (let i = 0; i < 10 && b.$("#sa-hata").hidden; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(b.$("#sa-hata").hidden, false); assert.equal(b.ss.getItem("smc-seo-rapor"), null, "hata kaydı yazılmaz");
+  const c = kur(sayfa, dil, null, { ss: b.ss, ls: b.ls });
+  assert.equal(c.$("#sa-sonuc").hidden, true, "silinen rapor yenilemede gelmez");
+  /* başka hesap (başka belirteç): açılmaz ve kayıt silinir */
+  const d = await calistir(sayfa, dil, yanitla(dil));
+  const e = kur(sayfa, dil, null, { ss: d.ss, tok: "b".repeat(43) });
+  assert.equal(e.$("#sa-sonuc").hidden, true, "başka oturumda açılmaz"); assert.equal(e.ss.getItem("smc-seo-rapor"), null, "başka oturumda silinir");
+  /* oturum yoksa açılmaz */
+  const f = await calistir(sayfa, dil, yanitla(dil)), bos = depo();
+  assert.equal(kur(sayfa, dil, null, { ss: f.ss, ls: bos }).$("#sa-sonuc").hidden, true, "oturumsuz açılmaz");
+  /* TR kaydı EN sayfada açılmaz (kayıt kalır) */
+  const g = await calistir(sayfa, dil, yanitla(dil));
+  assert.equal(kur(...SAYFA_EN, null, { ss: g.ss, ls: g.ls }).$("#sa-sonuc").hidden, true, "başka dilde açılmaz");
+  assert.ok(g.ss.getItem("smc-seo-rapor"), "dil farkında kayıt kalır");
+  /* ?url= başka adresi istiyorsa eski rapor yerine o adres girdide */
+  const h = kur(sayfa, dil, null, { ss: g.ss, ls: g.ls, search: "?url=https%3A%2F%2Fbaska.com%2Fx" });
+  assert.equal(h.$("#sa-sonuc").hidden, true); assert.equal(h.$("#sa-url").value, "https://baska.com/x");
+  /* ?url= aynı adresse rapor gelir */
+  const i = kur(sayfa, dil, null, { ss: g.ss, ls: g.ls, search: "?url=ornek.com%2Fblog%2Ficerik-takvimi%2F" });
+  assert.equal(i.$("#sa-sonuc").hidden, false, "aynı adreste rapor gelir"); assert.equal(i.istekler.length, 0);
+  /* bozuk kayıt sessizce silinir */
+  const j = depo(); j.setItem("smc-seo-rapor", "{bozuk");
+  assert.equal(kur(sayfa, dil, null, { ss: j }).$("#sa-sonuc").hidden, true);
+});
+
+test("dtux8 değişmeyenler: KVKK satırı ve hak hapı aynı; ?v f19 (TR + EN)", () => {
+  for (const [p, dil] of SAYFA) {
+    const h = oku(p);
+    assert.ok(h.includes(dil === "en" ? '<p class="st-kvkk">The page’s public text is sent to an AI provider (USA) for the analysis; the report is not saved. <a href="/en/privacy">KVKK privacy notice</a></p>'
+      : '<p class="st-kvkk">Sayfanın herkese açık metni analiz için yapay zekâ sağlayıcısına (ABD) iletilir; rapor kaydedilmez. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>'), p + ": KVKK satırı bayt bayt aynı (K8)");
+    assert.ok(h.includes('<div class="st-hak-k" id="hak-k"><button type="button" class="st-hak" id="hak" data-hak="?"'), p + ": hak hapı aynı (K2)");
+    assert.match(h, /seo-analiz\.css\?v=f19/); assert.match(h, /seo-analiz\.js\?v=f19/);
+    assert.doesNotMatch(h, /seo-analiz\.(css|js)\?v=f1[0-8]\b/);
+  }
+  assert.doesNotMatch(SJ, /localStorage\.setItem/, "rapor localStorage'a yazılmaz");
 });

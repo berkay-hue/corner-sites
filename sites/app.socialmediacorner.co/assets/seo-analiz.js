@@ -15,7 +15,7 @@ var TAHMIN=60,SURE=145000; // sunucu: ≤12 sn indirme + ≤120 sn model (seo.js
 var f=$('#sa-form'),inp=$('#sa-url'),btn=$('#sa-uret'),uHata=$('#sa-url-hata');
 var yuk=$('#sa-yuk'),hata=$('#sa-hata'),sonuc=$('#sa-sonuc');
 if(!f||!inp||!btn)return;
-var mesgul=false,ac=null,zm=null,son=null;
+var mesgul=false,ac=null,zm=null,son=null,girilen='';
 
 function jeton(){
   if(S.oturumJeton)return S.oturumJeton();
@@ -25,6 +25,13 @@ function jeton(){
   return null}
 function azHareket(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function sayi(n,k){return (k?Number(n).toFixed(k):String(n)).replace('.',EN?'.':',')}
+/* dtux8: binlik ayraçlı tam sayı (TR 1.120, EN 1,120) ve analiz zamanı (bugünse "bugün 14:20", değilse "27 Ara 14:20"; yil → "27 Ara 2026 14:20") */
+function binlik(n){n=Math.max(0,Math.round(Number(n)||0));try{return n.toLocaleString(EN?'en-US':'tr-TR')}catch(e){return String(n)}}
+function zaman(iso,yil){var t=new Date(String(iso||''));if(!iso||isNaN(t.getTime()))return '';
+  var bugun=!yil&&new Date().toDateString()===t.toDateString(),o={hour:'2-digit',minute:'2-digit'};
+  if(!bugun){o.day='numeric';o.month='short';if(yil)o.year='numeric'}
+  var s;try{s=new Intl.DateTimeFormat(EN?'en-GB':'tr-TR',o).format(t)}catch(e){return ''}
+  return bugun?T('bugün ','today ')+s:s}
 function kopyala(t,ok){
   var tamam=function(){if(S.toast)S.toast(ok||T('Kopyalandı.','Copied.'));else canli(ok||T('Kopyalandı.','Copied.'))},
       olmadi=function(){if(S.toast)S.toast(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))};
@@ -142,9 +149,15 @@ function dokumAlt(k,r){var p=r.page_info||{},kw=(r.seo_score||{}).keyword;
   if(k==='title_quality')return p.title?T(cp(p.title)+' karakter · hedef 30–60',cp(p.title)+' chars · target 30–60'):T('Başlık yok','No title');
   if(k==='meta_desc_quality')return p.meta_description?T(cp(p.meta_description)+' karakter · hedef 70–160',cp(p.meta_description)+' chars · target 70–160'):T('Meta açıklama yok','No meta description');
   if(k==='h1_quality'){var n=p.h1s?p.h1s.length:p.h1?1:0;return n===1?T('Tek H1','One H1'):n?T(n+' H1 var · tek olmalı',n+' H1s · use one'):T('H1 yok','No H1')}
-  if(k==='content_depth')return T((p.word_count||0)+' kelime · 800+ önerilir',(p.word_count||0)+' words · 800+ recommended');
-  if(k==='keyword_density')return kw?'“'+kw.term+'” · '+(EN?sayi(kw.density,2)+'%':'%'+sayi(kw.density,2))+T(' · hedef %0,5–2,5',' · target 0.5–2.5%'):T('Ana anahtar kelime yok','No main keyword');
-  return 'canonical, og:title, JSON-LD, viewport'}
+  /* dtux8 (VE-10): alt yazı sunucunun gerçek kademesini söyler (seo.js scoreSeo: 1500+ tam puan) */
+  if(k==='content_depth'){var w=Number(p.word_count)||0,n=binlik(w);return w>=1500?T(n+' kelime · tam puan',n+' words · full score'):T(n+' kelime · tam puan için 1.500+',n+' words · 1,500+ for full score')}
+  /* dtux8 (VE-12): ana kelimeyi model seçer; kullanıcı alanı ayrı karar (K9) */
+  if(k==='keyword_density')return kw?T('Yapay zekânın seçtiği ana kelime: ','Main keyword picked by the AI: ')+'“'+kw.term+'” · '+(EN?sayi(kw.density,2)+'%':'%'+sayi(kw.density,2))+T(' · hedef %0,5–2,5',' · target 0.5–2.5%'):T('Ana anahtar kelime yok','No main keyword');
+  /* dtux8 (OZ-12, VE-11): page_info.tech (dtux5) varsa eksikler adıyla; yoksa (eski yanıt) yalnız neyin kontrol edildiği */
+  var tc=p.tech,TEK=[['canonical','canonical'],['og_title','og:title'],['ld_json','JSON-LD'],['viewport','viewport']];
+  if(!tc||typeof tc!=='object')return T('Kontrol edilenler: ','Checked: ')+'canonical, og:title, JSON-LD, viewport';
+  var eksik=TEK.filter(function(x){return !tc[x[0]]}).map(function(x){return x[1]});
+  return eksik.length?T('Eksik: ','Missing: ')+eksik.join(', '):T('Dördü de var: ','All four present: ')+'canonical, og:title, JSON-LD, viewport'}
 function halka(sc){
   var tot=Math.max(0,Math.min(100,Number(sc.total)||0)),h=$('#sa-halka'),dol=$('#sa-halka-dol'),pn=$('#sa-puan');
   h.setAttribute('data-renk',RENK[sc.color]||'mavi');$('#sa-seviye').textContent=sc.level||'';
@@ -179,7 +192,7 @@ function sayfaKutu(r){
   else satir(dl,'H1',p.h1||null);
   var h2=Array.isArray(p.h2s)?p.h2s:[];
   if(h2.length){var ul=el('ol','sa-liste');h2.forEach(function(h){ul.appendChild(el('li',null,h))});satir(dl,'H2 ('+h2.length+')',ul)}else satir(dl,'H2',null);
-  satir(dl,T('Kelime sayısı','Word count'),String(p.word_count||0))}
+  satir(dl,T('Kelime sayısı','Word count'),binlik(p.word_count))}
 /* dtux7 (OZ-11): yalnız sunucunun kural maddeleri (seo.js ruleIssues; başlık ve meta) önerilen metne bağlanır. Model maddeleri serbest
    metin olduğu için eşlenmez. Kalıplar ruleIssues metinleriyle birebir (TR + EN); biri değişirse seo-analiz-istemci testi düşer. */
 var ESLE=[[/^(?:Sayfada <title> etiketi yok|Başlık \d+ karakter; 30–60 karakter arası önerilir|The page has no <title> tag|The title is \d+ characters; aim for 30–60)\.$/,'baslik'],
@@ -234,13 +247,15 @@ function alanKutu(ad,deger,hedef,id){
   b.disabled=!deger;b.addEventListener('click',function(){kopyala(deger,T(ad+' kopyalandı.',ad+' copied.'))});
   alt.appendChild(b);w.appendChild(alt);return w}
 function paragraflar(kap,metin){String(metin||'').split(/\n{2,}/).forEach(function(s){s=s.trim();if(s)kap.appendChild(el('p',null,s))})}
-function taslakMd(g){
+/* dtux8 (OZ-13): Markdown'ın sonunda kaynak satırı (analiz edilen adres + analiz zamanı) */
+function taslakMd(g,r){
   var c=g.content||{},o=['# '+g.seo_title,''];
   if(c.intro)o.push(c.intro,'');
   (c.sections||[]).forEach(function(s){o.push('## '+s.h2,'',s.content,'');if(s.h3_subheadings&&s.h3_subheadings.length){s.h3_subheadings.forEach(function(h){o.push('### '+h,'')})}});
   if(c.faq&&c.faq.length){o.push('## '+T('Sık sorulan sorular','Frequently asked questions'),'');c.faq.forEach(function(x){o.push('### '+x.q,'',x.a,'')})}
   if(c.conclusion)o.push('## '+T('Sonuç','Conclusion'),'',c.conclusion,'');
   if(g.internal_link_suggestions&&g.internal_link_suggestions.length){o.push('## '+T('İç bağlantı önerileri','Internal link suggestions'),'');g.internal_link_suggestions.forEach(function(x){o.push('- '+x.anchor+(x.topic?' → '+x.topic:''))});o.push('')}
+  var u=String((r&&r.url)||''),z=zaman(r&&r.analyzed_at,true);if(u)o.push('',T('Kaynak: ','Source: ')+u+(z?' · '+z:''));
   return o.join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n'}
 function oneri(r){
   var g=r.generated_content||{},c=g.content||{},al=$('#sa-alanlar');al.textContent='';
@@ -263,17 +278,51 @@ function oneri(r){
   var ana=String((((r.keywords||{}).primary||[])[0])||'').slice(0,120),konu=String(g.seo_title||ana).slice(0,300),q=[];
   if(konu)q.push('konu='+encodeURIComponent(konu));if(ana)q.push('anahtar='+encodeURIComponent(ana));
   var hr=BLOG+(q.length?'?'+q.join('&'):'');$('#sa-blog').href=hr;var bu=$('#sa-blog-ust');if(bu)bu.href=hr}
-function sonucGoster(r){
+/* dtux8 (VE-16): girilen ile analiz edilen adres karşılaştırması; sondaki "/" ve http→https fark sayılmaz */
+function adresAnahtar(s){return String(s||'').trim().replace(/^https?:\/\//i,'').replace(/\/+$/,'')}
+function sonucGoster(r,geri){
   son=r;var a=$('#sa-adres');a.textContent='';
   var u=String(r.url||'');a.appendChild(d.createTextNode(T('Analiz edilen sayfa: ','Analysed page: ')));
   var l=el('a',null,u);l.href=/^https?:\/\//.test(u)?u:'#';l.target='_blank';l.rel='noopener noreferrer nofollow';a.appendChild(l);
+  /* dtux8 (OZ-13): analiz zamanı adres satırında */
+  var z=zaman(r.analyzed_at);if(z){a.appendChild(d.createTextNode(' · '));var tm=el('time',null,z);tm.setAttribute('datetime',String(r.analyzed_at));a.appendChild(tm)}
+  var yn=$('#sa-yonlendi'),fark=!!(girilen&&u&&adresAnahtar(girilen)!==adresAnahtar(u));
+  if(yn){yn.hidden=!fark;$('#sa-yon-gir').textContent=fark?girilen:'';$('#sa-yon-son').textContent=fark?u:''}
+  /* dtux8 (VE-13): sunucu sayfada çok az metin bulduysa (warn:"thin_html", dtux5) puanın üstünde uyarı */
+  var ic=$('#sa-ince'),ince=r.warn==='thin_html';if(ic)ic.hidden=!ince;
   goster('sonuc');
   /* dtux7 (OZ-11): ≤768'de puan dökümü kapalı gelir (düzeltilecekler ilk ekranda), geniş ekranda açık */
   var dk=$('#sa-dokum');if(dk)dk.open=!(window.matchMedia&&matchMedia('(max-width: 768px)').matches);
   halka(r.seo_score||{});cubuklar(r);sayfaKutu(r);sorunlar(r);anahtar(r);oneri(r);
+  /* yenilemede geri gelen rapor: odak, kaydırma ve duyuru yok (kullanıcı yeni bir şey başlatmadı) */
+  if(geri)return;
+  raporSakla(r);
   odakBaslik('#sa-sonuc-b');
   sonuc.scrollIntoView&&sonuc.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'});
-  canli(T('Analiz tamamlandı. SEO puanı '+((r.seo_score||{}).total||0)+'.','Analysis complete. SEO score '+((r.seo_score||{}).total||0)+'.'))}
+  var ib=$('#sa-ince-b');
+  canli(T('Analiz tamamlandı. SEO puanı '+((r.seo_score||{}).total||0)+'.','Analysis complete. SEO score '+((r.seo_score||{}).total||0)+'.')+(ince&&ib?' '+ib.textContent+'.':''))}
+
+/* ---- son rapor (dtux8, OZ-13/VE-15): yalnız bu sekmede (sessionStorage), sunucuya gitmez. Yenilemede geri gelir, yeni analiz
+   başlayınca silinir. Oturum değişirse (başka hesap) okunmaz: kayıt belirtecin özetine bağlı; dil değişirse de okunmaz. ---- */
+var RAPOR_K='smc-seo-rapor',RAPOR_ALAN=['url','analyzed_at','seo_score','page_info','keywords','issues','generated_content','warn'];
+function ozet(s){var h=5381;s=String(s||'');for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function raporDepo(){try{return window.sessionStorage||null}catch(e){return null}}
+function raporSil(){var s=raporDepo();if(s)try{s.removeItem(RAPOR_K)}catch(e){}}
+function raporSakla(r){var s=raporDepo(),tk=jeton();if(!s||!tk)return;var k={};
+  RAPOR_ALAN.forEach(function(x){if(r[x]!==undefined)k[x]=r[x]});
+  try{s.setItem(RAPOR_K,JSON.stringify({v:1,l:EN?'en':'tr',o:ozet(tk),g:girilen,r:k}))}catch(e){}}
+function raporGeri(){
+  var s=raporDepo(),tk=jeton(),v=null;if(!s)return false;
+  try{v=JSON.parse(s.getItem(RAPOR_K)||'null')}catch(e){v=null}
+  if(!v)return false;
+  if(v.v!==1||!v.r||typeof v.r!=='object'||!v.r.seo_score||!tk||v.o!==ozet(tk)){raporSil();return false}
+  if(v.l!==(EN?'en':'tr'))return false;
+  /* ?url= ile başka bir adres istendiyse eski rapor gösterilmez (kayıt kalır) */
+  var q='';try{q=new URLSearchParams(location.search).get('url')||''}catch(e){}
+  if(q&&adresAnahtar(q)!==adresAnahtar(v.g)&&adresAnahtar(q)!==adresAnahtar(v.r.url))return false;
+  girilen=typeof v.g==='string'?v.g:'';if(!inp.value)inp.value=girilen||String(v.r.url||'');
+  try{sonucGoster(v.r,true)}catch(e){raporSil();goster('');return false}
+  return true}
 
 /* ---- gönder ---- */
 function gonder(){
@@ -281,6 +330,7 @@ function gonder(){
   var a=adresDuzelt(inp.value);if(a.h){alanHata(a.h);inp.focus();return}
   alanHata('');inp.value=a.u;
   if(!jeton()){hataGoster({kod:'login_required'});return}
+  raporSil();girilen=a.u;
   mesgulAyar(true);yukBasla();zm=null;
   ac=window.AbortController?new AbortController():null;
   istek({url:a.u,lang:EN?'en':'tr'},SURE,ac).then(function(r){yukBitir();mesgulAyar(false);sonucGoster(r)},
@@ -289,6 +339,7 @@ f.addEventListener('submit',function(e){e.preventDefault();gonder()});
 if(btn&&!btn.hasAttribute('data-ck-perf'))btn.setAttribute('data-ck-perf','form');
 inp.addEventListener('input',function(){if(uHata&&!uHata.hidden)alanHata('')});
 Array.prototype.forEach.call(d.querySelectorAll('.sa-ornek[data-url]'),function(b){b.addEventListener('click',function(){inp.value=b.getAttribute('data-url');alanHata('');inp.focus()})});
-$('#sa-kopya-hepsi').addEventListener('click',function(){if(son&&son.generated_content)kopyala(taslakMd(son.generated_content),T('Makale taslağı Markdown olarak kopyalandı.','Article draft copied as Markdown.'))});
+$('#sa-kopya-hepsi').addEventListener('click',function(){if(son&&son.generated_content)kopyala(taslakMd(son.generated_content,son),T('Makale taslağı Markdown olarak kopyalandı.','Article draft copied as Markdown.'))});
+raporGeri();
 try{var q=new URLSearchParams(location.search).get('url');if(q&&!inp.value)inp.value=q.slice(0,2048)}catch(e){}
 })();
