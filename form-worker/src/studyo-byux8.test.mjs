@@ -119,7 +119,7 @@ test("a1) araç çubuğu: iki görünür eylem + Diğer (ck-acilir, data-ck-acil
 test("a2) SEO kontrolü kartı: ad, Google önizlemesi alt satırı, ölçerlerin altında özet + liste; aside etiketi (TR + EN)", () => {
   for (const [h, en] of [[H, false], [HE, true]]) {
     /* inceleme 9: ad görünür başlıktan tek kez (aside aria-labelledby; section adsız, iç içe ikinci bölge yok) */
-    assert.ok(h.includes('<aside class="bl-yan" aria-labelledby="bl-snip-ad">\n                <section class="bl-snip">'));
+    assert.ok(h.includes('<aside class="bl-yan" id="bl-seo" aria-labelledby="bl-snip-ad">\n                <section class="bl-snip">'), "byux12b: adım şeridinin SEO çapası #bl-seo");
     assert.ok(!h.includes('aria-label="SEO kontrolü"') && !h.includes('aria-label="SEO check"'));
     const k = bolum(h, '<section class="bl-snip"', "</section>");
     assert.ok(k.includes(en ? '<b id="bl-snip-ad">SEO check</b><small>Google preview: approximate; Google may shorten the text.</small>' : '<b id="bl-snip-ad">SEO kontrolü</b><small>Google önizlemesi: yaklaşık görünüm; Google metni kısaltabilir.</small>'));
@@ -137,10 +137,10 @@ test("a3) ?v: studyo-blog.js (TR + EN), studyo-blog.css (4 sayfa) güncel sürü
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-9]|[12][0-9]|3[0-4])"|\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-4])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f41"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f34"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f41"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f35"/g) || []).length;
   }
   assert.deepEqual([sb, bj], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f34" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f35" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f41">'), p);
 });
 

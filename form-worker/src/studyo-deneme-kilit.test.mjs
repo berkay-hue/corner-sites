@@ -74,7 +74,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
     "studyo.css": "f40", "studyo-kabuk.js": "f62", "hak-cip.js": "f29", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f56", "studyo-medya.js": "ap23", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f34", "studyo-linkedin.js": "f36", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
+    "studyo-blog.js": "f35", "studyo-linkedin.js": "f36", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f80", "ust-hesap.js": "f28", "studyo-hesap.css": "f19",
     "panel.css": "f18", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f20", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f14", "smc-hesap.css": "f57", "chatbot.js": "f60", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f30", "seo-analiz.js": "f16",

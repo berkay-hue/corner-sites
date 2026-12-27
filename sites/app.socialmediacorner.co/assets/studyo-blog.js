@@ -14,12 +14,16 @@
    byux7 düzenlemesi (medya kaydı blog.meta) varsa sonVer onu üstüne yazar: düzenleme her zaman önceliklidir. desc'siz eski satırda byux1 nötr ölçeri kalır.
    byux16 (B3): formda ayrı "Anahtar sözcük" alanı (#anahtar, ≤ 60) → gövdede keyword (boşsa alan yok); istem onu başlığa, metaya, ilk 100 kelimeye ve
    bir ara başlığa yerleştirir. SEO kontrolüne taslağın üretildiği anahtar sözcükle dört satır eklenir (alan sonradan değişse de taslağınki sayılır).
-   Anahtar sözcük medya kaydında (blog.kw) taşınır: yenilemede, Geçmiş'ten açılışta ve bekleyen yoklamasında geri gelir; sunucu meta'sına yazılmaz. */
+   Anahtar sözcük medya kaydında (blog.kw) taşınır: yenilemede, Geçmiş'ten açılışta ve bekleyen yoklamasında geri gelir; sunucu meta'sına yazılmaz.
+   byux12b (B7): kompakt kipteki özet şeridinin çipleri (uzunluk, görsel, ton, varsa anahtar sözcük; cfg.brifCip) ve "Ayarları değiştirdin" ton,
+   anahtar sözcük ve görsel seçimini de izler; sonuçta kâğıdın üstünde "Oku ve düzenle · SEO · Yayınla" adım şeridi (aynı sayfa çapaları). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null,kw:''};
+var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null,kw:'',kwVar:false,gi:''};
+/* byux12b: kwVar = taslağın anahtar sözcüğü biliniyor (yeni üretim ya da kayıtta blog.kw; eski kayıtta bilinmez, karşılaştırılmaz).
+   gi = taslağın üretildiği görsel seçimi ('stok' | 'yok'; bilinmiyorsa ''): "Ayarları değiştirdin" formdakiyle bunu karşılaştırır */
 /* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta = sunucunun
    meta.desc'i (byux14); desc'siz eski kayıtta bilinmez ('') */
 var ilk={baslik:'',meta:''},geriT=null;
@@ -629,7 +633,7 @@ function gorselTik(e){
   kaydet();S.durum(T('Görsel kaldırıldı.','Image removed.'));
 }
 /* ---- B: son sonuç / medya kaydı ---- */
-function kaydet(){S.sonGuncelle();if(st.id!=null)S.medyaKaydet(st.id,sonAl())}
+function kaydet(){S.sonGuncelle();if(st.id!=null)S.medyaKaydet(st.id,sonAl());brifTazele()}
 function kisa(x,n){return String(x==null?'':x).slice(0,n)}
 /* fotoğrafın saklanan özeti (worker mediaIn: src images.pexels.com, url/photographer_url pexels.com sayfası) */
 function fotoKisa(f){
@@ -660,6 +664,8 @@ function sonAl(){
     if(!VARLIK_GIBI.test(st.baslik))bl.title=st.baslik;if(!VARLIK_GIBI.test(st.meta))bl.meta=st.meta;
     /* byux16: taslağın anahtar sözcüğü ('' = anahtar sözcüksüz üretildi; eski kayıtta alan yok = bilinmiyor) */
     if(!VARLIK_GIBI.test(st.kw))bl.kw=st.kw;
+    /* byux12b: taslağın üretildiği görsel seçimi (yenilemede "Ayarları değiştirdin" yanlış çıkmasın) */
+    if(st.gi)bl.gi=st.gi;
     return {photos:ph.slice(),blog:bl}}
   /* worker sınırı 8192 bayt (UTF-8) */
   function bayt(x){var j=JSON.stringify(x);try{return new TextEncoder().encode(j).length}catch(e){return j.length*2}}
@@ -671,7 +677,10 @@ function sonVer(m){
   /* byux16: kayıttaki anahtar sözcük SEO kontrolüne ve forma (Yeniden üret aynı anahtar sözcükle üretir); kayıt yoksa bekleyen yoklamasının değeri.
      İkisinden de gelmediyse (eski kayıt) alan ve satırlar olduğu gibi kalır */
   var bk=!!(b&&typeof b==='object'&&typeof b.kw==='string'),kw=bk?kwSade(b.kw):dk&&String(dk.id)===String(st.id)?dk.kw:null;
-  if(kw!=null&&st.md){st.kw=kw;kwAlanYaz(kw);if(!bk&&kw)kaydet()}
+  if(kw!=null&&st.md){st.kw=kw;st.kwVar=true;kwAlanYaz(kw);if(!bk&&kw)kaydet()}
+  /* byux12b: kayıttaki görsel seçimi; eski kayıtta görsel yerleştiyse ya da bekliyorsa Görselli, bekleyen yoklamasında isteğin seçimi; yoksa bilinmez */
+  if(st.md)st.gi=b&&typeof b==='object'&&GI_RE.test(b.gi)?b.gi:b&&typeof b==='object'&&(b.harcandi||b.ist)?'stok':devamGorsel?'stok':st.gi;
+  if(st.md)formEsle(S.D&&S.D.son&&S.D.son.q);
   if(b&&typeof b==='object'&&st.md)basVer(b);
   kontrolYaz();
   if(!b||typeof b!=='object'){if(devamGorsel&&!g.fotolar.length){devamGorsel=false;g.ist=true;gorselSur()}devamGorsel=false;return}
@@ -706,7 +715,7 @@ function basVer(b){
 function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
-  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.kw='';st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
+  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.kw='';st.kwVar=false;st.gi='';st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
   S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kontrolYaz();kopruYenile();
 }
 
@@ -821,24 +830,90 @@ function indirKur(id,metin,tip,uz,okM,hataM){var b=$(id);if(!b)return;b.addEvent
   try{var u=URL.createObjectURL(new Blob([metin()],{type:tip})),a=el('a');a.href=u;a.download=slug(st.baslik)+uz;d.body.appendChild(a);a.click();d.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},4000);not('');S.toast(okM)}
   catch(e){not(hataM,'hata')}
 })}
+/* ---- byux12b (B7, YOL koşullu 12b): özet şeridi. Kabuk brifYaz0 çipleri cfg.brifCip(q, yuk)'tan alır. Sıra: uzunluk, görsel, ton, varsa anahtar
+   sözcük. Adlar formdaki seçeneklerin adıyla aynı (Uzunluk'ta kelime aralığı: "800–1050 kelime", Görsel'de "Görselli/Görselsiz", Ton'da "Samimi ton");
+   ekran okuyucu "Uzunluk: Orta, 800–1050 kelime" duyar. Yüklenirken isteğin değerleri (görsel: o an istenen; 12a'dan beri yazılırken değişebilir),
+   sonuçta ekrandaki taslağınkiler (görsel: yerleşmiş ya da aranan görsel varsa Görselli). Bilinmeyen değer çip olmaz (O12). ---- */
+var GI_RE=/^(stok|yok)$/,KW_CIP=24,degP=false;
+function secili(ad){var i=d.querySelector('#form input[name="'+ad+'"]:checked');return i?i.value:''}
+function radyo(ad,v){var l=d.querySelectorAll('#form input[name="'+ad+'"]');for(var j=0;j<l.length;j++)if(l[j].value===String(v))return l[j];return null}
+/* seçeneğin adı (görsel seçimi .st-gorsel-ad, öbürleri etiketin ilk metni) ve alt yazısı (small) */
+function secenekAd(ad,v){var i=radyo(ad,v),lb=i&&i.id?d.querySelector('label[for="'+i.id+'"]'):null;if(!lb)return null;
+  var a=$('.st-gorsel-ad',lb),sm=$('small',lb),f=lb.firstChild,t=a?a.textContent:f&&f.nodeType===3?f.textContent:'';
+  t=String(t||'').trim();return t?{ad:t,alt:sm?String(sm.textContent||'').trim():''}:null}
+function gorselHal(){return st.md?(g.ist||gSay()>0?'stok':'yok'):''}
+function brifCip(q,yuk){
+  var l=[],e,kw;
+  if(q&&typeof q.length==='string'&&(e=secenekAd('length',q.length)))
+    l.push([T('Uzunluk','Length'),e.alt?[T(e.alt+' kelime',e.alt+' words'),T(e.ad+', '+e.alt+' kelime',e.ad+', '+e.alt+' words')]:e.ad]);
+  if((e=secenekAd('gorsel',yuk?(istGorsel?'stok':'yok'):gorselHal())))l.push([T('Görsel','Images'),e.ad]);
+  if(q&&typeof q.tone==='string'&&(e=secenekAd('tone',q.tone)))l.push([T('Ton','Tone'),[T(e.ad+' ton',e.ad+' tone'),e.ad]]);
+  kw=yuk?(q&&typeof q.keyword==='string'?kwSade(q.keyword):''):st.kwVar?st.kw:'';
+  if(kw){var kk=Array.from(kw);l.push([T('Anahtar sözcük','Keyword'),['“'+(kk.length>KW_CIP?kk.slice(0,KW_CIP-1).join('').replace(/\s+$/,'')+'…':kw)+'”',kw]])}
+  if(!yuk)degistiPlanla();
+  return l;
+}
+/* byux12a inceleme #6: "Ayarları değiştirdin" (kabuk #brif-degisti) konu, uzunluk ve sektörü kabukta izler; ton, anahtar sözcük ve görsel seçimini
+   burada. Kabuk brifYaz0 çipleri (cfg.brifCip) uyarıdan ÖNCE ister, uyarıyı sonra yazar: kontrol aynı görevin sonunda (mikro görev) çalışır, yalnız
+   gizli uyarıyı açar (kabuğun kararını geri almaz). Kabuk gibi: yüklenirken yok; görsel seçimi plan bilgisi beklenirken, görsel eklenirken (aria-busy)
+   ya da taslağın seçimi şimdi kilitliyken (deneme bitti) karşılaştırılmaz */
+function blogDegisti(q){
+  if(!st.md||!q)return false;
+  var t=secili('tone');if(typeof q.tone==='string'&&t&&t!==q.tone)return true;
+  var a=$('#anahtar');if(st.kwVar&&a&&kwSade(a.value)!==st.kw)return true;
+  var gf=secili('gorsel'),fs=$('#gorsel-secim'),r;
+  if(!st.gi||!gf||gf===st.gi||!fs||fs.getAttribute('data-durum')==='bekle'||fs.getAttribute('aria-busy')==='true')return false;
+  r=radyo('gorsel',st.gi);return !!r&&!r.disabled&&r.getAttribute('aria-disabled')!=='true';
+}
+function degistiPlanla(){if(degP)return;degP=true;
+  var f=function(){degP=false;var D=S.D,dg=$('#brif-degisti');if(!dg||!dg.hidden||!D||D.view==='yuk')return;if(blogDegisti(D.son&&D.son.q))dg.hidden=false};
+  if(typeof queueMicrotask==='function')queueMicrotask(f);else Promise.resolve().then(f)}
+/* byux12b: geri getirilen taslağın uzunluk, sektör ve tonu formda da seçilir (kabuk Geçmiş'ten açılışta formAyar ile yapar, yenilemede yapmaz;
+   anahtar sözcük byux16'dan beri sonVer'de forma yazılır): özet ile form aynı şeyi söyler, "Ayarları değiştirdin" yanlış çıkmaz, Yeniden üret aynı
+   ayarlarla üretir. Formda eşi olmayan ya da kilitli seçenek atlanır (kabuk formMeta ile aynı kural). Görsel seçimi kullanıcının tercihidir, eşlenmez */
+function formEsle(q){if(!q)return;var deg=false;
+  ['length','sector','tone'].forEach(function(a){if(q[a]==null)return;var r=radyo(a,q[a]);if(r&&!r.checked&&!r.disabled&&r.getAttribute('aria-disabled')!=='true'){r.checked=true;deg=true}});
+  var f=$('#form');if(deg&&f)try{f.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
+function brifTazele(){if(typeof S.brif==='function')try{S.brif()}catch(e){}}
+/* ---- byux12b (A4-4): adım şeridi "Oku ve düzenle · SEO · Yayınla" (#bl-adim, sonucun başında, kâğıdın üstünde). Bağlantılar aynı sayfadaki
+   bölümlere gider (href çapası; adres ve geçmiş değişmez): bölüm başı yapışkan özetin altına kaydırılır (html scroll-padding), odak bölüme geçer
+   (ekran okuyucu bölümün adını duyar; geçici tabindex, odak gidince kalkar). Yayınla kartı yoksa ya da gizliyse o adım gizli. Kâğıt ve SEO kartı
+   hep sonuçla birlikte. Azaltılmış harekette anında kaydırır ---- */
+function adimHedef(ad){if(ad==='okur')return $('#bl-okur');if(ad==='seo')return $('#bl-seo');
+  if(ad==='yayin'){var k=$('#bl-yayin');return k&&!k.hidden?k:null}return null}
+function adimYaz(){var a=$('#bl-adim a[data-adim="yayin"]'),li=a&&a.parentNode;if(li)li.hidden=!adimHedef('yayin')}
+function adimGit(ad){
+  var h=adimHedef(ad);if(!h)return false;
+  var o=ad==='yayin'&&$('#bl-yy-h')||h;
+  try{h.scrollIntoView({block:'start',behavior:S.azHareket&&S.azHareket()?'auto':'smooth'})}catch(e){h.scrollIntoView()}
+  if(!o.hasAttribute('tabindex')){o.setAttribute('tabindex','-1');o.addEventListener('blur',function(){o.removeAttribute('tabindex')},{once:true})}
+  try{o.focus({preventScroll:true})}catch(e){o.focus()}
+  return true}
+function adimKur(){var n=$('#bl-adim');if(!n)return;adimYaz();
+  n.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[data-adim]'):null;
+    if(!a||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(adimGit(a.getAttribute('data-adim')))e.preventDefault()})}
 function kur(){
   /* eski kabuk önbellekte kalırsa sayfa yine kurulsun (görsel seçeneği çalışmaz) */
   if(typeof S.gorselSecim==='function')secim=S.gorselSecim($('#gorsel-secim'),{anahtar:'smc-gorsel-blog',birim:T('kapak ve bölüm görselleri','cover and section images'),degis:function(t){
     /* byux12a inceleme #2: yazı yazılırken (kilitli formda açık kalan tek seçim) Görselsiz'den yine Görselli'ye dönmek geri alınır: taslak
        gelince arama başlar (goster g.ist). Taslak geldikten sonra seçim yalnız sonraki üretimi etkiler (eskisi gibi) */
-    if(t==='stok'){if(S.D&&S.D.mesgul&&S.D.view==='yuk'&&!istGorsel){istGorsel=true;bekleyenGorselsiz(true)}return}
+    if(t==='stok'){if(S.D&&S.D.mesgul&&S.D.view==='yuk'&&!istGorsel){istGorsel=true;bekleyenGorselsiz(true);brifTazele()}return}
     if(t!=='yok')return;
     /* üretim sürerken Görselsiz seçildi: bu taslakta görsel aranmaz; arama sürüyorsa iptal (eklenmiş görsellere dokunulmaz) */
-    istGorsel=false;bekleyenGorselsiz();
+    istGorsel=false;bekleyenGorselsiz();brifTazele();
     var n=$('#bl-gorsel-not');
     /* hak harcama isteği yoldaysa bırakılır (iptal edilirse hak gider, görsel gelmez) */
-    if(n&&n.getAttribute('aria-busy')==='true'&&!g.harciyor){g.is++;if(g.ac)try{g.ac.abort()}catch(e){}g.ac=null;g.ist=false;S.mesgulAyar('gorsel',false);kaydet();gNot('');S.durum(T('Görsel araması durduruldu.','Image search stopped.'))}
+    /* byux12b: arama durunca taslak görselsiz kalır: taslağın görsel seçimi de Görselsiz (uyarı "yeniden üret" demez; seçim yine Görselli olursa der) */
+    if(n&&n.getAttribute('aria-busy')==='true'&&!g.harciyor){g.is++;if(g.ac)try{g.ac.abort()}catch(e){}g.ac=null;g.ist=false;if(!gSay())st.gi='yok';S.mesgulAyar('gorsel',false);kaydet();gNot('');S.durum(T('Görsel araması durduruldu.','Image search stopped.'))}
   }});
   var mk=$('#bl-makale');if(mk)mk.addEventListener('click',gorselTik);
   alanKur();
   /* byux16: anahtar sözcük sayacı. İnceleme 2: alan Uzunluk ve görsel seçiminin üstünde; düz Enter formu göndermez (seçimler görülmeden
      hak harcanmasın), odak Uzunluk seçimine geçer. ⌘/Ctrl+Enter kabuğun gönderimidir, aynen kalır */
   var ka=$('#anahtar');if(ka){ka.addEventListener('input',kwSayac);kwSayac();
+    /* byux12b: kabuk özeti yalnız konu yazılırken ve form change'de yeniler; anahtar sözcük yazılırken de "Ayarları değiştirdin" güncel kalır */
+    ka.addEventListener('input',brifTazele);
     ka.addEventListener('keydown',function(e){if(e.key!=='Enter'||e.metaKey||e.ctrlKey||e.isComposing||e.keyCode===229)return;e.preventDefault();
       var u=d.querySelector('input[name="length"]:checked')||d.querySelector('input[name="length"]');if(u)u.focus()})}
   kopyaKur('#bl-kopya-md',mdTam,function(){return T('Markdown kopyalandı.','Markdown copied.')});
@@ -857,6 +932,7 @@ function kur(){
   });
   var vb=$('#bl-video');if(vb){vidEtiket(vb);vb.addEventListener('click',function(){digerOdak();mp4Yap(vb)})}
   d.addEventListener('studyo:hak',kotaOrnek);kotaOrnek();
+  adimKur();
   setTimeout(bekleyenYokla,0);
 }
 /* byux6 (A2-2): plan bilgisi alınamadıysa (kabuk D.hakHata; kota uyarısı birincilin üstünde, tek eylemi "Tekrar dene") örnekler gizlenir:
@@ -871,7 +947,7 @@ function kotaOrnek(){
 }
 
 /* Yayınla / Paylaş kartı köprüsü (studyo-blog-yayin.js): yalnız okuma, ağ çağrısı yok; yenile kartın kendisi atar */
-function kopruYenile(){if(S.blogKopru&&S.blogKopru.yenile)try{S.blogKopru.yenile()}catch(e){}}
+function kopruYenile(){if(S.blogKopru&&S.blogKopru.yenile)try{S.blogKopru.yenile()}catch(e){}adimYaz()}
 S.blogKopru={
   hazir:function(){return !!st.md},
   baslik:function(){return st.baslik},
@@ -900,6 +976,8 @@ S.kaydet({
   /* byux12a (A3-2, YOL B7): yazı yazılırken form kilitli (kabuk formYuk); Görselli istendiyse görsel seçimi açık kalır: Görselsiz'e dönmek bu
      taslağın görsel aramasını durdurur (kur() degis). Görselsiz istendiyse dönülecek yol yok, seçim de kilitli */
   yukAcik:function(){return istGorsel?['#gorsel-secim']:[]},
+  /* byux12b: özet şeridinin çipleri (kabuk brifYaz0; [ad, görünen | [görünen, ekran okuyucu]]) */
+  brifCip:brifCip,
   /* byux12a inceleme #1: kilidin nedeni çekmecede görünür (kabuk #yuk-not); Görselli istendiyse açık kalan seçimin ne yaptığı da yazılır */
   yukNot:function(){return T('Yazın hazırlanıyor; konu ve ayarları bitince ya da Vazgeç’ten sonra değiştirebilirsin.','Your post is being written; you can change the topic and settings when it’s done or after you cancel.')
     +(istGorsel?' '+T('Görsel seçimi açık: Görselsiz’e geçersen bu yazıya görsel aranmaz.','The image choice stays open: switch to No images and we won’t search images for this post.'):'')},
@@ -920,6 +998,8 @@ S.kaydet({
   goster:function(r,q,o){
     st.id=r&&Array.isArray(r.draft_ids)&&r.draft_ids[0]!=null?r.draft_ids[0]:null;
     ciz(r,q);
+    /* byux12b: yeni üretimde anahtar sözcük ve görsel seçimi istekten bilinir; geri getirilen taslakta sonVer kayıttan yazar */
+    st.kwVar=!(o&&o.geri);st.gi=o&&o.geri?'':istGorsel?'stok':'yok';
     if(o&&o.geri)return;
     devamGorsel=false;g.ist=istGorsel;
     /* kota geç gelip kilit/yok çıktıysa (Görselli 'bekle'de seçilmişti) eski davranış: sessizce görselsiz */
