@@ -127,7 +127,9 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 /* boş durum (rrux8): kitin .ck-durum kalıbı kartın içinde (ortalı; ikon, başlık, 1 cümle, tek birincil + plan cümlesi) */
 .rr-bos{min-width:0}
 .rr-bos .ck-durum__ikon>.ikon{width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rr-bos .ck-durum__metin,.rr-bos__plan{overflow-wrap:anywhere}
+.rr-bos .ck-durum__metin,.rr-bos__plan{overflow-wrap:anywhere;text-wrap:pretty}
+/* plan dışı: Planını yükselt bağlantısı eylem satırında; ck-yukselt'in dış boşluğu ck-durum aralığına eklenmez (cümle→bağlantı = düğmeli kartla aynı) */
+.rr-bos .ck-yukselt{margin-block:0}
 
 /* Gönderi ekle diyaloğu */
 .rr-kayit-dlg .alan-alt{display:flex;justify-content:flex-end}
@@ -141,6 +143,7 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 }
 @media (max-width:560px){
   .rr-ust{padding:var(--s3)}
+  .rr-ust:has(>.rr-sinir:not([hidden])){row-gap:var(--s1)} /* sınır notu alt satırdayken şerit sıkı (bağlantı zaten 44 px hedef) */
   .rr-takip,.rr-takip-form,.rr-rakip{padding:var(--s3)}
   .rr-row3{grid-template-columns:minmax(0,1fr)}
   .rr-ust>.btn,.rr-ust>.rr-sinir{flex:1 1 100%}

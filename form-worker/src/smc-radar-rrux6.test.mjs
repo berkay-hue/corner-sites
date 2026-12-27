@@ -297,10 +297,10 @@ test('rrux6 kapsam dışı: içerik slice(0,50) değişmedi (kanal başına sayf
   assert.ok(kes(JS, '  function sosyalCiz(').includes("'data-rr':'kayit-ekle'"));
 });
 
-test('rrux6 ?v: rakip-radar.js f20 + rakip-radar.css f10 (rrux8; TR + EN); eski f19 / f18 / f17 ve css f9 yok', () => {
+test('rrux6 ?v: rakip-radar.js f21 + rakip-radar.css f11 (rrux8; TR + EN); eski f19 / f18 / f17 ve css f9 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f20" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f10">'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f21" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f11">'), d);
+    assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }
 });

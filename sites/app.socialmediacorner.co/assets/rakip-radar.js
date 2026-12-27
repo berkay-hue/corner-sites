@@ -288,7 +288,7 @@ window.smcRadarBasla=function(a){
     var m=sayi((durum.limits||{}).max,0);
     if(m>0){var e=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button',id:'rr-ekle-bos','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});e.insertBefore(ikon('arti'),e.firstChild);k.appendChild(ekle(el('div','ck-durum__eylem'),e));
       k.appendChild(el('p','ince rr-bos__plan',(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
-    else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));k.appendChild(y)}
+    else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));k.appendChild(ekle(el('div','ck-durum__eylem'),y))}
     return b}
 
   function otoR(t){return t.rakipler.filter(function(r){return r.otomatik})}
@@ -513,7 +513,7 @@ window.smcRadarBasla=function(a){
     else{var r=rakipBul(id),x=kayitBul(r,kid);if(!x)return;once=$$('[data-rr="kayit-sil"]',b.closest('.rr-rakip')||govde);j=once.indexOf(b);
       var ki=r.kayitlar.indexOf(x);r.kayitlar.splice(ki,1);p={tur:'kayit',x:x,i:ki,rid:r.id}}
     silinen[silAnahtar(p)]=true;bekleyen=p;ustGuncelle();ciz();
-    var yer=tur==='takip'?function(){var l=$$('.rr-takip h2',govde);return [l[j]||l[j-1],ekleB,'#h-radar'].filter(Boolean)}
+    var yer=tur==='takip'?function(){var l=$$('.rr-takip h2',govde);return [l[j]||l[j-1],ekleB,'#rr-ekle-bos','#h-radar'].filter(Boolean)}
       :function(){var kap=$('[data-rakip="'+esc(id)+'"]',govde)||govde,s2=$$('[data-rr="kayit-sil"]',kap);return [s2[j]||s2[j-1],$('#'+rBaslikId({id:id})),'#h-radar'].filter(Boolean)};
     odak(yer());silToast(p,yer);
   }
