@@ -77,12 +77,13 @@ test("a) inceleme #1: dar rayda ipucu açıkken ray --ck-z-bar (yapışkan başl
 
 /* ---------- b) 390'da yapışkan birincil ---------- */
 test("b) ≤768 bant alt sekme çubuğunun üstüne yapışır (alt çubuk + safe-area + çerez), --ck-alt-ortu nötr, düğme 44 px, kök kaydırma payı --gonder-h içerir", () => {
-  const YAP = '.bl-sayfa:not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder';
+  // byux12a: bant ve kök kaydırma payı yalnız tam kipte (kompaktta bant çekmecenin altına yapışık; body:not([data-kip=kompakt]) / >body[data-kip=kompakt])
+  const YAP = 'body:not([data-kip=kompakt]) .bl-sayfa:not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder';
   assert.equal(kural(dar, YAP), "position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)");
   assert.equal(kural(dar, ".bl-sayfa .st-gonder"), "padding-top:var(--s1b);padding-bottom:var(--s2)", "dolgu her durumda aynı (yapışık ya da değil)");
   assert.equal(kural(dar, ".bl-sayfa .st-gonder[data-ck-sabit]"), "--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))", "inceleme #3: A7 payı (s3 + alt-ortu + safe-area) = s2; safe-area bottom'da, iki kez sayılmaz");
   assert.equal(kural(dar, ".bl-sayfa .st-gonder .st-uret"), "min-height:44px");
-  assert.ok(dar.includes('html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]))){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}'));
+  assert.ok(dar.includes('html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]),>body[data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}'));
   assert.doesNotMatch(dar, /\.bl-sayfa \.st-gonder\{position:sticky/, "koşulsuz yapışkan bant kalmadı (inceleme #4/#5)");
   // LinkedIn L13 kalıbıyla aynı görünüm adları kabukta
   assert.match(K, /var GOR=\['bos','yuk','sonuc','hata','duvar'\];/);
@@ -187,7 +188,8 @@ test("f) byux5 kuralları .bl-sayfa altında (ya da html:has(main.bl-sayfa)); .b
   assert.ok(yeni.length >= 10, "yeni kurallar bulundu: " + yeni.length);
   for (const l of yeni) for (const sec of l.replace(/^\s*@[^{]+\{/, "").split("{")[0].split(/,(?![^(]*\))/)) {
     const x = sec.trim(); if (!x || x.startsWith("--")) continue;
-    assert.ok(/^(\.bl-sayfa|\.st-icerik\.bl-sayfa|\.bl-[a-z-]+[{ ]?|html:has\(main\.bl-sayfa\))/.test(x) && !/\.bo-/.test(x), x);
+    // byux12a: kompakt kip kuralları body[data-studyo=blog][data-kip=kompakt] .bl-sayfa altında
+    assert.ok(/^(\.bl-sayfa|\.st-icerik\.bl-sayfa|\.bl-[a-z-]+[{ ]?|html:has\(main\.bl-sayfa\)|body\[data-studyo=blog\]\[data-kip=kompakt\] \.bl-sayfa )/.test(x) && !/\.bo-/.test(x), x);
   }
 });
 
@@ -196,7 +198,7 @@ test("f) ?v: studyo-blog.css f30 (blog TR + EN, Otomatik blog TR + EN); eski sü
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p); n += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p); n += (h.match(/\/assets\/studyo-blog\.css\?v=f39"/g) || []).length; }
   assert.equal(n, 4);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f39">'), p);
 });

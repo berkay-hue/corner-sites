@@ -77,7 +77,7 @@ function brifOrtam({ vg = true, en = false, form, ozet, view = "sonuc", kartVar 
   const D = { view, kartVar, son: q ? { q } : null, sonGovde, hakHata: "", mesgul: false };
   const Studyo = ozet === undefined ? {} : { kurguOzet: () => (typeof ozet === "function" ? ozet() : ozet) };
   const ctx = {
-    D, VG: vg, form, d, Array, String, JSON, window: { Studyo }, brifEl: null, /* gkux16: brifAd (özet adı) */
+    D, VG: vg, VB: false, cfg: null, /* byux12a: cfg.brifCip kancası yok, Blog değil */ form, d, Array, String, JSON, window: { Studyo }, brifEl: null, /* gkux16: brifAd (özet adı) */
     T: (tr, e) => (en ? e : tr),
     $: (s, k) => {
       if (k === form) return form.querySelector(s);
@@ -403,7 +403,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f60", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f62", p); say.kabuk++; }
       for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f56", p); say.kurgu++; }
     }
   };

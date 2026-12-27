@@ -188,7 +188,7 @@ function brifOrtam({ vg, en = false }) {
   const E = { ".st-izgara": iz };
   const d = { body: govde, createTextNode: (t) => { const n = oge("#text"); n._t = String(t); return n; }, addEventListener() {} };
   const ctx = {
-    VK: true, VG: vg, form, konu, d, root: { style: { setProperty() {} } }, brifEl: null, cek: { acik: false }, T: (tr, e) => (en ? e : tr), window: { addEventListener() {} },
+    VK: true, VG: vg, VB: false, /* byux12a: Blog değil */ form, konu, d, root: { style: { setProperty() {} } }, brifEl: null, cek: { acik: false }, T: (tr, e) => (en ? e : tr), window: { addEventListener() {} },
     $: (s) => E[s] || (s === "#cek-baslik" ? (function ara(x) { for (const c of x.children) { if (c.id === "cek-baslik") return c; const r = ara(c); if (r) return r; } return null; })(form) : null),
     el: (t, c, i) => { const e = oge(t); if (c) e.className = c; if (i != null) e.textContent = i; return e; },
     brifYaz() {}, cekKapat() {}, formAc() {}, uret() {}, geriYut() {}, D: {},
@@ -315,7 +315,7 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
    ?v
    ===================================================================================================================== */
 test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
+  const V = { "studyo-kabuk.js": ["f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

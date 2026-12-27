@@ -185,10 +185,12 @@ function goster(v,odak){
   D.view=v;GOR.forEach(function(g){var e=$('#d-'+g);if(e)e.hidden=g!==v});
   var p=$('.st-onizle');if(p)p.setAttribute('data-gorunum',v);
   if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}
-  uretEtiket();uretEsitle();hakYaz();kipYaz();formDuvar();
+  uretEtiket();uretEsitle();hakYaz();kipYaz();formYuk();formDuvar();
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
-  if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,konu].filter(Boolean));
+  /* byux12a inceleme #3: Blog kompakt kipte konu kapalı çekmecede (inert); kayıp odak h1'e düşmesin, özetteki "Konu ve ayarlar"a gider
+     (ilk üretim ve Vazgeç ile aynı yer). Video ve Görsel aynen */
+  if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VB&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));
 }
 /* byux10 (A2-1, kit STANDART kilitli özellik: form doldurulamaz): duvar görünürken (hak, deneme, giriş, kapasite, çok yakında) form inert;
    tek çıkış duvarın kendi eylemi (birincil). LinkedIn, IG ve Reels'te sayfa başlığı (h1, .st-sayfa-bas) formun içinde: orada formun
@@ -209,6 +211,25 @@ function formDuvar(){if(!form)return;var on=D.view==='duvar';
     if(D.formKilit.length&&!form.classList.contains('ck-kilitli')){form.classList.add('ck-kilitli');D.formKap=form}}
   else if(!on&&D.formKilit){D.formKilit.forEach(function(c){if(!(c===form&&VK&&kip==='kompakt'&&!cek.acik))c.removeAttribute('inert')});D.formKilit=null;
     if(D.formKap){D.formKap.classList.remove('ck-kilitli');D.formKap=null}}}
+/* byux12a (A3-2, YOL B7): üretim sürerken (yuk) değişiklik çıkan taslağı etkilemez; sayfa cfg.yukAcik verdiyse (seçici listesi ya da onu
+   döndüren işlev) formun o seçicilere uymayan çocukları inert olur ve kit kilitli kalıbıyla (.ck-kilitli > [inert]) soluk görünür.
+   Hep açık kalanlar: çekmece başlığı (Kapat), gönder bandı (Turnstile etkileşimli doğrulaması burada; meşgul düğme zaten pasif) ve KVKK satırı.
+   Blog: Görselli istendiyse görsel seçimi açık kalır (Görselsiz'e dönüş yolu: görsel aramasını bu taslak için durdurur).
+   cfg.yukAcik vermeyen sayfalar (LinkedIn, Görsel, Video, IG, Reels…) aynen. Yalnız bu işin inert'leri ve sınıfı geri alınır; duvar ile yuk
+   aynı anda olmaz (goster önce bunu, sonra formDuvar'ı çağırır).
+   byux12a inceleme #1 (kit STANDART kilitli: neden görünür): sayfa cfg.yukNot verdiyse kilit sürerken çekmece başlığının hemen altında açık
+   kalan tek satır (#yuk-not, .not) neden kilitli olduğunu ve ne zaman açılacağını söyler; ekran okuyucu inert alanları göremediği için de. */
+var YUK_ACIK=['.st-cek-bas','.st-gonder','.st-kvkk','#yuk-not'],yukNotEl=null;
+function yukNotYaz(on){var m='';if(on&&typeof cfg.yukNot==='function')try{m=String(cfg.yukNot()||'')}catch(e){m=''}
+  if(!m){if(yukNotEl){yukNotEl.textContent='';yukNotEl.hidden=true}return}
+  if(!yukNotEl){yukNotEl=el('p','not');yukNotEl.id='yuk-not';var b=$('.st-cek-bas',form);form.insertBefore(yukNotEl,b&&b.parentNode===form?b.nextSibling:form.firstChild)}
+  yukNotEl.textContent=m;yukNotEl.hidden=false}
+function formYuk(){if(!form||!cfg||!cfg.yukAcik)return;var on=D.view==='yuk';
+  if(on&&!D.yukKilit){D.yukKilit=[];yukNotYaz(true);var ac=cfg.yukAcik;try{if(typeof ac==='function')ac=ac()}catch(e){ac=[]}ac=YUK_ACIK.concat(Array.isArray(ac)?ac:[]);
+    [].slice.call(form.children).forEach(function(c){if(c.hasAttribute('inert')||ac.some(function(s){return c.matches(s)}))return;c.setAttribute('inert','');D.yukKilit.push(c)});
+    if(D.yukKilit.length&&!form.classList.contains('ck-kilitli')){form.classList.add('ck-kilitli');D.yukKap=form}}
+  else if(!on&&D.yukKilit){D.yukKilit.forEach(function(c){c.removeAttribute('inert')});D.yukKilit=null;yukNotYaz(false);
+    if(D.yukKap){D.yukKap.classList.remove('ck-kilitli');D.yukKap=null}}}
 /* byux10 inceleme #1: inert öğe tıklamanın hedefi olamaz; tık altındaki kaba (form ya da atası) düşer. Hedef formu kapsıyorsa (form,
    .st-izgara, main…) ve nokta formun içindeyse tık kilitli alana yapılmıştır. Formun üstündeki başka bir öğeye (çerez bandı, alt çubuk,
    LinkedIn/IG/Reels'te açık kalan h1 bloğu) yapılan tıkın hedefi o öğedir, sayılmaz. Klavye tıkı (detail 0) sayılmaz. */
@@ -269,18 +290,21 @@ function sekmeOrtala(){
   });
 }
 
-/* ---- Video ve görsel paneli (body[data-studyo=video|gorsel]): iki durum.
+/* ---- Video, görsel ve blog paneli (body[data-studyo=video|gorsel|blog]; byux12a B7: Blog yazısı da katıldı, LinkedIn katılmaz): iki durum.
    tam: sonuçtan önce tek sütun (form + boş durum). kompakt: sonuç (ya da üretim) varken üstte yapışkan özet çubuğu (brif),
    form yerinde kalır ama çekmeceye döner (masaüstü sağ panel, telefonda alt sayfa). Form DOM'da taşınmaz (Turnstile iframe'i yenilenmesin);
    kapalı çekmece inert + visibility:hidden (display:none değil: Turnstile canlı kalır). Esc, perde, Kapat ve Geri kapatır; odak tetikleyene döner. */
-var SM=d.body&&d.body.getAttribute('data-studyo'),VK=SM==='video'||SM==='gorsel',VG=SM==='gorsel',kip='',kipGor='',brifEl=null,
+var SM=d.body&&d.body.getAttribute('data-studyo'),VB=SM==='blog',VK=SM==='video'||SM==='gorsel'||VB,VG=SM==='gorsel',kip='',kipGor='',brifEl=null,
     cek={acik:false,inert:[],tetik:null,gecmis:false,ts:false,perde:null};
 function kipYaz(){
   if(!VK||!form)return;
   var v=D.view,k=v==='sonuc'||v==='yuk'||(v!=='bos'&&v!=='duvar'&&D.kartVar)?'kompakt':'tam',once=kip,vOnce=kipGor;kipGor=v;
-  if(k!==once){kip=k;d.body.setAttribute('data-kip',k);
+  /* byux12a (Blog): ilk üretimde odak formdaydı (yazı düğmesi); form kapalı çekmecede inert olunca odak gövdeye düşmesin: özetteki "Konu ve ayarlar"a
+     geçer (Vazgeç'in dönüş yeriyle aynı; yükleniyor durumu #yuk-metin'den duyurulur). Video ve Görsel'de davranış aynen (ORTAK karar ayrı iş) */
+  if(k!==once){var odakFormda=VB&&once==='tam'&&k==='kompakt'&&form.contains(d.activeElement);kip=k;d.body.setAttribute('data-kip',k);
     if(k==='kompakt'){if(!cek.acik)form.setAttribute('inert','')}else{if(cek.acik)cekKapat(true);form.removeAttribute('inert')}
-    if(once==='tam'&&k==='kompakt')try{window.scrollTo(0,0)}catch(e){}}
+    if(once==='tam'&&k==='kompakt')try{window.scrollTo(0,0)}catch(e){}
+    if(odakFormda){var bd=$('#brif-duzenle');if(bd)try{bd.focus({preventScroll:true})}catch(e){}}}
   if(v==='yuk'&&vOnce!=='yuk'&&cek.acik)cekKapat(true);
   brifYaz();
 }
@@ -292,7 +316,7 @@ function brifEtiket(ad,v){
   var a=$('.st-gorsel-ad',l);return ((a&&a.textContent)||l.getAttribute('data-kisa')||(l.firstChild&&l.firstChild.textContent)||l.textContent||'').trim()}
 function brifKur(){
   if(!VK||!form||brifEl)return;var iz=$('.st-izgara');if(!iz||!iz.parentNode)return;
-  brifEl=el('section','st-brif');brifEl.setAttribute('aria-label',VG?T('Karusel özeti','Carousel brief'):T('Video özeti','Video brief'));
+  brifEl=el('section','st-brif');brifEl.setAttribute('aria-label',VG?T('Karusel özeti','Carousel brief'):VB?T('Yazı özeti','Post brief'):T('Video özeti','Video brief'));
   var ic=el('div','st-brif-ic'),bil=el('div','st-brif-bilgi');
   var kn=el('p','st-brif-konu');kn.id='brif-konu';
   var cl=el('ul','st-brif-cip');cl.id='brif-cip';cl.setAttribute('aria-label',T('Ayarlar','Settings'));
@@ -351,6 +375,7 @@ function brifYaz(){if(brifEl)koruK(brifEl,brifYaz0)}
 function tekBicim(q){return String(q&&q.length!=null?q.length:secili('length'))==='1'}
 /* kvux2 Y1: çekmece başlığı biçimden bağımsız "Konu ve ayarlar" (tetikle aynı ad); yalnız özetin bölge adı sonucun biçimini söyler */
 function brifAd(tk){if(!brifEl)return;var a=tk?T('Görsel özeti','Image brief'):T('Karusel özeti','Carousel brief');if(brifEl.getAttribute('aria-label')!==a)brifEl.setAttribute('aria-label',a)}
+function brifCipAl(q,yuk){try{var l=cfg.brifCip(q,yuk);return Array.isArray(l)?l:[]}catch(e){return []}}
 function brifYaz0(){
   var yuk=D.view==='yuk',q=yuk?D.sonGovde:(D.son&&D.son.q),kt=(q&&typeof q.topic==='string'&&q.topic)||konuDeger();
   var kn=$('#brif-konu');kn.textContent=kt?(Array.from(kt).length>140?Array.from(kt).slice(0,139).join('')+'…':kt):T('Konu yok','No topic');kn.title=kt||'';
@@ -359,7 +384,9 @@ function brifYaz0(){
   var oz=yuk||!D.kartVar?null:kurguOzet(),tk=VG&&tekBicim(q);
   /* gkux16 (K1): tek görselde ilk çip biçimi söyler ("Biçim: Tek görsel"), slayt sayısı değil; özetin adı sonucu, çekmece başlığı formdaki seçimi izler */
   if(VG)brifAd(tk);
-  (VG?[tk?[T('Biçim','Format'),T('Tek görsel','Single image')]:[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz,tk):brifEtiket('scene_images')]]
+  /* byux12a: çipleri sayfa verebilir (cfg.brifCip(q, yuk) → [[ad, değer | [görünen, ekran okuyucu]], …]); Blog verene kadar (byux12b) yalnız
+     konu görünür: Video çipleri (Süre, Oran) blogda yanlış ad olurdu. Video ve Görsel aynen. */
+  (cfg&&typeof cfg.brifCip==='function'?brifCipAl(q,yuk):VB?[]:VG?[tk?[T('Biçim','Format'),T('Tek görsel','Single image')]:[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz,tk):brifEtiket('scene_images')]]
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]).forEach(function(c){
     if(!c[1])return;var li=el('li','st-brif-c');
     if(Array.isArray(c[1])){li.appendChild(el('span','sr',c[0]+': '+c[1][1]));var gz=el('span','',c[1][0]);gz.setAttribute('aria-hidden','true');li.appendChild(gz)}
@@ -407,6 +434,9 @@ function cekKapat(sessiz){
 /* alanı göster ve odakla: kompakt kipte çekmeceyi açar (doğrulama/hata yolları buradan geçer) */
 function formAc(odak,tetik){
   odak=odak||konu;if(VK&&kip==='kompakt'&&!cek.acik)cekAc(tetik);
+  /* byux12a inceleme #1: kilit sürerken "Konu ve ayarlar" çekmeceyi baştan açar; neden satırı (#yuk-not) başlığın altında görünür
+     (çekmece önceki kaydırmasında kalırsa satır yapışkan başlığın arkasında kalıyordu). Yalnız neden satırı olan sayfa (Blog) */
+  if(yukNotEl&&!yukNotEl.hidden&&odak&&odak.id==='cek-baslik')form.scrollTop=0;
   var a=odak&&odak.closest&&odak.closest('details');if(a)a.open=true;
   if(odak)try{odak.focus(VK&&kip==='kompakt'?{preventScroll:true}:undefined)}catch(e){odak.focus()}
 }
@@ -563,7 +593,7 @@ function yukle(q){
 }
 /* L14 B1-2: ≤1023'te yükleme kartı formun altında kalıyordu (390'da Vazgeç ilk ekranın dışında). Kart en yakın kenara kaydırılır
    (block:'nearest'; yapışkan çubukların payı scroll-padding'de); odak meşgul düğmede kalır, azaltılmış harekette anında.
-   byux10 (G2-2, O10): Video ve Görsel'de (VK) kompakt kipe geçiş sayfayı zaten başa alır, kart özetin altında görünür: ikinci kaydırma yok. */
+   byux10 (G2-2, O10): Video ve Görsel'de (VK; byux12a'dan beri Blog da) kompakt kipe geçiş sayfayı zaten başa alır, kart özetin altında görünür: ikinci kaydırma yok. */
 function yukGoster(){var y=$('#d-yuk');if(VK||!y||y.hidden||window.innerWidth>1023||!y.scrollIntoView)return;
   try{y.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})}catch(e){}}
 function vazgec(){D.vazgec=true;D.istek++;if(D.ac)try{D.ac.abort()}catch(e){}durdur();uretMesgul(false);uretBitti();goster(D.kartVar?'sonuc':'bos',false);durum(T('Vazgeçildi.','Cancelled.'));quotaSor();var bd=VK&&kip==='kompakt'&&$('#brif-duzenle');if(bd)bd.focus();else konu.focus()}
