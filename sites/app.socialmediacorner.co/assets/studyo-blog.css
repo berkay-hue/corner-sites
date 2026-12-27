@@ -45,7 +45,8 @@
 .bl-sayfa .st-gonder .st-uret{width:100%}
 /* byux5 (G1-3): KVKK form akışında, bandın hemen üstünde (metin aynen; DOM'da düğmeden önce). Bantta yalnız düğme ve hak satırı kalır.
    Bağlantı hedefi ≥ --hedef (ince 24, kaba 44), satır akışı --hedef-pay ile korunur (byux2 .bl-yy-bag kalıbı) */
-.bl-sayfa form.st-yaz>.st-kvkk{margin:0;padding:var(--s2) 0;border-top:1px solid var(--line);font:var(--t-12);color:var(--ink3)}
+/* byux5 inceleme #6: alt pay bağlantının dokunma payını (kaba imleçte 14 px) içine alır; hedef bandın altına girmez (ince imleçte --s2 aynen) */
+.bl-sayfa form.st-yaz>.st-kvkk{margin:0;padding:var(--s2) 0 max(var(--s2),calc(0px - var(--hedef-pay,0px)));border-top:1px solid var(--line);font:var(--t-12);color:var(--ink3)}
 .bl-sayfa form.st-yaz>.st-kvkk a{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 /* byux5 (G1-2): uzunluk ve görsel segmentleri izin içinde kalır (min-width:0), eşit yükseklikte (stretch); aralıklar sabit genişlikli rakamla */
 .bl-sayfa form.st-yaz .st-bolum{align-items:stretch}
@@ -81,7 +82,11 @@
     .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
     .bl-sayfa .st-izgara{grid-template-columns:var(--yaz-en) minmax(0,1fr);min-height:calc(100vh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));min-height:calc(100dvh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px))}
     .bl-sayfa form.st-yaz{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h));align-self:start;height:calc(100vh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
-    .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) var(--s3)}
+    .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:0 calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) var(--s3)}
+    /* byux5 inceleme #2: KVKK bandın hemen üstüne yapışır (bottom = bant yüksekliği, kabuk --gonder-h); kısa pencerede (1280×720), çerez bandı
+       açıkken ya da konu/Görsel notu uzayınca da düğmeyle birlikte görünür. Boşluk KVKK'nın üstünde (margin-top:auto): uzun pencerede de bandın
+       hemen üstünde durur. Metin ve DOM sırası aynı */
+    .bl-sayfa form.st-yaz>.st-kvkk{position:sticky;bottom:var(--gonder-h,0px);z-index:var(--ck-z-ust);margin-top:auto;background:var(--surface)}
     /* byux5 (Y3): 1280×800 boş formda KVKK dahil her şey bandın üstünde: bölüm payı --s2b, açılır satırlar ince imleçte 36 px (≥ 32) */
     .bl-sayfa form.st-yaz>.st-alan,.bl-sayfa form.st-yaz>fieldset,.bl-sayfa form.st-yaz>.ses-satir{padding-block:var(--s2b)}
     @media (pointer:fine){.bl-sayfa form.st-yaz>.st-acilir>summary{min-height:36px}}
@@ -91,6 +96,10 @@
 
 /* byux5: ≥769'da yapışkan başlık satırı odaklanan ya da kaydırılan öğeyi örtmez (tek sütunlu 769–975'te yalnız fazladan pay) */
 @media (min-width:769px){html:has(main.bl-sayfa){scroll-padding-top:calc(var(--st-ust,48px) + var(--bl-bas-h,0px) + var(--s4))}}
+/* byux5 inceleme #1: dar rayda (studyo.css ray kuralları, aynı koşullar) ipucu gösterilirken ray yapışkan başlık satırının (z --ck-z-yapiskan,
+   DOM'da sonra) üstüne çıkar; ipucu başlığın altında kalmaz. Yalnız ipucu açıkken: çerez bandı ve üst çubuk menüleriyle katman sırası değişmez */
+@media (min-width:1280px){html:has(main.bl-sayfa)[data-menu="dar"] .st-rail:has(.st-link[data-ipucu]:is(:hover,:focus-visible)){z-index:var(--ck-z-bar)}}
+@media (min-width:861px) and (max-width:1279px){html:has(main.bl-sayfa):not(.pn-cekmece) .st-rail:has(.st-link[data-ipucu]:is(:hover,:focus-visible)){z-index:var(--ck-z-bar)}}
 
 /* --- boş durum: kâğıt --- */
 .bl-sayfa .st-yuzey.bl-bos{display:block;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left}
@@ -230,13 +239,17 @@
   .bl-sayfa .bl-ornek-cip .st-ornek{flex:none;width:auto;min-height:44px;gap:var(--s1b);padding:0 var(--s3);border-color:var(--edge);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink);font:var(--t-13-o);white-space:nowrap}
   .bl-sayfa .bl-ornek-cip .st-ornek>span{flex:none}
   .bl-sayfa .bl-bos .st-ornekler{display:none}
-  /* byux5 (A1-2): gönder bandı alt sekme çubuğunun üstüne yapışır; bantta yalnız düğme ve hak satırı (≤ 80 px). Odaklanan alan bandın altında kalmaz (kök kaydırma payı + --gonder-h) */
-  .bl-sayfa .st-gonder{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);padding-top:var(--s1b);padding-bottom:var(--s2)}
-  /* studyo.css A7 yapışınca alt payı --s3 + --ck-alt-ortu + safe-area yapar; bant zaten alt çubuğun üstünde: alt çubuk payı yerine
-     --s2 - --s3 (alt pay --s2 + safe-area, yapışık ve akıştaki bant aynı boyda) */
-  .bl-sayfa .st-gonder[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3))}
+  /* byux5 (A1-2): gönder bandı alt sekme çubuğunun üstüne yapışır; bantta yalnız düğme ve hak satırı (≤ 80 px). Odaklanan alan bandın altında kalmaz (kök kaydırma payı + --gonder-h).
+     İnceleme #4 (studyo-linkedin.css L13 kalıbı): duvar ya da hata görünümünde ve plan bilgisi alınamadığında (#st-kota-uyari görünür) bant yapışmaz;
+     kilitli düğme nedeni ekran dışında kalarak altta durmaz, bant 80 px'i aşmaz. İnceleme #5: konudan başka çok satırlı bir alan (Örnek metin)
+     odaktayken bant yapışmaz; alan bandın altında kalmaz (konu ilk ekranın üstünde, orada bant yapışık kalır) */
+  .bl-sayfa:not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
+  .bl-sayfa .st-gonder{padding-top:var(--s1b);padding-bottom:var(--s2)}
+  /* studyo.css A7 yapışınca alt payı --s3 + --ck-alt-ortu + safe-area yapar; bant zaten alt çubuğun ve safe-area'nın üstünde (bottom): alt çubuk
+     payı ve safe-area eklenmez, --s2 - --s3 - safe-area (inceleme #3, studyo-linkedin.css kalıbı) → alt pay --s2; yapışık ve akıştaki bant aynı boyda */
+  .bl-sayfa .st-gonder[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))}
   .bl-sayfa .st-gonder .st-uret{min-height:44px}
-  html:has(main.bl-sayfa){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}
+  html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]))){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}
   .bl-sayfa .bl-okur{padding:var(--s5) var(--s4)}
   .bl-sayfa .bl-makale .bl-baslik{font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}
   /* araçlar yazının üstünde, sabit değil: alt sekme çubuğuyla üst üste binmez */

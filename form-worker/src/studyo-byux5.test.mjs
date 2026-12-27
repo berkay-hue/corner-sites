@@ -10,7 +10,7 @@
 //    geniş ekranda çipler gizli. Bağlama studyo-kabuk.js [data-konu] (değişmedi).
 // e) Uzunluk segmentleri (G1-2 + A1-4): legend "Uzunluk (kelime)" / "Length (words)", alt etiket yalnız aralık + tabular-nums,
 //    "Görselli" alt metni "kapak + bölümler · Pexels", segmentler min-width:0 + stretch. EN "Match a sample’s style" (Y5 / G1-4).
-// f) Kapsam: yeni kurallar .bl-sayfa / .bl-* altında (.bo-* yok), !important yok; ?v studyo-blog.css f28 (4 sayfa), eski yok.
+// f) Kapsam: yeni kurallar .bl-sayfa / .bl-* altında (.bo-* yok), !important yok; ?v studyo-blog.css f29 (4 sayfa), eski yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -60,17 +60,33 @@ test("a) 1280×800 sığdırma: konu 80 px (field-sizing ile en çok 8 satır), 
   assert.equal(kural(iki, ".bl-sayfa form.st-yaz>.st-alan,.bl-sayfa form.st-yaz>fieldset,.bl-sayfa form.st-yaz>.ses-satir"), "padding-block:var(--s2b)");
   assert.ok(iki.includes("@media (pointer:fine){.bl-sayfa form.st-yaz>.st-acilir>summary{min-height:36px}}"));
   assert.ok(SBy.includes("@media (pointer:coarse){.bl-sayfa form.st-yaz>.st-acilir>summary{min-height:var(--hedef,var(--dokunma))}}"), "dokunmada 44 aynen");
-  assert.equal(kural(iki, ".bl-sayfa .st-gonder"), "position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) var(--s3)");
+  assert.equal(kural(iki, ".bl-sayfa .st-gonder"), "position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:0 calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) var(--s3)");
+});
+
+test("a) inceleme #2: iki sütunda KVKK bandın hemen üstüne yapışır (bottom --gonder-h, boşluk KVKK'nın üstünde), opak zemin", () => {
+  assert.equal(kural(iki, ".bl-sayfa form.st-yaz>.st-kvkk"), "position:sticky;bottom:var(--gonder-h,0px);z-index:var(--ck-z-ust);margin-top:auto;background:var(--surface)");
+  assert.match(K, /k\.setProperty\('--gonder-h',\(g\.offsetHeight\|\|0\)\+'px'\)/, "--gonder-h kabukta kökte ölçülüyor (değişmedi)");
+});
+
+test("a) inceleme #1: dar rayda ipucu açıkken ray --ck-z-bar (yapışkan başlığın üstünde); studyo.css ray koşullarıyla aynı genişlikler, çekmecede yok", () => {
+  assert.ok(SBy.includes('@media (min-width:1280px){html:has(main.bl-sayfa)[data-menu="dar"] .st-rail:has(.st-link[data-ipucu]:is(:hover,:focus-visible)){z-index:var(--ck-z-bar)}}'));
+  assert.ok(SBy.includes("@media (min-width:861px) and (max-width:1279px){html:has(main.bl-sayfa):not(.pn-cekmece) .st-rail:has(.st-link[data-ipucu]:is(:hover,:focus-visible)){z-index:var(--ck-z-bar)}}"));
+  const ST = oku("assets/studyo.css");
+  assert.ok(ST.includes('html[data-menu="dar"] .st-rail{z-index:var(--ck-z-yapiskan);overflow:visible}') && ST.includes("html:not(.pn-cekmece) .st-rail{z-index:var(--ck-z-yapiskan);overflow:visible}"), "ray kuralı studyo.css'te değişmedi");
 });
 
 /* ---------- b) 390'da yapışkan birincil ---------- */
 test("b) ≤768 bant alt sekme çubuğunun üstüne yapışır (alt çubuk + safe-area + çerez), --ck-alt-ortu nötr, düğme 44 px, kök kaydırma payı --gonder-h içerir", () => {
-  const g = kural(dar, ".bl-sayfa .st-gonder");
-  assert.ok(g.includes("position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))"));
-  assert.ok(g.includes("z-index:var(--ck-z-ust)") && g.includes("padding-top:var(--s1b)") && g.includes("padding-bottom:var(--s2)"));
-  assert.equal(kural(dar, ".bl-sayfa .st-gonder[data-ck-sabit]"), "--ck-alt-ortu:calc(var(--s2) - var(--s3))", "studyo.css A7 payı (s3 + alt-ortu) = s2; alt çubuk payı eklenmez");
+  const YAP = '.bl-sayfa:not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder';
+  assert.equal(kural(dar, YAP), "position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)");
+  assert.equal(kural(dar, ".bl-sayfa .st-gonder"), "padding-top:var(--s1b);padding-bottom:var(--s2)", "dolgu her durumda aynı (yapışık ya da değil)");
+  assert.equal(kural(dar, ".bl-sayfa .st-gonder[data-ck-sabit]"), "--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))", "inceleme #3: A7 payı (s3 + alt-ortu + safe-area) = s2; safe-area bottom'da, iki kez sayılmaz");
   assert.equal(kural(dar, ".bl-sayfa .st-gonder .st-uret"), "min-height:44px");
-  assert.ok(dar.includes("html:has(main.bl-sayfa){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}"));
+  assert.ok(dar.includes('html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]))){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}'));
+  assert.doesNotMatch(dar, /\.bl-sayfa \.st-gonder\{position:sticky/, "koşulsuz yapışkan bant kalmadı (inceleme #4/#5)");
+  // LinkedIn L13 kalıbıyla aynı görünüm adları kabukta
+  assert.match(K, /var GOR=\['bos','yuk','sonuc','hata','duvar'\];/);
+  assert.match(K, /p\.setAttribute\('data-gorunum',v\)/);
   // studyo.css A7 kuralı değişmedi (--ck-alt-ortu ile hesaplanıyor)
   assert.match(oku("assets/studyo.css"), /\.st-gonder\[data-ck-sabit\]\{--ck-alt-ortu:var\(--alt-bar\);padding-bottom:calc\(var\(--s3\) \+ var\(--ck-alt-ortu,0px\) \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
   // bant boyu: üst --s2, hak satırı 12/16 ve düğmeye --s1 (gap s2 - s1)
@@ -96,7 +112,7 @@ test("c) KVKK metni bayt bayt aynı, form akışında bandın hemen üstünde ve
     assert.ok(f.includes("        " + k + "\n        <div class=\"st-gonder\">"), "bandın hemen üstünde, formun doğrudan çocuğu");
     assert.ok(f.indexOf(k) < f.indexOf('id="uret"'));
   }
-  assert.equal(kural(SBy, ".bl-sayfa form.st-yaz>.st-kvkk"), "margin:0;padding:var(--s2) 0;border-top:1px solid var(--line);font:var(--t-12);color:var(--ink3)");
+  assert.equal(kural(SBy, ".bl-sayfa form.st-yaz>.st-kvkk"), "margin:0;padding:var(--s2) 0 max(var(--s2),calc(0px - var(--hedef-pay,0px)));border-top:1px solid var(--line);font:var(--t-12);color:var(--ink3)", "inceleme #6: alt pay dokunma payını içine alır");
   assert.equal(kural(SBy, ".bl-sayfa form.st-yaz>.st-kvkk a"), "display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))");
   assert.ok(!SBy.includes(".st-gonder .st-kvkk"), "eski bant içi kural kalktı");
   // .bl-yy-bag hedefi byux2'de (aynı kalıp) duruyor
@@ -172,12 +188,12 @@ test("f) byux5 kuralları .bl-sayfa altında (ya da html:has(main.bl-sayfa)); .b
   }
 });
 
-test("f) ?v: studyo-blog.css f28 (blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("f) ?v: studyo-blog.css f29 (blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-7])"/, p); n += (h.match(/\/assets\/studyo-blog\.css\?v=f28"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-8])"/, p); n += (h.match(/\/assets\/studyo-blog\.css\?v=f29"/g) || []).length; }
   assert.equal(n, 4);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f28">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f29">'), p);
 });
