@@ -54,7 +54,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f32, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f82'), edi = h.indexOf('/assets/editor.js?v=f44');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f83'), edi = h.indexOf('/assets/editor.js?v=f44');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f32 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
     // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)
@@ -268,10 +268,11 @@ test('aiIstekKur: süre dolunca {error:"zaman",_s:0}; dış iptal → reject; ö
   assert.deepEqual(await E.aiIstekKur(s5.o)('/app/editor/7/ai', 'POST', {}, {}), { error: 'network', _s: 0 });
 });
 
-test('a.istek değişmedi: smc-hesap.js istek() 12 sn ve 3 parametre; editor.js AI isteğini panele aiIstek ile verir', () => {
+test('a.istek değişmedi: smc-hesap.js istek() varsayılan 12 sn, üç parametreli çağrı aynı (rrux1: isteğe bağlı 4. sec); editor.js AI isteğini panele aiIstek ile verir', () => {
   assert.ok(HESAP_SRC.startsWith('/* smc-hesap.js') || HESAP_SRC.includes('smc-hesap'), 'smc-hesap.js okunur');
-  assert.ok(HESAP_SRC.includes('function istek(yolu,yontem,govde){'));
-  assert.ok(HESAP_SRC.includes('z=zaman(function(){ac.abort()},12000)'));
+  assert.ok(HESAP_SRC.includes('function istek(yolu,yontem,govde,sec){'));
+  assert.ok(HESAP_SRC.includes("var ms=sec&&typeof sec.sure==='number'&&isFinite(sec.sure)&&sec.sure>0?sec.sure:12000;"), 'sec yoksa 12 sn');
+  assert.ok(HESAP_SRC.includes('z=zaman(function(){ac.abort()},ms)'));
   assert.ok(ED_SRC.includes('var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,'));
   assert.ok(islev(ED_SRC, 'aiKur').includes('istek:oturumSar(aiIstek,a.genelHata),'), 'panel isteği oturumSar ile sarılı (401 → genelHata)');
   // editor.js'in kendi istekleri a.istek ile kalır (AI dışında aiIstek kullanılmaz)

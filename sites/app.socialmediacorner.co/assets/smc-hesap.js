@@ -244,11 +244,14 @@ function hedefYol(){return donusR()||yol('genel')}
 function oturumBitti(){tokenSil();yerelTemizle();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
 
 /* ---- istek ---- */
-function istek(yolu,yontem,govde){
+/* rrux1: 4. argüman (isteğe bağlı) sec = {sure: ms (varsayılan 12000), keepalive: true → sayfa kapanırken de gider}. Üç argümanlı çağrılar aynı. */
+function istek(yolu,yontem,govde,sec){
   var h={'Accept':'application/json'},tok=tokenAl(),o={method:yontem||'GET',headers:h,credentials:'omit',cache:'no-store',mode:'cors'},z=null;
+  var ms=sec&&typeof sec.sure==='number'&&isFinite(sec.sure)&&sec.sure>0?sec.sure:12000;
   if(tok)h.Authorization='Bearer '+tok;
   if(govde!==undefined){h['Content-Type']='application/json';o.body=JSON.stringify(govde)}
-  if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=zaman(function(){ac.abort()},12000)}
+  if(sec&&sec.keepalive===true)o.keepalive=true;
+  if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=zaman(function(){ac.abort()},ms)}
   return fetch(API+yolu,o).then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(e){j={}}
     if(!j||typeof j!=='object'||Array.isArray(j))j={veri:j};j._s=r.status;return j})})
   .catch(function(){return {error:'network',_s:0}})
