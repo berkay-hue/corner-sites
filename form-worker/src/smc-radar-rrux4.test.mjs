@@ -379,14 +379,14 @@ test('rrux4: tarama sürerken takip silindiyse sonda bildirim yok (Geri al bildi
   assert.equal(k.durum.takipler[0].rakipler[0].durum.son_tarama, N, 'ilk rakibin taraması yeni nesnede');
 });
 
-test('rrux4 kapsam: yeni dize TR + EN; bildirim yeri (#not) aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f14', () => {
+test('rrux4 kapsam: yeni dize TR + EN; bildirim yeri (#not) aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f15', () => {
   assert.ok(JS.includes("agTara:L('Tarama sunucuda sürmüş olabilir; liste yenilendi.','The scan may have continued on the server; the list was refreshed.'),"));
   const yeni = ['taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'yarimMetin', 'sonucMetin', 'listeUygula', 'sessizYukle', 'tara', 'kartYenile'].map((a) => kes(JS, '  function ' + a + '(')).join('\n');
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico|toast/i);
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f14" defer></script>'), d);
-    assert.ok(!/rakip-radar\.js\?v=f(13|12|11|10)"/.test(h), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f15" defer></script>'), d);
+    assert.ok(!/rakip-radar\.js\?v=f(14|13|12|11|10)"/.test(h), d);
   }
 });
