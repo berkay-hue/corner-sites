@@ -4032,8 +4032,8 @@ test("app.socialmediacorner.co (ACCOUNTS_ENABLED=1): ayrı hesaplar, sıfırlama
   assert.equal((await backTo(app, en.token))[1], `${APP}/en/hesap/connections`);
   assert.equal((await backTo(bcCall, bc.token))[1], `${BC}/panel`);
   assert.equal((await backTo(api(env, "https://pr-1.web-smcapp.pages.dev"), trTok))[1], "https://pr-1.web-smcapp.pages.dev/hesap/baglantilar");
-  // Açık yönlendirme yok: gövdedeki adres/yol alanları yok sayılır
-  const evil = { return_to: "https://evil.example/x", returnTo: "//evil.example", next: "https://evil.example", back: "/\\evil.example", redirect: "https://evil.example", lang: "en" };
+  // Açık yönlendirme yok: gövdedeki adres/yol alanları yok sayılır (lang yalnız "tr"/"en" beyaz listesi: hsux2-sunucu.test.mjs)
+  const evil = { return_to: "https://evil.example/x", returnTo: "//evil.example", next: "https://evil.example", back: "/\\evil.example", redirect: "https://evil.example", lang: "/en/hesap/connections" };
   assert.equal((await backTo(app, trTok, evil))[1], `${APP}/hesap/baglantilar`);
   assert.equal((await backTo(bcCall, bc.token, evil))[1], `${BC}/panel`);
   // Port, kullanıcı ya da yol saldırganınsa doğrulanmış siteye düşer
@@ -4369,7 +4369,8 @@ test("A5-3: marka sesi GET/PUT: boş başlar, kaydedilir, normalleşir; geçersi
     sector: "tech", tones: ["samimi", "net", "samimi"], samples: ["  ilk örnek\nikinci satır  ", ""], banned: ["İSTANBUL", " kampanya ", "kampanya"],
   } });
   assert.equal(put.status, 200, JSON.stringify(put.body));
-  const want = { sector: "tech", tones: ["samimi", "net"], samples: ["ilk örnek\nikinci satır"], banned: ["istanbul", "kampanya"] };
+  // hsux2 (VE-14): yasak kelime yazıldığı biçimde (trim) saklanır; tekrar katlanmış biçimde denetlenir
+  const want = { sector: "tech", tones: ["samimi", "net"], samples: ["ilk örnek\nikinci satır"], banned: ["İSTANBUL", "kampanya"] };
   const { updated_at, ...v } = put.body.voice;
   assert.deepEqual(v, want);
   assert.match(updated_at, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
