@@ -217,31 +217,58 @@
 .kq-metin-kutu{min-height:11rem;padding-block:var(--s2);resize:vertical;font:var(--f-taslak)}
 .kq-form .kq-sayac{align-self:flex-end}
 .kq-zaman-grup,.kq-zaman{display:grid;gap:var(--s2);min-width:0}
-.kq-zaman-grup .ipucu,.kq-form>.ipucu{margin:0}
+.kq-zaman-grup .ipucu{margin:0}
 .kq-alanlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
 .kq-form-hata:empty{display:none}
 .kq-form>.kq-dugmeler{padding-top:var(--s4);border-top:1px solid var(--line)}
-.kq-tur-grup{margin-top:var(--s1)}
 .kq-kok .segment{padding:var(--s0)}
 .kq-kok .segment .secim label{min-height:var(--kontrol);padding:0 var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .kq-tur-grup legend{color:var(--ink2);font:var(--t-12)}
 /* Instagram biçimi (Gönderi/Reels/Hikâye/Karusel) + karusel bağlantı listesi */
 .kq-bicim-grup legend{color:var(--ink2);font:var(--t-12)}
 .kq-ogeler-kutu{min-height:9rem;resize:vertical;font:var(--t-12);overflow-wrap:anywhere}
-.kq-tur-grup .secim input:disabled{cursor:not-allowed}
-.kq-tur-grup .secim input:disabled+label{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
-.kq-tur-grup .ipucu[hidden]{display:none}
+/* ykux13 (A-1.5): sağ sütun tek kap ve sabit sıra (Biçim / Medya türü → Medya → Kanal ayarları → Zaman); ≥1024'te metin kutusu
+   sütun boyunca uzamaz, içerikle büyür (13rem–60vh; textarea.kutu ve bölüm 5 kuralını kimlikle geçer). Dar ekranda kap tek sütun */
+.kq-form-sag{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--s4);min-width:0}
+.kq-form-sag>*{min-width:0;margin:0}
 @media (min-width:1024px){
   .kq-form{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:var(--s4) var(--s6);padding:var(--s5)}
   .kq-form>*{grid-column:1 / -1}
-  .kq-form>.alan-k:has(#kq-metin){grid-column:1;grid-row:2 / span 2;align-self:stretch}
-  .kq-form:has(>.kq-tt-panel:not([hidden]))>.alan-k:has(#kq-metin){grid-row:2 / span 3}
-  .kq-form>.alan-k:has(#kq-gorsel),.kq-form>.kq-tt-panel,.kq-form>.kq-zaman-grup{grid-column:2}
-  .kq-form>.kq-bicim-grup,.kq-form>.kq-ogeler-alan{grid-column:2}
-  .kq-form>.kq-li-grup,.kq-form>.kq-li-baslik-alan,.kq-form>.kq-medya-alan{grid-column:2}
-  .kq-form:has(>.kq-bicim-grup:not([hidden]))>.alan-k:has(#kq-metin){grid-row:2 / span 3}
-  .kq-form>.alan-k:has(#kq-metin) .kq-metin-kutu{flex:1 1 auto;min-height:13rem;max-height:60vh}
+  .kq-form>.kq-metin-alan{grid-column:1;align-self:start}
+  .kq-form>.kq-form-sag{grid-column:2}
+  .kq-kok .kq-metin-alan #kq-metin{min-height:13rem;max-height:60vh;field-sizing:content}
 }
+/* ykux13 (A-1.4): 2+ hatalı alanda formun başında özet (kit ck-uyari--hata); bağlantılar alan adı, alt alta */
+.kq-hata-ozet-kap:empty{display:none}
+.kq-hata-ozet-liste{display:grid;gap:var(--s1);margin:var(--s1) 0 0;padding-inline-start:var(--s4)}
+.kq-hata-ozet-liste a{color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
+/* ykux13 (A-3.1): düzenlemede kanal salt okunur satır (dt/dd); .dokum'un üst çizgisi ve iç boşluğu formun başında gerekmez */
+.kq-kanal-salt{display:grid;gap:var(--s1)}
+.kq-kanal-salt .dokum{padding:0;border-top:0}
+.kq-kanal-salt dd{display:inline-flex;align-items:center;gap:var(--s1);font-weight:var(--w-600)}
+.kq-kanal-salt .kq-kanal-ikon{flex:none;inline-size:var(--ikon-s);block-size:var(--ikon-s);color:var(--ink2)}
+.kq-kanal-salt .ipucu{margin:0}
+/* ykux13 (A-9.2): seçilen anın cihaz saatiyle karşılığı (yalnız cihaz İstanbul değilse) */
+.kq-zaman-cihaz[hidden]{display:none}
+/* ykux13 (A-1.2): geniş ekranda birincil · Taslak · Vazgeç tek sıra, dipnot altında tek satır (yalnız metin görsel olarak sona alınır;
+   odak sırası DOM sırası). ≤860'ta (alt sekme çubuğu varken) birincil + Taslak + dipnot grubu alt çubuğun üstüne yapışır, Vazgeç
+   formun sonunda kalır; yazı alanı odaktayken (sanal klavye) grup akışa döner */
+.kq-dugmeler-ana{display:contents}
+.kq-dipnot{order:1;flex:1 0 100%;max-width:none;margin:0}
+@media (max-width:860px){
+  .kq-form>.kq-dugmeler{display:contents}
+  .kq-form>.kq-dugmeler>.btn-metin{justify-self:start}
+  .kq-dipnot{order:0}
+  .kq-dugmeler-ana{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0;position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-yapiskan);padding-block:var(--s2);background:var(--surface);box-shadow:0 -1px 0 var(--line),calc(-1*var(--s4)) 0 0 var(--surface),var(--s4) 0 0 var(--surface),calc(-1*var(--s4)) -1px 0 var(--line),var(--s4) -1px 0 var(--line)}
+  .kq-dugmeler-ana>.btn{flex:1 1 auto;min-height:var(--ck-h-lg)}
+  .kq-form :is(input,select,textarea,summary,button,a,[tabindex]):not(.kq-dugmeler-ana *){scroll-margin-bottom:calc(var(--alt-bar) + var(--ck-h-lg) + 4*var(--s2) + 1lh)}
+  .kq-form:has(:is(input:not([type="checkbox"],[type="radio"],[type="date"],[type="time"]),textarea):focus) .kq-dugmeler-ana{position:static;box-shadow:none}
+}
+@media (width<360px){.kq-dugmeler-ana{box-shadow:0 -1px 0 var(--line),calc(-1*var(--s3)) 0 0 var(--surface),var(--s3) 0 0 var(--surface),calc(-1*var(--s3)) -1px 0 var(--line),var(--s3) -1px 0 var(--line)}}
+/* ykux13 (inceleme): < 360 px'te Taslak yapışkan sıranın dışında (JS taşır), formun sonunda Vazgeç'in üstünde aynı 48 px */
+@media (width<360px){.kq-form>.kq-dugmeler>.btn-cizgi{min-height:var(--ck-h-lg)}}
+/* forced-colors: yapışkan sıranın üst ayıracı gölgeyle çiziliyordu (fc'de gölge düşer); kayan alan çubuğun altında ayıraçsız kesilmesin */
+@media (max-width:860px) and (forced-colors:active){.kq-dugmeler-ana{border-top:1px solid CanvasText}}
 
 /* ---------- 11 · Ayrıntı: DOM sırası eylem → önizleme → bilgi → geçmiş (ykux9); ≥1024'te önizleme ızgara alanıyla solda ---------- */
 .kq-ayrinti-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3)}
@@ -337,7 +364,10 @@
 .kq-tt-panel .kq-onay-kutu:disabled{cursor:not-allowed}
 .kq-tt-panel .kq-onay-kutu:disabled+.kq-cumle{color:var(--ink2);cursor:not-allowed}
 .kq-tt-riza{font:var(--t-12);color:var(--ink2)}
-.kq-tt-riza a{color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
+/* ykux13: rıza cümlesindeki bağlantının hedefi ≥ --hedef (ince 24, kaba 44), satır akışı --hedef-pay ile korunur; metin aynen */
+.kq-tt-riza a{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px));color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
+/* ykux13: TikTok izin satırları kaba işaretçide her genişlikte ≥ 44 px (≤768 kuralı bölüm 13'te) */
+@media (pointer:coarse){.kq-tt-panel .ck-onay.kq-onay-sira{min-height:var(--dokunma)}}
 .kq-tt-riza:empty{display:none}
 .kq-tt-panel select:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .kq-tt-video{aspect-ratio:9/16;justify-self:center;width:100%;max-width:14rem}
