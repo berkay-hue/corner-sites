@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/studyo-kuyruk.css?v=f35">
+<link rel="stylesheet" href="/assets/studyo-kuyruk.css?v=f37">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 </head>
 <body>
@@ -66,16 +66,18 @@
 
 
     <section class="sheet kq-panel kq-yakinda" id="kq-yakinda" aria-labelledby="kq-yakinda-b" hidden>
-      <div class="kq-panel-ust"><h2 id="kq-yakinda-b" tabindex="-1">Otomatik paylaşım yakında açılıyor</h2><span class="pl-et pl-et-yakinda rozet rozet-notr">Henüz açık değil</span></div>
+      <div class="kq-panel-ust"><h2 id="kq-yakinda-b" tabindex="-1">Otomatik paylaşım yakında açılıyor</h2></div>
       <p class="kq-yk-yazi">LinkedIn ve Instagram yayın izinleri onaylanınca bu sayfadan taslaklarını gün ve saat seçerek planlayabileceksin. O zamana kadar taslaklarını Stüdyo’da üret, İçerik geçmişi’nden kopyalayıp elle paylaş.</p>
-      <p class="bildirim bildirim-bilgi" id="kq-taslak-not" hidden>Planlamak istediğin taslak: <span id="kq-taslak-no"></span>. Yayın açıldığında bu taslağı gün ve saat seçerek kuyruğa alabileceksin; şimdilik İçerik geçmişi’nden kopyalayıp elle paylaşabilirsin.</p>
+      <div class="ck-uyari kq-taslak-not" id="kq-taslak-not" hidden><div class="ck-uyari__govde"><p class="ck-uyari__metin">Planlamak istediğin taslak: <span id="kq-taslak-no"></span>. Yayın açıldığında bu taslağı gün ve saat seçerek kuyruğa alabileceksin; şimdilik İçerik geçmişi’nden kopyalayıp elle paylaşabilirsin.</p></div></div>
       <div class="alt-sira"><a class="btn btn-ana" href="/">Stüdyo’da taslak üret</a><a class="btn btn-cizgi" href="/hesap/gecmis">İçerik geçmişi</a></div>
     </section>
 
     <div id="kq-acik">
       <div id="kq-kok" class="kq-kok" aria-busy="true">
-        <p class="bildirim" id="kq-yukleniyor" data-boot>Kuyruk yükleniyor…</p>
-        <noscript><p class="bildirim bildirim-uyari">Yayın kuyruğu için JavaScript gerekli.</p></noscript>
+        <p class="sr" data-boot>Kuyruk yükleniyor…</p>
+        <div class="kq-ust" data-boot><nav class="kq-sekmeler" aria-label="Görünüm"><a class="kq-sekme" href="#liste">Liste</a><a class="kq-sekme" href="#takvim">Takvim</a></nav><div class="kq-ust-eylem" aria-hidden="true"><span class="ck-iskelet kq-isk-dugme kq-isk-gecmis"></span><span class="ck-iskelet kq-isk-dugme kq-isk-ekle"></span></div></div>
+        <div class="kq-yuk" data-boot data-kq-yuk="liste"><div class="kq-yuk-ic" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik kq-isk-bolum"></span><div class="kq-tablo"><div class="kq-gun-baslik"><span class="ck-iskelet ck-iskelet--metin kq-isk-gun"></span></div><div class="kq-liste rows"><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div></div></div></div></div>
+        <noscript><div class="ck-uyari ck-uyari--uyari"><div class="ck-uyari__govde"><p class="ck-uyari__metin">Yayın kuyruğu için JavaScript gerekli.</p></div></div></noscript>
       </div>
     </div>
   </main>
@@ -86,7 +88,7 @@
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-kuyruk-ornek.js?v=f7" defer></script>
 <script src="/assets/studyo-medya-sec.js?v=m3" defer></script>
-<script src="/assets/studyo-kuyruk.js?v=f38" defer></script>
+<script src="/assets/studyo-kuyruk.js?v=f40" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
 </html>

@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/studyo-kuyruk.css?v=f35">
+<link rel="stylesheet" href="/assets/studyo-kuyruk.css?v=f37">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 </head>
 <body>
@@ -65,16 +65,18 @@
 
 
     <section class="sheet kq-panel kq-yakinda" id="kq-yakinda" aria-labelledby="kq-yakinda-b" hidden>
-      <div class="kq-panel-ust"><h2 id="kq-yakinda-b" tabindex="-1">Automatic publishing is coming soon</h2><span class="pl-et pl-et-yakinda rozet rozet-notr">Not open yet</span></div>
+      <div class="kq-panel-ust"><h2 id="kq-yakinda-b" tabindex="-1">Automatic publishing is coming soon</h2></div>
       <p class="kq-yk-yazi">Once LinkedIn and Instagram approve our publishing access, you can schedule your drafts here by picking a day and time. Until then, create drafts in the Studio and copy them from Content history to share yourself.</p>
-      <p class="bildirim bildirim-bilgi" id="kq-taslak-not" hidden>Draft you want to schedule: <span id="kq-taslak-no"></span>. When publishing opens, you can queue this draft by picking a day and time; for now you can copy it from Content history and share it yourself.</p>
+      <div class="ck-uyari kq-taslak-not" id="kq-taslak-not" hidden><div class="ck-uyari__govde"><p class="ck-uyari__metin">Draft you want to schedule: <span id="kq-taslak-no"></span>. When publishing opens, you can queue this draft by picking a day and time; for now you can copy it from Content history and share it yourself.</p></div></div>
       <div class="alt-sira"><a class="btn btn-ana" href="/en/">Generate a draft in Studio</a><a class="btn btn-cizgi" href="/en/hesap/history">Content history</a></div>
     </section>
 
     <div id="kq-acik">
       <div id="kq-kok" class="kq-kok" aria-busy="true">
-        <p class="bildirim" id="kq-yukleniyor" data-boot>Loading the queue…</p>
-        <noscript><p class="bildirim bildirim-uyari">The publishing queue needs JavaScript.</p></noscript>
+        <p class="sr" data-boot>Loading the queue…</p>
+        <div class="kq-ust" data-boot><nav class="kq-sekmeler" aria-label="View"><a class="kq-sekme" href="#liste">List</a><a class="kq-sekme" href="#takvim">Calendar</a></nav><div class="kq-ust-eylem" aria-hidden="true"><span class="ck-iskelet kq-isk-dugme kq-isk-gecmis"></span><span class="ck-iskelet kq-isk-dugme kq-isk-ekle"></span></div></div>
+        <div class="kq-yuk" data-boot data-kq-yuk="liste"><div class="kq-yuk-ic" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik kq-isk-bolum"></span><div class="kq-tablo"><div class="kq-gun-baslik"><span class="ck-iskelet ck-iskelet--metin kq-isk-gun"></span></div><div class="kq-liste rows"><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div><div class="kq-isk-satir"><span class="ck-iskelet ck-iskelet--metin kq-isk-saat"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-kanal"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kq-isk-rozet"></span></div></div></div></div></div>
+        <noscript><div class="ck-uyari ck-uyari--uyari"><div class="ck-uyari__govde"><p class="ck-uyari__metin">The publishing queue needs JavaScript.</p></div></div></noscript>
       </div>
     </div>
   </main>
@@ -85,7 +87,7 @@
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-kuyruk-ornek.js?v=f7" defer></script>
 <script src="/assets/studyo-medya-sec.js?v=m3" defer></script>
-<script src="/assets/studyo-kuyruk.js?v=f38" defer></script>
+<script src="/assets/studyo-kuyruk.js?v=f40" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>
 </html>

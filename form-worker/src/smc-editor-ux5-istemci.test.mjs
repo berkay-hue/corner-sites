@@ -75,10 +75,12 @@ function kuyrukKur({ en = false, hak, oturum } = {}) {
   const kok = new Dugum('div');
   const ss = { getItem: (k) => (k === 'smc-editor' && oturum !== undefined ? oturum : null) };
   const win = { smcHak: hak, sessionStorage: ss };
-  const document = { createElement: (t) => new Dugum(t), createTextNode: (t) => ({ textContent: String(t) }),
+  const document = { createElement: (t) => new Dugum(t), createElementNS: (ns, t) => new Dugum(t), createTextNode: (t) => ({ textContent: String(t) }),
     addEventListener: (t, f) => { (belgeDinle[t] = belgeDinle[t] || []).push(f); } };
   const hKod = islevAl(KY, 'add') + islevAl(KY, 'h');
-  const kod = [hKod, islevAl(KY, 'edAcik'), islevAl(KY, 'bosEditorYaz'),
+  // ykux10: boş kart kit ck-durum; ikon durumIkon('takvim') (DURUM_IKON tablosundan)
+  const ikon = KY.slice(KY.indexOf('  var DURUM_IKON = {'), KY.indexOf('\n  };', KY.indexOf('  var DURUM_IKON = {')) + 5) + '\n' + islevAl(KY, 'durumIkon');
+  const kod = [hKod, ikon, islevAl(KY, 'edAcik'), islevAl(KY, 'bosEditorYaz'),
     KY.slice(KY.indexOf("  document.addEventListener('smc:editor'"), KY.indexOf('\n', KY.indexOf("  document.addEventListener('smc:editor'"))),
     islevAl(KY, 'bosGoster'), 'globalThis.bosGoster = bosGoster;'].join('\n');
   const ctx = { window: win, document, kok, EN: en, L: (tr, e) => (en ? e : tr), lnk: (q) => '#' + q,
@@ -96,7 +98,7 @@ test('A1 kuyruk boş, Editör bayrağı açık: ana grup aynı (3 düğme, tek b
     assert.ok(sec.hasAttribute('data-kq-editor'));
     assert.equal(sec.children.filter((x) => x.tagName === 'P').length, 1, 'neden metni tek, değişmedi');
     const d = dugmeler(sec);
-    assert.deepEqual(d.map((x) => x.textContent), en ? ['Pick from history', 'I will write it', 'Write a draft in Studio'] : ['Geçmişten seç', 'Kendim yazacağım', 'Stüdyo\'da taslak üret']);
+    assert.deepEqual(d.map((x) => x.textContent), en ? ['Pick from history', 'Write a post', 'Write a draft in Studio'] : ['Geçmişten seç', 'Gönderi yaz', 'Stüdyo\'da taslak üret'], 'ykux10 G-3.1 adları');
     assert.deepEqual(d.map((x) => x.className), ['btn btn-ana', 'btn btn-cizgi', 'btn btn-cizgi'], 'tek birincil, gerisi ikincil');
     const ed = sec.querySelector('.kq-bos-editor');
     assert.equal(ed.tagName, 'DIV');
@@ -123,7 +125,7 @@ test('A2 kuyruk boş, Editör bayrağı kapalı / kilitli / bilinmiyor: kutu bug
     assert.equal(sec.querySelector('.kq-bos-editor'), null);
     assert.equal(sec.children.filter((x) => x.tagName === 'P').length, 1);
     const d = dugmeler(sec);
-    assert.deepEqual(d.map((x) => x.textContent), ['Geçmişten seç', 'Kendim yazacağım', 'Stüdyo\'da taslak üret']);
+    assert.deepEqual(d.map((x) => x.textContent), ['Geçmişten seç', 'Gönderi yaz', 'Stüdyo\'da taslak üret']);
     assert.deepEqual(d.map((x) => x.className), ['btn btn-ana', 'btn btn-cizgi', 'btn btn-cizgi']);
   }
 });
@@ -254,7 +256,7 @@ test('B6 kaynak: Yeni proje düğmesiyle aynı akış (yeniProje(yeniB): düğme
 test('C ?v: studyo-kuyruk.js f29 / .css f26 (yayın kuyruğu TR + EN), editor.js f29 (Editör TR + EN) — tek, eski sürüm yok', () => {
   for (const s of ['yayin-kuyrugu.html', 'en/publish-queue.html']) {
     const h = oku(s);
-    for (const v of ['/assets/studyo-kuyruk.js?v=f38"', '/assets/studyo-kuyruk.css?v=f35"']) assert.equal(h.split(v).length - 1, 1, s + ' ' + v);
+    for (const v of ['/assets/studyo-kuyruk.js?v=f40"', '/assets/studyo-kuyruk.css?v=f37"']) assert.equal(h.split(v).length - 1, 1, s + ' ' + v);
     assert.ok(!/studyo-kuyruk\.js\?v=f2[0-8]"|studyo-kuyruk\.css\?v=f(1\d|2[0-5])"/.test(h), s);
   }
   for (const s of ['editor.html', 'en/editor.html']) {

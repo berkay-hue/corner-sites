@@ -38,9 +38,7 @@
 /* yakında: tek kart — başlık, bir paragraf, iki düğme */
 .kq-yakinda{display:grid;justify-items:start;gap:var(--s3);padding:var(--s5)}
 .kq-panel-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-.kq-panel-ust .pl-et{margin:0}
 .kq-yk-yazi{max-width:var(--olcu);color:var(--ink2);font:var(--t-13)}
-.kq-yakinda>.bildirim{display:block;justify-self:stretch;margin:0}
 .kq-yakinda .alt-sira{margin:0}
 
 /* ---------- 5 · Ortak parçalar ---------- */
@@ -169,11 +167,8 @@
 /* ---------- 9 · Boş kuyruk ve hata kutusu: ortalanmış dar kart ---------- */
 .kq-bos,.kq-durum-kutu{display:grid;justify-items:center;justify-self:center;gap:var(--s3);width:100%;max-width:35rem;margin-top:var(--s5);padding:var(--s7) var(--s5);text-align:center}
 .kq-bos h2,.kq-durum-kutu h2{margin:0;font:var(--t-16-k);color:var(--ink)}
-.kq-bos>p,.kq-durum-kutu>p:not(.bildirim){max-width:46ch;margin:0;color:var(--ink2);font:var(--t-13)}
-.kq-durum-kutu>.bildirim{justify-self:stretch;text-align:left}
+.kq-bos>p,.kq-durum-kutu>p:not(.ck-durum__kod){max-width:46ch;margin:0;color:var(--ink2);font:var(--t-13)}
 .kq-bos .kq-dugmeler,.kq-durum-kutu .kq-dugmeler{justify-content:center}
-/* boş kuyruk simgesi: 40 px daire içinde üç satır (görsel dosyası / data: URI yok) */
-.kq-bos::before{content:"";width:var(--s8);height:var(--s8);border:1px solid var(--line);border-radius:var(--ck-r-full);background:linear-gradient(var(--ink3),var(--ink3)) 11px 12px/16px 2px no-repeat,linear-gradient(var(--ink3),var(--ink3)) 11px 18px/16px 2px no-repeat,linear-gradient(var(--ink3),var(--ink3)) 11px 24px/10px 2px no-repeat,var(--yuzey-2)}
 
 /* ---------- 10 · Form: kompakt kontrol paneli (≥1024 iki sütun: metin solda, ayarlar sağda) ---------- */
 .kq-form{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);padding:var(--s4)}
@@ -540,6 +535,47 @@
 /* Dar ekranda (<1024) önizlemedeki medya yer tutucusu kare değil: içerik kadar, en az 6rem (gerçek video oynatıcı kendi oranında) */
 @media (max-width:1023px){.kq-onizleme .kq-gorsel:not(:has(video)){aspect-ratio:auto;min-height:6rem}}
 @media (max-width:768px){.kq-teknik>summary{min-height:var(--dokunma)}}
+
+/* ---------- 22 · ykux10: durum ekranları — yükleniyor, hata, boş, kapalı (§2-O6, G-3.1–3.3, G-5.1, G-6.1–6.2) ---------- */
+/* Yükleniyor: kit ck-iskelet nihai ölçüde, görünür metin yok. Araç çubuğu gerçek; iki düğmenin yerinde iki blok (Geçmişten seç + Gönderi ekle, TR/EN ortalaması). Liste satırı ve gün başlığı gerçek
+   liste ölçüsünde (dar ekranda iki katlı satır); takvim geniş ekranda 7 gün, dar ekranda ilk 3 gün; öteki sayfalar geri satırı + başlık + kart */
+.kq-yuk,.kq-yuk-ic{display:grid;gap:var(--s3);min-width:0}
+.kq-yuk-ic .ck-iskelet{max-width:100%}
+.kq-isk-bolum{width:12rem}
+.kq-isk-gun{width:7rem}
+.kq-isk-geri{width:8rem}
+.kq-isk-dugme{width:6.5rem;height:var(--kontrol);border-radius:var(--r-dugme)}
+.kq-isk-gecmis{width:7.625rem}
+.kq-isk-ekle{width:6.25rem}
+.kq-isk-satir{display:grid;grid-template-columns:3.25rem 6.5rem minmax(0,1fr) 5.5rem;align-items:center;gap:var(--s3);min-height:var(--yg-satir);padding:0 var(--s4)}
+.kq-isk-saat{width:2.75rem}
+.kq-isk-kanal{width:5rem}
+.kq-isk-rozet{justify-self:end;width:5rem;height:var(--s5);border-radius:var(--ck-r-full)}
+.kq-isk-cip{margin:var(--s2)}
+.kq-isk-kart{display:grid;gap:var(--s3);padding:var(--s4)}
+@media (max-width:1079px){.kq-isk-hafta>.kq-gun:nth-child(n+4){display:none}}
+@media (max-width:768px){
+  .kq-isk-satir{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"saat kanal son" "ozet ozet ozet";gap:var(--s1) var(--s2);min-height:var(--dokunma-satir,var(--s9));padding:var(--s2) var(--s3)}
+  .kq-isk-satir>.kq-isk-saat{grid-area:saat}
+  .kq-isk-satir>.kq-isk-kanal{grid-area:kanal;width:4.5rem}
+  .kq-isk-satir>.ck-iskelet--w80{grid-area:ozet}
+  .kq-isk-satir>.kq-isk-rozet{grid-area:son}
+  .kq-isk-cip{margin:0}
+}
+/* Hata ve boş: kit ck-durum (ikon dairesi, başlık, cümle, eylem, ayrı kod satırı); kart ölçüsü 9. bölümde. Kod satırı ortalı, metin ölçüsünde */
+.kq-durum-kutu>.ck-durum__kod{max-width:46ch;overflow-wrap:anywhere}
+.kq-bos>.ck-durum__ikon,.kq-durum-kutu>.ck-durum__ikon{margin-bottom:0}
+/* Cümlenin son sözcüğü tek başına alt satıra düşmez (320'de "… tekrar / dene."). Tekrar dene sonrası "Son deneme: SS:DD" kod satırı tonunda */
+.kq-bos>p,.kq-durum-kutu>p{text-wrap:pretty}
+.kq-durum-kutu>p.kq-son-deneme{color:var(--ink3);font:var(--t-12)}
+/* Boş kuyruk ≤ 560: eylemler alt alta, tam genişlik ve 48 px (başparmak hedefi); sıra aynı, birincil üstte */
+@media (max-width:560px){
+  .kq-bos>.kq-dugmeler{flex-direction:column;align-items:stretch;width:100%}
+  .kq-bos>.kq-dugmeler>.btn{min-height:var(--s-px48)}
+}
+/* Kapalı (503): taslak notu kit ck-uyari (bilgi tonu); metin aynen */
+.kq-yakinda>.ck-uyari{justify-self:stretch;margin:0}
+.kq-yakinda>.ck-uyari[hidden]{display:none}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".
