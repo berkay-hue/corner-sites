@@ -39,7 +39,7 @@ function kes(src, bas) {
 const F = (...adlar) => adlar.map((a) => kes(K, "function " + a + "(")).join("\n");
 const V = (ad) => { const m = new RegExp("var " + ad + " = (\\{[\\s\\S]*?\\}|[^;]*);").exec(K); assert.ok(m, "var " + ad); return m[0]; };
 const SABIT = [V("ISLEME_KOD"), V("DURUM_AD"), V("GORUNEN_AD"), V("DURUM_TON"), V("TON_SINIF"), V("TERMINAL"), V("DK_MS"), V("TAZE_MS")].join("\n");
-const SAF = F("msAl", "isleniyor", "gorunenDurum", "gecisteMi", "hedefMs", "isImza", "gorunenAnahtar", "tazeleGecikme", "saatSiniri");
+const SAF = F("msAl", "isleniyor", "gorunenDurum", "gecisteMi", "hedefMs", "isImza", "gorunenAnahtar", "heldKod", "heldEngelKod", "tazeleGecikme", "saatSiniri");
 
 function saf(en = false) {
   const c = { EN: en };
@@ -150,7 +150,7 @@ test("2 zamanlayıcı kuralı: geçişte 20 sn, uzaksa tek zamanlayıcı, termin
 });
 
 /* ---- 3) motor: gerçek fonksiyonlar, sahte saat + sahte kök ---- */
-const MOTOR = F("tazeleDur", "gorunurMu", "tazeleKur", "tazelePlan", "degisimUygula", "sessizTazele", "tazeleDonus", "tazeleUyut", "degisimMetni", "degisimDuyurusu", "guncelMetni");
+const MOTOR = F("tazeleDur", "gorunurMu", "tazeleKur", "tazelePlan", "degisimUygula", "sessizTazele", "tazeleDonus", "tazeleUyut", "degisimMetni", "heldDuyuru", "degisimDuyurusu", "guncelMetni");
 function motor({ gizli = false, uğraş = false } = {}) {
   let ugr = uğraş;
   let saat = AN, sira = 1;
@@ -383,7 +383,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.ok(gk.includes("kutuHata(j.last_error)"), "ykux9 inceleme 1: kod satırı varken metinde parantezli kod yok");
   assert.doesNotMatch(gk, /MAX_ATTEMPTS|\b5\b deneme|\/ ?5/, "deneme tavanı yazılmaz");
   // ykux9 (A-4.5): olay zamanı göreli kısa biçimde <time> içinde
-  assert.match(ay, /if \(gd\.kod === 'yeniden'\) \{ var nms = msAl\(j\.next_try_at\); satirEkle\(L\('Sıradaki deneme', 'Next attempt'\), \[zamanEl\(nms, goreliTarih\(nms\)\)\]\); \}/);
+  // ykux7: kira engeli varken saatin yanına "(bekletiliyor)" eklenir
+  assert.match(ay, /if \(gd\.kod === 'yeniden'\) \{ var nms = msAl\(j\.next_try_at\); satirEkle\(L\('Sıradaki deneme', 'Next attempt'\), \[zamanEl\(nms, goreliTarih\(nms\)\), heldEngelKod\(j, gd\) \? L\(' \(bekletiliyor\)', ' \(on hold\)'\) : null\]\); \}/);
   assert.ok(K.includes("L('Onaylandı. Birkaç dakika içinde yayınlanır; bu sayfa kendini günceller.', 'Approved. It will be published within a few minutes; this page updates itself.')"));
   assert.match(K, /isFinite\(ms2\) && ms2 <= simdi\(\) \+ PAY_MS/);
   // uğraşı tanımı ve [Göster]
@@ -402,7 +403,7 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f49"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[678]"|studyo-kuyruk\.css\?v=f2[345]"/, d);
   }

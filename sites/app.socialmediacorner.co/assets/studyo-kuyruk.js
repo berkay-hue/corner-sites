@@ -658,7 +658,7 @@
     var m = {
       stale: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; süre doldu.', 'It could not be published within 24 hours of the scheduled time; the window expired.'),
       // ykux7 (D-4.3): sunucu bayat işte hesap bağlı değilse bu kodu yazar (publish.js STALE_NOTE)
-      stale_not_connected: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; o sırada bu kanalda bağlı hesabın yoktu.', 'It could not be published within 24 hours of the scheduled time; no account was connected for this channel at the time.'),
+      stale_not_connected: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; o sırada bu kanalda çalışan bir hesap bağlantın yoktu.', 'It could not be published within 24 hours of the scheduled time; there was no working account connection for this channel at the time.'),
       lease_expired: L('Yayın sırasında bağlantı koptu; gönderinin çıkıp çıkmadığı bilinmiyor.', 'The connection dropped while publishing; it is unknown whether the post went out.'),
       account_changed: L('Bağlı hesap değişti; bu yüzden onay düştü.', 'The connected account changed, so the approval was removed.'),
       plan_required: L('Planın Pro olmadığı için onay düştü ve gönderi yayınlanmadı; otomatik paylaşım Pro planda.', 'The approval was removed and the post was not published because your plan is no longer Pro; auto-sharing is on the Pro plan.'),
@@ -2790,7 +2790,12 @@
   function isImza(j) { return [j.state, j.last_error || '', j.updated_at || '', j.attempts || 0].join('|') + (j.held ? '|' + j.held : ''); }
   // Anlamlı değişikliğin anahtarı: görünen durum (+ saati geçti). Cron'un işleme döngüsü (planlandi → yayinlaniyor → planlandi) ve
   // yalnız hata kodunun değişmesi bunu değiştirmez (duyurusuz yerinde çizim)
-  function gorunenAnahtar(j, an) { var g = gorunenDurum(j, an); return g.kod + (g.gecikti ? '!' : ''); }
+  // ykux7: ayrıntıda kira engeli (held; busy değil) de anahtara girer ('#kod'): engel gelir ya da kalkarsa değişiklik duyurulur (liste ve eski
+  // sunucuda held yok: anahtar eskisi gibi)
+  function gorunenAnahtar(j, an) { var g = gorunenDurum(j, an), e = heldEngelKod(j, g); return g.kod + (g.gecikti ? '!' : '') + (e ? '#' + e : ''); }
+  // Saf: bekleyen planlı işte (Planlandı / Sırada / Yeniden denenecek) sunucunun held kodu; engelKod: busy dışı bilinen engel ya da ''
+  function heldKod(j, gd) { return j && j.state === 'planlandi' && (gd.kod === 'planlandi' || gd.kod === 'sirada' || gd.kod === 'yeniden') ? j.held : null; }
+  function heldEngelKod(j, gd) { var k = heldKod(j, gd); return k === 'not_connected' || k === 'no_scope' || k === 'breaker' ? k : ''; }
   /* Saf kural: sonraki bakışa kalan ms; -1 = dur. n: bu ayrıntıda atılan otomatik istek, bas: geçiş penceresinin ilk isteği (0 = yok),
      aralik: geçişteki bakış aralığı (ayrıntı 20 sn; liste ykux5 30 sn). */
   function tazeleGecikme(j, an, n, bas, aralik) {
@@ -2893,21 +2898,24 @@
     odakla(kok.querySelector('.kq-ayrinti-bas .kq-h2'));
   }
   function degisimMetni(j, an) { return L('Durum değişti: ', 'Status changed: ') + gorunenDurum(j, an).ad + '.'; }
+  // ykux7: kira engeli varsa duyurunun sonuna neden eklenir (kutudaki cümleyle aynı; ekran okuyucu kutuyu aramadan duyar)
+  function heldDuyuru(j, an) { var g = gorunenDurum(j, an); return heldEngelKod(j, g) ? ' ' + L('Bekletiliyor: ', 'On hold: ') + heldEngel(j, g).neden : ''; }
   // kontrol'e geçiş (D-2.2) ve saati geçti ayrı duyurulur; öteki geçişler "Durum değişti: …"
   function degisimDuyurusu(j, an) {
     if (j.state === 'kontrol') return L('Sonuç belirsiz, kontrol et.', 'The result is unclear; please check.');
     var g = gorunenDurum(j, an);
-    if (g.gecikti) return g.kod === 'yeniden' ? L('Sıradaki deneme gecikti.', 'The next attempt is overdue.') : L('Saati geçti ama henüz yayınlanmadı.', 'The time has passed but it has not been published yet.');
-    return degisimMetni(j, an);
+    if (g.gecikti) return (g.kod === 'yeniden' ? L('Sıradaki deneme gecikti.', 'The next attempt is overdue.') : L('Saati geçti ama henüz yayınlanmadı.', 'The time has passed but it has not been published yet.')) + heldDuyuru(j, an);
+    return degisimMetni(j, an) + heldDuyuru(j, an);
   }
-  function guncelMetni(j, an) { return L('Durum güncel: ', 'Status is up to date: ') + gorunenDurum(j, an).ad + '.'; }
+  function guncelMetni(j, an) { return L('Durum güncel: ', 'Status is up to date: ') + gorunenDurum(j, an).ad + '.' + heldDuyuru(j, an); }
   /* Son veriyi (t.j) ekrana uygular. zorla: Yenile (uğraşı beklenmez, sonuç her durumda duyurulur). imzaDegisti: sunucu satırı değişti.
      Anlamlı değişiklik: uğraşı ya da bekleyen [Göster] varsa uyarı + tek duyuru (aynı değişiklik ikinci kez duyurulmaz), yoksa yerinde
      çizim + tek duyuru. Planlandı → Sırada yalnız saatle olduysa duyurusuz. Yalnız imza değiştiyse duyurusuz yerinde çizim. */
   function degisimUygula(t, zorla, imzaDegisti) {
     var an = simdi(), j = t.j, anl = gorunenAnahtar(j, an);
     if (anl !== t.cizili) {
-      var sessiz = !imzaDegisti && t.cizili === 'planlandi' && anl === 'sirada';
+      // imza aynıysa held de aynı: yalnız saatle Planlandı → Sırada (engel eki ikisinde aynı) duyurusuz
+      var sessiz = !imzaDegisti && t.cizili.split('#')[0] === 'planlandi' && anl.split('#')[0] === 'sirada';
       if (!zorla && (t.bekleyen || ugrasiyor())) {
         if (anl !== t.uyarilan) {
           t.uyarilan = anl;
@@ -3153,8 +3161,9 @@
      işlerken (Yayınlanıyor) okunmaz. neden: küçük harfle başlayan yan cümle; eylem: ne yapmalı + Bağlı hesaplar bağlantısı. busy (hesapta
      başka gönderi yayınlanıyor) engel değil, sıradır: yalnız saati gelmiş işte bilgi cümlesi. */
   function heldNeden(j, gd) {
-    var k = j && j.state === 'planlandi' && (gd.kod === 'planlandi' || gd.kod === 'sirada' || gd.kod === 'yeniden') ? j.held : null;
-    if (k === 'not_connected') return { kod: k, neden: L('bu kanalda bağlı hesabın yok.', 'no account is connected for this channel.'), eylem: [L('Hesabını bağla: ', 'Connect your account: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.'] };
+    var k = heldKod(j, gd);
+    // not_connected: hesap yok, hata durumunda (yeniden yetki) ya da başka kimlik bağlı; cümle üçüne de uyar
+    if (k === 'not_connected') return { kod: k, neden: L('bu kanalda çalışan bir hesap bağlantın yok.', 'there is no working account connection for this channel.'), eylem: [L('Hesabını bağla ya da yeniden bağla: ', 'Connect or reconnect your account: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.'] };
     if (k === 'no_scope') return { kod: k, neden: L('bağlı hesabın paylaşım izni yok.', 'the connected account has no posting permission.'), eylem: [L('Hesabı yeniden bağlayıp paylaşım izni ver: ', 'Reconnect it and allow posting: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.'] };
     if (k === 'breaker') return { kod: k, neden: L('bu hesaptaki son 3 gönderi üst üste yayınlanamadı, sonrakiler bu yüzden bekletiliyor.', 'the last 3 posts on this account failed in a row, so the next ones are on hold.'),
       eylem: [L('Hesap bağlantını kontrol et (', 'Check your account connection ('), bagLink('Bağlı hesaplar', 'Connected accounts'), L('), sonra bu gönderiyi düzenleyip yeniden onayla.', '), then edit this post and approve it again.')] };
@@ -3882,7 +3891,8 @@
     satirEkle(L('Gün ve saat', 'Day and time'), isFinite(ms) ? [zamanEl(ms, zamanMetni(ms)), L(' (İstanbul)', ' (Istanbul)'), cs ? h('span', { class: 'kq-cihaz-saat', text: cs }) : null] : L('Seçilmedi', 'Not chosen'));
     if (j.approved_at) { var oms = msAl(j.approved_at); satirEkle(L('Onaylandı', 'Approved'), [zamanEl(oms, goreliTarih(oms))]); }
     // ykux1 (D-1.3): yeniden denenecek işte sıradaki deneme zamanı (tavan sayısı yazılmaz)
-    if (gd.kod === 'yeniden') { var nms = msAl(j.next_try_at); satirEkle(L('Sıradaki deneme', 'Next attempt'), [zamanEl(nms, goreliTarih(nms))]); }
+    // ykux7: kira engeli varken deneme o saatte yapılamaz; saat "(bekletiliyor)" ile yazılır (eylem kartıyla çelişmesin)
+    if (gd.kod === 'yeniden') { var nms = msAl(j.next_try_at); satirEkle(L('Sıradaki deneme', 'Next attempt'), [zamanEl(nms, goreliTarih(nms)), heldEngelKod(j, gd) ? L(' (bekletiliyor)', ' (on hold)') : null]); }
     if (tiktok) {
       var tto = ttAyar(j);
       var acik = function (kapali) { return kapali === false ? L('açık', 'on') : L('kapalı', 'off'); };

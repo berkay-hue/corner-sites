@@ -474,6 +474,9 @@ async function own(c, id) {
 // publish_user (user_id, id) dizinini kullanır (göç yok). Açık kümede güvenlik tavanı ACIK_LIMIT: dolarsa önce en eski başarısızlar düşer
 // (planlandi/taslak/onay/kontrol hiç düşmez; MAX_OPEN 100 açık iş). Özet aynı açık alt sorguyu sayar (ekranla birebir).
 // done_limit: istemci "son N yayınlanan ve iptal edilen" ipucunu buna göre yazar (alan yoksa eski sunucu: son 100 iş kuralı).
+// Bilinen maliyet: (user_id, state) dizini yok; açık küme publish_user ile kullanıcının TÜM iş satırlarını tarar (bitmiş işler silinmez), yani D1
+// okunan satır sayısı ve sorgu süresi iş geçmişiyle büyür (worker CPU'su değil; eski LIMIT 100 sabitti). Öneri: göç 0061
+// publish_user_state (user_id, state, id) — ayrı iş. Özet (OZET_SQL) aynı alt sorguyu kullanır.
 export const ACIK_STATES = [...OPEN_STATES, "basarisiz", "kontrol"];
 export const BITTI_STATES = ["yayinlandi", "iptal"];
 export const BITTI_LIMIT = 50;

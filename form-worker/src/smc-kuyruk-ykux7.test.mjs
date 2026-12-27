@@ -2,11 +2,12 @@
 // Sunucu yarısı publish.test.mjs (held, stale_not_connected) ve publish-ozet.test.mjs'te (açık işlerin hepsi + done_limit).
 // Gerçek studyo-kuyruk.js küçük bir DOM saplamasıyla vm'de (ykux9 düzeni); /publish/* sahte.
 // 1) held (planlı işin kira engeli): not_connected / no_scope / breaker → uyarı kutusu nedeni ve eylemi söyler (Planlandı, Sırada, saati geçmiş,
-//    Yeniden denenecek), "Sıradaki adım"; busy → saati gelmiş işte bilgi cümlesi. Bağlı hesaplar bağlantısı. TR + EN.
+//    Yeniden denenecek), "Sıradaki adım"; busy → saati gelmiş işte bilgi cümlesi. Bağlı hesaplar bağlantısı. TR + EN. Engel varken Bilgiler'de
+//    "Sıradaki deneme … (bekletiliyor)"; engel gelince/kalkınca duyuru neden metniyle (Yenile ve canlı yoklama aynı anahtar).
 // 2) Eski sunucu (held yok / null; done_limit yok): metinler ve ipucu ykux9/ykux5'teki gibi.
 // 3) stale_not_connected: neden metni + "Hesabını yeniden bağla" adımı + ayrı kod satırı; kaldırılan (dismissed:) işte de neden okunur.
 // 4) done_limit: "Son N yayınlanan ve iptal edilen gönderin gösteriliyor." bitmişler sınıra gelince o bölümün içinde.
-// 5) imza: held doluyken imzaya girer (değişince yerinde çizim), boşken eski biçim. Kaynak: satır içi stil / HTML dizesi yok, ?v f49.
+// 5) imza: held doluyken imzaya girer (değişince yerinde çizim), boşken eski biçim. Kaynak: satır içi stil / HTML dizesi yok, ?v f50.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -164,7 +165,8 @@ const ISLER = () => [
   is(4, "planlandi", { dk: -60, attempts: 1, last_error: "li_500", next_try_at: Z(dk(20)) }),
 ];
 const NEDEN = {
-  not_connected: ["bu kanalda bağlı hesabın yok.", "no account is connected for this channel.", "Hesabını bağla: Bağlı hesaplar.", "Connect your account: Connected accounts."],
+  // not_connected: hesap yok, hata durumunda ya da başka kimlik bağlı (sunucu üçünde de bu kodu verir); cümle üçüne de uyar
+  not_connected: ["bu kanalda çalışan bir hesap bağlantın yok.", "there is no working account connection for this channel.", "Hesabını bağla ya da yeniden bağla: Bağlı hesaplar.", "Connect or reconnect your account: Connected accounts."],
   no_scope: ["bağlı hesabın paylaşım izni yok.", "the connected account has no posting permission.", "Hesabı yeniden bağlayıp paylaşım izni ver: Bağlı hesaplar.", "Reconnect it and allow posting: Connected accounts."],
   breaker: ["bu hesaptaki son 3 gönderi üst üste yayınlanamadı, sonrakiler bu yüzden bekletiliyor.", "the last 3 posts on this account failed in a row, so the next ones are on hold.",
     "Hesap bağlantını kontrol et (Bağlı hesaplar), sonra bu gönderiyi düzenleyip yeniden onayla.", "Check your account connection (Bağlı hesaplar), then edit this post and approve it again.".replace("Bağlı hesaplar", "Connected accounts")],
@@ -224,6 +226,45 @@ test("1c planlandi dışındaki durumlar ve platform işlerken held okunmaz; bil
   }
 });
 
+test("1d Bilgiler: yeniden denenecek işte engel varken 'Sıradaki deneme' saatin yanında '(bekletiliyor)'; busy ve eski sunucuda yalnız saat (TR + EN)", async () => {
+  const dd = (k, en) => k.kok.querySelectorAll("dl.dokum > div").find((d) => d.querySelector("dt").textContent === (en ? "Next attempt" : "Sıradaki deneme")).querySelector("dd").textContent;
+  for (const en of [false, true]) {
+    const a = kur({ hash: "#is=4", en, isler: ISLER() }); await a.bekle();
+    const saat = dd(a, en);
+    for (const kod of Object.keys(NEDEN)) {
+      const k = kur({ hash: "#is=4", en, isler: ISLER(), held: { 4: kod } }); await k.bekle();
+      assert.equal(dd(k, en), saat + (en ? " (on hold)" : " (bekletiliyor)"), kod);
+    }
+    const b = kur({ hash: "#is=4", en, isler: ISLER(), held: { 4: "busy" } }); await b.bekle();
+    assert.equal(dd(b, en), saat);
+  }
+});
+
+test("1e duyuru: yalnız bekletme nedeni gelince ya da kalkınca da değişiklik duyurulur, neden metniyle; değişmeden Yenile'de 'Durum güncel' + neden (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const held = { 2: "busy" };
+    const k = kur({ hash: "#is=2", en, isler: ISLER(), held }); await k.bekle();
+    const canli = () => k.kok.parentNode.parentNode.querySelector("#kq-canli").textContent;
+    const yenile = () => { k.kok.querySelector("[data-kq-yenile]").click(); return k.bekle(); };
+    const neden = en ? " On hold: there is no working account connection for this channel." : " Bekletiliyor: bu kanalda çalışan bir hesap bağlantın yok.";
+    held[2] = "not_connected"; await yenile();
+    assert.equal(canli(), (en ? "Status changed: Queued." : "Durum değişti: Sırada.") + neden, "engel geldi");
+    assert.equal(kutular(k)[0].getAttribute("data-held"), "not_connected", "yerinde çizildi");
+    await yenile();
+    assert.equal(canli(), (en ? "Status is up to date: Queued." : "Durum güncel: Sırada.") + neden, "değişmedi");
+    held[2] = null; await yenile();
+    assert.equal(canli(), en ? "Status changed: Queued." : "Durum değişti: Sırada.", "engel kalktı");
+    // saati geçmiş işte neden "Saati geçti…" duyurusunun sonuna eklenir
+    const g = kur({ hash: "#is=3", en, isler: ISLER(), held: { 3: "breaker" } }); await g.bekle();
+    g.kok.querySelector("[data-kq-yenile]").click(); await g.bekle();
+    assert.match(g.kok.parentNode.parentNode.querySelector("#kq-canli").textContent, en ? /^Status is up to date: Queued\. On hold: the last 3 posts/ : /^Durum güncel: Sırada\. Bekletiliyor: bu hesaptaki son 3 gönderi/);
+  }
+  // anahtar: held engeli '#kod' eki alır; busy ve eski sunucu eki almaz (liste anahtarı eskisi gibi)
+  const ozA = kes(K, "function gorunenAnahtar(");
+  assert.match(ozA, /heldEngelKod\(j, g\)/);
+  assert.match(kes(K, "function heldEngelKod("), /'not_connected' \|\| k === 'no_scope' \|\| k === 'breaker'/);
+});
+
 /* ---------- 2 · eski sunucu ---------- */
 test("2 eski sunucu (held yok ya da null): Planlandı / Sırada / saati geçmiş / yeniden denenecek metinleri ykux9'daki gibi", async () => {
   for (const held of [{}, { 1: null, 2: null, 3: null, 4: null }]) {
@@ -247,14 +288,14 @@ test("3 stale_not_connected: neden + 'Hesabını yeniden bağla' adımı + ayrı
     const isler = [is(8, "basarisiz", { dk: -1600, upd: -100, last_error: "stale_not_connected" }), is(9, "iptal", { dk: -1600, upd: -100, last_error: "dismissed:stale_not_connected" })];
     const k = kur({ hash: "#is=8", en, isler }); await k.bekle();
     const u = eylem(k).querySelector(".ck-uyari--hata");
-    assert.equal(u.querySelector(".ck-uyari__metin").textContent, en ? "It could not be published within 24 hours of the scheduled time; no account was connected for this channel at the time."
-      : "Planlanan saatten sonraki 24 saat içinde yayınlanamadı; o sırada bu kanalda bağlı hesabın yoktu.");
+    assert.equal(u.querySelector(".ck-uyari__metin").textContent, en ? "It could not be published within 24 hours of the scheduled time; there was no working account connection for this channel at the time."
+      : "Planlanan saatten sonraki 24 saat içinde yayınlanamadı; o sırada bu kanalda çalışan bir hesap bağlantın yoktu.");
     assert.equal(u.querySelector(".ck-durum__kod").textContent, en ? "Code: stale_not_connected" : "Kod: stale_not_connected");
     const ad = eylem(k).querySelector(".kq-adimlar");
     assert.equal(ad.children[0].textContent, en ? "Reconnect your account: Connected accounts" : "Hesabını yeniden bağla: Bağlı hesaplar");
     assert.doesNotMatch(eylem(k).textContent, /Bilinmeyen hata|Unknown error/);
     const c = kur({ hash: "#is=9", en, isler }); await c.bekle();
-    assert.match(k.kok.textContent + c.kok.textContent, en ? /no account was connected for this channel at the time/ : /o sırada bu kanalda bağlı hesabın yoktu/);
+    assert.match(k.kok.textContent + c.kok.textContent, en ? /no working account connection for this channel at the time/ : /o sırada bu kanalda çalışan bir hesap bağlantın yoktu/);
     assert.doesNotMatch(c.kok.textContent, /Bilinmeyen hata|Unknown error/);
   }
   assert.match(kes(K, "function yenidenBaglaGerek("), /stale\|stale_not_connected\|/);
@@ -288,7 +329,7 @@ test("4 done_limit: bitmişler sınıra gelince ipucu 'Yayınlanan ve iptal edil
 });
 
 /* ---------- 5 · imza + kaynak ---------- */
-test("5 imza: held doluyken imzaya girer, boşken eski biçim; kaynak: satır içi stil / HTML dizesi yok, ?v f49", () => {
+test("5 imza: held doluyken imzaya girer, boşken eski biçim; kaynak: satır içi stil / HTML dizesi yok, ?v f50", () => {
   const f = new Function("j", kes(K, "function isImza(") + "; return isImza(j);");
   const j = is(1, "planlandi", { attempts: 2, last_error: "error" });
   assert.equal(f(j), "planlandi|error|" + Z(dk(-30)) + "|2");
@@ -297,7 +338,7 @@ test("5 imza: held doluyken imzaya girer, boşken eski biçim; kaynak: satır i�
   assert.notEqual(f({ ...j, held: "busy" }), f({ ...j, held: "breaker" }));
   for (const ad of ["heldNeden", "heldEngel", "gecisKutusu"]) assert.doesNotMatch(kes(K, "function " + ad + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, ad);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f49"').length - 1, 1, d);
-    assert.equal(h.split("studyo-kuyruk.js?v=f48").length - 1, 0, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
+    assert.equal(h.split("studyo-kuyruk.js?v=f49").length - 1, 0, d);
   }
 });
