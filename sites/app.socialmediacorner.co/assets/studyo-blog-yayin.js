@@ -4,7 +4,9 @@
    LinkedIn (hızlı paylaş: başlık + açıklama kopyalanır, paylaşım sayfası yeni sekmede açılır), Instagram görseli (/gorsel?konu=).
    GET /app/cms kart ilk görünür olduğunda ve oturum varsa bir kez okunur; hata olursa "Tekrar dene". Yardımcılar
    studyo-kurgu-yayin.js'ten kopyalanıp uyarlandı (o dosya değişmez). Satır içi stil ve innerHTML yok; dış adres LinkedIn paylaşım sayfası.
-   byux4: başarılı gönderim yerelde kaydedilir (studyo-blog-gonderim); aynı taslak aynı siteye gitmişse düğme "Gönderildi", değişiklikte yeniden gönderim sorulur. */
+   byux4: başarılı gönderim yerelde kaydedilir (studyo-blog-gonderim); aynı taslak aynı siteye gitmişse düğme "Gönderildi", değişiklikte yeniden gönderim sorulur.
+   byux4 inceleme: saat girdisi durumu yeniler; görsel adresinin boyut sorgusu özete girmez; saati geçmiş plan "Şimdi" sayılır; geri kurulan cümle duyurulmaz;
+   onaylanmış gönderimin yeniden denemesi bir daha sormaz; site değişince sonuç alanı o sitenin kaydını gösterir; kayıt anahtarında başlık değil özeti. */
 (function(){'use strict';
 var S=window.Studyo,k=S&&S.blogKopru,d=document;if(!k||!S.el||!S.T)return;
 var ana=d.querySelector('.bl-sayfa .bl-ana');if(!ana)return;
@@ -201,7 +203,9 @@ function kanal(){return kWeb.checked?'web':kLi.checked?'linkedin':'instagram'}
 function seciliSite(){for(var i=0;i<siteler.length;i++){if(siteler[i].i.checked)return siteler[i]}return null}
 function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
 /* sonuç alanı: [metin, düğüm…]; tek canlı bölge (byux1: S.durum'a ikinci kez yazılmaz); ton: ok | uyari | hata (studyo.css .not-*) */
-function ciktiYaz(parcalar,tur){
+/* sessiz: kullanıcının o an yaptığı bir işin sonucu değil (yenilemede kayıttan kurulan cümle, site değişimi): canlı bölge geçici olarak kapalı, sonraki yazımda açılır */
+function ciktiYaz(parcalar,tur,sessiz){
+  cikti.setAttribute('aria-live',sessiz?'off':'polite');
   while(cikti.firstChild)cikti.removeChild(cikti.firstChild);
   cikti.className='not bl-yy-cikti'+(tur?' not-'+tur:'');
   (parcalar||[]).forEach(function(x){if(x==null)return;cikti.appendChild(typeof x==='string'?d.createTextNode(x):x)});
@@ -216,7 +220,7 @@ function gbIkon(ad){
 function etiketYaz(gk){
   var sp=gb.querySelector('span'),c=kanal(),m,bitti=!!(gk&&gk.tam);
   gbIkon(bitti?'tamam':'gonder');
-  if(bitti)m=gk.g.at?T('Planlandı','Scheduled'):T('Gönderildi','Sent');
+  if(bitti)m=gk.g.at&&!atGecti(gk.g)?T('Planlandı','Scheduled'):T('Gönderildi','Sent');
   else if(c==='linkedin')m=T('Kopyala ve LinkedIn’i aç','Copy and open LinkedIn');
   else if(zPlan.checked)m=bYayin.checked?T('Yayını planla','Schedule publishing'):T('Taslağı planla','Schedule draft');
   else m=bYayin.checked?T('Sitende yayınla','Publish on your site'):T('Taslak olarak gönder','Send as draft');
@@ -252,7 +256,8 @@ function dilYaz(){
   dilP.appendChild(bag(EN?'/blog':'/en/blog',T('İngilizce Blog sayfasında','Turkish Blog page')));dilP.appendChild(d.createTextNode(T(' üretebilirsin.','.')));
 }
 [kWeb,kLi,kIg,bTaslak,bYayin,zSimdi,zPlan].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
-ti.addEventListener('input',function(){hataYaz('')});
+/* byux4 inceleme 1: gün/saat değişince düğme yeniden açılır (yalnız kip değişiminde değil) */
+['input','change'].forEach(function(t){ti.addEventListener(t,function(){hataYaz('');durumYaz()})});
 
 /* not_ready / 503: Web sitesi kanalı tamamen gizlenir, LinkedIn seçilir */
 function webKapat(){
@@ -274,7 +279,7 @@ function sitelerKur(v){
     /* byux4 (byux3 sonraki iş): etiket yoksa alan adı punycode (xn--) değil okunur biçimde (gorHost) */
     var ad=String(s.label||'').trim()||gorHost(s.base_url)||T('Site','Site'),pr=pv[s.provider]||pv[s.platform]||s.platform||'';
     var i=radyo(ss,'site',String(s.id),pr?ad+' · '+pr:ad,once!=null?String(s.id)===String(once):n===0);
-    i.addEventListener('change',function(){hataYaz('');durumYaz()});siteler.push({s:s,i:i});
+    i.addEventListener('change',function(){hataYaz('');siteCikti();durumYaz()});siteler.push({s:s,i:i});
   });
   if(siteler.length&&!seciliSite())siteler[0].i.checked=true;
   ss.hidden=!siteler.length;
@@ -316,7 +321,7 @@ function listeYaz(yeni){
 /* ---- gönder: Web sitesi ---- */
 function basit(s){var x=0;for(var i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return x}
 /* ---- byux4 (G4-5 + E4-3, DENETIM §2-7 güvenli yol): yerel gönderim kaydı ----
-   localStorage 'studyo-blog-gonderim': [{k:'taslakId|başlık',site,mode,at,ts,h}]. Her taslak + site için son başarılı gönderim; en çok 20 kayıt, 30 gün.
+   localStorage 'studyo-blog-gonderim': [{k:'taslakId|başlık özeti',site,mode,at,ts,h}] (inceleme 8: başlığın kendisi tarayıcıda kalmaz). Her taslak + site için son başarılı gönderim; en çok 20 kayıt, 30 gün.
    at: seçilen planlı saat (ISO) ya da null; h: gövde + kapak özeti (görsel değişince de yeniden açılır). Kayıt seçili site, kip, saat ve içerikle
    aynıysa düğme pasif "Gönderildi" / "Planlandı"; biri değişince açılır ama tıklamada ck.onayla sorar (sitede ikinci bir yazı oluşur).
    Deterministik rid YOK: cms.js byRid hata durumundaki satırı da döndürür (başarısız gönderim bir daha denenemezdi). Ağ / sunucu hatasında aynı rid ile
@@ -340,15 +345,20 @@ function kayitEkle(x){
   bellek=l;var ls=depoBozuk?null:depo();if(!ls)return;
   try{ls.setItem(KAYIT,JSON.stringify(l))}catch(_y){depoBozuk=true}
 }
-function taslakAnahtar(){var id=k.taslakId();return (id==null?'':String(id))+'|'+baslikAl()}
-function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak();return {md:md,kp:kp,h:md.length+':'+basit(md)+':'+((kp&&kp.url)||'')}}
+function taslakAnahtar(){var id=k.taslakId();return (id==null?'':String(id))+'|'+basit(baslikAl())}
+/* inceleme 2: Pexels görselinin boyut sorgusu (?h=650 / ?w=940) özete girmez; Geçmiş'ten açılan yazıda görsel adresleri başka boyutla gelir */
+function pxSade(s){return String(s||'').replace(/(https:\/\/images\.pexels\.com\/[^?\s)"]*)\?[^\s)"]*/g,'$1')}
+function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak(),o=pxSade(md);return {md:md,kp:kp,h:o.length+':'+basit(o)+':'+pxSade(kp&&kp.url)}}
 function kayitAt(g){return g.at?yerelDeger(Date.parse(g.at)):''}
+/* inceleme 3: planlanan saati geçmiş kayıt gitmiş sayılır; "Şimdi" ile aynıdır (geçmiş saat formu geçersiz bırakmasın) */
+function atGecti(g){return !!g.at&&!(Date.parse(g.at)>Date.now())}
+function zamanAyni(g){var v=zPlan.checked?String(ti.value||''):'';return kayitAt(g)===v||(v===''&&atGecti(g))}
 function siteBul(id){for(var i=0;i<siteler.length;i++){if(String(siteler[i].s.id)===id)return siteler[i]}return null}
 /* seçili site için kayıt; tam: kip, saat ve içerik de aynı (gönderilmiş durum) */
 function gonderim(){
   var si=webD==='hazir'?seciliSite():null;if(!si||!k.hazir())return null;
   var g=kayitBul(taslakAnahtar(),String(si.s.id));if(!g)return null;
-  return {g:g,si:si,tam:g.mode===(bYayin.checked?'publish':'draft')&&kayitAt(g)===(zPlan.checked?String(ti.value||''):'')&&g.h===icerik().h};
+  return {g:g,si:si,tam:g.mode===(bYayin.checked?'publish':'draft')&&zamanAyni(g)&&g.h===icerik().h};
 }
 function gecmisCumle(g,ad){
   var t=tarihYaz(g.at?Date.parse(g.at):g.ts);
@@ -365,9 +375,18 @@ function kayittanKur(){
   var g=null;kalicilar().concat(gecici).forEach(function(x){if(x.k===ta&&siteBul(x.site)&&(!g||x.ts>=g.ts))g=x});
   if(!g)return;
   var si=siteBul(g.site);siteler.forEach(function(x){x.i.checked=x===si});
-  bYayin.checked=g.mode==='publish';bTaslak.checked=!bYayin.checked;zPlan.checked=!!g.at;zSimdi.checked=!g.at;
-  if(g.at){sinirYaz();ti.value=kayitAt(g)}
-  if(!cikti.firstChild)ciktiYaz([gecmisCumle(g,siteAdi(si)),' ',bag(OTO,T('Otomatik blog’da izle','Track it in Blog autopilot'))],'ok');
+  var plan=!!g.at&&!atGecti(g);
+  bYayin.checked=g.mode==='publish';bTaslak.checked=!bYayin.checked;zPlan.checked=plan;zSimdi.checked=!plan;
+  if(plan){sinirYaz();ti.value=kayitAt(g)}
+  if(!cikti.firstChild)kayitCikti(g,si);
+}
+/* inceleme 4: geri kurulan cümle duyurulmaz (byux1 tek duyuru; açılış duyurusunun ardından ikinci okuma olmaz) */
+function kayitCikti(g,si){ciktiYaz([gecmisCumle(g,siteAdi(si)),' ',bag(OTO,T('Otomatik blog’da izle','Track it in Blog autopilot'))],'ok',true)}
+/* inceleme 7: site değişince eski başarı kutusu kalmaz; seçilen siteye gönderim varsa onun cümlesi, yoksa boş. Hata / uyarı kutusuna dokunmaz */
+function siteCikti(){
+  if(is||(cikti.firstChild&&!cikti.classList.contains('not-ok')))return;
+  var si=seciliSite(),g=si&&k.hazir()?kayitBul(taslakAnahtar(),String(si.s.id)):null;
+  if(g)kayitCikti(g,si);else if(cikti.firstChild)ciktiYaz(null,null,true);
 }
 /* byux3 (A6-2/E4-4/E2-1, O7): geri alınamaz yayında kit onayı (ck.onayla; odak Vazgeç'te başlar, kapanınca gönder düğmesine döner).
    Ne zaman: Yayın + Şimdi her zaman; Yayın + Planla yalnız yazıda doğrulanmalı işareti varsa. Taslak ve işaretsiz planlı gönderim sormaz.
@@ -412,7 +431,7 @@ function webGonder(onayli){
   var mode=bYayin.checked?'publish':'draft',at=null,atSec=null;
   var ta=taslakAnahtar(),g=kayitBul(ta,String(si.s.id));
   /* byux4: aynı site, kip, saat ve içerikle gönderilmiş (düğme zaten pasif "Gönderildi"): ikinci istek yok */
-  if(g&&g.mode===mode&&kayitAt(g)===(zPlan.checked?String(ti.value||''):'')&&g.h===ic.h)return;
+  if(g&&g.mode===mode&&zamanAyni(g)&&g.h===ic.h)return;
   if(zPlan.checked){
     var ms=yerelOku(ti.value);
     /* dakika yuvarlaması için 1 dk pay (ti.min saniyesiz yazılır) */
@@ -424,10 +443,12 @@ function webGonder(onayli){
   if(kp&&kp.url){govde.cover_url=kp.url;govde.cover_credit=((siteEN(si.s)?'Photo: ':'Fotoğraf: ')+(kp.credit||'Pexels')+' / Pexels').slice(0,200)}
   /* çift tıklama / ağ hatasından sonra yeniden deneme: aynı içerik aynı rid → sunucu aynı satırı döner */
   var an=[si.s.id,mode,at||'',baslik,md.length,basit(md),govde.cover_url||''].join('|');
+  /* inceleme 5: aynı gönderim zaten onaylandıysa (ağ / sunucu hatasından sonra yeniden deneme) pencere bir daha açılmaz */
+  if(!onayli&&son&&son.an===an&&son.onay)onayli=true;
   /* byux4: bu siteye daha önce gönderilmiş taslak (kip, saat ya da içerik değişti): yeniden gönderim ikinci yazı demek, önce sorulur */
   if(g&&!onayli){tekrarOnay(si,g,mode,!!at,function(){webGonder(true)});return}
   if(mode==='publish'&&!onayli&&(!at||isaretSay())){yayinOnay(si,!!at,function(){webGonder(true)});return}
-  govde.rid=son&&son.an===an?son.rid:rastgeleRid();son={an:an,rid:govde.rid};
+  govde.rid=son&&son.an===an?son.rid:rastgeleRid();son={an:an,rid:govde.rid,onay:!!onayli};
   is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');ciktiYaz([T('Gönderiliyor…','Sending…')]);
   api('POST','/app/cms/'+encodeURIComponent(si.s.id)+'/push',govde).then(function(y){
     is=false;gb.removeAttribute('aria-busy');

@@ -9,7 +9,7 @@
 //    kit yoksa eski davranış. TR + EN.
 // c) studyo-blog.css: işaret (--warn-soft, odak halkası, fc Mark/MarkText), rozet (hedef --kontrol / 44, geniş kapta satır içi), taslak notu,
 //    adres tek satır + üç nokta (taşmaz); yalnız .bl-* kapsamı.
-// d) ?v: studyo-blog.js f19, studyo-blog-yayin.js f9 (2 sayfa, byux4), studyo-blog.css f27 (4 sayfa); eski yok. Kaynak: innerHTML / satır içi stil / confirm yok.
+// d) ?v: studyo-blog.js f19, studyo-blog-yayin.js f10 (2 sayfa, byux4), studyo-blog.css f27 (4 sayfa); eski yok. Kaynak: innerHTML / satır içi stil / confirm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -369,22 +369,22 @@ test("c3) taslak notu simgeli ayrı satır; adres tek satır + üç nokta ve kar
 });
 
 /* ---------- d) ?v + kaynak ---------- */
-test("d) ?v: studyo-blog.js f19 ve studyo-blog-yayin.js f9 (TR + EN, byux4), studyo-blog.css f27 (4 sayfa); eski yok; innerHTML / satır içi stil yok", () => {
+test("d) ?v: studyo-blog.js f19 ve studyo-blog-yayin.js f10 (TR + EN, byux4), studyo-blog.css f27 (4 sayfa); eski yok; innerHTML / satır içi stil yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, bj = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-6])"|\/assets\/studyo-blog\.js\?v=f1[0-8]"|\/assets\/studyo-blog-yayin\.js\?v=f[1-8]"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-6])"|\/assets\/studyo-blog\.js\?v=f1[0-8]"|\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
     sb += (h.match(/\/assets\/studyo-blog\.css\?v=f27"/g) || []).length;
     bj += (h.match(/\/assets\/studyo-blog\.js\?v=f19"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f9"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f10"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f9" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), p);
   }
   for (const s of [B, Y].map(yorumsuz)) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(/.test(s));
 });
