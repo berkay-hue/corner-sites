@@ -275,7 +275,7 @@ test("1e liste notu boş kuyrukta da odakta ve duyurulur; hata sayfasından sonr
   assert.ok(not, "not boş kartın üstünde");
   assert.equal(BELGE.aktif, not, "odak nota");
   assert.match(k.canli(), /^Kuyruktan kaldırıldı\./, "duyuru");
-  assert.match(K, /function sayfaHata\(res, my, yeniden\) \{\n    if \(my !== tur\) return;\n    bekleyenNot = null;/);
+  assert.match(K, /function sayfaHata\(res, my, yeniden, o\) \{\n    if \(my !== tur\) return;\n    bekleyenNot = null;/);
 });
 
 test("1f 'Bu metinle yeni gönderi' Ctrl / ⌘ / Shift / orta tıkla içerik taşımaz; sonraki #yeni boş", async () => {
@@ -328,9 +328,12 @@ test("2b kaldırılan iş: iptal dalı 'Kuyruktan kaldırıldı; yayınlanamamı
     assert.match(g[0], en ? /Removed from the queue$/ : /Kuyruktan kaldırıldı$/, "son olay");
     assert.match(g[1], en ? /LinkedIn did not allow this post/ : /LinkedIn bu gönderi için izin vermedi/, "başarısızlık olayı okunur");
     assert.ok(!g.some((x) => /Bilinmeyen hata|Unknown error/.test(x)));
-    assert.equal(bilgi(k, en ? "Last error" : "Son hata"), en ? "LinkedIn did not allow this post; check the account permissions." : "LinkedIn bu gönderi için izin vermedi; hesap izinlerini kontrol et.");
+    // ykux9 (A-8.2): neden Geçmiş'te okunuyor; Bilgiler / Teknik ayrıntılar'da tekrar yazılmaz
+    assert.equal(bilgi(k, en ? "Last error" : "Son hata"), null);
     const d = kur({ hash: "#is=42", en }); await d.bekle();
-    assert.equal(d.kok.querySelector(".kq-eylem p.kq-durum-metin").textContent, en ? "Cancelled. This post will not be published." : "İptal edildi. Bu gönderi yayınlanmayacak.");
+    // ykux9 (A-4.2): "İptal edildi" durum başlığının adı, cümle altında
+    assert.equal(d.kok.querySelector(".kq-eylem .kq-durum-ad").textContent, en ? "Cancelled" : "İptal edildi");
+    assert.equal(d.kok.querySelector(".kq-eylem p.kq-durum-metin").textContent, en ? "This post will not be published." : "Bu gönderi yayınlanmayacak.");
     assert.match(metinler(d.kok, ".kq-gecmis li")[0], en ? /Cancelled$/ : /İptal edildi$/);
   }
   // son olay dismissed ise önek yoksa da (eski kayıt) kaldırma sayılır
@@ -487,7 +490,9 @@ test("6 örnek kip: simülatör başarısız işte kaldırmayı kabul eder (dism
   await k.git("#ornek&is=1039");
   assert.equal(k.kok.querySelector(".kq-eylem p.kq-durum-metin").textContent, "Kuyruktan kaldırıldı; yayınlanamamıştı.");
   assert.match(metinler(k.kok, ".kq-gecmis li")[0], /Kuyruktan kaldırıldı$/);
-  assert.equal(bilgi(k, "Son hata"), "Hesap bağlantısının süresi doldu ya da izin geri alındı; hesabı yeniden bağla.");
+  // ykux9 (A-8.2): neden Geçmiş'te (başarısızlık olayı); Son hata satırı tekrar yazılmaz
+  assert.ok(metinler(k.kok, ".kq-gecmis li").some((x) => x.includes("Hesap bağlantısının süresi doldu ya da izin geri alındı; hesabı yeniden bağla.")));
+  assert.equal(bilgi(k, "Son hata"), null);
   const c = kur({ host: "localhost", hash: "#ornek&is=1040" }); await c.bekle();
   assert.equal(bul(c.kok, "Kuyruktan kaldır"), undefined);
   const sim = kes(ORN, "else if (act === 'cancel') {");
@@ -506,8 +511,8 @@ test("7 kaynak: CSS bloğu (token, kit), satır içi stil / HTML dizesi yok, hak
   for (const f of ["function listeGoster(", "function yeniMetinle(", "function iptalAkis(", "function kaldirildiMi(", "function dugmeSira("]) assert.doesNotMatch(kes(K, f), /style|innerHTML|insertAdjacentHTML/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f37"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f34"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[01]"|studyo-kuyruk\.css\?v=f2[78]"|studyo-kuyruk-ornek\.js\?v=f[56]"/, d);
   }

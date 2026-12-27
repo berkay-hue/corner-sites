@@ -358,7 +358,7 @@ test("3i motor: uçuştaki otomatik okumaya bağlanan Yenile meşgul görünür,
 
 test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinler, CSS, ?v", () => {
   assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 3, "liste, takvim, başlık");
-  assert.equal((K.match(/durumRozet\(j, true\)/g) || []).length, 1, "Bilgiler: noktasız (nabız yalnız başlıkta)");
+  assert.equal((K.match(/durumRozet\(j, true\)/g) || []).length, 0, "ykux9: Bilgiler'de Durum satırı yok (durum eylem kartının başında)");
   assert.doesNotMatch(K, /\brozet\(j\.state\)|DURUM_ROZET/);
   assert.match(K, /document\.addEventListener\('visibilitychange', function \(\) \{ if \(gorunurMu\(\)\) tazeleDonus\(\); else tazeleUyut\(\); \}\);/);
   assert.match(K, /window\.addEventListener\('pageshow', function \(e\) \{ if \(e\.persisted\) tazeleDonus\(\); \}\);/);
@@ -381,7 +381,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.match(gk, /bagLink\('Bağlı hesaplar', 'Connected accounts'\)/);
   assert.match(gk, /class: 'ck-durum__kod'/, "kod yalnız ayrı satırda");
   assert.doesNotMatch(gk, /MAX_ATTEMPTS|\b5\b deneme|\/ ?5/, "deneme tavanı yazılmaz");
-  assert.match(ay, /if \(gd\.kod === 'yeniden'\) satirEkle\(L\('Sıradaki deneme', 'Next attempt'\), kisaTarih\(msAl\(j\.next_try_at\)\)\);/);
+  // ykux9 (A-4.5): olay zamanı göreli kısa biçimde <time> içinde
+  assert.match(ay, /if \(gd\.kod === 'yeniden'\) \{ var nms = msAl\(j\.next_try_at\); satirEkle\(L\('Sıradaki deneme', 'Next attempt'\), \[zamanEl\(nms, goreliTarih\(nms\)\)\]\); \}/);
   assert.ok(K.includes("L('Onaylandı. Birkaç dakika içinde yayınlanır; bu sayfa kendini günceller.', 'Approved. It will be published within a few minutes; this page updates itself.')"));
   assert.match(K, /isFinite\(ms2\) && ms2 <= simdi\(\) \+ PAY_MS/);
   // uğraşı tanımı ve [Göster]
@@ -400,8 +401,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f37"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f34"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[678]"|studyo-kuyruk\.css\?v=f2[345]"/, d);
   }
 });

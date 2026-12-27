@@ -210,11 +210,10 @@
   .kq-form>.alan-k:has(#kq-metin) .kq-metin-kutu{flex:1 1 auto;min-height:13rem;max-height:60vh}
 }
 
-/* ---------- 11 · Ayrıntı: önizleme sahnesi solda, eylem + bilgi + geçmiş sağda ---------- */
+/* ---------- 11 · Ayrıntı: DOM sırası eylem → önizleme → bilgi → geçmiş (ykux9); ≥1024'te önizleme ızgara alanıyla solda ---------- */
 .kq-ayrinti-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3)}
 .kq-ayrinti-bas .kq-h2{flex:1 1 16rem;min-width:0}
 .kq-ayrinti{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4)}
-.kq-sol,.kq-sag{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--s4);min-width:0}
 .kq-onizleme-kap,.kq-eylem,.kq-bilgi,.kq-gecmis-kap{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);min-width:0;padding:var(--s4)}
 .kq-onizleme-kap>h3,.kq-bilgi>h3,.kq-gecmis-kap>h3{margin:0;color:var(--ink3);font:var(--f-ust);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);letter-spacing:var(--ls-ust);text-transform:uppercase}
 .kq-eylem>h3{margin:0;color:var(--ink);font:var(--t-16-k)}
@@ -280,9 +279,14 @@
 @media (min-width:769px){
   .kq-gecmis li{grid-template-columns:8.5rem minmax(0,1fr)}
 }
+/* ≥1024: önizleme sol sütunda üç satır boyunca (yapışkan), eylem + bilgi + geçmiş sağda kendi yüksekliğinde; boş kalan yer son satırda.
+   Yerleşim ızgara alanıyla (CSS order yok): Tab sırası DOM sırasıdır (eylem kartı önce) */
 @media (min-width:1024px){
-  .kq-ayrinti{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
-  .kq-sol{position:sticky;top:calc(var(--st-ust) + var(--s4))}
+  .kq-ayrinti{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto 1fr;align-items:start}
+  .kq-ayrinti>.kq-onizleme-kap{grid-column:1;grid-row:1 / span 3;position:sticky;top:calc(var(--st-ust) + var(--s4))}
+  .kq-ayrinti>.kq-eylem{grid-column:2;grid-row:1}
+  .kq-ayrinti>.kq-bilgi{grid-column:2;grid-row:2}
+  .kq-ayrinti>.kq-gecmis-kap{grid-column:2;grid-row:3}
 }
 
 /* ---------- 12 · TikTok paylaşım ayarları (form) ve önizleme ---------- */
@@ -364,7 +368,7 @@
 @media (prefers-reduced-motion:reduce){
   .kq-satir,.kq-cip,.kq-sekme,.kq-durum-liste a,:is(.kq-bitti,.kq-uzak) summary::before,.kq-gs-satir,.kq-gs-filtre button{transition:none}
   .kq-cip:active{transform:none}
-  .kq-sol{position:static}
+  .kq-ayrinti>.kq-onizleme-kap{position:static}
 }
 
 /* Faz 5 C: GM listesi asgari yükseklik (yükleme sırasında kayma olmasın) */
@@ -503,6 +507,34 @@
 .kq-onay-neden{margin:0}
 .kq-onay-neden[hidden]{display:none}
 @media (forced-colors:active){.kq-kok .secim-sira:not(.segment) .secim input:checked:not(:focus-visible)+label{outline:2px solid Highlight;outline-offset:-2px}}
+
+/* ---------- 21 · ykux9: ayrıntı iskeleti (A-4.2/4.4/4.5, A-8.2, A-9.2; §2-O1/O4/O8) ---------- */
+/* Durum tek yerde: eylem kartının başında ikon + ad + cümle. Ton yalnız ikonda (§2-O1 tablosu; ad hep yazılı). Başlıktaki rozet yalnız dar
+   ekranda (≤768), geniş ekranda durum kartın başında okunur */
+.kq-eylem>.kq-durum-bas{max-width:64ch}
+.kq-durum-bas{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:var(--s2)}
+.kq-durum-ikon{display:inline-grid;place-items:center;color:var(--ink2)}
+.kq-durum-yazi{display:grid;gap:var(--s0);min-width:0}
+.kq-durum-ad{margin:0;color:var(--ink);font:var(--t-14-k)}
+.kq-durum-bas .kq-durum-metin{color:var(--ink2)}
+.kq-durum-bas--uyari .kq-durum-ikon{color:var(--ck-warn)}
+.kq-durum-bas--bilgi .kq-durum-ikon{color:var(--ck-info)}
+.kq-durum-bas--ok .kq-durum-ikon{color:var(--ck-ok)}
+.kq-durum-bas--hata .kq-durum-ikon{color:var(--ck-bad)}
+.kq-durum-bas--sessiz .kq-durum-ikon{color:var(--ink3)}
+@media (min-width:769px){.kq-ayrinti-bas .kq-bas-rozet{display:none}}
+/* Bilgiler: plan zamanının altında cihaz saati (yalnız cihaz İstanbul değilse); teknik alanlar kapalı açılır blokta */
+.kq-cihaz-saat{display:block;margin-top:var(--s0);color:var(--ink3);font:var(--t-12)}
+.kq-teknik{display:grid;gap:var(--s1);padding-top:var(--s1);border-top:1px solid var(--line)}
+.kq-teknik>summary{display:inline-flex;align-items:center;gap:var(--s2);justify-self:start;min-height:var(--kontrol);color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);cursor:pointer;list-style:none}
+.kq-teknik>summary::-webkit-details-marker{display:none}
+.kq-teknik>summary::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--sure-hizli)}
+.kq-teknik[open]>summary::before{transform:rotate(45deg)}
+@media (hover:hover) and (pointer:fine){.kq-teknik>summary:hover{color:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.kq-teknik>summary::before{transition:none}}
+/* Dar ekranda (<1024) önizlemedeki medya yer tutucusu kare değil: içerik kadar, en az 6rem (gerçek video oynatıcı kendi oranında) */
+@media (max-width:1023px){.kq-onizleme .kq-gorsel:not(:has(video)){aspect-ratio:auto;min-height:6rem}}
+@media (max-width:768px){.kq-teknik>summary{min-height:var(--dokunma)}}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".
