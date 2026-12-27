@@ -11,7 +11,7 @@
 // T   Turnstile canlı: kapalı çekmece visibility:hidden (display:none değil); etkileşimli doğrulamada çekmece açılır (VK artık blog'u kapsar).
 // C   CSS (studyo-blog.css): kompakt kurallar body[data-studyo=blog] + .bl-sayfa altında; .bo-* yok; !important yok; ≤860 alttan sayfa;
 //     çekmecede gönder bandı alta yapışık; tam kipteki ≤768 bant kuralı yalnız tam kipte; azaltılmış harekette geçiş yok.
-// ?v  studyo-kabuk.js f61 (20 sayfa), studyo-blog.js f33 (TR + EN), studyo-blog.css f38 (4 sayfa); eski sürüm yok.
+// ?v  studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f34 (TR + EN), studyo-blog.css f39 (4 sayfa); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -197,6 +197,12 @@ test("İnceleme #1 Blog metni: TR 'sen', EN; Görselli istendiyse açık kalan s
   assert.ok(SB.includes(".bl-sayfa form.st-yaz>.st-cek-bas+.st-alan,body[data-studyo=blog] .bl-sayfa form.st-yaz>.st-cek-bas+.not+.st-alan{border-top:0}"), "gizli notta da konu alanının üst çizgisi çıkmaz");
 });
 
+test("İnceleme #1 'Konu ve ayarlar' kilit sürerken çekmeceyi baştan açar (neden satırı yapışkan başlığın arkasında kalmaz); neden satırı yoksa (Video/Görsel) kaydırmaya dokunulmaz", () => {
+  const f = kes(K, "function formAc(");
+  assert.ok(f.includes("if(yukNotEl&&!yukNotEl.hidden&&odak&&odak.id==='cek-baslik')form.scrollTop=0;"));
+  assert.ok(f.indexOf("cekAc(tetik);") < f.indexOf("form.scrollTop=0") && f.indexOf("form.scrollTop=0") < f.indexOf("odak.focus("));
+});
+
 /* ---------- inceleme #2: Görselsiz → Görselli dönüşü geri alınır ---------- */
 function degisOrtam({ mesgul = true, view = "yuk", ist = false, bek = { ts: 1, topic: "x", ist: false, kw: "" } } = {}) {
   let depo = bek ? JSON.stringify(bek) : null, degis = null;
@@ -318,14 +324,14 @@ test("metinler: brif düğmeleri ve çekmece başlığı kabuktaki adla; DUVAR/H
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-kabuk.js f61 (20 sayfa), studyo-blog.js f33 (Blog TR + EN), studyo-blog.css f38 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f34 (Blog TR + EN), studyo-blog.css f39 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f61"/), 20);
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f61")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f33"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f33")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f38"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f38")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f33" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f38">')); }
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f62")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f34"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f34")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f39"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f39")/), 0);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f34" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f39">')); }
 });

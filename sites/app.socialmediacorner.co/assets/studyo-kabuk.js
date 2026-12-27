@@ -434,6 +434,9 @@ function cekKapat(sessiz){
 /* alanı göster ve odakla: kompakt kipte çekmeceyi açar (doğrulama/hata yolları buradan geçer) */
 function formAc(odak,tetik){
   odak=odak||konu;if(VK&&kip==='kompakt'&&!cek.acik)cekAc(tetik);
+  /* byux12a inceleme #1: kilit sürerken "Konu ve ayarlar" çekmeceyi baştan açar; neden satırı (#yuk-not) başlığın altında görünür
+     (çekmece önceki kaydırmasında kalırsa satır yapışkan başlığın arkasında kalıyordu). Yalnız neden satırı olan sayfa (Blog) */
+  if(yukNotEl&&!yukNotEl.hidden&&odak&&odak.id==='cek-baslik')form.scrollTop=0;
   var a=odak&&odak.closest&&odak.closest('details');if(a)a.open=true;
   if(odak)try{odak.focus(VK&&kip==='kompakt'?{preventScroll:true}:undefined)}catch(e){odak.focus()}
 }
