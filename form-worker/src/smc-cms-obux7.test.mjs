@@ -377,12 +377,12 @@ test("12 ?v: cms.js f35 (2 sayfa), studyo-blog.css f49 (4 sayfa), cms.css f21; e
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f36"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f50"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f38"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f52"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f50">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f52">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {
@@ -427,7 +427,8 @@ test("14 inceleme: Son gönderim tarih uydurmaz; birden çok sorunlu kartta tek 
   g.tikla();
   assert.ok(c.kartBul(2).kaydi);
   assert.equal(c.document.activeElement, c.kartBul(2).querySelector(".bag-ad"));
-  assert.ok(govde("siteKart").includes("if(!bas)birincil=null;"), "form kapanınca ikincil karta data-birincil geri yazılmaz");
+  /* obux12: form açılıp kapanınca ve tek kart yenilenince birincil tek kaynaktan (birincilEsitle → oncelikliSorun); ikincil karta geri yazılmaz */
+  assert.ok(govde("siteKart").includes("birincilEsitle(kart)"), "form kapanınca ikincil karta data-birincil geri yazılmaz");
   /* eşit öncelik: ilk kart */
   c = yukle(); hazirla(c, [UC[0], site({ id: 4, label: "Doğu", state: "duraklatildi", next_run_at: null })], [], { lim: { sites: 3 } }); c.ciz();
   assert.equal(c.Kal().siteler.tumu((x) => x.hasAttribute("data-birincil")).length, 1);
