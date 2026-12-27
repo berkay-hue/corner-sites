@@ -11,7 +11,7 @@
 // T   Turnstile canlı: kapalı çekmece visibility:hidden (display:none değil); etkileşimli doğrulamada çekmece açılır (VK artık blog'u kapsar).
 // C   CSS (studyo-blog.css): kompakt kurallar body[data-studyo=blog] + .bl-sayfa altında; .bo-* yok; !important yok; ≤860 alttan sayfa;
 //     çekmecede gönder bandı alta yapışık; tam kipteki ≤768 bant kuralı yalnız tam kipte; azaltılmış harekette geçiş yok.
-// ?v  studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f34 (TR + EN), studyo-blog.css f41 (4 sayfa); eski sürüm yok.
+// ?v  studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f36 (TR + EN), studyo-blog.css f42 (4 sayfa); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -112,7 +112,7 @@ test("K2 çipler: Blog kanca vermezse yalnız konu (Video'nun 'Süre: Orta'sı y
   assert.deepEqual(cipOrtam({ vb: false }).cip, ["Süre: Orta"], "Video: Süre çipi aynen (Oran ve Görsel boşsa çizilmez)");
   // kaynak: kanca yalnız cfg verirse; Blog'da kanca yoksa []
   assert.ok(K.includes("(cfg&&typeof cfg.brifCip==='function'?brifCipAl(q,yuk):VB?[]:VG?["));
-  assert.ok(!/brifCip/.test(BJ), "Blog bu fazda çip vermez (byux12b'nin işi)");
+  assert.ok(BJ.includes("  brifCip:brifCip,"), "byux12b'den beri Blog çiplerini verir (studyo-byux12b.test.mjs)");
 });
 
 /* ---------- A3-2: üretimde form kilidi ---------- */
@@ -211,6 +211,7 @@ function degisOrtam({ mesgul = true, view = "yuk", ist = false, bek = { ts: 1, t
     $: () => null, T: (a) => a, JSON, istGorsel: ist, BEK: "studyo-bekleyen-blog", g: { is: 0, harciyor: false }, secim: null,
     alanKur() {}, kwSayac() {}, kopyaKur() {}, indirKur() {}, kotaOrnek() {}, bekleyenYokla() {}, setTimeout() {}, d: { addEventListener() {} },
     mdTam() {}, htmlTam() {}, gorselTik() {}, vidEtiket() {}, mp4Yap() {}, digerOdak() {}, alanOdak() {}, not() {}, kaydet() {}, gNot() {},
+    adimKur() {}, brifTazele() {}, gSay: () => 0, st: {}, /* byux12b: kur adım şeridini kurar, seçim değişince özet yenilenir */
   };
   vm.createContext(ctx);
   vm.runInContext([kes(BJ, "function bekleyenGorselsiz("), kes(BJ, "function kur(")].join("\n") + "\nkur();this.ist=function(){return istGorsel};", ctx);
@@ -223,7 +224,7 @@ test("İnceleme #2 yazı yazılırken Görselsiz → Görselli geri alınır (is
   assert.deepEqual(Object.keys(a.bek()), ["ts", "topic", "ist", "kw"], "kayıt biçimi aynen");
   const b = degisOrtam({ mesgul: false, view: "sonuc" }); b.degis("stok"); assert.equal(b.ist(), false, "sonuç ekranında eski davranış"); assert.equal(b.bek().ist, false);
   const c = degisOrtam({ bek: null }); c.degis("stok"); assert.equal(c.ist(), true); assert.equal(c.bek(), null, "kayıt yoksa yazılmaz");
-  assert.ok(BJ.includes("if(t==='stok'){if(S.D&&S.D.mesgul&&S.D.view==='yuk'&&!istGorsel){istGorsel=true;bekleyenGorselsiz(true)}return}"));
+  assert.ok(BJ.includes("if(t==='stok'){if(S.D&&S.D.mesgul&&S.D.view==='yuk'&&!istGorsel){istGorsel=true;bekleyenGorselsiz(true);brifTazele()}return}"));
 });
 
 /* ---------- inceleme #3: kayıp odak Blog kompaktta "Konu ve ayarlar"a ---------- */
@@ -276,7 +277,7 @@ test("T Turnstile canlı: etkileşimli doğrulama kompaktta çekmeceyi açar (VK
 });
 
 /* ---------- C: CSS ---------- */
-const BLOK = (() => { const i = SB.indexOf("/* --- byux12a (B7): kompakt kip."), j = SB.indexOf("/* ==========================================================================\n   2) OTOMATİK BLOG"); assert.ok(i > 0 && j > i); return SB.slice(i, j); })();
+const BLOK = (() => { const i = SB.indexOf("/* --- byux12a (B7): kompakt kip."), j = SB.indexOf("/* --- byux12b (A4-4)"); assert.ok(i > 0 && j > i); return SB.slice(i, j); })(); /* byux12b'nin adım şeridi kendi testinde */
 test("C kapsam: byux12a kuralları body[data-studyo=blog] ve .bl-sayfa'ya bağlı (perde, gövde kaydırması ve kaydırma payı :has(.bl-sayfa)); .bo-* ve !important yok; Otomatik blog bölümü değişmedi", () => {
   const yorumsuz = BLOK.replace(/\/\*[\s\S]*?\*\//g, "");
   let n = 0;
@@ -324,14 +325,14 @@ test("metinler: brif düğmeleri ve çekmece başlığı kabuktaki adla; DUVAR/H
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f34 (Blog TR + EN), studyo-blog.css f41 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f42 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f62")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f34"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f34")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f41"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f41")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f34" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f41">')); }
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f36"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f36")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f42"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f42")/), 0);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f42">')); }
 });

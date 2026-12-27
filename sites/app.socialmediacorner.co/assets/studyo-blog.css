@@ -436,6 +436,25 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 /* inceleme #5 (A8 ile aynı): ≤860'ta konu tek satırda kesilmez, en çok iki satır sarar (tam metin title'da ve çekmecede) */
 @media (max-width:860px){
   body[data-studyo=blog] .bl-sayfa .st-brif-konu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+  /* byux12b: dört çip (uzunluk, görsel, ton, anahtar sözcük) dar ekranda satırı taşırmaz, alt satıra sarar; tek çip ekrandan geniş olmaz */
+  body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:1 1 100%;min-width:0}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+/* byux12b inceleme #1: 861–1100 arasında dört çip konuyu yok ediyor, çip düğmenin altına giriyordu. ≥769'da konu en az ~24ch yer tutar,
+   kalanı doldurur; çiplere yer kalmazsa çipler konunun altına iner (tek satırda kalan konu kesilmez). Uzun çip üç noktayla kısalır; ≤860'ta çipler zaten ayrı satırda, 861 ve üstünde çip listesi de daralabilir */
+@media (min-width:769px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-bilgi{flex-wrap:wrap}
+  body[data-studyo=blog] .bl-sayfa .st-brif-konu{flex:1 1 24ch;min-width:min(16ch,100%)}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media (min-width:861px){body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:0 1 auto;min-width:0}}
+/* byux12b inceleme #3: dar telefonda yapışkan özet okuma alanını yemesin: çipler tek satır, kesilmeden uzunluk, görsel ve ton; anahtar sözcük
+   çipi yalnız ekran okuyucuda (çekmecede alanı, SEO kontrolünde satırları görünür). Ton sığmazsa üç noktayla kısalır */
+@media (max-width:479px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex-wrap:nowrap;overflow:hidden}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c{flex:none}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c:nth-child(3){flex:0 1 auto;min-width:0}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c:nth-child(n+4){position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 }
 @media (forced-colors:active){
   body[data-studyo=blog] .bl-sayfa .st-brif-c{border:1px solid CanvasText}
@@ -444,6 +463,31 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 @media print{
   body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-brif{display:none}
 }
+/* --- byux12b (A4-4): adım şeridi "Oku ve düzenle · SEO · Yayınla" (#bl-adim, sonuç başlığının altında, kâğıdın üstünde). Hayalet bağlantılar
+   (btn-hafif, amber yok: O1), sıra numarası nötr rozet, adımlar arası ince çizgi. Yükseklik --kontrol: masaüstünde 32, ≤860 ve dokunmada 44 (O11). Dar ekranda çizgi ve iç boşluk
+   kısalır (390'da tek satır, sola yaslı); sığmazsa (320) alt satıra sarar. Gizli adım (Yayınla kartı yokken) yer kaplamaz. Basılı sayfada yok */
+.bl-sayfa .bl-adim{min-width:0;margin:0}
+.bl-sayfa .bl-adim-liste{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin:0;padding:0;list-style:none}
+.bl-sayfa .bl-adim-liste>li{display:flex;align-items:center;gap:var(--s1);min-width:0}
+.bl-sayfa .bl-adim-liste>li[hidden]{display:none}
+.bl-sayfa .bl-adim-liste>li+li::before{content:"";flex:none;width:var(--s4);height:1px;background:var(--line)}
+.bl-sayfa .bl-adim-a{gap:var(--s2);min-height:var(--kontrol);padding:0 var(--s2);color:var(--ink2)}
+@media (hover:hover) and (pointer:fine){.bl-sayfa .bl-adim-a:hover{color:var(--ink)}}
+.bl-sayfa .bl-adim-no{display:inline-grid;flex:none;place-items:center;width:var(--s5);height:var(--s5);border-radius:var(--ck-r-full);background:var(--sunken);color:var(--ink2);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);font-variant-numeric:tabular-nums}
+/* byux12b ölçümü: kompakt kipte yüzen araç çubuğu (.bl-dok, yapışkan alt) yapışkan özetle aynı katmandaydı ve DOM'da sonra geldiği için
+   kaydırılınca (Yayınla adımı, sayfa sonu) özetin üstüne biniyordu: çubuk bir alt katmana iner (kâğıdın üstünde kalır, özetin altına girer) */
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yuzen)}
+@media (max-width:479px){
+  .bl-sayfa .bl-adim-liste>li+li::before{width:var(--s2)}
+  .bl-sayfa .bl-adim-a{padding:0 var(--s1b)}
+}
+/* 320'de Yayınla alt satıra sarar: satır başında çizgi kalmaz */
+@media (max-width:359px){.bl-sayfa .bl-adim-liste>li+li::before{content:none}}
+@media (forced-colors:active){
+  .bl-sayfa .bl-adim-no{border:1px solid CanvasText}
+  .bl-sayfa .bl-adim-liste>li+li::before{background:CanvasText}
+}
+@media print{.bl-sayfa .bl-adim{display:none}}
 
 /* ==========================================================================
    2) OTOMATİK BLOG (.bo-sayfa) — DESIGN §6.3 liste ekranı
