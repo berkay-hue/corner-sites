@@ -1,5 +1,5 @@
 // node --test src/smc-radar-rr2.test.mjs — RR2 (24.12): Rakip Radarı istemcisi LinkedIn şirket sayfasının sunucuda otomatik
-// okunmasını (bayrak RADAR_LI → GET yanıtında oto.li) kanal kanal söyler: kart (sosyalSatirlar), Şimdi tara sonucu (elleNot), boş
+// okunmasını (bayrak RADAR_LI → GET yanıtında oto.li) kanal kanal söyler: kart (sosyalSatirlar), Şimdi tara sonucu (rrux5: kart içi, elleSatir), boş
 // durum ve takip formu ipucu. Okunan LinkedIn gönderisi içerik listesine kanal 'linkedin' ile düşer, Benzerini oluştur çalışır.
 // Okunamazsa / bayrak kapalıysa RR1 elle ekleme yolu (Gönderi ekle) önerilir. vm: gerçek kaynak gövdeleri sahte DOM ile.
 import { test } from 'node:test';
@@ -95,57 +95,48 @@ test('RR2 sosyalSatirlar: kanal başına dürüst satır (okunuyor / okunamadı 
   assert.ok(!/\\'/.test(SS) && !/"[^"\n]*'[^"\n]*"/.test(SS), 'düz kesme işareti yok');
 });
 
-/* elleNot: sahte #not kutusu; cümle = son <p>'ye eklenen metin, düğme kutuya */
-function notOrtam(o) {
-  const c = ortam(o), p = { metin: '', appendChild(x) { this.metin += x.t || ''; } }, nt = { cocuk: [], appendChild(x) { this.cocuk.push(x); } };
-  Object.assign(c, {
-    $: (s) => (s === '#not' ? nt : null), $$: (s) => (s === '#not p' ? [p] : []), d: { createTextNode: (t) => ({ t }) },
-    el: (tag, cls, txt, ozn) => ({ tag, cls, txt, ozn, addEventListener() {} }), rakipBul() {}, benzerKapat() {}, kayitAc() {}, yukle() {}, a: {}, M: {},
-  });
-  vm.runInContext(kes(JS, '  function elleNot('), c);
-  return { c, p, nt };
-}
-test('RR2 elleNot: "tarandı" yalnız tam + blog; "LinkedIn okundu" yalnız bu taramada; elle kanallar bayrağa ve hataya göre', () => {
-  // liBu = bu taramada LinkedIn'i hatasız okunan rakip var mı (tara() sunucu li_son'unu önceki değerle kıyaslayarak sayar)
-  const bas = 1000, cumle = (o, t, tam, liBu = false) => { const { c, p, nt } = notOrtam(o); c.elleNot(t, tam, liBu); return [p.metin, nt.cocuk.length, nt.cocuk[0]?.ozn?.['aria-label']]; };
-  const okunan = R({ id: 1, ad: 'A', web: 'https://a.example', li: LIC, durum: { li_oto: true, li_son: bas + 5 } });
+/* rrux5: elleNot (#not'a dört cümle) yerine elleSatir — kart içi sonucun ikinci satırı. Kanal açıklaması tekrarlanmaz ("Blog ve web sitesi
+   tarandı", "LinkedIn okundu" yok: kartta var); LinkedIn yalnız bu taramada okunmadıysa anılır (liH ya da li_oto kapalı) */
+function satirOrtam(o) { const c = ortam(o); vm.runInContext(kes(JS, '  function elleSatir('), c); return c; }
+test('RR2 + rrux5 elleSatir: Instagram hep elle; LinkedIn yalnız bu taramada okunmadıysa; biri okunduysa "okunamayan LinkedIn"; hedef rakip', () => {
+  const sat = (o, rakipler, liH = {}, liOk = false) => { const x = satirOrtam(o).elleSatir({ rakipler }, liH, liOk); return x && [x.m, x.rid, x.ad]; };
+  const okunan = R({ id: 1, ad: 'A', web: 'https://a.example', li: LIC, durum: { li_oto: true, li_son: 5 } });
   const ig = R({ id: 2, ad: 'B', web: 'https://b.example', ig: '@b' });
-  assert.deepEqual(cumle({ li: true }, { rakipler: [okunan, ig] }, true, true),
-    [' Blog ve web sitesi tarandı. LinkedIn gönderileri de okundu. Instagram gönderilerini elle ekleyebilirsin.', 1, 'Gönderi ekle: B']);
-  // bayrak kapalı: RR1 anlamı (LinkedIn ve Instagram elle)
-  assert.deepEqual(cumle({ li: false }, { rakipler: [R({ id: 3, ad: 'C', web: 'https://c.example', li: LIC })] }, true),
-    [' Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.', 1, 'Gönderi ekle: C']);
-  // yalnız LinkedIn'li rakip: blog cümlesi yok
-  assert.deepEqual(cumle({ li: true }, { rakipler: [R({ id: 4, ad: 'D', li: LIC, durum: { li_oto: true, li_son: bas } })] }, true, true)[0],
-    ' LinkedIn gönderileri okundu. Instagram gönderilerini elle ekleyebilirsin.');
-  // önceki taramada okunmuş (bu taramada okunan yok: liBu false) → "okundu" denmez; okunamayan LinkedIn → elle kanallara girer
-  const eski = R({ id: 5, ad: 'E', web: 'https://e.example', li: LIC, durum: { li_oto: true, li_son: bas - 1 } });
-  const engel = R({ id: 6, ad: 'F', web: 'https://f.example', li: LIC, durum: { li_oto: true, li_son: bas + 1, li_hata: 'engel' } });
-  assert.deepEqual(cumle({ li: true }, { rakipler: [eski, engel] }, true), [' Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.', 1, 'Gönderi ekle: F']);
-  // biri okundu, biri okunamadı: "okundu" + "okunamayan LinkedIn" (çelişki yok)
-  assert.deepEqual(cumle({ li: true }, { rakipler: [okunan, engel] }, true, true)[0],
-    ' Blog ve web sitesi tarandı. LinkedIn gönderileri de okundu. Instagram ve okunamayan LinkedIn gönderilerini elle ekleyebilirsin.');
-  assert.deepEqual(cumle({ en: true, li: true }, { rakipler: [okunan, engel] }, false, true)[0],
-    ' LinkedIn posts were read. You can add Instagram and unread LinkedIn posts yourself.');
-  // yarıda kalan tarama: çelişkisiz tek cümle
-  assert.deepEqual(cumle({ li: false }, { rakipler: [ig] }, false)[0], ' LinkedIn ve Instagram gönderileri otomatik okunmuyor; gördüğünü elle ekleyebilirsin.');
-  assert.deepEqual(cumle({ en: true, li: true }, { rakipler: [okunan, ig] }, true, true)[0],
-    ' Blogs and websites were scanned. LinkedIn posts were read too. You can add Instagram posts yourself.');
-  // inceleme #5: istemci saati kullanılmaz (li_son >= bas kıyası yok)
-  assert.ok(!/li_son>=|Date\.now\(\)/.test(kes(JS, '  function elleNot(')));
+  const engel = R({ id: 6, ad: 'F', web: 'https://f.example', li: LIC, durum: { li_oto: true, li_son: 7, li_hata: 'engel' } });
+  const kapali = R({ id: 3, ad: 'C', web: 'https://c.example', li: LIC });
+  const blog = R({ id: 7, ad: 'G', web: 'https://g.example' });
+  // okunan LinkedIn + Instagram: yalnız Instagram (okundu cümlesi yok)
+  assert.deepEqual(sat({ li: true }, [okunan, ig], {}, true), ['Instagram gönderilerini elle ekleyebilirsin.', 2, 'B']);
+  assert.deepEqual(sat({ en: true, li: true }, [okunan, ig], {}, true), ['You can add Instagram posts yourself.', 2, 'B']);
+  // yalnız blog / okunan LinkedIn: satır yok
+  assert.equal(sat({ li: true }, [blog, okunan], {}, true), null);
+  // önceki taramadan kalan LinkedIn hatası (bu taramada liH yok) anılmaz
+  assert.equal(sat({ li: true }, [blog, engel], {}, false), null);
+  // bu taramada okunamayan LinkedIn (liH) → LinkedIn; hedef o rakip
+  assert.deepEqual(sat({ li: true }, [blog, engel], { 6: 1 }), ['LinkedIn gönderilerini elle ekleyebilirsin.', 6, 'F']);
+  // otomatik okuma kapalı (li_oto false): LinkedIn bu taramada okunmadı → RR1 anlamı
+  assert.deepEqual(sat({ li: false }, [kapali, ig]), ['LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.', 3, 'C']);
+  // biri okundu, biri okunamadı: "okunamayan LinkedIn" (çelişki yok)
+  assert.deepEqual(sat({ li: true }, [okunan, engel, ig], { 6: 1 }, true)[0], 'Instagram ve okunamayan LinkedIn gönderilerini elle ekleyebilirsin.');
+  assert.deepEqual(sat({ en: true, li: true }, [okunan, engel, ig], { 6: 1 }, true)[0], 'You can add Instagram and unread LinkedIn posts yourself.');
+  assert.deepEqual(sat({ en: true, li: true }, [engel, ig], { 6: 1 }, false)[0], 'You can add LinkedIn and Instagram posts yourself.');
+  // inceleme #5: istemci saati kullanılmaz
+  assert.ok(!/li_son>=|Date\.now\(\)/.test(kes(JS, '  function elleSatir(')));
+  assert.ok(!/Blog ve web sitesi tarandı|LinkedIn gönderileri de okundu|otomatik okunmuyor; gördüğünü/.test(JS), 'eski #not cümleleri kalktı');
 });
 
-test('RR2 Şimdi tara bildirimi (inceleme #4): LinkedIn okunamayan rakip sayılır, uyarı tonunda söylenir; li_son önceki değerle kıyaslanır', () => {
+test('RR2 Şimdi tara sonucu (inceleme #4, rrux5): LinkedIn okunamayan rakip sayılır, uyarı tonunda ve rakibe giden bağlantıyla söylenir; li_son önceki değerle kıyaslanır', () => {
   const T = kes(JS, '  function tara(');
   assert.ok(T.includes('function bir(r){var oLi=sayi(r.durum&&r.durum.li_son,0),oSon='), 'rrux4: önceki son_tarama da tutulur (ilk tarama "bulundu")');
-  assert.ok(T.includes('if(y.durum.li_oto&&y.durum.li_son>oLi){if(y.durum.li_hata)liHz++;else liOk++}'));
-  assert.ok(T.includes(`if(liHz)m+=' '+L(liHz+' rakibin LinkedIn sayfası okunamadı.',"Couldn't read the LinkedIn page for "+liHz+(liHz===1?' competitor.':' competitors.'));`));
-  assert.ok(T.includes("a.bildir(m,hz||liHz?'uyari':'ok');elleNot(t,!hz,liOk>0);"));
+  assert.ok(T.includes('if(y.durum.li_oto&&y.durum.li_son>oLi){if(y.durum.li_hata){liHz++;liH[str(y.id)]=1}else liOk++}'));
+  assert.ok(T.includes("liHz&&{m:L(liHz+' rakibin LinkedIn sayfası okunamadı.','Couldn’t read the LinkedIn page for '+liHz+(liHz===1?' competitor.':' competitors.')),rid:lm()}"));
+  assert.ok(T.includes("hz&&{m:L(hz+' rakibin kaynağı okunamadı.','Couldn’t read the source for '+hz+(hz===1?' competitor.':' competitors.')),rid:hzId}"));
+  assert.ok(T.includes("else v={tur:hz||liHz?'uyari':'ok',m:sonucMetin(ok,yeniN,ilk)"));
   assert.ok(!/bas=Date\.now\(\)/.test(T));
-  /* rrux4 (VE-4): sonuç cümlesi sunucunun bulunan sayısıyla; m = 0 → "Yeni içerik yok."; ilk taramada "bulundu" (smc-radar-rrux4 vm ile sınar) */
+  /* rrux4 (VE-4) + rrux5: m = 0 → "Bu taramada yeni içerik yok." (kartın 7 günlük "Yeni: n" rozetiyle çelişmez); ilk taramada "bulundu" */
   const S = kes(JS, '  function sonucMetin(');
-  for (const m of ["'Tarama bitti: '+ok+' rakip tarandı, '+yn+' yeni içerik bulundu.'", "'Tarama bitti: '+ok+' rakip tarandı. Yeni içerik yok.'",
-    "'Tarama bitti: '+ok+' rakip tarandı, '+yn+' içerik bulundu.'", "'Scan finished: '+ok+r+' scanned. No new content.'"]) assert.ok(S.includes(m), m);
+  for (const m of ["'Tarama bitti: '+ok+' rakip tarandı, '+yn+' yeni içerik bulundu.'", "'Tarama bitti: '+ok+' rakip tarandı. Bu taramada yeni içerik yok.'",
+    "'Tarama bitti: '+ok+' rakip tarandı, '+yn+' içerik bulundu.'", "'Scan finished: '+ok+r+' scanned. No new content in this scan.'"]) assert.ok(S.includes(m), m);
   assert.ok(!/yeni içerik\.'/.test(T), 'eski "n yeni içerik." cümlesi kalktı');
 });
 

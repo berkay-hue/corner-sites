@@ -80,6 +80,8 @@ function kayitOrtam({ link = 'https://www.instagram.com/p/YENI1/', metin = 'Bir 
     cagri: (yol, g) => { c.cagrilar.push([yol, g]); return Promise.resolve(yanit); },
     rakipTakip: () => null, acikMap: {}, ciz() {}, kapatOdak() {}, sec: () => '', govde: {}, yukle: () => Promise.resolve(true),
     dlgHata: (f, j, h) => c.log.push(['dlgHata', h]),
+    /* rrux5: "Gönderi eklendi." kitin başarı toast'unda; kayitTetik = diyaloğu açan düğmenin data-rr'si */
+    toastVer: (m, t) => { c.log.push(['toast', m, t]); return null; }, kayitTetik: null,
   });
   vm.runInContext([kes(JS, '  function hataCoz('), kes(JS, '  function kayitKaydet(')].join('\n'), c);
   c.gonder = async () => { c.kayitKaydet({ preventDefault() {} }); await new Promise((r) => setTimeout(r, 0)); };
@@ -290,7 +292,7 @@ test('rrux10 OZ-10: ad site adresiyle aynıysa bağlantı "Siteye git" (aria-lab
 });
 
 /* ---------- kapsam ---------- */
-test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f15 (TR + EN)', () => {
+test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f16 (TR + EN)', () => {
   for (const m of ["L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')", "L('Pro ile 5 firmaya kadar.','Up to 5 companies on Pro.')",
     "L('Planındaki firma sınırına ulaştın.',\"You've reached your plan's company limit.\")", "L('Planını yükselt','Upgrade your plan')", "L('Planının kapsamı dışında; taranmaz.',\"Outside your plan; not scanned.\")",
     "L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.')"]) assert.ok(JS.includes(m), m);
@@ -298,7 +300,7 @@ test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML d
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f15" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f16" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(12|11|10|9|8)"/.test(h), d + ': eski sürüm yok');
   }
 });

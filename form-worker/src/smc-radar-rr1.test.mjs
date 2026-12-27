@@ -113,24 +113,23 @@ test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür
   for (const m of ["L('LinkedIn gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.','LinkedIn posts aren’t scanned automatically — add the ones you see.')",
     "L('Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.','Instagram posts can’t be read automatically — add the ones you see.')"]) assert.ok(SS.includes(m), 'metin: ' + m);
   // düz kesme işareti yok (’ kullanılır): tek tırnaklı dizelerde kaçışlı ' ya da çift tırnaklı dize yok
-  for (const G of [S, SS, kes(JS, 'function elleNot('), kes(JS, 'function bosCiz(')]) assert.ok(!/\\'/.test(G) && !/"[^"\n]*'[^"\n]*"/.test(G), 'düz kesme işareti');
+  for (const G of [S, SS, kes(JS, 'function elleSatir('), kes(JS, 'function sonucCiz('), kes(JS, 'function bosCiz(')]) assert.ok(!/\\'/.test(G) && !/"[^"\n]*'[^"\n]*"/.test(G), 'düz kesme işareti');
   assert.ok(!JS.includes("\"Instagram'a git\"") && !JS.includes("\"LinkedIn'e git\""), 'eski düz tırnaklı bağlantı metni kalktı');
 });
 
-test('(2) Şimdi tara sonucu: başarı ve yarıda kalma bildiriminde cümle + diyaloğu açan düğme', () => {
+test('(2) Şimdi tara sonucu (rrux5: kartın içinde): başarı ve yarıda kalmada elle eklenecek kanal cümlesi + diyaloğu açan düğme', () => {
   const T = kes(JS, 'function tara(');
-  assert.ok(T.includes("a.bildir(m,hz||liHz?'uyari':'ok');elleNot(t,!hz,liOk>0);"), 'tam başarı (yeni yoksa da); kaynağı okunamayan varsa tam değil');
-  assert.ok(T.includes("+ne,'uyari');elleNot(t,false,liOk>0);return}"), 'yarıda kalan tarama: tam değil');
-  assert.ok(!/if\(!ok\)\{if\(erken\)hataGoster\(erken\);elleNot/.test(T), 'hiç taranmadıysa cümle yok');
-  const E = kes(JS, 'function elleNot(');
-  // RR2: cümle parçalı (smc-radar-rr2 vm ile sınar); "tarandı" yalnız tam başarıda ve blog kaynağı varken
-  assert.ok(E.includes("if(tam&&blog)c.push(L('Blog ve web sitesi tarandı.','Blogs and websites were scanned.'));"), '"tarandı" yalnız tam başarıda');
-  assert.ok(E.includes(":L(kn+' gönderileri otomatik okunmuyor; gördüğünü elle ekleyebilirsin.',kn+' posts aren’t read automatically; you can add the ones you see yourself.')"), 'yarıda/okunamayan: çelişkisiz cümle');
-  assert.ok(E.includes("kayitAc(b,x);return}yukle().then(function(){a.bildir(M.yok,'hata')})"), 'bayat düğme: rakip silindiyse sessiz kalmaz');
-  assert.ok(E.includes("'data-rr-not':'kayit'"));
-  assert.ok(E.includes("t.rakipler.filter(function(x){return elleKanallar(x).length})[0]||t.rakipler.filter(function(x){return sosyalKanallar(x).length})[0]||t.rakipler[0]"), 'hedef: elle eklenecek kanalı olan, yoksa sosyal bağlantılı ilk rakip, yoksa ilk rakip');
-  assert.ok(E.includes('kayitAc(b,x)'), 'düğme diyaloğu açar (tetik = düğme; Vazgeç odağı geri verir)');
-  assert.ok(E.includes("'btn btn-cizgi btn-kucuk'") && !/btn-ana/.test(E));
+  /* elle satırı yalnız en az bir rakip tarandıysa (tam ya da yarıda); hiç taranmadıysa cümle yok */
+  assert.ok(T.includes('if(v&&ok){var e2=elleSatir(t,liH,liOk>0);if(e2){v.m2=e2.m;v.rid=e2.rid;v.ad=e2.ad}}'), 'satır 2 yalnız ok > 0');
+  assert.ok(T.includes("else v={tur:hz||liHz?'uyari':'ok',m:sonucMetin(ok,yeniN,ilk)"), 'tam başarı (yeni yoksa da); okunamayan varsa uyarı tonu');
+  assert.ok(!/elleNot/.test(JS), 'eski #not cümlesi (elleNot) kalktı');
+  const C = kes(JS, '  function sonucCiz(');
+  assert.ok(C.includes("if(v.m2&&v.rid!=null){var e=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'sonuc-kayit','data-id':str(v.rid),'aria-label':L('Gönderi ekle: ','Add post: ')+v.ad});"), 'düğme: birincil değil, hedef rakibin adıyla');
+  assert.ok(!/btn-ana|data-birincil/.test(C));
+  /* düğme diyaloğu açar (tetik = düğme; kayıttan / Vazgeç'ten sonra odak geri gelir); bayat düğme (rakip silinmiş) sessiz kalmaz */
+  assert.ok(JS.includes("else if(rr==='kayit-ekle'||rr==='sonuc-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr==='sonuc-kayit')yukle().then(function(){toastVer(M.yok,'hata')})}"));
+  /* hedef: Instagram'lı ya da bu taramada LinkedIn'i okunamayan ilk rakip */
+  assert.ok(kes(JS, '  function elleSatir(').includes('r=t.rakipler.filter(function(x){return igAdres(x.ig)||liE(x)})[0];'));
 });
 
 test('(4) boş durum: tek cümlede ne taranır, ne elle eklenir', () => {

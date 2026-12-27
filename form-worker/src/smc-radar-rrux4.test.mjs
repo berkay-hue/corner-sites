@@ -87,10 +87,14 @@ function ortam({ takipler, en = false } = {}) {
     taraniyor: {}, acikMap: {}, silSor: null, bekleyen: null, acik: null, ORNEK: false, H: null, DIL: en ? 'en' : 'tr', YER: 'tr-TR',
     istekler: [], bildirim: [], duyuru: [], genel: [], yukleSay: 0, getSay: 0, cizSay: 0, odaklar: [], benzerKapandi: 0,
     yukleYanit: true, yukleOnce: null, getYanit: () => ({ _s: 200, ok: true }),
+    /* rrux5: Şimdi tara sonucu kart içi bölgede (sonucYaz; smc-radar-rrux5'te ayrıca sınanır): burada tek satıra indirilip bildirim listesine yazılır */
+    sonuclar: {}, sonucBekle: () => {}, sonucSil: () => {}, elleSatir: () => null,
+    sonucYaz: (t, v) => { c.bildirim.push([[v.m, ...(v.git || []).map((g) => g.m), v.ek].filter(Boolean).join(' '), v.tur]); },
+    toastVer: (m, t) => { c.bildirim.push([m, t || '']); return null; },
     listeUygula: (j) => { if (j.takipler) c.durum.takipler = j.takipler; c.ciz(); },
     SVG: 'svg', IKON: { duzenle: ['M'], sil: ['M'], ok: ['M'], arti: ['M'], kapat: ['M'] }, PLANLAR: '/fiyatlar',
     esc: (x) => String(x), saatYaz: (ms) => (ms > 0 ? 'T' + ms : ''), zamanMetin: () => 'Haftalık', rakipCiz: (t, r) => { const w = new El('div'); w.setAttribute('data-rakip', String(r.id)); return w; },
-    benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, elleNot: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
+    benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
     $: (s, k) => hepsi(k || body, s)[0] || (s === '#not' ? not : null), $$: (s, k) => hepsi(k || body, s),
     odak: (l) => { for (const x of l) { const e = typeof x === 'string' ? hepsi(body, x)[0] : x; if (e && e.isConnected !== false) { e.focus(); c.odaklar.push(e); return e; } } return null; },
     a: {
@@ -111,7 +115,7 @@ function ortam({ takipler, en = false } = {}) {
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
     'function ciz(){cizSay++;govde.textContent=\'\';var l=el(\'div\',\'rr-liste\');durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
     F('cagri', 'takipBul', 'otoR', 'cip', 'durumCip', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz', 'taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin',
-      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'hataGoster', 'kodlu')].join('\n'), c);
+      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'sayfaHatasi', 'hataGoster', 'kodlu')].join('\n'), c);
   c.ciz();
   c.dugme = (id) => hepsi(govde, `[data-rr="tara"][data-id="${id}"]`)[0];
   c.rozet = (id) => { const k = hepsi(govde, `.rr-takip[data-takip="${id}"]`)[0]; const r = k && hepsi(k, '.rr-cipler')[0]; return r && r.children[0] ? r.children[0].textContent : null; };
@@ -222,7 +226,7 @@ test('rrux4 B4: rozet "Taranıyor (1/3)" → (2/3) → (3/3); rozet canlı bölg
 });
 
 /* ---------- 3) Sayılar ---------- */
-test('rrux4 B6: yeni = bulunan toplamı; m = 0 → "Yeni içerik yok."; ilk taramada "bulundu"; bulunan yoksa kimlik farkı', async () => {
+test('rrux4 B6: yeni = bulunan toplamı; m = 0 → "Bu taramada yeni içerik yok." (rrux5: 7 günlük "Yeni: n" rozetiyle çelişmez); ilk taramada "bulundu"; bulunan yoksa kimlik farkı', async () => {
   const sonuc = async ({ en = false, rakipler, yanit }) => {
     const c = ortam({ en, takipler: [TAK(1, rakipler)] });
     c.tara(1, c.dugme(1));
@@ -231,8 +235,8 @@ test('rrux4 B6: yeni = bulunan toplamı; m = 0 → "Yeni içerik yok."; ilk tara
   };
   // S2: var olan 3 yazı, yeni satır yok (bulunan 0; yazılar son 7 günde "yeni" işaretli olsa da sayılmaz)
   const s2 = RAK(11, 1, { icerik: [IC(1, true), IC(2, true), IC(3)] });
-  assert.deepEqual(await sonuc({ rakipler: [s2], yanit: (r) => OK(r, {}, 0) }), ['Tarama bitti: 1 rakip tarandı. Yeni içerik yok.', 'ok']);
-  assert.deepEqual(await sonuc({ en: true, rakipler: [s2], yanit: (r) => OK(r, {}, 0) }), ['Scan finished: 1 competitor scanned. No new content.', 'ok']);
+  assert.deepEqual(await sonuc({ rakipler: [s2], yanit: (r) => OK(r, {}, 0) }), ['Tarama bitti: 1 rakip tarandı. Bu taramada yeni içerik yok.', 'ok']);
+  assert.deepEqual(await sonuc({ en: true, rakipler: [s2], yanit: (r) => OK(r, {}, 0) }), ['Scan finished: 1 competitor scanned. No new content in this scan.', 'ok']);
   // iki rakip: bulunan 2 + 1
   assert.deepEqual(await sonuc({ rakipler: [RAK(11, 1), RAK(12, 1)], yanit: (r, i) => OK(r, {}, i ? 1 : 2) }), ['Tarama bitti: 2 rakip tarandı, 3 yeni içerik bulundu.', 'ok']);
   assert.deepEqual(await sonuc({ en: true, rakipler: [RAK(11, 1), RAK(12, 1)], yanit: (r, i) => OK(r, {}, i ? 0 : 1) }), ['Scan finished: 2 competitors scanned, 1 new item found.', 'ok']);
@@ -277,7 +281,7 @@ test('rrux4 VE-15: atlanan rakipler anılır (istemci bekleme süzgeci + 409 erk
   await coz(k, () => ({ _s: 409, ok: false, error: 'erken', ne_zaman: N + 36e5 }));
   await coz(k, () => ({ _s: 409, ok: false, error: 'calisiyor' }));
   await coz(k, () => ({ _s: 409, ok: false, error: 'kaynak_yok' }));
-  assert.deepEqual(k.bildirim, [['Scan finished: 1 competitor scanned. No new content. 1 competitor was skipped because it’s in the waiting period. 1 competitor was already being scanned. 1 competitor has no source to scan.', 'ok']]);
+  assert.deepEqual(k.bildirim, [['Scan finished: 1 competitor scanned. No new content in this scan. 1 competitor was skipped because it’s in the waiting period. 1 competitor was already being scanned. 1 competitor has no source to scan.', 'ok']]);
   const T = ortam({ takipler: [TAK(1, [RAK(11, 1)])] });
   assert.equal(T.atlaMetin(2, 0, 0), '2 rakip bekleme süresinde olduğu için taranmadı.');
   assert.equal(T.atlaMetin(0, 2, 3), '2 rakip zaten taranıyordu. 3 rakibin taranacak kaynağı yok.');
@@ -379,14 +383,14 @@ test('rrux4: tarama sürerken takip silindiyse sonda bildirim yok (Geri al bildi
   assert.equal(k.durum.takipler[0].rakipler[0].durum.son_tarama, N, 'ilk rakibin taraması yeni nesnede');
 });
 
-test('rrux4 kapsam: yeni dize TR + EN; bildirim yeri (#not) aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f15', () => {
+test('rrux4 kapsam: yeni dize TR + EN; sonuç kart içinde (rrux5; tara toast açmaz); ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f16', () => {
   assert.ok(JS.includes("agTara:L('Tarama sunucuda sürmüş olabilir; liste yenilendi.','The scan may have continued on the server; the list was refreshed.'),"));
   const yeni = ['taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'yarimMetin', 'sonucMetin', 'listeUygula', 'sessizYukle', 'tara', 'kartYenile'].map((a) => kes(JS, '  function ' + a + '(')).join('\n');
-  assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico|toast/i);
+  assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico|\.toast\(|toastVer\(/i);
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f15" defer></script>'), d);
-    assert.ok(!/rakip-radar\.js\?v=f(14|13|12|11|10)"/.test(h), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f16" defer></script>'), d);
+    assert.ok(!/rakip-radar\.js\?v=f(15|14|13|12|11|10)"/.test(h), d);
   }
 });
