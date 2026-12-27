@@ -48,7 +48,7 @@ test("1a) gönder bandı işaretleme: .gs-bant = #uret + #form-not; .gs-akis = #
 test("1b) hak-cip.js sayfadaki #st-form-alt'ı kullanır (#uret artık .st-gonder'in doğrudan çocuğu değil); hak-cip.js ve kabuk değişmedi", () => {
   assert.ok(HAK.includes("FA=d.getElementById('st-form-alt');if(FA)return FA;"), "önce sayfadaki öğe aranır");
   assert.ok(HAK.includes("FA.id='st-form-alt';FA.className='st-form-alt ipucu';FA.setAttribute('aria-live','polite');FA.hidden=true;"), "yedek öğe aynı öznitelikte");
-  assert.ok(K.includes("$$('[data-konu]').forEach(function(b){b.addEventListener('click',function(){konu.value=b.getAttribute('data-konu');"), "örnek düğmeleri [data-konu] ile bağlanır");
+  assert.ok(K.includes("$$('[data-konu]').forEach(cipBagla);") && K.includes("konu.value=b.getAttribute('data-konu');"), "örnek düğmeleri [data-konu] ile bağlanır (byux10: cipBagla)");
 });
 
 test("1c) hak ve KVKK metinleri, #uret içeriği bayt bayt aynı (TR + EN)", () => {

@@ -46,7 +46,7 @@ function domOge(tag, id) {
 const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""));
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
-  "function kayitNot(", "function kayitNot0(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
+  "function kayitNot(", "function kayitNot0(", "function kayitBilgiMetin(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
   "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
@@ -121,17 +121,17 @@ test("GR-A4-2 yeni üretim: bilgi başlığın altında (.son-bas > p.ck-meta.so
   assert.deepEqual(s.ctx.D.kayitIds, ["555"]);
 });
 
-test("O10 geri yükleme: an k.ts + 3 gün (sonNot metniyle aynı satırda, önce 'Son taslağın …'); 2. gün aynı an; EN", () => {
+test("O10 geri yükleme: an k.ts + 3 gün; byux10: yazılma günü kayıt bilgisiyle tek cümle ('Dün yazıldı · Geçmiş’te … kadar duruyor'); 2. gün aynı an; EN", () => {
   const s = sahne();
   const real = Date.now; Date.now = () => TS + 30 * 3600e3;
   try { s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS); s.f.sonNot("dün"); } finally { Date.now = real; }
   const p = s.bul("#son-not");
-  assert.deepEqual(p.children.map((c) => c.id), ["son-not-m", "kayit-bilgi"]);
-  assert.equal(gorunen(s.bul("#son-not-m")), "Son taslağın dün yazıldı.");
-  assert.equal(gorunen(s.bul("#kayit-bilgi")), "Geçmiş’e kaydedildi\u00a0· 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç");
+  assert.deepEqual(p.children.map((c) => c.id), ["kayit-bilgi"], "byux10: ayrı 'Son taslağın …' parçası yok");
+  assert.equal(gorunen(p), "Dün yazıldı\u00a0· Geçmiş’te 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç");
   // ikinci kez: aynı satır, tek parça
   s.f.sonNot("dün"); s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
-  assert.deepEqual(s.bul("#son-not").children.map((c) => c.id), ["son-not-m", "kayit-bilgi"]);
+  assert.deepEqual(s.bul("#son-not").children.map((c) => c.id), ["kayit-bilgi"]);
+  assert.equal(gorunen(s.bul("#son-not")), "Dün yazıldı\u00a0· Geçmiş’te 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç");
   const e = sahne({ en: true });
   e.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
   assert.equal(gorunen(e.bul("#son-not")), "Saved to History\u00a0· Kept until 29 December, 14:05\u00a0· Open History");
@@ -216,9 +216,10 @@ test("İnceleme 1: üç taslaklı sayfalarda (LinkedIn, IG, Reels) kayıt hatas�
 });
 
 test("İnceleme 6: ayraçlardan önce bölünmez boşluk (satır '· Geçmişi aç' ile başlamaz); Planla ve Videoya çevir ayraçları da", () => {
-  const b = kes(KABUK, "function kayitNot0(");
+  const b = kes(KABUK, "function kayitNot0(") + kes(KABUK, "function kayitBilgiMetin(");
   assert.ok(!b.includes("' · '") && !b.includes("kaydedildi · ") && !b.includes("duruyor · "), "düz boşluklu ayraç kalmadı");
-  assert.equal((b.match(/\\u00a0· /g) || []).length, 6);
+  // kayitNot0: Planla + Videoya çevir (2); kayitBilgiMetin (byux10): yeni kayıt 2 + 2, geri gelen 1 + 2 + 2
+  assert.equal((b.match(/\\u00a0· /g) || []).length, 11);
 });
 
 test("Medya kaydı hatası: ağ → uyarı + kod + 'Tekrar dene' (btn-cizgi), tek duyuru; Tekrar dene aynı kaydı yollar, düğme yeniden çizilmez; başarı satırı geri getirir", async () => {
@@ -231,7 +232,7 @@ test("Medya kaydı hatası: ağ → uyarı + kod + 'Tekrar dene' (btn-cizgi), te
   const p = s.bul("#son-not");
   assert.equal(p.className, "son-not ck-uyari ck-uyari--uyari");
   assert.equal(s.bul("#kayit-bilgi").hidden, true);
-  assert.equal(s.bul("#son-not-m").hidden, true, "uyarıda yalnız hata");
+  assert.equal(s.bul("#son-not-m"), null, "byux10: yazılma günü bilgi parçasında (o da gizli); uyarıda yalnız hata");
   assert.equal(gorunen(p), "Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.Kod: networkTekrar deneGeçmişi aç");
   // inceleme 4: bilgi parçası gizliyken Geçmişi aç uyarının eyleminde kalır (taslak Geçmiş'te duruyor)
   assert.equal(s.bul("#kayit-hata a").href, "/hesap/gecmis");
@@ -262,7 +263,7 @@ test("Medya kaydı hatası: ağ → uyarı + kod + 'Tekrar dene' (btn-cizgi), te
   assert.equal(s.bul("#son-not").className, "ck-meta son-not");
   assert.equal(s.bul("#kayit-hata"), null);
   assert.equal(s.bul("#kayit-bilgi").hidden, false);
-  assert.equal(s.bul("#son-not-m").hidden, false);
+  assert.match(gorunen(s.bul("#son-not")), /^Bugün yazıldı\u00a0· Geçmiş’(te|e) .*Geçmişi aç$/, "byux10: tek cümle geri gelir");
   assert.equal(s.k.durum.at(-1), "Geçmiş’e kaydedildi.");
   assert.equal(s.k.ls.has("studyo-medya-555"), false);
 });
@@ -348,7 +349,7 @@ test("?v: studyo-kabuk.js f46 (20 sayfa), studyo-medya.js ap17 (4 sayfa), studyo
   const say = { k: 0, m: 0, c: 0 };
   for (const p of htmller()) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f57", p); say.k++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f60", p); say.k++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap23", p); say.m++; }
     for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f40", p); say.c++; }
   }

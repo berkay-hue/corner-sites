@@ -114,7 +114,7 @@ function domOge(tag, id) {
 const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""));
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
-  "function kayitNot(", "function kayitNot0(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
+  "function kayitNot(", "function kayitNot0(", "function kayitBilgiMetin(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
   "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kesikAcilis(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
@@ -431,8 +431,8 @@ test("9) kayıt satırı: kopya eksikse bilgi parçası görünür kalır (incel
     assert.equal(gorunen(s.bul("#kayit-hata")), K13, "uyarıda eylem yok");
     assert.equal(s.bul("#kayit-hata").className, "ck-uyari__metin");
     assert.equal(p.children.indexOf(s.bul("#kayit-hata")), p.children.indexOf(kb) + 1, "uyarı bilgi parçasının ardından");
-    assert.equal(kb.hidden, false, "kayıt bilgisi görünür"); assert.equal(s.bul("#son-not-m").hidden, false);
-    assert.match(gorunen(kb), /^Geçmiş’e kaydedildi\u00a0· 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç/);
+    assert.equal(kb.hidden, false, "kayıt bilgisi görünür"); assert.equal(s.bul("#son-not-m"), null, "byux10: yazılma günü bilgi parçasında");
+    assert.match(gorunen(kb), /^Bugün yazıldı\u00a0· Geçmiş’te 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç/);
     assert.equal(s.bul("#kayit-tekrar"), null, "kayıt geçti: Tekrar dene yok");
     assert.deepEqual(s.k.durum, [K13]);
     assert.equal(s.k.ls.has("studyo-medya-555"), false, "kayıt başarılı: yerel yedek silinir");
@@ -488,7 +488,8 @@ test("9c) açılış (inceleme #6): eksik kopya Geçmiş'ten açılınca satır 
   const AC = "Bu taslak Geçmiş’e eksik kaydedilmişti: 3 sahnenin alt satırı sığmamıştı. Bulabildiğimiz eksikleri AI’ın ilk yazdığı metinle doldurduk; bir göz at.";
   assert.equal(ac, AC, "duyuru metni sonUygula'ya döner"); s.f.sonNot("bugün");
   assert.equal(gorunen(s.bul("#kayit-hata")), AC); assert.equal(s.bul("#kayit-bilgi").hidden, false);
-  assert.equal(s.bul("#son-not-m").hidden, false, "sonNot eksik kopya uyarısında satırı gizlemez");
+  assert.equal(s.bul("#son-not-m"), null, "byux10: yazılma günü bilgi parçasında");
+  assert.match(gorunen(s.bul("#kayit-bilgi")), /^Bugün yazıldı\u00a0· /, "sonNot eksik kopya uyarısında satırı gizlemez");
   assert.equal(s.bul("#son-not").className, "son-not ck-uyari ck-uyari--uyari");
   s.ctx.medyaB["555"] = { scenes: Array(14).fill({}), kesik: { sub: [9, 10, 11] } }; s.f.medyaGonder("555", false); await bekleMikro();
   assert.equal(gorunen(s.bul("#kayit-hata")), AC, "aynı sayılar: açılış notu kalır"); assert.equal(s.k.durum.length, 0);
@@ -519,7 +520,7 @@ test("10) kaynak: medyaGonder başarıda kaydı medyaTamam'a verir; yeni bloklar
 });
 
 test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo-medya.js ap23 (Video + Görsel, TR + EN); eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20"] };
+  const V = { "studyo-kabuk.js": ["f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20"] };
   const htm = []; const gez = (u) => { for (const a of readdirSync(u)) { const p = new URL(a, u); if (statSync(p).isDirectory()) { if (!/^(kit|assets|w)$/.test(a)) gez(new URL(a + "/", u)); } else if (a.endsWith(".html")) htm.push(p); } };
   gez(S);
   const say = {};
@@ -529,5 +530,5 @@ test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo
   assert.ok(say["studyo-kabuk.js"] >= 20, "kabuk sayfaları: " + say["studyo-kabuk.js"]);
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-medya.js"], 4);
   for (const f of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(f);
-    assert.ok(h.includes("studyo-kurgu.js?v=f56") && h.includes("studyo-medya.js?v=ap23") && h.includes("studyo-kabuk.js?v=f57"), f); }
+    assert.ok(h.includes("studyo-kurgu.js?v=f56") && h.includes("studyo-medya.js?v=ap23") && h.includes("studyo-kabuk.js?v=f60"), f); }
 });

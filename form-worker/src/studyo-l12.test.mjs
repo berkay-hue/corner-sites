@@ -297,11 +297,12 @@ test("inceleme #1: duvar görünürken kilitli üret'e dokunmak (kit tıklamayı
   const kos = ({ view = "duvar", kilit = true, mesgul = false, hedef = "uret" } = {}) => {
     const uretB = oge("button", "uret"); if (kilit) uretB.setAttribute("aria-disabled", "true");
     const cagri = []; let dinle = null;
-    const ctx = { D: { view, mesgul }, uretB, goster: (v, o) => cagri.push([v, o]), pasif: (b) => b.getAttribute("aria-disabled") === "true",
+    // byux10 inceleme #1: duvarda form inert, tık #uret'e ulaşmaz; kilitli alana düşen tık (duvarTikMi) da duvar başlığına götürür
+    const ctx = { D: { view, mesgul }, uretB, goster: (v, o) => cagri.push([v, o]), pasif: (b) => b.getAttribute("aria-disabled") === "true", duvarTikMi: (e) => !!e.kilitAlan,
       window: { addEventListener: (t, fn, yak) => { assert.equal(t, "click"); assert.equal(yak, true); dinle = fn; } } };
     vm.runInNewContext(satir, ctx);
     const ic = { closest: (s) => (s === "#uret" ? (hedef === "uret" ? uretB : null) : null) };
-    dinle({ target: hedef === "uret" ? ic : { closest: () => null } });
+    dinle({ target: hedef === "uret" ? ic : { closest: () => null }, kilitAlan: hedef === "kilitAlan" });
     return cagri;
   };
   assert.deepEqual(kos(), [["duvar", true]], "kilitli üret + duvar → başlığa odak");
@@ -309,6 +310,8 @@ test("inceleme #1: duvar görünürken kilitli üret'e dokunmak (kit tıklamayı
   assert.deepEqual(kos({ kilit: false }), [], "açık düğmede normal gönderim");
   assert.deepEqual(kos({ mesgul: true }), [], "üretim sürerken dokunmaz");
   assert.deepEqual(kos({ hedef: "baska" }), [], "başka hedef");
+  assert.deepEqual(kos({ hedef: "kilitAlan" }), [["duvar", true]], "byux10: inert forma düşen tık");
+  assert.deepEqual(kos({ hedef: "kilitAlan", mesgul: true }), [], "byux10: üretim sürerken dokunmaz");
 });
 
 test("inceleme #2: hak duvarı görünürken /gen/quota hak geri verirse duvar kapanır (plan/user/global/demo); giriş, deneme, çok yakında, kapasite kalır", () => {
@@ -343,7 +346,7 @@ test("?v: studyo-kabuk.js f46 ve hak-cip.js f25 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f57", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f60", p);
     for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f29", p);
     say.kabuk += k.length; say.hak += c.length;
   }

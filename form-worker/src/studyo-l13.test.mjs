@@ -195,7 +195,7 @@ test("inceleme #1 kaynak: brif 'Yeniden üret' kilitliyken görünür neden (#br
   const kos = ({ hata = "genel", kilit = true, mesgul = false, kn = "" } = {}) => {
     const by = oge("button", "brif-yeniden"); if (kilit) by.setAttribute("aria-disabled", "true");
     const cagri = []; let dinle = null;
-    const ctx = { D: { view: "sonuc", mesgul, hakHata: hata }, uretB: oge("button", "uret"), goster() {}, kotaOdak: (t) => cagri.push(t), kilitNeden: () => kn,
+    const ctx = { D: { view: "sonuc", mesgul, hakHata: hata }, uretB: oge("button", "uret"), goster() {}, kotaOdak: (t) => cagri.push(t), kilitNeden: () => kn, duvarTikMi: () => false,
       pasif: (x) => x.getAttribute("aria-disabled") === "true", window: { addEventListener: (t, fn) => { dinle = fn; } } };
     vm.runInNewContext(satir, ctx);
     dinle({ target: { closest: (q) => (q === "#brif-yeniden" ? by : null) } });
@@ -347,8 +347,8 @@ test("N3 + A2-3 kurgu (/gorsel, /video): yalnız kilit/giriş kalıbı — S.sto
   }
 });
 
-test("A1-3: #hedef hata metni alanın adıyla — LinkedIn 'Amaç en çok … karakter olabilir.', blog 'Anahtar sözcük ya da okur …', sunucu reddi de aynı ad", () => {
-  for (const [kind, en, ad] of [["linkedin", false, "Amaç"], ["linkedin", true, "The goal"], ["blog", false, "Anahtar sözcük ya da okur"], ["blog", true, "The keyword or reader"], ["ig", false, "Hedef"]]) {
+test("A1-3: #hedef hata metni alanın adıyla — LinkedIn 'Amaç en çok … karakter olabilir.', blog (byux10 Y1) '“Okuru neye yönlendirelim?” alanı …', sunucu reddi de aynı ad", () => {
+  for (const [kind, en, ad] of [["linkedin", false, "Amaç"], ["linkedin", true, "The goal"], ["blog", false, "“Okuru neye yönlendirelim?” alanı"], ["blog", true, "The “Where should readers go next?” field"], ["ig", false, "Hedef"]]) {
     const s = sahne({ kind, en });
     assert.equal(s.f.hedefAd()[en ? 1 : 0], ad, kind);
   }
@@ -359,7 +359,8 @@ test("A1-3: #hedef hata metni alanın adıyla — LinkedIn 'Amaç en çok … ka
   // TR ve EN etiketleri hata metnindeki adla uyumlu
   assert.ok(oku("index.html").includes('for="hedef">Gönderinin amacı <span class="zor">(isteğe bağlı)</span>'));
   assert.ok(oku("en/index.html").includes('for="hedef">Goal of the post <span class="zor">(optional)</span>'));
-  assert.ok(oku("blog.html").includes('for="hedef">Anahtar sözcük ya da okur'));
+  assert.ok(oku("blog.html").includes('for="hedef">Okuru neye yönlendirelim? <span class="zor">(isteğe bağlı)</span>'));
+  assert.ok(oku("en/blog.html").includes('for="hedef">Where should readers go next? <span class="zor">(optional)</span>'));
   // dogrula'nın hedef satırı çalışır: 201 karakter → "Amaç en çok 200 karakter olabilir."
   const hedef = oge("input", "hedef"); hedef.value = "a".repeat(201); const he = oge("p", "hedef-hata"); let odak = null;
   const ctx = { cfg: { kind: "linkedin", hedefMax: 200 }, hedef, hedefHataEl: he, konu: { value: "konu" }, stil: null, KONU_MAX: 300, STIL_MAX: 3000, T: (t) => t, $: () => null,
@@ -395,7 +396,7 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f57", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f60", p);
     for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f56", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }

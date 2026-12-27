@@ -145,7 +145,10 @@ test("d) örnek çipleri: konu alanında, 3 button type=button .st-ornek + data-
     assert.ok(!/ style=/.test(f), "satır içi stil yok");
   }
   // bağlama kabukta: tüm [data-konu] düğmeleri ilk kurulumda (yalnız konu dolar, odak konuda)
-  assert.ok(K.includes("$$('[data-konu]').forEach(function(b){b.addEventListener('click',function(){konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');konu.focus();"));
+  // byux10 (#8): dokunmatikte odak konuya geçmez (cipBagla); fare/klavyede aynen
+  assert.ok(K.includes("$$('[data-konu]').forEach(cipBagla);"));
+  assert.ok(K.includes("konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');"));
+  assert.ok(K.includes("konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(x){}"));
 });
 
 test("d) çip görünümü: geniş ekranda gizli; ≤768 yatay kaydırmalı satır (kenara taşar), çip 44 px yuvarlak, metin tek satır", () => {

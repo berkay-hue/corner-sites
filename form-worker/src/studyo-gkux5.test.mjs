@@ -304,7 +304,9 @@ test("DG-A6-2: bad_input + field konu/amaç/örnek dışında (length, kind, sec
 test("DG-A6-2 hataGoster: bad_input_alan → düğme 'Sayfayı yenile' (data-e=yenile), kod satırı 'Kod: bad_input · İstek no: …' (LinkedIn ayrıştırıcısı bozulmaz)", () => {
   for (const en of [false, true]) {
     const el = { "#hata-baslik": eleman(), "#hata-metin": eleman(), "#hata-hak": eleman(), "#hata-tekrar": eleman(), "#hata-kod": eleman() };
-    const ctx = { D: { rid: "11111111-2222-4333-8444-555555555555", plan: "pro", deneme: 0 }, T: (a, b) => (en ? b : a), $: (s) => el[s] || null, ayBilgi: () => null, goster() {}, durum() {} };
+    const ctx = { D: { rid: "11111111-2222-4333-8444-555555555555", plan: "pro", deneme: 0 }, T: (a, b) => (en ? b : a), $: (s) => el[s] || null, ayBilgi: () => null, goster() {}, durum() {},
+      // byux10: kod satırı hataKodYaz(kodAd, kod, rid) ile öğelere bölünür (studyo-byux10.test.mjs); argümanlar eski tek satır biçiminde okunur
+      hataKodYaz: (a, k, r) => { el["#hata-kod"].textContent = a + ": " + k + (r ? (en ? " · Request ID: " : " · İstek no: ") + r : ""); } };
     ctx.HATA = vm.runInContext("(function(T){" + kes(KABUK, "var HATA=") + ";return HATA})", vm.createContext({}))(ctx.T);
     vm.createContext(ctx);
     vm.runInContext(kes(KABUK, "function hataGoster(") + "\nthis.hataGoster=hataGoster;", ctx);
@@ -349,7 +351,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo.css f40 (53); 
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f57", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f60", p); say.kabuk++; }
       for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f40", p); say.css++; }
     }
   };
