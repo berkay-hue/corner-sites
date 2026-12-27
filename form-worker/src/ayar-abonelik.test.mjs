@@ -32,7 +32,7 @@ test('statik: iki sayfada aynı kimlikler, bölüm gizli başlar, sonuç satır�
 test('statik: CSP ve sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|confirm\(|alert\(|prompt\(/.test(JS), 'innerHTML/confirm/alert yok');
   assert.match(JS, /istek\('\/odeme\/iptal','POST'\)/);
-  assert.match(HESAP, /'hesap-ayar\.js':'f4'/);
+  assert.match(HESAP, /'hesap-ayar\.js':'f6'/);
   assert.match(JS, /istek\('\/odeme\/iptal','POST',\{tur:'viral'\}\)/);
   assert.match(JS, /return \{dogrulaDurum:function\(\)\{dogrulaDurum\(\);aboneDurum\(\)\}\};/);
 });
@@ -178,8 +178,8 @@ test('statik: Viral ek paketi bölümü iki sayfada, Plan sekmesinde, gizli baş
   }
   assert.match(SAYFA.tr, />Viral ek paketini iptal et</);
   assert.match(SAYFA.en, />Cancel Viral add-on</);
-  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f83/);
-  assert.match(SAYFA.en, /smc-hesap\.js\?v=f83/);
+  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f85/);
+  assert.match(SAYFA.en, /smc-hesap\.js\?v=f85/);
 });
 
 test('vm: viral_ek yoksa bölüm gizli; plan özeti etkilenmez', () => {

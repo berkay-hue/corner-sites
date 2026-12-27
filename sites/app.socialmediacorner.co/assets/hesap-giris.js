@@ -27,7 +27,9 @@ if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 10
 "Çok fazla deneme yapıldı. Biraz sonra yeniden dene.":"Too many attempts. Try again in a little while.",
 "{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.":"{e} is verified. You can now create content in the Studio.",
 "Bu adres kullanılamıyor":"This address can’t be used",
-"Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.":"This email address is used by another account. Try a different address from your Account page."});
+"Bu e-posta adresi başka bir hesapta kullanılıyor. Ayarlar’dan başka bir adres dene.":"This email address is used by another account. Try a different address from Settings.",
+"{e} adresi doğrulandı. Devam etmek için giriş yap.":"Your address is verified. Log in to continue.",
+"Adresin {e} olarak değişti. Güvenlik için öbür cihazlardaki oturumlar kapandı.":"Your address is now {e}. For security, you’ve been logged out on your other devices."});
 
 /* ---- Turnstile (kayıt): açık render; jeton tek kullanımlık, her başarısız denemeden sonra sıfırlanır ---- */
 var TS=(function(){var m=d.querySelector('meta[name="turnstile-sitekey"]');return ((m&&m.getAttribute('content'))||'').trim()})();
@@ -151,22 +153,48 @@ function yeniKur(){
 /* ---- e-posta doğrulama (/hesap/eposta-dogrula · /en/hesap/verify-email) ----
    Bağlantı #t=<43 karakter>. Oturum gerekmez. Jeton belleğe alınır, adres istekten ÖNCE temizlenir (geçmişte/adres çubuğunda kalmaz).
    Ağ hatası ya da sınırda "Yeniden dene" sayfayı yenilemez, bellekteki jetonla isteği yineler (jeton ancak doğrulanınca harcanır).
-   Elle yenileme için jeton sessionStorage'da (DBILET) da durur; kesin sonuçta (doğrulandı, geçersiz, adres dolu) silinir. */
-var DBILET='smc-dogrula-bilet';
+   Elle yenileme için jeton sessionStorage'da (DBILET) da durur; kesin sonuçta (doğrulandı, geçersiz, adres dolu) silinir.
+   hsux1 (OZ-1, VE-1, UX-9, UX-26, YENİ-2; YOL §2-1/§2-4): eylem bu sekmedeki oturuma göre seçilir (C.tokenAl).
+   - Tamam: oturum varsa tek birincil "Devam et" → Genel bakış + ikincil "Ayarlar"; yoksa "Giriş yap" → giriş (?r= Genel bakış), ikincil yok.
+     Yanıtta changed:true (adres değişikliği; hsux2 sunucusu) → "Adresin {e} olarak değişti…" cümlesi; alan yoksa bugünkü cümle.
+   - Geçersiz: oturum yoksa "Giriş yap" (?r= Ayarlar), varsa "Ayarlar’dan yeni bağlantı iste".
+   - Adres dolu (409): uyarı tonu (role=status, hata ikonu yok), tek eylem "Ayarlar’a git" (oturum yoksa girişe, ?r= Ayarlar).
+   - Başarıda sessionStorage DTAMAM = zaman damgası (adres yok). Biletsiz açılışta damga 10 dk içindeyse "tamam" genel cümleyle açılır
+     (sayfa yenilenince yanlış "geçersiz" çıkmaz). Üç düğme de HTML'de; burada yalnız hidden değişir. */
+var DBILET='smc-dogrula-bilet',DTAMAM='smc-dogrula-tamam',DTAMAM_SURE=6e5;
+function goster(s,v){var x=$(s);if(x)x.hidden=!v}
+function tamamGoster(e,degisti){
+  var jt=!!C.tokenAl(),a=$('#dogrula-adres');
+  if(a&&e)a.textContent=degisti?t('Adresin {e} olarak değişti. Güvenlik için öbür cihazlardaki oturumlar kapandı.',{e:e})
+    :t(jt?'{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.':'{e} adresi doğrulandı. Devam etmek için giriş yap.',{e:e});
+  goster('#dogrula-devam',jt);goster('#dogrula-ayar',jt);goster('#dogrula-giris',!jt);
+  ekran('tamam',true);
+}
+function gecersizGoster(dolu){
+  var jt=!!C.tokenAl(),k=$('[data-ekran="gecersiz"] .au-kart'),i=$('[data-ekran="gecersiz"] .st-simge');
+  if(dolu){$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Ayarlar’dan başka bir adres dene.')}
+  if(k){k.classList.toggle('au-durum-hata',!dolu);k.setAttribute('role',dolu?'status':'alert')}
+  if(i){i.classList.toggle('st-simge-hata',!dolu);i.classList.toggle('st-simge-uyari',!!dolu)}
+  /* 409 oturumsuz (ör. yeni cihaz): "Ayarlar’a git" kapıdan kayda düşmesin, girişe (?r= Ayarlar) gider */
+  var ga=$('#dogrula-g-ayar'),gg=$('#dogrula-g-giris');if(dolu&&!jt&&ga&&gg)ga.setAttribute('href',gg.getAttribute('href'));
+  goster('#dogrula-g-giris',!dolu&&!jt);goster('#dogrula-g-yeni',!dolu&&jt);goster('#dogrula-g-ayar',!!dolu);
+  ekran('gecersiz',true);
+}
+function yakinTamam(){try{var z=+sessionStorage.getItem(DTAMAM)||0,n=Date.now();return z>0&&n>=z&&n-z<DTAMAM_SURE}catch(e){return false}}
 function dogrulaBasla(){
   var m=/(?:^|&)t=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash.slice(1)),bilet=m?m[1]:'';
   if(m)adresTemizle();
-  if(ORNEK){ekran('tamam',true);return}
+  if(ORNEK){tamamGoster('',false);return}
   try{if(bilet)sessionStorage.setItem(DBILET,bilet);else{var k=sessionStorage.getItem(DBILET)||'';if(/^[A-Za-z0-9_-]{43}$/.test(k))bilet=k}}catch(e){}
   function bitti(){try{sessionStorage.removeItem(DBILET)}catch(e){}}
-  if(!bilet){ekran('gecersiz',true);return}
+  if(!bilet){if(yakinTamam())tamamGoster('',false);else gecersizGoster(false);return}
   function dene(son){
     ekran('ana');
     istek('/auth/verify','POST',{token:bilet}).then(function(j){
       if(son)son();
-      if(j._s===200&&j.user){bitti();var a=$('#dogrula-adres');if(a&&j.user.email)a.textContent=t('{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.',{e:j.user.email});ekran('tamam',true);return}
-      if(j._s===400&&j.error==='verify_invalid'){bitti();ekran('gecersiz',true);return}
-      if(j._s===409&&j.error==='email_taken'){bitti();$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.');ekran('gecersiz',true);return}
+      if(j._s===200&&j.user){bitti();try{sessionStorage.setItem(DTAMAM,String(Date.now()))}catch(e){}tamamGoster(typeof j.user.email==='string'?j.user.email:'',j.changed===true);return}
+      if(j._s===400&&j.error==='verify_invalid'){bitti();gecersizGoster(false);return}
+      if(j._s===409&&j.error==='email_taken'){bitti();gecersizGoster(true);return}
       if((j._s===403&&j.error==='origin')||bolumYok(j)){ekran('kapali',true);return}
       C.tekrar(dene);
       if(j._s===429){hataGoster('rate',true);return}
