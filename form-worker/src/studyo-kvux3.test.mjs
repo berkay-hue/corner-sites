@@ -57,7 +57,10 @@ test("A1 örnek şeridi: konu alanının hemen altında, Süre'den önce; 3 btn-
     assert.equal((h.match(/id="vd-ornek-ad"/g) || []).length, 1, ad);
   }
   // davranış kabukta aynen (K:940 civarı): tık konuyu doldurur, sayaç + hata temizlenir, odak konuya, imleç sona
-  assert.ok(K.includes("$$('[data-konu]').forEach(function(b){b.addEventListener('click',function(){konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(e){}})});"));
+  // byux10: işleyici cipBagla'da; fare/klavyede aynen (odak konuya, imleç sonda), dokunmatikte odak taşınmaz
+  assert.ok(K.includes("$$('[data-konu]').forEach(cipBagla);"));
+  assert.ok(K.includes("konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');"));
+  assert.ok(K.includes("konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(x){}"));
 });
 
 test("A1 şerit CSS: yalnız <1024 ilk ekranda; konu doluyken ve kompakt kipte gizli; yatay kaydırma, 44 px; tuvaldeki eş liste <1024'te gizli", () => {

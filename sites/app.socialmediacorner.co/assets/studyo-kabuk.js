@@ -180,14 +180,27 @@ var GOR=['bos','yuk','sonuc','hata','duvar'];
 function koruK(k,f){var O=window.ckOdak;return O&&O.koru&&k?O.koru(k,f):f()}
 function goster(v,odak){
   var a=d.activeElement,gizlenen=!!(a&&a!==d.body&&GOR.some(function(g){var e=$('#d-'+g);return g!==v&&e&&e.contains(a)}));
+  /* byux10: duvarda form inert olur; odak formdaysa (yazarken hak bitti, sayfa açılırken konuya tıklanmıştı) duvar başlığına geçer */
+  if(v==='duvar'&&form&&a&&a!==d.body&&form.contains(a))odak=true;
   D.view=v;GOR.forEach(function(g){var e=$('#d-'+g);if(e)e.hidden=g!==v});
   var p=$('.st-onizle');if(p)p.setAttribute('data-gorunum',v);
   if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}
-  uretEtiket();uretEsitle();hakYaz();kipYaz();
+  uretEtiket();uretEsitle();hakYaz();kipYaz();formDuvar();
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
   if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,konu].filter(Boolean));
 }
+/* byux10 (A2-1, kit STANDART kilitli özellik: form doldurulamaz): duvar görünürken (hak, deneme, giriş, kapasite, çok yakında) form inert;
+   tek çıkış duvarın kendi eylemi (birincil). LinkedIn, IG ve Reels'te sayfa başlığı (h1, .st-sayfa-bas) formun içinde: orada formun
+   öbür çocukları inert olur, başlık bloğu olmaz (başlık gezintisi ve main'in adı kalır). Öbür sayfalarda formun kendisi (Video/Görsel'de
+   form kaydırılan panel: içi inert kalırsa Chrome paneli Tab durağı yapar). Yalnız bu işin inert yaptığı öğeler geri açılır (önceden inert
+   olana dokunulmaz); Video/Görsel kompakt kipte kapalı çekmecenin inert'i (kipYaz) korunur. ≤768'de duvarın formun önüne çizildiği sayfada
+   (Blog, byux6) Tab sırası görünen sırayla aynı olur. Pasif #uret'in aria-describedby'ı duvar başlığı (uretAciklama); metinler aynen.
+   Hata görünümünde form açık (konu düzeltilir). */
+function formDuvar(){if(!form)return;var on=D.view==='duvar';
+  if(on&&!D.formKilit){D.formKilit=[];
+    (form.querySelector('.st-sayfa-bas')?[].slice.call(form.children):[form]).forEach(function(c){if(c.hasAttribute('inert')||c.classList.contains('st-sayfa-bas'))return;c.setAttribute('inert','');D.formKilit.push(c)})}
+  else if(!on&&D.formKilit){D.formKilit.forEach(function(c){if(!(c===form&&VK&&kip==='kompakt'&&!cek.acik))c.removeAttribute('inert')});D.formKilit=null}}
 /* L14 B2-1 (metin): ekranda bir sonuç varken form düğmesi yeni bir üretim olduğunu söyler (cfg.uretSonuc [tr,en]; LinkedIn "Yeni taslaklar yaz",
    kvux2: Video ve Görsel "Yeniden üret"). Hak etiketi (.st-bedel, hak-cip.js) aynen. Etiket görünüm değişince yazılır: meşgulken sonuç durumu değişmez.
    kvux2: ilk metin, düğmede sonuç metninden başka bir metin her görüldüğünde yenilenir (Görsel'in biçim seçimi "Karusel yaz" / "Görsel yaz"
@@ -440,8 +453,9 @@ function istekKur(){
   if(cfg.govde)cfg.govde(q);
   return q;
 }
-/* L13 A1-3: #hedef hata metni alanın görünen adını söyler (LinkedIn "Gönderinin amacı" → Amaç; blog "Anahtar sözcük ya da okur"); bilinmeyen sayfada eski ad */
-var HEDEF_AD={linkedin:['Amaç','The goal'],blog:['Anahtar sözcük ya da okur','The keyword or reader']};
+/* L13 A1-3: #hedef hata metni alanın görünen adını söyler (LinkedIn "Gönderinin amacı" → Amaç); bilinmeyen sayfada eski ad.
+   byux10 (Y1): blogda alan istemde yazının kapanış çağrısıdır, etiketi "Okuru neye yönlendirelim?"; hata metni aynı adı tırnak içinde söyler */
+var HEDEF_AD={linkedin:['Amaç','The goal'],blog:['“Okuru neye yönlendirelim?” alanı','The “Where should readers go next?” field']};
 function hedefAd(){return HEDEF_AD[cfg&&cfg.kind]||['Hedef','The goal']}
 function dogrula(){
   var ilk=null,k=konuDeger();
@@ -534,8 +548,9 @@ function yukle(q){
   },function(h){if(no!==D.istek)return;durdur();tsSifirla();uretMesgul(false);uretBitti();hataIsle(h||{kod:'genel'});sonKoru()});
 }
 /* L14 B1-2: ≤1023'te yükleme kartı formun altında kalıyordu (390'da Vazgeç ilk ekranın dışında). Kart en yakın kenara kaydırılır
-   (block:'nearest'; yapışkan çubukların payı scroll-padding'de); odak meşgul düğmede kalır, azaltılmış harekette anında. */
-function yukGoster(){var y=$('#d-yuk');if(!y||y.hidden||window.innerWidth>1023||!y.scrollIntoView)return;
+   (block:'nearest'; yapışkan çubukların payı scroll-padding'de); odak meşgul düğmede kalır, azaltılmış harekette anında.
+   byux10 (G2-2, O10): Video ve Görsel'de (VK) kompakt kipe geçiş sayfayı zaten başa alır, kart özetin altında görünür: ikinci kaydırma yok. */
+function yukGoster(){var y=$('#d-yuk');if(VK||!y||y.hidden||window.innerWidth>1023||!y.scrollIntoView)return;
   try{y.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})}catch(e){}}
 function vazgec(){D.vazgec=true;D.istek++;if(D.ac)try{D.ac.abort()}catch(e){}durdur();uretMesgul(false);uretBitti();goster(D.kartVar?'sonuc':'bos',false);durum(T('Vazgeçildi.','Cancelled.'));quotaSor();var bd=VK&&kip==='kompakt'&&$('#brif-duzenle');if(bd)bd.focus();else konu.focus()}
 /* Oturumlu üretimde worker LinkedIn, Instagram, blog ve video (karusel dahil) taslağı için draft_ids döner (geçmişte 3 gün kalır).
@@ -609,8 +624,8 @@ function kayitNot0(r,tek,ts){D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)h
   var p=sonSatir();if(!p)return;
   kb=el('span');kb.id='kayit-bilgi';var sm=$('#son-not-m');p.insertBefore(kb,sm?sm.nextSibling:p.firstChild);
   D.kayitIds=r.draft_ids.map(String);
-  var an=silinmeAn(ts==null?Date.now():ts);
-  kb.appendChild(d.createTextNode(T('Geçmiş’e kaydedildi\u00a0· ','Saved to History\u00a0· ')+(an?T(an+' kadar duruyor\u00a0· ','Kept until '+an+'\u00a0· '):'')));
+  var an=silinmeAn(ts==null?Date.now():ts);if(ts==null)D.sonYazildi='';
+  var km=el('span');km.id='kayit-bilgi-m';km.setAttribute('data-an',an);kb.appendChild(km);kayitBilgiMetin(km,ts!=null?D.sonYazildi:'');
   var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';kb.appendChild(a);
   /* L14 C1-3: sayfanın kendi yayın kartı varsa (cfg.kayitPlanla===false: LinkedIn, gkux14'ten beri Görsel ve Video) kayıt satırında ikinci bir
      Planla yok. Ayraç bağlantıyla aynı kapta (#kayit-planla-k): plan kuyruğa izin vermiyorsa (C5-2) ikisi birlikte gizlenir */
@@ -621,6 +636,13 @@ function kayitNot0(r,tek,ts){D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)h
   vk.appendChild(d.createTextNode('\u00a0· '));vk.appendChild(v);kb.appendChild(vk);
   if(cfg&&typeof cfg.taslakId==='function')planlaYaz(cfg.taslakId(r.draft_ids,!!tek));else avptYaz(r.draft_ids[0]);
   kayitHataYaz()}
+/* byux10 (A8-2 / G3-2, igux9 dili): geri getirilen taslakta iki cümle ("Son taslağın dün yazıldı." + "Geçmiş’e kaydedildi · … · Geçmişi aç")
+   tek satır olur: "Dün yazıldı · Geçmiş’te 28 Aralık 19:58’e kadar duruyor · Geçmişi aç" (EN "Written yesterday · In History until 28 December,
+   19:58 · Open History"). yazildi: sonTarih ("bugün", "dün", "23 Aralık’ta"; EN "today", "yesterday", "on 23 December"); boşsa yeni kayıt dili. */
+function kayitBilgiMetin(km,yazildi){var an=km.getAttribute('data-an')||'';
+  if(!yazildi){km.textContent=T('Geçmiş’e kaydedildi\u00a0· ','Saved to History\u00a0· ')+(an?T(an+' kadar duruyor\u00a0· ','Kept until '+an+'\u00a0· '):'');return}
+  var y=EN?'Written '+yazildi:yazildi.charAt(0).toLocaleUpperCase('tr-TR')+yazildi.slice(1)+' yazıldı';
+  km.textContent=y+'\u00a0· '+(an?T('Geçmiş’te '+an+' kadar duruyor\u00a0· ','In History until '+an+'\u00a0· '):T('Geçmiş’e kaydedildi\u00a0· ','Saved to History\u00a0· '))}
 /* gkux14: Geçmiş'teki silinme anı = kayıt anı + 3 gün (sunucu DRAFT_KEEP_DAYS, SON_GUN). "27 Aralık 14:05’e" (EN "27 December, 14:05"); yerel saat
    (Geçmiş sayfasıyla aynı: smc-hesap.js silinmeBilgi). TR yönelme eki saatin okunuşundan: son okunan sayı dakika, dakika 00 ise saat
    ("14:05’e", "09:40’a", "12:00’ye", "16:30’a", "00:00’a"). An geçmişte ya da okunamıyorsa boş (satır yalnız "Geçmiş’e kaydedildi"). */
@@ -740,9 +762,27 @@ function hataGoster(kod,odak,hakBilgi){
   else if(h.e==='yenile')b.textContent=T('Sayfayı yenile','Refresh page');
   else if(h.e==='istemci'&&D.deneme<1)b.textContent=T('Tekrar dene','Try again');
   else{b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Tekrar dene, 1 hak','Try again, 1 credit'))}
-  $('#hata-kod').textContent=h.e==='istemci'?T('Kod: ','Code: ')+(k==='zaman'?'timeout':'network'):T('Kod: ','Code: ')+(h.kod||k)+(D.rid?T(' · İstek no: ',' · Request ID: ')+D.rid:'');
+  hataKodYaz(T('Kod','Code'),h.e==='istemci'?(k==='zaman'?'timeout':'network'):(h.kod||k),h.e==='istemci'?'':D.rid);
   goster('hata',odak);durum(h.b);
 }
+/* byux10 (A7-1 / G6-1): hata kartında kod kendi satırında; istek no ayrı satırda ilk 8 karakterle (tamamı title'da) ve yanında "Kopyala"
+   simge düğmesi (aria-label + title). Tam değer kopyalanır; sonuç kit bildirimiyle, kopyalanamazsa numara bildirimde yazılı. LinkedIn'de
+   L9 B8-1 ile kurulan düzenin aynısı (sınıflar onunkiler: studyo-linkedin.css sütun düzeni ve 32/44 px düğme o sayfada aynen; LinkedIn'in
+   metin bölücüsü öğe görünce dokunmaz). Öbür sayfalarda .st-kod satır içi akar: kod satırı <br> ile biter (LinkedIn'in inline-flex satırında
+   etkisiz). Bağlantı/istemci hatasında istek no yok (yalnız Kod satırı). */
+var KOPYA_IK=[['rect',{x:'9',y:'9',width:'12',height:'12',rx:'2'}],['path',{d:'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'}]];
+function kopyaIkon(){var s=d.createElementNS(NS,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+  KOPYA_IK.forEach(function(x){var e=d.createElementNS(NS,x[0]);for(var a in x[1])e.setAttribute(a,x[1][a]);s.appendChild(e)});return s}
+function bildirim(m,tur){var ck=window.ck;if(ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:tur||'bilgi'});else toast(m)}
+function hataKodYaz(kodAd,kod,rid){var p=$('#hata-kod');if(!p)return;p.textContent='';
+  var s1=el('span','li-kod-satir',kodAd+': ');s1.appendChild(el('span','li-kod-deger',kod));p.appendChild(s1);
+  rid=String(rid||'');if(!rid)return;s1.appendChild(el('br'));
+  var s2=el('span','li-kod-satir',T('İstek no','Request ID')+': '),v=el('span','li-kod-deger',rid.slice(0,8));v.title=rid;s2.appendChild(v);
+  var ad=T('İstek numarasını kopyala','Copy request ID'),b=el('button','btn btn-hafif btn-kucuk li-istek-kopya');b.type='button';b.title=ad;b.setAttribute('aria-label',ad);
+  b.appendChild(kopyaIkon());
+  b.addEventListener('click',function(){kopyala(rid,function(){bildirim(T('İstek numarası kopyalandı.','Request ID copied.'),'basari')},
+    function(){bildirim(T('Otomatik kopyalanamadı. İstek no: ','Couldn’t copy automatically. Request ID: ')+rid)})});
+  s2.appendChild(b);p.appendChild(s2)}
 function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('click',function(){
   var e=b.getAttribute('data-e');
   /* doğrulayıcı K6: 422 refused/bad_input → konu alanı aria-invalid + aria-describedby'deki #konu-hata metni; yazınca temizlenir (:611) */
@@ -937,10 +977,12 @@ function quotaSor(ilk){
 /* ---- konu aktarımı (Görsele/Videoya dönüştür) ---- */
 /* ?konu=… (blog otomatiğindeki "LinkedIn'e / Instagram'a uyarla"): yalnız konu alanına düz metin (value), denetim/görünmez
    karakterler boşluğa, en çok KONU_MAX; parametre adresten hemen silinir (yenileme/paylaşım tekrar doldurmaz). Üretim kendiliğinden başlamaz.
-   Kaynak doğrulanamaz (herkes ?konu= bağlantısı gönderebilir): not yalnız aynı kökenin blog otomatiği sayfasından gelindiyse
-   "Blog yazından" der, öbür durumda nötr "Bağlantıdan aktarıldı; kontrol et" uyarısı. */
+   Kaynak doğrulanamaz (herkes ?konu= bağlantısı gönderebilir): not yalnız aynı kökenin blog sayfalarından (Blog yazısı ya da Otomatik blog,
+   TR/EN) gelindiyse "Blog yazından" der, öbür durumda nötr "Bağlantıdan aktarıldı; kontrol et" uyarısı.
+   byux10 (E4-6): Blog yazısının Yayınla / Paylaş kartındaki "Instagram görseli" de /blog'dan gelir; eskiden yalnız Otomatik blog tanınıyordu. */
+var BLOG_YOL=/^\/(en\/)?blog(-otomatik|-autopilot)?(\.html)?$/;
 function blogdanMi(){
-  try{var r=new URL(d.referrer);return r.origin===location.origin&&/^\/(en\/blog-autopilot|blog-otomatik)(\.html)?$/.test(r.pathname)}catch(e){return false}
+  try{var r=new URL(d.referrer);return r.origin===location.origin&&BLOG_YOL.test(r.pathname)}catch(e){return false}
 }
 function urlKonu(){
   var v;
@@ -1002,6 +1044,16 @@ function uretAciklama(b){
   esitle();uretEsitle=esitle;
   if(window.MutationObserver)new MutationObserver(esitle).observe(b,{attributes:true,attributeFilter:['aria-disabled']});
 }
+/* örnek konu çipleri ([data-konu], sayfanın her yerinde): konu dolar, sayaç ve hata yenilenir. Fare ve klavyede odak konuya geçer, imleç sonda.
+   byux10 (byux5 #8): dokunmatikte (pointerType touch/pen) odak konuya geçmez: ekran klavyesi açılıp örneği ve birincili örtmez. Odak taşınmadığı
+   için dolum bir kez duyurulur; konu dolunca gizlenen çipte odak kalmışsa (Android) birincile geçer (sayfa kaymaz). */
+function cipBagla(b){var dokun=false;
+  b.addEventListener('pointerdown',function(e){dokun=e.pointerType==='touch'||e.pointerType==='pen'});
+  b.addEventListener('click',function(e){var t=dokun&&!!e&&e.detail>0;dokun=false;
+    konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');
+    if(t){durum(T('Konu yazıldı; istersen düzenle.','Topic added; edit it if you like.'));
+      if(d.activeElement===b&&!b.getClientRects().length&&uretB&&!uretB.closest('[inert]'))try{uretB.focus({preventScroll:true})}catch(x){}return}
+    konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(x){}})}
 function formKur(){
   form=$('#form');if(!form)return;
   konu=$('#konu');konuSay=$('#konu-sayac');konuHataEl=$('#konu-hata');stil=$('#stil');stilSay=$('#stil-sayac');stilHataEl=$('#stil-hata');
@@ -1020,7 +1072,7 @@ function formKur(){
   form.addEventListener('change',ozetYaz);
   /* Turnstile ilk etkileşimde yüklenir (araç açık bilinmiyorsa bile; görünmez kip) */
   var tsIlk=function(){if(D.acik)tsYukle();form.removeEventListener('focusin',tsIlk)};form.addEventListener('focusin',tsIlk);
-  $$('[data-konu]').forEach(function(b){b.addEventListener('click',function(){konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(e){}})});
+  $$('[data-konu]').forEach(cipBagla);
   var vz=$('#yuk-vazgec');if(vz)vz.addEventListener('click',vazgec);
   var yd=$('#yeni-taslak');if(yd)yd.addEventListener('click',function(){gecBekBitir();formAc(konu,yd);konu.select()});
   /* gkux1: sonuçta elle düzenleme başlayınca Geçmiş açılışının Geri al bildirimi kapanır (düzenleme uyarısız silinmesin) */
@@ -1082,7 +1134,7 @@ function sonMetin(i,text,id,sunucu){var k=D.sonKayit;i=Number(i);
   var ds=k.r.drafts.slice();ds[i]=y;k.r={drafts:ds,draft_ids:Array.isArray(k.r.draft_ids)?k.r.draft_ids.slice():[]};
   if(id!=null&&TASLAK_RE.test(String(id)))k.r.draft_ids[i]=Number(id);
   sonYaz();return true}
-function sonNotKaldir(){var n=$('#son-not');if(n&&n.parentNode)n.parentNode.removeChild(n);sonMenuGoster(false);D.kayitHata=null;D.kayitIds=null}
+function sonNotKaldir(){var n=$('#son-not');if(n&&n.parentNode)n.parentNode.removeChild(n);sonMenuGoster(false);D.kayitHata=null;D.kayitIds=null;D.sonYazildi=''}
 /* L14 B7-1: "Son taslağın" bilgisi başlığın hemen altında alt yazı; "Temizle" başlık satırındaki ⋯ menüsünde (Yeni taslak'ın yanında, kit
    açılırı). Başlık satırı iki uca yaslıysa (space-between: LinkedIn, Görsel, Video, IG, Reels) başlık + alt yazı tek blok (.son-bas) ve
    Yeni taslak + ⋯ tek grup (.ck-acilir: satır içi esnek, sarmaz; dar ekranda başlık bloğu daralır, alt yazı sarar). Başka satırda (Blog:
@@ -1130,8 +1182,12 @@ function sonSatir(){var p=$('#son-not');if(p)return p;var b=sonBas(),kn=$('#kayi
   else{if(!kn||!kn.parentNode)return null;satirSinif='not son-not';p=el('p',satirSinif);kn.parentNode.insertBefore(p,kn)}
   p.id='son-not';return p}
 function sonNot(tarih,ozel){var b=sonBas(),m=b?sonMenu(b):null,p=sonSatir();if(!p)return;
-  var metin=ozel?ozel:tarih?T('Son taslağın '+tarih+' yazıldı.','Your last draft was written '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
-  var sm=$('#son-not-m');if(!sm){sm=el('span');sm.id='son-not-m';p.insertBefore(sm,p.firstChild)}sm.textContent=metin;sm.hidden=!!D.kayitHata&&D.kayitHata.tur!=='kesik';
+  /* byux10: geri gelen taslağın kayıt bilgisi varsa (Geçmiş’te) yazılma günü o satırın başına girer, ayrı cümle kalmaz */
+  D.sonYazildi=ozel?'':tarih||'';var km=$('#kayit-bilgi-m'),sm=$('#son-not-m');
+  if(km)kayitBilgiMetin(km,D.sonYazildi);
+  if(D.sonYazildi&&km){if(sm&&sm.parentNode)sm.parentNode.removeChild(sm)}
+  else{var metin=ozel?ozel:tarih?T('Son taslağın '+tarih+' yazıldı.','Your last draft was written '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
+    if(!sm){sm=el('span');sm.id='son-not-m';p.insertBefore(sm,p.firstChild)}sm.textContent=metin;sm.hidden=!!D.kayitHata&&D.kayitHata.tur!=='kesik'}
   if(m){sonMenuGoster(true);return}
   if($('#son-temizle'))return;
   var c=el('button','son-temizle',T('Temizle','Clear'));c.type='button';c.id='son-temizle';

@@ -362,8 +362,9 @@ test('B8-1 SAF.hataKodAyir: kabuğun "Kod: x · İstek no: uuid" metni parçalan
   assert.deepEqual({ ...SAF.hataKodAyir('Kod: network') }, { kodAd: 'Kod', kod: 'network', istekAd: '', istek: '', kisa: '' });
   assert.deepEqual({ ...SAF.hataKodAyir('Code: timeout') }, { kodAd: 'Code', kod: 'timeout', istekAd: '', istek: '', kisa: '' });
   for (const x of ['', null, 'kodsuz metin']) assert.equal(SAF.hataKodAyir(x), null, String(x));
-  // kaynak biçim kabukta aynen
-  assert.ok(KABUK.includes("$('#hata-kod').textContent=h.e==='istemci'?T('Kod: ','Code: ')+(k==='zaman'?'timeout':'network'):T('Kod: ','Code: ')+(h.kod||k)+(D.rid?T(' · İstek no: ',' · Request ID: ')+D.rid:'');"));
+  // byux10: kabuk kod satırını kendisi böler (aynı sınıflar, studyo-byux10.test.mjs); LinkedIn'in bölücüsü öğe görünce dokunmaz
+  assert.ok(KABUK.includes("hataKodYaz(T('Kod','Code'),h.e==='istemci'?(k==='zaman'?'timeout':'network'):(h.kod||k),h.e==='istemci'?'':D.rid);"));
+  assert.ok(/function hataKodYaz\(kodAd,kod,rid\)\{[^\n]*\n  var s1=el\('span','li-kod-satir'/.test(KABUK), "kabuk LinkedIn B8-1 sınıflarını kullanır");
 });
 
 function hataOrtam(en) {

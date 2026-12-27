@@ -340,11 +340,11 @@ test("B2-1 sonuç görünümünde form düğmesi 'Yeni taslaklar yaz' (hak etike
 });
 
 /* ---- B1-2 ---- */
-test("B1-2 yükleme kartı ≤1023'te en yakın kenara kayar (azaltılmış harekette auto); geniş ekranda ve gizliyken kaymaz; odak taşınmaz", () => {
-  const kos = (gen, az, gizli = false) => {
+test("B1-2 yükleme kartı ≤1023'te en yakın kenara kayar (azaltılmış harekette auto); geniş ekranda ve gizliyken kaymaz; odak taşınmaz; byux10: Video/Görsel (VK) kaymaz", () => {
+  const kos = (gen, az, gizli = false, VK = false) => {
     const cagri = [];
     const y = { hidden: gizli, scrollIntoView: (o) => cagri.push(o), focus() { throw new Error("odak taşınmamalı"); } };
-    const ctx = { $: (s) => (s === "#d-yuk" ? y : null), window: { innerWidth: gen, matchMedia: (q) => ({ matches: az && q === "(prefers-reduced-motion: reduce)" }) } };
+    const ctx = { VK, $: (s) => (s === "#d-yuk" ? y : null), window: { innerWidth: gen, matchMedia: (q) => ({ matches: az && q === "(prefers-reduced-motion: reduce)" }) } };
     vm.createContext(ctx);
     vm.runInContext(kes(KABUK, "function azHareket(") + kes(KABUK, "function yukGoster(") + "\nthis.f=yukGoster;", ctx);
     ctx.f(); return JSON.parse(JSON.stringify(cagri));
@@ -353,6 +353,7 @@ test("B1-2 yükleme kartı ≤1023'te en yakın kenara kayar (azaltılmış hare
   assert.deepEqual(kos(1023, true), [{ block: "nearest", behavior: "auto" }]);
   assert.deepEqual(kos(1024, false), []);
   assert.deepEqual(kos(390, false, true), []);
+  assert.deepEqual(kos(390, false, false, true), [], "byux10: kompakt kip sayfayı zaten başa alır");
 });
 
 /* ---- N2(a) LinkedIn çağrıları ---- */
@@ -380,7 +381,7 @@ test("?v: studyo-kabuk.js f46 her HTML'de; studyo-linkedin.js f36/.css f38 TR + 
   const say = { kabuk: 0, li: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f57", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f58", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f36", p); say.li++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f38", p); say.licss++; }
   }
