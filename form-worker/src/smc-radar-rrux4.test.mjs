@@ -72,6 +72,8 @@ function hepsi(k, s, l = []) { for (const c of k.children) { if (c instanceof El
 const F = (...adlar) => adlar.map((a) => kes(JS, '  function ' + a + '(')).join('\n');
 const UST = ['function L(', 'function str(', 'function sayi(', 'function kes(', 'function dz(', 'function idK(', 'function el(', 'function ekle(', 'function rNorm(', 'function ikon('];
 const M_SATIR = () => 'var M={' + kes(JS, 'var M={').slice('var M={'.length);
+/* rrux6: tek tarih yardımcısı + parça yazıcı (tarihEl, parcaEkle; <time>) kaynaktan */
+const TARIH = () => JS.slice(JS.indexOf('var YER=EN?'), JS.indexOf('\n', JS.indexOf('function parcaEkle(')));
 function ortam({ takipler, en = false } = {}) {
   const belge = { aktif: null };
   El.prototype.belge = belge;
@@ -79,6 +81,7 @@ function ortam({ takipler, en = false } = {}) {
   body.appendChild(govde); body.appendChild(arama); arama.id = 'rr-ara';
   const d = {
     createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), createDocumentFragment: () => new El('frag'), body,
+    createTextNode: (t) => ({ textContent: String(t), parentNode: null }),
     get activeElement() { return belge.aktif || body; },
   };
   const c = {
@@ -93,7 +96,7 @@ function ortam({ takipler, en = false } = {}) {
     toastVer: (m, t) => { c.bildirim.push([m, t || '']); return null; },
     listeUygula: (j) => { if (j.takipler) c.durum.takipler = j.takipler; c.ciz(); },
     SVG: 'svg', IKON: { duzenle: ['M'], sil: ['M'], ok: ['M'], arti: ['M'], kapat: ['M'] }, PLANLAR: '/fiyatlar',
-    esc: (x) => String(x), saatYaz: (ms) => (ms > 0 ? 'T' + ms : ''), zamanMetin: () => 'Haftalık', rakipCiz: (t, r) => { const w = new El('div'); w.setAttribute('data-rakip', String(r.id)); return w; },
+    esc: (x) => String(x), zamanMetin: () => 'Haftalık', rakipCiz: (t, r) => { const w = new El('div'); w.setAttribute('data-rakip', String(r.id)); return w; },
     benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
     $: (s, k) => hepsi(k || body, s)[0] || (s === '#not' ? not : null), $$: (s, k) => hepsi(k || body, s),
     odak: (l) => { for (const x of l) { const e = typeof x === 'string' ? hepsi(body, x)[0] : x; if (e && e.isConnected !== false) { e.focus(); c.odaklar.push(e); return e; } } return null; },
@@ -111,10 +114,10 @@ function ortam({ takipler, en = false } = {}) {
   };
   vm.createContext(c);
   const ust = UST.map((b) => kes(JS, b));
-  vm.runInContext([...ust, M_SATIR(), 'function baslikId(t){return \'rr-t-\'+idK(t.id)+\'-b\'}',
+  vm.runInContext([...ust, M_SATIR(), TARIH(), 'function baslikId(t){return \'rr-t-\'+idK(t.id)+\'-b\'}',
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
     'function ciz(){cizSay++;govde.textContent=\'\';var l=el(\'div\',\'rr-liste\');durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
-    F('cagri', 'takipBul', 'otoR', 'cip', 'durumCip', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz', 'taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin',
+    F('cagri', 'takipBul', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz', 'taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin',
       'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'sayfaHatasi', 'hataGoster', 'kodlu')].join('\n'), c);
   c.ciz();
   c.dugme = (id) => hepsi(govde, `[data-rr="tara"][data-id="${id}"]`)[0];
@@ -296,7 +299,7 @@ test('rrux4 YENİ-1: tarama sürerken silme onayı aç/kapa → düğme meşgul 
   const b = c.dugme(1);
   assert.equal(b.getAttribute('aria-busy'), 'true'); assert.equal(b.getAttribute('aria-disabled'), 'true');
   assert.equal(b.getAttribute('aria-label'), 'Taranıyor: Firma 1'); assert.equal(b.textContent, 'Şimdi tara', 'görünür etiket korunur (mesgul gibi; genişlik oynamaz)');
-  assert.equal(b.getAttribute('aria-describedby'), null, 'tarama sürerken "sonra yeniden taranabilir" notu yok');
+  assert.equal(b.getAttribute('aria-describedby'), null, 'tarama sürerken "Yeniden tarama" notu yok');
   assert.equal(c.rozet(1), 'Taranıyor (1/2)');
   c.tara(1, b); // yeniden çizilen düğme (bosMu) ve taraniyor koruması
   delete b.a['aria-busy']; delete b.a['aria-disabled']; c.tara(1, b); // düğme serbest görünse bile taraniyor koruması
@@ -390,7 +393,7 @@ test('rrux4 kapsam: yeni dize TR + EN; sonuç kart içinde (rrux5; tara toast a�
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f17" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f18" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(15|14|13|12|11|10)"/.test(h), d);
   }
 });

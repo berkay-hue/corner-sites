@@ -110,7 +110,7 @@ test('rrux10 VE-13: yarının tarihi istemcide reddedilir ("Tarih bugünden iler
 /* ---------- 2) VE-14 istemci ---------- */
 test('rrux10 VE-14: 409 zaten (yer kayit | otomatik) ve "otomatik" kodu bağlantı alanında "Bu gönderi zaten ekli."; öteki 409’lar aynı', () => {
   for (const en of [false, true]) {
-    const c = ortam({ en, ek: [M_SATIR(), 'var H=null;', 'function saatYaz(){return ""}', 'function erkenMetin(){return "erken"}', kes(JS, '  function hataCoz(')] });
+    const c = ortam({ en, ek: [M_SATIR(), 'var H=null;', 'function erkenMetin(){return "erken"}', kes(JS, '  function hataCoz(')] });
     const m = en ? 'This post is already added.' : 'Bu gönderi zaten ekli.';
     for (const j of [{ _s: 409, error: 'zaten', neden: 'zaten', yer: 'kayit' }, { _s: 409, error: 'zaten', neden: 'zaten', yer: 'otomatik' }, { _s: 409, error: 'otomatik' }])
       assert.deepEqual({ ...c.hataCoz(j) }, { m, alan: 'link' }, JSON.stringify(j));
@@ -215,7 +215,7 @@ function oge(tag, cls, txt, ozn) {
 const hepsi = (o, f, l = []) => { if (f(o)) l.push(o); (o.c || []).forEach((x) => hepsi(x, f, l)); return l; };
 function satirOrtam(en = false) {
   const c = ortam({ en, ek: ["var KANAL_AD={blog:'Blog',instagram:'Instagram',linkedin:'LinkedIn'};"] });
-  Object.assign(c, { el: oge, dis: (cls, txt, href, ozn) => { const a = oge('a', cls, txt, ozn); a.href = href; return a; }, guvenli: (u) => u, gunYaz: () => '', siteKisa: (u) => u,
+  Object.assign(c, { el: oge, dis: (cls, txt, href, ozn) => { const a = oge('a', cls, txt, ozn); a.href = href; return a; }, guvenli: (u) => u, tarihYaz: () => '', tarihEl: () => null, ekle: (u, ...l) => { l.forEach((x) => { if (x) u.appendChild(x); }); return u; }, siteKisa: (u) => u,
     begeniYaz: (b, on, ad) => { b.txt = on ? 'Beğenildi' : 'Beğen'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', b.txt + ': ' + ad); } });
   vm.runInContext([kes(JS, '  function satirAd('), kes(JS, '  function satirCiz(')].join('\n'), c);
   return c;
@@ -300,7 +300,7 @@ test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML d
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f17" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f18" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(12|11|10|9|8)"/.test(h), d + ': eski sürüm yok');
   }
 });

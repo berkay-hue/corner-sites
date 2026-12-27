@@ -12,6 +12,7 @@
    "Benzerini oluştur": sessionStorage 'smc-benzer' (10 dk; studyo-kabuk.js benzerAl okur ve siler) → üreticiye gider; hak burada düşmez.
    Takip silme: satır içi onay (Evet, sil / Vazgeç; confirm yok) + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1). Gönderi silme: iyimser + Geri al.
    rrux5: Geri al ve öteki eylem sonuçları kitin toast’unda; Şimdi tara sonucu kartın içinde; #not yalnız sayfa düzeyi hatalar.
+   rrux6: durum dili — tek bekleme cümlesi (kart notu), tek tarih biçimi (<time>), LinkedIn nedeni ve rozeti, kayıtta sunucunun "yeni"si.
    Plan düşünce sınır dışı kalan takip (kapsam_disi) işaretli gösterilir ve taranmaz.
    Veri yalnız textContent/createElement ile yazılır (HTML dizesi yok). Satır içi stil yok (CSP style-src 'self'). */
 (function(){
@@ -80,11 +81,17 @@ function kaynakHata(k){k=str(k);var h=/^http_(\d{3})$/.exec(k);
   if(h)return L('Site '+h[1]+' hatası döndü.','The site returned error '+h[1]+'.');
   return KAYNAK_HATA[k]||k.replace(/[^\w-]/g,'').slice(0,24)}
 
-/* Tarihler: ms → gg.aa ss:dd; "YYYY-MM-DD" → gün (UTC, kayma yok) */
-var YER=EN?'en-GB':'tr-TR';
-function saatYaz(ms){if(!(ms>0))return '';try{return new Date(ms).toLocaleString(YER,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
-function gunYaz(s){s=str(s);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';var t=Date.parse(s+'T00:00:00Z');if(!isFinite(t))return '';
-  try{return new Date(t).toLocaleDateString(YER,{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})}catch(e){return s}}
+/* rrux6 (B11: OZ-13, VE-16, UX-6 mutlak kısmı): tek tarih biçimi, elle kurulur (tarayıcının yerel biçimi karışmaz). ms (yerel saat) →
+   TR "27.12 18:36" / EN "27 Dec, 18:36"; "YYYY-MM-DD" (UTC, kayma yok) → TR "26.12" / EN "26 Dec". Yıl yalnız bu yıl değilse yazılır.
+   tarihEl: <time datetime title> (title yıllı tam tarih). parcaEkle: metin parçaları (dize ya da {z: tarih}) → düğümler */
+var YER=EN?'en-GB':'tr-TR',AY=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function iki(n){return String(n).padStart(2,'0')}
+function tarihCoz(x){var t;if(typeof x==='number'){if(!(x>0)||!isFinite(x))return null;t=new Date(x);return {y:t.getFullYear(),a:t.getMonth(),g:t.getDate(),s:iki(t.getHours())+':'+iki(t.getMinutes()),dt:t.toISOString()}}
+  x=str(x);if(!/^\d{4}-\d{2}-\d{2}$/.test(x))return null;t=new Date(x+'T00:00:00Z');if(!isFinite(t.getTime())||t.toISOString().slice(0,10)!==x)return null;return {y:t.getUTCFullYear(),a:t.getUTCMonth(),g:t.getUTCDate(),s:'',dt:x}}
+function tarihBicim(z,yil){var g=EN?z.g+' '+AY[z.a]+(yil?' '+z.y:''):iki(z.g)+'.'+iki(z.a+1)+(yil?'.'+z.y:'');return z.s?g+(EN?', ':' ')+z.s:g}
+function tarihYaz(x){var z=tarihCoz(x);return z?tarihBicim(z,z.y!==new Date().getFullYear()):''}
+function tarihEl(x,cls){var z=tarihCoz(x);return z?el('time',cls||null,tarihBicim(z,z.y!==new Date().getFullYear()),{datetime:z.dt,title:tarihBicim(z,true)}):null}
+function parcaEkle(ust,p){(Array.isArray(p)?p:[p]).forEach(function(x){if(x&&typeof x==='object')ekle(ust,tarihEl(x.z));else if(x!=null&&x!=='')ust.appendChild(d.createTextNode(String(x)))});return ust}
 
 /* Bağlantı kökleri: yalnız <a href> hedefi ve #ornek verisi; bu dosya ağ isteği atmaz */
 var IG_KOK='https://www.instagram.com/',LI_KOK='https://www.linkedin.com/',OA='https://ornek-ajans.example',KD='https://kuzey-dijital.example',DY='https://deniz-yazilim.example'; /* lint-izin: istek değil, yalnız bağlantı hedefi ve .example örnek verisi */
@@ -201,7 +208,7 @@ window.smcRadarBasla=function(a){
     if(!s||s===401||s===422||s===429||s===403)return {genel:true};
     return {m:M.genel,kod:(typeof e==='string'&&/^[a-z_]{3,24}$/.test(e))?e:s};
   }
-  function erkenMetin(ms){var t=saatYaz(ms);return t?L('Bu rakip '+t+' sonra yeniden taranabilir.','This competitor can be scanned again after '+t+'.'):M.calisiyor}
+  function erkenMetin(ms){var t=tarihYaz(ms);return t?L('Yeniden tarama: '+t,'Can scan again: '+t):M.calisiyor}
   /* rrux5 (B5: HI-2, UX-19, YENİ-2): eylem sonuçları kitin toast’unda (sabit konum: içerik itilmez, dar ekranda da görünür; her sonuç
      ayrı toast, sonraki bildirim "Geri al"ı ezmez). Hata toast’u kendiliğinden kapanmaz, kod yazmaz (igux5 kalıbı). #not yalnız sayfa
      düzeyi hatalar için kalır: genelHata (oturum, ağ, izin), deneme bitti, plan sınırı. Kit yoksa eski bildirim kutusu */
@@ -284,11 +291,15 @@ window.smcRadarBasla=function(a){
     return b}
 
   function otoR(t){return t.rakipler.filter(function(r){return r.otomatik})}
+  /* rrux6 (B17: VE-6): kaynak hatası ya da otomatik okunan LinkedIn'in hatası rozete sayılır. B8: hiç taranmamış takipte tek bekleme notu */
+  function rHata(r){var ds=r.durum||{};return !!ds.son_hata||(ds.li_oto===true&&!!ds.li_hata)}
+  function hicTaranmadi(t){var o=otoR(t);return !t.kapsam_disi&&o.length>0&&!o.some(function(r){return sayi(r.durum.son_tarama,0)>0})}
+  function ilkNot(t){return hicTaranmadi(t)&&!taraniyor[t.id]}
   function cip(cls,txt){return el('span','rozet '+cls,txt)}
   /* rrux4 (B4): tarama sürerken rozet "Taranıyor (2/6)" (taraniyor[id] = {i: sıradaki rakip, n: taranacak}); canlı bölge değil */
   function durumCip(t){var o=otoR(t),p=taraniyor[t.id];if(p)return cip('rozet-bilgi',p.n>1?L('Taranıyor ('+p.i+'/'+p.n+')','Scanning ('+p.i+'/'+p.n+')'):L('Taranıyor','Scanning'));
     if(t.kapsam_disi)return null;if(!o.length)return cip('rozet-notr',L('Elle takip','Manual tracking'));
-    var tarandi=o.filter(function(r){return sayi(r.durum.son_tarama,0)>0}),hz=o.filter(function(r){return !!r.durum.son_hata});
+    var tarandi=o.filter(function(r){return sayi(r.durum.son_tarama,0)>0}),hz=o.filter(rHata);
     if(!tarandi.length)return cip('rozet-notr',L('İlk tarama bekliyor','Waiting for first scan'));
     if(hz.length>=o.length)return cip('rozet-hata',L('Tamamlanamadı',"Couldn't complete"));
     if(hz.length)return cip('rozet-uyari',L('Kısmen okundu','Partly read'));
@@ -296,28 +307,32 @@ window.smcRadarBasla=function(a){
   function zamanMetin(t){var o=otoR(t);if(t.kapsam_disi)return L('Planının kapsamı dışında; taranmaz.',"Outside your plan; not scanned.");
     if(!o.length)return L('Yalnız elle takip; otomatik tarama yok.','Manual tracking only; no automatic scan.');
     var son=0,sonraki=0;o.forEach(function(r){var s=sayi(r.durum.son_tarama,0),n=sayi(r.durum.sonraki,0);if(s>son)son=s;if(n>0&&(!sonraki||n<sonraki))sonraki=n});
-    return L('Haftalık','Weekly')+' · '+(son?L('Son tarama ','Last scan ')+saatYaz(son):L('Henüz taranmadı','Not scanned yet'))+(sonraki?' · '+L('Sonraki tarama ','Next scan ')+saatYaz(sonraki):'')}
+    /* rrux6 (B8): geçmişte kalan sonraki (kuyruk gecikti) saat yazmaz; hiç taranmamışta bekleme kart notunda (yalnız tarama sürerken burada) */
+    var p=[L('Haftada bir taranır','Scanned once a week')];
+    if(son){p.push(' · '+L('Son tarama ','Last scan '),{z:son});if(sonraki)p.push(' · '+L('Sonraki tarama ','Next scan '),sonraki>Date.now()?{z:sonraki}:L('sırada','queued'))}
+    else if(!ilkNot(t))p.push(' · '+L('Henüz taranmadı','Not scanned yet'));
+    return p}
   /* Şimdi tara: uygun rakipler (otomatik, bekleme süresi dolmuş); değilse aria-disabled + açıklama */
   function taraUygun(t){var n=Date.now();return otoR(t).filter(function(r){return !(sayi(r.durum.tara_ne_zaman,0)>n)})}
   function taraNeden(t){if(t.kapsam_disi)return L('Plan dışı; bu firma taranmaz.','Outside your plan; this company is not scanned.');
     var o=otoR(t);if(!o.length)return L('Otomatik kaynak yok; gönderileri elle ekle.','No automatic source; add posts yourself.');
     if(taraUygun(t).length)return '';var en=0;o.forEach(function(r){var z=sayi(r.durum.tara_ne_zaman,0);if(z>0&&(!en||z<en))en=z});
-    return en?L(saatYaz(en)+' sonra yeniden taranabilir.','Can be scanned again after '+saatYaz(en)+'.'):M.calisiyor}
+    return en?[L('Yeniden tarama: ','Can scan again: '),{z:en}]:M.calisiyor}
   function ikonB(rr,id,etiket,ik){var b=el('button','btn btn-cizgi btn-kucuk rr-ikon-btn',null,{type:'button','data-rr':rr,'data-id':str(id),'aria-label':etiket});b.appendChild(ikon(ik));return b}
   function takipCiz(t){var bid=baslikId(t),id=str(t.id),ad=kes(t.firma,80),s=el('section','ck-kart rr-takip'+(t.kapsam_disi?' rr-takip--disi':''),null,{'aria-labelledby':bid,'data-takip':id});
     var bas=el('div','rr-takip__bas'),sol=el('div','rr-takip__sol');
     sol.appendChild(el('h2','rr-takip__ad',ad,{id:bid,tabindex:'-1'}));
     var adlar=t.rakipler.map(function(r){return kes(r.ad,80)}),n=adlar.length;
     sol.appendChild(el('p','rr-takip__meta',L(n+' rakip: ',n+(n===1?' competitor: ':' competitors: '))+adlar.join(', ')));
-    sol.appendChild(el('p','rr-takip__meta',zamanMetin(t)));
+    sol.appendChild(parcaEkle(el('p','rr-takip__meta'),zamanMetin(t)));
     var cl=el('p','rr-cipler'),dc=durumCip(t);if(dc)cl.appendChild(dc);
     if(t.kapsam_disi)cl.appendChild(cip('rozet-uyari',L('Plan dışı','Outside plan')));
     var y7=sayi(t.yeni7,0);if(y7>0)cl.appendChild(cip('rozet-bilgi',L('Yeni: ','New: ')+y7));
     if(cl.firstChild)sol.appendChild(cl);
     /* rrux4 (YENİ-1): tarama sürerken yeniden çizimde düğme meşgul kalır (mesgul ile aynı: etiket korunur, ad "Taranıyor…") */
-    var ey=el('div','rr-takip__eylem'),tz=!!taraniyor[t.id],neden=tz?'':taraNeden(t),notId='rr-t-'+idK(t.id)+'-tara';
+    var ey=el('div','rr-takip__eylem'),tz=!!taraniyor[t.id],neden=tz?'':taraNeden(t),notId='rr-t-'+idK(t.id)+'-tara',ilk=!neden&&ilkNot(t);
     var tb=el('button','btn btn-ana btn-kucuk',L('Şimdi tara','Scan now'),{type:'button','data-rr':'tara','data-id':id,'aria-label':L('Şimdi tara: ','Scan now: ')+ad});
-    if(tz)taraMesgul(tb,ad);else if(neden){tb.setAttribute('aria-disabled','true');tb.setAttribute('aria-describedby',notId)}
+    if(tz)taraMesgul(tb,ad);else if(neden){tb.setAttribute('aria-disabled','true');tb.setAttribute('aria-describedby',notId)}else if(ilk)tb.setAttribute('aria-describedby',notId);
     /* rrux5 (inceleme 1): id’ler Esc zincirinin tetiği yeniden çizimde bulabilsin diye (ckOdak.aciklik tetiği id ile arar) */
     var dzB=ikonB('duzenle',id,L(ad+' takibini düzenle','Edit tracking for '+ad),'duzenle'),tsB=ikonB('takip-sil',id,L(ad+' takibini sil','Delete tracking for '+ad),'sil');
     dzB.id='rr-t-'+idK(id)+'-duzenle';tsB.id='rr-t-'+idK(id)+'-sil';ekle(ey,tb,dzB,tsB);
@@ -325,7 +340,8 @@ window.smcRadarBasla=function(a){
     /* rrux5: tarama sonucu eylem şeridinin altında (aynı bölge öğesi taşınır). Hata bir kez duyurulur: taşınırken alert → status
        (role=alert öğe yeniden takılınca ekran okuyucu yeniden okurdu; inceleme 3) */
     var so=sonuclar[id];if(so&&so.v){if(so.el.getAttribute('role')==='alert')so.el.setAttribute('role','status');s.appendChild(so.el)}
-    if(neden)s.appendChild(el('p','ince rr-not',neden,{id:notId}));
+    if(neden)s.appendChild(parcaEkle(el('p','ince rr-not',null,{id:notId}),neden));
+    else if(ilk)s.appendChild(el('p','ince rr-not',L('İlk tarama sırada. Beklemek istemezsen “Şimdi tara”.','The first scan is queued. If you’d rather not wait, use “Scan now”.'),{id:notId}));
     if(t.kapsam_disi){var yk=el('p','ck-yukselt');yk.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));s.appendChild(yk)}
     if(str(silSor)===id){var sq=el('div','rr-sil-sor',null,{role:'group','aria-labelledby':'rr-t-'+idK(id)+'-sor'});
       ekle(sq,el('p','rr-sil-sor__m',L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?'),{id:'rr-t-'+idK(id)+'-sor'}),
@@ -333,14 +349,14 @@ window.smcRadarBasla=function(a){
         el('button','btn btn-tehlike btn-kucuk',L('Evet, sil','Yes, delete'),{type:'button','data-rr':'sil-evet','data-id':id}),
         el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button','data-rr':'sil-vazgec','data-id':id}));
       s.appendChild(sq)}
-    var hataVar=t.rakipler.some(function(r){return !!r.durum.son_hata}),icVar=t.rakipler.some(function(r){return dz(r.icerik).length>0||dz(r.kayitlar).length>0}),ac=acikMap[id]!==undefined?acikMap[id]:(y7>0||hataVar||icVar);
+    var hataVar=t.rakipler.some(rHata),icVar=t.rakipler.some(function(r){return dz(r.icerik).length>0||dz(r.kayitlar).length>0}),ac=acikMap[id]!==undefined?acikMap[id]:(y7>0||hataVar||icVar);
     var dt=el('details','rr-son'),sm=el('summary');if(ac)dt.open=true;
-    ekle(sm,ikon('ok'),el('span','ac-g',L('Son taramayı göster','Show latest scan')),el('span','ac-k',L('Son taramayı gizle','Hide latest scan')));
+    ekle(sm,ikon('ok'),el('span',null,L('Rakipler ve içerikler ('+n+')','Competitors and content ('+n+')'))); /* rrux6 (UX-7): tek etiket; aç/kapa ikonla */
     dt.appendChild(sm);dt.addEventListener('toggle',function(){acikMap[id]=dt.open});
     var rl=el('div','rr-rakip-liste');t.rakipler.forEach(function(r){rl.appendChild(rakipCiz(t,r))});dt.appendChild(rl);s.appendChild(dt);
     return s;
   }
-  function rakipCiz(t,r){var ds=r.durum||{},ad=kes(r.ad,80),w=el('div','rr-rakip',null,{'data-rakip':str(r.id),role:'group','aria-labelledby':rBaslikId(r)});
+  function rakipCiz(t,r){var ds=r.durum||{},ad=kes(r.ad,80),ilk=hicTaranmadi(t),w=el('div','rr-rakip',null,{'data-rakip':str(r.id),role:'group','aria-labelledby':rBaslikId(r)});
     var bas=el('div','rr-rakip__bas');bas.appendChild(el('h3','rr-rakip__ad',ad,{id:rBaslikId(r),tabindex:'-1'}));
     var su=guvenli(r.web);if(su)bas.appendChild(adSiteAyni(r.ad,r.web)?dis('rr-site',L('Siteye git','Open site'),su,{'aria-label':L('Siteye git: ','Open site: ')+ad}):dis('rr-site',siteKisa(r.web),su));
     if(!r.otomatik)bas.appendChild(cip('rozet-notr',L('Elle takip','Manual tracking')));
@@ -348,12 +364,11 @@ window.smcRadarBasla=function(a){
     if(r.otomatik&&(r.web||r.feed)){var k=el('p','rr-kaynak');
       if(t.kapsam_disi)k.textContent=L('Taranmaz (plan dışı).','Not scanned (outside plan).');
       else if(ds.son_hata){k.appendChild(el('span','rozet rozet-hata',L('Kaynak bulunamadı: ','Source not found: ')+kaynakHata(ds.son_hata)));
-        if(ds.son_tarama>0)k.appendChild(el('span','ince',' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
-      else if(ds.kaynak){k.appendChild(d.createTextNode(L('Kaynak: ','Source: ')+(KAYNAK_AD[ds.kaynak]||ds.kaynak)));
-        if(ds.son_tarama>0)k.appendChild(d.createTextNode(' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
-      else k.textContent=L('İlk tarama bir saat içinde','First scan within an hour');
-      w.appendChild(k)}
-    w.appendChild(sosyalCiz(r,ad));icerikCiz(w,r);return w;
+        if(ds.son_tarama>0)k.appendChild(parcaEkle(el('span','ince'),[' · '+L('Son tarama ','Last scan '),{z:ds.son_tarama}]))}
+      else if(ds.kaynak)k.appendChild(parcaEkle(el('span'),[L('Kaynak: ','Source: ')+(KAYNAK_AD[ds.kaynak]||ds.kaynak)].concat(ds.son_tarama>0?[' · '+L('Son tarama ','Last scan '),{z:ds.son_tarama}]:[]))); /* tek esnek öğe: .rr-kaynak flex, <time> ayrı öğe olup boşluk almasın */
+      else if(!ilk)k.textContent=L('İlk tarama bir saat içinde','First scan within an hour'); /* rrux6 (B8): hiç taranmamış takipte kart notu yeter */
+      if(k.textContent)w.appendChild(k)}
+    w.appendChild(sosyalCiz(r,ad,ilk));icerikCiz(w,r);return w;
   }
   /* RR1+RR2: rakibin sosyal bağlantısı (ya da sitesinde bulunan LinkedIn sayfası) varsa sakin bir kutu: kanal başına bir satır
      (sosyalSatirlar) + görünür (birincil olmayan) "Gönderi ekle". Elle eklenecek kanal yoksa (LinkedIn otomatik okunuyor, IG yok)
@@ -363,30 +378,34 @@ window.smcRadarBasla=function(a){
     zaman:L('LinkedIn yanıt vermedi','LinkedIn didn’t respond'),baglanti:L('LinkedIn yanıt vermedi','LinkedIn didn’t respond'),
     yonlendirme:L('LinkedIn sayfayı başka bir adrese yönlendirdi','LinkedIn redirected the page elsewhere'),
     istek:L('tarama sınırı doldu, bir sonraki turda yeniden denenir','scan limit reached; it retries next round'),
-    tur:L('sayfa okunamadı','the page couldn’t be read'),okuma:L('sayfa okunamadı','the page couldn’t be read')};
-  function sosyalSatirlar(r){var ds=r.durum||{},l=[],bul=!liAdres(r.li)&&!!liAdres(ds.li_bul),
+    tur:L('sayfa okunamadı','the page couldn’t be read'),okuma:L('sayfa okunamadı','the page couldn’t be read'),
+    url:L('adres bir şirket sayfası değil','the address isn’t a company page')};
+  /* rrux6 (B17: HI-9, VE-7): http_NNN — 429 ve 999 erişim kısıtı, 404 adres, öteki kodlar kodlu; bilinmeyen kod metne sızmaz */
+  function liNeden(k){k=str(k);if(Object.prototype.hasOwnProperty.call(LI_NEDEN,k))return LI_NEDEN[k];var h=/^http_(\d{3})$/.exec(k);if(!h)return '';
+    return h[1]==='429'||h[1]==='999'?LI_NEDEN.engel:h[1]==='404'?L('sayfa bulunamadı; adresi kontrol et','page not found; check the address'):L('LinkedIn '+h[1]+' hatası döndü','LinkedIn returned error '+h[1])}
+  /* satır: dize ya da parça dizisi (tarih <time> olur; parcaEkle). ilk: takip hiç taranmadı → LinkedIn ilk tarama satırı yok (kart notu yeter) */
+  function sosyalSatirlar(r,ilk){var ds=r.durum||{},l=[],bul=!liAdres(r.li)&&!!liAdres(ds.li_bul),
       bulM=bul?L(' (sayfa rakibin sitesinden bulundu)',' (page found on the competitor’s site)'):'';
     if(liEtkin(r)){
-      if(liOtoOk(r))l.push(ds.li_son>0?L('LinkedIn: son tarama ','LinkedIn: last scan ')+saatYaz(ds.li_son)+bulM+'.'
-        :ds.sonraki>Date.now()?L('LinkedIn: ilk tarama '+saatYaz(ds.sonraki)+' civarında','First LinkedIn scan around '+saatYaz(ds.sonraki))+bulM+'.'
-        :L('LinkedIn: ilk tarama bir saat içinde','First LinkedIn scan within an hour')+bulM+'.');
-      else if(ds.li_oto){var ne=LI_NEDEN[ds.li_hata];l.push(L('LinkedIn gönderileri otomatik okunamadı','LinkedIn posts couldn’t be read automatically')+(ne?' ('+ne+')':'')+L(' — gördüğün gönderiyi elle ekle.',' — add the ones you see.'))}
+      if(liOtoOk(r)){if(ds.li_son>0)l.push([L('LinkedIn: son tarama ','LinkedIn: last scan '),{z:ds.li_son},bulM+'.']);
+        else if(!ilk)l.push(ds.sonraki>Date.now()?[L('LinkedIn: ilk tarama ','First LinkedIn scan around '),{z:ds.sonraki},L(' civarında','')+bulM+'.']:L('LinkedIn: ilk tarama bir saat içinde','First LinkedIn scan within an hour')+bulM+'.')}
+      else if(ds.li_oto){var ne=liNeden(ds.li_hata);l.push(L('LinkedIn gönderileri otomatik okunamadı','LinkedIn posts couldn’t be read automatically')+(ne?' ('+ne+')':'')+L(' — gördüğün gönderiyi elle ekle.',' — add the ones you see.'))}
       else if(durum.oto.li)l.push(L('LinkedIn: yalnız şirket sayfaları (linkedin.com/company/…) otomatik okunur — bu hesabın gönderilerini elle ekle.','LinkedIn: only company pages (linkedin.com/company/…) are read automatically — add this account’s posts yourself.'));
       else l.push(L('LinkedIn gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.','LinkedIn posts aren’t scanned automatically — add the ones you see.'))}
     if(igAdres(r.ig))l.push(L('Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.','Instagram posts can’t be read automatically — add the ones you see.'));
     return l}
-  function sosyalCiz(r,ad){var ig=igAdres(r.ig),li=liEtkin(r),ks=sosyalKanallar(r),elle=elleKanallar(r).length>0,kb=el('button',elle?'btn btn-cizgi':'btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'kayit-ekle','data-id':str(r.id),'aria-label':L('Gönderi ekle: ','Add post: ')+ad});
+  function sosyalCiz(r,ad,ilk){var ig=igAdres(r.ig),li=liEtkin(r),ks=sosyalKanallar(r),elle=elleKanallar(r).length>0,kb=el('button',elle?'btn btn-cizgi':'btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'kayit-ekle','data-id':str(r.id),'aria-label':L('Gönderi ekle: ','Add post: ')+ad});
     var ey=el('div','rr-eylem rr-rakip__eylem');ey.appendChild(kb);
     if(ig)ey.appendChild(dis('rr-bag',L('Instagram’a git','Open Instagram'),ig,{'aria-label':L('Instagram’a git: ','Open Instagram: ')+ad}));
     if(li)ey.appendChild(dis('rr-bag',L('LinkedIn’e git','Open LinkedIn'),li,{'aria-label':L('LinkedIn’e git: ','Open LinkedIn: ')+ad}));
-    if(!ks.length)return ey;
+    var st=ks.length?sosyalSatirlar(r,ilk):[];if(!st.length)return ey;
     var nid='rr-r-'+idK(r.id)+'-sosyal',k=el('div','rr-sosyal'),mt=el('div','rr-sosyal__metin',null,{id:nid});
     if(elle)kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);
-    sosyalSatirlar(r).forEach(function(x){mt.appendChild(el('p',null,x))});
+    st.forEach(function(x){mt.appendChild(parcaEkle(el('p'),x))});
     k.appendChild(mt);k.appendChild(ey);return k}
   function ogeler(r){var n=Date.now(),l=[];
     dz(r.icerik).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'icerik',x:x,kanal:x.kanal==='linkedin'?'linkedin':'blog',tarih:str(x.tarih),ms:sayi(x.ilk_gorulme,0),yeni:x.yeni===true})});
-    dz(r.kayitlar).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'kayit',x:x,kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih),ms:sayi(x.created_at,0),yeni:sayi(x.created_at,0)>=n-YEDI})});
+    dz(r.kayitlar).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'kayit',x:x,kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih),ms:sayi(x.created_at,0),yeni:typeof x.yeni==='boolean'?x.yeni:sayi(x.created_at,0)>=n-YEDI})}); /* rrux6 (VE-8): kayıtta sunucunun "yeni"si (rrux2: yayın tarihi son 7 gün); alan yoksa eklenme anı */
     l.sort(function(p,q){if(p.yeni!==q.yeni)return p.yeni?-1:1;if(p.tarih!==q.tarih){if(!p.tarih)return 1;if(!q.tarih)return -1;return p.tarih<q.tarih?1:-1}return q.ms-p.ms});
     return l}
   /* yeni (son 7 gün) varsa yeniler, yoksa en son 3 gönderi açık; kalanlar "Daha eski" altında (açık/kapalı yeniden çizimde korunur) */
@@ -401,12 +420,12 @@ window.smcRadarBasla=function(a){
     dt.appendChild(el('summary',null,L('Daha eski içerikler ('+n+')',(n===1?'1 older item':n+' older items'))));
     kalan.forEach(function(o){u2.appendChild(satirCiz(r,o))});dt.appendChild(u2);
     dt.addEventListener('toggle',function(){eskiMap[rid]=dt.open});s.appendChild(dt)}
-  function satirAd(r,o){if(o.tip==='icerik'&&o.kanal==='blog')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(r.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+gunYaz(o.tarih):'')}
+  function satirAd(r,o){if(o.tip==='icerik'&&o.kanal==='blog')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(r.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+tarihYaz(o.tarih):'')}
   function satirCiz(r,o){var x=o.x,li=el('li','rr-satir'+(o.yeni?' rr-satir--yeni':''),null,{'data-kanal':o.kanal}),id=str(r.id),kid=str(x.id),ad=satirAd(r,o);
     var bas=el('p','rr-satir__bas');
     bas.appendChild(el('span','rozet rr-kanal '+(o.kanal==='blog'?'rozet-notr':'rozet-sessiz'),KANAL_AD[o.kanal]));
     if(o.yeni)bas.appendChild(el('span','rozet rozet-bilgi',L('Yeni','New')));
-    var gy=gunYaz(o.tarih);if(gy)bas.appendChild(el('time','ince rr-tarih',gy,{datetime:o.tarih}));
+    ekle(bas,tarihEl(o.tarih,'ince rr-tarih'));
     li.appendChild(bas);
     var lk=guvenli(x.link);
     if(o.tip==='icerik'&&o.kanal==='blog'){var bt=kes(x.baslik,220)||siteKisa(x.link);li.appendChild(lk?dis('rr-baslik',bt,lk):el('p','rr-baslik',bt))}
@@ -602,7 +621,7 @@ window.smcRadarBasla=function(a){
   /* rrux4 (YENİ-1): yalnız bu kart yeniden çizilir (öteki kartlardaki odak ve açık Benzerini oluştur grubu korunur). Odak karta yalnız
      etkin öğe eski düğme, kartın içi ya da body ise taşınır; formda, arama kutusunda ya da başka kartta olan kullanıcının odağı yerinde kalır */
   function kartYenile(t,b){var ak=d.activeElement,k=kartBul(t.id),ic=!!(k&&ak&&k.contains(ak)),tasi=!ak||ak===d.body||ak===b||!ak.isConnected||ic,s=null,bz=null;
-    /* rrux4 (inceleme): kart içindeki odak (Vazgeç, Beğen, Sil, Son taramayı göster…) yeni karttaki aynı öğeye döner; açık Benzerini
+    /* rrux4 (inceleme): kart içindeki odak (Vazgeç, Beğen, Sil, Rakipler ve içerikler…) yeni karttaki aynı öğeye döner; açık Benzerini
        oluştur menüsü kapanırsa onu açan düğmeye; yoksa (ya da odak Şimdi tara'daysa) Şimdi tara'ya, o da bekleme süresindeyse başlığa */
     if(ic&&ak!==b&&ak.getAttribute('data-rr')!=='tara'){var rr=ak.getAttribute('data-rr');
       if(rr&&rr!=='benzer-git')s=sec(rr,ak.getAttribute('data-id'),ak.getAttribute('data-kid'));else if(ak.id)s='#'+esc(ak.id);
@@ -650,7 +669,7 @@ window.smcRadarBasla=function(a){
     if(v.m2)g.appendChild(el('p','ck-uyari__metin',v.m2));x.appendChild(g);
     if(v.m2&&v.rid!=null){var e=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'sonuc-kayit','data-id':str(v.rid),'aria-label':L('Gönderi ekle: ','Add post: ')+v.ad});
       b.insertBefore(ikon('arti'),b.firstChild);e.appendChild(b);x.appendChild(e)}}
-  /* "k rakibin kaynağı okunamadı." bağlantısı: ilgili rakibin başlığına (kapalıysa "Son taramayı göster" açılır; adres çubuğu değişmez) */
+  /* "k rakibin kaynağı okunamadı." bağlantısı: ilgili rakibin başlığına (kapalıysa "Rakipler ve içerikler" açılır; adres çubuğu değişmez) */
   function rakipGit(rid){var r=rakipBul(rid),t=rakipTakip(r),k=t&&kartBul(t.id),dt=k&&$('.rr-son',k);if(!r||!k){yukle().then(function(){toastVer(M.yok,'hata')});return}
     if(dt&&!dt.open){dt.open=true;acikMap[str(t.id)]=true}odak(['#'+rBaslikId(r)])}
 
