@@ -137,11 +137,16 @@ test('RR2 elleNot: "tarandı" yalnız tam + blog; "LinkedIn okundu" yalnız bu t
 
 test('RR2 Şimdi tara bildirimi (inceleme #4): LinkedIn okunamayan rakip sayılır, uyarı tonunda söylenir; li_son önceki değerle kıyaslanır', () => {
   const T = kes(JS, '  function tara(');
-  assert.ok(T.includes('function bir(r){var oLi=sayi(r.durum&&r.durum.li_son,0);'));
+  assert.ok(T.includes('function bir(r){var oLi=sayi(r.durum&&r.durum.li_son,0),oSon='), 'rrux4: önceki son_tarama da tutulur (ilk tarama "bulundu")');
   assert.ok(T.includes('if(y.durum.li_oto&&y.durum.li_son>oLi){if(y.durum.li_hata)liHz++;else liOk++}'));
   assert.ok(T.includes(`if(liHz)m+=' '+L(liHz+' rakibin LinkedIn sayfası okunamadı.',"Couldn't read the LinkedIn page for "+liHz+(liHz===1?' competitor.':' competitors.'));`));
   assert.ok(T.includes("a.bildir(m,hz||liHz?'uyari':'ok');elleNot(t,!hz,liOk>0);"));
   assert.ok(!/bas=Date\.now\(\)/.test(T));
+  /* rrux4 (VE-4): sonuç cümlesi sunucunun bulunan sayısıyla; m = 0 → "Yeni içerik yok."; ilk taramada "bulundu" (smc-radar-rrux4 vm ile sınar) */
+  const S = kes(JS, '  function sonucMetin(');
+  for (const m of ["'Tarama bitti: '+ok+' rakip tarandı, '+yn+' yeni içerik bulundu.'", "'Tarama bitti: '+ok+' rakip tarandı. Yeni içerik yok.'",
+    "'Tarama bitti: '+ok+' rakip tarandı, '+yn+' içerik bulundu.'", "'Scan finished: '+ok+r+' scanned. No new content.'"]) assert.ok(S.includes(m), m);
+  assert.ok(!/yeni içerik\.'/.test(T), 'eski "n yeni içerik." cümlesi kalktı');
 });
 
 test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) + Gönderiyi aç; Benzerini oluştur LinkedIn kaynağıyla', () => {
