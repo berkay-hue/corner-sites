@@ -597,8 +597,10 @@ async function instagram(c) {
 // Biri eksikse ya da jeton geçersizse anonim akış bit bit aynı: 401 yok, yanıtta draft_ids yok. Üretim bir satır başına
 // bir varyant (linkedin/instagram 3, refine/blog/video 1); reels gövdesi "kanca\n\nsöz", blog "başlık\n\nMarkdown",
 // video/carousel sahne satırları ("metin — alt yazı") + "\n\n" + açıklama; meta'ya başlık/sahne/style metni girmez. meta yalnız sabit listeli kodlar (tür, açı,
-// ton, dil, sektör, biçim, işaretler); jeton, IP, e-posta, anon kimliği ve marka sesi metni girmez. Yazım hatası (0017 yok,
-// D1) yutulur, konsola tek satır; üretim yanıtı yine 200.
+// ton, dil, sektör, biçim, işaretler); jeton, IP, e-posta, anon kimliği ve marka sesi metni girmez. Tek istisna (byux14, Berkay B1 27.12): blog
+// satırında modelin meta açıklaması meta.desc (draftDesc: ≤160 kod noktası, kontrol ve yön biçimlendirme karakterleri boşluk, tek satır);
+// Geçmiş'ten ve bekleyen yoklamasından açılan blog önizlemesi onu okur (studyo-blog.js taslakCevir). Kullanıcı metni ya da başka alan eklenmez,
+// göç yok (JSON sütunu). Yazım hatası (0017 yok, D1) yutulur, konsola tek satır; üretim yanıtı yine 200.
 const DRAFT_SQL = "INSERT INTO drafts (user_id, site, platform, topic, body, meta) VALUES (?, ?, ?, ?, ?, ?) RETURNING id";
 // igux10 (DENETIM Y2): refine satırı konusunu kaynak taslaktan alır. İstemci gövdede draft_id (düzelttiği metnin geçmişteki id'si)
 // gönderirse konu aynı INSERT içinde alt sorguyla kopyalanır (ek D1 ifadesi yok): yalnız aynı kullanıcının, aynı sitenin, süresi
@@ -622,6 +624,13 @@ const oneLine = v => String(v ?? "").replace(/\s+/g, " ").trim();
 const sceneLine = x => (oneLine(x.sub) ? `${oneLine(x.text)} — ${oneLine(x.sub)}` : oneLine(x.text));
 export const draftBody = d => Array.isArray(d.scenes) ? `${d.scenes.map(sceneLine).join("\n")}\n\n${d.caption}`
   : typeof d.meta === "string" ? `${d.title}\n\n${d.text}` : typeof d.say === "string" ? `${d.text}\n\n${d.say}` : d.text;
+// byux14: blog meta açıklaması → meta.desc. C0/C1 kontrol, satır/paragraf ayırıcı, yön biçimlendirme (LRM/RLM/ALM, gömme/geçersiz kılma/yalıtma)
+// ve görünmez biçim (U+200B, U+2060–2064; inceleme 3) karakterleri boşluğa döner (ZWNJ/ZWJ kalır: Farsça yazım,
+// birleşik emoji; U+FEFF \s ile gider), boşluklar teke iner; en çok 160 kod noktası (llm.js SPECS.blog sınırıyla aynı). Boş kalırsa alan yazılmaz.
+const DESC_MAX = 160;
+export const draftDesc = x => typeof x !== "string" ? ""
+  : Array.from(x.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()).slice(0, DESC_MAX).join("").trim();
+// İstemci studyo-blog.js metaSade aynı karakter sınıfını kullanır (byux14 inceleme 1): ikisi birlikte değişir.
 // Girişli kullanıcı: yukarıdaki üç koşul + sessionUser. { user, site, P } (P = planLimits: 0018 yoksa null) ya da null.
 // İstek başına bir kez sorulur (c.acct); oturum sorgusu hatası yutulur → anonim.
 async function account(c) {
@@ -648,7 +657,10 @@ async function saveDrafts(c, save, drafts) {
     if (!a) return null;
     const { user, site } = a;
     const topic = String(save.topic || "").slice(0, save.max);
-    const meta = d => JSON.stringify({ ...save.meta, angle: d.angle, ...(d.flags && { flags: d.flags }) });
+    const meta = d => {
+      const desc = save.platform === "blog" ? draftDesc(d.meta) : "";
+      return JSON.stringify({ ...save.meta, angle: d.angle, ...(d.flags && { flags: d.flags }), ...(desc && { desc }) });
+    };
     const res = await db.batch(drafts.map(d => save.kaynak
       ? db.prepare(DRAFT_KAYNAK_SQL).bind(user.id, site, save.platform, save.kaynak, user.id, site, kaynakKeep(), draftBody(d), meta(d))
       : db.prepare(DRAFT_SQL).bind(user.id, site, save.platform, topic, draftBody(d), meta(d))));
