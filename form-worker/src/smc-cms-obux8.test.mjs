@@ -379,10 +379,11 @@ test("11 değişmeyenler: PRO_CAGRI, kilit kutusu ve plan cümlesi aynen; ayarBl
   assert.ok(govde("kilitKutu").includes("'Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.'"));
   assert.ok(govde("ozetCiz0").includes("L('Planında '+siteSayisi(lim.sites)+' bağlanabilir. Ek site için ','Your plan includes '+siteSayisi(lim.sites)+'. Need more sites? ')"));
   assert.ok(!/obux8/.test(govde("ayarBlok")), "adım 2 ayar bloğu obux9'un");
-  assert.ok(govde("ayarBlok").includes("var bsay=el('span','sayac',null,{'aria-live':'polite'})"), "sayaç obux9'a kaldı");
+  /* obux9 sayacı canlı bölgeden çıkardı (alanın açıklamasına bağlı) */
+  assert.ok(govde("ayarBlok").includes("var bsay=el('span','sayac',null,{id:bid+'-s'})"), "sayaç obux9'da canlı bölge değil");
 });
 
-test("12 ?v: cms.js f30 (2 sayfa), studyo-blog.css f42 (4 sayfa), cms.css f17 değişmedi; eski cms.js f29 ve studyo-blog.css f41 ve öncesi hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f31 (2 sayfa), studyo-blog.css f43 (4 sayfa), cms.css f18; eski cms.js f29 ve studyo-blog.css f42 ve öncesi hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -390,16 +391,16 @@ test("12 ?v: cms.js f30 (2 sayfa), studyo-blog.css f42 (4 sayfa), cms.css f17 de
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-9])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9]|4[01])"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f30"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f42"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9]|4[0-2])"/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f31"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f18"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f43"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f30" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f42">'), p);
-  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f30", "f29", "f28", /);
-  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f30"[\s\S]*"studyo-blog\.css": "f42"/);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f31" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f43">'), p);
+  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f31", "f30", "f29", /);
+  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f31"[\s\S]*"studyo-blog\.css": "f43"/);
 });
 
 test("13 inceleme: form açıkken sayfa baştan çizilince (düzen değişti) form girilenlerle yerinde kalır; aynı kart formu açar; kilitte ve sınır doluyken kapanır", () => {

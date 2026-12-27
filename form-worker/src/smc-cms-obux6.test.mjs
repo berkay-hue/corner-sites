@@ -6,7 +6,7 @@
 // 3) G4.1 (O8): ul.rows > li.rw; div role=list ve sheet yok; başlık .rw-t, meta .rw-m, rozet satırın ucunda.
 // 4) G4.3: Sıradaki: "Önizle" + "Diğer" (Düzenle, Ertele, Şimdi paylaş, ayraç, Atla); Gönderilenler: "Sitede aç" + "Diğer" (LinkedIn'e /
 //    Instagram'a uyarla) + "Tekrar gönder" (O5 adı; kurtarma eylemi menüye gizlenmez). Menü adı "Diğer işlemler: {başlık}". ≤2 düğme + Diğer.
-// 5) E3.3 istemci yarısı: keep_until varsa "Tekrar göndermek için son gün: …", alan yoksa satır yok.
+// 5) E3.3 istemci yarısı: keep_until varsa "Tekrar göndermek için son an: … (İstanbul)" (obux9 saatli), alan yoksa satır yok.
 // 6) G4.5 + E3.7: "Son 30 yazı" notu; ilk 10 satır, sonra "Daha fazla göster (n)"; tık hepsini gösterir, odak ilk yeni satırda.
 // 7) G4.6: satırlarda aria-live / role=status yok; duyuru sayfanın tek durum satırından (#cms-durum).
 // 8) Paneller: Önizle (aria-expanded) / Düzenle / Ertele açılır; açık panel ya da odak listedeyken yoklama listeyi çizmez (koru).
@@ -296,19 +296,20 @@ test("5 G4.3 satır eylemleri: Sıradaki Önizle + Diğer (Düzenle, Ertele, Şi
   assert.deepEqual(gorunen(bul(e.K.yazilar, 27)), ["Send again"]);
 });
 
-test("6 E3.3 istemci yarısı: keep_until varsa tekrar gönderilebilen satırda 'son gün'; alan yoksa ya da tekrar gönderilemezse satır yok", () => {
+test("6 E3.3 istemci yarısı: keep_until varsa tekrar gönderilebilen satırda saatli son an (obux9); alan yoksa ya da tekrar gönderilemezse satır yok", () => {
   const c = yukle();
   const ku = sql(Date.UTC(2026, 11, 28, 20, 59, 0));
   hazirla(c, [site()], [yazi({ id: 1, state: "basarisiz", last_error: "timeout", keep_until: ku }), yazi({ id: 2, state: "basarisiz", last_error: "timeout" }), yazi({ id: 3, state: "gonderildi", keep_until: ku })]);
   kokKur(c); c.yazilarCiz0();
   const [a, b, g] = satirlar(c.K.yazilar);
-  assert.equal(a.sinifli("cms-yazi-son")[0].textContent, "Tekrar göndermek için son gün: 28 Aralık");
+  /* obux9: son an saatli (İstanbul), keep_until UTC 20:59 → 23:59 */
+  assert.equal(a.sinifli("cms-yazi-son")[0].textContent, "Tekrar göndermek için son an: 28 Aralık 23:59 (İstanbul)");
   assert.equal(b.sinifli("cms-yazi-son").length, 0);
   assert.equal(g.sinifli("cms-yazi-son").length, 0);
   const e = yukle({ en: true });
   hazirla(e, [site()], [yazi({ id: 1, state: "basarisiz", last_error: "timeout", keep_until: ku })]);
   kokKur(e); e.yazilarCiz0();
-  assert.equal(satirlar(e.K.yazilar)[0].sinifli("cms-yazi-son")[0].textContent, "Last day to send again: 28 December");
+  assert.equal(satirlar(e.K.yazilar)[0].sinifli("cms-yazi-son")[0].textContent, "Send again by: 28 December at 23:59 (Istanbul)");
 });
 
 test("7 G4.5 + E3.7: ilk 10 satır, 'Daha fazla göster (n)' ikincil düğme; tık hepsini gösterir, odak ilk yeni satırın başlığında", () => {
@@ -464,7 +465,7 @@ test("11 CSS: satır kuralları .bo-sayfa altında; liste kartı overflow kırpm
   assert.doesNotMatch(SB + CC, /!important/);
 });
 
-test("12 ?v: cms.js f30 / cms.css f17 (2 sayfa), studyo-blog.css f42 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f31 / cms.css f18 (2 sayfa), studyo-blog.css f43 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -474,9 +475,9 @@ test("12 ?v: cms.js f30 / cms.css f17 (2 sayfa), studyo-blog.css f42 (4 sayfa); 
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f1[0-6]"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f30"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f42"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f31"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f18"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f43"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
 });

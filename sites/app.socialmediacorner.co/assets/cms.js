@@ -703,8 +703,10 @@ function alanOku(a){
 }
 
 /* ---- ayar bloğu (bağlanırken ve düzenlerken) ---- */
+/* obux9 A3.4 / G2.4: segment ≤ 520 px'te eşit sütunlu ızgara (cms.css .cms-seg): 3 seçenek 3 sütun (Uzunluk), öteki 2 sütun
+   (Ton ve Sıklık 2×2, Dil 2); tek başına kalan seçenek olmaz. Seçili hâl nötr (studyo-blog.css .bo-sayfa) */
 function radyoGrup(baslik,ad,liste,deger,cls){
-  var fs=el('fieldset','secim-grup'),sg=el('div',cls||'segment');fs.appendChild(el('legend',null,baslik));
+  var fs=el('fieldset','secim-grup'),sg=el('div',(cls||'segment')+' cms-seg cms-seg--'+(liste.length%3===0?3:2));fs.appendChild(el('legend',null,baslik));
   liste.forEach(function(x){var id=uid('r'),sp=el('span','secim'),i=el('input',null,null,{type:'radio',id:id,name:ad,value:String(x[0])});
     if(String(x[0])===String(deger))i.checked=true;ekle(sp,i,el('label',null,L(x[1],x[2]),{'for':id}));sg.appendChild(sp)});
   fs.appendChild(sg);return fs;
@@ -735,7 +737,7 @@ function ayarBlok(s,onerilenAd){
     Array.prototype.forEach.call(pwG.querySelectorAll('input:disabled'),function(i){dby(i,kid,true)});
   }
 
-  var gfs=el('fieldset','secim-grup'),gs=el('div','secim-sira'),gh=el('p','alan-hata',null,{id:uid('gh')});
+  var gfs=el('fieldset','secim-grup cms-gunler'),gs=el('div','secim-sira'),gh=el('p','alan-hata',null,{id:uid('gh')});
   gfs.appendChild(el('legend',null,L('Hangi günler?','Which days?')));
   gfs.hidden=pw===7;
   var gunEl=[],gunDokundu=pw===pwIlk&&!!gunDizi(s.days).length&&pw!==7;
@@ -754,7 +756,7 @@ function ayarBlok(s,onerilenAd){
     var v=VARSAYILAN_GUN[n]||VARSAYILAN_GUN[1];gunEl.forEach(function(i){i.checked=v.indexOf(+i.value)>=0});
   });
 
-  var sid=uid('h'),sk=el('div','alan-k'),ss=el('select','kutu cms-saat',null,{id:sid});
+  var sid=uid('h'),sk=el('div','alan-k cms-saat-k'),ss=el('select','kutu cms-saat',null,{id:sid});
   for(var h=0;h<24;h++)ss.appendChild(el('option',null,iki(h)+':00',{value:String(h)}));ss.value=String(saat);
   ekle(sk,el('label','etiket',L('Saat (İstanbul saati)','Time (Istanbul time)'),{'for':sid}),ss);
 
@@ -763,8 +765,9 @@ function ayarBlok(s,onerilenAd){
   var tonG=radyoGrup(L('Ton','Tone'),ad+'-ton',TON,ton);
 
   var bid=uid('b'),bk=el('div','alan-k'),bt=el('textarea','kutu',null,{id:bid,rows:'4',maxlength:'1000'});bt.value=str(s.brief).slice(0,1000);
-  var bsay=el('span','sayac',null,{'aria-live':'polite'});function bSay(){bsay.textContent=bt.value.length+' / 1000'}bSay();bt.addEventListener('input',bSay);
-  bt.setAttribute('aria-describedby',bid+'-i');
+  /* obux9 (obux7 sonraki iş): sayaç canlı bölge değil (her tuşta okunmaz); alanın açıklamasına bağlı, odakta okunur */
+  var bsay=el('span','sayac',null,{id:bid+'-s'});function bSay(){bsay.textContent=bt.value.length+' / 1000'}bSay();bt.addEventListener('input',bSay);
+  bt.setAttribute('aria-describedby',bid+'-i '+bid+'-s');
   ekle(bk,ekle(el('label','etiket',L('Siten ve okurun hakkında kısa bilgi','A short note about your site and readers'),{'for':bid}),el('span','ince',' '+L('(isteğe bağlı)','(optional)'))),bt,
     ekle(el('div','alan-alt'),el('span','ipucu',L('Ne sattığın, kime yazdığın, kaçınılacak konular.','What you sell, who you write for, topics to avoid.'),{id:bid+'-i'}),bsay));
 
@@ -780,8 +783,20 @@ function ayarBlok(s,onerilenAd){
   ekle(ol,oi,el('span',null,L('Yazıları doğrudan yayınla','Publish posts directly')));
   ekle(ok,ol,el('p','ipucu',L('Kapalıyken (önerilen) yazılar sitene taslak olarak gider; sen okuyup yayınlarsın. Açıkken yazı hazır olur olmaz sitende yayınlanır.','When off (recommended), posts arrive on your site as drafts for you to review and publish. When on, each post goes live as soon as it’s ready.'),{id:oid+'-i'}));
 
-  ekle(kap,lk,pwG,gfs,sk,dilG,uzG,tonG,bk,tk,ok);
-  return {kok:kap,oi:oi,oku:function(){
+  /* obux9 A3.2(b) / G2.2b: takvim (sıklık, günler, saat) ve Doğrudan yayınla görünür; dil, uzunluk, ton, kısa bilgi ve konular
+     "Yazı tarzı (isteğe bağlı)" açılırında. Özet satırı seçili değerleri yazar (değişince güncellenir) */
+  var tarz=el('details','cms-tarz'),toz=el('span','cms-tarz-ozet');
+  ekle(tarz,ekle(el('summary'),ekle(el('span','cms-tarz-ad',L('Yazı tarzı','Writing style')),el('span','ince',' '+L('(isteğe bağlı)','(optional)'))),toz),ekle(el('div','cms-tarz-ic'),dilG,uzG,tonG,bk,tk));
+  function tarzOzet(){var n=konuDizi(ta.value).length;
+    toz.textContent=[etiketBul(DIL,radyoDeger(dilG,ad+'-dil')),etiketBul(UZUNLUK,radyoDeger(uzG,ad+'-uz')),etiketBul(TON,radyoDeger(tonG,ad+'-ton')),n?(EN?n+' topic'+(n>1?'s':''):n+' konu'):''].filter(Boolean).join(' · ')}
+  tarzOzet();kap.addEventListener('change',tarzOzet);ta.addEventListener('input',tarzOzet);
+
+  ekle(kap,lk,pwG,gfs,sk,ok,tarz);
+  return {kok:kap,oi:oi,tarz:tarz,
+  /* obux9 A3.1: canlı özetin okuduğu takvim (doğrulamasız; oku() ile aynı alanlar) */
+  anlik:function(){var per=+radyoDeger(pwG,ad+'-pw')||1;
+    return {per:per,days:per===7?[1,2,3,4,5,6,7]:gunEl.filter(function(i){return i.checked}).map(function(i){return +i.value}),hour:+ss.value,auto:oi.checked}},
+  oku:function(){
     var gec=true,ilk=null,label=li.value.trim().slice(0,80);
     hataYaz(li,lh,'');
     var per=+radyoDeger(pwG,ad+'-pw')||1;
@@ -794,9 +809,45 @@ function ayarBlok(s,onerilenAd){
     if(sat.length>30){hataYaz(ta,th,L('En çok 30 konu yazabilirsin.','You can add up to 30 topics.'));gec=false;ilk=ilk||ta}
     else if(uzun.length){hataYaz(ta,th,L('Her konu en çok 160 karakter olabilir.','Each topic can be at most 160 characters.'));gec=false;ilk=ilk||ta}
     else hataYaz(ta,th,'');
+    /* obux9: hatalı alan kapalı "Yazı tarzı" içindeyse açılır, odak alana gider */
+    if(ilk&&tarz.contains(ilk))tarz.open=true;
     if(ilk)ilk.focus();
     return {ok:gec,settings:{label:label,auto_publish:oi.checked,per_week:per,days:gs2,hour:+ss.value,lang:radyoDeger(dilG,ad+'-dil')||'tr',length:radyoDeger(uzG,ad+'-uz')||'medium',tone:radyoDeger(tonG,ad+'-ton')||'samimi',brief:bt.value.trim().slice(0,1000),topics:sat}};
   }};
+}
+
+/* ---- obux9 A3.1 / A3.5 / G2.2c (O9, O11): kaydetmeden önce takvim özeti ----
+   İlk slot W nextRunAt (form-worker/src/cms.js) ile birebir: İstanbul sabit UTC+3 (IST_MS), days ISO 1=Pzt..7=Paz, hour İstanbul saati,
+   from'dan kesin sonraki ilk an (en çok 8 gün ileri). Yazı slottan HAZIR_ONCE (W leadMs varsayılanı 24 saat) önce hazırlanır; slot 24 saatten
+   yakınsa cron ilk turda hazırlar. Saatler ist() ile (Europe/Istanbul) "(İstanbul)" ekiyle; ikinci saat kaynağı yok. Kalan hakla karşılaştırma yok (B3) */
+var HAZIR_ONCE=24*36e5;
+function ilkSlot(days,hour,from){
+  var set={},say=0;dz(days).forEach(function(n){set[Number(n)]=1;say++});
+  if(!say||typeof hour!=='number'||!isFinite(hour)||Math.floor(hour)!==hour)return null;
+  var local=from+IST_MS,gece=local-(local%864e5);
+  for(var g=0;g<=8;g++){var at=gece+g*864e5+hour*36e5,iso=new Date(at).getUTCDay()||7;if(set[iso]&&at-IST_MS>from)return at-IST_MS}
+  return null;
+}
+/* O9: "hazırlanır" = slot − 24 saat, "gönderilir" = slot; kipe göre "taslak olarak gönderilir" ya da "sitende yayınlanır" */
+function ilkYaziSatirlari(slot,yayinla,simdi){
+  var ek=' '+L('(İstanbul)','(Istanbul)'),hz=slot-HAZIR_ONCE;
+  return [hz<=simdi?L('İlk yazı birkaç dakika içinde hazırlanmaya başlar.','The first post starts being prepared within a few minutes.'):L('İlk yazı hazırlanır: ','First post prepared: ')+ist(hz)+ek+'.',
+    (yayinla?L('Sitende yayınlanır: ','Goes live on your site: '):L('Sitene taslak olarak gönderilir: ','Sent to your site as a draft: '))+ist(slot)+ek+'.'];
+}
+/* A3.5: takvimden "ayda yaklaşık N yazı" (haftalık × 52 / 12) */
+function aydaYazi(per){var n=Math.round(per*52/12);return EN?'About '+n+' post'+(n>1?'s':'')+' a month.':'Ayda yaklaşık '+n+' yazı.'}
+function ozetSatirlari(o,simdi){
+  if(o.per!==7&&o.days.length!==o.per)return [EN?('Pick '+o.per+' day'+(o.per>1?'s':'')+' to see when the first post goes out.'):('Haftada '+o.per+' yazı için '+o.per+' gün seçince ilk yazının tarihini burada görürsün.')];
+  var t=ilkSlot(o.days,o.hour,simdi);if(t==null)return [];
+  return ilkYaziSatirlari(t,o.auto,simdi).concat([aydaYazi(o.per)]);
+}
+/* kit ck-uyari (nötr bilgi), aria-live polite + aria-atomic: değişiklikten 300 ms sonra tek seferde yazılır (tek duyuru) */
+function ozetKur(ab){
+  var k=el('div','ck-uyari cms-takvim-ozet',null,{'aria-live':'polite','aria-atomic':'true'}),z=null;
+  function yaz(){z=null;var g=el('div','ck-uyari__govde');ozetSatirlari(ab.anlik(),Date.now()).forEach(function(x){g.appendChild(el('p','ck-uyari__metin',x))});k.textContent='';k.appendChild(g)}
+  yaz();
+  ab.kok.addEventListener('change',function(){if(z)clearTimeout(z);z=setTimeout(yaz,300)});
+  return k;
 }
 
 /* ---- bağlanma akışı ---- */
@@ -812,7 +863,8 @@ function adimIsaret(a,n){if(!a||!a.adimlar)return;a.adimlar.li.forEach(function(
 function geriAdresKutu(p){
   var u=guvenliUrl(p.redirect_uri);if(p.auth!=='oauth'||!/^https:\/\//i.test(u))return null;
   var id=uid('ra'),k=el('div','alan-k cms-geri-adres');
-  var i=el('input','kutu',null,{id:id,type:'text',readonly:'',spellcheck:'false',autocomplete:'off','aria-describedby':id+'-i'});i.value=u;
+  /* obux9 (obux2 sonraki iş): dar ekranda adres kesilmesin: salt okunur tek satırlık textarea, sığmazsa satır kırar (studyo-blog.css) */
+  var i=el('textarea','kutu cms-geri-adres-deger',null,{id:id,rows:'1',readonly:'',spellcheck:'false',autocomplete:'off','aria-describedby':id+'-i'});i.value=u;
   var b=el('button','btn btn-cizgi btn-kucuk',L('Kopyala','Copy'),{type:'button','aria-describedby':id+'-et'});
   b.addEventListener('click',function(){kopyala(i)});
   ekle(k,el('label','etiket',L('Yönlendirme (callback) adresi','Redirect (callback) URL'),{'for':id,id:id+'-et'}),ekle(el('div','cms-kopya-sira'),i,b),
@@ -840,21 +892,24 @@ function formAc(p){
   var notlar=yerel(p,'notes');
   if(!notlar&&p.id==='cloudflare')notlar=L(CF_NOT[0],CF_NOT[1]);
   /* obux8 A2.3 (O3): kurulum notu nötr kit uyarı kutusu (ck-uyari, bilgi tonu); amber şerit yok */
-  if(notlar){var nb=el('div','ck-uyari cms-notlar'),ng=el('div','ck-uyari__govde');notlar.split(/\n+/).filter(function(x){return x.trim()}).forEach(function(x){ng.appendChild(el('p','ck-uyari__metin',x.trim()))});fr.appendChild(ekle(nb,ng))}
+  if(notlar){var nb=el('div','ck-uyari cms-notlar'),ng=el('div','ck-uyari__govde');notlar.split(/\n+/).filter(function(x){return x.trim()}).forEach(function(x){ng.appendChild(el('p','ck-uyari__metin',x.trim()))});fr.appendChild(ekle(nb,ng));akis.notlar=nb}
   var ga=geriAdresKutu(p);if(ga)fr.appendChild(ga);
   var alanlar=dz(p.fields).map(alanCiz),akap=el('div','cms-alanlar');
   alanlar.forEach(function(a){akap.appendChild(a.kok)});fr.appendChild(akap);
   var fnot=el('div','bildirim',null,{role:'alert'});
-  akis.alanlar=alanlar;akis.fr=fr;akis.fnot=fnot;
+  akis.alanlar=alanlar;akis.fr=fr;akis.fnot=fnot;akis.akap=akap;
   if(p.auth==='oauth'){
     var ab=ayarBlok({},'');akis.ayar=ab;
     var ob=el('button','btn btn-ink',(EN?'Continue to ':'')+str(p.name)+(EN?'':' ile devam et'),{type:'submit','data-birincil-yedek':''});
-    ekle(fr,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),ab.kok),fnot,ekle(el('div','eylemler'),ob),el('p','ipucu',L('Bağlantı bilgin şifreli saklanır.','Your connection details are stored encrypted.')));
+    /* obux9 A3.1 (O11): OAuth'ta da kaydetmeden önce takvim özeti; G2.2d: form ayağı dar ekranda yapışkan (studyo-blog.css .cms-ayak) */
+    ekle(fr,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),ab.kok),fnot,ozetKur(ab),ekle(el('div','eylemler cms-ayak'),ob),el('p','ipucu',L('Bağlantı bilgin şifreli saklanır.','Your connection details are stored encrypted.')));
     fr.addEventListener('submit',function(e){e.preventDefault();oauthBasla(ob)});
   }else{
     var bb=el('button','btn btn-ink',L('Bağlan ve kontrol et','Connect and check'),{type:'submit','data-birincil-yedek':''});
     var adim2=el('div','cms-adim2',null,{hidden:''});akis.adim2=adim2;akis.bb=bb;
-    ekle(fr,fnot,ekle(el('div','eylemler cms-bagla-e'),bb),adim2,el('p','ipucu',L('Anahtarın şifreli saklanır. Bağlanırken yalnız okuma denemesi yaparız; sitende hiçbir şey değişmez.','Your key is stored encrypted. When connecting we only run a read-only check; nothing changes on your site.')));
+    /* obux9 A3.3: "yalnız okuma denemesi" notu 1. adımın; 2. adımda gizli (Bilgileri değiştir ile geri gelir) */
+    akis.okuma=el('p','ipucu',L('Anahtarın şifreli saklanır. Bağlanırken yalnız okuma denemesi yaparız; sitende hiçbir şey değişmez.','Your key is stored encrypted. When connecting we only run a read-only check; nothing changes on your site.'));
+    ekle(fr,fnot,ekle(el('div','eylemler cms-bagla-e'),bb),adim2,akis.okuma);
     fr.addEventListener('submit',function(e){e.preventDefault();if(akis.adim==='secim')kaydet(akis.kb);else probe(bb)});
   }
   f.appendChild(fr);h3.focus();
@@ -865,8 +920,18 @@ function girdiTopla(){
   akis.alanlar.forEach(function(a){var r=alanOku(a);if(!r.ok){gec=false;ilk=ilk||a.g}else if(r.v!=='')inp[a.f.key]=r.v});
   if(ilk)ilk.focus();return gec?inp:null;
 }
-function alanKilit(kilit){if(kilit&&!akis.kilitId)akis.kilitId=uid('kn');
-  akis.alanlar.forEach(function(a){if(a.g.tagName==='SELECT')a.g.disabled=kilit;else a.g.readOnly=kilit;dby(a.g,akis.kilitId,kilit)})}
+/* obux9 A3.2(a) / A3.3: 2. adımda 1. adımın alanları, kurulum notu ve "yalnız okuma" notu gizli (yerlerinde tek bağlantı satırı);
+   Bilgileri değiştir hepsini geri açar. Girilen değerler alanlarda kalır (akis.inputs probe'dan) */
+function adim1Goster(a,acik){[a.akap,a.notlar,a.okuma].forEach(function(x){if(x)x.hidden=!acik})}
+/* bağlantı satırı: "WordPress · blog.ornek.com · kullanıcı" (gizli alan hiç yazılmaz); adres alanı yoksa hesabın adresi, metin alanı yoksa hesap adı */
+function baglantiOzet(a,hesap){
+  var u='',m=[];
+  dz(a.alanlar).forEach(function(x){var v=str(x.g.value).trim();if(!v||x.f.type==='secret'||x.f.type==='select')return;
+    if(x.f.type==='url'){if(!u)u=adresKisa(v)}else m.push(v.slice(0,60))});
+  if(!u)u=adresKisa(hesap.url);if(!m.length&&hesap.name)m.push(str(hesap.name).slice(0,60));
+  return [str(a.p.name),u].concat(m).filter(Boolean).join(' · ');
+}
+function adresKisa(v){v=str(v).trim();if(!v)return '';try{var x=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)?v:'https://'+v);return (x.host+x.pathname).replace(/\/+$/,'')}catch(e){return v.slice(0,60)}}
 function probe(b){
   if(api.bosMu(b))return;not(akis.fnot,'');
   var inp=girdiTopla();if(!inp)return;
@@ -899,21 +964,20 @@ function ebeveynler(opts){
   return m;
 }
 function adim2Ciz(j){
-  var a=akis,k=a.adim2;k.textContent='';a.adim='secim';alanKilit(true);
-  a.bb.hidden=true;
-  var hesap=j.account||{},hb=el('div','bildirim bildirim-ok cms-hesap',null,{id:a.kilitId}),hp=el('p');
-  hp.appendChild(el('strong',null,L('Bağlantı çalışıyor.','Connection works.')));
-  hp.appendChild(d.createTextNode((hesap.name?L('Hesap: ','Account: ')+str(hesap.name):'')));
-  hb.appendChild(hp);
-  var hu=guvenliUrl(hesap.url);if(hu)hb.appendChild(ekle(el('p'),disBag(hu)));
-  var degis=el('button','btn btn-cizgi btn-kucuk',L('Bilgileri değiştir','Change details'),{type:'button'});
-  degis.addEventListener('click',function(){a.adim='giris';a.probe=null;alanKilit(false);k.textContent='';k.hidden=true;a.bb.hidden=false;not(a.fnot,'');adimIsaret(a,1);if(a.alanlar[0])a.alanlar[0].g.focus()});
-  hb.appendChild(degis);k.appendChild(hb);
+  var a=akis,k=a.adim2;k.textContent='';a.adim='secim';adim1Goster(a,false);
+  a.bb.hidden=true;if(a.bb.parentNode)a.bb.parentNode.hidden=true;
+  /* obux9 A3.2(a) / G2.6: bağlantı tek satır (kit ck-uyari--ok); Bilgileri değiştir __eylem içinde hayalet düğme */
+  var hesap=j.account||{},hb=el('div','ck-uyari ck-uyari--ok cms-hesap'),hg=el('div','ck-uyari__govde');
+  ekle(hg,ekle(el('p','ck-uyari__metin cms-hesap-ozet'),el('strong',null,L('Bağlantı çalışıyor.','Connection works.')),d.createTextNode(' '+baglantiOzet(a,hesap))));
+  var degis=el('button','btn btn-hafif btn-kucuk',L('Bilgileri değiştir','Change details'),{type:'button'});
+  degis.addEventListener('click',function(){a.adim='giris';a.probe=null;adim1Goster(a,true);k.textContent='';k.hidden=true;a.bb.hidden=false;if(a.bb.parentNode)a.bb.parentNode.hidden=false;not(a.fnot,'');adimIsaret(a,1);if(a.alanlar[0])a.alanlar[0].g.focus()});
+  ekle(hb,hg,ekle(el('div','ck-uyari__eylem'),degis));k.appendChild(hb);
 
   var opts=(j.options&&typeof j.options==='object')?j.options:{},keys=Object.keys(opts),ust=ebeveynler(opts),sec={};
   a.secimler=sec;
   if(keys.length){
-    var sk=el('div','cms-secimler');sk.appendChild(el('h4','cms-h4',L('Seçimler','Choices')));
+    /* obux9 G2.3: Kategori gibi seçimler ayrı başlık almaz; "Yazı ayarları" grubunun başında (form bir grup kısalır) */
+    var sk=el('div','cms-secimler');
     keys.forEach(function(key){
       var o=opts[key]||{},id=uid('c'),ak=el('div','alan-k'),s=el('select','kutu',null,{id:id}),hh=el('p','alan-hata',null,{id:id+'-hata'});
       s.setAttribute('aria-describedby',hh.id);
@@ -938,12 +1002,12 @@ function adim2Ciz(j){
     }
     keys.forEach(function(key){if(!sec[key].ust)doldur(key)});
     keys.forEach(function(key){sec[key].s.addEventListener('change',function(){hataYaz(sec[key].s,sec[key].h,'');keys.forEach(function(k2){if(sec[k2].ust===key)doldur(k2)})})});
-    k.appendChild(sk);
   }
   var ab=ayarBlok({},str(hesap.name));a.ayar=ab;
-  ekle(k,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),ab.kok));
+  ekle(k,ekle(el('div','cms-ayar-k'),el('h4','cms-h4',L('Yazı ayarları','Post settings')),keys.length?sk:null,ab.kok));
   var kb=el('button','btn btn-ink',L('Kaydet ve bağla','Save and connect'),{type:'submit','data-birincil-yedek':''});a.kb=kb;
-  k.appendChild(ekle(el('div','eylemler'),kb));
+  /* obux9 A3.1 / G2.2c: "Kaydet ve bağla"nın üstünde canlı özet; G2.2d: ayak dar ekranda yapışkan, düğme tam genişlik (studyo-blog.css) */
+  ekle(k,ozetKur(ab),ekle(el('div','eylemler cms-ayak'),kb));
   k.hidden=false;
   /* obux8 A2.2: adım değişince form başlığı odağa alınır, adım satırı 2'yi gösterir; tek duyuru (#cms-durum) */
   adimIsaret(a,2);if(a.h3)a.h3.focus();
@@ -970,7 +1034,8 @@ function kaydet(b){
     if(j._s===200&&j.site){
       siteKoy(j.site);veri.limits.used=Math.max(veri.limits.used,kullanilan());
       a.inputs=null;formKapat();var yeni=duzen()!==K.duzen;if(yeni)ciz();else{ozetCiz();sitelerCiz();doluCiz()}
-      var s=j.site,ne=ist(s.next_run_at),bm=str(s.label||sitePlat(s))+' '+L('bağlandı.','is connected.')+(ne?' '+L('İlk yazı: ','First post: ')+ne+'.':'');
+      /* obux9 (C:722): sonuç özetle aynı "hazırlanır / gönderilir" ayrımıyla (sunucunun next_run_at'ı) */
+      var s=j.site,ns=zamanCoz(s.next_run_at),bm=[str(s.label||sitePlat(s))+' '+L('bağlandı.','is connected.')].concat(ns?ilkYaziSatirlari(ns.getTime(),!!(+s.auto_publish||s.auto_publish===true),Date.now()):[]).join(' ');
       /* inceleme: sayfa baştan çizildiyse K.not yeni eklenmiş canlı bölgedir (aynı anda eklenip doldurulan bölge çoğu okuyucuda okunmaz); duyuru kalıcı #cms-durum'dan */
       not(K.not,bm,'ok');if(yeni)duyur(bm);
       odakSite(s.id);return;
@@ -1600,8 +1665,6 @@ function satirNot(li,m,tur,bag){
 function listeNot(kap,m,tur){if(!kap)return;var x=el('div','bildirim');not(x,m,tur);kap.insertBefore(x,kap.firstChild);duyur(m)}
 /* tetikleyici yeniden çizimle koptuysa aynı satırdaki karşılığı (data-odak-anahtar) */
 function tazeDugme(b){if(!b||b.isConnected)return b;var a=b.getAttribute('data-odak-anahtar');return a?$('[data-odak-anahtar="'+cssK(a)+'"]'):null}
-var BUGUN_GUN=null;
-function gunAd(v){var t=zamanCoz(v);if(!t)return '';try{if(!BUGUN_GUN)BUGUN_GUN=new Intl.DateTimeFormat(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'});return BUGUN_GUN.format(t)}catch(e){return t.toISOString().slice(0,10)}}
 
 /* ---- obux6 O7/O8: Gönderilenler (EN Sent posts) ----
    İçerik: gonderildi, yayinlandi, basarisiz, kota, iptal, gonderiliyor; hazir ve uretiliyor Sıradaki yazılar'da (aynı yazı tek listede).
@@ -1640,9 +1703,9 @@ function gonderilenOge(p){
   if(ayr){var dt=el('details','acilir cms-yazi-ayrinti');ekle(dt,el('summary',null,L('Ayrıntılar','Details')),el('p',null,ayr));b.appendChild(dt)}
   /* E3.1: "İçerik silindi" yalnız yazılmış (başlıklı) yazıda; yazılamayan yazıda içerik hiç olmadı */
   if(p.content_deleted&&gd.kod!=='yazilamadi'&&baslik)b.appendChild(el('p','rw-m cms-yazi-acik',L('İçerik 3 gün sonra silindi.','Content deleted after 3 days.')));
-  /* E3.3 (istemci yarısı): sunucu keep_until dönerse (obux2) tekrar gönderilebilen satırda son gün; alan yoksa satır yok */
-  var ku=gd.tekrar?gunAd(p.keep_until):'';
-  if(ku)b.appendChild(el('p','rw-m cms-yazi-son',L('Tekrar göndermek için son gün: ','Last day to send again: ')+ku));
+  /* E3.3: sunucu keep_until (obux2, UTC an) tekrar gönderilebilen satırda saatli son an (İstanbul); alan yoksa ya da an geçtiyse satır yok (obux9) */
+  var ku=gd.tekrar?zamanCoz(p.keep_until):null;
+  if(ku&&ku.getTime()>Date.now())b.appendChild(el('p','rw-m cms-yazi-son',L('Tekrar göndermek için son an: ','Send again by: ')+ist(ku)+' '+L('(İstanbul)','(Istanbul)')));
   var ey=el('div','rw-a'),u=guvenliUrl(p.remote_url),menu=[];
   if(u)ey.appendChild(el('a','btn btn-cizgi btn-kucuk',L('Sitede aç','Open on site'),{href:u,rel:'noopener noreferrer',target:'_blank','data-odak-anahtar':'g'+id+'-ac'}));
   if(gd.tekrar){var rb=el('button','btn btn-cizgi btn-kucuk',L('Tekrar gönder','Send again'),{type:'button','data-eylem':'tekrar','data-odak-anahtar':'g'+id+'-tekrar'});
