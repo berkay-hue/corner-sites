@@ -86,9 +86,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "rakip-radar.js": "f8", "rakip-radar.css": "f7",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
-    "studyo-kurgu-yayin.js": "f28", "studyo-linkedin-yayin.js": "f17",
+    "studyo-kurgu-yayin.js": "f29", "studyo-linkedin-yayin.js": "f18",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
-    "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f17",
+    "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f18",
     "aivideo.js": "f86", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f69", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f5", "aivideo-seslendir.js": "f6", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f30", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",

@@ -190,8 +190,8 @@ test("b2) sayfa yenilenince: site / kip / saat kayıttan seçilir, düğme pasif
     assert.equal(z.radyo("bicim", "publish").checked, true); assert.equal(z.radyo("zaman", "simdi").checked, true);
     assert.equal(etiket(z), en ? "Sent" : "Gönderildi"); assert.equal(z.gb().getAttribute("aria-disabled"), "true");
     const m = z.cikti().textContent;
-    assert.ok(m.startsWith(en ? "This post was sent to go live on “Kuzey EN” (" : "Bu yazı “Kuzey EN” sitesinde yayınlanmak üzere gönderildi ("), m);
-    assert.ok(m.endsWith(en ? "). Track it in Blog autopilot" : "). Otomatik blog’da izle"), m);
+    assert.ok(m.startsWith(en ? "This post was sent to go live on “Kuzey EN”: " : "Bu yazı “Kuzey EN” sitesinde yayınlanmak üzere gönderildi: "), m);
+    assert.ok(m.endsWith(en ? " (Istanbul). Track it in Blog autopilot" : " (İstanbul). Otomatik blog’da izle"), m);
     assert.equal(z.cikti().className, "not bl-yy-cikti not-ok");
     await z.gonder(); assert.equal(z.post().length, 0, "yenilemeden sonra ikinci gönderim yok"); assert.equal(z.k.onay.length, 0);
   }
@@ -216,7 +216,7 @@ test("b4) Geçmiş'ten aynı taslak açılınca (başka taslaktan dönüş) yine
   assert.equal(etiket(y), "Taslak olarak gönder"); assert.equal(y.gb().getAttribute("aria-disabled"), null); assert.equal(y.cikti().textContent, "");
   await y.yenile({ id: 5, baslik: "Başlık" });
   assert.equal(etiket(y), "Gönderildi"); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
-  assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("));
+  assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "));
   /* yeni sayfada Geçmiş'ten açılış: aynı depo, aynı taslak */
   const z = await kurY({ ls }); assert.equal(etiket(z), "Gönderildi");
 });
@@ -255,8 +255,8 @@ test("c1) kip değişince düğme açılır; tıklamada tek pencere (yeniden gö
     const o = y.k.onay[0];
     assert.equal(o.baslik, en ? "Send the post again?" : "Yazı yeniden gönderilsin mi?");
     assert.equal(o.tamam, en ? "Send anyway" : "Yine de gönder"); assert.equal(o.iptal, en ? "Cancel" : "Vazgeç");
-    assert.match(o.metin, en ? /^This post was sent to “Kuzey TR” as a draft \(.+\)\. Sending it again creates a second post on your site\. The new post goes public right away\.$/
-      : /^Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi \(.+\)\. Yeniden göndermek sitende ikinci bir yazı oluşturur\. Yeni yazı hemen herkese açık olur\.$/);
+    assert.match(o.metin, en ? /^This post was sent to “Kuzey TR” as a draft: .+ \(Istanbul\)\. Sending it again creates a second post on your site\. The new post goes public right away\.$/
+      : /^Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: .+ \(İstanbul\)\. Yeniden göndermek sitende ikinci bir yazı oluşturur\. Yeni yazı hemen herkese açık olur\.$/);
     await y.gonder();
     assert.equal(y.k.onay.length, 2, "yayın onayı ayrıca açılmaz"); assert.equal(y.post().length, 2);
     const p = y.post()[1].govde; assert.equal(p.mode, "publish"); assert.notEqual(p.rid, rid1, "yeni rid");
@@ -378,7 +378,7 @@ test("g3) geri kurulan cümle duyurulmaz (aria-live off); sonraki gönderim sonu
   assert.equal(y.cikti().getAttribute("role"), "status");
   await y.gonder(); assert.equal(y.cikti().getAttribute("aria-live"), "polite");
   const z = await kurY({ ls, cevap: true });
-  assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("));
+  assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "));
   assert.equal(z.cikti().getAttribute("aria-live"), "off", "yenilemede kayıttan kurulan cümle sessiz");
   z.sec(z.radyo("bicim", "publish")); await z.gonder();
   assert.equal(z.post().length, 1); assert.equal(z.cikti().getAttribute("aria-live"), "polite"); assert.ok(z.cikti().textContent.startsWith("Sıraya alındı"));
@@ -404,7 +404,7 @@ test("g5) site değişince eski başarı kutusu kalmaz; gönderilmiş siteye dö
   const y = await kurY({ ls: depoYap() });
   await y.gonder(); assert.ok(y.cikti().textContent.startsWith("Sıraya alındı"));
   y.sec(y.radyo("site", 2)); assert.equal(y.cikti().textContent, ""); assert.equal(etiket(y), "Taslak olarak gönder");
-  y.sec(y.radyo("site", 1)); assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("), y.cikti().textContent);
+  y.sec(y.radyo("site", 1)); assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "), y.cikti().textContent);
   assert.equal(y.cikti().getAttribute("aria-live"), "off"); assert.equal(etiket(y), "Gönderildi");
   const z = await kurY({ ls: depoYap(), push: [[409, { ok: false, error: "site_state" }]] });
   await z.gonder(); const m = z.cikti().textContent; z.sec(z.radyo("site", 2)); assert.equal(z.cikti().textContent, m, "hata kutusu kalır");
@@ -416,9 +416,9 @@ test("f) ?v: studyo-blog-yayin.js f10 (blog.html + en/blog.html), eski yok; inne
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let yy = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p); yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f17"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p); yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; }
   assert.equal(yy, 2);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f17" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
   const s = yorumsuz(Y);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(|alert\(/.test(s));
   assert.ok(!Y.includes("değiştirirsen yeniden gönderebilirsin") && !Y.includes("to send it again."), "Y:287 çağrı cümlesi kalktı");

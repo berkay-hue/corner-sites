@@ -209,7 +209,7 @@ function planHata(kod,taslak){
     :T('En geç '+MEDYA_GUN+' gün sonrasını seçebilirsin (yüklenen video 7 gün saklanır). Daha yakın bir gün seç.','You can pick at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days). Pick a nearer day.');
   return {gecmis:T('Seçtiğin gün ve saat geçmişte kaldı. İleri bir zaman seç.','The day and time you picked is in the past. Pick a later time.'),
     erken:T('En erken 10 dakika sonrasını seçebilirsin.','You can pick 10 minutes from now at the earliest.'),
-    yok:T('Bu saat Türkiye saatinde yok (saat geçişi). Başka bir saat seç.','This time does not exist in Türkiye time (clock change). Pick another time.')}[kod]
+    yok:T('Bu saat İstanbul saatinde yok (saat geçişi). Başka bir saat seç.','This time does not exist in Istanbul time (clock change). Pick another time.')}[kod]
     ||T('Geçerli bir gün ve saat seç.','Pick a valid day and time.');
 }
 function hataMetni(kod,durum){
@@ -911,13 +911,13 @@ function kartKur(pn){
     var iyi=sonuclar.filter(function(x){return x.ok}),kotu=sonuclar.filter(function(x){return !x.ok}),parca=[];
     var adlar=function(l){return l.map(function(x){return x.p.ad}).join(', ')};
     /* gkux8: karusel öğesiz gitti (taslak yolunda görsel yüklenmez) → kuyrukta tek gönderi var; söz eylemle aynı olsun.
-       Not satırın başında: sürpriz olan bilgi uzun yedek metninde gömülmesin, "(Instagram Karusel)" adının ardına düşmesin.
+       Not satırın başında: sürpriz olan bilgi uzun yedek metninde gömülmesin, "(Instagram Karusel)" adının ardına düşmesin. ykux6: planlı satırda saat "(İstanbul)" ekini taşır; ad parantezsiz, " · " ile ayrılır (iki parantez yan yana okunmaz).
        Yükleme yolunda karusel en az 2 öğeyle gider (ig_items denetimi + tüm slaytlar yüklenir), not gerekmez. */
     var tekNot=o.taslak&&iyi.some(function(x){return x.tek})?T('Karusel yerine tek gönderi taslağı açıldı.','A single-post draft was opened instead of a carousel.')+' ':'';
     if(o.taslak){
       if(iyi.length){parca.push(tekNot+YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
       else parca.push(GORSEL?T('Görseller indirildi; taslak eklenemedi.','The images were downloaded; the draft could not be added.'):T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
-    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+istYaz(o.ms)+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
+    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+istYaz(o.ms)+' · '+adlar(iyi)+' · ');parca.push(kuyrukBag())}
     if(kotu.length){
       var ul=el('ul','kr-yy-liste');
       kotu.forEach(function(x){

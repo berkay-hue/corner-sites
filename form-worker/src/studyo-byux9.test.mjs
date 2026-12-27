@@ -409,7 +409,7 @@ test("e2) byux4 'Gönderildi' kalıcılığı + byux7 'önceki sürüm gönderil
   const ls = depoYap(), y = await kurY({ ls });
   await y.gonder(); assert.equal(etiket(y), "Gönderildi");
   y.sekme("linkedin").click(); y.sekme("web").click(); assert.equal(etiket(y), "Gönderildi"); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
-  const z = await kurY({ ls }); assert.equal(etiket(z), "Gönderildi"); assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("));
+  const z = await kurY({ ls }); assert.equal(etiket(z), "Gönderildi"); assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "));
   await y.yenile({ govde: "Düzenlenmiş metin" });
   assert.equal(etiket(y), "Taslak olarak gönder"); assert.ok(y.cikti().querySelector(".bl-yy-cikti-fark"), "fark notu");
 });
@@ -444,11 +444,11 @@ test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f37 (B
   let yy = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-6])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f17"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-7])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f17" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 

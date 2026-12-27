@@ -116,8 +116,27 @@ test("d) ipucu 'İstanbul saati (GMT+3)' (TR + EN) üç yüzeyde; fark satırı 
   assert.ok(!KAYNAK.kr.includes("(Türkiye saati)"), "sonuçta tek ad: (İstanbul)");
 });
 
-test("e) ?v: studyo-kurgu-yayin.js f28 (8 sayfa), studyo-linkedin-yayin.js f17 (TR + EN ana sayfa), studyo-blog-yayin.js f17 (Blog TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kurgu-yayin.js": ["f28", 8, /f(1[0-9]|2[0-7])"/], "studyo-linkedin-yayin.js": ["f17", 2, /f([1-9]|1[0-6])"/], "studyo-blog-yayin.js": ["f17", 2, /f([1-9]|1[0-6])"/] };
+test("f) inceleme: Blog 'şimdi' kaydı da İstanbul + ek (iç içe parantez yok); köprü/GENEL planlı sonuçta ad parantezsiz; saat geçişi metni 'İstanbul'", () => {
+  const g = govde(KAYNAK.bl, "function gecmisCumle(");
+  assert.ok(g.includes("var t=istYaz(g.at?Date.parse(g.at):g.ts);") && !g.includes("tarihYaz("), "iki dal da istYaz");
+  assert.ok(!/gönderildi \('\+t|\('\+t\+'\)/.test(g), "saat parantez içinde değil (istYaz zaten '(İstanbul)' ekler)");
+  assert.ok(g.includes("gönderildi: '+t+'.'") && g.includes("as a draft: '+t+'.'") && g.includes("“'+ad+'”: '+t+'.'"), "TR + EN iki nokta");
+  for (const en of [false, true]) {
+    const Y = yardimci(KAYNAK.bl, en), ms = Date.parse("2026-12-27T12:00:00Z");
+    const ctx = { T: (tr, e) => (en ? e : tr), istYaz: Y.istYaz, tarihYaz: Y.tarihYaz };
+    vm.createContext(ctx); vm.runInContext(g + "\nthis.f=gecmisCumle;", ctx);
+    const m = ctx.f({ mode: "draft", ts: ms }, "Kuzey");
+    assert.ok(m.endsWith(en ? " 15:00 (Istanbul)." : " 15:00 (İstanbul)."), m);
+    assert.equal((m.match(/\(/g) || []).length, 1, m);
+    for (const tz of TZ_MATRIS) assert.equal(tzIle(tz, () => ctx.f({ mode: "publish", ts: ms }, "Kuzey")), ctx.f({ mode: "publish", ts: ms }, "Kuzey"), tz);
+  }
+  assert.ok(KAYNAK.kr.includes("parca.push(T('Planlandı: ','Scheduled: ')+istYaz(o.ms)+' · '+adlar(iyi)+' · ');"), "ad parantezsiz");
+  assert.ok(!KAYNAK.kr.includes("' ('+adlar(iyi)+') · '"), "eski iki parantez yok");
+  assert.ok(KAYNAK.kr.includes("Bu saat İstanbul saatinde yok") && KAYNAK.kr.includes("does not exist in Istanbul time") && !/Türkiye saatinde|Türkiye time/.test(KAYNAK.kr));
+});
+
+test("e) ?v: studyo-kurgu-yayin.js f29 (8 sayfa), studyo-linkedin-yayin.js f18 (TR + EN ana sayfa), studyo-blog-yayin.js f18 (Blog TR + EN); eski sürüm yok", () => {
+  const V = { "studyo-kurgu-yayin.js": ["f29", 8, /f(1[0-9]|2[0-8])"/], "studyo-linkedin-yayin.js": ["f18", 2, /f([1-9]|1[0-7])"/], "studyo-blog-yayin.js": ["f18", 2, /f([1-9]|1[0-7])"/] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {

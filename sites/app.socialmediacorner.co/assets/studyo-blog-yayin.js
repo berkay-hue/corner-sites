@@ -559,11 +559,12 @@ function gonderim(){
   return {g:g,si:si,tam:g.mode===(bYayin.checked?'publish':'draft')&&zamanAyni(g)&&g.h===icerik().h};
 }
 function gecmisCumle(g,ad){
-  var t=g.at?istYaz(Date.parse(g.at)):tarihYaz(g.ts);
+  var t=istYaz(g.at?Date.parse(g.at):g.ts);
   if(g.at)return g.mode==='publish'?T('Bu yazı “'+ad+'” sitesinde '+t+' için yayına planlandı.','This post is scheduled to go live on “'+ad+'” on '+t+'.')
     :T('Bu yazı “'+ad+'” sitesine '+t+' için taslak olarak planlandı.','This post is scheduled to reach “'+ad+'” as a draft on '+t+'.');
-  return g.mode==='publish'?T('Bu yazı “'+ad+'” sitesinde yayınlanmak üzere gönderildi ('+t+').','This post was sent to go live on “'+ad+'” ('+t+').')
-    :T('Bu yazı “'+ad+'” sitesine taslak olarak gönderildi ('+t+').','This post was sent to “'+ad+'” as a draft ('+t+').');
+  /* ykux6: "şimdi" kaydı da İstanbul saatiyle ve "(İstanbul)" ekiyle; iç içe parantez olmasın diye saat iki noktadan sonra */
+  return g.mode==='publish'?T('Bu yazı “'+ad+'” sitesinde yayınlanmak üzere gönderildi: '+t+'.','This post was sent to go live on “'+ad+'”: '+t+'.')
+    :T('Bu yazı “'+ad+'” sitesine taslak olarak gönderildi: '+t+'.','This post was sent to “'+ad+'” as a draft: '+t+'.');
 }
 /* yenilemede ve Geçmiş'ten açılışta: taslağın en son gönderildiği site, kip ve saat seçilir; sonuç alanı boşsa ne zaman nereye gittiği yazılır.
    Taslak başına bir kez (kurulan); site listesi hazır değilse liste gelince */
