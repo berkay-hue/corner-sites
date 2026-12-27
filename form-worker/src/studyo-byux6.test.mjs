@@ -180,7 +180,7 @@ test("f) ?v: studyo-blog.css f31 (blog TR + EN, Otomatik blog TR + EN), studyo-b
     assert.doesNotMatch(h, /studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
   }
   for (const [h, ad] of SAYFA) {
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f26" defer></script>'), ad);
     assert.doesNotMatch(h, /studyo-blog\.js\?v=f(1[0-9]|20)"/, ad);
   }
 });

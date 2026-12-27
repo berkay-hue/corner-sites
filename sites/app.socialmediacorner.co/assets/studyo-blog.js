@@ -9,13 +9,16 @@
    byux7: başlık ve meta açıklama SEO kartında düzenlenir (st.baslik / st.meta tek kaynak); kâğıt, önizleme, ölçerler, Markdown/HTML ve köprü
    anında yenilenir. Düzenlenmiş hâl medya kaydında (blog.title / blog.meta) saklanır: yenilemede ve Geçmiş'ten açılışta geri gelir.
    byux8: kart "SEO kontrolü" (ölçerlerin altında yapısal kontrol listesi, puan yok); araç çubuğunda iki görünür eylem + "Diğer" menüsü
-   (.md / .html indir, meta açıklamayı kopyala, videoya dönüştür); görsel künyesi ve "Başka görsel · Kaldır" tek satırda. */
+   (.md / .html indir, meta açıklamayı kopyala, videoya dönüştür); görsel künyesi ve "Başka görsel · Kaldır" tek satırda.
+   byux14 (B1): Geçmiş'ten ve bekleyen yoklamasından açılan taslakta meta açıklama sunucunun kaydettiği meta.desc'ten gelir (cfg.taslakCevir);
+   byux7 düzenlemesi (medya kaydı blog.meta) varsa sonVer onu üstüne yazar: düzenleme her zaman önceliklidir. desc'siz eski satırda byux1 nötr ölçeri kalır. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
 var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null};
-/* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta bilinmez ('') */
+/* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta = sunucunun
+   meta.desc'i (byux14); desc'siz eski kayıtta bilinmez ('') */
 var ilk={baslik:'',meta:''},geriT=null;
 /* görseller: is = iş sayacı (yeni üretim eskisini iptal eder), fotolar = tek aramanın listesi,
    yer = [{k:-1 kapak | k:n n. H2, f:foto|null}], tek = deneme (yalnız kapak, Başka görsel yok) */
@@ -112,7 +115,7 @@ function slug(s,yedek){
 function not(m,tur){var n=$('#cubuk-not');if(!n)return;n.textContent=m||'';n.className='st-cubuk-not not'+(m&&tur?' not-'+tur:'')}
 
 /* ---- Google önizleme ölçerleri ---- */
-/* byux1: yok = bu kayıtta değer yok (Geçmiş'ten açılan taslakta meta saklanmaz): ölçer nötr, çubuk gizli, öğüt yok */
+/* byux1: yok = bu kayıtta değer yok (byux14 öncesi, desc'siz Geçmiş satırı): ölçer nötr, çubuk gizli, öğüt yok */
 function olcer(id,n,dur,yok){
   var k=$('#'+id);if(!k)return;
   var cb=$('.bl-cubuk',k);if(cb)cb.hidden=!!yok;
@@ -596,6 +599,15 @@ function sonVer(m){
   if(g.harcandi){if(g.yer.length){makaleCiz();st.html=htmlTam()}return}
   if(g.ist)gorselSur();
 }
+/* byux14 (B1): Geçmiş satırı → taslak. Gövde "başlık\n\nMarkdown" (kabuğun eski blog yoluyla aynı); meta açıklama satırın meta.desc'i
+   (sunucu ≤160 kod noktası, tek satır yazar; burada da tekSatir + 160 kesme). meta JSON dizesi ya da nesne gelebilir; bozuksa ya da desc yoksa ''.
+   Başka platformun satırı null (kabuk "açılamadı" der). */
+function taslakCevir(x){
+  if(!x||x.platform!=='blog'||typeof x.body!=='string')return null;
+  var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}
+  var ds=m&&typeof m==='object'&&typeof m.desc==='string'?Array.from(tekSatir(m.desc)).slice(0,160).join(''):'';
+  var b=x.body,i=b.indexOf('\n\n');
+  return i>0?{title:b.slice(0,i).replace(/^#+\s*/,'').trim(),meta:ds,text:b.slice(i+2)}:{title:'',meta:ds,text:b}}
 /* byux7: kayıttaki düzenlenmiş başlık / meta (string ise; eski kayıtta alan yok) st'yi kurar, kâğıt ve önizleme yeniden çizilir */
 function basVer(b){
   /* byux7 inceleme 7: kesme kod noktasıyla (üretim sınırı karakter; emoji ortadan bölünmez) */
@@ -811,7 +823,7 @@ S.kaydet({
        (sonKaydet) yazılır: burada sonGuncelle çağrılmaz, yoksa önceki taslağın kaydı yeni medyayla bir an yazılırdı */
     if(st.id!=null)S.medyaKaydet(st.id,sonAl());
   },
-  sonAl:sonAl,sonVer:sonVer,temizle:temizle,
+  sonAl:sonAl,sonVer:sonVer,temizle:temizle,taslakCevir:taslakCevir,
   basla:kur
 });
 })();
