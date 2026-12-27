@@ -6,6 +6,8 @@
 // 5) Tarihsiz taslak: başlık "Taslak · tarih seçilmedi", eylem kartında gün/saat; Onaya gönder = PUT run_at + submit.
 // 6) Onaya gönderince not eylem kartında onay bloğunun üstünde, odak notta. 7) Medya satırı Değiştir / Kaldır; "Bağlantı yapıştır"
 //    yalnız yükleme açık ve kanal Instagram değilken kapalı; IG'de ve yükleme kapalıyken bağlantı alanı açık. 8) Kaynak, CSS, ?v.
+// 9) İnceleme: biçim kuralları kutunun dışında, boş medya hatası seçme düğmesinde, Kaldır süre hatasını siler, kalan alanın metni,
+//    süresi geçen çip duyurusu, grup adı etiketten, beforeunload ilk formda, yarım kayıtta başlık.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -112,7 +114,7 @@ const temel = () => [
 ];
 const CREATOR = { ok: true, creator: { username: "deniz", nickname: "Deniz" }, privacy_options: ["PUBLIC_TO_EVERYONE", "SELF_ONLY"], max_duration_sec: 600 };
 let SIMDI = AN;
-function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, mq = null, simdi = AN, yukleme = true, studyo = false, ck = false } = {}) {
+function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, mq = null, simdi = AN, yukleme = true, studyo = false, ck = false, submitHata = null } = {}) {
   SIMDI = simdi;
   const kokEl = new Dugum("div"); kokEl.setAttribute("id", "kq-kok"); kokEl.className = "kq-kok";
   const belgeKok = new Dugum("html"); BELGE.kok = belgeKok; BELGE.aktif = null;
@@ -134,6 +136,7 @@ function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, c
     const j = m && db.find((x) => x.id === +m[1]);
     if (m && !j) return [404, { ok: false, error: "not_found" }];
     if (m && !m[2] && yontem === "GET") return [200, { ok: true, job: j, events: [] }];
+    if (m && m[2] === "submit" && submitHata) return [409, { ok: false, error: submitHata }];
     if (m && m[2] === "submit") { j.state = "onay_bekliyor"; return [200, { ok: true, job: j }]; }
     if (m && !m[2] && yontem === "PUT") { Object.assign(j, JSON.parse(g || "{}")); return [200, { ok: true, job: j }]; }
     return [404, { ok: false, error: "not_found" }];
@@ -229,6 +232,7 @@ test("1b 'Bugün 18:00' o saate 5 dakikadan az kaldıysa gizli; sayfa açıkken 
   assert.equal(b.hidden, true);
   assert.equal(k2.kok.querySelector("#kq-form-gun").value, ""); assert.equal(k2.kok.querySelector("#kq-form-saat").value, "");
   assert.equal(BELGE.aktif, cip(form(k2), "yarin"));
+  assert.equal(k2.main.querySelector("#kq-canli").textContent, "Bugün 18:00 artık seçilemiyor; başka bir zaman seç.", "inceleme 6: neden duyurulur");
   // gece yarısından sonra "Yarın" İstanbul takviminin ertesi günü
   const k3 = kur({ simdi: Date.parse("2026-12-25T21:30:00Z") }); await k3.bekle(); // İstanbul 26.12 00:30
   cip(form(k3), "yarin").click();
@@ -257,7 +261,8 @@ test("1d ykux13 Sonraki iş: 'Gün ve saat seç.' iki alan da düzelince silinir
   const h = k.kok.querySelector("#kq-form-zh");
   assert.equal(h.textContent, "Gün ve saat seç.");
   yaz(k, "#kq-form-gun", "2026-12-26");
-  assert.equal(h.textContent, "Gün ve saat seç.", "saat hâlâ işaretli");
+  assert.equal(h.textContent, "Bir saat seç.", "inceleme 5: gün düzeldi, metin kalan alanı söyler");
+  assert.deepEqual(gecersiz(k), ["kq-form-saat"]);
   yaz(k, "#kq-form-saat", "11:00");
   assert.equal(h.textContent, "", "ikisi de düzeldi");
   const k2 = kur(); await k2.bekle();
@@ -265,6 +270,11 @@ test("1d ykux13 Sonraki iş: 'Gün ve saat seç.' iki alan da düzelince silinir
   cip(form(k2), "yarin").click();
   assert.equal(k2.kok.querySelector("#kq-form-zh").textContent, "");
   assert.deepEqual(gecersiz(k2), []);
+  // önce saat düzelirse "Bir gün seç."; başka bir metin (ör. geçmiş saat) yeniden yazılmaz
+  const k3 = kur({ en: true }); await k3.bekle();
+  yaz(k3, "#kq-metin", "Text"); await gonder(k3);
+  yaz(k3, "#kq-form-saat", "11:00");
+  assert.equal(k3.kok.querySelector("#kq-form-zh").textContent, "Pick a day.");
 });
 
 /* ---------- 2 · kirli form koruması (A-1.7) ---------- */
@@ -323,6 +333,8 @@ test("2c beforeunload yalnız kirli formda; kaydedince koruma kalkar; ayrıntı 
   assert.equal(k.onaylar.length, 0, "kayıt sonrası yönlendirme pencere açmaz");
   const d = kur({ hash: "#is=40" }); await d.bekle();
   assert.equal(cik(d).onlendi, false);
+  assert.equal((d.dinle.beforeunload || []).length, 0, "inceleme 8: form açılmadan dinleyici yok");
+  assert.equal(k.dinle.beforeunload.length, 1, "bir kez kurulur");
 });
 
 /* ---------- 3 · tarihsiz taslak (A-5.4) ---------- */
@@ -366,6 +378,22 @@ test("3b tarihsiz taslakta Onaya gönder: zaman yoksa alan altında hata, istek 
   assert.equal(not.nextSibling, e.querySelector(".kq-onay"), "onay bloğunun hemen üstünde");
   assert.equal(BELGE.aktif, not);
   assert.equal(k.kok.children.filter((c) => c.classList.contains("ck-uyari")).length, 0, "kartın dışında not yok");
+});
+
+test("3c inceleme 9: zaman kaydedilip gönderim düşerse başlık yerinde kayıtlı zamanı yazar, hata metni kalır, yeniden deneme yine PUT ile başlar", async () => {
+  const k = kur({ hash: "#is=50", isler: [tarihsiz(50)], submitHata: "not_connected" }); await k.bekle();
+  cip(eylem(k), "yarin").click();
+  eylem(k).querySelector(".kq-dugmeler .btn-ana").click(); await k.bekle();
+  assert.deepEqual(k.govde.map((x) => x[0]), ["PUT /publish/jobs/50", "POST /publish/jobs/50/submit"]);
+  const h2 = k.kok.querySelector("h2.kq-h2");
+  assert.doesNotMatch(h2.textContent, /tarih seçilmedi/);
+  assert.ok(h2.querySelector("time"), "kayıtlı zaman başlıkta");
+  assert.match(h2.querySelector("time").getAttribute("datetime"), /^2026-12-26T10:00/);
+  assert.ok(k.kok.querySelector(".kq-bas-rozet"), "dar ekran rozeti döner");
+  assert.ok(k.kok.querySelector("#kq-gonder-h").textContent, "hata metni yerinde");
+  eylem(k).querySelector(".kq-dugmeler .btn-ana").click(); await k.bekle();
+  assert.deepEqual(k.govde.map((x) => x[0]).slice(2), ["PUT /publish/jobs/50", "POST /publish/jobs/50/submit"]);
+  assert.equal(k.kok.querySelectorAll(".kq-bas-rozet").length, 1, "rozet bir kez");
 });
 
 /* ---------- 4 · onaya gönderince not kartta (A-5.1 geçici) ---------- */
@@ -452,12 +480,25 @@ test("5b bağlantı alanı açık: Instagram'da, yükleme kapalıyken ve seçici
   // https olmayan değer
   const h = kur({ studyo: true, hash: "#duzenle=52", isler: liGorsel({ media_url: "http://x.test/eski.jpg" }) }); await h.bekle();
   assert.equal(h.kok.querySelector("details.kq-bag").open, true);
-  // hata: boş görselle kaydet → details açılır, odak alanda
+  // inceleme 3: boş görselle kaydet → kutu kapalı kalır, hata düğmelerin altında, odak "Stüdyodan ya da geçmişten seç"te
   const b = kur({ studyo: true, hash: "#duzenle=52", isler: liGorsel({ media_url: null }) }); await b.bekle();
   assert.ok(!b.kok.querySelector("details.kq-bag").open);
   await gonder(b, "kaydet");
-  assert.equal(b.kok.querySelector("details.kq-bag").open, true);
-  assert.equal(BELGE.aktif, b.kok.querySelector("#kq-gorsel"));
+  assert.ok(!b.kok.querySelector("details.kq-bag").open, "boş medya kutuyu açmaz");
+  assert.equal(b.kok.querySelector("#kq-medya-h").textContent, "Görsel seç ya da bağlantı yapıştır. Medyasız paylaşmak için Medya türü'nde Yok'u seç.");
+  assert.equal(b.kok.querySelector("#kq-gorsel-h").textContent, "");
+  assert.equal(BELGE.aktif, b.kok.querySelector("#kq-medya-sec"));
+  // bağlantı yazınca ya da seçince hata kalkar
+  b.kok.querySelector(".kq-medya-dugmeler").children[0].click();
+  b.acilan[0].sec([{ url: "https://x.test/y.jpg", type: "image" }]); await b.bekle();
+  assert.equal(b.kok.querySelector("#kq-medya-h").textContent, "");
+  assert.deepEqual(gecersiz(b), []);
+  // bağlantının kendi hatası (https olmayan değer) kutuyu açar, odak alanda
+  const c = kur({ studyo: true, hash: "#duzenle=52", isler: liGorsel({ media_url: null }) }); await c.bekle();
+  c.kok.querySelector("details.kq-bag").open = true; yaz(c, "#kq-gorsel", "ftp://x.test/a.jpg"); c.kok.querySelector("details.kq-bag").open = false;
+  await gonder(c, "kaydet");
+  assert.equal(c.kok.querySelector("details.kq-bag").open, true);
+  assert.equal(BELGE.aktif, c.kok.querySelector("#kq-gorsel"));
 });
 
 test("5c karusel / çoklu görsel listesi aynen (satır düğmesiz); yükleme kapanınca bağlantı alanı açılır", async () => {
@@ -472,6 +513,61 @@ test("5c karusel / çoklu görsel listesi aynen (satır düğmesiz); yükleme ka
   assert.equal(t.kok.querySelector("#kq-gorsel").closest("details"), null);
 });
 
+test("5d inceleme 1, 3, 7: kapalı kipte biçim kuralları kutunun dışında, kutuda yalnız bağlantı cümlesi; grup adı görünen etiketten; boş video hatası seçme düğmesinde (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const k = kur({ studyo: true, en }); await k.bekle();
+    await kanal(k, "tiktok");
+    const kural = k.kok.querySelector("#kq-medya-k"), grup = k.kok.querySelector(".kq-medya-dugmeler");
+    assert.equal(kural.hidden, false);
+    assert.equal(kural.closest("details"), null, "kurallar kutunun dışında");
+    assert.match(kural.textContent, en ? /^A TikTok post goes out with a video\. MP4 or MOV \(H\.264\), 9:16 recommended, at most 64 MB/ : /^TikTok gönderisi videoyla yayınlanır\. MP4 ya da MOV \(H\.264\), önerilen oran 9:16, en çok 64 MB/);
+    assert.equal(k.kok.querySelector("#kq-gorsel-i").textContent, en ? "Paste a public link that starts with https." : "Herkese açık, https ile başlayan bir bağlantı yapıştır.");
+    assert.equal(k.kok.querySelector("label[for=kq-gorsel]").textContent, en ? "Video link" : "Video bağlantısı", "kutudaki etiket (gerekli) demez");
+    assert.ok(k.kok.querySelector(".kq-bag-ic > label[for=kq-gorsel]"), "parçalar iç kapta");
+    assert.equal(grup.getAttribute("aria-labelledby"), "kq-medya-e"); assert.equal(grup.getAttribute("aria-label"), null);
+    assert.equal(k.kok.querySelector("#kq-medya-e").textContent, en ? "Video (required)" : "Video (gerekli)");
+    for (const b of grup.children) assert.equal(b.getAttribute("aria-describedby"), "kq-medya-k kq-medya-h");
+    // boş video + Onaya gönder: kutu kapalı, hata düğmelerin altında, odak seçme düğmesinde, özet satırı "Video" ve düğmeye gider
+    yaz(k, "#kq-metin", "Metin");
+    await gonder(k);
+    assert.ok(!k.kok.querySelector("details.kq-bag").open);
+    assert.equal(k.kok.querySelector("#kq-medya-h").textContent, en ? "Pick a video or paste a link." : "Video seç ya da bağlantı yapıştır.");
+    assert.equal(BELGE.aktif, k.kok.querySelector("#kq-medya-sec"));
+    const oz = k.kok.querySelectorAll(".kq-hata-ozet a").find((a) => a.getAttribute("href") === "#kq-medya-sec");
+    assert.ok(oz, "özet bağlantısı seçme düğmesine"); assert.equal(oz.textContent, "Video");
+    // Instagram'a geçince tam ipucu alanda, kural boş ve gizli, grup adı "Medya ekle", kutu hatası temiz
+    await kanal(k, "instagram");
+    assert.equal(kural.hidden, true); assert.equal(kural.textContent, "");
+    assert.equal(k.kok.querySelector("#kq-medya-h").textContent, "");
+    assert.match(k.kok.querySelector("#kq-gorsel-i").textContent, en ? /^An Instagram post cannot be published/ : /^Instagram gönderisi görsel ya da video olmadan yayınlanamaz/);
+    assert.match(k.kok.querySelector("label[for=kq-gorsel]").textContent, en ? /\(required\)$/ : /\(gerekli\)$/);
+    assert.equal(grup.getAttribute("aria-label"), en ? "Add media" : "Medya ekle"); assert.equal(grup.getAttribute("aria-labelledby"), null);
+  }
+  // LinkedIn kapalı kipte kural kısa; seçici yokken ipucu aynen (açık kip)
+  const li = kur({ studyo: true, hash: "#duzenle=52", isler: liGorsel() }); await li.bekle();
+  assert.equal(li.kok.querySelector("#kq-medya-k").textContent, "JPG, PNG ya da GIF olabilir.");
+  assert.equal(li.kok.querySelector("#kq-gorsel-i").textContent, "Herkese açık, https ile başlayan bir JPG, PNG ya da GIF bağlantısı yapıştır.");
+  const yok = kur({ hash: "#duzenle=52", isler: liGorsel() }); await yok.bekle();
+  assert.equal(yok.kok.querySelector("#kq-gorsel-i").textContent, "Herkese açık, https ile başlayan bir JPG, PNG ya da GIF bağlantısı yapıştır ya da yukarıdan seç.");
+  assert.equal(yok.kok.querySelector("label[for=kq-gorsel]").textContent, "Görsel bağlantısı (gerekli)");
+});
+
+test("5e inceleme 4: Kaldır TikTok süre hatasını ve ölçümü siler; öteki TikTok hatası kalır", async () => {
+  const tt = (ek = {}) => [is(60, "taslak", { platform: "tiktok", media_type: "video", media_url: "https://x.test/uzun.mp4", platform_opts: { privacy_level: "SELF_ONLY", duration_sec: 900, ...ek } })];
+  const k = kur({ studyo: true, hash: "#duzenle=60", isler: tt() }); await k.bekle();
+  const h = k.kok.querySelector("#kq-tt-h");
+  assert.match(h.textContent, /^Video 900 saniye; bu TikTok hesabı en çok 600 saniyelik video paylaşabilir\./);
+  k.kok.querySelector(".kq-medya-eylem").children[1].click(); await k.bekle();
+  assert.equal(h.textContent, "", "süre hatası gitti");
+  assert.equal(k.kok.querySelector("#kq-gorsel").value, "");
+  // aynı video yeniden seçilince süre yeniden ölçülür (eski ölçüm kaydedilmez)
+  k.kok.querySelector(".kq-medya-dugmeler").children[0].click();
+  k.acilan.at(-1).sec([{ url: "https://x.test/uzun.mp4", type: "video" }]); await k.bekle();
+  await gonder(k, "kaydet");
+  const g = k.govde.find((x) => x[0] === "PUT /publish/jobs/60");
+  assert.ok(g); assert.equal(g[1].platform_opts.duration_sec, undefined);
+});
+
 /* ---------- 6 · kaynak, CSS, ?v ---------- */
 test("6a kaynak: yeni kodda satır içi stil / HTML dizesi yok; tek İstanbul saat kaynağı; yerel confirm yok; dokunulmayanlar yerinde; k6 sözleşmesi", () => {
   for (const f of ["function zamanAlanlari(", "function cikisSor(", "function bagYerlestir(", "function medyaOnizYaz(", "function odakDugme(", "function acikYap("]) {
@@ -482,7 +578,8 @@ test("6a kaynak: yeni kodda satır içi stil / HTML dizesi yok; tek İstanbul sa
   assert.match(kes(K, "function medyaSecildi("), /gorsel\.value = x\.url;/);
   assert.match(K, /plan_required/);
   assert.doesNotMatch(kes(K, "function zamanAlanlari("), /btn-ana|data-ck-birincil/);
-  assert.match(K, /window\.addEventListener\('beforeunload', function \(e\) \{\n    if \(cikisSerbest \|\| !formKoru \|\| !formKoru\.kirliMi\(\)\) return;/);
+  assert.match(K, /window\.addEventListener\('beforeunload', function \(e\) \{\n      if \(cikisSerbest \|\| !formKoru \|\| !formKoru\.kirliMi\(\)\) return;/);
+  assert.match(kes(K, "function koruDinle("), /if \(koruDinliyor \|\| ORNEK\) return;/);
 });
 
 test("6b CSS: basılı çip nötr (mürekkep + surface-3, vurgu rengi yok) + forced-colors; Bağlantı yapıştır oku; medya satırı; onay düğmeleri alt çubuğun altında kalmaz; bölümlerinde", () => {
@@ -492,6 +589,7 @@ test("6b CSS: basılı çip nötr (mürekkep + surface-3, vurgu rengi yok) + for
   assert.match(form10, /@media \(forced-colors:active\)\{\.kq-kok \.kq-hizli \.btn\[aria-pressed="true"\]:not\(:focus-visible\)\{outline:2px solid Highlight;outline-offset:-2px\}\}/);
   assert.match(form10, /\.kq-hizli \.btn\[hidden\]\{display:none\}/);
   assert.match(medya15, /\.kq-bag\[open\]>summary::before\{transform:rotate\(45deg\)\}/);
+  assert.match(medya15, /\.kq-bag-ic\{display:grid;gap:var\(--etiket-ara\);min-width:0;padding-top:var\(--s1\)\}/, "inceleme 2: iç kap aralığı");
   assert.match(medya15, /@media \(max-width:768px\)\{\.kq-bag>summary\{min-height:var\(--dokunma\)\}\}/);
   assert.match(medya15, /\.kq-medya-etiket\[hidden\],\.kq-medya-dugmeler\[hidden\]\{display:none\}/);
   assert.match(ayr11, /@media \(max-width:860px\)\{\.kq-onay \.kq-dugmeler\{scroll-margin-bottom:calc\(var\(--alt-bar\)/);
@@ -501,10 +599,10 @@ test("6b CSS: basılı çip nötr (mürekkep + surface-3, vurgu rengi yok) + for
   assert.ok(!KC.includes("---------- 24 ·"), "yeni numaralı bölüm yok (E5 sonda, 22/23 bölümleri aynen)");
 });
 
-test("6c ?v: studyo-kuyruk.js f47 / .css f44 TR + EN'de bir kez; eski sürüm yok", () => {
+test("6c ?v: studyo-kuyruk.js f48 / .css f45 TR + EN'de bir kez; eski sürüm yok", () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f47"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f44"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f46"|studyo-kuyruk\.css\?v=f43"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f48"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f47"|studyo-kuyruk\.css\?v=f44"/, d);
   }
 });

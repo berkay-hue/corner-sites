@@ -533,6 +533,8 @@
 .kq-bag{display:grid;gap:var(--s1);min-width:0}
 .kq-bag>summary{display:inline-flex;align-items:center;gap:var(--s2);justify-self:start;min-height:var(--kontrol);color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);cursor:pointer;list-style:none}
 .kq-bag>summary::-webkit-details-marker{display:none}
+/* inceleme 2: details çocuklarına grid boşluğu uygulanmaz; etiket, alan, ipucu ve hata iç kapta alan-k aralığıyla (odak halkası ipucunu örtmez) */
+.kq-bag-ic{display:grid;gap:var(--etiket-ara);min-width:0;padding-top:var(--s1)}
 .kq-bag>summary::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--sure-hizli)}
 .kq-bag[open]>summary::before{transform:rotate(45deg)}
 @media (hover:hover) and (pointer:fine){.kq-bag>summary:hover{color:var(--ink)}}
