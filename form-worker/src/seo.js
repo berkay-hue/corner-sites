@@ -19,9 +19,15 @@ const TEXT_TO_LLM = 8000;
 // blog "long" bütçesi (BLOG_RUN.long 6500/120 sn) kadar süre; çıktı daha büyük olduğu için token biraz fazla.
 // İstemci beklemesi (seo-analiz.js SURE) ≥ 12 sn indirme + bu süre olmalı.
 const LLM_RUN = { maxTokens: 7500, timeout: 120000 };
-// HTML ayrıştırma yalnız bu öneke (karakter) yapılır: başlık/meta/başlıklar üstte, kelime sayımı kesik gövdeyle yeter.
+// Gövde (H1/H2/metin) ayrıştırması "<body"den başlayan bu kadar karakterlik pencereye yapılır; başlık/meta/canonical/og
+// "<body"den önceki baştan okunur (dtux5 HI-1: Framer/Webflow sayfalarında <head> satır içi CSS ile 200 K'yı geçiyor,
+// eski "belgenin ilk 200 K'sı" kesmesi gövdeyi hiç görmüyordu). "<body" yoksa eski davranış: belgenin ilk PARSE_MAX'ı.
 // Ücretsiz planda 10 ms CPU; tüm tarayıcılar doğrusal (geri izlemeli regex yok), saldırgan HTML'de de.
 export const PARSE_MAX = 200000;
+// İnce HTML (dtux5 VE-13): kelime < THIN_WORDS ve betik ağırlığı (satır içi betik karakteri + dış betik başına
+// THIN_SRC_W) görünen metnin THIN_RATIO katını geçerse yanıta warn:"thin_html" (metin tarayıcıda çiziliyor olabilir).
+export const THIN_WORDS = 50;
+const THIN_SRC_W = 1000, THIN_RATIO = 4;
 const LLM_ERR = { busy: ["llm_busy", 503], limit: ["llm_limit", 503], fail: ["llm_fail", 502], refusal: ["refused", 422] };
 
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
@@ -193,8 +199,7 @@ function dropComments(h) {
 }
 // metin dışı blokları sil (tek geçiş); kapanmayan blokta kalan atılır
 const SKIP_RE = /<(script|style|noscript|svg|template|iframe|head)(?![A-Za-z0-9_])/gi;
-function dropBlocks(h) {
-  const lo = lower(h);
+function dropBlocks(h, lo = lower(h)) {
   let out = "", i = 0;
   SKIP_RE.lastIndex = 0;
   for (let m; (m = SKIP_RE.exec(lo));) {
@@ -217,43 +222,90 @@ const heads = (h, lo, n, cap) => {
   }
   return out;
 };
+const low = (s, lang) => String(s || "").toLocaleLowerCase(lang === "en" ? "en" : "tr");
 export const countWords = text => (String(text || "").match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
-export function extractPage(html) {
-  const h = dropComments(String(html || "").slice(0, PARSE_MAX)), lo = lower(h);
-  const metas = [...tagsOf(h, lo, "meta", false)].map(t => t.tag);
+// lo içinde ilk gerçek "<body" açılışı: <script>/<style> içindeki "<body" dizesi atlanır (tek ileri geçiş, doğrusal);
+// kapanmayan betik/stil ya da "<body" yoksa -1
+const BODY_RE = /<(body|script|style)(?![a-z0-9_])/g;
+function bodyAt(lo) {
+  BODY_RE.lastIndex = 0;
+  for (let m; (m = BODY_RE.exec(lo));) {
+    if (m[1] === "body") return m.index;
+    const ce = lo.indexOf("</" + m[1], m.index + m[0].length);
+    if (ce === -1) return -1;
+    BODY_RE.lastIndex = ce;
+  }
+  return -1;
+}
+// JSON-LD bütün belgede: her "application/ld+json" geçişi bir <script açılış etiketinin type'ı mı (metinde/betikte geçen sayılmaz)
+function hasLdJson(h, lo) {
+  const KEY = "application/ld+json";
+  for (let i = 0; (i = lo.indexOf(KEY, i)) !== -1; i += KEY.length) {
+    const lt = lo.lastIndexOf("<", i);
+    if (lt === -1 || !lo.startsWith("<script", lt) || WORD.test(lo[lt + 7] || "")) continue;
+    const gt = lo.indexOf(">", lt);
+    if (gt !== -1 && gt > i && /^\s*application\/ld\+json/i.test(attr(h.slice(lt, gt + 1), "type") || "")) return true;
+  }
+  return false;
+}
+// JS betiği mi (type yok / module / *javascript* / *ecmascript*); ld+json, application/json, şablon türleri değil.
+// tl: küçük harfli etiket; öznitelik adı geçmiyorsa regex kurulmaz (binlerce boş <script> içeren saldırgan HTML'de CPU)
+const isJs = (tag, tl) => { if (!tl.includes("type")) return true; const t = (attr(tag, "type") || "").trim().toLowerCase(); return !t || t === "module" || /javascript|ecmascript/.test(t); };
+// betik ağırlığı: satır içi JS karakteri + dış JS (src) başına THIN_SRC_W
+function scriptWeight(h, lo) {
+  let w = 0;
+  for (const t of tagsOf(h, lo, "script", true)) {
+    const tl = lower(t.tag);
+    if (isJs(t.tag, tl)) w += tl.includes("src") && attr(t.tag, "src") !== null ? THIN_SRC_W : t.inner.length;
+  }
+  return w;
+}
+
+// lang verilirse küçük harfli metin (keywordStats için) burada bir kez üretilir: p.lc / p.lc_lang
+export function extractPage(html, lang) {
+  // yorumlar bütün belgeden bir kez atılır; tek küçültme (lo) baş, gövde penceresi ve JSON-LD aramasında ortak
+  // baş da en çok PARSE_MAX (meta/title başın üstünde; çok uzun başta CPU sınırlı kalsın)
+  const d = dropComments(String(html || "")), dl = lower(d);
+  const bi = bodyAt(dl), he = bi === -1 ? PARSE_MAX : Math.min(bi, PARSE_MAX);
+  const h = d.slice(0, he), lo = dl.slice(0, he);
+  const [b, blo] = bi === -1 ? [h, lo] : [d.slice(bi, bi + PARSE_MAX), dl.slice(bi, bi + PARSE_MAX)];
+  // meta: küçük harfli etiket aranan değeri içermiyorsa öznitelik regex'i kurulmaz
+  const metas = [...tagsOf(h, lo, "meta", false)].map(t => [t.tag, lower(t.tag)]);
   const metaBy = (key, val) => {
-    for (const t of metas) if ((attr(t, key) || "").toLowerCase() === val) return flat(attr(t, "content") || "");
+    for (const [t, tl] of metas) if (tl.includes(val) && (attr(t, key) || "").toLowerCase() === val) return flat(attr(t, "content") || "");
     return null;
   };
   let title = "";
   for (const t of tagsOf(h, lo, "title", true)) { title = flat(t.inner).slice(0, 500); break; }
   const meta = (metaBy("name", "description") || "").slice(0, 1000);
-  const h1s = heads(h, lo, 1, 10);
-  const h2s = heads(h, lo, 2, 20);
-  let body = h;
-  for (const t of tagsOf(h, lo, "body", false)) { body = h.slice(t.end); break; }
-  const text = flat(dropBlocks(body));
-  let ld_json = false;
-  for (const t of tagsOf(h, lo, "script", false)) if (/^\s*application\/ld\+json/i.test(attr(t.tag, "type") || "")) { ld_json = true; break; }
-  return {
-    title, meta, h1s, h2s, text, words: countWords(text),
+  const h1s = heads(b, blo, 1, 10);
+  const h2s = heads(b, blo, 2, 20);
+  let s = 0;
+  for (const t of tagsOf(b, blo, "body", false)) { s = t.end; break; }
+  const text = flat(s ? dropBlocks(b.slice(s), blo.slice(s)) : dropBlocks(b, blo));
+  const words = countWords(text);
+  const p = {
+    title, meta, h1s, h2s, text, words,
     canonical: [...tagsOf(h, lo, "link", false)].some(t => /(^|\s)canonical(\s|$)/i.test(attr(t.tag, "rel") || "")),
     og_title: !!metaBy("property", "og:title"),
-    ld_json,
+    ld_json: hasLdJson(d, dl),
     viewport: metaBy("name", "viewport") !== null,
+    // betik taraması yalnız ince sayfada (normal sayfada CPU harcanmaz); baş + gövde penceresi (ikisi de ≤ PARSE_MAX)
+    thin_html: words < THIN_WORDS && scriptWeight(h, lo) + (bi === -1 ? 0 : scriptWeight(b, blo)) >= THIN_RATIO * Math.max(1, text.length),
   };
+  if (lang) { p.lc_lang = lang === "en" ? "en" : "tr"; p.lc = low(text, p.lc_lang); }
+  return p;
 }
 
 /* ---------- puan (saf) ---------- */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const low = (s, lang) => String(s || "").toLocaleLowerCase(lang === "en" ? "en" : "tr");
-export function keywordStats(text, keyword, lang = "tr") {
+// words: hazır kelime sayısı (extractPage'in p.words'ü; countWords ikinci kez koşmaz), lc: hazır küçük harfli metin (aynı dilde)
+export function keywordStats(text, keyword, lang = "tr", words = countWords(text), lc) {
   const k = low(keyword, lang).replace(/\s+/g, " ").trim();
-  const words = countWords(text);
   if (!k || !words) return { count: 0, density: 0 };
   const re = new RegExp(`(?<![\\p{L}\\p{N}])${k.split(" ").map(esc).join("\\s+")}(?![\\p{L}\\p{N}])`, "gu");
-  const count = (low(text, lang).match(re) || []).length;
+  const count = ((lc ?? low(text, lang)).match(re) || []).length;
   return { count, density: Math.round((count / words) * 10000) / 100 }; // geçiş / kelime (salescorner ile aynı tanım)
 }
 
@@ -262,7 +314,7 @@ const LEVELS = {
   en: [[80, "Excellent", "green"], [60, "Good", "blue"], [40, "Fair", "amber"], [0, "Poor", "red"]],
 };
 
-// p: {title, meta, h1s, words, canonical, og_title, ld_json, viewport, text}; keyword: ilk ana anahtar kelime (yoksa null)
+// p: {title, meta, h1s, words, canonical, og_title, ld_json, viewport, text, lc?}; words = countWords(text) (extractPage); keyword: ilk ana anahtar kelime (yoksa null)
 export function scoreSeo(p, keyword, lang = "tr") {
   const tl = cp(p.title), ml = cp(p.meta), h1 = (p.h1s || []).length, w = Number(p.words) || 0;
   const title_quality = !tl ? 0 : tl >= 30 && tl <= 60 ? 20 : 12;
@@ -272,7 +324,8 @@ export function scoreSeo(p, keyword, lang = "tr") {
   const bonus_points = ["canonical", "og_title", "ld_json", "viewport"].reduce((a, k) => a + (p[k] ? 5 : 0), 0);
   let keyword_density = 10, kw = null;
   if (keyword && String(keyword).trim()) {
-    const st = keywordStats(p.text, keyword, lang);
+    const L = lang === "en" ? "en" : "tr";
+    const st = keywordStats(p.text, keyword, lang, Number.isInteger(p.words) ? p.words : undefined, p.lc_lang === L ? p.lc : undefined);
     kw = { term: String(keyword).trim(), ...st };
     keyword_density = st.density >= 0.5 && st.density <= 2.5 ? 20 : st.count > 0 ? 12 : 5;
   }
@@ -494,7 +547,7 @@ export async function seoRoute(c) {
   let pg, p;
   try {
     pg = await fetchPage(f, v.url, { lang });
-    if (!pg.reason) p = extractPage(pg.html);
+    if (!pg.reason) p = extractPage(pg.html, lang);
   } catch (e) {
     console.log("gen seo page", e?.message?.slice(0, 80));
     pg = { reason: "parse" };
@@ -509,7 +562,8 @@ export async function seoRoute(c) {
   const att = await db.prepare(BUMP).bind(day, "at:" + key, "st", seoAttempts(limit)).first().catch(e => { console.log("gen seo att", e?.message?.slice(0, 80)); return null; });
   if (!att) {
     await refund();
-    return fail("seo_limit", 429, origin, { limit, used: used - 1, seo_quota: quota });
+    // dtux5 VE-19: hak var, günlük deneme tavanı doldu (istemci metni ayrı karar); used/iade/kod aynı
+    return fail("seo_limit", 429, origin, { reason: "attempts", limit, used: used - 1, seo_quota: quota });
   }
 
   let ai, usage = null, lr = null;
@@ -554,9 +608,11 @@ export async function seoRoute(c) {
   }
   const page_info = { title: p.title, meta_description: p.meta, h1: p.h1s[0] || "", h2s: p.h2s, word_count: p.words };
   if (p.h1s.length > 1) page_info.h1s = p.h1s;
+  // dtux5 (eklemeli; eski alanlar aynı): teknik etiketlerin tek tek durumu (OZ-12) ve ince HTML uyarısı (VE-13, hak kuralı aynı)
+  page_info.tech = { canonical: p.canonical, og_title: p.og_title, ld_json: p.ld_json, viewport: p.viewport };
   return json({
     ok: true, charged: true, url: pg.url, analyzed_at: new Date().toISOString(),
     seo_score: sc, page_info, keywords: ai.keywords, issues: issues.slice(0, 10), generated_content: ai.generated_content,
-    seo_quota: sq({ used, limit }, a.P),
+    seo_quota: sq({ used, limit }, a.P), ...(p.thin_html && { warn: "thin_html" }),
   }, 200, origin);
 }
