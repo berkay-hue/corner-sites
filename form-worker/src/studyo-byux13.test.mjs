@@ -27,10 +27,10 @@ test("a1) kâğıt kartı: sekmeler (Önizleme seçili, Markdown tabindex -1), i
     const k = bolum(h, '<div class="bl-kagit" id="bl-kagit">', '<div class="bl-dok">');
     assert.ok(k.includes(`<div class="ck-sekmeler bl-gorunum" id="bl-gorunum"><div class="ck-sekmeler__liste" role="tablist" aria-label="${en ? "Post view" : "Yazının görünümü"}"><button type="button" class="ck-sekme" role="tab" id="bl-sekme-onizle" aria-controls="bl-p-onizle" aria-selected="true">${en ? "Preview" : "Önizleme"}</button><button type="button" class="ck-sekme" role="tab" id="bl-sekme-md" aria-controls="bl-p-md" aria-selected="false" tabindex="-1">Markdown</button></div></div>`));
     assert.ok(k.includes('<div class="ck-sekme-panel bl-panel" id="bl-p-onizle" role="tabpanel" aria-labelledby="bl-sekme-onizle"><article class="bl-okur" id="bl-okur" data-sabit><div class="bl-makale" id="bl-makale"></div></article></div>'), "önizleme paneli kâğıdı (aynı #bl-okur / #bl-makale) taşır");
-    assert.ok(k.includes('<div class="ck-sekme-panel bl-panel bl-md" id="bl-p-md" role="tabpanel" aria-labelledby="bl-sekme-md" hidden>'));
+    assert.ok(k.includes('<div class="ck-sekme-panel bl-panel bl-md" id="bl-p-md" role="tabpanel" aria-labelledby="bl-sekme-md" tabindex="-1" hidden>'), "inceleme 6: panelde fazladan Tab durağı yok (kit tabindex'i korur)");
     assert.ok(k.includes(`<label class="sr" for="bl-md-girdi">${en ? "The post’s text (Markdown)" : "Yazının metni (Markdown)"}</label><textarea class="st-girdi bl-md-girdi" id="bl-md-girdi" rows="16" maxlength="16000" spellcheck="true" autocapitalize="sentences" aria-describedby="bl-md-ipucu bl-md-not"></textarea>`));
-    assert.ok(k.includes(en ? '<p class="ipucu" id="bl-md-ipucu">## section · ### subsection · **bold** · - bullet. The title and meta description are in the SEO check.<span id="bl-md-gorsel" hidden> Images stay in place in the preview.</span></p>'
-      : '<p class="ipucu" id="bl-md-ipucu">## ara başlık · ### alt başlık · **kalın** · - madde. Başlık ve meta açıklama SEO kontrolünde.<span id="bl-md-gorsel" hidden> Görseller önizlemede yerinde kalır.</span></p>'));
+    assert.ok(k.includes(en ? '<p class="ipucu" id="bl-md-ipucu">## section · ### subsection · **bold** · - bullet. The title and meta description are in the SEO check.<span id="bl-md-gorsel" hidden> Section images follow the order of the section headings.</span></p>'
+      : '<p class="ipucu" id="bl-md-ipucu">## ara başlık · ### alt başlık · **kalın** · - madde. Başlık ve meta açıklama SEO kontrolünde.<span id="bl-md-gorsel" hidden> Bölüm görselleri ara başlık sırasına göre yerleşir.</span></p>'));
     assert.ok(k.includes('<span class="sayac bl-md-sayac" id="bl-md-sayac" hidden></span>') && k.includes('<p class="not not-uyari bl-md-not" id="bl-md-not" hidden></p>'));
     assert.equal((h.match(/id="bl-okur"/g) || []).length, 1); assert.equal((h.match(/role="tab"/g) || []).length, 2, "sayfadaki statik sekmeler yalnız bunlar");
     assert.ok(!/style=|data-ck-birincil/.test(k), "satır içi stil yok; kartta amber yok");
@@ -217,9 +217,11 @@ test("b3) beklemeden uygulanır: odak alandan çıkınca, Önizleme'ye dönünce
 test("b4) boş alan uygulanmaz: uyarı + aria-invalid, taslak ve çıktı son dolu hâlde; Önizleme'ye dönünce alan o hâle döner (TR + EN)", () => {
   for (const en of [false, true]) {
     const b = hazir({ en }); b.$("#bl-sekme-md").click(); const son = b.k.sonMetin.length;
+    const M = en ? "The post can’t be empty. Copying and sending use the last version that had text." : "Yazı boş kalamaz. Kopyalarken ve gönderirken yazının son hâli kullanılır.";
     b.yaz("#bl-md-girdi", "  \n ");
     assert.equal(b.S.blogKopru.govde(), METIN); assert.equal(b.$("#bl-md-not").hidden, false);
-    assert.equal(b.$("#bl-md-not").textContent, en ? "The post can’t be empty. Copying and sending use its last version with text." : "Yazı boş kalamaz. Kopyalama ve gönderim son dolu hâlini kullanır.");
+    assert.equal(b.$("#bl-md-not").textContent, M); assert.deepEqual(b.k.durum.filter((x) => x === M), [M], "inceleme 3: boşa geçişte bir kez duyurulur");
+    b.yaz("#bl-md-girdi", ""); assert.equal(b.k.durum.filter((x) => x === M).length, 1, "boş kaldıkça yeniden duyurulmaz");
     assert.equal(b.$("#bl-md-girdi").getAttribute("aria-invalid"), "true");
     b.ilerle(250); assert.equal(b.k.sonMetin.length, son); assert.equal(b.h2().length, 3);
     b.$("#bl-sekme-onizle").click(); assert.equal(b.$("#bl-md-girdi").value, METIN); assert.equal(b.$("#bl-md-not").hidden, true); assert.equal(b.$("#bl-md-girdi").getAttribute("aria-invalid"), null);
@@ -296,7 +298,41 @@ test("b10) ara başlığı silinen bölümün görseli yazıda yer almaz: alt me
   assert.equal(ctx.yerde({ k: -1 }), true, "kapak"); assert.equal(ctx.yerde({ k: 1 }), true); assert.equal(ctx.yerde({ k: 2 }), false);
   assert.ok(kes(B, "function kontroller(").includes("var fs=g.yer.filter(function(y){return y.f&&yerde(y)})"));
   assert.ok(kes(B, "function altGit(").includes("if(g.yer[i].f&&yerde(g.yer[i])&&!altVar(g.yer[i].f))"));
-  assert.ok(B.includes("var gs=$('#bl-md-gorsel');if(gs)gs.hidden=!gSay();"), "görsel varken ipucu 'Görseller önizlemede yerinde kalır'");
+  assert.ok(B.includes("var gs=$('#bl-md-gorsel');if(gs)gs.hidden=!gSay();"), "inceleme 4: görsel varken ipucu 'Bölüm görselleri ara başlık sırasına göre yerleşir'");
+});
+
+test("b12) inceleme 1: Geçmiş'ten açılışta (aynı ya da ileri sunucu saati) aynı taslağın yerel düzenlemesi korunur; başka taslak, başka dil, farklı ilk hâl korunmaz", () => {
+  const SATIR = (o = {}) => ({ id: 9, platform: "blog", body: "B2B SaaS’ta müşteri kaybını azaltmanın 7 yolu\n\n" + METIN, meta: JSON.stringify({ desc: "Kısa." }), ...o });
+  const KAYIT = (o = {}, d = {}) => JSON.stringify({ v: 1, ts: 1, lang: "tr", r: { drafts: [{ title: "x", meta: "", text: YENI, sunucu: METIN, ...d }], draft_ids: [9] }, q: {}, media: null, ...o });
+  for (const en of [false, true]) {
+    const b = kurB({ en }); b.basla(); const cv = b.cfg().taslakCevir;
+    assert.deepEqual({ ...cv(SATIR()) }, { title: "B2B SaaS’ta müşteri kaybını azaltmanın 7 yolu", meta: "Kısa.", text: METIN }, "yerel kayıt yok: Geçmiş'teki metin");
+    b.k.depo["studyo-son-blog"] = KAYIT({ lang: en ? "en" : "tr" });
+    const x = cv(SATIR());
+    assert.equal(x.text, YENI); assert.equal(x.sunucu, METIN); assert.equal(x.meta, "Kısa.");
+    /* sayfa bu kaydı çizince not görünür, İlk hâline dön Geçmiş'teki metne döner */
+    b.cfg().goster({ drafts: [x], draft_ids: [9] }, { topic: "x" }, { geri: true });
+    assert.equal(b.$("#bl-md-girdi").value, YENI); assert.equal(b.$("#bl-govde-not").hidden, false);
+    b.$("#bl-govde-ilk").click(); assert.equal(b.S.blogKopru.govde(), METIN);
+    for (const [ad, k] of [["başka taslak", KAYIT({ lang: en ? "en" : "tr", r: { drafts: [{ text: YENI, sunucu: METIN }], draft_ids: [8] } })],
+      ["başka dil", KAYIT({ lang: en ? "tr" : "en" })], ["Geçmiş'teki metin değişmiş", KAYIT({ lang: en ? "en" : "tr" }, { sunucu: "## Eski\n\nBaşka." })],
+      ["düzenleme yok", KAYIT({ lang: en ? "en" : "tr" }, { text: METIN })], ["bozuk kayıt", "{"]]) {
+      b.k.depo["studyo-son-blog"] = k; const y = cv(SATIR()); assert.equal(y.text, METIN, ad); assert.ok(!("sunucu" in y), ad);
+    }
+    assert.equal(cv({ ...SATIR(), platform: "linkedin" }), null);
+  }
+  /* kabuk sırası: taslakCevir sonOku'dan önce çağrılır; dr kayda olduğu gibi girer (kabuk dosyası değişmedi) */
+  const ta = kes(KABUK, "function taslakAc(");
+  assert.ok(ta.indexOf("dr=cfg.taslakCevir(x)") < ta.indexOf("sonOku()") && ta.includes("r:{drafts:[dr],"));
+});
+
+test("b13) inceleme 2: görsel notu kâğıt kartının önünde (sekmelerin üstü), Markdown sekmesinde de görünür", () => {
+  const b = hazir(); b.$("#bl-sekme-md").click();
+  assert.ok(kes(B, "function gKutu(").includes("var ok=$('#bl-kagit')||$('.bl-okur');"));
+  const ctx = { $: (s) => (s === "#bl-kagit" ? b.$("#bl-kagit") : s === ".bl-okur" ? b.$(".bl-okur") : b.$(s)), el: (t, c) => { const e = b.doc.createElement(t); if (c) e.className = c; return e; } };
+  vm.createContext(ctx); vm.runInContext(kes(B, "function gKutu("), ctx);
+  const n = ctx.gKutu(); assert.equal(n.parentNode, b.$("#bl-kagit").parentNode); assert.equal(n.nextSibling, b.$("#bl-kagit"));
+  let u = n.parentNode; while (u && u !== b.doc.body) { assert.ok(!u.hidden, "gizli ata yok"); u = u.parentNode; }
 });
 
 test("b11) güvenlik ve kapsam: byux13 bölümü makaleCiz ile çizer (innerHTML, satır içi stil, adres değişikliği yok); kabuk değişmedi; ağ çağrısı yok", () => {

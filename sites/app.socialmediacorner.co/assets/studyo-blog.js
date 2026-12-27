@@ -406,9 +406,11 @@ function mdSayac(g){var s=$('#bl-md-sayac');if(!s||!g)return;var n=g.value.lengt
 /* field-sizing desteklenmiyorsa alan içeriğe göre büyür (küçülmez; elle boyut açık). Destekleyen tarayıcıda CSS uzatır */
 function mdBoy(g){if(BOY_CSS||!g||g.hidden)return;var r=g.rows||16,h=g.clientHeight,sh=g.scrollHeight;
   if(!(h>0)||!(sh>h+1))return;g.rows=Math.min(2000,Math.ceil(sh/(h/r))+1)}
-function mdBosYaz(bos){mdBos=!!bos;var n=$('#bl-md-not'),g=$('#bl-md-girdi');
-  if(n){n.hidden=!bos;n.textContent=bos?T('Yazı boş kalamaz. Kopyalama ve gönderim son dolu hâlini kullanır.','The post can’t be empty. Copying and sending use its last version with text.'):''}
-  if(g){if(bos)g.setAttribute('aria-invalid','true');else g.removeAttribute('aria-invalid')}}
+/* inceleme 3: boşa geçişte uyarı bir kez durum bölgesinden duyurulur (not canlı bölge değil; gizli/görünür geçişi güvenilir okunmaz) */
+function mdBosYaz(bos){var yeni=!!bos&&!mdBos;mdBos=!!bos;var n=$('#bl-md-not'),g=$('#bl-md-girdi'),m=T('Yazı boş kalamaz. Kopyalarken ve gönderirken yazının son hâli kullanılır.','The post can’t be empty. Copying and sending use the last version that had text.');
+  if(n){n.hidden=!bos;n.textContent=bos?m:''}
+  if(g){if(bos)g.setAttribute('aria-invalid','true');else g.removeAttribute('aria-invalid')}
+  if(yeni)S.durum(m)}
 function duzenlendi(){return !!st.md&&!!st.ilkMd&&st.md!==st.ilkMd}
 function govdeGirdi(){
   var g=$('#bl-md-girdi');if(!g||!st.md)return;
@@ -607,7 +609,8 @@ function mdTam(){
 /* ---- görsel akışı: metin hemen görünür → tek arama → (deneme: harca) → dağıt ---- */
 function gKutu(){
   var n=$('#bl-gorsel-not');if(n)return n;
-  var ok=$('.bl-okur');if(!ok||!ok.parentNode)return null;
+  /* byux13 inceleme 2: kâğıt kartının önüne (sekmelerin üstü); .bl-okur artık önizleme panelinde, Markdown sekmesinde gizli kalırdı */
+  var ok=$('#bl-kagit')||$('.bl-okur');if(!ok||!ok.parentNode)return null;
   n=el('div','bl-gorsel-not not');n.id='bl-gorsel-not';n.setAttribute('role','status');n.tabIndex=-1;n.hidden=true;
   ok.parentNode.insertBefore(n,ok);return n;
 }
@@ -807,7 +810,19 @@ function taslakCevir(x){
   var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}
   var ds=m&&typeof m==='object'&&typeof m.desc==='string'?metaSade(m.desc):'';
   var b=x.body,i=b.indexOf('\n\n');
-  return i>0?{title:b.slice(0,i).replace(/^#+\s*/,'').trim(),meta:ds,text:b.slice(i+2)}:{title:'',meta:ds,text:b}}
+  var dr=i>0?{title:b.slice(0,i).replace(/^#+\s*/,'').trim(),meta:ds,text:b.slice(i+2)}:{title:'',meta:ds,text:b};
+  var y=yerelGovde(x.id,dr.text);if(y){dr.text=y.text;dr.sunucu=y.sunucu}
+  return dr}
+/* byux13 inceleme 1: bu tarayıcının son kaydı aynı taslağın düzenlenmiş gövdesini taşıyorsa ve ilk hâli ('sunucu') Geçmiş'teki kopyayla aynıysa
+   düzenleme korunur (not ve İlk hâline dön açık kalır). Kabuk yalnız daha yeni yerel kayıtta "Geri al" sunar; Geçmiş'ten açılmış taslakta zamanlar
+   eşit, sunucu saati ilerideyse yeni taslakta da geride kalır ve düzenleme sessizce ezilirdi. Geçmiş'teki kopya değişmediği için güvenli */
+function yerelGovde(id,text){
+  var k=null;try{k=JSON.parse(S.depo('studyo-son-blog')||'null')}catch(e){k=null}
+  if(!k||typeof k!=='object'||k.v!==1||k.lang!==(EN?'en':'tr')||!k.r||!Array.isArray(k.r.drafts)||!Array.isArray(k.r.draft_ids))return null;
+  if(id==null||String(k.r.draft_ids[0])!==String(id))return null;
+  var y=k.r.drafts[0];if(!y||typeof y!=='object'||typeof y.text!=='string'||typeof y.sunucu!=='string')return null;
+  var s=y.sunucu.trim(),t=y.text.trim();if(!s||!t||t===s||s!==String(text||'').trim())return null;
+  return {text:y.text,sunucu:y.sunucu}}
 /* byux7: kayıttaki düzenlenmiş başlık / meta (string ise; eski kayıtta alan yok) st'yi kurar, kâğıt ve önizleme yeniden çizilir */
 function basVer(b){
   /* byux7 inceleme 7: kesme kod noktasıyla (üretim sınırı karakter; emoji ortadan bölünmez) */
