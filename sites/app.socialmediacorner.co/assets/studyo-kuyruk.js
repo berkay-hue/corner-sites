@@ -1100,6 +1100,22 @@
     if (ORNEK || kilitOrnekCiz) l.push(L('örnek', 'sample'));
     return l;
   }
+  /* ykux11 inceleme: meta parçaları bölünmez span ("LinkedIn ·"), aralarında düz boşluk — dar ekranda yalnız parça sınırında satır
+     kırılır ("Instag|ram", "AI / Video" yok), satırın ayracı başta kalmaz; metin yine "LinkedIn · Video · AI Video" */
+  function metaEl(l) {
+    var c = [];
+    l.forEach(function (x, i) {
+      if (i) c.push(' ');
+      c.push(h('span', { class: 'kq-meta-p', text: x + (i < l.length - 1 ? ' ·' : '') }));
+    });
+    return h('span', { class: 'rw-m kq-meta' }, c);
+  }
+  /* Tarihsiz iş: tarihli listelerde (İlgini bekleyenler, Bitenler) sütunda "Tarih yok"; gün gruplu listede "Tarihi yok" başlığı zaten
+     söylüyor — "—" okunmaz (aria-hidden) ve dar ekranda gizli (meta satırı "— · LinkedIn" diye başlamaz) */
+  function saatEl(ms, tarihli) {
+    if (isFinite(ms)) return h('span', { class: 'kq-saat', text: tarihli ? kisaTarih(ms) : ist(ms).saat });
+    return tarihli ? h('span', { class: 'kq-saat', text: L('Tarih yok', 'No date') }) : h('span', { class: 'kq-saat kq-saat-yok', 'aria-hidden': 'true', text: '—' });
+  }
   function satir(j, tarihli) {
     var ms = isMs(j);
     // Faz 8 C8: satır ailesi (.rows/.rw); li yerine role=listitem kap, bağlantı rolü korunur; metin sütunu ≤80ch.
@@ -1107,11 +1123,11 @@
     // ykux11 (G-1.4): saat · .rw-i kanal ikonu · .rw-b (.rw-t başlık + .rw-m meta) · .rw-x yalnız durum rozeti. Geniş ekranda saat sol
     // sütunda, dar ekranda (CSS: .rw-b display:contents) meta satırının başında; DOM sırası tek (bağlantının adı iki genişlikte aynı)
     return h('div', { class: 'kq-satir-o' + (j.state === 'yayinlandi' ? ' kq-satir-yayinda' : ''), role: 'listitem', 'data-kq-is': String(j.id) }, h('a', { class: 'kq-satir rw', href: lnk('is=' + j.id), 'data-odak-anahtar': 'is-' + j.id }, [
-      h('span', { class: 'kq-saat', text: isFinite(ms) ? (tarihli ? kisaTarih(ms) : ist(ms).saat) : '—' }),
+      saatEl(ms, tarihli),
       kanalIkon(j.platform),
       h('span', { class: 'rw-b kq-satir-b' }, [
         h('span', { class: 'kq-ozet rw-t', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
-        h('span', { class: 'rw-m kq-meta', text: metaParcalar(j).join(' · ') })
+        metaEl(metaParcalar(j))
       ]),
       h('span', { class: 'kq-satir-son rw-x' }, durumRozet(j))
     ]));
@@ -1319,7 +1335,7 @@
       var plan = [pb];
       if (!acik.length) plan.push(h('p', { class: 'kq-acik-yok', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
       plan.push(gunTablosu(yakin));
-      if (uzak.length) plan.push(acilir('uzak', 'kq-uzak', (erken ? L('Sonraki günler', 'Later days') : L('Sonraki haftalar', 'Later weeks')) + ' (' + uzak.length + ')', gunTablosu(uzak), sessiz && 'uzak' in acikDurum ? acikDurum.uzak : !yakin.length));
+      if (uzak.length) plan.push(acilir('uzak', 'kq-uzak', (erken ? L('Sonraki günler', 'Coming up later') : L('Sonraki haftalar', 'Later weeks')) + ' (' + uzak.length + ')', gunTablosu(uzak), sessiz && 'uzak' in acikDurum ? acikDurum.uzak : !yakin.length));
       fr.appendChild(h('section', { class: 'kq-bolum', 'aria-labelledby': 'kq-plan-b' }, plan));
     }
     if (biten.length) {
@@ -1387,7 +1403,7 @@
     var tarihsiz = jobs.filter(function (j) { return !BITTI[j.state] && !isFinite(isMs(j)); }).length;
     if (tarihsiz) fr.appendChild(h('p', { class: 'ipucu' }, [
       L(tarihsiz + ' gönderinin tarihi yok; ', tarihsiz === 1 ? '1 post has no date; ' : tarihsiz + ' posts have no date; '),
-      h('a', { href: lnk('liste'), text: L('listede gör', 'see them in the list') }), '.'
+      h('a', { href: lnk('liste'), text: L('listede gör', tarihsiz === 1 ? 'see it in the list' : 'see them in the list') }), '.'
     ]));
     bosalt(kok);
     kok.appendChild(fr);

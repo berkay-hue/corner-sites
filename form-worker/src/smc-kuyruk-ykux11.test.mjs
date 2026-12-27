@@ -8,6 +8,8 @@
 //    14 gün kuralı ("Sonraki haftalar") korunur; canlı tazeleme aynı sınırla (yerinde güncelleme bozulmaz).
 // 4) EN çoğul: "(s)" yok; "1 post has no date" / "2 posts have no date".
 // 5) Kaynak: CSS bloğu (satır ailesi kuyruk kapsamında, 390'da 2 satır başlık, forced-colors CanvasText kenar), SC .rw* aynen, ?v.
+// 6) İnceleme (dar ekran): meta parçaları bölünmez span, kırılma yalnız parça sınırında; meta en az en geniş parçası kadar, rozet
+//    sığmayınca kendi satırına; tarihsiz satırda "— · LinkedIn" yok (tarihli listede "Tarih yok", gün grubunda "—" okunmaz + dar gizli).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -300,7 +302,7 @@ test("3a satır bütçesi: bugün + yarın hep açık, bütçe dolunca sonraki g
     const k = kur({ isler, en }); await k.bekle();
     const d = k.kok.querySelector('details[data-kq-bolum="uzak"]');
     assert.ok(d && !d.hasAttribute("open"), "kapalı");
-    assert.equal(d.querySelector("summary").textContent, (en ? "Later days" : "Sonraki günler") + " (8)");
+    assert.equal(d.querySelector("summary").textContent, (en ? "Coming up later" : "Sonraki günler") + " (8)");
     assert.equal(d.querySelectorAll("a.kq-satir").length, 8);
     assert.deepEqual(metinler(d, "h3.kq-gun-baslik"), en ? ["Monday 28 December", "Tuesday 29 December", "Wednesday 30 December", "Thursday 31 December"] : ["Pazartesi, 28 Aralık", "Salı, 29 Aralık", "Çarşamba, 30 Aralık", "Perşembe, 31 Aralık"]);
     const plan = k.kok.querySelector('section.kq-bolum[aria-labelledby="kq-plan-b"]');
@@ -364,12 +366,12 @@ test("3d bugüne iş gelince 'Sonraki günler' sınırı öne kayar: iş başka 
 });
 
 /* ---------- 4 · EN çoğul ---------- */
-test("4 EN çoğul: takvimde '1 post has no date' / '2 posts have no date'; kuyruk betiğinde '(s)' yok; TR aynen", async () => {
+test("4 EN çoğul: takvimde '1 post has no date; see it' / '2 posts have no date; see them'; kuyruk betiğinde '(s)' yok; TR aynen", async () => {
   for (const [n, tr, en] of [[1, "1 gönderinin tarihi yok; ", "1 post has no date; "], [2, "2 gönderinin tarihi yok; ", "2 posts have no date; "]]) {
     for (const dil of [false, true]) {
       const k = kur({ hash: "#takvim", en: dil, isler: [gunIs(1, 1, "10:00"), ...Array.from({ length: n }, (_, i) => is(50 + i, "taslak", { run_at: null }))] }); await k.bekle();
       const p = k.kok.querySelectorAll("p.ipucu").find((x) => /no date|tarihi yok/.test(x.textContent));
-      assert.equal(p.textContent, (dil ? en + "see them in the list" : tr + "listede gör") + ".");
+      assert.equal(p.textContent, (dil ? en + (n === 1 ? "see it in the list" : "see them in the list") : tr + "listede gör") + ".", "tekilde 'see it'");
       assert.doesNotMatch(k.kok.textContent, /\(s\)/);
     }
   }
@@ -382,11 +384,11 @@ test("5 kaynak: CSS bloğu 23 (satır ailesi kuyruk kapsamında, 390'da 2 satır
   assert.ok(i > KC.indexOf("22 · ykux10") && j > i, "ykux10'dan sonra, E5 sonda");
   const blok = KC.slice(i, j);
   assert.doesNotMatch(blok.replace(/@media \([^)]*\)/g, ""), /#[0-9a-f]{3,8}\b|!important|z-index|--accent|amber|\d+px|linear-gradient/i, "ham değer yok");
-  assert.match(blok, /@media \(forced-colors:active\)\{\n  \.kq-sekme\[aria-current="page"\]\{border-block-end:var\(--s0\) solid CanvasText\}\n  @media \(max-width:1079px\)\{\.kq-gun\.kq-gun-bugun\{border-inline-start:var\(--s0\) solid CanvasText\}\}\n  @media \(min-width:1080px\)\{\.kq-gun\.kq-gun-bugun\{border-block-start:var\(--s0\) solid CanvasText\}\}\n\}/);
+  assert.match(blok, /@media \(forced-colors:active\)\{\n  \.kq-sekme\[aria-current="page"\]\{border-block-end:var\(--s0\) solid CanvasText;padding-block-start:var\(--s0\)\}\n  @media \(max-width:1079px\)\{\.kq-gun\.kq-gun-bugun\{border-inline-start:var\(--s0\) solid CanvasText\}\}\n  @media \(min-width:1080px\)\{\.kq-gun\.kq-gun-bugun\{border-block-start:var\(--s0\) solid CanvasText\}\}\n\}/);
   assert.match(blok, /\.kq-satir \.kq-ozet\{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;/, "390'da en çok 2 satır");
   assert.match(blok, /\.kq-satir \.kq-saat::after\{content:"·"\/"";/, "saat meta satırının başında, ayraç okunmaz");
   assert.match(KC, /\.kq-satir\{display:grid;grid-template-columns:3\.25rem var\(--ikon-m\) minmax\(0,1fr\) auto;align-items:center;gap:var\(--s3\);min-height:var\(--yg-satir\);padding:var\(--s2\) var\(--s4\);/);
-  assert.match(KC, /grid-template-areas:"ikon ozet ozet ozet" "ikon saat meta son";/);
+  assert.match(KC, /\.kq-satir,\.kq-liste-tarihli \.kq-satir\{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s0\) var\(--s1\);min-height:var\(--s9\);padding:var\(--s2\) var\(--s3\) var\(--s2\) calc\(var\(--s3\) \+ var\(--ikon-m\) \+ var\(--s3\)\)\}/, "dar ekranda saat · meta · rozet akarak sarılır");
   assert.match(KC, /\.kq-satir>\.rw-b\{display:contents\}/);
   assert.match(KC, /\.kq-satir \.kq-ozet\{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal\}/, "1280'de tek satır");
   // SC satır ailesi genel kuralları aynen
@@ -396,9 +398,43 @@ test("5 kaynak: CSS bloğu 23 (satır ailesi kuyruk kapsamında, 390'da 2 satır
   for (const f of ["satir", "kanalIkon", "metaParcalar", "gunBaslik", "uzakSinir", "listeSinir"]) assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f41"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f38"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f40"|studyo-kuyruk\.css\?v=f37"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f42"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f39"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f41"|studyo-kuyruk\.css\?v=f38"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
   }
+});
+
+/* ---------- 6 · inceleme: dar ekranda meta ezilmez, kelime bölünmez; tarihsiz satır ---------- */
+test("6a meta parçaları bölünmez span ('Instagram ·' + ' ' + 'Story'); metin aynen; dikkat satırında tarihsiz 'Tarih yok', gün grubunda '—' aria-hidden (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const k = kur({ en, isler: [
+      gunIs(1, 1, "11:00", { platform: "instagram", media_url: "https://cdn.ornek.com/s.jpg", platform_opts: { format: "story" }, body: "" }),
+      gunIs(2, 1, "19:00", { platform: "youtube", media_url: "https://cdn.ornek.com/y.mp4", media_type: "video", kaynak: "aivideo", body: "Y" }),
+      is(3, "taslak", { run_at: null }),
+      is(4, "basarisiz", { run_at: null, last_error: "li_forbidden" }),
+    ] }); await k.bekle();
+    const m = satirA(k, 2).querySelector(".rw-m");
+    assert.deepEqual(m.children.filter((x) => x.tagName).map((x) => [x.getAttribute("class"), x.textContent]), [["kq-meta-p", "YouTube ·"], ["kq-meta-p", "Video ·"], ["kq-meta-p", "AI Video"]]);
+    assert.equal(m.textContent, "YouTube · Video · AI Video", "okunan metin aynen");
+    assert.equal(satirA(k, 1).querySelector(".rw-m").textContent, en ? "Instagram · Story" : "Instagram · Hikâye");
+    const s3 = satirA(k, 3).querySelector(".kq-saat"), s4 = satirA(k, 4).querySelector(".kq-saat");
+    assert.equal(s3.getAttribute("class"), "kq-saat kq-saat-yok"); assert.equal(s3.getAttribute("aria-hidden"), "true"); assert.equal(s3.textContent, "—");
+    assert.equal(s4.getAttribute("class"), "kq-saat", "dikkat listesinde (tarihli) sütunda yazıyla");
+    assert.equal(s4.textContent, en ? "No date" : "Tarih yok");
+  }
+});
+
+test("6b CSS dar ekran: meta 'flex:1 1 0' (en az min-content), kelime içinde kırılma yok, parça nowrap, rozet sağda sarılır, '—' gizli", () => {
+  const dar = KC.slice(KC.indexOf("/* ---------- 13 · Dar ekran"), KC.indexOf("/* ≤374:"));
+  assert.match(dar, /\.kq-satir>\.rw-i\{position:absolute;inset-block-start:var\(--s2\);inset-inline-start:var\(--s3\)\}/, "ikon başlığın solunda, üstte");
+  assert.match(dar, /\.kq-satir \.kq-ozet\{order:-1;flex:1 0 100%;max-inline-size:none\}/, "başlık tam satır, üstte (768'de ölçü sınırı başlığın yanına saati çekmesin)");
+  assert.match(dar, /\.kq-satir \.rw-m\{flex:1 1 0\}/, "meta saatle aynı satırda kalmaya çalışır");
+  assert.match(dar, /\.kq-satir \.kq-satir-son\{margin-inline-start:auto\}/, "rozet sağda; sığmayınca alt satırda sağda");
+  assert.doesNotMatch(dar, /grid-template-areas:"ikon ozet ozet ozet"/, "eski 4 sütunlu ızgara (meta 6 px'e eziliyordu) kalktı");
+  const b23 = KC.slice(KC.indexOf("/* ---------- 23 · ykux11"), KC.indexOf("/* ---------- E5 ·"));
+  assert.match(b23, /\.kq-satir \.rw-m\{min-width:min-content;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal\}/, "en geniş parçasından dar olmaz; 'Instag|ram' yok");
+  assert.doesNotMatch(b23, /\.rw-m\{[^}]*overflow-wrap:anywhere/);
+  assert.match(b23, /\n\.kq-meta-p\{white-space:nowrap\}/, "'AI / Video' yok");
+  assert.match(b23, /\.kq-satir \.kq-saat-yok\{display:none\}/, "dar ekranda '— · LinkedIn' yok");
 });

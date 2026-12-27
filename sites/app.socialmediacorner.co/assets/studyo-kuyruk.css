@@ -318,15 +318,22 @@
   .kq-ust{gap:var(--s2)}
   .kq-sekmeler{gap:var(--s4)}
   .kq-gun-baslik{padding:0 var(--s3)}
-  /* ykux11 (G-1.4): ikon solda iki satır boyu; üstte başlık (en çok 2 satır), altta saat + meta + durum rozeti (gövde display:contents,
-     DOM sırası değişmez) */
-  .kq-satir,.kq-liste-tarihli .kq-satir{grid-template-columns:var(--ikon-m) auto minmax(0,1fr) auto;grid-template-areas:"ikon ozet ozet ozet" "ikon saat meta son";gap:var(--s0) var(--s1);min-height:var(--s9);padding:var(--s2) var(--s3)}
+  /* ykux11 (G-1.4): ikon solda üstte (satırın sol iç boşluğunda); üstte başlık (en çok 2 satır, tam satır), altta saat + meta + durum
+     rozeti akarak sarılır (gövde display:contents, DOM sırası değişmez). İnceleme: ızgarada meta sütunu 320'de 6 px'e eziliyordu —
+     artık meta en az en geniş parçası kadar (min-content) ve sığmayınca rozet kendi satırına, sağa iner */
+  .kq-satir,.kq-liste-tarihli .kq-satir{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s0) var(--s1);min-height:var(--s9);padding:var(--s2) var(--s3) var(--s2) calc(var(--s3) + var(--ikon-m) + var(--s3))}
   .kq-satir>.rw-b{display:contents}
-  .kq-satir>.rw-i{grid-area:ikon;align-self:start;margin-inline-end:var(--s2)}
-  .kq-satir .kq-saat{grid-area:saat}
-  .kq-satir .kq-ozet{grid-area:ozet}
-  .kq-satir .rw-m{grid-area:meta}
-  .kq-satir .kq-satir-son{grid-area:son}
+  .kq-satir>.rw-i{position:absolute;inset-block-start:var(--s2);inset-inline-start:var(--s3)}
+  .kq-satir .kq-ozet{order:-1;flex:1 0 100%;max-inline-size:none}
+  .kq-satir .rw-m{flex:1 1 0}
+  .kq-satir .kq-satir-son{margin-inline-start:auto}
+  /* Tarihli listelerde (İlgini bekleyenler, Bitenler) tarih uzun ("28 Ara 23:30") ve durum asıl bilgi: rozet başlığın sağında, altta
+     tarih · meta (320'de satır ≤ 90 px; gün listesinde saat kısa, rozet meta satırında kalır) */
+  .kq-liste-tarihli .kq-satir{display:grid;grid-template-columns:auto minmax(min-content,1fr) auto;grid-template-areas:"ozet ozet son" "saat meta meta";align-items:start}
+  .kq-liste-tarihli .kq-satir .kq-ozet{grid-area:ozet}
+  .kq-liste-tarihli .kq-satir .kq-saat{grid-area:saat}
+  .kq-liste-tarihli .kq-satir .rw-m{grid-area:meta}
+  .kq-liste-tarihli .kq-satir .kq-satir-son{grid-area:son;margin-inline-start:var(--s1)}
   :is(.kq-bitti,.kq-uzak) summary{padding:0 var(--s3)}
   .kq-gun{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:var(--s1) var(--s3) var(--s2)}
   .kq-gun-ad{min-height:0}
@@ -346,7 +353,8 @@
 }
 /* ≤374: sekmeler + iki düğme sığmıyor; Takvim sekmesi düğmelerin altında kalmasın (WCAG 2.4.11) — iki satıra in */
 @media (max-width:374px){.kq-ust{flex-wrap:wrap;row-gap:0}}
-/* Faz 7 C1: dar ekranda kırpma yok — özet/başlık satıra sarar (WCAG 1.4.10/1.4.12); masaüstünde kalan üç nokta ckKesik ile title alır */
+/* Faz 7 C1: dar ekranda kırpma yok — geçmişten seç satırı ve takvim çipi metni sarar (WCAG 1.4.10/1.4.12); liste satırının başlığı
+   ykux11'den beri dar ekranda en çok 2 satır (bölüm 23); masaüstünde kalan üç nokta ckKesik ile title alır */
 @media (max-width:768px){
   .kq-gs-metin b,.kq-gs-metin span{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
   .kq-cip .kq-ozet{display:block;-webkit-line-clamp:none;overflow:visible;overflow-wrap:anywhere}
@@ -589,14 +597,17 @@
 .kq-satir-yayinda>.kq-satir>.kq-kanal-ikon,.kq-bitti .kq-satir>.kq-kanal-ikon{color:var(--ink3)}
 @media (max-width:768px){
   .kq-satir .kq-ozet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
-  .kq-satir .rw-m{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+  .kq-satir .rw-m{min-width:min-content;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal}
   .kq-satir .kq-saat::after{content:"·"/"";margin-inline-start:var(--s1);color:var(--ink3);font:var(--t-12)}
+  .kq-satir .kq-saat-yok{display:none}
 }
+/* Meta parçası ("LinkedIn ·", "AI Video") kendi içinde bölünmez; satır yalnız parçalar arasındaki boşlukta kırılır */
+.kq-meta-p{white-space:nowrap}
 /* forced-colors: seçili sekmenin ve takvimde bugünün işareti gölgeyle çiziliyordu (fc'de gölge düşer) — CanvasText kenar; kalınlık
-   gölgeyle aynı (--s0 = 2 px). Takvimde dar ekranda solda, 7 sütunda üstte (gün ayıracı kenarı yerinde kalır; .kq-gun+.kq-gun'u
-   ezmek için iki sınıf) */
+   gölgeyle aynı (--s0 = 2 px); sekmede üstte eş iç boşluk, yazı öteki sekmelerle aynı hizada kalır (saydam kenar fc'de zorlanabilir).
+   Takvimde dar ekranda solda, 7 sütunda üstte (gün ayıracı kenarı yerinde kalır; .kq-gun+.kq-gun'u ezmek için iki sınıf) */
 @media (forced-colors:active){
-  .kq-sekme[aria-current="page"]{border-block-end:var(--s0) solid CanvasText}
+  .kq-sekme[aria-current="page"]{border-block-end:var(--s0) solid CanvasText;padding-block-start:var(--s0)}
   @media (max-width:1079px){.kq-gun.kq-gun-bugun{border-inline-start:var(--s0) solid CanvasText}}
   @media (min-width:1080px){.kq-gun.kq-gun-bugun{border-block-start:var(--s0) solid CanvasText}}
 }
