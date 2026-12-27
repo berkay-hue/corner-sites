@@ -2,12 +2,13 @@
 // EK: obux9 #1 seçenek a). assets/cms.js IIFE sarmalı atılarak vm'de (küçük sahte DOM, sahte api; ağ yok) yüklenir.
 // 1) A6.2 / G7.1 / E7.2: yüklenemedi → ck-durum--hata: ikon + h2 "Otomatik blog yüklenemedi" + kodsuz metin + tek "Tekrar dene" + ayrı Kod satırı
 //    (kabuk biçimi "HTTP · iç kod"; ağda yalnız "network"). TR + EN.
-// 2) G7.2: ilk yüklemede role=status (alert yok); "Tekrar dene"den sonra gelen hata role=alert ve odak yeni "Tekrar dene"de; başarıda içerik.
+// 2) G7.2 (+ inceleme #6): ilk yüklemede kart canlı bölge değil, başlık + metin kalıcı #cms-durum'dan (role=status) duyurulur; alert yok;
+//    "Tekrar dene"den sonra gelen hata role=alert ve odak yeni "Tekrar dene"de; 403 / yakında gelirse odak kart başlığında (inceleme #5).
 // 3) 403 forbidden → ck-durum--izin, eylem yok; 503 not_ready ve 404 → nötr ck-durum, kod yok, tek "Stüdyo’yu aç".
 // 4) E7.1: sayfadaki data-ekran="yakinda" bölümü cms.js ile aynı başlık ve metni taşır (TR + EN, tek "yakında" metni).
 // 5) G7.3: iskelet kit ck-iskelet: bölüm başlığı + 3 satır, aria-hidden, durum duyurusu #cms-durum'da.
-// 6) A6.1 / G6.2: kilit (bağlı site yok): ck-kilitli > [inert] örnek (site kartı + 3 satır Sıradaki yazılar, gerçek çiziciler, TR/EN örnek adlar)
-//    + ck-kilit-kart ck-durum--kilit; başlık, metin ve PRO_CAGRI bayt bayt aynı; çizimden sonra veri ve kart notları geri gelir.
+// 6) A6.1 / G6.2: kilit (bağlı site yok): section > ck-kilitli ("Örnek önizleme" etiketi + [inert] örnek: site kartı + 3 satır Sıradaki yazılar,
+//    gerçek çiziciler, TR/EN örnek adlar) + KARDEŞ ck-kilit-kart ck-durum--kilit (inceleme #1: çağrı .ck-kilitli dışında, birincil adayı); başlık, metin ve PRO_CAGRI bayt bayt aynı; çizimden sonra veri ve kart notları geri gelir.
 //    Bağlı site varken örnek yok, kart tek başına (çağrı birincil adayı kalır).
 // 7) G9.6: sıklık kilidi satırındaki "Planlar" en az --ck-hit. 8) EK: kurulum formu açıkken boş durum kartı gizli, kapanınca geri gelir.
 // 9) Kapsam: CSS .bo-sayfa altında, amber / !important yok, kit sınıfları bilesenler.css'te; innerHTML / satır içi stil yok; değişmeyenler; ?v pinleri.
@@ -105,7 +106,7 @@ const KILIT_B = ["Otomatik blog Pro ve Enterprise planlarda", "Blog autopilot is
 const KILIT_M = ["Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.",
   "Connect your website and have blog posts written and sent on the days and times you pick. The Pro plan covers 1 site and up to 3 posts a week; need more sites? Contact us."];
 const YAK_B = ["Otomatik blog yakında", "Blog autopilot is coming soon"];
-const YAK_M = ["Web sitene otomatik blog yazısı gönderme yakında açılıyor. Hesabın hazır; şimdilik Stüdyo’yu kullanmaya devam edebilirsin.", "Automatic blog posts to your website open soon. Your account is ready; for now you can keep using Studio."];
+const YAK_M = ["Web sitene otomatik blog yazısı gönderme yakında açılıyor. Hesabın hazır; şimdilik Stüdyo’yu kullanmaya devam edebilirsin.", "Automatic blog posts to your website are coming soon. Your account is ready; for now you can keep using Studio."];
 
 test("1 A6.2 / G7.1 / E7.2: yüklenemedi → ck-durum--hata (ikon, h2 başlık, kodsuz metin, tek Tekrar dene, ayrı Kod satırı; kabuk biçimi)", async () => {
   const durumlar = [
@@ -134,12 +135,15 @@ test("1 A6.2 / G7.1 / E7.2: yüklenemedi → ck-durum--hata (ikon, h2 başlık, 
   }
 });
 
-test("2 G7.2: ilk yüklemede role=status (alert yok); Tekrar dene sonrası hata role=alert + odak yeni Tekrar dene'de; başarıda içerik", async () => {
+test("2 G7.2: ilk yüklemede duyuru #cms-durum'dan (role=status, alert yok); Tekrar dene sonrası hata role=alert + odak yeni Tekrar dene'de; başarıda içerik", async () => {
   const c = yukle();
   c.yanit = () => ({ _s: 500, error: "server" });
   await c.yukle(false);
-  assert.equal(KAPI(c).getAttribute("role"), "status");
+  /* inceleme #6: içerikle birlikte eklenen canlı bölge çoğu okuyucuda okunmaz; kart rolsüz, duyuru kalıcı durum satırından (50 ms sonra) */
+  assert.equal(KAPI(c).getAttribute("role"), null);
   assert.equal(c.GV.tumu((x) => x.getAttribute("role") === "alert").length, 0, "ilk yüklemede alert yok");
+  c.zaman.filter((x) => x.ms === 50).forEach((x) => x.f());
+  assert.equal(c.DURUM.textContent, "Otomatik blog yüklenemedi. Sunucuda bir sorun oldu. Biraz sonra yeniden dene.");
   dugmeler(KAPI(c))[0].click();
   await bosalt();
   assert.deepEqual(c.istekler, ["GET /app/cms", "GET /app/cms"]);
@@ -154,13 +158,32 @@ test("2 G7.2: ilk yüklemede role=status (alert yok); Tekrar dene sonrası hata 
   assert.equal(c.GV.sinifli("cms-bos").length, 1);
 });
 
+test("2b inceleme #5: Tekrar dene sonrası 403 → izin kartı role=alert, odak başlıkta; yakında (503) → odak başlıkta; odak gövde kabında kalmaz", async () => {
+  for (const [y, sinif, rol] of [[{ _s: 403, error: "forbidden" }, "sheet ck-durum ck-durum--izin cms-sayfa-durum", "alert"], [{ _s: 503, error: "not_ready" }, "sheet ck-durum cms-sayfa-durum", null]]) {
+    const c = yukle();
+    c.yanit = () => ({ _s: 500, error: "server" });
+    await c.yukle(false);
+    c.yanit = () => y;
+    dugmeler(KAPI(c))[0].click();
+    await bosalt();
+    const k = KAPI(c);
+    assert.equal(k.className, sinif);
+    assert.equal(k.getAttribute("role"), rol);
+    const b = k.childNodes[1];
+    assert.equal(b.tagName, "H2");
+    assert.equal(b.getAttribute("tabindex"), "-1");
+    assert.equal(c.document.activeElement, b, "odak kart başlığında");
+    assert.notEqual(c.document.activeElement, c.GV);
+  }
+});
+
 test("3 403 forbidden → ck-durum--izin (eylem yok); 503 not_ready ve 404 → nötr ck-durum, kod yok, tek Stüdyo’yu aç; 401 / origin genel akışa", async () => {
   for (const en of [false, true]) {
     let c = yukle({ en }); c.yanit = () => ({ _s: 403, error: "forbidden" });
     await c.yukle(false);
     let k = KAPI(c);
     assert.equal(k.className, "sheet ck-durum ck-durum--izin cms-sayfa-durum");
-    assert.equal(k.getAttribute("role"), "status");
+    assert.equal(k.getAttribute("role"), null, "ilk yüklemede kart canlı bölge değil (duyuru #cms-durum'dan)");
     assert.equal(metinOf(k, "ck-durum__baslik"), en ? "You don’t have access to this section" : "Bu bölümü görme yetkin yok");
     assert.equal(metinOf(k, "ck-durum__metin"), en ? "Ask the account owner or your admin." : "Hesap sahibine ya da yöneticine danış.");
     assert.equal(metinOf(k, "ck-durum__kod"), (en ? "Code: " : "Kod: ") + "403 · forbidden");
@@ -212,7 +235,7 @@ test("5 G7.3: iskelet kit ck-iskelet — bölüm başlığı + 3 satır, aria-hi
   assert.doesNotMatch(JS, /cms-isk-ozet|cms-isk-kart|isk-sat o/);
 });
 
-test("6 A6.1 / G6.2: kilit — ck-kilitli > [inert] örnek (site kartı + 3 satır) + ck-kilit-kart ck-durum--kilit; dizeler ve PRO_CAGRI bayt bayt aynı; veri geri gelir", () => {
+test("6 A6.1 / G6.2: kilit — ck-kilitli > (etiket + [inert] örnek: site kartı + 3 satır) + kardeş ck-kilit-kart ck-durum--kilit; dizeler ve PRO_CAGRI bayt bayt aynı; veri geri gelir", () => {
   for (const en of [false, true]) {
     const c = yukle({ en });
     c.KN()["5"] = { m: "not", tur: "", bag: null, t: T0 };
@@ -221,10 +244,17 @@ test("6 A6.1 / G6.2: kilit — ck-kilitli > [inert] örnek (site kartı + 3 sat�
     assert.equal(K.duzen, "kilit");
     const s = KAPI(c);
     assert.equal(s.tagName, "SECTION");
-    assert.equal(s.className, "ck-kilitli cms-kilit-alan");
+    assert.equal(s.className, "cms-kilit-alan cms-kilit-alan--ornekli");
     assert.equal(s.getAttribute("aria-labelledby"), "cms-kilit-b");
     assert.equal(s.childNodes.length, 2);
-    const [on, kart] = s.childNodes;
+    /* inceleme #1: kart .ck-kilitli'nin kardeşi (içinde değil): panel.js .ck-kilitli içini birincil adayı saymaz, çağrı amber kalır */
+    const [kl, kart] = s.childNodes;
+    assert.equal(kl.className, "ck-kilitli cms-kilit-onizleme");
+    assert.equal(kl.childNodes.length, 2);
+    const [et, on] = kl.childNodes;
+    /* inceleme #8: görünür "Örnek önizleme" etiketi (inert dışında, soluk değil; aria-hidden) */
+    assert.deepEqual([et.tagName, et.className, et.textContent, et.getAttribute("aria-hidden")], ["P", "cms-kilit-etiket", en ? "Sample preview" : "Örnek önizleme", "true"]);
+    assert.equal(kart.sinifli("ck-kilitli").length, 0);
     assert.equal(on.className, "cms-kilit-ornek");
     assert.ok(on.hasAttribute("inert"), "örnek inert: Tab ile girilmez, okunmaz");
     assert.equal(on.sinifli("cms-site").length, 1, "örnek site kartı");
@@ -303,10 +333,15 @@ test("8 kapsam: yeni CSS .bo-sayfa altında, amber / !important yok; kit sınıf
   for (const r of blok.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((x) => /\{/.test(x) && !/^\s*@media/.test(x))) for (const x of r.split("{")[0].split(",")) assert.match(x.trim(), /^\.bo-sayfa /, r);
   assert.doesNotMatch(blok.replace(/\/\*[\s\S]*?\*\//g, ""), /--accent|--ck-brand|amber|!important|position:absolute/);
   assert.match(blok, /\.bo-sayfa \.cms-kilit-kart \.ck-durum__ikon\{background:var\(--ck-surface-3\);color:var\(--ink2\)\}/, "kilit ikonu nötr (O3 tek amber)");
+  /* inceleme #2: çağrı kartın içinde kalır (satır kırılır); #8: dar ekranda kart önizleme genişliğinde, etiket amber değil */
+  assert.equal(kural(".bo-sayfa .cms-kilit-kart .ck-durum__eylem>.btn"), "max-width:100%;white-space:normal;text-align:center");
+  assert.ok(SB.includes("@media (max-width:520px){.bo-sayfa .cms-kilit-alan--ornekli>.cms-kilit-kart{width:calc(100% - 2 * var(--s2))}}"));
+  assert.ok(SB.includes("@media (max-width:360px){.bo-sayfa .cms-kilit-onizleme{padding:var(--s2)}.bo-sayfa .cms-kilit-kart{padding:var(--s5) var(--s3)}}"));
+  assert.equal(kural(".bo-sayfa .cms-kilit-etiket"), "margin:0;font:var(--t-12-k);color:var(--ink3)");
   for (const k of ["ck-kilitli", "ck-kilit-kart", "ck-durum--kilit", "ck-durum--hata", "ck-durum--izin", "ck-durum__ikon", "ck-durum__baslik", "ck-durum__metin", "ck-durum__eylem", "ck-durum__kod", "ck-iskelet", "ck-iskelet--baslik", "ck-iskelet--satir", "ck-iskelet--w40", "ck-iskelet--w60", "ck-iskelet--w80"])
     assert.ok(KIT.includes("." + k + " ") || KIT.includes("." + k + "{") || KIT.includes("." + k + ","), k);
   const CC = oku("assets/cms.css");
-  assert.doesNotMatch(SB + CC, /cms-plan-kilit|cms-isk-ozet|cms-isk-kart/);
+  assert.doesNotMatch(SB + CC, /cms-plan-kilit|cms-isk-ozet|cms-isk-kart|cms-yakinda/);
   assert.match(CC, /\n\.cms-iskelet\{display:grid;gap:var\(--s2\)\}/);
   for (const ad of ["yukle", "durumKutu", "durumIkon", "kilitKutu", "kilitOrnek", "hataSade", "plGorunum"]) assert.doesNotMatch(govde(ad).replace(/\/\*[\s\S]*?\*\//g, ""), /innerHTML|\.style\b|style=|insertAdjacentHTML/, ad);
   assert.doesNotMatch(JS.replace(/\/\*[\s\S]*?\*\//g, ""), /\.innerHTML\s*=/);
@@ -324,18 +359,18 @@ test("9 değişmeyenler: HATA metinleri, kabuk hata bölümü (Yeniden dene), ka
   assert.doesNotMatch(JS, /kilitliMi|viral/i);
 });
 
-test("10 ?v: cms.js f33, cms.css f20 (Otomatik blog TR + EN), studyo-blog.css f47 (Blog + Otomatik blog TR + EN); eski f32 / f19 / f46 ve öncesi hiçbir HTML'de yok; pinler", () => {
+test("10 ?v: cms.js f34, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f48 (Blog + Otomatik blog TR + EN); eski f33 / f20 / f47 ve öncesi hiçbir HTML'de yok; pinler", () => {
   const html = [];
   (function gez(u) { for (const a of readdirSync(u)) { const x = new URL(a, u); if (statSync(x).isDirectory()) { if (!/^(assets|kit|_)/.test(a)) gez(new URL(a + "/", u)); } else if (a.endsWith(".html")) html.push(x); } })(S);
   let js = 0, cc = 0, sb = 0;
   for (const u of html) {
     const h = readFileSync(u, "utf8");
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(2\d|3[0-2])"|\/assets\/cms\.css\?v=f1\d"|\/assets\/studyo-blog\.css\?v=f(3\d|4[0-6])"/, String(u));
-    js += (h.match(/\/assets\/cms\.js\?v=f33"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f20"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f47"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(2\d|3[0-3])"|\/assets\/cms\.css\?v=f(1\d|20)"|\/assets\/studyo-blog\.css\?v=f(3\d|4[0-7])"/, String(u));
+    js += (h.match(/\/assets\/cms\.js\?v=f34"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f48"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f33" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f34" defer></script>'), p);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f33", "f32", "f31", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f33"[\s\S]*"cms\.css": "f20"[\s\S]*"studyo-blog\.css": "f47"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f34", "f33", "f32", "f31", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f34"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f48"/);
 });

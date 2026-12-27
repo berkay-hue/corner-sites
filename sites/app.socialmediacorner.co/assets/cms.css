@@ -4,7 +4,6 @@
 #cms-govde{display:grid;gap:var(--g2)}
 .cms-h3{margin-top:var(--g2);font:var(--t-16-k)}
 .cms-h4{font:var(--t-16-k)}
-.cms-yakinda{margin-top:var(--s2)}
 /* ayrı sayfada: başlık ekran-bas'ta, üst çizgi yok */
 .cms.cms-sayfa{margin-top:0;padding-top:0;border-top:0}
 

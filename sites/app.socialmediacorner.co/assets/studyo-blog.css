@@ -728,17 +728,25 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
 /* obux1 G2.5 (obux8'den beri yalnız "Platformun listede yok mu?" özeti): üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
 .bo-sayfa .cms .acilir{padding-top:0;border-top:0}
 .bo-sayfa .cms .acilir summary{min-height:var(--kontrol)}
-/* --- obux10 A6.1 / G6.2: plan kilidi — kit ck-kilitli (panel.css: kesik ince kenar + soluk zemin) > [inert] örnek + ck-kilit-kart.
-   Kart kitteki mutlak konum yerine aynı ızgara hücresinde örneğin üstüne biner: kap hep ikisinin büyüğü kadar (dar ekranda uzun metin
-   örneğin dışına taşmaz). Örnek bağlı site kartıyla aynı genişlikte (obux5 G6.3) --- */
-.bo-sayfa .cms-kilit-alan{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:var(--s3);border-radius:var(--ck-r-lg)}
-.bo-sayfa .ck-kilitli.cms-kilit-alan{padding:var(--s4)}
+/* --- obux10 A6.1 / G6.2: plan kilidi — kit ck-kilitli (panel.css: kesik ince kenar + soluk zemin) > [inert] örnek; ck-kilit-kart onun
+   KARDEŞİ (inceleme #1: .ck-kilitli içindeki çağrıyı panel.js birincil saymaz; dışarıda tek amber kalır). Kart kitteki mutlak konum yerine
+   aynı ızgara hücresinde önizlemenin üstüne biner: kap hep ikisinin büyüğü kadar (dar ekranda uzun metin dışarı taşmaz). Kit yüzeyi
+   (.ck-kilitli > .ck-kilit-kart) kardeşte yeniden verilir. Önizleme bağlı site kartıyla aynı genişlikte (obux5 G6.3) --- */
+.bo-sayfa .cms-kilit-alan{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:var(--s3)}
 .bo-sayfa .cms-kilit-alan>*{grid-area:1/1;min-width:0}
+.bo-sayfa .cms-kilit-onizleme{display:grid;gap:var(--s2);align-content:start;padding:var(--s4);border-radius:var(--ck-r-lg)}
+/* inceleme #8: görünür "Örnek önizleme" (soluk örnek gerçek site sanılmasın); sönük mürekkep, amber değil */
+.bo-sayfa .cms-kilit-etiket{margin:0;font:var(--t-12-k);color:var(--ink3)}
 .bo-sayfa .cms-kilit-ornek{display:grid;gap:var(--s3);align-content:start}
 .bo-sayfa .cms-kilit-ornek-b{margin:var(--s2) 0 0;font:var(--t-16-k);letter-spacing:0;color:var(--ink)}
-.bo-sayfa .ck-kilitli>.cms-kilit-kart{position:relative;inset:auto;align-self:center;justify-self:center;margin:var(--s4) 0}
+/* position:relative: kit .ck-kilitli konumlu (relative); konumsuz kardeş onun ALTINA boyanırdı. İkisi de konumlu, z-index yok: DOM sırası, kart üstte */
+.bo-sayfa .cms-kilit-alan--ornekli>.cms-kilit-kart{position:relative;align-self:center;justify-self:center;width:min(440px,calc(100% - 2 * var(--s4)));margin:var(--s7) 0;
+  background:var(--ck-raised);border:1px solid var(--ck-line);border-radius:var(--ck-r-lg);box-shadow:var(--ck-sh-2)}
 .bo-sayfa .cms-kilit-kart{gap:var(--s2);padding:var(--s6) var(--s5)}
 .bo-sayfa .cms-kilit-kart .ck-durum__baslik{text-wrap:balance}
+/* inceleme #2: çağrı kartın içinde kalır (taban .btn nowrap; 320'de TR 233 / EN 259 px düğme 222 px karttan taşıyordu): satır kırılabilir */
+.bo-sayfa .cms-kilit-kart .ck-durum__eylem{max-width:100%}
+.bo-sayfa .cms-kilit-kart .ck-durum__eylem>.btn{max-width:100%;white-space:normal;text-align:center}
 /* O3 tek amber: kit kilit ikonunun marka zemini burada nötr (kabuk plan kilidi kartı gibi) */
 .bo-sayfa .cms-kilit-kart .ck-durum__ikon{background:var(--ck-surface-3);color:var(--ink2)}
 .bo-sayfa .cms-kilit-kart .ck-durum__metin{font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
@@ -802,6 +810,9 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .cms-adimlar--form>li+li::before{display:none}
   .bo-sayfa .cms-adimlar.cms-adimlar--form{column-gap:var(--s4)}
 }
+/* inceleme #2 / #8: dar ekranda kilit kartı önizlemenin genişliğine yayılır (iki yanda kesik başlık parçaları kalmaz), ≤360 iç boşluk azalır */
+@media (max-width:520px){.bo-sayfa .cms-kilit-alan--ornekli>.cms-kilit-kart{width:calc(100% - 2 * var(--s2))}}
+@media (max-width:360px){.bo-sayfa .cms-kilit-onizleme{padding:var(--s2)}.bo-sayfa .cms-kilit-kart{padding:var(--s5) var(--s3)}}
 @media (max-width:360px){.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
 @media (prefers-reduced-motion:no-preference){
   .bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-hizli) ease,border-color var(--sure-hizli) ease}

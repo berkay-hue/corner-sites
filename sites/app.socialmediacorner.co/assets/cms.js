@@ -304,27 +304,35 @@ function yukle(sessiz,odak){
     if(j._s===200){sonGet=a.no;hataYardim=(j.error_help&&typeof j.error_help==='object')?j.error_help:{};veri=normal(j);if(sessiz)yenile();else ciz();yoklaKur();return}
     if(sessiz)return;
     g.textContent='';
-    /* obux10 G7.2: ilk yüklemede durum role=status; "Tekrar dene"den (odak) sonra gelen hata role=alert */
-    var rol=odak?'alert':'status';
+    /* obux10 G7.2 (+ inceleme): ilk yüklemede kart canlı bölge değil; başlık ve metin kalıcı #cms-durum'dan (role=status) duyurulur
+       (içerikle birlikte eklenen bölge çoğu okuyucuda okunmaz). "Tekrar dene"den (odak) sonra gelen hata ve izin yok kartı role=alert */
+    var rol=odak?'alert':null;
     /* E7.1: sayfadaki data-ekran="yakinda" bölümüyle aynı başlık ve metin (tek "yakında" metni); nötr ck-durum, kod yok */
-    if(bolumYok(j)){g.appendChild(durumKutu('',YAKINDA_B(),YAKINDA_M(),'',el('a','btn btn-ana',L('Stüdyo’yu aç','Open Studio'),{href:EN?'/en/':'/'}),'status'));return}
+    if(bolumYok(j)){durumYaz(g,durumKutu('',YAKINDA_B(),YAKINDA_M(),'',el('a','btn btn-ana',L('Stüdyo’yu aç','Open Studio'),{href:EN?'/en/':'/'}),null),odak);return}
     if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
     /* Faz 4: izin yok (403 forbidden) ayrı durum, tekrar düğmesi yok (yinelemek sonucu değiştirmez); kimden izin isteneceğini söyler */
-    if(j._s===403&&j.error==='forbidden'){g.appendChild(durumKutu('izin',L('Bu bölümü görme yetkin yok','You don’t have access to this section'),L('Hesap sahibine ya da yöneticine danış.','Ask the account owner or your admin.'),'403 · forbidden',null,'status'));return}
+    if(j._s===403&&j.error==='forbidden'){durumYaz(g,durumKutu('izin',L('Bu bölümü görme yetkin yok','You don’t have access to this section'),L('Hesap sahibine ya da yöneticine danış.','Ask the account owner or your admin.'),'403 · forbidden',null,rol),odak);return}
     var hk=String(j.error||(j._s===0?'network':'server'));if(!/^[a-z0-9_]{1,40}$/i.test(hk))hk=String(j._s||'network');
     /* A6.2 / G7.1 (O5, O6): kabuk hatasıyla aynı yapı: başlık, metin (kodsuz), tek eylem "Tekrar dene", ayrı satırda kod (kabuk biçimi "HTTP · iç kod") */
     var t=el('button','btn btn-cizgi',L('Tekrar dene','Try again'),{type:'button','data-odak-anahtar':'cms-tekrar'});
     t.addEventListener('click',function(){yukle(false,true)});
-    g.appendChild(durumKutu('hata',L('Otomatik blog yüklenemedi','Blog autopilot couldn’t be loaded'),hataSade(hk),(j._s>0&&String(j._s)!==hk?j._s+' · ':'')+hk,t,rol));
     /* tekrar sonrası hata: odak yeni "Tekrar dene"de (gövde kabından; uyarı bir kez okunur, yeniden denemek tek Enter) */
-    if(odak){try{t.focus({preventScroll:true})}catch(e){t.focus()}}
+    durumYaz(g,durumKutu('hata',L('Otomatik blog yüklenemedi','Blog autopilot couldn’t be loaded'),hataSade(hk),(j._s>0&&String(j._s)!==hk?j._s+' · ':'')+hk,t,rol),odak,t);
   });
 }
 /* obux10 E7.1: tek "yakında" metni (blog-otomatik.html / en/blog-autopilot.html data-ekran="yakinda" bölümü aynı dizeleri taşır) */
 function YAKINDA_B(){return L('Otomatik blog yakında','Blog autopilot is coming soon')}
-function YAKINDA_M(){return L('Web sitene otomatik blog yazısı gönderme yakında açılıyor. Hesabın hazır; şimdilik Stüdyo’yu kullanmaya devam edebilirsin.','Automatic blog posts to your website open soon. Your account is ready; for now you can keep using Studio.')}
+function YAKINDA_M(){return L('Web sitene otomatik blog yazısı gönderme yakında açılıyor. Hesabın hazır; şimdilik Stüdyo’yu kullanmaya devam edebilirsin.','Automatic blog posts to your website are coming soon. Your account is ready; for now you can keep using Studio.')}
 /* sayfa durumu metni kodsuz (kod ayrı ck-durum__kod satırında): yerel HATA metni ya da genel cümle; "(Kod: …)" eklenmez */
 function hataSade(kod){var b=HATA[str(kod)];return b?L(b[0],b[1]):L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.')}
+/* sayfa durumu kartını gövdeye koyar. İlk yüklemede (odak yok) başlık + metin #cms-durum'dan duyurulur; "Tekrar dene"den sonra odak
+   eyleme (hata) ya da eylemsiz / gezinme eylemli durumda başlığa (h2 tabindex -1) gelir: odak gövde kabında kalmaz (inceleme #5) */
+function durumYaz(g,k,odak,hedef){
+  g.appendChild(k);
+  var b=k.childNodes[1];
+  if(!odak){duyur(b.textContent+'. '+k.childNodes[2].textContent);return}
+  var h=hedef||b;try{h.focus({preventScroll:true})}catch(e){h.focus()}
+}
 /* obux10 A6.2 / G7.1 / O6: kit ck-durum sözleşmesi — ikon + başlık (h2, sayfanın bölüm düzeyi) + metin + en çok 1 eylem + ayrı __kod.
    tur: '' (nötr: yakında), 'hata', 'izin', 'kilit'. rol: 'status' | 'alert' | null */
 function durumKutu(tur,baslik,metin,kod,eylem,rol){
@@ -462,7 +470,9 @@ function bosDurum(){
 }
 /* obux10 A6.1 / G6.2: plan kilidi kit sözleşmesinde (bilesenler.md §14): ck-kilitli > [inert] örnek önizleme + ck-kilit-kart ck-durum--kilit.
    Önizleme ürünün ne yaptığını gösterir (örnek site kartı + 3 satırlık Sıradaki yazılar, kilitOrnek). Başlık, metin ve PRO_CAGRI bayt bayt
-   aynı. Kart .ck-kilitli içinde olduğu için panel.js çağrıyı birincil seçmez (amber yok; Yayın kuyruğu ykux2 ile aynı): koyu btn-ink.
+   aynı. İnceleme #1: kart .ck-kilitli'nin İÇİNDE değil, kardeşi (aynı ızgara hücresinde üstüne biner); panel.js .ck-kilitli içini birincil
+   adayı saymadığı için içerde çağrı amberini kaybediyordu. Böylece çağrı sayfanın tek birincili (amber) kalır; panel.js değişmez.
+   Önizlemenin üstünde görünür "Örnek önizleme" etiketi (aria-hidden: inert örnek zaten okunmaz; kart başlığı bölümü adlandırır).
    Bağlı site varken (plan düşmüş) örnek yok: kullanıcının kendi kartı altta; kart tek başına ve çağrı sayfanın tek birincili kalır */
 function kilitKutu(){
   var k=el('div','ck-kilit-kart ck-durum ck-durum--kilit cms-kilit-kart');
@@ -470,7 +480,8 @@ function kilitKutu(){
     el('p','ck-durum__metin',L('Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.','Connect your website and have blog posts written and sent on the days and times you pick. The Pro plan covers 1 site and up to 3 posts a week; need more sites? Contact us.')),
     ekle(el('div','ck-durum__eylem'),el('a','btn btn-ink',PRO_CAGRI,{href:PLANLAR+'#pl-pro','data-birincil-yedek':''})));
   var on=veri.sites.length?null:kilitOrnek();
-  return ekle(el('section',on?'ck-kilitli cms-kilit-alan':'cms-kilit-alan cms-kilit-alan--yalniz',null,{'aria-labelledby':'cms-kilit-b'}),on,k);
+  if(on)on=ekle(el('div','ck-kilitli cms-kilit-onizleme'),el('p','cms-kilit-etiket',L('Örnek önizleme','Sample preview'),{'aria-hidden':'true'}),on);
+  return ekle(el('section','cms-kilit-alan cms-kilit-alan--'+(on?'ornekli':'yalniz'),null,{'aria-labelledby':'cms-kilit-b'}),on,k);
 }
 /* örnek önizleme: ornekVeri'nin kopyası (site id 'ornek': sekme saklamasındaki elle yazı sayacı ve kart notları gerçek sitelere karışmaz)
    gerçek çizicilerle (siteKart, siraOge, siraSlot; obux6 satır ailesi) çizilir; çizim süresince veri örnektir, sonra geri gelir.
