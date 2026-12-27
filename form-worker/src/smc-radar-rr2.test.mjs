@@ -36,10 +36,10 @@ function ortam({ en = false, li = false } = {}) {
   vm.runInContext([
     'function L(tr,en){return EN?en:tr}', "function str(x){return x==null?'':String(x)}",
     "function sayi(x,y){return typeof x==='number'&&isFinite(x)?x:y}", 'function kes(s,n){s=str(s);return s.length>n?s.slice(0,n):s}',
-    "function saatYaz(ms){return ms>0?'T'+ms:''}", JS.match(/^var IG_KOK=[^;]*;/m)[0],
+    "function tarihYaz(ms){return ms>0?'T'+ms:''}", JS.match(/^var IG_KOK=[^;]*;/m)[0],
     kes(JS, 'function guvenli('), kes(JS, 'function igAdres('), kes(JS, 'function liAdres('), kes(JS, 'function sosyalKanallar('),
     kes(JS, 'function liEtkin('), kes(JS, 'function liOtoOk('), kes(JS, 'function elleKanallar('), kes(JS, 'function otoAl('),
-    satir('  var LI_NEDEN='), kes(JS, '  function sosyalSatirlar('),
+    satir('  var LI_NEDEN='), kes(JS, '  function liNeden('), kes(JS, '  function sosyalSatirlar('),
   ].join('\n'), c);
   return c;
 }
@@ -68,7 +68,8 @@ test('RR2 liEtkin / liOtoOk / elleKanallar: sitede bulunan adres sayılır; Inst
 
 test('RR2 sosyalSatirlar: kanal başına dürüst satır (okunuyor / okunamadı + neden / yalnız şirket sayfası / bayrak kapalı / Instagram)', () => {
   let c = ortam({ li: true });
-  const s = (r) => [...c.sosyalSatirlar(r)];
+  /* rrux6: satır dize ya da parça dizisi ({z: tarih} → <time>); burada düz metne çevrilir (tarih "T<ms>") */
+  const s = (r, ilk) => [...c.sosyalSatirlar(r, ilk)].map((p) => (Array.isArray(p) ? p.map((x) => (x && typeof x === 'object' ? c.tarihYaz(x.z) : x)).join('') : p));
   assert.deepEqual(s(R({ li: LIC, ig: '@a', durum: { li_oto: true, li_son: 42 } })),
     ['LinkedIn: son tarama T42.', 'Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.']);
   assert.deepEqual(s(R({ web: 'https://a.example', durum: { li_oto: true, li_son: 42, li_bul: LIC } })), ['LinkedIn: son tarama T42 (sayfa rakibin sitesinden bulundu).']);
@@ -81,7 +82,9 @@ test('RR2 sosyalSatirlar: kanal başına dürüst satır (okunuyor / okunamadı 
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'bos' } })), ['LinkedIn gönderileri otomatik okunamadı (sayfada herkese açık gönderi yok) — gördüğün gönderiyi elle ekle.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'yonlendirme' } })), ['LinkedIn gönderileri otomatik okunamadı (LinkedIn sayfayı başka bir adrese yönlendirdi) — gördüğün gönderiyi elle ekle.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'istek' } })), ['LinkedIn gönderileri otomatik okunamadı (tarama sınırı doldu, bir sonraki turda yeniden denenir) — gördüğün gönderiyi elle ekle.']);
-  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'http_500' } })), ['LinkedIn gönderileri otomatik okunamadı — gördüğün gönderiyi elle ekle.'], 'bilinmeyen kod metne sızmaz');
+  // rrux6 (B17): http_NNN ve url de neden yazar; tanınmayan kod metne sızmaz
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'http_500' } })), ['LinkedIn gönderileri otomatik okunamadı (LinkedIn 500 hatası döndü) — gördüğün gönderiyi elle ekle.']);
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'xyz' } })), ['LinkedIn gönderileri otomatik okunamadı — gördüğün gönderiyi elle ekle.'], 'bilinmeyen kod metne sızmaz');
   assert.deepEqual(s(R({ li: 'https://www.linkedin.com/in/ayse/' })), ['LinkedIn: yalnız şirket sayfaları (linkedin.com/company/…) otomatik okunur — bu hesabın gönderilerini elle ekle.']);
   assert.deepEqual(s(R({ web: 'https://a.example' })), []);
   c = ortam({ li: false });

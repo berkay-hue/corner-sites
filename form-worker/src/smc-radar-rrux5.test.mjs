@@ -305,6 +305,20 @@ test('rrux5 kart içi sonuç: tarama başında iskelet (aria-busy, yer ayrılır
   assert.equal(hepsi(x, 'button').length, 0, 'ikinci satır yalnız gerekirse');
 });
 
+test('rrux6 (inceleme 2): hiç taranmamış takipte tarama başlayınca ilk tarama notu kalkar, düğme ona bağlı kalmaz; bekleme kutusu yerine geçer', () => {
+  const c = ortam({ takipler: [TAK(1, [RAK(11, 1)]), TAK(2)] });
+  const t = c.durum.takipler[0], k = c.dugme('.rr-takip[data-takip="1"]');
+  const tb = c.el('button', null, 'Şimdi tara', { 'data-rr': 'tara', 'data-id': '1', 'aria-describedby': 'rr-t-1-tara' });
+  k.children[0].appendChild(tb);
+  const nt = c.el('p', 'ince rr-not', 'İlk tarama sırada. Beklemek istemezsen “Şimdi tara”.', { id: 'rr-t-1-tara' });
+  k.appendChild(nt);
+  c.sonucBekle(t);
+  assert.equal(nt.parentNode, null, 'not kalktı'); assert.equal(tb.getAttribute('aria-describedby'), null, 'meşgul düğme nota bağlı değil');
+  assert.equal(k.children.indexOf(hepsi(k, '.rr-sonuc')[0]), 1, 'bekleme kutusu eylem şeridinin hemen altında');
+  // notu olmayan kartta (ya da ikinci çağrıda) bir şey bozulmaz
+  c.sonucBekle(t); assert.equal(hepsi(k, '.rr-sonuc').length, 1);
+});
+
 test('rrux5 kart içi sonuç: kart yeniden çizilince korunur (aynı öğe), sonraki taramada iskelete döner, sonucSil ile kalkar', async () => {
   const c = ortam({ takipler: [TAK(1), TAK(2)] });
   const t = c.durum.takipler[0];
@@ -504,10 +518,10 @@ test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / sat
   assert.ok(!/data-rr-not|L\('Kapat','Dismiss'\)/.test(JS), 'eski #not düğmeleri (Kapat, Gönderi ekle) kalktı');
 });
 
-test('rrux5 ?v: rakip-radar.js f17 + rakip-radar.css f9 (TR + EN); eski f16 / f15 / f8 / f7 yok', () => {
+test('rrux5 ?v: rakip-radar.js f19 (rrux6) + rakip-radar.css f9 (TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f17" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f19" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f9">'), d);
-    assert.ok(!/rakip-radar\.js\?v=f1[56]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
+    assert.ok(!/rakip-radar\.js\?v=f1[5678]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
   }
 });
