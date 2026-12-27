@@ -117,12 +117,12 @@ test("a2) ?v: studyo-blog.js f23 + studyo-blog-yayin.js f12 (TR + EN), studyo-bl
   let sb = 0, bj = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-2])"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|2[0-2])"|\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[01])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f33"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f23"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f12"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-3])"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|2[0-3])"|\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[01])"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f34"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f24"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f12"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f23" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), p); }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f33">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f24" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), p); }
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f34">'), p);
 });
 
 test("a3) CSS: kurallar .bl-sayfa altında (.bo-* yok); ölçer tek sütun; meta alanı 2 satırdan 6 satıra (field-sizing); ad etiketi label; --accent yok", () => {

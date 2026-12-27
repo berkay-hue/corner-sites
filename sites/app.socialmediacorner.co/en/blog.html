@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-blog.css?v=f33">
+<link rel="stylesheet" href="/assets/studyo-blog.css?v=f34">
 </head>
 <body>
 <script src="/assets/panel.js?v=f20" async></script>
@@ -168,16 +168,14 @@
                 <div class="st-arac" role="group" aria-label="Post tools">
                   <button type="button" class="btn btn-ana" id="bl-kopya-md"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy Markdown</span></button>
                   <button type="button" class="btn btn-cizgi" id="bl-kopya-html"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy HTML</span></button>
-                  <button type="button" class="btn btn-hafif" id="bl-indir"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Download .md</span></button>
-                  <span class="bosluk"></span>
-                  <button type="button" class="btn btn-cizgi" id="bl-video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Convert to MP4</span></button>
+                  <div class="ck-acilir bl-diger"><button type="button" class="btn btn-cizgi bl-diger-ac" id="bl-diger-ac" data-ck-acilir data-ck-acilir-liste aria-controls="bl-diger-panel" aria-expanded="false"><span>More</span><svg class="ikon bl-diger-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><div class="ck-acilir__panel" id="bl-diger-panel" hidden><ul class="ck-acilir__liste"><li><button type="button" class="ck-acilir__oge" id="bl-indir"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Download .md</span></button></li><li><button type="button" class="ck-acilir__oge" id="bl-indir-html"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Download .html</span></button></li><li><button type="button" class="ck-acilir__oge" id="bl-kopya-meta"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy meta description</span></button></li></ul><hr class="ck-acilir__ayrac"><ul class="ck-acilir__liste"><li><button type="button" class="ck-acilir__oge" id="bl-video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Convert to video (MP4)</span></button></li></ul></div></div>
                 </div>
                 <p class="not not-ok" id="kayit-not" role="status" hidden></p>
               </div>
             </div>
-            <aside class="bl-yan" aria-label="Search preview">
+            <aside class="bl-yan" aria-label="SEO check">
                 <section class="bl-snip" aria-labelledby="bl-snip-ad">
-                  <div class="bl-snip-ad"><b id="bl-snip-ad">Google preview</b><small>Approximate; Google may shorten the text.</small></div>
+                  <div class="bl-snip-ad"><b id="bl-snip-ad">SEO check</b><small>Google preview: approximate; Google may shorten the text.</small></div>
                   <div class="bl-snip-url"><i id="bl-snip-harf" aria-hidden="true"></i><span id="bl-snip-url"></span></div>
                   <p class="bl-snip-baslik" id="bl-snip-baslik"></p>
                   <p class="bl-snip-meta" id="bl-snip-meta"></p>
@@ -185,6 +183,7 @@
                     <div class="bl-olc" id="bl-olc-baslik"><div class="bl-olc-ust"><label for="bl-baslik-girdi">Title</label><span class="bl-olc-sayi" id="bl-baslik-sayi"></span></div><textarea class="st-girdi bl-alan bl-alan-tek" id="bl-baslik-girdi" rows="1" maxlength="90" autocomplete="off" placeholder="The post’s title" aria-describedby="bl-baslik-sayi bl-baslik-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-baslik-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-baslik-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Back to the suggested title</span></button></div>
                     <div class="bl-olc" id="bl-olc-meta"><div class="bl-olc-ust"><label for="bl-meta-girdi">Meta description</label><span class="bl-olc-sayi" id="bl-meta-sayi"></span></div><textarea class="st-girdi bl-alan" id="bl-meta-girdi" rows="2" maxlength="160" placeholder="1–2 sentences shown under the title in search results" aria-describedby="bl-meta-sayi bl-meta-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-meta-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-meta-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Back to the suggested description</span></button></div>
                   </div>
+                  <div class="bl-kontrol" id="bl-kontrol" role="group" aria-labelledby="bl-kontrol-ozet"><p class="bl-kontrol-ozet" id="bl-kontrol-ozet"></p><ul class="bl-kontrol-liste" id="bl-kontrol-liste"></ul></div>
                 </section>
             </aside>
           </div>
@@ -403,7 +402,7 @@
 <script src="/assets/studyo-kabuk.js?v=f57" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-motor.js?v=f8" defer></script>
-<script src="/assets/studyo-blog.js?v=f23" defer></script>
+<script src="/assets/studyo-blog.js?v=f24" defer></script>
 <script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>
