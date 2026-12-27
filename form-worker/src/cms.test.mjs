@@ -1851,3 +1851,25 @@ test("obux2 E3.7: bekleyen kısım da LIST_POSTS ile sınırlı; en yakın gidi�
   const disarida = ileri.filter(x => !ids.has(x));
   assert.deepEqual(disarida, [ileri[0], ileri[1]]);
 });
+
+test("obux2 inceleme: bekleyen kısım pencereyle kesişmez (UNION ALL, tekrar yok); aynı saniyede kesim id ile; pencere dolmadıysa ek yok", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  // pencere dolmadı (29 yazı, 3'ü bekliyor): hepsi bir kez
+  const az = [];
+  for (let i = 0; i < 29; i++) az.push(yaziEkle(db, s.id, { slot: "a" + i, title: "A" + i, md: "# g", state: i % 10 ? "gonderildi" : "hazir", next: "2099-01-01 07:00:00", yas: `-${50 - i} hours` }));
+  let ids = (await call("GET", "/app/cms")).body.posts.map(p => p.id);
+  assert.deepEqual([...ids].sort((a, b) => a - b), az);
+  // hepsi aynı saniyede: pencere en büyük 30 id, ek yalnız ondan küçük id'li bekleyenler; pencere içindeki bekleyen tekrar gelmez
+  db.prepare("UPDATE cms_posts SET created_at = '2026-12-01 10:00:00'").run();
+  const ust = [];
+  for (let i = 0; i < 6; i++) ust.push(yaziEkle(db, s.id, { slot: "b" + i, title: "B" + i, md: "# g", state: i === 2 ? "hazir" : "gonderildi", next: "2099-01-02 07:00:00" }));
+  db.prepare("UPDATE cms_posts SET created_at = '2026-12-01 10:00:00'").run();
+  const tum = [...az, ...ust], pencere = tum.slice(-30), disari = tum.slice(0, -30);
+  const bekleyenDisari = disari.filter(x => db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(x).state === "hazir");
+  assert.ok(bekleyenDisari.length > 0 && pencere.some(x => db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(x).state === "hazir"));
+  ids = (await call("GET", "/app/cms")).body.posts.map(p => p.id);
+  assert.equal(new Set(ids).size, ids.length, "tekrar yok");
+  assert.deepEqual(ids, [...pencere].reverse().concat([...bekleyenDisari].reverse()), "created_at DESC, id DESC");
+});

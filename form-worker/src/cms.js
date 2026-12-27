@@ -345,16 +345,19 @@ async function kullaniciOku(db, id) {
   catch (e) { if (!NO_TABLE.test(String(e?.message || ""))) throw e; return db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first(); }
 }
 // obux2 E3.7: son LIST_POSTS yazı + o pencerenin dışında kalan bekleyen yazılar (hazir/uretiliyor; ör. ileri tarihe kurulmuş eski "Blog'a
-// gönder" yazısı) TEK ifadede (UNION, salt okuma; GET'in D1 ifade sayısı artmaz). Bekleyen kısım da LIST_POSTS ile sınırlı, en yakın gidiş
-// önce (elle tetik ve zamansız olan en başta: istemcinin "Sıradaki yazılar" sırası). Çıktı eskisi gibi created_at DESC, id DESC.
+// gönder" yazısı) TEK ifadede (UNION ALL, salt okuma; GET'in D1 ifade sayısı artmaz). Bekleyen kısım pencerenin son satırından (LIST_POSTS.
+// yazı, created_at+id) kesin eski yazılarla sınırlı: tekrar olamaz (satır karşılaştırması yok), pencere içini ikinci kez okumaz; pencere
+// dolmadıysa kesim NULL, kısım boş. Bekleyen kısım da LIST_POSTS ile sınırlı, en yakın gidiş önce (elle tetik ve zamansız olan en başta:
+// istemcinin "Sıradaki yazılar" sırası). Çıktı eskisi gibi created_at DESC, id DESC.
+const USER_POSTS = "FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ?";
 const userPosts = c => c.env.DB.prepare(
-  `SELECT * FROM (SELECT p.* FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ?
-     ORDER BY p.created_at DESC, p.id DESC LIMIT ?)
-   UNION
-   SELECT * FROM (SELECT p.* FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ? AND p.state IN ('hazir', 'uretiliyor')
+  `SELECT * FROM (SELECT p.* ${USER_POSTS} ORDER BY p.created_at DESC, p.id DESC LIMIT ?)
+   UNION ALL
+   SELECT * FROM (SELECT p.* ${USER_POSTS} AND p.state IN ('hazir', 'uretiliyor')
+     AND (p.created_at, p.id) < (SELECT p.created_at, p.id ${USER_POSTS} ORDER BY p.created_at DESC, p.id DESC LIMIT 1 OFFSET ?)
      ORDER BY COALESCE(CASE WHEN p.state = 'hazir' THEN p.next_try_at WHEN p.slot NOT LIKE 'manual:%' THEN p.slot END, '') ASC, p.id ASC LIMIT ?)
    ORDER BY created_at DESC, id DESC`,
-).bind(c.user.id, c.site, LIST_POSTS, c.user.id, c.site, LIST_POSTS).all();
+).bind(c.user.id, c.site, LIST_POSTS, c.user.id, c.site, c.user.id, c.site, LIST_POSTS - 1, LIST_POSTS).all();
 
 // ---- uçlar ----
 async function list(c) {
