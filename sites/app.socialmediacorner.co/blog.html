@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-blog.css?v=f29">
+<link rel="stylesheet" href="/assets/studyo-blog.css?v=f30">
 </head>
 <body>
 <script src="/assets/panel.js?v=f20" async></script>
@@ -142,8 +142,8 @@
       <div class="st-onizle" aria-label="Önizleme">
         <div class="st-yuzey st-durum-k bl-bos" id="d-bos">
           <div class="bl-bos-kagit">
-            <div class="bl-bos-ust"><span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="bl-bos-yazi"><h2>Blog taslağın burada görünecek</h2><p>Soldan konunu yaz; yazı bu kâğıtta okuma görünümünde açılır.</p></div></div>
-            <ul class="bl-bos-ne" aria-label="Taslakla birlikte gelenler"><li><b>Başlık ve meta açıklama</b><span>uzunluk ölçeriyle</span></li><li><b>Google önizlemesi</b><span>yaklaşık görünüm</span></li><li><b>Markdown ve HTML</b><span>kopyala ya da .md indir</span></li></ul>
+            <div class="bl-bos-ust"><span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="bl-bos-yazi"><h2>Blog taslağın burada görünecek</h2><p class="bl-bos-alt">Konunu yaz; yazı bu kâğıtta okuma görünümünde açılır.</p><p class="bl-bos-kota" hidden>Plan bilgisi gelince yazabilirsin.</p></div></div>
+            <ul class="bl-bos-ne" aria-label="Taslakla birlikte gelenler"><li><b>Başlık ve meta açıklama</b><span>uzunluk ölçeriyle</span></li><li><b>Google önizlemesi</b><span>yaklaşık görünüm</span></li><li><b>Sitene gönder</b><span>bağlı siteye taslak ya da yayın; Markdown ve HTML de hazır</span></li></ul>
             <div class="st-ornekler">
               <p class="st-ornekler-ad">Bir örnekle dene</p>
               <button type="button" class="st-ornek" data-konu="Kafe sahipleri için sadakat programı kurma rehberi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Kafe sahipleri için sadakat programı kurma rehberi</span></button>
@@ -151,13 +151,13 @@
               <button type="button" class="st-ornek" data-konu="Emlak danışmanları için Instagram’da ilan fotoğrafı ipuçları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Emlak danışmanları için Instagram’da ilan fotoğrafı ipuçları</span></button>
             </div>
           </div>
+          <p class="bl-bos-oto">Her hafta kendiliğinden yazılsın mı? <a href="/blog-otomatik">Otomatik blog</a></p>
         </div>
         <div class="st-yuzey st-yuk" id="d-yuk" hidden>
-          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Konunu okuyoruz…</p></div>
+          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Konunu okuyoruz…</p><button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">Vazgeç</button></div>
           <div class="st-ilerleme" aria-hidden="true"><span></span></div>
           <p class="st-yuk-sure" id="yuk-sure"></p>
           <div class="bl-isk isk-kart" aria-hidden="true"><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat o"></span><span class="isk isk-sat k"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div></div>
-          <button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Vazgeç</button>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
           <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Blog taslağın</h2><p class="bl-bilgi" id="bl-bilgi"></p><button type="button" class="btn btn-cizgi btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni taslak</span></button></div>
@@ -403,7 +403,7 @@
 <script src="/assets/studyo-kabuk.js?v=f57" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-motor.js?v=f8" defer></script>
-<script src="/assets/studyo-blog.js?v=f19" defer></script>
+<script src="/assets/studyo-blog.js?v=f20" defer></script>
 <script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
