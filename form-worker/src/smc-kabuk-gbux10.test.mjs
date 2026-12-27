@@ -210,11 +210,11 @@ test("hak-cip.js değişmedi: yer bilgisi yok, metin kalıpları aynı, ?v f29",
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v: panel.js f22 (gbux11), theme.js f22 (gbux11), studyo.css f40 tüm sayfalarda; theme.js yedeği panel.js?v=f22; eski sürüm yok; hak-cip.js f29", () => {
+test("?v: panel.js f22 (gbux11), theme.js f22 (gbux11), studyo.css f41 (gbux12) tüm sayfalarda; theme.js yedeği panel.js?v=f22; eski sürüm yok; hak-cip.js f29", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.js": "f22", "theme.js": "f22", "studyo.css": "f40", "hak-cip.js": "f29" };
+  const V = { "panel.js": "f22", "theme.js": "f22", "studyo.css": "f41", "hak-cip.js": "f29" };
   const say = {};
   for (const p of html) {
     const h = oku(p);

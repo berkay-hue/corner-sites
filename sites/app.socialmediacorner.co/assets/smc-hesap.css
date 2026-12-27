@@ -84,6 +84,11 @@ html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(m
    Deneme bittiyse (data-gb-olustur="0") ızgara ilk boyamada gizli. */
 body[data-sayfa="genel"] .gb-olustur{display:grid;gap:var(--s3)}
 html[data-gb-olustur="0"] body[data-sayfa="genel"] .gb-olustur{display:none}
+/* gbux12 (HZ-4.1): başlığın sağında "Tüm araçlar <kbd>/</kbd>" — komut paletini açar (ust-hesap.js [data-palet=""]); btn-metin, metni ızgaranın
+   sağ kenarıyla hizalı. kbd yalnız fiziksel klavyede (>560, ince işaretçi). */
+body[data-sayfa="genel"] .gb-olustur-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-width:0}
+body[data-sayfa="genel"] .gb-tum{flex:none;margin-inline-end:calc(0px - var(--s2) - 1px)}
+@media (max-width:560px),(pointer:coarse){body[data-sayfa="genel"] .gb-tum>.ck-kbd{display:none}}
 body[data-sayfa="genel"] .gb-araclar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:0;padding:0;list-style:none}
 body[data-sayfa="genel"] .gb-araclar>li{display:flex;min-width:0}
 body[data-sayfa="genel"] .gb-araclar>li[data-gb-bek]{visibility:hidden}

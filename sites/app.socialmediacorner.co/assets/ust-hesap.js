@@ -545,6 +545,19 @@ d.addEventListener('keydown',function(e){
   var o=d.activeElement;paletAc(o&&o!==d.body?o:null);
 });
 if(window.requestIdleCallback)window.requestIdleCallback(paletOnceAl,{timeout:1500});else setTimeout(paletOnceAl,300);
+/* gbux12 (HZ-4.1): paleti açan düğmeler belge düzeyinde dinlenir — değeri boş [data-palet] (üst çubuk "Ara" .st-ara, Genel bakış ızgarası
+   "Tüm araçlar", hesap menüsündeki "Komut paleti" satırı). AI Video renk paleti çipleri data-palet="<anahtar>" taşır, eşleşmez.
+   Menü satırı kapanan menünün düğmesini (hesap düğmesi), ötekiler kendini açan öğe yapar: Esc/Kapat odağı oraya döndürür.
+   Kütüphanede (#981) ve İçerik geçmişinde (igux8) "/" sayfa aramasıdır: oradaki Ara düğmesi (data-kisayol="k") Ctrl/⌘K'yi gösterir ve bildirir. */
+d.addEventListener('click',function(e){
+  var t=e.target,b=t&&t.nodeType===1&&t.closest?t.closest('[data-palet=""]'):null;
+  if(!b||e.defaultPrevented||b.disabled)return;
+  e.preventDefault();
+  paletAc(b.closest('#hesap-menu')?$('#hesap-dugme'):b);
+});
+$$('.st-ara[data-kisayol="k"]').forEach(function(b){
+  var k=$('.ck-kbd',b);b.setAttribute('aria-keyshortcuts',MAC?'Meta+K':'Control+K');if(k)k.textContent=MAC?'⌘K':'Ctrl K';
+});
 
 /* Faz 11: genel ipucu kenarda taşmasın — öğe görünümün sol/sağ kenarına 120 px'ten yakınsa data-ipucu-yon=bas/son
    (panel.css ipucunu ortalamaz, kenara hizalar); değilse öznitelik kalkar. Ray ipuçları (.st-link, .ck-yan__oge) ve geniş/yazı ipuçları hariç. */
@@ -568,7 +581,6 @@ d.addEventListener('pointerover',ipucuYon,{capture:true,passive:true});
     pb.type='button';pb.className='st-menu-palet';pb.setAttribute('data-palet','');pb.setAttribute('aria-keyshortcuts',MAC?'Meta+K':'Control+K');
     sp.textContent=T('Komut paleti','Command palette');kb.className='ck-kbd';kb.setAttribute('aria-hidden','true');kb.textContent=MAC?'⌘K':'Ctrl K';
     pb.appendChild(sp);pb.appendChild(kb);
-    pb.addEventListener('click',function(){paletAc($('#hesap-dugme'))});
     m.insertBefore(pb,son||null);
   }
   var Y=window.ckYogunluk;
