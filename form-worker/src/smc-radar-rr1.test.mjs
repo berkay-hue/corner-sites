@@ -145,7 +145,9 @@ test('rakip-radar.css: .rr-sosyal yalnız belirteç, zorunlu renk kipinde kenarl
   const kurallar = CSS.split('\n').filter((s) => s.includes('.rr-sosyal'));
   assert.ok(kurallar.length >= 3);
   for (const k of kurallar) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|style=/i.test(k), k);
-  assert.match(CSS, /\.rr-sosyal\{[^}]*background:var\(--yuzey-2\)/);
+  /* rrux11 (UX-3): zeminsiz not, solda 2 px --line çizgi (önce --yuzey-2 zemin) */
+  assert.match(CSS, /\.rr-sosyal\{[^}]*border-inline-start:2px solid var\(--line\)/);
+  assert.doesNotMatch(CSS, /\.rr-sosyal\{[^}]*background/);
   assert.match(CSS, /\.rr-sosyal__metin\{[^}]*color:var\(--ink2\)/);
-  assert.match(CSS, /@media \(forced-colors:active\)\{[\s\S]*\.rr-sosyal\{border:1px solid CanvasText\}/);
+  assert.match(CSS, /@media \(forced-colors:active\)\{[\s\S]*\.rr-sosyal\{border-inline-start:2px solid CanvasText\}/);
 });
