@@ -412,16 +412,16 @@ test("5 yayın anı olaylardan (to_state yayinlandi, updated_at değil); user_do
 });
 
 /* ---------- 6 · yükleme hatası ---------- */
-test("6 ayrıntı yüklenemezse 'Gönderi yüklenemedi' + Tekrar dene (birincil) + Kuyruğa dön; liste hatası eski başlıkla (TR + EN)", async () => {
+test("6 ayrıntı yüklenemezse 'Gönderi yüklenemedi' + Tekrar dene + Kuyruğa dön (ykux10: ikisi ikincil); liste hatası eski başlıkla (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ hash: "#is=30", en, hataGet: true }); await k.bekle();
     assert.equal(k.kok.querySelector("h2").textContent, en ? "The post could not be loaded" : "Gönderi yüklenemedi");
     assert.deepEqual(dugmeler(k.kok), en ? ["Try again", "Back to the queue"] : ["Tekrar dene", "Kuyruğa dön"]);
-    assert.ok(bul(k.kok, en ? "Try again" : "Tekrar dene").classList.contains("btn-ana"));
+    assert.ok(bul(k.kok, en ? "Try again" : "Tekrar dene").classList.contains("btn-cizgi"), "ykux10: Tekrar dene ikincil");
     const geri = bul(k.kok, en ? "Back to the queue" : "Kuyruğa dön");
     assert.ok(geri.classList.contains("btn-cizgi"));
     assert.match(geri.getAttribute("href"), /#liste$/);
-    assert.equal(k.kok.querySelectorAll(".btn-ana").length, 1, "tek birincil");
+    assert.equal(k.kok.querySelectorAll(".btn-ana").length, 0, "ykux10: hata ekranında dolgulu düğme yok");
   }
   assert.equal((K.match(/sayfaHata\(res, my, null, \{ gonderi: true \}\)/g) || []).length, 1, "yalnız ayrıntı yüklemesi");
   assert.match(kes(K, "function sayfaHata("), /gonderi \? L\('Gönderi yüklenemedi', 'The post could not be loaded'\) : L\('Kuyruk yüklenemedi', 'The queue could not be loaded'\)/);
@@ -442,7 +442,7 @@ test("7 saati geçmiş planlı iş (ykux8 inceleme 6): başlık 'Sıradaki adım
 
 /* ---------- 8 · kaynak ---------- */
 test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutucu, rozet, durum başlığı, teknik), satır içi stil / HTML dizesi yok, ?v", () => {
-  const i = KC.indexOf("/* ---------- 21 · ykux9"), j = KC.indexOf("/* ---------- E5 ·");
+  const i = KC.indexOf("/* ---------- 21 · ykux9"), j = KC.indexOf("/* ---------- 22 · ykux10");
   assert.ok(i > 0 && j > i);
   const blok = KC.slice(i, j);
   assert.doesNotMatch(blok, /#[0-9a-f]{3,8}\b|!important|z-index|--accent|(^|[;{\s])order\s*:/i);
@@ -460,7 +460,7 @@ test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutu
   }
   assert.doesNotMatch(kes(K, "function ayrintiGoster("), /innerHTML|insertAdjacentHTML|\.style\.|'style'|style:/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f38"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f35"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f39"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f36"').length - 1, 1, d);
   }
 });

@@ -55,7 +55,8 @@
     if (tag === 'button' && (el.getAttribute('type') === 'submit' || /(^| )(btn-ana|btn-tehlike|kq-tehlike-cizgi)( |$)/.test(el.className))) el.setAttribute('data-ck-perf-disla', '');
     return add(el, kids);
   }
-  function bosalt(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  // ykux10: kuyruk kökü yeni görünümle boşalınca bekleyen (300 ms) iskelet çizimi iptal edilir (zamanlayıcı + sıra no); çizilmiş görünümü silmez
+  function bosalt(el) { if (el === kok) { clearTimeout(yukZ); yukNo++; } while (el.firstChild) el.removeChild(el.firstChild); }
   var canli = $('#kq-canli'), duyurZ = 0;
   // Faz 12: ortak window.ckDuyur (yalnız son metin okunur); yoksa yerel #kq-canli, önceki zamanlayıcı iptal edilir
   function duyur(m) {
@@ -172,9 +173,12 @@
   var DURUM_IKON = {
     taslak: ['M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16z'], saat: ['o', 'M12 7.5V12l3 2'], yayinlaniyor: ['M12 19V6', 'M6.5 11.5 12 6l5.5 5.5'],
     yayinlandi: ['o', 'm8.5 12.5 2.5 2.5 4.5-5'], kontrol: ['M10.3 4.2 2.7 18a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z', 'M12 10v4', 'M12 17.5h.01'],
-    basarisiz: ['o', 'm9 9 6 6', 'm15 9-6 6'], iptal: ['o', 'M5.7 5.7l12.6 12.6']
+    basarisiz: ['o', 'm9 9 6 6', 'm15 9-6 6'], iptal: ['o', 'M5.7 5.7l12.6 12.6'],
+    // ykux10: boş kuyruk = raydaki Yayın kuyruğu ikonu (takvim); sayfa hatası = uyarı üçgeni (kontrol ile aynı çizim)
+    takvim: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4']
   };
-  function durumIkon(kod) {
+  // sinif: kabın sınıfı (varsayılan kq-durum-ikon; ykux10 durum ekranlarında kit ck-durum__ikon)
+  function durumIkon(kod, sinif) {
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     [['class', 'ck-ikon'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
     // onay bekliyor, planlandı, Sırada, Yeniden denenecek: saat
@@ -184,7 +188,7 @@
       else { e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); }
       svg.appendChild(e);
     });
-    return h('span', { class: 'kq-durum-ikon', 'aria-hidden': 'true' }, svg);
+    return h('span', { class: sinif || 'kq-durum-ikon', 'aria-hidden': 'true' }, svg);
   }
   function durumBasi(gd, cumle, sessiz) {
     // ykux9 inceleme 6: geniş ekranda başlık rozeti gizli; Sırada / Yayınlanıyor canlılık noktası durum adının yanında
@@ -830,23 +834,61 @@
     if (hedef && !hedef.hidden) { hedef.focus(); return true; }
     return false;
   }
-  // Faz 9 C-2: HTML'deki boot iletisi ([data-boot], liste kabında) ilk çizimde bir kez kaldırılır
+  // Faz 9 C-2: HTML'deki statik iskelet ([data-boot] öğeleri, liste kabında; ykux10 G-5.1) ilk çizimde bir kez kaldırılır
   var bootVar = true;
   function bootKaldir() {
     if (!bootVar) return;
     bootVar = false;
-    var bt = document.querySelector('#kq-kok [data-boot], #kq-acik [data-boot]');
-    if (bt) bt.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('#kq-kok [data-boot], #kq-acik [data-boot]'), function (bt) { bt.remove(); });
   }
-  function yukleniyor() {
-    bootKaldir();
-    odakYakala();
-    var odakKokte = kok.contains(document.activeElement) && document.activeElement !== kok;
-    bosalt(kok);
+  /* ---- ykux10 (§2-O6, G-5.1): yükleniyor — araç çubuğu önde, altında kit ck-iskelet (nihai boyutta, görünür metin yok) ----
+     tur: 'liste' (1 grup başlığı + 4 satır) | 'takvim' (7 gün; dar ekranda ilk 3 gün, CSS) | 'sayfa' (ayrıntı, form, seçim: geri satırı,
+     başlık, kart). Kök hemen aria-busy olur. İlk açılışta HTML'deki statik iskelet (liste biçimi) hemen bu iskelete çevrilir; sayfa
+     içi geçişte iskelet 300 ms sonra çizilir, yanıt daha önce gelirse hiç çizilmez (eski görünüm bekler; bosalt zamanlayıcıyı iptal
+     eder). Çizilince #kq-canli'ye tek duyuru ("Yükleniyor…"); odak kökteyse iskelet kabına (odak body'ye düşmez). */
+  var YUK_MS = 300, yukZ = 0, yukNo = 0;
+  function isk(ek) { return h('span', { class: 'ck-iskelet' + (ek ? ' ' + ek : '') }); }
+  function iskSatirlar(n) {
+    var liste = h('div', { class: 'kq-liste rows' });
+    for (var i = 0; i < n; i++) liste.appendChild(h('div', { class: 'kq-isk-satir' }, [isk('ck-iskelet--metin kq-isk-saat'), isk('ck-iskelet--metin kq-isk-kanal'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin kq-isk-rozet')]));
+    return liste;
+  }
+  function iskelet(tur) {
+    var ic;
+    if (tur === 'liste') {
+      ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-tablo' }, [h('div', { class: 'kq-gun-baslik' }, isk('ck-iskelet--metin kq-isk-gun')), iskSatirlar(4)])];
+    } else if (tur === 'takvim') {
+      var hafta = h('div', { class: 'kq-hafta kq-isk-hafta' });
+      for (var i = 0; i < 7; i++) hafta.appendChild(h('div', { class: 'kq-gun' }, [h('div', { class: 'kq-gun-ad' }, isk('ck-iskelet--metin kq-isk-gun')), isk('ck-iskelet--satir kq-isk-cip')]));
+      ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-hafta-bar' }, [isk('kq-isk-dugme'), isk('ck-iskelet--metin kq-isk-gun'), isk('kq-isk-dugme')]), hafta];
+    } else {
+      ic = [isk('ck-iskelet--metin kq-isk-geri'), isk('ck-iskelet--baslik ck-iskelet--w60'),
+        h('div', { class: 'sheet kq-isk-kart' }, [isk('ck-iskelet--metin ck-iskelet--w40'), isk('ck-iskelet--satir'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin ck-iskelet--w60')])];
+    }
+    return h('div', { class: 'kq-yuk', 'data-kq-yuk': tur, tabindex: '-1' }, h('div', { class: 'kq-yuk-ic', 'aria-hidden': 'true' }, ic));
+  }
+  function yukleniyor(tur) {
+    tur = tur === 'liste' || tur === 'takvim' ? tur : 'sayfa';
+    clearTimeout(yukZ);
     kok.setAttribute('aria-busy', 'true');
-    var yp = h('p', { class: 'bildirim', tabindex: '-1', text: L('Yükleniyor…', 'Loading…') });
-    kok.appendChild(yp);
-    if (odakKokte || (odakIz && !odakIz.nav && document.activeElement === document.body)) yp.focus();
+    odakYakala();
+    var var0 = kok.querySelector('.kq-yuk'), ilk = bootVar;
+    // aynı iskelet zaten çizili (art arda iki yükleme); HTML'deki statik iskelet her zaman bu iskeletle değişir (bootVar kapanır)
+    if (var0 && !ilk && var0.getAttribute('data-kq-yuk') === tur) return;
+    var no = ++yukNo;
+    function ciz() {
+      if (no !== yukNo) return; // bu arada görünüm çizildi ya da yeni yükleme başladı
+      var a = document.activeElement, odakKokte = kok.contains(a) && a !== kok;
+      var dus = odakKokte || (odakIz && !odakIz.nav && a === document.body);
+      bootKaldir();
+      bosalt(kok);
+      var yk = iskelet(tur);
+      if (tur !== 'sayfa') kok.appendChild(ustCubuk(tur, 'yuk'));
+      kok.appendChild(yk);
+      if (dus) yk.focus();
+      if (!ilk) duyur(L('Yükleniyor…', 'Loading…'));
+    }
+    if (ilk || var0) ciz(); else yukZ = setTimeout(ciz, YUK_MS);
   }
   function bitti(baslik) {
     kok.removeAttribute('aria-busy');
@@ -901,10 +943,15 @@
     ilkGorunum = false;
   }
   // o.gonderi (ykux9, Y-2): ayrıntı yüklenemedi — başlık gönderiyi söyler, "Tekrar dene"nin yanında "Kuyruğa dön"
+  /* ykux10 (§2-O5/O6, Ç9, G-6.1): kit ck-durum ck-durum--hata — ikon, başlık, metin, ikincil "Tekrar dene" (bulunamadıda yok: yeniden
+     sormak sonucu değiştirmez) ve ayrı satırda ck-durum__kod. Cümle düğme adıyla aynı ("tekrar dene"). role=alert yalnız Tekrar dene'ye
+     basıldıktan sonra gelen hata ekranında (tekrarTur); ilk açılışta sessiz. o.ust ('liste' | 'takvim'): araç çubuğu yerinde kalır
+     (sekmeler; yeni iş düğmesi yok, sayfada vurgulu düğme olmaz). */
+  var tekrarTur = 0;
   function sayfaHata(res, my, yeniden, o) {
     if (my !== tur) return;
     bekleyenNot = null; // ykux4: hata sayfasında okunmayan not sonraki görünümde başka bir işin üstüne düşmez
-    var kod = hataKodu(res), gonderi = !!(o && o.gonderi);
+    var kod = hataKodu(res), gonderi = !!(o && o.gonderi), ust = o && o.ust;
     if (kod === 'not_ready') {
       var tn = $('#kq-taslak-not'), tno = $('#kq-taslak-no');
       if (tn) tn.hidden = !aktifTaslak;
@@ -916,41 +963,43 @@
       if (PANEL.misafir) return panelBitti('misafir', '#kq-misafir-b');
       if (!ORNEK) { location.replace(YOL.giris + '?r=' + encodeURIComponent(location.pathname.replace(/\.html$/, ''))); return; }
     }
+    var uyar = tekrarTur === my; tekrarTur = 0;
     bosalt(kok);
-    var b, kutu;
-    if (kod === 'not_found') {
-      b = h('h2', { text: L('Gönderi bulunamadı', 'Post not found') });
-      kutu = h('section', { class: 'sheet kq-durum-kutu' }, [b, h('p', { text: hataMetni(kod) }),
-        h('div', { class: 'kq-dugmeler' }, h('a', { class: 'btn btn-cizgi', href: lnk('liste'), text: L('Kuyruğa dön', 'Back to the queue') }))
-      ]);
-    } else {
-      b = h('h2', { text: gonderi ? L('Gönderi yüklenemedi', 'The post could not be loaded') : L('Kuyruk yüklenemedi', 'The queue could not be loaded') });
-      kutu = h('section', { class: 'sheet kq-durum-kutu' }, [b,
-        h('p', { class: 'bildirim bildirim-hata', text: (kod === 'network' ? hataMetni('network') : res && res.status === 403 && kod === 'forbidden' ? formHataMetni(res, kod) : L('Sunucuda bir sorun oldu. Biraz sonra yeniden dene.', 'There was a problem on the server. Try again in a moment.')) + kodEk(kod) }),
-        h('div', { class: 'kq-dugmeler' }, [
-          h('button', { type: 'button', class: 'btn btn-ana', text: L('Tekrar dene', 'Try again'), 'data-odak-yenile': '', onclick: function () { (yeniden || rota)(true); } }),
-          gonderi ? h('a', { class: 'btn btn-cizgi', href: lnk('liste'), text: L('Kuyruğa dön', 'Back to the queue') }) : null
-        ])
-      ]);
-    }
-    b.setAttribute('tabindex', '-1');
+    var yok = kod === 'not_found';
+    var b = h('h2', { class: 'ck-durum__baslik', tabindex: '-1', text: yok ? L('Gönderi bulunamadı', 'Post not found')
+      : gonderi ? L('Gönderi yüklenemedi', 'The post could not be loaded') : L('Kuyruk yüklenemedi', 'The queue could not be loaded') });
+    var metin = yok ? hataMetni(kod) : kod === 'network' ? L('Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.', 'Could not connect. Check your connection and try again.')
+      : res && res.status === 403 && kod === 'forbidden' ? formHataMetni(res, kod) : L('Sunucuda bir sorun oldu. Biraz sonra tekrar dene.', 'There was a problem on the server. Try again in a moment.');
+    var kutu = h('section', { class: 'sheet kq-durum-kutu ck-durum ck-durum--hata', role: uyar ? 'alert' : null }, [durumIkon('kontrol', 'ck-durum__ikon'), b,
+      h('p', { class: 'ck-durum__metin', text: metin }),
+      h('div', { class: 'ck-durum__eylem kq-dugmeler' }, [
+        yok ? null : h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Tekrar dene', 'Try again'), 'data-odak-yenile': '', onclick: function () { tekrarTur = tur + 1; (yeniden || rota)(true); } }),
+        yok || gonderi ? h('a', { class: 'btn btn-cizgi', href: lnk('liste'), text: L('Kuyruğa dön', 'Back to the queue') }) : null
+      ]),
+      kodSatiri(kod)
+    ]);
+    if (ust === 'liste' || ust === 'takvim') kok.appendChild(ustCubuk(ust, 'hata'));
     kok.appendChild(kutu);
     bitti(b);
   }
 
   /* ---- Üst çubuk: görünüm sekmeleri ---- */
-  /* bos: kuyruk boşken "Geçmişten seç" yalnız boş durum kartında durur; tek birincil düğme kalır.
-     ykux2: plan kilitliyken "Gönderi ekle" ve "Geçmişten seç" çizilmez (yeni iş kapalı); sekmeler kalır */
-  function ustCubuk(aktif, bos) {
+  /* kip: yok = olağan (Geçmişten seç + tek birincil Gönderi ekle). 'bos' (ykux10 G-3.1): kuyruk boşken yeni iş yolları yalnız boş durum
+     kartında (tek ad, tek birincil); 'hata': sekmeler yerinde, düğme yok; 'yuk': sekmeler + düğme yerinde iskelet (sonuç bilinmeden düğme
+     çizilmez). ykux2: plan kilitliyken "Gönderi ekle" ve "Geçmişten seç" çizilmez (yeni iş kapalı); sekmeler kalır */
+  function ustCubuk(aktif, kip) {
     function sekme(ad, q, metin) {
       return h('a', { class: 'kq-sekme', href: lnk(q), 'aria-current': aktif === ad ? 'page' : null, 'data-ck-perf': ad === 'liste' ? 'sekme' : null, text: metin });
     }
+    var eylem = null;
+    if (kip === 'yuk') eylem = planKilitli() ? null : h('div', { class: 'kq-ust-eylem', 'aria-hidden': 'true' }, h('span', { class: 'ck-iskelet kq-isk-dugme kq-isk-ekle' }));
+    else if (!kip && !planKilitli()) eylem = h('div', { class: 'kq-ust-eylem' }, [
+      h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
+      h('a', { class: 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
+    ]);
     return h('div', { class: 'kq-ust' }, [
       h('nav', { class: 'kq-sekmeler', 'aria-label': L('Görünüm', 'View') }, [sekme('liste', 'liste', L('Liste', 'List')), sekme('takvim', 'takvim', L('Takvim', 'Calendar'))]),
-      planKilitli() ? null : h('div', { class: 'kq-ust-eylem' }, [
-        bos ? null : h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
-        h('a', { class: bos ? 'btn btn-cizgi' : 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
-      ])
+      eylem
     ]);
   }
 
@@ -989,13 +1038,13 @@
     // Faz 5 C-5: liste/takvim yeniden yüklenirken "Yükleniyor…" kabı çökertmesin; eski yükseklik --gm-min ile tutulur
     var tut = kok.querySelector('.kq-tablo, .kq-hafta') ? kok.offsetHeight : 0;
     if (tut) { kok.setAttribute('data-gm-list', ''); kok.style.setProperty('--gm-min', tut + 'px'); }
-    yukleniyor();
+    yukleniyor(takvim ? 'takvim' : 'liste');
     api('GET', '/publish/jobs').then(function (res) {
       // Faz 9 C-6: sekme/filtre sonrası yeniden çizim tıklamanın boyamasından sonraki kareye (rAF → görev); ilk görünüm hemen
       function ciz() {
         if (tut) requestAnimationFrame(function () { kok.style.removeProperty('--gm-min'); });
         if (my !== tur) return;
-        if (!res.data || !res.data.ok) return sayfaHata(res, my);
+        if (!res.data || !res.data.ok) return sayfaHata(res, my, null, { ust: takvim ? 'takvim' : 'liste' });
         var jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
         destekYaz(res.data);
         // ykux2: kilitli ve iş yoksa liste yerine kilit görünümü (soluk örnek liste + kilit kartı); işi olan kilitli hesap listesini görür
@@ -1028,14 +1077,16 @@
   }
   // bayrak kuyruk çizildikten sonra gelirse (ilk açılış, /gen/quota geç) açık boş kutu yerinde güncellenir
   document.addEventListener('smc:editor', function () { bosEditorYaz(kok && kok.querySelector('.kq-bos')); });
+  /* ykux10 (G-3.1/3.3, §2-O6): kit ck-durum — raydaki Yayın kuyruğu (takvim) ikonu, başlık, cümle, eylemler. Araç çubuğunda yeni iş düğmesi
+     yok (ustCubuk 'bos'): #yeni'ye giden tek ad "Gönderi yaz". ≤ 560 px'te düğmeler alt alta, 48 px (CSS) */
   function bosGoster(kap) {
-    var b = h('h2', { tabindex: '-1', text: L('Kuyruk boş', 'The queue is empty') });
+    var b = h('h2', { class: 'ck-durum__baslik', tabindex: '-1', text: L('Kuyruk boş', 'The queue is empty') });
     // tek birincil (Geçmişten seç; panel.js data-ck-birincil verir), öteki eylemler ikincil çizgi düğme
-    var sec = h('section', { class: 'sheet kq-bos' }, [b,
-      h('p', { text: L('Henüz planlanmış gönderi yok. Stüdyo\'da ürettiğin bir taslağı geçmişten seç ya da metni kendin yaz; gün ve saatini seç, onayla. Zamanı gelince yayınlanır.', 'No posts are scheduled yet. Pick a draft you made in Studio from history or write the text yourself; pick a day and time and approve it. It is published when the time comes.') }),
-      h('div', { class: 'kq-dugmeler' }, [
+    var sec = h('section', { class: 'sheet kq-bos ck-durum' }, [durumIkon('takvim', 'ck-durum__ikon'), b,
+      h('p', { class: 'ck-durum__metin', text: L('Henüz planlanmış gönderi yok. Stüdyo\'da ürettiğin bir taslağı geçmişten seç ya da metni kendin yaz; gün ve saatini seç, onayla. Zamanı gelince yayınlanır.', 'No posts are scheduled yet. Pick a draft you made in Studio from history or write the text yourself; pick a day and time and approve it. It is published when the time comes.') }),
+      h('div', { class: 'ck-durum__eylem kq-dugmeler' }, [
         h('a', { class: 'btn btn-ana', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
-        h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Kendim yazacağım', 'I will write it') }),
+        h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Gönderi yaz', 'Write a post') }),
         h('a', { class: 'btn btn-cizgi', href: YOL.masa, text: L('Stüdyo\'da taslak üret', 'Write a draft in Studio') })
       ])
     ]);
@@ -1116,7 +1167,7 @@
     kilitOrnekAl().then(function (ornek) {
       if (my !== tur) return;
       var fr = document.createDocumentFragment();
-      fr.appendChild(ust === 'liste' ? ustCubuk('liste', true)
+      fr.appendChild(ust === 'liste' ? ustCubuk('liste', 'bos')
         : h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), text: L('← Kuyruğa dön', '← Back to the queue') })));
       var b = kilitGoster(fr, ornek);
       bosalt(kok);
@@ -1144,7 +1195,7 @@
   function listeGoster(jobs, acikDurum) {
     var sessiz = !!acikDurum, an = simdi();
     var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
-    fr.appendChild(ustCubuk('liste', !jobs.length));
+    fr.appendChild(ustCubuk('liste', jobs.length ? null : 'bos'));
     var not = null;
     if (sessiz) not = kok.querySelector('.kq-liste-not');
     else { bittiAc = false; not = listeNotu(); }
@@ -3164,8 +3215,12 @@
       if (gKutu) hataGosterildi = true;
       if (gKutu && !/ck-uyari--/.test(gKutu.className)) { basCumle = gKutu.querySelector('.ck-uyari__metin').textContent; gKutu = null; }
       else if (olagan) basCumle = L('Saati gelince kendiliğinden yayınlanır.', 'It is published automatically at the scheduled time.'); // §2-O1: planlandi nötr
+      // ykux10 (ykux9 inceleme 5): kalıntı hata — olağan Planlandı'da last_error var ama yeniden deneme saati yok (ör. ig_quota, next_try_at
+      // boş): O2 "Bir deneme olmadı" cümlesi uyarı tonunda bir kez, kod ayrı satırda; Teknik ayrıntılar'da Son hata tekrar etmez
+      var kalinti = olagan && kodGecerli(j.last_error) ? uyariKutu('uyari', L('Bir deneme olmadı: ', 'One attempt did not go through: ') + kutuHata(j.last_error), { a: { class: 'kq-gecis', 'data-kq-kalinti': '' }, ek: [kodSatiri(j.last_error)] }) : null;
+      if (kalinti) hataGosterildi = true;
       add(eylem, [
-        gKutu,
+        gKutu, kalinti,
         tiktok && olagan ? h('p', { class: 'ipucu', text: L('TikTok videoyu yükledikten sonra işler; paylaşım birkaç dakika sürebilir.', 'TikTok processes the video after upload; posting can take a few minutes.') }) : null,
         youtube && olagan ? h('p', { class: 'ipucu', text: L('Video seçilen saatte YouTube kanalına Shorts olarak yüklenir; YouTube işlerken görünmesi birkaç dakika sürebilir.', 'The video is uploaded to the YouTube channel as a Short at the chosen time; it can take a few minutes to appear while YouTube processes it.') }) : null,
         h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), duzenleLink(), gecisteMi(j, simdi()) ? yenileDugmesi() : null]),
@@ -3695,8 +3750,6 @@
   }
 
   /* ---- Başlat ---- */
-  var yuk = $('#kq-yukleniyor');
-  if (yuk) yuk.textContent = L('Kuyruk yükleniyor…', 'Loading the queue…');
   window.addEventListener('hashchange', function () { rota(false); });
   // ykux1: görünürlük dönüşünde (sekme ya da geri/ileri önbelleği) ayrıntı okunur; gizlenince tazeleme uyur
   document.addEventListener('visibilitychange', function () { if (gorunurMu()) tazeleDonus(); else tazeleUyut(); });
