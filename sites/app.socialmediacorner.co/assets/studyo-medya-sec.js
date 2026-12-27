@@ -1,4 +1,4 @@
-/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m3).
+/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m4).
    window.Studyo.medyaSec = { ac(o), ekOku(id), hazirla(kayit, o), dosyaTur(mime) }
    Üç sekmeli kit modalı (ck-modal + ck-sekmeler); K6 (m2): o.kutuphane === true (çağıran kutDurum()===true ise verir) ve
    o.varlikListe + o.yayinVarlik varsa 4. sekme "Kütüphanem": varlık listesi varlik.js'ten (o.varlikListe → GET /app/varlik
@@ -14,6 +14,11 @@
    o.sec([{url, type:'image'|'video'|'pdf', ad, sayfa?}]). Kanal/biçime uymayan öğe o.izin({tur,mime,adet,kaynak}) → '' | gerekçe
    ile pasif olur ve gerekçe yanında yazılır. o.jpeg: Instagram için PNG/WebP görseller JPEG'e çevrilir (LinkedIn PNG alır).
    o.coklu: 2–10 (o.min/o.max) öğe seçilir; seçim sırası = gönderi sırası. İlerleme ve hata modal içindeki canlı bölgelerde.
+   m4 (ykux15, A-2.2): seçim yokken "Ekle" aria-disabled ve sayaç her kipte görünür ("0 seçili"; Ekle'nin aria-describedby'ı). Boş sekme
+     kit ck-durum (ikon dairesi, başlık, cümle) + tek ikincil eylem "Bilgisayarından yükle" (yükleme açıkken; sekmeyi değiştirir, odak dosya
+     alanına). Varsayılan açılışta (o.sekme yok ya da 'studyo') Stüdyo boşsa sırayla İçerik geçmişi, sonra Kütüphanem (kapı açıksa) yüklenir
+     ve ilk dolu sekme seçilir; kullanıcı bu arada sekme değiştirdiyse dokunulmaz. Seçim kit gibi: aria-selected + tabindex + hidden +
+     sekmeyi görünür alana kaydırma (390'da liste yatay kayar, taşan kenar kit data-tasma ile solar).
    Kurallar: metin yalnız textContent; satır içi stil yok; sunucu gövdesi ekrana yazılmaz (o.hataMetni(res) ile genel metin). */
 (function () {
   'use strict';
@@ -60,7 +65,8 @@
     video: [['rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' }], ['path', { d: 'm10 9 5 3-5 3z' }]],
     pdf: [['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z' }], ['path', { d: 'M14 3v5h5M9 13h6M9 17h6' }]],
     image: [['rect', { x: '3', y: '4', width: '18', height: '16', rx: '2' }], ['circle', { cx: '9', cy: '10', r: '2' }], ['path', { d: 'm21 16-5-5-9 9' }]],
-    karusel: [['rect', { x: '7', y: '3', width: '14', height: '14', rx: '2' }], ['path', { d: 'M3 8v11a2 2 0 0 0 2 2h11' }]]
+    karusel: [['rect', { x: '7', y: '3', width: '14', height: '14', rx: '2' }], ['path', { d: 'M3 8v11a2 2 0 0 0 2 2h11' }]],
+    gecmis: [['circle', { cx: '12', cy: '12', r: '9' }], ['path', { d: 'M12 7v5l3 2' }]]
   };
   function simge(ad) {
     var NS = 'http://www.w3.org/2000/svg', v = d.createElementNS(NS, 'svg');
@@ -248,11 +254,17 @@
     var uyari = h('p', { class: 'ms-uyari', role: 'alert', hidden: true });
     function durumYaz(m) { durum.textContent = m || ''; }
     function uyariYaz(m) { uyari.textContent = m || ''; uyari.hidden = !m; }
-    var sayacEl = h('p', { class: 'ms-sayac', 'aria-live': 'polite' });
+    // ykux15: sayaç tek seçimde de görünür ("0 seçili"); Ekle seçim yokken (ve yükleme sürerken) aria-disabled, nedeni sayaçta
+    var sayacEl = h('p', { class: 'ms-sayac', id: pre + '-say', 'aria-live': 'polite' }), ekle = null;
+    function seciliSay() { return secili.reduce(function (t, k) { return t + (adaylar[k].adet || 1); }, 0); }
+    function ekleDurum() {
+      if (!ekle) return;
+      if (mesgul || !seciliSay()) ekle.setAttribute('aria-disabled', 'true'); else ekle.removeAttribute('aria-disabled');
+    }
     function sayacYaz() {
-      if (!coklu) { sayacEl.hidden = true; return; }
-      var n = secili.reduce(function (t, k) { return t + (adaylar[k].adet || 1); }, 0);
-      sayacEl.textContent = L(n + ' seçili · ' + min + '–' + max + ' öğe', n + ' selected · ' + min + '–' + max + ' items');
+      var n = seciliSay();
+      sayacEl.textContent = coklu ? L(n + ' seçili · ' + min + '–' + max + ' öğe', n + ' selected · ' + min + '–' + max + ' items') : L(n + ' seçili', n + ' selected');
+      ekleDurum();
     }
 
     function ogeYap(a) {
@@ -320,17 +332,73 @@
     ];
     if (kut) SEKME.push(['kutuphane', L('Kütüphanem', 'My library')]);
     var ilk = o.sekme && SEKME.some(function (s) { return s[0] === o.sekme; }) ? o.sekme : 'studyo';
-    var panel = {}, liste = h('div', { class: 'ck-sekmeler__liste', role: 'tablist', 'aria-label': L('Medya kaynağı', 'Media source') });
+    var panel = {}, sekmeEl = {}, sekmeAd = {}, liste = h('div', { class: 'ck-sekmeler__liste', role: 'tablist', 'aria-label': L('Medya kaynağı', 'Media source') });
     SEKME.forEach(function (s) {
       var pid = pre + '-p-' + s[0];
-      liste.appendChild(h('button', { type: 'button', class: 'ck-sekme', role: 'tab', id: pre + '-t-' + s[0], 'aria-controls': pid,
+      sekmeAd[s[0]] = s[1];
+      liste.appendChild(sekmeEl[s[0]] = h('button', { type: 'button', class: 'ck-sekme', role: 'tab', id: pre + '-t-' + s[0], 'aria-controls': pid,
         'aria-selected': s[0] === ilk ? 'true' : 'false', tabindex: s[0] === ilk ? '0' : '-1', text: s[1] }));
       panel[s[0]] = h('div', { class: 'ck-sekme-panel ms-panel', role: 'tabpanel', id: pid, 'aria-labelledby': pre + '-t-' + s[0], tabindex: '0', hidden: s[0] !== ilk });
     });
+    // ykux15: varsayılan açılışta Stüdyo boşsa ilk dolu sekme seçilir; kullanıcı sekme değiştirdiyse (elle) kendiliğinden geçiş olmaz
+    var otoSec = ilk === 'studyo', elle = false, otoNot = false;
+    function seciliSekme() {
+      for (var i = 0; i < SEKME.length; i++) if (sekmeEl[SEKME[i][0]].getAttribute('aria-selected') === 'true') return SEKME[i][0];
+      return '';
+    }
+    // Kit ck-sekmeler etkin() ile aynı: aria-selected + roving tabindex + panel hidden + sekme görünür alana (390'da yatay kaydırma)
+    function sekmeGec(ad, odakla) {
+      var t = sekmeEl[ad];
+      if (!t) return;
+      SEKME.forEach(function (s) {
+        var bu = s[0] === ad;
+        sekmeEl[s[0]].setAttribute('aria-selected', bu ? 'true' : 'false');
+        sekmeEl[s[0]].tabIndex = bu ? 0 : -1;
+        panel[s[0]].hidden = !bu;
+      });
+      if (odakla) { try { t.focus(); } catch (x) { /* yok */ } }
+      if (t.scrollIntoView) { try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* eski tarayıcı */ } }
+      if (ad === 'gecmis') gecmisYukle();
+      if (ad === 'kutuphane') kutYukle();
+    }
+    function elleGecti() {
+      elle = true;
+      if (otoNot) { otoNot = false; durumYaz(''); }
+    }
+    // Boş sekmenin tek eylemi: Bilgisayarından yükle sekmesine geçer, odak dosya alanına (yoksa sekmeye)
+    function yukleyeGec() {
+      elleGecti();
+      sekmeGec('yukle', false);
+      var inp = panel.yukle.querySelector('.ms-dosya');
+      try { (inp || sekmeEl.yukle).focus(); } catch (x) { /* yok */ }
+    }
+    var BOS = {
+      studyo: { ikon: 'image', baslik: L('Bu tarayıcıda Stüdyo dosyası yok', 'No Studio files in this browser'),
+        metin: L('Kısa video, Görsel ve karusel ya da LinkedIn gönderisi sayfasında ürettiğin video, karusel ve PDF’ler burada görünür.', 'Videos, carousels and PDFs you make on the Short video, Images & carousels or LinkedIn post page show up here.') },
+      gecmis: { ikon: 'gecmis', baslik: L('İçerik geçmişinde medya yok', 'No media in your content history'),
+        metin: L('Görsel ya da video içeren taslakların burada listelenir.', 'Drafts with images or videos are listed here.') },
+      kutuphane: { ikon: 'karusel', baslik: L('Kütüphanende yayınlanabilir dosya yok', 'No publishable files in your library'),
+        metin: L('Kütüphane sayfasından görsel, logo ya da video yükleyince burada seçebilirsin.', 'Upload images, logos or videos on the Library page, then pick them here.') }
+    };
+    // Kit ck-durum (boş): ikon dairesi + başlık + cümle + tek ikincil eylem (dolgulu düğme yok); yükleme kapalıysa eylem yok
+    function bosDurum(ad) {
+      var b = BOS[ad], eylem = null;
+      if (yukleAcik) {
+        var btn = h('button', { type: 'button', class: 'ck-btn ck-btn--b ck-btn--ikincil ms-bos-eylem', text: sekmeAd.yukle });
+        btn.addEventListener('click', yukleyeGec);
+        eylem = h('div', { class: 'ck-durum__eylem' }, btn);
+      }
+      return h('div', { class: 'ck-durum ms-bos-durum' }, [
+        h('span', { class: 'ck-durum__ikon', 'aria-hidden': 'true' }, simge(b.ikon)),
+        h('h3', { class: 'ck-durum__baslik', text: b.baslik }),
+        h('p', { class: 'ck-durum__metin ms-bos', text: b.metin }),
+        eylem
+      ]);
+    }
 
     function listeKur(p, a, bos) {
       bosalt(p);
-      if (!a.length) { p.appendChild(h('p', { class: 'ms-bos', text: bos })); return; }
+      if (!a.length) { p.appendChild(bosDurum(bos)); return; }
       var ul = h('ul', { class: 'ms-liste', role: 'list' });
       a.forEach(function (x) { ul.appendChild(ogeYap(x)); });
       p.appendChild(ul);
@@ -339,15 +407,27 @@
     // Stüdyo
     panel.studyo.appendChild(h('p', { class: 'ms-bos', text: L('Yükleniyor…', 'Loading…') }));
     ekHepsi().then(function (a) {
-      listeKur(panel.studyo, a.map(kayitAday), L('Bu tarayıcıda Stüdyo’da üretilmiş video, karusel ya da PDF yok. Kısa video, Görsel ve karusel ya da LinkedIn gönderisi sayfasında üretip burada seçebilirsin.', 'There are no videos, carousels or PDFs made in Studio in this browser. Make one on the Short video, Images & carousels or LinkedIn post page, then pick it here.'));
+      var l = a.map(kayitAday);
+      // Stüdyo doluysa ya da açılış başka sekmeyle istendiyse olduğu gibi; boşsa sırayla geçmiş, sonra Kütüphanem (kapı açıksa) denenir
+      if (l.length || !otoSec) { listeKur(panel.studyo, l, 'studyo'); return; }
+      Promise.resolve().then(gecmisYukle).then(function (n) {
+        if (n || !kut) return n ? 'gecmis' : '';
+        return kutYukle().then(function (k) { return k ? 'kutuphane' : ''; });
+      }).then(null, function () { return ''; }).then(function (hedef) {
+        listeKur(panel.studyo, l, 'studyo');
+        if (!hedef || elle || seciliSekme() !== 'studyo') return;
+        var a2 = d.activeElement;
+        sekmeGec(hedef, a2 === sekmeEl.studyo);
+        otoNot = true;
+        durumYaz(L('Stüdyo’da dosya yok; ' + sekmeAd[hedef] + ' sekmesi açıldı.', 'Nothing in Studio yet; showing ' + sekmeAd[hedef] + '.'));
+      });
     });
-    // Geçmiş
-    var gecmisYuklendi = false;
+    // Geçmiş: söz listelenen öğe sayısıyla çözülür (hata → 0; sekme yeniden açılınca yeniden dener)
+    var gecmisP = null;
     function gecmisYukle() {
-      if (gecmisYuklendi) return;
-      gecmisYuklendi = true;
+      if (gecmisP) return gecmisP;
       panel.gecmis.appendChild(h('p', { class: 'ms-bos', text: L('Yükleniyor…', 'Loading…') }));
-      (o.gecmis ? o.gecmis() : Promise.resolve([])).then(function (a) {
+      gecmisP = (o.gecmis ? o.gecmis() : Promise.resolve([])).then(function (a) {
         var gor = {}, l = [];
         (a || []).forEach(function (x, i) {
           if (!x || typeof x.url !== 'string' || !/^https:\/\//.test(x.url) || gor[x.url]) return;
@@ -356,12 +436,15 @@
           l.push({ anahtar: 'url:' + i, kaynak: 'gecmis', tur: tur, adet: 1, url: x.url, ad: String(x.ad || urlAd(x.url)).slice(0, 120),
             mime: tur === 'pdf' ? 'application/pdf' : tur === 'video' ? (/\.webm$/i.test(urlAd(x.url)) ? 'video/webm' : 'video/mp4') : '' });
         });
-        listeKur(panel.gecmis, l, L('İçerik geçmişinde görsel ya da video bulunamadı.', 'No images or videos were found in your content history.'));
+        listeKur(panel.gecmis, l, 'gecmis');
+        return l.length;
       }, function () {
-        gecmisYuklendi = false;
+        gecmisP = null;
         bosalt(panel.gecmis);
         panel.gecmis.appendChild(h('p', { class: 'ms-bos', text: L('İçerik geçmişi yüklenemedi. Sekmeyi yeniden açıp dene.', 'Content history could not be loaded. Reopen the tab to try again.') }));
+        return 0;
       });
+      return gecmisP;
     }
     // Kütüphanem (K6, m3): yalnız kut; sayfalı (kutuphane-secici.js ile aynı: liste {once: sonraki}, "Daha fazla göster").
     // Sunucu sayfası PDF ve yarım yüklemeleri de sayar; uygun öğesi olmayan sayfada bir sonrakine kendiliğinden geçilir (en çok 5).
@@ -396,19 +479,21 @@
       else if (o.jpeg && mime === 'image/png') a.vkNeden = L('Instagram JPEG ister; kütüphanedeki PNG doğrudan gönderilemez. Bilgisayarından yükle sekmesinden ekle (JPEG’e çevrilir).', 'Instagram needs JPEG; a PNG from the library can’t be sent as is. Add it from Upload from device (it is converted to JPEG).');
       return a;
     }
+    // ykux15: söz listelenen öğe sayısıyla çözülür (ilk dolu sekme seçimi için); davranış m3 ile aynı
+    function kutSay() { return kutUl ? kutUl.children.length : 0; }
     function kutYukle(ek, atla) {
-      if (!kut || kutKapandi) return;
-      if (ek ? (kutMesgul || !kutSonraki) : (kutYuklendi && !atla)) return;
+      if (!kut || kutKapandi) return Promise.resolve(kutSay());
+      if (ek ? (kutMesgul || !kutSonraki) : (kutYuklendi && !atla)) return Promise.resolve(kutSay());
       kutYuklendi = true; kutMesgul = true;
       atla = atla || 0;
       if (!ek && !atla) { kutGor = {}; kutUl = null; kutSonraki = null; kutMetin(L('Yükleniyor…', 'Loading…')); }
       if (ek) { kutDaha.setAttribute('aria-disabled', 'true'); durumYaz(L('Yükleniyor…', 'Loading…')); }
       var oncekiSay = kutUl ? kutUl.children.length : 0;
-      Promise.resolve(o.varlikListe(ek || atla ? kutSonraki : undefined)).then(function (j) {
+      return Promise.resolve(o.varlikListe(ek || atla ? kutSonraki : undefined)).then(function (j) {
         kutMesgul = false;
         if (ek) { kutDaha.removeAttribute('aria-disabled'); durumYaz(''); }
         var VY = W.smcVarlikYayin;
-        if (j && Number(j._s) === 404) { kutKapat(); return; }
+        if (j && Number(j._s) === 404) { kutKapat(); return 0; }
         if (!VY || !j || j.ok === false || !Array.isArray(j.varliklar)) throw new Error('kutuphane');
         kutSonraki = j.sonraki != null && j.sonraki !== '' ? j.sonraki : null;
         var l = j.varliklar.map(function (v) { return kutAday(v, VY); }).filter(Boolean);
@@ -425,22 +510,25 @@
           }
         } else if (kutSonraki && atla < 5) {
           // Bu sayfada yayınlanabilir öğe yok (PDF/yarım): sıradaki sayfaya kendiliğinden geç
-          kutYukle(ek, atla + 1); return;
+          return kutYukle(ek, atla + 1);
         }
         if (!kutUl) {
-          kutMetin(L('Kütüphanende yayınlanabilir görsel, logo ya da video yok. Kütüphane sayfasından yükleyip burada seçebilirsin.', 'There are no publishable images, logos or videos in your library. Upload them on the Library page, then pick them here.'));
+          bosalt(panel.kutuphane);
+          panel.kutuphane.appendChild(bosDurum('kutuphane'));
           if (kutSonraki) panel.kutuphane.appendChild(kutDaha);
         }
         kutDaha.hidden = !kutSonraki;
+        return kutSay();
       }).catch(function () {
         kutMesgul = false;
         if (ek || (atla && kutUl)) {
           kutDaha.removeAttribute('aria-disabled'); durumYaz('');
           uyariYaz(L('Daha fazla dosya yüklenemedi. Yeniden dene.', 'More files could not be loaded. Try again.'));
-          return;
+          return kutSay();
         }
         kutYuklendi = false; kutSonraki = null;
         kutMetin(L('Kütüphane yüklenemedi. Sekmeyi yeniden açıp dene.', 'Your library could not be loaded. Reopen the tab to try again.'));
+        return 0;
       });
     }
     // Yükle
@@ -491,7 +579,7 @@
 
     /* İskelet */
     var bid = pre + '-b';
-    var ekle = h('button', { type: 'button', class: 'ck-btn ck-btn--b ck-btn--birincil ms-ekle', text: coklu ? L('Seçilenleri ekle', 'Add selected') : L('Ekle', 'Add') });
+    ekle = h('button', { type: 'button', class: 'ck-btn ck-btn--b ck-btn--birincil ms-ekle', 'aria-describedby': sayacEl.id, text: coklu ? L('Seçilenleri ekle', 'Add selected') : L('Ekle', 'Add') });
     var vazgec = h('button', { type: 'button', class: 'ck-btn ck-btn--b ck-btn--ikincil', text: L('Vazgeç', 'Cancel') });
     var kapatX = h('button', { type: 'button', class: 'ck-btn ck-btn--b ck-btn--ikincil ms-kapat', 'aria-label': L('Kapat', 'Close') }, '×');
     var dlg = h('dialog', { class: 'ck-modal ms-modal', 'aria-labelledby': bid }, [
@@ -513,6 +601,7 @@
     });
     dlg.addEventListener('ck-sekme', function (ev) {
       var t = ev.detail && ev.detail.sekme;
+      if (t) elleGecti();
       if (t && t.id === pre + '-t-gecmis') gecmisYukle();
       if (t && t.id === pre + '-t-kutuphane') kutYukle();
     });
@@ -536,14 +625,14 @@
       if (n < min || n > max) { uyariYaz(L(min + '–' + max + ' öğe seç; şu an ' + n + ' seçili.', 'Pick ' + min + '–' + max + ' items; ' + n + ' selected now.')); return; }
       uyariYaz('');
       mesgul = true;
-      ekle.setAttribute('aria-disabled', 'true'); dlg.setAttribute('aria-busy', 'true');
+      ekleDurum(); dlg.setAttribute('aria-busy', 'true');
       var yuk = sec2.some(function (a) { return !a.url; });
       if (yuk) durumYaz(L('Hazırlanıyor…', 'Preparing…'));
       parcalariYukle(sec2, { jpeg: !!o.jpeg, yukle: o.yukle, yayinVarlik: o.yayinVarlik }, function (i, top) {
         durumYaz(L('Yükleniyor: ' + i + '/' + top + '…', 'Uploading: ' + i + '/' + top + '…'));
       }).then(function (r) {
         mesgul = false;
-        ekle.removeAttribute('aria-disabled'); dlg.removeAttribute('aria-busy');
+        ekleDurum(); dlg.removeAttribute('aria-busy');
         if (!r.ok) {
           if (r.kod === 'not_ready') { yukleAcik = false; if (o.yukleKapandi) o.yukleKapandi(); yukleKur(); }
           var VYk = W.smcVarlikYayin;
@@ -560,7 +649,7 @@
         if (o.sec) o.sec(cikti);
       }, function () {
         mesgul = false;
-        ekle.removeAttribute('aria-disabled'); dlg.removeAttribute('aria-busy');
+        ekleDurum(); dlg.removeAttribute('aria-busy');
         durumYaz('');
         uyariYaz(L('Yükleme tamamlanamadı. Bağlantını kontrol edip yeniden dene.', 'The upload could not finish. Check your connection and try again.'));
       });
@@ -577,13 +666,8 @@
       liste.addEventListener('click', function (ev) {
         var t = ev.target.closest('[role="tab"]');
         if (!t) return;
-        Array.prototype.forEach.call(liste.querySelectorAll('[role="tab"]'), function (x) {
-          var bu = x === t;
-          x.setAttribute('aria-selected', bu ? 'true' : 'false'); x.tabIndex = bu ? 0 : -1;
-          var p = d.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !bu;
-        });
-        if (t.id === pre + '-t-gecmis') gecmisYukle();
-        if (t.id === pre + '-t-kutuphane') kutYukle();
+        elleGecti();
+        sekmeGec(t.id.slice((pre + '-t-').length), false);
       });
       // Ok tuşları (kit yokken): ←/→ döngüsel, Home/End uçlar; odak ve seçim birlikte taşınır (kit ck-sekmeler ile aynı)
       liste.addEventListener('keydown', function (ev) {
