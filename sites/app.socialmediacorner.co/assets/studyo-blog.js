@@ -165,6 +165,14 @@ function ikonYap(yol,daire){
 }
 /* TR iyelik eki (sayının okunuşuna göre; kontrol sayısı en çok 6): 1'i, 2'si, 3'ü, 4'ü, 5'i, 6'sı */
 function trEk(n){return ["'ı","'i","'si","'ü","'ü","'i","'sı","'si","'i","'u"][Math.abs(n|0)%10]}
+function altVar(f){return !!String(f&&f.alt||'').trim()}
+function altGit(){
+  for(var i=0;i<g.yer.length;i++)if(g.yer[i].f&&!altVar(g.yer[i].f)){
+    var fg=$('#bl-makale figure[data-yer="'+i+'"]'),b=fg&&($('button[data-is="baska"]',fg)||$('button',fg));if(!b)return;
+    if(fg.scrollIntoView)try{fg.scrollIntoView({block:'center'})}catch(e){}
+    b.focus({preventScroll:true});return;
+  }
+}
 function alanOdak(sec){var g=$(sec);if(!g)return;g.focus();if(g.scrollIntoView)try{g.scrollIntoView({block:'center'})}catch(e){}}
 function kontroller(){
   var l=[],bn=S.cp(st.baslik),mn=S.cp(st.meta),d1,is;
@@ -184,12 +192,15 @@ function kontroller(){
   l.push({k:'h2',d:h2>=3?'ok':'uyari',t:h2>=3?T(h2+' ara başlık var',h2+' section headings'):h2?T(h2+' ara başlık; en az 3 önerilir',h2+(h2===1?' section heading':' section headings')+'; at least 3 recommended'):T('Ara başlık yok; en az 3 önerilir','No section headings; at least 3 recommended')});
   var u=st.uz&&UZUNLUK[st.uz];
   if(u){var kl=kelime(st.md),ad=T(u[2],u[3])+' '+u[0]+'–'+u[1];
-    d1=kl<u[0]*0.85?'alt':kl>u[1]*1.15?'ust':'ok';
-    l.push({k:'kelime',d:d1==='ok'?'ok':'bilgi',t:d1==='ok'?T('Kelime sayısı hedefe uygun: '+kl+' kelime ('+ad+')','Word count is on target: '+kl+' words ('+ad+')')
+    /* byux8 inceleme 5: aralık içi "uygun"; %15 tolerans bandı "yakın" (yine tamam); bandın dışı yalnız bilgi */
+    d1=kl<u[0]*0.85?'alt':kl>u[1]*1.15?'ust':kl<u[0]||kl>u[1]?'yakin':'ok';
+    l.push({k:'kelime',d:d1==='ok'||d1==='yakin'?'ok':'bilgi',t:d1==='ok'?T('Kelime sayısı hedefe uygun: '+kl+' kelime ('+ad+')','Word count is on target: '+kl+' words ('+ad+')')
+      :d1==='yakin'?T('Kelime sayısı hedefe yakın: '+kl+' kelime (hedef '+ad+')','Word count is close to the target: '+kl+' words (target '+ad+')')
       :d1==='alt'?T('Kelime sayısı hedefin altında: '+kl+' kelime (hedef '+ad+')','Word count is below the target: '+kl+' words (target '+ad+')'):T('Kelime sayısı hedefin üstünde: '+kl+' kelime (hedef '+ad+')','Word count is above the target: '+kl+' words (target '+ad+')')})}
   var fs=g.yer.filter(function(y){return y.f}).map(function(y){return y.f});
-  if(fs.length){var ek=fs.filter(function(f){return !String(f.alt||'').trim()}).length;
-    l.push({k:'alt',d:ek?'uyari':'ok',t:ek?T(ek+' görselin alt metni yok',ek+(ek===1?' image has':' images have')+' no alt text'):T('Görsellerin alt metni var','All images have alt text')})}
+  /* byux8 inceleme 7: alt metin Pexels'ten gelir, burada yazılmaz; eylem ilk alt metinsiz görselin araçlarına götürür (Başka görsel / Kaldır) */
+  if(fs.length){var ek=fs.filter(function(f){return !altVar(f)}).length;
+    l.push({k:'alt',d:ek?'uyari':'ok',t:ek?T(ek+' görselin alt metni yok',ek+(ek===1?' image has':' images have')+' no alt text'):T('Görsellerin alt metni var','All images have alt text'),e:ek?[T('Görsele git','Go to the image'),altGit]:null})}
   is=st.is|0;
   l.push({k:'isaret',d:is?'uyari':'ok',t:is?T(is+' yer doğrulanmalı',is+(is===1?' place to verify':' places to verify')):T('Doğrulanmalı yer yok','Nothing left to verify'),e:is?[T('İlk yere git','Go to the first one'),isaretGit]:null});
   return l;
@@ -200,7 +211,8 @@ function rozetIkon(k){return k==='ok'?IK_OK:k==='bilgi'?IK_BILGI:IK_UYARI}
 function kontrolYaz(){
   var ul=$('#bl-kontrol-liste'),oz=$('#bl-kontrol-ozet');if(!ul)return;
   if(!st.md){ul.textContent='';if(oz)oz.textContent='';return}
-  var l=kontroller(),n=l.length,m=l.filter(function(x){return x.d==='ok'}).length,kal={},ref=ul.firstChild;
+  /* byux8 inceleme 6: bilgi satırı (kelime sayısı bandın dışında) kontrol sayılmaz: özet yalnız ok/uyarı satırlarını sayar */
+  var l=kontroller(),n=l.filter(function(x){return x.d!=='bilgi'}).length,m=l.filter(function(x){return x.d==='ok'}).length,kal={},ref=ul.firstChild;
   if(oz)oz.textContent=m===n?T(n+' kontrolün hepsi tamam','All '+n+' checks pass'):T(n+' kontrolden '+m+trEk(m)+' tamam',m+' of '+n+' checks pass');
   l.forEach(function(x){
     kal[x.k]=1;var li=$('#bl-kontrol-liste li[data-k="'+x.k+'"]');
@@ -310,6 +322,7 @@ function gImgHata(y,f){
   var yeni=!g.tek&&baska(y);if(!yeni){s.f=null;s.eski=null}
   st.html=htmlTam();
   if(eski&&eski.parentNode){var n=yerDom(y);if(n)eski.parentNode.replaceChild(n,eski);else eski.parentNode.removeChild(eski)}
+  kontrolYaz();
   if(ic){var b=$('#bl-makale [data-yer="'+y+'"] button');if(b)b.focus();else{var mk=$('#bl-makale');mk.tabIndex=-1;mk.focus()}}
   S.durum(yeni?T('Bir görsel yüklenemedi; yerine başka fotoğraf kondu.','An image didn’t load; another photo was used instead.'):T('Bir görsel yüklenemedi ve çıkarıldı.','An image didn’t load and was removed.'));
   kaydet();
@@ -678,8 +691,10 @@ function mp4Yap(b){
   var ac=window.AbortController?new AbortController():{signal:null,abort:function(){}};vid.ac=ac;
   var k=vidKutu(),pr=k&&$('#bl-mp4-pr'),yz=k&&$('.bl-mp4-yuzde',k);
   function yuzde(x){var v=Math.max(0,Math.min(100,Math.round(x*100)));if(pr)pr.value=v;if(yz)yz.textContent=v+'%'}
-  function bit(){vid.ac=null;S.mesgulAyar('mp4',false);b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');dby(b,'bl-mp4',false);if(k)k.hidden=true}
-  S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');if(k)dby(b,'bl-mp4',true);yuzde(0);if(k)k.hidden=false;
+  /* byux8 inceleme 12: öğe menüde gizli; odak "Diğer"de kaldığı için ilerleme kutusu ona da bağlanır */
+  var dg=$('#bl-diger-ac');
+  function bit(){vid.ac=null;S.mesgulAyar('mp4',false);b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');dby(b,'bl-mp4',false);dby(dg,'bl-mp4',false);if(k)k.hidden=true}
+  S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');if(k){dby(b,'bl-mp4',true);dby(dg,'bl-mp4',true)}yuzde(0);if(k)k.hidden=false;
   not(T('Video hazırlanıyor…','Preparing the video…'));
   blogProje().then(function(p){
     if(ac.signal&&ac.signal.aborted)throw {name:'AbortError'};
@@ -727,7 +742,9 @@ function kur(){
   /* byux8 (E2-3): meta açıklamayı kopyala (st.meta tek kaynak); boşsa nedeni söyler ve alana götürür */
   var km=$('#bl-kopya-meta');if(km)km.addEventListener('click',function(){
     if(!st.md)return;
-    if(!st.meta){not(T('Meta açıklama boş; önce SEO kontrolündeki Meta açıklama alanına yaz.','The meta description is empty; write one in the Meta description field of the SEO check first.'),'uyari');alanOdak('#bl-meta-girdi');return}
+    /* byux8 inceleme 4: boşsa çubuğa not yazılmaz (yazınca bayat kalırdı, 390'da ekran dışında); odak meta alanına gider,
+       alanın kendi durum metni (aria-describedby) "Boş; … yaz" der */
+    if(!st.meta){not('');alanOdak('#bl-meta-girdi');return}
     digerOdak();
     S.kopyala(st.meta,function(){not('');S.toast(T('Meta açıklama kopyalandı.','Meta description copied.'));S.olay('copy_ok')},function(){not(T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.'),'hata');S.olay('copy_fb')});
   });

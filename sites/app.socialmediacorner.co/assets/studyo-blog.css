@@ -223,7 +223,6 @@
 .bl-dok{position:sticky;bottom:calc(16px + var(--cerez-h,0px));z-index:var(--ck-z-yapiskan);display:flex;flex-direction:column;align-items:center;gap:var(--s1b);min-width:0;pointer-events:none}
 .bl-dok>*{pointer-events:auto;max-width:100%}
 .bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){position:static;top:auto;justify-content:center;gap:var(--s1b);padding:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
-.bl-sayfa .bl-dok .st-arac .bosluk{flex:none;align-self:stretch;width:1px;margin:var(--s1) var(--s0);background:var(--line)}
 .bl-sayfa .bl-dok .st-cubuk-not{min-height:0;padding:var(--s1b) var(--s3);border:1px solid var(--line);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);box-shadow:var(--yuk-1)}
 .bl-sayfa .bl-dok .not:empty{display:none}
 .bl-sayfa .bl-dok #kayit-not{padding:var(--s1b) var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);box-shadow:var(--yuk-1)}
@@ -315,13 +314,16 @@
   .bl-sayfa .bl-makale .bl-baslik{font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}
   /* araçlar yazının üstünde, sabit değil: alt sekme çubuğuyla üst üste binmez */
   .bl-dok{position:static;order:-1;align-items:stretch}
-  .bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){justify-content:stretch;box-shadow:var(--yuk-1)}
+  .bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){position:relative;justify-content:stretch;box-shadow:var(--yuk-1)}
   .bl-sayfa .bl-dok .st-arac .btn{min-height:44px;justify-content:center}
   /* byux8: 390'da tek satır: iki kopyalama düğmesi kalan yeri paylaşır, Diğer kendi genişliğinde; dar ekranda kopyalama ikonları gizli
-     (metin aynı, aynı ikon iki kez yer kaplamaz). Panel aşağı açılır (çubuk yazının üstünde, alt çubuğa binmez) */
+     (metin aynı, aynı ikon iki kez yer kaplamaz). Panel aşağı açılır (çubuk yazının üstünde, alt çubuğa binmez).
+     byux8 inceleme 1: panel Diğer'e değil çubuğa bağlı, sağ kenarı Diğer'in sağ kenarıyla hizalı: Diğer alt satıra düşse de (TR ≤ 360) ekranın
+     içinde kalır, sola taşmaz (WCAG 1.4.10). Diğer de boş yeri paylaşır: alt satıra düşünce tam genişlik olur, panel tam altında açılır */
   .bl-sayfa .bl-dok .st-arac>.btn{flex:1 1 auto;min-width:0;padding-inline:var(--s3)}
-  .bl-sayfa .bl-dok .st-arac>.bl-diger{flex:none}
-  .bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:calc(100% + var(--s1));bottom:auto;transform-origin:top right}
+  .bl-sayfa .bl-dok .st-arac>.bl-diger{flex:1 0 auto;position:static}
+  .bl-sayfa .bl-dok .bl-diger>.bl-diger-ac{flex:1 1 auto}
+  .bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:calc(100% + var(--s1));bottom:auto;inset-inline-end:var(--s1b);transform-origin:top right}
   .bl-sayfa .st-sonuc-ust #yeni-taslak{min-height:44px}
   /* byux2 (G3-2): başlık ile "Yeni taslak" + ⋯ ilk satırda, meta satırı altında tam genişlik (390'da düğme ikinci satıra düşmez) */
   .bl-sayfa .st-sonuc-ust .bl-bilgi{order:1;flex:1 1 100%}

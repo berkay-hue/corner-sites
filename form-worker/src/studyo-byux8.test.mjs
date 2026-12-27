@@ -1,13 +1,16 @@
 // node --test src/studyo-byux8.test.mjs — 27.12 Blog yazısı byux8 (byux YOL §1 byux8): SEO kontrolü listesi, Diğer menüsü, görsel araç satırı. Yalnız istemci.
 // a) blog.html + en/blog.html: araç çubuğunda iki görünür eylem (Markdown kopyala btn-ana, HTML kopyala btn-cizgi) + "Diğer" (kit ck-acilir,
 //    data-ck-acilir-liste): .md indir, .html indir, Meta açıklamayı kopyala, ayraç, Videoya dönüştür (MP4); eski "bosluk" ve btn-hafif yok.
-//    Kart adı "SEO kontrolü" (Google önizlemesi alt satırda), ölçerlerin altında #bl-kontrol (özet + liste). ?v studyo-blog.js f24, studyo-blog.css f34 (4 sayfa).
+//    Kart adı "SEO kontrolü" (Google önizlemesi alt satırda), ölçerlerin altında #bl-kontrol (özet + liste). ?v studyo-blog.js f25, studyo-blog.css f35 (4 sayfa; inceleme düzeltmesiyle f24/f34'ten bir kez daha).
 //    CSS: kurallar .bl-sayfa altında (.bo-* yok); panel masaüstünde yukarı, dar ekranda aşağı açılır; dar ekranda çubuk tek satır; görsel künyesi ve düğmeler tek satır,
 //    düğmeler --kontrol (32/44), künye bağlantıları --hedef-pay ile ≥ 24.
 // b) studyo-blog.js (vm + küçük sahte DOM): kontrol listesi (başlık, meta, ara başlık, kelime/hedef, alt metin yalnız görselli, doğrulanmalı); özet "N kontrolden M'i tamam"
 //    (TR iyelik eki) / "M of N checks pass"; 172 kelimelik yanıtta "Kelime sayısı hedefin altında" bilgi rozeti; uzunluk bilinmezse kelime satırı yok;
 //    eylemler alana / ilk işarete götürür; satırlar yerinde güncellenir. .html indir = htmlTam bayt bayt; meta kopyası = st.meta; boş metada neden + alana odak;
 //    menü öğesinden sonra odak "Diğer" düğmesinde; video etiketi "Videoya dönüştür (MP4|WebM)"; görsel düğmeleri btn-cizgi btn-kucuk.
+// c) inceleme düzeltmeleri: 320'de panel çubuğa bağlı (sola taşmaz); görsel yüklenemeyince liste yenilenir; boş metada çubuk notu yok (alan söyler);
+//    tolerans bandı "hedefe yakın"; bilgi satırı özete katılmaz; alt metin satırında "Görsele git"; video sürerken ilerleme kutusu "Diğer"e de bağlı;
+//    aside adı görünür başlıktan (çift ad yok).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -45,6 +48,7 @@ class E {
   appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.cocuk.push(c); return c; }
   insertBefore(c, ref) { if (!ref) return this.appendChild(c); if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.cocuk.splice(this.cocuk.indexOf(ref), 0, c); return c; }
   removeChild(c) { this.cocuk = this.cocuk.filter((x) => x !== c); c.parentNode = null; return c; }
+  replaceChild(y, e) { this.insertBefore(y, e); return this.removeChild(e); }
   get nextSibling() { const p = this.parentNode; if (!p) return null; return p.cocuk[p.cocuk.indexOf(this) + 1] || null; }
   setAttribute(k, v) { this.attrs[k] = String(v); if (k === "id") this.id = String(v); }
   getAttribute(k) { if (k === "id") return this.id || null; if (k === "class") return this.className; return k in this.attrs ? this.attrs[k] : null; }
@@ -114,7 +118,9 @@ test("a1) araç çubuğu: iki görünür eylem + Diğer (ck-acilir, data-ck-acil
 
 test("a2) SEO kontrolü kartı: ad, Google önizlemesi alt satırı, ölçerlerin altında özet + liste; aside etiketi (TR + EN)", () => {
   for (const [h, en] of [[H, false], [HE, true]]) {
-    assert.ok(h.includes(`<aside class="bl-yan" aria-label="${en ? "SEO check" : "SEO kontrolü"}">`));
+    /* inceleme 9: ad görünür başlıktan tek kez (aside aria-labelledby; section adsız, iç içe ikinci bölge yok) */
+    assert.ok(h.includes('<aside class="bl-yan" aria-labelledby="bl-snip-ad">\n                <section class="bl-snip">'));
+    assert.ok(!h.includes('aria-label="SEO kontrolü"') && !h.includes('aria-label="SEO check"'));
     const k = bolum(h, '<section class="bl-snip"', "</section>");
     assert.ok(k.includes(en ? '<b id="bl-snip-ad">SEO check</b><small>Google preview: approximate; Google may shorten the text.</small>' : '<b id="bl-snip-ad">SEO kontrolü</b><small>Google önizlemesi: yaklaşık görünüm; Google metni kısaltabilir.</small>'));
     assert.ok(k.includes('<div class="bl-kontrol" id="bl-kontrol" role="group" aria-labelledby="bl-kontrol-ozet"><p class="bl-kontrol-ozet" id="bl-kontrol-ozet"></p><ul class="bl-kontrol-liste" id="bl-kontrol-liste"></ul></div>'));
@@ -123,19 +129,19 @@ test("a2) SEO kontrolü kartı: ad, Google önizlemesi alt satırı, ölçerleri
   }
 });
 
-test("a3) ?v: studyo-blog.js f24 (TR + EN), studyo-blog.css f34 (4 sayfa); eski sürüm hiçbir HTML'de yok", () => {
+test("a3) ?v: studyo-blog.js f25 (TR + EN), studyo-blog.css f35 (4 sayfa); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, bj = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-9]|[12][0-9]|3[0-3])"|\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-3])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f34"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f24"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-9]|[12][0-9]|3[0-4])"|\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-4])"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f35"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f25"/g) || []).length;
   }
   assert.deepEqual([sb, bj], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f24" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f34">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f25" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f35">'), p);
 });
 
 test("a4) CSS: byux8 kuralları .bl-sayfa altında (.bo-* yok, --accent yok); panel yukarı (masaüstü) / aşağı (dar); dar ekranda çubuk tek satır; görsel satırı ızgara, düğme --kontrol, künye --hedef-pay", () => {
@@ -144,8 +150,12 @@ test("a4) CSS: byux8 kuralları .bl-sayfa altında (.bo-* yok, --accent yok); pa
   for (const s of kurallar) assert.ok(/^\s*\.bl-sayfa /.test(s) && !/\.bo-/.test(s) && !/var\(--(accent|on-accent)/.test(s), s);
   assert.ok(SB.includes(".bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--s1));transform-origin:bottom right}"));
   const dar = SB.slice(SB.indexOf("@media (max-width:768px){\n  #icerik.bl-sayfa"), SB.indexOf("@media (prefers-reduced-motion:no-preference){\n  .bl-sayfa .bl-bos"));
-  assert.ok(dar.includes(".bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:calc(100% + var(--s1));bottom:auto;transform-origin:top right}"));
-  assert.ok(dar.includes(".bl-sayfa .bl-dok .st-arac>.btn{flex:1 1 auto;min-width:0;padding-inline:var(--s3)}") && dar.includes(".bl-sayfa .bl-dok .st-arac>.bl-diger{flex:none}"));
+  /* inceleme 1: dar ekranda panel çubuğa bağlı (Diğer position:static, çubuk relative), sağ kenarı Diğer'le hizalı; Diğer alt satırda tam genişlik */
+  assert.ok(dar.includes(".bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:calc(100% + var(--s1));bottom:auto;inset-inline-end:var(--s1b);transform-origin:top right}"));
+  assert.ok(dar.includes(".bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){position:relative;justify-content:stretch;box-shadow:var(--yuk-1)}"));
+  assert.ok(dar.includes(".bl-sayfa .bl-dok .st-arac>.btn{flex:1 1 auto;min-width:0;padding-inline:var(--s3)}") && dar.includes(".bl-sayfa .bl-dok .st-arac>.bl-diger{flex:1 0 auto;position:static}"));
+  assert.ok(dar.includes(".bl-sayfa .bl-dok .bl-diger>.bl-diger-ac{flex:1 1 auto}"));
+  assert.ok(!SB.includes(".bosluk{"), "inceleme 8: ölü .bosluk kuralı yok");
   assert.ok(!dar.includes("calc(50% - 6px)"), "eski iki satırlık ızgara yok");
   assert.ok(SB.includes(".bl-sayfa .bl-makale .bl-gorsel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--s3)}"));
   assert.ok(SB.includes(".bl-sayfa .bl-makale .bl-gorsel>.bl-gorsel-arac .btn{min-height:var(--kontrol)}"));
@@ -187,7 +197,7 @@ const METIN = "## Giriş\n\nİlk paragraf burada.\n\n## Yöntem\n\nİkinci böl�
 const TASLAK = (o = {}) => ({ drafts: [{ angle: "blog", title: "Müşteri kaybını azaltmanın yolları ve ilk 30 gün", meta: "B2B ekipleri için kısa, uygulanabilir bir müşteri kaybı rehberi; ilk 30 gün, kullanım verisi ve erken temas birlikte anlatılıyor.", text: METIN, ...o }], draft_ids: [9] });
 const sozcuk = (n) => Array.from({ length: n }, (_, i) => "kelime" + i).join(" ");
 
-test("b1) 172 kelimelik yanıt (Orta): 'Kelime sayısı hedefin altında' bilgi rozeti (tamam sayılmaz); görselsizde alt metin satırı yok; özet TR/EN", () => {
+test("b1) 172 kelimelik yanıt (Orta): 'Kelime sayısı hedefin altında' bilgi rozeti (özete katılmaz); görselsizde alt metin satırı yok; özet TR/EN", () => {
   for (const en of [false, true]) {
     const b = kurB({ en }); b.basla();
     b.cfg().goster(TASLAK({ text: "## A\n\n" + sozcuk(57) + "\n\n## B\n\n" + sozcuk(57) + "\n\n## C\n\n" + sozcuk(55) }), { topic: "x", length: "medium" });
@@ -198,7 +208,7 @@ test("b1) 172 kelimelik yanıt (Orta): 'Kelime sayısı hedefin altında' bilgi 
     assert.equal(kl.rozet, "ck-rozet ck-rozet--bilgi"); assert.equal(kl.e, null, "bilgi satırında eylem yok (O12)");
     assert.equal(kl.t, en ? "Word count is below the target: 172 words (target Medium 800–1050)" : "Kelime sayısı hedefin altında: 172 kelime (hedef Orta 800–1050)");
     assert.ok(kl.t.startsWith(en ? "Word count is below the target" : "Kelime sayısı hedefin altında"));
-    assert.equal(b.ozet(), en ? "4 of 5 checks pass" : "5 kontrolden 4'ü tamam");
+    assert.equal(b.ozet(), en ? "All 4 checks pass" : "4 kontrolün hepsi tamam", "inceleme 6: bilgi satırı kontrol sayılmaz");
     assert.equal(l[0].sr, en ? "Done: " : "Tamam: ");
     assert.equal(l[0].rozet, "ck-rozet ck-rozet--ok");
     assert.equal(l[2].t, en ? "3 section headings" : "3 ara başlık var");
@@ -209,7 +219,12 @@ test("b2) kelime satırı: hedef içinde ok, %85 altında 'altında', üst sın�
   const kur = (n, length, en = false) => { const b = kurB({ en }); b.basla(); b.cfg().goster(TASLAK({ text: "## A\n\n## B\n\n## C\n\n" + sozcuk(n - 3) }), /* 3 ara başlık da sayılır */ length ? { topic: "x", length } : { topic: "x" }); return b; };
   let b = kur(900, "medium"); assert.equal(b.liste()[3].t, "Kelime sayısı hedefe uygun: 900 kelime (Orta 800–1050)"); assert.equal(b.liste()[3].d, "ok"); assert.equal(b.ozet(), "5 kontrolün hepsi tamam");
   b = kur(680, "medium"); assert.equal(b.liste()[3].d, "ok", "%85 ve üstü tamam (680 ≥ 680)");
-  b = kur(679, "medium"); assert.equal(b.liste()[3].d, "bilgi");
+  /* inceleme 5: tolerans bandında "uygun" değil "yakın" (yine tamam); aralık içi "uygun" */
+  assert.equal(b.liste()[3].t, "Kelime sayısı hedefe yakın: 680 kelime (hedef Orta 800–1050)"); assert.equal(b.ozet(), "5 kontrolün hepsi tamam");
+  b = kur(800, "medium"); assert.equal(b.liste()[3].t, "Kelime sayısı hedefe uygun: 800 kelime (Orta 800–1050)");
+  b = kur(1050, "medium"); assert.equal(b.liste()[3].t, "Kelime sayısı hedefe uygun: 1050 kelime (Orta 800–1050)");
+  b = kur(1150, "medium", true); assert.equal(b.liste()[3].t, "Word count is close to the target: 1150 words (target Medium 800–1050)"); assert.equal(b.liste()[3].d, "ok");
+  b = kur(679, "medium"); assert.equal(b.liste()[3].d, "bilgi"); assert.equal(b.ozet(), "4 kontrolün hepsi tamam");
   b = kur(1300, "medium"); assert.equal(b.liste()[3].t, "Kelime sayısı hedefin üstünde: 1300 kelime (hedef Orta 800–1050)");
   b = kur(500, "short"); assert.equal(b.liste()[3].t, "Kelime sayısı hedefe uygun: 500 kelime (Kısa 450–600)");
   b = kur(500, "long", true); assert.equal(b.liste()[3].t, "Word count is below the target: 500 words (target Long 1250–1600)");
@@ -264,8 +279,11 @@ test("b6) görselli: alt metin satırı yalnız yerleşmiş görsel varken; alt 
   b.cfg().sonVer({ photos: [foto(11, "Ofis"), foto(12, "")], blog: { harcandi: true, ist: true, tek: false, yuklu: true, sira: 0, yer: [{ k: -1, f: 11 }, { k: 0, f: 12 }] } });
   const l = b.liste();
   assert.deepEqual(l.map((x) => x.k), ["baslik", "meta", "h2", "kelime", "alt", "isaret"]);
-  assert.equal(l[4].t, "1 görselin alt metni yok"); assert.equal(l[4].d, "uyari"); assert.equal(l[4].e, null);
+  assert.equal(l[4].t, "1 görselin alt metni yok"); assert.equal(l[4].d, "uyari"); assert.equal(l[4].e, "Görsele git");
   assert.equal(b.ozet(), "6 kontrolden 5'i tamam");
+  /* inceleme 7: "Görsele git" alt metinsiz görselin "Başka görsel" düğmesine odaklar (alt metin Pexels'ten gelir, burada yazılmaz) */
+  b.doc.activeElement = null; l[4].li.querySelector("button").click();
+  const od = b.doc.activeElement; assert.ok(od && od.getAttribute("data-is") === "baska" && od.closest("figure").getAttribute("data-yer") === "1", "ikinci görselin Başka görsel düğmesi");
   const ds = b.$("#bl-makale").querySelectorAll("figure button").map((x) => x.className);
   assert.deepEqual(ds, ["btn btn-cizgi btn-kucuk", "btn btn-cizgi btn-kucuk bl-gorsel-kaldir", "btn btn-cizgi btn-kucuk", "btn btn-cizgi btn-kucuk bl-gorsel-kaldir"]);
   /* kaldırılan görsel sayılmaz; satır içi "Geri ekle" yerinde */
@@ -275,7 +293,7 @@ test("b6) görselli: alt metin satırı yalnız yerleşmiş görsel varken; alt 
   assert.ok(b.$("#bl-makale").querySelector("div.bl-gorsel-geri button"), "Geri ekle duruyor");
   const e = kurB({ en: true }); e.basla(); e.cfg().goster(TASLAK(), { topic: "x" }, { geri: true });
   e.cfg().sonVer({ photos: [foto(11, ""), foto(12, "")], blog: { harcandi: true, yer: [{ k: -1, f: 11 }, { k: 0, f: 12 }] } });
-  assert.equal(e.liste().find((x) => x.k === "alt").t, "2 images have no alt text");
+  assert.equal(e.liste().find((x) => x.k === "alt").t, "2 images have no alt text"); assert.equal(e.liste().find((x) => x.k === "alt").e, "Go to the image");
 });
 
 test("b7) Diğer › .html indir: htmlTam ile bayt bayt aynı (text/html), dosya adı slug.html, toast; .md indir aynen; odak 'Diğer' düğmesine döner", async () => {
@@ -296,7 +314,7 @@ test("b7) Diğer › .html indir: htmlTam ile bayt bayt aynı (text/html), dosya
   const y = kurB(); y.basla(); y.$("#bl-indir-html").click(); y.$("#bl-kopya-meta").click(); assert.equal(y.k.ind.length + y.k.pano.length + y.k.toast.length, 0);
 });
 
-test("b8) Diğer › Meta açıklamayı kopyala: st.meta (düzenlenmiş hâl dahil) panoya; boşsa neden + meta alanına odak, pano boş", () => {
+test("b8) Diğer › Meta açıklamayı kopyala: st.meta (düzenlenmiş hâl dahil) panoya; boşsa meta alanına odak (alanın durumu nedenini söyler), çubuk notu yok, pano boş", () => {
   for (const en of [false, true]) {
     const b = kurB({ en }); b.basla(); b.cfg().goster(TASLAK(), { topic: "x" });
     b.$("#bl-kopya-meta").click(); assert.equal(b.k.pano.pop(), TASLAK().drafts[0].meta); assert.equal(b.k.toast.pop(), en ? "Meta description copied." : "Meta açıklama kopyalandı.");
@@ -304,8 +322,10 @@ test("b8) Diğer › Meta açıklamayı kopyala: st.meta (düzenlenmiş hâl dah
     b.yaz("#bl-meta-girdi", "  Yeni  açıklama metni "); b.$("#bl-kopya-meta").click(); assert.equal(b.k.pano.pop(), "Yeni açıklama metni");
     b.yaz("#bl-meta-girdi", ""); const n = b.k.pano.length; b.$("#bl-kopya-meta").click();
     assert.equal(b.k.pano.length, n);
-    assert.equal(b.$("#cubuk-not").textContent, en ? "The meta description is empty; write one in the Meta description field of the SEO check first." : "Meta açıklama boş; önce SEO kontrolündeki Meta açıklama alanına yaz.");
-    assert.equal(b.$("#cubuk-not").className, "st-cubuk-not not not-uyari"); assert.equal(b.doc.activeElement, b.$("#bl-meta-girdi"));
+    /* inceleme 4: çubuğa not yazılmaz (yazınca bayat kalırdı); alanın kendi durumu "Boş; … yaz" */
+    assert.equal(b.$("#cubuk-not").textContent, ""); assert.equal(b.doc.activeElement, b.$("#bl-meta-girdi"));
+    assert.ok(b.$("#bl-meta-durum").textContent.startsWith(en ? "Empty; write" : "Boş; arama sonucunda"), b.$("#bl-meta-durum").textContent);
+    b.yaz("#bl-meta-girdi", "Dolu açıklama"); assert.equal(b.$("#cubuk-not").textContent, "");
   }
 });
 
@@ -324,4 +344,35 @@ test("b10) kaynak: innerHTML / satır içi stil yok; liste DOM ile kurulur (HTML
   assert.doesNotMatch(k, /innerHTML|insertAdjacentHTML|\.style\.|style=|<li|<span/);
   assert.doesNotMatch(k, /anahtar s[öo]zc[üu]k|keyword/i);
   assert.doesNotMatch(B.replace(/\/\*[\s\S]*?\*\//g, ""), /\.innerHTML\s*=/);
+});
+
+/* ---------- c) inceleme düzeltmeleri ---------- */
+test("c1) görsel yüklenemeyince (gImgHata) liste yenilenir: yerine alt metinli foto gelirse 'alt metni var', görsel çıkarsa alt satırı kalkar", () => {
+  const foto = (id, alt) => ({ id, src: `https://images.pexels.com/photos/${id}/a.jpeg`, w: 100, h: 80, alt, photographer: "Ayşe" });
+  const b = kurB(); b.basla(); b.cfg().goster(TASLAK({ text: "## A\n\n" + sozcuk(900) + "\n\n## B\n\n## C" }), { topic: "x", length: "medium" }, { geri: true });
+  b.cfg().sonVer({ photos: [foto(11, "Ofis"), foto(12, ""), foto(13, "Masa")], blog: { harcandi: true, ist: true, tek: false, yuklu: true, sira: 0, yer: [{ k: -1, f: 11 }, { k: 0, f: 12 }] } });
+  assert.equal(b.liste().find((x) => x.k === "alt").t, "1 görselin alt metni yok"); assert.equal(b.ozet(), "6 kontrolden 5'i tamam");
+  const img = b.$("#bl-makale").querySelector('figure[data-yer="1"] img'); img.dinle.error[0]({ type: "error" });
+  assert.equal(b.liste().find((x) => x.k === "alt").t, "Görsellerin alt metni var"); assert.equal(b.ozet(), "6 kontrolün hepsi tamam");
+  /* tek fotoğraf (yerine konacak yok): görsel çıkar; kalan tek görselin alt metni varsa satır tamam, hiç görsel kalmazsa satır yok */
+  const t = kurB(); t.basla(); t.cfg().goster(TASLAK(), { topic: "x" }, { geri: true });
+  t.cfg().sonVer({ photos: [foto(12, "")], blog: { harcandi: true, ist: true, tek: true, yuklu: true, sira: 0, yer: [{ k: -1, f: 12 }] } });
+  assert.ok(t.liste().some((x) => x.k === "alt"));
+  t.$("#bl-makale").querySelector('figure[data-yer="0"] img').dinle.error[0]({ type: "error" });
+  assert.ok(!t.liste().some((x) => x.k === "alt"), "görsel kalmadı: alt metin satırı yok");
+});
+
+test("c2) video sürerken ilerleme kutusu 'Diğer' düğmesine de bağlı (odak orada); bitince/iptalde kalkar", async () => {
+  let iptal = null;
+  const motor = { videoFormat: () => ({ ext: "mp4" }), exportVideo(_p, o) { return new Promise((_ok, red) => { iptal = () => red({ name: "AbortError" }); if (o && o.signal) o.signal.addEventListener("abort", () => red({ name: "AbortError" })); }); } };
+  const b = kurB({ motor }); b.basla(); b.cfg().goster(TASLAK(), { topic: "x" });
+  b.$("#bl-video").click(); await bekle(5);
+  assert.equal(b.doc.activeElement, b.$("#bl-diger-ac"));
+  assert.ok(b.$("#bl-mp4"), "ilerleme kutusu kuruldu");
+  assert.ok((b.$("#bl-diger-ac").getAttribute("aria-describedby") || "").split(" ").includes("bl-mp4"));
+  assert.ok((b.$("#bl-video").getAttribute("aria-describedby") || "").split(" ").includes("bl-mp4"));
+  if (iptal) iptal(); await bekle(5);
+  assert.ok(!(b.$("#bl-diger-ac").getAttribute("aria-describedby") || "").includes("bl-mp4"));
+  /* kaynak: iki bağ da aynı yerde kurulup kaldırılıyor */
+  assert.ok(B.includes("dby(dg,'bl-mp4',true)") && B.includes("dby(dg,'bl-mp4',false)"));
 });
