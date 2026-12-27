@@ -276,7 +276,8 @@ test("A2-1 formDuvar (Blog, Video, Görsel: h1 formun dışında): formun kendis
 
 test("A2-1 goster: formDuvar kipYaz'dan sonra; odak formdaysa duvar başlığına; pasif #uret aria-describedby duvar başlığı; DUVAR metinleri ve duvarHazirla aynen", () => {
   const g = kes(K, "function goster(");
-  assert.ok(g.includes("uretEtiket();uretEsitle();hakYaz();kipYaz();formDuvar();"));
+  // byux12a: üretimdeki form kilidi (formYuk) kipYaz ile formDuvar arasında; sıra aynen (formDuvar kipYaz'dan sonra)
+  assert.ok(g.includes("uretEtiket();uretEsitle();hakYaz();kipYaz();formYuk();formDuvar();"));
   assert.ok(g.includes("if(v==='duvar'&&form&&a&&a!==d.body&&form.contains(a))odak=true;"));
   assert.ok(g.indexOf("odak=true") < g.indexOf("D.view=v"), "odak kararı görünüm değişmeden (a hâlâ formda)");
   assert.match(K, /'aria-describedby','duvar-baslik'|duvar-baslik/);
@@ -368,10 +369,10 @@ test("byux10 inceleme #2 çip: dokunuşta konu ekran dışındaysa (IG/Reels: ö
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push(readFileSync(p, "utf8")); } return l; }
-test("?v: studyo-kabuk.js f60 kabuk yükleyen her sayfada (20, TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f61 (byux12a; byux10 f60) kabuk yükleyen her sayfada (20, TR + EN); eski sürüm yok", () => {
   const H = htmlGez(SITE);
-  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f60")).length;
+  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f61")).length;
   assert.equal(say, 20);
-  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f60")/.test(h)).length, 0);
-  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f60"));
+  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f61")/.test(h)).length, 0);
+  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f61"));
 });

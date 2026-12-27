@@ -302,14 +302,15 @@
   /* byux5 (A1-2): gönder bandı alt sekme çubuğunun üstüne yapışır; bantta yalnız düğme ve hak satırı (≤ 80 px). Odaklanan alan bandın altında kalmaz (kök kaydırma payı + --gonder-h).
      İnceleme #4 (studyo-linkedin.css L13 kalıbı): duvar ya da hata görünümünde ve plan bilgisi alınamadığında (#st-kota-uyari görünür) bant yapışmaz;
      kilitli düğme nedeni ekran dışında kalarak altta durmaz, bant 80 px'i aşmaz. İnceleme #5: konudan başka çok satırlı bir alan (Örnek metin)
-     odaktayken bant yapışmaz; alan bandın altında kalmaz (konu ilk ekranın üstünde, orada bant yapışık kalır) */
-  .bl-sayfa:not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
+     odaktayken bant yapışmaz; alan bandın altında kalmaz (konu ilk ekranın üstünde, orada bant yapışık kalır).
+     byux12a: kompakt kipte bant sayfada değil çekmecede (çekmecenin altına yapışır, alt çubuk payı yok); bu iki kural yalnız tam kipte */
+  body:not([data-kip=kompakt]) .bl-sayfa:not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
   .bl-sayfa .st-gonder{padding-top:var(--s1b);padding-bottom:var(--s2)}
   /* studyo.css A7 yapışınca alt payı --s3 + --ck-alt-ortu + safe-area yapar; bant zaten alt çubuğun ve safe-area'nın üstünde (bottom): alt çubuk
      payı ve safe-area eklenmez, --s2 - --s3 - safe-area (inceleme #3, studyo-linkedin.css kalıbı) → alt pay --s2; yapışık ve akıştaki bant aynı boyda */
   .bl-sayfa .st-gonder[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))}
   .bl-sayfa .st-gonder .st-uret{min-height:44px}
-  html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]))){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}
+  html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]),>body[data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}
   .bl-sayfa .bl-okur{padding:var(--s5) var(--s4)}
   .bl-sayfa .bl-makale .bl-baslik{font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}
   /* araçlar yazının üstünde, sabit değil: alt sekme çubuğuyla üst üste binmez */
@@ -368,6 +369,70 @@
 @media print{
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:0;background:none}
   .bl-dok,.bl-yan,.bl-sayfa .st-sonuc-ust,.bl-sayfa .bl-yayin{display:none}
+}
+
+/* --- byux12a (B7): kompakt kip. Sonuç ya da üretim varken (kabuk body[data-studyo=blog][data-kip=kompakt]) üstte yapışkan özet şeridi
+   (konu + "Konu ve ayarlar" + "Yeniden üret · 1 hak"), form çekmeceye döner: masaüstünde sağdan, ≤860'ta alttan sayfa. Görsel ve Video ile
+   aynı dil (studyo-kurgu.css 27.11, studyo-gorsel.css 4a/4e); kâğıt tek sütunda tam genişlik alır. Form DOM'da taşınmaz, kapalı çekmece
+   inert + visibility:hidden (display:none değil: Turnstile canlı kalır). Otomatik blog data-studyo taşımaz, bu kurallar ona değmez.
+   Perde (body'nin ilk çocuğu), açık çekmecede gövde kaydırması ve kaydırma payı .bl-sayfa'nın dışında: seçicileri :has(.bl-sayfa) ile bağlı. --- */
+body[data-studyo=blog] .bl-sayfa .st-brif,body[data-studyo=blog] .bl-sayfa .st-cek-bas,body[data-studyo=blog]:has(.bl-sayfa)>.st-cek-perde{display:none}
+/* çekmece başlığı formun ilk çocuğu (kabuk ekler): konu alanının üst çizgisi tam kipte de çıkmaz */
+.bl-sayfa form.st-yaz>.st-cek-bas+.st-alan{border-top:0}
+/* başlık satırı kompaktta yapışkan değil (yapışkan olan özet); tanıtım satırı yalnız ekran okuyucuda */
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-bas{position:static;height:auto}
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .st-izgara{grid-template-columns:minmax(0,1fr);min-height:0}
+/* çekmecede örnek çipleri yok (Görsel ve Video kompakt kipi gibi): sonuçtan sonra konu elle düzenlenir */
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-ornek-cip{display:none}
+/* özet şeridi (Görsel 4a ile aynı ölçüler) */
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-brif{display:block;position:sticky;top:var(--st-ust);z-index:var(--ck-z-yapiskan);margin:0;padding:0 var(--st-kenar);border-bottom:1px solid var(--line);background:var(--surface)}
+body[data-studyo=blog] .bl-sayfa .st-brif-ic{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b) var(--s4);min-height:44px;margin:0;padding:var(--s1b) 0}
+body[data-studyo=blog] .bl-sayfa .st-brif-bilgi{display:flex;flex:1 1 280px;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0}
+body[data-studyo=blog] .bl-sayfa .st-brif-konu{flex:0 1 auto;min-width:0;max-width:100%;margin:0;overflow:hidden;color:var(--ink);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);white-space:nowrap;text-overflow:ellipsis}
+body[data-studyo=blog] .bl-sayfa .st-brif-cip{display:flex;flex:none;flex-wrap:wrap;gap:var(--s1);margin:0;padding:0;list-style:none}
+body[data-studyo=blog] .bl-sayfa .st-brif-cip:empty{display:none}
+body[data-studyo=blog] .bl-sayfa .st-brif-c{padding:1px var(--s1b);border-radius:var(--ck-r-full);background:var(--sunken);color:var(--ink2);font:var(--t-12-o)}
+body[data-studyo=blog] .bl-sayfa .st-brif-degisti{flex:1 1 100%;margin:0;color:var(--accent-strong);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
+body[data-studyo=blog] .bl-sayfa .st-brif-degisti[hidden]{display:none}
+body[data-studyo=blog] .bl-sayfa .st-brif-eylem{display:flex;flex:none;gap:var(--s1b)}
+body[data-studyo=blog] .bl-sayfa .st-brif-d{min-height:var(--kontrol)}
+/* ücretli eylemde sayfa amberi yok (tek birincil sonuçtaki Markdown kopyala); bedel çipi Görsel'deki gibi çizgili */
+body[data-studyo=blog] .bl-sayfa .st-brif-bedel{margin-left:var(--s2);padding:var(--s0) var(--s-px5);border:1px solid currentColor;border-radius:var(--ck-r-full);background:transparent;font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);opacity:.8}
+body[data-studyo=blog] .bl-sayfa .st-brif-d[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+@media (min-width:769px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-ic{flex-wrap:nowrap}
+  body[data-studyo=blog] .bl-sayfa .st-brif-bilgi{flex:1 1 auto;flex-wrap:nowrap}
+  body[data-studyo=blog] .bl-sayfa .st-brif-bilgi:has(.st-brif-degisti:not([hidden])){flex-wrap:wrap}
+}
+@media (max-width:768px),(pointer:coarse){body[data-studyo=blog] .bl-sayfa .st-brif-d{min-height:var(--dokunma)}}
+@media (max-width:768px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-eylem{flex:1 1 100%}
+  body[data-studyo=blog] .bl-sayfa .st-brif-d{flex:1 1 0}
+}
+/* yapışkan özet odaklanan öğeyi örtmez; SEO yan sütunu özetin altına yapışır */
+html:has(>body[data-studyo=blog][data-kip=kompakt] main.bl-sayfa){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-yan{top:calc(var(--st-ust) + var(--brif-h,0px) + 16px)}
+/* çekmece (masaüstü sağdan; Görsel 4e ile aynı) */
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa form.st-yaz{position:fixed;top:0;right:0;bottom:0;left:auto;z-index:var(--ck-z-side-ust);width:min(var(--s-px440),100%);height:auto;max-height:none;margin:0;padding:0 var(--s4);border:0;border-left:1px solid var(--line);border-radius:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--yuk-3);transform:translateX(100%);visibility:hidden;transition:transform var(--sure-orta) var(--egri),visibility 0s linear var(--sure-orta)}
+body[data-studyo=blog][data-kip=kompakt][data-cekmece=acik] .bl-sayfa form.st-yaz{transform:none;visibility:visible;transition:transform var(--sure-orta) var(--egri),visibility 0s}
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa form.st-yaz>.st-cek-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);position:sticky;top:0;z-index:var(--ck-z-ic);min-height:48px;margin:0 calc(0px - var(--s4));padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
+body[data-studyo=blog] .bl-sayfa .st-cek-baslik{margin:0;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--baslik)}
+body[data-studyo=blog] .bl-sayfa .st-cek-baslik:focus{outline:none}
+body[data-studyo=blog] .bl-sayfa .st-cek-kapat{min-height:var(--kontrol)}
+@media (max-width:768px),(pointer:coarse){body[data-studyo=blog] .bl-sayfa .st-cek-kapat{min-height:var(--dokunma)}}
+/* gönder bandı çekmecenin altına yapışık: "Yeniden üret · 1 hak" her genişlikte görünür (KVKK ≥720 kapta bandın hemen üstünde, aynen) */
+body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom,0px))}
+body[data-studyo=blog][data-kip=kompakt][data-cekmece=acik]:has(.bl-sayfa)>.st-cek-perde{display:block;position:fixed;inset:0;z-index:var(--ck-z-side);background:var(--renk-perde-45)}
+body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
+@media (max-width:860px){
+  body[data-studyo=blog][data-kip=kompakt] .bl-sayfa form.st-yaz{top:auto;left:0;width:100%;max-height:88vh;max-height:88dvh;border-left:0;border-top:1px solid var(--line);border-radius:var(--r-l) var(--r-l) 0 0;transform:translateY(100%)}
+}
+@media (prefers-reduced-motion:reduce){
+  body[data-studyo=blog][data-kip=kompakt] .bl-sayfa form.st-yaz,body[data-studyo=blog][data-kip=kompakt][data-cekmece=acik] .bl-sayfa form.st-yaz{transition:none}
+}
+@media (forced-colors:active){
+  body[data-studyo=blog] .bl-sayfa .st-brif-c{border:1px solid CanvasText}
 }
 
 /* ==========================================================================

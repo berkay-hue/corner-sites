@@ -894,6 +894,9 @@ S.kaydet({
   kind:'blog',yol:'/gen/blog',ms:130000,sure:100,hedefMax:300,aktarim:[],
   /* byux1 (A4-2): sonuç varken form düğmesi "Yeniden üret · 1 hak" (kabuk uretEtiket) */
   uretSonuc:['Yeniden üret','Regenerate'],
+  /* byux12a (A3-2, YOL B7): yazı yazılırken form kilitli (kabuk formYuk); Görselli istendiyse görsel seçimi açık kalır: Görselsiz'e dönmek bu
+     taslağın görsel aramasını durdurur (kur() degis). Görselsiz istendiyse dönülecek yol yok, seçim de kilitli */
+  yukAcik:function(){return istGorsel?['#gorsel-secim']:[]},
   /* Faz 13: Rakip Radarı "Benzerini oluştur" — #hedef yalnız boşsa özgünlük yönergesi (≤300); uzunluk seçimi değişmez */
   benzerUygula:function(k,o){var h=$('#hedef'),t=o&&o.T||T;if(!h||h.value.trim())return;
     h.value=t('Özgün ol: kaynaktaki cümleleri, başlığı ve yapıyı kopyalama; fikri markamızın deneyimiyle anlat.','Be original: don’t copy the source’s sentences, title or structure; tell the idea through our brand’s experience.').slice(0,300);

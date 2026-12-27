@@ -598,11 +598,11 @@ test("c1) ?v: studyo-blog.js güncel (f30) ve studyo-blog-yayin.js f16 Blog TR +
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-8])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-7])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f32"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f33"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length;
   }
   assert.equal(bj, 2); assert.equal(yy, 2);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f32" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f33" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
   }
 });
