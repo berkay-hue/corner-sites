@@ -2054,9 +2054,27 @@
       if (ttSure.durum === 'tamam' && ttSure.sn > 0 && ttSure.url === gorsel.value.trim()) o.duration_sec = ttSure.sn;
       return o;
     }
+    // ykux13: ayar grubunda yalnız düzelen alanın işareti kalkar (eski: her değişiklikte hepsi); ortak satır işaretli kalan ilk alanın
+    // mesajını söyler, hiç kalmazsa boşalır. Listede olmayan (sunucudan gelen) işaret eskisi gibi ilk değişiklikte kalkar
+    function grupTazele(liste, alanlar, yer) {
+      var t = '';
+      alanlar.forEach(function (el) { if (!liste.some(function (x) { return x.el === el; })) el.removeAttribute('aria-invalid'); });
+      liste.some(function (x) { if (x.el.getAttribute('aria-invalid') === 'true') { t = x.t; return true; } return false; });
+      if (yer.textContent !== t) yer.textContent = t;
+    }
+    var kontrolEylem = 'onaya'; // son gönderimin eylemi: ayar değişince hangi kuralların geçerli olduğunu söyler
+    // ykux13 (A-1.4): TikTok ayar grubunun bütün hataları (gönderimde hepsi işaretlenir; satırda ilk mesaj). Sıra eski denetimle aynı
+    function ttKontrol(eylem) {
+      var to = ttAyarlar(), gorAd = L('TikTok görünürlüğü', 'TikTok visibility'), l = [];
+      if (eylem === 'onaya' && !to.privacy_level) l.push({ el: ttSec, t: L('Bu videoyu kimlerin görebileceğini seç.', 'Choose who can view this video.'), ad: gorAd });
+      if (ttMarka.k.checked && !to.brand_organic_toggle && !to.brand_content_toggle) l.push({ el: ttKendi.k, t: L('Marka açıklaması için seçeneklerden en az birini işaretle ya da kutuyu kaldır.', 'Tick at least one disclosure option, or untick the box.'), ad: L('İçerik açıklaması', 'Content disclosure') });
+      if (to.brand_content_toggle && to.privacy_level === 'SELF_ONLY') l.push({ el: ttSec, t: hataMetni('tt_branded_private'), ad: gorAd });
+      return l;
+    }
     ttSecenekYaz(ttOn.privacy_level && TT_GIZLILIK[ttOn.privacy_level] ? [ttOn.privacy_level] : [], ttOn.privacy_level);
+    // ykux13: ayar değişince yalnız düzelen alanın işareti kalkar; ortak satır kalan ilk hatayı söyler (hiç kalmazsa boşalır)
     ttPanel.addEventListener('change', function () {
-      ttHata.textContent = ''; ttSec.removeAttribute('aria-invalid'); ttKendi.k.removeAttribute('aria-invalid');
+      grupTazele(ttKontrol(kontrolEylem), [ttSec, ttKendi.k], ttHata);
       ttKilit();
     });
 
@@ -2100,10 +2118,19 @@
       if (ytOn.ai_uretim === true) o.ai_uretim = true; // F18-15: beyan korunur (sunucu da yapışkan tutar)
       return o;
     }
-    ytBaslik.addEventListener('input', function () { ytBaslik.removeAttribute('aria-invalid'); ytHata.textContent = ''; ytSayacYaz(); });
-    ytPanel.addEventListener('change', function () {
-      ytHata.textContent = ''; ytSec.removeAttribute('aria-invalid'); ytEvet.k.removeAttribute('aria-invalid');
-    });
+    // ykux13 (A-1.4): YouTube ayar grubunun bütün hataları (başlık ve çocuk beyanı ayrı ayrı işaretlenir; satırda ilk mesaj)
+    function ytKontrol(eylem) {
+      var yo = ytAyarlar(), l = [];
+      var bt = yo.title && /[<>]/.test(yo.title) ? hataMetni('yt_title')
+        : yo.title && uzunluk(yo.title) > YT_BASLIK_MAX ? L('Başlık en çok ' + YT_BASLIK_MAX + ' karakter olabilir.', 'The title can be at most ' + YT_BASLIK_MAX + ' characters.')
+        : eylem === 'onaya' && !yo.title ? L('Video başlığını yaz.', 'Enter the video title.') : '';
+      if (bt) l.push({ el: ytBaslik, t: bt, ad: L('Video başlığı', 'Video title') });
+      if (eylem === 'onaya' && yo.made_for_kids === null) l.push({ el: ytEvet.k, t: L('Videonun çocuklara özel olup olmadığını seç.', 'Choose whether the video is made for kids.'), ad: L('Çocuklara özel mi?', 'Made for kids?') });
+      return l;
+    }
+    function ytTazele() { grupTazele(ytKontrol(kontrolEylem), [ytBaslik, ytSec, ytEvet.k], ytHata); }
+    ytBaslik.addEventListener('input', function () { ytTazele(); ytSayacYaz(); });
+    ytPanel.addEventListener('change', ytTazele);
     ytSayacYaz();
 
     // Medya: Stüdyo kayıtları, İçerik geçmişi ya da cihazdan dosya (studyo-medya-sec.js). Seçilen öğe bağlantı alanına
@@ -2266,7 +2293,18 @@
       dugmeAna.appendChild(taslakBtn);
     }
     add(dugmeAna, dipnot);
-    add(dugmeler, [dugmeAna, h('a', { class: 'btn btn-metin', href: lnk(duzenle ? 'is=' + job.id : 'liste'), text: L('Vazgeç', 'Cancel') })]);
+    var vazgec = h('a', { class: 'btn btn-metin', href: lnk(duzenle ? 'is=' + job.id : 'liste'), text: L('Vazgeç', 'Cancel') });
+    add(dugmeler, [dugmeAna, vazgec]);
+    /* ykux13 (inceleme): < 360 px'te iki düğme alt alta yapışınca sabit şerit ekranın üçte birini kaplıyordu; orada Taslak yapışkan
+       sıranın dışına, Vazgeç'in yanına iner (yapışkan kalan: birincil + dipnot). DOM sırası = görsel sıra = Tab sırası (O8); odak korunur */
+    var darMq = taslakBtn && window.matchMedia ? window.matchMedia('(width < 360px)') : null;
+    function taslakYerlestir() {
+      if (!form.isConnected) { if (darMq.removeEventListener) darMq.removeEventListener('change', taslakYerlestir); return; }
+      var odak = document.activeElement === taslakBtn;
+      if (darMq.matches) { if (taslakBtn.parentNode !== dugmeler) dugmeler.insertBefore(taslakBtn, vazgec); }
+      else if (taslakBtn.parentNode !== dugmeAna) dugmeAna.insertBefore(taslakBtn, dipnot);
+      if (odak && document.activeElement !== taslakBtn) taslakBtn.focus();
+    }
 
     /* ykux13 (A-1.4): boş ya da hatalı gönderimde 2+ alan işaretlenirse formun başında bağlantılı özet (kit ck-uyari--hata) */
     var ozet = h('div', { class: 'kq-hata-ozet-kap' });
@@ -2295,27 +2333,40 @@
     ]);
     kok.appendChild(form);
     kanalYaz();
+    if (darMq) { taslakYerlestir(); if (darMq.addEventListener) darMq.addEventListener('change', taslakYerlestir); }
 
     // ykux13 (A-1.4): 2+ hatalı alanda özet; her satır alanın adı, bağlantı alana odak verir (adres değişmez). Alan düzeldikçe satırı
     // kalkar; tek satır kalınca da özet durur, hiç kalmayınca kalkar
-    function ozetBaslik(n) { return L(n + ' alanı düzelt', 'Fix ' + n + (n === 1 ? ' field' : ' fields')); }
+    function ozetBaslik(n) { return L('Düzeltmen gereken ' + n + ' alan var', 'Fix ' + n + (n === 1 ? ' field' : ' fields')); }
     function ozetYaz(liste) {
       bosalt(ozet);
       if (liste.length < 2) return;
       var ul = h('ul', { class: 'kq-hata-ozet-liste' });
       liste.forEach(function (x) {
-        ul.appendChild(h('li', { 'data-kq-alan': x.el.getAttribute('id') }, h('a', { href: '#' + x.el.getAttribute('id'), text: x.ad,
+        // satır, ilgili alanların (gün + saat gibi) hepsi düzelene kadar kalır; bağlantı ilk hatalı alana gider
+        ul.appendChild(h('li', { 'data-kq-alan': (x.ilgili || [x.el]).map(function (e) { return e.getAttribute('id'); }).join(' ') }, h('a', { href: '#' + x.el.getAttribute('id'), text: x.ad,
           onclick: function (e) { e.preventDefault(); x.el.focus(); } })));
       });
       ozet.appendChild(uyariKutu('hata', null, { baslik: ozetBaslik(liste.length), a: { class: 'kq-hata-ozet', role: 'alert' }, ek: [ul] }));
     }
+    // ykux13 (inceleme): toplu gönderimde (2+ hata) alan altı metinler sessiz yazılır (role=alert geçici kalkar): duyuruyu özet yapar,
+    // odaklanan alan kendi hatasını aria-describedby ile okur. Metni boşalan alanın rolü hemen, kalanların bir sonraki gönderimde döner
+    function sessizAc(hepsi) {
+      Array.prototype.forEach.call(form.querySelectorAll('[data-kq-sessiz]'), function (y) {
+        if (hepsi || !y.textContent) { y.setAttribute('role', 'alert'); y.removeAttribute('data-kq-sessiz'); }
+      });
+    }
     function ozetTazele() {
+      sessizAc(false);
       var kutu = ozet.querySelector('.kq-hata-ozet');
       if (!kutu) return;
       var kalan = 0;
       Array.prototype.forEach.call(kutu.querySelectorAll('li[data-kq-alan]'), function (x) {
-        var el = document.getElementById(x.getAttribute('data-kq-alan'));
-        if (el && el.getAttribute('aria-invalid') === 'true') kalan++;
+        var hala = x.getAttribute('data-kq-alan').split(' ').some(function (id) {
+          var el = document.getElementById(id);
+          return el && el.getAttribute('aria-invalid') === 'true';
+        });
+        if (hala) kalan++;
         else x.parentNode.removeChild(x);
       });
       if (!kalan) bosalt(ozet);
@@ -2330,18 +2381,21 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (mesgul) return;
+      sessizAc(true);
       // ykux2: yeni iş 403 plan_required aldıysa düğmeler pasif (aynı istek yine 403); mesaj ve "Planları gör" yerinde kalır
       if (!duzenle && planKilitli()) { sonEylem = null; odakla(formHata); return; }
       var eylem = sonEylem || anaBtn.getAttribute('data-eylem');
       sonEylem = null;
       bosalt(formHata);
-      // ykux13 (A-1.4): toplu doğrulama. Her alan (ya da ayar grubu) kendi ilk hatasıyla işaretlenir (aria-invalid + alan altı metin), bu
-      // sırada odak verilmez; sonra odak DOM sırasındaki ilk hatalı alana gider ve 2+ hatada formun başında bağlantılı özet çıkar
-      var hatalar = [];
-      function isaretle(el, yer, t, ad) {
+      // ykux13 (A-1.4): toplu doğrulama. Her alan kendi ilk hatasıyla işaretlenir (aria-invalid + alan altı metin); ayar gruplarında
+      // (TikTok, YouTube) gruptaki bütün hatalı alanlar işaretlenir, ortak satır ilk mesajı gösterir. Bu sırada odak verilmez; sonra
+      // odak DOM sırasındaki ilk hatalı alana gider ve 2+ hatada formun başında bağlantılı özet çıkar
+      kontrolEylem = eylem;
+      var hatalar = [], yazilan = [];
+      function isaretle(el, yer, t, ad, ilgili) {
         el.setAttribute('aria-invalid', 'true');
-        if (yer) yer.textContent = t;
-        if (!hatalar.some(function (x) { return x.el === el; })) hatalar.push({ el: el, ad: ad });
+        if (yer && yazilan.indexOf(yer) < 0) { if (t) yer.textContent = t; yazilan.push(yer); }
+        if (!hatalar.some(function (x) { return x.el === el; })) hatalar.push({ el: el, ad: ad, ilgili: ilgili });
         return false;
       }
       function etiketAd(et) { return et.textContent.replace(/\s*\([^)]*\)\s*$/, ''); }
@@ -2411,25 +2465,18 @@
         if (uzunluk(liBaslikDeger) > LI_BASLIK_MAX) return liBaslikHataYaz(L('Başlık en çok ' + LI_BASLIK_MAX + ' karakter olabilir.', 'The title can be at most ' + LI_BASLIK_MAX + ' characters.'));
       })();
       // TikTok paylaşım ayarları (süre aşımı bağlantı alanını işaretler; metin TikTok hata satırında)
-      if (platform === 'tiktok') (function () {
-        var to = ttAyarlar(), gorAd = L('TikTok görünürlüğü', 'TikTok visibility');
-        if (eylem === 'onaya' && ttMax > 0 && to.duration_sec > ttMax) { ttSureYaz(); return isaretle(gorsel, null, '', etiketAd(gorselEtiket)); }
-        if (eylem === 'onaya' && !to.privacy_level) return isaretle(ttSec, ttHata, L('Bu videoyu kimlerin görebileceğini seç.', 'Choose who can view this video.'), gorAd);
-        if (ttMarka.k.checked && !to.brand_organic_toggle && !to.brand_content_toggle) return isaretle(ttKendi.k, ttHata, L('Marka açıklaması için seçeneklerden en az birini işaretle ya da kutuyu kaldır.', 'Tick at least one disclosure option, or untick the box.'), L('İçerik açıklaması', 'Content disclosure'));
-        if (to.brand_content_toggle && to.privacy_level === 'SELF_ONLY') return isaretle(ttSec, ttHata, hataMetni('tt_branded_private'), gorAd);
-      })();
+      if (platform === 'tiktok') {
+        if (eylem === 'onaya' && ttMax > 0 && ttAyarlar().duration_sec > ttMax) { ttSureYaz(); isaretle(gorsel, ttHata, '', etiketAd(gorselEtiket)); }
+        ttKontrol(eylem).forEach(function (x) { isaretle(x.el, ttHata, x.t, x.ad); });
+      }
       // YouTube ayarları
-      if (platform === 'youtube') (function () {
-        var yo = ytAyarlar(), baslikAd = L('Video başlığı', 'Video title');
-        var ytAlanHata = function (alan, t, ad) { return isaretle(alan, ytHata, t, ad || baslikAd); };
-        if (yo.title && /[<>]/.test(yo.title)) return ytAlanHata(ytBaslik, hataMetni('yt_title'));
-        if (yo.title && uzunluk(yo.title) > YT_BASLIK_MAX) return ytAlanHata(ytBaslik, L('Başlık en çok ' + YT_BASLIK_MAX + ' karakter olabilir.', 'The title can be at most ' + YT_BASLIK_MAX + ' characters.'));
-        if (eylem === 'onaya' && !yo.title) return ytAlanHata(ytBaslik, L('Video başlığını yaz.', 'Enter the video title.'));
-        if (eylem === 'onaya' && yo.made_for_kids === null) return ytAlanHata(ytEvet.k, L('Videonun çocuklara özel olup olmadığını seç.', 'Choose whether the video is made for kids.'), L('Çocuklara özel mi?', 'Made for kids?'));
-      })();
-      // Gün ve saat (zamanDogrula odak vermez; ilk yanlış alan işaretli)
+      if (platform === 'youtube') ytKontrol(eylem).forEach(function (x) { isaretle(x.el, ytHata, x.t, x.ad); });
+      // Gün ve saat (zamanDogrula odak vermez; ilk yanlış alan işaretli; özet satırı ikisi de düzelene kadar kalır)
       var ms = zamanDogrula(z.gun, z.saat, z.hata, eylem === 'onaya', true);
-      if (ms === false) isaretle(z.gun.getAttribute('aria-invalid') === 'true' ? z.gun : z.saat, null, '', L('Gün ve saat', 'Day and time'));
+      if (ms === false) isaretle(z.gun.getAttribute('aria-invalid') === 'true' ? z.gun : z.saat, z.hata, '', L('Gün ve saat', 'Day and time'), [z.gun, z.saat]);
+      if (hatalar.length > 1) {
+        yazilan.forEach(function (y) { if (y.getAttribute('role') === 'alert' && y.textContent) { y.removeAttribute('role'); y.setAttribute('data-kq-sessiz', ''); } });
+      }
       ozetYaz(hatalar);
       if (hatalar.length) { hatalar[0].el.focus(); return; }
       // Karuselde tür ilk öğeden (sunucu da items[0]'dan çıkarır)

@@ -265,6 +265,10 @@
   .kq-form:has(:is(input:not([type="checkbox"],[type="radio"],[type="date"],[type="time"]),textarea):focus) .kq-dugmeler-ana{position:static;box-shadow:none}
 }
 @media (width<360px){.kq-dugmeler-ana{box-shadow:0 -1px 0 var(--line),calc(-1*var(--s3)) 0 0 var(--surface),var(--s3) 0 0 var(--surface),calc(-1*var(--s3)) -1px 0 var(--line),var(--s3) -1px 0 var(--line)}}
+/* ykux13 (inceleme): < 360 px'te Taslak yapışkan sıranın dışında (JS taşır), formun sonunda Vazgeç'in üstünde aynı 48 px */
+@media (width<360px){.kq-form>.kq-dugmeler>.btn-cizgi{min-height:var(--ck-h-lg)}}
+/* forced-colors: yapışkan sıranın üst ayıracı gölgeyle çiziliyordu (fc'de gölge düşer); kayan alan çubuğun altında ayıraçsız kesilmesin */
+@media (max-width:860px) and (forced-colors:active){.kq-dugmeler-ana{border-top:1px solid CanvasText}}
 
 /* ---------- 11 · Ayrıntı: DOM sırası eylem → önizleme → bilgi → geçmiş (ykux9); ≥1024'te önizleme ızgara alanıyla solda ---------- */
 .kq-ayrinti-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3)}

@@ -112,7 +112,7 @@ const temel = () => [
   is(30, "onay_bekliyor", { platform: "instagram", media_url: "https://x.test/a.jpg" }), is(41, "planlandi", { dk: 900 }), is(40, "taslak", { dk: 1500 }),
 ];
 const CREATOR = { ok: true, creator: { username: "deniz", nickname: "Deniz" }, privacy_options: ["PUBLIC_TO_EVERYONE", "SELF_ONLY"], max_duration_sec: 600 };
-function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, cihaz = { bolge: "Europe/Istanbul", ofset: 180 } } = {}) {
+function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, mq = null } = {}) {
   const kokEl = new Dugum("div"); kokEl.setAttribute("id", "kq-kok"); kokEl.className = "kq-kok";
   const belgeKok = new Dugum("html"); BELGE.kok = belgeKok; BELGE.aktif = null;
   const main = new Dugum("main"); main.setAttribute("id", "icerik"); belgeKok.appendChild(main);
@@ -158,6 +158,7 @@ function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, c
     Promise, Map, Set, URL, JSON, Math, Array, Object, String, Number, RegExp, Uint8Array, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), console,
   };
   win.document = document; win.location = loc;
+  if (mq) win.matchMedia = (q) => { mq.sorgu = q; return mq; };
   vm.createContext(ctx);
   vm.runInContext(K, ctx);
   const bekle = async () => { for (let i = 0; i < 40; i++) { await new Promise((r) => setImmediate(r)); while (zaman.length) zaman.shift()(); } };
@@ -214,6 +215,33 @@ test("1b CSS: ≤860'ta grup alt sekme çubuğunun (ve çerez bandının) üstü
   assert.doesNotMatch(blok, /#[0-9a-f]{3,8}\b|!important|--accent|amber|linear-gradient/i);
 });
 
+test("1c < 360 px: Taslak yapışkan sıranın dışında, Vazgeç'in yanında (DOM = görsel = Tab sırası); genişleyince geri döner, odak korunur; CSS 48 px", async () => {
+  for (const en of [false, true]) {
+    const mq = { matches: true, dinle: [], addEventListener(t, f) { this.dinle.push(f); }, removeEventListener(t, f) { this.dinle = this.dinle.filter((g) => g !== f); } };
+    const k = kur({ en, mq }); await k.bekle();
+    assert.equal(mq.sorgu, "(width < 360px)");
+    const d = form(k).querySelector(".kq-dugmeler"), ana = d.querySelector(".kq-dugmeler-ana");
+    assert.deepEqual(ana.children.map((x) => x.tagName), ["BUTTON", "P"], "yapışkan: birincil + dipnot");
+    assert.equal(ana.children[0].getAttribute("data-eylem"), "onaya");
+    assert.deepEqual(d.children.map((x) => x.className), ["kq-dugmeler-ana", "btn btn-cizgi", "btn btn-metin"], "Taslak Vazgeç'ten önce, yapışkan sıranın dışında");
+    const taslak = d.children[1]; taslak.focus();
+    mq.matches = false; mq.dinle.forEach((f) => f());
+    assert.deepEqual(ana.children.map((x) => x.textContent), en ? ["Send for approval", "Save as draft", "Nothing is published until you approve it."]
+      : ["Onaya gönder", "Taslak olarak kaydet", "Onaylamadan hiçbir şey yayınlanmaz."]);
+    assert.equal(BELGE.aktif, taslak, "odak korunur");
+    // Taslak hâlâ kendi eylemiyle gönderir
+    yaz(k, "#kq-metin", "Taslak"); await gonder(k, "taslak");
+    assert.deepEqual(k.govde.map((x) => x[0]), ["POST /publish/jobs"]);
+    // düzenlemede Taslak yok: dinleyici kurulmaz
+    const mq2 = { matches: true, addEventListener() { throw new Error("kurulmamalı"); } };
+    const o = kur({ hash: "#duzenle=30", en, mq: mq2 }); await o.bekle();
+    assert.equal(mq2.sorgu, undefined);
+  }
+  assert.match(KC, /@media \(width<360px\)\{\.kq-form>\.kq-dugmeler>\.btn-cizgi\{min-height:var\(--ck-h-lg\)\}\}/);
+  assert.match(KC, /@media \(max-width:860px\) and \(forced-colors:active\)\{\.kq-dugmeler-ana\{border-top:1px solid CanvasText\}\}/, "fc'de üst ayıraç");
+  assert.match(kes(K, "function taslakYerlestir("), /if \(!form\.isConnected\) \{ if \(darMq\.removeEventListener\) darMq\.removeEventListener\('change', taslakYerlestir\); return; \}/, "eski form dinleyiciyi bırakır");
+});
+
 /* ---------- 2 · toplu doğrulama (A-1.4) ---------- */
 test("2a boş gönderim: bütün hatalı alanlar işaretli (LinkedIn, Instagram, TikTok, YouTube); odak ilk hatalı alanda; istek yok", async () => {
   const bek = {
@@ -228,8 +256,8 @@ test("2a boş gönderim: bütün hatalı alanlar işaretli (LinkedIn, Instagram,
     if (p === "linkedin") { const r = k.kok.querySelector("#kq-li-yok"); assert.equal(r.checked, true, "LinkedIn varsayılanı Yok"); }
     const once = k.istek.length;
     await gonder(k);
-    // YouTube başlık ve çocuk beyanı tek ayar grubunun hatası: ilki işaretlenir, ikincisi grup düzelince
-    assert.deepEqual(gecersiz(k), p === "youtube" ? inv.filter((x) => x !== "kq-yt-cocuk-evet") : inv, p);
+    // ykux13 inceleme: ayar grubundaki bütün hatalı alanlar işaretli (YouTube başlık + çocuk beyanı); ortak satırda ilk mesaj
+    assert.deepEqual(gecersiz(k), inv, p);
     assert.deepEqual(hatalar(k), met, p);
     assert.equal(BELGE.aktif, k.kok.querySelector("#kq-metin"), p + ": odak ilk hatalı alanda");
     assert.deepEqual(k.istek.slice(once).filter((x) => !x.startsWith("GET")), [], p + ": istek yok");
@@ -246,7 +274,7 @@ test("2b 2+ hatada formun başında bağlantılı özet (kit ck-uyari--hata, rol
     const oz = kap.querySelector(".kq-hata-ozet");
     assert.ok(oz.classList.contains("ck-uyari") && oz.classList.contains("ck-uyari--hata"));
     assert.equal(oz.getAttribute("role"), "alert");
-    assert.equal(oz.querySelector(".ck-uyari__baslik").textContent, en ? "Fix 3 fields" : "3 alanı düzelt");
+    assert.equal(oz.querySelector(".ck-uyari__baslik").textContent, en ? "Fix 3 fields" : "Düzeltmen gereken 3 alan var");
     const a = oz.querySelectorAll("ul.kq-hata-ozet-liste > li > a");
     assert.deepEqual(a.map((x) => x.getAttribute("href") + " " + x.textContent), en ? ["#kq-metin Post text", "#kq-gorsel Image link", "#kq-form-gun Day and time"]
       : ["#kq-metin Gönderi metni", "#kq-gorsel Görsel bağlantısı", "#kq-form-gun Gün ve saat"]);
@@ -257,10 +285,14 @@ test("2b 2+ hatada formun başında bağlantılı özet (kit ck-uyari--hata, rol
     // alan düzeldikçe satırı kalkar; başlık sayıyı izler; hiç kalmayınca özet kalkar
     yaz(k, "#kq-metin", en ? "Winter campaign" : "Kış kampanyası");
     assert.deepEqual(oz.querySelectorAll("li").map((x) => x.textContent), en ? ["Image link", "Day and time"] : ["Görsel bağlantısı", "Gün ve saat"]);
-    assert.equal(oz.querySelector(".ck-uyari__baslik").textContent, en ? "Fix 2 fields" : "2 alanı düzelt");
+    assert.equal(oz.querySelector(".ck-uyari__baslik").textContent, en ? "Fix 2 fields" : "Düzeltmen gereken 2 alan var");
     yaz(k, "#kq-gorsel", "https://x.test/b.jpg");
-    assert.equal(oz.querySelector(".ck-uyari__baslik").textContent, en ? "Fix 1 field" : "1 alanı düzelt");
+    assert.equal(oz.querySelector(".ck-uyari__baslik").textContent, en ? "Fix 1 field" : "Düzeltmen gereken 1 alan var");
+    // gün ve saat tek satır: yalnız gün dolunca saat hâlâ hatalı, satır kalır (inceleme 4)
     yaz(k, "#kq-form-gun", "2026-12-26");
+    assert.deepEqual(oz.querySelectorAll("li").map((x) => x.textContent), en ? ["Day and time"] : ["Gün ve saat"]);
+    assert.equal(oz.querySelector("li").getAttribute("data-kq-alan"), "kq-form-gun kq-form-saat");
+    yaz(k, "#kq-form-saat", "10:00");
     assert.equal(kap.children.length, 0, "özet kalktı");
     // tek hata: özet yok, odak alanda
     const t = kur({ en }); await t.bekle();
@@ -292,6 +324,66 @@ test("2c geçerli Instagram gönderimi aynı gövdeyle gider (platform_opts yok,
   assert.match(f, /var ms = zamanDogrula\(z\.gun, z\.saat, z\.hata, eylem === 'onaya', true\);/);
   assert.match(kes(K, "function zamanDogrula("), /if \(!odaksiz\) el\.focus\(\);/, "onay bloğu (odaksiz yok) eski davranışta");
   assert.match(K, /var ms = zamanDogrula\(z\.gun, z\.saat, z\.hata, true\);/, "onay bloğu çağrısı aynen");
+});
+
+test("2d ayar gruplarında bütün hatalar: TikTok görünürlük + marka alt seçeneği, YouTube başlık + çocuk beyanı; düzelen alanın işareti kalkar, satır kalan hatayı söyler (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const k = kur({ en }); await k.bekle();
+    await kanal(k, "tiktok");
+    const sec = k.kok.querySelector("#kq-tt-gizlilik"), marka = k.kok.querySelector("#kq-tt-marka"), panel = sec.closest(".kq-tt-panel");
+    marka.checked = true;
+    await gonder(k);
+    assert.deepEqual(gecersiz(k), ["kq-metin", "kq-gorsel", "kq-tt-gizlilik", "kq-tt-kendi", "kq-form-gun", "kq-form-saat"]);
+    const ttH = k.kok.querySelector("#kq-tt-h");
+    assert.equal(ttH.textContent, en ? "Choose who can view this video." : "Bu videoyu kimlerin görebileceğini seç.", "ortak satırda ilk mesaj");
+    const li = () => form(k).querySelectorAll(".kq-hata-ozet li").map((x) => x.textContent);
+    assert.deepEqual(li().slice(2, 4), en ? ["TikTok visibility", "Content disclosure"] : ["TikTok görünürlüğü", "İçerik açıklaması"]);
+    sec.value = "PUBLIC_TO_EVERYONE";
+    panel.dispatchEvent({ type: "change", target: sec }); form(k).dispatchEvent({ type: "change", target: sec });
+    assert.equal(sec.getAttribute("aria-invalid"), null);
+    assert.equal(k.kok.querySelector("#kq-tt-kendi").getAttribute("aria-invalid"), "true", "marka hâlâ eksik");
+    assert.equal(ttH.textContent, en ? "Tick at least one disclosure option, or untick the box." : "Marka açıklaması için seçeneklerden en az birini işaretle ya da kutuyu kaldır.");
+    assert.ok(li().includes(en ? "Content disclosure" : "İçerik açıklaması"));
+    marka.checked = false;
+    panel.dispatchEvent({ type: "change", target: marka });
+    assert.equal(k.kok.querySelector("#kq-tt-kendi").getAttribute("aria-invalid"), null);
+    assert.equal(ttH.textContent, "");
+
+    const y = kur({ en }); await y.bekle();
+    await kanal(y, "youtube");
+    await gonder(y);
+    const ytH = y.kok.querySelector("#kq-yt-h"), evet = y.kok.querySelector("#kq-yt-cocuk-evet");
+    assert.equal(ytH.textContent, en ? "Enter the video title." : "Video başlığını yaz.");
+    assert.ok(form(y).querySelectorAll(".kq-hata-ozet li").map((x) => x.textContent).includes(en ? "Made for kids?" : "Çocuklara özel mi?"));
+    yaz(y, "#kq-yt-baslik", "Kış");
+    assert.equal(y.kok.querySelector("#kq-yt-baslik").getAttribute("aria-invalid"), null);
+    assert.equal(evet.getAttribute("aria-invalid"), "true");
+    assert.equal(ytH.textContent, en ? "Choose whether the video is made for kids." : "Videonun çocuklara özel olup olmadığını seç.", "satır kalan hatayı söyler");
+    evet.checked = true;
+    evet.closest(".kq-yt-panel").dispatchEvent({ type: "change", target: evet });
+    assert.equal(evet.getAttribute("aria-invalid"), null);
+    assert.equal(ytH.textContent, "");
+  }
+});
+
+test("2e toplu gönderimde alan altı hatalar sessiz (role=alert yalnız özette); metni boşalan alanın rolü döner; tek hatada alan duyurur", async () => {
+  const k = kur(); await k.bekle();
+  await kanal(k, "instagram");
+  await gonder(k);
+  const roller = () => ["#kq-metin-h", "#kq-gorsel-h", "#kq-form-zh"].map((s) => k.kok.querySelector(s).getAttribute("role"));
+  assert.deepEqual(roller(), [null, null, null], "özet konuşur, alanlar sessiz");
+  assert.equal(form(k).querySelectorAll('[role="alert"]').filter((x) => x.textContent).length, 1);
+  assert.equal(form(k).querySelector(".kq-hata-ozet").getAttribute("role"), "alert");
+  assert.ok(hatalar(k).length >= 3, "metinler yine görünür");
+  yaz(k, "#kq-metin", "Kış kampanyası");
+  assert.deepEqual(roller(), ["alert", null, null], "metni boşalan alanın rolü döner");
+  // bir sonraki gönderimde hepsi geri gelir; tek hata kalırsa alan duyurur (özet yok)
+  yaz(k, "#kq-gorsel", "https://x.test/b.jpg"); yaz(k, "#kq-form-gun", "2026-12-26");
+  await gonder(k);
+  assert.deepEqual(gecersiz(k), ["kq-form-saat"]);
+  assert.equal(form(k).querySelector(".kq-hata-ozet"), null);
+  assert.equal(k.kok.querySelector("#kq-form-zh").getAttribute("role"), "alert");
+  assert.equal(form(k).querySelectorAll("[data-kq-sessiz]").length, 0);
 });
 
 /* ---------- 3 · düzen (A-1.5) ---------- */
@@ -431,9 +523,9 @@ test("8 kaynak: satır içi stil / HTML dizesi yok; Viral, kilitliMi, plan metni
   assert.ok(K.includes("plan_required: L('Planın Pro olmadığı için onay düştü ve gönderi yayınlanmadı; otomatik paylaşım Pro planda.'"), "plan metni aynen");
   assert.doesNotMatch(K, /IG_ONIZLEME|TT_ONIZLEME|YT_ONIZLEME|PUBLISH_/, "platform bayrakları istemcide yok");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f45"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f42"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f44"|studyo-kuyruk\.css\?v=f41"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f46"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f43"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f45"|studyo-kuyruk\.css\?v=f42"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.equal(h.split('/assets/studyo-medya-sec.js?v=m3"').length - 1, 1, d + " medya seçici değişmedi");
   }
