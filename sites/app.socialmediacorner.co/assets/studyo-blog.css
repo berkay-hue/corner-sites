@@ -440,6 +440,22 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
   body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:1 1 100%;min-width:0}
   body[data-studyo=blog] .bl-sayfa .st-brif-c{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
+/* byux12b inceleme #1: 861–1100 arasında dört çip konuyu yok ediyor, çip düğmenin altına giriyordu. ≥769'da konu en az ~24ch yer tutar,
+   kalanı doldurur; çiplere yer kalmazsa çipler konunun altına iner (tek satırda kalan konu kesilmez). Uzun çip üç noktayla kısalır; ≤860'ta çipler zaten ayrı satırda, 861 ve üstünde çip listesi de daralabilir */
+@media (min-width:769px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-bilgi{flex-wrap:wrap}
+  body[data-studyo=blog] .bl-sayfa .st-brif-konu{flex:1 1 24ch;min-width:min(16ch,100%)}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media (min-width:861px){body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:0 1 auto;min-width:0}}
+/* byux12b inceleme #3: dar telefonda yapışkan özet okuma alanını yemesin: çipler tek satır, kesilmeden uzunluk, görsel ve ton; anahtar sözcük
+   çipi yalnız ekran okuyucuda (çekmecede alanı, SEO kontrolünde satırları görünür). Ton sığmazsa üç noktayla kısalır */
+@media (max-width:479px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex-wrap:nowrap;overflow:hidden}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c{flex:none}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c:nth-child(3){flex:0 1 auto;min-width:0}
+  body[data-studyo=blog] .bl-sayfa .st-brif-c:nth-child(n+4){position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+}
 @media (forced-colors:active){
   body[data-studyo=blog] .bl-sayfa .st-brif-c{border:1px solid CanvasText}
 }

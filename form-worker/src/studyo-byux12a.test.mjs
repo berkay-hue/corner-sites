@@ -11,7 +11,7 @@
 // T   Turnstile canlı: kapalı çekmece visibility:hidden (display:none değil); etkileşimli doğrulamada çekmece açılır (VK artık blog'u kapsar).
 // C   CSS (studyo-blog.css): kompakt kurallar body[data-studyo=blog] + .bl-sayfa altında; .bo-* yok; !important yok; ≤860 alttan sayfa;
 //     çekmecede gönder bandı alta yapışık; tam kipteki ≤768 bant kuralı yalnız tam kipte; azaltılmış harekette geçiş yok.
-// ?v  studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f35 (TR + EN), studyo-blog.css f41 (4 sayfa); eski sürüm yok.
+// ?v  studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f36 (TR + EN), studyo-blog.css f42 (4 sayfa); eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -325,14 +325,14 @@ test("metinler: brif düğmeleri ve çekmece başlığı kabuktaki adla; DUVAR/H
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f35 (Blog TR + EN), studyo-blog.css f41 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f42 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f62")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f35"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f35")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f41"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f41")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f35" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f41">')); }
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f36"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f36")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f42"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f42")/), 0);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f42">')); }
 });

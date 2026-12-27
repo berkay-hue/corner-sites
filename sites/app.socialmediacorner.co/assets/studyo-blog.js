@@ -841,6 +841,10 @@ function radyo(ad,v){var l=d.querySelectorAll('#form input[name="'+ad+'"]');for(
 function secenekAd(ad,v){var i=radyo(ad,v),lb=i&&i.id?d.querySelector('label[for="'+i.id+'"]'):null;if(!lb)return null;
   var a=$('.st-gorsel-ad',lb),sm=$('small',lb),f=lb.firstChild,t=a?a.textContent:f&&f.nodeType===3?f.textContent:'';
   t=String(t||'').trim();return t?{ad:t,alt:sm?String(sm.textContent||'').trim():''}:null}
+/* byux12b inceleme #4: uzun anahtar sözcük çipte sözcük sınırında kısalır (sözcük ortasından kesilmez); sınır çok gerideyse (yarıdan önce) olduğu yerde */
+function kwKisa(kw){var kk=Array.from(kw);if(kk.length<=KW_CIP)return kw;
+  var c=kk.slice(0,KW_CIP-1).join(''),b=c.lastIndexOf(' ');if(b>=KW_CIP>>1)c=c.slice(0,b);
+  return c.replace(/[\s,.;:–-]+$/,'')+'…'}
 function gorselHal(){return st.md?(g.ist||gSay()>0?'stok':'yok'):''}
 function brifCip(q,yuk){
   var l=[],e,kw;
@@ -849,7 +853,7 @@ function brifCip(q,yuk){
   if((e=secenekAd('gorsel',yuk?(istGorsel?'stok':'yok'):gorselHal())))l.push([T('Görsel','Images'),e.ad]);
   if(q&&typeof q.tone==='string'&&(e=secenekAd('tone',q.tone)))l.push([T('Ton','Tone'),[T(e.ad+' ton',e.ad+' tone'),e.ad]]);
   kw=yuk?(q&&typeof q.keyword==='string'?kwSade(q.keyword):''):st.kwVar?st.kw:'';
-  if(kw){var kk=Array.from(kw);l.push([T('Anahtar sözcük','Keyword'),['“'+(kk.length>KW_CIP?kk.slice(0,KW_CIP-1).join('').replace(/\s+$/,'')+'…':kw)+'”',kw]])}
+  if(kw)l.push([T('Anahtar sözcük','Keyword'),['“'+kwKisa(kw)+'”',kw]]);
   if(!yuk)degistiPlanla();
   return l;
 }
@@ -862,6 +866,9 @@ function blogDegisti(q){
   var t=secili('tone');if(typeof q.tone==='string'&&t&&t!==q.tone)return true;
   var a=$('#anahtar');if(st.kwVar&&a&&kwSade(a.value)!==st.kw)return true;
   var gf=secili('gorsel'),fs=$('#gorsel-secim'),r;
+  /* byux12b inceleme #2: Görselli istenip görsel gelmediyse (stok boş, kilit) ekrandaki taslak zaten görselsiz: formu çiple aynı yapmak (Görselsiz)
+     ücretli yeniden üretim istemez */
+  if(gf==='yok'&&gorselHal()==='yok')return false;
   if(!st.gi||!gf||gf===st.gi||!fs||fs.getAttribute('data-durum')==='bekle'||fs.getAttribute('aria-busy')==='true')return false;
   r=radyo('gorsel',st.gi);return !!r&&!r.disabled&&r.getAttribute('aria-disabled')!=='true';
 }

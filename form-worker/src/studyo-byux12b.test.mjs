@@ -10,7 +10,9 @@
 // B3  Adım şeridi "Oku ve düzenle · SEO · Yayınla" (A4-4): sonuç başlığının altında, kâğıdın üstünde; aynı sayfa çapaları (#bl-okur, #bl-seo,
 //     #bl-yayin); tıklayınca bölüm yapışkan özetin altına kaydırılır, odak bölüme geçer; Yayınla kartı yoksa adım gizli. Amber yok (O1).
 // C   CSS (studyo-blog.css): kurallar .bl-sayfa altında; .bo-* yok; !important yok; dar ekranda çipler sarar; basılı sayfada şerit yok.
-// ?v  studyo-blog.js f35 (TR + EN), studyo-blog.css f40 (Blog + Otomatik blog TR + EN); eski sürüm yok. Kabuk f62 aynen.
+// İnceleme (27.12): #1 861–1100 konu kaybolmaz (≥769 bilgi sarar, konu en az ~24ch); #2 görsel gelmeyen taslakta Görselsiz uyarı açmaz;
+//     #3 ≤479 çipler tek satır, anahtar sözcük çipi yalnız ekran okuyucuda; #4 anahtar sözcük çipi sözcük sınırında kısalır (kwKisa).
+// ?v  studyo-blog.js f36 (TR + EN), studyo-blog.css f42 (Blog + Otomatik blog TR + EN); eski sürüm yok. Kabuk f62 aynen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -29,7 +31,7 @@ function kes(src, bas) {
   const m = re.exec(src);
   return src.slice(i + 1, m ? m.index : src.length);
 }
-const FN = ["function secili(", "function radyo(", "function secenekAd(", "function gorselHal(", "function brifCip(", "function blogDegisti(", "function degistiPlanla(", "function formEsle("]
+const FN = ["function secili(", "function radyo(", "function secenekAd(", "function kwKisa(", "function gorselHal(", "function brifCip(", "function blogDegisti(", "function degistiPlanla(", "function formEsle("]
   .map((b) => kes(BJ, b)).join("\n");
 
 /* ---- sahte form: radyolar + etiketler (blog.html'deki adlarla) ---- */
@@ -108,6 +110,15 @@ test("B1 uzun anahtar sözcük çipte 24 karakterde kısalır (…); ekran okuyu
   assert.equal(k[1], kw);
   assert.ok(k[0].startsWith("“") && k[0].endsWith("…”"));
   assert.ok(Array.from(k[0]).length <= 26, k[0]);
+  assert.equal(k[0], "“küçük işletmeler için…”", "inceleme #4: sözcük ortasından kesilmez");
+});
+test("B1 inceleme #4 kwKisa: sözcük sınırında kısalır; sınır yarıdan gerideyse ya da boşluk yoksa 23 karakterde; kısa sözcük aynen", () => {
+  const c = ortam();
+  assert.equal(c.kwKisa("müşteri kaybı"), "müşteri kaybı");
+  assert.equal(c.kwKisa("abcdefghijklmnopqrstuvwx"), "abcdefghijklmnopqrstuvwx", "24 karakter sığar");
+  assert.equal(c.kwKisa("abcdefghijklmnopqrstuvwxyz0123"), "abcdefghijklmnopqrstuvw…");
+  assert.equal(c.kwKisa("ab cdefghijklmnopqrstuvwxyz"), "ab cdefghijklmnopqrstuv…", "boşluk çok gerideyse olduğu yerde");
+  assert.equal(c.kwKisa("b2b satış, e-posta otomasyonu"), "b2b satış, e-posta…", "sondaki virgül ve boşluk atılır");
 });
 test("B1 kabuk bağlantısı: cfg.brifCip veriliyor; kabuk çipleri (dizi değerde [görünen, ekran okuyucu]) çizer ve Blog'a kendi çipini koymaz", () => {
   assert.ok(BJ.includes("  brifCip:brifCip,"));
@@ -133,7 +144,10 @@ test("B2 anahtar sözcük: alan taslağınkinden farklıysa (boşaltma dahil) uy
 test("B2 görsel: taslağın seçiminden farklıysa uyarı; plan bekleniyorken, eklenirken ya da taslağın seçimi kilitliyken (deneme bitti) yok", () => {
   const b = { secim: { tone: "profesyonel" } };
   assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "stok" }, st: { gi: "yok" } }).blogDegisti(Q), true);
-  assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "yok" }, st: { gi: "stok" } }).blogDegisti(Q), true);
+  assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "yok" }, st: { gi: "stok" }, yerSay: 2 }).blogDegisti(Q), true);
+  assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "yok" }, st: { gi: "stok" }, g: { ist: true } }).blogDegisti(Q), true, "görsel aranıyor");
+  // inceleme #2: Görselli istendi ama görsel gelmedi (stok boş, kilit): taslak zaten görselsiz, Görselsiz seçmek yeniden üretim istemez
+  assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "yok" }, st: { gi: "stok" } }).blogDegisti(Q), false);
   assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "stok" }, st: { gi: "stok" } }).blogDegisti(Q), false);
   assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "stok" }, st: { gi: "" } }).blogDegisti(Q), false, "bilinmeyen seçim karşılaştırılmaz");
   assert.equal(ortam({ ...b, secim: { ...b.secim, gorsel: "stok" }, st: { gi: "yok" }, fs: { durum: "bekle" } }).blogDegisti(Q), false);
@@ -275,17 +289,24 @@ test("C studyo-blog.css: şerit ve çip kuralları .bl-sayfa altında; .bo-* ve 
   assert.ok(b.includes("body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yuzen)}"), "kompaktta yüzen araç çubuğu yapışkan özetin altına girer (ölçüm: Yayınla adımında özetin üstüne biniyordu)");
   assert.ok(b.includes("@media (max-width:359px){.bl-sayfa .bl-adim-liste>li+li::before{content:none}}"), "320'de sarılan satırın başında çizgi yok");
   assert.ok(SB.includes("  body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:1 1 100%;min-width:0}\n  body[data-studyo=blog] .bl-sayfa .st-brif-c{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}"));
+  // inceleme #1: 861–1100 konu kaybolmaz (en az ~24ch, çipler alta iner); #3: ≤479 çipler tek satır, anahtar sözcük çipi yalnız ekran okuyucuda
+  assert.match(SB, /@media \(min-width:769px\)\{\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-bilgi\{flex-wrap:wrap\}\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-konu\{flex:1 1 24ch;min-width:min\(16ch,100%\)\}/);
+  assert.ok(SB.includes("@media (min-width:861px){body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:0 1 auto;min-width:0}}"));
+  assert.match(SB, /@media \(max-width:479px\)\{\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-cip\{flex-wrap:nowrap;overflow:hidden\}/);
+  assert.match(SB, /@media \(max-width:479px\)\{[^@]*\.st-brif-c\{flex:none\}[^@]*\.st-brif-c:nth-child\(n\+4\)\{position:absolute;width:1px;height:1px;/);
+  // kurallar 769 nowrap kuralından SONRA (aynı özgüllük, sonra gelen kazanır)
+  assert.ok(SB.indexOf("@media (min-width:861px){body[data-studyo=blog] .bl-sayfa .st-brif-cip") > SB.indexOf("body[data-studyo=blog] .bl-sayfa .st-brif-bilgi{flex:1 1 auto;flex-wrap:nowrap}"));
 });
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-blog.js f35 (Blog TR + EN), studyo-blog.css f40 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
+test("?v: studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f42 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f35"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f35")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f40"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f40")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f36"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f36")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f42"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f42")/), 0);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f35" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f40">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f42">')); }
 });
