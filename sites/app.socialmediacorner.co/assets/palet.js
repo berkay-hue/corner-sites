@@ -1,14 +1,17 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). İstisna: Kütüphane'de "/" sayfa aramasına (#vk-ara) gider (varlik-sayfa.js, yakalama evresi), palet orada Ctrl/⌘K ile açılır. Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f21')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f23')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
-   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f7')), kabuk açılınca gelir. Veri gelene dek liste
+   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f9')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
    Kabuk: yerel <dialog class="pal"> (üst katman, aria-labelledby) · input#pal-q (combobox, aria-activedescendant) ·
    ul#pal-ls (listbox; gruplar role=group + görünür başlık). Sayfalar raydan (aria-current → "Buradasınız"), ray yoksa
    (Planlar) sabit TR/EN tablo; Planlar menü bağlantısından. Eylemler: birincil eyleme git, tema, yoğunluk (ckYogunluk
    varsa), dil. Çıkış ve Meta inceleme akışları (paylaş/bağla) palette yok.
    Puan: 0 ad sorguyla başlar · 1 sorgunun her sözcüğü adda bir sözcüğün başı · 2 ad sorguyu içerir · 3 yalnız açıklama.
-   Sıra: grup (en iyi puan) → puan → özgün sıra. Esc/arka plan kapatır, odak açan öğeye döner. */
+   Sıra: grup (en iyi puan) → puan → özgün sıra. Esc/arka plan kapatır, odak açan öğeye döner.
+   gbux11: boş sorguda grup sırası GRUP[g].bos (Eylemler → Sayfalar → Buradasınız; ilk seçili satır bir eylem), sorgu yazılınca GRUP[g].sira.
+   ≤560 px ve kaba işaretçide arama satırının sağında 44×44 Kapat (.st-rail-kapat deseni, panel.css .pal-kapat); görünürken Tab ve
+   Shift+Tab arama ile Kapat arasında döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir. */
 (function(){'use strict';
 if(window.smcPalet)return;
 var d=document,root=d.documentElement,EN=/^en\b/i.test(root.getAttribute('lang')||'');
@@ -25,7 +28,7 @@ var V=null,vSoz=null;
 function veriAl(){
   if(V)return Promise.resolve(V);if(vSoz)return vSoz;
   var Y=window.ckModulAl||function(ad,v){return import('/assets/'+ad+'?v='+v)};
-  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f7')}).then(function(){
+  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f9')}).then(function(){
     var M=window.ckModul&&window.ckModul['palet-veri'];if(!M||typeof M.kur!=='function')throw new Error('palet-veri');
     V=M.kur({T:T,EN:EN,ORNEK:ORNEK,az:az,kapat:kapat,metin:metin,$:$,$$:$$});return V});
   vSoz.catch(function(){vSoz=null});
@@ -33,7 +36,7 @@ function veriAl(){
 }
 
 /* ---- kabuk ---- */
-var dlg,q,ls,bos,hk,TUM=[],GOR=[],sec=-1,acan=null,odaksiz=false,sayac=0,hata=false;
+var dlg,q,kb,ls,bos,hk,TUM=[],GOR=[],sec=-1,acan=null,odaksiz=false,sayac=0,hata=false;
 function kur(){
   if(dlg)return;
   dlg=d.createElement('dialog');dlg.className='pal';dlg.setAttribute('aria-labelledby','pal-baslik');
@@ -46,7 +49,11 @@ function kur(){
   q.setAttribute('role','combobox');q.setAttribute('aria-expanded','false');q.setAttribute('aria-controls','pal-ls');q.setAttribute('aria-autocomplete','list');
   q.setAttribute('aria-labelledby','pal-baslik');q.setAttribute('placeholder',T('Sayfa ya da eylem ara…','Search pages and actions…'));
   q.setAttribute('autocomplete','off');q.setAttribute('autocapitalize','off');q.setAttribute('spellcheck','false');q.setAttribute('enterkeyhint','go');
-  ara.appendChild(ik);ara.appendChild(q);
+  /* gbux11 (HZ-4.4): dar ekranda levhanın kapatma düğmesi (Menü çekmecesindeki st-rail-kapat ile aynı ikon ve ölçü) */
+  kb=d.createElement('button');kb.type='button';kb.className='st-rail-kapat pal-kapat';kb.setAttribute('aria-label',T('Komut paletini kapat','Close command palette'));
+  var kx=d.createElementNS('http://www.w3.org/2000/svg','svg');kx.setAttribute('class','ikon');kx.setAttribute('viewBox','0 0 24 24');kx.setAttribute('aria-hidden','true');kx.setAttribute('focusable','false');
+  var kp=d.createElementNS('http://www.w3.org/2000/svg','path');kp.setAttribute('d','M6 6l12 12M18 6 6 18');kx.appendChild(kp);kb.appendChild(kx);
+  ara.appendChild(ik);ara.appendChild(q);ara.appendChild(kb);
   ls=d.createElement('ul');ls.id='pal-ls';ls.className='pal-ls';ls.setAttribute('role','listbox');ls.setAttribute('aria-labelledby','pal-baslik');
   bos=d.createElement('p');bos.className='pal-bos';bos.setAttribute('role','status');
   hk=d.createElement('div');hk.className='pal-hata';hk.hidden=true;
@@ -64,8 +71,11 @@ function kur(){
     else if(k==='End'&&n){e.preventDefault();secYap(n-1)}
     else if(k==='Enter'){e.preventDefault();if(sec>=0&&GOR[sec])GOR[sec].calis();else if(hata)veriYukle()}
     else if(k==='Escape'){e.preventDefault();e.stopPropagation();kapat()}
-    else if(k==='Tab'&&!hata)e.preventDefault(); /* hata satırında Tab "Tekrar dene"ye gider */
+    else if(k==='Tab'&&!hata){ /* hata satırında Tab "Tekrar dene"ye gider; Kapat görünürse Tab da Shift+Tab da ona (iki öğeli döngü) */
+      if(!kapatGor())e.preventDefault();else if(e.shiftKey){e.preventDefault();kb.focus()}}
   });
+  kb.addEventListener('click',function(){kapat()});
+  kb.addEventListener('keydown',function(e){if(e.key==='Tab'&&!e.shiftKey&&!hata){e.preventDefault();q.focus()}});
   dlg.addEventListener('cancel',function(e){e.preventDefault();kapat()});
   dlg.addEventListener('close',odakGeri);
   /* arka plan: tıklama iletişim kutusunun dikdörtgeni dışında (::backdrop hedefi dialog'un kendisidir) */
@@ -106,10 +116,10 @@ function ciz(){
   if(!V){if(!hata)yukleniyor();return}
   ls.setAttribute('aria-busy','false');
   var norm=V.norm,sozcuk=V.sozcuk,puan=V.puan,GRUP=V.GRUP;
-  var ham=norm(q.value),qs=sozcuk(ham),liste=[];
+  var ham=norm(q.value),qs=sozcuk(ham),liste=[],bosQ=!ham;
   TUM.forEach(function(o,i){var p=puan(o,ham,qs);if(p>=0)liste.push({o:o,p:p,i:i})});
   var eniyi={};liste.forEach(function(x){var g=x.o.grup;if(eniyi[g]==null||x.p<eniyi[g])eniyi[g]=x.p});
-  function gk(g){return eniyi[g]*3+GRUP[g].sira}
+  function gk(g){var G=GRUP[g];return eniyi[g]*3+(bosQ&&G.bos!=null?G.bos:G.sira)}
   liste.sort(function(a,b){return gk(a.o.grup)-gk(b.o.grup)||a.p-b.p||a.i-b.i});
   GOR=liste.map(function(x){return x.o});
   while(ls.firstChild)ls.removeChild(ls.firstChild);
@@ -132,6 +142,7 @@ function ciz(){
   bos.hidden=var_;bos.textContent=var_?'':T('Eşleşen sonuç yok.','No matches.');
   ls.scrollTop=0;secYap(var_?0:-1);
 }
+function kapatGor(){return !!(kb&&kb.getClientRects().length)}
 function gorunur(x){return !!(x&&x.isConnected&&x.getClientRects().length&&!x.closest('[hidden],[inert]'))}
 function odakGeri(){
   if(odaksiz){odaksiz=false;acan=null;return}
