@@ -483,7 +483,7 @@
    iptal (sessiz) kutusuz durum satırı. Biten işte eylem kartı vurgusuz. "Açık gönderi yok" boş satır, dolgusuz */
 .kq-eylem>.ck-uyari{max-width:64ch}
 .kq-kok .ck-uyari__metin a{color:inherit;font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
-.kq-kok .ck-uyari__metin .btn{margin-inline-start:var(--s1)}
+.kq-kok .ck-uyari__metin+.ck-uyari__metin{margin-top:var(--s1)}
 .kq-kok .ck-uyari .kq-dugmeler{margin-top:var(--s2)}
 .kq-durum-metin{max-width:64ch;margin:0;color:var(--ink);font:var(--t-13)}
 .kq-durum-sessiz{color:var(--ink2)}
@@ -492,13 +492,17 @@
 /* Onay satırı kit ck-onay: satırın tamamı tıklanır (dokunmatikte ve ≤ 860'ta --kontrol 44 px, dar ekranda 44 px kuralı 13. bölümde); çok
    satırlı cümlede kutu ilk satırda (ızgara 11. bölümde). Kutu kit onay rengi */
 .kq-kok .ck-onay.kq-onay-sira{width:100%;cursor:pointer}
+.kq-kok .ck-onay.kq-onay-sira:has(.kq-onay-kutu:disabled){cursor:not-allowed}
 .kq-kok .ck-onay .kq-onay-kutu{accent-color:var(--ck-onay-renk)}
 /* ykux4 inceleme 8: tarihli grup (İlgini bekleyenler, Yayınlanan ve iptal edilenler) sayfadaysa saatli satırlar da aynı ilk sütunu alır;
    kanal ve metin sütunları kartlar arasında hizalı (dar ekranda satır iki katlı, hiza gerekmez) */
 @media (min-width:769px){.kq-kok:has(.kq-liste-tarihli) .kq-satir{grid-template-columns:7.25rem 6.5rem minmax(0,1fr) auto}}
-/* Kutu işaretlenmeden onay düğmesi aria-disabled: birincil sayılmaz, görünümü SC genel pasif düğme kuralından (kesik çizgi, soluk zemin).
-   forced-colors: seçili çipte zemin ve gölge düşer, ayırt edici dış çizgi */
-@media (forced-colors:active){.kq-kok .secim-sira:not(.segment) .secim input:checked+label{outline:2px solid Highlight;outline-offset:-2px}}
+/* Kutu işaretlenmeden onay düğmesi aria-disabled: birincil sayılmaz, görünümü SC genel pasif düğme kuralından (kesik çizgi, soluk zemin);
+   nedeni düğmenin altında ikincil ipucu (hesap okunmadıysa gizli, neden TikTok bilgi alanında).
+   forced-colors: seçili çipte zemin ve gölge düşer, ayırt edici iç çizgi; odaklıyken SH odak çizgisi kalır (radyo grubunda odak seçilide) */
+.kq-onay-neden{margin:0}
+.kq-onay-neden[hidden]{display:none}
+@media (forced-colors:active){.kq-kok .secim-sira:not(.segment) .secim input:checked:not(:focus-visible)+label{outline:2px solid Highlight;outline-offset:-2px}}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".

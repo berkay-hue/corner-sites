@@ -2812,14 +2812,16 @@
     }
     var secili = secimler[0][0];
     var z = zamanAlanlari(onek, kayitliGecerli ? kayitli : NaN);
-    var kutu = h('input', { type: 'checkbox', id: onek + '-k', class: 'kq-onay-kutu', 'aria-describedby': onek + '-h' });
+    var kutu = h('input', { type: 'checkbox', id: onek + '-k', class: 'kq-onay-kutu' });
     // ykux8 (A-5.3): kit ck-onay; satırın tamamı tıklanır, cümle düğmenin açıklaması (aria-describedby)
     var cumle = h('span', { class: 'kq-cumle', id: onek + '-c' });
-    var hata = h('p', { class: 'alan-hata', id: onek + '-h', role: 'alert' });
+    // ykux8 inceleme 1: kit aria-disabled düğmedeki tıklamayı yakalama aşamasında durdurur (bilesenler.md); pasifliğin nedeni basınca
+    // değil, düğmenin altında görünür ipucuyla söylenir ve düğmenin açıklamasına (aria-describedby) bağlanır
+    var neden = h('p', { class: 'ipucu kq-onay-neden', id: onek + '-n', text: L('Onaylamak için önce kutuyu işaretle.', 'Tick the box above to approve.') });
     // TikTok (Direct Post arayüz kuralları): onaydan önce paylaşılacak hesap (@kullanıcı), seçilen ayarların özeti ve
     // Müzik Kullanım / Markalı İçerik rızası görünür; hesap okunamazsa ya da seçilen görünürlük artık yoksa onay kilitli.
-    var tt = j.platform === 'tiktok', ttHesap = '', ttHazir = !tt, ttKilitMetni = '';
-    var ttBilgi = tt ? h('div', { class: 'kq-tt-onay', 'aria-live': 'polite' }) : null;
+    var tt = j.platform === 'tiktok', ttHesap = '', ttHazir = !tt;
+    var ttBilgi = tt ? h('div', { class: 'kq-tt-onay', id: onek + '-tt', 'aria-live': 'polite' }) : null;
     // YouTube: onaydan önce başlık, görünürlük ve çocuklara özel beyanı görünür (ayarlar onay özetine dahil)
     var yt = j.platform === 'youtube';
     if (yt) {
@@ -2854,14 +2856,14 @@
         : ['Onaylayarak TikTok\'un ', bc, bc ? ' ve ' : null, muzik, ' koşullarını kabul edersin.']);
     }
     function ttKilitle(metin, ek) {
-      ttHazir = false; ttKilitMetni = metin;
+      ttHazir = false;
       dugmeDurum();
       bosalt(ttBilgi);
       add(ttBilgi, uyariKutu('uyari', [metin, ek ? ' ' : null, ek || null]));
     }
     function ttOku() {
       bosalt(ttBilgi);
-      ttHazir = false; ttKilitMetni = L('TikTok hesabı okunuyor; biraz bekle.', 'Reading the TikTok account; please wait.');
+      ttHazir = false;
       dugmeDurum();
       ttBilgi.appendChild(h('p', { class: 'ipucu', text: L('TikTok hesabı okunuyor…', 'Reading the TikTok account…') }));
       api('GET', '/publish/tiktok/creator').then(function (res) {
@@ -2885,7 +2887,7 @@
         } else if (mx > 0 && sure > mx) {
           ttKilitle(L('Video ' + Math.round(sure) + ' saniye; bu TikTok hesabı en çok ' + mx + ' saniyelik video paylaşabilir.', 'The video is ' + Math.round(sure) + ' seconds; this TikTok account can post videos up to ' + mx + ' seconds.'), h('a', { href: lnk('duzenle=' + j.id), text: L('Düzenle', 'Edit') }));
         } else {
-          ttHazir = true; ttKilitMetni = '';
+          ttHazir = true;
           dugmeDurum();
           bosalt(ttBilgi);
         }
@@ -2914,12 +2916,16 @@
         : yt ? (EN ? 'I approve uploading this video to the YouTube channel ' + zm + '.' : 'Bu videonun YouTube kanalına ' + zm + ' yüklenmesini onaylıyorum.')
         : (EN ? 'I approve publishing this text on the ' + k + ' account ' + zm + '.' : 'Bu metnin ' + k + ' hesabında ' + zm + ' yayınlanmasını onaylıyorum.'));
     }
-    function degisti() { kutu.checked = false; kutu.removeAttribute('aria-invalid'); hata.textContent = ''; cumleYaz(); dugmeDurum(); }
-    // ykux8 (A-5.3): kutu işaretlenmeden (ya da TikTok hesabı okunmadan) düğme aria-disabled; odaklanabilir kalır, basınca neden söylenir.
-    // aria-disabled düğme birincil sayılmaz (panel.js): kutu işaretlenene dek sayfada dolgulu vurgu yok
+    function degisti() { kutu.checked = false; cumleYaz(); dugmeDurum(); }
+    // ykux8 (A-5.3): kutu işaretlenmeden (ya da TikTok hesabı okunmadan) düğme aria-disabled; odaklanabilir kalır, nedeni görünür.
+    // aria-disabled düğme birincil sayılmaz (panel.js): kutu işaretlenene dek sayfada dolgulu vurgu yok.
+    // Neden: hesap okunmadıysa TikTok bilgi alanı (kilit notu orada), okunduysa kutu boşken ipucu; ikisi aynı anda görünmez.
     function dugmeDurum() {
       if (!btn) return;
-      if (kutu.checked && ttHazir) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true');
+      var acik = kutu.checked && ttHazir;
+      if (acik) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true');
+      neden.hidden = !ttHazir || kutu.checked;
+      btn.setAttribute('aria-describedby', onek + '-c' + (acik ? '' : ttHazir ? ' ' + onek + '-n' : ' ' + onek + '-tt'));
     }
     var kap = h('div', { class: 'kq-onay' });
     if (secimler.length > 1) {
@@ -2939,18 +2945,19 @@
     if (ttBilgi) kap.appendChild(ttBilgi);
     kap.appendChild(z.kap);
     kap.appendChild(h('label', { class: 'ck-onay kq-onay-sira', for: onek + '-k' }, [kutu, cumle]));
-    kap.appendChild(hata);
-    kutu.addEventListener('change', function () { kutu.removeAttribute('aria-invalid'); hata.textContent = ''; dugmeDurum(); });
-    var btn = h('button', { type: 'button', class: 'btn btn-ana', 'aria-disabled': 'true', 'aria-describedby': onek + '-c ' + onek + '-h', text: secenek.retry ? L('Onayla ve yeniden dene', 'Approve and retry') : L('Onayla ve planla', 'Approve and schedule') });
+    kutu.addEventListener('change', dugmeDurum);
+    var btn = h('button', { type: 'button', class: 'btn btn-ana', 'aria-disabled': 'true', text: secenek.retry ? L('Onayla ve yeniden dene', 'Approve and retry') : L('Onayla ve planla', 'Approve and schedule') });
     var sonuc = h('div', { class: 'kq-onay-sonuc' });
     kap.appendChild(h('div', { class: 'kq-dugmeler' }, [btn, secenek.yan || null]));
+    kap.appendChild(neden);
     kap.appendChild(sonuc);
     cumleYaz();
+    dugmeDurum();
     if (tt) ttOku();
     btn.addEventListener('click', function () {
-      if (btn.getAttribute('aria-busy') === 'true') return;
+      // kit pasif (aria-disabled) tıklamayı zaten durdurur; kit yüklenmediyse de kutu boşken ya da hesap okunmadan istek gitmez
+      if (btn.getAttribute('aria-busy') === 'true' || !kutu.checked || !ttHazir) return;
       bosalt(sonuc);
-      if (!ttHazir) { hata.textContent = ''; setTimeout(function () { hata.textContent = ttKilitMetni; }, 30); return; }
       var govde = {};
       if (secili === 'yeni') {
         var ms = zamanDogrula(z.gun, z.saat, z.hata, true);
@@ -2958,12 +2965,6 @@
         govde.run_at = ist(ms).gun + 'T' + ist(ms).saat + ':00+03:00';
       } else if (secili === 'simdi') {
         govde.run_at = isoAl(simdi());
-      }
-      if (!kutu.checked) {
-        kutu.setAttribute('aria-invalid', 'true');
-        hata.textContent = L('Önce kutuyu işaretleyerek onayla.', 'Tick the box first to approve.');
-        kutu.focus();
-        return;
       }
       btn.setAttribute('aria-busy', 'true');
       api('POST', '/publish/jobs/' + j.id + (secenek.retry ? '/retry' : '/approve'), govde).then(function (res) {

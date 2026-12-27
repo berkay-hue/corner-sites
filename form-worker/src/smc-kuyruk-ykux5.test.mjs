@@ -578,8 +578,8 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f35"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f32"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);
   }

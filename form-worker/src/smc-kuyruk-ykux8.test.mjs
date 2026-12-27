@@ -5,7 +5,8 @@
 //    Kutular kit ck-uyari tonlarında (§2-O1): planlandi nötr satır, Yayınlanıyor bilgi, yayınlandı ok, başarısız hata (+ başlık), kontrol
 //    uyarı (+ başlık), iptal sessiz satır, hesap değişti uyarı. Kuyrukta dolgulu .bildirim yok (yalnız hata kutuları ve yükleniyor kalır).
 // 2) Onay: kutu işaretlenmeden düğme aria-disabled + aria-describedby kutu cümlesine; satır kit ck-onay (label, tam satır). Zaman seçimi
-//    değişince kutu düşer, düğme yine pasif. Pasifken basınca neden söylenir, istek yok. TikTok hesabı okunamazsa kutu işaretli olsa da pasif.
+//    değişince kutu düşer, düğme yine pasif. Pasifken nedeni düğmenin altında ipucu (aria-describedby); kit pasif tıklamayı durdurur
+//    (sahte DOM click() bunu taklit eder), istek yok. TikTok hesabı okunamazsa kutu işaretli olsa da pasif; neden TikTok bilgi alanında.
 // 3) Düzenleme: "Düzenle (onay düşer)" → "Düzenle"; planlı işin formunda bilgi tonunda yeni cümle + "Kaydet ve onaya gönder"; onay
 //    bekleyen işte "Kaydet" ve not yok; kayıt notu jargonsuz.
 // 4) Liste: kaldırma notu ck-uyari--ok, "Açık gönderi yok" dolgusuz satır; iki grup kartında sütun hizası (CSS).
@@ -89,7 +90,8 @@ class Dugum {
   addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
   removeEventListener(t, f) { this.dinle[t] = (this.dinle[t] || []).filter((g) => g !== f); }
   dispatchEvent(e) { (this.dinle[e.type] || []).forEach((f) => f.call(this, e)); return true; }
-  click() { this.dispatchEvent({ type: "click", target: this, preventDefault() {}, stopPropagation() {} }); }
+  // kit bilesenler.js (bilesenler.md "aria-disabled"): aria-disabled / aria-busy düğmede tıklama yakalama aşamasında durur, işleyici çalışmaz
+  click() { if (this.tagName === "BUTTON" && (this.attr["aria-disabled"] === "true" || this.attr["aria-busy"] === "true")) return; this.dispatchEvent({ type: "click", target: this, preventDefault() {}, stopPropagation() {} }); }
   focus() { BELGE.aktif = this; }
   blur() {}
   closest(sec) { let c = this; while (c && c.tagName) { if (esles(c, sec)) return c; c = c.parentNode; } return null; }
@@ -242,23 +244,37 @@ test("2a onay: kutu işaretlenmeden düğme aria-disabled ve cümleye bağlı; s
     assert.equal(cumle.tagName, "SPAN");
     const btn = kap.querySelectorAll("button").find((b) => b.textContent === (en ? "Approve and schedule" : "Onayla ve planla"));
     assert.equal(btn.getAttribute("aria-disabled"), "true");
-    assert.deepEqual(btn.getAttribute("aria-describedby").split(" "), [cumle.getAttribute("id"), kutu.getAttribute("aria-describedby")], "cümle + hata");
+    // inceleme 1: pasifliğin nedeni düğmenin altında görünür ipucu; düğmenin açıklaması cümle + neden
+    const neden = kap.querySelector(".kq-onay-neden");
+    assert.equal(neden.tagName, "P"); assert.ok(neden.classList.contains("ipucu")); assert.equal(neden.hidden, false);
+    assert.equal(neden.textContent, en ? "Tick the box above to approve." : "Onaylamak için önce kutuyu işaretle.");
+    assert.equal(neden.getAttribute("role"), null, "her işaret değişiminde duyurulmaz");
+    assert.equal(kap.children.indexOf(neden), kap.children.indexOf(btn.parentNode) + 1, "düğme satırının hemen altında");
+    assert.deepEqual(btn.getAttribute("aria-describedby").split(" "), [cumle.getAttribute("id"), neden.getAttribute("id")], "cümle + neden");
+    assert.equal(kutu.getAttribute("aria-describedby"), null, "boş hata alanına bağ yok");
+    assert.deepEqual(kap.querySelectorAll(".alan-hata").map((x) => x.getAttribute("id")), [cumle.getAttribute("id").replace(/-c$/, "-zh")], "kullanılmayan kutu hata alanı kalktı; yalnız tarih hatası (zaman bloğu)");
     assert.match(cumle.textContent, en ? /^I approve publishing this text on the LinkedIn account / : /^Bu metnin LinkedIn hesabında .+ yayınlanmasını onaylıyorum\.$/);
     kutu.checked = true; kutu.dispatchEvent({ type: "change", target: kutu });
     assert.equal(btn.getAttribute("aria-disabled"), null, "işaretli → açık");
+    assert.equal(neden.hidden, true, "işaretliyken ipucu gizli");
+    assert.equal(btn.getAttribute("aria-describedby"), cumle.getAttribute("id"));
     kutu.checked = false; kutu.dispatchEvent({ type: "change", target: kutu });
     assert.equal(btn.getAttribute("aria-disabled"), "true", "işaret kalkınca yine pasif");
+    assert.equal(neden.hidden, false);
   }
 });
 
-test("2b pasif düğmeye basınca neden söylenir, istek yok; zaman seçimi değişince kutu düşer ve düğme pasif; işaretliyken onay gider", async () => {
+test("2b pasif düğmeye basınca (kit tıklamayı durdurur) istek yok, ipucu görünür; zaman seçimi değişince kutu düşer ve düğme pasif; işaretliyken onay gider", async () => {
   const k = kur({ hash: "#is=30" }); await k.bekle();
-  const kap = k.kok.querySelector(".kq-onay"), kutu = kap.querySelector(".kq-onay-kutu");
+  const kap = k.kok.querySelector(".kq-onay"), kutu = kap.querySelector(".kq-onay-kutu"), neden = kap.querySelector(".kq-onay-neden");
   const btn = kap.querySelectorAll("button").find((b) => b.textContent === "Onayla ve planla");
   btn.click(); await k.bekle();
-  assert.equal(kap.querySelector("#" + kutu.getAttribute("aria-describedby")).textContent, "Önce kutuyu işaretleyerek onayla.");
-  assert.equal(BELGE.aktif, kutu, "odak kutuya");
+  assert.equal(neden.hidden, false, "neden basmadan önce de görünür");
   assert.equal(k.istek.filter((x) => x.startsWith("POST")).length, 0);
+  // kit yüklenmese de işleyici pasif düğmede istek göndermez
+  (btn.dinle.click || []).forEach((f) => f.call(btn, { type: "click", target: btn })); await k.bekle();
+  assert.equal(k.istek.filter((x) => x.startsWith("POST")).length, 0, "işleyici de kutu boşken istek göndermez");
+  assert.doesNotMatch(K, /Önce kutuyu işaretleyerek onayla|ttKilitMetni/, "ölü yol (kitin durdurduğu tık) kalktı");
   kutu.checked = true; kutu.dispatchEvent({ type: "change", target: kutu });
   const sira = kap.querySelector(".secim-sira"), radyo = (v) => sira.querySelectorAll("input").find((x) => x.value === v), baska = radyo("yeni");
   baska.checked = true; sira.dispatchEvent({ type: "change", target: { type: "radio", value: "yeni" } });
@@ -281,9 +297,15 @@ test("2c yeniden deneme (başarısız) aynı kural; TikTok hesabı okunamazsa ku
   assert.deepEqual(kutular(kap.querySelector(".kq-tt-onay")), ["uyari: TikTok hesap bilgisi alınamadı; hesap okunmadan onaylanamaz. Tekrar dene"]);
   kutu.checked = true; kutu.dispatchEvent({ type: "change", target: kutu });
   assert.equal(tb.getAttribute("aria-disabled"), "true", "hesap okunmadan pasif");
+  // neden TikTok bilgi alanında (kilit notu): ipucu gizli, düğmenin açıklaması cümle + bilgi alanı
+  assert.equal(kap.querySelector(".kq-onay-neden").hidden, true, "kutu ipucu hesap okunmadan gösterilmez");
+  assert.deepEqual(tb.getAttribute("aria-describedby").split(" "), [kap.querySelector(".kq-cumle").getAttribute("id"), kap.querySelector(".kq-tt-onay").getAttribute("id")]);
+  kutu.checked = false; kutu.dispatchEvent({ type: "change", target: kutu });
+  assert.equal(kap.querySelector(".kq-onay-neden").hidden, true);
   const ok = kur({ hash: "#is=50", isler: [tt], creator: { ok: true, creator: { username: "deniz", nickname: "Deniz" }, privacy_options: ["SELF_ONLY"], max_duration_sec: 600 } }); await ok.bekle();
   const kap2 = ok.kok.querySelector(".kq-onay"), k2 = kap2.querySelector(".kq-onay-kutu"), b2 = kap2.querySelectorAll("button").find((b) => b.textContent === "Onayla ve planla");
   assert.equal(b2.getAttribute("aria-disabled"), "true", "hesap okundu ama kutu boş");
+  assert.equal(kap2.querySelector(".kq-onay-neden").hidden, false, "hesap okundu: neden kutu");
   k2.checked = true; k2.dispatchEvent({ type: "change", target: k2 });
   assert.equal(b2.getAttribute("aria-disabled"), null);
   assert.match(kap2.querySelector(".kq-tt-riza").textContent, /^Onaylayarak TikTok'un Müzik Kullanım Onayı koşullarını kabul edersin\.$/, "rıza cümlesi aynen");
@@ -365,12 +387,19 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.match(blok, /\.kq-eylem\.kq-eylem-sakin\{border-color:var\(--line\);box-shadow:none\}/);
   assert.match(blok, /\.kq-kok \.ck-onay\.kq-onay-sira\{width:100%;cursor:pointer\}/);
   assert.match(blok, /\.kq-kok \.ck-onay \.kq-onay-kutu\{accent-color:var\(--ck-onay-renk\)\}/);
+  // inceleme 2–5: fc'de odaklı seçili çip SH odak çizgisini korur; kutu içi paragraf aralığı; pasif izin satırı imleci; satır içi düğmede tek boşluk
+  assert.match(blok, /@media \(forced-colors:active\)\{\.kq-kok \.secim-sira:not\(\.segment\) \.secim input:checked:not\(:focus-visible\)\+label\{outline:2px solid Highlight;outline-offset:-2px\}\}/);
+  assert.doesNotMatch(KC, /input:checked\+label\{outline/, "fc kuralı odak çizgisini ezmez");
+  assert.match(blok, /\.kq-kok \.ck-uyari__metin\+\.ck-uyari__metin\{margin-top:var\(--s1\)\}/);
+  assert.match(blok, /\.kq-kok \.ck-onay\.kq-onay-sira:has\(\.kq-onay-kutu:disabled\)\{cursor:not-allowed\}/);
+  assert.doesNotMatch(KC, /ck-uyari__metin \.btn\{margin/, "metindeki ' ' ile çift boşluk yok");
+  assert.match(blok, /\.kq-onay-neden\[hidden\]\{display:none\}/);
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f35"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f32"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-4]"|studyo-kuyruk\.css\?v=f(2\d|3[01])"/, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);
   }
 });
