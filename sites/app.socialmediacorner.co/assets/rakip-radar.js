@@ -129,7 +129,7 @@ function dis(cls,txt,href,ozn){var a=el('a',cls,txt,ozn);a.href=href;a.rel='noop
 /* SVG ad alanı (istek değil; dış alan sınaması kaynak metinde http adresi aradığından parçalı) */
 var SVG=['http:','','www.w3.org','2000','svg'].join('/');
 var IKON={duzenle:['M12 20h9','M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],sil:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6','M10 11v6','M14 11v6'],
-  kapat:['M18 6L6 18','M6 6l12 12'],arti:['M12 5v14','M5 12h14'],ok:['M6 9l6 6 6-6']};
+  kapat:['M18 6L6 18','M6 6l12 12'],arti:['M12 5v14','M5 12h14'],ok:['M6 9l6 6 6-6'],radar:['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0','M12 12l6-6']};
 function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   (IKON[ad]||[]).forEach(function(p){var x=d.createElementNS(SVG,'path');x.setAttribute('d',p);s.appendChild(x)});return s}
 function kucuk(s){return str(s).toLocaleLowerCase(YER)}
@@ -220,12 +220,12 @@ window.smcRadarBasla=function(a){
     durum.limits=x?{max:sayi(x.max,l.max),used:sayi(x.used,l.used),plan:x.plan||l.plan,plan_required:x.plan_required!==undefined?x.plan_required:l.plan_required,sinirsiz:x.sinirsiz===true}
       :{max:sayi(j.limit,l.max),used:sayi(j.used,l.used),plan:l.plan,plan_required:j.plan_required!==undefined?j.plan_required:l.plan_required};ustGuncelle()}
 
-  /* ---- Kalıcı iskelet: üst şerit (sayaç + Firma ekle), sınır notu, form kartı, arama, gövde ---- */
+  /* ---- Kalıcı iskelet: üst şerit (sayaç + Firma ekle; rrux8: sınır doluyken not Firma ekle'nin yerinde), form kartı, arama, gövde ---- */
   var ust=el('div','rr-ust'),sayac=el('p','rr-sayac',null,{'aria-live':'polite'}),
     ekleB=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button',id:'rr-ekle','data-rr':'ekle','aria-expanded':'false','aria-controls':'rr-form-k'}),
     sinir=el('div','rr-sinir',null,{id:'rr-sinir'}),govde=el('div','rr-govde');
   ekleB.insertBefore(ikon('arti'),ekleB.firstChild);
-  ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB);
+  ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB,sinir);
 
   var formK=el('section','ck-kart rr-takip-form',null,{id:'rr-form-k','aria-labelledby':'rr-form-b'}),
     formB=el('h2','rr-form-b',L('Yeni firma takibi','New company tracking'),{id:'rr-form-b',tabindex:'-1'}),
@@ -248,11 +248,11 @@ window.smcRadarBasla=function(a){
   var araK=el('div','rr-ara-kutu'),araI=el('input','kutu',null,{id:'rr-ara',type:'search',autocomplete:'off',spellcheck:'false','aria-describedby':'rr-ara-sonuc'}),
     araS=el('p','ince rr-ara-sonuc',null,{id:'rr-ara-sonuc','aria-live':'polite'});
   ekle(araK,el('label','etiket',L('Firma ya da rakip ara','Search companies or competitors'),{for:'rr-ara'}),araI,araS);araK.hidden=true;
-  kok.textContent='';ekle(kok,ust,sinir,formK,araK,govde);
+  kok.textContent='';ekle(kok,ust,formK,araK,govde);
 
   function kullanilan(){var l=durum.limits||{};return sayi(l.used,durum.takipler.length)}
   function dolu(){var l=durum.limits||{},m=sayi(l.max,0);return m<=0||kullanilan()>=m}
-  function ustGuncelle(){var l=durum.limits||{},u=kullanilan(),m=sayi(l.max,0);ust.hidden=false;
+  function ustGuncelle(){var l=durum.limits||{},u=kullanilan(),m=sayi(l.max,0);ust.hidden=!durum.takipler.length; /* rrux8: boşta şerit yok (plan bilgisi boş kartta) */
     var yazi=l.sinirsiz?L(u+' firma takipte · Sınırsız · yönetici',(u===1?'1 company tracked':u+' companies tracked')+' · Unlimited · admin'):L(u+' / '+m+' firma takipte',u+' / '+m+' companies tracked');if(sayac.textContent!==yazi)sayac.textContent=yazi;
     var tam=dolu(),formAcik=!formK.hidden;ekleB.hidden=!durum.takipler.length||tam||formAcik;ekleB.setAttribute('aria-expanded',formAcik?'true':'false');
     sinir.textContent='';sinir.hidden=!tam||!durum.takipler.length;if(sinir.hidden)return;
@@ -277,17 +277,18 @@ window.smcRadarBasla=function(a){
     else if(ak&&govde.contains(ak)&&ak.id)s='#'+esc(ak.id);
     var iceride=!!(ak&&govde.contains(ak));ciz();if(iceride)odak([s&&$(s,govde)].concat(yedek||[],['#h-radar']));
   }
-  function bosCiz(){var b=el('section','ck-kart rr-bos',null,{'aria-labelledby':'rr-bos-b'});
-    b.appendChild(el('h2',null,L('Henüz takip edilen firma yok','No companies tracked yet'),{id:'rr-bos-b'}));
-    b.appendChild(el('p',null,durum.oto.li
+  /* rrux8 (B12: OZ-4, UX-11; Ç3): kitin ck-durum kalıbı (STD §3): radar ikonu, başlık, 1 cümle, tek birincil; plan cümlesi kartta. Örnek/adım satırı yok */
+  function bosCiz(){var b=el('section','ck-kart rr-bos',null,{'aria-labelledby':'rr-bos-b'}),k=el('div','ck-durum');b.appendChild(k);
+    ekle(k,ekle(el('span','ck-durum__ikon',null,{'aria-hidden':'true'}),ikon('radar')),el('h2','ck-durum__baslik',L('Henüz takip edilen firma yok','No companies tracked yet'),{id:'rr-bos-b'}));
+    k.appendChild(el('p','ck-durum__metin',durum.oto.li
       ?L('Kendi firman ya da müşterin için rakipleri ekle. Blog, web sitesi ve LinkedIn şirket sayfası haftada bir otomatik taranır; Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.',
         'Add competitors for your own company or a client. Blogs, websites and LinkedIn company pages are scanned automatically once a week; Instagram posts aren’t, so you add the ones you see.')
       :L('Kendi firman ya da müşterin için rakipleri ekle. Blog ve web sitesi haftada bir otomatik taranır; LinkedIn ve Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.',
         'Add competitors for your own company or a client. Blogs and websites are scanned automatically once a week; LinkedIn and Instagram posts aren’t, so you add the ones you see.')));
     var m=sayi((durum.limits||{}).max,0);
-    if(m>0){var k=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button',id:'rr-ekle-bos','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});k.insertBefore(ikon('arti'),k.firstChild);b.appendChild(k);
-      b.appendChild(el('p','ince',(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
-    else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));b.appendChild(y)}
+    if(m>0){var e=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button',id:'rr-ekle-bos','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});e.insertBefore(ikon('arti'),e.firstChild);k.appendChild(ekle(el('div','ck-durum__eylem'),e));
+      k.appendChild(el('p','ince rr-bos__plan',(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
+    else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));k.appendChild(ekle(el('div','ck-durum__eylem'),y))}
     return b}
 
   function otoR(t){return t.rakipler.filter(function(r){return r.otomatik})}
@@ -512,7 +513,7 @@ window.smcRadarBasla=function(a){
     else{var r=rakipBul(id),x=kayitBul(r,kid);if(!x)return;once=$$('[data-rr="kayit-sil"]',b.closest('.rr-rakip')||govde);j=once.indexOf(b);
       var ki=r.kayitlar.indexOf(x);r.kayitlar.splice(ki,1);p={tur:'kayit',x:x,i:ki,rid:r.id}}
     silinen[silAnahtar(p)]=true;bekleyen=p;ustGuncelle();ciz();
-    var yer=tur==='takip'?function(){var l=$$('.rr-takip h2',govde);return [l[j]||l[j-1],ekleB,'#h-radar'].filter(Boolean)}
+    var yer=tur==='takip'?function(){var l=$$('.rr-takip h2',govde);return [l[j]||l[j-1],ekleB,'#rr-ekle-bos','#h-radar'].filter(Boolean)}
       :function(){var kap=$('[data-rakip="'+esc(id)+'"]',govde)||govde,s2=$$('[data-rr="kayit-sil"]',kap);return [s2[j]||s2[j-1],$('#'+rBaslikId({id:id})),'#h-radar'].filter(Boolean)};
     odak(yer());silToast(p,yer);
   }

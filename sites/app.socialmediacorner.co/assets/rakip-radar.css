@@ -4,11 +4,12 @@
 body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 #rr-kok{display:grid;gap:var(--g2);min-width:0}
 
-/* üst şerit: sayaç + Firma ekle */
+/* üst şerit: sayaç + Firma ekle; rrux8: sınır doluyken sınır notu Firma ekle'nin yerinde (şeridin içinde; kökte ikinci boşluk yok). Boşta şerit gizli */
 .rr-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);min-width:0;padding:var(--s3) var(--g2);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .rr-ust[hidden],.rr-sinir[hidden],.rr-ara-kutu[hidden],.rr-takip-form[hidden],.rr-takip[hidden],.rr-ust .btn[hidden]{display:none}
 .rr-sayac{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums}
-.rr-sinir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;color:var(--ink2)}
+.rr-sinir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0;font:var(--t-14);color:var(--ink2)}
+.rr-sinir>.ck-yukselt{margin-block:0;font:inherit}
 .rr-sinir>p{min-width:0;overflow-wrap:anywhere}
 .rr-govde{display:grid;gap:var(--g2);min-width:0}
 #rr-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -79,8 +80,6 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-son>summary::-webkit-details-marker{display:none}
 .rr-son>summary>.ikon{flex:none;width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--ck-t-3) var(--egri)}
 .rr-son[open]>summary>.ikon{transform:rotate(180deg)}
-.rr-son>summary>.ac-k,.rr-son[open]>summary>.ac-g{display:none}
-.rr-son[open]>summary>.ac-k{display:inline}
 .rr-rakip-liste{display:grid;gap:var(--g2);min-width:0;margin-top:var(--s3)}
 
 /* rakip bloğu */
@@ -125,10 +124,12 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-benzer{display:grid;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .rr-benzer__dugmeler{display:flex;flex-wrap:wrap;gap:var(--s2)}
 
-/* boş durum */
-.rr-bos{display:grid;gap:var(--s3);justify-items:start;min-width:0;padding:var(--g2)}
-.rr-bos>h2{font:var(--t-20-k);color:var(--ink)}
-.rr-bos>p:not(.ince){color:var(--ink2);max-width:60ch}
+/* boş durum (rrux8): kitin .ck-durum kalıbı kartın içinde (ortalı; ikon, başlık, 1 cümle, tek birincil + plan cümlesi) */
+.rr-bos{min-width:0}
+.rr-bos .ck-durum__ikon>.ikon{width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rr-bos .ck-durum__metin,.rr-bos__plan{overflow-wrap:anywhere;text-wrap:pretty}
+/* plan dışı: Planını yükselt bağlantısı eylem satırında; ck-yukselt'in dış boşluğu ck-durum aralığına eklenmez (cümle→bağlantı = düğmeli kartla aynı) */
+.rr-bos .ck-yukselt{margin-block:0}
 
 /* Gönderi ekle diyaloğu */
 .rr-kayit-dlg .alan-alt{display:flex;justify-content:flex-end}
@@ -142,9 +143,10 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 }
 @media (max-width:560px){
   .rr-ust{padding:var(--s3)}
+  .rr-ust:has(>.rr-sinir:not([hidden])){row-gap:var(--s1)} /* sınır notu alt satırdayken şerit sıkı (bağlantı zaten 44 px hedef) */
   .rr-takip,.rr-takip-form,.rr-rakip{padding:var(--s3)}
   .rr-row3{grid-template-columns:minmax(0,1fr)}
-  .rr-ust>.btn{flex:1 1 100%}
+  .rr-ust>.btn,.rr-ust>.rr-sinir{flex:1 1 100%}
   .rr-ara-kutu{max-inline-size:none}
   .rr-sonuc{flex-wrap:wrap}
   .rr-sonuc>.ck-uyari__eylem{flex-basis:100%}
@@ -161,5 +163,5 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 @media (forced-colors:active){
   .rr-begen[aria-pressed="true"]{border:2px solid CanvasText}
   .rr-row,.rr-rakip,.rr-sil-sor,.rr-benzer,.rr-sosyal{border:1px solid CanvasText}
-  #rr-kok .btn>.ikon,.rr-son>summary>.ikon{stroke:CanvasText}
+  #rr-kok .btn>.ikon,.rr-son>summary>.ikon,.rr-bos .ck-durum__ikon>.ikon{stroke:CanvasText}
 }

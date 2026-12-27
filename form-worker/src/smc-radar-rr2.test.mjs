@@ -164,6 +164,7 @@ test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) +
 test('RR2 boş durum ve form ipucu: bayrağa göre iki metin; durum.oto yanıttan (otoAl) ve #ornek (rrux10: açık)', () => {
   const B = kes(JS, '  function bosCiz(');
   assert.ok(B.includes("durum.oto.li\n      ?L('Kendi firman ya da müşterin için rakipleri ekle. Blog, web sitesi ve LinkedIn şirket sayfası haftada bir otomatik taranır; Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.'"));
+  assert.ok(B.includes("k.appendChild(el('p','ck-durum__metin',durum.oto.li\n      ?L("), 'rrux8: iki sürüm de ck-durum__metin içinde (boş kart kit kalıbı)');
   const I = kes(JS, '  function ipucuYaz(');
   assert.ok(I.includes('Blog ve LinkedIn şirket sayfası (linkedin.com/company/…) haftada bir otomatik taranır; Instagram gönderilerini sonra elle eklersin.'));
   assert.ok(I.includes('Blogs and LinkedIn company pages (linkedin.com/company/…) are scanned automatically once a week; you add Instagram posts yourself later.'));

@@ -518,10 +518,10 @@ test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / sat
   assert.ok(!/data-rr-not|L\('Kapat','Dismiss'\)/.test(JS), 'eski #not düğmeleri (Kapat, Gönderi ekle) kalktı');
 });
 
-test('rrux5 ?v: rakip-radar.js f19 (rrux6) + rakip-radar.css f9 (TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
+test('rrux5 ?v: rakip-radar.js f21 + rakip-radar.css f11 (rrux8; TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f19" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f9">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f21" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f11">'), d);
     assert.ok(!/rakip-radar\.js\?v=f1[5678]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
   }
 });
