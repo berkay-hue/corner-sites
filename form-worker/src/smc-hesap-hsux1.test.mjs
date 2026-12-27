@@ -1,11 +1,12 @@
 // node --test src/smc-hesap-hsux1.test.mjs — hsux1: kapı ve doğrulama (yalnız istemci; sunucu değişmez).
 // 1) Kapı işareti: localStorage 'smc-hesap-var' = "1" oturum yazılınca (tokenYaz, sahipBak); çıkış/oturum bitişi/yerelTemizle'de kalır,
-//    yalnız hesap silme başarısında kalkar. giris-kapisi.js ve kapiYolu() işaretliyse girişe, değilse kayda yollar (?r= korunur).
+//    yalnız hesap silme başarısında kalkar (ust-hesap.js /auth/me 200'de de yazar). giris-kapisi.js işaretliyse girişe, değilse kayda yollar
+//    (?r= korunur); kapının geçirdiği korumaliBasla (admin, eski biçimli oturum) hep girişe.
 // 2-4) E-posta doğrulama: oturumlu "Devam et" → Genel bakış, oturumsuz "Giriş yap" (?r=); changed:true cümlesi (alan yoksa bugünkü);
 //    geçersiz (oturuma göre iki eylem), adres dolu (uyarı tonu, "Ayarlar’a git"); 10 dk içindeki yenilemede "tamam".
-// 5) Doğrulama uyarısı her menülü hesap sayfasında (ust-hesap.js smc-uye yolu), Ayarlar'da çift değil; kayıt bildirimi tek iş.
+// 5) Doğrulama uyarısı her menülü hesap sayfasında (ust-hesap.js smc-uye yolu), Ayarlar ve Ödeme'de çift değil; kayıt bildirimi tek iş.
 // 6) Açık sayfaların "kapalı" ekranı "Ana siteye dön" (kapılı sayfaya bağlantı yok).
-// ?v: smc-hesap.js f84 (33), ust-hesap.js f35 (43), giris-kapisi.js g1 (40 HTML); MV hesap-giris f3, hesap-ayar f5.
+// ?v: smc-hesap.js f85 (33), ust-hesap.js f36 (43), giris-kapisi.js g2 (40 HTML); MV hesap-giris f4, hesap-ayar f6.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -70,12 +71,10 @@ function jKur({ yerel = {}, oturum = {}, yol = "/hesap/kurulum", dil = "tr" } = 
     dilim(J, "function tokenYaz(tok,kalici){", "\n"),
     dilim(J, "var HESAP_VAR=", "\n"),
     dilim(J, "function hesapIsaret(v){", "\n"),
-    dilim(J, "function hesapVarMi(){", "\n"),
     dilim(J, "function girisYolu(){", "\n"),
-    dilim(J, "function kapiYolu(){", "\n"),
     dilim(J, "var YEREL_ON=", "\n"),
     dilim(J, "function yerelTemizle(){", "deleteDatabase('smc-aivideo-taslak')}catch(e){}}"),
-    "this.f={tokenYaz:tokenYaz,tokenSil:tokenSil,hesapIsaret:hesapIsaret,hesapVarMi:hesapVarMi,kapiYolu:kapiYolu,yerelTemizle:yerelTemizle};",
+    "this.f={tokenYaz:tokenYaz,tokenSil:tokenSil,hesapIsaret:hesapIsaret,girisYolu:girisYolu,yerelTemizle:yerelTemizle};",
   ].join("\n");
   const w = { localStorage: l, sessionStorage: s, location: { pathname: yol }, encodeURIComponent };
   w.window = w;
@@ -90,9 +89,14 @@ test("1c) tokenYaz başarılı dalı işareti \"1\" yazar (kalıcı ya da değil
   assert.equal((J.match(/tokenYaz\(j\.token,[^;]*;sahipBak\(j\.user\);/g) || []).length, 3);
   assert.match(J, /if\(s\)\{s\.setItem\('smc-oturum',tok\);hesapIsaret\(true\)\}/);
   assert.match(J, /if\(v\)l\.setItem\(HESAP_VAR,'1'\);else l\.removeItem\(HESAP_VAR\)/);
-  assert.equal((J.match(/HESAP_VAR/g) || []).length, 4, "HESAP_VAR yalnız tanım + yaz/sil/oku");
+  assert.equal((J.match(/HESAP_VAR/g) || []).length, 3, "HESAP_VAR yalnız tanım + yaz/sil");
+  assert.ok(!/hesapVarMi|kapiYolu/.test(J), "J işareti okumaz; kararı yalnız giris-kapisi.js verir");
   // /auth/me 200 (sahipBak): bu cihazda oturumu açık eski kullanıcı da işaret alır
   assert.match(J, /function sahipBak\(u\)\{if\(!u\|\|u\.id==null\)return;var id=String\(u\.id\);SAHIP_ID=id;gbDenemeKullanici\(u\);hesapIsaret\(true\);/);
+  // ust-hesap.js /auth/me 200 (Stüdyo sayfaları): yalnız Stüdyo'yu kullanan eski kullanıcı da işaret alır; değer yalnız "1"
+  assert.match(UH, /function sahipBak\(u\)\{if\(!u\|\|u\.id==null\)return;var id=String\(u\.id\);BILINEN=id;try\{var s=depo\('l'\);if\(!s\)return;s\.setItem\('smc-hesap-var','1'\);/);
+  assert.equal((UH.match(/smc-hesap-var/g) || []).length, 1);
+  assert.match(UH, /if\(j\._s===200&&j\.user&&typeof j\.user==='object'\)\{sahipBak\(j\.user\);/);
 });
 
 test("1d) çıkış/oturum bitişi/yerelTemizle işareti silmez; hesap silme başarısında kalkar", () => {
@@ -110,12 +114,11 @@ test("1d) çıkış/oturum bitişi/yerelTemizle işareti silmez; hesap silme ba�
   assert.match(J, /tokenAl:tokenAl,hesapIsaret:hesapIsaret,/);
 });
 
-test("1e) kapiYolu(): korumalı sayfada giris-kapisi.js ile aynı karar (TR + EN)", () => {
-  assert.equal(jKur().f.kapiYolu(), "/hesap/kayit?r=%2Fhesap%2Fkurulum");
-  assert.equal(jKur({ yerel: { "smc-hesap-var": "1" } }).f.kapiYolu(), "/hesap/giris?r=%2Fhesap%2Fkurulum");
-  assert.equal(jKur({ dil: "en", yol: "/en/hesap/connections", yerel: { "smc-hesap-var": "1" } }).f.kapiYolu(), "/en/hesap/login?r=%2Fen%2Fhesap%2Fconnections");
-  assert.equal(jKur({ dil: "en", yol: "/en/hesap/connections" }).f.kapiYolu(), "/en/hesap/register?r=%2Fen%2Fhesap%2Fconnections");
-  assert.match(J, /if\(!tokenAl\(\)\)\{location\.replace\(kapiYolu\(\)\);return\}/);
+test("1e) korumaliBasla (kapının geçirdiği: admin, eski biçimli oturum) işarete bakmaz, hep girişe (TR + EN)", () => {
+  assert.equal(jKur().f.girisYolu(), "/hesap/giris?r=%2Fhesap%2Fkurulum");
+  assert.equal(jKur({ yerel: { "smc-hesap-var": "1" } }).f.girisYolu(), "/hesap/giris?r=%2Fhesap%2Fkurulum");
+  assert.equal(jKur({ dil: "en", yol: "/en/hesap/connections" }).f.girisYolu(), "/en/hesap/login?r=%2Fen%2Fhesap%2Fconnections");
+  assert.match(J, /if\(!tokenAl\(\)\)\{location\.replace\(girisYolu\(\)\);return\}/);
   // oturum bitince yine giriş (kişi bu cihazda oturum açmıştı)
   assert.match(J, /notBirak\('Oturumun sona erdi\. Yeniden giriş yap\.','uyari'\);location\.replace\(girisYolu\(\)\)/);
 });
@@ -134,6 +137,8 @@ async function dogrula({ hash = "#t=" + "B".repeat(43), oturumJeton = false, yan
   for (const s of ["#dogrula-devam", "#dogrula-ayar", "#dogrula-g-yeni", "#dogrula-g-ayar"]) el[s].hidden = true;
   el['[data-ekran="gecersiz"] .au-kart'].cl.add("au-kart").add("au-durum").add("au-durum-hata"); el['[data-ekran="gecersiz"] .au-kart'].attrs.role = "alert";
   el['[data-ekran="gecersiz"] .st-simge'].cl.add("st-simge").add("st-simge-hata");
+  el["#dogrula-g-giris"].attrs.href = dil === "en" ? "/en/hesap/login?r=%2Fen%2Fhesap%2Fsettings" : "/hesap/giris?r=%2Fhesap%2Fayarlar";
+  el["#dogrula-g-ayar"].attrs.href = dil === "en" ? "/en/hesap/settings" : "/hesap/ayarlar";
   el["#dogrula-adres"].textContent = "Teşekkürler. Artık Stüdyo’da içerik üretebilirsin.";
   el["#dogrula-neden"].textContent = "Doğrulama bağlantısı 24 saat geçerli ve tek kullanımlık.";
   const s = depoYap(ss), ekr = [], istekler = [], EN = {};
@@ -196,7 +201,7 @@ test("3a) geçersiz: oturumsuz amber \"Giriş yap\", oturumlu \"Ayarlar’dan ye
   }
 });
 
-test("3b) adres dolu (409): uyarı tonu, role=status, hata ikonu yok; tek eylem \"Ayarlar’a git\"; metin Ayarlar’dan", async () => {
+test("3b) adres dolu (409): uyarı tonu, role=status, hata ikonu yok; tek eylem \"Ayarlar’a git\" (oturumsuz → giriş ?r= Ayarlar); metin Ayarlar’dan", async () => {
   for (const jt of [true, false]) {
     const r = await dogrula({ oturumJeton: jt, yanit: { _s: 409, error: "email_taken" } });
     assert.equal(r.son, "gecersiz");
@@ -206,9 +211,12 @@ test("3b) adres dolu (409): uyarı tonu, role=status, hata ikonu yok; tek eylem 
     assert.ok(!i.cl.has("st-simge-hata") && i.cl.has("st-simge-uyari"));
     assert.equal(r.el["#h-dogrula-gecersiz"].textContent, "Bu adres kullanılamıyor");
     assert.equal(r.el["#dogrula-neden"].textContent, "Bu e-posta adresi başka bir hesapta kullanılıyor. Ayarlar’dan başka bir adres dene.");
+    // oturumsuz (yeni cihaz): kapıdan kayda düşmesin diye doğrudan giriş, sonra Ayarlar
+    assert.equal(r.el["#dogrula-g-ayar"].attrs.href, jt ? "/hesap/ayarlar" : "/hesap/giris?r=%2Fhesap%2Fayarlar", String(jt));
   }
   const en = await dogrula({ dil: "en", yanit: { _s: 409, error: "email_taken" } });
   assert.equal(en.el["#dogrula-neden"].textContent, "This email address is used by another account. Try a different address from Settings.");
+  assert.equal(en.el["#dogrula-g-ayar"].attrs.href, "/en/hesap/login?r=%2Fen%2Fhesap%2Fsettings");
   assert.ok(!/Hesap sayfası|Account page/.test(JG), "eski \"Hesap sayfası\" dizesi kalmadı");
 });
 
@@ -265,17 +273,17 @@ test("2-4) HTML: TR + EN doğrulama sayfası eylemleri, başlangıç görünürl
 });
 
 /* ================= 5) doğrulama uyarısı + kayıt bildirimi ================= */
-test("5a) ust-hesap.js: smc-uye yolu menuUye ile birlikte dogrulaUyari çağırır; Ayarlar'da (#a-dogrula) çağırmaz", () => {
+test("5a) ust-hesap.js: smc-uye yolu menuUye ile birlikte dogrulaUyari çağırır; Ayarlar (#a-dogrula) ve Ödeme'de (#od-dogrula) çağırmaz", () => {
   const satir = UH.split("\n").find((x) => x.startsWith("if(!ust&&$('#hesap-menu')){"));
   assert.ok(satir);
-  for (const ayar of [false, true]) {
-    const cagri = [], dinle = {};
+  for (const kutu of ["", "#a-dogrula", "#od-dogrula"]) {
+    const ayar = !!kutu, cagri = [], dinle = {};
     const w = { ust: null, menuUye: (u) => cagri.push(["menu", u.id]), dogrulaUyari: (u) => cagri.push(["uyari", u.id]),
-      $: (q) => (q === "#hesap-menu" ? {} : q === "#a-dogrula" && ayar ? {} : null), window: { smcUye: { id: 1 } },
+      $: (q) => (q === "#hesap-menu" ? {} : kutu && q.split(",").includes(kutu) ? {} : null), window: { smcUye: { id: 1 } },
       d: { addEventListener: (t, f) => { dinle[t] = f; } } };
     vm.runInNewContext(satir, w);
     dinle["smc-uye"]({ detail: { id: 2 } });
-    assert.deepEqual(cagri, ayar ? [["menu", 1], ["menu", 2]] : [["menu", 1], ["uyari", 1], ["menu", 2], ["uyari", 2]], String(ayar));
+    assert.deepEqual(cagri, ayar ? [["menu", 1], ["menu", 2]] : [["menu", 1], ["uyari", 1], ["menu", 2], ["uyari", 2]], kutu || "kutusuz");
   }
   // uyarı tek: dogrulaUyari zaten .st-dogrula varsa yazmaz; email_verified false değilse yazmaz
   assert.match(UH, /function dogrulaUyari\(u\)\{\n  var ic=\$\('main#icerik'\);if\(!ic\|\|\$\('\.st-dogrula',ic\)\|\|u\.email_verified!==false\)return;/);
@@ -304,19 +312,19 @@ test("6) açık sayfa kapalı ekranı: \"Ana siteye dön\" (TR + EN), kapılı s
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f84 (33), ust-hesap.js f35 (43), giris-kapisi.js g1 (40) TR + EN; eski sürüm ve ?v'siz kapı yok; MV f3/f5", () => {
+test("?v: smc-hesap.js f85 (33), ust-hesap.js f36 (43), giris-kapisi.js g2 (40) TR + EN; eski sürüm ve ?v'siz kapı yok; MV f4/f6", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, uh: 0, gk: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f84" defer/g) || []).length;
-    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f35"/g) || []).length;
-    say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g1"><\/script>/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f83"|ust-hesap\.js\?v=f34"|giris-kapisi\.js"/.test(h), p);
-    if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g1") < h.indexOf("</head>"), p + ": kapı <head>'de");
+    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f85" defer/g) || []).length;
+    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f36"/g) || []).length;
+    say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g2"><\/script>/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f8[34]"|ust-hesap\.js\?v=f3[45]"|giris-kapisi\.js(\?v=g1)?"/.test(h), p);
+    if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g2") < h.indexOf("</head>"), p + ": kapı <head>'de");
   }
   assert.deepEqual(say, { j: 33, uh: 43, gk: 40 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f3','hesap-ayar\.js':'f5','hesap-kurulum\.js':'f1'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f4','hesap-ayar\.js':'f6','hesap-kurulum\.js':'f1'\}/);
 });

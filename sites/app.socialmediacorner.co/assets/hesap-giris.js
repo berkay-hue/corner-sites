@@ -158,7 +158,7 @@ function yeniKur(){
    - Tamam: oturum varsa tek birincil "Devam et" → Genel bakış + ikincil "Ayarlar"; yoksa "Giriş yap" → giriş (?r= Genel bakış), ikincil yok.
      Yanıtta changed:true (adres değişikliği; hsux2 sunucusu) → "Adresin {e} olarak değişti…" cümlesi; alan yoksa bugünkü cümle.
    - Geçersiz: oturum yoksa "Giriş yap" (?r= Ayarlar), varsa "Ayarlar’dan yeni bağlantı iste".
-   - Adres dolu (409): uyarı tonu (role=status, hata ikonu yok), tek eylem "Ayarlar’a git".
+   - Adres dolu (409): uyarı tonu (role=status, hata ikonu yok), tek eylem "Ayarlar’a git" (oturum yoksa girişe, ?r= Ayarlar).
    - Başarıda sessionStorage DTAMAM = zaman damgası (adres yok). Biletsiz açılışta damga 10 dk içindeyse "tamam" genel cümleyle açılır
      (sayfa yenilenince yanlış "geçersiz" çıkmaz). Üç düğme de HTML'de; burada yalnız hidden değişir. */
 var DBILET='smc-dogrula-bilet',DTAMAM='smc-dogrula-tamam',DTAMAM_SURE=6e5;
@@ -175,6 +175,8 @@ function gecersizGoster(dolu){
   if(dolu){$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Ayarlar’dan başka bir adres dene.')}
   if(k){k.classList.toggle('au-durum-hata',!dolu);k.setAttribute('role',dolu?'status':'alert')}
   if(i){i.classList.toggle('st-simge-hata',!dolu);i.classList.toggle('st-simge-uyari',!!dolu)}
+  /* 409 oturumsuz (ör. yeni cihaz): "Ayarlar’a git" kapıdan kayda düşmesin, girişe (?r= Ayarlar) gider */
+  var ga=$('#dogrula-g-ayar'),gg=$('#dogrula-g-giris');if(dolu&&!jt&&ga&&gg)ga.setAttribute('href',gg.getAttribute('href'));
   goster('#dogrula-g-giris',!dolu&&!jt);goster('#dogrula-g-yeni',!dolu&&jt);goster('#dogrula-g-ayar',!!dolu);
   ekran('gecersiz',true);
 }
