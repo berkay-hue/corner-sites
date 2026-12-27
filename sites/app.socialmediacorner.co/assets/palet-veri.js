@@ -1,12 +1,14 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f7')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f8')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
 var M=window.ckModul=window.ckModul||{};if(M['palet-veri'])return;
 M['palet-veri']={kur:function(C){
 var T=C.T,EN=C.EN,ORNEK=C.ORNEK,az=C.az,kapat=C.kapat,metin=C.metin,$=C.$,$$=C.$$;
-/* öğe biçimi tek yerde: ad/aciklama her zaman dizgi ("undefined" yazılamaz), grup üç anahtardan biri */
-var GRUP={burada:{ad:T('Buradasınız','You are here'),sira:0},sayfa:{ad:T('Sayfalar','Pages'),sira:1},eylem:{ad:T('Eylemler','Actions'),sira:2}};
+/* öğe biçimi tek yerde: ad/aciklama her zaman dizgi ("undefined" yazılamaz), grup üç anahtardan biri.
+   gbux11 (HZ-4.2): sira = sorgu yazılınca grup sırası (bugünkü sıra); bos = boş sorguda sıra. Boş sorguda "Buradasınız" en sonda:
+   bulunduğun sayfaya gitmek eylem değil, ilk seçili satır bir yere götüren ya da bir şey yapan satır olur. */
+var GRUP={burada:{ad:T('Buradasınız','You are here'),sira:0,bos:2},sayfa:{ad:T('Sayfalar','Pages'),sira:1,bos:0},eylem:{ad:T('Eylemler','Actions'),sira:2,bos:1}};
 function oge(ad,aciklama,grup,calis,yol,dil){ad=metin(ad);if(!ad||!GRUP[grup]||typeof calis!=='function')return null;return {ad:ad,aciklama:metin(aciklama),grup:grup,calis:calis,yol:yol||'',dil:dil||''}}
 
 /* ray yoksa (Planlar): rayın sabit kopyası [grup, ad, yol, koşul]; AI Video F5: 'av' satırı yalnız bayrak açık görülmüşse

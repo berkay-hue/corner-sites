@@ -197,7 +197,9 @@ dialog.pal{width:min(560px,calc(100vw - 32px));max-width:none;max-height:min(480
 dialog.pal[open]{display:flex}
 dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
 .pal-ara{display:flex;flex:none;align-items:center;gap:var(--s2b);padding:0 var(--s4);border-bottom:1px solid var(--line)}
-.pal-ara .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}
+.pal-ara .pal-ik{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}
+/* gbux11 (HZ-4.4): Kapat (palet.js .st-rail-kapat.pal-kapat) yalnız dar ekranda ve kaba işaretçide; masaüstünde ipucu satırı Esc'i söyler */
+.pal-kapat{display:none}
 .pal-q{flex:1;min-width:0;height:44px;margin:var(--s1b) 0;padding:0 var(--s1);border:0;border-radius:var(--ck-r-md);background:transparent;color:var(--ink);font:var(--t-14-o);-webkit-appearance:none;appearance:none}
 .pal-q::placeholder{color:var(--ink3);opacity:1}
 /* onay 09.12 (E2): arama kutusunun kendi halkası — ortak odak deseni; içe çizilir, dialog overflow:hidden kesmez */
@@ -216,6 +218,7 @@ dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
 .pal-hata{padding:var(--s4);font:var(--t-14)} /* Faz 11: palet verisi yüklenemezse module_load satırı + Tekrar dene */
 .pal-ipucu{flex:none;margin:0;padding:var(--s2) var(--s4);border-top:1px solid var(--line);color:var(--ink3);font:var(--t-12)}
 @media (pointer:coarse){.pal-ipucu{display:none}}
+@media (max-width:560px),(pointer:coarse){.pal-ara{padding-inline-end:var(--s2)}.pal-kapat{display:inline-grid}}
 @media (max-width:560px){
   dialog.pal{width:100%;max-width:100%;max-height:min(86vh,640px);max-height:min(86dvh,640px);margin:auto 0 0;padding-bottom:env(safe-area-inset-bottom);border-width:1px 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0;animation:pn-alttan var(--sure-hizli) var(--egri) both}
   .pal-ipucu{display:none}

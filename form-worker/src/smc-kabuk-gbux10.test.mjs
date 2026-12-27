@@ -210,11 +210,11 @@ test("hak-cip.js değişmedi: yer bilgisi yok, metin kalıpları aynı, ?v f29",
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v: panel.js f20, theme.js f20, studyo.css f40 tüm sayfalarda; theme.js yedeği panel.js?v=f20; eski sürüm yok; hak-cip.js f29", () => {
+test("?v: panel.js f21 (gbux11), theme.js f21 (gbux11), studyo.css f40 tüm sayfalarda; theme.js yedeği panel.js?v=f21; eski sürüm yok; hak-cip.js f29", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.js": "f20", "theme.js": "f20", "studyo.css": "f40", "hak-cip.js": "f29" };
+  const V = { "panel.js": "f21", "theme.js": "f21", "studyo.css": "f40", "hak-cip.js": "f29" };
   const say = {};
   for (const p of html) {
     const h = oku(p);
@@ -226,5 +226,5 @@ test("?v: panel.js f20, theme.js f20, studyo.css f40 tüm sayfalarda; theme.js y
     }
   }
   assert.ok(say["panel.js"] >= 58 && say["theme.js"] >= 58 && say["studyo.css"] >= 53 && say["hak-cip.js"] >= 40, JSON.stringify(say));
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f20"]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f21"]);
 });

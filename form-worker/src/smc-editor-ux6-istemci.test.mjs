@@ -104,25 +104,25 @@ function htmlDosyalar(on = '') {
   return l;
 }
 
-test('A6 ?v: palet-veri f7 (palet.js yükleyici + başlık notları), palet.js f21 ve palet-veri f7 (ust-hesap.js), eski sürüm yok', () => {
-  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f7')"), 'palet-veri başlık notu');
-  assert.ok(PALET_JS.includes("Y('palet-veri.js','f7')"));
-  assert.ok(PALET_JS.includes("ckModulAl('palet.js','f21')") && PALET_JS.includes("ckModulAl('palet-veri.js','f7')"), 'palet.js başlık notu');
-  assert.ok(!/'palet-veri\.js','f[56]'|'palet\.js','f(19|20)'/.test(PALET_JS));
-  assert.ok(UST.includes("Y('palet.js','f21'):import('/assets/palet.js?v=f21')"));
-  assert.ok(UST.includes("Y.MOD_V['palet.js']='f21';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f7';"));
-  assert.ok(UST.includes("ckModulAl('palet.js','f21')"), 'ust-hesap başlık notu');
-  assert.ok(!/'palet\.js','f(19|20)'|palet\.js\?v=f(19|20)\b|'palet-veri\.js'\]='f[56]'/.test(UST));
+test('A6 ?v: palet-veri f8 (palet.js yükleyici + başlık notları), palet.js f22 ve palet-veri f8 (ust-hesap.js; gbux11), eski sürüm yok', () => {
+  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f8')"), 'palet-veri başlık notu');
+  assert.ok(PALET_JS.includes("Y('palet-veri.js','f8')"));
+  assert.ok(PALET_JS.includes("ckModulAl('palet.js','f22')") && PALET_JS.includes("ckModulAl('palet-veri.js','f8')"), 'palet.js başlık notu');
+  assert.ok(!/'palet-veri\.js','f[567]'|'palet\.js','f(19|20|21)'/.test(PALET_JS));
+  assert.ok(UST.includes("Y('palet.js','f22'):import('/assets/palet.js?v=f22')"));
+  assert.ok(UST.includes("Y.MOD_V['palet.js']='f22';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f8';"));
+  assert.ok(UST.includes("ckModulAl('palet.js','f22')"), 'ust-hesap başlık notu');
+  assert.ok(!/'palet\.js','f(19|20|21)'|palet\.js\?v=f(19|20|21)\b|'palet-veri\.js'\]='f[567]'/.test(UST));
 });
 
-test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f25 (TR + EN), tek bağlantı, f23/f24 kalmadı', () => {
+test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f29 (TR + EN; gbux11), tek bağlantı, eskisi kalmadı', () => {
   const l = htmlDosyalar().filter((f) => oku(f).includes('/assets/ust-hesap.js?v='));
   assert.ok(l.length >= 40, 'sayfa sayısı ' + l.length);
   assert.ok(l.includes('editor.html') && l.includes('en/editor.html') && l.includes('genel-bakis.html') && l.includes('en/overview.html'));
   for (const f of l) {
     const s = oku(f);
     assert.equal(s.split('/assets/ust-hesap.js?v=').length - 1, 1, f + ' tek bağlantı');
-    assert.ok(s.includes('/assets/ust-hesap.js?v=f28"'), f + ' f25');
+    assert.ok(s.includes('/assets/ust-hesap.js?v=f29"'), f + ' f29');
   }
 });
 
