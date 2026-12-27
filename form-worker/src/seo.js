@@ -21,7 +21,9 @@ const TEXT_TO_LLM = 8000;
 const LLM_RUN = { maxTokens: 7500, timeout: 120000 };
 // Gövde (H1/H2/metin) ayrıştırması "<body"den başlayan bu kadar karakterlik pencereye yapılır; başlık/meta/canonical/og
 // "<body"den önceki baştan okunur (dtux5 HI-1: Framer/Webflow sayfalarında <head> satır içi CSS ile 200 K'yı geçiyor,
-// eski "belgenin ilk 200 K'sı" kesmesi gövdeyi hiç görmüyordu). "<body" yoksa eski davranış: belgenin ilk PARSE_MAX'ı.
+// eski "belgenin ilk 200 K'sı" kesmesi gövdeyi hiç görmüyordu). Başta olmayan başlık/meta/canonical/og/viewport gövde
+// penceresinde aranır (Next.js akışlı metadata; svg <title>'ı sayılmaz). Baş da en çok PARSE_MAX taranır: 200 K'dan uzun başta
+// CSS'ten sonra gelen etiket okunmaz (bilinen sınır; Framer'da meta başın üstünde). "<body" yoksa eski davranış: belgenin ilk PARSE_MAX'ı.
 // Ücretsiz planda 10 ms CPU; tüm tarayıcılar doğrusal (geri izlemeli regex yok), saldırgan HTML'de de.
 export const PARSE_MAX = 200000;
 // İnce HTML (dtux5 VE-13): kelime < THIN_WORDS ve betik ağırlığı (satır içi betik karakteri + dış betik başına
@@ -165,7 +167,8 @@ function stripTags(s) {
   return out;
 }
 const flat = s => ent(stripTags(String(s || ""))).replace(/\s+/g, " ").trim();
-const attr = (tag, name) => { const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")); return m ? (m[1] ?? m[2] ?? m[3] ?? "") : null; };
+// öznitelik adının önünde boşluk, tırnak ya da "/" olmalı: data-type/data-src, type/src sayılmaz (\b "-"den sonra da eşleşirdi)
+const attr = (tag, name) => { const m = tag.match(new RegExp(`(?<=[\\s"'/])${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")); return m ? (m[1] ?? m[2] ?? m[3] ?? "") : null; };
 const WORD = /[A-Za-z0-9_]/;
 // yalnız ASCII küçültme: uzunluk değişmez (toLowerCase "İ"yi iki birime açar, indeksler kayar)
 const lower = s => s.replace(/[A-Z]+/g, m => m.toLowerCase());
@@ -238,14 +241,18 @@ function bodyAt(lo) {
   }
   return -1;
 }
-// JSON-LD bütün belgede: her "application/ld+json" geçişi bir <script açılış etiketinin type'ı mı (metinde/betikte geçen sayılmaz)
+// JSON-LD bütün belgede: <script açılış etiketleri tek ileri geçişle dolaşılır; "ld+json"un sıradaki geçişi (k) yalnız ileri
+// gider, etiket ancak onu içeriyorsa (k < ">") type denetlenir. Saldırgan HTML'de de doğrusal (her konum en çok bir kez taranır);
+// metinde ya da betik içinde geçen "application/ld+json" sayılmaz.
 function hasLdJson(h, lo) {
-  const KEY = "application/ld+json";
-  for (let i = 0; (i = lo.indexOf(KEY, i)) !== -1; i += KEY.length) {
-    const lt = lo.lastIndexOf("<", i);
-    if (lt === -1 || !lo.startsWith("<script", lt) || WORD.test(lo[lt + 7] || "")) continue;
-    const gt = lo.indexOf(">", lt);
-    if (gt !== -1 && gt > i && /^\s*application\/ld\+json/i.test(attr(h.slice(lt, gt + 1), "type") || "")) return true;
+  let k = lo.indexOf("ld+json");
+  for (let i = 0; k !== -1 && (i = lo.indexOf("<script", i)) !== -1;) {
+    if (WORD.test(lo[i + 7] || "")) { i += 7; continue; }
+    const gt = lo.indexOf(">", i + 7);
+    if (gt === -1) return false;
+    if (k < i && (k = lo.indexOf("ld+json", i)) === -1) return false;
+    if (k < gt && /^\s*application\/ld\+json/i.test(attr(h.slice(i, gt + 1), "type") || "")) return true;
+    i = gt + 1;
   }
   return false;
 }
@@ -262,6 +269,36 @@ function scriptWeight(h, lo) {
   return w;
 }
 
+// Gövde penceresindeki baş etiketleri (title/meta/link): Next.js akışlı metadata ve React 19 SSR, title/meta'yı gövdeye
+// basabiliyor. Yalnız başta bulunamayan alan için kullanılır. <svg>/<script>/<style> blokları atlanır (svg <title>'ı ikon
+// adıdır, betikteki "<title>" dizesi etiket değildir); tek ileri geçiş, her eşleşmeden sonra ">" ya da kapanışın ötesine atlar.
+const BODY_HEAD_RE = /<(title|meta|link|svg|script|style)(?![a-z0-9_])/g;
+function bodyHeadTags(b, blo) {
+  const out = { title: "", metas: [], links: [] };
+  let titled = false;
+  BODY_HEAD_RE.lastIndex = 0;
+  for (let m; (m = BODY_HEAD_RE.exec(blo));) {
+    const n = m[1], gt = blo.indexOf(">", m.index + m[0].length);
+    if (gt === -1) break;
+    if (n === "meta" || n === "link") {
+      (n === "meta" ? out.metas : out.links).push([b.slice(m.index, gt + 1), blo.slice(m.index, gt + 1)]);
+      BODY_HEAD_RE.lastIndex = gt + 1;
+      continue;
+    }
+    const ce = blo.indexOf("</" + n, gt + 1);
+    if (n === "title" && !titled) { titled = true; out.title = flat(b.slice(gt + 1, ce === -1 ? b.length : ce)).slice(0, 500); }
+    if (ce === -1) break;
+    BODY_HEAD_RE.lastIndex = ce + n.length + 2;
+  }
+  return out;
+}
+const metaIn = (metas, key, val) => {
+  // küçük harfli etiket aranan değeri içermiyorsa öznitelik regex'i kurulmaz
+  for (const [t, tl] of metas) if (tl.includes(val) && (attr(t, key) || "").toLowerCase() === val) return flat(attr(t, "content") || "");
+  return null;
+};
+const canonIn = links => links.some(([t, tl]) => tl.includes("canonical") && /(^|\s)canonical(\s|$)/i.test(attr(t, "rel") || ""));
+
 // lang verilirse küçük harfli metin (keywordStats için) burada bir kez üretilir: p.lc / p.lc_lang
 export function extractPage(html, lang) {
   // yorumlar bütün belgeden bir kez atılır; tek küçültme (lo) baş, gövde penceresi ve JSON-LD aramasında ortak
@@ -270,15 +307,22 @@ export function extractPage(html, lang) {
   const bi = bodyAt(dl), he = bi === -1 ? PARSE_MAX : Math.min(bi, PARSE_MAX);
   const h = d.slice(0, he), lo = dl.slice(0, he);
   const [b, blo] = bi === -1 ? [h, lo] : [d.slice(bi, bi + PARSE_MAX), dl.slice(bi, bi + PARSE_MAX)];
-  // meta: küçük harfli etiket aranan değeri içermiyorsa öznitelik regex'i kurulmaz
   const metas = [...tagsOf(h, lo, "meta", false)].map(t => [t.tag, lower(t.tag)]);
-  const metaBy = (key, val) => {
-    for (const [t, tl] of metas) if (tl.includes(val) && (attr(t, key) || "").toLowerCase() === val) return flat(attr(t, "content") || "");
-    return null;
-  };
+  const links = [...tagsOf(h, lo, "link", false)].map(t => [t.tag, lower(t.tag)]);
   let title = "";
   for (const t of tagsOf(h, lo, "title", true)) { title = flat(t.inner).slice(0, 500); break; }
-  const meta = (metaBy("name", "description") || "").slice(0, 1000);
+  let meta = metaIn(metas, "name", "description") || "", canonical = canonIn(links), og_title = !!metaIn(metas, "property", "og:title"),
+    viewport = metaIn(metas, "name", "viewport") !== null;
+  // başta olmayan alan gövde penceresinde aranır (dtux5 inceleme 2: main'de belgenin ilk 200 K'sı taranıyordu, gerileme olmasın)
+  if (bi !== -1 && (!title || !meta || !canonical || !og_title || !viewport)) {
+    const g = bodyHeadTags(b, blo);
+    title ||= g.title;
+    meta ||= metaIn(g.metas, "name", "description") || "";
+    canonical ||= canonIn(g.links);
+    og_title ||= !!metaIn(g.metas, "property", "og:title");
+    viewport ||= metaIn(g.metas, "name", "viewport") !== null;
+  }
+  meta = meta.slice(0, 1000);
   const h1s = heads(b, blo, 1, 10);
   const h2s = heads(b, blo, 2, 20);
   let s = 0;
@@ -287,10 +331,7 @@ export function extractPage(html, lang) {
   const words = countWords(text);
   const p = {
     title, meta, h1s, h2s, text, words,
-    canonical: [...tagsOf(h, lo, "link", false)].some(t => /(^|\s)canonical(\s|$)/i.test(attr(t.tag, "rel") || "")),
-    og_title: !!metaBy("property", "og:title"),
-    ld_json: hasLdJson(d, dl),
-    viewport: metaBy("name", "viewport") !== null,
+    canonical, og_title, ld_json: hasLdJson(d, dl), viewport,
     // betik taraması yalnız ince sayfada (normal sayfada CPU harcanmaz); baş + gövde penceresi (ikisi de ≤ PARSE_MAX)
     thin_html: words < THIN_WORDS && scriptWeight(h, lo) + (bi === -1 ? 0 : scriptWeight(b, blo)) >= THIN_RATIO * Math.max(1, text.length),
   };

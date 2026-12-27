@@ -251,6 +251,36 @@ test("extractPage (dtux5): JSON-LD bütün belgede aranır, yalnız <script type
   assert.equal(extractPage("<html><body><p>Sayfaya application/ld+json ekleyin.</p><script>var t='application/ld+json'</script><scripts type='application/ld+json'></scripts></body>").ld_json, false);
 });
 
+test("extractPage (dtux5 inceleme): başta olmayan title/meta/canonical/og gövdede aranır (Next.js akışlı metadata); svg <title> sayılmaz", () => {
+  // Next.js 15.2+ akışlı metadata: baş yalnız charset/viewport, title/meta/canonical/og gövdede (main'de okunuyordu, gerileme olmasın)
+  const next = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body>'
+    + '<svg><title>Menü ikonu</title></svg><script>self.__next_f.push([1,"<title>betikteki</title>"])</script>'
+    + '<title>Akışlı sayfa başlığı</title><meta name="description" content="Gövdeye basılmış açıklama"><link rel="canonical" href="https://ornek.com/a">'
+    + '<meta property="og:title" content="OG"><h1>Başlık</h1><p>bir iki üç</p></body></html>';
+  const p = extractPage(next);
+  assert.deepEqual([p.title, p.meta, p.canonical, p.og_title, p.viewport, p.h1s], ["Akışlı sayfa başlığı", "Gövdeye basılmış açıklama", true, true, true, ["Başlık"]]);
+  assert.equal(scoreSeo(p, null).breakdown.bonus_points, 15);
+  // başta olan değer önce gelir; gövdedeki ikinci title/meta onu ezmez
+  const ikisi = '<html><head><title>Baştaki</title><meta name="description" content="Baştaki açıklama"></head><body><title>Gövdedeki</title><meta name="description" content="Gövdedeki açıklama"></body></html>';
+  assert.deepEqual([extractPage(ikisi).title, extractPage(ikisi).meta], ["Baştaki", "Baştaki açıklama"]);
+  // gövdede yalnız svg/betik içindeki <title> varsa başlık yok
+  assert.equal(extractPage("<html><head></head><body><svg><title>a</title></svg><script>'<title>b</title>'</script><style>/*<title>c</title>*/</style></body>").title, "");
+  // kapanmayan svg: sonrası taranmaz, çökmez
+  assert.equal(extractPage("<html><body><svg><title>ikon</title><h1>X</h1>").title, "");
+});
+
+test("extractPage (dtux5 inceleme): data-* öznitelikleri type/src/name/rel sayılmaz", () => {
+  assert.equal(extractPage('<html><head><meta data-name="description" content="sahte"><link data-rel="canonical" href="/x"></head><body>x</body></html>').meta, "");
+  assert.equal(extractPage('<html><head><link data-rel="canonical" href="/x"></head><body>x</body></html>').canonical, false);
+  assert.equal(extractPage('<html><head><script data-type="application/ld+json">{}</script></head><body>x</body></html>').ld_json, false);
+  // çerez onayıyla geciktirilen dış betik (data-src) yüklenmiş betik değildir: 1000 ağırlık almaz → ince sayılmaz
+  assert.equal(extractPage('<html><head><script type="text/plain" data-src="https://x.com/a.js"></script></head><body><p>birkaç kelimelik kısa bir sayfa</p></body></html>').thin_html, false);
+  assert.equal(extractPage('<html><head><script data-src="https://x.com/a.js"></script></head><body><p>birkaç kelimelik kısa bir sayfa</p></body></html>').thin_html, false);
+  // gerçek öznitelikler (boşluk, tırnak ya da / sonrası) okunmaya devam eder
+  assert.equal(extractPage('<html><head><meta\tname="description"\ncontent="sekmeli"><link rel="canonical"href="/a"/></head><body>x</body></html>').meta, "sekmeli");
+  assert.equal(extractPage('<html><head><script src="/a.js"></script></head><body><p>az</p></body></html>').thin_html, true);
+});
+
 test("extractPage (dtux5 VE-13): ince HTML — az kelime + yoğun betik thin_html; düz kısa sayfa değil", () => {
   const spa = '<!doctype html><html><head><title>Uygulama</title><script type="module" src="/assets/index-abc.js"></script></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>';
   const cf = "<html><head><title>Just a moment...</title></head><body><h1>Bir dakika</h1><p>Enable JavaScript and cookies to continue</p><script>" + "window._cf_chl_opt={a:1};".repeat(200) + "</script></body></html>";
@@ -291,7 +321,14 @@ test("extractPage+scoreSeo+ruleIssues (dtux5 HI-2): 400 KB kötü ve saldırgan 
   const cases = { etiket: kes(etiket), metin: kes(metin), framer: kes(framer),
     // saldırgan: 390 KB'lık <head> meta yığını (baş da PARSE_MAX ile sınırlı) ve ince sayfada binlerce betik (thin_html taraması)
     kotu_meta: "<html><head>" + "<meta name=a content=b>".repeat(17000) + "</head><body>x</body>",
-    kotu_betik: "<html><head>" + "<script>x</script>".repeat(21000) + "</head><body>az</body>" };
+    kotu_betik: "<html><head>" + "<script>x</script>".repeat(21000) + "</head><body>az</body>",
+    // dtux5 inceleme 1: JSON-LD araması bütün belgede; geriye tarama ikinci dereceden yavaşlıyordu (2,3 sn / 0,4 sn)
+    kotu_ld: "<" + "application/ld+json ".repeat(20000),
+    kotu_ld_etiket: "<script application/ld+json ".repeat(14000) + ">",
+    kotu_ld_acik: "<script application/ld+json ".repeat(14000),
+    // gövde geri dönüşü (başta title yok): binlerce svg <title> ve betik
+    kotu_svg: "<html><body>" + "<svg><title>x</title></svg>".repeat(15000),
+    kotu_govde_betik: "<html><body>" + "<script></script>".repeat(23000) };
   for (const [k, html] of Object.entries(cases)) {
     for (let i = 0; i < 3; i++) { const p = extractPage(html, "tr"); ruleIssues(p, scoreSeo(p, "içerik takvimi", "tr"), "tr"); }  // ısınma
     let p;
