@@ -465,12 +465,12 @@ test("10b ?v: cms.js f28 (2 sayfa) ve studyo-blog.css f30 (4 sayfa); eski sürü
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f28"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f33"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f35"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
     assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f28" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f33">'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f35">'), p);
     assert.ok(oku(p).includes('cms.css?v=f17'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });

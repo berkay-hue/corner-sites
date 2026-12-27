@@ -7,12 +7,14 @@
    sayfa değişince yarıda kalan görsel işi geri gelince sürer (aynı foto, hak ikinci kez düşmez); üretim yarıda kaldıysa
    (studyo-bekleyen-blog) Geçmiş yoklanır, taslak düştüyse açılır. MP4: SmcMotor ile tarayıcıda, sayfadan çıkmadan.
    byux7: başlık ve meta açıklama SEO kartında düzenlenir (st.baslik / st.meta tek kaynak); kâğıt, önizleme, ölçerler, Markdown/HTML ve köprü
-   anında yenilenir. Düzenlenmiş hâl medya kaydında (blog.title / blog.meta) saklanır: yenilemede ve Geçmiş'ten açılışta geri gelir. */
+   anında yenilenir. Düzenlenmiş hâl medya kaydında (blog.title / blog.meta) saklanır: yenilemede ve Geçmiş'ten açılışta geri gelir.
+   byux8: kart "SEO kontrolü" (ölçerlerin altında yapısal kontrol listesi, puan yok); araç çubuğunda iki görünür eylem + "Diğer" menüsü
+   (.md / .html indir, meta açıklamayı kopyala, videoya dönüştür); görsel künyesi ve "Başka görsel · Kaldır" tek satırda. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0};
+var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null};
 /* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta bilinmez ('') */
 var ilk={baslik:'',meta:''},geriT=null;
 /* görseller: is = iş sayacı (yeni üretim eskisini iptal eder), fotolar = tek aramanın listesi,
@@ -146,6 +148,85 @@ function snipYaz(){
   /* byux1: kayıtta meta yoksa (Geçmiş'ten açılan taslak) ölçer nötr; byux7: önerilen meta silindiyse "boş" öğüdü (alan orada).
      byux7 inceleme 4: nötr metin alana davet eder */
   olcer('bl-olc-meta',S.cp(st.meta),{bos:T('Boş; arama sonucunda başlığın altında görünecek 1–2 cümle yaz.','Empty; write 1–2 sentences to show under the title in search results.'),kisa:T('Kısa; bir cümle daha ekleyebilirsin.','Short; you could add another sentence.'),ok:T('Uygun uzunlukta.','A good length.'),uzun:T('Uygun uzunlukta.','A good length.'),asiri:T('Arama sonucunda kesilir.','Will be cut off in search results.')},st.meta||ilk.meta?null:T('Bu kayıtta meta açıklama yok; 1–2 cümle yazabilirsin.','No meta description in this record; you can write 1–2 sentences.'));
+  kontrolYaz();
+}
+/* ---- byux8 (A5-1 Z, E1-3 hedef, O14): SEO kontrolü listesi. Yalnız yapısal kontroller, istemcide hesaplanır; 0–100 puan ve anahtar sözcük
+   kontrolü yok (istem anahtar sözcüğü yerleştirmiyor: B3). Satır: ck-rozet (ikon + gizli durum sözcüğü) + metin + varsa tek eylem.
+   Durumlar: ok (tamam), uyari (gözden geçir), bilgi (kelime sayısı hedefin dışında: kullanıcı yazıyı burada uzatamaz, öğüt yok).
+   Satırlar anahtarla yerinde güncellenir (yazarken odak ve sıra korunur). Alt metin satırı yalnız yerleşmiş görsel varken, kelime satırı
+   seçilen uzunluk biliniyorsa (yeni üretim, son kayıt ve Geçmiş meta.length) çıkar ---- */
+var UZUNLUK={short:[450,600,'Kısa','Short'],medium:[800,1050,'Orta','Medium'],long:[1250,1600,'Uzun','Long']};
+var IK_OK='M20 6 9 17l-5-5',IK_BILGI='M12 16v-4M12 8h.01';
+function ikonYap(yol,daire){
+  var ns='http://www.w3.org/2000/svg',sv=d.createElementNS(ns,'svg'),pa=d.createElementNS(ns,'path');
+  sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');
+  if(daire){var c=d.createElementNS(ns,'circle');c.setAttribute('cx','12');c.setAttribute('cy','12');c.setAttribute('r','9');sv.appendChild(c)}
+  pa.setAttribute('d',yol);sv.appendChild(pa);return sv;
+}
+/* TR iyelik eki (sayının okunuşuna göre; kontrol sayısı en çok 6): 1'i, 2'si, 3'ü, 4'ü, 5'i, 6'sı */
+function trEk(n){return ["'ı","'i","'si","'ü","'ü","'i","'sı","'si","'i","'u"][Math.abs(n|0)%10]}
+function altVar(f){return !!String(f&&f.alt||'').trim()}
+function altGit(){
+  for(var i=0;i<g.yer.length;i++)if(g.yer[i].f&&!altVar(g.yer[i].f)){
+    var fg=$('#bl-makale figure[data-yer="'+i+'"]'),b=fg&&($('button[data-is="baska"]',fg)||$('button',fg));if(!b)return;
+    if(fg.scrollIntoView)try{fg.scrollIntoView({block:'center'})}catch(e){}
+    b.focus({preventScroll:true});return;
+  }
+}
+function alanOdak(sec){var g=$(sec);if(!g)return;g.focus();if(g.scrollIntoView)try{g.scrollIntoView({block:'center'})}catch(e){}}
+function kontroller(){
+  var l=[],bn=S.cp(st.baslik),mn=S.cp(st.meta),d1,is;
+  d1=!bn?'bos':bn<30?'kisa':bn<=60?'ok':'uzun';
+  l.push({k:'baslik',d:d1==='ok'?'ok':'uyari',
+    t:d1==='ok'?T('Başlık uzunluğu uygun ('+bn+' karakter)','Title length is good ('+bn+' characters)'):d1==='bos'?T('Başlık boş','The title is empty')
+      :d1==='kisa'?T('Başlık kısa ('+bn+' karakter; 30–60 önerilir)','The title is short ('+bn+' characters; 30–60 recommended)'):T('Başlık uzun ('+bn+' karakter); arama sonucunda kesilebilir','The title is long ('+bn+' characters); it may be cut off in search results'),
+    e:d1==='ok'?null:[T('Başlığı düzenle','Edit the title'),function(){alanOdak('#bl-baslik-girdi')}]});
+  /* meta: kayıtta hiç yoksa (Geçmiş'ten açılan eski kayıt) byux1 dili: "bu kayıtta yok" + yazma eylemi (alan orada: O12) */
+  d1=!st.meta&&!ilk.meta?'yok':!mn?'bos':mn<70?'kisa':mn>160?'uzun':'ok';
+  l.push({k:'meta',d:d1==='ok'?'ok':'uyari',
+    t:d1==='ok'?T('Meta açıklama uzunluğu uygun ('+mn+' karakter)','Meta description length is good ('+mn+' characters)'):d1==='yok'?T('Bu kayıtta meta açıklama yok','No meta description in this record')
+      :d1==='bos'?T('Meta açıklama boş','The meta description is empty'):d1==='uzun'?T('Meta açıklama uzun ('+mn+' karakter); arama sonucunda kesilir','The meta description is long ('+mn+' characters); it will be cut off in search results')
+      :T('Meta açıklama kısa ('+mn+' karakter; 70–160 önerilir)','The meta description is short ('+mn+' characters; 70–160 recommended)'),
+    e:d1==='ok'?null:[d1==='kisa'||d1==='uzun'?T('Açıklamayı düzenle','Edit the description'):T('Açıklama yaz','Write a description'),function(){alanOdak('#bl-meta-girdi')}]});
+  var h2=st.B.filter(function(b){return b.t==='h2'}).length;
+  l.push({k:'h2',d:h2>=3?'ok':'uyari',t:h2>=3?T(h2+' ara başlık var',h2+' section headings'):h2?T(h2+' ara başlık; en az 3 önerilir',h2+(h2===1?' section heading':' section headings')+'; at least 3 recommended'):T('Ara başlık yok; en az 3 önerilir','No section headings; at least 3 recommended')});
+  var u=st.uz&&UZUNLUK[st.uz];
+  if(u){var kl=kelime(st.md),ad=T(u[2],u[3])+' '+u[0]+'–'+u[1];
+    /* byux8 inceleme 5: aralık içi "uygun"; %15 tolerans bandı "yakın" (yine tamam); bandın dışı yalnız bilgi */
+    d1=kl<u[0]*0.85?'alt':kl>u[1]*1.15?'ust':kl<u[0]||kl>u[1]?'yakin':'ok';
+    l.push({k:'kelime',d:d1==='ok'||d1==='yakin'?'ok':'bilgi',t:d1==='ok'?T('Kelime sayısı hedefe uygun: '+kl+' kelime ('+ad+')','Word count is on target: '+kl+' words ('+ad+')')
+      :d1==='yakin'?T('Kelime sayısı hedefe yakın: '+kl+' kelime (hedef '+ad+')','Word count is close to the target: '+kl+' words (target '+ad+')')
+      :d1==='alt'?T('Kelime sayısı hedefin altında: '+kl+' kelime (hedef '+ad+')','Word count is below the target: '+kl+' words (target '+ad+')'):T('Kelime sayısı hedefin üstünde: '+kl+' kelime (hedef '+ad+')','Word count is above the target: '+kl+' words (target '+ad+')')})}
+  var fs=g.yer.filter(function(y){return y.f}).map(function(y){return y.f});
+  /* byux8 inceleme 7: alt metin Pexels'ten gelir, burada yazılmaz; eylem ilk alt metinsiz görselin araçlarına götürür (Başka görsel / Kaldır) */
+  if(fs.length){var ek=fs.filter(function(f){return !altVar(f)}).length;
+    l.push({k:'alt',d:ek?'uyari':'ok',t:ek?T(ek+' görselin alt metni yok',ek+(ek===1?' image has':' images have')+' no alt text'):T('Görsellerin alt metni var','All images have alt text'),e:ek?[T('Görsele git','Go to the image'),altGit]:null})}
+  is=st.is|0;
+  l.push({k:'isaret',d:is?'uyari':'ok',t:is?T(is+' yer doğrulanmalı',is+(is===1?' place to verify':' places to verify')):T('Doğrulanmalı yer yok','Nothing left to verify'),e:is?[T('İlk yere git','Go to the first one'),isaretGit]:null});
+  return l;
+}
+/* ikon yolu çizimde okunur (IK_UYARI aşağıda, byux3 bölümünde tanımlı) */
+var ROZET={ok:['ck-rozet--ok','ok',false,['Tamam','Done']],uyari:['ck-rozet--uyari','uyari',false,['Gözden geçir','Review']],bilgi:['ck-rozet--bilgi','bilgi',true,['Bilgi','Info']]};
+function rozetIkon(k){return k==='ok'?IK_OK:k==='bilgi'?IK_BILGI:IK_UYARI}
+function kontrolYaz(){
+  var ul=$('#bl-kontrol-liste'),oz=$('#bl-kontrol-ozet');if(!ul)return;
+  if(!st.md){ul.textContent='';if(oz)oz.textContent='';return}
+  /* byux8 inceleme 6: bilgi satırı (kelime sayısı bandın dışında) kontrol sayılmaz: özet yalnız ok/uyarı satırlarını sayar */
+  var l=kontroller(),n=l.filter(function(x){return x.d!=='bilgi'}).length,m=l.filter(function(x){return x.d==='ok'}).length,kal={},ref=ul.firstChild;
+  if(oz)oz.textContent=m===n?T(n+' kontrolün hepsi tamam','All '+n+' checks pass'):T(n+' kontrolden '+m+trEk(m)+' tamam',m+' of '+n+' checks pass');
+  l.forEach(function(x){
+    kal[x.k]=1;var li=$('#bl-kontrol-liste li[data-k="'+x.k+'"]');
+    if(!li){li=el('li','bl-kontrol-satir');li.setAttribute('data-k',x.k);li.appendChild(el('span','ck-rozet'));li.appendChild(el('span','bl-kontrol-metin'))}
+    if(li!==ref)ul.insertBefore(li,ref);ref=li.nextSibling;
+    var rz=li.firstChild,R=ROZET[x.d];
+    if(li.getAttribute('data-d')!==x.d){li.setAttribute('data-d',x.d);rz.className='ck-rozet '+R[0];rz.textContent='';rz.appendChild(ikonYap(rozetIkon(R[1]),R[2]));rz.appendChild(el('span','sr',T(R[3][0],R[3][1])+': '))}
+    var mt=$('.bl-kontrol-metin',li);if(mt&&mt.textContent!==x.t)mt.textContent=x.t;
+    var b=$('button',li);
+    if(!x.e){if(b)li.removeChild(b);return}
+    if(!b){b=el('button','btn btn-metin btn-kucuk bl-kontrol-eylem');b.type='button';b.addEventListener('click',function(){if(b.eylem)b.eylem()});li.appendChild(b)}
+    if(b.textContent!==x.e[0])b.textContent=x.e[0];b.eylem=x.e[1];
+  });
+  [].slice.call(ul.querySelectorAll('li')).forEach(function(li){if(!kal[li.getAttribute('data-k')]&&li.parentNode===ul)ul.removeChild(li)});
 }
 /* ---- byux7 (A4-1a / E2-2): başlık ve meta açıklama alanları ----
    Alan → st (tek kaynak) → kâğıdın başı (yalnız başlık + özet yeniden yazılır; görseller yeniden çizilmez), önizleme + ölçer, HTML, köprü, kayıt.
@@ -217,9 +298,9 @@ function figDom(y){
   fig.appendChild(im);
   var cap=el('figcaption');cap.appendChild(S.stokKunye(f));fig.appendChild(cap);
   var ar=el('div','bl-gorsel-arac');ar.setAttribute('role','group');ar.setAttribute('aria-label',s.k<0?T('Kapak görseli','Cover image'):T((s.k+1)+'. bölüm görseli','Section '+(s.k+1)+' image'));
-  if(!g.tek){var b1=el('button','btn btn-hafif btn-kucuk',T('Başka görsel','Another image'));b1.type='button';b1.setAttribute('data-is','baska');
+  if(!g.tek){var b1=el('button','btn btn-cizgi btn-kucuk',T('Başka görsel','Another image'));b1.type='button';b1.setAttribute('data-is','baska');
     b1.setAttribute('aria-label',s.k<0?T('Kapak için başka görsel','Another image for the cover'):T((s.k+1)+'. bölüm için başka görsel','Another image for section '+(s.k+1)));ar.appendChild(b1)}
-  var b2=el('button','btn btn-hafif btn-kucuk bl-gorsel-kaldir',T('Kaldır','Remove'));b2.type='button';b2.setAttribute('data-is','kaldir');
+  var b2=el('button','btn btn-cizgi btn-kucuk bl-gorsel-kaldir',T('Kaldır','Remove'));b2.type='button';b2.setAttribute('data-is','kaldir');
   b2.setAttribute('aria-label',s.k<0?T('Kapak görselini kaldır','Remove the cover image'):T((s.k+1)+'. bölüm görselini kaldır','Remove the section '+(s.k+1)+' image'));ar.appendChild(b2);
   fig.appendChild(ar);return fig;
 }
@@ -241,6 +322,7 @@ function gImgHata(y,f){
   var yeni=!g.tek&&baska(y);if(!yeni){s.f=null;s.eski=null}
   st.html=htmlTam();
   if(eski&&eski.parentNode){var n=yerDom(y);if(n)eski.parentNode.replaceChild(n,eski);else eski.parentNode.removeChild(eski)}
+  kontrolYaz();
   if(ic){var b=$('#bl-makale [data-yer="'+y+'"] button');if(b)b.focus();else{var mk=$('#bl-makale');mk.tabIndex=-1;mk.focus()}}
   S.durum(yeni?T('Bir görsel yüklenemedi; yerine başka fotoğraf kondu.','An image didn’t load; another photo was used instead.'):T('Bir görsel yüklenemedi ve çıkarıldı.','An image didn’t load and was removed.'));
   kaydet();
@@ -264,7 +346,7 @@ function makaleCiz(){
     blokDom(k,[b]);
     if(b.t==='h2'){n++;for(var i=0;i<g.yer.length;i++)if(g.yer[i].k===n){var x=yerDom(i);if(x)k.appendChild(x)}}
   });
-  st.is=k.querySelectorAll('mark.bl-isaret').length;rozetYaz();
+  st.is=k.querySelectorAll('mark.bl-isaret').length;rozetYaz();kontrolYaz();
   kopruYenile();
 }
 /* ---- byux3 (E2-1): doğrulanmalı işaretleri. İstem yazıya en çok 2 [doğrulanmalı: …] / [verify: …] koyar (gen-prompt.js);
@@ -303,6 +385,8 @@ function ciz(r,q){
   var x=r.drafts[0]||{};
   st.baslik=tekSatir(x.title);st.meta=tekSatir(x.meta);st.md=String(x.text||'').trim();
   ilk={baslik:st.baslik,meta:st.meta};st.surum++;geriKapat();
+  /* byux8: seçilen uzunluk (kelime kontrolü); bilinmiyorsa satır çıkmaz */
+  st.uz=q&&typeof q.length==='string'&&UZUNLUK.hasOwnProperty(q.length)?q.length:null;
   var B=st.B=ayristir(st.md);
   /* yeni taslak: eski görsel işini iptal et (geç gelen sonuç yeni yazıya karışmasın) */
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
@@ -523,8 +607,8 @@ function basVer(b){
 function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
-  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
-  S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kopruYenile();
+  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
+  S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kontrolYaz();kopruYenile();
 }
 
 /* ---- B: üretim sürerken sayfadan çıkıldıysa taslak worker'da kaydedilmiş olabilir: Geçmiş yoklanır ---- */
@@ -564,7 +648,7 @@ function bekleyenYokla(){
 function vidIptal(){if(vid.ac)try{vid.ac.abort()}catch(e){}}
 function vidFmt(){try{return window.SmcMotor&&SmcMotor.videoFormat?SmcMotor.videoFormat():null}catch(e){return null}}
 function vidEtiket(b){var f=vidFmt(),sp=b.querySelector('span');if(!sp)return;
-  sp.textContent=f&&f.ext==='webm'?T('WebM’e dönüştür','Convert to WebM'):T('MP4’e dönüştür','Convert to MP4')}
+  sp.textContent=f&&f.ext==='webm'?T('Videoya dönüştür (WebM)','Convert to video (WebM)'):T('Videoya dönüştür (MP4)','Convert to video (MP4)')}
 function kes(s,n){s=sade(s).replace(/\s+/g,' ').trim();if(Array.from(s).length<=n)return s;var x=Array.from(s).slice(0,n).join('');x=x.replace(/\s+\S*$/,'');return (x||Array.from(s).slice(0,n).join(''))+'…'}
 function resimYukle(f){return new Promise(function(ok){
   if(!f){ok(null);return}var im=new Image(),bitti=false;function s(v){if(!bitti){bitti=true;im.onload=im.onerror=null;ok(v)}}
@@ -607,8 +691,10 @@ function mp4Yap(b){
   var ac=window.AbortController?new AbortController():{signal:null,abort:function(){}};vid.ac=ac;
   var k=vidKutu(),pr=k&&$('#bl-mp4-pr'),yz=k&&$('.bl-mp4-yuzde',k);
   function yuzde(x){var v=Math.max(0,Math.min(100,Math.round(x*100)));if(pr)pr.value=v;if(yz)yz.textContent=v+'%'}
-  function bit(){vid.ac=null;S.mesgulAyar('mp4',false);b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');dby(b,'bl-mp4',false);if(k)k.hidden=true}
-  S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');if(k)dby(b,'bl-mp4',true);yuzde(0);if(k)k.hidden=false;
+  /* byux8 inceleme 12: öğe menüde gizli; odak "Diğer"de kaldığı için ilerleme kutusu ona da bağlanır */
+  var dg=$('#bl-diger-ac');
+  function bit(){vid.ac=null;S.mesgulAyar('mp4',false);b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');dby(b,'bl-mp4',false);dby(dg,'bl-mp4',false);if(k)k.hidden=true}
+  S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');if(k){dby(b,'bl-mp4',true);dby(dg,'bl-mp4',true)}yuzde(0);if(k)k.hidden=false;
   not(T('Video hazırlanıyor…','Preparing the video…'));
   blogProje().then(function(p){
     if(ac.signal&&ac.signal.aborted)throw {name:'AbortError'};
@@ -629,6 +715,13 @@ function kopyaKur(id,metin,okM){var b=$(id);if(!b)return;b.addEventListener('cli
   if(!st.md)return;
   S.kopyala(metin(),function(){not('');S.toast(okM());S.olay('copy_ok')},function(){not(T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.'),'hata');S.olay('copy_fb')});
 })}
+/* byux8: Diğer menüsünün öğesi seçilince odak menü düğmesine döner (kit paneli kapatır; odak gizlenen öğede kalmaz) */
+function digerOdak(){var t=$('#bl-diger-ac');if(t&&t.focus)t.focus()}
+function indirKur(id,metin,tip,uz,okM,hataM){var b=$(id);if(!b)return;b.addEventListener('click',function(){
+  if(!st.md)return;digerOdak();
+  try{var u=URL.createObjectURL(new Blob([metin()],{type:tip})),a=el('a');a.href=u;a.download=slug(st.baslik)+uz;d.body.appendChild(a);a.click();d.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},4000);not('');S.toast(okM)}
+  catch(e){not(hataM,'hata')}
+})}
 function kur(){
   /* eski kabuk önbellekte kalırsa sayfa yine kurulsun (görsel seçeneği çalışmaz) */
   if(typeof S.gorselSecim==='function')secim=S.gorselSecim($('#gorsel-secim'),{anahtar:'smc-gorsel-blog',birim:T('kapak ve bölüm görselleri','cover and section images'),degis:function(t){
@@ -643,12 +736,19 @@ function kur(){
   alanKur();
   kopyaKur('#bl-kopya-md',mdTam,function(){return T('Markdown kopyalandı.','Markdown copied.')});
   kopyaKur('#bl-kopya-html',htmlTam,function(){return T('HTML kopyalandı.','HTML copied.')});
-  var ind=$('#bl-indir');if(ind)ind.addEventListener('click',function(){
+  indirKur('#bl-indir',mdTam,'text/markdown;charset=utf-8','.md',T('.md dosyası inmeye başladı.','The .md file has started downloading.'),T('İndirilemedi; Markdown’ı kopyala.','Couldn’t download; copy the Markdown instead.'));
+  /* byux8 (A4-6): .html indir — içerik "HTML kopyala" ile bayt bayt aynı (htmlTam) */
+  indirKur('#bl-indir-html',htmlTam,'text/html;charset=utf-8','.html',T('.html dosyası inmeye başladı.','The .html file has started downloading.'),T('İndirilemedi; HTML’i kopyala.','Couldn’t download; copy the HTML instead.'));
+  /* byux8 (E2-3): meta açıklamayı kopyala (st.meta tek kaynak); boşsa nedeni söyler ve alana götürür */
+  var km=$('#bl-kopya-meta');if(km)km.addEventListener('click',function(){
     if(!st.md)return;
-    try{var u=URL.createObjectURL(new Blob([mdTam()],{type:'text/markdown;charset=utf-8'})),a=el('a');a.href=u;a.download=slug(st.baslik)+'.md';d.body.appendChild(a);a.click();d.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},4000);not('');S.toast(T('.md dosyası inmeye başladı.','The .md file has started downloading.'))}
-    catch(e){not(T('İndirilemedi; Markdown’ı kopyala.','Couldn’t download; copy the Markdown instead.'),'hata')}
+    /* byux8 inceleme 4: boşsa çubuğa not yazılmaz (yazınca bayat kalırdı, 390'da ekran dışında); odak meta alanına gider,
+       alanın kendi durum metni (aria-describedby) "Boş; … yaz" der */
+    if(!st.meta){not('');alanOdak('#bl-meta-girdi');return}
+    digerOdak();
+    S.kopyala(st.meta,function(){not('');S.toast(T('Meta açıklama kopyalandı.','Meta description copied.'));S.olay('copy_ok')},function(){not(T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.'),'hata');S.olay('copy_fb')});
   });
-  var vb=$('#bl-video');if(vb){vidEtiket(vb);vb.addEventListener('click',function(){mp4Yap(vb)})}
+  var vb=$('#bl-video');if(vb){vidEtiket(vb);vb.addEventListener('click',function(){digerOdak();mp4Yap(vb)})}
   d.addEventListener('studyo:hak',kotaOrnek);kotaOrnek();
   setTimeout(bekleyenYokla,0);
 }
