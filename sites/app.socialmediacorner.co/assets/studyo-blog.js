@@ -11,12 +11,15 @@
    byux8: kart "SEO kontrolü" (ölçerlerin altında yapısal kontrol listesi, puan yok); araç çubuğunda iki görünür eylem + "Diğer" menüsü
    (.md / .html indir, meta açıklamayı kopyala, videoya dönüştür); görsel künyesi ve "Başka görsel · Kaldır" tek satırda.
    byux14 (B1): Geçmiş'ten ve bekleyen yoklamasından açılan taslakta meta açıklama sunucunun kaydettiği meta.desc'ten gelir (cfg.taslakCevir);
-   byux7 düzenlemesi (medya kaydı blog.meta) varsa sonVer onu üstüne yazar: düzenleme her zaman önceliklidir. desc'siz eski satırda byux1 nötr ölçeri kalır. */
+   byux7 düzenlemesi (medya kaydı blog.meta) varsa sonVer onu üstüne yazar: düzenleme her zaman önceliklidir. desc'siz eski satırda byux1 nötr ölçeri kalır.
+   byux16 (B3): formda ayrı "Anahtar sözcük" alanı (#anahtar, ≤ 60) → gövdede keyword (boşsa alan yok); istem onu başlığa, metaya, ilk 100 kelimeye ve
+   bir ara başlığa yerleştirir. SEO kontrolüne taslağın üretildiği anahtar sözcükle dört satır eklenir (alan sonradan değişse de taslağınki sayılır).
+   Anahtar sözcük medya kaydında (blog.kw) taşınır: yenilemede, Geçmiş'ten açılışta ve bekleyen yoklamasında geri gelir; sunucu meta'sına yazılmaz. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null};
+var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null,kw:''};
 /* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta = sunucunun
    meta.desc'i (byux14); desc'siz eski kayıtta bilinmez ('') */
 var ilk={baslik:'',meta:''},geriT=null;
@@ -25,6 +28,8 @@ var ilk={baslik:'',meta:''},geriT=null;
 var secim=null,istGorsel=false,g={is:0,ac:null,fotolar:[],yer:[],sira:0,tek:false,yuklu:false,konu:'',bozuk:{},ist:false,harcandi:false};
 /* ist: bu taslakta görsel istendi (iş bitmeden sayfa değişirse geri gelince sürer); harcandi: görseller yerleşti (hak düştü/Pro) */
 var devamGorsel=false,BEK='studyo-bekleyen-blog',vid={ac:null};
+/* byux16: bekleyen yoklamasıyla açılan taslağın anahtar sözcüğü ({id, kw}; medya kaydı yoksa sonVer uygular) */
+var devamKw=null;
 var PX_IMG=/^https:\/\/images\.pexels\.com\/[^\s"'<>\\]*$/,PX_SAY=/^https:\/\/(www\.)?pexels\.com\/[^\s"'<>\\]*$/;
 var BASLIK_RE=/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 
@@ -153,8 +158,9 @@ function snipYaz(){
   olcer('bl-olc-meta',S.cp(st.meta),{bos:T('Boş; arama sonucunda başlığın altında görünecek 1–2 cümle yaz.','Empty; write 1–2 sentences to show under the title in search results.'),kisa:T('Kısa; bir cümle daha ekleyebilirsin.','Short; you could add another sentence.'),ok:T('Uygun uzunlukta.','A good length.'),uzun:T('Uygun uzunlukta.','A good length.'),asiri:T('Arama sonucunda kesilir.','Will be cut off in search results.')},st.meta||ilk.meta?null:T('Bu kayıtta meta açıklama yok; 1–2 cümle yazabilirsin.','No meta description in this record; you can write 1–2 sentences.'));
   kontrolYaz();
 }
-/* ---- byux8 (A5-1 Z, E1-3 hedef, O14): SEO kontrolü listesi. Yalnız yapısal kontroller, istemcide hesaplanır; 0–100 puan ve anahtar sözcük
-   kontrolü yok (istem anahtar sözcüğü yerleştirmiyor: B3). Satır: ck-rozet (ikon + gizli durum sözcüğü) + metin + varsa tek eylem.
+/* ---- byux8 (A5-1 Z, E1-3 hedef, O14): SEO kontrolü listesi. Yapısal kontroller istemcide hesaplanır; 0–100 puan yok. byux16 (B3): taslak bir
+   anahtar sözcükle üretildiyse (istem onu yerleştirir) dört satır daha: başlıkta, metada, ilk 100 kelimede, en az bir ara başlıkta. Anahtar
+   sözcüksüz taslakta bu satırlar yok (O12: bilinmeyen için öğüt yok). Satır: ck-rozet (ikon + gizli durum sözcüğü) + metin + varsa tek eylem.
    Durumlar: ok (tamam), uyari (gözden geçir), bilgi (kelime sayısı hedefin dışında: kullanıcı yazıyı burada uzatamaz, öğüt yok).
    Satırlar anahtarla yerinde güncellenir (yazarken odak ve sıra korunur). Alt metin satırı yalnız yerleşmiş görsel varken, kelime satırı
    seçilen uzunluk biliniyorsa (yeni üretim, son kayıt ve Geçmiş meta.length) çıkar ---- */
@@ -166,7 +172,7 @@ function ikonYap(yol,daire){
   if(daire){var c=d.createElementNS(ns,'circle');c.setAttribute('cx','12');c.setAttribute('cy','12');c.setAttribute('r','9');sv.appendChild(c)}
   pa.setAttribute('d',yol);sv.appendChild(pa);return sv;
 }
-/* TR iyelik eki (sayının okunuşuna göre; kontrol sayısı en çok 6): 1'i, 2'si, 3'ü, 4'ü, 5'i, 6'sı */
+/* TR iyelik eki (sayının okunuşuna göre; kontrol sayısı en çok 10, özette tamam sayısı en çok 9): 1'i, 2'si, 3'ü, 4'ü, 5'i, 6'sı, 7'si, 8'i, 9'u */
 function trEk(n){return ["'ı","'i","'si","'ü","'ü","'i","'sı","'si","'i","'u"][Math.abs(n|0)%10]}
 function altVar(f){return !!String(f&&f.alt||'').trim()}
 function altGit(){
@@ -177,6 +183,68 @@ function altGit(){
   }
 }
 function alanOdak(sec){var g=$(sec);if(!g)return;g.focus();if(g.scrollIntoView)try{g.scrollIntoView({block:'center'})}catch(e){}}
+/* ---- byux16 (B3): anahtar sözcük. Alan tek satır, ≤ 60 (sunucu validateBlog/clean ile aynı: NFC, kontrol ve görünmez karakterler atılır,
+   boşluklar teke iner). Eşleşme: harf/rakam dizileri küçük harfe (TR'de I→ı, İ→i; ı ile i eşit sayılır), kesme işaretleri ’→', tire ayırıcıdır,
+   "C++" / "C#" sonundaki + ve # kelimeye dahildir; ifade bir kelime başında başlar, kelimeleri aynı sırada geçer, yalnız son kelimeye ek gelebilir
+   (müşteri kaybı → müşteri kaybını). İstemdeki yerleştirme satırıyla aynı kural (gen-prompt.js BLOG_KW_SATIR).
+   İnceleme 1: TR'de son kelime ünlüyle başlayan ek alınca yumuşayabilir (p/ç/t/k → b/c/d/ğ, nk → ng: kimlik → kimliği) ya da son hecedeki dar ünlü
+   düşebilir (kayıp → kaybı, şehir → şehri); bu kökler yalnız ardından ünlü gelirse sayılır. İnceleme 4: son kelime kısaltmaysa (AI, SEO,
+   B2B) ya da EN'de 3 harf ve kısaysa yalnız tam kelime ya da kesme işaretli ek (AI'ın) sayılır: "Aile", "Seoul" eşleşmez ---- */
+var KW_MAX=60,KW_YAKIN=55;
+/* inceleme 5: kabuğun KONU_ATILAN'ı (sunucu clean ile aynı küme) */
+var KW_ATILAN=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0]|\uDB40[\uDC00-\uDC7F]/g;
+function kwSade(x){var v=String(x==null?'':x);try{v=v.normalize('NFC')}catch(e){}return Array.from(tekSatir(v.replace(KW_ATILAN,''))).slice(0,KW_MAX).join('').trim()}
+/* Markdown işaretleri atılır; # yalnız kelimeye bitişik değilse (## başlık, #etiket) gider, "C#" kalır */
+function kwDuz(x){return String(x==null?'':x).replace(/\]\([^)]*\)/g,']').replace(/[*_`>\[\]]/g,'').replace(/(^|[^\p{L}\p{N}])#+/gu,'$1')}
+var KW_KELIME=/[\p{L}\p{N}][\p{L}\p{N}'’]*(?:[+#]+(?![\p{L}\p{N}]))?/gu;
+function kwTok(x){var v=kwDuz(x);try{v=v.normalize('NFC')}catch(e){}
+  return v.toLocaleLowerCase(EN?'en':'tr').replace(/\u0307/g,'').replace(/ı/g,'i').replace(/’/g,"'").match(KW_KELIME)||[]}
+var KW_UNLU=/^[aeiouöü]/,KW_YUMUSA={p:'b','ç':'c',t:'d',k:'ğ'};
+function kwYumusa(t){return /nk$/.test(t)?t.slice(0,-1)+'g':KW_YUMUSA[t.slice(-1)]?t.slice(0,-1)+KW_YUMUSA[t.slice(-1)]:''}
+/* son kelimenin ünlüyle başlayan ek öncesi değişmiş kökleri (yalnız TR). Ünlü düşmesi yalnız iki heceli, son hecesi tek ünsüzle başlayan dar ünlülü
+   kelimede (kayıp, şehir, isim, ağız); kimlik, içerik gibi kelimelerde aranmaz */
+function kwKokler(t){
+  if(EN)return [];var l=[],y=kwYumusa(t),m=/^([^aeiouöü']*[aeiouöü][^aeiouöü'])[iuü]([^aeiouöü'])$/.exec(t);
+  if(y)l.push(y);
+  if(m){var u=m[1]+m[2];l.push(u);y=kwYumusa(u);if(y)l.push(y)}
+  return l;
+}
+/* kisa: 1 = kısaltma (AI, SEO, B2B) → tam kelime ya da kesme işaretli ek; 2 = EN'de ≤ 3 harf → ayrıca çoğul -s/-es.
+   TR'de küçük harfli kısa kelime (ağ, iş) ek alabilir: ağda, işler */
+function kwSonEs(w,t,kok,kisa){
+  if(w===t)return true;
+  if(kisa)return w.indexOf(t+"'")===0||kisa===2&&(w===t+'s'||w===t+'es');
+  if(w.indexOf(t)===0)return true;
+  for(var i=0;i<kok.length;i++)if(w.length>kok[i].length&&w.indexOf(kok[i])===0&&KW_UNLU.test(w.slice(kok[i].length)))return true;
+  return false;
+}
+function kwVar(metin,kw){
+  var k=kwTok(kw),n=k.length;if(!n)return false;
+  var m=kwTok(metin),t=k[n-1],kok=kwKokler(t),h=(kwDuz(kw).match(KW_KELIME)||['']).pop();
+  /* kısaltma: rakamlı ya da ≤ 4 harf ve tümü büyük (ifadenin tamamı büyük harfle yazılmışsa, "MÜŞTERİ KAYBI" gibi, tek kelime değilse sayılmaz) */
+  var kisa=/\p{N}/u.test(h)||/\p{Lu}/u.test(h)&&!/\p{Ll}/u.test(h)&&Array.from(h).length<=4&&(n===1||/\p{Ll}/u.test(kw))?1:EN&&Array.from(t).length<=3?2:0;
+  for(var i=0;i+n<=m.length;i++){var j=0;while(j<n-1&&m[i+j]===k[j])j++;if(j===n-1&&kwSonEs(m[i+n-1],t,kok,kisa))return true}
+  return false;
+}
+/* ilk n kelime: kelime sayısıyla (kelime()) aynı bölme; + ve # kelimede kalır (C++, C#) */
+function ilkKelime(t,n){return (kwDuz(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’+#-]*/gu)||[]).slice(0,n).join(' ')}
+/* inceleme 9: konu sayacı gibi sınıra yaklaşınca uyarı tonu */
+function kwSayac(){var g=$('#anahtar'),s=$('#anahtar-sayac');if(!g||!s)return;var n=g.value.length;s.textContent=n+' / '+KW_MAX;s.classList.toggle('sayac-uyari',n>KW_MAX);s.classList.toggle('sayac-yakin',n>KW_YAKIN&&n<=KW_MAX)}
+function kwAlanYaz(v){var g=$('#anahtar');if(!g||g.value===v)return;g.value=v;kwSayac()}
+/* inceleme 7: ifade yalnız ilk satırda tırnakla yazılır (60 karaktere yakın ifade dört kez tekrar etmez); öteki satırlar "Anahtar sözcük …" der */
+function kwSatirlar(l){
+  var kw=st.kw;if(!kw)return;var q='“'+kw+'”',v;
+  v=kwVar(st.baslik,kw);
+  l.push({k:'kw-baslik',d:v?'ok':'uyari',t:v?T('Anahtar sözcük '+q+' başlıkta geçiyor','The keyword '+q+' appears in the title'):T('Anahtar sözcük '+q+' başlıkta geçmiyor','The keyword '+q+' isn’t in the title'),
+    e:v?null:[T('Başlığı düzenle','Edit the title'),function(){alanOdak('#bl-baslik-girdi')}]});
+  v=kwVar(st.meta,kw);
+  l.push({k:'kw-meta',d:v?'ok':'uyari',t:v?T('Anahtar sözcük meta açıklamada geçiyor','The keyword appears in the meta description'):T('Anahtar sözcük meta açıklamada geçmiyor','The keyword isn’t in the meta description'),
+    e:v?null:[st.meta?T('Açıklamayı düzenle','Edit the description'):T('Açıklama yaz','Write a description'),function(){alanOdak('#bl-meta-girdi')}]});
+  v=kwVar(ilkKelime(st.md,100),kw);
+  l.push({k:'kw-giris',d:v?'ok':'uyari',t:v?T('Anahtar sözcük ilk 100 kelimede geçiyor','The keyword appears in the first 100 words'):T('Anahtar sözcük ilk 100 kelimede geçmiyor','The keyword isn’t in the first 100 words')});
+  var n=st.B.filter(function(b){return b.t==='h2'&&kwVar(b.x,kw)}).length;
+  l.push({k:'kw-h2',d:n?'ok':'uyari',t:n?T('Anahtar sözcük '+n+' ara başlıkta geçiyor','The keyword appears in '+n+(n===1?' section heading':' section headings')):T('Anahtar sözcük hiçbir ara başlıkta geçmiyor','The keyword isn’t in any section heading')});
+}
 function kontroller(){
   var l=[],bn=S.cp(st.baslik),mn=S.cp(st.meta),d1,is;
   d1=!bn?'bos':bn<30?'kisa':bn<=60?'ok':'uzun';
@@ -191,6 +259,7 @@ function kontroller(){
       :d1==='bos'?T('Meta açıklama boş','The meta description is empty'):d1==='uzun'?T('Meta açıklama uzun ('+mn+' karakter); arama sonucunda kesilir','The meta description is long ('+mn+' characters); it will be cut off in search results')
       :T('Meta açıklama kısa ('+mn+' karakter; 70–160 önerilir)','The meta description is short ('+mn+' characters; 70–160 recommended)'),
     e:d1==='ok'?null:[d1==='kisa'||d1==='uzun'?T('Açıklamayı düzenle','Edit the description'):T('Açıklama yaz','Write a description'),function(){alanOdak('#bl-meta-girdi')}]});
+  kwSatirlar(l);
   var h2=st.B.filter(function(b){return b.t==='h2'}).length;
   l.push({k:'h2',d:h2>=3?'ok':'uyari',t:h2>=3?T(h2+' ara başlık var',h2+' section headings'):h2?T(h2+' ara başlık; en az 3 önerilir',h2+(h2===1?' section heading':' section headings')+'; at least 3 recommended'):T('Ara başlık yok; en az 3 önerilir','No section headings; at least 3 recommended')});
   var u=st.uz&&UZUNLUK[st.uz];
@@ -219,14 +288,15 @@ function kontrolYaz(){
   if(oz)oz.textContent=m===n?T(n+' kontrolün hepsi tamam','All '+n+' checks pass'):T(n+' kontrolden '+m+trEk(m)+' tamam',m+' of '+n+' checks pass');
   l.forEach(function(x){
     kal[x.k]=1;var li=$('#bl-kontrol-liste li[data-k="'+x.k+'"]');
-    if(!li){li=el('li','bl-kontrol-satir');li.setAttribute('data-k',x.k);li.appendChild(el('span','ck-rozet'));li.appendChild(el('span','bl-kontrol-metin'))}
+    if(!li){li=el('li','bl-kontrol-satir');li.setAttribute('data-k',x.k);li.appendChild(el('span','ck-rozet'));li.appendChild(el('span','bl-kontrol-metin')).id='bl-kontrol-m-'+x.k}
     if(li!==ref)ul.insertBefore(li,ref);ref=li.nextSibling;
     var rz=li.firstChild,R=ROZET[x.d];
     if(li.getAttribute('data-d')!==x.d){li.setAttribute('data-d',x.d);rz.className='ck-rozet '+R[0];rz.textContent='';rz.appendChild(ikonYap(rozetIkon(R[1]),R[2]));rz.appendChild(el('span','sr',T(R[3][0],R[3][1])+': '))}
     var mt=$('.bl-kontrol-metin',li);if(mt&&mt.textContent!==x.t)mt.textContent=x.t;
     var b=$('button',li);
     if(!x.e){if(b)li.removeChild(b);return}
-    if(!b){b=el('button','btn btn-metin btn-kucuk bl-kontrol-eylem');b.type='button';b.addEventListener('click',function(){if(b.eylem)b.eylem()});li.appendChild(b)}
+    /* byux16 inceleme 6: aynı adlı eylemler (iki "Başlığı düzenle") ekran okuyucuda satır metniyle ayrılır */
+    if(!b){b=el('button','btn btn-metin btn-kucuk bl-kontrol-eylem');b.type='button';b.setAttribute('aria-describedby','bl-kontrol-m-'+x.k);b.addEventListener('click',function(){if(b.eylem)b.eylem()});li.appendChild(b)}
     if(b.textContent!==x.e[0])b.textContent=x.e[0];b.eylem=x.e[1];
   });
   [].slice.call(ul.querySelectorAll('li')).forEach(function(li){if(!kal[li.getAttribute('data-k')]&&li.parentNode===ul)ul.removeChild(li)});
@@ -398,6 +468,8 @@ function ciz(r,q){
   ilk={baslik:st.baslik,meta:st.meta};st.surum++;geriKapat();
   /* byux8: seçilen uzunluk (kelime kontrolü); bilinmiyorsa satır çıkmaz */
   st.uz=q&&typeof q.length==='string'&&UZUNLUK.hasOwnProperty(q.length)?q.length:null;
+  /* byux16: yeni üretimde istekteki anahtar sözcük; geri getirilen taslakta medya kaydından (sonVer) gelir */
+  st.kw=q&&typeof q.keyword==='string'?kwSade(q.keyword):'';
   var B=st.B=ayristir(st.md);
   /* yeni taslak: eski görsel işini iptal et (geç gelen sonuç yeni yazıya karışmasın) */
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
@@ -586,6 +658,8 @@ function sonAl(){
       yer:g.yer.map(function(y){var o={k:y.k};if(y.f&&v[String(y.f.id)])o.f=Number(y.f.id);if(y.eski&&v[String(y.eski.id)])o.e=Number(y.eski.id);return o})};
     /* byux7 inceleme 6: "varlik:" ile başlayan metni sunucu medya kaydında reddeder (kaydın tamamı 400 olur): o alan kayda yazılmaz, görsel düzeni gider */
     if(!VARLIK_GIBI.test(st.baslik))bl.title=st.baslik;if(!VARLIK_GIBI.test(st.meta))bl.meta=st.meta;
+    /* byux16: taslağın anahtar sözcüğü ('' = anahtar sözcüksüz üretildi; eski kayıtta alan yok = bilinmiyor) */
+    if(!VARLIK_GIBI.test(st.kw))bl.kw=st.kw;
     return {photos:ph.slice(),blog:bl}}
   /* worker sınırı 8192 bayt (UTF-8) */
   function bayt(x){var j=JSON.stringify(x);try{return new TextEncoder().encode(j).length}catch(e){return j.length*2}}
@@ -593,8 +667,13 @@ function sonAl(){
   return m;
 }
 function sonVer(m){
-  var b=m&&m.blog;
+  var b=m&&m.blog,dk=devamKw;devamKw=null;
+  /* byux16: kayıttaki anahtar sözcük SEO kontrolüne ve forma (Yeniden üret aynı anahtar sözcükle üretir); kayıt yoksa bekleyen yoklamasının değeri.
+     İkisinden de gelmediyse (eski kayıt) alan ve satırlar olduğu gibi kalır */
+  var bk=!!(b&&typeof b==='object'&&typeof b.kw==='string'),kw=bk?kwSade(b.kw):dk&&String(dk.id)===String(st.id)?dk.kw:null;
+  if(kw!=null&&st.md){st.kw=kw;kwAlanYaz(kw);if(!bk&&kw)kaydet()}
   if(b&&typeof b==='object'&&st.md)basVer(b);
+  kontrolYaz();
   if(!b||typeof b!=='object'){if(devamGorsel&&!g.fotolar.length){devamGorsel=false;g.ist=true;gorselSur()}devamGorsel=false;return}
   devamGorsel=false;
   var fs=[],by={};(Array.isArray(m.photos)?m.photos:[]).forEach(function(o){var f=fotoAc(o);if(f&&!by[String(f.id)]){by[String(f.id)]=f;fs.push(f)}});
@@ -627,7 +706,7 @@ function basVer(b){
 function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
-  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
+  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.kw='';st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
   S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kontrolYaz();kopruYenile();
 }
 
@@ -656,7 +735,7 @@ function bekleyenYokla(){
       var ds=r&&Array.isArray(r.drafts)?r.drafts:[],x=null;
       for(var i=0;i<ds.length&&!x;i++){var t=Date.parse(String(ds[i].created_at||'').replace(' ','T')+'Z');
         if(isFinite(t)&&t>=j.ts-60000&&konuAyni(ds[i].topic,j.topic))x=ds[i]}
-      if(x){devamGorsel=!!j.ist;S.taslakAc(x.id,true);return}
+      if(x){devamGorsel=!!j.ist;devamKw=typeof j.kw==='string'?{id:x.id,kw:kwSade(j.kw)}:null;S.taslakAc(x.id,true);return}
       sonraki();
     },sonraki);
   }
@@ -754,6 +833,11 @@ function kur(){
   }});
   var mk=$('#bl-makale');if(mk)mk.addEventListener('click',gorselTik);
   alanKur();
+  /* byux16: anahtar sözcük sayacı. İnceleme 2: alan Uzunluk ve görsel seçiminin üstünde; düz Enter formu göndermez (seçimler görülmeden
+     hak harcanmasın), odak Uzunluk seçimine geçer. ⌘/Ctrl+Enter kabuğun gönderimidir, aynen kalır */
+  var ka=$('#anahtar');if(ka){ka.addEventListener('input',kwSayac);kwSayac();
+    ka.addEventListener('keydown',function(e){if(e.key!=='Enter'||e.metaKey||e.ctrlKey||e.isComposing||e.keyCode===229)return;e.preventDefault();
+      var u=d.querySelector('input[name="length"]:checked')||d.querySelector('input[name="length"]');if(u)u.focus()})}
   kopyaKur('#bl-kopya-md',mdTam,function(){return T('Markdown kopyalandı.','Markdown copied.')});
   kopyaKur('#bl-kopya-html',htmlTam,function(){return T('HTML kopyalandı.','HTML copied.')});
   indirKur('#bl-indir',mdTam,'text/markdown;charset=utf-8','.md',T('.md dosyası inmeye başladı.','The .md file has started downloading.'),T('İndirilemedi; Markdown’ı kopyala.','Couldn’t download; copy the Markdown instead.'));
@@ -819,7 +903,9 @@ S.kaydet({
   yuk:[[0,'Konunu okuyoruz…','Reading your topic…'],[6,'Okurun soruları çıkarılıyor…','Working out the reader’s questions…'],[18,'Ara başlıklar planlanıyor…','Planning the sections…'],[35,'Bölümler yazılıyor; blog yaklaşık 2 dakika sürer…','Writing the sections; a blog post takes about 2 minutes…'],[80,'Başlık ve meta açıklaması yazılıyor…','Writing the title and meta description…'],[105,'Son okuma yapılıyor…','Doing a final read…'],[125,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
   /* görsel tercihi worker'a gitmez; üretim başında okunur (deneme harcanınca fieldset Görselsiz'e döner) */
   govde:function(q){istGorsel=!!(secim&&secim.tercih&&secim.tercih()==='stok');
-    S.depo(BEK,JSON.stringify({ts:Date.now(),topic:String(q&&q.topic||'').slice(0,300),ist:istGorsel}));delete q.gorsel},
+    /* byux16: anahtar sözcük boşsa gövdede alan yok (istek ve istem eskisiyle aynı) */
+    var a=$('#anahtar'),kw=a?kwSade(a.value):'';if(kw)q.keyword=kw;
+    S.depo(BEK,JSON.stringify({ts:Date.now(),topic:String(q&&q.topic||'').slice(0,300),ist:istGorsel,kw:kw}));delete q.gorsel},
   uretBitti:function(){S.depo(BEK,null)},
   /* geri getirilen sonuçta görsel kurgusu sonVer'den gelir; yeni üretimde Görselli seçildiyse arama burada başlar */
   goster:function(r,q,o){

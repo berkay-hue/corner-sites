@@ -295,11 +295,18 @@ function validateGen(b, goalMax = MAX.goal) {
 }
 
 // A8 /gen/blog: goal 0..300, length short|medium|long
+// byux16 (B3): keyword isteğe bağlı, tek satır: temizlenir (§3.3: NFC, kontrol ve görünmez karakterler), boşluklar teke iner, 0..60 UTF-16;
+// sınır aşılırsa kesilmez, 400 keyword. Boşsa v'ye girmez (istek ve istem eskisiyle aynı). İsteme nötrlenip etiketli veri olarak girer (userBlog).
+// D1'e yazılmaz (meta kuralı: kullanıcı metni yok); istemci medya kaydında taşır.
 function validateBlog(b) {
   const r = validateGen(b, STUDIO_MAX.blogGoal);
   if (r.field) return r;
   const length = pick(b.length, BLOG_LENGTHS);
-  return length ? { v: { ...r.v, length } } : { field: "length" };
+  if (!length) return { field: "length" };
+  const kw = text(b.keyword, 0, STUDIO_MAX.blogKeyword);
+  if (kw === null) return { field: "keyword" };
+  const keyword = kw.replace(/\s+/g, " ");
+  return { v: { ...r.v, length, ...(keyword && { keyword }) } };
 }
 
 // A8 /gen/video: kind video|carousel, length kind'a göre ("15"|"30"|"60" saniye ya da "1"|"5"|"7"|"10" slayt; gkux16: "1" tek görsel); goal yok
@@ -519,10 +526,11 @@ async function linkedin(c) {
 // A8 blog: tek yazı. max_tokens/timeout uzunluğa göre (Türkçe ~2 token/kelime + JSON kaçışları + pay); 120 sn tavan
 // Worker'ın istemci beklemesinin içinde. Model kotası sayacı yok: produce'un gen_daily ok/tok_in/tok_out'u yeter.
 export const BLOG_RUN = { short: { maxTokens: 3000, timeout: 60000 }, medium: { maxTokens: 4500, timeout: 90000 }, long: { maxTokens: 6500, timeout: 120000 } };
-// Ortak blog isteği (/gen/blog ve A14 cms.js aynı istemi kullanır; kopya istem yok). v: {topic, sector, tone, goal?, length, lang, style?}
+// Ortak blog isteği (/gen/blog ve A14 cms.js aynı istemi kullanır; kopya istem yok). v: {topic, sector, tone, goal?, keyword?, length, lang, style?}
+// byux16: keyword yalnız /gen/blog'dan gelir (Otomatik blog göndermez: istemi aynen kalır)
 export const blogRequest = v => ({
   system: withStyle(SYSTEM_BLOG, v.style), schema: SCHEMA_BLOG, count: 1, spec: SPECS.blog, ...BLOG_RUN[v.length],
-  user: userBlog({ topic: neutralize(v.topic), sector: v.sector, tone: v.tone, goal: v.goal ? neutralize(v.goal) : "", length: v.length, lang: v.lang, style: styleOf(v) }),
+  user: userBlog({ topic: neutralize(v.topic), sector: v.sector, tone: v.tone, goal: v.goal ? neutralize(v.goal) : "", keyword: v.keyword ? neutralize(v.keyword) : "", length: v.length, lang: v.lang, style: styleOf(v) }),
 });
 async function blog(c) {
   const { field, v } = validateBlog(c.body);

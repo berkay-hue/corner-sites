@@ -9,7 +9,7 @@
 //    aynı rid; farklı meta → yeni rid); byux4 "Gönderildi" kalıcılığı ve byux7 "Önceki sürüm gönderildi" notu meta değişimini de kapsar; önerilen
 //    meta düzenlenmediyse içerik özeti eskisiyle bayt bayt aynı (meta gitmeden önce yazılmış kayıtlar "Gönderildi" kalır); byux9 ara ipucu kalktı,
 //    yerinde yalnız kapak notu. studyo-blog.js köprüsü kimlikMeta (üretimin önerdiği meta) verir.
-// c) ?v: studyo-blog.js f29, studyo-blog-yayin.js f16 (Blog TR + EN); eski sürüm hiçbir HTML'de yok.
+// c) ?v: studyo-blog.js güncel sürüm (byux15 f29, byux16 f30), studyo-blog-yayin.js f16 (Blog TR + EN); eski sürüm hiçbir HTML'de yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -589,7 +589,7 @@ test("b8) kaynak kuralları: innerHTML / satır içi stil yok; meta yalnız push
 });
 
 /* ---------- c) ?v ---------- */
-test("c1) ?v: studyo-blog.js f29 ve studyo-blog-yayin.js f16 Blog TR + EN'de; eski sürüm hiçbir HTML'de yok", () => {
+test("c1) ?v: studyo-blog.js güncel (f30) ve studyo-blog-yayin.js f16 Blog TR + EN'de; eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -598,11 +598,11 @@ test("c1) ?v: studyo-blog.js f29 ve studyo-blog-yayin.js f16 Blog TR + EN'de; es
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-8])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-5])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f29"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f32"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length;
   }
   assert.equal(bj, 2); assert.equal(yy, 2);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f29" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f32" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
   }
 });

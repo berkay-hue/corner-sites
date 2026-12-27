@@ -1,6 +1,6 @@
 // node --test src/studyo-byux10.test.mjs — 27.12 Blog yazısı byux10 (byux YOL §1 byux10): ORTAK kabuk küçük düzeltmeleri. Yalnız istemci
 // (studyo-kabuk.js + blog.html TR/EN); sunucu, istem, kredi, DUVAR/HATA/hak metinleri değişmez.
-// Y1   #hedef etiketi alanın istemdeki işine uyar: "Okuru neye yönlendirelim?" / "Where should readers go next?"; konu ipucu anahtar sözcüğü alır;
+// Y1   #hedef etiketi alanın istemdeki işine uyar: "Okuru neye yönlendirelim?" / "Where should readers go next?"; konu ipucu okur + ana fikir (byux16: anahtar sözcük ayrı alanda);
 //      HEDEF_AD.blog aynı adı söyler (l13 A1-3 de yeni adla).
 // E4-6 blogdanMi: /blog ve /en/blog (Blog yazısı) da "Blog yazından aktarıldı" der; Otomatik blog aynen; yabancı köken ve başka yol nötr.
 // G2-2 yükleniyor kaydırması yalnız VK olmayan sayfalarda (Video/Görsel kompakt kipi sayfayı zaten başa alır).
@@ -53,15 +53,16 @@ function oge(tag, id) {
 const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""));
 
 /* ---------- Y1: #hedef etiketi ---------- */
-test("Y1 #hedef: etiket 'Okuru neye yönlendirelim?' / 'Where should readers go next?', örnek demo talebi, konu ipucu anahtar sözcüğü alır (TR + EN); eski metin yok", () => {
+test("Y1 #hedef: etiket 'Okuru neye yönlendirelim?' / 'Where should readers go next?', örnek demo talebi, konu ipucu okur + ana fikir (byux16: anahtar sözcük ayrı alanda) (TR + EN); eski metin yok", () => {
   assert.ok(TR.includes('<label class="st-etiket" for="hedef">Okuru neye yönlendirelim? <span class="zor">(isteğe bağlı)</span></label>'));
   assert.ok(EN.includes('<label class="st-etiket" for="hedef">Where should readers go next? <span class="zor">(optional)</span></label>'));
   assert.ok(TR.includes('placeholder="Örn. ücretsiz demo talebi"'));
   assert.ok(EN.includes('placeholder="E.g. booking a free demo"'));
   // YOL metni "…öğreneceğini ve varsa anahtar sözcüğü yaz." 1280'de iki satıra iniyor, form 1280×800'e sığmıyordu (byux5 ölçütü).
   // İnceleme #3: anahtar sözcük isteğe bağlı kalır ("varsa" / "any"); "ana fikri" ve EN kısa hâli 1280'de sayaç doluyken de tek satır (ölçüldü)
-  assert.ok(TR.includes('<p class="ipucu">Okuru, ana fikri ve varsa anahtar sözcüğü yaz.</p>'));
-  assert.ok(EN.includes('<p class="ipucu">Add the reader, takeaway and any keyword.</p>'));
+  // byux16 (B3): anahtar sözcük ayrı alana (#anahtar) geçti; konu ipucu yalnız okuru ve ana fikri ister (studyo-byux16.test.mjs a1)
+  assert.ok(TR.includes('<p class="ipucu">Okuru ve ana fikri yaz.</p>'));
+  assert.ok(EN.includes('<p class="ipucu">Add the reader and the takeaway.</p>'));
   for (const [h, eski] of [[TR, "Okuru, öğreneceğini ve anahtar sözcüğü yaz."], [EN, "the takeaway and a keyword."]]) assert.ok(!h.includes(eski), eski);
   for (const [h, eski] of [[TR, "Anahtar sözcük ya da okur"], [TR, "e-posta pazarlaması, yeni kurulan"], [TR, "Okuru ve öğreneceğini de yaz."], [EN, "Keyword or reader"], [EN, "newly launched online stores"], [EN, "Add the reader and what they should learn."]])
     assert.ok(!h.includes(eski), eski);
