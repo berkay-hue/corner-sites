@@ -383,7 +383,7 @@ test("11 değişmeyenler: PRO_CAGRI, kilit kutusu ve plan cümlesi aynen; ayarBl
   assert.ok(govde("ayarBlok").includes("var bsay=el('span','sayac',null,{id:bid+'-s'})"), "sayaç obux9'da canlı bölge değil");
 });
 
-test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f44 (4 sayfa), cms.css f19; eski cms.js f29 ve studyo-blog.css f43 ve öncesi hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f46 (4 sayfa), cms.css f19; eski cms.js f29 ve studyo-blog.css f43 ve öncesi hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -394,13 +394,13 @@ test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f44 (4 sayfa), cms.css f19; e
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9]|4[0-3])"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f19"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f44"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f46"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f32" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f46">'), p);
   assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f32", "f31", "f30", /);
-  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f32"[\s\S]*"studyo-blog\.css": "f44"/);
+  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f32"[\s\S]*"studyo-blog\.css": "f46"/);
 });
 
 test("13 inceleme: form açıkken sayfa baştan çizilince (düzen değişti) form girilenlerle yerinde kalır; aynı kart formu açar; kilitte ve sınır doluyken kapanır", () => {

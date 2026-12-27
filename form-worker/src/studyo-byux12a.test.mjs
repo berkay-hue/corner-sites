@@ -212,6 +212,7 @@ function degisOrtam({ mesgul = true, view = "yuk", ist = false, bek = { ts: 1, t
     alanKur() {}, kwSayac() {}, kopyaKur() {}, indirKur() {}, kotaOrnek() {}, bekleyenYokla() {}, setTimeout() {}, d: { addEventListener() {} },
     mdTam() {}, htmlTam() {}, gorselTik() {}, vidEtiket() {}, mp4Yap() {}, digerOdak() {}, alanOdak() {}, not() {}, kaydet() {}, gNot() {},
     adimKur() {}, brifTazele() {}, gSay: () => 0, st: {}, /* byux12b: kur adım şeridini kurar, seçim değişince özet yenilenir */
+    mdKur() {}, /* byux13: kur Markdown sekmesini ve alanını kurar */
   };
   vm.createContext(ctx);
   vm.runInContext([kes(BJ, "function bekleyenGorselsiz("), kes(BJ, "function kur(")].join("\n") + "\nkur();this.ist=function(){return istGorsel};", ctx);
@@ -325,14 +326,14 @@ test("metinler: brif düğmeleri ve çekmece başlığı kabuktaki adla; DUVAR/H
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f44 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f46 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f62")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f36"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f36")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f44"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f44")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">')); }
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f38"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f38")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f46"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f46")/), 0);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f46">')); }
 });

@@ -365,10 +365,17 @@
   /* byux8: kontrol rozeti dolgusu silinir, kenarla görünür; menü ayracı kenarla (obux5 kalıbı) */
   .bl-sayfa .bl-kontrol-satir>.ck-rozet{border:1px solid CanvasText}
   .bl-sayfa .bl-dok .bl-diger .ck-acilir__ayrac{height:0;border-top:1px solid CanvasText}
+  /* byux13: kâğıt kartı kenarla görünür; dürüst notun simgesi metin renginde */
+  .bl-sayfa .bl-kagit{border-color:CanvasText}
+  .bl-sayfa .bl-govde-not>.ikon{color:CanvasText}
 }
 @media print{
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:0;background:none}
   .bl-dok,.bl-yan,.bl-sayfa .st-sonuc-ust,.bl-sayfa .bl-yayin{display:none}
+  /* byux13: basılı sayfada yalnız önizleme (Markdown sekmesi açık olsa da); sekmeler, not ve kart çerçevesi yok */
+  .bl-sayfa .bl-kagit{border:0;box-shadow:none}
+  .bl-sayfa :is(.bl-gorunum,.bl-govde-not,#bl-p-md){display:none}
+  .bl-sayfa #bl-p-onizle{display:block}
 }
 
 /* --- byux12a (B7): kompakt kip. Sonuç ya da üretim varken (kabuk body[data-studyo=blog][data-kip=kompakt]) üstte yapışkan özet şeridi
@@ -887,4 +894,35 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bl-sayfa .bl-yayin .bl-yy-gonder{flex:1 1 100%}
   .bl-sayfa .bl-yayin .bl-yy-hz-sira{flex:1 1 100%}
   .bl-sayfa .bl-yayin .bl-yy-hz-sira>.btn{flex:1 1 0;min-width:0;padding-inline:var(--s2)}
+}
+
+/* --- byux13 (B5, A4-1b): gövde düzenleme. Kâğıt bir kart olur (.bl-kagit): üstte "Önizleme | Markdown" (kit 7. Sekmeler, alt çizgi kit
+   rengi), altında iki panel. Kartın çerçevesi .bl-kagit'te, .bl-okur içeride yalnız iç boşluğuyla kalır (okuma ölçüsü ve tipografi aynı).
+   Markdown paneli: tek metin alanı (gövde 16 px, satır yüksekliği okumayla aynı), yazdıkça içeriğe göre uzar (field-sizing; yoksa 16 satır +
+   elle boyut). Altında biçim ipucu ve sınıra yaklaşınca sayaç; boş bırakılırsa alanın altında uyarı. Dürüst not kayıt satırının hemen
+   altında, ona bağlı (aralık --s1): kalem simgesi + "Düzenlemen bu tarayıcıda; …" + "İlk hâline dön" (btn-metin, hedef ≥ --hedef) --- */
+.bl-sayfa .bl-kagit{min-width:0;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1)}
+.bl-sayfa .bl-kagit .bl-okur{border:0;border-radius:0;background:none;box-shadow:none}
+.bl-sayfa .bl-gorunum{padding:0 var(--s5)}
+.bl-sayfa .bl-gorunum .ck-sekme{min-height:max(var(--ck-h-md),var(--kontrol))}
+.bl-sayfa .bl-kagit>.ck-sekme-panel:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin));border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg)}
+.bl-sayfa .bl-md{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s5)}
+.bl-sayfa .bl-md[hidden]{display:none}
+.bl-sayfa textarea.bl-md-girdi{min-height:calc(var(--ck-lh-16) * 16 + var(--s3) * 2 + 2px);padding:var(--s3);font:var(--t-16);resize:vertical}
+@supports (field-sizing:content){.bl-sayfa textarea.bl-md-girdi{field-sizing:content}}
+.bl-sayfa .bl-md-alt{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s1) var(--s3)}
+.bl-sayfa .bl-md-alt>.ipucu{margin:0}
+.bl-sayfa .bl-md-sayac{flex:none;font-variant-numeric:tabular-nums}
+.bl-sayfa .bl-md-sayac[hidden]{display:none}
+.bl-sayfa .bl-md-not{margin:0}
+.bl-sayfa .bl-md-not[hidden]{display:none}
+/* not satır içi akar: simge metnin başında, "İlk hâline dön" metnin hemen ardında; dar ekranda metin sarar, düğme bütün kalır (flex'te uzun EN metin simgeden kopuyordu) */
+.bl-sayfa .bl-govde-not{margin:calc(0px - var(--s2)) 0 0}
+.bl-sayfa .bl-govde-not>.ikon{display:inline-block;width:var(--s4);height:var(--s4);margin-inline-end:var(--s1);vertical-align:text-bottom;color:var(--ink3)}
+.bl-sayfa .bl-govde-not>.bl-govde-ilk{gap:var(--s1);min-height:var(--hedef);margin-inline-start:var(--s1);padding-inline:var(--s1);vertical-align:middle}
+.bl-sayfa .bl-govde-not>.bl-govde-ilk>.ikon{width:var(--s4);height:var(--s4)}
+@media (max-width:768px){
+  .bl-sayfa .bl-gorunum{padding:0 var(--s2)}
+  .bl-sayfa .bl-md{padding:var(--s4) var(--s3)}
+  .bl-sayfa .bl-md-alt{flex-wrap:wrap}
 }

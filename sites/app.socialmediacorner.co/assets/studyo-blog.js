@@ -16,12 +16,16 @@
    bir ara başlığa yerleştirir. SEO kontrolüne taslağın üretildiği anahtar sözcükle dört satır eklenir (alan sonradan değişse de taslağınki sayılır).
    Anahtar sözcük medya kaydında (blog.kw) taşınır: yenilemede, Geçmiş'ten açılışta ve bekleyen yoklamasında geri gelir; sunucu meta'sına yazılmaz.
    byux12b (B7): kompakt kipteki özet şeridinin çipleri (uzunluk, görsel, ton, varsa anahtar sözcük; cfg.brifCip) ve "Ayarları değiştirdin" ton,
-   anahtar sözcük ve görsel seçimini de izler; sonuçta kâğıdın üstünde "Oku ve düzenle · SEO · Yayınla" adım şeridi (aynı sayfa çapaları). */
+   anahtar sözcük ve görsel seçimini de izler; sonuçta kâğıdın üstünde "Oku ve düzenle · SEO · Yayınla" adım şeridi (aynı sayfa çapaları).
+   byux13 (B5): kâğıt kartının üstünde "Önizleme | Markdown" sekmeleri. Markdown'da gövde (başlık ve meta SEO kartında) düzenlenir: aynı güvenli
+   ayrıştırıcı (ayristir → makaleCiz, innerHTML yok), ardından yerel kayıt (kabuk sonMetin: yalnız bu tarayıcı, sunucu yok). Kayıt satırının altında
+   dürüst not "Düzenlemen bu tarayıcıda; Geçmiş’teki kopya ilk hâli." + "İlk hâline dön" (Geri al). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null,kw:'',kwVar:false,gi:''};
+var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0,uz:null,kw:'',kwVar:false,gi:'',ilkMd:''};
+/* byux13: ilkMd = taslağın ilk gövdesi (üretim ya da Geçmiş'teki kopya; yerel kayıtta düzenlenmişse kabuğun 'sunucu' alanı) */
 /* byux12b: kwVar = taslağın anahtar sözcüğü biliniyor (yeni üretim ya da kayıtta blog.kw; eski kayıtta bilinmez, karşılaştırılmaz).
    gi = taslağın üretildiği görsel seçimi ('stok' | 'yok'; bilinmiyorsa ''): "Ayarları değiştirdin" formdakiyle bunu karşılaştırır */
 /* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta = sunucunun
@@ -180,7 +184,8 @@ function ikonYap(yol,daire){
 function trEk(n){return ["'ı","'i","'si","'ü","'ü","'i","'sı","'si","'i","'u"][Math.abs(n|0)%10]}
 function altVar(f){return !!String(f&&f.alt||'').trim()}
 function altGit(){
-  for(var i=0;i<g.yer.length;i++)if(g.yer[i].f&&!altVar(g.yer[i].f)){
+  onizleAc();
+  for(var i=0;i<g.yer.length;i++)if(g.yer[i].f&&yerde(g.yer[i])&&!altVar(g.yer[i].f)){
     var fg=$('#bl-makale figure[data-yer="'+i+'"]'),b=fg&&($('button[data-is="baska"]',fg)||$('button',fg));if(!b)return;
     if(fg.scrollIntoView)try{fg.scrollIntoView({block:'center'})}catch(e){}
     b.focus({preventScroll:true});return;
@@ -245,9 +250,9 @@ function kwSatirlar(l){
   l.push({k:'kw-meta',d:v?'ok':'uyari',t:v?T('Anahtar sözcük meta açıklamada geçiyor','The keyword appears in the meta description'):T('Anahtar sözcük meta açıklamada geçmiyor','The keyword isn’t in the meta description'),
     e:v?null:[st.meta?T('Açıklamayı düzenle','Edit the description'):T('Açıklama yaz','Write a description'),function(){alanOdak('#bl-meta-girdi')}]});
   v=kwVar(ilkKelime(st.md,100),kw);
-  l.push({k:'kw-giris',d:v?'ok':'uyari',t:v?T('Anahtar sözcük ilk 100 kelimede geçiyor','The keyword appears in the first 100 words'):T('Anahtar sözcük ilk 100 kelimede geçmiyor','The keyword isn’t in the first 100 words')});
+  l.push({k:'kw-giris',d:v?'ok':'uyari',t:v?T('Anahtar sözcük ilk 100 kelimede geçiyor','The keyword appears in the first 100 words'):T('Anahtar sözcük ilk 100 kelimede geçmiyor','The keyword isn’t in the first 100 words'),e:v?null:mdEylem()});
   var n=st.B.filter(function(b){return b.t==='h2'&&kwVar(b.x,kw)}).length;
-  l.push({k:'kw-h2',d:n?'ok':'uyari',t:n?T('Anahtar sözcük '+n+' ara başlıkta geçiyor','The keyword appears in '+n+(n===1?' section heading':' section headings')):T('Anahtar sözcük hiçbir ara başlıkta geçmiyor','The keyword isn’t in any section heading')});
+  l.push({k:'kw-h2',d:n?'ok':'uyari',t:n?T('Anahtar sözcük '+n+' ara başlıkta geçiyor','The keyword appears in '+n+(n===1?' section heading':' section headings')):T('Anahtar sözcük hiçbir ara başlıkta geçmiyor','The keyword isn’t in any section heading'),e:n?null:mdEylem()});
 }
 function kontroller(){
   var l=[],bn=S.cp(st.baslik),mn=S.cp(st.meta),d1,is;
@@ -265,7 +270,7 @@ function kontroller(){
     e:d1==='ok'?null:[d1==='kisa'||d1==='uzun'?T('Açıklamayı düzenle','Edit the description'):T('Açıklama yaz','Write a description'),function(){alanOdak('#bl-meta-girdi')}]});
   kwSatirlar(l);
   var h2=st.B.filter(function(b){return b.t==='h2'}).length;
-  l.push({k:'h2',d:h2>=3?'ok':'uyari',t:h2>=3?T(h2+' ara başlık var',h2+' section headings'):h2?T(h2+' ara başlık; en az 3 önerilir',h2+(h2===1?' section heading':' section headings')+'; at least 3 recommended'):T('Ara başlık yok; en az 3 önerilir','No section headings; at least 3 recommended')});
+  l.push({k:'h2',d:h2>=3?'ok':'uyari',t:h2>=3?T(h2+' ara başlık var',h2+' section headings'):h2?T(h2+' ara başlık; en az 3 önerilir',h2+(h2===1?' section heading':' section headings')+'; at least 3 recommended'):T('Ara başlık yok; en az 3 önerilir','No section headings; at least 3 recommended'),e:h2>=3?null:mdEylem()});
   var u=st.uz&&UZUNLUK[st.uz];
   if(u){var kl=kelime(st.md),ad=T(u[2],u[3])+' '+u[0]+'–'+u[1];
     /* byux8 inceleme 5: aralık içi "uygun"; %15 tolerans bandı "yakın" (yine tamam); bandın dışı yalnız bilgi */
@@ -273,7 +278,7 @@ function kontroller(){
     l.push({k:'kelime',d:d1==='ok'||d1==='yakin'?'ok':'bilgi',t:d1==='ok'?T('Kelime sayısı hedefe uygun: '+kl+' kelime ('+ad+')','Word count is on target: '+kl+' words ('+ad+')')
       :d1==='yakin'?T('Kelime sayısı hedefe yakın: '+kl+' kelime (hedef '+ad+')','Word count is close to the target: '+kl+' words (target '+ad+')')
       :d1==='alt'?T('Kelime sayısı hedefin altında: '+kl+' kelime (hedef '+ad+')','Word count is below the target: '+kl+' words (target '+ad+')'):T('Kelime sayısı hedefin üstünde: '+kl+' kelime (hedef '+ad+')','Word count is above the target: '+kl+' words (target '+ad+')')})}
-  var fs=g.yer.filter(function(y){return y.f}).map(function(y){return y.f});
+  var fs=g.yer.filter(function(y){return y.f&&yerde(y)}).map(function(y){return y.f});
   /* byux8 inceleme 7: alt metin Pexels'ten gelir, burada yazılmaz; eylem ilk alt metinsiz görselin araçlarına götürür (Başka görsel / Kaldır) */
   if(fs.length){var ek=fs.filter(function(f){return !altVar(f)}).length;
     l.push({k:'alt',d:ek?'uyari':'ok',t:ek?T(ek+' görselin alt metni yok',ek+(ek===1?' image has':' images have')+' no alt text'):T('Görsellerin alt metni var','All images have alt text'),e:ek?[T('Görsele git','Go to the image'),altGit]:null})}
@@ -370,10 +375,98 @@ function alanKur(){
   ['#bl-baslik-girdi','#bl-meta-girdi'].forEach(function(s){var m=$(s);if(m)m.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing)e.preventDefault()})});
 }
 
+/* ---- byux13 (B5, A4-1b / E §4-K4): gövde düzenleme. Kâğıt kartında "Önizleme | Markdown" (kit 7. Sekmeler; tıklama kit yokken de çalışır,
+   ok tuşları kitten). Markdown alanı st.md'nin (gövde: başlık ve meta SEO kartında) düzenlenebilir hâli. Yazınca: st.md → ayristir (st.B, aynı
+   güvenli ayrıştırıcı) → HTML hemen (kopyalama ve köprü bayat kalmaz), kâğıt + SEO kontrolü + bilgi satırı + kayıt 250 ms sonra (makaleCiz;
+   sekme değişince, kopyalama/indirmede ve sayfa gizlenince beklemeden). Kayıt yalnız bu tarayıcıda: kabuk sonMetin (son kayıt metni + ilk hâli
+   'sunucu'); Geçmiş'teki kopyaya ve medya kaydına gövde yazılmaz (sunucu yok). Görsel künyeleri ve fotoğraf düzeni (g.yer) olduğu gibi kalır.
+   Boş alan uygulanmaz (taslak boşalmaz): alanın altında uyarı, çıktı son dolu hâli kullanır; Önizleme'ye dönünce alan o hâle döner ---- */
+var GT=0,gGeriT=null,mdBos=false,MD_MAX=16000,MD_YAKIN=15000;
+function sekmeler(){return [].slice.call(d.querySelectorAll('#bl-gorunum [role="tab"]'))}
+function secSekme(){return $('#bl-gorunum [aria-selected="true"]')}
+function gorunumAd(){var t=secSekme();return t&&t.id==='bl-sekme-md'?'md':'onizle'}
+/* kitin etkin()'iyle aynı öznitelikler (aria-selected, gezici tabindex, panel hidden); odak ve kaydırma çağıranın */
+function gorunum(ad){
+  var hedef=ad==='md'?'bl-sekme-md':'bl-sekme-onizle';
+  sekmeler().forEach(function(t){var bu=t.id===hedef;t.setAttribute('aria-selected',bu?'true':'false');t.tabIndex=bu?0:-1;
+    var p=d.getElementById(t.getAttribute('aria-controls'));if(p)p.hidden=!bu});
+  sekmeOlay(ad);
+}
+function sekmeOlay(ad){if(ad==='md'){mdYaz();return}govdeBitir();if(mdBos){mdBosYaz(false);mdYaz(true)}}
+function onizleAc(){if(gorunumAd()!=='onizle')gorunum('onizle');else govdeBitir()}
+function mdNorm(v){return String(v==null?'':v).replace(/\r\n?/g,'\n').trim()}
+/* alan bu taslağın gövdesini taşır; kullanıcının boşlukları korunur (yalnız içerik farklıysa yazılır). zorla: boş alan son dolu hâle döner */
+function mdYaz(zorla){var g=$('#bl-md-girdi');if(!g)return;
+  if(zorla||mdNorm(g.value)!==st.md){g.value=st.md;if(!st.md)mdBosYaz(false)}
+  mdSayac(g);mdBoy(g)}
+/* sayaç yalnız sınıra yaklaşınca (maxlength 16000 = üretim sınırı); sayı biçimi dile göre */
+function mdSayac(g){var s=$('#bl-md-sayac');if(!s||!g)return;var n=g.value.length,L=EN?'en-US':'tr-TR';
+  s.hidden=n<MD_YAKIN;if(s.hidden)return;
+  s.textContent=n.toLocaleString(L)+' / '+MD_MAX.toLocaleString(L);s.classList.toggle('sayac-uyari',n>=MD_MAX);s.classList.toggle('sayac-yakin',n<MD_MAX)}
+/* field-sizing desteklenmiyorsa alan içeriğe göre büyür (küçülmez; elle boyut açık). Destekleyen tarayıcıda CSS uzatır */
+function mdBoy(g){if(BOY_CSS||!g||g.hidden)return;var r=g.rows||16,h=g.clientHeight,sh=g.scrollHeight;
+  if(!(h>0)||!(sh>h+1))return;g.rows=Math.min(2000,Math.ceil(sh/(h/r))+1)}
+/* inceleme 3: boşa geçişte uyarı bir kez durum bölgesinden duyurulur (not canlı bölge değil; gizli/görünür geçişi güvenilir okunmaz) */
+function mdBosYaz(bos){var yeni=!!bos&&!mdBos;mdBos=!!bos;var n=$('#bl-md-not'),g=$('#bl-md-girdi'),m=T('Yazı boş kalamaz. Kopyalarken ve gönderirken yazının son hâli kullanılır.','The post can’t be empty. Copying and sending use the last version that had text.');
+  if(n){n.hidden=!bos;n.textContent=bos?m:''}
+  if(g){if(bos)g.setAttribute('aria-invalid','true');else g.removeAttribute('aria-invalid')}
+  if(yeni)S.durum(m)}
+function duzenlendi(){return !!st.md&&!!st.ilkMd&&st.md!==st.ilkMd}
+function govdeGirdi(){
+  var g=$('#bl-md-girdi');if(!g||!st.md)return;
+  mdSayac(g);mdBoy(g);
+  var v=mdNorm(g.value);
+  if(!v){if(!mdBos)mdBosYaz(true);return}
+  if(mdBos)mdBosYaz(false);
+  if(v===st.md)return;
+  st.md=v;st.B=ayristir(v);st.html=htmlTam();gGeriKapat();
+  clearTimeout(GT);GT=setTimeout(govdeUygula,250);
+}
+function govdeUygula(){clearTimeout(GT);GT=0;if(!st.md)return;makaleCiz();st.html=htmlTam();bilgiYaz();govdeNotYaz();govdeKaydet()}
+function govdeBitir(){if(GT)govdeUygula()}
+/* yerel son kayıt: metin + ilk hâli (kabuk sonMetin; ilk hâline dönünce 'sunucu' alanı düşer). Eski kabukta yalnız kayıt yenilenir */
+function govdeKaydet(){if(!(typeof S.sonMetin==='function'&&S.sonMetin(0,st.md,null,st.ilkMd)))S.sonGuncelle()}
+/* dürüst not (kayıt satırının altı): yalnız gövde ilk hâlinden farklıyken. Geçmiş'e kaydı olmayan taslakta yalnız ilk cümle */
+function govdeNotYaz(){var n=$('#bl-govde-not');if(!n)return;
+  if(!duzenlendi()){if(!n.hidden){var od=n.contains(d.activeElement);n.hidden=true;if(od){var t=secSekme();if(t)t.focus()}}return}
+  var m=$('#bl-govde-not-m');if(m)m.textContent=st.id!=null?T('Düzenlemen bu tarayıcıda; Geçmiş’teki kopya ilk hâli.','Your edits are in this browser; the copy in History is the original.'):T('Düzenlemen bu tarayıcıda.','Your edits are in this browser.');
+  n.hidden=false}
+function gGeriKapat(){var t=gGeriT;gGeriT=null;if(t&&t.kapat&&t.el&&t.el.isConnected)try{t.kapat()}catch(e){}}
+function govdeAyarla(v){st.md=v;st.B=ayristir(v);st.html=htmlTam();var g=$('#bl-md-girdi');if(g){g.value=v;if(mdBos)mdBosYaz(false);mdSayac(g);mdBoy(g)}govdeUygula()}
+/* "İlk hâline dön": tek duyuru Geri al bildirimi (byux7 "Önerilene dön" kalıbı). Geri al yalnız aynı taslak ekrandayken ve yeniden yazılmadıysa;
+   not gizlenince odak açık panelin alanına (Markdown) ya da seçili sekmeye */
+function ilkHaleDon(){
+  govdeBitir();if(!duzenlendi())return;
+  var onceki=st.md,surum=st.surum;gGeriKapat();
+  govdeAyarla(st.ilkMd);
+  var g=$('#bl-md-girdi'),od=gorunumAd()==='md'&&g?g:secSekme();if(od)od.focus();
+  var m=T('Yazının ilk hâli geri geldi.','The original text is back.'),ck=window.ck;
+  if(!ck||typeof ck.toast!=='function'){S.toast(m);return}
+  var t=ck.toast({metin:m,eylem:T('Geri al','Undo'),odakGeri:od||null,eylemFn:function(){
+    if(gGeriT!==t)return;gGeriT=null;if(st.surum!==surum||!st.md)return;govdeAyarla(onceki);if(od)od.focus()}});
+  gGeriT=t;
+}
+/* SEO kontrolündeki "Metni düzenle": Markdown sekmesi açılır, kart görünür alana gelir, odak alanda */
+function metniDuzenle(){var g=$('#bl-md-girdi');if(!g)return;gorunum('md');
+  var k=$('#bl-kagit');if(k&&k.scrollIntoView)try{k.scrollIntoView({block:'start',behavior:S.azHareket&&S.azHareket()?'auto':'smooth'})}catch(e){}
+  try{g.focus({preventScroll:true})}catch(e){g.focus()}}
+function mdEylem(){return $('#bl-md-girdi')?[T('Metni düzenle','Edit the text'),metniDuzenle]:null}
+function mdKur(){
+  sekmeler().forEach(function(t){t.addEventListener('click',function(){gorunum(t.id==='bl-sekme-md'?'md':'onizle')})});
+  var gr=$('#bl-gorunum');if(gr)gr.addEventListener('ck-sekme',function(e){var t=e&&e.detail&&e.detail.sekme;if(t)sekmeOlay(t.id==='bl-sekme-md'?'md':'onizle')});
+  var g=$('#bl-md-girdi');if(g){g.addEventListener('input',govdeGirdi);g.addEventListener('blur',govdeBitir)}
+  var b=$('#bl-govde-ilk');if(b)b.addEventListener('click',ilkHaleDon);
+  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',govdeBitir);
+  d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')govdeBitir()});
+}
+
 /* ---- görsel yardımcıları ---- */
 function yerF(k){for(var i=0;i<g.yer.length;i++)if(g.yer[i].k===k)return g.yer[i].f;return null}
 function bolumVar(){return g.yer.some(function(y){return y.k>=0&&y.f})}
 function gSay(){return g.yer.filter(function(y){return y.f}).length}
+function h2Say(){return st.B.filter(function(b){return b.t==='h2'}).length}
+/* byux13: bölüm görseli n. ara başlığa bağlı; ara başlık silinince görsel kayıtta kalır ama yazıda yer almaz (kontrol ve dışa aktarma sayılmaz) */
+function yerde(y){return y.k<0||y.k<h2Say()}
 function buyuk(f){return (f.src&&f.src.large)||S.stokSrc(f)}
 function figDom(y){
   var s=g.yer[y],f=s.f,fig=el('figure','bl-gorsel');fig.setAttribute('data-yer',String(y));
@@ -432,6 +525,8 @@ function makaleCiz(){
     if(b.t==='h2'){n++;for(var i=0;i<g.yer.length;i++)if(g.yer[i].k===n){var x=yerDom(i);if(x)k.appendChild(x)}}
   });
   st.is=k.querySelectorAll('mark.bl-isaret').length;rozetYaz();kontrolYaz();
+  /* byux13: Markdown ipucu görsel varken "Görseller önizlemede yerinde kalır" der */
+  var gs=$('#bl-md-gorsel');if(gs)gs.hidden=!gSay();
   kopruYenile();
 }
 /* ---- byux3 (E2-1): doğrulanmalı işaretleri. İstem yazıya en çok 2 [doğrulanmalı: …] / [verify: …] koyar (gen-prompt.js);
@@ -454,6 +549,7 @@ function rozetYaz(){
   var sy=$('.bl-isaret-sayi',r);if(sy)sy.textContent=T(n+' yer doğrulanmalı',n+(n===1?' place to verify':' places to verify'));
 }
 function isaretGit(){
+  onizleAc();
   var m=$('#bl-makale mark.bl-isaret');if(!m)return;
   if(m.scrollIntoView)try{m.scrollIntoView({block:'center'})}catch(e){}
   /* halka yalnız rozetle gelince (fareyle işarete tıklamak halka çizmez); odak gidince işaret kalkar */
@@ -469,21 +565,28 @@ function htmlTam(){
 function ciz(r,q){
   var x=r.drafts[0]||{};
   st.baslik=tekSatir(x.title);st.meta=metaSuz(x.meta);st.md=String(x.text||'').trim();
-  ilk={baslik:st.baslik,meta:st.meta};st.surum++;geriKapat();
+  ilk={baslik:st.baslik,meta:st.meta};st.surum++;geriKapat();gGeriKapat();clearTimeout(GT);GT=0;
+  /* byux13: yerel kayıtta düzenlenmiş gövdenin ilk hâli kabuğun 'sunucu' alanında (sonMetin); yoksa gelen metin ilk hâldir */
+  st.ilkMd=typeof x.sunucu==='string'&&x.sunucu.trim()?x.sunucu.trim():st.md;
   /* byux8: seçilen uzunluk (kelime kontrolü); bilinmiyorsa satır çıkmaz */
   st.uz=q&&typeof q.length==='string'&&UZUNLUK.hasOwnProperty(q.length)?q.length:null;
   /* byux16: yeni üretimde istekteki anahtar sözcük; geri getirilen taslakta medya kaydından (sonVer) gelir */
   st.kw=q&&typeof q.keyword==='string'?kwSade(q.keyword):'';
-  var B=st.B=ayristir(st.md);
+  st.B=ayristir(st.md);
   /* yeni taslak: eski görsel işini iptal et (geç gelen sonuç yeni yazıya karışmasın) */
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.konu=st.baslik||String(q&&q.topic||'');
   S.mesgulAyar('gorsel',false);vidIptal();
   makaleCiz();
   st.html=htmlTam();
-  var kl=kelime(st.md),dk=Math.max(1,Math.round(kl/200)),h2=B.filter(function(b){return b.t==='h2'}).length;
-  var bi=$('#bl-bilgi');if(bi){bi.textContent='';[T(kl+' kelime',kl+' words'),T('~'+dk+' dk okuma','~'+dk+' min read'),T(h2+' ara başlık',h2+(h2===1?' section':' sections'))].forEach(function(s){bi.appendChild(el('span',null,s))})}
+  bilgiYaz();
   snipYaz();alanYaz();not('');gNot('');kopruYenile();
+  /* byux13: yeni ya da geri gelen taslak önizlemede açılır; Markdown alanı bu taslağın gövdesini taşır */
+  gorunum('onizle');mdYaz();govdeNotYaz();
+}
+function bilgiYaz(){
+  var kl=kelime(st.md),dk=Math.max(1,Math.round(kl/200)),h2=h2Say();
+  var bi=$('#bl-bilgi');if(bi){bi.textContent='';[T(kl+' kelime',kl+' words'),T('~'+dk+' dk okuma','~'+dk+' min read'),T(h2+' ara başlık',h2+(h2===1?' section':' sections'))].forEach(function(s){bi.appendChild(el('span',null,s))})}
 }
 /* Gövde: bölüm görselleriyle, başlık (# ) ve kapak olmadan (Web sitesi gönderimi başlığı ve kapağı ayrı alan olarak yollar) */
 function mdGovde(){
@@ -506,7 +609,8 @@ function mdTam(){
 /* ---- görsel akışı: metin hemen görünür → tek arama → (deneme: harca) → dağıt ---- */
 function gKutu(){
   var n=$('#bl-gorsel-not');if(n)return n;
-  var ok=$('.bl-okur');if(!ok||!ok.parentNode)return null;
+  /* byux13 inceleme 2: kâğıt kartının önüne (sekmelerin üstü); .bl-okur artık önizleme panelinde, Markdown sekmesinde gizli kalırdı */
+  var ok=$('#bl-kagit')||$('.bl-okur');if(!ok||!ok.parentNode)return null;
   n=el('div','bl-gorsel-not not');n.id='bl-gorsel-not';n.setAttribute('role','status');n.tabIndex=-1;n.hidden=true;
   ok.parentNode.insertBefore(n,ok);return n;
 }
@@ -633,7 +737,7 @@ function gorselTik(e){
   kaydet();S.durum(T('Görsel kaldırıldı.','Image removed.'));
 }
 /* ---- B: son sonuç / medya kaydı ---- */
-function kaydet(){S.sonGuncelle();if(st.id!=null)S.medyaKaydet(st.id,sonAl());brifTazele()}
+function kaydet(){S.sonGuncelle();if(st.id!=null)S.medyaKaydet(st.id,sonAl({sunucu:true}));brifTazele()}
 function kisa(x,n){return String(x==null?'':x).slice(0,n)}
 /* fotoğrafın saklanan özeti (worker mediaIn: src images.pexels.com, url/photographer_url pexels.com sayfası) */
 function fotoKisa(f){
@@ -652,7 +756,9 @@ function fotoAc(o){
 }
 /* byux7 (Yol A): görselsiz taslakta da kayıt döner; blog.title / blog.meta düzenlenmiş başlık ve açıklama (yenilemede ve Geçmiş'te geri gelir) */
 var VARLIK_GIBI=/^\s*varlik\s*:/i;
-function sonAl(){
+/* byux13: o.sunucu = Geçmiş'e giden kopya (sayfanın medyaKaydet'i); kabuk yerel kayıt için o'suz ya da {kucuk:true} çağırır. Gövde düzenlendiyse
+   yalnız yerel kayıt blog.gd = 1 taşır: aynı taslak Geçmiş'ten açılınca kabuk yerel kopyayı farklı görür ve "Geri al" sunar (düzenleme sessizce gitmez) */
+function sonAl(o){
   if(!st.md&&!g.fotolar.length&&!g.ist)return null;
   var l=[];g.yer.forEach(function(y){[y.f,y.eski].forEach(function(f){if(f&&l.indexOf(f)<0)l.push(f)})});
   g.fotolar.forEach(function(f){if(l.indexOf(f)<0)l.push(f)});
@@ -666,6 +772,7 @@ function sonAl(){
     if(!VARLIK_GIBI.test(st.kw))bl.kw=st.kw;
     /* byux12b: taslağın üretildiği görsel seçimi (yenilemede "Ayarları değiştirdin" yanlış çıkmasın) */
     if(st.gi)bl.gi=st.gi;
+    if(duzenlendi()&&!(o&&o.sunucu))bl.gd=1;
     return {photos:ph.slice(),blog:bl}}
   /* worker sınırı 8192 bayt (UTF-8) */
   function bayt(x){var j=JSON.stringify(x);try{return new TextEncoder().encode(j).length}catch(e){return j.length*2}}
@@ -703,7 +810,19 @@ function taslakCevir(x){
   var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}
   var ds=m&&typeof m==='object'&&typeof m.desc==='string'?metaSade(m.desc):'';
   var b=x.body,i=b.indexOf('\n\n');
-  return i>0?{title:b.slice(0,i).replace(/^#+\s*/,'').trim(),meta:ds,text:b.slice(i+2)}:{title:'',meta:ds,text:b}}
+  var dr=i>0?{title:b.slice(0,i).replace(/^#+\s*/,'').trim(),meta:ds,text:b.slice(i+2)}:{title:'',meta:ds,text:b};
+  var y=yerelGovde(x.id,dr.text);if(y){dr.text=y.text;dr.sunucu=y.sunucu}
+  return dr}
+/* byux13 inceleme 1: bu tarayıcının son kaydı aynı taslağın düzenlenmiş gövdesini taşıyorsa ve ilk hâli ('sunucu') Geçmiş'teki kopyayla aynıysa
+   düzenleme korunur (not ve İlk hâline dön açık kalır). Kabuk yalnız daha yeni yerel kayıtta "Geri al" sunar; Geçmiş'ten açılmış taslakta zamanlar
+   eşit, sunucu saati ilerideyse yeni taslakta da geride kalır ve düzenleme sessizce ezilirdi. Geçmiş'teki kopya değişmediği için güvenli */
+function yerelGovde(id,text){
+  var k=null;try{k=JSON.parse(S.depo('studyo-son-blog')||'null')}catch(e){k=null}
+  if(!k||typeof k!=='object'||k.v!==1||k.lang!==(EN?'en':'tr')||!k.r||!Array.isArray(k.r.drafts)||!Array.isArray(k.r.draft_ids))return null;
+  if(id==null||String(k.r.draft_ids[0])!==String(id))return null;
+  var y=k.r.drafts[0];if(!y||typeof y!=='object'||typeof y.text!=='string'||typeof y.sunucu!=='string')return null;
+  var s=y.sunucu.trim(),t=y.text.trim();if(!s||!t||t===s||s!==String(text||'').trim())return null;
+  return {text:y.text,sunucu:y.sunucu}}
 /* byux7: kayıttaki düzenlenmiş başlık / meta (string ise; eski kayıtta alan yok) st'yi kurar, kâğıt ve önizleme yeniden çizilir */
 function basVer(b){
   /* byux7 inceleme 7: kesme kod noktasıyla (üretim sınırı karakter; emoji ortadan bölünmez) */
@@ -715,7 +834,8 @@ function basVer(b){
 function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
-  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.kw='';st.kwVar=false;st.gi='';st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
+  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.uz=null;st.kw='';st.kwVar=false;st.gi='';st.surum++;st.ilkMd='';ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
+  gGeriKapat();clearTimeout(GT);GT=0;gorunum('onizle');mdYaz();govdeNotYaz();
   S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kontrolYaz();kopruYenile();
 }
 
@@ -820,13 +940,13 @@ function mp4Yap(b){
 }
 
 function kopyaKur(id,metin,okM){var b=$(id);if(!b)return;b.addEventListener('click',function(){
-  if(!st.md)return;
+  govdeBitir();if(!st.md)return;
   S.kopyala(metin(),function(){not('');S.toast(okM());S.olay('copy_ok')},function(){not(T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.'),'hata');S.olay('copy_fb')});
 })}
 /* byux8: Diğer menüsünün öğesi seçilince odak menü düğmesine döner (kit paneli kapatır; odak gizlenen öğede kalmaz) */
 function digerOdak(){var t=$('#bl-diger-ac');if(t&&t.focus)t.focus()}
 function indirKur(id,metin,tip,uz,okM,hataM){var b=$(id);if(!b)return;b.addEventListener('click',function(){
-  if(!st.md)return;digerOdak();
+  govdeBitir();if(!st.md)return;digerOdak();
   try{var u=URL.createObjectURL(new Blob([metin()],{type:tip})),a=el('a');a.href=u;a.download=slug(st.baslik)+uz;d.body.appendChild(a);a.click();d.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},4000);not('');S.toast(okM)}
   catch(e){not(hataM,'hata')}
 })}
@@ -886,14 +1006,15 @@ function brifTazele(){if(typeof S.brif==='function')try{S.brif()}catch(e){}}
    bölümlere gider (href çapası; adres ve geçmiş değişmez): bölüm başı yapışkan özetin altına kaydırılır (html scroll-padding), odak bölüme geçer
    (ekran okuyucu bölümün adını duyar; geçici tabindex, odak gidince kalkar). Yayınla kartı yoksa ya da gizliyse o adım gizli. Kâğıt ve SEO kartı
    hep sonuçla birlikte. Azaltılmış harekette anında kaydırır ---- */
-function adimHedef(ad){if(ad==='okur')return $('#bl-okur');if(ad==='seo')return $('#bl-seo');
+/* byux13: "Oku ve düzenle" kâğıt kartına gider (sekmeler + panel); odak seçili sekmeye (Önizleme ya da Markdown) */
+function adimHedef(ad){if(ad==='okur')return $('#bl-kagit')||$('#bl-okur');if(ad==='seo')return $('#bl-seo');
   if(ad==='yayin'){var k=$('#bl-yayin');return k&&!k.hidden?k:null}return null}
 function adimYaz(){var a=$('#bl-adim a[data-adim="yayin"]'),li=a&&a.parentNode;if(li)li.hidden=!adimHedef('yayin')}
 function adimGit(ad){
   var h=adimHedef(ad);if(!h)return false;
-  var o=ad==='yayin'&&$('#bl-yy-h')||h;
+  var o=ad==='yayin'&&$('#bl-yy-h')||ad==='okur'&&secSekme()||h;
   try{h.scrollIntoView({block:'start',behavior:S.azHareket&&S.azHareket()?'auto':'smooth'})}catch(e){h.scrollIntoView()}
-  if(!o.hasAttribute('tabindex')){o.setAttribute('tabindex','-1');o.addEventListener('blur',function(){o.removeAttribute('tabindex')},{once:true})}
+  if(o.tagName!=='BUTTON'&&!o.hasAttribute('tabindex')){o.setAttribute('tabindex','-1');o.addEventListener('blur',function(){o.removeAttribute('tabindex')},{once:true})}
   try{o.focus({preventScroll:true})}catch(e){o.focus()}
   return true}
 function adimKur(){var n=$('#bl-adim');if(!n)return;adimYaz();
@@ -915,7 +1036,7 @@ function kur(){
     if(n&&n.getAttribute('aria-busy')==='true'&&!g.harciyor){g.is++;if(g.ac)try{g.ac.abort()}catch(e){}g.ac=null;g.ist=false;if(!gSay())st.gi='yok';S.mesgulAyar('gorsel',false);kaydet();gNot('');S.durum(T('Görsel araması durduruldu.','Image search stopped.'))}
   }});
   var mk=$('#bl-makale');if(mk)mk.addEventListener('click',gorselTik);
-  alanKur();
+  alanKur();mdKur();
   /* byux16: anahtar sözcük sayacı. İnceleme 2: alan Uzunluk ve görsel seçiminin üstünde; düz Enter formu göndermez (seçimler görülmeden
      hak harcanmasın), odak Uzunluk seçimine geçer. ⌘/Ctrl+Enter kabuğun gönderimidir, aynen kalır */
   var ka=$('#anahtar');if(ka){ka.addEventListener('input',kwSayac);kwSayac();
@@ -1013,7 +1134,7 @@ S.kaydet({
     if(g.ist){var no=g.is;hakBekle(function(){if(no!==g.is)return;var x=S.stokDurum();if(x!=='acik'&&x!=='deneme'){g.ist=false;kaydet();return}gorselBasla(no)})}
     /* byux7: yeni taslağın medya kaydı bir kez (başlık + meta Geçmiş'e gider; görselsizde de). Yerel son kayıt kabukta bu çağrının hemen ardından
        (sonKaydet) yazılır: burada sonGuncelle çağrılmaz, yoksa önceki taslağın kaydı yeni medyayla bir an yazılırdı */
-    if(st.id!=null)S.medyaKaydet(st.id,sonAl());
+    if(st.id!=null)S.medyaKaydet(st.id,sonAl({sunucu:true}));
   },
   sonAl:sonAl,sonVer:sonVer,temizle:temizle,taslakCevir:taslakCevir,
   basla:kur
