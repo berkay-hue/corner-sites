@@ -877,3 +877,52 @@ body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:has(.kayit-bag:active){backgro
 body[data-sayfa="gecmis"] .st-icerik .kayit-bag:focus-visible::after{outline-color:Highlight}
 body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac)[aria-expanded="true"]{background:transparent;color:ButtonText;border-color:ButtonText}
 }
+
+/* igux14 (yeniden 7.1; YOL igux14): seçim kipi ve toplu silme. "Seç" (btn-hafif) başlık bloğunun sağında (Genel bakış .gb-yeni yeri); ≤768'de de h1
+   ile aynı satırda, giriş cümlesi altında tam genişlikte. Yeri hep ayrılı: taslak yokken .gc-sec-ac--yok (visibility; kit [hidden] display:none!important
+   yeri boşaltır, görününce başlık kayardı). Basılıyken hayalet + --yuzey-hover zemin ve mürekkep çerçeve (amber yalnız sayfanın tek birincilinde).
+   Seçim kipinde satır: eylem sütununda kit ck-onay; etiketin ::after'ı satırı kaplar (satır tıklaması seçer, açmaz). Eylem kutusu konumsuz olur ki
+   kaplama satıra (li, konumlu) göre çizilsin. Seçili satır --yuzey-hover zemin; forced-colors'ta Highlight çerçeve. Kutu hücresi Kopyala düğmesinin boyunda (36; dokunmatikte ve ≤560'ta 44):
+   kipe girince satır boyu değişmez (kayma yok); satırın tamamı zaten tıklama alanı. */
+body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.gc-sec-ac{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end}
+body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.gc-sec-ac--yok{visibility:hidden}
+body[data-sayfa="gecmis"] .st-icerik .gc-sec-ac[aria-pressed="true"]{background:var(--yuzey-hover);border-color:var(--ink);color:var(--ink)}
+body[data-sayfa="gecmis"] .st-icerik .gc-rows>.kayit--sec>.rw-a{position:static}
+body[data-sayfa="gecmis"] .st-icerik .gc-sec{justify-content:center;min-width:var(--s-px36);min-height:var(--s-px36)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sec::after{content:"";position:absolute;inset:0;cursor:pointer}
+/* .kayitlar + .rw: satır üstündeki (kaplama .rw-a’da) hover kuralını (:has(.rw-a:hover) → transparent, 0-6-1) aynı özgüllükte sonra gelerek yener */
+body[data-sayfa="gecmis"] .st-icerik .kayitlar .gc-rows>.rw.kayit--secili{background:var(--yuzey-hover)}
+@media (hover:hover) and (pointer:fine){body[data-sayfa="gecmis"] .st-icerik .gc-rows>.kayit--sec:not(.kayit--secili):hover{background:var(--yuzey-2)}}
+/* Seçim çubuğu (Kütüphane .vk-secbar kalıbı; varlik.css f14 ile aynı ölçü): liste altında yapışkan, "{n} seçili" solda, Sil (tehlike) + Vazgeç sağda.
+   Alt kenar: ≤860 alt sekme çubuğu + güvenli alan + çerez bandı; açık bildirim (kit --ck-toast-pay) varsa onun da üstünde (aivideo.css .av-cubuk
+   kalıbı). Üst çubuk (st-ust, gbux12 "Ara") yapışkan üstte: çubuk altta, çakışmaz. Görünürken scroll-padding-bottom çubuğu da içerir (WCAG 2.4.11).
+   Yığın sayısı yok (bu bölümden dosya sonuna katman sayısı yazılmaz, AX18 kuralı): çubuk konumlu ve listeden sonra gelir, satırların üstünde çizilir */
+body[data-sayfa="gecmis"] .st-icerik .gc-secbar{position:sticky;inset-block-end:calc(var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s6)));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0;margin-top:var(--s3);padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);box-shadow:var(--yuk-1)}
+body[data-sayfa="gecmis"] .st-icerik .gc-secbar__sayi{margin:0;color:var(--ink);font:var(--t-14-k);font-variant-numeric:tabular-nums}
+body[data-sayfa="gecmis"] .st-icerik .gc-secbar__eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
+@media (pointer:coarse),(max-width:560px){
+  body[data-sayfa="gecmis"] .st-icerik :is(.gc-secbar .btn,.gc-sec-ac){min-height:var(--dokunma)}
+  body[data-sayfa="gecmis"] .st-icerik .gc-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
+}
+@media (min-width:861px){
+  html.ckb-acik:not(.pn-cekmece) body[data-sayfa="gecmis"] .st-icerik .gc-secbar{inset-block-end:calc(var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s6)))}
+  html:has(#gc-secbar:not([hidden])){scroll-padding-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 2)}
+  html.ckb-acik:not(.pn-cekmece):has(#gc-secbar:not([hidden])){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 3)}
+}
+@media (max-width:860px){
+  body[data-sayfa="gecmis"] .st-icerik .gc-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))}
+  html:has(#gc-secbar:not([hidden])){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + var(--s3) * 2 + var(--s2) * 2)}
+}
+@media (max-width:768px){
+  body[data-sayfa="gecmis"] .st-icerik .ekran-bas{grid-template-columns:minmax(0,1fr) auto}
+  body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.giris-p{grid-column:1/-1}
+  /* 44 px hedef h1 satırını büyütmesin: dikeyde --s2 taşar (görünen boy h1 satırının içinde kalır, dokunma alanı 44) */
+  body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.gc-sec-ac{grid-row:1;margin-block:calc(0px - var(--s2))}
+}
+@media (forced-colors:active){
+  body[data-sayfa="gecmis"] .st-icerik .gc-secbar{border:1px solid CanvasText}
+  /* kabuğun tehlike dolgusu (CanvasText zemin + Canvas yazı) Chrome'un metin arka plakasıyla (Canvas) "Sil"i görünmez yapıyor: çubukta düğme sistem düğmesi */
+  body[data-sayfa="gecmis"] .st-icerik .gc-secbar .btn-tehlike{background:ButtonFace;border-color:ButtonText;color:ButtonText}
+  body[data-sayfa="gecmis"] .st-icerik .gc-rows>.kayit--secili{outline:2px solid Highlight;outline-offset:-2px}
+  body[data-sayfa="gecmis"] .st-icerik .gc-sec-ac[aria-pressed="true"]{border:2px solid Highlight}
+}

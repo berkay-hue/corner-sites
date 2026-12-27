@@ -216,7 +216,7 @@ test("igux9 #2: sunucuBitiyor — id ASC (igux10) süzülmüş, DESC (eski worke
 });
 function getirKur({ bitiyor = false, yanit }) {
   const istekler = [];
-  const api = new Function("istek", "bitiyor0", PAD_SRC + "var q='',plat='hepsi',bitiyor=bitiyor0,listeBit=false,listeBitIstek=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0;\n" +
+  const api = new Function("istek", "bitiyor0", PAD_SRC + "var q='',plat='hepsi',bitiyor=bitiyor0,listeBit=false,listeBitIstek=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],gidenler=[],silNesil=0;\n" +
     "function taslakCevir(x){return {id:String(x.id),tarih:x.created_at}}\n" + F("bekleyenMi", "sunucuBitiyor", "taslakGetir") +
     "\nreturn {getir:taslakGetir,durum:function(){return {liste:liste.map(function(x){return x.id}),listeBit:listeBit,dahaVar:dahaVar}},istekBit:function(){return listeBitIstek},kapat:function(){bitiyor=false}};")(
     (u) => { istekler.push(u); return Promise.resolve({ _s: 200, ...yanit }); }, bitiyor);
@@ -308,7 +308,7 @@ test("igux9 #2: bitiyorOdak ilk satırın Stüdyo bağlantısına, bağlantısı
 test("igux9 inceleme B3: süzgeçten çıkış isteğinden sonra odak bir kez verilir (düğme, kalktıysa arama); hata kartında Yeniden dene'ye; sonraki yanıtta yok", () => {
   const iz = [];
   const api = new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisAc", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir", "odakVer",
-    "var SINIR_KOD=/^(limit)$/,ilkYuk=false,gcAcik=true,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc") +
+    "var SINIR_KOD=/^(limit)$/,ilkYuk=false,gcAcik=true,gcPopBekle=false,gcPop=null,gcBitOdak=false,secKip=false,secili={},secKayit=null,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc") +
     "\nreturn {sonuc:gecmisSonuc,hedef:function(o){gcSonrakiOdak=o}};")(() => {}, () => false, () => {}, () => {}, () => {}, () => iz.push("ciz"), () => iz.push("hata"), () => {}, () => {}, () => {}, (o) => iz.push(o));
   api.hedef(["B", "#ara", "#h-gecmis"]); api.sonuc({ _s: 200 }, 1);
   assert.deepEqual(iz, ["ciz", ["B", "#ara", "#h-gecmis"]]);
@@ -392,8 +392,8 @@ test("igux9 kapsam: saklama süresi (3 gün) ve sunucu değişmedi; yeni kodda V
 });
 for (const [d, H] of [...Object.entries(SAYFA), ...Object.entries(GENEL).map(([k, v]) => ["genel-" + k, v])]) {
   test(`igux9 ?v ${d}: smc-hesap.js f80, smc-hesap.css f59 (gbux12 artırdı); eski sürüm (f74 / f55 ve öncesi) yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f80" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f59">'));
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f81" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f60">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[0-4]"|smc-hesap\.css\?v=f5[0-5]"/);
   });
 }

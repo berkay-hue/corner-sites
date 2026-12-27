@@ -172,7 +172,7 @@ test("igux10 #1 istemci uyumu: smc-hesap.js taslakGetir worker yanıtını süz�
   ekle(s.db, s.ids.a, { saat: 5 });
   const kur = bitiyor0 => {
     const istekler = [];
-    const api = new Function("istek", "bitiyor0", kes(HESAP, "var PAD=") + ";\nvar q='',plat='hepsi',bitiyor=bitiyor0,listeBit=false,listeBitIstek=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0;\n" +
+    const api = new Function("istek", "bitiyor0", kes(HESAP, "var PAD=") + ";\nvar q='',plat='hepsi',bitiyor=bitiyor0,listeBit=false,listeBitIstek=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],gidenler=[],silNesil=0;\n" +
       "function taslakCevir(x){return {id:String(x.id),tarih:x.created_at}}\n" + F("bekleyenMi", "sunucuBitiyor", "taslakGetir") +
       "\nreturn {getir:taslakGetir,durum:function(){return {liste:liste.map(function(x){return x.id}),listeBit:listeBit,dahaVar:dahaVar}}};")(
       async u => { istekler.push(u); const r = await s.call(u); return { _s: r.status, ...r.body }; }, bitiyor0);

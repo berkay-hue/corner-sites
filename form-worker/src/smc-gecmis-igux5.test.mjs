@@ -77,14 +77,14 @@ function kur({ dil = "tr", ornek = false, yanit = () => ({ _s: 200, ok: true }),
   const window = { ck: kit ? K.ck : null, MutationObserver: K.MO };
   const sunucu = { drafts: [], next: null };
   const f = new Function("d", "$", "EN", "dil", "ORNEK", "API", "window", "CSS", "kayit", "satir", "E", "yanit", "sunucu", "LISTE", "DAHA",
-    "var liste=LISTE.map(function(x){return Object.assign({},x)}),q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,dahaVar=DAHA,bekleyen=[],gecmisIstek=0,PAD=" + kesVar("var PAD=") + "\n" +
+    "var liste=LISTE.map(function(x){return Object.assign({},x)}),q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,secKip=false,secili={},secKayit=null,dahaVar=DAHA,bekleyen=[],gecmisIstek=0,PAD=" + kesVar("var PAD=") + "\n" +
     "function gecmisCiz(){kayit.ciz++;satir.forEach(function(e){e.isConnected=false});satir.clear();suzulmus().forEach(function(x){var e=new E('button');e.setAttribute('data-diger',x.id);satir.set(x.id,e)})}\n" +
     "function odakVer(l){kayit.odak.push(l);for(var i=0;i<l.length;i++){var e=typeof l[i]==='string'?$(l[i]):l[i];if(e){e.focus();return e}}return null}\n" +
     "function avSessiz(){kayit.sessiz=(kayit.sessiz||0)+1}function koru(k,f){f()}function genelHata(j){kayit.genel.push(j)}function bildir(tr,tur,p){kayit.bildir.push([t(tr,p),tur])}function tokenAl(){return 'tok'}\n" +
     "function fetch(u,o){kayit.fetch.push([u,o]);return Promise.resolve()}function istek(u,y,g){kayit.istek.push([u,y]);return Promise.resolve(u.indexOf('/app/drafts?')===0||u==='/app/drafts'?Object.assign({_s:200},sunucu):yanit(u))}\n" +
     "function taslakCevir(x){return {id:String(x.id),p:x.platform,tur:x.kind||'',konu:x.topic||'',metin:x.body||''}}\n" +
-    "var silT=null,silNesil=0;\n" +
-    F("t", "LOC", "padAnahtar", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "digerSec", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriYok", "geriAl", "geriKoy", "silYol", "silGonder", "taslakGetir", "sunucuBitiyor") +
+    "var silT=null,silNesil=0,gidenler=[],silSira=Promise.resolve();\n" +
+    F("t", "LOC", "padAnahtar", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "digerSec", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriYok", "geriAl", "geriKoy", "silYol", "gidenCikar", "silGonder", "silSirali", "taslakGetir", "sunucuBitiyor") +
     "\nreturn {silAc:silAc,silGonder:silGonder,silCikis:silCikis,getir:taslakGetir,liste:function(){return liste},bekleyen:function(){return bekleyen},q:function(v){q=v},plat:function(v){plat=v},bul:function(id){return liste.filter(function(x){return x.id===id})[0]}};");
   const api = f({ activeElement: null }, $, EN, dil, ornek, "https://api.x", window, { escape: (x) => x }, kayit, satir, E, yanit, sunucu, LISTE, dahaVar);
   return { api, K, kayit, satir, h1, sunucu };
@@ -194,10 +194,17 @@ test("igux5 #1: sayfadan çıkarken (pagehide) bekleyen her taslak keepalive ile
 });
 test("igux5 #1: silme hatası — satır listeye döner, tek hata toast'u (kod yok); ağda bağlantı cümlesi; 404 başarı; 401/403 sayfa düzeyi", async () => {
   let r = kur({ yanit: (u) => (u.includes("9108") ? { _s: 500, error: "internal" } : { _s: 404 }) });
-  r.api.silAc(r.api.bul("9108")); r.api.silAc(r.api.bul("9107")); r.K.acik()[0].kapat(true); await bekle(); await bekle();
-  assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9106", "9105"], "500 dönen geri geldi, 404 (zaten silinmiş) gitti");
+  r.api.silAc(r.api.bul("9107")); r.api.silAc(r.api.bul("9108")); r.K.acik()[0].kapat(true); await bekle(); await bekle();
+  assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9106", "9105"], "404 (zaten silinmiş) başarı sayıldı ve gitti, 500 dönen geri geldi");
   let son = r.K.toastlar[r.K.toastlar.length - 1].o;
-  assert.equal(son.tur, "hata"); assert.equal(son.metin, "Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.");
+  assert.equal(son.tur, "hata"); assert.equal(son.metin, "1 taslak silindi. Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.", "igux14: silinen sayılır");
+  /* igux14 (Karar L): ilk hata sırayı durdurur — 500'den sonraki taslak gönderilmez, listeye döner */
+  r = kur({ yanit: (u) => (u.includes("9108") ? { _s: 500, error: "internal" } : { _s: 200 }) });
+  r.api.silAc(r.api.bul("9108")); r.api.silAc(r.api.bul("9107")); r.K.acik()[0].kapat(true); await bekle(); await bekle();
+  assert.deepEqual(r.kayit.istek, [[silYolu("9108"), "POST"]], "kalan (9107) gönderilmedi");
+  assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9107", "9106", "9105"]);
+  son = r.K.toastlar[r.K.toastlar.length - 1].o;
+  assert.equal(son.metin, "2 taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.");
   assert.doesNotMatch(son.metin, /Kod|internal/, "kod toast metninde yok");
   r = kur({ dil: "en", yanit: () => ({ _s: 0 }) });
   r.api.silAc(r.api.bul("9108")); r.api.silAc(r.api.bul("9107")); r.K.acik()[0].kapat(true); await bekle(); await bekle();
@@ -218,7 +225,7 @@ test("igux5 inceleme: silme isteği sürerken gelen liste aynı taslağı getiri
   const once = r.kayit.sessiz;
   r.sunucu.drafts = [{ id: 9108, platform: "linkedin", kind: "li", topic: "Kış kampanyası", body: "LinkedIn metni" }, { id: 9101, platform: "blog", topic: "Kış", body: "" }];
   r.api.q("kış"); await r.api.getir(false);
-  assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9101"], "sunucu henüz silmedi; bekleyen boş olduğundan taslak listede");
+  assert.deepEqual(r.api.liste().map((x) => x.id), ["9101"], "igux14: istek yanıtlanana dek giden taslak da süzülür (sıra uzarken silinen satır geri görünmez)");
   coz({ _s: 500, error: "internal" }); await bekle(); await bekle();
   assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9101"], "aynı taslak ikinci kez eklenmedi");
   assert.equal(r.kayit.sessiz, once + 1, "hata yolunda da sayaç sessiz (tek duyuru hata toast'unun)");
@@ -350,8 +357,8 @@ test("igux5: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
 });
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`igux5 ?v ${d} (igux11 artırdı): smc-hesap.js f80, smc-hesap.css f55; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f80" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f59">'));
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f81" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f60">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[4567]"|smc-hesap\.css\?v=f4[5678]"/);
   });
 }
