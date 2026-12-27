@@ -90,7 +90,9 @@
 .st-icerik .sa-rapor-ust{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:var(--s3)}
 .sa-rapor-bas{display:grid;gap:var(--s0);min-width:0}
 .sa-rapor-ust>.btn{flex:none}
-.sa-adres{font:var(--t-12);color:var(--ink3);overflow-wrap:anywhere}
+/* dtux8 (VE-16): yönlendirme notu adres satırının altında, aynı sönük yazıyla */
+.sa-adres,.sa-yonlendi{font:var(--t-12);color:var(--ink3);overflow-wrap:anywhere}
+.sa-adres .sa-zaman{white-space:nowrap}.sa-adres time{font-variant-numeric:tabular-nums}
 .sa-adres a{color:var(--ink2);text-decoration:underline;text-underline-offset:2px}
 @media (hover:hover) and (pointer:fine){.sa-adres a:hover{color:var(--ink)}}
 
