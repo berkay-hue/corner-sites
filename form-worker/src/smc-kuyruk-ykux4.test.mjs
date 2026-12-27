@@ -116,7 +116,7 @@ const is = (id, state, ek = {}) => ({ id, rid: "r" + id, platform: "linkedin", s
 const temel = () => [
   is(30, "onay_bekliyor", { upd: -20 }), is(40, "taslak", { dk: 1500 }), is(41, "planlandi", { dk: 900 }), is(44, "planlandi", { dk: 120 }),
   is(23, "basarisiz", { dk: -200, upd: -190, last_error: "li_forbidden", attempts: 1, body: "Kış kampanyası duyurusu\n\nİlk 100 siparişte kargo bedava." }),
-  is(25, "kontrol", { dk: -400, upd: -390, last_error: "lease_expired" }), is(42, "iptal", { dk: -3000 }), is(43, "yayinlandi", { dk: -4000 }),
+  is(25, "kontrol", { dk: -400, upd: -390, last_error: "lease_expired" }), is(42, "iptal", { dk: -3000 }), is(43, "yayinlandi", { dk: -4000, upd: -3990 }), // ykux5: yayın anı (updated_at) 24 saatten eski
 ];
 const olaylar = (j) => {
   const o = [{ at: j.created_at, from_state: null, to_state: "taslak", note: "created", by: "user" }];
@@ -506,8 +506,8 @@ test("7 kaynak: CSS bloğu (token, kit), satır içi stil / HTML dizesi yok, hak
   for (const f of ["function listeGoster(", "function yeniMetinle(", "function iptalAkis(", "function kaldirildiMi(", "function dugmeSira("]) assert.doesNotMatch(kes(K, f), /style|innerHTML|insertAdjacentHTML/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f32"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f29"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f33"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f30"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[01]"|studyo-kuyruk\.css\?v=f2[78]"|studyo-kuyruk-ornek\.js\?v=f[56]"/, d);
   }
