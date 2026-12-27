@@ -124,7 +124,7 @@
 .kq-satir .kq-ozet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
 .kq-satir-son{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--s1) 0;min-width:0}
 /* rozet aralığı rozetin kendisinde (Faz 8: kapsayıcı yatay gap 0) */
-.kq-satir-son>.rozet,.kq-gun-ad>.rozet{margin-inline-start:var(--s2)}
+.kq-satir-son>.rozet{margin-inline-start:var(--s2)}
 :is(.kq-bitti,.kq-uzak) summary{display:flex;align-items:center;gap:var(--s2);min-height:var(--satir);padding:0 var(--s4);color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);cursor:pointer;list-style:none}
 :is(.kq-bitti,.kq-uzak) summary::-webkit-details-marker{display:none}
 :is(.kq-bitti,.kq-uzak) summary::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--sure-hizli)}
@@ -134,36 +134,73 @@
 :is(.kq-bitti,.kq-uzak)[open] summary{border-bottom:1px solid var(--line)}
 .kq-bitti .kq-satir{color:var(--ink2)}
 
-/* ---------- 8 · Takvim: hafta çubuğu + 7 gün (dar: ajanda satırları, ≥1080: 7 sütun) ---------- */
-.kq-hafta-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-.kq-hafta-ad{margin:0 var(--s1);color:var(--ink);font:var(--t-14-k);font-variant-numeric:tabular-nums}
+/* ---------- 8 · Takvim (ykux12, G-2.1–2.5): tek satır hafta çubuğu + 7 gün (dar: ajanda satırları, ≥1080: 7 sütun) ---------- */
+/* Hafta çubuğu: ‹ aralık › tek satır; okların yeri haftadan haftaya oynamaz (aralık sütunu sabit genişlikte, dar ekranda tam genişlik).
+   "Bu hafta" yalnız başka haftadayken, aralığın altında */
+.kq-hafta-bar{display:grid;grid-template-columns:auto minmax(0,18rem) auto;justify-content:start;align-items:center;gap:var(--s2)}
+.kq-hafta-orta{display:grid;justify-items:center;min-width:0}
+.kq-hafta-ad{margin:0;color:var(--ink);font:var(--t-14-k);font-variant-numeric:tabular-nums;text-align:center;text-wrap:balance}
+.kq-hafta-ok{inline-size:var(--kontrol);padding:0}
 .kq-hafta{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
-.kq-gun{display:grid;grid-template-columns:8.5rem minmax(0,1fr) auto;align-items:start;gap:var(--yg-ara) var(--s3);min-width:0;padding:var(--yg-ara) var(--s4)}
+/* Ajanda satırı (<1080): başlık · (boş günde "· Plan yok") · Ekle tek satırda, 44 px; kartlar altta tam genişlik. Başlık kabı yalnız
+   7 sütunda kutu (dar ekranda display:contents; DOM sırası başlık → Ekle → kartlar, Tab sırası görünenle aynı). İlk sütun en az 5.5rem:
+   her li kendi grid'i, "· Plan yok" satırdan satıra kaymasın diye aynı hizada başlar (inceleme 6; ölçümde en geniş başlık bugünün dairesiyle 77 px, 5.5rem = 88 px) */
+.kq-gun{display:grid;grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr) auto;grid-template-rows:minmax(var(--dokunma),auto);align-items:center;column-gap:var(--s3);min-width:0;padding:0 var(--s4)}
 .kq-gun+.kq-gun{border-top:1px solid var(--line)}
-.kq-gun-ad{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) 0;min-height:var(--kontrol-k);margin:0;color:var(--ink2);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde)}
-.kq-gun-bugun{box-shadow:inset 2px 0 0 var(--accent-isaret)}
+.kq-gun-bas{display:contents}
+.kq-gun-ad{grid-column:1;display:flex;align-items:center;gap:var(--s1);margin:0;color:var(--ink2);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kq-gun-tarih{display:inline-flex;align-items:center;gap:var(--s1)}
+/* Bugünün sayısı --ink zeminli dairede (amber değil: tek vurgu birincil düğmede); 7 sütunda her günün sayısı aynı kutuda (başlıklar eş boy) */
+.kq-gun-no{display:inline-grid;place-items:center;block-size:var(--s6);border-radius:var(--ck-r-full)}
 .kq-gun-bugun .kq-gun-ad{color:var(--ink)}
+.kq-gun-bugun .kq-gun-no{min-inline-size:var(--s6);background:var(--ink);color:var(--bg)}
+.kq-gune-ekle{grid-column:3;justify-self:end}
+.kq-gun>.kq-bos-gun{grid-column:2;grid-row:1;margin:0;color:var(--ink3);font:var(--t-12)}
+.kq-gun>.kq-bos-gun::before{content:"·"/"";margin-inline-end:var(--s1)}
+.kq-gun>.kq-cipler{grid-column:1 / -1;padding-block:var(--s1) var(--s2)}
 .kq-cipler{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:var(--s1);min-width:0;margin:0;padding:0;list-style:none}
-.kq-cip{display:grid;gap:var(--s0);justify-items:start;min-width:0;height:100%;padding:var(--s1b) var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink);font:var(--t-12);text-decoration:none;transition:background-color var(--sure-hizli),border-color var(--sure-hizli)}
+/* Kart: üstte saat + kanal ikonu + meta (liste satırıyla aynı kaynak ve .kq-meta-p parçaları), özet en çok 3 satır, tek durum rozeti
+   (dar sütunda sarar) */
+.kq-cip{position:relative;display:grid;gap:var(--s1);justify-items:start;align-content:start;min-width:0;height:100%;padding:var(--s1b) var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink);font:var(--t-12);text-decoration:none;transition:background-color var(--sure-hizli),border-color var(--sure-hizli)}
 .kq-cip:active{transform:translateY(var(--basili-kay,1px))} /* Faz 12 C5: basılı geri bildirim */
 @media (hover:hover) and (pointer:fine){.kq-cip:hover{border-color:var(--cizgi-guclu);background:var(--yuzey-hover)}}
-.kq-cip-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s0) var(--s2);min-width:0}
-/* F7: "AI Video" kaynak rozeti (kaynak:'aivideo') daralmaz, kelime bölünmez */
-.rozet.kq-ai{flex:none;white-space:nowrap}
-.kq-cip .kq-ozet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink2)}
-.kq-bos-gun{align-self:center;margin:0;color:var(--ink3);font:var(--t-12)}
-.kq-gune-ekle{justify-self:end}
+.kq-cip-ust{display:flex;align-items:center;gap:var(--s1b);inline-size:100%;min-width:0}
+.kq-cip .kq-kanal-ikon{flex:none;inline-size:var(--ikon-s);block-size:var(--ikon-s);color:var(--ink2)}
+.kq-cip-meta{min-width:0;overflow:hidden;color:var(--ink3);font:var(--t-12);text-overflow:ellipsis;white-space:nowrap}
+.kq-cip .kq-ozet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:var(--ink2)}
+.kq-cip .rozet{max-inline-size:100%;height:auto;padding-block:var(--s0);border-radius:var(--ck-r-md);white-space:normal;text-align:start}
+/* nötr rozet kartın zemininde kayboluyordu (ikisi de --yuzey-2): yazı içeriden başlıyor gibi görünmesin */
+.kq-cip .rozet-notr{background:var(--surface)}
+/* Bütün hafta boş: kit ck-durum (takvim ikonu, başlık, kısa cümle) takvimin üstünde sıkı bir şerit — ikon solda, yazı sağda (390'da boş
+   hafta tek ekrana sığar); günlerde "Plan yok" yazılmaz */
+.kq-kok>.kq-hafta-bos{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);text-align:start}
+.kq-hafta-bos>.ck-durum__ikon{grid-row:1 / span 2;margin:0}
+.kq-hafta-bos>.ck-durum__baslik{align-self:end}
+.kq-hafta-bos>.ck-durum__baslik:last-child{grid-row:1 / span 2;align-self:center}
+.kq-hafta-bos>.ck-durum__metin{align-self:start;max-width:none}
 @media (min-width:1080px){
   .kq-hafta{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .kq-gun{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0;min-height:19rem;padding:0}
+  .kq-gun{display:flex;flex-direction:column;align-items:stretch;min-height:19rem;padding:0}
+  .kq-hafta--bos .kq-gun{min-height:0}
+  .kq-hafta--bos .kq-gun-bas{border-bottom:0}
   .kq-gun+.kq-gun{border-top:0;border-left:1px solid var(--line)}
-  .kq-gun-ad{min-height:var(--s7);padding:var(--s1) var(--s2);border-bottom:1px solid var(--line);background:var(--yuzey-2)}
-  .kq-gun-bugun{box-shadow:inset 0 2px 0 var(--accent-isaret)}
-  .kq-cipler{grid-template-columns:minmax(0,1fr);align-content:start;padding:var(--s2)}
+  /* 7 başlık eşit boyda: gün adı üstte, sayı altta (ay yalnız ayın 1'inde); Ekle başlığın sağında */
+  .kq-gun-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--s1);min-height:var(--s9);padding:var(--s1) var(--s1) var(--s1) var(--s2);border-bottom:1px solid var(--line);background:var(--yuzey-2)}
+  .kq-gun-ad{display:grid;justify-items:center;gap:var(--s0)}
+  .kq-gun .kq-gun-no{min-inline-size:var(--s6b);block-size:var(--s6b);font-size:var(--ck-fs-14)}
+  .kq-gun-ay:not(.kq-gun-ay--yeni){display:none}
+  .kq-gun:not(.kq-gun-bugun) .kq-gun-tarih:has(.kq-gun-ay--yeni)>.kq-gun-no{min-inline-size:0}
+  .kq-gun>.kq-cipler{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;padding:var(--s2)}
   .kq-cip{height:auto}
-  .kq-bos-gun{align-self:start;padding:var(--s2)}
-  .kq-gune-ekle{justify-self:start;margin:0 var(--s1) var(--s1)}
+  .kq-gun>.kq-bos-gun{padding:var(--s2)}
+  .kq-gun>.kq-bos-gun::before{content:none}
+  /* 7 sütunda meta saat + ikonun altında kendi satırında, kesilmeden: parçalar bölünmez (.kq-meta-p), satır yalnız parçalar arasında
+     kırılır (inceleme 2: kanal adı, biçim ve kaynak görünür kalır) */
+  .kq-cip-ust{flex-wrap:wrap;row-gap:var(--s0)}
+  .kq-cip-meta{flex:1 1 100%;overflow:visible;text-overflow:clip;white-space:normal}
 }
+/* forced-colors: bugünün dairesi sistem renkleriyle (zemin düşmesin) */
+@media (forced-colors:active){.kq-gun-bugun .kq-gun-no{forced-color-adjust:none;background:CanvasText;color:Canvas}}
 
 /* ---------- 9 · Boş kuyruk ve hata kutusu: ortalanmış dar kart ---------- */
 .kq-bos,.kq-durum-kutu{display:grid;justify-items:center;justify-self:center;gap:var(--s3);width:100%;max-width:35rem;margin-top:var(--s5);padding:var(--s7) var(--s5);text-align:center}
@@ -335,10 +372,8 @@
   .kq-liste-tarihli .kq-satir .rw-m{grid-area:meta}
   .kq-liste-tarihli .kq-satir .kq-satir-son{grid-area:son;margin-inline-start:var(--s1)}
   :is(.kq-bitti,.kq-uzak) summary{padding:0 var(--s3)}
-  .kq-gun{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:var(--s1) var(--s3) var(--s2)}
-  .kq-gun-ad{min-height:0}
-  .kq-gun>.kq-cipler,.kq-gun>.kq-bos-gun{grid-column:1 / -1;grid-row:2}
-  .kq-gun>.kq-gune-ekle{grid-column:2;grid-row:1}
+  .kq-gun{padding-inline:var(--s3)}
+  .kq-hafta-bar{grid-template-columns:auto minmax(0,1fr) auto}
   .kq-cipler{grid-template-columns:minmax(0,1fr)}
   .kq-cip{min-height:var(--dokunma)}
   .kq-bos,.kq-durum-kutu{padding:var(--s6) var(--s4)}
@@ -562,6 +597,10 @@
 .kq-isk-kanal{width:var(--ikon-m);height:var(--ikon-m)}
 .kq-isk-rozet{justify-self:end;width:5rem;height:var(--s5);border-radius:var(--ck-r-full)}
 .kq-isk-cip{margin:var(--s2)}
+/* ykux12: takvim iskeletinde tek satır hafta çubuğu (iki kare ok + aralık) ve dar ekranda kart yeri başlığın altında */
+.kq-isk-ok{width:var(--kontrol);height:var(--kontrol);border-radius:var(--r-dugme)}
+.kq-isk-aralik{width:10rem}
+@media (max-width:1079px){.kq-gun>.kq-isk-cip{grid-column:1 / -1;margin:var(--s1) 0 var(--s2)}}
 .kq-isk-kart{display:grid;gap:var(--s3);padding:var(--s4)}
 @media (max-width:1079px){.kq-isk-hafta>.kq-gun:nth-child(n+4){display:none}}
 @media (max-width:768px){
@@ -603,9 +642,10 @@
 }
 /* Meta parçası ("LinkedIn ·", "AI Video") kendi içinde bölünmez; satır yalnız parçalar arasındaki boşlukta kırılır */
 .kq-meta-p{white-space:nowrap}
-/* forced-colors: seçili sekmenin ve takvimde bugünün işareti gölgeyle çiziliyordu (fc'de gölge düşer) — CanvasText kenar; kalınlık
-   gölgeyle aynı (--s0 = 2 px); sekmede üstte eş iç boşluk, yazı öteki sekmelerle aynı hizada kalır (saydam kenar fc'de zorlanabilir).
-   Takvimde dar ekranda solda, 7 sütunda üstte (gün ayıracı kenarı yerinde kalır; .kq-gun+.kq-gun'u ezmek için iki sınıf) */
+/* forced-colors: seçili sekmenin işareti gölgeyle çiziliyordu (fc'de gölge düşer) — CanvasText kenar; kalınlık gölgeyle aynı (--s0 =
+   2 px); sekmede üstte eş iç boşluk, yazı öteki sekmelerle aynı hizada kalır (saydam kenar fc'de zorlanabilir). Takvimde bugün ykux12'den
+   beri --ink dairesiyle işaretli (fc'de CanvasText daire, §8); buradaki kenar günün sütununu/satırını da işaretler: dar ekranda solda,
+   7 sütunda üstte (gün ayıracı kenarı yerinde kalır; .kq-gun+.kq-gun'u ezmek için iki sınıf) */
 @media (forced-colors:active){
   .kq-sekme[aria-current="page"]{border-block-end:var(--s0) solid CanvasText;padding-block-start:var(--s0)}
   @media (max-width:1079px){.kq-gun.kq-gun-bugun{border-inline-start:var(--s0) solid CanvasText}}

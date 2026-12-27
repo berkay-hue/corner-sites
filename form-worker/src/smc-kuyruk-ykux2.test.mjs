@@ -242,7 +242,8 @@ test("2c kilitli ama işi var: liste görünür (görüntüleme açık), üstte 
   await k.git("#takvim");
   assert.ok(k.kok.querySelector(".kq-plan-kilit"));
   assert.equal(k.kok.querySelector(".kq-gune-ekle"), null);
-  assert.deepEqual(gorunurDugmeler(k.kok).filter((x) => /hafta|Planları/.test(x)), ["Planları gör", "Önceki hafta", "Sonraki hafta"]);
+  // ykux12: hafta okları ikon düğme (ad aria-label'da)
+  assert.deepEqual(k.kok.querySelectorAll("button, a.btn").filter((x) => !x.closest("[inert]")).map((x) => x.getAttribute("aria-label") || x.textContent).filter((x) => /hafta|Planları/.test(x)), ["Planları gör", "Önceki hafta", "Sonraki hafta"]);
   await k.git("#is=42");
   assert.deepEqual(gorunurDugmeler(k.kok.querySelector(".kq-eylem")), ["Metni kopyala"]);
 });
@@ -428,8 +429,8 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f42"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f39"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f44"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f41"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }
