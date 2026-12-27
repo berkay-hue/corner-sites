@@ -622,6 +622,32 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
 .bo-sayfa .cms-yazi>.rw-a .btn:not([data-ck-birincil]){border-color:var(--line)}
 .bo-sayfa .cms-yazi>.bildirim:not(:empty){padding-inline:var(--s3)}
 .bo-sayfa .cms-yazi>.cms-yakin-panel{padding-top:var(--s3)}
+/* obux11 G8.1: önizleme işlenmiş metin (cms.css'teki pre biçimi ezilir; kutu, kenar ve kaydırma aynen). Gövde 16 px okuma ölçüsünde, başlıklar
+   panelin h3'ünün altında h4 (16/600) ve h5–h6 (14/600); liste işareti sönük mürekkep (amber yok). Kod bloğu satır sonlarını korur */
+.bo-sayfa .cms-yakin-metin{white-space:normal;font:var(--t-16);color:var(--ink);overflow-wrap:break-word}
+.bo-sayfa .cms-yakin-metin:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.bo-sayfa .cms-yakin-metin>*{max-inline-size:var(--olcu);margin:0 0 var(--s3)}
+.bo-sayfa .cms-yakin-metin>:last-child{margin-bottom:0}
+.bo-sayfa .cms-yakin-metin>:is(h4,h5,h6){margin:var(--s4) 0 var(--s2);font:var(--t-16-k);color:var(--ink)}
+.bo-sayfa .cms-yakin-metin>:is(h5,h6){font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.bo-sayfa .cms-yakin-metin>:first-child{margin-top:0}
+.bo-sayfa .cms-yakin-metin>:is(ul,ol){padding-inline-start:var(--s5)}
+/* inceleme #5: önizleme satırın li'si içinde; tarayıcının iç içe liste (ul ul → circle) işareti ezilir */
+.bo-sayfa .cms-yakin-metin>ul{list-style-type:disc}
+.bo-sayfa .cms-yakin-metin>ol{list-style-type:decimal}
+.bo-sayfa .cms-yakin-metin li+li{margin-top:var(--s1)}
+.bo-sayfa .cms-yakin-metin li::marker{color:var(--ink3)}
+.bo-sayfa .cms-yakin-metin strong{font-weight:var(--w-600)}
+.bo-sayfa .cms-yakin-metin>blockquote{padding-inline-start:var(--s3);border-inline-start:2px solid var(--line);color:var(--ink2)}
+.bo-sayfa .cms-yakin-metin>hr{max-inline-size:none;border:0;border-top:1px solid var(--line)}
+.bo-sayfa .cms-yakin-metin code{font-family:var(--ck-font-mono);font-size:var(--ck-fs-14)}
+.bo-sayfa .cms-yakin-metin>.cms-md-kod{padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-sm);background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}
+/* obux11 E2.5: listenin altında "Son kontrol HH:MM · Yenile" (13 px meta) ve yoklama bitince / yenileme düşünce not */
+.bo-sayfa .cms-kontrol{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);margin:var(--s2) 0 0;font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ck-mute)}
+.bo-sayfa .cms-kontrol>.cms-kontrol-yenile{margin-inline-start:calc(0px - var(--s1))}
+.bo-sayfa :is(.cms-kontrol,.cms-kontrol-not)[hidden]{display:none}
+.bo-sayfa .cms-kontrol-not{margin:var(--s1) 0 0;max-inline-size:var(--olcu);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
+.bo-sayfa .cms-kontrol-not--hata{color:var(--danger)}
 /* planlı boş slot: soluk, eylemsiz (başlık normal ağırlıkta, ikincil mürekkep) */
 .bo-sayfa .cms-yazi-liste>.cms-sira-slot{min-height:0;padding-block:var(--s2)}
 .bo-sayfa .cms-sira-slot .rw-t{font-weight:var(--ck-fw-normal);color:var(--ink2)}

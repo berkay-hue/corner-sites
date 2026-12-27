@@ -497,21 +497,21 @@ test("12 değişmeyenler: hak/fiyat/plan metinleri, PRO_CAGRI, Enterprise kilit 
   assert.ok(JS.includes("var IST_MS=3*36e5;"));
 });
 
-test("13 ?v: cms.js f34, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f48 (Blog + Otomatik blog TR + EN); eski f31 / f18 / f43 hiçbir HTML'de yok; pinler", () => {
+test("13 ?v: cms.js f35, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski f31 / f18 / f43 hiçbir HTML'de yok; pinler", () => {
   const html = [];
   (function gez(d) { for (const f of readdirSync(new URL(d, S))) { const y = d + f; if (statSync(new URL(y, S)).isDirectory()) gez(y + "/"); else if (f.endsWith(".html")) html.push(y); } })("");
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(1\d|2\d|3[01])"/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f(1[0-8])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-3]\d|4[0-3])"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f34"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f48"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f36"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f50"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f34" defer></script>'), p);
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f36" defer></script>'), p);
     assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/cms.css?v=f21">'), p);
   }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f48">'), p);
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f34", "f33", "f32", "f31", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f34"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f48"/);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f50">'), p);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f36", "f35", "f34", "f33", "f32", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f36"[\s\S]*"cms\.css": "f21"[\s\S]*"studyo-blog\.css": "f50"/);
 });
