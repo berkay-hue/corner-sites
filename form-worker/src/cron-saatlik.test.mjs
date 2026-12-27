@@ -713,7 +713,8 @@ const SATIR_BICIM = /^saatlik f[012] tb=(ok|tek) y=o[01?]r[01?]( (tm|ep|vr|gc|od
 // synctik: sağlayıcıdan sonra denenen parçalar "<parça>><sonraki|ok|x>" (virgüllü; l<k> liste dilimi, o ölçüm, o1/o2/k Instagram ölçümü,
 // v1/v2 YouTube video raporları, s/s2 LinkedIn şirket sayfaları (synctik2: sb/s2b sayfanın ikinci gönderi dilimi), li LinkedIn elle eklenenler)
 // synctik3: ob (LinkedIn ikinci toplam grubu), sk (şirket sayfası künyesi), y (TikTok yalnız token yenilemesi; yalnız solda)
-const PARCA_IZ = "(l\\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|y)>(l\\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|ok|x)";
+// synctik4: o1b (Instagram ölçümünün ikinci üçte biri)
+const PARCA_IZ = "(l\\d{1,2}|o|o1b?|o2|ob|k|v1|v2|sk|s2?b?|li|y)>(l\\d{1,2}|o|o1b?|o2|ob|k|v1|v2|sk|s2?b?|li|ok|x)";
 const SENKRON_BICIM = new RegExp(`^senkron sn:\\d+ms/\\d+i/\\d+d/(ig|tt|yt|li|x)( ${PARCA_IZ}(,${PARCA_IZ})*)? s\\d+f\\d+c\\d+b\\d+e\\d+$`);
 
 test("cron17c saatlikIz: koşan adımlar sırasıyla, toplam alt istek/D1 adımların toplamı; boş tur (yalnız tm + boş gc, batch tuttu, < 1 sn) satırsız", () => {
@@ -798,6 +799,18 @@ test("cron17c gözlem satırları log izleyicide hata sayılmaz, kişisel veri t
   assert.equal(C.senkronSatir({ ara: 1, iz: ["ob>oc", "l1>y"], pl: "li" }, 9, { n: 3 }), "senkron sn:9ms/3i/0d/li ?,? s1f0c0b0e0");
   // tanınmayan dilim kodu (ör. sc, s3) satıra girmez
   assert.equal(C.senkronSatir({ ara: 1, iz: ["sb>sc", "s2>s3"], pl: "li" }, 9, { n: 3 }), "senkron sn:9ms/3i/0d/li ?,? s1f0c0b0e0");
+  // synctik4: Instagram o1 → o1b → o2; iz denetimi (küme + küçük ifade) synctik3'ün alternatifli ifadesiyle aynı kararı verir (+ o1b)
+  const o1b = C.senkronSatir({ ara: 1, iz: ["o1>o1b", "o1b>o2"], pl: "ig" }, 700, { n: 5 });
+  assert.equal(o1b, "senkron sn:700ms/5i/0d/ig o1>o1b,o1b>o2 s1f0c0b0e0");
+  assert.match(o1b, SENKRON_BICIM);
+  const ESKI = /^(l\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|y)>(l\d{1,2}|o|o1|o2|ob|k|v1|v2|sk|s2?b?|li|ok|x)$/;
+  const kod = ["l1", "l9", "l14", "l99", "l100", "l", "o", "o1", "o1b", "o2", "o2b", "ob", "oc", "k", "v1", "v2", "v3", "sk", "s", "sb", "s2", "s2b", "s3", "sc", "li",
+    "y", "ok", "x", "", "?", "O1", " o", "o ", "l1x", "1"];
+  for (const a of kod) for (const b of kod) {
+    const x = `${a}>${b}`;
+    assert.equal(C.izGecerli(x), ESKI.test(x) || ((a === "o1b" || b === "o1b") && ESKI.test(x.replaceAll("o1b", "o1"))), x);
+  }
+  for (const x of ["o1>o2>k", ">o1", "o1>", "o1", null, 5, { toString: () => "o1>o2" }]) assert.equal(C.izGecerli(x), false, String(x));
   // parça izi yalnız [a-z0-9>] ve kısa: syncDue dışından gelen beklenmedik değer satıra metin taşıyamaz; pl syncDue'nunki önce
   assert.equal(C.senkronSatir({ synced: 1, pl: "ig", iz: ["Ayşe Hata <x@y>", "o>ok"] }, 1, { n: 1, pl: "yt" }), "senkron sn:1ms/1i/0d/ig ?,o>ok s1f0c0b0e0");
   assert.equal(C.senkronSatir({ synced: 1, pl: "hata", iz: ["l1>hata"] }, 1, { n: 1, pl: "yt" }), "senkron sn:1ms/1i/0d/yt ? s1f0c0b0e0");
