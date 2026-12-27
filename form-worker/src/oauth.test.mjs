@@ -5153,7 +5153,10 @@ test("synctik Instagram: tik başına bir parça — 32 gönderi 3 liste dilimi 
   ({ r, f } = await tik("k>ok", 32));
   assert.deepEqual([r.synced, r.ara], [1, 0]);
   assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me/insights?`)).length, 8);
-  assert.equal(f.calls.length, 8, "k: yalnız 8 kırılım (kimliksiz)");
+  // synctik4 inceleme 2: kırılımlar hata döndü (100'den az takipçi: Instagram kitleyi vermez) → kimlik yoklanır (1 istek; eski parçanın
+  // kimlik isteği kadar), kitle yine NULL; hatasız kitlede yoklama yok (aşağıdaki "synctik4 kimliksiz parçada geçici hata" testi)
+  assert.equal(f.calls.length, 9, "k: 8 kırılım + kimlik yoklaması");
+  assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me?`)).length, 1);
   assert.equal(olc().audience, null);
   assert.equal(count(db, "metric_snapshots"), 2);
   near(due(db, a.id, "instagram"), 1435);
@@ -5983,6 +5986,98 @@ test("synctik4 kimliksiz parçada kalıcı yetki hatası veriyi boşla ezmez: Li
   const r = await syncDueTam(env, fakeFetch(liRoutes(dilimRoutes([3, 2], { [LI_POST]: [500, { message: "x" }] }))), { parca: 1, max: 1 });
   assert.deepEqual(r.iz, ["ob>sk"]);
   assert.equal(db.prepare("SELECT status FROM social_accounts").get().status, "connected");
+});
+
+// synctik4 inceleme 2: kimliksiz parçada hata yutulan çağrı (Instagram kitle, LinkedIn ob/sk/s) toplu geçici hatada veriyi boşla ezmesin
+test("synctik4 inceleme 2: kimliksiz parçada istek hata dönerse kimlik yoklanır — sağlayıcı bütünüyle düştüyse (yoklama da 500) parça başarısız, ölçüm/kitle ve hata işareti yerinde; yoklama geçerse synctik3 davranışı; hatasız parçada yoklama yok", async t => {
+  t.mock.method(console, "log", () => {});
+  const b500 = [500, { message: "Internal Server Error", status: 500 }], b429 = [429, { message: "Too Many Requests", status: 429 }];
+  const kitleOrg = '{"orgs":[{"id":"111","name":"SAAS Corner","vanity":"saascorner","followers":1234,"posts":3},{"id":"222","name":"Diğer","vanity":null,"followers":99,"posts":2}]}';
+  // LinkedIn: ob (bütün türler 500), sk (yetki listesi 429), s (yetki listesi 500); kimlik yoklaması da 500 → parça düşer, hiçbir şey ezilmez
+  for (const [k, kod, over] of [
+    [PARCA_TOPLAM + 1, "ob", { [LI_POST]: b500 }],
+    [PARCA_KUNYE, "sk", { [`${LI_R}organizationAcls?`]: b429 }],
+    [sirketParca(0), "s", { [`${LI_R}organizationAcls?`]: b500 }],
+  ]) {
+    const { db, env } = await dilimKur();
+    db.prepare("UPDATE metric_snapshots SET audience = ?, total_saves = 9").run(kitleOrg);
+    db.prepare(`UPDATE social_accounts SET error = 'eski', next_sync_at = datetime('now', '-1 minutes') || '.0${k}'`).run();
+    const olc = () => ({ ...db.prepare("SELECT total_saves, audience FROM metric_snapshots ORDER BY id DESC").get() });
+    const once = olc();
+    const f = fakeFetch(liRoutes(dilimRoutes([3, 2], { ...over, [LI_ME]: b500 })));
+    const r = await syncDueTam(env, f, { parca: 1, max: 1 });
+    assert.deepEqual([r.iz, r.failed], [[`${kod}>x`], 1], kod);
+    assert.equal(f.calls.filter(c => c.url.startsWith(LI_ME)).length, 1, `${kod}: bir yoklama`);
+    assert.deepEqual(olc(), once, `${kod}: ölçüm ve kitle ezilmedi`);
+    const h = db.prepare("SELECT status, error FROM social_accounts").get();
+    assert.equal(h.status, "connected", kod);
+    assert.notEqual(h.error, null, `${kod}: hata işareti silinmedi`);
+  }
+  // Yoklama geçer (yalnız o uç düştü): synctik3 davranışı — ob'de o türler null, sk'de orgs_err; hata işareti silinir
+  {
+    const { db, env } = await dilimKur();
+    db.prepare(`UPDATE social_accounts SET error = 'eski', next_sync_at = datetime('now', '-1 minutes') || '.0${PARCA_KUNYE}'`).run();
+    const f = fakeFetch(liRoutes(dilimRoutes([3, 2], { [`${LI_R}organizationAcls?`]: b429 })));
+    const r = await syncDueTam(env, f, { parca: 1, max: 1 });
+    assert.equal(r.failed, 0);
+    assert.equal(r.iz[0].startsWith("sk>"), true, r.iz[0]);
+    assert.equal(f.calls.filter(c => c.url.startsWith(LI_ME)).length, 1, "sk: yoklama");
+    assert.deepEqual(JSON.parse(db.prepare("SELECT audience FROM metric_snapshots ORDER BY id DESC").get().audience), { orgs_err: "429:http" });
+    assert.deepEqual({ ...db.prepare("SELECT status, error, handle FROM social_accounts").get() }, { status: "connected", error: null, handle: "Ayşe Yılmaz" }, "yoklamanın adı işarete");
+  }
+  // Hatasız kimliksiz parça (sk, s) yoklama yapmaz
+  {
+    const { db, env } = await dilimKur();
+    for (const [k, kod] of [[PARCA_KUNYE, "sk"], [sirketParca(0), "s"]]) {
+      db.prepare(`UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.0${k}'`).run();
+      const f = fakeFetch(liRoutes(dilimRoutes([3, 2])));
+      const r = await syncDueTam(env, f, { parca: 1, max: 1 });
+      assert.equal(r.iz[0].startsWith(`${kod}>`) && !r.iz[0].endsWith(">x"), true, r.iz[0]);
+      assert.equal(f.calls.filter(c => c.url.startsWith(LI_ME)).length, 0, `${kod}: yoklama yok`);
+    }
+  }
+  // Instagram k: kitle istekleri 500 ve yoklama 500 → k düşer, bugünkü kitle yerinde; yoklama geçerse kitle NULL (synctik3); tam kitlede yoklama yok
+  const { db, env, join } = await setup({ ...IG_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "instagram", "1784");
+  db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '+30 days')").run();
+  db.prepare("INSERT INTO metric_snapshots (account_id, source, followers, audience, taken_at) SELECT id, 'oauth', 1, '{\"eski\":1}', datetime('now') FROM social_accounts").run();
+  const kAc = () => db.prepare(`UPDATE social_accounts SET error = 'eski', next_sync_at = datetime('now', '-1 minutes') || '.0${PARCA_KITLE}'`).run();
+  const aud = () => db.prepare("SELECT audience FROM metric_snapshots ORDER BY id DESC").get().audience;
+  const tikK = async extra => {
+    const f = fakeFetch(igRoutes([...extra, igIns, igOfset(32)]));
+    return { r: await syncDueTam(env, f, { parca: 1, max: 1 }), me: f.calls.filter(c => c.url.startsWith(`${IGV}/me?`)).length };
+  };
+  kAc();
+  const igB500 = [500, { error: { message: "An unexpected error has occurred", type: "OAuthException", code: 2 } }];
+  let x = await tikK([[`${IGV}/me/insights?`, igB500], [`${IGV}/me?`, igB500]]);
+  assert.deepEqual([x.r.iz, x.r.failed, x.me], [["k>x"], 1, 1]);
+  assert.equal(aud(), '{"eski":1}', "kitle ezilmedi");
+  assert.notEqual(db.prepare("SELECT error FROM social_accounts").get().error, null);
+  kAc();
+  x = await tikK([[`${IGV}/me/insights?`, igB500]]);
+  assert.deepEqual([x.r.iz, x.me], [["k>ok"], 1]);
+  assert.equal(aud(), null, "yoklama geçti: synctik3 gibi kitle yok");
+  assert.equal(db.prepare("SELECT error FROM social_accounts").get().error, null);
+  kAc();
+  const tam = { follower_demographics: IG_AUD.follower_demographics, engaged_audience_demographics: IG_AUD.follower_demographics };
+  x = await tikK([igAudience(tam)]);
+  assert.deepEqual([x.r.iz, x.me], [["k>ok"], 0], "tam kitle: yoklama yok");
+  assert.ok(JSON.parse(aud()).followers);
+});
+
+test("synctik4 inceleme 3: YouTube'un başarı yolu değişmez — son senkron işareti withToken'daki ayrı mark (vade + kira batch'i + işaret + yazım batch'i), yazım batch'inde isaretDeyim yok", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...YT_ENV, OAUTH_TOKEN_KEY: KEY });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "youtube", "UC1");
+  db.prepare("UPDATE oauth_tokens SET expires_at = datetime('now', '+30 days')").run();
+  db.prepare("UPDATE social_accounts SET error = 'sync', sync_changes = 2").run();
+  const c = cagriSay(env.DB);
+  const r = await syncDueTam({ ...env, DB: c.DB }, fakeFetch(ytRoutes([YT_OLD, ...ytPages(), ytTop200({ empty: [null, "all"] })])), { parca: 1, max: 1 });
+  assert.equal(r.synced, 1, JSON.stringify(r));
+  assert.equal(c.n(), 4, "vade sorgusu + kira batch'i + ayrı işaret (synctik3 gibi) + yazım batch'i");
+  assert.deepEqual({ ...db.prepare("SELECT error, sync_changes FROM social_accounts").get() }, { error: null, sync_changes: 0 });
 });
 
 test("synctik4 Instagram o2 eski imleci: synctik3'ün yarım turu (o1 ilk 6'yı yazmış, imleç 52) yeni kodda o2'den sürer; D1'de bugünkü izlenmesi olmayanlar (6, 7) ve son üçte bir istenir, ortalama 12 gönderiden; geri almada 67 eski kodun bilmediği imleç (liste l1)", async t => {
