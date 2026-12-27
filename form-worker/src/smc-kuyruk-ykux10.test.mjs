@@ -198,9 +198,11 @@ test("1a ilk açılış (liste): araç çubuğu önde (sekmeler, düğme yerinde
     assert.deepEqual(u.querySelectorAll(".kq-sekme").map((a) => a.textContent + (a.getAttribute("aria-current") ? "*" : "")), en ? ["List*", "Calendar"] : ["Liste*", "Takvim"]);
     assert.equal(u.querySelectorAll(".btn").length, 0, "sonuç bilinmeden yeni iş düğmesi çizilmez");
     const ey = u.querySelector(".kq-ust-eylem");
-    assert.equal(ey.getAttribute("aria-hidden"), "true"); assert.ok(ey.querySelector(".ck-iskelet.kq-isk-dugme"));
+    assert.equal(ey.getAttribute("aria-hidden"), "true");
+    assert.deepEqual(ey.children.map((c) => c.className), ["ck-iskelet kq-isk-dugme kq-isk-gecmis", "ck-iskelet kq-isk-dugme kq-isk-ekle"], "inceleme 5: iki düğmenin yerinde iki blok");
     const y = yuk(k);
     assert.equal(y.getAttribute("data-kq-yuk"), "liste"); assert.equal(y.getAttribute("tabindex"), "-1");
+    assert.equal(y.getAttribute("role"), "group"); assert.equal(y.getAttribute("aria-label"), en ? "Loading" : "Yükleniyor", "inceleme 2: odak düşerse kabın adı var");
     assert.equal(y.children[0].getAttribute("aria-hidden"), "true", "iskelet okunmaz");
     assert.equal(y.querySelectorAll(".kq-gun-baslik").length, 1); assert.equal(y.querySelectorAll(".kq-isk-satir").length, 4);
     assert.ok(y.querySelectorAll(".kq-isk-satir").every((s) => s.children.length === 4 && s.children.every((c) => c.classList.contains("ck-iskelet"))));
@@ -260,6 +262,19 @@ test("2b yavaş yanıt (≥ 300 ms): iskelet çizilir, #kq-canli'ye tek duyuru '
   }
 });
 
+test("2c inceleme 2: sekmeden geçişte odak yükleme araç çubuğundaki aynı sekmede kalır (iskelete sıçramaz), yanıtla sekmede", async () => {
+  const k = kur({ elle: true }); await k.birak();
+  const tk = k.kok.querySelectorAll(".kq-sekme").find((a) => a.getAttribute("href") === "#takvim");
+  tk.focus();
+  await k.git("#takvim"); await k.ilerlet();
+  assert.equal(yuk(k).getAttribute("data-kq-yuk"), "takvim");
+  assert.ok(BELGE.aktif !== yuk(k), "adsız kaba düşmedi");
+  assert.equal(BELGE.aktif.className, "kq-sekme"); assert.equal(BELGE.aktif.getAttribute("href"), "#takvim");
+  assert.ok(ust(k).contains(BELGE.aktif), "yükleme araç çubuğundaki sekme");
+  await k.birak();
+  assert.equal(BELGE.aktif.getAttribute("href"), "#takvim"); assert.ok(ust(k).contains(BELGE.aktif));
+});
+
 /* ---------- 3 · hata ---------- */
 const kutu = (k) => k.kok.querySelector(".kq-durum-kutu");
 test("3a liste yüklenemedi: ck-durum--hata (ikon, başlık, metin, ikincil Tekrar dene, ayrı kod satırı); araç çubuğu yerinde ve düğmesiz; vurgulu düğme yok (TR + EN)", async () => {
@@ -289,7 +304,7 @@ test("3a liste yüklenemedi: ck-durum--hata (ikon, başlık, metin, ikincil Tekr
 test("3b role=alert yalnız Tekrar dene'den sonra: yine olmazsa alert, düzelince liste; sonraki ilk hata yine sessiz", async () => {
   const k = kur({ listeHata: "server" }); await k.bekle();
   assert.equal(kutu(k).getAttribute("role"), null);
-  bul(k.kok, "Tekrar dene").click(); await k.bekle();
+  bul(k.kok, "Tekrar dene").click(); await k.ilerlet();
   assert.equal(kutu(k).getAttribute("role"), "alert", "eylemden sonra");
   assert.equal(k.kok.querySelectorAll('[role="alert"]').length, 1);
   k.ayar.listeHata = null; bul(k.kok, "Tekrar dene").click(); await k.bekle();
@@ -297,6 +312,36 @@ test("3b role=alert yalnız Tekrar dene'den sonra: yine olmazsa alert, düzelinc
   k.ayar.listeHata = "server"; await k.git("#takvim");
   assert.equal(kutu(k).getAttribute("role"), null, "gezinmeyle gelen hata sessiz");
   assert.ok(/role: uyar \? 'alert' : null/.test(kes(K, "function sayfaHata(")));
+});
+
+test("3b2 inceleme 1: Tekrar dene'ye basınca düğme hemen 'Deneniyor…' + aria-busy; hızlı gelen hata eski kutuyu en az 400 ms tutar (iskelet çizilmez), sonra alert + 'Son deneme' + odak yeni Tekrar dene'de (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const k = kur({ en, listeHata: "server" }); await k.bekle();
+    const eski = kutu(k), dg = bul(k.kok, en ? "Try again" : "Tekrar dene");
+    assert.equal(eski.querySelector(".kq-son-deneme"), null, "ilk hatada son deneme satırı yok");
+    dg.focus(); dg.click();
+    assert.equal(dg.textContent, en ? "Retrying…" : "Deneniyor…"); assert.equal(dg.getAttribute("aria-busy"), "true");
+    await k.bekle();
+    assert.equal(kutu(k), eski, "yanıt 400 ms'den önce geldi: eski kutu düğme meşgulken yerinde"); assert.equal(yuk(k), null, "iskelet çizilmedi");
+    dg.click(); assert.equal(k.istek.filter((x) => x === "GET /publish/jobs").length, 2, "meşgul düğme ikinci istek atmaz");
+    await k.ilerlet();
+    const yeni = kutu(k);
+    assert.notEqual(yeni, eski); assert.equal(yeni.getAttribute("role"), "alert");
+    assert.equal(yuk(k), null, "bekleyen iskelet çizimi iptal");
+    assert.equal(yeni.querySelector(".kq-son-deneme").textContent, en ? "Last attempt: 12:00" : "Son deneme: 12:00");
+    assert.deepEqual(yeni.children.map((c) => c.className).slice(-2), ["ck-durum__kod", "kq-son-deneme"]);
+    assert.equal(BELGE.aktif.textContent, en ? "Try again" : "Tekrar dene", "odak başlığa atlamaz, yeni Tekrar dene'de");
+    assert.equal(BELGE.aktif.getAttribute("aria-busy"), null);
+  }
+});
+
+test("3b3 inceleme 4: başarılı Tekrar dene izi siler — aynı turda sonradan gelen ilk hata alert almaz", async () => {
+  const k = kur({ listeHata: "server" }); await k.bekle();
+  k.ayar.listeHata = null; bul(k.kok, "Tekrar dene").click(); await k.ilerlet();
+  assert.ok(k.kok.querySelector(".kq-tablo"));
+  assert.match(kes(K, "function bitti("), /tekrar = null;/);
+  k.ayar.listeHata = "server"; await k.git("#takvim");
+  assert.equal(kutu(k).getAttribute("role"), null);
 });
 
 test("3c ağ hatası ve ayrıntı hatası: metin 'tekrar dene'; ayrıntıda Tekrar dene + Kuyruğa dön (ikisi ikincil), araç çubuğu yok (TR + EN)", async () => {
@@ -334,7 +379,7 @@ test("3e kalıntı hata (ykux9 inceleme 5): olağan Planlandı'da last_error var
     const kal = k.kok.querySelectorAll("[data-kq-kalinti]");
     assert.equal(kal.length, 1, "kalıntı kutusu tek");
     assert.equal(kal[0].className, "ck-uyari ck-uyari--uyari kq-gecis");
-    assert.equal(kal[0].querySelector(".ck-uyari__metin").textContent, en ? "One attempt did not go through: The Instagram daily posting limit is reached; it will be retried later." : "Bir deneme olmadı: Instagram günlük paylaşım sınırı doldu; sonra yeniden denenir.");
+    assert.equal(kal[0].querySelector(".ck-uyari__metin").textContent, en ? "One attempt did not go through: The Instagram daily posting limit is reached." : "Bir deneme olmadı: Instagram günlük paylaşım sınırı doldu.", "inceleme 3: yeniden deneme saati yok, 'yeniden denenir' sözü yok");
     assert.equal(kal[0].querySelector(".ck-durum__kod").textContent, en ? "Code: ig_quota" : "Kod: ig_quota");
     assert.ok(!k.kok.querySelectorAll("dt").some((x) => /^(Son hata|Last error)$/.test(x.textContent)), "Teknik ayrıntılar'da Son hata tekrar yok");
     assert.equal(k.kok.querySelectorAll(".bildirim").length, 0);
@@ -410,13 +455,14 @@ test("6 kaynak: CSS bloğu (token, gradyan yok, ≤ 560 dikey 48 px, kod satır�
   assert.match(blok, /\.kq-yakinda>\.ck-uyari\[hidden\]\{display:none\}/);
   assert.doesNotMatch(KC, /\.kq-bos::before|\.kq-durum-kutu>\.bildirim|\.kq-yakinda>\.bildirim|\.kq-panel-ust \.pl-et/, "eski simge ve ölü kurallar kalktı");
   assert.match(KC, /\.kq-bos>p,\.kq-durum-kutu>p:not\(\.ck-durum__kod\)\{/, "kod satırı kit yazısında kalır");
+  assert.match(blok, /\.kq-bos>p,\.kq-durum-kutu>p\{text-wrap:pretty\}/, "inceleme 6: tek sözcük alt satıra düşmez");
   for (const ad of ["iskelet", "iskSatirlar", "isk", "yukleniyor", "sayfaHata", "bosGoster", "ustCubuk"]) assert.doesNotMatch(kes(K, "function " + ad + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, ad);
   assert.match(kes(K, "function yukleniyor("), /if \(ilk \|\| var0\) ciz\(\); else yukZ = setTimeout\(ciz, YUK_MS\);/);
   assert.match(K, /var YUK_MS = 300,/);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f39"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f36"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-8]"|studyo-kuyruk\.css\?v=f3[0-5]"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f40"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f37"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3\d"|studyo-kuyruk\.css\?v=f3[0-6]"/, d);
   }
 });

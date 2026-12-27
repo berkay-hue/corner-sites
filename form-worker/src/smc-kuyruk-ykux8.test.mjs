@@ -407,8 +407,8 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f39"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f36"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f40"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f37"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);
   }

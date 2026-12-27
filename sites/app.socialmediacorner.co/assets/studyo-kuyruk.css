@@ -537,7 +537,7 @@
 @media (max-width:768px){.kq-teknik>summary{min-height:var(--dokunma)}}
 
 /* ---------- 22 · ykux10: durum ekranları — yükleniyor, hata, boş, kapalı (§2-O6, G-3.1–3.3, G-5.1, G-6.1–6.2) ---------- */
-/* Yükleniyor: kit ck-iskelet nihai ölçüde, görünür metin yok. Araç çubuğu gerçek; düğme yerinde iskelet. Liste satırı ve gün başlığı gerçek
+/* Yükleniyor: kit ck-iskelet nihai ölçüde, görünür metin yok. Araç çubuğu gerçek; iki düğmenin yerinde iki blok (Geçmişten seç + Gönderi ekle, TR/EN ortalaması). Liste satırı ve gün başlığı gerçek
    liste ölçüsünde (dar ekranda iki katlı satır); takvim geniş ekranda 7 gün, dar ekranda ilk 3 gün; öteki sayfalar geri satırı + başlık + kart */
 .kq-yuk,.kq-yuk-ic{display:grid;gap:var(--s3);min-width:0}
 .kq-yuk-ic .ck-iskelet{max-width:100%}
@@ -545,7 +545,8 @@
 .kq-isk-gun{width:7rem}
 .kq-isk-geri{width:8rem}
 .kq-isk-dugme{width:6.5rem;height:var(--kontrol);border-radius:var(--r-dugme)}
-.kq-isk-ekle{width:7rem}
+.kq-isk-gecmis{width:7.625rem}
+.kq-isk-ekle{width:6.25rem}
 .kq-isk-satir{display:grid;grid-template-columns:3.25rem 6.5rem minmax(0,1fr) 5.5rem;align-items:center;gap:var(--s3);min-height:var(--yg-satir);padding:0 var(--s4)}
 .kq-isk-saat{width:2.75rem}
 .kq-isk-kanal{width:5rem}
@@ -564,6 +565,9 @@
 /* Hata ve boş: kit ck-durum (ikon dairesi, başlık, cümle, eylem, ayrı kod satırı); kart ölçüsü 9. bölümde. Kod satırı ortalı, metin ölçüsünde */
 .kq-durum-kutu>.ck-durum__kod{max-width:46ch;overflow-wrap:anywhere}
 .kq-bos>.ck-durum__ikon,.kq-durum-kutu>.ck-durum__ikon{margin-bottom:0}
+/* Cümlenin son sözcüğü tek başına alt satıra düşmez (320'de "… tekrar / dene."). Tekrar dene sonrası "Son deneme: SS:DD" kod satırı tonunda */
+.kq-bos>p,.kq-durum-kutu>p{text-wrap:pretty}
+.kq-durum-kutu>p.kq-son-deneme{color:var(--ink3);font:var(--t-12)}
 /* Boş kuyruk ≤ 560: eylemler alt alta, tam genişlik ve 48 px (başparmak hedefi); sıra aynı, birincil üstte */
 @media (max-width:560px){
   .kq-bos>.kq-dugmeler{flex-direction:column;align-items:stretch;width:100%}

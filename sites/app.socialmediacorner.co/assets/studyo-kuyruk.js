@@ -845,7 +845,8 @@
      tur: 'liste' (1 grup başlığı + 4 satır) | 'takvim' (7 gün; dar ekranda ilk 3 gün, CSS) | 'sayfa' (ayrıntı, form, seçim: geri satırı,
      başlık, kart). Kök hemen aria-busy olur. İlk açılışta HTML'deki statik iskelet (liste biçimi) hemen bu iskelete çevrilir; sayfa
      içi geçişte iskelet 300 ms sonra çizilir, yanıt daha önce gelirse hiç çizilmez (eski görünüm bekler; bosalt zamanlayıcıyı iptal
-     eder). Çizilince #kq-canli'ye tek duyuru ("Yükleniyor…"); odak kökteyse iskelet kabına (odak body'ye düşmez). */
+     eder). Çizilince #kq-canli'ye tek duyuru ("Yükleniyor…"). Odak kökteyse (inceleme 2) önce yükleme araç çubuğundaki aynı öğeye
+     (sekme: odakIz.sec), yoksa adı olan iskelet kabına (role=group, "Yükleniyor"); odak body'ye düşmez, adsız kaba da düşmez. */
   var YUK_MS = 300, yukZ = 0, yukNo = 0;
   function isk(ek) { return h('span', { class: 'ck-iskelet' + (ek ? ' ' + ek : '') }); }
   function iskSatirlar(n) {
@@ -865,7 +866,7 @@
       ic = [isk('ck-iskelet--metin kq-isk-geri'), isk('ck-iskelet--baslik ck-iskelet--w60'),
         h('div', { class: 'sheet kq-isk-kart' }, [isk('ck-iskelet--metin ck-iskelet--w40'), isk('ck-iskelet--satir'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin ck-iskelet--w60')])];
     }
-    return h('div', { class: 'kq-yuk', 'data-kq-yuk': tur, tabindex: '-1' }, h('div', { class: 'kq-yuk-ic', 'aria-hidden': 'true' }, ic));
+    return h('div', { class: 'kq-yuk', 'data-kq-yuk': tur, tabindex: '-1', role: 'group', 'aria-label': L('Yükleniyor', 'Loading') }, h('div', { class: 'kq-yuk-ic', 'aria-hidden': 'true' }, ic));
   }
   function yukleniyor(tur) {
     tur = tur === 'liste' || tur === 'takvim' ? tur : 'sayfa';
@@ -882,15 +883,17 @@
       var dus = odakKokte || (odakIz && !odakIz.nav && a === document.body);
       bootKaldir();
       bosalt(kok);
-      var yk = iskelet(tur);
-      if (tur !== 'sayfa') kok.appendChild(ustCubuk(tur, 'yuk'));
+      var yk = iskelet(tur), cubuk = tur !== 'sayfa' ? ustCubuk(tur, 'yuk') : null;
+      if (cubuk) kok.appendChild(cubuk);
       kok.appendChild(yk);
-      if (dus) yk.focus();
+      var hedef = dus && cubuk && odakIz && odakIz.sec ? cubuk.querySelector(odakIz.sec) : null;
+      if (hedef) hedef.focus(); else if (dus) yk.focus();
       if (!ilk) duyur(L('Yükleniyor…', 'Loading…'));
     }
     if (ilk || var0) ciz(); else yukZ = setTimeout(ciz, YUK_MS);
   }
   function bitti(baslik) {
+    tekrar = null; // inceleme 4: Tekrar dene izi yalnız hemen ardından gelen görünüm için (başarılı çizim de siler)
     kok.removeAttribute('aria-busy');
     if (window.ckKesik) window.ckKesik(kok); // Faz 7 C1: masaüstünde kırpılan özet tam metni title ile verir
     if (!odakGeri(baslik) && !ilkGorunum && baslik) odakla(baslik);
@@ -945,9 +948,12 @@
   // o.gonderi (ykux9, Y-2): ayrıntı yüklenemedi — başlık gönderiyi söyler, "Tekrar dene"nin yanında "Kuyruğa dön"
   /* ykux10 (§2-O5/O6, Ç9, G-6.1): kit ck-durum ck-durum--hata — ikon, başlık, metin, ikincil "Tekrar dene" (bulunamadıda yok: yeniden
      sormak sonucu değiştirmez) ve ayrı satırda ck-durum__kod. Cümle düğme adıyla aynı ("tekrar dene"). role=alert yalnız Tekrar dene'ye
-     basıldıktan sonra gelen hata ekranında (tekrarTur); ilk açılışta sessiz. o.ust ('liste' | 'takvim'): araç çubuğu yerinde kalır
-     (sekmeler; yeni iş düğmesi yok, sayfada vurgulu düğme olmaz). */
-  var tekrarTur = 0;
+     basıldıktan sonra gelen hata ekranında (tekrar); ilk açılışta sessiz. o.ust ('liste' | 'takvim'): araç çubuğu yerinde kalır
+     (sekmeler; yeni iş düğmesi yok, sayfada vurgulu düğme olmaz).
+     İnceleme 1: Tekrar dene'ye basınca düğme hemen "Deneniyor…" + aria-busy olur (300 ms iskelet kuralından bağımsız geri bildirim).
+     Yine hata gelirse eski kutu en az TEKRAR_MS görünür kalır (bekleyen iskelet çizimi iptal), sonra kutu role=alert ile yeniden
+     çizilir, odak yeni Tekrar dene'ye döner (data-odak-anahtar; başlığa atlayıp alert'le iki kez okunmaz) ve "Son deneme: SS:DD" eklenir. */
+  var TEKRAR_MS = 400, tekrar = null; // { tur, an, dugme, ertelendi }
   function sayfaHata(res, my, yeniden, o) {
     if (my !== tur) return;
     bekleyenNot = null; // ykux4: hata sayfasında okunmayan not sonraki görünümde başka bir işin üstüne düşmez
@@ -963,7 +969,11 @@
       if (PANEL.misafir) return panelBitti('misafir', '#kq-misafir-b');
       if (!ORNEK) { location.replace(YOL.giris + '?r=' + encodeURIComponent(location.pathname.replace(/\.html$/, ''))); return; }
     }
-    var uyar = tekrarTur === my; tekrarTur = 0;
+    var uyar = !!(tekrar && tekrar.tur === my);
+    if (uyar && !tekrar.ertelendi && tekrar.dugme && kok.contains(tekrar.dugme)) {
+      var kalan = TEKRAR_MS - (Date.now() - tekrar.an);
+      if (kalan > 0) { tekrar.ertelendi = true; clearTimeout(yukZ); yukNo++; setTimeout(function () { sayfaHata(res, my, yeniden, o); }, kalan); return; }
+    }
     bosalt(kok);
     var yok = kod === 'not_found';
     var b = h('h2', { class: 'ck-durum__baslik', tabindex: '-1', text: yok ? L('Gönderi bulunamadı', 'Post not found')
@@ -973,10 +983,17 @@
     var kutu = h('section', { class: 'sheet kq-durum-kutu ck-durum ck-durum--hata', role: uyar ? 'alert' : null }, [durumIkon('kontrol', 'ck-durum__ikon'), b,
       h('p', { class: 'ck-durum__metin', text: metin }),
       h('div', { class: 'ck-durum__eylem kq-dugmeler' }, [
-        yok ? null : h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Tekrar dene', 'Try again'), 'data-odak-yenile': '', onclick: function () { tekrarTur = tur + 1; (yeniden || rota)(true); } }),
+        yok ? null : h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Tekrar dene', 'Try again'), 'data-odak-yenile': '', 'data-odak-anahtar': 'kq-tekrar', onclick: function () {
+          var dg = this;
+          if (dg.getAttribute('aria-busy') === 'true') return;
+          dg.setAttribute('aria-busy', 'true'); dg.textContent = L('Deneniyor…', 'Retrying…');
+          tekrar = { tur: tur + 1, an: Date.now(), dugme: dg };
+          (yeniden || rota)(true);
+        } }),
         yok || gonderi ? h('a', { class: 'btn btn-cizgi', href: lnk('liste'), text: L('Kuyruğa dön', 'Back to the queue') }) : null
       ]),
-      kodSatiri(kod)
+      kodSatiri(kod),
+      uyar ? h('p', { class: 'kq-son-deneme', text: L('Son deneme: ', 'Last attempt: ') + ist(Date.now()).saat }) : null
     ]);
     if (ust === 'liste' || ust === 'takvim') kok.appendChild(ustCubuk(ust, 'hata'));
     kok.appendChild(kutu);
@@ -992,7 +1009,7 @@
       return h('a', { class: 'kq-sekme', href: lnk(q), 'aria-current': aktif === ad ? 'page' : null, 'data-ck-perf': ad === 'liste' ? 'sekme' : null, text: metin });
     }
     var eylem = null;
-    if (kip === 'yuk') eylem = planKilitli() ? null : h('div', { class: 'kq-ust-eylem', 'aria-hidden': 'true' }, h('span', { class: 'ck-iskelet kq-isk-dugme kq-isk-ekle' }));
+    if (kip === 'yuk') eylem = planKilitli() ? null : h('div', { class: 'kq-ust-eylem', 'aria-hidden': 'true' }, [h('span', { class: 'ck-iskelet kq-isk-dugme kq-isk-gecmis' }), h('span', { class: 'ck-iskelet kq-isk-dugme kq-isk-ekle' })]);
     else if (!kip && !planKilitli()) eylem = h('div', { class: 'kq-ust-eylem' }, [
       h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
       h('a', { class: 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
@@ -2720,6 +2737,10 @@
   // ykux9 inceleme 1: kod satırı çizilen kutuda metin kodu parantezle bir daha yazmaz ("(Instagram kodu …)", "Bilinmeyen hata (x)");
   // kod satırı çizilemiyorsa (tanınmayan biçim) kod metinde kalır
   function kutuHata(kod) { return sonHata(kod, !!kodGecerli(kod)); }
+  // ykux10 inceleme 3: kalıntı kutusunda neden yeniden deneme sözü olmadan ("…; sonra yeniden denenir." → "….")
+  function nedenKisa(kod) {
+    return kutuHata(kod).replace(/; (?:(?:sonra|bir saat sonra|baştan) )?yeniden denenir\.$/, '.').replace(/; it will be retried(?: later| in an hour| from the start)?\.$/, '.');
+  }
   function yenileDugmesi() {
     var b = h('button', { type: 'button', class: 'btn btn-cizgi', 'data-kq-yenile': '', 'data-odak-anahtar': 'kq-yenile', text: L('Yenile', 'Refresh') });
     b.addEventListener('click', function () { if (b.getAttribute('aria-busy') !== 'true') sessizTazele(true, b); });
@@ -3215,9 +3236,11 @@
       if (gKutu) hataGosterildi = true;
       if (gKutu && !/ck-uyari--/.test(gKutu.className)) { basCumle = gKutu.querySelector('.ck-uyari__metin').textContent; gKutu = null; }
       else if (olagan) basCumle = L('Saati gelince kendiliğinden yayınlanır.', 'It is published automatically at the scheduled time.'); // §2-O1: planlandi nötr
-      // ykux10 (ykux9 inceleme 5): kalıntı hata — olağan Planlandı'da last_error var ama yeniden deneme saati yok (ör. ig_quota, next_try_at
-      // boş): O2 "Bir deneme olmadı" cümlesi uyarı tonunda bir kez, kod ayrı satırda; Teknik ayrıntılar'da Son hata tekrar etmez
-      var kalinti = olagan && kodGecerli(j.last_error) ? uyariKutu('uyari', L('Bir deneme olmadı: ', 'One attempt did not go through: ') + kutuHata(j.last_error), { a: { class: 'kq-gecis', 'data-kq-kalinti': '' }, ek: [kodSatiri(j.last_error)] }) : null;
+      // ykux10 (ykux9 inceleme 5; ykux10 inceleme 3): yalnız tutarsız veriye karşı koruma — sunucu planlandı işte last_error'u ya
+      // next_try_at ile birlikte yazar (finish; o zaman "Yeniden denenecek" geçiş kutusu çıkar) ya da onayda siler. last_error dolu ama
+      // next_try_at boş gelirse hata Teknik ayrıntılar'da gömülü kalmasın: O2 "Bir deneme olmadı" uyarı tonunda bir kez, kod ayrı satırda.
+      // Yeniden deneme saati olmadığı için nedenin "yeniden denenir" sözü atılır (başlıktaki "saati gelince yayınlanır" ile çelişmez).
+      var kalinti = olagan && kodGecerli(j.last_error) ? uyariKutu('uyari', L('Bir deneme olmadı: ', 'One attempt did not go through: ') + nedenKisa(j.last_error), { a: { class: 'kq-gecis', 'data-kq-kalinti': '' }, ek: [kodSatiri(j.last_error)] }) : null;
       if (kalinti) hataGosterildi = true;
       add(eylem, [
         gKutu, kalinti,
