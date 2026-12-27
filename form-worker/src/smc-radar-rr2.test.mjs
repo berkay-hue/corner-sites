@@ -156,8 +156,8 @@ test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) +
   assert.ok(S.includes("if(o.tip==='kayit'){var bb=") && S.includes("if(o.tip==='kayit')ey.appendChild(el('button','btn btn-metin btn-kucuk',L('Sil','Delete')"), 'Beğen/Sil yalnız elle kayıtta');
   assert.ok(kes(JS, '  function satirAd(').includes("if(o.tip==='icerik'&&o.kanal==='blog')return"), 'LinkedIn satır adı: rakip · LinkedIn · tarih');
   const B = kes(JS, '  function benzerGit(');
-  /* rrux10 (VE-12): başlık metnin ilk cümlesi; metin yoksa "Rakip · LinkedIn" */
-  assert.ok(B.includes("kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(ilkCumle(c.baslik)||str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(c.baslik,2000)}"));
+  /* rrux10 (VE-12): başlık metnin ilk cümlesi, metin kalanı (konuda tekrar yok); metin yoksa "Rakip · LinkedIn" */
+  assert.ok(B.includes("kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(cl[0]||str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(cl[1],2000)}"));
   // blog kaynak satırı yalnız site/RSS'li rakipte (yalnız LinkedIn'li rakipte "İlk tarama bir saat içinde" yanılgısı yok)
   assert.ok(kes(JS, '  function rakipCiz(').includes("if(r.otomatik&&(r.web||r.feed)){var k=el('p','rr-kaynak');"));
 });

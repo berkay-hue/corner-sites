@@ -103,10 +103,14 @@ function linkKanalBul(v){var m=/^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(instagram|lin
 function siteKisa(u){return str(u).replace(/^https?:\/\//i,'').replace(/\/$/,'')}
 /* rrux10 (OZ-10): rakip adı site adresiyle aynıysa (ad tahmini hostname; www ve büyük/küçük harf fark etmez) bağlantı adı tekrarlamaz */
 function adSiteAyni(ad,web){function k(x){return str(x).trim().toLowerCase().replace(/^www\./,'')}return !!k(ad)&&k(ad)===k(siteKisa(web))} /* lint-izin: alan adı ASCII anahtar; tr yerelinde I→ı karşılaştırmayı bozardı */
-/* rrux10 (VE-12): Benzerini oluştur kaynağının başlığı = gönderi metninin ilk cümlesi (ilk dolu satır; ≤120 karakter, kelimede kesilir).
-   Metin yoksa ''; çağıran eski "Rakip · Kanal" başlığına döner */
-function ilkCumle(s){var t=str(s).split('\n').map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean)[0]||'',m=/^.+?[.!?…](?=\s|$)/.exec(t);if(m)t=m[0];
-  if(t.length>120){var k=t.slice(0,119).replace(/[\ud800-\udbff]$/,''),b=k.replace(/\s+\S*$/,'');t=(b.length>=60?b:k)+'…'}return t}
+/* rrux10 (VE-12): Benzerini oluştur kaynağı = [başlık, kalan]. Başlık metnin ilk cümlesi (yalnız #etiket/@anma satırları atlanır;
+   20 karakterden kısaysa sonraki cümleyle birleşir; ≤120, kelimede kesilir); kalan = başlıktan sonrası (konuda ilk cümle iki kez geçmez).
+   Metin yoksa ['','']; çağıran eski "Rakip · Kanal" başlığına döner */
+function cumleAyir(s){var sat=str(s).split('\n').map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean),i=0,t='',m,p,r;
+  while(i<sat.length-1&&/^(?:[#@][^\s#@]+ ?)+$/.test(sat[i]))i++;r=sat.slice(i).join('\n');
+  while(r&&t.length<20){m=/^[^\n]+?[.!?…](?=\s|$)/.exec(r);p=m?m[0]:r.split('\n')[0];t=t?t+' '+p:p;r=r.slice(p.length).replace(/^\s+/,'')}
+  if(t.length>120){var k=t.slice(0,119).replace(/[\ud800-\udbff]$/,''),b=k.replace(/\s+\S*$/,'');k=b.length>=60?b:k;r=t.slice(k.length).trim()+(r?'\n'+r:'');t=k+'…'}return [t,r]}
+function ilkCumle(s){return cumleAyir(s)[0]}
 /* rrux10 (VE-13): yayın tarihi üst sınırı = bugün (İstanbul günü; tarayıcının günü ilerideyse o — sunucu bir gün payı tanır) */
 function bugun(){var n=Date.now(),ist=new Date(n+3*36e5).toISOString().slice(0,10),yer=new Date(n-new Date(n).getTimezoneOffset()*6e4).toISOString().slice(0,10);return yer>ist?yer:ist}
 function dis(cls,txt,href,ozn){var a=el('a',cls,txt,ozn);a.href=href;a.rel='noopener noreferrer nofollow';return a}
@@ -396,7 +400,7 @@ window.smcRadarBasla=function(a){
     if(o.tip==='kayit'){var bb=el('button','btn btn-cizgi btn-kucuk rr-begen',null,{type:'button','data-rr':'begen','data-id':id,'data-kid':kid});begeniYaz(bb,x.begeni===true,ad);ey.appendChild(bb)}
     var bz=el('button','btn btn-cizgi btn-kucuk',L('Benzerini oluştur','Create something similar'),{type:'button','data-rr':'benzer','data-id':id,'data-kid':kid,'data-tip':o.tip,'aria-expanded':'false','aria-label':L('Benzerini oluştur: ','Create something similar: ')+ad});
     /* rrux10 (VE-12): metinsiz elle kayıtta köprü boş konu taşırdı; düğme açıklamalı devre dışı (kayıt düzenleme ucu yok) */
-    var bos=o.tip==='kayit'&&!str(x.metin).trim(),bnId='rr-r-'+idK(id)+'-k-'+idK(kid)+'-bnot';if(bos){bz.setAttribute('aria-disabled','true');bz.setAttribute('aria-describedby',bnId)}
+    var bos=o.tip==='kayit'&&!str(x.metin).trim(),bnId='rr-r-'+idK(id)+'-k-'+idK(kid)+'-bnot';if(bos){bz.setAttribute('aria-disabled','true');bz.removeAttribute('aria-expanded');bz.setAttribute('aria-describedby',bnId)}
     ey.appendChild(bz);
     if(o.tip==='kayit')ey.appendChild(el('button','btn btn-metin btn-kucuk',L('Sil','Delete'),{type:'button','data-rr':'kayit-sil','data-id':id,'data-kid':kid,'aria-label':L('Sil: ','Delete: ')+ad}));
     li.appendChild(ey);if(bos)li.appendChild(el('p','ince rr-not',L('Benzerini oluşturmak için gönderi metnini ekle.','Add the post text to create something similar.'),{id:bnId}));return li;
@@ -569,10 +573,10 @@ window.smcRadarBasla=function(a){
   }
   function benzerGit(b){var r=rakipBul(b.getAttribute('data-id'));if(!r)return;var tip=b.getAttribute('data-tip'),tur=b.getAttribute('data-tur'),y=URET[tur];if(!y)return;
     var kaynak;
-    if(tip==='kayit'){var x=kayitBul(r,b.getAttribute('data-kid'));if(!x)return;var kn=x.kanal==='linkedin'?'linkedin':'instagram';
-      kaynak={firma:kes(r.ad,80),kanal:kn,baslik:kes(ilkCumle(x.metin)||str(r.ad)+' · '+KANAL_AD[kn],220),link:kes(x.link,500),metin:kes(x.metin,2000)}}
-    else{var c=icerikBul(r,b.getAttribute('data-kid'));if(!c)return;
-      kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(ilkCumle(c.baslik)||str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(c.baslik,2000)}
+    if(tip==='kayit'){var x=kayitBul(r,b.getAttribute('data-kid'));if(!x)return;var kn=x.kanal==='linkedin'?'linkedin':'instagram',ca=cumleAyir(x.metin);
+      kaynak={firma:kes(r.ad,80),kanal:kn,baslik:kes(ca[0]||str(r.ad)+' · '+KANAL_AD[kn],220),link:kes(x.link,500),metin:kes(ca[1],2000)}}
+    else{var c=icerikBul(r,b.getAttribute('data-kid'));if(!c)return;var cl=cumleAyir(c.baslik);
+      kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(cl[0]||str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(cl[1],2000)}
         :{firma:kes(r.ad,80),kanal:'blog',baslik:kes(c.baslik,220),link:kes(c.link,500),metin:''}}
     try{sessionStorage.setItem('smc-benzer',JSON.stringify({tur:tur,kaynak:kaynak,ts:Date.now()}))}catch(e){}
     var git=y[EN?1:0]+(ORNEK?'#ornek':'');
@@ -678,7 +682,9 @@ window.smcRadarBasla=function(a){
     });
   }
   fT.addEventListener('submit',takipKaydet);
-  fT.addEventListener('input',function(e){var x=e.target;if(x&&x.getAttribute&&x.getAttribute('aria-invalid')){x.removeAttribute('aria-invalid');var p=d.getElementById(x.id+'-hata');if(p)p.textContent=''}});
+  /* alana yazınca o alanın hatası kalkar (takip formu; rrux10: Gönderi ekle diyaloğu da) */
+  function alanDuzeldi(e){var x=e.target;if(x&&x.getAttribute&&x.getAttribute('aria-invalid')){x.removeAttribute('aria-invalid');var p=d.getElementById(x.id+'-hata');if(p)p.textContent=''}}
+  fT.addEventListener('input',alanDuzeldi);
   fT.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rr]');if(!b||!fT.contains(b))return;var rr=b.getAttribute('data-rr');
     if(rr==='satir-ekle'){if($$('.rr-row',satirlar).length>=6)return;var w=satirCizF(null);satirlar.appendChild(w);satirNo();$('input',w).focus()}
     else if(rr==='satir-sil'){var rs=$$('.rr-row',satirlar),w2=b.closest('.rr-row'),i=rs.indexOf(w2);if(rs.length<2)return;satirlar.removeChild(w2);satirNo();
@@ -723,7 +729,7 @@ window.smcRadarBasla=function(a){
       dlgHata(fK,j,h);
     });
   }
-  if(fK){fK.addEventListener('submit',kayitKaydet);var km=$('#rr-k-metin');if(km)km.addEventListener('input',sayacYaz);var kl=$('#rr-k-link');if(kl){kl.addEventListener('input',linkKanal);kl.addEventListener('change',linkKanal)}}
+  if(fK){fK.addEventListener('submit',kayitKaydet);fK.addEventListener('input',alanDuzeldi);var km=$('#rr-k-metin');if(km)km.addEventListener('input',sayacYaz);var kl=$('#rr-k-link');if(kl){kl.addEventListener('input',linkKanal);kl.addEventListener('change',linkKanal)}}
 
   /* ---- Olay devri (kök) ---- */
   kok.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rr]');if(!b||!kok.contains(b)||fT.contains(b))return;

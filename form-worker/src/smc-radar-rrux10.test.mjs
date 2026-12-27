@@ -47,8 +47,8 @@ function ortam({ en = false, ek = [], ...x } = {}) {
 
 /* ---------- 1) VE-13 etiketler + tarih ---------- */
 test('rrux10 VE-13: diyalog etiketleri TR + EN isteğe bağlılığı söyler; alan sayısı ve kimlikler aynı', () => {
-  const B = { tr: ['>Gönderi metni (Benzerini oluştur için gerekli)</label>', '>Yayın tarihi (boşsa bugün)</label>', '>Gönderi bağlantısı</label>'],
-    en: ['>Post text (needed for Create something similar)</label>', '>Publish date (today if empty)</label>', '>Post link</label>'] };
+  const B = { tr: ['>Gönderi metni (“Benzerini oluştur” için gerekli)</label>', '>Yayın tarihi (boşsa bugün)</label>', '>Gönderi bağlantısı</label>'],
+    en: ['>Post text (needed for “Create something similar”)</label>', '>Publish date (today if empty)</label>', '>Post link</label>'] };
   for (const [d, h] of Object.entries(SAYFA)) {
     const dlg = h.slice(h.indexOf('<dialog class="dlg-k rr-kayit-dlg"'), h.indexOf('</dialog>'));
     for (const m of B[d]) assert.ok(dlg.includes(m), d + ': ' + m);
@@ -135,12 +135,19 @@ test('rrux10 VE-14: diyalogda alan hatası bağlantı kutusunda (odak orada), ö
 
 /* ---------- 3) VE-12 köprü ---------- */
 test('rrux10 VE-12 ilkCumle: ilk dolu satırın ilk cümlesi, ≤120 karakter, kelimede kesilir; metin yoksa boş', () => {
-  const c = ortam({ ek: [kes(JS, 'function ilkCumle(')] });
+  const c = ortam({ ek: [kes(JS, 'function cumleAyir('), kes(JS, 'function ilkCumle(')] });
   assert.equal(c.ilkCumle('Yeni rehberimiz yayında! Şablon ve takvim var. Bağlantı profilde.'), 'Yeni rehberimiz yayında!');
   assert.equal(c.ilkCumle('Vaka çalışmamız: 6 ayda talep 2 katı. Nasıl?'), 'Vaka çalışmamız: 6 ayda talep 2 katı.');
-  assert.equal(c.ilkCumle('\n\n  Başlık satırı 🎉\nİkinci satır. Üçüncü.'), 'Başlık satırı 🎉', 'satır sonu da cümle sonu');
+  assert.equal(c.ilkCumle('\n\n  Başlık satırı ve emoji 🎉\nİkinci satır. Üçüncü.'), 'Başlık satırı ve emoji 🎉', 'satır sonu da cümle sonu');
   assert.equal(c.ilkCumle('Fiyat 2.5 kat arttı ve devam ediyor'), 'Fiyat 2.5 kat arttı ve devam ediyor', 'sayıdaki nokta cümle sonu değil');
-  assert.equal(c.ilkCumle('Bekleyin… Yeni ürün geliyor.'), 'Bekleyin…');
+  assert.equal(c.ilkCumle('Bekleyin bir dakika… Yeni ürün geliyor.'), 'Bekleyin bir dakika…');
+  // inceleme: kısa ilk cümle (< 20) sonrakiyle birleşir; yalnız #etiket/@anma satırı atlanır
+  assert.equal(c.ilkCumle('Dr. Ayşe Yılmaz ile söyleşi yayında. Dinle.'), 'Dr. Ayşe Yılmaz ile söyleşi yayında.');
+  assert.equal(c.ilkCumle('vb. şeyler'), 'vb. şeyler');
+  assert.equal(c.ilkCumle('Yeni!\nAsıl metin burada. İkinci cümle.'), 'Yeni! Asıl metin burada.');
+  assert.equal(c.ilkCumle('Bekleyin… Yeni ürün geliyor.'), 'Bekleyin… Yeni ürün geliyor.');
+  assert.equal(c.ilkCumle('#B2B #pazarlama @ajans\nAsıl metin burada uzunca. İkinci.'), 'Asıl metin burada uzunca.');
+  assert.equal(c.ilkCumle('#B2B #pazarlama'), '#B2B #pazarlama', 'yalnız etiket varsa o');
   assert.equal(c.ilkCumle('  çok   boşluklu    metin  '), 'çok boşluklu metin');
   for (const x of ['', '   ', '\n\n', null, undefined]) assert.equal(c.ilkCumle(x), '');
   const uzun = 'Bu cümle bilerek çok uzun yazıldı ve hiçbir noktalama işareti içermiyor çünkü bazı Instagram açıklamaları tek nefeste yazılır ve devam eder gider';
@@ -149,36 +156,58 @@ test('rrux10 VE-12 ilkCumle: ilk dolu satırın ilk cümlesi, ≤120 karakter, k
   assert.ok(/\S…$/.test(k) && uzun[k.length - 1] === ' ', 'kelime ortasında kesilmez');
   const tek = 'a'.repeat(300); assert.equal(c.ilkCumle(tek), 'a'.repeat(119) + '…', 'boşluksuz metin 119 + …');
   const emo = 'x'.repeat(118) + '😀😀😀'; assert.ok(!/[\ud800-\udbff]…$/.test(c.ilkCumle(emo)), 'yarım vekil çift bırakmaz');
+  // cumleAyir: kalan = başlıktan sonrası (satırlar korunur); kesilen başlığın devamı kalana geçer
+  assert.deepEqual([...c.cumleAyir('Yeni rehberimiz yayında! Şablon ve takvim var.\nBağlantı profilde.')], ['Yeni rehberimiz yayında!', 'Şablon ve takvim var.\nBağlantı profilde.']);
+  assert.deepEqual([...c.cumleAyir('Tek cümlelik gönderi metni.')], ['Tek cümlelik gönderi metni.', '']);
+  assert.deepEqual([...c.cumleAyir('')], ['', '']);
+  const [ub, uk] = c.cumleAyir(uzun + '. Son.'); assert.equal(ub.slice(0, -1) + ' ' + uk.split('\n')[0], uzun + '.', 'kesilen başlık + kalan = cümle');
 });
 
 function benzerOrtam(r, en = false) {
   const kayit = {};
-  const c = ortam({ en, ek: [kes(JS, 'function ilkCumle('), "var KANAL_AD={blog:'Blog',instagram:'Instagram',linkedin:'LinkedIn'};", "var URET={gorsel:['/gorsel','/en/visual']};", 'var ORNEK=false;'] });
+  const c = ortam({ en, ek: [kes(JS, 'function cumleAyir('), "var KANAL_AD={blog:'Blog',instagram:'Instagram',linkedin:'LinkedIn'};", "var URET={gorsel:['/gorsel','/en/visual']};", 'var ORNEK=false;'] });
   Object.assign(c, { kayit, rakipBul: () => r, sessionStorage: { setItem: (k, v) => { kayit[k] = JSON.parse(v); } }, location: { assign: (u) => { kayit.git = u; } }, silGonder: () => ({ then: (f) => f() }) });
   vm.runInContext([kes(JS, '  function kayitBul('), kes(JS, '  function icerikBul('), kes(JS, '  function benzerGit(')].join('\n'), c);
   const dugme = (kid, tip) => ({ getAttribute: (a) => ({ 'data-id': '5', 'data-tip': tip, 'data-tur': 'gorsel', 'data-kid': kid })[a] });
   return { git: (kid, tip) => { c.benzerGit(dugme(kid, tip)); return kayit['smc-benzer'] && kayit['smc-benzer'].kaynak; } };
 }
 
-test('rrux10 VE-12: köprü başlığı (smc-benzer.kaynak.baslik) kayıtta ve LinkedIn içeriğinde metnin ilk cümlesi; metin aynen, blog aynı', () => {
+test('rrux10 VE-12: köprü başlığı (smc-benzer.kaynak.baslik) kayıtta ve LinkedIn içeriğinde metnin ilk cümlesi; metin kalanı, blog aynı', () => {
   const r = { id: 5, ad: 'Örnek Ajans', kayitlar: [
     { id: 21, kanal: 'instagram', link: 'https://www.instagram.com/p/X/', metin: 'Yeni rehberimiz yayında! Şablon ve takvim var.' },
     { id: 22, kanal: 'linkedin', link: 'https://www.linkedin.com/posts/x', metin: '' }],
   icerik: [{ id: 31, kanal: 'linkedin', link: 'https://www.linkedin.com/posts/y', baslik: 'Vaka çalışmamız yayında. Talep iki katına çıktı.' },
     { id: 32, kanal: 'blog', link: 'https://ornek.example/b', baslik: 'Blog başlığı' }] };
   const b = benzerOrtam(r);
-  assert.deepEqual({ ...b.git('21', 'kayit') }, { firma: 'Örnek Ajans', kanal: 'instagram', baslik: 'Yeni rehberimiz yayında!', link: 'https://www.instagram.com/p/X/', metin: 'Yeni rehberimiz yayında! Şablon ve takvim var.' });
+  assert.deepEqual({ ...b.git('21', 'kayit') }, { firma: 'Örnek Ajans', kanal: 'instagram', baslik: 'Yeni rehberimiz yayında!', link: 'https://www.instagram.com/p/X/', metin: 'Şablon ve takvim var.' });
   assert.equal(b.git('22', 'kayit').baslik, 'Örnek Ajans · LinkedIn', 'metin yoksa eski başlık (düğme zaten devre dışı)');
-  assert.deepEqual({ ...b.git('31', 'icerik') }, { firma: 'Örnek Ajans', kanal: 'linkedin', baslik: 'Vaka çalışmamız yayında.', link: 'https://www.linkedin.com/posts/y', metin: 'Vaka çalışmamız yayında. Talep iki katına çıktı.' });
+  assert.deepEqual({ ...b.git('31', 'icerik') }, { firma: 'Örnek Ajans', kanal: 'linkedin', baslik: 'Vaka çalışmamız yayında.', link: 'https://www.linkedin.com/posts/y', metin: 'Talep iki katına çıktı.' });
   assert.deepEqual({ ...b.git('32', 'icerik') }, { firma: 'Örnek Ajans', kanal: 'blog', baslik: 'Blog başlığı', link: 'https://ornek.example/b', metin: '' });
   // KONU_MAX değişmez (üretici kabuğu)
   assert.match(oku('assets/studyo-kabuk.js'), /,KONU_MAX=300;/);
 });
 
+test('rrux10 VE-12 inceleme: üretici konusunda (studyo-kabuk benzerKonu) gönderinin ilk cümlesi bir kez geçer, kalan metin de gelir', () => {
+  const KABUK = oku('assets/studyo-kabuk.js');
+  const r = { id: 5, ad: 'Örnek Ajans', kayitlar: [{ id: 21, kanal: 'instagram', link: 'https://www.instagram.com/p/X/', metin: 'Yeni B2B rehberimiz yayında! Karar vericiler için şablon ve takvim var.' }],
+    icerik: [{ id: 31, kanal: 'linkedin', link: 'https://www.linkedin.com/posts/y', baslik: 'Our new B2B guide is live! Templates and a calendar for decision makers.' }] };
+  for (const en of [false, true]) {
+    const k = { EN: en, KONU_MAX: 300, String, Math }; vm.createContext(k);
+    vm.runInContext([kes(KABUK, 'function benzerTemiz('), kes(KABUK, 'function benzerKonu(')].join('\n'), k);
+    const b = benzerOrtam(r, en);
+    for (const [kid, tip, ilk, kalan] of [['21', 'kayit', 'Yeni B2B rehberimiz yayında!', 'Karar vericiler için şablon ve takvim var.'], ['31', 'icerik', 'Our new B2B guide is live!', 'Templates and a calendar for decision makers.']]) {
+      const konu = k.benzerKonu({ kaynak: b.git(kid, tip) });
+      assert.equal(konu.split(ilk).length - 1, 1, konu); assert.ok(konu.endsWith(ilk + ' — ' + kalan), konu);
+    }
+    const tek = benzerOrtam({ id: 5, ad: 'R', kayitlar: [{ id: 1, kanal: 'instagram', link: 'https://www.instagram.com/p/T/', metin: 'Tek cümlelik bir gönderi metni.' }] }, en);
+    assert.ok(k.benzerKonu({ kaynak: tek.git('1', 'kayit') }).endsWith(': Tek cümlelik bir gönderi metni.'), 'tek cümlede ayraç yok');
+  }
+});
+
 /* satirCiz: sahte öğe ağacı */
 function oge(tag, cls, txt, ozn) {
   const o = { tag, cls: cls || '', txt: txt == null ? null : String(txt), a: { ...(ozn || {}) }, c: [],
-    setAttribute(k, v) { this.a[k] = String(v); }, getAttribute(k) { return k in this.a ? this.a[k] : null; }, appendChild(x) { this.c.push(x); return x; } };
+    setAttribute(k, v) { this.a[k] = String(v); }, removeAttribute(k) { delete this.a[k]; }, getAttribute(k) { return k in this.a ? this.a[k] : null; }, appendChild(x) { this.c.push(x); return x; } };
   return o;
 }
 const hepsi = (o, f, l = []) => { if (f(o)) l.push(o); (o.c || []).forEach((x) => hepsi(x, f, l)); return l; };
@@ -195,7 +224,7 @@ test('rrux10 VE-12: metinsiz elle kayıtta Benzerini oluştur aria-disabled + a�
     const c = satirOrtam(en), r = { id: 5, ad: 'Rakip' };
     const bos = c.satirCiz(r, { tip: 'kayit', kanal: 'instagram', tarih: '', yeni: false, x: { id: 22, link: 'https://www.instagram.com/p/A/', metin: '  \n ' } });
     const bz = hepsi(bos, (o) => o.a['data-rr'] === 'benzer')[0];
-    assert.equal(bz.a['aria-disabled'], 'true');
+    assert.equal(bz.a['aria-disabled'], 'true'); assert.equal(bz.a['aria-expanded'], undefined, 'açılamayan düğme "daraltılmış" okunmaz');
     const not = hepsi(bos, (o) => o.a.id === bz.a['aria-describedby'])[0];
     assert.ok(not, 'açıklama notu describedby ile bağlı'); assert.equal(not.a.id, 'rr-r-5-k-22-bnot');
     assert.equal(not.txt, en ? 'Add the post text to create something similar.' : 'Benzerini oluşturmak için gönderi metnini ekle.');
@@ -203,7 +232,7 @@ test('rrux10 VE-12: metinsiz elle kayıtta Benzerini oluştur aria-disabled + a�
     assert.ok(hepsi(bos, (o) => o.a['data-rr'] === 'kayit-sil').length === 1 && hepsi(bos, (o) => o.a['data-rr'] === 'begen').length === 1, 'Beğen ve Sil etkin kalır');
     const dolu = c.satirCiz(r, { tip: 'kayit', kanal: 'instagram', tarih: '', yeni: false, x: { id: 21, link: 'https://www.instagram.com/p/B/', metin: 'Metin var.' } });
     const bz2 = hepsi(dolu, (o) => o.a['data-rr'] === 'benzer')[0];
-    assert.equal(bz2.a['aria-disabled'], undefined); assert.equal(bz2.a['aria-describedby'], undefined);
+    assert.equal(bz2.a['aria-disabled'], undefined); assert.equal(bz2.a['aria-describedby'], undefined); assert.equal(bz2.a['aria-expanded'], 'false');
     assert.equal(hepsi(dolu, (o) => /rr-not/.test(o.cls)).length, 0);
     const blog = c.satirCiz(r, { tip: 'icerik', kanal: 'blog', tarih: '', yeni: false, x: { id: 31, link: 'https://ornek.example/b', baslik: 'Başlık' } });
     assert.equal(hepsi(blog, (o) => o.a['data-rr'] === 'benzer')[0].a['aria-disabled'], undefined, 'otomatik içerik (yeni uç yok) etkilenmez');
@@ -261,15 +290,28 @@ test('rrux10 OZ-10: ad site adresiyle aynıysa bağlantı "Siteye git" (aria-lab
 });
 
 /* ---------- kapsam ---------- */
-test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f11 (TR + EN)', () => {
+test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f12 (TR + EN)', () => {
   for (const m of ["L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')", "L('Pro ile 5 firmaya kadar.','Up to 5 companies on Pro.')",
     "L('Planındaki firma sınırına ulaştın.',\"You've reached your plan's company limit.\")", "L('Planını yükselt','Upgrade your plan')", "L('Planının kapsamı dışında; taranmaz.',\"Outside your plan; not scanned.\")",
     "L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.')"]) assert.ok(JS.includes(m), m);
-  const yeni = [kes(JS, 'function ilkCumle('), kes(JS, 'function bugun('), kes(JS, 'function adSiteAyni('), kes(JS, '  function satirCiz('), kes(JS, '  function kayitKaydet(')].join('\n');
+  const yeni = [kes(JS, 'function cumleAyir('), kes(JS, 'function ilkCumle('), kes(JS, 'function bugun('), kes(JS, 'function adSiteAyni('), kes(JS, '  function satirCiz('), kes(JS, '  function kayitKaydet(')].join('\n');
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f11" defer></script>'), d);
-    assert.ok(!/rakip-radar\.js\?v=f(10|9|8)"/.test(h), d + ': eski sürüm yok');
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f12" defer></script>'), d);
+    assert.ok(!/rakip-radar\.js\?v=f(11|10|9|8)"/.test(h), d + ': eski sürüm yok');
   }
+});
+
+/* ---------- inceleme: Gönderi ekle diyaloğunda yazınca alan hatası kalkar (takip formuyla aynı dinleyici) ---------- */
+test('rrux10 inceleme: alana yazınca o alanın hatası (aria-invalid + -hata metni) kalkar; takip formu ve Gönderi ekle aynı dinleyici', () => {
+  assert.ok(JS.includes("fT.addEventListener('input',alanDuzeldi);"));
+  assert.ok(JS.includes("if(fK){fK.addEventListener('submit',kayitKaydet);fK.addEventListener('input',alanDuzeldi);"));
+  const hata = { textContent: 'Bu gönderi zaten ekli.' }, a = { 'aria-invalid': 'true' };
+  const x = { id: 'rr-k-link', getAttribute: (k) => a[k] || null, removeAttribute: (k) => { delete a[k]; } };
+  const c = ortam({ d: { getElementById: (id) => (id === 'rr-k-link-hata' ? hata : null) } });
+  vm.runInContext(kes(JS, '  function alanDuzeldi('), c);
+  c.alanDuzeldi({ target: x });
+  assert.equal(a['aria-invalid'], undefined); assert.equal(hata.textContent, '');
+  c.alanDuzeldi({ target: { id: 'y', getAttribute: () => null } }); // hatasız alan: dokunulmaz
 });
