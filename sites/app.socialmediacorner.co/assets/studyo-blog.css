@@ -533,8 +533,6 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
 .bo-sayfa .cms-kpi-eylem{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay);padding:0;border:0;background:none;font:inherit;vertical-align:middle;cursor:pointer}
 /* plan cümlesi (metin aynen) ızgaranın altında ince satır */
 .bo-sayfa .cms-tam{margin:var(--s2) 0 0}
-/* inceleme: yükleme iskeleti şeridin boyunda (cms.css 76 px özet kartınındı; yüklenince kayma olmasın). Ölçülen şerit: 1280 → 103, ≤768 → 206, ≤360 → 272 */
-.bo-sayfa .cms-isk-ozet{height:103px}
 
 /* --- obux7 A1.1: boş durum (kit ck-durum, ilk kullanım) — sola hizalı kart; 3 adım dar ekranda alt alta, geniş ekranda yan yana.
    ol yerel numarasını korur (list-style kalkınca bazı ekran okuyucular liste anlamını düşürür) --- */
@@ -730,10 +728,37 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
 /* obux1 G2.5 (obux8'den beri yalnız "Platformun listede yok mu?" özeti): üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
 .bo-sayfa .cms .acilir{padding-top:0;border-top:0}
 .bo-sayfa .cms .acilir summary{min-height:var(--kontrol)}
-/* obux5 G6.3: kilit kartı bağlı site kartıyla aynı genişlikte (studyo-hesap.css .st-icerik .cms-plan-kilit 784 px sınırı bu sayfada kalkar; metin aynen) */
-.bo-sayfa .cms-plan-kilit{max-width:none;border-radius:var(--ck-r-lg)}
-/* obux1 G6.1: kilit başlığı kutunun üstüne yapışık (bölüm başlığı boşluğu .bo-sayfa .cms-h3 kuralından gelmez) */
-.bo-sayfa .cms-plan-kilit .cms-h3{margin:0}
+/* --- obux10 A6.1 / G6.2: plan kilidi — kit ck-kilitli (panel.css: kesik ince kenar + soluk zemin) > [inert] örnek; ck-kilit-kart onun
+   KARDEŞİ (inceleme #1: .ck-kilitli içindeki çağrıyı panel.js birincil saymaz; dışarıda tek amber kalır). Kart kitteki mutlak konum yerine
+   aynı ızgara hücresinde önizlemenin üstüne biner: kap hep ikisinin büyüğü kadar (dar ekranda uzun metin dışarı taşmaz). Kit yüzeyi
+   (.ck-kilitli > .ck-kilit-kart) kardeşte yeniden verilir. Önizleme bağlı site kartıyla aynı genişlikte (obux5 G6.3) --- */
+.bo-sayfa .cms-kilit-alan{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:var(--s3)}
+.bo-sayfa .cms-kilit-alan>*{grid-area:1/1;min-width:0}
+.bo-sayfa .cms-kilit-onizleme{display:grid;gap:var(--s2);align-content:start;padding:var(--s4);border-radius:var(--ck-r-lg)}
+/* inceleme #8: görünür "Örnek önizleme" (soluk örnek gerçek site sanılmasın); sönük mürekkep, amber değil */
+.bo-sayfa .cms-kilit-etiket{margin:0;font:var(--t-12-k);color:var(--ink3)}
+.bo-sayfa .cms-kilit-ornek{display:grid;gap:var(--s3);align-content:start}
+.bo-sayfa .cms-kilit-ornek-b{margin:var(--s2) 0 0;font:var(--t-16-k);letter-spacing:0;color:var(--ink)}
+/* position:relative: kit .ck-kilitli konumlu (relative); konumsuz kardeş onun ALTINA boyanırdı. İkisi de konumlu, z-index yok: DOM sırası, kart üstte */
+.bo-sayfa .cms-kilit-alan--ornekli>.cms-kilit-kart{position:relative;align-self:center;justify-self:center;width:min(440px,calc(100% - 2 * var(--s4)));margin:var(--s7) 0;
+  background:var(--ck-raised);border:1px solid var(--ck-line);border-radius:var(--ck-r-lg);box-shadow:var(--ck-sh-2)}
+.bo-sayfa .cms-kilit-kart{gap:var(--s2);padding:var(--s6) var(--s5)}
+.bo-sayfa .cms-kilit-kart .ck-durum__baslik{text-wrap:balance}
+/* inceleme #2: çağrı kartın içinde kalır (taban .btn nowrap; 320'de TR 233 / EN 259 px düğme 222 px karttan taşıyordu): satır kırılabilir */
+.bo-sayfa .cms-kilit-kart .ck-durum__eylem{max-width:100%}
+.bo-sayfa .cms-kilit-kart .ck-durum__eylem>.btn{max-width:100%;white-space:normal;text-align:center}
+/* O3 tek amber: kit kilit ikonunun marka zemini burada nötr (kabuk plan kilidi kartı gibi) */
+.bo-sayfa .cms-kilit-kart .ck-durum__ikon{background:var(--ck-surface-3);color:var(--ink2)}
+.bo-sayfa .cms-kilit-kart .ck-durum__metin{font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
+/* bağlı site varken (plan düşmüş) örnek yok: kart tek başına, bağlı site kartıyla aynı genişlik ve yüzey */
+.bo-sayfa .cms-kilit-alan--yalniz>.cms-kilit-kart{border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
+.bo-sayfa .cms-kilit-alan--yalniz .ck-durum__metin{max-width:60ch}
+/* G9.6: sıklık kilidi satırındaki "Planlar" bağlantısı en az --ck-hit (ince 24, dokunmatik 44) */
+.bo-sayfa .cms-kilit>.bag{min-height:var(--ck-hit)}
+/* --- obux10 A6.2 / G7.1 (O6): sayfa durumları (yakında, izin yok, yüklenemedi) kit ck-durum; kabuk hata kartıyla aynı ölçü ve yer --- */
+.bo-sayfa .cms-sayfa-durum{max-width:480px;margin:var(--s6) auto 0;padding:var(--s7) var(--s6);border-radius:var(--ck-r-lg)}
+.bo-sayfa .cms-sayfa-durum .ck-durum__metin{font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
+.bo-sayfa .cms-sayfa-durum .ck-durum__kod{margin-top:var(--s1)}
 
 /* --- kapalı / yakında / hata: ortalanmış kart --- */
 .bo-sayfa [data-ekran]>.sheet.hata{max-width:480px;margin:clamp(0px,var(--s-vh8),var(--s11)) auto 0;padding:var(--s7) var(--s6);border-radius:var(--ck-r-lg);box-shadow:var(--yuk-1)}
@@ -759,7 +784,7 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .cms-kpi .ck-kpi__deger,.bo-sayfa .cms-kpi .ck-kpi__degisim{grid-column:2}
   .bo-sayfa .cms-kpi .ck-kpi__deger{font:var(--t-16-k)}
   .bo-sayfa .cms-bos{padding:var(--s3b) var(--s4)}
-  .bo-sayfa .cms-isk-ozet{height:206px}
+  .bo-sayfa .cms-sayfa-durum{padding:var(--s6) var(--s4)}
 }
 /* 360 px ve altı: iki düğme + Diğer tek satıra sığmaz (TR "Doğruladım, devam ettir"); düğmeler küçülüp metin taşmak yerine satır kırılır */
 /* obux9 A3.2(c) / G2.2d: alt sekme çubuğu olan genişlikte (≤ 860) form ayağı yapışkan: çubuğun (ve çerez bandının) üstünde, form kenarına
@@ -785,12 +810,15 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .cms-adimlar--form>li+li::before{display:none}
   .bo-sayfa .cms-adimlar.cms-adimlar--form{column-gap:var(--s4)}
 }
-@media (max-width:360px){.bo-sayfa .cms-isk-ozet{height:272px}.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
+/* inceleme #2 / #8: dar ekranda kilit kartı önizlemenin genişliğine yayılır (iki yanda kesik başlık parçaları kalmaz), ≤360 iç boşluk azalır */
+@media (max-width:520px){.bo-sayfa .cms-kilit-alan--ornekli>.cms-kilit-kart{width:calc(100% - 2 * var(--s2))}}
+@media (max-width:360px){.bo-sayfa .cms-kilit-onizleme{padding:var(--s2)}.bo-sayfa .cms-kilit-kart{padding:var(--s5) var(--s3)}}
+@media (max-width:360px){.bo-sayfa .cms-yazi-liste>.cms-yazi{padding-inline:var(--s3)}.bo-sayfa .cms-kpi>.ck-kpi{grid-template-columns:minmax(0,1fr)}.bo-sayfa .cms-kpi .ck-kpi__etiket{grid-row:auto}.bo-sayfa .cms-kpi :is(.ck-kpi__deger,.ck-kpi__degisim){grid-column:1}}
 @media (prefers-reduced-motion:no-preference){
   .bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-hizli) ease,border-color var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
-  .bo-sayfa .cms-bos,.bo-sayfa .cms-yazi-liste{border-color:CanvasText}
+  .bo-sayfa .cms-bos,.bo-sayfa .cms-yazi-liste,.bo-sayfa .cms-kilit-kart{border-color:CanvasText}
   /* obux1 G9.3: inset gölgeyle çizilen not/başarı kutusu ve rozet kenarı forced-colors'ta silinir; gerçek kenar (studyo-hesap.css'e dokunmadan).
      Tüm rozet tonları (ok/hata/uyari/sessiz/bilgi) aynı çerçeveyi alır; rozetler listede tutarlı görünür */
   .bo-sayfa .bildirim,.bo-sayfa .rozet{border:1px solid CanvasText}

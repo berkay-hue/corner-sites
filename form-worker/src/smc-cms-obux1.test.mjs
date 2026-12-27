@@ -46,8 +46,9 @@ test('G4.1 (obux6 O8 ile): yazı satırı .rw-b (başlık + meta, sütun yönlü
 
 test('G6.1: kilit kutusunun h3\'ü üstte boşluksuz (bölüm başlığı margin\'i kilit içinde ezilir)', () => {
   assert.match(govde(SB, '.bo-sayfa .cms-h3'), /margin:var\(--s6b\) 0 var\(--s2\)/, 'bölüm başlığı boşluğu korunur');
-  assert.equal(govde(SB, '.bo-sayfa .cms-plan-kilit .cms-h3'), 'margin:0');
-  assert.ok(SB.indexOf('.bo-sayfa .cms-plan-kilit .cms-h3{') > SB.indexOf('.bo-sayfa .cms-h3{'), 'sonra gelir, aynı/üst özgüllük');
+  /* obux10: kilit kit ck-kilit-kart (başlık ck-durum__baslik, .cms-h3 değil); bölüm başlığı boşluğu kilide hiç uygulanmaz */
+  assert.doesNotMatch(SB, /cms-plan-kilit/);
+  assert.ok(oku('assets/cms.js').includes("el('h2','ck-durum__baslik',L('Otomatik blog Pro ve Enterprise planlarda'"));
 });
 
 test('G3.3 (obux5 A4.5 ile): site kartı her durumda tek sütun; sağdaki yayın tercihi sütunu ve .onay-k kuralları kalktı', () => {

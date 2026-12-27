@@ -276,12 +276,14 @@ function donusNotu(){
   q.delete('cms');var s=q.toString();
   try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
 }
-/* Faz 4: 300 ms'den kısa yüklemede hiçbir şey çizilmez; uzarsa son boyutta iskelet (özet şeridi + kart), durum ekran okuyucuya duyurulur */
+/* Faz 4: 300 ms'den kısa yüklemede hiçbir şey çizilmez; uzarsa iskelet, durum ekran okuyucuya duyurulur.
+   obux10 G7.3: düzen yüklenmeden bilinmez (boş / site / kilit); iskelet kit ck-iskelet: bölüm başlığı + 3 satır (her düzenin ilk bloğu bir
+   başlık ve satırlar). Hareket azaltmada kit animasyonu kapatır */
 function iskeletGecikmeli(g){
   g.setAttribute('aria-busy','true');
   var z=setTimeout(function(){
     var i=el('div','cms-iskelet',null,{'aria-hidden':'true'});
-    ekle(i,el('span','isk cms-isk-ozet'),el('span','isk isk-bas'),el('span','isk isk-sat o'),el('span','isk isk-sat k'),el('span','isk cms-isk-kart'));
+    ekle(i,el('span','ck-iskelet ck-iskelet--baslik ck-iskelet--w40'),el('span','ck-iskelet ck-iskelet--satir'),el('span','ck-iskelet ck-iskelet--satir ck-iskelet--w80'),el('span','ck-iskelet ck-iskelet--satir ck-iskelet--w60'));
     g.textContent='';g.appendChild(i);ses.textContent=L('Yükleniyor…','Loading…');
   },300);
   /* doğrulayıcı K11: durum duyurusu aria-busy bölgesinin DIŞINDA (kardeş düğüm); busy bölge içindeki canlı metin bazı okuyucularda susturulur */
@@ -302,17 +304,50 @@ function yukle(sessiz,odak){
     if(j._s===200){sonGet=a.no;hataYardim=(j.error_help&&typeof j.error_help==='object')?j.error_help:{};veri=normal(j);if(sessiz)yenile();else ciz();yoklaKur();return}
     if(sessiz)return;
     g.textContent='';
-    if(bolumYok(j)){var b=el('div','bildirim cms-yakinda');ekle(b,el('p',null,L('Web sitene otomatik blog yazısı gönderme yakında açılıyor.','Automatic blog posts to your website open soon.')));g.appendChild(b);return}
+    /* obux10 G7.2 (+ inceleme): ilk yüklemede kart canlı bölge değil; başlık ve metin kalıcı #cms-durum'dan (role=status) duyurulur
+       (içerikle birlikte eklenen bölge çoğu okuyucuda okunmaz). "Tekrar dene"den (odak) sonra gelen hata ve izin yok kartı role=alert */
+    var rol=odak?'alert':null;
+    /* E7.1: sayfadaki data-ekran="yakinda" bölümüyle aynı başlık ve metin (tek "yakında" metni); nötr ck-durum, kod yok */
+    if(bolumYok(j)){durumYaz(g,durumKutu('',YAKINDA_B(),YAKINDA_M(),'',el('a','btn btn-ana',L('Stüdyo’yu aç','Open Studio'),{href:EN?'/en/':'/'}),null),odak);return}
     if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
-    /* Faz 4: izin yok (403 forbidden) ayrı durum, tekrar düğmesi yok; diğer hatalarda metin + kod + tekrar */
-    if(j._s===403&&j.error==='forbidden'){var iz=el('div','bildirim bildirim-uyari',null,{role:'status'});iz.appendChild(el('p',null,L('Bu bölümü görme yetkin yok. Hesap sahibine ya da yöneticine danış.','You don’t have access to this section. Ask the account owner or your admin.')+' ('+L('Kod','Code')+': forbidden)'));g.appendChild(iz);return}
+    /* Faz 4: izin yok (403 forbidden) ayrı durum, tekrar düğmesi yok (yinelemek sonucu değiştirmez); kimden izin isteneceğini söyler */
+    if(j._s===403&&j.error==='forbidden'){durumYaz(g,durumKutu('izin',L('Bu bölümü görme yetkin yok','You don’t have access to this section'),L('Hesap sahibine ya da yöneticine danış.','Ask the account owner or your admin.'),'403 · forbidden',null,rol),odak);return}
     var hk=String(j.error||(j._s===0?'network':'server'));if(!/^[a-z0-9_]{1,40}$/i.test(hk))hk=String(j._s||'network');
-    var hm=hataMetni(hk);if(hm.indexOf('('+L('Kod','Code')+':')<0)hm+=' ('+L('Kod','Code')+': '+hk+')';
-    var h=el('div','bildirim bildirim-hata',null,{role:'alert'});
-    ekle(h,el('p',null,hm));
-    var t=el('button','btn btn-cizgi btn-kucuk',L('Tekrar dene','Try again'),{type:'button'});
-    t.addEventListener('click',function(){yukle(false,true)});h.appendChild(t);g.appendChild(h);
+    /* A6.2 / G7.1 (O5, O6): kabuk hatasıyla aynı yapı: başlık, metin (kodsuz), tek eylem "Tekrar dene", ayrı satırda kod (kabuk biçimi "HTTP · iç kod") */
+    var t=el('button','btn btn-cizgi',L('Tekrar dene','Try again'),{type:'button','data-odak-anahtar':'cms-tekrar'});
+    t.addEventListener('click',function(){yukle(false,true)});
+    /* tekrar sonrası hata: odak yeni "Tekrar dene"de (gövde kabından; uyarı bir kez okunur, yeniden denemek tek Enter) */
+    durumYaz(g,durumKutu('hata',L('Otomatik blog yüklenemedi','Blog autopilot couldn’t be loaded'),hataSade(hk),(j._s>0&&String(j._s)!==hk?j._s+' · ':'')+hk,t,rol),odak,t);
   });
+}
+/* obux10 E7.1: tek "yakında" metni (blog-otomatik.html / en/blog-autopilot.html data-ekran="yakinda" bölümü aynı dizeleri taşır) */
+function YAKINDA_B(){return L('Otomatik blog yakında','Blog autopilot is coming soon')}
+function YAKINDA_M(){return L('Web sitene otomatik blog yazısı gönderme yakında açılıyor. Hesabın hazır; şimdilik Stüdyo’yu kullanmaya devam edebilirsin.','Automatic blog posts to your website are coming soon. Your account is ready; for now you can keep using Studio.')}
+/* sayfa durumu metni kodsuz (kod ayrı ck-durum__kod satırında): yerel HATA metni ya da genel cümle; "(Kod: …)" eklenmez */
+function hataSade(kod){var b=HATA[str(kod)];return b?L(b[0],b[1]):L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.')}
+/* sayfa durumu kartını gövdeye koyar. İlk yüklemede (odak yok) başlık + metin #cms-durum'dan duyurulur; "Tekrar dene"den sonra odak
+   eyleme (hata) ya da eylemsiz / gezinme eylemli durumda başlığa (h2 tabindex -1) gelir: odak gövde kabında kalmaz (inceleme #5) */
+function durumYaz(g,k,odak,hedef){
+  g.appendChild(k);
+  var b=k.childNodes[1];
+  if(!odak){duyur(b.textContent+'. '+k.childNodes[2].textContent);return}
+  var h=hedef||b;try{h.focus({preventScroll:true})}catch(e){h.focus()}
+}
+/* obux10 A6.2 / G7.1 / O6: kit ck-durum sözleşmesi — ikon + başlık (h2, sayfanın bölüm düzeyi) + metin + en çok 1 eylem + ayrı __kod.
+   tur: '' (nötr: yakında), 'hata', 'izin', 'kilit'. rol: 'status' | 'alert' | null */
+function durumKutu(tur,baslik,metin,kod,eylem,rol){
+  var k=el('div','sheet ck-durum'+(tur?' ck-durum--'+tur:'')+' cms-sayfa-durum',null,rol?{role:rol}:null);
+  return ekle(k,durumIkon(tur),el('h2','ck-durum__baslik',baslik,{tabindex:'-1'}),el('p','ck-durum__metin',metin),
+    eylem?ekle(el('div','ck-durum__eylem'),eylem):null,kod?el('p','ck-durum__kod',L('Kod','Code')+': '+kod):null);
+}
+/* durum ikonu (satır içi SVG, createElementNS; innerHTML yok): hata üçgen, izin kalkan, kilit asma kilit, nötr saat */
+var DURUM_IKON={hata:['M12 9v4M12 17h.01','M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],izin:['M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z'],
+  kilit:['M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z','M8 11V7a4 4 0 0 1 8 0v4'],'':['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z','M12 7v5l3 2']};
+function durumIkon(tur){
+  var NS='http://www.w3.org/2000/svg',s=d.createElementNS(NS,'svg');
+  [['class','ikon'],['viewBox','0 0 24 24'],['aria-hidden','true'],['focusable','false']].forEach(function(a){s.setAttribute(a[0],a[1])});
+  (DURUM_IKON[tur]||DURUM_IKON['']).forEach(function(p){var e=d.createElementNS(NS,'path');e.setAttribute('d',p);s.appendChild(e)});
+  return ekle(el('span','ck-durum__ikon',null,{'aria-hidden':'true'}),s);
 }
 function yoklaKur(){
   if(yoklaZ){clearTimeout(yoklaZ);yoklaZ=null}
@@ -382,7 +417,7 @@ var K={};
    Başlık sırası h1 → bölüm h2 → kart adı h3 → kart içi form h4. Liste satırı başlık değil: yazı önizlemesinin başlığı h3 (h2 → h3). */
 function duzen(){return kilitli()?'kilit':kullanilan()?'site':'bos'}
 function ciz(){
-  var g=$('#cms-govde');g.textContent='';K.duzen=duzen();
+  var g=$('#cms-govde');g.textContent='';K.duzen=duzen();K.bos=null;
   K.ozet=el('dl','ck-kpi-grup cms-kpi');
   K.not=el('div','bildirim',null,{role:'status','aria-live':'polite'});
   K.sitelerSay=el('span','cms-h-sayi');
@@ -417,7 +452,8 @@ function ciz(){
   }
   if(K.duzen==='bos'){
     var kalan=veri.sites.length>0;
-    ekle(g,bosDurum(),K.not,K.ekleB,K.plSecili,K.platform,K.plYok,K.dolu,K.tam,K.form,kalan?K.sitelerB:null,kalan?K.siteler:null);
+    K.bos=bosDurum();
+    ekle(g,K.bos,K.not,K.ekleB,K.plSecili,K.platform,K.plYok,K.dolu,K.tam,K.form,kalan?K.sitelerB:null,kalan?K.siteler:null);
     if(gonderilenler(veri.posts).length)ekle(g,K.yazilarB,K.yazilar);
     ozetCiz();sitelerCiz();platformCiz();doluCiz();yazilarCiz();
     return;
@@ -432,11 +468,34 @@ function bosDurum(){
     L('Yazı bir gün önce hazırlanır, e-postayla haber verilir; istersen önizler, düzenler ya da atlarsın','Each post is prepared a day early and you get an email; you can preview, edit or skip it if you like')].forEach(function(x){ol.appendChild(el('li',null,x))});
   return ekle(k,el('h2','ck-durum__baslik',L('Blogun kendi kendine yazılsın','Let your blog write itself')),ol);
 }
+/* obux10 A6.1 / G6.2: plan kilidi kit sözleşmesinde (bilesenler.md §14): ck-kilitli > [inert] örnek önizleme + ck-kilit-kart ck-durum--kilit.
+   Önizleme ürünün ne yaptığını gösterir (örnek site kartı + 3 satırlık Sıradaki yazılar, kilitOrnek). Başlık, metin ve PRO_CAGRI bayt bayt
+   aynı. İnceleme #1: kart .ck-kilitli'nin İÇİNDE değil, kardeşi (aynı ızgara hücresinde üstüne biner); panel.js .ck-kilitli içini birincil
+   adayı saymadığı için içerde çağrı amberini kaybediyordu. Böylece çağrı sayfanın tek birincili (amber) kalır; panel.js değişmez.
+   Önizlemenin üstünde görünür "Örnek önizleme" etiketi (aria-hidden: inert örnek zaten okunmaz; kart başlığı bölümü adlandırır).
+   Bağlı site varken (plan düşmüş) örnek yok: kullanıcının kendi kartı altta; kart tek başına ve çağrı sayfanın tek birincili kalır */
 function kilitKutu(){
-  var k=el('section','sheet cms-plan-kilit',null,{'aria-labelledby':'cms-kilit-b'});
-  ekle(k,el('h2','cms-h3',L('Otomatik blog Pro ve Enterprise planlarda','Blog autopilot is on the Pro and Enterprise plans'),{id:'cms-kilit-b'}),
-    el('p','ince',L('Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.','Connect your website and have blog posts written and sent on the days and times you pick. The Pro plan covers 1 site and up to 3 posts a week; need more sites? Contact us.')),
-    ekle(el('div','eylemler'),el('a','btn btn-ink',PRO_CAGRI,{href:PLANLAR+'#pl-pro','data-birincil-yedek':''})));
+  var k=el('div','ck-kilit-kart ck-durum ck-durum--kilit cms-kilit-kart');
+  ekle(k,durumIkon('kilit'),el('h2','ck-durum__baslik',L('Otomatik blog Pro ve Enterprise planlarda','Blog autopilot is on the Pro and Enterprise plans'),{id:'cms-kilit-b'}),
+    el('p','ck-durum__metin',L('Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.','Connect your website and have blog posts written and sent on the days and times you pick. The Pro plan covers 1 site and up to 3 posts a week; need more sites? Contact us.')),
+    ekle(el('div','ck-durum__eylem'),el('a','btn btn-ink',PRO_CAGRI,{href:PLANLAR+'#pl-pro','data-birincil-yedek':''})));
+  var on=veri.sites.length?null:kilitOrnek();
+  if(on)on=ekle(el('div','ck-kilitli cms-kilit-onizleme'),el('p','cms-kilit-etiket',L('Örnek önizleme','Sample preview'),{'aria-hidden':'true'}),on);
+  return ekle(el('section','cms-kilit-alan cms-kilit-alan--'+(on?'ornekli':'yalniz'),null,{'aria-labelledby':'cms-kilit-b'}),on,k);
+}
+/* örnek önizleme: ornekVeri'nin kopyası (site id 'ornek': sekme saklamasındaki elle yazı sayacı ve kart notları gerçek sitelere karışmaz)
+   gerçek çizicilerle (siteKart, siraOge, siraSlot; obux6 satır ailesi) çizilir; çizim süresince veri örnektir, sonra geri gelir.
+   [inert]: Tab ile girilmez, tıklanmaz, ekran okuyucu okumaz. Çizim hata verirse önizleme yok (kart tek başına) */
+function kilitOrnek(){
+  var g=veri,kn=kartNot,k=el('div','cms-kilit-ornek',null,{inert:''});
+  try{
+    var v=normal(JSON.parse(JSON.stringify(ornekVeri())));
+    v.sites=v.sites.slice(0,1);v.sites.forEach(function(s){s.id='ornek'});v.posts.forEach(function(p){p.cms_site_id='ornek'});
+    veri=v;kartNot={};
+    var ul=el('ul','rows cms-yazi-liste');
+    siraListe(v.sites,v.posts,3,false).forEach(function(o){ul.appendChild(o.p?siraOge(o.p):siraSlot(o))});
+    ekle(k,siteKart(v.sites[0]),el('p','cms-kilit-ornek-b',L('Sıradaki yazılar','Up next')),ul);
+  }catch(e){k=null}finally{veri=g;kartNot=kn}
   return k;
 }
 function icinde(k){var a=d.activeElement;return !!(a&&k&&k.contains(a)&&a!==d.body)}
@@ -634,7 +693,10 @@ function plYokCiz(){
     ekle(el('p','ince'),d.createTextNode(L('Başka bir platform kullanıyorsan ','Using another platform? ')),el('a','bag',L('bize yaz','Let us know'),{href:ILETISIM}),d.createTextNode('.')));
 }
 /* G2.7: ızgara form açıkken gizli (Değiştir ile yeniden açılır, form yerinde kalır); site sınırı doluyken hepsi gizli */
+/* obux10 EK (obux9 #1, seçenek a): kurulum formu açıkken boş durum kartı gizli (adımlar formun kendisinde; dar ekranda form yukarı gelir).
+   Form kapanınca (Vazgeç, platform değişimi sonrası kapanış) kart geri gelir; odak formAc/formKapat'taki gibi başlıkta ya da platform kartında */
 function plGorunum(){
+  if(K.bos)K.bos.hidden=!!akis;
   var t=dolu(),f=!!akis&&!K.plAcik;
   K.platform.hidden=t||f;
   if(K.plYok)K.plYok.hidden=t||f||!veri.unsupported.length;
@@ -1957,7 +2019,7 @@ function yakinAtla(p,pn,li){
   pn.appendChild(ekle(el('div','eylemler'),eb));eb.focus();
 }
 
-/* ---- örnek mod (istek gönderilmez) ---- */
+/* ---- örnek mod (istek gönderilmez) ---- obux10: örnek site ve yazı adları TR/EN (kilit önizlemesi de kullanır) */
 var ORNEK_VERI=null;
 function ornekVeri(){
   if(ORNEK_VERI)return ORNEK_VERI;
@@ -2000,14 +2062,14 @@ function ornekVeri(){
       {id:'ikas',name:'ikas',reason_tr:'ikas API’sinde blog yazısı oluşturma yok.',reason_en:'The ikas API has no way to create blog posts.'},
       {id:'ticimax',name:'Ticimax',reason_tr:'Ticimax servislerinde blog işlemi yok.',reason_en:'Ticimax services have no blog operations.'}],
     error_help:{},
-    sites:[{id:1,platform:'wordpress',label:'Örnek Blog',base_url:'https://ornek.com',hint:'a1b2',state:'aktif',last_error:null,auto_publish:0,per_week:2,days:[2,4],hour:9,lang:'tr',length:'medium',tone:'samimi',brief:'',topics:['LinkedIn içerik takvimi','B2B satış'],choices:{},next_run_at:dz2(simdi+gun),created_at:dz2(simdi-5*gun)}],
+    sites:[{id:1,platform:'wordpress',label:L('Örnek Blog','Sample Blog'),base_url:'https://ornek.com',hint:'a1b2',state:'aktif',last_error:null,auto_publish:0,per_week:2,days:[2,4],hour:9,lang:EN?'en':'tr',length:'medium',tone:'samimi',brief:'',topics:[L('LinkedIn içerik takvimi','LinkedIn content calendar'),L('B2B satış','B2B sales')],choices:{},next_run_at:dz2(simdi+gun),created_at:dz2(simdi-5*gun)}],
     posts:[
       {id:13,cms_site_id:1,title:'',state:'uretiliyor',mode:'draft',remote_url:null,last_error:null,created_at:dz2(simdi),publish_at:dz2(simdi+3*gun),has_content:false},
-      {id:12,cms_site_id:1,title:'B2B şirketler için LinkedIn sayfası nasıl büyütülür?',state:'hazir',mode:'draft',remote_url:null,last_error:null,created_at:dz2(simdi-36e5),publish_at:dz2(simdi+gun),has_content:true},
-      {id:11,cms_site_id:1,title:'LinkedIn içerik takvimi nasıl hazırlanır?',state:'gonderildi',mode:'draft',remote_url:'https://ornek.com/?p=42',last_error:null,created_at:dz2(simdi-2*gun)},
-      {id:10,cms_site_id:1,title:'B2B satışta sosyal medya',state:'basarisiz',mode:'draft',remote_url:null,last_error:'timeout',created_at:dz2(simdi-4*gun)},
+      {id:12,cms_site_id:1,title:L('B2B şirketler için LinkedIn sayfası nasıl büyütülür?','How can B2B companies grow their LinkedIn page?'),state:'hazir',mode:'draft',remote_url:null,last_error:null,created_at:dz2(simdi-36e5),publish_at:dz2(simdi+gun),has_content:true},
+      {id:11,cms_site_id:1,title:L('LinkedIn içerik takvimi nasıl hazırlanır?','How to build a LinkedIn content calendar'),state:'gonderildi',mode:'draft',remote_url:'https://ornek.com/?p=42',last_error:null,created_at:dz2(simdi-2*gun)},
+      {id:10,cms_site_id:1,title:L('B2B satışta sosyal medya','Social media in B2B sales'),state:'basarisiz',mode:'draft',remote_url:null,last_error:'timeout',created_at:dz2(simdi-4*gun)},
       {id:9,cms_site_id:1,title:'',state:'kota',mode:'draft',remote_url:null,last_error:null,created_at:dz2(simdi-30*gun)},
-      {id:8,cms_site_id:1,title:'Instagram’da B2B hikâye fikirleri',state:'yayinlandi',mode:'publish',remote_url:'https://ornek.com/?p=40',last_error:null,created_at:dz2(simdi-35*gun),content_deleted:true}],
+      {id:8,cms_site_id:1,title:L('Instagram’da B2B hikâye fikirleri','B2B story ideas for Instagram'),state:'yayinlandi',mode:'publish',remote_url:'https://ornek.com/?p=40',last_error:null,created_at:dz2(simdi-35*gun),content_deleted:true}],
     limits:{sites:1,used:1,per_week_max:3,plan_required:null},quota:{lb_used:2,lb_limit:8}};
   return ORNEK_VERI;
 }

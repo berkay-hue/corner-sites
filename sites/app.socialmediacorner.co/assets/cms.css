@@ -4,7 +4,6 @@
 #cms-govde{display:grid;gap:var(--g2)}
 .cms-h3{margin-top:var(--g2);font:var(--t-16-k)}
 .cms-h4{font:var(--t-16-k)}
-.cms-yakinda{margin-top:var(--s2)}
 /* ayrı sayfada: başlık ekran-bas'ta, üst çizgi yok */
 .cms.cms-sayfa{margin-top:0;padding-top:0;border-top:0}
 
@@ -81,13 +80,9 @@
 .cms-git{display:grid;gap:var(--s3);margin-top:var(--g5);padding:var(--g3)}
 .cms-git h2{font:var(--t-20-k)}
 .cms-git .eylemler{margin-top:0}
-/* plan kilidi (demo/basic): Pro'ya yükselt kutusu */
-.cms-plan-kilit{display:grid;gap:var(--s3);padding:var(--g3);margin-bottom:var(--s3)}
-.cms-plan-kilit .cms-h3{margin:0}
-.cms-plan-kilit .eylemler{margin-top:0;align-items:center}
 
 /* panel kabuğu: dar ekranda bağlantı kartlarıyla (.bag-kart) aynı iç boşluk */
-@media (max-width:520px){.cms-form,.cms-git,.cms-plan-kilit{padding:var(--g2)}}
+@media (max-width:520px){.cms-form,.cms-git{padding:var(--g2)}}
 /* obux9 A3.4 / G2.4: ≤ 520 px'te segmentler eşit sütunlu ızgara (radyoGrup .cms-seg--2 / --3): Ton ve Sıklık 2×2, Uzunluk 3, Dil 2;
    günler 7 sütun (390'da her biri ≥ 44 px); 389 px ve altında 4 sütun (iki satır), hedef 44 px'in altına inmez */
 @media (max-width:520px){
@@ -105,13 +100,11 @@
   .cms-pl-sec[aria-pressed="true"]{outline:2px solid Highlight}
   .cms-siklik .secim input:disabled+label{color:GrayText;border-color:GrayText}
 }
-/* Faz 4: gecikmeli iskelet (300 ms sonra), özet şeridi + kart boyutunda; hareket azaltmada .isk animasyonsuz (studyo.css) */
-.cms-iskelet{display:grid;gap:var(--g2)}
-.cms-iskelet .isk{display:block}
-.cms-isk-ozet{height:76px;border-radius:var(--ck-r-lg)}
-.cms-isk-kart{height:240px;border-radius:var(--ck-r-lg)}
+/* Faz 4: gecikmeli iskelet (300 ms sonra). obux10 G7.3: kit ck-iskelet — bölüm başlığı + 3 satır (hareket azaltmada kit animasyonu kapatır) */
+.cms-iskelet{display:grid;gap:var(--s2)}
+.cms-iskelet>.ck-iskelet--baslik{margin-bottom:var(--s1)}
 /* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
 [data-gm-list]{min-height:var(--gm-min,auto)}
 
 /* Faz 11 C6: <360 özet/kart iç boşluğu */
-@media (width<360px){.cms-ozet,.cms-pl,.cms-form,.cms-git,.cms-plan-kilit{padding:var(--s3)}}
+@media (width<360px){.cms-ozet,.cms-pl,.cms-form,.cms-git{padding:var(--s3)}}

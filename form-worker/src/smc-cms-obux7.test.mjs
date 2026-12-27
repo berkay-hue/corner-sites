@@ -65,7 +65,7 @@ class Dugum {
 const DURUM = new Dugum("p"); /* #cms-durum */
 function yukle({ en = false, t0 = T0, kit = true } = {}) {
   const GV = new Dugum("div");
-  const document = { documentElement: { getAttribute: (k) => (k === "lang" ? (en ? "en" : "tr") : null) }, createElement: (t) => { const x = new Dugum(t); x.ctx = ctx; return x; }, createTextNode: (t) => new Dugum(null, t), body: null, activeElement: null,
+  const document = { documentElement: { getAttribute: (k) => (k === "lang" ? (en ? "en" : "tr") : null) }, createElement: (t) => { const x = new Dugum(t); x.ctx = ctx; return x; }, createElementNS: (ns, t) => new Dugum(t), createTextNode: (t) => new Dugum(null, t), body: null, activeElement: null,
     querySelector: (s) => (s === "#cms-durum" ? DURUM : s === "#cms-govde" ? GV : null), contains: () => true };
   const zaman = [];
   const window = { sessionStorage: { getItem: () => null, setItem() {} }, scrollY: 0, scrollTo() {} };
@@ -285,7 +285,7 @@ test("6 Gönderilenler’de gör: satır ilk 10'un dışındaysa liste açılır
 
 test("7 G9.1 başlık sırası: h1 → bölüm h2 → kart adı h3 → kart içi form h4; h5 yok; çizimde atlama yok", () => {
   for (const k of ["K.sitelerB=ekle(el('h2','cms-h3',K.duzen==='bos'?L('Kaldırılan siteler','Disconnected sites'):L('Bağlı siteler','Connected sites')),K.sitelerSay);", "K.siraB=el('h2','cms-h3',", "K.yazilarB=el('h2','cms-h3',",
-    "ekle(k,el('h2','cms-h3',L('Otomatik blog Pro ve Enterprise planlarda'", "el('h3','bag-ad',str(s.label||sitePlat(s)),{tabindex:'-1'})", "el('h4','cms-h4',L('Yazı ayarları','Post settings'),{tabindex:'-1'})",
+    "el('h2','ck-durum__baslik',L('Otomatik blog Pro ve Enterprise planlarda'", "el('h3','bag-ad',str(s.label||sitePlat(s)),{tabindex:'-1'})", "el('h4','cms-h4',L('Yazı ayarları','Post settings'),{tabindex:'-1'})",
     "pn.appendChild(el('h3','cms-h4',str(j.title)", "duz.querySelector('h4').focus()"]) assert.ok(JS.includes(k), k);
   assert.doesNotMatch(JS, /el\('h5'|el\('h3','cms-h3'|el\('h4','bag-ad'/);
   const seviye = (c) => c.GV.tumu((x) => /^H[1-6]$/.test(x.tagName) && !x.hidden && !(x.parentNode && x.parentNode.hidden)).map((x) => +x.tagName[1]);
@@ -362,13 +362,13 @@ test("11 CSS: yeni kurallar .bo-sayfa altında, amber yok, ol numarası korunur;
   assert.match(dar, /\.bo-sayfa \.cms-kpi\{grid-template-columns:minmax\(0,1fr\)\}/);
   assert.match(dar, /\.bo-sayfa \.cms-kpi \.ck-kpi__deger\{font:var\(--t-16-k\)\}/);
   const fc = SB.slice(SB.lastIndexOf("@media (forced-colors:active){"));
-  assert.match(fc, /\.bo-sayfa \.cms-bos,\.bo-sayfa \.cms-yazi-liste\{border-color:CanvasText\}/);
+  assert.match(fc, /\.bo-sayfa \.cms-bos,\.bo-sayfa \.cms-yazi-liste(,\.bo-sayfa \.cms-kilit-kart)?\{border-color:CanvasText\}/);
   /* kit dosyaları değişmedi: kit sınıfları belgede */
   const kitMd = readFileSync(new URL("../../kit/panel/bilesenler.md", import.meta.url), "utf8");
   for (const k of ["ck-kpi-grup", "ck-kpi__etiket", "ck-kpi__deger", "ck-kpi__degisim", "ck-durum", "ck-durum__baslik"]) assert.ok(kitMd.includes(k), k);
 });
 
-test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f46 (4 sayfa), cms.css f19; eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f34 (2 sayfa), studyo-blog.css f48 (4 sayfa), cms.css f21; eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -377,12 +377,12 @@ test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f46 (4 sayfa), cms.css f19; e
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f19"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f46"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f34"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f48"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f46">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f48">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {
@@ -445,8 +445,7 @@ test("14 inceleme: Son gönderim tarih uydurmaz; birden çok sorunlu kartta tek 
   assert.match(govde("kaydet"), /not\(K\.not,bm,'ok'\);if\(yeni\)duyur\(bm\);/);
   /* OAuth formunda da güvenlik cümlesi */
   assert.ok(govde("formAc").includes("el('p','ipucu',L('Bağlantı bilgin şifreli saklanır.','Your connection details are stored encrypted.'))"));
-  /* iskelet şeridin boyunda (cms.css'e dokunulmadan) */
-  assert.match(SB, /\n\.bo-sayfa \.cms-isk-ozet\{height:103px\}/);
-  assert.match(SB.slice(SB.indexOf("/* --- dar ekran --- */")), /\.bo-sayfa \.cms-isk-ozet\{height:206px\}/);
-  assert.match(SB, /@media \(max-width:360px\)\{\.bo-sayfa \.cms-isk-ozet\{height:272px\}/);
+  /* obux10 G7.3: iskelet kit ck-iskelet (bölüm başlığı + 3 satır); şerit boyundaki özet iskeleti kalktı */
+  assert.doesNotMatch(SB, /cms-isk-ozet/);
+  assert.ok(govde("iskeletGecikmeli").includes("el('span','ck-iskelet ck-iskelet--baslik ck-iskelet--w40')"));
 });
