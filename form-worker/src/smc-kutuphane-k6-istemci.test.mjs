@@ -510,7 +510,7 @@ test("d5) Kütüphanem sayfalı: ilk sayfa + 'Daha fazla göster' sonraki sayfay
   await bekle(10);
   // ykux15 (m4): boş Kütüphanem kit ck-durum (başlık + cümle); metin .ms-bos'ta kalır
   assert.equal(kutP(bos).querySelector(".ck-durum__baslik").textContent, "Kütüphanende yayınlanabilir dosya yok");
-  assert.match(kutP(bos).querySelector(".ms-bos").textContent, /görsel, logo ya da video yükleyince burada seçebilirsin/);
+  assert.match(kutP(bos).querySelector(".ms-bos").textContent, /yüklediğin görsel, logo ve videolar burada listelenir/);
   // "Daha fazla" ağ hatası: eldeki öğeler kalır, uyarı yazılır, düğme yeniden denenebilir
   let n = 0;
   const hata = MS.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: () => (n++ ? Promise.reject(new Error("ag")) : Promise.resolve({ _s: 200, ok: true, varliklar: [v(1)], sonraki: "s" })), yayinVarlik: () => Promise.resolve({}) });
@@ -591,7 +591,7 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
   const bekl = [
     ["kutuphane.html", "varlik-yayin.js", "f2"], ["en/library.html", "varlik-yayin.js", "f2"],
     ["kutuphane.html", "varlik-sayfa.js", "f19"], ["en/library.html", "varlik-sayfa.js", "f19"],
-    ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m4"], ["en/publish-queue.html", "studyo-medya-sec.js", "m4"],
+    ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m5"], ["en/publish-queue.html", "studyo-medya-sec.js", "m5"],
     ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f48"], ["en/publish-queue.html", "studyo-kuyruk.js", "f48"],
     ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f27"]),
   ];

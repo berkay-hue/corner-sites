@@ -1,11 +1,12 @@
 // node --test src/smc-kuyruk-ykux15.test.mjs — Yayın kuyruğu ykux15: Medya seç modalı (YOL ykux15; A-2.2). Gerçek
-// studyo-medya-sec.js (m4) vm'de, küçük sahte DOM (kit yok: yedek sekme yolu) ve isteğe bağlı sahte IndexedDB ile.
+// studyo-medya-sec.js (m5) vm'de, küçük sahte DOM (kit yok: yedek sekme yolu) ve isteğe bağlı sahte IndexedDB ile.
 // 1) Seçim yokken "Ekle" aria-disabled, sayaç her kipte görünür ("0 seçili"; Ekle'nin aria-describedby'ı); seçince açılır, yükleme
 //    sürerken yine pasif. 2) Boş sekme kit ck-durum: ikon dairesi, h3 başlık, cümle, tek ikincil eylem "Bilgisayarından yükle"
 //    (sekmeyi değiştirir, odak dosya alanında); dolgulu düğme yok; yükleme kapalıyken eylem yok. 3) İlk açılış: Stüdyo boşsa ilk dolu
 //    sekme (geçmiş, sonra Kütüphanem) seçilir; Stüdyo doluysa, açılış başka sekmeyle istendiyse ya da kullanıcı sekme değiştirdiyse
 //    dokunulmaz. 4) 390: sekme listesi kit ck-sekmeler (yatay kaydırma + taşan kenarda solma), seçilen sekme görünür alana kaydırılır,
-//    sekme adı kırpılmaz. 5) Kaynak kuralları ve ?v m4 (TR + EN).
+//    sekme adı kırpılmaz. 5) Kaynak kuralları ve ?v m5 (TR + EN). İnceleme: Stüdyo boş durumu ağ beklemez, seçilebilir öğe sayılır,
+//    sayaç gövdenin sonunda, 320 solma payı, oto not bayrağı (3f–3h, 4b).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -96,8 +97,8 @@ const VY = { durum: () => "uygun", neden: () => "" };
 const kayit = (id, ad) => ({ id, ts: Date.now(), tur: "gorsel", ad, dosya: new Blob(["x"], { type: "image/png" }), boyut: 1 });
 
 /* ---------- 1) Ekle + sayaç ---------- */
-test("1a) tek seçim: Ekle seçim yokken aria-disabled, sayaç görünür '0 seçili' ve Ekle'yi açıklar; seçince açılır, bırakınca kapanır (TR + EN)", async () => {
-  for (const [lang, sifir, bir] of [["tr", "0 seçili", "1 seçili"], ["en", "0 selected", "1 selected"]]) {
+test("1a) tek seçim: Ekle seçim yokken aria-disabled, sayaç görünür '0 seçili · önce bir öğe seç' (neden) ve Ekle'yi açıklar; seçince açılır, bırakınca kapanır (TR + EN)", async () => {
+  for (const [lang, sifir, bir] of [["tr", "0 seçili · önce bir öğe seç", "1 seçili"], ["en", "0 selected · pick an item first", "1 selected"]]) {
     const { MS } = kur(lang);
     const dlg = MS.ac({ sekme: "gecmis", gecmis: () => Promise.resolve(GECMIS) });
     const ekle = dlg.querySelector(".ms-ekle"), say = dlg.querySelector(".ms-sayac");
@@ -105,6 +106,12 @@ test("1a) tek seçim: Ekle seçim yokken aria-disabled, sayaç görünür '0 se�
     assert.equal(say.hidden, false, "sayaç tek seçimde de görünür");
     assert.equal(say.textContent, sifir);
     assert.ok(say.id && ekle.getAttribute("aria-describedby") === say.id, "Ekle'nin nedeni sayaçta");
+    // 390'da görsel sıra = DOM sırası: sayaç gövdenin sonunda (Ekle'nin hemen üstü), alt çubukta yalnız Vazgeç + Ekle
+    const govde = dlg.querySelector(".ck-modal__govde"), ayak = dlg.querySelector(".ck-modal__ayak");
+    assert.equal(say.parentNode, govde);
+    assert.equal(govde.children[govde.children.length - 1], say, "sayaç gövdenin son öğesi");
+    assert.deepEqual(ayak.children.map((c) => c.className.includes("ms-ekle") ? "ekle" : c.textContent), [lang === "en" ? "Cancel" : "Vazgeç", "ekle"]);
+    assert.equal(say.getAttribute("aria-live"), null, "tek seçimde canlı bölge değil (çift duyuru yok)");
     assert.match(ekle.className, /ck-btn--birincil/, "Ekle modalın tek birincili kalır");
     await bekle();
     const og = dlg.querySelectorAll(".ms-oge");
@@ -126,6 +133,7 @@ test("1b) çoklu: sayaç '0 seçili · 2–10 öğe' + Ekle pasif; 1 öğe seçi
   const dlg = MS.ac({ coklu: true, sekme: "yukle", yukle: () => new Promise((r) => { coz = r; }) });
   const ekle = dlg.querySelector(".ms-ekle"), say = dlg.querySelector(".ms-sayac");
   assert.equal(say.textContent, "0 seçili · 2–10 öğe");
+  assert.equal(say.getAttribute("aria-live"), "polite", "çoklu kipte sayaç canlı (m3 gibi)");
   assert.equal(ekle.getAttribute("aria-disabled"), "true");
   const inp = dlg.querySelector(".ms-dosya");
   inp.files = [new Blob(["a"], { type: "image/jpeg" }), new Blob(["b"], { type: "image/jpeg" })].map((b, i) => Object.assign(b, { name: "g" + i + ".jpg" }));
@@ -212,7 +220,7 @@ test("2c) yükleme kapalıyken (o.yukleAcik false) boş sekmede eylem yok; Küt�
 
 /* ---------- 3) İlk açılış: ilk dolu sekme ---------- */
 test("3a) Stüdyo boş + geçmiş dolu → İçerik geçmişi seçilir, panel görünür, kısa not; Stüdyo paneli boş durumda kalır (TR + EN)", async () => {
-  for (const [lang, not] of [["tr", "Stüdyo’da dosya yok; İçerik geçmişi sekmesi açıldı."], ["en", "Nothing in Studio yet; showing Content history."]]) {
+  for (const [lang, not] of [["tr", "Stüdyoda dosya yok; İçerik geçmişi sekmesi açıldı."], ["en", "Nothing in Studio yet; showing Content history."]]) {
     const { MS } = kur(lang);
     const dlg = MS.ac({ sekme: "studyo", gecmis: () => Promise.resolve(GECMIS) });
     assert.equal(seciliAd(dlg), "studyo", "açılışta Stüdyo (karar yüklemeden sonra)");
@@ -302,6 +310,69 @@ test("3e) geçmiş hatası kendiliğinden geçişi durdurur (Stüdyo boş durumu
   assert.equal(dlg.querySelectorAll(".ms-oge").length, 2);
 });
 
+test("3f) Stüdyo boş durumu ağ beklemez: geçmiş gecikirken Stüdyo hemen boş durum + eylem; geçmiş gelince geçilir. Stüdyo panelinde odak varken geçilmez", async () => {
+  const { MS } = kur("tr");
+  let coz;
+  const dlg = MS.ac({ gecmis: () => new Promise((r) => { coz = r; }) });
+  await bekle(20);
+  const sp = panelAd(dlg, "studyo");
+  assert.ok(sp.querySelector(".ck-durum"), "geçmiş beklenirken Stüdyo boş durumu çizili");
+  assert.ok(sp.querySelector(".ms-bos-eylem"), "eylem hemen görünür");
+  assert.doesNotMatch(sp.textContent, /Yükleniyor/);
+  assert.equal(seciliAd(dlg), "studyo");
+  coz(GECMIS);
+  await bekle(20);
+  assert.equal(seciliAd(dlg), "gecmis", "geçmiş gelince ilk dolu sekmeye geçilir");
+
+  const b = kur("tr");
+  let coz2;
+  const dlg2 = b.MS.ac({ gecmis: () => new Promise((r) => { coz2 = r; }) });
+  await bekle(20);
+  panelAd(dlg2, "studyo").querySelector(".ms-bos-eylem").focus(); // klavyeyle eyleme geldi
+  coz2(GECMIS);
+  await bekle(20);
+  assert.equal(seciliAd(dlg2), "studyo", "odak Stüdyo panelindeyken sekme çekilmez");
+  assert.equal(dlg2.querySelector(".ms-durum").textContent, "");
+});
+
+test("3g) kendiliğinden geçiş seçilebilir öğeleri sayar: geçmişte yalnız kanala uymayan öğe varsa Stüdyo kalır; Kütüphanem'de yalnız pasif öğe varsa da", async () => {
+  const { MS } = kur("tr");
+  const izin = (x) => (x.tur === "video" ? "" : "TikTok'ta yalnız video yayınlanır.");
+  const dlg = MS.ac({ gecmis: () => Promise.resolve([GECMIS[0]]), izin });
+  await bekle(20);
+  assert.equal(seciliAd(dlg), "studyo", "tek öğe pasif → geçiş yok, Stüdyo'daki yükleme eylemi görünür kalır");
+  assert.equal(dlg.querySelector(".ms-durum").textContent, "");
+  const dlg2 = MS.ac({ gecmis: () => Promise.resolve(GECMIS), izin });
+  await bekle(20);
+  assert.equal(seciliAd(dlg2), "gecmis", "uygun video varsa geçilir");
+
+  const d = belge("tr");
+  const win = { smcVarlikYayin: { durum: () => "isleniyor", neden: () => "Hazırlanıyor." } };
+  vm.runInNewContext(MS_SRC, { window: win, document: d, URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} }, Blob, Image: class {}, Promise, setTimeout, console });
+  const k = win.Studyo.medyaSec.ac({ gecmis: () => Promise.resolve([]), kutuphane: true, varlikListe: () => Promise.resolve(KUT_LISTE), yayinVarlik: () => Promise.resolve({}) });
+  await bekle(20);
+  assert.equal(seciliAd(k), "studyo", "Kütüphanem'de yalnız pasif öğe → geçiş yok");
+});
+
+test("3h) kendiliğinden geçiş notu başka durum metni yazılınca biter: Kütüphanem yüklemesi sürerken sekme değişimi ilerleme metnini silmez", async () => {
+  const d = belge("tr");
+  const win = { smcVarlikYayin: VY };
+  vm.runInNewContext(MS_SRC, { window: win, document: d, URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} }, Blob, Image: class {}, Promise, setTimeout, console });
+  let coz;
+  const dlg = win.Studyo.medyaSec.ac({ gecmis: () => Promise.resolve([]), kutuphane: true, varlikListe: () => Promise.resolve(KUT_LISTE), yayinVarlik: () => new Promise((r) => { coz = r; }) });
+  await bekle(20);
+  assert.equal(seciliAd(dlg), "kutuphane");
+  assert.match(dlg.querySelector(".ms-durum").textContent, /Kütüphanem sekmesi açıldı/);
+  dlg.querySelector(".ms-oge").click();
+  dlg.querySelector(".ms-ekle").click();
+  await bekle();
+  assert.equal(dlg.querySelector(".ms-durum").textContent, "Yükleniyor: 1/1…");
+  sekmeler(dlg)[1].click();
+  assert.equal(dlg.querySelector(".ms-durum").textContent, "Yükleniyor: 1/1…", "ilerleme metni korunur");
+  coz({ ok: false });
+  await bekle();
+});
+
 /* ---------- 4) 390: kit ck-sekmeler ---------- */
 test("4) sekme listesi kit ck-sekmeler içinde (yatay kaydırma + taşan kenarda solma); sekme adı kırpılmaz; ok tuşları seçili sekmeyi kaydırır", async () => {
   const { MS } = kur("tr");
@@ -320,12 +391,38 @@ test("4) sekme listesi kit ck-sekmeler içinde (yatay kaydırma + taşan kenarda
 });
 
 /* ---------- 5) kaynak + ?v ---------- */
-test("5) kaynak: satır içi stil / HTML dizesi yok; Viral, kilitliMi, plan metni yok; ?v m4 TR + EN'de bir kez, eski m3 yok", () => {
+test("4b) 320: seçilen sekme kitin 40 px solma payının dışına kaydırılır (scrollIntoView 'nearest' tam görünür sayar); liste taşmıyorsa kaydırma yok", async () => {
+  const { MS } = kur("tr");
+  const dlg = MS.ac({ gecmis: () => Promise.resolve(GECMIS) });
+  const L = dlg.querySelector('[role="tablist"]'), ts = sekmeler(dlg);
+  // ölçülen 320 düzeni: liste 0–270, "İçerik geçmişi" 158–269 (sağ maskenin altında)
+  let sl = 0; // tarayıcı gibi 0–(scrollWidth − clientWidth) aralığına kıstırılır
+  Object.defineProperty(L, "scrollLeft", { get: () => sl, set: (v) => { sl = Math.max(0, Math.min(250, v)); } });
+  Object.assign(L, { scrollWidth: 520, clientWidth: 270, getBoundingClientRect: () => ({ left: 0, right: 270, width: 270 }) });
+  ts[1].getBoundingClientRect = () => ({ left: 158 - L.scrollLeft, right: 269 - L.scrollLeft, width: 111 });
+  await bekle(20);
+  assert.equal(seciliAd(dlg), "gecmis");
+  assert.equal(L.scrollLeft, 39, "sağ kenar 270 − 40 = 230'a çekilir");
+  // geri dönüşte sol pay: Stüdyo sekmesi (0–150) sol maskenin altına düşmez
+  ts[0].getBoundingClientRect = () => ({ left: 0 - L.scrollLeft, right: 150 - L.scrollLeft, width: 150 });
+  ts[0].dispatchEvent({ type: "keydown", key: "Home", bubbles: true, preventDefault() {} });
+  assert.equal(L.scrollLeft, 0);
+  // taşma yok → dokunulmaz
+  const b = kur("tr").MS.ac({});
+  const L2 = b.querySelector('[role="tablist"]');
+  Object.assign(L2, { scrollLeft: 0, scrollWidth: 600, clientWidth: 600, getBoundingClientRect: () => ({ left: 0, right: 600, width: 600 }) });
+  sekmeler(b)[2].getBoundingClientRect = () => ({ left: 400, right: 590, width: 190 });
+  b.querySelector(".ms-bos-eylem") || (await bekle());
+  b.querySelector(".ms-bos-eylem").click();
+  assert.equal(L2.scrollLeft, 0);
+});
+
+test("5) kaynak: satır içi stil / HTML dizesi yok; Viral, kilitliMi, plan metni yok; ?v m5 TR + EN'de bir kez, eski m3/m4 yok", () => {
   assert.doesNotMatch(MS_SRC, /innerHTML|insertAdjacentHTML|outerHTML|\.style\.|style:/);
   assert.doesNotMatch(MS_SRC, /kilitliMi|Viral|plan_required|IG_ONIZLEME|TT_ONIZLEME|YT_ONIZLEME|PUBLISH_/);
-  assert.match(MS_SRC, /^\/\* studyo-medya-sec\.js — Yayın kuyruğu medya seçici \(m4\)\./);
+  assert.match(MS_SRC, /^\/\* studyo-medya-sec\.js — Yayın kuyruğu medya seçici \(m5\)\./);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-medya-sec.js?v=m4"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-medya-sec\.js\?v=m3"/, d);
+    assert.equal(h.split('/assets/studyo-medya-sec.js?v=m5"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-medya-sec\.js\?v=m[34]"/, d);
   }
 });

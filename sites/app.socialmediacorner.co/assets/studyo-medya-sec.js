@@ -1,4 +1,4 @@
-/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m4).
+/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m5).
    window.Studyo.medyaSec = { ac(o), ekOku(id), hazirla(kayit, o), dosyaTur(mime) }
    Üç sekmeli kit modalı (ck-modal + ck-sekmeler); K6 (m2): o.kutuphane === true (çağıran kutDurum()===true ise verir) ve
    o.varlikListe + o.yayinVarlik varsa 4. sekme "Kütüphanem": varlık listesi varlik.js'ten (o.varlikListe → GET /app/varlik
@@ -14,11 +14,13 @@
    o.sec([{url, type:'image'|'video'|'pdf', ad, sayfa?}]). Kanal/biçime uymayan öğe o.izin({tur,mime,adet,kaynak}) → '' | gerekçe
    ile pasif olur ve gerekçe yanında yazılır. o.jpeg: Instagram için PNG/WebP görseller JPEG'e çevrilir (LinkedIn PNG alır).
    o.coklu: 2–10 (o.min/o.max) öğe seçilir; seçim sırası = gönderi sırası. İlerleme ve hata modal içindeki canlı bölgelerde.
-   m4 (ykux15, A-2.2): seçim yokken "Ekle" aria-disabled ve sayaç her kipte görünür ("0 seçili"; Ekle'nin aria-describedby'ı). Boş sekme
-     kit ck-durum (ikon dairesi, başlık, cümle) + tek ikincil eylem "Bilgisayarından yükle" (yükleme açıkken; sekmeyi değiştirir, odak dosya
-     alanına). Varsayılan açılışta (o.sekme yok ya da 'studyo') Stüdyo boşsa sırayla İçerik geçmişi, sonra Kütüphanem (kapı açıksa) yüklenir
-     ve ilk dolu sekme seçilir; kullanıcı bu arada sekme değiştirdiyse dokunulmaz. Seçim kit gibi: aria-selected + tabindex + hidden +
-     sekmeyi görünür alana kaydırma (390'da liste yatay kayar, taşan kenar kit data-tasma ile solar).
+   m4–m5 (ykux15, A-2.2): seçim yokken "Ekle" aria-disabled ve sayaç her kipte görünür ("0 seçili · önce bir öğe seç"; gövdenin sonunda,
+     Ekle'nin aria-describedby'ı). Boş sekme kit ck-durum (ikon dairesi, başlık, cümle) + tek ikincil eylem "Bilgisayarından yükle"
+     (yükleme açıkken; sekmeyi değiştirir, odak dosya alanına). Stüdyo IndexedDB'den gelince hemen çizilir; varsayılan açılışta (o.sekme
+     yok ya da 'studyo') Stüdyo boşsa sırayla İçerik geçmişi, sonra Kütüphanem (kapı açıksa) yüklenir ve seçilebilir öğesi olan ilk sekme
+     seçilir; kullanıcı bu arada sekme değiştirdiyse ya da Stüdyo panelinde odaklıysa dokunulmaz. Seçim kit gibi: aria-selected + tabindex
+     + hidden + sekmeyi görünür alana kaydırma (390/320'de liste yatay kayar, taşan kenar kit data-tasma ile solar; sekme solma payının
+     dışına alınır).
    Kurallar: metin yalnız textContent; satır içi stil yok; sunucu gövdesi ekrana yazılmaz (o.hataMetni(res) ile genel metin). */
 (function () {
   'use strict';
@@ -252,10 +254,13 @@
 
     var durum = h('p', { class: 'ms-durum', role: 'status', 'aria-live': 'polite' });
     var uyari = h('p', { class: 'ms-uyari', role: 'alert', hidden: true });
-    function durumYaz(m) { durum.textContent = m || ''; }
+    // Not dışında bir metin yazılınca kendiliğinden geçiş notu biter (sekme değişince ilerleme metni silinmesin)
+    function durumYaz(m) { otoNot = false; durum.textContent = m || ''; }
     function uyariYaz(m) { uyari.textContent = m || ''; uyari.hidden = !m; }
-    // ykux15: sayaç tek seçimde de görünür ("0 seçili"); Ekle seçim yokken (ve yükleme sürerken) aria-disabled, nedeni sayaçta
-    var sayacEl = h('p', { class: 'ms-sayac', id: pre + '-say', 'aria-live': 'polite' }), ekle = null;
+    // ykux15: sayaç tek seçimde de görünür ("0 seçili"); Ekle seçim yokken (ve yükleme sürerken) aria-disabled, nedeni sayaçta.
+    // Sayaç gövdenin sonunda (Ekle'nin hemen üstü; 390'da da görsel sıra = DOM sırası). Tek seçimde canlı bölge değil: seçim
+    // aria-pressed ile, dosya ekleme durum satırıyla duyurulur (çift duyuru olmasın); Ekle'nin aria-describedby'ı olarak okunur.
+    var sayacEl = h('p', { class: 'ms-sayac', id: pre + '-say', 'aria-live': coklu ? 'polite' : null }), ekle = null;
     function seciliSay() { return secili.reduce(function (t, k) { return t + (adaylar[k].adet || 1); }, 0); }
     function ekleDurum() {
       if (!ekle) return;
@@ -263,7 +268,8 @@
     }
     function sayacYaz() {
       var n = seciliSay();
-      sayacEl.textContent = coklu ? L(n + ' seçili · ' + min + '–' + max + ' öğe', n + ' selected · ' + min + '–' + max + ' items') : L(n + ' seçili', n + ' selected');
+      sayacEl.textContent = coklu ? L(n + ' seçili · ' + min + '–' + max + ' öğe', n + ' selected · ' + min + '–' + max + ' items')
+        : n ? L(n + ' seçili', n + ' selected') : L('0 seçili · önce bir öğe seç', '0 selected · pick an item first');
       ekleDurum();
     }
 
@@ -358,8 +364,19 @@
       });
       if (odakla) { try { t.focus(); } catch (x) { /* yok */ } }
       if (t.scrollIntoView) { try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* eski tarayıcı */ } }
+      sekmeKaydir(t);
       if (ad === 'gecmis') gecmisYukle();
       if (ad === 'kutuphane') kutYukle();
+    }
+    // Seçili sekme yatay listede görünür alana gelir; kit taşan kenarı 40 px solduğu için (data-tasma maskesi) o pay da
+    // açılır: 320'de "İçerik geçmişi" maskenin altında kalmasın. Liste taşmıyorsa kaydırma yok.
+    var SOLMA = 40;
+    function sekmeKaydir(t) {
+      if (!liste.getBoundingClientRect || !t.getBoundingClientRect || !(liste.scrollWidth > liste.clientWidth)) return;
+      var lr = liste.getBoundingClientRect(), tr = t.getBoundingClientRect();
+      var pay = Math.max(0, Math.min(SOLMA, (lr.width - tr.width) / 2));
+      var sag = tr.right - (lr.right - pay), sol = (lr.left + pay) - tr.left;
+      if (sag > 0) liste.scrollLeft += sag; else if (sol > 0) liste.scrollLeft -= sol;
     }
     function elleGecti() {
       elle = true;
@@ -378,7 +395,7 @@
       gecmis: { ikon: 'gecmis', baslik: L('İçerik geçmişinde medya yok', 'No media in your content history'),
         metin: L('Görsel ya da video içeren taslakların burada listelenir.', 'Drafts with images or videos are listed here.') },
       kutuphane: { ikon: 'karusel', baslik: L('Kütüphanende yayınlanabilir dosya yok', 'No publishable files in your library'),
-        metin: L('Kütüphane sayfasından görsel, logo ya da video yükleyince burada seçebilirsin.', 'Upload images, logos or videos on the Library page, then pick them here.') }
+        metin: L('Kütüphane sayfasına yüklediğin görsel, logo ve videolar burada listelenir.', 'Images, logos and videos you upload on the Library page are listed here.') }
     };
     // Kit ck-durum (boş): ikon dairesi + başlık + cümle + tek ikincil eylem (dolgulu düğme yok); yükleme kapalıysa eylem yok
     function bosDurum(ad) {
@@ -408,21 +425,24 @@
     panel.studyo.appendChild(h('p', { class: 'ms-bos', text: L('Yükleniyor…', 'Loading…') }));
     ekHepsi().then(function (a) {
       var l = a.map(kayitAday);
-      // Stüdyo doluysa ya da açılış başka sekmeyle istendiyse olduğu gibi; boşsa sırayla geçmiş, sonra Kütüphanem (kapı açıksa) denenir
-      if (l.length || !otoSec) { listeKur(panel.studyo, l, 'studyo'); return; }
+      // Stüdyo sonucu (IndexedDB) beklemeden çizilir: boşsa boş durumu ve eylemi hemen görünür, ağ beklenmez.
+      listeKur(panel.studyo, l, 'studyo');
+      // Stüdyo doluysa ya da açılış başka sekmeyle istendiyse olduğu gibi; boşsa sırayla geçmiş, sonra Kütüphanem (kapı açıksa)
+      // denenir ve seçilebilir öğesi olan ilk sekmeye geçilir
+      if (l.length || !otoSec) return;
       Promise.resolve().then(gecmisYukle).then(function (n) {
         if (n || !kut) return n ? 'gecmis' : '';
         return kutYukle().then(function (k) { return k ? 'kutuphane' : ''; });
       }).then(null, function () { return ''; }).then(function (hedef) {
-        listeKur(panel.studyo, l, 'studyo');
-        if (!hedef || elle || seciliSekme() !== 'studyo') return;
         var a2 = d.activeElement;
+        // Kullanıcı sekme değiştirdiyse ya da Stüdyo panelinde bir şeye (boş durum eylemi) odaklandıysa dokunulmaz
+        if (!hedef || elle || seciliSekme() !== 'studyo' || (a2 && a2 !== panel.studyo && panel.studyo.contains(a2))) return;
         sekmeGec(hedef, a2 === sekmeEl.studyo);
+        durumYaz(L('Stüdyoda dosya yok; ' + sekmeAd[hedef] + ' sekmesi açıldı.', 'Nothing in Studio yet; showing ' + sekmeAd[hedef] + '.'));
         otoNot = true;
-        durumYaz(L('Stüdyo’da dosya yok; ' + sekmeAd[hedef] + ' sekmesi açıldı.', 'Nothing in Studio yet; showing ' + sekmeAd[hedef] + '.'));
       });
     });
-    // Geçmiş: söz listelenen öğe sayısıyla çözülür (hata → 0; sekme yeniden açılınca yeniden dener)
+    // Geçmiş: söz seçilebilir (gerekçesiz) öğe sayısıyla çözülür (hata → 0; sekme yeniden açılınca yeniden dener)
     var gecmisP = null;
     function gecmisYukle() {
       if (gecmisP) return gecmisP;
@@ -437,7 +457,7 @@
             mime: tur === 'pdf' ? 'application/pdf' : tur === 'video' ? (/\.webm$/i.test(urlAd(x.url)) ? 'video/webm' : 'video/mp4') : '' });
         });
         listeKur(panel.gecmis, l, 'gecmis');
-        return l.length;
+        return l.filter(function (x) { return !gerekceBul(x); }).length;
       }, function () {
         gecmisP = null;
         bosalt(panel.gecmis);
@@ -479,8 +499,10 @@
       else if (o.jpeg && mime === 'image/png') a.vkNeden = L('Instagram JPEG ister; kütüphanedeki PNG doğrudan gönderilemez. Bilgisayarından yükle sekmesinden ekle (JPEG’e çevrilir).', 'Instagram needs JPEG; a PNG from the library can’t be sent as is. Add it from Upload from device (it is converted to JPEG).');
       return a;
     }
-    // ykux15: söz listelenen öğe sayısıyla çözülür (ilk dolu sekme seçimi için); davranış m3 ile aynı
-    function kutSay() { return kutUl ? kutUl.children.length : 0; }
+    // ykux15: söz seçilebilir (pasif olmayan) öğe sayısıyla çözülür (ilk dolu sekme seçimi için); davranış m3 ile aynı
+    function kutSay() {
+      return kutUl ? Array.prototype.filter.call(kutUl.querySelectorAll('.ms-oge'), function (b) { return b.getAttribute('aria-disabled') !== 'true'; }).length : 0;
+    }
     function kutYukle(ek, atla) {
       if (!kut || kutKapandi) return Promise.resolve(kutSay());
       if (ek ? (kutMesgul || !kutSonraki) : (kutYuklendi && !atla)) return Promise.resolve(kutSay());
@@ -589,9 +611,9 @@
           o.aciklama ? h('p', { class: 'ms-aciklama', text: o.aciklama }) : null,
           h('div', { class: 'ck-sekmeler ms-sekmeler' }, liste),
           panel.studyo, panel.gecmis, panel.yukle, panel.kutuphane || null,
-          uyari, durum
+          uyari, durum, sayacEl
         ]),
-        h('div', { class: 'ck-modal__ayak' }, [sayacEl, vazgec, ekle])
+        h('div', { class: 'ck-modal__ayak' }, [vazgec, ekle])
       ])
     ]);
     sayacYaz();
@@ -601,7 +623,7 @@
     });
     dlg.addEventListener('ck-sekme', function (ev) {
       var t = ev.detail && ev.detail.sekme;
-      if (t) elleGecti();
+      if (t) { elleGecti(); sekmeKaydir(t); }
       if (t && t.id === pre + '-t-gecmis') gecmisYukle();
       if (t && t.id === pre + '-t-kutuphane') kutYukle();
     });
