@@ -12,7 +12,7 @@
 // g) İnceleme: gün/saat hatasında panel açılır + odak; liste yeniden denemesinde odak; ck-durum eylemi düğme görünümü; 401'de tek duyuru;
 //    gönderildikten sonra özet; tek sitede düz metin; Değiştir ok simgesi; kopyalama hatasında önizleme seçili.
 // e) byux8 sonraki iş: boş başlık cümlesi "SEO kontrolündeki Başlık alanı". byux4 "Gönderildi" kalıcılığı ve byux7 fark notu bozulmaz.
-// f) Kaynak + CSS + ?v: studyo-blog-yayin.js f14 (TR + EN), studyo-blog.css f37 (Blog + Otomatik blog TR + EN); eski yok; kurallar .bl-sayfa .bl-yayin altında;
+// f) Kaynak + CSS + ?v: studyo-blog-yayin.js f14 (TR + EN), studyo-blog.css f41 (Blog + Otomatik blog TR + EN); eski yok; kurallar .bl-sayfa .bl-yayin altında;
 //    innerHTML / satır içi stil yok; hak / plan metni bayt bayt.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -437,7 +437,7 @@ test("f1) CSS: yayın bölgesi .bl-sayfa .bl-yayin altında; Değiştir paneli a
   assert.ok(SB.includes("  .bl-sayfa .bl-yayin :is(.bl-yy-ozet,.bl-yy-li-on,.bl-yy-hizli){border:1px solid CanvasText}"));
 });
 
-test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f37 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f41 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -445,11 +445,11 @@ test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f37 (B
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-7])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f39"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f41"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
   for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f39">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f41">'), p);
 });
 
 test("f3) kaynak: innerHTML / satır içi stil / confirm yok; hak, plan ve kayıt metinleri bayt bayt; push gövdesi alanları aynı", () => {

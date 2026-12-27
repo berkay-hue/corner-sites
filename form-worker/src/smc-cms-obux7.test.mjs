@@ -100,7 +100,8 @@ test("1 A1.1 boş durum: ck-durum (başlık + 3 adım), Platformunu seç + ızga
     c.ciz();
     const K = c.Kal();
     assert.equal(K.duzen, "bos");
-    assert.deepEqual(ust(c), ["div.ck-durum.cms-bos", "div.bildirim", "h2.cms-h3", "div.cms-pl-izgara", "p.ince.cms-dolu", "p.ince.cms-tam", "div.cms-form-k"]);
+    /* obux8 G2.7 / A1.3: ızgaranın önünde gizli tek satır (form açıkken), arkasında desteklenmeyenler açılır satırı */
+    assert.deepEqual(ust(c), ["div.ck-durum.cms-bos", "div.bildirim", "h2.cms-h3", "div.cms-pl-secili", "div.cms-pl-izgara", "details.acilir.cms-pl-yok", "p.ince.cms-dolu", "p.ince.cms-tam", "div.cms-form-k"]);
     const b = c.GV.childNodes[0];
     assert.deepEqual([b.childNodes[0].tagName, b.childNodes[0].className, b.childNodes[0].textContent], ["H2", "ck-durum__baslik", en ? "Let your blog write itself" : "Blogun kendi kendine yazılsın"]);
     const ol = b.childNodes[1];
@@ -174,7 +175,7 @@ test("2 A4.2 site varken durum şeridi: dl.ck-kpi-grup, 3 hücre (Sıradaki · S
   i.ciz();
   assert.equal(i.Kal().sitelerB.textContent, "Bağlı siteler · 1 / 2");
   assert.deepEqual([i.Kal().tam.hidden, i.Kal().tam.textContent], [false, "Planında 2 site bağlanabilir. Ek site için bizimle iletişime geç."]);
-  assert.ok(ust(i).indexOf("p.ince.cms-tam") === ust(i).indexOf("div.cms-pl-izgara") + 1);
+  assert.ok(ust(i).indexOf("p.ince.cms-tam") === ust(i).indexOf("details.acilir.cms-pl-yok") + 1 && ust(i).indexOf("details.acilir.cms-pl-yok") === ust(i).indexOf("div.cms-pl-izgara") + 1, "obux8: ızgara → desteklenmeyenler → plan cümlesi");
   /* yönetici (sınırsız) */
   const y = yukle();
   hazirla(y, [site()], [], { lim: { sites: 1e6, sinirsiz: true } });
@@ -367,7 +368,7 @@ test("11 CSS: yeni kurallar .bo-sayfa altında, amber yok, ol numarası korunur;
   for (const k of ["ck-kpi-grup", "ck-kpi__etiket", "ck-kpi__deger", "ck-kpi__degisim", "ck-durum", "ck-durum__baslik"]) assert.ok(kitMd.includes(k), k);
 });
 
-test("12 ?v: cms.js f28 (2 sayfa), studyo-blog.css f30 (4 sayfa), cms.css f17 değişmedi; eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f30 (2 sayfa), studyo-blog.css f41 (4 sayfa), cms.css f17 değişmedi; eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -376,12 +377,12 @@ test("12 ?v: cms.js f28 (2 sayfa), studyo-blog.css f30 (4 sayfa), cms.css f17 de
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f28"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f30"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f39"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f41"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f39">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f41">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {

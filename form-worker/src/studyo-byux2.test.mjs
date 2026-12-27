@@ -242,7 +242,7 @@ test("c) ?v: studyo-blog.css f30 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; b
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f39"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f41"/g) || []).length;
     yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
