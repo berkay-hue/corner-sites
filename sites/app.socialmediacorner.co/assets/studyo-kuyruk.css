@@ -523,6 +523,11 @@
 .kq-durum-bas--hata .kq-durum-ikon{color:var(--ck-bad)}
 .kq-durum-bas--sessiz .kq-durum-ikon{color:var(--ink3)}
 @media (min-width:769px){.kq-ayrinti-bas .kq-bas-rozet{display:none}}
+/* Sırada / Yayınlanıyor (ykux9 inceleme 6): geniş ekranda rozet gizli olduğundan nabız noktası durum adının yanında; dar ekranda rozetteki
+   nokta yeter (iki nokta olmaz). Azaltılmış harekette durur; forced-colors'ta metin rengi */
+@media (min-width:769px){.kq-durum-bas--nokta .kq-durum-ad::after{content:"";display:inline-block;vertical-align:middle;width:var(--s1b);height:var(--s1b);margin-inline-start:var(--s1b);border-radius:var(--ck-r-full);background:var(--ck-info);animation:kq-nabiz var(--sure-1600) ease-in-out infinite}}
+@media (min-width:769px) and (prefers-reduced-motion:reduce){.kq-durum-bas--nokta .kq-durum-ad::after{animation:none}}
+@media (min-width:769px) and (forced-colors:active){.kq-durum-bas--nokta .kq-durum-ad::after{forced-color-adjust:none;background:CanvasText}}
 /* Bilgiler: plan zamanının altında cihaz saati (yalnız cihaz İstanbul değilse); teknik alanlar kapalı açılır blokta */
 .kq-cihaz-saat{display:block;margin-top:var(--s0);color:var(--ink3);font:var(--t-12)}
 .kq-teknik{display:grid;gap:var(--s1);padding-top:var(--s1);border-top:1px solid var(--line)}

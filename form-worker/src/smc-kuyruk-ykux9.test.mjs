@@ -259,9 +259,63 @@ test("2b durum adı ≤ 2 (başlık rozeti + kart), hata cümlesi ≤ 2 (kutu + 
     assert.doesNotMatch(eylem(kk).querySelectorAll(".ck-uyari__metin").map((x) => x.textContent).join(" "), /lease_expired/);
   }
   // kaldırılan işin öneki kod satırında görünmez; tanınmayan biçim satır çizmez
-  const ks = kes(K, "function kodSatiri(");
+  const ks = kes(K, "function kodGecerli(");
   assert.match(ks, /k\.indexOf\(KALDIR_ONEK\) === 0/);
   assert.match(ks, /\/\^\[a-z0-9_:\]\{1,80\}\$\/i\.test\(k\)/);
+  assert.match(kes(K, "function kodSatiri("), /var k = kodGecerli\(kod\);/);
+});
+
+test("2c inceleme 1: kod satırı çizilen kutuda metin kodu parantezle bir daha yazmaz (başarısız, kontrol, yeniden); Geçmiş aynen (TR + EN)", async () => {
+  const isler = [
+    is(60, "basarisiz", { platform: "instagram", dk: -200, upd: -190, last_error: "ig_container_error:2207026", attempts: 1 }),
+    is(61, "basarisiz", { dk: -200, upd: -190, last_error: "garip_kod", attempts: 1 }),
+    is(62, "basarisiz", { dk: -200, upd: -190, last_error: "max_attempts:li_500", attempts: 5 }),
+    is(63, "kontrol", { dk: -400, upd: -390, last_error: "li_422:FIELD_LENGTH_TOO_LONG" }),
+    is(64, "planlandi", { dk: -20, last_error: "li_503", attempts: 1, next_try_at: Z(dk(30)) }),
+    is(65, "basarisiz", { dk: -200, upd: -190, last_error: "tuhaf kod!", attempts: 1 }),
+  ];
+  const bek = {
+    60: [["Instagram medyayı işleyemedi; dosya biçimini, süresini ve boyutunu kontrol et.", "ig_container_error:2207026"],
+      ["Instagram could not process the media; check the file format, length and size.", "ig_container_error:2207026"]],
+    61: [["Bilinmeyen hata.", "garip_kod"], ["Unknown error.", "garip_kod"]],
+    62: [["Birkaç deneme başarısız oldu (LinkedIn geçici bir hata verdi).", "max_attempts:li_500"], ["Several attempts failed (LinkedIn returned a temporary error).", "max_attempts:li_500"]],
+    63: [["LinkedIn gönderiyi kabul etmedi; metni ve medyayı kontrol et.", "li_422:FIELD_LENGTH_TOO_LONG"], ["LinkedIn did not accept the post; check the text and media.", "li_422:FIELD_LENGTH_TOO_LONG"]],
+  };
+  for (const en of [false, true]) {
+    for (const [id, d] of Object.entries(bek)) {
+      const [metin, kod] = d[en ? 1 : 0];
+      const k = kur({ hash: "#is=" + id, isler, en }); await k.bekle();
+      const kutu = eylem(k).querySelector(".ck-uyari");
+      assert.equal(kutu.querySelector(".ck-uyari__metin").textContent, metin, "#" + id);
+      assert.equal(kutu.querySelector(".ck-durum__kod").textContent, (en ? "Code: " : "Kod: ") + kod, "#" + id);
+      assert.equal(kutu.textContent.split(kod).length - 1, 1, "#" + id + " kod kutuda bir kez");
+    }
+    // yeniden denenecek (ykux1 geçiş kutusu): metinde "(503)" yok, kod satırında var
+    const y = kur({ hash: "#is=64", isler, en }); await y.bekle();
+    const g = eylem(y).querySelector(".kq-gecis");
+    assert.match(g.querySelector(".ck-uyari__metin").textContent, en ? /One attempt did not go through: LinkedIn returned a temporary error\. / : /Bir deneme olmadı: LinkedIn geçici bir hata verdi\. /);
+    assert.doesNotMatch(g.querySelector(".ck-uyari__metin").textContent, /503/);
+    assert.equal(g.querySelector(".ck-durum__kod").textContent, (en ? "Code: " : "Kod: ") + "li_503");
+    // tanınmayan biçim kod satırı çizmez; kod metinde kalır
+    const t = kur({ hash: "#is=65", isler, en }); await t.bekle();
+    const tk = eylem(t).querySelector(".ck-uyari--hata");
+    assert.equal(tk.querySelector(".ck-durum__kod"), null);
+    assert.equal(tk.querySelector(".ck-uyari__metin").textContent, (en ? "Unknown error" : "Bilinmeyen hata") + " (tuhaf kod!).");
+  }
+  // Geçmiş ve "Son hata" sonHata'nın kodlu metnini kullanır (değişmedi)
+  const k = kur({ hash: "#is=60", isler, olaylar: { 60: [{ at: Z(dk(-190)), from_state: "yayinlaniyor", to_state: "basarisiz", note: "ig_container_error:2207026", by: "system" }] } }); await k.bekle();
+  assert.match(k.kok.querySelector(".kq-gecmis-kap").textContent, /\(Instagram kodu 2207026\)/);
+});
+
+test("2d inceleme 6: Sırada / Yayınlanıyor nabız noktası geniş ekranda durum adının yanında (dar ekranda rozette)", async () => {
+  const isler = [...temel(), is(66, "planlandi", { dk: -2 })];
+  for (const [id, var_] of [[46, true], [66, true], [47, false], [41, false], [23, false]]) {
+    const k = kur({ hash: "#is=" + id, isler }); await k.bekle();
+    assert.equal(eylem(k).querySelector(".kq-durum-bas").classList.contains("kq-durum-bas--nokta"), var_, "#" + id);
+  }
+  assert.match(KC, /@media \(min-width:769px\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{[^}]*animation:kq-nabiz/);
+  assert.match(KC, /@media \(min-width:769px\) and \(prefers-reduced-motion:reduce\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{animation:none\}\}/);
+  assert.match(KC, /@media \(min-width:769px\) and \(forced-colors:active\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{forced-color-adjust:none;background:CanvasText\}\}/);
 });
 
 /* ---------- 3 · Bilgiler ---------- */
@@ -406,7 +460,7 @@ test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutu
   }
   assert.doesNotMatch(kes(K, "function ayrintiGoster("), /innerHTML|insertAdjacentHTML|\.style\.|'style'|style:/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f37"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f34"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f38"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f35"').length - 1, 1, d);
   }
 });

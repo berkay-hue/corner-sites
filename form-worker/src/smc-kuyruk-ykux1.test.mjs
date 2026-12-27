@@ -379,7 +379,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
     "Sıradaki deneme gecikti. Hesap bağlantını kontrol et: ", "Sıradaki deneme birkaç dakika içinde.", "sonHata(j.last_error)"]) assert.ok(gk.includes(s), s);
   assert.ok(kes(K, "function degisimDuyurusu(").includes("'The result is unclear; please check.'"));
   assert.match(gk, /bagLink\('Bağlı hesaplar', 'Connected accounts'\)/);
-  assert.match(gk, /class: 'ck-durum__kod'/, "kod yalnız ayrı satırda");
+  assert.match(gk, /if \(kod\) govde\.appendChild\(kodSatiri\(kod\)\);/, "kod yalnız ayrı satırda (ykux9 kodSatiri)");
+  assert.ok(gk.includes("kutuHata(j.last_error)"), "ykux9 inceleme 1: kod satırı varken metinde parantezli kod yok");
   assert.doesNotMatch(gk, /MAX_ATTEMPTS|\b5\b deneme|\/ ?5/, "deneme tavanı yazılmaz");
   // ykux9 (A-4.5): olay zamanı göreli kısa biçimde <time> içinde
   assert.match(ay, /if \(gd\.kod === 'yeniden'\) \{ var nms = msAl\(j\.next_try_at\); satirEkle\(L\('Sıradaki deneme', 'Next attempt'\), \[zamanEl\(nms, goreliTarih\(nms\)\)\]\); \}/);
@@ -401,8 +402,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f37"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f34"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f38"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f35"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[678]"|studyo-kuyruk\.css\?v=f2[345]"/, d);
   }
 });

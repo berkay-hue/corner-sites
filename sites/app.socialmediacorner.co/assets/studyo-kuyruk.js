@@ -187,7 +187,8 @@
     return h('span', { class: 'kq-durum-ikon', 'aria-hidden': 'true' }, svg);
   }
   function durumBasi(gd, cumle, sessiz) {
-    return h('div', { class: 'kq-durum-bas kq-durum-bas--' + gd.ton, 'data-durum': gd.kod }, [
+    // ykux9 inceleme 6: geniş ekranda başlık rozeti gizli; Sırada / Yayınlanıyor canlılık noktası durum adının yanında
+    return h('div', { class: 'kq-durum-bas kq-durum-bas--' + gd.ton + (gd.nokta ? ' kq-durum-bas--nokta' : ''), 'data-durum': gd.kod }, [
       durumIkon(gd.kod),
       h('div', { class: 'kq-durum-yazi' }, [h('p', { class: 'kq-durum-ad', text: gd.ad }), cumle == null ? null : durumMetni(cumle, sessiz)])
     ]);
@@ -592,16 +593,18 @@
     if (res && res.status === 403 && kod === 'forbidden') return L('Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış.', 'You don’t have permission for this. Ask the account owner or your admin.');
     return hataMetni(kod);
   }
-  function sonHata(kod) {
+  // kodsuz: metnin sonundaki parantezli kod yazılmaz (kod hemen altında ck-durum__kod satırında okunur; ykux9 inceleme 1)
+  function sonHata(kod, kodsuz) {
     if (!kod) return '';
+    var kp = function (s) { return kodsuz ? '' : ' (' + s + ')'; };
     // ykux4: kuyruktan kaldırılan başarısız işte kod "dismissed:<kod>" (ykux3); yalnız ilk önek soyulur, alttaki neden okunur
     var k = String(kod);
     if (k.indexOf(KALDIR_ONEK) === 0) k = k.slice(KALDIR_ONEK.length);
     if (!k) return '';
-    if (k.indexOf('max_attempts:') === 0) return L('Birkaç deneme başarısız oldu', 'Several attempts failed') + ' (' + sonHata(k.slice(13)).replace(/\.$/, '') + ').';
+    if (k.indexOf('max_attempts:') === 0) return L('Birkaç deneme başarısız oldu', 'Several attempts failed') + ' (' + sonHata(k.slice(13), kodsuz).replace(/\.$/, '') + ').';
     // Instagram video hatası sayısal kodla gelir (ig_container_error:2207026): metin + kod
     var ek = /^(ig_container_error):(\d{3,7})$/.exec(k);
-    if (ek) return sonHata(ek[1]).replace(/\.$/, '') + ' (' + L('Instagram kodu', 'Instagram code') + ' ' + ek[2] + ').';
+    if (ek) return sonHata(ek[1]).replace(/\.$/, '') + kp(L('Instagram kodu', 'Instagram code') + ' ' + ek[2]) + '.';
     var m = {
       stale: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; süre doldu.', 'It could not be published within 24 hours of the scheduled time; the window expired.'),
       lease_expired: L('Yayın sırasında bağlantı koptu; gönderinin çıkıp çıkmadığı bilinmiyor.', 'The connection dropped while publishing; it is unknown whether the post went out.'),
@@ -703,8 +706,8 @@
       if (pk[2] === 'quota') return m.ig_quota;
       if (pk[2] === 'forbidden') return L(ad + ' bu gönderi için izin vermedi; hesap izinlerini kontrol et.', ad + ' did not allow this post; check the account permissions.');
       return +pk[2] >= 500
-        ? L(ad + ' geçici bir hata verdi', ad + ' returned a temporary error') + ' (' + pk[2] + ').'
-        : L(ad + ' gönderiyi kabul etmedi; metni ve medyayı kontrol et', ad + ' did not accept the post; check the text and media') + ' (' + pk[2] + ').';
+        ? L(ad + ' geçici bir hata verdi', ad + ' returned a temporary error') + kp(pk[2]) + '.'
+        : L(ad + ' gönderiyi kabul etmedi; metni ve medyayı kontrol et', ad + ' did not accept the post; check the text and media') + kp(pk[2]) + '.';
     }
     // LinkedIn: medya bağlantısı (li_media_404 dışı), yükleme (li_upload_400), işlenmemiş medyayla gönderi (li_post_422),
     // kalıcı ret + LinkedIn kodu (li_422:FIELD_LENGTH_TOO_LONG)
@@ -713,27 +716,27 @@
       ? L('Medya bağlantısı açılamadı; bağlantının herkese açık olduğunu kontrol et', 'The media link could not be opened; check that the link is public')
       : lm[1] === 'upload'
         ? L('Medya LinkedIn\'e yüklenemedi', 'The media could not be uploaded to LinkedIn')
-        : L('LinkedIn medya hazır olmadığı için gönderiyi henüz almadı; yeniden denenir', 'LinkedIn did not take the post yet because the media is not ready; it will be retried')) + ' (' + lm[2] + ').';
+        : L('LinkedIn medya hazır olmadığı için gönderiyi henüz almadı; yeniden denenir', 'LinkedIn did not take the post yet because the media is not ready; it will be retried')) + kp(lm[2]) + '.';
     var lk = /^li_(\d{3}):([A-Za-z0-9_]{1,48})$/.exec(k);
-    if (lk) return L('LinkedIn gönderiyi kabul etmedi; metni ve medyayı kontrol et', 'LinkedIn did not accept the post; check the text and media') + ' (' + lk[1] + ', ' + lk[2] + ').';
+    if (lk) return L('LinkedIn gönderiyi kabul etmedi; metni ve medyayı kontrol et', 'LinkedIn did not accept the post; check the text and media') + kp(lk[1] + ', ' + lk[2]) + '.';
     // TikTok: video bağlantısı (tt_media_404), yükleme (tt_upload_413), spam koruması, öteki TikTok kodları (tt_<kod>)
     var tm = /^tt_(media|upload)_(\d{3})$/.exec(k);
     if (tm) return (tm[1] === 'media'
       ? L('Video bağlantısı açılamadı; bağlantının herkese açık olduğunu kontrol et', 'The video link could not be opened; check that the link is public')
-      : L('Video TikTok\'a yüklenemedi', 'The video could not be uploaded to TikTok')) + ' (' + tm[2] + ').';
+      : L('Video TikTok\'a yüklenemedi', 'The video could not be uploaded to TikTok')) + kp(tm[2]) + '.';
     if (/^tt_spam_risk/.test(k)) return m.tt_spam_risk;
     // TikTok işleme hatası (tt_failed:<fail_reason>): kod olduğu gibi gösterilir
     var tf = /^tt_failed:([a-z0-9_]{1,64})$/.exec(k);
-    if (tf) return L('TikTok videoyu işleyemedi', 'TikTok could not process the video') + ' (' + tf[1] + ').';
-    if (/^tt_[a-z0-9_]+$/.test(k)) return L('TikTok gönderiyi kabul etmedi', 'TikTok did not accept the post') + ' (' + k.slice(3) + ').';
+    if (tf) return L('TikTok videoyu işleyemedi', 'TikTok could not process the video') + kp(tf[1]) + '.';
+    if (/^tt_[a-z0-9_]+$/.test(k)) return L('TikTok gönderiyi kabul etmedi', 'TikTok did not accept the post') + kp(k.slice(3)) + '.';
     // YouTube: video bağlantısı (yt_media_404), yükleme (yt_upload_500)
     var ym = /^yt_(media|upload)_(\d{3})$/.exec(k);
     if (ym) return (ym[1] === 'media'
       ? L('Video bağlantısı açılamadı; bağlantının herkese açık olduğunu kontrol et', 'The video link could not be opened; check that the link is public')
-      : L('Video YouTube\'a yüklenemedi; videonun kanalda çıkıp çıkmadığını kontrol et', 'The video could not be uploaded to YouTube; check whether the video went out on the channel')) + ' (' + ym[2] + ').';
+      : L('Video YouTube\'a yüklenemedi; videonun kanalda çıkıp çıkmadığını kontrol et', 'The video could not be uploaded to YouTube; check whether the video went out on the channel')) + kp(ym[2]) + '.';
     // YouTube: öteki kodlar yt_<reason> (ör. yt_invalidTitle, yt_media_404)
-    if (/^yt_[A-Za-z0-9_]{1,64}$/.test(k)) return L('YouTube videoyu kabul etmedi', 'YouTube did not accept the video') + ' (' + k.slice(3) + ').';
-    return L('Bilinmeyen hata', 'Unknown error') + ' (' + k + ').';
+    if (/^yt_[A-Za-z0-9_]{1,64}$/.test(k)) return L('YouTube videoyu kabul etmedi', 'YouTube did not accept the video') + kp(k.slice(3)) + '.';
+    return L('Bilinmeyen hata', 'Unknown error') + kp(k) + '.';
   }
   // ykux4 (D-4.3): süresi dolan (stale) iş de çoğunlukla kopan bağlantıdan; "Bağlı hesaplar" adımı onda da çıkar
   function yenidenBaglaGerek(kod) { return /(^|:)(stale|reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
@@ -2638,7 +2641,7 @@
     } else if (gd.kod === 'yeniden') {
       var t = msAl(j.next_try_at), st = ist(t), sa = st.gun === ist(simdi()).gun ? st.saat : kisaTarih(t);
       ton = ' ck-uyari--uyari';
-      metin.push((j.last_error ? L('Bir deneme olmadı: ', 'One attempt did not go through: ') + sonHata(j.last_error) : L('Bir deneme olmadı.', 'One attempt did not go through.')) + ' ');
+      metin.push((j.last_error ? L('Bir deneme olmadı: ', 'One attempt did not go through: ') + kutuHata(j.last_error) : L('Bir deneme olmadı.', 'One attempt did not go through.')) + ' ');
       if (gd.gecikti) metin.push(L('Sıradaki deneme gecikti. Hesap bağlantını kontrol et: ', 'The next attempt is overdue. Check your account connection: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.');
       else if (t <= simdi()) metin.push(L('Sıradaki deneme birkaç dakika içinde.', 'The next attempt will happen within a few minutes.'));
       else metin.push(L('Sıradaki deneme ' + sa + saatEk(st.saat) + '.', 'The next attempt is at ' + sa + '.'));
@@ -2650,15 +2653,22 @@
       metin.push(L('Saati geldi; birkaç dakika içinde yayınlanır.', 'It\'s time to post; it will be published within a few minutes.'));
     } else return null;
     var govde = h('div', { class: 'ck-uyari__govde' }, h('p', { class: 'ck-uyari__metin' }, metin));
-    if (kod && /^[a-z0-9_:]{1,80}$/i.test(kod)) govde.appendChild(h('p', { class: 'ck-durum__kod', text: L('Kod: ', 'Code: ') + kod }));
+    if (kod) govde.appendChild(kodSatiri(kod));
     return h('div', { class: 'ck-uyari kq-gecis' + ton, 'data-gecis': gd.kod + (gd.gecikti ? '-gecikti' : '') }, govde);
   }
   // ykux9 (A-8.2): hata kodu kutunun altında ayrı satırda (ck-durum__kod); "dismissed:" öneki ve geçersiz kod yazılmaz
-  function kodSatiri(kod) {
+  function kodGecerli(kod) {
     var k = String(kod || '');
     if (k.indexOf(KALDIR_ONEK) === 0) k = k.slice(KALDIR_ONEK.length);
-    return /^[a-z0-9_:]{1,80}$/i.test(k) ? h('p', { class: 'ck-durum__kod', text: L('Kod: ', 'Code: ') + k }) : null;
+    return /^[a-z0-9_:]{1,80}$/i.test(k) ? k : '';
   }
+  function kodSatiri(kod) {
+    var k = kodGecerli(kod);
+    return k ? h('p', { class: 'ck-durum__kod', text: L('Kod: ', 'Code: ') + k }) : null;
+  }
+  // ykux9 inceleme 1: kod satırı çizilen kutuda metin kodu parantezle bir daha yazmaz ("(Instagram kodu …)", "Bilinmeyen hata (x)");
+  // kod satırı çizilemiyorsa (tanınmayan biçim) kod metinde kalır
+  function kutuHata(kod) { return sonHata(kod, !!kodGecerli(kod)); }
   function yenileDugmesi() {
     var b = h('button', { type: 'button', class: 'btn btn-cizgi', 'data-kq-yenile': '', 'data-odak-anahtar': 'kq-yenile', text: L('Yenile', 'Refresh') });
     b.addEventListener('click', function () { if (b.getAttribute('aria-busy') !== 'true') sessizTazele(true, b); });
@@ -3195,7 +3205,7 @@
       // kutuda neden + ayrı satırda kod (Bilgiler'de Son hata yok)
       hataGosterildi = true;
       add(eylem, [
-        uyariKutu('hata', sonHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.'), { ek: [kodSatiri(j.last_error)] }),
+        uyariKutu('hata', kutuHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.'), { ek: [kodSatiri(j.last_error)] }),
         adimlar,
         // ykux2: kilitliyken yeniden deneme bloğu ve adımlar yerine kilit kutusu
         kilit ? planKilitUyari() : igGorselsiz || ttAyarsiz || ytAyarsiz ? uyariKutu('uyari', tiktok
@@ -3238,7 +3248,7 @@
       // ykux9: "Sonuç belirsiz" durum başlığının cümlesi; kutuda neden (varsa) + kontrol cümlesi + kod
       basCumle = L('Sonuç belirsiz: gönderi yayınlanmış olabilir.', 'Result unclear: the post may have been published.'); hataGosterildi = true;
       add(eylem, [
-        uyariKutu('uyari', sonHata(j.last_error) || null, { ek: [
+        uyariKutu('uyari', kutuHata(j.last_error) || null, { ek: [
           // ykux2: kilitliyken yeniden deneme kapalı; yalnız kontrol + işaretle kısmı kalır
           h('p', { class: 'ck-uyari__metin', text: kilit ? L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle.', 'Check your ' + kanal + ' account first. If the post is there, mark it.')
             : L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle; yoksa yeniden dene. Kontrol etmeden yeniden denersen gönderi iki kez çıkabilir.', 'Check your ' + kanal + ' account first. If the post is there, mark it; if not, retry. Retrying without checking may publish it twice.') }),
