@@ -168,8 +168,30 @@ test("A15 + cron17: saatlik cron D1 bütçesi: temizlik batch'inin ifadeleri mod
 
 test("A15: postOut content_deleted yalnız içeriği olmuş ve boşaltılmış yazıda; istemci yeniden göndermeyi gizler", async () => {
   const { postOut } = await import("./cms.js");
-  const p = (state, markdown) => postOut({ id: 1, state, markdown }).content_deleted;
+  const p = (state, markdown, title = "Başlık") => postOut({ id: 1, state, markdown, title }).content_deleted;
   for (const s of ["gonderildi", "yayinlandi", "basarisiz"]) { assert.equal(p(s, null), true, s); assert.equal(p(s, "# m"), false, s); }
   for (const s of ["uretiliyor", "hazir", "gonderiliyor", "kota", "iptal"]) assert.equal(p(s, null), false, s);
+  // obux2 E3.1: yazılamayan (başlıksız) başarısız yazıda içerik hiç olmadı → silindi denmez
+  for (const t of [null, "", "   "]) assert.equal(p("basarisiz", null, t), false, JSON.stringify(t));
   assert.equal("markdown" in postOut({ id: 1, state: "gonderildi", markdown: "# m" }), false, "gövde istemciye gitmez");
+});
+
+test("obux2 E3.3: postOut keep_until keepDaysDeyim ile aynı kural: bitmiş + gövde duruyor → updated_at + DRAFT_KEEP_DAYS; sınırın iki yanı", async () => {
+  const { postOut } = await import("./cms.js");
+  const ku = o => postOut({ id: 1, title: "T", markdown: "# m", updated_at: "2026-12-20 09:30:00", ...o }).keep_until;
+  for (const st of CMS_DONE_STATES) assert.equal(ku({ state: st }), "2026-12-23 09:30:00", st);
+  for (const st of ["uretiliyor", "hazir", "gonderiliyor"]) assert.equal(ku({ state: st }), null, st);
+  assert.equal(ku({ state: "gonderildi", markdown: null }), null, "gövde zaten boşaltılmış");
+  assert.equal(ku({ state: "gonderildi", updated_at: null }), null, "bozuk zaman");
+  // D1: keep_until'ı geçmiş yazı keepDays'te boşalır, geçmemiş kalır (saatlik turun aynı ölçütü)
+  const db = freshDb(), env = { DB: d1(db) };
+  db.prepare("INSERT INTO cms_sites (user_id, site, platform, state) VALUES (1, 'app.socialmediacorner.co', 'wordpress', 'aktif')").run();
+  const ekle = (slot, yas) => Number(db.prepare(`INSERT INTO cms_posts (cms_site_id, user_id, slot, title, markdown, state, updated_at) VALUES (1, 1, ?, 'T', '# m', 'gonderildi',
+    datetime('now', ?))`).run(slot, yas).lastInsertRowid);
+  const gecti = ekle("a", `-${DRAFT_KEEP_DAYS * 24 * 60 + 1} minutes`), kaldi = ekle("b", `-${DRAFT_KEEP_DAYS * 24 * 60 - 1} minutes`);
+  const satir = id => db.prepare("SELECT * FROM cms_posts WHERE id = ?").get(id), simdi = new Date().toISOString().slice(0, 19).replace("T", " ");
+  assert.ok(postOut(satir(gecti)).keep_until < simdi && postOut(satir(kaldi)).keep_until > simdi);
+  await keepDays(env);
+  assert.deepEqual([satir(gecti).markdown, satir(kaldi).markdown], [null, "# m"]);
+  assert.deepEqual([postOut(satir(gecti)).keep_until, postOut(satir(gecti)).content_deleted], [null, true]);
 });

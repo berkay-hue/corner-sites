@@ -1,6 +1,7 @@
 // A14 CMS adaptörleri — yalnız sahte fetch; gerçek anahtar/token yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { PROVIDERS, UNSUPPORTED, ERROR_HELP, safeUrl, guardedFetch, mdToHtml, mdToRicos, utf8B64, slugify, ghostJwt } from "./cms-providers.js";
 
 const NOW = Date.UTC(2026, 10, 24, 9, 0, 0);
@@ -74,6 +75,11 @@ test("PROVIDERS/UNSUPPORTED/ERROR_HELP şekli", () => {
   }
   assert.deepEqual(PROVIDERS.wpcom.requires, ["WPCOM_CLIENT_ID", "WPCOM_CLIENT_SECRET"]);
   assert.deepEqual(UNSUPPORTED.map(u => u.id), ["ikas", "ticimax"]);
+  // obux2 E4.4 (sunucu yarısı): kullanıcıya iç not ("canlı şema incelendi") gitmez; neden tek cümle
+  assert.deepEqual(UNSUPPORTED.map(u => [u.reason_tr, u.reason_en]), [
+    ["ikas Admin API'de blog uç noktası ya da izni yok.", "The ikas Admin API has no blog endpoint or scope."],
+    ["Ticimax SOAP servislerinde blog işlemi yok.", "Ticimax SOAP services have no blog operation."]]);
+  for (const u of UNSUPPORTED) assert.doesNotMatch(u.reason_tr + u.reason_en, /\(|şema|schema/i, u.id);
   for (const c of ["auth", "forbidden", "not_found", "no_api", "plan", "header_stripped", "ssrf", "timeout", "bad_input", "rate", "unknown_result", "server", "not_ready", "network"]) {
     assert.ok(ERROR_HELP[c]?.tr && ERROR_HELP[c]?.en, c);
   }
@@ -816,4 +822,13 @@ test("hiçbir hata sonucunda ve logda anahtar/token yok", async () => {
   all.push(await PROVIDERS.shopify.push(POST, { config: { shop: "magaza.myshopify.com", mode: "legacy", blog: "gid://shopify/Blog/1" }, creds: { access_token: "acc_gizli" }, mode: "draft" }, s.io), ...s.logs);
   noSecret(secrets, ...all);
   for (const x of all) if (typeof x === "object") assert.ok(Object.keys(ERROR_HELP).includes(x.error), x.error);
+});
+
+// obux2 E4.4: UNSUPPORTED neden dizeleri yalnız GET /app/cms çıktısında; bildirim e-postası (cmsMail) onları kullanmaz
+test("obux2: UNSUPPORTED/reason_* e-posta metninde yok (cmsMail)", () => {
+  const W = readFileSync(new URL("./cms.js", import.meta.url), "utf8");
+  const i = W.indexOf("export function cmsMail("), j = W.indexOf("\nexport ", i + 1);
+  assert.ok(i > 0 && j > i);
+  assert.doesNotMatch(W.slice(i, j), /UNSUPPORTED|reason_tr|reason_en/);
+  assert.deepEqual(W.match(/\bUNSUPPORTED\b/g).length, 2, "import + list çıktısı");
 });
