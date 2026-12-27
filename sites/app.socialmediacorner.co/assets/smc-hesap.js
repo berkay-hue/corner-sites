@@ -133,7 +133,6 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Şifreni yaz.":"Enter your password.",
 "Giriş yap":"Log in",
 "Üyelik çok yakında açılıyor.":"Accounts are opening very soon.",
-"Hesabın açıldı. E-postana bir doğrulama bağlantısı gönderdik; içerik üretmeden önce adresini doğrula. Şimdi marka sesini tanıt.":"Your account is ready. We’ve sent a verification link to your email; verify your address before creating content. Now describe your brand voice.",
 "Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.":"Please verify your email first. You can resend the verification email from your Account page.",
 "Hesap sayfasına git":"Go to your Account page",
 "Doğrulanmadı":"Not verified",
@@ -232,13 +231,21 @@ function adresTemizle(){try{history.replaceState(null,'',location.pathname+(ORNE
 function depo(k){try{return k==='l'?window.localStorage:window.sessionStorage}catch(e){return null}}
 function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&s.getItem('smc-oturum');if(v&&TOKEN_RE.test(v)){r=v;return true}}catch(e){}return false});return r}
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
-function tokenYaz(tok,kalici){tokenSil();if(!TOKEN_RE.test(tok||''))return;try{var s=depo(kalici?'l':'s');if(s)s.setItem('smc-oturum',tok)}catch(e){}}
+function tokenYaz(tok,kalici){tokenSil();if(!TOKEN_RE.test(tok||''))return;try{var s=depo(kalici?'l':'s');if(s){s.setItem('smc-oturum',tok);hesapIsaret(true)}}catch(e){}}
+/* hsux1 kapı işareti (Ç1, YOL §2-3): bu cihazda bir kez oturum açıldıysa localStorage 'smc-hesap-var' = "1". Değer yalnız "1"; e-posta ya da
+   kimlik tutulmaz. YEREL_TAM'da değil: çıkışta, oturum bitince ve yerelTemizle'de kalır; yalnız hesap silme başarısında kalkar (hesap-ayar.js).
+   giris-kapisi.js ve kapiYolu() buna bakar: işaret varsa giriş, yoksa kayıt (?r= ikisinde de korunur) */
+var HESAP_VAR='smc-hesap-var';
+function hesapIsaret(v){try{var l=depo('l');if(!l)return;if(v)l.setItem(HESAP_VAR,'1');else l.removeItem(HESAP_VAR)}catch(e){}}
+function hesapVarMi(){try{var l=depo('l');return !!l&&l.getItem(HESAP_VAR)==='1'}catch(e){return false}}
 function notBirak(tr,tur,p){try{sessionStorage.setItem('smc-hesap-not',JSON.stringify([tr,tur||'ok',p||null]))}catch(e){}}
 function notAl(){try{var v=sessionStorage.getItem('smc-hesap-not');if(!v)return;sessionStorage.removeItem('smc-hesap-not');var a=JSON.parse(v);if(Array.isArray(a)&&typeof a[0]==='string')bildir(a[0],a[1],a[2])}catch(e){}}
 /* A3: ?r= yalnız aynı kökenli, beyaz listedeki yol olabilir ("/" ile başlar; "//" ve "/\\" R_RE'den geçemez). */
 function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||''}catch(e){}return (R_RE.test(r)&&!ACIK_SAYFA.test(r)&&r!==location.pathname.replace(/\.html$/,''))?r:''}
 function rEk(p){var r=donusR();return r?p+'?r='+encodeURIComponent(r):p}
 function girisYolu(){return yol('giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'))}
+/* hsux1: oturumsuz korumalı sayfada giris-kapisi.js ile aynı karar (işaret → giriş, yoksa kayıt) */
+function kapiYolu(){return hesapVarMi()?girisYolu():yol('kayit')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'))}
 /* 08.12: girişten sonra Genel bakış; ?r= önceliklidir */
 function hedefYol(){return donusR()||yol('genel')}
 function oturumBitti(){tokenSil();yerelTemizle();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
@@ -462,7 +469,7 @@ function uyelikDurum(s){$$('[data-uyelik]').forEach(function(x){x.hidden=x.getAt
 function uyelikKapali(){uyelikDurum('kapali');bildir('');ekran('kapali',true)}
 
 /* ---- oturum açan yanıtlar: kayıt ve şifre yenileme jetonu + yerel sahip etiketi burada yazılır (tembel hesap-giris.js çağırır) ---- */
-function kayitOturum(j){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Hesabın açıldı. E-postana bir doğrulama bağlantısı gönderdik; içerik üretmeden önce adresini doğrula. Şimdi marka sesini tanıt.','ok');location.assign(rEk(yol('kurulum')))}
+function kayitOturum(j){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Hesabın açıldı. Şimdi marka sesini tanıt.','ok');location.assign(rEk(yol('kurulum')))}
 function yenileOturum(j){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Şifren yenilendi.','ok');location.assign(yol('genel'))}
 
 /* ---- veri indirme (izin listesi burada kalır; Ayarlar modülü C.indirKur ile bağlar) ---- */
@@ -497,8 +504,8 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
    yalnız kendi sayfalarında import edilir. Modül kendini window.ckModul[ad]={kur:fn(C)} ile açar; kur bir kez çağrılır, döneni MODS'ta.
    Yükleyici çağrı anında seçilir: window.ckModulAl (panel.js) yoksa yerel import (yeniden denemede &r=n, başarısız modül önbelleği atlanır; ilk deneme yerelse sonrakiler de yerel kalır).
    Hata: bölüm gizlenir, yerine "Bu bölüm yüklenemedi. (Kod: module_load)" + Tekrar dene (ckModulHata → ckHata.satir → yerel satır). ---- */
-var MV={'hesap-giris.js':'f2','hesap-ayar.js':'f4','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
-var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,
+var MV={'hesap-giris.js':'f3','hesap-ayar.js':'f5','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},
   en:function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]}};
@@ -593,9 +600,10 @@ function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)re
   /* AI Video taslakları (aivideo.js): IndexedDB 'smc-aivideo-taslak'; açık bağlantı onversionchange ile kapanır */
   try{if(window.indexedDB)window.indexedDB.deleteDatabase('smc-aivideo-taslak')}catch(e){}}
 /* sahip etiketi: localStorage 'smc-yerel-sahip' = kullanıcı id (metin). /auth/me 200'de ve giriş/kayıt/şifre yanıtında bakılır:
-   başka hesabın etiketi varsa önce yerel kayıtlar silinir; etiket yoksa misafir işi korunur. Sonra bu hesabın id'si yazılır. */
+   başka hesabın etiketi varsa önce yerel kayıtlar silinir; etiket yoksa misafir işi korunur. Sonra bu hesabın id'si yazılır.
+   hsux1: aynı anda kapı işareti (hesapIsaret) yazılır; oturumu bu cihazda hâlâ açık olan eski kullanıcı da işaret alır. */
 var SAHIP='smc-yerel-sahip',SAHIP_ID=null;
-function sahipBak(u){if(!u||u.id==null)return;var id=String(u.id);SAHIP_ID=id;gbDenemeKullanici(u);try{var s=depo('l');if(!s)return;var e=s.getItem(SAHIP);if(e===id)return;if(e)yerelTemizle();s.setItem(SAHIP,id)}catch(e){}}
+function sahipBak(u){if(!u||u.id==null)return;var id=String(u.id);SAHIP_ID=id;gbDenemeKullanici(u);hesapIsaret(true);try{var s=depo('l');if(!s)return;var e=s.getItem(SAHIP);if(e===id)return;if(e)yerelTemizle();s.setItem(SAHIP,id)}catch(e){}}
 /* başka sekmede çıkış, depo temizliği ya da hesap değişimi: bu sekme girişli görünüyorsa bir kez yenilenir (misafir sekmeye
    dokunulmaz). Sekme başına 30 sn kilit (sessionStorage) iki farklı oturumlu sekmenin birbirini sürekli yenilemesini önler. */
 function yerelDinle(){try{window.addEventListener('storage',function(e){
@@ -2179,7 +2187,7 @@ function yukle(){
 function korumaliBasla(){
   /* ÖRNEK: demo planı, 10 gün kaldı; adreste #ornek&bitti varsa deneme bitmiş görünür */
   if(ORNEK){var bt=/(^|&)bitti(=|&|$)/.test(location.hash.slice(1));oturumKur({name:'Deniz Yılmaz',email:'deniz@ornekajans.com.tr',plan:'demo',trial_ends_at:new Date(Date.now()+(bt?-1:10)*864e5).toISOString(),trial_ended:bt});yukle();return}
-  if(!tokenAl()){location.replace(girisYolu());return}
+  if(!tokenAl()){location.replace(kapiYolu());return}
   /* adresteki bilet /auth/me beklenmeden belleğe alınıp silinir; yokla hatasında Yeniden dene yenilemeden yineler (bilet kaybolmaz) */
   if(SAYFA==='baglantilar')donusOku();else if(SAYFA==='blog-otomatik')cmsBiletAl();
   (function dene(son){yokla().then(function(r){

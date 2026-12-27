@@ -1,5 +1,5 @@
 /* A15: Stüdyo yalnız kayıtlı kullanıcıya. <head>'de theme.js'ten hemen sonra, eşzamanlı yüklenir; geçerli oturum
-   (smc-oturum, sessionStorage ya da localStorage) yoksa sayfa boyanmadan kayıt sayfasına gider, ?r= ile geri döner.
+   (smc-oturum, sessionStorage ya da localStorage) yoksa sayfa boyanmadan kayıt sayfasına (bu cihazda daha önce oturum açıldıysa girişe) gider, ?r= ile geri döner.
    Örnek (mock) modu — localhost / *.pages.dev + #ornek — kapıdan geçer. Sunucu tarafı: GEN_LOGIN_REQUIRED=1. */
 (function(){
   var L=location,h=L.hostname;
@@ -9,5 +9,7 @@
   if(ok)return;
   var en=/^\/en(\/|$)/.test(L.pathname),yol=L.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');
   try{var kq=new URLSearchParams(L.search).get('konu');if(kq){kq=kq.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,300);if(kq)sessionStorage.setItem('smc-konu',kq);}}catch(e){}
-  L.replace((en?'/en/hesap/register':'/hesap/kayit')+'?r='+encodeURIComponent(yol));
+  /* hsux1 (Ç1, YOL §2-3): bu cihazda daha önce oturum açıldıysa (smc-hesap.js 'smc-hesap-var' = "1", e-posta/kimlik tutmaz) girişe, yoksa kayda */
+  var gir=false;try{gir=window.localStorage.getItem('smc-hesap-var')==='1'}catch(e){}
+  L.replace((gir?(en?'/en/hesap/login':'/hesap/giris'):(en?'/en/hesap/register':'/hesap/kayit'))+'?r='+encodeURIComponent(yol));
 })();

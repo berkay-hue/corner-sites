@@ -64,7 +64,7 @@ function ayarKur(){
     if(ORNEK){zaman(function(){bitir();yerelTemizle();notBirak('ÖRNEK: Hesabın silindi. Bağların ve kayıtlı yetkiler de silindi.','ok');gitYol(yol('giris'))},700);return}
     istek('/app/account/delete','POST',{password:s.value}).then(function(j){
       bitir();
-      if(j._s===200){tokenSil();yerelTemizle();notBirak('Hesabın silindi. Bağların ve kayıtlı yetkiler de silindi.','ok');location.assign(yol('giris'));return}
+      if(j._s===200){tokenSil();yerelTemizle();C.hesapIsaret(false);notBirak('Hesabın silindi. Bağların ve kayıtlı yetkiler de silindi.','ok');location.assign(yol('giris'));return}
       if(j._s===401&&j.error==='invalid'){hataYaz(s,'Şifre hatalı.');s.focus();return}
       $('#dlg-hesap').close();
       if(j._s===409&&j.error==='abonelik_iptal_edilemedi'){bildir('Aboneliğin iptal edilemediği için hesabın silinmedi. Biraz sonra yeniden dene.','hata');return}

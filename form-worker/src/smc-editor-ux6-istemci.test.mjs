@@ -122,7 +122,7 @@ test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f30 (TR + EN; gbux11), tek bağ
   for (const f of l) {
     const s = oku(f);
     assert.equal(s.split('/assets/ust-hesap.js?v=').length - 1, 1, f + ' tek bağlantı');
-    assert.ok(s.includes('/assets/ust-hesap.js?v=f34"'), f + ' f31');
+    assert.ok(s.includes('/assets/ust-hesap.js?v=f35"'), f + ' f31');
   }
 });
 

@@ -481,7 +481,7 @@ function studyoBasla(){
     if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
     if(j._s===401){tokenSil();yerelTemizle();
       /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
-      if(document.querySelector('script[src="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
+      if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
       durum('misafir');uyelikYaz('acik');return}
     if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){durum('misafir');uyelikYaz('kapali');return}
     /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon */
@@ -491,8 +491,9 @@ function studyoBasla(){
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
    (smc-hesap.js ornekKur ile aynı kural; canlı alan adında çalışmaz). */
 if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');if(h.indexOf('#')<0)a.setAttribute('href',h+location.hash)});
-/* hesap sayfaları (ust yok): kullanıcıyı smc-hesap.js verir; o önce çalıştıysa smcUye hazırdır, sonra gelirse olay */
-if(!ust&&$('#hesap-menu')){if(window.smcUye)menuUye(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)menuUye(e.detail)})}
+/* hesap sayfaları (ust yok): kullanıcıyı smc-hesap.js verir; o önce çalıştıysa smcUye hazırdır, sonra gelirse olay.
+   hsux1 (OZ-10, H-8): doğrulama uyarısı da her menülü sayfada; Ayarlar'da (#a-dogrula kendi kutusu) çift uyarı çıkmaz */
+if(!ust&&$('#hesap-menu')){var uyeOl=function(u){menuUye(u);if(!$('#a-dogrula'))dogrulaUyari(u)};if(window.smcUye)uyeOl(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)uyeOl(e.detail)})}
 menuKur();studyoBasla();
 
 /* Faz 5 A-1 tek birincil eylem işareti Faz 8'de panel.js'e taşındı (theme.js her sayfada yükler: giriş, 404, admin dahil); window.smcBirincil orada */

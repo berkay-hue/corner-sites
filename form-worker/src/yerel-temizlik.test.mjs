@@ -30,7 +30,8 @@ test("a) iki dosyada liste aynı; kullanıcı kayıtları içeride, kalıcı ter
     "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip", "studyo-son-linkedin", "studyo-bekleyen-blog", "studyo-medya-12", "studyo-li-donus"])
     assert.ok(silinir(h, a), a + " silinmeli");
   for (const a of ["smc-anon", "smc-tema", "smc-dil", "smc-ray", "smc-cerez", "smc-acik", "smc-son", "smc-onz-sessiz",
-    "smc-kelime-hizi", "smc-alakasiz-not", "smc-cb-acik", "smc-oturum", "smc-hesap-not"])
+    "smc-kelime-hizi", "smc-alakasiz-not", "smc-cb-acik", "smc-oturum", "smc-hesap-not",
+    "smc-hesap-var"]) // hsux1 kapı işareti: çıkışta ve yerelTemizle'de kalır, yalnız hesap silmede kalkar
     assert.ok(!silinir(h, a), a + " kalmalı");
 });
 

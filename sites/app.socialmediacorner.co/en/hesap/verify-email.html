@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f14">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<script src="/assets/smc-hesap.js?v=f83" defer></script>
+<script src="/assets/smc-hesap.js?v=f84" defer></script>
 </head>
 <body class="hs-govde au-govde" data-sayfa="eposta-dogrula">
 <script src="/assets/panel.js?v=f22" async></script>
@@ -81,8 +81,9 @@
         <h2 id="h-dogrula-tamam" tabindex="-1">Your email is verified</h2>
         <p class="giris-p" id="dogrula-adres">Thanks. You can now create content in the Studio.</p>
       </div>
-      <a class="btn btn-ana btn-tam" href="/en/">Open the Studio</a>
-      <p class="alt-gecis"><a class="bag" href="/en/hesap/settings">Go to your Account page</a></p>
+      <a class="btn btn-ana btn-tam" id="dogrula-devam" href="/en/overview" hidden>Continue</a>
+      <a class="btn btn-ana btn-tam" id="dogrula-giris" href="/en/hesap/login?r=%2Fen%2Foverview">Log in</a>
+      <p class="alt-gecis" id="dogrula-ayar" hidden><a class="bag" href="/en/hesap/settings">Settings</a></p>
     </div>
   </section>
 
@@ -92,10 +93,11 @@
       <div class="ekran-bas">
         <p class="ust-etiket">Email verification</p>
         <h2 id="h-dogrula-gecersiz" tabindex="-1">This link is invalid or has expired</h2>
-        <p class="giris-p" id="dogrula-neden">Verification links are valid for 24 hours and work once. You can request a new link from your Account page.</p>
+        <p class="giris-p" id="dogrula-neden">Verification links are valid for 24 hours and work once. You can request a new link from Settings. If your address is already verified, you don’t need to do anything.</p>
       </div>
-      <a class="btn btn-ana btn-tam" href="/en/hesap/settings">Request a new link from your Account page</a>
-      <p class="alt-gecis"><a class="bag" href="/en/hesap/login">Log in</a></p>
+      <a class="btn btn-ana btn-tam" id="dogrula-g-giris" href="/en/hesap/login?r=%2Fen%2Fhesap%2Fsettings">Log in</a>
+      <a class="btn btn-ana btn-tam" id="dogrula-g-yeni" href="/en/hesap/settings" hidden>Request a new link from Settings</a>
+      <a class="btn btn-ana btn-tam" id="dogrula-g-ayar" href="/en/hesap/settings" hidden>Go to Settings</a>
     </div>
   </section>
 
@@ -107,7 +109,7 @@
         <h2 id="h-kapali" tabindex="-1">Accounts are opening soon</h2>
         <p class="giris-p">Accounts are closed right now. Please try again a little later.</p>
       </div>
-      <a class="btn btn-ana btn-tam" href="/en/">Open Studio</a>
+      <a class="btn btn-ana btn-tam" href="https://socialmediacorner.co/en/">Back to the main site</a>
     </div>
   </section>
 
