@@ -152,6 +152,7 @@ test("studyo-araclar.js / .css: yorumlarda sunucu iç dosya adları geçmez", ()
 /* ---------------- dtux3: düzenleme akışı (gün kilidi, yerel son kayıt, draft_id, yasak işareti, sınır bandı, tek duyuru) ---------------- */
 import vm from "node:vm";
 const CSS3 = oku("assets/studyo-araclar.css");
+const KIT_BIL = readFileSync(new URL("../../kit/panel/js/bilesenler.js", import.meta.url), "utf8");
 /* `function ad(` ile başlayan bildirimi dengeli süslü parantezle kes; yorum, dize ve düzenli ifade (karakter sınıfı dahil) içi atlanır */
 function fnKes(src, ad) {
   const bas = `function ${ad}(`, i = src.indexOf(bas);
@@ -195,7 +196,8 @@ test("dtux3 gün kilidi (VE-1): bugün üretim yoksa ya da sınır dolduysa Kıs
   assert.equal(ctx.n3, "");
   // gün nedeni J:170 cümlesinin aynısı (yeni metin yok); kabuktaki sınır metni değişmedi
   assert.ok(JS.includes("GUN_NEDEN=T('Düzenleme için önce bugün bir taslak üret.','Write a draft today before editing.')"));
-  assert.ok(JS.includes("if(k==='bad_input'&&f==='anon')return T('Düzenleme için önce bugün bir taslak üret.','Write a draft today before editing.');"));
+  assert.ok(JS.includes("if(k==='bad_input'&&f==='anon')return GUN_NEDEN;"), "sunucunun 'önce bugün üret' yanıtı aynı dize (tek duyuru karşılaştırması)");
+  assert.equal((JS.match(/Düzenleme için önce bugün bir taslak üret\./g) || []).length, 1, "cümlenin tek kopyası");
   assert.ok(KABUK.includes("SINIR:T('Bugünkü 9 düzenleme hakkın doldu; gece yarısı yenilenir.','You’ve used today’s 9 edits; they renew at midnight.')"));
 });
 
@@ -207,18 +209,25 @@ test("dtux3 kilit görünümü: aracYaz düğmeleri aria-disabled + aria-describ
   assert.ok(!/ar-kopya|ar-duzenle/.test(a), "Kopyala ve Düzenle açık kalır");
   // neden satırı çubuğun içinde (son satır), kimlik describedby ile aynı; metin yalnız textContent
   assert.match(JS, /var KILIT_ID='ar-kilit-neden'/);
-  assert.match(s, /p=el\('p','ar-kilit'\);p\.id=KILIT_ID;p\.appendChild\(el\('span'\)\);a\.appendChild\(p\)/);
+  assert.match(s, /p=el\('p'\);p\.id=KILIT_ID;p\.appendChild\(el\('span'\)\);a\.appendChild\(p\)/);
   assert.match(s, /p\.hidden=!k;p\.setAttribute\('data-tur',k\|\|''\);p\.firstChild\.textContent=kilitNeden\(k\)/);
   // meşgul kilidi aynı yoldan (arMesgul → aracYaz); üretim ve geri yükleme sonrası kilit yeniden hesaplanır
   assert.match(fnKes(JS, "arMesgul"), /st\.mesgul=m;aracYaz\(\);/);
   assert.match(JS, /medyaYaz\(\);kartBas\(\);sekmeYaz\(\);ciz\(\);geriYaz\(\);tonYaz\(\);not\(''\);aracYaz\(\);/);
   assert.match(JS, /q=q\|\|\{\};st\.q=q;st\.ton=q\.tone\|\|null;st\.gunRed=false;/, "yeni üretim sunucu kaynaklı gün kilidini kaldırır");
   // gün sekme açıkken dönerse: tıklamada yeniden denetlenir, istek gitmez, neden bir kez duyurulur
-  assert.match(fnKes(JS, "refine"), /^function refine\(op,ton,btn\)\{\n\s*if\(st\.mesgul\|\|!aktif\(\)\)return;\n[^\n]*\n\s*var kk=kilitAl\(\);if\(kk\)\{aracYaz\(\);S\.durum\(kilitNeden\(kk\)\);return\}/);
-  // Ton özeti kitin pasif düğme yakalamasında değil: kilitliyken açılmaz; başka sekmede üretim / sekmeye dönüş kilidi tazeler
-  assert.match(JS, /tms\.addEventListener\('click',function\(e\)\{if\(tm\.open\)return;if\(st\.mesgul\)\{e\.preventDefault\(\);return\}var once=tms\.getAttribute\('aria-disabled'\)==='true',k=aracYaz\(\);\n\s*if\(k\)\{e\.preventDefault\(\);if\(!once\)S\.durum\(kilitNeden\(k\)\)\}\}\);/);
-  assert.match(JS, /window\.addEventListener\('storage',function\(e\)\{if\(e\.key==='smc-son'&&st\.ds\.length\)aracYaz\(\)\}\);/);
-  assert.match(JS, /d\.addEventListener\('visibilitychange',function\(\)\{if\(!d\.hidden&&st\.ds\.length\)aracYaz\(\)\}\);/);
+  assert.match(fnKes(JS, "refine"), /^function refine\(op,ton,btn\)\{\n\s*if\(st\.mesgul\|\|!aktif\(\)\)return;\n[^\n]*\n\s*if\(kilitTazele\(\)\)return;/);
+  // pasif düğme tıklaması da kilidi yeniden denetler (gece yarısı geçtiyse sınır kalkar, neden değiştiyse duyurulur); meşgulken hiçbir şey.
+  // Kit pasif düğmenin tıklamasını document yakalamasında durdurur: denetim ondan önce, window yakalamasında
+  assert.match(JS, /window\.addEventListener\('click',function\(e\)\{var b=e\.target&&e\.target\.closest&&e\.target\.closest\('#ar-arac \[data-op\]'\);\n\s*if\(b&&!b\.hasAttribute\('data-ton'\)&&!st\.mesgul&&st\.ds\.length&&b\.getAttribute\('aria-disabled'\)==='true'\)kilitTazele\(\)\},true\);/);
+  assert.match(KIT_BIL, /d\.addEventListener\('click', function \(e\) \{\n\s*var hedef = e\.target\.closest && e\.target\.closest\(ETKILESIMLI\);\n\s*if \(pasifMi\(hedef\)\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); \}\n\s*\}, true\);/, "kitin yakalaması document'ta (window'dan sonra)");
+  // Ton özeti kitin pasif düğme yakalamasında değil: kilitliyken ve meşgulken açılmaz
+  assert.match(JS, /tms\.addEventListener\('click',function\(e\)\{if\(tm\.open\)return;if\(st\.mesgul\|\|kilitTazele\(\)\)e\.preventDefault\(\)\}\);/);
+  // başka sekmede üretim / sekmeye dönüş kilidi tazeler; bugünkü üretim sunucu kaynaklı gün kilidini kaldırır; istek sürerken dokunulmaz
+  assert.match(JS, /window\.addEventListener\('storage',function\(e\)\{if\(e\.key!=='smc-son'\)return;if\(e\.newValue&&e\.newValue===gunTR\(\)\)st\.gunRed=false;if\(st\.ds\.length&&!st\.mesgul\)aracYaz\(\)\}\);/);
+  assert.match(JS, /d\.addEventListener\('visibilitychange',function\(\)\{if\(!d\.hidden&&st\.ds\.length&&!st\.mesgul\)aracYaz\(\)\}\);/);
+  // süren düğmenin aria-busy'si yalnız istek bitince kalkar
+  assert.match(a, /dby\(b,KILIT_ID,!!k\);if\(!m\)b\.removeAttribute\('aria-busy'\)\}\);/);
 });
 
 test("dtux3 sınır bandı (UX-9): 429 limit gece yarısına kadar kilitler, bant uyarı tonu ve çubuk genişliğinde; global kapasite kilitlemez", () => {
@@ -261,16 +270,27 @@ test("dtux3 yerel son kayıt (VE-2): elle düzenleme, Kısalt/Uzat/Ton, geri al 
   assert.ok(g.indexOf("if(st.duzen)duzenBitir(true);") >= 0 && g.indexOf("if(st.duzen)duzenBitir(true);") < g.indexOf("st.ds="), "goster: düzenleme st.ds'den önce kapanır");
   assert.equal((g.match(/duzenBitir\(/g) || []).length, 1, "goster'da tek kapanış");
   // vm: kalici sekmenin metnini, kimliğini ve (Reels) konuşma satırını kabuğa verir
-  for (const reels of [false, true]) {
-    const cagri = [];
-    const ctx = { REELS: reels, st: { ds: [{ text: "a" }, { text: "ELLE", say: "söz" }], tids: [901, 904] }, S: { sonMetin: (...x) => cagri.push(x) } };
+  const SON4 = function (i, text, id, sunucu) { SON4.c.push([...arguments]); }, SON5 = function (i, text, id, sunucu, say) { SON5.c.push([...arguments]); };
+  const kal = (reels, sonMetin, kSay, say = "söz") => {
+    sonMetin.c = [];
+    const ctx = { REELS: reels, st: { ds: [{ text: "a" }, { text: "ELLE", say }], tids: [901, 904], kSay }, S: { sonMetin } };
     vm.runInNewContext(fnKes(JS, "kalici") + "\nkalici(1);kalici(5);", ctx);
-    assert.deepEqual(cagri, [[1, "ELLE", 904, null, reels ? "söz" : undefined]], reels ? "Reels" : "IG");
-  }
+    return sonMetin.c;
+  };
+  assert.deepEqual(kal(false, SON4, []), [[1, "ELLE", 904, null, undefined]], "IG");
+  assert.deepEqual(kal(true, SON4, [undefined, "söz"]), [[1, "ELLE", 904, null, "söz"]], "Reels, konuşma satırı kayıttakiyle aynı (kanca, elle ekran metni, geri al)");
+  // Reels, konuşma satırı değişti (Kısalt/Ton ya da elle): kabuk onu saklayamadığı için kayıt yazılmaz (karışık çift + başka taslağa giden kimlik olmaz)
+  assert.deepEqual(kal(true, SON4, [undefined, "eski söz"]), [], "Reels, 4 değerli kabuk: yazılmaz");
+  assert.deepEqual(kal(true, SON5, [undefined, "eski söz"]), [[1, "ELLE", 904, null, "söz"]], "kabuk 5. değeri sakladığında (dtux10) kural kalkar");
+  assert.match(KABUK, /function sonMetin\(i,text,id,sunucu\)\{/, "bugünkü kabuk 4 değerli: Reels kuralı etkin (dtux10 bu testi günceller)");
+  // kayıttaki konuşma satırı: yeni sonuç ve geri yüklemede sekmelerle birlikte alınır, Temizle'de boşalır
+  assert.match(JS, /st\.tids=\[\];st\.oncekiId=null;st\.kSay=st\.ds\.map\(function\(x\)\{return x\.say\}\);/);
+  assert.match(JS, /temizle:function\(\)\{if\(st\.duzen\)duzenBitir\(\);st\.ds=\[\];st\.i=0;st\.onceki=null;st\.tids=\[\];st\.oncekiId=null;st\.kSay=\[\];/);
 });
 
 test("dtux3 yasak ifade işareti (VE-4): elle düzenlemede yerelde yeniden hesaplanır; liste yoksa sunucunun işareti kalır", () => {
-  const kod = "var HARF=" + JS.match(/var HARF=(\{[^}]*\});/)[1] + ";\n" + ["yasakKatla", "yasakVar", "yasakListe", "bayrakli", "bayrakTazele"].map((f) => fnKes(JS, f)).join("\n");
+  const sabit = (ad) => `var ${ad}=` + JS.match(new RegExp(`var ${ad}=(\\{[^}]*\\}|/.*?/u);\\n`))[1] + ";\n";
+  const kod = sabit("HARF") + sabit("BENZER") + sabit("GORUNMEZ") + ["yasakHarf", "yasakKatla", "yasakVar", "yasakListe", "bayrakli", "bayrakTazele"].map((f) => fnKes(JS, f)).join("\n");
   const kur = (banned, reels = false) => { const ctx = { REELS: reels, window: {}, SMCSes: null }; ctx.SMCSes = { voice: () => (banned ? { banned } : null) }; ctx.window.SMCSes = ctx.SMCSes; vm.runInNewContext(kod, ctx); return ctx; };
   const c = kur(["sabır", "Bedava"]);
   const x = { text: "Bir Sabır sorunu.", flags: ["banned"] };
@@ -282,7 +302,12 @@ test("dtux3 yasak ifade işareti (VE-4): elle düzenlemede yerelde yeniden hesap
   x.text = "Şimdi BEDAVAYA deneyin";
   assert.equal(c.bayrakTazele(x), true, "yeni yasak sözcük (Türkçe harf + ek) işareti geri getirir");
   assert.deepEqual([...x.flags], ["banned"]);
-  assert.equal(c.yasakVar("abedava", ["bedava"]), false, "kelimenin ortası eşleşmez");
+  // sunucunun eşlemesiyle aynı (alt dize + görünmez karakter atma): kelime metinde durdukça işaret kalkmaz
+  assert.equal(c.yasakVar("kargoücretsiz", ["ücretsiz"]), true, "bitişik yazım");
+  assert.equal(c.yasakVar("%100ücretsiz", ["ücretsiz"]), true, "rakamdan sonra");
+  assert.equal(c.yasakVar("üc\u200bretsiz", ["ücretsiz"]), true, "araya görünmez karakter");
+  assert.equal(c.yasakVar("ｂｅｄａｖａ", ["bedava"]), true, "tam genişlik");
+  assert.equal(c.yasakVar("bеdava", ["bedava"]), true, "Kiril benzer harf");
   assert.equal(c.yasakVar("SABIR", ["sabır"]), true, "ı/I katlanır");
   assert.equal(c.yasakVar("İzle", ["izle"]), true, "İ/i katlanır");
   // Reels: ekran metni + konuşma satırı birlikte; long_hook işareti korunur ve uyarı göstermez
@@ -304,13 +329,38 @@ test("dtux3 yasak ifade işareti (VE-4): elle düzenlemede yerelde yeniden hesap
   assert.ok(JS.includes("T('Bu taslakta kaçınman gereken bir ifade olabilir; paylaşmadan önce kontrol et.','This draft may contain a phrase you should avoid; check it before posting.')"));
 });
 
+test("dtux3 yasak ifade işareti: yerel eşleme sunucunun banMatch kuralıyla birebir (yerel hesap sunucunun işaretini haksız kaldırmaz)", async () => {
+  const { banMatch } = await import("./gen-prompt.js");
+  const sabit = (ad) => `var ${ad}=` + JS.match(new RegExp(`var ${ad}=(\\{[^}]*\\}|/.*?/u);\\n`))[1] + ";\n";
+  const ctx = {};
+  vm.runInNewContext(sabit("HARF") + sabit("BENZER") + sabit("GORUNMEZ") + ["yasakHarf", "yasakKatla", "yasakVar"].map((f) => fnKes(JS, f)).join("\n"), ctx);
+  const listeler = [["ücretsiz"], ["bedava", "Garanti"], ["SABIR"], ["izle"], ["kâr"], [" "], ["ｓｏｎ"], ["c\uFE0Fok"], ["%100"]];
+  const metinler = ["kargoücretsiz", "%100ücretsiz", "üc\u200bretsiz", "Ücret\u00ADsiz", "Şimdi BEDAVAYA", "abedava", "GARANTİLİ", "sabır", "Sabir", "İzle",
+    "kar", "KÂR", "ｓｏｎ dakika", "son", "çok", "c\uFE0Fok", "c\u200dok", "temiz metin", "", "%100 memnun", "\u{E0041}izle", "bеdava", "ızle"];
+  for (const l of listeler) for (const t of metinler) assert.equal(ctx.yasakVar(t, l), banMatch(t, l), JSON.stringify([t, l]));
+});
+
+test("dtux3 kilitTazele: pasif düğmede kilit yeniden hesaplanır; gece yarısı sınır kalkar, neden değişirse bir kez duyurulur", () => {
+  const durum = [];
+  const ctx = { S: { durum: (m) => durum.push(m) }, KILIT_ID: "ar-kilit-neden", satir: null, yeni: null, document: { getElementById: () => ctx.satir },
+    aracYaz: () => ctx.yeni, kilitNeden: (k) => "N:" + k };
+  vm.runInNewContext(fnKes(JS, "kilitTazele") + "\nthis.tz=kilitTazele;", ctx);
+  const dene = (once, yeni) => { ctx.satir = once === undefined ? null : { hidden: !once, getAttribute: () => once || "" }; ctx.yeni = yeni; durum.length = 0; return [ctx.tz(), [...durum]]; };
+  assert.deepEqual(dene("sinir", null), [false, []], "gece yarısı geçti, bugün üretim var: kilit kalkar, istek sürer");
+  assert.deepEqual(dene("sinir", "gun"), [true, ["N:gun"]], "gece yarısı geçti, bugün üretim yok: yeni neden bir kez duyurulur");
+  assert.deepEqual(dene("sinir", "sinir"), [true, []], "aynı neden: ikinci duyuru yok");
+  assert.deepEqual(dene(undefined, "gun"), [true, ["N:gun"]], "ilk kilit: neden duyurulur");
+  assert.deepEqual(dene(null, null), [false, []], "kilit yok");
+});
+
 test("dtux3 tek duyuru (HI-7): refine ilerleme/sonuç/hata yalnız görünür #cubuk-not'ta; S.durum yalnız kilit nedeninde", () => {
   const r = fnKes(JS, "refine");
   assert.ok(!r.includes("S.durum(RMESAJ"), "ilerleme ve sonuç ikinci kez duyurulmaz");
   assert.match(r, /arMesgul\(true,btn\);not\(RMESAJ\[op\]\[0\]\);\n/);
   assert.match(r, /not\(RMESAJ\[op\]\[1\]\+' '\+T\('İstersen geri alabilirsin\.','You can undo it if you like\.'\),'ok'\);\n/);
   const durumlar = r.match(/S\.durum\([^)]*\)+/g) || [];
-  assert.deepEqual(durumlar, ["S.durum(kilitNeden(kk))", "S.durum(m)"], "yalnız kilit nedeni (görünür satır canlı bölge değil)");
+  assert.deepEqual(durumlar, ["S.durum(m)"], "yalnız kilit nedeni (görünür satır canlı bölge değil)");
+  assert.match(fnKes(JS, "kilitTazele"), /k=aracYaz\(\);\n\s*if\(k&&k!==o\)S\.durum\(kilitNeden\(k\)\);return !!k\}/, "kilit nedeni yalnız değişince bir kez");
   for (const id of ["instagram-aciklama-uretici", "reels-kanca-uretici", "en/instagram-caption-generator", "en/reels-hook-generator"])
     assert.match(oku(id + ".html"), /<p class="st-cubuk-not not" id="cubuk-not" role="status"><\/p>/, id);
 });
