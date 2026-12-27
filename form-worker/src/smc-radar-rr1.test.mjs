@@ -135,6 +135,8 @@ test('(2) Şimdi tara sonucu (rrux5: kartın içinde): başarı ve yarıda kalma
 
 test('(4) boş durum: tek cümlede ne taranır, ne elle eklenir', () => {
   const B = kes(JS, 'function bosCiz(');
+  /* rrux8: cümle kitin ck-durum kalıbında, başlığın altındaki tek metin (ck-durum__metin) */
+  assert.ok(B.includes("k.appendChild(el('p','ck-durum__metin',durum.oto.li"), 'cümle ck-durum__metin içinde');
   assert.ok(B.includes("Blog ve web sitesi haftada bir otomatik taranır; LinkedIn ve Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin."));
   assert.ok(B.includes("Blogs and websites are scanned automatically once a week; LinkedIn and Instagram posts aren’t, so you add the ones you see."));
 });
