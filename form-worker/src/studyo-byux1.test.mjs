@@ -105,7 +105,7 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f32" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), ad + " ?v");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f32" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f17" defer></script>'), ad + " ?v");
     assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
   }
 });
@@ -281,7 +281,7 @@ test("c2) yayın gönderimi: 'sitende yayında olur'; planlı metin aynı; S.dur
     assert.ok(y.cikti().textContent.startsWith(en ? "Queued: it goes live on your site within a few minutes." : "Sıraya alındı: birkaç dakika içinde sitende yayında olur."), y.cikti().textContent);
     assert.equal(y.k.istek.at(-1).govde.mode, "publish"); assert.deepEqual(y.k.durum, []);
   }
-  assert.ok(Y.includes("T('Planlandı: '+tarihYaz(Date.parse(at))+' — o saatte '+(mode==='publish'?'sitende yayınlanır.':'sitene taslak olarak gider.')"), "planlı dal değişmedi");
+  assert.ok(Y.includes("T('Planlandı: '+istYaz(Date.parse(at))+' — o saatte '+(mode==='publish'?'sitende yayınlanır.':'sitene taslak olarak gider.')"), "planlı dal değişmedi (ykux6: İstanbul saati + \"(İstanbul)\" eki)");
 });
 
 test("c3) hata: tek bölge (not-hata, S.durum yok), 'Otomatik blog’da …' metni + 'Otomatik blog’u aç'; EN adı değişmez", async () => {

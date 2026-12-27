@@ -16,6 +16,8 @@
    için aria-disabled; metin değişince sıfırlanır, başka sekmeye gidip dönünce özet geri gelir. Hata tek yerde: ck-uyari--hata + ck-durum__kod + tek eylem (yol bağlantısı / Tekrar dene / kuyruk), tek S.durum;
    alan-hata (role=alert) yalnız alan doğrulamasında. 25 MB üstü video/PDF önceden söylenir (yalnız metin gider); PDF biçiminde belge
    başlığı salt okunur gösterilir.
+   ykux6 (B4 a): gün/saat İstanbul saatiyle okunur, yazılır (ipucu "İstanbul saati (GMT+3)") ve run_at kuyruktaki gibi +03:00 gider; cihaz
+   İstanbul dışındaysa ipucunun altında "Senin saatin N saat ileride/geride." satırı. Özet ve toast'ta planlı zaman "(İstanbul)" ekiyle.
    Satır içi stil ve innerHTML yok; dış adres yalnız LinkedIn paylaşım sayfası ve stok fotoğraf. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
@@ -121,10 +123,58 @@ function yerelOku(v){
   var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v||''));if(!m)return NaN;
   return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime();
 }
-function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_t){return new Date(ms).toISOString()}}
-/* L5 C3-3: birincil düğmede tarihYaz'ın kısa biçimi ("24 Ara" + "10:00"; başka yıldaysa yıl da) */
-function kisaTarih(ms){var t=new Date(ms),l=EN?'en-GB':'tr-TR',o={day:'numeric',month:'short'};if(t.getFullYear()!==new Date().getFullYear())o.year='numeric';
-  try{return {g:t.toLocaleDateString(l,o),s:t.toLocaleTimeString(l,{hour:'2-digit',minute:'2-digit'})}}catch(_k){return {g:yerelDeger(ms).slice(0,10),s:p2(t.getHours())+':'+p2(t.getMinutes())}}}
+/* ykux6 (B4 a, tek zaman kaynağı): gün/saat İstanbul saatiyle (Europe/Istanbul) okunur, yazılır ve run_at kuyruktaki gibi +03:00 gider.
+   studyo-kurgu-yayin.js GENEL kipiyle aynı yol (duvar/istOku/istDeger); yeni ortak modül yok (sayfa yükleme sırası testleri). Intl saat
+   dilimi yoksa (çok eski tarayıcı) cihaz saati. Cihaz İstanbul dışındaysa fark kuyruktaki (ykux5 farkMetni) cümleyle bir satırda söylenir. */
+var TZ_IST='Europe/Istanbul',tzF={};
+function duvar(ms,tz){
+  var f=tzF[tz];
+  if(!f){try{f=tzF[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(_z){return NaN}}
+  var o={};f.formatToParts(new Date(ms)).forEach(function(x){o[x.type]=x.value});
+  return Date.UTC(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute);
+}
+/* "YYYY-MM-DDTHH:MM" → {ms} ya da {kod:'bicim'|'yok'} */
+function istOku(v,tz){
+  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d{1,3})?)?$/.exec(String(v||''));if(!m)return {kod:'bicim'};
+  var y=+m[1],mo=+m[2],g=+m[3],h=+m[4],mi=+m[5],hedef=Date.UTC(y,mo-1,g,h,mi),t0=new Date(hedef);
+  if(t0.getUTCFullYear()!==y||t0.getUTCMonth()!==mo-1||t0.getUTCDate()!==g||h>23||mi>59)return {kod:'bicim'};
+  tz=tz||TZ_IST;
+  if(!isFinite(duvar(hedef,tz))){var ym=yerelOku(v);return isFinite(ym)?{ms:ym}:{kod:'bicim'}}
+  var t=hedef;for(var i=0;i<3;i++)t=hedef-(duvar(t,tz)-t);
+  if(duvar(t,tz)!==hedef)return {kod:'yok'};
+  return {ms:t};
+}
+/* ms → "YYYY-MM-DDTHH:MM" (İstanbul saati; datetime-local değeri, min ve max) */
+function istDeger(ms,tz){
+  var w=duvar(ms,tz||TZ_IST);if(!isFinite(w))return yerelDeger(ms);var t=new Date(w);
+  return t.getUTCFullYear()+'-'+p2(t.getUTCMonth()+1)+'-'+p2(t.getUTCDate())+'T'+p2(t.getUTCHours())+':'+p2(t.getUTCMinutes());
+}
+/* ms → "YYYY-MM-DDTHH:MM:SS+03:00": kuyrukla aynı run_at biçimi (fark Intl'den; Türkiye'de sabit +03:00) */
+function istIso(ms){
+  var dk=Math.floor(ms/60000)*60000,w=duvar(dk,TZ_IST);if(!isFinite(w))return new Date(ms).toISOString();
+  var f=Math.round((w-dk)/60000),a=Math.abs(f);
+  return istDeger(dk)+':'+p2(Math.floor((ms-dk)/1000))+(f<0?'-':'+')+p2(Math.floor(a/60))+':'+p2(a%60);
+}
+/* cihaz saati ile İstanbul arasındaki fark (dakika, o anın ofsetiyle; + cihaz ileride). Kuyruk (ykux5 cihazFarkDk) ile aynı kural */
+function cihazFarkDk(an){
+  var b='';try{b=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_b){b=''}
+  if(/^(Europe\/Istanbul|Asia\/Istanbul|Turkey)$/.test(b))return 0;
+  var dk=Math.floor(an/60000)*60000,w=duvar(dk,TZ_IST),o=-new Date(an).getTimezoneOffset();
+  return isFinite(w)&&isFinite(o)?o-Math.round((w-dk)/60000):0;
+}
+function farkMetni(dk){
+  if(!dk)return '';
+  var m=Math.abs(dk),s=Math.floor(m/60),d=m%60;
+  var tr=(s?s+' saat':'')+(s&&d?' ':'')+(d?d+' dakika':'');
+  var en=(s?s+(s===1?' hour':' hours'):'')+(s&&d?' ':'')+(d?d+(d===1?' minute':' minutes'):'');
+  return dk>0?T('Senin saatin '+tr+' ileride.','Your clock is '+en+' ahead.'):T('Senin saatin '+tr+' geride.','Your clock is '+en+' behind.');
+}
+function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short',timeZone:TZ_IST})}catch(_t){return new Date(ms).toISOString()}}
+/* ykux6: planlı zaman, girdinin ipucu görünmediği yerde (özet, toast) "(İstanbul)" ekiyle */
+function istYaz(ms){return tarihYaz(ms)+T(' (İstanbul)',' (Istanbul)')}
+/* L5 C3-3: birincil düğmede tarihYaz'ın kısa biçimi ("24 Ara" + "10:00"; başka yıldaysa yıl da). ykux6: İstanbul saatiyle */
+function kisaTarih(ms){var t=new Date(ms),l=EN?'en-GB':'tr-TR',o={day:'numeric',month:'short',timeZone:TZ_IST},v=istDeger(ms);if(v.slice(0,4)!==istDeger(Date.now()).slice(0,4))o.year='numeric';
+  try{return {g:t.toLocaleDateString(l,o),s:t.toLocaleTimeString(l,{hour:'2-digit',minute:'2-digit',timeZone:TZ_IST})}}catch(_k){return {g:v.slice(0,10),s:v.slice(11,16)}}}
 /* TR bulunma eki saatin okunuşuna göre: son okunan sayı (dakika 00 ise saat) → son sözcüğü; ünsüz benzeşmesi + ünlü uyumu.
    10:00 on'da · 09:15 on beş'te · 13:40 kırk'ta · 12:00 on iki'de · 18:30 otuz'da · 00:00 sıfır'da */
 var EK_BIR=['da','de','de','te','te','te','da','de','de','da'],EK_ON=['da','da','de','da','ta','de'];
@@ -173,8 +223,12 @@ function basla(){
   var zHemen=zRadyo('hemen',T('Hemen','Now'),true),zPlan=zRadyo('plan',T('Planla','Schedule'),false);
   var tk=el('div','alan-k li-yy-tarih');tk.hidden=true;
   var tl=el('label',null,T('Gün ve saat','Day and time')),ti=el('input','st-girdi');ti.type='datetime-local';ti.id=on+'tarih';tl.htmlFor=ti.id;
-  var tip=el('p','ipucu',T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç 180 gün içinde.','Time is in this device’s time zone. At least 5 minutes from now, at most 180 days ahead.'));tip.id=on+'tarih-ip';
-  ti.setAttribute('aria-describedby',tip.id);tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);zf.appendChild(tk);
+  var tip=el('p','ipucu',T('İstanbul saati (GMT+3). En erken 5 dakika sonrası, en geç 180 gün içinde.','Istanbul time (GMT+3). At least 5 minutes from now, at most 180 days ahead.'));tip.id=on+'tarih-ip';
+  /* ykux6: cihaz İstanbul dışındaysa ipucunun altında fark satırı (kuyruktaki cümle); girdi ikisini birlikte okur */
+  var fk=el('p','ipucu li-yy-fark');fk.id=on+'tarih-fark';fk.hidden=true;
+  ti.setAttribute('aria-describedby',tip.id);tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);tk.appendChild(fk);zf.appendChild(tk);
+  function farkYaz(){var r=istOku(ti.value),m=farkMetni(cihazFarkDk(r.ms>0?r.ms:Date.now()));if(fk.textContent!==m)fk.textContent=m;fk.hidden=!m;
+    ti.setAttribute('aria-describedby',m?tip.id+' '+fk.id:tip.id)}
   var hemenP=el('p','ipucu',T('Hemen: yaklaşık 2 dakika içinde paylaşılır.','Now: posted in about 2 minutes.'));zf.appendChild(hemenP);
   zf.hidden=true;kart.appendChild(zf);
   /* çok görselli karusel, otomatik kanalda: PDF belge (varsayılan) ya da çoklu görsel */
@@ -270,7 +324,7 @@ function basla(){
   var DUSTU=T('Medya yükleme şu an kapalı; gönderi yalnız metinle eklendi.','Media upload is off right now; the post was added with the text only.');
   function ozetYaz(){
     var y=yayinda(),g=kutuKur(y.dustu?'uyari':'ok','li-yy-ozet');g.parentNode.id=on+'ozet';
-    var oh=el('p','ck-uyari__baslik li-yy-ozet-h',T('Planlandı · ','Scheduled · ')+tarihYaz(y.ms));oh.id=on+'ozet-h';g.appendChild(oh);
+    var oh=el('p','ck-uyari__baslik li-yy-ozet-h',T('Planlandı · ','Scheduled · ')+istYaz(y.ms));oh.id=on+'ozet-h';g.appendChild(oh);
     if(y.dustu)g.appendChild(el('p','ck-uyari__metin',DUSTU));
     var on2=el('p','ck-uyari__metin li-yy-ozet-neden',T('Aynı metin iki kez yayınlanmaz; metni değiştirirsen yeniden yayınlayabilirsin.','The same text isn’t posted twice; edit the text to publish it again.'));
     on2.id=on+'ozet-neden';g.appendChild(on2);
@@ -297,7 +351,7 @@ function basla(){
     S.durum(m);
   }
   function hzTemizle(){while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true}
-  function sinirYaz(){ti.min=yerelDeger(Date.now()+ERKEN);ti.max=yerelDeger(Date.now()+UZAK-60000)}
+  function sinirYaz(){ti.min=istDeger(Date.now()+ERKEN);ti.max=istDeger(Date.now()+UZAK-60000)}
   /* L4 C1-1: hızlı paylaşımda kartın tek durum satırı; ek ya da stok fotoğraf varsa ne ineceği aynı cümlenin sonuna eklenir */
   function hizliMetni(){
     /* L4 notu: ek bu tarayıcıda bulunamadıysa (paylaşımda ekDosya boş döndü) aynı taslakta "Ekli … iner" denmez */
@@ -389,7 +443,7 @@ function basla(){
     bicimYaz(oto);
     zf.hidden=!oto;
     tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
-    if(oto&&zPlan.checked){sinirYaz();if(!ti.value)ti.value=yerelDeger(Date.now()+60*60000)}
+    if(oto&&zPlan.checked){sinirYaz();if(!ti.value)ti.value=istDeger(Date.now()+60*60000);farkYaz()}
     gbYaz(u);gbEtiket(oto);
     medyaYaz();
   }
@@ -397,11 +451,11 @@ function basla(){
   function gbMetin(oto){
     if(!oto)return T('LinkedIn’de paylaş','Share on LinkedIn');
     if(!zPlan.checked)return T('Şimdi yayınla','Publish now');
-    var ms=yerelOku(ti.value);if(!(ms>0))return T('Seçtiğin saatte yayınla','Publish at the time you pick');
+    var ms=istOku(ti.value).ms;if(!(ms>0))return T('Seçtiğin saatte yayınla','Publish at the time you pick');
     var z=kisaTarih(ms);return EN?'Publish on '+z.g+' at '+z.s:z.g+' '+z.s+'’'+bulunmaEki(z.s)+' yayınla';
   }
   function gbEtiket(oto){var sp=gb.querySelector('span');if(sp)sp.textContent=gbMetin(oto==null?otoMu():oto)}
-  ti.addEventListener('input',function(){gbEtiket()});ti.addEventListener('change',function(){gbEtiket()});
+  ti.addEventListener('input',function(){gbEtiket();farkYaz()});ti.addEventListener('change',function(){gbEtiket();farkYaz()});
   [zHemen,zPlan,bPdf,bCoklu].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
 
   /* GET /publish/jobs: kart ilk görünür olduğunda, oturum varsa bir kez; hata sessiz (yalnız hızlı paylaş) */
@@ -602,7 +656,7 @@ function basla(){
     if(!String(t).trim()){hataYaz(hataMetni('body'));return}
     if(uzunluk(t)>LIM){hataYaz(hataMetni('too_long'));return}
     var ms=Date.now()+GECIKME,planli=zPlan.checked;
-    if(planli){ms=yerelOku(ti.value);
+    if(planli){ms=istOku(ti.value).ms;
       /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay */
       if(!(ms>=Date.now()+ERKEN-60000&&ms<=Date.now()+UZAK-60000)){hataYaz(hataMetni('run_at'),ti);return}}
     is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');sonucSil();hzTemizle();
@@ -612,13 +666,13 @@ function basla(){
     var hazir=md.f?medyaHazirla(md,t).then(null,function(h){if(h&&h.dus){dustu=true;if(liste)liste.media_upload=false;return null}throw h}):Promise.resolve(null);
     hazir.then(function(medya){
       if(md.f)S.durum(T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…'));
-      return kanalIs(t,new Date(ms).toISOString(),medya,iz);
+      return kanalIs(t,istIso(ms),medya,iz);
     },function(h){return {ok:false,kod:h&&h.kod||'hazirla',durum:h&&h.durum||0,asama:'medya'}}).then(function(x){
       if(x.ok){
         /* L6 C4-1: tek duyuru toast'ta (Geri al ile); kart özeti canlı bölge değil. Sekme/taslak bu arada değiştiyse özet çizilmez, toast kalır */
         yayinlar[bas]={metin:t,jid:x.jid,ms:ms,dustu:dustu};
         if(ozetMi())ozetYaz();
-        yayinToast((planli?T('Planlandı: ','Scheduled: ')+tarihYaz(ms)+'.':T('Yayına alındı, 2 dakika içinde paylaşılır.','Queued. It will be posted in 2 minutes.'))+(dustu?' '+DUSTU:''),x.jid,ms);
+        yayinToast((planli?T('Planlandı: ','Scheduled: ')+istYaz(ms)+'.':T('Yayına alındı, 2 dakika içinde paylaşılır.','Queued. It will be posted in 2 minutes.'))+(dustu?' '+DUSTU:''),x.jid,ms);
       }else{
         /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
         if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}

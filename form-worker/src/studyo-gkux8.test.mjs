@@ -293,7 +293,58 @@ test("c1) kaynak: değişmeyenler (KARUSEL_EN, 605 uyarısı, düğme etiketleri
 test("d1) ?v: studyo-kurgu-yayin.js f16 (Görsel, Video, AI Video, Editör; TR + EN), tek; eski f14/f15 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f27" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f28" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f1[45]"/.test(h), false, f);
   }
+});
+
+/* ---------- ykux6 (B4 a): tek zaman kaynağı — köprü kipi (Görsel) de İstanbul saatiyle; saat dilimi matrisi ---------- */
+const TZ_MATRIS = ["Europe/Istanbul", "UTC", "America/New_York", "Asia/Shanghai"];
+async function tzIle(tz, f) { const e = process.env.TZ; process.env.TZ = tz; try { return await f(); } finally { if (e === undefined) delete process.env.TZ; else process.env.TZ = e; } }
+const istGun = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+const farkDk = (tz, ms) => (tz === "Europe/Istanbul" ? 0 : -new Date(ms).getTimezoneOffset() - 180);
+const tarihGirdi = (k) => k.querySelectorAll("input").find((x) => x.type === "datetime-local");
+const idSon = (k, son) => k.hepsi().find((x) => x.id && x.id.endsWith(son));
+
+test("ykux6: Görsel (köprü) ve AI Video (GENEL) 4 bölgede aynı gün/saat → aynı run_at (+03:00, iş + onay), aynı sonuç; ipucu İstanbul saati; fark satırı yalnız İstanbul dışında", async () => {
+  const v = istGun(Date.now() + 3 * 864e5) + "T12:00", runAt = v + ":00+03:00", ms = Date.parse(runAt);
+  for (const [ad, kur, ip] of [["gorsel", () => kopruKur({ medya: true }), "İstanbul saati (GMT+3). En erken 5 dakika sonrası, en geç 6 gün içinde (yüklenen görseller 7 gün saklanır)."],
+    ["genel", () => genelKur({ medya: true }), "İstanbul saati (GMT+3). En erken 10 dakika sonrası, en geç 6 gün içinde (yüklenen video 7 gün saklanır)."]]) {
+    const gorulen = [];
+    for (const tz of TZ_MATRIS) await tzIle(tz, async () => {
+      const { kart, istek } = kur(); await bekle(5);
+      radyo(kart, "plan");
+      const ti = tarihGirdi(kart), fk = idSon(kart, "tarih-fark");
+      assert.equal(idSon(kart, "tarih-ip").textContent, ip, ad + " " + tz);
+      const ist = (x) => Date.parse(x + ":00+03:00") - Date.now();
+      assert.ok(ist(ti.value) > 58 * 60000 && ist(ti.value) <= 60 * 60000, ad + " " + tz + " varsayılan " + ti.value);
+      ti.value = v; ti.dispatchEvent({ type: "input" });
+      const dk = farkDk(tz, ms);
+      assert.equal(fk.hidden, !dk, ad + " " + tz);
+      assert.equal(fk.textContent, dk ? "Senin saatin " + Math.abs(dk) / 60 + " saat " + (dk > 0 ? "ileride." : "geride.") : "", ad + " " + tz);
+      assert.equal(ti.getAttribute("aria-describedby"), dk ? idSon(kart, "tarih-ip").id + " " + fk.id : idSon(kart, "tarih-ip").id);
+      await gonder(kart);
+      const is = istek.filter((x) => x.yol === "/publish/jobs" && x.yontem === "POST"), on = istek.filter((x) => /\/approve$/.test(x.yol));
+      assert.ok(is.length >= 1, ad + " " + tz + " iş açıldı: " + cikti(kart).textContent);
+      for (const x of is) assert.equal(x.govde.run_at, runAt, ad + " " + tz + ": iş gövdesi +03:00");
+      for (const x of on) assert.equal(x.govde.run_at, runAt, ad + " " + tz + ": onay gövdesi +03:00");
+      gorulen.push(cikti(kart).textContent);
+    });
+    for (const x of gorulen) assert.equal(x, gorulen[0], ad + ": her bölgede aynı sonuç");
+    assert.ok(gorulen[0].startsWith("Planlandı: ") && gorulen[0].includes(" 12:00 (İstanbul) ("), ad + ": " + gorulen[0]);
+  }
+});
+
+test("ykux6: köprü kipi taslak yolu (180 gün) İstanbul saatiyle; geçmiş saat run_at metniyle durur (aynı); EN ipucu ve fark satırı", async () => {
+  await tzIle("Asia/Shanghai", async () => {
+    const { kart, istek } = kopruKur({ dil: "en" }); await bekle(5);
+    radyo(kart, "plan");
+    assert.equal(idSon(kart, "tarih-ip").textContent, "Istanbul time (GMT+3). At least 5 minutes from now, at most 180 days ahead.");
+    assert.equal(idSon(kart, "tarih-fark").textContent, "Your clock is 5 hours ahead.");
+    const ti = tarihGirdi(kart);
+    ti.value = istGun(Date.now() - 864e5) + "T12:00"; ti.dispatchEvent({ type: "input" });
+    gonderD(kart).click(); await bekle(5);
+    assert.equal(istek.filter((x) => x.yontem === "POST").length, 0, "geçmiş saat: istek yok");
+    assert.equal(kart.querySelector(".kr-yy-hata").textContent, "The day and time is in the past or more than 180 days away. Pick a new day and time.");
+  });
 });

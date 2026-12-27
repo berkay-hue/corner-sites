@@ -120,7 +120,8 @@ const bekle = () => new Promise((r) => setImmediate(r));
 const bekleN = async (n = 8) => { for (let i = 0; i < n; i++) await bekle(); };
 const gb = (t) => t.kart.querySelector('button.li-yy-gonder');
 const cik = (t) => t.kart.querySelector('div.li-yy-cikti');
-const tarihYaz = (ms, en) => new Date(ms).toLocaleString(en ? 'en-GB' : 'tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+// ykux6: planlı zaman İstanbul saatiyle ve "(İstanbul)" ekiyle (cihaz saat diliminden bağımsız)
+const tarihYaz = (ms, en) => new Date(ms).toLocaleString(en ? 'en-GB' : 'tr-TR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) + (en ? ' (Istanbul)' : ' (İstanbul)');
 const runAt = (t) => Date.parse(t.govdeler.find(([y]) => y === '/publish/jobs')[1].run_at);
 async function yayinla(t) { t.oto(); gb(t).click(); await bekleN(); }
 
@@ -602,9 +603,65 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
 
 test('L6 ?v: studyo-linkedin.css f38, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin-yayin.js', 'f16']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin-yayin.js', 'f17']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
   }
+});
+
+/* ---------------- ykux6 (B4 a): tek zaman kaynağı — saat dilimi matrisi ---------------- */
+const TZ_MATRIS = ['Europe/Istanbul', 'UTC', 'America/New_York', 'Asia/Shanghai'];
+async function tzIle(tz, f) { const e = process.env.TZ; process.env.TZ = tz; try { return await f(); } finally { if (e === undefined) delete process.env.TZ; else process.env.TZ = e; } }
+/* 3 gün sonrasının İstanbul tarihi (YYYY-MM-DD), saat dilimi bağımsız */
+const istGun = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
+/* cihaz − İstanbul (dakika); İstanbul bölgesinde 0 */
+const farkDk = (tz, ms) => (tz === 'Europe/Istanbul' ? 0 : -new Date(ms).getTimezoneOffset() - 180);
+const farkTr = (dk) => (dk ? 'Senin saatin ' + Math.abs(dk) / 60 + ' saat ' + (dk > 0 ? 'ileride.' : 'geride.') : '');
+
+test('ykux6: 4 bölgede aynı gün/saat → aynı run_at (+03:00), aynı düğme, toast ve özet; ipucu İstanbul saati; fark satırı yalnız İstanbul dışında', async () => {
+  const v = istGun(Date.now() + 3 * 864e5) + 'T12:00', runAt = v + ':00+03:00', ms = Date.parse(runAt);
+  const gorulen = [];
+  for (const tz of TZ_MATRIS) await tzIle(tz, async () => {
+    const t = kur(); await bekleN();
+    t.oto(); t.sec('li-yy-z-plan');
+    const ti = t.id('li-yy-tarih'), fk = t.id('li-yy-tarih-fark');
+    assert.equal(t.id('li-yy-tarih-ip').textContent, 'İstanbul saati (GMT+3). En erken 5 dakika sonrası, en geç 180 gün içinde.', tz);
+    // min/max/varsayılan değer İstanbul duvar saati: +03:00 ile okununca şimdi + 5 dk / + 1 sa
+    const ist = (x) => Date.parse(x + ':00+03:00') - Date.now();
+    assert.ok(ist(ti.min) > 3 * 60000 && ist(ti.min) <= 5 * 60000, tz + ' min ' + ti.min);
+    assert.ok(ist(ti.value) > 58 * 60000 && ist(ti.value) <= 60 * 60000, tz + ' varsayılan ' + ti.value);
+    ti.value = v; ti.tetik('input');
+    const dk = farkDk(tz, ms);
+    assert.equal(fk.hidden, !dk, tz); assert.equal(fk.textContent, farkTr(dk), tz);
+    assert.equal(ti.getAttribute('aria-describedby'), dk ? 'li-yy-tarih-ip li-yy-tarih-fark' : 'li-yy-tarih-ip', tz);
+    const dugme = gb(t).textContent;
+    gb(t).click(); await bekleN();
+    const g = t.govdeler.find(([y]) => y === '/publish/jobs')[1];
+    assert.equal(g.run_at, runAt, tz + ': POST gövdesi kuyruktaki gibi +03:00');
+    assert.deepEqual(t.govdeler.find(([y]) => /\/approve$/.test(y))[1], { run_at: runAt }, tz + ': onay gövdesi de +03:00');
+    gorulen.push([dugme, t.toast[0].metin, cik(t).querySelector('p.ck-uyari__baslik').textContent]);
+  });
+  for (const x of gorulen) assert.deepEqual(x, gorulen[0], 'her bölgede aynı metin');
+  assert.match(gorulen[0][0], /12:00’de yayınla$/);
+  assert.equal(gorulen[0][1], 'Planlandı: ' + tarihYaz(ms) + '.');
+  assert.ok(gorulen[0][1].endsWith(' 12:00 (İstanbul).'), gorulen[0][1]);
+  assert.equal(gorulen[0][2], 'Planlandı · ' + tarihYaz(ms));
+});
+
+test('ykux6: EN fark satırı ve ipucu (kuyruktaki ykux5 cümlesi); Hemen yolunda run_at da +03:00', async () => {
+  await tzIle('Asia/Shanghai', async () => {
+    const t = kur({ en: true }); await bekleN();
+    t.oto(); t.sec('li-yy-z-plan');
+    assert.equal(t.id('li-yy-tarih-ip').textContent, 'Istanbul time (GMT+3). At least 5 minutes from now, at most 180 days ahead.');
+    assert.equal(t.id('li-yy-tarih-fark').textContent, 'Your clock is 5 hours ahead.');
+    assert.equal(t.id('li-yy-tarih-fark').hidden, false);
+  });
+  await tzIle('America/New_York', async () => {
+    const t = kur(); await bekleN();
+    const once = Date.now(); await yayinla(t);
+    const r = t.govdeler.find(([y]) => y === '/publish/jobs')[1].run_at;
+    assert.match(r, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+03:00$/, r);
+    assert.ok(Date.parse(r) >= once + 2 * 60000 - 1000 && Date.parse(r) <= Date.now() + 2 * 60000, 'Hemen: 2 dk sonrası (aynı an)');
+  });
 });

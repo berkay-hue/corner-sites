@@ -111,7 +111,7 @@ function planAl(lang = "tr") {
   return window.SmcYayin._plan;
 }
 
-test("GENEL planla: saat dilimsiz değer Türkiye saati okunur, run_at UTC ISO (Z) olur", () => {
+test("GENEL planla: saat dilimsiz değer Türkiye saati okunur, run_at kuyruktaki gibi +03:00 olur (ykux6; önce UTC ISO Z)", () => {
   const P = planAl();
   assert.equal(P.ERKEN, 10 * 60000);
   assert.equal(P.UZAK, 6 * 86400000);
@@ -121,8 +121,9 @@ test("GENEL planla: saat dilimsiz değer Türkiye saati okunur, run_at UTC ISO (
   const simdi = Date.UTC(2027, 0, 10, 6, 0); // 09:00 Türkiye
   const r = P.denetle("2027-01-10T12:00", { simdi });
   assert.equal(r.ok, true);
-  assert.equal(r.runAt, "2027-01-10T09:00:00.000Z");
-  assert.match(r.runAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(r.runAt, "2027-01-10T12:00:00+03:00");
+  assert.equal(Date.parse(r.runAt), Date.UTC(2027, 0, 10, 9, 0), "aynı an");
+  assert.match(r.runAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+03:00$/);
 });
 
 test("GENEL planla: geçmiş, 10 dk'dan erken, 6 günden uzak, takvimde olmayan gün ve saat geçişinde olmayan saat ayrı kodlar", () => {
@@ -153,24 +154,24 @@ test("GENEL planla: geçmiş, 10 dk'dan erken, 6 günden uzak, takvimde olmayan 
 });
 
 test("GENEL planla: gönderim yolu — çift gönderim kilidi, kaynak/AI etiketi sözleşmesi, sunucu 400 run_at metni, kuyruk bağlantısı", () => {
-  // planlı + GENEL → planDenetle; köprü (Video/Görsel) eski yerelOku + 5 dk/MEDYA_GUN denetimini korur
+  // planlı + GENEL → planDenetle; köprü (Video/Görsel) 5 dk/MEDYA_GUN denetimini korur, ykux6'dan beri İstanbul saatiyle (istOku)
   assert.match(KAYNAK, /if\(planli&&GENEL\)\{var pd=planDenetle\(ti\.value,\{uzak:uzak\(\)\}\);if\(!pd\.ok\)\{hataYaz\(planHata\(pd\.kod,taslak\),ti\);return\}ms=pd\.ms\}/);
-  assert.match(KAYNAK, /else if\(planli\)\{ms=yerelOku\(ti\.value\);/);
+  assert.match(KAYNAK, /else if\(planli\)\{var po=istOku\(ti\.value\);ms=po\.ms;/);
   assert.match(KAYNAK, /if\(!\(ms>=Date\.now\(\)\+ERKEN-60000&&ms<=Date\.now\(\)\+uzak\(\)-60000\)\)\{hataYaz\(hataMetni\(taslak\?'run_at':'run_at_media'\),ti\);return\}\}/);
   // kilit: is bayrağı denetimden önce, kayıt/yükleme başlamadan set edilir
   const g = KAYNAK.slice(KAYNAK.indexOf("function gonder(gecti){"), KAYNAK.indexOf("function planla(gecti){"));
   assert.ok(g.indexOf("if(is||!st0||!R0||!M)return;") >= 0);
   assert.ok(g.indexOf("planDenetle(") < g.indexOf("is=true;pasifYap(true)"), "denetim kilitten önce, ağdan önce");
   assert.ok(g.indexOf("is=true;pasifYap(true)") < g.indexOf("medyaYukle("), "kilit yüklemeden önce");
-  assert.match(g, /runAt:new Date\(ms\)\.toISOString\(\)/);
+  assert.match(g, /runAt:istIso\(ms\)/);
   // iş gövdesi: run_at + kaynak yalnız 'aivideo'; sunucunun max_days'li 400'ü 6 gün metnine çevrilir
   assert.match(KAYNAK, /if\(o\.runAt\)govde\.run_at=o\.runAt;/);
   assert.match(KAYNAK, /if\(kod==='run_at'&&y\.data&&y\.data\.max_days\)kod='run_at_media';/);
   assert.match(KAYNAK, /\/publish\/jobs\/'\+id\+'\/approve',\{run_at:o\.runAt\}/);
   assert.match(KAYNAK, /run_at_media:GORSEL\?/);
-  // GENEL: ipucu/değer/sonuç Türkiye saatiyle
-  assert.match(KAYNAK, /if\(GENEL\)op\.timeZone=TZ_IST/);
-  assert.match(KAYNAK, /GENEL\?istDeger\(Date\.now\(\)\+60\*60000\):yerelDeger\(/);
+  // ipucu/değer/sonuç İstanbul saatiyle (ykux6: köprü kipi de)
+  assert.match(KAYNAK, /timeStyle:'short',timeZone:TZ_IST\}/);
+  assert.match(KAYNAK, /if\(zPlan\.checked&&!ti\.value\)ti\.value=istDeger\(Date\.now\(\)\+60\*60000\);/);
   // sayfa altı üç yol: SmcYayin.ac yol(hemen|plan|hizli) döndürür
   assert.match(KAYNAK, /return \{kok:kk,yol:ky\.yol,/);
   assert.match(KAYNAK, /function yolSec\(ad\)\{/);
