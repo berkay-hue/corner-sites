@@ -114,7 +114,7 @@ function ortam({ takipler = [], limits = { max: 5, used: takipler.length, plan: 
     },
     M: { silinemedi: 'Silinemedi, listeye geri eklendi.' },
     hataCoz: (j) => (j._s === 401 ? { genel: true } : { m: 'genel', kod: j._s }), kodlu: (m, k) => m + ' (' + k + ')',
-    L: (tr) => tr, el: (tag, cls, txt) => ({ tag, cls, txt }), d: {},
+    L: (tr) => tr, el: (tag, cls, txt) => ({ tag, cls, txt }), d: {}, H: null,
     $: (s) => (s === '#not' ? nt : null), $$: () => [], odak: () => null, sec: () => '', esc: (x) => x, rBaslikId: () => 'x',
     ustGuncelle: () => {}, cizKoru: () => { c.cizSay++; }, geriAlKur: () => { c.geriAlSay++; },
     yukle: () => { c.yukleSay++; c.log.push({ u: 'YUKLE' }); return new Promise((r) => setTimeout(() => { c.log.push({ u: 'YUKLE-bitti' }); r(true); }, 5)); },
@@ -122,7 +122,7 @@ function ortam({ takipler = [], limits = { max: 5, used: takipler.length, plan: 
   c.nt = nt;
   vm.createContext(c);
   vm.runInContext([kes(JS, 'function limAl('), 'function ciz(){cizKoru()}',
-    F('takipBul', 'rakipBul', 'kayitBul', 'silAnahtar', 'suz', 'rSuz', 'geriKoy', 'silAc', 'silGonder', 'onceSil')].join('\n'), c);
+    F('takipBul', 'rakipBul', 'kayitBul', 'silAnahtar', 'suz', 'rSuz', 'geriKoy', 'silAc', 'silGonder', 'onceSil', 'ozetYaz')].join('\n'), c);
   return c;
 }
 const dugme = () => ({ closest: () => null });
@@ -139,23 +139,23 @@ test('rrux1 S1: basic 1/1 — takibi sil → Takibe al: önce /radartakip/:id/de
   assert.equal(c.durum.takipler.length, 0); assert.equal(c.durum.limits.used, 0); assert.equal(c.log.length, 0, 'silme hemen gitmez (Geri al)');
   const kaydet = {}; let yazildi = null;
   const yaz = () => c.a.istek('/app/radartakip/add', 'POST', { firma: 'Yeni' }).then((j) => { yazildi = j; });
-  assert.equal(c.onceSil(kaydet, 'Kaydediliyor…', yaz), true, 'bekleyen var: akış bekler');
-  assert.equal(kaydet.mesgul, 1); assert.equal(kaydet.metin, 'Kaydediliyor…');
+  assert.equal(c.onceSil(kaydet, yaz), true, 'bekleyen var: akış bekler');
+  assert.equal(kaydet.mesgul, 1); assert.equal(kaydet.metin, null, 'silme sırasında duyuru yok: yazmanın mesgul’ü bir kez duyurur');
   await bekle(); await bekle();
   assert.deepEqual(c.log.map((x) => x.u), ['/app/radartakip/1/delete', '/app/radartakip/add']);
   assert.equal(c.log[0].n, 3, 'silme üç argümanlı istek');
   assert.equal(yazildi._s, 201); assert.equal(kaydet.bitti, 1);
   assert.deepEqual({ ...c.durum.limits }, { max: 1, used: 0, plan: 'basic' }, 'sunucunun sayacı');
   // bekleyen yokken akış hemen sürer, istek eklenmez
-  assert.equal(c.onceSil(kaydet, 'x', () => assert.fail('çağrılmamalı')), false);
+  assert.equal(c.onceSil(kaydet, () => assert.fail('çağrılmamalı')), false);
 });
 
 test('rrux1: silme 500 → ardından gelen /add gitmez, takip listeye (eski yerine) döner, sayaç geri artar, hata bildirilir', async () => {
   const c = ortam({ takipler: [TAK(1), TAK(2)], limits: { max: 2, used: 2 }, yanit: (u) => (u.endsWith('/delete') ? { _s: 500, ok: false, error: 'server' } : { _s: 201, ok: true }) });
   c.silAc('takip', 1, null, dugme());
   assert.deepEqual(c.durum.takipler.map((t) => t.id), [2]); assert.equal(c.silinen.t1, true);
-  const b = {}; let devam = 0;
-  c.onceSil(b, 'Kaydediliyor…', () => { devam++; });
+  const b = {}; let devam = 0; const kutu = { textContent: '', children: [], appendChild(x) { this.children.push(x); } };
+  c.onceSil(b, () => { devam++; }, kutu);
   await bekle(); await bekle();
   assert.equal(devam, 0, 'yazma yapılmaz');
   assert.deepEqual(c.log.map((x) => x.u), ['/app/radartakip/1/delete']);
@@ -163,13 +163,18 @@ test('rrux1: silme 500 → ardından gelen /add gitmez, takip listeye (eski yeri
   assert.equal(c.silinen.t1, undefined, 'anahtar kalkar (sonraki yanıtta süzülmez)');
   assert.equal(b.bitti, 1, 'düğme serbest');
   assert.deepEqual(c.bildirim.at(-1), ['Silinemedi, listeye geri eklendi. (500)', 'hata']);
+  assert.deepEqual(kutu.children.map((x) => x.txt), ['Silinemedi, listeye geri eklendi. (500)'], 'inceleme 1–2: hata form/diyalog özetinde de (#not görünmeyebilir)');
   // gönderi silmesi de aynı: 500 → gönderi rakibe geri döner
   const r = RAK(5, 1, [KAY(21, 5), KAY(22, 5)]);
   const k = ortam({ takipler: [TAK(1, { rakipler: [r] })], yanit: () => ({ _s: 500, ok: false }) });
   k.silAc('kayit', 5, 22, dugme());
   assert.deepEqual(r.kayitlar.map((x) => x.id), [21]);
-  k.onceSil({}, 'x', () => assert.fail('yazma gitmemeli')); await bekle(); await bekle();
+  k.onceSil({}, () => assert.fail('yazma gitmemeli')); await bekle(); await bekle();
   assert.deepEqual(r.kayitlar.map((x) => x.id), [21, 22]);
+  // genel hata (401): özet yazılmaz, kabuk ele alır
+  const g = ortam({ takipler: [TAK(1)], yanit: () => ({ _s: 401, ok: false }) }), gk = { children: [], appendChild(x) { this.children.push(x); } };
+  g.silAc('takip', 1, null, dugme()); g.onceSil({}, () => assert.fail('yazma gitmemeli'), gk); await bekle(); await bekle();
+  assert.equal(gk.children.length, 0); assert.equal(g.genel.length, 1);
 });
 
 test('rrux1 S3: gönderi sil → takibi düzenle → Kaydet: yanıttaki silinen gönderi süzülür (0), Geri al tek kayıt ekler', async () => {
@@ -228,7 +233,7 @@ test('rrux1 VE-3: sayfadan çıkışta silme keepalive ile (4. argüman), plan d
 test('rrux1: plan dışı takip varken takip silmesi listeyi yeniler ve yazma yenileme BİTİNCE gider (eski listeyle yarışmaz)', async () => {
   const c = ortam({ takipler: [TAK(1), TAK(2, { kapsam_disi: true })] });
   c.silAc('takip', 1, null, dugme());
-  c.onceSil({}, 'x', () => { c.log.push({ u: 'YAZ' }); });
+  c.onceSil({}, () => { c.log.push({ u: 'YAZ' }); });
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(c.log.map((x) => x.u), ['/app/radartakip/1/delete', 'YUKLE', 'YUKLE-bitti', 'YAZ']);
 });
@@ -236,13 +241,16 @@ test('rrux1: plan dışı takip varken takip silmesi listeyi yeniler ve yazma ye
 test('rrux1 YENİ-2: silme gidince o silmenin Geri al bildirimi kalkar (artık geri alınamaz); yeni silmenin Geri al’ına dokunulmaz', async () => {
   const c = ortam({ takipler: [TAK(1, { rakipler: [RAK(1, 1, [KAY(21, 1), KAY(22, 1)])] })] });
   c.silAc('kayit', 1, 21, dugme());
-  c.bekleyen.g = { isConnected: true };
+  const g0 = { isConnected: true, at: {}, setAttribute(k, v) { this.at[k] = v; } };
+  c.bekleyen.g = g0;
   const b0 = c.bildirim.length;
-  c.onceSil({}, 'x', () => {}); await bekle(); await bekle();
+  c.onceSil({}, () => {});
+  assert.equal(g0.at['aria-disabled'], 'true', 'inceleme 4: silme yoldayken Geri al etkisiz görünür');
+  await bekle(); await bekle();
   assert.deepEqual(c.bildirim.slice(b0), [['', '']], 'bildirim temizlendi');
   // silAc yeni silmeden önce eskisini gönderir; eski Geri al artık bağlı değil (yeni bildirim yazıldı) → temizlenmez
   c.silAc('kayit', 1, 22, dugme());
-  const yeni = c.bekleyen; yeni.g = { isConnected: true };
+  const yeni = c.bekleyen; yeni.g = { isConnected: true, setAttribute() {} };
   const k = ortam({ takipler: [TAK(1, { rakipler: [RAK(1, 1, [KAY(31, 1), KAY(32, 1)])] })] });
   k.silAc('kayit', 1, 31, dugme()); k.bekleyen.g = { isConnected: false };
   const b1 = k.bildirim.length; await k.silGonder(); assert.equal(k.bildirim.length, b1, 'bağlı olmayan Geri al için bildirim silinmez');
@@ -253,19 +261,20 @@ test('rrux1 YENİ-2: silme gidince o silmenin Geri al bildirimi kalkar (artık g
 test('rrux1 VE-1: takipKaydet, tara, kayitKaydet ve begen yazmadan (cagri) önce onceSil çağırır; doğrulamadan sonra', () => {
   const ara = (g, a, b) => { const i = g.indexOf(a), j = g.indexOf(b); assert.ok(i >= 0 && j >= 0 && i < j, a + ' < ' + b); };
   const tk = kes(JS, '  function takipKaydet(');
-  ara(tk, 'if(hatalar.length)', "if(onceSil(kaydetB,L('Kaydediliyor…','Saving…'),function(){takipKaydet(e)}))return;");
+  ara(tk, 'if(hatalar.length)', 'if(onceSil(kaydetB,function(){takipKaydet(e)},fOzet))return;');
   ara(tk, 'onceSil(', 'if(tid==null&&dolu())');
   ara(tk, 'onceSil(', 'cagri(');
   assert.match(tk, /if\(formK\.hidden\|\|a\.bosMu\(kaydetB\)\)return;/, 'form kapandıysa yeniden giriş yazmaz');
   assert.match(tk, /if\(!suz\(yt\)\)\{/, 'düzenleme yanıtı süzülür');
+  assert.match(tk, /if\(!suz\(yt\)\)\{[^}]*formKapat\(false\);ciz\(\);odak\(\[ekleB,'#h-radar'\]\);return\}/, 'inceleme 5: form kapanınca odak düşmez');
   const tr = kes(JS, '  function tara(');
-  ara(tr, "if(onceSil(b,L('Taranıyor…','Scanning…'),function(){var nb=$(sec('tara',tid),govde);if(nb)tara(tid,nb)}))return;", 'cagri(');
+  ara(tr, "if(onceSil(b,function(){var nb=$(sec('tara',tid),govde);if(nb)tara(tid,nb)}))return;", 'cagri(');
   assert.match(tr, /rSuz\(y\);if\(i>=0\)t\.rakipler\[i\]=y;/, 'tarama yanıtı süzülür');
   const kk = kes(JS, '  function kayitKaydet(');
-  ara(kk, "alanHata('rr-k-tarih',M.kontrol)", "if(onceSil(b,L('Kaydediliyor…','Saving…'),function(){if(dK.open)kayitKaydet(e)}))return;");
+  ara(kk, "alanHata('rr-k-tarih',M.kontrol)", "if(onceSil(b,function(){if(dK.open)kayitKaydet(e)},$('.rr-form-hata',fK)))return;");
   ara(kk, 'onceSil(', 'cagri(');
   const bg = kes(JS, '  function begen(');
-  ara(bg, "if(onceSil(b,null,function(){var nb=$(sec('begen',rid,kid),govde);if(nb)begen(rid,kid,nb)}))return;", 'cagri(');
+  ara(bg, "if(onceSil(b,function(){var nb=$(sec('begen',rid,kid),govde);if(nb)begen(rid,kid,nb)}))return;", 'cagri(');
   ara(bg, 'onceSil(', 'x.begeni=yeni');
   assert.match(kes(JS, '  function yukle('), /durum\.takipler=listeAl\(j\)\.filter\(suz\)/);
 });
@@ -277,11 +286,11 @@ test('rrux1 kapsam: metinler aynı (Silindi / Geri al / Kapat / Silinemedi), ağ
   assert.ok(JS.split('\n').length <= 900);
 });
 
-test('rrux1 ?v: rakip-radar.js f9 (TR + EN), smc-hesap.js f83 yükleyen 33 sayfada; eski f8 / f82 yok', () => {
+test('rrux1 ?v: rakip-radar.js f10 (TR + EN), smc-hesap.js f83 yükleyen 33 sayfada; eski f9 / f8 / f82 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f9" defer></script>'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f8"'), d);
-    assert.ok(h.indexOf('/assets/rakip-radar.js?v=f9"') < h.indexOf('/assets/smc-hesap.js?v=f83"'), d + ': radar smc-hesap’tan önce');
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f10" defer></script>'), d);
+    assert.ok(!h.includes('rakip-radar.js?v=f9"') && !h.includes('rakip-radar.js?v=f8"'), d);
+    assert.ok(h.indexOf('/assets/rakip-radar.js?v=f10"') < h.indexOf('/assets/smc-hesap.js?v=f83"'), d + ': radar smc-hesap’tan önce');
   }
   const sayfalar = [];
   const gez = (u, onek = '') => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!['assets', 'kit', 'demo'].includes(f)) gez(new URL(f + '/', u), onek + f + '/'); } else if (f.endsWith('.html')) sayfalar.push(onek + f); } };
