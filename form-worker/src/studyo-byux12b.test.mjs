@@ -12,7 +12,7 @@
 // C   CSS (studyo-blog.css): kurallar .bl-sayfa altında; .bo-* yok; !important yok; dar ekranda çipler sarar; basılı sayfada şerit yok.
 // İnceleme (27.12): #1 861–1100 konu kaybolmaz (≥769 bilgi sarar, konu en az ~24ch); #2 görsel gelmeyen taslakta Görselsiz uyarı açmaz;
 //     #3 ≤479 çipler tek satır, anahtar sözcük çipi yalnız ekran okuyucuda; #4 anahtar sözcük çipi sözcük sınırında kısalır (kwKisa).
-// ?v  studyo-blog.js f36 (TR + EN), studyo-blog.css f42 (Blog + Otomatik blog TR + EN); eski sürüm yok. Kabuk f62 aynen.
+// ?v  studyo-blog.js f36 (TR + EN), studyo-blog.css f44 (Blog + Otomatik blog TR + EN); eski sürüm yok. Kabuk f62 aynen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -300,13 +300,13 @@ test("C studyo-blog.css: şerit ve çip kuralları .bl-sayfa altında; .bo-* ve 
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f42 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
+test("?v: studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f44 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=f36"/), 2);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f36")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f42"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f42")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f44"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f44")/), 0);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f42">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">')); }
 });

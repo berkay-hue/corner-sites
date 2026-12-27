@@ -29,9 +29,7 @@
 .cms-pl-sec:hover{border-color:var(--ink3)}
 .cms-pl-sec:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cms-pl-sec[aria-pressed="true"]{border-color:var(--accent-isaret);background:var(--accent-soft)}
-.cms-pl-kapali,.cms-pl-gri{box-shadow:none;background:var(--yuzey-2)}
-.cms-pl-gri{color:var(--ink2)}
-.cms-pl-gri .cms-pl-ad{color:var(--ink2)}
+.cms-pl-kapali{box-shadow:none;background:var(--yuzey-2)}
 
 /* bağlanma formu */
 .cms-form{display:grid;gap:var(--g2);padding:var(--g3)}
@@ -40,15 +38,21 @@
 .cms-notlar{display:grid;gap:var(--s1)}
 .cms-alanlar,.cms-adim2,.cms-secimler,.cms-ayar,.cms-ayar-k{display:grid;gap:var(--g2)}
 .cms-adim2[hidden],.cms-duzen[hidden]{display:none}
-.cms-hesap{display:grid;gap:var(--s2)}
-.cms-yardim{padding-top:var(--s1)}
-.cms-yardim p{padding:var(--s1) 0 var(--s2);color:var(--ink2)}
+/* obux9 A3.2(a): 2. adımda 1. adımın alanları, kurulum notu ve "yalnız okuma" notu gizli (grid/flex hidden'ı ezmesin) */
+.cms-alanlar[hidden],.cms-notlar[hidden],.cms-form>.ipucu[hidden],.cms-form>.eylemler[hidden]{display:none}
+/* obux9 G2.6: bağlantı satırı kit ck-uyari--ok; metin ve Bilgileri değiştir aynı satırda, sığmazsa düğme alta iner */
+.cms-hesap{flex-wrap:wrap;align-items:center;row-gap:var(--s1)}
+/* hayalet düğmenin yazısı alta indiğinde bağlantı metniyle hizalı (düğme iç boşluğu kadar sola); aynı satırdayken metnin sağ payı
+   aradaki boşluğu korur. Dokunma hedefi değişmez */
+.cms-hesap>.ck-uyari__govde{flex:1 1 14rem;margin-inline-end:var(--s3)}
+.cms-hesap>.ck-uyari__eylem{margin-top:0;margin-inline-start:calc(0px - var(--s3))}
 .cms-saat{max-width:12rem}
 .cms-ayar .secim-sira label{min-width:3.25rem;justify-content:center}
 .cms-ayar .secim-grup[hidden]{display:none}
-/* sıklık: Günde 1 plan kilidi */
+/* sıklık: Günde 1 plan kilidi. Zemin dolgusuz: segment izinde dolu hücre (özellikle koyu temada) seçili sanılıyordu; ayrımı kesik kenar,
+   üstü çizili yazı ve kilit notu taşır */
 .cms-siklik .secim input:disabled{cursor:not-allowed}
-.cms-siklik .secim input:disabled+label{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
+.cms-siklik .secim input:disabled+label{background:transparent;border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
 .cms-kilit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
 
 /* bağlı siteler */
@@ -83,7 +87,19 @@
 .cms-plan-kilit .eylemler{margin-top:0;align-items:center}
 
 /* panel kabuğu: dar ekranda bağlantı kartlarıyla (.bag-kart) aynı iç boşluk */
-@media (max-width:520px){.cms-form,.cms-git,.cms-plan-kilit{padding:var(--g2)}.cms-siklik{display:flex}.cms-siklik .secim{flex:1 1 calc(50% - var(--s1))}.cms-siklik .secim label{width:100%;justify-content:center}}
+@media (max-width:520px){.cms-form,.cms-git,.cms-plan-kilit{padding:var(--g2)}}
+/* obux9 A3.4 / G2.4: ≤ 520 px'te segmentler eşit sütunlu ızgara (radyoGrup .cms-seg--2 / --3): Ton ve Sıklık 2×2, Uzunluk 3, Dil 2;
+   günler 7 sütun (390'da her biri ≥ 44 px); 389 px ve altında 4 sütun (iki satır), hedef 44 px'in altına inmez */
+@media (max-width:520px){
+  .cms-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cms-seg--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cms-seg .secim{display:flex;min-width:0}
+  .cms-seg .secim label{width:100%;min-width:0;justify-content:center;padding-inline:var(--s1)}
+  .cms-ayar .secim-sira{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s0)}
+  .cms-ayar .secim-sira .secim{display:flex;min-width:0}
+  .cms-ayar .secim-sira label{width:100%;min-width:0;padding:0}
+}
+@media (max-width:389px){.cms-ayar .secim-sira{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s1)}}
 
 @media (forced-colors:active){
   .cms-pl-sec[aria-pressed="true"]{outline:2px solid Highlight}

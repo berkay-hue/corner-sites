@@ -2,7 +2,7 @@
 // istemci yarıları) ad ve biçim uyumu. GERÇEK GET /app/cms yanıtı (platform.js → cms.js list, D1 yerine node:sqlite, ağ yok) istemcinin
 // normal() süzgecinden geçirilir ve istemcinin kendi işlevleriyle çizilir (vm, küçük sahte DOM; obux6 test deseni).
 // 1) E4.1 / A2.1: providers[].redirect_uri → IdeaSoft formunda salt okunur adres (oauth start'ın gönderdiği adresle aynı); wpcom'da kutu yok.
-// 2) E3.3: posts[].keep_until → tekrar gönderilebilen başarısız satırda "Tekrar göndermek için son gün: <İstanbul günü>" (updated_at + 3 gün).
+// 2) E3.3: posts[].keep_until → tekrar gönderilebilen başarısız satırda "Tekrar göndermek için son an: <İstanbul günü ve saati> (İstanbul)" (updated_at + 3 gün; obux9 saatli).
 // 3) E3.1: başlıksız llm_fail yazıda content_deleted false; satır "Yazılamadı", "İçerik … silindi" yok.
 // 4) E3.7: son 30'un dışında kalan hazır yazı "Sıradaki yazılar"da; Gönderilenler yine en çok 30.
 // 5) E4.4: "Platformun listede yok mu?" içinde iç not yok.
@@ -94,7 +94,7 @@ function yukle({ en = false } = {}) {
   return ctx;
 }
 const S = await sunucu();
-const istGun = (sqlUtc, en) => new Intl.DateTimeFormat(en ? "en-GB" : "tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" }).format(new Date(sqlUtc.replace(" ", "T") + "Z"));
+const istAn = (sqlUtc, en) => new Intl.DateTimeFormat(en ? "en-GB" : "tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(sqlUtc.replace(" ", "T") + "Z"));
 
 test("1 E4.1 / A2.1: sunucunun redirect_uri'si IdeaSoft formunda salt okunur adres olur; wpcom ve anahtar sağlayıcılarında kutu yok", () => {
   const red = S.j.providers.filter(p => p.redirect_uri);
@@ -105,7 +105,7 @@ test("1 E4.1 / A2.1: sunucunun redirect_uri'si IdeaSoft formunda salt okunur adr
     const idea = c.veri.providers.find(p => p.id === "ideasoft");
     const k = c.geriAdresKutu(idea);
     assert.ok(k, "kutu çizilir");
-    const i = k.tumu(e => e.tagName === "INPUT")[0];
+    const i = k.tumu(e => e.tagName === "INPUT" || e.tagName === "TEXTAREA")[0]; // obux9: dar ekranda kırılan salt okunur textarea
     assert.equal(i.value, `${BASE}/oauth/cms/ideasoft/callback`);
     assert.ok("readonly" in i.at);
     assert.match(k.textContent, en ? /Redirect \(callback\) URL/ : /Yönlendirme \(callback\) adresi/);
@@ -113,15 +113,15 @@ test("1 E4.1 / A2.1: sunucunun redirect_uri'si IdeaSoft formunda salt okunur adr
   }
 });
 
-test("2 E3.3: keep_until tekrar gönderilebilen başarısız satırda 'son gün' olur (updated_at + 3 gün, İstanbul günü); gönderilmiş satırda yazmaz", () => {
+test("2 E3.3: keep_until tekrar gönderilebilen başarısız satırda saatli son an olur (updated_at + 3 gün, İstanbul; obux9); gönderilmiş satırda yazmaz", () => {
   const p = S.j.posts.find(x => x.id === S.id.zamanAsimi);
   const beklenen = new Date(Date.parse(S.updated.replace(" ", "T") + "Z") + 3 * 864e5).toISOString().slice(0, 19).replace("T", " ");
   assert.equal(p.keep_until, beklenen);
-  for (const [en, on] of [[false, "Tekrar göndermek için son gün: "], [true, "Last day to send again: "]]) {
+  for (const [en, on, son] of [[false, "Tekrar göndermek için son an: ", " (İstanbul)"], [true, "Send again by: ", " (Istanbul)"]]) { // obux9: saatli son an
     const c = yukle({ en });
     c.al(S.j);
     const li = c.gonderilenOge(c.veri.posts.find(x => x.id === S.id.zamanAsimi));
-    assert.equal(li.sinifli("cms-yazi-son")[0].textContent, on + istGun(beklenen, en));
+    assert.equal(li.sinifli("cms-yazi-son")[0].textContent, on + istAn(beklenen, en) + son);
     const giden = c.veri.posts.find(x => x.state === "gonderildi" && x.keep_until);
     assert.ok(giden, "gövdesi duran gönderilmiş yazıda da alan var");
     assert.equal(c.gonderilenOge(giden).sinifli("cms-yazi-son").length, 0, "tekrar gönderilemeyen satırda son gün yok");

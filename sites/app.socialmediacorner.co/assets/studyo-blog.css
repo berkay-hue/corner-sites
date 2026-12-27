@@ -687,6 +687,39 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
 .bo-sayfa #not>.ck-durum__kod{flex:1 1 100%;max-width:none}
 .bo-sayfa .cms-form{gap:var(--s4);padding:var(--s5);border-radius:var(--ck-r-lg)}
 .bo-sayfa .cms-form-ad{font:var(--t-16-k);letter-spacing:0}
+/* --- obux9: kurulum 2. adım (takvim, canlı özet, kısa form) ---
+   G2.3: formdaki grup başlıkları 16/600, üstte --line ayraç + 24 px (kart ayar formu ve önizleme başlığı .cms-h4 değişmez) */
+.bo-sayfa .cms-form .cms-h4{padding-top:var(--s6);border-top:1px solid var(--line);font:var(--t-16-k);letter-spacing:0}
+/* A3.4 / G2.4 (O3): seçili segment nötr: yüzey + 2 px --ink (1 px kenar + 1 px iç çizgi; boy oynamaz) + 600; amber yok */
+.bo-sayfa .cms-ayar .segment .secim input:checked+label{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink);font-weight:var(--w-600)}
+/* O3: "Doğrudan yayınla" işaretliyken de amber yok */
+.bo-sayfa .cms-ayar .onay input{accent-color:var(--ink)}
+/* A3.2(b) / G2.2b: "Yazı tarzı (isteğe bağlı)" açılırı grup başlığı gibi (ayraç + 24 px, 16/600); altında seçili değerler 13 px --ck-mute */
+/* geniş ekranda günler ve saat tek satırda (takvim bir bakışta); Günde 1'de günler gizli, saat tam satır */
+@media (min-width:769px){
+  .bo-sayfa .cms-form .cms-ayar{grid-template-columns:auto minmax(0,1fr);column-gap:var(--s7)}
+  .bo-sayfa .cms-form .cms-ayar>*{grid-column:1/-1}
+  .bo-sayfa .cms-form .cms-ayar>.cms-gunler{grid-column:1}
+  .bo-sayfa .cms-form .cms-ayar>.cms-saat-k{grid-column:2;align-self:start}
+  .bo-sayfa .cms-form .cms-ayar>.cms-gunler[hidden]+.cms-saat-k{grid-column:1/-1}
+}
+.bo-sayfa .cms-tarz{border-top:1px solid var(--line)}
+.bo-sayfa .cms-tarz>summary{position:relative;display:grid;gap:var(--s0);min-height:var(--dokunma);padding:var(--s6) var(--s7) 0 0;list-style:none;cursor:pointer}
+.bo-sayfa .cms-tarz>summary::-webkit-details-marker{display:none}
+.bo-sayfa .cms-tarz>summary::after{content:"";position:absolute;right:var(--s2);top:calc(var(--s6) + var(--s1b));inline-size:var(--s2);block-size:var(--s2);border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg)}
+.bo-sayfa .cms-tarz[open]>summary::after{transform:rotate(-135deg);top:calc(var(--s6) + var(--s2b))}
+.bo-sayfa .cms-tarz>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--r-s)}
+.bo-sayfa .cms-tarz-ad{font:var(--t-16-k);letter-spacing:0;color:var(--ink)}
+.bo-sayfa .cms-tarz-ad>.ince{font-weight:var(--ck-fw-normal)}
+.bo-sayfa .cms-tarz-ozet{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ck-mute);overflow-wrap:anywhere}
+.bo-sayfa .cms-tarz-ic{display:grid;gap:var(--g2);margin-top:var(--s4)}
+/* A3.1: canlı özet (kit ck-uyari, nötr bilgi) 14 px; satırlar arası 4 px */
+.bo-sayfa .cms-takvim-ozet .ck-uyari__govde{gap:var(--s1)}
+.bo-sayfa .cms-takvim-ozet .ck-uyari__metin{font-size:var(--ck-fs-14);line-height:var(--ck-lh-14);color:var(--ink);overflow-wrap:anywhere}
+.bo-sayfa .cms-takvim-ozet:empty{display:none}
+.bo-sayfa .cms-form .cms-ayak{margin-top:0}
+/* obux2 sonraki iş: yönlendirme adresi salt okunur textarea; sığmazsa satır kırar (dar ekranda adresin tamamı görünür) */
+.bo-sayfa .cms-kopya-sira>textarea.kutu[readonly]{flex:1 1 auto;min-width:0;min-height:var(--kontrol);max-height:none;padding-block:var(--s1b);resize:none;overflow:hidden;overflow-wrap:anywhere;word-break:break-all;background:var(--yuzey-2);color:var(--ink2)}
 /* obux1 G2.5 (obux8'den beri yalnız "Platformun listede yok mu?" özeti): üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
 .bo-sayfa .cms .acilir{padding-top:0;border-top:0}
 .bo-sayfa .cms .acilir summary{min-height:var(--kontrol)}
@@ -722,6 +755,20 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .cms-isk-ozet{height:206px}
 }
 /* 360 px ve altı: iki düğme + Diğer tek satıra sığmaz (TR "Doğruladım, devam ettir"); düğmeler küçülüp metin taşmak yerine satır kırılır */
+/* obux9 A3.2(c) / G2.2d: alt sekme çubuğu olan genişlikte (≤ 860) form ayağı yapışkan: çubuğun (ve çerez bandının) üstünde, form kenarına
+   taşan zemin + üst çizgi. Çok satırlı alan odaktayken yapışmaz (klavye açıkken alanı örtmesin). Kök kaydırma payı ayak boyu kadar artar */
+@media (max-width:860px){
+  .bo-sayfa .cms-form:not(:has(textarea:focus)) .cms-ayak{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);margin-inline:calc(0px - var(--s5));padding:var(--s2) var(--s5);border-top:1px solid var(--line);background:var(--surface)}
+  html:has(.bo-sayfa .cms-form .cms-ayak){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-h-lg) + var(--s7))}
+}
+@media (max-width:768px){
+  .bo-sayfa .cms-form:not(:has(textarea:focus)) .cms-ayak{margin-inline:calc(0px - var(--s4));padding-inline:var(--s4)}
+}
+@media (max-width:520px){
+  .bo-sayfa .cms-form .cms-ayak>.btn{flex:1 1 100%;min-height:var(--ck-h-lg);justify-content:center}
+  .bo-sayfa .cms-kopya-sira{flex-wrap:wrap}
+  .bo-sayfa .cms-kopya-sira>textarea.kutu[readonly]{flex-basis:100%}
+}
 @media (max-width:360px){
   .bo-sayfa .cms-site>.eylemler{flex-wrap:wrap}
   .bo-sayfa .cms-site>.eylemler>.btn{min-width:auto}
