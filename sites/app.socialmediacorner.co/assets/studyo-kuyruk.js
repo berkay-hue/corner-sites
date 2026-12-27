@@ -139,6 +139,8 @@
     if (d && sahip(d, 'plan_required')) planGerek = d.plan_required ? String(d.plan_required) : null;
     // ykux2: POST /publish/media da plana bağlı (P:450 needPlan); kilitliyken "Dosya yükle" çizilmez, ?ek dosyası boşuna gönderilmez
     medyaYukle = !!(d && d.media_upload === true) && !planKilitli();
+    // ykux7 (Y-1): yeni sunucu açık işlerin hepsini, bitmişlerin son done_limit tanesini döner; alan yoksa eski sunucu (son LIST_LIMIT iş)
+    bittiSinir = d && typeof d.done_limit === 'number' && d.done_limit > 0 ? d.done_limit : null;
   }
   /* ---- ykux2 (§2-O7): plan kilidi (Basic/deneme) ----
      Liste yanıtındaki plan_required saklanır: undefined = henüz bilinmiyor, null = kapı yok (Pro), 'pro' = kilitli. Kilitliyken
@@ -300,8 +302,9 @@
     return uzakSinir(jobs.filter(function (j) { return (!BITTI[j.state] && !DIKKAT[j.state]) || yeniYayinMi(j, an); }), an);
   }
   function uzakMi(j, an, sinir) { var m = msAl(j && j.run_at); return isFinite(m) && m >= (sinir == null ? gunBasi(ist(an).gun) + UZAK_GUN * GUN_MS : sinir); }
-  // ykux5 (Y-1 kısa vadeli): sunucu kullanıcının son LIST_LIMIT işini döner (publish.js LIST_LIMIT ile aynı); dolunca listede ipucu
-  var LIST_LIMIT = 100;
+  // ykux5 (Y-1 kısa vadeli): eski sunucu kullanıcının son LIST_LIMIT işini döner; dolunca listede ipucu. ykux7: yeni sunucu done_limit
+  // verir (açık işlerin hepsi + bitmişlerin son N'i; publish.js BITTI_LIMIT): ipucu yalnız bitmişler sınıra gelince, o bölümün içinde
+  var LIST_LIMIT = 100, bittiSinir = null;
   function metinVar(j) { return !!(j && typeof j.body === 'string' && j.body.trim()); }
   var YOL = EN
     ? { giris: '/en/hesap/login', baglanti: '/en/hesap/connections', masa: '/en/', gecmis: '/en/hesap/history' }
@@ -654,6 +657,8 @@
     if (ek) return sonHata(ek[1]).replace(/\.$/, '') + kp(L('Instagram kodu', 'Instagram code') + ' ' + ek[2]) + '.';
     var m = {
       stale: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; süre doldu.', 'It could not be published within 24 hours of the scheduled time; the window expired.'),
+      // ykux7 (D-4.3): sunucu bayat işte hesap bağlı değilse bu kodu yazar (publish.js STALE_NOTE)
+      stale_not_connected: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; o sırada bu kanalda çalışan bir hesap bağlantın yoktu.', 'It could not be published within 24 hours of the scheduled time; there was no working account connection for this channel at the time.'),
       lease_expired: L('Yayın sırasında bağlantı koptu; gönderinin çıkıp çıkmadığı bilinmiyor.', 'The connection dropped while publishing; it is unknown whether the post went out.'),
       account_changed: L('Bağlı hesap değişti; bu yüzden onay düştü.', 'The connected account changed, so the approval was removed.'),
       plan_required: L('Planın Pro olmadığı için onay düştü ve gönderi yayınlanmadı; otomatik paylaşım Pro planda.', 'The approval was removed and the post was not published because your plan is no longer Pro; auto-sharing is on the Pro plan.'),
@@ -785,8 +790,8 @@
     if (/^yt_[A-Za-z0-9_]{1,64}$/.test(k)) return L('YouTube videoyu kabul etmedi', 'YouTube did not accept the video') + kp(k.slice(3)) + '.';
     return L('Bilinmeyen hata', 'Unknown error') + kp(k) + '.';
   }
-  // ykux4 (D-4.3): süresi dolan (stale) iş de çoğunlukla kopan bağlantıdan; "Bağlı hesaplar" adımı onda da çıkar
-  function yenidenBaglaGerek(kod) { return /(^|:)(stale|reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
+  // ykux4 (D-4.3): süresi dolan (stale) iş de çoğunlukla kopan bağlantıdan; "Bağlı hesaplar" adımı onda da çıkar (ykux7: stale_not_connected da)
+  function yenidenBaglaGerek(kod) { return /(^|:)(stale|stale_not_connected|reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
 
   /* ---- Örnek kip: sahte sunucu (ağ yok) — studyo-kuyruk-ornek.js (Faz 9); dosya yoksa örnek istekleri ağ hatası döner ---- */
   // ykux2: plan kilidindeki soluk örnek liste de aynı kaynaktan, ayrı bir örnekle (örnek kipinin durumuna dokunmaz)
@@ -1333,8 +1338,11 @@
     if (not) fr.appendChild(not);
     if (planKilitli()) fr.appendChild(planKilitUyari());
     fr.appendChild(saatIpucu(an)); // ykux5: liste başına tek saat ipucu
-    // ykux5 (Y-1): sunucu son LIST_LIMIT işi döner; sınıra gelince daha eskilerin burada görünmediği listenin başında söylenir
-    if (jobs.length >= LIST_LIMIT) fr.appendChild(h('p', { class: 'ipucu kq-sinir-ipucu', text: L('Son ' + LIST_LIMIT + ' gönderin gösteriliyor.', 'Showing your latest ' + LIST_LIMIT + ' posts.') }));
+    // ykux5 (Y-1): eski sunucu son LIST_LIMIT işi döner; sınıra gelince daha eskilerin burada görünmediği listenin başında söylenir.
+    // ykux7: yeni sunucuda açık işler eksiksiz; yalnız bitmişler sınırlı — ipucu "Yayınlanan ve iptal edilenler" bölümünde (bölüm yoksa başta)
+    var sinirIp = bittiSinir ? (jobs.filter(function (j) { return BITTI[j.state]; }).length >= bittiSinir
+      ? h('p', { class: 'ipucu kq-sinir-ipucu', text: L('Son ' + bittiSinir + ' yayınlanan ve iptal edilen gönderin gösteriliyor.', 'Showing your latest ' + bittiSinir + ' published and cancelled posts.') }) : null)
+      : jobs.length >= LIST_LIMIT ? h('p', { class: 'ipucu kq-sinir-ipucu', text: L('Son ' + LIST_LIMIT + ' gönderin gösteriliyor.', 'Showing your latest ' + LIST_LIMIT + ' posts.') }) : null;
     // ykux4 (D-5.1, G-1.3, H-5): önce ilgini bekleyenler (başarısız, kontrol, onay bekliyor; en yeni üstte), sonra planlananlar gün gün.
     // "En yeni" satırda görünen zamandır (planlanan gün ve saat): sütun yukarıdan aşağı tek yönde okunur (biten işlerle aynı sıra)
     var dikkat = jobs.filter(function (j) { return DIKKAT[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
@@ -1346,6 +1354,7 @@
     var yakin = acik.filter(function (j) { return !uzakMi(j, an, sinir); }).concat(yeni).sort(siraFn);
     var uzak = acik.filter(function (j) { return uzakMi(j, an, sinir); }).sort(siraFn);
     var biten = jobs.filter(function (j) { return BITTI[j.state] && !yeniYayinMi(j, an); }).sort(function (a, c) { return siraFn(c, a); });
+    if (sinirIp && !(bittiSinir && biten.length)) { fr.appendChild(sinirIp); sinirIp = null; }
     var b = null;
     if (dikkat.length) {
       b = bolumBaslik('kq-dikkat-b', L('İlgini bekleyenler', 'Needs your attention'), dikkat.length);
@@ -1369,6 +1378,8 @@
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
       // kaldırma notu bu bölümü gösterir: notla gelince açık çizilir
       fr.appendChild(acilir('bitti', 'kq-bitti', L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')', ul2, sessiz && 'bitti' in acikDurum ? acikDurum.bitti : bittiAc));
+      // ykux7: sınır ipucu bölümün hemen altında (kapalıyken de görünür; kutunun içinde değil, kenara yapışmaz)
+      if (sinirIp) fr.appendChild(sinirIp);
     }
     bosalt(kok);
     kok.appendChild(fr);
@@ -2775,10 +2786,16 @@
   }
   // Etkin zaman: yeniden denemede next_try_at (cron COALESCE(next_try_at, run_at) ile alır)
   function hedefMs(j) { var r = msAl(j && j.run_at), t = msAl(j && j.next_try_at); return isFinite(t) && !(t <= r) ? t : r; }
-  function isImza(j) { return [j.state, j.last_error || '', j.updated_at || '', j.attempts || 0].join('|'); }
+  // ykux7: ayrıntıda held (bekletme nedeni) de imzaya girer (yalnız doluyken: liste ve eski sunucu imzası aynı kalır)
+  function isImza(j) { return [j.state, j.last_error || '', j.updated_at || '', j.attempts || 0].join('|') + (j.held ? '|' + j.held : ''); }
   // Anlamlı değişikliğin anahtarı: görünen durum (+ saati geçti). Cron'un işleme döngüsü (planlandi → yayinlaniyor → planlandi) ve
   // yalnız hata kodunun değişmesi bunu değiştirmez (duyurusuz yerinde çizim)
-  function gorunenAnahtar(j, an) { var g = gorunenDurum(j, an); return g.kod + (g.gecikti ? '!' : ''); }
+  // ykux7: ayrıntıda kira engeli (held; busy değil) de anahtara girer ('#kod'): engel gelir ya da kalkarsa değişiklik duyurulur (liste ve eski
+  // sunucuda held yok: anahtar eskisi gibi)
+  function gorunenAnahtar(j, an) { var g = gorunenDurum(j, an), e = heldEngelKod(j, g); return g.kod + (g.gecikti ? '!' : '') + (e ? '#' + e : ''); }
+  // Saf: bekleyen planlı işte (Planlandı / Sırada / Yeniden denenecek) sunucunun held kodu; engelKod: busy dışı bilinen engel ya da ''
+  function heldKod(j, gd) { return j && j.state === 'planlandi' && (gd.kod === 'planlandi' || gd.kod === 'sirada' || gd.kod === 'yeniden') ? j.held : null; }
+  function heldEngelKod(j, gd) { var k = heldKod(j, gd); return k === 'not_connected' || k === 'no_scope' || k === 'breaker' ? k : ''; }
   /* Saf kural: sonraki bakışa kalan ms; -1 = dur. n: bu ayrıntıda atılan otomatik istek, bas: geçiş penceresinin ilk isteği (0 = yok),
      aralik: geçişteki bakış aralığı (ayrıntı 20 sn; liste ykux5 30 sn). */
   function tazeleGecikme(j, an, n, bas, aralik) {
@@ -2881,21 +2898,24 @@
     odakla(kok.querySelector('.kq-ayrinti-bas .kq-h2'));
   }
   function degisimMetni(j, an) { return L('Durum değişti: ', 'Status changed: ') + gorunenDurum(j, an).ad + '.'; }
+  // ykux7: kira engeli varsa duyurunun sonuna neden eklenir (kutudaki cümleyle aynı; ekran okuyucu kutuyu aramadan duyar)
+  function heldDuyuru(j, an) { var g = gorunenDurum(j, an); return heldEngelKod(j, g) ? ' ' + L('Bekletiliyor: ', 'On hold: ') + heldEngel(j, g).neden : ''; }
   // kontrol'e geçiş (D-2.2) ve saati geçti ayrı duyurulur; öteki geçişler "Durum değişti: …"
   function degisimDuyurusu(j, an) {
     if (j.state === 'kontrol') return L('Sonuç belirsiz, kontrol et.', 'The result is unclear; please check.');
     var g = gorunenDurum(j, an);
-    if (g.gecikti) return g.kod === 'yeniden' ? L('Sıradaki deneme gecikti.', 'The next attempt is overdue.') : L('Saati geçti ama henüz yayınlanmadı.', 'The time has passed but it has not been published yet.');
-    return degisimMetni(j, an);
+    if (g.gecikti) return (g.kod === 'yeniden' ? L('Sıradaki deneme gecikti.', 'The next attempt is overdue.') : L('Saati geçti ama henüz yayınlanmadı.', 'The time has passed but it has not been published yet.')) + heldDuyuru(j, an);
+    return degisimMetni(j, an) + heldDuyuru(j, an);
   }
-  function guncelMetni(j, an) { return L('Durum güncel: ', 'Status is up to date: ') + gorunenDurum(j, an).ad + '.'; }
+  function guncelMetni(j, an) { return L('Durum güncel: ', 'Status is up to date: ') + gorunenDurum(j, an).ad + '.' + heldDuyuru(j, an); }
   /* Son veriyi (t.j) ekrana uygular. zorla: Yenile (uğraşı beklenmez, sonuç her durumda duyurulur). imzaDegisti: sunucu satırı değişti.
      Anlamlı değişiklik: uğraşı ya da bekleyen [Göster] varsa uyarı + tek duyuru (aynı değişiklik ikinci kez duyurulmaz), yoksa yerinde
      çizim + tek duyuru. Planlandı → Sırada yalnız saatle olduysa duyurusuz. Yalnız imza değiştiyse duyurusuz yerinde çizim. */
   function degisimUygula(t, zorla, imzaDegisti) {
     var an = simdi(), j = t.j, anl = gorunenAnahtar(j, an);
     if (anl !== t.cizili) {
-      var sessiz = !imzaDegisti && t.cizili === 'planlandi' && anl === 'sirada';
+      // imza aynıysa held de aynı: yalnız saatle Planlandı → Sırada (engel eki ikisinde aynı) duyurusuz
+      var sessiz = !imzaDegisti && t.cizili.split('#')[0] === 'planlandi' && anl.split('#')[0] === 'sirada';
       if (!zorla && (t.bekleyen || ugrasiyor())) {
         if (anl !== t.uyarilan) {
           t.uyarilan = anl;
@@ -3136,10 +3156,26 @@
     listeUygula(t, t.jobs);
   }
 
-  /* §2-O2 eylem metni: planlandi işin geçiş kutusu (kit ck-uyari; bilgi = varsayılan ton). Olağan planda null.
+  /* ykux7 (D-1.4): planlı işin ayrıntısında sunucunun held alanı — kira bu işi şu an neden almıyor (publish.js HELD_SQL). Alan yoksa (eski
+     sunucu; liste yanıtı) ya da null ise eski genel metin kalır. Yalnız bekleyen planlı işte (Planlandı / Sırada / Yeniden denenecek); platform
+     işlerken (Yayınlanıyor) okunmaz. neden: küçük harfle başlayan yan cümle; eylem: ne yapmalı + Bağlı hesaplar bağlantısı. busy (hesapta
+     başka gönderi yayınlanıyor) engel değil, sıradır: yalnız saati gelmiş işte bilgi cümlesi. */
+  function heldNeden(j, gd) {
+    var k = heldKod(j, gd);
+    // not_connected: hesap yok, hata durumunda (yeniden yetki) ya da başka kimlik bağlı; cümle üçüne de uyar
+    if (k === 'not_connected') return { kod: k, neden: L('bu kanalda çalışan bir hesap bağlantın yok.', 'there is no working account connection for this channel.'), eylem: [L('Hesabını bağla ya da yeniden bağla: ', 'Connect or reconnect your account: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.'] };
+    if (k === 'no_scope') return { kod: k, neden: L('bağlı hesabın paylaşım izni yok.', 'the connected account has no posting permission.'), eylem: [L('Hesabı yeniden bağlayıp paylaşım izni ver: ', 'Reconnect it and allow posting: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.'] };
+    if (k === 'breaker') return { kod: k, neden: L('bu hesaptaki son 3 gönderi üst üste yayınlanamadı, sonrakiler bu yüzden bekletiliyor.', 'the last 3 posts on this account failed in a row, so the next ones are on hold.'),
+      eylem: [L('Hesap bağlantını kontrol et (', 'Check your account connection ('), bagLink('Bağlı hesaplar', 'Connected accounts'), L('), sonra bu gönderiyi düzenleyip yeniden onayla.', '), then edit this post and approve it again.')] };
+    if (k === 'busy') return { kod: k, mesgul: true };
+    return null;
+  }
+  // Engel (busy dışı held): eylem kartı "Sıradaki adım" olur, olağan planda da uyarı kutusu çıkar
+  function heldEngel(j, gd) { var n = heldNeden(j, gd); return n && !n.mesgul ? n : null; }
+  /* §2-O2 eylem metni: planlandi işin geçiş kutusu (kit ck-uyari; bilgi = varsayılan ton). Olağan planda null (ykux7: held engeli varsa uyarı).
      Kod yalnız ayrı satırda (ck-durum__kod); deneme tavanı sabit sayı olarak yazılmaz. */
   function gecisKutusu(j, gd) {
-    var ton = '', metin = [], kod = '';
+    var ton = '', metin = [], kod = '', hn = heldNeden(j, gd), engel = hn && !hn.mesgul ? hn : null;
     if (gd.kod === 'yayinlaniyor') {
       metin.push(j.platform === 'tiktok'
         ? L('TikTok videoyu işliyor; hazır olunca kendiliğinden yayınlanır.', 'TikTok is processing the video; it will be published automatically when ready.')
@@ -3149,19 +3185,31 @@
       var t = msAl(j.next_try_at), st = ist(t), sa = st.gun === ist(simdi()).gun ? st.saat : kisaTarih(t);
       ton = ' ck-uyari--uyari';
       metin.push((j.last_error ? L('Bir deneme olmadı: ', 'One attempt did not go through: ') + kutuHata(j.last_error) : L('Bir deneme olmadı.', 'One attempt did not go through.')) + ' ');
-      if (gd.gecikti) metin.push(L('Sıradaki deneme gecikti. Hesap bağlantını kontrol et: ', 'The next attempt is overdue. Check your account connection: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.');
+      if (engel) metin.push.apply(metin, [L('Sıradaki deneme yapılamaz: ', 'The next attempt can\'t run: ') + engel.neden + ' '].concat(engel.eylem));
+      else if (gd.gecikti) metin.push(L('Sıradaki deneme gecikti. Hesap bağlantını kontrol et: ', 'The next attempt is overdue. Check your account connection: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.');
       else if (t <= simdi()) metin.push(L('Sıradaki deneme birkaç dakika içinde.', 'The next attempt will happen within a few minutes.'));
       else metin.push(L('Sıradaki deneme ' + sa + saatEk(st.saat) + '.', 'The next attempt is at ' + sa + '.'));
       kod = j.last_error ? String(j.last_error) : '';
+    } else if (gd.kod === 'sirada' && engel) {
+      ton = ' ck-uyari--uyari';
+      metin.push.apply(metin, [(gd.gecikti ? L('Saati geçti ama henüz yayınlanmadı: ', 'The time has passed but it has not been published yet: ') : L('Saati geldi ama şu hâliyle yayınlanamaz: ', 'It\'s time to post, but it can\'t be published as things stand: ')) + engel.neden + ' '].concat(engel.eylem));
+    } else if (gd.kod === 'sirada' && hn && hn.mesgul) {
+      // sıra: hesapta başka gönderi yayınlanıyor (kira hesap başına tek iş). Saati çoktan geçtiyse uyarı tonu
+      if (gd.gecikti) ton = ' ck-uyari--uyari';
+      metin.push(gd.gecikti ? L('Saati geçti; bu hesapta başka bir gönderi hâlâ yayınlanıyor. O bitince sıra buna gelir.', 'The time has passed; another post on this account is still being published. This one is next.')
+        : L('Saati geldi; bu hesapta başka bir gönderi şu an yayınlanıyor. O bitince sıra buna gelir.', 'It\'s time to post; another post on this account is being published right now. This one is next.'));
     } else if (gd.kod === 'sirada' && gd.gecikti) {
       ton = ' ck-uyari--uyari';
       metin.push(L('Saati geçti ama henüz yayınlanmadı. Hesap bağlantını kontrol et: ', 'The time has passed but it has not been published yet. Check your account connection: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.');
     } else if (gd.kod === 'sirada') {
       metin.push(L('Saati geldi; birkaç dakika içinde yayınlanır.', 'It\'s time to post; it will be published within a few minutes.'));
+    } else if (gd.kod === 'planlandi' && engel) {
+      ton = ' ck-uyari--uyari';
+      metin.push.apply(metin, [L('Şu hâliyle saatinde yayınlanmaz: ', 'As things stand, it won\'t be published on time: ') + engel.neden + ' '].concat(engel.eylem));
     } else return null;
     var govde = h('div', { class: 'ck-uyari__govde' }, h('p', { class: 'ck-uyari__metin' }, metin));
     if (kod) govde.appendChild(kodSatiri(kod));
-    return h('div', { class: 'ck-uyari kq-gecis' + ton, 'data-gecis': gd.kod + (gd.gecikti ? '-gecikti' : '') }, govde);
+    return h('div', { class: 'ck-uyari kq-gecis' + ton, 'data-gecis': gd.kod + (gd.gecikti ? '-gecikti' : ''), 'data-held': hn ? hn.kod : null }, govde);
   }
   // ykux9 (A-8.2): hata kodu kutunun altında ayrı satırda (ck-durum__kod); "dismissed:" öneki ve geçersiz kod yazılmaz
   function kodGecerli(kod) {
@@ -3610,7 +3658,8 @@
 
     // Eylemler. ykux8 (A-4.3): eylem isteyen durumda "Sıradaki adım"; bekleyen ve biten durumda "Durum". Biten işte kart vurgusuz.
     // ykux9 (ykux8 inceleme 6): saati geçmiş planlı iş (Sırada / Yeniden denenecek + gecikti) bağlantı kontrolü istediği için "Sıradaki adım"
-    var adimMi = !!EYLEM_ISTER[j.state] || (j.state === 'planlandi' && gd.gecikti), bittiMi = !!BITTI[j.state];
+    // ykux7: kira engeli (held: hesap bağlı değil, izin yok, kesici) de eylem ister
+    var adimMi = !!EYLEM_ISTER[j.state] || (j.state === 'planlandi' && (gd.gecikti || !!heldEngel(j, gd))), bittiMi = !!BITTI[j.state];
     var eylem = h('section', { class: 'sheet kq-eylem' + (bittiMi ? ' kq-eylem-sakin' : ''), 'aria-labelledby': 'kq-eylem-b' }, [h('h3', { id: 'kq-eylem-b', text: adimMi ? L('Sıradaki adım', 'Next step') : L('Durum', 'Status') })]);
     // ykux9 (A-4.2): durum başlığı h3'ün hemen altında; cümlesi dallarda belirlenir (basCumle, basSessiz). hataGosterildi: son hata
     // eylem kartında bir kutuda okunduysa Teknik ayrıntılar'da tekrar yazılmaz (A-8.2: hata metni kutu + Geçmiş)
@@ -3703,14 +3752,15 @@
       // ykux1: geçişte (Sırada / Yayınlanıyor / Yeniden denenecek) durum kutusu O2 eylem metniyle. ykux9: bilgi tonundaki geçiş cümlesi
       // (Saati geldi…, platform işliyor) durum başlığının cümlesi olur; uyarı tonundaki kutu (saati geçti, yeniden denenecek) kalır
       var gKutu = gecisKutusu(j, gd), olagan = gd.kod === 'planlandi';
-      if (gKutu) hataGosterildi = true;
+      // ykux7: olağan planda kutu yalnız held engeliyse çıkar (son hatayı okumaz; kalıntı kutusu o zaman çizilmez, kod Teknik ayrıntılar'da)
+      if (gKutu && !olagan) hataGosterildi = true;
       if (gKutu && !/ck-uyari--/.test(gKutu.className)) { basCumle = gKutu.querySelector('.ck-uyari__metin').textContent; gKutu = null; }
-      else if (olagan) basCumle = L('Saati gelince kendiliğinden yayınlanır.', 'It is published automatically at the scheduled time.'); // §2-O1: planlandi nötr
+      else if (olagan && !gKutu) basCumle = L('Saati gelince kendiliğinden yayınlanır.', 'It is published automatically at the scheduled time.'); // §2-O1: planlandi nötr
       // ykux10 (ykux9 inceleme 5; ykux10 inceleme 3): yalnız tutarsız veriye karşı koruma — sunucu planlandı işte last_error'u ya
       // next_try_at ile birlikte yazar (finish; o zaman "Yeniden denenecek" geçiş kutusu çıkar) ya da onayda siler. last_error dolu ama
       // next_try_at boş gelirse hata Teknik ayrıntılar'da gömülü kalmasın: O2 "Bir deneme olmadı" uyarı tonunda bir kez, kod ayrı satırda.
       // Yeniden deneme saati olmadığı için nedenin "yeniden denenir" sözü atılır (başlıktaki "saati gelince yayınlanır" ile çelişmez).
-      var kalinti = olagan && kodGecerli(j.last_error) ? uyariKutu('uyari', L('Bir deneme olmadı: ', 'One attempt did not go through: ') + nedenKisa(j.last_error), { a: { class: 'kq-gecis', 'data-kq-kalinti': '' }, ek: [kodSatiri(j.last_error)] }) : null;
+      var kalinti = olagan && !gKutu && kodGecerli(j.last_error) ? uyariKutu('uyari', L('Bir deneme olmadı: ', 'One attempt did not go through: ') + nedenKisa(j.last_error), { a: { class: 'kq-gecis', 'data-kq-kalinti': '' }, ek: [kodSatiri(j.last_error)] }) : null;
       if (kalinti) hataGosterildi = true;
       add(eylem, [
         gKutu, kalinti,
@@ -3841,7 +3891,8 @@
     satirEkle(L('Gün ve saat', 'Day and time'), isFinite(ms) ? [zamanEl(ms, zamanMetni(ms)), L(' (İstanbul)', ' (Istanbul)'), cs ? h('span', { class: 'kq-cihaz-saat', text: cs }) : null] : L('Seçilmedi', 'Not chosen'));
     if (j.approved_at) { var oms = msAl(j.approved_at); satirEkle(L('Onaylandı', 'Approved'), [zamanEl(oms, goreliTarih(oms))]); }
     // ykux1 (D-1.3): yeniden denenecek işte sıradaki deneme zamanı (tavan sayısı yazılmaz)
-    if (gd.kod === 'yeniden') { var nms = msAl(j.next_try_at); satirEkle(L('Sıradaki deneme', 'Next attempt'), [zamanEl(nms, goreliTarih(nms))]); }
+    // ykux7: kira engeli varken deneme o saatte yapılamaz; saat "(bekletiliyor)" ile yazılır (eylem kartıyla çelişmesin)
+    if (gd.kod === 'yeniden') { var nms = msAl(j.next_try_at); satirEkle(L('Sıradaki deneme', 'Next attempt'), [zamanEl(nms, goreliTarih(nms)), heldEngelKod(j, gd) ? L(' (bekletiliyor)', ' (on hold)') : null]); }
     if (tiktok) {
       var tto = ttAyar(j);
       var acik = function (kapali) { return kapali === false ? L('açık', 'on') : L('kapalı', 'off'); };

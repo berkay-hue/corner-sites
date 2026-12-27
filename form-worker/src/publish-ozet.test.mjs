@@ -1,6 +1,6 @@
 // node --test src/publish-ozet.test.mjs — gbux3: GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler" kartının kaynağı).
 // Eylem bekleyen üç durumun (onay_bekliyor, basarisiz, kontrol) ve planlanmış işlerin sayısı döner; sayım kuyruk listesinin
-// aralığında (son 100 iş). Gövde, medya ve platform listesi gönderilmez. Plan kapısı (SMC basic/deneme)
+// açık kümesinde (ykux7: açık işlerin hepsi; eskiden son 100 iş). Gövde, medya ve platform listesi gönderilmez. Plan kapısı (SMC basic/deneme)
 // sorgu çalıştırmadan { plan_required: "pro", ozet: null } verir. ozet'siz liste yanıtı, kapılar ve 503/401 davranışı aynı kalır.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ registerHooks({
   },
 });
 
-const { publish, OZET_STATES } = await import("./publish.js");
+const { publish, OZET_STATES, OZET_SQL, LIST_SQL, ACIK_STATES, BITTI_STATES, BITTI_LIMIT } = await import("./publish.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -145,9 +145,10 @@ test("ozet: yanıtta gövde, medya, platform listesi yok; tek sorgu, kullanıcı
   assert.doesNotMatch(JSON.stringify(r.body), /Gönderi/);
   const q = s.jobSql();
   assert.equal(q.length, 1, q.join("\n"));
-  assert.match(q[0], /^SELECT state, count\(\*\) AS n FROM \(SELECT state FROM publish_jobs WHERE user_id = \? ORDER BY id DESC LIMIT 100\) WHERE state IN \(\?, \?, \?, \?\) GROUP BY state$/);
-  // Y8: (user_id, state) dizini yok; planlayıcı kullanıcının son 100 satırını publish_user (user_id, id) ile arar, tabloyu taramaz
-  const plan = s.db.prepare(`EXPLAIN QUERY PLAN ${q[0]}`).all(u.id, ...OZET_STATES).map(x => x.detail).join(" | ");
+  assert.equal(q[0], OZET_SQL);
+  assert.match(q[0].replace(/\s+/g, " "), /^SELECT state, count\(\*\) AS n FROM \(SELECT state, id FROM publish_jobs WHERE user_id = \? AND state IN \((\?, ){5}\?\) ORDER BY state = 'basarisiz', id DESC LIMIT 300\) WHERE state IN \(\?, \?, \?, \?\) GROUP BY state$/);
+  // Y8: (user_id, state) dizini yok; planlayıcı kullanıcının satırlarını publish_user (user_id, id) ile arar, tabloyu taramaz (ykux7: göç yok)
+  const plan = s.db.prepare(`EXPLAIN QUERY PLAN ${q[0]}`).all(u.id, ...ACIK_STATES, ...OZET_STATES).map(x => x.detail).join(" | ");
   assert.match(plan, /SEARCH publish_jobs USING (COVERING )?INDEX publish_user \(user_id=\?\)/, plan);
   assert.doesNotMatch(plan, /SCAN publish_jobs/, plan);
 });
@@ -170,7 +171,9 @@ test("ozet: ozet olmadan (ya da ozet=0/true/boş) liste yanıtı aynen; plan kap
   assert.equal(base.jobs.length, 2);
   assert.equal(base.plan_required, null);
   assert.equal("ozet" in base, false);
-  assert.deepEqual(Object.keys(base).sort(), ["enabled", "jobs", "li_formats", "media_mimes", "media_types", "media_upload", "ok", "plan_required", "platforms"]);
+  // ykux7: done_limit (bitmiş işlerin sınırı; istemcinin "son N" ipucu) eklendi
+  assert.deepEqual(Object.keys(base).sort(), ["done_limit", "enabled", "jobs", "li_formats", "media_mimes", "media_types", "media_upload", "ok", "plan_required", "platforms"]);
+  assert.equal(base.done_limit, 50);
   for (const q of ["?ozet=0", "?ozet=true", "?ozet=", "?ozet=1x", "?OZET=1"]) {
     assert.deepEqual((await s.call(`/publish/jobs${q}`, { token: u.token, origin: APP })).body, base, q);
   }
@@ -210,26 +213,69 @@ test("ozet: yalnız GET /publish/jobs'ta; POST ?ozet=1 iş açma yoluna gider, /
   assert.equal((await s.call("/publish/jobs?ozet=1", { token: b.token, origin: APP, method: "POST", body: { rid: "o2", platform: "linkedin", body: "x" } })).body.error, "plan_required");
 });
 
-test("ozet: 100'den fazla işte sayım kuyruk listesinin aralığında — özet, listedeki başarısız/kontrol/onay/planlı sayısına eşit", async () => {
+test("ykux7 (Y-1): 100'den fazla işte eski açık işler listede ve özette — özet listedeki başarısız/kontrol/onay/planlı sayısına eşit", async () => {
   const s = setup();
   const u = s.user("pro@x.co", SMC, "pro");
-  s.jobs(u, "basarisiz", 2); // en eski iki iş: listenin dışına düşer
+  s.jobs(u, "basarisiz", 2); // en eski iki iş: eskiden listenin dışına düşerdi
   s.jobs(u, "kontrol");
+  s.jobs(u, "planlandi"); // eski planlı iş (uzak tarih): eskiden ekrandan ve sayıdan düşüp habersiz yayınlanırdı
+  s.jobs(u, "taslak");
   s.jobs(u, "yayinlandi", 97);
-  s.jobs(u, "basarisiz"); // son 100 içinde
+  s.jobs(u, "iptal", 3);
+  s.jobs(u, "basarisiz"); // son işler
   s.jobs(u, "onay_bekliyor", 2);
   s.jobs(u, "planlandi");
   const list = (await s.call("/publish/jobs", { token: u.token, origin: APP })).body.jobs;
-  assert.equal(list.length, 100);
   const say = st => list.filter(j => j.state === st).length;
+  // açıkların hepsi + bitmişlerin son BITTI_LIMIT tanesi; sıra eskisi gibi id azalan
+  assert.deepEqual([say("basarisiz"), say("kontrol"), say("planlandi"), say("taslak"), say("onay_bekliyor")], [3, 1, 2, 1, 2]);
+  assert.equal(say("yayinlandi") + say("iptal"), BITTI_LIMIT);
+  assert.equal(say("iptal"), 3, "en yeni bitmişler");
+  assert.equal(list.length, 9 + BITTI_LIMIT);
+  assert.deepEqual(list.map(j => j.id), list.map(j => j.id).slice().sort((a, b) => b - a));
   const ozet = (await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP })).body.ozet;
   assert.deepEqual(ozet, Object.fromEntries(OZET_STATES.map(st => [st, say(st)])));
-  assert.deepEqual(ozet, { onay_bekliyor: 2, basarisiz: 1, kontrol: 0, planlandi: 1 });
-  // Tam 100 iş: hepsi sayılır (sınırda kayma yok)
+  assert.deepEqual(ozet, { onay_bekliyor: 2, basarisiz: 3, kontrol: 1, planlandi: 2 });
+  // Bitmiş işi az olan hesapta hepsi döner (sınır yalnız bitmişlere)
   const v = s.user("v@x.co", SMC, "pro");
   s.jobs(v, "kontrol");
-  s.jobs(v, "yayinlandi", 99);
+  s.jobs(v, "yayinlandi", 10);
+  const lv = (await s.call("/publish/jobs", { token: v.token, origin: APP })).body.jobs;
+  assert.equal(lv.length, 11);
   assert.deepEqual((await s.call("/publish/jobs?ozet=1", { token: v.token, origin: APP })).body.ozet, { ...ZERO, kontrol: 1 });
+});
+
+test("ykux7: liste tek D1 çağrısı (iki SELECT, UNION ALL), ikisi de publish_user dizini; 8 durumun hepsi iki kümeden birinde", async () => {
+  assert.deepEqual([...ACIK_STATES, ...BITTI_STATES].sort(), ALL_STATES.slice().sort());
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  for (const st of ALL_STATES) s.jobs(u, st, 3);
+  s.n.sql.length = 0;
+  const r = await s.call("/publish/jobs", { token: u.token, origin: APP });
+  assert.equal(r.body.jobs.length, 24);
+  const q = s.jobSql();
+  assert.deepEqual(q, [LIST_SQL]);
+  assert.equal((q[0].match(/\bFROM publish_jobs\b/g) || []).length, 2, "iki tablo okuması (açık + bitmiş); dış SELECT'ler yalnız sarmalayıcı");
+  assert.match(q[0], /UNION ALL/);
+  const plan = s.db.prepare(`EXPLAIN QUERY PLAN ${q[0]}`).all(u.id, ...ACIK_STATES, u.id, ...BITTI_STATES).map(x => x.detail).join(" | ");
+  assert.equal((plan.match(/SEARCH publish_jobs USING (COVERING )?INDEX publish_user \(user_id=\?\)/g) || []).length, 2, plan);
+  assert.doesNotMatch(plan, /SCAN publish_jobs/, plan);
+});
+
+test("ykux7: açık küme güvenlik tavanı (300) dolarsa önce en eski başarısızlar düşer; planlı iş düşmez, özet listeyle aynı", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  s.jobs(u, "planlandi"); // en eski iş
+  s.jobs(u, "basarisiz", 305);
+  s.jobs(u, "kontrol");
+  const list = (await s.call("/publish/jobs", { token: u.token, origin: APP })).body.jobs;
+  const say = st => list.filter(j => j.state === st).length;
+  assert.deepEqual([say("planlandi"), say("kontrol"), say("basarisiz")], [1, 1, 298]);
+  const ozet = (await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP })).body.ozet;
+  assert.deepEqual(ozet, { ...ZERO, planlandi: 1, kontrol: 1, basarisiz: 298 });
+  // düşen başarısızlar en eskiler: kalanların en küçük kimliği düşenlerden büyük
+  const ids = list.filter(j => j.state === "basarisiz").map(j => j.id);
+  assert.equal(Math.min(...ids), list.find(j => j.state === "planlandi").id + 8);
 });
 
 // ykux3: başarısız işi kuyruktan kaldırma (basarisiz → iptal) Genel bakış sayısını 1 azaltır; kontrol kaldırılamaz, sayı aynı.

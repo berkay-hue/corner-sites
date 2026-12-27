@@ -17,7 +17,7 @@ registerHooks({
   },
 });
 
-const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS, cleanIgOpts, jobCost, IDLE_D1, IDLE_SQL } = await import("./publish.js");
+const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS, cleanIgOpts, jobCost, IDLE_D1, IDLE_SQL, HELD, HELD_SQL, LEASE_SQL } = await import("./publish.js");
 const { fakeProvider, COST, LI, IG_API, liEscape, retryAfter, instagram } = await import("./publish-providers.js");
 const { encrypt, decrypt, writeScope } = await import("./oauth.js");
 const worker = (await import("./index.js")).default;
@@ -3200,13 +3200,13 @@ test("ytreauth hazırlık: reauth_required hesabın zamanı gelen işi basarisiz
     assert.equal(s.row(j).state, "planlandi", err);
     s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(j);
   }
-  // 24 saati geçmiş iş yine 'stale' (eski not korunur)
+  // 24 saati geçmiş iş bayat yolundan düşer; ykux7: hesap o an bağlı değil (reauth_required) → 'stale_not_connected'
   hesap("connected", null);
   const old = await s.job(a, "linkedin");
   s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-25 hours') WHERE id = ?").run(old);
   hesap("error", "reauth_required");
   await s.tick(f);
-  assert.deepEqual([s.row(old).state, s.row(old).last_error], ["basarisiz", "stale"]);
+  assert.deepEqual([s.row(old).state, s.row(old).last_error], ["basarisiz", "stale_not_connected"]);
   // Yeniden bağlama (finishOAuth: status connected, error NULL): gelecekteki iş zamanında yayınlanır, düşen iş yeniden denenebilir
   s.db.prepare("UPDATE social_accounts SET status = 'connected', error = NULL WHERE id = ?").run(accA);
   s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-1 minutes') WHERE id = ?").run(later);
@@ -3432,4 +3432,137 @@ test("ykux3 kesici: kodsuz (NULL) başarısız iş kaldırılınca sayımı değ
   const b = await onayli();
   assert.equal((await s.tick(f)).leased, 1);
   assert.equal(s.row(b).state, "yayinlandi");
+});
+
+// ---- ykux7: ayrıntıda bekletme nedeni (held) ve bağlı hesapsız bayat iş (stale_not_connected) ----
+
+test("ykux7 held: planlandi ayrıntısında kira engeli (not_connected, no_scope, breaker, busy, yok → null); her engelde tick işi almaz, null'da alır", async () => {
+  assert.deepEqual(HELD, ["not_connected", "no_scope", "breaker", "busy"]);
+  const s = setup();
+  const u = s.user("a@x.co");
+  const acc = await s.connect(u, "linkedin", "abc");
+  const held = async id => ok(await s.call("GET", `/publish/jobs/${id}`, { token: u.token })).body.job.held;
+  const f = fakeProvider(() => LI_OK());
+  // engel yok: null, tick alır
+  const temiz = await s.job(u, "linkedin");
+  assert.equal(await held(temiz), null);
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(temiz).state, "yayinlandi");
+  // planlandi dışındaki durumlarda alan yok (yayinlandi, taslak, onay_bekliyor)
+  const d = ok(await s.call("GET", `/publish/jobs/${temiz}`, { token: u.token })).body.job;
+  assert.equal("held" in d, false);
+  const taslak = await s.job(u, "linkedin", { approve: false });
+  assert.equal("held" in ok(await s.call("GET", `/publish/jobs/${taslak}`, { token: u.token })).body.job, false);
+  // liste ve eylem yanıtında alan yok
+  const bekleyen = await s.job(u, "linkedin");
+  assert.equal(ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.jobs.some(j => "held" in j), false);
+  // busy: hesapta yayınlanan başka iş var
+  s.db.prepare("UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '+4 minutes') WHERE id = ?").run(temiz);
+  assert.equal(await held(bekleyen), "busy");
+  assert.equal((await s.tick(f)).leased, 0);
+  s.db.prepare("UPDATE publish_jobs SET state = 'yayinlandi', lease_until = NULL, updated_at = datetime('now', '-3 hours') WHERE id = ?").run(temiz);
+  // no_scope: yazma kapsamı yok (busy'den önce gelir)
+  s.db.prepare("UPDATE oauth_tokens SET scope = 'r_basicprofile' WHERE user_id = ?").run(u.id);
+  assert.equal(await held(bekleyen), "no_scope");
+  assert.equal((await s.tick(f)).leased, 0);
+  // not_connected: hesap kopuk (no_scope'tan önce gelir) ya da başka kimlikle bağlı
+  s.db.prepare("UPDATE social_accounts SET status = 'revoked', external_id = NULL WHERE id = ?").run(acc);
+  assert.equal(await held(bekleyen), "not_connected");
+  s.db.prepare("UPDATE social_accounts SET status = 'error', error = 'reauth_required', external_id = 'abc' WHERE id = ?").run(acc);
+  assert.equal(await held(bekleyen), "not_connected");
+  s.db.prepare("UPDATE oauth_tokens SET scope = ? WHERE user_id = ?").run(`r_basicprofile ${WRITE_SCOPE.linkedin}`, u.id);
+  s.db.prepare("UPDATE social_accounts SET status = 'connected', error = NULL, external_id = 'abc-yeni' WHERE id = ?").run(acc);
+  assert.equal(await held(bekleyen), "not_connected", "başka kimlik: kira almaz (hazırlık onay_bekliyor'a çevirir)");
+  s.db.prepare("DELETE FROM oauth_tokens WHERE user_id = ?").run(u.id);
+  s.db.prepare("UPDATE social_accounts SET external_id = 'abc' WHERE id = ?").run(acc);
+  assert.equal(await held(bekleyen), "no_scope", "token satırı yok");
+  s.db.prepare("INSERT INTO oauth_tokens (user_id, platform, access_token, scope, expires_at) VALUES (?, 'linkedin', ?, ?, datetime('now', '+30 days'))")
+    .run(u.id, await encrypt(s.env, `tok-linkedin-${u.id}`), `r_basicprofile ${WRITE_SCOPE.linkedin}`);
+  assert.equal(await held(bekleyen), null);
+  // breaker: son 3 sonuç başarısız ve iş son hatadan önce onaylandı
+  const fail = ago => s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state, last_error,
+    updated_at) VALUES (?, ?, ?, 'abc', 'linkedin', 'x', 'h', 'basarisiz', 'li_500', datetime('now', ?))`).run(u.id, SITE, acc, ago);
+  for (const ago of ["-30 minutes", "-20 minutes", "-10 minutes"]) fail(ago);
+  s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', '-1 hours') WHERE id = ?").run(bekleyen);
+  assert.equal(await held(bekleyen), "breaker");
+  assert.equal((await s.tick(f)).leased, 0);
+  // taze onay kesiciyi açar: held null ve tick alır
+  s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now') WHERE id = ?").run(bekleyen);
+  assert.equal(await held(bekleyen), null);
+  assert.equal((await s.tick(f)).leased, 1);
+  // başkasının işi 404 (held sorgusu da kullanıcıya bağlı)
+  const v = s.user("v@x.co");
+  fails(await s.call("GET", `/publish/jobs/${bekleyen}`, { token: v.token }), 404, "not_found");
+});
+
+test("ykux7 held: kira ile aynı metin (KAPSAM_SQL + KESICI_SQL LEASE_SQL içinde); ayrıntı yalnız planlandi'da +1 okuma, sorgu publish_jobs'u taramaz", async () => {
+  const kesici = /\(\(SELECT count\(\*\) FROM \(SELECT c2\.state FROM publish_jobs c2[\s\S]*?AND j\.approved_at <= \(SELECT max\(c\.updated_at\)[\s\S]*?\)\)/.exec(HELD_SQL);
+  assert.ok(kesici && LEASE_SQL.includes(kesici[0].replace(/\bc2?\.user_id = j\.user_id AND /g, "")), "kesici metni kirayla aynı (yalnız kullanıcı süzgeci eki)");
+  assert.equal((kesici[0].match(/\bc2?\.user_id = j\.user_id AND /g) || []).length, 2);
+  assert.doesNotMatch(LEASE_SQL, /user_id = j\.user_id AND c/, "kira metni değişmedi");
+  const kapsam = /instr\(' ' \|\| replace\(COALESCE\(t\.scope[\s\S]*?END \|\| ' '\) > 0/.exec(HELD_SQL);
+  assert.ok(kapsam && LEASE_SQL.includes(kapsam[0]), "kapsam metni kirayla aynı");
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "abc");
+  const p = await s.job(u, "linkedin");
+  const o = await s.job(u, "linkedin", { approve: false });
+  ok(await s.call("POST", `/publish/jobs/${o}/submit`, { token: u.token }));
+  const say = async id => { const p0 = s.n.prepare; ok(await s.call("GET", `/publish/jobs/${id}`, { token: u.token })); return s.n.prepare - p0; };
+  const planli = await say(p), onay = await say(o);
+  assert.equal(planli, onay + 1, "planlandi +1 okuma, öteki durumlarda ek okuma yok");
+  assert.ok(s.n.sql.includes(HELD_SQL));
+  const plan = s.db.prepare(`EXPLAIN QUERY PLAN ${HELD_SQL}`).all(p, u.id).map(x => x.detail).join(" | ");
+  // iş birincil anahtarla; kesici pencere ve son hata sorguları publish_user (user_id) dizininden (bütün yayinlandi satırlarını taramaz)
+  assert.match(plan, /SEARCH j USING INTEGER PRIMARY KEY/, plan);
+  assert.equal((plan.match(/SEARCH c2? USING INDEX publish_user \(user_id=\?\)/g) || []).length, 2, plan);
+  assert.doesNotMatch(plan, /SCAN (publish_jobs|j|c|c2|b)$/m, plan);
+});
+
+test("ykux7 stale_not_connected: 24 sa bayat işin hesabı bağlı değilse kod ve olay notu 'stale_not_connected', bağlıysa 'stale'; kesici ikisini de saymaz", async () => {
+  const s = setup();
+  const a = s.user("a@x.co"), b = s.user("b@x.co");
+  const accA = await s.connect(a, "linkedin", "aa");
+  await s.connect(b, "linkedin", "bb");
+  const kopuk = await s.job(a, "linkedin");
+  const bagli = await s.job(b, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-25 hours') WHERE id IN (?, ?)").run(kopuk, bagli);
+  s.db.prepare("UPDATE social_accounts SET status = 'revoked', external_id = NULL WHERE id = ?").run(accA);
+  const f = fakeProvider(() => LI_OK());
+  assert.equal((await s.tick(f)).leased, 0);
+  assert.deepEqual([s.row(kopuk).state, s.row(kopuk).last_error], ["basarisiz", "stale_not_connected"]);
+  assert.deepEqual(s.lastEvent(kopuk), { from_state: "planlandi", to_state: "basarisiz", note: "stale_not_connected", actor: null });
+  assert.deepEqual([s.row(bagli).state, s.row(bagli).last_error], ["basarisiz", "stale"]);
+  assert.equal(s.lastEvent(bagli).note, "stale");
+  // TikTok'ta yüklenmiş iş yine kontrol/tt_processing_timeout (öncelik değişmez) — CASE'in ilk dalı aynı
+  // Kesici: 3 stale_not_connected düşüşü sayılmaz; yeniden bağlanınca önceden onaylanmış iş kiralanır
+  for (let i = 0; i < 2; i++) {
+    const id = Number(s.db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state, last_error,
+      updated_at) VALUES (?, ?, ?, 'aa', 'linkedin', 'x', 'h', 'basarisiz', 'stale_not_connected', datetime('now', ?))`).run(a.id, SITE, accA, `-${i + 1} minutes`).lastInsertRowid);
+    assert.ok(id);
+  }
+  s.db.prepare("UPDATE social_accounts SET status = 'connected', external_id = 'aa' WHERE id = ?").run(accA);
+  const sonra = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET approved_at = datetime('now', '-3 hours') WHERE id = ?").run(sonra);
+  assert.equal(ok(await s.call("GET", `/publish/jobs/${sonra}`, { token: a.token })).body.job.held, null, "bayat düşüşler kesici değil");
+  assert.equal((await s.tick(f)).leased, 1);
+  assert.equal(s.row(sonra).state, "yayinlandi");
+  // kaldırılan (dismissed:) stale_not_connected da sayılmaz
+  ok(await s.call("POST", `/publish/jobs/${kopuk}/cancel`, { token: a.token }));
+  assert.equal(s.row(kopuk).last_error, "dismissed:stale_not_connected");
+  // yeniden deneme taze onaydır: hesap bağlıyken açılır
+  const yeni = await s.job(a, "linkedin");
+  s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', last_error = 'stale_not_connected' WHERE id = ?").run(yeni);
+  ok(await s.call("POST", `/publish/jobs/${yeni}/retry`, { token: a.token }));
+  assert.deepEqual([s.row(yeni).state, s.row(yeni).last_error], ["planlandi", null]);
+});
+
+test("ykux7 stale_not_connected: IG yeniden denemede ölü konteyner 'stale' gibi atılır", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const id = await s.job(u, "instagram", { body: "Reel", media_url: "https://cdn.example.com/klip.mp4" });
+  s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', last_error = 'stale_not_connected', container_id = 'C1' WHERE id = ?").run(id);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+  assert.equal(s.row(id).container_id, null);
 });
