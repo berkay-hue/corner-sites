@@ -70,7 +70,10 @@ async function paletKur({ en = false, yol = en ? "/en/overview" : "/genel-bakis"
   d.documentElement.setAttribute("lang", en ? "en" : "tr");
   const gidilen = [];
   const location = { href: "https://app.socialmediacorner.co" + yol, origin: "https://app.socialmediacorner.co", hostname: "app.socialmediacorner.co", hash: "", assign: (u) => gidilen.push(u) };
-  const ctx = { document: d, location, URL, sessionStorage: { getItem: () => null }, matchMedia: () => ({ matches: true }), ckTema: { kaydet: (t) => tema.push(t) } };
+  /* kbtakip: palet.js açılıştan sonraki 400 ms'deki işaretçi tıklamasını yok sayar (çift tık); burada her okuma 1 sn ilerler: dokunuşlar insan hızında */
+  const saat = { t: 0 };
+  const ctx = { document: d, location, URL, sessionStorage: { getItem: () => null }, matchMedia: () => ({ matches: true }), ckTema: { kaydet: (t) => tema.push(t) },
+    performance: { now: () => (saat.t += 1000) } };
   ctx.window = ctx;
   ctx.ckModulAl = (ad, v) => { ctx.istenen = [ad, v]; if (veriHata) return Promise.reject(new Error("module_load")); vm.runInContext(PV, ctx); return Promise.resolve(); };
   vm.createContext(ctx);
@@ -238,18 +241,18 @@ test("ust-hesap.js: açık modal (mobil ray, çekmece) varken \"/\" ve Ctrl/⌘K
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v zinciri: palet-veri f9 → palet.js f23 → ust-hesap.js f32 (gbux12); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
+test("?v zinciri: palet-veri f9 → palet.js f24 → ust-hesap.js f33 (kbtakip); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
   assert.ok(PV.includes("ckModulAl('palet-veri.js','f9')"));
-  assert.ok(PL.includes("Y('palet-veri.js','f9')") && PL.includes("ckModulAl('palet.js','f23')") && PL.includes("ckModulAl('palet-veri.js','f9')"));
-  assert.ok(UH.includes("Y('palet.js','f23'):import('/assets/palet.js?v=f23')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f23';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"));
+  assert.ok(PL.includes("Y('palet-veri.js','f9')") && PL.includes("ckModulAl('palet.js','f24')") && PL.includes("ckModulAl('palet-veri.js','f9')"));
+  assert.ok(UH.includes("Y('palet.js','f24'):import('/assets/palet.js?v=f24')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f24';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"));
   assert.ok(!/'palet\.js','f2[12]'|palet\.js\?v=f2[12]\b|'palet-veri\.js'\]='f[78]'/.test(UH + PL));
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=f20"]);
   assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f22"]);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f32" }, say = {};
+  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f33" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

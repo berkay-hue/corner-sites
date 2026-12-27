@@ -1,5 +1,5 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). İstisna: Kütüphane'de "/" sayfa aramasına (#vk-ara) gider (varlik-sayfa.js, yakalama evresi), palet orada Ctrl/⌘K ile açılır. Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f23')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f24')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
    verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f9')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
@@ -11,7 +11,13 @@
    Sıra: grup (en iyi puan) → puan → özgün sıra. Esc/arka plan kapatır, odak açan öğeye döner.
    gbux11: boş sorguda grup sırası GRUP[g].bos (Eylemler → Sayfalar → Buradasınız; ilk seçili satır bir eylem), sorgu yazılınca GRUP[g].sira.
    ≤560 px ve kaba işaretçide arama satırının sağında 44×44 Kapat (.st-rail-kapat deseni, panel.css .pal-kapat); görünürken Tab ve
-   Shift+Tab arama ile Kapat arasında döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir. */
+   Shift+Tab arama ile Kapat arasında döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir.
+   kbtakip (gbux12 bulgu 3): paleti açan tıklamanın çift tık / çift dokunuştaki ikinci yarısı modal açıldığı için arka plana (ya da levhada
+   Kapat'a, bir satıra) düşer ve paleti hemen kapatırdı. Açılıştan sonraki ERKEN_MS içindeki ya da açılışı yapan çoklu tıklamanın parçası olan
+   (detail > 1, ERKEN_COK_MS içinde, açan tıklamanın ERKEN_YAKIN px yakınında) işaretçi tıklaması arka planda, Kapat'ta ve satırlarda yok
+   sayılır; odak aramada kalır. Pencere yalnız açılış bir işaretçi tıklamasıyla olduysa kurulur (window.event click + detail > 0; soğuk açılışta
+   olay yok: açan öğe [data-palet] düğmesi ya da hesap düğmesi). Ctrl/⌘K, "/" ve klavyeyle (detail 0) açılışta pencere yok. Esc, klavye ve
+   sonraki tek tıklama aynen. */
 (function(){'use strict';
 if(window.smcPalet)return;
 var d=document,root=d.documentElement,EN=/^en\b/i.test(root.getAttribute('lang')||'');
@@ -22,6 +28,7 @@ var MOCKHOST=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pa
 var ORNEK=MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1));
 function az(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function metin(x){return String(x==null?'':x).replace(/\s+/g,' ').trim()}
+function an(){try{return performance.now()}catch(e){return Date.now()}}
 
 /* ---- veri modülü (tembel): tek söz, ret olursa sonraki açılış/Tekrar dene yeniden dener ---- */
 var V=null,vSoz=null;
@@ -36,7 +43,15 @@ function veriAl(){
 }
 
 /* ---- kabuk ---- */
-var dlg,q,kb,ls,bos,hk,TUM=[],GOR=[],sec=-1,acan=null,odaksiz=false,sayac=0,hata=false;
+var dlg,q,kb,ls,bos,hk,TUM=[],GOR=[],sec=-1,acan=null,odaksiz=false,sayac=0,hata=false,acT=-1e9,acX=null,acY=null;
+var ERKEN_MS=400,ERKEN_COK_MS=1500,ERKEN_YAKIN=24;
+/* detail 0: klavyeyle tetiklenen tıklama, yok sayılmaz. Çoklu tıklama yalnız açan tıklamanın yerindeyse (zincirin devamı) yok sayılır:
+   pencereden sonra bir satıra yapılan çift tık çalışır */
+function erken(e){if(!e||e.detail===0)return false;var t=an()-acT;if(t<ERKEN_MS)return true;
+  return e.detail>1&&t<ERKEN_COK_MS&&(acX===null||Math.abs(e.clientX-acX)<=ERKEN_YAKIN&&Math.abs(e.clientY-acY)<=ERKEN_YAKIN)}
+function isaretciAcilis(o){var v=window.event;
+  if(v&&v.type)return v.type==='click'&&v.detail>0?v:null;
+  return o&&o.nodeType===1&&o.matches&&o.matches('button[data-palet=""],#hesap-dugme')?{}:null}
 function kur(){
   if(dlg)return;
   dlg=d.createElement('dialog');dlg.className='pal';dlg.setAttribute('aria-labelledby','pal-baslik');
@@ -74,16 +89,18 @@ function kur(){
     else if(k==='Tab'&&!hata){ /* hata satırında Tab "Tekrar dene"ye gider; Kapat görünürse Tab da Shift+Tab da ona (iki öğeli döngü) */
       if(!kapatGor())e.preventDefault();else if(e.shiftKey){e.preventDefault();kb.focus()}}
   });
-  kb.addEventListener('click',function(){kapat()});
+  kb.addEventListener('click',function(e){if(erken(e)){q.focus();return}kapat()});
   kb.addEventListener('keydown',function(e){if(e.key==='Tab'&&!e.shiftKey&&!hata){e.preventDefault();q.focus()}});
   dlg.addEventListener('cancel',function(e){e.preventDefault();kapat()});
   dlg.addEventListener('close',odakGeri);
-  /* arka plan: tıklama iletişim kutusunun dikdörtgeni dışında (::backdrop hedefi dialog'un kendisidir) */
-  dlg.addEventListener('click',function(e){if(e.target!==dlg)return;var r=dlg.getBoundingClientRect();
+  /* arka plan: tıklama iletişim kutusunun dikdörtgeni dışında (::backdrop hedefi dialog'un kendisidir). kbtakip: açılışı yapan çift tıklamanın
+     ikinci yarısı (erken) kapatmaz; o basış odağı aramadan da almaz */
+  dlg.addEventListener('mousedown',function(e){if(e.target===dlg&&erken(e))e.preventDefault()});
+  dlg.addEventListener('click',function(e){if(e.target!==dlg||erken(e))return;var r=dlg.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)kapat()});
   ls.addEventListener('mousemove',function(e){var o=e.target.closest&&e.target.closest('.pal-o');if(!o)return;var i=+o.getAttribute('data-i');if(i!==sec)secYap(i,true)});
   ls.addEventListener('mousedown',function(e){e.preventDefault()});
-  ls.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest('.pal-o');if(!o)return;var x=GOR[+o.getAttribute('data-i')];if(x)x.calis()});
+  ls.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest('.pal-o');if(!o||erken(e))return;var x=GOR[+o.getAttribute('data-i')];if(x)x.calis()});
 }
 function secYap(i,fare){
   sec=i;
@@ -164,7 +181,7 @@ function ac(o){
   /* kabuk hemen açılır; veri varsa aynı karede çizilir, yoksa "Yükleniyor…" ve gelince çizilir */
   if(V){TUM=V.sayfalar().concat(V.eylemler());hata=false;hk.hidden=true;ciz()}
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
-  q.focus();
+  var ia=isaretciAcilis(o);acT=ia?an():-1e9;acX=ia&&typeof ia.clientX==='number'?ia.clientX:null;acY=acX===null?null:ia.clientY;q.focus();
   if(!V)veriYukle();
 }
 /* odaksiz: eylem odağı kendisi taşıyor ya da sayfa değişiyor → açan öğeye dönülmez */

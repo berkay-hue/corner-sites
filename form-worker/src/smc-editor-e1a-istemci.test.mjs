@@ -116,7 +116,7 @@ test('palet-veri: Oluştur/Create Editör satırı AI Video\'nun ardından, yaln
   assert.ok(PALET.includes("ckModulAl('palet-veri.js','f9')"), 'palet-veri başlık notu f9 (gbux11)');
   assert.ok(PALET_JS.includes("Y('palet-veri.js','f9')"));
   assert.ok(!PALET_JS.includes("'palet-veri.js','f5'") && !PALET_JS.includes("'palet-veri.js','f4'"));
-  assert.ok(UST.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f23';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"), 'ust-hesap MOD_V palet f23 + palet-veri f9');
+  assert.ok(UST.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f24';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"), 'ust-hesap MOD_V palet f24 + palet-veri f9');
 });
 
 /* ---- vm: hak-cip.js ed() ---- */
@@ -311,7 +311,7 @@ test('aivideo.js cipYaz + revize notu: gun ≥ 1e5 iken "Sınırsız"/"Unlimited
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes("else if(KALAN)m+=KALAN.yon?T(' · Sınırsız · yönetici',' · Unlimited · admin'):KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı'"));
   assert.ok(AV.includes("if(sayi(k.gun)>=1e5)ek.push(T('sınırsız','unlimited'));else{"));
-  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f86"'), dil);
+  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f87"'), dil);
 });
 
 /* ---- sayfalar ---- */
@@ -337,7 +337,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f8" defer',
       '/assets/aivideo-ses.js?v=f5" defer', '/assets/aivideo-seslendir.js?v=f6" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f4" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f3" defer', '/assets/editor-ai-panel.js?v=f10" defer', '/assets/editor.js?v=f44" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f29" defer', '/assets/smc-hesap.js?v=f80" defer',
-      '/assets/ust-hesap.js?v=f32" defer', '/assets/hak-cip.js?v=f29" defer'].map((s) => H.indexOf(s));
+      '/assets/ust-hesap.js?v=f33" defer', '/assets/hak-cip.js?v=f29" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, (E6b) editor-iz, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
     for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'editor-iz.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);

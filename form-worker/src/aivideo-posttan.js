@@ -14,6 +14,10 @@ import { kacir } from "./aivideo-istem.js";
 import { ozellikPlanda } from "./plans.js";
 
 export const POSTTAN_BODY = 512;
+// kbtakip (byux13 Sonraki iş): Blog sayfasında gövdesi bu tarayıcıda düzenlenmiş taslak (d:<id>, platform blog) için istemci düzenlenmiş
+// Markdown gövdeyi "govde" alanında yollar; o istekte gövde sınırı POSTTAN_GOVDE_BODY (yönlendiricinin aivideo sınırıyla aynı). Başlık
+// taslağın kaydındaki başlık kalır, gövde düzenlenmiş metinle değişir (blogGovde). Kimlik ve sahiplik yine sunucudaki taslaktan doğrulanır.
+export const POSTTAN_GOVDE_BODY = 16384;
 export const POSTTAN_MODEL = "claude-haiku-5-5";
 export const KAYNAK_RE = /^([dkj]):([1-9]\d{0,11})$/;
 // Önbellek: aynı kaynak (platform+konu+gövde) + dil 24 saat aivideo_sonuc'ta (proje_id "~posttan"; 0037 CHECK plan|revize
@@ -110,6 +114,12 @@ export function sureSec(sahneler) {
   let s = SURE.find(x => x >= top) ?? SURE[SURE.length - 1];
   while (SURE_SAHNE[s][1] < n && s < SURE[SURE.length - 1]) s = SURE[SURE.indexOf(s) + 1];
   return s;
+}
+
+// Blog taslağı gövdesi "başlık\n\nMarkdown" (generate.js draftBody): başlık korunur, Markdown düzenlenmiş gövdeyle değişir
+export function blogGovde(body, govde) {
+  const b = String(body || ""), i = b.indexOf("\n\n"), g = String(govde).trim();
+  return i > 0 ? `${b.slice(0, i)}\n\n${g}` : g;
 }
 
 // Kaynağı bul: { tur, kaynakId, platform, topic, body, meta, kid?, onceki? } | null
@@ -210,24 +220,28 @@ const arkaPlan = m => (m?.media_type === "image" && typeof m.media_url === "stri
 export async function posttan(c, a) {
   const { env, db, body, origin, ip } = c;
   if (!(await f18Acik(c, a.user.id, "posttan"))) return fail("not_found", 404, origin);
-  if (c.size > POSTTAN_BODY) return fail("too_large", 413, origin);
+  const gv = body.govde !== undefined && body.govde !== null;
+  if (c.size > (gv ? POSTTAN_GOVDE_BODY : POSTTAN_BODY)) return fail("too_large", 413, origin);
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
   if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
   const km = typeof body.kaynak === "string" ? KAYNAK_RE.exec(body.kaynak.trim()) : null;
   if (!km) return fail("bad_input", 400, origin, { field: "kaynak" });
   if (body.dil !== undefined && body.dil !== null && body.dil !== "tr" && body.dil !== "en") return fail("bad_input", 400, origin, { field: "dil" });
+  if (gv && (typeof body.govde !== "string" || !body.govde.trim() || km[1] !== "d")) return fail("bad_input", 400, origin, { field: "govde" });
   const uid = a.user.id, day = genDay(), tur = km[1], id = Number(km[2]);
 
   let k;
   try { k = await kaynakBul(c, a, tur, id); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   if (!k) return fail("not_found", 404, origin);
+  if (gv) { if (k.platform !== "blog") return fail("bad_input", 400, origin, { field: "govde" }); k.body = blogGovde(k.body, body.govde); }
   if (!k.body.trim()) return fail("bad_input", 400, origin, { field: "kaynak" });
   const dil = ["tr", "en"].includes(k.meta.lang) ? k.meta.lang : body.dil === "en" ? "en" : "tr";
   // Gövdede "metin — alt" satırı yoksa sahneCoz [] döner: boş dizi sabit sayılmaz, model sahne çıkarır
   const s0 = k.tur === "d" && k.platform === "video" ? sahneCoz(k.body) : null;
   const sabit = s0 && s0.length ? s0 : null;
   const ap = k.tur === "j" ? arkaPlan(k.meta) : null;
-  const tamam = (temiz, kid) => json({ ok: true, brif: temiz.brif, sahneler: temiz.sahneler, ...(ap && { arka_plan: ap }), kaynak: `k:${kid}`, charged: false }, 200, origin);
+  // kbtakip: govde kullanıldıysa yanıtta govde: true (istemci "Blog'daki düzenlemen kullanıldı" der; govde'yi tanımayan eski sunucu yazmaz)
+  const tamam = (temiz, kid) => json({ ok: true, brif: temiz.brif, sahneler: temiz.sahneler, ...(ap && { arka_plan: ap }), ...(gv && { govde: true }), kaynak: `k:${kid}`, charged: false }, 200, origin);
   const kaydet = async () => k.kid || kaynakKaydet(c, uid, k);  // d:/j: her başarıda kopya tazelenir (30 gün yeniden başlar)
 
   const hash = await sha(`${POSTTAN_SURUM}|posttan|${POSTTAN_MODEL}|${dil}|${sabit ? "sabit" : "model"}|${JSON.stringify([k.platform, k.topic, k.body.slice(0, LLM_MAX)])}`);
