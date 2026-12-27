@@ -910,6 +910,35 @@
     return null;
   }
   function fullCanvas(P) { const c = document.createElement('canvas'); c.width = P.W; c.height = P.H; return c; }
+  /* kvux14 (AK-D6b): MediaRecorder WebM'inde EBML Duration yok → <video>.duration Infinity; Editör ve Kütüphane süreyi okuyamıyordu.
+     Küçük yardımcı (webm-sure.js) YALNIZ WebM çıkışında tembel yüklenir ve Segment › Info'ya kaydın süresini yazar; MP4 yolu onu hiç yüklemez.
+     Betik yüklenemezse (5 sn) ya da dosya beklenmedik yapıdaysa blob olduğu gibi döner; sunucudaki süre onarımı (#970) yedek kalır.
+     Betik WebM belli olur olmaz kayıtla paralel istenir (sonda yalnız baş okuması kalır); başarısız betik head'den kaldırılır. */
+  const WEBM_SURE = '/assets/webm-sure.js?v=w2';
+  let webmSureP = null;
+  function webmSureYukle() {
+    if (window.SmcWebmSure) return Promise.resolve(window.SmcWebmSure);
+    if (webmSureP) return webmSureP;
+    webmSureP = new Promise(function (res) {
+      let z = 0, bitti = false, s = null;
+      const bit = function () {
+        if (bitti) return; bitti = true; clearTimeout(z);
+        const W = window.SmcWebmSure || null;
+        if (!W) { webmSureP = null; if (s && typeof s.remove === 'function') { try { s.remove(); } catch (e) { /* yok */ } } }
+        res(W);
+      };
+      z = setTimeout(bit, 5000);
+      try {
+        s = document.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
+        s.src = WEBM_SURE; s.async = true; s.onload = bit; s.onerror = bit; document.head.appendChild(s);
+      } catch (e) { bit(); }
+    });
+    return webmSureP;
+  }
+  function webmSureYaz(blob, sn) {
+    return webmSureYukle().then(function (W) { return W && typeof W.yaz === 'function' ? W.yaz(blob, sn) : blob; })
+      .then(function (b) { return b && b.size ? b : blob; }, function () { return blob; });
+  }
 
   async function exportVideo(project, opts) {
     opts = opts || {};
@@ -939,6 +968,7 @@
     };
     const fmt = videoFormat({ audio: !!adest });
     if (!fmt) { acKapat(); throw new Error('video_unsupported'); }
+    if (fmt.ext === 'webm') webmSureYukle();   // kvux14: yardımcı kayıtla paralel iner
     EXPORTING++;
     let vbitti = false; const vbirak = function () { if (vbitti) return; vbitti = true; EXPORTING = Math.max(0, EXPORTING - 1); vidPause(P); };
     if (vids.length) {
@@ -970,7 +1000,7 @@
     const chunks = [];
     rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     return new Promise(function (resolve, reject) {
-      let t0 = 0, c0 = 0, state = 'run', lastP = -1;
+      let t0 = 0, c0 = 0, state = 'run', lastP = -1, kayitSn = 0;
       const cleanup = function () { stream.getTracks().forEach(function (tr) { tr.stop(); }); if (signal) signal.removeEventListener('abort', onAbort); vbirak(); acKapat(); };
       const onAbort = function () { if (state !== 'run') return; state = 'abort'; try { rec.stop(); } catch (e) { /* zaten durdu */ } cleanup(); reject(new DOMException('Aborted', 'AbortError')); };
       if (signal) signal.addEventListener('abort', onAbort);
@@ -978,10 +1008,16 @@
       rec.onstop = function () {
         if (state === 'abort' || state === 'err') return;
         state = 'done'; cleanup();
-        const blob = new Blob(chunks, { type: fmt.mime });
-        if (!blob.size) { reject(new Error('empty_video')); return; }
-        if (onProgress) onProgress(1);
-        resolve({ blob: blob, mime: fmt.mime, ext: fmt.ext, audio: !!adest });
+        const ham = new Blob(chunks, { type: fmt.mime });
+        if (!ham.size) { reject(new Error('empty_video')); return; }
+        const bitir = function (blob) {
+          if (onProgress) onProgress(1);
+          resolve({ blob: blob, mime: fmt.mime, ext: fmt.ext, audio: !!adest });
+        };
+        if (fmt.ext !== 'webm') { bitir(ham); return; }
+        // kvux14: yalnız WebM; süre yazılırken İptal'e basıldıysa dosya teslim edilmez
+        const sonra = function (blob) { if (signal && signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return; } bitir(blob); };
+        webmSureYaz(ham, kayitSn).then(sonra, function () { sonra(ham); });
       };
       const schedule = function () { if (document.hidden) setTimeout(tick, 1000 / 30); else requestAnimationFrame(tick); };
       const tick = function () {
@@ -991,7 +1027,7 @@
         renderFrame(ctx, P, Math.min(t, total), null);
         const pr = Math.min(0.999, t / total);
         if (onProgress && pr - lastP >= 0.005) { lastP = pr; onProgress(pr); }
-        if (t >= total + 0.3) { state = 'stopping'; try { rec.requestData(); } catch (e) { /* yok */ } rec.stop(); } else schedule();
+        if (t >= total + 0.3) { state = 'stopping'; kayitSn = (performance.now() - t0) / 1000; try { rec.requestData(); } catch (e) { /* yok */ } rec.stop(); } else schedule();
       };
       try { rec.start(1000); } catch (e) { state = 'err'; cleanup(); reject(e); return; }
       t0 = performance.now();

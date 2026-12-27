@@ -347,7 +347,7 @@ test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.
       const tum = (h.match(new RegExp(`/assets/${q}\\?v=`, "g")) || []).length, yeni = (h.match(new RegExp(`/assets/${q}\\?v=${y}"`, "g")) || []).length;
       assert.equal(tum, yeni, `${p} ${f}`); say[f] = (say[f] || 0) + yeni;
     }
-    if (/studyo-motor\.js\?v=/.test(h)) assert.match(h, /studyo-motor\.js\?v=f8"/, p);
+    if (/studyo-motor\.js\?v=/.test(h)) assert.match(h, /studyo-motor\.js\?v=f10"/, p);
   }
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu.css"], 4);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17',") && !/'kurgu-degis\.js':'f[89]'/.test(KU));
