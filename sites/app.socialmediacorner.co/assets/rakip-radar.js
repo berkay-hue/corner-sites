@@ -12,7 +12,7 @@
    "Benzerini oluştur": sessionStorage 'smc-benzer' (10 dk; studyo-kabuk.js benzerAl okur ve siler) → üreticiye gider; hak burada düşmez.
    Takip silme: satır içi onay (Evet, sil / Vazgeç; confirm yok) + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1). Gönderi silme: iyimser + Geri al.
    rrux5: Geri al ve öteki eylem sonuçları kitin toast’unda; Şimdi tara sonucu kartın içinde; #not yalnız sayfa düzeyi hatalar.
-   rrux6: durum dili — tek bekleme cümlesi (kart notu), tek tarih biçimi (<time>), LinkedIn nedeni ve rozeti, kayıtta sunucunun "yeni"si.
+   rrux6: durum dili — tek bekleme cümlesi (kart notu), tek tarih biçimi (<time>), LinkedIn nedeni ve rozeti, kayıtta sunucunun "yeni"si. rrux11: silme onayı ck-uyari--hata, Beğen kalp ikonu (amber yok), Benzer sırası kaynağın kanalıyla başlar.
    Plan düşünce sınır dışı kalan takip (kapsam_disi) işaretli gösterilir ve taranmaz.
    Veri yalnız textContent/createElement ile yazılır (HTML dizesi yok). Satır içi stil yok (CSP style-src 'self'). */
 (function(){
@@ -34,9 +34,10 @@ var DIL=EN?'en':'tr';
 var PLANLAR=EN?'/en/pricing':'/fiyatlar';
 var YEDI=7*864e5;
 
-/* §0.4: üretici yolları (canlıda temiz adres) */
-var URET={linkedin:['/','/en/'],blog:['/blog','/en/blog'],gorsel:['/gorsel','/en/visual'],ig:['/instagram-aciklama-uretici','/en/instagram-caption-generator']};
+var URET={linkedin:['/','/en/'],blog:['/blog','/en/blog'],gorsel:['/gorsel','/en/visual'],ig:['/instagram-aciklama-uretici','/en/instagram-caption-generator']}; /* §0.4: üretici yolları (canlıda temiz adres) */
 var BENZER_SEC=[['gorsel','Görsel','Visual'],['blog','Blog','Blog'],['linkedin','LinkedIn','LinkedIn'],['ig','Instagram açıklaması','Instagram caption']];
+/* rrux11 (B14: OZ-14, UX-24): Benzerini oluştur sırası — kaynağın kanalı başta (blog → Blog, LinkedIn → LinkedIn, Instagram → Instagram açıklaması), öbürleri BENZER_SEC sırasıyla */
+function benzerSira(kanal){var t={blog:'blog',linkedin:'linkedin',instagram:'ig'}[kanal];return BENZER_SEC.filter(function(x){return x[0]===t}).concat(BENZER_SEC.filter(function(x){return x[0]!==t}))}
 var KANAL_AD={blog:'Blog',instagram:'Instagram',linkedin:'LinkedIn'};
 var KAYNAK_AD={rss:L('blog/RSS','blog/RSS'),atom:L('blog/RSS','blog/RSS'),sitemap:L('site haritası','sitemap'),html:L('blog sayfası','blog page')};
 
@@ -129,7 +130,7 @@ function dis(cls,txt,href,ozn){var a=el('a',cls,txt,ozn);a.href=href;a.rel='noop
 /* SVG ad alanı (istek değil; dış alan sınaması kaynak metinde http adresi aradığından parçalı) */
 var SVG=['http:','','www.w3.org','2000','svg'].join('/');
 var IKON={duzenle:['M12 20h9','M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],sil:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6','M10 11v6','M14 11v6'],
-  kapat:['M18 6L6 18','M6 6l12 12'],arti:['M12 5v14','M5 12h14'],ok:['M6 9l6 6 6-6'],radar:['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0','M12 12l6-6']};
+  kapat:['M18 6L6 18','M6 6l12 12'],arti:['M12 5v14','M5 12h14'],ok:['M6 9l6 6 6-6'],kalp:['M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z'],radar:['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0','M12 12l6-6']};
 function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   (IKON[ad]||[]).forEach(function(p){var x=d.createElementNS(SVG,'path');x.setAttribute('d',p);s.appendChild(x)});return s}
 function kucuk(s){return str(s).toLocaleLowerCase(YER)}
@@ -344,12 +345,11 @@ window.smcRadarBasla=function(a){
     if(neden)s.appendChild(parcaEkle(el('p','ince rr-not',null,{id:notId}),neden));
     else if(ilk)s.appendChild(el('p','ince rr-not',L('İlk tarama sırada. Beklemek istemezsen “Şimdi tara”.','The first scan is queued. If you’d rather not wait, use “Scan now”.'),{id:notId}));
     if(t.kapsam_disi){var yk=el('p','ck-yukselt');yk.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));s.appendChild(yk)}
-    if(str(silSor)===id){var sq=el('div','rr-sil-sor',null,{role:'group','aria-labelledby':'rr-t-'+idK(id)+'-sor'});
-      ekle(sq,el('p','rr-sil-sor__m',L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?'),{id:'rr-t-'+idK(id)+'-sor'}),
-        el('p','ince',L('Rakipleri ve eklediğin gönderiler de silinir.','Its competitors and the posts you added are deleted too.')),
+    if(str(silSor)===id){var sq=el('div','ck-uyari ck-uyari--hata rr-sil-sor',null,{role:'group','aria-labelledby':'rr-t-'+idK(id)+'-sor'}); /* rrux11 (UX-3): kitin hata uyarısı kalıbı */
+      ekle(sq,ekle(el('div','ck-uyari__govde'),el('p','ck-uyari__baslik',L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?'),{id:'rr-t-'+idK(id)+'-sor'}),
+        el('p','ck-uyari__metin',L('Rakipleri ve eklediğin gönderiler de silinir.','Its competitors and the posts you added are deleted too.'))),ekle(el('div','ck-uyari__eylem'),
         el('button','btn btn-tehlike btn-kucuk',L('Evet, sil','Yes, delete'),{type:'button','data-rr':'sil-evet','data-id':id}),
-        el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button','data-rr':'sil-vazgec','data-id':id}));
-      s.appendChild(sq)}
+        el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button','data-rr':'sil-vazgec','data-id':id})));s.appendChild(sq)}
     var hataVar=t.rakipler.some(rHata),icVar=t.rakipler.some(function(r){return dz(r.icerik).length>0||dz(r.kayitlar).length>0}),ac=acikMap[id]!==undefined?acikMap[id]:(y7>0||hataVar||icVar);
     var dt=el('details','rr-son'),sm=el('summary');if(ac)dt.open=true;
     ekle(sm,ikon('ok'),el('span',null,L('Rakipler ve içerikler ('+n+')','Competitors and content ('+n+')'))); /* rrux6 (UX-7): tek etiket; aç/kapa ikonla */
@@ -443,7 +443,7 @@ window.smcRadarBasla=function(a){
     if(o.tip==='kayit')ey.appendChild(el('button','btn btn-metin btn-kucuk',L('Sil','Delete'),{type:'button','data-rr':'kayit-sil','data-id':id,'data-kid':kid,'aria-label':L('Sil: ','Delete: ')+ad}));
     li.appendChild(ey);if(bos)li.appendChild(el('p','ince rr-not',L('Benzerini oluşturmak için gönderi metnini ekle.','Add the post text to create something similar.'),{id:bnId}));return li;
   }
-  function begeniYaz(b,on,ad){var t=on?L('Beğenildi','Liked'):L('Beğen','Like');b.textContent=t;b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label',t+': '+ad)}
+  function begeniYaz(b,on,ad){var t=on?L('Beğenildi','Liked'):L('Beğen','Like');b.textContent='';ekle(b,ikon('kalp'),d.createTextNode(t));b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label',t+': '+ad)}
 
   /* ---- Arama (2+ firma): firma ya da rakip adında geçen; satırlar gizlenir, yeniden çizilmez ---- */
   function araUygula(duyurulsun){var q=kucuk(sorgu).trim(),kalan=0,kartlar=$$('.rr-takip',govde);
@@ -692,10 +692,9 @@ window.smcRadarBasla=function(a){
     o.b.setAttribute('aria-expanded','false');o.b.removeAttribute('aria-controls');
     if(geri&&o.b.isConnected){var O=window.ckOdak;if(O&&O.geriVer)O.geriVer(o.b,['#h-radar']);else o.b.focus()}}
   function benzerAc(b){var ayni=acik&&acik.b===b;benzerKapat(ayni);if(ayni)return;
-    var m=el('div','rr-benzer',null,{id:'rr-benzer-menu',role:'group','aria-label':L('Benzerini oluştur','Create something similar')});
-    m.appendChild(el('p','ince',L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')));
-    var g=el('div','rr-benzer__dugmeler');
-    BENZER_SEC.forEach(function(x){g.appendChild(el('button','btn btn-cizgi btn-kucuk',L(x[1],x[2]),{type:'button','data-rr':'benzer-git','data-tur':x[0],'data-id':b.getAttribute('data-id'),'data-kid':b.getAttribute('data-kid'),'data-tip':b.getAttribute('data-tip')}))});
+    var m=el('div','rr-benzer',null,{id:'rr-benzer-menu',role:'group','aria-labelledby':'rr-benzer-soru'}),g=el('div','rr-benzer__dugmeler'),sat=b.closest('.rr-satir'); /* rrux11: soru grubun etiketi */
+    ekle(m,el('p','rr-benzer__soru',L('Ne oluşturalım?','What should we create?'),{id:'rr-benzer-soru'}),el('p','ince',L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')));
+    benzerSira(sat&&sat.getAttribute('data-kanal')).forEach(function(x,i){g.appendChild(el('button','btn btn-cizgi btn-kucuk'+(i?'':' rr-benzer__ilk'),L(x[1],x[2]),{type:'button','data-rr':'benzer-git','data-tur':x[0],'data-id':b.getAttribute('data-id'),'data-kid':b.getAttribute('data-kid'),'data-tip':b.getAttribute('data-tip')}))});
     m.appendChild(g);var ey=b.closest('.rr-eylem');ey.parentNode.insertBefore(m,ey.nextSibling);
     b.setAttribute('aria-expanded','true');b.setAttribute('aria-controls','rr-benzer-menu');acik={b:b,m:m};
     acik.esc=escKaydol(b,m,function(){benzerKapat(true)},function(){return !!acik&&acik.m===m});
