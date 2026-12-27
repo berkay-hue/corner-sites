@@ -195,7 +195,7 @@ test("inceleme #1 kaynak: brif 'Yeniden üret' kilitliyken görünür neden (#br
   const kos = ({ hata = "genel", kilit = true, mesgul = false, kn = "" } = {}) => {
     const by = oge("button", "brif-yeniden"); if (kilit) by.setAttribute("aria-disabled", "true");
     const cagri = []; let dinle = null;
-    const ctx = { D: { view: "sonuc", mesgul, hakHata: hata }, uretB: oge("button", "uret"), goster() {}, kotaOdak: (t) => cagri.push(t), kilitNeden: () => kn,
+    const ctx = { D: { view: "sonuc", mesgul, hakHata: hata }, uretB: oge("button", "uret"), goster() {}, kotaOdak: (t) => cagri.push(t), kilitNeden: () => kn, duvarTikMi: () => false,
       pasif: (x) => x.getAttribute("aria-disabled") === "true", window: { addEventListener: (t, fn) => { dinle = fn; } } };
     vm.runInNewContext(satir, ctx);
     dinle({ target: { closest: (q) => (q === "#brif-yeniden" ? by : null) } });
@@ -396,7 +396,7 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f58", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f60", p);
     for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f56", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }

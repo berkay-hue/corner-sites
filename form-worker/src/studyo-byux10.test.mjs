@@ -58,9 +58,11 @@ test("Y1 #hedef: etiket 'Okuru neye yönlendirelim?' / 'Where should readers go 
   assert.ok(EN.includes('<label class="st-etiket" for="hedef">Where should readers go next? <span class="zor">(optional)</span></label>'));
   assert.ok(TR.includes('placeholder="Örn. ücretsiz demo talebi"'));
   assert.ok(EN.includes('placeholder="E.g. booking a free demo"'));
-  // YOL metni "…ve varsa anahtar sözcüğü yaz." 1280'de iki satıra iniyor, form 1280×800'e sığmıyordu (byux5 ölçütü): kısa hâli tek satır
-  assert.ok(TR.includes('<p class="ipucu">Okuru, öğreneceğini ve anahtar sözcüğü yaz.</p>'));
-  assert.ok(EN.includes('<p class="ipucu">Add the reader, the takeaway and a keyword.</p>'));
+  // YOL metni "…öğreneceğini ve varsa anahtar sözcüğü yaz." 1280'de iki satıra iniyor, form 1280×800'e sığmıyordu (byux5 ölçütü).
+  // İnceleme #3: anahtar sözcük isteğe bağlı kalır ("varsa" / "any"); "ana fikri" ve EN kısa hâli 1280'de sayaç doluyken de tek satır (ölçüldü)
+  assert.ok(TR.includes('<p class="ipucu">Okuru, ana fikri ve varsa anahtar sözcüğü yaz.</p>'));
+  assert.ok(EN.includes('<p class="ipucu">Add the reader, takeaway and any keyword.</p>'));
+  for (const [h, eski] of [[TR, "Okuru, öğreneceğini ve anahtar sözcüğü yaz."], [EN, "the takeaway and a keyword."]]) assert.ok(!h.includes(eski), eski);
   for (const [h, eski] of [[TR, "Anahtar sözcük ya da okur"], [TR, "e-posta pazarlaması, yeni kurulan"], [TR, "Okuru ve öğreneceğini de yaz."], [EN, "Keyword or reader"], [EN, "newly launched online stores"], [EN, "Add the reader and what they should learn."]])
     assert.ok(!h.includes(eski), eski);
   // kabuk hata metni aynı adı söyler (l13 A1-3 cümleyi doğrular)
@@ -164,7 +166,7 @@ test("A8-2 sınırlar: yeni kayıt igux9 dilinde; kayıtsız (anonim) eski cüml
 function hataSahne({ en = false, kopyaOk = true, ck = true } = {}) {
   const p = oge("p", "hata-kod"), K2 = { kopya: [], toast: [], eski: [] };
   const ctx = {
-    d: { createElementNS: (ns, t) => { const e = oge(t); e.ns = ns; return e; } }, T: (a, b) => (en ? b : a), $: (s) => (s === "#hata-kod" ? p : null), String, NS: "http://www.w3.org/2000/svg",
+    d: { createElementNS: (ns, t) => { const e = oge(t); e.ns = ns; return e; }, createTextNode: (t) => { const n = oge("#text"); n._t = String(t); return n; } }, T: (a, b) => (en ? b : a), $: (s) => (s === "#hata-kod" ? p : null), String, NS: "http://www.w3.org/2000/svg",
     el: (t, c, i) => { const e = oge(t); if (c) e.className = c; if (i != null) e.textContent = i; return e; },
     kopyala: (t, ok, fail) => { K2.kopya.push(t); (kopyaOk ? ok : fail)(); }, toast: (m) => K2.eski.push(m),
     window: ck ? { ck: { toast: (o) => K2.toast.push({ ...o }) } } : {},
@@ -186,8 +188,9 @@ test("A7-1 hataKodYaz: kod ayrı satır, istek no ilk 8 karakter + title (tamam�
     assert.equal(s1.children[0].className, "li-kod-deger");
     const v = s2.children[0];
     assert.equal(v.className, "li-kod-deger"); assert.equal(v.textContent, "840fef47"); assert.equal(v.title, RID);
-    assert.equal(gorunen(s2), (en ? "Request ID: " : "İstek no: ") + "840fef47");
+    assert.equal(gorunen(s2), (en ? "Request ID: " : "İstek no: ") + "840fef47 ");
     const b = s2.children.at(-1);
+    assert.equal(s2.children.at(-2).tagName, "#TEXT", "inceleme #4: numara ile düğme arasında boşluk düğümü"); assert.equal(s2.children.at(-2)._t, " ");
     assert.equal(b.tagName, "BUTTON"); assert.equal(b.type, "button");
     assert.equal(b.className, "btn btn-hafif btn-kucuk li-istek-kopya");
     const ad = en ? "Copy request ID" : "İstek numarasını kopyala";
@@ -231,9 +234,10 @@ function duvarSahne({ basli = true, VK = false, kip = "tam", cekAcik = false } =
   const form = oge("form", "form"), bas = oge("div"), alan = oge("div"), oz = oge("details"), gon = oge("div"), eski = oge("div");
   bas.className = basli ? "st-sayfa-bas" : "st-alan"; gon.className = "st-gonder"; eski.setAttribute("inert", "");
   for (const c of [bas, alan, oz, eski, gon]) form.appendChild(c);
+  const izgara = oge("div"); izgara.className = "st-izgara"; izgara.appendChild(form);
   form.querySelector = (q) => (q === ".st-sayfa-bas" && basli ? bas : null);
   const ctx = { form, D: { view: "bos" }, VK, kip, cek: { acik: cekAcik } };
-  vm.createContext(ctx); vm.runInContext(kes(K, "function formDuvar(") + "\nthis.f=formDuvar;", ctx); return { ctx, form, bas, alan, oz, gon, eski };
+  vm.createContext(ctx); vm.runInContext(kes(K, "function formDuvar(") + kes(K, "function duvarTikMi(") + "\nthis.f=formDuvar;this.tik=duvarTikMi;", ctx); return { ctx, form, bas, alan, oz, gon, eski, izgara };
 }
 test("A2-1 formDuvar (LinkedIn/IG/Reels, h1 formda): duvarda formun öbür çocukları inert, başlık bloğu değil; çıkınca yalnız kendi inert'leri açılır; hata görünümünde açık", () => {
   const s = duvarSahne(), c = s.ctx;
@@ -251,15 +255,21 @@ test("A2-1 formDuvar (LinkedIn/IG/Reels, h1 formda): duvarda formun öbür çocu
 
 test("A2-1 formDuvar (Blog, Video, Görsel: h1 formun dışında): formun kendisi inert (kaydırılan panel Tab durağı olmaz); Video/Görsel kompakt kapalı çekmecede inert kalır", () => {
   const b = duvarSahne({ basli: false });
-  b.ctx.D.view = "duvar"; b.ctx.f(); assert.ok(b.form.hasAttribute("inert")); assert.ok(!b.alan.hasAttribute("inert"));
+  b.ctx.D.view = "duvar"; b.ctx.f(); assert.ok(b.form.hasAttribute("inert"));
+  // inceleme #1: çocuklar da işaretlenir (form zaten inert, işlev aynı; .ck-kilitli > [inert] soluk görünüm)
+  for (const e of [b.bas, b.alan, b.oz, b.gon]) assert.ok(e.hasAttribute("inert"));
+  assert.equal(b.ctx.D.formKilit.length, 5, "form + 4 çocuk; önceden inert olan yok");
   b.ctx.D.view = "sonuc"; b.ctx.f(); assert.ok(!b.form.hasAttribute("inert"));
+  for (const e of [b.bas, b.alan, b.oz, b.gon]) assert.ok(!e.hasAttribute("inert")); assert.ok(b.eski.hasAttribute("inert"), "başkasının inert'i kalır");
   const v = duvarSahne({ basli: false, VK: true });
   v.ctx.D.view = "duvar"; v.ctx.f(); assert.ok(v.form.hasAttribute("inert"));
   v.ctx.kip = "kompakt"; v.ctx.D.view = "sonuc"; v.ctx.f(); assert.ok(v.form.hasAttribute("inert"), "kapalı çekmece (kipYaz) inert kalır"); assert.equal(v.ctx.D.formKilit, null);
+  assert.ok(!v.alan.hasAttribute("inert"), "çocuklar açılır (çekmece açılınca canlı)");
   const a = duvarSahne({ basli: false, VK: true, kip: "kompakt", cekAcik: true });
   a.ctx.D.view = "duvar"; a.ctx.f(); a.ctx.D.view = "sonuc"; a.ctx.f(); assert.ok(!a.form.hasAttribute("inert"), "açık çekmece");
   // form zaten inert (başkasının): dokunulmaz, çıkışta da kalır
   const z = duvarSahne({ basli: false }); z.form.setAttribute("inert", ""); z.ctx.D.view = "duvar"; z.ctx.f(); assert.equal(z.ctx.D.formKilit.length, 0);
+  assert.ok(!z.alan.hasAttribute("inert"), "başkasının inert formunun çocuklarına da dokunulmaz");
   z.ctx.D.view = "bos"; z.ctx.f(); assert.ok(z.form.hasAttribute("inert"));
 });
 
@@ -274,14 +284,53 @@ test("A2-1 goster: formDuvar kipYaz'dan sonra; odak formdaysa duvar başlığın
   assert.ok(/\[inert\]/.test(P), "panel.js inert'i birincil adayından çıkarır");
 });
 
+test("byux10 inceleme #1 formDuvar: kilitli form .ck-kilitli alır (iki düzende de form; ebeveyn değil: duvar kardeşte, birincili amber kalır); çıkınca yalnız kendi eklediği sınıf kalkar", () => {
+  const s = duvarSahne(); s.ctx.D.view = "duvar"; s.ctx.f();
+  assert.ok(s.form.classList.contains("ck-kilitli")); assert.ok(!s.izgara.classList.contains("ck-kilitli"));
+  s.ctx.D.view = "sonuc"; s.ctx.f(); assert.ok(!s.form.classList.contains("ck-kilitli")); assert.equal(s.ctx.D.formKap, null);
+  const b = duvarSahne({ basli: false }); b.ctx.D.view = "duvar"; b.ctx.f();
+  assert.ok(b.form.classList.contains("ck-kilitli")); assert.ok(!b.izgara.classList.contains("ck-kilitli"), "ebeveyn (.st-izgara) duvarı da kapsar: sınıf almaz");
+  b.ctx.D.view = "bos"; b.ctx.f(); assert.ok(!b.form.classList.contains("ck-kilitli"));
+  // sınıf zaten varsa (başkasının) dokunulmaz, çıkışta da kalır
+  const z = duvarSahne({ basli: false }); z.form.classList.add("ck-kilitli"); z.ctx.D.view = "duvar"; z.ctx.f(); z.ctx.D.view = "bos"; z.ctx.f();
+  assert.ok(z.form.classList.contains("ck-kilitli"));
+  // hiçbir şey kilitlenmediyse (kompakt kapalı çekmece zaten inert) sınıf eklenmez
+  const k = duvarSahne({ basli: false }); k.form.setAttribute("inert", ""); k.ctx.D.view = "duvar"; k.ctx.f(); assert.ok(!k.form.classList.contains("ck-kilitli"));
+  // görünüm sınıfı mevcut kalıplardan: SMC kilit dili (panel.css) ve kit soluk çocuk; panel.js birincil adayı .ck-kilitli içini dışlar
+  const PC = oku("assets/panel.css"), PJ = oku("assets/panel.js");
+  assert.ok(PC.includes(".ck-kilitli{background:var(--disabled-alan,var(--sunken));border-style:dashed}"));
+  assert.ok(PJ.includes("if(x.closest('.cms-kilitli,.ck-kilitli,fieldset[disabled]'))return false;"));
+});
+
+test("byux10 inceleme #1 duvarTikMi: duvarda kilitli forma (kap hedef, nokta formda) dokunuş/tık duvara götürür; h1 bloğu, form dışı, klavye tıkı ve duvar dışı görünüm sayılmaz", () => {
+  const s = duvarSahne(); const c = s.ctx;
+  s.form.getBoundingClientRect = () => ({ left: 0, right: 390, top: 100, bottom: 900 });
+  const main = oge("main"); main.appendChild(s.izgara);
+  const ev = (target, x, y, detail = 1) => ({ target, clientX: x, clientY: y, detail });
+  assert.equal(c.tik(ev(s.form, 50, 300)), false, "duvar yokken");
+  c.D.view = "duvar"; c.f();
+  assert.equal(c.tik(ev(s.form, 50, 300)), true, "hedef form (LinkedIn: çocuklar inert)");
+  assert.equal(c.tik(ev(main, 50, 300)), true, "hedef ata (Blog/Video/Görsel: form inert)");
+  assert.equal(c.tik(ev(s.bas, 50, 120)), false, "h1 bloğu açık, hedefi kendisi");
+  assert.equal(c.tik(ev(main, 50, 950)), false, "form dışı");
+  assert.equal(c.tik(ev(s.form, 50, 300, 0)), false, "klavye tıkı");
+  const alt = oge("nav"); assert.equal(c.tik(ev(alt, 50, 850)), false, "formun üstündeki başka öğe (alt çubuk)");
+  c.D.view = "sonuc"; c.f(); assert.equal(c.tik(ev(s.form, 50, 300)), false, "duvardan çıkınca");
+  // formKur'daki window yakalaması önce duvarTikMi'ye bakar, sonra L12 #uret yolu aynen
+  assert.ok(K.includes("if(duvarTikMi(e)){goster('duvar',true);return}if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);"));
+});
+
 /* ---------- byux5 #8: çip dokunuşu ---------- */
-function cipSahne({ gizlenir = false } = {}) {
+function cipSahne({ gizlenir = false, konuUst = 154, azHar = false } = {}) {
   const b = oge("button"), konu = oge("textarea", "konu"), uretB = oge("button", "uret"), K2 = { durum: [], sayac: 0, hata: [], secim: [] };
   b.setAttribute("data-konu", "Kafe sadakat programı");
   b.getClientRects = () => (gizlenir && konu.value ? [] : [{}]); b.closest = () => null; uretB.closest = () => null;
   konu.setSelectionRange = (a, z) => K2.secim.push([a, z]);
-  const ctx = { b, konu, uretB, konuHataEl: {}, d: { activeElement: b }, T: (a) => a, konuSayacYaz: () => K2.sayac++, alanHata: (a, e, m) => K2.hata.push(m), durum: (m) => K2.durum.push(m) };
-  vm.createContext(ctx); vm.runInContext(kes(K, "function cipBagla(") + "\ncipBagla(b);", ctx); return { b, konu, uretB, K2 };
+  konu.kay = []; konu.scrollIntoView = (o) => konu.kay.push(o); konu.closest = () => null;
+  konu.getBoundingClientRect = () => ({ top: konuUst, bottom: konuUst + 120, height: 120 });
+  const ctx = { b, konu, uretB, konuHataEl: {}, d: { activeElement: b }, T: (a) => a, konuSayacYaz: () => K2.sayac++, alanHata: (a, e, m) => K2.hata.push(m), durum: (m) => K2.durum.push(m),
+    window: { innerHeight: 844, matchMedia: () => ({ matches: azHar }) } };
+  vm.createContext(ctx); vm.runInContext(kes(K, "function azHareket(") + kes(K, "function konuGoster(") + kes(K, "function cipBagla(") + "\ncipBagla(b);", ctx); return { b, konu, uretB, K2 };
 }
 test("byux5 #8 çip: dokunmatikte (touch/pen) konu dolar ama odak konuya geçmez (klavye açılmaz), bir kez duyurulur; fare ve klavyede odak konuda, imleç sonda", () => {
   const t = cipSahne();
@@ -305,12 +354,23 @@ test("byux5 #8 çip: dokunuşla konu dolunca çip gizlenirse odak kaydırmadan b
   assert.ok(K.includes("$$('[data-konu]').forEach(cipBagla);"));
 });
 
+test("byux10 inceleme #2 çip: dokunuşta konu ekran dışındaysa (IG/Reels: örnekler önizlemede) ortaya kayar, odak taşınmaz; görünürse kaymaz; fare/klavyede kaydırma yok (focus getirir)", () => {
+  const ig = cipSahne({ konuUst: -226 }); ig.b.ates("pointerdown", { pointerType: "touch" }); ig.b.ates("click", { detail: 1 });
+  assert.equal(JSON.stringify(ig.konu.kay), '[{"block":"center","behavior":"smooth"}]'); assert.equal(ig.konu.odak.length, 0);
+  const az = cipSahne({ konuUst: 900, azHar: true }); az.b.ates("pointerdown", { pointerType: "touch" }); az.b.ates("click", { detail: 1 });
+  assert.equal(JSON.stringify(az.konu.kay), '[{"block":"center","behavior":"auto"}]', "azaltılmış harekette anında");
+  const gor = cipSahne({ konuUst: 154 }); gor.b.ates("pointerdown", { pointerType: "touch" }); gor.b.ates("click", { detail: 1 });
+  assert.equal(gor.konu.kay.length, 0, "görünürse kaymaz");
+  const m = cipSahne({ konuUst: -226 }); m.b.ates("pointerdown", { pointerType: "mouse" }); m.b.ates("click", { detail: 1 });
+  assert.equal(m.konu.kay.length, 0); assert.equal(m.konu.odak.length, 1);
+});
+
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push(readFileSync(p, "utf8")); } return l; }
-test("?v: studyo-kabuk.js f58 kabuk yükleyen her sayfada (20, TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f60 kabuk yükleyen her sayfada (20, TR + EN); eski sürüm yok", () => {
   const H = htmlGez(SITE);
-  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f58")).length;
+  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f60")).length;
   assert.equal(say, 20);
-  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f58")/.test(h)).length, 0);
-  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f58"));
+  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f60")/.test(h)).length, 0);
+  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f60"));
 });

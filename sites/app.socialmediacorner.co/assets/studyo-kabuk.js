@@ -196,11 +196,25 @@ function goster(v,odak){
    form kaydırılan panel: içi inert kalırsa Chrome paneli Tab durağı yapar). Yalnız bu işin inert yaptığı öğeler geri açılır (önceden inert
    olana dokunulmaz); Video/Görsel kompakt kipte kapalı çekmecenin inert'i (kipYaz) korunur. ≤768'de duvarın formun önüne çizildiği sayfada
    (Blog, byux6) Tab sırası görünen sırayla aynı olur. Pasif #uret'in aria-describedby'ı duvar başlığı (uretAciklama); metinler aynen.
-   Hata görünümünde form açık (konu düzeltilir). */
+   Hata görünümünde form açık (konu düzeltilir).
+   byux10 inceleme #1: kilitli form canlı görünmez: form .ck-kilitli alır, inert çocukları kit kalıbıyla soluk olur (.ck-kilitli > [inert]:
+   soluk, gri, seçilmez; kit bilesenler.md §14, STANDART "içerik inert + bulanık önizleme"). Form bütün inert olan sayfalarda çocuklar da
+   inert işaretlenir (işlevi değişmez, görünüm aynı olur); form zaten başkasınca inert'se (kompakt kapalı çekmece) hiçbirine dokunulmaz.
+   Sınıf formda kalır, duvara (formun kardeşi) değmez: duvarın birincili amber kalır (panel.js aday() .ck-kilitli içini dışlar). Sınıf
+   yalnız bu iş eklediyse kaldırılır. Kilitli alana dokunuş/tık duvara götürür (formKur'daki window yakalaması, duvarTikMi). */
 function formDuvar(){if(!form)return;var on=D.view==='duvar';
   if(on&&!D.formKilit){D.formKilit=[];
-    (form.querySelector('.st-sayfa-bas')?[].slice.call(form.children):[form]).forEach(function(c){if(c.hasAttribute('inert')||c.classList.contains('st-sayfa-bas'))return;c.setAttribute('inert','');D.formKilit.push(c)})}
-  else if(!on&&D.formKilit){D.formKilit.forEach(function(c){if(!(c===form&&VK&&kip==='kompakt'&&!cek.acik))c.removeAttribute('inert')});D.formKilit=null}}
+    var l=[].slice.call(form.children);if(!form.querySelector('.st-sayfa-bas'))l=form.hasAttribute('inert')?[]:[form].concat(l);
+    l.forEach(function(c){if(c.hasAttribute('inert')||c.classList.contains('st-sayfa-bas'))return;c.setAttribute('inert','');D.formKilit.push(c)});
+    if(D.formKilit.length&&!form.classList.contains('ck-kilitli')){form.classList.add('ck-kilitli');D.formKap=form}}
+  else if(!on&&D.formKilit){D.formKilit.forEach(function(c){if(!(c===form&&VK&&kip==='kompakt'&&!cek.acik))c.removeAttribute('inert')});D.formKilit=null;
+    if(D.formKap){D.formKap.classList.remove('ck-kilitli');D.formKap=null}}}
+/* byux10 inceleme #1: inert öğe tıklamanın hedefi olamaz; tık altındaki kaba (form ya da atası) düşer. Hedef formu kapsıyorsa (form,
+   .st-izgara, main…) ve nokta formun içindeyse tık kilitli alana yapılmıştır. Formun üstündeki başka bir öğeye (çerez bandı, alt çubuk,
+   LinkedIn/IG/Reels'te açık kalan h1 bloğu) yapılan tıkın hedefi o öğedir, sayılmaz. Klavye tıkı (detail 0) sayılmaz. */
+function duvarTikMi(e){var t=e&&e.target,x=e&&e.clientX,y=e&&e.clientY;
+  if(D.view!=='duvar'||!D.formKilit||!D.formKilit.length||!form||!t||!t.contains||!t.contains(form)||typeof x!=='number'||typeof y!=='number'||!(e.detail>0))return false;
+  var r=form.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom}
 /* L14 B2-1 (metin): ekranda bir sonuç varken form düğmesi yeni bir üretim olduğunu söyler (cfg.uretSonuc [tr,en]; LinkedIn "Yeni taslaklar yaz",
    kvux2: Video ve Görsel "Yeniden üret"). Hak etiketi (.st-bedel, hak-cip.js) aynen. Etiket görünüm değişince yazılır: meşgulken sonuç durumu değişmez.
    kvux2: ilk metin, düğmede sonuç metninden başka bir metin her görüldüğünde yenilenir (Görsel'in biçim seçimi "Karusel yaz" / "Görsel yaz"
@@ -778,6 +792,9 @@ function hataKodYaz(kodAd,kod,rid){var p=$('#hata-kod');if(!p)return;p.textConte
   var s1=el('span','li-kod-satir',kodAd+': ');s1.appendChild(el('span','li-kod-deger',kod));p.appendChild(s1);
   rid=String(rid||'');if(!rid)return;s1.appendChild(el('br'));
   var s2=el('span','li-kod-satir',T('İstek no','Request ID')+': '),v=el('span','li-kod-deger',rid.slice(0,8));v.title=rid;s2.appendChild(v);
+  /* byux10 inceleme #4: numara ile düğme arasında boşluk (forced-colors'ta düğme kenarı metne yapışıyordu); LinkedIn'in inline-flex
+     satırında boşluk düğümü çizilmez, o sayfanın 4 px aralığı aynen */
+  s2.appendChild(d.createTextNode(' '));
   var ad=T('İstek numarasını kopyala','Copy request ID'),b=el('button','btn btn-hafif btn-kucuk li-istek-kopya');b.type='button';b.title=ad;b.setAttribute('aria-label',ad);
   b.appendChild(kopyaIkon());
   b.addEventListener('click',function(){kopyala(rid,function(){bildirim(T('İstek numarası kopyalandı.','Request ID copied.'),'basari')},
@@ -1046,12 +1063,17 @@ function uretAciklama(b){
 }
 /* örnek konu çipleri ([data-konu], sayfanın her yerinde): konu dolar, sayaç ve hata yenilenir. Fare ve klavyede odak konuya geçer, imleç sonda.
    byux10 (byux5 #8): dokunmatikte (pointerType touch/pen) odak konuya geçmez: ekran klavyesi açılıp örneği ve birincili örtmez. Odak taşınmadığı
-   için dolum bir kez duyurulur; konu dolunca gizlenen çipte odak kalmışsa (Android) birincile geçer (sayfa kaymaz). */
+   için dolum bir kez duyurulur; konu dolunca gizlenen çipte odak kalmışsa (Android) birincile geçer (sayfa kaymaz).
+   byux10 inceleme #2: IG ve Reels'te örnekler formun altındaki boş önizlemede; dokunuşta konu ekranın dışındaysa (eskiden konu.focus()
+   getiriyordu) konu ekranın ortasına kaydırılır (azaltılmış harekette anında), odak yine taşınmaz. Konu görünürse sayfa kaymaz. */
+function konuGoster(){if(!konu||!konu.getBoundingClientRect||!konu.scrollIntoView||konu.closest&&konu.closest('[inert]'))return;
+  var r=konu.getBoundingClientRect(),h=window.innerHeight||0;if(!r.height||(r.top>=0&&r.bottom<=h))return;
+  konu.scrollIntoView({block:'center',behavior:azHareket()?'auto':'smooth'})}
 function cipBagla(b){var dokun=false;
   b.addEventListener('pointerdown',function(e){dokun=e.pointerType==='touch'||e.pointerType==='pen'});
   b.addEventListener('click',function(e){var t=dokun&&!!e&&e.detail>0;dokun=false;
     konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');
-    if(t){durum(T('Konu yazıldı; istersen düzenle.','Topic added; edit it if you like.'));
+    if(t){durum(T('Konu yazıldı; istersen düzenle.','Topic added; edit it if you like.'));konuGoster();
       if(d.activeElement===b&&!b.getClientRects().length&&uretB&&!uretB.closest('[inert]'))try{uretB.focus({preventScroll:true})}catch(x){}return}
     konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(x){}})}
 function formKur(){
@@ -1063,8 +1085,9 @@ function formKur(){
   /* L12 inceleme #1: kit aria-disabled düğmenin tıklamasını document yakalamasında durdurur (submit hiç olmaz). Duvar görünürken kilitli üret'e
      dokunmak/Enter/Space duvar başlığına götürür (≤1023 kaydırarak; dar ekranda duvar formun altında kalıyordu). window yakalaması kit'ten önce
      çalışır; tıklama yine kit'te durur. L13 A2-1: plan bilgisi alınamadıysa odak uyarının Tekrar dene düğmesine. L13 inceleme #1: kompakt
-     kipte kilitli brif "Yeniden üret" de çıkışsız kalmaz (kotaOdak çekmeceyi açar, odak Tekrar dene'ye). */
-  window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata&&!kilitNeden())kotaOdak(by)},true);
+     kipte kilitli brif "Yeniden üret" de çıkışsız kalmaz (kotaOdak çekmeceyi açar, odak Tekrar dene'ye). byux10 inceleme #1: duvarda form
+     inert olduğundan tık #uret'e ulaşmaz; kilitli alana (konu, pasif birincil, boşluk) dokunmak yine duvar başlığına götürür (duvarTikMi). */
+  window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(duvarTikMi(e)){goster('duvar',true);return}if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata&&!kilitNeden())kotaOdak(by)},true);
   konu.addEventListener('input',function(){konuSayacYaz();if(!asimGosteriliyor()&&konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
