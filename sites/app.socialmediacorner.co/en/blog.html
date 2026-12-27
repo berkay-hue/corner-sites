@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-blog.css?v=f29">
+<link rel="stylesheet" href="/assets/studyo-blog.css?v=f31">
 </head>
 <body>
 <script src="/assets/panel.js?v=f20" async></script>
@@ -141,8 +141,8 @@
       <div class="st-onizle" aria-label="Preview">
         <div class="st-yuzey st-durum-k bl-bos" id="d-bos">
           <div class="bl-bos-kagit">
-            <div class="bl-bos-ust"><span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="bl-bos-yazi"><h2>Your blog draft will appear here</h2><p>Describe your topic on the left; the post opens on this sheet in a reading view.</p></div></div>
-            <ul class="bl-bos-ne" aria-label="What comes with the draft"><li><b>Title and meta description</b><span>with length meters</span></li><li><b>Google preview</b><span>approximate look</span></li><li><b>Markdown and HTML</b><span>copy or download .md</span></li></ul>
+            <div class="bl-bos-ust"><span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="bl-bos-yazi"><h2>Your blog draft will appear here</h2><p class="bl-bos-alt">Your post opens on this sheet in a reading view.</p><p class="bl-bos-kota" hidden>You can write once we have your plan details.</p></div></div>
+            <ul class="bl-bos-ne" aria-label="What comes with the draft"><li><b>Title and meta description</b><span>with length meters</span></li><li><b>Google preview</b><span>approximate look</span></li><li><b>Send to your site</b><span>a draft or live post on your connected site; Markdown and HTML too</span></li></ul>
             <div class="st-ornekler">
               <p class="st-ornekler-ad">Try an example</p>
               <button type="button" class="st-ornek" data-konu="A guide to setting up a loyalty programme for café owners"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>A guide to setting up a loyalty programme for café owners</span></button>
@@ -150,13 +150,13 @@
               <button type="button" class="st-ornek" data-konu="Listing photo tips on Instagram for real estate agents"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Listing photo tips on Instagram for real estate agents</span></button>
             </div>
           </div>
+          <p class="bl-bos-oto">Want a post written for you every week? <a href="/en/blog-autopilot">Blog autopilot</a></p>
         </div>
         <div class="st-yuzey st-yuk" id="d-yuk" hidden>
-          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Reading your topic…</p></div>
+          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Reading your topic…</p><button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">Cancel</button></div>
           <div class="st-ilerleme" aria-hidden="true"><span></span></div>
           <p class="st-yuk-sure" id="yuk-sure"></p>
           <div class="bl-isk isk-kart" aria-hidden="true"><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat o"></span><span class="isk isk-sat k"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div></div>
-          <button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Cancel</button>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
           <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your blog draft</h2><p class="bl-bilgi" id="bl-bilgi"></p><button type="button" class="btn btn-cizgi btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New draft</span></button></div>
@@ -403,7 +403,7 @@
 <script src="/assets/studyo-kabuk.js?v=f57" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-motor.js?v=f8" defer></script>
-<script src="/assets/studyo-blog.js?v=f19" defer></script>
+<script src="/assets/studyo-blog.js?v=f21" defer></script>
 <script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>

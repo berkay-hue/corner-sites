@@ -96,7 +96,8 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     const yuk = h.slice(i, j);
     assert.ok(!/<div class="isk">/.test(yuk), ad + ": eski parlayan kapsayıcı yok");
     assert.ok(!/class="isk-(bas|sat|kutu)[" ]/.test(yuk), ad + ": isk-* sınıfı isk'siz kalmadı");
-    const k = yuk.match(/<div class="bl-isk isk-kart" aria-hidden="true">([\s\S]*?)<\/div>\s*<button/);
+    // byux6: Vazgeç .st-yuk-ust satırına taşındı; iskelet artık #d-yuk'un son çocuğu (ardından #d-yuk'un kapanışı gelir)
+    const k = yuk.match(/<div class="bl-isk isk-kart" aria-hidden="true">([\s\S]*)<\/div>\s*<\/div>\s*$/);
     assert.ok(k, ad + ": kapsayıcı");
     const bloklar = k[1].match(/<span class="isk isk-[a-z]+(?: [ok])?"><\/span>/g) || [];
     assert.equal(bloklar.length, 12, ad);
@@ -104,8 +105,8 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), ad + " ?v");
-    assert.ok(!/studyo-blog\.js\?v=f1[345678]"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f21" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), ad + " ?v");
+    assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
   }
 });
 

@@ -10,7 +10,7 @@
 //    geniş ekranda çipler gizli. Bağlama studyo-kabuk.js [data-konu] (değişmedi).
 // e) Uzunluk segmentleri (G1-2 + A1-4): legend "Uzunluk (kelime)" / "Length (words)", alt etiket yalnız aralık + tabular-nums,
 //    "Görselli" alt metni "kapak + bölümler · Pexels", segmentler min-width:0 + stretch. EN "Match a sample’s style" (Y5 / G1-4).
-// f) Kapsam: yeni kurallar .bl-sayfa / .bl-* altında (.bo-* yok), !important yok; ?v studyo-blog.css f29 (4 sayfa), eski yok.
+// f) Kapsam: yeni kurallar .bl-sayfa / .bl-* altında (.bo-* yok), !important yok; ?v studyo-blog.css f30 (4 sayfa), eski yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -188,12 +188,12 @@ test("f) byux5 kuralları .bl-sayfa altında (ya da html:has(main.bl-sayfa)); .b
   }
 });
 
-test("f) ?v: studyo-blog.css f29 (blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("f) ?v: studyo-blog.css f30 (blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-8])"/, p); n += (h.match(/\/assets\/studyo-blog\.css\?v=f29"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p); n += (h.match(/\/assets\/studyo-blog\.css\?v=f31"/g) || []).length; }
   assert.equal(n, 4);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f29">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f31">'), p);
 });

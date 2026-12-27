@@ -567,7 +567,18 @@ function kur(){
     catch(e){not(T('İndirilemedi; Markdown’ı kopyala.','Couldn’t download; copy the Markdown instead.'),'hata')}
   });
   var vb=$('#bl-video');if(vb){vidEtiket(vb);vb.addEventListener('click',function(){mp4Yap(vb)})}
+  d.addEventListener('studyo:hak',kotaOrnek);kotaOrnek();
   setTimeout(bekleyenYokla,0);
+}
+/* byux6 (A2-2): plan bilgisi alınamadıysa (kabuk D.hakHata; kota uyarısı birincilin üstünde, tek eylemi "Tekrar dene") örnekler gizlenir:
+   örneğe dokunmak konuyu doldurur ama üretim kapalı. Kâğıdın alt metni "Plan bilgisi gelince yazabilirsin" olur. Kabuk studyo:hak'ı hata,
+   başarı ve kapalı (not_ready) yollarının hepsinde D.hakHata'yı yazdıktan sonra yayar; hak gelince örnekler ve metin geri döner.
+   Gizlenen örnekte odak varsa konuya geçer (odak gövdeye düşmez) */
+function kotaOrnek(){
+  var h=!!(S.D&&S.D.hakHata),ae=d.activeElement,odak=false;
+  [].forEach.call(d.querySelectorAll('#d-bos .st-ornekler,#form .bl-ornek-cip'),function(e){if(h&&ae&&e.contains(ae))odak=true;e.hidden=h});
+  var a=$('#d-bos .bl-bos-alt'),k=$('#d-bos .bl-bos-kota');if(a&&k){a.hidden=h;k.hidden=!h}
+  if(odak){var kn=$('#konu');if(kn)kn.focus()}
 }
 
 /* Yayınla / Paylaş kartı köprüsü (studyo-blog-yayin.js): yalnız okuma, ağ çağrısı yok; yenile kartın kendisi atar */
