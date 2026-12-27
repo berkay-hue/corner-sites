@@ -80,8 +80,8 @@ test("önizleme: IG akış kartı (uzat var) / Reels 9:16 çerçevesi (uzat yok)
       for (const id of ["ar-kanca", "ar-soz-metin", "ar-sure", "ar-duzen-k", "ar-duzen-kanca", "ar-duzen-soz"]) assert.equal(say(h, `id="${id}"`), 1, `${f}: #${id}`);
       assert.match(h, /<figure class="ar-reels"/, f);
     }
-    // örnek konular kabuğun bağladığı düğmeler
-    assert.equal(say(h, '<button type="button" class="st-ornek" data-konu="'), 3, f);
+    // örnek konular kabuğun bağladığı düğmeler: tuvaldeki liste + dtux1 konu altı çip satırı (aynı üç örnek; ekranda biri görünür)
+    assert.equal(say(h, '<button type="button" class="st-ornek" data-konu="'), 6, f);
   }
 });
 
@@ -363,4 +363,93 @@ test("dtux3 tek duyuru (HI-7): refine ilerleme/sonuç/hata yalnız görünür #c
   assert.match(fnKes(JS, "kilitTazele"), /k=aracYaz\(\);\n\s*if\(k&&k!==o\)S\.durum\(kilitNeden\(k\)\);return !!k\}/, "kilit nedeni yalnız değişince bir kez");
   for (const id of ["instagram-aciklama-uretici", "reels-kanca-uretici", "en/instagram-caption-generator", "en/reels-hook-generator"])
     assert.match(oku(id + ".html"), /<p class="st-cubuk-not not" id="cubuk-not" role="status"><\/p>/, id);
+});
+
+/* ---------------- dtux1: 390 ilk ekranı (duvar önde, örnek çipleri konunun altında, iskelet sınıfı, boş durum hizası) ---------------- */
+/* `@media (...)` bloğunu dengeli süslü parantezle kes (ilk eşleşen `bas` dizesinden) */
+function blokKes(src, bas) {
+  const i = src.indexOf(bas); assert.ok(i >= 0, "blok yok: " + bas);
+  let j = src.indexOf("{", i), der = 0;
+  for (; j < src.length; j++) { if (src[j] === "{") der++; else if (src[j] === "}" && --der === 0) return src.slice(i, j + 1); }
+  throw new Error("kapanmadı: " + bas);
+}
+const DAR1 = blokKes(CSS3, "@media (max-width:768px){\n  /* çerez şeridinin");
+const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
+
+test("dtux1 duvar önde (OZ-7, UX-2; Ç2): ≤768'de duvar görünümünde tuval formun önüne geçer; DOM sırası ve geniş ekran aynı", () => {
+  // kabuk görünümü .st-onizle[data-gorunum] olarak yazıyor (K değişmez)
+  assert.match(KABUK, /var p=\$\('\.st-onizle'\);if\(p\)p\.setAttribute\('data-gorunum',v\);/);
+  // ≤768: ızgara tek sütunlu grid (blok akışta order çalışmaz), tuval order:-1, duvar kartı üstte boşluksuz, iç boşluk blog kalıbı
+  assert.ok(DAR1.includes('#icerik>.st-izgara:has(>.st-onizle[data-gorunum="duvar"]){display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch}'));
+  assert.ok(DAR1.includes('#icerik .st-izgara>.st-onizle[data-gorunum="duvar"]{order:-1}'));
+  assert.ok(DAR1.includes('#icerik .st-onizle[data-gorunum="duvar"]>#d-duvar{margin-top:0;padding:var(--s4)}'));
+  // yalnız dar ekranda: blok dışında data-gorunum="duvar" kuralı yok (≥769 düzeni aynı)
+  assert.equal(yorumsuz(CSS3.replace(DAR1, "")).includes('data-gorunum="duvar"'), false);
+  for (const { f } of SAYFALAR) {
+    const h = oku(f);
+    // DOM sırası: form (h1 içinde) önce, tuval sonra; duvar kartı tuvalde, metinleri kabuk yazar (HTML'de boş başlık)
+    assert.ok(h.indexOf('id="form"') < h.indexOf('class="st-onizle"'), f);
+    assert.ok(h.indexOf('class="st-onizle"') < h.indexOf('id="d-duvar"'), f);
+    assert.match(h, /<h2 id="duvar-baslik" tabindex="-1"><\/h2>/, f);
+  }
+});
+
+test("dtux1 örnek çipleri (OZ-1, UX-7): konunun altında tuvaldeki üç örnekle aynı data-konu; yalnız ≤768; tuval listesi ≤768'de gizli; konu doluyken satır kalkar", () => {
+  for (const { f, en } of SAYFALAR) {
+    const h = oku(f);
+    const alan = h.slice(h.indexOf('<div class="st-alan">'), h.indexOf('<fieldset', h.indexOf('<div class="st-alan">')));
+    const m = alan.match(/<div class="ar-ornek-cip" role="group" aria-labelledby="ar-ornek-ad"><span class="ar-ornek-ad" id="ar-ornek-ad">([^<]+)<\/span>(.*?)<\/div>/);
+    assert.ok(m, f + ": çip satırı konu alanında");
+    assert.ok(alan.indexOf('id="konu"') < alan.indexOf("ar-ornek-cip") && alan.indexOf('id="aktarim-not"') < alan.indexOf("ar-ornek-cip"), f + ": konu ve notlardan sonra");
+    // başlık var olan dize ("Bir örnekle dene" / "Try an example"), tuvaldeki listenin başlığıyla aynı
+    assert.equal(m[1], en ? "Try an example" : "Bir örnekle dene", f);
+    assert.match(h, new RegExp(`<p class="st-ornekler-ad">${m[1]}</p>`), f);
+    const cip = [...m[2].matchAll(/<button type="button" class="st-ornek" data-konu="([^"]+)">.*?<span>([^<]+)<\/span><\/button>/g)].map((x) => [x[1], x[2]]);
+    const liste = h.slice(h.indexOf('<div class="st-ornekler">'), h.indexOf('id="d-yuk"'));
+    const tuval = [...liste.matchAll(/<button type="button" class="st-ornek" data-konu="([^"]+)">.*?<span>([^<]+)<\/span><\/button>/g)].map((x) => [x[1], x[2]]);
+    assert.equal(cip.length, 3, f);
+    assert.deepEqual(cip, tuval, f + ": aynı üç örnek, aynı metin");
+    // :placeholder-shown için konu alanında yer tutucu şart
+    assert.match(h, /id="konu" name="topic"[^>]* placeholder="[^"]+"/, f);
+  }
+  // kabuk sayfadaki her [data-konu]'yu bağlar; dokunuşta tek duyuru, odak konuya taşınmaz (J değişmez)
+  assert.match(KABUK, /\$\$\('\[data-konu\]'\)\.forEach\(cipBagla\);/);
+  const cb = fnKes(KABUK, "cipBagla");
+  assert.equal((cb.match(/durum\(/g) || []).length, 1, "dokunuşta tek duyuru");
+  assert.match(cb, /if\(t\)\{durum\(T\('Konu yazıldı; istersen düzenle\.','Topic added; edit it if you like\.'\)\);konuGoster\(\);/);
+  assert.equal(JS.includes("ar-ornek-cip"), false, "J çip satırını bilmez");
+  // CSS: geniş ekranda yok; ≤768'de yatay kayan satır, ≥44 px hedef, odak halkası kırpılmaz; tuval listesi gizli; konu doluyken satır gizli
+  assert.match(yorumsuz(CSS3.replace(DAR1, "")), /\n\.ar-ornek-cip\{display:none\}/);
+  assert.ok(DAR1.includes(".ar-ornek-cip{display:flex;align-items:center;"));
+  assert.ok(DAR1.includes("padding:calc(var(--odak-kalin) + var(--odak-aralik)) var(--ar-k);overflow-x:auto;"));
+  assert.match(DAR1, /\.ar-ornek-cip \.st-ornek\{flex:none;width:auto;min-height:var\(--dokunma\);/);
+  assert.ok(DAR1.includes("#form:has(#konu:not(:placeholder-shown)) .ar-ornek-cip{display:none}"));
+  assert.ok(DAR1.includes("#d-bos .st-ornekler{display:none}"));
+  assert.ok(DAR1.indexOf("#d-bos .st-ornekler{display:none}") > 0 && CSS3.indexOf("#d-bos .st-ornekler{display:grid") < CSS3.indexOf(DAR1), "gizleme kuralı genel kuraldan sonra");
+  const fc = CSS3.slice(CSS3.indexOf("@media (forced-colors:active){\n  #form.st-yaz"));
+  assert.ok(fc.slice(0, fc.indexOf("\n}")).includes("#d-bos .st-ornek:focus-visible,.ar-ornek-cip .st-ornek:focus-visible{outline-color:Highlight}"));
+});
+
+test("dtux1 iskelet (HI-8): kapsayıcıda .isk yok (forced-colors'ta dolu kutu olmaz); satırlar isk isk-sat, avatar isk isk-yuv (blog kalıbı)", () => {
+  for (const { f } of SAYFALAR) {
+    const h = oku(f);
+    const yuk = h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="yuk-vazgec"'));
+    assert.equal(yuk.includes('class="isk isk-kart"'), false, f);
+    assert.equal(/class="isk"/.test(yuk), false, f + ": düz .isk sarmalayıcı yok");
+    assert.match(yuk, /<div class="isk-kart" aria-hidden="true"><div class="isk-satir"><span class="isk isk-yuv"><\/span><div><span class="isk isk-sat o"><\/span><span class="isk isk-sat k"><\/span><\/div><\/div>/, f);
+    assert.equal(say(yuk, 'class="isk isk-sat'), 7, f);
+    assert.equal((yuk.match(/isk-sat[ "]/g) || []).length, 7, f + ": .isk'siz satır kalmadı");
+  }
+  // parıltı ve forced-colors zemini .isk'te (ST değişmez)
+  const ST = oku("assets/studyo.css");
+  assert.match(ST, /\n\.isk\{display:block;border-radius:var\(--r-s\);background:linear-gradient/);
+  assert.match(ST, /\.isk\{background:GrayText\}/);
+});
+
+test("dtux1 boş durum hizası (UX-14): hayalet ve örnek listesi aynı genişlik (470); hayalet sekmelerde etkin sekme görünümü yok", () => {
+  assert.match(CSS3, /\n\.ar-hayalet\{width:100%;max-width:470px;/);
+  assert.match(CSS3, /\n#d-bos \.st-ornekler\{display:grid;gap:0;width:100%;max-width:470px;/);
+  assert.match(CSS3, /\n#d-bos\{max-width:520px;/, "kap ikisinden geniş: ikisi de ortalı, sol kenar aynı");
+  assert.equal(CSS3.includes(".ar-h-sekme span:first-child"), false);
+  assert.match(CSS3, /\n\.ar-h-sekme\{[^}]*color:var\(--ink3\)/);
 });
