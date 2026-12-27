@@ -427,7 +427,8 @@ test("8 E6.1: kaldırma diyaloğunda yalnız bu sitenin hazır yazı sayısı; y
 /* ---- 9) CSS ---- */
 test("9 G6.3 / G3.x: kilit kartı tam genişlik, kart overflow kırpmaz, eylem satırı tek satır, Diğer sonda; kurallar .bo-sayfa altında, !important yok", () => {
   const blok = (sec) => { const i = SB.indexOf("\n" + sec + "{"); assert.ok(i >= 0, sec); return SB.slice(i + sec.length + 2, SB.indexOf("}", i)); };
-  assert.match(blok(".bo-sayfa .cms-plan-kilit"), /^max-width:none;/);
+  /* obux10: kilit kit ck-kilitli + ck-kilit-kart (cms-plan-kilit kalktı); bağlı site kartıyla aynı genişlikte ızgara */
+  assert.match(blok(".bo-sayfa .cms-kilit-alan"), /^display:grid;grid-template-columns:minmax\(0,1fr\);/);
   assert.doesNotMatch(blok(".bo-sayfa .cms-site"), /overflow/);
   assert.match(blok(".bo-sayfa .cms-site>.cms-duzen"), /border-radius:0 0 var\(--ck-r-lg\) var\(--ck-r-lg\)/);
   assert.match(blok(".bo-sayfa .cms-site>.eylemler"), /^flex-wrap:nowrap;/);
@@ -455,7 +456,7 @@ test("10a değişmeyenler: hak/kota/kilit/plan dizeleri ve PRO_CAGRI aynen; B3 d
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("10b ?v: cms.js f32 (2 sayfa) ve studyo-blog.css f46 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("10b ?v: cms.js f33 (2 sayfa) ve studyo-blog.css f47 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -464,14 +465,14 @@ test("10b ?v: cms.js f32 (2 sayfa) ve studyo-blog.css f46 (4 sayfa); eski sürü
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f46"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f33"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f47"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f32" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f46">'), p);
-    assert.ok(oku(p).includes('cms.css?v=f19'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f33" defer></script>'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f47">'), p);
+    assert.ok(oku(p).includes('cms.css?v=f20'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });
 

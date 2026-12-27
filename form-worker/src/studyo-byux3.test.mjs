@@ -377,7 +377,7 @@ test("d) ?v: studyo-blog.js f20 ve studyo-blog-yayin.js f10 (TR + EN, byux4), st
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|20)"|\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f46"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f47"/g) || []).length;
     bj += (h.match(/\/assets\/studyo-blog\.js\?v=f38"/g) || []).length;
     yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length;
   }
