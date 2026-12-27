@@ -1,11 +1,11 @@
 // node --test src/smc-radar-rrux4.test.mjs — Rakip Radarı rrux4 (YOL §rrux4): Şimdi tara doğruluğu. Ağ yok (sahte a.istek, elle çözülen yanıtlar).
-// 1) Süre (B3: HI-1, VE-5): /run isteği 4. argümanla {sure:25000} gider (rrux1); ağ hatasıyla biten zincir tek GET (yukle) + "Tarama sunucuda
-//    sürmüş olabilir; liste yenilendi." Düğme yenileme bitene dek meşgul.
+// 1) Süre (B3: HI-1, VE-5): /run isteği 4. argümanla {sure:25000} gider (rrux1); ağ hatasıyla biten zincir tek sessiz GET + "Tarama sunucuda
+//    sürmüş olabilir; liste yenilendi." Düğme yenileme bitene dek meşgul. Yenileme de başarısızsa liste yerinde kalır (inceleme #1).
 // 2) İlerleme (B4: HI-7, UX-21): rozet "Taranıyor (2/3)", her rakipte ilerler; rozet canlı bölge değil, duyuru yalnız başta (mesgul) ve sonda (bildirim).
 // 3) Sayılar (B6: VE-4, VE-9, VE-15): yeni = bulunan toplamı (yoksa içerik kimlik farkı); m = 0 → "Yeni içerik yok."; ilk tarama "bulundu";
 //    yeni7 = toplam (0 olabilir, "|| eski" yok); atlanan rakipler (bekleme / erken / calisiyor / kaynak_yok) anılır.
 // 4) Eşzamanlılık ve odak (YENİ-1): tarama sürerken yeniden çizimde düğme meşgul (aria-busy + aria-disabled + "Taranıyor…" adı); ikinci zincir
-//    başlamaz; bitişte yalnız bu kart yeniden çizilir, odak yalnız eski düğme / kart içi / body ise karta taşınır.
+//    başlamaz; bitişte yalnız bu kart yeniden çizilir, odak yalnız eski düğme / kart içi / body ise karta taşınır; kart içindeki odak aynı öğeye döner.
 // vm: gerçek kaynak gövdeleri, küçük sahte DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,15 +85,19 @@ function ortam({ takipler, en = false } = {}) {
     EN: en, d, govde, body, arama, not, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String,
     durum: { limits: { max: 5, used: 1, plan: 'pro' }, takipler: takipler.map((t) => t), oto: { li: false } },
     taraniyor: {}, acikMap: {}, silSor: null, bekleyen: null, acik: null, ORNEK: false, H: null, DIL: en ? 'en' : 'tr', YER: 'tr-TR',
-    istekler: [], bildirim: [], duyuru: [], genel: [], yukleSay: 0, cizSay: 0, odaklar: [], benzerKapandi: 0,
-    yukleYanit: true, yukleOnce: null,
+    istekler: [], bildirim: [], duyuru: [], genel: [], yukleSay: 0, getSay: 0, cizSay: 0, odaklar: [], benzerKapandi: 0,
+    yukleYanit: true, yukleOnce: null, getYanit: () => ({ _s: 200, ok: true }),
+    listeUygula: (j) => { if (j.takipler) c.durum.takipler = j.takipler; c.ciz(); },
     SVG: 'svg', IKON: { duzenle: ['M'], sil: ['M'], ok: ['M'], arti: ['M'], kapat: ['M'] }, PLANLAR: '/fiyatlar',
     esc: (x) => String(x), saatYaz: (ms) => (ms > 0 ? 'T' + ms : ''), zamanMetin: () => 'Haftalık', rakipCiz: (t, r) => { const w = new El('div'); w.setAttribute('data-rakip', String(r.id)); return w; },
     benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, elleNot: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
     $: (s, k) => hepsi(k || body, s)[0] || (s === '#not' ? not : null), $$: (s, k) => hepsi(k || body, s),
     odak: (l) => { for (const x of l) { const e = typeof x === 'string' ? hepsi(body, x)[0] : x; if (e && e.isConnected !== false) { e.focus(); c.odaklar.push(e); return e; } } return null; },
     a: {
-      istek(u, m, g, s) { return new Promise((coz) => { c.istekler.push({ u, m, g, s, n: arguments.length, coz }); }); },
+      istek(u, m, g, s) {
+        if (m === 'GET') { c.getSay++; c.istekler.push({ u: 'GET ' + u, n: arguments.length }); return new Promise((r) => setTimeout(() => { if (c.yukleOnce) c.yukleOnce(); r(c.getYanit()); }, 0)); }
+        return new Promise((coz) => { c.istekler.push({ u, m, g, s, n: arguments.length, coz }); });
+      },
       bildir(m, t) { c.bildirim.push([m, t || '']); },
       genelHata(j) { c.genel.push(j); },
       mesgul(b, m) { b.setAttribute('aria-busy', 'true'); b.setAttribute('aria-disabled', 'true'); c.duyuru.push(m); return () => { b.removeAttribute('aria-busy'); b.removeAttribute('aria-disabled'); c.duyuru.push(''); }; },
@@ -107,7 +111,7 @@ function ortam({ takipler, en = false } = {}) {
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
     'function ciz(){cizSay++;govde.textContent=\'\';var l=el(\'div\',\'rr-liste\');durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
     F('cagri', 'takipBul', 'otoR', 'cip', 'durumCip', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz', 'taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin',
-      'tara', 'kartYenile', 'rSuz', 'cizKoru', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'hataGoster', 'kodlu')].join('\n'), c);
+      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'hataGoster', 'kodlu')].join('\n'), c);
   c.ciz();
   c.dugme = (id) => hepsi(govde, `[data-rr="tara"][data-id="${id}"]`)[0];
   c.rozet = (id) => { const k = hepsi(govde, `.rr-takip[data-takip="${id}"]`)[0]; const r = k && hepsi(k, '.rr-cipler')[0]; return r && r.children[0] ? r.children[0].textContent : null; };
@@ -138,7 +142,7 @@ test('rrux4 B3: /run 4. argümanla {sure:25000} gider; öteki yazma çağrılar�
   assert.ok(kes(JS, '  function tara(').includes(",{sure:25000})"));
 });
 
-test('rrux4 B3: zincir ağ hatasıyla biterse tek GET (yukle) + yeni bildirim; düğme yenileme bitene dek meşgul, ikinci /run yok', async () => {
+test('rrux4 B3: zincir ağ hatasıyla biterse tek sessiz GET + yeni bildirim; düğme yenileme bitene dek meşgul, ikinci /run yok', async () => {
   for (const en of [false, true]) {
     const c = ortam({ en, takipler: [TAK(1, [RAK(11, 1), RAK(12, 1), RAK(13, 1)])] });
     c.tara(1, c.dugme(1));
@@ -147,23 +151,55 @@ test('rrux4 B3: zincir ağ hatasıyla biterse tek GET (yukle) + yeni bildirim; d
     c.yukleOnce = () => { mesgulKaldi = c.dugme(1).getAttribute('aria-busy'); };
     await coz(c, () => ({ error: 'network', _s: 0 }));
     await bekleN();
-    assert.equal(c.yukleSay, 1, 'tek GET /app/radar');
+    assert.equal(c.getSay, 1, 'tek GET /app/radar'); assert.equal(c.yukleSay, 0, 'yukle (hata gövdeyi silerdi) çağrılmaz');
     assert.equal(mesgulKaldi, 'true', 'yenileme sürerken düğme meşgul');
     assert.equal(c.run().length, 2, '3. rakip istenmez');
-    assert.deepEqual(c.bildirim, [[en ? 'Scan stopped early: 1 competitor scanned. The scan may have continued on the server; the list was refreshed.'
-      : 'Tarama yarıda kaldı: 1 rakip tarandı. Tarama sunucuda sürmüş olabilir; liste yenilendi.', 'uyari']]);
+    assert.deepEqual(c.bildirim, [[en ? 'Scan stopped early: 1 competitor scanned, 2 competitors not scanned. The competitor with no response may have been scanned on the server; the list was refreshed.'
+      : 'Tarama yarıda kaldı: 1 rakip tarandı, 2 rakip taranmadı. Yanıtı gelmeyen rakip sunucuda taranmış olabilir; liste yenilendi.', 'uyari']]);
     assert.equal(c.genel.length, 0, '"Sunucuya ulaşılamadı" genel hatası yok');
     assert.equal(c.dugme(1).getAttribute('aria-busy'), null, 'sonda serbest');
     assert.equal(c.taraniyor[1], undefined);
   }
-  // hiç rakip taranmadan ağ hatası: yalnız yeni cümle
+  // hiç rakip taranmadan ağ hatası: yalnız yeni cümle; atlanan rakip (bekleme süresi) iki yolda da anılır
   const k = ortam({ takipler: [TAK(1, [RAK(11, 1)])] });
   k.tara(1, k.dugme(1)); await coz(k, () => ({ error: 'network', _s: 0 })); await bekleN();
   assert.deepEqual(k.bildirim, [['Tarama sunucuda sürmüş olabilir; liste yenilendi.', 'uyari']]);
-  // yenileme de başarısızsa (liste hatası gövdede) kart çizilmez, ek bildirim yok
-  const h = ortam({ takipler: [TAK(1, [RAK(11, 1)])] }); h.yukleYanit = false;
+  // sessiz yenileme 200: sunucu listesi (daha taze) olduğu gibi kalır; yeni7 yeniden hesaplanmaz
+  const t = ortam({ takipler: [TAK(1, [RAK(11, 1), RAK(12, 1)])] });
+  t.getYanit = () => ({ _s: 200, ok: true, takipler: [TAK(1, [RAK(11, 1, { yeni7: 1, durum: { son_tarama: N + 5 } }), RAK(12, 1, { yeni7: 1, durum: { son_tarama: N + 7 } })], { yeni7: 4 })] });
+  t.tara(1, t.dugme(1)); await coz(t, () => OK(t.durum.takipler[0].rakipler[0], {}, 0)); await coz(t, () => ({ error: 'network', _s: 0 })); await bekleN();
+  assert.equal(t.durum.takipler[0].rakipler[0].durum.son_tarama, N + 5, 'sunucu nesnesi ezilmez'); assert.equal(t.durum.takipler[0].yeni7, 4);
+  const z = ortam({ takipler: [TAK(1, [RAK(11, 1), RAK(12, 1, { durum: { tara_ne_zaman: N + 36e5 } }), RAK(13, 1)])] });
+  z.tara(1, z.dugme(1)); await coz(z, () => OK(z.durum.takipler[0].rakipler[0], {}, 0)); await coz(z, () => ({ error: 'network', _s: 0 })); await bekleN();
+  assert.deepEqual(z.bildirim, [['Tarama yarıda kaldı: 1 rakip tarandı, 1 rakip taranmadı. Yanıtı gelmeyen rakip sunucuda taranmış olabilir; liste yenilendi. 1 rakip bekleme süresinde olduğu için taranmadı.', 'uyari']]);
+});
+
+test('rrux4 inceleme #1: ağ hatasından sonra yenileme de başarısızsa liste yerinde kalır, kart taranıyor durumundan çıkar, hata söylenir, odak karta', async () => {
+  for (const [en, getYanit] of [[false, () => ({ _s: 0, error: 'network' })], [true, () => ({ _s: 500, error: 'server' })]]) {
+    const c = ortam({ en, takipler: [TAK(1, [RAK(11, 1), RAK(12, 1), RAK(13, 1)]), TAK(2, [RAK(21, 2)])] });
+    c.getYanit = getYanit;
+    const b = c.dugme(1); b.focus(); c.tara(1, b);
+    await coz(c, (q) => OK(c.durum.takipler[0].rakipler[0], { yeni7: 2 }, 2));
+    const cizOnce = c.cizSay;
+    await coz(c, () => ({ error: 'network', _s: 0 })); await bekleN();
+    assert.equal(c.getSay, 1); assert.equal(c.yukleSay, 0); assert.equal(c.cizSay, cizOnce, 'liste silinmez / baştan çizilmez');
+    assert.equal(hepsi(c.govde, '.rr-takip').length, 2, 'iki kart da yerinde');
+    assert.equal(c.durum.takipler[0].rakipler[0].durum.son_tarama, N, 'taranan rakip kartta');
+    assert.equal(c.durum.takipler[0].yeni7, 2);
+    assert.equal(c.dugme(1).getAttribute('aria-busy'), null); assert.equal(c.taraniyor[1], undefined);
+    assert.notEqual(c.rozet(1), en ? 'Scanning (2/3)' : 'Taranıyor (2/3)');
+    assert.deepEqual(c.bildirim, [[en ? 'Scan stopped early: 1 competitor scanned, 2 competitors not scanned. We couldn’t reach the server; check your connection and try again.'
+      : 'Tarama yarıda kaldı: 1 rakip tarandı, 2 rakip taranmadı. Sunucuya ulaşılamadı; bağlantını kontrol edip yeniden dene.', 'uyari']]);
+    assert.equal(c.d.activeElement, c.dugme(1), 'odak yeni karttaki Şimdi tara (body değil)');
+  }
+  // hiç taranmadan: liste yerinde + genel ağ hatası (smc-hesap "Sunucuya ulaşılamadı")
+  const h = ortam({ takipler: [TAK(1, [RAK(11, 1)])] }); h.getYanit = () => ({ _s: 0, error: 'network' });
   h.tara(1, h.dugme(1)); await coz(h, () => ({ error: 'network', _s: 0 })); await bekleN();
-  assert.equal(h.yukleSay, 1); assert.deepEqual(h.bildirim, []);
+  assert.equal(h.getSay, 1); assert.deepEqual(h.bildirim, []); assert.equal(h.genel.length, 1); assert.equal(h.genel[0]._s, 0);
+  assert.equal(hepsi(h.govde, '.rr-takip').length, 1, 'liste yerinde');
+  const T = kes(JS, '  function tara(');
+  assert.ok(!/ag&&!yok\)\{yukle\(/.test(T) && T.includes('?sessizYukle():false'), 'ağ yolu yukle (yukHata) çağırmaz');
+  assert.ok(kes(JS, '  function sessizYukle(').includes("if(!j||j._s!==200||j.ok===false)return false;listeUygula(j);return true"));
 });
 
 /* ---------- 2) İlerleme ---------- */
@@ -255,7 +291,7 @@ test('rrux4 YENİ-1: tarama sürerken silme onayı aç/kapa → düğme meşgul 
   c.silSorAc(1); c.silSorKapat(1);
   const b = c.dugme(1);
   assert.equal(b.getAttribute('aria-busy'), 'true'); assert.equal(b.getAttribute('aria-disabled'), 'true');
-  assert.equal(b.getAttribute('aria-label'), 'Taranıyor…: Firma 1'); assert.equal(b.textContent, 'Şimdi tara', 'görünür etiket korunur (mesgul gibi; genişlik oynamaz)');
+  assert.equal(b.getAttribute('aria-label'), 'Taranıyor: Firma 1'); assert.equal(b.textContent, 'Şimdi tara', 'görünür etiket korunur (mesgul gibi; genişlik oynamaz)');
   assert.equal(b.getAttribute('aria-describedby'), null, 'tarama sürerken "sonra yeniden taranabilir" notu yok');
   assert.equal(c.rozet(1), 'Taranıyor (1/2)');
   c.tara(1, b); // yeniden çizilen düğme (bosMu) ve taraniyor koruması
@@ -267,7 +303,7 @@ test('rrux4 YENİ-1: tarama sürerken silme onayı aç/kapa → düğme meşgul 
   await coz(c, () => OK(c.durum.takipler[0].rakipler[1], {}, 0));
   assert.equal(c.run().length, 2); assert.equal(c.bildirim.length, 1, 'tek özet');
   const EN = ortam({ en: true, takipler: [TAK(1, [RAK(11, 1)])] }); EN.tara(1, EN.dugme(1)); await bekleN(); EN.ciz();
-  assert.equal(EN.dugme(1).getAttribute('aria-label'), 'Scanning…: Firma 1');
+  assert.equal(EN.dugme(1).getAttribute('aria-label'), 'Scanning: Firma 1');
 });
 
 test('rrux4 YENİ-1: bitişte odak — arama kutusunda yazan kullanıcıda yerinde, eski düğme / body / kart içindeyse karta; yalnız bu kart çizilir', async () => {
@@ -300,8 +336,31 @@ test('rrux4 YENİ-1: bitişte odak — arama kutusunda yazan kullanıcıda yerin
   assert.equal(g.odaklar.at(-1).id, 'rr-t-1-b', 'body → karta');
   // kaynak kuralı
   const KY = kes(JS, '  function kartYenile(');
-  assert.ok(KY.includes('tasi=!ak||ak===d.body||ak===b||!ak.isConnected||!!(k&&k.contains(ak))'));
+  assert.ok(KY.includes('tasi=!ak||ak===d.body||ak===b||!ak.isConnected||ic'));
   assert.ok(KY.includes('k.parentNode.replaceChild(takipCiz(t),k);araUygula(false)'));
+});
+
+test('rrux4 inceleme #2: kart içindeki odak bitişte yeni karttaki aynı öğeye döner (silme onayı Vazgeç, Son taramayı göster)', async () => {
+  const c = ortam({ takipler: [TAK(1, [RAK(11, 1)])] });
+  c.tara(1, c.dugme(1)); await bekleN();
+  c.silSorAc(1);
+  assert.equal(c.d.activeElement.getAttribute('data-rr'), 'sil-vazgec');
+  await coz(c, () => OK(c.durum.takipler[0].rakipler[0], {}, 0));
+  const v = c.d.activeElement;
+  assert.equal(v.getAttribute('data-rr'), 'sil-vazgec', 'odak Vazgeç’te kalır (başlığa atlamaz)'); assert.ok(c.govde.contains(v), 'yeni karttaki öğe');
+  // Son taramayı göster (summary)
+  const k = ortam({ takipler: [TAK(1, [RAK(11, 1)])] });
+  k.tara(1, k.dugme(1)); await bekleN();
+  const sm = hepsi(k.govde, '.rr-son')[0].firstChild; sm.focus();
+  await coz(k, () => OK(k.durum.takipler[0].rakipler[0], {}, 0));
+  const y = k.d.activeElement;
+  assert.equal(y.tagName, 'SUMMARY'); assert.notEqual(y, sm, 'yeni kart'); assert.ok(k.govde.contains(y));
+  // tanınmayan kart içi öğe (kimliksiz): Şimdi tara bekleme süresinde → başlık
+  const e = ortam({ takipler: [TAK(1, [RAK(11, 1)])] });
+  e.tara(1, e.dugme(1)); await bekleN();
+  const p = hepsi(e.govde, '.rr-takip__meta')[0]; p.focus();
+  await coz(e, () => OK(e.durum.takipler[0].rakipler[0], {}, 0));
+  assert.equal(e.d.activeElement.id, 'rr-t-1-b');
 });
 
 test('rrux4: tarama sürerken takip silindiyse sonda bildirim yok (Geri al bildirimi ezilmez); liste yenilendiyse sonuç yeni nesneye', async () => {
@@ -320,14 +379,14 @@ test('rrux4: tarama sürerken takip silindiyse sonda bildirim yok (Geri al bildi
   assert.equal(k.durum.takipler[0].rakipler[0].durum.son_tarama, N, 'ilk rakibin taraması yeni nesnede');
 });
 
-test('rrux4 kapsam: yeni dize TR + EN; bildirim yeri (#not) aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f13', () => {
+test('rrux4 kapsam: yeni dize TR + EN; bildirim yeri (#not) aynı; ağ yalnız a.istek; HTML dizesi / stil yok; J ≤ 900; ?v f14', () => {
   assert.ok(JS.includes("agTara:L('Tarama sunucuda sürmüş olabilir; liste yenilendi.','The scan may have continued on the server; the list was refreshed.'),"));
-  const yeni = ['taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin', 'tara', 'kartYenile'].map((a) => kes(JS, '  function ' + a + '(')).join('\n');
+  const yeni = ['taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'yarimMetin', 'sonucMetin', 'listeUygula', 'sessizYukle', 'tara', 'kartYenile'].map((a) => kes(JS, '  function ' + a + '(')).join('\n');
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico|toast/i);
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f13" defer></script>'), d);
-    assert.ok(!/rakip-radar\.js\?v=f(12|11|10)"/.test(h), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f14" defer></script>'), d);
+    assert.ok(!/rakip-radar\.js\?v=f(13|12|11|10)"/.test(h), d);
   }
 });
