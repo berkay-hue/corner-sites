@@ -44,7 +44,7 @@ test("avps6: M kuralı hapı zaman çizgisinin kendi yuvasına çizdirir (alan y
 test("avpe8: eleştirmen 'güvenli yama yazamıyorsan ya da sorun önceki turda da vardıysa yeniden iste' kuralını ve yeni sayaçları (kd, uc, ck) bilir; avpe7 kuralları aynen", () => {
   assert.equal(E.PRO_ELESTIRI_SURUM, "avpe8");
   assert.match(E.ELESTIRI_SISTEM, /Bir sahneye güvenli bir yama yazamıyorsan \(konumlar kodla birebir eşleşmiyor, düzeltme birçok satırı değiştiriyor\) ya da aynı sorun önceki turda da vardı ve yamayla düzelmedi, o sahneyi yamalamaya çalışma: id'sini "yeniden"e yaz/);
-  assert.match(E.ELESTIRI_SISTEM, /Sunucu da iki tur üst üste notta geçip puanı artmayan ya da yama yazılamayan sahneyi kendiliğinden yeniden yazdırır\./);
+  assert.ok(!E.ELESTIRI_SISTEM.includes("kendiliğinden"), "inceleme 7: sunucu mekanizması istemde yazmaz (eleştirmen işi sunucuya bırakmasın)");
   assert.match(E.ELESTIRI_SISTEM, /kd = zeminle kontrastı düşük metin .* uc = saat ile zaman çizgisi üst üste, ck = kapanışta CTA yazısı uyarı notundan büyük değil\./);
   assert.match(E.ELESTIRI_SISTEM, /<kodlar>'da yeniden="0" işaretli sahne baştan yazılamaz \(hakkı bitti\): onu "yeniden"e yazma, yamayla düzelt\./);
   assert.match(E.ELESTIRI_SISTEM, /Yamayla düzelen sorun için "yeniden" kullanma; gerek yoksa boş liste\./);
@@ -56,7 +56,7 @@ test("kp1?v=4 ölçümü kapı adayıdır: kd → kontrast, uc → cakisma, ck �
   assert.deepEqual([...m.entries()].map(([id, x]) => [id, x.neden]), [["kapak", ["kontrast"]], ["cevap_1", ["cakisma"]], ["kapanis", ["kontrast", "cta_kucuk"]]]);
   const a = K.kapiAday({ sahneler: S(), kurallar: { sahne: [{ s: "kapak", kd: 1 }, { s: "kapanis", ck: 1 }] } });
   assert.deepEqual(a.map(x => [x.id, x.kaynak, x.neden]), [["kapak", "kapi", ["kontrast"]], ["kapanis", "kapi", ["cta_kucuk"]]]);
-  assert.match(K.kapiNeden(a[0]), /^bir metin zeminiyle düşük kontrastta \(küçük yazıda 4,5:1, büyük yazıda 3:1 altı\); yazıyı globalAlpha ile soldurma/);
+  assert.match(K.kapiNeden(a[0]), /^bir metin zeminiyle düşük kontrastta \(küçük yazıda 4,5:1, büyük yazıda 3:1 altı\); giriş\/çıkış animasyonu dışında yazıyı globalAlpha ile soldurma/);
   assert.match(K.kapiNeden(a[1]), /^kapanışta CTA yazısı uyarı notundan büyük değil; CTA en büyük ve en kalın yazı olmalı/);
   assert.match(K.kapiNeden({ id: "cevap_1", neden: ["cakisma"], ikon: [] }), /^saat hapı zaman çizgisinin üstüne biniyor; hapı ayrıca çizme, y\.pro\.zamanCizgisi'ne saat seçeneğiyle ver/);
 });
@@ -86,18 +86,33 @@ test("kapanışta CTA nottan küçük (ck) ve saat/zaman çizgisi çakışması 
 });
 
 // ============================================================ otomatik yeniden (saf) ============================================================
-test("otoYeniden 'tekrar': sahne iki turun notunda + puan artmadı → aday (son notta anılma sırası); puan arttıysa yok; id sınırı (an_1 ≠ an_10); önceki tur yoksa yalnız yamasız kuralı", () => {
+test("otoYeniden 'tekrar': sahne iki turun notunda + araya giren yama ona uygulanmıştı + puan artmadı → aday (son notta anılma sırası); puan arttıysa yok; id sınırı (an_1 ≠ an_10); önceki tur yoksa yalnız yamasız kuralı", () => {
   const yama = { uygulanan: [0, 1] };
-  const e0 = { puan: 6, notlar: "an_1: saat hapı zaman çizgisinin üstüne biniyor. kapak alt yazısı soluk." };
+  const e0 = { puan: 6, notlar: "an_1: saat hapı zaman çizgisinin üstüne biniyor. kapak alt yazısı soluk.", yamalar: [{ sahne: "an_1" }, { sahne: "kapak" }] };
   const e1 = { puan: 6, notlar: "kapak düzeldi. an_1'de saat hapı hâlâ zaman çizgisinin üstünde. an_10 iyi.", yamalar: [{ sahne: "an_1" }, { sahne: "kapak" }] };
-  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: yama, e0 }), [{ id: "kapak", neden: "tekrar" }, { id: "an_1", neden: "tekrar" }]);
-  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { ...e1, puan: 7 }, y1: yama, e0 }), [], "puan arttı: yamalar işliyor");
-  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { ...e1, puan: 5 }, y1: yama, e0 }).map(x => x.id), ["kapak", "an_1"], "puan düştü de sayılır");
-  const e0b = { puan: 6, notlar: "an_10 boş." };
-  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { puan: 6, notlar: "an_1 boş.", yamalar: [{ sahne: "an_1" }] }, y1: { uygulanan: [0] }, e0: e0b }), [], "an_10 notu an_1 sayılmaz");
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: yama, e0, y0: yama }), [{ id: "kapak", neden: "tekrar" }, { id: "an_1", neden: "tekrar" }]);
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { ...e1, puan: 7 }, y1: yama, e0, y0: yama }), [], "puan arttı: yamalar işliyor");
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { ...e1, puan: 5 }, y1: yama, e0, y0: yama }).map(x => x.id), ["kapak", "an_1"], "puan düştü de sayılır");
+  const e0b = { puan: 6, notlar: "an_10 boş.", yamalar: [{ sahne: "an_10" }] };
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { puan: 6, notlar: "an_1 boş.", yamalar: [{ sahne: "an_1" }] }, y1: { uygulanan: [0] }, e0: e0b, y0: { uygulanan: [0] } }), [], "an_10 notu an_1 sayılmaz");
   assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: yama, e0: null }), [], "tur 2: önceki tur yok, iki sahneye de yama uygulandı");
   assert.deepEqual(K.otoYeniden({ idler: IDLER, e1: { puan: 6, notlar: "" }, y1: null, e0 }), [], "not yok");
   assert.deepEqual(K.otoYeniden({ idler: ["<x>", 5, "an_1"], e1: { puan: 6, notlar: "an_1 kötü <x>" }, y1: { uygulanan: [] }, e0: null }), [{ id: "an_1", neden: "yamasiz" }], "biçimsiz id yok sayılır");
+});
+
+test("inceleme 3: 'tekrar' için adın iki notta geçmesi yetmez — araya giren yama o sahneye uygulanmamışsa (övgü, yorum) yok; son turun kapısında baştan yazılan sahne yok", () => {
+  const ovgu0 = { puan: 7, notlar: "an_2 güçlü. an_1 hapı biniyor.", yamalar: [{ sahne: "an_1" }] };
+  const ovgu1 = { puan: 7, notlar: "an_2 güçlü kalıyor. an_1 düzeldi.", yamalar: [{ sahne: "an_4" }] };
+  assert.deepEqual(K.otoYeniden({ idler: IDLER.concat(["an_2", "an_4"]), e1: ovgu1, y1: { uygulanan: [0] }, e0: ovgu0, y0: { uygulanan: [0] } }).filter(x => x.neden === "tekrar").map(x => x.id),
+    ["an_1"], "an_2 iki turda övüldü ama ona yama uygulanmadı: iyi sahne 'tekrar' sayılmaz (an_1 yamalandı, yine notta, puan aynı)");
+  // an_1: yama uygulandı, iki notta da geçiyor, puan artmadı → tekrar (notun övgü olup olmadığını sunucu bilemez; yama şartı daraltır)
+  const e0 = { puan: 6, notlar: "an_1 hapı biniyor.", yamalar: [{ sahne: "an_1" }] };
+  const e1 = { puan: 6, notlar: "an_1 hapı hâlâ biniyor.", yamalar: [{ sahne: "an_1" }] };
+  const y = { uygulanan: [0] };
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: y, e0, y0: y }), [{ id: "an_1", neden: "tekrar" }]);
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: y, e0, y0: { uygulanan: [] } }), [], "araya giren turda an_1'e yama uygulanmadı");
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: y, e0, y0: null }), [], "önceki turun yama kaydı yok");
+  assert.deepEqual(K.otoYeniden({ idler: IDLER, e1, y1: y, e0, y0: y, yenilenen: ["an_1"] }), [], "an_1 son turun kapısında baştan yazıldı: e0 eski kodu anlatıyordu");
 });
 
 test("otoYeniden 'yamasiz': o turda hiç yama uygulanmadı ya da not 'yama yazamadım' diyor → notta anılan ve yaması uygulanmayan sahne aday; yamalı sahne aday değil", () => {
@@ -110,8 +125,13 @@ test("otoYeniden 'yamasiz': o turda hiç yama uygulanmadı ya da not 'yama yazam
     assert.deepEqual(K.otoYeniden({ idler: ["an_1", "an_3"], e1: { ...canli, notlar: t }, y1: { uygulanan: [0] }, e0: null }).map(x => x.id), ["an_1"], t);
   for (const t of ["an_1 yama yazdım.", "an_1 yamalar uygulandı.", "an_1 metin yazılamadı ama sığdı."]) assert.ok(!K.YAMASIZ_RE.test(t), t);
   // tekrar ile yamasız aynı sahnede: tek kayıt ("tekrar" önce)
-  const e0 = { puan: 7, notlar: "an_1 binme." };
-  assert.deepEqual(K.otoYeniden({ idler: ["an_1", "an_3"], e1: canli, y1: { uygulanan: [0] }, e0 }), [{ id: "an_1", neden: "tekrar" }]);
+  const e0 = { puan: 7, notlar: "an_1 binme.", yamalar: [{ sahne: "an_1" }] };
+  assert.deepEqual(K.otoYeniden({ idler: ["an_1", "an_3"], e1: canli, y1: { uygulanan: [0] }, e0, y0: { uygulanan: [0] } }), [{ id: "an_1", neden: "tekrar" }]);
+  // inceleme 4: ifade bir sahneyi anan cümledeyse yalnız o sahne; id'siz genel cümle (canlı) yaması olmayan bütün anılanlar
+  const ozel = { puan: 6, notlar: "an_1 küçük. an_3 için güvenli bir yama yazamadım. an_5 iyi.", yamalar: [{ sahne: "kapak" }] };
+  assert.deepEqual(K.otoYeniden({ idler: ["kapak", "an_1", "an_3", "an_5"], e1: ozel, y1: { uygulanan: [0] }, e0: null }), [{ id: "an_3", neden: "yamasiz" }]);
+  assert.deepEqual(K.otoYeniden({ idler: ["kapak", "an_1", "an_3", "an_5"], e1: { ...ozel, notlar: "an_1 küçük. an_5 iyi. Güvenli bir yama yazamadım." }, y1: { uygulanan: [0] }, e0: null }).map(x => x.id),
+    ["an_1", "an_5"], "genel cümle");
 });
 
 test("kapiAday oto: eleştirmenin açık isteği önce, sonra otomatik yeniden, sonra ölçüm ihlali; en çok KAPI_MAX; hakkı biten sahne yok; kaynak 'oto' ve notlu cümle", () => {
@@ -127,9 +147,9 @@ test("kapiAday oto: eleştirmenin açık isteği önce, sonra otomatik yeniden, 
   assert.deepEqual(K.kapiAday({ sahneler: S(), kurallar: null, oto: [{ id: "yok", neden: "tekrar" }, { id: "cevap_1", neden: "uydurma" }, null] }), [], "projede yok / bilinmeyen neden");
   const n = "cevap_3: saat hapı zaman çizgisinin üstünde <b>. kapak iyi.";
   assert.match(K.kapiNeden({ id: "cevap_3", neden: ["tekrar"], ikon: [] }, n),
-    /^bu sahnedeki sorun iki eleştiri turunda üst üste notta geçti ve yamayla düzelmedi \(puan artmadı\); sahne baştan yazılıyor; eleştirmenin notu \(yalnız cevap_3 ile ilgili kısmını uygula\): "cevap_3: saat hapı zaman çizgisinin üstünde  b \."$/);
+    /^bu sahne iki eleştiri turunda üst üste notta geçti, araya giren yama sorunu gidermedi ve puan artmadı; sahne baştan yazılıyor; eleştirmenin notu \(yalnız cevap_3 ile ilgili kısmını uygula\): "cevap_3: saat hapı zaman çizgisinin üstünde  b \."$/);
   assert.match(K.kapiNeden({ id: "cevap_1", neden: ["yamasiz", "kontrast"], ikon: [] }, "cevap_1 soluk."),
-    /^kalite eleştirmeni bu sahneye güvenli bir yama yazamadı \(konumlar kodla eşleşmedi\); sahne baştan yazılıyor; eleştirmenin notu \(yalnız cevap_1 ile ilgili kısmını uygula\): "cevap_1 soluk\."; bir metin zeminiyle düşük kontrastta/);
+    /^bu sahneye uygulanabilir bir yama çıkmadı; sahne baştan yazılıyor; eleştirmenin notu \(yalnız cevap_1 ile ilgili kısmını uygula\): "cevap_1 soluk\."; bir metin zeminiyle düşük kontrastta/);
 });
 
 // ============================================================ otomatik yeniden (uçtan uca) ============================================================
@@ -150,7 +170,7 @@ test("aynı not iki tur + puan artmadı uçtan uca: tur 1 ve tur 2 cevap_3'e yam
   const i3 = await imza(db, isId, 3, p3, { onar: 1 }, { f: s.f });
   assert.deepEqual([i3.body.yeniden_ciz, i3.body.onarilan], [true, ["cevap_3"]]);
   assert.equal(s.istekler[0].body.model, "claude-sonnet-5-5");
-  assert.ok(yamaIstem(s.istekler[0]).includes("bu sahnedeki sorun iki eleştiri turunda üst üste notta geçti ve yamayla düzelmedi (puan artmadı); sahne baştan yazılıyor; eleştirmenin notu (yalnız cevap_3 ile ilgili kısmını uygula): \\\"cevap_3'te saat hapı hâlâ"));
+  assert.ok(yamaIstem(s.istekler[0]).includes("bu sahne iki eleştiri turunda üst üste notta geçti, araya giren yama sorunu gidermedi ve puan artmadı; sahne baştan yazılıyor; eleştirmenin notu (yalnız cevap_3 ile ilgili kısmını uygula): \\\"cevap_3'te saat hapı hâlâ"));
   assert.ok(yamaIstem(s.istekler[0]).includes("<onceki_kod>"), "önceki kod VERİ");
   assert.deepEqual(sahneSatir(db, isId, "cevap_3"), { kod: KOD3, deneme: 2, yedek: 0 }, "deneme sayacı içinde");
   assert.deepEqual(adim(db, isId, 3, K.KAPI_ADIM), [{ id: "cevap_3", kaynak: "oto", neden: ["tekrar"], ok: true }]);
@@ -171,7 +191,7 @@ test("yama yazılamadı uçtan uca: tur 1 notu 'güvenli bir yama yazamadım' (y
   const s = sahteFetch(sahneAkis(KOD3));
   const i2 = await imza(db, isId, 2, p2, { onar: 1 }, { f: s.f });
   assert.deepEqual([i2.body.yeniden_ciz, i2.body.onarilan], [true, ["cevap_2"]]);
-  assert.ok(yamaIstem(s.istekler[0]).includes("kalite eleştirmeni bu sahneye güvenli bir yama yazamadı (konumlar kodla eşleşmedi); sahne baştan yazılıyor; eleştirmenin notu (yalnız cevap_2 ile ilgili kısmını uygula): \\\"cevap_2'de saat hapı"));
+  assert.ok(yamaIstem(s.istekler[0]).includes("bu sahneye uygulanabilir bir yama çıkmadı; sahne baştan yazılıyor; eleştirmenin notu (yalnız cevap_2 ile ilgili kısmını uygula): \\\"cevap_2'de saat hapı"));
   assert.deepEqual(adim(db, isId, 2, K.KAPI_ADIM), [{ id: "cevap_2", kaynak: "oto", neden: ["yamasiz"], ok: true }]);
   const i3 = await imza(db, isId, 2, p3, { onar: 2 }, { f: HATA_YOK });
   const t2 = await callHam(db, p3, { is: isId, tur: "2", imza: i3.body.imza }, { f: sahteFetch(elestiri({ puan: 8, bitti: true })).f });
@@ -192,6 +212,24 @@ test("otomatik yeniden yalnız kapı destekli koşuda (onar yok → kapı yok, L
   assert.deepEqual(await K.oncekiYeniden({ db: d1(db) }, b, 1, ["cevap_1"]), { yeniden: [], notlar: "", oto: [] });
   assert.deepEqual((await K.oncekiYeniden({ db: d1(db) }, a, 2, ["cevap_1"])).oto, [{ id: "cevap_1", neden: "yamasiz" }]);
   assert.deepEqual((await K.oncekiYeniden({ db: d1(db) }, a, 2)).oto, [], "id listesi yoksa oto yok (eski çağrı)");
+});
+
+test("inceleme 3 (D1): oncekiYeniden tek sorguda tur-2 yamasını ve tur-1 kapı kaydını okur; kapıda baştan yazılan sahne 'tekrar' olmaz", async () => {
+  const db = freshDb(), { d1 } = await import("./aivideo-pro-test-ortam.mjs");
+  const ekle = (isId, tur, ad, v) => db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, ?, ?, ?, 0, 1)").run(isId, tur, ad, JSON.stringify(v));
+  const kur = kapi => {
+    const id = turIs(db, { tur_no: 2 });
+    ekle(id, 1, "elestiri", { bitti: false, puan: 6, notlar: "cevap_1 hapı biniyor.", yamalar: [{ sahne: "cevap_1", eski: "a", yeni: "b" }] });
+    ekle(id, 1, "yama", { uygulanan: [0], hatalar: [] });
+    if (kapi) ekle(id, 2, K.KAPI_ADIM, kapi);
+    ekle(id, 2, "elestiri", { bitti: false, puan: 6, notlar: "cevap_1 hapı hâlâ biniyor.", yamalar: [{ sahne: "cevap_1", eski: "b", yeni: "c" }] });
+    ekle(id, 2, "yama", { uygulanan: [0], hatalar: [] });
+    return id;
+  };
+  assert.deepEqual((await K.oncekiYeniden({ db: d1(db) }, kur(null), 3, ["cevap_1"])).oto, [{ id: "cevap_1", neden: "tekrar" }]);
+  assert.deepEqual((await K.oncekiYeniden({ db: d1(db) }, kur([{ id: "cevap_1", kaynak: "kapi", neden: ["kontrast"], ok: true }]), 3, ["cevap_1"])).oto, [], "tur 2 kapısında yeniden yazıldı");
+  assert.deepEqual((await K.oncekiYeniden({ db: d1(db) }, kur([{ id: "cevap_1", kaynak: "kapi", neden: ["kontrast"], ok: false }]), 3, ["cevap_1"])).oto,
+    [{ id: "cevap_1", neden: "tekrar" }], "yeniden yazım tutmadı (eski kod kaldı)");
 });
 
 test("CPU: otoYeniden + kapiAday 24 sahne, 400 karakter not, medyan < 0,5 ms (istek başı ~10 ms bütçe)", async () => {

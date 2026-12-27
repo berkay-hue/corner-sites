@@ -37,8 +37,8 @@ vpux45 (`kp1?v=4`, yalnız ekleme): `y.pro.zamanCizgisi` `o.saat` (+ `onceki`, `
 yuvasına (yatayda çizginin altında, dikeyde üstünde) çizer; dönüşte `alt` (etiketler dahil alt sınır) ve `saat` ({x, y, w, h}) var. `o.saat`
 yoksa v3 çizimi piksel piksel aynı. Ölçüme üç sayaç eklendi (`kontrastDusuk`: kontrast düzeltmesinden sonra da küçük yazıda 4,5:1, büyük yazıda
 3:1 altında kalan metin bloğu, saydamlık dahil; `ustCakisma`: saat ile zaman çizgisi kutuları kesişiyor; `ctaKucuk`: kapanışta CTA metni uyarı
-notundan büyük değil). Yayın sırası: 1) bu Pages projesi, 2) site (`aivideo-pro.js?v=p19` KAYNAK `kp1?v=4`, `aivideo-vp-kapi.js?v=p93`),
-3) en son worker. Yayından önce `kp1?v=4` ve yeni p19/p93 adreslerini çağırmayın.
+notundan büyük değil). Yayın sırası: 1) bu Pages projesi, 2) site (`aivideo-pro.js?v=p20` KAYNAK `kp1?v=4`, `aivideo-vp-kapi.js?v=p94`),
+3) en son worker. Yayından önce `kp1?v=4` ve yeni p20/p94 adreslerini çağırmayın.
 Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.

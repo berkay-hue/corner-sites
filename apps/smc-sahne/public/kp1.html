@@ -2393,8 +2393,13 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       /* vpux45: alt sınır ve saat yuvası (yalnız hesap; o.saat yoksa çizim aynı) */
       var alt = dikey ? A.y + A.h : _Math.max(A.y + A.h, nk[0].y + (etVar ? r * 1.9 + bo * 1.2 : r * 2.1));
       var sH = sayi(sbO) && sbO > 0 ? _Math.min(sbO, Y.h * 0.1) : Y.w * 0.0889, sAra = sH * 0.3, sY;
-      if (dikey) { sY = A.y - sAra - sH / 2; if (sY - sH / 2 < gv.y) sY = alt + sAra + sH / 2; }
-      else sY = alt + sAra + sH / 2;
+      /* inceleme: yuva güvenli alanın içinde kalır (yatayda altta yer yoksa çizginin üstüne, dikeyde üstte yer yoksa şeridin altına; ikisi de
+         sığmazsa güvenli alanın kenarına yaslanır). Hap çizginin altına düşerse alt onu da kapsar. */
+      var gAlt = gv.y + gv.h, ust0 = A.y - sAra - sH / 2, alt0 = alt + sAra + sH / 2;
+      if (dikey) sY = ust0 - sH / 2 >= gv.y ? ust0 : alt0;
+      else sY = alt0 + sH / 2 <= gAlt ? alt0 : ust0 - sH / 2 >= gv.y ? ust0 : alt0;
+      if (sY + sH / 2 > gAlt) sY = gAlt - sH / 2;
+      if (sY - sH / 2 < gv.y) sY = gv.y + sH / 2;
       var yuva = { x: gv.x, y: sY - sH / 2, w: gv.w, h: sH }, sk = null;
       if (saO !== undefined && saO !== null && saO !== '') {
         /* hap yazısı zaman çizgisinin metin bloğuna katılır (grup içi tek blok, kabuğun renk düzeltmesi çok renkli bloğa dokunmaz):
@@ -2407,7 +2412,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
           if (kk > yK) { yK = kk; yR = pr; }
         }
         sk = saatCiz(c, saO, gv.x + gv.w / 2, sY, sH, { tur: 'hap', onceki: sonO, akis: sakO, etiket: setO, renk: hr, yaziRenk: yR, maxGenislik: gv.w, ilerleme: P });
-        if (sk && !dikey && sk.y + sk.h > alt) alt = sk.y + sk.h;
+        if (sk && sY > nk[0].y && sk.y + sk.h > alt) alt = sk.y + sk.h;
       }
       return _dondur({ x: A.x, y: A.y, w: A.w, h: A.h, duraklar: _dondur(kutular), alt: alt, saat: sk || _dondur(yuva) });
     } catch (_) { return undefined; }
@@ -2721,29 +2726,45 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     var M = op.m ? mSay(op.m) : null, s = M ? olcek(M) : 1;
     return { px: f.px * (s > 0 ? s : 1) * (bl.sk > 0 ? bl.sk : 1), kalin: f.kalin };
   }
-  function proLumi(r, L) { var p = renkOku(r); return p ? lumi(p[0], p[1], p[2]) : L; }
-  /* kontrastGec'ten (metin başına, renk kararından önce): son hâlin kontrastı bl.kd'ye (1 = ihlal) */
+  /* inceleme: canvas saydam yazıyı sRGB'de harmanlar (doğrusal parlaklıkta değil). Zemin yalnız parlaklık aralığı olarak bilinir: gri kabul
+     edilir, yazının kendi kanallarıyla sRGB'de karıştırılır (krem üstünde α 0,75 koyu yazı ≈ 7,4:1; doğrusal karışım 3,4 diyordu). */
+  function proSrgb(L) { L = L < 0 ? 0 : L > 1 ? 1 : L; return L <= 0.0031308 ? 12.92 * L : 1.055 * _Math.pow(L, 1 / 2.4) - 0.055; }
+  function proLin(v) { v = v < 0 ? 0 : v > 1 ? 1 : v; return v <= 0.04045 ? v / 12.92 : _Math.pow((v + 0.055) / 1.055, 2.4); }
+  /* üst üste iki katmanın (α ile) sRGB karışımının parlaklığı (zeminler gri) */
+  function proKarisL(a, Lu, Lz) { return proLin(a * proSrgb(Lu) + (1 - a) * proSrgb(Lz)); }
+  /* α saydamlıktaki tc yazısının (rgb) Lz parlaklıklı gri zemin üstündeki kontrastı */
+  function proYaziK(tc, a, Lz) {
+    var g = 255 * proSrgb(Lz);
+    return kOran(lumi(a * tc[0] + (1 - a) * g, a * tc[1] + (1 - a) * g, a * tc[2] + (1 - a) * g), Lz);
+  }
+  /* kontrastGec'ten (metin başına, renk kararından önce): son hâlin kontrastı bl.kd'ye (1 = ihlal). Renk ve plaka kararı kabuğunkini aynen
+     izler (kabuk doğrusal karışımla karar verir); ölçülen değer gerçek görüntünün (sRGB karışımı) kontrastıdır. */
   function proKontrast(bl, tr, Lt, kt, lo, hi) {
     try {
       bl.kd = 0;
       if (bl.sl || bl.gz || !bl.ops.length) return;
-      var L = Lt, plo = lo, phi = hi, pe;
+      var L = Lt, tc = tr, zlo = lo, zhi = hi, pe, pp, yr = null;
       if (kt < KONTRAST_HEDEF) {
         pe = paletEn(lo, hi);
-        if (pe.r !== null && (pe.k >= KONTRAST_HEDEF || (pe.k >= KONTRAST_ALT && pe.k > kt))) L = proLumi(pe.r, L);
+        if (pe.r !== null && (pe.k >= KONTRAST_HEDEF || (pe.k >= KONTRAST_ALT && pe.k > kt))) yr = pe.r;
         else if (kt < KONTRAST_ALT) {
           var bg = renkOku(Y.pal ? Y.pal.bg : null);
           if (bg && !bl.klip) {
             var Lb = lumi(bg[0], bg[1], bg[2]);
-            plo = PLAKA_ALFA * Lb + (1 - PLAKA_ALFA) * lo; phi = PLAKA_ALFA * Lb + (1 - PLAKA_ALFA) * hi;
+            var plo = PLAKA_ALFA * Lb + (1 - PLAKA_ALFA) * lo, phi = PLAKA_ALFA * Lb + (1 - PLAKA_ALFA) * hi;
             var pk = kKotu(L, plo, phi), pe2 = paletEn(plo, phi);
-            if (pk < KONTRAST_HEDEF && pe2.r !== null && pe2.k > pk) L = proLumi(pe2.r, L);
+            if (pk < KONTRAST_HEDEF && pe2.r !== null && pe2.k > pk) yr = pe2.r;
+            zlo = proKarisL(PLAKA_ALFA, Lb, lo); zhi = proKarisL(PLAKA_ALFA, Lb, hi);
+            if (zlo > zhi) { pp = zlo; zlo = zhi; zhi = pp; }
           }
         }
       }
+      pp = yr !== null ? renkOku(yr) : null;
+      if (pp) { tc = pp; L = lumi(pp[0], pp[1], pp[2]); }
+      if (!tc || !sayi(tc[0]) || !sayi(tc[1]) || !sayi(tc[2])) return;
       var a = metinAlfa(bl) * (tr && sayi(tr[3]) ? tr[3] : 1);
       a = a > 1 ? 1 : a < 0 ? 0 : a;
-      var k = L >= phi ? kOran(a * L + (1 - a) * phi, phi) : L <= plo ? kOran(a * L + (1 - a) * plo, plo) : 1;
+      var k = L >= zhi ? proYaziK(tc, a, zhi) : L <= zlo ? proYaziK(tc, a, zlo) : 1;
       var b = proBoy(bl, bl.ops[0]);
       if (!b) return;
       var css = b.px * PRO_CSS_W / (kW > 0 ? kW : 1080), buyuk = css >= 24 || (b.kalin && css >= 18.66);

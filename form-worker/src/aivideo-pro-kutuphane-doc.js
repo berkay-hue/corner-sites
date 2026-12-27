@@ -127,7 +127,8 @@ y.veri.pro (yalnız kp1): sahneler arası durum (ör. kim konuşuyor, skor, sohb
 
 Örnek: var v = y.veri.pro || {}, k = y.pro.karakter(c, "selin", 540, 1500, 700, {ifade: "gulen", t: t, konus: true});
        if (k && v.soz) y.pro.balon(c, v.soz, k.agizX, k.agizY, {ilerleme: y.aralik(t, 0.3, 0.8)});
-Örnek (an; zaman çizgisi ust bandında, saat hapı onun yuvasında, üst üste binmez; başlık bos alanında):
+Örnek (an; zaman çizgisi ust bandında, saat hapı onun yuvasında, üst üste binmez; başlık bos alanında, zaman çizgisinin alt sınırının altında):
        var o = y.pro.ortam(c, "masa", {isik: v.isik, t: t}) || {}, b = o.bos || y.guvenli, u = y.w / 1080;
-       if (v.duraklar) y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t, saat: v.saat, onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});
-       else if (v.saat) y.pro.saat(c, v.saat, y.w / 2, (o.ust || b).y + 70 * u, 96 * u, {tur: "hap", onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});`;
+       var z = v.duraklar ? y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t, saat: v.saat, onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)}) : null;
+       if (!z && v.saat) y.pro.saat(c, v.saat, y.w / 2, (o.ust || b).y + 70 * u, 96 * u, {tur: "hap", onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});
+       var by = z && z.alt + 40 * u > b.y ? z.alt + 40 * u : b.y;   // başlık (rol "baslik") ve alt satır by'den aşağıda, bos içinde`;

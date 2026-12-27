@@ -231,6 +231,32 @@ test("vpux45 pro istemci: temasSayfasi kp1?v=4 ölçüm eklerini toplar (kontras
   assert.deepEqual([by.kapanis.kd, by.kapanis.uc, by.kapanis.ck], [0, 0, 1], "eksi sayı 0");
 });
 
+test("vpux45 inceleme: kd yalnız sahnenin orta bölümündeki karelerde sayılır (yerel süre %20–%80); giriş/çıkış karesindeki soluk yazı ihlal değil, uc/ck her karede", async () => {
+  const H = sahteHost(), T = sahteTuval();
+  const dinle = { kare: [], yedek: [] };
+  H.on = (ad, fn) => { dinle[ad].push(fn); return () => {}; };
+  const kare0 = H.kare, zaman = [];
+  // 4 sahne × 3 sn, 12 an: her sahnede yerel 0,5 / 1,5 / 2,5 sn (oran 0,17 / 0,5 / 0,83) → yalnız ortadaki kd sayılır
+  const OL = { giris: [{ eleman: 4, kontrastDusuk: 3 }, { eleman: 4, kontrastDusuk: 0 }, { eleman: 4, kontrastDusuk: 4 }],
+    orta: [{ eleman: 4, kontrastDusuk: 0 }, { eleman: 4, kontrastDusuk: 1 }, { eleman: 4, kontrastDusuk: 0 }],
+    uc: [{ eleman: 4, ustCakisma: 1, kontrastDusuk: 2 }, { eleman: 4 }, { eleman: 4, ctaKucuk: 1 }] };
+  const say = {};
+  H.kare = async (id, t, ...r) => { const b = await kare0(id, t, ...r); const i = say[id] = (say[id] ?? -1) + 1; zaman.push([id, t]);
+    const o = OL[id] && OL[id][Math.min(i, OL[id].length - 1)];
+    if (b) for (const f of dinle.kare) f({ id, olcum: o || { eleman: 3 } });
+    // başka sahnenin (aynı host'u kullanan önizleme gibi) kare olayı: an penceresi yalnız istenen sahneye uygulanır
+    if (b && id === "giris" && i === 0) for (const f of dinle.kare) f({ id: "baska", olcum: { eleman: 2, kontrastDusuk: 1 } });
+    return b; };
+  const L = [sahne("giris", 3), sahne("orta", 3), sahne("uc", 3), sahne("temiz", 3)];
+  const S = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H, tuval: T.tuval });
+  assert.deepEqual(zaman.filter(([id]) => id === "giris").map(([, t]) => t), [0.5, 1.5, 2.5]);
+  const by = Object.fromEntries(S.olcum.map(x => [x.s, x]));
+  assert.deepEqual(Object.keys(by).sort(), ["baska", "orta", "uc"], "giris yalnız giriş/çıkış karesinde soluk: listede yok");
+  assert.equal(by.orta.kd, 1);
+  assert.deepEqual([by.uc.kd, by.uc.uc, by.uc.ck], [0, 1, 1], "uc/ck kenar karelerde de sayılır; kd kenarda atlanır");
+  assert.equal(by.baska.kd, 1, "istenmeyen sahnenin olayı eskisi gibi");
+});
+
 test("pro istemci: temasSayfasi — 24 sahnede yalnız gereken ≤ 12 sahne yüklenir; kare hatası yer tutucuya düşer; sahne yoksa hata", async () => {
   const H = sahteHost({ hata: ["s1"] }), T = sahteTuval();
   const L = Array.from({ length: 24 }, (_, i) => sahne("s" + i, 1));
@@ -318,7 +344,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p19" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p20" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });

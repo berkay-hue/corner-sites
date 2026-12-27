@@ -16,8 +16,9 @@
 // CPU: kurallar ≤ 8 KB (KURAL_MAX) tek geçiş, sahne ≤ 24; ağır iş LLM'de (G/Ç). D1: okuma 3 + sahiplik 2 + sahne başına llmAdim (~8) + 1 yazım.
 // vpux45 (canlı ilk koşu 27.12, gün akışı, eleştiri 6 → 6 → 7 → 7; eleştirmen "yeniden"i hiç kullanmadı, an_1'deki hap çakışması 3 tur yamayla
 // düzelmedi, son tur "konumlar kodla birebir eşleşmediği için güvenli bir yama yazamadım" dedi):
-//   (c) otomatik yeniden (otoYeniden): (1) sahne id'si art arda iki turun eleştiri notunda geçiyor ve puan artmadı ("tekrar") ya da (2) sahne son
-//       notta geçiyor ama ona yama uygulanmadı ve o turda hiç yama uygulanmadı ya da not "yama yazamadım" diyor ("yamasiz"). Eleştirmen isteğiyle
+//   (c) otomatik yeniden (otoYeniden): (1) sahne id'si art arda iki turun eleştiri notunda geçiyor, araya giren yama o sahneye uygulanmıştı ve
+//       puan artmadı ("tekrar"; son turun kapısında baştan yazılan sahne hariç) ya da (2) sahne son notta geçiyor ama ona yama uygulanmadı ve o
+//       turda hiç yama uygulanmadı ya da not "yama yazamadım" diyor ("yamasiz"; ifade bir sahneyi anıyorsa yalnız o sahne). Eleştirmen isteğiyle
 //       aynı yol (sahne yazarı, notSuz notu, avpro_yeniden, deneme sayacı içinde); öncelik eleştirmenin açık isteğinden sonra, turda en çok KAPI_MAX.
 //   (d) kp1?v=4 ölçüm ihlalleri de kapı adayıdır: kd (düşük kontrast), uc (saat ile zaman çizgisi üst üste), ck (kapanışta CTA uyarı notundan küçük).
 
@@ -51,7 +52,7 @@ const NEDEN = Object.freeze({
   kirpik: "öğelerin büyük kısmı güvenli alanın dışına taştı ve kırpıldı",
   bos: "kare boş çizildi (görünür öğe yok)",
   // vpux45 (kp1?v=4 ölçümü)
-  kontrast: "bir metin zeminiyle düşük kontrastta (küçük yazıda 4,5:1, büyük yazıda 3:1 altı); yazıyı globalAlpha ile soldurma, küçük yazıda fg kullan ya da yazının arkasına düz bir zemin koy",
+  kontrast: "bir metin zeminiyle düşük kontrastta (küçük yazıda 4,5:1, büyük yazıda 3:1 altı); giriş/çıkış animasyonu dışında yazıyı globalAlpha ile soldurma, küçük yazıda fg kullan ya da yazının arkasına düz bir zemin koy",
   cakisma: "saat hapı zaman çizgisinin üstüne biniyor; hapı ayrıca çizme, y.pro.zamanCizgisi'ne saat seçeneğiyle ver (kendi yuvasına çizer)",
   cta_kucuk: "kapanışta CTA yazısı uyarı notundan büyük değil; CTA en büyük ve en kalın yazı olmalı, not ondan açıkça küçük ve altta",
 });
@@ -59,8 +60,8 @@ const NEDEN = Object.freeze({
 const NOTLU = Object.freeze(["elestiri", "tekrar", "yamasiz"]);
 const NOT_GIRIS = Object.freeze({
   elestiri: "kalite eleştirmeni bu sahneyi yamayla düzeltilemez bulup baştan yazılmasını istedi",
-  tekrar: "bu sahnedeki sorun iki eleştiri turunda üst üste notta geçti ve yamayla düzelmedi (puan artmadı); sahne baştan yazılıyor",
-  yamasiz: "kalite eleştirmeni bu sahneye güvenli bir yama yazamadı (konumlar kodla eşleşmedi); sahne baştan yazılıyor",
+  tekrar: "bu sahne iki eleştiri turunda üst üste notta geçti, araya giren yama sorunu gidermedi ve puan artmadı; sahne baştan yazılıyor",
+  yamasiz: "bu sahneye uygulanabilir bir yama çıkmadı; sahne baştan yazılıyor",
 });
 
 // kurallar (istemcinin kuralOlc'u; güvenilmez) → Map(id → { neden: [kod], ikon: [ad] }). Yalnız bilinen alanlar, biçim süzgeçli.
@@ -136,26 +137,43 @@ export function kapiNeden(a, notlar = "") {
 }
 
 // vpux45: otomatik yeniden. idler: projenin sahne id'leri (sırası); e1: son turun eleştirisi (elestiriTemizle), y1: son turun 'yama' kaydı
-// ({ uygulanan: [i] } — i, e1.yamalar dizinindeki yama), e0: bir önceki turun eleştirisi (yoksa null). → [{ id, neden }] (sıra: önce "tekrar",
-// sonra "yamasiz"; her grupta son notta ilk anılma sırası). Saf işlev; sahnenin deneme hakkı ve kodu kapiAday'de denetlenir.
-// YAMASIZ_RE: eleştirmen "güvenli bir yama yazamadım", "yama yazılamadı", "yamalayamadım", "yamayla düzelmedi" (TR) ya da "couldn't write a
-// safe patch" (EN) dediyse; yalnız o turda o sahneye yama uygulanmadıysa sayılır.
+// ({ uygulanan: [i] } — i, e1.yamalar dizinindeki yama), e0: bir önceki turun eleştirisi (yoksa null), y0: bir önceki turun 'yama' kaydı
+// (i, e0.yamalar dizininde), yenilenen: son turun kapısında baştan yazılan sahneler (kapı kaydında ok: true). → [{ id, neden }] (sıra: önce
+// "tekrar", sonra "yamasiz"; her grupta son notta ilk anılma sırası). Saf işlev; sahnenin deneme hakkı ve kodu kapiAday'de denetlenir.
+// "tekrar" (inceleme 3): sahne iki notta da geçiyor, puan artmadı VE araya giren yama o sahneye uygulanmıştı (yamayla düzelmedi); son turun
+// kapısında baştan yazılan sahne sayılmaz (e0 eski kodu anlatıyordu). Yalnız adının iki kez geçmesi yetmez (övgü de olabilir).
+// "yamasiz": sahne son notta geçiyor, o turda ona yama uygulanmadı ve ya o turda hiç yama uygulanmadı ya da eleştirmen yama yazamadığını
+// söyledi (YAMASIZ_RE). İnceleme 4: ifade bir sahne id'si anan cümledeyse yalnız o cümlenin sahneleri; id'siz genel cümleyse ("Konumlar
+// kodla birebir eşleşmediği için güvenli bir yama yazamadım", canlı 4. tur) yaması olmayan bütün anılan sahneler.
+// YAMASIZ_RE: "güvenli bir yama yazamadım", "yama yazılamadı", "yamalayamadım", "yamayla düzelmedi" (TR) ya da "couldn't write a safe patch" (EN).
 export const YAMASIZ_RE = /yama\s*yaz(?:a|ı)ma|yama\s+yaz[ıi]lamad|yamala(?:ya|na)ma|yamayla\s+(?:da\s+)?düzel(?:m[eiı]|eme)|(?:could\s*n[o']?t|cannot|can't|unable\s+to)\s+(?:write\s+)?(?:a\s+)?(?:safe\s+)?patch/iu;
+const idRe = id => new RegExp(`(^|[^a-z0-9_])${id}([^a-z0-9_]|$)`, "i");
 const anilma = (notlar, id) => {
-  const m = new RegExp(`(^|[^a-z0-9_])${id}([^a-z0-9_]|$)`, "i").exec(String(notlar || ""));
+  const m = idRe(id).exec(String(notlar || ""));
   return m ? m.index + m[1].length : -1;
 };
-export function otoYeniden({ idler, e1, y1, e0 = null }) {
+const yamaliSet = (e, y) => {
+  const yamalar = nesne(e) && Array.isArray(e.yamalar) ? e.yamalar : [];
+  const uyg = nesne(y) && Array.isArray(y.uygulanan) ? y.uygulanan : [];
+  return { n: uyg.length, s: new Set(uyg.map(i => yamalar[i]?.sahne).filter(x => typeof x === "string")) };
+};
+export function otoYeniden({ idler, e1, y1, e0 = null, y0 = null, yenilenen = [] }) {
   if (!nesne(e1) || typeof e1.notlar !== "string" || !e1.notlar) return [];
   const ids = (Array.isArray(idler) ? idler : []).filter(id => typeof id === "string" && ID_RE.test(id));
-  const yamalar = Array.isArray(e1.yamalar) ? e1.yamalar : [];
-  const uyg = nesne(y1) && Array.isArray(y1.uygulanan) ? y1.uygulanan : [];
-  const yamali = new Set(uyg.map(i => yamalar[i]?.sahne).filter(x => typeof x === "string"));
-  const yamaYok = uyg.length === 0 || YAMASIZ_RE.test(e1.notlar);
+  const yeni = new Set(Array.isArray(yenilenen) ? yenilenen : []);
+  const Y1 = yamaliSet(e1, y1), Y0 = yamaliSet(e0, y0);
   const puanArtmadi = nesne(e0) && typeof e0.notlar === "string" && Number(e1.puan) <= Number(e0.puan);
   const anilan = ids.map(id => [id, anilma(e1.notlar, id)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]).map(([id]) => id);
-  const tekrar = puanArtmadi ? anilan.filter(id => anilma(e0.notlar, id) >= 0) : [];
-  const yamasiz = yamaYok ? anilan.filter(id => !yamali.has(id) && !tekrar.includes(id)) : [];
+  const tekrar = puanArtmadi ? anilan.filter(id => !yeni.has(id) && Y0.s.has(id) && anilma(e0.notlar, id) >= 0) : [];
+  // YAMASIZ_RE geçen cümleler: id anıyorsa o id'ler, anmıyorsa genel
+  let genel = Y1.n === 0;
+  const ozel = new Set();
+  for (const c of e1.notlar.split(/(?<=[.!?])\s+|\n+/)) {
+    if (!YAMASIZ_RE.test(c)) continue;
+    const bu = anilan.filter(id => idRe(id).test(c));
+    if (bu.length) bu.forEach(id => ozel.add(id)); else genel = true;
+  }
+  const yamasiz = anilan.filter(id => !Y1.s.has(id) && !tekrar.includes(id) && (genel || ozel.has(id)));
   return [...tekrar.map(id => ({ id, neden: "tekrar" })), ...yamasiz.map(id => ({ id, neden: "yamasiz" }))];
 }
 
@@ -164,16 +182,20 @@ const adimOku = async (c, isId, tur, adim) => {
   try { return JSON.parse(r?.sonuc ?? "null"); } catch { return null; }
 };
 // Önceki turun eleştirmen "yeniden" listesi; o tur en iyi tura geri döndüyse (yama.geri > 0) kodlar başka sürüm: liste geçersiz.
-// vpux45: idler verilirse otomatik yeniden adayları da (oto; bir önceki turun eleştirisiyle karşılaştırma). Tek sorgu (iki tur, iki adım).
+// vpux45: idler verilirse otomatik yeniden adayları da (oto; bir önceki turun eleştirisi ve yamasıyla karşılaştırma, son turun kapı kaydı).
+// Tek sorgu (iki tur; elestiri, yama, kapi).
 export async function oncekiYeniden(c, isId, tur, idler = null) {
   if (tur <= 1) return { yeniden: [], notlar: "", oto: [] };
-  const { results = [] } = await c.db.prepare(`SELECT tur_no, adim, sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no IN (?, ?) AND adim IN ('elestiri', 'yama')`)
+  const { results = [] } = await c.db.prepare(`SELECT tur_no, adim, sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no IN (?, ?) AND adim IN ('elestiri', 'yama', '${KAPI_ADIM}')`)
     .bind(isId, tur - 1, tur - 2).all();
   const oku = (t, ad) => { const r = results.find(x => Number(x.tur_no) === t && x.adim === ad); try { return JSON.parse(r?.sonuc ?? "null"); } catch { return null; } };
   const e = oku(tur - 1, "elestiri"), y = oku(tur - 1, "yama");
   if (!nesne(e) || (nesne(y) && Number(y.geri) > 0)) return { yeniden: [], notlar: "", oto: [] };
-  const t = elestiriTemizle(e), e0 = tur >= 3 ? oku(tur - 2, "elestiri") : null;
-  const oto = Array.isArray(idler) ? otoYeniden({ idler, e1: t, y1: y, e0: nesne(e0) ? elestiriTemizle(e0) : null }) : [];
+  const t = elestiriTemizle(e), e0 = tur >= 3 ? oku(tur - 2, "elestiri") : null, y0 = tur >= 3 ? oku(tur - 2, "yama") : null;
+  // son turun kapısında baştan yazılan sahneler (e0 onların eski kodunu anlatıyordu: "tekrar" sayılmaz)
+  const k1 = oku(tur - 1, KAPI_ADIM);
+  const yenilenen = (Array.isArray(k1) ? k1 : []).filter(x => nesne(x) && x.ok === true && typeof x.id === "string").map(x => x.id);
+  const oto = Array.isArray(idler) ? otoYeniden({ idler, e1: t, y1: y, e0: nesne(e0) ? elestiriTemizle(e0) : null, y0, yenilenen }) : [];
   return { yeniden: t.yeniden, notlar: t.notlar, oto };
 }
 

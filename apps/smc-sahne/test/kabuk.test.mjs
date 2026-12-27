@@ -2671,6 +2671,23 @@ test('kp1 vpux45: zamanCizgisi dönüşü alt (etiketler dahil) ve saat yuvası 
   assert.deepEqual(yazilarP(d.ops).slice(-1), ['true'], 'dikeyde yuva şeridin üstünde');
 });
 
+test('kp1 vpux45 inceleme 5: saat yuvası güvenli alanın içinde kalır (yatayda altta yer yoksa çizginin üstüne); dikeyde hap şeridin altına inerse alt onu kapsar', async () => {
+  // yatay, alan aşağıda (y = 1500): yuva güvenli alanın altına taşmaz, çizginin üstüne alınır; çizilen hap da güvenli alanda
+  const g = 'var gv = y.guvenli, z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t, alan: { x: gv.x, y: 1500, w: gv.w, h: 160 }, saat: "09:30" });' +
+    'c.fillText([z.saat.y + z.saat.h <= gv.y + gv.h, z.saat.y >= gv.y, z.saat.y + z.saat.h <= 1500, z.alt >= 1500].join("|"), 0, 0);';
+  assert.deepEqual(yazilarP((await kareV45(g)).ops).slice(-1), ['true|true|true|true']);
+  // yuva (hap çizilmeden) de güvenli alanda
+  const g2 = 'var gv = y.guvenli, z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t, alan: { x: gv.x, y: 1500, w: gv.w, h: 160 } });' +
+    'c.fillText(String(z.saat.y + z.saat.h <= gv.y + gv.h && z.saat.y >= gv.y), 0, 0);';
+  assert.deepEqual(yazilarP((await kareV45(g2)).ops).slice(-1), ['true']);
+  // dikey, şerit güvenli alanın en üstünde: hap şeridin altına iner ve alt hapın altını kapsar (başlık hapın üstüne binmez)
+  const d = 'var gv = y.guvenli, z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { yon: "dikey", alan: { x: gv.x, y: gv.y, w: 300, h: 800 }, saat: "09:30" });' +
+    'c.fillText([z.saat.y >= gv.y + 800, z.alt >= z.saat.y + z.saat.h].join("|"), 0, 0);';
+  const r = await kareV45(d);
+  assert.deepEqual(yazilarP(r.ops).slice(-1), ['true|true']);
+  assert.equal(r.olcum.ustCakisma, 0);
+});
+
 test('kp1 vpux45: o.saat ile hap zaman çizgisinin yuvasına çizilir (yazı, kadran), üst üste binmez; dönen saat çizilen hapın kutusu', async () => {
   const g = 'var z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t, saat: "09:30", onceki: "06:30", akis: 1 });' +
     'var d = z.duraklar, en = 0; for (var i = 0; i < d.length; i++) en = Math.max(en, d[i].y);' +
@@ -2718,17 +2735,24 @@ test('kp1 vpux45: ctaKucuk — rol cta yazısı rol not yazısından küçük ya
   assert.equal((await kareV45(olcekli, { veri: KAPANIS_VERI })).olcum.ctaKucuk, 0, '40 px × 2 = 80 > 60');
 });
 
-// krem zemin #fff7e6 üstünde koyu pembe #c2185b: tam opaklıkta 5,5:1 (kabuk rengi düzeltmez), %55 saydamlıkta ≈ 1,8:1, %85'te ≈ 3,3:1
+// krem zemin #fff7e6 üstünde koyu pembe #c2185b: tam opaklıkta 5,5:1 (kabuk rengi düzeltmez). Canvas saydam yazıyı sRGB'de harmanlar
+// (inceleme 1: doğrusal karışım 1,8 / 3,3 diyordu): %55 saydamlıkta ≈ 2,7:1, %70'te ≈ 3,5:1, %85'te ≈ 4,5:1
+
 const KREM_ZEMIN = 'c.fillStyle = "#fff7e6"; c.fillRect(0, 0, 1080, 1920);';
 const pembe = (alfa, px, kalin) => KREM_ZEMIN + 'c.globalAlpha = ' + alfa + '; c.fillStyle = "#c2185b"; c.font = "' + (kalin ? '700 ' : '') + px + 'px sans-serif";' +
   'c.textAlign = "left"; c.textBaseline = "hanging"; c.fillText("Ekran başında 16 saat", 200, 1300);';
 test('kp1 vpux45: kontrastDusuk — soluk pembe küçük alt yazı 1; tam opak 0; büyük yazıda eşik 3:1 (küçükte 4,5:1); renk düzeltmesi ve plaka sonrası değer', async () => {
   assert.equal((await kareV45(pembe(0.55, 40), { raster: true })).olcum.kontrastDusuk, 1, 'canlı vaka: kapakta soluk pembe alt yazı');
   assert.equal((await kareV45(pembe(1, 40), { raster: true })).olcum.kontrastDusuk, 0, 'opak: 5,5:1');
-  assert.equal((await kareV45(pembe(0.85, 40), { raster: true })).olcum.kontrastDusuk, 1, 'küçük yazı 3,3:1 < 4,5');
-  assert.equal((await kareV45(pembe(0.85, 70), { raster: true })).olcum.kontrastDusuk, 0, 'büyük yazı (70 px ≈ 26 css px) 3,3:1 ≥ 3');
-  assert.equal((await kareV45(pembe(0.85, 54, true), { raster: true })).olcum.kontrastDusuk, 0, 'kalın 54 px ≈ 20 css px büyük sayılır');
-  assert.equal((await kareV45(pembe(0.85, 54), { raster: true })).olcum.kontrastDusuk, 1, 'ince 54 px küçük');
+  assert.equal((await kareV45(pembe(0.7, 40), { raster: true })).olcum.kontrastDusuk, 1, 'küçük yazı 3,5:1 < 4,5');
+  assert.equal((await kareV45(pembe(0.7, 70), { raster: true })).olcum.kontrastDusuk, 0, 'büyük yazı (70 px ≈ 26 css px) 3,5:1 ≥ 3');
+  assert.equal((await kareV45(pembe(0.7, 54, true), { raster: true })).olcum.kontrastDusuk, 0, 'kalın 54 px ≈ 20 css px büyük sayılır');
+  assert.equal((await kareV45(pembe(0.7, 54), { raster: true })).olcum.kontrastDusuk, 1, 'ince 54 px küçük');
+  assert.equal((await kareV45(pembe(0.55, 70), { raster: true })).olcum.kontrastDusuk, 1, 'büyük yazıda da 2,7:1 < 3');
+  // inceleme 1: krem üstünde α 0,75 koyu yazı gerçekte ≈ 7,4:1 (piksel [83,81,77]); doğrusal karışım 3,4 diyip yanlış ihlal veriyordu
+  const koyu = (alfa) => KREM_ZEMIN + 'c.globalAlpha = ' + alfa + '; c.fillStyle = "#1a1a1a"; c.font = "40px sans-serif"; c.textBaseline = "hanging"; c.fillText("Ekran başında 16 saat", 200, 1300);';
+  assert.equal((await kareV45(koyu(0.75), { raster: true })).olcum.kontrastDusuk, 0, 'α 0,75 koyu yazı okunur');
+  assert.equal((await kareV45(koyu(0.55), { raster: true })).olcum.kontrastDusuk, 1, 'α 0,55 koyu yazı ≈ 3,8:1 < 4,5');
   // kabuğun renk düzeltmesi yaptığı yazı (açık gri) düzeltilmiş hâliyle ölçülür: ihlal yok
   const gri = await kareV45(KREM_ZEMIN + 'c.fillStyle = "#dddddd"; c.font = "40px sans-serif"; c.textBaseline = "hanging"; c.fillText("abcd", 200, 1300);', { raster: true });
   assert.equal(gri.olcum.kontrastDuzelt, 1); assert.equal(gri.olcum.kontrastDusuk, 0);

@@ -24,6 +24,8 @@
      olayının nedeni). Sürücü bunu /pro/imza kurallarına koyar; sunucu çalışma anı hatası ya da ölçüm ihlali olan sahneyi Opus'tan önce Sonnet'e
      yeniden yazdırır (aivideo-pro-kapi.js). Host'ta on() yoksa (eski host, sınama) olcum boş dizi.
    - vpux44 inceleme (?v=p18): kod aynı, yeniden sürüm (ölçümde ara sürüm çağrılmış olabilir).
+   - vpux45 (?v=p20): KAYNAK kp1?v=4; olcum'a kd/uc/ck (kontrast, saat/zaman çizgisi çakışması, kapanışta küçük CTA); kd yalnız sahnenin
+     yerel süresinin %20–%80'indeki karelerde sayılır (giriş/çıkış animasyonu ihlal değil).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -300,7 +302,10 @@
 
   /* vpux44: sahne başı kp1 ölçüm toplayıcısı. kare(id, olcum): o karenin sayaçları (en kötü değer kalır); yedek(id, neden): host yedek nedeni
      (ilk neden kalır). liste() → [{ s, kare, ms, ka, iy, ad, at, bos, n, kd, uc, ck }] (yalnız sorunlu sahneler; alanlar sunucu kuralSahne ile eş).
-     vpux45 (kp1?v=4): kd düşük kontrastlı metin, uc saat/zaman çizgisi çakışması, ck kapanışta CTA nottan küçük (karelerin en kötüsü). */
+     vpux45 (kp1?v=4): kd düşük kontrastlı metin, uc saat/zaman çizgisi çakışması, ck kapanışta CTA nottan küçük (karelerin en kötüsü).
+     İnceleme: kd yalnız sahnenin orta bölümündeki karelerde sayılır (kare(id, olcum, orta); orta === false → kd atlanır): giriş/çıkış
+     animasyonunda soluklaşan yazı ihlal değildir (sahne istemi O kuralı ile eş). */
+  const KD_ORTA = Object.freeze([0.2, 0.8]);   // sahnenin yerel süresinin kd sayılan bölümü
   const OLCUM_SAHNE_MAX = 24;
   function olcumTopla() {
     const m = new Map();
@@ -311,13 +316,14 @@
     };
     const say = v => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.round(v) : 0);
     return {
-      kare(id, o) {
+      kare(id, o, orta) {
         const x = al(id);
         if (!x || !duzNesne(o)) return;
         x.kare++;
         x.ms = Math.max(x.ms, say(o.metinSigmadi)); x.ka = Math.max(x.ka, say(o.kirpilanAlan)); x.iy = Math.max(x.iy, say(o.ikonYok));
         x.at = Math.max(x.at, say(o.atlanan));
-        x.kd = Math.max(x.kd, say(o.kontrastDusuk)); x.uc = Math.max(x.uc, say(o.ustCakisma)); x.ck = Math.max(x.ck, say(o.ctaKucuk));
+        if (orta !== false) x.kd = Math.max(x.kd, say(o.kontrastDusuk));
+        x.uc = Math.max(x.uc, say(o.ustCakisma)); x.ck = Math.max(x.ck, say(o.ctaKucuk));
         if (typeof o.eleman === 'number' && o.eleman === 0) x.bosKare++;
         if (Array.isArray(o.ikonAd)) for (const a of o.ikonAd) if (typeof a === 'string' && x.ad.length < 4 && x.ad.indexOf(a.slice(0, 40)) < 0) x.ad.push(a.slice(0, 40));
       },
@@ -348,9 +354,11 @@
     const H = H0 || HM.olustur({ kaynak: KAYNAK, motor: () => null, sahneMax: PRO_SAHNE_MAX });
     const cv = (typeof o.tuval === 'function' ? o.tuval : tuvalYap)(SAYFA.w, SAYFA.h), ctx = cv.getContext('2d');
     const kareler = [], OL = olcumTopla(), birak = [];
+    let an = null;   // şu an istenen kare: host 'kare' olayını kare sözü çözülmeden, aynı mesajda yayar
     if (typeof H.on === 'function') {
       try {
-        birak.push(H.on('kare', x => { if (x && x.olcum) OL.kare(x.id, x.olcum); }), H.on('yedek', x => { if (x) OL.yedek(x.id, x.neden); }));
+        birak.push(H.on('kare', x => { if (x && x.olcum) OL.kare(x.id, x.olcum, !(an && an.id === x.id && !an.orta)); }),
+          H.on('yedek', x => { if (x) OL.yedek(x.id, x.neden); }));
       } catch (e) { /* eski host */ }
     }
     try {
@@ -363,7 +371,9 @@
         // yukle yalnız ilk aktifMax sahneyi bekler; kalanlar sonuc'ta yoktur ('bekliyor') ve host.kare onları tembel açar.
         // Bu yüzden YALNIZ açıkça reddedilen (ok === false) sahne atlanır; yedek/reddedilen sahnede host.kare zaten null döner.
         if (!(sonuc && sonuc[s.id] && sonuc[s.id].ok === false)) {
+          an = { id: s.id, orta: z.yerel >= KD_ORTA[0] * s.sure && z.yerel <= KD_ORTA[1] * s.sure };
           try { bmp = await H.kare(s.id, z.yerel, SAYFA.kw, SAYFA.kh); } catch (e) { bmp = null; }
+          an = null;
         }
         if (bmp) ctx.drawImage(bmp, r.x, r.y, r.w, r.h);    // bitmap sahibi host'tur; burada kapatılmaz
         else { ctx.fillStyle = YER_TUTUCU; ctx.fillRect(r.x + 8, r.y + 8, r.w - 16, r.h - 16); }

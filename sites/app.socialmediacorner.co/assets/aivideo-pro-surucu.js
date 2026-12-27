@@ -85,7 +85,9 @@
    (imza döner, akış eskisi).
    vpux44 inceleme (?v=p48): yeniden çizim ayrı 'yeniciz' adımı ("Yeni sahneler çiziliyor"; arayüzde İnceleme aşaması, liste geri gitmez) ve imza
    onar: 2 ile istenir (kapı yeniden açılmaz); kapı başka istekte sürüyorsa 409 suruyor → bekle + /pro/is, aynı çizimle yeniden sorulur.
-   'onar' cümlesi kaynaktan bağımsız (eleştirmen isteği de olabilir): "Bazı sahneler baştan yazılıyor; eleştirmen yeni hâllerine bakacak." */
+   'onar' cümlesi kaynaktan bağımsız (eleştirmen isteği de olabilir): "Bazı sahneler baştan yazılıyor; eleştirmen yeni hâllerine bakacak."
+   vpux45 (?v=p49 → inceleme p50): kuralOlc kd/uc/ck sayaçlarını geçirir (kp1?v=4 ölçümü); p50 kod aynı, yeniden sürüm (ölçümde ara sürüm
+   çağrılmış olabilir). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
