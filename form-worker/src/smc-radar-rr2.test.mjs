@@ -156,12 +156,13 @@ test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) +
   assert.ok(S.includes("if(o.tip==='kayit'){var bb=") && S.includes("if(o.tip==='kayit')ey.appendChild(el('button','btn btn-metin btn-kucuk',L('Sil','Delete')"), 'Beğen/Sil yalnız elle kayıtta');
   assert.ok(kes(JS, '  function satirAd(').includes("if(o.tip==='icerik'&&o.kanal==='blog')return"), 'LinkedIn satır adı: rakip · LinkedIn · tarih');
   const B = kes(JS, '  function benzerGit(');
-  assert.ok(B.includes("kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(c.baslik,2000)}"));
+  /* rrux10 (VE-12): başlık metnin ilk cümlesi; metin yoksa "Rakip · LinkedIn" */
+  assert.ok(B.includes("kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(ilkCumle(c.baslik)||str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(c.baslik,2000)}"));
   // blog kaynak satırı yalnız site/RSS'li rakipte (yalnız LinkedIn'li rakipte "İlk tarama bir saat içinde" yanılgısı yok)
   assert.ok(kes(JS, '  function rakipCiz(').includes("if(r.otomatik&&(r.web||r.feed)){var k=el('p','rr-kaynak');"));
 });
 
-test('RR2 boş durum ve form ipucu: bayrağa göre iki metin; durum.oto yanıttan (otoAl) ve #ornek (kapalı)', () => {
+test('RR2 boş durum ve form ipucu: bayrağa göre iki metin; durum.oto yanıttan (otoAl) ve #ornek (rrux10: açık)', () => {
   const B = kes(JS, '  function bosCiz(');
   assert.ok(B.includes("durum.oto.li\n      ?L('Kendi firman ya da müşterin için rakipleri ekle. Blog, web sitesi ve LinkedIn şirket sayfası haftada bir otomatik taranır; Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.'"));
   const I = kes(JS, '  function ipucuYaz(');
@@ -169,7 +170,7 @@ test('RR2 boş durum ve form ipucu: bayrağa göre iki metin; durum.oto yanıtta
   assert.ok(I.includes('Blogs and LinkedIn company pages (linkedin.com/company/…) are scanned automatically once a week; you add Instagram posts yourself later.'));
   assert.ok(JS.includes("function formAc(t,tetik){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}ipucuYaz();"), 'form her açılışta güncel ipucu');
   assert.ok(JS.includes('durum.limits=limAl(j)||{};durum.oto=otoAl(j);durum.takipler=listeAl(j)'));
-  assert.ok(JS.includes("oto:{li:false,ig:false},takipler:["), '#ornek canlı varsayılanla (kapalı) aynı');
+  assert.ok(JS.includes("oto:{li:true},takipler:["), 'rrux10 (VE-18): #ornek canlıyla (RADAR_LI açık) aynı');
   assert.match(CSS, /\.rr-sosyal__metin>p\{margin:0\}/);
   assert.match(CSS, /\.rr-sosyal__metin>p\+p\{margin-top:var\(--s1\)\}/);
 });
