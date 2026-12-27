@@ -313,12 +313,13 @@ test("1c2 anahtarsız öğede odak yerinde: sekme, bölüm başlığı, Gönderi
   const t = kur({ hash: "#takvim", isler: temel() }); await t.bekle();
   const ekle = () => t.kok.querySelectorAll("a").find((a) => a.textContent === "Gönderi ekle");
   const e0 = ekle(); e0.focus();
-  assert.equal(t.kok.querySelector(".kq-hafta-ad").getAttribute("role"), "status", "ilk çizimde canlı bölge");
+  // ykux12 (G-2.5): hafta aralığında canlı bölge hiç yok (h2 aralığı söyler; oklarda tek duyuru)
+  assert.equal(t.kok.querySelector("[role=\"status\"]"), null, "ilk çizimde de canlı bölge yok");
   t.db.push(is(6, "planlandi", { dk: 30 })); yayinla(t, 1);
   await t.ilerle(30000);
   assert.notEqual(ekle(), e0, "yeniden çizildi");
   assert.equal(BELGE.aktif, ekle(), "odak Gönderi ekle'de kaldı");
-  assert.equal(t.kok.querySelector(".kq-hafta-ad").getAttribute("role"), null, "sessiz çizimde canlı bölge yeniden eklenmedi");
+  assert.equal(t.kok.querySelector("[role=\"status\"]"), null, "sessiz çizimde canlı bölge eklenmedi");
   assert.deepEqual(t.duyuru, ["LinkedIn gönderisi yayınlandı."]);
   // takvim: odak Haftalık takvim başlığında (id ve bağlantı yok: etiket + metin)
   const b = kur({ hash: "#takvim", isler: temel() }); await b.bekle();
@@ -326,7 +327,7 @@ test("1c2 anahtarsız öğede odak yerinde: sekme, bölüm başlığı, Gönderi
   b.db.push(is(6, "planlandi", { dk: 30 }));
   await b.ilerle(30000);
   assert.equal(BELGE.aktif, b.kok.querySelector("h2"));
-  assert.equal(BELGE.aktif.textContent, "Haftalık takvim");
+  assert.equal(BELGE.aktif.textContent, "Haftalık takvim, 21–27 Aralık 2026");
 });
 
 test("1d gizli sekmede 0 istek; görünür olunca tek okuma; rota değişince liste tazelemesi biter", async () => {
@@ -523,11 +524,11 @@ test("3c liste başına tek saat ipucu; LIST_LIMIT'e ulaşınca 'Son 100 gönder
   }
   const m = /const LIST_LIMIT = (\d+);/.exec(P);
   assert.ok(m && K.includes("var LIST_LIMIT = " + m[1] + ";"), "istemci sınırı publish.js ile aynı");
-  // boş kuyrukta ipucu yok; takvimde liste ipucu yok
+  // boş kuyrukta ipucu yok; takvimde (ykux12) hafta işliyse aynı tek ipucu
   const b = kur({ isler: [] }); await b.bekle();
   assert.equal(b.kok.querySelector(".kq-saat-ipucu"), null);
   const t = kur({ hash: "#takvim", isler: temel() }); await t.bekle();
-  assert.equal(t.kok.querySelector(".kq-saat-ipucu"), null);
+  assert.equal(t.kok.querySelectorAll(".kq-saat-ipucu").length, 1);
 });
 
 /* ---------- 4 · saat dilimi matrisi ---------- */
@@ -578,8 +579,8 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f42"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f39"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f43"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f40"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);
   }

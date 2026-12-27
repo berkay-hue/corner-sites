@@ -333,16 +333,7 @@
   // ykux2: kilit kartının arkasındaki soluk örnek satırlar da "örnek" rozetiyle (kullanıcının kendi işi sanılmasın)
   var kilitOrnekCiz = false;
   function ornekRozet() { return ORNEK || kilitOrnekCiz ? h('span', { class: 'rozet rozet-sessiz', text: L('örnek', 'sample') }) : null; }
-  function videoRozet(j) {
-    // Instagram Hikâye/Karusel listede biçim adıyla işaretlenir; Gönderi/Reels eskisi gibi (video → Video)
-    var b = j && j.platform === 'instagram' ? igBicim(j) : '';
-    if (b === 'story' || b === 'carousel') return h('span', { class: 'rozet rozet-notr', text: BICIM_AD[b] });
-    return isTur(j) === 'video' ? h('span', { class: 'rozet rozet-notr', text: L('Video', 'Video') }) : null;
-  }
-  // F7: AI Video ekranından kuyruğa eklenen iş (GET /publish/jobs kaynak:'aivideo') "AI Video" rozetiyle işaretlenir
-  function aiRozet(j) {
-    return j && j.kaynak === 'aivideo' ? h('span', { class: 'rozet rozet-notr kq-ai', text: L('AI Video', 'AI Video'), title: L('AI Video ekranından eklendi', 'Added from AI Video') }) : null;
-  }
+  // ykux12: takvim kartındaki tür/biçim/kaynak rozetleri (videoRozet, aiRozet) kalktı; bilgi liste satırıyla aynı meta metninde (metaParcalar)
   // Medya türü adı: Instagram Hikâye/Karusel'de video Reels olmaz, düz "Video"
   function igTurAd(j, tur) {
     var b = j && j.platform === 'instagram' ? igBicim(j) : '';
@@ -373,6 +364,14 @@
   function isoAl(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'); }
   function msAl(s) { if (!s) return NaN; return Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : String(s).replace(' ', 'T') + '+03:00'); }
   function gunAd(t) { return EN ? GUN_EN[t.hg] + ' ' + t.g + ' ' + AY_EN[t.a] : t.g + ' ' + AY_TR[t.a] + ' ' + GUN_TR[t.hg]; }
+  /* ykux12 (G-2.5): haftanın aralığı tek kalıpta — ay ve yıl bir kez: "21–27 Aralık 2026" / "21–27 December 2026"; ay değişirse
+     "28 Aralık – 3 Ocak 2027" (iki taraf boşluklu tire), yıl değişirse iki yıl da yazılır ("28 Aralık 2026 – 3 Ocak 2027") */
+  function haftaAraligi(t0, t6) {
+    var AY = EN ? AY_EN : AY_TR;
+    if (t0.y !== t6.y) return t0.g + ' ' + AY[t0.a] + ' ' + t0.y + ' – ' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
+    if (t0.a !== t6.a) return t0.g + ' ' + AY[t0.a] + ' – ' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
+    return t0.g + '–' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
+  }
   function kisaTarih(ms) {
     if (!isFinite(ms)) return '—';
     var t = ist(ms);
@@ -428,9 +427,10 @@
   function simdi() { return ORNEK ? SIM_SIMDI : Date.now(); }
   /* ykux11 (G-1.2a, yalnız tarih): liste gün başlığı tek biçim — "Bugün · Cuma, 25 Aralık" / "Today · Friday 25 December";
      bugün ve yarın dışında yalnız gün ve tarih ("Salı, 29 Aralık"). Tipografi (--f-ust) değişmez */
+  function gunTarih(t) { return EN ? GUN_EN[t.hg] + ' ' + t.g + ' ' + AY_EN[t.a] : GUN_TR[t.hg] + ', ' + t.g + ' ' + AY_TR[t.a]; }
   function gunBaslik(gun, t) {
-    var et = gunEtiket(gun), tarih = EN ? GUN_EN[t.hg] + ' ' + t.g + ' ' + AY_EN[t.a] : GUN_TR[t.hg] + ', ' + t.g + ' ' + AY_TR[t.a];
-    return (et ? et + ' · ' : '') + tarih;
+    var et = gunEtiket(gun);
+    return (et ? et + ' · ' : '') + gunTarih(t);
   }
   function gunEtiket(gun) {
     var bugun = ist(simdi()).gun, yarin = ist(simdi() + GUN_MS).gun;
@@ -891,8 +891,9 @@
       ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-tablo' }, [h('div', { class: 'kq-gun-baslik' }, isk('ck-iskelet--metin kq-isk-gun')), iskSatirlar(4)])];
     } else if (tur === 'takvim') {
       var hafta = h('div', { class: 'kq-hafta kq-isk-hafta' });
-      for (var i = 0; i < 7; i++) hafta.appendChild(h('div', { class: 'kq-gun' }, [h('div', { class: 'kq-gun-ad' }, isk('ck-iskelet--metin kq-isk-gun')), isk('ck-iskelet--satir kq-isk-cip')]));
-      ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-hafta-bar' }, [isk('kq-isk-dugme'), isk('ck-iskelet--metin kq-isk-gun'), isk('kq-isk-dugme')]), hafta];
+      // ykux12: gün başlığı kabı ve tek satır hafta çubuğu (‹ aralık ›) gerçek görünümün ölçüsünde
+      for (var i = 0; i < 7; i++) hafta.appendChild(h('div', { class: 'kq-gun' }, [h('div', { class: 'kq-gun-bas' }, h('div', { class: 'kq-gun-ad' }, isk('ck-iskelet--metin kq-isk-gun'))), isk('ck-iskelet--satir kq-isk-cip')]));
+      ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-hafta-bar' }, [isk('kq-isk-ok'), h('div', { class: 'kq-hafta-orta' }, isk('ck-iskelet--metin kq-isk-aralik')), isk('kq-isk-ok')]), hafta];
     } else {
       ic = [isk('ck-iskelet--metin kq-isk-geri'), isk('ck-iskelet--baslik ck-iskelet--w60'),
         h('div', { class: 'sheet kq-isk-kart' }, [isk('ck-iskelet--metin ck-iskelet--w40'), isk('ck-iskelet--satir'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin ck-iskelet--w60')])];
@@ -1358,47 +1359,83 @@
   function notOdak(not) {
     bootKaldir(); kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); ilkGorunum = false; odakla(not); duyur(not.textContent);
   }
+  /* ---- ykux12: haftalık takvim (G-2.1–2.5) ----
+     Hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğme (aria-label + kit ck-ipucu); "Bu hafta" yalnız başka haftadayken, aralığın
+     altında metin düğme. h2 haftanın aralığını da söyler (ekran okuyucu); aralık metninde canlı bölge yok. Oklarla gelince odak okta kalır
+     ve aralık bir kez duyurulur (boş haftada "Bu hafta plan yok" ile birlikte). Gün başlığı tek satır (≥1080'de gün adı üstte, sayı altta),
+     bugün --ink zeminli dairede (amber değil), ekran okuyucuya "Bugün, Cuma, 25 Aralık"; "Yarın" yalnız okunur. Her genişlikte başlıkta
+     "+ Ekle" (aria-label "Ekle: Cuma, 25 Aralık": görünen ad başta). Bütün hafta boşsa ck-durum "Bu hafta plan yok", günlerde "Plan yok"
+     yazılmaz. Saat ipucu (ykux5) takvimde de, hafta işliyse. */
+  function yolIkon(yollar, sinif) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    [['class', 'ck-ikon' + (sinif ? ' ' + sinif : '')], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    yollar.forEach(function (d) { var e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); svg.appendChild(e); });
+    return svg;
+  }
+  // Önceki / Sonraki hafta: ikon düğme, adı aria-label, aynı ad görünür ipucunda (kit §11; ilk ve son düğmede kenara hizalı)
+  function haftaOk(yon, hafta) {
+    var ad = yon < 0 ? L('Önceki hafta', 'Previous week') : L('Sonraki hafta', 'Next week');
+    return h('span', { class: 'ck-ipucu-kap kq-hafta-ok-kap' }, [
+      h('a', { class: 'btn btn-cizgi kq-hafta-ok', href: lnk('takvim&hafta=' + (hafta + yon)), 'aria-label': ad, 'data-odak-anahtar': yon < 0 ? 'hafta-onceki' : 'hafta-sonraki' },
+        yolIkon([yon < 0 ? 'm14.5 6-6 6 6 6' : 'm9.5 6 6 6-6 6'], 'ikon')),
+      h('span', { class: 'ck-ipucu ck-ipucu--alt ' + (yon < 0 ? 'ck-ipucu--bas' : 'ck-ipucu--son'), role: 'tooltip', text: ad })
+    ]);
+  }
   // sessiz: ykux5 canlı tazelemede yerinde yeniden çizim (odak ve duyuru çağırana kalır)
   function takvimGoster(jobs, hafta, sessiz) {
     var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
     fr.appendChild(ustCubuk('takvim'));
-    var bugun = ist(simdi());
+    var an = simdi(), bugun = ist(an);
     var bas = gunBasi(bugun.gun) - ((bugun.hg + 6) % 7) * GUN_MS + hafta * 7 * GUN_MS;
-    var t0 = ist(bas), t6 = ist(bas + 6 * GUN_MS);
-    var aralik = EN
-      ? t0.g + ' ' + AY_EN[t0.a] + ' – ' + t6.g + ' ' + AY_EN[t6.a] + ' ' + t6.y
-      : t0.g + ' ' + (t0.a === t6.a ? '' : AY_TR[t0.a] + ' ') + '– ' + t6.g + ' ' + AY_TR[t6.a] + ' ' + t6.y;
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Haftalık takvim', 'Weekly calendar') });
+    var aralik = haftaAraligi(ist(bas), ist(bas + 6 * GUN_MS));
+    var b = h('h2', { tabindex: '-1', class: 'kq-h2' }, [L('Haftalık takvim', 'Weekly calendar'), h('span', { class: 'ck-gizli', text: ', ' + aralik })]);
     fr.appendChild(b);
     if (planKilitli()) fr.appendChild(planKilitUyari());
     fr.appendChild(h('div', { class: 'kq-hafta-bar' }, [
-      h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta - 1)), 'data-odak-anahtar': 'hafta-onceki', text: L('Önceki hafta', 'Previous week') }),
-      // sessiz yeniden çizimde canlı bölge yeniden eklenmez (hafta değişmedi; ikinci okuma olmasın)
-      h('p', { class: 'kq-hafta-ad', role: sessiz ? null : 'status', text: aralik }),
-      h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta + 1)), 'data-odak-anahtar': 'hafta-sonraki', text: L('Sonraki hafta', 'Next week') }),
-      hafta !== 0 ? h('a', { class: 'btn btn-metin btn-kucuk', href: lnk('takvim'), text: L('Bu hafta', 'This week') }) : null
+      haftaOk(-1, hafta),
+      h('div', { class: 'kq-hafta-orta' }, [
+        h('p', { class: 'kq-hafta-ad', text: aralik }),
+        hafta !== 0 ? h('a', { class: 'btn btn-metin btn-kucuk kq-bu-hafta', href: lnk('takvim'), 'data-odak-anahtar': 'hafta-bu', text: L('Bu hafta', 'This week') }) : null
+      ]),
+      haftaOk(1, hafta)
     ]));
-    var ol = h('ol', { class: 'kq-hafta' });
+    var gunler = [];
     for (var i = 0; i < 7; i++) {
       var gms = bas + i * GUN_MS, t = ist(gms);
-      var gunun = jobs.filter(function (j) { var m = isMs(j); return isFinite(m) && ist(m).gun === t.gun; }).sort(siraFn);
-      var et = gunEtiket(t.gun);
-      var li = h('li', { class: 'kq-gun' + (t.gun === bugun.gun ? ' kq-gun-bugun' : '') }, h('h3', { class: 'kq-gun-ad' }, [
-        h('span', { text: (EN ? GUNK_EN : GUNK_TR)[t.hg] + ' ' + t.g + ' ' + (EN ? AYK_EN : AYK_TR)[t.a] }),
-        et ? h('span', { class: 'rozet rozet-bilgi', text: et }) : null
-      ]));
-      if (gunun.length) {
+      gunler.push({ ms: gms, t: t, isler: jobs.filter(function (j) { var m = isMs(j); return isFinite(m) && ist(m).gun === t.gun; }).sort(siraFn) });
+    }
+    var bos = gunler.every(function (g) { return !g.isler.length; });
+    var ekle = !planKilitli() && gunler.some(function (g) { return g.ms + GUN_MS > an && g.ms <= an + MAX_GUN * GUN_MS; });
+    var bosBaslik = L('Bu hafta plan yok', 'Nothing planned this week');
+    if (bos) {
+      fr.appendChild(h('div', { class: 'ck-durum kq-hafta-bos' }, [durumIkon('takvim', 'ck-durum__ikon'), h('p', { class: 'ck-durum__baslik', text: bosBaslik }),
+        ekle ? h('p', { class: 'ck-durum__metin', text: L('Eklemek için bir günün yanındaki Ekle\'yi kullan.', 'To add one, use Add next to a day.') }) : null]));
+    } else {
+      fr.appendChild(saatIpucu(an));
+    }
+    var ol = h('ol', { class: 'kq-hafta' + (bos ? ' kq-hafta--bos' : '') });
+    gunler.forEach(function (g) {
+      var t = g.t, et = gunEtiket(t.gun);
+      var baslik = h('h3', { class: 'kq-gun-ad' }, [
+        h('span', { class: 'kq-gun-hg', 'aria-hidden': 'true', text: (EN ? GUNK_EN : GUNK_TR)[t.hg] }),
+        h('span', { class: 'kq-gun-tarih', 'aria-hidden': 'true' }, [h('span', { class: 'kq-gun-no', text: String(t.g) }),
+          h('span', { class: 'kq-gun-ay' + (t.g === 1 ? ' kq-gun-ay--yeni' : ''), text: (EN ? AYK_EN : AYK_TR)[t.a] })]),
+        h('span', { class: 'ck-gizli', text: (et ? et + ', ' : '') + gunTarih(t) })
+      ]);
+      var ek = !planKilitli() && g.ms + GUN_MS > an && g.ms <= an + MAX_GUN * GUN_MS
+        ? h('a', { class: 'btn btn-metin btn-kucuk kq-gune-ekle', href: lnk('yeni&gun=' + t.gun), 'aria-label': L('Ekle: ', 'Add: ') + gunTarih(t), 'data-odak-anahtar': 'ekle-' + t.gun },
+          [yolIkon(['M12 5v14M5 12h14'], 'ikon'), h('span', { text: L('Ekle', 'Add') })])
+        : null;
+      var li = h('li', { class: 'kq-gun' + (t.gun === bugun.gun ? ' kq-gun-bugun' : '') }, h('div', { class: 'kq-gun-bas' }, [baslik, ek]));
+      if (g.isler.length) {
         var ul = h('ul', { class: 'kq-cipler' });
-        gunun.forEach(function (j) { ul.appendChild(cip(j)); });
+        g.isler.forEach(function (j) { ul.appendChild(cip(j)); });
         li.appendChild(ul);
-      } else {
+      } else if (!bos) {
         li.appendChild(h('p', { class: 'kq-bos-gun', text: L('Plan yok', 'Nothing planned') }));
       }
-      if (!planKilitli() && gms + GUN_MS > simdi() && gms <= simdi() + MAX_GUN * GUN_MS) {
-        li.appendChild(h('a', { class: 'btn btn-metin btn-kucuk kq-gune-ekle', href: lnk('yeni&gun=' + t.gun), 'aria-label': L(gunAd(t) + ' gününe gönderi ekle', 'Add a post on ' + gunAd(t)), text: L('Bu güne ekle', 'Add to this day') }));
-      }
       ol.appendChild(li);
-    }
+    });
     fr.appendChild(ol);
     var tarihsiz = jobs.filter(function (j) { return !BITTI[j.state] && !isFinite(isMs(j)); }).length;
     if (tarihsiz) fr.appendChild(h('p', { class: 'ipucu' }, [
@@ -1407,14 +1444,20 @@
     ]));
     bosalt(kok);
     kok.appendChild(fr);
+    if (window.ck && window.ck.baslat) window.ck.baslat(kok.querySelector('.kq-hafta-bar')); // ipucu: Esc ile gizle (kit)
     if (sessiz) { if (window.ckKesik) window.ckKesik(kok); return; }
     bitti(b);
+    // Oklarla gelindiyse odak okta kaldı (data-odak-anahtar): yeni hafta tek duyuruyla söylenir. Odak başlığa gittiyse başlık söyler.
+    var a = document.activeElement, bar = kok.querySelector('.kq-hafta-bar');
+    if (a && a !== b && bar && bar.contains(a)) duyur(aralik + (bos ? '. ' + bosBaslik + '.' : ''));
   }
-  // Takvim kartı (ykux5: data-kq-is ile yerinde güncellenir, odak anahtarı satırla aynı)
+  // Takvim kartı (ykux5: data-kq-is ile yerinde güncellenir, odak anahtarı satırla aynı). ykux12 (G-2.4): üst satır saat + kanal ikonu
+  // (liste satırıyla aynı çizim) + meta metni (liste satırıyla aynı kaynak; 7 sütunda yalnız okunur), özet, tek durum rozeti (sarar)
   function cip(j) {
+    var l = metaParcalar(j);
     return h('li', { 'data-kq-is': String(j.id) }, h('a', { class: 'kq-cip', href: lnk('is=' + j.id), 'data-odak-anahtar': 'is-' + j.id }, [
-      h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] }), aiRozet(j), videoRozet(j)]),
-      h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: isAdi(j) }),
+      h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), kanalIkon(j.platform), h('span', { class: 'kq-cip-meta', text: l.join(' · ') })]),
+      h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
       durumRozet(j)
     ]));
   }
@@ -2746,8 +2789,9 @@
   function odakVer(el) { if (!el) return; try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); } }
   // Kapalı bölümün içindeki öğe görünmez (özeti hariç): odak oraya verilmez
   function acikta(el) { var d = el && el.closest('details'); return !!el && (!d || d.hasAttribute('open') || el.tagName === 'SUMMARY'); }
-  /* Odaktaki öğenin yeniden çizimden sonra bulunacağı iz: odak anahtarı (satır, özet, not, hafta düğmeleri), yoksa id (bölüm
-     başlıkları), yoksa etiket + bağlantı + metin (sekmeler, Gönderi ekle, Geçmişten seç, Bu hafta, Bu güne ekle, takvim başlığı) */
+  /* Odaktaki öğenin yeniden çizimden sonra bulunacağı iz: odak anahtarı (satır, özet, not, hafta okları; ykux12: Bu hafta ve gün
+     başlığındaki Ekle de), yoksa id (bölüm başlıkları), yoksa etiket + bağlantı + metin (sekmeler, Gönderi ekle, Geçmişten seç, takvim
+     başlığı) */
   function odakIzi(el) {
     return { k: el.getAttribute('data-odak-anahtar'), id: el.getAttribute('id'), tag: el.tagName, href: el.getAttribute('href'), m: el.textContent };
   }
