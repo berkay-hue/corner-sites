@@ -110,7 +110,7 @@
 }
 
 /* ---------- 7 · Liste: tek kart, 28 px gün başlıkları, 44 px satırlar ---------- */
-.kq-tablo,.kq-bitti{border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
+.kq-tablo,.kq-bitti,.kq-uzak{border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
 .kq-grup{min-width:0}
 .kq-grup+.kq-grup{border-top:1px solid var(--line)}
 .kq-gun-baslik{display:flex;align-items:center;min-height:var(--s6b);margin:0;padding:0 var(--s4);border-bottom:1px solid var(--line);background:var(--yuzey-2);color:var(--ink3);font:var(--f-ust);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);letter-spacing:var(--ls-ust);text-transform:uppercase;font-variant-numeric:tabular-nums}
@@ -126,13 +126,13 @@
 .kq-satir-son{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--s1) 0;min-width:0}
 /* rozet aralığı rozetin kendisinde (Faz 8: kapsayıcı yatay gap 0) */
 .kq-satir-son>.rozet,.kq-gun-ad>.rozet{margin-inline-start:var(--s2)}
-.kq-bitti summary{display:flex;align-items:center;gap:var(--s2);min-height:var(--satir);padding:0 var(--s4);color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);cursor:pointer;list-style:none}
-.kq-bitti summary::-webkit-details-marker{display:none}
-.kq-bitti summary::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--sure-hizli)}
-.kq-bitti[open] summary::before{transform:rotate(45deg)}
-@media (hover:hover) and (pointer:fine){.kq-bitti summary:hover{background:var(--yuzey-2);color:var(--ink)}}
-.kq-kok .kq-bitti summary:focus-visible{outline-offset:-2px}
-.kq-bitti[open] summary{border-bottom:1px solid var(--line)}
+:is(.kq-bitti,.kq-uzak) summary{display:flex;align-items:center;gap:var(--s2);min-height:var(--satir);padding:0 var(--s4);color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);cursor:pointer;list-style:none}
+:is(.kq-bitti,.kq-uzak) summary::-webkit-details-marker{display:none}
+:is(.kq-bitti,.kq-uzak) summary::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--sure-hizli)}
+:is(.kq-bitti,.kq-uzak)[open] summary::before{transform:rotate(45deg)}
+@media (hover:hover) and (pointer:fine){:is(.kq-bitti,.kq-uzak) summary:hover{background:var(--yuzey-2);color:var(--ink)}}
+.kq-kok :is(.kq-bitti,.kq-uzak) summary:focus-visible{outline-offset:-2px}
+:is(.kq-bitti,.kq-uzak)[open] summary{border-bottom:1px solid var(--line)}
 .kq-bitti .kq-satir{color:var(--ink2)}
 
 /* ---------- 8 · Takvim: hafta çubuğu + 7 gün (dar: ajanda satırları, ≥1080: 7 sütun) ---------- */
@@ -323,7 +323,7 @@
   .kq-satir .kq-kanal{grid-area:kanal}
   .kq-satir .kq-ozet{grid-area:ozet}
   .kq-satir .kq-satir-son{grid-area:son}
-  .kq-bitti summary{padding:0 var(--s3)}
+  :is(.kq-bitti,.kq-uzak) summary{padding:0 var(--s3)}
   .kq-gun{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:var(--s1) var(--s3) var(--s2)}
   .kq-gun-ad{min-height:0}
   .kq-gun>.kq-cipler,.kq-gun>.kq-bos-gun{grid-column:1 / -1;grid-row:2}
@@ -362,7 +362,7 @@
 
 /* ---------- 14 · Hareket azaltma ---------- */
 @media (prefers-reduced-motion:reduce){
-  .kq-satir,.kq-cip,.kq-sekme,.kq-durum-liste a,.kq-bitti summary::before,.kq-gs-satir,.kq-gs-filtre button{transition:none}
+  .kq-satir,.kq-cip,.kq-sekme,.kq-durum-liste a,:is(.kq-bitti,.kq-uzak) summary::before,.kq-gs-satir,.kq-gs-filtre button{transition:none}
   .kq-cip:active{transform:none}
   .kq-sol{position:static}
 }
@@ -468,6 +468,15 @@
 .kq-bolum+.kq-bolum{margin-top:var(--s3)}
 .kq-bolum-b{display:flex;align-items:baseline;gap:var(--s2)}
 .kq-bolum-say{color:var(--ink3);font:var(--t-13);font-variant-numeric:tabular-nums}
+
+/* ---------- 19 · ykux5: saat ipucu, bugün yayınlananlar, sonraki haftalar ---------- */
+/* Liste başına tek ipucu (İstanbul saati + cihaz farkı) ve liste sınırı ipucu: ikincil küçük metin. Son 24 saatte yayınlanan satır gün
+   grubunda soluk (Yayınlanan ve iptal edilenler'deki satırla aynı ton; rozet kendi tonunda). Sonraki haftalar Planlananlar'ın içinde
+   ayrı kapalı kart; içindeki gün tablosu kartın kenarını kullanır (çift çerçeve yok) */
+.kq-saat-ipucu,.kq-sinir-ipucu{margin:0;color:var(--ink3);font:var(--t-12)}
+/* soluk ton satırın tüm metninde: saat (.kq-saat) ve özet (.rw-t) kendi --ink rengini koyduğu için ayrıca (kanal zaten ink2) */
+.kq-satir-yayinda>.kq-satir,:is(.kq-satir-yayinda,.kq-bitti) .kq-satir :is(.kq-saat,.rw-t){color:var(--ink2)}
+.kq-uzak>.kq-tablo{border:0;border-radius:0}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".
