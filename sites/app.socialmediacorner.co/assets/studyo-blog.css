@@ -588,14 +588,58 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 
 /* --- site bağla: platform kutucukları + form --- */
 .bo-sayfa .cms-pl-izgara{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--s2)}
-.bo-sayfa .cms-pl{gap:1px;min-height:56px;padding:var(--s2b) var(--s3);border-radius:var(--ck-r-md)}
-.bo-sayfa .cms-pl-ad{font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde)}
+.bo-sayfa .cms-pl{gap:var(--s1);min-height:var(--ck-s64);padding:var(--s4);border-radius:var(--ck-r-md)}
+/* obux8 A1.3 / G1.2: kart adı 14/600 (eski 13 px ezmesi kalktı); alt satır .bo-sayfa .cms .ince (13 px --ck-mute) */
+.bo-sayfa .cms-pl-ad{font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 .bo-sayfa .cms-pl-kapali,.bo-sayfa .cms-pl-gri{border-style:dashed;background:transparent}
 .bo-sayfa .cms-pl-gri .cms-pl-ad{color:var(--ink2)}
 @media (hover:hover){
   .bo-sayfa button.cms-pl-sec:hover{border-color:var(--cizgi-guclu);background:var(--yuzey-2)}
 }
 .bo-sayfa .cms-form-k:not(:empty){margin-top:var(--s3)}
+/* obux8 A2.3 / G2.1 (O3 tek amber): seçili kart nötr: --ck-surface-3 + 2 px --ink (1 px kenar + 1 px iç çizgi; boy oynamaz).
+   Fare üstü kuralından sonra ve aynı özgüllükte; forced-colors'ta cms.css Highlight çerçevesi kalır */
+.bo-sayfa button.cms-pl-sec[aria-pressed="true"]{border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink)}
+/* obux8 G2.7: form açıkken ızgaranın yerinde tek satır: "WordPress · Değiştir" */
+.bo-sayfa .cms-pl-secili{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-height:var(--ck-s48);padding:var(--s1) var(--s2) var(--s1) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.bo-sayfa .cms-pl-secili[hidden],.bo-sayfa .cms-pl-yok[hidden]{display:none}
+.bo-sayfa .cms-pl-secili-ad{min-width:0;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);color:var(--ink);overflow-wrap:anywhere}
+.bo-sayfa .cms-pl-ayrac{color:var(--ck-mute)}
+/* obux8 A1.3: desteklenmeyen platformlar ızgaranın altında açılır satırda; özet nötr (--ink-2, altı çizili), nedenler 13 px */
+.bo-sayfa .cms .cms-pl-yok{margin-top:var(--s2)}
+.bo-sayfa .cms .cms-pl-yok>summary{display:list-item;inline-size:fit-content;color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:underline;text-underline-offset:.18em}
+.bo-sayfa .cms-pl-yok-liste{display:grid;gap:var(--s1);margin:0;padding:0 0 0 var(--s5);list-style:disc;font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
+.bo-sayfa .cms-pl-yok-liste strong{font-weight:var(--w-600);color:var(--ink)}
+.bo-sayfa .cms .cms-pl-yok>p{margin-top:var(--s2)}
+/* obux8 A2.2: bağlanma adım satırı (1 Bağlantı · 2 Takvim ve ton); geçerli adım --ink dolu numara + 600, öteki --ck-mute. Boş durumun üç adımlık listesinden ayrı görünüm */
+.bo-sayfa .cms-adimlar.cms-adimlar--form{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:0;padding:0;list-style:none;font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ck-mute)}
+.bo-sayfa .cms-adimlar--form>li{display:inline-flex;align-items:center;gap:var(--s2);padding:0}
+.bo-sayfa .cms-adimlar--form>li+li::before{content:"";inline-size:var(--s5);block-size:1px;background:var(--line)}
+.bo-sayfa .cms-adim-no{display:inline-grid;place-items:center;inline-size:var(--s5);block-size:var(--s5);border:1px solid var(--line);border-radius:50%;font:var(--w-600) var(--ck-fs-12)/1 var(--govde);font-variant-numeric:tabular-nums;flex:none}
+.bo-sayfa .cms-adimlar--form>[aria-current="step"]{font-weight:var(--w-600);color:var(--ink)}
+.bo-sayfa .cms-adimlar--form>[aria-current="step"]>.cms-adim-no{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+/* obux8 A2.3: kurulum notu kit ck-uyari (bilgi tonu), 13 px */
+.bo-sayfa .cms-notlar .ck-uyari__govde{gap:var(--s1)}
+.bo-sayfa .cms-notlar .ck-uyari__metin{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink)}
+/* obux8 A2.3: "Nereden bulurum?" etiketin yanında, nötr ve altı çizili; yardım girdinin altında */
+.bo-sayfa .cms-alan-bas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s1) var(--s3)}
+.bo-sayfa .cms-alan-bas>.etiket{min-width:0}
+.bo-sayfa .cms-yardim-ac{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay);padding:0;border:0;border-radius:var(--r-s);background:none;color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
+.bo-sayfa .cms-yardim-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.bo-sayfa .cms-yardim{padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
+.bo-sayfa .cms-yardim[hidden]{display:none}
+.bo-sayfa .cms-yardim ol{display:grid;gap:var(--s1);margin:0;padding:0 0 0 var(--s5);list-style:decimal}
+.bo-sayfa .cms-yardim p{margin:0;padding:0;color:var(--ink2)}
+/* obux8 A2.4: sunucunun işaretlediği alan odaktayken de hata kenarında kalır (studyo.css odak kenarı amber) */
+.bo-sayfa .cms-form .alan-k [aria-invalid="true"]:focus-visible{border-color:var(--danger)}
+/* obux8 A2.1: yönlendirme adresi salt okunur kutu + Kopyala */
+.bo-sayfa .cms-kopya-sira{display:flex;align-items:center;gap:var(--s2)}
+.bo-sayfa .cms-kopya-sira>input.kutu[readonly]{flex:1 1 auto;min-width:0;background:var(--yuzey-2);color:var(--ink2)}
+.bo-sayfa .cms-kopya-sira>.btn{flex:none}
+/* obux8 A2.3: seçili gün çipi nötr (studyo-hesap.css amber seçimi bu sayfada geçersiz) */
+.bo-sayfa .cms-ayar .secim-sira .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
+/* obux8 E4.5: OAuth dönüş notunda kod ayrı satırda */
+.bo-sayfa #not>.ck-durum__kod{flex:1 1 100%}
 .bo-sayfa .cms-form{gap:var(--s4);padding:var(--s5);border-radius:var(--ck-r-lg)}
 .bo-sayfa .cms-form-ad{font:var(--t-16-k);letter-spacing:0}
 /* obux1 G2.5: "Nereden bulurum?" girdiye bağlı; üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
@@ -621,7 +665,6 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
   /* uzun başlık satırı boyamasın: dar ekranda iki satır (tam başlık DOM'da; Önizle / Sitede aç tamamını gösterir) */
   .bo-sayfa .cms-yazi-liste>.cms-yazi{padding-block:var(--s2);row-gap:var(--s1b)}
   .bo-sayfa .cms-yazi .rw-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-  .bo-sayfa .cms-pl{min-height:44px}
   .bo-sayfa .cms-form{padding:var(--s4)}
   .bo-sayfa [data-ekran]>.sheet.hata{margin-top:var(--s2);padding:var(--s6) var(--s4)}
   /* dar ekran: tek sütun, etiket solda dar sütunda; değer ve alt satır sağda (üç hücre üç kısa satır) */
@@ -649,6 +692,8 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
   .bo-sayfa .bildirim,.bo-sayfa .rozet{border:1px solid CanvasText}
   /* obux5: Diğer menüsünde kit ayracı arka planla çizilir, forced-colors'ta silinir; Kaldır'ı ayıran çizgi kenarla görünür */
   .bo-sayfa .cms-diger .ck-acilir__ayrac{height:0;border-top:1px solid CanvasText}
+  /* obux8: geçerli adım numarası dolgusu forced-colors'ta silinir; sistem renkleriyle dolu kalır */
+  .bo-sayfa .cms-adimlar--form>[aria-current="step"]>.cms-adim-no{forced-color-adjust:none;border-color:CanvasText;background:CanvasText;color:Canvas}
   /* inceleme: "Yazılıyor" rozetinin noktası arka planla çizilir, forced-colors'ta silinir (kitin marka noktası kuralıyla aynı) */
   .bo-sayfa .cms-yazi .ck-rozet__nokta{forced-color-adjust:none;background:CanvasText}
 }

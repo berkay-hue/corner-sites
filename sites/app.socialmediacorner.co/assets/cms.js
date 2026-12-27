@@ -249,18 +249,29 @@ function biletBitir(){
   var g=$('#cms-govde');if(g){g.textContent='';g.appendChild(el('p','ince',L('Site bağlantısı tamamlanıyor…','Finishing the site connection…'),{role:'status'}))}
   function son(j){
     j=j||{_s:0};
-    if(j._s===200){api.bildir(L('Siten bağlandı. İlk yazı planladığın gün ve saatte hazırlanır.','Your site is connected. The first post is prepared on the day and time you picked.'),'ok');return}
+    if(j._s===200){api.bildir(BAGLANDI(),'ok');return}
     if(j._s===401||(j._s===403&&(j.error==='origin'||j.error==='email_unverified'))){api.genelHata(j);return}
     if(j.error==='forbidden'){api.bildir(L('Bağlantı onayı geçersiz ya da süresi dolmuş. Panelden yeniden bağlanmayı dene.','The connection approval is invalid or has expired. Try connecting again from the panel.'),'uyari');return}
     api.bildir(hataMetni(j.error||(j._s===0?'network':j._s===429?'rate':'server')),'uyari');
   }
   return Promise.resolve(cagir('/app/cmsoauth/finish','POST',{ticket:b})).then(son,function(){son({_s:0})});
 }
+/* obux8 E4.7: bağlanınca ilk yazının ne zaman hazırlanacağı (O9: hazırlanır = slottan bir gün önce) */
+function BAGLANDI(){return L('Siten bağlandı. İlk yazı, planladığın saatten bir gün önce hazırlanır; önizleyip onaylayabilirsin.','Your site is connected. The first post is prepared a day before the time you picked; you can preview and approve it.')}
+/* obux8 E4.5: OAuth dönüş kodu (W cmsOAuthCallback ?cms=<kod>). denied: kullanıcı izin ekranında vazgeçti, kendi cümlesi (kodsuz);
+   öteki kodlar: ne olduğu + hataMetni metni (satır içi kod yok), kod ayrı satırda (ck-durum__kod, yalnız güvenli kısa ad) */
+function donusMetni(v){
+  v=str(v);
+  if(v==='ok')return {m:BAGLANDI(),tur:'ok',kod:''};
+  if(v==='denied')return {m:L('İzin verilmedi; bağlanmak için onay ekranında İzin ver’e bas.','Permission wasn’t granted; to connect, press Allow on the approval screen.'),tur:'uyari',kod:''};
+  var kod=/^[a-z0-9_]{1,40}$/i.test(v)?v:'',b=HATA[kod];
+  return {m:L('Site bağlantısı tamamlanamadı. ','The site connection couldn’t be completed. ')+(b?L(b[0],b[1]):L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.')),tur:'uyari',kod:kod};
+}
 function donusNotu(){
   var q;try{q=new URLSearchParams(location.search)}catch(e){return}
   var v=q.get('cms');if(!v)return;
-  if(v==='ok')api.bildir(L('Siten bağlandı. İlk yazı planladığın gün ve saatte hazırlanır.','Your site is connected. The first post is prepared on the day and time you picked.'),'ok');
-  else api.bildir(L('Site bağlantısı tamamlanamadı. Yeniden bağlanmayı dene.','The site connection couldn’t be completed. Try connecting again.'),'uyari');
+  var r=donusMetni(v);api.bildir(r.m,r.tur);
+  var n=r.kod?$('#not'):null;if(n&&n.firstChild)n.appendChild(el('p','ck-durum__kod',L('Kod','Code')+': '+r.kod));
   q.delete('cms');var s=q.toString();
   try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
 }
@@ -379,6 +390,9 @@ function ciz(){
   K.siteler=el('div','cms-siteler',null,{'data-gm-list':''});
   K.ekleB=el('h2','cms-h3',K.duzen==='bos'?L('Platformunu seç','Choose your platform'):L('Site bağla','Connect a site'));
   K.platform=el('div','cms-pl-izgara');
+  /* obux8 G2.7: form açıkken ızgara tek satıra iner ("WordPress · Değiştir"); A1.3: desteklenmeyen platformlar ızgaranın altında açılır satırda */
+  K.plSecili=el('div','cms-pl-secili',null,{hidden:''});
+  K.plYok=el('details','acilir cms-pl-yok',null,{hidden:''});K.plAcik=false;
   /* obux7 A1.1: "Planında 1 site…" cümlesi (metin aynen) özet kartından ızgaranın altına, ince satır */
   K.tam=el('p','ince cms-tam',null,{hidden:''});
   /* obux5 A4.6 / G5.4: sınır doluyken "Site bağla" başlığı ve platform kartları çizilmez; açıklama kartların altında ince satır */
@@ -400,12 +414,12 @@ function ciz(){
   }
   if(K.duzen==='bos'){
     var kalan=veri.sites.length>0;
-    ekle(g,bosDurum(),K.not,K.ekleB,K.platform,K.dolu,K.tam,K.form,kalan?K.sitelerB:null,kalan?K.siteler:null);
+    ekle(g,bosDurum(),K.not,K.ekleB,K.plSecili,K.platform,K.plYok,K.dolu,K.tam,K.form,kalan?K.sitelerB:null,kalan?K.siteler:null);
     if(gonderilenler(veri.posts).length)ekle(g,K.yazilarB,K.yazilar);
     ozetCiz();sitelerCiz();platformCiz();doluCiz();yazilarCiz();
     return;
   }
-  ekle(g,K.ozet,K.not,K.sitelerB,K.siteler,K.dolu,K.siraB,K.sira,K.ekleB,K.platform,K.tam,K.form,K.yazilarB,K.yazilar);
+  ekle(g,K.ozet,K.not,K.sitelerB,K.siteler,K.dolu,K.siraB,K.sira,K.ekleB,K.plSecili,K.platform,K.plYok,K.tam,K.form,K.yazilarB,K.yazilar);
   ozetCiz();sitelerCiz();platformCiz();doluCiz();siraCiz();yazilarCiz();
 }
 /* obux7 A1.1: boş durum (kit ck-durum, ilk kullanım): ne olacağını üç adımda söyler; eylem altındaki platform ızgarası (ayrı birincil düğme yok) */
@@ -576,7 +590,7 @@ function gonderilenGit(id){
    Bağlı site kaldırılınca başlık ve kartlar geri gelir */
 function doluCiz(){return koru(K.dolu,doluCiz0)}
 function doluCiz0(){
-  var t=dolu();K.dolu.textContent='';K.dolu.hidden=!t;K.platform.hidden=t;if(K.ekleB)K.ekleB.hidden=t;
+  var t=dolu();K.dolu.textContent='';K.dolu.hidden=!t;plGorunum();if(K.ekleB)K.ekleB.hidden=t;
   if(!t)return;
   if(akis)formKapat();
   var lim=veri.limits,p=K.dolu;p.appendChild(d.createTextNode(L('Planındaki '+siteSayisi(lim.sites)+' hakkını kullanıyorsun. Başka bir site bağlamak için bağlı siteyi kaldır ya da ek site için ','Your plan’s site allowance ('+siteSayisi(lim.sites)+') is in use. To connect a different site, remove the connected one; for extra sites, ')));
@@ -584,37 +598,68 @@ function doluCiz0(){
 }
 
 /* ---- platform kartları ---- */
+/* obux8 A1.3 / G1.2 / N5 / E4.4 (istemci yarısı): ızgarada yalnız bağlanabilen ve "Yakında" platformlar; desteklenmeyenler (sunucu unsupported)
+   ızgaranın altında details içinde nedenleriyle ve iletişim bağlantısıyla. "Yakında" kartı rozetle kalır, rozeti tekrar eden cümle (not_ready) yazılmaz.
+   API istemcisi isteyen OAuth (alanlarda secret ya da Client ID) "giriş yaparak" değil "API istemcisi oluşturarak" bağlanır. */
 function platformCiz(){return koru(K.platform,platformCiz0)}
+function plAltMetin(p){
+  if(p.auth==='oauth')return dz(p.fields).some(function(f){return f&&(f.type==='secret'||f.key==='client_id')})?L('Mağaza panelinde API istemcisi oluşturarak bağlan','Connect by creating an API client in your store panel'):L('Hesabınla giriş yaparak bağlan','Connect by signing in');
+  return p.id==='cloudflare'?L('Bağlı GitHub deposuyla bağlan','Connect through its GitHub repo'):L('Anahtarınla bağlan','Connect with your key');
+}
 function platformCiz0(){
   var k=K.platform;k.textContent='';
   veri.providers.forEach(function(p){
     if(p.ready===false){
-      var y=el('div','sheet cms-pl cms-pl-kapali');
-      ekle(y,ekle(el('div','cms-pl-bas'),el('strong','cms-pl-ad',str(p.name)),el('span','rozet rozet-bilgi',L('Yakında','Soon'))),el('p','ince',nedenMetni(p.reason)));
+      var y=el('div','sheet cms-pl cms-pl-kapali'),r=str(p.reason);
+      ekle(y,ekle(el('div','cms-pl-bas'),el('strong','cms-pl-ad',str(p.name)),el('span','rozet rozet-bilgi',L('Yakında','Soon'))),(r&&r!=='not_ready')?el('p','ince',nedenMetni(r)):null);
       k.appendChild(y);return;
     }
     var b=el('button','sheet cms-pl cms-pl-sec',null,{type:'button','aria-pressed':akis&&akis.p.id===p.id?'true':'false','data-pl':p.id});
-    ekle(b,el('strong','cms-pl-ad',str(p.name)),el('span','ince',p.auth==='oauth'?L('Hesabınla giriş yaparak bağlan','Connect by signing in'):p.id==='cloudflare'?L('Bağlı GitHub deposuyla bağlan','Connect through its GitHub repo'):L('Anahtarınla bağlan','Connect with your key')));
+    ekle(b,el('strong','cms-pl-ad',str(p.name)),el('span','ince',plAltMetin(p)));
     b.addEventListener('click',function(){formAc(p)});
     k.appendChild(b);
   });
-  veri.unsupported.forEach(function(p){
-    var g=el('div','sheet cms-pl cms-pl-gri');
-    ekle(g,ekle(el('div','cms-pl-bas'),el('strong','cms-pl-ad',str(p.name)),el('span','rozet rozet-sessiz',L('Desteklenmiyor','Not supported'))),el('p','ince',yerel(p,'reason')));
-    k.appendChild(g);
-  });
   if(!veri.providers.length&&!veri.unsupported.length)k.appendChild(el('p','ince',L('Şu an bağlanabilecek platform yok.','No platforms are available right now.')));
+  plYokCiz();plGorunum();
+}
+function plYokCiz(){
+  var y=K.plYok;if(!y)return;y.textContent='';
+  var u=veri.unsupported;if(!u.length)return;
+  var ul=el('ul','cms-pl-yok-liste');
+  u.forEach(function(p){ul.appendChild(ekle(el('li'),el('strong',null,str(p.name)),d.createTextNode(': '+yerel(p,'reason'))))});
+  ekle(y,el('summary',null,L('Platformun listede yok mu?','Don’t see your platform?')+' ('+u.length+')'),ul,
+    ekle(el('p','ince'),d.createTextNode(L('Başka bir platform kullanıyorsan ','Using another platform? ')),el('a','bag',L('bize yaz','Let us know'),{href:ILETISIM}),d.createTextNode('.')));
+}
+/* G2.7: ızgara form açıkken gizli (Değiştir ile yeniden açılır, form yerinde kalır); site sınırı doluyken hepsi gizli */
+function plGorunum(){
+  var t=dolu(),f=!!akis&&!K.plAcik;
+  K.platform.hidden=t||f;
+  if(K.plYok)K.plYok.hidden=t||f||!veri.unsupported.length;
+  if(K.plSecili){K.plSecili.hidden=t||!f;if(f)plSeciliCiz()}
+}
+function plSeciliCiz(){
+  var k=K.plSecili;k.textContent='';
+  var b=el('button','btn btn-metin btn-kucuk cms-pl-degis',L('Değiştir','Change'),{type:'button','aria-label':L('Platformu değiştir','Change platform')});
+  b.addEventListener('click',function(){
+    K.plAcik=true;plGorunum();
+    var s=akis&&K.platform.querySelector('[data-pl="'+akis.p.id+'"]');if(s)s.focus();
+  });
+  ekle(k,el('strong','cms-pl-secili-ad',akis?str(akis.p.name):''),el('span','cms-pl-ayrac','·',{'aria-hidden':'true'}),b);
 }
 function platformSecili(){Array.prototype.forEach.call(K.platform.querySelectorAll('[data-pl]'),function(b){b.setAttribute('aria-pressed',akis&&akis.p.id===b.getAttribute('data-pl')?'true':'false')})}
 
 /* ---- alanlar ---- */
-function yardimCiz(metin){
+/* obux8 A2.3 (O3): "Nereden bulurum?" etiketin yanında nötr (--ink-2, altı çizili) açma düğmesi; yardım girdinin altında açılır (aria-expanded/-controls).
+   Alan altındaki ayrı açılır satır kalktı: her alan bir satır kısalır, amber yok */
+function yardimCiz(metin,id){
   metin=str(metin).trim();if(!metin)return null;
-  var dt=el('details','acilir cms-yardim');dt.appendChild(el('summary',null,L('Nereden bulurum?','Where do I find this?')));
+  var pn=el('div','cms-yardim',null,{id:id+'-y',hidden:''});
+  var b=el('button','cms-yardim-ac',L('Nereden bulurum?','Where do I find this?'),{type:'button','aria-expanded':'false','aria-controls':pn.id});
+  b.addEventListener('click',function(){var ac=pn.hidden;pn.hidden=!ac;b.setAttribute('aria-expanded',ac?'true':'false')});
   var sat=metin.split(/\n+/).map(function(x){return x.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim()}).filter(Boolean);
-  if(sat.length>1){var ol=el('ol');sat.forEach(function(s){ol.appendChild(el('li',null,s))});dt.appendChild(ol)}
-  else dt.appendChild(el('p','ince',sat[0]||metin));
-  return dt;
+  if(sat.length>1){var ol=el('ol');sat.forEach(function(s){ol.appendChild(el('li',null,s))});pn.appendChild(ol)}
+  else pn.appendChild(el('p',null,sat[0]||metin));
+  return {dugme:b,panel:pn};
 }
 function alanCiz(f){
   var id=uid('a'),k=el('div','alan-k cms-alan'),ad=yerel(f,'label')||str(f.key),g;
@@ -635,7 +680,10 @@ function alanCiz(f){
   }
   if(f.required)g.setAttribute('aria-required','true');
   var h=el('p','alan-hata',null,{id:id+'-hata'});g.setAttribute('aria-describedby',h.id);
-  ekle(k,lb,g,h,yardimCiz(yerel(f,'help')));
+  /* obux8 A2.4: sunucunun işaretlediği alan (aria-invalid) düzeltilmeye başlanınca işaret kalkar */
+  g.addEventListener(f.type==='select'?'change':'input',function(){if(g.getAttribute('aria-invalid')==='true')hataYaz(g,h,'')});
+  var yd=yardimCiz(yerel(f,'help'),id),bas=ekle(el('div','cms-alan-bas'),lb,yd?yd.dugme:null);
+  ekle(k,bas,g,h,yd?yd.panel:null);
   return {f:f,kok:k,g:g,h:h};
 }
 function hataYaz(g,h,m){if(m){g.setAttribute('aria-invalid','true');h.textContent=m}else{g.removeAttribute('aria-invalid');h.textContent=''}}
@@ -749,19 +797,48 @@ function ayarBlok(s,onerilenAd){
 }
 
 /* ---- bağlanma akışı ---- */
-function formKapat(){akis=null;K.form.textContent='';platformSecili()}
+function formKapat(){akis=null;K.form.textContent='';K.plAcik=false;platformSecili();plGorunum()}
+/* obux8 A2.2 / G2.2a (O11): anahtarla bağlanmada iki adım satırı; geçerli adım aria-current="step" (OAuth tek ekranda, satır yok) */
+function adimSatir(){
+  var ol=el('ol','cms-adimlar cms-adimlar--form',null,{'aria-label':L('Bağlanma adımları','Connection steps')}),li=[];
+  [L('Bağlantı','Connection'),L('Takvim ve ton','Schedule and tone')].forEach(function(x,i){var l=ekle(el('li'),el('span','cms-adim-no',String(i+1),{'aria-hidden':'true'}),d.createTextNode(x));li.push(l);ol.appendChild(l)});
+  return {kok:ol,li:li};
+}
+function adimIsaret(a,n){if(!a||!a.adimlar)return;a.adimlar.li.forEach(function(l,i){if(i===n-1)l.setAttribute('aria-current','step');else l.removeAttribute('aria-current')})}
+/* obux8 A2.1 (istemci yarısı; sunucu alanı obux2): OAuth sağlayıcısında redirect_uri varsa notun altında salt okunur adres + Kopyala; yoksa kutu yok */
+function geriAdresKutu(p){
+  var u=guvenliUrl(p.redirect_uri);if(p.auth!=='oauth'||!/^https:\/\//i.test(u))return null;
+  var id=uid('ra'),k=el('div','alan-k cms-geri-adres');
+  var i=el('input','kutu',null,{id:id,type:'text',readonly:'',spellcheck:'false',autocomplete:'off','aria-describedby':id+'-i'});i.value=u;
+  var b=el('button','btn btn-cizgi btn-kucuk',L('Kopyala','Copy'),{type:'button','aria-describedby':id+'-et'});
+  b.addEventListener('click',function(){kopyala(i)});
+  ekle(k,el('label','etiket',L('Yönlendirme (callback) adresi','Redirect (callback) URL'),{'for':id,id:id+'-et'}),ekle(el('div','cms-kopya-sira'),i,b),
+    el('p','ipucu',L('API kaydındaki yönlendirme adresi alanına yapıştır.','Paste it into the redirect URL field of your API entry.'),{id:id+'-i'}));
+  return k;
+}
+function kopyala(i){
+  var C=window.ck,v=str(i.value),nv=window.navigator,cb=nv&&nv.clipboard;
+  function bildir(m,tur){if(C&&typeof C.toast==='function'){try{C.toast({metin:m,tur:tur});return}catch(e){}}duyur(m)}
+  function yedek(){try{i.focus();i.select()}catch(e){}bildir(L('Kopyalanamadı; adres seçili, kendin kopyalayabilirsin.','Couldn’t copy; the address is selected so you can copy it yourself.'),'bilgi')}
+  if(cb&&typeof cb.writeText==='function')Promise.resolve().then(function(){return cb.writeText(v)}).then(function(){bildir(L('Adres kopyalandı.','Address copied.'),'basari')},yedek);
+  else yedek();
+}
 function formAc(p){
-  if(akis&&akis.p.id===p.id){var h=K.form.querySelector('h3');if(h)h.focus();return}
-  akis={p:p,adim:'giris'};platformSecili();
+  if(akis&&akis.p.id===p.id){K.plAcik=false;plGorunum();var h=K.form.querySelector('h3');if(h)h.focus();return}
+  akis={p:p,adim:'giris'};K.plAcik=false;platformSecili();plGorunum();
   var f=K.form;f.textContent='';
   var fr=el('form','sheet form cms-form',null,{novalidate:'',autocomplete:'off'}),bas=el('div','cms-form-bas');
   var h3=el('h3','cms-form-ad',(EN?'Connect ':'')+str(p.name)+(EN?'':' bağla'),{tabindex:'-1'});
   var kapat=el('button','btn btn-metin btn-kucuk',L('Vazgeç','Cancel'),{type:'button'});
-  kapat.addEventListener('click',function(){var dn=K.platform.querySelector('[data-pl="'+p.id+'"]');formKapat();if(dn)dn.focus()});
+  kapat.addEventListener('click',function(){formKapat();var dn=K.platform.querySelector('[data-pl="'+p.id+'"]');if(dn)dn.focus()});
   ekle(bas,h3,kapat);fr.appendChild(bas);
+  akis.h3=h3;
+  if(p.auth!=='oauth'){akis.adimlar=adimSatir();fr.appendChild(akis.adimlar.kok);adimIsaret(akis,1)}
   var notlar=yerel(p,'notes');
   if(!notlar&&p.id==='cloudflare')notlar=L(CF_NOT[0],CF_NOT[1]);
-  if(notlar){var nb=el('div','bildirim cms-notlar');notlar.split(/\n+/).filter(function(x){return x.trim()}).forEach(function(x){nb.appendChild(el('p',null,x.trim()))});fr.appendChild(nb)}
+  /* obux8 A2.3 (O3): kurulum notu nötr kit uyarı kutusu (ck-uyari, bilgi tonu); amber şerit yok */
+  if(notlar){var nb=el('div','ck-uyari cms-notlar'),ng=el('div','ck-uyari__govde');notlar.split(/\n+/).filter(function(x){return x.trim()}).forEach(function(x){ng.appendChild(el('p','ck-uyari__metin',x.trim()))});fr.appendChild(ekle(nb,ng))}
+  var ga=geriAdresKutu(p);if(ga)fr.appendChild(ga);
   var alanlar=dz(p.fields).map(alanCiz),akap=el('div','cms-alanlar');
   alanlar.forEach(function(a){akap.appendChild(a.kok)});fr.appendChild(akap);
   var fnot=el('div','bildirim',null,{role:'alert'});
@@ -795,8 +872,16 @@ function probe(b){
     bitti();if(akis!==a)return;
     if(j._s===200&&j.ok!==false){a.inputs=inp;a.probe=j;adim2Ciz(j);return}
     if(bolumYok(j)){not(a.fnot,hataMetni('not_ready'),'uyari');return}
-    hataNot(a.fnot,j,true);
+    hataNot(a.fnot,j,true);alanIsaretle(a,j.error);
   });
+}
+/* obux8 A2.4: probe hatası hangi alandansa o alan işaretlenir (aria-invalid + alan altı kısa metin) ve odak oraya gider:
+   auth → gizli alan (anahtar/şifre), not_found / ssrf → adres alanı. Formun üstündeki hata kutusu (tam metin) aynen kalır */
+function alanIsaretle(a,kod){
+  kod=str(kod);var tur=kod==='auth'?'secret':(kod==='not_found'||kod==='ssrf')?'url':'';if(!tur)return null;
+  var m=kod==='auth'?L('Kabul edilmedi. Yeniden kopyalayıp yapıştır.','Not accepted. Copy and paste it again.'):kod==='ssrf'?L('Herkese açık bir https adresi gir.','Enter a public https address.'):L('Bu adreste site bulunamadı.','No site was found at this address.');
+  var ilk=null;dz(a.alanlar).forEach(function(x){if(x.f.type===tur){hataYaz(x.g,x.h,m);ilk=ilk||x.g}});
+  if(ilk)ilk.focus();return ilk;
 }
 function ebeveynler(opts){
   var keys=Object.keys(opts),m={};
@@ -818,7 +903,7 @@ function adim2Ciz(j){
   hb.appendChild(hp);
   var hu=guvenliUrl(hesap.url);if(hu)hb.appendChild(ekle(el('p'),disBag(hu)));
   var degis=el('button','btn btn-cizgi btn-kucuk',L('Bilgileri değiştir','Change details'),{type:'button'});
-  degis.addEventListener('click',function(){a.adim='giris';a.probe=null;alanKilit(false);k.textContent='';k.hidden=true;a.bb.hidden=false;not(a.fnot,'');if(a.alanlar[0])a.alanlar[0].g.focus()});
+  degis.addEventListener('click',function(){a.adim='giris';a.probe=null;alanKilit(false);k.textContent='';k.hidden=true;a.bb.hidden=false;not(a.fnot,'');adimIsaret(a,1);if(a.alanlar[0])a.alanlar[0].g.focus()});
   hb.appendChild(degis);k.appendChild(hb);
 
   var opts=(j.options&&typeof j.options==='object')?j.options:{},keys=Object.keys(opts),ust=ebeveynler(opts),sec={};
@@ -856,7 +941,9 @@ function adim2Ciz(j){
   var kb=el('button','btn btn-ink',L('Kaydet ve bağla','Save and connect'),{type:'submit','data-birincil-yedek':''});a.kb=kb;
   k.appendChild(ekle(el('div','eylemler'),kb));
   k.hidden=false;
-  var ilk=k.querySelector('select:not([disabled]),input');if(ilk)ilk.focus();
+  /* obux8 A2.2: adım değişince form başlığı odağa alınır, adım satırı 2'yi gösterir; tek duyuru (#cms-durum) */
+  adimIsaret(a,2);if(a.h3)a.h3.focus();
+  duyur(L('Bağlantı çalışıyor. 2. adım: Takvim ve ton.','Connection works. Step 2: Schedule and tone.'));
 }
 function secimTopla(){
   var ch={},gec=true,ilk=null,sec=akis.secimler||{};

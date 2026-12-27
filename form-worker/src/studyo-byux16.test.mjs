@@ -63,7 +63,7 @@ test("a1) #anahtar alanı konunun hemen ardında, Uzunluk'tan önce: etiket, nam
   }
 });
 
-test("a2) ?v: studyo-blog.js f32 (TR + EN); eski f31 ve öncesi hiçbir HTML'de yok; studyo-blog.css f37 (4 sayfa, değişmedi)", () => {
+test("a2) ?v: studyo-blog.js f32 (TR + EN); eski f31 ve öncesi hiçbir HTML'de yok; studyo-blog.css f40 (4 sayfa, değişmedi)", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -71,7 +71,7 @@ test("a2) ?v: studyo-blog.js f32 (TR + EN); eski f31 ve öncesi hiçbir HTML'de 
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-9]|3[01])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f34"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f39"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f34"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f40"/g) || []).length;
   }
   assert.deepEqual([bj, sb], [2, 4]);
   for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f34" defer></script>'), p);
