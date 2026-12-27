@@ -391,13 +391,13 @@ test("igux14: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, sat�
   const js = F("secSil", "gidenCikar", "silGonder", "silSirali", "secB", "secSay", "secDuyur", "secAyikla", "secKapat", "secAyarla", "secDurum", "secKur");
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|smcHak|innerHTML|insertAdjacentHTML|\.style\b/i);
 });
-test("igux14 ?v: smc-hesap.js f82 yükleyen 33 sayfada, smc-hesap.css f61 yükleyen 12 sayfada (TR + EN); eski f81 / f60 yok", () => {
+test("igux14 ?v (rrux1 artırdı): smc-hesap.js f83 yükleyen 33 sayfada, smc-hesap.css f61 yükleyen 12 sayfada (TR + EN); eski f82 / f60 yok", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(S);
   let js = 0, css = 0;
   for (const p of sayfalar) { const h = oku(p);
-    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f82" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f81"), p); }
+    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f83" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f82"), p); }
     if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
   assert.equal(js, 33); assert.equal(css, 12);
 });
