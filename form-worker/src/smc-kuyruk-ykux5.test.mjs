@@ -522,8 +522,11 @@ test("3c liste başına tek saat ipucu; LIST_LIMIT'e ulaşınca 'Son 100 gönder
     const az = kur({ en, isler: cok.slice(1) }); await az.bekle();
     assert.equal(az.kok.querySelector(".kq-sinir-ipucu"), null, "99 işte yok");
   }
-  const m = /const LIST_LIMIT = (\d+);/.exec(P);
-  assert.ok(m && K.includes("var LIST_LIMIT = " + m[1] + ";"), "istemci sınırı publish.js ile aynı");
+  // ykux7: yeni sunucu "son 100 iş" yerine açık işlerin hepsini + bitmişlerin son BITTI_LIMIT'ini döner ve done_limit'i bildirir; istemcinin
+  // LIST_LIMIT'i yalnız done_limit'siz (eski) sunucunun yanıtı için kalır (bu testin sahte yanıtı done_limit vermez)
+  assert.match(P, /export const BITTI_LIMIT = \d+;/);
+  assert.match(P, /done_limit: BITTI_LIMIT/);
+  assert.ok(K.includes("var LIST_LIMIT = 100, bittiSinir = null;"), "eski sunucu sınırı");
   // boş kuyrukta ipucu yok; takvimde (ykux12) hafta işliyse aynı tek ipucu
   const b = kur({ isler: [] }); await b.bekle();
   assert.equal(b.kok.querySelector(".kq-saat-ipucu"), null);
@@ -579,7 +582,7 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f48"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f49"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);

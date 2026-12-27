@@ -601,7 +601,7 @@ test("6b CSS: basılı çip nötr (mürekkep + surface-3, vurgu rengi yok) + for
 
 test("6c ?v: studyo-kuyruk.js f48 / .css f45 TR + EN'de bir kez; eski sürüm yok", () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f48"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f49"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f47"|studyo-kuyruk\.css\?v=f44"/, d);
   }

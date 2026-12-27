@@ -468,39 +468,53 @@ async function own(c, id) {
   return job;
 }
 
-// Kuyruk ekranı kullanıcının son LIST_LIMIT işini görür; özet de aynı aralığı sayar (ekranla birebir tutar)
-const LIST_LIMIT = 100;
+// ykux7 (Y-1): kuyruk ekranı açık işlerin hepsini görür (ACIK_STATES: OPEN_STATES + basarisiz + kontrol), bitmiş işlerin (yayinlandi,
+// iptal) yalnız son BITTI_LIMIT tanesini. Eski "son 100 iş" (ORDER BY id DESC LIMIT 100) 100'den çok işi olan hesapta eski bir planlandi işi
+// ekrandan ve Genel bakış sayısından düşürüyordu; cron onu yine yayınlardı (habersiz yayın). Tek D1 çağrısı, iki SELECT (UNION ALL); ikisi de
+// publish_user (user_id, id) dizinini kullanır (göç yok). Açık kümede güvenlik tavanı ACIK_LIMIT: dolarsa önce en eski başarısızlar düşer
+// (planlandi/taslak/onay/kontrol hiç düşmez; MAX_OPEN 100 açık iş). Özet aynı açık alt sorguyu sayar (ekranla birebir).
+// done_limit: istemci "son N yayınlanan ve iptal edilen" ipucunu buna göre yazar (alan yoksa eski sunucu: son 100 iş kuralı).
+export const ACIK_STATES = [...OPEN_STATES, "basarisiz", "kontrol"];
+export const BITTI_STATES = ["yayinlandi", "iptal"];
+export const BITTI_LIMIT = 50;
+const ACIK_LIMIT = 300;
+const ACIK_SQL = (cols = "*") => `SELECT ${cols} FROM publish_jobs WHERE user_id = ? AND state IN (${ACIK_STATES.map(() => "?").join(", ")})
+  ORDER BY state = 'basarisiz', id DESC LIMIT ${ACIK_LIMIT}`;
+export const LIST_SQL = `SELECT * FROM (${ACIK_SQL()})
+UNION ALL SELECT * FROM (SELECT * FROM publish_jobs WHERE user_id = ? AND state IN (${BITTI_STATES.map(() => "?").join(", ")}) ORDER BY id DESC LIMIT ${BITTI_LIMIT})
+ORDER BY id DESC`;
 async function list(c) {
-  const { results } = await c.env.DB.prepare(`SELECT * FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT ${LIST_LIMIT}`).bind(c.user.id).all();
+  const { results } = await c.env.DB.prepare(LIST_SQL).bind(c.user.id, ...ACIK_STATES, c.user.id, ...BITTI_STATES).all();
   // platforms: arayüz yalnız bunları gösterir (eski worker bu alanı vermez → arayüzde TikTok yok)
   const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
   // media_upload: POST /publish/media açık mı (MEDYA bağlaması); false ise istemci videoyu indirip medyasız taslak ekler
-  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, done_limit: BITTI_LIMIT, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
 // GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler"): eylem bekleyen (onay_bekliyor, basarisiz, kontrol) ve planlanmış
 // durumların sayısı; gövde, medya ve platform listesi gönderilmez. Kimlik ve kapılar liste ile aynı (bölüm kapalıysa 503
 // not_ready, 0 D1). Plan kapalıysa (SMC basic/deneme) sorgu çalışmaz: { plan_required: "pro", ozet: null } — istemci kilitli
-// aracı "boş" gibi göstermesin. Sayım listenin aralığında (son LIST_LIMIT iş): Genel bakış "2 başarısız" derse kuyruk ekranı
-// o iki işi gösterir. (user_id, state) dizini yok; publish_user (user_id, id) ile son LIST_LIMIT iş okunur;
-// okunan satır kullanıcının iş geçmişinden bağımsız sabit kalır (göç yok).
+// aracı "boş" gibi göstermesin. ykux7: sayım listenin açık kümesinde (ACIK_SQL; aynı tavan ve sıra): Genel bakış "2 başarısız" derse kuyruk
+// ekranı o iki işi gösterir; eski planlı iş artık sayıdan düşmez. (user_id, state) dizini yok; publish_user (user_id, id) ile okunur (göç yok).
 export const OZET_STATES = ["onay_bekliyor", "basarisiz", "kontrol", "planlandi"];
+export const OZET_SQL = `SELECT state, count(*) AS n FROM (${ACIK_SQL("state, id")}) WHERE state IN (${OZET_STATES.map(() => "?").join(", ")}) GROUP BY state`;
 async function summary(c) {
   const plan = PLAN_SITES.includes(c.site) ? { plan_required: planGated(c) ? UPGRADE_PLAN : null } : {};
   if (plan.plan_required) return ok(c, { ...plan, ozet: null });
-  const { results } = await c.env.DB.prepare(
-    `SELECT state, count(*) AS n FROM (SELECT state FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT ${LIST_LIMIT}) WHERE state IN (${OZET_STATES.map(() => "?").join(", ")}) GROUP BY state`,
-  ).bind(c.user.id, ...OZET_STATES).all();
+  const { results } = await c.env.DB.prepare(OZET_SQL).bind(c.user.id, ...ACIK_STATES, ...OZET_STATES).all();
   const ozet = Object.fromEntries(OZET_STATES.map(s => [s, 0]));
   for (const r of results || []) if (r.state in ozet) ozet[r.state] = Number(r.n) || 0;
   return ok(c, { ...plan, ozet });
 }
 
+// ykux7: ayrıntıda held (HELD_SQL, heldOf; LEASE_SQL'in yanında)
 async function show(c, job) {
-  const { results } = await c.env.DB.prepare(
+  const evq = c.env.DB.prepare(
     "SELECT at, actor, from_state, to_state, note FROM publish_events WHERE job_id = ? ORDER BY id DESC LIMIT 50",
   ).bind(job.id).all();
-  return ok(c, { job: view(job), events: results.map(e => ({ ...e, at: iso(e.at), by: e.actor == null ? "system" : "user", actor: undefined })) });
+  const hq = job.state === "planlandi" ? c.env.DB.prepare(HELD_SQL).bind(job.id, c.user.id).first() : null;
+  const [{ results }, h] = await Promise.all([evq, hq]);
+  return ok(c, { job: { ...view(job), ...(job.state === "planlandi" && { held: heldOf(h) }) }, events: results.map(e => ({ ...e, at: iso(e.at), by: e.actor == null ? "system" : "user", actor: undefined })) });
 }
 
 // Hesap sunucuda çözülür: kullanıcının o platformdaki bağlı hesabı. Verilen account_id başkasınınsa ya da farklıysa 404.
@@ -675,7 +689,7 @@ async function approve(c, job, retry) {
     (retry && ((job.platform === "instagram" && String(job.container_id ?? "").startsWith("k:")) ||
     (job.state === "basarisiz" && (job.platform === "tiktok"
       ? /^tt_failed:/.test(job.last_error || "")
-      : /^(ig_container_|stale$)/.test(job.last_error || "")))));
+      : /^(ig_container_|stale$|stale_not_connected$)/.test(job.last_error || "")))));
   try {
     await move(env, job, "planlandi", user.id, retry ? "retry" : "approved",
       `, run_at = ?, approved_by = ?, approved_at = datetime('now'), approved_hash = body_hash, idem_key = ?, account_external_id = ?,
@@ -747,7 +761,10 @@ const STALE = `state = 'planlandi' AND (run_at <= datetime('now', '-24 hours') O
   WHERE e.job_id = publish_jobs.id AND e.note = 'tt_processing' AND e.at >= publish_jobs.approved_at AND e.at <= datetime('now', '-2 hours')))
   OR (${REAUTH_DUE}))`;
 const STALE_TO = `CASE WHEN ${TT_HELD} THEN 'kontrol' ELSE 'basarisiz' END`;
-const STALE_NOTE = `CASE WHEN ${TT_HELD} THEN 'tt_processing_timeout' WHEN run_at <= datetime('now', '-24 hours') THEN 'stale' ELSE 'reconnect' END`;
+// ykux7 (D-4.3): 24 sa bayatlayan işin hesabı o an bağlı değilse kod 'stale_not_connected' (neden "hesap bağlı değildi"); bağlıysa eskisi
+// gibi 'stale'. Kesici ikisini de saymaz (STALE_KODLAR), yeniden denemede ölü IG konteyneri ikisinde de atılır.
+const STALE_NOTE = `CASE WHEN ${TT_HELD} THEN 'tt_processing_timeout' WHEN run_at <= datetime('now', '-24 hours') THEN CASE WHEN NOT EXISTS (SELECT 1
+  FROM social_accounts a WHERE a.id = publish_jobs.account_id AND a.status = 'connected') THEN 'stale_not_connected' ELSE 'stale' END ELSE 'reconnect' END`;
 const CHANGED = `state = 'planlandi' AND NOT (${TT_HELD}) AND id IN (SELECT j.id FROM publish_jobs j JOIN social_accounts a ON a.id = j.account_id
   WHERE j.state = 'planlandi' AND a.status = 'connected' AND a.external_id IS NOT j.account_external_id)`;
 const prepBatch = DB => [
@@ -803,9 +820,20 @@ const senkronBit = row => (row?.s === 0 || row?.s === 1 ? row.s : null);
 // YT_ONIZLEME listesi (JSON, boşsa YouTube herkese), ?7 LIMIT.
 const DISMISSED_SQL = x => `(${x}.state = 'iptal' AND ${x}.last_error LIKE '${DISMISSED}%')`;
 const HATA_SQL = x => `CASE WHEN ${DISMISSED_SQL(x)} THEN NULLIF(substr(${x}.last_error, ${DISMISSED.length + 1}), '') ELSE ${x}.last_error END`;
-const SAYILMAZ = x => `COALESCE(${HATA_SQL(x)}, '') <> 'stale'
+const STALE_KODLAR = ["stale", "stale_not_connected"];
+const SAYILMAZ = x => `COALESCE(${HATA_SQL(x)}, '') NOT IN (${sqlList(STALE_KODLAR)})
   AND NOT (${HATA_SQL(x)} = 'reconnect' AND ${x}.updated_at <= COALESCE(a.connected_at, ''))`;
 const FAILED = `(c.state = 'basarisiz' OR ${DISMISSED_SQL("c")}) AND ${SAYILMAZ("c")}`;
+// Kesici (j: iş, a: hesabı): LEASE_SQL ve ykux7 HELD_SQL aynı koşulu kullanır. kul: HELD_SQL'de pencere ve son hata sorgularına eklenen
+// "c.user_id = j.user_id" (iş ve hesabı aynı kullanıcının; sonuç değişmez, okuma publish_user dizinine iner). Kirada boş: LEASE_SQL metni aynen.
+const kesiciSql = (kul = false) => `((SELECT count(*) FROM (SELECT c2.state FROM publish_jobs c2
+          WHERE ${kul ? "c2.user_id = j.user_id AND " : ""}c2.account_id = j.account_id AND (c2.state IN ('yayinlandi', 'basarisiz') OR ${DISMISSED_SQL("c2")}) AND ${SAYILMAZ("c2")}
+          ORDER BY c2.updated_at DESC, c2.id DESC LIMIT 3) w WHERE w.state <> 'yayinlandi') >= 3
+      AND j.approved_at <= (SELECT max(c.updated_at) FROM publish_jobs c WHERE ${kul ? "c.user_id = j.user_id AND " : ""}c.account_id = j.account_id AND ${FAILED}))`;
+// Yazma kapsamı (kapı 4; t: kullanıcının o platformdaki token satırı): LEASE_SQL ve HELD_SQL aynı metni kullanır
+const KAPSAM_SQL = `instr(' ' || replace(COALESCE(t.scope, ''), ',', ' ') || ' ',
+      ' ' || CASE j.platform WHEN 'linkedin' THEN '${WRITE_SCOPE.linkedin}' WHEN 'tiktok' THEN '${WRITE_SCOPE.tiktok}'
+        WHEN 'youtube' THEN '${WRITE_SCOPE.youtube}' ELSE '${WRITE_SCOPE.instagram}' END || ' ') > 0`;
 export const LEASE_SQL = `UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '+4 minutes'), updated_at = datetime('now')
 WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_NUMBER() OVER (PARTITION BY j.account_id ORDER BY j.run_at, j.id) AS rn
   FROM publish_jobs j
@@ -813,19 +841,26 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
   JOIN oauth_tokens t ON t.user_id = j.user_id AND t.platform = j.platform
   WHERE j.state = 'planlandi' AND j.approved_at IS NOT NULL AND j.approved_hash = j.body_hash
     AND a.status = 'connected' AND a.external_id = j.account_external_id
-    AND instr(' ' || replace(COALESCE(t.scope, ''), ',', ' ') || ' ',
-      ' ' || CASE j.platform WHEN 'linkedin' THEN '${WRITE_SCOPE.linkedin}' WHEN 'tiktok' THEN '${WRITE_SCOPE.tiktok}'
-        WHEN 'youtube' THEN '${WRITE_SCOPE.youtube}' ELSE '${WRITE_SCOPE.instagram}' END || ' ') > 0
+    AND ${KAPSAM_SQL}
     AND j.site IN (SELECT value FROM json_each(?)) AND j.platform IN (SELECT value FROM json_each(?))
     AND (j.platform <> 'tiktok' OR NOT EXISTS (SELECT 1 FROM json_each(?)) OR CAST(j.user_id AS TEXT) IN (SELECT value FROM json_each(?)))
     AND (j.platform <> 'youtube' OR NOT EXISTS (SELECT 1 FROM json_each(?)) OR CAST(j.user_id AS TEXT) IN (SELECT value FROM json_each(?)))
     AND COALESCE(j.next_try_at, j.run_at) <= datetime('now') AND j.run_at > datetime('now', '-24 hours')
     AND NOT EXISTS (SELECT 1 FROM publish_jobs b WHERE b.account_id = j.account_id AND b.state = 'yayinlaniyor')
-    AND NOT ((SELECT count(*) FROM (SELECT c2.state FROM publish_jobs c2
-          WHERE c2.account_id = j.account_id AND (c2.state IN ('yayinlandi', 'basarisiz') OR ${DISMISSED_SQL("c2")}) AND ${SAYILMAZ("c2")}
-          ORDER BY c2.updated_at DESC, c2.id DESC LIMIT 3) w WHERE w.state <> 'yayinlandi') >= 3
-      AND j.approved_at <= (SELECT max(c.updated_at) FROM publish_jobs c WHERE c.account_id = j.account_id AND ${FAILED})))
+    AND NOT ${kesiciSql()})
   WHERE rn = 1 ORDER BY run_at LIMIT ?) RETURNING *`;
+
+// ykux7 (D-1.4): planlandi işin ayrıntısında isteğe bağlı held — kira bu işi şu an neden almaz: not_connected (hesap bağlı değil ya da başka
+// kimlikle), no_scope (yazma izni yok), breaker (kesici: hesabın son 3 sonucu başarısız ve iş son hatadan önce onaylandı), busy (hesapta yayınlanan
+// başka iş var); engel yoksa null. Sıra bu: ilk engel yazılır. Koşullar LEASE_SQL'deki metinle aynı (KAPSAM_SQL, kesiciSql; burada
+// kullanıcı süzgeciyle); kira değişmez.
+// Tek ek okuma, yalnız planlandi işte (öteki durumlarda alan yok, sorgu yok). Liste ve eylem yanıtlarında alan yok; eski istemci yok sayar.
+export const HELD_SQL = `SELECT COALESCE(a.status = 'connected' AND a.external_id = j.account_external_id, 0) AS bagli, ${KAPSAM_SQL} AS izin,
+  ${kesiciSql(true)} AS kesici, EXISTS (SELECT 1 FROM publish_jobs b WHERE b.account_id = j.account_id AND b.state = 'yayinlaniyor') AS mesgul
+  FROM publish_jobs j LEFT JOIN social_accounts a ON a.id = j.account_id AND a.user_id = j.user_id AND a.platform = j.platform
+  LEFT JOIN oauth_tokens t ON t.user_id = j.user_id AND t.platform = j.platform WHERE j.id = ? AND j.user_id = ?`;
+export const HELD = ["not_connected", "no_scope", "breaker", "busy"];
+const heldOf = r => !r ? null : !Number(r.bagli) ? HELD[0] : !Number(r.izin) ? HELD[1] : Number(r.kesici) ? HELD[2] : Number(r.mesgul) ? HELD[3] : null;
 
 // Token: kiradaki hesapla aynı kişi ve aynı platform kimliği (yeniden bağlama yarışında eski token kullanılmaz).
 // İlk bağ: "eskimiş" eşiği (STALE_AT). IG uzun ömürlü token (60 gün) son 7 günde, TikTok access token'ı (24 sa;
