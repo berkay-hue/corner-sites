@@ -183,7 +183,8 @@ test("B2 kabuk sırası (kabuk dosyası değişmez): brifYaz0 çipleri uyarıdan
 });
 test("B2 anahtar sözcük yazılırken ve görsel seçimi/görseller değişince özet yenilenir (S.brif)", () => {
   assert.ok(BJ.includes("ka.addEventListener('input',brifTazele);"));
-  assert.ok(BJ.includes("function kaydet(){S.sonGuncelle();if(st.id!=null)S.medyaKaydet(st.id,sonAl());brifTazele()}"));
+  /* byux13: Geçmiş'e giden kopya sonAl({sunucu:true}) (yerel kaydın gövde işareti gd sunucuya gitmez) */
+  assert.ok(BJ.includes("function kaydet(){S.sonGuncelle();if(st.id!=null)S.medyaKaydet(st.id,sonAl({sunucu:true}));brifTazele()}"));
   assert.ok(BJ.includes("istGorsel=true;bekleyenGorselsiz(true);brifTazele()}"));
   assert.ok(BJ.includes("istGorsel=false;bekleyenGorselsiz();brifTazele();"));
   assert.ok(kes(BJ, "function brifTazele(").includes("if(typeof S.brif==='function')try{S.brif()}catch(e){}"));
@@ -239,7 +240,8 @@ function adimOrtam({ yayin = "var", az = false } = {}) {
   const el = { "#bl-okur": ol("bl-okur"), "#bl-seo": ol("bl-seo"), "#bl-yayin": yayin === "yok" ? null : ol("bl-yayin", { hidden: yayin === "gizli" }), "#bl-yy-h": ol("bl-yy-h", { attrs: { tabindex: "-1" } }), "#bl-adim": ol("bl-adim") };
   const li = { hidden: false }, aY = { parentNode: li, getAttribute: () => "yayin" };
   el['#bl-adim a[data-adim="yayin"]'] = aY;
-  const ctx = { $: (s) => (s in el ? el[s] : null), S: { azHareket: () => az } };
+  /* byux13: adimGit "okur"da seçili sekmeyi (Önizleme | Markdown) odaklar; sekme yoksa bölümün kendisi */
+  const ctx = { $: (s) => (s in el ? el[s] : null), S: { azHareket: () => az }, secSekme: () => null };
   vm.createContext(ctx);
   vm.runInContext(["function adimHedef(", "function adimYaz(", "function adimGit(", "function adimKur("].map((b) => kes(BJ, b)).join("\n"), ctx);
   ctx.el = el; ctx.li = li;
@@ -303,10 +305,10 @@ function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = ne
 test("?v: studyo-blog.js f36 (Blog TR + EN), studyo-blog.css f44 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f36"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f36")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f44"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f44")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f37"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f37")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f45"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f45")/), 0);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f36" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f37" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f45">')); }
 });

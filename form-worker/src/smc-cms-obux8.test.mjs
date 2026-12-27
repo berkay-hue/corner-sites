@@ -394,13 +394,13 @@ test("12 ?v: cms.js f32 (2 sayfa), studyo-blog.css f44 (4 sayfa), cms.css f19; e
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9]|4[0-3])"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f19"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f44"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f45"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f32" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f44">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f45">'), p);
   assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f32", "f31", "f30", /);
-  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f32"[\s\S]*"studyo-blog\.css": "f44"/);
+  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f32"[\s\S]*"studyo-blog\.css": "f45"/);
 });
 
 test("13 inceleme: form açıkken sayfa baştan çizilince (düzen değişti) form girilenlerle yerinde kalır; aynı kart formu açar; kilitte ve sınır doluyken kapanır", () => {
