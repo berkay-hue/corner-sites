@@ -6,7 +6,10 @@
    studyo-kurgu-yayin.js'ten kopyalanıp uyarlandı (o dosya değişmez). Satır içi stil ve innerHTML yok; dış adres LinkedIn paylaşım sayfası.
    byux4: başarılı gönderim yerelde kaydedilir (studyo-blog-gonderim); aynı taslak aynı siteye gitmişse düğme "Gönderildi", değişiklikte yeniden gönderim sorulur.
    byux4 inceleme: saat girdisi durumu yeniler; görsel adresinin boyut sorgusu özete girmez; saati geçmiş plan "Şimdi" sayılır; geri kurulan cümle duyurulmaz;
-   onaylanmış gönderimin yeniden denemesi bir daha sormaz; site değişince sonuç alanı o sitenin kaydını gösterir; kayıt anahtarında başlık değil özeti. */
+   onaylanmış gönderimin yeniden denemesi bir daha sormaz; site değişince sonuç alanı o sitenin kaydını gösterir; kayıt anahtarında başlık değil özeti.
+   byux7: başlık SEO kartında düzenlenebilir. Gönderim kaydının ve kartın anahtarı üretimin önerdiği başlıktır (köprü kimlik; yoksa başlık): düzenleme
+   "Gönderildi" kaydını kaybettirmez, gönderilmiş yazıyı yeniden göndermek yine sorulur. Düzenlenmiş başlık içerik özetine girer (düğme yeniden açılır);
+   düzenlenmemişse özet eskisiyle bayt bayt aynı. Başlık ya da açıklama değişince bayat LinkedIn kutusu ve hata satırı kalkar. */
 (function(){'use strict';
 var S=window.Studyo,k=S&&S.blogKopru,d=document;if(!k||!S.el||!S.T)return;
 var ana=d.querySelector('.bl-sayfa .bl-ana');if(!ana)return;
@@ -98,7 +101,9 @@ function yerelOku(v){
   return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime();
 }
 function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_t){return new Date(ms).toISOString()}}
-function baslikAl(){var b=String(k.baslik()||'').replace(/\s+/g,' ').trim().slice(0,300);if(/[\ud800-\udbff]$/.test(b))b=b.slice(0,-1);return b}
+function baslikNorm(x){var b=String(x||'').replace(/\s+/g,' ').trim().slice(0,300);if(/[\ud800-\udbff]$/.test(b))b=b.slice(0,-1);return b}
+function baslikAl(){return baslikNorm(k.baslik())}
+function kimlikAl(){return typeof k.kimlik==='function'?baslikNorm(k.kimlik()):baslikAl()}
 function liMetin(){var b=String(k.baslik()||'').trim(),m=String(k.meta()||'').trim();return b&&m?b+'\n\n'+m:(b||m)}
 function host(u){try{return new URL(String(u||'')).hostname}catch(_h){return ''}}
 /* byux11: Google önizlemesindeki adres seçili sitenin host'u olur (köprü alanAdi); site yoksa / liste hazır değilse null = örnek alan adı. Yalnız görsel */
@@ -198,7 +203,7 @@ if(uretB&&mdB&&onz){mdB.setAttribute('data-birincil','');birincilYaz();
 
 /* ---- durum ---- */
 /* webD: bekle | hazir | bos | plan | giris | hata | kapali (not_ready: kanal gizlenir) */
-var webD='bekle',siteler=[],kalici=null,listeP=null,is=false,son=null,anahtar=null,ilkGorus=false;
+var webD='bekle',siteler=[],kalici=null,listeP=null,is=false,son=null,anahtar=null,ilkGorus=false,hzMetin=null,basMeta=null;
 function kanal(){return kWeb.checked?'web':kLi.checked?'linkedin':'instagram'}
 function seciliSite(){for(var i=0;i<siteler.length;i++){if(siteler[i].i.checked)return siteler[i]}return null}
 function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
@@ -345,10 +350,11 @@ function kayitEkle(x){
   bellek=l;var ls=depoBozuk?null:depo();if(!ls)return;
   try{ls.setItem(KAYIT,JSON.stringify(l))}catch(_y){depoBozuk=true}
 }
-function taslakAnahtar(){var id=k.taslakId();return (id==null?'':String(id))+'|'+basit(baslikAl())}
+function taslakAnahtar(){var id=k.taslakId();return (id==null?'':String(id))+'|'+basit(kimlikAl())}
 /* inceleme 2: Pexels görselinin boyut sorgusu (?h=650 / ?w=940) özete girmez; Geçmiş'ten açılan yazıda görsel adresleri başka boyutla gelir */
 function pxSade(s){return String(s||'').replace(/(https:\/\/images\.pexels\.com\/[^?\s)"]*)\?[^\s)"]*/g,'$1')}
-function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak(),o=pxSade(md);return {md:md,kp:kp,h:o.length+':'+basit(o)+':'+pxSade(kp&&kp.url)}}
+function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak(),o=pxSade(md),b=baslikAl();
+  return {md:md,kp:kp,h:o.length+':'+basit(o)+':'+pxSade(kp&&kp.url)+(b!==kimlikAl()?':b'+basit(b):'')}}
 function kayitAt(g){return g.at?yerelDeger(Date.parse(g.at)):''}
 /* inceleme 3: planlanan saati geçmiş kayıt gitmiş sayılır; "Şimdi" ile aynıdır (geçmiş saat formu geçersiz bırakmasın) */
 function atGecti(g){return !!g.at&&!(Date.parse(g.at)>Date.now())}
@@ -489,7 +495,7 @@ function webGonder(onayli){
 
 /* ---- gönder: LinkedIn (hızlı paylaş; sunucu yok) ---- */
 function hizliYaz(metin){
-  hzTemizle();
+  hzTemizle();hzMetin=metin;
   var hh=el('h4','bl-yy-hz-baslik',T('LinkedIn’de paylaş','Share on LinkedIn'));hh.id=on+'hz-h';hz.appendChild(hh);
   hz.appendChild(el('p','bl-yy-hz-adim',T('1. Metni kopyala. 2. LinkedIn paylaşım sayfasını aç. 3. Metni yapıştırıp paylaş.','1. Copy the text. 2. Open the LinkedIn share page. 3. Paste the text and share.')));
   var dn=el('p','sr bl-yy-hz-ses');dn.setAttribute('role','status');
@@ -531,10 +537,12 @@ gb.addEventListener('click',function(){
 k.yenile=function(){
   var var0=!!k.hazir();
   kart.hidden=!var0;
-  if(!var0){hataYaz('');ciktiYaz(null);hzTemizle();son=null;anahtar=null;kurulan=null;return}
-  var an=String(k.taslakId()||'')+'|'+baslikAl();
+  if(!var0){hataYaz('');ciktiYaz(null);hzTemizle();son=null;anahtar=null;kurulan=null;basMeta=null;return}
+  var an=String(k.taslakId()||'')+'|'+kimlikAl(),bm=baslikAl()+'\n'+String(k.meta()||'').trim();
   if(anahtar!==null&&an!==anahtar){hataYaz('');ciktiYaz(null);hzTemizle();son=null}
-  anahtar=an;
+  /* byux7: aynı taslakta başlık / açıklama düzenlendi: eski hata ve eski metinli LinkedIn kutusu kalkar, gönderim sonucu durur */
+  else if(basMeta!==null&&bm!==basMeta){hataYaz('');if(!hz.hidden&&hzMetin!==liMetin())hzTemizle()}
+  anahtar=an;basMeta=bm;
   if(!ilkGorus){ilkGorus=true;listeYaz(false)}else{kayittanKur();durumYaz()}
 };
 k.yenile();

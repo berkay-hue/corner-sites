@@ -114,7 +114,7 @@ test("a2) sonuç başlık satırı: h2 16/600; sayılar çerçevesiz düz meta (
 });
 
 test("a3) kart ve ölçer adları gövde yazısı (--govde) 13/600 (büyük harf ve eş aralık yok); sayı tabular-nums", () => {
-  assert.equal(kural(bolum1, ".bl-sayfa .bl-snip-ad b,.bl-sayfa .bl-olc-ust>span:first-child"),
+  assert.equal(kural(bolum1, ".bl-sayfa .bl-snip-ad b,.bl-sayfa .bl-olc-ust>label"),
     "font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);letter-spacing:0;text-transform:none;color:var(--ink)");
   assert.equal(kural(bolum1, ".bl-sayfa .bl-olc-sayi"), "font-variant-numeric:tabular-nums");
 });
@@ -242,11 +242,11 @@ test("c) ?v: studyo-blog.css f30 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; b
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f31"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f10"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f32"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f11"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f11" defer></script>'), p);
 });
 
 test("a9) dar ekran (≤768): başlık + Yeni taslak + ⋯ ilk satırda, meta satırı altında tam genişlik; kart SEO'nun ardında 16 px aralıkla", () => {

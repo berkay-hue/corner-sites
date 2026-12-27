@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f40">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-blog.css?v=f31">
+<link rel="stylesheet" href="/assets/studyo-blog.css?v=f32">
 </head>
 <body>
 <script src="/assets/panel.js?v=f20" async></script>
@@ -183,8 +183,8 @@
                   <p class="bl-snip-baslik" id="bl-snip-baslik"></p>
                   <p class="bl-snip-meta" id="bl-snip-meta"></p>
                   <div class="bl-olcer">
-                    <div class="bl-olc" id="bl-olc-baslik"><div class="bl-olc-ust"><span>Başlık</span><span class="bl-olc-sayi"></span></div><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum"></p></div>
-                    <div class="bl-olc" id="bl-olc-meta"><div class="bl-olc-ust"><span>Meta açıklama</span><span class="bl-olc-sayi"></span></div><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum"></p></div>
+                    <div class="bl-olc" id="bl-olc-baslik"><div class="bl-olc-ust"><label for="bl-baslik-girdi">Başlık</label><span class="bl-olc-sayi" id="bl-baslik-sayi"></span></div><input class="st-girdi bl-alan" type="text" id="bl-baslik-girdi" maxlength="90" autocomplete="off" placeholder="Yazının başlığı" aria-describedby="bl-baslik-sayi bl-baslik-durum"><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-baslik-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-baslik-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Önerilen başlığa dön</span></button></div>
+                    <div class="bl-olc" id="bl-olc-meta"><div class="bl-olc-ust"><label for="bl-meta-girdi">Meta açıklama</label><span class="bl-olc-sayi" id="bl-meta-sayi"></span></div><textarea class="st-girdi bl-alan" id="bl-meta-girdi" rows="2" maxlength="160" placeholder="Arama sonucunda başlığın altında görünen 1–2 cümle" aria-describedby="bl-meta-sayi bl-meta-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-meta-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-meta-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Önerilen açıklamaya dön</span></button></div>
                   </div>
                 </section>
             </aside>
@@ -403,8 +403,8 @@
 <script src="/assets/studyo-kabuk.js?v=f57" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/studyo-motor.js?v=f8" defer></script>
-<script src="/assets/studyo-blog.js?v=f21" defer></script>
-<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>
+<script src="/assets/studyo-blog.js?v=f22" defer></script>
+<script src="/assets/studyo-blog-yayin.js?v=f11" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
 </html>

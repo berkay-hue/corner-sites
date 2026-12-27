@@ -5,12 +5,16 @@
    Görselli (25.11): Pexels stok fotoğrafları önizlemeye + HTML/Markdown çıktısına eklenir; Görselsiz çıktı aynen kalır.
    B (26.11): son sonuç + görsel kurgusu kalır (cfg.sonAl/sonVer → kabuk studyo-son-blog + /app/drafts/:id/media, uç yoksa yerel);
    sayfa değişince yarıda kalan görsel işi geri gelince sürer (aynı foto, hak ikinci kez düşmez); üretim yarıda kaldıysa
-   (studyo-bekleyen-blog) Geçmiş yoklanır, taslak düştüyse açılır. MP4: SmcMotor ile tarayıcıda, sayfadan çıkmadan. */
+   (studyo-bekleyen-blog) Geçmiş yoklanır, taslak düştüyse açılır. MP4: SmcMotor ile tarayıcıda, sayfadan çıkmadan.
+   byux7: başlık ve meta açıklama SEO kartında düzenlenir (st.baslik / st.meta tek kaynak); kâğıt, önizleme, ölçerler, Markdown/HTML ve köprü
+   anında yenilenir. Düzenlenmiş hâl medya kaydında (blog.title / blog.meta) saklanır: yenilemede ve Geçmiş'ten açılışta geri gelir. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 (function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0};
+var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null,is:0,surum:0};
+/* byux7: ilk = üretimin önerdiği başlık ve meta (bellekte; "Önerilene dön" ve gönderim kaydının kimliği). Geçmiş'ten açılan kayıtta meta bilinmez ('') */
+var ilk={baslik:'',meta:''},geriT=null;
 /* görseller: is = iş sayacı (yeni üretim eskisini iptal eder), fotolar = tek aramanın listesi,
    yer = [{k:-1 kapak | k:n n. H2, f:foto|null}], tek = deneme (yalnız kapak, Başka görsel yok) */
 var secim=null,istGorsel=false,g={is:0,ac:null,fotolar:[],yer:[],sira:0,tek:false,yuklu:false,konu:'',bozuk:{},ist:false,harcandi:false};
@@ -112,7 +116,9 @@ function olcer(id,n,dur,yok){
   var cb=$('.bl-cubuk',k);if(cb)cb.hidden=!!yok;
   if(yok){k.setAttribute('data-d','yok');var s0=$('.bl-olc-sayi',k);if(s0)s0.textContent='';var d0=$('.bl-olc-durum',k);if(d0)d0.textContent=yok;return}
   var sinir=id==='bl-olc-baslik'?[30,60,90]:[70,160,160],max=sinir[1],durum;
-  if(n<sinir[0])durum='kisa';else if(n<=sinir[1])durum='ok';else if(n<=sinir[2])durum='uzun';else durum='asiri';
+  /* byux7: alan boşsa (kullanıcı sildi) "boş" öğüdü; düzenleme alanı varken öğüt verilir (O12) */
+  if(!n&&dur.bos)durum='bos';
+  else if(n<sinir[0])durum='kisa';else if(n<=sinir[1])durum='ok';else if(n<=sinir[2])durum='uzun';else durum='asiri';
   if(id==='bl-olc-meta'&&n>160)durum='asiri';
   k.setAttribute('data-d',durum);
   var say=$('.bl-olc-sayi',k);if(say)say.textContent=n+' / '+max;
@@ -134,8 +140,52 @@ function snipYaz(){
   var b=$('#bl-snip-baslik');if(b)b.textContent=Array.from(st.baslik).length>60?Array.from(st.baslik).slice(0,58).join('').replace(/\s+\S*$/,'')+' …':st.baslik;
   var m=$('#bl-snip-meta');if(m){m.textContent=Array.from(st.meta).length>158?Array.from(st.meta).slice(0,155).join('').replace(/\s+\S*$/,'')+' …':st.meta;
     if(!st.meta){var cz=el('span','ipucu','—');cz.setAttribute('aria-hidden','true');m.appendChild(cz);m.appendChild(el('span','sr',T('Meta açıklama yok','No meta description')))}}
-  olcer('bl-olc-baslik',S.cp(st.baslik),{kisa:T('Kısa; anahtar sözcük ekleyebilirsin.','Short; you could add a keyword.'),ok:T('Arama sonucunda tam görünür.','Shows in full in search results.'),uzun:T('Arama sonucunda kesilebilir.','May be cut off in search results.'),asiri:T('Çok uzun; kısalt.','Too long; shorten it.')});
-  olcer('bl-olc-meta',S.cp(st.meta),{kisa:T('Kısa; bir cümle daha ekleyebilirsin.','Short; you could add another sentence.'),ok:T('Uygun uzunlukta.','A good length.'),uzun:T('Uygun uzunlukta.','A good length.'),asiri:T('Arama sonucunda kesilir.','Will be cut off in search results.')},st.meta?null:T('Bu kayıtta meta açıklama yok.','This record has no meta description.'));
+  olcer('bl-olc-baslik',S.cp(st.baslik),{bos:T('Başlık boş; yazıya bir başlık yaz.','The title is empty; give the post a title.'),kisa:T('Kısa; anahtar sözcük ekleyebilirsin.','Short; you could add a keyword.'),ok:T('Arama sonucunda tam görünür.','Shows in full in search results.'),uzun:T('Arama sonucunda kesilebilir.','May be cut off in search results.'),asiri:T('Çok uzun; kısalt.','Too long; shorten it.')});
+  /* byux1: kayıtta meta yoksa (Geçmiş'ten açılan taslak) ölçer nötr; byux7: önerilen meta silindiyse "boş" öğüdü (alan orada) */
+  olcer('bl-olc-meta',S.cp(st.meta),{bos:T('Boş; arama sonucunda başlığın altında görünecek 1–2 cümle yaz.','Empty; write 1–2 sentences to show under the title in search results.'),kisa:T('Kısa; bir cümle daha ekleyebilirsin.','Short; you could add another sentence.'),ok:T('Uygun uzunlukta.','A good length.'),uzun:T('Uygun uzunlukta.','A good length.'),asiri:T('Arama sonucunda kesilir.','Will be cut off in search results.')},st.meta||ilk.meta?null:T('Bu kayıtta meta açıklama yok.','This record has no meta description.'));
+}
+/* ---- byux7 (A4-1a / E2-2): başlık ve meta açıklama alanları ----
+   Alan → st (tek kaynak) → kâğıdın başı (yalnız başlık + özet yeniden yazılır; görseller yeniden çizilmez), önizleme + ölçer, HTML, köprü, kayıt.
+   Alan değeri yalnız program değiştirince yazılır (alanYaz): yazarken imleç ve boşluk bozulmaz. */
+function tekSatir(x){return String(x==null?'':x).replace(/\s+/g,' ').trim()}
+function alanYaz(){var b=$('#bl-baslik-girdi'),m=$('#bl-meta-girdi');if(b&&b.value!==st.baslik)b.value=st.baslik;if(m&&m.value!==st.meta)m.value=st.meta;oneriYaz()}
+function oneriYaz(){
+  var b=$('#bl-baslik-oneri'),m=$('#bl-meta-oneri');
+  if(b)b.hidden=!(st.md&&ilk.baslik&&st.baslik!==ilk.baslik);
+  if(m)m.hidden=!(st.md&&ilk.meta&&st.meta!==ilk.meta);
+}
+function basCiz(){
+  var k=$('#bl-makale');if(!k)return;
+  var ok=k.closest?k.closest('.bl-okur'):null,h=$('#bl-makale .bl-baslik'),o=$('#bl-makale .bl-ozet');
+  if(st.baslik){if(!h){h=el('h2','bl-baslik');h.id='bl-baslik';k.insertBefore(h,k.firstChild)}h.textContent=st.baslik;if(ok)ok.setAttribute('aria-labelledby','bl-baslik')}
+  else{if(h&&h.parentNode)h.parentNode.removeChild(h);if(ok)ok.removeAttribute('aria-labelledby')}
+  if(st.meta){if(!o){o=el('p','bl-ozet');h=$('#bl-makale .bl-baslik');k.insertBefore(o,h?h.nextSibling:k.firstChild)}o.textContent=st.meta}
+  else if(o&&o.parentNode)o.parentNode.removeChild(o);
+}
+function basUygula(){basCiz();st.html=htmlTam();snipYaz();oneriYaz();kopruYenile();kaydet()}
+function geriKapat(){var t=geriT;geriT=null;if(t&&t.kapat&&t.el&&t.el.isConnected)try{t.kapat()}catch(e){}}
+function alanDegis(ad,g){if(!st.md)return;st[ad]=tekSatir(g.value);geriKapat();basUygula()}
+/* "Önerilen başlığa dön": bellekteki ilk değer geri gelir; tek duyuru Geri al bildirimi (kit ck.toast, yoksa kabuk bildirimi).
+   Geri al yalnız aynı taslak ekrandayken ve alana yeniden yazılmadıysa çalışır; odak alanda kalır */
+function oneriDon(ad){
+  var g=$(ad==='baslik'?'#bl-baslik-girdi':'#bl-meta-girdi');if(!st.md||!g||!ilk[ad])return;
+  var onceki=g.value,surum=st.surum;geriKapat();
+  g.value=ilk[ad];st[ad]=ilk[ad];basUygula();g.focus();
+  var m=ad==='baslik'?T('Önerilen başlık geri geldi.','The suggested title is back.'):T('Önerilen açıklama geri geldi.','The suggested description is back.'),ck=window.ck;
+  if(!ck||typeof ck.toast!=='function'){S.toast(m);return}
+  var t=ck.toast({metin:m,eylem:T('Geri al','Undo'),odakGeri:g,eylemFn:function(){
+    if(geriT!==t)return;geriT=null;if(st.surum!==surum||!st.md)return;
+    g.value=onceki;st[ad]=tekSatir(onceki);basUygula();g.focus()}});
+  geriT=t;
+}
+function alanKur(){
+  [['baslik','#bl-baslik-girdi','#bl-baslik-oneri'],['meta','#bl-meta-girdi','#bl-meta-oneri']].forEach(function(x){
+    var g=$(x[1]),b=$(x[2]);
+    if(g)g.addEventListener('input',function(){alanDegis(x[0],g)});
+    if(b)b.addEventListener('click',function(){oneriDon(x[0])});
+  });
+  /* meta tek paragraf: Enter satır açmaz (yapıştırılan satır sonları boşluğa döner) */
+  var m=$('#bl-meta-girdi');if(m)m.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing)e.preventDefault()});
 }
 
 /* ---- görsel yardımcıları ---- */
@@ -235,7 +285,8 @@ function htmlTam(){
 }
 function ciz(r,q){
   var x=r.drafts[0]||{};
-  st.baslik=String(x.title||'').trim();st.meta=String(x.meta||'').trim();st.md=String(x.text||'').trim();
+  st.baslik=tekSatir(x.title);st.meta=tekSatir(x.meta);st.md=String(x.text||'').trim();
+  ilk={baslik:st.baslik,meta:st.meta};st.surum++;geriKapat();
   var B=st.B=ayristir(st.md);
   /* yeni taslak: eski görsel işini iptal et (geç gelen sonuç yeni yazıya karışmasın) */
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
@@ -245,7 +296,7 @@ function ciz(r,q){
   st.html=htmlTam();
   var kl=kelime(st.md),dk=Math.max(1,Math.round(kl/200)),h2=B.filter(function(b){return b.t==='h2'}).length;
   var bi=$('#bl-bilgi');if(bi){bi.textContent='';[T(kl+' kelime',kl+' words'),T('~'+dk+' dk okuma','~'+dk+' min read'),T(h2+' ara başlık',h2+(h2===1?' section':' sections'))].forEach(function(s){bi.appendChild(el('span',null,s))})}
-  snipYaz();not('');gNot('');kopruYenile();
+  snipYaz();alanYaz();not('');gNot('');kopruYenile();
 }
 /* Gövde: bölüm görselleriyle, başlık (# ) ve kapak olmadan (Web sitesi gönderimi başlığı ve kapağı ayrı alan olarak yollar) */
 function mdGovde(){
@@ -412,13 +463,14 @@ function fotoAc(o){
   return {id:id,src:{large2x:s,large:s,medium:s},width:Number(o.w)||0,height:Number(o.h)||0,alt:kisa(o.alt,120),photographer:kisa(o.photographer,80),
     url:typeof o.url==='string'&&PX_SAY.test(o.url)?o.url:'',photographer_url:typeof o.photographer_url==='string'&&PX_SAY.test(o.photographer_url)?o.photographer_url:''};
 }
+/* byux7 (Yol A): görselsiz taslakta da kayıt döner; blog.title / blog.meta düzenlenmiş başlık ve açıklama (yenilemede ve Geçmiş'te geri gelir) */
 function sonAl(){
-  if(!g.fotolar.length&&!g.ist)return null;
+  if(!st.md&&!g.fotolar.length&&!g.ist)return null;
   var l=[];g.yer.forEach(function(y){[y.f,y.eski].forEach(function(f){if(f&&l.indexOf(f)<0)l.push(f)})});
   g.fotolar.forEach(function(f){if(l.indexOf(f)<0)l.push(f)});
   var ph=[];l.slice(0,12).forEach(function(f){var o=fotoKisa(f);if(o)ph.push(o)});
   function yap(){var v={};ph.forEach(function(o){v[String(o.id)]=1});
-    return {photos:ph.slice(),blog:{ist:!!g.ist,tek:!!g.tek,yuklu:!!g.yuklu,harcandi:!!g.harcandi,sira:g.sira|0,
+    return {photos:ph.slice(),blog:{ist:!!g.ist,tek:!!g.tek,yuklu:!!g.yuklu,harcandi:!!g.harcandi,sira:g.sira|0,title:st.baslik,meta:st.meta,
       yer:g.yer.map(function(y){var o={k:y.k};if(y.f&&v[String(y.f.id)])o.f=Number(y.f.id);if(y.eski&&v[String(y.eski.id)])o.e=Number(y.eski.id);return o})}}}
   /* worker sınırı 8192 bayt (UTF-8) */
   function bayt(x){var j=JSON.stringify(x);try{return new TextEncoder().encode(j).length}catch(e){return j.length*2}}
@@ -427,6 +479,7 @@ function sonAl(){
 }
 function sonVer(m){
   var b=m&&m.blog;
+  if(b&&typeof b==='object'&&st.md)basVer(b);
   if(!b||typeof b!=='object'){if(devamGorsel&&!g.fotolar.length){devamGorsel=false;g.ist=true;gorselSur()}devamGorsel=false;return}
   devamGorsel=false;
   var fs=[],by={};(Array.isArray(m.photos)?m.photos:[]).forEach(function(o){var f=fotoAc(o);if(f&&!by[String(f.id)]){by[String(f.id)]=f;fs.push(f)}});
@@ -439,10 +492,17 @@ function sonVer(m){
   if(g.harcandi){if(g.yer.length){makaleCiz();st.html=htmlTam()}return}
   if(g.ist)gorselSur();
 }
+/* byux7: kayıttaki düzenlenmiş başlık / meta (string ise; eski kayıtta alan yok) st'yi kurar, kâğıt ve önizleme yeniden çizilir */
+function basVer(b){
+  var t=typeof b.title==='string'?tekSatir(b.title).slice(0,300):null,mm=typeof b.meta==='string'?tekSatir(b.meta).slice(0,160):null;
+  if((t==null||t===st.baslik)&&(mm==null||mm===st.meta)){alanYaz();return}
+  if(t!=null)st.baslik=t;if(mm!=null)st.meta=mm;
+  makaleCiz();st.html=htmlTam();snipYaz();alanYaz();
+}
 function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
-  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;rozetYaz();devamGorsel=false;
+  st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;st.is=0;st.surum++;ilk={baslik:'',meta:''};geriKapat();alanYaz();rozetYaz();devamGorsel=false;
   S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kopruYenile();
 }
 
@@ -559,6 +619,7 @@ function kur(){
     if(n&&n.getAttribute('aria-busy')==='true'&&!g.harciyor){g.is++;if(g.ac)try{g.ac.abort()}catch(e){}g.ac=null;g.ist=false;S.mesgulAyar('gorsel',false);kaydet();gNot('');S.durum(T('Görsel araması durduruldu.','Image search stopped.'))}
   }});
   var mk=$('#bl-makale');if(mk)mk.addEventListener('click',gorselTik);
+  alanKur();
   kopyaKur('#bl-kopya-md',mdTam,function(){return T('Markdown kopyalandı.','Markdown copied.')});
   kopyaKur('#bl-kopya-html',htmlTam,function(){return T('HTML kopyalandı.','HTML copied.')});
   var ind=$('#bl-indir');if(ind)ind.addEventListener('click',function(){
@@ -587,6 +648,8 @@ S.blogKopru={
   hazir:function(){return !!st.md},
   baslik:function(){return st.baslik},
   meta:function(){return st.meta},
+  /* byux7: üretimin önerdiği başlık; gönderim kaydının anahtarı (düzenleme kaydı kaybettirmez) */
+  kimlik:function(){return ilk.baslik},
   md:function(){return st.md?mdTam():''},
   govde:function(){return st.md?mdGovde():''},
   kapak:function(){var f=yerF(-1),u=f?buyuk(f):'';return f&&PX_IMG.test(u)?{url:u,credit:String(f.photographer||'').trim().slice(0,200)}:null},
@@ -621,6 +684,9 @@ S.kaydet({
     devamGorsel=false;g.ist=istGorsel;
     /* kota geç gelip kilit/yok çıktıysa (Görselli 'bekle'de seçilmişti) eski davranış: sessizce görselsiz */
     if(g.ist){var no=g.is;hakBekle(function(){if(no!==g.is)return;var x=S.stokDurum();if(x!=='acik'&&x!=='deneme'){g.ist=false;kaydet();return}gorselBasla(no)})}
+    /* byux7: yeni taslağın medya kaydı bir kez (başlık + meta Geçmiş'e gider; görselsizde de). Yerel son kayıt kabukta bu çağrının hemen ardından
+       (sonKaydet) yazılır: burada sonGuncelle çağrılmaz, yoksa önceki taslağın kaydı yeni medyayla bir an yazılırdı */
+    if(st.id!=null)S.medyaKaydet(st.id,sonAl());
   },
   sonAl:sonAl,sonVer:sonVer,temizle:temizle,
   basla:kur
