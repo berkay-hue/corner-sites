@@ -291,17 +291,17 @@ window.smcRadarBasla=function(a){
     return b}
 
   function otoR(t){return t.rakipler.filter(function(r){return r.otomatik})}
-  /* rrux6 (B17: VE-6): kaynak hatası ya da otomatik okunan LinkedIn'in hatası rozete sayılır. B8: hiç taranmamış takipte tek bekleme notu */
-  function rHata(r){var ds=r.durum||{};return !!ds.son_hata||(ds.li_oto===true&&!!ds.li_hata)}
+  /* rrux6 (B17: VE-6): kaynak hatası ya da otomatik okunan LinkedIn'in hatası rozete sayılır ("istek": sonraki turda yeniden denenir, hata değil). B8: hiç taranmamış takipte tek bekleme notu */
+  function rHata(r){var ds=r.durum||{};return !!ds.son_hata||(ds.li_oto===true&&!!ds.li_hata&&ds.li_hata!=='istek')}
   function hicTaranmadi(t){var o=otoR(t);return !t.kapsam_disi&&o.length>0&&!o.some(function(r){return sayi(r.durum.son_tarama,0)>0})}
   function ilkNot(t){return hicTaranmadi(t)&&!taraniyor[t.id]}
   function cip(cls,txt){return el('span','rozet '+cls,txt)}
   /* rrux4 (B4): tarama sürerken rozet "Taranıyor (2/6)" (taraniyor[id] = {i: sıradaki rakip, n: taranacak}); canlı bölge değil */
   function durumCip(t){var o=otoR(t),p=taraniyor[t.id];if(p)return cip('rozet-bilgi',p.n>1?L('Taranıyor ('+p.i+'/'+p.n+')','Scanning ('+p.i+'/'+p.n+')'):L('Taranıyor','Scanning'));
     if(t.kapsam_disi)return null;if(!o.length)return cip('rozet-notr',L('Elle takip','Manual tracking'));
-    var tarandi=o.filter(function(r){return sayi(r.durum.son_tarama,0)>0}),hz=o.filter(rHata);
+    var tarandi=o.filter(function(r){return sayi(r.durum.son_tarama,0)>0}),hz=o.filter(rHata),tm=hz.filter(function(r){var ds=r.durum||{};return (!!ds.son_hata||!(r.web||r.feed))&&(ds.li_oto!==true||!!ds.li_hata)}); /* rrux6 (inceleme 1): tm = rakibin bütün kaynakları (web/RSS + otomatik LinkedIn) okunamadı; biri okunduysa "Kısmen okundu" */
     if(!tarandi.length)return cip('rozet-notr',L('İlk tarama bekliyor','Waiting for first scan'));
-    if(hz.length>=o.length)return cip('rozet-hata',L('Tamamlanamadı',"Couldn't complete"));
+    if(tm.length>=o.length)return cip('rozet-hata',L('Tamamlanamadı',"Couldn't complete"));
     if(hz.length)return cip('rozet-uyari',L('Kısmen okundu','Partly read'));
     return cip('rozet-ok',L('Tarandı','Scanned'))}
   function zamanMetin(t){var o=otoR(t);if(t.kapsam_disi)return L('Planının kapsamı dışında; taranmaz.',"Outside your plan; not scanned.");
@@ -650,8 +650,8 @@ window.smcRadarBasla=function(a){
      İçerik kart çizildikten 50 ms sonra yazılır: bölge DOM'da hazırken değişir ve duyurulur (kit toast canlı bölgesi gibi).
      En çok iki satır: 1) sonuç + okunamayan kaynak (ilgili rakibe götüren bağlantı) + atlananlar; 2) yalnız gerekirse elleSatir + Gönderi ekle */
   function sonucKutu(t){var id=str(t.id);return sonuclar[id]||(sonuclar[id]={el:el('div','ck-uyari rr-sonuc'),v:null})}
-  function sonucBekle(t){var s=sonucKutu(t),k=kartBul(t.id),bs=k&&$('.rr-takip__bas',k);s.v={bekle:true,elle:t.rakipler.some(function(x){return elleKanallar(x).length>0})};sonucCiz(s);
-    if(bs&&s.el.parentNode!==k)k.insertBefore(s.el,bs.nextSibling)}
+  function sonucBekle(t){var s=sonucKutu(t),k=kartBul(t.id),bs=k&&$('.rr-takip__bas',k),nt=k&&$('#rr-t-'+idK(t.id)+'-tara',k),tb=nt&&$(sec('tara',t.id),k);s.v={bekle:true,elle:t.rakipler.some(function(x){return elleKanallar(x).length>0})};sonucCiz(s); /* rrux6 (inceleme 2): ilk tarama notu tarama başlayınca kalkar, bekleme kutusu yerine geçer; meşgul düğme ona bağlı kalmaz */
+    if(tb)tb.removeAttribute('aria-describedby');if(nt&&nt.parentNode)nt.parentNode.removeChild(nt);if(bs&&s.el.parentNode!==k)k.insertBefore(s.el,bs.nextSibling)}
   function sonucYaz(t,v){var s=sonucKutu(t);s.v=v;setTimeout(function(){if(s.v===v){sonucCiz(s);sonucGoster(s.el)}},50)}
   /* sonuç ekranın altında kaldıysa (390’da alt çubuğun arkası) en yakın kenara kaydırılır; yalnız odak bu kartta (ya da body’de) iken:
      arama kutusunda ya da başka kartta olan kullanıcının yeri değişmez (scroll-padding alt çubuğu ve toast’u sayar) */

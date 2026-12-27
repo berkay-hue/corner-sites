@@ -256,6 +256,16 @@ test('rrux6 B17 (VE-6, S7): LinkedIn hatası rozete sayılır — hepsi "Tamamla
   assert.equal(rozet(TAK([RAK(1, { durum: { li_oto: false, li_hata: 'engel' } }), RAK(2)])), 'Tarandı', 'bayrak kapalı / otomatik değil: eski hata sayılmaz');
   assert.equal(rozet(TAK([RAK(1, { durum: { son_hata: 'bos' } }), RAK(2)])), 'Kısmen okundu', 'kaynak hatası eskisi gibi');
   assert.equal(ortam({ en: true }).durumCip(TAK([liH(1, 'url')])).textContent, "Couldn't complete");
+  // inceleme 1: rakip başına kaynak — blog okundu + LinkedIn okunamadı (tek rakip) "Kısmen okundu"; "istek" (sonraki turda yeniden) hata değil
+  const webLi = (id, k, o = {}) => RAK(id, { li: LIC('w' + id), durum: { son_tarama: N - 2 * H, kaynak: 'rss', li_oto: true, li_son: N - 2 * H, li_hata: k, ...o } });
+  assert.equal(rozet(TAK([webLi(1, 'bos')])), 'Kısmen okundu', 'webli: blog okundu, LinkedIn boş');
+  assert.equal(rozet(TAK([webLi(1, 'http_999'), webLi(2, 'engel')])), 'Kısmen okundu', 'iki rakipte de blog okundu');
+  assert.equal(rozet(TAK([webLi(1, 'istek'), RAK(2)])), 'Tarandı', 'istek hata sayılmaz');
+  assert.equal(rozet(TAK([liH(1, 'istek')])), 'Tarandı');
+  assert.equal(rozet(TAK([webLi(1, 'http_404', { son_hata: 'bos' })])), 'Tamamlanamadı', 'web ve LinkedIn ikisi de okunamadı');
+  assert.equal(rozet(TAK([webLi(1, '', { son_hata: 'bos' })])), 'Kısmen okundu', 'web okunamadı, LinkedIn okundu');
+  assert.equal(rozet(TAK([RAK(1, { durum: { son_hata: 'bos' } })])), 'Tamamlanamadı', 'yalnız web kaynağı, okunamadı');
+  assert.equal(ilk(c.takipCiz(TAK([webLi(1, 'istek')])), 'details.rr-son').open, false, 'istek kendi başına listeyi açmaz');
   // hata varken "Rakipler ve içerikler" açık gelir (nedeni görünür)
   assert.equal(ilk(c.takipCiz(TAK([liH(1, 'http_404')])), 'details.rr-son').open, true);
 });
@@ -287,10 +297,10 @@ test('rrux6 kapsam dışı: içerik slice(0,50) değişmedi (kanal başına sayf
   assert.ok(kes(JS, '  function sosyalCiz(').includes("'data-rr':'kayit-ekle'"));
 });
 
-test('rrux6 ?v: rakip-radar.js f18 (TR + EN), rakip-radar.css f9 değişmedi; eski f17 yok', () => {
+test('rrux6 ?v: rakip-radar.js f19 (TR + EN), rakip-radar.css f9 değişmedi; eski f18 / f17 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f18" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f19" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f9">'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f17"'), d + ': eski sürüm yok');
+    assert.ok(!h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"'), d + ': eski sürüm yok');
   }
 });
