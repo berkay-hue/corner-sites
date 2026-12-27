@@ -42,6 +42,7 @@ function oge(tag, id, cls) {
     appendChild(c) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); this.children.push(c); c.parentNode = this; return c; },
     insertBefore(c, ref) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; },
     get firstChild() { return this.children[0] || null; },
+    get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; },
     contains(x) { while (x) { if (x === this) return true; x = x.parentNode; } return false; },
     matches(s) { return s.startsWith("#") ? o.id === s.slice(1) : s.startsWith(".") ? o.classList.contains(s.slice(1)) : o.tagName === s.toUpperCase(); },
     querySelector(sel) { const ara = (x) => { for (const y of x.children) { if (y.matches(sel)) return y; const r = ara(y); if (r) return r; } return null; }; return ara(o); },
@@ -115,15 +116,17 @@ test("K2 çipler: Blog kanca vermezse yalnız konu (Video'nun 'Süre: Orta'sı y
 });
 
 /* ---------- A3-2: üretimde form kilidi ---------- */
-function yukOrtam({ yukAcik, onceInert = [] } = {}) {
+function yukOrtam({ yukAcik, yukNot, onceInert = [] } = {}) {
   const form = oge("form", "form");
   const c = [oge("div", "", "st-cek-bas"), oge("div", "", "st-alan"), oge("div", "", "st-alan"), oge("fieldset", "", "cipler"), oge("fieldset", "gorsel-secim", "cipler st-gorsel"),
     oge("details", "", "st-acilir"), oge("details", "stil-acilir", "st-acilir"), oge("div", "ses-satir", "ses-satir"), oge("div", "", "sr"), oge("p", "", "st-kvkk"), oge("div", "", "st-gonder")];
   c.forEach((x) => form.appendChild(x));
   onceInert.forEach((i) => c[i].setAttribute("inert", ""));
-  const ctx = { form, cfg: yukAcik === undefined ? {} : { yukAcik }, D: { view: "bos" }, Array };
+  const cfg = yukAcik === undefined ? {} : { yukAcik };
+  if (yukNot) cfg.yukNot = yukNot;
+  const ctx = { form, cfg, D: { view: "bos" }, Array, String, $: (s, k) => (k || form).querySelector(s), el: (t, c, i) => { const e = oge(t); if (c) e.className = c; if (i != null) e.textContent = i; return e; } };
   vm.createContext(ctx);
-  vm.runInContext(kes(K, "var YUK_ACIK=") + kes(K, "function formYuk(") + "\nthis.f=formYuk;", ctx);
+  vm.runInContext(kes(K, "var YUK_ACIK=") + kes(K, "function yukNotYaz(") + kes(K, "function formYuk(") + "\nthis.f=formYuk;", ctx);
   const ad = (x) => x.id || x.className.split(" ")[0];
   const inert = () => c.filter((x) => x.hasAttribute("inert")).map(ad);
   const git = (v) => { ctx.D.view = v; ctx.f(); return inert(); };
@@ -155,7 +158,9 @@ test("A3-2 kenarlar: cfg.yukAcik yoksa hiçbir şey olmaz (Video, Görsel, Linke
   b.git("yuk"); b.git("sonuc");
   assert.deepEqual(b.inert(), ["st-alan"], "önceden inert olan çocuk açılmaz");
   assert.ok(b.form.classList.contains("ck-kilitli"), "sınıf bu işin değilse kalır");
-  assert.ok(K.includes("var YUK_ACIK=['.st-cek-bas','.st-gonder','.st-kvkk'];"));
+  assert.ok(K.includes("var YUK_ACIK=['.st-cek-bas','.st-gonder','.st-kvkk','#yuk-not'],yukNotEl=null;"));
+  // yukNot vermeyen sayfada not öğesi hiç eklenmez
+  const n = yukOrtam({ yukAcik: [] }); n.git("yuk"); assert.ok(!n.form.children.some((x) => x.id === "yuk-not"));
 });
 test("A3-2 sıra: goster kipYaz → formYuk → formDuvar (yuk → duvar geçişinde önce kilit kalkar, sonra duvar kilidi); Blog yukAcik istGorsel'e bağlı", () => {
   assert.ok(kes(K, "function goster(").includes("uretEtiket();uretEsitle();hakYaz();kipYaz();formYuk();formDuvar();"));
@@ -165,6 +170,71 @@ test("A3-2 sıra: goster kipYaz → formYuk → formDuvar (yuk → duvar geçiş
   // istGorsel govde'de (üretim başında, goster('yuk')'tan önce) yazılır
   assert.ok(BJ.indexOf("govde:function(q){istGorsel=!!(secim&&secim.tercih&&secim.tercih()==='stok');") > 0);
   assert.ok(K.indexOf("if(cfg.govde)cfg.govde(q);") < K.indexOf("goster('yuk',false)"));
+});
+
+/* ---------- inceleme #1: kilidin nedeni görünür (cfg.yukNot → #yuk-not) ---------- */
+test("İnceleme #1 yuk'ta çekmece başlığının hemen altında açık kalan neden satırı (.not#yuk-not); yuk bitince boş ve gizli; ikinci yuk'ta aynı öğe yeniden yazılır", () => {
+  let istGorsel = true;
+  const o = yukOrtam({ yukAcik: () => (istGorsel ? ["#gorsel-secim"] : []), yukNot: () => "NEDEN" + (istGorsel ? " +G" : "") });
+  o.git("yuk");
+  const not = o.form.children[1];
+  assert.equal(not.id, "yuk-not"); assert.ok(not.classList.contains("not")); assert.equal(not.textContent, "NEDEN +G"); assert.equal(not.hidden, false);
+  assert.ok(!not.hasAttribute("inert"), "neden satırı kilitlenmez (ekran okuyucu da okur)");
+  assert.equal(o.form.children[0].className, "st-cek-bas");
+  o.git("sonuc"); assert.equal(not.hidden, true); assert.equal(not.textContent, "");
+  istGorsel = false; o.git("yuk");
+  assert.equal(o.form.children.filter((x) => x.id === "yuk-not").length, 1, "tek öğe"); assert.equal(not.textContent, "NEDEN"); assert.equal(not.hidden, false);
+  // kanca hata atarsa ya da boş dönerse satır yok
+  const h = yukOrtam({ yukAcik: [], yukNot: () => { throw new Error("x"); } }); h.git("yuk"); assert.ok(!h.form.children.some((x) => x.id === "yuk-not"));
+});
+test("İnceleme #1 Blog metni: TR 'sen', EN; Görselli istendiyse açık kalan seçimin işi yazılır; hak/fiyat sözcüğü yok", () => {
+  const m = BJ.slice(BJ.indexOf("yukNot:function(){"), BJ.indexOf("/* Faz 13: Rakip Radarı"));
+  assert.ok(m.includes("T('Yazın hazırlanıyor; konu ve ayarları bitince ya da Vazgeç’ten sonra değiştirebilirsin.','Your post is being written; you can change the topic and settings when it’s done or after you cancel.')"));
+  assert.ok(m.includes("(istGorsel?' '+T('Görsel seçimi açık: Görselsiz’e geçersen bu yazıya görsel aranmaz.','The image choice stays open: switch to No images and we won’t search images for this post.'):'')"));
+  assert.doesNotMatch(m, /hak|credit|plan|fiyat|price/i);
+  for (const h of [TR, EN]) assert.match(h, /<p class="not" id="form-not"/, ".not sınıfı sayfada zaten var");
+  assert.ok(SB.includes("body[data-studyo=blog] .bl-sayfa form.st-yaz>.st-cek-bas+.not{margin:var(--s3) 0 0}"));
+  assert.ok(SB.includes(".bl-sayfa form.st-yaz>.st-cek-bas+.st-alan,body[data-studyo=blog] .bl-sayfa form.st-yaz>.st-cek-bas+.not+.st-alan{border-top:0}"), "gizli notta da konu alanının üst çizgisi çıkmaz");
+});
+
+/* ---------- inceleme #2: Görselsiz → Görselli dönüşü geri alınır ---------- */
+function degisOrtam({ mesgul = true, view = "yuk", ist = false, bek = { ts: 1, topic: "x", ist: false, kw: "" } } = {}) {
+  let depo = bek ? JSON.stringify(bek) : null, degis = null;
+  const ctx = {
+    S: { D: { mesgul, view }, gorselSecim: (_e, o) => { degis = o.degis; return {}; }, depo: (k, v) => { if (v === undefined) return depo; depo = v; } },
+    $: () => null, T: (a) => a, JSON, istGorsel: ist, BEK: "studyo-bekleyen-blog", g: { is: 0, harciyor: false }, secim: null,
+    alanKur() {}, kwSayac() {}, kopyaKur() {}, indirKur() {}, kotaOrnek() {}, bekleyenYokla() {}, setTimeout() {}, d: { addEventListener() {} },
+    mdTam() {}, htmlTam() {}, gorselTik() {}, vidEtiket() {}, mp4Yap() {}, digerOdak() {}, alanOdak() {}, not() {}, kaydet() {}, gNot() {},
+  };
+  vm.createContext(ctx);
+  vm.runInContext([kes(BJ, "function bekleyenGorselsiz("), kes(BJ, "function kur(")].join("\n") + "\nkur();this.ist=function(){return istGorsel};", ctx);
+  return { degis, ist: () => ctx.ist(), bek: () => depo && JSON.parse(depo) };
+}
+test("İnceleme #2 yazı yazılırken Görselsiz → Görselli geri alınır (istGorsel + bekleyen kaydı); taslak geldikten sonra ya da meşgul değilken seçim yalnız sonrakini etkiler", () => {
+  const a = degisOrtam({ ist: true, bek: { ts: 1, topic: "x", ist: true, kw: "" } });
+  a.degis("yok"); assert.equal(a.ist(), false); assert.equal(a.bek().ist, false);
+  a.degis("stok"); assert.equal(a.ist(), true, "dönüş geri alındı: taslak gelince arama başlar (goster g.ist)"); assert.equal(a.bek().ist, true);
+  assert.deepEqual(Object.keys(a.bek()), ["ts", "topic", "ist", "kw"], "kayıt biçimi aynen");
+  const b = degisOrtam({ mesgul: false, view: "sonuc" }); b.degis("stok"); assert.equal(b.ist(), false, "sonuç ekranında eski davranış"); assert.equal(b.bek().ist, false);
+  const c = degisOrtam({ bek: null }); c.degis("stok"); assert.equal(c.ist(), true); assert.equal(c.bek(), null, "kayıt yoksa yazılmaz");
+  assert.ok(BJ.includes("if(t==='stok'){if(S.D&&S.D.mesgul&&S.D.view==='yuk'&&!istGorsel){istGorsel=true;bekleyenGorselsiz(true)}return}"));
+});
+
+/* ---------- inceleme #3: kayıp odak Blog kompaktta "Konu ve ayarlar"a ---------- */
+test("İnceleme #3 goster: odak kaybında Blog kompaktta adaylar [başlık, #brif-duzenle, konu]; Video/Görsel ve tam kip [başlık, konu] aynen", () => {
+  const g = kes(K, "function goster(");
+  assert.ok(g.includes("if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VB&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));"));
+  const aday = (VB, kip, h) => [h, VB && kip === "kompakt" && "BD", "KONU"].filter(Boolean);
+  assert.deepEqual(aday(true, "kompakt", undefined), ["BD", "KONU"], "hata → Tekrar dene (yuk): h1'e değil Konu ve ayarlar'a");
+  assert.deepEqual(aday(false, "kompakt", undefined), ["KONU"]); assert.deepEqual(aday(true, "tam", "#hata-baslik"), ["#hata-baslik", "KONU"]);
+});
+
+/* ---------- inceleme #4–5: yazdırma + dar ekranda konu ---------- */
+test("İnceleme #4 yazdırmada özet şeridi yok; #5 ≤860'ta konu en çok iki satır sarar (A8), geniş ekranda tek satır aynen", () => {
+  assert.match(SB, /@media print\{\s*body\[data-studyo=blog\]\[data-kip=kompakt\] \.bl-sayfa>\.st-brif\{display:none\}\s*\}/);
+  assert.ok(SB.indexOf("@media print{\n  body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-brif{display:none}") > SB.indexOf("body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-brif{display:block;"), "sonra gelir (özgüllük eşit)");
+  assert.match(SB, /@media \(max-width:860px\)\{\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-konu\{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty\}/);
+  assert.ok(SB.includes("body[data-studyo=blog] .bl-sayfa .st-brif-konu{flex:0 1 auto;min-width:0;max-width:100%;margin:0;overflow:hidden;color:var(--ink);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);white-space:nowrap;text-overflow:ellipsis}"));
 });
 
 /* ---------- O1: kompakta geçişte odak ---------- */
@@ -228,7 +298,7 @@ test("C düzen: kompaktta tek sütun, başlık yapışkan değil, özet yapışk
   assert.match(BLOK, /@media \(forced-colors:active\)\{\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-c\{border:1px solid CanvasText\}/);
   assert.match(BLOK, /html:has\(>body\[data-studyo=blog\]\[data-kip=kompakt\] main\.bl-sayfa\)\{scroll-padding-top:calc\(var\(--st-ust,48px\) \+ var\(--brif-h,0px\) \+ var\(--s3\)\)\}/);
   // çekmece başlığı formun ilk çocuğu: konu alanının üst çizgisi tam kipte de yok
-  assert.ok(BLOK.includes(".bl-sayfa form.st-yaz>.st-cek-bas+.st-alan{border-top:0}"));
+  assert.ok(BLOK.includes(".bl-sayfa form.st-yaz>.st-cek-bas+.st-alan,body[data-studyo=blog] .bl-sayfa form.st-yaz>.st-cek-bas+.not+.st-alan{border-top:0}"));
   // ≤768 tam kip bandı ve kaydırma payı kompaktta uygulanmaz (bant çekmecede)
   assert.ok(SB.includes("  body:not([data-kip=kompakt]) .bl-sayfa:not(:has(.st-onizle:is([data-gorunum=\"hata\"],[data-gorunum=\"duvar\"]))) form.st-yaz:not(:has(#st-kota-uyari:not([hidden]),textarea:not(#konu):focus)) .st-gonder{position:sticky;bottom:calc(var(--alt-bar)"));
   assert.ok(SB.includes("#st-kota-uyari:not([hidden]),>body[data-kip=kompakt])){scroll-padding-bottom:"));
@@ -242,7 +312,8 @@ test("metinler: brif düğmeleri ve çekmece başlığı kabuktaki adla; DUVAR/H
   for (const s of ["T('Yeniden üret','Regenerate')", "T('1 hak','1 credit')", "T('Kapat','Close')", "T('Yazı özeti','Post brief')"]) assert.ok(K.includes(s), s);
   const yeni = kes(K, "function formYuk(") + kes(K, "function kipYaz(");
   assert.ok(!/innerHTML|\.style\.|style=/.test(yeni));
-  assert.ok(!/T\('/.test(kes(K, "function formYuk(")), "kilit metin eklemez (kit kalıbı görünür)");
+  assert.ok(!/T\('/.test(kes(K, "function formYuk(") + kes(K, "function yukNotYaz(")), "kabuk kilide kendi metnini eklemez; neden metni sayfanın (cfg.yukNot)");
+  assert.ok(!/innerHTML|\.style\.|style=/.test(kes(K, "function yukNotYaz(")));
 });
 
 /* ---------- ?v ---------- */

@@ -188,7 +188,9 @@ function goster(v,odak){
   uretEtiket();uretEsitle();hakYaz();kipYaz();formYuk();formDuvar();
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
-  if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,konu].filter(Boolean));
+  /* byux12a inceleme #3: Blog kompakt kipte konu kapalı çekmecede (inert); kayıp odak h1'e düşmesin, özetteki "Konu ve ayarlar"a gider
+     (ilk üretim ve Vazgeç ile aynı yer). Video ve Görsel aynen */
+  if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VB&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));
 }
 /* byux10 (A2-1, kit STANDART kilitli özellik: form doldurulamaz): duvar görünürken (hak, deneme, giriş, kapasite, çok yakında) form inert;
    tek çıkış duvarın kendi eylemi (birincil). LinkedIn, IG ve Reels'te sayfa başlığı (h1, .st-sayfa-bas) formun içinde: orada formun
@@ -214,13 +216,19 @@ function formDuvar(){if(!form)return;var on=D.view==='duvar';
    Hep açık kalanlar: çekmece başlığı (Kapat), gönder bandı (Turnstile etkileşimli doğrulaması burada; meşgul düğme zaten pasif) ve KVKK satırı.
    Blog: Görselli istendiyse görsel seçimi açık kalır (Görselsiz'e dönüş yolu: görsel aramasını bu taslak için durdurur).
    cfg.yukAcik vermeyen sayfalar (LinkedIn, Görsel, Video, IG, Reels…) aynen. Yalnız bu işin inert'leri ve sınıfı geri alınır; duvar ile yuk
-   aynı anda olmaz (goster önce bunu, sonra formDuvar'ı çağırır). */
-var YUK_ACIK=['.st-cek-bas','.st-gonder','.st-kvkk'];
+   aynı anda olmaz (goster önce bunu, sonra formDuvar'ı çağırır).
+   byux12a inceleme #1 (kit STANDART kilitli: neden görünür): sayfa cfg.yukNot verdiyse kilit sürerken çekmece başlığının hemen altında açık
+   kalan tek satır (#yuk-not, .not) neden kilitli olduğunu ve ne zaman açılacağını söyler; ekran okuyucu inert alanları göremediği için de. */
+var YUK_ACIK=['.st-cek-bas','.st-gonder','.st-kvkk','#yuk-not'],yukNotEl=null;
+function yukNotYaz(on){var m='';if(on&&typeof cfg.yukNot==='function')try{m=String(cfg.yukNot()||'')}catch(e){m=''}
+  if(!m){if(yukNotEl){yukNotEl.textContent='';yukNotEl.hidden=true}return}
+  if(!yukNotEl){yukNotEl=el('p','not');yukNotEl.id='yuk-not';var b=$('.st-cek-bas',form);form.insertBefore(yukNotEl,b&&b.parentNode===form?b.nextSibling:form.firstChild)}
+  yukNotEl.textContent=m;yukNotEl.hidden=false}
 function formYuk(){if(!form||!cfg||!cfg.yukAcik)return;var on=D.view==='yuk';
-  if(on&&!D.yukKilit){D.yukKilit=[];var ac=cfg.yukAcik;try{if(typeof ac==='function')ac=ac()}catch(e){ac=[]}ac=YUK_ACIK.concat(Array.isArray(ac)?ac:[]);
+  if(on&&!D.yukKilit){D.yukKilit=[];yukNotYaz(true);var ac=cfg.yukAcik;try{if(typeof ac==='function')ac=ac()}catch(e){ac=[]}ac=YUK_ACIK.concat(Array.isArray(ac)?ac:[]);
     [].slice.call(form.children).forEach(function(c){if(c.hasAttribute('inert')||ac.some(function(s){return c.matches(s)}))return;c.setAttribute('inert','');D.yukKilit.push(c)});
     if(D.yukKilit.length&&!form.classList.contains('ck-kilitli')){form.classList.add('ck-kilitli');D.yukKap=form}}
-  else if(!on&&D.yukKilit){D.yukKilit.forEach(function(c){c.removeAttribute('inert')});D.yukKilit=null;
+  else if(!on&&D.yukKilit){D.yukKilit.forEach(function(c){c.removeAttribute('inert')});D.yukKilit=null;yukNotYaz(false);
     if(D.yukKap){D.yukKap.classList.remove('ck-kilitli');D.yukKap=null}}}
 /* byux10 inceleme #1: inert öğe tıklamanın hedefi olamaz; tık altındaki kaba (form ya da atası) düşer. Hedef formu kapsıyorsa (form,
    .st-izgara, main…) ve nokta formun içindeyse tık kilitli alana yapılmıştır. Formun üstündeki başka bir öğeye (çerez bandı, alt çubuk,

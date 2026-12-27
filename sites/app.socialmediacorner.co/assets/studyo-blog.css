@@ -377,8 +377,10 @@
    inert + visibility:hidden (display:none değil: Turnstile canlı kalır). Otomatik blog data-studyo taşımaz, bu kurallar ona değmez.
    Perde (body'nin ilk çocuğu), açık çekmecede gövde kaydırması ve kaydırma payı .bl-sayfa'nın dışında: seçicileri :has(.bl-sayfa) ile bağlı. --- */
 body[data-studyo=blog] .bl-sayfa .st-brif,body[data-studyo=blog] .bl-sayfa .st-cek-bas,body[data-studyo=blog]:has(.bl-sayfa)>.st-cek-perde{display:none}
-/* çekmece başlığı formun ilk çocuğu (kabuk ekler): konu alanının üst çizgisi tam kipte de çıkmaz */
-.bl-sayfa form.st-yaz>.st-cek-bas+.st-alan{border-top:0}
+/* çekmece başlığı formun ilk çocuğu (kabuk ekler): konu alanının üst çizgisi tam kipte de çıkmaz. İnceleme #1: yazı yazılırken başlığın
+   altında kilidin nedeni (kabuk #yuk-not, .not; kilit yokken gizli) */
+.bl-sayfa form.st-yaz>.st-cek-bas+.st-alan,body[data-studyo=blog] .bl-sayfa form.st-yaz>.st-cek-bas+.not+.st-alan{border-top:0}
+body[data-studyo=blog] .bl-sayfa form.st-yaz>.st-cek-bas+.not{margin:var(--s3) 0 0}
 /* başlık satırı kompaktta yapışkan değil (yapışkan olan özet); tanıtım satırı yalnız ekran okuyucuda */
 body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-bas{position:static;height:auto}
 body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
@@ -431,8 +433,16 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   body[data-studyo=blog][data-kip=kompakt] .bl-sayfa form.st-yaz,body[data-studyo=blog][data-kip=kompakt][data-cekmece=acik] .bl-sayfa form.st-yaz{transition:none}
 }
+/* inceleme #5 (A8 ile aynı): ≤860'ta konu tek satırda kesilmez, en çok iki satır sarar (tam metin title'da ve çekmecede) */
+@media (max-width:860px){
+  body[data-studyo=blog] .bl-sayfa .st-brif-konu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+}
 @media (forced-colors:active){
   body[data-studyo=blog] .bl-sayfa .st-brif-c{border:1px solid CanvasText}
+}
+/* inceleme #4: basılı sayfada özet şeridi yok (konu + "Konu ve ayarlar" + "Yeniden üret" kâğıda girmez; byux12a öncesi gibi) */
+@media print{
+  body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-brif{display:none}
 }
 
 /* ==========================================================================

@@ -711,7 +711,7 @@ function temizle(){
 }
 
 /* ---- B: üretim sürerken sayfadan çıkıldıysa taslak worker'da kaydedilmiş olabilir: Geçmiş yoklanır ---- */
-function bekleyenGorselsiz(){var v=S.depo(BEK);if(!v)return;try{var j=JSON.parse(v);if(j&&typeof j==='object'){j.ist=false;S.depo(BEK,JSON.stringify(j))}}catch(e){}}
+function bekleyenGorselsiz(ist){var v=S.depo(BEK);if(!v)return;try{var j=JSON.parse(v);if(j&&typeof j==='object'){j.ist=!!ist;S.depo(BEK,JSON.stringify(j))}}catch(e){}}
 function konuAyni(a,b){a=String(a||'').trim().toLocaleLowerCase(EN?'en':'tr');b=String(b||'').trim().toLocaleLowerCase(EN?'en':'tr');if(!a||!b)return false;return a===b||a.indexOf(b)===0||b.indexOf(a)===0}
 /* byux1 (A8-3): tek eylem konuyu forma geri yazar; üretimi başlatmaz, hak düşmez */
 function bekleyenNot(konu){var n=$('#aktarim-not');if(!n)return;
@@ -824,6 +824,9 @@ function indirKur(id,metin,tip,uz,okM,hataM){var b=$(id);if(!b)return;b.addEvent
 function kur(){
   /* eski kabuk önbellekte kalırsa sayfa yine kurulsun (görsel seçeneği çalışmaz) */
   if(typeof S.gorselSecim==='function')secim=S.gorselSecim($('#gorsel-secim'),{anahtar:'smc-gorsel-blog',birim:T('kapak ve bölüm görselleri','cover and section images'),degis:function(t){
+    /* byux12a inceleme #2: yazı yazılırken (kilitli formda açık kalan tek seçim) Görselsiz'den yine Görselli'ye dönmek geri alınır: taslak
+       gelince arama başlar (goster g.ist). Taslak geldikten sonra seçim yalnız sonraki üretimi etkiler (eskisi gibi) */
+    if(t==='stok'){if(S.D&&S.D.mesgul&&S.D.view==='yuk'&&!istGorsel){istGorsel=true;bekleyenGorselsiz(true)}return}
     if(t!=='yok')return;
     /* üretim sürerken Görselsiz seçildi: bu taslakta görsel aranmaz; arama sürüyorsa iptal (eklenmiş görsellere dokunulmaz) */
     istGorsel=false;bekleyenGorselsiz();
@@ -897,6 +900,9 @@ S.kaydet({
   /* byux12a (A3-2, YOL B7): yazı yazılırken form kilitli (kabuk formYuk); Görselli istendiyse görsel seçimi açık kalır: Görselsiz'e dönmek bu
      taslağın görsel aramasını durdurur (kur() degis). Görselsiz istendiyse dönülecek yol yok, seçim de kilitli */
   yukAcik:function(){return istGorsel?['#gorsel-secim']:[]},
+  /* byux12a inceleme #1: kilidin nedeni çekmecede görünür (kabuk #yuk-not); Görselli istendiyse açık kalan seçimin ne yaptığı da yazılır */
+  yukNot:function(){return T('Yazın hazırlanıyor; konu ve ayarları bitince ya da Vazgeç’ten sonra değiştirebilirsin.','Your post is being written; you can change the topic and settings when it’s done or after you cancel.')
+    +(istGorsel?' '+T('Görsel seçimi açık: Görselsiz’e geçersen bu yazıya görsel aranmaz.','The image choice stays open: switch to No images and we won’t search images for this post.'):'')},
   /* Faz 13: Rakip Radarı "Benzerini oluştur" — #hedef yalnız boşsa özgünlük yönergesi (≤300); uzunluk seçimi değişmez */
   benzerUygula:function(k,o){var h=$('#hedef'),t=o&&o.T||T;if(!h||h.value.trim())return;
     h.value=t('Özgün ol: kaynaktaki cümleleri, başlığı ve yapıyı kopyalama; fikri markamızın deneyimiyle anlat.','Be original: don’t copy the source’s sentences, title or structure; tell the idea through our brand’s experience.').slice(0,300);
