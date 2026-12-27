@@ -2374,18 +2374,18 @@ const EXPIRED_HTML = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>Bağlantı geçersiz · Link expired</title>
+<title>Bağlanma isteği geçersiz · Connection request no longer valid</title>
 </head>
 <body>
 <main>
 <section>
-<h1>Bağlantı geçersiz</h1>
-<p>Bu bağlantı geçersiz ya da süresi dolmuş. Bağlantılar sayfasından yeniden bağlanmayı dene.</p>
+<h1>Bu bağlanma isteği artık geçerli değil</h1>
+<p>İsteğin süresi dolmuş ya da daha önce kullanılmış. Hesabını Bağlantılar sayfasından yeniden bağlayabilirsin.</p>
 <p><a href="${SMC_BACK}${backPath("app.socialmediacorner.co", "tr")}">Panele dön</a></p>
 </section>
 <section lang="en">
-<h2>Link expired</h2>
-<p>This link is invalid or has expired. Try connecting again from the Connections page.</p>
+<h2>This connection request is no longer valid</h2>
+<p>It has expired or was already used. You can connect your account again from the Connections page.</p>
 <p><a href="${SMC_BACK}${backPath("app.socialmediacorner.co", "en")}">Back to panel</a></p>
 </section>
 </main>

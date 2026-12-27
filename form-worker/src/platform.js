@@ -1072,7 +1072,6 @@ async function deleteDraft(c, id) {
   return ok(c, {});
 }
 
-
 const puanExportSql = iz => `SELECT proje_id, hedef, CASE WHEN hedef = 'sahne' THEN sahne_i END sahne_i, yildiz, etiketler, not_metin,
   ${iz ? "ip_iz, " : ""}created_at, updated_at FROM aivideo_puan WHERE user_id = ? ORDER BY created_at, proje_id, hedef, sahne_i LIMIT ${EXPORT_MAX}`;
 // Dışa aktarma sorguları [ad, sql, bağlar] (sıra = dosyadaki anahtar sırası; users ve voice tek satır). Şifre özeti, token, oturum,
@@ -1118,7 +1117,7 @@ const exportSorgulari = (uid, site) => [
   ["editor_surum", `SELECT id, proje_id, surum, json, boyut, created_at FROM editor_surum WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
   ["editor_geri", `SELECT id, proje_id, kip, puan, notu, created_at FROM editor_geri WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
 ];
-// Göç eksikken (batch bütünüyle düşer) eski sıralı yol: her sorgu tek başına; users dışında tablo yoksa boş, aivideo_puan ip_iz
+// Batch bütünüyle düşerse eski sıralı yol (göç eksikliği ya da batch'e özgü sınır: yanıt boyutu/süre): her sorgu tek başına; users dışında tablo yoksa boş, aivideo_puan ip_iz
 // sütunu yoksa (0042 öncesi) ip_iz'siz. Öbür eksik sütun hatası yutulmaz (acct → 503 not_ready, eskisi gibi).
 async function exportSirali(env, Q) {
   const out = [];
@@ -1130,13 +1129,17 @@ async function exportSirali(env, Q) {
   return out;
 }
 // Kullanıcının verileri tek JSON dosyası olarak (KVKK m.11 / GDPR m.20). hsux2 (HI-12): sorgular tek D1 batch'inde (tek tur);
-// dosya içeriği ve anahtar sırası değişmez.
+// dosya içeriği ve anahtar sırası değişmez. Batch başka bir nedenle düşerse (büyük hesapta yanıt boyutu ya da süre sınırı)
+// loglanır ve eski sıralı yol denenir; o da düşerse hata eskisi gibi döner.
 async function exportData(c) {
   const { env, user, site } = c;
   const Q = exportSorgulari(user.id, site);
   let R;
   try { R = (await env.DB.batch(Q.map(([, sql, a]) => env.DB.prepare(sql).bind(...a)))).map(r => r?.results || []); }
-  catch (e) { if (!missingSchema(e)) throw e; R = await exportSirali(env, Q); }
+  catch (e) {
+    if (!missingSchema(e)) console.log("export batch", String(e?.message || e).slice(0, 80));
+    R = await exportSirali(env, Q);
+  }
   const o = Object.fromEntries(Q.map(([ad], i) => [ad, R[i]]));
   const u = o.users[0];
   const body = {

@@ -162,10 +162,14 @@ test("VE-7: geçersiz/süresi dolmuş bağlantı iki dilli en küçük HTML; iki
   assert.match(h, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
   assert.match(h, /<meta name="color-scheme" content="light dark">/, "koyu temada da okunur (stilsiz)");
   assert.match(h, /<meta name="robots" content="noindex">/);
-  assert.match(h, /<title>Bağlantı geçersiz · Link expired<\/title>/);
+  assert.match(h, /<title>Bağlanma isteği geçersiz · Connection request no longer valid<\/title>/);
+  // TR ve EN başlık aynı anlamı taşır; "bağlantı" yalnız Bağlantılar sayfası adında geçer (link/hesap bağlantısı karışmaz)
+  assert.match(h, /<h1>Bu bağlanma isteği artık geçerli değil<\/h1>/);
+  assert.match(h, /<h2>This connection request is no longer valid<\/h2>/);
   // TR "sen" dili + EN bölümü lang="en"; iki sabit bağlantı, mutlak (sayfa api alan adından açılır)
-  assert.match(h, /Bu bağlantı geçersiz ya da süresi dolmuş\. Bağlantılar sayfasından yeniden bağlanmayı dene\./);
-  assert.match(h, /<section lang="en">[\s\S]*This link is invalid or has expired\. Try connecting again from the Connections page\./);
+  assert.match(h, /İsteğin süresi dolmuş ya da daha önce kullanılmış\. Hesabını Bağlantılar sayfasından yeniden bağlayabilirsin\./);
+  assert.deepEqual(h.match(/[Bb]ağlantı/g), ["Bağlantı"]);
+  assert.match(h, /<section lang="en">[\s\S]*It has expired or was already used\. You can connect your account again from the Connections page\./);
   const hrefs = [...h.matchAll(/href="([^"]*)"/g)].map(m => m[1]);
   assert.deepEqual(hrefs, [SAYFA_TR, SAYFA_EN]);
   assert.match(h, new RegExp(`<a href="${SAYFA_TR}">Panele dön</a>`));
@@ -399,9 +403,22 @@ test("HI-12: dışa aktarma sorguları tek D1 batch'i (tek tur); tablo/sütun ek
   // 0060 yok (cms_posts.meta sütunu): eskisi gibi 503 not_ready
   const metasiz = setup(exportDb(["0060"]));
   assert.deepEqual([(await metasiz.call("GET", "/app/export", { token: tok("V") })).status, metasiz.env.DB.iz.batch], [503, 1]);
-  // beklenmeyen hata yutulmaz (500)
+  // batch başka nedenle düşerse (büyük hesapta yanıt boyutu/süre sınırı) loglanır, sıralı yol aynı dosyayı verir
+  const loglar = t.mock.method(console, "log", () => {});
+  const buyuk = setup(exportDb());
+  const beklenen = await buyuk.call("GET", "/app/export", { token: tok("V") });
+  buyuk.env.DB.batch = async () => { throw new Error("D1_ERROR: response too large"); };
+  const sirali = await buyuk.call("GET", "/app/export", { token: tok("V") });
+  assert.equal(sirali.status, 200);
+  const { exported_at: _a, ...b1 } = beklenen.body, { exported_at: _b, ...b2 } = sirali.body;
+  assert.deepEqual(Object.keys(b2), Object.keys(b1));
+  assert.deepEqual(b2, b1);
+  assert.ok(loglar.mock.calls.some(c => c.arguments[0] === "export batch" && /response too large/.test(c.arguments[1])));
+  // sıralı yol da düşerse beklenmeyen hata yutulmaz (500)
   const bozuk = setup(exportDb());
   bozuk.env.DB.batch = async () => { throw new Error("D1_ERROR: network"); };
+  const hazirla = bozuk.env.DB.prepare;
+  bozuk.env.DB.prepare = sql => /FROM sessions s JOIN users/.test(sql) ? hazirla(sql) : { bind: () => ({ all: async () => { throw new Error("D1_ERROR: network"); }, first: async () => { throw new Error("D1_ERROR: network"); }, run: async () => { throw new Error("D1_ERROR: network"); } }) };
   assert.equal((await bozuk.call("GET", "/app/export", { token: tok("V") })).status, 500);
 });
 
