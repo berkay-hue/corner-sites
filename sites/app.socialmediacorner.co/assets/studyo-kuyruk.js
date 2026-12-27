@@ -75,6 +75,17 @@
     try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
   }
 
+  // ykux14: doğal odaklanabilir öğeye (düğme) odak; odakla()'dan farkı tabindex eklemez (düğme Tab sırasından çıkmaz)
+  function odakDugme(el) {
+    if (!el) return;
+    var O = window.ckOdak;
+    if (O && O.sakin) { O.sakin(el); return; }
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  }
+
+  // ykux14: kapalı <details> içindeki alana odak verilmeden önce details açılır (ör. "Bağlantı yapıştır")
+  function acikYap(el) { var d = el && el.closest ? el.closest('details') : null; if (d && !d.open) d.open = true; }
+
   /* ---- Sabitler ---- */
   var LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200, youtube: 5000 }; // publish.js LIMITS ile aynı (kod noktası)
   var MAX_MEDIA = 1000, MAX_GUN = 180, PAY_MS = 5 * 60000, GUN_MS = 86400000, TZ = 3 * 3600000;
@@ -845,6 +856,7 @@
   /* ---- Yönlendirme ---- */
   var kok = $('#kq-kok');
   var tur = 0, ilkGorunum = true, bekleyenNot = null, kopyaOn = null;
+  var formKoru = null; // ykux14 (A-1.7): açık formun kirli koruması { form, kirliMi(), metin }
   var PANEL = { misafir: $('#kq-misafir'), yakinda: $('#kq-yakinda'), acik: $('#kq-acik') };
   function goster(ad) { Object.keys(PANEL).forEach(function (k) { if (PANEL[k]) PANEL[k].hidden = k !== ad; }); }
   // Odak izi: yeniden çizimden önce odak nerede? Durum gezintisi → orada kalır; kök içi → aynı anahtara döner
@@ -1497,7 +1509,7 @@
     if (!g && !s) {
       if (!zorunlu) return null;
       saatEl.setAttribute('aria-invalid', 'true');
-      return yanlis(gunEl, L('Gün ve saat seç.', 'Pick a day and time.'));
+      return yanlis(gunEl, ZAMAN_IKISI);
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g)) return yanlis(gunEl, L('Bir gün seç.', 'Pick a day.'));
     if (!/^\d{2}:\d{2}$/.test(s)) return yanlis(saatEl, L('Bir saat seç.', 'Pick a time.'));
@@ -1511,24 +1523,66 @@
   }
   /* ykux13 (A-9.2): etiket yalnız "Saat"; İstanbul bir kez, saat alanının ipucunda (GMT+3). Cihazın saat dilimi farklıysa seçilen gün ve
      saatin cihaz saatiyle karşılığı canlı yazar (ykux9 cihazSaati; salt sunum, gönderilen run_at aynı +03:00) */
-  function zamanAlanlari(onek, ms) {
+  /* ykux14 (A-9.3): alanların üstünde hızlı çipler (nötr): "Bugün 18:00" (o saate 5 dakikadan az kaldıysa gizli), "Yarın 10:00" ve
+     "Başka zaman" (gün alanına geçer, takvimi açmayı dener). Çip alanları doldurur; basılı görünümü alanların değerini izler (elle aynı
+     değer yazılsa da basılı). Gün İstanbul takviminden tıklama anında hesaplanır. Onay bloğunda o.degisti cümleyi kesin zamanla yeniden
+     yazar. ykux13 Sonraki iş: gün ve saat ikisi de düzelince alan altındaki metin de silinir (yalnız işaret değil) */
+  var HIZLI = [['bugun', 0, '18:00'], ['yarin', 1, '10:00']];
+  var ZAMAN_IKISI = L('Gün ve saat seç.', 'Pick a day and time.');
+  function zamanAlanlari(onek, ms, o) {
+    o = o || {};
     var t = isFinite(ms) ? ist(ms) : null;
     var bugun = ist(simdi()).gun, son = ist(simdi() + MAX_GUN * GUN_MS).gun;
     var gun = h('input', { class: 'kutu', type: 'date', id: onek + '-gun', name: 'gun', min: bugun, max: son, value: t ? t.gun : '', 'aria-describedby': onek + '-zh ' + onek + '-cs' });
     var saat = h('input', { class: 'kutu', type: 'time', id: onek + '-saat', name: 'saat', step: '300', value: t ? t.saat : '', 'aria-describedby': onek + '-si ' + onek + '-zh ' + onek + '-cs' });
     var hata = h('p', { class: 'alan-hata', id: onek + '-zh', role: 'alert' });
     var cihaz = h('p', { class: 'ipucu kq-zaman-cihaz', id: onek + '-cs', hidden: true });
+    function hizliGun(c) { return ist(simdi() + c[1] * GUN_MS).gun; }
+    function hizliGecerli(c) { return yerelMs(hizliGun(c), c[2]) >= simdi() + PAY_MS; }
+    var cipler = HIZLI.map(function (c) {
+      var b = h('button', { type: 'button', class: 'btn btn-cizgi', 'aria-pressed': 'false', 'data-kq-hizli': c[0], text: c[1] ? L('Yarın ' + c[2], 'Tomorrow ' + c[2]) : L('Bugün ' + c[2], 'Today ' + c[2]) });
+      b.hidden = !hizliGecerli(c);
+      b.addEventListener('click', function () {
+        // sayfa açıkken saat geçtiyse çip gizlenir, odak bir sonraki çipe geçer (alanlar değişmez)
+        // ykux14 (inceleme 6): neden duyurulur
+        if (!hizliGecerli(c)) {
+          b.hidden = true; odakDugme(cipler[cipler.length - 1].b);
+          duyur(L('Bugün ' + c[2] + ' artık seçilemiyor; başka bir zaman seç.', 'Today ' + c[2] + ' can no longer be picked; choose another time.'));
+          return;
+        }
+        gun.value = hizliGun(c); saat.value = c[2];
+        [gun, saat].forEach(function (e) { e.removeAttribute('aria-invalid'); });
+        hataSil();
+        cihazYaz();
+        if (o.degisti) o.degisti();
+        duyur(L('Gün ve saat: ', 'Day and time: ') + zamanMetni(yerelMs(gun.value, saat.value)) + '.');
+      });
+      return { c: c, b: b };
+    });
+    var baska = h('button', { type: 'button', class: 'btn btn-cizgi', 'data-kq-hizli': 'baska', text: L('Başka zaman', 'Another time') });
+    baska.addEventListener('click', function () {
+      try { gun.focus({ preventScroll: true }); } catch (e) { gun.focus(); }
+      try { if (typeof gun.showPicker === 'function') gun.showPicker(); } catch (e) { /* takvim açılamadı: odak gün alanında */ }
+    });
+    // ykux14 (inceleme 5): iki alan da düzelince metin silinir; "Gün ve saat seç." yazarken yalnız biri düzeldiyse metin kalan alanı söyler
+    function hataSil() {
+      var gy = gun.getAttribute('aria-invalid') === 'true', sy = saat.getAttribute('aria-invalid') === 'true';
+      if (!gy && !sy) hata.textContent = '';
+      else if (gy !== sy && hata.textContent === ZAMAN_IKISI) hata.textContent = gy ? L('Bir gün seç.', 'Pick a day.') : L('Bir saat seç.', 'Pick a time.');
+    }
     function cihazYaz() {
       var an = /^\d{4}-\d{2}-\d{2}$/.test(gun.value) && /^\d{2}:\d{2}$/.test(saat.value) ? yerelMs(gun.value, saat.value) : NaN;
       var m = isFinite(an) ? cihazSaati(an) : '';
       cihaz.textContent = m;
       cihaz.hidden = !m;
+      cipler.forEach(function (x) { x.b.setAttribute('aria-pressed', gun.value === hizliGun(x.c) && saat.value === x.c[2] ? 'true' : 'false'); });
     }
     [gun, saat].forEach(function (e) {
-      e.addEventListener('input', function () { e.removeAttribute('aria-invalid'); cihazYaz(); });
+      e.addEventListener('input', function () { e.removeAttribute('aria-invalid'); hataSil(); cihazYaz(); });
       e.addEventListener('change', cihazYaz);
     });
     var kap = h('div', { class: 'kq-zaman' }, [
+      h('div', { class: 'kq-hizli', role: 'group', 'aria-label': L('Hızlı seçim', 'Quick pick') }, cipler.map(function (x) { return x.b; }).concat(baska)),
       h('div', { class: 'kq-alanlar' }, [
         h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: onek + '-gun', text: L('Gün', 'Day') }), gun]),
         h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: onek + '-saat', text: L('Saat', 'Time') }), saat,
@@ -1558,6 +1612,7 @@
     if (!job && planKilitli()) return kilitSayfa(my);
     bosalt(kok);
     var duzenle = !!job;
+    var dokunuldu = false; // ykux14 (A-1.7): kullanıcı forma dokundu mu (kirli form koruması)
     var rid = rastgeleRid();
     var platform = job ? job.platform : (on && on.platform) || 'linkedin';
     // TikTok taslağı geldi ama TikTok bu hesapta kapalıysa metin aynı sınırlı (2200) Instagram'a düşer
@@ -1659,6 +1714,10 @@
     add(turGrup, [turSira, turHata]);
     // ykux13 (A-1.5): Medya türü bağlantı alanının içinden sağ sütunun başına (Biçim'in hemen altı) taşındı; sıra sabit
     var gorselAlan = h('div', { class: 'alan-k' }, [gorselEtiket, gorsel, gorselIpucu, gorselHata]);
+    // ykux14 (A-2.1 kısıtlı): yükleme açıkken ve kanal Instagram değilken bağlantı alanı kapalı "Bağlantı yapıştır" içinde (bagYerlestir)
+    // ykux14 (inceleme 2): details çocuklarına grid boşluğu uygulanmaz; parçalar iç kapta (.kq-bag-ic) alan-k aralığıyla durur
+    var bagIc = h('div', { class: 'kq-bag-ic' });
+    var bagDetay = h('details', { class: 'kq-bag' }, [h('summary', { text: L('Bağlantı yapıştır', 'Paste a link') }), bagIc]);
 
     // LinkedIn medya türü: Yok (yalnız metin) · Görsel · Çoklu görsel (karusel) · Video · PDF belge (karusel)
     var liSecim = job && job.platform === 'linkedin' ? liBicim(job)
@@ -1791,40 +1850,65 @@
       turRadyo.image.removeAttribute('aria-invalid'); turRadyo.video.removeAttribute('aria-invalid');
       bicimYaz();
     }
+    /* ykux14 (inceleme 1): bağlantı alanı kapalı "Bağlantı yapıştır" içindeyken biçim kuralları (kural) medya bölgesinde, kutunun dışında
+       kalır (seçen ya da yükleyen de okur); kutuda yalnız bağlantı cümlesi (bag) ve "(gerekli)"siz etiket. Açık kipte metinler aynen (tam) */
+    var ipucuParca = { etiket: '', tam: '', bag: '', kural: '' };
     function ipucuYaz() {
-      var ig = platform === 'instagram';
+      var p = ipucuParca;
+      var BAG = L('Herkese açık, https ile başlayan bir bağlantı yapıştır.', 'Paste a public link that starts with https.');
       if (platform === 'linkedin') {
-        gorselEtiket.textContent = liSecim === 'video' ? L('Video bağlantısı (gerekli)', 'Video link (required)')
+        p.etiket = liSecim === 'video' ? L('Video bağlantısı (gerekli)', 'Video link (required)')
           : liSecim === 'document' ? L('PDF bağlantısı (gerekli)', 'PDF link (required)')
           : L('Görsel bağlantısı (gerekli)', 'Image link (required)');
-        gorselIpucu.textContent = liSecim === 'video'
+        p.tam = liSecim === 'video'
           ? L('Herkese açık, https ile başlayan ve .mp4 ile biten bir bağlantı yapıştır ya da yukarıdan seç.', 'Paste a public link that starts with https and ends in .mp4, or pick one above.')
           : liSecim === 'document'
           ? L('Herkese açık, https ile başlayan ve .pdf ile biten bir bağlantı yapıştır ya da yukarıdan seç.', 'Paste a public link that starts with https and ends in .pdf, or pick one above.')
           : L('Herkese açık, https ile başlayan bir JPG, PNG ya da GIF bağlantısı yapıştır ya da yukarıdan seç.', 'Paste a public JPG, PNG or GIF link that starts with https, or pick one above.');
-        return;
+        p.bag = liSecim === 'video' ? L('Herkese açık, https ile başlayan ve .mp4 ile biten bir bağlantı yapıştır.', 'Paste a public link that starts with https and ends in .mp4.')
+          : liSecim === 'document' ? L('Herkese açık, https ile başlayan ve .pdf ile biten bir bağlantı yapıştır.', 'Paste a public link that starts with https and ends in .pdf.')
+          : L('Herkese açık, https ile başlayan bir JPG, PNG ya da GIF bağlantısı yapıştır.', 'Paste a public JPG, PNG or GIF link that starts with https.');
+        p.kural = liSecim === 'video' ? L('LinkedIn yalnız MP4 video kabul eder.', 'LinkedIn only accepts MP4 video.')
+          : liSecim === 'document' ? L('PDF dosyası olmalı.', 'It must be a PDF file.')
+          : L('JPG, PNG ya da GIF olabilir.', 'It can be a JPG, PNG or GIF.');
+        return ipucuDagit();
       }
       if (platform === 'tiktok') {
-        gorselEtiket.textContent = L('Video bağlantısı (gerekli)', 'Video link (required)');
-        gorselIpucu.textContent = L('TikTok gönderisi videoyla yayınlanır. Herkese açık, https ile başlayan bir bağlantı yapıştır. MP4 ya da MOV (H.264), önerilen oran 9:16, en çok 64 MB; en uzun süre TikTok hesabına göre değişir (aşağıda yazar).', 'A TikTok post goes out with a video. Paste a public link that starts with https. MP4 or MOV (H.264), 9:16 recommended, at most 64 MB; the maximum length depends on the TikTok account (shown below).');
-        return;
+        p.etiket = L('Video bağlantısı (gerekli)', 'Video link (required)');
+        p.tam = L('TikTok gönderisi videoyla yayınlanır. Herkese açık, https ile başlayan bir bağlantı yapıştır. MP4 ya da MOV (H.264), önerilen oran 9:16, en çok 64 MB; en uzun süre TikTok hesabına göre değişir (aşağıda yazar).', 'A TikTok post goes out with a video. Paste a public link that starts with https. MP4 or MOV (H.264), 9:16 recommended, at most 64 MB; the maximum length depends on the TikTok account (shown below).');
+        p.bag = BAG;
+        p.kural = L('TikTok gönderisi videoyla yayınlanır. MP4 ya da MOV (H.264), önerilen oran 9:16, en çok 64 MB; en uzun süre TikTok hesabına göre değişir (aşağıda yazar).', 'A TikTok post goes out with a video. MP4 or MOV (H.264), 9:16 recommended, at most 64 MB; the maximum length depends on the TikTok account (shown below).');
+        return ipucuDagit();
       }
       if (platform === 'youtube') {
-        gorselEtiket.textContent = L('Video bağlantısı (gerekli)', 'Video link (required)');
-        gorselIpucu.textContent = L('YouTube gönderisi Shorts videosu olarak yüklenir. Herkese açık, https ile başlayan bir bağlantı yapıştır. MP4 ya da MOV, önerilen oran 9:16 (dikey), Shorts için en çok 3 dakika.', 'A YouTube post is uploaded as a Shorts video. Paste a public link that starts with https. MP4 or MOV, 9:16 (vertical) recommended, at most 3 minutes for Shorts.');
-        return;
+        p.etiket = L('Video bağlantısı (gerekli)', 'Video link (required)');
+        p.tam = L('YouTube gönderisi Shorts videosu olarak yüklenir. Herkese açık, https ile başlayan bir bağlantı yapıştır. MP4 ya da MOV, önerilen oran 9:16 (dikey), Shorts için en çok 3 dakika.', 'A YouTube post is uploaded as a Shorts video. Paste a public link that starts with https. MP4 or MOV, 9:16 (vertical) recommended, at most 3 minutes for Shorts.');
+        p.bag = BAG;
+        p.kural = L('YouTube gönderisi Shorts videosu olarak yüklenir. MP4 ya da MOV, önerilen oran 9:16 (dikey), Shorts için en çok 3 dakika.', 'A YouTube post is uploaded as a Shorts video. MP4 or MOV, 9:16 (vertical) recommended, at most 3 minutes for Shorts.');
+        return ipucuDagit();
       }
-      gorselEtiket.textContent = bicim === 'post' ? L('Görsel bağlantısı (gerekli)', 'Image link (required)')
+      p.etiket = bicim === 'post' ? L('Görsel bağlantısı (gerekli)', 'Image link (required)')
         : bicim === 'reels' ? L('Video bağlantısı (gerekli)', 'Video link (required)')
         : L('Görsel veya video bağlantısı (gerekli)', 'Image or video link (required)');
       var bas = L('Instagram gönderisi görsel ya da video olmadan yayınlanamaz. Herkese açık, https ile başlayan bir bağlantı yapıştır. ', 'An Instagram post cannot be published without an image or a video. Paste a public link that starts with https. ');
-      gorselIpucu.textContent = bas + (bicim === 'story'
+      p.tam = bas + (bicim === 'story'
         ? (medyaTur === 'video'
           ? L('Hikâye videosu: MP4 ya da MOV, H.264, önerilen oran 9:16, 3 ile 60 saniye arası, en çok 100 MB.', 'Story video: MP4 or MOV, H.264, 9:16 recommended, 3 to 60 seconds, at most 100 MB.')
           : L('Hikâye görseli: JPEG, önerilen oran 9:16, en çok 8 MB.', 'Story image: JPEG, 9:16 recommended, at most 8 MB.'))
         : medyaTur === 'video'
         ? L('Video (Reels): MP4 ya da MOV, H.264, önerilen oran 9:16, 3 saniye ile 15 dakika arası, en çok 300 MB; bağlantı herkese açık ve https olmalı.', 'Video (Reels): MP4 or MOV, H.264, 9:16 recommended, 3 seconds to 15 minutes, at most 300 MB; the link must be public and https.')
         : L('Görsel: JPEG, en-boy oranı 4:5 ile 1.91:1 arası, en çok 8 MB.', 'Image: JPEG, aspect ratio between 4:5 and 1.91:1, at most 8 MB.'));
+      // Instagram'da bağlantı alanı hep açık (App Review akışı): parçalara bölünmez
+      p.bag = p.tam; p.kural = '';
+      return ipucuDagit();
+    }
+    function ipucuDagit() {
+      var p = ipucuParca, kapali = !!medyaKural && bagKapali() && !!p.kural;
+      gorselEtiket.textContent = kapali ? p.etiket.replace(/\s*\([^)]*\)\s*$/, '') : p.etiket;
+      gorselIpucu.textContent = kapali ? p.bag : p.tam;
+      if (!medyaKural) return;
+      medyaKural.textContent = kapali ? p.kural : '';
+      medyaKural.hidden = !kapali;
     }
     function kanalYaz() {
       var li = platform === 'linkedin', tt = platform === 'tiktok', yt = platform === 'youtube';
@@ -1839,7 +1923,7 @@
     // Bağlantının uzantısı (.mp4/.mov/.m4v ya da .jpg/.png ...) türü değiştirdiğinde tür kendiliğinden seçilir;
     // kullanıcı sonra yine değiştirebilir
     gorsel.addEventListener('input', function () {
-      gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = '';
+      gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = ''; medyaHata.textContent = '';
       var u = gorsel.value.trim(), t = uzantiTur(u);
       if (platform === 'linkedin') {
         var f = pdfMi(u) ? 'document' : t === 'video' ? 'video' : t === 'image' && (liSecim === 'video' || liSecim === 'document') ? 'image' : '';
@@ -1988,6 +2072,7 @@
           return;
         }
         var cr = d.creator;
+        if (!dokunuldu) setTimeout(function () { if (!dokunuldu) ilkImza = imza(); }, 0); // ykux14: hesap seçenekleri formu kirletmez
         add(ttKimlik, h('p', { class: 'kq-tt-hesap' }, [L('Paylaşılacak TikTok hesabı: ', 'Posting to TikTok account: '), h('strong', { text: String(cr.nickname || cr.username || '') }), cr.username ? ' (@' + cr.username + ')' : '']));
         var once = ttSec.value || ttOn.privacy_level || '';
         if (!ttSecenekYaz(Array.isArray(d.privacy_options) ? d.privacy_options : [], once)) {
@@ -2137,21 +2222,53 @@
     // (karusel/çoklu görselde satır listesine) yazılır; bağlantı yapıştırmak da her zaman çalışır.
     var MS = window.Studyo && window.Studyo.medyaSec;
     var medyaOniz = h('div', { class: 'kq-medya-oniz', 'aria-live': 'polite', hidden: true });
-    var medyaSecBtn = h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Stüdyodan ya da geçmişten seç', 'Pick from Studio or history') });
-    var medyaYukleBtn = h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Dosya yükle', 'Upload a file') });
-    var medyaAlan = h('div', { class: 'kq-medya-alan', hidden: !MS }, [
-      h('div', { class: 'kq-medya-dugmeler', role: 'group', 'aria-label': L('Medya ekle', 'Add media') }, [medyaSecBtn, medyaYukleBtn]),
-      medyaOniz
-    ]);
+    var medyaSecBtn = h('button', { type: 'button', class: 'btn btn-cizgi', id: 'kq-medya-sec', 'aria-describedby': 'kq-medya-k kq-medya-h', text: L('Stüdyodan ya da geçmişten seç', 'Pick from Studio or history') });
+    var medyaYukleBtn = h('button', { type: 'button', class: 'btn btn-cizgi', 'aria-describedby': 'kq-medya-k kq-medya-h', text: L('Dosya yükle', 'Upload a file') });
+    /* ykux14 (A-2.1 kısıtlı): tek medyada seçili öğe kendi satırında "Değiştir" (seçiciyi açar) ve "Kaldır" (bağlantıyı boşaltır) ile
+       durur; o sırada ekleme düğmeleri gizli. Yükleme açıkken ve kanal Instagram değilken ham bağlantı alanı kapalı "Bağlantı yapıştır"
+       içine girer (düzenlemedeki çift gösterim kalkar), medya bölgesinin etiketi ("Video (gerekli)") görünür kalır. Instagram'da (App
+       Review akışı) ve yükleme kapalıyken bağlantı alanı açık. Karusel / çoklu görsel listesi aynen. Düğmeler kalıcı (seçici kapanınca
+       odak Değiştir'e döner) */
+    var medyaDugmeler = h('div', { class: 'kq-medya-dugmeler', role: 'group', 'aria-label': L('Medya ekle', 'Add media') }, [medyaSecBtn, medyaYukleBtn]);
+    // ykux14 (inceleme 1, 3, 7): kapalı kipte grup adı görünen etiketten ("Video (gerekli)"); biçim kuralları ve boş medya hatası
+    // düğmelerin altında, kutunun dışında (iki düğmenin aria-describedby'ı)
+    var medyaEtiket = h('p', { class: 'etiket kq-medya-etiket', id: 'kq-medya-e', hidden: true });
+    var medyaKural = h('p', { class: 'ipucu kq-medya-kural', id: 'kq-medya-k', hidden: true });
+    var medyaHata = h('p', { class: 'alan-hata', id: 'kq-medya-h', role: 'alert' });
+    var medyaDegistir = h('button', { type: 'button', class: 'btn btn-metin', 'aria-describedby': 'kq-medya-ad', text: L('Değiştir', 'Change') });
+    var medyaKaldir = h('button', { type: 'button', class: 'btn btn-metin', 'aria-describedby': 'kq-medya-ad', text: L('Kaldır', 'Remove') });
+    var medyaAlan = h('div', { class: 'kq-medya-alan', hidden: !MS }, [medyaEtiket, medyaDugmeler, medyaOniz, medyaKural, medyaHata]);
     function medyaCoklu() { return (platform === 'instagram' && bicim === 'carousel') || (platform === 'linkedin' && liSecim === 'multi_image'); }
+    function bagKapali() { return !!MS && medyaYukle && platform !== 'instagram'; }
+    // Bağlantı alanının dört öğesi kapalı kipte details'in içine, açık kipte alanın kendisine taşınır (kimlikler ve bağlar aynı)
+    function bagYerlestir() {
+      var parcalar = [gorselEtiket, gorsel, gorselIpucu, gorselHata], kapali = bagKapali();
+      if (kapali && bagDetay.parentNode !== gorselAlan) { gorselAlan.appendChild(bagDetay); parcalar.forEach(function (e) { bagIc.appendChild(e); }); }
+      else if (!kapali && bagDetay.parentNode === gorselAlan) { parcalar.forEach(function (e) { gorselAlan.appendChild(e); }); gorselAlan.removeChild(bagDetay); }
+      // satırda gösterilemeyen (https olmayan) değer ya da bağlantının kendi hatası görünür kalsın; boş medya hatası kutunun
+      // dışında (medyaHata) yazdığı için kutuyu açmaz
+      var u = gorsel.value.trim();
+      if (kapali && ((u && !/^https:\/\//.test(u)) || (gorsel.getAttribute('aria-invalid') === 'true' && (u || gorselHata.textContent)))) bagDetay.open = true;
+      if (!kapali) medyaHata.textContent = '';
+      var li = platform === 'linkedin';
+      medyaEtiket.hidden = !kapali || gorselAlan.hidden;
+      if (kapali) { medyaDugmeler.setAttribute('aria-labelledby', 'kq-medya-e'); medyaDugmeler.removeAttribute('aria-label'); }
+      else { medyaDugmeler.setAttribute('aria-label', L('Medya ekle', 'Add media')); medyaDugmeler.removeAttribute('aria-labelledby'); }
+      medyaEtiket.textContent = li && liSecim === 'document' ? L('PDF belge (gerekli)', 'PDF document (required)')
+        : li && liSecim !== 'video' ? L('Görsel (gerekli)', 'Image (required)') : L('Video (gerekli)', 'Video (required)');
+      ipucuDagit();
+    }
     function medyaOnizYaz() {
       if (!medyaOniz) return;
       bosalt(medyaOniz);
-      var li = platform === 'linkedin';
-      var liste = medyaCoklu() ? ogeListe() : li && liSecim === 'yok' ? [] : [gorsel.value.trim()].filter(Boolean);
+      var li = platform === 'linkedin', coklu = medyaCoklu();
+      var liste = coklu ? ogeListe() : li && liSecim === 'yok' ? [] : [gorsel.value.trim()].filter(Boolean);
       liste = liste.filter(function (u) { return /^https:\/\//.test(u); }).slice(0, KARUSEL_MAX);
+      var tek = !coklu && liste.length === 1;
       medyaOniz.hidden = !liste.length;
       medyaYukleBtn.hidden = !medyaYukle;
+      medyaDugmeler.hidden = tek;
+      bagYerlestir();
       if (!liste.length) return;
       var ul = h('ul', { class: 'kq-medya-liste', 'aria-label': L('Seçili medya', 'Selected media') });
       liste.forEach(function (u, i) {
@@ -2160,14 +2277,27 @@
         try { host = new URL(u).hostname; } catch (e) { host = ''; }
         // CSP img-src yalnız images.pexels.com'a izin verir; öteki görseller ad + tür olarak listelenir
         var kucuk = t === 'image' && host === 'images.pexels.com' ? h('img', { class: 'kq-medya-kucuk', src: u, alt: '', loading: 'lazy', decoding: 'async', width: '48', height: '48' }) : h('span', { class: 'kq-medya-simge kq-medya-simge-' + t, 'aria-hidden': 'true' });
-        ul.appendChild(h('li', { class: 'kq-medya-oge' }, [
-          kucuk,
-          h('span', { class: 'kq-medya-ad', 'data-ck-kes': '', text: (liste.length > 1 ? (i + 1) + '. ' : '') + ad }),
-          h('span', { class: 'kq-medya-tur', text: t === 'pdf' ? L('PDF belge', 'PDF document') : t === 'video' ? L('Video', 'Video') : L('Görsel', 'Image') })
-        ]));
+        var adEl = h('span', { class: 'kq-medya-ad', id: tek ? 'kq-medya-ad' : null, 'data-ck-kes': '', text: (liste.length > 1 ? (i + 1) + '. ' : '') + ad });
+        var turEl = h('span', { class: 'kq-medya-tur', text: t === 'pdf' ? L('PDF belge', 'PDF document') : t === 'video' ? L('Video', 'Video') : L('Görsel', 'Image') });
+        ul.appendChild(tek
+          ? h('li', { class: 'kq-medya-oge kq-medya-oge--tek' }, [kucuk, h('span', { class: 'kq-medya-bilgi' }, [adEl, turEl]), h('span', { class: 'kq-medya-eylem' }, [medyaDegistir, medyaKaldir])])
+          : h('li', { class: 'kq-medya-oge' }, [kucuk, adEl, turEl]));
       });
       medyaOniz.appendChild(ul);
     }
+    // Kaldır: bağlantı boşalır (taslakta da kayıtlı medya kalkar), ekleme düğmeleri döner, odak "Stüdyodan ya da geçmişten seç"te
+    medyaKaldir.addEventListener('click', function () {
+      gorsel.value = ''; gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = ''; medyaHata.textContent = '';
+      sonTahmin = '';
+      // ykux14 (inceleme 4): kalkan videonun süre ölçümü ve süre hatası da gider (elle silmedeki kuralla aynı metin denetimi)
+      ttSure = { url: '', sn: 0, durum: '' };
+      if (/saniye; bu TikTok|seconds; this TikTok/.test(ttHata.textContent)) ttHata.textContent = '';
+      dokunuldu = true;
+      medyaOnizYaz();
+      ozetTazele();
+      odakDugme(medyaSecBtn);
+      duyur(L('Medya kaldırıldı.', 'Media removed.'));
+    });
     function mp4Mi(a) { return a.mime ? a.mime === 'video/mp4' : /\.mp4$/i.test(urlYol(a.url)); }
     function igVideoMu(a) { return a.mime ? /^video\/(mp4|quicktime)$/.test(a.mime) : /\.(mp4|mov|m4v)$/i.test(urlYol(a.url)); }
     // Seçicideki her öğe için: '' = seçilebilir, metin = neden seçilemez (öğenin altında yazar)
@@ -2219,15 +2349,16 @@
     }
     function medyaSecildi(s) {
       if (!Array.isArray(s) || !s.length) return;
+      dokunuldu = true; // ykux14: seçim formu kirletir (alan olayı çıkmaz)
       if (medyaCoklu()) {
         ogeler.value = s.map(function (x) { return x.url; }).join('\n');
         ogeler.removeAttribute('aria-invalid'); ogelerHata.textContent = '';
-        ogeSayacYaz(); medyaOnizYaz();
+        ogeSayacYaz(); medyaOnizYaz(); ozetTazele();
         duyur(L(s.length + ' öğe eklendi.', s.length + ' items added.'));
         return;
       }
       var x = s[0];
-      gorsel.value = x.url; gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = '';
+      gorsel.value = x.url; gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = ''; medyaHata.textContent = '';
       sonTahmin = uzantiTur(x.url);
       if (platform === 'linkedin') {
         var f = x.type === 'pdf' ? 'document' : x.type === 'video' ? 'video' : 'image';
@@ -2239,8 +2370,13 @@
         turSec('video');
         ttSureOlc();
       }
-      medyaOnizYaz();
+      medyaOnizYaz(); ozetTazele();
       duyur(L('Medya eklendi.', 'Media added.'));
+      // ykux14: seçiciyi açan düğme satıra yer verdiyse (gizlendi) kit odağı ana içeriğe bırakır; odak satırdaki Değiştir'e geçer
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (form.isConnected && medyaDegistir.isConnected && medyaDugmeler.hidden && (!a || !form.contains(a) || a.hidden)) odakDugme(medyaDegistir);
+      }, 60);
     }
     function medyaAc(sekme, btn) {
       if (!MS) return;
@@ -2251,7 +2387,7 @@
         yukleAcik: medyaYukle,
         yukle: medyaGonder,
         hataMetni: function (res) { return hataMetni(hataKodu(res), res && res.status); },
-        yukleKapandi: function () { medyaYukle = false; medyaYukleBtn.hidden = true; },
+        yukleKapandi: function () { medyaYukle = false; medyaYukleBtn.hidden = true; bagYerlestir(); },
         gecmis: medyaGecmis,
         izin: medyaIzin,
         // K6: kapı kapalı/bilinmiyorsa (false/null, 404/503) bu üçü verilmez ve seçici eski üç sekmeyle açılır
@@ -2265,11 +2401,13 @@
       });
     }
     medyaSecBtn.addEventListener('click', function () { medyaAc('studyo', medyaSecBtn); });
+    medyaDegistir.addEventListener('click', function () { medyaAc('studyo', medyaDegistir); });
     medyaYukleBtn.addEventListener('click', function () { medyaAc('yukle', medyaYukleBtn); });
     medyaOnizYaz(); // taslaktan/stüdyodan gelen medya ilk açılışta görünsün
 
     // Gün ve saat
-    var z = zamanAlanlari('kq-form', job ? msAl(job.run_at) : (/^\d{4}-\d{2}-\d{2}$/.test(gunOn) ? yerelMs(gunOn, '10:00') : NaN));
+    var z = zamanAlanlari('kq-form', job ? msAl(job.run_at) : (/^\d{4}-\d{2}-\d{2}$/.test(gunOn) ? yerelMs(gunOn, '10:00') : NaN),
+      { degisti: function () { dokunuldu = true; ozetTazele(); } }); // ykux14: hızlı çip alanları doldurur (alan olayı çıkmaz)
     if (!job && /^\d{4}-\d{2}-\d{2}$/.test(gunOn)) { z.gun.value = gunOn; z.saat.value = ''; z.cihazYaz(); }
     var zamanGrup = h('fieldset', { class: 'secim-grup kq-zaman-grup' }, [
       h('legend', { text: L('Ne zaman yayınlansın?', 'When should it be published?') }),
@@ -2335,6 +2473,27 @@
     kanalYaz();
     if (darMq) { taslakYerlestir(); if (darMq.addEventListener) darMq.addEventListener('change', taslakYerlestir); }
 
+    /* ykux14 (A-1.7): kirli form koruması. Kullanıcı bir alana dokunduysa (alan olayı, medya seçimi, Kaldır, hızlı çip) ve değerler açılıştakinden
+       farklıysa form kirlidir. Sayfa içi bağlantılar (Vazgeç, "←" bağlantısı, köke düşen öteki bağlantılar) onay penceresi açar
+       (cikisKoru, Başlat bölümü), sayfadan çıkışta tarayıcının beforeunload onayı. Başarılı kayıt ya da gönderimden sonra koruma kalkar.
+       TikTok hesabı okununca seçenekler değişir: kullanıcı dokunmadıysa açılış imzası yenilenir (kendiliğinden değişim kirletmez) */
+    function imza() {
+      return Array.prototype.map.call(form.querySelectorAll('input,textarea,select'), function (e) {
+        var t = e.getAttribute('type');
+        return t === 'checkbox' || t === 'radio' ? (e.checked ? '1' : '0') : String(e.value);
+      }).join('\u0001');
+    }
+    var ilkImza = imza(), kayitBitti = false;
+    form.addEventListener('input', function () { dokunuldu = true; });
+    form.addEventListener('change', function () { dokunuldu = true; });
+    formKoru = {
+      form: form,
+      kirliMi: function () { return form.isConnected && !kayitBitti && dokunuldu && imza() !== ilkImza; },
+      metin: duzenle ? L('Çıkarsan bu formdaki değişiklikler kaybolur. Saklamak için düzenlemeye dön ve kaydet.', 'If you leave, the changes in this form are lost. To keep them, go back and save.')
+        : L('Çıkarsan bu formdaki değişiklikler kaybolur. Saklamak için düzenlemeye dön ve taslak olarak kaydet.', 'If you leave, the changes in this form are lost. To keep them, go back and save as a draft.')
+    };
+    koruDinle();
+
     // ykux13 (A-1.4): 2+ hatalı alanda özet; her satır alanın adı, bağlantı alana odak verir (adres değişmez). Alan düzeldikçe satırı
     // kalkar; tek satır kalınca da özet durur, hiç kalmayınca kalkar
     function ozetBaslik(n) { return L('Düzeltmen gereken ' + n + ' alan var', 'Fix ' + n + (n === 1 ? ' field' : ' fields')); }
@@ -2344,8 +2503,8 @@
       var ul = h('ul', { class: 'kq-hata-ozet-liste' });
       liste.forEach(function (x) {
         // satır, ilgili alanların (gün + saat gibi) hepsi düzelene kadar kalır; bağlantı ilk hatalı alana gider
-        ul.appendChild(h('li', { 'data-kq-alan': (x.ilgili || [x.el]).map(function (e) { return e.getAttribute('id'); }).join(' ') }, h('a', { href: '#' + x.el.getAttribute('id'), text: x.ad,
-          onclick: function (e) { e.preventDefault(); x.el.focus(); } })));
+        ul.appendChild(h('li', { 'data-kq-alan': (x.ilgili || [x.el]).map(function (e) { return e.getAttribute('id'); }).join(' ') }, h('a', { href: '#' + (x.odak || x.el).getAttribute('id'), text: x.ad,
+          onclick: function (e) { e.preventDefault(); var o = x.odak || x.el; acikYap(o); o.focus(); } })));
       });
       ozet.appendChild(uyariKutu('hata', null, { baslik: ozetBaslik(liste.length), a: { class: 'kq-hata-ozet', role: 'alert' }, ek: [ul] }));
     }
@@ -2392,10 +2551,11 @@
       // odak DOM sırasındaki ilk hatalı alana gider ve 2+ hatada formun başında bağlantılı özet çıkar
       kontrolEylem = eylem;
       var hatalar = [], yazilan = [];
-      function isaretle(el, yer, t, ad, ilgili) {
+      // odak (ykux14 inceleme 3): alan kapalı kutudayken odak ve özet bağlantısı ana yola (seçme düğmesi) gider; işaret alanda kalır
+      function isaretle(el, yer, t, ad, ilgili, odak) {
         el.setAttribute('aria-invalid', 'true');
         if (yer && yazilan.indexOf(yer) < 0) { if (t) yer.textContent = t; yazilan.push(yer); }
-        if (!hatalar.some(function (x) { return x.el === el; })) hatalar.push({ el: el, ad: ad, ilgili: ilgili });
+        if (!hatalar.some(function (x) { return x.el === el; })) hatalar.push({ el: el, ad: ad, ilgili: ilgili, odak: odak });
         return false;
       }
       function etiketAd(et) { return et.textContent.replace(/\s*\([^)]*\)\s*$/, ''); }
@@ -2439,7 +2599,15 @@
           try { gecerli = new URL(url).protocol === 'https:' && url.length <= MAX_MEDIA; } catch (er) { gecerli = false; }
           if (!gecerli) return gHata(L('https:// ile başlayan geçerli bir bağlantı gir.', 'Enter a valid link that starts with https://.'));
         } else if (((platform === 'instagram' || platform === 'tiktok' || platform === 'youtube') && eylem === 'onaya') || (li && !liYok)) {
-          // LinkedIn'de Yok dışındaki biçim taslakta da medya ister (worker biçimi medyasız kabul etmez)
+          // LinkedIn'de Yok dışındaki biçim taslakta da medya ister (worker biçimi medyasız kabul etmez).
+          // ykux14 (inceleme 3): bağlantı kapalı kutudaysa ana yol seçmek: hata düğmelerin altında, odak "Stüdyodan ya da geçmişten seç"te,
+          // kutu açılmaz (özet satırı medyanın adıyla)
+          if (bagKapali() && !bagDetay.open) {
+            return isaretle(gorsel, medyaHata, li && liSecim === 'document' ? L('PDF belge seç ya da bağlantı yapıştır. Medyasız paylaşmak için Medya türü\'nde Yok\'u seç.', 'Pick a PDF document or paste a link. To post without media, choose None under Media type.')
+              : li && liSecim !== 'video' ? L('Görsel seç ya da bağlantı yapıştır. Medyasız paylaşmak için Medya türü\'nde Yok\'u seç.', 'Pick an image or paste a link. To post without media, choose None under Media type.')
+              : li ? L('Video seç ya da bağlantı yapıştır. Medyasız paylaşmak için Medya türü\'nde Yok\'u seç.', 'Pick a video or paste a link. To post without media, choose None under Media type.')
+              : L('Video seç ya da bağlantı yapıştır.', 'Pick a video or paste a link.'), etiketAd(medyaEtiket), null, medyaSecBtn);
+          }
           return gHata(li ? L('Bu medya türü için bağlantı gerekli; bağlantı gir, dosya seç ya da Medya türü\'nde Yok\'u seç.', 'This media type needs a link; enter a link, pick a file or choose None under Media type.')
             : platform === 'tiktok' ? L('TikTok için video bağlantısı gerekli.', 'TikTok needs a video link.') : platform === 'youtube' ? L('YouTube için video bağlantısı gerekli.', 'YouTube needs a video link.') : L('Instagram için görsel ya da video bağlantısı gerekli.', 'Instagram needs an image or video link.'));
         }
@@ -2478,7 +2646,8 @@
         yazilan.forEach(function (y) { if (y.getAttribute('role') === 'alert' && y.textContent) { y.removeAttribute('role'); y.setAttribute('data-kq-sessiz', ''); } });
       }
       ozetYaz(hatalar);
-      if (hatalar.length) { hatalar[0].el.focus(); return; }
+      bagYerlestir(); // ykux14: hatalı bağlantı kapalı "Bağlantı yapıştır" içinde kalmaz
+      if (hatalar.length) { var ilkHata = hatalar[0].odak || hatalar[0].el; acikYap(ilkHata); ilkHata.focus(); return; }
       // Karuselde tür ilk öğeden (sunucu da items[0]'dan çıkarır)
       var mt = platform === 'tiktok' || platform === 'youtube' ? 'video' : li ? (liSecim === 'video' ? 'video' : 'image') : karusel ? turTahmin(url) : url && ig ? medyaTur : 'image';
       var videoVar = mt === 'video' || !!(karusel && ogeList.some(function (u) { return turTahmin(u) === 'video'; }));
@@ -2521,7 +2690,7 @@
         if (!res.data || !res.data.ok || !res.data.job) return res;
         var j = res.data.job;
         if (duzenle) {
-          bekleyenNot = { tur: 'ok', metin: job.state === 'planlandi' ? L('Kaydedildi ve onaya gönderildi. Yayınlanması için aşağıdan yeniden onayla.', 'Saved and sent for approval. Approve it again below to publish it.') : L('Kaydedildi.', 'Saved.') };
+          bekleyenNot = { tur: 'ok', onaya: job.state === 'planlandi', metin: job.state === 'planlandi' ? L('Kaydedildi ve onaya gönderildi. Yayınlanması için aşağıdan yeniden onayla.', 'Saved and sent for approval. Approve it again below to publish it.') : L('Kaydedildi.', 'Saved.') };
           return { git: j.id };
         }
         if (eylem !== 'onaya' || j.state !== 'taslak') {
@@ -2530,14 +2699,14 @@
         }
         return api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (r2) {
           bekleyenNot = r2.data && r2.data.ok
-            ? { tur: 'ok', metin: L('Onaya gönderildi. Şimdi aşağıdan onaylarsan seçtiğin saatte yayınlanır.', 'Sent for approval. Approve it below and it is published at the time you picked.') }
+            ? { tur: 'ok', onaya: true, metin: L('Onaya gönderildi. Şimdi aşağıdan onaylarsan seçtiğin saatte yayınlanır.', 'Sent for approval. Approve it below and it is published at the time you picked.') }
             : { tur: 'hata', metin: L('Taslak kaydedildi ama onaya gönderilemedi: ', 'The draft was saved but could not be sent for approval: ') + hataMetni(hataKodu(r2), r2 && r2.status) };
           return { git: j.id };
         });
       }).then(function (son) {
         mesgul = false;
         btn.removeAttribute('aria-busy');
-        if (son && son.git) { git('is=' + son.git); return; }
+        if (son && son.git) { kayitBitti = true; git('is=' + son.git); return; }
         var kod = hataKodu(son);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(son, tur);
         var tt = platform === 'tiktok' || platform === 'youtube', yt = platform === 'youtube';
@@ -2547,7 +2716,7 @@
         var alan = { body: metin, too_long: metin, media_url: karusel || liCok ? ogeler : gorsel, media_type: turAlan, video_unsupported: turAlan, run_at: z.gun, tt_opts: ttSec, platform_opts: ig ? bicimRadyo[bicim] : li ? liRadyo[liSecim] : yt ? ytBaslik : ttSec, li_opts: liRadyo[liSecim], li_items: ogeler, li_title: liBaslik, tt_branded_private: ttSec, ig_items: ogeler, yt_opts: ytBaslik, yt_title: ytBaslik, yt_description: metin }[kod];
         var hataYer = { body: metinHata, too_long: metinHata, media_url: karusel || liCok ? ogelerHata : gorselHata, media_type: turYer, video_unsupported: turYer, run_at: z.hata, tt_opts: ttHata, platform_opts: ig ? bicimHata : li ? liHata : yt ? ytHata : ttHata, li_opts: liHata, li_items: ogelerHata, li_title: liBaslikHata, tt_branded_private: ttHata, ig_items: ogelerHata, yt_opts: ytHata, yt_title: ytHata, yt_description: metinHata }[kod];
         // Faz 4: alana eşlenen hata yalnız alanın altında (aria-invalid + aria-describedby zaten bağlı), girilen değerler korunur
-        if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod === 'platform_opts' && li ? 'li_opts' : kod); alan.focus(); return; }
+        if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod === 'platform_opts' && li ? 'li_opts' : kod); acikYap(alan); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
         // ykux2 (D-6.2): 403 plan_required'da "Tekrar dene" yok (aynı istek yine 403 döner); yerine "Planları gör", kilit oturumda kalır
@@ -3223,7 +3392,8 @@
       if (kayitliGecerli) secimler.push(['yeni', L('Başka gün ve saat', 'Another day and time')]);
     }
     var secili = secimler[0][0];
-    var z = zamanAlanlari(onek, kayitliGecerli ? kayitli : NaN);
+    // ykux14: hızlı çip alanları doldurunca cümle kesin zamanı yazar ve kutu boşalır (alan change'iyle aynı)
+    var z = zamanAlanlari(onek, kayitliGecerli ? kayitli : NaN, { degisti: function () { degisti(); } });
     var kutu = h('input', { type: 'checkbox', id: onek + '-k', class: 'kq-onay-kutu' });
     // ykux8 (A-5.3): kit ck-onay; satırın tamamı tıklanır, cümle düğmenin açıklaması (aria-describedby)
     var cumle = h('span', { class: 'kq-cumle', id: onek + '-c' });
@@ -3420,13 +3590,20 @@
     bosalt(kok);
     var ms = isMs(j), kanal = KANAL[j.platform] || j.platform, gd = gorunenDurum(j, simdi());
     kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), 'data-odak-anahtar': 'kq-geri', text: L('← Kuyruğa dön', '← Back to the queue') })));
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2' }, [(j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : j.platform === 'youtube' ? L('YouTube gönderisi', 'YouTube post') : L('LinkedIn gönderisi', 'LinkedIn post')) + ' · ', zamanEl(ms, zamanMetni(ms))]);
+    // ykux14 (A-5.4): tarihsiz taslağın başlığı "Taslak · tarih seçilmedi" ("Tarih yok" yerine); durum başlıkta yazdığı için dar ekran rozeti çizilmez
+    var tarihsizTaslak = j.state === 'taslak' && !isFinite(ms);
+    var basZaman = tarihsizTaslak ? h('span', { text: L('Taslak · tarih seçilmedi', 'Draft · no date chosen') }) : zamanEl(ms, zamanMetni(ms));
+    var b = h('h2', { tabindex: '-1', class: 'kq-h2' }, [(j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : j.platform === 'youtube' ? L('YouTube gönderisi', 'YouTube post') : L('LinkedIn gönderisi', 'LinkedIn post')) + ' · ',
+      basZaman]);
     // ykux9 (A-4.2): başlık rozeti yalnız dar ekranda görünür (kq-bas-rozet); geniş ekranda durum eylem kartının başında
-    var basRozet = durumRozet(j); basRozet.classList.add('kq-bas-rozet');
-    kok.appendChild(h('div', { class: 'kq-ayrinti-bas' }, [b, h('span', { class: 'kq-satir-son' }, [ornekRozet(), basRozet])]));
-    var not = null;
+    function basRozetYap() { var r = durumRozet(j); if (r) r.classList.add('kq-bas-rozet'); return r; }
+    var basRozet = tarihsizTaslak ? null : basRozetYap();
+    var basSon = h('span', { class: 'kq-satir-son' }, [ornekRozet(), basRozet]);
+    kok.appendChild(h('div', { class: 'kq-ayrinti-bas' }, [b, basSon]));
+    var not = null, notOnaya = false;
     if (bekleyenNot) {
       not = uyariKutu(bekleyenNot.tur, bekleyenNot.metin, { a: { tabindex: '-1' } });
+      notOnaya = !!bekleyenNot.onaya;
       bekleyenNot = null;
       kok.appendChild(not);
     }
@@ -3457,21 +3634,44 @@
       var gHata = h('p', { class: 'alan-hata', id: 'kq-gonder-h', role: 'alert' });
       var gonder = h('button', { type: 'button', class: 'btn btn-ana', 'aria-disabled': igGorselsiz ? 'true' : null, 'aria-describedby': igGorselsiz ? 'kq-gonder-h' : null, text: L('Onaya gönder', 'Send for approval') });
       if (igGorselsiz) gHata.textContent = medyaGerekMetni;
+      /* ykux14 (A-5.4): tarihsiz taslakta gün ve saat (hızlı çiplerle) eylem kartında; "Onaya gönder" önce zamanı kaydeder (PUT yalnız run_at),
+         sonra gönderir. Formdaki kural: onaya göndermek için gün ve saat gerekli. Kilitliyken ya da medyası eksikken alan çıkmaz */
+      var zt = tarihsizTaslak && !kilit && !igGorselsiz ? zamanAlanlari('kq-gonder', NaN) : null;
+      function gonderAt() {
+        return api('POST', '/publish/jobs/' + j.id + '/submit', {});
+      }
+      function basZamanYaz(zms) {
+        var yeni = zamanEl(zms, zamanMetni(zms));
+        b.insertBefore(yeni, basZaman); b.removeChild(basZaman); basZaman = yeni;
+        if (!basSon.querySelector('.kq-bas-rozet')) add(basSon, [basRozetYap()]);
+      }
       gonder.addEventListener('click', function () {
         if (gonder.getAttribute('aria-disabled') === 'true') { gHata.textContent = ''; setTimeout(function () { gHata.textContent = medyaGerekMetni; }, 30); return; }
         if (gonder.getAttribute('aria-busy') === 'true') return;
+        var zms = zt ? zamanDogrula(zt.gun, zt.saat, zt.hata, true) : null;
+        if (zms === false) return;
+        gHata.textContent = '';
         gonder.setAttribute('aria-busy', 'true');
-        api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (res) {
+        // ykux14 (inceleme 9): zaman kaydedilip gönderim düşerse başlık yerinde kayıtlı zamanı yazar (sayfa yenilenmeden; hata metni kalır)
+        var zamanKaydi = false;
+        (zt ? api('PUT', '/publish/jobs/' + j.id, { run_at: ist(zms).gun + 'T' + ist(zms).saat + ':00+03:00' }).then(function (r) { if (r.data && r.data.ok) { zamanKaydi = true; return gonderAt(); } return r; }) : gonderAt()).then(function (res) {
           gonder.removeAttribute('aria-busy');
-          if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', metin: L('Onaya gönderildi. Aşağıdan onaylayabilirsin.', 'Sent for approval. You can approve it below.') }; return yenile(j.id); }
+          if (zamanKaydi && !(res.data && res.data.ok) && basZaman.parentNode === b) basZamanYaz(zms);
+          if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', onaya: true, metin: L('Onaya gönderildi. Aşağıdan onaylayabilirsin.', 'Sent for approval. You can approve it below.') }; return yenile(j.id); }
           var kod = hataKodu(res);
           if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
+          if (zt && kod === 'run_at') { zt.gun.setAttribute('aria-invalid', 'true'); zt.hata.textContent = hataMetni(kod, res && res.status); zt.gun.focus(); return; }
           gHata.textContent = hataMetni(kod, res && res.status);
           if (kod === 'plan_required') { planKilitYaz(res); add(gHata, [' ', planBag()]); }
         });
       });
+      var ztGrup = zt ? h('fieldset', { class: 'secim-grup kq-zaman-grup kq-gonder-zaman' }, [
+        h('legend', { text: L('Ne zaman yayınlansın?', 'When should it be published?') }),
+        h('p', { class: 'ipucu', text: L('Onaya göndermek için gün ve saat gerekli.', 'A day and time are needed to send for approval.') }),
+        zt.kap
+      ]) : null;
       // ykux2 (O7): kilitliyken "Onaya gönder" yerine kilit kutusu; Düzenle ve iptal açık
-      add(eylem, [kilit ? planKilitUyari() : null, h('div', { class: 'kq-dugmeler' }, [kilit ? null : gonder, duzenleLink()]), kilit ? null : gHata,
+      add(eylem, [kilit ? planKilitUyari() : null, ztGrup, h('div', { class: 'kq-dugmeler' }, [kilit ? null : gonder, duzenleLink()]), kilit ? null : gHata,
         iptalAkis(j, L('Taslağı iptal et', 'Cancel draft'), L('Bu taslak iptal edilsin mi? Geri alınamaz.', 'Cancel this draft? This cannot be undone.'), L('İptal et', 'Cancel draft'))]);
     } else if (j.state === 'onay_bekliyor') {
       if (j.last_error === 'account_changed') { eylem.appendChild(uyariKutu('uyari', sonHata('account_changed') + (kilit ? '' : ' ' + L('Yeniden onayla.', 'Approve again.')))); hataGosterildi = true; }
@@ -3628,6 +3828,10 @@
 
     // ykux9 (A-4.2): durum başlığı eylem kartının başında (h3'ün altında), dallar kutularını ekledikten sonra
     eylem.insertBefore(durumBasi(gd, basCumle, basSessiz), eylem.firstChild.nextSibling);
+    /* ykux14 (A-5.1, B5 beklenirken geçici adım): onaya gönderince başarı notu eylem kartında onay bloğunun hemen üstüne iner; odak notta,
+       sayfa onay düğmesi görünene kadar kaydırılır (not + blok aynı kartta). Onay bloğu yoksa (kilit, eksik medya/ayar) not eski yerinde */
+    var onayKap = not && notOnaya && j.state === 'onay_bekliyor' ? eylem.querySelector('.kq-onay') : null;
+    if (onayKap) onayKap.parentNode.insertBefore(not, onayKap);
 
     // Bilgiler. ykux9 (A-4.4): yalnız önizlemede olmayanlar (kanal, biçim, medya, YouTube ayarları ve TikTok görünürlüğü önizlemede);
     // Durum satırı yok (durum eylem kartında). Kimlik, iş no, deneme ve oluşturulma "Teknik ayrıntılar" içinde (kapalı). Zamanlar <time>
@@ -3685,7 +3889,10 @@
     // ≥ 1024'te önizleme ızgara alanıyla solda (CSS order yok); dar ekranda birincil eylem ilk ekranda
     kok.appendChild(h('div', { class: 'kq-ayrinti' }, [eylem, onizleme(j), bilgi, gecmisKap]));
     if (sessiz) { kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); }
-    else if (not) { bootKaldir(); kok.removeAttribute('aria-busy'); ilkGorunum = false; odakla(not); duyur(not.textContent); }
+    else if (not) {
+      bootKaldir(); kok.removeAttribute('aria-busy'); ilkGorunum = false; odakla(not); duyur(not.textContent);
+      if (onayKap) { var od = onayKap.querySelector('.kq-dugmeler'); try { if (od && od.scrollIntoView) od.scrollIntoView({ block: 'nearest' }); } catch (e) { /* kaydırma yok */ } }
+    }
     else bitti(b);
     tazeleKur(j, events);
   }
@@ -4039,6 +4246,46 @@
         try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* adres aynı kalır */ }
         formGoster(null, '', my, on2);
       });
+    });
+  }
+
+  /* ---- ykux14 (A-1.7): kirli formdan çıkış ----
+     Köke düşen bağlantı tıklaması (Vazgeç, "← Kuyruğa dön", "İçerik geçmişinden seç", "Bağlı hesaplar" …) form kirliyken durur ve kit
+     onay penceresi açılır: "Değişiklikler kaydedilmedi", odak "Düzenlemeye dön"de (kit iptal düğmesi). "Çık" bağlantının gideceği yere
+     götürür, koruma o çıkış için kalkar. Yeni sekmede açılan bağlantılar ve kendi tıklamasını durduran bağlantılar (hata özeti) geçer.
+     Sayfadan çıkışta (ray, yenileme, sekme kapama) tarayıcının beforeunload onayı; ray bağlantılarının kendi penceresi kabuk fazında */
+  var cikisSerbest = false;
+  function cikisSor(k) {
+    var o = { baslik: L('Değişiklikler kaydedilmedi', 'Unsaved changes'), metin: k.metin, tamam: L('Çık', 'Leave'), iptal: L('Düzenlemeye dön', 'Keep editing'), tehlike: true };
+    var O = window.ckOdak, ck = window.ck;
+    if (O && typeof O.onayDialog === 'function' && ck && typeof ck.onayla === 'function') return O.onayDialog(o);
+    if (ck && typeof ck.onayla === 'function') return ck.onayla(o);
+    return Promise.resolve(true); // kit yoksa tarayıcının yerel penceresi kullanılmaz: eski davranış (bağlantı gider)
+  }
+  if (kok) kok.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    var k = formKoru;
+    if (!a || !k || !k.kirliMi() || (a.getAttribute('target') || '') === '_blank' || !/^(#|\/|https?:)/.test(a.getAttribute('href') || '')) return;
+    e.preventDefault();
+    var hedef = a.getAttribute('href');
+    cikisSor(k).then(function (cik) {
+      if (!cik || formKoru !== k || !k.form.isConnected) return;
+      cikisSerbest = true;
+      if (hedef.charAt(0) === '#') { formKoru = null; cikisSerbest = false; if (location.hash === hedef) rota(true); else location.hash = hedef; }
+      else location.href = hedef;
+    });
+  });
+  // ykux14 (inceleme 8): beforeunload dinleyicisi ilk form açılınca bir kez kurulur; örnek kipte kurulmaz (kabuktaki ORNEK_KIP kuralı).
+  // Form açılmayan ziyarette (liste, takvim, ayrıntı) dinleyici yok
+  var koruDinliyor = false;
+  function koruDinle() {
+    if (koruDinliyor || ORNEK) return;
+    koruDinliyor = true;
+    window.addEventListener('beforeunload', function (e) {
+      if (cikisSerbest || !formKoru || !formKoru.kirliMi()) return;
+      e.preventDefault();
+      e.returnValue = '';
     });
   }
 
