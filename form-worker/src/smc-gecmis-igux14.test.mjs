@@ -84,9 +84,9 @@ function kur({ dil = "tr", liste0 = tasl(4), yanit = () => ({ _s: 200, ok: true 
   const sunucu = { drafts: [], next: null };
   const f = new Function("d", "$", "EN", "dil", "ORNEK", "API", "window", "CSS", "kayit", "satir", "kutu", "E", "kap", "yanit", "sunucu", "LISTE",
     "var liste=LISTE.map(function(x){return Object.assign({},x)}),q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,dahaVar=false,bekleyen=[],gecmisIstek=0,PAD=" + kesVar("var PAD=") + "\n" +
-    "function gecmisCiz(){kayit.ciz++;var f=suzulmus();if(secKip)secAyikla(f);satir.forEach(function(e){e.isConnected=false});satir.clear();kutu.clear();" +
+    "function gecmisCiz(){kayit.ciz++;var f=suzulmus(),sn=secSay();if(secKip)secAyikla(f);satir.forEach(function(e){e.isConnected=false});satir.clear();kutu.clear();" +
     "f.forEach(function(x){var li=new E('li');var e=new E('button');e.setAttribute('data-diger',x.id);e.li=li;satir.set(x.id,e);" +
-    "if(secKip){var c=new E('input');c.setAttribute('data-sec',x.id);c.checked=secili[x.id]===1;c.li=li;kutu.set(x.id,c)}});secDurum()}\n" +
+    "if(secKip){var c=new E('input');c.setAttribute('data-sec',x.id);c.checked=secili[x.id]===1;c.li=li;kutu.set(x.id,c)}});secDurum(secKip&&secSay()!==sn)}\n" +
     "function odakVer(l){for(var i=0;i<l.length;i++){var e=typeof l[i]==='string'?$(l[i]):l[i];if(e){e.focus();return e}}return null}\n" +
     "function avSessiz(){kayit.sessiz=(kayit.sessiz||0)+1}function koru(k,f){f()}function genelHata(j){kayit.genel.push(j)}function bildir(tr,tur,p){kayit.bildir.push([t(tr,p),tur])}function tokenAl(){return 'tok'}function mesgulDuyur(m){kayit.duyuru.push('yedek:'+m)}\n" +
     "function fetch(u,o){kayit.fetch.push([u,o]);return Promise.resolve()}function istek(u,y,g){kayit.istek.push([u,y]);return Promise.resolve(u.indexOf('/app/drafts?')===0||u==='/app/drafts'?Object.assign({_s:200},sunucu):yanit(u))}\n" +
@@ -146,20 +146,46 @@ test("igux14 #1: seçim yalnız görünen satırlarda — arama/süzgeç yeniden
   assert.deepEqual([...r.kutu.keys()], ["9104", "9102"], "süzgeç yalnız LinkedIn taslaklarını gösteriyor");
   assert.deepEqual(r.api.secili(), ["9104"], "görünmeyen 9101 seçimden düştü");
   assert.equal(r.D.sayi.textContent, "1 seçili", "sayı görünen seçimle aynı");
+  assert.equal(r.kayit.duyuru[r.kayit.duyuru.length - 1], "1 seçili", "inceleme 3: düşen seçim duyuruldu");
+  const dn = r.kayit.duyuru.length; r.api.ciz(); assert.equal(r.kayit.duyuru.length, dn, "sayı aynıysa yeniden çizim susar");
   r.D.sil.click();
   assert.equal(r.K.toastlar[0].o.metin, "Taslak silindi.", "tek taslakta igux5 cümlesi");
   r.api.plat("hepsi"); r.api.ciz();
   assert.deepEqual(ids(r.api.liste()), ["9103", "9102", "9101"], "görünmeyen taslak silinmedi");
   r.api.secAyarla(true); r.api.secAyarla(true); assert.equal(r.kayit.aciklik.filter((k) => k.acik).length, 1, "açıkken yeniden açmak ikinci kayıt kurmaz");
   const sb = kes(HESAP, "function gecmisCiz(");
-  assert.ok(sb.includes("if(secKip)secAyikla(f);gcGun=gunAnahtar();satirEkle(kap,f);"), "her çizimde görünmeyen seçim düşer");
-  assert.ok(sb.includes("digerBagla(kap);bitiyorYaz(f);secDurum();"));
+  assert.ok(sb.includes("var sn=secSay();if(secKip)secAyikla(f);gcGun=gunAnahtar();satirEkle(kap,f);"), "her çizimde görünmeyen seçim düşer");
+  assert.ok(sb.includes("digerBagla(kap);bitiyorYaz(f);secDurum(secKip&&secSay()!==sn);"), "inceleme 3: düşen seçim duyurulur");
   /* boş liste: Seç görünmez (yer ayrılı), kip kapanır */
   const b = kur({ liste0: [] });
   assert.equal(b.D.secAc.classList.contains("gc-sec-ac--yok"), true);
   b.D.secAc.click(); assert.equal(b.D.bar.hidden, true, "taslak yokken çubuk açılmaz (kip secDurum'da kapanır)"); assert.equal(b.api.secKip(), false);
   assert.ok(kes(HESAP, "function listeHata(").includes("bitiyorYaz();secDurum();"), "liste hatasında Seç gizli, kip kapalı");
   assert.ok(kes(HESAP, "function gecmisEkle(").includes("bitiyorYaz();secDurum();"), "Daha eski eklemesinde çubuk sayısı güncel");
+});
+test("igux14 inceleme 2: arama/süzgeç listeyi boşaltınca kip açık kalır (0 seçili, Seç görünür); temizlenince kutular geri gelir. Gerçek boşta ve hatada kapanır", () => {
+  const r = kur(); r.D.secAc.click(); r.isaretle("9104", "9103");
+  r.api.plat("instagram"); r.api.ciz();
+  assert.equal(r.kutu.size, 0); assert.equal(r.api.secKip(), true, "eşleşmesiz süzgeç kipi kapatmaz");
+  assert.equal(r.D.secAc.getAttribute("aria-pressed"), "true"); assert.equal(r.D.secAc.classList.contains("gc-sec-ac--yok"), false, "Seç görünür (kipten çıkılabilir)");
+  assert.equal(r.D.bar.hidden, false); assert.equal(r.D.sayi.textContent, "0 seçili"); assert.equal(r.D.sil.disabled, true);
+  assert.equal(r.kayit.duyuru[r.kayit.duyuru.length - 1], "0 seçili", "düşen seçim duyuruldu");
+  r.api.plat("hepsi"); r.api.ciz();
+  assert.equal(r.api.secKip(), true); assert.equal(r.kutu.size, 4, "süzgeç temizlenince kutular geri");
+  /* canlı arama: sunucu eşleşmesiz liste döndürür (q dolu) */
+  const bos = r.api.liste().splice(0); r.api.q("zzzzqq"); r.api.ciz(); assert.equal(r.api.secKip(), true, "eşleşmesiz ara sonuç kipi kapatmaz");
+  r.api.q(""); r.api.liste().push(...bos); r.api.plat("instagram"); r.api.ciz();
+  r.D.vaz.click(); assert.equal(r.api.secKip(), false); assert.equal(r.D.secAc.classList.contains("gc-sec-ac--yok"), true, "kip kapanınca boş süzgeçte Seç gizli");
+  const g = kur({ liste0: tasl(1) }); g.D.secAc.click(); g.isaretle("9101"); g.D.sil.click();
+  assert.equal(g.api.secKip(), false, "gerçek boşta kip kapalı");
+  const sd = kes(HESAP, "function secDurum(");
+  assert.ok(sd.includes("suzBos=ciz&&!var_&&(!!q||plat!=='hepsi'||bitiyor);if(!var_&&!suzBos&&secKip)secKapat();"), "hata (data-durum) ve gerçek boş kipi kapatır");
+});
+test("igux14 inceleme 1: kip açılınca ilk taslak satırı görüşe gelir (nearest; üstteki AI Video bölümü dar ekranda itebilir), odak Seç'te kalır", () => {
+  const sa = kes(HESAP, "function secAyarla(");
+  assert.ok(sa.includes("var r0=$('#kayitlar .kayit');if(r0&&typeof r0.scrollIntoView==='function')r0.scrollIntoView({block:'nearest'})"));
+  assert.ok(sa.indexOf("gecmisCiz();secDuyur(") < sa.indexOf("scrollIntoView"), "çizimden (çubuk görünür, scroll-padding geçerli) sonra");
+  assert.ok(!/smooth|\.focus\(/.test(sa.slice(sa.indexOf("secKip=true"))), "anlık kaydırma; odak taşınmaz");
 });
 
 /* ---------- 2) toplu silme = igux5 silmesi ---------- */
@@ -265,6 +291,20 @@ test("igux14 #3: sıra sürerken liste yenilemesi gidenleri süzer (silinen sat�
   cozucu[2](); await bekle(); await bekle();
   assert.deepEqual(r.api.gidenler(), []);
 });
+test("igux14 inceleme 4: ilk partide hata → sırada bekleyen sonraki toplu silme de gönderilmez; hepsi listeye döner, tek hata toast'u", async () => {
+  const cozucu = [];
+  const r = kur({ liste0: tasl(6), yanit: () => new Promise((y) => cozucu.push(y)) });
+  r.D.secAc.click(); r.isaretle("9106", "9105", "9104"); r.D.sil.click(); r.K.acik()[0].kapat(true); await bekle();
+  r.D.secAc.click(); r.isaretle("9102", "9101"); r.D.sil.click(); r.K.acik()[0].kapat(true); await bekle();
+  assert.deepEqual(r.api.liste().map((x) => x.id), ["9103"]);
+  cozucu[0]({ _s: 200 }); await bekle(); await bekle();
+  cozucu[1]({ _s: 500 }); for (let i = 0; i < 6; i++) await bekle();
+  assert.deepEqual(r.kayit.istek.filter((x) => /delete/.test(x[0])).map((x) => x[0]), [silYolu("9106"), silYolu("9105")], "ikinci parti gönderilmedi");
+  assert.deepEqual(ids(r.api.liste()), ["9105", "9104", "9103", "9102", "9101"], "hatalı + kalanlar + sonraki parti listede, sıra korunur");
+  assert.deepEqual(r.api.gidenler(), []);
+  const h = r.K.toastlar.filter((x) => x.o.tur === "hata");
+  assert.equal(h.length, 1, "tek hata toast'u"); assert.equal(h[0].o.metin, "1 taslak silindi. 4 taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.");
+});
 test("igux14 #3: sayfadan çıkış (pagehide) sıra sürerken — bekleyenler ve sırada kalan gidenler keepalive ile gider; sıra onları ikinci kez göndermez", async () => {
   const cozucu = [];
   const r = kur({ liste0: tasl(5), yanit: () => new Promise((y) => cozucu.push(() => y({ _s: 200 }))) });
@@ -351,13 +391,13 @@ test("igux14: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, sat�
   const js = F("secSil", "gidenCikar", "silGonder", "silSirali", "secB", "secSay", "secDuyur", "secAyikla", "secKapat", "secAyarla", "secDurum", "secKur");
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|smcHak|innerHTML|insertAdjacentHTML|\.style\b/i);
 });
-test("igux14 ?v: smc-hesap.js f81 yükleyen 33 sayfada, smc-hesap.css f60 yükleyen 12 sayfada (TR + EN); eski f80 / f59 yok", () => {
+test("igux14 ?v: smc-hesap.js f82 yükleyen 33 sayfada, smc-hesap.css f61 yükleyen 12 sayfada (TR + EN); eski f81 / f60 yok", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(S);
   let js = 0, css = 0;
   for (const p of sayfalar) { const h = oku(p);
-    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f81" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f80"), p); }
-    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f60">'), p); assert.ok(!h.includes("smc-hesap.css?v=f59"), p); } }
+    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f82" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f81"), p); }
+    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
   assert.equal(js, 33); assert.equal(css, 12);
 });

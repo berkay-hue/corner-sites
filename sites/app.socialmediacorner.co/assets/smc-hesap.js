@@ -959,8 +959,9 @@ function gecmisCiz(){
   var say=$('#sonuc-say');
   sonSay=bos?'':sayacMetin(f);say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
-  if(secKip)secAyikla(f);gcGun=gunAnahtar();satirEkle(kap,f);
-  digerBagla(kap);bitiyorYaz(f);secDurum();
+  /* igux14 inceleme 3: süzgeç/arama görünen seçimi düşürdüyse yeni sayı duyurulur (yalnız değişimde; sayı aynıysa susar) */
+  var sn=secSay();if(secKip)secAyikla(f);gcGun=gunAnahtar();satirEkle(kap,f);
+  digerBagla(kap);bitiyorYaz(f);secDurum(secKip&&secSay()!==sn);
   /* igux7 inceleme 8 (igux2’den): son sayfadan sonra silme/Geri al yeniden çizince "Başka taslak yok." notu kaybolmaz (düğme zaten gizli; yeni
      arama/süzgeç yenile() ile notu boşaltır) */
   /* igux9: sunucuda süzülmüş liste (listeBit; id ASC geldi) "before" ile sayfalanamaz: Daha eski gizli */
@@ -1351,7 +1352,8 @@ function geriKoy(p){var x=p.x,sx=String(x.id);if(liste.some(function(z){return S
    hatalar tek hata toast’unda (kapanmaz); kod gösterilmez, satır listeye döner.
    igux14 (Karar L: toplu uç yok): istekler SIRALI — biri yanıtlanınca sonraki gider (worker CPU’su ve oran sınırı); toplu silmeler de silSira
    zincirinde arka arkaya. Yarıda hata: kalanlar gönderilmez, hatalıyla birlikte listeye döner; o ana kadar silinenler toast’ta sayılır
-   ("{n} taslak silindi. 3 taslak silinemedi, …"). Sayfadan çıkışta (kalici) sıra beklenemez: bekleyenler ve sırada kalan gidenler keepalive ile
+   ("{n} taslak silindi. 3 taslak silinemedi, …"). igux14 inceleme 4: sırada bekleyen sonraki toplu silmeler de durur (gidenlerin hepsi listeye
+   döner, tek hata toast’u; o partilerin sırası gelince gönderecek taslak kalmaz) — oran sınırı/sunucu hatasında üstüne istek gitmez. Sayfadan çıkışta (kalici) sıra beklenemez: bekleyenler ve sırada kalan gidenler keepalive ile
    tek tek gider (zaten silinmiş olan 404 = başarı); sıra bunları atlar */
 function silYol(p){return '/app/drafts/'+encodeURIComponent(p.x.id)+'/delete'}
 function gidenCikar(p){var i=gidenler.indexOf(p);if(i>=0)gidenler.splice(i,1)}
@@ -1366,7 +1368,7 @@ function silSirali(l){var ok=0,i=0;
   function adim(){while(i<l.length&&gidenler.indexOf(l[i])<0)i++;if(i>=l.length)return Promise.resolve(null);
     var p=l[i++];return istek(silYol(p),'POST',{}).then(function(j){if(j._s===200||j._s===404){gidenCikar(p);ok++;return adim()}return {p:p,j:j}})}
   return adim().then(function(z){if(!z)return true;
-    var kalan=l.slice(l.indexOf(z.p)).filter(function(p){return gidenler.indexOf(p)>=0});kalan.forEach(gidenCikar);if(!kalan.length)return true;
+    var kalan=gidenler;gidenler=[];if(!kalan.length)return true;
     /* igux5 inceleme: sayaç burada da sessiz (tek duyuru hata toast’unun); listeye girmeyen taslak için toast nerede görüneceğini söyler */
     var gr=[];for(var k=kalan.length-1;k>=0;k--){kalan[k].n=-1;gr.push(geriKoy(kalan[k]))}avSessiz();koru($('#kayitlar'),gecmisCiz);
     var j=z.j,C=window.ck,n=kalan.length,ag=j._s===0,y=geriYok(gr);
@@ -1396,11 +1398,16 @@ function secAyarla(ac){ac=!!ac;if(ac===secKip)return;
   if(!ac){secKapat();gecmisCiz();var b=secB();odakVer([b,'#h-gecmis']);return}
   secKip=true;secili={};var O=window.ckOdak;
   if(O&&typeof O.aciklik==='function')secKayit=O.aciklik($('#gc-sec-ac'),$('#gc-secbar'),{kapat:function(){secAyarla(false)},acikMi:function(){return secKip}});
-  gecmisCiz();secDuyur(t('Seçim açık. Silmek istediğin taslakları işaretle.'))}
-/* görünürlük ve sayı: "Seç" çizili taslak satırı varken (liste hata ya da boşken gizli; kip de kapanır), çubuk kip açıkken */
+  gecmisCiz();secDuyur(t('Seçim açık. Silmek istediğin taslakları işaretle.'));
+  /* igux14 inceleme 1: dar ekranda üstteki AI Video bölümü taslakları ekran dışına itebilir — ilk taslak satırı görüşe gelir (nearest: zaten
+     görünüyorsa kaydırmaz; scroll-padding alttaki çubuğu sayar). Odak "Seç"te kalır */
+  var r0=$('#kayitlar .kayit');if(r0&&typeof r0.scrollIntoView==='function')r0.scrollIntoView({block:'nearest'})}
+/* görünürlük ve sayı: "Seç" çizili taslak satırı varken (liste hata ya da boşken gizli; kip de kapanır), çubuk kip açıkken.
+   igux14 inceleme 2: liste yalnız arama/süzgeç yüzünden boşaldıysa (canlı aramanın eşleşmesiz ara sonucu) kip açık kalır — çubuk "0 seçili",
+   "Seç" görünür (kipten çıkılabilir); arama temizlenince kutular geri gelir. Kip yalnız gerçek boşta ya da liste hatasında kapanır */
 function secDurum(duy){var b=$('#gc-sec-ac'),bar=$('#gc-secbar'),s=$('#gc-sec-sayi'),sl=$('#gc-sec-sil'),k=$('#kayitlar');if(!b)return;
-  var var_=!!k&&!k.hasAttribute('data-durum')&&!!$('.kayit',k);if(!var_&&secKip)secKapat();
-  b.classList.toggle('gc-sec-ac--yok',!var_);b.setAttribute('aria-pressed',secKip?'true':'false');
+  var ciz=!!k&&!k.hasAttribute('data-durum'),var_=ciz&&!!$('.kayit',k),suzBos=ciz&&!var_&&(!!q||plat!=='hepsi'||bitiyor);if(!var_&&!suzBos&&secKip)secKapat();
+  b.classList.toggle('gc-sec-ac--yok',!var_&&!secKip);b.setAttribute('aria-pressed',secKip?'true':'false');
   var n=secSay();if(bar)bar.hidden=!secKip;if(s)s.textContent=t('{n} seçili',{n:n});
   if(sl){if(n)sl.removeAttribute('disabled');else sl.setAttribute('disabled','')}
   if(duy)secDuyur(t('{n} seçili',{n:n}))}
