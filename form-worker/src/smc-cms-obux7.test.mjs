@@ -375,13 +375,13 @@ test("12 ?v: cms.js f28 (2 sayfa), studyo-blog.css f30 (4 sayfa), cms.css f17 de
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f28"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f17"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f30"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f31"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f30">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f31">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {

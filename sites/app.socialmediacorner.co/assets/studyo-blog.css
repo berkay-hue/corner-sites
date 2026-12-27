@@ -128,15 +128,16 @@
 /* örnekler görünmezken (kota hatası; ≤768'de liste hep formda) listenin alt çizgisi kâğıdın kenarıyla çift çizgi olmaz */
 .bl-sayfa .bl-bos-ne:has(+.st-ornekler[hidden]){border-bottom:0}
 /* byux6 (A1-5): kâğıdın altında nötr Otomatik blog bağlantısı (13 px; metin --ink2, bağlantı --ink altı çizili, amber yok). Satır içi hedef ≥ --hedef
-   (ince 24, kaba 44), satır akışı --hedef-pay ile korunur (byux2 .bl-yy-bag kalıbı) */
-.bl-sayfa .bl-bos-oto{margin:var(--s3) 0 0;font:var(--t-13);color:var(--ink2);text-align:center}
+   (ince 24, kaba 44), satır akışı --hedef-pay ile korunur (byux2 .bl-yy-bag kalıbı). İnceleme #4: .st-durum-k>p 56ch sınırı kalkar; satır
+   her genişlikte kâğıt kadar geniş ve kâğıdın altında ortada */
+.bl-sayfa .bl-bos-oto{max-width:none;margin:var(--s3) 0 0;font:var(--t-13);color:var(--ink2);text-align:center}
 .bl-sayfa .bl-bos-oto a{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px));color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 @container kr (max-width:560px){
   .bl-bos-ne{grid-template-columns:minmax(0,1fr)}
-  /* byux6 (A1-5): ad kendi genişliğinde, açıklama kalan yerde sarar ("Sitene gönder" satırının uzun açıklaması adı sıkıştırmaz) */
-  .bl-bos-ne li{grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:var(--s2);padding:var(--s2) var(--s4);border-left:0;border-top:1px solid var(--line)}
+  /* byux6 (A1-5) + inceleme #3: geniş ekrandaki gibi ad üstte, açıklama altında, ikisi de sola yaslı ("Sitene gönder" satırının uzun açıklaması
+     sağa yaslı tırtıklı satırlara bölünmez, ad sıkışmaz) */
+  .bl-bos-ne li{padding:var(--s2) var(--s4);border-left:0;border-top:1px solid var(--line)}
   .bl-bos-ne li:first-child{padding-left:var(--s4);border-top:0}
-  .bl-bos-ne span{text-align:right}
   .bl-bos-ust{padding:var(--s4)}
   .bl-sayfa .bl-bos .st-ornekler{padding:var(--s3) var(--s4) var(--s3)}
 }
@@ -241,6 +242,8 @@
 .bl-sayfa .st-onizle>:is(#d-hata,#d-duvar){max-width:560px;min-height:0;margin:var(--s4) 0 0;padding:var(--s6);align-items:flex-start;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1);text-align:left}
 .bl-sayfa .st-onizle>:is(#d-hata,#d-duvar) .st-hata-alt{justify-content:flex-start;align-items:center}
 .bl-sayfa #d-hata .st-kod{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+/* inceleme #6: kod yoksa boş satır ve boşluk bırakmaz */
+.bl-sayfa #d-hata .st-kod:empty{display:none}
 .bl-sayfa #d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1fr)}
 .bl-sayfa #d-duvar .cikis{padding:var(--s4);background:var(--yuzey-2)}
 

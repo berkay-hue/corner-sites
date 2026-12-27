@@ -376,15 +376,15 @@ test("d) ?v: studyo-blog.js f20 ve studyo-blog-yayin.js f10 (TR + EN, byux4), st
   let sb = 0, bj = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9])"|\/assets\/studyo-blog\.js\?v=f1[0-9]"|\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f30"/g) || []).length;
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f20"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|20)"|\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f31"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f21"/g) || []).length;
     yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f10"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f20" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f21" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), p);
   }
   for (const s of [B, Y].map(yorumsuz)) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(/.test(s));
 });

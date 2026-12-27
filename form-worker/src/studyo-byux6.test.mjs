@@ -9,7 +9,7 @@
 // d) ≤768 duvar ve hata önde (A2-1 / G6-2, sayfa kısmı): order:-1.
 // e) Kardeş kart (A7-1 / G6-1): hata ve duvar sola hizalı, ≤ 560 px, aynı üst boşluk (--s4); Kod satırı ayrı ve overflow-wrap:anywhere;
 //    duvarın çıkış bölümleri tek sütun (Ekipten teklif al tam genişlik).
-// f) Kapsam: yeni kurallar .bl-sayfa altında (.bo-* yok), !important yok; ?v studyo-blog.css f30 (4 sayfa), studyo-blog.js f20 (2 sayfa), eski yok.
+// f) Kapsam: yeni kurallar .bl-sayfa altında (.bo-* yok), !important yok; ?v studyo-blog.css f31 (4 sayfa), studyo-blog.js f21 (2 sayfa), eski yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -32,10 +32,10 @@ const SAYFA = [[TR, "blog.html", "tr"], [EN, "en/blog.html", "en"]];
 const VAAT = {
   tr: { li: "<li><b>Sitene gönder</b><span>bağlı siteye taslak ya da yayın; Markdown ve HTML de hazır</span></li>", eski: "<li><b>Markdown ve HTML</b>",
     oto: '<p class="bl-bos-oto">Her hafta kendiliğinden yazılsın mı? <a href="/blog-otomatik">Otomatik blog</a></p>', ray: 'href="/blog-otomatik" data-ipucu="Otomatik blog"',
-    alt: '<p class="bl-bos-alt">Konunu yaz; yazı bu kâğıtta okuma görünümünde açılır.</p>', yon: "Soldan" },
+    alt: '<p class="bl-bos-alt">Yazın bu kâğıtta okuma görünümünde açılır.</p>', yon: "Soldan", bas: "Konunu yaz;" },
   en: { li: "<li><b>Send to your site</b><span>a draft or live post on your connected site; Markdown and HTML too</span></li>", eski: "<li><b>Markdown and HTML</b>",
     oto: '<p class="bl-bos-oto">Want a post written for you every week? <a href="/en/blog-autopilot">Blog autopilot</a></p>', ray: 'href="/en/blog-autopilot" data-ipucu="Blog autopilot"',
-    alt: '<p class="bl-bos-alt">Describe your topic; the post opens on this sheet in a reading view.</p>', yon: "on the left" },
+    alt: '<p class="bl-bos-alt">Your post opens on this sheet in a reading view.</p>', yon: "on the left", bas: "Describe your topic" },
 };
 test("a) üçüncü vaat 'Sitene gönder' (Markdown ve HTML ikincil metinde), ilk iki öğe aynen; TR + EN", () => {
   for (const [h, ad, dil] of SAYFA) {
@@ -59,13 +59,19 @@ test("a) kâğıdın altında nötr Otomatik blog bağlantısı (ray adı ve adr
     assert.ok(h.includes(v.ray), ad + ": ray bağlantısıyla aynı ad ve adres");
     assert.ok(b.includes(v.alt), ad);
     assert.ok(!b.includes(v.yon), ad + ": yön sözcüğü yok");
+    // inceleme #5: sayfa alt yazısı konuyu yazmayı zaten söylüyor; kâğıt aynı açılışı tekrarlamaz
+    assert.ok(h.includes('<h1 id="h-blog" tabindex="-1">') && !b.includes(v.bas), ad + ": kâğıt metni alt yazıyı tekrar etmez");
   }
   const o = kural(SBy, ".bl-sayfa .bl-bos-oto"), a = kural(SBy, ".bl-sayfa .bl-bos-oto a");
   assert.ok(o.includes("font:var(--t-13)") && o.includes("color:var(--ink2)"), "13 px, --ink2");
   assert.ok(a.includes("color:var(--ink)") && a.includes("text-decoration:underline"), "nötr bağlantı");
   assert.ok(!/accent|amber|--warn/.test(o + a), "amber yok");
   assert.ok(a.includes("padding-block:max(0px,calc(0px - var(--hedef-pay,0px)))") && a.includes("margin-block:min(0px,var(--hedef-pay,0px))"), "hedef ≥ --hedef (O11)");
-  assert.equal(kural(kr560, "  .bl-bos-ne li").split(";")[0], "grid-template-columns:auto minmax(0,1fr)", "dar kapta ad sıkışmaz");
+  // inceleme #4: .st-durum-k>p 56ch sınırı kalkar, satır kâğıt genişliğinde ortada
+  assert.ok(o.startsWith("max-width:none;") && o.includes("text-align:center"), "her genişlikte kâğıdın altında ortada");
+  // inceleme #3: dar kapta ad üstte, açıklama altında, sola yaslı (geniş ekrandaki ızgara; sağa yaslı açıklama yok)
+  assert.equal(kural(kr560, "  .bl-bos-ne li"), "padding:var(--s2) var(--s4);border-left:0;border-top:1px solid var(--line)", "dar kapta tek sütun, sağa yaslı yok");
+  assert.ok(!/\.bl-bos-ne span\{text-align:right\}/.test(kr560), "açıklama sağa yaslı değil");
 });
 
 /* ---------- b) Vazgeç ---------- */
@@ -141,6 +147,7 @@ test("e) hata ve duvar: sola hizalı, ≤ 560 px, aynı üst boşluk --s4; Kod a
   for (const p of ["max-width:560px", "margin:var(--s4) 0 0", "padding:var(--s6)", "align-items:flex-start", "border:1px solid var(--line)", "text-align:left"]) assert.ok(k.includes(p), p);
   assert.equal(kural(SBy, ".bl-sayfa .st-onizle>:is(#d-hata,#d-duvar) .st-hata-alt"), "justify-content:flex-start;align-items:center");
   assert.equal(kural(SBy, ".bl-sayfa #d-hata .st-kod"), "flex:1 1 100%;min-width:0;overflow-wrap:anywhere");
+  assert.equal(kural(SBy, ".bl-sayfa #d-hata .st-kod:empty"), "display:none", "inceleme #6: boş Kod satırı yer tutmaz");
   assert.equal(kural(SBy, ".bl-sayfa #d-duvar .st-duvar-ic"), "grid-template-columns:minmax(0,1fr)");
   assert.ok(!/#d-hata\{max-width:480px|#d-duvar\{max-width:880px|#d-duvar:not\(:has\(\.st-duvar-ic\)\)/.test(SBy), "eski ortalı 480/880 kuralları kalktı");
   assert.ok(!SBy.includes("clamp(0px,var(--s-vh8),var(--s11))") || SBy.indexOf("clamp(0px,var(--s-vh8),var(--s11))") > SBy.indexOf(".bo-sayfa"), "blogda değişken üst boşluk yok (yalnız .bo-*)");
@@ -166,14 +173,14 @@ test("f) byux6 kuralları .bl-sayfa altında (.bo-* yok), !important yok", () =>
   assert.ok(!/!important/.test(SBy));
 });
 
-test("f) ?v: studyo-blog.css f30 (blog TR + EN, Otomatik blog TR + EN), studyo-blog.js f20 (TR + EN); eski yok", () => {
+test("f) ?v: studyo-blog.css f31 (blog TR + EN, Otomatik blog TR + EN), studyo-blog.js f21 (TR + EN); eski yok", () => {
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f30">'), p);
-    assert.doesNotMatch(h, /studyo-blog\.css\?v=f(1[0-9]|2[0-9])"/, p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f31">'), p);
+    assert.doesNotMatch(h, /studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
   }
   for (const [h, ad] of SAYFA) {
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f20" defer></script>'), ad);
-    assert.doesNotMatch(h, /studyo-blog\.js\?v=f1[0-9]"/, ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f21" defer></script>'), ad);
+    assert.doesNotMatch(h, /studyo-blog\.js\?v=f(1[0-9]|20)"/, ad);
   }
 });

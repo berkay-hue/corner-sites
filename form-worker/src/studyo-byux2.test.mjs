@@ -240,9 +240,9 @@ test("c) ?v: studyo-blog.css f30 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; b
   let sb = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f30"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f31"/g) || []).length;
     yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f10"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
