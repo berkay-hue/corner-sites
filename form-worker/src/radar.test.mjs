@@ -428,7 +428,7 @@ test("ikinci tur: tarihsiz yeni içerik ilk_gorulme ile yeni; 60 öğe 50'ye bud
   assert.deepEqual(r.body.firma.icerik.filter(i => i.yeni).map(i => i.link), [`${O}/blog/d`]);
   assert.equal(r.body.firma.yeni7, 1);
   let l = await call("GET", "/app/radar?ozet=1");
-  assert.deepEqual(l.body.ozet, { firma: 1, rakip: 1, yeni7: 1, firmalar: [{ id: f.takip_id, ad: "R", rakip: 1, yeni7: 1, son_tarama: r.body.firma.durum.son_tarama, son_hata: "" }] });
+  assert.deepEqual(l.body.ozet, { firma: 1, rakip: 1, yeni7: 1, firmalar: [{ id: f.takip_id, ad: "R", rakip: 1, yeni7: 1, son_tarama: r.body.firma.durum.son_tarama, son_hata: "", li_hata: "" }] });
   // RSS'e geç: kaynak değişti → eski içerik silinir, durum sıfırlanır (son_tarama kalır)
   r = await call("POST", `/app/radar/${f.id}/edit`, { body: { ad: "R2", site: `${O}/feed` } });
   assert.deepEqual([r.status, r.body.firma.ad, r.body.firma.icerik.length, r.body.firma.durum.kaynak], [200, "R2", 0, ""]);
@@ -482,8 +482,9 @@ test("elle kayıt: doğrulama, 201, beğeni, 50'ye budama (beğenilen ve yeni ka
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE link LIKE '%POST0abc%'"), 0);
   const l = await call("GET", "/app/radar");
   assert.equal(l.body.takipler[0].rakipler[0].kayitlar.length, RD_TUT);
-  assert.equal(l.body.takipler[0].rakipler[0].yeni7, RD_TUT);
-  assert.equal(l.body.takipler[0].yeni7, RD_TUT);
+  // rrux2: "yeni" = yayın tarihi son 7 gün → 2026-12-01 tarihli beğenilen kayıt yeni sayılmaz, bugünkü 49 kayıt yeni
+  assert.equal(l.body.takipler[0].rakipler[0].yeni7, RD_TUT - 1);
+  assert.equal(l.body.takipler[0].yeni7, RD_TUT - 1);
   assert.equal((await call("POST", `/app/radarkayit/${k.id}/delete`, { token: tok("M") })).status, 404);
   assert.deepEqual((await call("POST", `/app/radarkayit/${k.id}/delete`)).body, { ok: true, id: k.id });
   db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, 'https://x.com/blog/a', 1)").run(f.id);

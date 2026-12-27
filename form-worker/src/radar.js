@@ -312,6 +312,10 @@ const rdIsHtml = r => !!r?.ok && /<html|<!doctype html/i.test(r.text.slice(0, 20
 // yazarı kişi (Person) olan gönderi (paylaşılan çalışan gönderisi) alınmaz.
 export const LI_MAX = 200000; // okunacak en çok bayt (JSON-LD <head> içinde; tipik 15–60 KB)
 export const LI_SURE = 6000; // LinkedIn isteğinin süresi (ms; blog taramasından ayrı pencere)
+// rrux2: LinkedIn penceresi toplam bütçeye bağlı: blog bitişinden (RD_SURE) en çok LI_EK sonra kapanır → rakip başına ≤ 13 sn + D1
+// (önceden blog 10 sn + LinkedIn ayrıca 6 sn = 16 sn). Hızlı blogda LinkedIn LI_SURE'nin tamamını alır.
+export const LI_EK = 3000;
+export const liBitis = (bitis, now = Date.now()) => Math.min(now + LI_SURE, bitis + LI_EK);
 export const LI_TUT = 10; // bir okumada en çok gönderi
 export const LI_METIN = 280; // saklanan metin
 export const LI_YON = 2; // en çok yönlendirme (ör. /company/x/ → /company/x, ülke alt alanı → www); istek = LI_YON + 1
@@ -600,9 +604,12 @@ export async function rdTara(f, { fetch: fx = globalThis.fetch, B = { n: RD_ALT,
 // Tarama sonucunu yazar (tek batch): içerik ekle + kanal başına RD_TUT'a buda + durum (kilit açılır). ilk: henüz başarılı blog
 // taraması yok. s = blog sonucu; site/RSS'siz (yalnız LinkedIn) rakipte null → blog durumu (hata, kaynak) değişmez, sonraki haftalık.
 // l = LinkedIn sonucu (okunmadıysa null): başarısızlığı taramayı başarısız saymaz (sonraki/hata_say blog'a göre), yalnız li_hata.
+// → bulunan: bu taramada yeni eklenen içerik satırı (INSERT meta.changes toplamı; zaten kayıtlı olan sayılmaz) (rrux2). Sınır durumu:
+// kanalda RD_TUT dolu ve gelen satır en eskilerden daha eskiyse aynı batch'teki budama onu hemen siler, yine de sayılır.
 async function rdYaz(DB, f, s, now, ilk, l = null) {
-  const stm = [];
+  const stm = [], ins = [];
   const icerikYaz = (items, kanal, ilkTur) => {
+    ins.push(stm.length);
     stm.push(DB.prepare(
       "INSERT OR IGNORE INTO radar_blog (firma_id, link, baslik, tarih, ilk_gorulme, ilk_tur, kanal) SELECT ?1, json_extract(j.value, '$.l'), "
       + "json_extract(j.value, '$.b'), json_extract(j.value, '$.t'), ?2, ?3, ?5 FROM json_each(?4) j",
@@ -625,13 +632,14 @@ async function rdYaz(DB, f, s, now, ilk, l = null) {
     stm.push(DB.prepare("UPDATE radar_durum SET son_tarama = ?1, sonraki = ?2, kilit = 0 WHERE firma_id = ?3").bind(now, now + RD_ARALIK, f.id));
   }
   if (l) stm.push(DB.prepare("UPDATE radar_durum SET li_son = ?1, li_hata = ?2 WHERE firma_id = ?3").bind(now, l.ok ? "" : String(l.error || "bos").slice(0, 20), f.id));
-  await DB.batch(stm);
+  const res = await DB.batch(stm);
+  return ins.reduce((a, i) => a + (Number(res?.[i]?.meta?.changes) || 0), 0);
 }
 
 // Bir rakibin otomatik kanalları: blog (site/RSS varsa; B bütçesi) + LinkedIn (liOn ve şirket sayfası: kayıtlı alan, yoksa sitede
 // bulunan; liHedef). LinkedIn'e blog bütçesinden 1 istek ayrılır, blogdan artan istekle en çok LI_YON + 1 (yönlendirme) olur; rakip
-// başına toplam ≤ RD_ALT; kendi LI_SURE penceresi var. Bu taramada sitede ilk kez bulunan adres yalnız blog bütçesinden istek
-// arttıysa aynı turda okunur. → {s, l, sub, bayt}
+// başına toplam ≤ RD_ALT; kendi LI_SURE penceresi var, ama blog bitişini en çok LI_EK aşar (liBitis, rrux2). Bu taramada sitede
+// ilk kez bulunan adres yalnız blog bütçesinden istek arttıysa aynı turda okunur. → {s, l, sub, bayt}
 async function rdRakip(f, { fx, liOn, bitis, bayt }) {
   let liAdr = liOn ? liHedef(f) : "";
   const n0 = RD_ALT - (liAdr ? 1 : 0), B = { n: n0, bitis, bayt };
@@ -644,7 +652,7 @@ async function rdRakip(f, { fx, liOn, bitis, bayt }) {
     if (!liAdr && liOn && !f.li && s?.li_bul && B.n > 0) liAdr = liSirket(s.li_bul);
   }
   if (liAdr) {
-    const ln = Math.max(1, Math.min(LI_YON + 1, RD_ALT - sub)), Bl = { n: ln, bitis: Date.now() + LI_SURE };
+    const ln = Math.max(1, Math.min(LI_YON + 1, RD_ALT - sub)), Bl = { n: ln, bitis: liBitis(bitis) };
     try { l = await rdLiTara(liAdr, { fetch: fx, B: Bl }); }
     catch { l = { ok: false, error: "okuma", items: [] }; }
     sub += ln - Math.max(0, Bl.n);
@@ -669,7 +677,8 @@ const F_SAHIP = "f.user_id = ?1 AND f.site = ?2 AND (?3 IS NULL OR f.takip_id = 
 const pencere = now => ({ d7: istDay(now - 7 * RD_GUN), t7: now - 7 * RD_GUN });
 const yeniMi = (r, w) => (r.tarih ? r.tarih >= w.d7 : !r.ilk_tur && Number(r.ilk_gorulme) >= w.t7);
 const icerikOut = (r, w) => ({ id: r.id, kanal: r.kanal === "linkedin" ? "linkedin" : "blog", baslik: r.baslik || "", link: r.link, tarih: r.tarih || "", ilk_gorulme: Number(r.ilk_gorulme) || 0, yeni: yeniMi(r, w) });
-const kayitOut = r => ({ id: r.id, firma_id: r.firma_id, kanal: r.kanal, link: r.link, metin: r.metin || "", tarih: r.tarih, begeni: !!r.begeni, created_at: Number(r.created_at) || 0 });
+// rrux2: elle kayıtta "yeni" = yayın tarihi (tarih) son 7 gün (İstanbul günü), içerikteki tarih kuralıyla aynı; eklenme anı değil
+const kayitOut = (r, w) => ({ id: r.id, firma_id: r.firma_id, kanal: r.kanal, link: r.link, metin: r.metin || "", tarih: r.tarih, begeni: !!r.begeni, created_at: Number(r.created_at) || 0, yeni: !!r.tarih && r.tarih >= w.d7 });
 // RR2: li_oto = bu rakibin LinkedIn şirket sayfası otomatik okunur (bayrak açık + kayıtlı ya da sitede bulunan /company/ adresi)
 function durumOut(r, now, liOn = false) {
   const st = Number(r.son_tarama) || 0, nz = st ? st + RD_ERKEN : 0;
@@ -726,18 +735,19 @@ async function firmaTek(c, f, now = Date.now()) {
   const [{ results: bl }, { results: ky }, yk] = await Promise.all([
     DB.prepare("SELECT * FROM radar_blog WHERE firma_id = ? ORDER BY tarih DESC, ilk_gorulme DESC, id DESC LIMIT ?").bind(f.id, RD_TUT).all(),
     DB.prepare("SELECT * FROM radar_kayit WHERE firma_id = ? ORDER BY tarih DESC, id DESC LIMIT ?").bind(f.id, RD_TUT).all(),
-    DB.prepare("SELECT COUNT(*) AS n FROM radar_kayit WHERE firma_id = ? AND created_at >= ?").bind(f.id, w.t7).first(),
+    DB.prepare("SELECT COUNT(*) AS n FROM radar_kayit WHERE firma_id = ? AND tarih >= ?").bind(f.id, w.d7).first(),
   ]);
   const icerik = (bl || []).map(r => icerikOut(r, w));
-  return firmaOut(f, icerik, (ky || []).map(kayitOut), icerik.filter(i => i.yeni).length + (Number(yk?.n) || 0), now, liAcik(c.env, c.user.id));
+  return firmaOut(f, icerik, (ky || []).map(r => kayitOut(r, w)), icerik.filter(i => i.yeni).length + (Number(yk?.n) || 0), now, liAcik(c.env, c.user.id));
 }
 
-// Son 7 günün yeni içerik + elle kayıt sayısı, rakip başına (?1 kullanıcı, ?2 site, ?3 takip|NULL, ?4 gün, ?5 ms)
+// Son 7 günün yeni içerik + elle kayıt sayısı, rakip başına (?1 kullanıcı, ?2 site, ?3 takip|NULL, ?4 gün, ?5 ms).
+// Elle kayıt: yayın tarihi (tarih) son 7 gün (rrux2; önceden eklenme anı created_at)
 const yeniQ = (c, tk, w) => c.env.DB.prepare(
   "SELECT firma_id, SUM(n) AS n FROM (SELECT b.firma_id, COUNT(*) AS n FROM radar_blog b JOIN radar_firma f ON f.id = b.firma_id "
   + `WHERE ${F_SAHIP} AND (b.tarih >= ?4 OR (b.tarih = '' AND b.ilk_tur = 0 AND b.ilk_gorulme >= ?5)) GROUP BY b.firma_id `
   + "UNION ALL SELECT k.firma_id, COUNT(*) AS n FROM radar_kayit k JOIN radar_firma f ON f.id = k.firma_id "
-  + `WHERE ${F_SAHIP} AND k.created_at >= ?5 GROUP BY k.firma_id) GROUP BY firma_id`,
+  + `WHERE ${F_SAHIP} AND k.tarih >= ?4 GROUP BY k.firma_id) GROUP BY firma_id`,
 ).bind(c.user.id, c.site, tk, w.d7, w.t7).all();
 const takipQ = c => c.env.DB.prepare("SELECT id, firma, created_at FROM radar_takip WHERE user_id = ? AND site = ? ORDER BY id").bind(c.user.id, c.site).all();
 // Rakip satırlarını takiplere dağıtır; takibi olmayan (yetim, takip_id NULL) rakip atlanır (çağıran onarıp yeniden yükler).
@@ -755,6 +765,9 @@ async function yukle(c, tk = null, now = Date.now()) {
     takipQ(c),
     DB.prepare(`SELECT ${FD} FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE ${F_SAHIP} ORDER BY f.id`).bind(uid, site, tk).all(),
     DB.prepare(
+      // İçerik rakip başına RD_TUT (blog + LinkedIn birlikte). rrux2: kanal başına RD_TUT denendi, en kötü veride (5 × 6 rakip ×
+      // (50 blog + 50 LinkedIn + 50 kayıt × 2000 karakter)) paketli worker GET CPU'su ≈ 9,9 → ≈ 11,9 ms (> 10 ms) → geri alındı;
+      // yanıtı kesme/sayfalama ayrı sunucu fazı (YOL §5 HI-6). radar-rrux2.test.mjs CPU testi bu sınırı bekler.
       "SELECT * FROM (SELECT b.*, ROW_NUMBER() OVER (PARTITION BY b.firma_id ORDER BY b.tarih DESC, b.ilk_gorulme DESC, b.id DESC) AS rn "
       + `FROM radar_blog b JOIN radar_firma f ON f.id = b.firma_id WHERE ${F_SAHIP}) WHERE rn <= ?4 ORDER BY firma_id, rn`,
     ).bind(uid, site, tk, RD_TUT).all(),
@@ -765,7 +778,7 @@ async function yukle(c, tk = null, now = Date.now()) {
     yeniQ(c, tk, w),
   ]);
   const grup = (rows, fn) => { const m = new Map(); for (const r of rows || []) { if (!m.has(r.firma_id)) m.set(r.firma_id, []); m.get(r.firma_id).push(fn(r)); } return m; };
-  const bm = grup(bl, r => icerikOut(r, w)), km = grup(ky, kayitOut), ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
+  const bm = grup(bl, r => icerikOut(r, w)), km = grup(ky, r => kayitOut(r, w)), ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
   const L = limitsOf(c, (tr || []).length), yetim = (fr || []).some(r => r.takip_id == null);
   const liOn = liAcik(c.env, uid);
   const takipler = dagit(tr, fr, tk, r => firmaOut(r, bm.get(r.id) || [], km.get(r.id) || [], ym.get(r.id) || 0, now, liOn))
@@ -967,7 +980,8 @@ async function takipYarat(c, firma, rakipler, now) {
 // ---- uçlar ----
 // GET radar → {limit, limits, takipler:[{id, firma, created_at, sira, kapsam_disi, yeni7, rakipler:[rakip]}], yeni7}
 // GET radar?ozet=1 (genel bakış kartı) → {limit, limits, ozet:{firma: takip sayısı, rakip, yeni7, firmalar:[{id: takip id, ad: firma,
-// rakip, yeni7, son_tarama (en yeni), son_hata (ilk hatalı rakibinki)}]}}
+// rakip, yeni7, son_tarama (en yeni), son_hata (ilk hatalı rakibinki), li_hata (rrux2: LinkedIn'i otomatik okunan ilk hatalı rakibin
+// kodu, yoksa "")}]}}
 // Takipsiz (yetim) rakip görülürse kullanıcının yetimleri onarılır, liste yeniden yüklenir (en çok bir kez).
 const onar = c => c.env.DB.batch(onarStm(c.env.DB, c.user.id, c.site));
 async function liste(c) {
@@ -977,17 +991,19 @@ async function liste(c) {
     const oku = () => Promise.all([
       takipQ(c),
       c.env.DB.prepare(
-        "SELECT f.id, f.ad, f.created_at, f.takip_id, COALESCE(d.son_tarama, 0) AS son_tarama, COALESCE(d.son_hata, '') AS son_hata "
+        "SELECT f.id, f.ad, f.created_at, f.takip_id, f.li, COALESCE(d.son_tarama, 0) AS son_tarama, COALESCE(d.son_hata, '') AS son_hata, "
+        + "COALESCE(d.li_hata, '') AS li_hata, COALESCE(d.li_bul, '') AS li_bul "
         + `FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE ${F_SAHIP} ORDER BY f.id`,
       ).bind(c.user.id, c.site, null).all(),
       yeniQ(c, null, w),
     ]);
     let [{ results: tr }, { results: fr }, { results: yr }] = await oku();
     if ((fr || []).some(r => r.takip_id == null)) { await onar(c); [{ results: tr }, { results: fr }, { results: yr }] = await oku(); }
-    const ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
+    const ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0])), liOn = liAcik(c.env, c.user.id);
     const firmalar = dagit(tr, fr, null, r => r).map(g => ({
       id: g.t.id, ad: g.t.firma, rakip: g.rakipler.length, yeni7: g.rakipler.reduce((a, r) => a + (ym.get(r.id) || 0), 0),
       son_tarama: g.rakipler.reduce((a, r) => Math.max(a, Number(r.son_tarama) || 0), 0), son_hata: g.rakipler.find(r => r.son_hata)?.son_hata || "",
+      li_hata: (liOn && g.rakipler.find(r => r.li_hata && liHedef(r))?.li_hata) || "",
     }));
     return ok(c, {
       ...limOut(limitsOf(c, (tr || []).length)),
@@ -1087,7 +1103,8 @@ async function sil(c, id) {
 }
 
 // POST radar/:id/run: tek rakibi tarar (firma düzeyinde "Şimdi tara" istemcide rakip rakip bu uçla; CPU 10 ms/istek).
-// Takibi plan sınırı üstündeyse 403 plan; site/RSS'i olmayan rakip 409 kaynak_yok.
+// Takibi plan sınırı üstündeyse 403 plan; site/RSS'i olmayan rakip 409 kaynak_yok. → {firma, bulunan: bu taramada yeni eklenen
+// içerik sayısı (rrux2; ilk taramada bulunanların hepsi)}
 async function tara(c, id) {
   const f = await sahipOl(c, id);
   kapali(c);
@@ -1108,8 +1125,8 @@ async function tara(c, id) {
     fail("calisiyor", 409, { neden: "calisiyor" });
   }
   const x = await rdRakip(f, { fx: globalThis.fetch, liOn, bitis: now + RD_SURE });
-  await rdYaz(DB, f, x.s, Date.now(), !f.kaynak, x.l);
-  return ok(c, { firma: await firmaTek(c, await sahip(c, f.id)) });
+  const bulunan = await rdYaz(DB, f, x.s, Date.now(), !f.kaynak, x.l);
+  return ok(c, { firma: await firmaTek(c, await sahip(c, f.id)), bulunan });
 }
 
 const sahipKayit = async (c, id) => {
@@ -1120,12 +1137,38 @@ const sahipKayit = async (c, id) => {
   return k;
 };
 
+// rrux2 çift kayıt: aynı gönderinin anahtarı (alt alan adı, Instagram kullanıcı adı öneki, sondaki "/" ve reel/tv farkı yok sayılır).
+// LinkedIn: /posts/<x>, /feed/update/<x>, /pulse/<x> yolu; Instagram: kısa kod. Adres çözülemezse "".
+export function kayitAnahtar(kanal, link) {
+  let x;
+  try { x = new URL(String(link || "")); } catch { return ""; }
+  const yol = x.pathname.replace(/\/+$/, "");
+  if (kanal === "instagram") { const m = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{3,80})$/.exec(yol); return m ? "ig:" + m[1] : ""; }
+  return yol ? "li:" + yol : "";
+}
+// Aynı rakipte aynı gönderi var mı: elle kayıtlar + (LinkedIn'de) otomatik okunan LinkedIn satırları. Budama: rakip başına en çok
+// RD_TUT elle kayıt + RD_TUT LinkedIn satırı → en çok 2 × RD_TUT kısa adres okunur. UNIQUE dizin yok (eski çift satırlar göçü bozar);
+// aynı anda iki istek (çift tık) ikisi de geçebilir: istemci düğmesi istek sürerken meşgul.
+async function kayitVar(DB, fid, a) {
+  const k = kayitAnahtar(a.kanal, a.link);
+  if (!k) return "";
+  const sor = [DB.prepare("SELECT link FROM radar_kayit WHERE firma_id = ? AND kanal = ?").bind(fid, a.kanal).all()];
+  if (a.kanal === "linkedin") sor.push(DB.prepare("SELECT link FROM radar_blog WHERE firma_id = ? AND kanal = 'linkedin'").bind(fid).all());
+  const [ky, bl] = await Promise.all(sor);
+  if ((ky?.results || []).some(r => kayitAnahtar(a.kanal, r.link) === k)) return "kayit";
+  if ((bl?.results || []).some(r => kayitAnahtar("linkedin", r.link) === k)) return "otomatik";
+  return "";
+}
+
+// POST radarkayit/add {firma_id, kanal, link, metin?, tarih?} → 201 {kayit}; aynı gönderi zaten varsa 409 zaten (yer: kayit | otomatik)
 async function kayitEkle(c) {
   const b = govde(c), fid = typeof b.firma_id === "string" && /^\d{1,15}$/.test(b.firma_id) ? Number(b.firma_id) : b.firma_id;
   if (!Number.isSafeInteger(fid) || fid <= 0) alanHata("firma_id");
   const f = await sahipOl(c, fid);
   kapali(c);
   const now = Date.now(), a = kayitAlan(b, now), DB = c.env.DB;
+  const yer = await kayitVar(DB, f.id, a);
+  if (yer) fail("zaten", 409, { neden: "zaten", yer });
   const [ins] = await DB.batch([
     DB.prepare("INSERT INTO radar_kayit (firma_id, user_id, kanal, link, metin, tarih, begeni, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?) RETURNING *")
       .bind(f.id, c.user.id, a.kanal, a.link, a.metin, a.tarih, now),
@@ -1135,7 +1178,7 @@ async function kayitEkle(c) {
       + "ORDER BY created_at, id LIMIT max(0, (SELECT COUNT(*) FROM radar_kayit WHERE firma_id = ?1) - ?2))",
     ).bind(f.id, RD_TUT),
   ]);
-  return ok(c, { kayit: kayitOut(ins.results[0]) }, 201);
+  return ok(c, { kayit: kayitOut(ins.results[0], pencere(now)) }, 201);
 }
 
 async function kayitSil(c, id) {
