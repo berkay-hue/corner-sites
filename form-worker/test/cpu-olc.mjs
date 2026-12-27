@@ -16,10 +16,11 @@
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
 // not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş), editor_revize (E4: aynı uç kip
 // "revize", çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN 4000) sığan en büyük girdi: 40 klip × 2 aralık yarısı kilitli + 30 metin + 39
-// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi), profil_ai (POST /app/profile yalnız {ai_etiket}, kısmi kayıt). editor_yaz E4'ten beri geçmişi de yazar (proje
+// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi), profil_ai (POST /app/profile yalnız {ai_etiket}, kısmi kayıt), auth_me (hsux2: GET /auth/me; yetki + bekleyen adres
+// + abonelik özetleri) ve disa_aktar (hsux2: GET /app/export, 1.000 satır, tek batch). editor_yaz E4'ten beri geçmişi de yazar (proje
 // ≈60 KB + 1 saat önceki 10 geçmiş satırı, yani 60 sn birleştirme dolmuş: eski hâl INSERT + en yeni 10'u tutan DELETE aynı batch'te). video yolları, aivideo_kutuphane, editor_ai ve editor_revize sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
 import { createHash, createHmac } from "node:crypto";
@@ -155,6 +156,38 @@ async function istek(env, body, yol = "/gen/aivideo", method = "POST") {
   const ms = cpu() - t - dbMs;
   let j = null; try { j = JSON.parse(out); } catch {}
   return { status: res.status, body: j, ms };
+}
+
+// hsux2: GET /auth/me (yetki + bekleyen adres + abonelik/viral özeti, admin) ve GET /app/export (1.000 satır: 600 taslak, 200 gönderi,
+// 100 puan, 100 Kütüphane üst verisi). Bütün göçler uygulanır (abonelik, user_perms, doğrulama tabloları).
+const TUM_GOC = readdirSync(new URL("migrations/", kok)).filter(f => f.endsWith(".sql")).sort().map(f => oku(`migrations/${f}`));
+async function hesapTur(yol) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SEMA);
+  for (const m of TUM_GOC) { try { db.exec(m); } catch (e) { if (!/duplicate column/.test(e.message)) throw e; } }
+  const id = Number(db.prepare("INSERT INTO users (site, email, name, role, pass, plan, created_at, profile) VALUES (?, 'e@ornek.test', 'Ad', 'brand', 'x', 'pro', datetime('now', '-30 days'), ?)")
+    .run(SITE, JSON.stringify({ company: "Örnek A.Ş.", sector: "Yazılım", bio: "x".repeat(400) })).lastInsertRowid);
+  db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(createHash("sha256").update(TOK).digest("hex"), id);
+  db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (?, 'admin'), (?, 'edit_metrics')").run(id, id);
+  db.prepare("INSERT INTO email_verifications (token_hash, user_id, email, expires_at) VALUES ('h', ?, 'yeni@ornek.test', datetime('now', '+1 day'))").run(id);
+  const ab = db.prepare("INSERT INTO abonelik (user_id, plan, donem, para, durum, donem_bitis, tur) VALUES (?, ?, 'aylik', 'TRY', ?, '2027-01-01 00:00:00', ?)");
+  for (let i = 0; i < 12; i++) ab.run(id, i % 2 ? "pro" : "basic", i === 11 ? "bekliyor" : "aktif", i % 3 ? "plan" : "viral");
+  if (yol === "disa_aktar") {
+    const d = db.prepare("INSERT INTO drafts (user_id, site, platform, topic, body, meta) VALUES (?, ?, 'linkedin', ?, ?, '{\"kind\":\"li\"}')");
+    for (let i = 0; i < 600; i++) d.run(id, SITE, `Konu ${i} içerik takvimi`, "Gövde cümlesi, Türkçe harfli: çğıöşü. ".repeat(15));
+    const p = db.prepare("INSERT INTO posts (user_id, platform, url, type, date, caption) VALUES (?, 'instagram', ?, 'image', '2026-04-01', ?)");
+    for (let i = 0; i < 200; i++) p.run(id, `https://instagram.com/p/${i}`, "Açıklama #etiket ".repeat(20));
+    const pu = db.prepare("INSERT INTO aivideo_puan (user_id, proje_id, hedef, sahne_i, yildiz, etiketler, not_metin, day, created_at, updated_at) VALUES (?, ?, 'film', -1, 4, '[\"hizli\"]', 'iyi', '2026-12-01', ?, ?)");
+    for (let i = 0; i < 100; i++) pu.run(id, `p${i}`, 1700000000000 + i, 1700000000000 + i);
+    const v = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, 'gorsel', 'image/png', 1000, ?, ?, 'logo,ürün', 'hazir')");
+    for (let i = 0; i < 100; i++) v.run(id, SITE, `v/${id}/${i}`, `Ürün fotoğrafı ${i}.png`);
+  }
+  const r = await istek(ortam(db), undefined, yol === "auth_me" ? "/auth/me" : "/app/export", "GET");
+  if (r.status === 200 && yol === "auth_me" && !(r.body?.user?.abonelik && r.body.user.viral_ek && r.body.user.admin && r.body.user.pending_email))
+    return { status: 599, body: { hata: "auth/me alanları eksik", user: r.body?.user }, ms: 0 };
+  if (r.status === 200 && yol === "disa_aktar" && r.body?.drafts?.length + r.body?.posts?.length + r.body?.aivideo_puan?.length + r.body?.marka_varlik?.length !== 1000)
+    return { status: 599, body: { hata: "dışa aktarma 1.000 satır değil" }, ms: 0 };
+  return r;
 }
 
 let pN = 0;
@@ -352,6 +385,7 @@ async function tur(yol) {
       return { status: 599, body: { hata: "editor_ai kurgu dönmedi", body: r.body }, ms: 0 };
     return r;
   }
+  if (yol === "auth_me" || yol === "disa_aktar") return hesapTur(yol);
   if (yol === "profil_ai") {  // AI etiketi tercihi: POST /app/profile yalnız {ai_etiket} (kısmi kayıt: profil JSON oku + tek UPDATE)
     db.prepare("UPDATE users SET profile = ? WHERE id = 1").run(JSON.stringify({ company: "Örnek A.Ş.", sector: "Yazılım", platforms: ["linkedin", "instagram"], bio: "x".repeat(400) }));
     return istek(env, { ai_etiket: "kapali" }, "/app/profile");

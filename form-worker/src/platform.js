@@ -12,7 +12,7 @@ import { smtpReady, smtpSend, smtpFrom } from "./smtp.js";
 import { metricsEnabled, accountMetrics, linkMetrics, parseAudience } from "./metrics.js";
 import { NICHE_LIST } from "./classify.js";
 import { authHosts, previewSite, resetPath, siteConf, siteRoles, roleAllowed, routeAllowed } from "./sites.js";
-import { TR as TR_FOLD } from "./gen-prompt.js";
+import { TR as TR_FOLD, fold } from "./gen-prompt.js";
 import { PLANS, KIND_NAME, planLimits, SES_EK, YONETICI_SUTUN } from "./plans.js";
 import { EK_TUR, EK_GUN, EK_KIND, EK_MAX_EKLE, EK_BAKIYE_MAX, ekKey, ayKalan } from "./hak-ek.js";
 // Döngü: cms.js → generate.js → platform.js. CMS_ROUTES modül tepesinde okunmaz/yayılmaz (TDZ); yalnız istek anında bakılır.
@@ -20,7 +20,7 @@ import { CMS_ROUTES, siteOut } from "./cms.js";
 // Faz 13 Rakip Radarı (radar modülü yalnız plans.js'i import eder; döngü yok)
 import { RADAR_ROUTES } from "./radar.js";
 // iyzico aboneliği (odeme modülü platform.js'ten import eder; döngü yalnız çağrı anında kullanılır)
-import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar, ekOzet } from "./odeme.js";
+import { abonelikIptalHesap, aktifAbonelikVar, hesapAbonelik } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum, planCounts, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
 import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai); maliyet sekmesi göstergesi aynı
@@ -127,11 +127,11 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     // (plan sütunu varsa) plan; demo'da ayrıca trial_ends_at (ISO) + trial_ended. Öbür sitelerin yanıtı aynen.
     // iyzico aboneliği (0031): smc'de satır varsa abonelik {plan, donem, para, durum, donem_bitis[, iptal_zaman]}; yoksa alan yok.
     // F18-14 (0049): Viral ek paket aboneliği varsa viral_ek {durum, para, donem_bitis[, iptal_zaman]}; yoksa alan yok.
+    // hsux2 (HI-11): yetki, bekleyen adres ve abonelik özetleri (tek sorgu, odeme.js hesapAbonelik) tek turda; yanıt aynı.
     if (route === "GET /auth/me") {
-      const p = await perms(c) || [], own = p.filter(x => x !== "admin");
-      const abone = site === SMC_APP ? await aboneOzet(env, c.user.id) : null;
-      const ek = site === SMC_APP ? await ekOzet(env, c.user.id) : null;
-      return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(abone && { abonelik: abone }), ...(ek && { viral_ek: ek }), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
+      const [p0, pending, ab] = await Promise.all([perms(c), pendingOut(c), site === SMC_APP ? hesapAbonelik(env, c.user.id) : null]);
+      const p = p0 || [], own = p.filter(x => x !== "admin"), abone = ab?.abone, ek = ab?.ek;
+      return ok(c, { user: { ...me(c.user), ...pending, ...(site === SMC_APP && planOut(c.user)), ...(abone && { abonelik: abone }), ...(ek && { viral_ek: ek }), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
     }
     if (route === "POST /auth/logout") {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
@@ -550,6 +550,7 @@ export async function emailUnverified(env, req, origin) {
 // POST /auth/verify {token}: bağlantıdaki jeton. Doğrulanan adres hesabın adresi olur (kayıtta aynı, değişiklikte yeni adres);
 // kullanıcının bütün doğrulama jetonları silinir. Adresi o arada sitede başka hesap aldıysa 409 email_taken. Adres gerçekten
 // değiştiyse hesabın öbür oturumları kapanır; isteği yapan tarayıcının oturumu (bearer, aynı hesabınsa) açık kalır.
+// hsux2 (VE-12): yanıtta changed (adres değiştiyse true): doğrulama ekranı "öbür cihazlardaki oturumlar kapandı" diyebilsin.
 async function verifyEmail(c, bearer) {
   const { env, site, ip, body } = c;
   if (site !== SMC_APP) throw new Bad("not_found", 404);
@@ -576,7 +577,7 @@ async function verifyEmail(c, bearer) {
     ]);
   } catch (e) { if (/unique/i.test(String(e?.message))) throw new Bad("email_taken", 409); throw e; }
   const user = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(row.user_id).first();
-  return ok(c, { user: me(user) });
+  return ok(c, { user: me(user), changed: row.email !== row.old_email });
 }
 
 // POST /auth/verify/resend (oturum gerekir): bekleyen adres değişikliği varsa yeni adrese, yoksa doğrulanmamış hesabın adresine
@@ -864,12 +865,17 @@ function voiceIn(b) {
   if (s.some(x => x.length > VOICE_MAX.sample)) bad();
   const banned = b.banned ?? [];
   if (!Array.isArray(banned) || banned.length > VOICE_MAX.banned) bad();
-  const w = [];
+  // hsux2 (VE-14): kelime yazıldığı biçimde (trim) saklanır ("LinkedIn" "LinkedIn" kalır). Tekrar denetimi üretimdeki eşleşmenin
+  // katlamasıyla (gen-prompt.js fold: Türkçe harf, büyük/küçük, tam genişlik): aynı metinleri yakalayan ikinci yazım ("linkedin",
+  // "LINKEDIN") eklenmez, ilk yazılan kalır. toLocaleLowerCase("tr") burada kullanılmaz ("LinkedIn" → "lınkedın", "linkedin"
+  // ile ayrı sayılırdı). Üretim eşleşmesi değişmez (banMatch, aivideo-pro-istem.js markaKelime kendi katlar).
+  const w = [], katli = new Set();
   for (const raw of banned) {
     if (typeof raw !== "string" || /[|\n\r\u0085\u2028\u2029]/.test(raw)) bad();
-    const k = raw.trim().toLocaleLowerCase("tr");
+    const k = raw.trim();
     if (!k || k.length > VOICE_MAX.word) bad();
-    if (!w.includes(k)) w.push(k);
+    const f = fold(k).f.trim() || k;
+    if (!katli.has(f)) { katli.add(f); w.push(k); }
   }
   return { sector, tones: t, samples: s, banned: w };
 }
@@ -1066,61 +1072,99 @@ async function deleteDraft(c, id) {
   return ok(c, {});
 }
 
-const firstOr = async (q, d) => { try { return await q.first(); } catch (e) { if (noTable(e)) return d; throw e; } };
-
 const puanExportSql = iz => `SELECT proje_id, hedef, CASE WHEN hedef = 'sahne' THEN sahne_i END sahne_i, yildiz, etiketler, not_metin,
   ${iz ? "ip_iz, " : ""}created_at, updated_at FROM aivideo_puan WHERE user_id = ? ORDER BY created_at, proje_id, hedef, sahne_i LIMIT ${EXPORT_MAX}`;
-// Kullanıcının verileri tek JSON dosyası olarak (KVKK m.11 / GDPR m.20). Şifre özeti, token, oturum, sağlayıcı
-// hesap kimliği (external_id, scoped_id) ve hata metinleri hiç seçilmez; yalnız aşağıdaki sütunlar.
+// Dışa aktarma sorguları [ad, sql, bağlar] (sıra = dosyadaki anahtar sırası; users ve voice tek satır). Şifre özeti, token, oturum,
+// sağlayıcı hesap kimliği (external_id, scoped_id) ve hata metinleri hiç seçilmez; yalnız aşağıdaki sütunlar.
+const exportSorgulari = (uid, site) => [
+  ["users", "SELECT created_at, consent_at FROM users WHERE id = ? AND site = ?", [uid, site]],
+  ["voice", "SELECT sector, tones, samples, banned, updated_at FROM brand_voice WHERE user_id = ? AND site = ?", [uid, site]],
+  ["drafts", `SELECT id, platform, created_at, topic, body, meta FROM drafts WHERE user_id = ? AND site = ?
+      AND created_at >= datetime('now', ?) ORDER BY id DESC LIMIT ${EXPORT_MAX}`, [uid, site, KEEP]],
+  ["connections", "SELECT platform, handle, status, connected_at, created_at, updated_at FROM social_accounts WHERE user_id = ? ORDER BY platform", [uid]],
+  ["posts", `SELECT id, platform, url, type, date, caption, created_at FROM posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  ["publish_jobs", `SELECT id, platform, state, body, run_at, created_at, updated_at FROM publish_jobs WHERE user_id = ? AND site = ?
+      ORDER BY id LIMIT ${EXPORT_MAX}`, [uid, site]],
+  // A9b aylık üretim sayaçları (gen_month; tablo yoksa boş)
+  ["usage", "SELECT month, kind, n FROM gen_month WHERE user_id = ? ORDER BY month, kind", [uid]],
+  // A14 bağlı blog siteleri (secret_box/token_box/hint hiç seçilmez, hata kodu yok) ve yazıları
+  ["cms_sites", `SELECT id, platform, label, base_url, config, state, auto_publish, per_week, days, hour, lang, length, tone, brief,
+      topics, next_run_at, created_at, updated_at FROM cms_sites WHERE user_id = ? AND site = ? ORDER BY id`, [uid, site]],
+  // byux15: meta (yazının meta açıklaması, göç 0060) kullanıcı içeriği; dışa aktarmada başlığın yanında
+  ["cms_posts", `SELECT id, cms_site_id, title, slug, meta, markdown, cover_url, cover_credit, state, mode, remote_url, created_at, updated_at
+      FROM cms_posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
+  ["aivideo_begeni", `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
+      FROM aivideo_begeni WHERE user_id = ? ORDER BY created_at, proje_id LIMIT ${EXPORT_MAX}`, [uid]],
+  // F18-8 (0044): Viral / Viral Pro paket bakiyeleri (tablo yoksa boş; ödeme referansı ve tutar kullanıcının kendi satın alması)
+  ["aivideo_bakiye", `SELECT id, tur, adet, kalan, kaynak, odeme_ref, tutar, para, created_at, son_kullanma FROM aivideo_bakiye
+      WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  // F18-14 (0049): tek seferlik paket siparişleri (tablo yoksa boş). token_hash, conv_id, fatura_json verilmez
+  ["paket_siparis", `SELECT id, paket, tur, adet, tutar, para, durum, iyz_odeme_ref, odenen, created_at FROM paket_siparis
+      WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez); F13-2a (0042): ip_iz (IP öneki
+  // izi, ham IP saklanmaz; 0042 öncesi sütun yoksa alan verilmez: exportSirali)
+  ["aivideo_puan", puanExportSql(true), [uid]],
+  // F18-2 (0043): "Posttan videoya" kaynak kopyaları (30 gün; tablo yoksa boş)
+  ["aivideo_kaynak", `SELECT id, tur, kaynak_id, platform, topic, body, created_at FROM aivideo_kaynak WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  // K1 (0050): Kütüphane dosyalarının üst verisi (dosyaların kendisi değil; her biri GET /app/varlik/:id ile indirilir; tablo yoksa boş)
+  ["marka_varlik", `SELECT id, site, tur, mime, boyut, ad, etiket, en, boy, sure, durum, created_at FROM marka_varlik WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  // K4 (0051): marka kiti (logo id'leri, renkler JSON, yazı tipleri; tablo yoksa boş)
+  ["marka_kit", "SELECT site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at FROM marka_kit WHERE user_id = ? ORDER BY site", [uid]],
+  // E1a (0052): editör projeleri (json proje belgesi metin olarak; tablo yoksa boş)
+  ["editor_proje", `SELECT id, site, ad, json, surum, updated_at, created_at FROM editor_proje WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  // E4 (0053): editör geçmiş sürümleri (proje başına son 10) ve AI kurgu/düzelt geri bildirimleri (tablo yoksa boş)
+  ["editor_surum", `SELECT id, proje_id, surum, json, boyut, created_at FROM editor_surum WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+  ["editor_geri", `SELECT id, proje_id, kip, puan, notu, created_at FROM editor_geri WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, [uid]],
+];
+// Batch bütünüyle düşerse eski sıralı yol (göç eksikliği ya da batch'e özgü sınır: yanıt boyutu/süre): her sorgu tek başına; users dışında tablo yoksa boş, aivideo_puan ip_iz
+// sütunu yoksa (0042 öncesi) ip_iz'siz. Öbür eksik sütun hatası yutulmaz (acct → 503 not_ready, eskisi gibi).
+async function exportSirali(env, Q) {
+  const out = [];
+  for (const [ad, sql, a] of Q) {
+    if (ad === "users") out.push(await listAll(env, sql, ...a));
+    else if (ad === "aivideo_puan") out.push(await listOr(env, sql, ...a).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), ...a); throw e; }));
+    else out.push(await listOr(env, sql, ...a));
+  }
+  return out;
+}
+// Kullanıcının verileri tek JSON dosyası olarak (KVKK m.11 / GDPR m.20). hsux2 (HI-12): sorgular tek D1 batch'inde (tek tur);
+// dosya içeriği ve anahtar sırası değişmez. Batch başka bir nedenle düşerse (büyük hesapta yanıt boyutu ya da süre sınırı)
+// loglanır ve eski sıralı yol denenir; o da düşerse hata eskisi gibi döner.
 async function exportData(c) {
   const { env, user, site } = c;
-  const u = await env.DB.prepare("SELECT created_at, consent_at FROM users WHERE id = ? AND site = ?").bind(user.id, site).first();
+  const Q = exportSorgulari(user.id, site);
+  let R;
+  try { R = (await env.DB.batch(Q.map(([, sql, a]) => env.DB.prepare(sql).bind(...a)))).map(r => r?.results || []); }
+  catch (e) {
+    if (!missingSchema(e)) console.log("export batch", String(e?.message || e).slice(0, 80));
+    R = await exportSirali(env, Q);
+  }
+  const o = Object.fromEntries(Q.map(([ad], i) => [ad, R[i]]));
+  const u = o.users[0];
   const body = {
     ok: true,
     exported_at: new Date().toISOString(),
     site,
     profile: { ...me(user), created_at: u?.created_at ?? null, consent_at: u?.consent_at ?? null },
-    voice: voiceOut(await firstOr(env.DB.prepare("SELECT sector, tones, samples, banned, updated_at FROM brand_voice WHERE user_id = ? AND site = ?")
-      .bind(user.id, site), null)),
-    drafts: (await listOr(env, `SELECT id, platform, created_at, topic, body, meta FROM drafts WHERE user_id = ? AND site = ?
-      AND created_at >= datetime('now', ?) ORDER BY id DESC LIMIT ${EXPORT_MAX}`, user.id, site, KEEP)).map(draftOut),
-    connections: await listOr(env, "SELECT platform, handle, status, connected_at, created_at, updated_at FROM social_accounts WHERE user_id = ? ORDER BY platform",
-      user.id),
-    posts: await listOr(env, `SELECT id, platform, url, type, date, caption, created_at FROM posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    publish_jobs: await listOr(env, `SELECT id, platform, state, body, run_at, created_at, updated_at FROM publish_jobs WHERE user_id = ? AND site = ?
-      ORDER BY id LIMIT ${EXPORT_MAX}`, user.id, site),
-    // A9b aylık üretim sayaçları (gen_month; tablo yoksa boş)
-    usage: await listOr(env, "SELECT month, kind, n FROM gen_month WHERE user_id = ? ORDER BY month, kind", user.id),
-    // A14 bağlı blog siteleri (secret_box/token_box/hint hiç seçilmez, hata kodu yok) ve yazıları
-    cms_sites: (await listOr(env, `SELECT id, platform, label, base_url, config, state, auto_publish, per_week, days, hour, lang, length, tone, brief,
-      topics, next_run_at, created_at, updated_at FROM cms_sites WHERE user_id = ? AND site = ? ORDER BY id`, user.id, site))
-      .map(r => { const { last_error, hint, ...o } = siteOut(r); return o; }),
-    // byux15: meta (yazının meta açıklaması, göç 0060) kullanıcı içeriği; dışa aktarmada başlığın yanında
-    cms_posts: await listOr(env, `SELECT id, cms_site_id, title, slug, meta, markdown, cover_url, cover_credit, state, mode, remote_url, created_at, updated_at
-      FROM cms_posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
-    aivideo_begeni: await listOr(env, `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
-      FROM aivideo_begeni WHERE user_id = ? ORDER BY created_at, proje_id LIMIT ${EXPORT_MAX}`, user.id),
-    // F18-8 (0044): Viral / Viral Pro paket bakiyeleri (tablo yoksa boş; ödeme referansı ve tutar kullanıcının kendi satın alması)
-    aivideo_bakiye: await listOr(env, `SELECT id, tur, adet, kalan, kaynak, odeme_ref, tutar, para, created_at, son_kullanma FROM aivideo_bakiye
-      WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    // F18-14 (0049): tek seferlik paket siparişleri (tablo yoksa boş). token_hash, conv_id, fatura_json verilmez
-    paket_siparis: await listOr(env, `SELECT id, paket, tur, adet, tutar, para, durum, iyz_odeme_ref, odenen, created_at FROM paket_siparis
-      WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez); F13-2a (0042): ip_iz (IP öneki
-    // izi, ham IP saklanmaz; 0042 öncesi sütun yoksa alan verilmez)
-    aivideo_puan: await listOr(env, puanExportSql(true), user.id).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), user.id); throw e; }),
-    // F18-2 (0043): "Posttan videoya" kaynak kopyaları (30 gün; tablo yoksa boş)
-    aivideo_kaynak: await listOr(env, `SELECT id, tur, kaynak_id, platform, topic, body, created_at FROM aivideo_kaynak WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    // K1 (0050): Kütüphane dosyalarının üst verisi (dosyaların kendisi değil; her biri GET /app/varlik/:id ile indirilir; tablo yoksa boş)
-    marka_varlik: await listOr(env, `SELECT id, site, tur, mime, boyut, ad, etiket, en, boy, sure, durum, created_at FROM marka_varlik WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    // K4 (0051): marka kiti (logo id'leri, renkler JSON, yazı tipleri; tablo yoksa boş)
-    marka_kit: await listOr(env, "SELECT site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at FROM marka_kit WHERE user_id = ? ORDER BY site", user.id),
-    // E1a (0052): editör projeleri (json proje belgesi metin olarak; tablo yoksa boş)
-    editor_proje: await listOr(env, `SELECT id, site, ad, json, surum, updated_at, created_at FROM editor_proje WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    // E4 (0053): editör geçmiş sürümleri (proje başına son 10) ve AI kurgu/düzelt geri bildirimleri (tablo yoksa boş)
-    editor_surum: await listOr(env, `SELECT id, proje_id, surum, json, boyut, created_at FROM editor_surum WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
-    editor_geri: await listOr(env, `SELECT id, proje_id, kip, puan, notu, created_at FROM editor_geri WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    voice: voiceOut(o.voice[0] ?? null),
+    drafts: o.drafts.map(draftOut),
+    connections: o.connections,
+    posts: o.posts,
+    publish_jobs: o.publish_jobs,
+    usage: o.usage,
+    cms_sites: o.cms_sites.map(r => { const { last_error, hint, ...x } = siteOut(r); return x; }),
+    cms_posts: o.cms_posts,
+    aivideo_begeni: o.aivideo_begeni,
+    aivideo_bakiye: o.aivideo_bakiye,
+    paket_siparis: o.paket_siparis,
+    aivideo_puan: o.aivideo_puan,
+    aivideo_kaynak: o.aivideo_kaynak,
+    marka_varlik: o.marka_varlik,
+    marka_kit: o.marka_kit,
+    editor_proje: o.editor_proje,
+    editor_surum: o.editor_surum,
+    editor_geri: o.editor_geri,
   };
   return new Response(JSON.stringify(body), {
     status: 200,

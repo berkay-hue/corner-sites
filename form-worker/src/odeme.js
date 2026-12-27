@@ -562,21 +562,33 @@ export async function iyzIptalEt(c, ref) {
 }
 
 // ---- platform modülü için ----
-// /auth/me ve /odeme/durum: son (bekleyen dışı) aboneliğin özeti; yoksa ya da tablo yoksa null
+const aboneSatir = r => (r ? { plan: r.plan, donem: r.donem, para: r.para, durum: r.durum, donem_bitis: r.donem_bitis, ...(r.iptal_zaman && { iptal_zaman: r.iptal_zaman }) } : null);
+const ekSatir = r => (r ? { durum: r.durum, para: r.para, donem_bitis: r.donem_bitis, ...(r.iptal_zaman && { iptal_zaman: r.iptal_zaman }) } : null);
+// /odeme/durum: son (bekleyen dışı) aboneliğin özeti; yoksa ya da tablo yoksa null
 export async function aboneOzet(env, userId) {
   let r;
   try {
     r = await env.DB.prepare("SELECT plan, donem, para, durum, donem_bitis, iptal_zaman FROM abonelik WHERE user_id = ? AND tur = 'plan' AND durum <> 'bekliyor' ORDER BY id DESC LIMIT 1").bind(userId).first();
   } catch (e) { if (noTable(e)) return null; throw e; }
-  return r ? { plan: r.plan, donem: r.donem, para: r.para, durum: r.durum, donem_bitis: r.donem_bitis, ...(r.iptal_zaman && { iptal_zaman: r.iptal_zaman }) } : null;
+  return aboneSatir(r);
 }
-// F18-14 /auth/me, /odeme/durum, /odeme/iptal: son (bekleyen dışı) aylık Viral ek paketinin özeti; yoksa / göç yoksa null
+// F18-14 /odeme/durum, /odeme/iptal: son (bekleyen dışı) aylık Viral ek paketinin özeti; yoksa / göç yoksa null
 export async function ekOzet(env, userId) {
   let r;
   try {
     r = await env.DB.prepare("SELECT durum, para, donem_bitis, iptal_zaman FROM abonelik WHERE user_id = ? AND tur = 'viral' AND durum <> 'bekliyor' ORDER BY id DESC LIMIT 1").bind(userId).first();
   } catch (e) { if (noTable(e)) return null; throw e; }
-  return r ? { durum: r.durum, para: r.para, donem_bitis: r.donem_bitis, ...(r.iptal_zaman && { iptal_zaman: r.iptal_zaman }) } : null;
+  return ekSatir(r);
+}
+// hsux2 (HI-11) /auth/me: aboneOzet + ekOzet tek sorguda (tur başına bekleyen dışı en yeni satır; idx_abonelik_user_tur).
+// { abone, ek } ikisi de aboneOzet/ekOzet ile aynı biçimde; tablo yoksa ikisi de null.
+export async function hesapAbonelik(env, userId) {
+  let rows;
+  try {
+    rows = (await env.DB.prepare(`SELECT tur, plan, donem, para, durum, donem_bitis, iptal_zaman FROM abonelik WHERE id IN
+      (SELECT MAX(id) FROM abonelik WHERE user_id = ? AND tur IN ('plan', 'viral') AND durum <> 'bekliyor' GROUP BY tur)`).bind(userId).all()).results || [];
+  } catch (e) { if (noTable(e)) return { abone: null, ek: null }; throw e; }
+  return { abone: aboneSatir(rows.find(r => r.tur === "plan")), ek: ekSatir(rows.find(r => r.tur === "viral")) };
 }
 // Ek paket dönemi hakkı: abonelik UPDATE'inin HEMEN arkasına konur (changes() o deyime bakar). 5 vr, son_kullanma = dönem bitişi,
 // odeme_ref "ek:<abonelik ref>:<bitiş günü>" UNIQUE (dönüş, webhook, cron aynı dönemi bir kez yazar). Dönen 2 deyim: bakiye + perm_log.

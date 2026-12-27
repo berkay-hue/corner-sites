@@ -231,22 +231,24 @@ export function returnBase(env, origin, site) {
   return `https://${site}`;
 }
 
-// Tek kullanımlık state üretir, sağlayıcının onay sayfası adresini döndürür. c: {api, origin, site, user}
+// Tek kullanımlık state üretir, sağlayıcının onay sayfası adresini döndürür. c: {api, origin, site, user, body}
 // origin platform()'un izin verdiği site (brandcorner.co, ACCOUNTS_ENABLED açıkken app.socialmediacorner.co ya da
-// önizlemeleri); dönüş adresi returnBase + sitenin sabit dönüş yolu (src/sites.js backPath, kullanıcının diline göre;
-// brandcorner /panel). Yol istekten alınmaz; callback yalnız burada kaydedilen adrese yönlendirir (açık yönlendirme yok).
+// önizlemeleri); dönüş adresi returnBase + sitenin sabit dönüş yolu (src/sites.js backPath; brandcorner /panel). Yolun dili
+// hsux2 (VE-7): gövdedeki lang yalnız "tr"/"en" ise o (bağlanılan sayfanın dili), değilse kullanıcının kayıtlı dili. lang yalnız
+// sabit tablodan iki yoldan birini seçer; yol istekten alınmaz, callback yalnız burada kaydedilen adrese yönlendirir (açık yönlendirme yok).
 // PKCE'li sağlayıcıda code_verifier şifreli olarak state satırına yazılır, takasta (finishOAuth) gönderilir.
 // izin (isteğe bağlı): undefined → eski davranış, bayrağın açtığı ek kapsamların hepsi istenir (brandcorner paneli).
 // Dizi → yalnız istenenler ("yayin" yazma, "dm" chatbot DM; yine bayrak kapısından geçerse) + token'da zaten verilmiş ek
 // kapsamlar (yeniden bağlama verilmiş izni düşürmesin). Boş dizi = temel bağlantı (App Review öncesi herkes bağlanabilsin).
-export async function startOAuth(env, userId, p, { api, origin, site, user }, izin = undefined) {
+export async function startOAuth(env, userId, p, { api, origin, site, user, body }, izin = undefined) {
   const state = b64u(crypto.getRandomValues(new Uint8Array(32))), redirect = redirectUri(env, api, p);
+  const dil = body?.lang === "tr" || body?.lang === "en" ? body.lang : user?.lang;
   const verifier = PROVIDERS[p].pkce ? b64u(crypto.getRandomValues(new Uint8Array(32))) : null;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= datetime('now')"),
     env.DB.prepare(
       "INSERT INTO oauth_states (state_hash, user_id, platform, return_to, redirect_uri, code_verifier, expires_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now', ?))",
-    ).bind(await sha256(state), userId, p, `${returnBase(env, origin, site)}${backPath(site, user?.lang)}`, redirect,
+    ).bind(await sha256(state), userId, p, `${returnBase(env, origin, site)}${backPath(site, dil)}`, redirect,
       verifier && await encrypt(env, verifier), `+${STATE_MINUTES} minutes`),
   ]);
   // Ek kapsamlar (yayın yazma + chatbot DM) yalnız Instagram'da birlikte olabilir; sağlayıcının ayırıcısıyla (IG ",")
@@ -2360,32 +2362,69 @@ export async function fetchPostAudience(env, userId, post, f = fetch) {
 
 const page = (body, status) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 const redirect = to => new Response(null, { status: 302, headers: { location: to, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
-const EXPIRED = "Bağlantı geçersiz ya da süresi dolmuş. Panelden yeniden bağlanmayı deneyin.";
+// hsux2 (VE-7): geçersiz ya da süresi dolmuş dönüş için iki dilli en küçük HTML. Sabit metin: adresten (state, code, error…)
+// gelen hiçbir değer yazılmaz; betik ve stil yok (CSP default-src 'none'), renk şeması tarayıcıdan. Sayfa api alan adından
+// açıldığı için bağlantılar mutlak: SMC Bağlantılar sayfası (sites.js sabit tablosu, TR + EN). Hangi sitenin akışı olduğu
+// bilinmez (state yok ya da süresi dolmuş); brandcorner.co panelinin akışı da aynı sayfayı görür.
+const SMC_BACK = "https://app.socialmediacorner.co";
+const EXPIRED_HTML = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Bağlanma isteği geçersiz · Connection request no longer valid</title>
+</head>
+<body>
+<main>
+<section>
+<h1>Bu bağlanma isteği artık geçerli değil</h1>
+<p>İsteğin süresi dolmuş ya da daha önce kullanılmış. Hesabını Bağlantılar sayfasından yeniden bağlayabilirsin.</p>
+<p><a href="${SMC_BACK}${backPath("app.socialmediacorner.co", "tr")}">Panele dön</a></p>
+</section>
+<section lang="en">
+<h2>This connection request is no longer valid</h2>
+<p>It has expired or was already used. You can connect your account again from the Connections page.</p>
+<p><a href="${SMC_BACK}${backPath("app.socialmediacorner.co", "en")}">Back to panel</a></p>
+</section>
+</main>
+</body>
+</html>
+`;
+const expired = () => new Response(EXPIRED_HTML, { status: 400, headers: {
+  "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+} });
+// hsux2 (VE-16): yalnız kullanıcının reddi "denied" (Instagram/Google/TikTok access_denied; LinkedIn iptal kodları). Öbür error
+// değerleri (server_error, temporarily_unavailable, invalid_scope …) ve kodsuz dönüş "error": panel "izin vermedin" demesin.
+const DENIED = new Set(["access_denied", "user_cancelled_login", "user_cancelled_authorize"]);
 
 // Callback hiçbir hesabı bağlamaz. Sağlayıcının kodunu şifreli saklar, state'i tek kullanımlık bir bilete
 // çevirir ve paneli <return_to>?oauth=<p>&result=pending#ticket=<bilet> adresine gönderir (brandcorner /panel; bilet sunucu
-// loglarına ve Referer'a düşmesin diye fragment'ta). Red: result=denied. State ikinci kez kullanılamaz.
+// loglarına ve Referer'a düşmesin diye fragment'ta). Red: result=denied; sağlayıcı hatası ya da kodsuz dönüş: result=error.
+// State ikinci kez kullanılamaz; geçersiz/süresi dolmuş state iki dilli hata sayfası (expired).
 export async function oauthCallback(req, url, env) {
   const p = /^\/oauth\/([a-z]+)\/callback$/.exec(url.pathname)?.[1];
   if (req.method !== "GET" || !OAUTH.includes(p)) return page("Bulunamadı", 404);
   if (!metricsEnabled(env) || !oauthReady(env, p)) return page(NOT_CONFIGURED, 503);
   const state = url.searchParams.get("state") || "";
-  if (!TOKEN_RE.test(state)) return page(EXPIRED, 400);
-  const hash = await sha256(state), code = url.searchParams.get("code");
+  if (!TOKEN_RE.test(state)) return expired();
+  const hash = await sha256(state), code = url.searchParams.get("code"), error = url.searchParams.get("error");
   const back = (to, result, frag = "") => redirect(`${to}?${new URLSearchParams({ oauth: p, result })}${frag}`);
   // Dönüş adresi istekten değil, başlatırken kaydedilenden gelir.
-  if (url.searchParams.get("error") || !code) {
+  if (error || !code) {
     const st = await env.DB.prepare(
       "DELETE FROM oauth_states WHERE state_hash = ? AND platform = ? AND ticket_hash IS NULL AND expires_at > datetime('now') RETURNING return_to",
     ).bind(hash, p).first();
-    return st ? back(st.return_to, "denied") : page(EXPIRED, 400);
+    return st ? back(st.return_to, DENIED.has(error) ? "denied" : "error") : expired();
   }
   const ticket = b64u(crypto.getRandomValues(new Uint8Array(32)));
   const st = await env.DB.prepare(
     `UPDATE oauth_states SET ticket_hash = ?, code = ?, expires_at = datetime('now', ?)
      WHERE state_hash = ? AND platform = ? AND ticket_hash IS NULL AND expires_at > datetime('now') RETURNING return_to`,
   ).bind(await sha256(ticket), await encrypt(env, code), `+${TICKET_MINUTES} minutes`, hash, p).first();
-  return st ? back(st.return_to, "pending", `#ticket=${ticket}`) : page(EXPIRED, 400);
+  return st ? back(st.return_to, "pending", `#ticket=${ticket}`) : expired();
 }
 
 // ---- Meta geri çağrıları: POST /oauth/instagram/deauthorize, POST /oauth/instagram/delete, GET /oauth/instagram/delete?code=… ----
