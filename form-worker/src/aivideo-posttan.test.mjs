@@ -21,7 +21,7 @@ globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"
 const AVM = await import("./aivideo.js");
 const { brifEkTemizle } = AVM;
 const PT = await import("./aivideo-posttan.js");
-const { POSTTAN_MODEL, POSTTAN_BODY, KAYNAK_RE, f18Deger, sahneCoz, sureSec, posttanTemizle } = PT;
+const { POSTTAN_MODEL, POSTTAN_BODY, POSTTAN_GOVDE_BODY, KAYNAK_RE, f18Deger, sahneCoz, sureSec, posttanTemizle, blogGovde } = PT;
 const { generate, genCleanup, draftBody } = await import("./generate.js");
 const { platform } = await import("./platform.js");
 
@@ -438,6 +438,59 @@ test("hesap silme: kullanıcının aivideo_kaynak satırları silinir, başkası
 });
 
 // ======== kaynak bağlantıları ve istemci ========
+// ======== kbtakip (byux13 Sonraki iş): düzenlenmiş blog gövdesi (govde) ========
+const BLOG_GOVDE = draftBody({ title: "Churn nasıl düşer", meta: "Kısa açıklama", text: "## Neden önemli\n\nİLKHÂL paragrafı." });
+const blogTaslak = (db, uid = 3) => taslak(db, uid, { platform: "blog", topic: "Churn", body: BLOG_GOVDE, meta: '{"kind":"blog","lang":"tr"}' });
+
+test("kbtakip: blogGovde başlığı korur, Markdown'u düzenlenmiş gövdeyle değiştirir; başlıksız gövdede yalnız düzenlenmiş metin", () => {
+  assert.equal(BLOG_GOVDE, "Churn nasıl düşer\n\n## Neden önemli\n\nİLKHÂL paragrafı.");
+  assert.equal(blogGovde(BLOG_GOVDE, "  ## Yeni\n\nDÜZENLENMİŞ  "), "Churn nasıl düşer\n\n## Yeni\n\nDÜZENLENMİŞ");
+  assert.equal(blogGovde("tek satır", "DÜZ"), "DÜZ");
+  assert.equal(POSTTAN_GOVDE_BODY, 16384);
+});
+
+test("kbtakip: d:<blog> + govde → model düzenlenmiş gövdeyi görür (başlık kayıttan), kopya düzenlenmiş, önbellek ilk hâlden ayrı; govde'siz istek bugünkü gibi", async () => {
+  const db = freshDb();
+  const id = blogTaslak(db);
+  const r = await post(db, "/gen/aivideo", { mod: "posttan", kaynak: `d:${id}`, dil: "tr", govde: "## Yeni bölüm\n\nDÜZENLENMİŞ paragraf." }, { q: [llmOk(CIKTI({ zorunlu_ifadeler: [] }))] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.f.llm, 1);
+  assert.equal(r.body.govde, true, "yanıt govde'nin kullanıldığını söyler (istemci başarı şeridine not ekler)");
+  const icerik = r.f.bodies[0].messages[0].content;
+  assert.ok(icerik.includes("DÜZENLENMİŞ") && !icerik.includes("İLKHÂL"), "model düzenlenmiş gövdeyi görür");
+  assert.ok(icerik.includes("Churn nasıl düşer"), "başlık sunucudaki kayıttan");
+  const k = one(db, "SELECT body FROM aivideo_kaynak WHERE id = ?", Number(r.body.kaynak.slice(2)));
+  assert.equal(k.body, "Churn nasıl düşer\n\n## Yeni bölüm\n\nDÜZENLENMİŞ paragraf.", "k: kopyası düzenlenmiş gövde (yenileme aynı brifi getirir)");
+  assert.equal(one(db, "SELECT body FROM drafts WHERE id = ?", id).body, BLOG_GOVDE, "Geçmiş'teki kopya değişmez");
+  // k: ile yenileme: önbellek isabeti, model yok
+  const r2 = await pt(db, r.body.kaynak);
+  assert.equal(r2.status, 200); assert.equal(r2.f.llm, 0); assert.equal(r2.body.govde, undefined);
+  // govde'siz istek (başka cihaz): ilk hâl, ayrı önbellek → model yeniden
+  const r3 = await pt(db, `d:${id}`, { q: [llmOk(CIKTI({ zorunlu_ifadeler: [] }))], dil: "tr" });
+  assert.equal(r3.status, 200, JSON.stringify(r3.body));
+  assert.equal(r3.f.llm, 1); assert.equal(r3.body.govde, undefined, "govde'siz yanıtta alan yok");
+  assert.ok(r3.f.bodies[0].messages[0].content.includes("İLKHÂL"), "govde yoksa Geçmiş'teki ilk hâl");
+});
+
+test("kbtakip: govde yalnız d:<blog> için; boş/dizesiz 400, LinkedIn taslağı 400, k:/j: 400, sınır 16384 (govde'siz 512 aynen); model çağrılmaz", async () => {
+  const db = freshDb();
+  const id = blogTaslak(db);
+  const li = taslak(db, 3, { platform: "linkedin", body: "Merhaba.\n\nTeşekkürler.", meta: '{"lang":"tr"}' });
+  const gv = (kaynak, govde) => post(db, "/gen/aivideo", { mod: "posttan", kaynak, govde });
+  for (const [kaynak, govde] of [[`d:${id}`, "   "], [`d:${id}`, 42], [`d:${id}`, ["x"]], [`d:${li}`, "düzen"], ["k:5", "düzen"], ["j:5", "düzen"]]) {
+    const r = await gv(kaynak, govde);
+    assert.equal(r.status, 400, `${kaynak} ${JSON.stringify(govde)} → ${JSON.stringify(r.body)}`);
+    assert.equal(r.body.field, "govde");
+    assert.equal(r.f.llm, 0);
+  }
+  let r = await gv(`d:${id}`, "ş".repeat(9000));
+  assert.equal(r.status, 413, "16384 bayt üstü");
+  r = await post(db, "/gen/aivideo", { mod: "posttan", kaynak: `d:${id}`, dolgu: "x".repeat(POSTTAN_BODY) });
+  assert.equal(r.status, 413, "govde'siz istekte sınır 512");
+  r = await post(db, "/gen/aivideo", { mod: "posttan", kaynak: `d:${id}`, govde: "ş".repeat(4000) }, { q: [llmOk(CIKTI({ zorunlu_ifadeler: [] }))] });
+  assert.equal(r.status, 200, "4000 karakterlik govde (≈8 KB) kabul: " + JSON.stringify(r.body));
+});
+
 test("kaynak: wrangler AIVIDEO_F18 posttan=1; 0043 yalnız ekleme, sqlite_sequence yok; istemci düğmeleri data-avpt + ?kaynak=", () => {
   const wr = read("../wrangler.toml");
   const m = wr.match(/^AIVIDEO_F18 = '(.+)'$/m);
@@ -464,5 +517,5 @@ test("kaynak: wrangler AIVIDEO_F18 posttan=1; 0043 yalnız ekleme, sqlite_sequen
     assert.ok(s.includes("Videoya çevir"), `${f} metin`);
   }
   assert.ok(A("smc-hesap.js").includes("Turn into video"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(read(`../../sites/app.socialmediacorner.co/${h}`).includes("/assets/aivideo.js?v=f86"), h);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(read(`../../sites/app.socialmediacorner.co/${h}`).includes("/assets/aivideo.js?v=f88"), h);
 });
