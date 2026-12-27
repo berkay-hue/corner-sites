@@ -104,8 +104,8 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f8" defer></script>'), ad + " ?v");
-    assert.ok(!/studyo-blog\.js\?v=f1[345678]"|studyo-blog-yayin\.js\?v=f[1-7]"/.test(h), ad + ": eski ?v yok");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), ad + " ?v");
+    assert.ok(!/studyo-blog\.js\?v=f1[345678]"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
   }
 });
 

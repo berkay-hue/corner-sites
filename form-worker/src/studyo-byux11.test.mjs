@@ -266,10 +266,10 @@ test("c4) inceleme 3: Türkçe karakterli alan adı önizlemede yazıldığı gi
 });
 
 /* ---------- d) ?v + kapsam ---------- */
-test("d) ?v: studyo-blog.js f19, studyo-blog-yayin.js f8 (byux3) (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
+test("d) ?v: studyo-blog.js f19, studyo-blog-yayin.js f10 (byux4) (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
   for (const [h, ad] of [[H, "blog.html"], [HE, "en/blog.html"]]) {
     assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f19" defer></script>'), ad);
-    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f8" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f10" defer></script>'), ad);
     assert.ok(!/studyo-blog\.js\?v=f1[345678]"|studyo-blog-yayin\.js\?v=f[123456]"/.test(h), ad + ": eski ?v yok");
   }
   const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
