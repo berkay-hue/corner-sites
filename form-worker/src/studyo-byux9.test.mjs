@@ -202,7 +202,7 @@ test("b1) özet satırı: '“Site” sitesine · taslak olarak · şimdi gider'
     assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a draft · goes now" : "“Kuzey TR” sitesine · taslak olarak · şimdi gider");
     y.sec(y.radyo("bicim", "publish")); assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a live post · goes now" : "“Kuzey TR” sitesine · yayınlanmak üzere · şimdi gider");
     y.sec(y.radyo("zaman", "plan"));
-    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a live post · scheduled: .+\d{2}:\d{2}$/ : /^“Kuzey TR” sitesine · yayınlanmak üzere · planlı: .+\d{2}:\d{2}$/);
+    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a live post · scheduled: .+\d{2}:\d{2} \(Istanbul\)$/ : /^“Kuzey TR” sitesine · yayınlanmak üzere · planlı: .+\d{2}:\d{2} \(İstanbul\)$/); // ykux6: planlı saat "(İstanbul)" ekiyle
     y.sec(y.radyo("site", 2)); assert.ok(y.ozet().includes("“Kuzey EN”"));
     /* Değiştir özet satırına bağlı; gönder düğmesi de özeti okur (yalnız Web sitesinde) */
     assert.equal(y.$("#bl-yy-degistir").getAttribute("aria-describedby"), "bl-yy-ozet");
@@ -409,7 +409,7 @@ test("e2) byux4 'Gönderildi' kalıcılığı + byux7 'önceki sürüm gönderil
   const ls = depoYap(), y = await kurY({ ls });
   await y.gonder(); assert.equal(etiket(y), "Gönderildi");
   y.sekme("linkedin").click(); y.sekme("web").click(); assert.equal(etiket(y), "Gönderildi"); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
-  const z = await kurY({ ls }); assert.equal(etiket(z), "Gönderildi"); assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("));
+  const z = await kurY({ ls }); assert.equal(etiket(z), "Gönderildi"); assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "));
   await y.yenile({ govde: "Düzenlenmiş metin" });
   assert.equal(etiket(y), "Taslak olarak gönder"); assert.ok(y.cikti().querySelector(".bl-yy-cikti-fark"), "fark notu");
 });
@@ -444,11 +444,11 @@ test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f37 (B
   let yy = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-5])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-7])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 
@@ -476,9 +476,11 @@ test("g1) inceleme 1: Değiştir kapalıyken gün / saat hatası (istemci ve sun
     assert.equal(y.$(".bl-yy-hata").textContent, "Gün ve saat geçmiş ya da 30 günden uzak. Yeni bir gün ve saat seç.");
     assert.equal(dg.getAttribute("aria-expanded"), "true"); assert.equal(y.$("#bl-yy-ayar").hidden, false); assert.equal(gorunur(ti), true);
     assert.equal(y.kart.doc.activeElement, ti, "odak alanda");
-    assert.equal(ti.getAttribute("aria-invalid"), "true"); assert.equal(ti.getAttribute("aria-describedby"), "bl-yy-tarih-ip bl-yy-hata");
+    // ykux6: cihaz İstanbul dışındaysa fark satırı da okunur (bl-yy-tarih-fark); İstanbul'da eskisi gibi
+    const ip = () => (y.$("#bl-yy-tarih-fark").hidden ? "bl-yy-tarih-ip" : "bl-yy-tarih-ip bl-yy-tarih-fark");
+    assert.equal(ti.getAttribute("aria-invalid"), "true"); assert.equal(ti.getAttribute("aria-describedby"), ip() + " bl-yy-hata");
     ti.value = "2099-01-01T10:00"; ti.dispatchEvent({ type: "input" });
-    assert.equal(ti.getAttribute("aria-invalid"), null); assert.equal(ti.getAttribute("aria-describedby"), "bl-yy-tarih-ip");
+    assert.equal(ti.getAttribute("aria-invalid"), null); assert.equal(ti.getAttribute("aria-describedby"), ip());
   }
 });
 
@@ -523,7 +525,7 @@ test("g5) inceleme 7: gönderildikten sonra özet '· gönderildi' (planlıda pl
     assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a draft · sent" : "“Kuzey TR” sitesine · taslak olarak · gönderildi");
     y.sec(y.radyo("bicim", "publish")); assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a live post · goes now" : "“Kuzey TR” sitesine · yayınlanmak üzere · şimdi gider");
     y.sec(y.radyo("bicim", "draft")); y.sec(y.radyo("zaman", "plan")); await y.gonder();
-    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a draft · scheduled: .+\d{2}:\d{2}$/ : /^“Kuzey TR” sitesine · taslak olarak · planlı: .+\d{2}:\d{2}$/);
+    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a draft · scheduled: .+\d{2}:\d{2} \(Istanbul\)$/ : /^“Kuzey TR” sitesine · taslak olarak · planlı: .+\d{2}:\d{2} \(İstanbul\)$/); // ykux6
   }
 });
 

@@ -483,9 +483,9 @@ test('CSS: segment seçili nötr (2 px --edge, kalın, amber/brand-mark yok), ka
   assert.match(KURAL_CSS, /@media \(max-width:768px\)\{\s*\.li-yayin\{padding:var\(--s3b\)\}\s*\.li-yayin \.btn\.li-yy-gonder\{flex:1 1 0;min-width:0;white-space:normal\}\s*\}/);
 });
 
-test('Değişmeyen: planlama sınırları (5 dk–180 gün), cihaz saati ipucu, yolBag yolları, kuyruk adresleri', () => {
+test('Değişmeyen: planlama sınırları (5 dk–180 gün), saat ipucu (ykux6: İstanbul saati), yolBag yolları, kuyruk adresleri', () => {
   assert.match(YY, /var LIM=3000,GECIKME=2\*60000,UZAK=180\*86400000,ERKEN=5\*60000,/);
-  assert.match(YY, /T\('Saat bu cihazın saat diliminde\. En erken 5 dakika sonrası, en geç 180 gün içinde\.','Time is in this device’s time zone\. At least 5 minutes from now, at most 180 days ahead\.'\)/);
+  assert.match(YY, /T\('İstanbul saati \(GMT\+3\)\. En erken 5 dakika sonrası, en geç 180 gün içinde\.','Istanbul time \(GMT\+3\)\. At least 5 minutes from now, at most 180 days ahead\.'\)/);
   assert.match(YY, /if\(!\(ms>=Date\.now\(\)\+ERKEN-60000&&ms<=Date\.now\(\)\+UZAK-60000\)\)\{hataYaz\(hataMetni\('run_at'\),ti\);return\}/);
   assert.match(YY, /var PRO_BAG=\(EN\?'\/en\/pricing':'\/fiyatlar'\)\+'#pl-pro',BAGLA=EN\?'\/en\/hesap\/connections':'\/hesap\/baglantilar',KUYRUK=EN\?'\/en\/publish-queue':'\/yayin-kuyrugu';/);
   const yb = govde(YY, 'function yolBag(');
@@ -494,7 +494,7 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), cihaz saati ipucu, 
 
 test('L5 ?v: studyo-linkedin.css f38, .js f36, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin.js', 'f36'], ['studyo-linkedin-yayin.js', 'f16']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin.js', 'f36'], ['studyo-linkedin-yayin.js', 'f18']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

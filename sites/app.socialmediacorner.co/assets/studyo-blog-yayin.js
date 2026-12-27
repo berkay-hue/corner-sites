@@ -18,7 +18,9 @@
    byux15 (B2): push gövdesinde meta (SEO kontrolündeki Meta açıklama; boşsa alan gitmez, sunucu özeti bugünkü gibi ilk paragraftan yapar). rid anahtarı
    ve gönderim kaydının içerik özeti metayı da içerir: aynı yazı + farklı meta yeniden gönderilebilir ("Gönderildi" kalkar, yeniden gönderim sorulur,
    "Önceki sürüm gönderildi" notu çıkar). Özet byux7 başlık kuralıyla: önerilen meta düzenlenmediyse özet eskisiyle bayt bayt aynı (eski kayıtlar
-   "Gönderildi" kalır). byux9 ara ipucu ("özet ilk paragraftan") kalktı; kapak varsa yalnız "Kapak görseli ve fotoğrafçı adı da gönderilir." */
+   "Gönderildi" kalır). byux9 ara ipucu ("özet ilk paragraftan") kalktı; kapak varsa yalnız "Kapak görseli ve fotoğrafçı adı da gönderilir."
+   ykux6 (B4 a, Y-5): gün/saat İstanbul saatiyle okunur ve yazılır (ipucu "İstanbul saati (GMT+3)"), push "at" +03:00; cihaz İstanbul dışındaysa
+   ipucunun altında "Senin saatin N saat ileride/geride." satırı; özet satırında ve sonuçta planlı zaman "(İstanbul)" ekiyle. */
 (function(){'use strict';
 var S=window.Studyo,k=S&&S.blogKopru,d=document;if(!k||!S.el||!S.T)return;
 var ana=d.querySelector('.bl-sayfa .bl-ana');if(!ana)return;
@@ -106,7 +108,55 @@ function yerelOku(v){
   var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v||''));if(!m)return NaN;
   return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime();
 }
-function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_t){return new Date(ms).toISOString()}}
+/* ykux6 (B4 a, Y-5 tek zaman kaynağı): gün/saat İstanbul saatiyle (Europe/Istanbul) okunur, yazılır ve "at" +03:00 gider. studyo-kurgu-yayin.js
+   GENEL kipi ve studyo-linkedin-yayin.js ile aynı yol (duvar/istOku/istDeger); yeni ortak modül yok. Intl saat dilimi yoksa cihaz saati.
+   Cihaz İstanbul dışındaysa fark kuyruktaki (ykux5 farkMetni) cümleyle bir satırda söylenir. */
+var TZ_IST='Europe/Istanbul',tzF={};
+function duvar(ms,tz){
+  var f=tzF[tz];
+  if(!f){try{f=tzF[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(_z){return NaN}}
+  var o={};f.formatToParts(new Date(ms)).forEach(function(x){o[x.type]=x.value});
+  return Date.UTC(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute);
+}
+/* "YYYY-MM-DDTHH:MM" → {ms} ya da {kod:'bicim'|'yok'} */
+function istOku(v,tz){
+  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d{1,3})?)?$/.exec(String(v||''));if(!m)return {kod:'bicim'};
+  var y=+m[1],mo=+m[2],g=+m[3],h=+m[4],mi=+m[5],hedef=Date.UTC(y,mo-1,g,h,mi),t0=new Date(hedef);
+  if(t0.getUTCFullYear()!==y||t0.getUTCMonth()!==mo-1||t0.getUTCDate()!==g||h>23||mi>59)return {kod:'bicim'};
+  tz=tz||TZ_IST;
+  if(!isFinite(duvar(hedef,tz))){var ym=yerelOku(v);return isFinite(ym)?{ms:ym}:{kod:'bicim'}}
+  var t=hedef;for(var i=0;i<3;i++)t=hedef-(duvar(t,tz)-t);
+  if(duvar(t,tz)!==hedef)return {kod:'yok'};
+  return {ms:t};
+}
+/* ms → "YYYY-MM-DDTHH:MM" (İstanbul saati; datetime-local değeri, min ve max, kayıttan kurulan saat) */
+function istDeger(ms,tz){
+  var w=duvar(ms,tz||TZ_IST);if(!isFinite(w))return yerelDeger(ms);var t=new Date(w);
+  return t.getUTCFullYear()+'-'+p2(t.getUTCMonth()+1)+'-'+p2(t.getUTCDate())+'T'+p2(t.getUTCHours())+':'+p2(t.getUTCMinutes());
+}
+/* ms → "YYYY-MM-DDTHH:MM:SS+03:00": kuyrukla aynı biçim (fark Intl'den; Türkiye'de sabit +03:00) */
+function istIso(ms){
+  var dk=Math.floor(ms/60000)*60000,w=duvar(dk,TZ_IST);if(!isFinite(w))return new Date(ms).toISOString();
+  var f=Math.round((w-dk)/60000),a=Math.abs(f);
+  return istDeger(dk)+':'+p2(Math.floor((ms-dk)/1000))+(f<0?'-':'+')+p2(Math.floor(a/60))+':'+p2(a%60);
+}
+/* cihaz saati ile İstanbul arasındaki fark (dakika, o anın ofsetiyle; + cihaz ileride). Kuyruk (ykux5 cihazFarkDk) ile aynı kural */
+function cihazFarkDk(an){
+  var b='';try{b=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_b){b=''}
+  if(/^(Europe\/Istanbul|Asia\/Istanbul|Turkey)$/.test(b))return 0;
+  var dk=Math.floor(an/60000)*60000,w=duvar(dk,TZ_IST),o=-new Date(an).getTimezoneOffset();
+  return isFinite(w)&&isFinite(o)?o-Math.round((w-dk)/60000):0;
+}
+function farkMetni(dk){
+  if(!dk)return '';
+  var m=Math.abs(dk),s=Math.floor(m/60),d=m%60;
+  var tr=(s?s+' saat':'')+(s&&d?' ':'')+(d?d+' dakika':'');
+  var en=(s?s+(s===1?' hour':' hours'):'')+(s&&d?' ':'')+(d?d+(d===1?' minute':' minutes'):'');
+  return dk>0?T('Senin saatin '+tr+' ileride.','Your clock is '+en+' ahead.'):T('Senin saatin '+tr+' geride.','Your clock is '+en+' behind.');
+}
+function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short',timeZone:TZ_IST})}catch(_t){return new Date(ms).toISOString()}}
+/* ykux6: planlı zaman, girdinin ipucu görünmediği yerde (özet satırı, sonuç, kayıttan kurulan cümle) "(İstanbul)" ekiyle */
+function istYaz(ms){return tarihYaz(ms)+T(' (İstanbul)',' (Istanbul)')}
 function baslikNorm(x){var b=String(x||'').replace(/\s+/g,' ').trim().slice(0,300);if(/[\ud800-\udbff]$/.test(b))b=b.slice(0,-1);return b}
 function baslikAl(){return baslikNorm(k.baslik())}
 function kimlikAl(){return typeof k.kimlik==='function'?baslikNorm(k.kimlik()):baslikAl()}
@@ -191,8 +241,10 @@ var zs=el('div','cip-sira');zf.appendChild(zs);
 var zSimdi=radyo(zs,'zaman','simdi',T('Şimdi','Now'),true),zPlan=radyo(zs,'zaman','plan',T('Planla','Schedule'),false);
 var tk=el('div','alan-k bl-yy-tarih');tk.hidden=true;
 var tl=el('label',null,T('Gün ve saat','Day and time'));var ti=el('input','st-girdi');ti.type='datetime-local';ti.id=on+'tarih';tl.htmlFor=ti.id;
-var tip=el('p','ipucu',T('En çok 30 gün sonrası.','Up to 30 days ahead.'));tip.id=on+'tarih-ip';ti.setAttribute('aria-describedby',tip.id);
-tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);zf.appendChild(tk);
+var tip=el('p','ipucu',T('İstanbul saati (GMT+3). En çok 30 gün sonrası.','Istanbul time (GMT+3). Up to 30 days ahead.'));tip.id=on+'tarih-ip';ti.setAttribute('aria-describedby',tip.id);
+/* ykux6: cihaz İstanbul dışındaysa ipucunun altında fark satırı (kuyruktaki cümle); girdi ipucuyla birlikte okur (tipIds) */
+var fk=el('p','ipucu bl-yy-fark');fk.id=on+'tarih-fark';fk.hidden=true;
+tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);tk.appendChild(fk);zf.appendChild(tk);
 var simdiP=el('p','ipucu',T('Şimdi: birkaç dakika içinde sitene gider.','Now: it reaches your site within a few minutes.'));zf.appendChild(simdiP);
 ayar.appendChild(zf);
 /* byux1 (E4-5): seçili sitenin dili (GET /app/cms lang) yazının dilinden (sayfa dili) farklıysa engellemeyen kit uyarısı. byux9: Değiştir kapalıyken
@@ -254,11 +306,14 @@ function kanal(){return seciliMi(kWeb)?'web':seciliMi(kLi)?'linkedin':'instagram
 /* secKip: 2'den çok sitede seçim kutusu (siteler[n].i = option), değilse segment radyoları */
 function seciliSite(){for(var i=0;i<siteler.length;i++){if(secKip?String(siteler[i].s.id)===String(sSec.value):siteler[i].i.checked)return siteler[i]}return null}
 function siteSecYap(si){if(secKip){if(si)sSec.value=String(si.s.id)}else siteler.forEach(function(x){x.i.checked=x===si})}
-function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(!m&&ti.hasAttribute('aria-invalid')){ti.removeAttribute('aria-invalid');ti.setAttribute('aria-describedby',tip.id)}if(m&&odak&&odak.focus)odak.focus()}
+function tipIds(){return fk.hidden?tip.id:tip.id+' '+fk.id}
+function farkYaz(){var r=istOku(ti.value),m=farkMetni(cihazFarkDk(r.ms>0?r.ms:Date.now()));if(fk.textContent!==m)fk.textContent=m;fk.hidden=!m;
+  ti.setAttribute('aria-describedby',tipIds()+(ti.getAttribute('aria-invalid')==='true'?' '+hata.id:''))}
+function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(!m&&ti.hasAttribute('aria-invalid')){ti.removeAttribute('aria-invalid');ti.setAttribute('aria-describedby',tipIds())}if(m&&odak&&odak.focus)odak.focus()}
 /* byux9 inceleme 1: gün / saat hatası Değiştir kapalıyken gelirse (kit gönder tıklamasında paneli kapatır) panel açılır, odak alana; alan hatayı okur.
    Tıklama olayı bittikten sonra (kitin dışarı tıklama dinleyicisi aynı olayda yeniden kapatmasın) */
 function tarihGoster(){
-  ti.setAttribute('aria-invalid','true');ti.setAttribute('aria-describedby',tip.id+' '+hata.id);
+  ti.setAttribute('aria-invalid','true');ti.setAttribute('aria-describedby',tipIds()+' '+hata.id);
   setTimeout(function(){
     if(!kart.isConnected||!zPlan.checked||ozet.hidden)return;
     if(!ayarAcik()){if(KIT)dg.click();else{dg.setAttribute('aria-expanded','true');ayar.hidden=false}}
@@ -274,7 +329,7 @@ function ciktiYaz(parcalar,tur,sessiz){
   (parcalar||[]).forEach(function(x){if(x==null)return;cikti.appendChild(typeof x==='string'?d.createTextNode(x):x)});
 }
 function hzTemizle(){hz.hidden=true;hzMetin=null}
-function sinirYaz(){var t=Date.now();ti.min=yerelDeger(t);ti.max=yerelDeger(t+UZAK-60000)}
+function sinirYaz(){var t=Date.now();ti.min=istDeger(t);ti.max=istDeger(t+UZAK-60000)}
 /* byux4 (O8): gönderilmiş durumda düğme "Gönderildi" / "Planlandı" + onay simgesi; öteki durumlarda gönder simgesi */
 function gbIkon(ad){
   var s=gb.querySelector('svg');if(s&&s.getAttribute('data-ik')===ad)return;
@@ -293,8 +348,8 @@ function etiketYaz(gk){
 /* byux9 inceleme 7: gönderilmiş durumda (düğme "Gönderildi") zaman parçası "gönderildi"; planlı ve saati gelmemişse planlı saat kalır */
 function ozetMetin(gt){
   var si=seciliSite();if(!si)return '';
-  var ad=siteAdi(si),y=bYayin.checked,ms=zPlan.checked?yerelOku(ti.value):NaN;
-  var z=zPlan.checked?(isFinite(ms)?T('planlı: '+tarihYaz(ms),'scheduled: '+tarihYaz(ms)):T('planlı','scheduled')):T('şimdi gider','goes now');
+  var ad=siteAdi(si),y=bYayin.checked,ms=zPlan.checked?istOku(ti.value).ms:NaN;
+  var z=zPlan.checked?(isFinite(ms)?T('planlı: '+istYaz(ms),'scheduled: '+istYaz(ms)):T('planlı','scheduled')):T('şimdi gider','goes now');
   if(gt&&gt.tam&&!(gt.g.at&&!atGecti(gt.g)))z=T('gönderildi','sent');
   return T('“'+ad+'” sitesine · '+(y?'yayınlanmak üzere':'taslak olarak')+' · '+z,'To “'+ad+'” · '+(y?'as a live post':'as a draft')+' · '+z);
 }
@@ -314,7 +369,7 @@ function durumYaz(){
   bIp.textContent=bYayin.checked?T('Yayında: sitende herkese açık olur.','Live: it goes public on your site.')
     :T('Taslak: yönetim panelinde taslak olarak görünür; yayınlamadan önce gözden geçirirsin.','Draft: it shows up as a draft in your site’s admin panel; you review it before it goes live.');
   tk.hidden=!zPlan.checked;simdiP.hidden=zPlan.checked;
-  if(zPlan.checked){sinirYaz();if(!ti.value)ti.value=yerelDeger(Date.now()+60*60000)}
+  if(zPlan.checked){sinirYaz();if(!ti.value)ti.value=istDeger(Date.now()+60*60000);farkYaz()}
   var gt=hazir&&!is?gonderim():null;
   if(hazir)ozetP.textContent=ozetMetin(gt);
   kapakP.hidden=!(hazir&&k.kapak());
@@ -492,7 +547,7 @@ function metaAl(){return String(k.meta()||'').replace(/\s+/g,' ').trim()}
 function metaIlk(){return typeof k.kimlikMeta==='function'?String(k.kimlikMeta()||'').replace(/\s+/g,' ').trim():metaAl()}
 function icerik(){var md=String(k.govde?k.govde():k.md()||'').trim(),kp=k.kapak(),o=pxSade(md),b=baslikAl(),m=metaAl();
   return {md:md,kp:kp,m:m,h:o.length+':'+basit(o)+':'+pxSade(kp&&kp.url)+(b!==kimlikAl()?':b'+basit(b):'')+(m!==metaIlk()?':m'+basit(m):'')}}
-function kayitAt(g){return g.at?yerelDeger(Date.parse(g.at)):''}
+function kayitAt(g){return g.at?istDeger(Date.parse(g.at)):''}
 /* inceleme 3: planlanan saati geçmiş kayıt gitmiş sayılır; "Şimdi" ile aynıdır (geçmiş saat formu geçersiz bırakmasın) */
 function atGecti(g){return !!g.at&&!(Date.parse(g.at)>Date.now())}
 function zamanAyni(g){var v=zPlan.checked?String(ti.value||''):'';return kayitAt(g)===v||(v===''&&atGecti(g))}
@@ -504,11 +559,12 @@ function gonderim(){
   return {g:g,si:si,tam:g.mode===(bYayin.checked?'publish':'draft')&&zamanAyni(g)&&g.h===icerik().h};
 }
 function gecmisCumle(g,ad){
-  var t=tarihYaz(g.at?Date.parse(g.at):g.ts);
+  var t=istYaz(g.at?Date.parse(g.at):g.ts);
   if(g.at)return g.mode==='publish'?T('Bu yazı “'+ad+'” sitesinde '+t+' için yayına planlandı.','This post is scheduled to go live on “'+ad+'” on '+t+'.')
     :T('Bu yazı “'+ad+'” sitesine '+t+' için taslak olarak planlandı.','This post is scheduled to reach “'+ad+'” as a draft on '+t+'.');
-  return g.mode==='publish'?T('Bu yazı “'+ad+'” sitesinde yayınlanmak üzere gönderildi ('+t+').','This post was sent to go live on “'+ad+'” ('+t+').')
-    :T('Bu yazı “'+ad+'” sitesine taslak olarak gönderildi ('+t+').','This post was sent to “'+ad+'” as a draft ('+t+').');
+  /* ykux6: "şimdi" kaydı da İstanbul saatiyle ve "(İstanbul)" ekiyle; iç içe parantez olmasın diye saat iki noktadan sonra */
+  return g.mode==='publish'?T('Bu yazı “'+ad+'” sitesinde yayınlanmak üzere gönderildi: '+t+'.','This post was sent to go live on “'+ad+'”: '+t+'.')
+    :T('Bu yazı “'+ad+'” sitesine taslak olarak gönderildi: '+t+'.','This post was sent to “'+ad+'” as a draft: '+t+'.');
 }
 /* yenilemede ve Geçmiş'ten açılışta: taslağın en son gönderildiği site, kip ve saat seçilir; sonuç alanı boşsa ne zaman nereye gittiği yazılır.
    Taslak başına bir kez (kurulan); site listesi hazır değilse liste gelince */
@@ -577,10 +633,11 @@ function webGonder(onayli){
   /* byux4: aynı site, kip, saat ve içerikle gönderilmiş (düğme zaten pasif "Gönderildi"): ikinci istek yok */
   if(g&&g.mode===mode&&zamanAyni(g)&&g.h===ic.h)return;
   if(zPlan.checked){
-    var ms=yerelOku(ti.value);
+    var ms=istOku(ti.value).ms;
     /* dakika yuvarlaması için 1 dk pay (ti.min saniyesiz yazılır) */
     if(!(ms>=Date.now()-60000&&ms<=Date.now()+UZAK-60000)){sinirYaz();hataYaz(hataMetni('at'));tarihGoster();return}
-    at=new Date(Math.max(ms,Date.now())).toISOString();atSec=new Date(ms).toISOString();
+    /* ykux6: sunucuya kuyruktaki gibi +03:00 (aynı an); yerel kayıt ISO (Z) kalır, kayitAt İstanbul saatine çevirir */
+    at=istIso(Math.max(ms,Date.now()));atSec=new Date(ms).toISOString();
   }
   var govde={title:baslik,markdown:md,mode:mode},kp=ic.kp;
   /* byux15 (B2): meta açıklama sitede yazının özeti olur; boşsa alan gitmez (sunucu özeti ilk paragraftan yapar) */
@@ -603,8 +660,8 @@ function webGonder(onayli){
     if(y.data&&y.data.ok){
       kayitEkle({k:ta,site:String(si.s.id),mode:mode,at:atSec,ts:Date.now(),h:ic.h});kurulan=ta;
       var izle=bag(OTO,T('Otomatik blog’da izle','Track it in Blog autopilot'));
-      var m=at?T('Planlandı: '+tarihYaz(Date.parse(at))+' — o saatte '+(mode==='publish'?'sitende yayınlanır.':'sitene taslak olarak gider.'),
-          'Scheduled: '+tarihYaz(Date.parse(at))+' — it '+(mode==='publish'?'goes live on your site':'reaches your site as a draft')+' then.')
+      var m=at?T('Planlandı: '+istYaz(Date.parse(at))+' — o saatte '+(mode==='publish'?'sitende yayınlanır.':'sitene taslak olarak gider.'),
+          'Scheduled: '+istYaz(Date.parse(at))+' — it '+(mode==='publish'?'goes live on your site':'reaches your site as a draft')+' then.')
         :mode==='publish'?T('Sıraya alındı: birkaç dakika içinde sitende yayında olur.','Queued: it goes live on your site within a few minutes.')
         :T('Sıraya alındı: birkaç dakika içinde sitenin yönetim panelinde taslak olarak görünür.','Queued: it shows up as a draft in your site’s admin panel within a few minutes.');
       /* byux3: taslakta işaret varsa soru yok; başarı satırının ardında uyarı notu (aynı canlı bölge). byux4 (byux3 sonraki iş): onaylı yayında da
@@ -623,7 +680,7 @@ function webGonder(onayli){
     /* sunucunun kesin reddi: aynı rid tekrar kullanılmaz; ağ/sunucu hatasında aynı rid ile yeniden denenir */
     if(kod!=='network'&&kod!=='server'&&!(y.status>=500))son=null;
     var mt2=hataMetni(kod);
-    if(kod==='daily_limit'&&y.data&&y.data.reset_at){var r=Date.parse(y.data.reset_at);if(isFinite(r))mt2=T('Günlük gönderim sınırı doldu. '+tarihYaz(r)+' sonrası yeniden dene.','The daily sending limit is reached. Try again after '+tarihYaz(r)+'.')}
+    if(kod==='daily_limit'&&y.data&&y.data.reset_at){var r=Date.parse(y.data.reset_at);if(isFinite(r))mt2=T('Günlük gönderim sınırı doldu. '+istYaz(r)+' sonrası yeniden dene.','The daily sending limit is reached. Try again after '+istYaz(r)+'.')}
     /* byux9 (O4): "Gönderilemedi" + neden + Kod + tek eylem: yol bağlantısı; yoksa ağ / sunucu hatasında "Tekrar gönder" (aynı rid) */
     var yb=yolBag(kod);if(!yb&&son)yb=tekrarGonder();
     ciktiYaz([durumKutu(T('Gönderilemedi','Couldn’t send'),mt2,kodYaz(kod,y.status),yb)],'hata');

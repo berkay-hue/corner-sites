@@ -161,7 +161,7 @@ test("a2) planlı gönderimden sonra 'Planlandı'; saat değişince düğme aç�
     y.sec(y.radyo("zaman", "plan")); const t0 = y.tarih.value; await y.gonder();
     assert.equal(y.post().length, 1); assert.ok(y.post()[0].govde.at);
     assert.equal(etiket(y), en ? "Scheduled" : "Planlandı"); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
-    const g = kayitlar(ls)[0]; assert.equal(g.mode, "draft"); assert.ok(g.at); assert.equal(new Date(g.at).getTime(), new Date(t0.replace("T", " ")).getTime() || new Date(g.at).getTime());
+    const g = kayitlar(ls)[0]; assert.equal(g.mode, "draft"); assert.ok(g.at); assert.equal(new Date(g.at).getTime(), Date.parse(t0 + ":00+03:00"), "ykux6: girdi İstanbul saati (cihaz saat diliminden bağımsız)");
     y.tarih.value = t0.slice(0, 11) + "23:59"; y.tarih.dispatchEvent({ type: "input" });
     assert.equal(etiket(y), en ? "Schedule draft" : "Taslağı planla"); assert.equal(y.gb().getAttribute("aria-disabled"), null); assert.equal(ikonAd(y), "gonder");
   }
@@ -190,8 +190,8 @@ test("b2) sayfa yenilenince: site / kip / saat kayıttan seçilir, düğme pasif
     assert.equal(z.radyo("bicim", "publish").checked, true); assert.equal(z.radyo("zaman", "simdi").checked, true);
     assert.equal(etiket(z), en ? "Sent" : "Gönderildi"); assert.equal(z.gb().getAttribute("aria-disabled"), "true");
     const m = z.cikti().textContent;
-    assert.ok(m.startsWith(en ? "This post was sent to go live on “Kuzey EN” (" : "Bu yazı “Kuzey EN” sitesinde yayınlanmak üzere gönderildi ("), m);
-    assert.ok(m.endsWith(en ? "). Track it in Blog autopilot" : "). Otomatik blog’da izle"), m);
+    assert.ok(m.startsWith(en ? "This post was sent to go live on “Kuzey EN”: " : "Bu yazı “Kuzey EN” sitesinde yayınlanmak üzere gönderildi: "), m);
+    assert.ok(m.endsWith(en ? " (Istanbul). Track it in Blog autopilot" : " (İstanbul). Otomatik blog’da izle"), m);
     assert.equal(z.cikti().className, "not bl-yy-cikti not-ok");
     await z.gonder(); assert.equal(z.post().length, 0, "yenilemeden sonra ikinci gönderim yok"); assert.equal(z.k.onay.length, 0);
   }
@@ -216,7 +216,7 @@ test("b4) Geçmiş'ten aynı taslak açılınca (başka taslaktan dönüş) yine
   assert.equal(etiket(y), "Taslak olarak gönder"); assert.equal(y.gb().getAttribute("aria-disabled"), null); assert.equal(y.cikti().textContent, "");
   await y.yenile({ id: 5, baslik: "Başlık" });
   assert.equal(etiket(y), "Gönderildi"); assert.equal(y.gb().getAttribute("aria-disabled"), "true");
-  assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("));
+  assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "));
   /* yeni sayfada Geçmiş'ten açılış: aynı depo, aynı taslak */
   const z = await kurY({ ls }); assert.equal(etiket(z), "Gönderildi");
 });
@@ -255,8 +255,8 @@ test("c1) kip değişince düğme açılır; tıklamada tek pencere (yeniden gö
     const o = y.k.onay[0];
     assert.equal(o.baslik, en ? "Send the post again?" : "Yazı yeniden gönderilsin mi?");
     assert.equal(o.tamam, en ? "Send anyway" : "Yine de gönder"); assert.equal(o.iptal, en ? "Cancel" : "Vazgeç");
-    assert.match(o.metin, en ? /^This post was sent to “Kuzey TR” as a draft \(.+\)\. Sending it again creates a second post on your site\. The new post goes public right away\.$/
-      : /^Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi \(.+\)\. Yeniden göndermek sitende ikinci bir yazı oluşturur\. Yeni yazı hemen herkese açık olur\.$/);
+    assert.match(o.metin, en ? /^This post was sent to “Kuzey TR” as a draft: .+ \(Istanbul\)\. Sending it again creates a second post on your site\. The new post goes public right away\.$/
+      : /^Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: .+ \(İstanbul\)\. Yeniden göndermek sitende ikinci bir yazı oluşturur\. Yeni yazı hemen herkese açık olur\.$/);
     await y.gonder();
     assert.equal(y.k.onay.length, 2, "yayın onayı ayrıca açılmaz"); assert.equal(y.post().length, 2);
     const p = y.post()[1].govde; assert.equal(p.mode, "publish"); assert.notEqual(p.rid, rid1, "yeni rid");
@@ -378,7 +378,7 @@ test("g3) geri kurulan cümle duyurulmaz (aria-live off); sonraki gönderim sonu
   assert.equal(y.cikti().getAttribute("role"), "status");
   await y.gonder(); assert.equal(y.cikti().getAttribute("aria-live"), "polite");
   const z = await kurY({ ls, cevap: true });
-  assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("));
+  assert.ok(z.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "));
   assert.equal(z.cikti().getAttribute("aria-live"), "off", "yenilemede kayıttan kurulan cümle sessiz");
   z.sec(z.radyo("bicim", "publish")); await z.gonder();
   assert.equal(z.post().length, 1); assert.equal(z.cikti().getAttribute("aria-live"), "polite"); assert.ok(z.cikti().textContent.startsWith("Sıraya alındı"));
@@ -404,7 +404,7 @@ test("g5) site değişince eski başarı kutusu kalmaz; gönderilmiş siteye dö
   const y = await kurY({ ls: depoYap() });
   await y.gonder(); assert.ok(y.cikti().textContent.startsWith("Sıraya alındı"));
   y.sec(y.radyo("site", 2)); assert.equal(y.cikti().textContent, ""); assert.equal(etiket(y), "Taslak olarak gönder");
-  y.sec(y.radyo("site", 1)); assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi ("), y.cikti().textContent);
+  y.sec(y.radyo("site", 1)); assert.ok(y.cikti().textContent.startsWith("Bu yazı “Kuzey TR” sitesine taslak olarak gönderildi: "), y.cikti().textContent);
   assert.equal(y.cikti().getAttribute("aria-live"), "off"); assert.equal(etiket(y), "Gönderildi");
   const z = await kurY({ ls: depoYap(), push: [[409, { ok: false, error: "site_state" }]] });
   await z.gonder(); const m = z.cikti().textContent; z.sec(z.radyo("site", 2)); assert.equal(z.cikti().textContent, m, "hata kutusu kalır");
@@ -416,12 +416,57 @@ test("f) ?v: studyo-blog-yayin.js f10 (blog.html + en/blog.html), eski yok; inne
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let yy = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p); yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p); yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; }
   assert.equal(yy, 2);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
   const s = yorumsuz(Y);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(|alert\(/.test(s));
   assert.ok(!Y.includes("değiştirirsen yeniden gönderebilirsin") && !Y.includes("to send it again."), "Y:287 çağrı cümlesi kalktı");
   assert.ok(Y.includes("plan_required:T('Web sitesine gönderim Pro planda. Planını yükselttikten sonra yeniden dene.','Sending to your website is on the Pro plan. Upgrade your plan, then try again.')"));
   assert.ok(Y.includes("var KAYIT='studyo-blog-gonderim',KAYIT_MAX=20,KAYIT_OMUR=30*86400000"));
+});
+
+/* ---------- ykux6 (B4 a, Y-5): tek zaman kaynağı — saat dilimi matrisi ---------- */
+const TZ_MATRIS = ["Europe/Istanbul", "UTC", "America/New_York", "Asia/Shanghai"];
+async function tzIle(tz, f) { const e = process.env.TZ; process.env.TZ = tz; try { return await f(); } finally { if (e === undefined) delete process.env.TZ; else process.env.TZ = e; } }
+const istGun = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+const farkDk = (tz, ms) => (tz === "Europe/Istanbul" ? 0 : -new Date(ms).getTimezoneOffset() - 180);
+
+test("ykux6: 4 bölgede aynı gün/saat → aynı push 'at' (+03:00), aynı özet ve sonuç; kayıttan kurulan saat aynı; fark satırı yalnız İstanbul dışında", async () => {
+  const v = istGun(Date.now() + 3 * 864e5) + "T12:00", at = v + ":00+03:00", ms = Date.parse(at);
+  const gorulen = [];
+  for (const tz of TZ_MATRIS) await tzIle(tz, async () => {
+    const ls = depoYap(), y = await kurY({ ls });
+    y.sec(y.radyo("zaman", "plan"));
+    const ip = y.kart.querySelector("#bl-yy-tarih-ip"), fk = y.kart.querySelector("#bl-yy-tarih-fark");
+    assert.equal(ip.textContent, "İstanbul saati (GMT+3). En çok 30 gün sonrası.", tz);
+    const ist = (x) => Date.parse(x + ":00+03:00") - Date.now();
+    assert.ok(ist(y.tarih.min) > -2 * 60000 && ist(y.tarih.min) <= 0, tz + " min " + y.tarih.min);
+    y.tarih.value = v; y.tarih.dispatchEvent({ type: "input" });
+    const dk = farkDk(tz, ms);
+    assert.equal(fk.hidden, !dk, tz);
+    assert.equal(fk.textContent, dk ? "Senin saatin " + Math.abs(dk) / 60 + " saat " + (dk > 0 ? "ileride." : "geride.") : "", tz);
+    assert.equal(y.tarih.getAttribute("aria-describedby"), dk ? "bl-yy-tarih-ip bl-yy-tarih-fark" : "bl-yy-tarih-ip", tz);
+    const ozet = y.kart.querySelector("#bl-yy-ozet").textContent;
+    await y.gonder();
+    assert.equal(y.post().length, 1); assert.equal(y.post()[0].govde.at, at, tz + ": push gövdesi +03:00");
+    const g = kayitlar(ls)[0]; assert.equal(Date.parse(g.at), ms, tz + ": kayıt aynı an");
+    const sonuc = y.cikti().textContent;
+    // yenilemede kayıttan kurulan saat (kayitAt) aynı İstanbul değeri: düğme "Planlandı" kalır
+    const z = await kurY({ ls });
+    gorulen.push([ozet, sonuc, z.tarih.value, etiket(z)]);
+  });
+  for (const x of gorulen) assert.deepEqual(x, gorulen[0], "her bölgede aynı metin");
+  assert.ok(gorulen[0][0].endsWith("planlı: " + new Date(ms).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" }) + " (İstanbul)"), gorulen[0][0]);
+  assert.ok(gorulen[0][1].startsWith("Planlandı: ") && gorulen[0][1].includes(" 12:00 (İstanbul) — o saatte"), gorulen[0][1]);
+  assert.equal(gorulen[0][2], v); assert.equal(gorulen[0][3], "Planlandı");
+});
+
+test("ykux6: EN ipucu + fark satırı (kuyruktaki ykux5 cümlesi)", async () => {
+  await tzIle("UTC", async () => {
+    const y = await kurY({ en: true });
+    y.sec(y.radyo("zaman", "plan"));
+    assert.equal(y.kart.querySelector("#bl-yy-tarih-ip").textContent, "Istanbul time (GMT+3). Up to 30 days ahead.");
+    assert.equal(y.kart.querySelector("#bl-yy-tarih-fark").textContent, "Your clock is 3 hours behind.");
+  });
 });
