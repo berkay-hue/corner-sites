@@ -356,7 +356,8 @@ test("8 G4.6: satırlarda ve listelerde aria-live / role=status yok; satır notu
 });
 
 test("9 paneller: Önizle (aria-expanded) / Düzenle / Ertele açılır, ikinci tık kapatır; açık panel ya da odak listedeyken yoklama listeyi çizmez", async () => {
-  const c = yukle({ aciklik: true });
+  let kabul = false;
+  const c = yukle({ aciklik: true, onay: () => kabul });
   hazirla(c, [site()], [HAZIR, YAZILIYOR]);
   kokKur(c);
   c.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "Nakit akışı rehberi", markdown: "## Giriş\nMetin" } : { _s: 200, ok: true });
@@ -366,7 +367,8 @@ test("9 paneller: Önizle (aria-expanded) / Düzenle / Ertele açılır, ikinci 
   assert.equal(on.getAttribute("aria-controls"), pn.getAttribute("id"));
   on.tikla(); await bosalt();
   assert.deepEqual([pn.hidden, on.getAttribute("aria-expanded"), c.istekler], [false, "true", ["POST /app/cmsposts/30/view"]]);
-  assert.equal(pn.sinifli("cms-yakin-metin")[0].textContent, "## Giriş\nMetin");
+  /* obux11 G8.1: önizleme işlenmiş metin (pre yok): ## başlık h4, satır paragraf */
+  assert.deepEqual(pn.sinifli("cms-yakin-metin")[0].childNodes.map((x) => x.tagName + ":" + x.textContent), ["H4:Giriş", "P:Metin"]);
   assert.equal(c.acikliklar.length, 1, "Esc zinciri kaydı");
   assert.equal(c.acikliklar[0].o.acikMi(), true);
   /* yoklama: panel açıkken liste yeniden çizilmez (aynı düğüm kalır) */
@@ -386,7 +388,11 @@ test("9 paneller: Önizle (aria-expanded) / Düzenle / Ertele açılır, ikinci 
   const hid = bi.getAttribute("aria-describedby");
   assert.equal(pn.tumu((x) => x.getAttribute("id") === hid)[0].textContent, "Başlık boş olamaz ve en çok 300 karakter olabilir.");
   assert.equal(bi.getAttribute("aria-invalid"), "true");
-  /* Ertele: Düzenle'nin yerine açılır, girdiye odak */
+  /* obux11 G8.2: başlık değişti (kirli): Ertele önce onay sorar; "Düzenlemeye dön"de düzenleme açık kalır */
+  menuOge(li, "ertele").tikla(); await bosalt();
+  assert.deepEqual([c.onaylar.length, c.onaylar[0].tamam, c.onaylar[0].iptal, pn.tumu((x) => x.tagName === "TEXTAREA").length], [1, "Değişiklikleri at", "Düzenlemeye dön", 1]);
+  /* Ertele: değişiklikler atılınca Düzenle'nin yerine açılır, girdiye odak */
+  kabul = true;
   menuOge(li, "ertele").tikla(); await bosalt();
   const g = pn.tumu((x) => x.tagName === "INPUT")[0];
   assert.deepEqual([g.getAttribute("type"), g.odak, pn.tumu((x) => x.tagName === "TEXTAREA").length], ["datetime-local", true, 0]);
@@ -465,7 +471,7 @@ test("11 CSS: satır kuralları .bo-sayfa altında; liste kartı overflow kırpm
   assert.doesNotMatch(SB + CC, /!important/);
 });
 
-test("12 ?v: cms.js f34 / cms.css f21 (2 sayfa), studyo-blog.css f48 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f35 / cms.css f21 (2 sayfa), studyo-blog.css f49 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -475,9 +481,9 @@ test("12 ?v: cms.js f34 / cms.css f21 (2 sayfa), studyo-blog.css f48 (4 sayfa); 
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/cms\.css\?v=f1[0-6]"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f34"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f35"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f21"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f48"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f49"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
 });

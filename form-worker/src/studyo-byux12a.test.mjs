@@ -326,14 +326,14 @@ test("metinler: brif düğmeleri ve çekmece başlığı kabuktaki adla; DUVAR/H
 
 /* ---------- ?v ---------- */
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push([p.pathname, readFileSync(p, "utf8")]); } return l; }
-test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f48 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f62")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=f38"/), 2);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f38")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f48"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f48")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f48">')); }
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f49"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f49")/), 0);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f49">')); }
 });
