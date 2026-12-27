@@ -465,7 +465,7 @@ test("11 CSS: satır kuralları .bo-sayfa altında; liste kartı overflow kırpm
   assert.doesNotMatch(SB + CC, /!important/);
 });
 
-test("12 ?v: cms.js f32 / cms.css f19 (2 sayfa), studyo-blog.css f44 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
+test("12 ?v: cms.js f32 / cms.css f19 (2 sayfa), studyo-blog.css f46 (4 sayfa); eski sürümler hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -477,7 +477,7 @@ test("12 ?v: cms.js f32 / cms.css f19 (2 sayfa), studyo-blog.css f44 (4 sayfa); 
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f32"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f19"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f45"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f46"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
 });

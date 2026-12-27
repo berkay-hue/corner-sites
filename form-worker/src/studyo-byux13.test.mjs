@@ -2,7 +2,7 @@
 // a) blog.html + en/blog.html: kâğıt kartı (#bl-kagit) üstte kit sekmeleri "Önizleme | Markdown" (role tab/tabpanel, aria-controls, gezici tabindex);
 //    Markdown panelinde etiketli textarea (#bl-md-girdi, maxlength 16000 = üretim sınırı, ipucu + uyarı aria-describedby); kayıt satırının altında
 //    gizli dürüst not "Düzenlemen bu tarayıcıda; Geçmiş’teki kopya ilk hâli." + "İlk hâline dön" (btn-metin, amber yok).
-//    ?v studyo-blog.js f37 (TR + EN), studyo-blog.css f45 (Blog + Otomatik blog TR + EN); eski f36 / f44 hiçbir HTML'de yok; kabuk f62 aynen.
+//    ?v studyo-blog.js f38 (TR + EN), studyo-blog.css f46 (Blog + Otomatik blog TR + EN); eski f37 / f45 hiçbir HTML'de yok; kabuk f62 aynen.
 // b) studyo-blog.js (vm + byux8/byux16 sahte DOM): yazınca st.md → ayristir → HTML hemen (köprü govde/md, mdTam), kâğıt + SEO listesi + bilgi
 //    satırı + yerel kayıt (kabuk sonMetin, ilk hâli 'sunucu') 250 ms sonra ya da odak çıkınca / sekme değişince / kopyalamada; boş alan uygulanmaz;
 //    not yalnız düzenlenmişken; İlk hâline dön + Geri al; geri gelen kayıtta 'sunucu' ilk hâldir; Geçmiş'e giden medya kaydı gövde işareti taşımaz
@@ -45,20 +45,20 @@ test("a2) dürüst not kayıt satırının hemen altında (adım şeridinden ön
     assert.ok(!/style=|data-ck-birincil/.test(n));
   }
 });
-test("a3) ?v: studyo-blog.js f37 (Blog TR + EN), studyo-blog.css f45 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok; kabuk f62 aynen", () => {
+test("a3) ?v: studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f46 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok; kabuk f62 aynen", () => {
   const html = [];
   const gez = (d) => { for (const f of readdirSync(new URL(d, SITE), { withFileTypes: true })) { if (f.isDirectory()) { if (d === "" && f.name === "assets") continue; gez(d + f.name + "/"); } else if (f.name.endsWith(".html")) html.push(d + f.name); } };
   gez("");
   let bj = 0, bc = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=(?!f37")/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f45")/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f37"/g) || []).length; bc += (h.match(/\/assets\/studyo-blog\.css\?v=f45"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=(?!f38")/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f46")/, p);
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f38"/g) || []).length; bc += (h.match(/\/assets\/studyo-blog\.css\?v=f46"/g) || []).length;
   }
   assert.equal(bj, 2); assert.equal(bc, 4);
-  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f37" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f45">')); assert.ok(/\/assets\/studyo-kabuk\.js\?v=f62"/.test(h)); }
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f45">'), p);
-  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"studyo-blog\.js": "f37"[\s\S]*"studyo-blog\.css": "f45"/);
+  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f46">')); assert.ok(/\/assets\/studyo-kabuk\.js\?v=f62"/.test(h)); }
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f46">'), p);
+  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"studyo-blog\.js": "f38"[\s\S]*"studyo-blog\.css": "f46"/);
 });
 
 /* ---------- b) studyo-blog.js ---------- */
