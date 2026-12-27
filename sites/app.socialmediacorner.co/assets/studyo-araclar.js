@@ -14,7 +14,7 @@ var ACI=REELS?{soru:T('Soru','Question'),iddia:T('İddia','Claim'),merak:T('Mera
   :{hikaye:T('Hikâye','Story'),liste:T('Liste','List'),gorus:T('Görüş','Opinion')};
 var FORMAT={post:T('Tekli gönderi','Single post'),carousel:T('Karusel','Carousel'),reels:T('Reels açıklaması','Reels caption')};
 var CTA=['save','comment','profile','dm','link'],VIDEO=['talk','product','before_after','howto'];
-var st={ds:[],i:0,acik:false,duzen:false,onceki:null,mesgul:false,q:null,ton:null,tids:[],oncekiId:null,format:'post'};
+var st={ds:[],i:0,acik:false,duzen:false,onceki:null,mesgul:false,q:null,ton:null,tids:[],oncekiId:null,format:'post',sinirGun:null,gunRed:false,kSay:[]};
 
 function uz(s){return Array.from(String(s||'')).length}
 function sayi(n){try{return n.toLocaleString(EN?'en-US':'tr-TR')}catch(e){return String(n)}}
@@ -109,9 +109,25 @@ function olcuYaz(){
   }
   o.appendChild(sol);if(sag.textContent)o.appendChild(sag);
 }
+/* dtux3 (VE-4): elle düzenleme ve kanca sonrası "kaçınman gereken ifade" işareti yerelde yeniden hesaplanır. Liste marka sesindeki yasak
+   kelimelerdir. Eşleme sunucunun kuralıyla birebir: harf harf katlama (görünmez karakterler ve U+FE00–FE0F atılır, Türkçe harf, tek harflik
+   NFKC, küçük harf, benzer Kiril/Yunan harf) ve alt dize. Böylece sunucunun koyduğu işaret, kelime metinde durdukça yerelde kalkmaz
+   ("kargoücretsiz", "%100ücretsiz", "üc\u200bretsiz"); ek almış biçim de eşleşir ("bedava" → "bedavaya"). Liste yoksa işaret olduğu gibi
+   kalır (sunucunun işareti). */
+var HARF={'İ':'i','I':'i','ı':'i','Ş':'s','ş':'s','Ç':'c','ç':'c','Ö':'o','ö':'o','Ü':'u','ü':'u','Ğ':'g','ğ':'g'};
+var BENZER={'а':'a','с':'c','ԁ':'d','е':'e','һ':'h','і':'i','ј':'j','к':'k','о':'o','р':'p','ѕ':'s','у':'y','α':'a','ε':'e','ι':'i','κ':'k','ν':'v','ο':'o','ρ':'p','τ':'t','υ':'u'};
+var GORUNMEZ=/^[\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0\uFE00-\uFE0F\u{E0000}-\u{E007F}]$/u;
+function yasakHarf(c){if(HARF[c])return HARF[c];var n=c.normalize('NFKC');if(Array.from(n).length===1)c=n;
+  if(HARF[c])c=HARF[c];else{var l=c.toLocaleLowerCase('tr');if(Array.from(l).length===1)c=l}return BENZER[c]||c}
+function yasakKatla(s){var f='';Array.from(String(s||'')).forEach(function(c){if(!GORUNMEZ.test(c))f+=yasakHarf(c)});return f}
+function yasakVar(t,liste){var m=yasakKatla(t);return liste.some(function(b){var k=yasakKatla(b).trim();return k!==''&&m.indexOf(k)>=0})}
+function yasakListe(){var v=null;try{v=window.SMCSes&&SMCSes.voice&&SMCSes.voice()}catch(e){v=null}
+  return v&&Array.isArray(v.banned)?v.banned.filter(function(s){return typeof s==='string'&&!!s.trim()}):[]}
+function bayrakli(x){return !!x&&Array.isArray(x.flags)&&x.flags.some(function(a){return a!=='long_hook'})}
+function bayrakTazele(x){var l=yasakListe();if(!x||!l.length)return false;var once=bayrakli(x),f=(Array.isArray(x.flags)?x.flags:[]).filter(function(a){return a!=='banned'});
+  if(yasakVar(REELS?x.text+'\n'+(x.say||''):x.text,l))f.push('banned');x.flags=f;return once!==bayrakli(x)}
 function bayrakYaz(){
-  var b=$('#ar-bayrak');if(!b)return;var x=aktif(),f=x&&Array.isArray(x.flags)?x.flags:[];
-  var var_=f.some(function(a){return a!=='long_hook'});
+  var b=$('#ar-bayrak');if(!b)return;var var_=bayrakli(aktif());
   b.textContent=var_?T('Bu taslakta kaçınman gereken bir ifade olabilir; paylaşmadan önce kontrol et.','This draft may contain a phrase you should avoid; check it before posting.'):'';
   b.hidden=!var_;
 }
@@ -145,15 +161,26 @@ function duzenBasla(){
   if(REELS){var k=$('#ar-duzen-k'),h=$('#ar-duzen-kanca'),z=$('#ar-duzen-soz');h.value=metin();z.value=soz();k.hidden=false;h.focus();return}
   var ta=$('#ar-duzen'),g=$('#ar-govde');ta.value=metin();ta.hidden=false;g.hidden=true;ta.focus();
 }
-function duzenBitir(){
+/* kayitsiz: yeni sonuç gelirken açık düzenleme kapanır ama eski metin yeni kayda yazılmaz */
+function duzenBitir(kayitsiz){
   var b=$('#ar-duzenle'),x=aktif();
   if(REELS){var k=$('#ar-duzen-k');if(x){x.text=$('#ar-duzen-kanca').value;x.say=$('#ar-duzen-soz').value}k.hidden=true}
   else{var ta=$('#ar-duzen'),g=$('#ar-govde');if(x)x.text=ta.value;ta.hidden=true;g.hidden=false}
   st.duzen=false;b.setAttribute('aria-pressed','false');b.lastChild.textContent=T('Düzenle','Edit');
-  st.acik=true;ciz();
+  st.acik=true;ciz();if(!kayitsiz)kalici(st.i);
 }
+/* dtux3 (VE-2): sekmedeki metin değişince (elle düzenleme, Kısalt/Uzat/Ton, geri al, kanca) bu tarayıcıdaki son kayıt da güncellenir;
+   sayfa yenilenince değişmiş metin ve (Kısalt/Uzat/Ton sonrası) yeni taslak kimliği gelir: Planla ve Videoya çevir doğru taslağa bağlanır.
+   Reels'te 5. değer konuşma satırıdır. Kabuk bugün kayıtta yalnız ekran metnini tutar (sonMetin 4 değer alır): konuşma satırı kayıttakinden
+   (st.kSay) farklıysa kayıt yazılmaz; yenileyince ekran metni, konuşma satırı ve kimlik birbirine uyan eski çift gelir (karışık çift ve başka
+   taslağa giden Planla olmaz). Kabuk 5. değeri sakladığında (sonMetin.length ≥ 5) bu kural kendiliğinden kalkar. */
+function kalici(n){var x=st.ds[n];if(!x||typeof S.sonMetin!=='function')return;
+  if(REELS&&S.sonMetin.length<5&&x.say!==st.kSay[n])return;
+  try{S.sonMetin(n,x.text,st.tids[n],null,REELS?x.say:undefined)}catch(e){}}
 
 /* ---- refine: üretim hakkı düşmez; gün içinde sınırlı düzenleme ---- */
+/* gün kilidinin nedeni ve sunucunun "önce bugün üret" yanıtı aynı dize: tek duyuru karşılaştırması (kilitNeden(k)===m) buna dayanır */
+var GUN_NEDEN=T('Düzenleme için önce bugün bir taslak üret.','Write a draft today before editing.');
 var RMESAJ={
   shorten:[T('Kısaltılıyor…','Shortening…'),T('Kısaltıldı.','Shortened.')],
   lengthen:[T('Uzatılıyor…','Lengthening…'),T('Uzatıldı.','Lengthened.')],
@@ -167,7 +194,7 @@ function refineHata(h){
   if(k==='bad_input'&&/^voice/.test(f)){try{if(window.SMCSes&&SMCSes.sunucuHata)SMCSes.sunucuHata()}catch(e){}return T('Marka sesi kabul edilmedi. Profili düzenleyip tekrar dene.','Your brand voice wasn’t accepted. Edit the profile and try again.')}
   if(k==='bad_input'&&f==='text')return REELS?T('Ekran metni düzenlenemedi; 1–80 karakter olmalı.','The on-screen text couldn’t be edited; it must be 1–80 characters.'):T('Metin düzenlenemedi; 1–2.200 karakter olmalı.','The text couldn’t be edited; it must be 1–2,200 characters.');
   if(k==='bad_input'&&f==='say')return T('Konuşma satırı düzenlenemedi; 1–200 karakter olmalı.','The spoken line couldn’t be edited; it must be 1–200 characters.');
-  if(k==='bad_input'&&f==='anon')return T('Düzenleme için önce bugün bir taslak üret.','Write a draft today before editing.');
+  if(k==='bad_input'&&f==='anon')return GUN_NEDEN;
   if(k==='llm_busy')return T('Yoğunluk var, 1 dakika sonra dene.','It’s busy right now; try again in a minute.');
   if(k==='ag')return T('Bağlantı yok. İnternete bağlanınca tekrar dene.','No connection. Try again once you’re online.');
   if(k==='zaman')return T('Yanıt gelmedi. Biraz sonra tekrar dene.','No response came back. Try again a bit later.');
@@ -180,10 +207,33 @@ function refineHata(h){
 function dby(b,id,on){if(!b)return;var v=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});if(on)v.push(id);if(v.length)b.setAttribute('aria-describedby',v.join(' '));else b.removeAttribute('aria-describedby')}
 function nedenP(id,sonra,metin,on){var e=document.getElementById(id);if(!e&&on&&sonra&&sonra.parentNode){e=document.createElement('p');e.id=id;e.className='ipucu st-neden';sonra.parentNode.insertBefore(e,sonra.nextSibling)}if(e){if(on)e.textContent=metin;e.hidden=!on}return e}
 var MESGUL_NEDEN=T('Önceki istek sürüyor.','The previous request is still running.');
-function arMesgul(m,btn){st.mesgul=m;var a=$('#ar-arac'),nid='ar-mesgul-neden';nedenP(nid,a,MESGUL_NEDEN,m);$$('#ar-arac [data-op]').forEach(function(b){if(m)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');dby(b,nid,m);b.removeAttribute('aria-busy')});
-  if(a)a.setAttribute('aria-busy',m?'true':'false');var sm=a&&a.querySelector('summary');if(sm){dby(sm,nid,m);if(!m)sm.removeAttribute('aria-busy')}if(m&&btn)btn.setAttribute('aria-busy','true')}
+/* dtux3 (VE-1, UX-9): Kısalt, Uzat ve Ton kilidi; Kopyala ve Düzenle açık kalır. gun: bu tarayıcıda bugün (İstanbul günü) taslak üretilmedi
+   (smc-son; düzenleme için o gün en az bir üretim gerekir) ya da sunucu bunu söyledi (yeni üretimde kalkar). sinir: bugünkü düzenleme hakkı
+   doldu (gün dönene kadar). Neden çubuğun son satırında, çubukla aynı genişlikte görünür ve düğmelere aria-describedby ile bağlanır.
+   Intl yoksa gün boş döner ve kilit uygulanmaz (LinkedIn aracındaki kuralın küçük eşi). */
+function gunTR(){try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});return p.year+'-'+p.month+'-'+p.day}catch(e){return ''}}
+var KILIT_ID='ar-kilit-neden';
+function kilitAl(){var b=gunTR();if(st.sinirGun&&st.sinirGun===b)return 'sinir';if(st.gunRed)return 'gun';if(b&&S.depo('smc-son')!==b)return 'gun';return null}
+function kilitNeden(k){return k==='sinir'?S.SINIR:k==='gun'?GUN_NEDEN:''}
+function kilitSatir(k){var a=$('#ar-arac'),p=document.getElementById(KILIT_ID);
+  if(!p){if(!k||!a)return;p=el('p');p.id=KILIT_ID;p.appendChild(el('span'));a.appendChild(p)}
+  p.hidden=!k;p.setAttribute('data-tur',k||'');p.firstChild.textContent=kilitNeden(k)}
+/* araç düğmelerinin durumu tek yerde: istek sürerken (meşgul) ya da kilitliyken pasif; neden satırı ve aria-describedby; dönen değer kilit */
+function aracYaz(){var a=$('#ar-arac');if(!a)return null;var m=st.mesgul,k=m?null:kilitAl(),mid='ar-mesgul-neden';
+  nedenP(mid,a,MESGUL_NEDEN,m);kilitSatir(k);
+  $$('#ar-arac [data-op]').forEach(function(b){if(m||k)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');dby(b,mid,m);dby(b,KILIT_ID,!!k);if(!m)b.removeAttribute('aria-busy')});
+  a.setAttribute('aria-busy',m?'true':'false');
+  var sm=a.querySelector('summary');if(sm){dby(sm,mid,m);dby(sm,KILIT_ID,!!k);if(m||k)sm.setAttribute('aria-disabled','true');else sm.removeAttribute('aria-disabled');if(!m)sm.removeAttribute('aria-busy')}
+  var tm=$('#ar-tm');if(k&&tm&&tm.open)tm.open=false;
+  return k}
+/* kilidi şimdi yeniden hesaplar (gün dönmüş, sınır kalkmış ya da neden değişmiş olabilir); neden değiştiyse bir kez duyurur. true = kilitli */
+function kilitTazele(){var p=document.getElementById(KILIT_ID),o=p&&!p.hidden?p.getAttribute('data-tur'):'',k=aracYaz();
+  if(k&&k!==o)S.durum(kilitNeden(k));return !!k}
+function arMesgul(m,btn){st.mesgul=m;aracYaz();if(m&&btn)btn.setAttribute('aria-busy','true')}
 function refine(op,ton,btn){
   if(st.mesgul||!aktif())return;
+  /* sekme açıkken gün dönmüş olabilir (akşam üretip sabah aynı sekme): kilidi şimdi göster, nedeni bir kez duyur; istek gitmez */
+  if(kilitTazele())return;
   if(st.duzen)duzenBitir();
   if(REELS&&op==='lengthen')return;
   var t=metin().trim(),s=soz().trim();
@@ -196,20 +246,27 @@ function refine(op,ton,btn){
   if(REELS)q.say=s;else if(FORMAT[st.format])q.format=st.format;
   var a=aktif().angle;if(ACI[a])q.angle=a;if(op==='tone')q.tone=ton;
   if(!q.anon){try{q.anon=localStorage.getItem('smc-anon')||''}catch(e){}}
+  /* dtux3 (VE-3): düzeltilen taslağın Geçmiş kimliği (yalnız pozitif tam sayıysa); yeni satır konusunu ondan alır */
+  var tid=Number(st.tids[st.i]);if(tid>0&&Number.isSafeInteger(tid))q.draft_id=tid;
   sesEkle(q);
   /* sunucu refine toplamı 3.400 karakter (metin + konuşma + marka sesi); aşarsa istek atmadan söyle, hak düşmez */
   if(uz(t)+uz(q.say||'')+sesBoy(q.voice)>3400){not(T('Marka sesiyle birlikte metin çok uzun; biraz kısaltıp tekrar dene.','Together with your brand voice the text is too long; shorten it a little and try again.'),'hata');return}
-  arMesgul(true,btn);not(RMESAJ[op][0]);S.durum(RMESAJ[op][0]);
+  /* dtux3 (HI-7): ilerleme ve sonuç yalnız görünür #cubuk-not'ta (role=status) duyurulur; ikinci duyuru yok */
+  arMesgul(true,btn);not(RMESAJ[op][0]);
   var tm=$('#ar-tm');if(tm)tm.open=false;
   S.refine(q).then(function(r){
     arMesgul(false);
     if(!r||!r.text||(REELS&&!r.say)){not(refineHata({kod:'llm_fail'}),'hata');return}
     var x=aktif();st.onceki={i:st.i,text:x.text,say:x.say,flags:x.flags};
     x.text=r.text;if(REELS)x.say=r.say;x.flags=Array.isArray(r.flags)?r.flags:[];if(op==='tone')st.ton=ton;
-    st.acik=true;ciz();geriYaz();tonYaz();
-    not(RMESAJ[op][1]+' '+T('İstersen geri alabilirsin.','You can undo it if you like.'),'ok');S.durum(RMESAJ[op][1]);
+    st.acik=true;ciz();geriYaz();tonYaz();kalici(st.i);
+    not(RMESAJ[op][1]+' '+T('İstersen geri alabilirsin.','You can undo it if you like.'),'ok');
     if(btn&&btn.focus)btn.focus();
-  },function(h){arMesgul(false);var m=refineHata(h||{});not(m,'hata');S.durum(m)});
+  },function(h){h=h||{};
+    /* dtux3 (UX-9): sınır gece yarısına kadar, "önce bugün üret" yeni üretime kadar kilitler; neden çubukta kalır, bir kez duyurulur */
+    if(h.kod==='limit'&&h.scope!=='global')st.sinirGun=gunTR()||null;else if(h.kod==='bad_input'&&h.field==='anon')st.gunRed=true;
+    arMesgul(false);var m=refineHata(h),k=kilitAl();
+    if(k&&kilitNeden(k)===m){not('');S.durum(m)}else not(m,h.kod==='limit'?'uyari':'hata')});
 }
 
 /* ---- geçmişten açılan taslak (platform instagram; ayrım meta.kind) ---- */
@@ -248,16 +305,27 @@ function kur(){
     ta.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();duzenBitir();$('#ar-duzenle').focus()}});
     ta.addEventListener('input',function(){var x=aktif();if(!x)return;
       if(sel==='#ar-duzen-soz')x.say=this.value;else x.text=this.value;
-      if(REELS)reelsYaz();olcuYaz()});
+      if(REELS)reelsYaz();olcuYaz();if(bayrakTazele(x))bayrakYaz()});
   });
   $$('#ar-arac [data-op]').forEach(function(b){if(b.hasAttribute('data-ton'))return;b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;refine(b.getAttribute('data-op'),null,b)})});
+  /* kit pasif düğmenin tıklamasını document yakalamasında durdurur. Ondan önce (window yakalaması) kilitli Kısalt/Uzat yeniden denetlenir:
+     gece yarısı geçtiyse ve bugün üretim varsa kilit kalkar, tıklama işine devam eder; neden değiştiyse bir kez duyurulur. Meşgulken dokunulmaz */
+  window.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#ar-arac [data-op]');
+    if(b&&!b.hasAttribute('data-ton')&&!st.mesgul&&st.ds.length&&b.getAttribute('aria-disabled')==='true')kilitTazele()},true);
   $$('#ar-tm [data-ton]').forEach(function(b){b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;refine('tone',b.getAttribute('data-ton'),$('#ar-tm summary'))})});
-  var tm=$('#ar-tm');
+  var tm=$('#ar-tm'),tms=$('summary',tm);
+  /* istek sürerken ya da kilitliyken Ton menüsü açılmaz (summary kitin pasif düğme yakalamasında değil); gün dönmüşse kilit şimdi gelir,
+     neden bir kez duyurulur */
+  if(tms)tms.addEventListener('click',function(e){if(tm.open)return;if(st.mesgul||kilitTazele())e.preventDefault()});
+  /* başka sekmede üretim (smc-son) ya da sekmeye dönüşte gün değişimi kilidi sessizce tazeler; bugünkü üretim sunucunun "önce bugün üret"
+     kilidini de kaldırır. İstek sürerken düğmelere dokunulmaz (süren düğmenin aria-busy'si kalır) */
+  window.addEventListener('storage',function(e){if(e.key!=='smc-son')return;if(e.newValue&&e.newValue===gunTR())st.gunRed=false;if(st.ds.length&&!st.mesgul)aracYaz()});
+  d.addEventListener('visibilitychange',function(){if(!d.hidden&&st.ds.length&&!st.mesgul)aracYaz()});
   tm.addEventListener('keydown',function(e){if(e.key==='Escape'&&tm.open){e.preventDefault();tm.open=false;$('summary',tm).focus()}});
   d.addEventListener('click',function(e){if(tm.open&&!tm.contains(e.target))tm.open=false});
   $('#ar-geri').addEventListener('click',function(){if(!st.onceki)return;var o=st.onceki,x=st.ds[o.i];
     if(x){x.text=o.text;x.say=o.say;x.flags=o.flags}var i=o.i;if(st.oncekiId)st.tids[i]=st.oncekiId;st.oncekiId=null;st.onceki=null;
-    sec(i,false);not(T('Geri alındı.','Undone.'),'ok');$('#ar-kopya').focus()});
+    sec(i,false);kalici(i);not(T('Geri alındı.','Undone.'),'ok');$('#ar-kopya').focus()});
   /* marka sesi kaydedilince karttaki ad güncellenir */
   d.addEventListener('change',function(e){if(e.target&&e.target.closest&&e.target.closest('#ses-form'))setTimeout(kartBas,0)});
   var dlg=$('#ses');if(dlg)dlg.addEventListener('close',kartBas);
@@ -275,11 +343,13 @@ S.kaydet({
     ?[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[9,'Soru, iddia ve merak kancaları yazılıyor…','Writing question, claim and curiosity hooks…'],[18,'Ekran metni ve konuşma satırı sıkılaştırılıyor…','Tightening the on-screen text and spoken line…'],[32,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']]
     :[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[9,'Hikâye, liste ve görüş açıklamaları yazılıyor…','Writing story, list and opinion captions…'],[18,'Etiketler ve uzunluk kontrol ediliyor…','Checking hashtags and length…'],[32,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
   goster:function(r,q,o){
-    q=q||{};st.q=q;st.ton=q.tone||null;
+    /* açık düzenleme yeni taslaklardan önce kapanır (eski metin yeni ilk taslağın üstüne yazılmaz) */
+    if(st.duzen)duzenBitir(true);
+    q=q||{};st.q=q;st.ton=q.tone||null;st.gunRed=false;
     st.ds=(r&&Array.isArray(r.drafts)?r.drafts:[]).slice(0,3).map(function(x){x=x||{};return {angle:typeof x.angle==='string'?x.angle:'',text:typeof x.text==='string'?x.text:'',say:typeof x.say==='string'?x.say:'',flags:Array.isArray(x.flags)?x.flags.slice(0,5):[]}});
     if(!REELS){var f=q.format||(r&&r.drafts&&r.drafts[0]&&r.drafts[0].format)||radyo('format')||'post';st.format=FORMAT[f]?f:'post'}
-    st.i=0;st.acik=false;st.onceki=null;st.tids=[];st.oncekiId=null;if(st.duzen)duzenBitir();
-    medyaYaz();kartBas();sekmeYaz();ciz();geriYaz();tonYaz();not('');
+    st.i=0;st.acik=false;st.onceki=null;st.tids=[];st.oncekiId=null;st.kSay=st.ds.map(function(x){return x.say});
+    medyaYaz();kartBas();sekmeYaz();ciz();geriYaz();tonYaz();not('');aracYaz();
   },
   /* sunucu sözleşmesi: caption → format (+cta), reels → video; style/goal/length bu uçta yok */
   govde:function(q){
@@ -304,13 +374,13 @@ S.kaydet({
   sonVer:function(m){var a=m&&m.ar;if(!a||typeof a!=='object')return;
     if(REELS)radyoVer('video',a.video);
     else{if(FORMAT[a.format]){st.format=a.format;medyaYaz();radyoVer('format',a.format)}radyoVer('cta',a.cta)}},
-  temizle:function(){if(st.duzen)duzenBitir();st.ds=[];st.i=0;st.onceki=null;st.tids=[];st.oncekiId=null;geriYaz();not('')},
+  temizle:function(){if(st.duzen)duzenBitir();st.ds=[];st.i=0;st.onceki=null;st.tids=[];st.oncekiId=null;st.kSay=[];geriYaz();not('')},
   /* Planla: üretimde 3 kimlik sekmelerle aynı sırada; düzenleme seçili sekmeye yeni kimlik yazar, geri al eskisine döner */
   taslakId:function(ids,tek){if(tek){st.oncekiId=st.tids[st.i]||null;st.tids[st.i]=ids[0]}else{st.tids=ids.slice(0,3);st.oncekiId=null}return st.tids[st.i]},
   /* F18-5 hakem kanca varyantı: seçili taslağın ilk satırı (Reels'te ekran metni) değişir; geri al eski metne döner */
   kancaUygula:function(k){var x=aktif();if(!x||st.mesgul)return false;if(st.duzen)duzenBitir();
     var y=S.kancaDegis(x.text,k,REELS);if(y===x.text)return false;
-    st.onceki={i:st.i,text:x.text,say:x.say,flags:x.flags};st.oncekiId=null;x.text=y;st.acik=true;ciz();geriYaz();
+    st.onceki={i:st.i,text:x.text,say:x.say,flags:x.flags};st.oncekiId=null;x.text=y;bayrakTazele(x);st.acik=true;ciz();geriYaz();kalici(st.i);
     not(T('Kanca değişti. İstersen geri alabilirsin.','Hook replaced. You can undo it.'),'ok');return true},
   basla:kur
 });

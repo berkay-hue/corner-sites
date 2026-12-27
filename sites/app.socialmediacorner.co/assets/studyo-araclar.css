@@ -81,6 +81,14 @@
 #form .st-uret .st-bedel{opacity:1}
 /* geniş tuvalde çubuk 560 px sütundan taşabilir (ortalı): Geri al eklenince tek satırda kalır */
 @container kr (min-width:720px){#ar-arac{width:max-content;max-width:calc(100cqi - 2 * var(--s3))}}
+/* dtux3 (UX-9, VE-1): Kısalt/Uzat/Ton kilidinin nedeni çubuğun son satırında, çubukla aynı genişlikte. Satırın metni çubuğu genişletmez
+   (contain:inline-size; iç boşluk iç öğede). Günlük sınır uyarı bandı, "önce bugün üret" sakin ipucu. Pasif düğme kesik çizgili ve soluk. */
+#ar-kilit-neden{flex:1 1 100%;min-width:0;margin:0;border-radius:var(--ck-r-md);contain:inline-size}
+#ar-kilit-neden[hidden]{display:none}
+#ar-kilit-neden>span{display:block;padding:var(--s1) var(--s2);font:var(--t-13);color:var(--ink2)}
+#ar-kilit-neden[data-tur="sinir"]{background:var(--warn-soft)}
+#ar-kilit-neden[data-tur="sinir"]>span{padding:var(--s2) var(--s3);font:var(--t-14-o);color:var(--warn)}
+#ar-arac .btn.st-rf[aria-disabled="true"]:not([aria-busy="true"]),#ar-arac .btn.st-rf[aria-disabled="true"]:not([aria-busy="true"]):hover{border-style:dashed;background:var(--disabled-alan,var(--sunken));color:var(--ink2);cursor:not-allowed}
 
 
 @media (min-width:769px){
@@ -123,6 +131,8 @@
   #form.st-yaz,#icerik #uy-kart,.ar-h-kart,.ar-h-av,#ar-arac{border-color:CanvasText}
   .ar-h-c,.ar-h-av,.ar-h-medya::before{background:GrayText;opacity:.6}
   #d-bos .st-ornek:focus-visible{outline-color:Highlight}
+  #ar-kilit-neden[data-tur="sinir"]{border:1px solid CanvasText}
+  #ar-arac .btn.st-rf[aria-disabled="true"]:not([aria-busy="true"]){border-color:GrayText;color:GrayText}
 }
 @media print{
   #icerik{display:block}
