@@ -461,8 +461,8 @@ test("6 kaynak: CSS bloğu (token, gradyan yok, ≤ 560 dikey 48 px, kod satır�
   assert.match(K, /var YUK_MS = 300,/);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f46"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f43"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f47"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f44"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3\d"|studyo-kuyruk\.css\?v=f3[0-6]"/, d);
   }
 });

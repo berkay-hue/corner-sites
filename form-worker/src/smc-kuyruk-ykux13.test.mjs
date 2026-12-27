@@ -523,9 +523,9 @@ test("8 kaynak: satır içi stil / HTML dizesi yok; Viral, kilitliMi, plan metni
   assert.ok(K.includes("plan_required: L('Planın Pro olmadığı için onay düştü ve gönderi yayınlanmadı; otomatik paylaşım Pro planda.'"), "plan metni aynen");
   assert.doesNotMatch(K, /IG_ONIZLEME|TT_ONIZLEME|YT_ONIZLEME|PUBLISH_/, "platform bayrakları istemcide yok");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f46"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f43"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f45"|studyo-kuyruk\.css\?v=f42"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f47"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f44"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f46"|studyo-kuyruk\.css\?v=f43"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.equal(h.split('/assets/studyo-medya-sec.js?v=m3"').length - 1, 1, d + " medya seçici değişmedi");
   }

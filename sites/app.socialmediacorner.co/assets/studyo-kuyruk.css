@@ -250,6 +250,12 @@
 .kq-kanal-salt .ipucu{margin:0}
 /* ykux13 (A-9.2): seçilen anın cihaz saatiyle karşılığı (yalnız cihaz İstanbul değilse) */
 .kq-zaman-cihaz[hidden]{display:none}
+/* ykux14 (A-9.3): hızlı çipler gün/saat alanlarının üstünde, nötr: basılı çip seçili radyo çipiyle aynı dil (mürekkep kenar + surface-3 +
+   iç çizgi; vurgu rengi yok, sayfanın tek birincili değişmez). forced-colors'ta zemin/gölge düşer, Highlight iç çizgisi */
+.kq-hizli{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.kq-hizli .btn[hidden]{display:none}
+.kq-kok .kq-hizli .btn[aria-pressed="true"]{border-color:var(--ink);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+@media (forced-colors:active){.kq-kok .kq-hizli .btn[aria-pressed="true"]:not(:focus-visible){outline:2px solid Highlight;outline-offset:-2px}}
 /* ykux13 (A-1.2): geniş ekranda birincil · Taslak · Vazgeç tek sıra, dipnot altında tek satır (yalnız metin görsel olarak sona alınır;
    odak sırası DOM sırası). ≤860'ta (alt sekme çubuğu varken) birincil + Taslak + dipnot grubu alt çubuğun üstüne yapışır, Vazgeç
    formun sonunda kalır; yazı alanı odaktayken (sanal klavye) grup akışa döner */
@@ -348,6 +354,11 @@
   .kq-ayrinti>.kq-bilgi{grid-column:2;grid-row:2}
   .kq-ayrinti>.kq-gecmis-kap{grid-column:2;grid-row:3}
 }
+
+/* ykux14 (A-5.4): tarihsiz taslak: eylem kartındaki gün/saat bloğu kart metniyle aynı genişlikte */
+.kq-eylem>.kq-gonder-zaman{max-width:64ch}
+/* ykux14 (A-5.1): onaya gönderince kaydırılan onay düğmeleri ≤860'ta alt sekme çubuğunun altında kalmaz */
+@media (max-width:860px){.kq-onay .kq-dugmeler{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--s3))}}
 
 /* ---------- 12 · TikTok paylaşım ayarları (form) ve önizleme ---------- */
 .kq-tt-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
@@ -507,6 +518,26 @@
 .ms-kapat{margin-left:auto}
 @media (max-width:768px){.ms-oge-ad{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}}
 @media (prefers-reduced-motion:reduce){.ms-oge{transition:none}}
+
+/* ykux14 (A-2.1): tek medya satırı: ad + tür solda, Değiştir / Kaldır sağda; dar ekranda eylemler adın altına iner (yazı adla hizalı) */
+.kq-medya-etiket{margin:0}
+.kq-medya-etiket[hidden],.kq-medya-dugmeler[hidden]{display:none}
+.kq-medya-oge--tek{grid-template-columns:auto minmax(0,1fr) auto}
+.kq-medya-bilgi{display:grid;gap:var(--s0);min-width:0}
+.kq-medya-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s1)}
+@media (max-width:480px){
+  .kq-medya-oge--tek{grid-template-columns:auto minmax(0,1fr)}
+  .kq-medya-eylem{grid-column:2/-1;justify-content:flex-start;margin-inline-start:calc(0px - var(--s2))}
+}
+/* ykux14: "Bağlantı yapıştır": Teknik ayrıntılar'ın açılır başlığıyla aynı ok ve ölçü; açılınca etiket, alan, ipucu ve hata alt alta */
+.kq-bag{display:grid;gap:var(--s1);min-width:0}
+.kq-bag>summary{display:inline-flex;align-items:center;gap:var(--s2);justify-self:start;min-height:var(--kontrol);color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);cursor:pointer;list-style:none}
+.kq-bag>summary::-webkit-details-marker{display:none}
+.kq-bag>summary::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--sure-hizli)}
+.kq-bag[open]>summary::before{transform:rotate(45deg)}
+@media (hover:hover) and (pointer:fine){.kq-bag>summary:hover{color:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.kq-bag>summary::before{transition:none}}
+@media (max-width:768px){.kq-bag>summary{min-height:var(--dokunma)}}
 
 /* ---------- 16 · ykux1: durum tonu (§2-O1) ve canlı durum — yalnız kuyrukta (.kq-kok); SC .rozet-bilgi genel kuralı değişmez ---------- */
 /* Sırada / Yayınlanıyor: kit bilgi tonu + nokta (azaltılmış harekette durur); planlandi nötr; kontrol uyarı + "!" işareti */
