@@ -162,7 +162,8 @@ function kur({ hash = "#liste", isler = [], en = false, cihaz = { bolge: "Europe
     window: win, document, location: loc, crypto: win.crypto, history: { replaceState() {} }, navigator: {},
     fetch: (u, o) => { const [st, g] = yanit(o.method, u.replace("https://api.ornek.test", "")); return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) }); },
     // zamanlayıcılar sahte saatte: kısa olanlar (çizim, duyuru) hemen; uzunlar ilerle() ile
-    setTimeout: (f, ms) => { const id = sira++; if (!(ms > 1000)) hemen.push(f); else zam.set(id, { fn: f, t: saat + ms }); return id; },
+    // (1 sn ve üstü sahte saatte beklenir: saat sınırı zamanlayıcısı +1 sn ile kurulur, hemen koşarsa saat ilerlemeden döner)
+    setTimeout: (f, ms) => { const id = sira++; if (!(ms >= 1000)) hemen.push(f); else zam.set(id, { fn: f, t: saat + ms }); return id; },
     clearTimeout: (id) => { zam.delete(id); }, requestAnimationFrame: (f) => { hemen.push(f); return 1; },
     getComputedStyle: () => ({ paddingLeft: "0" }), Date: SDate, Intl: SIntl,
     Promise, Map, Set, URL, JSON, Math, Array, Object, String, Number, RegExp, Uint8Array, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), console,
@@ -232,13 +233,27 @@ test("1a liste: iş yayınlanınca ≤ 35 sn'de satır yerinde değişir, bugün
   }
 });
 
-test("1b odak değişen satırdaysa yeni satıra geçer; açılır bölüm durumu ve kaldırma notu yerinde kalır", async () => {
+test("1b odak değişen satırdaysa aynı bağlantı kalır (yeniden odak yok); yalnız imza değişince DOM'a dokunulmaz; açılır bölüm ve kaldırma notu yerinde", async () => {
   const k = kur({ isler: [...temel(), is(9, "yayinlandi", { dk: -4000, upd: -3990 })] }); await k.bekle();
-  satirA(k, 1).focus();
+  const a0 = satirA(k, 1), kap0 = a0.parentNode;
+  a0.focus();
   k.kok.querySelector('details[data-kq-bolum="bitti"]').setAttribute("open", "");
+  // yalnız imza (updated_at, attempts) değişir: görünen aynı → satırın çocukları bile aynı öğe
+  const cocuk0 = a0.children[0];
+  Object.assign(k.db[0], { updated_at: Z(dk(0)), attempts: 1 });
+  let odakSay = 0; const odakAsil = Dugum.prototype.focus; Dugum.prototype.focus = function () { odakSay++; return odakAsil.call(this); };
+  await k.ilerle(30000);
+  assert.equal(k.listeIstek(), 2);
+  assert.equal(a0.children[0], cocuk0, "yalnız imza: DOM'a dokunulmadı");
   yayinla(k, 1); await k.ilerle(30000);
-  assert.equal(BELGE.aktif, satirA(k, 1), "odak yeni satırın bağlantısında");
+  Dugum.prototype.focus = odakAsil;
+  assert.equal(satirA(k, 1), a0, "aynı bağlantı öğesi");
+  assert.equal(a0.parentNode, kap0, "aynı satır kabı");
+  assert.ok(kap0.classList.contains("kq-satir-yayinda"), "sınıf yerinde yenilendi");
+  assert.equal(BELGE.aktif, a0, "odak aynı öğede");
+  assert.equal(odakSay, 0, "yeniden odak verilmedi (ekran okuyucu satırı yeniden okumaz)");
   assert.equal(rozet(BELGE.aktif), "Yayınlandı");
+  assert.deepEqual(k.duyuru, ["LinkedIn gönderisi yayınlandı."], "tek duyuru");
   assert.equal(k.kok.querySelector('details[data-kq-bolum="bitti"]').getAttribute("open"), "", "kullanıcının açtığı bölüm açık");
   // ykux4 kaldırma notu: listede sessiz yeniden çizimde aynı öğe olarak kalır, odak notta kalır
   const n = kur({ hash: "#is=8", isler: [is(1, "planlandi", { dk: -1 }), is(8, "basarisiz", { dk: -200, upd: -190, last_error: "li_forbidden" })] }); await n.bekle();
@@ -277,6 +292,43 @@ test("1c bölüm değişirse (başarısız → İlgini bekleyenler) sessiz yenid
   assert.deepEqual(k2.duyuru, [], "iptal kullanıcının işi: duyuru yok");
 });
 
+test("1c2 anahtarsız öğede odak yerinde: sekme, bölüm başlığı, Gönderi ekle (liste ve takvim); takvimde canlı bölge yeniden eklenmez", async () => {
+  const durum = (k, id, ek) => Object.assign(k.db.find((x) => x.id === id), { updated_at: Z(dk(1)), ...ek });
+  // liste: odak Takvim sekmesinde, iş İlgini bekleyenler'e taşınır
+  const k = kur({ isler: temel() }); await k.bekle();
+  const sekme = () => k.kok.querySelector('a.kq-sekme[href="#takvim"]');
+  const s0 = sekme(); s0.focus();
+  durum(k, 1, { state: "basarisiz", last_error: "li_forbidden" });
+  await k.ilerle(30000);
+  assert.notEqual(sekme(), s0, "yeniden çizildi");
+  assert.equal(BELGE.aktif, sekme(), "odak Takvim sekmesinde kaldı");
+  // liste: odak Planlananlar başlığında, üstte İlgini bekleyenler büyür
+  const p = kur({ isler: temel() }); await p.bekle();
+  p.kok.querySelector("#kq-plan-b").focus();
+  durum(p, 1, { state: "basarisiz", last_error: "li_forbidden" });
+  await p.ilerle(30000);
+  assert.equal(BELGE.aktif, p.kok.querySelector("#kq-plan-b"), "odak Planlananlar başlığında");
+  assert.equal(BELGE.aktif.textContent, "Planlananlar 3");
+  // takvim: odak Gönderi ekle'de, başka sekmeden iş eklendi
+  const t = kur({ hash: "#takvim", isler: temel() }); await t.bekle();
+  const ekle = () => t.kok.querySelectorAll("a").find((a) => a.textContent === "Gönderi ekle");
+  const e0 = ekle(); e0.focus();
+  assert.equal(t.kok.querySelector(".kq-hafta-ad").getAttribute("role"), "status", "ilk çizimde canlı bölge");
+  t.db.push(is(6, "planlandi", { dk: 30 })); yayinla(t, 1);
+  await t.ilerle(30000);
+  assert.notEqual(ekle(), e0, "yeniden çizildi");
+  assert.equal(BELGE.aktif, ekle(), "odak Gönderi ekle'de kaldı");
+  assert.equal(t.kok.querySelector(".kq-hafta-ad").getAttribute("role"), null, "sessiz çizimde canlı bölge yeniden eklenmedi");
+  assert.deepEqual(t.duyuru, ["LinkedIn gönderisi yayınlandı."]);
+  // takvim: odak Haftalık takvim başlığında (id ve bağlantı yok: etiket + metin)
+  const b = kur({ hash: "#takvim", isler: temel() }); await b.bekle();
+  b.kok.querySelector("h2").focus();
+  b.db.push(is(6, "planlandi", { dk: 30 }));
+  await b.ilerle(30000);
+  assert.equal(BELGE.aktif, b.kok.querySelector("h2"));
+  assert.equal(BELGE.aktif.textContent, "Haftalık takvim");
+});
+
 test("1d gizli sekmede 0 istek; görünür olunca tek okuma; rota değişince liste tazelemesi biter", async () => {
   const k = kur({ isler: temel() }); await k.bekle();
   await k.gorunurluk(true);
@@ -299,6 +351,15 @@ test("1e pencere iş başına 10 dk; uzak işte saatin 1 dk öncesine kadar iste
   const k = kur({ isler: [is(1, "planlandi", { dk: -30 })] }); await k.bekle();
   await k.ilerle(30 * 60000);
   assert.equal(k.listeIstek(), 1 + 21, "10 dk boyunca 30 sn'de bir (ilk ve son dahil 21 okuma), sonra durur");
+  // takılı iş: sekme dönüşünde tek okuma, yeni 10 dk pencere yok
+  await k.gorunurluk(true); await k.gorunurluk(false);
+  assert.equal(k.listeIstek(), 1 + 21 + 1, "dönüşte tek okuma");
+  await k.ilerle(10 * 60000);
+  assert.equal(k.listeIstek(), 1 + 21 + 1, "pencere yenilenmedi");
+  // tavan pencere başına: 80 dk boyunca art arda geçişe giren işler izlenmeye devam eder (görünüm başına 120'de durmaz)
+  const ard = kur({ isler: Array.from({ length: 8 }, (_, i) => is(20 + i, "planlandi", { dk: 10 * (i + 1) })) }); await ard.bekle();
+  await ard.ilerle(85 * 60000);
+  assert.ok(ard.listeIstek() > 121, "sonradan geçişe giren iş yine okunur: " + ard.listeIstek());
   // uzak iş: saatin 1 dk öncesine tek zamanlayıcı, sonra 30 sn'de bir
   const u = kur({ isler: [is(2, "planlandi", { dk: 120 })] }); await u.bekle();
   await u.ilerle(118 * 60000);
@@ -354,8 +415,8 @@ test("1f takvim: kart yerinde değişir, odak yerinde, tek duyuru; hafta görün
 
 /* ---------- 2 · saf kurallar ---------- */
 test("2 listeGecikme: geçişte 30 sn, uzakta saatin 1 dk öncesi, pencere iş + etkin saat; ayrıntı 20 sn aynen", () => {
-  const ad = ["msAl", "isleniyor", "gorunenDurum", "hedefMs", "gecisteMi", "tazeleGecikme", "saatSiniri", "pencereAnahtar", "listeGecikme"];
-  const kod = "function L(tr, en) { return tr; }\nvar TZ = 3 * 3600000;\n" + ["ISLEME_KOD", "DURUM_AD", "GORUNEN_AD", "DURUM_TON", "DK_MS", "TAZE_MS", "LISTE_MS"].map((v) => new RegExp("var " + v + " = (\\{[\\s\\S]*?\\}|[^;]*);").exec(K)[0]).join("\n") +
+  const ad = ["msAl", "isleniyor", "gorunenDurum", "hedefMs", "gecisteMi", "tazeleGecikme", "saatSiniri", "pencereAnahtar", "yayinAni", "yeniYayinMi", "listeGecikme"];
+  const kod = "function L(tr, en) { return tr; }\nvar TZ = 3 * 3600000, GUN_MS = 86400000;\n" + ["ISLEME_KOD", "DURUM_AD", "GORUNEN_AD", "DURUM_TON", "DK_MS", "TAZE_MS", "LISTE_MS"].map((v) => new RegExp("var " + v + " = (\\{[\\s\\S]*?\\}|[^;]*);").exec(K)[0]).join("\n") +
     "\nvar TAZE_SURE = 10 * DK_MS, TAZE_N = 30, ZAMAN_TAVAN = 2147483647;\n" + ad.map((a) => kes(K, "function " + a + "(")).join("\n") + "\nthis.f = { " + ad.join(", ") + " };";
   const c = {}; vm.runInNewContext(kod, c); const f = c.f;
   const j = (ek) => is(1, "planlandi", ek);
@@ -372,6 +433,9 @@ test("2 listeGecikme: geçişte 30 sn, uzakta saatin 1 dk öncesi, pencere iş +
   assert.equal(G([j({ dk: -30 })], { [k1]: AN0 - 599999 }).ms, 30000);
   assert.notEqual(f.pencereAnahtar(j({ dk: -30, attempts: 1, last_error: "error", next_try_at: Z(dk(5)) })), k1, "yeniden deneme saati yeni pencere");
   assert.equal(G([j({ dk: 30 })]).sn, 30 * 60000, "Planlandı → Sırada anı (istek yok)");
+  const y24 = G([is(1, "yayinlandi", { dk: -1500, upd: -1400 })]);
+  assert.equal(y24.ms, -1, "yayınlanan: istek yok"); assert.equal(y24.sn, 40 * 60000, "yayınlananın 24 saat sınırı");
+  assert.equal(G([is(1, "yayinlandi", { dk: -1500, upd: -1400 }), j({ dk: 30 })]).sn, 30 * 60000, "en yakın sınır");
   assert.match(K, /var LISTE_MS = 30000, LISTE_N = 120/);
 });
 
@@ -401,6 +465,15 @@ test("3a son 24 saatte yayınlanan gün grubunda (soluk + Yayınlandı); eskisi 
   await g.ilerle(30000);
   assert.equal(satirA(g, 2).closest("details").getAttribute("data-kq-bolum"), "bitti");
   assert.deepEqual(g.duyuru, []);
+  // geçişte iş yokken de 24 saat dolunca aşağı iner: zamanlayıcıyla, istek atmadan
+  const z = kur({ isler: [is(1, "planlandi", { dk: 300 }), is(2, "yayinlandi", { dk: -1440, upd: -1439 })] }); await z.bekle();
+  assert.equal(satirA(z, 2).closest("details"), null);
+  await z.ilerle(59000);
+  assert.equal(satirA(z, 2).closest("details"), null, "24 saat dolmadı");
+  await z.ilerle(2000);
+  assert.equal(satirA(z, 2).closest("details").getAttribute("data-kq-bolum"), "bitti", "24 saat doldu");
+  assert.equal(z.listeIstek(), 1, "istek yok");
+  assert.deepEqual(z.duyuru, []);
 });
 
 test("3b 14 günden ötesi 'Sonraki haftalar (N)' kapalı; yakında iş yoksa açık; tarihsiz taslak görünür kalır", async () => {
@@ -440,9 +513,11 @@ test("3c liste başına tek saat ipucu; LIST_LIMIT'e ulaşınca 'Son 100 gönder
     assert.equal(k.kok.children.indexOf(ip[0]), 1, "sekmelerin hemen altında, grupların üstünde");
     const cok = Array.from({ length: 100 }, (_, i) => is(100 + i, i % 2 ? "yayinlandi" : "iptal", { dk: -5000 - i, upd: -5000 - i }));
     const s = kur({ en, isler: cok }); await s.bekle();
-    const son = s.kok.children[s.kok.children.length - 1];
-    assert.equal(son.className, "ipucu kq-sinir-ipucu");
-    assert.equal(son.textContent, en ? "Showing your latest 100 posts." : "Son 100 gönderin gösteriliyor.");
+    const sin = s.kok.querySelector(".kq-sinir-ipucu");
+    assert.equal(s.kok.children.indexOf(sin), 2, "listenin başında, saat ipucunun hemen altında");
+    assert.equal(s.kok.children[1].className, "ipucu kq-saat-ipucu");
+    assert.equal(sin.className, "ipucu kq-sinir-ipucu");
+    assert.equal(sin.textContent, en ? "Showing your latest 100 posts." : "Son 100 gönderin gösteriliyor.");
     const az = kur({ en, isler: cok.slice(1) }); await az.bekle();
     assert.equal(az.kok.querySelector(".kq-sinir-ipucu"), null, "99 işte yok");
   }
@@ -496,16 +571,16 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   const blok = KC.slice(KC.indexOf("19 · ykux5"), KC.indexOf("E5 · boş kuyruk"));
   assert.ok(KC.indexOf("19 · ykux5") > KC.indexOf("18 · ykux4"));
   assert.match(blok, /\.kq-saat-ipucu,\.kq-sinir-ipucu\{margin:0;color:var\(--ink3\);font:var\(--t-12\)\}/);
-  assert.match(blok, /\.kq-satir-yayinda>\.kq-satir\{color:var\(--ink2\)\}/);
+  assert.match(blok, /\.kq-satir-yayinda>\.kq-satir,:is\(\.kq-satir-yayinda,\.kq-bitti\) \.kq-satir :is\(\.kq-saat,\.rw-t\)\{color:var\(--ink2\)\}/, "soluk ton saat ve özette de");
   assert.match(blok, /\.kq-uzak>\.kq-tablo\{border:0;border-radius:0\}/);
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.match(KC, /\.kq-tablo,\.kq-bitti,\.kq-uzak\{border:1px solid var\(--line\)/, "Sonraki haftalar kartı");
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f33"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f30"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f34"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f31"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[012]"|studyo-kuyruk\.css\?v=f2[789]"/, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);
   }
 });

@@ -474,7 +474,8 @@
    grubunda soluk (Yayınlanan ve iptal edilenler'deki satırla aynı ton; rozet kendi tonunda). Sonraki haftalar Planlananlar'ın içinde
    ayrı kapalı kart; içindeki gün tablosu kartın kenarını kullanır (çift çerçeve yok) */
 .kq-saat-ipucu,.kq-sinir-ipucu{margin:0;color:var(--ink3);font:var(--t-12)}
-.kq-satir-yayinda>.kq-satir{color:var(--ink2)}
+/* soluk ton satırın tüm metninde: saat (.kq-saat) ve özet (.rw-t) kendi --ink rengini koyduğu için ayrıca (kanal zaten ink2) */
+.kq-satir-yayinda>.kq-satir,:is(.kq-satir-yayinda,.kq-bitti) .kq-satir :is(.kq-saat,.rw-t){color:var(--ink2)}
 .kq-uzak>.kq-tablo{border:0;border-radius:0}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */

@@ -203,9 +203,10 @@
   var DIKKAT = { basarisiz: 1, kontrol: 1, onay_bekliyor: 1 };
   /* ykux5 (D-5.4, G-1.5): son 24 saatte yayınlanan iş Planlananlar'daki gün grubunda kalır (soluk satır + "Yayınlandı"); daha eskisi
      "Yayınlanan ve iptal edilenler"e iner. Yayın anı updated_at (yayinlandi'ya geçişte yazılır); yoksa planlanan zaman. */
+  function yayinAni(j) { var u = msAl(j.updated_at); return isFinite(u) ? u : msAl(j.run_at); }
   function yeniYayinMi(j, an) {
     if (!j || j.state !== 'yayinlandi') return false;
-    var u = msAl(j.updated_at), m = isFinite(u) ? u : msAl(j.run_at);
+    var m = yayinAni(j);
     return isFinite(m) && an - m < GUN_MS;
   }
   // ykux5 (G-1.6): bugünden 14 gün ötesi (İstanbul günü) Planlananlar'da "Sonraki haftalar" içinde kapalı durur
@@ -1081,6 +1082,8 @@
     if (not) fr.appendChild(not);
     if (planKilitli()) fr.appendChild(planKilitUyari());
     fr.appendChild(saatIpucu(an)); // ykux5: liste başına tek saat ipucu
+    // ykux5 (Y-1): sunucu son LIST_LIMIT işi döner; sınıra gelince daha eskilerin burada görünmediği listenin başında söylenir
+    if (jobs.length >= LIST_LIMIT) fr.appendChild(h('p', { class: 'ipucu kq-sinir-ipucu', text: L('Son ' + LIST_LIMIT + ' gönderin gösteriliyor.', 'Showing your latest ' + LIST_LIMIT + ' posts.') }));
     // ykux4 (D-5.1, G-1.3, H-5): önce ilgini bekleyenler (başarısız, kontrol, onay bekliyor; en yeni üstte), sonra planlananlar gün gün.
     // "En yeni" satırda görünen zamandır (planlanan gün ve saat): sütun yukarıdan aşağı tek yönde okunur (biten işlerle aynı sıra)
     var dikkat = jobs.filter(function (j) { return DIKKAT[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
@@ -1114,8 +1117,6 @@
       // kaldırma notu bu bölümü gösterir: notla gelince açık çizilir
       fr.appendChild(acilir('bitti', 'kq-bitti', L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')', ul2, sessiz && 'bitti' in acikDurum ? acikDurum.bitti : bittiAc));
     }
-    // ykux5 (Y-1): sunucu son LIST_LIMIT işi döner; sınıra gelince daha eskilerin burada görünmediği söylenir
-    if (jobs.length >= LIST_LIMIT) fr.appendChild(h('p', { class: 'ipucu kq-sinir-ipucu', text: L('Son ' + LIST_LIMIT + ' gönderin gösteriliyor.', 'Showing your latest ' + LIST_LIMIT + ' posts.') }));
     bosalt(kok);
     kok.appendChild(fr);
     if (sessiz) { if (window.ckKesik) window.ckKesik(kok); return; }
@@ -1145,7 +1146,8 @@
     if (planKilitli()) fr.appendChild(planKilitUyari());
     fr.appendChild(h('div', { class: 'kq-hafta-bar' }, [
       h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta - 1)), 'data-odak-anahtar': 'hafta-onceki', text: L('Önceki hafta', 'Previous week') }),
-      h('p', { class: 'kq-hafta-ad', role: 'status', text: aralik }),
+      // sessiz yeniden çizimde canlı bölge yeniden eklenmez (hafta değişmedi; ikinci okuma olmasın)
+      h('p', { class: 'kq-hafta-ad', role: sessiz ? null : 'status', text: aralik }),
       h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta + 1)), 'data-odak-anahtar': 'hafta-sonraki', text: L('Sonraki hafta', 'Next week') }),
       hafta !== 0 ? h('a', { class: 'btn btn-metin btn-kucuk', href: lnk('takvim'), text: L('Bu hafta', 'This week') }) : null
     ]));
@@ -2393,11 +2395,12 @@
   function acikSay(jobs) { return jobs.filter(function (j) { return !BITTI[j.state] && !DIKKAT[j.state]; }).length; }
   function pencereAnahtar(j) { return j.id + '@' + hedefMs(j); }
   /* Saf kural: { ms: sonraki okumaya kalan (-1 = yok), sn: görünenin yalnız saatle değişeceği ilk ana kalan (-1 = yok) }.
-     bas: pencere anahtarı → o pencerenin ilk okuması. */
+     bas: pencere anahtarı → o pencerenin ilk okuması. sn yayınlananın 24 saat sınırını da kapsar (satır aşağı iner; istek yok). */
   function listeGecikme(jobs, an, bas) {
     var ms = -1, sn = -1;
     jobs.forEach(function (j) {
       var g = tazeleGecikme(j, an, 0, bas[pencereAnahtar(j)] || 0, LISTE_MS), s = saatSiniri(j, an);
+      if (yeniYayinMi(j, an)) { var y = yayinAni(j) + GUN_MS - an; if (s < 0 || y < s) s = y; }
       if (g >= 0 && (ms < 0 || g < ms)) ms = g;
       if (s >= 0 && (sn < 0 || s < sn)) sn = s;
     });
@@ -2415,18 +2418,20 @@
     if (!t) return;
     listeUyut();
     if (ORNEK || !gorunurMu() || t.n >= LISTE_N) return;
-    var g = listeGecikme(t.jobs, simdi(), t.bas);
+    // Zamanlayıcı süresinin yarısı geçmeden uyanırsa (eşzamanlı koşturan ortam) kendini yeniden kurmaz: kurulum döngüsü olmaz
+    var an0 = simdi(), g = listeGecikme(t.jobs, an0, t.bas);
     if (g.sn >= 0) {
+      var ds = Math.min(g.sn, ZAMAN_TAVAN);
       t.saatZam = setTimeout(function () {
         t.saatZam = 0;
-        if (LTAZE !== t || t.my !== tur || !gorunurMu() || t.ucus) return;
-        listeUygula(t, t.jobs); // istek yok: yalnız saatle değişen rozetler
-      }, Math.min(g.sn, ZAMAN_TAVAN));
+        if (LTAZE !== t || t.my !== tur || !gorunurMu() || t.ucus || simdi() - an0 < ds / 2) return;
+        listeUygula(t, t.jobs); // istek yok: yalnız saatle değişen rozetler (ve yayınlananın 24 saati)
+      }, ds);
     }
     if (g.ms < 0) return;
     t.zam = setTimeout(function () {
       t.zam = 0;
-      if (LTAZE !== t || t.my !== tur || !gorunurMu()) return;
+      if (LTAZE !== t || t.my !== tur || !gorunurMu() || simdi() - an0 < g.ms / 2) return;
       // uzun zamanlayıcı tavandan erken uyandıysa istek atılmaz
       if (listeGecikme(t.jobs, simdi(), t.bas).ms > LISTE_MS) { listeTazelePlan(); return; }
       listeOku();
@@ -2437,8 +2442,9 @@
     if (!t || t.ucus) return;
     if (t.n >= LISTE_N) { listeTazelePlan(); return; }
     var an = simdi();
-    // geçişteki işlerin penceresi (henüz açılmadıysa) bu okumayla açılır; 10 dk bu andan sayılır
-    t.jobs.forEach(function (j) { var k = pencereAnahtar(j); if (!t.bas[k] && tazeleGecikme(j, an, 0, 0, LISTE_MS) === LISTE_MS) t.bas[k] = an; });
+    // geçişteki işlerin penceresi (henüz açılmadıysa) bu okumayla açılır; 10 dk bu andan sayılır. LISTE_N güvenlik tavanı pencere
+    // başınadır: yeni pencere sayacı sıfırlar (uzun açık sayfada sonradan geçişe giren iş yine izlenir)
+    t.jobs.forEach(function (j) { var k = pencereAnahtar(j); if (!t.bas[k] && tazeleGecikme(j, an, 0, 0, LISTE_MS) === LISTE_MS) { t.bas[k] = an; t.n = 0; } });
     t.n++; t.ucus = true;
     api('GET', '/publish/jobs').then(function (res) {
       t.ucus = false;
@@ -2476,40 +2482,72 @@
     if (j.state === 'basarisiz') return L(k + ' gönderisi yayınlanamadı.', k + ' post could not be published.');
     return L(k + ' gönderisinin sonucu belirsiz, kontrol et.', 'The result of the ' + k + ' post is unclear; please check.');
   }
-  // Tek satırı (listede) ya da kartı (takvimde) yerinde değiştirir; odak üstündeyse yeni satıra geçer (kaydırmadan)
+  /* Tek satırı (listede) ya da kartı (takvimde) yerinde değiştirir. Görünen aynıysa (yalnız imza değişti: cron döngüsü, updated_at)
+     DOM'a dokunulmaz. Değiştiyse aynı kap ve bağlantı kalır, yalnız sınıf ve içerik yenilenir: odak bağlantıda kalır, yeniden
+     odaklanmaz (ekran okuyucu satırı yeniden okumaz; duyuru tek kalır). */
   function satirYenile(j, kip) {
     var eski = kok.querySelector('[data-kq-is="' + j.id + '"]');
     if (!eski || !eski.parentNode) return;
-    var a = document.activeElement, odak = !!(a && eski.contains(a));
     var yeni = kip === 'takvim' ? cip(j) : satir(j, !!eski.closest('.kq-liste-tarihli'));
-    eski.parentNode.insertBefore(yeni, eski);
-    eski.remove();
-    if (odak) odakVer(yeni.querySelector('a'));
-    if (window.ckKesik) window.ckKesik(yeni);
+    var ea = eski.querySelector('a'), ya = yeni.querySelector('a');
+    if (!ea || !ya || ea.getAttribute('href') !== ya.getAttribute('href')) {
+      var a = document.activeElement, odak = !!(a && eski.contains(a));
+      eski.parentNode.insertBefore(yeni, eski);
+      eski.remove();
+      if (odak) odakVer(yeni.querySelector('a'));
+      if (window.ckKesik) window.ckKesik(yeni);
+      return;
+    }
+    if (eski.className === yeni.className && gorunus(ea) === gorunus(ya)) return;
+    if (eski.className !== yeni.className) eski.className = yeni.className;
+    if (ea.className !== ya.className) ea.className = ya.className;
+    bosalt(ea);
+    while (ya.firstChild) ea.appendChild(ya.firstChild);
+    if (window.ckKesik) window.ckKesik(eski);
+  }
+  // Görünenin izi: etiket, sınıf ve metin (ckKesik'in eklediği title gibi öznitelikler sayılmaz)
+  function gorunus(el) {
+    if (!el.tagName) return el.textContent;
+    var c = el.childNodes;
+    return el.tagName + '.' + (el.className || '') + (c.length ? '[' + Array.prototype.map.call(c, gorunus).join(',') + ']' : '"' + el.textContent + '"');
   }
   function odakVer(el) { if (!el) return; try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); } }
   // Kapalı bölümün içindeki öğe görünmez (özeti hariç): odak oraya verilmez
   function acikta(el) { var d = el && el.closest('details'); return !!el && (!d || d.hasAttribute('open') || el.tagName === 'SUMMARY'); }
+  /* Odaktaki öğenin yeniden çizimden sonra bulunacağı iz: odak anahtarı (satır, özet, not, hafta düğmeleri), yoksa id (bölüm
+     başlıkları), yoksa etiket + bağlantı + metin (sekmeler, Gönderi ekle, Geçmişten seç, Bu hafta, Bu güne ekle, takvim başlığı) */
+  function odakIzi(el) {
+    return { k: el.getAttribute('data-odak-anahtar'), id: el.getAttribute('id'), tag: el.tagName, href: el.getAttribute('href'), m: el.textContent };
+  }
+  function odakBul(iz) {
+    if (iz.k) return kok.querySelector('[data-odak-anahtar="' + iz.k + '"]');
+    if (iz.id) return kok.querySelector('[id="' + iz.id + '"]');
+    var l = kok.querySelectorAll(iz.tag);
+    for (var i = 0; i < l.length; i++) if (l[i].getAttribute('href') === iz.href && l[i].textContent === iz.m) return l[i];
+    return null;
+  }
   function listeYerindeCiz(t, jobs) {
-    var a = document.activeElement, kokte = !!(a && a !== kok && kok.contains(a)), anahtar = kokte ? a.getAttribute('data-odak-anahtar') : null;
+    var a = document.activeElement, kokte = !!(a && a !== kok && kok.contains(a)), iz = kokte ? odakIzi(a) : null;
     var acik = {}, y = window.scrollY;
     Array.prototype.forEach.call(kok.querySelectorAll('details[data-kq-bolum]'), function (d) { acik[d.getAttribute('data-kq-bolum')] = d.hasAttribute('open'); });
     if (t.kip === 'takvim') takvimGoster(jobs, t.hafta, true); else listeGoster(jobs, acik);
     if (kokte) {
-      var hedef = anahtar ? kok.querySelector('[data-odak-anahtar="' + anahtar + '"]') : null;
-      // iş kapalı bölüme indiyse odak o bölümün özetine, o da yoksa ilk başlığa
+      var hedef = odakBul(iz);
+      // iş kapalı bölüme indiyse odak o bölümün özetine; öğe artık yoksa ilk başlığa
       if (hedef && !acikta(hedef)) hedef = hedef.closest('details').querySelector('summary');
       if (hedef) odakVer(hedef); else odakla(kok.querySelector('h2'));
     }
     if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
   }
-  // Görünürlük dönüşünde (sekme ya da geri/ileri önbelleği) geçişte iş varsa tek okuma ve yeni pencereler; gizlenince zamanlayıcı uyur
+  /* Görünürlük dönüşünde (sekme ya da geri/ileri önbelleği) geçişte iş varsa tek okuma. Pencereler korunur: süresi dolmuş (takılı) iş
+     dönüşte yeni 10 dk almaz, bu tek okumadan sonra yine durur. Okuma yoksa gizliyken geçen saat sınırları (Planlandı → Sırada,
+     yayınlananın 24 saati) istek atmadan uygulanır. Gizlenince zamanlayıcı uyur. */
   function listeDonus() {
     var t = LTAZE;
-    if (!t || ORNEK || t.my !== tur || !gorunurMu()) return;
-    t.bas = {};
-    if (simdi() - t.son < 5000 || listeGecikme(t.jobs, simdi(), t.bas).ms !== LISTE_MS) { listeTazelePlan(); return; }
-    listeOku();
+    if (!t || ORNEK || t.my !== tur || !gorunurMu() || t.ucus) return;
+    var an = simdi(), gecis = t.jobs.some(function (j) { return tazeleGecikme(j, an, 0, 0, LISTE_MS) === LISTE_MS; });
+    if (gecis && an - t.son >= 5000 && t.n < LISTE_N) { listeOku(); return; }
+    listeUygula(t, t.jobs);
   }
 
   /* §2-O2 eylem metni: planlandi işin geçiş kutusu (kit ck-uyari; bilgi = varsayılan ton). Olağan planda null.
