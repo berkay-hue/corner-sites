@@ -30,10 +30,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f59">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f80" defer></script>
+<script src="/assets/smc-hesap.js?v=f82" defer></script>
 <script src="/assets/ust-hesap.js?v=f34" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -72,6 +72,7 @@
       <div class="ekran-bas">
         <h1 id="h-gecmis" tabindex="-1">Content history</h1>
         <p class="giris-p">The drafts you created with your account. Search, copy, delete what you don’t need.</p>
+        <button type="button" class="btn btn-hafif btn-kucuk gc-sec-ac gc-sec-ac--yok" id="gc-sec-ac" aria-pressed="false" aria-describedby="h-taslak">Select</button>
       </div>
       <form data-sk-noform class="sheet suzgec" id="f-suzgec" role="search" aria-label="Filter content" novalidate>
         <div class="alan-k">
@@ -135,6 +136,10 @@
         <p class="ck-durum__metin">Every draft you create in Studio while logged in is saved here for 3 days.</p>
         <div class="ck-durum__eylem"><a class="btn btn-ana" href="/en/">Open Studio</a></div>
         <p class="ck-durum__metin gc-baska" id="gc-baska" hidden><span data-gc-erisim="vp" hidden>Your Viral Pro videos stay in <a href="/en/ai-video?tab=viral-pro">Viral Pro</a> › Projects for 30 days.</span> <span data-gc-erisim="ed" hidden>Your Editor projects stay in <a href="/en/editor">Editor</a> until you delete them.</span></p>
+      </div>
+      <div class="gc-secbar" id="gc-secbar" role="group" aria-label="Selected drafts" hidden>
+        <p class="gc-secbar__sayi" id="gc-sec-sayi">0 selected</p>
+        <div class="gc-secbar__eylem"><button type="button" class="btn btn-tehlike btn-kucuk" id="gc-sec-sil" aria-describedby="gc-sec-sayi" disabled>Delete</button><button type="button" class="btn btn-cizgi btn-kucuk" id="gc-sec-vaz">Cancel</button></div>
       </div>
       <div class="daha" id="daha">
         <button type="button" class="btn btn-cizgi" id="daha-btn">Show older drafts</button>

@@ -83,7 +83,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Son güncelleme: {t}":"Last updated: {t}",
 "Bağlanma tarihi: {t}":"Connected on: {t}",
 "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.":"We couldn’t reach the server. Check your connection and try again.",
-"Taslak silindi.":"Draft deleted.","{n} taslak silindi.":"{n} drafts deleted.","{n} taslak geri alındı.":"{n} drafts restored.","Taslak geri alındı; süzgeçleri temizleyince görünür.":"Draft restored; clear the filters to see it.","{n} taslak geri alındı; süzgeçleri temizleyince görünür.":"{n} drafts restored; clear the filters to see them.","Taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"Draft restored; use “Show older drafts” to see it.","{n} taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"{n} drafts restored; use “Show older drafts” to see them.","Taslak silinemedi; süzgeçleri temizleyince listede görünür.":"The draft couldn’t be deleted; clear the filters to see it in the list.","{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.":"{n} drafts couldn’t be deleted; clear the filters to see them in the list.","Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"The draft couldn’t be deleted; use “Show older drafts” to see it in the list.","{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"{n} drafts couldn’t be deleted; use “Show older drafts” to see them in the list.","Birazdan yeniden dene.":"Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"The draft couldn’t be deleted and is back in the list. Try again in a moment.","{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"The draft couldn’t be deleted and is back in the list. Check your connection and try again.","{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Check your connection and try again.",
+"Taslak silindi.":"Draft deleted.","{n} taslak silindi.":"{n} drafts deleted.","{n} taslak geri alındı.":"{n} drafts restored.","Taslak geri alındı; süzgeçleri temizleyince görünür.":"Draft restored; clear the filters to see it.","{n} taslak geri alındı; süzgeçleri temizleyince görünür.":"{n} drafts restored; clear the filters to see them.","Taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"Draft restored; use “Show older drafts” to see it.","{n} taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"{n} drafts restored; use “Show older drafts” to see them.","Taslak silinemedi; süzgeçleri temizleyince listede görünür.":"The draft couldn’t be deleted; clear the filters to see it in the list.","{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.":"{n} drafts couldn’t be deleted; clear the filters to see them in the list.","Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"The draft couldn’t be deleted; use “Show older drafts” to see it in the list.","{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"{n} drafts couldn’t be deleted; use “Show older drafts” to see them in the list.","Birazdan yeniden dene.":"Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"The draft couldn’t be deleted and is back in the list. Try again in a moment.","{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"The draft couldn’t be deleted and is back in the list. Check your connection and try again.","{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Check your connection and try again.","1 taslak silindi.":"1 draft deleted.","{n} seçili":"{n} selected","Seçim açık. Silmek istediğin taslakları işaretle.":"Selection is on. Tick the drafts you want to delete.",
 "Ton":"Tone",
 "Ton: {t}":"Tone: {t}",
 "Tüm cihazlardan çıkış yap":"Log out of all devices",
@@ -959,8 +959,9 @@ function gecmisCiz(){
   var say=$('#sonuc-say');
   sonSay=bos?'':sayacMetin(f);say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
-  gcGun=gunAnahtar();satirEkle(kap,f);
-  digerBagla(kap);bitiyorYaz(f);
+  /* igux14 inceleme 3: süzgeç/arama görünen seçimi düşürdüyse yeni sayı duyurulur (yalnız değişimde; sayı aynıysa susar) */
+  var sn=secSay();if(secKip)secAyikla(f);gcGun=gunAnahtar();satirEkle(kap,f);
+  digerBagla(kap);bitiyorYaz(f);secDurum(secKip&&secSay()!==sn);
   /* igux7 inceleme 8 (igux2’den): son sayfadan sonra silme/Geri al yeniden çizince "Başka taslak yok." notu kaybolmaz (düğme zaten gizli; yeni
      arama/süzgeç yenile() ile notu boşaltır) */
   /* igux9: sunucuda süzülmüş liste (listeBit; id ASC geldi) "before" ile sayfalanamaz: Daha eski gizli */
@@ -1001,15 +1002,20 @@ function satirEkle(kap,f){var c=kap.children,son=c.length?c[c.length-1]:null,ul=
     var li=satirKur(x,n);ul.appendChild(li);yeni.push(li)});
   return yeni}
 function satirKur(x,gn){
-  var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),li=el('li','rw kayit'),konu=taslakAd(x),sh=studyoHref(x),mid='km-'+tid;
+  var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),li=el('li','rw kayit'),konu=taslakAd(x),sh=secKip?'':studyoHref(x),mid='km-'+tid;
   li.appendChild(satirIkon(x));
   /* igux4 (yeniden 1.2, ux 1.1): başlık Stüdyo’da açan bağlantı; ::after satırı kaplar (AI satırı .avp-bag ile aynı kural). Açılamayan türde
-     başlık düz kalır (tabindex -1: liste yenilenince odak hedefi). E1 işareti (data-birincil) sayfada başka yoksa ilk bağlantılı başlıkta, dolgusuz */
+     başlık düz kalır (tabindex -1: liste yenilenince odak hedefi). E1 işareti (data-birincil) sayfada başka yoksa ilk bağlantılı başlıkta, dolgusuz.
+     igux14: seçim kipinde başlık bağlantı değil (satır tıklaması seçer, açmaz) */
   var gv=el('div','rw-b'),h=el('h4','rw-t kayit-ad',null,{id:'kt-'+tid,title:konu});gv.appendChild(h);
   if(sh){var bg=el('a','kayit-bag',konu,{href:sh,'aria-describedby':mid});if(!d.querySelector('main#icerik [data-birincil]'))bg.setAttribute('data-birincil','');h.appendChild(bg)}
-  else{h.textContent=konu;h.setAttribute('tabindex','-1');h.setAttribute('aria-describedby',mid)}
+  else{h.textContent=konu;if(!secKip){h.setAttribute('tabindex','-1');h.setAttribute('aria-describedby',mid)}}
   if(ORNEK&&x.konu)h.setAttribute('lang','tr');
   gv.appendChild(taslakMeta(x,mid,gn));li.appendChild(gv);
+  /* igux14 (yeniden 7.1): seçim kipinde eylem sütununda yalnız kit ck-onay (Kopyala ve Diğer yok; görünür kontrol yine tek sütunda, başlık yerinde
+     kalır). Etiketin ::after’ı satırı kaplar: satırın her yeri kutuyu değiştirir; Space kutunun kendisi. Ad başlık, açıklama meta (aria-*) */
+  if(secKip){var se=secili[String(x.id)]===1,ey0=el('div','rw-a eylemler'),lb=el('label','ck-onay gc-sec'),cb=el('input',null,null,{type:'checkbox',id:'ks-'+tid,'data-sec':String(x.id),'aria-labelledby':'kt-'+tid,'aria-describedby':mid});
+    cb.checked=se;if(se)li.classList.add('kayit--secili');lb.appendChild(cb);ey0.appendChild(lb);li.appendChild(ey0);li.classList.add('kayit--sec');li._x=x;li._konu=konu;return li}
   /* igux4 (ux 1.1, yeniden 1.2/1.5/1.6): görünür en çok 2 kontrol — "Kopyala" (hayalet, tam metin) ve "Diğer" (⋯, kit ck-acilir menüsü).
      Menü sırası (YOL §2-C, igux6 başına Önizle): Önizle · Stüdyo’da aç · Yayın kuyruğunda planla · Videoya çevir · Benzerini üret · Açıklamayı kopyala | Sil.
      igux5: geri bildirim kit toast’unda (satır içi durum satırı yok; satır yüksekliği kopyalayınca değişmez) */
@@ -1029,7 +1035,7 @@ function satirKur(x,gn){
 function gecmisEkle(gelen){var kap=$('#kayitlar'),g=(gelen||[]).filter(gcUyar);
   if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()||bitiyor){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}
   var yeni=satirEkle(kap,g);
-  sonSay=sayacMetin(suzulmus());avSessiz();digerBagla(kap);sayacYaz();bitiyorYaz();
+  sonSay=sayacMetin(suzulmus());avSessiz();digerBagla(kap);sayacYaz();bitiyorYaz();secDurum();
   return yeni}
 /* igux7 inceleme 7: avCiz’in sayaç birleşimi ("50+ taslak · 2 AI Video projesi") çizili AI listesinden — süzgeç ve arama son avCiz’den beri aynı */
 function sayacYaz(){var s=$('#av-projeler'),n=s&&!s.hidden?$$('#avp-liste > li').length:0;
@@ -1277,10 +1283,12 @@ function kopyala(metin,a,okM){
    Sözleşme aynı: POST /app/drafts/:id/delete. İstek yalnız şu anlarda gider: toast kapanınca (×, Esc zinciri, kitin kalıcı toast sınırı),
    toast yokken yeni bir silmede ve sayfadan çıkarken (pagehide, keepalive). Liste yenilemesi (arama, tür, "Daha eski") göndermez: bekleyen
    taslaklar gelen sayfadan süzülür (taslakGetir). Art arda silmeler tek toast’ta birikir ("{n} taslak silindi."), Geri al hepsini getirir.
-   bekleyen: [{x, i: listedeki yeri, n: silindiği andaki liste nesli}]; silNesil liste sunucudan yeniden kurulunca artar. */
-var silT=null,silNesil=0;
+   bekleyen: [{x, i: listedeki yeri, n: silindiği andaki liste nesli}]; silNesil liste sunucudan yeniden kurulunca artar.
+   igux14 (Karar L): gidenler = toast’u kapanmış, sunucuya sırayla gönderilen (henüz yanıtı gelmemiş) taslaklar; silSira = gönderim zinciri
+   (iki toplu silme aynı anda koşmaz). Liste yenilemesi gidenleri de süzer (bekleyenMi): istek sırası uzarken silinen satır geri görünmez. */
+var silT=null,silNesil=0,gidenler=[],silSira=Promise.resolve();
 function digerSec(id){return '#kayitlar [data-diger="'+CSS.escape(String(id))+'"]'}
-function bekleyenMi(id){return bekleyen.some(function(p){return String(p.x.id)===String(id)})}
+function bekleyenMi(id){var s=String(id),f=function(p){return String(p.x.id)===s};return bekleyen.some(f)||gidenler.some(f)}
 function silAcik(){var e=silT&&silT.api&&silT.api.el;return !!(e&&e.isConnected&&!e.hasAttribute('data-cikis'))}
 /* sayaç (#sonuc-say) silme ve geri almada sessiz güncellenir (avSessiz; AI silmesiyle aynı): tek duyuru toast’un.
    odak (Faz 6 → igux4): sonraki taslağın "Diğer" tetiği (Sil o menüde), yoksa öncekinin, yoksa #h-gecmis (body’ye asla) */
@@ -1291,14 +1299,24 @@ function silAc(x){
   var f=suzulmus(),h=j>=0?(f[j]||f[j-1]):null;odakVer([h&&$(digerSec(h.id)),'#h-gecmis']);
   silBildir(h?h.id:null);
 }
+/* igux14: toplu silme — seçili (o an görünen) taslaklar igux5 silmesiyle aynı yoldan: iyimser kaldırma, bekleyen’e listedeki yerleriyle (sırayla
+   çıkarılır: Geri al sondan başa koyunca yerler kaymaz), tek toast’ta birikir (açık toast varsa sayısına eklenir). Kip kapanır; odak "Seç"e
+   (taslak kalmadıysa sayfa başlığına), toast kapanınca da oraya döner. Sunucu isteği toast kapanınca, tek tek ve sırayla (silGonder) */
+function secSil(){var xs=suzulmus().filter(function(x){return secili[String(x.id)]===1});if(!xs.length)return;
+  if(!silAcik())silGonder(false);
+  xs.forEach(function(x){var i=liste.indexOf(x);if(i<0)return;liste.splice(i,1);bekleyen.push({x:x,i:i,n:silNesil})});
+  secKapat();avSessiz();gecmisCiz();
+  odakVer([secB(),'#h-gecmis']);
+  silBildir(null,secB);
+}
 /* açık toast varsa yerine birikmiş sayıyla yenisi (eskisinin kapanışı silmeyi göndermez). odakGeri canlı okunur (kit kapanışta okur): ×’te o an
    çizili sonraki "Diğer" ya da #h-gecmis (liste arada yeniden çizilse de kopuk öğeye gitmez); Geri al’da geri gelen taslağın "Diğer"i */
-function silBildir(hid){var C=window.ck,G=silT,n=bekleyen.length;
+function silBildir(hid,yedek){var C=window.ck,G=silT,n=bekleyen.length;
   if(!C||typeof C.toast!=='function'){silGonder(false);bildir('Taslak silindi.','ok');return}
   if(G){G.eski=true;if(G.mo)G.mo.disconnect();if(G.api&&typeof G.api.kapat==='function')G.api.kapat()}
   var g={eski:false,mo:null,api:null,odak:null};
   var o={metin:n>1?t('{n} taslak silindi.',{n:n}):t('Taslak silindi.'),tur:'basari',eylem:t('Geri al'),
-    get odakGeri(){return g.odak||(hid!=null&&$(digerSec(hid)))||$('#h-gecmis')||undefined},
+    get odakGeri(){return g.odak||(hid!=null&&$(digerSec(hid)))||(yedek&&yedek())||$('#h-gecmis')||undefined},
     eylemFn:function(){if(silT!==g)return;silBitir(g);g.odak=geriAl()}};
   silT=g;g.api=C.toast(o)||null;
   var te=g.api&&g.api.el,MO=window.MutationObserver;
@@ -1331,27 +1349,75 @@ function geriKoy(p){var x=p.x,sx=String(x.id);if(liste.some(function(z){return S
   liste.splice(k,0,x);return true}
 /* kalici değilse Promise<boolean> döner: true = hepsi silindi (ya da bekleyen yoktu), false = hata yolu (başarısızlar listeye geri eklendi).
    Her taslak kendi isteğiyle (sözleşme aynı); 404 = zaten silinmiş = başarı. Oturum/izin hatası sayfa düzeyinde (genelHata, #not), öteki
-   hatalar tek hata toast’unda (kapanmaz); kod gösterilmez, satır listeye döner. */
+   hatalar tek hata toast’unda (kapanmaz); kod gösterilmez, satır listeye döner.
+   igux14 (Karar L: toplu uç yok): istekler SIRALI — biri yanıtlanınca sonraki gider (worker CPU’su ve oran sınırı); toplu silmeler de silSira
+   zincirinde arka arkaya. Yarıda hata: kalanlar gönderilmez, hatalıyla birlikte listeye döner; o ana kadar silinenler toast’ta sayılır
+   ("{n} taslak silindi. 3 taslak silinemedi, …"). igux14 inceleme 4: sırada bekleyen sonraki toplu silmeler de durur (gidenlerin hepsi listeye
+   döner, tek hata toast’u; o partilerin sırası gelince gönderecek taslak kalmaz) — oran sınırı/sunucu hatasında üstüne istek gitmez. Sayfadan çıkışta (kalici) sıra beklenemez: bekleyenler ve sırada kalan gidenler keepalive ile
+   tek tek gider (zaten silinmiş olan 404 = başarı); sıra bunları atlar */
 function silYol(p){return '/app/drafts/'+encodeURIComponent(p.x.id)+'/delete'}
+function gidenCikar(p){var i=gidenler.indexOf(p);if(i>=0)gidenler.splice(i,1)}
 function silGonder(kalici){
-  var l=bekleyen;if(!l.length)return Promise.resolve(true);bekleyen=[];if(ORNEK)return Promise.resolve(true);
+  var l=bekleyen;if(kalici&&gidenler.length){l=l.concat(gidenler);gidenler=[]}
+  if(!l.length)return Promise.resolve(true);bekleyen=[];if(ORNEK)return Promise.resolve(true);
   if(kalici){var tok=tokenAl(),h={'Accept':'application/json','Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
     l.forEach(function(p){try{fetch(API+silYol(p),{method:'POST',headers:h,body:'{}',credentials:'omit',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}});return}
-  return Promise.all(l.map(function(p){return istek(silYol(p),'POST',{}).then(function(j){return {p:p,j:j}})})).then(function(r){
-    var hata=r.filter(function(z){return z.j._s!==200&&z.j._s!==404});if(!hata.length)return true;
+  gidenler=gidenler.concat(l);
+  var s=silSira.then(function(){return silSirali(l)});silSira=s.then(null,function(){});return s}
+function silSirali(l){var ok=0,i=0;
+  function adim(){while(i<l.length&&gidenler.indexOf(l[i])<0)i++;if(i>=l.length)return Promise.resolve(null);
+    var p=l[i++];return istek(silYol(p),'POST',{}).then(function(j){if(j._s===200||j._s===404){gidenCikar(p);ok++;return adim()}return {p:p,j:j}})}
+  return adim().then(function(z){if(!z)return true;
+    var kalan=gidenler;gidenler=[];if(!kalan.length)return true;
     /* igux5 inceleme: sayaç burada da sessiz (tek duyuru hata toast’unun); listeye girmeyen taslak için toast nerede görüneceğini söyler */
-    var gr=[];for(var k=hata.length-1;k>=0;k--){hata[k].p.n=-1;gr.push(geriKoy(hata[k].p))}avSessiz();koru($('#kayitlar'),gecmisCiz);
-    var j=hata[0].j,C=window.ck,n=hata.length,ag=hata.some(function(z){return z.j._s===0}),y=geriYok(gr);
+    var gr=[];for(var k=kalan.length-1;k>=0;k--){kalan[k].n=-1;gr.push(geriKoy(kalan[k]))}avSessiz();koru($('#kayitlar'),gecmisCiz);
+    var j=z.j,C=window.ck,n=kalan.length,ag=j._s===0,y=geriYok(gr);
     if(j._s===401||j._s===403){genelHata(j);return false}
     var m=ag?(n>1?'{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.':'Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.')
       :(n>1?'{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.':'Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.');
     var mt=t(m,{n:n});
     if(y)mt=t(y==='s'?(n>1?'{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.':'Taslak silinemedi; süzgeçleri temizleyince listede görünür.')
       :(n>1?'{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.':'Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.'),{n:n})+' '+t(ag?'Bağlantını kontrol edip yeniden dene.':'Birazdan yeniden dene.');
+    if(ok)mt=t(ok===1?'1 taslak silindi.':'{n} taslak silindi.',{n:ok})+' '+mt;
     if(C&&typeof C.toast==='function')C.toast({metin:mt,tur:'hata'});else bildir(mt,'hata');
     return false;
   });
 }
+/* igux14 (yeniden 7.1; YOL igux14): seçim kipi. Başlıkta "Seç" (#gc-sec-ac, btn-hafif, aria-pressed; yalnız çizili taslak satırı varken görünür,
+   yeri hep ayrılı: görünmesi kaydırmaz). Açıkken satırlarda ck-onay (satırKur), liste altında yapışkan çubuk #gc-secbar (Kütüphane vk-secbar
+   kalıbı): "{n} seçili · Sil · Vazgeç". Gizliyken .gc-sec-ac--yok (visibility; kit [hidden] display:none!important yeri ayırmaz). Sil seçim yokken kapalı. Sayı değişince kitin ortak duyurusu "{n} seçili" (liste içinde role=status yok).
+   Kip ckOdak.aciklik Esc zincirine kayıtlı: Esc ve Vazgeç kapatır, odak "Seç"e döner. Seçim yalnız o an görünen satırlarda: liste yeniden
+   çizilince (arama, tür, silme, Geri al) görünmeyen seçim düşer — görünmeyen taslak silinmez. Kitsiz Esc yok; Vazgeç ve "Seç" yine kapatır */
+var secKip=false,secili={},secKayit=null;
+function secB(){var b=$('#gc-sec-ac');return b&&!b.classList.contains('gc-sec-ac--yok')?b:null}
+function secSay(){return Object.keys(secili).length}
+function secDuyur(m){var D=window.ckDuyur;if(typeof D==='function')D(m);else mesgulDuyur(m)}
+function secAyikla(f){var v={};f.forEach(function(x){var k=String(x.id);if(secili[k]===1)v[k]=1});secili=v}
+function secKapat(){secKip=false;secili={};if(secKayit){secKayit();secKayit=null}}
+function secAyarla(ac){ac=!!ac;if(ac===secKip)return;
+  if(!ac){secKapat();gecmisCiz();var b=secB();odakVer([b,'#h-gecmis']);return}
+  secKip=true;secili={};var O=window.ckOdak;
+  if(O&&typeof O.aciklik==='function')secKayit=O.aciklik($('#gc-sec-ac'),$('#gc-secbar'),{kapat:function(){secAyarla(false)},acikMi:function(){return secKip}});
+  gecmisCiz();secDuyur(t('Seçim açık. Silmek istediğin taslakları işaretle.'));
+  /* igux14 inceleme 1: dar ekranda üstteki AI Video bölümü taslakları ekran dışına itebilir — ilk taslak satırı görüşe gelir (nearest: zaten
+     görünüyorsa kaydırmaz; scroll-padding alttaki çubuğu sayar). Odak "Seç"te kalır */
+  var r0=$('#kayitlar .kayit');if(r0&&typeof r0.scrollIntoView==='function')r0.scrollIntoView({block:'nearest'})}
+/* görünürlük ve sayı: "Seç" çizili taslak satırı varken (liste hata ya da boşken gizli; kip de kapanır), çubuk kip açıkken.
+   igux14 inceleme 2: liste yalnız arama/süzgeç yüzünden boşaldıysa (canlı aramanın eşleşmesiz ara sonucu) kip açık kalır — çubuk "0 seçili",
+   "Seç" görünür (kipten çıkılabilir); arama temizlenince kutular geri gelir. Kip yalnız gerçek boşta ya da liste hatasında kapanır */
+function secDurum(duy){var b=$('#gc-sec-ac'),bar=$('#gc-secbar'),s=$('#gc-sec-sayi'),sl=$('#gc-sec-sil'),k=$('#kayitlar');if(!b)return;
+  var ciz=!!k&&!k.hasAttribute('data-durum'),var_=ciz&&!!$('.kayit',k),suzBos=ciz&&!var_&&(!!q||plat!=='hepsi'||bitiyor);if(!var_&&!suzBos&&secKip)secKapat();
+  b.classList.toggle('gc-sec-ac--yok',!var_&&!secKip);b.setAttribute('aria-pressed',secKip?'true':'false');
+  var n=secSay();if(bar)bar.hidden=!secKip;if(s)s.textContent=t('{n} seçili',{n:n});
+  if(sl){if(n)sl.removeAttribute('disabled');else sl.setAttribute('disabled','')}
+  if(duy)secDuyur(t('{n} seçili',{n:n}))}
+/* gecmisKur bağlar: "Seç" aç/kapa, Vazgeç, Sil, satırdaki kutu (change; etiket satırı kapladığı için satır tıklaması da buraya gelir) */
+function secKur(){var b=$('#gc-sec-ac'),v=$('#gc-sec-vaz'),sl=$('#gc-sec-sil'),k=$('#kayitlar');if(!b||!k)return;
+  b.addEventListener('click',function(){secAyarla(!secKip)});
+  if(v)v.addEventListener('click',function(){secAyarla(false)});
+  if(sl)sl.addEventListener('click',function(){if(!sl.disabled&&secKip)secSil()});
+  k.addEventListener('change',function(e){var c=e.target;if(!secKip||!c||typeof c.matches!=='function'||!c.matches('input[data-sec]'))return;
+    var id=c.getAttribute('data-sec'),li=c.closest('.kayit');if(c.checked)secili[id]=1;else delete secili[id];if(li)li.classList.toggle('kayit--secili',c.checked);secDurum(true)})}
 function taslakGetir(ekle){
   var s=new URLSearchParams();if(q)s.set('q',q);
   /* igux8: tür → platform + kind sözlükten (PAD): gorsel = video + carousel, video = video + video, Instagram açıklaması = instagram + caption,
@@ -1432,7 +1498,7 @@ function kisayolKur(){d.addEventListener('keydown',function(e){
   e.preventDefault();gcPopKapat();a.focus();a.select()},true)}
 function gecmisKur(){
   if(!$('#kayitlar'))return;
-  window.addEventListener('pagehide',silCikis);
+  window.addEventListener('pagehide',silCikis);secKur();
   kotaAl(planlaYaz);
   /* igux1 (yeniden 5.2): "Yeni AI Video" raydaki AI Video bağlantısını izler (hak-cip.js avLink); bayrak değişince yalnız görünürlük güncellenir */
   d.addEventListener('smc:aivideo',function(){avYeniYaz()});
@@ -1544,7 +1610,7 @@ function gcUyari(j,yinele){var n=++GC_UYARI_N,u=el('div','ck-uyari ck-uyari--uya
   u.appendChild(ik);u.appendChild(g);return u}
 /* listenin yerinde hata (Y6): eski liste ve sonuç sayısı temizlenir, sayaç "Sonuçlar alınamadı"; AI Video bölümü ve süzgeç çalışmaya devam eder */
 function listeHata(j){var k=$('#kayitlar');liste=[];silNesil++;dahaVar=false;listeBit=false;listeBitIstek=false;sunucuBos=false;sonSay=t('Sonuçlar alınamadı');dahaUyariKaldir();
-  k.textContent='';k.setAttribute('data-durum','hata');bitiyorYaz();k.appendChild(gcUyari(j,taslakYinele));var ht=$('#h-taslak');if(ht)ht.hidden=false;
+  k.textContent='';k.setAttribute('data-durum','hata');bitiyorYaz();secDurum();k.appendChild(gcUyari(j,taslakYinele));var ht=$('#h-taslak');if(ht)ht.hidden=false;
   $('#f-suzgec').hidden=false;$('#gecmis-bos').hidden=true;$('#bulunamadi').hidden=true;$('#daha').hidden=true;
   $('#sonuc-say').textContent=sonSay;avCiz()}
 /* kart içi Yeniden dene: yalnız taslak isteği (sayfa yenilenmez); çizilirse odak ilk taslağa, yine hata ise yeni Yeniden dene'ye */

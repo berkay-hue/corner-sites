@@ -98,7 +98,7 @@ test("igux8 #1: Instagram açıklaması ile Reels kancası ayrı süzülür (ist
 });
 test("igux8 #1: sunucu isteği platform + kind sözlükten; AI Video sunucuya gitmez", () => {
   const istekler = [];
-  const getir = (plat, q = "") => new Function("istek", "plat", "q", "liste", PAD_SRC + "var gecmisIstek=0,bekleyen=[],silNesil=0,bitiyor=false,listeBit=false;\n" + F("bekleyenMi", "taslakGetir", "sunucuBitiyor") + "\nreturn taslakGetir;")(
+  const getir = (plat, q = "") => new Function("istek", "plat", "q", "liste", PAD_SRC + "var gecmisIstek=0,bekleyen=[],gidenler=[],silNesil=0,bitiyor=false,listeBit=false;\n" + F("bekleyenMi", "taslakGetir", "sunucuBitiyor") + "\nreturn taslakGetir;")(
     (u) => { istekler.push(u); return new Promise(() => {}); }, plat, q, [])(false);
   for (const p of ["hepsi", "linkedin", "instagram", "reels", "blog", "video", "gorsel"]) getir(p);
   getir("reels", "kahve");
@@ -340,7 +340,7 @@ test("igux8 inceleme 2: süzgeç gizlenirken odak içindeyse boş durumun bağla
 test("igux8 inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir; ilk yanıt (başarı ya da liste hatası) çizilince işlenir", () => {
   const kayit = [];
   /* gerçek gecmisAc (gcAcik=true) ile */
-  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
+  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,secKip=false,secili={},secKayit=null,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
     "\ngcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;kayit.push('pop')};\nreturn {sonuc:gecmisSonuc,pop:function(){gcPop()}};";
   const kur = () => new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir", "kayit", src)(
     () => {}, () => false, () => {}, () => {}, () => kayit.push("ciz"), () => kayit.push("hata"), () => {}, () => {}, () => {}, kayit);
@@ -389,8 +389,8 @@ test("igux8 kapsam: yeni kodda Viral bayrağı, kilitliMi, hak/fiyat, innerHTML,
 });
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`igux8 ?v ${d}: smc-hesap.js f80, smc-hesap.css f59 (gbux12); eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f80" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f59">'));
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f82" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[01]"|smc-hesap\.css\?v=f5[12]"/);
   });
 }

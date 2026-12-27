@@ -86,12 +86,12 @@ function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
   const navigator = { clipboard: { writeText: (m) => { kayit.kopya.push(m); return { then: (ok) => ok() }; } } };
   const window = { smcHak: { avpt: () => true }, ck: { toast: (o) => { kayit.toast.push(o); return { kapat() {} }; } }, ckOdak, getSelection: () => null };
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "navigator", "kayit",
-    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,sonSay='',sunucuBos=false,dahaVar=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3," + HESAP.match(/var (SAAT_EK_BIR=[^;]*);/)[1] + ",PAD=" + kesVar("var PAD=").replace(/;$/, "") +
+    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,secKip=false,secili={},secKayit=null,sonSay='',sunucuBos=false,dahaVar=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3," + HESAP.match(/var (SAAT_EK_BIR=[^;]*);/)[1] + ",PAD=" + kesVar("var PAD=").replace(/;$/, "") +
     ",KUYRUK_PLAN=/^(pro|enterprise)$/,TON=" + kesVar("var TON=").replace(/;$/, "") + ";var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){}function seritCiz(m){kayit.serit.push(m);return el('div','gc-serit')}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}" +
     "function silAc(){}function odakVer(){}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "gecmisCiz", "suzgecGoster",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "gecmisCiz", "suzgecGoster", "secAyikla", "secDurum", "secKapat", "secSay",
       /* igux7: tarih grupları ve satır kurucu */
       "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref",
       "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
@@ -399,8 +399,8 @@ test("igux6: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
 });
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`igux6 ?v ${d} (igux11 artırdı): smc-hesap.js f80, smc-hesap.css f55; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f80" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f59">'));
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f82" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6[6-9]|f7[01])"|smc-hesap\.css\?v=(f4[7-9]|f5[012])"/);
   });
 }
