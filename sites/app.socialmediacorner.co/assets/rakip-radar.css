@@ -50,6 +50,23 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-cipler{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);margin-top:var(--s1)}
 .rr-takip__eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .rr-not{overflow-wrap:anywhere}
+/* rrux5: Şimdi tara sonucu kartın içinde, eylem şeridinin altında (kit ck-uyari). Tarama sürerken iskelet yeri ayırır: ≤560 px iki satır,
+   üstünde bir satır (sonuç cümlesinin olağan boyu; biten tarama içeriği itmez). Elle eklenecek kanal varsa ikinci satır + Gönderi ekle yeri
+   de ayrılır (--m2, -btn). Bekleme zemini nötr (sonuçta renk bir kez gelir). Gönderi ekle metnin yanında, dar ekranda altında */
+.rr-sonuc{min-width:0}
+.rr-sonuc .ck-uyari__metin{font:var(--t-14);overflow-wrap:anywhere}
+.ck-uyari.rr-sonuc--bekle{border-color:var(--line);background:var(--yuzey-2)}
+.rr-sonuc--bekle .ck-uyari__govde{gap:0}
+.rr-sonuc__isk{width:100%;height:var(--ck-s12);margin-block:var(--ck-s4)}
+.rr-sonuc__isk--2{width:60%}
+.rr-sonuc__isk--m2{width:80%;margin-top:calc(var(--ck-s4) + var(--ck-s2))}
+.rr-sonuc__isk-btn{width:8.5rem;height:var(--kontrol-k)}
+.rr-sonuc__git{color:var(--ink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.rr-sonuc .ck-durum__kod{overflow-wrap:anywhere}
+.rr-sonuc>.ck-uyari__eylem{flex:none;margin-top:0}
+.rr-sonuc .btn-cizgi{background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.rr-sonuc .btn-cizgi:hover{background:var(--yuzey-hover)}}
+@media (min-width:561px){.rr-sonuc__isk--2{display:none}}
 
 /* satır içi silme onayı (confirm yok) */
 .rr-sil-sor{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
@@ -118,7 +135,7 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 
 @media (prefers-reduced-motion:reduce){.rr-son>summary>.ikon{transition:none}}
 @media (pointer:coarse),(max-width:560px){
-  .rr-eylem .btn,.rr-benzer .btn,.rr-ust .btn,.rr-takip__eylem .btn,.rr-sil-sor .btn,.rr-form-alt .btn,.rr-satir-ekle,.rr-bos .btn,.rr-bag,.rr-baslik,.rr-devam>summary,.rr-eski>summary,.rr-son>summary,.rr-site{min-height:var(--dokunma)}
+  .rr-eylem .btn,.rr-benzer .btn,.rr-ust .btn,.rr-takip__eylem .btn,.rr-sil-sor .btn,.rr-form-alt .btn,.rr-satir-ekle,.rr-bos .btn,.rr-sonuc .btn,.rr-bag,.rr-baslik,.rr-devam>summary,.rr-eski>summary,.rr-son>summary,.rr-site{min-height:var(--dokunma)}
   .rr-devam>summary{min-width:var(--dokunma);justify-content:center}
   .rr-eylem .btn,.rr-benzer .btn,.rr-ikon-btn{min-width:var(--dokunma)}
   .rr-ikon-btn{min-height:var(--dokunma)}
@@ -129,6 +146,17 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
   .rr-row3{grid-template-columns:minmax(0,1fr)}
   .rr-ust>.btn{flex:1 1 100%}
   .rr-ara-kutu{max-inline-size:none}
+  .rr-sonuc{flex-wrap:wrap}
+  .rr-sonuc>.ck-uyari__eylem{flex-basis:100%}
+}
+/* rrux5: cümle içindeki "rakibe git" bağlantısı dokunmatikte ≥ 44 px hedef (20 px satır + 2 × 12 px); satır aralığı değişmez (eksi dış boşluk) */
+@media (pointer:coarse),(max-width:560px){
+  .rr-sonuc__git{display:inline-block;padding-block:var(--ck-s12);margin-block:calc(0px - var(--ck-s12))}
+  /* iki bağlantı art arda satırlara düşerse hedefler üst üste binmesin (inceleme 7): ilki yalnız yukarı, ikincisi yalnız aşağı büyür
+     (32 px, satır aralığı değişmez; tek bağlantıda 44 px) */
+  .rr-sonuc__git:has(~.rr-sonuc__git){padding-bottom:0;margin-bottom:0}
+  .rr-sonuc__git~.rr-sonuc__git{padding-top:0;margin-top:0}
+  .rr-sonuc__isk-btn{height:var(--dokunma)}
 }
 @media (forced-colors:active){
   .rr-begen[aria-pressed="true"]{border:2px solid CanvasText}
