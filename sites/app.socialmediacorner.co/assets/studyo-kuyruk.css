@@ -3,7 +3,8 @@
    Vurgu (--accent) yalnız seçim ve odak içindir; birincil düğmeler mürekkep rengidir.
    İçindekiler: 1 ölçü · 2 örnek şeridi · 3 başlık · 4 kapı / yakında panelleri · 5 ortak parçalar
    6 araç çubuğu · 6b geçmişten seç · 7 liste · 8 takvim · 9 boş / hata · 10 form · 11 ayrıntı · 12 TikTok · 13 dar ekran · 14 hareket
-   15 medya · 16 durum tonu ve canlı durum (ykux1) · 17 plan kilidi (ykux2) · 18 liste grupları (ykux4) · E5 boş kuyruk Editör yolu (sonda) */
+   15 medya · 16 durum tonu ve canlı durum (ykux1) · 17 plan kilidi (ykux2) · 18 liste grupları (ykux4) · 19 saat ipucu (ykux5)
+   20 durum dili ve tek vurgu (ykux8) · E5 boş kuyruk Editör yolu (sonda) */
 
 /* ---------- 1 · Sayfa ölçüsü ---------- */
 .kq-bant,.kq-durumlar,.kq-bas,.kq-panel,.kq-kok{max-width:var(--st-icerik-orta)}
@@ -45,7 +46,6 @@
 /* ---------- 5 · Ortak parçalar ---------- */
 .kq-h2{margin:0;font:var(--t-16-k);color:var(--ink);overflow-wrap:anywhere}
 .kq-kalin{margin:0;font-weight:var(--w-600);font-variant-numeric:tabular-nums}
-.kq-kok .kq-blok{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);align-items:start}
 .kq-kok .btn-kucuk{min-height:var(--kontrol-k);padding:0 var(--s2);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
 /* çekirdek .alan-k girdileri 44 px; kontrol panelinde --kontrol (masaüstü 32, dokunmatik 44); metin kabukla aynı 16/24 (iOS yakınlaştırması yok; 24 + kenar 2 ≤ 32, boy değişmez; dar ekranda gün/saat sığması için <360'ta .kq-alanlar tek sütun, Faz 11 C6 bloğu) */
 .kq-kok .alan-k :is(input,select,textarea).kutu:not([type="radio"]):not([type="checkbox"]){min-height:var(--kontrol);padding:0 var(--s2b);font:var(--t-16)}
@@ -180,7 +180,7 @@
 .kq-form>*{min-width:0;margin:0}
 .kq-form .secim-grup legend{margin-bottom:var(--s1b);font:var(--t-13-k)}
 .kq-kok .secim-sira:not(.segment) .secim label{min-height:var(--kontrol);padding:0 var(--s3);border-radius:var(--ck-r-md);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
-.kq-kok .secim-sira:not(.segment) .secim input:checked+label{box-shadow:inset 0 0 0 1px var(--accent-isaret)}
+.kq-kok .secim-sira:not(.segment) .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)} /* ykux8 (§2-O3): seçili çip nötr (Chatbot .cb-kok deseni; SH:96 genel kuralı değişmez) */
 .kq-metin-kutu{min-height:11rem;padding-block:var(--s2);resize:vertical;font:var(--f-taslak)}
 .kq-form .kq-sayac{align-self:flex-end}
 .kq-zaman-grup,.kq-zaman{display:grid;gap:var(--s2);min-width:0}
@@ -254,7 +254,7 @@
 .kq-adimlar{display:grid;gap:var(--s1);margin:0;padding-left:var(--s5);color:var(--ink2);font:var(--t-13)}
 .kq-adimlar a{display:inline-flex;align-items:center;min-height:var(--kontrol-k);color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
 .kq-iptal{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
-.kq-iptal>.bildirim{justify-self:stretch}
+.kq-iptal>.ck-uyari{justify-self:stretch}
 .kq-tehlike-cizgi{border-color:var(--danger);color:var(--danger)}
 @media (hover:hover) and (pointer:fine){.kq-tehlike-cizgi:hover{background:var(--danger-soft);color:var(--danger)}}
 .kq-tekrar{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
@@ -288,7 +288,7 @@
 /* ---------- 12 · TikTok paylaşım ayarları (form) ve önizleme ---------- */
 .kq-tt-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
 .kq-tt-panel[hidden]{display:none}
-.kq-tt-panel .bildirim{margin:0}
+.kq-tt-panel .ck-uyari{margin:0}
 .kq-tt-panel .ipucu[hidden]{display:none}
 .kq-tt-kimlik{display:grid;gap:var(--s2)}
 .kq-tt-kimlik:empty{display:none}
@@ -477,6 +477,32 @@
 /* soluk ton satırın tüm metninde: saat (.kq-saat) ve özet (.rw-t) kendi --ink rengini koyduğu için ayrıca (kanal zaten ink2) */
 .kq-satir-yayinda>.kq-satir,:is(.kq-satir-yayinda,.kq-bitti) .kq-satir :is(.kq-saat,.rw-t){color:var(--ink2)}
 .kq-uzak>.kq-tablo{border:0;border-radius:0}
+
+/* ---------- 20 · ykux8: durum dili ve tek vurgu (§2-O1/O3, A-3.2, A-4.3, A-5.3, A-6.2) ---------- */
+/* Kutular kit ck-uyari tonlarında (bilgi / ok / uyarı / hata); eylem kartında metin ölçüsü eylem paragraflarıyla aynı. Planlandı (nötr) ve
+   iptal (sessiz) kutusuz durum satırı. Biten işte eylem kartı vurgusuz. "Açık gönderi yok" boş satır, dolgusuz */
+.kq-eylem>.ck-uyari{max-width:64ch}
+.kq-kok .ck-uyari__metin a{color:inherit;font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
+.kq-kok .ck-uyari__metin+.ck-uyari__metin{margin-top:var(--s1)}
+.kq-kok .ck-uyari .kq-dugmeler{margin-top:var(--s2)}
+.kq-durum-metin{max-width:64ch;margin:0;color:var(--ink);font:var(--t-13)}
+.kq-durum-sessiz{color:var(--ink2)}
+.kq-eylem.kq-eylem-sakin{border-color:var(--line);box-shadow:none}
+.kq-acik-yok{margin:0;padding:var(--s3) var(--s4);border:1px dashed var(--line);border-radius:var(--ck-r-lg);color:var(--ink2);font:var(--t-13)}
+/* Onay satırı kit ck-onay: satırın tamamı tıklanır (dokunmatikte ve ≤ 860'ta --kontrol 44 px, dar ekranda 44 px kuralı 13. bölümde); çok
+   satırlı cümlede kutu ilk satırda (ızgara 11. bölümde). Kutu kit onay rengi */
+.kq-kok .ck-onay.kq-onay-sira{width:100%;cursor:pointer}
+.kq-kok .ck-onay.kq-onay-sira:has(.kq-onay-kutu:disabled){cursor:not-allowed}
+.kq-kok .ck-onay .kq-onay-kutu{accent-color:var(--ck-onay-renk)}
+/* ykux4 inceleme 8: tarihli grup (İlgini bekleyenler, Yayınlanan ve iptal edilenler) sayfadaysa saatli satırlar da aynı ilk sütunu alır;
+   kanal ve metin sütunları kartlar arasında hizalı (dar ekranda satır iki katlı, hiza gerekmez) */
+@media (min-width:769px){.kq-kok:has(.kq-liste-tarihli) .kq-satir{grid-template-columns:7.25rem 6.5rem minmax(0,1fr) auto}}
+/* Kutu işaretlenmeden onay düğmesi aria-disabled: birincil sayılmaz, görünümü SC genel pasif düğme kuralından (kesik çizgi, soluk zemin);
+   nedeni düğmenin altında ikincil ipucu (hesap okunmadıysa gizli, neden TikTok bilgi alanında).
+   forced-colors: seçili çipte zemin ve gölge düşer, ayırt edici iç çizgi; odaklıyken SH odak çizgisi kalır (radyo grubunda odak seçilide) */
+.kq-onay-neden{margin:0}
+.kq-onay-neden[hidden]{display:none}
+@media (forced-colors:active){.kq-kok .secim-sira:not(.segment) .secim input:checked:not(:focus-visible)+label{outline:2px solid Highlight;outline-offset:-2px}}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".

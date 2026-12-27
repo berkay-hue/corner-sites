@@ -281,13 +281,13 @@ test("3 #yeni, #gecmis, ?taslak, ?ek, ?kutuphane: form yerine aynı kilit kartı
   const tt = kur({ plan: "pro", hash: "#duzenle=45", isler: ttIs, platformlar: ["linkedin", "instagram", "tiktok"] }); await tt.bekle();
   assert.ok(tt.kok.querySelector("form"), "TikTok düzenleme açık");
   assert.ok(!tt.istek.some((x) => x.includes("/publish/tiktok/creator")), "creator isteği yok");
-  const ttNot = tt.kok.querySelectorAll(".bildirim-uyari").find((x) => x.textContent.startsWith("Otomatik paylaşım Pro planda."));
+  const ttNot = tt.kok.querySelectorAll(".ck-uyari--uyari").find((x) => x.textContent.startsWith("Otomatik paylaşım Pro planda."));
   assert.ok(ttNot && ttNot.textContent === "Otomatik paylaşım Pro planda. Planları gör", "TikTok kilit notu");
   assert.ok(!gorunurDugmeler(tt.kok).includes("Tekrar dene"));
   // plan bu arada düştüyse (creator 403): aynı not, Tekrar dene yok
   const tt2 = kur({ plan: null, yazma403: true, hash: "#duzenle=45", isler: ttIs, platformlar: ["linkedin", "instagram", "tiktok"] }); await tt2.bekle();
   assert.ok(tt2.istek.some((x) => x.includes("/publish/tiktok/creator")));
-  assert.ok(tt2.kok.querySelectorAll(".bildirim-uyari").some((x) => x.textContent === "Otomatik paylaşım Pro planda. Planları gör"), "creator 403 → kilit notu");
+  assert.ok(tt2.kok.querySelectorAll(".ck-uyari--uyari").some((x) => x.textContent === "Otomatik paylaşım Pro planda. Planları gör"), "creator 403 → kilit notu");
   assert.ok(!gorunurDugmeler(tt2.kok).includes("Tekrar dene"));
   // Pro: form açılır (değişmedi)
   const p = kur({ plan: null, hash: "#yeni" }); await p.bekle();
@@ -332,15 +332,15 @@ test("4 ayrıntı (kilitli): onay / gönderme / yeniden deneme yerine kilit kutu
   const acK = kur({ plan: "pro", hash: "#is=32", isler: ac }); await acK.bekle();
   assert.doesNotMatch(acK.kok.querySelector(".kq-eylem").textContent, /Yeniden onayla/, "hesap değişti notu kilitliyken onay istemez");
   const acP = kur({ plan: null, hash: "#is=32", isler: ac }); await acP.bekle();
-  assert.match(acP.kok.querySelector(".kq-eylem .bildirim-uyari").textContent, / Yeniden onayla\.$/);
+  assert.match(acP.kok.querySelector(".kq-eylem .ck-uyari--uyari").textContent, / Yeniden onayla\.$/);
   // cron'un düşürdüğü işte not aynı + Planları gör, ayrı kutu yok (tek mesaj)
   const k = kur({ plan: "pro", hash: "#is=31" }); await k.bekle();
-  const not = k.kok.querySelector(".kq-eylem .bildirim-uyari");
+  const not = k.kok.querySelector(".kq-eylem .ck-uyari--uyari"); // ykux8: kit uyarı tonu
   assert.equal(not.textContent, "Planın Pro olmadığı için onay düştü ve gönderi yayınlanmadı; otomatik paylaşım Pro planda. Pro plana geçince yeniden onayla. Planları gör");
   assert.equal(k.kok.querySelector(".kq-eylem .kq-plan-kilit"), null);
   // başarısız: hata kutusu kalır, adımlar ("Yeniden onayla") yok
   const b = kur({ plan: "pro", hash: "#is=23" }); await b.bekle();
-  assert.ok(b.kok.querySelector(".kq-eylem .bildirim-hata"));
+  assert.ok(b.kok.querySelector(".kq-eylem .ck-uyari--hata"));
   assert.equal(b.kok.querySelector(".kq-adimlar"), null);
 });
 
@@ -390,7 +390,7 @@ test("5 403 plan_required: formda 'Tekrar dene' yok + Planları gör (metin ayne
   const kutucuk = o.kok.querySelector(".kq-onay-kutu"); kutucuk.checked = true;
   o.kok.querySelectorAll(".kq-onay button").find((x) => x.textContent === "Onayla ve planla").click();
   await o.bekle();
-  const p = o.kok.querySelector(".kq-onay-sonuc .bildirim-hata");
+  const p = o.kok.querySelector(".kq-onay-sonuc .ck-uyari--hata");
   assert.equal(p.textContent, "Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene. Planları gör");
   // forbidden'da (yetki) davranış aynı: Tekrar dene yok, bağlantı yok
   assert.match(K, /var izinsiz = son && son\.status === 403 && \(kod === 'forbidden' \|\| plan\);/);
@@ -425,8 +425,8 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f34"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f31"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }

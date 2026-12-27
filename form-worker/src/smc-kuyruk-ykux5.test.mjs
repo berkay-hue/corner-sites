@@ -457,7 +457,7 @@ test("3a son 24 saatte yayınlanan gün grubunda (soluk + Yayınlandı); eskisi 
   // açık iş yokken bugün yayınlanan: not + satır
   const k = kur({ isler: [is(2, "yayinlandi", { dk: -180, upd: -175 })] }); await k.bekle();
   assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), ["Planlananlar 0"]);
-  assert.equal(k.kok.querySelector("section.kq-bolum p.bildirim").textContent, "Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.");
+  assert.equal(k.kok.querySelector("section.kq-bolum p.kq-acik-yok").textContent, "Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.");
   assert.ok(satirA(k, 2).closest("section.kq-bolum"));
   // 24 saat dolunca canlı turda aşağı iner (sessiz yeniden çizim, duyurusuz)
   const g = kur({ isler: [is(1, "planlandi", { dk: -1 }), is(2, "yayinlandi", { dk: -1440, upd: -1439.9 })] }); await g.bekle();
@@ -578,8 +578,8 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f34"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f31"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);
   }

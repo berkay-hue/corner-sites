@@ -147,6 +147,22 @@
       h('div', { class: 'ck-uyari__eylem' }, planBag('btn btn-cizgi btn-kucuk'))
     ]);
   }
+  /* ykux8 (§2-O1/O3, A-6.2): kuyruktaki kutular kit ck-uyari tonlarında; dolgulu .bildirim (amber) kalktı (yükleniyor kutusu ykux10'da).
+     ton: 'bilgi' (kit varsayılanı) | 'ok' | 'uyari' | 'hata'. icerik tek paragraf (metin ya da satır içi parçalar); o.baslik kalın ilk satır,
+     o.ek alttaki öğeler, o.a kabın öznitelikleri (sınıf, odak, kimlik, rol). Nötr (planlandi) ve sessiz (iptal) durum kutu değil düz satır. */
+  var UYARI_TON = { bilgi: '', ok: ' ck-uyari--ok', uyari: ' ck-uyari--uyari', hata: ' ck-uyari--hata' };
+  function uyariKutu(ton, icerik, o) {
+    o = o || {};
+    var a = {};
+    Object.keys(o.a || {}).forEach(function (k) { a[k] = o.a[k]; });
+    a['class'] = 'ck-uyari' + (UYARI_TON[ton] || '') + (a['class'] ? ' ' + a['class'] : '');
+    return h('div', a, h('div', { class: 'ck-uyari__govde' }, [
+      o.baslik ? h('p', { class: 'ck-uyari__baslik', text: o.baslik }) : null,
+      icerik == null ? null : h('p', { class: 'ck-uyari__metin' }, icerik)
+    ].concat(o.ek || [])));
+  }
+  // nötr / sessiz durum satırı (eylem kartında kutusuz): sessiz = iptal (soluk metin)
+  function durumMetni(metin, sessiz) { return h('p', { class: 'kq-durum-metin' + (sessiz ? ' kq-durum-sessiz' : ''), text: metin }); }
   // Worker POST /publish/media açık mı (liste yanıtında media_upload); kapalıysa seçicide yalnız geçmiş + bağlantı
   var medyaYukle = false;
   function ttAcik() { return !!(platformlar && platformlar.indexOf('tiktok') >= 0); }
@@ -201,6 +217,8 @@
   }
   // İlgini bekleyenler (ykux4, D-5.1): listede gün gruplarının üstünde ayrı grup; Planlananlar'da tekrar görünmez
   var DIKKAT = { basarisiz: 1, kontrol: 1, onay_bekliyor: 1 };
+  // ykux8 (A-4.3): eylem kartı başlığı — senden adım bekleyen durumlar "Sıradaki adım", öteki (bekleyen, biten) "Durum"
+  var EYLEM_ISTER = { taslak: 1, onay_bekliyor: 1, basarisiz: 1, kontrol: 1 };
   /* ykux5 (D-5.4, G-1.5): son 24 saatte yayınlanan iş Planlananlar'daki gün grubunda kalır (soluk satır + "Yayınlandı"); daha eskisi
      "Yayınlanan ve iptal edilenler"e iner. Yayın anı updated_at (yayinlandi'ya geçişte yazılır); yoksa planlanan zaman. */
   function yayinAni(j) { var u = msAl(j.updated_at); return isFinite(u) ? u : msAl(j.run_at); }
@@ -1059,7 +1077,7 @@
   function listeNotu() {
     if (!bekleyenNot) return null;
     bittiAc = !!bekleyenNot.bittiAc;
-    var not = h('p', { class: 'bildirim bildirim-' + bekleyenNot.tur + ' kq-liste-not', tabindex: '-1', 'data-odak-anahtar': 'liste-not', text: bekleyenNot.metin });
+    var not = uyariKutu(bekleyenNot.tur, bekleyenNot.metin, { a: { class: 'kq-liste-not', tabindex: '-1', 'data-odak-anahtar': 'liste-not' } });
     bekleyenNot = null;
     return not;
   }
@@ -1106,7 +1124,7 @@
       var pb = bolumBaslik('kq-plan-b', L('Planlananlar', 'Scheduled'), acik.length);
       b = b || pb;
       var plan = [pb];
-      if (!acik.length) plan.push(h('p', { class: 'bildirim', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
+      if (!acik.length) plan.push(h('p', { class: 'kq-acik-yok', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
       plan.push(gunTablosu(yakin));
       if (uzak.length) plan.push(acilir('uzak', 'kq-uzak', L('Sonraki haftalar', 'Later weeks') + ' (' + uzak.length + ')', gunTablosu(uzak), sessiz && 'uzak' in acikDurum ? acikDurum.uzak : !yakin.length));
       fr.appendChild(h('section', { class: 'kq-bolum', 'aria-labelledby': 'kq-plan-b' }, plan));
@@ -1262,21 +1280,22 @@
         h('a', { href: lnk('gecmis'), text: L('İçerik geçmişinden seç', 'Pick it from Content history') })]));
     }
     if (duzenle && job.state === 'planlandi') {
-      kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('Bu gönderi planlandı. Kaydedersen onay düşer ve gönderi yeniden onayını bekler; onaylamadan yayınlanmaz.', 'This post is scheduled. If you save, the approval is removed and the post waits for your approval again; it is not published without it.') }));
+      // ykux8 (A-3.2): jargon yok ("onay düşer"); bilgi tonu, düğme "Kaydet ve onaya gönder"
+      kok.appendChild(uyariKutu('bilgi', L('Planlı bir gönderiyi düzenliyorsun. Kaydedince yeniden onaylaman gerekir; o zamana kadar yayınlanmaz.', 'You\'re editing a scheduled post. Once you save, you need to approve it again; it won\'t be published until then.'), { a: { class: 'kq-duzenle-not', id: 'kq-duzenle-not' } }));
     }
     if (kopyadan) {
-      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('#' + kopyadan + ' gönderisinden dolduruldu. Gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from post #' + kopyadan + '. Review it, pick a day and time, and send it for approval.') }));
+      kok.appendChild(uyariKutu('bilgi', L('#' + kopyadan + ' gönderisinden dolduruldu. Gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from post #' + kopyadan + '. Review it, pick a day and time, and send it for approval.')));
     } else if (on && on.yok) {
-      kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('#' + on.id + ' taslağı bulunamadı (taslaklar 3 gün saklanır) ya da LinkedIn, Instagram veya video taslağı değil. Metni aşağıya kendin yazabilirsin.', 'Draft #' + on.id + ' was not found (drafts are kept for 3 days) or is not a LinkedIn, Instagram or video draft. You can write the text below yourself.') }));
+      kok.appendChild(uyariKutu('uyari', L('#' + on.id + ' taslağı bulunamadı (taslaklar 3 gün saklanır) ya da LinkedIn, Instagram veya video taslağı değil. Metni aşağıya kendin yazabilirsin.', 'Draft #' + on.id + ' was not found (drafts are kept for 3 days) or is not a LinkedIn, Instagram or video draft. You can write the text below yourself.')));
     } else if (on && on.id && on.kaynak === 'video' && !on.media_url) {
-      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('İçerik geçmişi\'ndeki #' + on.id + ' video/karusel taslağının açıklamasıyla dolduruldu. Instagram gönderisi tek görselle ya da tek videoyla (Reels) yayınlanır: görsel ya da video bağlantısını ekle, gün ve saat seç, onaya gönder.', 'Filled with the caption of video/carousel draft #' + on.id + ' in Content history. The Instagram post goes out with a single image or a single video (Reels): add the image or video link, pick a day and time, and send it for approval.') }));
+      kok.appendChild(uyariKutu('bilgi', L('İçerik geçmişi\'ndeki #' + on.id + ' video/karusel taslağının açıklamasıyla dolduruldu. Instagram gönderisi tek görselle ya da tek videoyla (Reels) yayınlanır: görsel ya da video bağlantısını ekle, gün ve saat seç, onaya gönder.', 'Filled with the caption of video/carousel draft #' + on.id + ' in Content history. The Instagram post goes out with a single image or a single video (Reels): add the image or video link, pick a day and time, and send it for approval.')));
     } else if (on && on.id) {
       var taslakMedya = on.media_url && !(on.ek && !on.ekHata); // stüdyo dosyası geldiyse medya taslaktan değil
-      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: taslakMedya && Array.isArray(on.items) && on.items.length >= KARUSEL_MIN
+      kok.appendChild(uyariKutu('bilgi', taslakMedya && Array.isArray(on.items) && on.items.length >= KARUSEL_MIN
         ? L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından metin ve ' + on.items.length + ' görsel dolduruldu. Gözden geçir, gün ve saat seç, onaya gönder.', 'The text and ' + on.items.length + ' images were filled from draft #' + on.id + ' in Content history. Review them, pick a day and time, and send it for approval.')
         : taslakMedya
         ? L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından metin ve ' + (on.media_type === 'video' ? 'video' : 'görsel') + ' dolduruldu. Gözden geçir, gün ve saat seç, onaya gönder.', 'The text and ' + (on.media_type === 'video' ? 'video' : 'image') + ' were filled from draft #' + on.id + ' in Content history. Review them, pick a day and time, and send it for approval.')
-        : L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından dolduruldu. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from draft #' + on.id + ' in Content history. Review the text, pick a day and time, and send it for approval.') }));
+        : L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından dolduruldu. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from draft #' + on.id + ' in Content history. Review the text, pick a day and time, and send it for approval.')));
     }
     if (on && on.ek) kok.appendChild(ekNot(on));
     if (on && on.kut) kok.appendChild(kutNot(on));
@@ -1593,7 +1612,8 @@
     function ttKutu(ad, etiket, isaretli) {
       var id = 'kq-tt-' + ad;
       var k = h('input', { type: 'checkbox', id: id, name: 'tt_' + ad, class: 'kq-onay-kutu', checked: isaretli });
-      return { k: k, el: h('div', { class: 'kq-onay-sira' }, [k, h('label', { for: id, class: 'kq-cumle', text: etiket })]) };
+      // ykux8 (A-5.3): kit ck-onay; satırın tamamı tıklanır (≥ 44 px)
+      return { k: k, el: h('label', { class: 'ck-onay kq-onay-sira', for: id }, [k, h('span', { class: 'kq-cumle', text: etiket })]) };
     }
     var ttYorum = ttKutu('yorum', L('Yorumlara izin ver', 'Allow comments'), ttOn.disable_comment === false);
     var ttDuet = ttKutu('duet', L('Duet\'e izin ver', 'Allow Duet'), ttOn.disable_duet === false);
@@ -1615,7 +1635,7 @@
     var ttPanel = h('fieldset', { class: 'secim-grup kq-tt-panel', hidden: true }, [
       h('legend', { text: L('TikTok paylaşım ayarları', 'TikTok posting settings') }),
       ttKimlik,
-      TT_DENETIMSIZ ? h('p', { class: 'bildirim bildirim-bilgi', text: L('TikTok onayı bekleniyor: şimdilik yalnız "Sadece ben" paylaşılabilir; TikTok hesabı gizli olmalı.', 'Waiting for TikTok approval: for now only "Only me" can be posted, and the TikTok account must be private.') }) : null,
+      TT_DENETIMSIZ ? uyariKutu('bilgi', L('TikTok onayı bekleniyor: şimdilik yalnız "Sadece ben" paylaşılabilir; TikTok hesabı gizli olmalı.', 'Waiting for TikTok approval: for now only "Only me" can be posted, and the TikTok account must be private.')) : null,
       h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: 'kq-tt-gizlilik', text: L('Bu videoyu kimler görebilir?', 'Who can view this video?') }), ttSec, ttSecIpucu]),
       h('div', { class: 'kq-tt-blok', role: 'group', 'aria-labelledby': 'kq-tt-izin-b' }, [h('p', { class: 'etiket', id: 'kq-tt-izin-b', text: L('Kullanıcılar ne yapabilir?', 'Allow users to') }), ttYorum.el, ttDuet.el, ttStitch.el, ttIzinNot]),
       h('div', { class: 'kq-tt-blok', role: 'group', 'aria-labelledby': 'kq-tt-marka-b' }, [h('p', { class: 'etiket', id: 'kq-tt-marka-b', text: L('İçerik açıklaması', 'Disclose video content') }), ttMarka.el, ttMarkaAlt, ttMarkaNot, ttYz.el, ttYzNot]),
@@ -1651,7 +1671,7 @@
         : ['Gönderiyi onaylayarak TikTok\'un ', bc, bc ? ' ve ' : null, muzik, ' koşullarını kabul edersin.']);
     }
     // ykux2: /publish/tiktok/creator da plana bağlı (P:399 needPlan); kilitliyken istek atılmaz, "Tekrar dene" yerine kilit + Planları gör
-    function ttKilitNotu() { add(ttKimlik, h('p', { class: 'bildirim bildirim-uyari' }, [PLAN_KILIT, ' ', planBag()])); }
+    function ttKilitNotu() { add(ttKimlik, uyariKutu('uyari', [PLAN_KILIT, ' ', planBag()])); }
     function ttYukle() {
       if (ttYuklendi) return;
       ttYuklendi = true;
@@ -1671,7 +1691,7 @@
             : kod === 'platform' ? hataMetni('platform')
             : L('TikTok hesap bilgisi şu an alınamadı. Taslağı kaydedebilirsin; onaydan önce yeniden dene.', 'The TikTok account details could not be loaded right now. You can save the draft; try again before approving.');
           var yeniden = !bag && kod !== 'platform' ? h('button', { type: 'button', class: 'btn btn-metin', text: L('Tekrar dene', 'Try again'), onclick: function () { ttYuklendi = false; ttYukle(); } }) : null;
-          add(ttKimlik, h('p', { class: 'bildirim bildirim-uyari' }, [tx, ' ', bag ? bagLink('Bağlı hesaplar', 'Connected accounts') : yeniden]));
+          add(ttKimlik, uyariKutu('uyari', [tx, ' ', bag ? bagLink('Bağlı hesaplar', 'Connected accounts') : yeniden]));
           return;
         }
         var cr = d.creator;
@@ -1938,7 +1958,9 @@
     ]);
 
     var dugmeler = h('div', { class: 'kq-dugmeler' });
-    var anaBtn = h('button', { type: 'submit', class: 'btn btn-ana', 'data-eylem': duzenle ? 'kaydet' : 'onaya', text: duzenle ? L('Kaydet', 'Save') : L('Onaya gönder', 'Send for approval') });
+    // ykux8 (A-3.2): planlı işi kaydetmek onayı kaldırır; düğme bunu söyler
+    var anaBtn = h('button', { type: 'submit', class: 'btn btn-ana', 'data-eylem': duzenle ? 'kaydet' : 'onaya', 'aria-describedby': duzenle && job.state === 'planlandi' ? 'kq-duzenle-not' : null,
+      text: duzenle ? (job.state === 'planlandi' ? L('Kaydet ve onaya gönder', 'Save and send for approval') : L('Kaydet', 'Save')) : L('Onaya gönder', 'Send for approval') });
     dugmeler.appendChild(anaBtn);
     var taslakBtn = null;
     if (!duzenle) {
@@ -2106,7 +2128,7 @@
         if (!res.data || !res.data.ok || !res.data.job) return res;
         var j = res.data.job;
         if (duzenle) {
-          bekleyenNot = { tur: 'ok', metin: job.state === 'planlandi' ? L('Kaydedildi. Onay düştü; yayınlanması için yeniden onayla.', 'Saved. The approval was removed; approve again to publish.') : L('Kaydedildi.', 'Saved.') };
+          bekleyenNot = { tur: 'ok', metin: job.state === 'planlandi' ? L('Kaydedildi ve onaya gönderildi. Yayınlanması için aşağıdan yeniden onayla.', 'Saved and sent for approval. Approve it again below to publish it.') : L('Kaydedildi.', 'Saved.') };
           return { git: j.id };
         }
         if (eylem !== 'onaya' || j.state !== 'taslak') {
@@ -2718,11 +2740,11 @@
   function iptalAkis(j, acKelime, soru, evet, surer, kaldir) {
     var kap = h('div', { class: 'kq-iptal' });
     var acan = h('button', { type: 'button', class: 'btn btn-cizgi kq-tehlike-cizgi', 'aria-expanded': 'false', text: acKelime });
-    var grup = h('div', { class: 'bildirim bildirim-uyari kq-blok', role: 'group', 'aria-label': acKelime, hidden: true });
     var hata = h('p', { class: 'alan-hata', role: 'alert' });
     var vazgec = h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Vazgeç', 'Keep it') });
     var evetBtn = h('button', { type: 'button', class: 'btn btn-tehlike', text: evet });
-    add(grup, [h('p', { text: soru }), h('div', { class: 'kq-dugmeler' }, [evetBtn, vazgec]), hata]);
+    // ykux8: satır içi onay kit uyarı tonunda (O5 deseni aynı; amber yok)
+    var grup = uyariKutu('uyari', soru, { a: { class: 'kq-iptal-onay', role: 'group', 'aria-label': acKelime, hidden: true }, ek: [h('div', { class: 'kq-dugmeler' }, [evetBtn, vazgec]), hata] });
     acan.addEventListener('click', function () {
       grup.hidden = false; acan.setAttribute('aria-expanded', 'true'); vazgec.focus();
       // Esc: Vazgeç yolu (kapatır, odak açan düğmeye döner)
@@ -2790,13 +2812,16 @@
     }
     var secili = secimler[0][0];
     var z = zamanAlanlari(onek, kayitliGecerli ? kayitli : NaN);
-    var kutu = h('input', { type: 'checkbox', id: onek + '-k', class: 'kq-onay-kutu', 'aria-describedby': onek + '-h' });
-    var cumle = h('label', { for: onek + '-k', class: 'kq-cumle' });
-    var hata = h('p', { class: 'alan-hata', id: onek + '-h', role: 'alert' });
+    var kutu = h('input', { type: 'checkbox', id: onek + '-k', class: 'kq-onay-kutu' });
+    // ykux8 (A-5.3): kit ck-onay; satırın tamamı tıklanır, cümle düğmenin açıklaması (aria-describedby)
+    var cumle = h('span', { class: 'kq-cumle', id: onek + '-c' });
+    // ykux8 inceleme 1: kit aria-disabled düğmedeki tıklamayı yakalama aşamasında durdurur (bilesenler.md); pasifliğin nedeni basınca
+    // değil, düğmenin altında görünür ipucuyla söylenir ve düğmenin açıklamasına (aria-describedby) bağlanır
+    var neden = h('p', { class: 'ipucu kq-onay-neden', id: onek + '-n', text: L('Onaylamak için önce kutuyu işaretle.', 'Tick the box above to approve.') });
     // TikTok (Direct Post arayüz kuralları): onaydan önce paylaşılacak hesap (@kullanıcı), seçilen ayarların özeti ve
     // Müzik Kullanım / Markalı İçerik rızası görünür; hesap okunamazsa ya da seçilen görünürlük artık yoksa onay kilitli.
-    var tt = j.platform === 'tiktok', ttHesap = '', ttHazir = !tt, ttKilitMetni = '';
-    var ttBilgi = tt ? h('div', { class: 'kq-tt-onay', 'aria-live': 'polite' }) : null;
+    var tt = j.platform === 'tiktok', ttHesap = '', ttHazir = !tt;
+    var ttBilgi = tt ? h('div', { class: 'kq-tt-onay', id: onek + '-tt', 'aria-live': 'polite' }) : null;
     // YouTube: onaydan önce başlık, görünürlük ve çocuklara özel beyanı görünür (ayarlar onay özetine dahil)
     var yt = j.platform === 'youtube';
     if (yt) {
@@ -2831,15 +2856,15 @@
         : ['Onaylayarak TikTok\'un ', bc, bc ? ' ve ' : null, muzik, ' koşullarını kabul edersin.']);
     }
     function ttKilitle(metin, ek) {
-      ttHazir = false; ttKilitMetni = metin;
-      btn.setAttribute('aria-disabled', 'true');
+      ttHazir = false;
+      dugmeDurum();
       bosalt(ttBilgi);
-      add(ttBilgi, h('p', { class: 'bildirim bildirim-uyari' }, [metin, ek ? ' ' : null, ek || null]));
+      add(ttBilgi, uyariKutu('uyari', [metin, ek ? ' ' : null, ek || null]));
     }
     function ttOku() {
       bosalt(ttBilgi);
-      ttHazir = false; ttKilitMetni = L('TikTok hesabı okunuyor; biraz bekle.', 'Reading the TikTok account; please wait.');
-      btn.setAttribute('aria-disabled', 'true');
+      ttHazir = false;
+      dugmeDurum();
       ttBilgi.appendChild(h('p', { class: 'ipucu', text: L('TikTok hesabı okunuyor…', 'Reading the TikTok account…') }));
       api('GET', '/publish/tiktok/creator').then(function (res) {
         var d = res.data;
@@ -2862,8 +2887,8 @@
         } else if (mx > 0 && sure > mx) {
           ttKilitle(L('Video ' + Math.round(sure) + ' saniye; bu TikTok hesabı en çok ' + mx + ' saniyelik video paylaşabilir.', 'The video is ' + Math.round(sure) + ' seconds; this TikTok account can post videos up to ' + mx + ' seconds.'), h('a', { href: lnk('duzenle=' + j.id), text: L('Düzenle', 'Edit') }));
         } else {
-          ttHazir = true; ttKilitMetni = '';
-          btn.removeAttribute('aria-disabled');
+          ttHazir = true;
+          dugmeDurum();
           bosalt(ttBilgi);
         }
         ttBilgi.insertBefore(h('p', { class: 'kq-tt-hesap' }, [L('Paylaşılacak TikTok hesabı: ', 'Posting to TikTok account: '), h('strong', { text: String(cr.nickname || cr.username || '') }), cr.username ? ' (@' + cr.username + ')' : '']), ttBilgi.firstChild);
@@ -2891,7 +2916,17 @@
         : yt ? (EN ? 'I approve uploading this video to the YouTube channel ' + zm + '.' : 'Bu videonun YouTube kanalına ' + zm + ' yüklenmesini onaylıyorum.')
         : (EN ? 'I approve publishing this text on the ' + k + ' account ' + zm + '.' : 'Bu metnin ' + k + ' hesabında ' + zm + ' yayınlanmasını onaylıyorum.'));
     }
-    function degisti() { kutu.checked = false; kutu.removeAttribute('aria-invalid'); hata.textContent = ''; cumleYaz(); }
+    function degisti() { kutu.checked = false; cumleYaz(); dugmeDurum(); }
+    // ykux8 (A-5.3): kutu işaretlenmeden (ya da TikTok hesabı okunmadan) düğme aria-disabled; odaklanabilir kalır, nedeni görünür.
+    // aria-disabled düğme birincil sayılmaz (panel.js): kutu işaretlenene dek sayfada dolgulu vurgu yok.
+    // Neden: hesap okunmadıysa TikTok bilgi alanı (kilit notu orada), okunduysa kutu boşken ipucu; ikisi aynı anda görünmez.
+    function dugmeDurum() {
+      if (!btn) return;
+      var acik = kutu.checked && ttHazir;
+      if (acik) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true');
+      neden.hidden = !ttHazir || kutu.checked;
+      btn.setAttribute('aria-describedby', onek + '-c' + (acik ? '' : ttHazir ? ' ' + onek + '-n' : ' ' + onek + '-tt'));
+    }
     var kap = h('div', { class: 'kq-onay' });
     if (secimler.length > 1) {
       var sira = h('div', { class: 'secim-sira' });
@@ -2909,19 +2944,20 @@
     [z.gun, z.saat].forEach(function (e) { e.addEventListener('change', degisti); });
     if (ttBilgi) kap.appendChild(ttBilgi);
     kap.appendChild(z.kap);
-    kap.appendChild(h('div', { class: 'kq-onay-sira' }, [kutu, cumle]));
-    kap.appendChild(hata);
-    kutu.addEventListener('change', function () { kutu.removeAttribute('aria-invalid'); hata.textContent = ''; });
-    var btn = h('button', { type: 'button', class: 'btn btn-ana', text: secenek.retry ? L('Onayla ve yeniden dene', 'Approve and retry') : L('Onayla ve planla', 'Approve and schedule') });
+    kap.appendChild(h('label', { class: 'ck-onay kq-onay-sira', for: onek + '-k' }, [kutu, cumle]));
+    kutu.addEventListener('change', dugmeDurum);
+    var btn = h('button', { type: 'button', class: 'btn btn-ana', 'aria-disabled': 'true', text: secenek.retry ? L('Onayla ve yeniden dene', 'Approve and retry') : L('Onayla ve planla', 'Approve and schedule') });
     var sonuc = h('div', { class: 'kq-onay-sonuc' });
     kap.appendChild(h('div', { class: 'kq-dugmeler' }, [btn, secenek.yan || null]));
+    kap.appendChild(neden);
     kap.appendChild(sonuc);
     cumleYaz();
+    dugmeDurum();
     if (tt) ttOku();
     btn.addEventListener('click', function () {
-      if (btn.getAttribute('aria-busy') === 'true') return;
+      // kit pasif (aria-disabled) tıklamayı zaten durdurur; kit yüklenmediyse de kutu boşken ya da hesap okunmadan istek gitmez
+      if (btn.getAttribute('aria-busy') === 'true' || !kutu.checked || !ttHazir) return;
       bosalt(sonuc);
-      if (!ttHazir) { hata.textContent = ''; setTimeout(function () { hata.textContent = ttKilitMetni; }, 30); return; }
       var govde = {};
       if (secili === 'yeni') {
         var ms = zamanDogrula(z.gun, z.saat, z.hata, true);
@@ -2929,12 +2965,6 @@
         govde.run_at = ist(ms).gun + 'T' + ist(ms).saat + ':00+03:00';
       } else if (secili === 'simdi') {
         govde.run_at = isoAl(simdi());
-      }
-      if (!kutu.checked) {
-        kutu.setAttribute('aria-invalid', 'true');
-        hata.textContent = L('Önce kutuyu işaretleyerek onayla.', 'Tick the box first to approve.');
-        kutu.focus();
-        return;
       }
       btn.setAttribute('aria-busy', 'true');
       api('POST', '/publish/jobs/' + j.id + (secenek.retry ? '/retry' : '/approve'), govde).then(function (res) {
@@ -2951,13 +2981,14 @@
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
         // Yüklenen dosyalar ~7 gün saklanır: worker uzak tarihi run_at + max_days ile reddeder (yalnız sayı okunur)
         var gunS = kod === 'run_at' && res.data ? Math.floor(Number(res.data.max_days)) : 0;
-        var p = h('p', { class: 'bildirim bildirim-hata', tabindex: '-1' }, [gunS > 0 && gunS < 100
+        var p = uyariKutu('hata', [gunS > 0 && gunS < 100
           ? L('Yüklenen dosyalar ' + gunS + ' gün saklanır; bu gönderi en geç ' + gunS + ' gün sonrasına planlanabilir. Daha yakın bir gün seç.', 'Uploaded files are kept for ' + gunS + ' days; this post can be scheduled at most ' + gunS + ' days ahead. Pick an earlier day.')
-          : hataMetni(kod)]);
-        if (kod === 'not_connected') add(p, [' ', bagLink('Hesap bağla', 'Connect account')]);
-        if (kod === 'plan_required') { planKilitYaz(res); add(p, [' ', planBag()]); } // ykux2: plan bu arada düştü
-        if (kod === 'state') add(p, [' ', h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk', text: L('Yenile', 'Refresh'), onclick: function () { yenile(j.id); } })]);
-        if (kod === 'media_url' || kod === 'media_type' || /^li_/.test(kod)) add(p, [' ', h('a', { href: lnk('duzenle=' + j.id), text: L('Düzenle', 'Edit') })]);
+          : hataMetni(kod)], { a: { tabindex: '-1' } });
+        var pm = p.querySelector('.ck-uyari__metin');
+        if (kod === 'not_connected') add(pm, [' ', bagLink('Hesap bağla', 'Connect account')]);
+        if (kod === 'plan_required') { planKilitYaz(res); add(pm, [' ', planBag()]); } // ykux2: plan bu arada düştü
+        if (kod === 'state') add(pm, [' ', h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk', text: L('Yenile', 'Refresh'), onclick: function () { yenile(j.id); } })]);
+        if (kod === 'media_url' || kod === 'media_type' || /^li_/.test(kod)) add(pm, [' ', h('a', { href: lnk('duzenle=' + j.id), text: L('Düzenle', 'Edit') })]);
         if (kod === 'run_at' && secili !== 'yeni') {
           var yeniRadyo = kap.querySelector('input[value="yeni"]');
           if (yeniRadyo) { yeniRadyo.checked = true; secili = 'yeni'; z.kap.hidden = false; degisti(); }
@@ -2979,13 +3010,14 @@
     kok.appendChild(h('div', { class: 'kq-ayrinti-bas' }, [b, h('span', { class: 'kq-satir-son' }, [ornekRozet(), durumRozet(j)])]));
     var not = null;
     if (bekleyenNot) {
-      not = h('p', { class: 'bildirim bildirim-' + bekleyenNot.tur, tabindex: '-1', text: bekleyenNot.metin });
+      not = uyariKutu(bekleyenNot.tur, bekleyenNot.metin, { a: { tabindex: '-1' } });
       bekleyenNot = null;
       kok.appendChild(not);
     }
 
-    // Eylemler
-    var eylem = h('section', { class: 'sheet kq-eylem', 'aria-labelledby': 'kq-eylem-b' }, [h('h3', { id: 'kq-eylem-b', text: L('Ne yapmalı?', 'What next?') })]);
+    // Eylemler. ykux8 (A-4.3): eylem isteyen durumda "Sıradaki adım"; bekleyen ve biten durumda "Durum". Biten işte kart vurgusuz
+    var adimMi = !!EYLEM_ISTER[j.state], bittiMi = !!BITTI[j.state];
+    var eylem = h('section', { class: 'sheet kq-eylem' + (bittiMi ? ' kq-eylem-sakin' : ''), 'aria-labelledby': 'kq-eylem-b' }, [h('h3', { id: 'kq-eylem-b', text: adimMi ? L('Sıradaki adım', 'Next step') : L('Durum', 'Status') })]);
     var tiktok = j.platform === 'tiktok', youtube = j.platform === 'youtube';
     var igGorselsiz = (j.platform === 'instagram' || tiktok || youtube) && !j.media_url;
     // TikTok: görünürlük (privacy_level) seçilmeden onaylanamaz; varsayılan yok
@@ -3021,53 +3053,53 @@
       add(eylem, [kilit ? planKilitUyari() : null, h('div', { class: 'kq-dugmeler' }, [kilit ? null : gonder, duzenleLink()]), kilit ? null : gHata,
         iptalAkis(j, L('Taslağı iptal et', 'Cancel draft'), L('Bu taslak iptal edilsin mi? Geri alınamaz.', 'Cancel this draft? This cannot be undone.'), L('İptal et', 'Cancel draft'))]);
     } else if (j.state === 'onay_bekliyor') {
-      if (j.last_error === 'account_changed') eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: sonHata('account_changed') + (kilit ? '' : ' ' + L('Yeniden onayla.', 'Approve again.')) }));
+      if (j.last_error === 'account_changed') eylem.appendChild(uyariKutu('uyari', sonHata('account_changed') + (kilit ? '' : ' ' + L('Yeniden onayla.', 'Approve again.'))));
       // ykux2: cron'un düşürdüğü işte not aynı; kilitliyken sonuna "Planları gör" eklenir ve ayrı kilit kutusu çizilmez (tek mesaj)
       var planNotu = j.last_error === 'plan_required';
-      if (planNotu) eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari' }, [sonHata('plan_required') + ' ' + L('Pro plana geçince yeniden onayla.', 'Approve again after you move to Pro.'), kilit ? ' ' : null, kilit ? planBag() : null]));
+      if (planNotu) eylem.appendChild(uyariKutu('uyari', [sonHata('plan_required') + ' ' + L('Pro plana geçince yeniden onayla.', 'Approve again after you move to Pro.'), kilit ? ' ' : null, kilit ? planBag() : null]));
       if (!kilit) eylem.appendChild(h('p', { text: L('Onayını bekliyor. Onaylarsan seçilen saatte yayınlanır; onaylamazsan hiçbir şey yayınlanmaz.', 'Waiting for your approval. If you approve, it is published at the chosen time; otherwise nothing is published.') }));
       if (kilit) {
         add(eylem, [planNotu ? null : planKilitUyari(), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else if (igGorselsiz) {
-        add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: tiktok
+        add(eylem, [uyariKutu('uyari', tiktok
           ? L('TikTok için video bağlantısı gerekli. Önce gönderiyi düzenle.', 'TikTok needs a video link. Edit the post first.')
           : youtube ? L('YouTube için video bağlantısı gerekli. Önce gönderiyi düzenle.', 'YouTube needs a video link. Edit the post first.')
-          : L('Instagram için görsel ya da video bağlantısı gerekli. Önce gönderiyi düzenle.', 'Instagram needs an image or video link. Edit the post first.') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
+          : L('Instagram için görsel ya da video bağlantısı gerekli. Önce gönderiyi düzenle.', 'Instagram needs an image or video link. Edit the post first.')), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else if (ttAyarsiz) {
-        add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: hataMetni('tt_opts') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
+        add(eylem, [uyariKutu('uyari', hataMetni('tt_opts')), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else if (ytAyarsiz) {
-        add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: hataMetni('yt_opts') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
+        add(eylem, [uyariKutu('uyari', hataMetni('yt_opts')), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else {
         eylem.appendChild(onayBlok(j, { yan: duzenleLink() }));
       }
       eylem.appendChild(iptalAkis(j, L('Reddet', 'Reject'), L('Bu gönderi reddedilsin mi? İptal edilir ve yayınlanmaz.', 'Reject this post? It is cancelled and will not be published.'), L('Reddet', 'Reject'), L('Reddediliyor…', 'Rejecting…')));
     } else if (j.state === 'planlandi' && tiktok && j.uploaded) {
       add(eylem, [
-        h('p', { class: 'bildirim bildirim-ok', text: L('Onaylandı: ', 'Approved: ') + kisaTarih(msAl(j.approved_at)) + '. ' + hataMetni('tt_uploading') }),
+        uyariKutu('bilgi', L('Onaylandı: ', 'Approved: ') + kisaTarih(msAl(j.approved_at)) + '. ' + hataMetni('tt_uploading')), // §2-O1: işleniyor = bilgi
         h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), yenileDugmesi()])
       ]);
     } else if (j.state === 'planlandi') {
       // ykux1: geçişte (Sırada / Yayınlanıyor / Yeniden denenecek) durum kutusu O2 eylem metniyle; olağan planda eski satır
       var gKutu = gecisKutusu(j, gd), olagan = gd.kod === 'planlandi';
       add(eylem, [
-        gKutu || h('p', { class: 'bildirim bildirim-ok', text: L('Planlandı: ', 'Scheduled: ') + zamanMetni(ms) + L(' (İstanbul). Onaylandı: ', ' (Istanbul). Approved: ') + kisaTarih(msAl(j.approved_at)) + '.' }),
+        gKutu || durumMetni(L('Planlandı: ', 'Scheduled: ') + zamanMetni(ms) + L(' (İstanbul). Onaylandı: ', ' (Istanbul). Approved: ') + kisaTarih(msAl(j.approved_at)) + '.'), // §2-O1: planlandi nötr
         tiktok && olagan ? h('p', { class: 'ipucu', text: L('TikTok videoyu yükledikten sonra işler; paylaşım birkaç dakika sürebilir.', 'TikTok processes the video after upload; posting can take a few minutes.') }) : null,
         youtube && olagan ? h('p', { class: 'ipucu', text: L('Video seçilen saatte YouTube kanalına Shorts olarak yüklenir; YouTube işlerken görünmesi birkaç dakika sürebilir.', 'The video is uploaded to the YouTube channel as a Short at the chosen time; it can take a few minutes to appear while YouTube processes it.') }) : null,
-        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), duzenleLink(L('Düzenle (onay düşer)', 'Edit (removes approval)')), gecisteMi(j, simdi()) ? yenileDugmesi() : null]),
+        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), duzenleLink(), gecisteMi(j, simdi()) ? yenileDugmesi() : null]),
         iptalAkis(j, L('Planı iptal et', 'Cancel schedule'), L('Bu plan iptal edilsin mi? Gönderi yayınlanmaz; yeniden planlamak için yeni gönderi eklemen gerekir.', 'Cancel this schedule? The post will not be published; to schedule it again you need to add a new post.'), L('İptal et', 'Cancel schedule'))
       ]);
     } else if (j.state === 'yayinlaniyor') {
       add(eylem, [
-        h('p', { class: 'bildirim', text: L('Şu an yayınlanıyor. Sonuç birkaç dakika içinde burada görünür.', 'Publishing now. The result appears here within a few minutes.') + (tiktok ? ' ' + L('TikTok videoyu işlerken paylaşım birkaç dakika sürebilir.', 'While TikTok processes the video, posting can take a few minutes.') : '') }),
+        uyariKutu('bilgi', L('Şu an yayınlanıyor. Sonuç birkaç dakika içinde burada görünür.', 'Publishing now. The result appears here within a few minutes.') + (tiktok ? ' ' + L('TikTok videoyu işlerken paylaşım birkaç dakika sürebilir.', 'While TikTok processes the video, posting can take a few minutes.') : '')),
         h('div', { class: 'kq-dugmeler' }, yenileDugmesi())
       ]);
     } else if (j.state === 'yayinlandi') {
       var urn = /^urn:li:(share|ugcPost|activity):\d+$/.test(j.remote_id || '') ? j.remote_id : null;
       var ytId = youtube && /^[A-Za-z0-9_-]{6,64}$/.test(j.remote_id || '') ? j.remote_id : null;
       add(eylem, [
-        h('p', { class: 'bildirim bildirim-ok', text: L('Yayınlandı.', 'Published.') + (isFinite(msAl(j.updated_at)) ? ' ' + kisaTarih(msAl(j.updated_at)) + '.' : '') }),
+        uyariKutu('ok', L('Yayınlandı.', 'Published.') + (isFinite(msAl(j.updated_at)) ? ' ' + kisaTarih(msAl(j.updated_at)) + '.' : '')),
         // YouTube gizliliği "Özel"e kilitlediyse (denetimsiz uygulama) video var ama herkese açık değil
-        j.last_error === 'yt_private_locked' ? h('p', { class: 'bildirim', text: sonHata('yt_private_locked') }) : null,
+        j.last_error === 'yt_private_locked' ? uyariKutu('uyari', sonHata('yt_private_locked')) : null,
         dugmeSira([
           urn ? h('a', { class: 'btn btn-cizgi', href: 'https://www.linkedin.com/feed/update/' + urn + '/', target: '_blank', rel: 'noopener noreferrer', text: L('LinkedIn\'de aç', 'Open on LinkedIn') }) : null,
           ytId ? h('a', { class: 'btn btn-cizgi', href: 'https://www.youtube.com/shorts/' + encodeURIComponent(ytId), target: '_blank', rel: 'noopener noreferrer', text: L('YouTube\'da aç', 'Open on YouTube') }) : null,
@@ -3083,13 +3115,13 @@
         adimlar.appendChild(h('li', { text: L('Yeniden onayla.', 'Approve again.') }));
       }
       add(eylem, [
-        h('div', { class: 'bildirim bildirim-hata kq-blok' }, [h('p', { class: 'kq-kalin', text: L('Yayınlanamadı', 'Not published') }), h('p', { text: sonHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.') })]),
+        uyariKutu('hata', sonHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.'), { baslik: L('Yayınlanamadı', 'Not published') }),
         adimlar,
         // ykux2: kilitliyken yeniden deneme bloğu ve adımlar yerine kilit kutusu
-        kilit ? planKilitUyari() : igGorselsiz || ttAyarsiz || ytAyarsiz ? h('p', { class: 'bildirim bildirim-uyari', text: tiktok
+        kilit ? planKilitUyari() : igGorselsiz || ttAyarsiz || ytAyarsiz ? uyariKutu('uyari', tiktok
           ? L('TikTok için video bağlantısı ve görünürlük gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'TikTok needs a video link and a visibility setting; this post cannot be edited, add a new post.')
           : youtube ? L('YouTube için video bağlantısı, başlık ve çocuklara özel beyanı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'YouTube needs a video link, a title and the made-for-kids choice; this post cannot be edited, add a new post.')
-          : L('Instagram için görsel ya da video bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image or video link; this post cannot be edited, add a new post.') }) : onayBlok(j, { retry: true }),
+          : L('Instagram için görsel ya da video bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image or video link; this post cannot be edited, add a new post.')) : onayBlok(j, { retry: true }),
         // ykux4: düzenlenemeyen işte "Bu metinle yeni gönderi" kopyalamanın yanında
         dugmeSira([kopyalaDugmesi(j), !kilit && (igGorselsiz || ttAyarsiz || ytAyarsiz) ? yeniMetinle(j) : null]),
         // ykux4 (B1 a, O5): başarısız işi kuyruktan kaldır; satır içi onay, geri alma yok (B8). kontrol dalında yok
@@ -3124,13 +3156,11 @@
         });
       });
       add(eylem, [
-        h('div', { class: 'bildirim bildirim-uyari kq-blok' }, [
-          h('p', { class: 'kq-kalin', text: L('Sonuç belirsiz', 'Result unclear') }),
-          h('p', { text: sonHata(j.last_error) || L('Gönderi yayınlanmış olabilir.', 'The post may have been published.') }),
+        uyariKutu('uyari', sonHata(j.last_error) || L('Gönderi yayınlanmış olabilir.', 'The post may have been published.'), { baslik: L('Sonuç belirsiz', 'Result unclear'), ek: [
           // ykux2: kilitliyken yeniden deneme kapalı; yalnız kontrol + işaretle kısmı kalır
-          h('p', { text: kilit ? L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle.', 'Check your ' + kanal + ' account first. If the post is there, mark it.')
+          h('p', { class: 'ck-uyari__metin', text: kilit ? L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle.', 'Check your ' + kanal + ' account first. If the post is there, mark it.')
             : L('Önce ' + kanal + ' hesabını kontrol et. Gönderi oradaysa işaretle; yoksa yeniden dene. Kontrol etmeden yeniden denersen gönderi iki kez çıkabilir.', 'Check your ' + kanal + ' account first. If the post is there, mark it; if not, retry. Retrying without checking may publish it twice.') })
-        ]),
+        ] }),
         // ykux2: kilitliyken "Yayında değil, yeniden dene" yerine kilit kutusu; "Yayında, işaretle" açık
         h('div', { class: 'kq-dugmeler' }, [yayinda, kilit ? null : tekrarAc]),
         dHata,
@@ -3140,7 +3170,7 @@
       // ykux4 (Y-3): kuyruktan kaldırılan başarısız iş ayrı anlatılır; metin varsa "Bu metinle yeni gönderi", yoksa boş form bağlantısı
       var yeniK = yeniMetinle(j);
       add(eylem, [
-        h('p', { class: 'bildirim', text: kaldirildiMi(j, events) ? L('Kuyruktan kaldırıldı; yayınlanamamıştı.', 'Removed from the queue; it had not been published.') : L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }),
+        durumMetni(kaldirildiMi(j, events) ? L('Kuyruktan kaldırıldı; yayınlanamamıştı.', 'Removed from the queue; it had not been published.') : L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.'), true), // §2-O1: iptal sessiz
         dugmeSira([kopyalaDugmesi(j), yeniK || (kilit ? null : h('a', { class: 'btn btn-metin', href: lnk('yeni'), text: L('Yeni gönderi ekle', 'Add a new post') }))])
       ]);
     }
@@ -3437,15 +3467,15 @@
   function ekNot(on) {
     if (on.ekHata) {
       var t = EK_HATA[on.ekHata] || L('Stüdyo dosyası yüklenemedi: ', 'The Studio file couldn\'t be uploaded: ') + hataMetni(on.ekHata, on.ekDurum);
-      return h('p', { class: 'bildirim bildirim-uyari', text: t });
+      return uyariKutu('uyari', t);
     }
     var ad = EK_TUR_AD[on.ekTur] || EK_TUR_AD.gorsel, n = Array.isArray(on.items) ? on.items.length : 0;
     if (on.ekWebm) {
-      return h('p', { class: 'bildirim bildirim-uyari', text: L('Stüdyo videosu WebM olarak yüklendi ve forma eklendi. LinkedIn ve Instagram yalnız MP4 kabul eder; bu video yalnız TikTok ya da YouTube\'da yayınlanabilir. LinkedIn ya da Instagram için videoyu Chrome ya da Safari\'de MP4 olarak yeniden dışa aktar.', 'The Studio video was uploaded as WebM and added to the form. LinkedIn and Instagram only accept MP4, so this video can only go to TikTok or YouTube. For LinkedIn or Instagram, export the video again as MP4 in Chrome or Safari.') });
+      return uyariKutu('uyari', L('Stüdyo videosu WebM olarak yüklendi ve forma eklendi. LinkedIn ve Instagram yalnız MP4 kabul eder; bu video yalnız TikTok ya da YouTube\'da yayınlanabilir. LinkedIn ya da Instagram için videoyu Chrome ya da Safari\'de MP4 olarak yeniden dışa aktar.', 'The Studio video was uploaded as WebM and added to the form. LinkedIn and Instagram only accept MP4, so this video can only go to TikTok or YouTube. For LinkedIn or Instagram, export the video again as MP4 in Chrome or Safari.'));
     }
-    return h('p', { class: 'bildirim bildirim-bilgi', text: on.ekTur === 'karusel' && n >= KARUSEL_MIN
+    return uyariKutu('bilgi', on.ekTur === 'karusel' && n >= KARUSEL_MIN
       ? L('Stüdyo\'daki karusel (' + n + ' görsel) yüklendi ve forma eklendi. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'The Studio carousel (' + n + ' images) was uploaded and added to the form. Review the text, pick a day and time, and send it for approval.')
-      : L('Stüdyo\'daki dosya (' + ad + ') yüklendi ve forma eklendi. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'The Studio file (' + ad + ') was uploaded and added to the form. Review the text, pick a day and time, and send it for approval.') });
+      : L('Stüdyo\'daki dosya (' + ad + ') yüklendi ve forma eklendi. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'The Studio file (' + ad + ') was uploaded and added to the form. Review the text, pick a day and time, and send it for approval.'));
   }
   // smc-ek kaydını okur, POST /publish/media ile yükler, öneri nesnesine (on) yazar. Hata olursa form yine açılır, not düşer.
   function ekEkle(on) {
@@ -3536,10 +3566,10 @@
     return on;
   }
   function kutNot(on) {
-    if (on.kutHata) return h('p', { class: 'bildirim bildirim-uyari', text: L('Kütüphane dosyası forma aktarılamadı (sayfa yenilendi ya da 10 dakikadan eski). Kütüphanede yeniden Yayınla\'ya bas ya da Medya seç › Kütüphanem sekmesini kullan.', 'The library file couldn\'t be added to the form (the page was refreshed or it is older than 10 minutes). Press Publish in the Library again, or use Choose media › My library.') });
-    if (on.kutWebm) return h('p', { class: 'bildirim bildirim-uyari', text: L('Kütüphanedeki WebM video forma eklendi. LinkedIn ve Instagram yalnız MP4 kabul eder; bu video yalnız TikTok ya da YouTube\'da yayınlanabilir.', 'The WebM video from your library was added to the form. LinkedIn and Instagram only accept MP4, so this video can only go to TikTok or YouTube.') });
+    if (on.kutHata) return uyariKutu('uyari', L('Kütüphane dosyası forma aktarılamadı (sayfa yenilendi ya da 10 dakikadan eski). Kütüphanede yeniden Yayınla\'ya bas ya da Medya seç › Kütüphanem sekmesini kullan.', 'The library file couldn\'t be added to the form (the page was refreshed or it is older than 10 minutes). Press Publish in the Library again, or use Choose media › My library.'));
+    if (on.kutWebm) return uyariKutu('uyari', L('Kütüphanedeki WebM video forma eklendi. LinkedIn ve Instagram yalnız MP4 kabul eder; bu video yalnız TikTok ya da YouTube\'da yayınlanabilir.', 'The WebM video from your library was added to the form. LinkedIn and Instagram only accept MP4, so this video can only go to TikTok or YouTube.'));
     var ad = on.kutAd || L('dosya', 'file');
-    return h('p', { class: 'bildirim bildirim-bilgi', text: L('Kütüphanedeki “' + ad + '” yayına hazırlandı ve forma eklendi. Metni yaz, gün ve saat seç, onaya gönder.', '“' + ad + '” from your library is ready to publish and was added to the form. Write the text, pick a day and time, and send it for approval.') });
+    return uyariKutu('bilgi', L('Kütüphanedeki “' + ad + '” yayına hazırlandı ve forma eklendi. Metni yaz, gün ve saat seç, onaya gönder.', '“' + ad + '” from your library is ready to publish and was added to the form. Write the text, pick a day and time, and send it for approval.'));
   }
   function kutYukle(my) {
     yukleniyor();
