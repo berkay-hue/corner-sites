@@ -152,13 +152,15 @@ test("büyük dosya (48 MB): yalnız baş (≤64 KB) + kuyruk (≤64 KB) okunur,
 /* ---------- motor: yalnız WebM yolunda, tembel ---------- */
 test("motor: yardımcı yalnız WebM çıkışında çağrılır; MP4 yolu onu yüklemez; dönüş biçimi aynı; süre kayıt durduğu an ölçülür", () => {
   const m = yorumsuz(MO);
-  assert.ok(m.includes("const WEBM_SURE = '/assets/webm-sure.js?v=w1';"));
+  assert.ok(m.includes("const WEBM_SURE = '/assets/webm-sure.js?v=w2';"));
   assert.ok(existsSync(new URL("assets/webm-sure.js", S)));
   assert.match(m, /const ham = new Blob\(chunks, \{ type: fmt\.mime \}\);\s*if \(!ham\.size\) \{ reject\(new Error\('empty_video'\)\); return; \}/);
-  assert.match(m, /if \(fmt\.ext !== 'webm'\) \{ bitir\(ham\); return; \}\s*webmSureYaz\(ham, kayitSn\)\.then\(bitir, function \(\) \{ bitir\(ham\); \}\);/);
+  assert.match(m, /if \(fmt\.ext !== 'webm'\) \{ bitir\(ham\); return; \}\s*const sonra = function \(blob\) \{ if \(signal && signal\.aborted\) \{ reject\(new DOMException\('Aborted', 'AbortError'\)\); return; \} bitir\(blob\); \};\s*webmSureYaz\(ham, kayitSn\)\.then\(sonra, function \(\) \{ sonra\(ham\); \}\);/);
+  /* inceleme 1: betik WebM belli olur olmaz kayıtla paralel istenir (yalnız WebM; MP4 yolunda istenmez) */
+  assert.match(m, /if \(!fmt\) \{ acKapat\(\); throw new Error\('video_unsupported'\); \}\s*if \(fmt\.ext === 'webm'\) webmSureYukle\(\);/);
   assert.ok(m.includes("resolve({ blob: blob, mime: fmt.mime, ext: fmt.ext, audio: !!adest });"));
   assert.equal((m.match(/webmSureYaz\(/g) || []).length, 2, "tanım + tek çağrı");
-  assert.equal((m.match(/webmSureYukle\(/g) || []).length, 2, "tanım + tek çağrı");
+  assert.equal((m.match(/webmSureYukle\(/g) || []).length, 3, "tanım + ön yükleme + webmSureYaz içi");
   assert.match(m, /if \(t >= total \+ 0\.3\) \{ state = 'stopping'; kayitSn = \(performance\.now\(\) - t0\) \/ 1000;/);
   /* hiçbir HTML yardımcıyı doğrudan yüklemez (tembel) */
   const gez = (d) => readdirSync(new URL(d, S), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));
@@ -166,9 +168,9 @@ test("motor: yardımcı yalnız WebM çıkışında çağrılır; MP4 yolu onu y
 });
 
 function motorYukleyici({ yuklenir = true, hata = false, sessiz = false } = {}) {
-  const K = { betik: [], zaman: [] }, window = {};
-  const document = { head: { appendChild(s) { K.betik.push(s.src); if (sessiz) return; Promise.resolve().then(() => { if (hata) s.onerror(); else { if (yuklenir) window.SmcWebmSure = W; s.onload(); } }); } }, createElement: () => ({}) };
-  const kod = "const WEBM_SURE = '/assets/webm-sure.js?v=w1'; let webmSureP = null;\n" + islev(MO, "webmSureYukle") + "\n" + islev(MO, "webmSureYaz") + "\n;({ webmSureYukle, webmSureYaz })";
+  const K = { betik: [], zaman: [], kalan: 0 }, window = {};
+  const document = { head: { appendChild(s) { K.betik.push(s.src); K.kalan++; s.remove = () => { K.kalan--; }; if (sessiz) return; Promise.resolve().then(() => { if (hata) s.onerror(); else { if (yuklenir) window.SmcWebmSure = W; s.onload(); } }); } }, createElement: () => ({}) };
+  const kod = "const WEBM_SURE = '/assets/webm-sure.js?v=w2'; let webmSureP = null;\n" + islev(MO, "webmSureYukle") + "\n" + islev(MO, "webmSureYaz") + "\n;({ webmSureYukle, webmSureYaz })";
   const ctx = { window, document, Promise, setTimeout: (f, ms) => { K.zaman.push({ f, ms }); return K.zaman.length; }, clearTimeout() {} };
   return { K, window, ...vm.runInNewContext(kod, ctx) };
 }
@@ -176,14 +178,16 @@ test("motor yükleyici: tek betik (önbellekli), yüklenince süre yazılır; y�
   const b = blobOf(webm());
   const a = motorYukleyici();
   const c1 = await a.webmSureYaz(b, 5), c2 = await a.webmSureYaz(b, 5);
-  assert.equal(a.K.betik.length, 1, "betik bir kez eklenir"); assert.equal(a.K.betik[0], "/assets/webm-sure.js?v=w1");
+  assert.equal(a.K.betik.length, 1, "betik bir kez eklenir"); assert.equal(a.K.betik[0], "/assets/webm-sure.js?v=w2");
   assert.equal(ozet(await bayt(c1)).sure, 5000); assert.equal(c2.size, b.size + 11);
   const h = motorYukleyici({ hata: true });
   assert.equal(await h.webmSureYaz(b, 5), b, "onerror → aynı blob");
   await h.webmSureYaz(b, 5); assert.equal(h.K.betik.length, 2, "başarısız yükleme önbelleğe girmez");
+  assert.equal(h.K.kalan, 0, "başarısız betik head'den kaldırılır (ölü betik birikmez)");
+  assert.equal(a.K.kalan, 1, "başarılı betik yerinde kalır");
   const z = motorYukleyici({ sessiz: true }); const p = z.webmSureYaz(b, 5);
   assert.equal(z.K.zaman[0].ms, 5000); z.K.zaman[0].f();
-  assert.equal(await p, b, "zaman aşımı → aynı blob");
+  assert.equal(await p, b, "zaman aşımı → aynı blob"); assert.equal(z.K.kalan, 0, "zaman aşımında betik kaldırılır");
   /* yardımcı boş blob döndürürse (beklenmedik) özgün blob kullanılır */
   const bos = motorYukleyici(); bos.window.SmcWebmSure = { yaz: () => Promise.resolve(new Blob([])) };
   assert.equal(await bos.webmSureYaz(b, 5), b);
@@ -196,16 +200,16 @@ test("kaynak: yardımcı küçük, CSP uyumlu (innerHTML/eval/satır içi stil y
   const w = yorumsuz(WS);
   assert.ok(!/innerHTML|eval\(|new Function|\.style\.|document\./.test(w));
   assert.deepEqual(Object.keys(W).sort(), ["planla", "surum", "yaz"]);
-  assert.equal(W.surum, "w1");
+  assert.equal(W.surum, "w2");
   for (const f of ["generate.js", "varlik.js"]) { const u = new URL("./" + f, import.meta.url); if (existsSync(u)) assert.ok(!readFileSync(u, "utf8").includes("webm-sure"), f); }
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-motor.js f9 (Video, Görsel, Blog; TR + EN); eski f8 hiçbir HTML'de kalmadı", () => {
+test("?v: studyo-motor.js f10 (Video, Görsel, Blog; TR + EN); eski f1–f9 hiçbir HTML'de kalmadı", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html", "blog.html", "en/blog.html"]) {
     const s = oku(h);
-    assert.equal(s.split('<script src="/assets/studyo-motor.js?v=f9" defer></script>').length - 1, 1, h);
+    assert.equal(s.split('<script src="/assets/studyo-motor.js?v=f10" defer></script>').length - 1, 1, h);
   }
   const gez = (d) => readdirSync(new URL(d, S), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));
-  for (const f of gez("")) assert.ok(!/studyo-motor\.js\?v=f[1-8]"/.test(oku(f)), f);
+  for (const f of gez("")) assert.ok(!/studyo-motor\.js\?v=f[1-9]"/.test(oku(f)), f);
 });

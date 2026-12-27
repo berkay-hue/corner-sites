@@ -3,8 +3,9 @@
    geçersiz (0, NaN, sonsuz) olanı yerinde günceller; başka hiçbir bayta dokunmaz.
    Yalnız studyo-motor.js'nin WebM çıkışında tembel yüklenir (MP4 yolunda yüklenmez). Sunucudaki süre onarımı (#970) yedek olarak kalır.
    Güvenlik: dosyanın yalnız başı (en çok 64 KB) okunur; gövde blob.slice ile kopyalanmadan aynen eklenir (tek geçiş, büyük dosyada da
-   bellek sabit). Yapı beklenmedikse (EBML/Segment yok, Info başta değil, boyu bilinmeyen öğe, SeekHead, Cues ya da CRC-32 var, kısa/bozuk dizi)
-   blob DEĞİŞMEDEN döner: sessiz yedek, hata fırlatılmaz.
+   bellek sabit). Yapı beklenmedikse (EBML/Segment yok, Info'dan önce Tracks/Cluster/Cues, boyu bilinmeyen öğe, Info'da CRC-32,
+   kısa/bozuk dizi; yalnız ekleme yolunda: SeekHead ya da sonda Cues) blob DEĞİŞMEDEN döner: sessiz yedek, hata fırlatılmaz.
+   Duration 0.0 olan dosya (Firefox: boş SeekHead + 8 baytlık Duration) boy değişmeden yerinde güncellenir; SeekHead engeli ona uygulanmaz.
    API: SmcWebmSure.yaz(blob, sureSn) → Promise<Blob>; SmcWebmSure.planla(bas, toplam, ms) → null | {bas, son} (test ve yeniden kullanım). */
 (function (kok) {
   'use strict';
@@ -142,6 +143,6 @@
       return new Blob([p.bas, blob.slice(p.son)], { type: blob.type });
     }).catch(function () { return blob; });
   }
-  var api = Object.freeze({ surum: 'w1', yaz: yaz, planla: planla });
+  var api = Object.freeze({ surum: 'w2', yaz: yaz, planla: planla });
   if (kok) kok.SmcWebmSure = api;
 })(typeof window !== 'undefined' ? window : null);

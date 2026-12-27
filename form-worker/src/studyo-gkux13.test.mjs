@@ -106,7 +106,7 @@ test("b2) Alt satır 120 eşiği; metin '…' kesmesini de söyler; Video'da 'sa
 test("b3) metin motorun gerçek davranışıyla uyumlu: fit() minSize'a kadar küçültür, sığmazsa son satırı '…' ile keser (motor değişmedi)", () => {
   assert.ok(MO.includes("if (!test(hi)) { while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (test(mid)) lo = mid; else hi = mid - 1; } } else lo = hi;"), "ikili aramayla küçültme");
   assert.ok(MO.includes("if (L.length > maxN) { L = L.slice(0, maxN); cut = true; }") && MO.includes("ln.items.push({ t: '…', hl: false, x: ln.w, w: ew, j: toks.length });"), "sığmayınca '…'");
-  for (const h of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(h).includes("/assets/studyo-motor.js?v=f9"), "motor ?v aynı: " + h);
+  for (const h of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(h).includes("/assets/studyo-motor.js?v=f10"), "motor ?v aynı: " + h);
 });
 test("b4) KC: uyarı sayacı --ck-warn + kalın (renk görmeyen için de ayrışır), not --ck-warn ipucu yazısı; aşınca sayaç odak dışında da görünür; eski hata kuralı kurgu alanından kalktı", () => {
   assert.equal(kural(KC, ".kr-yazi .sayac.kr-sayac-uzun"), "color:var(--ck-warn);font-weight:var(--w-600)");

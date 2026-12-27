@@ -912,18 +912,24 @@
   function fullCanvas(P) { const c = document.createElement('canvas'); c.width = P.W; c.height = P.H; return c; }
   /* kvux14 (AK-D6b): MediaRecorder WebM'inde EBML Duration yok → <video>.duration Infinity; Editör ve Kütüphane süreyi okuyamıyordu.
      Küçük yardımcı (webm-sure.js) YALNIZ WebM çıkışında tembel yüklenir ve Segment › Info'ya kaydın süresini yazar; MP4 yolu onu hiç yüklemez.
-     Betik yüklenemezse (5 sn) ya da dosya beklenmedik yapıdaysa blob olduğu gibi döner; sunucudaki süre onarımı (#970) yedek kalır. */
-  const WEBM_SURE = '/assets/webm-sure.js?v=w1';
+     Betik yüklenemezse (5 sn) ya da dosya beklenmedik yapıdaysa blob olduğu gibi döner; sunucudaki süre onarımı (#970) yedek kalır.
+     Betik WebM belli olur olmaz kayıtla paralel istenir (sonda yalnız baş okuması kalır); başarısız betik head'den kaldırılır. */
+  const WEBM_SURE = '/assets/webm-sure.js?v=w2';
   let webmSureP = null;
   function webmSureYukle() {
     if (window.SmcWebmSure) return Promise.resolve(window.SmcWebmSure);
     if (webmSureP) return webmSureP;
     webmSureP = new Promise(function (res) {
-      let z = 0, bitti = false;
-      const bit = function () { if (bitti) return; bitti = true; clearTimeout(z); const W = window.SmcWebmSure || null; if (!W) webmSureP = null; res(W); };
+      let z = 0, bitti = false, s = null;
+      const bit = function () {
+        if (bitti) return; bitti = true; clearTimeout(z);
+        const W = window.SmcWebmSure || null;
+        if (!W) { webmSureP = null; if (s && typeof s.remove === 'function') { try { s.remove(); } catch (e) { /* yok */ } } }
+        res(W);
+      };
       z = setTimeout(bit, 5000);
       try {
-        const s = document.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
+        s = document.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
         s.src = WEBM_SURE; s.async = true; s.onload = bit; s.onerror = bit; document.head.appendChild(s);
       } catch (e) { bit(); }
     });
@@ -962,6 +968,7 @@
     };
     const fmt = videoFormat({ audio: !!adest });
     if (!fmt) { acKapat(); throw new Error('video_unsupported'); }
+    if (fmt.ext === 'webm') webmSureYukle();   // kvux14: yardımcı kayıtla paralel iner
     EXPORTING++;
     let vbitti = false; const vbirak = function () { if (vbitti) return; vbitti = true; EXPORTING = Math.max(0, EXPORTING - 1); vidPause(P); };
     if (vids.length) {
@@ -1008,7 +1015,9 @@
           resolve({ blob: blob, mime: fmt.mime, ext: fmt.ext, audio: !!adest });
         };
         if (fmt.ext !== 'webm') { bitir(ham); return; }
-        webmSureYaz(ham, kayitSn).then(bitir, function () { bitir(ham); });   // kvux14: yalnız WebM
+        // kvux14: yalnız WebM; süre yazılırken İptal'e basıldıysa dosya teslim edilmez
+        const sonra = function (blob) { if (signal && signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return; } bitir(blob); };
+        webmSureYaz(ham, kayitSn).then(sonra, function () { sonra(ham); });
       };
       const schedule = function () { if (document.hidden) setTimeout(tick, 1000 / 30); else requestAnimationFrame(tick); };
       const tick = function () {
