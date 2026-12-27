@@ -137,18 +137,34 @@ function snipYaz(){
   var ad=(window.SMCSes&&SMCSes.oku&&(SMCSes.oku()||{}).name)||'';
   snipUrl();
   var i=$('#bl-snip-harf');if(i)i.textContent=(ad.trim().charAt(0)||T('A','Y')).toLocaleUpperCase(EN?'en':'tr');
-  var b=$('#bl-snip-baslik');if(b)b.textContent=Array.from(st.baslik).length>60?Array.from(st.baslik).slice(0,58).join('').replace(/\s+\S*$/,'')+' …':st.baslik;
+  var b=$('#bl-snip-baslik');if(b){b.textContent=Array.from(st.baslik).length>60?Array.from(st.baslik).slice(0,58).join('').replace(/\s+\S*$/,'')+' …':st.baslik;
+    /* byux7 inceleme 5: başlık boşken satır kaybolmaz (kart zıplamaz); meta ile aynı kalıp */
+    if(!st.baslik){var bz=el('span','ipucu','—');bz.setAttribute('aria-hidden','true');b.appendChild(bz);b.appendChild(el('span','sr',T('Başlık yok','No title')))}}
   var m=$('#bl-snip-meta');if(m){m.textContent=Array.from(st.meta).length>158?Array.from(st.meta).slice(0,155).join('').replace(/\s+\S*$/,'')+' …':st.meta;
     if(!st.meta){var cz=el('span','ipucu','—');cz.setAttribute('aria-hidden','true');m.appendChild(cz);m.appendChild(el('span','sr',T('Meta açıklama yok','No meta description')))}}
   olcer('bl-olc-baslik',S.cp(st.baslik),{bos:T('Başlık boş; yazıya bir başlık yaz.','The title is empty; give the post a title.'),kisa:T('Kısa; anahtar sözcük ekleyebilirsin.','Short; you could add a keyword.'),ok:T('Arama sonucunda tam görünür.','Shows in full in search results.'),uzun:T('Arama sonucunda kesilebilir.','May be cut off in search results.'),asiri:T('Çok uzun; kısalt.','Too long; shorten it.')});
-  /* byux1: kayıtta meta yoksa (Geçmiş'ten açılan taslak) ölçer nötr; byux7: önerilen meta silindiyse "boş" öğüdü (alan orada) */
-  olcer('bl-olc-meta',S.cp(st.meta),{bos:T('Boş; arama sonucunda başlığın altında görünecek 1–2 cümle yaz.','Empty; write 1–2 sentences to show under the title in search results.'),kisa:T('Kısa; bir cümle daha ekleyebilirsin.','Short; you could add another sentence.'),ok:T('Uygun uzunlukta.','A good length.'),uzun:T('Uygun uzunlukta.','A good length.'),asiri:T('Arama sonucunda kesilir.','Will be cut off in search results.')},st.meta||ilk.meta?null:T('Bu kayıtta meta açıklama yok.','This record has no meta description.'));
+  /* byux1: kayıtta meta yoksa (Geçmiş'ten açılan taslak) ölçer nötr; byux7: önerilen meta silindiyse "boş" öğüdü (alan orada).
+     byux7 inceleme 4: nötr metin alana davet eder */
+  olcer('bl-olc-meta',S.cp(st.meta),{bos:T('Boş; arama sonucunda başlığın altında görünecek 1–2 cümle yaz.','Empty; write 1–2 sentences to show under the title in search results.'),kisa:T('Kısa; bir cümle daha ekleyebilirsin.','Short; you could add another sentence.'),ok:T('Uygun uzunlukta.','A good length.'),uzun:T('Uygun uzunlukta.','A good length.'),asiri:T('Arama sonucunda kesilir.','Will be cut off in search results.')},st.meta||ilk.meta?null:T('Bu kayıtta meta açıklama yok; 1–2 cümle yazabilirsin.','No meta description in this record; you can write 1–2 sentences.'));
 }
 /* ---- byux7 (A4-1a / E2-2): başlık ve meta açıklama alanları ----
    Alan → st (tek kaynak) → kâğıdın başı (yalnız başlık + özet yeniden yazılır; görseller yeniden çizilmez), önizleme + ölçer, HTML, köprü, kayıt.
    Alan değeri yalnız program değiştirince yazılır (alanYaz): yazarken imleç ve boşluk bozulmaz. */
 function tekSatir(x){return String(x==null?'':x).replace(/\s+/g,' ').trim()}
-function alanYaz(){var b=$('#bl-baslik-girdi'),m=$('#bl-meta-girdi');if(b&&b.value!==st.baslik)b.value=st.baslik;if(m&&m.value!==st.meta)m.value=st.meta;oneriYaz()}
+function alanYaz(){var b=$('#bl-baslik-girdi'),m=$('#bl-meta-girdi');if(b&&b.value!==st.baslik)b.value=st.baslik;if(m&&m.value!==st.meta)m.value=st.meta;boyYaz(b);boyYaz(m);oneriYaz()}
+/* byux7 inceleme 3: iki alan da metin alanı, içeriğe göre uzar (field-sizing: başlık 1→3, meta 2→6 satır). Desteklemeyen tarayıcıda rows ile (stil yazılmaz) */
+var BOY_CSS=!!(window.CSS&&typeof CSS.supports==='function'&&CSS.supports('field-sizing','content'));
+function boyYaz(g){
+  if(BOY_CSS||!g||g.tagName!=='TEXTAREA')return;
+  var en=g.id==='bl-meta-girdi'?[2,6]:[1,3],n=en[0];g.rows=n;
+  while(n<en[1]&&g.scrollHeight>g.clientHeight+1){n++;g.rows=n}
+}
+/* byux7 inceleme 2: yapıştırılan satır sonu / sekme alanda da boşluğa döner (uzunluk aynı: imleç yerinde, sayaç ve sınır aynı metni sayar) */
+function alanSade(g){
+  var v=g.value;if(!/[\r\n\t]/.test(v))return;
+  var a=g.selectionStart,z=g.selectionEnd;g.value=v.replace(/[\r\n\t]/g,' ');
+  if(typeof g.setSelectionRange==='function'&&a!=null)try{g.setSelectionRange(a,z)}catch(e){}
+}
 function oneriYaz(){
   var b=$('#bl-baslik-oneri'),m=$('#bl-meta-oneri');
   if(b)b.hidden=!(st.md&&ilk.baslik&&st.baslik!==ilk.baslik);
@@ -164,7 +180,7 @@ function basCiz(){
 }
 function basUygula(){basCiz();st.html=htmlTam();snipYaz();oneriYaz();kopruYenile();kaydet()}
 function geriKapat(){var t=geriT;geriT=null;if(t&&t.kapat&&t.el&&t.el.isConnected)try{t.kapat()}catch(e){}}
-function alanDegis(ad,g){if(!st.md)return;st[ad]=tekSatir(g.value);geriKapat();basUygula()}
+function alanDegis(ad,g){alanSade(g);boyYaz(g);if(!st.md)return;st[ad]=tekSatir(g.value);geriKapat();basUygula()}
 /* "Önerilen başlığa dön": bellekteki ilk değer geri gelir; tek duyuru Geri al bildirimi (kit ck.toast, yoksa kabuk bildirimi).
    Geri al yalnız aynı taslak ekrandayken ve alana yeniden yazılmadıysa çalışır; odak alanda kalır */
 function oneriDon(ad){
@@ -184,8 +200,8 @@ function alanKur(){
     if(g)g.addEventListener('input',function(){alanDegis(x[0],g)});
     if(b)b.addEventListener('click',function(){oneriDon(x[0])});
   });
-  /* meta tek paragraf: Enter satır açmaz (yapıştırılan satır sonları boşluğa döner) */
-  var m=$('#bl-meta-girdi');if(m)m.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing)e.preventDefault()});
+  /* başlık ve meta tek paragraf: Enter satır açmaz (yapıştırılan satır sonları alanda boşluğa döner: alanSade) */
+  ['#bl-baslik-girdi','#bl-meta-girdi'].forEach(function(s){var m=$(s);if(m)m.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing)e.preventDefault()})});
 }
 
 /* ---- görsel yardımcıları ---- */
@@ -464,14 +480,18 @@ function fotoAc(o){
     url:typeof o.url==='string'&&PX_SAY.test(o.url)?o.url:'',photographer_url:typeof o.photographer_url==='string'&&PX_SAY.test(o.photographer_url)?o.photographer_url:''};
 }
 /* byux7 (Yol A): görselsiz taslakta da kayıt döner; blog.title / blog.meta düzenlenmiş başlık ve açıklama (yenilemede ve Geçmiş'te geri gelir) */
+var VARLIK_GIBI=/^\s*varlik\s*:/i;
 function sonAl(){
   if(!st.md&&!g.fotolar.length&&!g.ist)return null;
   var l=[];g.yer.forEach(function(y){[y.f,y.eski].forEach(function(f){if(f&&l.indexOf(f)<0)l.push(f)})});
   g.fotolar.forEach(function(f){if(l.indexOf(f)<0)l.push(f)});
   var ph=[];l.slice(0,12).forEach(function(f){var o=fotoKisa(f);if(o)ph.push(o)});
   function yap(){var v={};ph.forEach(function(o){v[String(o.id)]=1});
-    return {photos:ph.slice(),blog:{ist:!!g.ist,tek:!!g.tek,yuklu:!!g.yuklu,harcandi:!!g.harcandi,sira:g.sira|0,title:st.baslik,meta:st.meta,
-      yer:g.yer.map(function(y){var o={k:y.k};if(y.f&&v[String(y.f.id)])o.f=Number(y.f.id);if(y.eski&&v[String(y.eski.id)])o.e=Number(y.eski.id);return o})}}}
+    var bl={ist:!!g.ist,tek:!!g.tek,yuklu:!!g.yuklu,harcandi:!!g.harcandi,sira:g.sira|0,
+      yer:g.yer.map(function(y){var o={k:y.k};if(y.f&&v[String(y.f.id)])o.f=Number(y.f.id);if(y.eski&&v[String(y.eski.id)])o.e=Number(y.eski.id);return o})};
+    /* byux7 inceleme 6: "varlik:" ile başlayan metni sunucu medya kaydında reddeder (kaydın tamamı 400 olur): o alan kayda yazılmaz, görsel düzeni gider */
+    if(!VARLIK_GIBI.test(st.baslik))bl.title=st.baslik;if(!VARLIK_GIBI.test(st.meta))bl.meta=st.meta;
+    return {photos:ph.slice(),blog:bl}}
   /* worker sınırı 8192 bayt (UTF-8) */
   function bayt(x){var j=JSON.stringify(x);try{return new TextEncoder().encode(j).length}catch(e){return j.length*2}}
   var m=yap();while(ph.length>1&&bayt(m)>7600){ph.pop();m=yap()}
@@ -494,7 +514,8 @@ function sonVer(m){
 }
 /* byux7: kayıttaki düzenlenmiş başlık / meta (string ise; eski kayıtta alan yok) st'yi kurar, kâğıt ve önizleme yeniden çizilir */
 function basVer(b){
-  var t=typeof b.title==='string'?tekSatir(b.title).slice(0,300):null,mm=typeof b.meta==='string'?tekSatir(b.meta).slice(0,160):null;
+  /* byux7 inceleme 7: kesme kod noktasıyla (üretim sınırı karakter; emoji ortadan bölünmez) */
+  var t=typeof b.title==='string'?Array.from(tekSatir(b.title)).slice(0,300).join(''):null,mm=typeof b.meta==='string'?Array.from(tekSatir(b.meta)).slice(0,160).join(''):null;
   if((t==null||t===st.baslik)&&(mm==null||mm===st.meta)){alanYaz();return}
   if(t!=null)st.baslik=t;if(mm!=null)st.meta=mm;
   makaleCiz();st.html=htmlTam();snipYaz();alanYaz();
@@ -650,6 +671,8 @@ S.blogKopru={
   meta:function(){return st.meta},
   /* byux7: üretimin önerdiği başlık; gönderim kaydının anahtarı (düzenleme kaydı kaybettirmez) */
   kimlik:function(){return ilk.baslik},
+  /* byux7 inceleme 1: boş başlıkla gönderimde odak başlık alanına */
+  baslikAlani:function(){return $('#bl-baslik-girdi')},
   md:function(){return st.md?mdTam():''},
   govde:function(){return st.md?mdGovde():''},
   kapak:function(){var f=yerF(-1),u=f?buyuk(f):'';return f&&PX_IMG.test(u)?{url:u,credit:String(f.photographer||'').trim().slice(0,200)}:null},

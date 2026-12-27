@@ -1,7 +1,7 @@
 // node --test src/studyo-byux7.test.mjs — 27.12 Blog yazısı byux7 (byux YOL §1 byux7): başlık ve meta düzenleme, meta kalıcılığı. Yalnız istemci.
-// a) blog.html + en/blog.html: SEO kartında "Başlık" (input.st-girdi, maxlength 90) ve "Meta açıklama" (textarea rows 2, maxlength 160); etiket for=,
+// a) blog.html + en/blog.html: SEO kartında "Başlık" (textarea.st-girdi rows 1, maxlength 90; inceleme 3) ve "Meta açıklama" (textarea rows 2, maxlength 160); etiket for=,
 //    ölçer sayısı + öğüt aria-describedby; "Önerilen başlığa dön" / "Önerilen açıklamaya dön" btn-metin, gizli; satır içi stil yok.
-//    ?v studyo-blog.js f22, studyo-blog-yayin.js f11, studyo-blog.css f32 (Blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok.
+//    ?v studyo-blog.js f23, studyo-blog-yayin.js f12, studyo-blog.css f33 (Blog TR + EN, Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok.
 // b) studyo-blog.js (vm + küçük sahte DOM, tüm dosya çalışır): alan → st (tek kaynak) → kâğıt başı, önizleme, ölçer, Markdown/HTML ilk satır, köprü
 //    (baslik/meta; kimlik = önerilen başlık), kayıt (sonGuncelle + medyaKaydet). Boş başlık/meta öğüdü; byux1 nötr ölçer (kayıtta meta yok) korunur.
 //    "Önerilene dön" + kit Geri al (yeni yazımda bildirim kapanır; başka taslakta Geri al etkisiz). Meta'da Enter satır açmaz.
@@ -91,11 +91,12 @@ function ekle(doc, ana, tanim, cocuklar = []) {
 }
 
 /* ---------- a) HTML ---------- */
-test("a1) SEO kartı alanları: etiket for=, input maxlength 90, textarea rows 2 / maxlength 160, describedby sayı + öğüt, gizli 'Önerilene dön' (TR + EN)", () => {
+test("a1) SEO kartı alanları: etiket for=, başlık textarea rows 1 maxlength 90, textarea rows 2 / maxlength 160, describedby sayı + öğüt, gizli 'Önerilene dön' (TR + EN)", () => {
   for (const [h, en] of [[H, false], [HE, true]]) {
     const i = h.indexOf('<section class="bl-snip"'), j = h.indexOf("</section>", i), k = h.slice(i, j);
     assert.ok(k.includes(`<label for="bl-baslik-girdi">${en ? "Title" : "Başlık"}</label><span class="bl-olc-sayi" id="bl-baslik-sayi"></span>`));
-    assert.ok(k.includes(`<input class="st-girdi bl-alan" type="text" id="bl-baslik-girdi" maxlength="90" autocomplete="off" placeholder="${en ? "The post’s title" : "Yazının başlığı"}" aria-describedby="bl-baslik-sayi bl-baslik-durum">`));
+    assert.ok(k.includes(`<textarea class="st-girdi bl-alan bl-alan-tek" id="bl-baslik-girdi" rows="1" maxlength="90" autocomplete="off" placeholder="${en ? "The post’s title" : "Yazının başlığı"}" aria-describedby="bl-baslik-sayi bl-baslik-durum"></textarea>`));
+    assert.ok(!k.includes('<input class="st-girdi bl-alan"'), "başlık tek satırlık input değil (dar ekranda kesilirdi)");
     assert.ok(k.includes(`<label for="bl-meta-girdi">${en ? "Meta description" : "Meta açıklama"}</label><span class="bl-olc-sayi" id="bl-meta-sayi"></span>`));
     assert.ok(k.includes(`<textarea class="st-girdi bl-alan" id="bl-meta-girdi" rows="2" maxlength="160" placeholder="${en ? "1–2 sentences shown under the title in search results" : "Arama sonucunda başlığın altında görünen 1–2 cümle"}" aria-describedby="bl-meta-sayi bl-meta-durum"></textarea>`));
     assert.ok(k.includes('<p class="bl-olc-durum" id="bl-baslik-durum"></p>') && k.includes('<p class="bl-olc-durum" id="bl-meta-durum"></p>'));
@@ -109,19 +110,19 @@ test("a1) SEO kartı alanları: etiket for=, input maxlength 90, textarea rows 2
   }
 });
 
-test("a2) ?v: studyo-blog.js f22 + studyo-blog-yayin.js f11 (TR + EN), studyo-blog.css f32 (4 sayfa); eski sürüm hiçbir HTML'de yok", () => {
+test("a2) ?v: studyo-blog.js f23 + studyo-blog-yayin.js f12 (TR + EN), studyo-blog.css f33 (4 sayfa); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let sb = 0, bj = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[01])"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|2[01])"|\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|10)"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f32"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f22"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f11"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-2])"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|2[0-2])"|\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[01])"/, p);
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f33"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f23"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f12"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f22" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f11" defer></script>'), p); }
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f32">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f23" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), p); }
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f33">'), p);
 });
 
 test("a3) CSS: kurallar .bl-sayfa altında (.bo-* yok); ölçer tek sütun; meta alanı 2 satırdan 6 satıra (field-sizing); ad etiketi label; --accent yok", () => {
@@ -130,6 +131,8 @@ test("a3) CSS: kurallar .bl-sayfa altında (.bo-* yok); ölçer tek sütun; meta
   for (const s of b.split("\n").filter((x) => x.includes("{"))) assert.ok(/^\.bl-sayfa /.test(s) && !/\.bo-/.test(s), s);
   assert.ok(b.includes(".bl-sayfa .bl-olcer{grid-template-columns:minmax(0,1fr);row-gap:var(--s4)}"));
   assert.ok(b.includes(".bl-sayfa textarea.bl-alan{min-height:calc(var(--ck-lh-16) * 2 + var(--s2) * 2 + 2px);max-height:calc(var(--ck-lh-16) * 6 + var(--s2) * 2 + 2px);field-sizing:content;resize:vertical}"));
+  assert.ok(b.includes(".bl-sayfa textarea.bl-alan-tek{min-height:var(--kontrol);max-height:calc(var(--ck-lh-16) * 3 + var(--s2) * 2 + 2px);resize:none}"));
+  assert.ok(b.indexOf("textarea.bl-alan{") < b.indexOf("textarea.bl-alan-tek{"), "başlık kuralı meta kuralından sonra (min-height ezer)");
   assert.ok(SB.includes(".bl-sayfa .bl-snip-ad b,.bl-sayfa .bl-olc-ust>label{"));
   assert.doesNotMatch(b, /var\(--(accent|on-accent)/);
 });
@@ -141,7 +144,7 @@ function kurB({ en = false, ck = true } = {}) {
   const olc = (ad, alan) => [`div#bl-olc-${ad}.bl-olc`, [["div.bl-olc-ust", ["label", `span#bl-${ad}-sayi.bl-olc-sayi`]], `${alan}#bl-${ad}-girdi.st-girdi.bl-alan`, ["div.bl-cubuk", ["span"]], `p#bl-${ad}-durum.bl-olc-durum`, [`button#bl-${ad}-oneri.btn.btn-metin.bl-oneri`, ["span"]]]];
   ekle(doc, b, "div.st-sonuc", [["p#bl-bilgi.bl-bilgi"], ["div.bl-ana", [["article.bl-okur", ["div#bl-makale.bl-makale"]], ["div.bl-dok", [
     "p#cubuk-not.st-cubuk-not.not", ["div.st-arac", [["button#bl-kopya-md", ["span"]], ["button#bl-kopya-html", ["span"]], ["button#bl-indir", ["span"]], ["button#bl-video", ["span"]]]]]]]],
-  ["aside.bl-yan", [["section.bl-snip", ["p#bl-snip-baslik", "p#bl-snip-meta", "span#bl-snip-url", "i#bl-snip-harf", ["div.bl-olcer", [olc("baslik", "input"), olc("meta", "textarea")]]]]]]]);
+  ["aside.bl-yan", [["section.bl-snip", ["p#bl-snip-baslik", "p#bl-snip-meta", "span#bl-snip-url", "i#bl-snip-harf", ["div.bl-olcer", [olc("baslik", "textarea"), olc("meta", "textarea")]]]]]]]);
   for (const id of ["#bl-baslik-oneri", "#bl-meta-oneri"]) b.querySelector(id).hidden = true;
   const k = { toast: [], ckToast: [], durum: [], pano: [], son: 0, medya: [] }; let cfg = null;
   const S = {
@@ -212,13 +215,15 @@ test("b3) meta yazınca: kâğıt özeti, önizleme, ölçer, köprü; boş baş
   }
 });
 
-test("b4) byux1 nötr ölçer korunur: kayıtta meta yoksa (Geçmiş) 'Bu kayıtta meta açıklama yok.', alan boş; meta yazılınca normal ölçer", () => {
+test("b4) byux1 nötr ölçer korunur: kayıtta meta yoksa (Geçmiş) nötr metin + davet (inceleme 4), alan boş; meta yazılınca normal ölçer, silinince yine nötr", () => {
   for (const en of [false, true]) {
     const b = kurB({ en }); b.basla(); b.cfg().goster(TASLAK({ meta: "" }), { topic: "x" }, { geri: true });
-    assert.equal(b.$("#bl-olc-meta").getAttribute("data-d"), "yok"); assert.equal(b.$("#bl-olc-meta .bl-olc-durum").textContent, en ? "This record has no meta description." : "Bu kayıtta meta açıklama yok.");
+    assert.equal(b.$("#bl-olc-meta").getAttribute("data-d"), "yok"); assert.equal(b.$("#bl-olc-meta .bl-olc-durum").textContent, en ? "No meta description in this record; you can write 1–2 sentences." : "Bu kayıtta meta açıklama yok; 1–2 cümle yazabilirsin.");
     assert.equal(b.$("#bl-meta-girdi").value, ""); assert.equal(b.$("#bl-meta-oneri").hidden, true, "önerilen meta bilinmiyor: dönüş yok");
     b.yaz("#bl-meta-girdi", "Yeni açıklama");
     assert.equal(b.$("#bl-olc-meta .bl-olc-sayi").textContent, "13 / 160"); assert.equal(b.$("#bl-meta-oneri").hidden, true);
+    b.yaz("#bl-meta-girdi", "");
+    assert.equal(b.$("#bl-olc-meta").getAttribute("data-d"), "yok"); assert.match(b.$("#bl-olc-meta .bl-olc-durum").textContent, en ? /you can write 1–2 sentences\.$/ : /1–2 cümle yazabilirsin\.$/);
   }
 });
 
@@ -252,12 +257,14 @@ test("b6) Geri al bildirimi: alana yeniden yazınca kapanır (eylem etkisiz); ba
   c.yaz("#bl-baslik-girdi", "A"); c.$("#bl-baslik-oneri").click(); assert.deepEqual(c.k.toast, ["Önerilen başlık geri geldi."]);
 });
 
-test("b7) meta alanında Enter satır açmaz (IME bileşimi hariç)", () => {
+test("b7) başlık ve meta alanında Enter satır açmaz (IME bileşimi hariç)", () => {
   const b = kurB(); b.basla();
-  const m = b.$("#bl-meta-girdi");
-  assert.equal(m.dispatchEvent({ type: "keydown", key: "Enter" }).defaultPrevented, true);
-  assert.equal(m.dispatchEvent({ type: "keydown", key: "Enter", isComposing: true }).defaultPrevented, false);
-  assert.equal(m.dispatchEvent({ type: "keydown", key: "a" }).defaultPrevented, false);
+  for (const id of ["#bl-baslik-girdi", "#bl-meta-girdi"]) {
+    const m = b.$(id);
+    assert.equal(m.dispatchEvent({ type: "keydown", key: "Enter" }).defaultPrevented, true, id);
+    assert.equal(m.dispatchEvent({ type: "keydown", key: "Enter", isComposing: true }).defaultPrevented, false, id);
+    assert.equal(m.dispatchEvent({ type: "keydown", key: "a" }).defaultPrevented, false, id);
+  }
 });
 
 test("b8) Yol A: sonAl görselsizde de döner (blog.title/meta); sonuç yokken null; yeni taslakta bir kez medyaKaydet, geri yüklemede yok", () => {
@@ -333,7 +340,7 @@ async function kurY({ en = false, ls, kimlikVar = true, cevap = false } = {}) {
   const kart = ana.querySelector("#bl-yayin"), gb = () => kart.querySelector("button.bl-yy-gonder");
   const radyo = (ad, deger) => kart.querySelectorAll("input").find((i) => i.name === "bl-yy-" + ad && i.value === String(deger));
   const sec = (i) => { kart.querySelectorAll("input").filter((x) => x.name === i.name).forEach((x) => { x.checked = false; }); i.checked = true; i.dispatchEvent({ type: "change" }); };
-  return { k, kart, gb, sec, radyo, durum, etiket: () => gb().querySelector("span").textContent, gonder: async () => { gb().click(); await bekle(5); },
+  return { k, kart, gb, sec, radyo, durum, kopru, etiket: () => gb().querySelector("span").textContent, gonder: async () => { gb().click(); await bekle(5); },
     post: () => k.istek.filter((x) => x.o.method === "POST"), yenile: async (o) => { Object.assign(durum, o); kopru.yenile(); await bekle(5); } };
 }
 const basit = (s) => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; };
@@ -377,4 +384,86 @@ test("c4) LinkedIn kutusu: başlık ya da açıklama değişince bayat kutu kalk
   await y.yenile({ meta: "Yeni açıklama" }); assert.equal(hz.hidden, true);
   await y.gonder(); assert.equal(y.k.pano.pop(), "Önerilen başlık\n\nYeni açıklama");
   await y.yenile({ baslik: "Yeni başlık" }); assert.equal(hz.hidden, true);
+});
+
+/* ---------- d) inceleme düzeltmeleri ---------- */
+test("d1) inceleme 2: yapıştırılan satır sonu / sekme alanda da boşluğa döner, uzunluk ve imleç aynı; önizleme ile alan aynı metni gösterir", () => {
+  const b = kurB(); b.basla(); b.cfg().goster(TASLAK(), { topic: "x" }, { geri: true });
+  const m = b.$("#bl-meta-girdi"); let sec = null;
+  m.selectionStart = 6; m.selectionEnd = 6; m.setSelectionRange = (a, z) => { sec = [a, z]; };
+  b.yaz("#bl-meta-girdi", "satır\nyeni\n\nüç\tdört");
+  assert.equal(m.value, "satır yeni  üç dört"); assert.deepEqual(sec, [6, 6]);
+  assert.equal(b.$("#bl-snip-meta").textContent, "satır yeni üç dört"); assert.equal(b.S.blogKopru.meta(), "satır yeni üç dört");
+  sec = null; b.yaz("#bl-meta-girdi", "düz metin"); assert.equal(sec, null, "satır sonu yoksa imlece dokunulmaz");
+  b.yaz("#bl-baslik-girdi", "Başlık\nikinci"); assert.equal(b.$("#bl-baslik-girdi").value, "Başlık ikinci");
+});
+
+test("d2) inceleme 3: field-sizing yoksa metin alanı rows ile uzar (başlık 1→3, meta 2→6); stil yazılmaz", () => {
+  const b = kurB(); b.basla(); b.cfg().goster(TASLAK(), { topic: "x" }, { geri: true });
+  const g = b.$("#bl-baslik-girdi"), m = b.$("#bl-meta-girdi");
+  const sahte = (x, satir) => { Object.defineProperty(x, "scrollHeight", { configurable: true, get: () => satir * 24 }); Object.defineProperty(x, "clientHeight", { configurable: true, get: () => x.rows * 24 }); };
+  sahte(g, 5); b.yaz("#bl-baslik-girdi", "uzun"); assert.equal(g.rows, 3);
+  sahte(g, 2); b.yaz("#bl-baslik-girdi", "orta"); assert.equal(g.rows, 2);
+  sahte(g, 1); b.yaz("#bl-baslik-girdi", "kısa"); assert.equal(g.rows, 1);
+  sahte(m, 9); b.yaz("#bl-meta-girdi", "uzun"); assert.equal(m.rows, 6);
+  sahte(m, 1); b.yaz("#bl-meta-girdi", "kısa"); assert.equal(m.rows, 2);
+  assert.ok(!/\.style\.(height|cssText)|setProperty\(/.test(B.slice(B.indexOf("function boyYaz"), B.indexOf("function alanSade"))));
+});
+
+test("d3) inceleme 5: başlık boşken önizlemede '—' + ekran okuyucuya 'Başlık yok' (TR + EN); başlık gelince kalkar", () => {
+  for (const en of [false, true]) {
+    const b = kurB({ en }); b.basla(); b.cfg().goster(TASLAK(), { topic: "x" }, { geri: true });
+    b.yaz("#bl-baslik-girdi", "");
+    const s = b.$("#bl-snip-baslik"), cz = s.querySelector(".ipucu"), sr = s.querySelector(".sr");
+    assert.equal(cz.textContent, "—"); assert.equal(cz.getAttribute("aria-hidden"), "true"); assert.equal(sr.textContent, en ? "No title" : "Başlık yok");
+    b.yaz("#bl-baslik-girdi", "Var"); assert.equal(s.textContent, "Var"); assert.equal(s.querySelector(".sr"), null);
+  }
+});
+
+test("d4) inceleme 6: 'varlik:' ile başlayan başlık / meta kayda yazılmaz (sunucu kaydın tamamını reddederdi); görsel düzeni gider", () => {
+  const b = kurB(); b.basla(); b.cfg().goster(TASLAK(), { topic: "x" }, { geri: true });
+  b.yaz("#bl-baslik-girdi", "Varlik: yeni kütüphane"); b.yaz("#bl-meta-girdi", " varlik :12");
+  const m = JSON.parse(JSON.stringify(b.cfg().sonAl()));
+  assert.equal("title" in m.blog, false); assert.equal("meta" in m.blog, false); assert.ok(Array.isArray(m.blog.yer));
+  b.yaz("#bl-baslik-girdi", "Varlık yönetimi: rehber"); b.yaz("#bl-meta-girdi", "Kütüphane varlik: kısa");
+  const n = b.cfg().sonAl(); assert.equal(n.blog.title, "Varlık yönetimi: rehber"); assert.equal(n.blog.meta, "Kütüphane varlik: kısa");
+  assert.equal(b.S.blogKopru.baslik(), "Varlık yönetimi: rehber", "ekrandaki başlık etkilenmez");
+});
+
+test("d5) inceleme 7: geri yüklemede kesme kod noktasıyla; emojili 160 karakterlik meta kesilmez, 'Önerilene dön' görünmez", () => {
+  const M = "🙂".repeat(10) + "a".repeat(150);
+  const b = kurB(); b.basla(); b.cfg().goster(TASLAK({ meta: M }), { topic: "x" }, { geri: true });
+  b.cfg().sonVer({ photos: [], blog: { ist: false, yer: [], title: "Müşteri kaybını azaltmanın yolları", meta: M } });
+  assert.equal(b.S.blogKopru.meta(), M); assert.equal(b.$("#bl-meta-oneri").hidden, true);
+  b.cfg().sonVer({ photos: [], blog: { ist: false, yer: [], meta: "🙂".repeat(170) } });
+  assert.equal(b.S.blogKopru.meta(), "🙂".repeat(160), "fazlası kod noktasıyla kesilir, yarım emoji yok");
+});
+
+test("d6) inceleme 1: boş başlıkla gönderimde kendi cümlesi, odak başlık alanına, istek yok; sunucunun 'title' kodu eski metinle kalır (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const y = await kurY({ en }); const alan = { focus() { alan.odak = true; } };
+    y.kopru.baslikAlani = () => alan;
+    await y.yenile({ baslik: "  " }); await y.gonder();
+    assert.equal(y.post().length, 0);
+    const h = y.kart.querySelector(".bl-yy-hata"); assert.equal(h.hidden, false);
+    assert.equal(h.textContent, en ? "The title is empty; add one in the Title field of the Google preview." : "Başlık boş; Google önizlemesindeki Başlık alanına yaz.");
+    assert.equal(alan.odak, true);
+  }
+  assert.ok(Y.includes("title:T('Yazının başlığı boş ya da 300 karakterden uzun.'"), "sunucu hata metni aynı");
+});
+
+test("d7) inceleme 8: gönderimden sonra başlık değişince başarı satırının altında 'henüz gitmedi' notu (duyurusuz); geri alınınca kalkar", async () => {
+  for (const en of [false, true]) {
+    const y = await kurY({ en });
+    await y.gonder(); const c = y.kart.querySelector(".bl-yy-cikti");
+    assert.equal(c.querySelector(".bl-yy-cikti-fark"), null);
+    await y.yenile({ baslik: "Düzenlenmiş başlık" });
+    const n = c.querySelector(".bl-yy-cikti-fark"); assert.ok(n);
+    assert.equal(n.textContent, en ? "The earlier version was sent; your changes haven’t gone yet." : "Önceki sürüm gönderildi; değişikliklerin henüz gitmedi.");
+    assert.equal(c.getAttribute("aria-live"), "off"); assert.ok(c.textContent.startsWith(en ? "Queued" : "Sıraya alındı"), "başarı satırı durur");
+    await y.yenile({ baslik: "Başka başlık" }); assert.equal(c.querySelectorAll(".bl-yy-cikti-fark").length, 1, "tek not");
+    await y.yenile({ meta: "Yalnız açıklama değişti", baslik: "Önerilen başlık" });
+    assert.equal(c.querySelector(".bl-yy-cikti-fark"), null, "meta gönderilmiyor: not yok; aynı içerik: kalkar");
+    assert.equal(y.etiket(), en ? "Sent" : "Gönderildi");
+  }
 });

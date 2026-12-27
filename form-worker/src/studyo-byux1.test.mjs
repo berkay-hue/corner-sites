@@ -4,7 +4,7 @@
 // b) studyo-blog.js (vm + küçük sahte DOM, tüm dosya çalışır): cfg.uretSonuc "Yeniden üret"; kelime sayımı parantez içini sayar, bağlantı adresini saymaz;
 //    HTML çıktısında yalnız http(s) bağlantıları <a rel="nofollow noopener">, javascript:/mailto: metin; önizlemede bağlantı sınıfsız span;
 //    Markdown çıktısı aynı; kopyala / .md indir / MP4 başarısı yalnız toast (#cubuk-not boş, S.durum yok); meta yokken ölçer nötr
-//    (data-d="yok", çubuk gizli, "Bu kayıtta meta açıklama yok.") ve önizlemede soluk "—"; yarıda kalan taslak notu + "Aynı konuyla yeniden yaz"
+//    (data-d="yok", çubuk gizli, "Bu kayıtta meta açıklama yok; …" — byux7 inceleme 4) ve önizlemede soluk "—"; yarıda kalan taslak notu + "Aynı konuyla yeniden yaz"
 //    (konuyu yazar, üretim yok). TR + EN.
 // c) studyo-blog-yayin.js (vm + sahte DOM + sahte fetch): S.durum hiç çağrılmaz (kart tek canlı bölge); başarı tonu not-ok; taslak / yayın
 //    metni kipe göre; "Otomatik blog" adları; künye seçili sitenin dilinde; site dili yazının dilinden farklıysa engellemeyen ck-uyari. TR + EN.
@@ -105,7 +105,7 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f22" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f11" defer></script>'), ad + " ?v");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f23" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f12" defer></script>'), ad + " ?v");
     assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
   }
 });
@@ -199,14 +199,14 @@ test("b5) MP4 başarısı yalnız toast (#cubuk-not temizlenir, S.durum yok)", a
   assert.deepEqual(b.k.toast, ["MP4 indirildi: musteri-kaybini-azaltmanin-yollari.mp4"]); assert.deepEqual(b.k.durum, []);
 });
 
-test("b6) meta yokken ölçer nötr (data-d=yok, çubuk gizli, sayı boş, 'Bu kayıtta meta açıklama yok.'); önizlemede soluk '—'; meta gelince eski ölçer", () => {
+test("b6) meta yokken ölçer nötr (data-d=yok, çubuk gizli, sayı boş, 'Bu kayıtta meta açıklama yok; 1–2 cümle yazabilirsin.' — byux7 inceleme 4); önizlemede soluk '—'; meta gelince eski ölçer", () => {
   for (const en of [false, true]) {
     const b = kurB({ en });
     b.cfg().goster(TASLAK({ meta: "" }), { topic: "x" }, { geri: true });
     const o = b.$("#bl-olc-meta");
     assert.equal(o.getAttribute("data-d"), "yok"); assert.equal(o.querySelector(".bl-cubuk").hidden, true);
     assert.equal(o.querySelector(".bl-olc-sayi").textContent, "");
-    assert.equal(o.querySelector(".bl-olc-durum").textContent, en ? "This record has no meta description." : "Bu kayıtta meta açıklama yok.");
+    assert.equal(o.querySelector(".bl-olc-durum").textContent, en ? "No meta description in this record; you can write 1–2 sentences." : "Bu kayıtta meta açıklama yok; 1–2 cümle yazabilirsin.");
     const m = b.$("#bl-snip-meta"), cz = m.querySelector("span.ipucu"), sr = m.querySelector("span.sr");
     assert.equal(cz.textContent, "—"); assert.equal(cz.getAttribute("aria-hidden"), "true"); assert.equal(sr.textContent, en ? "No meta description" : "Meta açıklama yok");
     assert.notEqual(b.$("#bl-olc-baslik").getAttribute("data-d"), "yok", "başlık ölçeri etkilenmez");

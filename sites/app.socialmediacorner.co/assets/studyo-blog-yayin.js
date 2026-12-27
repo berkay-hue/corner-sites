@@ -9,7 +9,8 @@
    onaylanmış gönderimin yeniden denemesi bir daha sormaz; site değişince sonuç alanı o sitenin kaydını gösterir; kayıt anahtarında başlık değil özeti.
    byux7: başlık SEO kartında düzenlenebilir. Gönderim kaydının ve kartın anahtarı üretimin önerdiği başlıktır (köprü kimlik; yoksa başlık): düzenleme
    "Gönderildi" kaydını kaybettirmez, gönderilmiş yazıyı yeniden göndermek yine sorulur. Düzenlenmiş başlık içerik özetine girer (düğme yeniden açılır);
-   düzenlenmemişse özet eskisiyle bayt bayt aynı. Başlık ya da açıklama değişince bayat LinkedIn kutusu ve hata satırı kalkar. */
+   düzenlenmemişse özet eskisiyle bayt bayt aynı. Başlık ya da açıklama değişince bayat LinkedIn kutusu ve hata satırı kalkar.
+   byux7 inceleme: boş başlıkta kendi cümlesi + odak başlık alanına; gönderimden sonra içerik değiştiyse başarı satırının altında "henüz gitmedi" notu. */
 (function(){'use strict';
 var S=window.Studyo,k=S&&S.blogKopru,d=document;if(!k||!S.el||!S.T)return;
 var ana=d.querySelector('.bl-sayfa .bl-ana');if(!ana)return;
@@ -249,7 +250,18 @@ function durumYaz(){
   /* byux4: bu taslak bu siteye aynı kip, saat ve içerikle gönderildiyse düğme pasif "Gönderildi"; bir girdi değişince yeniden açılır */
   var gk=w&&!is?gonderim():null;
   pasif(gb,is||(w&&!(webD==='hazir'&&seciliSite()))||!!(gk&&gk.tam));
-  etiketYaz(gk);dilYaz();alanAdiYaz();
+  etiketYaz(gk);dilYaz();alanAdiYaz();farkNotu(gk);
+}
+/* byux7 inceleme 8: gönderimden sonra içerik (başlık, görsel) değiştiyse başarı satırının altında kısa not; aynı içeriğe dönünce kalkar.
+   Yazarken duyurulmaz (canlı bölge kapalı; sonraki ciktiYaz açar) */
+function farkNotu(gk){
+  var v=cikti.querySelector('.bl-yy-cikti-fark'),ger=!!(gk&&!gk.tam&&!is&&gk.g.h!==icerik().h&&cikti.classList.contains('not-ok'));
+  if(!!v===ger)return;
+  if(v){v.parentNode.removeChild(v);return}
+  cikti.setAttribute('aria-live','off');
+  var n=el('span','bl-yy-cikti-not bl-yy-cikti-fark');n.appendChild(ikon('uyari'));
+  n.appendChild(el('span',null,T('Önceki sürüm gönderildi; değişikliklerin henüz gitmedi.','The earlier version was sent; your changes haven’t gone yet.')));
+  cikti.appendChild(n);
 }
 function dilYaz(){
   var si=seciliSite(),fark=!!(si&&webD==='hazir'&&siteEN(si.s)!==EN);
@@ -432,7 +444,8 @@ function webGonder(onayli){
       :webD==='bekle'?T('Bağlı siteler okunuyor; biraz bekle.','Reading your connected sites; wait a moment.'):T('Site listesi alınamadı. Tekrar dene.','The site list could not be loaded. Try again.');
     hataYaz(m);return;
   }
-  var baslik=baslikAl();if(!baslik){hataYaz(hataMetni('title'));return}
+  /* byux7 inceleme 1: başlık alanı en çok 90: boşsa kendi cümlesi ve odak alana (sunucunun 'title' kodu eski metinle kalır) */
+  var baslik=baslikAl();if(!baslik){hataYaz(T('Başlık boş; Google önizlemesindeki Başlık alanına yaz.','The title is empty; add one in the Title field of the Google preview.'),typeof k.baslikAlani==='function'?k.baslikAlani():null);return}
   var ic=icerik(),md=ic.md;if(!md){hataYaz(hataMetni('markdown'));return}
   var mode=bYayin.checked?'publish':'draft',at=null,atSec=null;
   var ta=taslakAnahtar(),g=kayitBul(ta,String(si.s.id));
