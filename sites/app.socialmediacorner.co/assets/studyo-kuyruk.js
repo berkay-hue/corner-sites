@@ -365,11 +365,12 @@
   function msAl(s) { if (!s) return NaN; return Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : String(s).replace(' ', 'T') + '+03:00'); }
   function gunAd(t) { return EN ? GUN_EN[t.hg] + ' ' + t.g + ' ' + AY_EN[t.a] : t.g + ' ' + AY_TR[t.a] + ' ' + GUN_TR[t.hg]; }
   /* ykux12 (G-2.5): haftanın aralığı tek kalıpta — ay ve yıl bir kez: "21–27 Aralık 2026" / "21–27 December 2026"; ay değişirse
-     "28 Aralık – 3 Ocak 2027" (iki taraf boşluklu tire), yıl değişirse iki yıl da yazılır ("28 Aralık 2026 – 3 Ocak 2027") */
+     "28 Aralık – 3 Ocak 2027" (iki taraf boşluklu tire), yıl değişirse iki yıl da yazılır ("28 Aralık 2026 – 3 Ocak 2027"). Tireden
+     önceki boşluk bölünmez (U+00A0): dar ekranda satır tireden sonra kırılır, tire ikinci satırın başına düşmez */
   function haftaAraligi(t0, t6) {
     var AY = EN ? AY_EN : AY_TR;
-    if (t0.y !== t6.y) return t0.g + ' ' + AY[t0.a] + ' ' + t0.y + ' – ' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
-    if (t0.a !== t6.a) return t0.g + ' ' + AY[t0.a] + ' – ' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
+    if (t0.y !== t6.y) return t0.g + ' ' + AY[t0.a] + ' ' + t0.y + '\u00a0– ' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
+    if (t0.a !== t6.a) return t0.g + ' ' + AY[t0.a] + '\u00a0– ' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
     return t0.g + '–' + t6.g + ' ' + AY[t6.a] + ' ' + t6.y;
   }
   function kisaTarih(ms) {
@@ -877,7 +878,9 @@
      başlık, kart). Kök hemen aria-busy olur. İlk açılışta HTML'deki statik iskelet (liste biçimi) hemen bu iskelete çevrilir; sayfa
      içi geçişte iskelet 300 ms sonra çizilir, yanıt daha önce gelirse hiç çizilmez (eski görünüm bekler; bosalt zamanlayıcıyı iptal
      eder). Çizilince #kq-canli'ye tek duyuru ("Yükleniyor…"). Odak kökteyse (inceleme 2) önce yükleme araç çubuğundaki aynı öğeye
-     (sekme: odakIz.sec), yoksa adı olan iskelet kabına (role=group, "Yükleniyor"); odak body'ye düşmez, adsız kaba da düşmez. */
+     (sekme: odakIz.sec), yoksa adı olan iskelet kabına (role=group, "Yükleniyor"); odak body'ye düşmez, adsız kaba da düşmez.
+     ykux12 inceleme 3: takvimde ok ile hafta değişirken (odak ‹/› okunda) başlık ve hafta çubuğu GERÇEK çizilir (yeni haftanın aralığı ve
+     okları; veri gerekmez), iskelet yalnız hafta gövdesini kaplar: yavaş ağda da odak okta kalır, art arda basış bir sonraki haftaya geçer. */
   var YUK_MS = 300, yukZ = 0, yukNo = 0;
   function isk(ek) { return h('span', { class: 'ck-iskelet' + (ek ? ' ' + ek : '') }); }
   function iskSatirlar(n) {
@@ -885,7 +888,7 @@
     for (var i = 0; i < n; i++) liste.appendChild(h('div', { class: 'kq-isk-satir' }, [isk('ck-iskelet--metin kq-isk-saat'), isk('ck-iskelet--metin kq-isk-kanal'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin kq-isk-rozet')]));
     return liste;
   }
-  function iskelet(tur) {
+  function iskelet(tur, govde) {
     var ic;
     if (tur === 'liste') {
       ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-tablo' }, [h('div', { class: 'kq-gun-baslik' }, isk('ck-iskelet--metin kq-isk-gun')), iskSatirlar(4)])];
@@ -893,21 +896,24 @@
       var hafta = h('div', { class: 'kq-hafta kq-isk-hafta' });
       // ykux12: gün başlığı kabı ve tek satır hafta çubuğu (‹ aralık ›) gerçek görünümün ölçüsünde
       for (var i = 0; i < 7; i++) hafta.appendChild(h('div', { class: 'kq-gun' }, [h('div', { class: 'kq-gun-bas' }, h('div', { class: 'kq-gun-ad' }, isk('ck-iskelet--metin kq-isk-gun'))), isk('ck-iskelet--satir kq-isk-cip')]));
-      ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-hafta-bar' }, [isk('kq-isk-ok'), h('div', { class: 'kq-hafta-orta' }, isk('ck-iskelet--metin kq-isk-aralik')), isk('kq-isk-ok')]), hafta];
+      ic = govde ? [hafta] : [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-hafta-bar' }, [isk('kq-isk-ok'), h('div', { class: 'kq-hafta-orta' }, isk('ck-iskelet--metin kq-isk-aralik')), isk('kq-isk-ok')]), hafta];
     } else {
       ic = [isk('ck-iskelet--metin kq-isk-geri'), isk('ck-iskelet--baslik ck-iskelet--w60'),
         h('div', { class: 'sheet kq-isk-kart' }, [isk('ck-iskelet--metin ck-iskelet--w40'), isk('ck-iskelet--satir'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin ck-iskelet--w60')])];
     }
     return h('div', { class: 'kq-yuk', 'data-kq-yuk': tur, tabindex: '-1', role: 'group', 'aria-label': L('Yükleniyor', 'Loading') }, h('div', { class: 'kq-yuk-ic', 'aria-hidden': 'true' }, ic));
   }
-  function yukleniyor(tur) {
+  function yukleniyor(tur, hafta) {
     tur = tur === 'liste' || tur === 'takvim' ? tur : 'sayfa';
     clearTimeout(yukZ);
     kok.setAttribute('aria-busy', 'true');
     odakYakala();
     var var0 = kok.querySelector('.kq-yuk'), ilk = bootVar;
-    // aynı iskelet zaten çizili (art arda iki yükleme); HTML'deki statik iskelet her zaman bu iskeletle değişir (bootVar kapanır)
-    if (var0 && !ilk && var0.getAttribute('data-kq-yuk') === tur) return;
+    // ok geçişi: odak takvimin ‹/› okunda (inceleme 3) → gerçek başlık + çubuk, iskelet yalnız gövde
+    var okHafta = tur === 'takvim' && typeof hafta === 'number' && odakIz && /^\[data-odak-anahtar="hafta-(onceki|sonraki)"\]$/.test(odakIz.sec || '') ? String(hafta) : null;
+    // aynı iskelet zaten çizili (art arda iki yükleme); HTML'deki statik iskelet her zaman bu iskeletle değişir (bootVar kapanır);
+    // ok geçişinde başka haftaya basıldıysa çubuk o haftayla yeniden çizilir
+    if (var0 && !ilk && var0.getAttribute('data-kq-yuk') === tur && var0.getAttribute('data-kq-hafta') === okHafta) return;
     var no = ++yukNo;
     function ciz() {
       if (no !== yukNo) return; // bu arada görünüm çizildi ya da yeni yükleme başladı
@@ -915,12 +921,19 @@
       var dus = odakKokte || (odakIz && !odakIz.nav && a === document.body);
       bootKaldir();
       bosalt(kok);
-      var yk = iskelet(tur), cubuk = tur !== 'sayfa' ? ustCubuk(tur, 'yuk') : null;
+      var yk = iskelet(tur, okHafta !== null), cubuk = tur !== 'sayfa' ? ustCubuk(tur, 'yuk') : null;
       if (cubuk) kok.appendChild(cubuk);
+      if (okHafta !== null) {
+        var ar = haftaBilgi(+okHafta, simdi()).aralik;
+        kok.appendChild(haftaBaslik(ar));
+        kok.appendChild(haftaBar(+okHafta, ar));
+        yk.setAttribute('data-kq-hafta', okHafta);
+      }
       kok.appendChild(yk);
-      var hedef = dus && cubuk && odakIz && odakIz.sec ? cubuk.querySelector(odakIz.sec) : null;
+      if (okHafta !== null && window.ck && window.ck.baslat) window.ck.baslat(kok.querySelector('.kq-hafta-bar')); // ipucu: Esc (kit)
+      var hedef = dus && cubuk && odakIz && odakIz.sec ? kok.querySelector(odakIz.sec) : null;
       if (hedef) hedef.focus(); else if (dus) yk.focus();
-      if (!ilk) duyur(L('Yükleniyor…', 'Loading…'));
+      if (!ilk && !var0) duyur(L('Yükleniyor…', 'Loading…')); // iskelet zaten çiziliyken (ok art arda) yeniden söylenmez
     }
     if (ilk || var0) ciz(); else yukZ = setTimeout(ciz, YUK_MS);
   }
@@ -1139,7 +1152,7 @@
     // Faz 5 C-5: liste/takvim yeniden yüklenirken "Yükleniyor…" kabı çökertmesin; eski yükseklik --gm-min ile tutulur
     var tut = kok.querySelector('.kq-tablo, .kq-hafta') ? kok.offsetHeight : 0;
     if (tut) { kok.setAttribute('data-gm-list', ''); kok.style.setProperty('--gm-min', tut + 'px'); }
-    yukleniyor(takvim ? 'takvim' : 'liste');
+    yukleniyor(takvim ? 'takvim' : 'liste', hafta);
     api('GET', '/publish/jobs').then(function (res) {
       // Faz 9 C-6: sekme/filtre sonrası yeniden çizim tıklamanın boyamasından sonraki kareye (rAF → görev); ilk görünüm hemen
       function ciz() {
@@ -1360,7 +1373,7 @@
     bootKaldir(); kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); ilkGorunum = false; odakla(not); duyur(not.textContent);
   }
   /* ---- ykux12: haftalık takvim (G-2.1–2.5) ----
-     Hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğme (aria-label + kit ck-ipucu); "Bu hafta" yalnız başka haftadayken, aralığın
+     Hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğme (aria-label + kit ck-ipucu); "Bu haftaya dön" yalnız başka haftadayken, aralığın
      altında metin düğme. h2 haftanın aralığını da söyler (ekran okuyucu); aralık metninde canlı bölge yok. Oklarla gelince odak okta kalır
      ve aralık bir kez duyurulur (boş haftada "Bu hafta plan yok" ile birlikte). Gün başlığı tek satır (≥1080'de gün adı üstte, sayı altta),
      bugün --ink zeminli dairede (amber değil), ekran okuyucuya "Bugün, Cuma, 25 Aralık"; "Yarın" yalnız okunur. Her genişlikte başlıkta
@@ -1382,23 +1395,33 @@
     ]);
   }
   // sessiz: ykux5 canlı tazelemede yerinde yeniden çizim (odak ve duyuru çağırana kalır)
-  function takvimGoster(jobs, hafta, sessiz) {
-    var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
-    fr.appendChild(ustCubuk('takvim'));
-    var an = simdi(), bugun = ist(an);
-    var bas = gunBasi(bugun.gun) - ((bugun.hg + 6) % 7) * GUN_MS + hafta * 7 * GUN_MS;
-    var aralik = haftaAraligi(ist(bas), ist(bas + 6 * GUN_MS));
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2' }, [L('Haftalık takvim', 'Weekly calendar'), h('span', { class: 'ck-gizli', text: ', ' + aralik })]);
-    fr.appendChild(b);
-    if (planKilitli()) fr.appendChild(planKilitUyari());
-    fr.appendChild(h('div', { class: 'kq-hafta-bar' }, [
+  // Haftanın ilk günü (Pazartesi 00:00 İstanbul) ve aralık metni: takvim ve ok geçişindeki iskelet aynı hesabı kullanır
+  function haftaBilgi(hafta, an) {
+    var bugun = ist(an), bas = gunBasi(bugun.gun) - ((bugun.hg + 6) % 7) * GUN_MS + hafta * 7 * GUN_MS;
+    return { bugun: bugun, bas: bas, aralik: haftaAraligi(ist(bas), ist(bas + 6 * GUN_MS)) };
+  }
+  function haftaBaslik(aralik) {
+    return h('h2', { tabindex: '-1', class: 'kq-h2' }, [L('Haftalık takvim', 'Weekly calendar'), h('span', { class: 'ck-gizli', text: ', ' + aralik })]);
+  }
+  // İnceleme 1: başka haftadayken dönüş düğmesi "Bu haftaya dön" (yalnız "Bu hafta" gösterilen haftanın adı gibi okunuyordu)
+  function haftaBar(hafta, aralik) {
+    return h('div', { class: 'kq-hafta-bar' }, [
       haftaOk(-1, hafta),
       h('div', { class: 'kq-hafta-orta' }, [
         h('p', { class: 'kq-hafta-ad', text: aralik }),
-        hafta !== 0 ? h('a', { class: 'btn btn-metin btn-kucuk kq-bu-hafta', href: lnk('takvim'), 'data-odak-anahtar': 'hafta-bu', text: L('Bu hafta', 'This week') }) : null
+        hafta !== 0 ? h('a', { class: 'btn btn-metin btn-kucuk kq-bu-hafta', href: lnk('takvim'), 'data-odak-anahtar': 'hafta-bu', text: L('Bu haftaya dön', 'Back to this week') }) : null
       ]),
       haftaOk(1, hafta)
-    ]));
+    ]);
+  }
+  function takvimGoster(jobs, hafta, sessiz) {
+    var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
+    fr.appendChild(ustCubuk('takvim'));
+    var an = simdi(), hb = haftaBilgi(hafta, an), bugun = hb.bugun, bas = hb.bas, aralik = hb.aralik;
+    var b = haftaBaslik(aralik);
+    fr.appendChild(b);
+    if (planKilitli()) fr.appendChild(planKilitUyari());
+    fr.appendChild(haftaBar(hafta, aralik));
     var gunler = [];
     for (var i = 0; i < 7; i++) {
       var gms = bas + i * GUN_MS, t = ist(gms);
@@ -1452,11 +1475,13 @@
     if (a && a !== b && bar && bar.contains(a)) duyur(aralik + (bos ? '. ' + bosBaslik + '.' : ''));
   }
   // Takvim kartı (ykux5: data-kq-is ile yerinde güncellenir, odak anahtarı satırla aynı). ykux12 (G-2.4): üst satır saat + kanal ikonu
-  // (liste satırıyla aynı çizim) + meta metni (liste satırıyla aynı kaynak; 7 sütunda yalnız okunur), özet, tek durum rozeti (sarar)
+  // (liste satırıyla aynı çizim) + meta (liste satırıyla aynı kaynak ve parçalar, .kq-meta-p; dar ekranda aynı satırda, 7 sütunda
+  // kendi satırında görünür — inceleme 2: kanal adı, biçim ve kaynak yalnız ekran okuyucuya kalmaz), özet, tek durum rozeti (sarar)
   function cip(j) {
-    var l = metaParcalar(j);
+    var m = metaEl(metaParcalar(j));
+    m.className = 'kq-cip-meta';
     return h('li', { 'data-kq-is': String(j.id) }, h('a', { class: 'kq-cip', href: lnk('is=' + j.id), 'data-odak-anahtar': 'is-' + j.id }, [
-      h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), kanalIkon(j.platform), h('span', { class: 'kq-cip-meta', text: l.join(' · ') })]),
+      h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), kanalIkon(j.platform), m]),
       h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
       durumRozet(j)
     ]));

@@ -1,13 +1,15 @@
 // node --test src/smc-kuyruk-ykux12.test.mjs — Yayın kuyruğu ykux12: haftalık takvim (YOL ykux12, G-2.1–2.5; ykux5 Sonraki iş 2 saat
 // ipucu; ykux11 Sonraki iş: kartta saat + kanal ikonu).
 // Gerçek studyo-kuyruk.js küçük bir DOM saplaması ve SAHTE SAATLE vm'de (ykux5/ykux11 düzeneği; şimdi Cuma 25 Aralık 2026 12:00 İstanbul).
-// 1) Hafta aralığı tek kalıp (ay ve yıl bir kez; ay/yıl değişince iki taraf); h2 aralığı içerir; canlı bölge (role=status) yok.
+// 1) Hafta aralığı tek kalıp (ay ve yıl bir kez; ay/yıl değişince iki taraf, tireden önce bölünmez boşluk); h2 aralığı içerir; canlı bölge yok.
 // 2) Gün başlığı: görünen "Cum 25 Ara" (aria-hidden) + okunan "Bugün, Cuma, 25 Aralık"; rozet yok; bugün sınıfı; yarın yalnız okunur.
 // 3) Başlıkta "+ Ekle": aria-label "Ekle: Cuma, 25 Aralık" görünen adla başlar (Label in Name); geçmiş günde yok; DOM sırası başlık → Ekle → kartlar.
 // 4) Boş hafta: ck-durum "Bu hafta plan yok", günlerde "Plan yok" yok, saat ipucu yok; dolu haftada boş günde "Plan yok" ve tek saat ipucu.
-// 5) Hafta çubuğu: ‹ aralık › (ikon düğme, aria-label = ipucu metni); "Bu hafta" yalnız başka haftada, aralığın altında.
-// 6) Oklarla gezinme: odak okta kalır, aralık bir kez duyurulur (boş haftada "Bu hafta plan yok" ile); başka yoldan gelince duyuru yok.
-// 7) Kart: üst satır saat + kanal ikonu + meta (liste satırıyla aynı kaynak), özet, tek durum rozeti; canlı tazelemede yerinde (ykux5).
+// 5) Hafta çubuğu: ‹ aralık › (ikon düğme, aria-label = ipucu metni); "Bu haftaya dön" yalnız başka haftada, aralığın altında.
+// 6) Oklarla gezinme: odak okta kalır (yükleme iskeleti çizilse de), aralık bir kez duyurulur (boş haftada "Bu hafta plan yok" ile);
+//    başka yoldan gelince duyuru yok; yükleme sırasında art arda basış sonraki haftaya geçer.
+// 7) Kart: üst satır saat + kanal ikonu + meta (liste satırıyla aynı kaynak ve parçalar; 7 sütunda kendi satırında görünür), özet,
+//    tek durum rozeti; canlı tazelemede yerinde (ykux5).
 // 8) Kaynak: CSS (nowrap başlık, eş boy, --ink daire, amber yok, rozet sarar, 3 satır, dar ekranda 44 px satır, forced-colors), iskelet, ?v.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -111,7 +113,8 @@ const Z = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 const dk = (n) => AN0 + n * 60000;
 const is = (id, state, ek = {}) => ({ id, rid: "r" + id, platform: "linkedin", state, body: "Gönderi #" + id, media_url: null, media_type: "image", run_at: Z(dk(ek.dk ?? 600)), approved_at: null, attempts: 0, next_try_at: null, last_error: null, remote_id: null, created_at: Z(dk(-3000)), updated_at: Z(dk(ek.upd ?? -30)), platform_opts: null, ...ek });
 // cihaz: { bolge: Intl bölgesi, ofset: dakika (UTC'den ileri +) }
-function kur({ hash = "#liste", isler = [], en = false, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, yanitBoz = null, ckKesik = false } = {}) {
+// yavas: API yanıtı sahte saatte bu kadar ms sonra gelir (yavaş ağ; ilerle() ile)
+function kur({ hash = "#liste", isler = [], en = false, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, yanitBoz = null, ckKesik = false, yavas = 0 } = {}) {
   const kokEl = new Dugum("div"); kokEl.setAttribute("id", "kq-kok"); kokEl.className = "kq-kok";
   const belgeKok = new Dugum("html"); BELGE.kok = belgeKok; BELGE.aktif = null;
   const main = new Dugum("main"); main.setAttribute("id", "icerik"); belgeKok.appendChild(main);
@@ -157,7 +160,10 @@ function kur({ hash = "#liste", isler = [], en = false, cihaz = { bolge: "Europe
   const SIntl = { ...Intl, DateTimeFormat: function () { return { resolvedOptions: () => ({ timeZone: cihaz.bolge }) }; } };
   const ctx = {
     window: win, document, location: loc, crypto: win.crypto, history: { replaceState() {} }, navigator: {},
-    fetch: (u, o) => { const [st, g] = yanit(o.method, u.replace("https://api.ornek.test", "")); return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) }); },
+    fetch: (u, o) => {
+      const [st, g] = yanit(o.method, u.replace("https://api.ornek.test", "")), r = { status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) };
+      return yavas ? new Promise((ok) => { zam.set(sira++, { fn: () => ok(r), t: saat + yavas }); }) : Promise.resolve(r);
+    },
     // zamanlayıcılar sahte saatte: kısa olanlar (çizim, duyuru) hemen; uzunlar ilerle() ile
     // (1 sn ve üstü sahte saatte beklenir: saat sınırı zamanlayıcısı +1 sn ile kurulur, hemen koşarsa saat ilerlemeden döner)
     setTimeout: (f, ms) => { const id = sira++; if (!(ms >= 1000)) hemen.push(f); else zam.set(id, { fn: f, t: saat + ms }); return id; },
@@ -197,13 +203,14 @@ const gunIs = (id, n, saat, ek = {}) => is(id, "planlandi", { run_at: Z(gun(n, s
 const gunler = (k) => k.kok.querySelectorAll("li.kq-gun");
 const okunan = (li) => li.querySelector("h3.kq-gun-ad .ck-gizli").textContent;
 const ekleA = (k) => k.kok.querySelectorAll("a.kq-gune-ekle");
-const AR_TR = ["21–27 Aralık 2026", "28 Aralık 2026 – 3 Ocak 2027", "4–10 Ocak 2027"];
+// tireden önceki boşluk bölünmez (U+00A0): dar ekranda tire ikinci satırın başına düşmez (inceleme 5)
+const AR_TR = ["21–27 Aralık 2026", "28 Aralık 2026\u00a0– 3 Ocak 2027", "4–10 Ocak 2027"];
 
 /* ---------- 1 · hafta aralığı, h2, canlı bölge ---------- */
 test("1 hafta aralığı tek kalıp: '21–27 Aralık 2026', ay/yıl değişince iki taraf; h2 aralığı içerir; role=status yok (TR + EN)", async () => {
   const bekle = {
-    tr: { 0: "21–27 Aralık 2026", 1: "28 Aralık 2026 – 3 Ocak 2027", 2: "4–10 Ocak 2027", "-3": "30 Kasım – 6 Aralık 2026" },
-    en: { 0: "21–27 December 2026", 1: "28 December 2026 – 3 January 2027", 2: "4–10 January 2027", "-3": "30 November – 6 December 2026" },
+    tr: { 0: "21–27 Aralık 2026", 1: "28 Aralık 2026\u00a0– 3 Ocak 2027", 2: "4–10 Ocak 2027", "-3": "30 Kasım\u00a0– 6 Aralık 2026" },
+    en: { 0: "21–27 December 2026", 1: "28 December 2026\u00a0– 3 January 2027", 2: "4–10 January 2027", "-3": "30 November\u00a0– 6 December 2026" },
   };
   for (const en of [false, true]) for (const [hf, ar] of Object.entries(bekle[en ? "en" : "tr"])) {
     const k = kur({ hash: "#takvim&hafta=" + hf, isler: [gunIs(1, 0, "18:00")], en }); await k.bekle();
@@ -214,6 +221,7 @@ test("1 hafta aralığı tek kalıp: '21–27 Aralık 2026', ay/yıl değişince
     assert.equal(k.kok.querySelector('[role="status"]'), null, "canlı bölge yok");
   }
   assert.doesNotMatch(kes(K, "function takvimGoster("), /role:|'status'/);
+  assert.doesNotMatch(kes(K, "function haftaAraligi("), /' – '/, "tireden önce sıradan boşluk yok");
 });
 
 /* ---------- 2 · gün başlığı ---------- */
@@ -300,7 +308,7 @@ test("4b saat ipucu takvimde: cihaz bölgesi farklıysa fark eklenir, saatler ay
 });
 
 /* ---------- 5 · hafta çubuğu ---------- */
-test("5 hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğme; ad aria-label, aynı metin ipucunda; 'Bu hafta' yalnız başka haftada (TR + EN)", async () => {
+test("5 hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğme; ad aria-label, aynı metin ipucunda; 'Bu haftaya dön' yalnız başka haftada (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ hash: "#takvim", isler: [], en }); await k.bekle();
     const bar = k.kok.querySelector(".kq-hafta-bar");
@@ -314,11 +322,11 @@ test("5 hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğ
       assert.equal(ip.textContent, a.getAttribute("aria-label")); assert.equal(ip.getAttribute("role"), "tooltip");
       assert.equal(a.children[0].getAttribute("aria-hidden"), "true");
     }
-    assert.deepEqual(cocukSinif(bar.children[1]), ["kq-hafta-ad"], "bu haftada 'Bu hafta' yok");
+    assert.deepEqual(cocukSinif(bar.children[1]), ["kq-hafta-ad"], "bu haftada dönüş düğmesi yok");
     const s = kur({ hash: "#takvim&hafta=1", isler: [], en }); await s.bekle();
     const orta = s.kok.querySelector(".kq-hafta-orta");
     assert.deepEqual(cocukSinif(orta), ["kq-hafta-ad", "btn btn-metin btn-kucuk kq-bu-hafta"], "aralığın altında");
-    assert.deepEqual([orta.children[1].textContent, orta.children[1].getAttribute("href"), orta.children[1].getAttribute("data-odak-anahtar")], [en ? "This week" : "Bu hafta", "#takvim", "hafta-bu"]);
+    assert.deepEqual([orta.children[1].textContent, orta.children[1].getAttribute("href"), orta.children[1].getAttribute("data-odak-anahtar")], [en ? "Back to this week" : "Bu haftaya dön", "#takvim", "hafta-bu"]);
   }
 });
 
@@ -326,11 +334,16 @@ test("5 hafta çubuğu tek satır: ‹ ikon düğme · aralık · › ikon düğ
 test("6 oklarla gezinme: odak okta kalır, aralık bir kez duyurulur (boş haftada 'Bu hafta plan yok' ile); 'Bu hafta' ile odak başlığa, duyuru yok (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ hash: "#takvim", isler: [gunIs(1, 0, "18:00"), gunIs(2, 4, "09:00")], en }); await k.bekle();
-    const ar = en ? ["28 December 2026 – 3 January 2027", "4–10 January 2027. Nothing planned this week."] : [AR_TR[1], "4–10 Ocak 2027. Bu hafta plan yok."];
+    const ar = en ? ["28 December 2026\u00a0– 3 January 2027", "4–10 January 2027. Nothing planned this week."] : [AR_TR[1], "4–10 Ocak 2027. Bu hafta plan yok."];
     const ok = (ad) => k.kok.querySelector(`[data-odak-anahtar="hafta-${ad}"]`);
     const aralikDuyuru = () => k.duyuru.filter((m) => /20\d\d/.test(m));
-    ok("sonraki").focus(); k.duyuru.length = 0;
-    await k.git("#takvim&hafta=1");
+    // iskelet (300 ms) sahte saatte hemen çizilir: odak hiçbir anda iskelet kabına ya da body'ye gitmez, hep › okunda
+    const odaklar = [], f0 = Dugum.prototype.focus;
+    Dugum.prototype.focus = function () { odaklar.push(this.getAttribute("data-odak-anahtar")); f0.call(this); };
+    ok("sonraki").focus(); k.duyuru.length = 0; odaklar.length = 0;
+    try { await k.git("#takvim&hafta=1"); } finally { Dugum.prototype.focus = f0; }
+    assert.ok(k.duyuru.includes(en ? "Loading…" : "Yükleniyor…"), "iskelet çizildi");
+    assert.ok(odaklar.length >= 1 && odaklar.every((x) => x === "hafta-sonraki"), JSON.stringify(odaklar));
     assert.equal(BELGE.aktif, ok("sonraki"), "odak › okunda");
     assert.deepEqual(aralikDuyuru(), [ar[0]], "tek duyuru");
     ok("sonraki").focus(); k.duyuru.length = 0;
@@ -341,7 +354,7 @@ test("6 oklarla gezinme: odak okta kalır, aralık bir kez duyurulur (boş hafta
     await k.git("#takvim&hafta=1");
     assert.equal(BELGE.aktif, ok("onceki"), "odak ‹ okunda");
     assert.deepEqual(aralikDuyuru(), [ar[0]]);
-    // "Bu hafta": düğme yeni haftada yok → odak h2'ye (h2 aralığı söyler), ayrıca duyuru yok
+    // "Bu haftaya dön": düğme yeni haftada yok → odak h2'ye (h2 aralığı söyler), ayrıca duyuru yok
     k.kok.querySelector('[data-odak-anahtar="hafta-bu"]').focus(); k.duyuru.length = 0;
     await k.git("#takvim");
     assert.equal(BELGE.aktif, k.kok.querySelector("h2"));
@@ -361,6 +374,42 @@ test("6b gün başlığındaki Ekle'nin odak anahtarı: canlı yeniden çizimde 
   assert.notEqual(k.kok.querySelector('[data-odak-anahtar="ekle-2026-12-26"]'), e, "yeniden çizildi");
   assert.equal(BELGE.aktif, k.kok.querySelector('[data-odak-anahtar="ekle-2026-12-26"]'));
   assert.equal(k.kok.querySelector('[role="status"]'), null);
+});
+
+test("6c yavaş ağ (inceleme 3): ok basışında başlık + çubuk yeni haftayla gerçek çizilir, iskelet yalnız gövde; odak okta; art arda basış sonraki haftaya geçer; tek aralık duyurusu", async () => {
+  const k = kur({ hash: "#takvim", isler: [gunIs(1, 0, "18:00"), gunIs(2, 4, "09:00")], yavas: 1500 }); await k.bekle(); await k.ilerle(1500);
+  const ok = (ad) => k.kok.querySelector(`[data-odak-anahtar="hafta-${ad}"]`);
+  const aralikDuyuru = () => k.duyuru.filter((m) => /20\d\d/.test(m));
+  assert.ok(ok("sonraki") && !k.kok.querySelector(".kq-yuk"), "ilk görünüm çizildi");
+  ok("sonraki").focus(); k.duyuru.length = 0;
+  await k.git("#takvim&hafta=1");
+  const y1 = k.kok.querySelector(".kq-yuk");
+  assert.ok(y1, "yanıt gelmedi, iskelet çizili"); assert.equal(y1.getAttribute("data-kq-hafta"), "1");
+  assert.equal(y1.querySelector(".kq-hafta-bar"), null, "iskelette sahte çubuk yok");
+  assert.equal(y1.querySelectorAll(".kq-isk-hafta").length, 1, "iskelet yalnız hafta gövdesi");
+  assert.equal(k.kok.querySelectorAll("h2").length, 1);
+  assert.equal(k.kok.querySelector(".kq-hafta-ad").textContent, AR_TR[1], "çubuk yeni haftada");
+  assert.equal(BELGE.aktif, ok("sonraki")); assert.equal(ok("sonraki").getAttribute("href"), "#takvim&hafta=2");
+  assert.deepEqual(aralikDuyuru(), [], "yükleme sırasında aralık duyurusu yok");
+  // yükleme sürerken bir daha ›: çubuk 2. haftaya geçer, odak yine okta
+  await k.git("#takvim&hafta=2");
+  assert.equal(k.kok.querySelector(".kq-yuk").getAttribute("data-kq-hafta"), "2");
+  assert.equal(k.kok.querySelector(".kq-hafta-ad").textContent, AR_TR[2]);
+  assert.equal(BELGE.aktif, ok("sonraki")); assert.equal(ok("sonraki").getAttribute("href"), "#takvim&hafta=3");
+  await k.ilerle(1500);
+  assert.equal(k.kok.querySelector(".kq-yuk"), null, "yanıt geldi");
+  assert.equal(k.kok.querySelector(".kq-hafta-ad").textContent, AR_TR[2], "eski yanıt yeni haftayı ezmez");
+  assert.equal(BELGE.aktif, ok("sonraki"));
+  assert.deepEqual(aralikDuyuru(), ["4–10 Ocak 2027. Bu hafta plan yok."], "tek aralık duyurusu");
+  assert.equal(k.duyuru.filter((m) => m === "Yükleniyor…").length, 1, "art arda basışta 'Yükleniyor…' bir kez");
+  // sekmeden takvime yavaş geçiş: eski tam iskelet (ykux10) aynen
+  k.kok.querySelector(".kq-sekme").focus();
+  await k.git("#liste"); await k.ilerle(1500);
+  k.kok.querySelector('a.kq-sekme[href="#takvim"]').focus();
+  await k.git("#takvim");
+  const y2 = k.kok.querySelector(".kq-yuk");
+  assert.equal(y2.getAttribute("data-kq-hafta"), null); assert.ok(y2.querySelector(".kq-hafta-bar"), "tam iskelet");
+  await k.ilerle(1500);
 });
 
 /* ---------- 7 · kart ---------- */
@@ -383,6 +432,8 @@ test("7a kart: üst satır saat + kanal ikonu + meta (liste satırıyla aynı ka
       assert.equal(a.querySelector(".kq-kanal"), null, "eski kanal şekli yok");
     }
     assert.equal(kart(5).querySelector(".kq-cip-meta").textContent, "YouTube · Video · AI Video");
+    // liste satırıyla aynı bölünmez parçalar (7 sütunda satır yalnız parçalar arasında kırılır)
+    assert.deepEqual(metinler(kart(5), ".kq-cip-meta>.kq-meta-p"), ["YouTube ·", "Video ·", "AI Video"]);
     assert.equal(kart(5).children[0].children[1].getAttribute("data-kanal"), "youtube");
     assert.equal(kart(4).querySelector(".kq-cip-meta").textContent, en ? "Instagram · Story" : "Instagram · Hikâye");
     assert.equal(kart(4).querySelector(".kq-ozet").textContent, en ? "Story (no text)" : "Hikâye (metinsiz)");
@@ -411,7 +462,10 @@ test("8 kaynak: CSS (başlık nowrap + eş boy, --ink daire, amber yok, Ekle ba�
   const blok = KC.slice(i, j);
   assert.doesNotMatch(blok.replace(/\/\*[^]*?\*\//g, ""), /accent|amber|#[0-9a-f]{3,8}\b|!important|z-index|box-shadow/i, "takvimde amber ve gölge işareti yok");
   assert.match(blok, /\.kq-gun-ad\{grid-column:1;display:flex;[^}]*white-space:nowrap;/, "başlık tek satır");
-  assert.match(blok, /\.kq-gun\{display:grid;grid-template-columns:auto minmax\(0,1fr\) auto;grid-template-rows:minmax\(var\(--dokunma\),auto\);/, "ajanda satırı 44 px");
+  assert.match(blok, /\.kq-gun\{display:grid;grid-template-columns:minmax\(5\.5rem,auto\) minmax\(0,1fr\) auto;grid-template-rows:minmax\(var\(--dokunma\),auto\);/, "ajanda satırı 44 px; 'Plan yok' sütunu satırlar arasında aynı hizada");
+  // 7 sütunda meta görünür (yalnız okunur değil), kendi satırında, kesilmeden
+  assert.match(blok, /  \.kq-cip-ust\{flex-wrap:wrap;row-gap:var\(--s0\)\}\n  \.kq-cip-meta\{flex:1 1 100%;overflow:visible;text-overflow:clip;white-space:normal\}/);
+  assert.doesNotMatch(blok, /\.kq-cip-meta\{position:absolute/, "meta gizlenmez");
   assert.match(blok, /\.kq-gun-bugun \.kq-gun-no\{min-inline-size:var\(--s6\);background:var\(--ink\);color:var\(--bg\)\}/, "bugün --ink dairesi");
   assert.match(blok, /  \.kq-gun-bas\{display:flex;[^}]*min-height:var\(--s9\);/, "7 sütunda başlıklar eş boy");
   assert.match(blok, /\.kq-cip \.rozet\{max-inline-size:100%;height:auto;[^}]*white-space:normal;/, "rozet kartta sarar (EN taşma yok)");
@@ -429,9 +483,9 @@ test("8 kaynak: CSS (başlık nowrap + eş boy, --ink daire, amber yok, Ekle ba�
   for (const f of ["takvimGoster", "cip", "haftaOk", "yolIkon", "haftaAraligi"]) assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f43"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f40"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f42"|studyo-kuyruk\.css\?v=f39"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f44"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f41"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f43"|studyo-kuyruk\.css\?v=f40"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
   }
 });

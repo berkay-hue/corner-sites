@@ -143,8 +143,9 @@
 .kq-hafta-ok{inline-size:var(--kontrol);padding:0}
 .kq-hafta{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
 /* Ajanda satırı (<1080): başlık · (boş günde "· Plan yok") · Ekle tek satırda, 44 px; kartlar altta tam genişlik. Başlık kabı yalnız
-   7 sütunda kutu (dar ekranda display:contents; DOM sırası başlık → Ekle → kartlar, Tab sırası görünenle aynı) */
-.kq-gun{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--dokunma),auto);align-items:center;column-gap:var(--s3);min-width:0;padding:0 var(--s4)}
+   7 sütunda kutu (dar ekranda display:contents; DOM sırası başlık → Ekle → kartlar, Tab sırası görünenle aynı). İlk sütun en az 5.5rem:
+   her li kendi grid'i, "· Plan yok" satırdan satıra kaymasın diye aynı hizada başlar (inceleme 6; ölçümde en geniş başlık bugünün dairesiyle 77 px, 5.5rem = 88 px) */
+.kq-gun{display:grid;grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr) auto;grid-template-rows:minmax(var(--dokunma),auto);align-items:center;column-gap:var(--s3);min-width:0;padding:0 var(--s4)}
 .kq-gun+.kq-gun{border-top:1px solid var(--line)}
 .kq-gun-bas{display:contents}
 .kq-gun-ad{grid-column:1;display:flex;align-items:center;gap:var(--s1);margin:0;color:var(--ink2);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -158,7 +159,8 @@
 .kq-gun>.kq-bos-gun::before{content:"·"/"";margin-inline-end:var(--s1)}
 .kq-gun>.kq-cipler{grid-column:1 / -1;padding-block:var(--s1) var(--s2)}
 .kq-cipler{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:var(--s1);min-width:0;margin:0;padding:0;list-style:none}
-/* Kart: üstte saat + kanal ikonu + meta (liste satırıyla aynı kaynak), özet en çok 3 satır, tek durum rozeti (dar sütunda sarar) */
+/* Kart: üstte saat + kanal ikonu + meta (liste satırıyla aynı kaynak ve .kq-meta-p parçaları), özet en çok 3 satır, tek durum rozeti
+   (dar sütunda sarar) */
 .kq-cip{position:relative;display:grid;gap:var(--s1);justify-items:start;align-content:start;min-width:0;height:100%;padding:var(--s1b) var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink);font:var(--t-12);text-decoration:none;transition:background-color var(--sure-hizli),border-color var(--sure-hizli)}
 .kq-cip:active{transform:translateY(var(--basili-kay,1px))} /* Faz 12 C5: basılı geri bildirim */
 @media (hover:hover) and (pointer:fine){.kq-cip:hover{border-color:var(--cizgi-guclu);background:var(--yuzey-hover)}}
@@ -192,8 +194,10 @@
   .kq-cip{height:auto}
   .kq-gun>.kq-bos-gun{padding:var(--s2)}
   .kq-gun>.kq-bos-gun::before{content:none}
-  /* 7 sütunda meta görünmez, yalnız okunur (kanal ikonu görünür) */
-  .kq-cip-meta{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+  /* 7 sütunda meta saat + ikonun altında kendi satırında, kesilmeden: parçalar bölünmez (.kq-meta-p), satır yalnız parçalar arasında
+     kırılır (inceleme 2: kanal adı, biçim ve kaynak görünür kalır) */
+  .kq-cip-ust{flex-wrap:wrap;row-gap:var(--s0)}
+  .kq-cip-meta{flex:1 1 100%;overflow:visible;text-overflow:clip;white-space:normal}
 }
 /* forced-colors: bugünün dairesi sistem renkleriyle (zemin düşmesin) */
 @media (forced-colors:active){.kq-gun-bugun .kq-gun-no{forced-color-adjust:none;background:CanvasText;color:Canvas}}
@@ -638,9 +642,10 @@
 }
 /* Meta parçası ("LinkedIn ·", "AI Video") kendi içinde bölünmez; satır yalnız parçalar arasındaki boşlukta kırılır */
 .kq-meta-p{white-space:nowrap}
-/* forced-colors: seçili sekmenin ve takvimde bugünün işareti gölgeyle çiziliyordu (fc'de gölge düşer) — CanvasText kenar; kalınlık
-   gölgeyle aynı (--s0 = 2 px); sekmede üstte eş iç boşluk, yazı öteki sekmelerle aynı hizada kalır (saydam kenar fc'de zorlanabilir).
-   Takvimde dar ekranda solda, 7 sütunda üstte (gün ayıracı kenarı yerinde kalır; .kq-gun+.kq-gun'u ezmek için iki sınıf) */
+/* forced-colors: seçili sekmenin işareti gölgeyle çiziliyordu (fc'de gölge düşer) — CanvasText kenar; kalınlık gölgeyle aynı (--s0 =
+   2 px); sekmede üstte eş iç boşluk, yazı öteki sekmelerle aynı hizada kalır (saydam kenar fc'de zorlanabilir). Takvimde bugün ykux12'den
+   beri --ink dairesiyle işaretli (fc'de CanvasText daire, §8); buradaki kenar günün sütununu/satırını da işaretler: dar ekranda solda,
+   7 sütunda üstte (gün ayıracı kenarı yerinde kalır; .kq-gun+.kq-gun'u ezmek için iki sınıf) */
 @media (forced-colors:active){
   .kq-sekme[aria-current="page"]{border-block-end:var(--s0) solid CanvasText;padding-block-start:var(--s0)}
   @media (max-width:1079px){.kq-gun.kq-gun-bugun{border-inline-start:var(--s0) solid CanvasText}}

@@ -258,8 +258,8 @@ test("1c örnek kip ve kilit örneği: 'örnek' meta metninde, satırda tek roze
   assert.match(K, /h\('span', \{ class: 'kq-satir-son' \}, \[ornekRozet\(\), basRozet\]\)/, "ayrıntı başlığı değişmedi");
   assert.match(kes(K, "function satir("), /h\('span', \{ class: 'kq-satir-son rw-x' \}, durumRozet\(j\)\)/);
   assert.doesNotMatch(kes(K, "function satir("), /aiRozet|videoRozet|ornekRozet/);
-  // ykux12: takvim kartı da meta metnine geçti (tür/kaynak rozetleri kalktı)
-  assert.match(kes(K, "function cip("), /var l = metaParcalar\(j\);/);
+  // ykux12: takvim kartı da meta metnine geçti (tür/kaynak rozetleri kalktı; liste satırıyla aynı parçalar)
+  assert.match(kes(K, "function cip("), /var m = metaEl\(metaParcalar\(j\)\);/);
   assert.doesNotMatch(K, /function (aiRozet|videoRozet)\(/);
 });
 
@@ -400,9 +400,9 @@ test("5 kaynak: CSS bloğu 23 (satır ailesi kuyruk kapsamında, 390'da 2 satır
   for (const f of ["satir", "kanalIkon", "metaParcalar", "gunBaslik", "uzakSinir", "listeSinir"]) assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f43"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f40"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f42"|studyo-kuyruk\.css\?v=f39"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f44"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f41"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f43"|studyo-kuyruk\.css\?v=f40"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
   }
 });
