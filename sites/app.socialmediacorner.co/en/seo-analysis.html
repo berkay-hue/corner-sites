@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/seo-analiz.css?v=f16">
+<link rel="stylesheet" href="/assets/seo-analiz.css?v=f18">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
 </head>
 <body>
@@ -92,7 +92,7 @@
       </section>
 
       <section class="sa-sonuc" id="sa-sonuc" aria-labelledby="sa-sonuc-b" hidden>
-        <div class="st-sonuc-ust sa-rapor-ust"><div class="sa-rapor-bas"><h2 id="sa-sonuc-b" tabindex="-1">SEO report</h2><p class="sa-adres" id="sa-adres"></p></div><button type="button" class="btn btn-hafif btn-kucuk" id="sa-yeni"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>New analysis</span></button></div>
+        <div class="st-sonuc-ust sa-rapor-ust"><div class="sa-rapor-bas"><h2 id="sa-sonuc-b" tabindex="-1">SEO report</h2><p class="sa-adres" id="sa-adres"></p></div><a class="btn btn-ana btn-kucuk sa-blog-ust" id="sa-blog-ust" href="/en/blog" data-birincil><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Turn into a blog post</span></a></div>
         <section class="st-yuzey sa-kutu sa-puan-k" aria-labelledby="sa-puan-b">
           <h3 class="sr" id="sa-puan-b">SEO score</h3>
           <div class="sa-puan-sol">
@@ -103,10 +103,10 @@
             <p class="sa-seviye" id="sa-seviye"></p>
             <p class="sr" id="sa-puan-sr"></p>
           </div>
-          <div class="sa-puan-sag" role="group" aria-labelledby="sa-dokum-b">
-            <h3 id="sa-dokum-b">Score breakdown</h3>
+          <details class="sa-puan-sag sa-dokum" id="sa-dokum" open>
+            <summary class="sa-dokum-ac"><h3 id="sa-dokum-b">Score breakdown</h3></summary>
             <ul class="sa-cubuklar" id="sa-cubuklar"></ul>
-          </div>
+          </details>
         </section>
         <div class="sa-iki">
           <section class="st-yuzey sa-kutu sa-sorun-k" aria-labelledby="sa-sorun-b">
@@ -115,17 +115,19 @@
           </section>
           <section class="st-yuzey sa-kutu sa-kw-k" aria-labelledby="sa-kw-b">
             <h3 id="sa-kw-b">Keywords</h3>
+            <div class="sa-kw-gruplar" id="sa-kw-gruplar"></div>
+          </section>
+        </div>
+        <section class="st-yuzey sa-kutu sa-tablo-kart" id="sa-tablo-kart" hidden>
+          <h3 id="sa-tablo-b">Keyword estimates</h3>
           <p class="ipucu">Volume and competition are rough AI estimates, not real search data.</p>
-          <div class="sa-kw-gruplar" id="sa-kw-gruplar"></div>
-          <div class="sa-tablo-k" id="sa-tablo-k" hidden>
-            <table class="sa-tablo">
-              <caption class="sr">Keyword estimates</caption>
+          <div class="sa-tablo-k" id="sa-tablo-k" role="region" aria-labelledby="sa-tablo-b" tabindex="0">
+            <table class="sa-tablo" aria-labelledby="sa-tablo-b">
               <thead><tr><th scope="col">Keyword</th><th scope="col">Est. monthly volume</th><th scope="col">Competition</th><th scope="col">Search intent</th></tr></thead>
               <tbody id="sa-kw-tablo"></tbody>
             </table>
           </div>
-          </section>
-        </div>
+        </section>
         <section class="st-yuzey sa-kutu sa-sayfa-k" aria-labelledby="sa-sayfa-b">
           <h3 id="sa-sayfa-b">Found on the page</h3>
           <dl class="sa-dl" id="sa-sayfa"></dl>
@@ -138,7 +140,7 @@
             <div class="sa-taslak-arac"><button type="button" class="btn btn-cizgi btn-kucuk" id="sa-kopya-hepsi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy all</span></button></div>
             <article class="sa-makale" id="sa-makale"></article>
           </details>
-          <div class="alt-sira"><a class="btn btn-ana" id="sa-blog" href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Turn into a blog post</span></a></div>
+          <div class="alt-sira"><a class="btn btn-cizgi" id="sa-blog" href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Turn into a blog post</span></a></div>
         </section>
       </section>
       <section class="sa-bos" id="sa-bos" aria-labelledby="sa-bos-b">
@@ -167,7 +169,7 @@
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f62" defer></script>
 <script src="/assets/ust-hesap.js?v=f34" defer></script>
-<script src="/assets/seo-analiz.js?v=f16" defer></script>
+<script src="/assets/seo-analiz.js?v=f18" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>
 </html>

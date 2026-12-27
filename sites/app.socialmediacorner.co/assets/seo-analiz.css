@@ -97,7 +97,15 @@
 /* puan halkası (200 px, kalınlık 12) + döküm */
 .st-icerik .sa-puan-k{grid-template-columns:auto minmax(0,1fr);gap:var(--s7);align-items:center;padding:var(--s6)}
 .sa-puan-sol{display:grid;justify-items:center;gap:var(--s3);font-variant-numeric:tabular-nums}
-.sa-puan-sag{display:grid;gap:var(--s4);min-width:0}
+.sa-puan-sag{min-width:0}
+/* dtux7 (OZ-11): puan dökümü açılır; geniş ekranda açık gelir, ≤768'de kapalı (seo-analiz.js). Başlık özetin içinde */
+.sa-dokum>summary{display:flex;align-items:center;gap:var(--s2);width:fit-content;max-width:100%;min-height:var(--hedef);border-radius:var(--ck-r-sm);cursor:pointer;list-style:none}
+.sa-dokum>summary::-webkit-details-marker{display:none}
+.sa-dokum>summary::after{content:"";width:6px;height:6px;flex:none;margin:0 var(--s1) var(--s0);border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform var(--sure-orta) var(--egri)}
+.sa-dokum[open]>summary::after{margin-bottom:0;margin-top:var(--s0);transform:rotate(-135deg)}
+.sa-dokum[open]>summary{margin-bottom:var(--s4)}
+.sa-dokum>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+@media (hover:hover) and (pointer:fine){.sa-dokum>summary:hover::after{border-color:var(--ink)}}
 .sa-halka{--halka:var(--ink);position:relative;width:200px;height:200px;flex:none}
 .sa-halka[data-renk="yesil"]{--halka:var(--ok)}
 .sa-halka[data-renk="mavi"]{--halka:var(--ink)}
@@ -133,15 +141,23 @@
 .sa-cubuk-alt{font:var(--t-12);color:var(--ink3);overflow-wrap:anywhere}
 
 /* sorunlar | anahtar kelimeler (≥1024 iki sütun) */
-.sa-iki{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start}
+.sa-iki{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:stretch} /* dtux7 (UX-10): iki kart aynı boy, altta boşluk kalmaz */
 .sa-iki>*{min-width:0}
-.st-icerik .sa-sorun-k,.st-icerik .sa-kw-k,.st-icerik .sa-sayfa-k,.st-icerik .sa-oneri{overflow:hidden}
+.st-icerik .sa-sorun-k,.st-icerik .sa-kw-k,.st-icerik .sa-tablo-kart,.st-icerik .sa-sayfa-k,.st-icerik .sa-oneri{overflow:hidden}
 .sa-sorunlar{display:grid;margin:0 calc((0 - var(--k-1)) * var(--s4)) calc((0 - var(--k-1)) * var(--s4));padding:0;list-style:none;counter-reset:sorun;border-top:1px solid var(--line)}
-.sa-sorunlar li{counter-increment:sorun;display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s3);align-items:center;min-height:var(--satir);padding:var(--s2) var(--s4);font:var(--t-13);color:var(--ink);overflow-wrap:anywhere}
+.sa-sorunlar li{counter-increment:sorun;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;min-height:var(--satir);padding:var(--s2) var(--s4);font:var(--t-13);color:var(--ink);overflow-wrap:anywhere}
 .sa-sorunlar li+li{border-top:1px solid var(--line)}
 @media (hover:hover) and (pointer:fine){.sa-sorunlar li:hover{background:var(--yuzey-2)}}
 .sa-sorunlar li::before{content:counter(sorun);display:grid;place-items:center;width:20px;height:20px;border-radius:var(--ck-r-full);background:var(--warn-soft);color:var(--warn);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi)}
 .sa-sorunlar li.sa-sorun-yok::before{content:"\2713";background:var(--ok-soft);color:var(--ok)}
+/* dtux7 (OZ-11): kural maddesinin sağında "Önerilen metin" (nötr bağlantı, §1.9) → #sa-alanlar içindeki alana kaydırır ve odaklar */
+.sa-sorun-git{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--hedef);padding:0 var(--s1);margin-inline-end:calc(0px - var(--s1));border-radius:var(--ck-r-sm);color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.sa-sorun-git .ikon{width:14px;height:14px;flex:none}
+@media (hover:hover) and (pointer:fine){.sa-sorun-git:hover{color:var(--ink)}}
+.sa-sorun-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:0}
+.sa-alan{scroll-margin:calc(var(--st-ust,48px) + var(--s4)) 0 calc(var(--alt-bar,0px) + var(--s4))}
+.sa-alan:focus{outline:none}
+.sa-alan[data-git]:focus{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
 
 .sa-kw-gruplar{display:grid;gap:var(--s3)}
 .sa-kw-grup{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--s3);align-items:baseline}
@@ -150,12 +166,13 @@
 /* anahtar kelime çipi = ortak rozet; uzun kelime 320 px'te sarar (taşma 0) */
 .sa-cip{max-width:100%;block-size:auto;min-block-size:var(--s5);white-space:normal;overflow-wrap:anywhere}
 
-/* tablo (§5): satır 44, başlık 11/600 büyük harf, 1 px çizgi, hover; dar ekranda yatay kayar */
+/* tablo (§5): dtux7 (UX-10) sorunlar ve çiplerin altında tam satır kart (.sa-tablo-kart); kap odaklanabilir bölge, sığmazsa yatay kayar;
+   satır 44, başlık cümle düzeninde 12/500, 1 px çizgi, hover; ≤560 kart listesi */
 .sa-tablo-k{margin:0 calc((0 - var(--k-1)) * var(--s4)) calc((0 - var(--k-1)) * var(--s4));border-top:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch}
 .sa-tablo-k:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
 .sa-tablo{width:100%;min-width:520px;border-collapse:collapse;font:var(--t-13)}
 .sa-tablo th,.sa-tablo td{height:var(--satir);padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-.sa-tablo thead th{height:36px;background:transparent;font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3);white-space:nowrap}
+.sa-tablo thead th{height:36px;background:transparent;font:var(--w-500) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:0;text-transform:none;color:var(--ink3);white-space:nowrap}
 .sa-tablo tbody th{font-weight:var(--w-500);color:var(--ink);overflow-wrap:anywhere}
 .sa-tablo td{color:var(--ink2)}
 /* tabular yalnız sayı sütununda (hacim) */
@@ -225,9 +242,16 @@
 }
 @media (max-width:768px){
   .st-icerik .sa{gap:var(--s4)}
-  .st-icerik .sa-puan-k{grid-template-columns:minmax(0,1fr);gap:var(--s4);padding:var(--s4)}
-  .sa-halka{width:168px;height:168px}
-  .sa-halka-ic b{font-size:var(--ck-fs-32);line-height:var(--ck-lh-32)}
+  /* dtux7 (OZ-11): sıkı puan kartı — halka 96 px, seviye rozeti yanında, döküm altta kapalı */
+  .st-icerik .sa-puan-k{grid-template-columns:minmax(0,1fr);gap:var(--s3);padding:var(--s4)}
+  .sa-puan-sol{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:var(--s4)}
+  .sa-halka{width:96px;height:96px}
+  .sa-halka-ic{gap:1px}
+  .sa-halka-ic b{font-size:var(--ck-fs-24);line-height:var(--ck-lh-24)}
+  .sa-halka-ic span{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
+  .sa-dokum{border-top:1px solid var(--line);padding-top:var(--s2)}
+  .sa-dokum>summary{width:100%}
+  .sa-dokum>summary h3{flex:1 1 auto}
   .st-icerik .sa-on-puan{gap:var(--s4);padding:var(--s4);align-items:start}
   .sa-halka-bos{width:88px;height:88px}
   .sa-halka-bos .sa-halka-iz{stroke-width:3;stroke-dasharray:3 7}
@@ -249,6 +273,11 @@
   .sa-komut{grid-template-columns:minmax(0,1fr)}
   .st-icerik .sa-form #sa-uret{width:100%}
   .sa-cubuklar{grid-template-columns:minmax(0,1fr)}
+  .st-icerik .sa-rapor-ust{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:var(--s3)}
+  .sa-rapor-ust>.btn{width:100%}
+  /* numara rozeti hep ilk satır hizasında (rozet 20 px = satır yüksekliği 13/20); tek satırlı madde yine dikeyde ortada */
+  .sa-sorunlar li{grid-template-columns:auto minmax(0,1fr);row-gap:var(--s1);align-items:start;align-content:center}
+  .sa-sorun-git{grid-column:2;justify-self:start;margin:calc(0px - var(--s1b)) 0 calc(0px - var(--s1));margin-inline-start:calc(0px - var(--s1))}
   .sa-bos-ust{align-items:flex-start;flex-direction:column}
   .st-icerik .sa-hata{grid-template-columns:minmax(0,1fr);gap:var(--s2)}
   .sa-hata>.st-simge{grid-row:auto}
@@ -265,7 +294,7 @@
   .sa-tablo td .sa-rekabet{justify-self:start}
 }
 @media (prefers-reduced-motion:reduce){
-  .sa-halka-dol,.sa-cubuk-iz span,.sa-adim-i,.sa-adimlar li,.sa-taslak>summary::before,.sa-ornek{transition:none}
+  .sa-halka-dol,.sa-cubuk-iz span,.sa-adim-i,.sa-adimlar li,.sa-taslak>summary::before,.sa-dokum>summary::after,.sa-ornek{transition:none}
   .sa-ornek:active{transform:none}
   .sa-adimlar li[data-durum="aktif"] .sa-adim-i{animation:none;border-top-color:var(--accent-isaret)}
 }
@@ -274,6 +303,7 @@
   .sa-halka-iz{stroke:GrayText}
   .sa-cubuk-iz,.sa-on-iz{border:1px solid CanvasText}
   .sa-cubuk-iz span{background:Highlight}
+  .sa-dokum>summary::after{border-color:CanvasText}
 }
 
 /* Faz 11 C6: <360 kart/puan iç boşluğu */
