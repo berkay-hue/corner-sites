@@ -9,8 +9,10 @@
 //    (Tekrar dene / Tekrar gönder / yol bağlantısı); kod metne gömülmez.
 // d) LinkedIn (A6-4/G4-7): salt okunur önizleme; sonuçta tek kutu (durum + Tekrar kopyala + LinkedIn'i aç), adım listesi ve cikti tekrarı yok;
 //    "LinkedIn gönderisine uyarla" → /?konu=<başlık — meta> (≤ 300, yeni sekme; üretim isteği yok).
+// g) İnceleme: gün/saat hatasında panel açılır + odak; liste yeniden denemesinde odak; ck-durum eylemi düğme görünümü; 401'de tek duyuru;
+//    gönderildikten sonra özet; tek sitede düz metin; Değiştir ok simgesi; kopyalama hatasında önizleme seçili.
 // e) byux8 sonraki iş: boş başlık cümlesi "SEO kontrolündeki Başlık alanı". byux4 "Gönderildi" kalıcılığı ve byux7 fark notu bozulmaz.
-// f) Kaynak + CSS + ?v: studyo-blog-yayin.js f13 (TR + EN), studyo-blog.css f36 (Blog + Otomatik blog TR + EN); eski yok; kurallar .bl-sayfa .bl-yayin altında;
+// f) Kaynak + CSS + ?v: studyo-blog-yayin.js f14 (TR + EN), studyo-blog.css f37 (Blog + Otomatik blog TR + EN); eski yok; kurallar .bl-sayfa .bl-yayin altında;
 //    innerHTML / satır içi stil yok; hak / plan metni bayt bayt.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -198,9 +200,9 @@ test("b1) özet satırı: '“Site” sitesine · taslak olarak · şimdi gider'
   for (const en of [false, true]) {
     const y = await kurY({ en });
     assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a draft · goes now" : "“Kuzey TR” sitesine · taslak olarak · şimdi gider");
-    y.sec(y.radyo("bicim", "publish")); assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a live post · goes now" : "“Kuzey TR” sitesine · yayın olarak · şimdi gider");
+    y.sec(y.radyo("bicim", "publish")); assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a live post · goes now" : "“Kuzey TR” sitesine · yayınlanmak üzere · şimdi gider");
     y.sec(y.radyo("zaman", "plan"));
-    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a live post · scheduled: .+\d{2}:\d{2}$/ : /^“Kuzey TR” sitesine · yayın olarak · planlı: .+\d{2}:\d{2}$/);
+    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a live post · scheduled: .+\d{2}:\d{2}$/ : /^“Kuzey TR” sitesine · yayınlanmak üzere · planlı: .+\d{2}:\d{2}$/);
     y.sec(y.radyo("site", 2)); assert.ok(y.ozet().includes("“Kuzey EN”"));
     /* Değiştir özet satırına bağlı; gönder düğmesi de özeti okur (yalnız Web sitesinde) */
     assert.equal(y.$("#bl-yy-degistir").getAttribute("aria-describedby"), "bl-yy-ozet");
@@ -366,10 +368,14 @@ test("d2) gönderimden sonra tek kutu: 'Metin kopyalandı' + [Tekrar kopyala] [L
   }
 });
 
-test("d3) kopyalama başarısız: kutu uyarı tonunda, metni önizlemeden seçme yolu söylenir", async () => {
+test("d3) kopyalama başarısız: kutu uyarı tonunda, önizleme odak alır ve metin seçili; durum bunu söyler (inceleme 6)", async () => {
+  for (const en of [false, true]) {
+    const y = await kurY({ en, kopya: false }); y.sekme("linkedin").click(); await y.gonder();
+    assert.equal(y.$("#bl-yy-hz-durum").textContent, en ? "The text couldn’t be copied; it’s selected above, copy it from there." : "Metin kopyalanamadı; yukarıdaki metin seçili, oradan kopyala.");
+    assert.equal(y.kart.doc.activeElement, y.$("#bl-yy-li-metin"), "odak önizlemede"); assert.equal(y.$("#bl-yy-li-metin").tabIndex, -1);
+  }
   const y = await kurY({ kopya: false }); y.sekme("linkedin").click(); await y.gonder();
   assert.equal(y.$(".bl-yy-hizli").className, "bl-yy-hizli bl-yy-hizli--uyari");
-  assert.equal(y.$("#bl-yy-hz-durum").textContent, "Metin kopyalanamadı; yukarıdaki metni seçip kopyala.");
   assert.equal(y.$(".bl-yy-hz-ik svg path").getAttribute("d"), "M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z");
 });
 
@@ -432,19 +438,19 @@ test("f1) CSS: yayın bölgesi .bl-sayfa .bl-yayin altında; Değiştir paneli a
   assert.ok(SB.includes("  .bl-sayfa .bl-yayin :is(.bl-yy-ozet,.bl-yy-li-on,.bl-yy-hizli){border:1px solid CanvasText}"));
 });
 
-test("f2) ?v: studyo-blog-yayin.js f13 (TR + EN), studyo-blog.css f36 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
+test("f2) ?v: studyo-blog-yayin.js f14 (TR + EN), studyo-blog.css f37 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let yy = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-2])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-5])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f13"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f36"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-3])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f14"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f13" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f36">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f14" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 
 test("f3) kaynak: innerHTML / satır içi stil / confirm yok; hak, plan ve kayıt metinleri bayt bayt; push gövdesi alanları aynı", () => {
@@ -456,4 +462,86 @@ test("f3) kaynak: innerHTML / satır içi stil / confirm yok; hak, plan ve kayı
   assert.ok(Y.includes("if(kp&&kp.url){govde.cover_url=kp.url;govde.cover_credit=((siteEN(si.s)?'Photo: ':'Fotoğraf: ')+(kp.credit||'Pexels')+' / Pexels').slice(0,200)}"));
   /* kit bağlama: kit varsa ck.baslat(kart), yoksa yalın aç/kapa */
   assert.ok(s.includes("if(KIT){try{window.ck.baslat(kart)}catch(_k){KIT=false}}"));
+});
+
+/* ---------- g) byux9 inceleme ---------- */
+test("g1) inceleme 1: Değiştir kapalıyken gün / saat hatası (istemci ve sunucu field=at): panel açılır, odak #bl-yy-tarih, alan hatayı okur; düzeltince temizlenir", async () => {
+  for (const sunucu of [false, true]) {
+    const y = await kurY({ push: sunucu ? [[400, { ok: false, error: "bad_input", field: "at" }]] : [] });
+    y.sec(y.radyo("zaman", "plan"));
+    const ti = y.$("#bl-yy-tarih"), dg = y.$("#bl-yy-degistir");
+    if (!sunucu) ti.value = "2020-01-01T10:00";
+    assert.equal(dg.getAttribute("aria-expanded"), "false"); assert.equal(y.$("#bl-yy-ayar").hidden, true);
+    await y.gonder();
+    assert.equal(y.post().length, sunucu ? 1 : 0);
+    assert.equal(y.$(".bl-yy-hata").textContent, "Gün ve saat geçmiş ya da 30 günden uzak. Yeni bir gün ve saat seç.");
+    assert.equal(dg.getAttribute("aria-expanded"), "true"); assert.equal(y.$("#bl-yy-ayar").hidden, false); assert.equal(gorunur(ti), true);
+    assert.equal(y.kart.doc.activeElement, ti, "odak alanda");
+    assert.equal(ti.getAttribute("aria-invalid"), "true"); assert.equal(ti.getAttribute("aria-describedby"), "bl-yy-tarih-ip bl-yy-hata");
+    ti.value = "2099-01-01T10:00"; ti.dispatchEvent({ type: "input" });
+    assert.equal(ti.getAttribute("aria-invalid"), null); assert.equal(ti.getAttribute("aria-describedby"), "bl-yy-tarih-ip");
+  }
+});
+
+test("g2) inceleme 2: liste 'Tekrar dene' ile odak yükleniyor satırına; yine hata → yeni Tekrar dene (başlık + nedeni okur); hazır → Değiştir", async () => {
+  const y = await kurY({ liste: [[500, { ok: false, error: "server" }], [500, { ok: false, error: "server" }]] });
+  const doc = y.kart.doc;
+  let b = y.$(".bl-yy-liste-hata button");
+  assert.match(b.getAttribute("aria-describedby"), /^bl-yy-d\d+-b bl-yy-d\d+-m$/);
+  for (const id of b.getAttribute("aria-describedby").split(" ")) assert.ok(y.$("#" + id), id);
+  b.click(); assert.equal(doc.activeElement, y.$(".bl-yy-yukleniyor"), "yüklenirken"); assert.equal(y.$(".bl-yy-yukleniyor").tabIndex, -1);
+  await bekle(10);
+  b = y.$(".bl-yy-liste-hata button"); assert.equal(doc.activeElement, b, "ikinci hata: yeni Tekrar dene");
+  b.click(); await bekle(10);
+  assert.equal(y.$(".bl-yy-ozet").hidden, false); assert.equal(doc.activeElement, y.$("#bl-yy-degistir"), "hazır: Değiştir");
+  /* açılıştaki ilk okuma odak taşımaz */
+  const z = await kurY({ liste: [[500, { ok: false, error: "server" }]] }); assert.equal(z.kart.doc.activeElement, null);
+});
+
+test("g3) inceleme 4: ck-durum eylemi bağlantı olsa da düğme görünümünde (Otomatik blog’u aç / Pro’ya geç), href aynı", async () => {
+  for (const [st, kod, ad, href] of [[409, "site_state", "Otomatik blog’u aç", "/blog-otomatik"], [403, "plan_required", "Pro’ya geç", "/fiyatlar#pl-pro"]]) {
+    const y = await kurY({ push: [[st, { ok: false, error: kod }]] }); await y.gonder();
+    const a = y.cikti().querySelector(".ck-durum__eylem a");
+    assert.equal(a.className, "btn btn-cizgi btn-kucuk bl-yy-tekrar"); assert.equal(a.textContent, ad); assert.equal(a.href, href);
+  }
+  assert.ok(SB.includes(".bl-sayfa .bl-yayin a.bl-yy-tekrar{text-decoration:none}"));
+});
+
+test("g4) inceleme 5: push 401: tek duyuru (ck-durum'da tek 'Giriş yap'), site notu yazılmaz; yeni taslakta sonuç alanı boşalınca not döner", async () => {
+  const y = await kurY({ push: [[401, { ok: false, error: "auth" }]] }); await y.gonder();
+  assert.equal(y.$(".bl-yy-site-not").hidden, true);
+  assert.equal(y.kart.querySelectorAll("a").filter((a) => a.textContent === "Giriş yap" && gorunur(a)).length, 1);
+  assert.equal(durumOku(y.cikti()).kod, "Kod: auth"); assert.deepEqual(durumOku(y.cikti()).eylem, ["Giriş yap"]);
+  await y.yenile({ id: 6 });
+  assert.equal(y.cikti().textContent, ""); assert.equal(y.$(".bl-yy-site-not").hidden, false);
+  assert.equal(y.$(".bl-yy-site-not").textContent, "Web sitene göndermek için giriş yap. Giriş yap");
+});
+
+test("g5) inceleme 7: gönderildikten sonra özet '· gönderildi' (planlıda planlı saat kalır); yayın kipi 'yayınlanmak üzere' (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const y = await kurY({ en, ls: depoYap() });
+    await y.gonder();
+    assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a draft · sent" : "“Kuzey TR” sitesine · taslak olarak · gönderildi");
+    y.sec(y.radyo("bicim", "publish")); assert.equal(y.ozet(), en ? "To “Kuzey TR” · as a live post · goes now" : "“Kuzey TR” sitesine · yayınlanmak üzere · şimdi gider");
+    y.sec(y.radyo("bicim", "draft")); y.sec(y.radyo("zaman", "plan")); await y.gonder();
+    assert.match(y.ozet(), en ? /^To “Kuzey TR” · as a draft · scheduled: .+\d{2}:\d{2}$/ : /^“Kuzey TR” sitesine · taslak olarak · planlı: .+\d{2}:\d{2}$/);
+  }
+});
+
+test("g6) inceleme 8: tek sitede seçim yerine düz metin (segment gizli, seçim yine o site); 2 sitede segment", async () => {
+  const y = await kurY({ siteler: [SITE1()] });
+  assert.equal(y.$(".bl-yy-site-tek").hidden, false); assert.equal(y.$(".bl-yy-site-tek").textContent, "Kuzey TR · WordPress");
+  assert.equal(y.$(".bl-yy-site .cip-sira").hidden, true); assert.equal(y.radyo("site", 1).checked, true);
+  await y.gonder(); assert.ok(y.post()[0].u.endsWith("/app/cms/1/push"));
+  const z = await kurY();
+  assert.equal(z.$(".bl-yy-site-tek").hidden, true); assert.equal(z.$(".bl-yy-site .cip-sira").hidden, false);
+});
+
+test("g7) inceleme 9: Değiştir'de ok simgesi; açıkken döner (CSS), hareket azaltmada geçiş yok", async () => {
+  const y = await kurY();
+  const svg = y.$("#bl-yy-degistir svg"); assert.ok(svg); assert.equal(svg.getAttribute("aria-hidden"), "true");
+  assert.equal(svg.querySelector("path").getAttribute("d"), "M6 9l6 6 6-6");
+  assert.ok(SB.includes('.bl-sayfa .bl-yayin .bl-yy-degistir[aria-expanded="true"]>.ikon{transform:rotate(180deg)}'));
+  const hm = SB.slice(SB.indexOf("@media (prefers-reduced-motion:no-preference){"));
+  assert.ok(hm.slice(0, 300).includes(".bl-sayfa .bl-yayin .bl-yy-degistir>.ikon{transition:transform var(--sure-hizli) ease}"));
 });

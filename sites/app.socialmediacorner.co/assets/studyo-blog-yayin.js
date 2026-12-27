@@ -12,7 +12,9 @@
    düzenlenmemişse özet eskisiyle bayt bayt aynı. Başlık ya da açıklama değişince bayat LinkedIn kutusu ve hata satırı kalkar.
    byux7 inceleme: boş başlıkta kendi cümlesi + odak başlık alanına; gönderimden sonra içerik değiştiyse başarı satırının altında "henüz gitmedi" notu.
    byux9: kanal sekmeleri, özet satırı + Değiştir, ara ipucu, ck-durum hata sözleşmesi (kod ayrı satırda), LinkedIn önizleme + tek sonuç kutusu +
-   "LinkedIn gönderisine uyarla"; boş başlık cümlesi "SEO kontrolündeki Başlık alanı" (kart byux8'de "SEO kontrolü" oldu). Ayrıntı kart bölümünde. */
+   "LinkedIn gönderisine uyarla"; boş başlık cümlesi "SEO kontrolündeki Başlık alanı" (kart byux8'de "SEO kontrolü" oldu). Ayrıntı kart bölümünde.
+   byux9 inceleme: gün/saat hatasında Değiştir paneli açılır + odak alana; liste yeniden denemesinde odak korunur; ck-durum eylemi düğme görünümü;
+   401'de tek duyuru; gönderilmiş özet "gönderildi"; tek sitede düz metin; Değiştir ok simgesi; kopyalama hatasında önizleme seçili gelir. */
 (function(){'use strict';
 var S=window.Studyo,k=S&&S.blogKopru,d=document;if(!k||!S.el||!S.T)return;
 var ana=d.querySelector('.bl-sayfa .bl-ana');if(!ana)return;
@@ -24,7 +26,7 @@ var OTO=EN?'/en/blog-autopilot':'/blog-otomatik',PRO_BAG=(EN?'/en/pricing':'/fiy
   LI_URL='https://www.linkedin.com/feed/?shareActive=true',LI_MAX=3000,UZAK=30*86400000,SEND=['aktif','duraklatildi','hata'];
 var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
 var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',aciklama:'M5 5h14v10H9l-4 4z',gonder:'M4 12h12m-5-5 5 5-5 5M20 5v14',
-  uyari:'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',tamam:'M5 12.5l4.5 4.5L19 7'};
+  uyari:'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',tamam:'M5 12.5l4.5 4.5L19 7',asagi:'M6 9l6 6 6-6'};
 
 function ikon(ad){
   var ns='http://www.w3.org/2000/svg',s=d.createElementNS(ns,'svg'),p=d.createElementNS(ns,'path');
@@ -158,17 +160,21 @@ function aciklama(p,metin){var a=el('p','ipucu bl-yy-acik',metin);p.appendChild(
 /* Web sitesi paneli */
 var web=sWeb.p;
 aciklama(web,T('Yazı bağlı sitene otomatik gider; durumunu Otomatik blog’da izlersin.','The post goes to your connected site automatically; track it in Blog autopilot.'));
-var bekleP=el('p','ipucu bl-yy-yukleniyor',T('Bağlı siteler okunuyor…','Reading your connected sites…'));web.appendChild(bekleP);
+var bekleP=el('p','ipucu bl-yy-yukleniyor',T('Bağlı siteler okunuyor…','Reading your connected sites…'));bekleP.tabIndex=-1;web.appendChild(bekleP);
 var sNot=el('p','ipucu bl-yy-site-not');sNot.hidden=true;web.appendChild(sNot);
 /* liste hatası: ck-durum (rol yok: kullanıcının o an yaptığı bir işin sonucu değil, kalıcı bağlam) */
 var lHata=el('div','not not-hata bl-yy-liste-hata');lHata.hidden=true;web.appendChild(lHata);
 var ozet=el('div','bl-yy-ozet');ozet.hidden=true;web.appendChild(ozet);
 var ozetP=el('p','bl-yy-ozet-metin');ozetP.id=on+'ozet';ozet.appendChild(ozetP);
 var dgK=el('div','ck-acilir bl-yy-degis'),dg=el('button','btn btn-metin bl-yy-degistir',T('Değiştir','Change'));dg.type='button';dg.id=on+'degistir';
+dg.appendChild(ikon('asagi'));
+/* byux9 inceleme 9: açık / kapalı durum görünür: ok simgesi açıkken döner (studyo-blog.css [aria-expanded="true"]) */
 dg.setAttribute('data-ck-acilir','');dg.setAttribute('aria-controls',on+'ayar');dg.setAttribute('aria-expanded','false');dg.setAttribute('aria-describedby',ozetP.id);dgK.appendChild(dg);
 var ayar=el('div','ck-acilir__panel bl-yy-ayar');ayar.id=on+'ayar';ayar.hidden=true;dgK.appendChild(ayar);ozet.appendChild(dgK);
 var sf=el('fieldset','cipler bl-yy-site'),sfL=el('legend',null,T('Site','Site'));sfL.id=on+'site-ad';sf.appendChild(sfL);
 var ss=el('div','cip-sira');sf.appendChild(ss);
+/* byux9 inceleme 8: tek sitede seçilecek başka şey yok: tek öğeli segment yerine düz metin (radyo gizli kalır, seçim onun üstünden) */
+var sTek=el('p','bl-yy-site-tek');sTek.id=on+'site-tek';sTek.hidden=true;sf.appendChild(sTek);
 /* 2'den çok sitede seçim kutusu (adı legend'dan) */
 var sSec=el('select','st-girdi bl-yy-site-sec');sSec.id=on+'site-sec';sSec.setAttribute('aria-labelledby',sfL.id);sSec.hidden=true;sf.appendChild(sSec);
 ayar.appendChild(sf);
@@ -196,7 +202,7 @@ var araP=el('p','ipucu bl-yy-ara');araP.hidden=true;web.appendChild(araP);
 var liP=sLi.p;
 aciklama(liP,T('Başlık ve açıklama kopyalanır, LinkedIn yeni sekmede açılır; orada yapıştırıp paylaşırsın.','The title and description are copied and LinkedIn opens in a new tab; paste it there and share.'));
 var liOn=el('div','bl-yy-li-on'),liOnAd=el('p','bl-yy-li-on-ad',T('Kopyalanacak metin','Text to copy'));liOnAd.id=on+'li-on-ad';
-var liOnM=el('p','bl-yy-li-metin');liOnM.id=on+'li-metin';liOn.setAttribute('role','group');liOn.setAttribute('aria-labelledby',liOnAd.id);
+var liOnM=el('p','bl-yy-li-metin');liOnM.id=on+'li-metin';liOnM.tabIndex=-1;liOn.setAttribute('role','group');liOn.setAttribute('aria-labelledby',liOnAd.id);
 liOn.appendChild(liOnAd);liOn.appendChild(liOnM);liP.appendChild(liOn);
 var hz=el('div','bl-yy-hizli');hz.hidden=true;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-durum');liP.appendChild(hz);
 
@@ -244,7 +250,17 @@ function kanal(){return seciliMi(kWeb)?'web':seciliMi(kLi)?'linkedin':'instagram
 /* secKip: 2'den çok sitede seçim kutusu (siteler[n].i = option), değilse segment radyoları */
 function seciliSite(){for(var i=0;i<siteler.length;i++){if(secKip?String(siteler[i].s.id)===String(sSec.value):siteler[i].i.checked)return siteler[i]}return null}
 function siteSecYap(si){if(secKip){if(si)sSec.value=String(si.s.id)}else siteler.forEach(function(x){x.i.checked=x===si})}
-function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
+function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(!m&&ti.hasAttribute('aria-invalid')){ti.removeAttribute('aria-invalid');ti.setAttribute('aria-describedby',tip.id)}if(m&&odak&&odak.focus)odak.focus()}
+/* byux9 inceleme 1: gün / saat hatası Değiştir kapalıyken gelirse (kit gönder tıklamasında paneli kapatır) panel açılır, odak alana; alan hatayı okur.
+   Tıklama olayı bittikten sonra (kitin dışarı tıklama dinleyicisi aynı olayda yeniden kapatmasın) */
+function tarihGoster(){
+  ti.setAttribute('aria-invalid','true');ti.setAttribute('aria-describedby',tip.id+' '+hata.id);
+  setTimeout(function(){
+    if(!kart.isConnected||!zPlan.checked||ozet.hidden)return;
+    if(!ayarAcik()){if(KIT)dg.click();else{dg.setAttribute('aria-expanded','true');ayar.hidden=false}}
+    try{ti.focus()}catch(_f){}
+  },0);
+}
 /* sonuç alanı: [metin, düğüm…]; tek canlı bölge (byux1: S.durum'a ikinci kez yazılmaz); ton: ok | uyari | hata (studyo.css .not-*) */
 /* sessiz: kullanıcının o an yaptığı bir işin sonucu değil (yenilemede kayıttan kurulan cümle, site değişimi): canlı bölge geçici olarak kapalı, sonraki yazımda açılır */
 function ciktiYaz(parcalar,tur,sessiz){
@@ -270,11 +286,13 @@ function etiketYaz(gk){
   if(sp)sp.textContent=m;
 }
 /* byux9: özet satırı (seçenek adları durum adı; fiil yalnız düğmede). Planlı saat okunamıyorsa yalnız "planlı" */
-function ozetMetin(){
+/* byux9 inceleme 7: gönderilmiş durumda (düğme "Gönderildi") zaman parçası "gönderildi"; planlı ve saati gelmemişse planlı saat kalır */
+function ozetMetin(gt){
   var si=seciliSite();if(!si)return '';
   var ad=siteAdi(si),y=bYayin.checked,ms=zPlan.checked?yerelOku(ti.value):NaN;
   var z=zPlan.checked?(isFinite(ms)?T('planlı: '+tarihYaz(ms),'scheduled: '+tarihYaz(ms)):T('planlı','scheduled')):T('şimdi gider','goes now');
-  return T('“'+ad+'” sitesine · '+(y?'yayın olarak':'taslak olarak')+' · '+z,'To “'+ad+'” · '+(y?'as a live post':'as a draft')+' · '+z);
+  if(gt&&gt.tam&&!(gt.g.at&&!atGecti(gt.g)))z=T('gönderildi','sent');
+  return T('“'+ad+'” sitesine · '+(y?'yayınlanmak üzere':'taslak olarak')+' · '+z,'To “'+ad+'” · '+(y?'as a live post':'as a draft')+' · '+z);
 }
 /* byux9 (A6-4): LinkedIn gönderisine uyarla: konu = başlık — açıklama, en çok 300 karakter (KONU_MAX); kabuk ?konu='yu yalnız alana yazar */
 function uyarlaKonu(){
@@ -293,7 +311,8 @@ function durumYaz(){
     :T('Taslak: yönetim panelinde taslak olarak görünür; yayınlamadan önce gözden geçirirsin.','Draft: it shows up as a draft in your site’s admin panel; you review it before it goes live.');
   tk.hidden=!zPlan.checked;simdiP.hidden=zPlan.checked;
   if(zPlan.checked){sinirYaz();if(!ti.value)ti.value=yerelDeger(Date.now()+60*60000)}
-  if(hazir)ozetP.textContent=ozetMetin();
+  var gt=hazir&&!is?gonderim():null;
+  if(hazir)ozetP.textContent=ozetMetin(gt);
   araP.hidden=!hazir;
   if(hazir)araP.textContent=k.kapak()?T('Sitedeki özet yazının ilk paragrafından oluşur; kapak görseli ve fotoğrafçı adı da gider.','The summary on your site is made from the post’s first paragraph; the cover image and photographer credit go too.')
     :T('Sitedeki özet yazının ilk paragrafından oluşur.','The summary on your site is made from the post’s first paragraph.');
@@ -306,7 +325,7 @@ function durumYaz(){
   cikti.hidden=!(w||webD==='kapali');
   gb.setAttribute('aria-describedby',w&&hazir?hata.id+' '+ozetP.id:hata.id);
   /* byux4: bu taslak bu siteye aynı kip, saat ve içerikle gönderildiyse düğme pasif "Gönderildi"; bir girdi değişince yeniden açılır */
-  var gk=w&&!is?gonderim():null;
+  var gk=w?gt:null;
   pasif(gb,is||(w&&!hazir)||!!(gk&&gk.tam));
   etiketYaz(gk);dilYaz();alanAdiYaz();farkNotu(gk);
 }
@@ -344,11 +363,18 @@ function webKapat(){
 }
 /* byux9 (G4-6, E4-7/E6-1, O4): ck-durum: başlık + kısa neden + ayrı Kod: satırı + en çok 1 eylem. Kod metne gömülmez */
 function kodYaz(kod,durum){return kod+(!HATA[kod]&&durum>0?' · '+durum:'')}
+/* byux9 inceleme 4: eylem bağlantı da olsa düğme görünümünde (Tekrar dene / Tekrar gönder ile tek tip; href aynı).
+   İnceleme 2: eylem başlığı ve nedeni okur (odak eyleme geldiğinde ne olduğu duyulur) */
+var dSay=0;
 function durumKutu(baslik,neden,kod,eylemE){
-  var v=el('div','ck-durum ck-durum--hata bl-yy-durum');
-  v.appendChild(el('p','ck-durum__baslik',baslik));v.appendChild(el('p','ck-durum__metin',neden));
+  var v=el('div','ck-durum ck-durum--hata bl-yy-durum'),n=on+'d'+(++dSay);
+  var bP=el('p','ck-durum__baslik',baslik),mP=el('p','ck-durum__metin',neden);bP.id=n+'-b';mP.id=n+'-m';v.appendChild(bP);v.appendChild(mP);
   v.appendChild(el('p','ck-durum__kod',T('Kod: ','Code: ')+kod));
-  if(eylemE){var e=el('div','ck-durum__eylem');e.appendChild(eylemE);v.appendChild(e)}
+  if(eylemE){
+    if(eylemE.tagName==='A')eylemE.className='btn btn-cizgi btn-kucuk bl-yy-tekrar';
+    eylemE.setAttribute('aria-describedby',bP.id+' '+mP.id);
+    var e=el('div','ck-durum__eylem');e.appendChild(eylemE);v.appendChild(e);
+  }
   return v;
 }
 function listeHata(v){while(lHata.firstChild)lHata.removeChild(lHata.firstChild);if(v)lHata.appendChild(v);lHata.hidden=!v}
@@ -377,41 +403,55 @@ function sitelerKur(v){
   }
   sSec.hidden=!secKip;
   if(siteler.length&&!seciliSite())siteSecYap(siteler[0]);
-  ss.hidden=!siteler.length||secKip;
+  var tek=siteler.length===1;
+  ss.hidden=!siteler.length||secKip||tek;sTek.hidden=!tek;sTek.textContent=tek?siteler[0].i.parentNode.querySelector('label').textContent:'';
   if(!siteler.length){
     webD='bos';
     siteNot([hep.some(function(s){return s&&s.state!=='kaldirildi'})?T('Gönderime hazır site yok; sitenin bağlantısını Otomatik blog’da kontrol et. ','No site is ready to receive posts; check the site connection in Blog autopilot. ')
       :T('Henüz bağlı site yok. ','No site is connected yet. '),bag(OTO,T('Site bağla','Connect a site'))]);
   }else{webD='hazir';siteNot(null)}
 }
-function tekrarDugme(){var b=el('button','btn btn-cizgi btn-kucuk bl-yy-tekrar',T('Tekrar dene','Try again'));b.type='button';b.addEventListener('click',function(){listeYaz(true)});return b}
-function listeYaz(yeni){
+function tekrarDugme(){var b=el('button','btn btn-cizgi btn-kucuk bl-yy-tekrar',T('Tekrar dene','Try again'));b.type='button';b.addEventListener('click',function(){listeYaz(true,true)});return b}
+function girisNot(){siteNot([T('Web sitene göndermek için giriş yap. ','Sign in to send to your website. '),bag(GIRIS,T('Giriş yap','Sign in'))])}
+/* byux9 inceleme 2: "Tekrar dene" kutuyla birlikte silinir; odak önce yükleniyor satırına, sonuç gelince eyleme (hata: yeni Tekrar dene,
+   hazır: Değiştir, not: bağlantısı; hiçbiri yoksa kart başlığı). Yalnız kullanıcının başlattığı yeniden denemede (odak) */
+function odakSonra(){
+  var a=lHata.hidden?null:lHata.querySelector('.ck-durum__eylem'),x=a&&a.firstChild;
+  if(!x&&!ozet.hidden)x=dg;
+  if(!x&&!sNot.hidden)x=sNot.querySelector('a');
+  try{(x||h).focus()}catch(_f){}
+}
+function listeYaz(yeni,odak){
   if(!oturum()){
     /* oturum yok: Web sitesi için giriş bağlantısı; hızlı paylaş çalışır */
     webD='giris';bekleP.hidden=true;
-    siteNot([T('Web sitene göndermek için giriş yap. ','Sign in to send to your website. '),bag(GIRIS,T('Giriş yap','Sign in'))]);
-    durumYaz();return;
+    girisNot();
+    durumYaz();if(odak)odakSonra();return;
   }
   webD='bekle';bekleP.hidden=false;siteNot(null);listeHata(null);durumYaz();
+  if(odak)try{bekleP.focus()}catch(_f){}
   if(!listeP||yeni)listeP=api('GET','/app/cms');
   listeP.then(function(y){
     if(!kart.isConnected)return;
     bekleP.hidden=true;
-    var v=y.data,kod=hataKodu(y);
-    if(!v||!v.ok){
-      listeP=null;
-      if(kod==='not_ready'||y.status===503){webKapat();return}
-      /* plan / oturum: hata değil, yol notu (Pro'ya geç / Giriş yap). Öteki kodlar ck-durum: "Site listesi alınamadı" + neden + Kod + tek eylem */
-      if(kod==='plan_required'||kod==='auth'){webD=kod==='auth'?'giris':'plan';siteNot([hataMetni(kod),' ',yolBag(kod)]);durumYaz();return}
-      webD='hata';
-      listeHata(durumKutu(T('Site listesi alınamadı','Couldn’t load your sites'),hataMetni(kod),kodYaz(kod,y.status),yolBag(kod)||tekrarDugme()));
-      durumYaz();return;
-    }
-    if(v.limits&&v.limits.plan_required){
-      webD='plan';siteNot([hataMetni('plan_required'),' ',yolBag('plan_required')]);durumYaz();return;
-    }
-    sitelerKur(v);kayittanKur();durumYaz();
+    listeSonuc(y);if(odak)odakSonra();
   });
+}
+function listeSonuc(y){
+  var v=y.data,kod=hataKodu(y);
+  if(!v||!v.ok){
+    listeP=null;
+    if(kod==='not_ready'||y.status===503){webKapat();return}
+    /* plan / oturum: hata değil, yol notu (Pro'ya geç / Giriş yap). Öteki kodlar ck-durum: "Site listesi alınamadı" + neden + Kod + tek eylem */
+    if(kod==='plan_required'||kod==='auth'){webD=kod==='auth'?'giris':'plan';siteNot([hataMetni(kod),' ',yolBag(kod)]);durumYaz();return}
+    webD='hata';
+    listeHata(durumKutu(T('Site listesi alınamadı','Couldn’t load your sites'),hataMetni(kod),kodYaz(kod,y.status),yolBag(kod)||tekrarDugme()));
+    durumYaz();return;
+  }
+  if(v.limits&&v.limits.plan_required){
+    webD='plan';siteNot([hataMetni('plan_required'),' ',yolBag('plan_required')]);durumYaz();return;
+  }
+  sitelerKur(v);kayittanKur();durumYaz();
 }
 
 /* ---- gönder: Web sitesi ---- */
@@ -533,7 +573,7 @@ function webGonder(onayli){
   if(zPlan.checked){
     var ms=yerelOku(ti.value);
     /* dakika yuvarlaması için 1 dk pay (ti.min saniyesiz yazılır) */
-    if(!(ms>=Date.now()-60000&&ms<=Date.now()+UZAK-60000)){sinirYaz();hataYaz(hataMetni('at'),ti);return}
+    if(!(ms>=Date.now()-60000&&ms<=Date.now()+UZAK-60000)){sinirYaz();hataYaz(hataMetni('at'));tarihGoster();return}
     at=new Date(Math.max(ms,Date.now())).toISOString();atSec=new Date(ms).toISOString();
   }
   var govde={title:baslik,markdown:md,mode:mode},kp=ic.kp;
@@ -569,7 +609,7 @@ function webGonder(onayli){
     }
     if(kod==='not_ready'||y.status===503){son=null;ciktiYaz([hataMetni('not_ready')],'uyari');webKapat();return}
     if(kod==='bad_input'){var f=y.data&&y.data.field;son=null;
-      if(f==='at'){hataYaz(hataMetni('at'),ti);ciktiYaz(null);durumYaz();return}
+      if(f==='at'){hataYaz(hataMetni('at'));ciktiYaz(null);durumYaz();tarihGoster();return}
       if(f==='title'||f==='markdown'){kod=f}
     }
     /* sunucunun kesin reddi: aynı rid tekrar kullanılmaz; ağ/sunucu hatasında aynı rid ile yeniden denenir */
@@ -579,7 +619,8 @@ function webGonder(onayli){
     /* byux9 (O4): "Gönderilemedi" + neden + Kod + tek eylem: yol bağlantısı; yoksa ağ / sunucu hatasında "Tekrar gönder" (aynı rid) */
     var yb=yolBag(kod);if(!yb&&son)yb=tekrarGonder();
     ciktiYaz([durumKutu(T('Gönderilemedi','Couldn’t send'),mt2,kodYaz(kod,y.status),yb)],'hata');
-    if(kod==='auth'){webD='giris';siteNot([T('Web sitene göndermek için giriş yap. ','Sign in to send to your website. '),bag(GIRIS,T('Giriş yap','Sign in'))])}
+    /* byux9 inceleme 5: oturum kapandı: ck-durum zaten "Giriş yap" diyor; site notu ikinci kez yazmaz (sonuç alanı boşalınca not döner, k.yenile) */
+    if(kod==='auth'){webD='giris';siteNot(null)}
     else if(kod==='plan_required'){webD='plan'}
     else if(kod==='site_state'||kod==='not_found'){listeP=null}
     durumYaz();
@@ -604,13 +645,20 @@ var hzZ=null;
 function hzDurum(ok){
   hz.className='bl-yy-hizli'+(ok?'':' bl-yy-hizli--uyari');
   while(hzIk.firstChild)hzIk.removeChild(hzIk.firstChild);hzIk.appendChild(ikon(ok?'tamam':'uyari'));
-  var m=ok?T('Metin kopyalandı','Text copied'):T('Metin kopyalanamadı; yukarıdaki metni seçip kopyala.','The text couldn’t be copied; select the text above and copy it.');
+  var m=ok?T('Metin kopyalandı','Text copied'):T('Metin kopyalanamadı; yukarıdaki metin seçili, oradan kopyala.','The text couldn’t be copied; it’s selected above, copy it from there.');
   hzM.textContent='';clearTimeout(hzZ);hzZ=setTimeout(function(){hzM.textContent=m},30);
+}
+/* byux9 inceleme 6: kabuğun yedek kopyalaması (geçici textarea) odağı body'ye düşürür. Başarıda odak tıklanan düğmeye döner; başarısızlıkta
+   önizleme odak alır ve metni seçili gelir (klavyeyle de kopyalanır) */
+function odakGeri(b){if(b&&(!d.activeElement||d.activeElement===d.body))try{b.focus({preventScroll:true})}catch(_f){}}
+function onizlemeSec(){
+  try{liOnM.focus({preventScroll:false})}catch(_f){}
+  try{var r=d.createRange(),sl=window.getSelection();r.selectNodeContents(liOnM);sl.removeAllRanges();sl.addRange(r)}catch(_s){}
 }
 function kopya(b,sessiz){
   var metin=hzMetin||liMetin();
-  S.kopyala(metin,function(){var sp=b&&b.querySelector('span');if(sp){sp.textContent=T('Kopyalandı','Copied');setTimeout(function(){sp.textContent=T('Tekrar kopyala','Copy again')},2500)}if(!sessiz)hzDurum(true)},
-    function(){if(!sessiz)hzDurum(false)});
+  S.kopyala(metin,function(){var sp=b&&b.querySelector('span');if(sp){sp.textContent=T('Kopyalandı','Copied');setTimeout(function(){sp.textContent=T('Tekrar kopyala','Copy again')},2500)}if(!sessiz)hzDurum(true);odakGeri(b)},
+    function(){if(!sessiz){hzDurum(false);onizlemeSec()}});
 }
 kb.addEventListener('click',function(){kopya(kb,false)});
 acA.addEventListener('click',function(){kopya(null,true)});
@@ -621,11 +669,11 @@ function liGonder(){
   /* pencere tıklama anında açılır (açılır pencere engeli); kopyalama ardından */
   var w=null;try{w=window.open(LI_URL,'_blank','noopener')}catch(_w){w=null}
   hzMetin=metin;hzM.textContent='';hz.hidden=false;
-  S.kopyala(metin,function(){hzDurum(true)},function(){hzDurum(false)});
   void w;
-  /* gönder düğmesi kutuya yer bırakır (gizlenir): odak kutunun ilk düğmesine */
+  /* gönder düğmesi kutuya yer bırakır (gizlenir): odak kutunun ilk düğmesine; kopyalama ardından (inceleme 6: başarısızlıkta önizlemeye) */
   var ae=d.activeElement,gbOdak=ae===gb;durumYaz();
   if(!ae||ae===d.body||gbOdak)try{kb.focus({preventScroll:false})}catch(_f){}
+  S.kopyala(metin,function(){hzDurum(true);odakGeri(kb)},function(){hzDurum(false);onizlemeSec()});
 }
 
 gb.addEventListener('click',function(){
@@ -643,7 +691,7 @@ k.yenile=function(){
   kart.hidden=!var0;
   if(!var0){hataYaz('');ciktiYaz(null);hzTemizle();son=null;anahtar=null;kurulan=null;basMeta=null;return}
   var an=String(k.taslakId()||'')+'|'+kimlikAl(),bm=baslikAl()+'\n'+String(k.meta()||'').trim();
-  if(anahtar!==null&&an!==anahtar){hataYaz('');ciktiYaz(null);hzTemizle();son=null}
+  if(anahtar!==null&&an!==anahtar){hataYaz('');ciktiYaz(null);hzTemizle();son=null;if(webD==='giris')girisNot()}
   /* byux7: aynı taslakta başlık / açıklama düzenlendi: eski hata ve eski metinli LinkedIn kutusu kalkar, gönderim sonucu durur */
   else if(basMeta!==null&&bm!==basMeta){hataYaz('');if(!hz.hidden&&hzMetin!==liMetin())hzTemizle()}
   anahtar=an;basMeta=bm;

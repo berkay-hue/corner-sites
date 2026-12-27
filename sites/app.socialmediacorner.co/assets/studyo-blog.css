@@ -346,6 +346,7 @@
 }
 @media (prefers-reduced-motion:no-preference){
   .bl-sayfa .bl-bos .st-ornek,.bl-sayfa .bl-ornek-cip .st-ornek{transition:background-color var(--sure-hizli) ease}
+  .bl-sayfa .bl-yayin .bl-yy-degistir>.ikon{transition:transform var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
   .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac,.bl-sayfa .bl-yayin{border-color:CanvasText}
@@ -603,6 +604,8 @@
 .bl-sayfa .bl-yayin .bl-yy-ozet-metin{flex:1 1 12rem;min-width:0;color:var(--ink);font:var(--t-14-o);overflow-wrap:anywhere}
 .bl-sayfa .bl-yayin .bl-yy-degis{display:contents}
 .bl-sayfa .bl-yayin .bl-yy-degistir{flex:none;margin-inline:calc(0px - var(--s2))}
+/* byux9 inceleme 9: Değiştir'in ok simgesi açıkken döner (durum yalnız aria-expanded'da kalmaz) */
+.bl-sayfa .bl-yayin .bl-yy-degistir[aria-expanded="true"]>.ikon{transform:rotate(180deg)}
 .bl-sayfa .bl-yayin .bl-yy-ayar{position:static;z-index:auto;flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);min-width:0;max-width:none;margin:0;padding:var(--s3) 0 var(--s1);border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;animation:none}
 .bl-sayfa .bl-yayin .bl-yy-ayar[hidden]{display:none}
 /* ≥ 560 px kartta "Sitede nasıl dursun?" ve "Ne zaman?" yan yana; site satırı tam genişlik */
@@ -611,6 +614,10 @@
   .bl-sayfa .bl-yayin .bl-yy-ayar>.bl-yy-site{grid-column:1/-1}
 }
 .bl-sayfa .bl-yayin .bl-yy-site-sec{width:100%;min-height:var(--dokunma)}
+/* byux9 inceleme 8: tek sitede seçim yerine düz metin */
+.bl-sayfa .bl-yayin .bl-yy-site-tek{color:var(--ink);font:var(--t-14-o);overflow-wrap:anywhere}
+/* byux9 inceleme 2: yeniden denemede odak yükleniyor satırında (tabindex -1): çerçeve çizilmez, metin okunur */
+.bl-sayfa .bl-yayin .bl-yy-yukleniyor:focus{outline:none}
 /* byux9 (G4-6, O4): liste ve push hatası ck-durum; not kutusunun içinde sola yaslı, sıkı (kit boş durum boşluğu kartı uzatırdı) */
 .bl-sayfa .bl-yayin .bl-yy-durum{align-items:flex-start;gap:var(--s1);padding:0;text-align:start;color:var(--ink)}
 .bl-sayfa .bl-yayin .bl-yy-durum>.ck-durum__baslik{color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
@@ -622,6 +629,9 @@
 .bl-sayfa .bl-yayin .bl-yy-li-on{display:flex;flex-direction:column;gap:var(--s1);padding:var(--s2b) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 .bl-sayfa .bl-yayin .bl-yy-li-on-ad{color:var(--ink2);font:var(--t-13)}
 .bl-sayfa .bl-yayin .bl-yy-li-metin{color:var(--ink);font:var(--t-14-o);white-space:pre-line;overflow-wrap:anywhere}
+/* byux9 inceleme 6: kopyalama başarısızsa önizleme odak alır ve metin seçili gelir; odak çerçevesi kit odak rengiyle */
+.bl-sayfa .bl-yayin .bl-yy-li-metin:focus{outline:none}
+.bl-sayfa .bl-yayin .bl-yy-li-metin:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
 .bl-sayfa .bl-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
 .bl-sayfa .bl-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 .bl-sayfa .bl-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -633,6 +643,8 @@
 /* byux2 (O11, byux1 inceleme): satır içi bağlantı hedefi ≥ --hedef (ince 24, kaba 44); satır akışı --hedef-pay ile korunur (studyo.css .son-not a kalıbı) */
 .bl-sayfa .bl-yayin .bl-yy-bag{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 .bl-sayfa .bl-yayin .bl-yy-tekrar{min-height:var(--dokunma)}
+/* byux9 inceleme 4: ck-durum eylemi bağlantı olsa da düğme görünümünde */
+.bl-sayfa .bl-yayin a.bl-yy-tekrar{text-decoration:none}
 .bl-sayfa .bl-yayin .bl-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
 .bl-sayfa .bl-yayin .bl-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma)}
 .bl-sayfa .bl-yayin a.btn.bl-yy-gonder{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
