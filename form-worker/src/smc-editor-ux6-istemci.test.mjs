@@ -88,7 +88,7 @@ test('A5 palet: satır Sayfalar grubunu değiştirmez (ray yedeği aynı), tek s
   assert.ok(ac.sayfalar().some((o) => o.yol === '/editor'));
   assert.ok(!ac.sayfalar().some((o) => /yeni=1/.test(o.yol) || /Yeni Editör/.test(o.ad)));
   assert.ok(!kapali.sayfalar().some((o) => o.yol === '/editor'));
-  assert.match(PALET, /if\(edAcik\(\)\)\{var yeGit=git\([^\n]*\n\s*var ye=oge\(T\('Yeni Editör projesi','New Editor project'\)/);
+  assert.match(PALET, /if\(edAcik\(\)\)\{var yeGit=git\([^\n]*\n\s*var yeYerinde=[^\n]*\n\s*var ye=oge\(T\('Yeni Editör projesi','New Editor project'\)/); // gbux11: yeYerinde
   assert.ok(PALET.includes("var yeGit=git(EN?'/en/editor?yeni=1':'/editor?yeni=1');"));
   assert.ok(!/innerHTML|insertAdjacentHTML/.test(PALET));
 });
@@ -104,25 +104,25 @@ function htmlDosyalar(on = '') {
   return l;
 }
 
-test('A6 ?v: palet-veri f8 (palet.js yükleyici + başlık notları), palet.js f22 ve palet-veri f8 (ust-hesap.js; gbux11), eski sürüm yok', () => {
-  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f8')"), 'palet-veri başlık notu');
-  assert.ok(PALET_JS.includes("Y('palet-veri.js','f8')"));
-  assert.ok(PALET_JS.includes("ckModulAl('palet.js','f22')") && PALET_JS.includes("ckModulAl('palet-veri.js','f8')"), 'palet.js başlık notu');
-  assert.ok(!/'palet-veri\.js','f[567]'|'palet\.js','f(19|20|21)'/.test(PALET_JS));
-  assert.ok(UST.includes("Y('palet.js','f22'):import('/assets/palet.js?v=f22')"));
-  assert.ok(UST.includes("Y.MOD_V['palet.js']='f22';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f8';"));
-  assert.ok(UST.includes("ckModulAl('palet.js','f22')"), 'ust-hesap başlık notu');
-  assert.ok(!/'palet\.js','f(19|20|21)'|palet\.js\?v=f(19|20|21)\b|'palet-veri\.js'\]='f[567]'/.test(UST));
+test('A6 ?v: palet-veri f9 (palet.js yükleyici + başlık notları), palet.js f23 ve palet-veri f9 (ust-hesap.js; gbux11), eski sürüm yok', () => {
+  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f9')"), 'palet-veri başlık notu');
+  assert.ok(PALET_JS.includes("Y('palet-veri.js','f9')"));
+  assert.ok(PALET_JS.includes("ckModulAl('palet.js','f23')") && PALET_JS.includes("ckModulAl('palet-veri.js','f9')"), 'palet.js başlık notu');
+  assert.ok(!/'palet-veri\.js','f[5678]'|'palet\.js','f(19|20|21|22)'/.test(PALET_JS));
+  assert.ok(UST.includes("Y('palet.js','f23'):import('/assets/palet.js?v=f23')"));
+  assert.ok(UST.includes("Y.MOD_V['palet.js']='f23';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"));
+  assert.ok(UST.includes("ckModulAl('palet.js','f23')"), 'ust-hesap başlık notu');
+  assert.ok(!/'palet\.js','f(19|20|21|22)'|palet\.js\?v=f(19|20|21|22)\b|'palet-veri\.js'\]='f[5678]'/.test(UST));
 });
 
-test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f29 (TR + EN; gbux11), tek bağlantı, eskisi kalmadı', () => {
+test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f30 (TR + EN; gbux11), tek bağlantı, eskisi kalmadı', () => {
   const l = htmlDosyalar().filter((f) => oku(f).includes('/assets/ust-hesap.js?v='));
   assert.ok(l.length >= 40, 'sayfa sayısı ' + l.length);
   assert.ok(l.includes('editor.html') && l.includes('en/editor.html') && l.includes('genel-bakis.html') && l.includes('en/overview.html'));
   for (const f of l) {
     const s = oku(f);
     assert.equal(s.split('/assets/ust-hesap.js?v=').length - 1, 1, f + ' tek bağlantı');
-    assert.ok(s.includes('/assets/ust-hesap.js?v=f29"'), f + ' f29');
+    assert.ok(s.includes('/assets/ust-hesap.js?v=f30"'), f + ' f30');
   }
 });
 

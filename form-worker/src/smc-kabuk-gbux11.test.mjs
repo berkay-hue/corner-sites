@@ -1,11 +1,12 @@
 // node --test src/smc-kabuk-gbux11.test.mjs — gbux11 kabuk: komut paleti düzeltmeleri (gbux/YOL.md §1 gbux11; HZ-4.2 + HZ-4.4). Ağ yok.
-// 1) Boş sorgu sırası (palet-veri.js GRUP.bos + palet.js ciz): boş sorguda "Buradasınız" en sonda, ilk seçili satır bir eylem
-//    (Enter gerçekten bir sayfaya götürür); sorgu yazılınca bugünkü sıra (Buradasınız eşleşirse önde). vm + küçük sahte DOM.
+// 1) Boş sorgu sırası (palet-veri.js GRUP.bos + palet.js ciz): boş sorguda Eylemler → Sayfalar → Buradasınız, ilk seçili satır bir
+//    eylem (birincil düğme varsa "Birincil eyleme git"; Enter sayfadan çıkarmaz); sorgu yazılınca bugünkü sıra (Buradasınız eşleşirse
+//    önde). vm + küçük sahte DOM.
 // 2) Kapat (palet.js + panel.css): arama satırının sağında .st-rail-kapat deseninde 44×44 düğme; tek dokunuşla kapanır ve odak açan
-//    öğeye döner; Esc zinciri aynen. Görünürken Tab aramadan Kapat'a, Kapat'tan aramaya döner; görünmezken ya da veri hatasında
+//    öğeye döner; Esc zinciri aynen. Görünürken Tab ve Shift+Tab arama ile Kapat arasında döner; görünmezken ya da veri hatasında
 //    bugünkü Tab davranışı. CSS: masaüstünde gizli, ≤560 ve kaba işaretçide görünür; ikon arama ikonu kuralına takılmaz.
 // 3) Korunanlar: mobil ray/çekmece açıkken "/" ve Ctrl/⌘K paleti açmaz (#980), Kütüphane "/" araması (defaultPrevented, #981).
-// 4) ?v zinciri: palet-veri f8 → palet.js f22 → ust-hesap.js f29 (43 sayfa); panel.css f19 → panel.js f21 (gömülü yedek) → theme.js f21.
+// 4) ?v zinciri: palet-veri f9 → palet.js f23 → ust-hesap.js f30 (43 sayfa); panel.css f20 → panel.js f22 (gömülü yedek) → theme.js f22.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -58,12 +59,18 @@ function dom() {
   d.querySelectorAll = () => [];
   return { d, El };
 }
-async function paletKur({ en = false, yol = en ? "/en/overview" : "/genel-bakis", veriHata = false } = {}) {
+async function paletKur({ en = false, yol = en ? "/en/overview" : "/genel-bakis", veriHata = false, birincil = false } = {}) {
   const { d, El } = dom();
+  let bd = null;
+  if (birincil) { /* main [data-ck-birincil] — sahte DOM seçici desteklemediği için doğrudan verilir */
+    bd = new El("button"); bd.setAttribute("aria-label", en ? "Generate" : "Oluştur"); bd.setAttribute("data-ck-birincil", ""); d.body.appendChild(bd);
+    const qs = d.querySelector; d.querySelector = (s) => (s === "main [data-ck-birincil]" ? bd : qs(s));
+  }
+  const tema = [];
   d.documentElement.setAttribute("lang", en ? "en" : "tr");
   const gidilen = [];
   const location = { href: "https://app.socialmediacorner.co" + yol, origin: "https://app.socialmediacorner.co", hostname: "app.socialmediacorner.co", hash: "", assign: (u) => gidilen.push(u) };
-  const ctx = { document: d, location, URL, sessionStorage: { getItem: () => null }, matchMedia: () => ({ matches: true }), ckTema: { kaydet() {} } };
+  const ctx = { document: d, location, URL, sessionStorage: { getItem: () => null }, matchMedia: () => ({ matches: true }), ckTema: { kaydet: (t) => tema.push(t) } };
   ctx.window = ctx;
   ctx.ckModulAl = (ad, v) => { ctx.istenen = [ad, v]; if (veriHata) return Promise.reject(new Error("module_load")); vm.runInContext(PV, ctx); return Promise.resolve(); };
   vm.createContext(ctx);
@@ -76,29 +83,57 @@ async function paletKur({ en = false, yol = en ? "/en/overview" : "/genel-bakis"
   const gruplar = () => dlg.querySelectorAll(".pal-g").map((g) => g.querySelector(".pal-h").textContent);
   const secili = () => { const o = dlg.querySelectorAll(".pal-o").find((x) => x.getAttribute("aria-selected") === "true"); return o && { ad: o.querySelector(".pal-ot").textContent, grup: o.parentNode.parentNode.querySelector(".pal-h").textContent }; };
   const yaz = (s) => { q.value = s; q.yay("input"); };
-  return { ctx, d, dlg, q, kb, acan, gidilen, gruplar, secili, yaz };
+  return { ctx, d, dlg, q, kb, acan, bd, tema, gidilen, gruplar, secili, yaz };
 }
 
 /* ---------- 1) boş sorgu sırası ---------- */
-test("PV: GRUP.sira bugünkü (sorgulu) sıra, GRUP.bos boş sorgu sırası — Buradasınız en sonda", () => {
+test("PV: GRUP.sira bugünkü (sorgulu) sıra, GRUP.bos boş sorgu sırası — Eylemler önde, Buradasınız en sonda", () => {
   const ctx = { window: null, sessionStorage: { getItem: () => null }, location: { href: "https://a.b/genel-bakis", origin: "https://a.b" }, URL };
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(PV, ctx);
   const V = ctx.ckModul["palet-veri"].kur({ T: (t) => t, EN: false, ORNEK: false, az: () => true, kapat() {}, metin: String, $: () => null, $$: () => [] });
-  assert.deepEqual(Object.fromEntries(Object.entries(V.GRUP).map(([k, g]) => [k, [g.sira, g.bos]])), { burada: [0, 2], sayfa: [1, 0], eylem: [2, 1] });
+  assert.deepEqual(Object.fromEntries(Object.entries(V.GRUP).map(([k, g]) => [k, [g.sira, g.bos]])), { burada: [0, 2], sayfa: [1, 1], eylem: [2, 0] });
+});
+
+test("PV: \"Yeni Editör projesi\" sayfadan çıkaracaksa eylemlerin sonunda (Dil'den sonra), Editör listesinde (#ed-yeni) birincilden hemen sonra", () => {
+  const kur = (edYeni) => {
+    const ctx = { window: null, sessionStorage: { getItem: (k) => (k === "smc-editor" ? "1" : null) }, location: { href: "https://a.b/kutuphane", origin: "https://a.b", assign() {} }, URL,
+      ckTema: { kaydet() {} } };
+    ctx.window = ctx; vm.createContext(ctx); vm.runInContext(PV, ctx);
+    const dl = { href: "https://a.b/en/library", textContent: "English", getAttribute: (k) => (k === "lang" ? "en" : null) };
+    const $ = (s) => (s === "#ed-yeni" ? edYeni : s === "#hesap-menu a[hreflang]" ? dl : null);
+    return ctx.ckModul["palet-veri"].kur({ T: (t) => t, EN: false, ORNEK: false, az: () => true, kapat() {}, metin: (x) => String(x == null ? "" : x).trim(), $, $$: () => [] }).eylemler().map((o) => String(o.ad)).slice();
+  };
+  const disari = kur(null);
+  assert.equal(disari[0], "Tema: Açık", "boş sorguda ilk eylem sayfadan çıkarmaz");
+  assert.deepEqual([...disari.slice(-2)], ["English", "Yeni Editör projesi"]);
+  const yerinde = kur({ getClientRects: () => [1], getAttribute: () => null, disabled: false, click() {} });
+  assert.equal(yerinde[0], "Yeni Editör projesi", "Editör listesinde düğme yerinde çalışır, önde kalır");
+  assert.equal(yerinde.at(-1), "English");
 });
 
 for (const en of [false, true]) {
   const L = en ? "EN" : "TR";
-  test(`${L} boş sorgu: gruplar Sayfalar → Eylemler → Buradasınız; ilk seçili satır bir sayfa, Enter oraya götürür`, async () => {
+  test(`${L} boş sorgu: gruplar Eylemler → Sayfalar → Buradasınız; birincil yoksa ilk seçili satır ilk eylem, Enter sayfadan çıkarmaz`, async () => {
     const P = await paletKur({ en });
-    assert.equal(P.ctx.istenen.join(" "), "palet-veri.js f8");
-    assert.deepEqual(P.gruplar(), en ? ["Pages", "Actions", "You are here"] : ["Sayfalar", "Eylemler", "Buradasınız"]);
-    const s = P.secili();
-    assert.deepEqual(s, en ? { ad: "Content history", grup: "Pages" } : { ad: "İçerik geçmişi", grup: "Sayfalar" });
+    assert.equal(P.ctx.istenen.join(" "), "palet-veri.js f9");
+    assert.deepEqual(P.gruplar(), en ? ["Actions", "Pages", "You are here"] : ["Eylemler", "Sayfalar", "Buradasınız"]);
+    assert.deepEqual(P.secili(), en ? { ad: "Theme: Light", grup: "Actions" } : { ad: "Tema: Açık", grup: "Eylemler" });
     const e = P.q.yay("keydown", { key: "Enter" });
     assert.ok(e.defaultPrevented);
-    assert.deepEqual(P.gidilen, [en ? "/en/hesap/history" : "/hesap/gecmis"], "Enter boşta kapanmaz, sayfaya gider");
+    assert.deepEqual(P.gidilen, [], "Enter boşta sayfadan çıkarmaz");
+    assert.deepEqual(P.tema, ["acik"]);
     assert.equal(P.dlg.open, false);
+    assert.equal(P.d.activeElement, P.acan, "odak açan öğeye döner");
+  });
+
+  test(`${L} boş sorgu, birincil düğmeli sayfa: ilk seçili satır "Birincil eyleme git", Enter odağı birincile taşır`, async () => {
+    const P = await paletKur({ en, birincil: true });
+    assert.deepEqual(P.secili(), en ? { ad: "Go to main action", grup: "Actions" } : { ad: "Birincil eyleme git", grup: "Eylemler" });
+    P.q.yay("keydown", { key: "Enter" });
+    assert.equal(P.dlg.open, false);
+    assert.equal(P.d.activeElement, P.bd, "odak birincil düğmede, açan öğeye geri alınmaz");
+    assert.deepEqual(P.gidilen, []);
+    assert.deepEqual(P.tema, []);
   });
 
   test(`${L} sorgu yazılınca bugünkü sıra: Buradasınız eşleşirse önde; yalnız boşluk boş sorgu sayılır`, async () => {
@@ -111,14 +146,14 @@ for (const en of [false, true]) {
     P.yaz("   ");
     assert.equal(P.gruplar().at(-1), en ? "You are here" : "Buradasınız");
     P.yaz("");
-    assert.deepEqual(P.secili().grup, en ? "Pages" : "Sayfalar");
+    assert.deepEqual(P.secili().grup, en ? "Actions" : "Eylemler");
   });
 }
 
-test("Buradasınız satırı olmayan sayfada da boş sorguda ilk grup Sayfalar (Planlar yedek listesi)", async () => {
+test("Buradasınız satırı olmayan sayfada da boş sorguda ilk grup Eylemler (Planlar yedek listesi)", async () => {
   const P = await paletKur({ yol: "/fiyatlar" });
-  assert.deepEqual(P.gruplar(), ["Sayfalar", "Eylemler"]);
-  assert.deepEqual(P.secili(), { ad: "Genel bakış", grup: "Sayfalar" });
+  assert.deepEqual(P.gruplar(), ["Eylemler", "Sayfalar"]);
+  assert.deepEqual(P.secili(), { ad: "Tema: Açık", grup: "Eylemler" });
 });
 
 /* ---------- 2) Kapat ---------- */
@@ -155,18 +190,23 @@ test("Esc zinciri aynen: aramada Esc kapatır, olayı durdurur, odak açan öğe
   assert.ok(c.defaultPrevented); assert.equal(P.dlg.open, false); assert.equal(P.d.activeElement, P.acan);
 });
 
-test("Tab: Kapat görünürken aramadan Kapat'a (varsayılan), Kapat'tan aramaya döner; Shift+Tab aramada kalır; Kapat gizliyken bugünkü tuzak", async () => {
+test("Tab: Kapat görünürken aramadan Kapat'a (varsayılan), Kapat'tan aramaya döner; Shift+Tab aramadan Kapat'a; Kapat gizliyken bugünkü tuzak", async () => {
   const P = await paletKur();
   P.kb.rects = 1;
   assert.equal(P.q.yay("keydown", { key: "Tab" }).defaultPrevented, false, "Tab Kapat'a gider");
+  P.q.focus();
   assert.equal(P.q.yay("keydown", { key: "Tab", shiftKey: true }).defaultPrevented, true);
+  assert.equal(P.d.activeElement, P.kb, "Shift+Tab aramadan Kapat'a (iki öğeli döngü)");
   P.kb.focus();
   const t = P.kb.yay("keydown", { key: "Tab" });
   assert.equal(t.defaultPrevented, true); assert.equal(P.d.activeElement, P.q, "Kapat'tan Tab aramaya döner");
   P.kb.focus();
   assert.equal(P.kb.yay("keydown", { key: "Tab", shiftKey: true }).defaultPrevented, false, "Shift+Tab doğal sırayla aramaya");
   P.kb.rects = 0;
+  P.q.focus();
   assert.equal(P.q.yay("keydown", { key: "Tab" }).defaultPrevented, true, "masaüstünde (Kapat gizli) Tab aramada kalır");
+  assert.equal(P.q.yay("keydown", { key: "Tab", shiftKey: true }).defaultPrevented, true, "masaüstünde Shift+Tab da aramada kalır");
+  assert.equal(P.d.activeElement, P.q);
 });
 
 test("veri yüklenemezse Tab bugünkü gibi Tekrar dene yoluna serbest; Kapat yine kapatır", async () => {
@@ -198,18 +238,18 @@ test("ust-hesap.js: açık modal (mobil ray, çekmece) varken \"/\" ve Ctrl/⌘K
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v zinciri: palet-veri f8 → palet.js f22 → ust-hesap.js f29; panel.css f19 → panel.js f21 → theme.js f21; eski sürüm yok", () => {
-  assert.ok(PV.includes("ckModulAl('palet-veri.js','f8')"));
-  assert.ok(PL.includes("Y('palet-veri.js','f8')") && PL.includes("ckModulAl('palet.js','f22')") && PL.includes("ckModulAl('palet-veri.js','f8')"));
-  assert.ok(UH.includes("Y('palet.js','f22'):import('/assets/palet.js?v=f22')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f22';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f8';"));
-  assert.ok(!/'palet\.js','f21'|palet\.js\?v=f21|'palet-veri\.js'\]='f7'/.test(UH + PL));
-  assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=f19"]);
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f21"]);
+test("?v zinciri: palet-veri f9 → palet.js f23 → ust-hesap.js f30; panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
+  assert.ok(PV.includes("ckModulAl('palet-veri.js','f9')"));
+  assert.ok(PL.includes("Y('palet-veri.js','f9')") && PL.includes("ckModulAl('palet.js','f23')") && PL.includes("ckModulAl('palet-veri.js','f9')"));
+  assert.ok(UH.includes("Y('palet.js','f23'):import('/assets/palet.js?v=f23')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f23';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"));
+  assert.ok(!/'palet\.js','f2[12]'|palet\.js\?v=f2[12]\b|'palet-veri\.js'\]='f[78]'/.test(UH + PL));
+  assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=f20"]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f22"]);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f19", "panel.js": "f21", "theme.js": "f21", "ust-hesap.js": "f29" }, say = {};
+  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f30" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

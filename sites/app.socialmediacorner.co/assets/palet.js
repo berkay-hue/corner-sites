@@ -1,7 +1,7 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). İstisna: Kütüphane'de "/" sayfa aramasına (#vk-ara) gider (varlik-sayfa.js, yakalama evresi), palet orada Ctrl/⌘K ile açılır. Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f22')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f23')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
-   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f8')), kabuk açılınca gelir. Veri gelene dek liste
+   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f9')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
    Kabuk: yerel <dialog class="pal"> (üst katman, aria-labelledby) · input#pal-q (combobox, aria-activedescendant) ·
    ul#pal-ls (listbox; gruplar role=group + görünür başlık). Sayfalar raydan (aria-current → "Buradasınız"), ray yoksa
@@ -9,9 +9,9 @@
    varsa), dil. Çıkış ve Meta inceleme akışları (paylaş/bağla) palette yok.
    Puan: 0 ad sorguyla başlar · 1 sorgunun her sözcüğü adda bir sözcüğün başı · 2 ad sorguyu içerir · 3 yalnız açıklama.
    Sıra: grup (en iyi puan) → puan → özgün sıra. Esc/arka plan kapatır, odak açan öğeye döner.
-   gbux11: boş sorguda grup sırası GRUP[g].bos ("Buradasınız" en sonda; ilk seçili satır bir eylem), sorgu yazılınca GRUP[g].sira.
-   ≤560 px ve kaba işaretçide arama satırının sağında 44×44 Kapat (.st-rail-kapat deseni, panel.css .pal-kapat); görünürken Tab
-   aramadan Kapat'a, Kapat'tan aramaya döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir. */
+   gbux11: boş sorguda grup sırası GRUP[g].bos (Eylemler → Sayfalar → Buradasınız; ilk seçili satır bir eylem), sorgu yazılınca GRUP[g].sira.
+   ≤560 px ve kaba işaretçide arama satırının sağında 44×44 Kapat (.st-rail-kapat deseni, panel.css .pal-kapat); görünürken Tab ve
+   Shift+Tab arama ile Kapat arasında döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir. */
 (function(){'use strict';
 if(window.smcPalet)return;
 var d=document,root=d.documentElement,EN=/^en\b/i.test(root.getAttribute('lang')||'');
@@ -28,7 +28,7 @@ var V=null,vSoz=null;
 function veriAl(){
   if(V)return Promise.resolve(V);if(vSoz)return vSoz;
   var Y=window.ckModulAl||function(ad,v){return import('/assets/'+ad+'?v='+v)};
-  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f8')}).then(function(){
+  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f9')}).then(function(){
     var M=window.ckModul&&window.ckModul['palet-veri'];if(!M||typeof M.kur!=='function')throw new Error('palet-veri');
     V=M.kur({T:T,EN:EN,ORNEK:ORNEK,az:az,kapat:kapat,metin:metin,$:$,$$:$$});return V});
   vSoz.catch(function(){vSoz=null});
@@ -71,7 +71,8 @@ function kur(){
     else if(k==='End'&&n){e.preventDefault();secYap(n-1)}
     else if(k==='Enter'){e.preventDefault();if(sec>=0&&GOR[sec])GOR[sec].calis();else if(hata)veriYukle()}
     else if(k==='Escape'){e.preventDefault();e.stopPropagation();kapat()}
-    else if(k==='Tab'&&!hata&&(e.shiftKey||!kapatGor()))e.preventDefault(); /* hata satırında Tab "Tekrar dene"ye gider; Kapat görünürse Tab ona */
+    else if(k==='Tab'&&!hata){ /* hata satırında Tab "Tekrar dene"ye gider; Kapat görünürse Tab da Shift+Tab da ona (iki öğeli döngü) */
+      if(!kapatGor())e.preventDefault();else if(e.shiftKey){e.preventDefault();kb.focus()}}
   });
   kb.addEventListener('click',function(){kapat()});
   kb.addEventListener('keydown',function(e){if(e.key==='Tab'&&!e.shiftKey&&!hata){e.preventDefault();q.focus()}});

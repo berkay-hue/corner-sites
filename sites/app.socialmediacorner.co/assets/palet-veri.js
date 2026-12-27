@@ -1,4 +1,4 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f8')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f9')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
@@ -6,9 +6,10 @@ var M=window.ckModul=window.ckModul||{};if(M['palet-veri'])return;
 M['palet-veri']={kur:function(C){
 var T=C.T,EN=C.EN,ORNEK=C.ORNEK,az=C.az,kapat=C.kapat,metin=C.metin,$=C.$,$$=C.$$;
 /* öğe biçimi tek yerde: ad/aciklama her zaman dizgi ("undefined" yazılamaz), grup üç anahtardan biri.
-   gbux11 (HZ-4.2): sira = sorgu yazılınca grup sırası (bugünkü sıra); bos = boş sorguda sıra. Boş sorguda "Buradasınız" en sonda:
-   bulunduğun sayfaya gitmek eylem değil, ilk seçili satır bir yere götüren ya da bir şey yapan satır olur. */
-var GRUP={burada:{ad:T('Buradasınız','You are here'),sira:0,bos:2},sayfa:{ad:T('Sayfalar','Pages'),sira:1,bos:0},eylem:{ad:T('Eylemler','Actions'),sira:2,bos:1}};
+   gbux11 (HZ-4.2): sira = sorgu yazılınca grup sırası (bugünkü sıra); bos = boş sorguda sıra: Eylemler → Sayfalar → Buradasınız.
+   İlk seçili satır bir eylemdir (çoğu sayfada "Birincil eyleme git"; sayfadan çıkaran eylemler, Dil ve Editör dışından "Yeni Editör
+   projesi", eylemlerin sonunda): boş sorguda Enter sayfadan çıkarmaz; bulunduğun sayfa en sonda. */
+var GRUP={burada:{ad:T('Buradasınız','You are here'),sira:0,bos:2},sayfa:{ad:T('Sayfalar','Pages'),sira:1,bos:1},eylem:{ad:T('Eylemler','Actions'),sira:2,bos:0}};
 function oge(ad,aciklama,grup,calis,yol,dil){ad=metin(ad);if(!ad||!GRUP[grup]||typeof calis!=='function')return null;return {ad:ad,aciklama:metin(aciklama),grup:grup,calis:calis,yol:yol||'',dil:dil||''}}
 
 /* ray yoksa (Planlar): rayın sabit kopyası [grup, ad, yol, koşul]; AI Video F5: 'av' satırı yalnız bayrak açık görülmüşse
@@ -67,12 +68,15 @@ function eylemler(){
     try{b.focus({preventScroll:true})}catch(e){b.focus()}}));
   /* E5-ek: "Yeni Editör projesi" yalnız Editör bayrağı açık görülmüşse ('ed' deseni, edAcik; kapalı/kilitli/bilinmiyorsa yok).
      /editor?yeni=1 liste yüklenince bir kez yeni proje açar (editor.js yeniIstekOku). Editör'ün proje listesindeyken (#ed-yeni görünür
-     ve etkin) sayfa yeniden yüklenmez, aynı düğme çalışır; açık projede gezinme kalır (kaydedilmemiş değişiklik uyarısı korunur) */
+     ve etkin) sayfa yeniden yüklenmez, aynı düğme çalışır; açık projede gezinme kalır (kaydedilmemiş değişiklik uyarısı korunur).
+     gbux11: sayfadan çıkaracaksa (liste dışında) eylemlerin sonuna gider; boş sorguda ilk seçili satır seni sayfadan çıkarmaz */
+  var yeSon=null;
   if(edAcik()){var yeGit=git(EN?'/en/editor?yeni=1':'/editor?yeni=1');
+    var yeYerinde=function(){var yb=$('#ed-yeni');return !!(yb&&yb.getClientRects().length&&yb.getAttribute('aria-disabled')!=='true'&&!yb.disabled)};
     var ye=oge(T('Yeni Editör projesi','New Editor project'),T('Editör’de boş bir proje açar','Opens a blank project in the Editor'),'eylem',function(){
-      var yb=$('#ed-yeni');if(yb&&yb.getClientRects().length&&yb.getAttribute('aria-disabled')!=='true'&&!yb.disabled){kapat(true);yb.click();return}
+      if(yeYerinde()){kapat(true);$('#ed-yeni').click();return}
       yeGit()});
-    if(ye){ye.es=T('yeni proje video kurgu montaj','new project video edit');ekle(ye)}}
+    if(ye){ye.es=T('yeni proje video kurgu montaj','new project video edit');if(yeYerinde())ekle(ye);else yeSon=ye}}
   var tm=window.ckTema;
   if(tm&&typeof tm.kaydet==='function')[['acik',T('Açık','Light')],['koyu',T('Koyu','Dark')],['sistem',T('Sistem','System')]].forEach(function(t){
     ekle(oge(T('Tema: ','Theme: ')+t[1],'','eylem',function(){tm.kaydet(t[0]);kapat()}))});
@@ -81,6 +85,7 @@ function eylemler(){
     ekle(oge(T('Yoğunluk: ','Density: ')+t[1],'','eylem',function(){yg.kaydet(t[0]);kapat()}))});
   var dl=$('#hesap-menu a[hreflang]');
   if(dl&&dl.href)ekle(oge(dl.textContent,T('Dil','Language'),'eylem',git(dl.href),'',dl.getAttribute('lang')||dl.getAttribute('hreflang')));
+  if(yeSon)ekle(yeSon);
   return l;
 }
 
