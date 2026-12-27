@@ -6,6 +6,7 @@
 //   node form-worker/test/cpu-olc.mjs --cpu --paket /private/tmp/claude-501/f11b-dry --yollar plan,sahne,sahne_sonuc --n 200
 //   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar plan,sahne,sahne_sonuc --kip yaratici --sure 60 --n 200   (F11c §7)
 // --kip yaratici: plan yolu da yaratıcı kipte ölçülür (tüm sahneler özel); --sure: plan/sahne kurulumunun video süresi (varsayılan 30).
+//   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar seo_framer,seo_metin,seo_etiket --n 200   (dtux5 SEO ayrıştırma; soğuk: --isinma 0 --n 1)
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
@@ -37,7 +38,38 @@ const LLM_VIDEO = JSON.stringify({ id: "msg_cpu", model: "claude-sonnet-5-5", st
     scenes: Array.from({ length: 6 }, (_, i) => ({ text: `Sahne ${i + 1} anlatımı kısa ve net`, sub: i ? "Alt yazı satırı" : "", secs: 5, q: "team meeting whiteboard",
       ...(i === 1 && { varlik_id: 60 }), ...(i === 3 && { varlik_id: 999999 }) })) }] }) }] });
 let LLM_YANIT = LLM_VIDEO;  // aivideo_kutuphane kendi yanıtını koyar
+// dtux5 SEO yolları: indirilen sayfa (https://ornek.com/…) ve sabit SEO model yanıtı (tam makale taslağı, SEO_SCHEMA biçimi)
+let SEO_SAYFA = "";
+const LLM_SEO = JSON.stringify({ id: "msg_cpu_seo", model: "claude-sonnet-5-5", stop_reason: "end_turn", usage: { input_tokens: 3200, output_tokens: 5200 },
+  content: [{ type: "text", text: JSON.stringify({
+    keywords: { primary: ["içerik takvimi", "sosyal medya planı", "paylaşım takvimi"], secondary: ["a", "b", "c", "d", "e"].map(x => "ikincil " + x),
+      long_tail: [1, 2, 3, 4, 5].map(i => `b2b sosyal medya içerik takvimi örneği ${i}`),
+      table: Array.from({ length: 10 }, (_, i) => ({ keyword: `anahtar kelime ${i}`, volume: "1K–10K", competition: ["low", "medium", "high"][i % 3], intent: "informational" })) },
+    issues: [1, 2, 3, 4, 5].map(i => `Sayfaya özgü sorun ${i}: kısa bir düzeltme önerisiyle birlikte tek cümle.`),
+    generated_content: { seo_title: "İçerik takvimi nasıl hazırlanır: adım adım rehber", meta_description: "İçerik takvimi hazırlamak için hedef, kanal ve ölçüm adımlarını tek rehberde topladık; şablon ve örneklerle.",
+      slug: "icerik-takvimi-nasil-hazirlanir", content: { intro: "Giriş paragrafı. ".repeat(30),
+        sections: [1, 2, 3, 4, 5].map(i => ({ h2: `Bölüm ${i}: içerik takvimi adımı`, content: ("Paragraf cümlesi içerik takvimi üzerine. ".repeat(25) + "\n\n").repeat(3), h3_subheadings: ["Alt başlık bir", "Alt başlık iki", "Alt başlık üç"] })),
+        faq: [1, 2, 3, 4].map(i => ({ q: `Soru ${i}: içerik takvimi ne sıklıkla güncellenir?`, a: "Cevap cümlesi. ".repeat(12) })), conclusion: "Sonuç paragrafı. ".repeat(20) },
+      internal_link_suggestions: [1, 2, 3, 4].map(i => ({ anchor: `ilgili yazı ${i}`, topic: `ilgili konu ${i}` })) },
+  }) }] });
+// SEO fikstürleri (400 KB sınırında; fetchPage baytla keser): Framer biçimi (250 KB satır içi CSS'li <head>, gövdede H1 + metin + JSON-LD),
+// metin ağırlıklı ve etiket ağırlıklı (HI-2 kötü durumu: <h2>, <meta>, varlık)
+const seoKes = s => s.slice(0, 400000);
+const SEO_FIX = {
+  seo_framer: () => { let h = '<!doctype html><!-- Built with Framer --><html lang="tr"><head><meta charset="utf-8"><title>İçerik takvimi nasıl hazırlanır | Örnek</title>'
+      + '<meta name="description" content="İçerik takvimi hazırlamak için hedef, kanal ve ölçüm adımları; şablon ve örneklerle anlattık.">'
+      + '<meta name="viewport" content="width=device-width"><link rel="canonical" href="https://ornek.com/rehber"><meta property="og:title" content="Rehber"><style>';
+    for (let i = 0; h.length < 250000; i++) h += `.framer-${i.toString(36)}{display:flex;flex-direction:column;gap:12px;color:var(--token-${i % 97},#1A1A1A)}@font-face{font-family:"Inter";src:url(https://framerusercontent.com/${i}.woff2)}`;
+    h += '</style></head><body><div id="main"><nav><a href="/">Ana sayfa</a><a href="/blog">Blog</a></nav><h1>İçerik takvimi nasıl hazırlanır</h1>';
+    for (let i = 0; i < 40; i++) h += `<div class="framer-text"><h2>Adım ${i}</h2><p>İçerik takvimi hazırlamak için önce hedefini yaz. Sosyal medya planı, paylaşım takvimi ve şablon önemlidir; ölçüm adımı da unutulmamalı.</p></div>`;
+    h += '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article"}</script></div><script type="module" src="https://framerusercontent.com/sites/x/script_main.mjs"></script>';
+    while (h.length < 400000) h += '<div class="framer-x" data-framer-name="Bölüm"><p>Ek metin satırı içerik takvimi.</p></div>';
+    return seoKes(h + "</body></html>"); },
+  seo_metin: () => { const p = "<p>İçerik takvimi hazırlamak için önce hedefini yaz. Sosyal medya planı, paylaşım takvimi ve şablon önemlidir. </p>\n"; let h = "<html><head><title>İçerik takvimi</title></head><body>"; while (h.length < 400000) h += p; return seoKes(h); },
+  seo_etiket: () => { let h = "<html><body>"; while (h.length < 400000) h += "<h2 a=1><span>x</span><meta name=a content=b>&amp;&#x41;"; return seoKes(h); },
+};
 globalThis.fetch = async url => {
+  if (String(url).startsWith("https://ornek.com/")) return new Response(SEO_SAYFA, { headers: { "content-type": "text/html; charset=utf-8" } });
   if (String(url).startsWith("https://challenges.cloudflare.com/")) return Response.json({ success: true });
   if (String(url) === "https://api.anthropic.com/v1/messages") return new Response(LLM_YANIT, { headers: { "content-type": "application/json" } });
   throw new Error("gerçek ağ çağrısı yasak: " + url);
@@ -323,6 +355,14 @@ async function tur(yol) {
   if (yol === "profil_ai") {  // AI etiketi tercihi: POST /app/profile yalnız {ai_etiket} (kısmi kayıt: profil JSON oku + tek UPDATE)
     db.prepare("UPDATE users SET profile = ? WHERE id = 1").run(JSON.stringify({ company: "Örnek A.Ş.", sector: "Yazılım", platforms: ["linkedin", "instagram"], bio: "x".repeat(400) }));
     return istek(env, { ai_etiket: "kapali" }, "/app/profile");
+  }
+  if (SEO_FIX[yol]) {  // dtux5: POST /gen/seo uçtan uca (indirme 400 KB + ayrıştırma + sabit model yanıtı + puan + yanıt JSON'u)
+    const { GEN_PROVIDER: _, ...gercek } = env;
+    SEO_SAYFA = SEO_FIX[yol]();
+    LLM_YANIT = LLM_SEO;
+    const r = await istek(gercek, { url: "https://ornek.com/rehber", lang: "tr" }, "/gen/seo");
+    if (r.status === 200 && yol === "seo_framer" && !(r.body?.page_info?.word_count > 800 && r.body.page_info.h1)) return { status: 599, body: { hata: "Framer gövdesi okunmadı", page_info: r.body?.page_info }, ms: 0 };
+    return r;
   }
   if (yol === "plan") return istek(env, planBody());
   if (yol === "sahne" || yol === "sahne_sonuc") {
