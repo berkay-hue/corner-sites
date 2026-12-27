@@ -120,8 +120,8 @@ test("kuyruk: TikTok/YouTube işinde ai_uretim varsa etiket kilitli, not görün
   assert.ok(KUYRUK.includes("ytOn.ai_uretim === true ? h('p', { class: 'ipucu kq-yt-aiu'"));
   for (const f of ["yayin-kuyrugu.html", "en/publish-queue.html"]) {
     const html = oku(f);
-    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f36"), f);
-    assert.ok(!html.includes("studyo-kuyruk.js?v=f35"), f);
+    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f38"), f);
+    assert.ok(!html.includes("studyo-kuyruk.js?v=f37"), f);
   }
   const kod = KUYRUK.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(kod, /innerHTML|insertAdjacentHTML|outerHTML/);

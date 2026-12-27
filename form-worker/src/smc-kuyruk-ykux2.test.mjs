@@ -325,7 +325,8 @@ test("4 ayrıntı (kilitli): onay / gönderme / yeniden deneme yerine kilit kutu
   const metinOku = async (id, plan) => { const k = kur({ plan, hash: "#is=" + id }); await k.bekle(); return k.kok.querySelector(".kq-eylem").textContent; };
   for (const id of [30, 31, 40, 25]) assert.doesNotMatch(await metinOku(id, "pro"), /Onaylarsan|Gönderdiğinde|yeniden dene|Yeniden onayla\./, "#" + id);
   assert.match(await metinOku(25, "pro"), /Önce LinkedIn hesabını kontrol et\. Gönderi oradaysa işaretle\.(?!;)/);
-  assert.match(await metinOku(30, null), /Onayını bekliyor\. Onaylarsan seçilen saatte yayınlanır/, "Pro'da cümle aynen");
+  // ykux9 (A-4.2): "Onay bekliyor" durum başlığında, cümle altında
+  assert.match(await metinOku(30, null), /Onay bekliyorOnaylarsan seçilen saatte yayınlanır/, "Pro'da cümle (durum adı başlıkta)");
   assert.match(await metinOku(40, null), /Gönderdiğinde onayını bekler/);
   assert.match(await metinOku(25, null), /Gönderi oradaysa işaretle; yoksa yeniden dene\. Kontrol etmeden yeniden denersen/);
   const ac = [is(32, "onay_bekliyor", { last_error: "account_changed" })];
@@ -425,8 +426,8 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f38"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f35"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }

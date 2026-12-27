@@ -181,7 +181,8 @@ const amberBildirim = (kap) => kap.querySelectorAll(".bildirim").filter((x) => !
 
 /* ---------- 1 · eylem kartı ---------- */
 test("1a başlık: eylem isteyen durumda 'Sıradaki adım', bekleyen ve biten durumda 'Durum'; biten işte kart vurgusuz (TR + EN)", async () => {
-  const bek = { 40: "adim", 30: "adim", 23: "adim", 25: "adim", 41: "durum", 46: "durum", 47: "durum", 43: "sakin", 42: "sakin" };
+  // ykux9 (ykux8 inceleme 6): saati geçmiş planlı iş (#47) bağlantı kontrolü istediği için "Sıradaki adım"
+  const bek = { 40: "adim", 30: "adim", 23: "adim", 25: "adim", 41: "durum", 46: "durum", 47: "adim", 43: "sakin", 42: "sakin" };
   for (const en of [false, true]) for (const [id, tur] of Object.entries(bek)) {
     const k = kur({ hash: "#is=" + id, en }); await k.bekle();
     const e = eylem(k);
@@ -193,26 +194,34 @@ test("1a başlık: eylem isteyen durumda 'Sıradaki adım', bekleyen ve biten du
 });
 
 test("1b kutu tonları §2-O1: planlandi nötr satır, Yayınlanıyor bilgi, yayınlandı ok, başarısız hata, kontrol uyarı, iptal sessiz; kuyrukta dolgulu .bildirim yok", async () => {
+  // ykux9 (A-4.2): durum adı ve cümlesi eylem kartının başındaki durum başlığında (ton ikonda); kutular yalnız neden / uyarı için
+  const bas = (k) => { const d = eylem(k).querySelector(".kq-durum-bas"); return [/kq-durum-bas--(\w+)/.exec(d.className)[1], d.querySelector(".kq-durum-ad").textContent, (d.querySelector(".kq-durum-metin") || {}).textContent]; };
   const k41 = kur({ hash: "#is=41" }); await k41.bekle();
   assert.deepEqual(kutular(eylem(k41)), [], "planlandi: kutu yok");
-  const p = eylem(k41).querySelector("p.kq-durum-metin");
-  assert.match(p.textContent, /^Planlandı: .+ \(İstanbul\)\. Onaylandı: .+\.$/);
-  assert.equal(p.classList.contains("kq-durum-sessiz"), false);
+  assert.deepEqual(bas(k41), ["notr", "Planlandı", "Saati gelince kendiliğinden yayınlanır."]);
+  assert.equal(eylem(k41).querySelector("p.kq-durum-metin").classList.contains("kq-durum-sessiz"), false);
   const k46 = kur({ hash: "#is=46" }); await k46.bekle();
-  assert.deepEqual(kutular(eylem(k46)), ["bilgi: Şu an yayınlanıyor. Sonuç birkaç dakika içinde burada görünür."]);
+  assert.deepEqual(kutular(eylem(k46)), []);
+  assert.deepEqual(bas(k46), ["bilgi", "Yayınlanıyor", "Sonuç birkaç dakika içinde burada görünür."]);
   const k43 = kur({ hash: "#is=43", en: true }); await k43.bekle();
-  assert.match(kutular(eylem(k43))[0], /^ok: Published\. /);
+  assert.deepEqual(kutular(eylem(k43)), []);
+  assert.equal(bas(k43)[0] + " " + bas(k43)[1], "ok Published");
+  assert.match(bas(k43)[2], /^Went live on LinkedIn: .+\.$/);
   const k23 = kur({ hash: "#is=23" }); await k23.bekle();
+  assert.deepEqual(bas(k23), ["hata", "Başarısız", undefined], "cümle yok: neden hemen altındaki kutuda");
   const hk = eylem(k23).querySelector(".ck-uyari--hata");
-  assert.equal(hk.querySelector(".ck-uyari__baslik").textContent, "Yayınlanamadı");
+  assert.equal(hk.querySelector(".ck-uyari__baslik"), null, "başlık durum başlığında");
   assert.equal(hk.querySelector(".ck-uyari__metin").textContent, "LinkedIn bu gönderi için izin vermedi; hesap izinlerini kontrol et.");
+  assert.equal(hk.querySelector(".ck-durum__kod").textContent, "Kod: li_forbidden");
   const k25 = kur({ hash: "#is=25", en: true }); await k25.bekle();
+  assert.deepEqual(bas(k25), ["uyari", "Needs check", "Result unclear: the post may have been published."]);
   const uk = eylem(k25).querySelector(".ck-uyari--uyari");
-  assert.equal(uk.querySelector(".ck-uyari__baslik").textContent, "Result unclear");
+  assert.equal(uk.querySelector(".ck-uyari__baslik"), null);
   assert.equal(uk.querySelectorAll(".ck-uyari__metin").length, 2, "neden + kontrol cümlesi");
   const k42 = kur({ hash: "#is=42" }); await k42.bekle();
   const s = eylem(k42).querySelector("p.kq-durum-metin.kq-durum-sessiz");
-  assert.equal(s.textContent, "İptal edildi. Bu gönderi yayınlanmayacak.");
+  assert.equal(s.textContent, "Bu gönderi yayınlanmayacak.");
+  assert.deepEqual(bas(k42).slice(0, 2), ["sessiz", "İptal edildi"]);
   const k32 = kur({ hash: "#is=32" }); await k32.bekle();
   assert.match(kutular(eylem(k32))[0], /^uyari: .+ Yeniden onayla\.$/, "hesap değişti uyarı tonu");
   const k47 = kur({ hash: "#is=47" }); await k47.bekle();
@@ -397,8 +406,8 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f36"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f33"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f38"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f35"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);
   }
