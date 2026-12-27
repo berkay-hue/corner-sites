@@ -1109,10 +1109,8 @@ S.kaydet({
   /* byux12a inceleme #1: kilidin nedeni çekmecede görünür (kabuk #yuk-not); Görselli istendiyse açık kalan seçimin ne yaptığı da yazılır */
   yukNot:function(){return T('Yazın hazırlanıyor; konu ve ayarları bitince ya da Vazgeç’ten sonra değiştirebilirsin.','Your post is being written; you can change the topic and settings when it’s done or after you cancel.')
     +(istGorsel?' '+T('Görsel seçimi açık: Görselsiz’e geçersen bu yazıya görsel aranmaz.','The image choice stays open: switch to No images and we won’t search images for this post.'):'')},
-  /* Faz 13: Rakip Radarı "Benzerini oluştur" — #hedef yalnız boşsa özgünlük yönergesi (≤300); uzunluk seçimi değişmez */
-  benzerUygula:function(k,o){var h=$('#hedef'),t=o&&o.T||T;if(!h||h.value.trim())return;
-    h.value=t('Özgün ol: kaynaktaki cümleleri, başlığı ve yapıyı kopyalama; fikri markamızın deneyimiyle anlat.','Be original: don’t copy the source’s sentences, title or structure; tell the idea through our brand’s experience.').slice(0,300);
-    h.dispatchEvent(new Event('input',{bubbles:true}))},
+  /* Faz 13: Rakip Radarı "Benzerini oluştur" — B4 (27.12) sonrası sayfaya özgü kanca yok; konu, not ve kaynak kabuktan gelir. #hedef boş kalır:
+     okuru yönlendirme alanıdır, "Özgün ol" yönergesi istemde etkisizdi (girdi talimat değil) ve kullanıcıya yabancıydı */
   sureMetin:['blog yaklaşık 2 dakika sürer','a blog post takes about 2 minutes'],
   hazirMetin:['Blog taslağı hazır.','Blog draft ready.'],
   yuk:[[0,'Konunu okuyoruz…','Reading your topic…'],[6,'Okurun soruları çıkarılıyor…','Working out the reader’s questions…'],[18,'Ara başlıklar planlanıyor…','Planning the sections…'],[35,'Bölümler yazılıyor; blog yaklaşık 2 dakika sürer…','Writing the sections; a blog post takes about 2 minutes…'],[80,'Başlık ve meta açıklaması yazılıyor…','Writing the title and meta description…'],[105,'Son okuma yapılıyor…','Doing a final read…'],[125,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],

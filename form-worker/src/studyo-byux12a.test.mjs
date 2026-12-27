@@ -331,9 +331,9 @@ test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), stu
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f62"/), 20);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f62")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f38"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f38")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f39"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f39")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=f50"/), 4);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f50")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f38" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f50">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f39" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f50">')); }
 });
