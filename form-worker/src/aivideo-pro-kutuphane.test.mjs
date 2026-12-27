@@ -58,8 +58,8 @@ test("pro doc (F19-11 beta): burç ve motif adları kp1 BURC_AD / MOTIF_AD ile a
   assert.equal(/[\u2648-\u2653]/.test(PRO_DOC), false);
 });
 
-test("pro doc (vpux43, kp1?v=3): anlatı primitifleri saat / zamanCizgisi / ortam ve ortam adları kp1 ORTAM_AD ile aynı; kabuk sürümü 3", () => {
-  assert.equal(PRO_KABUK_V, "3");
+test("pro doc (vpux43, kp1?v=3): anlatı primitifleri saat / zamanCizgisi / ortam ve ortam adları kp1 ORTAM_AD ile aynı; kabuk sürümü (vpux45) 4", () => {
+  assert.equal(PRO_KABUK_V, "4");
   assert.deepEqual(dizi(/var ORTAM_AD = \[([^\]]*)\]/), [...PRO_ORTAM]);
   assert.equal(PRO_ORTAM.length, 6);
   for (const ad of ["saat", "zamanCizgisi", "ortam"]) assert.ok(PRO_AD.includes(ad) && PRO_DOC.includes(`y.pro.${ad}(c, `), ad);
@@ -68,4 +68,19 @@ test("pro doc (vpux43, kp1?v=3): anlatı primitifleri saat / zamanCizgisi / orta
   for (const t of ["analog", "dijital", "hap"]) assert.ok(PRO_DOC.includes(t), t);
   assert.ok(KP1.includes("ortamlar: _dondur(ORTAM_AD.slice())"));
   assert.ok(KP1.includes("vpux43 (?v=3)"), "kabuk başlığı v3'ü anar");
+});
+
+test("pro doc (vpux45, kp1?v=4): zamanCizgisi saat yuvası belgede ve kabukta aynı adlarla; örnek hapı zaman çizgisine çizdirir", () => {
+  assert.ok(KP1.includes("vpux45 (?v=4)"), "kabuk başlığı v4'ü anar");
+  // belge ↔ kabuk: seçenek adları kp1'deki okumayla birebir
+  assert.ok(KP1.includes("var saO = o.saat, sonO = o.onceki, sakO = o.akis, sbO = o.saatBoy, setO = o.saatEtiket;"));
+  for (const ad of ["saat (hap yazısı)", "onceki + akis", "saatBoy", "saatEtiket", "alt etiketler"]) assert.ok(PRO_DOC.includes(ad), ad);
+  assert.ok(PRO_DOC.includes("y.pro.zamanCizgisi(c, duraklar, etkin, o) -> {x, y, w, h, alt, saat: {x, y, w, h}, duraklar"));
+  assert.ok(KP1.includes("alt: alt, saat: sk || _dondur(yuva)"));
+  // örnek: hap zaman çizgisinin seçeneğiyle; ayrı y.pro.saat yalnız durak yoksa
+  assert.ok(PRO_DOC.includes("y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t, saat: v.saat, onceki: v.onceki_saat"));
+  assert.ok(!PRO_DOC.includes("z.y + z.h + 60 * u"), "eski elle konum örneği kalktı");
+  // ölçüm ekleri yalnız işaretli satırlardan çağrılır
+  assert.equal(KP1.split("\n").filter(l => l.includes("/* kp1-olcum */")).length, 4);
+  assert.ok(KP1.includes("var PRO_OLCUM_AD = ['kontrastDusuk', 'ustCakisma', 'ctaKucuk']"));
 });

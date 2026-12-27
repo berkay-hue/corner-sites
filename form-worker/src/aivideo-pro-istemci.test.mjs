@@ -16,8 +16,8 @@ const KAYNAK_METIN = readFileSync(YOL, "utf8");
 const kod = (n, c = "a") => "sahne(function (c, t, y) { /*" + c.repeat(Math.max(0, n - 35)) + "*/ });";
 const sahne = (id, sure = 4, ek = {}) => Object.assign({ id, sure, kod: "sahne(function (c, t, y) { c.fillRect(0, 0, 1, 1); });" }, ek);
 
-test("pro istemci: sabitler — kp1?v=3 (vpux43), Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
-  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=3");
+test("pro istemci: sabitler — kp1?v=4 (vpux45), Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
+  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=4");
   assert.equal(P.SURUM, "pro1");
   assert.deepEqual([P.PRO_SAHNE_MAX, P.AKTIF_IFRAME, P.VERI_MAX, P.KOD_MAX, P.TOPLAM_MAX], [24, 3, 16384, 12288, 40960]);
   assert.deepEqual({ ...P.SAYFA }, { w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
@@ -202,13 +202,33 @@ test("vpux44 pro istemci: temasSayfasi sahne başı kp1 ölçümünü toplar (ho
   const L = [sahne("a", 3), sahne("b", 3), sahne("c", 3), sahne("d", 3)];
   const S = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H, tuval: T.tuval });
   assert.deepEqual([...S.olcum].sort((x, y) => (x.s < y.s ? -1 : 1)), [
-    { s: "a", kare: 3, ms: 2, ka: 50, iy: 1, ad: ["roket", "kalkan"], at: 0, bos: 0, n: "" },
-    { s: "b", kare: 3, ms: 0, ka: 0, iy: 0, ad: [], at: 0, bos: 1, n: "" },
-    { s: "c", kare: 0, ms: 0, ka: 0, iy: 0, ad: [], at: 0, bos: 0, n: "calisma" },
-  ], "d temiz: listede yok");
+    { s: "a", kare: 3, ms: 2, ka: 50, iy: 1, ad: ["roket", "kalkan"], at: 0, bos: 0, n: "", kd: 0, uc: 0, ck: 0 },
+    { s: "b", kare: 3, ms: 0, ka: 0, iy: 0, ad: [], at: 0, bos: 1, n: "", kd: 0, uc: 0, ck: 0 },
+    { s: "c", kare: 0, ms: 0, ka: 0, iy: 0, ad: [], at: 0, bos: 0, n: "calisma", kd: 0, uc: 0, ck: 0 },
+  ], "d temiz: listede yok (vpux45: kd/uc/ck alanları 0)");
   assert.equal(birakilan, 2, "kare + yedek dinleyicisi bırakıldı");
   const H2 = sahteHost(), S2 = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H2, tuval: sahteTuval().tuval });
   assert.deepEqual(S2.olcum, [], "eski host (on yok)");
+});
+
+test("vpux45 pro istemci: temasSayfasi kp1?v=4 ölçüm eklerini toplar (kontrastDusuk → kd, ustCakisma → uc, ctaKucuk → ck; karelerin en kötüsü); yalnız bunlarda sorunlu sahne de listede; eski kp1 (alan yok) 0", async () => {
+  const H = sahteHost(), T = sahteTuval();
+  const dinle = { kare: [], yedek: [] };
+  H.on = (ad, fn) => { dinle[ad].push(fn); return () => {}; };
+  const kare0 = H.kare;
+  const OL = { kapak: [{ eleman: 4, kontrastDusuk: 1 }, { eleman: 4, kontrastDusuk: 2 }, { eleman: 4, kontrastDusuk: 0 }],
+    an_1: [{ eleman: 6, ustCakisma: 1 }, { eleman: 6, ustCakisma: 0 }], kapanis: [{ eleman: 3, ctaKucuk: 1, kontrastDusuk: -3 }],
+    eski: [{ eleman: 3, metinSigmadi: 0 }] };
+  const say = {};
+  H.kare = async (id, ...r) => { const b = await kare0(id, ...r); const i = say[id] = (say[id] ?? -1) + 1; const o = OL[id] && OL[id][Math.min(i, OL[id].length - 1)];
+    if (b) for (const f of dinle.kare) f({ id, olcum: o || { eleman: 3 } }); return b; };
+  const L = [sahne("kapak", 3), sahne("an_1", 3), sahne("kapanis", 3), sahne("eski", 3)];
+  const S = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H, tuval: T.tuval });
+  const by = Object.fromEntries(S.olcum.map(x => [x.s, x]));
+  assert.deepEqual(Object.keys(by).sort(), ["an_1", "kapak", "kapanis"], "eski kp1 ölçümü (alan yok) temiz: listede yok");
+  assert.deepEqual([by.kapak.kd, by.kapak.uc, by.kapak.ck], [2, 0, 0]);
+  assert.deepEqual([by.an_1.kd, by.an_1.uc, by.an_1.ck], [0, 1, 0]);
+  assert.deepEqual([by.kapanis.kd, by.kapanis.uc, by.kapanis.ck], [0, 0, 1], "eksi sayı 0");
 });
 
 test("pro istemci: temasSayfasi — 24 sahnede yalnız gereken ≤ 12 sahne yüklenir; kare hatası yer tutucuya düşer; sahne yoksa hata", async () => {
@@ -231,7 +251,7 @@ test("pro istemci: temasSayfasi — host verilmezse SmcAvSahne.olustur({kaynak: 
     const T = sahteTuval();
     await P.temasSayfasi({ w: 1080, h: 1920 }, [sahne("a", 2)], { tuval: T.tuval });
     assert.equal(acilan.length, 1);
-    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=3");
+    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=4");
     assert.equal(acilan[0].o.motor(), null, "motor bağlanmaz (k5 varsayılan örneğine dokunulmaz)");
     assert.equal(acilan[0].o.sahneMax, 24, "Pro hattı 24 sahne ister (host yalnız 24'ü tanır)");
     assert.equal(acilan[0].h.kayit.kapat, 1);
@@ -298,7 +318,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p18" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p19" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });

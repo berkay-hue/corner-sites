@@ -13,7 +13,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
 <body>
 <script>
 /* SMC AI Video sahne kabuğu kp1 (F19-4; k5 + y.pro elle çizilmiş kütüphane: karakter, balon, kafes, kapak, sohbet, skor, gecis,
-   F19-11 beta: burc, burcIzgara, ilkGor, mum; vpux43 (?v=3) anlatı: saat, zamanCizgisi, ortam; k5.html bayt bayt durur, yalnız yönetim (pro) hattı kp1'i yükler). Taban k5 (F12-8; k3 + kayıt-oynat çizim hattı: sahne kodu kare başına bir kez kayıt bağlamında koşar,
+   F19-11 beta: burc, burcIzgara, ilkGor, mum; vpux43 (?v=3) anlatı: saat, zamanCizgisi, ortam; vpux45 (?v=4) zamanCizgisi saat yuvası + ölçüm ekleri (kontrast, saat/zaman çizgisi çakışması, kapanış hiyerarşisi); k5.html bayt bayt durur, yalnız yönetim (pro) hattı kp1'i yükler). Taban k5 (F12-8; k3 + kayıt-oynat çizim hattı: sahne kodu kare başına bir kez kayıt bağlamında koşar,
    tüm çizim tek kapıdan (kapi) kaydedilir, sonra yerel yöntemlerle oynatılır; metin kuyruğu en son çizilir. k3 = 8c-0 spike
    eşitlik tabanı). k1.html, k2.html ve k3.html eski istemciler için bayt bayt durur. Ebeveyn app.socialmediacorner.co; sandbox="allow-scripts" iframe içinde opak kökenle
    çalışır. Ağ/depolama/üst pencere erişimini asıl kesen CSP (_headers) ve sandbox'tır; buradaki kapatmalar derinlemesine savunma.
@@ -2309,7 +2309,11 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   }
 
   /* ---- zamanCizgisi: 2..8 duraklı ray; etkin (0..n-1; kesirli = iki durak arası, ray oraya dek dolar) son ulaşılan durak halkalı ve nabızlı, öncesi dolu,
-     sonrası soluk; etiketler duraktaki kısa dizgi (ör. saatler). yon yatay (varsayılan, alan üstte bant) | dikey (solda şerit). ---- */
+     sonrası soluk; etiketler duraktaki kısa dizgi (ör. saatler). yon yatay (varsayılan, alan üstte bant) | dikey (solda şerit).
+     vpux45 (kp1?v=4, yalnız ekleme): dönüşte alt (etiketler dahil çizimin alt sınırı) ve saat (saat hapının yuvası {x, y, w, h}: yatayda
+     etiketlerin hemen altı, dikeyde şeridin üstü). o.saat verilirse hap o yuvaya kütüphanece çizilir (onceki, akis, saatBoy, saatEtiket;
+     canlı ilk koşu: sahne kodu hapı kendi koyunca 3 tur zaman çizgisinin üstüne bindi), dönüşteki saat çizilen hapın kutusu olur.
+     o.saat yoksa çizim v3 ile piksel piksel aynı. ---- */
   function zamanCizgisiCiz(c, duraklar, etkin, o) {
     var S = { n: 0 };
     try {
@@ -2318,6 +2322,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       if (n < 2) return undefined;
       o = secenek(o);
       var alanO = o.alan, yonO = o.yon, iO = o.ilerleme, tO = o.t, rO = o.renk, eO = o.etiketler, boO = o.boyut;
+      var saO = o.saat, sonO = o.onceki, sakO = o.akis, sbO = o.saatBoy, setO = o.saatEtiket;
       var dikey = yonO === 'dikey', gv = proGv(), P = oranAl(iO, 1), t = sayi(tO) ? tO : 0, renk = renkSay(rO, 'vurgu');
       if (P <= 0) return undefined;
       var A = proAlan(alanO, dikey ? { x: gv.x, y: gv.y + gv.h * 0.1, w: gv.w * 0.24, h: gv.h * 0.8 } : { x: gv.x, y: gv.y + gv.h * 0.01, w: gv.w, h: gv.h * 0.085 });
@@ -2354,8 +2359,10 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
           if (et[q]) { Lq = proYazi(c, et[q], { boyut: bo0, agirlik: 800, maxGenislik: gen[q], satir: 1 }).L; if (Lq.boyut < bo) bo = Lq.boyut; }
         }
       }
+      var etVar = false;
       for (var k = 0; k < n; k++) {
         var N = nk[k], dp = ease.back(aralik(P, 0.1 + k * 0.6 / n, 0.3 + k * 0.6 / n));
+        if (et[k]) etVar = true;
         kutular[k] = _dondur({ x: N.x, y: N.y, i: k });
         if (dp <= 0) continue;
         proSak(c, S);
@@ -2383,7 +2390,26 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         proGeri(c, S);
       }
       proGeri(c, S);
-      return _dondur({ x: A.x, y: A.y, w: A.w, h: A.h, duraklar: _dondur(kutular) });
+      /* vpux45: alt sınır ve saat yuvası (yalnız hesap; o.saat yoksa çizim aynı) */
+      var alt = dikey ? A.y + A.h : _Math.max(A.y + A.h, nk[0].y + (etVar ? r * 1.9 + bo * 1.2 : r * 2.1));
+      var sH = sayi(sbO) && sbO > 0 ? _Math.min(sbO, Y.h * 0.1) : Y.w * 0.0889, sAra = sH * 0.3, sY;
+      if (dikey) { sY = A.y - sAra - sH / 2; if (sY - sH / 2 < gv.y) sY = alt + sAra + sH / 2; }
+      else sY = alt + sAra + sH / 2;
+      var yuva = { x: gv.x, y: sY - sH / 2, w: gv.w, h: sH }, sk = null;
+      if (saO !== undefined && saO !== null && saO !== '') {
+        /* hap yazısı zaman çizgisinin metin bloğuna katılır (grup içi tek blok, kabuğun renk düzeltmesi çok renkli bloğa dokunmaz):
+           yazı rengi burada paletten hap rengine en yüksek kontrastlı renk seçilir */
+        var hr = renkCoz(rO) || Y.pal.vurgu, hp0 = renkOku(hr), hL = hp0 ? lumi(hp0[0], hp0[1], hp0[2]) : 0.5, yR = null, yK = 0;
+        for (var q2 = 0; q2 < PALET_ANAHTAR.length; q2++) {
+          var pr = Y.pal[PALET_ANAHTAR[q2]], pp = renkOku(pr);
+          if (!pp) continue;
+          var kk = kOran(lumi(pp[0], pp[1], pp[2]), hL);
+          if (kk > yK) { yK = kk; yR = pr; }
+        }
+        sk = saatCiz(c, saO, gv.x + gv.w / 2, sY, sH, { tur: 'hap', onceki: sonO, akis: sakO, etiket: setO, renk: hr, yaziRenk: yR, maxGenislik: gv.w, ilerleme: P });
+        if (sk && !dikey && sk.y + sk.h > alt) alt = sk.y + sk.h;
+      }
+      return _dondur({ x: A.x, y: A.y, w: A.w, h: A.h, duraklar: _dondur(kutular), alt: alt, saat: sk || _dondur(yuva) });
     } catch (_) { return undefined; }
     finally { proBitir(c, S); }
   }
@@ -2636,6 +2662,138 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     } catch (_) { return undefined; }
     finally { proBitir(c, S); }
   }
+  /* ---- vpux45 (kp1?v=4): ölçüm ekleri (yalnız sayaç; çizim değişmez). Sunucunun kalite kapısı (aivideo-pro-kapi.js) bunları okur ve
+     sahneyi eleştiriden önce sahne yazarına baştan yazdırır:
+     kontrastDusuk: son hâlinde (kabuğun renk düzeltmesi ya da okuma plakası ve metnin saydamlığı hesaba katılarak) zeminle kontrastı WCAG
+       eşiğinin altında kalan sahne metni: küçük yazı 4,5:1, büyük yazı 3:1. Büyük = ekranda ≥ 24 css px ya da kalın (≥ 700) ≥ 18,66 css px;
+       9:16 kare PRO_CSS_W (400) css px genişlikte izlenir. y.pro'nun kendi yazıları (zaman çizgisinin soluk durakları gibi) sayılmaz:
+       sahne kodu onları değiştiremez. Canlı ilk koşu: kapakta soluk pembe alt yazı (renk tam opaklıkta 4,5'i geçtiği için düzeltilmedi).
+     ustCakisma: saat (hap, analog, dijital) ile zaman çizgisi (yazıları dahil) üst üste (canlı ilk koşu an_1, 3 tur yamayla düzelmedi).
+     ctaKucuk: aynı karede rol "cta" metninin en büyük yazı boyu rol "not" (uyarı ya da feragat) metninden büyük değil.
+     k5 kopyası olan kod bu işlevleri yalnız "kp1-olcum" işaretli satırlardan çağırır (test: kp1 eksi eklemeler = k5). ---- */
+  var PRO_OLCUM_AD = ['kontrastDusuk', 'ustCakisma', 'ctaKucuk'], PRO_CSS_W = 400, PRO_ROL = null;
+  var PRO_GRUP = _nullYap(), PRO_GRUP_AD = ['karakter', 'balon', 'kafes', 'kapak', 'sohbet', 'skor', 'gecis', 'burc', 'burcIzgara', 'ilkGor', 'mum', 'saat',
+    'zamanCizgisi', 'ortam'];
+  for (var pg0 = 0; pg0 < PRO_GRUP_AD.length; pg0++) PRO_GRUP[PRO_GRUP_AD[pg0]] = 1;
+  /* kare başında: sahne verisindeki cta ve not metinleri (yalnız ikisi de varsa) */
+  function proVeriAyar(v) {
+    PRO_ROL = null;
+    try {
+      var m = v && v.pro && _diziMi(v.pro.metinler) ? v.pro.metinler : null, cta = [], not = [];
+      if (!m) return;
+      for (var i = 0; i < m.length && i < 24; i++) {
+        var x = m[i];
+        if (!x || typeof x.metin !== 'string' || !x.metin.length) continue;
+        if (x.rol === 'cta') ekleD(cta, x.metin); else if (x.rol === 'not') ekleD(not, x.metin);
+      }
+      if (cta.length && not.length) PRO_ROL = { cta: cta, not: not };
+    } catch (_) { PRO_ROL = null; }
+  }
+  /* dizgi içinde dizgi (yalnız indis; dize yöntemi çağrılmaz) */
+  function proIcerir(h, n) {
+    var a = h.length, b = n.length, i, j;
+    if (!b || b > a) return false;
+    for (i = 0; i + b <= a; i++) { for (j = 0; j < b && h[i + j] === n[j]; j++) { /* ilerle */ } if (j === b) return true; }
+    return false;
+  }
+  /* yazı tipi: font dizgisinden px ve kalınlık (bold | bolder | ≥ 700); okunamazsa null */
+  function proFont(op) {
+    var f = dv(op.d, 'font'), tok = '', kalin = false, px = 0, i, n, ch, L, k, sy0;
+    if (typeof f !== 'string' || f.length > 300) return null;
+    n = f.length;
+    for (i = 0; i <= n; i++) {
+      ch = i < n ? f[i] : ' ';
+      if (ch !== ' ' && ch !== ',' && ch !== '/') { tok += ch; continue; }
+      L = tok.length;
+      if (L) {
+        if (tok === 'bold' || tok === 'bolder') kalin = true;
+        else if (L > 2 && tok[L - 2] === 'p' && tok[L - 1] === 'x') { sy0 = ''; for (k = 0; k < L - 2; k++) sy0 += tok[k]; px = +sy0; break; }
+        else if (+tok >= 700) kalin = true;
+      }
+      tok = '';
+    }
+    return px > 0 && px < 1e5 ? { px: px, kalin: kalin } : null;
+  }
+  /* bloğun ekrandaki yazı boyu (px): font × dönüşüm ölçeği × yerleşim ölçeği */
+  function proBoy(bl, op) {
+    var f = proFont(op);
+    if (!f) return null;
+    var M = op.m ? mSay(op.m) : null, s = M ? olcek(M) : 1;
+    return { px: f.px * (s > 0 ? s : 1) * (bl.sk > 0 ? bl.sk : 1), kalin: f.kalin };
+  }
+  function proLumi(r, L) { var p = renkOku(r); return p ? lumi(p[0], p[1], p[2]) : L; }
+  /* kontrastGec'ten (metin başına, renk kararından önce): son hâlin kontrastı bl.kd'ye (1 = ihlal) */
+  function proKontrast(bl, tr, Lt, kt, lo, hi) {
+    try {
+      bl.kd = 0;
+      if (bl.sl || bl.gz || !bl.ops.length) return;
+      var L = Lt, plo = lo, phi = hi, pe;
+      if (kt < KONTRAST_HEDEF) {
+        pe = paletEn(lo, hi);
+        if (pe.r !== null && (pe.k >= KONTRAST_HEDEF || (pe.k >= KONTRAST_ALT && pe.k > kt))) L = proLumi(pe.r, L);
+        else if (kt < KONTRAST_ALT) {
+          var bg = renkOku(Y.pal ? Y.pal.bg : null);
+          if (bg && !bl.klip) {
+            var Lb = lumi(bg[0], bg[1], bg[2]);
+            plo = PLAKA_ALFA * Lb + (1 - PLAKA_ALFA) * lo; phi = PLAKA_ALFA * Lb + (1 - PLAKA_ALFA) * hi;
+            var pk = kKotu(L, plo, phi), pe2 = paletEn(plo, phi);
+            if (pk < KONTRAST_HEDEF && pe2.r !== null && pe2.k > pk) L = proLumi(pe2.r, L);
+          }
+        }
+      }
+      var a = metinAlfa(bl) * (tr && sayi(tr[3]) ? tr[3] : 1);
+      a = a > 1 ? 1 : a < 0 ? 0 : a;
+      var k = L >= phi ? kOran(a * L + (1 - a) * phi, phi) : L <= plo ? kOran(a * L + (1 - a) * plo, plo) : 1;
+      var b = proBoy(bl, bl.ops[0]);
+      if (!b) return;
+      var css = b.px * PRO_CSS_W / (kW > 0 ? kW : 1080), buyuk = css >= 24 || (b.kalin && css >= 18.66);
+      if (k < (buyuk ? KONTRAST_ALT : KONTRAST_HEDEF)) bl.kd = 1;
+    } catch (_) { bl.kd = 0; }
+  }
+  /* coz sonunda (kontrastGec'ten sonra): sayaçlar */
+  function proOlcumCoz(yerli, GL) {
+    try {
+      var tur = _nullYap(), i, j, bl, G;
+      for (i = 0; i < gruplar.length; i++) tur[gruplar[i].id] = gruplar[i].tur;
+      /* kontrast: y.pro grubundaki yazı sayılmaz */
+      for (i = 0; i < yerli.length; i++) { bl = yerli[i]; if (bl.kd === 1 && !bl.at && !(bl.g && PRO_GRUP[tur[bl.g]])) olcum.kontrastDusuk++; }
+      /* saat × zaman çizgisi: şekil kutusu + kendi yazıları, 2 px içeriden */
+      var S = [], Z = [];
+      for (i = 0; i < GL.length; i++) {
+        G = GL[i];
+        if (G.atla || G.tam || (G.tur !== 'saat' && G.tur !== 'zamanCizgisi')) continue;
+        var b = G.b ? [G.b[0], G.b[1], G.b[2], G.b[3]] : null;
+        for (j = 0; j < yerli.length; j++) { bl = yerli[j]; if (bl.g === G.id && !bl.at && !bl.gz && bl.yer) b = birles(b, bl.yer); }
+        if (b) ekleD(G.tur === 'saat' ? S : Z, genis(b, -2));
+      }
+      var cak = 0;
+      for (i = 0; i < S.length && !cak; i++) for (j = 0; j < Z.length; j++) if (kesisir(S[i], Z[j])) { cak = 1; break; }
+      if (cak) olcum.ustCakisma++;
+      /* kapanış hiyerarşisi: cta ve not metinlerinin en büyük yazı boyu */
+      if (PRO_ROL) {
+        var bc = 0, bn = 0;
+        for (i = 0; i < yerli.length; i++) {
+          bl = yerli[i];
+          if (bl.at || bl.gz || !bl.yer || !bl.ops.length) continue;
+          var hc = true, hn = true, en = 0;
+          for (j = 0; j < bl.ops.length; j++) {
+            var op = bl.ops[j], tx = op.a ? op.a[0] : null;
+            if (typeof tx !== 'string' || tx.length < 2) { hc = hn = false; break; }
+            var ic = false, inn = false, q;
+            for (q = 0; q < PRO_ROL.cta.length; q++) if (proIcerir(PRO_ROL.cta[q], tx)) { ic = true; break; }
+            for (q = 0; q < PRO_ROL.not.length; q++) if (proIcerir(PRO_ROL.not[q], tx)) { inn = true; break; }
+            if (!ic) hc = false;
+            if (!inn) hn = false;
+            var bb = proBoy(bl, op);
+            if (bb && bb.px > en) en = bb.px;
+          }
+          if (hc === hn) continue;   /* hiçbiri ya da ikisi de (belirsiz kısa satır) */
+          if (hc && en > bc) bc = en; else if (hn && en > bn) bn = en;
+        }
+        if (bc > 0 && bn > 0 && bc <= bn) olcum.ctaKucuk++;
+      }
+    } catch (_) { /* ölçüm hatası çizimi durdurmaz */ }
+  }
   /* E9: grup sarmalayıcıları YARDIM ve kare y'sinden önce kurulur (iç çağrılar da aynı sarmalayıcıdan geçer) */
   daire = grupla('daire', daire); kutu = grupla('kutu', kutu); cubuk = grupla('cubuk', cubuk); halka = grupla('halka', halka);
   ikon = grupla('ikon', ikon); sekil = grupla('sekil', sekil); hacim = grupla('hacim', hacim);
@@ -2881,6 +3039,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   var islemler = [], metinler = [], yol = [], klip = [], yigin = [], mKirli = true, mSon = null, zin = null;
   var OLCUM_AD = ['metin', 'eleman', 'kaydirilan', 'olceklenen', 'atlanan', 'kirpilanAlan', 'metinSigmadi', 'ikonYok', 'renkHata', 'renkYok',
     'solukMetin', 'okumaYok', 'putEngel', 'kontrastDuzelt', 'plaka', 'kural', 'altlik'];
+  ekleHepsi(OLCUM_AD, PRO_OLCUM_AD); /* kp1-olcum */
   var olcum = null, kSay = { ikon: 0, yum: 0 };
   /* iç dizilere yazım yöntem/indis zinciri kullanmaz: sahne kodu Array.prototype'a indis setter'ı ya da push/concat/pop
      koyabilir; null-prototipli tanımlayıcıyla öz özellik tanımlanır (setter çağrılmaz, prototip yöntemi aranmaz). */
@@ -3987,6 +4146,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     }
     /* T2 kontrast: maskeler kurulduktan sonra metnin altındaki gerçek piksellere göre renk / okuma plakası */
     if (MASKE_AC && DI) { try { kontrastGec(yerli); } catch (_) { /* kontrast geçişi hatası çizimi durdurmaz */ } }
+    proOlcumCoz(yerli, GL); /* kp1-olcum */
     cozBloklar = yerli; cozGruplar = GL;
   }
   function gecer(op, f) {
@@ -4345,6 +4505,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         if (lo < 0 || hi < 0) continue;
         Llo = lo / 255; Lhi = hi / 255;
         var Lt = lumi(A.tr[0], A.tr[1], A.tr[2]), kt = kKotu(Lt, Llo, Lhi);
+        proKontrast(bl, A.tr, Lt, kt, Llo, Lhi); /* kp1-olcum */
         if (kt >= KONTRAST_HEDEF) continue;
         var pe = paletEn(Llo, Lhi);
         if (pe.r !== null && (pe.k >= KONTRAST_HEDEF || (pe.k >= KONTRAST_ALT && pe.k > kt))) { renkYaz(bl, pe.r); olcum.kontrastDuzelt++; continue; }
@@ -5282,6 +5443,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     temizle(c, w, h);
     var y = yKur(w, h, b, t);
     olcumSifirla();
+    proVeriAyar(b.veri); /* kp1-olcum */
     var basarili = true, kay = null, den = null;
     if (KO && KO.c === c) {
       kW = w; kH = h;

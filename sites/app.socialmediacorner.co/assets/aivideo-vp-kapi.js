@@ -194,10 +194,12 @@
   vpux44 (p90→p91; sunucunun kalite kapısı, Opus'tan önce sahne yeniden yazımı): VK p16→p17 (temasSayfasi sahne başı kp1 ölçümü), V p46→p47 (kuralOlc sahne
   sayaçları, /pro/imza onar: 1 + yeniden_ciz ile aynı turun yeniden çizimi, 'onar' adımı), VA p73→p74 ('onar' = İnceleme aşaması).
   vpux44 inceleme (p91→p92): V p47→p48 (yeniden çizim 'yeniciz' adımı, imza onar: 2, kapı sürerken 409 suruyor → bekle + yeniden sor, kaynaktan
-  bağımsız 'onar' cümlesi), VA p74→p75 ('yeniciz' = İnceleme aşaması; liste geri gitmez), VK p17→p18 (yeniden sürüm). */
+  bağımsız 'onar' cümlesi), VA p74→p75 ('yeniciz' = İnceleme aşaması; liste geri gitmez), VK p17→p18 (yeniden sürüm).
+  vpux45 (p92→p93; kp1?v=4 zaman çizgisi saat yuvası + ölçüm ekleri): VK p18→p19 (KAYNAK kp1?v=4, temasSayfasi kd/uc/ck toplar), V p48→p49
+  (kuralOlc kd/uc/ck geçirir; sunucu kapısı kontrast, saat/zaman çizgisi çakışması, kapanışta küçük CTA ile sahneyi yeniden yazdırır). */
 (function (w, d) {
   'use strict';
-  var V = 'p48', VC = 'p58', VA = 'p75', VK = 'p18', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p49', VC = 'p58', VA = 'p75', VK = 'p19', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

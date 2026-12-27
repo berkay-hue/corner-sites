@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const KOK = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = p => readFileSync(new URL(p, KOK), "utf8");
 const PJ = require(new URL("assets/aivideo-pro-projeler.js", KOK).pathname);
-const KAYNAK = "https://smc-sahne.pages.dev/kp1?v=3";   // vpux43: güncel kabuk v3
+const KAYNAK = "https://smc-sahne.pages.dev/kp1?v=4";   // vpux43: güncel kabuk v3; vpux45: v4
 
 /* ---------- küçük sahte DOM: yalnız modülün kullandığı yüzey (seçici: etiket/.sınıf/[öznitelik="v"]/:not([hidden]), boşlukla soy) ---------- */
 function domYap() {
@@ -125,9 +125,10 @@ test("saf: kabuk uyumu (Y6/d) — null eski iş uyumlu, kp1 v1/v2/v3 uyumlu, dah
   assert.equal(PJ.kabukUyum("", KAYNAK), "uyumlu");
   assert.equal(PJ.kabukUyum("kp1?v=2", KAYNAK), "uyumlu");
   assert.equal(PJ.kabukUyum("kp1?v=1", KAYNAK), "uyumlu", "aynı kabuğun eski v'si (aynı sahne API'si)");
-  assert.equal(PJ.kabukUyum("kp1?v=3", KAYNAK), "uyumlu", "vpux43: güncel kabuk");
-  assert.equal(PJ.kabukUyum("kp1?v=3", "https://smc-sahne.pages.dev/kp1?v=2"), "yeni", "sayfa eski: yenileyince açılır");
-  assert.equal(PJ.kabukUyum("kp1?v=4", KAYNAK), "yeni");
+  assert.equal(PJ.kabukUyum("kp1?v=3", KAYNAK), "uyumlu", "vpux43 işi v4 sayfada (v3 çizimleri aynen)");
+  assert.equal(PJ.kabukUyum("kp1?v=4", KAYNAK), "uyumlu", "vpux45: güncel kabuk");
+  assert.equal(PJ.kabukUyum("kp1?v=4", "https://smc-sahne.pages.dev/kp1?v=3"), "yeni", "sayfa eski: yenileyince açılır");
+  assert.equal(PJ.kabukUyum("kp1?v=5", KAYNAK), "yeni");
   assert.equal(PJ.kabukUyum("kp2?v=1", KAYNAK), "yeni");
   assert.equal(PJ.kabukUyum("kp0?v=9", KAYNAK), "eski", "açıkça farklı (eski) kabuk");
   assert.equal(PJ.kabukUyum("kpx", KAYNAK), "eski");

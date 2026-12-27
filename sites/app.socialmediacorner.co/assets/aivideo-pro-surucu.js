@@ -149,7 +149,8 @@
   /* kuralOlc(ts) → temas sayfasının deterministik ölçümü (/pro/imza 'kurallar', ≤ 8 KB): çizilemeyen kareler ve reddedilen sahneler.
      Eleştirmen bunu görselle birlikte görür; LLM yok, ek ücret yok. vpux44: sahne = kp1'in sahne başı ölçüm sayaçları (temasSayfasi olcum;
      ms sığmayan metin, ka kırpılan alan px², iy bilinmeyen ikon + ad, at atlanan öğe, bos boş kare, n çizilemedi nedeni). Sunucu kapısı bunlarla
-     sahneyi Opus'tan önce yeniden yazdırır; eleştirmen sayıyı görür, görüntüden tahmin etmez. */
+     sahneyi Opus'tan önce yeniden yazdırır; eleştirmen sayıyı görür, görüntüden tahmin etmez. vpux45 (kp1?v=4): kd düşük kontrast, uc saat ile
+     zaman çizgisi çakışması, ck kapanışta CTA nottan küçük. */
   const SAYAC = v => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(Math.round(v), 1e9) : 0);
   const IKON_AD = /^[A-Za-z0-9_-]{1,40}$/;   // sunucu kuralSahne IKON_RE ile aynı küme (ASCII)
   const KURAL_SINIR = 8000;                  // sunucu KURAL_MAX 8192 bayt; pay bırakılır, sahne kayıtları sondan düşer
@@ -165,7 +166,7 @@
       sahne: (Array.isArray(ts && ts.olcum) ? ts.olcum : []).filter(x => x && typeof x === 'object').slice(0, 24).map(x => ({
         s: kes(x.s, 40), kare: SAYAC(x.kare), ms: SAYAC(x.ms), ka: SAYAC(x.ka), iy: SAYAC(x.iy),
         ad: (Array.isArray(x.ad) ? x.ad : []).filter(a => typeof a === 'string' && IKON_AD.test(a)).slice(0, 4), at: SAYAC(x.at),
-        bos: x.bos === 1 ? 1 : 0, n: kes(x.n, 24) })),
+        bos: x.bos === 1 ? 1 : 0, n: kes(x.n, 24), kd: SAYAC(x.kd), uc: SAYAC(x.uc), ck: SAYAC(x.ck) })),
     };
     while (o.sahne.length && bayt(o) > KURAL_SINIR) o.sahne.pop();
     return o;

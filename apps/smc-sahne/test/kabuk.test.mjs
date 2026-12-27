@@ -2086,6 +2086,9 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   assert.ok(pb > 0 && ps > pb);
   s = s.slice(0, pb) + s.slice(ps);
   s = s.split(', pro: PRO\n').join('\n');
+  // vpux45 (kp1?v=4): ölçüm eklerinin k5 koduna çağrı satırları (yalnız tam satır, işaretli)
+  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-olcum */')).length, 4, 'dört işaretli çağrı satırı');
+  s = s.split('\n').filter((l) => !l.includes('/* kp1-olcum */')).join('\n');
   s = s.split('    var pv = proVeriTemizle(v.pro);\n    if (pv !== undefined) o.pro = pv;\n').join('');
   const vb = s.indexOf('  /* kp1 (F19 §2.2c): Pro sahne durumu'), vs = s.indexOf('  function projeTemizle(p) {');
   assert.ok(vb > 0 && vs > vb);
@@ -2630,4 +2633,109 @@ test('kp1 vpux43 inceleme: ortam ust bandı güvenli alanın üstünde ve bos on
     const r = await kareP(g, { onsoz: '', denetim: 0 });
     assert.deepEqual(yazilarP(r.ops), ['true|true|480|true|true|true|true|true'], tur + ' ' + isik);
   }
+});
+
+// ================= kp1 vpux45 (?v=4): zaman çizgisinin saat yuvası + ölçüm ekleri (kontrast, saat/zaman çizgisi çakışması, kapanış hiyerarşisi) =================
+// Canlı ilk koşu (27.12, gün akışı, eleştiri 6 → 6 → 7 → 7): an_1'de saat hapı 3 tur zaman çizgisinin üstüne bindi, kapanışta CTA uyarı notundan
+// küçük kaldı, kapakta soluk pembe alt yazının kontrastı düşüktü. Ölçümler yalnız sayaçtır: çizim değişmez (eski işler aynı pikseli verir).
+const SAAT5 = ['06:30', '09:30', '12:30', '16:00', '21:00'];
+const KREM = { bg: '#fff7e6', fg: '#1a1a1a', vurgu: '#ff5fa2', ikincil: '#3a6ea5', vurguMetin: '#c2185b', vurguUstu: '#ffffff', soluk: '#8a8a8a' };
+async function kareV45(govde, { veri = {}, palet = KREM, raster = false } = {}) {
+  const k = KP1.kabuk({ onsozEk: GERCEK_CTX + (raster ? RASTER_EK : '') });
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri }], { palet, tohum: 42 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, govde.slice(0, 160));
+  const r = k.kare(1, 'a', 2, 1080, 1920, { denetim: 1 });
+  assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+  return { ops: JSON.parse(JSON.stringify(r.m.bmp.ops)), olcum: r.m.olcum };
+}
+
+test('kp1 vpux45: ölçüm sayaçları her karede var (yeni üç ad sıfırla başlar); k5 kopyası bunları vermez', async () => {
+  const { olcum } = await kareV45('c.fillRect(0, 0, 10, 10);');
+  for (const ad of ['kontrastDusuk', 'ustCakisma', 'ctaKucuk']) assert.equal(olcum[ad], 0, ad);
+  const k5 = await kareP('c.fillRect(0, 0, 10, 10);', { kabukYap: K5.kabuk });
+  assert.ok(k5.olcum && typeof k5.olcum.metin === 'number', 'k5 ölçümü var');
+  for (const ad of ['kontrastDusuk', 'ustCakisma', 'ctaKucuk']) assert.ok(!(ad in k5.olcum), 'k5: ' + ad);
+});
+
+test('kp1 vpux45: zamanCizgisi dönüşü alt (etiketler dahil) ve saat yuvası (etiketlerin altında, güvenli alan genişliğinde); o.saat yoksa çizim aynı', async () => {
+  const g = 'var z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t }), s = z.saat, gv = y.guvenli;' +
+    'c.fillText([z.alt >= z.y + z.h, s.y >= z.alt, s.x === gv.x && s.w === gv.w, Math.round(s.h), Object.isFrozen(s), s.dk === undefined].join("|"), 0, 0);';
+  const r = await kareV45(g);
+  assert.deepEqual(yazilarP(r.ops).slice(-1), ['true|true|true|96|true|true'], 'varsayılan hap yüksekliği 96 / 1080 · y.w');
+  // o.saat verilmezse yeni seçenekler çizimi değiştirmez
+  const a = await kareV45('y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 2, { t: t });');
+  const b = await kareV45('y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 2, { t: t, saatBoy: 80, onceki: "06:30", akis: 0.5, saatEtiket: "x" });');
+  assert.deepEqual(b.ops, a.ops);
+  const d = await kareV45('var z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { yon: "dikey", alan: { x: 80, y: 700, w: 300, h: 800 } });' +
+    'c.fillText(String(z.saat.y + z.saat.h <= 700 && z.alt === 1500), 0, 0);');
+  assert.deepEqual(yazilarP(d.ops).slice(-1), ['true'], 'dikeyde yuva şeridin üstünde');
+});
+
+test('kp1 vpux45: o.saat ile hap zaman çizgisinin yuvasına çizilir (yazı, kadran), üst üste binmez; dönen saat çizilen hapın kutusu', async () => {
+  const g = 'var z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t, saat: "09:30", onceki: "06:30", akis: 1 });' +
+    'var d = z.duraklar, en = 0; for (var i = 0; i < d.length; i++) en = Math.max(en, d[i].y);' +
+    'c.fillText([z.saat.dk, z.saat.y > en, z.saat.y >= z.y + z.h, z.alt >= z.saat.y + z.saat.h].join("|"), 0, 0);';
+  const r = await kareV45(g);
+  const yz = yazilarP(r.ops);
+  assert.deepEqual(yz.slice(-1), ['570|true|true|true']);
+  assert.equal(yz.filter((s) => s === '09:30').length, 2, 'durak etiketi + hap yazısı');
+  assert.equal(r.olcum.ustCakisma, 0);
+  // hap yazısı paletten hap rengine en yüksek kontrastlı renkte (pembe vurgu üstünde koyu metin; beyaz vurguUstu 2,6:1 kalırdı)
+  // (kadran halkası yazı renginin %16'sı: metin kuyruğu en sonda oynatıldığı için yazının kendi rengi işlem dizisinde ayrı görünmez)
+  assert.ok(r.ops.some((o) => o[0] === '=fillStyle' && o[1] === 'rgba(26,26,26,0.160)'), 'hap yazı rengi fg (#1a1a1a)');
+  assert.ok(!r.ops.some((o) => o[0] === '=fillStyle' && o[1] === 'rgba(255,255,255,0.160)'), 'beyaz değil');
+  // saat okunmayan değerle de (Önce) kadransız etiket hap çizilir
+  const e = await kareV45('y.pro.zamanCizgisi(c, ["Önce", "Sonra"], 0, { saat: "Önce" });');
+  assert.equal(yazilarP(e.ops).filter((s) => s === 'Önce').length, 2);
+});
+
+test('kp1 vpux45: ustCakisma — hap zaman çizgisinin üstüne (önce ya da sonra) çizilirse 1, altına konursa 0', async () => {
+  const cz = 'var z = y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t });';
+  const ust = await kareV45(cz + 'y.pro.saat(c, "09:30", y.w / 2, z.y + z.h * 0.3, 96, { tur: "hap" });');
+  assert.equal(ust.olcum.ustCakisma, 1, 'hap rayın üstünde');
+  const once = await kareV45('y.pro.saat(c, "09:30", y.w / 2, y.guvenli.y + 40, 96, { tur: "hap" });' + cz);
+  assert.equal(once.olcum.ustCakisma, 1, 'hap önce çizilip zaman çizgisi üstüne gelir');
+  const alt = await kareV45(cz + 'y.pro.saat(c, "09:30", z.saat.x + z.saat.w / 2, z.saat.y + z.saat.h / 2, z.saat.h, { tur: "hap" });');
+  assert.equal(alt.olcum.ustCakisma, 0, 'yuvada');
+  const analog = await kareV45(cz + 'y.pro.saat(c, "09:30", y.w / 2, z.y + z.h / 2, 200);');
+  assert.equal(analog.olcum.ustCakisma, 1, 'analog saat de sayılır');
+});
+
+const KAPANIS_VERI = { pro: { duzen: 'kapanis', metinler: [{ rol: 'cta', metin: 'Takip et, yarın devamı' }, { rol: 'not', metin: 'Bu video yatırım tavsiyesi değildir.' }] } };
+const kapanisKod = (cta, not) => 'var m = y.veri.pro.metinler;' +
+  'y.metin(c, m[0].metin, { x: 540, y: 700, boyut: ' + cta + ', agirlik: 800, maxGenislik: 900 });' +
+  'y.metin(c, m[1].metin, { x: 540, y: 1300, boyut: ' + not + ', agirlik: 500, maxGenislik: 900 });';
+test('kp1 vpux45: ctaKucuk — rol cta yazısı rol not yazısından küçük ya da eşitse 1, büyükse 0; ikisinden biri yoksa ölçülmez', async () => {
+  assert.equal((await kareV45(kapanisKod(46, 60), { veri: KAPANIS_VERI })).olcum.ctaKucuk, 1, 'CTA küçük');
+  assert.equal((await kareV45(kapanisKod(50, 50), { veri: KAPANIS_VERI })).olcum.ctaKucuk, 1, 'eşit: CTA baskın değil');
+  assert.equal((await kareV45(kapanisKod(84, 32), { veri: KAPANIS_VERI })).olcum.ctaKucuk, 0, 'CTA baskın');
+  const yalniz = { pro: { metinler: [KAPANIS_VERI.pro.metinler[0]] } };
+  assert.equal((await kareV45(kapanisKod(30, 60).replace('m[1].metin', '"başka yazı"'), { veri: yalniz })).olcum.ctaKucuk, 0, 'not yok');
+  // c.scale ile büyütülen CTA ekrandaki boyuyla ölçülür
+  const olcekli = 'var m = y.veri.pro.metinler; c.save(); c.translate(540, 700); c.scale(2, 2);' +
+    'y.metin(c, m[0].metin, { x: 0, y: 0, boyut: 40, agirlik: 800, maxGenislik: 440 }); c.restore();' +
+    'y.metin(c, m[1].metin, { x: 540, y: 1300, boyut: 60, agirlik: 500, maxGenislik: 900 });';
+  assert.equal((await kareV45(olcekli, { veri: KAPANIS_VERI })).olcum.ctaKucuk, 0, '40 px × 2 = 80 > 60');
+});
+
+// krem zemin #fff7e6 üstünde koyu pembe #c2185b: tam opaklıkta 5,5:1 (kabuk rengi düzeltmez), %55 saydamlıkta ≈ 1,8:1, %85'te ≈ 3,3:1
+const KREM_ZEMIN = 'c.fillStyle = "#fff7e6"; c.fillRect(0, 0, 1080, 1920);';
+const pembe = (alfa, px, kalin) => KREM_ZEMIN + 'c.globalAlpha = ' + alfa + '; c.fillStyle = "#c2185b"; c.font = "' + (kalin ? '700 ' : '') + px + 'px sans-serif";' +
+  'c.textAlign = "left"; c.textBaseline = "hanging"; c.fillText("Ekran başında 16 saat", 200, 1300);';
+test('kp1 vpux45: kontrastDusuk — soluk pembe küçük alt yazı 1; tam opak 0; büyük yazıda eşik 3:1 (küçükte 4,5:1); renk düzeltmesi ve plaka sonrası değer', async () => {
+  assert.equal((await kareV45(pembe(0.55, 40), { raster: true })).olcum.kontrastDusuk, 1, 'canlı vaka: kapakta soluk pembe alt yazı');
+  assert.equal((await kareV45(pembe(1, 40), { raster: true })).olcum.kontrastDusuk, 0, 'opak: 5,5:1');
+  assert.equal((await kareV45(pembe(0.85, 40), { raster: true })).olcum.kontrastDusuk, 1, 'küçük yazı 3,3:1 < 4,5');
+  assert.equal((await kareV45(pembe(0.85, 70), { raster: true })).olcum.kontrastDusuk, 0, 'büyük yazı (70 px ≈ 26 css px) 3,3:1 ≥ 3');
+  assert.equal((await kareV45(pembe(0.85, 54, true), { raster: true })).olcum.kontrastDusuk, 0, 'kalın 54 px ≈ 20 css px büyük sayılır');
+  assert.equal((await kareV45(pembe(0.85, 54), { raster: true })).olcum.kontrastDusuk, 1, 'ince 54 px küçük');
+  // kabuğun renk düzeltmesi yaptığı yazı (açık gri) düzeltilmiş hâliyle ölçülür: ihlal yok
+  const gri = await kareV45(KREM_ZEMIN + 'c.fillStyle = "#dddddd"; c.font = "40px sans-serif"; c.textBaseline = "hanging"; c.fillText("abcd", 200, 1300);', { raster: true });
+  assert.equal(gri.olcum.kontrastDuzelt, 1); assert.equal(gri.olcum.kontrastDusuk, 0);
+});
+
+test('kp1 vpux45: kontrastDusuk y.pro kütüphanesinin kendi yazılarını saymaz (zaman çizgisinin soluk durakları); piksel okuyamayan ortamda 0', async () => {
+  const r = await kareV45(KREM_ZEMIN + 'y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t, saat: "09:30" });', { raster: true });
+  assert.equal(r.olcum.kontrastDusuk, 0);
+  assert.equal((await kareV45(pembe(0.55, 40))).olcum.kontrastDusuk, 0, 'raster yok: ölçüm yok');
 });

@@ -150,7 +150,7 @@ test("kapiNeden + sahneIstem duzelt: sabit cümleler, eleştirmen notu tırnakl�
 });
 
 test("eleştirmen avpe7: şemada zorunlu 'yeniden' (dizgi dizisi); sistem 'YENİDEN YAZIM' kuralı ve ölçüm sayaçlarının anlamı; yenidenTemizle ≤ 2, tekil, biçimli; kural 5 aynen", () => {
-  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe7");
+  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe8");   // vpux45
   assert.deepEqual(E.ELESTIRI_SEMA.properties.yeniden, { type: "array", items: { type: "string" } });
   assert.equal(E.ELESTIRI_SEMA.required.at(-1), "yeniden");
   assert.match(E.ELESTIRI_SISTEM, /YENİDEN YAZIM \("yeniden"\): yamayla düzeltilemeyecek bir sahne varsa .* turda en çok 2 sahne\. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar/);
@@ -358,7 +358,7 @@ test("eleştirmen 'yeniden': önceki tur en iyi tura geri döndüyse (yama.geri 
   const b = turIs(db, { tur_no: 1 });
   db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 1, 'elestiri', ?, 0, 1)").run(b, JSON.stringify({ bitti: false, puan: 4, notlar: "n", yamalar: [] }));
   assert.match((await imza(db, b, 2, p, { onar: 1 }, { f: HATA_YOK })).body.imza, /^[0-9a-f]{64}$/);
-  assert.deepEqual(await K.oncekiYeniden({ db: d1(db) }, a, 3), { yeniden: [], notlar: "" });
+  assert.deepEqual(await K.oncekiYeniden({ db: d1(db) }, a, 3), { yeniden: [], notlar: "", oto: [] });   // vpux45: oto alanı
 });
 
 test("kapı turda en çok 2 sahne; iki yeniden yazım paralel, ikisi de deneme sayacında; toplam 40 KB'ı aşan yeni kod düşer", async () => {
