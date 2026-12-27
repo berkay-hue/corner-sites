@@ -653,8 +653,13 @@ async function rdRakip(f, { fx, liOn, bitis, bayt }) {
   }
   if (liAdr) {
     const ln = Math.max(1, Math.min(LI_YON + 1, RD_ALT - sub)), Bl = { n: ln, bitis: liBitis(bitis) };
-    try { l = await rdLiTara(liAdr, { fetch: fx, B: Bl }); }
-    catch { l = { ok: false, error: "okuma", items: [] }; }
+    // Pencere LinkedIn'e hiç sorulmadan kapandıysa (blog bütçeyi bitirdi) "zaman" değil "istek": LinkedIn yanıtsız değil, tarama
+    // sınırı doldu (istemci: "bir sonraki turda yeniden denenir"); istek sayılmaz.
+    if (Bl.bitis <= Date.now()) l = { ok: false, error: "istek", items: [] };
+    else {
+      try { l = await rdLiTara(liAdr, { fetch: fx, B: Bl }); }
+      catch { l = { ok: false, error: "okuma", items: [] }; }
+    }
     sub += ln - Math.max(0, Bl.n);
     okunan += Bl.okunan || 0;
   }
@@ -1138,13 +1143,18 @@ const sahipKayit = async (c, id) => {
 };
 
 // rrux2 çift kayıt: aynı gönderinin anahtarı (alt alan adı, Instagram kullanıcı adı öneki, sondaki "/" ve reel/tv farkı yok sayılır).
-// LinkedIn: /posts/<x>, /feed/update/<x>, /pulse/<x> yolu; Instagram: kısa kod. Adres çözülemezse "".
+// LinkedIn: yolda gönderi kimliği (activity / ugcPost / share + 15–25 hane; "-", ":" ya da %3A ile) varsa yalnız o: otomatik okunan
+// /posts/<slug>-activity-N-xxxx ile akıştan yapıştırılan /feed/update/urn:li:activity:N aynı gönderi. Yoksa /posts/<x>,
+// /feed/update/<x>, /pulse/<x> yolu (yüzde kodlaması büyük harfe çevrilir: %c3 = %C3). Instagram: kısa kod. Çözülemezse "".
+const LI_KIMLIK = /(activity|ugcpost|share)(?:[-:]|%3a)(\d{15,25})(?!\d)/i;
 export function kayitAnahtar(kanal, link) {
   let x;
   try { x = new URL(String(link || "")); } catch { return ""; }
   const yol = x.pathname.replace(/\/+$/, "");
   if (kanal === "instagram") { const m = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{3,80})$/.exec(yol); return m ? "ig:" + m[1] : ""; }
-  return yol ? "li:" + yol : "";
+  const m = LI_KIMLIK.exec(yol);
+  if (m) return `li:${m[1].toLowerCase()}:${m[2]}`;
+  return yol ? "li:" + yol.replace(/%[0-9a-f]{2}/gi, h => h.toUpperCase()) : "";
 }
 // Aynı rakipte aynı gönderi var mı: elle kayıtlar + (LinkedIn'de) otomatik okunan LinkedIn satırları. Budama: rakip başına en çok
 // RD_TUT elle kayıt + RD_TUT LinkedIn satırı → en çok 2 × RD_TUT kısa adres okunur. UNIQUE dizin yok (eski çift satırlar göçü bozar);

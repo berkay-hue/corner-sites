@@ -162,9 +162,9 @@ test("rrux2 Şimdi tara: yavaş blog + LinkedIn → LinkedIn isteği 13. saniyed
   // blog 9,5 sn, LinkedIn ilk isteği 4 sn: 13,5. sn'de pencere kapalı → ikinci istek yok (eski kural 15,5 sn'ye dek izin verirdi)
   let k = await kosu(ids[0], { blogMs: 9500, liMs: 4000 });
   assert.deepEqual([k.d.li_hata, k.d.son_hata, k.li, k.blog, k.liIcerik], ["zaman", "", 1, 2, 0]);
-  // blog bütçeyi aştı (13,5 sn): LinkedIn'e hiç istek gitmez; blog yine kaydedilir
+  // blog bütçeyi aştı (13,5 sn): LinkedIn'e hiç istek gitmez → "istek" (tarama sınırı; LinkedIn'e sorulmadı, "zaman" değil); blog kaydedilir
   k = await kosu(ids[1], { blogMs: 13500, liMs: 100 });
-  assert.deepEqual([k.d.li_hata, k.d.son_hata, k.li, k.blog], ["zaman", "", 0, 2]);
+  assert.deepEqual([k.d.li_hata, k.d.son_hata, k.li, k.blog], ["istek", "", 0, 2]);
   // blog 8 sn: LinkedIn'e blog bitişinden sonra da 3 sn kalır (yalnız blog bitişine bağlasaydık 10,5. sn'de keserdi)
   k = await kosu(ids[2], { blogMs: 8000, liMs: 2500 });
   assert.deepEqual([k.d.li_hata, k.li, k.liIcerik], ["", 2, 2]);
@@ -279,6 +279,16 @@ test("rrux2 kayitAnahtar: alt alan adı, kullanıcı adı öneki, sondaki / ve r
   for (const u of ["https://instagram.com/rakip.tr/p/ABC123", "https://www.instagram.com/reel/ABC123/"]) assert.equal(kayitAnahtar("instagram", u), ig, u);
   assert.notEqual(kayitAnahtar("instagram", "https://www.instagram.com/p/ABC124/"), ig);
   assert.deepEqual([kayitAnahtar("instagram", "çöp"), kayitAnahtar("linkedin", "")], ["", ""]);
+  // LinkedIn gönderi kimliği: otomatik satırın /posts/<slug>-activity-N-xxxx biçimi = akıştan yapıştırılan /feed/update/urn:li:activity:N
+  const oto = "https://www.linkedin.com/posts/rakip-as_gonderi-activity-7540000000000000001-AbCd";
+  for (const u of ["https://www.linkedin.com/feed/update/urn:li:activity:7540000000000000001/", "https://tr.linkedin.com/feed/update/urn%3Ali%3Aactivity%3A7540000000000000001"]) {
+    assert.equal(kayitAnahtar("linkedin", u), kayitAnahtar("linkedin", oto), u);
+  }
+  assert.equal(kayitAnahtar("linkedin", oto), "li:activity:7540000000000000001");
+  assert.notEqual(kayitAnahtar("linkedin", oto), kayitAnahtar("linkedin", "https://www.linkedin.com/feed/update/urn:li:activity:75400000000000000012/"));
+  assert.notEqual(kayitAnahtar("linkedin", oto), kayitAnahtar("linkedin", "https://www.linkedin.com/feed/update/urn:li:ugcPost:7540000000000000001/"));
+  // kimliksiz yol: yüzde kodlamasının harf büyüklüğü aynı gönderi
+  assert.equal(kayitAnahtar("linkedin", "https://www.linkedin.com/pulse/b%c3%bcy%c3%bcme-rakip"), kayitAnahtar("linkedin", "https://www.linkedin.com/pulse/b%C3%BCy%C3%BCme-rakip/"));
 });
 
 test("rrux2 çift kayıt: aynı rakipte aynı gönderi (elle ya da otomatik LinkedIn satırı) 409 zaten; başka rakipte serbest; satır eklenmez", async t => {
@@ -304,6 +314,10 @@ test("rrux2 çift kayıt: aynı rakipte aynı gönderi (elle ya da otomatik Link
   assert.equal((await call("POST", `/app/radar/${fid}/run`)).status, 200);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_blog WHERE kanal = 'linkedin' AND firma_id = ?", fid), 2);
   r = await ekle(fid, "linkedin", liPost(1) + "/");
+  assert.deepEqual([r.status, r.body.error, r.body.yer], [409, "zaten", "otomatik"]);
+  // aynı otomatik gönderi akıştan (/feed/update/urn:li:activity:N) yapıştırılınca da 409 otomatik
+  const kimlik = /activity-(\d+)-/.exec(liPost(2))[1];
+  r = await ekle(fid, "linkedin", `https://www.linkedin.com/feed/update/urn:li:activity:${kimlik}/`);
   assert.deepEqual([r.status, r.body.error, r.body.yer], [409, "zaten", "otomatik"]);
   // blog satırıyla aynı yol LinkedIn sayılmaz; öteki rakipte otomatik satır yok → serbest
   assert.equal((await ekle(fid2, "linkedin", liPost(1))).status, 201);
@@ -392,10 +406,11 @@ test("rrux2 CPU GET /app/radar ağır veri: 5 takip × 6 rakip × (50 blog + 50 
 });
 
 // En kötü veri (her kayıt 2000 karakter, yanıt ≈ 3,8 MB) origin/main'de de 10 ms sınırında (paketli worker ≈ 9–11 ms; yük kayıt
-// metninin çözülmesi + JSON + UTF-8). YOL §5 HI-6: kesme/sayfalama ayrı sunucu fazı. Bu test gerilemeyi yakalar (bugünkü ≈ 1,5 katı).
-test("rrux2 CPU GET /app/radar en kötü veri (50 kayıt × 2000 karakter): sınırda, gerileme bekçisi ≤ 15 ms", async () => {
+// metninin çözülmesi + JSON + UTF-8). YOL §5 HI-6: kesme/sayfalama ayrı sunucu fazı. Kesin kipte sınır 11 ms: bugünkü 9,7–10,2 ms
+// ölçüm gürültüsüne düşmez, ücretsiz plan sınırını belirgin aşan gerilemeyi (ör. kanal başına 50 ≈ 11,9 ms) yakalar.
+test("rrux2 CPU GET /app/radar en kötü veri (50 kayıt × 2000 karakter): sınırda, gerileme bekçisi ≤ 11 ms", async () => {
   const ms = await agirVeri(2000);
-  assert.ok(ms <= 15 * KAT, `GET /app/radar en kötü: ${ms.toFixed(2)} ms CPU (sınır ${15 * KAT})`);
+  assert.ok(ms <= 11 * KAT, `GET /app/radar en kötü: ${ms.toFixed(2)} ms CPU (sınır ${11 * KAT})`);
 });
 
 test("rrux2 CPU POST /app/radar/:id/run: blog 600 KB + LinkedIn 200 KB ≤ 10 ms", async () => {
