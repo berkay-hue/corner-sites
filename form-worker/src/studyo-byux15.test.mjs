@@ -4,11 +4,12 @@
 //    meta'sız ya da boş meta'lı yazı bugünkü gibi ilk paragraftan özetlenir. Otomatik blog üretimi modelin meta'sını (d.meta) da yazar.
 //    Uçtan uca (sahte CMS, gerçek sağlayıcı adaptörü, gerçek ağ yok): WordPress, WordPress.com, Ghost, Webflow, Shopify, HubSpot, Wix,
 //    GitHub (statik), IdeaSoft isteğinde meta doğru alana gider. Göç yalnız sütun ekler (eski satır NULL). Dışa aktarmada meta var.
+//    İnceleme: saklama (3 gün / 90 gün) meta'yı da boşaltır; panelde başlık/gövde düzenlenince eskiyen meta NULL; WP/WP.com özeti plainText.
 // b) studyo-blog-yayin.js (vm + byux9 sahte DOM): push gövdesinde meta (boşsa alan yok); rid anahtarı metayı içerir (aynı meta + ağ hatası →
 //    aynı rid; farklı meta → yeni rid); byux4 "Gönderildi" kalıcılığı ve byux7 "Önceki sürüm gönderildi" notu meta değişimini de kapsar; önerilen
 //    meta düzenlenmediyse içerik özeti eskisiyle bayt bayt aynı (meta gitmeden önce yazılmış kayıtlar "Gönderildi" kalır); byux9 ara ipucu kalktı,
 //    yerinde yalnız kapak notu. studyo-blog.js köprüsü kimlikMeta (üretimin önerdiği meta) verir.
-// c) ?v: studyo-blog.js f28, studyo-blog-yayin.js f15 (Blog TR + EN); eski sürüm hiçbir HTML'de yok.
+// c) ?v: studyo-blog.js f29, studyo-blog-yayin.js f16 (Blog TR + EN); eski sürüm hiçbir HTML'de yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -297,6 +298,63 @@ test("a10) HubSpot metaDescription 155'te keser (sağlayıcı kuralı, değişme
   }
 });
 
+test("a12) saklama (KVKK 3 gün sözü): keepDays (3 gün) ve cmsPurge (90 gün) gövdeyle birlikte meta'yı da boşaltır; süren iş ve yeni satır dokunulmaz", async () => {
+  const { keepDays } = await import("./platform.js");
+  const { cmsPurge } = await import("./cms.js");
+  const { db, env } = setup();
+  const s = await siteEkle(env, db, "hubspot", HS, { api_key: "k" });
+  const ekle = (slot, state, created, updated) => Number(db.prepare(`INSERT INTO cms_posts (cms_site_id, user_id, slot, state, title, markdown, meta, mode, created_at, updated_at)
+    VALUES (?, 1, ?, ?, 'T', ?, ?, 'draft', datetime('now', ?), datetime('now', ?))`).run(s, slot, state, MD, META, created, updated).lastInsertRowid);
+  const eski = ekle("a", "yayinlandi", "-5 days", "-4 days"), yeni = ekle("b", "yayinlandi", "-1 days", "-1 days");
+  const suren = ekle("c", "gonderiliyor", "-5 days", "-4 days"), cokEski = ekle("d", "hazir", "-100 days", "-1 days");
+  const oku = (id) => ({ ...db.prepare("SELECT markdown, meta FROM cms_posts WHERE id = ?").get(id) });
+  db.exec("CREATE TABLE IF NOT EXISTS drafts (id INTEGER PRIMARY KEY, created_at TEXT)");
+  await keepDays(env);
+  assert.deepEqual(oku(eski), { markdown: null, meta: null });
+  assert.deepEqual(oku(yeni), { markdown: MD, meta: META });
+  assert.deepEqual(oku(suren), { markdown: MD, meta: META });
+  assert.equal(await cmsPurge(env), 1);
+  assert.deepEqual(oku(cokEski), { markdown: null, meta: null });
+  assert.deepEqual(oku(yeni), { markdown: MD, meta: META });
+});
+
+test("a13) Otomatik blog panelinde başlık ya da gövde düzenlenince eskiyen meta NULL olur (özet düzenlenen ilk paragraftan); ikisi aynı kalırsa meta korunur", async (t) => {
+  const YENI_MD = "## Giriş\n\nDüzeltilmiş ilk paragraf.";
+  for (const [ad, body, beklenenMeta, beklenenOzet] of [
+    ["aynı", { title: "Başlık", markdown: MD }, META, META],
+    ["gövde", { title: "Başlık", markdown: YENI_MD }, null, "Düzeltilmiş ilk paragraf."],
+    ["başlık", { title: "Yeni başlık", markdown: MD }, null, ILK_PARAGRAF],
+  ]) {
+    const got = yakala(t);
+    const { db, env, call } = setup();
+    const s = await siteEkle(env, db, "hubspot", HS, { api_key: "k" });
+    const r = await call("POST", `/app/cms/${s}/push`, { body: { rid: rid(), title: "Başlık", markdown: MD, meta: META } });
+    const e = await call("POST", `/app/cmsposts/${r.body.post.id}/edit`, { body });
+    assert.equal(e.status, 200, ad + " " + JSON.stringify(e.body));
+    assert.equal(db.prepare("SELECT meta FROM cms_posts WHERE id = ?").get(r.body.post.id).meta, beklenenMeta, ad);
+    await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+    assert.equal(got.at(-1).post.excerpt, beklenenOzet, ad);
+  }
+});
+
+test("a14) WordPress ve WordPress.com özetinde meta düz metin (öteki sağlayıcılar gibi plainText): etiket gitmez; ilk paragraf özeti aynen", async () => {
+  const etiketli = "Kısa <b>kalın</b> özet <script>x</script> & A < B";
+  for (const ad of ["wordpress", "wpcom"]) {
+    const [, config, creds, alan] = SAGLAYICI.find((x) => x[0] === ad);
+    for (const [meta, beklenen] of [[etiketli, "Kısa kalın özet x & A < B"], [undefined, ILK_PARAGRAF]]) {
+      const { db, env, call } = setup();
+      const s = await siteEkle(env, db, ad, config, creds);
+      const body = { rid: rid(), title: "Başlık", markdown: MD };
+      if (meta !== undefined) body.meta = meta;
+      await call("POST", `/app/cms/${s}/push`, { body });
+      const f = sahteCms();
+      await cmsTick({ ...env, GEN_ENABLED: "0" }, f, { log: () => {} });
+      const b = f.calls.map((c) => c.body).find((x) => x && alan(x));
+      assert.equal(alan(b), beklenen, ad);
+    }
+  }
+});
+
 test("a11) CPU: push gövdesi meta süzgeci ve gönderimde özet seçimi en kötü girdide mikro saniyeler (istek sınırı 10 ms)", () => {
   const kotu = ("\u0007a\u202e\u200b".repeat(400)).slice(0, 1600);
   const t0 = process.hrtime.bigint();
@@ -531,20 +589,20 @@ test("b8) kaynak kuralları: innerHTML / satır içi stil yok; meta yalnız push
 });
 
 /* ---------- c) ?v ---------- */
-test("c1) ?v: studyo-blog.js f28 ve studyo-blog-yayin.js f15 Blog TR + EN'de; eski sürüm hiçbir HTML'de yok", () => {
+test("c1) ?v: studyo-blog.js f29 ve studyo-blog-yayin.js f16 Blog TR + EN'de; eski sürüm hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let bj = 0, yy = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-7])"/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-4])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f28"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f15"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-8])"/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-5])"/, p);
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f29"/g) || []).length; yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length;
   }
   assert.equal(bj, 2); assert.equal(yy, 2);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f28" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f15" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f29" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
   }
 });

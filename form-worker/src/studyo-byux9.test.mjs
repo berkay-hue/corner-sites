@@ -444,11 +444,11 @@ test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f37 (B
   let yy = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-4])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f15"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-5])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f16"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f37"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f15" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f16" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f37">'), p);
 });
 

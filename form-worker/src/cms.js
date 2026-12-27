@@ -555,9 +555,11 @@ async function edit(c, id) {
   if (!md || md.length > STUDIO_MAX.blogText * 2) bad("markdown");
   const p = await ownPost(c, id);
   if (p.state !== "hazir" || p.site_state === "kaldirildi") bad("state");
+  // byux15: başlık ya da gövde değişince meta açıklaması (panelde görünmez) eskir → NULL; özet yine düzenlenen metnin ilk paragrafından olur
   const row = await c.env.DB.prepare(
-    "UPDATE cms_posts SET title = ?, slug = ?, markdown = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state = 'hazir' RETURNING *",
-  ).bind(title, slugify(title) || null, md, p.id, c.user.id).first();
+    `UPDATE cms_posts SET meta = CASE WHEN title = ? AND markdown = ? THEN meta ELSE NULL END, title = ?, slug = ?, markdown = ?,
+     updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state = 'hazir' RETURNING *`,
+  ).bind(title, md, title, slugify(title) || null, md, p.id, c.user.id).first();
   if (!row) bad("state");
   return ok(c, { post: postOut(row) });
 }
@@ -952,10 +954,10 @@ export function cmsMail(env, n, row) {
   };
 }
 
-// 90 günden eski yazıların gövdesi (markdown) boşaltılır, satır kalır (liste/kota geçmişi). Gönderilmemiş eski 'hazir' iptal.
+// 90 günden eski yazıların gövdesi (markdown) ve meta açıklaması (byux15) boşaltılır, satır kalır (liste/kota geçmişi). Gönderilmemiş eski 'hazir' iptal.
 export async function cmsPurge(env) {
   const r = await env.DB.prepare(
-    `UPDATE cms_posts SET markdown = NULL, state = CASE WHEN state = 'hazir' THEN 'iptal' ELSE state END, updated_at = datetime('now')
+    `UPDATE cms_posts SET markdown = NULL, meta = NULL, state = CASE WHEN state = 'hazir' THEN 'iptal' ELSE state END, updated_at = datetime('now')
      WHERE id IN (SELECT id FROM cms_posts WHERE created_at < datetime('now', ?) AND markdown IS NOT NULL AND state NOT IN ('uretiliyor', 'gonderiliyor') LIMIT ?)`,
   ).bind(`-${PURGE_DAYS} days`, PURGE_BATCH).run();
   return Number(r?.meta?.changes) || 0;

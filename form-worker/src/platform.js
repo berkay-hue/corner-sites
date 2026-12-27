@@ -705,7 +705,7 @@ export async function smcRetention(env) {
 
 // app taslak geçmişi ve otomatik blog yazıları 3 gün saklanır (A15). Saatlik cron'dan; tam 2 D1 ifadesi (index.js bütçesi).
 // drafts: 3 günden eski satır silinir (listDrafts zaten göstermez). cms_posts: satır silinmez (kota/liste geçmişi), son
-// durumdaki yazının gövdesi (markdown) son değişiklikten 3 gün sonra boşaltılır; başlık/slug/durum/uzak URL kalır.
+// durumdaki yazının gövdesi (markdown) ve meta açıklaması (byux15, göç 0060) son değişiklikten 3 gün sonra boşaltılır; başlık/slug/durum/uzak URL kalır.
 // uretiliyor/hazir/gonderiliyor dokunulmaz (gönderilecek gövde). Tablo yoksa (hesap/blog göçleri uygulanmamış) sessiz geçilir.
 export const DRAFT_KEEP_DAYS = 3;
 const KEEP = `-${DRAFT_KEEP_DAYS} days`;
@@ -713,7 +713,7 @@ export const CMS_DONE_STATES = ["gonderildi", "yayinlandi", "basarisiz", "kota",
 // cron17: saatlik dal bu iki ifadeyi her saat, öbür temizliklerle aynı D1 batch'inde koşar (keepDaysDeyim); keepDays() artık yalnız testlerde
 export const keepDaysDeyim = db => [
   db.prepare("DELETE FROM drafts WHERE created_at < datetime('now', ?)").bind(KEEP),
-  db.prepare(`UPDATE cms_posts SET markdown = NULL WHERE markdown IS NOT NULL
+  db.prepare(`UPDATE cms_posts SET markdown = NULL, meta = NULL WHERE markdown IS NOT NULL
       AND state IN (${CMS_DONE_STATES.map(x => `'${x}'`).join(", ")}) AND updated_at < datetime('now', ?)`).bind(KEEP),
 ];
 export async function keepDays(env) {
