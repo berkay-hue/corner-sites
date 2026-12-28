@@ -68,12 +68,14 @@ function yardimci(en = false, ek = {}) {
   return c;
 }
 const SIMDI = Date.parse("2026-12-28T07:00:00Z"); /* bugün 10:00 İstanbul */
+/* 29.12: copCiz Date.now() kullanıyor; test bugünün saatine bağlı kalmasın diye bağlamda saat SIMDI'de sabit */
+const SAAT = class extends Date { constructor(...a) { super(...(a.length ? a : [SIMDI])); } static now() { return SIMDI; } };
 const sql = (iso) => new Date(iso).toISOString().slice(0, 19).replace("T", " ");
 
 /* copCiz bağlamı: sahte DOM + yakalanan küçük resim istekleri */
 function copCizKur({ en = false, ogeler = [], ornek = false, gozcu = true, kota = { adet: 5, adet_max: 250, bayt: 1200000, bayt_max: 500000000 } } = {}) {
   const d = belgeKur(), gozlenen = [], yuklenen = [], koru = [];
-  const c = vm.createContext({ d, document: d, L: Lf(en), EN: en, DIL: en ? "en" : "tr", Intl, Date, Math, isFinite, Set, String,
+  const c = vm.createContext({ d, document: d, L: Lf(en), EN: en, DIL: en ? "en" : "tr", Intl, Date: SAAT, Math, isFinite, Set, String,
     str: (x) => (x == null ? "" : String(x)), S: { ara: "", araHam: "", gorunum: "cop", ogeler: [] }, a: { ORNEK: ornek },
     V: { boyutYaz: (b) => Math.round(b / 1000) + " KB" }, VC: { copKota: () => kota }, suz: (l) => l, sonucMetni: (n) => n + " sonuç",
     gozcu: gozcu ? { observe: (i) => gozlenen.push(i.getAttribute("data-id")) } : null, resimYukle: (i) => yuklenen.push(i.getAttribute("data-id")),
