@@ -14,7 +14,8 @@
 //    (birincil aynı işi yapar); düzenleme kipinde çubuk gezinme görünümünde (ol[data-duzen]: çizgi yok, halka belirgin, ad altı çizili); kayıt
 //    sürerken ikinci kayıt yok (atla kaydederken Devam kapalı); düzenlemede geçerli adım düğmesinde aria-current; tarih parçası bölünmez
 //    (.hs-tarih-t); adım düğmesi position:relative (eksi paylı kenar tıklanır); ÖRNEK kipinde #k-atla adresi gitYol kuralıyla (#ornek).
-// ?v: smc-hesap.js f95 (33 HTML; hsux7), smc-hesap.css f68 (12 HTML); MV hesap-kurulum f5.
+// ?v: smc-hesap.js f96 (33 HTML; hsux7), smc-hesap.css f69 (12 HTML); MV hesap-kurulum f7.
+// hsux9: adım rozeti kalktı (adım listesi tek gösterge; tamamlanan adımda ✓) — rozet beklentileri çıkarıldı (smc-hesap-hsux9.test.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -28,12 +29,12 @@ const tik = () => new Promise((r) => setTimeout(r, 0));
 
 /* ================= HTML ================= */
 test("HTML: adım listesi düğme yapısında (ilk karede disabled), aria-current li'de; tarih kabı başlıktan hemen sonra gizli; atla yedek href aynı", () => {
-  const AD = { tr: ["Sektör ve ton", "Örnek gönderiler", "Yasaklı kelimeler"], en: ["Sector and tone", "Sample posts", "Banned words"] };
+  const AD = { tr: ["Sektör ve ton", "Örnek gönderiler", "Yasaklı kelimeler"], en: ["Sector and tone", "Sample posts", "Banned words"] }, TAMAM = { tr: "tamamlandı", en: "completed" };
   for (const [p, dil] of SAYFA) {
     const x = oku(p);
     AD[dil].forEach((ad, i) => {
       const n = i + 1;
-      assert.ok(x.includes(`<li data-adim="${n}"${n === 1 ? ' aria-current="step"' : ""}><button type="button" class="adim-git" data-adim-git="${n}" disabled><span class="adim-no">${n}</span><span class="adim-ad">${ad}</span></button></li>`), p + ": adım " + n);
+      assert.ok(x.includes(`<li data-adim="${n}"${n === 1 ? ' aria-current="step"' : ""}><button type="button" class="adim-git" data-adim-git="${n}" disabled><span class="adim-no"><span class="adim-sayi">${n}</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="${TAMAM[dil]}" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="adim-ad">${ad}</span></button></li>`), p + ": adım " + n);
     });
     assert.equal((x.match(/data-adim-git=/g) || []).length, 3, p);
     assert.match(x, /<h1 id="h-kurulum" tabindex="-1">[^<]+<\/h1>\n\s*<p class="hs-tarih" id="k-tarih" hidden><\/p>\n\s*<p class="giris-p">/, p + ": tarih başlıktan sonra, boş ve gizli");
@@ -62,7 +63,7 @@ const SEKTOR = ["", "tech", "ecom", "edu", "other"];
 const TON = ["samimi", "kurumsal", "esprili", "ogretici", "ilham", "net", "veri"];
 function kurulum({ ses, donus = "", putKod = 200, putSes } = {}) {
   const id = {}; const yap = (tag, i) => (id[i] = new E(tag, i));
-  for (const i of ["k-adim", "k-geri", "k-devam", "k-devam-yazi", "k-atla", "k-tarih", "ton-sayac", "ton-hata", "ornek-ekle", "kelimeler", "kelime-say", "kelime", "kelime-ekle", "ozet", "h-kurulum", "f-kurulum"]) yap(i === "k-atla" ? "a" : "x", i);
+  for (const i of ["k-geri", "k-devam", "k-devam-yazi", "k-atla", "k-tarih", "ton-sayac", "ton-hata", "ornek-ekle", "kelimeler", "kelime-say", "kelime", "kelime-ekle", "ozet", "h-kurulum", "f-kurulum"]) yap(i === "k-atla" ? "a" : "x", i);
   id["k-atla"].setAttribute("href", "/genel-bakis");
   const sek = yap("select", "sektor"); sek.options = SEKTOR.map((v) => { const o = new E("option"); o.value = v; o.textContent = v ? "S:" + v : "Sektör seç"; return o; });
   Object.defineProperty(sek, "selectedIndex", { get() { return Math.max(0, SEKTOR.indexOf(this.value)); } });
@@ -104,7 +105,7 @@ function kurulum({ ses, donus = "", putKod = 200, putSes } = {}) {
     async gonder() { const e = id["f-kurulum"].fire("submit"); await tik(); await tik(); return e; },
     async atla(ek) { const e = id["k-atla"].fire("click", ek); await tik(); await tik(); return e; },
     async adim(n) { li[n - 1].btn.fire("click"); await tik(); },
-    durum: () => ({ yazi: id["k-devam-yazi"].textContent, rozet: gor(id["k-adim"]) ? id["k-adim"].textContent : null, atla: gor(id["k-atla"]), geri: gor(id["k-geri"]),
+    durum: () => ({ yazi: id["k-devam-yazi"].textContent, atla: gor(id["k-atla"]), geri: gor(id["k-geri"]),
       tarih: gor(id["k-tarih"]) ? id["k-tarih"].textContent : null, panel: panel.filter(gor).map((p) => +p.a["data-panel"]), guncel: li.findIndex((l) => l.a["aria-current"] === "step") + 1,
       dugme: li.map((l) => (l.btn.disabled ? "kapali" : "acik")), bitti: li.map((l) => l.cls.has("bitti")) }),
     put: () => JSON.parse(JSON.stringify(L.istek.filter((x) => x[0] === "PUT"))), // vm alanının dizileri: yapı karşılaştırması
@@ -113,12 +114,12 @@ function kurulum({ ses, donus = "", putKod = 200, putSes } = {}) {
 }
 const SES = { sector: "tech", tones: ["samimi"], samples: ["Merhaba"], banned: ["garanti"], updated_at: "2026-12-20 10:00:00" };
 
-test("6) ilkKurulum = !voice.updated_at: ses yok → ilk kurulum (rozet, Devam, atla, adım düğmeleri kapalı, tarih yok); updated_at'li boş ses → düzenleme", async () => {
+test("6) ilkKurulum = !voice.updated_at: ses yok → ilk kurulum (Devam, atla, adım düğmeleri kapalı, tarih yok); updated_at'li boş ses → düzenleme", async () => {
   const A = kurulum({ ses: null }); await A.yukle();
-  assert.deepEqual(A.durum(), { yazi: "Devam", rozet: "Adım 1 / 3", atla: true, geri: false, tarih: null, panel: [1], guncel: 1, dugme: ["kapali", "kapali", "kapali"], bitti: [false, false, false] });
+  assert.deepEqual(A.durum(), { yazi: "Devam", atla: true, geri: false, tarih: null, panel: [1], guncel: 1, dugme: ["kapali", "kapali", "kapali"], bitti: [false, false, false] });
   // eski kurala göre "boş" sayılan ama kayıtlı ses: düzenleme kipi
   const B = kurulum({ ses: { sector: "", tones: [], samples: [], banned: [], updated_at: "2026-12-18 09:00:00" } }); await B.yukle();
-  assert.deepEqual(B.durum(), { yazi: "Kaydet", rozet: null, atla: false, geri: false, tarih: "Son güncelleme: T(2026-12-18 09:00:00)", panel: [1], guncel: 1, dugme: ["acik", "acik", "acik"], bitti: [false, false, false] });
+  assert.deepEqual(B.durum(), { yazi: "Kaydet", atla: false, geri: false, tarih: "Son güncelleme: T(2026-12-18 09:00:00)", panel: [1], guncel: 1, dugme: ["acik", "acik", "acik"], bitti: [false, false, false] });
   // tarihi olmayan (eski biçim) dolu ses: ilk kurulum kuralı alanlara bakmaz
   const C2 = kurulum({ ses: { sector: "tech", tones: [], samples: [], banned: [] } }); await C2.yukle();
   assert.equal(C2.durum().yazi, "Devam"); assert.equal(C2.durum().tarih, null);
@@ -129,7 +130,7 @@ test("1) ilk kurulum bitince: PUT gövdesi aynı biçimde, bildirim yeni cümle,
   for (const [donus, hedef] of [["", "/genel-bakis"], ["/", "/"], ["/hesap/baglantilar", "/hesap/baglantilar"]]) {
     const A = kurulum({ ses: null, donus }); await A.yukle();
     A.id.sektor.value = "tech"; A.tonlar[0].checked = true; A.tonlar[0].fire("change");
-    await A.gonder(); assert.deepEqual([A.durum().panel, A.durum().yazi, A.durum().rozet], [[2], "Devam", "Adım 2 / 3"]);
+    await A.gonder(); assert.deepEqual([A.durum().panel, A.durum().yazi, A.durum().bitti], [[2], "Devam", [true, false, false]]);
     await A.gonder(); assert.deepEqual([A.durum().panel, A.durum().yazi], [[3], "Kurulumu bitir"]);
     assert.equal(A.put().length, 0, "Devam kaydetmez");
     await A.gonder();
@@ -201,9 +202,9 @@ test("4) YENİ-3: 'sonra tamamla' dolu alanda önce kaydeder (meşgul), başarı
   assert.equal(Dm.put().length, 0);
 });
 
-test("3) düzenleme kipi: adım düğmeleri doğrudan gider (odak panel başlığına), her adımda 'Kaydet'; kayıt aynı adımda kalır, tarih yenilenir; rozet/Geri/atla yok", async () => {
+test("3) düzenleme kipi: adım düğmeleri doğrudan gider (odak panel başlığına), her adımda 'Kaydet'; kayıt aynı adımda kalır, tarih yenilenir; Geri/atla yok", async () => {
   const A = kurulum({ ses: SES }); await A.yukle();
-  assert.deepEqual(A.durum(), { yazi: "Kaydet", rozet: null, atla: false, geri: false, tarih: "Son güncelleme: T(2026-12-20 10:00:00)", panel: [1], guncel: 1, dugme: ["acik", "acik", "acik"], bitti: [false, false, false] });
+  assert.deepEqual(A.durum(), { yazi: "Kaydet", atla: false, geri: false, tarih: "Son güncelleme: T(2026-12-20 10:00:00)", panel: [1], guncel: 1, dugme: ["acik", "acik", "acik"], bitti: [false, false, false] });
   // çubuk gezinme görünümünde (ol[data-duzen]); geçerli adım düğmesi de aria-current; tarih parçası ayrı (bölünmez)
   assert.equal(A.ol.hasAttribute("data-duzen"), true);
   assert.deepEqual(A.li.map((l) => l.btn.getAttribute("aria-current")), ["step", null, null]);
@@ -241,7 +242,7 @@ test("2) J: #k-atla adresi donusR() (yoksa HTML yedeği); ÖRNEK kipinde gitYol 
   // ÖRNEK: gitYol ile aynı (# yoksa #ornek) — ?r= yokken de boş formda doğrudan tık örnek kipte kalır
   assert.equal(kos("/hesap/baglantilar", true), "/hesap/baglantilar#ornek"); assert.equal(kos("/video", true), "/video#ornek"); assert.equal(kos("", true), "/genel-bakis#ornek");
   assert.ok(J.includes("function gitYol(u){if(ORNEK&&API&&u.indexOf('#')<0)u+='#ornek';"), "kural gitYol ile aynı");
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f10','hesap-kurulum\.js':'f5'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f10','hesap-kurulum\.js':'f7'\}/);
   assert.ok(J.includes("tonAd:tonAd,tarih:tarih,"), "C.tarih");
   // notBirak ile Genel bakış'ta gösterilen cümleler J sözlüğünde (modül orada yüklenmez)
   assert.ok(J.includes('"Marka sesin kaydedildi.":"Your brand voice is saved.",'));
@@ -262,7 +263,7 @@ test("CSS (smc-hesap.css, kurulum kapsamı): adım düğmesi görünümü eski l
     "@media (max-width:520px){" + K + '.adimlar li:not([aria-current="step"])>.adim-git{margin-inline:var(--adim-pay)}}',
     K + ".adimlar .adim-git:enabled{cursor:pointer}",
     K + ".adimlar .adim-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}",
-    K + ":is(#k-adim,#k-atla,#k-tarih)[hidden]{display:none}",
+    K + ":is(#k-atla,#k-tarih)[hidden]{display:none}",
     K + ".ekran-bas{grid-template-columns:max-content minmax(0,1fr)}",
     K + ".ekran-bas>#k-tarih{grid-column:2;grid-row:1;align-self:center;justify-self:end;margin:0;color:var(--ck-mute);font:var(--t-12);text-align:end}",
     // ≤ 520 px: ad görünmez ama erişilebilir adda kalır (.ck-gizli kalıbı)
@@ -280,15 +281,15 @@ test("CSS (smc-hesap.css, kurulum kapsamı): adım düğmesi görünümü eski l
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f95 (33; hsux7), smc-hesap.css f68 (12) TR + EN; eski f89–f93 / f63–f66 yok", () => {
+test("?v: smc-hesap.js f96 (33; hsux7), smc-hesap.css f69 (12) TR + EN; eski f89–f93 / f63–f66 yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f95" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f68">/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f96" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f69">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(89|9[0-3])"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });

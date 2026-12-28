@@ -213,6 +213,6 @@ test("ytreauth ?v: smc-hesap.js f80 yükleyen 33 sayfada (TR + EN), eski f79 yok
   gez(KOK);
   let n = 0;
   for (const p of sayfalar) { const h = oku(p); if (!h.includes("smc-hesap.js")) continue; n++;
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f95" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f79"), p); }
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f96" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f79"), p); }
   assert.equal(n, 33);
 });
