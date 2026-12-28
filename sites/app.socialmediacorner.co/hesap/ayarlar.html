@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f62">
-<script src="/assets/smc-hesap.js?v=f88" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f63">
+<script src="/assets/smc-hesap.js?v=f89" defer></script>
 <script src="/assets/ust-hesap.js?v=f36" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -93,7 +93,7 @@
           <p class="ince" id="ay-ai-durum" role="status"></p>
           <p class="ince" id="ay-ai-kural">Gerçekçi AI görüntü içeren videolarda platform kuralı gereği etiket her zaman eklenir.</p>
         </section>
-        <section class="sheet" aria-labelledby="h-ay-oturum">
+        <section class="sheet" aria-labelledby="h-ay-oturum" aria-busy="true" inert data-hs-bekle>
           <h2 id="h-ay-oturum">Oturum</h2>
           <p>Yalnız bu cihazdan ya da giriş yaptığın tüm cihazlardan çıkabilirsin.</p>
           <div class="alt-sira">
@@ -143,12 +143,12 @@
         </section>
       </div>
       <div class="ck-sekme-panel" role="tabpanel" id="p-veri" aria-labelledby="s-veri" hidden>
-        <section class="sheet" aria-labelledby="h-ay-veri">
+        <section class="sheet" aria-labelledby="h-ay-veri" aria-busy="true" inert data-hs-bekle>
           <h2 id="h-ay-veri">Verilerin</h2>
           <p>Profilin, marka sesin ve taslakların tek bir JSON dosyası olarak iner.</p>
           <button type="button" class="btn btn-cizgi" data-indir>Verilerimi indir</button>
         </section>
-        <section class="sheet sheet-hata" aria-labelledby="sil">
+        <section class="sheet sheet-hata" aria-labelledby="sil" aria-busy="true" inert data-hs-bekle>
           <h2 id="sil" tabindex="-1">Hesabı sil</h2>
           <p>Hesabını silersen profilin, marka sesin, taslak geçmişin ve bağların kalıcı olarak gider. Bu geri alınamaz.</p>
           <button type="button" class="btn btn-tehlike" id="hesap-sil-ac">Hesabı sil</button>

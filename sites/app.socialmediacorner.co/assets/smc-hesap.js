@@ -522,7 +522,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f6','hesap-ayar.js':'f7','hesap-kurulum.js':'f2'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f6','hesap-ayar.js':'f8','hesap-kurulum.js':'f3'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
@@ -603,8 +603,8 @@ function oturumKur(u){
   if(mad)mad.textContent=KULLANICI.email?isim:'';
   if(hb)hb.setAttribute('aria-label',isim?t('Hesap menüsü: ')+isim:t('Hesap menüsü'));
   var a=$('#a-ad'),e=$('#a-eposta');if(a)a.textContent=KULLANICI.name||'';if(e)e.textContent=KULLANICI.email||'';
-  /* hsux4: Ayarlar › Profil'de kullanıcıya bağlı bölümler (Hesap, AI etiketi) /auth/me gelene dek aria-busy + inert (boş kullanıcıyla e-posta
-     değişikliği ya da yanlış tercih gösterimi olmaz); kullanıcı gelince açılır */
+  /* hsux4: Ayarlar'da kullanıcıya bağlı bölümler (Hesap, AI etiketi, Oturum, Verilerin, Hesabı sil) /auth/me gelene dek aria-busy + inert (boş
+     kullanıcıyla e-posta değişikliği, yanlış tercih gösterimi, oturum bilinmeden çıkış/indirme/silme olmaz); kullanıcı gelince açılır */
   $$('[data-hs-bekle]').forEach(function(x){x.removeAttribute('data-hs-bekle');x.removeAttribute('aria-busy');x.removeAttribute('inert')});
   /* T6 + S4: Yönetim bağlantısı ve plan satırı tek yerde, ust-hesap.js'te (menuUye); kullanıcı oraya smcUye + 'smc-uye' ile verilir */
   window.smcUye=KULLANICI;try{d.dispatchEvent(new CustomEvent('smc-uye',{detail:KULLANICI}))}catch(e){}

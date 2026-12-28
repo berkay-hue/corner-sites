@@ -2,7 +2,7 @@
 // 1) İskelet (HI-4, UX-1, OZ-16, H-2; Ç7): ana bölüm HTML'de görünür; tek gizli role=status "Yükleniyor…" (#hs-durum), main aria-busy kalır
 //    (ekran() kaldırır, perde onu bekler). Kurulum: paneller fieldset disabled + aria-busy, Devam meşgul; /app/voice gelince sesDoldur + kurulumCiz,
 //    sonra kilit açılır. Bağlantılar: #baglar aria-busy + LinkedIn/Instagram iki iskelet kart (bagCiz kaldırır). Ayarlar: Ad/E-posta satır
-//    iskeleti; kullanıcıya bağlı bölümler (Hesap, AI etiketi) aria-busy + inert, oturumKur açar.
+//    iskeleti; kullanıcıya bağlı bölümler (Hesap, AI etiketi, Oturum, Verilerin, Hesabı sil) aria-busy + inert, oturumKur açar.
 // 2) Paralel istek (HI-3): korumaliBasla jeton varken sayfa isteğini /auth/me ile aynı anda başlatır (onBasla); oturum yoksa söz atılır.
 //    Bağlantılar: bilet varsa finish → connections (finish bir kez; ağ hatasında yeniden), yoksa yalnız connections.
 // 3) Yerinde Yeniden dene (HI-7): kurulum C.tekrar(kurulumYukle), bağlantılar TEKRAR=baglarYukle; düğme yanıt gelene dek meşgul (son).
@@ -10,7 +10,9 @@
 //    btn-cizgi; hataTekrarKur'un gbux6 bağı); "Stüdyo’yu aç" gbux K1 kararına kadar kalır.
 // 5) Asılı API'de ≤ 13 sn (hsux3 sonraki iş): yokla /auth/me 4 sn'de yanıt vermezse kökü arkada yoklar; 8 sn'de sonuç hazır (önce 8 + 4).
 // 6) Ayarlar AI etiketi: modül /auth/me'den önce kurulduysa kullanıcı gelince tercih yeniden çizilir (hesap-ayar.js aiGoster; önce "Henüz seçilmedi" kalıyordu).
-// ?v: smc-hesap.js f88 (33 HTML), smc-hesap.css f62 (12 HTML); MV hesap-kurulum f2, hesap-ayar f7.
+// 7) İnceleme düzeltmeleri: 320–390 px CLS (Profil satırları dar ekranda yığılır, Bağlantılar iskeleti plan satırı/dokunmatik düğme/dar kap
+//    satır sayısıyla eş, ton çipleri kalın genişliği data-genis ile baştan ayırır), kilitli Kurulum alanları soluk, zorunlu renklerde AI etiketi yeri.
+// ?v: smc-hesap.js f89 (33 HTML), smc-hesap.css f63 (12 HTML); MV hesap-kurulum f3, hesap-ayar f8.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -64,24 +66,28 @@ test("1b) Kurulum: üç panel fieldset disabled + aria-busy (ad h2'den), Devam m
 });
 
 test("1c) Bağlantılar: #baglar aria-busy + iki iskelet kart (gerçek kart kalıbında, aria-hidden); izinler açılırı hemen görünür", () => {
-  const ISK = '<div class="sheet bag-kart bag-iskelet" aria-hidden="true"><div class="bag-bas"><span class="bag-simge"></span><span class="ck-iskelet ck-iskelet--metin bag-iskelet-ad"></span></div><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><div class="eylemler"><span class="ck-iskelet bag-iskelet-dugme"></span></div></div>';
+  const G = "        ", ISK = (ek) => `${G}<div class="sheet bag-kart bag-iskelet" aria-hidden="true">\n${G}  <div class="bag-bas"><span class="bag-simge"></span><span class="ck-iskelet ck-iskelet--metin bag-iskelet-ad"></span></div>\n` +
+    `${G}  <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80 bag-iskelet-neden"></span>\n${G}  <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 bag-iskelet-plan"></span>\n` +
+    `${G}  <div class="eylemler"><span class="ck-iskelet bag-iskelet-dugme"></span></div>\n${ek ? `${G}  ${ek}\n` : ""}${G}</div>\n`;
   for (const [p] of SAYFA.baglantilar) {
     const a = bolum(oku(p), "ana");
-    const ISK2 = ISK.replace("</div></div>", '</div><span class="ck-iskelet ck-iskelet--w80 bag-iskelet-acik"></span></div>');
-    assert.ok(a.includes(`<div class="baglar" id="baglar" aria-busy="true">${ISK}${ISK2}</div>`), p + ": ikinci (Instagram) kart inceleme açıklamasının yerini ayırır");
+    // inceleme B9: iskelet kartlar okunur satırlarda; ikinci (Instagram) kart inceleme açıklamasının yerini ayırır
+    assert.ok(a.includes(`<div class="baglar" id="baglar" aria-busy="true">\n${ISK("")}${ISK('<span class="ck-iskelet ck-iskelet--w80 bag-iskelet-acik"></span>')}      </div>`), p);
     assert.match(a, /<details class="acilir izinler">/, p);
     assert.match(a, /<h1 id="h-bag" tabindex="-1">/, p);
   }
 });
 
-test("1d) Ayarlar: Ad/E-posta satır iskeleti; Hesap ve AI etiketi bölümleri aria-busy + inert + data-hs-bekle; sekme şeridi ve Plan iskeleti değişmez", () => {
+test("1d) Ayarlar: Ad/E-posta satır iskeleti; Hesap, AI etiketi, Oturum, Verilerin, Hesabı sil aria-busy + inert + data-hs-bekle; sekme şeridi ve Plan iskeleti değişmez", () => {
   for (const [p] of SAYFA.ayarlar) {
     const a = bolum(oku(p), "ana");
     assert.ok(a.includes('<dd id="a-ad"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span></dd>'), p);
     assert.ok(a.includes('<dd id="a-eposta"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w60"></span></dd>'), p);
-    for (const h of ["h-ay-hesap", "h-ay-ai"]) assert.ok(a.includes(`<section class="sheet" aria-labelledby="${h}" aria-busy="true" inert data-hs-bekle>`), p + ": " + h);
-    assert.equal((a.match(/data-hs-bekle/g) || []).length, 2, p + ": yalnız kullanıcıya bağlı iki bölüm");
-    assert.ok(a.includes('<section class="sheet" aria-labelledby="h-ay-oturum">'), p + ": Oturum bekletilmez");
+    for (const h of ["h-ay-hesap", "h-ay-ai", "h-ay-oturum", "h-ay-veri"]) assert.ok(a.includes(`<section class="sheet" aria-labelledby="${h}" aria-busy="true" inert data-hs-bekle>`), p + ": " + h);
+    // inceleme B2: oturum bilinmeden çıkış / indirme / silme olmaz (önce iskelette tıklanıp kapalı ekranın üstünde diyalog açık kalıyordu)
+    assert.ok(a.includes('<section class="sheet sheet-hata" aria-labelledby="sil" aria-busy="true" inert data-hs-bekle>'), p + ": Hesabı sil");
+    assert.equal((a.match(/data-hs-bekle/g) || []).length, 5, p + ": kullanıcıya bağlı beş bölüm");
+    assert.ok(!/aria-labelledby="h-ay-(plan|tema|yogunluk)"[^>]*data-hs-bekle/.test(a), p + ": Plan ve Görünüm bekletilmez");
     assert.ok(a.includes('<div class="ay-kota" id="ay-kota" aria-busy="true">'), p + ": Plan iskeleti (artık görünür)");
     assert.match(a, /role="tablist"/, p);
   }
@@ -309,21 +315,50 @@ test("CSS (smc-hesap.css, sayfa kapsamlı): fieldset sıfırlama, iskelet ölç�
     'body[data-sayfa="ayarlar"] .st-icerik #ay-ai-durum{min-height:var(--ck-lh-13)}',
     'body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle] #ay-ai-etiket>*{visibility:hidden}']) assert.ok(b.includes(k), k);
   for (const satir of b.split("\n").filter((x) => x.startsWith("body"))) assert.match(satir, /^body\[data-sayfa="(kurulum|baglantilar|ayarlar)"\] \.st-icerik /, satir);
-  assert.ok(!/#[0-9a-f]{3,6}\b|\d+px/.test(b.replace(/\/\*[\s\S]*?\*\//g, "")), "ham renk/px yok");
+  // kırılım koşulları (@media/@container) ve 1 px zorunlu renk çerçevesi dışında ham px yok
+  assert.ok(!/#[0-9a-f]{3,6}\b|\d+px/.test(b.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(media|container)[^{]*\{/g, "").replace(/outline:1px solid GrayText;outline-offset:-1px/g, "")), "ham renk/px yok");
+});
+
+test("7) inceleme düzeltmeleri (CSS): dar Profil yığılır, Bağlantılar iskeleti nihai satırlarla eş, çip kalın genişliği ayrılı, kilitli alan soluk, zorunlu renk çerçevesi", () => {
+  const b = SH.slice(SH.indexOf("/* ===== hsux4"));
+  const blok = (bas) => { const i = b.indexOf(bas); assert.ok(i >= 0, bas); return b.slice(i, b.indexOf("\n}", i) + 2); };
+  // B1: 320 px'te e-posta + Doğrulandı rozeti ikinci satıra düşüp alttaki bölümleri kaydırıyordu (CLS 0,046)
+  assert.ok(blok("@media (max-width:389.98px){").includes('body[data-sayfa="ayarlar"] .st-icerik #p-profil .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}'));
+  // B3: plan satırı 12 px, dokunmatik düğme 44 px; dar kapta neden 2 / açıklama 3 satır, EN neden daha erken kırılır
+  assert.ok(b.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-plan{height:var(--ck-lh-12)}'));
+  const dug = b.indexOf('.bag-iskelet>.eylemler>.bag-iskelet-dugme{width:var(--s-px88);height:var(--s-px36)}'), koa = b.indexOf("@media (pointer:coarse){\n  body[data-sayfa=\"baglantilar\"] .st-icerik .bag-iskelet>.eylemler>.bag-iskelet-dugme{height:var(--hedef,var(--dokunma))}");
+  assert.ok(dug > 0 && koa > dug, "dokunmatik düğme kuralı 36 px kuralından sonra (aynı özgüllük)");
+  const k1 = blok("@container hs (max-width:316.98px){");
+  assert.ok(k1.includes(".bag-iskelet>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}") && k1.includes(".bag-iskelet>.bag-iskelet-acik{height:calc(var(--ck-lh-12) * 3)}"));
+  assert.ok(blok("@container hs (max-width:374.98px){").includes('body[data-sayfa="baglantilar"]:lang(en) .st-icerik .bag-iskelet>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}'));
+  // B4: kilitli alanlar soluk; çip kalın genişliği (375 px CLS 0,038)
+  assert.ok(b.includes('body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] :is(.kutu,.secim-sira .secim label){color:var(--ink3)}'));
+  assert.ok(b.includes('body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{flex-direction:column;justify-content:center;align-items:center}'));
+  assert.ok(b.includes('label[data-genis]::after{content:attr(data-genis);content:attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}'), "okuyucu için boş metin");
+  // B5
+  assert.ok(blok("@media (forced-colors:active){\n  body[data-sayfa=\"ayarlar\"]").includes("[data-hs-bekle] #ay-ai-etiket{outline:1px solid GrayText;outline-offset:-1px}"));
+});
+
+test("7b) ton çipleri: her etiketin data-genis'i kendi metni (TR + EN, 7 çip); başka öznitelik ve sıra değişmez", () => {
+  for (const [p] of SAYFA.kurulum) {
+    const x = oku(p), m = [...x.matchAll(/<label for="(ton-[a-z]+)"([^>]*)>([^<]+)<\/label>/g)];
+    assert.equal(m.length, 7, p);
+    for (const [, id, oz, ad] of m) assert.equal(oz, ` data-genis="${ad}"`, p + ": " + id);
+  }
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f88 (33), smc-hesap.css f62 (12) TR + EN; eski f87/f61 yok; MV hesap-kurulum f2, hesap-ayar f7", () => {
+test("?v: smc-hesap.js f89 (33), smc-hesap.css f63 (12) TR + EN; eski f87/f88, f61/f62 yok; MV hesap-kurulum f3, hesap-ayar f8", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f88" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f62">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f87"|smc-hesap\.css\?v=f61"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f89" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f63">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f8[78]"|smc-hesap\.css\?v=f6[12]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f6','hesap-ayar\.js':'f7','hesap-kurulum\.js':'f2'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f6','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
 });

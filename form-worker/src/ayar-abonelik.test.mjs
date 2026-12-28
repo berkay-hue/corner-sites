@@ -32,7 +32,7 @@ test('statik: iki sayfada aynı kimlikler, bölüm gizli başlar, sonuç satır�
 test('statik: CSP ve sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|confirm\(|alert\(|prompt\(/.test(JS), 'innerHTML/confirm/alert yok');
   assert.match(JS, /istek\('\/odeme\/iptal','POST'\)/);
-  assert.match(HESAP, /'hesap-ayar\.js':'f7'/);
+  assert.match(HESAP, /'hesap-ayar\.js':'f8'/);
   assert.match(JS, /istek\('\/odeme\/iptal','POST',\{tur:'viral'\}\)/);
   // hsux4: kullanıcı gelince AI etiketi tercihi de yeniden çizilir (aiGoster)
   assert.match(JS, /return \{dogrulaDurum:function\(\)\{dogrulaDurum\(\);aboneDurum\(\);if\(aiGoster\)aiGoster\(\)\}\};/);
@@ -179,8 +179,8 @@ test('statik: Viral ek paketi bölümü iki sayfada, Plan sekmesinde, gizli baş
   }
   assert.match(SAYFA.tr, />Viral ek paketini iptal et</);
   assert.match(SAYFA.en, />Cancel Viral add-on</);
-  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f88/);
-  assert.match(SAYFA.en, /smc-hesap\.js\?v=f88/);
+  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f89/);
+  assert.match(SAYFA.en, /smc-hesap\.js\?v=f89/);
 });
 
 test('vm: viral_ek yoksa bölüm gizli; plan özeti etkilenmez', () => {

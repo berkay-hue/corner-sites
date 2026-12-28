@@ -933,19 +933,49 @@ body[data-sayfa="gecmis"] .st-icerik .gc-secbar__eylem{display:flex;flex-wrap:wr
 body[data-sayfa="kurulum"] .st-icerik #f-kurulum>fieldset.form{min-width:0;margin:0;border:0}
 body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"]{cursor:progress}
 body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] .secim-sira .secim input:disabled+label{border-style:solid;background:var(--surface);cursor:progress}
+/* inceleme B4: dokunmatikte imleç görünmez; kilitli alanların yazısı soluk (ink3) — form "henüz hazır değil" okunur, ses gelince normale döner */
+body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] :is(.kutu,.secim-sira .secim label){color:var(--ink3)}
+/* ton çipi seçilince kalınlaşır; data-genis kalın genişliği baştan ayırır (smc-app.css .btn[data-genis] kalıbı). Kayıtlı ses gelince seçili
+   çipler genişleyip satırı kırmaz (375 px CLS 0,038 idi); okuyucu için boş metin */
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{flex-direction:column;justify-content:center;align-items:center}
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]::after{content:attr(data-genis);content:attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}
 /* Bağlantılar: LinkedIn + Instagram kartı her zaman var (bagP); iki iskelet kart gerçek kartın kalıbında (simge + ad, iki satır, düğme yeri) */
 body[data-sayfa="baglantilar"] .st-icerik .baglar[aria-busy="true"]{cursor:progress}
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-bas>.bag-iskelet-ad{width:var(--s-px120)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.ck-iskelet--metin{height:var(--ck-lh-13)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.eylemler>.bag-iskelet-dugme{width:var(--s-px88);height:var(--s-px36)}
+/* inceleme B3: ikinci satır plan satırının (12 px) yerini ayırır; dokunmatikte düğme yeri gerçek .btn gibi 44 px */
+body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-plan{height:var(--ck-lh-12)}
+@media (pointer:coarse){
+  body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.eylemler>.bag-iskelet-dugme{height:var(--hedef,var(--dokunma))}
+}
 /* Instagram kartı bugün hep "Meta incelemesi" açıklamasıyla gelir (iki satır): ikinci iskelet o satırın yerini ayırır */
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-acik{height:calc(var(--ck-lh-12) * 2)}
-/* Ayarlar › Profil: Ad ve E-posta satır iskeleti; kullanıcıya bağlı bölümler (data-hs-bekle) /auth/me gelene dek etkisiz, tercih cümlesi gizli */
+/* dar kapta neden cümlesi iki, Instagram açıklaması üç satıra kırılır (ölçüm, 16 px kenar boşluklu kap: TR ve açıklama ≤ 348 px ekran,
+   EN neden ≤ 406 px ekran) */
+@container hs (max-width:316.98px){
+  body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}
+  body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-acik{height:calc(var(--ck-lh-12) * 3)}
+}
+@container hs (max-width:374.98px){
+  body[data-sayfa="baglantilar"]:lang(en) .st-icerik .bag-iskelet>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}
+}
+/* Ayarlar: Ad ve E-posta satır iskeleti; kullanıcıya bağlı bölümler (data-hs-bekle: Hesap, AI etiketi, Oturum, Verilerin, Hesabı sil) /auth/me
+   gelene dek etkisiz, tercih cümlesi gizli */
 body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle]{cursor:progress}
 body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle] #ay-ai-durum{visibility:hidden}
 /* AI etiketi seçimi kullanıcı gelmeden bilinmez: segment kendi boyunda iskelet olur (seçiliymiş gibi görünen ilk seçenek yanıltmasın) */
 body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle] #ay-ai-etiket{border-color:transparent;background:var(--ck-skeleton)}
 body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle] #ay-ai-etiket>*{visibility:hidden}
+/* inceleme B5: zorunlu renklerde zemin silinir; iskelet yeri çerçeveyle görünür (outline: yerleşim değişmez) */
+@media (forced-colors:active){
+  body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle] #ay-ai-etiket{outline:1px solid GrayText;outline-offset:-1px}
+}
 /* tercih cümlesi modül kurulunca yazılır: satırın yeri baştan ayrılı (altındaki kural cümlesi kaymaz) */
 body[data-sayfa="ayarlar"] .st-icerik #ay-ai-durum{min-height:var(--ck-lh-13)}
 body[data-sayfa="ayarlar"] .st-icerik .dokum dd>.ck-iskelet{flex:none;height:var(--ck-lh-13)}
+/* inceleme B1: dar ekranda (< 390 px) Profil satırları etiket üstte, değer altta — e-posta ve "Doğrulandı" rozeti aynı satıra sığar, kullanıcı
+   gelince satır büyüyüp alttaki bölümleri kaydırmaz (320 px CLS 0,046 idi) */
+@media (max-width:389.98px){
+  body[data-sayfa="ayarlar"] .st-icerik #p-profil .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
+}
