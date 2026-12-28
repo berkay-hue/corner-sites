@@ -27,7 +27,8 @@ test("a) iki dosyada liste aynı; kullanıcı kayıtları içeride, kalıcı ter
   const h = listeler(HESAP), u = listeler(UST);
   assert.deepEqual(h, u);
   for (const a of ["smc-ses-secim", "smc-ses-v1", "smc-kurgu-video", "smc-kurgu-gorsel", "smc-gorsel-video", "smc-gorsel-blog",
-    "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip", "studyo-son-linkedin", "studyo-bekleyen-blog", "studyo-medya-12", "studyo-li-donus"])
+    "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip", "studyo-son-linkedin", "studyo-bekleyen-blog", "studyo-medya-12", "studyo-li-donus",
+    "smc-avpt"]) // kaux2 (VE-8): Videoya çevir bayrağı (hak-cip.js, sessionStorage) çıkışta ve hesap değişince silinir
     assert.ok(silinir(h, a), a + " silinmeli");
   for (const a of ["smc-anon", "smc-tema", "smc-dil", "smc-ray", "smc-cerez", "smc-acik", "smc-son", "smc-onz-sessiz",
     "smc-kelime-hizi", "smc-alakasiz-not", "smc-cb-acik", "smc-oturum", "smc-hesap-not",
@@ -104,7 +105,7 @@ function govde(src, bas) {
   return src.slice(i, j + 1);
 }
 const SILINEN = ["smc-ses-secim", "smc-ses-v1", "smc-kurgu-video", "smc-kurgu-gorsel", "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip",
-  "studyo-li-donus", "studyo-son-linkedin", "studyo-bekleyen-video", "studyo-medya-3", "smc-gorsel-blog"];
+  "studyo-li-donus", "studyo-son-linkedin", "studyo-bekleyen-video", "studyo-medya-3", "smc-gorsel-blog", "smc-avpt"];
 const KALAN = ["smc-anon", "smc-tema", "smc-dil", "smc-ray", "smc-cerez", "smc-oturum", "smc-hesap-not", "baska-uygulama", "li-donus"];
 function sahteDepo() {
   const m = new Map([...SILINEN, ...KALAN].map((a) => [a, "x"]));

@@ -162,7 +162,8 @@ test('fyux9 UH: durum() doğrulanmış üyeyi window.smcUye + smc-uye olayıyla 
 });
 
 test('fyux9 UH: ek istek yok — /auth/me çağrı sayısı aynı (studyoBasla + uyelikYokla); hesap sayfası dinleyicisi yalnız !ust', () => {
-  assert.equal((UH.match(/istek\('\/auth\/me'\)/g) || []).length, 2);
+  /* kaux2: üçüncü çağrı yalnız bfcache dönüşünde (donusBak, e.persisted); soğuk açılıştaki istek sayısı aynı */
+  assert.equal((UH.match(/istek\('\/auth\/me'\)/g) || []).length, 3);
   assert.equal((UH.match(/dispatchEvent\(/g) || []).length, 1, 'olay tek yerden yayılır');
   assert.match(UH, /if\(!ust&&\$\('#hesap-menu'\)\)\{var uyeOl=/);
   /* olay ancak 200 yanıtındaki kullanıcıyla: durum('uye',j.user) */
@@ -345,10 +346,10 @@ test('fyux9 ?v: fiyat-plan.js fp6, fiyat-plan.css f19 (TR + EN + PIN), ust-hesap
   for (const dil of ['tr', 'en']) {
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.js?v=fp6" defer'));
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.css?v=f19"'));
-    assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f37" defer'));
+    assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f38" defer'));
     assert.ok(!/fiyat-plan\.js\?v=fp[45]"|fiyat-plan\.css\?v=f18"|ust-hesap\.js\?v=f36"/.test(SAYFA[dil]));
   }
   assert.match(PIN, /"fiyat-plan\.js": "fp6"/);
   assert.match(PIN, /"fiyat-plan\.css": "f19"/);
-  assert.match(PIN, /"ust-hesap\.js": "f37"/);
+  assert.match(PIN, /"ust-hesap\.js": "f38"/);
 });

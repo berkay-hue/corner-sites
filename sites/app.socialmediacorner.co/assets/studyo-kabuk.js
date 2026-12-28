@@ -997,7 +997,7 @@ function avBildir(r){var H=window.smcHak;if(H&&typeof H.av==='function')H.av(r)}
 function quotaSor(ilk){
   if(!API){hakKapali();avBildir(null);return}
   D.hakSoruluyor=true;
-  post('/gen/quota',{anon:anonAl()},10000).then(function(r){
+  return D.hakSoz=post('/gen/quota',{anon:anonAl()},10000).then(function(r){
     D.hakSoruluyor=false;D.hakHata='';
     D.acik=true;depo('smc-acik','1');hakAl(r);avBildir(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
     try{d.dispatchEvent(new CustomEvent('studyo:hak'))}catch(e){}
@@ -1459,8 +1459,16 @@ function hakHafif(){
   if(!$('#hak'))return;
   D.hakBilinmez=true;hakYaz();
   if(!API){avBildir(null);return}
-  post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});
+  return post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});
 }
+/* kaux2 (VE-1): hak-cip.js smcHak.tazele() Stüdyo sayfalarında buraya gelir (bfcache dönüşü): tek /gen/quota; hap, duvar ve form altı
+   satırını kabuk kendisi çizer (formlu sayfada quotaSor, formsuzda hakHafif). Sorgu sürerken yeni istek atılmaz, aynı söz döner. */
+var hafifSoz=null;
+window.smcKabukHak=function(){
+  if(!form){if(!hafifSoz){var s=hakHafif();hafifSoz=s&&typeof s.then==='function'?s.then(function(){hafifSoz=null},function(){hafifSoz=null}):null}return hafifSoz}
+  if(D.hakSoruluyor&&D.hakSoz)return D.hakSoz;
+  return quotaSor(false);
+};
 function basla(){
   gonderGozle();sabitGozle();sekmeOrtala();teklifKur();bekleKur();formKur();tekrarKur();
   if(!form){hakHafif();return}

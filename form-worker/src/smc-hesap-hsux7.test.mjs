@@ -188,7 +188,8 @@ test("5b) J cikisKur: #cikis ve sayfa içi button[data-cikis] aynı işi yapar �
       bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b, m) => { b.setAttribute("aria-busy", "true"); k.mesgul = m; return () => b.removeAttribute("aria-busy"); },
       ORNEK: false, istek: (p, m, g) => { k.istek.push([p, m, g]); return Promise.resolve({ _s: 200 }); },
       tokenSil: () => k.sil++, yerelTemizle: () => k.temiz++, notBirak: (t, tur) => { k.not = [t, tur]; }, yol: (x) => "/hesap/" + x,
-      location: { assign: (u) => { k.git = u; } }, gitYol() {}, genelHata() {},
+      /* kaux2 (GÜV-1): çıkış location.replace ile (çıkış yapılan sayfa geçmişte kalmaz); assign çağrılmaz */
+      location: { replace: (u) => { k.git = u; }, assign: (u) => { k.atama = u; } }, gitYol() {}, genelHata() {},
     };
     vm.runInNewContext(kod + "\ncikisKur();", ctx);
     (hangi === "menu" ? menu : sayfa).tik();
@@ -196,7 +197,7 @@ test("5b) J cikisKur: #cikis ve sayfa içi button[data-cikis] aynı işi yapar �
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(JSON.stringify(k.istek), '[["/auth/logout","POST",{}]]', hangi);
     assert.equal(k.sil, 1); assert.equal(k.temiz, 1);
-    assert.equal(JSON.stringify(k.not), '["Çıkış yaptın.","ok"]'); assert.equal(k.git, "/hesap/giris");
+    assert.equal(JSON.stringify(k.not), '["Çıkış yaptın.","ok"]'); assert.equal(k.git, "/hesap/giris"); assert.equal(k.atama, undefined);
   }
 });
 
@@ -326,12 +327,12 @@ test("?v: smc-hesap.js f103 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f94
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f103" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f104" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[34]"|smc-hesap\.css\?v=f6[67]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f14','hesap-kurulum\.js':'f7'\}/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92",'), f);
 });

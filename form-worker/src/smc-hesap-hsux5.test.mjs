@@ -288,7 +288,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), smc-hesap.css f72 (12) TR + EN; eski f8
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f103" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f104" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(89|9[0-3])"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p);
   }

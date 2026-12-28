@@ -2,7 +2,11 @@
    window.smcHak.yaz(st) hapı çizer. Stüdyo sayfalarında studyo-kabuk.js durumu (sayfa türü, duvar, günlük kalan) verir ve
    /gen/quota'yı kendisi bir kez sorar; kabuksuz sayfalarda bu modül /gen/quota'yı bir kez sorar ve kendisi çizer.
    Yanıtı isteyen sayfa betikleri (ör. Ayarlar → Plan) window.smcHakCb kuyruğuna fonksiyon ekler; yanıt gelince çağrılır
-   (smcHak.hazir ise doğrudan smcHak.son okunur). */
+   (smcHak.hazir ise doğrudan smcHak.son okunur).
+   kaux2 (VE-1, VE-2): window.smcHak.tazele() hapı yeniden sorar ve bir söz döner. Kabuksuz sayfada tek /gen/quota, sonuç açılıştaki bitir
+   yoluyla çizilir (yaz + av + menü bayrakları). İstek sürerken yeni istek atılmaz, ikinci çağrı aynı sözü alır; yalnız en son başlatılan
+   isteğin yanıtı çizilir. Stüdyo sayfalarında çağrı studyo-kabuk.js'e (window.smcKabukHak → quotaSor/hakHafif) gider: hap, duvar ve form
+   altı satırını kabuk çizer. Açılışta hiç sormayan sayfada (hap ve bekleyen yok) tazele de istek atmaz. */
 (function(){'use strict';
 var d=document,k=d.getElementById('hak-k'),p=d.getElementById('hak'),y=d.getElementById('hak-yazi'),bl=d.getElementById('hak-balon');
 if(p)p.setAttribute('data-ck-perf-disla',''); /* Faz 9: hak hapı INP ölçümünde tıklanmaz */
@@ -186,7 +190,8 @@ if(k&&p){
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }
 /* L12: ayYenile okuma API'si (studyo-kabuk.js plan duvarının "Yenilenme" hücresi aynı tarihi yazar) */
-var H=window.smcHak={yaz:yaz,ayYenile:ayYenile,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null,vp:vp,viralpro:null};
+var TZ=null,TNO=0,SOR=!KABUK&&(!!p||!!(window.smcHakCb&&window.smcHakCb.length));
+var H=window.smcHak={yaz:yaz,ayYenile:ayYenile,son:null,hazir:false,tazele:tazele,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null,vp:vp,viralpro:null};
 /* AI Video F5: menüdeki AI Video bağlantısı (a.st-link[data-aivideo], statikte hidden) yalnız /gen/quota yanıtı aivideo:true taşırsa
    görünür (sunucu bayrağı AIVIDEO_ENABLED: "" yalnız yönetici, "6" gibi virgüllü kullanıcı id listesi, "1" herkes). Son açık durum
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
@@ -251,12 +256,24 @@ if(p&&y&&!SON){y.textContent=YUK;bekleCiz(true)}
 if(KABUK)return;
 function bitir(r){CEVAP=true;H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
   if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}})}
-if(!p&&!(window.smcHakCb&&window.smcHakCb.length))return;
-if(ORNEK){bitir({plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}});return}
+if(!SOR)return;
+var ORNEK_R={plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}};
+if(ORNEK){bitir(ORNEK_R);return}
+tazele();
 function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum'),t=v;if(v&&v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)){r=t;return true}}catch(e){}return false});return r}
 function anon(){try{return localStorage.getItem('smc-anon')||''}catch(e){return ''}}
-var t=tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
-var ctl=typeof AbortController==='function'?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort()},10000);
-fetch(API+'/gen/quota',{method:'POST',headers:h,body:JSON.stringify({anon:anon()}),signal:ctl?ctl.signal:undefined})
-  .then(function(r){return r.ok?r.json():null}).then(function(r){bitir(r&&r.ok!==false?r:null)},function(){bitir(null)});
+/* tek /gen/quota; belirteç her çağrıda yeniden okunur (dönüşte güncel oturum). Hata, zaman aşımı ya da ok:false → null */
+function sor(){var t=tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
+  var ctl=typeof AbortController==='function'?new AbortController():null,z=ctl?setTimeout(function(){ctl.abort()},10000):0;
+  return fetch(API+'/gen/quota',{method:'POST',headers:h,body:JSON.stringify({anon:anon()}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){return r.ok?r.json():null}).then(function(r){return r&&r.ok!==false?r:null},function(){return null})
+    .then(function(r){if(z)clearTimeout(z);return r})}
+function tazele(){
+  if(TZ)return TZ;
+  if(KABUK){var f=window.smcKabukHak,s=null;try{s=typeof f==='function'?f():null}catch(e){}
+    TZ=Promise.resolve(s).then(function(){TZ=null;return null},function(){TZ=null;return null});return TZ}
+  if(!SOR)return Promise.resolve(null);
+  if(ORNEK){bitir(ORNEK_R);return Promise.resolve(H.son)}
+  var no=++TNO;
+  TZ=sor().then(function(r){TZ=null;if(no===TNO)bitir(r);return H.son});return TZ}
 })();
