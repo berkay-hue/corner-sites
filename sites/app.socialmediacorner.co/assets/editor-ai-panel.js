@@ -2,7 +2,7 @@
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır (kaux4: başarılı AI yanıtından sonra
-   yalnız üst çubuktaki hap için window.smcHak.tazele bir kez çağrılır).
+   ya da gidip eski/iptal kalan yanıtta yalnız üst çubuktaki hap için window.smcHak.tazele bir kez çağrılır).
    f5 (UX adım 1 / E1): panelin ikinci Geri al düğmesi (.eap-geri) kalktı; araç çubuğundaki Geri al (geriAlE → AI.geriAl) tek yol.
      geriAl() API'si ve klavye kısayolu aynen durur.
    f6 (UX adım 1 inceleme): paneldeki tek başına "Yinele" (.eap-yinele) de kalktı; araç çubuğundaki Geri al/Yinele çifti (geriAlE/yineleE →
@@ -655,9 +655,10 @@ function kur(kap,o){
   function bitir(kip,r,L,hataKutusu){
     if(s.yok)return;
     mesgul(kip,false);
+    // kaux4 (VE-2): kredi düştüyse üst çubuktaki hap ve balon (Video+Görsel satırı) bir kez tazelenir (hak-cip.js smcHak.tazele; sürerken aynı söz)
+    var HK=kok&&kok.smcHak,hakTaze=function(){if(HK&&typeof HK.tazele==='function')HK.tazele()};
     if(r.durum==='tamam'){
-      // kaux4 (VE-2): sunucu başarılı döndü (kredi düştü): üst çubuktaki hap ve balon (Video+Görsel satırı) bir kez tazelenir (hak-cip.js smcHak.tazele)
-      var HK=kok&&kok.smcHak;if(HK&&typeof HK.tazele==='function')HK.tazele();
+      hakTaze(); // sunucu başarılı döndü (kredi düştü)
       var once=json(),u=A.uygula(once,r.yanit,{kip:kip,ozet:r.ozet.klipler,tur:turHarita(L)});
       // f10 inceleme: sunucu başarılı döndü (kredi düştü) ama yanıt uygulanamadı: bakiye yenilenir, hata öbür hatalar gibi gösterilir
       if(u.hata){
@@ -683,7 +684,7 @@ function kur(kap,o){
       return;
     }
     // istek sunucuya gittiyse ve yanıt uygulanmadıysa (eski / iptal) kredi düşmüş olabilir: bakiye yeniden okunur
-    if(r.gitti&&(r.durum==='eski'||r.durum==='iptal')&&typeof o.krediYenile==='function')o.krediYenile(null);
+    if(r.gitti&&(r.durum==='eski'||r.durum==='iptal')){if(typeof o.krediYenile==='function')o.krediYenile(null);hakTaze()} // kaux4 inceleme: hap da
     if(r.durum==='iptal'){bildir(A.hataMetin({error:'iptal'},dil));return}
     var h=r.durum==='hata'?r.hata:{error:r.durum};
     if(nesne(h)&&h._s===402&&typeof h.error!=='string'){var c={error:'kredi'};for(var k in h)if(has.call(h,k)&&k!=='error')c[k]=h[k];h=c}

@@ -17,9 +17,10 @@ if(p)p.setAttribute('data-ck-perf-disla',''); /* Faz 9: hak hapı INP ölçümü
 var EN=(d.documentElement.lang||'').slice(0,2)==='en';function T(a,b){return EN?b:a}
 var meta=d.querySelector('meta[name="api-base"]'),API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCK=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
-/* kaux4 (VE-9): örnek kip yalnız yerel alan adında ve adres #ornek (hesap sayfaları, smc-hesap.js) ya da #oturum (ust-hesap.js) taşırken;
-   api-base yoksa canlıda örnek sayı basılmaz, hap gizlenir (aşağıda) */
-var ORNEK=MOCK&&/(^|&)(ornek|oturum)(=|&|$)/.test(location.hash.slice(1));
+/* kaux4 (VE-9): örnek kip yalnız yerel alan adında ve adres #ornek (smc-hesap.js ile aynı) taşırken; #oturum yalnız üst çubuklu sayfada
+   (.st-ust[data-hesap], ust-hesap.js örnek oturumu) — inceleme: menülü hesap sayfasında #oturum örnek hap basmaz, smc-hesap.js gibi gerçek
+   API'yle çalışır. api-base yoksa canlıda örnek sayı basılmaz, hap gizlenir (aşağıda) */
+var ORNEK=MOCK&&(d.querySelector('.st-ust[data-hesap]')?/(^|&)(ornek|oturum)(=|&|$)/:/(^|&)ornek(=|&|$)/).test(location.hash.slice(1));
 var KABUK=!!d.querySelector('script[src*="studyo-kabuk.js"]');
 var AD={linkedin_blog:'LinkedIn+Blog',video_gorsel:T('Video+Görsel','Video+Visual')};
 /* AX17 A-1: dar hapta (≤520 ve 861–1180) görünen kısa tür eki; tam ad ekran okuyucuya ayraçla eklenir (studyo.css .hak-tur-uzun / -kisa / -acik) */
@@ -275,9 +276,9 @@ try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLi
 try{if(!(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')&&localStorage.getItem(VPK)==='1'&&tok())vpOn(true)}catch(e){} /* AX19: yeni sekme, yalnız yer tutar */
 /* kaux4 (VE-1 adım 3): hak kendiliğinden yenilendiğinde (günlük reset_at, aylık hakta ayın 1'i 00:00 İstanbul) hap bir kez tazelenir
    (smcHak.tazele: hesap sayfasında tek /gen/quota, Stüdyo'da quotaSor/hakHafif; duvar hak gelince kapanır). Zamanlayıcı yalnız o an
-   hapı değiştirecekse kurulur: günlük an, günlük sınır aylık kalandan darken (kalan 0 ama aylık hak duruyor dahil; yöneticide kalan 0)
-   ve misafirde; aylık an, sayılı aylık planda (deneme ve yönetici hariç). Her çizimde yeniden hesaplanır, aynı an için tek zamanlayıcı; tetiklenen an yeniden kurulmaz (sunucu saati
-   gerideyse döngü yok). An geçmişse ya da 24 günden uzaksa kurulmaz. Herkes aynı saniyede sormasın diye 1–15 sn yayılır. Sekme gizliyken
+   hapı değiştirecekse kurulur: günlük an, günlük sınır aylık kalandan darken ve bugün kullanılmışken (kalan < cap; kalan 0 ama aylık hak
+   duruyor dahil; yöneticide kalan 0) ve misafirde; aylık an, sayılı aylık planda (deneme ve yönetici hariç). Her çizimde yeniden hesaplanır, aynı an için tek zamanlayıcı; tetiklenen an yeniden kurulmaz (sunucu saati
+   gerideyse döngü yok). An geçmişse ya da ~23 günden uzaksa (2e9 ms, setTimeout sınırı) kurulmaz. Herkes aynı saniyede sormasın diye 1–15 sn yayılır. Sekme gizliyken
    tetiklenirse istek görünür olunca atılır; uykudan dönüşte (zamanlayıcı gecikir) görünür olunca an geçmişse hemen sorulur. Örnek kipte ve
    api-base yokken kurulmaz. */
 var ZM=0,ZH=0,ZB=0,ZBEK=false;
@@ -285,7 +286,7 @@ function ayBasi(){var n=new Date(Date.now()+108e5);return Date.UTC(n.getUTCFullY
 function hedefAl(st){
   if(!st||st.giris||st.dBitti||st.bel||typeof st.left!=='number'||!st.plan||st.sc==='yakinda'||st.sc==='kapasite')return 0;
   var L=st.left,a=st.plan!=='anon'?ayAl(st.ay,st.tur):null,g=Date.parse(st.reset||''),h=0,m;
-  if(isFinite(g)&&(st.plan==='anon'||(a&&!a.yon?L<a.kalan:L<=0)))h=g;
+  if(isFinite(g)&&(st.plan==='anon'||(a&&!a.yon?L<a.kalan&&L<st.cap:L<=0)))h=g;
   if(a&&!a.yon&&st.plan!=='demo'&&a.limit>0&&!sinirsiz(a.limit)){m=ayBasi();if(!h||m<h)h=m}
   return h}
 function zamanTetik(){ZM=0;ZB=ZH;ZH=0;if(d.visibilityState==='hidden'){ZBEK=true;return}H.tazele()}

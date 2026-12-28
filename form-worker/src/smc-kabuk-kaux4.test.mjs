@@ -3,12 +3,14 @@
 //    istek yok; bfcache dönüşünde iki olay (visibilitychange + pageshow) tek tazeleme; arka planda açılan sekme gizli başlar; örnek kipte yok.
 //    /auth/me email_verified:true gelirse .st-dogrula kalkar (odak içindeyse sayfa başlığına).
 // 2) hak-cip.js: reset_at ve ayın 1'i 00:00 İstanbul'da bir kez tazeleme (yalnız hapı değiştirecekse; gizli sekmede görünür olunca; aynı an
-//    yeniden kurulmaz; 24 günden uzak an kurulmaz); hesap kabuğunda scope global/user + kalan 0 → "Bugünlük kapalı" (TR/EN, data-hak 0,
+//    yeniden kurulmaz; ~23 günden (2e9 ms) uzak an kurulmaz; günlük an yalnız bugün kullanılmışken); hesap kabuğunda scope global/user + kalan 0 → "Bugünlük kapalı" (TR/EN, data-hak 0,
 //    balon Stüdyo metniyle); aylık hak da bittiyse "Bu ay …"; yönetici + kalan 0 → "Bugünlük kapalı" (Sınırsız değil); örnek kip yalnız
 //    yerel alan adında; api-base yokken hap görünmez (yer tutar) ve istek yok; bitir 'smc:hak' olayı atar; soğuk açılışta tek /gen/quota.
 // 3) smc-hesap.js: Genel bakış şeridi bugünlük kapalıyken hap metnini eylemsiz gösterir ("Planları gör" yok, "Yeni içerik oluştur" amber
-//    değil); aylık hak bittiyse "Planları gör" kalır; smcOturumTazele sürerken ikinci çağrı ve Ayarlar doğrulama tazelemesi istek atmaz.
-// 4) Harcama sonrası tek tazeleme: cms.js elle yazı 200, editor-ai-panel.js AI yanıtı tamam, aivideo.js plan/sahne sonu (smcHak.tazele).
+//    değil); aylık hak bittiyse "Planları gör" kalır; smcOturumTazele sürerken ikinci çağrı ve Ayarlar doğrulama tazelemesi istek atmaz
+//    (gerçek dinleyici sırası: önce smc-hesap, sonra ust-hesap).
+// 4) Harcama sonrası tek tazeleme: cms.js elle yazı 200, editor-ai-panel.js AI yanıtı tamam ya da gidip eski/iptal kalan yanıt, aivideo.js
+//    plan/sahne sonu ve plan alındıktan sonraki istemci hata yolları (smcHak.tazele).
 // 5) Metin: hak/ödeme/yasal dizeleri değişmedi (özet tabanla aynı); YEDEK "Bugünlük kapalı" balonları studyo-kabuk.js DUVAR ile birebir.
 // 6) ?v: hak-cip.js f34, ust-hesap.js f42, smc-hesap.js f108, cms.js f39, editor-ai-panel.js f11, aivideo.js f89; eski sürüm yok.
 import { test } from "node:test";
@@ -110,14 +112,14 @@ function oge(id) {
 const ay = (lu, ll, vu = 0, vl = 12) => ({ linkedin_blog: { used: lu, limit: ll }, video_gorsel: { used: vu, limit: vl } });
 /* 15 Aralık 2026 12:00 İstanbul: ay sonuna 16,5 gün (aylık zamanlayıcı kurulur); now ileri alınabilir */
 const T0 = Date.UTC(2026, 11, 15, 9, 0);
-function hcKur({ lang = "tr", host = "app.socialmediacorner.co", hash = "", api = "https://api.example", kabuk = false, kabukHak = null, now = T0, gor = "visible" } = {}) {
+function hcKur({ lang = "tr", host = "app.socialmediacorner.co", hash = "", api = "https://api.example", kabuk = false, kabukHak = null, now = T0, gor = "visible", ust = false } = {}) {
   const o = { "hak-k": oge("hak-k"), hak: oge("hak"), "hak-yazi": oge("hak-yazi"), "hak-balon": oge("hak-balon") };
   const ls = new Map([["smc-oturum", "A".repeat(43)]]), ss = new Map();
   const k = { fetch: [], coz: [], zaman: [], olay: [], vis: [], now, gor };
   const document = {
     documentElement: { lang }, body: {}, activeElement: null, get visibilityState() { return k.gor; },
     getElementById: (id) => o[id] || null,
-    querySelector: (s) => (s.includes("studyo-kabuk.js") ? (kabuk ? {} : null) : s.includes("api-base") ? (api ? { getAttribute: () => api } : null) : null),
+    querySelector: (s) => (s.includes("studyo-kabuk.js") ? (kabuk ? {} : null) : s.includes("api-base") ? (api ? { getAttribute: () => api } : null) : s === ".st-ust[data-hesap]" ? (ust ? {} : null) : null),
     querySelectorAll: () => [], createElement: (t) => Object.assign(oge(), { tagName: t.toUpperCase() }), createTextNode: (data) => ({ nodeType: 3, data }),
     addEventListener: (t, f) => { if (t === "visibilitychange") k.vis.push(f); }, dispatchEvent: (e) => { k.olay.push(e.type); },
   };
@@ -181,7 +183,7 @@ test("2d) HC (VE-1 adım 3): reset_at anında bir kez tazele (günlük tavan dol
   const y = x.aktif(); assert.equal(y.length, 1); assert.equal(Math.round((x.k.now + y[0].ms - 8000) / 6e4) * 6e4 >= Date.UTC(2026, 11, 31, 21, 0), true);
 });
 
-test("2e) HC: sunucu aynı reset_at'ı dönerse (saat farkı) aynı an yeniden kurulmaz; an geçmişse ya da 24 günden uzaksa kurulmaz", async () => {
+test("2e) HC: sunucu aynı reset_at'ı dönerse (saat farkı) aynı an yeniden kurulmaz; an geçmişse ya da ~23 günden (2e9 ms) uzaksa kurulmaz", async () => {
   const x = hcKur(); const q = proQ({ left: 0, scope: "user", month: ay(2, 40) }); await ac(x, q);
   x.k.now += 3 * 36e5 + 2000; x.calistir(x.aktif()[0]); await ac(x, q);
   assert.equal(x.aktif().filter((z) => z.ms < 20000).length, 0, "aynı an için döngü yok");
@@ -189,6 +191,14 @@ test("2e) HC: sunucu aynı reset_at'ı dönerse (saat farkı) aynı an yeniden k
   assert.equal(g.aktif().filter((z) => z.ms < 4 * 36e5).length, 0, "geçmiş an");
   const u = hcKur({ now: Date.UTC(2026, 11, 1, 9, 0) }); await ac(u, proQ({ reset_at: new Date(Date.UTC(2026, 11, 1, 21, 0)).toISOString() }));
   assert.equal(u.aktif().length, 0, "bol hak, ay başı 30 gün uzakta: zamanlayıcı yok");
+});
+
+test("2e2) HC (inceleme): günlük hak bugün hiç kullanılmamışsa (kalan = cap) gece yarısı anı kurulmaz; kullanılmışsa kurulur", async () => {
+  const x = hcKur(); await ac(x, proQ({ left: 20, cap: 20, month: ay(10, 100) }));
+  assert.equal(x.aktif().filter((z) => z.ms < 4 * 36e5).length, 0, "kalan = cap: gece yarısı boşa /gen/quota yok");
+  assert.equal(x.aktif().length, 1, "ay başı anı kalır");
+  const y = hcKur(); await ac(y, proQ({ left: 19, cap: 20, month: ay(10, 100) }));
+  const z = y.aktif().filter((q) => q.ms < 4 * 36e5); assert.equal(z.length, 1); assert.ok(z[0].ms >= 3 * 36e5 + 1000, String(z[0].ms));
 });
 
 test("2f) HC: ay başı (1'i 00:00 İstanbul) tek tazeleme; deneme ve yöneticide aylık an yok", async () => {
@@ -225,9 +235,10 @@ test("2h) HC (Stüdyo): zamanlayıcı kabuğun çiziminden kurulur, tetiklenince
   y.H.yaz({ ...st }); y.H.yaz({ ...st }); y.H.yaz({ ...st }); assert.equal(y.aktif().length, 1);
 });
 
-test("2i) HC (VE-9): örnek kip yalnız yerel alan adında (#ornek ya da #oturum); canlıda #ornek istek atar; api-base yoksa hap görünmez, istek yok", async () => {
+test("2i) HC (VE-9): örnek kip yalnız yerel alan adında (#ornek; #oturum yalnız üst çubuklu sayfada); canlıda #ornek istek atar; api-base yoksa hap görünmez, istek yok", async () => {
   let x = hcKur({ hash: "#ornek" }); assert.equal(x.k.fetch.length, 1, "canlı alan adında #ornek örnek kip açmaz");
-  x = hcKur({ host: "localhost", hash: "#oturum" }); assert.equal(x.k.fetch.length, 0); assert.ok(x.yazi().startsWith("Bu ay 7/8 kaldı"), x.yazi());
+  x = hcKur({ host: "localhost", hash: "#oturum", ust: true }); assert.equal(x.k.fetch.length, 0); assert.ok(x.yazi().startsWith("Bu ay 7/8 kaldı"), x.yazi());
+  x = hcKur({ host: "localhost", hash: "#oturum" }); assert.equal(x.k.fetch.length, 1, "inceleme: menülü hesap sayfasında #oturum örnek değil (smc-hesap.js gibi)");
   x = hcKur({ host: "localhost", hash: "#ornek" }); assert.equal(x.k.fetch.length, 0); assert.equal(x.aktif().length, 0, "örnek kipte zamanlayıcı yok");
   x = hcKur({ api: "" }); assert.equal(x.k.fetch.length, 0); assert.equal(x.o["hak-k"].getAttribute("data-hak-yok"), ""); assert.equal(x.o["hak-k"].hidden, false, "kaux3: yer tutar");
   assert.equal(await x.H.tazele(), null); assert.equal(x.k.fetch.length, 0, "tazele de istek atmaz");
@@ -281,6 +292,32 @@ test("3c) J: smcOturumTazele sürerken ikinci çağrı istek atmaz; Ayarlar doğ
   assert.ok(J.includes("var ot=window.smcOturumTazele;if(d.visibilityState!=='visible'||sur||ot&&ot.sur||"));
 });
 
+test("3d) J + UH (inceleme): Ayarlar'da gerçek dinleyici sırası (önce smc-hesap, sonra ust-hesap) — 61 sn dönüşte tek /auth/me; 59 sn'de hsux7 tek /auth/me", async () => {
+  const AYAR = kes(J, "function ayarTazeleKur(){", "ayarDogrula()})}}") + "\n" + kes(J, "function dogrulaIz(u){", ".join('\\n')}");
+  assert.ok(J.includes("d.addEventListener('visibilitychange',function(){if(d.visibilityState==='visible')setTimeout(ayarTazeleBak,0)});"));
+  const OT = kes(J, "window.smcOturumTazele=function T(){", "\n};");
+  const kur = () => {
+    let now = 1_000_000; const k = { me: 0, tazele: 0, gor: "visible", vis: [] }, coz = [];
+    const d = { body: {}, get visibilityState() { return k.gor; }, addEventListener: (t, f) => { if (t === "visibilitychange") k.vis.push(f); } };
+    const u = { id: 7, email: "a@b.co", email_verified: false };
+    const window = { smcUye: { id: 7 }, smcHak: { tazele: () => { k.tazele++; return Promise.resolve(null); } }, addEventListener: () => {} };
+    const me = () => { k.me++; return new Promise((r) => coz.push(r)); };
+    /* yükleme sırası: smc-hesap.js (smcOturumTazele tanımı + ayarSekmeKur → ayarTazeleKur), sonra ust-hesap.js */
+    vm.runInNewContext(OT + "\n" + AYAR + "\nayarTazeleKur();", { window, d, location: {}, setTimeout, ORNEK: false, KORUMALI: true, KULLANICI: u, SAHIP_ID: "7",
+      yokla: () => me().then(() => ({ d: "oturum", user: u })), oturumKur: () => {}, oturumBitti: () => {}, $: () => null, $$: () => [], istek: me, ayarDogrula: () => {} });
+    vm.runInNewContext(DONUS, { window, d, location: { reload: () => {} }, ORNEK: false, API: "https://api", ust: null, SAHIP: "smc-yerel-sahip", BILINEN: null,
+      tokenAl: () => "T", depo: () => ({ getItem: () => "7" }), istek: me, meIsle: () => {}, durum: () => {}, Date: { now: () => now } });
+    const olay = (v) => { k.gor = v; k.vis.forEach((f) => f()); };
+    return { k, olay, ileri: (sn) => { now += sn * 1000; } };
+  };
+  const bekleT = () => new Promise((r) => setTimeout(r, 5));
+  let x = kur(); assert.equal(x.k.vis.length, 2);
+  x.olay("hidden"); x.ileri(61); x.olay("visible"); await bekleT();
+  assert.deepEqual([x.k.me, x.k.tazele], [1, 1], "61 sn: smcOturumTazele'nin tek /auth/me'si + tek hap tazelemesi");
+  x = kur(); x.olay("hidden"); x.ileri(59); x.olay("visible"); await bekleT();
+  assert.deepEqual([x.k.me, x.k.tazele], [1, 0], "59 sn: yalnız hsux7 doğrulama tazelemesi");
+});
+
 /* ---------- 4) harcama sonrası tek tazeleme ---------- */
 test("4a) CM (VE-2): elle yazı 200 sonrası tek smcHak.tazele; yerel sayaç kalır; hata dallarında yok", () => {
   const f = kes(CM, "function simdiYaz(s,b){", "\n  });\n}");
@@ -289,18 +326,24 @@ test("4a) CM (VE-2): elle yazı 200 sonrası tek smcHak.tazele; yerel sayaç kal
   assert.ok(ok.includes("q0.lb_used+=1}"), "CM:1569 yerel sayaç kalır");
 });
 
-test("4b) Editör AI paneli: yalnız 'tamam' yanıtında (kredi düştü) tek smcHak.tazele; hata/iptal yolunda yok (krediYenile aynen)", () => {
+test("4b) Editör AI paneli: 'tamam' yanıtında (kredi düştü) ve gidip eski/iptal kalan yanıtta (inceleme) tek smcHak.tazele; hata yolunda yok (krediYenile aynen)", () => {
   const f = kes(EAP, "  function bitir(kip,r,L,hataKutusu){", "\n  function hataGoster(");
   const tamam = kes(f, "if(r.durum==='tamam'){", "ciz();\n      return;\n    }");
-  assert.equal((f.match(/\.tazele\(\)/g) || []).length, 1); assert.ok(tamam.includes("var HK=kok&&kok.smcHak;if(HK&&typeof HK.tazele==='function')HK.tazele();"));
+  assert.equal((f.match(/\.tazele\(\)/g) || []).length, 1); assert.ok(f.includes("var HK=kok&&kok.smcHak,hakTaze=function(){if(HK&&typeof HK.tazele==='function')HK.tazele()};"));
+  assert.equal((f.match(/hakTaze\(\)/g) || []).length, 2, "tamam + eski/iptal");
+  assert.ok(tamam.includes("hakTaze();"));
+  assert.ok(f.includes("if(r.gitti&&(r.durum==='eski'||r.durum==='iptal')){if(typeof o.krediYenile==='function')o.krediYenile(null);hakTaze()}"));
   assert.ok(!/\bfetch\s*\(/.test(EAP), "panel kendi isteğini atmaz");
 });
 
-test("4c) AI Video: plan sonu (ac) ya da yaratıcı sahne hazırlığı durunca (dur) tek smcHak.tazele; revize ve istem yok", () => {
-  assert.ok(AV.includes("function hakTaze(){var H=w.smcHak;if(H&&typeof H.tazele==='function')H.tazele()}"));
+test("4c) AI Video: plan sonu (ac), yaratıcı sahne hazırlığı durunca (dur) ve plan alındıktan sonraki istemci hata yolları (inceleme) tek smcHak.tazele; revize ve istem yok", () => {
+  /* tanım gönderim işleyicisinin gövdesinde (try ve catch ikisi de görür; 'use strict' blok kapsamı) */
+  assert.ok(AV.includes("*/function hakTaze(){var H=w.smcHak;if(H&&typeof H.tazele==='function')H.tazele()}var v=o.oku();"));
+  assert.ok(AV.includes("if(!r.ok){bitir();hakTaze();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus();return}"), "geçersiz film");
+  assert.ok(AV.includes("}catch(_){bitir();hakTaze();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}}"), "işleyici istisnası");
   assert.ok(AV.includes("function ac(ozelNot){bitir();hakTaze();duyur("));
   assert.ok(AV.includes("var dur=function(e){bitir();yaz(") && AV.includes("if(e)not.focus();hakTaze()};"), "dur sonunda (metin özeti değişmez)");
-  assert.equal((AV.match(/hakTaze\(\)/g) || []).length, 3, "tanım + ac + dur");
+  assert.equal((AV.match(/hakTaze\(\)/g) || []).length, 5, "tanım + ac + dur + geçersiz film + istisna");
   assert.ok(!kes(AV, "function revize(dizin,talimat,tetik){", "\n  }").includes("hakTaze"));
 });
 

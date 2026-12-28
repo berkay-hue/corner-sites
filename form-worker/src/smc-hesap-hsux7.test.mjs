@@ -203,13 +203,14 @@ test("5b) J cikisKur: #cikis ve sayfa içi button[data-cikis] aynı işi yapar �
 
 /* ================= 7) Görünürlük tazelemesi ================= */
 function tazeleKur({ u, yanit, ornek = false, gorunum = "visible" } = {}) {
-  const kod = dilim(J, "function ayarTazeleKur(){", "ayarDogrula()})})}") + "\n" + dilim(J, "function dogrulaIz(u){", ".join('\\n')}");
+  const kod = dilim(J, "function ayarTazeleKur(){", "ayarDogrula()})}}") + "\n" + dilim(J, "function dogrulaIz(u){", ".join('\\n')}");
   const ev = [], k = { istek: [], ciz: 0 }, eposta = new D("a-eposta"), kim = new D("kim");
   eposta.textContent = u.email; kim.textContent = u.email;
   let coz; const bekle = new Promise((r) => { coz = r; });
   const d = { visibilityState: gorunum, addEventListener: (t, f) => ev.push([t, f]) };
-  /* kaux4: ayarTazeleKur smcOturumTazele sürerken (window.smcOturumTazele.sur) istek atmaz */
-  const ctx = { window: {}, d, ORNEK: ornek, KULLANICI: u, $: (q) => (q === "#a-eposta" ? eposta : null), $$: (q) => (q === ".alt-kim .kullanici" ? [kim] : []),
+  /* kaux4: ayarTazeleKur smcOturumTazele sürerken (window.smcOturumTazele.sur) istek atmaz. kaux4 inceleme: denetim setTimeout 0 ile
+     ertelenir; burada hemen çalıştırılır (sıra testi smc-kabuk-kaux4.test.mjs 3d'de) */
+  const ctx = { window: {}, d, setTimeout: (f) => f(), ORNEK: ornek, KULLANICI: u, $: (q) => (q === "#a-eposta" ? eposta : null), $$: (q) => (q === ".alt-kim .kullanici" ? [kim] : []),
     istek: (p, m, g, s) => { k.istek.push([p, m, g, s]); return bekle.then(() => yanit); }, ayarDogrula: () => k.ciz++ };
   vm.runInNewContext(kod + "\nayarTazeleKur();", ctx);
   const olay = () => ev.filter((x) => x[0] === "visibilitychange").forEach((x) => x[1]());
