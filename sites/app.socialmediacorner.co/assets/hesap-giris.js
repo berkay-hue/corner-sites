@@ -40,10 +40,14 @@ var tsId=null,tsTok='',tsHal='',tsBetik=null,tsN=0;
 /* Turnstile betik adresi tek yerde; alan adı kit-izinli.json alanlar'da (onay 09.12) */
 var TS_BETIK='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=';
 function tsBekle(v){var k=$('#k-turnstile');if(!k)return;if(v)k.setAttribute('data-bekle','');else k.removeAttribute('data-bekle')}
-function tsHataYaz(tr){var h=$('#k-turnstile-hata');if(!h)return;h.textContent=tr?t(tr):'';
-  if(tr&&tsHal==='yok'){var b=el('button','btn btn-cizgi btn-kucuk',t('Yeniden dene'),{type:'button'});b.addEventListener('click',tsYeniden);h.appendChild(d.createTextNode(' '));h.appendChild(b)}}
+/* metin kendi span'ında; metin varken kutunun aria-describedby'ı span'a bağlanır (HTML'de boş satıra): açıklama "Yeniden dene" düğme metnini okumaz */
+function tsHataYaz(tr){var h=$('#k-turnstile-hata');if(!h)return;h.textContent='';if(tr)h.appendChild(el('span',null,t(tr),{id:'k-turnstile-hata-m'}));
+  var k=$('#k-turnstile');if(k)k.setAttribute('aria-describedby',tr?'k-turnstile-hata-m':'k-turnstile-hata');
+  if(tr&&tsHal==='yok'){var b=el('button','btn btn-cizgi btn-kucuk',t('Yeniden dene'),{type:'button'});b.addEventListener('click',tsYeniden);h.appendChild(d.createTextNode(' '));h.appendChild(b);return b}}
 function tsSifirla(){tsTok='';if(tsId!==null&&window.turnstile){try{window.turnstile.reset(tsId)}catch(e){}}}
-function tsYuklenemedi(){tsHal='yok';tsTok='';tsBekle(false);tsHataYaz('Güvenlik doğrulaması yüklenemedi.')}
+/* odak kutudaysa (Yeniden dene sonrası yine başarısız) kutu gizlenir; odak yeni "Yeniden dene"ye geçer, body'ye düşmez */
+function tsYuklenemedi(){var k=$('#k-turnstile'),o=!!(k&&d.activeElement===k);tsHal='yok';tsTok='';tsBekle(false);var b=tsHataYaz('Güvenlik doğrulaması yüklenemedi.');
+  if(o&&b)b.focus()}
 function tsYeniden(){if(tsHal!=='yok')return;tsHal='';tsHataYaz('');if(tsBetik&&tsBetik.parentNode)tsBetik.parentNode.removeChild(tsBetik);tsBetik=null;
   tsYukle();var k=$('#k-turnstile');if(k)k.focus()}
 function tsYukle(){

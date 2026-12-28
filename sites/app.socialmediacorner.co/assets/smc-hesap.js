@@ -510,7 +510,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
    yalnız kendi sayfalarında import edilir. Modül kendini window.ckModul[ad]={kur:fn(C)} ile açar; kur bir kez çağrılır, döneni MODS'ta.
    Yükleyici çağrı anında seçilir: window.ckModulAl (panel.js) yoksa yerel import (yeniden denemede &r=n, başarısız modül önbelleği atlanır; ilk deneme yerelse sonrakiler de yerel kalır).
    Hata: bölüm gizlenir, yerine "Bu bölüm yüklenemedi. (Kod: module_load)" + Tekrar dene (ckModulHata → ckHata.satir → yerel satır). ---- */
-var MV={'hesap-giris.js':'f5','hesap-ayar.js':'f6','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f6','hesap-ayar.js':'f6','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},
@@ -548,15 +548,17 @@ function modHata(ad,kap,gizle,sonra){
 }
 /* form bölümünün hata kabı: formun hemen önüne bir kez eklenen kap (HTML değişmez) */
 function modKap(f){if(!f)return null;var k=f.previousElementSibling;if(k&&k.hasAttribute('data-mod-hata'))return k;k=el('div',null,null,{'data-mod-hata':''});f.parentNode.insertBefore(k,f);return k}
-/* kayıt/şifre formları: modül gelmeden gönderim yerel GET'e düşmesin; bekletilir, hazır olunca bir kez gönderilir */
+/* kayıt/şifre formları: modül gelmeden gönderim yerel isteğe düşmesin; bekletilir, hazır olunca bir kez gönderilir.
+   hsux3 (inceleme 3): HTML'de disabled başlayan gönder düğmesi bu bekletme işleyicisi (preventDefault) bağlanınca açılır; modül gecikse de
+   Enter/tık sessizce yok sayılmaz, düğme gri→amber yanıp sönmez. Form o arada gizlendiyse (kapalı ekranı, geçersiz bağlantı) gönderilmez. */
 var GIRIS_FORM={kayit:'#f-kayit','sifre-unuttum':'#f-sifre','sifre-yenile':'#f-sifre-yeni'};
 function modBasla(){
   var ad=SAYFA==='ayarlar'?'hesap-ayar.js':SAYFA==='kurulum'?'hesap-kurulum.js':(GIRIS_FORM[SAYFA]||SAYFA==='eposta-dogrula')?'hesap-giris.js':'';
   if(SAYFA==='giris')window.addEventListener('load',function(){var Y=window.ckYukle;if(Y&&Y.on){if(Y.MOD_V&&!Y.MOD_V['hesap-giris.js'])Y.MOD_V['hesap-giris.js']=MV['hesap-giris.js'];Y.on('hesap-giris.js')}});
   if(!ad)return;
   var f=GIRIS_FORM[SAYFA]&&$(GIRIS_FORM[SAYFA]),bekle=false;
-  if(f)f.addEventListener('submit',function(e){if(MODS[ad])return;e.preventDefault();bekle=true});
-  modul(ad).then(function(){if(f&&bekle){bekle=false;if(f.requestSubmit)f.requestSubmit()}},function(){
+  if(f){f.addEventListener('submit',function(e){if(MODS[ad])return;e.preventDefault();bekle=true});var gb=$('[type=submit]',f);if(gb)gb.disabled=false}
+  modul(ad).then(function(){if(f&&bekle){bekle=false;if(f.requestSubmit&&!f.closest('[hidden]'))f.requestSubmit()}},function(){
     if(f)modHata(ad,modKap(f),[f]);
     else if(ad==='hesap-ayar.js')modHata(ad,$('.ayar .ekran-bas')||$('#icerik'));
     /* kurulum ve e-posta doğrulama hatası oturum/ekran akışında gösterilir (kurulumBasla, acikBasla) */
@@ -2206,16 +2208,17 @@ function korumaliBasla(){
 }
 /* hsux3 (HI-1, UX-2, VE-11, HI-8; Ç3): form ilk karede (HTML'de ana bölüm görünür); /auth/me arkada koşar. Yalnız sunucunun "kapalı" yanıtı
    ekranı değiştirir. hata (ağ, 5xx, zaman aşımı) formu bırakır; gönderimin kendi hatası genelHata ile görünür. Jeton yoksa Turnstile
-   /auth/me beklenmeden başlar. Jeton varsa bugünkü yönlendirme aynen kalır (giriş/kayıtta oturum → hedef). */
+   /auth/me beklenmeden başlar (ÖRNEK kipinde de çağrılır: modül ayrılan 65 px yeri kaldırır). Jeton varsa bugünkü yönlendirme aynen kalır
+   (giriş/kayıtta oturum → hedef). "Kapalı" geç gelirse ve odak formdaysa başlığa taşınır (gönderimdeki uyelikKapali gibi; odak body'ye düşmez). */
 function acikBasla(){
   if(SAYFA==='eposta-dogrula'){dogrulaYukle();return}
-  if(ORNEK){uyelikDurum('acik');ekran('ana');return}
+  if(ORNEK){uyelikDurum('acik');ekran('ana');if(SAYFA==='kayit')tsBasla();return}
   var tok=tokenAl();
   ekran('ana');
   if(!tok&&SAYFA==='kayit')tsBasla();
   yokla().then(function(r){
     if(r.d==='oturum'&&(SAYFA==='giris'||SAYFA==='kayit')){location.replace(hedefYol());return}
-    if(r.d==='kapali'){uyelikDurum('kapali');ekran('kapali');return}
+    if(r.d==='kapali'){var a=$('[data-ekran="ana"]'),ic=!!(a&&d.activeElement&&a.contains(d.activeElement));uyelikDurum('kapali');ekran('kapali',ic);return}
     if(r.d==='acik'){uyelikDurum('acik');if(tok)tokenSil()}
     if(tok&&SAYFA==='kayit')tsBasla();
   });

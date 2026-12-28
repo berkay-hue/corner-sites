@@ -5,7 +5,9 @@
 // 2) "Kapalı" yalnız sunucu söylerse: yokla() _s 0'da kök yanıt verdiyse timeout, vermediyse network (hep hata); /auth/me 8 sn, kök 4 sn.
 // 3) Turnstile: kutu data-bekle ile yer ayırır, widget jeton/hata verince kalkar; betik yüklenemezse var olan "Yeniden dene" (yenilemesiz, &r=n).
 // 4) hsux1 sonraki iş: adres dolu (409) kartı uyarı tonu (au-durum-uyari).
-// ?v: smc-hesap.js f86 (33 HTML), studyo-auth.css f15 (16 HTML); MV hesap-giris f5.
+// İnceleme: 3) J modBasla bekletme işleyicisini bağlayınca kayıt/şifre düğmesini açar; 1) ÖRNEK kayıtta tsBasla; 2) geç "kapalı"da odak başlığa;
+//    4) Turnstile ikinci kez yüklenemezse odak yeni Yeniden dene'ye; 5) hata metni kendi span'ında (aria-describedby).
+// ?v: smc-hesap.js f87 (33 HTML), studyo-auth.css f16 (16 HTML); MV hesap-giris f6.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -117,10 +119,40 @@ test("1d) JG: kayıt, şifre sıfırlama ve yeni şifre düğmesi submit işleyi
   assert.equal(b.el["#f-sifre-yeni"].hidden, true); assert.equal(b.el["#yenile-hata"].hidden, false);
 });
 
+/* ================= 1) J modBasla: bekletme işleyicisi bağlanınca düğme açılır (inceleme 3) ================= */
+function modKur({ sayfa = "kayit", gizli = false } = {}) {
+  const log = [], f = new E("form", log), b = new E("dugme", log); let coz;
+  f.closest = (q) => (q === "[hidden]" && gizli ? {} : null);
+  f.requestSubmit = () => log.push("requestSubmit");
+  const w = { SAYFA: sayfa, MODS: {}, MV: {}, log, window: { addEventListener() {} },
+    $: (q, k) => (q === "[type=submit]" && k === f ? b : ["#f-kayit", "#f-sifre", "#f-sifre-yeni"].includes(q) ? f : null),
+    modul: (ad) => { log.push("modul:" + ad); return new Promise((r) => { coz = r; }); }, modHata() {}, modKap() {} };
+  vm.runInNewContext(dilim(J, "var GIRIS_FORM=", ";\n") + "\n" + dilim(J, "function modBasla(){", "\n}\n") + "\nmodBasla();", w);
+  return { log, f, b, w, coz: async () => { w.MODS["hesap-giris.js"] = {}; coz({}); await new Promise((x) => setTimeout(x, 0)); } };
+}
+
+test("1d2) J modBasla: kayıt/şifre formlarında düğme bekletme işleyicisi (preventDefault) bağlandıktan SONRA açılır; modül gelince bekleyen gönderim bir kez gider", async () => {
+  for (const sayfa of ["kayit", "sifre-unuttum", "sifre-yenile"]) {
+    const m = modKur({ sayfa });
+    const i = m.log.indexOf("form:submit-bagli"), j = m.log.indexOf("dugme:acildi");
+    assert.ok(i >= 0 && j > i, sayfa + ": " + m.log.join(","));
+    let onlendi = false; m.f.tetik("submit", { preventDefault() { onlendi = true; } });
+    assert.ok(onlendi, sayfa + ": modül yokken gönderim yerel isteğe düşmez");
+    await m.coz();
+    assert.equal(m.log.filter((x) => x === "requestSubmit").length, 1, sayfa);
+  }
+  // form o arada gizlendiyse (kapalı ekranı, geçersiz bağlantı) bekleyen gönderim gitmez
+  const g = modKur({ gizli: true }); g.f.tetik("submit"); await g.coz();
+  assert.ok(!g.log.includes("requestSubmit"));
+  // giriş ve doğrulama sayfasında bu işleyici yok (giriş düğmesini girisKur açar)
+  for (const sayfa of ["giris", "eposta-dogrula"]) { const x = modKur({ sayfa }); assert.ok(!x.log.includes("form:submit-bagli") && !x.log.includes("dugme:acildi"), sayfa); }
+});
+
 /* ================= 1) acikBasla ================= */
-function acik({ sayfa = "giris", tok = false, ornek = false } = {}) {
+function acik({ sayfa = "giris", tok = false, ornek = false, odak = "body" } = {}) {
   const log = []; let coz;
-  const w = { SAYFA: sayfa, ORNEK: ornek, log, tokenAl: () => (tok ? "T" : null), ekran: (a) => log.push("ekran:" + a), tsBasla: () => log.push("ts"),
+  const ana = { contains: (x) => x === "alan" }, d = { activeElement: odak === "form" ? "alan" : "body" };
+  const w = { SAYFA: sayfa, ORNEK: ornek, log, d, $: (q) => (q === '[data-ekran="ana"]' ? ana : null), tokenAl: () => (tok ? "T" : null), ekran: (a, o) => log.push("ekran:" + a + (o ? "+odak" : "")), tsBasla: () => log.push("ts"),
     uyelikDurum: (s) => log.push("uyelik:" + s), tokenSil: () => log.push("tokenSil"), hedefYol: () => "/genel-bakis", dogrulaYukle: () => log.push("dogrula"),
     hataGoster: () => log.push("HATA-EKRANI"), location: { replace: (u) => log.push("git:" + u) },
     yokla: () => { log.push("yokla"); return new Promise((r) => { coz = r; }); } };
@@ -146,6 +178,15 @@ test("1e) acikBasla jetonsuz: form hemen (ekran ana, aria-busy kalkar), Turnstil
   assert.ok(!dilim(J, "function acikBasla(){", "\n}\n").includes("hataGoster"), "açık sayfa hata ekranına geçmez");
 });
 
+test("1e2) inceleme 2: 'kapalı' geç gelir ve odak formdaysa başlığa taşınır (odak body'ye düşmez); odak dışarıdaysa çalınmaz", async () => {
+  for (const s of ["giris", "kayit", "sifre-unuttum", "sifre-yenile"]) {
+    const a = acik({ sayfa: s, odak: "form" }); await a.coz({ d: "kapali" });
+    assert.equal(a.log.at(-1), "ekran:kapali+odak", s);
+    const b = acik({ sayfa: s }); await b.coz({ d: "kapali" });
+    assert.equal(b.log.at(-1), "ekran:kapali", s + ": odak formda değil");
+  }
+});
+
 test("1f) acikBasla jetonlu: bugünkü yönlendirme aynı; Turnstile sonuçtan sonra; açık sonuçta jeton silinir", async () => {
   const a = acik({ sayfa: "giris", tok: true });
   assert.deepEqual(a.log, ["ekran:ana", "yokla"]);
@@ -161,7 +202,9 @@ test("1f) acikBasla jetonlu: bugünkü yönlendirme aynı; Turnstile sonuçtan s
   assert.deepEqual(f.log, ["ekran:ana", "yokla"], "şifre sayfasında yönlendirme yok (bugünkü gibi)");
   // e-posta doğrulama ve ÖRNEK kipi değişmedi
   assert.deepEqual(acik({ sayfa: "eposta-dogrula" }).log, ["dogrula"]);
-  assert.deepEqual(acik({ ornek: true, sayfa: "kayit" }).log, ["uyelik:acik", "ekran:ana"]);
+  // inceleme 1: ÖRNEK kipinde kayıtta da tsBasla çağrılır (modül ayrılan 65 px yeri kaldırır); öteki sayfalarda yok
+  assert.deepEqual(acik({ ornek: true, sayfa: "kayit" }).log, ["uyelik:acik", "ekran:ana", "ts"]);
+  assert.deepEqual(acik({ ornek: true, sayfa: "giris" }).log, ["uyelik:acik", "ekran:ana"]);
 });
 
 /* ================= 2) yokla / ulasilir ================= */
@@ -244,8 +287,13 @@ test("3b) betik yüklenemedi: kısa metin + var olan \"Yeniden dene\"; tıklayı
     s1.onerror();
     const h = k.el["#k-turnstile-hata"], kutu = k.el["#k-turnstile"];
     assert.ok(!kutu.hasAttribute("data-bekle"));
-    const b = h.cocuk.find((c) => c instanceof E);
+    const dg = (x) => x.cocuk.find((c) => c instanceof E && c.className === "btn btn-cizgi btn-kucuk");
+    const b = dg(h);
     assert.ok(b, dil + ": düğme var");
+    // inceleme 5: metin kendi span'ında; kutunun aria-describedby'ı yalnız ona bağlı (düğme metni okunmaz)
+    const m = h.cocuk[0];
+    assert.equal(kutu.getAttribute("aria-describedby"), "k-turnstile-hata-m", dil + ": açıklama yalnız metin");
+    assert.equal(m.getAttribute("id"), "k-turnstile-hata-m"); assert.equal(m.textContent, dil === "en" ? "The security check couldn’t load." : "Güvenlik doğrulaması yüklenemedi.");
     assert.equal(b.textContent, dil === "en" ? "Try again" : "Yeniden dene");
     assert.equal(b.getAttribute("type"), "button");
     assert.equal(b.className, "btn btn-cizgi btn-kucuk");
@@ -256,11 +304,18 @@ test("3b) betik yüklenemedi: kısa metin + var olan \"Yeniden dene\"; tıklayı
     assert.equal(k.head.cocuk[0].src, "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=smcKayitTs&r=2");
     assert.ok(kutu.hasAttribute("data-bekle"));
     assert.equal(h.textContent, "");
+    assert.equal(kutu.getAttribute("aria-describedby"), "k-turnstile-hata", "metin yokken HTML'deki boş satıra döner");
     assert.ok(k.log.includes("#k-turnstile:odak"), "odak kutuya (düğme kalktı)");
     assert.equal(k.el["#k-sifre"].value, "GizliSifre-123");
-    // ikinci başarısızlık: yine Yeniden dene, sonraki deneme &r=3
-    k.head.cocuk[0].onerror(); h.cocuk.find((c) => c instanceof E).tetik("click");
+    // ikinci başarısızlık (odak kutuda): yine Yeniden dene ve odak ona geçer (inceleme 4); sonraki deneme &r=3
+    k.w.document.activeElement = kutu;
+    k.head.cocuk[0].onerror();
+    assert.equal(k.log.at(-1), "button.btn btn-cizgi btn-kucuk:odak", dil + ": odak yeni Yeniden dene'de");
+    dg(h).tetik("click");
     assert.match(k.head.cocuk[0].src, /&r=3$/);
+    // odak başka yerdeyse çalınmaz
+    k.w.document.activeElement = null; const n = k.log.length; k.head.cocuk[0].onerror();
+    assert.ok(!k.log.slice(n).some((x) => x.endsWith(":odak")), dil + ": odak çalınmaz");
   }
   assert.ok(!/Sayfayı yenileyip yeniden dene\.":"The security check couldn’t load|Güvenlik doğrulaması yüklenemedi\. Sayfayı/.test(JG), "eski \"Sayfayı yenileyip\" metni kalktı");
   assert.match(JG, /"Güvenlik doğrulaması yüklenemedi\.":"The security check couldn’t load\.",/);
@@ -295,17 +350,17 @@ test("4) adres dolu (409) kartı au-durum-uyari alır, geçersizde kalkar; SA'da
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f86 (33), studyo-auth.css f15 (16) TR + EN; eski sürüm yok; MV hesap-giris f5", () => {
+test("?v: smc-hesap.js f87 (33), studyo-auth.css f16 (16) TR + EN; eski sürüm yok; MV hesap-giris f6", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f86" defer><\/script>/g) || []).length;
-    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f15">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f85"|studyo-auth\.css\?v=f14"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f87" defer><\/script>/g) || []).length;
+    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f16">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f8[56]"|studyo-auth\.css\?v=f1[45]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f5','hesap-ayar\.js':'f6','hesap-kurulum\.js':'f1'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f6','hesap-ayar\.js':'f6','hesap-kurulum\.js':'f1'\}/);
 });
