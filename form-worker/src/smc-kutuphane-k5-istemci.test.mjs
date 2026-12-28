@@ -438,7 +438,7 @@ test("Kütüphaneden değiştir: seçici (f1) açılır, seçim elle kilit olur 
   assert.equal(sec.acilis[0].acan, b);
   for (const a of ["T", "el", "d", "EN", "ikon", "dugme", "varlikAl"]) assert.ok(a in sec.ctx, a);
   assert.equal(sec.ctx.ikon("kapat").tagName, "svg");
-  assert.equal(d.head.childNodes.filter(x => x.href === "/assets/varlik.css?v=f32").length, 1, "seçici CSS bir kez");
+  assert.equal(d.head.childNodes.filter(x => x.href === "/assets/varlik.css?v=f33").length, 1, "seçici CSS bir kez");
   sec.cb({ id: "42", tur: "gorsel", ad: "Logo" });
   await bekle();
   assert.deepEqual(V.cagri.filter(x => x[0] === "imza").map(x => x[1]), [7, 42]);
@@ -667,7 +667,7 @@ test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f1) ile
   await bekle();
   assert.deepEqual(yuk, ["varlik.js?v=f1", "kutuphane-secici.js?v=f3"]);
   const src = oku("assets/aivideo-klip-arayuz.js");
-  assert.match(src, /SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '\/assets\/varlik\.css\?v=f32'/);
+  assert.match(src, /SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '\/assets\/varlik\.css\?v=f33'/);
   /* AI Video inceleme #8: tembel CSS ?v'si Kütüphane sayfalarındaki varlik.css ?v'siyle aynı (eski ?v immutable önbellekte kalır). */
   const vcss = src.match(/VCSS = '([^']+)'/)[1];
   for (const p of ["kutuphane.html", "en/library.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="' + vcss + '">'), p + " varlik.css ?v = VCSS");
@@ -681,7 +681,7 @@ test("?v + CSP: iki AI Video sayfası aivideo-klip f7 + aivideo-klip-arayuz f9; 
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.ok(h.includes('<script src="/assets/aivideo-klip.js?v=f7" defer></script>'), p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f31" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f32" defer></script>'), p);
     assert.ok(!/aivideo-klip\.js\?v=f[0-5]"/.test(h) && !/aivideo-klip-arayuz\.js\?v=f[0-7]"/.test(h), p);
   }
   const av = oku("assets/aivideo.js");

@@ -1,4 +1,5 @@
-/* varlik-cop.js?v=f4 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f6 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   f6 (ktux13 + inceleme + son ?v artışı): bosalt'ta ağ hatası (_s 0) başarı sayılmaz — eskiden 40 silinip bağlantı kopunca "40 dosya kalıcı olarak silindi" ve sayaç 0 oluyordu.
    POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30} (zaten çöpteyse 404).
    GET  /app/varlik?cop=1[&tur&etiket&once&q&sirala] → {varliklar:[…silindi_at,kalan_gun], sonraki, kota, cop_kota:{adet,adet_max,bayt,bayt_max}}.
    K2: GET /app/varlik[?cop=1]&q=…&sirala=yeni|eski|ad|boyut → yanıt {…, sirala, q} yankısı (destek imzası). q ≤80 karakter, ad ya da
@@ -115,7 +116,8 @@ function bosalt(ilerleme){
   function adim(){
     tur++;
     return jsonIstek(TABAN+'/cop-bosalt','POST',{}).then(function(j){
-      if(!j||j.ok===false){if(hazirDegil(j))destek=false;return {ok:false,silinen:silinen,kalan:true,j:j||{}}}
+      /* ktux13 (VE-6): ağ hatası ({error:'network',_s:0}, ok alanı yok) başarı sayılmaz: sayaç sıfırlanmaz, sayfa kısmi sonucu yazar */
+      if(!j||j.ok===false||!j._s){if(hazirDegil(j))destek=false;return {ok:false,silinen:silinen,kalan:true,j:j||{}}}
       silinen+=typeof j.silinen==='number'&&j.silinen>0?j.silinen:0;
       if(typeof ilerleme==='function'){try{ilerleme({tur:tur,silinen:silinen,kalan:j.kalan===true})}catch(e){}}
       if(j.kalan===true&&tur<10)return adim();

@@ -197,10 +197,12 @@ test("b3: TR+EN metinler — Sırala seçenekleri, boş durumlar, kalan gün, ko
     "Ara: ad veya etiket", "Search: name or tag", "Aramayı temizle", "Clear search",
     "Çöp kutusu boş", "Trash is empty.", "Aramaya uyan dosya yok", "No files match your search",
     "gün kaldı", "days left", "Geri yükle", "Restore", "Kalıcı sil", "Delete permanently",
-    "Çöp kutusunu boşalt", "Boşaltılıyor", "Kütüphane › Çöp kutusu", "Library › Trash", "Kütüphaneye dön", "Back to library",
+    "Çöp kutusunu boşalt", "Boşaltılıyor", "L('Çöp kutusu','Trash')", "← Kütüphane", "← Library",
     "Kota dolu", "Storage is full", "Büyük dosyaları göster", "Show largest files", "Yükleniyor…", "Loading…",
   ]) assert.ok(SAYFA.includes(s), s);
   assert.ok(!SAYFA.includes("Çöp kutusunu aç"), "kota yönlendirmesi çöpe götürmez (çöp kotaya sayılmaz)");
+  /* ktux13: çift başlık ve "Kütüphaneye dön" düğmesi kalktı (tek h1 "Çöp kutusu" + "← Kütüphane" bağlantısı) */
+  for (const s of ["Kütüphane › Çöp kutusu", "Library › Trash", "Kütüphaneye dön", "Back to library", "Bugün silinecek"]) assert.ok(!SAYFA.replace(/\/\*[\s\S]*?\*\//g, "").includes(s), "kalktı: " + s);
   assert.ok(!/çöp kutusunu boşaltarak/i.test(SAYFA), "boşaltmak yer açmaz");
 });
 
