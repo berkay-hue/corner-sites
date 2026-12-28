@@ -87,10 +87,12 @@
   /* ---- fyux9 (OZ-5, UX-12): üyeyi tanı. Veri ust-hesap.js'in /auth/me'si (window.smcUye + 'smc-uye'); ek istek yok,
      /odeme/durum credentials:'omit' kalır. Üyenin planı Basic/Pro ve aboneliği yeni satın almayı engelliyorsa (odeme.js
      engel() ile aynı kural) o kartta nötr rozet "Şu anki planın" + btn-cizgi "Planını yönet" (Ayarlar › Plan sekmesi); kartın
-     amber "Satın al"ı varsa tek amber öteki planın "Satın al"ına geçer. Abonelik satırı olmayan (elle verilmiş) Basic/Pro/
-     Enterprise üyede yalnız rozet (ödeme engeli K8). Pro kartında "Önerilen" işareti rozete yer bırakır. Deneme ve misafirde
-     hiçbir şey değişmez; öteki kartın "Satın al"ı (adres, metin) K7'ye kadar aynı. ---- */
+     amber "Satın al"ı varsa tek amber yalnız üst plana (Basic → Pro) geçer; alt plana inen "Satın al" btn-cizgi kalır (ödeme
+     engeli yüzünden sonuç vermez). Kaldırılan "Satın al" odaktaysa odak "Planını yönet"e geçer. Abonelik satırı olmayan (elle
+     verilmiş) Basic/Pro/Enterprise üyede yalnız rozet (ödeme engeli K8). Pro kartında "Önerilen" işareti rozete yer bırakır.
+     Deneme ve misafirde hiçbir şey değişmez; öteki kartın "Satın al"ı (adres, metin) K7'ye kadar aynı. ---- */
   var PLAN_KART = { basic: 'pl-basic', pro: 'pl-pro', enterprise: 'pl-enterprise' };
+  var PLAN_SIRA = { basic: 1, pro: 2 };
   var uyeTanindi = false;
   function engel(a) {
     if (!a || typeof a !== 'object') return false;
@@ -120,14 +122,17 @@
     yonet.setAttribute('href', EN ? '/en/hesap/settings?sekme=plan' : '/hesap/ayarlar?sekme=plan');
     yonet.textContent = EN ? 'Manage your plan' : 'Planını yönet';
     eylem.insertBefore(yonet, eski[0]);
-    var amber = false;
+    var amber = false, odakta = eski.indexOf(d.activeElement) >= 0;
     eski.forEach(function (a) {
       if (a.classList.contains('btn-ana')) amber = true;
       if (bekleyen && bekleyen.a === a) bekleIptal();
       a.parentNode.removeChild(a);
     });
+    if (odakta) yonet.focus();
     liste = liste.filter(function (o) { return eski.indexOf(o.a) < 0; });
-    if (amber) liste.forEach(function (o) { o.a.classList.remove('btn-cizgi'); o.a.classList.add('btn-ana'); });
+    if (amber) liste.forEach(function (o) {
+      if (PLAN_SIRA[o.plan] > PLAN_SIRA[u.plan]) { o.a.classList.remove('btn-cizgi'); o.a.classList.add('btn-ana'); }
+    });
   }
   var pen = d.defaultView;
   if (pen && pen.smcUye) uyeTani(pen.smcUye);

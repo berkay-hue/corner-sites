@@ -208,7 +208,7 @@ test('fyux8: değişmeyecekler — fiyat-viral.js ve ödeme sayfası bu fazda de
 
 test('fyux8: fiyat-plan.css ve fiyat-plan.js ?v TR, EN ve pin aynı; eski sürüm kalmadı', () => {
   const v = (h, d) => [...h.matchAll(new RegExp(d.replace('.', '\\.') + '\\?v=([\\w.]+)', 'g'))].map((x) => x[1]);
-  for (const [d, yeni, eskiler] of [['fiyat-plan.css', 'f19', ['f16', 'f17', 'f18']], ['fiyat-plan.js', 'fp5', ['fp2', 'fp3', 'fp4']]]  /* fyux9 artırdı */) {
+  for (const [d, yeni, eskiler] of [['fiyat-plan.css', 'f19', ['f16', 'f17', 'f18']], ['fiyat-plan.js', 'fp6', ['fp2', 'fp3', 'fp4', 'fp5']]]  /* fyux9 artırdı */) {
     assert.deepEqual(v(SAYFA.tr, d), [yeni], d + ' TR');
     assert.deepEqual(v(SAYFA.en, d), [yeni], d + ' EN');
     assert.equal(PIN.match(new RegExp('"' + d.replace('.', '\\.') + '": "([\\w.]+)"'))[1], yeni, d + ' pin');

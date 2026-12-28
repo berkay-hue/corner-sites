@@ -1,7 +1,8 @@
 /* fyux9 — Fiyatlar üyeyi tanır: "Şu anki planın". Veri ust-hesap.js'in /auth/me'si (window.smcUye + 'smc-uye'); ek istek yok,
    fiyat-plan.js /odeme/durum'u credentials:'omit' ile ister (Bearer yok). Yeni görünür dize yalnız "Şu anki planın" / "Your current
    plan" ve "Planını yönet" / "Manage your plan". Fiyat, plan, hak, KDV, not, tablo ve yasal metin bayt bayt aynı (fyux8 <main> özeti).
-   1 UH durum() üyeyi yayar · 2 FJ rozet + "Planını yönet" + tek amber · 3 elle plan yalnız rozet · 4 misafir/deneme aynen
+   1 UH durum() üyeyi yayar · 2 FJ rozet + "Planını yönet" + amber yalnız üst plana, odak korunur · 3 elle plan yalnız rozet
+   4 misafir/deneme aynen
    5 engel kuralı odeme.js ile aynı · 6 ?v ve pinler. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,6 +41,7 @@ class El {
   removeAttribute(a) { delete this.at[a]; }
   hasAttribute(a) { return a in this.at; }
   addEventListener(t, f) { (this.dinle[t] ||= []).push(f); }
+  focus() { El.odak = this; }
   appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
   insertBefore(c, ref) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; }
   removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = null; return c; }
@@ -129,7 +131,7 @@ function ortam(dil, { smcUye = null, durum = { ok: true, acik: true, para: ['try
   const amber = () => kok.querySelectorAll('.pl-kart a.btn-ana').filter((a) => !a.hidden);
   const rozetler = () => kok.querySelectorAll('.pl-ust span, .pl-ust p').filter((e) => /rozet/.test(e.className))
     .filter((e) => !e.hidden).map((e) => `${e.closest('.pl-kart').querySelector('h2[id]').id}:${e.className}:${e.textContent.trim()}`);
-  return { kok, cagri, gidilen, ss, saat, uye, kart, donemSec, dugmeler, amber, rozetler, coz: (b) => coz(b), pencere };
+  return { kok, cagri, gidilen, ss, saat, uye, kart, donemSec, dugmeler, amber, rozetler, coz: (b) => coz(b), pencere, belge: document };
 }
 const bekle = () => new Promise((r) => setTimeout(r, 5));
 /* kart bölümünün tam görüntüsü (sıra, sınıf, öznitelik, metin) — misafir/deneme "değişmez" karşılaştırması */
@@ -197,7 +199,7 @@ for (const dil of ['tr', 'en']) {
     assert.equal(o.cagri.length, 1, 'ek istek yok');
   });
 
-  test(`fyux9 ${dil}: Pro yıllık abone → Pro'da rozet ("Önerilen" gizli) + "${D.yonet}"; tek amber Basic'in Satın al'ına geçer, adresi aynı`, async () => {
+  test(`fyux9 ${dil}: Pro yıllık abone → Pro'da rozet ("Önerilen" gizli) + "${D.yonet}"; amber alt plana (Basic) geçmez, Basic Satın al aynen`, async () => {
     const o = ortam(dil);
     o.uye(abone('pro', 'yillik')); /* olay /odeme/durum yanıtından önce */
     await bekle();
@@ -207,10 +209,10 @@ for (const dil of ['tr', 'en']) {
       o.donemSec(v);
       const pv = v === 'ay' ? 'aylik' : 'yillik';
       assert.deepEqual(o.dugmeler().filter((x) => !x.startsWith('pl-enterprise')), [
-        `pl-basic:btn btn-ana:${dil === 'tr' ? 'Satın al' : 'Buy'}:${D.odeme}?plan=basic&donem=${pv}`,
+        `pl-basic:btn btn-cizgi:${dil === 'tr' ? 'Satın al' : 'Buy'}:${D.odeme}?plan=basic&donem=${pv}`,
         `pl-pro:btn btn-cizgi:${D.yonet}:${D.yol}`,
       ], v);
-      assert.equal(o.amber().length, 1);
+      assert.equal(o.amber().length, 0, v + ': plan düşürmeye amber yok (ödeme engeli yüzünden sonuç vermez)');
     }
     /* Basic Satın al davranışı K7'ye kadar aynı: tıklama seçimi yazar */
     const b = o.kart('pl-basic').querySelector('a[data-donem="ay"]');
@@ -232,6 +234,31 @@ test('fyux9: engel kuralı — dönemi süren iptal/ödenmedi "Planını yönet"
     assert.equal(o.dugmeler().some((x) => x.includes('Planını yönet')), yonetVar, JSON.stringify(ek));
     assert.equal(o.amber().length, 1);
   }
+});
+
+test('fyux9: kaldırılan Satın al odaktaysa odak "Planını yönet"e geçer; odak başka yerdeyse dokunulmaz', async () => {
+  for (const dil of ['tr', 'en']) {
+    const o = ortam(dil); await bekle();
+    o.belge.activeElement = o.kart('pl-basic').querySelector('a[data-donem="ay"]');
+    El.odak = null;
+    o.uye(abone('basic', 'aylik'));
+    const yonet = o.kart('pl-basic').querySelector('.pl-eylem a.btn');
+    assert.equal(yonet.textContent, DIZE[dil].yonet);
+    assert.equal(El.odak, yonet, dil);
+    const b = ortam(dil); await bekle();
+    b.belge.activeElement = b.kart('pl-pro').querySelector('a[data-donem="ay"]');
+    El.odak = null;
+    b.uye(abone('basic', 'aylik'));
+    assert.equal(El.odak, null, dil + ': öteki kartın düğmesindeki odak yerinde kalır');
+  }
+});
+
+test('fyux9: üyenin planı ile abonelik satırının planı farklı (elle Pro, abonelik Basic) → "Planını yönet" üyenin kartında, amber Basic\'e geçmez', async () => {
+  const o = ortam('tr'); await bekle();
+  o.uye({ plan: 'pro', abonelik: { plan: 'basic', donem: 'aylik', para: 'try', durum: 'aktif', donem_bitis: GELECEK } });
+  assert.deepEqual(o.rozetler(), ['pl-pro:ck-rozet pl-simdiki:Şu anki planın']);
+  assert.ok(o.dugmeler().includes(`pl-pro:btn btn-cizgi:Planını yönet:${DIZE.tr.yol}`));
+  assert.equal(o.amber().length, 0);
 });
 
 /* ---------- 3 elle plan (abonelik satırı yok): yalnız rozet, ödeme engeli K8 ---------- */
@@ -314,14 +341,14 @@ test('fyux9 FC: rozet "Önerilen" ile aynı ızgara yerinde; gizlenen işaret ye
   assert.ok(FC.includes('.pl-sayfa .pl-ust>p:not(.pl-isaret){'));
 });
 
-test('fyux9 ?v: fiyat-plan.js fp5, fiyat-plan.css f19 (TR + EN + PIN), ust-hesap.js f37 (43 HTML + PIN); eski sürüm yok', () => {
+test('fyux9 ?v: fiyat-plan.js fp6, fiyat-plan.css f19 (TR + EN + PIN), ust-hesap.js f37 (43 HTML + PIN); eski sürüm yok', () => {
   for (const dil of ['tr', 'en']) {
-    assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.js?v=fp5" defer'));
+    assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.js?v=fp6" defer'));
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.css?v=f19"'));
     assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f37" defer'));
-    assert.ok(!/fiyat-plan\.js\?v=fp4"|fiyat-plan\.css\?v=f18"|ust-hesap\.js\?v=f36"/.test(SAYFA[dil]));
+    assert.ok(!/fiyat-plan\.js\?v=fp[45]"|fiyat-plan\.css\?v=f18"|ust-hesap\.js\?v=f36"/.test(SAYFA[dil]));
   }
-  assert.match(PIN, /"fiyat-plan\.js": "fp5"/);
+  assert.match(PIN, /"fiyat-plan\.js": "fp6"/);
   assert.match(PIN, /"fiyat-plan\.css": "f19"/);
   assert.match(PIN, /"ust-hesap\.js": "f37"/);
 });
