@@ -24,7 +24,7 @@ import { SINIRSIZ, yoneticiMi } from "./plans.js"; import { hakKalemleri, hakIad
 import { AIVIDEO_MODELLER } from "./platform.js";
 import {
   json, fail, int, sha, counts, decr, noTable, trialOut, batchLater, turnstile, account, olcum,
-  keyOf, genDay, ipPrefix, reserve, planCounts,
+  keyOf, genDay, ipPrefix, reserve, planCounts, sirayla,
 } from "./generate.js";
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { kutuphanePlan, varlikSahneSuz, semaVarlik } from "./varlik.js";  // K5: yaratıcı planda kütüphane (mantık varlik.js / varlik-blok.js)
@@ -1634,7 +1634,8 @@ async function begeniSay(db, uid) {
 
 // /gen/quota ek alanları: bayrak bu kullanıcıya açıksa { aivideo: true, aivideo_kalan: { ay, gun } } (yalnız uç listesinde olan sitede);
 // kapalıysa alan eklenmez (yanıt bayraksız hâliyle aynı kalır, arayüz alan yoksa özelliği gizler).
-export async function aivideoDurum(c, a, m, U, ek = {}) {
+// kaux12: hak = planCounts { m, ek } ya da ona çözülen söz (yalnız ay kalanında beklenir); okumalar tek turda, hata sırası eski (sirayla).
+export async function aivideoDurum(c, a, hak, U) {
   if (!siteConf(a.site).routes?.includes("POST /gen/aivideo")) return null;
   const acik = await bayrakAcik(c, a.user.id);
   if (!acik) return null;
@@ -1643,10 +1644,11 @@ export async function aivideoDurum(c, a, m, U, ek = {}) {
   const PG = yon ? SINIRSIZ : a.P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN;
   if (yon) U = SINIRSIZ;
   const [avpK, uK] = await Promise.all([keyOf(c.env, day, "avp", uid), keyOf(c.env, day, "u", uid)]);
-  const n = await counts(c.db, day, { avp: avpK, u: uK });
-  const demo = !yon && (a.P.plan === "demo" || a.P.trial_ended);
+  const yarP = yaraticiAcik(c, uid);  // klip ve beğeni yalnız Yaratıcı açıkken sorulur
+  const [n, yar, vk, klip, begeni, posttan] = await sirayla([counts(c.db, day, { avp: avpK, u: uK }), yarP, viralKredi(c, a),  // F18-8 vk: { dahil_kalan, paket_kalan, pro_paket_kalan } yalnız AIVIDEO_F18.viral açıkken
+    yarP.then(y => y && klipGosterilir(c, yon)), yarP.then(y => y ? begeniSay(c.db, uid) : 0), f18Acik(c, uid, "posttan")]);
+  const { m, ek = {} } = (await hak) || {}, demo = !yon && (a.P.plan === "demo" || a.P.trial_ended);
   const ay = demo ? 0 : ayKalan(ayTavan(a.P, m?.vg, yon), m?.vg, ek.vg), K = krediAyar(c.env);  // 23.12: + ek hak bakiyesi
-  const yar = await yaraticiAcik(c, uid), vk = await viralKredi(c, a);  // F18-8 vk: { dahil_kalan, paket_kalan, pro_paket_kalan } yalnız AIVIDEO_F18.viral açıkken
   // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
   const kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, kalan: ay * K.birim, yaratici_acik: yar, ...(vk && { viral: vk }) };
   const r = { aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)), ...(yon && { sinirsiz: true }) }, aivideo_kredi: kredi };
@@ -1654,10 +1656,10 @@ export async function aivideoDurum(c, a, m, U, ek = {}) {
   // F11b alanları yalnız Yaratıcı açıkken: bayrak kapalıyken yanıt F11 ile aynı kalır (begeni sorgusu da çalışmaz)
   if (yar) {
     r.aivideo_kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: kredi.kalan, yaratici_acik: true, ...(kredi.viral && { viral: kredi.viral }) };
-    if (await klipGosterilir(c, yon)) r.aivideo_kredi.klip_acik = true;  // F14-5: "Gerçek video" anahtarı; kapalıyken alan yok (yanıt aynı)
-    r.begeni_n = await begeniSay(c.db, uid);  // Beğendiklerim sayısı (0040 yoksa 0)
+    if (klip) r.aivideo_kredi.klip_acik = true;  // F14-5: "Gerçek video" anahtarı; kapalıyken alan yok (yanıt aynı)
+    r.begeni_n = begeni;  // Beğendiklerim sayısı (0040 yoksa 0)
   }
-  if (await f18Acik(c, uid, "posttan")) r.aivideo_posttan = true;  // F18-2: "Videoya çevir" düğmeleri (kapalıyken alan yok)
+  if (posttan) r.aivideo_posttan = true;  // F18-2: "Videoya çevir" düğmeleri (kapalıyken alan yok)
   return r;
 }
 

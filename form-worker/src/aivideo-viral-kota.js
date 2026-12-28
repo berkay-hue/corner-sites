@@ -12,7 +12,7 @@
 // İade (iadeKontrol kalıbı): işaret tek seferde silinir (DELETE … RETURNING), hak işaretin kaynağına döner; ikinci iade 0.
 //   Not: karar #39 (F19) Pro iadesini sunucunun doğruladığı hatayla ve ayda en çok 2 ile sınırlar; o sınır çağıran kipte (F18-3/4).
 // Bayrak AIVIDEO_F18.viral (aivideo-posttan.js f18Acik ile aynı anlam): ""=yalnız yönetim, "3,7"=bu kullanıcılar + yönetim, "1"=herkes.
-import { keyOf, genDay, noTable } from "./generate.js";
+import { keyOf, genDay, noTable, sirayla } from "./generate.js";
 import { yonetimMi } from "./aivideo.js";
 import { viralHak, VIRAL_PAKET, planOf } from "./plans.js";
 // F18-14 satin_al: döngüsel içe aktarma (odeme → odeme-paket → bu modül); bağlar yalnız fonksiyon içinde kullanılır.
@@ -47,15 +47,15 @@ export async function viralDurum(db, user, P, now = Date.now()) {
   if (kilitli(P)) return { dahil_kalan: 0, paket_kalan: 0, pro_dahil_kalan: 0, pro_paket_kalan: 0, kilitli: true };
   const id = user.id, hak = viralHak(user), ay = viralAyi(now);
   const kul = { vr: 0, vp: 0 }, pak = { vr: 0, vp: 0 };
-  try {
-    const { results = [] } = await db.prepare("SELECT key, n FROM gen_usage WHERE day = ? AND key IN (?, ?)").bind(ay, AY_KEY.vr(id), AY_KEY.vp(id)).all();
-    for (const r of results) kul[r.key === AY_KEY.vr(id) ? "vr" : "vp"] = Number(r.n) || 0;
-  } catch (e) { if (!noTable(e)) throw e; }
-  try {
-    const { results = [] } = await db.prepare(`SELECT tur, SUM(kalan) AS k FROM aivideo_bakiye WHERE user_id = ? AND tur IN ('vr', 'vp') AND kalan > 0
-      AND son_kullanma > ? GROUP BY tur`).bind(id, now).all();
-    for (const r of results) if (r.tur in pak) pak[r.tur] = Number(r.k) || 0;
-  } catch (e) { if (!noTable(e)) throw e; }
+  // kaux12: iki okuma aynı D1 turunda; tablo yoksa ([]) 0 sayılır, öbür hatada sırada ilk olanın hatası atılır (sirayla)
+  const tablosuz = e => { if (!noTable(e)) throw e; return {}; };
+  const [{ results: ayR = [] }, { results: pakR = [] }] = await sirayla([
+    db.prepare("SELECT key, n FROM gen_usage WHERE day = ? AND key IN (?, ?)").bind(ay, AY_KEY.vr(id), AY_KEY.vp(id)).all().catch(tablosuz),
+    db.prepare(`SELECT tur, SUM(kalan) AS k FROM aivideo_bakiye WHERE user_id = ? AND tur IN ('vr', 'vp') AND kalan > 0
+      AND son_kullanma > ? GROUP BY tur`).bind(id, now).all().catch(tablosuz),
+  ]);
+  for (const r of ayR) kul[r.key === AY_KEY.vr(id) ? "vr" : "vp"] = Number(r.n) || 0;
+  for (const r of pakR) if (r.tur in pak) pak[r.tur] = Number(r.k) || 0;
   return {
     dahil_kalan: Math.max(0, hak.vr - kul.vr), paket_kalan: pak.vr,
     pro_dahil_kalan: Math.max(0, hak.vp - kul.vp), pro_paket_kalan: pak.vp,
@@ -66,11 +66,11 @@ export async function viralDurum(db, user, P, now = Date.now()) {
 // (yalnız Enterprise plan_limits.viral_pro verebilir; hiçbir plan Viral Pro içermez).
 export async function viralKredi(c, a, now = Date.now()) {
   if (!(await viralAcik(c, a.user.id))) return null;
-  const d = await viralDurum(c.db, a.user, a.P, now);
+  // kaux12: durum ve satın alma okuması aynı D1 turunda (salt okuma; durumun hatası sırada önce)
+  const [d, sa] = await sirayla([viralDurum(c.db, a.user, a.P, now), satinAl(c, a)]);
   const v = { dahil_kalan: d.dahil_kalan, paket_kalan: d.paket_kalan, pro_paket_kalan: d.pro_paket_kalan };
   if (d.pro_dahil_kalan > 0) v.pro_dahil_kalan = d.pro_dahil_kalan;
   if (d.kilitli) v.kilitli = true;
-  const sa = await satinAl(c, a);
   if (sa) v.satin_al = sa;
   return v;
 }

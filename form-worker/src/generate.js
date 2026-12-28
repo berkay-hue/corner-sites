@@ -178,6 +178,14 @@ const decr = (db, day, items) => items.flatMap(i => {
 });
 
 const noTable = e => /no such table/i.test(e?.message || "");
+// kaux12 (HI-5): önceden başlatılmış bağımsız okumaları bekler, değerleri verilen sırayla döner. Birden çok okuma düşerse sıralı koddaki
+// gibi SIRADA ilk olanın hatası atılır (Promise.all zamanca ilk düşeni atardı: 503 not_ready / 500 server ayrımı değişebilirdi).
+// Yalnız okumalar için: yazma (INSERT/UPDATE) yapan adım buraya konmaz, sırası ve koşulu aynen kalır.
+export async function sirayla(ps) {
+  const r = await Promise.allSettled(ps);
+  for (const x of r) if (x.status === "rejected") throw x.reason;
+  return r.map(x => x.value);
+}
 
 // A15 plan sayaçları: { m, off, ek }. m = sayılan kullanım {lb, vg}; off = m'nin bu ay dışındaki payı. Demo'da deneme boyunca toplam
 // (trialMonth(created_at) .. bu ay; deneme 14 gün, en çok iki ay) → ay dönümünde sıfırlanmaz; bu ayın gen_month satırının rezerv
@@ -1025,32 +1033,35 @@ async function quotaRoute(c) {
   // A9b: girişli + plan → kullanıcı sayaçları, plan, month; stock = anahtar var VE plan izin veriyor (anonimde false)
   const a = await account(c);
   if (a?.P) {
-    let m = null, ek;
-    try { ({ m, ek } = await planCounts(db, day.slice(0, 7), a.user.id, a.user, a.P)); } catch (e) { if (!noTable(e)) throw e; }
-    if (m) {
-      const [uK, allK] = await Promise.all([keyOf(env, day, "u", a.user.id), keyOf(env, day, "all")]);
-      const n = await counts(db, day, { u: uK, all: allK });
-      const t = await stockTrial(c, a);
+    // kaux12 (HI-5): hesap (oturum) okuması önce; birbirine bağlı olmayan okumalar (plan sayacı, kullanıcı/genel sayaç, Pexels denemesi,
+    // seslendirme, AI Video + Viral, Kütüphane/Editör) aynı D1 turunda başlar (8–10 sıralı tur → 2). Hepsi salt okuma; alanlar, hak
+    // hesabı ve yanıt sırası aynı. Sonuçlar eski sırayla açılır (al): plan sayacı yoksa (0018 öncesi) öbür okumalar düşse de anonim yol;
+    // birden çok okuma düşerse sıralı koddaki gibi SIRADA ilk olanın hatası atılır.
+    const routes = siteConf(a.site).routes, U = int(env.GEN_USER_PER_DAY, 40);
+    const pcP = planCounts(db, day.slice(0, 7), a.user.id, a.user, a.P).catch(e => { if (noTable(e)) return null; throw e; });
+    const nP = Promise.all([keyOf(env, day, "u", a.user.id), keyOf(env, day, "all")]).then(([uK, allK]) => counts(db, day, { u: uK, all: allK }));
+    // 27.11 seslendirme hakkı {limit, used, ek, kalan, reset_at}: yalnız POST /gen/tts uç listesinde olan sitede
+    const sesP = routes?.includes("POST /gen/tts") ? sesDurum(db, a.user.id, a.P).catch(e => { if (noTable(e)) return null; throw e; }) : null;
+    // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede (plan sayacını yalnız ay kalanında bekler)
+    const avP = aivideoDurum(c, a, pcP, U);
+    // K1 Kütüphane / E1a Editör: { kutuphane|editor: true|false } yalnız GET /app/varlik|editor uç listesinde olan sitede; true =
+    // KULLANILABİLİR (bayrak AIVIDEO_F18 + S fazı plan, f18PlanDurum "acik"). Bayrak "1" iken planda yoksa (demo/basic) ek olarak
+    // { kutuphane_kilit|editor_kilit: true } (istemci menüde görür, sayfada "Pro'da var" gösterir); kapalı bayrakta alan yok.
+    const ozDurum = async (uc, ad) => {
+      if (!routes?.includes(uc)) return null;
+      const d = await f18PlanDurum(c, a.user, ad);
+      return { [ad]: d === "acik", ...(d === "kilit" && { [`${ad}_kilit`]: true }) };
+    };
+    const r = await Promise.allSettled([pcP, nP, stockTrial(c, a), sesP, avP, ozDurum("GET /app/varlik", "kutuphane"), ozDurum("GET /app/editor", "editor")]);
+    const al = i => { if (r[i].status === "rejected") throw r[i].reason; return r[i].value; };
+    const pc = al(0);
+    if (pc) {
+      const { m, ek } = pc, n = al(1), t = al(2), ses = al(3), av = al(4);
       const stock = Boolean(env.PEXELS_API_KEY) && (a.P.stock || Boolean(t && t.used < t.limit));
-      // 27.11 seslendirme hakkı {limit, used, ek, kalan, reset_at}: yalnız POST /gen/tts uç listesinde olan sitede
-      let ses = null;
-      if (siteConf(a.site).routes?.includes("POST /gen/tts")) {
-        try { ses = await sesDurum(db, a.user.id, a.P); } catch (e) { if (!noTable(e)) throw e; }
-      }
-      // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede
-      const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40), ek);
       // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
       const pro = av && (await proGorunur(c)) ? proBilgi(env, a.P.yonetici === true) : null;
-      // K1 Kütüphane / E1a Editör: { kutuphane|editor: true|false } yalnız GET /app/varlik|editor uç listesinde olan sitede; true =
-      // KULLANILABİLİR (bayrak AIVIDEO_F18 + S fazı plan, f18PlanDurum "acik"). Bayrak "1" iken planda yoksa (demo/basic) ek olarak
-      // { kutuphane_kilit|editor_kilit: true } (istemci menüde görür, sayfada "Pro'da var" gösterir); kapalı bayrakta alan yok.
-      const ozDurum = async (uc, ad) => {
-        if (!siteConf(a.site).routes?.includes(uc)) return null;
-        const d = await f18PlanDurum(c, a.user, ad);
-        return { [ad]: d === "acik", ...(d === "kilit" && { [`${ad}_kilit`]: true }) };
-      };
-      const kut = await ozDurum("GET /app/varlik", "kutuphane"), edt = await ozDurum("GET /app/editor", "editor");
-      return json({ ok: true, charged: false, ...planQuota(L, a.P.yonetici ? SINIRSIZ : int(env.GEN_USER_PER_DAY, 40), a.P, n, m, undefined, ek), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
+      const kut = al(5), edt = al(6);
+      return json({ ok: true, charged: false, ...planQuota(L, a.P.yonetici ? SINIRSIZ : U, a.P, n, m, undefined, ek), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
     }
   }
   const [anonK, ipK, allK] = await Promise.all([keyOf(env, day, "anon", body.anon), keyOf(env, day, "ip", ipPrefix(ip)), keyOf(env, day, "all")]);
