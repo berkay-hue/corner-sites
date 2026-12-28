@@ -22,7 +22,7 @@ if(dil==='en')C.en({"Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.":
 "E-posta adresin zaten doğrulanmış.":"Your email address is already verified.",
 "Doğrulama bağlantısını e-postana gönderdik. Bağlantı 24 saat geçerli.":"We’ve sent a verification link to your email. The link is valid for 24 hours.",
 "Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.":"We’ve sent a verification link to {e}. The link is valid for 24 hours.",
-"Çok fazla doğrulama e-postası istendi. Biraz sonra yeniden dene.":"Too many verification emails requested. Try again later.",
+"Saatte en çok 3 doğrulama e-postası gönderebiliriz. Bir saat içinde yeniden dene.":"We can send up to 3 verification emails an hour. Try again within the hour.",
 "Yeni adres şu anki adresinle aynı.":"The new address is the same as your current one.",
 "Bu e-posta başka bir hesapta kayıtlı.":"This email is registered to another account.",
 "Aylık":"Monthly","Yıllık":"Yearly","Etkin":"Active","Ödeme alınamadı":"Payment failed","Sona erdi":"Ended","İptal edildi":"Cancelled",
@@ -85,7 +85,8 @@ function dogrulaCiz(){
   var bekleyen=typeof u.pending_email==='string'&&u.pending_email;
   if(u.email_verified!==false&&!bekleyen){k.hidden=true;return}
   k.appendChild(el('p',null,bekleyen?t('Yeni adresin {e} doğrulama bekliyor. Bağlantıya tıklayınca adresin değişir; o zamana kadar bu adresle giriş yaparsın.',{e:bekleyen}):t('E-posta adresin henüz doğrulanmadı. İçerik üretmek için e-postandaki bağlantıya tıkla; bağlantı 24 saat geçerli.')));
-  var s=el('div','alt-sira'),b=el('button','btn btn-cizgi',t('Doğrulama e-postasını yeniden gönder'),{type:'button',id:'dogrula-gonder'});
+  /* hsux7 (UX-14, OZ-6): doğrulanmamış ya da bekleyen adreste Profil'in tek birincili bu düğmedir (btn-ana + data-birincil, panel.js işaretler) */
+  var s=el('div','alt-sira'),b=el('button','btn btn-ana',t('Doğrulama e-postasını yeniden gönder'),{type:'button',id:'dogrula-gonder','data-birincil':''});
   b.addEventListener('click',function(){dogrulaGonder(b)});s.appendChild(b);k.appendChild(s);k.hidden=false;
 }
 function dogrulaGonder(b){
@@ -95,7 +96,8 @@ function dogrulaGonder(b){
     bitir();
     if(j._s===200&&j.already){KU().email_verified=true;dogrulaDurum();bildir('E-posta adresin zaten doğrulanmış.','ok');return}
     if(j._s===200){if(j.pending_email)bildir('Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.','ok',{e:j.pending_email});else bildir('Doğrulama bağlantısını e-postana gönderdik. Bağlantı 24 saat geçerli.','ok');return}
-    if(j._s===429){bildir('Çok fazla doğrulama e-postası istendi. Biraz sonra yeniden dene.','hata');return}
+    /* hsux7 (VE-10): sınır W verifySlot VERIFY_HOUR_MAX (saatte 3) ile aynı; kullanıcı ne kadar bekleyeceğini bilir */
+    if(j._s===429){bildir('Saatte en çok 3 doğrulama e-postası gönderebiliriz. Bir saat içinde yeniden dene.','hata');return}
     if(j._s===503&&j.error==='mail'){bildir('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','hata');return}
     genelHata(j);
   });

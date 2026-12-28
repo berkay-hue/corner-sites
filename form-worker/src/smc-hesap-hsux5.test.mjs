@@ -14,7 +14,7 @@
 //    (birincil aynı işi yapar); düzenleme kipinde çubuk gezinme görünümünde (ol[data-duzen]: çizgi yok, halka belirgin, ad altı çizili); kayıt
 //    sürerken ikinci kayıt yok (atla kaydederken Devam kapalı); düzenlemede geçerli adım düğmesinde aria-current; tarih parçası bölünmez
 //    (.hs-tarih-t); adım düğmesi position:relative (eksi paylı kenar tıklanır); ÖRNEK kipinde #k-atla adresi gitYol kuralıyla (#ornek).
-// ?v: smc-hesap.js f93 (33 HTML), smc-hesap.css f66 (12 HTML); MV hesap-kurulum f5.
+// ?v: smc-hesap.js f94 (33 HTML; hsux7), smc-hesap.css f67 (12 HTML); MV hesap-kurulum f5.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -241,7 +241,7 @@ test("2) J: #k-atla adresi donusR() (yoksa HTML yedeği); ÖRNEK kipinde gitYol 
   // ÖRNEK: gitYol ile aynı (# yoksa #ornek) — ?r= yokken de boş formda doğrudan tık örnek kipte kalır
   assert.equal(kos("/hesap/baglantilar", true), "/hesap/baglantilar#ornek"); assert.equal(kos("/video", true), "/video#ornek"); assert.equal(kos("", true), "/genel-bakis#ornek");
   assert.ok(J.includes("function gitYol(u){if(ORNEK&&API&&u.indexOf('#')<0)u+='#ornek';"), "kural gitYol ile aynı");
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f5'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f9','hesap-kurulum\.js':'f5'\}/);
   assert.ok(J.includes("tonAd:tonAd,tarih:tarih,"), "C.tarih");
   // notBirak ile Genel bakış'ta gösterilen cümleler J sözlüğünde (modül orada yüklenmez)
   assert.ok(J.includes('"Marka sesin kaydedildi.":"Your brand voice is saved.",'));
@@ -280,16 +280,16 @@ test("CSS (smc-hesap.css, kurulum kapsamı): adım düğmesi görünümü eski l
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f93 (33), smc-hesap.css f66 (12) TR + EN; eski f89–f92 / f63–f65 yok", () => {
+test("?v: smc-hesap.js f94 (33; hsux7), smc-hesap.css f67 (12) TR + EN; eski f89–f93 / f63–f66 yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f93" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f66">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f(89|9[012])"|smc-hesap\.css\?v=f6[345]"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f94" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f67">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(89|9[0-3])"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
 });

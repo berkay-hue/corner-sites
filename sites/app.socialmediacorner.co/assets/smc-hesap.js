@@ -493,7 +493,8 @@ function kayitOturum(j){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Hesab
 function yenileOturum(j){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Şifren yenilendi.','ok');location.assign(yol('genel'))}
 
 /* ---- veri indirme (izin listesi burada kalır; Ayarlar modülü C.indirKur ile bağlar) ---- */
-function indir(veri,ad){try{var u=URL.createObjectURL(new Blob([JSON.stringify(veri,null,2)],{type:'application/json'})),a=el('a',null,null,{href:u,download:ad});d.body.appendChild(a);a.click();a.remove();zaman(function(){URL.revokeObjectURL(u)},1000);return true}catch(e){return false}}
+/* hsux7 (HI-12 madde 4): dosya girintisiz yazılır (büyük hesapta ikinci girintili stringify ~1,5 kat yer ve ana iş parçacığı yükü); içerik aynı */
+function indir(veri,ad){try{var u=URL.createObjectURL(new Blob([JSON.stringify(veri)],{type:'application/json'})),a=el('a',null,null,{href:u,download:ad});d.body.appendChild(a);a.click();a.remove();zaman(function(){URL.revokeObjectURL(u)},1000);return true}catch(e){return false}}
 /* indirilen dosyaya bu tarayıcıdaki panel kayıtları da eklenir (this_browser). Yalnız izin listesi; oturum jetonu, notlar ve
    biletler asla. Her okuma try/catch, JSON değilse ham metin, değer başına ~20 KB'ta kesilir. */
 var IZINLI_TAM=['smc-ses-v1','smc-ses-secim','smc-kurgu-video','smc-kurgu-gorsel','smc-gorsel-video','smc-gorsel-gorsel','smc-gorsel-linkedin','smc-gorsel-blog','smc-anon','ck_tema','smc-tema','smc-dil','smc-ray','smc-cerez'],
@@ -513,7 +514,8 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
     bildir('ÖRNEK: Verilerin JSON dosyası olarak indirildi.','ok');return;
   }
   var bitir=mesgul(b,'Hazırlanıyor…');
-  istek('/app/export').then(function(j){
+  /* hsux7 (HI-12 madde 1): büyük hesapta dışa aktarma yavaş ağda 12 sn'yi geçebilir; sunucu işini bitirirken istemci "network" demesin */
+  istek('/app/export',undefined,undefined,{sure:60000}).then(function(j){
     bitir();
     if(j._s===200){delete j._s;j.this_browser=buTarayici();if(indir(j,'smc-verilerim.json'))bildir('Verilerin JSON dosyası olarak indirildi.','ok');else bildir('Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.','hata');return}
     genelHata(j);
@@ -527,7 +529,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f8','hesap-kurulum.js':'f5'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f9','hesap-kurulum.js':'f5'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
@@ -644,7 +646,8 @@ function yerelDinle(){try{window.addEventListener('storage',function(e){
   if(!SAHIP_ID&&!KULLANICI&&!tokenAl())return;
   try{var ss=depo('s'),z=+(ss&&ss.getItem('smc-yerel-yenile'))||0,n=Date.now();if(n>=z&&n-z<30000)return;if(ss)ss.setItem('smc-yerel-yenile',String(n))}catch(x){}
   location.reload()})}catch(e){}}
-function cikisKur(){$$('#cikis').forEach(function(b){perf(b);b.addEventListener('click',function(){
+/* hsux7 (UX-18, H-8): Ayarlar › Oturum'daki "Bu cihazdan çıkış yap" (button[data-cikis]) hesap menüsündeki #cikis ile aynı işi yapar */
+function cikisKur(){$$('#cikis,button[data-cikis]').forEach(function(b){perf(b);b.addEventListener('click',function(){
   if(bosMu(b))return;
   if(ORNEK){yerelTemizle();notBirak('Çıkış yaptın.','ok');gitYol(yol('giris'));return}
   var bitir=mesgul(b,'Çıkış yapılıyor…');
@@ -2216,8 +2219,10 @@ function ayarSekmeKur(){
   var kap=$('.ay-sekmeler');if(!kap)return;
   /* Faz 5 B-4: Görünüm > Yoğunluk bölümü HTML'de hidden gelir; theme.js yoğunluk betiği (ckYogunluk) yüklüyse açılır, yoksa gizli kalır */
   var yb=$('[data-yogunluk-bolum]');if(yb)yb.hidden=!window.ckYogunluk;
-  /* Faz 8: her sekmenin ana eylemine birincil ipucu (gizli sekmedekiler seçilmez; tek işaret ust-hesap.js'te) */
-  ['#eposta-degis-ac','#p-plan .alt-sira a.btn','#p-veri section:not(.sheet-hata)>[data-indir]'].forEach(function(sel){var x=$(sel);if(x)x.setAttribute('data-birincil','')});
+  /* Faz 8: her sekmenin ana eylemine birincil ipucu (gizli sekmedekiler seçilmez; tek işaret ust-hesap.js'te).
+     hsux7 (UX-14, OZ-6, K9): Profil'de sabit birincil yok — "E-postayı değiştir" nadir iş; doğrulanmamış ya da bekleyen adreste birincil
+     hesap-ayar.js'in kutuya eklediği "Doğrulama e-postasını yeniden gönder"dir (Görünüm'deki gibi, doğrulanmış Profil'de amber yok) */
+  ['#p-plan .alt-sira a.btn','#p-veri section:not(.sheet-hata)>[data-indir]'].forEach(function(sel){var x=$(sel);if(x)x.setAttribute('data-birincil','')});
   var q=/[?&]sekme=([a-z]+)/.exec(location.search),a=q&&AY_SEKME[q[1]];
   if(!a&&location.hash.slice(1).split('&').indexOf('sil')>=0)a='veri';
   if(a){var hedef=$('#s-'+a);if(hedef)$$('[role="tab"]',kap).forEach(function(x){var bu=x===hedef,p=$('#'+x.getAttribute('aria-controls'));
@@ -2226,9 +2231,21 @@ function ayarSekmeKur(){
     for(var x in AY_SEKME)if(AY_SEKME[x]===id)k=x;if(!k)return;
     var ara=location.search.replace(/^\?/,'').split('&').filter(function(v){return v&&!/^sekme=/.test(v)});if(k!=='profil')ara.push('sekme='+k);
     try{history.replaceState(history.state,'',location.pathname+(ara.length?'?'+ara.join('&'):'')+location.hash)}catch(err){}});
+  ayarTazeleKur();
   var ak=$('#ay-kota');if(!ak)return;
   kotaAl(function(r){kotaCiz(r,ak)});
 }
+/* hsux7 (HI-14): başka sekmede doğrulayıp dönen kullanıcı — sekme görünür olunca, yalnız adres doğrulanmamışken ya da yeni adres beklerken bir kez
+   /auth/me istenir; e-posta, doğrulama ve bekleyen adres güncellenir, kutu ve rozet yeniden çizilir (hesap-ayar.js dogrulaDurum). Sürekli yoklama yok;
+   istek sürerken yeni olay istek atmaz. Hata ya da 401 sessiz geçilir (oturum değişimi yerelDinle'de). ÖRNEK kipinde istek yok. */
+function ayarTazeleKur(){if(ORNEK)return;var sur=false;
+  d.addEventListener('visibilitychange',function(){var u=KULLANICI;
+    if(d.visibilityState!=='visible'||sur||!u||!(u.email_verified===false||(typeof u.pending_email==='string'&&u.pending_email)))return;
+    sur=true;istek('/auth/me','GET',undefined,{sure:8000}).then(function(j){sur=false;
+      if(!(j._s===200&&j.user)||KULLANICI!==u)return;var y=j.user;
+      ['email_verified','pending_email'].forEach(function(k){if(y[k]===undefined)delete u[k];else u[k]=y[k]});
+      if(typeof y.email==='string'&&y.email&&y.email!==u.email){u.email=y.email;var e=$('#a-eposta');if(e)e.textContent=u.email;$$('.alt-kim .kullanici').forEach(function(x){x.textContent=u.email})}
+      ayarDogrula()})})}
 /* Faz 6: açılışta ekran değişimi odak taşımaz (ilk Tab "İçeriğe geç"e gider; sayfa yüklenirken başlığa zorla odak yok) */
 function yukle(){
   if(SAYFA==='kurulum')kurulumBasla();

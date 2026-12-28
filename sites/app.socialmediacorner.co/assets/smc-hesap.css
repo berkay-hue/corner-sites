@@ -611,9 +611,33 @@ body[data-sayfa="ayarlar"] .st-icerik .dokum dt{color:var(--ink3);font:var(--t-1
 body[data-sayfa="ayarlar"] .st-icerik .dokum dt::after{content:none}
 body[data-sayfa="ayarlar"] .st-icerik .dokum dd{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0;color:var(--ink);font:var(--t-13);font-weight:var(--ck-fw-orta);overflow-wrap:anywhere}
 body[data-sayfa="ayarlar"] .st-icerik .alt-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-/* T9 sekmeler: Profil · Plan ve kullanım · Görünüm · Veriler; ilk bölümün üst çizgisi sekme çizgisiyle çakışmasın */
+/* T9 sekmeler: Profil · Plan ve kullanım · Görünüm · Veriler; ilk bölümün üst çizgisi sekme çizgisiyle çakışmasın.
+   hsux7 (UX-16): kural bölüm kuralından (.kol.ayar …>.sheet, border-top) zayıf kaldığı için sekme çizgisinin 8 px altında ikinci çizgi
+   görünüyordu; aynı zincirle yazılır, sekme altında tek çizgi kalır */
 body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler{margin-bottom:var(--s2)}
-body[data-sayfa="ayarlar"] .st-icerik .ck-sekme-panel>.sheet:first-child{border-top:0}
+body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet:first-child{border-top:0}
+/* hsux7 (HI-6, B10): dar ekranda dört sekme de görünür, adlar aynı, kit değişmez. ≤400 px aralık 2 px ve iç boşluk 8 px (360 px'te EN dahil tek
+   satır); ≤359 px (320 px telefon) liste 2×2 ızgara, her hücre 44 px; taşma maskesi kalkar (kaydırma yok) */
+@media (max-width:400px){
+  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{gap:var(--ck-s2)}
+  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{padding:0 var(--ck-s8)}
+}
+@media (max-width:359.98px){
+  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;mask-image:none}
+  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{justify-content:center}
+}
+/* hsux7 (UX-19): AI etiketi henüz seçilmemişken iki seçenek de kenarlıklı ve yüzey zeminli: gri blok değil, seçilecek iki düğme */
+body[data-sayfa="ayarlar"] .st-icerik #ay-ai-etiket:not(:has([aria-checked="true"]))>[role="radio"]{border-color:var(--line);background:var(--ck-surface);color:var(--ink)}
+/* hsux7 (UX-15): açık diyalogda gönder düğmesi (.btn-ana) birincil dolguyu alır; panel.js diyalog içini aday saymaz (kalıcı yol kabukta).
+   Diyalog açıkken arka plan inert ve sayfanın birincili hayalete iner: ekranda tek amber kalır. Vazgeç çizgi. Zorunlu renklerde Highlight */
+body[data-sayfa="ayarlar"] dialog.dlg-k[open] .btn-ana{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){body[data-sayfa="ayarlar"] dialog.dlg-k[open] .btn-ana:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
+body[data-sayfa="ayarlar"] dialog.dlg-k[open] .btn-ana:is(:disabled,[aria-disabled="true"]:not([aria-busy="true"])){background:var(--sunken);border-color:var(--line);border-style:dashed;color:var(--ink2)}
+body[data-sayfa="ayarlar"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]:not(.btn-tehlike){background:transparent;border-color:var(--line);color:var(--ink)}
+@media (forced-colors:active){
+  body[data-sayfa="ayarlar"] dialog.dlg-k[open] .btn-ana{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
+  body[data-sayfa="ayarlar"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]:not(.btn-tehlike){forced-color-adjust:auto;background:Canvas;border-color:CanvasText;color:CanvasText}
+}
 body[data-sayfa="ayarlar"] .st-icerik .ay-kota{display:grid;gap:var(--s2);width:100%}
 @media (min-width:900px){
   body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet{grid-template-columns:var(--s-px240) minmax(0,var(--s-px560));column-gap:var(--g4)}
@@ -1015,8 +1039,9 @@ body[data-sayfa="ayarlar"] .st-icerik [data-hs-bekle] #ay-ai-etiket>*{visibility
 /* tercih cümlesi modül kurulunca yazılır: satırın yeri baştan ayrılı (altındaki kural cümlesi kaymaz) */
 body[data-sayfa="ayarlar"] .st-icerik #ay-ai-durum{min-height:var(--ck-lh-13)}
 body[data-sayfa="ayarlar"] .st-icerik .dokum dd>.ck-iskelet{flex:none;height:var(--ck-lh-13)}
-/* inceleme B1: dar ekranda (< 390 px) Profil satırları etiket üstte, değer altta — e-posta ve "Doğrulandı" rozeti aynı satıra sığar, kullanıcı
-   gelince satır büyüyüp alttaki bölümleri kaydırmaz (320 px CLS 0,046 idi) */
-@media (max-width:389.98px){
-  body[data-sayfa="ayarlar"] .st-icerik #p-profil .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
+/* inceleme B1 (hsux4): dar ekranda Profil satırları etiket üstte, değer altta — e-posta ve "Doğrulandı" rozeti aynı satıra sığar, kullanıcı
+   gelince satır büyüyüp alttaki bölümleri kaydırmaz (320 px CLS 0,046 idi).
+   hsux7 (UX-19): ≤560 px'te bütün Ayarlar dökümlerinde (Profil, Plan) etiket üstte; 88 px sütun kalkar, "Sonraki yenileme" iki satıra kırılmaz */
+@media (max-width:560px){
+  body[data-sayfa="ayarlar"] .st-icerik .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
 }
