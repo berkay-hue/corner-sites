@@ -41,7 +41,7 @@ function islev(src, ad) {
 // ───────────────────────── sayfalar: betik sırası + ?v ─────────────────────────
 
 const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor-kayit.js', 'editor-liste.js', 'editor.js'];
-const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f3', 'editor-ai-panel.js': 'f12', 'editor.js': 'f44', 'editor-ses.js': 'f7', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f3', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2', 'editor-liste.js': 'f3' };
+const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f3', 'editor-ai-panel.js': 'f12', 'editor.js': 'f44', 'editor-ses.js': 'f8', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f3', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2', 'editor-liste.js': 'f3' };
 
 for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
   test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f5 editor.css'ten sonra; satır içi betik yok`, () => {

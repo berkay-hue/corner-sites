@@ -321,7 +321,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), ust-hesap.js f37 (43), giris-kapisi.js 
   for (const p of html) {
     const h = oku(p);
     say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f113" defer/g) || []).length;
-    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f50"/g) || []).length;
+    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f51"/g) || []).length;
     say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g4" data-erken="me( quota)?"><\/script>/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[3-9]|9[0-3])"|ust-hesap\.js\?v=f3[456]"|giris-kapisi\.js(\?v=g1)?"/.test(h), p);
     if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g4") < h.indexOf("</head>"), p + ": kapı <head>'de");

@@ -1,4 +1,4 @@
-/* varlik-kit.js?v=f4 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+/* varlik-kit.js?v=f5 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
    f4 (kabukek1): 2 renk varken "Kaldır" ikisini birden kaldırır (kural hiç ya da 2–5; tek renkli geçersiz kit kalmaz, "Renk ekle"
    de iki satır açar). O durumda Kaldır düğmeleri kural ipucunu (#vk-kit-renk-ip) aria-describedby ile okutur; yeni metin yok.
    f3 (ktux9 inceleme + son ?v artışı): 403 yinelemesi yalnız kullanıcının değiştirmediği logo alanında (seçtiği bayat logo yinelenmez:
@@ -272,8 +272,10 @@ function kartKur(a){
     x.addEventListener('blur',function(){var n=hexNorm(x.value);if(n)x.value=n});
     /* kabukek1: en az sayıdayken (2) kaldırmak hepsini kaldırır: kit "hiç renk" olur, kayıt kural hatasına düşmez; odak "Renk ekle"ye */
     k.addEventListener('click',function(){var i=satirlar.indexOf(s);if(i<0)return;
-      if(satirlar.length<=RENK_MIN){satirlar.forEach(function(o){o.li.remove()});satirlar=[]}else{satirlar.splice(i,1);li.remove()}
-      sira();hataTemizle();kirli(true);var o=satirlar[Math.min(i,satirlar.length-1)];(o?o.hex:ekleB).focus()});
+      var hepsi=satirlar.length<=RENK_MIN;if(hepsi){satirlar.forEach(function(o){o.li.remove()});satirlar=[]}else{satirlar.splice(i,1);li.remove()}
+      sira();hataTemizle();kirli(true);var o=satirlar[Math.min(i,satirlar.length-1)];(o?o.hex:ekleB).focus();
+      /* inceleme 4: iki satır birden gidince durum bölgesi var olan "Kaydedilmemiş değişiklik var" cümlesini duyurur (logo yüklemedeki gibi) */
+      if(hepsi)durum.textContent=kirliNot.textContent});
     satirlar.push(s);liste.appendChild(li);sira();return s;
   }
   /* ktux9 (UX-8): kural "hiç ya da 2–5 renk"; ilk tıkta iki satır açılır, form geçersiz (tek renk) duruma düşmez */

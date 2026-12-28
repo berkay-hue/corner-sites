@@ -8,6 +8,9 @@
 //    html[data-on-dogrula(-not)] + --on-dogrula(-not)); studyo.css yeri ayırır, uyarı/not gelince ayrılan yer kalkar. Misafirde, başka
 //    oturumda ve doğrulanmış üyede hiçbir şey yapılmaz.
 // 4) Marka kiti: 2 renk varken "Kaldır" ikisini birden kaldırır (kural hiç ya da 2–5); o durumda Kaldır kural ipucunu okutur.
+// İnceleme: (1) uyarının gelmeyeceği yollarda (misafir dalları, 401, ağ/5xx, hesap sayfasında kullanıcısız kutu) ayrılan yer bırakılır;
+// (2) kilitli ray bağlantısı ipucuna yazılmaz (theme.js rozetsiz açmaz); (4) 2→0'da durum bölgesi var olan cümleyi duyurur;
+// (7) zorunlu renklerde meşgul satır GrayText (Çıkış hariç).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -60,6 +63,10 @@ test("1 menü: meşgul satır kuralı taban satırı ve hover'ı geçer (0,3,1, 
   assert.ok(!/:is\(#cikis,\[data-cikis\]\):not\(\[aria-busy/.test(c), "kaux1: meşgulde kırmızı kalır");
   /* menüde amber yok, yeni renk/token yok */
   assert.ok(!/--accent/.test(MESGUL + CIKIS));
+  /* inceleme 7: zorunlu renklerde meşgul satır GrayText; Çıkış yap hariç (:not(#cikis,[data-cikis]) → 1,3,1 > 1,1,0) */
+  const ZR = '  .st-menu :is(a,button:not([role="radio"]))[aria-busy="true"]:not(#cikis,[data-cikis]){color:GrayText}\n';
+  assert.equal(c.split(ZR).length - 1, 1); assert.ok(c.indexOf(CIKIS) < c.indexOf(ZR));
+  const fb = c.lastIndexOf("@media (forced-colors:active){", c.indexOf(ZR)); assert.ok(fb > 0 && c.indexOf("\n}", fb) > c.indexOf(ZR), "zorunlu renkler bloğunda");
 });
 
 /* ---------- 2) panel.js / theme.js yedek eşliği ---------- */
@@ -70,7 +77,7 @@ test("2 eşlik: panel.js panel.css yedeği = HTML'lerin panel.css sürümü; the
   assert.deepEqual([pc.n, pj.n, tm.n], [58, 58, 58]);
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + pc.s[0]]);
   assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=" + pj.s[0]]);
-  assert.deepEqual([pc.s[0], pj.s[0], tm.s[0]], ["f22", "f23", "f23"]);
+  assert.deepEqual([pc.s[0], pj.s[0], tm.s[0]], ["f22", "f24", "f24"]);
 });
 
 /* ---------- 3) kabuk ipucu ---------- */
@@ -169,15 +176,54 @@ test("3c ust-hesap.js: doğrulanmamış üyede uyarı ve not yüksekliği yol|ge
   /* dinleyici: smc-uye her gelişte; üye önceden geldiyse bir kez hemen */
   assert.ok(UH.includes("if(window.smcUye)ipucuDogrula(window.smcUye);d.addEventListener('smc-uye',function(e){ipucuDogrula(e&&e.detail)});"));
 });
-test("3d ust-hesap.js: ray bağlantıları smc:aivideo/kutuphane/editor sonrasında ipucuna (kilitli de görünür); hata (acik null) değiştirmez", () => {
+test("3d ust-hesap.js: ray bağlantıları smc:aivideo/kutuphane/editor sonrasında ipucuna (yalnız açık; kilitli yazılmaz); hata (acik null) değiştirmez", () => {
   const k = uhKos(), ol = (t, x) => k.dinle["smc:" + t]({ detail: x });
-  ol("aivideo", { acik: true, kalan: null }); ol("kutuphane", { acik: false, kilit: true }); ol("editor", { acik: true, kilit: false });
+  ol("aivideo", { acik: true, kalan: null }); ol("kutuphane", { acik: true, kilit: false }); ol("editor", { acik: true, kilit: false });
   assert.equal(k.oku().r, "av ku ed");
   ol("aivideo", { acik: null }); ol("kutuphane", null); assert.equal(k.oku().r, "av ku ed", "hata son bilineni korur");
-  ol("aivideo", { acik: false }); ol("editor", { acik: false, kilit: false }); assert.equal(k.oku().r, "ku");
+  /* inceleme 2: kilitli (Pro rozetli) yazılmaz; theme.js onu rozetsiz açmasın (aynı sekmede hak-cip.js 'k' ile rozetli açar) */
+  ol("kutuphane", { acik: false, kilit: true }); assert.equal(k.oku().r, "av ed");
+  ol("aivideo", { acik: false }); ol("editor", { acik: false, kilit: true }); assert.equal(k.oku().r, "");
+  ol("kutuphane", { acik: true, kilit: false }); assert.equal(k.oku().r, "ku");
   const n = uhKos({ oturum: null }); n.dinle["smc:aivideo"]({ detail: { acik: true } }); assert.equal(n.oku(), null, "misafirde yazılmaz");
   /* kişisel veri yok: yalnız f/r/d/n alanları */
   assert.deepEqual(Object.keys(k.oku()).sort(), ["d", "f", "r"]);
+});
+test("3f inceleme 1: uyarı gelmeyecekse ayrılan yer kalkar — Stüdyo meIsle misafir dalları, 401 (kayıt da silinir), ağ/5xx; hesap sayfasında kutu kullanıcısız açılınca", () => {
+  /* yerBirak kayda dokunmaz; ipucuSil kaydı siler */
+  const ip = { f: iz(TOK), r: "av", d: { "/|1280": 56 }, n: { "/|1280": 76 } }, H = { "data-on-dogrula": "", "data-on-dogrula-not": "" };
+  const k = uhKos({ ipucu: ip, html: H }); vm.runInContext("yerBirak()", k.ctx);
+  assert.deepEqual(k.kok.oz, {}); assert.deepEqual(k.kok.stil, { "--on-dogrula": "silindi", "--on-dogrula-not": "silindi" }); assert.deepEqual(k.oku(), ip, "yerBirak kaydı korur");
+  vm.runInContext("ipucuSil()", k.ctx); assert.equal(k.oku(), null, "ipucuSil kaydı siler");
+  /* meIsle dalları (kaynak): 401 → yerBirak + ipucuSil (giriş kapısı yönlendirmesinden önce); 403 origin/404/503 → yerBirak; ağ/5xx → yerBirak;
+     API ya da oturum yoksa misafir → yerBirak. 200 dalı dokunmaz (ipucuDogrula 'smc-uye' ile karar verir) */
+  const ME = UH.slice(UH.indexOf("function meIsle(j){"), UH.indexOf("/* kaux2 (GÜV-1, YENİ-1, VE-1)"));
+  assert.ok(ME.includes("if(j._s===401){tokenSil();yerelTemizle();yerBirak();ipucuSil();"));
+  assert.ok(ME.includes("j._s===404||(j._s===503&&j.error==='not_ready')){yerBirak();durum('misafir');uyelikYaz('kapali');return}"));
+  assert.ok(ME.includes("  yerBirak();meHata=true;\n}"), "ağ/5xx");
+  assert.ok(!ME.split("\n")[1].includes("yerBirak"), "200 dalı yer bırakmaz");
+  assert.ok(UH.includes("if(!API||!tokenAl()){yerBirak();durum('misafir');uyelikYokla();return}"));
+  /* hesap sayfası: [data-oturum] kutusu açılınca doğrulanmamış üye yoksa bırakılır */
+  const HB = UH.slice(UH.indexOf("if(!ust&&$('#hesap-menu')&&(root.hasAttribute('data-on-dogrula')"), UH.indexOf("menuKur();teklifKur();studyoBasla();"));
+  assert.ok(HB.length > 100 && HB.length < 1200, "hesap bloğu");
+  function hesapKos({ html = H, gizli = true } = {}) {
+    const kok = { oz: { ...html }, hasAttribute(a) { return a in this.oz; } }; const s = { birak: 0, gozcu: null };
+    const kutu = { hidden: gizli };
+    class MutationObserver { constructor(f) { this.f = f; s.gozcu = this; } observe(n, o) { this.n = n; this.o = o; this.bagli = true; } disconnect() { this.bagli = false; } }
+    const win = {};
+    vm.runInNewContext(HB, { ust: null, root: kok, window: win, MutationObserver, yerBirak: () => s.birak++, $: (q) => (q === "#hesap-menu" ? {} : q === "[data-oturum]" ? kutu : null) });
+    s.ac = (u) => { win.smcUye = u; kutu.hidden = false; s.gozcu.f(); };
+    return s;
+  }
+  /* kapalı / hata: kutu kullanıcısız açılır → bırakılır */
+  let h = hesapKos(); assert.equal(h.gozcu.bagli, true); assert.deepEqual(JSON.parse(JSON.stringify(h.gozcu.o)), { attributes: true, attributeFilter: ["hidden"] });
+  h.ac(undefined); assert.deepEqual([h.birak, h.gozcu.bagli], [1, false]);
+  /* doğrulanmamış üye: kalır (uyarı gelir); doğrulanmış: bırakılır (yerSil zaten kaldırmıştı) */
+  h = hesapKos(); h.ac({ email_verified: false }); assert.equal(h.birak, 0);
+  h = hesapKos(); h.ac({ email_verified: true }); assert.equal(h.birak, 1);
+  /* kutu baştan açıksa hemen bakılır; ayrılan yer yoksa hiç kurulmaz */
+  assert.equal(hesapKos({ gizli: false }).birak, 1);
+  assert.equal(hesapKos({ html: {} }).gozcu, null);
 });
 test("3e studyo.css: yer yalnız html[data-on-dogrula(-not)] altında ayrılır; uyarı/not gelince kalkar; boş not yeri görünmez", () => {
   const c = yorumsuz(SC);
@@ -257,6 +303,14 @@ test("4a kit: 2 renk varken Kaldır ikisini birden kaldırır (hiç renk, geçer
     const put = t.istek.filter((x) => x.y === "PUT"); assert.equal(put.length, 1); assert.deepEqual(put[0].g.renkler, []);
     assert.equal(sinifli(t.kk.kok, "vk-kit-hata").filter((x) => !x.hidden).length, 0, "kural hatası yok");
   }
+  /* inceleme 4: iki satır birden gidince durum bölgesi (role=status) var olan "Kaydedilmemiş değişiklik var" cümlesini duyurur */
+  for (const en of [false, true]) {
+    const t = vkKur({ en, renkler: ["#FFB71B", "#1B1F24"] }); await bekle();
+    const durum = ara(t.kk.kok, (x) => x.ozn && x.ozn.role === "status")[0];
+    kaldirlar(t, en)[0].click(); assert.equal(durum.textContent, en ? "You have unsaved changes" : "Kaydedilmemiş değişiklik var");
+    const u = vkKur({ en, renkler: ["#FFB71B", "#1B1F24", "#2F6FED"] }); await bekle();
+    const d2 = ara(u.kk.kok, (x) => x.ozn && x.ozn.role === "status")[0]; kaldirlar(u, en)[0].click(); assert.equal(d2.textContent, "", "tek satır silmede duyuru yok");
+  }
 });
 test("4b kit: 3+ renkte Kaldır yalnız o satırı kaldırır; 2'ye inince Kaldır düğmeleri kural ipucunu okutur (aria-describedby), 3'te okutmaz", async () => {
   const t = vkKur({ renkler: ["#FFB71B", "#1B1F24", "#2F6FED"] }); await bekle();
@@ -274,15 +328,16 @@ test("4b kit: 3+ renkte Kaldır yalnız o satırı kaldırır; 2'ye inince Kald�
 });
 
 /* ---------- 5) metin değişmedi + ?v ---------- */
-/* taban: bu testi ekleyen commit'in atası (commit öncesi HEAD). Yalnız kabukek1 commit'i uçtayken karşılaştırılır; sonraki işler
-   metinleri bilerek değiştirebilir, o zaman test atlanır (zaman bombası olmaz). */
+/* taban: bu testi ekleyen commit'in atası (commit öncesi HEAD). Yalnız uçtaki commit'lerin hepsi kabukek1'inken (konu satırında
+   "kabukek1" ya da "Kabuk ek 1") karşılaştırılır; sonraki işler metinleri bilerek değiştirebilir, o zaman test atlanır (zaman bombası olmaz). */
 const AG = fileURLToPath(new URL("../..", import.meta.url));
 const git = (...a) => execFileSync("git", ["-C", AG, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 });
 function tabanBul() {
   try {
     const bas = git("rev-parse", "HEAD").trim(), ekl = git("log", "--diff-filter=A", "--format=%H", "--", "form-worker/src/smc-kabuk-kabukek1.test.mjs").trim().split("\n").pop();
     if (!ekl) return bas; /* henüz commit edilmedi */
-    return ekl === bas ? bas + "^" : null;
+    const konular = git("log", "--format=%s", ekl + "^..HEAD").trim().split("\n");
+    return konular.every((k) => /kabukek1|Kabuk ek 1/.test(k)) ? ekl + "^" : null;
   } catch { return null; }
 }
 const TABAN = tabanBul();
@@ -297,14 +352,15 @@ test("5 metin: değişen betiklerde T()/L() dizeleri tabanla aynı (yeni dize yo
   for (const p of HTML) { const eski = tabanOku(p); if (eski != null) assert.equal(vsiz(oku(p)), vsiz(eski), p); }
 });
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm hiçbir HTML'de ve yükleyici sabitinde yok", () => {
-  const V = { "studyo.css": ["f49", "f48", 53], "panel.js": ["f23", "f22", 58], "theme.js": ["f23", "f22", 58], "ust-hesap.js": ["f50", "f49", 43], "varlik-kit.js": ["f4", "f3", 2], "aivideo.js": ["f93", "f92", 2], "editor-ses.js": ["f7", "f6", 2], "studyo-kurgu-ek.js": ["f26", "f25", 4] };
-  for (const [f, [y, e, n]] of Object.entries(V)) {
+  /* [yeni, eski (main ve ilk tur), yükleyen HTML] */
+  const V = { "studyo.css": ["f50", ["f48", "f49"], 53], "panel.js": ["f24", ["f22", "f23"], 58], "theme.js": ["f24", ["f22", "f23"], 58], "ust-hesap.js": ["f51", ["f49", "f50"], 43], "varlik-kit.js": ["f5", ["f3", "f4"], 2], "aivideo.js": ["f94", ["f92", "f93"], 2], "editor-ses.js": ["f8", ["f6", "f7"], 2], "studyo-kurgu-ek.js": ["f27", ["f25", "f26"], 4] };
+  for (const [f, [y, es, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
     assert.equal(say, n, f);
-    assert.ok(!HTML.some((p) => oku(p).includes(`/assets/${f}?v=${e}"`)), f + " eski");
+    for (const e of es) assert.ok(!HTML.some((p) => oku(p).includes(`/assets/${f}?v=${e}"`)), f + " eski " + e);
   }
-  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f4';") && oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f4'") && oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f4')"));
-  assert.ok(TM.includes("s.src='/assets/panel.js?v=f23'") && PJ.includes("cssLink.href='/assets/panel.css?v=f22'"));
-  for (const [f, v] of [["varlik-kit.js", "f4"], ["editor-ses.js", "f7"]]) assert.ok(oku("assets/" + f).startsWith(`/* ${f}?v=${v} `), f + " başlığı");
+  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f5';") && oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f5'") && oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f5')"));
+  assert.ok(TM.includes("s.src='/assets/panel.js?v=f24'") && PJ.includes("cssLink.href='/assets/panel.css?v=f22'"));
+  for (const [f, v] of [["varlik-kit.js", "f5"], ["editor-ses.js", "f8"]]) assert.ok(oku("assets/" + f).startsWith(`/* ${f}?v=${v} `), f + " başlığı");
 });

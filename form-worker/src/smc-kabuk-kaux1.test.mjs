@@ -11,7 +11,7 @@
 // 5) "Çıkış yap" (#cikis, [data-cikis]) menüde --danger metin, zemin yok; açık ve koyu temada ≥4,5:1 (yüzey ve hover zemini); çıkış sürerken
 //    (aria-busy) de --danger, imleç progress; zorunlu renklerde --danger CanvasText. Menüde amber yok.
 // 6) Yasal "Kısaca" kartı (.belge-ozet) başlığı margin-top:0; 4 yasal sayfa, metin aynı.
-// 7) ?v: panel.css f22 (58), studyo.css f48 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok.
+// 7) ?v: panel.css f22 (58), studyo.css f50 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -129,8 +129,8 @@ test("6 yasal Kısaca kartı: başlık margin-top:0, .belge h2 kuralından sonra
 });
 
 /* ---------- 7) ?v ---------- */
-test("7 ?v: panel.css f22 (58), studyo.css f48 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok", () => {
-  const V = { "panel.css": ["f22", 58], "studyo.css": ["f49", 53], "smc-app.css": ["f7", 5] };
+test("7 ?v: panel.css f22 (58), studyo.css f50 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok", () => {
+  const V = { "panel.css": ["f22", 58], "studyo.css": ["f50", 53], "smc-app.css": ["f7", 5] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`"/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

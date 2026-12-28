@@ -684,6 +684,8 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
   .st-ust:not([data-hesap]) .st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d::after,.st-menu a[aria-current="page"]::before{forced-color-adjust:none;background:CanvasText} /* kaux6: çubuk zorunlu renklerde de görünür */
   /* kaux1 (UX-21): menüdeki Tema ve Yoğunluk segmentinde seçili düğme; katmansız button{color:inherit} kitin HighlightText'ini eziyordu (Highlight üstünde CanvasText) */
   .st-menu [role="radio"][aria-checked="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  /* kabukek1 inceleme 7: meşgul menü satırı da ayırt edilir (GrayText); Çıkış yap hariç, CanvasText kalır */
+  .st-menu :is(a,button:not([role="radio"]))[aria-busy="true"]:not(#cikis,[data-cikis]){color:GrayText}
   .st-uret,.btn-ana{border:2px solid ButtonText}
   .isk{background:GrayText}
 }

@@ -489,7 +489,12 @@ function ipucuYaz(f){var t=tokenAl(),s=depo('l'),y=null;if(!t||!s)return;
   if(f(y)===false)return;try{s.setItem(IPUCU,JSON.stringify(y))}catch(e){}}
 function yerYaz(n,a){var h=Math.round(n.getBoundingClientRect().height*100)/100,k=location.pathname+'|'+window.innerWidth;a=a||'d';if(!(h>0))return;
   ipucuYaz(function(y){var m=y[a]&&typeof y[a]==='object'?y[a]:(y[a]={});if(m[k]===h)return false;delete m[k];var l=Object.keys(m);while(l.length>=IPUCU_N)delete m[l.shift()];m[k]=h})}
-function yerSil(){['data-on-dogrula','data-on-dogrula-not'].forEach(function(a){if(root.hasAttribute(a)){root.removeAttribute(a);root.style.removeProperty('--'+a.slice(5))}});
+/* yerBirak: yalnız bu sayfada ayrılan yeri kaldırır (kayda dokunmaz). kabukek1 inceleme 1: uyarının gelmeyeceği her yolda da çağrılır
+   (Stüdyo meIsle misafir dalları 401 / 403 origin / 404 / 503 ve ağ/5xx hatası; hesap sayfalarında smc-hesap.js kutuyu kullanıcısız açınca):
+   boş şerit kalmaz. ipucuSil: 401'de (oturum bitti) kayıt da silinir */
+function yerBirak(){['data-on-dogrula','data-on-dogrula-not'].forEach(function(a){if(root.hasAttribute(a)){root.removeAttribute(a);root.style.removeProperty('--'+a.slice(5))}})}
+function ipucuSil(){try{var s=depo('l');if(s)s.removeItem(IPUCU)}catch(e){}}
+function yerSil(){yerBirak();
   ipucuYaz(function(y){if(!Object.keys(y.d).length&&!(y.n&&Object.keys(y.n).length))return false;y.d={};y.n={}})}
 /* doğrulama: üye her geldiğinde ('smc-uye'; Stüdyo'da durum() uyarıyı olaydan önce çizer, hesap sayfalarında uyeOl bu dinleyiciden önce
    kurulur) ölçülür ya da (doğrulanmış / alan yok) ipucu ve ayrılan yer kalkar. studyo-kabuk.js notu aynı olayın kendi dinleyicisinde çizer
@@ -497,9 +502,11 @@ function yerSil(){['data-on-dogrula','data-on-dogrula-not'].forEach(function(a){
 function ipucuDogrula(u){if(!u||typeof u!=='object')return;if(u.email_verified!==false){yerSil();return}
   var ic=$('main#icerik'),x=ic&&$('.st-dogrula',ic);if(x)yerYaz(x,'d');
   setTimeout(function(){var dn=$('#st-dogrula-not'),s=window.smcUye;if(dn&&!dn.hidden&&dn.getClientRects().length&&!(s&&s.email_verified!==false))yerYaz(dn,'n')},0)}
-/* ray bağlantıları: hak-cip.js /gen/quota yanıtını uyguladıktan sonra yayar; hata (acik null) son bilineni değiştirmez. Kilitli (Pro rozetli) de görünür */
+/* ray bağlantıları: hak-cip.js /gen/quota yanıtını uyguladıktan sonra yayar; hata (acik null) son bilineni değiştirmez.
+   kabukek1 inceleme 2: yalnız açık olan yazılır. Kilitli (Pro rozetli) bağlantıyı theme.js önceden açmaz: rozetsiz, "· Pro'da var" adı
+   olmadan açık gibi görünmesin. Aynı sekmede hak-cip.js sessionStorage 'k' ile rozetli açar; yeni sekmede yanıtla gelir (kabukek1 öncesi gibi) */
 [['aivideo','av'],['kutuphane','ku'],['editor','ed']].forEach(function(o){d.addEventListener('smc:'+o[0],function(e){var x=e&&e.detail;if(!x||(x.acik!==true&&x.acik!==false))return;
-  var on=x.acik===true||x.kilit===true;ipucuYaz(function(y){var l=String(y.r||'').split(' ').filter(function(k){return k&&k!==o[1]});if(on)l.push(o[1]);l=l.join(' ');if(l===y.r)return false;y.r=l})})});
+  var on=x.acik===true;ipucuYaz(function(y){var l=String(y.r||'').split(' ').filter(function(k){return k&&k!==o[1]});if(on)l.push(o[1]);l=l.join(' ');if(l===y.r)return false;y.r=l})})});
 /* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). Hesap kabuğunda da
    bu yazar (S4: smc-hesap.js'teki ikinci biçim kalktı); .smc-plan her çağrıda yenilenir. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
@@ -550,7 +557,7 @@ function studyoBasla(){
   cikisKur();
   if(ORNEK){durum('uye',{name:'Deniz Yılmaz',email:'deniz@ornekajans.com.tr',plan:'pro'});return}
   yerelDinle();
-  if(!API||!tokenAl()){durum('misafir');uyelikYokla();return}
+  if(!API||!tokenAl()){yerBirak();durum('misafir');uyelikYokla();return}
   durum('uye');
   /* kaux8 (HI-1b): giris-kapisi.js /auth/me'yi <head>'de başlattıysa o söz alınır (tek kullanımlık); bfcache dönüşü ve online toparlanması
      (meTazele) hep yeni istek atar */
@@ -559,7 +566,7 @@ function studyoBasla(){
 /* /auth/me yanıtı (açılışta ve kaux2 bfcache dönüşünde aynı eşleme; dönüşte önce donusMe kimliğe bakar) */
 function meIsle(j){
   if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
-  if(j._s===401){tokenSil();yerelTemizle();
+  if(j._s===401){tokenSil();yerelTemizle();yerBirak();ipucuSil();
     /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
     if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);
       /* kaux3 (HR-2, HR-6, UX-3a): giriş sayfası hesap sayfalarındaki oturumBitti (smc-hesap.js) ile aynı notu gösterir; metin TR yazılır,
@@ -567,9 +574,10 @@ function meIsle(j){
       try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Oturumun sona erdi. Yeniden giriş yap.','uyari',null]))}catch(e){}
       location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
     durum('misafir');uyelikYaz('acik');return}
-  if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){durum('misafir');uyelikYaz('kapali');return}
-  /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon. kaux3 (HI-4): bağlantı gelince (online) bir kez yeniden sorulur */
-  meHata=true;
+  if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){yerBirak();durum('misafir');uyelikYaz('kapali');return}
+  /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon. kaux3 (HI-4): bağlantı gelince (online) bir kez yeniden sorulur.
+     kabukek1 inceleme 1: uyarı gelmeyeceği için ayrılan yer bırakılır (toparlanınca uyarı yeniden çizilir) */
+  yerBirak();meHata=true;
 }
 /* kaux2 (GÜV-1, YENİ-1, VE-1): geri/ileri tuşuyla bfcache'ten dönen sayfa. Tek dinleyici burada (Stüdyo, Planlar ve menülü hesap sayfaları).
    Belirteç yoksa ya da cihazın sahip etiketi (smc-yerel-sahip) bu sayfanın bellekteki kimliğinden farklıysa (Stüdyo: BILINEN; hesap
@@ -629,6 +637,13 @@ if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href
 if(!ust&&$('#hesap-menu')){var uyeOl=function(u){menuUye(u);if(!$('#a-dogrula,#od-dogrula'))dogrulaUyari(u)};if(window.smcUye)uyeOl(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)uyeOl(e.detail)})}
 /* kabukek1: kabuk ipucunun doğrulama yüksekliği (yukarıdaki ipucuDogrula); üye bu betikten önce geldiyse bir kez hemen */
 if(window.smcUye)ipucuDogrula(window.smcUye);d.addEventListener('smc-uye',function(e){ipucuDogrula(e&&e.detail)});
+/* kabukek1 inceleme 1: hesap sayfalarında /auth/me oturum vermezse (kapalı, hata) smc-hesap.js hesap kutusunu ([data-oturum]) 'smc-uye'
+   olmadan açar (menuAc). Kutu açıldığında doğrulanmamış üye yoksa ayrılan yer bırakılır. Oturum yolunda menuAc 'smc-uye'den hemen önce
+   gelir; gözlemci mikro görevde, olaydan sonra çalışır, o anda smcUye hazırdır */
+if(!ust&&$('#hesap-menu')&&(root.hasAttribute('data-on-dogrula')||root.hasAttribute('data-on-dogrula-not')))(function(){
+  var k=$('[data-oturum]');function bak(){var u=window.smcUye;if(!(u&&typeof u==='object'&&u.email_verified===false))yerBirak()}
+  if(!k)return;if(!k.hidden){bak();return}if(typeof MutationObserver!=='function')return;
+  var mo=new MutationObserver(function(){if(k.hidden)return;mo.disconnect();bak()});mo.observe(k,{attributes:true,attributeFilter:['hidden']})})();
 menuKur();teklifKur();studyoBasla();
 
 /* Faz 5 A-1 tek birincil eylem işareti Faz 8'de panel.js'e taşındı (theme.js her sayfada yükler: giriş, 404, admin dahil); window.smcBirincil orada */

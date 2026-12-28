@@ -114,8 +114,8 @@ function meKur({ kapi = true, yol = "/gorsel" } = {}) {
   const L = [], ss = new Map();
   const ctx = { L, document: { querySelector: (s) => (kapi && s.startsWith('script[src^="/assets/giris-kapisi.js"]') ? {} : null) }, location: { pathname: yol, replace: (u) => L.push(["replace", u, ss.get("smc-hesap-not")]) },
     sessionStorage: { setItem: (k, v) => ss.set(k, v), getItem: (k) => ss.get(k) ?? null }, JSON, encodeURIComponent,
-    tokenSil: () => L.push("tokenSil"), yerelTemizle: () => L.push("yerelTemizle"), durum: (d, u) => L.push(["durum", d, u]), uyelikYaz: (s) => L.push(["uyelik", s]), sahipBak() {}, meHata: false };
-  vm.runInNewContext(kes(UH, "function meIsle(j){", "\n  meHata=true;\n}"), ctx);
+    tokenSil: () => L.push("tokenSil"), yerelTemizle: () => L.push("yerelTemizle"), yerBirak() {}, ipucuSil() {}, durum: (d, u) => L.push(["durum", d, u]), uyelikYaz: (s) => L.push(["uyelik", s]), sahipBak() {}, meHata: false };
+  vm.runInNewContext(kes(UH, "function meIsle(j){", "yerBirak();meHata=true;\n}"), ctx);
   return { ctx, L, ss };
 }
 
@@ -147,7 +147,7 @@ test("2b) UH: kapısız sayfada (Planlar) 401 → yönlendirme ve not yok, misaf
 function uhOn({ ust = true, api = "https://api" } = {}) {
   const k = { me: 0, coz: [], durum: [], online: null };
   const ctx = { window: { addEventListener: (t, f) => { if (t === "online") k.online = f; } }, d: { body: {} }, document: { querySelector: () => null }, location: { pathname: "/", reload() {} },
-    ust: ust ? {} : null, API: api, ORNEK: false, BILINEN: null, SAHIP: "smc-yerel-sahip", tokenAl: () => "T", depo: () => null, sahipBak() {}, tokenSil() {}, yerelTemizle() {}, uyelikYaz() {},
+    ust: ust ? {} : null, API: api, ORNEK: false, BILINEN: null, SAHIP: "smc-yerel-sahip", tokenAl: () => "T", depo: () => null, sahipBak() {}, tokenSil() {}, yerelTemizle() {}, yerBirak() {}, ipucuSil() {}, uyelikYaz() {},
     durum: (d, u) => k.durum.push([d, u && u.name]),
     istek: (y) => { assert.equal(y, "/auth/me"); k.me++; return new Promise((r) => k.coz.push(r)); } };
   vm.runInNewContext(kes(UH, "function meIsle(j){", "meSur=false},function(){meSur=false})});"), ctx);
@@ -365,7 +365,7 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f50", 43], "smc-hesap.js": ["f113", 33], "hak-cip.js": ["f37", 41], "studyo.css": ["f49", 53] };
+  const V = { "ust-hesap.js": ["f51", 43], "smc-hesap.js": ["f113", 33], "hak-cip.js": ["f37", 41], "studyo.css": ["f50", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -373,5 +373,5 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
     assert.equal(say, n, f);
   }
   for (const x of ["genel-bakis.html", "en/overview.html", "index.html", "en/index.html", "video.html", "en/video.html"])
-    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f50" defer') && oku(x).includes('/assets/hak-cip.js?v=f37" defer') && oku(x).includes('/assets/studyo.css?v=f49"'), x);
+    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f51" defer') && oku(x).includes('/assets/hak-cip.js?v=f37" defer') && oku(x).includes('/assets/studyo.css?v=f50"'), x);
 });
