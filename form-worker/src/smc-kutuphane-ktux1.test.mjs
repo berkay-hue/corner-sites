@@ -125,9 +125,11 @@ test("3 HI-4: son 'Daha fazla' — odak ilk yeni kartın birincil düğmesinde, 
 
 /* ---------- 4 HI-11 ---------- */
 test("4 HI-11: ≤560'ta Sırala/Seç/Çöp satırı --dokunma kadar yer tutar (liste gelince ızgara kaymaz)", () => {
+  /* ktux8 (Ç3): Seç/Çöp ⋯ "Diğer" menüsüne, Sırala arama satırına taşındı; satır yüksekliğini baştan görünen arama kutusu (44) tutar,
+     Sırala/⋯ sonradan açılınca yalnız kutu daralır (ızgara kaymaz). Ayrıntı smc-kutuphane-ktux8 */
   const m = medya(CSS, "(max-width:560px)");
-  assert.ok(m.includes(".vk-arac__sag{margin-inline-start:0;min-block-size:var(--dokunma)}"));
-  assert.ok(m.includes(".vk-ara{flex:1 1 100%;max-inline-size:none}"), "satırın ayrı oluşu aramanın tam genişliğinden");
+  assert.ok(m.includes(".vk-arac__sag{display:none}"));
+  assert.ok(m.includes(".vk-ara{flex:1 1 0;max-inline-size:none}"), "arama satırın kalanını doldurur, Sırala ve ⋯ yanında");
 });
 
 /* ---------- 5 HI-13 ---------- */
@@ -163,7 +165,7 @@ test("7 UX-6: çöp boşken sayı yok, erişilebilir ad 'Çöp kutusu'; doluyken
   for (const en of [false, true]) {
     const copB = oge("copB"), copRozet = oge("rz");
     const VC = { n: 0, destek: () => true, adet() { return this.n; } };
-    const ctx = vm.createContext({ L: Lf(en), copB, copRozet, VC, a: {}, ornekCopSay: 0, bosKip: "", aracBos() {}, d: { activeElement: null }, odakYedek() {} });
+    const ctx = vm.createContext({ L: Lf(en), copB, copRozet, VC, a: {}, ornekCopSay: 0, bosKip: "", aracBos() {}, digerEsle() {}, d: { activeElement: null }, odakYedek() {} });
     vm.runInContext(kes(KOD, "function copSayac(") + ";this.copSayac=copSayac", ctx);
     ctx.copSayac();
     assert.equal(copRozet.hidden, true); assert.equal(copRozet.textContent, "");
@@ -272,10 +274,10 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN) — ktux5 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f26">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f31" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f27">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f32" defer></script>'), p);
     for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik.css?v=f18", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22", "varlik-sayfa.js?v=f23"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f25" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f26'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f31 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f26 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f26" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f27'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f32 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f27 "));
 });

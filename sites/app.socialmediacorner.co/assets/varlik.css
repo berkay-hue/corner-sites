@@ -1,4 +1,8 @@
-/* varlik.css?v=f26 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f27 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f27 (ktux8): araç satırı ortalı tek hiza (görünür arama etiketi yok); arama kutusunda büyüteç ve "/" ck-kbd (yalnız (hover:hover) and
+   (pointer:fine), kutu boşken ve odak dışındayken); ≤560'ta satır 1 arama + Sırala ikon (44 × 44) + ⋯ "Diğer", satır 2 tür süzgeci tam
+   genişlik tek satır (sığmazsa yatay kaydırma, odak halkası içe), Seç/Çöp satırı gizli, .vk-ana aralığı --s3; kota dolu çubuğu
+   --ck-warn (forced'ta kit Highlight), Yükle panelinde kota metni (.vk-yukle-kota).
    f26 (ktux7 inceleme + son ?v artışı): etiket hover ince kenar + alt çizgi; sol sütun menü paneli transform-origin sol üst
    (≤560/dokunmatikte tam etiket listesi özetin ck-gizli metninde, varlik-sayfa.js f31).
    f25 (ktux7): ≤560 iki sütun kompakt kart (dolgu --s2, ad en çok 2 satır, meta 12 px, etiket ikonu + ilk etiket + "+n" düz metin,
@@ -73,6 +77,14 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kota{display:grid;gap:var(--s1);min-width:0}
 .vk-kota__metin{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums;min-block-size:1lh}
 .vk-kota--dolu .vk-kota__metin{color:var(--warn-on-soft)}
+/* ktux8 (UX-12): dolu (≥ %90 ya da adet sınırı) çubuk uyarı renginde — metin "dolu" derken marka rengi kalmaz; forced'ta kit Highlight'ı */
+@media (forced-colors:none){
+  .vk-kota--dolu .vk-kota__cubuk::-webkit-progress-value{background:var(--ck-warn)}
+  .vk-kota--dolu .vk-kota__cubuk::-moz-progress-bar{background:var(--ck-warn)}
+}
+/* ktux8: kota doluyken Yükle panelinin başında kota kutusunun metni (aynı dize, aynı uyarı yüzeyi) */
+.vk-yukle-kota{margin:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--warn-soft);color:var(--warn-on-soft);overflow-wrap:anywhere}
+.vk-yukle-kota[hidden]{display:none}
 .vk-birak{display:grid;justify-items:center;gap:var(--s2);min-width:0;padding:var(--g2);border:2px dashed var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);text-align:center}
 .vk-birak--uzerinde{border-style:solid;border-color:var(--sel-mark);background:var(--yuzey-hover)}
 .vk-birak__metin{color:var(--ink)}
@@ -128,11 +140,27 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* araç satırı: tür (ck-seg) + arama + Seç + Çöp kutusu */
 /* tür süzgeci: panel.css .ck-seg:not(.ck-seg--tam) tek satır ızgarası 360 px'te taşar; burada sarar */
 #vk-kok .ck-seg.vk-tur{display:inline-flex;flex-wrap:wrap;max-width:100%;min-width:0}
-.vk-arac{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3);min-width:0}
+.vk-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);min-width:0}
 .vk-ara{display:grid;gap:var(--s1);min-width:0;flex:1 1 14rem;max-inline-size:22rem}
 .vk-arac__sag{display:flex;flex-wrap:wrap;gap:var(--s2);margin-inline-start:auto}
-.vk-ara__satir{display:flex;gap:var(--s2);min-width:0}
+.vk-ara__satir{position:relative;display:flex;gap:var(--s2);min-width:0}
 .vk-ara__satir>.kutu{flex:1 1 auto;min-width:0}
+/* ktux8 (UX-9): büyüteç kutunun başında, "/" ipucu (ck-kbd) sonunda; ikisi de tıklamayı kutuya geçirir. Kimlik özgüllüğü (1,0,0)
+   studyo.css .alan-k input:not(…) dolgusunu (0,3,1) geçer */
+.vk-ara__ikon{position:absolute;inset-inline-start:var(--s3);inset-block-start:50%;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3);pointer-events:none;transform:translateY(-50%)}
+#vk-ara{padding-inline-start:calc(var(--s3) + var(--ikon-s) + var(--s2))}
+.vk-ara__kbd{position:absolute;inset-inline-end:var(--s2);inset-block-start:50%;display:none;pointer-events:none;transform:translateY(-50%)}
+@media (hover:hover) and (pointer:fine){
+  .vk-ara__kbd{display:inline-flex}
+  #vk-ara{padding-inline-end:calc(var(--s4) + var(--ck-s20))}
+  /* yazarken ve odaktayken ipucu yok (kutunun × düğmesiyle çakışmaz) */
+  .vk-ara__satir:focus-within>.vk-ara__kbd,#vk-ara:not(:placeholder-shown)~.vk-ara__kbd{display:none}
+}
+/* ktux8: Sırala düğmesinin ikonu ve ⋯ "Diğer" yalnız ≤560'ta (aşağıda); geniş ekranda bugünkü metinli düğme, Seç ve Çöp satırda */
+.vk-sirala .btn>.ikon{display:none}
+.vk-diger{display:none}
+.vk-diger[hidden]{display:none}
+#vk-kok .vk-diger .btn>.ikon{margin-inline-end:0}
 .vk-sirala{min-width:0}
 /* puan 3 (j): araç satırında tür süzgeci (ck-seg 32), arama girdisi ve düğmeler aynı yükseklikte (--kontrol); dokunmatik/dar kural aşağıda --dokunma ile ezer */
 .vk-arac .btn{min-height:var(--kontrol)}
@@ -248,7 +276,7 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 
 @media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}.vk-kart--yeni{animation:none}}
 @media (pointer:coarse),(max-width:560px){
-  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
+  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-diger .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
   /* ktux7 (Ç4): dokunmatikte ve ≤560'ta etiketler düğme değil — ilk etiket + "+n" düz metin (44 px etiket hapları kartı uzatırdı).
@@ -290,9 +318,21 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-bas{position:relative}
   .vk-bas .vk-yukle{margin-inline-start:0;position:static}
   .vk-yukle-panel{inset-inline:0;top:calc(100% + var(--s2));width:auto;min-width:0;max-width:none}
-  .vk-ara{flex:1 1 100%;max-inline-size:none}
-  /* ktux1 (HI-11): Sırala/Seç/Çöp satırı liste gelmeden yerini tutar (düğmeler sonradan açılınca ızgara kaymaz) */
-  .vk-arac__sag{margin-inline-start:0;min-block-size:var(--dokunma)}
+  /* ktux8 (UX-9, Ç3): satır 1 arama + Sırala ikon düğmesi + ⋯ "Diğer" (Seç, Çöp kutusu); satır 2 tür süzgeci tam genişlik, tek satır
+     (sığmazsa yatay kaydırılır). Arama kutusu satırın yüksekliğini baştan tutar (ktux1 HI-11: düğmeler sonradan açılınca ızgara kaymaz) */
+  .vk-ana{gap:var(--s3)}
+  .vk-arac{gap:var(--s2)}
+  .vk-ara{flex:1 1 0;max-inline-size:none}
+  .vk-arac__sag{display:none}
+  .vk-diger{display:inline-flex}
+  .vk-sirala__metin{display:none}
+  .vk-sirala .btn>.ikon{display:block}
+  #vk-kok .vk-sirala .btn>.ikon{margin-inline-end:0}
+  .vk-sirala .btn,.vk-diger .btn{min-width:var(--dokunma);padding-inline:0;justify-content:center}
+  #vk-kok .ck-seg.vk-tur{display:grid;flex:1 1 100%;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .vk-tur>[role="radio"]{padding-inline:var(--s2)}
+  /* kaydırma alanı dış halkayı kırpmasın: odak halkası içe */
+  .vk-tur>[role="radio"]:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}
   .vk-is{grid-template-columns:minmax(0,1fr)}
   /* ktux5: kota + Yükle 390'da EN ve forced'ta da tek satır (16rem + "Upload" 358'e sığmıyor, Yükle alta iniyordu; boşken "Dosya seç"
      ilk ekranın 500 px'inden aşağı itiliyordu). Kota metni ve çubuğu aynen, yalnız sütun tabanı */
