@@ -147,7 +147,7 @@ test('fyux7 (UX-8): tablo PRO başlığı nötr metin, işaret yalnız 2 px çiz
 test('fyux7: fiyat-plan.css ?v TR, EN ve pin (studyo-deneme-kilit) aynı', () => {
   const v = (h) => h.match(/fiyat-plan\.css\?v=([\w.]+)/)[1];
   const pin = readFileSync(new URL('./studyo-deneme-kilit.test.mjs', import.meta.url), 'utf8').match(/"fiyat-plan\.css": "([\w.]+)"/)[1];
-  assert.equal(v(SAYFA.tr), 'f16');
-  assert.equal(v(SAYFA.en), 'f16');
-  assert.equal(pin, 'f16');
+  /* fyux8'den beri sürüm sabit yazılmaz (f16 → f17); üçünün eşliği yeter, eski sürümün kalmaması fiyat-fyux8.test.mjs'te */
+  assert.equal(v(SAYFA.en), v(SAYFA.tr));
+  assert.equal(pin, v(SAYFA.tr));
 });
