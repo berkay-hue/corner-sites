@@ -4,8 +4,8 @@
 //    dayanıyordu); sığmazsa satır kırılır. Düğme 44 px, iç boşluk --s2b; masaüstünde satır tek (nowrap) aynen.
 // 3) Komut paleti: satırlar var ama seçili satır yoksa (birincilsiz sayfada boş palet: Enter bir şey yapmaz) alttaki klavye ipucu gizli; ↓/↑ ya da
 //    fareyle seçim olunca ve sorgu yazılınca görünür; birincilli sayfada ve "Eşleşen sonuç yok"ta eskisi gibi görünür. İpucu metni aynen.
-// 4) Dizeler bayt bayt aynı (T/L çiftlerinin özeti tabanla aynı); ?v: seo-analiz.js f24, studyo-blog.css f53, palet.js f28 (ust-hesap.js yükler),
-//    ust-hesap.js f52 (43 HTML); eski sürüm hiçbir HTML'de ve yükleyicide yok.
+// 4) Dizeler bayt bayt aynı (bu turda değişen JS dosyalarında T/L çiftlerinin özeti tabanla aynı; değişmeyen cms.js sabitlenmez — ileride onaylı metin değişikliği ek2 testini düşürmesin); ?v: seo-analiz.js f25, studyo-blog.css f54, palet.js f29 (ust-hesap.js yükler),
+//    ust-hesap.js f53 (43 HTML); eski sürüm hiçbir HTML'de ve yükleyicide yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -144,16 +144,15 @@ test("3 palet.js kaynak: ipucu yalnız hidden ile (satır içi stil yok), karar 
 });
 
 /* ---------- 4) dizeler + ?v ---------- */
-test("4 dizeler bayt bayt aynı: seo-analiz.js / palet.js / ust-hesap.js / cms.js T/L çiftlerinin özeti tabanla (origin/main 3d998ddb) aynı", () => {
+test("4 dizeler bayt bayt aynı: bu turda değişen seo-analiz.js / palet.js / ust-hesap.js T/L çiftlerinin özeti tabanla (origin/main 3d998ddb) aynı", () => {
   const DZ = (s) => [...s.matchAll(/\b[TL]\('((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1] + "\u0001" + m[2]);
   const h = (s) => { const l = DZ(s); return [l.length, crypto.createHash("sha256").update(l.join("\u0002")).digest("hex").slice(0, 16)]; };
   assert.deepEqual(h(SJ), [103, "3bfb87c87a29bb4e"]);
   assert.deepEqual(h(PL), [6, "1c6a01c7df8c1502"]);
   assert.deepEqual(h(UH), [18, "457bc2a2084542a4"]);
-  assert.deepEqual(h(CJ), [331, "38858de26eff960b"]);
 });
-test("4 ?v: seo-analiz.js f24 (2), studyo-blog.css f53 (4), ust-hesap.js f52 (43); palet.js f28 ust-hesap.js'te (import + MOD_V + başlık notları); eski sürüm yok", () => {
-  const V = { "seo-analiz.js": ["f24", "f23", 2], "studyo-blog.css": ["f53", "f52", 4], "ust-hesap.js": ["f52", "f51", 43] }, say = {};
+test("4 ?v: seo-analiz.js f25 (2), studyo-blog.css f54 (4), ust-hesap.js f53 (43); palet.js f29 ust-hesap.js'te (import + MOD_V + başlık notları); eski sürüm yok", () => {
+  const V = { "seo-analiz.js": ["f25", "f24", 2], "studyo-blog.css": ["f54", "f53", 4], "ust-hesap.js": ["f53", "f52", 43] }, say = {};
   for (const p of HTML) {
     const h = oku(p);
     for (const [f, [yeni, eski]] of Object.entries(V)) {
@@ -164,12 +163,12 @@ test("4 ?v: seo-analiz.js f24 (2), studyo-blog.css f53 (4), ust-hesap.js f52 (43
     }
   }
   assert.deepEqual(Object.values(V).map((x) => x[2]), Object.keys(V).map((f) => say[f]));
-  for (const p of ["seo-analizi.html", "en/seo-analysis.html"]) assert.ok(oku(p).includes('<script src="/assets/seo-analiz.js?v=f24" defer></script>'), p);
-  assert.ok(UH.includes("try{p=Y?Y('palet.js','f28'):import('/assets/palet.js?v=f28')}"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f28';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
-  assert.ok(UH.includes("ckModulAl('palet.js','f28')") && PL.includes("ckModulAl('palet.js','f28')") && PL.includes("Y('palet-veri.js','f11')"));
-  assert.doesNotMatch(UH + PL, /'palet\.js','f27'|palet\.js\?v=f27/);
+  for (const p of ["seo-analizi.html", "en/seo-analysis.html"]) assert.ok(oku(p).includes('<script src="/assets/seo-analiz.js?v=f25" defer></script>'), p);
+  assert.ok(UH.includes("try{p=Y?Y('palet.js','f29'):import('/assets/palet.js?v=f29')}"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
+  assert.ok(UH.includes("ckModulAl('palet.js','f29')") && PL.includes("ckModulAl('palet.js','f29')") && PL.includes("Y('palet-veri.js','f11')"));
+  assert.doesNotMatch(UH + PL, /'palet\.js','f2[78]'|palet\.js\?v=f2[78]|MOD_V\['palet\.js'\]='f2[78]'/);
   const PIN = readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8");
-  assert.match(PIN, /"ust-hesap\.js": "f52"/); assert.match(PIN, /"seo-analiz\.js": "f24"/); assert.match(PIN, /"studyo-blog\.css": "f53"/);
-  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"ust-hesap\.js": \["f52", "f51", /);
+  assert.match(PIN, /"ust-hesap\.js": "f53"/); assert.match(PIN, /"seo-analiz\.js": "f25"/); assert.match(PIN, /"studyo-blog\.css": "f54"/);
+  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"ust-hesap\.js": \["f53", "f52", "f51", /);
 });

@@ -249,14 +249,14 @@ test("ust-hesap.js: açık modal (mobil ray, çekmece) varken \"/\" ve Ctrl/⌘K
 /* ---------- 4) ?v ---------- */
 test("?v zinciri: palet-veri f11 → palet.js f27 → ust-hesap.js f45 (kaux6); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
   assert.ok(PV.includes("ckModulAl('palet-veri.js','f11')"));
-  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f28')") && PL.includes("ckModulAl('palet-veri.js','f11')"));
-  assert.ok(UH.includes("Y('palet.js','f28'):import('/assets/palet.js?v=f28')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f28';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
+  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f29')") && PL.includes("ckModulAl('palet-veri.js','f11')"));
+  assert.ok(UH.includes("Y('palet.js','f29'):import('/assets/palet.js?v=f29')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
   assert.ok(!/'palet\.js','f2[12]'|palet\.js\?v=f2[12]\b|'palet-veri\.js'\]='f[78]'/.test(UH + PL));
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f22", "panel.js": "f24", "theme.js": "f24", "ust-hesap.js": "f52" }, say = {};
+  const V = { "panel.css": "f22", "panel.js": "f24", "theme.js": "f24", "ust-hesap.js": "f53" }, say = {};
   /* kabukek1: eşlik geri geldi — panel.js'teki panel.css yedeği ve theme.js'teki panel.js yedeği HTML'lerin bağladığı sürümle aynı */
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + V["panel.css"]]);
   assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=" + V["panel.js"]]);
