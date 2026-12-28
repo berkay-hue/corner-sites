@@ -8,10 +8,10 @@
 //   node form-worker/test/llm-akis-workerd.mjs --miniflare <.../node_modules/miniflare> [--n 60] [--kaynak bellek,http] [--senaryo sonnet_1400,opus_3800,opus_omitted]
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { geciciKlasor } from "./gecici.mjs";
 import { sseOlaylar, sseParcala, SENARYOLAR } from "./sse-fikstur.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +25,7 @@ const ES = aday.find(p => existsSync(p));
 if (!ES || !existsSync(join(MF, "dist/src/index.js"))) { console.error("esbuild ya da miniflare yok: --esbuild / --miniflare ver"); process.exit(2); }
 const { Miniflare } = await import(pathToFileURL(join(MF, "dist/src/index.js")).href);
 
-const cikis = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "llm-akis-workerd-"));
+const cikis = geciciKlasor("llm-akis-workerd-");
 const yol = p => JSON.stringify(join(BURASI, p));
 writeFileSync(join(cikis, "worker.mjs"), `
 import { llmJsonAkis } from ${yol("../src/llm.js")};

@@ -218,19 +218,20 @@ test("artımlı okuyucu: büyük olay küçük parçalarla gelince tampon yenide
 
 test("boşta zamanlayıcısı: parçalar gelirken kesmez, son parçadan bosta ms sonra fail idle (kısmi usage)", async () => {
   const p = [BASLA, MBAS(0), ...Array.from({ length: 8 }, () => met(0, "x"))].map(s => enc.encode(s));
-  let i = 0;
+  let i = 0, tSon = 0;
   const f = async (u, init) => new Response(new ReadableStream({
     start(c) { init.signal.addEventListener("abort", () => { try { c.error(new DOMException("aborted", "AbortError")); } catch {} }); },
-    async pull(c) { if (i < p.length) { await uyu(25); c.enqueue(p[i++]); } else return new Promise(() => {}); },
+    async pull(c) { if (i < p.length) { await uyu(25); c.enqueue(p[i++]); tSon = Date.now(); } else return new Promise(() => {}); },
   }), { status: 200 });
-  const t0 = Date.now();
   let e;
   try { await llmJsonAkis(ENV, f, { ...OPT, bosta: 120, toplam: 5000 }); } catch (x) { e = x; }
   assert.ok(e instanceof LlmError);
   assert.equal(e.kind, "fail"); assert.equal(e.why, "idle"); assert.equal(e.eksik, true);
-  const gecen = Date.now() - t0;
-  assert.ok(gecen >= 10 * 25 + 100, `parçalar sürerken kesilmedi (${gecen} ms)`);
-  assert.ok(gecen < 10 * 25 + 120 + 400, `son parçadan ≈ bosta sonra kesildi (${gecen} ms)`);
+  assert.equal(i, p.length, "bütün parçalar okundu: parçalar gelirken (25 ms arayla, bosta 120) kesilmedi");
+  // son parçadan sonra bosta (120 ms) dolunca kesilir; üst sınır geniş (paralel test yükünde olay döngüsü gecikebilir) ama toplam (5000) çok altında
+  const sonrasi = Date.now() - tSon;
+  assert.ok(sonrasi >= 100, `son parçadan bosta dolmadan kesilmedi (${sonrasi} ms)`);
+  assert.ok(sonrasi < 2500, `son parçadan ≈ bosta sonra kesildi, toplam beklenmedi (${sonrasi} ms)`);
   assert.equal(e.usage.input_tokens, 10);
 });
 

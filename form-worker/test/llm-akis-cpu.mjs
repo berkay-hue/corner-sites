@@ -7,10 +7,10 @@
 // Kullanım:
 //   node form-worker/test/llm-akis-cpu.mjs [--n 200] [--isinma 30] [--kip olay,kucuk] [--senaryo sonnet_1400,opus_3800,arama_3] [--esbuild <yol>]
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { geciciKlasor } from "./gecici.mjs";
 import { sseOlaylar, sseParcala, SENARYOLAR } from "./sse-fikstur.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
@@ -27,7 +27,7 @@ function esbuildBul() {
   return y;
 }
 const ES = esbuildBul();
-const cikis = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "llm-akis-cpu-"));
+const cikis = geciciKlasor("llm-akis-cpu-");
 const paketle = (giris, ad) => {
   const out = join(cikis, ad + ".mjs");
   execFileSync(ES, [giris, "--bundle", "--format=esm", "--platform=neutral", "--target=es2022", "--outfile=" + out, "--log-level=warning"]);

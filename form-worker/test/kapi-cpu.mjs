@@ -7,11 +7,11 @@
 // Soğuk ölçüm (--soguk): her bileşen ayrı bir süreçte İLK kez çağrılır (tembel derleme + yorumlayıcı; Workers'ta yeni isolate'e en yakın yerel
 // karşılık). Kullanım: node form-worker/test/kapi-cpu.mjs [--n 200] [--isinma 30] [--soguk] [--esbuild <yol>]
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerHooks } from "node:module";
+import { geciciKlasor } from "./gecici.mjs";
 import { sseMetinOlaylar, sseParcala } from "./sse-fikstur.mjs";
 
 registerHooks({
@@ -28,7 +28,7 @@ const aday = [arg("esbuild"), join(BURASI, "../../tools/node_modules/esbuild/bin
 const ES = aday.find(p => existsSync(p));
 if (!ES) { console.error("esbuild yok: --esbuild <yol> ver"); process.exit(2); }
 
-const cikis = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "kapi-cpu-"));
+const cikis = geciciKlasor("kapi-cpu-");
 const src = p => JSON.stringify(join(BURASI, p));
 writeFileSync(join(cikis, "giris.mjs"), [
   `import "${JSON.parse(src("../src/aivideo.js"))}";`,   // döngüsel içe aktarma sırası (testlerdeki gibi)

@@ -8,11 +8,11 @@
 //   parse   yalnız JSON.parse(metin)
 // Kullanım: node form-worker/test/arastir-cpu.mjs [--n 300] [--isinma 30] [--esbuild <yol>]
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerHooks } from "node:module";
+import { geciciKlasor } from "./gecici.mjs";
 
 // paket cloudflare:* modüllerini dışarıda bırakır (test/cpu-olc.mjs ile aynı saplamalar)
 registerHooks({
@@ -57,7 +57,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const aday = [arg("esbuild"), join(BURASI, "../../tools/node_modules/esbuild/bin/esbuild"), join(process.env.HOME || "", "corner-sites/tools/node_modules/esbuild/bin/esbuild")].filter(Boolean);
   const ES = aday.find(p => existsSync(p));
   if (!ES) { console.error("esbuild yok: --esbuild <yol> ver"); process.exit(2); }
-  const cikis = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "arastir-cpu-"));
+  const cikis = geciciKlasor("arastir-cpu-");
   const out = join(cikis, "arastir.mjs");
   execFileSync(ES, [join(BURASI, "../src/aivideo-pro-arastir.js"), "--bundle", "--format=esm", "--platform=neutral", "--target=es2022", "--outfile=" + out, "--log-level=error",
     "--external:cloudflare:*", "--external:node:*"]);
