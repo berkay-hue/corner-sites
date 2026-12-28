@@ -732,15 +732,18 @@ window.ckSekme={ertele:ertele,gecersiz:gecersiz};
 /* ---- Faz 12: ortak canlı duyuru (window.ckDuyur) ----
    ckDuyur(m,{acil}) tek kibar bölgeye (acil:true → tek acil bölgeye) yazar: önce boşaltır, 40 ms sonra m; art arda çağrıda önceki
    bekleyen yazım iptal edilir, yalnız son metin okunur (bölge başına en çok bir zamanlayıcı). m boşsa yalnız boşaltır. ckDuyur.iptal()
-   bekleyenleri iptal edip iki bölgeyi boşaltır. Modal <dialog> içindeki duyurular (palet) kendi bölgesinde kalır: modal açıkken
-   dışarısı inert'tir. Yalnız textContent; style= yok.
+   yalnız kendi bekleyen yazımını düşürür; kendi bölgelerini boşaltır, kit bölgesini yalnız orada yalnız kendi yazdığı metin duruyorsa.
+   Modal <dialog> içindeki duyurular (palet) kendi bölgesinde kalır: modal açıkken dışarısı inert'tir. Yalnız textContent; style= yok.
    kaux3 (HI-7): bölge ilk duyuruda değil, sayfa yüklenince boş olarak hazırdır (yeni eklenen canlı bölgedeki ilk değişiklik okunmayabilir).
    Kitin bildirim bölgeleri (bilesenler.js toastBolge: .ck-toast-canli role=status, .ck-toast-acil role=alert; kit yüklemede kurar) sayfada
    varsa duyuru onlara yazılır, ikinci genel bölge açılmaz. Kit yoksa DOMContentLoaded'da body sonuna boş <p class="sr" id="ck-duyuru"
    role="status" aria-live="polite" aria-atomic="true"> ve #ck-duyuru-acil (role="alert") kurulur. Kit bölgesi o an inert bir atanın
-   içindeyse (mobil ray çekmecesi açıkken panel.js dışarısını inert yapar; #ck-duyuru* o listeden muaf) duyuru #ck-duyuru*'ya gider. */
+   içindeyse (mobil ray çekmecesi açıkken panel.js dışarısını inert yapar; #ck-duyuru* o listeden muaf) duyuru #ck-duyuru*'ya gider.
+   kaux3 inceleme 2: o bölgeler duyuruyu beklemez; kit bölgesi inert olduğu anda (MutationObserver, yalnız inert özniteliği) boş kurulur.
+   kaux3 inceleme 1: ck.toast aynı kit bölgesine 50 ms sonra yazar. Yakın zamanda gelen toast metni duyuruyu silmez, duyuru da toast'u:
+   yazarken bölgede toast metni varsa ikisi birlikte yazılır; yazdıktan sonraki 100 ms içinde toast bölgeyi ezerse duyuru metni sona eklenir. */
 (function(){'use strict';
-var d=document,Z={};
+var d=document,Z={},G={},W={},gozcu=null;
 function kitBolge(acil){var b=d.querySelector('.ck-toast-bolge');return b?b.querySelector(acil?'.ck-toast-acil':'.ck-toast-canli'):null}
 function kendi(acil,kur){
   var id=acil?'ck-duyuru-acil':'ck-duyuru',p=d.getElementById(id);
@@ -749,16 +752,32 @@ function kendi(acil,kur){
     p.setAttribute('aria-atomic','true');(d.body||d.documentElement).appendChild(p)}
   return p;
 }
-function bolge(acil){var k=kitBolge(acil);if(k&&!(k.closest&&k.closest('[inert]')))return k;return kendi(acil,true)}
-/* yüklemede: kit bölgesi yoksa kendi iki bölgesi boş kurulur (kit bölgesi varken hiçbir şey eklenmez) */
-function hazirla(){if(!kitBolge(false)){kendi(false,true);kendi(true,true)}}
-if(d.readyState==='complete')hazirla();else{d.addEventListener('DOMContentLoaded',hazirla,{once:true});window.addEventListener('load',hazirla,{once:true})}
-function duyur(m,o){
-  var acil=!!(o&&o.acil),id=acil?'a':'p',p=bolge(acil);m=m==null?'':String(m);
-  if(Z[id]){clearTimeout(Z[id]);Z[id]=0}
-  p.textContent='';if(!m)return;
-  Z[id]=setTimeout(function(){Z[id]=0;p.textContent=m},40);
+function inertMi(k){return !!(k&&k.closest&&k.closest('[inert]'))}
+function kendiKur(){kendi(false,true);kendi(true,true)}
+function bolge(acil){var k=kitBolge(acil);if(k&&!inertMi(k))return k;return kendi(acil,true)}
+/* yüklemede: kit bölgesi yoksa kendi iki bölgesi boş kurulur (kit bölgesi varken hiçbir şey eklenmez; çekmece açılınca gözcü kurar) */
+function hazirla(){
+  var k=kitBolge(false);if(!k||inertMi(k)){kendiKur();return}
+  var MO=window.MutationObserver;if(gozcu||kendi(false)||!MO||!d.body)return;
+  gozcu=new MO(function(){if(inertMi(kitBolge(false))){gozcu.disconnect();kendiKur()}});
+  gozcu.observe(d.body,{subtree:true,attributes:true,attributeFilter:['inert']});
 }
-duyur.iptal=function(){['p','a'].forEach(function(k){if(Z[k]){clearTimeout(Z[k]);Z[k]=0}});[kitBolge(false),kitBolge(true),kendi(false),kendi(true)].forEach(function(p){if(p)p.textContent=''})};
+if(d.readyState==='complete')hazirla();else{d.addEventListener('DOMContentLoaded',hazirla,{once:true});window.addEventListener('load',hazirla,{once:true})}
+function birak(id){if(Z[id]){clearTimeout(Z[id]);Z[id]=0}var g=G[id];if(g){G[id]=null;clearTimeout(g.t);g.o.disconnect()}}
+function duyur(m,o){
+  var acil=!!(o&&o.acil),id=acil?'a':'p',p=bolge(acil),kit=p===kitBolge(acil);m=m==null?'':String(m);
+  birak(id);W[id]=null;
+  p.textContent='';if(!m)return;
+  Z[id]=setTimeout(function(){
+    Z[id]=0;
+    var ekle=function(){var t=p.textContent;if(t&&t.indexOf(m)<0)p.textContent=t+' '+m;if(t)W[id]=null};
+    if(p.textContent)ekle();else{p.textContent=m;W[id]={p:p,m:m}}
+    var MO=window.MutationObserver;if(!kit||!MO)return;
+    var g={o:new MO(ekle),t:0};g.o.observe(p,{childList:true,characterData:true,subtree:true});
+    g.t=setTimeout(function(){if(G[id]===g)birak(id)},100);G[id]=g;
+  },40);
+}
+duyur.iptal=function(){['p','a'].forEach(function(k){birak(k);var w=W[k];W[k]=null;if(w&&w.p.isConnected!==false&&w.p.textContent===w.m)w.p.textContent=''});
+  [kendi(false),kendi(true)].forEach(function(p){if(p)p.textContent=''})};
 window.ckDuyur=duyur;
 })();

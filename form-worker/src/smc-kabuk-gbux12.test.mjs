@@ -196,7 +196,7 @@ test("ust-hesap.js gbux12 bölümü: satır içi stil ve HTML dizesi yok", () =>
 
 /* ---------- 5) ?v ---------- */
 test("?v: ust-hesap.js f34 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (12); eski sürüm yok", () => {
-  const V = { "ust-hesap.js": "f40", "studyo.css": "f43", "smc-hesap.css": "f72" }, say = {};
+  const V = { "ust-hesap.js": "f41", "studyo.css": "f44", "smc-hesap.css": "f72" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

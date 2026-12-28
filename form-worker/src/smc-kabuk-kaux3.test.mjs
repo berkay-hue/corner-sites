@@ -260,8 +260,8 @@ test("4) /gen/quota hatası: hap data-hak-yok ile görünmez ama yerinde (hidden
 
 /* ================= 5) ckDuyur ================= */
 const DUY = UH.slice(UH.indexOf("/* ---- Faz 12: ortak canlı duyuru (window.ckDuyur) ----"));
-function duyKur({ kit = true, hazir = "interactive" } = {}) {
-  const body = new E("body"), ozn = { dcl: null, load: null };
+function duyKur({ kit = true, hazir = "interactive", mo = false } = {}) {
+  const body = new E("body"), ozn = { dcl: null, load: null }, MOlar = [];
   let bolge = null;
   if (kit) { bolge = new E("div", { className: "ck-toast-bolge" }); const c = new E("div", { className: "ck-gizli ck-toast-canli" }), a = new E("div", { className: "ck-gizli ck-toast-acil" }); bolge.appendChild(c); bolge.appendChild(a); body.appendChild(bolge); }
   const byId = (id) => { const gez = (n) => { for (const c of n.children) { if (c.id === id) return c; const r = gez(c); if (r) return r; } return null; }; return gez(body); };
@@ -269,8 +269,11 @@ function duyKur({ kit = true, hazir = "interactive" } = {}) {
     querySelector: (s) => { if (s === ".ck-toast-bolge") return bolge; return null; }, addEventListener: (t, f) => { if (t === "DOMContentLoaded") ozn.dcl = f; } };
   if (bolge) bolge.querySelector = (s) => sinifli(bolge, s.slice(1))[0] || null;
   const window = { addEventListener: (t, f) => { if (t === "load") ozn.load = f; } };
+  /* sahte MutationObserver: tetik() bağlı gözcülerin geri çağrısını (gerçekteki mikro görev gibi) elle çalıştırır */
+  if (mo) window.MutationObserver = class { constructor(f) { this.f = f; this.acik = false; MOlar.push(this); } observe(h, o) { this.h = h; this.o = o; this.acik = true; } disconnect() { this.acik = false; } };
+  const tetik = () => MOlar.filter((g) => g.acik).forEach((g) => g.f([]));
   vm.runInNewContext(DUY, { document, window, setTimeout, clearTimeout, String });
-  return { D: window.ckDuyur, body, bolge, byId, ozn };
+  return { D: window.ckDuyur, body, bolge, byId, ozn, MOlar, tetik };
 }
 
 test("5a) ckDuyur: kit bölgeleri varken yüklemede ikinci genel bölge açılmaz; ilk duyuru önceden var olan kit bölgesine (acil → .ck-toast-acil)", async () => {
@@ -307,6 +310,41 @@ test("5c) ckDuyur: kit bölgesi inert atanın içindeyse (mobil çekmece) duyuru
   assert.ok(PJ.includes("x.matches('#ck-duyuru,#ck-duyuru-acil')"), "panel.js muafiyeti aynı");
 });
 
+/* kitin ck.toast yazımı: bölgeyi boşaltır, 50 ms sonra metni yazar (bilesenler.js toast) */
+const toastYaz = (canli, m, tetik) => { canli.textContent = ""; tetik(); setTimeout(() => { canli.textContent = m; tetik(); }, 50); };
+test("5d) inceleme 1: ckDuyur ile ck.toast aynı anda aynı kit bölgesine yazınca hiçbiri silinmez (iki sırada da ikisi birlikte okunur)", async () => {
+  for (const once of ["duyuru", "toast"]) {
+    const { D, bolge, ozn, tetik } = duyKur({ mo: true }); ozn.dcl();
+    const c = sinifli(bolge, "ck-toast-canli")[0];
+    if (once === "duyuru") { D("AAA"); toastYaz(c, "BBB", tetik); } else { toastYaz(c, "BBB", tetik); D("AAA"); }
+    await bekle(80);
+    assert.ok(c.textContent.includes("AAA") && c.textContent.includes("BBB"), once + " önce: " + c.textContent);
+    D.iptal(); assert.ok(c.textContent.includes("BBB"), "iptal yalnız kendi yazımını düşürür; toast metni kalır (" + once + ")");
+  }
+  /* 100 ms penceresinden sonra gelen toast normal sırayla bölgeyi alır; duyuru tek başına yazılırken gözcü kapanır */
+  const { D, bolge, ozn, tetik, MOlar } = duyKur({ mo: true }); ozn.dcl();
+  const c = sinifli(bolge, "ck-toast-canli")[0];
+  D("AAA"); await bekle(60); assert.equal(c.textContent, "AAA");
+  await bekle(110); assert.ok(MOlar.every((g) => !g.acik || g.h !== c), "pencere bitince gözcü kapalı");
+  toastYaz(c, "BBB", tetik); await bekle(60); assert.equal(c.textContent, "BBB");
+  D.iptal(); assert.equal(c.textContent, "BBB", "toast metnine dokunmaz");
+  D("CCC"); await bekle(60); D.iptal(); assert.equal(c.textContent, "", "kendi metni duruyorsa boşaltır");
+  D("DDD"); D.iptal(); await bekle(60); assert.equal(c.textContent, "", "bekleyen yazım düşer");
+});
+
+test("5e) inceleme 2: kit bölgesi inert olduğu anda (mobil çekmece) #ck-duyuru* duyurudan önce boş kurulur; yüklemede kurulmaz", async () => {
+  const { D, body, bolge, byId, ozn, tetik, MOlar } = duyKur({ mo: true }); ozn.dcl(); ozn.load();
+  assert.equal(byId("ck-duyuru"), null, "yüklemede tek aile (kit)");
+  assert.equal(MOlar.length, 1, "load'da ikinci gözcü kurulmaz"); assert.equal(MOlar[0].h, body); assert.deepEqual([...MOlar[0].o.attributeFilter], ["inert"]);
+  tetik(); assert.equal(byId("ck-duyuru"), null, "inert değilken kurulmaz");
+  bolge.setAttribute("inert", ""); tetik();
+  const p = byId("ck-duyuru"), a = byId("ck-duyuru-acil");
+  assert.ok(p && a, "çekmece açılınca boş bölgeler hazır"); assert.equal(p.textContent, ""); assert.equal(MOlar[0].acik, false, "gözcü işini bitirince kapanır");
+  D("Taşındı."); await bekle(60); assert.equal(p.textContent, "Taşındı.", "ilk duyuru önceden var olan bölgeye");
+  bolge.removeAttribute("inert"); D("Kaydedildi."); await bekle(60); assert.equal(sinifli(bolge, "ck-toast-canli")[0].textContent, "Kaydedildi.", "çekmece kapanınca yine kit bölgesi");
+  assert.ok(PJ.includes("x.matches('#ck-duyuru,#ck-duyuru-acil')"), "panel.js muafiyeti aynı");
+});
+
 /* ================= 6) metin ================= */
 const HAK_ODEME_YASAL = /hak|kald|plan|ödem|öde|fiyat|abonel|fatura|iade|yasal|gizlilik|koşul|sözleşme|kvkk|çerez|credit|quota|payment|pay |price|pricing|billing|subscri|invoice|refund|legal|privacy|terms|cookie|remaining|left/i;
 const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)) { const t = m[0], i = t.slice(1, -1); if (/ |[^\x00-\x7f]/.test(i) && HAK_ODEME_YASAL.test(i)) out.push(t); } return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16); };
@@ -321,11 +359,11 @@ test("6) Yeni metin yok; hak/ödeme/yasal dizeleri taban (26e93dd1) ile aynı; 5
 });
 
 /* ================= 7) ?v ================= */
-test("7) ?v: ust-hesap.js f40 (43), smc-hesap.js f106 (33), hak-cip.js f32 (41), studyo.css f43 (53) TR + EN; eski sürüm yok", () => {
+test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41), studyo.css f44 (53) TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f40", 43], "smc-hesap.js": ["f106", 33], "hak-cip.js": ["f32", 41], "studyo.css": ["f43", 53] };
+  const V = { "ust-hesap.js": ["f41", 43], "smc-hesap.js": ["f107", 33], "hak-cip.js": ["f33", 41], "studyo.css": ["f44", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -333,5 +371,5 @@ test("7) ?v: ust-hesap.js f40 (43), smc-hesap.js f106 (33), hak-cip.js f32 (41),
     assert.equal(say, n, f);
   }
   for (const x of ["genel-bakis.html", "en/overview.html", "index.html", "en/index.html", "video.html", "en/video.html"])
-    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f40" defer') && oku(x).includes('/assets/hak-cip.js?v=f32" defer') && oku(x).includes('/assets/studyo.css?v=f43"'), x);
+    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f41" defer') && oku(x).includes('/assets/hak-cip.js?v=f33" defer') && oku(x).includes('/assets/studyo.css?v=f44"'), x);
 });

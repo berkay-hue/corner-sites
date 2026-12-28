@@ -290,7 +290,8 @@ test('kanca: bilgi + Geri al toast\'ta (odak kanca düğmesine döner); kabuğun
   assert.ok(!/not\(/.test(k));
   // kabuk değişmedi: durum() yine çağırıyor; ckDuyur('') bekleyen kibar yazımı düşürüp yalnız onu boşaltır
   assert.ok(oku('assets/studyo-kabuk.js').includes("if(ok)durum(T('İlk satır değişti; puan ilk metne göredir. İstersen geri alabilirsin.'"));
-  assert.ok(oku('assets/ust-hesap.js').includes("if(Z[id]){clearTimeout(Z[id]);Z[id]=0}\n  p.textContent='';if(!m)return;"));
+  assert.ok(oku('assets/ust-hesap.js').includes("birak(id);W[id]=null;\n  p.textContent='';if(!m)return;"));
+  assert.ok(oku('assets/ust-hesap.js').includes("function birak(id){if(Z[id]){clearTimeout(Z[id]);Z[id]=0}"), 'bekleyen kibar yazım düşer (kaux3 inceleme 1: bölgenin gözcüsü de)');
 });
 
 test('inceleme #4: kimlik değişmeyen geri alda (kanca, elle düzenleme) S.planlaYaz çağrılmaz — hakem kutusu yeniden çizilmez, tek duyuru', () => {

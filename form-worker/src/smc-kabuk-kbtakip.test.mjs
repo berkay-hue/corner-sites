@@ -278,7 +278,7 @@ test("?v: palet.js f25 → ust-hesap.js f34 (43 sayfa, TR + EN); aivideo.js f88 
     const h = oku(p);
     assert.ok(!/ust-hesap\.js\?v=f3[123]"/.test(h), p);
     assert.ok(!/aivideo\.js\?v=f8[567]"/.test(h), p);
-    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f40"/g) || []).length;
+    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f41"/g) || []).length;
     av += (h.match(/\/assets\/aivideo\.js\?v=f88"/g) || []).length;
   }
   assert.equal(uh, 43); assert.equal(av, 2);
