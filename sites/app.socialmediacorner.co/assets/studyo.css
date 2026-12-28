@@ -153,6 +153,10 @@ html:not(.js) .st-ara{display:none}
 .st-menu-bas:has(>.st-menu-av:empty){display:none}
 .st-menu-bas .smc-plan{color:var(--ink2);font:var(--t-12-o)}
 .st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}
+/* kaux1 (UX-6c, STANDART 4.3 __oge--tehlike): "Çıkış yap" tehlike metni; zemin yok, hover zemini öteki satırlarla aynı.
+   Hesap kabuğunda #cikis, Stüdyo'da [data-cikis]. Çıkış sürerken (aria-busy) de kırmızı kalır, imleç yukarıdaki kuraldan progress;
+   (taban .st-menu button:not([role=radio]) (0,2,1) meşgul rengini (0,2,0) zaten ezdiği için soluk hal hiç görünmüyordu). Zorunlu renklerde --danger CanvasText */
+.st-menu :is(#cikis,[data-cikis]){color:var(--danger)}
 /* yasal satır (Faz 3): rail sayfalarında footer yok; Koşullar · Gizlilik · Çerez bildirimi menünün altında */
 .st-menu-yasal{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);margin:var(--s1) 0 0;padding:var(--s1) var(--s2b) 0;border-top:1px solid var(--line)}
 .st-menu .st-menu-yasal a,.st-menu .st-menu-yasal button:not([role="radio"]){display:inline-flex;width:auto;min-height:var(--ck-hit,var(--s6));padding:0;border-radius:0;background:none;color:var(--ink3);font:var(--t-12);text-decoration:underline;text-underline-offset:2px}
@@ -671,6 +675,8 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
   .st-link[aria-current="page"]::before,.st-sekme a[aria-current="page"]::before,.st-sekme-fazla.etkin::before{background:Highlight}
   .st-ust,.st-ust-marka,.st-rail,.st-sekme{border-color:CanvasText}
   .st-ust:not([data-hesap]) .st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d::after,.st-menu a[aria-current="page"]::before{forced-color-adjust:none;background:CanvasText} /* kaux6: çubuk zorunlu renklerde de görünür */
+  /* kaux1 (UX-21): menüdeki Tema ve Yoğunluk segmentinde seçili düğme; katmansız button{color:inherit} kitin HighlightText'ini eziyordu (Highlight üstünde CanvasText) */
+  .st-menu [role="radio"][aria-checked="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .st-uret,.btn-ana{border:2px solid ButtonText}
   .isk{background:GrayText}
 }
