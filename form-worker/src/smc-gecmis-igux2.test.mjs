@@ -329,8 +329,8 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
 });
 test("igux2 ?v (igux11 artırdı): smc-hesap.js f80 ve smc-hesap.css f55 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f90" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f63">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f92" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f65">'));
     assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-6])"|smc-hesap\.css\?v=f(3[89]|4[0-7])"/);
   }
 });

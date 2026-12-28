@@ -1,9 +1,10 @@
 // node --test src/smc-ytreauth-istemci.test.mjs — ytreauth (26.12) istemci: kalıcı yetki hatası (sunucu reason: reauth_required) Bağlı hesaplar
 // kartında ve Genel bakış satırında "Bağlantı koptu" / "Yeniden bağla". Gerçek fonksiyonlar (smc-hesap.js dilimleri) vm'de, sahte DOM; ağ yok.
-// 1) bagDurum: reason reauth_required → {s:'yenile', neden:'reauth'}; öteki nedenler (sync, account_changed, yok) eski 'yenile'.
+// 1) bagDurum: reason reauth_required → {s:'yenile', neden:'reauth'}; hsux6 (Ç2): account_changed da koptu kalıbı (kod ayrı), sync bağlı
+//    (esit: tek soluk satır), nedensiz eski 'yenile'.
 // 2) bagCiz: kopmuş kartta rozet, uyarı (ne oldu + ne olur), "Yeniden bağla" (Meta dışıysa sayfanın tek birincili: .btn-ana + data-birincil,
 //    Planları gör işaretsiz; Instagram'da .btn-ink, Faz 8, ve kopmuş hesap varken Planları gör birincil olmaz), Bağlantıyı kaldır, kod yalnız Ayrıntılar'da; tık mevcut bağlan akışına (izinsiz:
-//    sunucu önceden verilmiş paylaşım iznini kendisi yine ister). sync nedeni eski metin. TR + EN.
+//    sunucu önceden verilmiş paylaşım iznini kendisi yine ister). hsux6: sync kartı "Bağlı" + soluk satır, uyarı/eylem/birincil yok. TR + EN.
 // 3) Genel bakış: satır rozeti + "Yeniden bağla"; Sıradaki adım kopmuş hesap varsa yalnız onları "Bağlantı koptu" / "Yeniden bağla" ile anar.
 // 4) ?v: smc-hesap.js f80 yükleyen 33 sayfada (TR + EN), eski f79 yok.
 import { test } from "node:test";
@@ -76,11 +77,13 @@ const kart = (S, p) => S.hepsi(S.baglar).find((x) => x.tagName === "ARTICLE" && 
 const metin = (e) => e ? e.textContent.replace(/\s+/g, " ").trim() : null;
 const satir = { platform: "youtube", status: "error", handle: "@ornekkanal", connected_at: "2026-12-11 09:30:00" };
 
-test("ytreauth bagDurum: reason reauth_required → neden 'reauth'; sync / account_changed / nedensiz eski 'yenile'; bağlı satırda neden yok", () => {
+test("ytreauth bagDurum: reauth_required ve (hsux6) account_changed → neden 'reauth' + kod; sync → bağlı (esit); nedensiz eski 'yenile'; bağlı satırda neden yok", () => {
   const { ctx } = kur();
   const B = (r) => JSON.parse(JSON.stringify(ctx.bagDurum("youtube", r)));
-  assert.deepEqual(B({ ...satir, reason: "reauth_required" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: "reauth" });
-  for (const reason of ["sync", "account_changed", undefined]) assert.deepEqual(B({ ...satir, reason }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: null }, String(reason));
+  assert.deepEqual(B({ ...satir, reason: "reauth_required" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: "reauth", kod: "reauth_required" });
+  assert.deepEqual(B({ ...satir, reason: "account_changed" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: "reauth", kod: "account_changed" });
+  assert.deepEqual(B({ ...satir, reason: "sync" }), { s: "bagli", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", izin: null, esit: true });
+  for (const reason of [undefined, "bilinmeyen"]) assert.deepEqual(B({ ...satir, reason }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: null, kod: null }, String(reason));
   assert.equal(B({ ...satir, status: "connected", reason: "reauth_required" }).s, "bagli");
   assert.equal(ctx.bagKoptu({ s: "yenile", neden: "reauth" }), true);
   assert.equal(ctx.bagKoptu({ s: "yenile", neden: null }), false);
@@ -134,7 +137,7 @@ for (const [dil, M] of [["tr", { rozet: "Bağlantı koptu", baslik: "YouTube ba�
   });
 }
 
-test("ytreauth bagCiz: Instagram kopmuşsa düğme .btn-ink (Meta, Faz 8), sayfada birincil yok (Planları gör de değil, B8), saklama notu yok; sync nedeni eski metin", () => {
+test("ytreauth bagCiz: Instagram kopmuşsa düğme .btn-ink (Meta, Faz 8), sayfada birincil yok (Planları gör de değil, B8), saklama notu yok; hsux6: sync kartı Bağlı + soluk satır", () => {
   const S = kur("tr", {}, ["linkedin", "instagram"]);
   S.ctx.bag.linkedin = { s: "bagli", kul: "Örnek Ajans", tarih: "2026-11-12" };
   S.ctx.bag.instagram = S.ctx.bagDurum("instagram", { platform: "instagram", status: "error", handle: "@ornek", reason: "reauth_required" });
@@ -145,18 +148,23 @@ test("ytreauth bagCiz: Instagram kopmuşsa düğme .btn-ink (Meta, Faz 8), sayfa
   assert.equal(yb.className, "btn btn-ink btn-kucuk");
   assert.equal(S.hepsi(S.baglar).filter((x) => x.hasAttribute("data-birincil")).length, 0);
   assert.equal(ig.querySelector(".bildirim").querySelectorAll("p").length, 1, "YouTube saklama notu yalnız YouTube'da");
-  /* geçici senkron hatası: kart eski yenile metniyle, kod yok, amber yok */
-  const T = kur("tr");
-  T.ctx.bag.linkedin = { s: "bagli", kul: "Örnek Ajans", tarih: "2026-11-12" };
-  T.ctx.bag.instagram = { s: "izin" };
-  T.ctx.bag.youtube = T.ctx.bagDurum("youtube", { ...satir, reason: "sync" });
-  T.ctx.bagCiz();
-  const yt = kart(T, "youtube");
-  assert.equal(metin(yt.querySelector(".bag-bas").cocuk.at(-1)), "Yetki yenilenmeli");
-  assert.equal(metin(yt.querySelector(".bildirim").querySelector("strong")), "YouTube yetkisinin süresi doldu.");
-  assert.deepEqual(yt.querySelectorAll("button").map(metin), ["Yeniden yetkilendir", "Bağlantıyı kaldır"]);
-  assert.equal(yt.querySelector("details"), null);
-  assert.equal(metin(T.hepsi(T.baglar).find((x) => x.hasAttribute("data-birincil"))), "Planları gör");
+  /* hsux6 (VE-3): geçici senkron hatası — rozet "Bağlı", altında tek soluk satır; uyarı kutusu, eylem (yalnız var olan kaldır), kod ve amber yok */
+  for (const [dil, rz, sat, kal] of [["tr", "Bağlı", "Son eşitleme olmadı; kendiliğinden yeniden deneniyor.", "Bağlantıyı kaldır"], ["en", "Connected", "The last sync didn’t go through; it’s retrying on its own.", "Remove connection"]]) {
+    const T = kur(dil);
+    T.ctx.bag.linkedin = { s: "bagli", kul: "Örnek Ajans", tarih: "2026-11-12" };
+    T.ctx.bag.instagram = { s: "izin" };
+    T.ctx.bag.youtube = T.ctx.bagDurum("youtube", { ...satir, reason: "sync" });
+    T.ctx.bagCiz();
+    const yt = kart(T, "youtube");
+    assert.equal(metin(yt.querySelector(".bag-bas").cocuk.at(-1)), rz, dil);
+    assert.equal(yt.querySelector(".bag-bas").cocuk.at(-1).className, "rozet rozet-ok");
+    assert.equal(yt.querySelector(".bildirim"), null, "uyarı kutusu yok");
+    assert.equal(metin(yt.querySelector(".bag-esit")), sat);
+    assert.equal(yt.querySelector(".bag-esit").className, "ince bag-esit");
+    assert.deepEqual(yt.querySelectorAll("button").map(metin), [kal]);
+    assert.equal(yt.querySelector("details"), null);
+    assert.equal(T.hepsi(T.baglar).filter((x) => x.hasAttribute("data-birincil")).length, 0, "birincil yok");
+  }
 });
 
 test("ytreauth Genel bakış: satır rozeti 'Bağlantı koptu' + 'Yeniden bağla' (TR + EN); Sıradaki adım kopmuşları satırla aynı adla anar", () => {
@@ -205,6 +213,6 @@ test("ytreauth ?v: smc-hesap.js f80 yükleyen 33 sayfada (TR + EN), eski f79 yok
   gez(KOK);
   let n = 0;
   for (const p of sayfalar) { const h = oku(p); if (!h.includes("smc-hesap.js")) continue; n++;
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f90" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f79"), p); }
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f92" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f79"), p); }
   assert.equal(n, 33);
 });
