@@ -326,5 +326,5 @@ test("?v: smc-hesap.js f89 (33; hsux4), ust-hesap.js f36 (43), giris-kapisi.js g
     if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g2") < h.indexOf("</head>"), p + ": kapı <head>'de");
   }
   assert.deepEqual(say, { j: 33, uh: 43, gk: 40 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f6','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f7','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
 });

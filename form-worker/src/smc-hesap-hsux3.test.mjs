@@ -98,7 +98,7 @@ function jgKur({ dil = "tr", ornek = false, ts = "0xSAHTE", hash = "#t=" + "y".r
   const C = { $, el: (tag, cls, txt, ozn) => { const e = new E(tag + "." + (cls || ""), log); if (txt != null) e.textContent = txt; if (ozn) for (const a in ozn) e.setAttribute(a, ozn[a]); e.className = cls; return e; },
     t, dil, ORNEK: ornek, T0: 0, perf() {}, hataYaz() {}, epostaBak: () => true, ilkHata: () => true, bildir() {}, bosMu: () => false, mesgul: () => () => {}, zaman: setTimeout,
     notBirak() {}, gitYol() {}, rEk: (x) => x, yol: (k) => k, istek: (y) => { log.push("istek:" + y); return new Promise(() => {}); }, tokenYaz() {}, sahipBak() {}, bolumYok: () => false, uyelikKapali() {}, genelHata() {},
-    adresTemizle() {}, ekran() {}, hataGoster() {}, tekrar() {}, tokenAl: () => null, en: (o) => Object.assign(EN, o) };
+    adresTemizle() {}, ekran: (a, o) => log.push("ekran:" + a + (o ? "+odak" : "")), hataGoster() {}, tekrar() {}, tokenAl: () => null, en: (o) => Object.assign(EN, o) };
   const d = { querySelector: (q) => (q === 'meta[name="turnstile-sitekey"]' ? (ts ? { getAttribute: () => ts } : null) : null), createElement: (tag) => new E(tag, log), createTextNode: metin, head };
   const w = { document: d, location: { hash }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Date, setTimeout, Promise };
   w.window = w;
@@ -114,9 +114,9 @@ test("1d) JG: kayıt, şifre sıfırlama ve yeni şifre düğmesi submit işleyi
     assert.ok(i >= 0 && j > i, sayfa + ": " + log.join(","));
     assert.equal(dugme["#" + f].disabled, false, sayfa);
   }
-  // yeni şifre: biletsiz açılışta form gizlenir (düğme açık olsa da görünmez), geçersiz kutusu açılır
+  // yeni şifre: biletsiz açılışta "geçersiz" ekranı açılır (hsux8: kendi au-durum ekranı; form ana ekranla birlikte gizlenir)
   const b = jgKur({ sayfa: "yenile", hash: "" });
-  assert.equal(b.el["#f-sifre-yeni"].hidden, true); assert.equal(b.el["#yenile-hata"].hidden, false);
+  assert.ok(b.log.includes("ekran:gecersiz"), b.log.join(","));
 });
 
 /* ================= 1) J modBasla: bekletme işleyicisi bağlanınca düğme açılır (inceleme 3) ================= */
@@ -149,14 +149,14 @@ test("1d2) J modBasla: kayıt/şifre formlarında düğme bekletme işleyicisi (
 });
 
 /* ================= 1) acikBasla ================= */
-function acik({ sayfa = "giris", tok = false, ornek = false, odak = "body" } = {}) {
+function acik({ sayfa = "giris", tok = false, ornek = false, odak = "body", hash = "#t=" + "y".repeat(30) } = {}) {
   const log = []; let coz;
   const ana = { contains: (x) => x === "alan" }, d = { activeElement: odak === "form" ? "alan" : "body" };
   const w = { SAYFA: sayfa, ORNEK: ornek, log, d, $: (q) => (q === '[data-ekran="ana"]' ? ana : null), tokenAl: () => (tok ? "T" : null), ekran: (a, o) => log.push("ekran:" + a + (o ? "+odak" : "")), tsBasla: () => log.push("ts"),
     uyelikDurum: (s) => log.push("uyelik:" + s), tokenSil: () => log.push("tokenSil"), hedefYol: () => "/genel-bakis", dogrulaYukle: () => log.push("dogrula"),
-    hataGoster: () => log.push("HATA-EKRANI"), location: { replace: (u) => log.push("git:" + u) },
+    hataGoster: () => log.push("HATA-EKRANI"), location: { hash, replace: (u) => log.push("git:" + u) },
     yokla: () => { log.push("yokla"); return new Promise((r) => { coz = r; }); } };
-  vm.runInNewContext(dilim(J, "function acikBasla(){", "\n}\n") + "\nacikBasla();", w);
+  vm.runInNewContext(dilim(J, "var YENI_BILET=", ";\n") + dilim(J, "function acikBasla(){", "\n}\n") + "\nacikBasla();", w);
   return { log, coz: async (r) => { coz(r); await new Promise((x) => setTimeout(x, 0)); } };
 }
 
@@ -359,9 +359,9 @@ test("?v: smc-hesap.js f89 (33; hsux4), studyo-auth.css f16 (16) TR + EN; eski s
   for (const p of html) {
     const h = oku(p);
     say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f89" defer><\/script>/g) || []).length;
-    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f16">/g) || []).length;
+    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f17">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f8[567]"|studyo-auth\.css\?v=f1[45]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f6','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f7','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
 });

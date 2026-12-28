@@ -6,7 +6,7 @@
 'use strict';
 var M=window.ckModul=window.ckModul||{};if(M['hesap-giris'])return;
 M['hesap-giris']={kur:function(C){
-var d=document,$=C.$,el=C.el,t=C.t,dil=C.dil,ORNEK=C.ORNEK,T0=C.T0,perf=C.perf,hataYaz=C.hataYaz,epostaBak=C.epostaBak,ilkHata=C.ilkHata,bildir=C.bildir,bosMu=C.bosMu,mesgul=C.mesgul,zaman=C.zaman,notBirak=C.notBirak,gitYol=C.gitYol,rEk=C.rEk,yol=C.yol,istek=C.istek,tokenYaz=C.tokenYaz,sahipBak=C.sahipBak,bolumYok=C.bolumYok,uyelikKapali=C.uyelikKapali,genelHata=C.genelHata,adresTemizle=C.adresTemizle,ekran=C.ekran,hataGoster=C.hataGoster;
+var d=document,$=C.$,$$=C.$$,el=C.el,t=C.t,dil=C.dil,ORNEK=C.ORNEK,T0=C.T0,perf=C.perf,hataYaz=C.hataYaz,epostaBak=C.epostaBak,ilkHata=C.ilkHata,bildir=C.bildir,bosMu=C.bosMu,mesgul=C.mesgul,zaman=C.zaman,notBirak=C.notBirak,gitYol=C.gitYol,rEk=C.rEk,yol=C.yol,istek=C.istek,tokenYaz=C.tokenYaz,sahipBak=C.sahipBak,bolumYok=C.bolumYok,uyelikKapali=C.uyelikKapali,genelHata=C.genelHata,adresTemizle=C.adresTemizle,ekran=C.ekran,hataGoster=C.hataGoster;
 if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 100 characters.",
 "Adını yaz.":"Enter your name.",
 "Bağlantı yeniden gönderildi.":"Link sent again.",
@@ -29,7 +29,8 @@ if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 10
 "Bu adres kullanılamıyor":"This address can’t be used",
 "Bu e-posta adresi başka bir hesapta kullanılıyor. Ayarlar’dan başka bir adres dene.":"This email address is used by another account. Try a different address from Settings.",
 "{e} adresi doğrulandı. Devam etmek için giriş yap.":"Your address is verified. Log in to continue.",
-"Adresin {e} olarak değişti. Güvenlik için öbür cihazlardaki oturumlar kapandı.":"Your address is now {e}. For security, you’ve been logged out on your other devices."});
+"Adresin {e} olarak değişti. Güvenlik için öbür cihazlardaki oturumlar kapandı.":"Your address is now {e}. For security, you’ve been logged out on your other devices.",
+"{n} alanı düzelt":"Fix {n} fields","1 alanı düzelt":"Fix 1 field"});
 
 /* ---- Turnstile (kayıt): açık render; jeton tek kullanımlık, her başarısız denemeden sonra sıfırlanır ----
    hsux3 (HI-8, HI-7): kutu HTML'de data-bekle ile gelir (65 px yer ayrılır, widget gelince form kaymaz); widget jeton ya da hata verince,
@@ -74,10 +75,17 @@ function tsOdak(tr){tsHataYaz(tr);var k=$('#k-turnstile'),h=$('#k-turnstile-hata
 /* ---- kayıt ----
    hsux3 GÜVENLİK: üç formda (kayıt, şifre sıfırlama, yeni şifre) gönder düğmesi HTML'de disabled başlar (form method="post");
    submit işleyicisi bağlandıktan sonra açılır. Betik yoksa Enter ile örtük gönderim olmaz, şifre adrese yazılmaz. */
+/* hsux8 (UX-5): boş ya da hatalı gönderde formun üstünde tek özet (#k-ozet, bildirim-hata role=alert) "{n} alanı düzelt"; alan hataları kalır,
+   odak bugünkü gibi ilk hatalı alana (ilkHata). Özet açıkken alan düzeldikçe sayı yenilenir, sıfırda kalkar (yalnız istemci denetimi; sunucu
+   yanıtlarının kendi bildirimi var). */
 function kayitKur(){
   var f=$('#f-kayit');if(!f)return;perf($('[type=submit]',f),'form');
-  var kv=$('#k-kvkk'),ai=$('#k-ai');
+  var kv=$('#k-kvkk'),ai=$('#k-ai'),oz=$('#k-ozet'),ozm=$('#k-ozet-m'),ozN=0;
+  function ozetYaz(){if(!oz||!ozm)return;var n=$$('[aria-invalid="true"]',f).length;if(n===ozN&&oz.hidden===!n)return;ozN=n;
+    ozm.textContent=n?t(n===1?'1 alanı düzelt':'{n} alanı düzelt',{n:n}):'';oz.hidden=!n}
   [kv,ai].forEach(function(c){c.addEventListener('change',function(){if(c.checked)hataYaz(c,'')})});
+  /* alanın kendi işleyicisi (formOrtak input, onay change) önce çalışır; form düzeyinde yalnız açık özet yenilenir */
+  ['input','change'].forEach(function(o){f.addEventListener(o,function(){if(oz&&!oz.hidden)ozetYaz()})});
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
     var ad=$('#k-ad'),ep=$('#k-eposta'),s=$('#k-sifre');
@@ -85,7 +93,7 @@ function kayitKur(){
     hataYaz(s,s.value.length<8?'Şifre en az 8 karakter olmalı.':s.value.length>200?'Şifre en fazla 200 karakter olabilir.':'');
     hataYaz(kv,kv.checked?'':'Devam etmek için KVKK onay kutusunu işaretle.');
     hataYaz(ai,ai.checked?'':'Devam etmek için yapay zekâ onay kutusunu işaretle.');
-    if(!ilkHata(f))return;bildir('');
+    ozetYaz();if(!ilkHata(f))return;bildir('');
     if(TS&&!ORNEK){
       if(tsHal==='yok'){tsOdak('Güvenlik doğrulaması yüklenemedi.');return}
       if(!tsTok){tsOdak('Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.');return}
@@ -119,15 +127,19 @@ function kayitKur(){
   $('[type=submit]',f).disabled=false;
 }
 
-/* ---- şifre sıfırlama ---- */
+/* ---- şifre sıfırlama ----
+   hsux8 (UX-8, OZ-12, VE-10): sonuç kendi au-durum ekranında ("gonderildi": zarf, tek başlık, adres cümlesi, sabit sınır cümlesi,
+   Yeniden gönder + Başka bir adres yaz, Girişe dön); formun başlığı ve "E-postanı yaz" cümlesi ekranla birlikte gizlenir. Amber yok.
+   "Başka bir adres yaz" formu adres dolu geri açar, odak e-posta alanında. Sınır cümlesi her durumda aynı (hesabın varlığı açığa çıkmaz). */
 function sifreKur(){
   var f=$('#f-sifre');if(!f)return;perf($('[type=submit]',f),'form');
   var i=$('#s-eposta');
+  function formaDon(){ekran('ana');i.focus()}
   function gonder(){return ORNEK?new Promise(function(ok){zaman(function(){ok({_s:200})},600)}):istek('/auth/forgot','POST',{email:i.value.trim(),lang:dil})}
   function sonuc(j){
     if(j._s===200)return true;
     if(j._s===503&&j.error==='mail'){bildir('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','hata');return false}
-    if(j._s===400){hataYaz(i,'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');f.hidden=false;$('#sifre-tamam').hidden=true;i.focus();return false}
+    if(j._s===400){hataYaz(i,'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');formaDon();return false}
     genelHata(j);return false;
   }
   f.addEventListener('submit',function(e){
@@ -135,20 +147,24 @@ function sifreKur(){
     if(!epostaBak(i)){i.focus();return}
     bildir('');var bitir=mesgul(b,'Gönderiliyor…');
     gonder().then(function(j){bitir();if(!sonuc(j))return;
-      f.hidden=true;$('#sifre-adres').textContent=i.value.trim();$('#sifre-tamam').hidden=false;$('#h-sifre-tamam').focus()});
+      $('#sifre-adres').textContent=i.value.trim();ekran('gonderildi',true)});
   });
+  var bk=$('#sifre-baska');if(bk)bk.addEventListener('click',function(){bildir('');formaDon()});
   $('#sifre-tekrar').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Gönderiliyor…');
     gonder().then(function(j){bitir();if(sonuc(j))bildir('Bağlantı yeniden gönderildi.','ok')})});
   $('[type=submit]',f).disabled=false;
 }
 
-/* ---- yeni şifre (#t=<bilet>) ---- */
+/* ---- yeni şifre (#t=<bilet>) ----
+   hsux8 (UX-8): geçersiz bağlantı kendi au-durum-hata ekranında ("gecersiz": tek başlık, "1 saat geçerli" açıklaması, amber "Yeni bağlantı
+   iste", Girişe dön). Biletsiz açılışta smc-hesap.js acikBasla aynı kararı modül gelmeden verir; burada yinelenir (zararsız).
+   Odak yalnız form içindeyse (kullanıcı yazmaya başladıysa) ya da gönderim reddedilince başlığa taşınır. */
 function yeniKur(){
   var f=$('#f-sifre-yeni');if(!f)return;perf($('[type=submit]',f),'form');
   var bilet='',m=/(?:^|&)t=([A-Za-z0-9_-]{20,128})(?:&|$)/.exec(location.hash.slice(1));
   if(m){bilet=m[1];adresTemizle()}
-  function gecersiz(){f.hidden=true;var h=$('#yenile-hata');h.hidden=false}
-  if(!bilet&&!ORNEK)gecersiz();
+  function gecersiz(odak){ekran('gecersiz',odak)}
+  if(!bilet&&!ORNEK)gecersiz(!!(d.activeElement&&f.contains(d.activeElement)));
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
     var a=$('#y-sifre'),c=$('#y-sifre2');
@@ -161,7 +177,7 @@ function yeniKur(){
       bitir();
       if(j._s===200&&j.token){C.yenileOturum(j);return}
       if(j._s===200){notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');location.assign(yol('giris'));return}
-      if(j.error==='reset_invalid'){gecersiz();$('#yenile-hata a').focus();return}
+      if(j.error==='reset_invalid'){gecersiz(true);return}
       if(j._s===400&&j.error==='password'){hataYaz(a,'Şifre en az 8 karakter olmalı.');a.focus();return}
       genelHata(j);
     });

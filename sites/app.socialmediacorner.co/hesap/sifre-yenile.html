@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/studyo-auth.css?v=f16">
+<link rel="stylesheet" href="/assets/studyo-auth.css?v=f17">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
 <script src="/assets/smc-hesap.js?v=f89" defer></script>
 </head>
@@ -69,10 +69,6 @@
         <h1 id="h-sifre-yeni" tabindex="-1">Yeni şifre belirle</h1>
         <p class="giris-p">Bu sayfaya e-postandaki bağlantıyla geldin. Bağlantı 1 saat geçerli ve tek kullanımlık.</p>
       </div>
-      <div class="bildirim bildirim-hata" id="yenile-hata" role="alert" hidden>
-        <p>Bu bağlantı geçersiz ya da süresi dolmuş.</p>
-        <div class="alt-sira"><a class="btn btn-ana" href="/hesap/sifre-unuttum">Yeni bağlantı iste</a></div>
-      </div>
       <form data-sk-noform class="form au-form" id="f-sifre-yeni" method="post" novalidate aria-labelledby="h-sifre-yeni">
         <div class="alan-k">
           <label class="etiket" for="y-sifre">Yeni şifre</label>
@@ -87,6 +83,18 @@
         </div>
         <button type="submit" class="btn btn-ana btn-tam" disabled>Şifreyi kaydet</button>
       </form>
+    </div>
+  </section>
+
+  <section data-ekran="gecersiz" aria-labelledby="h-yenile-gecersiz" hidden>
+    <div class="au-kart au-durum au-durum-hata" role="alert">
+      <span class="st-simge st-simge-hata" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+      <div class="ekran-bas">
+        <h2 id="h-yenile-gecersiz" tabindex="-1">Bu bağlantı geçersiz ya da süresi dolmuş</h2>
+        <p class="giris-p">Bağlantı 1 saat geçerli ve tek kullanımlık.</p>
+      </div>
+      <a class="btn btn-ana btn-tam" href="/hesap/sifre-unuttum">Yeni bağlantı iste</a>
+      <p class="alt-gecis"><a class="bag" href="/hesap/giris">Girişe dön</a></p>
     </div>
   </section>
 
