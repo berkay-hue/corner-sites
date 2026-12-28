@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-ktux11.test.mjs — Kütüphane ktux11 (28.12): çok öğe — yerinde güncelleme, eklemeli çizim, doğru sayılar.
-// Yalnız istemci (varlik-sayfa.js f41, varlik-cop.js f9). Sunucu (W), varlik.js (V), varlik.css (C), varlik-kit.js değişmez.
+// Yalnız istemci (varlik-sayfa.js f42, varlik-cop.js f10; içerik f9). Sunucu (W), varlik.js (V), varlik.css (C), varlik-kit.js değişmez.
 // 1 HI-2 çöpe taşıma / geri al / yükleme sonu yerinde · 2 HI-8 Düzenle replaceWith · 3 VE-10 Daha fazla yalnız yeni kartlar
 // · 4 HI-8 Seç kipi ciz() yok + geç smc:kutuphane yalnız Yayınla · 5 HI-6a küçük resim sınırı 200 · 6 VE-5 doğru sayılar (TR/EN)
 // · 7 HI-12 liste isteği iptali (VC signal) · değişmeyenler + ?v
@@ -52,13 +52,13 @@ function yerKur({ n = 100, sirala = "yeni", sonraki = null, tur = "", ara = "", 
   const ogeler = Array.from({ length: n }, (_, i) => ({ id: String(1000 - i), ad: "d" + i, tur: "gorsel", boyut: boyut(i) }));
   const izgara = izgaraKur(); ogeler.forEach((v) => izgara.appendChild(kartO(v.id)));
   const ilk = izgara.cocuk.slice();
-  const k = { ciz: 0, liste: [], sonra: 0, kotaCiz: 0, kart: 0, vliste: [] };
-  const S = { ogeler, secili: new Set(), sonraki, sirala, tur, ara, araHam: ara, kota: { adet: n } };
+  const k = { ciz: 0, liste: [], sonra: 0, kotaCiz: 0, kart: 0, vliste: [], durum: 0 };
+  const S = { ogeler, secili: new Set(), sonraki, sirala, tur, ara, araHam: ara, kota: { adet: n }, gorunum: "ana" };
   const ctx = vm.createContext({ S, izgara, a: { ORNEK: false }, DIL: "tr", str: (x) => (x == null ? "" : String(x)), Set, Number, kucukIz: new Map(),
     CK: { baslat: () => { izgara.baslat++; } }, listeYuklendi: true, sunucuSuzdu: () => sunucu,
     bul: (id) => S.ogeler.find((v) => String(v.id) === String(id)) || null,
     kart: (v) => { k.kart++; const o = kartO(v.id); o.yeniden = 1; o.v = v; return o; },
-    ciz: () => { k.ciz++; }, izgaraSonra: () => { k.sonra++; }, kotaCiz: () => { k.kotaCiz++; },
+    ciz: () => { k.ciz++; }, izgaraSonra: () => { k.sonra++; }, kotaCiz: () => { k.kotaCiz++; }, durumSessiz: () => { k.durum++; },
     yukleListe: (...x) => { k.liste.push(x); return Promise.resolve(true); },
     V: { liste: (f) => { k.vliste.push(["V", f]); return Promise.resolve({ ok: true, varliklar: [], kota: { adet: 99 } }); } },
     VC: { liste: (f) => { k.vliste.push(["VC", f]); return Promise.resolve({ ok: true, varliklar: [{ id: "x" }], kota: { adet: 99, bayt: 5 } }); } } });
@@ -109,7 +109,7 @@ test("1 HI-2: Geri al — dönen varlık sıradaki yerine (yeni/eski/boyut), son
   const tt = yerKur({ n: 3, tur: "video" }); tt.f.ogeEkle([{ id: "2000", tur: "gorsel" }, { id: "1000", tur: "video" }]); assert.equal(tt.izgara.cocuk.length, 3);
   /* yer hesaplanamıyor → false (çağıran listeyi yeniden ister) */
   for (const o of [{ sirala: "ad" }, { ara: "kamp" }, { sunucu: false }]) { const x = yerKur({ n: 3, ...o }); assert.equal(x.f.ogeEkle([{ id: "2000", tur: "gorsel" }]), false, JSON.stringify(o)); assert.equal(x.izgara.cocuk.length, 3); }
-  assert.ok(KOD.includes("if(donenV.length){if(ogeEkle(donenV))kotaTazele();else yukleListe(false)}"), "geri al: yerinde ya da liste yeniden");
+  assert.ok(KOD.includes("if(donenV.length){if(ogeEkle(donenV)){kotaTazele();donusOdak(donenV)}else yukleListe(false)}"), "geri al: yerinde ya da liste yeniden");
 });
 test("1 HI-2: kotaTazele yalnız kotayı alır (öğeler birleşmez, kart kurulmaz); eski yanıt yenisini ezmez; ÖRNEK kipte istek yok", async () => {
   const t = yerKur({ n: 3 });
@@ -140,7 +140,7 @@ function yukKur({ gelen, p = { ok: ["1003", "1002"] }, ogeler = ["1001", "1000"]
   const k = { liste: [], degis: [], ciz: 0, sonra: 0 };
   const ctx = vm.createContext({ S, izgara, VC: {}, DIL: "tr", istekNo: 1, str: (x) => (x == null ? "" : String(x)), Number,
     yerinde: () => true, bul: (id) => S.ogeler.find((v) => v.id === id) || null, kart: (v) => kartO(v.id), kartBul: (id) => izgara.cocuk.find((c) => c.id === id) || null,
-    kartTak: (li, once) => izgara.insertBefore(li, once || null), ogeDegistir: (v) => k.degis.push(v.id), ciz: () => k.ciz++, izgaraSonra: () => k.sonra++,
+    kartTak: (li, once) => izgara.insertBefore(li, once || null), ogeDegistir: (v) => k.degis.push(v.id), ciz: () => k.ciz++, izgaraSonra: () => k.sonra++, durumSessiz: () => {},
     yukleListe: (...x) => { k.liste.push(x); return Promise.resolve(true); },
     listeIste: (f) => { k.istek = f; return Promise.resolve({ j: gelen }); } });
   vm.runInContext(kes(KOD, "function yukSonuTazele(") + ";this.f=yukSonuTazele", ctx);
@@ -179,7 +179,7 @@ test("2 HI-8: Düzenle — kart replaceWith (aynı yer, CK.baslat yalnız yeni k
   const e = yerKur({ n: 2, sunucu: false }); e.f.ogeDegistir({ id: "999", ad: "z" }); assert.equal(e.k.ciz, 1);
   const f = kes(KOD, "if(duzForm)duzForm.addEventListener('submit'");
   assert.ok(f.includes("if(S.sirala==='ad'||S.ara||S.araHam)"), "Ada göre ve aramada yer değişebilir → liste yeniden");
-  assert.ok(f.includes("yukleListe(false).then("));
+  assert.ok(f.includes("yukleListe(false,true).then("), "inceleme #6: yeniden istek sessiz (tek duyuru: Değişiklikler kaydedildi.)");
   assert.ok(f.includes("else{ogeDegistir(j.varlik);menuOdak(id)}"));
   assert.ok(!/\bciz\(\)/.test(f), "Düzenle tam çizim yapmaz");
 });
@@ -338,10 +338,70 @@ test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür
   assert.doesNotMatch(COP, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
   assert.ok(!/kilitliMi|viral/i.test(kes(KOD, "function yukSonuTazele(") + kes(KOD, "function ogeEkle(") + kes(KOD, "function kotaTazele(")));
 });
-test("?v: varlik-sayfa.js f41, varlik-cop.js f9 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
+test("?v: varlik-sayfa.js f42, varlik-cop.js f10 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f41"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f9"), p);
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f42"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
   }
-  assert.match(SAYFA, /^\/\* [^\n]*\n?[\s\S]{0,400}f41/, "başlıkta f41 notu");
+  assert.match(SAYFA, /^\/\* [^\n]*\n?[\s\S]{0,400}f42/, "başlıkta f42 notu");
+  assert.ok(COP.startsWith("/* varlik-cop.js?v=f10 "));
+});
+
+/* ---------- ktux11 inceleme bulguları ---------- */
+test("inceleme #1/#6: Düzenle Ada göre/aramada odak kartın ⋯ düğmesine ve kart görünür alana (scrollIntoView nearest); öbür sıralarda kaydırma yok", () => {
+  const m = kes(KOD, "function menuOdak(");
+  assert.ok(m.includes("function menuOdak(id,kaydir)"));
+  assert.ok(m.includes("m.focus({preventScroll:true});if(kaydir)(m.closest('.vk-kart')||m).scrollIntoView({block:'nearest'});"));
+  const f = kes(KOD, "if(duzForm)duzForm.addEventListener('submit'");
+  assert.ok(f.includes("if(ok!==true)return;durumSessiz();if(!menuOdak(id,true)){"));
+  assert.ok(f.includes("else{ogeDegistir(j.varlik);menuOdak(id)}"), "yerinde değişimde kart yerinde, kaydırma yok");
+});
+test("inceleme #2: yayinKaldir Seç kipinde saklı ⋯ satırlarını (li.vkAlt) da tarar — kip kapanınca menüde Yayınla ve neden satırı kalmaz", () => {
+  const mk = (ad) => { const o = { ad, cocuk: [], ust: null, ozn: {}, tagName: ad.toUpperCase(), sinif: new Set(),
+      classList: { contains: (k) => o.sinif.has(k) }, getAttribute: (k) => (k in o.ozn ? o.ozn[k] : null),
+      appendChild(x) { x.ust = o; o.cocuk.push(x); return x; }, removeChild(x) { o.cocuk = o.cocuk.filter((c) => c !== x); x.ust = null; return x; },
+      querySelectorAll(sel) { const r = []; const g = (x) => x.cocuk.forEach((c) => { if (sel === '[data-vk="yayin"]' ? c.ozn["data-vk"] === "yayin" : false) r.push(c); g(c); }); g(o); return r; },
+      querySelector(sel) { let r = null; const g = (x) => x.cocuk.forEach((c) => { if (!r && "#" + c.ozn.id === sel) r = c; if (!r) g(c); }); g(o); return r; } };
+    Object.defineProperty(o, "parentNode", { get() { return o.ust; } }); return o; };
+  const altKur = (n) => { const alt = mk("div"), ul = mk("ul"); ul.sinif.add("ck-acilir__liste"); alt.appendChild(ul);
+    const li = mk("li"), b = mk("button"), p = mk("p"); b.ozn["data-vk"] = "yayin"; b.ozn["aria-describedby"] = "vk-yn-" + n; p.ozn.id = "vk-yn-" + n;
+    li.appendChild(b); li.appendChild(p); ul.appendChild(li); return { alt, ul }; };
+  const a1 = altKur(1), a2 = altKur(2);
+  const k1 = { vkAlt: a1.alt }, k2 = { vkAlt: a2.alt };
+  k1.nextElementSibling = k2; k2.nextElementSibling = null;
+  const doc = mk("doc"); doc.getElementById = () => null;
+  const ctx = vm.createContext({ d: doc, izgara: { firstElementChild: k1 } });
+  vm.runInContext(kes(KOD, "function yayinKaldir(") + ";this.f=yayinKaldir", ctx);
+  ctx.f();
+  assert.equal(a1.ul.cocuk.length, 0); assert.equal(a2.ul.cocuk.length, 0);
+  /* bağlı satır (kip kapalı) belge üzerinden; tarama ikinci kez yapılmaz */
+  const a3 = altKur(3); a3.alt.ust = {}; k2.vkAlt = a3.alt; doc.appendChild(a3.ul);
+  ctx.f(); assert.equal(a3.ul.cocuk.length, 0);
+});
+test("inceleme #4: yerinde güncellemeden sonra durum satırındaki eski sayı sessizce boşalır (çöpe taşıma, geri al, yükleme sonu başa ekleme)", () => {
+  const t = yerKur(); t.f.ogeCikar([t.S.ogeler[3].id]); assert.equal(t.k.durum, 1);
+  const g = yerKur({ n: 3 }); g.ctx.S.ogeler = g.S.ogeler.filter((v) => v.id !== "999"); g.izgara.cocuk.find((c) => c.id === "999").remove();
+  assert.equal(g.f.ogeEkle([{ id: "999", tur: "gorsel" }]), true); assert.equal(g.k.durum, 1);
+  assert.ok(kes(KOD, "function yukSonuTazele(").includes("izgaraSonra();durumSessiz();"));
+  assert.equal(kes(KOD, "function durumSessiz("), "function durumSessiz(){if(S.gorunum==='ana')durum.textContent=''}");
+});
+test("inceleme #5: Seç kipinde etiket listesi aria-hidden (düğme rolü yanıltmaz); kip kapanınca kalkar", () => {
+  const f = kes(KOD, "function kartSec(");
+  assert.ok(f.includes("et=$('.vk-etiketler',li)"));
+  assert.ok(f.includes("if(et)et.setAttribute('aria-hidden','true');"));
+  assert.ok(f.includes("if(et)et.removeAttribute('aria-hidden');"));
+});
+test("inceleme #7: tek dosya geri alınınca odak onun kartına (kullanıcı odağı başka yere taşıdıysa dokunulmaz); liste yeniden istenince yok", () => {
+  const g = kes(KOD, "function geriAlCalis(");
+  assert.ok(g.includes("if(donenV.length){if(ogeEkle(donenV)){kotaTazele();donusOdak(donenV)}else yukleListe(false)}"));
+  const o = kes(KOD, "function donusOdak(");
+  for (const s of ["if(vs.length!==1)return;", "if(ae&&ae!==d.body&&ae!==h&&!izgara.contains(ae))return;", "b=li&&(birincil(li)||$('.vk-menu',li));", "if(b&&gorunurMu(b))b.focus();"]) assert.ok(o.includes(s), s);
+});
+test("inceleme #8: yüklenen son kart silinip sonraki sayfa varken kartlar önce kalkar (odak hedefi silinen kart olmaz → başlık)", () => {
+  const b = yerKur({ n: 2, sonraki: "c" }); b.f.ogeCikar(["1000", "999"]);
+  assert.equal(b.izgara.cocuk.length, 0); assert.deepEqual(b.k.liste, [[false]]);
+});
+test("inceleme #9: çöp görünümünde ogeEkle false döner (eski toast'tan Geri al ana ızgarayı yeni sırayla güncellemez)", () => {
+  const t = yerKur({ n: 3 }); t.S.gorunum = "cop";
+  assert.equal(t.f.ogeEkle([{ id: "5000", tur: "gorsel" }]), false); assert.equal(t.izgara.cocuk.length, 3); assert.equal(t.k.durum, 0);
 });

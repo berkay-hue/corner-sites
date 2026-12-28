@@ -1,4 +1,5 @@
-/* varlik-cop.js?v=f9 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f10 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   f10 (ktux11 son ?v artışı): içerik f9 ile aynı (ölçümde ara sürüm çağrılmış olabilir).
    f9 (ktux11, HI-12): liste(f) f.signal (AbortSignal) alır — varlik-sayfa.js yeni arama/süzgeç/sıra isteğinde öncekini keser. Kesilen istek
    {error:'abort',_s:0,iptal:true} döner; destek/arama/sayaç bilgisi değişmez (gövde okunurken kesilse de). jsonIstek varlik.js ikizi aynen kalır
    (k1 testi); iptal yolu ayrı jsonIstekSinyal'de (aynı başlık, 15 sn zaman aşımı, aynı yanıt biçimi).
