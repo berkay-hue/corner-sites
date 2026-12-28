@@ -128,7 +128,7 @@ test('rrux6 B11: "Yeniden tarama: {t}" — "sonra yeniden taranabilir" dizesi yo
 
 test('rrux6 B11: aynı kartta tek tarih biçimi (zaman satırı, kaynak, LinkedIn, içerik satırı); hepsi <time title>', () => {
   for (const en of [false, true]) {
-    const c = ortam({ en });
+    const c = ortam({ en }); c.acikMap[1] = true; // rrux12: yeni ya da hata yoksa kart kapalı gelir, içi açılınca çizilir — burada açık
     const r = RAK(1, { li: LIC('a'), ig: '@a', durum: { son_tarama: N - 2 * H, sonraki: N + 6 * G, li_oto: true, li_son: N - 2 * H },
       icerik: [{ id: 5, kanal: 'blog', baslik: 'Yazı', link: 'https://r1.example/y', tarih: BU_YIL + '-01-02', ilk_gorulme: N - 9 * G, yeni: false }],
       kayitlar: [{ id: 6, kanal: 'instagram', link: 'https://www.instagram.com/p/A/', metin: 'Metin.', tarih: BU_YIL + '-01-03', created_at: N - 9 * G, yeni: false }] });
@@ -195,7 +195,7 @@ test('rrux6 B8 (VE-10): geçmişte kalan "sonraki" saat yazmaz — "Sonraki tara
 });
 
 test('rrux6 B8: LinkedIn ilk tarama satırı yalnız takip taranmışken (yeni eklenen rakip); hiç taranmamışta satır ve kutu yok', () => {
-  const c = ortam();
+  const c = ortam(); c.acikMap[1] = true; // rrux12: yeni ya da hata yoksa kart kapalı gelir, içi açılınca çizilir — burada açık
   const r = RAK(2, { web: '', li: LIC('b'), durum: { son_tarama: 0, sonraki: 0, kaynak: '', li_oto: true } });
   const yeni = c.takipCiz(TAK([r]));
   assert.equal(hepsi(yeni, 'div.rr-sosyal').length, 0, 'okunacak LinkedIn, ilk taramada açıklama kutusu yok');
@@ -281,6 +281,7 @@ test('rrux6 VE-8 (S6): kayıtta sunucunun "yeni"si — 01.09 tarihli bugün ekle
   assert.equal(y(ky(4, { created_at: N - 8 * G })), false);
   assert.equal(y(ky(5, { yeni: 'true' })), true, 'boolean olmayan alan yok sayılır (created_at kuralı)');
   // S6: satırda "Yeni" yok, rozet sayısı (sunucu yeni7 = 0) satırlarla aynı
+  c.acikMap[1] = true; // rrux12: yeni ya da hata yoksa kart kapalı gelir, içi açılınca çizilir — burada açık
   const k = c.takipCiz(TAK([RAK(1, { ig: '@a', kayitlar: [ky(1, { yeni: false })] })], { yeni7: 0 }));
   assert.equal(hepsi(k, 'li.rr-satir--yeni').length, 0);
   assert.ok(!hepsi(k, 'span.rozet').some((s) => /^Yeni/.test(s.textContent)));
@@ -299,7 +300,7 @@ test('rrux6 kapsam dışı: içerik slice(0,50) değişmedi (kanal başına sayf
 
 test('rrux6 ?v: rakip-radar.js f21 + rakip-radar.css f11 (rrux8; TR + EN); eski f19 / f18 / f17 ve css f9 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f23" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f24" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }

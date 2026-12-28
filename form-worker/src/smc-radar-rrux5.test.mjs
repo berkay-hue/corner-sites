@@ -120,7 +120,7 @@ function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit
     EN: en, d, govde, body, not, ekleB, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout, URL, IG_KOK: 'https://www.instagram.com/',
     SVG: 'svg', IKON: { arti: ['M'], sil: ['M'] }, ORNEK: false, H: null,
     durum: { limits: { max: 5, used: takipler.length, plan: 'pro' }, takipler, oto: { li: false } },
-    bekleyen: null, silinen: {}, silSor: null, silSorEsc: null, silT: null, sonuclar: {}, acikMap: {}, taraniyor: {},
+    bekleyen: null, silinen: {}, silSor: null, silSorEsc: null, silT: null, sonuclar: {}, acikMap: {}, taraniyor: {}, acik: null,
     istekler: [], bildirim: [], genel: [], odaklar: [], toastlar: [], cizSay: 0, yukleSay: 0,
     esc: (x) => String(x),
     $: (s, k) => hepsi(k || body, s)[0] || null, $$: (s, k) => hepsi(k || body, s),
@@ -151,7 +151,7 @@ function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit
     'function kartBul(id){return $(\'.rr-takip[data-takip="\'+esc(id)+\'"]\',govde)}',
     F('takipBul', 'rakipBul', 'kayitBul', 'silAnahtar', 'geriKoy', 'silSecici', 'toastVer', 'sayfaHatasi', 'hataCoz', 'erkenMetin', 'hataGoster', 'ilkOge', 'silToast', 'silToastBitir',
       'geriAl', 'silAc', 'silGonder', 'onceSil', 'ozetYaz', 'kodlu', 'rakipTakip', 'sonucKutu', 'sonucBekle', 'sonucYaz', 'sonucGoster', 'sonucSil', 'sonucCiz', 'rakipGit',
-      'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat')].join('\n'), c);
+      'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat', 'kartDegis')].join('\n'), c);
   c.ciz();
   c.dugme = (s) => hepsi(govde, s)[0];
   c.aktif = () => belge.aktif;
@@ -520,7 +520,7 @@ test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / sat
 
 test('rrux5 ?v: rakip-radar.js f21 + rakip-radar.css f11 (rrux8; TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f23" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f24" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
     assert.ok(!/rakip-radar\.js\?v=f1[5678]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
   }
