@@ -329,7 +329,7 @@ function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
 /* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
    birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
@@ -454,8 +454,9 @@ function cikisKur(){
     b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');
     /* Faz 4 (doğrulayıcı K2): etiket değişmez; durum görünmez canlı bölgeden duyurulur */
     var ses=d.createElement('span');ses.className='sr';ses.setAttribute('role','status');d.body.appendChild(ses);setTimeout(function(){ses.textContent=T('Çıkış yapılıyor…','Logging out…')},30);
-    /* not TR yazılır; giriş sayfasında smc-hesap.js dile göre çevirir */
-    var git=function(){tokenSil();yerelTemizle();try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Çıkış yaptın.','ok',null]))}catch(e){}location.assign(GIRIS+(ORNEK?'#ornek':''))};
+    /* not TR yazılır; giriş sayfasında smc-hesap.js dile göre çevirir. kaux2 (GÜV-1): replace, çıkış yapılan sayfa geçmişte kalmaz
+       (geri tuşu ona dönmez; daha önceki sayfalar için aşağıdaki pageshow dinleyicisi) */
+    var git=function(){tokenSil();yerelTemizle();try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Çıkış yaptın.','ok',null]))}catch(e){}location.replace(GIRIS+(ORNEK?'#ornek':''))};
     if(ORNEK||!API){git();return}
     istek('/auth/logout','POST').then(git);
   })});
@@ -481,16 +482,44 @@ function studyoBasla(){
   yerelDinle();
   if(!API||!tokenAl()){durum('misafir');uyelikYokla();return}
   durum('uye');
-  istek('/auth/me').then(function(j){
-    if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
-    if(j._s===401){tokenSil();yerelTemizle();
-      /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
-      if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
-      durum('misafir');uyelikYaz('acik');return}
-    if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){durum('misafir');uyelikYaz('kapali');return}
-    /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon */
-  });
+  istek('/auth/me').then(meIsle);
 }
+/* /auth/me yanıtı (açılışta ve kaux2 bfcache dönüşünde aynı eşleme; dönüşte önce donusMe kimliğe bakar) */
+function meIsle(j){
+  if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
+  if(j._s===401){tokenSil();yerelTemizle();
+    /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
+    if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
+    durum('misafir');uyelikYaz('acik');return}
+  if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){durum('misafir');uyelikYaz('kapali');return}
+  /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon */
+}
+/* kaux2 (GÜV-1, YENİ-1, VE-1): geri/ileri tuşuyla bfcache'ten dönen sayfa. Tek dinleyici burada (Stüdyo, Planlar ve menülü hesap sayfaları).
+   Belirteç yoksa ya da cihazın sahip etiketi (smc-yerel-sahip) bu sayfanın bellekteki kimliğinden farklıysa (Stüdyo: BILINEN; hesap
+   sayfaları: smc-hesap.js'in verdiği smcUye.id, yani SAHIP_ID ile aynı kural) sayfa baştan yüklenir: giris-kapisi.js girişe gönderir ya da
+   yeni kullanıcının sayfası açılır. Kimlik bilinmiyorsa (yanıt gelmemişti) karşılaştırma yapılamaz, yine baştan yüklenir. Önce gövde
+   gizlenir: yükleme bir onay kutusuyla beklese de önceki kullanıcının verisi ekranda kalmaz.
+   Aynı kullanıcıysa tazeleme: /auth/me bir kez (Stüdyo/Planlar meIsle → durum; hesap sayfaları smc-hesap.js smcOturumTazele → oturumKur)
+   ve hap için bir /gen/quota (smcHak.tazele; Stüdyo'da studyo-kabuk.js sorar). Misafir açılmış ve hâlâ belirteçsiz sayfa olduğu gibi kalır.
+   kaux2 inceleme #3: belirteç sayfa yüklenirken saklanır. Dönüşte belirteç aynıysa (aynı oturum, yani aynı kullanıcı; sekmeye özel oturumda
+   başka sekmedeki giriş etiketi değiştirmiş olabilir) yalnız tazelenir, sahip karşılaştırması belirteç değiştiyse yapılır. Dönüşte sahipBak
+   çağrılmaz: yerel kayıtlar geri tuşunda silinmez, etiket bir sonraki açılışta eskisi gibi denetlenir. Sunucunun kimliği yine karşılaştırılır. */
+var YUK_TOK=tokenAl();
+function kimlik(){var u=window.smcUye;return BILINEN||(u&&typeof u==='object'&&u.id!=null?String(u.id):null)}
+function sahipOku(){try{var l=depo('l');return l?l.getItem(SAHIP):null}catch(e){return null}}
+function yenidenYukle(){try{if(d.body)d.body.hidden=true}catch(e){}location.reload()}
+function donusBak(e){
+  if(!e||!e.persisted||ORNEK)return;
+  var tok=tokenAl(),kim=kimlik();
+  if(!tok){if(YUK_TOK||kim)yenidenYukle();return}
+  if(tok!==YUK_TOK&&(!kim||sahipOku()!==kim)){yenidenYukle();return}
+  if(ust){if(API)istek('/auth/me').then(donusMe)}
+  else if(typeof window.smcOturumTazele==='function')window.smcOturumTazele();
+  var H=window.smcHak;if(H&&typeof H.tazele==='function')H.tazele();
+}
+/* dönüşte sunucu bu sayfanın bildiğinden başka kimlik verirse (sayfa başka hesabın verisini taşıyor) sayfa baştan yüklenir */
+function donusMe(j){if(j._s===200&&j.user&&typeof j.user==='object'&&BILINEN){if(String(j.user.id)!==BILINEN){yenidenYukle();return}durum('uye',j.user);return}meIsle(j)}
+window.addEventListener('pageshow',donusBak);
 
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
    (smc-hesap.js ornekKur ile aynı kural; canlı alan adında çalışmaz). */

@@ -623,7 +623,7 @@ function oturumKur(u){
    yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,
    çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi.
    ust-hesap.js aynı listeyi kullanır; ikisi birlikte değişir. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
@@ -648,12 +648,14 @@ function yerelDinle(){try{window.addEventListener('storage',function(e){
   if(!SAHIP_ID&&!KULLANICI&&!tokenAl())return;
   try{var ss=depo('s'),z=+(ss&&ss.getItem('smc-yerel-yenile'))||0,n=Date.now();if(n>=z&&n-z<30000)return;if(ss)ss.setItem('smc-yerel-yenile',String(n))}catch(x){}
   location.reload()})}catch(e){}}
-/* hsux7 (UX-18, H-8): Ayarlar › Oturum'daki "Bu cihazdan çıkış yap" (button[data-cikis]) hesap menüsündeki #cikis ile aynı işi yapar */
+/* hsux7 (UX-18, H-8): Ayarlar › Oturum'daki "Bu cihazdan çıkış yap" (button[data-cikis]) hesap menüsündeki #cikis ile aynı işi yapar.
+   kaux2 (GÜV-1): giriş sayfasına location.replace ile gidilir; çıkış yapılan sayfa geçmişte kalmaz, geri tuşu ona dönmez
+   (daha önceki sayfalar için ust-hesap.js pageshow dinleyicisi) */
 function cikisKur(){$$('#cikis,button[data-cikis]').forEach(function(b){perf(b);b.addEventListener('click',function(){
   if(bosMu(b))return;
   if(ORNEK){yerelTemizle();notBirak('Çıkış yaptın.','ok');gitYol(yol('giris'));return}
   var bitir=mesgul(b,'Çıkış yapılıyor…');
-  istek('/auth/logout','POST',{}).then(function(){bitir();tokenSil();yerelTemizle();notBirak('Çıkış yaptın.','ok');location.assign(yol('giris'))});
+  istek('/auth/logout','POST',{}).then(function(){bitir();tokenSil();yerelTemizle();notBirak('Çıkış yaptın.','ok');location.replace(yol('giris'))});
 })});
   /* Bütün oturumlar sunucuda silinir (POST /auth/logout-all); 401 = oturum zaten yok, yine yerelden çıkılır */
   var tum=$('#cikis-tum');perf(tum);if(tum)tum.addEventListener('click',function(){
@@ -662,7 +664,7 @@ function cikisKur(){$$('#cikis,button[data-cikis]').forEach(function(b){perf(b);
     var bitir=mesgul(tum,'Tüm cihazlardan çıkılıyor…');
     istek('/auth/logout-all','POST',{}).then(function(j){bitir();
       if(j._s!==200&&j._s!==401){genelHata(j);return}
-      tokenSil();yerelTemizle();notBirak('Tüm cihazlardan çıkış yaptın.','ok');location.assign(yol('giris'))});
+      tokenSil();yerelTemizle();notBirak('Tüm cihazlardan çıkış yaptın.','ok');location.replace(yol('giris'))});
   })}
 
 /* ---- kurulum: marka sesi (bölüm hesap-kurulum.js'te; ton adı geçmiş listesinde de kullanılır) ---- */
@@ -2351,6 +2353,18 @@ function korumaliBasla(){
     oturumKur(r.user);yukle();avpSonra();
   })})();
 }
+/* kaux2 (VE-1, YENİ-1): ust-hesap.js pageshow dinleyicisi bfcache dönüşünde, sahip etiketi bu sayfanın kimliğiyle (SAHIP_ID) aynıyken
+   çağırır: /auth/me bir kez; oturum sürüyorsa oturumKur kabuğu yeniden çizer (ad, menü, plan satırı smc-uye ile). Sunucu başka kimlik
+   verirse sayfa baştan yüklenir (önceki kullanıcının verisi kalmaz); 401 → oturumBitti. Kapalı ya da hata yanıtında ekran olduğu gibi kalır.
+   Oturum kurulmamış sayfada (hata/kapalı ekranı, ÖRNEK) istek atılmaz. */
+window.smcOturumTazele=function(){
+  if(ORNEK||!KORUMALI||!KULLANICI||!SAHIP_ID)return;
+  var once=SAHIP_ID;
+  yokla().then(function(r){
+    if(r.d==='oturum'){if(String(r.user.id)!==once){try{d.body.hidden=true}catch(e){}location.reload();return}oturumKur(r.user);return}
+    if(r.d==='acik')oturumBitti();
+  });
+};
 /* hsux3 (HI-1, UX-2, VE-11, HI-8; Ç3): form ilk karede (HTML'de ana bölüm görünür); /auth/me arkada koşar. Yalnız sunucunun "kapalı" yanıtı
    ekranı değiştirir. hata (ağ, 5xx, zaman aşımı) formu bırakır; gönderimin kendi hatası genelHata ile görünür. Jeton yoksa Turnstile
    /auth/me beklenmeden başlar (ÖRNEK kipinde de çağrılır: modül ayrılan 65 px yeri kaldırır). Jeton varsa bugünkü yönlendirme aynen kalır
