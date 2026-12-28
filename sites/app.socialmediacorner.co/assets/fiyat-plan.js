@@ -5,12 +5,14 @@
    kapalı ödemede HTML'deki iletişim bağlantısı olduğu gibi kalır.
    fyux8: seçici hazır işareti (data-hazir; yoksa FC gizler), dönem duyurusu (gizli role=status, metin HTML'de data-ay/data-yil),
    telefonda (≤560) karşılaştırma kapalı açılır, tablo yalnız gerçekten kayarken sekme durağı + bölge adı alır,
-   /odeme/durum beklenirken "Satın al" tıklaması en çok 1,5 sn yanıtı bekler (hedef adresler aynı). */
+   /odeme/durum beklenirken "Satın al" tıklaması en çok 1,5 sn yanıtı bekler (hedef adresler aynı); beklerken dönem değişirse
+   bekleme biter (gizlenen dönemin adresine gidilmez), odaktaki tablo kabı durağını odak çıkınca kaybeder. */
 (function () {
   var d = document;
   var gruplar = d.querySelectorAll('[data-pl-donem]');
   var duyuru = d.querySelector('[data-pl-duyuru]');
   var secili = null;
+  var donemDegisti = null; /* ödeme bölümü bağlar: beklenen "Satın al" gizlenince bekleme biter */
   [].forEach.call(d.querySelectorAll('[data-pl-donem] [data-secim]'), function (b) {
     if (b.getAttribute('aria-pressed') === 'true') secili = b.getAttribute('data-secim');
   });
@@ -19,6 +21,7 @@
     [].forEach.call(d.querySelectorAll('[data-pl-donem] [data-secim]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-secim') === v)); });
     /* HI-12: yalnız dönem değişince bir kez duyurulur; tutar okunmaz */
     if (v !== secili && duyuru) duyuru.textContent = duyuru.getAttribute('data-' + v) || '';
+    if (v !== secili && donemDegisti) donemDegisti();
     secili = v;
   };
   [].forEach.call(gruplar, function (g) {
@@ -38,6 +41,12 @@
   function durak() {
     var v = kaydir.scrollWidth > kaydir.clientWidth + 1;
     if (v === durakVar) return;
+    if (!v && d.activeElement === kaydir) {
+      /* odaktaki kap durağını hemen kaybederse odak gövdeye düşer: odak çıkınca yeniden ölçülür */
+      durakVar = null;
+      kaydir.addEventListener('blur', durak, { once: true });
+      return;
+    }
     durakVar = v;
     if (v) {
       kaydir.setAttribute('tabindex', '0');
@@ -95,6 +104,11 @@
     if (durum === 'acik') yaz(o);
     location.assign(o.a.getAttribute('href'));
   }
+  function bekleIptal() {
+    clearTimeout(bekleSure); bekleSure = null;
+    if (bekleyen) { bekleyen.a.removeAttribute('aria-busy'); bekleyen = null; }
+  }
+  donemDegisti = function () { if (bekleyen && bekleyen.a.hidden) bekleIptal(); };
   function bekleBitir() {
     clearTimeout(bekleSure); bekleSure = null;
     if (!bekleyen) return;

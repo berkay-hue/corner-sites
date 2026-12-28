@@ -47,9 +47,14 @@ function ortam(dil, yanit, { test = false, ertele = false } = {}) {
       });
     }
   }
+  /* dönem seçici (fyux8): Aylık/Yıllık düğmeleri; sec() data-donem'li bağlantıların hidden'ını yazar */
+  const dugme = (v, b) => { const at = { 'data-secim': v, 'aria-pressed': String(b) }; return { at, getAttribute: (a) => (a in at ? at[a] : null), setAttribute: (a, x) => { at[a] = String(x); } }; };
+  const secici = { ay: dugme('ay', true), yil: dugme('yil', false) }, grupDinle = {};
+  const grup = { hidden: true, addEventListener: (t, f) => { (grupDinle[t] ||= []).push(f); }, setAttribute: () => {} };
+  const donemSec = (v) => { for (const f of grupDinle.click) f({ target: { closest: (q) => (q === '[data-secim]' ? secici[v] : null) } }); };
   const document = {
     documentElement: { lang: dil },
-    querySelectorAll: (s) => (s === '.pl-kart a[data-donem]' ? linkler : []),
+    querySelectorAll: (s) => ({ '.pl-kart a[data-donem]': linkler, '[data-donem]': linkler, '[data-pl-donem]': [grup], '[data-pl-donem] [data-secim]': [secici.ay, secici.yil] }[s] || []),
     querySelector: (s) => (s === 'meta[name="api-base"]' ? { content: 'https://api.socialmediacorner.co' } : null),
   };
   const fetch = (url, opt) => {
@@ -68,7 +73,7 @@ function ortam(dil, yanit, { test = false, ertele = false } = {}) {
     sessionStorage: { setItem: (k, v) => { ss[k] = v; }, getItem: (k) => ss[k] ?? null },
   };
   vm.runInNewContext(JS, c);
-  return { linkler, cagri, ss, gidilen, saat, coz: (y) => coz(y), red: (e) => red(e), simdi: () => simdi };
+  return { linkler, cagri, ss, gidilen, saat, donemSec, coz: (y) => coz(y), red: (e) => red(e), simdi: () => simdi };
 }
 /* Satın al tıklaması: düz sol tık (ya da değiştirici tuşlu) — dönen olay preventDefault edildi mi */
 function tikla(l, ek = {}) {
@@ -159,6 +164,35 @@ test('fyux8 HI-9: yanıt beklenirken tıklama iletişim formuna gitmez; 1 sn gec
     o.saat.ilerle(5000);
     assert.equal(o.gidilen.length, 1, 'bekleme süresi dolunca ikinci kez gidilmez');
   }
+});
+
+test('fyux8 HI-9 (inceleme 2): beklerken dönem değişirse bekleme biter; gizlenen dönemin adresine gidilmez, yeni dokunuş yeniden bekler', async () => {
+  const o = ortam('tr', null, { ertele: true });
+  o.saat.ilerle(300);
+  const proAy = o.linkler[2], proYil = o.linkler[3];
+  assert.equal(proAy.at['data-donem'], 'ay'); assert.equal(proYil.at['data-donem'], 'yil');
+  assert.equal(tikla(proAy).defaultPrevented, true);
+  assert.equal(proAy.at['aria-busy'], 'true');
+  o.saat.ilerle(400);
+  o.donemSec('yil');
+  assert.equal(proAy.hidden, true, 'aylık bağlantı gizlendi');
+  assert.equal(proAy.at['aria-busy'], undefined, 'meşgul görünüm kalkar');
+  o.saat.ilerle(1200); /* ilk dokunuşun 1,5 sn sınırı geçti */
+  assert.deepEqual(o.gidilen, [], 'gizlenen aylık adrese (ne iletişim ne ödeme) gidilmez');
+  assert.equal(tikla(proYil).defaultPrevented, true, 'yıllık dokunuş yeniden bekler');
+  o.coz(ACIK); await bekle();
+  assert.deepEqual(o.gidilen.map((g) => g.u), ['/odeme?plan=pro&donem=yillik']);
+  assert.deepEqual(JSON.parse(o.ss['smc-odeme-sec']), { plan: 'pro', donem: 'yillik' });
+  /* aynı dönem yeniden seçilirse bekleme etkilenmez */
+  const o2 = ortam('tr', null, { ertele: true });
+  o2.donemSec('yil');
+  const yil2 = o2.linkler[3];
+  assert.equal(tikla(yil2).defaultPrevented, true);
+  o2.donemSec('yil');
+  assert.equal(yil2.at['aria-busy'], 'true', 'aynı düğmeye yeniden basmak beklemeyi bozmaz');
+  o2.saat.ilerle(200);
+  o2.coz(ACIK); await bekle();
+  assert.deepEqual(o2.gidilen.map((g) => g.u), ['/odeme?plan=pro&donem=yillik']);
 });
 
 test('fyux8 HI-9: yanıt 1,5 sn içinde gelmezse bugünkü yedek adrese (iletişim formu) gidilir; geç gelen yanıt ikinci gidiş yapmaz', async () => {

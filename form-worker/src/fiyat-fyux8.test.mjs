@@ -115,6 +115,7 @@ function sayfa(dil, { dar = false, ro = true } = {}) {
     documentElement: { lang: dil },
     querySelectorAll: (s) => ({ '[data-pl-donem]': [grup], '[data-pl-donem] [data-secim]': [ay, yil], '[data-donem]': donemli }[s] || []),
     querySelector: (s) => ({ '[data-pl-duyuru]': duyuru, '[data-pl-karsilastir]': kars, '[data-pl-kaydir]': kaydir }[s] || null),
+    activeElement: null,
   };
   const c = {
     document, JSON, setTimeout, clearTimeout,
@@ -124,7 +125,7 @@ function sayfa(dil, { dar = false, ro = true } = {}) {
   vm.runInNewContext(FJ, c);
   const tikla = (b) => { for (const f of grup.dinle.click) f({ target: { closest: (s) => (s === '[data-secim]' ? b : null) } }); };
   const boyut = (sw, cw) => { kaydir.scrollWidth = sw; kaydir.clientWidth = cw; for (const r of ROlar) r.f([]); };
-  return { ay, yil, grup, duyuru, kars, kaydir, tablo, donemli, gozlenen, tikla, boyut };
+  return { ay, yil, grup, duyuru, kars, kaydir, tablo, donemli, gozlenen, tikla, boyut, document };
 }
 
 test('fyux8 (fyux7 inceleme 3): fiyat-plan.js bağlanınca seçici data-hazir alır', () => {
@@ -177,6 +178,22 @@ test('fyux8 (HI-11): yalnız tablo kayarken tabindex="0" + role="region" + ad; k
   assert.equal(s.kaydir.getAttribute('tabindex'), null);
 });
 
+test('fyux8 (HI-11, inceleme 3): odaktaki kap kaymayı bırakınca durağı odak çıkana kadar korur (odak gövdeye düşmez)', () => {
+  const s = sayfa('tr');
+  s.boyut(560, 529);
+  s.document.activeElement = s.kaydir; /* Tab ile kaba gelindi */
+  s.boyut(568, 568); /* pencere genişledi: tablo artık kaymıyor */
+  assert.equal(s.kaydir.getAttribute('tabindex'), '0', 'odaktayken durak kalkmaz');
+  assert.equal(s.kaydir.getAttribute('role'), 'region');
+  assert.equal(s.kaydir.dinle.blur.length >= 1, true, 'odak çıkınca yeniden ölçülür');
+  s.document.activeElement = null;
+  for (const f of s.kaydir.dinle.blur) f({});
+  assert.equal(s.kaydir.getAttribute('tabindex'), null, 'odak çıkınca durak kalkar');
+  assert.equal(s.kaydir.getAttribute('aria-label'), null);
+  s.boyut(560, 529);
+  assert.equal(s.kaydir.getAttribute('tabindex'), '0', 'yeniden kayınca durak geri gelir');
+});
+
 test('fyux8 (HI-11): ResizeObserver yoksa açılıştaki ölçüm yeter, hata yok', () => {
   const s = sayfa('en', { ro: false });
   assert.equal(s.kaydir.getAttribute('tabindex'), null);
@@ -191,10 +208,10 @@ test('fyux8: değişmeyecekler — fiyat-viral.js ve ödeme sayfası bu fazda de
 
 test('fyux8: fiyat-plan.css ve fiyat-plan.js ?v TR, EN ve pin aynı; eski sürüm kalmadı', () => {
   const v = (h, d) => [...h.matchAll(new RegExp(d.replace('.', '\\.') + '\\?v=([\\w.]+)', 'g'))].map((x) => x[1]);
-  for (const [d, yeni, eski] of [['fiyat-plan.css', 'f17', 'f16'], ['fiyat-plan.js', 'fp3', 'fp2']]) {
+  for (const [d, yeni, eskiler] of [['fiyat-plan.css', 'f18', ['f16', 'f17']], ['fiyat-plan.js', 'fp4', ['fp2', 'fp3']]]) {
     assert.deepEqual(v(SAYFA.tr, d), [yeni], d + ' TR');
     assert.deepEqual(v(SAYFA.en, d), [yeni], d + ' EN');
     assert.equal(PIN.match(new RegExp('"' + d.replace('.', '\\.') + '": "([\\w.]+)"'))[1], yeni, d + ' pin');
-    assert.ok(!PIN.includes(`"${d}": "${eski}"`));
+    for (const eski of eskiler) assert.ok(!PIN.includes(`"${d}": "${eski}"`));
   }
 });
