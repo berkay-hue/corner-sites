@@ -58,14 +58,15 @@ const copTasiYanit = ({ yarim = [], budanan = 0, kalici = [] } = {}) => (c) => {
 
 /* ---------- 1 UX-11 ---------- */
 test("1 UX-11: kartta gerçek onay kutusu (ad 'Seç: {ad}') + aria-hidden 24 px rozet (✓ ikonu); C: halka / --ink zemin, görünmez input alanı kaplar, forced Highlight", () => {
-  assert.ok(KOD.includes("cb.checked=S.secili.has(id);ekle(cs,cb,ekle(el('span','vk-sec__rozet',null,{'aria-hidden':'true'}),ikon('tik')));"));
+  /* ktux11b: onay kutusu kartla kurulur (kip dışında işaretsiz, C gizler) */
+  assert.ok(KOD.includes("cb.checked=S.secKip&&S.secili.has(id);ekle(cs,cb,ekle(el('span','vk-sec__rozet',null,{'aria-hidden':'true'}),ikon('tik')));"));
   assert.ok(KOD.includes("'aria-label':L('Seç: ','Select: ')+ad"), "erişilebilir ad aynen");
   assert.ok(KOD.includes("tik:['M5.5 12.5l4 4 9-9']"));
   for (const s of [".vk-sec>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}",
     ".vk-sec__rozet{display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--ink2);border-radius:var(--ck-r-full);background:var(--surface);pointer-events:none}",
     "#vk-kok .vk-sec__rozet>.ikon{width:16px;height:16px;stroke:var(--surface);stroke-width:2.5;visibility:hidden}",
     ".vk-sec>input:checked+.vk-sec__rozet{border-color:var(--ink);background:var(--ink)}",
-    "#vk-kok .vk-sec>input:checked+.vk-sec__rozet>.ikon{visibility:visible}",
+    "#vk-kok .vk-sec>input:checked+.vk-sec__rozet>.ikon{visibility:inherit}",
     ".vk-sec>input:focus-visible+.vk-sec__rozet{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}"]) assert.ok(CSS.includes(s), s);
   assert.ok(!/\.vk-sec\{[^}]*background/.test(CSS), "beyaz kare zemin kalktı (rozet kendi zeminini taşır)");
   const f = medyaBloklari(CSS, "(forced-colors:active)").join("\n");
@@ -318,12 +319,12 @@ test("yeni dizeler yalnız plandakiler (TR+EN çifti); hak/fiyat/viral alanına 
 test("7 ?v: varlik-sayfa f40, varlik-cop f8, varlik.css f35 (TR/EN), aivideo-klip-arayuz f34 + VCSS f35 (ai-video TR/EN); başlıklar; eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f35">', '<script src="/assets/varlik-cop.js?v=f10" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f42" defer></script>']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f36">', '<script src="/assets/varlik-cop.js?v=f10" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f43" defer></script>']) assert.ok(h.includes(s), p + " " + s);
     for (const e of ["varlik.css?v=f32", "varlik.css?v=f33", "varlik.css?v=f34", "varlik-cop.js?v=f5", "varlik-cop.js?v=f6", "varlik-cop.js?v=f7", "varlik-sayfa.js?v=f37", "varlik-sayfa.js?v=f38", "varlik-sayfa.js?v=f39"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f34" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f35'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f42 ") && CSS_HAM.startsWith("/* varlik.css?v=f35 ") && COP.startsWith("/* varlik-cop.js?v=f10 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f35" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f36'"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f43 ") && CSS_HAM.startsWith("/* varlik.css?v=f36 ") && COP.startsWith("/* varlik-cop.js?v=f10 "));
 });
 test("inceleme: Seç çubuğu bildirim yığınının üstünde; forced'ta pasif toplu düğme GrayText; 320'de meşgulken sayı; ⋯ paneli çubuğun sağ iç kenarında; ⋯ kitle kapanır", () => {
   const C = CSS_HAM;

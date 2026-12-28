@@ -1,4 +1,9 @@
-/* varlik-sayfa.js?v=f42 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f43 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f43 (ktux11b, Seç geçişi < 100 ms): onay kutusu kartla kurulur, Seç kipi tek kök sınıfla (izgara.vk-izgara--sec) açılıp kapanır;
+   ⋯ satırı DOM'da kalır (li.vkAlt yok), görünürlükleri C'de visibility ile değişir — kart boyu aynı, ızgara yeniden yerleşmez.
+   kartSec yalnız değişen öznitelikleri yazar (onay durumu, seçili sınıfı, küçük resim sekme dışı, etiket listesi aria-hidden);
+   kucukErisim(b,gizle) aynı. yayinKaldir yalnız belgeyi tarar. Odak dönüşü kip dışında gizli onay kutusuna gitmez. Liste ilk
+   çizilince Seç çubuğu boşta bir kez görünmeden yerleştirilir (barIsit; ilk Seç'teki yerleşim gecikmesi). Yeni dize yok.
    f42 (ktux11 inceleme + son ?v artışı): Düzenle "Ada göre"/aramada yeniden istek sessiz, odak gelen kartın ⋯ düğmesi ve kart görünür
    alana gelir (#1, #6); Seç kipindeyken kapanan yayın kapısı saklı ⋯ satırlarındaki Yayınla öğelerini de kaldırır (#2); yerinde güncellemeden sonra
    durum satırındaki eski sayı boşalır (#4); Seç kipinde etiket listesi ekran okuyucudan gizli (#5); tek dosya geri alınınca odak onun
@@ -671,7 +676,11 @@ window.smcKutuphaneBasla=function(a){
   /* kartın görünen birincil hedefi (odak dönüşleri): dar ekranda önizleme küçük resmi ya da ⋯ (PDF), genişte Önizle/İndir düğmesi */
   /* ktux11: Seç kipinde kartın hedefi onay kutusu (küçük resim düğmesi o kipte sekme dışı, ⋯ satırı saklı) */
   function birincil(k){if(S.secKip)return $('[data-vk="sec"]',k);return dar()?$('button.vk-kucuk',k)||$('.vk-menu',k):$('.vk-birincil',k)}
-  function kucukErisim(b){if(dar()){b.removeAttribute('tabindex');b.removeAttribute('aria-hidden')}else{b.setAttribute('tabindex','-1');b.setAttribute('aria-hidden','true')}}
+  /* ktux11b: gizle (Seç kipi) ya da geniş ekran → sekme dışı + aria-hidden; yalnız değişen öznitelik yazılır (geçişte gereksiz stil işi yok) */
+  function kucukErisim(b,gizle){
+    if(gizle||!dar()){if(b.getAttribute('tabindex')!=='-1')b.setAttribute('tabindex','-1');if(b.getAttribute('aria-hidden')!=='true')b.setAttribute('aria-hidden','true')}
+    else{if(b.hasAttribute('tabindex'))b.removeAttribute('tabindex');if(b.hasAttribute('aria-hidden'))b.removeAttribute('aria-hidden')}
+  }
   /* ktux7 (UX-10): video süresi m:ss (saatlikse s:dd:ss); geçersiz/boş süre (WebM'de NULL olabilir) → '' */
   function sureYaz(x){var s=Number(x);if(x==null||x===''||!isFinite(s)||s<=0)return '';s=Math.max(1,Math.round(s));
     var h=Math.floor(s/3600),m=Math.floor(s%3600/60),n=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(n<10?'0':'')+n}
@@ -747,38 +756,28 @@ window.smcKutuphaneBasla=function(a){
     }
     ml.appendChild(oge(copVar()?L('Çöp kutusuna taşı','Move to trash'):L('Sil','Delete'),'sil',id,'ck-acilir__oge--tehlike'));
     mp.appendChild(ml);ekle(ac,mb,mp);alt.appendChild(ac);
-    ekle(li,kk,kr,g,alt);
+    /* ktux12 (UX-11): gerçek onay kutusu erişilebilir ad ve klavye için kalır (görünmez, 32/44 px alanın tamamı); görünen 24 px rozet
+       (seçiliyken mürekkep zemin + ✓, değilken boş halka; forced kipte Highlight), C: input:checked + .vk-sec__rozet.
+       ktux11b: onay kutusu kartla birlikte kurulur; Seç kipi dışında C ile visibility:hidden (görünmez, sekmez, okunmaz, tıklanmaz) */
+    var cs=el('span','vk-sec');
+    var cb=el('input',null,null,{type:'checkbox',id:'vk-s-'+gid,'data-vk':'sec','data-id':id,'aria-label':L('Seç: ','Select: ')+ad});
+    cb.checked=S.secKip&&S.secili.has(id);ekle(cs,cb,ekle(el('span','vk-sec__rozet',null,{'aria-hidden':'true'}),ikon('tik')));
+    ekle(li,kk,kr,cs,g,alt);
     if(S.secKip)kartSec(li,true);
     return li;
   }
-  /* ktux11 (HI-8): Seç kipi kartı yerinde — kipte onay kutusu eklenir, ⋯ satırı DOM'dan alınıp kartta saklanır (li.vkAlt; kip kapanınca
-     aynı düğüm geri gelir, kit bağı ve kimlikler aynı), önizleme küçük resmi sekme dışı + aria-hidden; kip kapanınca tersi. ciz() yok.
-     Süren yüklemenin kartında seçim yok (ktux6). */
+  /* ktux11 (HI-8): Seç kipi kartı yerinde, ciz() yok. ktux11b: kip tek kök sınıfla (izgara.vk-izgara--sec) açılıp kapanır — onay kutusu
+     kartla kurulu, ⋯ satırı DOM'da kalır; ikisinin görünürlüğü C'de visibility ile değişir (kart boyu aynı, ızgara yeniden yerleşmez).
+     Kart başına yalnız değişen öznitelik yazılır: onay durumu, önizleme küçük resmi kipte sekme dışı + aria-hidden (dar ekranda; genişte
+     zaten öyle), etiket düğmeleri kipte aria-hidden (kipte tıklama seçimdir; etiketler kısa özetin ck-gizli "Etiketler: …" metninden
+     okunur, C). Süren yüklemenin kartında seçim yok (ktux6). */
   function kartSec(li,ac){
     if(li.classList.contains('vk-kart--iskelet')||li.classList.contains('vk-kart--suren'))return;
-    var id=str(li.getAttribute('data-id')),cs=$('.vk-sec',li),alt=$('.vk-kart-alt',li),kk=$('button.vk-kucuk',li),et=$('.vk-etiketler',li);
-    if(ac){
-      if(!cs){
-        /* ktux12 (UX-11): gerçek onay kutusu erişilebilir ad ve klavye için kalır (görünmez, 32/44 px alanın tamamı); görünen 24 px rozet
-           (seçiliyken mürekkep zemin + ✓, değilken boş halka; forced'ta Highlight) C'de input:checked + .vk-sec__rozet */
-        var v=bul(id),ad=str(v&&v.ad)||L('Adsız dosya','Untitled file'),gid=String(++gidNo);
-        cs=el('span','vk-sec');
-        var cb=el('input',null,null,{type:'checkbox',id:'vk-s-'+gid,'data-vk':'sec','data-id':id,'aria-label':L('Seç: ','Select: ')+ad});
-        cb.checked=S.secili.has(id);ekle(cs,cb,ekle(el('span','vk-sec__rozet',null,{'aria-hidden':'true'}),ikon('tik')));
-        li.insertBefore(cs,$('.vk-govde',li));
-      }
-      if(alt){li.vkAlt=alt;alt.remove()}
-      if(kk){kk.setAttribute('tabindex','-1');kk.setAttribute('aria-hidden','true')}
-      /* ktux11 inceleme (#5): kipte etiket düğmesi seçim yapar (etiket araması değil) — yanıltıcı "düğme" rolü ekran okuyucudan gizlenir */
-      if(et)et.setAttribute('aria-hidden','true');
-      li.classList.toggle('vk-kart--secili',S.secili.has(id));
-      return;
-    }
-    if(cs)cs.remove();
-    if(li.vkAlt&&!li.vkAlt.parentNode)li.appendChild(li.vkAlt);
-    if(kk)kucukErisim(kk);
-    if(et)et.removeAttribute('aria-hidden');
-    li.classList.remove('vk-kart--secili');
+    var id=str(li.getAttribute('data-id')),cb=$('[data-vk="sec"]',li),kk=$('button.vk-kucuk',li),et=$('.vk-etiketler',li),s=!!ac&&S.secili.has(id);
+    if(cb&&cb.checked!==s)cb.checked=s;
+    if(li.classList.contains('vk-kart--secili')!==s)li.classList.toggle('vk-kart--secili',s);
+    if(kk)kucukErisim(kk,ac);
+    if(et){if(ac){if(et.getAttribute('aria-hidden')!=='true')et.setAttribute('aria-hidden','true')}else if(et.hasAttribute('aria-hidden'))et.removeAttribute('aria-hidden')}
   }
   /* Puan turu (f11): ilk yüklemede boş alan yerine 8 kartlık iskelet (ekran okuyucuya kapalı; durum satırı söyler) */
   function iskeletCiz(){
@@ -804,6 +803,16 @@ window.smcKutuphaneBasla=function(a){
     bosCiz(gor.length?'':!S.ogeler.length&&!filtre?'ilk':'suz');
     dahaB.hidden=!S.sonraki;
     seciliGuncelle();kotaCiz();
+    if(!barIsindi&&!S.secKip&&S.ogeler.length){barIsindi=true;(window.requestIdleCallback||function(f){return setTimeout(f,200)})(barIsit)}
+  }
+  /* ktux11b: Seç çubuğunun ilk yerleşimi (yazı biçimlendirme, ikonlar) ilk Seç geçişini iki katına çıkarıyordu (4x CPU'da +60–130 ms).
+     Kart listesi ilk çizilince boşta bir kez görünmeden yerleştirilir; aynı görevde geri gizlenir (boyanmaz, sayfa kaymaz, duyurulmaz) */
+  var barIsindi=false;
+  function barIsit(){
+    if(S.secKip||!secBar.hidden)return;
+    secBar.classList.add('vk-secbar--isin');secBar.hidden=false;
+    void secBar.offsetHeight;
+    secBar.hidden=true;secBar.classList.remove('vk-secbar--isin');
   }
   /* ---- ktux11 (HI-2, HI-8, VE-10; Ç5): ızgara yerinde güncellenir. S.ogeler tek kaynak; DOM sırası görünen listeyle (gorunen) aynı
      kalır (önizlemedeki önceki/sonraki gezinme bu listeden). Sunucu süzmüyorsa (eski worker, ÖRNEK kip: istemci süzer/sıralar) tam çizim. */
@@ -938,7 +947,7 @@ window.smcKutuphaneBasla=function(a){
     var VY=window.smcVarlikYayin;
     if(!VY||VY.kutDurum()!==true){yayinKaldir();return}
     for(var li=izgara.firstElementChild;li;li=li.nextElementSibling){
-      var id=str(li.getAttribute('data-id')),v=bul(id),alt=$('.vk-kart-alt',li)||li.vkAlt;
+      var id=str(li.getAttribute('data-id')),v=bul(id),alt=$('.vk-kart-alt',li);
       if(!v||v.durum!=='hazir'||!alt||$('[data-vk="yayin"]',alt))continue;
       var ayr=$('.ck-acilir__ayrac',alt),yd=ayr&&yayinDugme(v,id,str(v.ad)||L('Adsız dosya','Untitled file'));if(!yd)continue;
       yd.b.className='ck-acilir__oge';if(yd.p)yd.p.className='vk-menu-not';
@@ -946,16 +955,14 @@ window.smcKutuphaneBasla=function(a){
     }
   }
   /* bayrak kapandı: Yayınla düğmeleri ve neden satırları kalkar (yeniden çizimde kutDurum artık true değil, düğme gelmez) */
-  /* ktux11 inceleme (#2): Seç kipinde DOM dışında saklanan ⋯ satırları (li.vkAlt) da taranır — kip kapanınca menüde Yayınla kalmaz */
+  /* ktux11b: Seç kipinde de ⋯ satırı DOM'da (C'de gizli) — belge taraması yeter, kip kapanınca menüde Yayınla kalmaz (ktux11 inceleme #2) */
   function yayinKaldir(){
-    var koklar=[d];
-    for(var li=izgara.firstElementChild;li;li=li.nextElementSibling)if(li.vkAlt&&!li.vkAlt.parentNode)koklar.push(li.vkAlt);
-    koklar.forEach(function(kok){[].forEach.call(kok.querySelectorAll('[data-vk="yayin"]'),function(b){
-      var nid=b.getAttribute('aria-describedby'),p=nid&&(kok===d?d.getElementById(nid):kok.querySelector('#'+nid));
+    [].forEach.call(d.querySelectorAll('[data-vk="yayin"]'),function(b){
+      var nid=b.getAttribute('aria-describedby'),p=nid&&d.getElementById(nid);
       if(p&&p.parentNode)p.parentNode.removeChild(p);
       var kap=b.parentNode&&b.parentNode.tagName==='LI'&&b.parentNode.parentNode&&b.parentNode.parentNode.classList.contains('ck-acilir__liste')?b.parentNode:b;
       if(kap.parentNode)kap.parentNode.removeChild(kap);
-    })});
+    });
   }
   function bul(id){for(var i=0;i<S.ogeler.length;i++)if(str(S.ogeler[i].id)===id)return S.ogeler[i];return null}
 
@@ -1261,7 +1268,7 @@ window.smcKutuphaneBasla=function(a){
     var h=od===digerCop&&gorunurMu(copB)?copB:gorunurMu(secKipB)?secKipB:gorunurMu(copB)?copB:null;
     if(h)h.focus();else odakYedek();
   }
-  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
+  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(function(b){kucukErisim(b)});aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
   araI.addEventListener('input',function(){clearTimeout(araZ);araZ=setTimeout(araUygula,300)});
   araI.addEventListener('search',function(){clearTimeout(araZ);araUygula()});
   araI.addEventListener('keydown',function(e){if(e.key==='Escape'&&araI.value){e.preventDefault();araTemizle()}});
@@ -1339,8 +1346,9 @@ window.smcKutuphaneBasla=function(a){
   function dahaSonra(n0){
     var kartlar=$$('.vk-kart',izgara),n=kartlar.length,ek=n-n0;
     if(ek>0)durum.textContent=L(ek+' dosya daha yüklendi, toplam '+n+'.','Loaded '+ek+(ek===1?' more file, ':' more files, ')+n+' in total.');
-    var k=ek>0?kartlar[n0]:null,h=k&&(birincil(k)||$('[data-vk="sec"]',k)||$('.vk-menu',k));
-    if(!h&&dahaB.hidden&&n)h=birincil(kartlar[n-1])||$('.vk-menu',kartlar[n-1])||$('[data-vk="sec"]',kartlar[n-1]);
+    /* ktux11b: Seç kipinde birincil onay kutusudur; kip dışında kurulu (gizli) onay kutusuna odak verilmez */
+    var k=ek>0?kartlar[n0]:null,h=k&&(birincil(k)||(!S.secKip&&$('.vk-menu',k)));
+    if(!h&&dahaB.hidden&&n)h=birincil(kartlar[n-1])||(!S.secKip&&$('.vk-menu',kartlar[n-1]));
     if(h)h.focus();
   }
 
@@ -1348,10 +1356,11 @@ window.smcKutuphaneBasla=function(a){
   function secKipAyarla(ac){
     S.secKip=!!ac;secKipB.setAttribute('aria-pressed',S.secKip?'true':'false');
     if(!S.secKip)S.secili.clear();
-    /* ktux11 (HI-8): ciz() yok — yalnız ızgara sınıfı ve her kartta onay kutusu / ⋯ satırı (kartSec); kart yeniden kurulmaz.
-       Kalan süre tarayıcının ızgara yerleşimi (⋯ satırı kalkınca kart yüksekliği değişir; C değişmeden önlenemez) */
-    izgara.classList.toggle('vk-izgara--sec',S.secKip);
+    /* ktux11 (HI-8): ciz() yok. ktux11b: kök sınıf onay kutularını gösterir, ⋯ satırlarını saklar (C, visibility: kart boyu aynı,
+       ızgara yeniden yerleşmez); kartSec yalnız değişen öznitelikleri yazar. Kartlar sınıftan önce: dar ekranda küçük resmin tabindex
+       yazımı tarayıcıya stili hemen hesaplatır — sınıf henüz değişmemişken bu hesap boştur, asıl hesap karede bir kez yapılır */
     for(var c=izgara.firstElementChild;c;c=c.nextElementSibling)kartSec(c,S.secKip);
+    izgara.classList.toggle('vk-izgara--sec',S.secKip);
     seciliGuncelle();
   }
   secKipB.addEventListener('click',function(){secKipAyarla(!S.secKip)});
