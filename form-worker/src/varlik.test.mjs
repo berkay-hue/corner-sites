@@ -356,12 +356,16 @@ test("yarış: PUT sürerken satır silinirse (id yeniden kullanılsa bile) nesn
   araya(async () => { assert.equal((await call("POST", `/app/varlik/${id3}/kalici-sil`, { body: {} })).status, 200); });
   assert.equal((await put(id3, PNG(64))).status, 404);
   assert.equal(R2.store.has(a3), false);
-  // çöpe atma PUT sürerken gelir (0055): PUT satırı hazır işaretlemez, nesneyi siler, 404; satır çöpte yarım kalır
+  // sil PUT sürerken gelir (0055; ktux2 VE-1): satır yarım olduğu için çöpe gitmez, kalıcı silinir (yarim:true, nesne R2'den);
+  // PUT'un koşullu UPDATE'i satırı bulamaz, kendi nesnesini yeniden siler, 404; ne satır ne nesne kalır
   const id4 = (await p()).body.id, a4 = anahtarOf(id4);
-  araya(async () => { assert.equal((await call("POST", `/app/varlik/${id4}/sil`, { body: {} })).status, 200); });
+  araya(async () => {
+    const r4 = await call("POST", `/app/varlik/${id4}/sil`, { body: {} });
+    assert.deepEqual([r4.status, r4.body], [200, { ok: true, id: id4, silindi: true, cop: true, yarim: true, kalan_gun: 0, budanan: 0 }]);
+  });
   assert.equal((await put(id4, PNG(64))).status, 404);
   assert.equal(R2.store.has(a4), false);
-  assert.equal(db.prepare("SELECT durum FROM marka_varlik WHERE id = ?").get(id4).durum, "yukleniyor");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", id4), 0, "yarım satır çöpte kalmaz");
   // küçük resim yüklemesi sürerken çöpe atılır: .k silinir, satır onu göstermez
   const id5 = (await p()).body.id, a5 = anahtarOf(id5);
   assert.equal((await put(id5, PNG(64))).status, 200);
@@ -965,8 +969,9 @@ test("süre onarımı: yalnız sahibin video satırı, yalnız sure NULL iken; 0
   const rg = await call("POST", `/app/varlik/${g.body.id}`, { body: { sure: 3, ad: "değişmesin" } });
   assert.deepEqual(rg.body, { ok: false, error: "bad_input", field: "sure" });
   assert.deepEqual({ ...db.prepare("SELECT ad, sure FROM marka_varlik WHERE id = ?").get(g.body.id) }, { ad: "görsel", sure: null });
-  // çöpteki satır 404
+  // çöpteki satır 404 (ktux2: yarım satır çöpe gitmez, kalıcı silinir → çöpe düşsün diye hazır işaretlenir)
   const c = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+  db.prepare("UPDATE marka_varlik SET durum = 'hazir' WHERE id = ?").run(c.body.id);
   assert.equal((await call("POST", `/app/varlik/${c.body.id}/sil`, { body: {} })).status, 200);
   assert.equal((await call("POST", `/app/varlik/${c.body.id}`, { body: { sure: 4 } })).status, 404);
   assert.equal(db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(c.body.id).sure, null);
