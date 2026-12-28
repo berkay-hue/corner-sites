@@ -675,11 +675,11 @@ body[data-sayfa="baglantilar"] .st-icerik .bag-ad-k .pl-et{max-width:100%;overfl
 body[data-sayfa="baglantilar"] .st-icerik .bag-neden{color:var(--ink2);font:var(--t-13)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.ince{color:var(--ink3);font:var(--t-12)}
 /* hsux10 (UX-21): hesap adı ve bağlanma tarihi başlığın altında tek satır; ayraç yalnız ikisi de varken (ekran okuyucu okumaz). Ayraç adın
-   sonuna bölünmez boşlukla yapışır, kırılma yeri ayraçtan sonra: uzun ad sarınca alt satır "·" ile başlamaz; uzun ad kart içinde kırılır */
+   sonuna bölünmez boşlukla yapışır, kırılma yeri ayraçtan sonra: uzun ad sarınca alt satır "·" ile başlamaz; uzun ad kart içinde kırılır.
+   İnceleme 3: tarih bir bütün (inline-block) — dar ekranda yıl tek başına alt satıra düşmez; satırdan uzunsa yalnız o zaman kendi içinde kırılır */
 body[data-sayfa="baglantilar"] .st-icerik .bag-kim-sira{font:var(--t-13);overflow-wrap:anywhere}
-body[data-sayfa="baglantilar"] .st-icerik .bag-tarih{color:var(--ink3)}
-body[data-sayfa="baglantilar"] .st-icerik .bag-kim:not(:last-child)::after{content:"\00a0·";content:"\00a0·" / "";color:var(--ink3);font-weight:var(--ck-fw-normal)}
-body[data-sayfa="baglantilar"] .st-icerik .bag-kim+.bag-tarih::before{content:" ";content:" " / ""}
+body[data-sayfa="baglantilar"] .st-icerik .bag-tarih{display:inline-block;max-width:100%;color:var(--ink3)}
+body[data-sayfa="baglantilar"] .st-icerik .bag-kim:not(:last-child)::after{content:"\00a0· ";content:"\00a0· " / "";color:var(--ink3);font-weight:var(--ck-fw-normal)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-kim{font-weight:var(--ck-fw-kalin);color:var(--ink)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.bildirim{margin-top:var(--s1);margin-bottom:var(--s1)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.eylemler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b);margin-top:var(--s2)}
@@ -707,9 +707,10 @@ body[data-sayfa="baglantilar"] .st-icerik .acilir[open]>summary::after{transform
 /* hsux6 (VE-3): geçici eşitleme satırı soluk, uyarı tonu yok; hsux10 (VE-15): tazelik satırı ("Son eşitleme" / "Koptu") aynı tonda */
 body[data-sayfa="baglantilar"] .st-icerik .bag-kart>:is(.bag-esit,.bag-taze){color:var(--ck-mute)}
 /* hsux10 (UX-25): giriş cümlesi ve kart içi bağlantılar amber değil (studyo.css a{} ve .bag ezilir, onlar değişmez): --ink2 ve orta kalınlık
-   (çevresindeki --ink3 metinden ayrılır), alt çizgi yalnız işaretçi üstünde ya da klavye odağında. Zorunlu renklerde alt çizgi hep var */
-body[data-sayfa="baglantilar"] .st-icerik :is(.ekran-bas>.giris-p,.bag-kart) a{color:var(--ink2);font-weight:var(--ck-fw-orta);text-decoration:none}
-body[data-sayfa="baglantilar"] .st-icerik :is(.ekran-bas>.giris-p,.bag-kart) a:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline}
+   (çevresindeki --ink3 metinden ayrılır). İnceleme 1 (WCAG 1.4.1: çevre metinle renk farkı 3:1'in altında, dokunmatikte işaretçi yok):
+   renk dışı işaret olarak ince, kalıcı, nötr (--edge) alt çizgi; işaretçi üstünde ya da klavye odağında metin rengine döner. Zorunlu renklerde hep var */
+body[data-sayfa="baglantilar"] .st-icerik :is(.ekran-bas>.giris-p,.bag-kart) a{color:var(--ink2);font-weight:var(--ck-fw-orta);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--edge);text-underline-offset:.2em}
+body[data-sayfa="baglantilar"] .st-icerik :is(.ekran-bas>.giris-p,.bag-kart) a:is(:hover,:focus-visible){color:var(--ink);text-decoration-color:currentColor}
 @media (forced-colors:active){
   body[data-sayfa="baglantilar"] .st-icerik :is(.ekran-bas>.giris-p,.bag-kart) a{text-decoration:underline}
 }

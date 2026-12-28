@@ -6,9 +6,11 @@
 //    yönlendirilen kart önceki durumunun yerinde. İskeletle uyum: liste gelene dek izinler açılırı görünmez (CLS 0).
 // 3) Tazelik (VE-15): bağlı kartta "Son eşitleme: {göreli}", koptu kartında "Koptu: {göreli}" (<time> title tam tarih); ön koşul oauth.js'te
 //    updated_at eşitlemede ve kopmada yazılır.
-// 4) Bağlantı tonu (UX-25): giriş cümlesi ve kart içi bağlantılar --ink2, alt çizgi yalnız işaretçi/odakta (SH; SC değişmez).
+// 4) Bağlantı tonu (UX-25): giriş cümlesi ve kart içi bağlantılar --ink2; inceleme 1 (WCAG 1.4.1): ince kalıcı nötr alt çizgi,
+//    işaretçi/odakta metin rengine döner (SH; SC değişmez).
+// İnceleme: 2) bekliyor kartı hesap satırını/tazeliği korur; 3) tarih bütün (inline-block); 5) EN "Connection lost: {t}"; 6) ÖRNEK es.
 // 5) hsux6 sonraki iş B8: hesabı olan kartın isteği "disabled"/hazır değil dönünce durum korunur.
-// ?v: smc-hesap.js f97 (33 HTML), smc-hesap.css f70 (12 HTML).
+// ?v: smc-hesap.js f99 (33 HTML), smc-hesap.css f72 (12 HTML) — hsux11 f98/f71 üstüne.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -184,7 +186,7 @@ test("2c) iskeletle uyum: liste gelene dek 'Hangi izinleri istiyoruz?' görünme
 });
 
 /* ================= 3) Tazelik ================= */
-for (const [dil, SON, KOP] of [["tr", "Son eşitleme: ", "Koptu: "], ["en", "Last sync: ", "Lost: "]]) {
+for (const [dil, SON, KOP] of [["tr", "Son eşitleme: ", "Koptu: "], ["en", "Last sync: ", "Connection lost: "]]) {
   test(`3a) ${dil}: bağlı kartta "${SON}{göreli}", koptu kartında "${KOP}{göreli}"; <time datetime> + tam tarih title'da; satır hesap satırının hemen altında`, () => {
     const S = kur(dil, { bagP: ["linkedin", "instagram", "tiktok"] });
     const B = S.ctx.bagDurum("linkedin", { platform: "linkedin", status: "connected", handle: "Ö", connected_at: "2026-12-01 10:00:00", updated_at: sq(2 * SAAT) });
@@ -217,17 +219,39 @@ test("3c) ön koşul (WO): updated_at eşitlemede (isaretDeyim, mark) ve kopmada
   assert.match(koptu, /SET status = 'error', error = \?, updated_at = datetime\('now'\)/);
   assert.match(W, /updated_at: r\?\.updated_at \?\? null/);
 });
-test("3d) ÖRNEK: bağlı örnek kartlarında tazelik değeri var (son eşitleme birkaç saat önce)", () => {
+test("3d) ÖRNEK: bağlı örnek kartlarında tazelik değeri var (son eşitleme birkaç saat önce); inceleme 6: ÖRNEK izin/bağlama sonrası da es yazılır", () => {
   const S = kur("tr");
   S.ctx.ornekBag();
   for (const p of ["linkedin", "tiktok", "youtube"]) { const e = Date.parse(S.ctx.bag[p].es); assert.ok(Date.now() - e > SAAT && Date.now() - e < 6 * SAAT, p); }
+  assert.match(BAG2, /tarih:new Date\(\)\.toISOString\(\),es:new Date\(\)\.toISOString\(\),izin:iz\}/);
+});
+test("2d) inceleme 2: bağlı karttan izin isteği / koptu kartından Yeniden bağla — bekliyor kartı hesap satırını ve tazeliği korur, bag-neden gizli kalır", () => {
+  for (const [B, dugme, on] of [[{ s: "bagli", kul: "@y", tarih: "2026-12-01", es: iso(2 * SAAT), izin: { yayin: { acik: true, verildi: false } } }, "Paylaşım izni ver", "Son eşitleme: "],
+    [{ s: "yenile", kul: "@y", tarih: "2026-12-01", es: iso(72 * SAAT), neden: "reauth", kod: "reauth_required" }, "Yeniden bağla", "Koptu: "]]) {
+    const S = kur("tr", { bagP: ["linkedin", "instagram", "youtube"], istek: () => new Promise(() => {}) });
+    ciz(S, { linkedin: { s: "yok" }, instagram: { s: "izin" }, youtube: B });
+    const once = hesapli(kart(S, "youtube")).slice(1, 3).map((x) => x.className);
+    kart(S, "youtube").querySelectorAll("button").find((x) => metin(x) === dugme).click();
+    assert.equal(S.ctx.bag.youtube.s, "bekliyor");
+    const k = kart(S, "youtube"), g = hesapli(k);
+    assert.deepEqual(g.slice(1, 3).map((x) => x.className), once, dugme);
+    assert.deepEqual(g[1].cocuk.map((x) => x.className), ["bag-kim kullanici", "bag-tarih"]);
+    assert.ok(metin(g[2].querySelector("time")).startsWith(on), dugme);
+    assert.ok(k.querySelector(".bag-neden").classList.contains("ck-gizli"));
+  }
+  const S = kur("tr", { bagP: ["linkedin", "instagram"], istek: () => new Promise(() => {}) });
+  ciz(S, { linkedin: { s: "yok" }, instagram: { s: "izin" } });
+  kart(S, "linkedin").querySelector("button").click();
+  assert.deepEqual(Object.keys(S.ctx.bag.linkedin).sort(), ["o", "s"], "hesapsız kartta alan taşınmaz");
+  assert.ok(!kart(S, "linkedin").querySelector(".bag-neden").classList.contains("ck-gizli"));
 });
 
 /* ================= 4) Bağlantı tonu ================= */
-test("4) SH: giriş cümlesi ve kart içi bağlantılar --ink2 + orta kalınlık, alt çizgi yalnız :hover/:focus-visible; zorunlu renklerde alt çizgi; SC/SHC değişmez", () => {
+test("4) SH: giriş cümlesi ve kart içi bağlantılar --ink2 + orta kalınlık, ince kalıcı nötr alt çizgi (1.4.1), :hover/:focus-visible'da metin rengi; zorunlu renklerde alt çizgi; SC/SHC değişmez", () => {
   const K = 'body[data-sayfa="baglantilar"] .st-icerik :is(.ekran-bas>.giris-p,.bag-kart) a';
-  assert.ok(SH.includes(`${K}{color:var(--ink2);font-weight:var(--ck-fw-orta);text-decoration:none}`));
-  assert.ok(SH.includes(`${K}:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline}`));
+  assert.ok(SH.includes(`${K}{color:var(--ink2);font-weight:var(--ck-fw-orta);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--edge);text-underline-offset:.2em}`));
+  assert.ok(SH.includes(`${K}:is(:hover,:focus-visible){color:var(--ink);text-decoration-color:currentColor}`));
+  assert.doesNotMatch(SH.slice(SH.indexOf("hsux10 (UX-25)"), SH.indexOf(".st-icerik .acilir ol,")), /text-decoration:none/, "alt çizgi kalıcı");
   const fc = SH.slice(SH.indexOf("hsux10 (UX-25)"), SH.indexOf(".st-icerik .acilir ol,"));
   assert.match(fc, /@media \(forced-colors:active\)\{\n  body\[data-sayfa="baglantilar"\] \.st-icerik :is\(\.ekran-bas>\.giris-p,\.bag-kart\) a\{text-decoration:underline\}/);
   assert.doesNotMatch(fc, /accent/);
@@ -238,8 +262,9 @@ test("4) SH: giriş cümlesi ve kart içi bağlantılar --ink2 + orta kalınlık
     assert.match(h, /<p class="giris-p">[^<]*<a class="bag" href="\/(en\/)?(yayin-kuyrugu|publish-queue)">/, p);
   }
   assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kart>:is(.bag-esit,.bag-taze){color:var(--ck-mute)}'));
-  assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kim:not(:last-child)::after{content:"\\00a0·";content:"\\00a0·" / "";'), "ayraç ada yapışık");
-  assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kim+.bag-tarih::before{content:" ";content:" " / ""}'), "kırılma yeri ayraçtan sonra");
+  assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kim:not(:last-child)::after{content:"\\00a0· ";content:"\\00a0· " / "";'), "ayraç ada yapışık, kırılma yeri ayraçtan sonra");
+  assert.ok(!SH.includes(".bag-kim+.bag-tarih::before"), "tarih inline-block: boşluk ayraçta");
+  assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-tarih{display:inline-block;max-width:100%;color:var(--ink3)}'), "inceleme 3: tarih bütün");
   assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kim-sira{font:var(--t-13);overflow-wrap:anywhere}'), "uzun ad kart içinde kırılır");
 });
 
@@ -271,20 +296,20 @@ test("Kurallar: yeni dilimlerde HTML dizesi ve satır içi stil yok; EN sözlü�
   for (const s of [BAG, BAG2, YUK]) { assert.doesNotMatch(s, /innerHTML|insertAdjacentHTML|\.style\.|style=/); }
   const { ctx } = kur("en");
   assert.equal(ctx.EN["Son eşitleme: {t}"], "Last sync: {t}");
-  assert.equal(ctx.EN["Koptu: {t}"], "Lost: {t}");
+  assert.equal(ctx.EN["Koptu: {t}"], "Connection lost: {t}");
   assert.ok(BAG.includes("t('Otomatik paylaşım Pro planda.')+' '") && BAG.includes("t('Planları gör')"));
   assert.ok(BAG.includes("adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'))"), "Pro rozeti aynı (B4)");
 });
-test("?v: smc-hesap.js f97 (33 HTML), smc-hesap.css f70 (12 HTML) TR + EN; eski f96 / f69 hiçbir HTML'de yok; V tablolarında f97 başta", () => {
+test("?v: smc-hesap.js f99 (33 HTML), smc-hesap.css f72 (12 HTML) TR + EN; eski f90–f98 / f63–f71 hiçbir HTML'de yok; V tablolarında f99 başta", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
   const say = { j: 0, sh: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f97" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f70">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f9[0-6]"|smc-hesap\.css\?v=f6[3-9]"/.test(h), p); }
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f99" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f9[0-8]"|smc-hesap\.css\?v=f(6[3-9]|7[01])"/.test(h), p); }
   assert.deepEqual(say, { j: 33, sh: 12 });
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f97", "f96", "f95",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f99", "f98", "f97", "f96",'), f);
 });
