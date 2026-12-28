@@ -11,7 +11,7 @@
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
-// iki logo süzgeci), varlik_v (0054: imzalı GET /v/<id> Range 256 KB, şifreli nesne), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch), varlik_yayin (K6: POST
+// iki logo süzgeci), varlik_v (0054: imzalı GET /v/<id> Range 256 KB, şifreli nesne), varlik_sil (POST /app/varlik/:id/sil, 0055'ten beri yumuşak: tek batch + copBuda), varlik_cop_tasi (ktux3: POST /app/varlik/cop-tasi, 50 id, çöp tavanında: 45 taşınır + 5 yarım kalıcı + 45 budanır), varlik_yayin (K6: POST
 // /app/varlik/:id/yayin, Pro + hazır 1 MB şifreli (0054) video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
 // plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı), editor_yaz (E1a: PUT
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
@@ -97,7 +97,7 @@ const { ORNEK_FILM_1 } = await import("../src/aivideo-istem.js");  // yalnız ve
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
 const GOC = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable",
-  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0054_varlik_sifre", "0051_marka_kit", "0052_editor_proje", "0053_editor_gecmis"]
+  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0054_varlik_sifre", "0055_varlik_cop", "0051_marka_kit", "0052_editor_proje", "0053_editor_gecmis"]
   .filter(n => existsSync(new URL(`migrations/${n}.sql`, kok))).map(n => oku(`migrations/${n}.sql`));
 const SEMA = oku("schema.sql");
 
@@ -270,15 +270,30 @@ async function tur(yol) {
     if (r.status === 200 && r.body?.kit?.logo_koyu_id !== b) return { status: 599, body: { hata: "kit GET logo düşürdü", kit: r.body?.kit }, ms: 0 };
     return r;
   }
-  if (yol === "varlik_sil") {  // K4: varlık silme + kit logosunu NULL'lama tek db.batch'te, sonra R2 silmesi (sahte, boş)
+  if (yol === "varlik_sil") {  // 0055'ten beri yumuşak silme: yarım dalı + çöpe atma tek db.batch'te, sonra copBuda (kit başvurusu çöpte kalır)
     const kenv = { ...env, VARLIK: { delete: async () => {} } };
     const uid = db.prepare("SELECT id FROM users").get().id;
     const id = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum, kucuk) VALUES (?, ?, 'logo', 'image/png', 1000, ?, 'Logo', '', 'hazir', ?)")
       .run(uid, SITE, `v/${uid}/s`, `v/${uid}/s.k`).lastInsertRowid);
     db.prepare("INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler) VALUES (?, ?, ?, ?, '[\"#000000\",\"#FFFFFF\"]')").run(uid, SITE, id, id);
     const r = await istek(kenv, {}, `/app/varlik/${id}/sil`);
-    const k = db.prepare("SELECT logo_id, logo_koyu_id FROM marka_kit").get();
-    if (r.status === 200 && (k.logo_id != null || k.logo_koyu_id != null)) return { status: 599, body: { hata: "kit logosu NULL olmadı", k }, ms: 0 };
+    const sa = db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(id)?.silindi_at;
+    if (r.status === 200 && (!sa || r.body?.cop !== true)) return { status: 599, body: { hata: "satır çöpe gitmedi", body: r.body }, ms: 0 };
+    return r;
+  }
+  if (yol === "varlik_cop_tasi") {  // ktux3: POST /app/varlik/cop-tasi, 50 id (45 hazır + 5 yarım küçük resimli) en ağır hâliyle: çöp 250 tavanında
+    // (her biri kit logosu olabilecek 250 hazır çöp) → tek batch (DELETE yarım + UPDATE çöpe) + R2 tek delete + copBuda 45 satır (SELECT
+    // pencere + DELETE + kit NULL batch + R2 tek delete)
+    const kenv = { ...env, VARLIK: { delete: async () => {} } };
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum, kucuk, silindi_at) VALUES (?, ?, 'gorsel', 'image/png', 1000, ?, 'Görsel adı biraz uzun', 'etiket', ?, ?, ?)");
+    for (let i = 0; i < 250; i++) ins.run(uid, SITE, `v/${uid}/c${i}`, "hazir", `v/${uid}/c${i}.k`, db.prepare("SELECT datetime('now', ?) AS t").get(`-${300 - i} minutes`).t);
+    const ids = Array.from({ length: 50 }, (_, i) => Number(ins.run(uid, SITE, `v/${uid}/t${i}`, i % 10 === 9 ? "yukleniyor" : "hazir", `v/${uid}/t${i}.k`, null).lastInsertRowid));
+    const ilk = db.prepare("SELECT MIN(id) AS m FROM marka_varlik").get().m;
+    db.prepare("INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler) VALUES (?, ?, ?, ?, '[\"#000000\",\"#FFFFFF\"]')").run(uid, SITE, ilk, ilk + 1);
+    const r = await istek(kenv, { ids }, "/app/varlik/cop-tasi");
+    if (r.status === 200 && (r.body?.tasinan?.length !== 45 || r.body?.yarim?.length !== 5 || r.body?.budanan !== 45 || r.body?.kalici?.length !== 0))
+      return { status: 599, body: { hata: "cop-tasi beklenen sonucu vermedi", body: { ...r.body, tasinan: r.body?.tasinan?.length, yarim: r.body?.yarim?.length, kalici: r.body?.kalici?.length } }, ms: 0 };
     return r;
   }
   if (yol === "varlik_yayin") {  // K6: POST /app/varlik/:id/yayin — kapı + plan (enterprise ≥ pro) + sahiplik + R2 get + ortak sayaç + KV put (akış, 1 MB)

@@ -4173,7 +4173,7 @@ test("A5-2w: APP_ROUTES izin listesi yalnız mevcut hesap uçları (A5-3 ile hes
   assert.equal(VARLIK_OK.length, 9);
   assert.equal(KIT_OK.length, 3);
   assert.equal(YAYIN_OK.length, 1);
-  assert.equal(COP_OK.length, 3);
+  assert.equal(COP_OK.length, 4);
   assert.equal(EDITOR_OK.length, 5);
   assert.equal(EDITOR_AI_OK.length, 1);
   assert.equal(EDITOR_E4_OK.length, 3);
