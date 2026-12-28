@@ -1,0 +1,13 @@
+-- hsux12: Bağlantılar kartındaki "Son eşitleme" yalnız gerçekten biten senkron turunun anı olsun. social_accounts.updated_at'i
+-- eşitleme dışındaki olaylar da yazar (bağlama, hata yazımı, kimlik uyuşmazlığı sayacı, koparma, Instagram silme bildirimi); kart
+-- eşitleme olmadan "az önce" diyebiliyordu. last_sync_at: syncDue'da turun son parçası başarıyla yazılıp tur bittiğinde (bitir:
+-- next_sync_at NEXT.ok) aynı UPDATE'te datetime('now'). Bağlama (finishOAuth) yalnız aynı hesap yeniden bağlanınca değeri korur,
+-- başka hesapta ya da koparılmış bağda NULL yapar; başka hiçbir yol yazmaz. /app/connections bunu last_sync_at olarak döner;
+-- updated_at yanıtta kalır (geri uyum).
+-- Yalnız sütun ekler (NULL varsayılan, geri uyumlu, geri doldurma yok): eski worker kodu etkilenmez; var olan satırlar kendi ilk
+-- turları bitene dek NULL kalır (senkron kuyruğuna göre ~1 gün ya da daha uzun), kart o arada "Son eşitleme" satırını göstermez.
+-- Sıra: önce bu göç, sonra worker. Göç uygulanmadan yüklenen worker da düşmez (oauth.js MISSING.last_sync_at: ilk "no such column"da
+-- sütunsuz yola geçer, liste alanı göndermez), ama alan ancak göçten sonra dolar. Bayrak isolate ömrü boyunca kalır: sıra bozulursa
+-- (worker göçten önce yüklendiyse) göçten sonra worker'ı yeniden deploy et.
+-- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
+ALTER TABLE social_accounts ADD COLUMN last_sync_at TEXT;

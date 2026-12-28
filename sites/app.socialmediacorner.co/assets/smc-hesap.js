@@ -686,14 +686,17 @@ var BAGAD={linkedin:'LinkedIn',instagram:'Instagram',tiktok:'TikTok',youtube:'Yo
 function ikonYap(parca){var v=d.createElementNS(SVGNS,'svg');v.setAttribute('class','ikon');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');v.setAttribute('focusable','false');
   parca.forEach(function(x){var e=d.createElementNS(SVGNS,x[0]);Object.keys(x[1]).forEach(function(k){e.setAttribute(k,String(x[1][k]))});v.appendChild(e)});return v}
 var bag={},koparP=null;
+/* hsux12: "Son eşitleme" anı — sunucu last_sync_at gönderiyorsa (0061; yalnız biten senkron turu yazar) o, null ise bu bağlantı henüz hiç
+   eşitlenmedi (satır çıkmaz); alan hiç yoksa (eski sunucu ya da göç uygulanmamış) bugünkü gibi updated_at */
+function sonEsitleme(r){return 'last_sync_at' in r?r.last_sync_at||null:r.updated_at||null}
 function bagDurum(p,r,kapali){
   if(!r)return {s:kapali?'kapali':'hazir'};
   var kul=r.handle||r.label||'';
-  if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,es:r.updated_at||null,izin:r.izin||null};
+  if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,es:sonEsitleme(r),izin:r.izin||null};
   /* hsux6 (VE-3, UX-24; Ç2): sync = son eşitleme geçici olarak olmadı, sunucu kendisi yeniden dener → hesap bağlı (esit: tek soluk satır, düzeltme eylemi yok;
      izinler bağlı karttaki gibi kalır — inceleme B1: geçici hatada "paylaşım izni verildi" satırı kaybolmaz);
      account_changed = koptu kalıbı (reauth_required gibi, kod Ayrıntılar'da); neden yoksa (eski kayıt) bugünkü "Yetki yenilenmeli" */
-  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,es:r.updated_at||null,izin:r.izin||null,esit:true};
+  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,es:sonEsitleme(r),izin:r.izin||null,esit:true};
   if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,es:r.updated_at||null,neden:r.reason==='reauth_required'||r.reason==='account_changed'?'reauth':null,kod:r.reason==='account_changed'?'account_changed':r.reason==='reauth_required'?'reauth_required':null};
   if(r.status==='available')return {s:'yok'};
   if(p==='instagram'&&(r.status==='not_configured'||r.status==='review'||r.status==='no_api'))return {s:'izin'};
@@ -719,8 +722,8 @@ function bagCiz(){
     var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'));bas.appendChild(adK);
     var rz=rozetOf(B);bas.appendChild(el('span',rz[0],t(rz[1])));k.appendChild(bas);
     /* hsux10 (UX-21, VE-15): hesabı olan kartta (bağlı, koptu, yenile) başlığın hemen altında tek satır: hesap adı · Bağlanma tarihi; altında
-       soluk tazelik satırı — bağlıyken "Son eşitleme: {göreli}" (updated_at: sunucu her eşitlemede yazar, oauth.js isaretDeyim), koptuysa
-       "Koptu: {göreli}" (kopma anında yazılır); tam tarih title'da. Geçici eşitleme hatasında (esit) updated_at başarısız denemenin anıdır:
+       soluk tazelik satırı — bağlıyken "Son eşitleme: {göreli}" (hsux12: sonEsitleme — last_sync_at, yoksa updated_at; hiç eşitlenmemişse
+       satır yok), koptuysa "Koptu: {göreli}" (updated_at: kopma anında yazılır); tam tarih title'da. Geçici eşitleme hatasında (esit)
        tazelik yerine var olan soluk satır kalır. Neden cümlesi (bag-neden) yalnız hesabı olmayan kartta görünür; hesaplı kartta ck-gizli kalır
        (aria-describedby için) — "paylaşılır" ile "izin ver" cümleleri alt alta çıkmaz (VE-4 c). İnceleme 2: yönlendirilen hesaplı kart
        (bekliyor, o bağlı/yenile) hesap satırını ve tazeliği korur (baglan alanları taşır); dönüşte içerik zıplamaz */

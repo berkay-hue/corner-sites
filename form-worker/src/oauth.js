@@ -26,7 +26,7 @@ export const CONNECTABLE = { influencer: [...SYNCED], brand: [...SYNCED], agency
 // 0012 tabloları (post_edits, perm_log) bu isolate'te yok mu: ilk "no such table" hatasında true olur, sonraki yazımlar tabloya
 // hiç değinmez ve tekrar denenmez (testler sıfırlar). batchOr: build(true) tabloya değinen, build(false) değinmeyen ifadeler;
 // tablo yoksa bir kez onsuz tekrarlanır. fits(n) tekrarın n ifadesi bütçeye sığmıyorsa false döner, o zaman hata atılır.
-export const MISSING = { post_edits: false, perm_log: false };
+export const MISSING = { post_edits: false, perm_log: false, last_sync_at: false };
 export async function batchOr(env, table, build, fits = () => true) {
   if (MISSING[table]) return env.DB.batch(build(false));
   try { return await env.DB.batch(build(true)); }
@@ -37,6 +37,21 @@ export async function batchOr(env, table, build, fits = () => true) {
     const again = build(false);
     if (!fits(again.length)) throw e;
     return env.DB.batch(again);
+  }
+}
+// hsux12: göçle eklenen sütun (0061 social_accounts.last_sync_at) uygulanmadan yüklenen worker düşmesin: run(true) sütunlu yolu dener,
+// ilk "no such column"da MISSING[kolon] isolate boyunca true olur ve run(false) sütunsuz yolu koşar. fits: yeniden denemenin bütçesi
+// (syncDue D1 payı); false ise ilk hata atılır
+// SQLite tablo önekli de yazabilir ("no such column: social_accounts.last_sync_at", upsert'te eski satıra başvuru)
+export const kolonYok = (e, kolon) => new RegExp(`no such column: (?:\\w+\\.)?${kolon}\\b`, "i").test(String(e?.message));
+export async function kolonOr(kolon, run, fits = () => true) {
+  try { return await run(!MISSING[kolon]); }
+  catch (e) {
+    if (MISSING[kolon] || !kolonYok(e, kolon)) throw e;
+    MISSING[kolon] = true;
+    console.log("no column", kolon);
+    if (!fits()) throw e;
+    return run(false);
   }
 }
 const STATE_MINUTES = 10, TICKET_MINUTES = 5, SAMPLE = 12; // ortalama (ve Instagram insights'ı) için son 12 gönderi
@@ -152,13 +167,18 @@ export const redirectUri = (env, api, p) => `${String(env?.OAUTH_REDIRECT_BASE |
 // ya da token'da zaten verilmiş ek kapsamlar): acik = bayraklar bu sitede kapsamı istemeye izin veriyor (writeScope/botScope),
 // verildi = token'ın scope metninde var. Panel "izin ver" düğmesini buna göre çizer (connect izin: ["yayin"|"dm"]).
 // Bağlı olmayan (available) TikTok ve YouTube satırına da yalnız açık kapılar eklenir (verildi hep false).
+// hsux12: last_sync_at = bu bağlantının son BİTEN senkron turu (syncDue bitir; 0061). updated_at'i eşitleme dışındaki olaylar da yazar
+// (bağlama, hata, uyuşmazlık sayacı, koparma), o yüzden panel "Son eşitleme"yi buradan okur; hiç bitmemişse null. Başka hesap
+// bağlanınca (ya da koparılmış bağ yeniden kurulunca) finishOAuth alanı sıfırlar; aynı hesap yeniden bağlanınca (ör. izin vermek için)
+// önceki tur kalır, çünkü ölçümleri de kalır. Sütun yoksa (göç uygulanmamış, MISSING.last_sync_at) alan hiç dönmez: panel bugünkü
+// gibi updated_at'e düşer. updated_at yanıtta kalır (geri uyum)
 export async function listConnections(env, userId, role = "influencer", site = null) {
   let rows = new Map();
   if (env?.DB) {
     try {
-      const { results = [] } = await env.DB.prepare(
-        "SELECT platform, handle, status, error, updated_at, connected_at, created_at FROM social_accounts WHERE user_id = ? AND status IN ('connected', 'error')",
-      ).bind(userId).all();
+      const { results = [] } = await kolonOr("last_sync_at", son => env.DB.prepare(
+        `SELECT platform, handle, status, error, updated_at, connected_at, created_at${son ? ", last_sync_at" : ""} FROM social_accounts WHERE user_id = ? AND status IN ('connected', 'error')`,
+      ).bind(userId).all());
       rows = new Map(results.map(r => [r.platform, r]));
     } catch (e) {
       if (!missing(e)) throw e;
@@ -177,7 +197,7 @@ export async function listConnections(env, userId, role = "influencer", site = n
     const configured = !!(CONNECTABLE[role]?.includes(p) && oauthReady(env, p));
     const row = (status, label, label_code, r = null) =>
       ({ platform: p, status, configured, handle: r?.handle ?? null, label, label_code, updated_at: r?.updated_at ?? null,
-        connected_at: r?.connected_at ?? r?.created_at ?? null });
+        ...(MISSING.last_sync_at ? {} : { last_sync_at: r?.last_sync_at ?? null }), connected_at: r?.connected_at ?? r?.created_at ?? null });
     const r = OAUTH.includes(p) ? rows.get(p) : null;
     if (r) {
       const status = r.status === "error" || r.error ? "error" : "connected";
@@ -2044,8 +2064,10 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
       .bind(next, a.id, lease.next_sync_at);
     const devam = k => env.DB.prepare("UPDATE social_accounts SET next_sync_at = ? || printf('.%03d', ?) WHERE id = ? AND next_sync_at = ?")
       .bind(tur.t0, k, a.id, lease.next_sync_at);
-    // Tur bitti: ok vadesi turun başından (+ 1 sn: t0 − 1 sn idi), en erken NEXT.changed sonra (tur aç kalıp uzadıysa)
-    const bitir = () => env.DB.prepare("UPDATE social_accounts SET next_sync_at = MAX(datetime(?, ?, '+1 seconds'), datetime('now', ?)) WHERE id = ? AND next_sync_at = ?")
+    // Tur bitti: ok vadesi turun başından (+ 1 sn: t0 − 1 sn idi), en erken NEXT.changed sonra (tur aç kalıp uzadıysa).
+    // hsux12: son (0061 var) → aynı UPDATE'te last_sync_at = şimdi (panelin "Son eşitleme"si; ayrı D1 çağrısı yok). Yalnız burada yazılır:
+    // turun bütün parçaları başarılı ve kira hâlâ bizde (karşılaştır-yaz); hata, çakışma ve ara parça yazmaz; yeniden bağlama şimdiye çekmez (finishOAuth yalnız korur ya da sıfırlar)
+    const bitir = son => env.DB.prepare(`UPDATE social_accounts SET next_sync_at = MAX(datetime(?, ?, '+1 seconds'), datetime('now', ?))${son ? ", last_sync_at = datetime('now')" : ""} WHERE id = ? AND next_sync_at = ?`)
       .bind(tur.t0, NEXT.ok, NEXT.changed, a.id, lease.next_sync_at);
     // synctik2: elle eklenen LinkedIn gönderileri yalnız li parçasında süzülür (adres ayrıştırması); şirket sayfası parçası yalnız "var mı"ya
     // bakar (ilk okunabilen satırda durur)
@@ -2097,8 +2119,10 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
     const L = lease.next_sync_at, x = m.external_id;
     const gonderi = posts && m.posts?.length ? JSON.stringify(m.posts) : null;
     // post_edits yoksa (0012 uygulanmamış) batch isolate başına bir kez onsuz tekrarlanır; tekrar D1 bütçesine sayılır,
-    // sığmazsa hata (failed, kira 15 dakikada düşer, sonraki tik aynı parçayı koşulsuz yazar)
-    const yaz = await batchOr(env, "post_edits", ed => [
+    // sığmazsa hata (failed, kira 15 dakikada düşer, sonraki tik aynı parçayı koşulsuz yazar). hsux12: last_sync_at yoksa (0061
+    // uygulanmamış; yalnız turun son parçası sütuna dokunur) aynı biçimde bir kez sütunsuz tekrarlanır (kolonOr), tekrar yine bütçeye sayılır
+    const yazFits = n => used + n <= d1 && (used += n, true);
+    const deyimler = (ed, son) => [
       // Ölçüm o günün geçici satırının (l1, posts_sampled NULL) ya da kitleSonra'da o günün oauth satırının yerine geçer (aynı id, REPLACE)
       ...(olcumYaz ? [env.DB.prepare(
         `INSERT OR REPLACE INTO metric_snapshots (id, account_id, source, followers, avg_views, avg_likes, avg_comments, posts_sampled, audience,
@@ -2165,8 +2189,10 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50, p
       ...(posts && m.yama?.length && a.platform === "instagram" ? [postWrites(env, a, x, L, "[]", m.yama.length, ed, olcumJson(m.yama))[1]] : []),
       ...(m.li_tried?.length ? liPostWrites(env, a, x, L, m.li_tried, m.li_posts, ed) : []),
       ...(isaretBatch ? [isaretDeyim(env, a, x, L, m)] : []),
-      sonraki === null ? bitir() : devam(sonraki),
-    ], n => used + n <= d1 && (used += n, true));
+      sonraki === null ? bitir(son) : devam(sonraki),
+    ];
+    const yaz = await kolonOr("last_sync_at", son => batchOr(env, "post_edits", ed => deyimler(ed, son && sonraki === null), yazFits),
+      () => sonraki === null && yazFits(deyimler(!MISSING.post_edits, false).length));
     // Ölçüm parçasında ölçümün kendisi, ötekilerde kira bırakma: 0 satır = kira başkasına geçti (ölçüm/gönderi yazılmadı)
     if (!(olcumYaz ? yaz[0] : yaz.at(-1))?.meta?.changes) { out.changed++; out.iz.push(`${kod}>x`); return null; }
     out[sonraki === null ? "synced" : "ara"]++;
@@ -2528,8 +2554,11 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
     // kopar; eski hesabın takipçisi ve gönderileri yeni hesapta görünmez. Aynı hesap yeniden bağlanırsa ölçümler
     // kalır. next_sync_at NULL: yeni bağ hemen senkronlanır, süren bir senkronun kirası düşer (syncDue ölçüm yazmaz).
     // Senkronu olmayan platformda token saklanmaz; varsa eski token satırı silinir.
+    // hsux12: last_sync_at ("Son eşitleme") yalnız aynı hesap yeniden bağlanınca kalır (ölçümler gibi); başka hesapta ya da koparılmış
+    // bağda (external_id NULL) sıfırlanır. SET'teki social_accounts.* eski satırı okur. 0061 yoksa bir kez sütunsuz (kolonOr)
     const old = `${ACCOUNT} AND (external_id IS NULL OR external_id <> ?)`;
-    await env.DB.batch([
+    const tok = SYNCED.includes(p) ? [await encrypt(env, t.access_token), await encrypt(env, t.refresh_token)] : null;
+    await kolonOr("last_sync_at", son => env.DB.batch([
       env.DB.prepare(`DELETE FROM post_snaps WHERE post_id IN (SELECT id FROM posts WHERE account_id IN (${old}))`).bind(userId, p, prof.external_id),
       env.DB.prepare(`DELETE FROM posts WHERE account_id IN (${old})`).bind(userId, p, prof.external_id),
       env.DB.prepare(`DELETE FROM metric_snapshots WHERE account_id IN (${old})`).bind(userId, p, prof.external_id),
@@ -2540,7 +2569,7 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
          ON CONFLICT (user_id, platform) DO UPDATE SET handle = excluded.handle, external_id = excluded.external_id,
            scoped_id = excluded.scoped_id, site = excluded.site,
            status = 'connected', connected_at = excluded.connected_at, error = NULL, next_sync_at = NULL, sync_changes = 0,
-           updated_at = datetime('now')`,
+           updated_at = datetime('now')${son ? ", last_sync_at = CASE WHEN social_accounts.external_id = excluded.external_id THEN social_accounts.last_sync_at END" : ""}`,
       ).bind(userId, p, prof.handle ?? null, prof.external_id, prof.scoped_id ?? null, userId),
       SYNCED.includes(p)
         ? env.DB.prepare(
@@ -2548,9 +2577,9 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
            VALUES (?, ?, ?, ?, datetime('now', ?), ?)
            ON CONFLICT (user_id, platform) DO UPDATE SET access_token = excluded.access_token, refresh_token = excluded.refresh_token,
              expires_at = excluded.expires_at, scope = excluded.scope, updated_at = datetime('now')`,
-        ).bind(userId, p, await encrypt(env, t.access_token), await encrypt(env, t.refresh_token), expiry(t), t.scope ?? null)
+        ).bind(userId, p, ...tok, expiry(t), t.scope ?? null)
         : env.DB.prepare("DELETE FROM oauth_tokens WHERE user_id = ? AND platform = ?").bind(userId, p),
-    ]);
+    ]));
     return { platform: p, handle: prof.handle ?? null };
   } catch (e) {
     if (e instanceof OAuthFail) throw e;

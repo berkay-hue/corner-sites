@@ -10,7 +10,7 @@
 //    işaretçi/odakta metin rengine döner (SH; SC değişmez).
 // İnceleme: 2) bekliyor kartı hesap satırını/tazeliği korur; 3) tarih bütün (inline-block); 5) EN "Connection lost: {t}"; 6) ÖRNEK es.
 // 5) hsux6 sonraki iş B8: hesabı olan kartın isteği "disabled"/hazır değil dönünce durum korunur.
-// ?v: smc-hesap.js f99 (33 HTML), smc-hesap.css f72 (12 HTML) — hsux11 f98/f71 üstüne.
+// ?v: smc-hesap.js f101 (33 HTML), smc-hesap.css f72 (12 HTML) — hsux11 f98/f71 üstüne.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -300,16 +300,16 @@ test("Kurallar: yeni dilimlerde HTML dizesi ve satır içi stil yok; EN sözlü�
   assert.ok(BAG.includes("t('Otomatik paylaşım Pro planda.')+' '") && BAG.includes("t('Planları gör')"));
   assert.ok(BAG.includes("adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'))"), "Pro rozeti aynı (B4)");
 });
-test("?v: smc-hesap.js f99 (33 HTML), smc-hesap.css f72 (12 HTML) TR + EN; eski f90–f98 / f63–f71 hiçbir HTML'de yok; V tablolarında f99 başta", () => {
+test("?v: smc-hesap.js f101 (33 HTML), smc-hesap.css f72 (12 HTML) TR + EN; eski f90–f98 / f63–f71 hiçbir HTML'de yok; V tablolarında f101 başta", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
   const say = { j: 0, sh: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f99" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f101" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[0-8]"|smc-hesap\.css\?v=f(6[3-9]|7[01])"/.test(h), p); }
   assert.deepEqual(say, { j: 33, sh: 12 });
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f99", "f98", "f97", "f96",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f101", "f100", "f99", "f98", "f97", "f96",'), f);
 });

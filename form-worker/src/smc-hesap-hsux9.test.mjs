@@ -12,7 +12,7 @@
 //    yazılır; alanda yazmaya ya da Enter'a basınca sınır cümlesi çıkar; kelime silinince açılır ve sınır cümlesi kalkar.
 // 6) Yazılan biçim (VE-14 istemci): "LinkedIn" listede "LinkedIn"; tekrar denetimi sunucunun (platform.js voiceIn → gen-prompt.js fold)
 //    birebir istemci kopyasıyla: "linkedin", "LINKEDIN", "lınkedın" → "Bu kelime zaten listede." (var olan dize). PUT /app/voice gövdesi aynı.
-// ?v: smc-hesap.js f99 (33 HTML; hsux7 f95 üstüne), smc-hesap.css f72 (12 HTML); MV hesap-kurulum f7, hesap-ayar f12 (hsux7).
+// ?v: smc-hesap.js f101 (33 HTML; hsux7 f95 üstüne), smc-hesap.css f72 (12 HTML); MV hesap-kurulum f7, hesap-ayar f12 (hsux7).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -248,14 +248,14 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f99 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f95 / f66–f68 hiçbir HTML'de yok", () => {
+test("?v: smc-hesap.js f101 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f95 / f66–f68 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f99" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f101" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[345]"|smc-hesap\.css\?v=f6[678]"/.test(h), p);
   }
