@@ -1,4 +1,6 @@
-/* varlik-sayfa.js?v=f23 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f24 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f24 (ktux4 inceleme): önbellekteki eski kilit ('k') sonra hak açık gelince S.kilit baslat'ta sıfırlanır (yükleme sonrası liste
+   tazelenir); ?v son artış (ölçümde ara sürüm çağrılmış olabilir).
    f23 (ktux4): hak bilinmezken iskelet + "Kütüphane hazırlanıyor…" (Yükle gizli, araç satırı/kit inert; liste isteği yine karar sonrası);
    kapalı (404), kilit ve liste hatası kartları kit ck-durum iskeletinde (kapalıda ikincil "Genel bakış"; hatada kod ayrı ck-durum__kod
    satırında, metinde "(Kod: n)" yok); kuyrukta 403 plan_required → kilit kartı, kalan satırlar "Durduruldu", liste yeniden istenmez.
@@ -1099,9 +1101,11 @@ window.smcKutuphaneBasla=function(a){
   topluSil.addEventListener('click',function(){silBasla(Array.from(S.secili),topluSil)});
   window.addEventListener('pagehide',function(){V.hepsiniBirak()});
 
+  /* ktux4 inceleme #1: önbellekteki eski 'k' kilidi kurup sonra hak açık gelirse (aynı sekmede plan yükseltildi) S.kilit baslat'ta
+     sıfırlanır; yoksa kuyruk bitince liste tazelenmez, yüklenen dosya sayfa yenilenene kadar görünmezdi */
   /* S fazı: liste yalnız kütüphane kullanılabilirken (ya da durum bilinmeyip 15 sn geçince) istenir; kilitliyken hiç istek yok */
   var basladi=false,bekZ=0;
-  function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);bekleKip(false);kilitK.hidden=true;urlOku();if(!VC&&!a.ORNEK)S.gorunum='ana';gorunumAyarla(false);yukleListe(false)}
+  function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);bekleKip(false);S.kilit=false;kilitK.hidden=true;urlOku();if(!VC&&!a.ORNEK)S.gorunum='ana';gorunumAyarla(false);yukleListe(false)}
   /* ktux4 (UX-4): hak bilinmezken (yeni sekme, /gen/quota yolda) boş alan yerine iskelet + "Kütüphane hazırlanıyor…". Yükle gizli
      (yerini tutar, CLS yok), araç satırı ve marka kiti inert: karar gelmeden liste isteği gitmez (K1'e kadar). Hak-cip isteği ≈10 sn'de
      keser ve olay yollar (baslat); 15 sn yedek yalnız hak-cip hiç yüklenmezse. Sırala, destek kesinleşene kadar (siraGuncelle) gizli. Kilit önbellekteyse ('k') bekleme yok, doğrudan kilit kartı. */

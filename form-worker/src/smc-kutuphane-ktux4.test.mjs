@@ -1,5 +1,5 @@
-// node --test src/smc-kutuphane-ktux4.test.mjs — Kütüphane ktux4 (28.12): durum ekranları. Yalnız istemci (varlik-sayfa.js f23 +
-// varlik.css f18 + VCSS eşi aivideo-klip-arayuz.js f17; kutuphane.html / en/library.html metinleri); sunucu, varlik.js, hak-cip.js,
+// node --test src/smc-kutuphane-ktux4.test.mjs — Kütüphane ktux4 (28.12): durum ekranları. Yalnız istemci (varlik-sayfa.js f24 +
+// varlik.css f19 + VCSS eşi aivideo-klip-arayuz.js f18; f23/f18/f17 = ilk sürüm, f24/f19/f18 = inceleme + son ?v artışı; kutuphane.html / en/library.html metinleri); sunucu, varlik.js, hak-cip.js,
 // smc-hesap.js ve kabuk değişmez. Kilit metni, "Pro’da var" rozeti, "Planını yükselt" ve hak/kota metinleri bayt bayt aynı.
 // 1 UX-4 hak bilinmezken iskelet + "Kütüphane hazırlanıyor…" (Yükle gizli, liste isteği karar sonrası) · 2 UX-5 üç kart kit ck-durum
 // (kapalıda "Genel bakış", hatada kod ayrı satırda) · 3 VE-13 kuyrukta plan_required → kilit kartı + "Durduruldu" · 4 sayfa metinleri (K12)
@@ -96,10 +96,27 @@ test("1 UX-4: kilit önbellekte ('k') → bekleme yok, doğrudan kilit, istek yo
   assert.ok(o.cagri.includes("liste:false"), "ÖRNEK kip beklemez");
 });
 test("1 UX-4: bekleme CSS'i — Yükle yerini tutarak gizli (visibility; CLS yok); '/' kısayolu inert kutuya gitmez", () => {
-  assert.ok(CSS.includes("\n.vk-ana--bekle .vk-yukle{visibility:hidden}"));
+  /* inceleme #3: Yükle yerini tutar (içi visibility:hidden), yerinde aynı boyda iskelet zemini */
+  assert.ok(CSS.includes("\n.vk-ana--bekle .vk-yukle{border-radius:var(--r-dugme);background:var(--ck-skeleton)}\n.vk-ana--bekle .vk-yukle>*{visibility:hidden}"));
   assert.ok(KOD.includes("hazir=!araI.disabled&&araI.getClientRects().length>0&&!araI.closest('[inert]');"));
   assert.ok(KOD.includes("function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);bekleKip(false);"));
   assert.ok(KOD.includes("S.kilit=true;bekleKip(false);"), "kilit kartı bekleme kipini kapatır");
+});
+
+test("inceleme #1: önbellekte eski 'k' → kilit kartı; sonra hak açık gelirse baslat S.kilit'i sıfırlar (yükleme sonrası liste tazelenir)", () => {
+  const k = baslatKur({ karar: "kilit" });
+  k.ctx.S.kilit = true; /* gerçek kilitGoster bayrağı kurar */
+  k.dinle["smc:kutuphane"]({ detail: { acik: true, kilit: false } });
+  assert.equal(k.ctx.S.kilit, false, "açık karar kilit bayrağını kaldırır");
+  assert.deepEqual(k.cagri.filter((c) => c.startsWith("liste")), ["liste:false"]);
+  assert.ok(KOD.includes("if(!is){S.calisiyor=false;yukDurumYaz();secimSifirla();if(!S.kilit)yukleListe(false);return}"), "kuyruk sonu listeyi bayrağa göre tazeler");
+});
+test("inceleme #3/#4: bekleme kipinde inert denetimler devre dışı görünür (kesik kenar, --ink2, forced GrayText); kilit kartı eylem boşluğu kit ritminde", () => {
+  assert.ok(CSS.includes(".vk-ana--bekle :is(#vk-ara,.vk-kit-ac__ozet){background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:default}"));
+  assert.ok(CSS.includes(".vk-ana--bekle .vk-tur{background:var(--disabled-alan,var(--sunken));outline:1px dashed var(--line);outline-offset:-1px}"));
+  assert.ok(/@media \(forced-colors:active\)\{[^@]*\.vk-ana--bekle[^}]*color:GrayText/.test(CSS), "forced-colors GrayText");
+  assert.ok(CSS.includes(".vk-durum>.ck-yukselt{margin-block:var(--ck-s8) 0}"));
+  assert.ok(!/\.vk-ana--bekle[^{]*\{[^}]*opacity/.test(CSS), "soluk (opacity) değil");
 });
 
 /* ---------- 2 UX-5: kit ck-durum kartları ---------- */
@@ -221,13 +238,13 @@ test("değişmeyen: kilit metni, 'Pro’da var', 'Planını yükselt', kota metn
   for (const s of ["L('Kütüphane hazırlanıyor…','Preparing your library…')", "L('Genel bakış','Overview')", "L('Kod: ','Code: ')"]) assert.ok(KOD.includes(s), s);
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
-test("?v: varlik-sayfa.js f23 + varlik.css f18 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f17; eski sürüm yok", () => {
+test("?v: varlik-sayfa.js f24 + varlik.css f19 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f18; eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f18"') && h.includes('src="/assets/varlik-sayfa.js?v=f23"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f19"') && h.includes('src="/assets/varlik-sayfa.js?v=f24"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f17" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16"), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f18'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f23 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f18 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f18" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f19'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f24 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f19 "));
 });
