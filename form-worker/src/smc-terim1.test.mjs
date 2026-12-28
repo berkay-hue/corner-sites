@@ -3,7 +3,8 @@
 // Her geçişin bağlantısı /hesap/ayarlar (EN /en/hesap/settings) sayfasına gidiyor; Bağlantılar ya da Planlar'a giden geçiş yoktu.
 // 1) Görünen dizelerde "Hesap sayfa" / "Account page" 0; kalan tek geçiş gerekçeli istisna listesinde (tarihçe yorumu).
 // 2) Doğrulama cümlesi kabuktaki DOGRULA_SOZ ile birebir (TR + EN eş); Viral Pro kısa sürümü aynı yer adıyla.
-// 3) Bağlantı metni var olan UH/J dizeleri ("Ayarlar sayfasına git" / "Go to Settings"), satır içi bağlantı "Ayarlar sayfası" / "Settings";
+// 3) Bağlantı metni var olan UH/J dizesi "Ayarlar sayfasına git" / "Go to Settings" (satır içi bağlantı da; inceleme nit 2: doğrulama cümlesinin
+//    hemen ardından "…from Settings. Settings" tekrarı okunmasın);
 //    hedef her yerde Ayarlar; düğme sınıfı ve birincil bayrağı aynı.
 // 4) Değişmeyenler: hak/ödeme/yasal dizelerin özeti tabanla (origin/main b8462340) aynı; yorumlarda da eski ad yok (tarihçe hariç).
 // 5) ?v: değişen 12 JS'nin sürümü onu yükleyen tüm HTML'lerde (TR + EN) ya da yükleyici sabitinde; eski sürüm yok.
@@ -76,7 +77,7 @@ test("2) doğrulama cümlesi kabuktaki DOGRULA_SOZ ile birebir, TR + EN eş", ()
 });
 
 /* ---------- 3) bağlantılar: ad ve hedef ---------- */
-test("3a) bağlantı adı var olan dize ('Ayarlar sayfasına git' / 'Go to Settings', 'Ayarlar sayfası' / 'Settings'), hedef Ayarlar", () => {
+test("3a) bağlantı adı var olan dize ('Ayarlar sayfasına git' / 'Go to Settings'), hedef Ayarlar", () => {
   const H = (f) => A(f);
   for (const f of ["cms.js", "chatbot.js", "seo-analiz.js", "studyo-blog-yayin.js"]) assert.ok(new RegExp("HESAP=" + AYAR.replace(/[?'/]/g, (m) => "\\" + m)).test(H(f)), f + " HESAP");
   for (const f of ["studyo-kurgu.js", "studyo-linkedin-yayin.js"]) assert.ok(H(f).includes(`function hesapYolu(){return ${AYAR}}`), f + " hesapYolu");
@@ -86,11 +87,11 @@ test("3a) bağlantı adı var olan dize ('Ayarlar sayfasına git' / 'Go to Setti
     ["cms.js", "if(sr0.eylem==='hesap')birincil=el('a',bk,L('Ayarlar sayfasına git','Go to Settings'),bo({href:HESAP,'data-eylem':'hesap'}));"],
     ["chatbot.js", "ikincil:{ad:T('Ayarlar sayfasına git','Go to Settings'),href:HESAP}});"],
     ["seo-analiz.js", "m=DOGRULA;aks.push(['a',T('Ayarlar sayfasına git','Go to Settings'),HESAP,true]);tekrar=false}"],
-    ["studyo-blog-yayin.js", "if(kod==='email_unverified')return bag(HESAP,T('Ayarlar sayfası','Settings'));"],
-    ["studyo-linkedin-yayin.js", "else if(kod==='email_unverified'){h=hesapYolu();m=T('Ayarlar sayfası','Settings')}"],
-    ["studyo-kurgu-yayin.js", "else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Ayarlar sayfası','Settings')}"],
-    ["studyo-kurgu.js", "else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Ayarlar sayfası','Settings'));ek.href=hesapYolu()}"],
-    ["studyo-kurgu-ses.js", "a=el('a',null,hs?T('Ayarlar sayfası','Settings'):T('Giriş yap','Sign in'));a.href=hs?hesapYolu():girisYol();"],
+    ["studyo-blog-yayin.js", "if(kod==='email_unverified')return bag(HESAP,T('Ayarlar sayfasına git','Go to Settings'));"],
+    ["studyo-linkedin-yayin.js", "else if(kod==='email_unverified'){h=hesapYolu();m=T('Ayarlar sayfasına git','Go to Settings')}"],
+    ["studyo-kurgu-yayin.js", "else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Ayarlar sayfasına git','Go to Settings')}"],
+    ["studyo-kurgu.js", "else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Ayarlar sayfasına git','Go to Settings'));ek.href=hesapYolu()}"],
+    ["studyo-kurgu-ses.js", "a=el('a',null,hs?T('Ayarlar sayfasına git','Go to Settings'):T('Giriş yap','Sign in'));a.href=hs?hesapYolu():girisYol();"],
     ["aivideo-pro-arayuz.js", "hesabaGit: 'Ayarlar sayfasına git'"],
     ["aivideo-pro-arayuz.js", "hesabaGit: 'Go to Settings'"],
     ["aivideo-pro-arayuz.js", "if (h.kod === 'email_unverified') ey.push({ x: M.hesabaGit, sinif: 'btn-ana', href: EN ? '/en/hesap/settings' : '/hesap/ayarlar', birincil: true });"],
@@ -98,6 +99,10 @@ test("3a) bağlantı adı var olan dize ('Ayarlar sayfasına git' / 'Go to Setti
   for (const [f, s] of BAG) assert.equal(H(f).split(s).length - 1, 1, f + ": " + s.slice(0, 60));
   /* kurgu-yayin hesapYolu kurgu bağlamından (c.hesapYolu) */
   assert.ok(H("studyo-kurgu.js").includes("hesapYolu:hesapYolu") || /hesapYolu\s*:\s*hesapYolu/.test(H("studyo-kurgu.js")), "kurgu ctx hesapYolu");
+});
+
+test("3c) inceleme nit 2: çıplak 'Ayarlar sayfası' / 'Settings' bağlantı adı yok (cümleden sonra ad tekrarı okunmaz)", () => {
+  for (const f of DOSYALAR) assert.ok(!A(f).includes("T('Ayarlar sayfası','Settings')"), f);
 });
 
 test("3b) eski ve sözlük dışı ad yok: 'Hesabına git', 'Account settings', 'Go to your Settings' eklenmedi; kabuk/J dizeleriyle aynı yazım", () => {
@@ -124,8 +129,8 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "aivideo-brif.js": ["f11", 2], "chatbot.js": ["f61", 2], "cms.js": ["f41", 2], "seo-analiz.js": ["f22", 2], "studyo-blog-yayin.js": ["f19", 2], "studyo-kurgu-ses.js": ["f12", 4],
-    "studyo-kurgu-yayin.js": ["f30", 8], "studyo-kurgu.js": ["f59", 4], "studyo-linkedin-yayin.js": ["f19", 2], "aivideo-vp-kapi.js": ["p95", 2] };
+  const V = { "aivideo-brif.js": ["f12", 2], "chatbot.js": ["f62", 2], "cms.js": ["f42", 2], "seo-analiz.js": ["f23", 2], "studyo-blog-yayin.js": ["f20", 2], "studyo-kurgu-ses.js": ["f13", 4],
+    "studyo-kurgu-yayin.js": ["f31", 8], "studyo-kurgu.js": ["f60", 4], "studyo-linkedin-yayin.js": ["f20", 2], "aivideo-vp-kapi.js": ["p96", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -133,9 +138,9 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
     assert.equal(say, n, f);
   }
   for (const [tr, en] of [["video.html", "en/video.html"], ["gorsel.html", "en/visual.html"], ["editor.html", "en/editor.html"], ["ai-video.html", "en/ai-video.html"]])
-    for (const x of [tr, en]) assert.ok(oku(x).includes('/assets/studyo-kurgu-yayin.js?v=f30" defer'), x);
+    for (const x of [tr, en]) assert.ok(oku(x).includes('/assets/studyo-kurgu-yayin.js?v=f31" defer'), x);
   const K = A("aivideo-vp-kapi.js");
-  assert.ok(K.includes("var V = 'p51', VC = 'p58', VA = 'p76', VK = 'p20', VJ = 'p8', VD = 'p12', VS = 'p4'"), "surucu V p51, arayuz VA p76");
+  assert.ok(K.includes("var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p8', VD = 'p12', VS = 'p4'"), "surucu V p52, arayuz VA p77");
   assert.ok(K.includes("ON + '-surucu.js?v=' + V") && K.includes("ON + '-arayuz.js?v=' + VA"));
-  assert.ok(K.includes("terim1 (p94→p95): V p50→p51"), "tarihçe satırı");
+  assert.ok(K.includes("terim1 (p94→p95): V p50→p51") && K.includes("terim1 inceleme (p95→p96): V p51→p52, VA p76→p77"), "tarihçe satırı");
 });

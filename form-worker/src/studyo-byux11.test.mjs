@@ -270,7 +270,7 @@ test("c4) inceleme 3: Türkçe karakterli alan adı önizlemede yazıldığı gi
 test("d) ?v: studyo-blog.js, studyo-blog-yayin.js güncel sürümde (TR + EN, eski yok); satır içi stil / innerHTML yok", () => {
   for (const [h, ad] of [[H, "blog.html"], [HE, "en/blog.html"]]) {
     assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f40" defer></script>'), ad);
-    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f19" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog-yayin.js?v=f20" defer></script>'), ad);
     assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[123456]"/.test(h), ad + ": eski ?v yok");
   }
   const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");

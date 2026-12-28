@@ -96,7 +96,7 @@ function bag(href,metin){var a=el('a','bl-yy-bag',metin);a.href=href;return a}
 /* Hataya göre yol bağlantısı (Pro / hesap / giriş / Otomatik blog) */
 function yolBag(kod){
   if(kod==='plan_required')return bag(PRO_BAG,T('Pro’ya geç','Upgrade to Pro'));
-  if(kod==='email_unverified')return bag(HESAP,T('Ayarlar sayfası','Settings'));
+  if(kod==='email_unverified')return bag(HESAP,T('Ayarlar sayfasına git','Go to Settings'));
   if(kod==='auth')return bag(GIRIS,T('Giriş yap','Sign in'));
   if(kod==='site_state'||kod==='not_found')return bag(OTO,T('Otomatik blog’u aç','Open Blog autopilot'));
   return null;

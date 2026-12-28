@@ -222,7 +222,7 @@ function yolBag(kod){
   var h=null,m=null;
   if(kod==='plan_required'){h=PRO_BAG;m=T('Pro’ya geç','Upgrade to Pro')}
   else if(kod==='not_connected'||kod==='not_found'||kod==='reconnect_required'){h=BAGLA;m=T('Hesap bağla','Connect account')}
-  else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Ayarlar sayfası','Settings')}
+  else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Ayarlar sayfasına git','Go to Settings')}
   else if(kod==='auth'){h=c.girisYol();m=T('Giriş yap','Sign in')}
   if(!h)return null;
   var a=el('a','kr-yy-bag',m);a.href=h;return a;

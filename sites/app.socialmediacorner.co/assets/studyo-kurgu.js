@@ -1568,7 +1568,7 @@ function otoHata(o,r){
   var k=r&&r.kod,m=(r&&r.hata)||S.stokHataMetni(r),ek=null,tur='hata';
   if(k==='plan'){ek=planBag();stokYayin(true)}
   else if(k==='login_required'){ek=el('a','st-gorsel-bag',T('Giriş yap','Sign in'));ek.href=girisYol()}
-  else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Ayarlar sayfası','Settings'));ek.href=hesapYolu()}
+  else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Ayarlar sayfasına git','Go to Settings'));ek.href=hesapYolu()}
   else if(k==='bos'||k==='bad_input'){tur='uyari';if(stokVar())m+=' '+(VID?T('Sahnelerde “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each scene.'):T('Slaytlarda “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each slide.'))}
   /* günlük kişi limiti yarın yenilenir: Tekrar dene yok; genel yoğunlukta (scope global) var */
   else if(k!=='not_ready'&&!(k==='limit'&&r.scope!=='global'))ek=otoTekrar(o);
