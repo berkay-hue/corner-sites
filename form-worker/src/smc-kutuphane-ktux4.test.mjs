@@ -240,13 +240,13 @@ test("değişmeyen: kilit metni, 'Pro’da var', 'Planını yükselt', kota metn
   for (const s of ["L('Kütüphane hazırlanıyor…','Preparing your library…')", "L('Genel bakış','Overview')", "L('Kod: ','Code: ')"]) assert.ok(KOD.includes(s), s);
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
-test("?v: varlik-sayfa.js f27 + varlik.css f22 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f21 (ktux5 sonrası); eski sürüm yok", () => {
+test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ktux5 sonrası); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f24"') && h.includes('src="/assets/varlik-sayfa.js?v=f29"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f26"') && h.includes('src="/assets/varlik-sayfa.js?v=f31"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f23" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f24'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f29 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f24 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f25" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f26'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f31 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f26 "));
 });

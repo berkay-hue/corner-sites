@@ -1,4 +1,12 @@
-/* varlik-sayfa.js?v=f29 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f31 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f31 (ktux7 inceleme + son ?v artışı): etiket düğmesi tabindex -1 (Tab durağı değil; klavye eşdeğeri arama kutusu); kısa etiket
+   özetinde görünen parçalar aria-hidden, ekran okuyucu "Etiketler: a, b, c" tam listesini duyar (ck-gizli).
+   f30 (ktux7): kart — meta tek satır "Video · 0:15 · 1080×1920 · 34 MB" (veri yoksa parça atlanır, süre yalnız videoda), ≥561'de
+   göreli tarih <time datetime title> ("3 gün önce"; Genel bakış goreTarih hesabı), ad title'da tam; önizlenebilen kartta küçük resim
+   button ("Önizle: {ad}"; ≤560'ta ayrı Önizle/İndir düğmesi gizli ve küçük resim sekme sırasında, ≥561'de Önizle düğmesi kalır, küçük
+   resim tabindex -1 + aria-hidden), PDF ve yarım kartta küçük resim düğme değil (tıklama indirmez; PDF'te İndir ⋯ menüde de var); pasif Yayınla nedeni karttan ⋯ menüdeki
+   öğenin altına (metin aynı, aria-describedby aynı); etiketler ≥561'de nötr button.ck-rozet (tıklayınca arama kutusuna yazılır, tek
+   q= isteği, odak aramada), ≤560'ta ve dokunmatikte yalnız ilk etiket + "+n" düz metin (etiket ikonuyla); Seç kipinde etiket düğme değil.
    f29 (ktux6 son ?v artışı): f28 + liste sonu işleyicisi partiSonu (davranış aynı; ölçümde ara sürüm çağrılmış olabilir).
    f28 (ktux6 inceleme): bu sekmede yüklemesi düşüp yarım satırı silinemeyen kart "Yükleniyor…" değil "Yarım kaldı" + Çöpe taşı;
    liste beklerken yeni parti (Yeniden dene) başladıysa eski özet toast'u açılmaz; liste tazelemesi hata verse de özet gelir; süzgeç
@@ -116,7 +124,8 @@ var IKON={
   uyari:['M12 9v4M12 17h.01','M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],
   ara:['M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0z','M20 20l-4-4'],
   tamam:['M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z','M8 12.5l2.5 2.5 5.5-6'],
-  unlem:['M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z','M12 7.5v5.5','M12 16.5h.01']
+  unlem:['M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z','M12 7.5v5.5','M12 16.5h.01'],
+  etiket:['M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z','M7.5 7.5h.01']
 };
 function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   (IKON[ad]||[]).forEach(function(p){var x=d.createElementNS(SVG,'path');x.setAttribute('d',p);s.appendChild(x)});return s}
@@ -436,11 +445,38 @@ window.smcKutuphaneBasla=function(a){
   /* Kart içi kimlikler çizim başına sayaçla benzersiz (id'den türetince "a.b" ile "ab" çakışabilir) */
   var gidNo=0;
   function oge(metin,vk,id,ek){return ekle(el('li'),el('button','ck-acilir__oge'+(ek?' '+ek:''),metin,{type:'button','data-vk':vk,'data-id':id}))}
+  /* ktux7 (UX-1): ≤560 iki sütunlu kompakt kart (C ile aynı eşik). Dar ekranda küçük resim önizleme düğmesidir (ayrı Önizle gizli);
+     genişte Önizle düğmesi görünür, küçük resim yalnız fare hedefi (tabindex -1 + aria-hidden: aynı eylem iki kez okunmaz/sekmez) */
+  var darMq=typeof window.matchMedia==='function'?window.matchMedia('(max-width:560px)'):null;
+  function dar(){return !!(darMq&&darMq.matches)}
+  /* kartın görünen birincil hedefi (odak dönüşleri): dar ekranda önizleme küçük resmi ya da ⋯ (PDF), genişte Önizle/İndir düğmesi */
+  function birincil(k){return dar()?$('button.vk-kucuk',k)||$('.vk-menu',k):$('.vk-birincil',k)}
+  function kucukErisim(b){if(dar()){b.removeAttribute('tabindex');b.removeAttribute('aria-hidden')}else{b.setAttribute('tabindex','-1');b.setAttribute('aria-hidden','true')}}
+  /* ktux7 (UX-10): video süresi m:ss (saatlikse s:dd:ss); geçersiz/boş süre (WebM'de NULL olabilir) → '' */
+  function sureYaz(x){var s=Number(x);if(x==null||x===''||!isFinite(s)||s<=0)return '';s=Math.max(1,Math.round(s));
+    var h=Math.floor(s/3600),m=Math.floor(s%3600/60),n=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(n<10?'0':'')+n}
+  /* meta tek satır: Tür · süre (video) · en×boy · boyut — veri yoksa parça atlanır */
+  function metaYaz(v){var p=[TUR_AD[v.tur]||str(v.tur)],w=Number(v.en),h=Number(v.boy);
+    if(v.tur==='video'){var su=sureYaz(v.sure);if(su)p.push(su)}
+    if(v.en!=null&&v.boy!=null&&w>0&&h>0&&isFinite(w)&&isFinite(h))p.push(Math.round(w)+'×'+Math.round(h));
+    p.push(V.boyutYaz(v.boyut,DIL));return p.join(' · ')}
+  /* ktux7 (UX-10): göreli tarih — smc-hesap.js goreTarih ile aynı hesap (takvim günü farkı; bugün "Bugün 14:20", dün "Dün", 2–6 gün
+     "3 gün önce", 7+ kısa tarih "21 Ara", başka yılsa yıl; gelecek = bugün). Sunucu zamanı zamanMs ile (SQLite UTC). {metin, tam, iso} */
+  function goreTarih(x,simdi){try{var t=zamanMs(x);if(!isFinite(t))return null;var dt=new Date(t),b=simdi==null?new Date():new Date(simdi),Lc=EN?'en-GB':'tr-TR',
+    n=Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()))/864e5),
+    R=typeof Intl.RelativeTimeFormat==='function'?new Intl.RelativeTimeFormat(Lc,{numeric:'auto'}):null,bh=function(y){return y.charAt(0).toLocaleUpperCase(Lc)+y.slice(1)},
+    saat=new Intl.DateTimeFormat(Lc,{hour:'2-digit',minute:'2-digit'}).format(dt),m;
+    if(R&&n<=0)m=bh(R.format(0,'day'))+' '+saat;else if(R&&n<7)m=n===1?bh(R.format(-1,'day')):new Intl.RelativeTimeFormat(Lc,{numeric:'always'}).format(-n,'day');
+    else m=new Intl.DateTimeFormat(Lc,b.getFullYear()===dt.getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'}).format(dt);
+    return {metin:m,tam:new Intl.DateTimeFormat(Lc,{day:'numeric',month:'long',year:'numeric'}).format(dt)+' '+saat,iso:dt.toISOString()}}catch(e){return null}}
   function kart(v){
     var hazir=v.durum==='hazir',suren=surenK(v),id=str(v.id),ad=str(v.ad)||L('Adsız dosya','Untitled file');
     var gid=String(++gidNo);
     var li=el('li','vk-kart'+(S.secKip&&S.secili.has(id)?' vk-kart--secili':'')+(suren?' vk-kart--suren':''),null,{'data-id':id});
-    var kk=el('div','vk-kucuk vk-kucuk--'+str(v.tur));
+    /* ktux7: önizlenebilen kartta küçük resim button ("Önizle: {ad}"); PDF, yarım/süren kart ve Seç kipinde düğme değil (tıklama indirmez) */
+    var onz=hazir&&v.tur!=='pdf'&&!S.secKip;
+    var kk=onz?el('button','vk-kucuk vk-kucuk--'+str(v.tur),null,{type:'button','data-vk':'oniz','data-id':id,'aria-label':L('Önizle: ','Preview: ')+ad}):el('div','vk-kucuk vk-kucuk--'+str(v.tur));
+    if(onz)kucukErisim(kk);
     kk.appendChild(ikon(IKON[v.tur]?v.tur:'pdf'));
     if(hazir&&v.kucuk&&!a.ORNEK){
       var img=el('img','vk-kucuk__img',null,{alt:'','data-id':id,decoding:'async',width:'320',height:'320'});
@@ -449,12 +485,24 @@ window.smcKutuphaneBasla=function(a){
     /* ktux6 (VE-8): süren yükleme nötr "Yükleniyor…"; 15 dakikadan eski hazır olmayan satır "Yarım kaldı" + saatlik temizlik notu (W 24 sa) */
     if(!hazir)kk.appendChild(el('span','ck-rozet vk-yarim'+(suren?'':' ck-rozet--uyari'),suren?L('Yükleniyor…','Uploading…'):L('Yarım kaldı','Incomplete')));
     var g=el('div','vk-govde');
-    ekle(g,el('p','vk-ad',ad),el('p','vk-meta',(TUR_AD[v.tur]||str(v.tur))+' · '+V.boyutYaz(v.boyut,DIL)),
+    /* ktux7 (UX-1/UX-10): ad en çok 2 satır (C), tam ad title'da ve metinde; meta tek satır (taşarsa …, tam metin title'da);
+       ikinci ince satır göreli tarih (C: yalnız ≥561) */
+    var meta=metaYaz(v),gt=goreTarih(v.created_at),tp=null;
+    if(gt){tp=el('p','vk-meta vk-tarih');tp.appendChild(el('time',null,gt.metin,{datetime:gt.iso,title:gt.tam}))}
+    ekle(g,el('p','vk-ad',ad,{title:ad}),el('p','vk-meta vk-meta--ozet',meta,{title:meta}),tp,
       !hazir&&!suren?el('p','vk-meta',L('24 saat içinde kendiliğinden silinir','Removed automatically within 24 hours')):null);
     var etl=V.etiketAyir(v.etiket).liste;
+    /* ktux7 (UX-6, Ç4): ≥561 etiket nötr button.ck-rozet (tıklayınca aramaya yazılır); ≤560 ve dokunmatikte yalnız ilk etiket + "+n" düz metin (C);
+       Seç kipinde etiket düğme değil (kart tıklaması seçimdir).
+       ktux7 inceleme (#1): etiket düğmesi Tab durağı değil (tabindex -1; fare kısayolu, klavye eşdeğeri "Ara: ad veya etiket" kutusu) —
+       kartın Önizle/⋯ eylemleri etiket sayısı kadar geri itilmez. (#3): kısa özetin görünen parçaları aria-hidden; ekran okuyucu
+       yerine "Etiketler: a, b, c" tam listesini duyar (kit ck-gizli; var olan "Etiketler" + veri, yeni dize yok). Dar ekranda liste
+       display:none kalır (görünmez 1 px düğmeler dokunma hedefi sayılmaz) */
     if(etl.length){var ul=el('ul','vk-etiketler',null,{'aria-label':L('Etiketler','Tags')});
-      etl.forEach(function(t){ul.appendChild(ekle(el('li'),el('span','ck-rozet vk-etiket',t)))});
-      g.appendChild(ul)}
+      etl.forEach(function(t){ul.appendChild(ekle(el('li'),S.secKip?el('span','ck-rozet vk-etiket',t):el('button','ck-rozet vk-etiket',t,{type:'button',tabindex:'-1','data-vk':'etiket','data-etiket':t})))});
+      g.appendChild(ul);
+      g.appendChild(ekle(el('p','vk-etiket-kisa'),ikon('etiket'),el('span','vk-etiket-ilk',etl[0],{'aria-hidden':'true'}),etl.length>1?el('span','vk-etiket-arti','+'+(etl.length-1),{'aria-hidden':'true'}):null,
+        el('span','ck-gizli',L('Etiketler','Tags')+': '+etl.join(', '))))}
     /* ktux6 (VE-8): süren yüklemenin kartında seçim ve ⋯ menüsü yok (Çöpe taşı kendi yüklemesini düşürürdü) */
     if(suren){ekle(li,kk,g);return li}
     if(S.secKip){
@@ -474,8 +522,10 @@ window.smcKutuphaneBasla=function(a){
       if(v.tur==='pdf')alt.appendChild(el('button','btn btn-cizgi btn-kucuk vk-birincil',L('İndir','Download'),{type:'button','data-vk':'indir','data-id':id,'aria-label':L('İndir: ','Download: ')+ad}));
       else alt.appendChild(el('button','btn btn-cizgi btn-kucuk vk-birincil',L('Önizle','Preview'),{type:'button','data-vk':'oniz','data-id':id,'aria-label':L('Önizle: ','Preview: ')+ad}));
       ml.appendChild(oge(L('Düzenle','Edit'),'duz',id));
-      if(v.tur!=='pdf')ml.appendChild(oge(L('İndir','Download'),'indir',id));
-      var yd=yayinDugme(v,id,ad);if(yd){yd.b.className='ck-acilir__oge';ml.appendChild(ekle(el('li'),yd.b));if(yd.p)g.appendChild(yd.p)}
+      /* ktux7: PDF'te de menüde İndir (telefonda kartın İndir düğmesi gizli; ızgara ritmi bozulmaz) */
+      ml.appendChild(oge(L('İndir','Download'),'indir',id));
+      /* ktux7 (UX-10): pasif Yayınla nedeni kartta değil, menüdeki öğenin hemen altında (metin ve aria-describedby aynı) */
+      var yd=yayinDugme(v,id,ad);if(yd){yd.b.className='ck-acilir__oge';if(yd.p)yd.p.className='vk-menu-not';ml.appendChild(ekle(el('li'),yd.b,yd.p))}
       ml.appendChild(el('li','ck-acilir__ayrac',null,{role:'separator'}));
     }
     ml.appendChild(oge(copVar()?L('Çöp kutusuna taşı','Move to trash'):L('Sil','Delete'),'sil',id,'ck-acilir__oge--tehlike'));
@@ -769,7 +819,7 @@ window.smcKutuphaneBasla=function(a){
     $$('[role="radio"]',turG).forEach(function(x){var t=x.getAttribute('data-deger')==='tumu';x.setAttribute('aria-checked',t?'true':'false');x.tabIndex=t?0:-1});
     if(S.sirala!=='yeni'){S.sirala='yeni';siraGuncelle()}
     if(S.gorunum!=='ana'){S.gorunum='ana';urlYaz(true);gorunumAyarla(false)}else urlYaz(false);
-    return yukleListe(false).then(function(ok){if(ok!==true)return;yeniIsaretle(ids);var k=$('.vk-kart--yeni',izgara),h=k&&($('.vk-birincil',k)||$('.vk-menu',k));if(h)h.focus()});
+    return yukleListe(false).then(function(ok){if(ok!==true)return;yeniIsaretle(ids);var k=$('.vk-kart--yeni',izgara),h=k&&(birincil(k)||$('.vk-menu',k));if(h)h.focus()});
   }
   sec.addEventListener('click',function(){girdi.click()});
   /* ktux5: boş karttaki "Dosya seç" aynı gizli girdiyi tek dokunuşta açar. Kart ya da panel dışından seçilen dosyalarda kuyruk
@@ -826,6 +876,11 @@ window.smcKutuphaneBasla=function(a){
     araDevam();
   }
   function araTemizle(){clearTimeout(araZ);araI.value='';araUygula();araI.focus()}
+  /* ktux7 (UX-6): etiket tıklaması arama kutusuna değer olarak yazar ve hemen süzer (sunucu ad + etiket arar: tek q= isteği);
+     kart yeniden çizileceği için odak arama kutusuna geçer (Esc ile temizlenir) */
+  function etiketAra(t){t=str(t).slice(0,80);if(!t)return;clearTimeout(araZ);araI.value=t;araUygula();araI.focus()}
+  /* ktux7: genişlik eşiği değişince çizili küçük resim düğmelerinin sekme/okuma durumu güncellenir */
+  if(darMq){var darDegis=function(){$$('button.vk-kucuk',izgara).forEach(kucukErisim)};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
   araI.addEventListener('input',function(){clearTimeout(araZ);araZ=setTimeout(araUygula,300)});
   araI.addEventListener('search',function(){clearTimeout(araZ);araUygula()});
   araI.addEventListener('keydown',function(e){if(e.key==='Escape'&&araI.value){e.preventDefault();araTemizle()}});
@@ -893,8 +948,8 @@ window.smcKutuphaneBasla=function(a){
   function dahaSonra(n0){
     var kartlar=$$('.vk-kart',izgara),n=kartlar.length,ek=n-n0;
     if(ek>0)durum.textContent=L(ek+' dosya daha yüklendi, toplam '+n+'.','Loaded '+ek+(ek===1?' more file, ':' more files, ')+n+' in total.');
-    var k=ek>0?kartlar[n0]:null,h=k&&($('.vk-birincil',k)||$('[data-vk="sec"]',k)||$('.vk-menu',k));
-    if(!h&&dahaB.hidden&&n)h=$('.vk-birincil',kartlar[n-1])||$('.vk-menu',kartlar[n-1])||$('[data-vk="sec"]',kartlar[n-1]);
+    var k=ek>0?kartlar[n0]:null,h=k&&(birincil(k)||$('[data-vk="sec"]',k)||$('.vk-menu',k));
+    if(!h&&dahaB.hidden&&n)h=birincil(kartlar[n-1])||$('.vk-menu',kartlar[n-1])||$('[data-vk="sec"]',kartlar[n-1]);
     if(h)h.focus();
   }
 
@@ -1008,7 +1063,7 @@ window.smcKutuphaneBasla=function(a){
       copSayac();
       yukleListe(false).then(function(ok){
         if(!ok||sira<0||!tasinan.length||d.activeElement!==h)return;
-        var kartlar=$$('.vk-kart',izgara),k=kartlar[Math.min(sira,kartlar.length-1)],m=k&&($('.vk-birincil',k)||$('.vk-menu',k));
+        var kartlar=$$('.vk-kart',izgara),k=kartlar[Math.min(sira,kartlar.length-1)],m=k&&(birincil(k)||$('.vk-menu',k));
         if(m)m.focus();
       });
     },function(){copMesgul=false;bit();a.bildir(V.metin('genel',DIL),'hata')});
@@ -1285,10 +1340,13 @@ window.smcKutuphaneBasla=function(a){
       var c=$('[data-vk="sec"]',li);if(c){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}
       return;
     }
-    if(e.target.closest('.vk-kucuk')){var bb=$('.vk-birincil',li);if(bb)bb.click();return}
-    var b=e.target.closest('[data-vk]');if(!b)return;
+    /* ktux7: küçük resim kendisi önizleme düğmesidir (data-vk="oniz"); PDF/yarım küçük resmi düğme değil, tıklama bir şey yapmaz */
+    var b=e.target.closest('[data-vk]');if(!b||!li.contains(b))return;
     var t=b.getAttribute('data-vk'),id=b.getAttribute('data-id');
+    if(t==='etiket'){etiketAra(b.getAttribute('data-etiket'));return}
     var tetik=b.classList.contains('ck-acilir__oge')?$('.vk-menu',li)||b:b;
+    /* genişte küçük resim sekme dışı: diyalog kapanınca odak görünen Önizle düğmesine döner */
+    if(b.classList.contains('vk-kucuk')){var bb=$('.vk-birincil',li);if(bb&&bb.offsetParent!==null&&!dar())tetik=bb}
     if(t==='sil')silBasla([id],tetik);
     else if(t==='duz')duzAc(id,tetik);
     else if(t==='oniz')onizAc(id,tetik);

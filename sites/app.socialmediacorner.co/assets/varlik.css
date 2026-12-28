@@ -1,4 +1,11 @@
-/* varlik.css?v=f24 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f26 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f26 (ktux7 inceleme + son ?v artışı): etiket hover ince kenar + alt çizgi; sol sütun menü paneli transform-origin sol üst
+   (≤560/dokunmatikte tam etiket listesi özetin ck-gizli metninde, varlik-sayfa.js f31).
+   f25 (ktux7): ≤560 iki sütun kompakt kart (dolgu --s2, ad en çok 2 satır, meta 12 px, etiket ikonu + ilk etiket + "+n" düz metin,
+   tarih satırı yok, ayrı Önizle/İndir gizli, ⋯ küçük resmin sağ üst köşesinde 44 × 44 yarı saydam yüzey; sol sütunda menü sağa açılır); meta tek satır (…); küçük resim
+   yalnız önizlenebilen kartta düğme (imleç), PDF/yarım kartta varsayılan imleç; etiket nötr button.ck-rozet (≥561, ince işaretçi;
+   dokunmatikte telefon özeti); menüde pasif
+   Yayınla nedeni (.vk-menu-not).
    f24: içerik f23 ile aynı (ktux6 son ?v artışı; ölçümde ara sürüm çağrılmış olabilir).
    f23 (ktux6 inceleme): süren yükleme kartında imleç tıklanır gibi değil (Seç kipinde de); odaktaki kuyruk satırının halkası içe
    (kaydırma alanı kırpmaz).
@@ -146,7 +153,10 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 @keyframes vk-yeni{0%,75%{outline-color:var(--sel-mark)}to{outline-color:transparent}}
 .vk-sec{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);border-radius:var(--ck-r-md);background:var(--surface)}
 .vk-izgara:not(.vk-izgara--sec) .vk-sec{display:none}
-.vk-kucuk{position:relative;display:grid;place-items:center;aspect-ratio:1/1;min-width:0;overflow:hidden;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2);cursor:pointer}
+.vk-kucuk{position:relative;display:grid;place-items:center;aspect-ratio:1/1;min-width:0;overflow:hidden;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2)}
+/* ktux7 (UX-10): yalnız önizlenebilen kartta küçük resim düğmedir (button.vk-kucuk); PDF ve yarım kartta imleç kartınki (Seç kipinde el) */
+button.vk-kucuk{width:100%;margin:0;padding:0;border:0;color:var(--ink2);cursor:pointer}
+button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .vk-kucuk>.ikon{width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .vk-kucuk__img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vk-kucuk--resim>.ikon{visibility:hidden}
@@ -154,10 +164,27 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* ktux6 inceleme (#4): süren yüklemenin kartında seçim ve önizleme yok — imleç tıklanır gibi durmaz (Seç kipi kuralını geçer) */
 .vk-izgara .vk-kart--suren,.vk-kart--suren .vk-kucuk{cursor:default}
 .vk-govde{display:grid;align-content:start;gap:var(--s1);min-width:0}
+/* ktux7 (UX-1): kartta ad en çok 2 satır (çöp listesi aynen); tam ad title'da ve erişilebilir metinde */
 .vk-ad{min-width:0;font:var(--t-14-k);color:var(--ink);overflow-wrap:anywhere}
+.vk-kart .vk-ad{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .vk-meta{min-width:0;font:var(--t-13);color:var(--ink2);font-variant-numeric:tabular-nums}
+/* ktux7 (UX-10): meta tek satır "Video · 0:15 · 1080×1920 · 34 MB"; taşan kısım … (tam metin title'da) */
+.vk-meta--ozet{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .vk-etiketler{display:flex;flex-wrap:wrap;gap:var(--s1);margin:0;padding:0;list-style:none}
 .vk-etiket{overflow-wrap:anywhere}
+/* ktux7 (UX-6): etiket nötr düğme (kit ck-rozet görünümü; studyo.css button{font:inherit;color:inherit} sıfırlaması kit rengini ve
+   yazısını ezer, burada geri verilir); tıklanınca arama kutusuna yazılır */
+#vk-kok button.vk-etiket{min-height:var(--ck-s24);border:0;font:var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--ck-font);color:var(--ink2);white-space:normal;text-align:start;cursor:pointer}
+/* ktux7 inceleme (#2): üzerine gelince tıklanır olduğu belli — ince kenar + alt çizgi (zemin farkı tek başına seçilmiyordu) */
+#vk-kok button.vk-etiket:hover{background:var(--yuzey-hover);box-shadow:inset 0 0 0 1px var(--cizgi-guclu);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+#vk-kok button.vk-etiket:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* telefon özeti (≤560 ve dokunmatik): etiket ikonu + ilk etiket + "+n" düz metin, tek satır (tıklama hedefi değil) */
+.vk-etiket-kisa{display:none;align-items:center;gap:var(--s1);min-width:0;margin:0;font:var(--t-12);color:var(--ink2);white-space:nowrap}
+.vk-etiket-kisa>.ikon{flex:none;width:var(--ck-s12);height:var(--ck-s12);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vk-etiket-ilk{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vk-etiket-arti{flex:none;font:var(--t-12-k);font-variant-numeric:tabular-nums}
+/* ⋯ menüde pasif Yayınla öğesinin nedeni (aria-describedby; metin VY'den aynen) */
+.vk-menu-not{max-width:32ch;margin:0;padding:0 var(--ck-s12) var(--ck-s8);font:var(--t-12);color:var(--ink2);overflow-wrap:anywhere}
 .vk-kart-alt{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .vk-kart-alt>.ck-acilir{margin-inline-start:auto}
 .vk-menu{min-width:var(--kontrol-k);padding-inline:var(--s2)}
@@ -224,6 +251,10 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
+  /* ktux7 (Ç4): dokunmatikte ve ≤560'ta etiketler düğme değil — ilk etiket + "+n" düz metin (44 px etiket hapları kartı uzatırdı).
+     İnceleme (#3): özetin içindeki ck-gizli "Etiketler: a, b, c" ekran okuyucuya tam listeyi verir */
+  .vk-etiketler{display:none}
+  .vk-etiket-kisa{display:flex}
 }
 @media (min-width:861px){
   /* f13: masaüstünde açık çerez bandı (boot.css st-kabuk şeridi .ckb: bottom 0, boy --cerez-h; panel.js html.ckb-acik) yapışkan Seç çubuğunu
@@ -238,6 +269,23 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--cerez-h,0px) + var(--s2))}
 }
 @media (max-width:560px){
+  /* ktux7 (UX-1, HI-15): iki sütun kompakt kart — küçük resim 1:1 (≈160 px; 320 px küçük resim DPR 2'de yeterli), dolgu --s2 */
+  .vk-izgara{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+  .vk-kart{padding:var(--s2);gap:var(--s1)}
+  /* kompakt gövde: ad (14/20) · meta 12/16 · etiket 12/16, aralık --s0 */
+  .vk-govde{gap:var(--s0)}
+  .vk-kart .vk-meta{font:var(--t-12)}
+  .vk-tarih{display:none}
+  /* ayrı Önizle/İndir yok (küçük resim önizleme düğmesi; PDF'te İndir ⋯ menüde): satır yükseklikleri eşit kalır. ⋯ küçük resmin sağ üst
+     köşesinde 44 × 44, yarı saydam yüzey zemini */
+  .vk-kart-alt{display:contents}
+  .vk-kart-alt>.vk-birincil{display:none}
+  .vk-kart-alt>.ck-acilir{position:absolute;inset-block-start:calc(var(--s2) + var(--s1));inset-inline:calc(var(--s2) + var(--s1));display:flex;justify-content:flex-end;margin:0;pointer-events:none}
+  .vk-kart-alt>.ck-acilir>*{pointer-events:auto}
+  .vk-kart-alt .vk-menu{border-color:transparent;background:var(--surface);box-shadow:var(--yuk-1)}
+  /* sol sütunda (tek sıradaki kart) menü kartın başından sağa açılır: 320 px'te de ekran dışına taşmaz */
+  .vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel{inset-inline-end:auto;inset-inline-start:0;transform-origin:top left}
+  .vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel:dir(rtl){transform-origin:top right}
   /* Yükle paneli tetikleyiciye değil baş satırına göre konumlanır: 320–560 px'te iki kenardan da taşmaz */
   .vk-bas{position:relative}
   .vk-bas .vk-yukle{margin-inline-start:0;position:static}
@@ -250,6 +298,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
      ilk ekranın 500 px'inden aşağı itiliyordu). Kota metni ve çubuğu aynen, yalnız sütun tabanı */
   .vk-bas__sol{flex-basis:14rem}
 }
+/* ktux7: ⋯ küçük resmin üstünde yarı saydam yüzey (desteklenmezse düz --surface, yukarıda) */
+@supports (color:color-mix(in srgb,currentColor 50%,transparent)){@media (max-width:560px){.vk-kart-alt .vk-menu{background:color-mix(in srgb,var(--surface) 86%,transparent)}}} /* lint-izin: küçük resim üstü düğme zemini yüzey renginden yarı saydam */
 @media (forced-colors:active){
   .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet{border:1px solid CanvasText}
   .vk-kart--secili,#vk-sec-kip[aria-pressed="true"]{border:2px solid Highlight}
@@ -258,7 +308,9 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-birak--uzerinde{border:3px solid Highlight}
   .vk-kart--yeni{outline:3px solid Highlight;animation:none}
   .vk-is__ikon{color:CanvasText}
-  #vk-kok .btn>.ikon,.vk-kucuk>.ikon{stroke:CanvasText}
+  #vk-kok .btn>.ikon,.vk-kucuk>.ikon,.vk-etiket-kisa>.ikon{stroke:CanvasText}
+  /* ktux7: küçük resim üstündeki ⋯ ve etiket düğmeleri sistem düğmesi (saydam zemin resmin üstünde okunmaz) */
+  .vk-kart-alt .vk-menu,#vk-kok button.vk-etiket{background:ButtonFace;border:1px solid ButtonText;color:ButtonText}
   /* f19: hak beklenirken inert denetimler GrayText (seçili sekmenin Highlight dolgusu da) */
   .vk-ana--bekle .vk-tur>[role="radio"],.vk-ana--bekle .vk-tur>[role="radio"][aria-checked="true"],.vk-ana--bekle :is(#vk-ara,.vk-kit-ac__ozet){forced-color-adjust:auto;background:Canvas;border-color:GrayText;color:GrayText}
 }
