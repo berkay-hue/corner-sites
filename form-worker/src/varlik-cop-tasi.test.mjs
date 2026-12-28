@@ -2,7 +2,7 @@
 // En çok 50 id, pozitif tam sayı ve yinelenmesiz (değilse 400 bad_input {field:"ids"}); tek D1 batch: hazır satırlar çöpe
 // (tasinan), yarım yüklemeler kalıcı silinir (yarim; R2'den yalnız onların nesnesi + küçük resmi), sonda tek copBuda (budanan);
 // sahiplik user_id + site her deyimde (başkasının / başka sitenin / zaten çöpteki id atlanır); plan kilidinden ve e-posta
-// kapısından muaf (tekil sil gibi); misafir 401. Yanıt {ok, tasinan, yarim, budanan, kalan_gun:30}. Tekil …/sil yanıtı değişmez.
+// kapısından muaf (tekil sil gibi); misafir 401. Yanıt {ok, tasinan, yarim, kalici, budanan, kalan_gun:30}. Tekil …/sil yanıtı değişmez.
 // D1 yerine node:sqlite, R2 yerine bellek içi sahte; gerçek ağ yok. Harness varlik-cop.test.mjs ile aynı.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -150,7 +150,7 @@ test("karışık: hazır → tasinan (çöpe, R2'ye dokunulmaz), yarım → yari
   const ky1 = anahtar(y1), ky2 = anahtar(y2);
   const r = await tasi(call, [h2, y2, c, 999999, h1, y1]);
   assert.equal(r.status, 200, HAM(r));
-  assert.equal(HAM(r), `{"ok":true,"tasinan":[${h2},${h1}],"yarim":[${y2},${y1}],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(r), `{"ok":true,"tasinan":[${h2},${h1}],"yarim":[${y2},${y1}],"kalici":[],"budanan":0,"kalan_gun":30}`);
   assert.ok(copte(db, h1) && copte(db, h2), "hazırlar çöpte");
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id IN (?, ?) AND silindi_at IS NOT NULL AND durum = 'hazir'", h1, h2), 2);
   assert.ok(!var_(db, y1) && !var_(db, y2), "yarımlar D1'den gitti");
@@ -165,7 +165,7 @@ test("karışık: hazır → tasinan (çöpe, R2'ye dokunulmaz), yarım → yari
   assert.deepEqual(cl.body.varliklar.map(x => x.id).sort((a, b) => a - b), [h1, h2, c].sort((a, b) => a - b));
   assert.equal(cl.body.cop_kota.adet, 3, "yarımlar çöp sayacında yok");
   // ikinci çağrı: hepsi zaten çöpte ya da yok → boş listeler, R2 yeni çağrı yok
-  assert.equal(HAM(await tasi(call, [h1, h2, y1, y2])), `{"ok":true,"tasinan":[],"yarim":[],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(await tasi(call, [h1, h2, y1, y2])), `{"ok":true,"tasinan":[],"yarim":[],"kalici":[],"budanan":0,"kalan_gun":30}`);
   assert.equal(R2.dels.length, 1);
   // çöpe taşınan geri alınabilir (tekil sil ile aynı çöp)
   assert.equal((await call("POST", `/app/varlik/${h1}/geri`)).status, 200);
@@ -178,17 +178,17 @@ test("sahiplik: başka kullanıcının ve başka sitenin id'si taşınmaz, silin
   const b3 = varlik(3, "gorsel", { site: "brandcorner.co" }); // başka sitenin kullanıcısı
   const a = varlik(1, "gorsel");
   const r = await tasi(call, [m, my, bs, bsy, b3, a]);
-  assert.equal(HAM(r), `{"ok":true,"tasinan":[${a}],"yarim":[],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(r), `{"ok":true,"tasinan":[${a}],"yarim":[],"kalici":[],"budanan":0,"kalan_gun":30}`);
   for (const id of [m, my, bs, bsy, b3]) {
     assert.ok(var_(db, id) && !copte(db, id), `${id} yerinde, çöpte değil`);
     assert.ok(R2.store.has(anahtar(id)));
   }
   assert.deepEqual(R2.dels, []);
   // yalnız başkasınınkiler: boş yanıt (404 değil; varlık bilgisi sızmaz)
-  assert.equal(HAM(await tasi(call, [m, my])), `{"ok":true,"tasinan":[],"yarim":[],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(await tasi(call, [m, my])), `{"ok":true,"tasinan":[],"yarim":[],"kalici":[],"budanan":0,"kalan_gun":30}`);
   // M kendi satırlarını taşır
   const rm = await tasi(call, [m, my], { token: tok("M") });
-  assert.equal(HAM(rm), `{"ok":true,"tasinan":[${m}],"yarim":[${my}],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(rm), `{"ok":true,"tasinan":[${m}],"yarim":[${my}],"kalici":[],"budanan":0,"kalan_gun":30}`);
 });
 
 test("girdi: 51 id, yinelenen id, boş/eksik dizi, tam sayı olmayan, sıfır/eksi, metin id → 400 bad_input {field:\"ids\"}; hiçbir satıra dokunulmaz", async () => {
@@ -207,7 +207,7 @@ test("girdi: 51 id, yinelenen id, boş/eksik dizi, tam sayı olmayan, sıfır/ek
   // tam 50 benzersiz id geçerli (çoğu yok: atlanır)
   const elli = [a, y, ...Array.from({ length: 48 }, (_, i) => 100000 + i)];
   const r = await tasi(call, elli);
-  assert.equal(HAM(r), `{"ok":true,"tasinan":[${a}],"yarim":[${y}],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(r), `{"ok":true,"tasinan":[${a}],"yarim":[${y}],"kalici":[],"budanan":0,"kalan_gun":30}`);
 });
 
 test("50 id: hepsi tek istekte taşınır; çöp tavanı (adet) sonda tek copBuda ile korunur, budanan doğru (en eski çöp, R2 + kit NULL)", async () => {
@@ -221,7 +221,7 @@ test("50 id: hepsi tek istekte taşınır; çöp tavanı (adet) sonda tek copBud
   const r = await tasi(call, yeni);
   assert.equal(r.status, 200, HAM(r));
   // 230 + 50 = 280 → 250 tavanı: en eski 30 çöp kalıcı silinir
-  assert.deepEqual([r.body.tasinan, r.body.yarim, r.body.budanan, r.body.kalan_gun], [yeni, [], 30, 30]);
+  assert.deepEqual([r.body.tasinan, r.body.yarim, r.body.kalici, r.body.budanan, r.body.kalan_gun], [yeni, [], [], 30, 30], "adet tavanında yalnız eski çöp budanır");
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE user_id = 1 AND silindi_at IS NOT NULL"), 250, "çöp tavanda");
   for (const id of eski.slice(0, 30)) assert.ok(!var_(db, id), `${id} budandı`);
   for (const id of [...eski.slice(30), ...yeni]) assert.ok(copte(db, id), `${id} çöpte`);
@@ -243,12 +243,15 @@ test("budanan (bayt + süresi geçmiş): 12 × 50 MB taşınınca 500 MB tavanı
   // 12 × 50 MB = 600 MB: en yeni 10 (500 MB) kalır, 2 en küçük id budanır + süresi geçmiş 1 → 3
   assert.equal(r.body.budanan, 3);
   assert.deepEqual(r.body.tasinan, [...yeni].reverse(), "tasinan çöpe giden satırlardır (sonradan budansalar da)");
+  // inceleme (1): aynı istekte kalıcı silinen taşınanlar kalici'de (istek sırasıyla); geri alınabilir = tasinan − kalici
+  assert.deepEqual(r.body.kalici, [yeni[1], yeni[0]], "aynı istekte budanan taşınanlar bildirilir");
+  for (const id of r.body.kalici) assert.equal((await call("POST", `/app/varlik/${id}/geri`)).status, 404, "kalici geri alınamaz");
   assert.ok(!var_(db, gecmis) && !var_(db, yeni[0]) && !var_(db, yeni[1]));
   for (const id of yeni.slice(2)) assert.ok(copte(db, id));
   // yalnız yarım: budama yok (çöp büyümedi), budanan 0; süresi geçmiş yeni çöp yerinde kalır
   const g2 = varlik(1, "gorsel", { silindi: "-31 days" }), y = varlik(1, "gorsel", { durum: "yukleniyor" });
   const d0 = R2.dels.length;
-  assert.equal(HAM(await tasi(call, [y])), `{"ok":true,"tasinan":[],"yarim":[${y}],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(await tasi(call, [y])), `{"ok":true,"tasinan":[],"yarim":[${y}],"kalici":[],"budanan":0,"kalan_gun":30}`);
   assert.ok(var_(db, g2), "copBuda çalışmadı");
   assert.equal(R2.dels.length, d0 + 1, "yalnız yarımın R2 silmesi");
 });
@@ -260,7 +263,7 @@ test("plan kilitli (basic) kullanıcı taşıyabilir (liste kilitli kalır); kap
   const a = varlik(1), y = varlik(1, "gorsel", { durum: "yukleniyor" });
   assert.deepEqual((await call("GET", "/app/varlik")).body, { ok: false, error: "plan_required", plan: "pro" });
   const r = await tasi(call, [a, y]);
-  assert.equal(HAM(r), `{"ok":true,"tasinan":[${a}],"yarim":[${y}],"budanan":0,"kalan_gun":30}`);
+  assert.equal(HAM(r), `{"ok":true,"tasinan":[${a}],"yarim":[${y}],"kalici":[],"budanan":0,"kalan_gun":30}`);
   assert.ok(copte(db, a));
   const kapali = setup({ bayrak: "" });
   const x = kapali.varlik(1);
@@ -277,7 +280,7 @@ test("e-posta kapısı (index.js): doğrulanmamış oturum taşıyabilir (geri a
     return { status: res.status, body: await res.json() };
   };
   const a = s.varlik(1), b = s.varlik(1, "gorsel", { durum: "yukleniyor" });
-  assert.deepEqual(await hit("/app/varlik/cop-tasi", { ids: [a, b] }), { status: 200, body: { ok: true, tasinan: [a], yarim: [b], budanan: 0, kalan_gun: 30 } });
+  assert.deepEqual(await hit("/app/varlik/cop-tasi", { ids: [a, b] }), { status: 200, body: { ok: true, tasinan: [a], yarim: [b], kalici: [], budanan: 0, kalan_gun: 30 } });
   assert.ok(copte(s.db, a));
   assert.deepEqual(await hit(`/app/varlik/${a}/geri`), { status: 403, body: { ok: false, error: "email_unverified" } }, "geri alma kapıda");
   const o = await worker.fetch(new Request("https://forms.test/app/varlik/cop-tasi", { method: "OPTIONS", headers: { origin: APP } }), s.env, { waitUntil() {} });
@@ -303,7 +306,7 @@ test("0055 uygulanmamışken 503 not_ready; R2 silmesi düşse de yarım satır 
   R2.delete = async () => { throw new Error("r2 düştü"); };
   const eh = console.error; let log = ""; console.error = (...a) => { log += a.join(" "); };
   try {
-    assert.equal(HAM(await tasi(call, [y, h])), `{"ok":true,"tasinan":[${h}],"yarim":[${y}],"budanan":0,"kalan_gun":30}`);
+    assert.equal(HAM(await tasi(call, [y, h])), `{"ok":true,"tasinan":[${h}],"yarim":[${y}],"kalici":[],"budanan":0,"kalan_gun":30}`);
   } finally { console.error = eh; }
   assert.match(log, /varlik sil yarim depoSil/);
   assert.ok(!var_(db, y) && copte(db, h));

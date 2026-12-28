@@ -292,8 +292,8 @@ async function tur(yol) {
     const ilk = db.prepare("SELECT MIN(id) AS m FROM marka_varlik").get().m;
     db.prepare("INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler) VALUES (?, ?, ?, ?, '[\"#000000\",\"#FFFFFF\"]')").run(uid, SITE, ilk, ilk + 1);
     const r = await istek(kenv, { ids }, "/app/varlik/cop-tasi");
-    if (r.status === 200 && (r.body?.tasinan?.length !== 45 || r.body?.yarim?.length !== 5 || r.body?.budanan !== 45))
-      return { status: 599, body: { hata: "cop-tasi beklenen sonucu vermedi", body: { ...r.body, tasinan: r.body?.tasinan?.length, yarim: r.body?.yarim?.length } }, ms: 0 };
+    if (r.status === 200 && (r.body?.tasinan?.length !== 45 || r.body?.yarim?.length !== 5 || r.body?.budanan !== 45 || r.body?.kalici?.length !== 0))
+      return { status: 599, body: { hata: "cop-tasi beklenen sonucu vermedi", body: { ...r.body, tasinan: r.body?.tasinan?.length, yarim: r.body?.yarim?.length, kalici: r.body?.kalici?.length } }, ms: 0 };
     return r;
   }
   if (yol === "varlik_yayin") {  // K6: POST /app/varlik/:id/yayin — kapı + plan (enterprise ≥ pro) + sahiplik + R2 get + ortak sayaç + KV put (akış, 1 MB)
