@@ -184,9 +184,9 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 /* ---------- c) sayfalar ---------- */
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
-    assert.ok(html.includes('/assets/varlik.css?v=f19"'));
+    assert.ok(html.includes('/assets/varlik.css?v=f21"'));
     assert.ok(html.includes('/assets/varlik-cop.js?v=f4"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f24"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f26"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });
@@ -213,8 +213,8 @@ test("d1: arama açıkken devam sayfaları sırayla, en çok ARA_MAX kez yüklen
   const y = kes(SAYFA, "function yukleListe(");
   assert.ok(y.includes("if(!devam){S.ogeler=[];araSayfa=0}") && y.includes("araDevam();"));
   assert.ok(kes(SAYFA, "function araUygula(").includes("araDevam();"));
-  const c = kes(SAYFA, "function ciz(");
-  assert.ok(c.includes("Yüklenen dosyalar arasında eşleşme yok") && c.includes("No match among the loaded files"));
+  const c = kes(SAYFA, "function ciz("), bc = kes(SAYFA, "function bosCiz("); /* ktux5: boş metinler bosCiz'de (ck-durum kartı) */
+  assert.ok(bc.includes("Yüklenen dosyalar arasında eşleşme yok") && bc.includes("No match among the loaded files"));
   assert.ok(c.includes("dahaB.hidden=!S.sonraki;"));
 });
 

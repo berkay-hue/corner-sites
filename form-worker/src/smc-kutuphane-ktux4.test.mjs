@@ -238,13 +238,13 @@ test("değişmeyen: kilit metni, 'Pro’da var', 'Planını yükselt', kota metn
   for (const s of ["L('Kütüphane hazırlanıyor…','Preparing your library…')", "L('Genel bakış','Overview')", "L('Kod: ','Code: ')"]) assert.ok(KOD.includes(s), s);
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
-test("?v: varlik-sayfa.js f24 + varlik.css f19 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f18; eski sürüm yok", () => {
+test("?v: varlik-sayfa.js f26 + varlik.css f21 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f20 (ktux5 sonrası); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f19"') && h.includes('src="/assets/varlik-sayfa.js?v=f24"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f21"') && h.includes('src="/assets/varlik-sayfa.js?v=f26"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f18" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f19'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f24 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f19 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f20" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f21'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f26 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f21 "));
 });

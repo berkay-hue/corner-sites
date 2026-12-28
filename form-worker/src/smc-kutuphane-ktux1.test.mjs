@@ -162,7 +162,7 @@ test("7 UX-6: çöp boşken sayı yok, erişilebilir ad 'Çöp kutusu'; doluyken
   for (const en of [false, true]) {
     const copB = oge("copB"), copRozet = oge("rz");
     const VC = { n: 0, destek: () => true, adet() { return this.n; } };
-    const ctx = vm.createContext({ L: Lf(en), copB, copRozet, VC, a: {}, ornekCopSay: 0 });
+    const ctx = vm.createContext({ L: Lf(en), copB, copRozet, VC, a: {}, ornekCopSay: 0, bosKip: "", aracBos() {}, d: { activeElement: null }, odakYedek() {} });
     vm.runInContext(kes(KOD, "function copSayac(") + ";this.copSayac=copSayac", ctx);
     ctx.copSayac();
     assert.equal(copRozet.hidden, true); assert.equal(copRozet.textContent, "");
@@ -238,7 +238,8 @@ test("8 VE-9 inceleme: yükleme sırasında yazılan etiket ve değişen logo se
 /* ---------- 9 küçük metinler ---------- */
 test("9: EN 'Showing 1 file.'; boşta duyuru görünen boş metinle aynı; süzgeç 'PDF'; EN 'colors'", () => {
   const kod = kes(KOD, "function sonucMetni(");
-  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bos: { textContent: bosM }, copBos: { textContent: copM } }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
+  /* ktux5: ana görünümün boş duyurusu bosDuyuru dizesinde (kart artık düğmeli ck-durum; textContent düğme adlarını katardı) */
+  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bosDuyuru: bosM, copBos: { textContent: copM } }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
   assert.equal(kur(true, "", "x")(1), "Showing 1 file.");
   assert.equal(kur(true, "", "x")(12), "Showing 12 files.");
   assert.equal(kur(false, "", "x")(1), "1 dosya gösteriliyor.");
@@ -267,13 +268,13 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
 
-test("?v: varlik-sayfa.js f24 + varlik.css f19 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f18 (ai-video TR+EN) — ktux4 sonrası", () => {
+test("?v: varlik-sayfa.js f26 + varlik.css f21 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f20 (ai-video TR+EN) — ktux5 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f19">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f24" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f21">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f26" defer></script>'), p);
     for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik.css?v=f18", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22", "varlik-sayfa.js?v=f23"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f18" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f19'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f24 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f19 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f20" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f21'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f26 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f21 "));
 });
