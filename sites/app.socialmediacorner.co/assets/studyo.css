@@ -152,10 +152,12 @@ html:not(.js) .st-ara{display:none}
 /* kaux3 (UX-2): kimlik bilinmezken (oturum hatası, kapalı) boş menü başı (yalnız avatar halkası) çizilmez */
 .st-menu-bas:has(>.st-menu-av:empty){display:none}
 .st-menu-bas .smc-plan{color:var(--ink2);font:var(--t-12-o)}
-.st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}
+/* kabukek1: meşgul satır soluk. İkinci seçici (0,3,1) taban satır kuralını (.st-menu button:not([role=radio]), 0,2,1) ve onun
+   :hover'ını (0,3,1, daha önce) ezer; tek başına (0,2,0) eziliyordu ve meşgul satır soluk görünmüyordu */
+.st-menu [aria-busy="true"],.st-menu :is(a,button:not([role="radio"]))[aria-busy="true"]{cursor:progress;color:var(--ink3)}
 /* kaux1 (UX-6c, STANDART 4.3 __oge--tehlike): "Çıkış yap" tehlike metni; zemin yok, hover zemini öteki satırlarla aynı.
-   Hesap kabuğunda #cikis, Stüdyo'da [data-cikis]. Çıkış sürerken (aria-busy) de kırmızı kalır, imleç yukarıdaki kuraldan progress;
-   (taban .st-menu button:not([role=radio]) (0,2,1) meşgul rengini (0,2,0) zaten ezdiği için soluk hal hiç görünmüyordu). Zorunlu renklerde --danger CanvasText */
+   Hesap kabuğunda #cikis, Stüdyo'da [data-cikis]. Çıkış sürerken (aria-busy) de kırmızı kalır: bu kural (1,1,0) yukarıdaki meşgul
+   kuralından (0,3,1) güçlü; imleç oradan progress. Zorunlu renklerde --danger CanvasText */
 .st-menu :is(#cikis,[data-cikis]){color:var(--danger)}
 /* yasal satır (Faz 3): rail sayfalarında footer yok; Koşullar · Gizlilik · Çerez bildirimi menünün altında */
 .st-menu-yasal{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);margin:var(--s1) 0 0;padding:var(--s1) var(--s2b) 0;border-top:1px solid var(--line)}
@@ -581,6 +583,11 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 @media (hover:hover) and (pointer:fine){.st-benzer__kapat:hover{background:var(--yuzey-hover);color:var(--ink)}}
 /* 0023 doğrulanmamış e-posta uyarısı (ust-hesap.js dogrulaUyari) */
 .st-dogrula{margin:0 0 var(--g3)}
+/* kabukek1 CLS: e-posta doğrulama uyarısının yeri ilk karede ayrılır (yalnız oturum varken ve uyarının bu sayfa + genişlikte çıktığı biliniyorsa:
+   theme.js html[data-on-dogrula] + --on-dogrula, ust-hesap.js ölçüp yazar). Uyarı gelince bu boş kutu kalkar, aynı yeri uyarı alır; misafirde yok */
+html[data-on-dogrula] main#icerik:not(:has(>.st-dogrula))::before{content:"";display:block;block-size:var(--on-dogrula,0px);margin:0 0 var(--g3)}
+/* aynısı Üret'in altındaki not için (studyo-kabuk.js #st-dogrula-not, #form-not'tan hemen önce): not gelene dek boş #form-not notun yerini görünmez tutar (zorunlu renklerdeki .not çerçevesi dahil yok) */
+html[data-on-dogrula-not] #form-not:empty:not(#st-dogrula-not+#form-not){display:block;block-size:var(--on-dogrula-not,0px);min-block-size:0;padding:0;border:0;background:none;box-shadow:none}
 
 /* hata + duvar */
 .st-hata-alt{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
@@ -677,6 +684,8 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
   .st-ust:not([data-hesap]) .st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d::after,.st-menu a[aria-current="page"]::before{forced-color-adjust:none;background:CanvasText} /* kaux6: çubuk zorunlu renklerde de görünür */
   /* kaux1 (UX-21): menüdeki Tema ve Yoğunluk segmentinde seçili düğme; katmansız button{color:inherit} kitin HighlightText'ini eziyordu (Highlight üstünde CanvasText) */
   .st-menu [role="radio"][aria-checked="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  /* kabukek1 inceleme 7: meşgul menü satırı da ayırt edilir (GrayText); Çıkış yap hariç, CanvasText kalır */
+  .st-menu :is(a,button:not([role="radio"]))[aria-busy="true"]:not(#cikis,[data-cikis]){color:GrayText}
   .st-uret,.btn-ana{border:2px solid ButtonText}
   .isk{background:GrayText}
 }
