@@ -343,7 +343,8 @@ test("gbux9 sözlük: kartın her dizesi EN'de eşli; eski 'Son 7 gün', '{n} ye
   assert.equal(EN["{n} rakip"], "{n} competitors"); assert.equal(EN["1 rakip"], "1 competitor");
   /* rakip-radar sayfasıyla aynı terim (TR + EN) */
   const RR = oku("assets/rakip-radar.js");
-  assert.ok(RR.includes("L('Kaynak bulunamadı: ','Source not found: ')")); assert.equal(EN["Kaynak bulunamadı"], "Source not found");
+  /* rrux13 (UX-4): radar rozeti yalnız terim ("Kaynak bulunamadı"), neden rozetin ardında düz metin — genel bakış kartıyla birebir aynı */
+  assert.ok(RR.includes("L('Kaynak bulunamadı','Source not found')")); assert.equal(EN["Kaynak bulunamadı"], "Source not found");
   assert.ok(RR.includes("L('Son tarama ','Last scan ')")); assert.equal(EN["Son tarama"], "Last scan");
   assert.ok(RR.includes("L('Henüz taranmadı','Not scanned yet')")); assert.equal(EN["Henüz taranmadı"], "Not scanned yet");
 });

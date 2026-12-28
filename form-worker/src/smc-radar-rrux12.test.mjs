@@ -75,7 +75,7 @@ const ilk = (k, s) => hepsi(k, s)[0] || null;
 /* ---------- ortam: üst düzey (tembel dahil) + kart çizimi + kartDegis/cizKoru/odakIz/silSorAc/kartYenile gerçek; liste çizimi (ciz) sade ---------- */
 const UST = JS.slice(JS.indexOf("'use strict';") + "'use strict';".length, JS.indexOf('window.smcRadarBasla=function(a){'));
 const IC = ['baslikId', 'rBaslikId', 'sec', 'takipBul', 'rakipBul', 'rakipTakip', 'kartBul', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'zamanMetin', 'taraUygun', 'taraNeden',
-  'ikonB', 'takipCiz', 'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin',
+  'ikonB', 'takipCiz', 'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin',
   'araGor', 'odakIz', 'cizKoru', 'kartDegis', 'kartYenile', 'silSorAc', 'silSorKapat', 'rakipGit'];
 function ortam({ takipler = [], en = false } = {}) {
   const govde = new El('div'), body = new El('body'), araK = new El('div'), araI = new El('input'), dis = new El('button');
@@ -88,7 +88,7 @@ function ortam({ takipler = [], en = false } = {}) {
   const c = { document, window: {}, URL, Date, Math, JSON, String, Array, Object, isFinite, Promise, Error, HEPSI: hepsi, El, govde, body, araK, araI, dis, cizSay: 0, benzerAcildi: [], benzerKapandi: 0, odaklar: [], araSay: 0 };
   vm.createContext(c);
   vm.runInContext(UST, c);
-  vm.runInContext([`var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,silSorEsc=null,acikMap={},eskiMap={},devamMap={},acik=null,sorgu='';`,
+  vm.runInContext([`var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,silSorEsc=null,acikMap={},eskiMap={},devamMap={},kanalMap={},acik=null,sorgu='';`,
     'function $(s,k){return HEPSI(k||body,s)[0]||null} function $$(s,k){return HEPSI(k||body,s)}',
     'function esc(x){return String(x)} function araUygula(){araSay++} function silSorKayit(id){silSor=id}',
     'function odak(l){for(var i=0;i<l.length;i++){var x=typeof l[i]==="string"?$(l[i]):l[i];if(x&&x.isConnected){x.focus();odaklar.push(x);return x}}return null}',
@@ -157,24 +157,27 @@ test('rrux12 Daha eski + Devamı: kapalıyken satırlar / tam metin çizilmez; a
   const eski = ilk(k, 'details.rr-eski');
   assert.equal(eski.firstChild.textContent, 'Daha eski içerikler (6)'); assert.equal(eski.children.length, 1, 'kapalı: yalnız summary');
   assert.equal(hepsi(k, 'li.rr-satir').length, 3, 'yalnız yeniler çizili (2 blog + 1 kayıt)');
-  const dv = ilk(k, 'details.rr-devam');
-  assert.equal(dv.firstChild.textContent, 'Devamı'); assert.equal(dv.children.length, 1, 'tam metin açılınca');
-  assert.equal(hepsi(k, 'p.rr-metin').length, 1, 'kısa metin tek; tam metin DOM\'da yok');
-  dv.firstChild.tikla(); assert.equal(hepsi(dv, 'p.rr-metin')[0].textContent, UZUN, 'tam metin açılınca'); assert.equal(c.devamMap['1-kayit-150'], true);
+  /* rrux13 (UX-2): Devamı satırın açılır alanı (düğme, aria-expanded + aria-controls = başlık); kapalıyken başlıkta kısa metin, tam metin DOM'da yok */
+  const dv = ilk(k, 'button.rr-devam'), bm = (x) => ilk(x.closest('li.rr-satir'), 'span.rr-baslik__metin');
+  assert.equal(dv.textContent, 'Devamı'); assert.equal(dv.getAttribute('aria-expanded'), 'false');
+  assert.equal(dv.getAttribute('aria-controls'), ilk(dv.closest('li.rr-satir'), '.rr-baslik').id);
+  assert.ok(bm(dv).textContent.length <= 101 && bm(dv).textContent.endsWith('…'), 'kısa metin');
+  assert.ok(!hepsi(k, 'span.rr-baslik__metin').some((x) => x.textContent === UZUN), 'tam metin DOM\'da yok');
+  dv.tikla(); assert.equal(bm(dv).textContent, UZUN, 'tam metin açılınca'); assert.equal(dv.getAttribute('aria-expanded'), 'true'); assert.equal(c.devamMap['1-kayit-150'], true);
   eski.firstChild.tikla(); assert.equal(hepsi(eski, 'li.rr-satir').length, 6); assert.equal(c.eskiMap['1'], true);
   // eski içindeki Devamı da tembel
-  const dv2 = hepsi(eski, 'details.rr-devam')[0]; assert.equal(dv2.children.length, 1);
-  dv2.firstChild.tikla();
+  const dv2 = hepsi(eski, 'button.rr-devam')[0]; assert.equal(dv2.getAttribute('aria-expanded'), 'false');
+  dv2.tikla();
   // yeniden çizim: üçü de açık ve dolu
   k = c.takipCiz(t);
-  const e2 = ilk(k, 'details.rr-eski'), d2 = hepsi(k, 'details.rr-devam');
+  const e2 = ilk(k, 'details.rr-eski'), d2 = hepsi(k, 'button.rr-devam');
   assert.equal(e2.open, true); assert.equal(hepsi(e2, 'li.rr-satir').length, 6);
-  assert.deepEqual(d2.map((x) => [x.open, hepsi(x, 'p.rr-metin').length]), [[true, 1], [true, 1]]);
+  assert.deepEqual(d2.map((x) => [x.getAttribute('aria-expanded'), bm(x).textContent === UZUN]), [['true', true], ['true', true]]);
   // kullanıcı Devamı'nı kapattıysa kapalı kalır
-  d2[0].firstChild.tikla(); assert.equal(c.devamMap['1-kayit-150'], false);
-  assert.equal(ilk(c.takipCiz(t), 'details.rr-devam').open, false);
+  d2[0].tikla(); assert.equal(c.devamMap['1-kayit-150'], false);
+  assert.equal(ilk(c.takipCiz(t), 'button.rr-devam').getAttribute('aria-expanded'), 'false');
   // içerik ve kayıt kimliği çakışsa da anahtar ayrı (tip)
-  assert.ok(kes(JS, '  function satirCiz(').includes("var dk=idK(id)+'-'+o.tip+'-'+idK(kid)"));
+  assert.ok(kes(JS, '  function satirCiz(').includes("dk=idK(id)+'-'+o.tip+'-'+idK(kid)"));
 });
 
 /* ---------- 1) yalnız ilgili kart ---------- */
@@ -262,13 +265,13 @@ test('rrux12 silme onayı aç/kapa: yalnız o kart çizilir (öteki kart aynı �
 test('rrux12 tarama sonu (kartYenile): yalnız bu kart; açık Devamı, Daha eski ve Rakipler ve içerikler korunur; odak kuralı aynı', () => {
   const c = ortam({ takipler: [TAK(1, [DOLU(1, 1)], { yeni7: 1 }), TAK(2, [DOLU(2, 2)], { yeni7: 1 })] });
   const k2 = c.kart(2), cz = c.cizSay;
-  ilk(c.kart(1), 'details.rr-devam').firstChild.tikla(); ilk(c.kart(1), 'details.rr-eski').firstChild.tikla();
+  ilk(c.kart(1), 'button.rr-devam').tikla(); ilk(c.kart(1), 'details.rr-eski').firstChild.tikla();
   const b = ilk(c.kart(1), '[data-rr="tara"]'); b.focus();
   c.kartYenile(c.durum.takipler[0], b);
   assert.equal(c.cizSay, cz); assert.equal(c.kart(2), k2);
   const k1 = c.kart(1);
-  assert.equal(ilk(k1, 'details.rr-son').open, true); assert.equal(ilk(k1, 'details.rr-eski').open, true); assert.equal(ilk(k1, 'details.rr-devam').open, true);
-  assert.equal(hepsi(ilk(k1, 'details.rr-devam'), 'p.rr-metin').length, 1, 'tam metin çizili');
+  assert.equal(ilk(k1, 'details.rr-son').open, true); assert.equal(ilk(k1, 'details.rr-eski').open, true); assert.equal(ilk(k1, 'button.rr-devam').getAttribute('aria-expanded'), 'true');
+  assert.equal(ilk(ilk(k1, 'button.rr-devam').closest('li.rr-satir'), 'span.rr-baslik__metin').textContent, UZUN, 'tam metin çizili');
   assert.equal(c.document.activeElement.getAttribute('data-rr'), 'tara', 'odak Şimdi tara (bekleme yoksa)');
 });
 
@@ -302,8 +305,8 @@ test('rrux12 kapsam: J ≤ 900 satır; HTML dizesi / satır içi stil / ağ yok;
   for (const m of ["L('Rakipler ve içerikler ('+n+')','Competitors and content ('+n+')')", "L('Daha eski içerikler ('+n+')',(n===1?'1 older item':n+' older items'))", "L('Devamı','Show more')",
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')"]) assert.ok(JS.includes(m), m);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f24"') && !h.includes('rakip-radar.js?v=f23"') && !h.includes('rakip-radar.js?v=f22"'), d + ': eski sürüm yok');
   }
   assert.ok(!/Viral|kilitliMi/.test(JS));

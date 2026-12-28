@@ -76,7 +76,7 @@ const ogeler = (k) => k.children.filter((c) => c instanceof El);
 /* ---------- ortam: dosyanın üst düzeyi + kart çizimi + benzer menüsü (gerçek kaynak) ---------- */
 const UST = JS.slice(JS.indexOf("'use strict';") + "'use strict';".length, JS.indexOf('window.smcRadarBasla=function(a){'));
 const IC = ['baslikId', 'rBaslikId', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'zamanMetin', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz',
-  'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin', 'benzerKapat', 'benzerAc'];
+  'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin', 'benzerKapat', 'benzerAc'];
 function ortam({ en = false } = {}) {
   const document = {
     documentElement: { getAttribute: (k) => (k === 'lang' ? (en ? 'en' : 'tr') : null) },
@@ -85,7 +85,7 @@ function ortam({ en = false } = {}) {
   const c = { document, window: {}, URL, Date, Math, JSON, String, Array, Object, isFinite, Promise, Error };
   vm.createContext(c);
   vm.runInContext(UST, c);
-  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,acikMap={1:true},eskiMap={},devamMap={},acik=null;', /* rrux12: kart 1 açık (yeni/hata yoksa kapalı gelir) */
+  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,acikMap={1:true},eskiMap={},devamMap={},kanalMap={},acik=null;', /* rrux12: kart 1 açık (yeni/hata yoksa kapalı gelir) */
     'function escKaydol(){return function(){}}',
     satir('  var LI_NEDEN='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
   return c;
@@ -113,11 +113,11 @@ test('rrux11 B16 (HI-8, UX-25): forced-colors\'ta #rr-kok içindeki tüm rozetle
   assert.match(F, /#rr-kok \.rr-kaynak \.rozet\{border-radius:var\(--ck-r-md\)\}/);
   /* SC (kabuk) aynen: kenarsız rozet, durum zeminde; radar kuralı #rr-kok ile kabuktan özgül */
   assert.ok(SC.includes('.rozet{display:inline-flex;align-items:center;gap:var(--s1);min-height:20px;height:20px;padding:0 var(--s2);border-radius:var(--ck-r-full);font:var(--t-12-o);white-space:nowrap;background:var(--yuzey-2);color:var(--ink-2);border:0}'));
-  /* kartta çizilen her rozet .rozet sınıfı taşır (kural hepsini kapsar): durum, Yeni: n, Plan dışı, kanal, Yeni, kaynak hatası */
+  /* kartta çizilen her rozet .rozet sınıfı taşır (kural hepsini kapsar): durum, Yeni: n, Plan dışı, kaynak hatası (rrux13: satırda kanal ve Yeni rozet değil, meta metni) */
   const c = ortam();
   const k = c.takipCiz(TAK([UC(), RAK(2, { durum: { son_hata: 'zaman', kaynak: '' } })], { yeni7: 3, kapsam_disi: false }));
   const roz = hepsi(k, 'span').filter((s) => /\brozet/.test(s.className));
-  assert.ok(roz.length >= 6);
+  assert.ok(roz.length >= 3);
   for (const r of roz) assert.match(r.className, /(^| )rozet( |$)/, r.className);
   assert.ok(roz.some((r) => /rozet-hata/.test(r.className) && /^Kaynak bulunamadı/.test(r.textContent)), 'kaynak hatası rozeti');
 });
@@ -129,17 +129,19 @@ test('rrux11 UX-3: "Yeni" satırı zeminsiz ve eksi kenar boşluksuz (rakip kutu
   const c = ortam(), k = c.takipCiz(TAK([UC()], { yeni7: 3 }));
   const yeni = hepsi(k, 'li.rr-satir--yeni');
   assert.equal(yeni.length, 3);
-  for (const l of yeni) assert.equal(ogeler(ilk(l, 'p.rr-satir__bas'))[1].textContent, 'Yeni', 'kanal rozetinden sonra Yeni rozeti');
-  /* --yuzey-2 artık yalnız üst şerit (rrux13) ve tarama bekleme kutusunda */
+  /* rrux13 (UX-2): "Yeni" meta satırında kanal adından sonra (rozet değil, kalın metin) */
+  for (const l of yeni) { const m = ilk(l, 'p.rr-satir__meta'); assert.equal(ilk(m, 'span.rr-yeni').textContent, 'Yeni'); assert.match(m.textContent, /^(Blog|LinkedIn|Instagram) · Yeni/); }
+  /* --yuzey-2 artık yalnız tarama bekleme kutusunda (rrux13: üst satır zeminsiz; bekleme kutusu iskelet = ikincil yüzey, gri kalır) */
   const gri = CSS.split('\n').filter((s) => s.includes('var(--yuzey-2)')).map((s) => s.slice(0, s.indexOf('{')));
-  assert.deepEqual(gri, ['.rr-ust', '.ck-uyari.rr-sonuc--bekle']);
+  assert.deepEqual(gri, ['.ck-uyari.rr-sonuc--bekle']);
 });
 
-test('rrux11 UX-3: sosyal kutu zeminsiz, solda 2 px --line çizgi; Gönderi ekle düğmesine zemin yaması yok', () => {
-  assert.match(CSS, /\.rr-sosyal\{display:flex;[^}]*border-inline-start:2px solid var\(--line\)\}/);
-  assert.doesNotMatch(CSS, /\.rr-sosyal\{[^}]*(background|border-radius)/);
+test('rrux11 UX-3: sosyal kutu zeminsiz, solda 2 px çizgi (rrux13: "Kanal durumu" metninde, --edge); Gönderi ekle düğmesine zemin yaması yok', () => {
+  assert.match(CSS, /\.rr-sosyal\{display:flex;[^}]*\}/);
+  assert.match(CSS, /\.rr-sosyal__metin\{[^}]*border-inline-start:2px solid var\(--edge\)/);
+  assert.doesNotMatch(CSS, /\.rr-sosyal(__metin)?\{[^}]*(background|border-radius)/);
   assert.ok(!CSS.includes('.rr-sosyal .btn-cizgi'), 'gri zemin kalkınca düğme yaması gereksiz');
-  assert.match(forced(CSS), /\.rr-sosyal\{border-inline-start:2px solid CanvasText\}/);
+  assert.match(forced(CSS), /\.rr-sosyal__metin\{border-inline-start:2px solid CanvasText\}/);
 });
 
 test('rrux11 UX-3: silme onayı kitin ck-uyari ck-uyari--hata kalıbı (gövde: başlık + metin, eylem: Evet, sil / Vazgeç); metinler ve etiket aynen', () => {
@@ -175,12 +177,11 @@ test('rrux11 UX-3: silme onayı kitin ck-uyari ck-uyari--hata kalıbı (gövde: 
 /* ---------- 3) Beğen ---------- */
 test('rrux11 UX-8: Beğen amber değil — kalp ikonu, basılıyken dolu kalp + --ink kenar; metin ve etiket aynen; forced\'da 2 px + CanvasText dolgu', () => {
   assert.ok(!/--accent/.test(CSS), 'radar CSS\'inde amber belirteci yok');
-  assert.match(CSS, /#rr-kok \.rr-begen\[aria-pressed="true"\]\{border-color:var\(--ink\);color:var\(--ink\)\}/);
-  assert.match(CSS, /#rr-kok \.rr-begen\[aria-pressed="true"\]>\.ikon\{fill:currentColor\}/);
-  assert.match(CSS, /\.rr-begen>\.ikon\{margin-inline-end:var\(--s1\)\}/);
+  /* rrux13: Beğen "Diğer" menüsünün öğesi (kitin .ck-acilir__oge; ikon boşluğu kitte): basılıyken dolu kalp; satır metasında dolu kalp + "Beğenildi" */
+  assert.match(CSS, /\.rr-diger \.rr-begen\[aria-pressed="true"\]>\.ikon\{fill:currentColor\}/);
+  assert.match(CSS, /\.rr-begeni>\.ikon\{[^}]*fill:currentColor/);
   const F = forced(CSS);
-  assert.match(F, /#rr-kok \.rr-begen\[aria-pressed="true"\][^{]*\{border:2px solid CanvasText\}/);
-  assert.match(F, /#rr-kok \.rr-begen\[aria-pressed="true"\]>\.ikon\{fill:CanvasText\}/);
+  assert.match(F, /\.rr-diger \.rr-begen\[aria-pressed="true"\]>\.ikon,\.rr-begeni>\.ikon\{fill:CanvasText\}/);
   for (const en of [false, true]) {
     const c = ortam({ en }), b = new El('button');
     for (const on of [true, false, true]) {
@@ -258,8 +259,8 @@ test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinl
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Ne oluşturalım?','What should we create?')"]) assert.ok(JS.includes(m), m);
   for (const k of CSS.split('}').filter((x) => /rr-(begen|benzer|sil-sor|sosyal)|#rr-kok \.rozet/.test(x))) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i.test(k.replace(/#rr-kok/g, '')), k);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f22"') && !h.includes('rakip-radar.css?v=f12"') && !h.includes('rakip-radar.js?v=f21"') && !h.includes('rakip-radar.css?v=f11"'), d + ': eski sürüm yok');
   }
 });

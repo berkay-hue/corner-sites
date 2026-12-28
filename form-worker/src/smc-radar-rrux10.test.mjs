@@ -13,6 +13,7 @@ import vm from 'node:vm';
 const S = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), 'utf8');
 const JS = oku('assets/rakip-radar.js');
+const ORN = oku('assets/rakip-radar-ornek.js'); /* rrux13: #ornek verisi ayrı küçük modülde (rakip-radar.js 900 satır sınırı) */
 const SAYFA = { tr: oku('rakip-radari.html'), en: oku('en/competitor-radar.html') };
 
 /* `bas` ile başlayan function … { … } gövdesi (dize ve düzenli ifade içindeki parantezler sayılmaz) */
@@ -216,8 +217,10 @@ const hepsi = (o, f, l = []) => { if (f(o)) l.push(o); (o.c || []).forEach((x) =
 function satirOrtam(en = false) {
   const c = ortam({ en, ek: ["var KANAL_AD={blog:'Blog',instagram:'Instagram',linkedin:'LinkedIn'};"] });
   Object.assign(c, { el: oge, dis: (cls, txt, href, ozn) => { const a = oge('a', cls, txt, ozn); a.href = href; return a; }, guvenli: (u) => u, tarihYaz: () => '', tarihEl: () => null, ekle: (u, ...l) => { l.forEach((x) => { if (x) u.appendChild(x); }); return u; }, siteKisa: (u) => u,
-    begeniYaz: (b, on, ad) => { b.txt = on ? 'Beğenildi' : 'Beğen'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', b.txt + ': ' + ad); } });
-  vm.runInContext([kes(JS, '  function satirAd('), kes(JS, '  function satirCiz(')].join('\n'), c);
+    begeniYaz: (b, on, ad) => { b.txt = on ? 'Beğenildi' : 'Beğen'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', b.txt + ': ' + ad); },
+    /* rrux13: satır ailesi (↗ ikonu, beğeni işareti, Devamı haritası) + Diğer menüsü (Beğen, Sil) */
+    ikon: (n) => oge('svg', 'ikon', null, { 'data-ikon': n }), devamMap: {}, d: { createTextNode: (t) => oge('#text', '', t) } });
+  vm.runInContext([kes(JS, '  function satirAd('), kes(JS, '  function satirCiz('), kes(JS, '  function digerCiz(')].join('\n'), c);
   return c;
 }
 
@@ -247,7 +250,8 @@ test('rrux10 VE-12: metinsiz elle kayıtta Benzerini oluştur aria-disabled + a�
 /* ---------- 4) VE-18 #ornek ---------- */
 test('rrux10 VE-18: #ornek canlıyla aynı — oto.li açık; şirket sayfalı rakipler li_oto; birinde li_son + LinkedIn içerik satırı', () => {
   for (const en of [false, true]) {
-    const c = ortam({ en, ek: [satir('var IG_KOK='), kes(JS, 'function ornekVeri('), kes(JS, 'function guvenli('), kes(JS, 'function igAdres('), kes(JS, 'function liAdres('),
+    const kokO = ORN.slice(ORN.indexOf('var IG_KOK='), ORN.indexOf('\n', ORN.indexOf('var IG_KOK=')));
+    const c = ortam({ en, ek: [kokO.replace('var IG_KOK=', 'var IG_KOK_O='), satir('var IG_KOK='), kes(ORN, 'function ornekVeri('), kes(JS, 'function guvenli('), kes(JS, 'function igAdres('), kes(JS, 'function liAdres('),
       kes(JS, 'function liEtkin('), kes(JS, 'function liOtoOk('), kes(JS, 'function elleKanallar(')] });
     const o = c.ornekVeri();
     assert.deepEqual({ ...o.oto }, { li: true });
@@ -300,7 +304,7 @@ test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML d
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(12|11|10|9|8)"/.test(h), d + ': eski sürüm yok');
   }
 });

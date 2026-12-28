@@ -188,11 +188,13 @@ test('rrux8 B13: kökte not için ikinci boşluk yok — not kökün çocuğu de
 test('rrux8 CSS: not şeritte (ck-yukselt dış boşluğu yok, dar ekranda tam satır); boş kart ck-durum (eski sol hizalı ızgara yok); ölü .ac-g/.ac-k yok', () => {
   assert.match(CSS, /\.rr-sinir\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s1\) var\(--s3\);min-width:0;font:var\(--t-14\);color:var\(--ink2\)\}/);
   assert.match(CSS, /\.rr-sinir>\.ck-yukselt\{margin-block:0;font:inherit\}/);
-  assert.match(CSS, /@media \(max-width:560px\)\{\n  \.rr-ust\{padding:var\(--s3\)\}[\s\S]*?\n  \.rr-ust>\.btn,\.rr-ust>\.rr-sinir\{flex:1 1 100%\}/);
+  /* rrux13 (OZ-11.4): üst satır zeminsiz ve dolgusuz; dar ekranda yalnız sınır notu tam satır, Firma ekle tam genişlik değil */
+  assert.match(CSS, /@media \(max-width:560px\)\{[\s\S]*?\n  \.rr-ust>\.rr-sinir\{flex:1 1 100%\}/);
+  assert.ok(!/\.rr-ust>\.btn[,{]/.test(CSS) && !/\.rr-ust\{padding/.test(CSS));
   assert.match(CSS, /\.rr-bos\{min-width:0\}/);
   assert.match(CSS, /\.rr-bos \.ck-durum__metin,\.rr-bos__plan\{overflow-wrap:anywhere;text-wrap:pretty\}/, 'inceleme 2: son satırda tek kelime kalmaz');
   assert.match(CSS, /\.rr-bos \.ck-yukselt\{margin-block:0\}/, 'inceleme 4: ck-yukselt dış boşluğu ck-durum aralığına eklenmez');
-  assert.match(CSS, /@media \(max-width:560px\)\{\n  \.rr-ust\{padding:var\(--s3\)\}\n  \.rr-ust:has\(>\.rr-sinir:not\(\[hidden\]\)\)\{row-gap:var\(--s1\)\}/, 'inceleme 3: sınır notu alt satırda şerit sıkı');
+  assert.match(CSS, /@media \(max-width:560px\)\{[\s\S]*?\n  \.rr-ust:has\(>\.rr-sinir:not\(\[hidden\]\)\)\{row-gap:var\(--s1\)\}/, 'inceleme 3: sınır notu alt satırda şerit sıkı');
   assert.match(CSS, /\.rr-bos \.ck-durum__ikon>\.ikon\{width:var\(--ikon-m\);height:var\(--ikon-m\);fill:none;stroke:currentColor;/);
   assert.match(CSS, /@media \(forced-colors:active\)\{[\s\S]*\.rr-bos \.ck-durum__ikon>\.ikon\{stroke:CanvasText\}/);
   assert.ok(!/\.rr-bos\{[^}]*justify-items:start/.test(CSS) && !/\.rr-bos>h2|\.rr-bos>p/.test(CSS), 'eski boş kart kuralları kalktı');
@@ -212,8 +214,8 @@ test('rrux8 kapsam: J ≤ 900; HTML dizesi/ağ yok; plan metinleri aynen; ?v rak
     "L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')"]) assert.ok(JS.includes(m), m);
   assert.ok(JS.includes("return [l[j]||l[j-1],ekleB,'#rr-ekle-bos','#h-radar'].filter(Boolean)}"), 'inceleme 5: son takip silinince odak boş karttaki Firma ekle');
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }
 });
