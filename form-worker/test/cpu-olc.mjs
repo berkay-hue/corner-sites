@@ -11,7 +11,7 @@
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
-// iki logo süzgeci), varlik_v (0054: imzalı GET /v/<id> Range 256 KB, şifreli nesne), varlik_sil (POST /app/varlik/:id/sil, 0055'ten beri yumuşak: tek batch + copBuda), varlik_cop_tasi (ktux3: POST /app/varlik/cop-tasi, 50 id, çöp tavanında: 45 taşınır + 5 yarım kalıcı + 45 budanır), varlik_yayin (K6: POST
+// iki logo süzgeci), varlik_v (0054: imzalı GET /v/<id> Range 256 KB, şifreli nesne), varlik_sil (POST /app/varlik/:id/sil, 0055'ten beri yumuşak: tek batch + copBuda), varlik_cop_tasi (ktux3: POST /app/varlik/cop-tasi, 50 id, çöp tavanında: 45 taşınır + 5 yarım kalıcı + 45 budanır), varlik_geri / varlik_cop_bosalt (kt2ux1), varlik_yayin (K6: POST
 // /app/varlik/:id/yayin, Pro + hazır 1 MB şifreli (0054) video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
 // plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı), editor_yaz (E1a: PUT
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
@@ -294,6 +294,17 @@ async function tur(yol) {
     const r = await istek(kenv, { ids }, "/app/varlik/cop-tasi");
     if (r.status === 200 && (r.body?.tasinan?.length !== 45 || r.body?.yarim?.length !== 5 || r.body?.budanan !== 45 || r.body?.kalici?.length !== 0))
       return { status: 599, body: { hata: "cop-tasi beklenen sonucu vermedi", body: { ...r.body, tasinan: r.body?.tasinan?.length, yarim: r.body?.yarim?.length, kalici: r.body?.kalici?.length } }, ms: 0 };
+    return r;
+  }
+  if (yol === "varlik_geri" || yol === "varlik_cop_bosalt") {  // kt2ux1: çöp 250 hazır + 100 süresi geçmiş; geri (UPDATE + kota tek batch) ya da cop-bosalt (200'lük parti)
+    const kenv = { ...env, VARLIK: { delete: async () => {} } };
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum, kucuk, silindi_at) VALUES (?, ?, 'gorsel', 'image/png', 1000, ?, 'Görsel adı biraz uzun', 'etiket', 'hazir', ?, datetime('now', ?))");
+    let id = 0;
+    for (let i = 0; i < 350; i++) id = Number(ins.run(uid, SITE, `v/${uid}/g${i}`, `v/${uid}/g${i}.k`, i < 100 ? "-31 days" : "-1 days").lastInsertRowid);
+    if (yol === "varlik_geri") return istek(kenv, {}, `/app/varlik/${id}/geri`);
+    const r = await istek(kenv, {}, "/app/varlik/cop-bosalt");
+    if (r.status === 200 && r.body?.kalan !== true) return { status: 599, body: { hata: "cop-bosalt beklenen sonucu vermedi", body: r.body }, ms: 0 };
     return r;
   }
   if (yol === "varlik_yayin") {  // K6: POST /app/varlik/:id/yayin — kapı + plan (enterprise ≥ pro) + sahiplik + R2 get + ortak sayaç + KV put (akış, 1 MB)
