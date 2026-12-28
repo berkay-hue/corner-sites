@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f43 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f44 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f44 (ktux11b inceleme + son ?v artışı): Seç çubuğu hidden özniteliğiyle değil vk-secbar--acik sınıfıyla açılır ve çubuk metinleri yalnız
+   değişince yazılır — kabuk CSS'indeki :has(…[hidden] / :empty …) kuralları her geçişte kökü yeniden eşletip belgedeki bütün p/label'ı
+   (kartta 3 × 120) hesaplatıyordu (B2). Çubuk her liste değişiminden sonra boşta ve Seç'e yaklaşınca (üzerine gelme, basma, odak)
+   görünmeden yerleştirilir; ilk çizimle sınırlı barIsindi kalktı (B1). Yeni dize yok.
    f43 (ktux11b, Seç geçişi < 100 ms): onay kutusu kartla kurulur, Seç kipi tek kök sınıfla (izgara.vk-izgara--sec) açılıp kapanır;
    ⋯ satırı DOM'da kalır (li.vkAlt yok), görünürlükleri C'de visibility ile değişir — kart boyu aynı, ızgara yeniden yerleşmez.
    kartSec yalnız değişen öznitelikleri yazar (onay durumu, seçili sınıfı, küçük resim sekme dışı, etiket listesi aria-hidden);
@@ -374,7 +378,10 @@ window.smcKutuphaneBasla=function(a){
   /* ---- Seç kipi alt çubuğu (yapışkan) ----
      ktux12 (UX-11): ≤560'ta tek satır ≤64 px — "2 seçildi" · çöp ikonu + sayı (tehlike; ad "Çöp kutusuna taşı (2)") · ⋯ (Tümünü seç /
      Seçimi temizle; kit data-ck-acilir-liste, panel yukarı açılır) · × (ad "Vazgeç"). ≥561'de metinli düğmeler (⋯ gizli, C). */
-  var secBar=el('div','vk-secbar',null,{id:'vk-secbar',role:'group','aria-label':L('Seçilen dosyalar','Selected files')});secBar.hidden=true;
+  /* ktux11b inceleme (B1/B2): çubuk hidden özniteliğiyle değil sınıfla açılır (C: .vk-secbar:not(.vk-secbar--acik) display:none). Kabuk
+     CSS'indeki :has(…[hidden]) kuralları yüzünden her hidden değişimi kökü (html, body) yeniden eşletir, belgedeki bütün p/label
+     (kartta 3 × 120) yeniden hesaplanırdı; sınıf adı hiçbir :has içinde geçmez */
+  var secBar=el('div','vk-secbar',null,{id:'vk-secbar',role:'group','aria-label':L('Seçilen dosyalar','Selected files')});
   var secSayi=el('p','vk-secbar__sayi',null,{id:'vk-sec-sayi','aria-live':'polite'});
   var tumB=el('button','btn btn-cizgi btn-kucuk vk-secbar__tum',L('Tümünü seç','Select all'),{type:'button',id:'vk-tum'});
   var topluSil=el('button','btn btn-tehlike btn-kucuk vk-toplu-sil',null,{type:'button',id:'vk-toplu-sil',disabled:''});
@@ -580,7 +587,7 @@ window.smcKutuphaneBasla=function(a){
   function digerEsle(){
     digerSecLi.hidden=secKipB.hidden;digerSec.setAttribute('aria-pressed',secKipB.getAttribute('aria-pressed')==='true'?'true':'false');
     digerCopLi.hidden=copB.hidden||bosKip==='ilk';
-    digerCopRozet.textContent=copRozet.textContent;digerCopRozet.hidden=copRozet.hidden;
+    if(digerCopRozet.textContent!==copRozet.textContent)digerCopRozet.textContent=copRozet.textContent;digerCopRozet.hidden=copRozet.hidden;
     var al=copB.getAttribute('aria-label');if(al)digerCop.setAttribute('aria-label',al);else digerCop.removeAttribute('aria-label');
     var yok=digerSecLi.hidden&&digerCopLi.hidden,od=yok&&!digerA.hidden&&digerA.contains(d.activeElement);
     if(yok&&!digerP.hidden){digerP.hidden=true;digerB.setAttribute('aria-expanded','false')}
@@ -630,23 +637,25 @@ window.smcKutuphaneBasla=function(a){
   /* ktux12 (VE-5): daha fazla sayfa varken (S.sonraki) "Tümünü seç" yalnız görünenleri seçer ve bunu söyler */
   function tumMetin(gor){return S.sonraki?L('Görünen '+gor.length+' dosyayı seç','Select the '+gor.length+' shown'):L('Tümünü seç','Select all')}
   var topluMesgul=false;
+  /* ktux11b inceleme (B2): metinler yalnız değişince yazılır — textContent her yazımda düğüm ekleyip çıkarır; kabuk CSS'indeki
+     :has(…:empty / :nth-of-type) kuralları yüzünden bu, kökü (html, body) yeniden eşletip belgedeki bütün p/label'ı hesaplatıyordu */
   function seciliGuncelle(){
-    var n=S.secili.size,gor=gorunen().filter(secilir);
-    secSayi.textContent=L(n+' seçildi',n+' selected');
+    var n=S.secili.size,gor=gorunen().filter(secilir),m=L(n+' seçildi',n+' selected');
+    if(secSayi.textContent!==m)secSayi.textContent=m;
     var hepsi=gor.length>0&&gor.every(function(v){return S.secili.has(str(v.id))});
-    tumB.textContent=hepsi?L('Seçimi temizle','Clear selection'):tumMetin(gor);
+    m=hepsi?L('Seçimi temizle','Clear selection'):tumMetin(gor);if(tumB.textContent!==m)tumB.textContent=m;
     /* ⋯ öğeleri: hepsi seçiliyken "Tümünü seç" yok, seçim yokken "Seçimi temizle" yok; ikisi de yoksa ⋯ gizli */
-    secTumOge.textContent=tumMetin(gor);secTumLi.hidden=hepsi||!gor.length;secTemizLi.hidden=!n;
+    m=tumMetin(gor);if(secTumOge.textContent!==m)secTumOge.textContent=m;secTumLi.hidden=hepsi||!gor.length;secTemizLi.hidden=!n;
     var secYok=secTumLi.hidden&&secTemizLi.hidden;
     /* ktux12 inceleme (#7): panel kitin kendi kapatmasıyla kapanır (elle hidden kitin açık panel kaydını eski bırakır, ⋯ yeniden görününce ilk tık boşa gider) */
     if(secYok&&!secDigerP.hidden){if(secDigerA.contains(d.activeElement))secVaz.focus();if(!secDigerP.hidden){secDigerB.click();if(!secDigerP.hidden){secDigerP.hidden=true;secDigerB.setAttribute('aria-expanded','false')}}}
     secDigerA.hidden=secYok;
     if(!topluMesgul){
       var tm=(copVar()?L('Çöp kutusuna taşı','Move to trash'):L('Sil','Delete'))+' ('+n+')';
-      topluUzun.textContent=tm;topluKisa.textContent=String(n);topluSil.setAttribute('aria-label',tm);
+      if(topluUzun.textContent!==tm)topluUzun.textContent=tm;if(topluKisa.textContent!==String(n))topluKisa.textContent=String(n);topluSil.setAttribute('aria-label',tm);
     }
     if(n)topluSil.removeAttribute('disabled');else topluSil.setAttribute('disabled','');
-    secBar.hidden=!S.secKip;
+    secBar.classList.toggle('vk-secbar--acik',S.secKip);
     secKipB.hidden=S.ogeler.length===0&&!S.secKip;
     digerEsle();
   }
@@ -803,16 +812,21 @@ window.smcKutuphaneBasla=function(a){
     bosCiz(gor.length?'':!S.ogeler.length&&!filtre?'ilk':'suz');
     dahaB.hidden=!S.sonraki;
     seciliGuncelle();kotaCiz();
-    if(!barIsindi&&!S.secKip&&S.ogeler.length){barIsindi=true;(window.requestIdleCallback||function(f){return setTimeout(f,200)})(barIsit)}
+    barIsitPlanla();
   }
-  /* ktux11b: Seç çubuğunun ilk yerleşimi (yazı biçimlendirme, ikonlar) ilk Seç geçişini iki katına çıkarıyordu (4x CPU'da +60–130 ms).
-     Kart listesi ilk çizilince boşta bir kez görünmeden yerleştirilir; aynı görevde geri gizlenir (boyanmaz, sayfa kaymaz, duyurulmaz) */
-  var barIsindi=false;
+  /* ktux11b: ızgara değiştikten sonraki ilk Seç'te çubuğun yerleşimi ızgarayı yeniden ölçtürüyordu (4x CPU'da +40–70 ms). Çubuk görünmeden
+     yerleştirilir, aynı görevde geri kapanır (boyanmaz, sayfa kaymaz, duyurulmaz). İnceleme (B1): yalnız ilk çizimde değil her liste
+     değişiminden sonra boşta (barIsitPlanla) ve Seç düğmesine yaklaşınca (üzerine gelme, basma, odak; Seç'ten hemen önce) */
+  var barIsinBekle=false;
   function barIsit(){
-    if(S.secKip||!secBar.hidden)return;
-    secBar.classList.add('vk-secbar--isin');secBar.hidden=false;
+    if(S.secKip||secBar.classList.contains('vk-secbar--acik'))return;
+    secBar.classList.add('vk-secbar--acik','vk-secbar--isin');
     void secBar.offsetHeight;
-    secBar.hidden=true;secBar.classList.remove('vk-secbar--isin');
+    secBar.classList.remove('vk-secbar--acik','vk-secbar--isin');
+  }
+  function barIsitPlanla(){
+    if(barIsinBekle||S.secKip||!S.ogeler.length)return;
+    barIsinBekle=true;(window.requestIdleCallback||function(f){return setTimeout(f,200)})(function(){barIsinBekle=false;barIsit()});
   }
   /* ---- ktux11 (HI-2, HI-8, VE-10; Ç5): ızgara yerinde güncellenir. S.ogeler tek kaynak; DOM sırası görünen listeyle (gorunen) aynı
      kalır (önizlemedeki önceki/sonraki gezinme bu listeden). Sunucu süzmüyorsa (eski worker, ÖRNEK kip: istemci süzer/sıralar) tam çizim. */
@@ -867,6 +881,7 @@ window.smcKutuphaneBasla=function(a){
     if(!yerinde()){ciz();return}
     var li=kartBul(id);if(!li)return;
     var y=kart(v);li.replaceWith(y);if(CK&&typeof CK.baslat==='function')CK.baslat(y);
+    barIsitPlanla();
   }
   /* Kota ve sayaç: ilk sayfa arkada istenir, yalnız kota alınır (öğeler birleştirilmez; yüklenen sayfalar yerinde) */
   var kotaNo=0;
@@ -1364,6 +1379,8 @@ window.smcKutuphaneBasla=function(a){
     seciliGuncelle();
   }
   secKipB.addEventListener('click',function(){secKipAyarla(!S.secKip)});
+  /* ktux11b inceleme (B1): Seç'e basılmadan hemen önce çubuk ısıtılır (görünmez, aynı görevde) */
+  ['pointerenter','pointerdown','focus'].forEach(function(t){secKipB.addEventListener(t,barIsit);digerSec.addEventListener(t,barIsit)});
   secVaz.addEventListener('click',function(){secKipAyarla(false);var h=secDonus();if(h)h.focus()});
   /* kip: 'tum' görünenlerin hepsini seçer, 'temizle' tüm seçimi kaldırır, yoksa (≥561 düğmesi) ikisi arasında geçer */
   function tumSec(kip){

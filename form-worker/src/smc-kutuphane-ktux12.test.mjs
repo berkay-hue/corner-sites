@@ -105,7 +105,7 @@ function guncelKur({ en = false, ogeler = 3, secili = [], sonraki = null, copVar
   const ctx = vm.createContext({ L: Lf(en), d: { activeElement: null }, S: { secili: new Set(secili), secKip: true, ogeler: g, sonraki }, str: (x) => (x == null ? "" : String(x)),
     gorunen: () => g, secilir: () => true, copVar: () => copVar, digerEsle() {},
     secSayi: o("secSayi"), tumB: o("tumB"), secTumOge: o("secTumOge"), secTumLi: o("secTumLi"), secTemizLi: o("secTemizLi"), secDigerA: o("secDigerA"), secDigerB: o("secDigerB"), secDigerP: { ...o("secDigerP"), hidden: true },
-    secVaz: o("secVaz"), topluUzun: o("topluUzun"), topluKisa: o("topluKisa"), topluSil: o("topluSil"), secBar: o("secBar"), secKipB: o("secKipB") });
+    secVaz: o("secVaz"), topluUzun: o("topluUzun"), topluKisa: o("topluKisa"), topluSil: o("topluSil"), secBar: { ...o("secBar"), classList: { toggle() {} } }, secKipB: o("secKipB") });
   vm.runInContext(kes(KOD, "function tumMetin(") + "var topluMesgul=false;" + kes(KOD, "function seciliGuncelle(") + ";this.f=seciliGuncelle;this.m=function(v){topluMesgul=v}", ctx);
   return ctx;
 }
@@ -319,12 +319,12 @@ test("yeni dizeler yalnız plandakiler (TR+EN çifti); hak/fiyat/viral alanına 
 test("7 ?v: varlik-sayfa f40, varlik-cop f8, varlik.css f35 (TR/EN), aivideo-klip-arayuz f34 + VCSS f35 (ai-video TR/EN); başlıklar; eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f36">', '<script src="/assets/varlik-cop.js?v=f10" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f43" defer></script>']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f37">', '<script src="/assets/varlik-cop.js?v=f10" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f44" defer></script>']) assert.ok(h.includes(s), p + " " + s);
     for (const e of ["varlik.css?v=f32", "varlik.css?v=f33", "varlik.css?v=f34", "varlik-cop.js?v=f5", "varlik-cop.js?v=f6", "varlik-cop.js?v=f7", "varlik-sayfa.js?v=f37", "varlik-sayfa.js?v=f38", "varlik-sayfa.js?v=f39"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f35" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f36'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f43 ") && CSS_HAM.startsWith("/* varlik.css?v=f36 ") && COP.startsWith("/* varlik-cop.js?v=f10 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f37'"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && CSS_HAM.startsWith("/* varlik.css?v=f37 ") && COP.startsWith("/* varlik-cop.js?v=f10 "));
 });
 test("inceleme: Seç çubuğu bildirim yığınının üstünde; forced'ta pasif toplu düğme GrayText; 320'de meşgulken sayı; ⋯ paneli çubuğun sağ iç kenarında; ⋯ kitle kapanır", () => {
   const C = CSS_HAM;

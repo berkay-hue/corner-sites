@@ -1,4 +1,8 @@
-/* varlik.css?v=f36 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f37 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f37 (ktux11b inceleme + son ?v artışı): çubuk sınıfla (.vk-secbar:not(.vk-secbar--acik) display:none; B1/B2); div küçük resim
+   pointer-events:none (kipe bağlı imleç kuralı kalktı, geçişte 120 küçük resim yeniden hesaplanmaz); etiket özetinde görünürlük yalnız
+   ck-gizli metinde değişir; ad (.vk-ad) katmanın üstünde, kipte el — uzun adın title ipucu Seç kipinde de çıkar (B3). content-visibility
+   denendi: yerleşim değişikliği sayıldığı için her kartı yeniden yerleştirdi, kullanılmadı.
    f36 (ktux11b, Seç geçişi < 100 ms): Seç kipi tek kök sınıfla — onay kutusu (.vk-sec) kip dışında visibility:hidden, ⋯ satırı ve
    "Marka kiti" rozeti kipte visibility:hidden (display değişimi yok: kart boyu aynı, ızgara yeniden yerleşmez); el imleci kartı örten
    görünmez ::before katmanında (kalıtılan imleç her kartın alt ağacını yeniden hesaplatıyordu); ✓ ikonu visibility:inherit (kip
@@ -216,13 +220,21 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
    İlk çocuk olduğu için konumlu küçük resim ve onay kutusu katmanın üstünde kalır (z-index yok); süren yüklemenin kartında katman yok */
 .vk-kart::before{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer;visibility:hidden}
 .vk-izgara--sec .vk-kart:not(.vk-kart--suren,.vk-kart--iskelet)::before{visibility:visible}
-.vk-izgara--sec .vk-kart:not(.vk-kart--suren) div.vk-kucuk{cursor:pointer}
+/* ktux11b inceleme (B2): önizlenemeyen küçük resim (PDF, yarım; div) hiç tıklanmaz — tıklama altındaki karta/katmana düşer (Seç kipinde
+   el imleci katmandan). Kipe bağlı imleç kuralı yok: geçişte 120 küçük resmin stili yeniden hesaplanmaz */
+div.vk-kucuk{pointer-events:none}
+/* ktux11b inceleme (B3): ad katmanın üstünde (konumlu; kip dışında da aynı) — Seç kipinde uzun adın tam hali title ipucunda görünür,
+   tıklama karta gider (seçer); imleç kipte el (yalnız ad: metin alt öğesi yok, kip geçişi tek öğe) */
+.vk-kart .vk-ad{position:relative}
+.vk-izgara--sec .vk-kart:not(.vk-kart--suren) .vk-ad{cursor:pointer}
 .vk-kart--secili{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 /* ktux6 (OZ-3b): yeni yüklenen kart 2 sn dış çerçeve (outline: kutu boyu değişmez), son çeyrekte söner; JS 2 sn sonra sınıfı kaldırır */
 .vk-kart--yeni{outline:2px solid var(--sel-mark);outline-offset:2px;animation:vk-yeni var(--sure-2000) linear forwards}
 @keyframes vk-yeni{0%,75%{outline-color:var(--sel-mark)}to{outline-color:transparent}}
 /* ktux11b: onay kutusu kartla kurulu; Seç kipi dışında visibility:hidden (görünmez, sekmez, okunmaz, tıklanmaz). Kip tek kök sınıfla
-   (.vk-izgara--sec) değişir: görünürlük kalıtılan bağımsız özellik, mutlak kutu ve ⋯ satırı yerinde kalır — kart boyu aynı, ızgara yeniden yerleşmez */
+   (.vk-izgara--sec) değişir: görünürlük kalıtılan bağımsız özellik, mutlak kutu ve ⋯ satırı yerinde kalır — kart boyu aynı, ızgara yeniden yerleşmez.
+   İnceleme (B2): content-visibility denendi, yerleşim değişikliği sayıldığı için her kartı yeniden yerleştirdi (4x CPU'da +40–100 ms);
+   geçişte yalnız boyama düzeyindeki özellikler (visibility, cursor) değişir */
 .vk-sec{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);border-radius:var(--ck-r-md);visibility:hidden}
 .vk-izgara--sec .vk-sec{visibility:visible}
 /* ktux12 (UX-11): onay kutusu alanın tamamını kaplar ama görünmez (ad + klavye + dokunma); görünen 24 px rozet onun kardeşi */
@@ -302,7 +314,9 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 
 /* Seç kipi alt çubuğu (yapışkan) */
 .vk-secbar{position:sticky;inset-block-end:0;z-index:var(--ck-z-yapiskan);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);box-shadow:var(--yuk-1)}
-/* ktux11b: J ilk çizimden sonra çubuğu bir kez görünmeden yerleştirir (barIsit; aynı görevde geri gizlenir) */
+/* ktux11b inceleme (B1/B2): çubuk sınıfla açılır (J vk-secbar--acik; hidden özniteliği kabuktaki :has(…[hidden]) kurallarıyla kökü yeniden
+   eşletiyordu). J liste değişince ve Seç'e yaklaşınca çubuğu görünmeden yerleştirir (barIsit; aynı görevde geri kapanır) */
+.vk-secbar:not(.vk-secbar--acik){display:none}
 .vk-secbar--isin{visibility:hidden}
 .vk-secbar__sayi{font:var(--t-14-k);color:var(--ink);font-variant-numeric:tabular-nums}
 .vk-secbar__eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -359,12 +373,14 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-etiket-kisa{display:flex}
 }
 /* ktux11b: ≥561 ve faredeyken etiket düğmeleri Seç kipinde ekran okuyucudan gizli (kipte tıklama seçimdir); tam liste kısa özetin
-   ck-gizli "Etiketler: a, b" metninden okunur. Özet burada hep yerleşir: görünen parçaları yok, kendisi kip dışında visibility:hidden
-   (düğmelerle çift okunmaz), kipte görünür — ızgara yeniden yerleşmez. Dokunmatik/≤560 özeti yukarıda (hep görünür) */
+   ck-gizli "Etiketler: a, b" metninden okunur. Özet burada hep yerleşir: görünen parçaları yok, ck-gizli metni kip dışında visibility:hidden
+   (düğmelerle çift okunmaz), kipte görünür — ızgara yeniden yerleşmez. İnceleme (B2): görünürlük yalnız ck-gizli metinde değişir (özetin
+   gizli ikon ve parçaları geçişte yeniden hesaplanmaz). Dokunmatik/≤560 özeti yukarıda (hep görünür) */
 @media (min-width:561px) and (pointer:fine),(min-width:561px) and (pointer:none){
-  .vk-etiket-kisa{display:contents;visibility:hidden}
+  .vk-etiket-kisa{display:contents}
   .vk-etiket-kisa>:not(.ck-gizli){display:none}
-  .vk-izgara--sec .vk-etiket-kisa{visibility:visible}
+  .vk-etiket-kisa>.ck-gizli{visibility:hidden}
+  .vk-izgara--sec .vk-etiket-kisa>.ck-gizli{visibility:visible}
 }
 @media (min-width:861px){
   /* f13: masaüstünde açık çerez bandı (boot.css st-kabuk şeridi .ckb: bottom 0, boy --cerez-h; panel.js html.ckb-acik) yapışkan Seç çubuğunu

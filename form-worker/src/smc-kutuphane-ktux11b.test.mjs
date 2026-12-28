@@ -5,6 +5,8 @@
 // 2 el imleci ::before katmanında (kalıtılan imleç alt ağacı yeniden hesaplatmaz) · 3 :has(#vk-secbar) yerine scroll-margin (kök stili değişmez)
 // 4 kartSec / kucukErisim yalnız değişen özniteliği yazar · 5 Seç çubuğu boşta bir kez yerleştirilir (ilk Seç gecikmesi)
 // 6 ≥561 + farede Seç kipinde etiketler ck-gizli "Etiketler: …" ile okunur (ktux11 yan etkisi) · 7 değişmeyenler + ?v
+// İnceleme (B1–B3): çubuk her liste değişiminden sonra ve Seç'e yaklaşınca ısıtılır; çubuk sınıfla açılır ve metinleri yalnız değişince
+// yazılır (kabuk :has kuralları kökü yeniden eşletmez); div küçük resim tıklanmaz (kipe bağlı imleç yok); ad katmanın üstünde (title)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -115,7 +117,11 @@ test("4 kartSec: dar ekranda küçük resim kipte sekme dışı + aria-hidden, k
 test("2 C: Seç kipinde el imleci kartı örten görünmez ::before katmanında; ilk çocuk (konumlu küçük resim ve onay kutusu üstte), z-index yok", () => {
   assert.ok(CSS.includes('.vk-kart::before{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer;visibility:hidden}'));
   assert.ok(CSS.includes(".vk-izgara--sec .vk-kart:not(.vk-kart--suren,.vk-kart--iskelet)::before{visibility:visible}"), "süren/iskelet kartta katman yok");
-  assert.ok(CSS.includes(".vk-izgara--sec .vk-kart:not(.vk-kart--suren) div.vk-kucuk{cursor:pointer}"), "PDF/yarım küçük resmi (konumlu, katmanın üstünde) de el");
+  /* inceleme (B2): PDF/yarım küçük resmi (div) tıklanmaz — imleç ve tıklama altındaki katmana; kipe bağlı imleç kuralı yok */
+  assert.ok(CSS.includes("div.vk-kucuk{pointer-events:none}") && !CSS.includes("div.vk-kucuk{cursor:pointer}"), "PDF/yarım küçük resmi katmanın elini alır");
+  /* inceleme (B3): ad katmanın üstünde (title ipucu kipte de görünür), kipte el imleci yalnız adda */
+  assert.ok(CSS.includes(".vk-kart .vk-ad{position:relative}") && CSS.includes(".vk-izgara--sec .vk-kart:not(.vk-kart--suren) .vk-ad{cursor:pointer}"));
+  assert.ok(KOD.includes("el('p','vk-ad',ad,{title:ad})"), "tam ad title'da (ktux7)");
   assert.ok(!/\.vk-kart::after/.test(CSS) && !/\.vk-sec\{[^}]*z-index/.test(CSS), "::after + z-index yok (tree sırası yeter)");
   assert.match(CSS, /\n\.vk-kucuk\{position:relative;/, "küçük resim konumlu: katmanın üstünde, tıklaması önizleme/seçim");
   /* ızgara tıklaması kipte kartın kendisinden seçer (katmana düşen tıklamanın hedefi li) */
@@ -135,21 +141,58 @@ test("3 C: ≥861 odak çubuğun altında kalmaz — html:has(#vk-secbar…) yok
 });
 
 /* ---------- 5 Seç çubuğu ısıtma ---------- */
-test("5 J: liste ilk çizilince Seç çubuğu boşta bir kez görünmeden yerleştirilir; kipte ya da açıkken dokunulmaz; aynı görevde geri gizlenir", () => {
+/* sahte classList (sınıf kümesi + iz) */
+function sinifListe(iz, ilk = []) {
+  const k = new Set(ilk);
+  return { k, contains: (x) => k.has(x), add: (...a) => { a.forEach((x) => k.add(x)); iz.push("+" + a.join("+")); }, remove: (...a) => { a.forEach((x) => k.delete(x)); iz.push("-" + a.join("-")); },
+    toggle: (x, f) => { const v = f === undefined ? !k.has(x) : !!f; if (v) k.add(x); else k.delete(x); iz.push((v ? "+" : "-") + x); return v; } };
+}
+test("5 J: Seç çubuğu görünmeden yerleştirilir (her liste değişiminden sonra boşta + Seç'e yaklaşınca); kipte ya da açıkken dokunulmaz; aynı görevde geri kapanır", () => {
   const sonra = kes(KOD, "function izgaraSonra(");
-  assert.ok(sonra.includes("if(!barIsindi&&!S.secKip&&S.ogeler.length){barIsindi=true;(window.requestIdleCallback||function(f){return setTimeout(f,200)})(barIsit)}"));
-  assert.ok(KOD.includes("var barIsindi=false;"));
+  assert.ok(sonra.includes("barIsitPlanla();"), "inceleme (B1): her liste değişiminden sonra (ilk çizimle sınırlı değil)");
+  assert.ok(kes(KOD, "function ogeDegistir(").includes("barIsitPlanla();"), "tek kart değişince de");
+  assert.ok(!KOD.includes("barIsindi"), "yalnız ilk çizim bayrağı kalktı");
+  assert.ok(KOD.includes("['pointerenter','pointerdown','focus'].forEach(function(t){secKipB.addEventListener(t,barIsit);digerSec.addEventListener(t,barIsit)});"), "Seç düğmesine yaklaşınca");
   const iz = [];
-  const secBar = { hidden: true, classList: { add: (k) => iz.push("+" + k), remove: (k) => iz.push("-" + k) } };
-  Object.defineProperty(secBar, "offsetHeight", { get: () => { iz.push("olc:" + secBar.hidden); return 60; } });
-  const S = { secKip: false };
-  const ctx = vm.createContext({ S, secBar });
-  vm.runInContext(kes(KOD, "function barIsit(") + ";this.f=barIsit", ctx);
+  const secBar = { classList: sinifListe(iz) };
+  Object.defineProperty(secBar, "offsetHeight", { get: () => { iz.push("olc:" + [...secBar.classList.k].sort().join(",")); return 60; } });
+  const S = { secKip: false, ogeler: [{ id: 1 }] };
+  const bekleyen = [];
+  const ctx = vm.createContext({ S, secBar, window: { requestIdleCallback: (f) => bekleyen.push(f) } });
+  vm.runInContext("var barIsinBekle=false;" + kes(KOD, "function barIsit(") + kes(KOD, "function barIsitPlanla(") + ";this.f=barIsit;this.p=barIsitPlanla", ctx);
   ctx.f();
-  assert.deepEqual(iz, ["+vk-secbar--isin", "olc:false", "-vk-secbar--isin"]); assert.equal(secBar.hidden, true, "geri gizli");
+  assert.deepEqual(iz, ["+vk-secbar--acik+vk-secbar--isin", "olc:vk-secbar--acik,vk-secbar--isin", "-vk-secbar--acik-vk-secbar--isin"]); assert.equal(secBar.classList.k.size, 0, "geri kapalı");
   S.secKip = true; iz.length = 0; ctx.f(); assert.deepEqual(iz, [], "kipte dokunulmaz");
-  S.secKip = false; secBar.hidden = false; ctx.f(); assert.deepEqual(iz, [], "açık çubuğa dokunulmaz");
+  S.secKip = false; secBar.classList.k.add("vk-secbar--acik"); ctx.f(); assert.deepEqual(iz, [], "açık çubuğa dokunulmaz");
+  secBar.classList.k.clear();
+  /* planla: boşta bir kez (üst üste çağrı tek iş), boş listede ve kipte yok */
+  ctx.p(); ctx.p(); assert.equal(bekleyen.length, 1); bekleyen.shift()(); assert.equal(iz.filter((x) => x.startsWith("olc:")).length, 1);
+  ctx.p(); assert.equal(bekleyen.length, 1, "iş bitince yeniden planlanır"); bekleyen.shift()();
+  S.ogeler = []; ctx.p(); S.ogeler = [{ id: 1 }]; S.secKip = true; ctx.p(); assert.equal(bekleyen.length, 0);
   assert.ok(CSS.includes(".vk-secbar--isin{visibility:hidden}"));
+});
+
+test("5b J+C (inceleme B1/B2): çubuk hidden özniteliğiyle değil sınıfla açılır; çubuk metinleri yalnız değişince yazılır (kabuk :has kuralları kökü yeniden eşletmez)", () => {
+  assert.ok(CSS.includes(".vk-secbar:not(.vk-secbar--acik){display:none}"));
+  assert.ok(!/secBar\.hidden/.test(KOD), "secBar.hidden yok");
+  assert.ok(KOD.includes("var secBar=el('div','vk-secbar',null,{id:'vk-secbar',role:'group','aria-label':L('Seçilen dosyalar','Selected files')});\n"));
+  const g = kes(KOD, "function seciliGuncelle(");
+  assert.ok(g.includes("secBar.classList.toggle('vk-secbar--acik',S.secKip);"));
+  for (const x of ["if(secSayi.textContent!==m)secSayi.textContent=m;", "if(tumB.textContent!==m)tumB.textContent=m;", "if(secTumOge.textContent!==m)secTumOge.textContent=m;",
+    "if(topluUzun.textContent!==tm)topluUzun.textContent=tm;", "if(topluKisa.textContent!==String(n))topluKisa.textContent=String(n);"]) assert.ok(g.includes(x), x);
+  assert.ok(kes(KOD, "function digerEsle(").includes("if(digerCopRozet.textContent!==copRozet.textContent)digerCopRozet.textContent=copRozet.textContent;"));
+  /* aynı metin yeniden yazılmaz (düğüm değişmez) */
+  const iz = [];
+  const o = (ad) => { let t = ""; return { ad, hidden: false, ozn: {}, get textContent() { return t; }, set textContent(v) { iz.push(ad); t = v; }, setAttribute(k, v) { this.ozn[k] = String(v); }, getAttribute(k) { return k in this.ozn ? this.ozn[k] : null; }, removeAttribute(k) { delete this.ozn[k]; }, contains: () => false, focus() {} }; };
+  const g3 = [{ id: "1" }, { id: "2" }];
+  const ctx = vm.createContext({ L: (tr, en) => tr, d: { activeElement: null }, S: { secili: new Set(), secKip: true, ogeler: g3, sonraki: null }, str: (x) => (x == null ? "" : String(x)),
+    gorunen: () => g3, secilir: () => true, copVar: () => true, digerEsle() {},
+    secSayi: o("secSayi"), tumB: o("tumB"), secTumOge: o("secTumOge"), secTumLi: o("secTumLi"), secTemizLi: o("secTemizLi"), secDigerA: o("secDigerA"), secDigerB: o("secDigerB"), secDigerP: { ...o("secDigerP"), hidden: true },
+    secVaz: o("secVaz"), topluUzun: o("topluUzun"), topluKisa: o("topluKisa"), topluSil: o("topluSil"), secBar: { classList: sinifListe([]) }, secKipB: o("secKipB") });
+  vm.runInContext(kes(KOD, "function tumMetin(") + "var topluMesgul=false;" + kes(KOD, "function seciliGuncelle(") + ";this.f=seciliGuncelle", ctx);
+  ctx.f(); assert.deepEqual(iz.sort(), ["secSayi", "secTumOge", "topluKisa", "topluUzun", "tumB"]);
+  iz.length = 0; ctx.f(); assert.deepEqual(iz, [], "ikinci çağrıda metin değişmez, yazım yok");
+  ctx.S.secili.add("1"); ctx.f(); assert.deepEqual(iz.sort(), ["secSayi", "topluKisa", "topluUzun"]);
 });
 
 test("5 J: kip dışında odak dönüşü gizli onay kutusuna gitmez (Daha fazla / son kart)", () => {
@@ -166,7 +209,8 @@ test("6 C: ≥561 ve farede etiket kısa özeti hep yerleşir (görünen parçal
   const i = CSS.indexOf("@media (min-width:561px) and (pointer:fine),(min-width:561px) and (pointer:none){");
   assert.ok(i > 0, "dokunmatik/≤560 bloğunun tam tersi");
   const b = CSS.slice(i, CSS.indexOf("\n}", i));
-  for (const s of [".vk-etiket-kisa{display:contents;visibility:hidden}", ".vk-etiket-kisa>:not(.ck-gizli){display:none}", ".vk-izgara--sec .vk-etiket-kisa{visibility:visible}"]) assert.ok(b.includes(s), s);
+  /* inceleme (B2): görünürlük yalnız ck-gizli metinde değişir (özetin gizli parçaları geçişte yeniden hesaplanmaz) */
+  for (const s of [".vk-etiket-kisa{display:contents}", ".vk-etiket-kisa>:not(.ck-gizli){display:none}", ".vk-etiket-kisa>.ck-gizli{visibility:hidden}", ".vk-izgara--sec .vk-etiket-kisa>.ck-gizli{visibility:visible}"]) assert.ok(b.includes(s), s);
   /* dokunmatik/≤560 özeti aynen (hep görünür) */
   const d = CSS.match(/@media \(pointer:coarse\),\(max-width:560px\)\{[\s\S]*?\n\}/)[0];
   assert.ok(d.includes(".vk-etiketler{display:none}") && d.includes(".vk-etiket-kisa{display:flex}"));
@@ -184,18 +228,18 @@ test("7 değişmeyen: dokunulan işlevlerde yeni dize, innerHTML, satır içi st
   assert.ok(oku("kutuphane.html").includes('/assets/varlik-cop.js?v=f10"') && oku("kutuphane.html").includes('/assets/varlik.js?v=f1"'));
 });
 
-test("7 ?v: varlik-sayfa.js f43 + varlik.css f36 (kutuphane TR/EN), aivideo-klip-arayuz.js f35 + VCSS f36 (ai-video TR/EN); başlık notları; eski sürüm yok", () => {
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f43 ") && SAYFA.slice(0, 900).includes("f43 (ktux11b"));
-  assert.ok(CSS_HAM.startsWith("/* varlik.css?v=f36 ") && CSS_HAM.slice(0, 1200).includes("f36 (ktux11b"));
+test("7 ?v: varlik-sayfa.js f44 + varlik.css f37 (kutuphane TR/EN), aivideo-klip-arayuz.js f36 + VCSS f37 (ai-video TR/EN); başlık notları; eski sürüm yok", () => {
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && SAYFA.slice(0, 900).includes("f44 (ktux11b inceleme") && SAYFA.slice(0, 1500).includes("f43 (ktux11b"));
+  assert.ok(CSS_HAM.startsWith("/* varlik.css?v=f37 ") && CSS_HAM.slice(0, 900).includes("f37 (ktux11b inceleme") && CSS_HAM.slice(0, 1800).includes("f36 (ktux11b"));
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f36">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f43" defer></script>'), p);
-    for (const e of ["varlik.css?v=f35", "varlik-sayfa.js?v=f42", "varlik-sayfa.js?v=f41"]) assert.ok(!h.includes(e), p + " " + e);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f44" defer></script>'), p);
+    for (const e of ["varlik.css?v=f36", "varlik.css?v=f35", "varlik-sayfa.js?v=f43", "varlik-sayfa.js?v=f42", "varlik-sayfa.js?v=f41"]) assert.ok(!h.includes(e), p + " " + e);
   }
   const klip = oku("assets/aivideo-klip-arayuz.js");
-  assert.ok(klip.includes("VCSS = '/assets/varlik.css?v=f36'") && klip.includes("?v=f35: VCSS varlik.css f36'ya eş (ktux11b"));
+  assert.ok(klip.includes("VCSS = '/assets/varlik.css?v=f37'") && klip.includes("?v=f36: VCSS varlik.css f37'ye eş (ktux11b inceleme") && !klip.includes("VCSS = '/assets/varlik.css?v=f36'"));
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f35" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f34"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f35") && !h.includes("aivideo-klip-arayuz.js?v=f34"), p);
   }
 });

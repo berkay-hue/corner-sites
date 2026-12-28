@@ -60,7 +60,7 @@ function yerKur({ n = 100, sirala = "yeni", sonraki = null, tur = "", ara = "", 
     CK: { baslat: () => { izgara.baslat++; } }, listeYuklendi: true, sunucuSuzdu: () => sunucu,
     bul: (id) => S.ogeler.find((v) => String(v.id) === String(id)) || null,
     kart: (v) => { k.kart++; const o = kartO(v.id); o.yeniden = 1; o.v = v; return o; },
-    ciz: () => { k.ciz++; }, izgaraSonra: () => { k.sonra++; }, kotaCiz: () => { k.kotaCiz++; }, durumSessiz: () => { k.durum++; },
+    ciz: () => { k.ciz++; }, izgaraSonra: () => { k.sonra++; }, barIsitPlanla: () => { k.isit = (k.isit || 0) + 1; }, kotaCiz: () => { k.kotaCiz++; }, durumSessiz: () => { k.durum++; },
     yukleListe: (...x) => { k.liste.push(x); return Promise.resolve(true); },
     V: { liste: (f) => { k.vliste.push(["V", f]); return Promise.resolve({ ok: true, varliklar: [], kota: { adet: 99 } }); } },
     VC: { liste: (f) => { k.vliste.push(["VC", f]); return Promise.resolve({ ok: true, varliklar: [{ id: "x" }], kota: { adet: 99, bayt: 5 } }); } } });
@@ -347,7 +347,7 @@ test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür
 test("?v: varlik-sayfa.js f42, varlik-cop.js f10 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f43"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f44"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
   }
   assert.ok(SAYFA.slice(0, SAYFA.indexOf("*/")).includes("f42 (ktux11 inceleme"), "başlıkta f42 notu (ktux11b: üstte f43 notu)");
   assert.ok(COP.startsWith("/* varlik-cop.js?v=f10 "));
