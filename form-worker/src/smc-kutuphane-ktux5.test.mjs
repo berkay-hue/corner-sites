@@ -61,7 +61,7 @@ function bosKur({ en = false, kitGizli = false, copN = 0, destek = true, acik = 
   e.bosMetin.textContent = en ? "Upload your logo and product images once; pick them from here in the tools." : "Logonu ve ürün görsellerini bir kez yükle; araçlarda buradan seçersin.";
   const VC = { destek: () => destek, adet: () => copN };
   const ctx = vm.createContext({ ...e, L: Lf(en), S: { ara: "", tur: "", sonraki: null, ...s0 }, VC, a: {}, ornekCopSay: 0, d: belge,
-    ikon: (ad) => ({ ikon: ad }), sunucuSuzdu: () => true, bosDuyuru: "", bosKip: "", kitBekle: false, $: (s) => (s === "#h-kutuphane" ? e.hKut : null) });
+    ikon: (ad) => ({ ikon: ad }), sunucuSuzdu: () => true, bosDuyuru: "", bosKip: "", kitBekle: false, digerEsle() {}, $: (s) => (s === "#h-kutuphane" ? e.hKut : null) });
   vm.runInContext(kes(KOD, "function bosCiz(") + kes(KOD, "function bosKitGuncelle(") + kes(KOD, "function logoYer(") + kes(KOD, "function odakYedek(")
     + kes(KOD, "function copSayac(") + kes(KOD, "function aracBos(")
     + ";this.bosCiz=bosCiz;this.copSayac=copSayac;this.logoYer=logoYer;this.odakYedek=odakYedek;this.durum=function(){return {kip:bosKip,duyuru:bosDuyuru}}", ctx);
@@ -151,7 +151,7 @@ function olayKur({ acik = false, ornek = false } = {}) {
   e.yukB.click = () => { e.yukB.tik++; e.yukB.setAttribute("aria-expanded", e.yukB.getAttribute("aria-expanded") === "true" ? "false" : "true"); };
   e.girdi.files = []; e.girdi.value = "";
   const kuyruk = [], birincil = [], gozcu = [];
-  const ctx = vm.createContext({ ...e, a: { ORNEK: ornek }, S: { kuyruk: [], calisiyor: false }, L: Lf(false), bosKip: "ilk", logoYer: () => { e.yukB.logoYer = (e.yukB.logoYer || 0) + 1; },
+  const ctx = vm.createContext({ ...e, a: { ORNEK: ornek }, S: { kuyruk: [], calisiyor: false }, L: Lf(false), bosKip: "ilk", kotaDolu: () => false, logoYer: () => { e.yukB.logoYer = (e.yukB.logoYer || 0) + 1; },
     kuyrugaEkle: (f) => kuyruk.push(f), window: { smcBirincil: () => birincil.push(e.sec.hasAttribute("data-birincil")) },
     MutationObserver: function (f) { this.observe = (h, o) => gozcu.push({ h, o, f }); },
     $: (s, k) => (s === ".vk-kit-ac__ozet" && k === e.kitAc ? e.ozet : s === '[data-deger="tumu"]' && k === e.turG ? e.tumu : null),
@@ -296,7 +296,8 @@ test("3 inceleme #3: çöp bağlantısı gizlenirken/gizliyken odak 'Dosya seç'
   assert.equal(t.copB.hidden, true); assert.equal(t.belge.activeElement, t.bosSec);
   /* kart yoksa (ör. eylem satırı gizli) sayfa başlığı */
   const h = bosKur({ acik: true }); h.ctx.bosCiz("ilk"); h.ctx.odakYedek(); assert.equal(h.hKut.odak, 1);
-  assert.ok(KOD.includes("else if(odak){if(copB.hidden)odakYedek();else copB.focus()}"), "gorunumAyarla: gizli copB'ye odak verilmez");
+  /* ktux8: dönüş copOdak() ile — görünür copB, ≤560'ta ⋯ "Diğer", ikisi de yoksa aynı yedek (smc-kutuphane-ktux8) */
+  assert.ok(KOD.includes("else if(odak)copOdak();") && KOD.includes("function copOdak(){var h=gorunurMu(copB)?copB:gorunurMu(digerB)?digerB:null;if(h)h.focus();else odakYedek()}"), "gorunumAyarla: gizli copB'ye odak verilmez");
 });
 
 /* ---------- değişmeyenler + ?v ---------- */
@@ -305,7 +306,8 @@ test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle pa
   assert.ok(KOD.includes("kotaMetin.textContent=V.kotaYaz(k,DIL);"));
   assert.ok(KOD.includes("L('Kota dolu: kullanmadığın dosyaları silerek yer aç. Silinen dosyalar kotaya sayılmaz.',\n    'Storage is full: delete files you no longer use to make room. Deleted files do not count toward storage.')"));
   assert.ok(KOD.includes("L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans')"));
-  assert.ok(KOD.includes("yukP.appendChild(ekle(el('div','ck-acilir__bolum'),h2,birak,secenek,kuyrukL));"));
+  /* ktux8: panelin başında (h2'den sonra) yalnız kota doluyken görünen kota metni; sıra aynı */
+  assert.ok(KOD.includes("yukP.appendChild(ekle(el('div','ck-acilir__bolum'),h2,yukKota,birak,secenek,kuyrukL));"));
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
   /* modül-yok ekranı (HTML): ölçümde amber "Yeniden dene"de, "Genel bakış" nötr — C19 ailesiyle aynı kalır */
   for (const p of ["kutuphane.html", "en/library.html"]) {
@@ -316,13 +318,13 @@ test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle pa
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f26">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f31" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f28">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f33" defer></script>'), p);
     for (const e of ["varlik.css?v=f19", "varlik.css?v=f20", "varlik-sayfa.js?v=f24", "varlik-sayfa.js?v=f25"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f25" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f27" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f26'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f31 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f26 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f28'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f33 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f28 "));
 });

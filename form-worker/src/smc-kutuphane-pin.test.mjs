@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f31", "varlik.css": "f26", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f33", "varlik.css": "f28", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f4",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -56,7 +56,7 @@ test("kit 1.3.1: SMC kopyası birebir + açılır liste özniteliği ayrı", () 
   assert.match(kaynak, /hasAttribute\('data-ck-acilir-liste'\)/);
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
   assert.doesNotMatch(js, /'data-ck-acilir':'[^']/, "data-ck-acilir değersiz olmalı");
-  assert.equal((js.match(/'data-ck-acilir-liste':''/g) || []).length, 2, "⋯ ve Sırala");
+  assert.equal((js.match(/'data-ck-acilir-liste':''/g) || []).length, 3, "⋯ (kart), Sırala ve ktux8 ⋯ Diğer");
   assert.doesNotMatch(js, /function noktasiz|metin:noktasiz/, "#971 yaması kalktı (kit kökten düzeltti)");
 });
 
@@ -116,8 +116,10 @@ test("puan turu 3 inceleme: varlik.css f10 + varlik-sayfa.js f15", () => {
 // tehlike düğmesi yazısı ve forced-colors görünümü kabuktan (--on-danger, #975) — sayfa kuralları kalktı.
 test("kısayol: varlik-sayfa.js f17/f18 '/' + varlik.css kabuk tehlike rengi", () => {
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
-  assert.ok(js.includes("'aria-keyshortcuts':'/'});"));
-  assert.ok(js.includes("if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)araI.placeholder=L('Kısayol: /','Shortcut: /');"), "f17: yer tutucu yalnız fiziksel klavyede");
+  /* ktux8: yer tutucu her cihazda "Ad ya da etiket ara"; "/" ipucu ck-kbd ile yalnız fiziksel klavyede (CSS, smc-kutuphane-ktux8) */
+  assert.ok(js.includes("'aria-keyshortcuts':'/',placeholder:L('Ad ya da etiket ara','Search name or tag')});"));
+  const kod = js.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!kod.includes("Kısayol: /") && !kod.includes("Shortcut: /"), "ktux8: eski yer tutucu kalktı");
   assert.ok(js.includes("if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat)return;"));
   assert.ok(js.includes("t.closest('input,textarea,select,[contenteditable]:not([contenteditable=\"false\"])')))return;"), "metin alanı/contenteditable içinde '/' yazı kalır");
   assert.ok(js.includes("if(d.querySelector('dialog[open],[aria-modal=\"true\"]'))return;"));
@@ -135,7 +137,7 @@ test("kısayol: varlik-sayfa.js f17/f18 '/' + varlik.css kabuk tehlike rengi", (
 // ≥861 px'te açık çerez bandı (html.ckb-acik) Seç çubuğunu örtmez.
 test("inceleme #4: menü içindeyken '/' paleti açmaz, menü kapanır + aramaya odak (varlik-sayfa.js f18)", () => {
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
-  assert.ok(/^\/\* varlik-sayfa\.js\?v=f(18|19|20|21|22|23|24|25|26|27|28|29|30|31) /.test(js));
+  assert.ok(/^\/\* varlik-sayfa\.js\?v=f(18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33) /.test(js));
   assert.ok(js.includes("var VK_POP='.ck-acilir__panel,[role=\"menu\"],.st-menu';"), "kit açılır paneli + menü rolü + kabuk hesap menüsü");
   assert.ok(js.includes("[].forEach.call(d.querySelectorAll('[aria-controls][aria-expanded=\"true\"]'),function(b){"));
   assert.ok(js.includes("if(p&&!p.hidden&&p.matches(VK_POP)){if(!ilk)ilk=b;b.click()}"), "yalnız popup paneller kapanır (ray grupları değil)");
@@ -149,7 +151,7 @@ test("inceleme #4: menü içindeyken '/' paleti açmaz, menü kapanır + aramaya
 
 test("inceleme #5: ≥861 px'te açık çerez bandı .vk-secbar'ı örtmez (varlik.css f13)", () => {
   const ham = readFileSync(join(APP, "assets/varlik.css"), "utf8");
-  assert.ok(/^\/\* varlik\.css\?v=f(13|14|15|16|17|18|19|20|21|22|23|24|25|26) /.test(ham));
+  assert.ok(/^\/\* varlik\.css\?v=f(13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28) /.test(ham));
   const css = ham.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(/@media \(min-width:861px\)\{\s*html\.ckb-acik:not\(\.pn-cekmece\) \.vk-secbar\{inset-block-end:calc\(var\(--cerez-h,0px\) \+ var\(--s2\)\)\}\s*(\}|html:has\(#vk-secbar)/.test(css), "bant açıkken bandın üstünde (f14: aynı blokta scroll-padding)");
   assert.ok(css.includes(".vk-secbar{position:sticky;inset-block-end:0;"), "bant kapalıyken eski konum");
@@ -160,7 +162,7 @@ test("inceleme #5: ≥861 px'te açık çerez bandı .vk-secbar'ı örtmez (varl
 // gider (menü içindeyse önce menü kapanır, odak tetikleyiciye); ≥861 px'te Seç kipi açıkken html scroll-padding-bottom çubuk boyunu içerir.
 test("inceleme notu 2: arama kutusu yokken '/' olayı geçirir — menü kapanır, odak tetikleyiciye, palet gövdedeki gibi (varlik-sayfa.js f19)", () => {
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
-  assert.ok(/^\/\* varlik-sayfa\.js\?v=f(19|20|21|22|23|24|25|26|27|28|29|30|31) /.test(js));
+  assert.ok(/^\/\* varlik-sayfa\.js\?v=f(19|20|21|22|23|24|25|26|27|28|29|30|31|32|33) /.test(js));
   const kod = js.replace(/\/\*[\s\S]*?\*\//g, "");
   const i = kod.indexOf("if(!hazir){if(icinde){var tt=vkPopKapat();if(tt)tt.focus()}return}"), j = kod.indexOf("e.preventDefault();", i);
   assert.ok(i > 0 && j > i, "kutu yokken preventDefault'tan önce dönülür (kabuk paleti açılır)");
@@ -169,7 +171,7 @@ test("inceleme notu 2: arama kutusu yokken '/' olayı geçirir — menü kapanı
 
 test("inceleme notu 3: ≥861 px'te Seç kipi açıkken scroll-padding-bottom çubuk boyunu içerir (varlik.css f14)", () => {
   const ham = readFileSync(join(APP, "assets/varlik.css"), "utf8");
-  assert.ok(/^\/\* varlik\.css\?v=f(14|15|16|17|18|19|20|21|22|23|24|25|26) /.test(ham));
+  assert.ok(/^\/\* varlik\.css\?v=f(14|15|16|17|18|19|20|21|22|23|24|25|26|27|28) /.test(ham));
   const css = ham.replace(/\/\*[\s\S]*?\*\//g, "");
   const m = css.match(/@media \(min-width:861px\)\{([\s\S]*?)\n\}/);
   assert.ok(m, "≥861 bloğu");
