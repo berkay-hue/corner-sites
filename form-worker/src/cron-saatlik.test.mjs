@@ -64,7 +64,14 @@ function d1(db, c = { cagri: 0, ifade: 0, sql: [] }) {
   return { prepare: sql => stmt(sql), batch, c };
 }
 const r2 = () => { const m = new Map(); return { m, list: async () => ({ objects: [], truncated: false }), delete: async k => { for (const x of [].concat(k)) m.delete(x); } }; };
-const kos = async (env, saat, gun = 28) => {
+// cronpzt: saatlik dalın tur günü sabit ve haftalık puan raporu penceresinin (Pazartesi UTC 03–14) dışında: 29.12.2026 Salı. Dal pencereyi
+// scheduledTime'dan okur (gerçek saatten değil); 28.12.2026 Pazartesi olduğundan eski varsayılan (28) saat 3–5 turlarına rapor adımı katardı
+const GUN = 29;
+// cronpzt: Pazartesi 03–14 UTC'de kırmızı olan 5 test (uçtan uca, boş saat, senkron turu, cron17b index.js, cron17b inceleme 1) + aynı yoldaki
+// e-posta inceleme 1, en sondaki testte Date.now Pazartesi 05:00 UTC'ye kaydırılarak yeniden koşar
+const PZT = new Map();
+const pzttest = (ad, fn) => { PZT.set(ad, fn); test(ad, fn); };
+const kos = async (env, saat, gun = GUN) => {
   const log = console.log, satir = [];
   console.log = (...a) => satir.push(a.join(" "));
   try { await worker.scheduled({ cron: "17 * * * *", scheduledTime: Date.UTC(2026, 11, gun, saat, 17) }, env); } finally { console.log = log; }
@@ -156,8 +163,9 @@ function tohum(db) {
     INSERT INTO marka_varlik (id, user_id, site, tur, mime, boyut, anahtar, durum, created_at) VALUES
       (1, 1, '${SMC}', 'gorsel', 'image/png', 1, 'v/eski', 'yukleniyor', ${gunOnce(2)}), (2, 1, '${SMC}', 'gorsel', 'image/png', 1, 'v/taze', 'yukleniyor', datetime('now'));
   `);
-  const now = Date.now();
-  db.prepare("INSERT INTO aivideo_sonuc (user_id, proje_id, istem_hash, mod, sonuc, created_at) VALUES (1, 'p', 'eski', 'plan', '{}', ?), (1, 'p', 'taze', 'plan', '{}', ?)").run(now - 2 * GUN_MS, now);
+  // cronpzt: her satır kendi temizliğinin saatine göre yaşlanır (aivideo_sonuc SQL 'now' ile, örnek izi JS now ile silinir): Date.now kaydırılsa da yaş aynı
+  const now = Date.now(), sqlNow = db.prepare("SELECT CAST(strftime('%s', 'now') AS INTEGER) * 1000 AS t").get().t;
+  db.prepare("INSERT INTO aivideo_sonuc (user_id, proje_id, istem_hash, mod, sonuc, created_at) VALUES (1, 'p', 'eski', 'plan', '{}', ?), (1, 'p', 'taze', 'plan', '{}', ?)").run(sqlNow - 2 * GUN_MS, sqlNow);
   db.prepare("INSERT INTO aivideo_ornek_iz (kod_id, user_id, ornek_kod_id, kip, created_at) VALUES (1, 1, 1, 'golge', ?), (2, 1, 1, 'golge', ?)").run(now - 91 * GUN_MS, now);
 }
 const KALAN = {
@@ -167,7 +175,7 @@ const KALAN = {
   g2: db => [n(db, "SELECT count(*) n FROM bot_leads"), n(db, "SELECT count(*) n FROM aivideo_ornek_iz")],
 };
 
-test("cron17 uçtan uca: saat 0 her saatlik + grup 0'ı siler, grup 1/2'nin eskileri saat 1 ve 2'de gider; taze satırlar kalır; temizlik tek batch", async () => {
+pzttest("cron17 uçtan uca: saat 0 her saatlik + grup 0'ı siler, grup 1/2'nin eskileri saat 1 ve 2'de gider; taze satırlar kalır; temizlik tek batch", async () => {
   const db = tamDb();
   tohum(db);
   const D = d1(db), R2 = r2();
@@ -195,7 +203,7 @@ test("cron17 uçtan uca: saat 0 her saatlik + grup 0'ı siler, grup 1/2'nin eski
   assert.deepEqual([KALAN.her(db), KALAN.g0(db), KALAN.g1(db)], [[1, 1, 1], [1, 1, 1], [1, 1]], "taze satırlar kalır");
 });
 
-test("cron17b boş saat: D1'e yalnız temizlik batch'i (1 çağrı); ödeme/radar işi yoksa hiç çağrılmaz (cron17c: senkron saatlik turda hiç yok), kayıt satırı yok", async () => {
+pzttest("cron17b boş saat: D1'e yalnız temizlik batch'i (1 çağrı); ödeme/radar işi yoksa hiç çağrılmaz (cron17c: senkron saatlik turda hiç yok), kayıt satırı yok", async () => {
   for (const h of [0, 1, 2]) for (const env0 of [{}, SENKRON_ENV]) {
     const c = { cagri: 0, ifade: 0, sql: [] };
     const env = { ...env0, DB: d1(tamDb(), c), VARLIK: r2() };
@@ -241,7 +249,7 @@ test("cron17 batch düşerse (eksik tablo) ifadeler tek tek koşar: öbür tablo
 });
 
 // ---- 3b. inceleme 1: bekleyen e-posta birikmesi D1 sınırını aşmaz (çift e-posta yok, tur yarıda kalmaz) ----
-test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 28'ini gönderir (cron17c: batch'te yoklama var, vade listesi yok), D1 ≤ 50, kalan 12 sonraki saat; batch düşerse pay daralır", async () => {
+pzttest("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 28'ini gönderir (cron17c: batch'te yoklama var, vade listesi yok), D1 ≤ 50, kalan 12 sonraki saat; batch düşerse pay daralır", async () => {
   const db = tamDb();
   for (let i = 0; i < 40; i++) db.prepare("INSERT INTO submissions (site, page, fields, emailed) VALUES (?, '/iletisim', '[[\"ad\",\"A\"]]', 0)").run(SMC);
   const giden = [];
@@ -263,7 +271,7 @@ test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 28'ini gönder
 });
 
 // ---- 4. Senkron: cron17'de saatlik turda yeniden çalıştı (turda 1 hesap); cron17c'de */5 dalının senkron turuna taşındı ----
-test("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira); */5 dalında yalnız senkron dakikalarında (synctik: 10, 20, 30, 40, 50), tikte en çok SYNC_TUR (1) hesabın SYNC_PARCA (1) parçası", async () => {
+pzttest("cron17c senkron turu: saatlik turda senkron yok (ne vade sorgusu ne kira); */5 dalında yalnız senkron dakikalarında (synctik: 10, 20, 30, 40, 50), tikte en çok SYNC_TUR (1) hesabın SYNC_PARCA (1) parçası", async () => {
   const { SYNC_D1 } = await import("./oauth.js");
   assert.equal(C.SYNC_TUR, 1);
   assert.equal(C.SYNC_PARCA, 1);
@@ -537,7 +545,7 @@ const kosFetch = async (env, saat) => {
   try { return await kos(env, saat); } finally { globalThis.fetch = f; }
 };
 
-test("cron17b index.js: ödeme işi varsa odemeCron koşar, yoksa çağrılmaz; radar vadeliyse radarTick koşar, değilse ne seçim ne pay", async () => {
+pzttest("cron17b index.js: ödeme işi varsa odemeCron koşar, yoksa çağrılmaz; radar vadeliyse radarTick koşar, değilse ne seçim ne pay", async () => {
   // ödeme işi: dönemi + 3 gün geçmiş iptal → bitti (eskisi gibi)
   let db = tamDb();
   for (const sql of ODEME_DURUM.iptalBitti) db.exec(sql);
@@ -637,7 +645,7 @@ test("cron17b batch düşer ve yoklama da okunamazsa (abonelik tablosu yok) adı
 });
 
 // ---- 8. inceleme 1: radar yoklaması radarTick seçimiyle birebir (kaynak koşulu dahil) ----
-test("cron17b inceleme 1: yoklamanın radar biti ⇔ radarTick seçimi boş değil (site/RSS, yalnız IG, LinkedIn bayrağı, zaman, kilit); yalnız IG'li rakipte YouTube aç kalmaz", async () => {
+pzttest("cron17b inceleme 1: yoklamanın radar biti ⇔ radarTick seçimi boş değil (site/RSS, yalnız IG, LinkedIn bayrağı, zaman, kilit); yalnız IG'li rakipte YouTube aç kalmaz", async () => {
   const { radarTick } = await import("./radar.js");
   const simdi = Date.now();
   const DURUM = [
@@ -1020,4 +1028,60 @@ test("synctik3 senkron sırası: dakika 40'ta yayın boşken yoklamada hazır va
     assert.ok(blogVar(c));
     assert.equal(c.sql.filter(x => x.startsWith(VADE)).length, 1);
   } finally { globalThis.fetch = f; }
+});
+
+// ---- cronpzt: saatlik dalın haftalık puan raporu penceresi gerçek saatten değil turun anından (scheduledTime) ----
+// Date.now'u verilen ana kaydırır (saat ilerlemeye devam eder: süre ölçümleri ve yaş eşikleri bozulmaz), fn bitince geri alır
+const saatKaydir = async (an, fn) => {
+  const eski = Date.now, r0 = eski(), fark = an - r0;
+  Date.now = () => eski() + fark;
+  try { return await fn(); } finally { Date.now = eski; }
+};
+const PZT_05 = Date.UTC(2026, 11, 28, 5, 0), SALI_05 = Date.UTC(2026, 11, 29, 5, 0);
+const prAdim = log => log.filter(x => x.startsWith("saatlik f")).map(x => x.match(/ pr:\d+ms\/(\d+)i\/(\d+)d /)?.slice(1).map(Number) ?? null);
+const kosAn = async (env, an) => {
+  const log = console.log, satir = [];
+  console.log = (...a) => satir.push(a.join(" "));
+  try { await worker.scheduled({ cron: "17 * * * *", scheduledTime: an }, env); } finally { console.log = log; }
+  return satir;
+};
+
+test("cronpzt: gerçek saat Pazartesi 05:00 UTC iken saatlik testler yine yeşil (tur günü Salı, rapor penceresi dışı); 5 test + e-posta inceleme 1 kaydırılmış saatle aynen geçer", async () => {
+  assert.equal(new Date(PZT_05).getUTCDay(), 1, "28.12.2026 Pazartesi");
+  assert.equal(new Date(Date.UTC(2026, 11, GUN)).getUTCDay(), 2, "testlerin tur günü Salı");
+  assert.deepEqual([...PZT.keys()].map(x => x.split(":")[0]), ["cron17 uçtan uca", "cron17b boş saat", "cron17 inceleme 1", "cron17c senkron turu", "cron17b index.js", "cron17b inceleme 1"]);
+  for (const [ad, fn] of PZT) await saatKaydir(PZT_05, async () => {
+    assert.equal(new Date(Date.now()).getUTCDay(), 1, `${ad}: Date.now Pazartesi`);
+    await fn();
+  });
+});
+
+test("cronpzt: puan raporu adımı turun anına (scheduledTime) göre: Pazartesi 05:17 → adım var (gerçek saat Salı olsa da), Salı 05:17 → yok (gerçek saat Pazartesi olsa da); scheduledTime yoksa şimdiki an", async () => {
+  // bayrak kapalı: pencere içinde yalnız kapı sorgusu (1 D1), satıra 'pr' adımı girer; pencere dışında 0 ifade, boş turda satır yok
+  for (const [an, simdi, beklenen] of [[PZT_05 + 17 * 6e4, SALI_05, [[0, 1]]], [SALI_05 + 17 * 6e4, PZT_05, []]]) {
+    const c = { cagri: 0, ifade: 0, sql: [] };
+    const log = await saatKaydir(simdi, () => kosAn({ DB: d1(tamDb(), c), VARLIK: r2() }, an));
+    assert.deepEqual(prAdim(log), beklenen, log.join("\n"));
+    assert.equal(c.cagri, 1 + beklenen.length, `${new Date(an).toISOString()}: ${c.cagri} çağrı`);
+  }
+  // bayrak açık: Pazartesi 05:17'de sıradaki adım (1) yazılır, hafta 2026-W52 (raporlanan hafta); Salı 05:17'de hiç yazılmaz
+  for (const [an, simdi, adim] of [[PZT_05 + 17 * 6e4, SALI_05, 1], [SALI_05 + 17 * 6e4, PZT_05, null]]) {
+    const db = tamDb();
+    db.prepare("INSERT INTO llm_ayar (anahtar, deger, updated_at) VALUES ('puan_rapor', '1', 0)").run();
+    const log = await saatKaydir(simdi, () => kosAn({ DB: d1(db), VARLIK: r2() }, an));
+    assert.deepEqual(db.prepare("SELECT hafta, adim FROM aivideo_puan_rapor").all().map(r => [r.hafta, r.adim]), adim ? [["2026-W52", adim]] : [], log.join("\n"));
+    assert.ok(!log.some(x => x.startsWith("puan rapor")), log.join("\n"));
+  }
+  // scheduledTime yoksa (elle tetik) şimdiki an: Date.now Pazartesi 05:00 → kapı sorgusu koşar, Salı → koşmaz
+  for (const [simdi, beklenen] of [[PZT_05, [[0, 1]]], [SALI_05, []]]) {
+    const log = await saatKaydir(simdi, () => kosAn({ DB: d1(tamDb()), VARLIK: r2() }, undefined));
+    assert.deepEqual(prAdim(log), beklenen, log.join("\n"));
+  }
+  assert.equal(C.cronAn(PZT_05), PZT_05);
+  assert.equal(await saatKaydir(SALI_05, () => C.cronAn(undefined)) >= SALI_05, true);
+  for (const x of [NaN, null, "1", Infinity]) assert.equal(Math.abs(C.cronAn(x) - Date.now()) < 1000, true, String(x));
+  // index.js: rapor pencere anı cronSaat ile aynı kaynaktan; Date.now() ile çağrı kalmadı
+  const src = read("./index.js");
+  assert.ok(src.includes("rp = await puanRaporTick(env, cronAn(event?.scheduledTime), { d1, agir });"));
+  assert.ok(!src.includes("puanRaporTick(env, Date.now()"));
 });

@@ -15,7 +15,7 @@ import { chatbot } from "./chatbot.js";
 import { SITES } from "./sites.js";
 // K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
 import { isVarlikGet, varlikImzaGet, varlikTemizUygula } from "./varlik.js";
-import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, SYNC_PARCA, senkronTuru, cmsBosta, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
+import { cronAn, cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR, SYNC_PARCA, senkronTuru, cmsBosta, saatlikIz, sayanFetch, senkronSatir } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü); cron17c: senkron turu + gözlem satırı
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
@@ -391,10 +391,11 @@ export default {
     // hiçbir istem ya da seçim bunu okumaz. CPU (adım tek başına soğuk ≤ 5 ms; turun toplamını bağlama çağrısı sayısı belirler, cron17):
     // aynı turda ağır iş çalıştıysa (ödeme/radar alt isteği ya da radar taraması) ya da kalan D1 < PUAN_RAPOR_D1_MAX ise adım
     // bu saat ertelenir (0 ifade). En sonda çalışır, kendinden sonra D1 harcayan iş yok; beklenmedik hata = tavan harcanmış sayılır.
+    // cronpzt: pencere turun anıyla (scheduledTime, cronSaat ile aynı kaynak) okunur; gerçek saat değil (canlıda ikisi ≈ eşit)
     const agir = (o.sub || 0) > 0 || (r.sub || 0) > 0 || (r.tarandi || 0) > 0;
     let rp = { d1: 0 };
     bas = Date.now();
-    try { rp = await puanRaporTick(env, Date.now(), { d1, agir }); if (rp.hata) console.log("puan rapor", rp.hata.slice(0, 80)); }
+    try { rp = await puanRaporTick(env, cronAn(event?.scheduledTime), { d1, agir }); if (rp.hata) console.log("puan rapor", rp.hata.slice(0, 80)); }
     catch (e) { rp = { d1: PUAN_RAPOR_D1_MAX }; console.log("puan rapor", e?.message?.slice(0, 80)); }
     if (rp?.d1) iz.adim("pr", bas, 0, rp.d1);
     const satir = iz.satir({ toplu: tm.toplu, yoklama: tm.yoklama });
