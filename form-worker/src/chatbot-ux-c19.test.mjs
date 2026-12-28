@@ -176,7 +176,8 @@ test("hata bölümü sunumu: ağ satırı, sınır kodlarında plan kilidi tonu 
 test("smc-hesap.js bağlantıları: istek son başarısız yanıtı tutar, çağıranlar HTTP durumunu verir, chatbot için bölüm izlenir, odak kart başlığında", () => {
   assert.ok(HESAP.includes(".then(function(j){if(z)clearTimeout(z);if(!(j._s>=200&&j._s<300))SON_HATA={s:j._s,e:typeof j.error==='string'?j.error:''};return j});"));
   assert.ok(HESAP.includes("return {d:'hata',kod:j.error||String(j._s),s:j._s};"));
-  assert.equal(HESAP.split("if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}").length - 1, 2);
+  /* hsux3: açık sayfalar (acikBasla) 'hata'da formu bırakır, tam sayfa hata ekranı yalnız korumaliBasla'da */
+  assert.equal(HESAP.split("if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}").length - 1, 1);
   /* gbux1: Genel bakış taslak 5xx/ağ hatası artık kart içi (gbKartHata); tam sayfa yalnız sınır kodunda hataGoster(j.error,o,j._s)
      (açılışta o=0; kart içi Yeniden dene'den gelirse o=1, odak yeni ekranın başlığına) */
   /* igux2: İçerik geçmişi de taslak 5xx/ağ hatasında kart içi uyarıya geçti (listeHata); tam sayfa yalnız tamSayfa'daki sınır kodu yolu */
@@ -205,6 +206,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f60"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f85" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f87" defer'), p);
   }
 });

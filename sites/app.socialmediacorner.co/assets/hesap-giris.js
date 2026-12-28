@@ -19,7 +19,7 @@ if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 10
 "Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.":"We can’t send email right now. Try again in a little while.",
 "Devam etmek için KVKK onay kutusunu işaretle.":"Tick the KVKK consent box to continue.",
 "Devam etmek için yapay zekâ onay kutusunu işaretle.":"Tick the AI consent box to continue.",
-"Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.":"The security check couldn’t load. Refresh the page and try again.",
+"Güvenlik doğrulaması yüklenemedi.":"The security check couldn’t load.",
 "Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.":"The security check isn’t finished yet. Wait a few seconds and try again.",
 "Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.":"The security check couldn’t be completed. Wait a moment and try again.",
 "Güvenlik doğrulaması başarısız oldu. Doğrulamayı yeniden tamamlayıp tekrar dene.":"The security check failed. Complete it again and retry.",
@@ -31,33 +31,49 @@ if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 10
 "{e} adresi doğrulandı. Devam etmek için giriş yap.":"Your address is verified. Log in to continue.",
 "Adresin {e} olarak değişti. Güvenlik için öbür cihazlardaki oturumlar kapandı.":"Your address is now {e}. For security, you’ve been logged out on your other devices."});
 
-/* ---- Turnstile (kayıt): açık render; jeton tek kullanımlık, her başarısız denemeden sonra sıfırlanır ---- */
+/* ---- Turnstile (kayıt): açık render; jeton tek kullanımlık, her başarısız denemeden sonra sıfırlanır ----
+   hsux3 (HI-8, HI-7): kutu HTML'de data-bekle ile gelir (65 px yer ayrılır, widget gelince form kaymaz); widget jeton ya da hata verince,
+   betik yüklenemezse ya da Turnstile yoksa (ÖRNEK, site anahtarı yok) kalkar. Betik yüklenemezse hata satırına var olan "Yeniden dene"
+   gelir: sayfa yenilenmez (yazılanlar durur), betik &r=n ile yeniden eklenir. */
 var TS=(function(){var m=d.querySelector('meta[name="turnstile-sitekey"]');return ((m&&m.getAttribute('content'))||'').trim()})();
-var tsId=null,tsTok='',tsHal='';
+var tsId=null,tsTok='',tsHal='',tsBetik=null,tsN=0;
 /* Turnstile betik adresi tek yerde; alan adı kit-izinli.json alanlar'da (onay 09.12) */
 var TS_BETIK='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=';
-function tsHataYaz(tr){var h=$('#k-turnstile-hata');if(h)h.textContent=tr?t(tr):''}
+function tsBekle(v){var k=$('#k-turnstile');if(!k)return;if(v)k.setAttribute('data-bekle','');else k.removeAttribute('data-bekle')}
+/* metin kendi span'ında; metin varken kutunun aria-describedby'ı span'a bağlanır (HTML'de boş satıra): açıklama "Yeniden dene" düğme metnini okumaz */
+function tsHataYaz(tr){var h=$('#k-turnstile-hata');if(!h)return;h.textContent='';if(tr)h.appendChild(el('span',null,t(tr),{id:'k-turnstile-hata-m'}));
+  var k=$('#k-turnstile');if(k)k.setAttribute('aria-describedby',tr?'k-turnstile-hata-m':'k-turnstile-hata');
+  if(tr&&tsHal==='yok'){var b=el('button','btn btn-cizgi btn-kucuk',t('Yeniden dene'),{type:'button'});b.addEventListener('click',tsYeniden);h.appendChild(d.createTextNode(' '));h.appendChild(b);return b}}
 function tsSifirla(){tsTok='';if(tsId!==null&&window.turnstile){try{window.turnstile.reset(tsId)}catch(e){}}}
-function tsYuklenemedi(){tsHal='yok';tsTok='';tsHataYaz('Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.')}
+/* odak kutudaysa (Yeniden dene sonrası yine başarısız) kutu gizlenir; odak yeni "Yeniden dene"ye geçer, body'ye düşmez */
+function tsYuklenemedi(){var k=$('#k-turnstile'),o=!!(k&&d.activeElement===k);tsHal='yok';tsTok='';tsBekle(false);var b=tsHataYaz('Güvenlik doğrulaması yüklenemedi.');
+  if(o&&b)b.focus()}
+function tsYeniden(){if(tsHal!=='yok')return;tsHal='';tsHataYaz('');if(tsBetik&&tsBetik.parentNode)tsBetik.parentNode.removeChild(tsBetik);tsBetik=null;
+  tsYukle();var k=$('#k-turnstile');if(k)k.focus()}
 function tsYukle(){
-  var k=$('#k-turnstile');if(!k||!TS||ORNEK||tsHal)return;
-  tsHal='yukleniyor';
+  var k=$('#k-turnstile');if(!k||tsHal)return;
+  if(!TS||ORNEK){tsBekle(false);return}
+  tsHal='yukleniyor';tsBekle(true);
   window.smcKayitTs=function(){
     try{
       tsId=window.turnstile.render(k,{sitekey:TS,appearance:'always',size:'flexible',language:dil,action:'register',
-        callback:function(v){tsTok=typeof v==='string'?v:'';tsHataYaz('')},
+        callback:function(v){tsTok=typeof v==='string'?v:'';tsBekle(false);tsHataYaz('')},
         'expired-callback':function(){tsSifirla()},
-        'error-callback':function(){tsTok='';tsHataYaz('Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.');return true}});
+        'error-callback':function(){tsTok='';tsBekle(false);tsHataYaz('Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.');return true}});
       tsHal='hazir';
     }catch(e){tsYuklenemedi()}
   };
-  var s=d.createElement('script');s.src=TS_BETIK+'smcKayitTs';s.async=true;s.defer=true; /* lint-izin: Turnstile, Cloudflare'in kendi betiği; CSP script-src'de izinli, kural istisnası kit-izinli.json'da (onay 09.12) */
+  if(window.turnstile&&typeof window.turnstile.render==='function'){window.smcKayitTs();return}
+  tsN++;
+  var s=tsBetik=d.createElement('script');s.src=TS_BETIK+'smcKayitTs'+(tsN>1?'&r='+tsN:'');s.async=true;s.defer=true; /* lint-izin: Turnstile, Cloudflare'in kendi betiği; CSP script-src'de izinli, kural istisnası kit-izinli.json'da (onay 09.12) */
   s.onerror=tsYuklenemedi;d.head.appendChild(s);
 }
 /* odak: widget çizildiyse kutuya, çizilmediyse (kutu boş ve gizli) hata metnine */
 function tsOdak(tr){tsHataYaz(tr);var k=$('#k-turnstile'),h=$('#k-turnstile-hata'),o=(k&&k.firstChild)?k:h;if(!o)return;if(o===h)h.setAttribute('tabindex','-1');o.focus()}
 
-/* ---- kayıt ---- */
+/* ---- kayıt ----
+   hsux3 GÜVENLİK: üç formda (kayıt, şifre sıfırlama, yeni şifre) gönder düğmesi HTML'de disabled başlar (form method="post");
+   submit işleyicisi bağlandıktan sonra açılır. Betik yoksa Enter ile örtük gönderim olmaz, şifre adrese yazılmaz. */
 function kayitKur(){
   var f=$('#f-kayit');if(!f)return;perf($('[type=submit]',f),'form');
   var kv=$('#k-kvkk'),ai=$('#k-ai');
@@ -71,7 +87,7 @@ function kayitKur(){
     hataYaz(ai,ai.checked?'':'Devam etmek için yapay zekâ onay kutusunu işaretle.');
     if(!ilkHata(f))return;bildir('');
     if(TS&&!ORNEK){
-      if(tsHal==='yok'){tsOdak('Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.');return}
+      if(tsHal==='yok'){tsOdak('Güvenlik doğrulaması yüklenemedi.');return}
       if(!tsTok){tsOdak('Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.');return}
     }
     var bitir=mesgul(b,'Hesap açılıyor…');
@@ -100,6 +116,7 @@ function kayitKur(){
       genelHata(j);
     });
   });
+  $('[type=submit]',f).disabled=false;
 }
 
 /* ---- şifre sıfırlama ---- */
@@ -122,6 +139,7 @@ function sifreKur(){
   });
   $('#sifre-tekrar').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Gönderiliyor…');
     gonder().then(function(j){bitir();if(sonuc(j))bildir('Bağlantı yeniden gönderildi.','ok')})});
+  $('[type=submit]',f).disabled=false;
 }
 
 /* ---- yeni şifre (#t=<bilet>) ---- */
@@ -148,6 +166,7 @@ function yeniKur(){
       genelHata(j);
     });
   });
+  $('[type=submit]',f).disabled=false;
 }
 
 /* ---- e-posta doğrulama (/hesap/eposta-dogrula · /en/hesap/verify-email) ----
@@ -173,7 +192,7 @@ function tamamGoster(e,degisti){
 function gecersizGoster(dolu){
   var jt=!!C.tokenAl(),k=$('[data-ekran="gecersiz"] .au-kart'),i=$('[data-ekran="gecersiz"] .st-simge');
   if(dolu){$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Ayarlar’dan başka bir adres dene.')}
-  if(k){k.classList.toggle('au-durum-hata',!dolu);k.setAttribute('role',dolu?'status':'alert')}
+  if(k){k.classList.toggle('au-durum-hata',!dolu);k.classList.toggle('au-durum-uyari',!!dolu);k.setAttribute('role',dolu?'status':'alert')}
   if(i){i.classList.toggle('st-simge-hata',!dolu);i.classList.toggle('st-simge-uyari',!!dolu)}
   /* 409 oturumsuz (ör. yeni cihaz): "Ayarlar’a git" kapıdan kayda düşmesin, girişe (?r= Ayarlar) gider */
   var ga=$('#dogrula-g-ayar'),gg=$('#dogrula-g-giris');if(dolu&&!jt&&ga&&gg)ga.setAttribute('href',gg.getAttribute('href'));

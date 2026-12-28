@@ -30,9 +30,9 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/studyo-auth.css?v=f14">
+<link rel="stylesheet" href="/assets/studyo-auth.css?v=f16">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<script src="/assets/smc-hesap.js?v=f85" defer></script>
+<script src="/assets/smc-hesap.js?v=f87" defer></script>
 </head>
 <body class="hs-govde au-govde" data-sayfa="kayit">
 <script src="/assets/panel.js?v=f22" async></script>
@@ -60,17 +60,17 @@
     <a class="st-ust-link" href="/fiyatlar">Planlar</a>
 </div>
 
-<main id="icerik" class="au-ana" tabindex="-1" aria-busy="true" aria-labelledby="h-kayit">
+<main id="icerik" class="au-ana" tabindex="-1" aria-labelledby="h-kayit">
   <div id="not" class="bildirim" role="status" aria-live="polite"></div>
   <noscript><p class="bildirim bildirim-uyari">Bu sayfa JavaScript ile çalışır. Tarayıcında JavaScript’i açıp yeniden dene.</p></noscript>
 
-  <section class="auth" data-ekran="ana" aria-labelledby="h-kayit" hidden>
+  <section class="auth" data-ekran="ana" aria-labelledby="h-kayit">
     <div class="au-kart">
       <div class="ekran-bas">
         <h1 id="h-kayit" tabindex="-1">Hesap oluştur</h1>
         <p class="giris-p">Bir dakikalık kayıt; ardından marka sesini birlikte kuralım.</p>
       </div>
-      <form data-sk-noform class="form au-form" id="f-kayit" novalidate aria-labelledby="h-kayit">
+      <form data-sk-noform class="form au-form" id="f-kayit" method="post" novalidate aria-labelledby="h-kayit">
         <div class="alan-k">
           <label class="etiket" for="k-ad">Ad soyad</label>
           <input class="kutu" id="k-ad" name="name" type="text" autocomplete="name" maxlength="120" required aria-describedby="k-ad-hata">
@@ -103,10 +103,10 @@
           <p class="kvkk" id="k-ai-bag"><a class="bag" href="/kvkk#yapay-zeka" target="_blank" rel="noopener">Yapay zekâ ile taslak üretimi hakkında (yeni sekmede açılır)</a></p>
         </div>
         <div class="alan-k au-ts">
-          <div class="au-ts-kutu" id="k-turnstile" data-action="register" tabindex="-1" aria-describedby="k-turnstile-hata"></div>
+          <div class="au-ts-kutu" id="k-turnstile" data-action="register" data-bekle tabindex="-1" aria-describedby="k-turnstile-hata"></div>
           <p class="alan-hata" id="k-turnstile-hata"></p>
         </div>
-        <button type="submit" class="btn btn-ana btn-tam">Ücretsiz denemeyi başlat</button>
+        <button type="submit" class="btn btn-ana btn-tam" disabled>Ücretsiz denemeyi başlat</button>
       </form>
       <p class="alt-gecis">Zaten hesabın var mı? <a class="bag" href="/hesap/giris">Giriş yap</a></p>
     </div>
