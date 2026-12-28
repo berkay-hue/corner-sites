@@ -336,8 +336,8 @@ test("igux11 ?v: smc-hesap.js f80 (33 sayfa), smc-hesap.css f59 (12; gbux12), ai
   let js = 0, css = 0, atl = 0;
   for (const p of htmller(kokDir)) {
     const h = readFileSync(p, "utf8");
-    if (h.includes("smc-hesap.js")) { assert.match(h, /smc-hesap\.js\?v=f90"/, p); js++; }
-    if (h.includes("smc-hesap.css")) { assert.match(h, /smc-hesap\.css\?v=f63"/, p); css++; }
+    if (h.includes("smc-hesap.js")) { assert.match(h, /smc-hesap\.js\?v=f91"/, p); js++; }
+    if (h.includes("smc-hesap.css")) { assert.match(h, /smc-hesap\.css\?v=f64"/, p); css++; }
     if (h.includes("aivideo-taslak-liste.js")) { assert.match(h, /aivideo-taslak-liste\.js\?v=f8"/, p); atl++; }
   }
   assert.equal(js, 33); assert.equal(css, 12); assert.equal(atl, 2);

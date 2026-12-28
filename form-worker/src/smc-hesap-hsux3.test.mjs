@@ -358,7 +358,7 @@ test("?v: smc-hesap.js f90 (33; hsux8), studyo-auth.css f18 (16; hsux8) TR + EN;
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f90" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f91" defer><\/script>/g) || []).length;
     say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f8[5-9]"|studyo-auth\.css\?v=f1[4-7]"/.test(h), p);
   }

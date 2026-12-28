@@ -117,7 +117,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "{p} bağlantısını onaylamadın. İstediğin zaman yeniden deneyebilirsin.":"You didn’t approve the {p} connection. You can try again any time.",
 "{p} hesabını bağla":"Connect {p}",
 "{p} yetkisinin süresi doldu.":"{p} access has expired.",
-"{p} şu an yanıt vermedi. Biraz sonra yeniden dene.":"{p} didn’t respond just now. Try again in a little while.",
+"{p} şu an yanıt vermedi. Biraz sonra yeniden dene.":"{p} didn’t respond just now. Try again in a little while.","Son eşitleme olmadı; kendiliğinden yeniden deneniyor.":"The last sync didn’t go through; it’s retrying on its own.",
 "Çok fazla deneme. Biraz bekleyip yeniden dene.":"Too many attempts. Wait a little and try again.",
 "Çok fazla hatalı deneme. 15 dakika bekleyip yeniden dene.":"Too many failed attempts. Wait 15 minutes and try again.",
 "Çıkış yaptın.":"You are logged out.",
@@ -663,7 +663,9 @@ function tonAd(k){return t(TON[k]||k)}
 /* ---- bağlantılar ---- */
 /* Kart: platform ikonu, durum çipi (Bağlı / Bağlı değil / Yakında), neden bağlanır, Pro rozeti + Planlar bağlantısı.
    Uçlar aynı: /app/connections, /app/connect (OAuth başlangıcı), /app/connect/finish, /app/disconnect. */
-var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet rozet-notr','Bağlı değil'],yenile:['rozet rozet-uyari','Yetki yenilenmeli'],izin:['rozet rozet-uyari','Yakında'],hazir:['rozet rozet-uyari','Yakında'],kapali:['rozet rozet-notr','Yakında'],taken:['rozet rozet-uyari','Bağlanamadı'],bekliyor:['rozet rozet-bilgi','Bağlanıyor'],koptu:['rozet rozet-uyari','Bağlantı koptu']};
+/* hsux6 (UX-22): "Yakında" (izin, hazir, kapali) nötr — kullanıcının yapacağı bir şey yok; taken hata (bağlanamadı); koptu/yenile uyarı kalır */
+var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet rozet-notr','Bağlı değil'],yenile:['rozet rozet-uyari','Yetki yenilenmeli'],izin:['rozet rozet-notr','Yakında'],hazir:['rozet rozet-notr','Yakında'],kapali:['rozet rozet-notr','Yakında'],taken:['rozet rozet-hata','Bağlanamadı'],bekliyor:['rozet rozet-bilgi','Bağlanıyor'],koptu:['rozet rozet-uyari','Bağlantı koptu']};
+var YAKINDA={izin:1,hazir:1,kapali:1};
 var SVGNS='http://www.w3.org/2000/svg';
 /* sade çizgi ikonlar; marka logosu dosyası yok */
 var PIKON={linkedin:[['rect',{x:3,y:3,width:18,height:18,rx:3}],['path',{d:'M8 10.5V17M8 7.25v.01M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17'}]],
@@ -680,29 +682,37 @@ function bagDurum(p,r,kapali){
   if(!r)return {s:kapali?'kapali':'hazir'};
   var kul=r.handle||r.label||'';
   if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null};
-  if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,neden:r.reason==='reauth_required'?'reauth':null};
+  /* hsux6 (VE-3, UX-24; Ç2): sync = son eşitleme geçici olarak olmadı, sunucu kendisi yeniden dener → hesap bağlı (esit: tek soluk satır, eylem yok);
+     account_changed = koptu kalıbı (reauth_required gibi, kod Ayrıntılar'da); neden yoksa (eski kayıt) bugünkü "Yetki yenilenmeli" */
+  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:null,esit:true};
+  if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,neden:r.reason==='reauth_required'||r.reason==='account_changed'?'reauth':null,kod:r.reason==='account_changed'?'account_changed':r.reason==='reauth_required'?'reauth_required':null};
   if(r.status==='available')return {s:'yok'};
   if(p==='instagram'&&(r.status==='not_configured'||r.status==='review'||r.status==='no_api'))return {s:'izin'};
   return {s:'hazir'};
 }
 function bagCiz(){
   var kap=$('#baglar');kap.textContent='';kap.removeAttribute('aria-busy');
-  var koptuP=bagP.filter(function(p){return p!=='instagram'&&bagKoptu(bag[p])})[0]||null,koptuVar=bagP.some(function(p){return bagKoptu(bag[p])});
-  bagP.forEach(function(p){
-    var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
+  /* hsux6 (OZ-9): görünüm sırası — sorunlu ve bağlanabilir kartlar önce, "Yakında" kartları en sonda (bagP sırası, Genel bakış satırları aynı kalır) */
+  var yk=function(p){return !!YAKINDA[(bag[p]||{s:'hazir'}).s]},sira=bagP.filter(function(p){return !yk(p)}).concat(bagP.filter(yk));
+  /* hsux6 (UX-20, OZ-9, H-4, K7): sayfanın tek birincili (.btn-ana + data-birincil, panel.js) — 1) Meta dışı ilk kopmuş kartın "Yeniden bağla"sı,
+     2) yoksa Meta dışı ilk bağlanabilir kartın "Bağla"sı (yönlendirilirken de aynı kartta kalır), 3) yoksa birincil yok. Faz 8'de "Planları gör"
+     birincildi; artık hiç işaret almaz (metni ve yeri aynı). Instagram (Meta) düğmeleri .btn-ink kalır. İnceleme B8: kopmuş bir hesap varken
+     (Instagram dahil) acil iş yeniden bağlamak, "Bağla" amber olmaz. */
+  var md=sira.filter(function(p){return p!=='instagram'}),koptuP=md.filter(function(p){return bagKoptu(bag[p])})[0]||null,koptuVar=sira.some(function(p){return bagKoptu(bag[p])}),
+    baglaP=koptuVar?null:(md.filter(function(p){var s=(bag[p]||{}).s;return s==='yok'||s==='bekliyor'})[0]||null);
+  sira.forEach(function(p){
+    var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p+(YAKINDA[s]?' izin-'+p:'')});
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
     var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'));bas.appendChild(adK);
     var rz=rozetOf(B);bas.appendChild(el('span',rz[0],t(rz[1])));k.appendChild(bas);
     k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':p==='youtube'?'Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
-    var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');var plA=el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'});pl.appendChild(plA);k.appendChild(pl);
-    /* Faz 8: birincil ipucu yalnız Meta dışı ilk eyleme (Planları gör); Meta .btn-ink düğmeleri işaretsiz kalır.
-       ytreauth: Meta dışı kopmuş bağlantı varsa sayfanın tek birincili onun "Yeniden bağla"sı (aşağıda); Planları gör işaretsiz.
-       İnceleme B8: yalnız Instagram kopuksa da Planları gör birincil olmaz (acil iş yeniden bağlamak; Meta düğmesi Faz 8 gereği amber değil) */
-    if(!kap.querySelector('[data-birincil]')&&!koptuVar)plA.setAttribute('data-birincil','');
+    var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');pl.appendChild(el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'}));k.appendChild(pl);
     var ey=el('div','eylemler');
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
     if(s==='bagli'||s==='yenile'){if(B.kul){var kim=el('p','bag-kim-sira');kim.appendChild(el('span','bag-kim kullanici',B.kul));k.appendChild(kim)}
-      var tt=tarih(B.tarih);if(tt)k.appendChild(el('p','ince',t('Bağlanma tarihi: {t}',{t:tt})))}
+      var tt=tarih(B.tarih);if(tt)k.appendChild(el('p','ince',t('Bağlanma tarihi: {t}',{t:tt})));
+      /* hsux6 (VE-3): geçici eşitleme hatası — uyarı kutusu, eylem ve birincil yok; sunucu kendisi yeniden dener */
+      if(B.esit)k.appendChild(el('p','ince bag-esit',t('Son eşitleme olmadı; kendiliğinden yeniden deneniyor.')))}
     if(s==='bagli'){
       /* seçmeli ek izinler: yalnız sunucunun açık dediği ya da verilmiş olanlar gelir; düğme yalnız bu izni ister, verilmiş olanlar korunur */
       if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver',p==='tiktok'?'TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.':p==='youtube'?'YouTube’a yükleme için izin ver: planlanan Shorts videoları bu kanala, her video için seçtiğin başlık ve gizlilikle yüklenir.':'İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
@@ -723,31 +733,35 @@ function bagCiz(){
       /* kod yalnız Ayrıntılar'da */
       var kd=el('details','acilir');kd.appendChild(el('summary',null,t('Ayrıntılar')));
       kd.appendChild(el('p','ince',t('Bu genelde izni {p} hesap ayarlarından kaldırınca, hesabın şifresi değişince ya da iznin süresi dolunca olur. Yeniden bağla seni {p} onay ekranına götürür; daha önce verdiğin paylaşım izni yine istenir.',{p:ad})));
-      kd.appendChild(el('p','kod',t('Kod: reauth_required')));k.appendChild(ey);k.appendChild(kd);kap.appendChild(k);return}
+      kd.appendChild(el('p','kod',t('Kod: {k}',{k:B.kod||'reauth_required'})));k.appendChild(ey);k.appendChild(kd);kap.appendChild(k);return}
     if(s==='yenile'){var u=el('div','bildirim bildirim-uyari');u.appendChild(el('strong',null,t('{p} yetkisinin süresi doldu.',{p:ad})));u.appendChild(el('p',null,t('Yeniden yetkilendirince ölçümler kaldığı yerden sürer. Taslakların etkilenmez.')));k.appendChild(u);
       ey.appendChild(btn('btn-ink btn-kucuk','Yeniden yetkilendir',null,function(b){baglan(p,b)}));var kb2=kaldirB();kb2.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb2)}
     if(s==='yok'||s==='bekliyor'){
-      var bb=btn('btn-ink btn-kucuk','Bağla',null,function(b){baglan(p,b)});bb.setAttribute('aria-label',t('{p} hesabını bağla',{p:ad}));
+      var bb=btn(p===baglaP?'btn-ana btn-kucuk':'btn-ink btn-kucuk','Bağla',null,function(b){baglan(p,b)});bb.setAttribute('aria-label',t('{p} hesabını bağla',{p:ad}));
+      if(p===baglaP)bb.setAttribute('data-birincil','');
       if(s==='bekliyor'){bb.setAttribute('aria-busy','true');bb.setAttribute('aria-disabled','true')}ey.appendChild(bb)}
-    if(s==='izin'||s==='hazir'||s==='kapali'){
+    /* hsux6 (UX-22): "Yakında" kartında pasif düğme yok (sekme durağı da yok); açıklama satırı kalır, kart aria-describedby ile ona bağlı */
+    if(YAKINDA[s]){
       var acik=s==='izin'?'Instagram bağlantısı Meta’nın uygulama incelemesini bekliyor. İnceleme bitince bu düğme açılır.':s==='kapali'?'Yeni bağlantılar şu an kapalı. Açıldığında bu düğme çalışır.':'{p} bağlantısı henüz hazır değil. Hazır olunca bu düğme açılır.';
-      var ib=btn('btn-ink btn-kucuk','Yakında');ib.setAttribute('aria-disabled','true');ib.setAttribute('aria-label',t('{p} hesabını bağla',{p:ad})+' — '+t('Yakında'));ib.setAttribute('aria-describedby','izin-'+p);ey.appendChild(ib);
-      k.appendChild(ey);k.appendChild(el('p','ince bag-acik',t(acik,{p:ad}),{id:'izin-'+p}));kap.appendChild(k);return}
+      k.appendChild(el('p','ince bag-acik',t(acik,{p:ad}),{id:'izin-'+p}));kap.appendChild(k);return}
     if(s==='taken'){var h=el('div','bildirim bildirim-hata');h.appendChild(el('strong',null,t('Bu hesap başka bir Corner hesabına bağlı.')));
       h.appendChild(el('p',null,t('Bu {p} hesabı başka bir Corner sitesindeki (örneğin Brand Corner) ya da başka bir kullanıcıdaki hesaba bağlı. Önce orada bağlantıyı kaldır, sonra burada yeniden dene.',{p:ad})));
       h.appendChild(el('p','kod',t('Kod: taken')));k.appendChild(h);
-      var det=el('details','acilir');det.appendChild(el('summary',null,t('Bağlantıyı nasıl kaldırırım?')));var ol=el('ol');
+      /* hsux6 (UX-23): çözüm adımları açık gelir */
+      var det=el('details','acilir',null,{open:''});det.appendChild(el('summary',null,t('Bağlantıyı nasıl kaldırırım?')));var ol=el('ol');
       ['Bağlı olduğu Corner hesabında oturum aç.','Bağlantılar ya da Panel sayfasında bu hesabın bağlantısını kaldır.','Buraya dönüp Yeniden dene düğmesine bas.'].forEach(function(x){ol.appendChild(el('li',null,t(x)))});det.appendChild(ol);
       ey.appendChild(btn('btn-ink btn-kucuk','Yeniden dene',null,function(b){baglan(p,b)}));k.appendChild(ey);k.appendChild(det);kap.appendChild(k);return}
     k.appendChild(ey);kap.appendChild(k);
   });
 }
-function odakKart(p){var h=$('#bk-'+p);if(h)h.focus()}
+/* hsux6 (HI-5): kart çizimde yoksa (ör. kaldırılan TikTok listeden düşer) odak sayfa başlığına */
+function odakKart(p){var h=$('#bk-'+p)||$('#h-bag');if(h)h.focus()}
 function baglan(p,_b,izin){
   var once=bag[p];bag[p]={s:'bekliyor'};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');mesgulDuyur('Yönlendiriliyor…');
   if(ORNEK){zaman(function(){var iz=null;if(izin&&izin.length&&once&&once.izin){iz={};Object.keys(once.izin).forEach(function(x){iz[x]=izin.indexOf(x)>=0?{acik:true,verildi:true}:once.izin[x]})}
     bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString(),izin:iz};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:BAGAD[p]});odakKart(p)},900);return}
-  istek('/app/connect','POST',{platform:p,izin:izin||[]}).then(function(j){
+  /* hsux6 (VE-7): dönüş dili sayfanın dili (sunucu yalnız "tr"/"en" kabul eder, dönüş yolu sabit tablodan; alan yoksa hesabın dili) */
+  istek('/app/connect','POST',{platform:p,izin:izin||[],lang:dil}).then(function(j){
     if(j._s===200&&typeof j.url==='string'){var ok=false;try{ok=new URL(j.url).protocol==='https:'}catch(e){}
       if(ok){location.assign(j.url);return}}
     bag[p]=once;mesgulDuyur('');
@@ -763,10 +777,12 @@ function koparAc(p,tetik){koparP=p;var ad=BAGAD[p];$('#dlg-kopar-b').textContent
 function baglarKur(){
   if(!$('#baglar'))return;
   $('#kopar-evet').addEventListener('click',function(){var b=this,p=koparP;if(!p||bosMu(b))return;
-    function bitti(){$('#dlg-kopar').close();bag[p]={s:'yok'};bagCiz();bildir('{p} bağlantısı kaldırıldı.','ok',{p:BAGAD[p]});odakKart(p)}
-    if(ORNEK){bitti();return}
+    /* hsux6 (HI-5): bitti() yalnız diyaloğu kapatır ve bildirir; kartlar liste döndükten sonra bir kez çizilir, odak o kartın başlığına
+       (önce çizip odaklayınca hemen gelen liste kartları yeniden kurup odağı siliyordu). Liste alınamazsa yerel durumla çizilir. */
+    function bitti(){$('#dlg-kopar').close();bag[p]={s:'yok'};bildir('{p} bağlantısı kaldırıldı.','ok',{p:BAGAD[p]})}
+    if(ORNEK){bitti();bagCiz();odakKart(p);return}
     var bitir=mesgul(b,'Kaldırılıyor…');
-    istek('/app/disconnect','POST',{platform:p}).then(function(j){bitir();if(j._s===200){bitti();baglarGetir();return}$('#dlg-kopar').close();genelHata(j)});
+    istek('/app/disconnect','POST',{platform:p}).then(function(j){bitir();if(j._s===200){bitti();return baglarGetir().then(function(r){if(!r||r._s!==200)bagCiz();odakKart(p)})}$('#dlg-kopar').close();genelHata(j)});
   });
 }
 function baglarGetir(soz){
@@ -823,11 +839,15 @@ function baglarYukle(son){
       if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}TEKRAR=baglarYukle;hataGoster(j.error||String(j._s),0,j._s);return}
       ekran('ana');cmsBasla();
       if(!don)return;
+      /* hsux6 (HI-5): her dönüş bildiriminde odak o kartın başlığına; (VE-16) sunucu kullanıcı reddini "denied", sağlayıcı hatasını "error" yazar */
       var ad=BAGAD[don.p];
+      if(f&&f.error==='taken'){bag[don.p]={s:'taken'};bagCiz()}
+      odakKart(don.p);
       if(don.r==='denied'){bildir('{p} bağlantısını onaylamadın. İstediğin zaman yeniden deneyebilirsin.','uyari',{p:ad});return}
+      if(don.r==='error'){bildir('{p} şu an yanıt vermedi. Biraz sonra yeniden dene.','hata',{p:ad});return}
       if(!f){bildir('{p} bağlantısı tamamlanamadı. Yeniden bağlanmayı dene.','uyari',{p:ad});return}
-      if(f._s===200){bildir('{p} bağlandı.','ok',{p:ad});odakKart(don.p);return}
-      if(f.error==='taken'){bag[don.p]={s:'taken'};bagCiz();odakKart(don.p);return}
+      if(f._s===200){bildir('{p} bağlandı.','ok',{p:ad});return}
+      if(f.error==='taken')return;
       if(f.error==='ticket_owner'){bildir('Bu bağlantı başka bir oturumda başlatıldı. Buradan yeniden bağlanmayı dene.','uyari');return}
       if(f.error==='ticket'){bildir('Bağlantının süresi doldu. Yeniden bağlanmayı dene.','uyari');return}
       if(f._s===502){bildir('{p} şu an yanıt vermedi. Biraz sonra yeniden dene.','hata',{p:ad});return}
@@ -1834,7 +1854,7 @@ function gbTaslakCiz(){
 }
 /* ytreauth (26.12; Bağlı hesaplar bagCiz de kullanır): sunucu hatalı satıra neden yazar (reason: reauth_required | account_changed | sync). reauth_required = sağlayıcı izni geri
    çekti ya da süresi doldu; senkron durur, kullanıcı yeniden bağlar. Durum yine 'yenile' (kaldırma, Genel bakış sayımı aynı), yalnız metin ve
-   rozet "Bağlantı koptu" / "Yeniden bağla". Öteki nedenler eski metinde. */
+   rozet "Bağlantı koptu" / "Yeniden bağla". hsux6: account_changed da bu kalıpta (kod B.kod); sync bağlı sayılır (bagDurum esit); nedensiz eski metin. */
 function bagKoptu(B){return !!B&&B.s==='yenile'&&B.neden==='reauth'}
 function rozetOf(B){return bagKoptu(B)?ROZET.koptu:(ROZET[B&&B.s]||ROZET.hazir)}
 function gbBagCiz(){

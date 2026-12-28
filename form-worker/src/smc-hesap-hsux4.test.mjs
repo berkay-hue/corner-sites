@@ -68,10 +68,11 @@ test("1b) Kurulum: üç panel fieldset disabled + aria-busy (ad h2'den), Devam m
 test("1c) Bağlantılar: #baglar aria-busy + iki iskelet kart (gerçek kart kalıbında, aria-hidden); izinler açılırı hemen görünür", () => {
   const G = "        ", ISK = (ek) => `${G}<div class="sheet bag-kart bag-iskelet" aria-hidden="true">\n${G}  <div class="bag-bas"><span class="bag-simge"></span><span class="ck-iskelet ck-iskelet--metin bag-iskelet-ad"></span></div>\n` +
     `${G}  <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80 bag-iskelet-neden"></span>\n${G}  <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 bag-iskelet-plan"></span>\n` +
-    `${G}  <div class="eylemler"><span class="ck-iskelet bag-iskelet-dugme"></span></div>\n${ek ? `${G}  ${ek}\n` : ""}${G}</div>\n`;
+    `${ek ? "" : `${G}  <div class="eylemler"><span class="ck-iskelet bag-iskelet-dugme"></span></div>\n`}${ek ? `${G}  ${ek}\n` : ""}${G}</div>\n`;
   for (const [p] of SAYFA.baglantilar) {
     const a = bolum(oku(p), "ana");
     // inceleme B9: iskelet kartlar okunur satırlarda; ikinci (Instagram) kart inceleme açıklamasının yerini ayırır
+    // hsux6 (UX-22): "Yakında" kartında düğme yok — ikinci iskelette düğme yeri de yok
     assert.ok(a.includes(`<div class="baglar" id="baglar" aria-busy="true">\n${ISK("")}${ISK('<span class="ck-iskelet ck-iskelet--w80 bag-iskelet-acik"></span>')}      </div>`), p);
     assert.match(a, /<details class="acilir izinler">/, p);
     assert.match(a, /<h1 id="h-bag" tabindex="-1">/, p);
@@ -143,7 +144,7 @@ test("1g) J oturumKur Ayarlar'da data-hs-bekle bölümlerini açar (aria-busy, i
   assert.ok(f.includes("$$('[data-hs-bekle]').forEach(function(x){x.removeAttribute('data-hs-bekle');x.removeAttribute('aria-busy');x.removeAttribute('inert')});"));
   assert.ok(f.indexOf("[data-hs-bekle]") > f.indexOf("if(e)e.textContent=KULLANICI.email||''"), "ad/e-posta yazıldıktan sonra (iskelet textContent ile gider)");
   assert.ok(f.indexOf("[data-hs-bekle]") < f.indexOf("ayarDogrula();"), "doğrulama durumu açılmış bölüme çizilir");
-  assert.ok(dilim(J, "function bagCiz(){", "\n  bagP.forEach").includes("var kap=$('#baglar');kap.textContent='';kap.removeAttribute('aria-busy');"));
+  assert.ok(dilim(J, "function bagCiz(){", "\n  sira.forEach").includes("var kap=$('#baglar');kap.textContent='';kap.removeAttribute('aria-busy');"));
 });
 
 /* ================= 2) paralel istek ================= */
@@ -223,7 +224,8 @@ test("3a) baglarYukle: önden başlayan sözü bir kez tüketir; liste hatasınd
   assert.ok(L.includes("hata:server")); assert.equal(ctx.TEKRAR, ctx.baglarYukle); assert.equal(son, 1);
   ctx.kod = 200; const t = ctx.TEKRAR; ctx.TEKRAR = null; let son2 = 0; t(() => son2++); await tik(); await tik();
   assert.ok(L.includes("bagSoz") && L.includes("ekran:ana") && L.includes("cms")); assert.equal(son2, 1); assert.equal(ctx.TEKRAR, null);
-  assert.ok(f.includes("if(f._s===200){bildir('{p} bağlandı.','ok',{p:ad});odakKart(don.p);return}"), "dönüş bildirimleri aynı");
+  // hsux6 (HI-5): odak her dönüşte bildirimden önce kart başlığına (odakKart(don.p) tek yerde); başarı bildirimi aynı
+  assert.ok(f.includes("odakKart(don.p);") && f.includes("if(f._s===200){bildir('{p} bağlandı.','ok',{p:ad});return}"), "dönüş bildirimleri aynı");
   assert.ok(!/location\.reload/.test(f));
 });
 test("3b) JK kurulumYukle: C.on.voice bir kez; 200'de sesDoldur → kurulumCiz → kilit açılır → ekran('ana'); hata → C.tekrar(kurulumYukle) + son", async () => {
@@ -355,8 +357,8 @@ test("?v: smc-hesap.js f90 (33; hsux8), smc-hesap.css f63 (12) TR + EN; eski f87
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f90" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f63">/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f91" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f64">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f8[789]"|smc-hesap\.css\?v=f6[12]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });

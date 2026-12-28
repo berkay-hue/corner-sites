@@ -667,6 +667,14 @@ body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.acilir{margin-top:var(--s1)
 body[data-sayfa="baglantilar"] .st-icerik .izinler{margin-top:var(--s2);padding:0;border:0}
 body[data-sayfa="baglantilar"] .st-icerik .acilir summary{min-height:var(--kontrol);color:var(--ink2);font:var(--t-13);font-weight:var(--ck-fw-orta)}
 body[data-sayfa="baglantilar"] .st-icerik .acilir summary:hover{color:var(--ink)}
+/* hsux6 (UX-23): özet satırında açılır ok (studyo.css .st-acilir kalıbı) — kapalıyken sağa, açılınca aşağı döner; renk metinle aynı (koyu ve
+   zorunlu renklerde de görünür). studyo-hesap.css summary'yi flex yaptığı için yerleşik üçgen çıkmıyordu */
+body[data-sayfa="baglantilar"] .st-icerik .acilir summary{gap:var(--s2);list-style:none}
+body[data-sayfa="baglantilar"] .st-icerik .acilir summary::-webkit-details-marker{display:none}
+body[data-sayfa="baglantilar"] .st-icerik .acilir summary::after{content:"";flex:none;width:var(--s1b);height:var(--s1b);margin:0 var(--s1) 0 var(--s0);border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform var(--sure-hizli) var(--egri)}
+body[data-sayfa="baglantilar"] .st-icerik .acilir[open]>summary::after{transform:rotate(45deg)}
+/* hsux6 (VE-3): geçici eşitleme satırı soluk, uyarı tonu yok */
+body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.bag-esit{color:var(--ck-mute)}
 body[data-sayfa="baglantilar"] .st-icerik .acilir ol,
 body[data-sayfa="baglantilar"] .st-icerik .acilir ul{max-width:72ch;padding:var(--s1) 0 var(--s2) var(--s5);color:var(--ink2);font:var(--t-13)}
 @media (max-width:768px){
@@ -949,7 +957,8 @@ body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-plan{height:
 @media (pointer:coarse){
   body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.eylemler>.bag-iskelet-dugme{height:var(--hedef,var(--dokunma))}
 }
-/* Instagram kartı bugün hep "Meta incelemesi" açıklamasıyla gelir (iki satır): ikinci iskelet o satırın yerini ayırır */
+/* Instagram kartı bugün hep "Meta incelemesi" açıklamasıyla gelir (iki satır): ikinci iskelet o satırın yerini ayırır; hsux6: "Yakında" kartında
+   düğme olmadığı için ikinci iskelette düğme yeri yok */
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-acik{height:calc(var(--ck-lh-12) * 2)}
 /* dar kapta neden cümlesi iki, Instagram açıklaması üç satıra kırılır (ölçüm, 16 px kenar boşluklu kap: TR ve açıklama ≤ 348 px ekran,
    EN neden ≤ 406 px ekran) */
