@@ -1,4 +1,8 @@
-/* varlik.css?v=f14 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f17 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f17: içerik f16 ile aynı (ölçümde ara sürüm çağrılmış olabilir; ?v bir kez daha yükseltildi).
+   f16 (ktux1 inceleme): bırakma alanının "üzerinde" hâli amber değil (düz --sel-mark kenar + --yuzey-hover zemin).
+   f15 (ktux1): seçili kart ve basılı Seç amber değil (--sel-mark / --ink); ≤560'ta Sırala/Seç/Çöp satırı yerini tutar (CLS);
+   forced-colors'ta bırakma alanı kesik, üzerindeyken 3 px Highlight; kuyruk satırında seçim meta satırı.
    f14 (kısayol inceleme notu 3, WCAG 2.4.11): ≥861 px'te Seç kipi açıkken (#vk-secbar görünür) html scroll-padding-bottom yapışkan
    çubuğun boyunu da içerir — Tab ile kaydırılan kart seçim kutusu çubuğun arkasında kalmaz (1024 px bant kapalı: 4/21 gizliydi).
    f13 (inceleme #5): ≥861 px'te çerez bandı açıkken (html.ckb-acik) Seç kipi çubuğu .vk-secbar bandın üstüne kalkar
@@ -48,7 +52,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kota__metin{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums;min-block-size:1lh}
 .vk-kota--dolu .vk-kota__metin{color:var(--warn-on-soft)}
 .vk-birak{display:grid;justify-items:center;gap:var(--s2);min-width:0;padding:var(--g2);border:2px dashed var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);text-align:center}
-.vk-birak--uzerinde{border-color:var(--accent);background:var(--accent-soft)}
+.vk-birak--uzerinde{border-style:solid;border-color:var(--sel-mark);background:var(--yuzey-hover)}
 .vk-birak__metin{color:var(--ink)}
 .vk-birak__not{max-width:60ch;overflow-wrap:anywhere}
 .vk-secenek{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3) var(--g2);min-width:0}
@@ -57,6 +61,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-is{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,12rem);gap:var(--s1) var(--s3);align-items:center;min-width:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .vk-is__ad{min-width:0;font:var(--t-14);color:var(--ink);overflow-wrap:anywhere}
 .vk-is__durum{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+/* ktux1: yüklemenin seçimleri (Logo olarak · etiket: …) ad ile durum arasında, tam genişlik */
+.vk-is__meta{grid-column:1/-1;min-width:0;margin:0;overflow-wrap:anywhere}
 .vk-is--ok .vk-is__durum{color:var(--ok-on-soft)}
 .vk-is--hata .vk-is__durum{color:var(--danger-on-soft)}
 
@@ -90,13 +96,14 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kota-yon{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--warn-soft);color:var(--warn-on-soft)}
 .vk-kota-yon>p{flex:1 1 16rem;min-width:0;margin:0;overflow-wrap:anywhere}
 .vk-bos-temizle{justify-self:start}
-#vk-sec-kip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+/* ktux1 (STD:189): açık temada amber kenar yok — basılı Seç nötr zemin + mürekkep kenar; forced'ta Highlight (aşağıda) */
+#vk-sec-kip[aria-pressed="true"]{background:var(--yuzey-hover);border-color:var(--ink);color:var(--ink)}
 
 /* ızgara */
 .vk-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:var(--g2);min-width:0;margin:0;padding:0;list-style:none}
 .vk-kart{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .vk-izgara--sec .vk-kart{cursor:pointer}
-.vk-kart--secili{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.vk-kart--secili{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 .vk-sec{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);border-radius:var(--ck-r-md);background:var(--surface)}
 .vk-izgara:not(.vk-izgara--sec) .vk-sec{display:none}
 .vk-kucuk{position:relative;display:grid;place-items:center;aspect-ratio:1/1;min-width:0;overflow:hidden;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2);cursor:pointer}
@@ -173,12 +180,16 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-bas .vk-yukle{margin-inline-start:0;position:static}
   .vk-yukle-panel{inset-inline:0;top:calc(100% + var(--s2));width:auto;min-width:0;max-width:none}
   .vk-ara{flex:1 1 100%;max-inline-size:none}
-  .vk-arac__sag{margin-inline-start:0}
+  /* ktux1 (HI-11): Sırala/Seç/Çöp satırı liste gelmeden yerini tutar (düğmeler sonradan açılınca ızgara kaymaz) */
+  .vk-arac__sag{margin-inline-start:0;min-block-size:var(--dokunma)}
   .vk-is{grid-template-columns:minmax(0,1fr)}
 }
 @media (forced-colors:active){
   .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet{border:1px solid CanvasText}
   .vk-kart--secili,#vk-sec-kip[aria-pressed="true"]{border:2px solid Highlight}
+  /* ktux1 (HI-13): bırakma alanı kesik, üzerindeyken kalın düz Highlight — renk olmadan da ayırt edilir */
+  .vk-birak{border-style:dashed}
+  .vk-birak--uzerinde{border:3px solid Highlight}
   #vk-kok .btn>.ikon,.vk-kucuk>.ikon{stroke:CanvasText}
 }
 
