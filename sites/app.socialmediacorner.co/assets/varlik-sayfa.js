@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f27 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f28 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f28 (ktux6 inceleme): bu sekmede yüklemesi düşüp yarım satırı silinemeyen kart "Yükleniyor…" değil "Yarım kaldı" + Çöpe taşı;
+   liste beklerken yeni parti (Yeniden dene) başladıysa eski özet toast'u açılmaz; liste tazelemesi hata verse de özet gelir; süzgeç
+   notu yalnız tür/arama/sıra varsayılan değilken; süren kart vk-kart--suren sınıfı.
    f27 (ktux6): kuyruk bitince tek kit toast'u ("3 dosya yüklendi." / "2 dosya yüklendi, 1 dosya yüklenemedi."; liste tazelemesi durum
    satırına ayrıca yazmaz), yeni kartlar 2 sn --sel-mark çerçeve; yüklenen dosya süzgeç/arama/sıra yüzünden görünmüyorsa not + "Süzgeci
    temizle" (tür Tümü, arama boş, sıra En yeni). Biten satırda çubuk yok, başta ✓/! ikonu; çalışırken çubuk + yüzde. Ağ, 5xx ve zaman
@@ -404,7 +407,10 @@ window.smcKutuphaneBasla=function(a){
   }
   function suz(dz){return sunucuSuzdu()?dz:yereldeSirala(dz.filter(eslesir))}
   function gorunen(){return suz(S.ogeler)}
-  function secilir(v){return !surenMi(v)}
+  /* ktux6 inceleme (#1): bu sekmede yüklemesi düşen ve yarım satırı silinemeyen id'ler süren sayılmaz ("Yarım kaldı" + Çöpe taşı) */
+  var dusen=new Set();
+  function surenK(v){return surenMi(v)&&!dusen.has(str(v.id))}
+  function secilir(v){return !surenK(v)}
   function seciliGuncelle(){
     var n=S.secili.size,gor=gorunen().filter(secilir);
     secSayi.textContent=L(n+' dosya seçildi',n+' selected');
@@ -430,9 +436,9 @@ window.smcKutuphaneBasla=function(a){
   var gidNo=0;
   function oge(metin,vk,id,ek){return ekle(el('li'),el('button','ck-acilir__oge'+(ek?' '+ek:''),metin,{type:'button','data-vk':vk,'data-id':id}))}
   function kart(v){
-    var hazir=v.durum==='hazir',suren=surenMi(v),id=str(v.id),ad=str(v.ad)||L('Adsız dosya','Untitled file');
+    var hazir=v.durum==='hazir',suren=surenK(v),id=str(v.id),ad=str(v.ad)||L('Adsız dosya','Untitled file');
     var gid=String(++gidNo);
-    var li=el('li','vk-kart'+(S.secKip&&S.secili.has(id)?' vk-kart--secili':''),null,{'data-id':id});
+    var li=el('li','vk-kart'+(S.secKip&&S.secili.has(id)?' vk-kart--secili':'')+(suren?' vk-kart--suren':''),null,{'data-id':id});
     var kk=el('div','vk-kucuk vk-kucuk--'+str(v.tur));
     kk.appendChild(ikon(IKON[v.tur]?v.tur:'pdf'));
     if(hazir&&v.kucuk&&!a.ORNEK){
@@ -667,13 +673,15 @@ window.smcKutuphaneBasla=function(a){
   }
   /* ktux6: kuyruk partisi (S.yukParti) boşta başlayan ilk dosyadan kuyruk boşalana kadar sürer: {ok:[id], hata:n, durdu}. Bitince tek
      toast (bitisBildir); plan düşmesi ya da oturum hatasında (durdu) toast yok, kilit kartı/genel hata konuşur. */
+  /* ktux6 inceleme (#3): liste tazelemesi hata dönse de (undefined ya da red) özet gelir, çerçevesiz; kilit kartı açıldıysa toast yok */
+  function partiSonu(p,ok){if(p&&!S.kilit)bitisBildir(p,ok===true)}
   function sirayiIsle(){
     if(S.calisiyor)return;var is=S.kuyruk.shift();
     if(!is){S.calisiyor=false;yukDurumYaz();secimSifirla();cikisKoru();var p=S.yukParti;S.yukParti=null;
-      if(!S.kilit)yukleListe(false,!!p).then(function(ok){if(p&&ok!==undefined)bitisBildir(p,ok===true)});return}
+      if(!S.kilit)yukleListe(false,!!p).then(function(ok){partiSonu(p,ok)},function(){partiSonu(p)});return}
     /* yeni parti başlarken önceki özet toast’u kapanır (Yeniden dene sonrası eski "yüklenemedi" ekranda kalmaz) */
     if(!S.yukParti&&bitisT){bitisT.kapat();bitisT=null}
-    var P=S.yukParti||(S.yukParti={ok:[],hata:0,durdu:false});
+    var P=S.yukParti||(S.yukParti={no:++partiNo,ok:[],hata:0,durdu:false});
     S.calisiyor=true;yukDurumYaz();cikisKoru();
     var ASAMA={hazirlik:L('Hazırlanıyor…','Preparing…'),dosya:L('Yükleniyor…','Uploading…'),kucuk:L('Önizleme kaydediliyor…','Saving preview…'),bitti:L('Tamam','Done')};
     V.yukle(is.f,{logo:is.logo,etiket:is.etiket},function(asama,oran){
@@ -683,7 +691,7 @@ window.smcKutuphaneBasla=function(a){
       is.cub.setAttribute('value',String(y));
     }).then(function(r){
       if(r.ok){S.yukOk=true;P.ok.push(str(r.id));is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');satirBitti(is,'ok');return true}
-      var j=r.hata||{};P.hata++;is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL)+(r.kaldirildi?' '+V.metin('yarim',DIL):'');satirBitti(is,'hata',tekrarMi(j));
+      var j=r.hata||{};P.hata++;if(r.id&&!r.kaldirildi)dusen.add(str(r.id));is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL)+(r.kaldirildi?' '+V.metin('yarim',DIL):'');satirBitti(is,'hata',tekrarMi(j));
       /* ktux4 (VE-13): kuyrukta plan düşerse genel hata değil kilit kartı; kalan satırlar "Durduruldu" */
       if(proMu(j)){P.durdu=true;S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped');satirBitti(k,'')});S.kuyruk=[];kilitGoster();return false}
       if(j._s===401||j._s===403){P.durdu=true;a.genelHata(j);S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped');satirBitti(k,'')});S.kuyruk=[];return false}
@@ -736,7 +744,7 @@ window.smcKutuphaneBasla=function(a){
     var ok=L(n+' dosya yüklendi',n===1?'1 file uploaded':n+' files uploaded'),hy=L(h+' dosya yüklenemedi',h===1?'1 file couldn’t be uploaded':h+' files couldn’t be uploaded');
     return (n&&h?ok+', '+hy:n?ok:hy)+'.';
   }
-  var yeniZ=0,bitisT=null;
+  var yeniZ=0,bitisT=null,partiNo=0;
   function yeniIsaretle(ids){
     var k=new Set(ids),say=0;clearTimeout(yeniZ);
     $$('.vk-kart',izgara).forEach(function(li){if(k.has(li.getAttribute('data-id'))){li.classList.add('vk-kart--yeni');say++}});
@@ -744,9 +752,11 @@ window.smcKutuphaneBasla=function(a){
     return say;
   }
   function bitisBildir(p,cizildi){
-    var n=p.ok.length,h=p.hata;if(p.durdu||!n&&!h)return;
-    var gizli=false;
-    if(cizildi&&n&&S.gorunum==='ana'){var gor=new Set(gorunen().map(function(v){return str(v.id)}));gizli=p.ok.some(function(id){return !gor.has(id)});yeniIsaretle(p.ok)}
+    /* ktux6 inceleme (#2): liste beklerken yeni parti başladıysa (Yeniden dene) eski özet açılmaz; yeninin özeti konuşur */
+    var n=p.ok.length,h=p.hata;if(p.durdu||!n&&!h||p.no!==partiNo)return;
+    /* ktux6 inceleme (#5): not yalnız tür, arama ya da sıra varsayılan değilken (50'den fazla dosyada ilk sayfa dışı süzgeç sayılmaz) */
+    var gizli=false,suzgec=!!(S.tur||S.araHam||S.ara||S.sirala!=='yeni');
+    if(cizildi&&n&&S.gorunum==='ana'){var gor=new Set(gorunen().map(function(v){return str(v.id)}));gizli=suzgec&&p.ok.some(function(id){return !gor.has(id)});yeniIsaretle(p.ok)}
     var o={metin:bitisMetni(n,h)+(gizli?' '+L('Süzgeç yüzünden bazıları görünmüyor.','Some are hidden by your filter.'):''),tur:h?'hata':'basari'};
     if(gizli){o.eylem=L('Süzgeci temizle','Clear filter');o.eylemFn=function(){suzgecTemizle(p.ok)}}
     if(CK&&typeof CK.toast==='function')bitisT=CK.toast(o);else a.bildir(o.metin,h?'hata':'ok');

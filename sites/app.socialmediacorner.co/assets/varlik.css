@@ -1,4 +1,6 @@
-/* varlik.css?v=f22 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f23 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f23 (ktux6 inceleme): süren yükleme kartında imleç tıklanır gibi değil (Seç kipinde de); odaktaki kuyruk satırının halkası içe
+   (kaydırma alanı kırpmaz).
    f22 (ktux6): biten kuyruk satırında çubuk yok, başta durum ikonu (✓ --ok, ! --danger; forced CanvasText), metin ve "Yeniden dene"
    ikonun hizasında; "Bitenleri temizle" sola yaslı; yeni yüklenen kart 2 sn --sel-mark dış çerçeve (yer kaplamaz, CLS yok; sonunda
    söner, azaltılmış harekette sönme yok; forced'ta 3 px Highlight).
@@ -97,6 +99,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-is__ikon--hata{color:var(--danger)}
 .vk-is__tekrar,.vk-kuyruk-temizle{justify-self:start}
 .vk-kuyruk-temizle[hidden],.vk-is__tekrar[hidden]{display:none}
+/* ktux6 inceleme (#6): Yeniden dene sonrası odaktaki satırın halkası içe çizilir (kuyruk kaydırma alanı dış halkayı kırpar) */
+.vk-is:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}
 
 /* katlanır marka kiti: kit kartı yüklenip görünene kadar details gizli */
 .vk-kit-ac{min-width:0}
@@ -146,6 +150,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kucuk__img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vk-kucuk--resim>.ikon{visibility:hidden}
 .vk-yarim{position:absolute;inset-block-end:var(--s2);inset-inline-start:var(--s2)}
+/* ktux6 inceleme (#4): süren yüklemenin kartında seçim ve önizleme yok — imleç tıklanır gibi durmaz (Seç kipi kuralını geçer) */
+.vk-izgara .vk-kart--suren,.vk-kart--suren .vk-kucuk{cursor:default}
 .vk-govde{display:grid;align-content:start;gap:var(--s1);min-width:0}
 .vk-ad{min-width:0;font:var(--t-14-k);color:var(--ink);overflow-wrap:anywhere}
 .vk-meta{min-width:0;font:var(--t-13);color:var(--ink2);font-variant-numeric:tabular-nums}

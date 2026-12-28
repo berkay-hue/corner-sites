@@ -189,10 +189,10 @@ async function kuyrukKos(hata) {
   const ctx = vm.createContext({ S, L: Lf(false), DIL: "tr", d: {}, logoI: {}, etI: {},
     V: { yukle: () => Promise.resolve({ ok: false, hata }), hataMesaj: () => "Bir sorun oluştu.", metin: () => "" },
     a: { genelHata: () => cagri.push("genelHata") }, yukDurumYaz: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)),
-    str: String, cikisKoru: () => {}, satirBitti: () => {}, tekrarMi: () => false, bitisT: null, bitisBildir: (p) => { if (!p.durdu) cagri.push("toast"); },
+    str: String, cikisKoru: () => {}, satirBitti: () => {}, tekrarMi: () => false, bitisT: null, partiNo: 0, dusen: new Set(), bitisBildir: (p) => { if (!p.durdu) cagri.push("toast"); },
     proMu: (j) => !!j && j._s === 403 && j.error === "plan_required", kilitGoster: () => { cagri.push("kilit"); S.kilit = true; } });
   const satirlar = S.kuyruk.slice();
-  vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function sirayiIsle(") + ";this.f=sirayiIsle", ctx);
+  vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function partiSonu(") + kes(KOD, "function sirayiIsle(") + ";this.f=sirayiIsle", ctx);
   ctx.f();
   for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
   return { cagri, satirlar, S };
@@ -244,9 +244,9 @@ test("?v: varlik-sayfa.js f27 + varlik.css f22 (TR+EN), VCSS eşi aivideo-klip-a
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f22"') && h.includes('src="/assets/varlik-sayfa.js?v=f27"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f23"') && h.includes('src="/assets/varlik-sayfa.js?v=f28"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f21" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f22'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f27 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f22 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f22" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f23'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f28 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f23 "));
 });
