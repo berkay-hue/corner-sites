@@ -268,13 +268,17 @@ function ulasilir(){var o={method:'GET',credentials:'omit',cache:'no-store',mode
   return fetch(API+'/',o).then(function(){return true},function(){return false}).then(function(v){if(z)clearTimeout(z);return v})}
 /* /auth/me: 200 oturum · 401 açık · 403 origin, 404 ya da 503 not_ready kapalı (yalnız sunucu yanıtı) · diğerleri hata.
    hsux3 (VE-2, HI-2): yanıt okunamazsa (_s 0: ağ, CORS ya da 8 sn zaman aşımı) "kapalı" denmez; kök yanıt verdiyse kod timeout, vermediyse
-   network, sonuç hata + Yeniden dene. En kötü bekleme ~12 sn (8 + 4). */
+   network, sonuç hata + Yeniden dene.
+   hsux4 (asılı API'de ≤ 13 sn): /auth/me 4 sn'de yanıt vermezse kök arkada yoklanır (ulasilir, kendi 4 sn sınırı); /auth/me 8 sn'de bırakılınca
+   kök sonucu hazırdır. En kötü bekleme ~8 sn (önce 8 + 4). Hızlı yanıtta (≤ 4 sn) kök hiç istenmez; CORS/ağ hatası hemen gelirse kök o an yoklanır. */
 function yokla(){
+  var kok=null,zk=zaman(function(){kok=ulasilir()},4000);
   return istek('/auth/me','GET',undefined,{sure:8000}).then(function(j){
+    clearTimeout(zk);
     if(j._s===200&&j.user){sahipBak(j.user);return {d:'oturum',user:j.user}}
     if(j._s===401)return {d:'acik'};
     if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready'))return {d:'kapali'};
-    if(j._s===0)return ulasilir().then(function(v){return {d:'hata',kod:v?'timeout':'network'}});
+    if(j._s===0)return (kok||ulasilir()).then(function(v){return {d:'hata',kod:v?'timeout':'network'}});
     return {d:'hata',kod:j.error||String(j._s),s:j._s};
   });
 }
@@ -284,9 +288,14 @@ function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
 /* Faz 9: [data-boot] (boot-m) genel/gecmis ilk çizimde tek yazımla kalkar; perf: kit ölçüm etiketi */
 function bootBitir(){if(SAYFA!=='genel'&&SAYFA!=='gecmis')return;var b=$('[data-boot]');if(b)b.remove()}
 function perf(el,v){if(el)el.setAttribute(v?'data-ck-perf':'data-ck-perf-disla',v||'')}
+/* hsux4 (HI-4, Ç7): menülü hesap sayfalarında (Kurulum, Ayarlar, Bağlantılar) ana bölüm ilk karede iskeletle görünür; tek gizli role=status
+   "Yükleniyor…" (#hs-durum) sonuç ekranı açılınca boşalır. Odak gizlenen ekrandaysa (yerinde Yeniden dene) yeni ekranın başlığına geçer, body'ye düşmez. */
 function ekran(ad,odak){
+  var a0=d.activeElement,es=a0&&a0!==d.body&&a0.closest&&a0.closest('[data-ekran]');
   $$('[data-ekran]').forEach(function(s){s.hidden=s.getAttribute('data-ekran')!==ad});bootBitir();
   var ic=$('#icerik');if(ic)ic.removeAttribute('aria-busy');
+  var yd=$('#hs-durum');if(yd)yd.textContent='';
+  if(!odak&&es&&es.hidden)odak=true;
   var s=$('[data-ekran="'+ad+'"]');if(s)durumH1(s);
   if(odak){var h=s&&($('.ck-durum__baslik[tabindex="-1"]',s)||$('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
 }
@@ -510,10 +519,13 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
    yalnız kendi sayfalarında import edilir. Modül kendini window.ckModul[ad]={kur:fn(C)} ile açar; kur bir kez çağrılır, döneni MODS'ta.
    Yükleyici çağrı anında seçilir: window.ckModulAl (panel.js) yoksa yerel import (yeniden denemede &r=n, başarısız modül önbelleği atlanır; ilk deneme yerelse sonrakiler de yerel kalır).
    Hata: bölüm gizlenir, yerine "Bu bölüm yüklenemedi. (Kod: module_load)" + Tekrar dene (ckModulHata → ckHata.satir → yerel satır). ---- */
-var MV={'hesap-giris.js':'f6','hesap-ayar.js':'f6','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+/* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
+   /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
+var ON={voice:null,bag:null};
+var MV={'hesap-giris.js':'f6','hesap-ayar.js':'f8','hesap-kurulum.js':'f3'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
-  kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},
+  kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
   en:function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]}};
 /* modül hazır olunca, sayfa o ana dek istediyse: Turnstile çizimi (kayıt) ve doğrulama rozeti (ayarlar) */
 var MOD_HAZIR={'hesap-giris.js':function(m){if(TS_ISTE)m.tsYukle()},'hesap-ayar.js':function(m){if(KULLANICI)m.dogrulaDurum()}};
@@ -591,6 +603,9 @@ function oturumKur(u){
   if(mad)mad.textContent=KULLANICI.email?isim:'';
   if(hb)hb.setAttribute('aria-label',isim?t('Hesap menüsü: ')+isim:t('Hesap menüsü'));
   var a=$('#a-ad'),e=$('#a-eposta');if(a)a.textContent=KULLANICI.name||'';if(e)e.textContent=KULLANICI.email||'';
+  /* hsux4: Ayarlar'da kullanıcıya bağlı bölümler (Hesap, AI etiketi, Oturum, Verilerin, Hesabı sil) /auth/me gelene dek aria-busy + inert (boş
+     kullanıcıyla e-posta değişikliği, yanlış tercih gösterimi, oturum bilinmeden çıkış/indirme/silme olmaz); kullanıcı gelince açılır */
+  $$('[data-hs-bekle]').forEach(function(x){x.removeAttribute('data-hs-bekle');x.removeAttribute('aria-busy');x.removeAttribute('inert')});
   /* T6 + S4: Yönetim bağlantısı ve plan satırı tek yerde, ust-hesap.js'te (menuUye); kullanıcı oraya smcUye + 'smc-uye' ile verilir */
   window.smcUye=KULLANICI;try{d.dispatchEvent(new CustomEvent('smc-uye',{detail:KULLANICI}))}catch(e){}
   ayarDogrula();
@@ -669,7 +684,7 @@ function bagDurum(p,r,kapali){
   return {s:'hazir'};
 }
 function bagCiz(){
-  var kap=$('#baglar');kap.textContent='';
+  var kap=$('#baglar');kap.textContent='';kap.removeAttribute('aria-busy');
   var koptuP=bagP.filter(function(p){return p!=='instagram'&&bagKoptu(bag[p])})[0]||null,koptuVar=bagP.some(function(p){return bagKoptu(bag[p])});
   bagP.forEach(function(p){
     var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
@@ -752,8 +767,8 @@ function baglarKur(){
     istek('/app/disconnect','POST',{platform:p}).then(function(j){bitir();if(j._s===200){bitti();baglarGetir();return}$('#dlg-kopar').close();genelHata(j)});
   });
 }
-function baglarGetir(){
-  return istek('/app/connections').then(function(j){
+function baglarGetir(soz){
+  return (soz||istek('/app/connections')).then(function(j){
     if(j._s!==200)return j;
     var satir={};(Array.isArray(j.connections)?j.connections:[]).forEach(function(r){if(r&&BAGAD[r.platform])satir[r.platform]=r});
     /* TikTok: bağlı/hatalıysa (kaldırılabilsin) ya da yayın kapısı açıksa; bağlanabilir listede değilse hiç */
@@ -789,14 +804,21 @@ function cmsBiletAl(){
 }
 function ornekBag(){bagP=['linkedin','instagram','tiktok','youtube'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}},
   youtube:{s:'bagli',kul:'@ornekajans',tarih:'2026-12-11',izin:{yayin:{acik:true,verildi:false}}}}}
-function baglarYukle(){
+/* hsux4 (HI-3): OAuth dönüş bileti tek kullanımlık — finish bir kez gider, sonucu bellekte kalır (Yeniden dene yinelemez; yalnız ağ hatasında,
+   yanıt hiç gelmediyse yeniden gönderilir). Liste finish'ten sonra istenir (yeni bağ listede görünsün). */
+var FIN=null;
+function finAl(){var don=donusOku();if(!(don&&don.r==='pending'&&don.bilet))return Promise.resolve(null);
+  if(!FIN)FIN=istek('/app/connect/finish','POST',{ticket:don.bilet}).then(function(f){if(f._s===0)FIN=null;return f});
+  return FIN}
+function bagSoz(){return finAl().then(function(f){return istek('/app/connections').then(function(j){return {f:f,j:j}})})}
+/* hsux4 (HI-7): liste alınamazsa hata ekranındaki Yeniden dene sayfayı yenilemeden yineler (TEKRAR; düğme yanıt gelene dek meşgul) */
+function baglarYukle(son){
   if(ORNEK){ornekBag();bagCiz();ekran('ana');cmsBasla();return}
-  var don=donusOku();
-  var once=Promise.resolve(null);
-  if(don&&don.r==='pending'&&don.bilet)once=istek('/app/connect/finish','POST',{ticket:don.bilet});
-  once.then(function(f){
-    return baglarGetir().then(function(j){
-      if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s),0,j._s);return}
+  var don=donusOku(),s=ON.bag||bagSoz();ON.bag=null;
+  s.then(function(r){var f=r.f;
+    return baglarGetir(Promise.resolve(r.j)).then(function(j){
+      if(son)son();
+      if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}TEKRAR=baglarYukle;hataGoster(j.error||String(j._s),0,j._s);return}
       ekran('ana');cmsBasla();
       if(!don)return;
       var ad=BAGAD[don.p];
@@ -2192,14 +2214,19 @@ function yukle(){
     window.smcAdminBasla({istek:istek,ekran:ekran,bildir:bildir,genelHata:genelHata,hataGoster:hataGoster,mesgul:mesgul,bosMu:bosMu,t:t})}
   else ekran('ana');
 }
+/* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı turda (Bağlantılar biletsiz 2 tur → 1, biletli 3 → 2; Kurulum 2 → 1).
+   Blog-otomatik'e yönlenen eski ?cms= adresinde liste istenmez. */
+function onBasla(){if(ORNEK)return;if(SAYFA==='kurulum')ON.voice=istek('/app/voice');else if(SAYFA==='baglantilar'&&!/[?&]cms(_bilet)?=/.test(location.search))ON.bag=bagSoz()}
+function onSil(){ON.voice=null;ON.bag=null}
 function korumaliBasla(){
   /* ÖRNEK: demo planı, 10 gün kaldı; adreste #ornek&bitti varsa deneme bitmiş görünür */
   if(ORNEK){var bt=/(^|&)bitti(=|&|$)/.test(location.hash.slice(1));oturumKur({name:'Deniz Yılmaz',email:'deniz@ornekajans.com.tr',plan:'demo',trial_ends_at:new Date(Date.now()+(bt?-1:10)*864e5).toISOString(),trial_ended:bt});yukle();return}
   if(!tokenAl()){location.replace(girisYolu());return}
   /* adresteki bilet /auth/me beklenmeden belleğe alınıp silinir; yokla hatasında Yeniden dene yenilemeden yineler (bilet kaybolmaz) */
   if(SAYFA==='baglantilar')donusOku();else if(SAYFA==='blog-otomatik')cmsBiletAl();
-  (function dene(son){yokla().then(function(r){
+  (function dene(son){onBasla();yokla().then(function(r){
     if(son)son();
+    if(r.d!=='oturum')onSil();
     if(r.d==='acik'){oturumBitti();return}
     if(r.d==='kapali'){ekran('kapali');return}
     if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}

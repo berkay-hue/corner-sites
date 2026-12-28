@@ -1,6 +1,7 @@
 /* Social Media Corner · hesap: marka sesi kurulumu (Faz 11, tembel modül)
    smc-hesap.js yalnız kurulum sayfasında import eder (window.ckModulAl ya da yerel import). Yüklenince DOM'a dokunmaz;
-   kur(C) bölümü bağlar. C: smc-hesap.js yardımcıları; değişken durum C.kullanici() / C.taslak() ile okunur, C.tekrar(f) "Yeniden dene"yi kurar.
+   kur(C) bölümü bağlar. C: smc-hesap.js yardımcıları; değişken durum C.kullanici() / C.taslak() ile okunur, C.tekrar(f) "Yeniden dene"yi kurar, C.on.voice
+   J'nin önden başlattığı /app/voice sözüdür (hsux4).
    Modül kipinde (sıkı) çalışır. TR metinler kaynakta; EN karşılıkları C.en ile smc-hesap sözlüğüne eklenir. */
 (function(){
 'use strict';
@@ -99,13 +100,24 @@ function kurulumKur(){
     });
   });
 }
-function kurulumYukle(){
-  if(ORNEK){kurulumCiz();ekran('ana');return}
-  istek('/app/voice').then(function(j){
-    if(j._s===200){ilkKurulum=!sesDoldur(j.voice||j);kurulumCiz();ekran('ana');return}
+/* hsux4 (HI-4, Ç7): form ilk karede görünür ama kilitli — paneller HTML'de fieldset disabled + aria-busy, Devam meşgul. /app/voice gelince
+   sesDoldur + kurulumCiz, sonra kilit açılır: kullanıcı yükleme sırasında yazamaz, gelen değer yazılanı ezmez. Yanıt sözü (C.on.voice) J'nin
+   /auth/me ile aynı anda başlattığı istektir (HI-3); bir kez tüketilir, yoksa (eski J, yeniden deneme) istek burada başlar.
+   HI-7: hata ekranındaki Yeniden dene sayfayı yenilemeden kurulumYukle'yi yineler (C.tekrar; düğme yanıt gelene dek meşgul). */
+function kilit(on){
+  $$('#f-kurulum>[data-panel]').forEach(function(p){p.disabled=on;if(on)p.setAttribute('aria-busy','true');else p.removeAttribute('aria-busy')});
+  var b=$('#k-devam');if(!b)return;if(on){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}
+}
+function kurulumYukle(son){
+  if(ORNEK){kurulumCiz();kilit(false);ekran('ana');return}
+  kilit(true);
+  var on=C.on,s=on&&on.voice;if(s)on.voice=null;
+  (s||istek('/app/voice')).then(function(j){
+    if(son)son();
+    if(j._s===200){ilkKurulum=!sesDoldur(j.voice||j);kurulumCiz();kilit(false);ekran('ana');return}
     if(bolumYok(j)){ekran('yakinda');return}
     if(j._s===401){oturumBitti();return}
-    hataGoster(j.error||String(j._s));
+    C.tekrar(kurulumYukle);hataGoster(j.error||String(j._s));
   });
 }
 

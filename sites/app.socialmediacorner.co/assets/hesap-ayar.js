@@ -135,6 +135,9 @@ function epostaKur(){
 /* ---- ayarlar: Profil > AI etiketi (21.12, firmanın tercihi) ----
    users.profile.ai_etiket: 'ac' | 'kapali'; yoksa seçilmedi (yayın kartı ilk AI paylaşımında bir kez sorar). Kayıt yalnız {ai_etiket}
    gönderir; sunucu öbür profil alanlarına ve ada dokunmaz. Gerçekçi AI görüntülü videoda etiket platform kuralıyla her zaman eklenir. */
+/* hsux4: modül /auth/me'den önce kurulursa (yavaş API) tercih henüz bilinmez; kullanıcı gelince J dogrulaDurum'u çağırır, seçim de yeniden
+   çizilir (aiGoster). Bu olmadan seçili tercih "Henüz seçilmedi" görünüyordu. Bölüm o ana dek inert (Ayarlar HTML), kayıtla çakışmaz. */
+var aiGoster=null;
 function aiEtiketKur(){
   var g=$('#ay-ai-etiket'),dr=$('#ay-ai-durum');if(!g||!dr)return;
   function tercih(){var p=KU()&&KU().profile,v=p&&p.ai_etiket;return v==='ac'||v==='kapali'?v:null}
@@ -145,7 +148,7 @@ function aiEtiketKur(){
     dr.textContent=t(v==='ac'?'AI ile ürettiğin paylaşımlara etiket eklenir.':v==='kapali'?'AI ile ürettiğin paylaşımlara etiket eklenmez.':'Henüz seçilmedi; ilk AI paylaşımında sorulur.');
   }
   goster();
-  var sira=0;
+  var sira=0;aiGoster=goster;
   g.addEventListener('ck-secim',function(e){
     var v=e.detail&&e.detail.deger;if((v!=='ac'&&v!=='kapali')||v===tercih())return;
     var my=++sira;dr.textContent=t('Kaydediliyor…');
@@ -283,6 +286,6 @@ function odemeDonus(){
 }
 
 C.indirKur();ayarKur();epostaKur();aiEtiketKur();iptalKur();veIptalKur();odemeDonus();
-return {dogrulaDurum:function(){dogrulaDurum();aboneDurum()}};
+return {dogrulaDurum:function(){dogrulaDurum();aboneDurum();if(aiGoster)aiGoster()}};
 }};
 })();

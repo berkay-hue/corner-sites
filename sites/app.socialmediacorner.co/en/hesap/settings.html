@@ -30,8 +30,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">
-<script src="/assets/smc-hesap.js?v=f87" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f63">
+<script src="/assets/smc-hesap.js?v=f89" defer></script>
 <script src="/assets/ust-hesap.js?v=f36" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -65,33 +65,34 @@
   <div id="not" class="bildirim" role="status" aria-live="polite"></div>
   <noscript><p class="bildirim bildirim-uyari">This page needs JavaScript. Turn on JavaScript in your browser and try again.</p></noscript>
 
-  <section data-ekran="ana" aria-labelledby="h-ayarlar" hidden>
+  <section data-ekran="ana" aria-labelledby="h-ayarlar">
     <div class="kol ayar">
       <div class="ekran-bas">
         <h1 id="h-ayarlar" tabindex="-1">Settings</h1>
         <p class="giris-p">Your account details, sessions and data.</p>
       </div>
+      <p class="ck-gizli" id="hs-durum" role="status">Loading…</p>
       <div class="ck-sekmeler ay-sekmeler"><div class="ck-sekmeler__liste" role="tablist" aria-label="Settings"><button type="button" class="ck-sekme" role="tab" id="s-profil" aria-controls="p-profil" aria-selected="true">Profile</button><button type="button" class="ck-sekme" role="tab" id="s-plan" aria-controls="p-plan" aria-selected="false">Plan and usage</button><button type="button" class="ck-sekme" role="tab" id="s-gorunum" aria-controls="p-gorunum" aria-selected="false">Appearance</button><button type="button" class="ck-sekme" role="tab" id="s-veri" aria-controls="p-veri" aria-selected="false">Data</button></div></div>
       <div class="ck-sekme-panel" role="tabpanel" id="p-profil" aria-labelledby="s-profil">
-        <section class="sheet" aria-labelledby="h-ay-hesap">
+        <section class="sheet" aria-labelledby="h-ay-hesap" aria-busy="true" inert data-hs-bekle>
           <h2 id="h-ay-hesap">Account</h2>
           <dl class="dokum">
-            <div><dt>Name</dt><dd id="a-ad"></dd></div>
-            <div><dt>Email</dt><dd id="a-eposta"></dd></div>
+            <div><dt>Name</dt><dd id="a-ad"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span></dd></div>
+            <div><dt>Email</dt><dd id="a-eposta"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w60"></span></dd></div>
           </dl>
           <div class="bildirim bildirim-uyari" id="a-dogrula" role="status" hidden></div>
           <div class="alt-sira">
             <button type="button" class="btn btn-cizgi" id="eposta-degis-ac">Change email</button>
           </div>
         </section>
-        <section class="sheet" aria-labelledby="h-ay-ai">
+        <section class="sheet" aria-labelledby="h-ay-ai" aria-busy="true" inert data-hs-bekle>
           <h2 id="h-ay-ai">AI label</h2>
           <p class="ince" id="ay-ai-ip">Add the “Made with AI” label to the caption of posts you make with AI? You can still change it each time you post.</p>
           <div class="ck-seg" role="radiogroup" id="ay-ai-etiket" aria-labelledby="h-ay-ai" aria-describedby="ay-ai-ip ay-ai-kural"><button type="button" role="radio" aria-checked="false" data-deger="ac">On</button><button type="button" role="radio" aria-checked="false" data-deger="kapali">Off</button></div>
           <p class="ince" id="ay-ai-durum" role="status"></p>
           <p class="ince" id="ay-ai-kural">On videos with realistic AI imagery, the label is always added because platform rules require it.</p>
         </section>
-        <section class="sheet" aria-labelledby="h-ay-oturum">
+        <section class="sheet" aria-labelledby="h-ay-oturum" aria-busy="true" inert data-hs-bekle>
           <h2 id="h-ay-oturum">Session</h2>
           <p>Log out of this device only, or of every device you are logged in on.</p>
           <div class="alt-sira">
@@ -141,12 +142,12 @@
         </section>
       </div>
       <div class="ck-sekme-panel" role="tabpanel" id="p-veri" aria-labelledby="s-veri" hidden>
-        <section class="sheet" aria-labelledby="h-ay-veri">
+        <section class="sheet" aria-labelledby="h-ay-veri" aria-busy="true" inert data-hs-bekle>
           <h2 id="h-ay-veri">Your data</h2>
           <p>Your profile, brand voice and drafts download as a single JSON file.</p>
           <button type="button" class="btn btn-cizgi" data-indir>Download my data</button>
         </section>
-        <section class="sheet sheet-hata" aria-labelledby="sil">
+        <section class="sheet sheet-hata" aria-labelledby="sil" aria-busy="true" inert data-hs-bekle>
           <h2 id="sil" tabindex="-1">Delete account</h2>
           <p>If you delete your account, your profile, brand voice, draft history and connections are gone for good. This cannot be undone.</p>
           <button type="button" class="btn btn-tehlike" id="hesap-sil-ac">Delete account</button>
@@ -159,9 +160,10 @@
     <div class="sheet hata acilis">
       <p class="ust-etiket">Account</p>
       <h2 id="h-kapali" tabindex="-1">Unavailable right now. Please try again shortly.</h2>
-      <p>Sign-in, registration and connections are closed right now. This page will work once they open; meanwhile you can use Studio.</p>
+      <p>This section is closed right now. This page will work once it opens.</p>
       <div class="alt-sira">
         <a class="btn btn-ana" href="/en/">Open Studio</a>
+        <button type="button" class="btn btn-cizgi" id="kapali-tekrar">Try again</button>
       </div>
     </div>
   </section>

@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">
-<script src="/assets/smc-hesap.js?v=f87" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f63">
+<script src="/assets/smc-hesap.js?v=f89" defer></script>
 <script src="/assets/ust-hesap.js?v=f36" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -66,20 +66,21 @@
   <div id="not" class="bildirim" role="status" aria-live="polite"></div>
   <noscript><p class="bildirim bildirim-uyari">Bu sayfa JavaScript ile çalışır. Tarayıcında JavaScript’i açıp yeniden dene.</p></noscript>
 
-  <section data-ekran="ana" aria-labelledby="h-kurulum" hidden>
+  <section data-ekran="ana" aria-labelledby="h-kurulum">
     <div class="kol">
       <div class="ekran-bas">
-        <p class="ust-etiket" id="k-adim">Adım 1 / 3</p>
+        <p class="rozet rozet-notr" id="k-adim">Adım 1 / 3</p>
         <h1 id="h-kurulum" tabindex="-1">Marka sesi</h1>
         <p class="giris-p">Marka sesini tanıt: taslaklar bu bilgiyle senin gibi yazar. Her adımı atlayabilir, sonra değiştirebilirsin.</p>
       </div>
+      <p class="ck-gizli" id="hs-durum" role="status">Yükleniyor…</p>
       <ol class="adimlar" aria-label="Kurulum adımları">
-        <li data-adim="1"><span class="adim-no">1</span><span>Sektör ve ton</span></li>
+        <li data-adim="1" aria-current="step"><span class="adim-no">1</span><span>Sektör ve ton</span></li>
         <li data-adim="2"><span class="adim-no">2</span><span>Örnek gönderiler</span></li>
         <li data-adim="3"><span class="adim-no">3</span><span>Yasaklı kelimeler</span></li>
       </ol>
       <form data-sk-noform class="sheet form" id="f-kurulum" novalidate aria-labelledby="h-kurulum">
-        <div class="form" data-panel="1">
+        <fieldset class="form" data-panel="1" aria-labelledby="h-panel-1" disabled aria-busy="true">
           <h2 id="h-panel-1" tabindex="-1">Sektör ve ton</h2>
           <div class="alan-k">
             <label class="etiket" for="sektor">Sektör</label>
@@ -103,19 +104,19 @@
           <fieldset class="secim-grup">
             <legend>Ton (en fazla 3)</legend>
             <div class="secim-sira" id="tonlar">
-              <span class="secim"><input type="checkbox" id="ton-samimi" name="tone" aria-describedby="ton-sayac ton-hata" value="samimi"><label for="ton-samimi">Samimi</label></span>
-              <span class="secim"><input type="checkbox" id="ton-kurumsal" name="tone" aria-describedby="ton-sayac ton-hata" value="kurumsal"><label for="ton-kurumsal">Kurumsal</label></span>
-              <span class="secim"><input type="checkbox" id="ton-esprili" name="tone" aria-describedby="ton-sayac ton-hata" value="esprili"><label for="ton-esprili">Esprili</label></span>
-              <span class="secim"><input type="checkbox" id="ton-ogretici" name="tone" aria-describedby="ton-sayac ton-hata" value="ogretici"><label for="ton-ogretici">Öğretici</label></span>
-              <span class="secim"><input type="checkbox" id="ton-ilham" name="tone" aria-describedby="ton-sayac ton-hata" value="ilham"><label for="ton-ilham">İlham verici</label></span>
-              <span class="secim"><input type="checkbox" id="ton-net" name="tone" aria-describedby="ton-sayac ton-hata" value="net"><label for="ton-net">Net ve kısa</label></span>
-              <span class="secim"><input type="checkbox" id="ton-veri" name="tone" aria-describedby="ton-sayac ton-hata" value="veri"><label for="ton-veri">Veri odaklı</label></span>
+              <span class="secim"><input type="checkbox" id="ton-samimi" name="tone" aria-describedby="ton-sayac ton-hata" value="samimi"><label for="ton-samimi" data-genis="Samimi">Samimi</label></span>
+              <span class="secim"><input type="checkbox" id="ton-kurumsal" name="tone" aria-describedby="ton-sayac ton-hata" value="kurumsal"><label for="ton-kurumsal" data-genis="Kurumsal">Kurumsal</label></span>
+              <span class="secim"><input type="checkbox" id="ton-esprili" name="tone" aria-describedby="ton-sayac ton-hata" value="esprili"><label for="ton-esprili" data-genis="Esprili">Esprili</label></span>
+              <span class="secim"><input type="checkbox" id="ton-ogretici" name="tone" aria-describedby="ton-sayac ton-hata" value="ogretici"><label for="ton-ogretici" data-genis="Öğretici">Öğretici</label></span>
+              <span class="secim"><input type="checkbox" id="ton-ilham" name="tone" aria-describedby="ton-sayac ton-hata" value="ilham"><label for="ton-ilham" data-genis="İlham verici">İlham verici</label></span>
+              <span class="secim"><input type="checkbox" id="ton-net" name="tone" aria-describedby="ton-sayac ton-hata" value="net"><label for="ton-net" data-genis="Net ve kısa">Net ve kısa</label></span>
+              <span class="secim"><input type="checkbox" id="ton-veri" name="tone" aria-describedby="ton-sayac ton-hata" value="veri"><label for="ton-veri" data-genis="Veri odaklı">Veri odaklı</label></span>
             </div>
             <div class="alan-alt"><p class="alan-hata" id="ton-hata" role="status"></p><p class="sayac" id="ton-sayac">0 / 3</p></div>
           </fieldset>
-        </div>
+        </fieldset>
 
-        <div class="form" data-panel="2" hidden>
+        <fieldset class="form" data-panel="2" aria-labelledby="h-panel-2" disabled aria-busy="true" hidden>
           <h2 id="h-panel-2" tabindex="-1">Örnek gönderiler</h2>
           <p class="ince">Beğendiğin ya da daha önce paylaştığın en fazla 3 gönderiyi yapıştır. Taslaklar yalnız tonunu ve ritmini örnek alır; içeriği kopyalanmaz.</p>
           <div class="bildirim bildirim-uyari"><p><strong>Kişisel veri yapıştırma.</strong> Müşteri adı, telefon ya da e-posta varsa önce sil. Örnekler talimat olarak okunmaz, yalnız örnek sayılır.</p></div>
@@ -135,9 +136,9 @@
             <div class="alan-alt"><span class="ipucu">İsteğe bağlı</span><span class="sayac" id="ornek-3-say">0 / 2.200</span></div>
           </div>
           <p><button type="button" class="btn btn-cizgi" id="ornek-ekle">Bir örnek daha ekle</button></p>
-        </div>
+        </fieldset>
 
-        <div class="form" data-panel="3" hidden>
+        <fieldset class="form" data-panel="3" aria-labelledby="h-panel-3" disabled aria-busy="true" hidden>
           <h2 id="h-panel-3" tabindex="-1">Yasaklı kelimeler</h2>
           <p class="ince">Taslaklarda hiç görmek istemediğin kelimeler. Virgülle ayırarak birden çok ekleyebilirsin.</p>
           <div class="alan-k">
@@ -153,11 +154,11 @@
             <h3 id="h-ozet">Marka sesin</h3>
             <dl class="dokum" id="ozet"></dl>
           </div>
-        </div>
+        </fieldset>
 
         <div class="kurulum-alt">
-          <button type="submit" class="btn btn-ana" id="k-devam" data-birincil><span id="k-devam-yazi">Devam</span></button>
-          <button type="button" class="btn btn-cizgi" id="k-geri">Geri</button>
+          <button type="submit" class="btn btn-ana" id="k-devam" data-birincil aria-busy="true" aria-disabled="true"><span id="k-devam-yazi">Devam</span></button>
+          <button type="button" class="btn btn-cizgi" id="k-geri" hidden>Geri</button>
           <a class="btn btn-metin" href="/genel-bakis" id="k-atla">Kurulumu sonra tamamla</a>
         </div>
       </form>
@@ -168,9 +169,10 @@
     <div class="sheet hata acilis">
       <p class="ust-etiket">Hesap</p>
       <h2 id="h-kapali" tabindex="-1">Şu an ulaşılamıyor. Biraz sonra yeniden dene.</h2>
-      <p>Giriş, kayıt ve bağlantılar şu an kapalı. Açıldığında bu sayfa çalışacak; bu arada Stüdyo’yu kullanabilirsin.</p>
+      <p>Bu bölüm şu an kapalı. Açıldığında bu sayfa çalışacak.</p>
       <div class="alt-sira">
         <a class="btn btn-ana" href="/">Stüdyo’yu aç</a>
+        <button type="button" class="btn btn-cizgi" id="kapali-tekrar">Yeniden dene</button>
       </div>
     </div>
   </section>
