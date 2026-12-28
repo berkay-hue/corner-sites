@@ -666,3 +666,45 @@ test("paket cron: ödeme izli satır (fraud incelemesi) 2 günden sonra da yokla
   assert.deepEqual(sorulan.slice(0, 2), [s1.conv, s2.conv]);
   assert.equal(sorulan[2], s3.conv, "ikinci turda sıradaki satır");
 });
+
+// ---- fyux11: paket ve ek paket ret sayfalarında "Forma dön" ----
+const birincil = html => [...html.matchAll(/<a class="od-b" data-ck-birincil href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1].replace(/&amp;/g, "&"), m[2]]);
+
+test("fyux11 paket 400: 'Forma dön' urun=paket + seçili paketi taşır (EN /en/checkout); liste dışı paket düşer; plan alanları taşınmaz; 403/409'da yok", async t => {
+  const { go } = setup();
+  const calls = iyzMock(t, () => null);
+  const post = o => go("POST", "/odeme/paket", { headers: FORM, body: formBody({ ...PAKET_OK, ...o }) });
+  let r = await post({ paket: "vr_besli", onbilgi: "", plan: "pro", donem: "yillik" });
+  assert.equal(r.status, 400);
+  let html = await r.text();
+  assert.deepEqual(birincil(html), [[`${APP}/odeme?urun=paket&paket=vr_besli`, "Forma dön"]]);
+  assert.match(html, /<h1>Onay gerekli<\/h1>/);
+  r = await post({ dil: "en", para: "usd", tel: "+44 7700 900123", paket: "vr_tekli", mesafeli: "" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/en/checkout?urun=paket&paket=vr_tekli`, "Back to the form"]]);
+  r = await post({ paket: "yok" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?urun=paket`, "Forma dön"]], "liste dışı paket düşer");
+  r = await post({ tel: "12345" });
+  assert.equal(r.status, 400);
+  assert.match((await r.text()), /Fatura bilgisi eksik/);
+  r = await post({ paket: "vp_tekli" });
+  assert.equal(r.status, 403, "ret kodu aynı");
+  assert.equal(birincil(await r.text()).length, 0);
+  r = await post({ access_token: tok("D") });
+  assert.equal(r.status, 409);
+  assert.equal(birincil(await r.text()).length, 0);
+  assert.equal(calls.length, 0);
+});
+
+test("fyux11 ek paket (plan=viral) 400: 'Forma dön' → urun=ek; TR/EN", async t => {
+  const { go } = setup();
+  iyzMock(t, () => null);
+  const post = o => go("POST", "/odeme/sayfa", { headers: FORM, body: formBody({ ...EK_OK, ...o }) });
+  let r = await post({ onbilgi: "" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?urun=ek`, "Forma dön"]]);
+  r = await post({ dil: "en", para: "usd", tel: "+44 7700 900123", mesafeli: "" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/en/checkout?urun=ek`, "Back to the form"]]);
+});
