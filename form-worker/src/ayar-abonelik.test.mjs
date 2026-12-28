@@ -1,9 +1,10 @@
 // node --test src/ayar-abonelik.test.mjs — Ayarlar > Plan ve haklar: iyzico abonelik özeti, iki adımlı iptal, ?odeme= dönüşü.
-// Statik: HTML kimlikleri (TR + EN), CSP kuralları (innerHTML/confirm yok), sürüm pini (MV hesap-ayar f12, hsux7). F18-14: Viral ek paketi bölümü (#ay-viral-ek, iptal {tur:'viral'}).
+// Statik: HTML kimlikleri (TR + EN), CSP kuralları (innerHTML/confirm yok), sürüm pini (MV hesap-ayar f13, fyux10). F18-14: Viral ek paketi bölümü (#ay-viral-ek, iptal {tur:'viral'}).
 // vm: hesap-ayar.js küçük sahte DOM ile kurulur; durum metinleri, onay satırı, POST /odeme/iptal ve adres temizliği.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
@@ -32,14 +33,14 @@ test('statik: iki sayfada aynı kimlikler, bölüm gizli başlar, sonuç satır�
 test('statik: CSP ve sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|confirm\(|alert\(|prompt\(/.test(JS), 'innerHTML/confirm/alert yok');
   assert.match(JS, /istek\('\/odeme\/iptal','POST'\)/);
-  assert.match(HESAP, /'hesap-ayar\.js':'f12'/);
+  assert.match(HESAP, /'hesap-ayar\.js':'f13'/);
   assert.match(JS, /istek\('\/odeme\/iptal','POST',\{tur:'viral'\}\)/);
   // hsux4: kullanıcı gelince AI etiketi tercihi de yeniden çizilir (aiGoster)
   assert.match(JS, /return \{dogrulaDurum:function\(\)\{dogrulaDurum\(\);aboneDurum\(\);if\(aiGoster\)aiGoster\(\)\}\};/);
 });
 
 /* ---- küçük sahte DOM ---- */
-function kur({ abonelik, viral_ek, search = '', yanit } = {}) {
+function kur({ abonelik, viral_ek, search = '', yanit, dil = 'tr' } = {}) {
   const doc = { activeElement: null };
   class E {
     constructor(tag, id) { this.tagName = tag; this.id = id || ''; this.attrs = {}; this.children = []; this.hidden = false; this._t = ''; this.ev = {}; this.className = ''; this.parentNode = null; }
@@ -56,7 +57,8 @@ function kur({ abonelik, viral_ek, search = '', yanit } = {}) {
     focus() { doc.activeElement = this; }
   }
   const byId = {};
-  for (const id of [...KIMLIK, ...VE_KIMLIK, 'h-ay-plan', 's-profil', 's-plan', 'p-profil', 'p-plan']) byId[id] = new E('div', id);
+  for (const id of [...KIMLIK, ...VE_KIMLIK, 'h-ay-plan', 's-profil', 's-plan', 'p-profil', 'p-plan', 'not']) byId[id] = new E('div', id);
+  byId.not.className = 'bildirim'; byId.not.setAttribute('role', 'status');
   const satir = new E('div'); satir.appendChild(byId['ab-tarih']);
   const veSatir = new E('div'); veSatir.appendChild(byId['ve-tarih']);
   const kap = new E('div');
@@ -68,20 +70,20 @@ function kur({ abonelik, viral_ek, search = '', yanit } = {}) {
   const C = {
     $: (s) => (s[0] === '#' ? byId[s.slice(1)] || null : null),
     $$: (s, r) => (r === kap ? [byId['s-profil'], byId['s-plan']] : []),
-    el: (tag, cls, txt) => { const e = new E(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; },
+    el: (tag, cls, txt, ozn) => { const e = new E(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (ozn) for (const k of Object.keys(ozn)) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k) => (p[k] != null ? String(p[k]) : m)) : s),
-    dil: 'tr', ORNEK: false, perf() {}, hataYaz() {}, epostaBak() {}, ilkHata() {},
+    dil, ORNEK: false, perf() {}, hataYaz() {}, epostaBak() {}, ilkHata() {},
     bildir: (...a) => kayit.bildir.push(a),
     bosMu: (b) => b.getAttribute('aria-busy') === 'true',
     mesgul: (b) => { b.setAttribute('aria-busy', 'true'); return () => b.removeAttribute('aria-busy'); },
-    zaman: setTimeout, notBirak() {}, gitYol() {}, yol: (x) => x, tokenSil() {}, dlgAc() {}, yerelTemizle() {}, depo() {},
+    zaman: setTimeout, notBirak() {}, gitYol() {}, yol: (x) => ({ genel: ['/genel-bakis', '/en/overview'] }[x] || [x, x])[dil === 'en' ? 1 : 0], tokenSil() {}, dlgAc() {}, yerelTemizle() {}, depo() {},
     istek: (p, m, g) => { kayit.istek.push([p, m, g]); return Promise.resolve(yanit || { _s: 0, error: 'network' }); },
     genelHata: (j) => kayit.genel.push(j), oturumBitti: () => { kayit.cikis++; },
     koru: (k, f) => f(), kullanici: () => U, indirKur() {}, en() {},
   };
   const ctx = {
     window: {}, document: doc, Intl, Date,
-    location: { search, pathname: '/hesap/ayarlar', hash: '' },
+    location: { search, pathname: dil === 'en' ? '/en/hesap/settings' : '/hesap/ayarlar', hash: '' },
     history: { state: null, replaceState: (s, b, u) => { kayit.url = u; } },
   };
   vm.runInNewContext(JS, ctx);
@@ -153,7 +155,9 @@ test('vm: bitti ve süresi geçmiş iptal "Sona erdi", düğme yok', () => {
 
 test('vm: ?odeme=tamam|hata bildirim + Plan sekmesi, parametre adresten silinir', () => {
   const a = kur({ search: '?odeme=tamam&x=1' });
-  assert.deepEqual(a.kayit.bildir[0].slice(0, 2), ['Ödemen alındı, planın açıldı.', 'ok']);
+  assert.equal(a.kayit.bildir.length, 0, 'fyux10: tamam bildir() satırı değil, #not başarı kutusu');
+  assert.equal(a.byId.not.className, 'ck-uyari ck-uyari--ok');
+  assert.match(a.byId.not.textContent, /^Ödemen alındı, planın açıldı\./);
   assert.equal(a.kayit.url, '/hesap/ayarlar?x=1&sekme=plan');
   assert.equal(a.byId['s-plan'].getAttribute('aria-selected'), 'true');
   assert.equal(a.byId['p-plan'].hidden, false);
@@ -179,8 +183,8 @@ test('statik: Viral ek paketi bölümü iki sayfada, Plan sekmesinde, gizli baş
   }
   assert.match(SAYFA.tr, />Viral ek paketini iptal et</);
   assert.match(SAYFA.en, />Cancel Viral add-on</);
-  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f101/);
-  assert.match(SAYFA.en, /smc-hesap\.js\?v=f101/);
+  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f102/);
+  assert.match(SAYFA.en, /smc-hesap\.js\?v=f102/);
 });
 
 test('vm: viral_ek yoksa bölüm gizli; plan özeti etkilenmez', () => {
@@ -255,4 +259,99 @@ test('statik: Viral ek metinlerinin EN karşılığı var', () => {
     'İptal edilecek etkin bir Viral ek paketi bulunamadı. Sayfayı yenileyip yeniden bak. (Kod: {k})', 'ÖRNEK: Viral ek paketin iptal edildi.']) {
     assert.ok(JS.includes(JSON.stringify(k) + ':'), `EN sözlükte: ${k}`);
   }
+});
+
+/* ---- fyux10: ödeme sonrası sonraki adım (OZ-18) + Türkiye saati (VE-15) ---- */
+const agac = (e) => ({ tag: e.tagName, cls: e.className, metin: e.children.length ? undefined : e.textContent, attrs: { ...e.attrs }, alt: e.children.map(agac) });
+const birincilSay = (e) => (e.attrs && 'data-birincil' in e.attrs ? 1 : 0) + e.children.reduce((n, c) => n + birincilSay(c), 0);
+
+test('fyux10 vm: ?odeme=tamam → #not kit başarı kutusu; başlık var olan cümle; birincil Yeni içerik oluştur (/), ikincil Genel bakış', () => {
+  const { byId, kayit } = kur({ search: '?odeme=tamam' });
+  const n = byId.not;
+  assert.equal(n.className, 'ck-uyari ck-uyari--ok');
+  assert.equal(n.getAttribute('role'), 'status', 'canlı bölge aynı kalır');
+  assert.deepEqual(agac(n).alt, [{ tag: 'div', cls: 'ck-uyari__govde', metin: undefined, attrs: {}, alt: [
+    { tag: 'p', cls: 'ck-uyari__baslik', metin: 'Ödemen alındı, planın açıldı.', attrs: {}, alt: [] },
+    { tag: 'div', cls: 'ck-uyari__eylem', metin: undefined, attrs: {}, alt: [
+      { tag: 'a', cls: 'btn btn-ana', metin: 'Yeni içerik oluştur', attrs: { href: '/', 'data-birincil': '' }, alt: [] },
+      { tag: 'a', cls: 'btn btn-cizgi', metin: 'Genel bakış', attrs: { href: '/genel-bakis' }, alt: [] },
+    ] },
+  ] }]);
+  assert.equal(birincilSay(n), 1, 'kutuda tek birincil');
+  assert.equal(kayit.bildir.length, 0);
+  assert.equal(kayit.url, '/hesap/ayarlar?sekme=plan', 'parametre temizliği aynı');
+  assert.equal(byId['s-plan'].getAttribute('aria-selected'), 'true');
+  assert.equal(byId['p-plan'].hidden, false);
+});
+
+test('fyux10 vm: EN dönüşte bağlantılar /en/ ve /en/overview; parametre temizliği korunur', () => {
+  const { byId, kayit } = kur({ search: '?odeme=tamam&a=1', dil: 'en' });
+  const ey = byId.not.children[0].children[1].children;
+  assert.deepEqual(ey.map((a) => [a.attrs.href, a.className, 'data-birincil' in a.attrs]), [['/en/', 'btn btn-ana', true], ['/en/overview', 'btn btn-cizgi', false]]);
+  assert.equal(kayit.url, '/en/hesap/settings?a=1&sekme=plan');
+});
+
+test('fyux10 vm: ?odeme=hata eski tek satır (K4 + YENİ-1): aynı cümle, bildir hata, kutu ve düğme yok', () => {
+  const { byId, kayit } = kur({ search: '?odeme=hata' });
+  assert.deepEqual(kayit.bildir, [['Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.', 'hata']]);
+  assert.equal(byId.not.className, 'bildirim');
+  assert.equal(byId.not.children.length, 0);
+  assert.equal(kayit.url, '/hesap/ayarlar?sekme=plan');
+});
+
+test('fyux10 statik: düğme dizeleri yeni değil — TR/EN karşılıkları ray ve Genel bakış başlığında zaten var; EN sözlükte', () => {
+  const GB = { tr: oku('genel-bakis.html'), en: oku('en/overview.html') };
+  assert.ok(GB.tr.includes('<a class="btn btn-ana gb-yeni" data-birincil href="/">') && GB.tr.includes('<span>Yeni içerik oluştur</span>'));
+  assert.ok(GB.en.includes('<a class="btn btn-ana gb-yeni" data-birincil href="/en/">') && GB.en.includes('<span>Create new content</span>'));
+  assert.ok(SAYFA.tr.includes('href="/genel-bakis" data-ipucu="Genel bakış" aria-label="Genel bakış"'));
+  assert.ok(SAYFA.en.includes('href="/en/overview" data-ipucu="Overview" aria-label="Overview"'));
+  assert.ok(JS.includes('"Yeni içerik oluştur":"Create new content","Genel bakış":"Overview",'));
+  for (const h of Object.values(SAYFA)) assert.match(h, /<div id="not" class="bildirim" role="status" aria-live="polite"><\/div>/);
+  // satır içi stil / HTML dizesi yok; kutu yalnız el() ile kurulur
+  const f = JS.slice(JS.indexOf('function odemeTamam(){'), JS.indexOf('function odemeDonus(){'));
+  assert.ok(f.length > 100 && !/style|innerHTML|<[a-z]/i.test(f), 'odemeTamam yalnız el()');
+  assert.match(JS, /if\(q\[1\]==='tamam'\)odemeTamam\(\);\n  else if\(q\[1\]==='hata'\)bildir\('Ödeme tamamlanamadı\. Yeniden deneyebilir ya da bize yazabilirsin\.','hata'\);/);
+});
+
+test('fyux10 statik: hak/ödeme/plan metinleri bayt bayt aynı (sözlük ve tüm TR cümleleri main 7943e8d3 ile eş)', () => {
+  const a = JS.indexOf("if(dil==='en')C.en({"), b = JS.indexOf('});', a);
+  const sozluk = JS.slice(a, b + 3).replace('"Yeni içerik oluştur":"Create new content","Genel bakış":"Overview",\n', '');
+  assert.equal(createHash('sha256').update(sozluk).digest('hex'), 'dac96bf233c581e224cdb4225b8ca43129aef524cd539b1ab4f50a727d935774');
+  const YENI = ['Yeni içerik oluştur', 'Genel bakış', 'btn btn-cizgi', 'ck-uyari ck-uyari--ok']; // fyux10 eklemeleri (iki var olan dize + iki sınıf adı)
+  const lit = [...new Set([...JS.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]).filter((x) => /[A-Za-zÇĞİÖŞÜçğıöşü]{3,}\s/.test(x)))].filter((x) => !YENI.includes(x)).sort();
+  assert.equal(lit.length, 52);
+  assert.equal(createHash('sha256').update(lit.join('\n')).digest('hex'), '8a822dc9c5628e53ae44808de552e11645d0873337d74871b04cecd1848779f6');
+});
+
+test('fyux10 vm: abTarih Türkiye saatiyle — 23:30 UTC yenileme, işlem saat dilimi New York/UTC olsa da e-postayla aynı gün', () => {
+  assert.match(JS, /new Intl\.DateTimeFormat\(dil==='en'\?'en-GB':'tr-TR',\{timeZone:'Europe\/Istanbul',day:'numeric',month:'long',year:'numeric'\}\)/);
+  const W = readFileSync(new URL('./odeme.js', import.meta.url), 'utf8');
+  assert.ok(W.includes('{ timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" }'), 'W tarihYaz ile aynı biçim');
+  const eski = process.env.TZ;
+  try {
+    for (const tz of ['America/New_York', 'UTC']) {
+      process.env.TZ = tz;
+      const ab = { plan: 'basic', donem: 'aylik', para: 'try', durum: 'aktif', donem_bitis: '2027-01-28 23:30:00' };
+      const tr = kur({ abonelik: ab }); tr.m.dogrulaDurum();
+      assert.equal(tr.byId['ab-tarih'].textContent, '29 Ocak 2027', tz);
+      const en = kur({ abonelik: ab, dil: 'en' }); en.m.dogrulaDurum();
+      assert.equal(en.byId['ab-tarih'].textContent, '29 January 2027', tz);
+      const ip = kur({ abonelik: { ...ab, durum: 'iptal', donem_bitis: '2099-01-28T23:30:00Z' } }); ip.m.dogrulaDurum();
+      assert.equal(ip.byId['ab-durum'].textContent, 'İptal edildi, 29 Ocak 2099 tarihine kadar açık', tz);
+    }
+  } finally { if (eski === undefined) delete process.env.TZ; else process.env.TZ = eski; }
+});
+
+test('fyux10 ?v: smc-hesap.js f102 (33 HTML) TR + EN, f101 hiçbir HTML’de yok; MV hesap-ayar f13; V tablolarında f102 başta', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const sayfalar = [];
+  const gez = (u, onek = '') => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!['assets', 'kit', 'demo'].includes(f)) gez(new URL(f + '/', u), onek + f + '/'); } else if (f.endsWith('.html')) sayfalar.push(onek + f); } };
+  gez(kok);
+  let j = 0;
+  for (const p of sayfalar) { const h = oku(p); j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f102" defer><\/script>/g) || []).length; assert.ok(!h.includes('smc-hesap.js?v=f101'), p); }
+  assert.equal(j, 33);
+  assert.equal(SAYFA.tr.split('smc-hesap.js?v=f102').length, 2);
+  assert.equal(SAYFA.en.split('smc-hesap.js?v=f102').length, 2);
+  assert.match(HESAP, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f13','hesap-kurulum\.js':'f7'\}/);
+  for (const f of ['hak-yonetici-istemci.test.mjs', 'smc-aivideo-ax19.test.mjs']) assert.ok(readFileSync(new URL('./' + f, import.meta.url), 'utf8').includes('"smc-hesap.js": ["f102", "f101", "f100"'), f);
 });
