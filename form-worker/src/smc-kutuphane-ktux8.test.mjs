@@ -277,13 +277,13 @@ test("3 UX-12 CSS: dolu çubuk --ck-warn (webkit + moz; forced'ta kit Highlight 
 test("?v: varlik-sayfa.js f33 + varlik.css f28 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f27 (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f30">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f35" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f32">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f37" defer></script>'), p);
     for (const e of ["varlik.css?v=f27", "varlik.css?v=f26", "varlik-sayfa.js?v=f32", "varlik-sayfa.js?v=f31"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f29" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f31" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f30'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f35 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f30 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f32'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f37 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f32 "));
 });

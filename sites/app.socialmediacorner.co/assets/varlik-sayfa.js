@@ -1,4 +1,10 @@
-/* varlik-sayfa.js?v=f35 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f37 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f37 (ktux10 inceleme + son ?v artışı): onizYukle çağrı sayacı (A → B → A'da eski yanıt yeni gövdeye yazılmaz, aria-busy erken kalkmaz);
+   tek canlı bölge #vk-oniz-duyuru (hata metni orada, gövde satırları role taşımaz); geçiş duyurusunda pasif yayın nedeni.
+   f36 (ktux10, UX-2/UX-7): önizleme başlığında ad + kart meta satırı (metaYaz) + pasif yayın nedeni; İndir (diyalog birincili),
+   Düzenle (önizleme kapanınca o dosyanın Düzenle'si açılır), ←/→ ve iki ikon düğmesiyle görünen listede önceki/sonraki önizlenebilen
+   dosya (döngü yok, uçta aria-disabled; gizli canlı satır ad + meta okur; gezinildiyse kapanışta odak o dosyanın kartına); önizleme
+   yüklenemezse mesaj + Yeniden dene (imzalı video yolu ve yenileme mantığı aynı).
    f35 (ktux9 inceleme + son ?v artışı): kirli kit birincili yalnız kit <details> açıkken (kitOnde; kartKur a.acik, toggle'da
    kitK.birincil + kota/panel sırası yeniden); kapalıyken Yükle / kota birincili döner, çıkış uyarısı sürer.
    f34 (ktux9): marka kiti satırının özeti (span.vk-kit-ac__ipucu) varlik-kit.js f2'ye verilir (a.ozet; kit yüklenene dek sabit ipucu).
@@ -1102,7 +1108,8 @@ window.smcKutuphaneBasla=function(a){
   /* ---- Diyaloglar ---- */
   var dSil=$('#dlg-vk-sil'),silMetin=$('#vk-sil-metin'),silEvet=$('#vk-sil-evet'),silIds=[];
   var dDuz=$('#dlg-vk-duz'),duzForm=$('#vk-duz-form'),duzAd=$('#vk-duz-ad'),duzEt=$('#vk-duz-et'),duzId='';
-  var dOn=$('#dlg-vk-oniz'),onBas=$('#vk-oniz-b'),onGovde=$('#vk-oniz-govde');
+  var dOn=$('#dlg-vk-oniz'),onBas=$('#vk-oniz-b'),onGovde=$('#vk-oniz-govde'),onMeta=$('#vk-oniz-meta'),onYayin=$('#vk-oniz-yayin'),onDuyuru=$('#vk-oniz-duyuru'),
+    onIndir=$('#vk-oniz-indir'),onDuz=$('#vk-oniz-duz'),onGezK=$('#vk-oniz-gez'),onOnceki=$('#vk-oniz-onceki'),onSonraki=$('#vk-oniz-sonraki');
   /* Eski worker (çöp kutusu yok): onaylı, kalıcı silme */
   function silSor(ids,tetik){
     if(!ids.length||!dSil)return;silIds=ids.slice();
@@ -1440,17 +1447,84 @@ window.smcKutuphaneBasla=function(a){
       },function(){});
     });
   }
-  function onizAc(id,tetik){
-    var v=bul(id);if(!v||!dOn)return;if(onId&&onId!==id)V.tamBirak(onId);onId=id;onBas.textContent=str(v.ad);onGovde.textContent='';
-    if(a.ORNEK){onGovde.appendChild(el('p','giris-p',L('Örnek kipte önizleme yok.','No preview in sample mode.')));a.dlgAc(dOn,tetik);return}
-    var bek=el('p','giris-p',L('Önizleme hazırlanıyor…','Preparing preview…'),{role:'status'});onGovde.appendChild(bek);a.dlgAc(dOn,tetik);
-    var p=v.tur==='video'?V.imza(id).then(function(r){var vd=el('video','vk-oniz__medya',null,{controls:'',preload:'metadata',playsinline:''});videoKoru(vd,id);vd.src=r.url;return vd})
-      :V.blobUrl(id,false).then(function(u){var im=el('img','vk-oniz__medya',null,{alt:str(v.ad)});im.src=u;return im});
-    p.then(function(m){if(!dOn.open||onId!==id)return;onGovde.textContent='';onGovde.appendChild(m)},function(j){if(!dOn.open||onId!==id)return;onGovde.textContent='';
-      onGovde.appendChild(el('p','giris-p',j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('kucuk',DIL)))});
+  /* ktux10 (UX-2): önizlenebilen dosya = hazır ve PDF değil (PDF'in önizlemesi yok; kartta İndir, ktux7'deki gibi). Önceki/sonraki
+     görünen listede (süzgeç, arama, sıra aynen) yalnız önizlenebilenler arasında gezer; döngü yok, uçta düğme aria-disabled (odak düşmez). */
+  function onizlenir(v){return !!v&&v.durum==='hazir'&&v.tur!=='pdf'}
+  function onizKomsu(id,yon){var l=gorunen().filter(onizlenir);for(var i=0;i<l.length;i++)if(str(l[i].id)===id){var x=l[i+yon];return x?str(x.id):null}return null}
+  function gecAyarla(b,var_){if(!b)return;if(var_)b.removeAttribute('aria-disabled');else b.setAttribute('aria-disabled','true')}
+  /* başlık satırı: ad (h2) + kartla aynı meta (metaYaz, ktux7) + pasif yayın nedeni (yayinDugme ile aynı kural; Yayınla ⋯ menüde kalır) */
+  function onizBas(v){
+    var id=str(v.id),ad=str(v.ad)||L('Adsız dosya','Untitled file'),VY=window.smcVarlikYayin,st=VY&&VY.kutDurum()===true?VY.durum(v):null,nd=st&&st!=='uygun'?VY.neden(st,v,DIL):'';
+    onBas.textContent=ad;
+    if(onMeta)onMeta.textContent=metaYaz(v);
+    if(onYayin){onYayin.textContent=nd;onYayin.hidden=!nd}
+    var o=onizKomsu(id,-1),s=onizKomsu(id,1);
+    gecAyarla(onOnceki,!!o);gecAyarla(onSonraki,!!s);if(onGezK)onGezK.hidden=!o&&!s;
   }
-  if(dOn)dOn.addEventListener('close',function(){var m=$('video',onGovde);if(m){try{m.pause()}catch(e){}m.removeAttribute('src');try{m.load()}catch(e){}}onGovde.textContent='';
-    if(onId){V.tamBirak(onId);onId=null}});
+  function medyaBirak(){var m=$('video',onGovde);if(m){try{m.pause()}catch(e){}m.removeAttribute('src');try{m.load()}catch(e){}}onGovde.textContent=''}
+  /* yükleme (imzalı video yolu ve görsel blob'u değişmedi); hata olursa mesaj + "Yeniden dene". Yeniden dene düğmesi giderken odak
+     başlığa (h2, tabindex -1) geçer (BODY'ye düşmez); yine hata verirse yeni Yeniden dene odak alır.
+     Her çağrının sırası (no): A → B → A hızlı geçişte A'nın eski yanıtı yeni A'nın gövdesine yazılmaz (iki dalda da). Canlı bölge tek:
+     kalıcı #vk-oniz-duyuru (hata metni oraya da yazılır; gövdedeki satırlar role taşımaz, iki ses üst üste binmez) */
+  var onYukNo=0;
+  function onizYukle(v){
+    var id=str(v.id),no=++onYukNo,od=onGovde.contains(d.activeElement);
+    if(od)onBas.focus();
+    onGovde.textContent='';onGovde.setAttribute('aria-busy','true');if(onDuyuru)onDuyuru.textContent='';
+    /* medya öğesi baştan, en × boy biliniyorsa öznitelikle yer tutar (C: height auto + object-fit contain); yüklenene kadar görünmez,
+       "hazırlanıyor" satırı aynı hücrede. Video: imza → videoKoru → src sırası aynı */
+    var w=Math.round(Number(v.en)),h=Math.round(Number(v.boy)),oz=w>0&&h>0&&isFinite(w)&&isFinite(h)?{width:String(w),height:String(h)}:{};
+    var vd=v.tur==='video'?el('video','vk-oniz__medya vk-oniz__medya--bekle',null,Object.assign({controls:'',preload:'metadata',playsinline:''},oz))
+      :el('img','vk-oniz__medya vk-oniz__medya--bekle',null,Object.assign({alt:''},oz));
+    var bek=el('p','giris-p',L('Önizleme hazırlanıyor…','Preparing preview…'));
+    ekle(onGovde,vd,bek);
+    /* başka dosyaya geçildiyse (öğe sökülmüş) kopuk öğeye adres verilmez: kopuk video metadata indirmez */
+    var p=v.tur==='video'?V.imza(id).then(function(r){if(!vd.isConnected)return vd;videoKoru(vd,id);vd.src=r.url;return vd})
+      :V.blobUrl(id,false).then(function(u){if(!vd.isConnected)return vd;vd.setAttribute('alt',str(v.ad));vd.src=u;return vd});
+    function eski(){return !dOn.open||onId!==id||no!==onYukNo||!vd.isConnected}
+    p.then(function(){if(eski())return;bek.remove();vd.classList.remove('vk-oniz__medya--bekle');onGovde.removeAttribute('aria-busy')},function(j){if(eski())return;
+      onGovde.textContent='';onGovde.removeAttribute('aria-busy');
+      var mt=j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('kucuk',DIL),hm=el('p','giris-p',mt,{id:'vk-oniz-hata-m'});if(onDuyuru)onDuyuru.textContent=mt;
+      var tb=el('button','btn btn-cizgi',L('Yeniden dene','Try again'),{type:'button','aria-describedby':'vk-oniz-hata-m'});
+      tb.addEventListener('click',function(){var g=bul(id);if(g&&onId===id&&dOn.open)onizYukle(g)});
+      onGovde.appendChild(ekle(el('div','vk-oniz-hata'),hm,tb));
+      if(od)tb.focus();
+    });
+  }
+  /* gez: diyalog içinde başka dosyaya geçildi (kapanınca odak o dosyanın kartına); duzBekle: önizlemeden Düzenle (kapanış olayında açılır) */
+  var onGez=false,onDuzBekle=null;
+  function onizAc(id,tetik){
+    var v=bul(id);if(!v||!dOn)return;var acik=dOn.open;if(onId&&onId!==id)V.tamBirak(onId);medyaBirak();onId=id;onizBas(v);
+    if(a.ORNEK){onGovde.appendChild(el('p','giris-p',L('Örnek kipte önizleme yok.','No preview in sample mode.')));if(!acik)a.dlgAc(dOn,tetik);return}
+    if(!acik)a.dlgAc(dOn,tetik);
+    onizYukle(v);
+  }
+  /* ←/→ ve iki ikon düğmesi. Ekran okuyucu yeni dosyayı gizli canlı satırdan duyar (ad + meta + varsa pasif yayın nedeni; yeni dize yok). Odak düğmede ya da
+     diyalogda kalır. Video oynatıcısında ve metin kutusunda oklar oynatıcının/kutunun işidir. */
+  function onizGec(yon){
+    if(!dOn||!dOn.open||!onId)return false;var n=onizKomsu(onId,yon);if(!n)return false;
+    onGez=true;onizAc(n);var v=bul(n);if(onDuyuru&&v)onDuyuru.textContent=onBas.textContent+'. '+metaYaz(v)+(onYayin&&!onYayin.hidden&&onYayin.textContent?'. '+onYayin.textContent:'');return true;
+  }
+  function kartHedef(id){var k=$$('.vk-kart',izgara).filter(function(li){return li.getAttribute('data-id')===id})[0],b=k&&birincil(k);return b&&!b.closest('[hidden]')?b:null}
+  if(onOnceki)onOnceki.addEventListener('click',function(){onizGec(-1)});
+  if(onSonraki)onSonraki.addEventListener('click',function(){onizGec(1)});
+  if(dOn)dOn.addEventListener('keydown',function(e){
+    if((e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
+    var t=e.target;if(t&&t.closest&&t.closest('video,audio,input,textarea,select,[contenteditable]'))return;
+    /* uçta da varsayılan engellenir: Chrome'da engellenmemiş ok tuşundan sonra Esc diyaloğu kapatıp close olayını atlıyordu
+       (ölçüm: kabuğun ve bu dosyanın kapanış işleri çalışmıyor, video duraklamıyordu) */
+    e.preventDefault();onizGec(e.key==='ArrowLeft'?-1:1);
+  });
+  if(onIndir)onIndir.addEventListener('click',function(){if(onId)indir(onId,onIndir)});
+  if(onDuz)onDuz.addEventListener('click',function(){if(!onId)return;onDuzBekle=onId;dOn.close()});
+  /* kapanış: kabuğun odak dönüşü (smc-hesap dlgKur) önce çalışır; gezinildiyse odak son gösterilen dosyanın kartına, Düzenle istendiyse
+     Düzenle o kartın birincil hedefini tetik alarak açılır (Vazgeç/Esc oraya döner, kayıt ⋯ düğmesine) */
+  if(dOn)dOn.addEventListener('close',function(){medyaBirak();if(onDuyuru)onDuyuru.textContent='';
+    var son=onId,gez=onGez,duz=onDuzBekle;onGez=false;onDuzBekle=null;
+    if(onId){V.tamBirak(onId);onId=null}
+    if(duz){duzAc(duz,kartHedef(duz));return}
+    if(gez&&son){var b=kartHedef(son);if(b)b.focus()}
+  });
   function indir(id,b){
     var v=bul(id);if(!v)return;if(ornekMi())return;if(a.bosMu(b))return;
     var bit=a.mesgul(b,L('İndiriliyor…','Downloading…'));
