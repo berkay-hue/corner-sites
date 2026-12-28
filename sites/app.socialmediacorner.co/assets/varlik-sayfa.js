@@ -1,4 +1,6 @@
-/* varlik-sayfa.js?v=f36 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f37 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f37 (ktux10 inceleme + son ?v artışı): onizYukle çağrı sayacı (A → B → A'da eski yanıt yeni gövdeye yazılmaz, aria-busy erken kalkmaz);
+   tek canlı bölge #vk-oniz-duyuru (hata metni orada, gövde satırları role taşımaz); geçiş duyurusunda pasif yayın nedeni.
    f36 (ktux10, UX-2/UX-7): önizleme başlığında ad + kart meta satırı (metaYaz) + pasif yayın nedeni; İndir (diyalog birincili),
    Düzenle (önizleme kapanınca o dosyanın Düzenle'si açılır), ←/→ ve iki ikon düğmesiyle görünen listede önceki/sonraki önizlenebilen
    dosya (döngü yok, uçta aria-disabled; gizli canlı satır ad + meta okur; gezinildiyse kapanışta odak o dosyanın kartına); önizleme

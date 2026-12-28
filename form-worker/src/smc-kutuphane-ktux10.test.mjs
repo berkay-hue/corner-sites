@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-ktux10.test.mjs — Kütüphane ktux10 (28.12): önizleme ve Düzenle diyalogları. Yalnız istemci
-// (varlik-sayfa.js f36, varlik.css f31, VCSS eşi aivideo-klip-arayuz.js f30; kutuphane.html / en/library.html diyalog iskeleti + ?v,
+// (varlik-sayfa.js f37, varlik.css f32, VCSS eşi aivideo-klip-arayuz.js f31; kutuphane.html / en/library.html diyalog iskeleti + ?v,
 // ai-video TR+EN yalnız ?v); sunucu, varlik.js (V), imzalı video yolu (videoKoru), kabuk diyalog kuralları ve hak/kota/ödeme/yasal metinler değişmez.
 // 1 UX-2 iskelet: başlık satırı (ad h2 + meta + pasif yayın nedeni + ×), alt satır İndir (diyalog birincili) · Düzenle · Kapat, önceki/sonraki
 //   ikon düğmeleri · 2 UX-2 C: dış dialog ≥861 min(64rem, 100% − s6) (inceleme: 769–860 kabuk levhası), #vk-oniz-govde ortalı zemin (ölü .vk-oniz__govde kalktı), medya
@@ -364,16 +364,18 @@ test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açm
 });
 
 /* ---------- 9 ?v ---------- */
-test("9 ?v: varlik-sayfa f36, varlik.css f31 (TR/EN), aivideo-klip-arayuz f30 + VCSS f31 (ai-video TR/EN); başlıklar; eski sürüm yok", () => {
+test("9 ?v: varlik-sayfa f37, varlik.css f32 (TR/EN), aivideo-klip-arayuz f31 + VCSS f32 (ai-video TR/EN); başlıklar; eski (main ve ara) sürüm yok", () => {
   for (const h of [H.tr, H.en]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f31">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f36" defer></script>'));
-    for (const e of ["varlik.css?v=f30", "varlik-sayfa.js?v=f35"]) assert.ok(!h.includes(e), e);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f32">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f37" defer></script>'));
+    for (const e of ["varlik.css?v=f30", "varlik.css?v=f31", "varlik-sayfa.js?v=f35", "varlik-sayfa.js?v=f36"]) assert.ok(!h.includes(e), e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f30" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f31" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
   }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f31'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f36 ") && CSS_HAM.startsWith("/* varlik.css?v=f31 "));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f32'"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f37 ") && CSS_HAM.startsWith("/* varlik.css?v=f32 "));
   assert.ok(SAYFA.includes("   f36 (ktux10, UX-2/UX-7):") && CSS_HAM.includes("   f31 (ktux10, UX-2/UX-7):"));
+  assert.ok(SAYFA.includes("   f37 (ktux10 inceleme + son ?v artışı):") && CSS_HAM.includes("   f32 (ktux10 inceleme + son ?v artışı):"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("   ?v=f31: VCSS varlik.css f32'ye eş"));
 });

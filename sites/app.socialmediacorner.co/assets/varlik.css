@@ -1,4 +1,6 @@
-/* varlik.css?v=f31 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f32 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f32 (ktux10 inceleme + son ?v artışı): #vk-oniz-govde flex-shrink 0 (kısa telefonda medya kırpılmaz, levha kaydırır); önizleme genişliği
+   yalnız ≥861 (769–860 kabuk levhası ortalı); ≤560'ta ‹ › DOM sırasında (order yok), uzun ad başlığı 2 satır.
    f31 (ktux10, UX-2/UX-7): önizleme penceresi ≥769'da min(64rem, 100% − s6) (iç .sheet kuralı ölüydü), gövde #vk-oniz-govde ortalı
    zemin, medya min(70vh, 40rem) ve baştan yer tutar (CLS); diyalog başlık satırı (.vk-dlg-bas: ad, meta, ×), önceki/sonraki ikon düğmeleri (uçta kesik kenar);
    açık diyalogda .btn-ana amber, sayfanın birincili nötr (Ayarlar kalıbı, forced Highlight); ≤560'ta Düzenle ve önizleme alttan
