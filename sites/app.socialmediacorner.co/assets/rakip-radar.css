@@ -1,13 +1,15 @@
 /* Rakip Radarı v2 (Faz 14; Sales Corner takip yapısı + SMC ekleri): /rakip-radari, /en/competitor-radar.
    Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te). Amber yok (rrux11: Beğen dahil; tek amber sayfanın data-ck-birincil'i, kabukta); amber metin yok.
-   Liste tam genişlik (kolon sınırı kaldırılır). RR1: .rr-sosyal (kazınmayan kanallar için açıklama + Gönderi ekle); RR2: kanal başına bir satır (.rr-sosyal__metin>p). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0). */
+   Liste tam genişlik (kolon sınırı kaldırılır). RR1: .rr-sosyal (kazınmayan kanallar için açıklama + Gönderi ekle); RR2: kanal başına bir satır (.rr-sosyal__metin>p). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0).
+   rrux13: üst satır zeminsiz (sayaç 13 px --ink2, Firma ekle sağda, 390'da tam genişlik değil); arama kitin .ck-ara alanı; içerik satırı kabuğun .rows > .rw ailesi (studyo.css; ezilmez, #rr-kok kapsamlı ek kural); Kanal durumu açılır alanı. */
 body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 #rr-kok{display:grid;gap:var(--g2);min-width:0}
 
-/* üst şerit: sayaç + Firma ekle; rrux8: sınır doluyken sınır notu Firma ekle'nin yerinde (şeridin içinde; kökte ikinci boşluk yok). Boşta şerit gizli */
-.rr-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);min-width:0;padding:var(--s3) var(--g2);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+/* üst satır: sayaç + Firma ekle; rrux8: sınır doluyken sınır notu Firma ekle'nin yerinde (satırın içinde; kökte ikinci boşluk yok). Boşta gizli.
+   rrux13 (UX-5, UX-3, OZ-11.4): zeminsiz tek satır — solda sayaç (13 px --ink2), sağda düğme */
+.rr-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0}
 .rr-ust[hidden],.rr-sinir[hidden],.rr-ara-kutu[hidden],.rr-takip-form[hidden],.rr-takip[hidden],.rr-ust .btn[hidden]{display:none}
-.rr-sayac{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums}
+.rr-sayac{font:var(--t-13);color:var(--ink2);font-variant-numeric:tabular-nums}
 .rr-sinir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0;font:var(--t-14);color:var(--ink2)}
 .rr-sinir>.ck-yukselt{margin-block:0;font:inherit}
 .rr-sinir>p{min-width:0;overflow-wrap:anywhere}
@@ -36,8 +38,15 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-form-alt{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .rr-ikon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);padding:0}
 
-/* arama (2+ firma) */
-.rr-ara-kutu{display:grid;gap:var(--s1);min-width:0;max-inline-size:28rem}
+/* arama (rrux13: 4+ firma) — kitin .ck-ara alanı (ikon + girdi; görünür etiket .ck-gizli, yer tutucu aynı ad). Kenar --edge (girdi sınırı ≥ 3:1).
+   Kitin ≤560 kuralı .ck-ara'yı üst çubukta ikon düğmesine indirir; sayfa içinde alan olarak kalır */
+.rr-ara-kutu{display:grid;gap:var(--s1);min-width:0;max-inline-size:22rem}
+#rr-kok .rr-ara{width:100%;border-color:var(--edge);background:var(--surface);color:var(--ink2);cursor:text}
+#rr-kok .rr-ara:has(>.rr-ara__girdi:focus-visible){outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)} /* odak halkası alanın tamamında (kabuğun girdi halkası) */
+.rr-ara>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rr-ara__girdi{flex:1 1 auto;min-width:0;min-height:var(--kontrol-k);padding:0;border:0;background:transparent;color:var(--ink);font:var(--t-14)}
+.rr-ara__girdi::placeholder{color:var(--ink2);opacity:1}
+.rr-ara__girdi:focus-visible{outline:none}
 .rr-ara-sonuc:empty{display:none}
 
 /* firma takibi kartı */
@@ -45,10 +54,11 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-takip{display:grid;gap:var(--s3);min-width:0;padding:var(--g2)}
 .rr-takip--disi{border-style:dashed}
 .rr-takip__bas{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--s3);min-width:0}
-.rr-takip__sol{display:grid;gap:var(--s1);min-width:0;flex:1 1 18rem}
+.rr-takip__sol{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0;flex:1 1 18rem}
+.rr-takip__sol>.rr-takip__ad{flex:1 1 100%} /* rrux13 (OZ-11.2): ad tam satır; "n rakip · Son tarama" ile durum rozetleri aynı satırda akar (sığmazsa alta) */
 .rr-takip__ad{min-width:0;font:var(--t-16-k);color:var(--ink);overflow-wrap:anywhere}
 .rr-takip__meta{min-width:0;font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
-.rr-cipler{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);margin-top:var(--s1)}
+.rr-cipler{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2)}
 .rr-takip__eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .rr-not{overflow-wrap:anywhere}
 /* rrux5: Şimdi tara sonucu kartın içinde, eylem şeridinin altında (kit ck-uyari). Tarama sürerken iskelet yeri ayırır: ≤560 px iki satır,
@@ -91,6 +101,10 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-rakip{display:grid;gap:var(--s2);min-width:0;padding:var(--s3) var(--g2);border:1px solid var(--line);border-radius:var(--ck-r-md)}
 .rr-rakip__bas{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0}
 .rr-rakip__ad{min-width:0;font:var(--t-14-k);color:var(--ink);overflow-wrap:anywhere}
+/* rrux13 (OZ-11.3): yeni içerik varken rakip adı, site ve kaynak tek ikincil satır; içerik önce gelir */
+.rr-rakip--yeni>.rr-rakip__bas{column-gap:var(--s2)}
+.rr-rakip--yeni .rr-rakip__ad{font:var(--t-13-k);color:var(--ink2)}
+.rr-rakip__bas>.rr-kaynak{display:inline-flex}
 .rr-site,.rr-bag,.rr-baslik{min-width:0;color:var(--ink);overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
 .rr-site{display:inline-flex;align-items:center;min-height:var(--kontrol-k);font:var(--t-13);color:var(--ink2)}
 .rr-kaynak{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0;font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
@@ -98,33 +112,46 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-bag,.rr-baslik{display:inline-flex;align-items:center;min-height:var(--kontrol-k)}
 .rr-bag{font:var(--t-13)}
 .rr-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
-/* RR1: LinkedIn/Instagram kazınmaz — sosyal bağlantılı rakipte sakin açıklama + görünür (birincil olmayan) Gönderi ekle.
-   rrux11 (UX-3): zeminsiz not, solda 2 px --line çizgi (gri zemin yalnız ikincil yüzey) */
-.rr-sosyal{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding-block:var(--s1);padding-inline:var(--s3) 0;border-inline-start:2px solid var(--line)}
-.rr-sosyal__metin{flex:1 1 20rem;min-width:0;font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
+/* RR1: LinkedIn/Instagram kazınmaz — sosyal bağlantılı rakipte görünür (birincil olmayan) Gönderi ekle + açıklama.
+   rrux13 (OZ-11.3): açıklama "Kanal durumu" açılır alanında (Gönderi ekle dışarıda); not zeminsiz, solda 2 px --edge çizgi (rrux11 notu: koyu temada --line seçilmiyordu) */
+.rr-sosyal{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0}
+.rr-kanal-durum{min-width:0}
+.rr-kanal-durum[open]{flex-basis:100%}
+.rr-kanal-durum>summary{display:inline-flex;align-items:center;min-height:var(--kontrol-k);font:var(--t-13);color:var(--ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.rr-sosyal__metin{min-width:0;margin-top:var(--s1);padding-inline-start:var(--s3);border-inline-start:2px solid var(--edge);font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
 .rr-sosyal__metin>p{margin:0}
 .rr-sosyal__metin>p+p{margin-top:var(--s1)}
+.rr-kanal-bag{margin-top:var(--s1);padding-inline-start:var(--s3)}
 
-/* içerik listesi (tam genişlik) */
-.rr-icerik{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-/* satır çizgisi tam genişlik; metin ölçüsü --olcu (≤80ch okuma uzunluğu) — sağ boşluk dolgu olarak */
-.rr-satir{display:grid;gap:var(--s2);min-width:0;padding:var(--s3) max(0px,100% - var(--olcu)) var(--s3) 0;border-bottom:1px solid var(--line)}
-/* rrux11 (UX-3): yeni satır zeminsiz (yan yana yeniler ayrı satır, rakip kutusunun kenarı açık); "yeni" yalnız satır başındaki Yeni rozetiyle söylenir */
-.rr-satir__bas{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-.rr-tarih{font-variant-numeric:tabular-nums}
-.rr-baslik{font:var(--t-14);font-weight:var(--ck-fw-kalin)}
-.rr-metin{min-width:0;font:var(--t-14);color:var(--ink2);overflow-wrap:anywhere;white-space:pre-line}
-.rr-devam>summary{display:inline-flex;align-items:center;min-height:var(--kontrol-k);font:var(--t-13);color:var(--ink);text-decoration:underline;cursor:pointer}
-.rr-devam[open]>summary~.rr-metin{margin-top:var(--s1)}
-.rr-satir:has(.rr-devam[open])>.rr-metin{display:none}
+/* içerik listesi — rrux13 (UX-2; §2.6): kabuğun .rows > .rw satır ailesi (studyo.css). Gövde (.rw-b): başlık ya da metin özeti = dış bağlantı (sonda ↗),
+   meta "Kanal · Yeni · gün" (.rw-m), Devamı; sağda (.rw-a) tek Benzerini oluştur + Diğer. Metin ölçüsü --olcu (≤ 80ch). LinkedIn/Instagram özeti 2 satır */
+.rr-icerik{border-top:1px solid var(--line)}
+.rr-satir{column-gap:var(--s3)}
+.rr-satir>.rw-b{max-inline-size:var(--olcu)}
+.rr-satir>.rr-benzer,.rr-satir>.rr-not{grid-column:1/-1}
+.rr-baslik{display:flex;align-items:flex-end;gap:var(--s1);min-width:0;font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+p.rr-baslik{text-decoration:none}
+.rr-baslik>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);margin-bottom:var(--s0);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rr-baslik__metin{min-width:0;white-space:pre-line}
+.rr-baslik:not(.rr-baslik--kes){display:block} /* tam metinde ↗ son kelimenin hemen ardında (sağ kenara itilmez) */
+.rr-baslik:not(.rr-baslik--kes)>.ikon{display:inline-block;margin-inline-start:var(--s1);vertical-align:-2px}
+.rr-baslik--kes{font-weight:var(--ck-fw-normal)}
+.rr-baslik--kes>.rr-baslik__metin{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal}
+.rr-satir__meta{font-variant-numeric:tabular-nums}
+.rr-yeni{font-weight:var(--ck-fw-kalin);color:var(--ink)}
+.rr-begeni{white-space:nowrap}
+.rr-begeni>.ikon{display:inline-block;width:var(--ikon-s);height:var(--ikon-s);margin-inline:var(--s0);vertical-align:-3px;fill:currentColor;stroke:none}
+#rr-kok .rr-devam{justify-self:start;align-self:flex-start;padding-inline:0;border:0;font:var(--t-13);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+/* .rw-a hayalet düğmeleri: satırın tek eylemi Benzerini oluştur kenarını korur (ayırt edilir), Diğer hayalet kalır */
+#rr-kok .rr-satir>.rw-a>[data-rr="benzer"]{border-color:var(--line)}
+.rr-diger .ck-acilir__oge>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rr-diger .rr-begen[aria-pressed="true"]>.ikon{fill:currentColor}
+#rr-kok .rr-diger .ck-acilir__oge--tehlike{color:var(--danger)} /* .rw-a hayalet kuralı (--ink) kitin tehlike rengini ezmesin (SMC kalıbı: smc-hesap, studyo-blog) */
 .rr-bos-ic{padding:var(--s1) 0}
 .rr-son3{padding-top:var(--s1)}
 .rr-eski>summary{display:inline-flex;align-items:center;min-height:var(--kontrol-k);font:var(--t-13);color:var(--ink);text-decoration:underline;cursor:pointer}
 .rr-eski[open]>summary{margin-bottom:var(--s1)}
-/* rrux11 (UX-8): Beğen amber değil; kalp ikonu, basılıyken dolu kalp + --ink kenar (zemin nötr) */
-.rr-begen>.ikon{margin-inline-end:var(--s1)}
-#rr-kok .rr-begen[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
-#rr-kok .rr-begen[aria-pressed="true"]>.ikon{fill:currentColor}
+/* rrux11 (UX-8): Beğen amber değil; rrux13: Diğer menüsünde kalp ikonlu öğe (basılıyken dolu kalp), beğenilen satırın metasında dolu kalp + "Beğenildi" */
 .rr-alt-not{overflow-wrap:anywhere}
 
 /* Benzerini oluştur menüsü (satır içinde açılır; açılır pencere değil). rrux11 (UX-24): başta soru (grubun etiketi), ilk düğme kaynağın kanalı;
@@ -146,18 +173,30 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 
 @media (prefers-reduced-motion:reduce){.rr-son>summary>.ikon{transition:none}}
 @media (pointer:coarse),(max-width:560px){
-  .rr-eylem .btn,.rr-benzer .btn,.rr-ust .btn,.rr-takip__eylem .btn,.rr-sil-sor .btn,.rr-form-alt .btn,.rr-satir-ekle,.rr-bos .btn,.rr-sonuc .btn,.rr-bag,.rr-baslik,.rr-devam>summary,.rr-eski>summary,.rr-son>summary,.rr-site{min-height:var(--dokunma)}
-  .rr-devam>summary{min-width:var(--dokunma);justify-content:center}
+  .rr-eylem .btn,.rr-benzer .btn,.rr-ust .btn,.rr-takip__eylem .btn,.rr-sil-sor .btn,.rr-form-alt .btn,.rr-satir-ekle,.rr-bos .btn,.rr-sonuc .btn,.rr-bag,.rr-baslik,.rr-eski>summary,.rr-son>summary,.rr-kanal-durum>summary,.rr-site,.rr-ara__girdi,.rr-diger .ck-acilir__oge{min-height:var(--dokunma)}
+  .rr-devam{min-width:var(--dokunma)}
   .rr-eylem .btn,.rr-benzer .btn,.rr-ikon-btn{min-width:var(--dokunma)}
   .rr-ikon-btn{min-height:var(--dokunma)}
 }
 @media (max-width:560px){
-  .rr-ust{padding:var(--s3)}
-  .rr-ust:has(>.rr-sinir:not([hidden])){row-gap:var(--s1)} /* sınır notu alt satırdayken şerit sıkı (bağlantı zaten 44 px hedef) */
+  .rr-ust:has(>.rr-sinir:not([hidden])){row-gap:var(--s1)} /* sınır notu alt satırdayken satır sıkı (bağlantı zaten 44 px hedef) */
   .rr-takip,.rr-takip-form,.rr-rakip{padding:var(--s3)}
+  /* rrux13: dar ekranda rakip bloğu kart içinde ikinci çerçeve açmaz — üst çizgiyle ayrılır (satırlara ~64 px genişlik, kartta iç içe kutu yok) */
+  .rr-rakip-liste{gap:var(--s3)}
+  .rr-rakip{padding:var(--s3) 0 0;border:0;border-top:1px solid var(--line);border-radius:0}
+  .rr-rakip:first-child{padding-top:0;border-top:0} /* özetin hemen altında ikinci çizgi yok */
   .rr-row3{grid-template-columns:minmax(0,1fr)}
-  .rr-ust>.btn,.rr-ust>.rr-sinir{flex:1 1 100%}
+  .rr-ust>.rr-sinir{flex:1 1 100%} /* rrux13 (OZ-11.4): Firma ekle tam genişlik değil */
   .rr-ara-kutu{max-inline-size:none}
+  #rr-kok .rr-ara{padding:0 var(--s3)}
+  .rr-ara__girdi{font:var(--t-16)}
+  /* rrux13: Devamı ya da Diğer olan dar satırda gövde açılır (display:contents): başlık ve meta tam satır, altta solda Devamı, sağda eylemler (LinkedIn satırı ≤ 130 px).
+     Yalnız Benzerini oluştur olan satır (blog) kabuğun iki sütunlu .rw düzeninde kalır */
+  .rr-satir:has(.rr-devam,.rr-diger){row-gap:var(--s1)}
+  .rr-satir:has(.rr-devam,.rr-diger)>.rw-b{display:contents}
+  .rr-satir>.rw-b>.rr-baslik,.rr-satir>.rw-b>.rr-satir__meta{grid-column:1/-1}
+  .rr-satir>.rw-b>.rr-devam{grid-column:1;align-self:center}
+  .rr-satir:has(.rr-devam,.rr-diger)>.rw-a{grid-column:2;justify-content:flex-end}
   .rr-sonuc{flex-wrap:wrap}
   .rr-sonuc>.ck-uyari__eylem{flex-basis:100%}
   .rr-sil-sor>.ck-uyari__eylem{flex-basis:100%}
@@ -172,14 +211,14 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
   .rr-sonuc__isk-btn{height:var(--dokunma)}
 }
 @media (forced-colors:active){
-  #rr-kok .rr-begen[aria-pressed="true"],.rr-benzer .btn.rr-benzer__ilk{border:2px solid CanvasText}
-  #rr-kok .rr-begen[aria-pressed="true"]>.ikon{fill:CanvasText}
-  .rr-row,.rr-rakip,.rr-sil-sor,.rr-benzer{border:1px solid CanvasText}
-  .rr-sosyal{border-inline-start:2px solid CanvasText}
+  .rr-benzer .btn.rr-benzer__ilk{border:2px solid CanvasText}
+  .rr-diger .rr-begen[aria-pressed="true"]>.ikon,.rr-begeni>.ikon{fill:CanvasText}
+  .rr-row,.rr-rakip,.rr-sil-sor,.rr-benzer,#rr-kok .rr-ara{border:1px solid CanvasText}
+  .rr-sosyal__metin{border-inline-start:2px solid CanvasText}
   /* rrux11 (B16: HI-8, UX-25): durum rozetleri zeminsiz kalınca kenarla ayrılır; hata 2 px */
   #rr-kok .rozet{border:1px solid CanvasText}
   #rr-kok .rozet-hata{border-width:2px}
   /* kırılabilen kaynak rozeti (iki satır) hap köşesinde metne değmesin */
   #rr-kok .rr-kaynak .rozet{border-radius:var(--ck-r-md)}
-  #rr-kok .btn>.ikon,.rr-son>summary>.ikon,.rr-bos .ck-durum__ikon>.ikon{stroke:CanvasText}
+  #rr-kok .btn>.ikon,.rr-son>summary>.ikon,.rr-baslik>.ikon,.rr-ara>.ikon,.rr-diger .ck-acilir__oge>.ikon,.rr-bos .ck-durum__ikon>.ikon{stroke:CanvasText}
 }

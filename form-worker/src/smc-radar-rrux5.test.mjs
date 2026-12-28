@@ -141,12 +141,12 @@ function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit
   vm.runInContext([...UST.map((b) => kes(JS, b)), M_SATIR(), kes(JS, 'function limAl('), ...SOSYAL.map((b) => kes(JS, b)),
     'function baslikId(t){return \'rr-t-\'+idK(t.id)+\'-b\'}', 'function rBaslikId(r){return \'rr-r-\'+idK(r.id)+\'-b\'}',
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
-    /* sade çizim: takip başlığı + Sil; rakip bloğu + gönderi Sil düğmeleri */
+    /* sade çizim: takip başlığı + Sil; rakip bloğu + gönderi satırları (rrux13: Sil "Diğer" menüsünde; odak menünün tetiğine) */
     `function ciz(){cizSay++;govde.textContent='';durum.takipler.forEach(function(t){var s=el('section','rr-takip',null,{'data-takip':str(t.id)}),bas=el('div','rr-takip__bas');
       bas.appendChild(el('h2',null,t.firma,{id:baslikId(t),tabindex:'-1'}));bas.appendChild(el('button',null,'Sil',{'data-rr':'takip-sil','data-id':str(t.id)}));s.appendChild(bas);
       var so=sonuclar[str(t.id)];if(so&&so.v){if(so.el.getAttribute('role')==='alert')so.el.setAttribute('role','status');s.appendChild(so.el)}
       t.rakipler.forEach(function(r){var w=el('div','rr-rakip',null,{'data-rakip':str(r.id)});w.appendChild(el('h3',null,r.ad,{id:rBaslikId(r),tabindex:'-1'}));
-        r.kayitlar.forEach(function(k){w.appendChild(el('button',null,'Sil',{'data-rr':'kayit-sil','data-id':str(r.id),'data-kid':str(k.id)}))});s.appendChild(w)});
+        r.kayitlar.forEach(function(k){var li=el('li','rr-satir'),o={'data-id':str(r.id),'data-kid':str(k.id)};li.appendChild(el('button',null,'Diğer',Object.assign({'data-rr':'diger'},o)));li.appendChild(el('button',null,'Sil',Object.assign({'data-rr':'kayit-sil'},o)));w.appendChild(li)});s.appendChild(w)});
       govde.appendChild(s)})}`,
     'function kartBul(id){return $(\'.rr-takip[data-takip="\'+esc(id)+\'"]\',govde)}',
     F('takipBul', 'rakipBul', 'kayitBul', 'silAnahtar', 'geriKoy', 'silSecici', 'toastVer', 'sayfaHatasi', 'hataCoz', 'erkenMetin', 'hataGoster', 'ilkOge', 'silToast', 'silToastBitir',
@@ -187,8 +187,8 @@ test('rrux5 silme: toast kapanınca (Kapat / Esc → data-cikis) silme isteği g
   assert.deepEqual(c.istekler.map((x) => [x.u, x.n]), [['/app/radarkayit/21/delete', 3]]);
   assert.equal(t.kapandi, 1);
   assert.ok(c.MOS.every((m) => m.kapali), 'gözlemci kapandı');
-  /* odak: aynı sıradaki Sil (silinenin yerine gelen gönderi) */
-  assert.equal(c.aktif().getAttribute('data-kid'), '22');
+  /* odak: aynı sıradaki gönderinin Diğer düğmesi (silinenin yerine gelen; rrux13: Sil menüde) */
+  assert.equal(c.aktif().getAttribute('data-kid'), '22'); assert.equal(c.aktif().getAttribute('data-rr'), 'diger');
 });
 
 test('rrux5 Geri al: öğe yerine döner, istek gitmez, odak geri konan öğenin Sil düğmesine, "Geri alındı." başarı toast’u', async () => {
@@ -199,7 +199,7 @@ test('rrux5 Geri al: öğe yerine döner, istek gitmez, odak geri konan öğenin
   await bekle(5);
   assert.equal(c.istekler.length, 0, 'silme gitmedi');
   assert.deepEqual(c.durum.takipler[0].rakipler[0].kayitlar.map((x) => x.id), [21, 22]);
-  assert.equal(c.aktif().getAttribute('data-kid'), '21', 'odak geri konan gönderinin Sil düğmesinde');
+  assert.equal(c.aktif().getAttribute('data-kid'), '21', 'odak geri konan gönderinin Diğer düğmesinde (rrux13: Sil menüde)'); assert.equal(c.aktif().getAttribute('data-rr'), 'diger');
   assert.equal(t.kapandi, 1, 'Geri al toast’u kapandı');
   assert.equal(c.toastlar.length, 2); assert.equal(c.toastlar[1].o.metin, 'Geri alındı.'); assert.equal(c.toastlar[1].o.tur, 'basari');
   assert.equal(c.bekleyen, null); assert.equal(c.silT, null);
@@ -520,8 +520,8 @@ test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / sat
 
 test('rrux5 ?v: rakip-radar.js + rakip-radar.css güncel (TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
     assert.ok(!/rakip-radar\.js\?v=f1[5678]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
   }
 });

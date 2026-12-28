@@ -83,7 +83,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "panel.js": "f22", "boot.css": "f5", "studyo-kurgu.css": "f25", "studyo-kurgu-ses.js": "f11", "studyo-kurgu-ek.js": "f23", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
-    "rakip-radar.js": "f25", "rakip-radar.css": "f13",
+    "rakip-radar.js": "f26", "rakip-radar.css": "f14", "rakip-radar-ornek.js": "f1",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
     "studyo-kurgu-yayin.js": "f29", "studyo-linkedin-yayin.js": "f18",
@@ -194,6 +194,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* Faz 13: Rakip Radarı yalnız kendi iki sayfasında (TR + en) */
   assert.equal(sayi["rakip-radar.js"], 2);
   assert.equal(sayi["rakip-radar.css"], 2);
+  /* rrux13: #ornek verisi ayrı küçük modülde, rakip-radar.js'ten önce (yalnız radar sayfaları) */
+  assert.equal(sayi["rakip-radar-ornek.js"], 2);
   assert.equal(sayi["studyo-kurgu.js"], 4);
   /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra; 14.12 AI Video F7: ai-video (TR + en) GENEL kipte, aivideo.js'ten önce;
      E5: Editör (TR + en) GENEL kipte, editor.js'ten sonra (SmcYayin dışa aktarma bitince tıklamada okunur) */

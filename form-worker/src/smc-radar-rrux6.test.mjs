@@ -64,7 +64,7 @@ const ilk = (k, s) => hepsi(k, s)[0] || null;
 /* ---------- ortam: dosyanın üst düzeyi (yardımcılar, tarih) + kart çizimi (takipCiz → rakipCiz → sosyalCiz → icerikCiz) gerçek ---------- */
 const UST = JS.slice(JS.indexOf("'use strict';") + "'use strict';".length, JS.indexOf('window.smcRadarBasla=function(a){'));
 const IC = ['baslikId', 'rBaslikId', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'zamanMetin', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz',
-  'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin'];
+  'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin'];
 function ortam({ en = false, li = true } = {}) {
   const document = {
     documentElement: { getAttribute: (k) => (k === 'lang' ? (en ? 'en' : 'tr') : null) },
@@ -73,7 +73,7 @@ function ortam({ en = false, li = true } = {}) {
   const c = { document, window: {}, URL, Date, Math, JSON, String, Array, Object, isFinite, Promise, Error };
   vm.createContext(c);
   vm.runInContext(UST, c);
-  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:' + li + '}},taraniyor={},sonuclar={},silSor=null,acikMap={},eskiMap={};',
+  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:' + li + '}},taraniyor={},sonuclar={},silSor=null,acikMap={},eskiMap={},devamMap={},kanalMap={};',
     satir('  var LI_NEDEN='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
   return c;
 }
@@ -85,6 +85,8 @@ const TAK = (rakipler, o = {}) => ({ id: 1, firma: 'Mavi Kahve', sira: 1, kapsam
 const LIC = (s) => 'https://www.linkedin.com/company/' + s + '/';
 const BEKLE = /İlk tarama|ilk tarama|bekliyor|Henüz taranmadı|bir saat içinde|First scan|first scan|Waiting for first|Not scanned yet|within an hour|First LinkedIn/;
 /* bekleme anlatan öğeler: metni eşleşen ve eşleşen alt öğesi olmayan öğeler (S8 ölçümüyle aynı sayım) */
+/* rrux13 (OZ-11.2): kartta görünen tarih yalnız gün (tek biçim); saat <time title> içinde */
+const gun = (c, x) => c.tarihEl(x).textContent;
 const beklemeler = (k) => hepsi(k, 'p').concat(hepsi(k, 'span')).filter((e) => BEKLE.test(e.textContent) && !e.children.some((x) => x instanceof El && BEKLE.test(x.textContent)));
 
 /* ---------- 1) tek tarih biçimi ---------- */
@@ -101,9 +103,10 @@ test('rrux6 B11: tek tarih yardımcısı — TR "27.12 18:36" / "26.12", EN "27 
   assert.equal(tr.tarihYaz((BU_YIL - 1) + '-03-07'), '07.03.' + (BU_YIL - 1));
   assert.equal(en.tarihYaz((BU_YIL - 1) + '-03-07'), '7 Mar ' + (BU_YIL - 1));
   for (const x of [0, -5, NaN, '', null, undefined, '2026-02-30', '27.12.2026', '2026-1-2']) assert.equal(tr.tarihYaz(x), '', String(x));
-  // <time>: datetime makine biçimi, title yıllı tam tarih
+  // <time>: datetime makine biçimi, title yıllı tam tarih; rrux13: görünen metin yalnız gün (kartta tek tarih biçimi), saat title'da
   const t = tr.tarihEl(ms, 'ince');
-  assert.equal(t.tagName, 'TIME'); assert.equal(t.textContent, '27.12 18:36'); assert.equal(t.getAttribute('title'), '27.12.' + BU_YIL + ' 18:36');
+  assert.equal(t.tagName, 'TIME'); assert.equal(t.textContent, '27.12'); assert.equal(t.getAttribute('title'), '27.12.' + BU_YIL + ' 18:36');
+  assert.equal(en.tarihEl(ms).textContent, '27 Dec'); assert.equal(tr.tarihEl(eski).textContent, '05.01.' + (BU_YIL - 1));
   assert.equal(t.getAttribute('datetime'), new Date(ms).toISOString()); assert.equal(t.className, 'ince');
   const g = en.tarihEl(BU_YIL + '-12-26');
   assert.equal(g.textContent, '26 Dec'); assert.equal(g.getAttribute('title'), '26 Dec ' + BU_YIL); assert.equal(g.getAttribute('datetime'), BU_YIL + '-12-26');
@@ -120,7 +123,8 @@ test('rrux6 B11: "Yeniden tarama: {t}" — "sonra yeniden taranabilir" dizesi yo
     assert.equal(c.erkenMetin(0), c.M.calisiyor);
     const k = c.takipCiz(TAK([RAK(1, { durum: { son_tarama: N - 2 * H, tara_ne_zaman: z } })]));
     const not = ilk(k, 'p.rr-not');
-    assert.equal(not.textContent, (en ? 'Can scan again: ' : 'Yeniden tarama: ') + t);
+    /* rrux13 (OZ-11.2): sonraki tarama yalnız devre dışı Şimdi tara'nın notunda (kart başında değil) */
+    assert.equal(not.textContent, (en ? 'Can scan again: ' : 'Yeniden tarama: ') + gun(c, z) + (en ? ' · Next scan ' : ' · Sonraki tarama ') + gun(c, N + 4 * G));
     const tm = ilk(not, 'time'); assert.ok(tm && tm.getAttribute('title'), 'not içinde <time title>');
     assert.equal(ilk(k, 'button[data-rr="tara"]').getAttribute('aria-describedby'), not.id);
   }
@@ -134,11 +138,11 @@ test('rrux6 B11: aynı kartta tek tarih biçimi (zaman satırı, kaynak, LinkedI
       kayitlar: [{ id: 6, kanal: 'instagram', link: 'https://www.instagram.com/p/A/', metin: 'Metin.', tarih: BU_YIL + '-01-03', created_at: N - 9 * G, yeni: false }] });
     const k = c.takipCiz(TAK([r]));
     const times = hepsi(k, 'time');
-    assert.ok(times.length >= 6, 'zaman satırı (2), kaynak, LinkedIn, iki içerik satırı: ' + times.length);
+    assert.ok(times.length >= 5, 'zaman satırı (rrux13: yalnız son tarama), kaynak, LinkedIn, iki içerik satırı: ' + times.length);
     for (const t of times) {
       assert.ok(t.getAttribute('datetime') && t.getAttribute('title'), 'datetime + title');
       // yıl yalnız bu yıl değilse (ör. haftaya düşen sonraki tarama yılbaşından sonraysa)
-      assert.match(t.textContent, en ? /^\d{1,2} [A-Z][a-z]{2}( \d{4})?(, \d{2}:\d{2})?$/ : /^\d{2}\.\d{2}(\.\d{4})?( \d{2}:\d{2})?$/, t.textContent);
+      assert.match(t.textContent, en ? /^\d{1,2} [A-Z][a-z]{2}( \d{4})?$/ : /^\d{2}\.\d{2}(\.\d{4})?$/, 'rrux13: tek biçim (yalnız gün): ' + t.textContent);
       assert.equal(/\d{4}/.test(t.textContent), /\d{4}/.exec(t.getAttribute('title'))[0] !== String(BU_YIL), 'yıl yalnız başka yılda: ' + t.textContent);
     }
     assert.ok(!/\d\/\d/.test(k.textContent), 'eğik çizgili tarih yok');
@@ -158,8 +162,9 @@ test('rrux6 B8 (S8): yeni takipte (6 rakip, ikisi LinkedIn) bekleme anlatan öğ
     assert.deepEqual(b, (en ? ['Waiting for first scan', 'The first scan is queued. If you’d rather not wait, use “Scan now”.']
       : ['İlk tarama bekliyor', 'İlk tarama sırada. Beklemek istemezsen “Şimdi tara”.']).sort(), JSON.stringify(b));
     assert.ok(!/bir saat|within an hour|civarında|around/.test(k.textContent), 'süre sözü yok');
-    // zaman satırı yalnız sıklık; kart notu Şimdi tara'yı açıklar (düğme etkin)
-    assert.equal(hepsi(k, 'p.rr-takip__meta')[1].textContent, en ? 'Scanned once a week' : 'Haftada bir taranır');
+    // zaman satırı yalnız rakip sayısı (rrux13: tek satır; sıklık sayfa altı notunda); kart notu Şimdi tara'yı açıklar (düğme etkin)
+    assert.equal(hepsi(k, 'p.rr-takip__meta').length, 1);
+    assert.equal(hepsi(k, 'p.rr-takip__meta')[0].textContent, en ? '6 competitors' : '6 rakip');
     const tb = ilk(k, 'button[data-rr="tara"]'), not = ilk(k, 'p.rr-not');
     assert.equal(tb.getAttribute('aria-disabled'), null); assert.equal(tb.getAttribute('aria-describedby'), not.id);
     assert.equal(hepsi(k, 'p.rr-kaynak').length, 0, 'rakip satırında "İlk tarama bir saat içinde" yok');
@@ -172,12 +177,12 @@ test('rrux6 B8: tarama sürerken kart notu yok, zaman satırı "· Henüz taranm
   c.taraniyor[1] = { i: 1, n: 1 };
   let k = c.takipCiz(t);
   assert.equal(hepsi(k, 'p.rr-not').length, 0);
-  assert.equal(hepsi(k, 'p.rr-takip__meta')[1].textContent, 'Haftada bir taranır · Henüz taranmadı');
+  assert.equal(hepsi(k, 'p.rr-takip__meta')[0].textContent, '1 rakip · Henüz taranmadı');
   delete c.taraniyor[1];
   Object.assign(t.rakipler[0].durum, { son_tarama: N - 60e3, sonraki: N + 7 * G, kaynak: 'rss' });
   k = c.takipCiz(t);
   assert.equal(beklemeler(k).length, 0);
-  assert.equal(hepsi(k, 'p.rr-takip__meta')[1].textContent, 'Haftada bir taranır · Son tarama ' + c.tarihYaz(N - 60e3) + ' · Sonraki tarama ' + c.tarihYaz(N + 7 * G));
+  assert.equal(hepsi(k, 'p.rr-takip__meta')[0].textContent, '1 rakip · Son tarama ' + gun(c, N - 60e3), 'rrux13: sonraki tarama kart başında değil');
   // plan dışı ve elle takipte kart notu yok
   assert.equal(hepsi(c.takipCiz(TAK([RAK(1, { durum: { son_tarama: 0 } })], { kapsam_disi: true })), 'p.rr-not').filter((p) => BEKLE.test(p.textContent)).length, 0);
   assert.equal(c.ilkNot(TAK([RAK(1, { otomatik: false, web: '', ig: '@a', durum: { son_tarama: 0 } })])), false);
@@ -186,11 +191,15 @@ test('rrux6 B8: tarama sürerken kart notu yok, zaman satırı "· Henüz taranm
 test('rrux6 B8 (VE-10): geçmişte kalan "sonraki" saat yazmaz — "Sonraki tarama sırada" / "Next scan queued"', () => {
   for (const en of [false, true]) {
     const c = ortam({ en }), son = N - 8 * G;
-    const z = c.takipCiz(TAK([RAK(1, { durum: { son_tarama: son, sonraki: N - 3 * H } }), RAK(2, { durum: { son_tarama: son, sonraki: N - 2 * H } })]));
-    const m = hepsi(z, 'p.rr-takip__meta')[1].textContent;
-    assert.equal(m, en ? 'Scanned once a week · Last scan ' + c.tarihYaz(son) + ' · Next scan queued' : 'Haftada bir taranır · Son tarama ' + c.tarihYaz(son) + ' · Sonraki tarama sırada');
-    assert.ok(!m.includes(c.tarihYaz(N - 3 * H)) && !m.includes(c.tarihYaz(N - 2 * H)), 'geçmiş saat yok');
-    assert.equal(hepsi(hepsi(z, 'p.rr-takip__meta')[1], 'time').length, 1, 'yalnız son tarama <time>');
+    /* rrux13 (OZ-11.2): sonraki tarama yalnız devre dışı Şimdi tara'nın notunda (aria-describedby) */
+    const tz = N + 5 * H, d = { son_tarama: son, tara_ne_zaman: tz };
+    const z = c.takipCiz(TAK([RAK(1, { durum: { ...d, sonraki: N - 3 * H } }), RAK(2, { durum: { ...d, sonraki: N - 2 * H } })]));
+    const m = hepsi(z, 'p.rr-takip__meta')[0].textContent, not = ilk(z, 'p.rr-not');
+    assert.equal(m, en ? '2 competitors · Last scan ' + gun(c, son) : '2 rakip · Son tarama ' + gun(c, son));
+    assert.equal(not.textContent, en ? 'Can scan again: ' + gun(c, tz) + ' · Next scan queued' : 'Yeniden tarama: ' + gun(c, tz) + ' · Sonraki tarama sırada');
+    assert.equal(ilk(z, 'button[data-rr="tara"]').getAttribute('aria-describedby'), not.id);
+    assert.equal(hepsi(not, 'time').length, 1, 'geçmiş sonraki tarih yazmaz; yalnız yeniden tarama <time>');
+    assert.equal(hepsi(hepsi(z, 'p.rr-takip__meta')[0], 'time').length, 1, 'yalnız son tarama <time>');
   }
 });
 
@@ -209,7 +218,7 @@ test('rrux6 B8: LinkedIn ilk tarama satırı yalnız takip taranmışken (yeni e
   const t = TAK([RAK(1), r2]);
   const k = c.takipCiz(t);
   assert.equal(c.hicTaranmadi(t), false);
-  assert.ok(hepsi(k, 'div.rr-sosyal__metin').some((m) => m.textContent === 'LinkedIn: ilk tarama ' + c.tarihYaz(N + 2 * H) + ' civarında.'));
+  assert.ok(hepsi(k, 'div.rr-sosyal__metin').some((m) => m.textContent === 'LinkedIn: ilk tarama ' + gun(c, N + 2 * H) + ' civarında.'));
   // Instagram satırı ilk taramada da kalır (elle eklenecek kanal)
   assert.deepEqual([...c.sosyalSatirlar(RAK(3, { ig: '@x', durum: { son_tarama: 0 } }), true)], ['Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.']);
 });
@@ -286,7 +295,8 @@ test('rrux6 VE-8 (S6): kayıtta sunucunun "yeni"si — 01.09 tarihli bugün ekle
   assert.equal(hepsi(k, 'li.rr-satir--yeni').length, 0);
   assert.ok(!hepsi(k, 'span.rozet').some((s) => /^Yeni/.test(s.textContent)));
   const sat = ilk(k, 'li.rr-satir');
-  assert.equal(ilk(sat, 'p.rr-satir__bas').textContent, 'Instagram01.09');
+  const bg = ilk(sat, 'span.rr-begeni'); assert.equal(bg.hidden, true, 'beğenilmemiş: işaret gizli');
+  assert.equal(ilk(sat, 'p.rr-satir__meta').textContent.replace(bg.textContent, ''), 'Instagram · 01.09', 'rrux13: meta "Kanal · gün" (Yeni yok)');
   const k2 = c.takipCiz(TAK([RAK(1, { ig: '@a', kayitlar: [ky(1, { yeni: true })] })], { yeni7: 1 }));
   assert.equal(hepsi(k2, 'li.rr-satir--yeni').length, 1);
   assert.ok(hepsi(k2, 'span.rozet').some((s) => s.textContent === 'Yeni: 1'));
@@ -300,8 +310,8 @@ test('rrux6 kapsam dışı: içerik slice(0,50) değişmedi (kanal başına sayf
 
 test('rrux6 ?v: rakip-radar.js + rakip-radar.css güncel (TR + EN); eski f19 / f18 / f17 ve css f9 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }
 });

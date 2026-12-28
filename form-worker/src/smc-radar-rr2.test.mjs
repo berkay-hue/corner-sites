@@ -11,6 +11,7 @@ const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
 const oku = (p) => readFileSync(new URL(p, kok), 'utf8');
 const JS = oku('assets/rakip-radar.js');
 const CSS = oku('assets/rakip-radar.css');
+const ORN = oku('assets/rakip-radar-ornek.js'); /* rrux13: #ornek verisi ayrı küçük modülde */
 
 /* `bas` ile başlayan function … { … } gövdesi (dize ve düzenli ifade içindeki parantezler sayılmaz) */
 function kes(src, bas) {
@@ -150,9 +151,10 @@ test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) +
   const l = c.ogeler({ icerik: [{ id: 1, kanal: 'linkedin', baslik: 'x', tarih: '2026-12-20', yeni: true }, { id: 2, kanal: 'blog', baslik: 'y', tarih: '2026-12-19' }, { id: 3, baslik: 'z' }], kayitlar: [] });
   assert.deepEqual(JSON.parse(JSON.stringify(l.map((o) => [o.tip, o.kanal]))), [['icerik', 'linkedin'], ['icerik', 'blog'], ['icerik', 'blog']]);
   const S = kes(JS, '  function satirCiz(');
-  assert.ok(S.includes("if(o.tip==='icerik'&&o.kanal==='blog'){var bt="), 'yalnız blog başlık bağlantısı');
-  assert.ok(S.includes("var mt=str(o.tip==='kayit'?x.metin:x.baslik);"), 'LinkedIn içeriği metin gibi (pre-line, Devamı)');
-  assert.ok(S.includes("if(o.tip==='kayit'){var bb=") && S.includes("if(o.tip==='kayit')ey.appendChild(el('button','btn btn-metin btn-kucuk',L('Sil','Delete')"), 'Beğen/Sil yalnız elle kayıtta');
+  /* rrux13 (UX-2): başlık ya da metin özeti satırın kendisi (dış bağlantı); blog başlığı tam, LinkedIn/Instagram metni 2 satırda kesilir (Devamı) */
+  assert.ok(S.includes("var blog=o.tip==='icerik'&&o.kanal==='blog',mt=blog?kes(x.baslik,220)||siteKisa(x.link):str(o.tip==='kayit'?x.metin:x.baslik)||L('Gönderiyi aç','Open post')"), 'blog başlığı; LinkedIn içeriği metin gibi (Devamı)');
+  assert.ok(S.includes("uz=!blog&&mt.length>100"), 'yalnız LinkedIn/Instagram metni kesilir');
+  assert.ok(S.includes("o.tip==='kayit'&&digerCiz(id,kid,ad,x)") && kes(JS, '  function digerCiz(').includes("L('Sil','Delete')"), 'Beğen/Sil yalnız elle kayıtta (Diğer menüsü)');
   assert.ok(kes(JS, '  function satirAd(').includes("if(o.tip==='icerik'&&o.kanal==='blog')return"), 'LinkedIn satır adı: rakip · LinkedIn · tarih');
   const B = kes(JS, '  function benzerGit(');
   /* rrux10 (VE-12): başlık metnin ilk cümlesi, metin kalanı (konuda tekrar yok); metin yoksa "Rakip · LinkedIn" */
@@ -170,7 +172,7 @@ test('RR2 boş durum ve form ipucu: bayrağa göre iki metin; durum.oto yanıtta
   assert.ok(I.includes('Blogs and LinkedIn company pages (linkedin.com/company/…) are scanned automatically once a week; you add Instagram posts yourself later.'));
   assert.ok(JS.includes("function formAc(t,tetik){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}ipucuYaz();"), 'form her açılışta güncel ipucu');
   assert.ok(JS.includes('durum.limits=limAl(j)||{};durum.oto=otoAl(j);durum.takipler=listeAl(j)'));
-  assert.ok(JS.includes("oto:{li:true},takipler:["), 'rrux10 (VE-18): #ornek canlıyla (RADAR_LI açık) aynı');
+  assert.ok(ORN.includes("oto:{li:true},takipler:["), 'rrux10 (VE-18): #ornek canlıyla (RADAR_LI açık) aynı (rrux13: veri rakip-radar-ornek.js içinde)');
   assert.match(CSS, /\.rr-sosyal__metin>p\{margin:0\}/);
   assert.match(CSS, /\.rr-sosyal__metin>p\+p\{margin-top:var\(--s1\)\}/);
 });

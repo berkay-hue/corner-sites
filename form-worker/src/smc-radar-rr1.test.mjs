@@ -99,10 +99,11 @@ test('diyalog: sunucuya giden alanlar ve doğrulama değişmedi; yeni alan yok',
 
 test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür birincil olmayan Gönderi ekle; yoksa satır yok', () => {
   const S = kes(JS, 'function sosyalCiz('), SS = kes(JS, 'function sosyalSatirlar(');
-  assert.match(JS, /w\.appendChild\(sosyalCiz\(r,ad,ilk\)\);icerikCiz\(w,r\);return w;/);
+  /* rrux13 (OZ-11.3): içerik önce, kanal durumu ve Gönderi ekle sonda */
+  assert.match(JS, /icerikCiz\(w,r,l\);w\.appendChild\(sosyalCiz\(r,ad,ilk\)\);return w;/);
   // satır yalnız kanal varken (rrux6: ve yazılacak satır varken; hiç taranmamış takipte LinkedIn ilk tarama satırı yok): dönüş satırdan önce
-  const D = 'var st=ks.length?sosyalSatirlar(r,ilk):[];if(!st.length)return ey;';
-  assert.ok(S.indexOf(D) > 0 && S.indexOf(D) < S.indexOf("el('div','rr-sosyal')"), 'bağlantı yoksa satır yok');
+  const D = 'if(!st.length){while(bg.firstChild)ey.appendChild(bg.firstChild);return ey}';
+  assert.ok(S.includes('st=ks.length?sosyalSatirlar(r,ilk):[]') && S.indexOf(D) > 0 && S.indexOf(D) < S.indexOf("el('div','rr-sosyal')"), 'bağlantı yoksa satır yok');
   // düğme: btn-ana DEĞİL (panel.js birincil sırası .btn-ana'yı seçer; amber tek kalır); elle eklenecek kanal varken (RR2: LinkedIn
   // otomatik okunuyorsa yalnız Instagram) küçük değil + artı simgesi
   assert.ok(S.includes("elle=elleKanallar(r).length>0") && S.includes("elle?'btn btn-cizgi':'btn btn-cizgi btn-kucuk'"));
@@ -146,8 +147,9 @@ test('rakip-radar.css: .rr-sosyal yalnız belirteç, zorunlu renk kipinde kenarl
   assert.ok(kurallar.length >= 3);
   for (const k of kurallar) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|style=/i.test(k), k);
   /* rrux11 (UX-3): zeminsiz not, solda 2 px --line çizgi (önce --yuzey-2 zemin) */
-  assert.match(CSS, /\.rr-sosyal\{[^}]*border-inline-start:2px solid var\(--line\)/);
-  assert.doesNotMatch(CSS, /\.rr-sosyal\{[^}]*background/);
+  /* rrux13 (OZ-11.3): çizgi "Kanal durumu" içindeki metinde, --edge (rrux11 notu: koyu temada --line seçilmiyordu) */
+  assert.match(CSS, /\.rr-sosyal__metin\{[^}]*border-inline-start:2px solid var\(--edge\)/);
+  assert.doesNotMatch(CSS, /\.rr-sosyal(__metin)?\{[^}]*background/);
   assert.match(CSS, /\.rr-sosyal__metin\{[^}]*color:var\(--ink2\)/);
-  assert.match(CSS, /@media \(forced-colors:active\)\{[\s\S]*\.rr-sosyal\{border-inline-start:2px solid CanvasText\}/);
+  assert.match(CSS, /@media \(forced-colors:active\)\{[\s\S]*\.rr-sosyal__metin\{border-inline-start:2px solid CanvasText\}/);
 });
