@@ -8,6 +8,7 @@
    Klasik <script defer>; tek genel ad window.SmcAvKlipArayuz; Node'da module.exports (testler sahte DOM ile kurar).
    ?v=f28: VCSS varlik.css f29'a eş + kutuphane-secici.js f2 (ktux9: marka kiti özeti, seçici küçük resim bırakma).
    ?v=f29: VCSS varlik.css f30'a eş + kutuphane-secici.js f3 (ktux9 inceleme + son ?v artışı).
+   ?v=f30: VCSS varlik.css f31'e eş (ktux10: Kütüphane önizleme/Düzenle diyalogları; AI Video'da kurallar etkisiz, sayfa kapsamlı).
    ?v=f27: VCSS varlik.css f28'e eş (ktux8 inceleme + son ?v artışı).
    ?v=f26: VCSS varlik.css f27'ye eş (ktux8: araç satırı, arama kutusu, kota dolu görünümü).
    ?v=f25: VCSS varlik.css f26'ya eş (ktux7 inceleme + son ?v artışı).
@@ -143,7 +144,7 @@
     }
 
     /* ---------- K5 Kütüphane: bayrak, modüller, plan kutusu ---------- */
-    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f30';
+    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f31';
     var kb = null, sonYar = false, hazir = 0, hazirT = 0, dinliyor = false, imzaBagli = false, secici = null, notEl = null;
     /* kutDurum() → true | false | null (henüz bilinmiyor: smc:kutuphane olayı beklenir) */
     function kutDurum() { var H = w && w.smcHak, k = H && H.kutuphane; return k && typeof k.acik === 'boolean' ? k.acik : null; }

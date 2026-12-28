@@ -31,12 +31,12 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f48">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/varlik.css?v=f30">
+<link rel="stylesheet" href="/assets/varlik.css?v=f31">
 <script src="/assets/varlik.js?v=f1" defer></script>
 <script src="/assets/varlik-kit.js?v=f3" defer></script>
 <script src="/assets/varlik-yayin.js?v=f2" defer></script>
 <script src="/assets/varlik-cop.js?v=f4" defer></script>
-<script src="/assets/varlik-sayfa.js?v=f35" defer></script>
+<script src="/assets/varlik-sayfa.js?v=f36" defer></script>
 <script src="/assets/smc-hesap.js?v=f113" defer></script>
 <script src="/assets/ust-hesap.js?v=f49" defer></script>
 <script src="/assets/hak-cip.js?v=f37" defer></script>
@@ -139,7 +139,10 @@
 
 <dialog class="dlg-k" id="dlg-vk-duz" aria-labelledby="vk-duz-b">
   <div class="sheet dlg">
-    <h2 class="dlg-baslik" id="vk-duz-b" tabindex="-1">Edit file</h2>
+    <div class="vk-dlg-bas">
+      <h2 class="dlg-baslik" id="vk-duz-b" tabindex="-1">Edit file</h2>
+      <button type="button" class="btn btn-hafif vk-dlg-x" data-kapat aria-label="Close"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
     <form data-sk-noform id="vk-duz-form" class="vk-form" novalidate>
       <div class="alan-k">
         <label class="etiket" for="vk-duz-ad">Name</label>
@@ -160,12 +163,26 @@
   </div>
 </dialog>
 
-<dialog class="dlg-k vk-oniz-dlg" id="dlg-vk-oniz" aria-labelledby="vk-oniz-b">
+<dialog class="dlg-k vk-oniz-dlg" id="dlg-vk-oniz" aria-labelledby="vk-oniz-b" aria-describedby="vk-oniz-meta vk-oniz-yayin">
   <div class="sheet dlg">
-    <h2 class="dlg-baslik" id="vk-oniz-b" tabindex="-1">Preview</h2>
+    <div class="vk-dlg-bas">
+      <div class="vk-dlg-bas__metin">
+        <h2 class="dlg-baslik" id="vk-oniz-b" tabindex="-1">Preview</h2>
+        <p class="vk-meta" id="vk-oniz-meta"></p>
+        <p class="vk-meta" id="vk-oniz-yayin" hidden></p>
+      </div>
+      <button type="button" class="btn btn-hafif vk-dlg-x" data-kapat aria-label="Close"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
     <div class="vk-oniz" id="vk-oniz-govde"></div>
-    <div class="dlg-alt">
+    <p class="ck-gizli" id="vk-oniz-duyuru" aria-live="polite"></p>
+    <div class="dlg-alt vk-oniz-alt">
+      <button type="button" class="btn btn-ana" id="vk-oniz-indir">Download</button>
+      <button type="button" class="btn btn-cizgi" id="vk-oniz-duz">Edit</button>
       <button type="button" class="btn btn-cizgi" data-kapat>Close</button>
+      <div class="vk-oniz-gez" id="vk-oniz-gez">
+        <button type="button" class="btn btn-cizgi vk-oniz-gec" id="vk-oniz-onceki" aria-label="Previous file" aria-keyshortcuts="ArrowLeft"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button type="button" class="btn btn-cizgi vk-oniz-gec" id="vk-oniz-sonraki" aria-label="Next file" aria-keyshortcuts="ArrowRight"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
     </div>
   </div>
 </dialog>
