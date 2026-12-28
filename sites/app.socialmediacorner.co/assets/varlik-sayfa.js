@@ -1,4 +1,5 @@
-/* varlik-sayfa.js?v=f21 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f22 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f22: içerik f21 ile aynı (ölçümde ara sürüm çağrılmış olabilir; ?v bir kez daha yükseltildi).
    f21 (ktux1 inceleme): Sırala paneli açılınca yere göre hizalanır (600–960 px'te sağdan taşmaz); çöpte 0 sonuç duyurusu
    çöpün boş metni; yükleme kutuları yalnız en az bir başarılı yüklemede ve kullanıcı o sırada değiştirmediyse boşalır.
    f20 (ktux1): Sırala paneli sola açılır (≤560'ta ekran dışına taşmaz); Düzenle kaydından sonra odak aynı kartın ⋯ düğmesinde

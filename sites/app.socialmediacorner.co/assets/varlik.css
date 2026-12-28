@@ -1,4 +1,5 @@
-/* varlik.css?v=f16 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f17 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f17: içerik f16 ile aynı (ölçümde ara sürüm çağrılmış olabilir; ?v bir kez daha yükseltildi).
    f16 (ktux1 inceleme): bırakma alanının "üzerinde" hâli amber değil (düz --sel-mark kenar + --yuzey-hover zemin).
    f15 (ktux1): seçili kart ve basılı Seç amber değil (--sel-mark / --ink); ≤560'ta Sırala/Seç/Çöp satırı yerini tutar (CLS);
    forced-colors'ta bırakma alanı kesik, üzerindeyken 3 px Highlight; kuyruk satırında seçim meta satırı.
