@@ -599,9 +599,21 @@ function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();ayUstH
 
 /* ---- oturumlu kabuk ---- */
 var KULLANICI=null;
+/* kaux3 (UX-2): üst çubuktaki hesap kutusu ([data-oturum]) oturumla açılır; /auth/me hata ya da kapalı yanıtında da açılır (menuAc):
+   kimlik satırı boş kalır (studyo.css boş menü başını gizler), avatar genel ikon; Tema, English, yasal satır ve "Çıkış yap" çalışır.
+   Kutunun hidden özniteliği HTML'de kalır (panel.js açılış perdesi onu izler, N1). Kit [hidden]'ı katmanlı !important ile gizlediğinden
+   yer CSS ile tutulamaz: kutu gizliyken yanında aynı düğmenin inert, aria-hidden, görünmez kopyası (.st-hesap-yer) durur; kutu açılınca
+   kalkar. Yavaş oturumda hap ve arama kutusu kaymaz. */
+function menuYerTut(){
+  var o=$('.st-ust [data-oturum]'),b=o&&$('.st-hesap-d',o);if(!o||!o.hidden||!b||!o.parentNode||$('.st-hesap-yer'))return;
+  var g=d.createElement('div'),c=b.cloneNode(true);g.className='st-hesap-k st-hesap-yer';g.setAttribute('aria-hidden','true');g.setAttribute('inert','');
+  ['id','aria-expanded','aria-controls','aria-label','aria-describedby'].forEach(function(a){c.removeAttribute(a)});c.setAttribute('tabindex','-1');
+  g.appendChild(c);o.parentNode.insertBefore(g,o.nextSibling);
+}
+function menuAc(){$$('[data-oturum]').forEach(function(x){x.hidden=false});var g=$('.st-hesap-yer');if(g&&g.parentNode)g.parentNode.removeChild(g)}
 function oturumKur(u){
   KULLANICI=u||{};
-  $$('[data-oturum]').forEach(function(x){x.hidden=false});
+  menuAc();
   $$('.alt-kim .kullanici').forEach(function(x){x.textContent=KULLANICI.email||KULLANICI.name||''});
   /* üst çubuk avatarı: adın/e-postanın ilk harfi (stüdyo ile aynı) */
   var av=$('#hesap-dugme .st-av'),ad=String(KULLANICI.name||KULLANICI.email||'').trim(),ilk=ad?Array.from(ad)[0].toLocaleUpperCase(dil==='en'?'en':'tr'):'';
@@ -2344,15 +2356,26 @@ function korumaliBasla(){
   if(!tokenAl()){location.replace(girisYolu());return}
   /* adresteki bilet /auth/me beklenmeden belleğe alınıp silinir; yokla hatasında Yeniden dene yenilemeden yineler (bilet kaybolmaz) */
   if(SAYFA==='baglantilar')donusOku();else if(SAYFA==='blog-otomatik')cmsBiletAl();
+  menuYerTut();agDenemeKur();
   (function dene(son){onBasla();yokla().then(function(r){
     if(son)son();
     if(r.d!=='oturum')onSil();
+    AG_DENE=null;
     if(r.d==='acik'){oturumBitti();return}
-    if(r.d==='kapali'){ekran('kapali');return}
-    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}
+    if(r.d==='kapali'){ekran('kapali');menuAc();return}
+    if(r.d==='hata'){TEKRAR=dene;if(r.kod==='network'||r.kod==='timeout')AG_DENE=dene;hataGoster(r.kod,0,r.s);menuAc();return}
     oturumKur(r.user);yukle();avpSonra();
   })})();
 }
+/* kaux3 (HI-4): /auth/me ağ ya da zaman aşımıyla düşüp hata ekranı açıldıysa bağlantı gelince (online) bir kez kendiliğinden yeniden denenir:
+   "Yeniden dene" ile aynı yol (düğme meşgul + "Deneniyor…" duyurusu, sonra yokla). Odak kuralı hsux4'teki gibi ekran()'da: odak hata
+   ekranındaysa yeni ekranın başlığına geçer, değilse yerinde kalır. Elle deneme sürüyorsa (TEKRAR boşaldı) ya da hata 5xx ise istek yok;
+   deneme yine ağla düşerse bir sonraki online olayında yeniden. */
+var AG_DENE=null;
+function agDenemeKur(){try{window.addEventListener('online',function(){
+  var f=AG_DENE,b=$('#hata-tekrar');if(!f||TEKRAR!==f||(b&&bosMu(b)))return;
+  AG_DENE=null;TEKRAR=null;f(b?mesgul(b,'Deneniyor…'):null);
+})}catch(e){}}
 /* kaux2 (VE-1, YENİ-1): ust-hesap.js pageshow dinleyicisi bfcache dönüşünde, sahip etiketi bu sayfanın kimliğiyle (SAHIP_ID) aynıyken
    çağırır: /auth/me bir kez; oturum sürüyorsa oturumKur kabuğu yeniden çizer (ad, menü, plan satırı smc-uye ile). Sunucu başka kimlik
    verirse sayfa baştan yüklenir (önceki kullanıcının verisi kalmaz); 401 → oturumBitti. Kapalı ya da hata yanıtında ekran olduğu gibi kalır.

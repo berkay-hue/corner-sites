@@ -489,10 +489,15 @@ function meIsle(j){
   if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
   if(j._s===401){tokenSil();yerelTemizle();
     /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
-    if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
+    if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);
+      /* kaux3 (HR-2, HR-6, UX-3a): giriş sayfası hesap sayfalarındaki oturumBitti (smc-hesap.js) ile aynı notu gösterir; metin TR yazılır,
+         giriş sayfasında smc-hesap.js dile göre çevirir (çıkış notu gibi) */
+      try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Oturumun sona erdi. Yeniden giriş yap.','uyari',null]))}catch(e){}
+      location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
     durum('misafir');uyelikYaz('acik');return}
   if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){durum('misafir');uyelikYaz('kapali');return}
-  /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon */
+  /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon. kaux3 (HI-4): bağlantı gelince (online) bir kez yeniden sorulur */
+  meHata=true;
 }
 /* kaux2 (GÜV-1, YENİ-1, VE-1): geri/ileri tuşuyla bfcache'ten dönen sayfa. Tek dinleyici burada (Stüdyo, Planlar ve menülü hesap sayfaları).
    Belirteç yoksa ya da cihazın sahip etiketi (smc-yerel-sahip) bu sayfanın bellekteki kimliğinden farklıysa (Stüdyo: BILINEN; hesap
@@ -513,13 +518,20 @@ function donusBak(e){
   var tok=tokenAl(),kim=kimlik();
   if(!tok){if(YUK_TOK||kim)yenidenYukle();return}
   if(tok!==YUK_TOK&&(!kim||sahipOku()!==kim)){yenidenYukle();return}
-  if(ust){if(API)istek('/auth/me').then(donusMe)}
+  if(ust){if(API)meTazele()}
   else if(typeof window.smcOturumTazele==='function')window.smcOturumTazele();
   var H=window.smcHak;if(H&&typeof H.tazele==='function')H.tazele();
 }
 /* dönüşte sunucu bu sayfanın bildiğinden başka kimlik verirse (sayfa başka hesabın verisini taşıyor) sayfa baştan yüklenir */
 function donusMe(j){if(j._s===200&&j.user&&typeof j.user==='object'&&BILINEN){if(String(j.user.id)!==BILINEN){yenidenYukle();return}durum('uye',j.user);return}meIsle(j)}
+/* tek /auth/me tazelemesi (bfcache dönüşü ve kaux3 online toparlanması aynı yolu kullanır) */
+function meTazele(){return istek('/auth/me').then(donusMe)}
 window.addEventListener('pageshow',donusBak);
+/* kaux3 (HI-4): Stüdyo/Planlar'da açılıştaki /auth/me ağ ya da 5xx ile düştüyse (meIsle son dalı) bağlantı gelince (online) bir kez
+   meTazele: yalnız hata sonrası, aynı anda tek istek; yanıt yine düşerse bir sonraki online olayında yeniden. Oturum ve kimlik eşlemesi
+   açılıştaki gibi (donusMe → meIsle). Hesap sayfalarında smc-hesap.js kendi hata ekranını toparlar. */
+var meHata=false,meSur=false;
+window.addEventListener('online',function(){if(!meHata||meSur||!ust||!API)return;meHata=false;meSur=true;meTazele().then(function(){meSur=false},function(){meSur=false})});
 
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
    (smc-hesap.js ornekKur ile aynı kural; canlı alan adında çalışmaz). */
@@ -718,26 +730,35 @@ window.ckSekme={ertele:ertele,gecersiz:gecersiz};
 })();
 
 /* ---- Faz 12: ortak canlı duyuru (window.ckDuyur) ----
-   ckDuyur(m,{acil}) body sonundaki tek <p class="sr" id="ck-duyuru" role="status" aria-live="polite" aria-atomic="true">'a
-   (acil:true → #ck-duyuru-acil role="alert") yazar: önce boşaltır, 40 ms sonra m; art arda çağrıda önceki bekleyen yazım
-   iptal edilir, yalnız son metin okunur (bölge başına en çok bir zamanlayıcı). m boşsa yalnız boşaltır. ckDuyur.iptal()
-   bekleyenleri iptal edip iki bölgeyi boşaltır. Modal <dialog> içindeki duyurular (palet) kendi bölgesinde kalır:
-   modal açıkken dışarısı inert'tir. Çekmece inert'i [aria-live]'ı atlar. Yalnız textContent; style= yok. */
+   ckDuyur(m,{acil}) tek kibar bölgeye (acil:true → tek acil bölgeye) yazar: önce boşaltır, 40 ms sonra m; art arda çağrıda önceki
+   bekleyen yazım iptal edilir, yalnız son metin okunur (bölge başına en çok bir zamanlayıcı). m boşsa yalnız boşaltır. ckDuyur.iptal()
+   bekleyenleri iptal edip iki bölgeyi boşaltır. Modal <dialog> içindeki duyurular (palet) kendi bölgesinde kalır: modal açıkken
+   dışarısı inert'tir. Yalnız textContent; style= yok.
+   kaux3 (HI-7): bölge ilk duyuruda değil, sayfa yüklenince boş olarak hazırdır (yeni eklenen canlı bölgedeki ilk değişiklik okunmayabilir).
+   Kitin bildirim bölgeleri (bilesenler.js toastBolge: .ck-toast-canli role=status, .ck-toast-acil role=alert; kit yüklemede kurar) sayfada
+   varsa duyuru onlara yazılır, ikinci genel bölge açılmaz. Kit yoksa DOMContentLoaded'da body sonuna boş <p class="sr" id="ck-duyuru"
+   role="status" aria-live="polite" aria-atomic="true"> ve #ck-duyuru-acil (role="alert") kurulur. Kit bölgesi o an inert bir atanın
+   içindeyse (mobil ray çekmecesi açıkken panel.js dışarısını inert yapar; #ck-duyuru* o listeden muaf) duyuru #ck-duyuru*'ya gider. */
 (function(){'use strict';
 var d=document,Z={};
-function bolge(acil){
+function kitBolge(acil){var b=d.querySelector('.ck-toast-bolge');return b?b.querySelector(acil?'.ck-toast-acil':'.ck-toast-canli'):null}
+function kendi(acil,kur){
   var id=acil?'ck-duyuru-acil':'ck-duyuru',p=d.getElementById(id);
-  if(!p){p=d.createElement('p');p.id=id;p.className='sr';
+  if(!p&&kur){p=d.createElement('p');p.id=id;p.className='sr';
     if(acil)p.setAttribute('role','alert');else{p.setAttribute('role','status');p.setAttribute('aria-live','polite')}
     p.setAttribute('aria-atomic','true');(d.body||d.documentElement).appendChild(p)}
   return p;
 }
+function bolge(acil){var k=kitBolge(acil);if(k&&!(k.closest&&k.closest('[inert]')))return k;return kendi(acil,true)}
+/* yüklemede: kit bölgesi yoksa kendi iki bölgesi boş kurulur (kit bölgesi varken hiçbir şey eklenmez) */
+function hazirla(){if(!kitBolge(false)){kendi(false,true);kendi(true,true)}}
+if(d.readyState==='complete')hazirla();else{d.addEventListener('DOMContentLoaded',hazirla,{once:true});window.addEventListener('load',hazirla,{once:true})}
 function duyur(m,o){
   var acil=!!(o&&o.acil),id=acil?'a':'p',p=bolge(acil);m=m==null?'':String(m);
   if(Z[id]){clearTimeout(Z[id]);Z[id]=0}
   p.textContent='';if(!m)return;
   Z[id]=setTimeout(function(){Z[id]=0;p.textContent=m},40);
 }
-duyur.iptal=function(){['p','a'].forEach(function(k){if(Z[k]){clearTimeout(Z[k]);Z[k]=0}});['ck-duyuru','ck-duyuru-acil'].forEach(function(i){var p=d.getElementById(i);if(p)p.textContent=''})};
+duyur.iptal=function(){['p','a'].forEach(function(k){if(Z[k]){clearTimeout(Z[k]);Z[k]=0}});[kitBolge(false),kitBolge(true),kendi(false),kendi(true)].forEach(function(p){if(p)p.textContent=''})};
 window.ckDuyur=duyur;
 })();

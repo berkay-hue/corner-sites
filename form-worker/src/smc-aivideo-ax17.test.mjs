@@ -125,20 +125,22 @@ test("A 1.2 hak-cip.js: 'belli değil' yok; ilk çizimden yanıta dek ck-iskelet
   }
 });
 
-test("A 1.2 hak-cip.js: yanıt geldi ama hak okunamadı (kabuk av(null) sonra bel) → hap gizli, odak hesap düğmesine; hak gelince geri döner; açık balon kapanır", () => {
+test("A 1.2 hak-cip.js: yanıt geldi ama hak okunamadı (kabuk av(null) sonra bel) → hap görünmez (kaux3: yer tutar), odak hesap düğmesine; hak gelince geri döner; açık balon kapanır", () => {
   for (const lang of ["tr", "en"]) {
     const { H, o } = hakCip(lang);
     const doc = o.hak._doc;
     o["hak-k"].classList.add("acik"); o.hak.focus();
     H.av(null);
     H.yaz({ bel: true });
-    assert.equal(o["hak-k"].hidden, true, lang + ": kalıcı 'belli değil' yerine hap yok");
-    assert.equal(o.hak.getAttribute("aria-busy"), "false");
+    /* kaux3 (UX-15): hap görünmez ama yerini tutar (data-hak-yok → studyo.css visibility:hidden; kit [hidden]'ı !important ile kaldırırdı) */
+    assert.equal(o["hak-k"].getAttribute("data-hak-yok"), "", lang + ": kalıcı 'belli değil' yerine hap görünmez");
+    assert.equal(o["hak-k"].hidden, false, lang + ": yer tutulur (hidden değil)");
+    assert.equal(o.hak.getAttribute("aria-busy"), "true", "kaux3: görünmez hap iskelet ölçüsünde kalır (390'da arama düğmesi kaymaz)");
     assert.equal(o["hak-k"].classList.contains("acik"), false, "açık balon kapanır");
     assert.equal(o.hak.getAttribute("aria-expanded"), "false");
     assert.equal(doc.activeElement, o["hesap-dugme"], "odak body'ye düşmez (WCAG 2.4.3)");
     H.yaz(PRO);
-    assert.equal(o["hak-k"].hidden, false, "Tekrar dene / çevrimiçi olma sonrası hap geri gelir");
+    assert.equal(o["hak-k"].getAttribute("data-hak-yok"), null, "Tekrar dene / çevrimiçi olma sonrası hap geri gelir");
   }
 });
 
@@ -161,13 +163,13 @@ test("A 1.2 inceleme: hak bilindikten sonra belirsizleşirse (üretimde ağ/zama
   assert.ok(HAK.includes("if(!yuk)BIL=true;bekleCiz(yuk&&(!CEVAP||BIL));if(k){var gz=yuk&&CEVAP&&!BIL;"));
 });
 
-test("A 1.2 hak-cip.js kabuksuz sayfa (hesap): /gen/quota düşerse bitir(null) → hap gizli; ORNEK yanıtı → hap görünür", async () => {
+test("A 1.2 hak-cip.js kabuksuz sayfa (hesap): /gen/quota düşerse bitir(null) → hap görünmez (kaux3: yer tutar); ORNEK yanıtı → hap görünür", async () => {
   const { o } = hakCip("tr", { kabuk: false, api: "https://api.socialmediacorner.co", fetch: () => Promise.reject(new Error("ag")) });
   assert.equal(o.hak.getAttribute("aria-busy"), "true", "istek yolda: iskelet");
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(o["hak-k"].hidden, true);
+  assert.equal(o["hak-k"].getAttribute("data-hak-yok"), ""); assert.equal(o["hak-k"].hidden, false, "kaux3: yer tutulur");
   const { o: o2 } = hakCip("tr", { kabuk: false });
-  assert.equal(o2["hak-k"].hidden, false); assert.equal(o2.hak.getAttribute("aria-busy"), "false");
+  assert.equal(o2["hak-k"].getAttribute("data-hak-yok"), null); assert.equal(o2.hak.getAttribute("aria-busy"), "false");
   assert.ok(o2["hak-yazi"].textContent.startsWith("Bu ay 7/8 kaldı"));
 });
 
@@ -243,7 +245,7 @@ test("A 1.1 + C02-1 aivideo.css AX17: şerit yeri ölçüsü şeridin kendisi; y
 });
 
 test("?v: hak-cip.js, studyo.css tüm sayfalarda; aivideo.js, aivideo.css, aivideo-vp-kapi.js TR + EN güncel (V tablosu); eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f31", "f30", "f29", "f28", "f27", "f26", "f25"], "studyo.css": ["f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30"], "aivideo.js": ["f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81"], "aivideo.css": ["f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p94", "p93", "p92", "p91", "p90", "p89", "p88", "p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34", "p33"] };
+  const V = { "hak-cip.js": ["f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25"], "studyo.css": ["f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30"], "aivideo.js": ["f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81"], "aivideo.css": ["f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p94", "p93", "p92", "p91", "p90", "p89", "p88", "p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34", "p33"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

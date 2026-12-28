@@ -134,7 +134,7 @@ function yaz(st){
     veri=L<=0?'0':L===1?'1':'2';
   }
   y.textContent=ust;if(tur)turEk(tur,kisa);p.setAttribute('data-hak',veri);
-  if(!yuk)BIL=true;bekleCiz(yuk&&(!CEVAP||BIL));if(k){var gz=yuk&&CEVAP&&!BIL;if(gz){if(acikMi())kapat();odakTasi()}k.hidden=gz}
+  if(!yuk)BIL=true;bekleCiz(yuk&&(!CEVAP||BIL));if(k){var gz=yuk&&CEVAP&&!BIL;if(gz){if(acikMi())kapat();odakTasi()}yerTut(gz)}
   if(bl){bl.textContent=alt;if(sat&&st.plan&&st.plan!=='anon')satirlar(st).forEach(function(x){bl.appendChild(d.createElement('br'));bl.appendChild(d.createTextNode(x))})}
 }
 /* AX17 A-1 + B-2: tür eki. Geniş hapta tam ad (.hak-tur-uzun) görünür; dar hapta (studyo.css) yerine görünür kısa ek "LI+Blog"
@@ -144,6 +144,12 @@ function yaz(st){
 function turEk(tur,kisa){var s=d.createElement('span'),u=d.createElement('span'),ks=d.createElement('span'),a;s.className='hak-tur';
   u.className='hak-tur-uzun';u.textContent=' · '+tur;ks.className='hak-tur-kisa';ks.textContent=' · '+kisa;s.appendChild(u);s.appendChild(ks);
   if(kisa!==tur){a=d.createElement('span');a.className='hak-tur-acik';a.textContent=' ('+tur+')';s.appendChild(a)}y.appendChild(s)}
+/* kaux3 (UX-15'in metinsiz kısmı): hak okunamayınca hap görünmez ama yerini tutar (studyo.css .st-hak-k[data-hak-yok]: visibility hidden;
+   erişilebilirlik ağacında yok, odaklanamaz, balon açılmaz). Kit [hidden]'ı katmanlı !important ile kaldırdığından hidden kullanılmaz:
+   üst çubuk (arama kutusu, hesap düğmesi) kaymaz. Görünmez hap az önceki iskeletin ölçüsünde kalır (aria-busy iskelet düzeni; görünmez
+   öğede erişilebilirlik etkisi yok): 390'da hapın hemen solundaki arama düğmesi de yerinden oynamaz. Hapın hata metni ve ikonu [hak/ödeme]
+   kararına kalır (K11). */
+function yerTut(gz){if(gz){k.setAttribute('data-hak-yok','');bekleCiz(true)}else k.removeAttribute('data-hak-yok')}
 function odakTasi(){var a=d.activeElement;if(!a||!k||typeof k.contains!=='function'||!k.contains(a))return;
   ['hesap-dugme','icerik'].some(function(i){var x=d.getElementById(i);if(!x||typeof x.focus!=='function'||x.getClientRects&&!x.getClientRects().length)return false;x.focus();return d.activeElement===x})}
 /* L15 (#1033 ile tutarlılık): yönetici hesabında (sınırsız) düğmelerdeki "1 hak" eki gösterilmez: form düğmesi (.st-bedel; sonuçta
@@ -260,6 +266,10 @@ if(!SOR)return;
 var ORNEK_R={plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}};
 if(ORNEK){bitir(ORNEK_R);return}
 tazele();
+/* kaux3 (HI-4): açılıştaki (ya da sonraki) sorgu hak bilgisi vermediyse (bitir(null): ağ, 5xx, zaman aşımı) bağlantı gelince (online) bir kez
+   smcHak.tazele (kaux2 çekirdeği; ikinci istek yolu yok). Sorgu sürerken ya da bilinen değer varken istek yok. Stüdyo sayfalarında
+   studyo-kabuk.js kendi online dinleyicisiyle sorar. */
+try{window.addEventListener('online',function(){if(H.hazir&&!H.son&&!TZ)tazele()})}catch(e){}
 function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum'),t=v;if(v&&v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)){r=t;return true}}catch(e){}return false});return r}
 function anon(){try{return localStorage.getItem('smc-anon')||''}catch(e){return ''}}
 /* tek /gen/quota; belirteç her çağrıda yeniden okunur (dönüşte güncel oturum). Hata, zaman aşımı ya da ok:false → null */

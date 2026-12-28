@@ -98,9 +98,13 @@ html:not(.js) .st-ara{display:none}
 .st-hak-k:hover .st-balon,.st-hak:focus-visible+.st-balon,.st-hak-k.acik .st-balon{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 /* Faz 6 (WCAG 1.4.13): hak-cip.js Esc ile fare/odak balonunu gizler (tıkla-aç .acik hariç) */
 .st-hak-k.balon-kapali:not(.acik) .st-balon{opacity:0;visibility:hidden;transition:none}
+/* kaux3 (UX-15): hak okunamayınca hap yerini tutar (hak-cip.js data-hak-yok): görünmez, erişilebilirlik ağacında yok, balon açılmaz; üst çubuk kaymaz */
+.st-hak-k[data-hak-yok],.st-hak-k[data-hak-yok] .st-balon{visibility:hidden}
 
 /* hesap menüsü */
 .st-hesap-k{position:relative;flex:none}
+/* kaux3 (UX-2): oturum gelene dek hesap düğmesinin görünmez, inert kopyası yeri tutar (smc-hesap.js menuYerTut; kutu açılınca kalkar) */
+.st-hesap-yer{visibility:hidden;pointer-events:none}
 .st-hesap-d{display:inline-flex;align-items:center;justify-content:flex-start;gap:var(--s2);height:var(--kb-kontrol);min-height:0;min-width:0;padding:0 var(--s2b) 0 var(--s0);border:0;border-radius:var(--r-hap);background:transparent;color:var(--ink2);font:var(--t-13-o);transition:background-color var(--sure-hizli) var(--egri),color var(--sure-hizli) var(--egri)}
 .st-hesap-d:hover,.st-hesap-d[aria-expanded="true"]{background:var(--yuzey-hover);color:var(--ink)}
 .st-hesap-d .st-av{display:grid;place-items:center;flex:none;width:var(--avatar-k);height:var(--avatar-k);border-radius:50%;background:var(--sunken);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
@@ -126,6 +130,8 @@ html:not(.js) .st-ara{display:none}
 .st-menu-ad:empty{display:none}
 .st-menu-kim{margin:0;color:var(--ink3);font:var(--t-12);overflow-wrap:anywhere}
 .st-menu-kim:empty{display:none}
+/* kaux3 (UX-2): kimlik bilinmezken (oturum hatası, kapalı) boş menü başı (yalnız avatar halkası) çizilmez */
+.st-menu-bas:has(>.st-menu-av:empty){display:none}
 .st-menu-bas .smc-plan{color:var(--ink2);font:var(--t-12-o)}
 .st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}
 /* yasal satır (Faz 3): rail sayfalarında footer yok; Koşullar · Gizlilik · Çerez bildirimi menünün altında */
