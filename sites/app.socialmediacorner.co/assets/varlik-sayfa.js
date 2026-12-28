@@ -1,4 +1,6 @@
-/* varlik-sayfa.js?v=f30 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f31 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f31 (ktux7 inceleme + son ?v artışı): etiket düğmesi tabindex -1 (Tab durağı değil; klavye eşdeğeri arama kutusu); kısa etiket
+   özetinde görünen parçalar aria-hidden, ekran okuyucu "Etiketler: a, b, c" tam listesini duyar (ck-gizli).
    f30 (ktux7): kart — meta tek satır "Video · 0:15 · 1080×1920 · 34 MB" (veri yoksa parça atlanır, süre yalnız videoda), ≥561'de
    göreli tarih <time datetime title> ("3 gün önce"; Genel bakış goreTarih hesabı), ad title'da tam; önizlenebilen kartta küçük resim
    button ("Önizle: {ad}"; ≤560'ta ayrı Önizle/İndir düğmesi gizli ve küçük resim sekme sırasında, ≥561'de Önizle düğmesi kalır, küçük
@@ -491,11 +493,16 @@ window.smcKutuphaneBasla=function(a){
       !hazir&&!suren?el('p','vk-meta',L('24 saat içinde kendiliğinden silinir','Removed automatically within 24 hours')):null);
     var etl=V.etiketAyir(v.etiket).liste;
     /* ktux7 (UX-6, Ç4): ≥561 etiket nötr button.ck-rozet (tıklayınca aramaya yazılır); ≤560 ve dokunmatikte yalnız ilk etiket + "+n" düz metin (C);
-       Seç kipinde etiket düğme değil (kart tıklaması seçimdir) */
+       Seç kipinde etiket düğme değil (kart tıklaması seçimdir).
+       ktux7 inceleme (#1): etiket düğmesi Tab durağı değil (tabindex -1; fare kısayolu, klavye eşdeğeri "Ara: ad veya etiket" kutusu) —
+       kartın Önizle/⋯ eylemleri etiket sayısı kadar geri itilmez. (#3): kısa özetin görünen parçaları aria-hidden; ekran okuyucu
+       yerine "Etiketler: a, b, c" tam listesini duyar (kit ck-gizli; var olan "Etiketler" + veri, yeni dize yok). Dar ekranda liste
+       display:none kalır (görünmez 1 px düğmeler dokunma hedefi sayılmaz) */
     if(etl.length){var ul=el('ul','vk-etiketler',null,{'aria-label':L('Etiketler','Tags')});
-      etl.forEach(function(t){ul.appendChild(ekle(el('li'),S.secKip?el('span','ck-rozet vk-etiket',t):el('button','ck-rozet vk-etiket',t,{type:'button','data-vk':'etiket','data-etiket':t})))});
+      etl.forEach(function(t){ul.appendChild(ekle(el('li'),S.secKip?el('span','ck-rozet vk-etiket',t):el('button','ck-rozet vk-etiket',t,{type:'button',tabindex:'-1','data-vk':'etiket','data-etiket':t})))});
       g.appendChild(ul);
-      g.appendChild(ekle(el('p','vk-etiket-kisa'),ikon('etiket'),el('span','vk-etiket-ilk',etl[0]),etl.length>1?el('span','vk-etiket-arti','+'+(etl.length-1)):null))}
+      g.appendChild(ekle(el('p','vk-etiket-kisa'),ikon('etiket'),el('span','vk-etiket-ilk',etl[0],{'aria-hidden':'true'}),etl.length>1?el('span','vk-etiket-arti','+'+(etl.length-1),{'aria-hidden':'true'}):null,
+        el('span','ck-gizli',L('Etiketler','Tags')+': '+etl.join(', '))))}
     /* ktux6 (VE-8): süren yüklemenin kartında seçim ve ⋯ menüsü yok (Çöpe taşı kendi yüklemesini düşürürdü) */
     if(suren){ekle(li,kk,g);return li}
     if(S.secKip){

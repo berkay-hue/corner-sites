@@ -1,4 +1,6 @@
-/* varlik.css?v=f25 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f26 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f26 (ktux7 inceleme + son ?v artışı): etiket hover ince kenar + alt çizgi; sol sütun menü paneli transform-origin sol üst
+   (≤560/dokunmatikte tam etiket listesi özetin ck-gizli metninde, varlik-sayfa.js f31).
    f25 (ktux7): ≤560 iki sütun kompakt kart (dolgu --s2, ad en çok 2 satır, meta 12 px, etiket ikonu + ilk etiket + "+n" düz metin,
    tarih satırı yok, ayrı Önizle/İndir gizli, ⋯ küçük resmin sağ üst köşesinde 44 × 44 yarı saydam yüzey; sol sütunda menü sağa açılır); meta tek satır (…); küçük resim
    yalnız önizlenebilen kartta düğme (imleç), PDF/yarım kartta varsayılan imleç; etiket nötr button.ck-rozet (≥561, ince işaretçi;
@@ -173,7 +175,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 /* ktux7 (UX-6): etiket nötr düğme (kit ck-rozet görünümü; studyo.css button{font:inherit;color:inherit} sıfırlaması kit rengini ve
    yazısını ezer, burada geri verilir); tıklanınca arama kutusuna yazılır */
 #vk-kok button.vk-etiket{min-height:var(--ck-s24);border:0;font:var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--ck-font);color:var(--ink2);white-space:normal;text-align:start;cursor:pointer}
-#vk-kok button.vk-etiket:hover{background:var(--yuzey-hover);color:var(--ink)}
+/* ktux7 inceleme (#2): üzerine gelince tıklanır olduğu belli — ince kenar + alt çizgi (zemin farkı tek başına seçilmiyordu) */
+#vk-kok button.vk-etiket:hover{background:var(--yuzey-hover);box-shadow:inset 0 0 0 1px var(--cizgi-guclu);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 #vk-kok button.vk-etiket:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 /* telefon özeti (≤560 ve dokunmatik): etiket ikonu + ilk etiket + "+n" düz metin, tek satır (tıklama hedefi değil) */
 .vk-etiket-kisa{display:none;align-items:center;gap:var(--s1);min-width:0;margin:0;font:var(--t-12);color:var(--ink2);white-space:nowrap}
@@ -248,7 +251,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
-  /* ktux7 (Ç4): dokunmatikte ve ≤560'ta etiketler düğme değil — ilk etiket + "+n" düz metin (44 px etiket hapları kartı uzatırdı) */
+  /* ktux7 (Ç4): dokunmatikte ve ≤560'ta etiketler düğme değil — ilk etiket + "+n" düz metin (44 px etiket hapları kartı uzatırdı).
+     İnceleme (#3): özetin içindeki ck-gizli "Etiketler: a, b, c" ekran okuyucuya tam listeyi verir */
   .vk-etiketler{display:none}
   .vk-etiket-kisa{display:flex}
 }
@@ -280,7 +284,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-kart-alt>.ck-acilir>*{pointer-events:auto}
   .vk-kart-alt .vk-menu{border-color:transparent;background:var(--surface);box-shadow:var(--yuk-1)}
   /* sol sütunda (tek sıradaki kart) menü kartın başından sağa açılır: 320 px'te de ekran dışına taşmaz */
-  .vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel{inset-inline-end:auto;inset-inline-start:0}
+  .vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel{inset-inline-end:auto;inset-inline-start:0;transform-origin:top left}
+  .vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel:dir(rtl){transform-origin:top right}
   /* Yükle paneli tetikleyiciye değil baş satırına göre konumlanır: 320–560 px'te iki kenardan da taşmaz */
   .vk-bas{position:relative}
   .vk-bas .vk-yukle{margin-inline-start:0;position:static}

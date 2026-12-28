@@ -1,5 +1,5 @@
-// node --test src/smc-kutuphane-ktux7.test.mjs — Kütüphane ktux7 (28.12): telefon ızgarası ve kart. Yalnız istemci (varlik-sayfa.js f30 +
-// varlik.css f25 + VCSS eşi aivideo-klip-arayuz.js f24; kutuphane.html / en/library.html / ai-video TR+EN yalnız ?v); sunucu, varlik.js
+// node --test src/smc-kutuphane-ktux7.test.mjs — Kütüphane ktux7 (28.12): telefon ızgarası ve kart. Yalnız istemci (varlik-sayfa.js f31 +
+// varlik.css f26 + VCSS eşi aivideo-klip-arayuz.js f25; f30/f25/f24 = ilk sürüm, f31/f26/f25 = inceleme + son ?v artışı; kutuphane.html / en/library.html / ai-video TR+EN yalnız ?v); sunucu, varlik.js
 // (KUCUK_KENAR), varlik-yayin.js metinleri ve kabuk değişmez.
 // 1 UX-1/HI-15: ≤560 iki sütun kompakt kart, ad 2 satır, telefonda ilk etiket + "+n", ayrı Önizle gizli, küçük resim "Önizle: {ad}" düğmesi,
 //   ⋯ küçük resmin köşesinde 44 × 44 · 2 UX-10: meta tek satır, ≥561 göreli tarih, pasif Yayınla nedeni ⋯ menüde, PDF/yarım küçük resmi
@@ -66,14 +66,16 @@ test("1 CSS: ≤560 iki sütun (gap --s2), kart dolgusu --s2; ad en çok 2 satı
   for (const s of [".vk-izgara{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}", ".vk-kart{padding:var(--s2);gap:var(--s1)}", ".vk-tarih{display:none}",
     ".vk-kart-alt{display:contents}", ".vk-kart-alt>.vk-birincil{display:none}",
     ".vk-kart-alt>.ck-acilir{position:absolute;inset-block-start:calc(var(--s2) + var(--s1));inset-inline:calc(var(--s2) + var(--s1));display:flex;justify-content:flex-end;margin:0;pointer-events:none}",
-    ".vk-kart-alt>.ck-acilir>*{pointer-events:auto}", ".vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel{inset-inline-end:auto;inset-inline-start:0}"]) assert.ok(b.includes(s), s);
+    ".vk-kart-alt>.ck-acilir>*{pointer-events:auto}", ".vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel{inset-inline-end:auto;inset-inline-start:0;transform-origin:top left}"]) assert.ok(b.includes(s), s);
   assert.ok(CSS.includes(".vk-kart .vk-ad{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}"), "kartta ad 2 satır");
   assert.ok(CSS.includes(".vk-ad{min-width:0;font:var(--t-14-k);color:var(--ink);overflow-wrap:anywhere}") && b.includes(".vk-kart .vk-meta{font:var(--t-12)}"), "çöp listesi satırı aynen");
   /* ⋯ 44 × 44: dokunmatik/dar kuralı (var olan) .vk-menu min-width + kart düğmeleri min-height --dokunma */
   const d = CSS.match(/@media \(pointer:coarse\),\(max-width:560px\)\{[\s\S]*?\n\}/)[0];
   assert.ok(d.includes(".vk-kart-alt .btn,") && d.includes("{min-height:var(--dokunma)}") && d.includes(".vk-menu{min-width:var(--dokunma)}"));
-  /* Ç4: ≤560 ve dokunmatikte etiket listesi yok, özet var */
+  /* Ç4: ≤560 ve dokunmatikte etiket listesi yok, özet var (tam liste özetin ck-gizli metninde, inceleme #3) */
   assert.ok(d.includes(".vk-etiketler{display:none}") && d.includes(".vk-etiket-kisa{display:flex}"));
+  /* inceleme #4: sol sütunda sola hizalı panel animasyonu sol üstten büyür (kit ck-acilir__panel--sol eşi) */
+  assert.ok(b.includes(".vk-izgara>.vk-kart:nth-child(odd) .vk-kart-alt .ck-acilir__panel{inset-inline-end:auto;inset-inline-start:0;transform-origin:top left}"));
   assert.ok(CSS.indexOf(".vk-etiket-kisa{display:none;") < CSS.indexOf(".vk-etiket-kisa{display:flex}"), "geniş varsayılan gizli, medya sonra açar");
   /* yarı saydam zemin + forced'ta sistem düğmesi */
   assert.match(CSS, /@media \(max-width:560px\)\{\.vk-kart-alt \.vk-menu\{background:color-mix\(in srgb,var\(--surface\) 86%,transparent\)\}\}/);
@@ -105,6 +107,12 @@ test("1 kart: Ç4 — ilk etiket + '+n' düz metin (tek etikette '+' yok); ≥56
   assert.deepEqual(dg.map((x) => [x.tagName, x.className, x.textContent, x.getAttribute("data-vk"), x.getAttribute("data-etiket")]),
     [["BUTTON", "ck-rozet vk-etiket", "marka", "etiket", "marka"], ["BUTTON", "ck-rozet vk-etiket", "ürün", "etiket", "ürün"], ["BUTTON", "ck-rozet vk-etiket", "kampanya", "etiket", "kampanya"]]);
   assert.ok(dg.every((x) => !x.sinif.has("ck-rozet--bilgi")), "nötr");
+  assert.ok(dg.every((x) => x.getAttribute("tabindex") === "-1"), "inceleme #1: etiket Tab durağı değil (klavye eşdeğeri arama kutusu)");
+  /* inceleme #3: görünen "marka +2" ekran okuyucudan gizli; yerine tam liste (var olan "Etiketler" + veri) */
+  assert.equal(kisa.getAttribute("aria-hidden"), null);
+  assert.equal(sinifli(kisa, "vk-etiket-ilk")[0].getAttribute("aria-hidden"), "true"); assert.equal(sinifli(kisa, "vk-etiket-arti")[0].getAttribute("aria-hidden"), "true");
+  assert.equal(sinifli(kisa, "ck-gizli")[0].textContent, "Etiketler: marka, ürün, kampanya");
+  assert.equal(sinifli(k, "vk-etiketler")[0].getAttribute("aria-label"), "Etiketler");
   const tek = c.kart({ ...GORSEL, id: 8, etiket: "ekip", created_at: sql(0) });
   assert.equal(sinifli(tek, "vk-etiket-arti").length, 0);
   const s = kartKur({ secKip: true }).kart({ ...GORSEL, created_at: sql(0) });
@@ -214,7 +222,7 @@ test("3 etiket tıklaması: arama kutusuna değer olarak yazar, hemen bir kez s�
   const ua = kes(KOD, "function araUygula(");
   assert.ok(ua.includes("if(sunucuAra()){yukleListe(false);return}"), "sunucu ad + etiket arar: tek q= isteği");
   for (const s of ["#vk-kok button.vk-etiket{min-height:var(--ck-s24);border:0;font:var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--ck-font);color:var(--ink2);",
-    "#vk-kok button.vk-etiket:hover{background:var(--yuzey-hover);color:var(--ink)}", "#vk-kok button.vk-etiket:focus-visible{outline:var(--odak-kalin) solid var(--focus);"]) assert.ok(CSS.includes(s), s);
+    "#vk-kok button.vk-etiket:hover{background:var(--yuzey-hover);box-shadow:inset 0 0 0 1px var(--cizgi-guclu);color:var(--ink);text-decoration:underline;text-underline-offset:2px}", "#vk-kok button.vk-etiket:focus-visible{outline:var(--odak-kalin) solid var(--focus);"]) assert.ok(CSS.includes(s), s);
 });
 
 /* ---------- değişmeyenler + ?v ---------- */
@@ -230,19 +238,22 @@ test("değişmeyen: V KUCUK_KENAR 320, hak/kota/kilit metinleri bayt bayt aynı;
   assert.equal((KOD.match(/L\('Önizle: ','Preview: '\)/g) || []).length, 2, "erişilebilir ad var olan 'Önizle: ' + ad");
   const yeni = [kes(KOD, "function sureYaz("), kes(KOD, "function metaYaz("), kes(KOD, "function goreTarih("), kes(KOD, "function etiketAra("), kes(KOD, "function birincil("), kes(KOD, "function kucukErisim(")].join("\n");
   assert.doesNotMatch(yeni, /\bL\(/, "yeni yardımcılarda yeni dize yok");
-  assert.ok(KOD.includes("etl.length>1?el('span','vk-etiket-arti','+'+(etl.length-1)):null"));
+  assert.ok(KOD.includes("etl.length>1?el('span','vk-etiket-arti','+'+(etl.length-1),{'aria-hidden':'true'}):null"));
+  /* inceleme #3: ekran okuyucu metni var olan "Etiketler"/"Tags" etiketi + veri (yeni dize yok) */
+  assert.ok(KOD.includes("el('span','ck-gizli',L('Etiketler','Tags')+': '+etl.join(', '))"));
+  assert.equal((KOD.match(/L\('Etiketler','Tags'\)/g) || []).length, 2, "liste aria-label + özetin gizli metni");
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
-test("?v: varlik-sayfa.js f30 + varlik.css f25 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f24 (ai-video TR+EN); eski sürüm yok", () => {
+test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f25">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f30" defer></script>'), p);
-    for (const e of ["varlik.css?v=f24", "varlik.css?v=f23", "varlik-sayfa.js?v=f29", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f26">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f31" defer></script>'), p);
+    for (const e of ["varlik.css?v=f25", "varlik.css?v=f24", "varlik.css?v=f23", "varlik-sayfa.js?v=f30", "varlik-sayfa.js?v=f29", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f24" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f25" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f25'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f30 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f25 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f26'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f31 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f26 "));
 });
