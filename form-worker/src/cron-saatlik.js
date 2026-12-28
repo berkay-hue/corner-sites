@@ -51,6 +51,12 @@ export const SAATLIK_DONUS = 3;
 // dakika 0–4'te, cms.js). Günde 120 tik; tik yayın/blog işi yüzünden atlanırsa parça sonraki tike kalır. Vadeli hesap yoksa (synctik2)
 // senkron dalı D1'e hiç gitmez: yayın kuyruğunun boşta yoklaması (publish.js IDLE_SQL s, oauth.js SENKRON_VADE_SQL) bunu zaten söyler;
 // yoklama yoksa (yayın kapalı) 1 vade sorgusu.
+// synctik5 inceleme 2 (günlük parça bütçesi): günde en çok 120 parça (tik başına 1), tüm hesapların turları bunu paylaşır; yarım tur
+// (imleçli değer) önde gider (oauth.js vadeAnahtar). 200 gönderili Instagram turu 25 parça (synctik4'te 18): günlük kapasitenin %21'i,
+// günde en çok ≈ 4,8 böyle tur (önce ≈ 6,7). Aynı anda vadeye giren büyük Instagram hesaplarında ikincisi 25 tik ≈ 5 saat bekler (önce
+// 18 ≈ 3,6), üçüncüsü 50 tik ≈ 10 saat (önce 36 ≈ 7,2): SYNC_GECIKME_MS (6 saat) eşiğini üç büyük hesapta aşar, "sync deferred …
+// gecikmis" kaydı düşer (synctik4'te de üçüncüde aşıyordu). 60 gönderili hesapta tur 11 parça (önce 8): üç hesap 22 tik ≈ 4,4 saat, eşik
+// altında. Atlanan tikler (yayın/blog işi) süreyi uzatır. Bugünkü canlı yükte (2 IG, 1 TT, 1–2 LI hesabı) eşik aşılmaz
 export const SYNC_TUR = 1;
 export const SYNC_PARCA = 1;
 export const SENKRON_DKLAR = Object.freeze([10, 20, 30, 40, 50]);

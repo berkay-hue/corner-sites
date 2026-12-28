@@ -1353,8 +1353,9 @@ export async function fetchMetrics(p, token, f = fetch, { liPosts = [] } = {}) {
 //            Liste sürüyorsa sıradaki dilim, bitince ölçüm.
 //   ölçüm   : profil + son SAMPLE gönderi (yalnız sayılar) + kitle → metric_snapshots → kira NEXT.ok ("tam senkron bitti"). TikTok ve
 //            gönderisiz kipte tek parça; ötekilerde (gönderiler açıkken) bölünür, her biri ≤ 20 istek:
-//            Instagram o1 son 12 + ilk 6 insights (gönderi kitlesi ve günün ölçümü), o2 son 12 + kalan insights + ölçüm (ilk yarının izlenmesi
-//              D1'den, igGunlukDeyim; kitle k'ye kadar bir öncekinden), k kitle (8 kırılım) → turun ölçümüne.
+//            Instagram (synctik5) o1, o1b, o1c son 12 + IG_UCTE'şer (4) insights (gönderi kitlesi ve günün ölçümü), o2 son 12 + ölçüm
+//              (insights yok: 12'sinin izlenmesi D1'den, igGunlukDeyim; D1'de olmayan yeniden istenir; kitle k'ye kadar bir öncekinden),
+//              k kitle (8 kırılım) → turun ölçümüne.
 //            YouTube o kanal: son 12 + kanalın kitle raporları (≤ 9) → ölçüm + videoların izlenme özeti (watch); v1/v2 video raporları
 //              (YT_VIDEO_CALLS'ın iki yarısı; seçim D1'deki izlenme özetinden ve kanalın kırılımından, ytSecim) → video kitlesi.
 //            LinkedIn o toplamlar (takipçi + LI_TOTALS) → ölçüm (kitle s'ye kadar bir öncekinden), s ilk şirket sayfası → gönderileri ve
@@ -1441,12 +1442,12 @@ export function parcaOf(p, k, posts = true) {
 const KOD = { olcum: "o", olcum1: "o1", olcum2: "o2", kitle: "k", kanal: "o", video1: "v1", video2: "v2", toplam: "o", kunye: "sk", sirket: "s", sirket2: "s2", li: "li" };
 // Dilim harfi: şirket gönderi dilimi d (sb, s2b), LinkedIn toplam grubu g (ob, oc)
 export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : (KOD[pc.tur] || "x") + ((pc.d || pc.g) && KOD[pc.tur] ? dilimHarf(pc.d || pc.g) : ""));
-// Parça bitince sıradaki parça numarası (null: tur bitti → NEXT.ok). liste: sonraki dilim ya da ölçüm; Instagram o1 → o2 → k; YouTube
+// Parça bitince sıradaki parça numarası (null: tur bitti → NEXT.ok). liste: sonraki dilim ya da ölçüm; Instagram (synctik5) o1 → o1b →
+// o1c → o2 → k; YouTube
 // o → v1 → (seçimin ikinci yarısı varsa) v2; LinkedIn (synctik3) o → ob (toplam grupları) → sk (şirket sayfası künyesi) → (sayfa varsa) s →
 // (dilim tam geldiyse) sb → (ikinci şirket sayfası varsa) s2 → (dilim tam geldiyse) s2b → (ölçülecek elle eklenen gönderi varsa) li.
 // LinkedIn'de more: künyede sayfa var, dilimde dilim tam geldi (sonraki dilimde gönderi olabilir); ikinci: ikinci şirket sayfası var (ilk
 // sayfanın dilimlerinde)
-// synctik5: Instagram o1 → o1b → o1c → o2 → k
 export const sonrakiParca = (pc, { more = false, li = false, ikinci = false } = {}) => pc.tur === "liste" ? (more ? pc.k + 1 : PARCA_OLCUM)
   : pc.tur === "olcum1" ? (pc.d === 2 ? PARCA_O2 : pc.d ? PARCA_O1C : PARCA_O1B) : pc.tur === "olcum2" ? PARCA_KITLE : pc.tur === "kanal" ? PARCA_V1 : pc.tur === "video1" && more ? PARCA_V2
     : pc.tur === "toplam" ? ((pc.g || 0) + 1 < LI_TOPLAM_SAYI ? PARCA_TOPLAM + (pc.g || 0) + 1 : PARCA_KUNYE)
@@ -1920,8 +1921,9 @@ function liPostWrites(env, a, externalId, leaseAt, tried, stats, edits = true) {
 // baştan başlatır (imleçsiz vade). Süresi dolmuş kira (parça yarıda kaldı) NEXT.fail sayılır, tur baştan.
 // POSTS_ENABLED "1" değilse liste ve li parçası yok (yalnız ölçüm, eskisi gibi gönderisiz).
 // En kötü istek sayısı (parça): Instagram liste yenileme + profil + atlama sayfaları (yalnız kimlik) + dilim (+ alan reddinde tekrar),
-// ölçüm yenileme + profil + son 12 (+ tekrar) + 12 insights + IG_RETRY + 8 kitle (gönderiler açıkken üç parça: o1 yenileme + profil + son 12
-// (+ tekrar) + 6 insights + IG_RETRY, o2 aynı + en çok 12 insights, k yenileme + profil + 8 kitle); TikTok liste yenileme + profil + önceki sayfalar + sayfa,
+// ölçüm yenileme + profil + son 12 (+ tekrar) + 12 insights + IG_RETRY + 8 kitle (gönderiler açıkken (synctik5) beş parça: o1, o1b, o1c
+// yenileme + profil + son 12 (+ tekrar) + IG_UCTE (4) insights + IG_RETRY, o2 aynı + D1'de izlenmesi olmayanların insights'ı (en çok 12),
+// k yenileme + profil + 8 kitle); TikTok liste yenileme + profil + önceki sayfalar + sayfa,
 // ölçüm 3; YouTube liste yenileme + kanal + YT_PAGES kimlik sayfası + video parçası, ölçüm yenileme + kanal + son 12 kimlik + sayıları
 // + kanalın 9 raporu + YT_VIDEO_CALLS video raporu (gönderiler açıkken: o kanal raporlarıyla, v1/v2 yenileme + kanal + video raporlarının
 // yarısı); LinkedIn ölçüm kimlik + takipçi + LI_TOTALS + şirket sayfaları (yenileme yok; gönderiler açıkken o kimlik + takipçi + LI_TOTALS,

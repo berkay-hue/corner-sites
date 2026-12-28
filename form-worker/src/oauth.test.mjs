@@ -31,9 +31,12 @@ const { butceOlc } = await import("./test-sure.mjs");
 // Varsayılan bütçe 60: gönderiler açıkken Instagram turu dört parça (l1 4 + o1 14 + o2 20 + k 10 = 48 en kötü istek) tek çağrıda biter
 // (cron tik başına bir parça verir, bütçesi 40); bütçe veren test kendi bütçesiyle
 // synctik4: Instagram turu 5 parça (o1b) → tam tur için D1 payı 50'den büyük (canlıda tik başına bir parça, payı aşmaz)
-// synctik5: Instagram ölçümü 4 parça (o1c) ve 10'luk liste dilimleri: tam tur (l1 4 + o1/o1b/o1c 12'şer + o2 20 + k 10 = 70 en kötü istek,
-// 32 gönderide 9 parça × SYNC_D1) için bütçe 100, D1 100 (yalnız test sarmalayıcısı; cron yine tik başına bir parça, bütçe 40)
-const syncDue = async (env, f, o = {}) => { const { sub, d1, ara, pl, iz, ...r } = await syncDueTam(env, f, { budget: 100, d1: 100, ...o }); return r; };
+// synctik5: Instagram ölçümü 4 parça (o1c) ve 10'luk liste dilimleri: gönderiler açıkken tam Instagram turu (l1 4 + o1/o1b/o1c 12'şer
+// + o2 20 + k 10 = 70 en kötü istek, 32 gönderide 9 parça × SYNC_D1) varsayılan payı aşar; tam turu tek çağrıda isteyen testler syncDueTur
+// (bütçe 100, D1 100) kullanır, varsayılan (60/80) sınıra yakın senaryoların hassasiyeti için aynı kalır (synctik5 inceleme 7; cron yine
+// tik başına bir parça, bütçe 40)
+const syncDue = async (env, f, o = {}) => { const { sub, d1, ara, pl, iz, ...r } = await syncDueTam(env, f, { budget: 60, d1: 80, ...o }); return r; };
+const syncDueTur = (env, f, o = {}) => syncDue(env, f, { budget: 100, d1: 100, ...o });
 
 const SCHEMA = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 const METRICS = readFileSync(new URL("../migrations/0001_metrics.sql", import.meta.url), "utf8");
@@ -1870,7 +1873,7 @@ test("syncDue: Instagram gönderileri Gönderiler'e aktarılır; aynı bağlant�
   // sahiplenilir: hesaba bağlanır, türü, tarihi, metni ve kapağı senkrondan gelir, elle ölçümü kalır, bugünün ölçümü de yazılır
   const ccc = db.prepare("SELECT id FROM posts WHERE url = ?").get(MANUAL.url).id;
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
   const acc = igAcc(db, a.id);
   const pick = ({ url, type, date, caption, thumb }) => ({ url, platform: "instagram", type, date, caption, thumb, account_id: acc });
   assert.deepEqual(imported(db), IG_POSTS.map(pick));
@@ -1892,7 +1895,7 @@ test("syncDue: Instagram gönderileri Gönderiler'e aktarılır; aynı bağlant�
   const media = IG_MEDIA.map(m => m.id === "m1" ? { ...m, like_count: 120, caption: "Düzeltildi", media_url: "https://cdn.ig.test/m1-yeni.jpg" } : m);
   const before = [count(db, "posts"), count(db, "post_snaps")];
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([], media))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([], media))), { ...ZERO, synced: 1 });
   assert.deepEqual([count(db, "posts"), count(db, "post_snaps")], before);
   assert.deepEqual({ ...db.prepare("SELECT caption, thumb, date FROM posts WHERE url = ?").get(IG_POSTS[0].url) },
     { caption: "Düzeltildi", thumb: "https://cdn.ig.test/m1-yeni.jpg", date: "2026-10-20" });
@@ -1901,7 +1904,7 @@ test("syncDue: Instagram gönderileri Gönderiler'e aktarılır; aynı bağlant�
   const yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   db.prepare("UPDATE post_snaps SET at = date('now', '-1 days') WHERE at = date('now')").run();
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes())), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes())), { ...ZERO, synced: 1 });
   assert.equal(count(db, "post_snaps"), 2 * IG_POSTS.length + 1);
   assert.deepEqual(snapsOf(db, IG_POSTS[0].url).map(s => s.likes), [120, 100]);
   assert.deepEqual(snapsOf(db, MANUAL.url).map(s => [s.at, s.likes]), [["2026-10-02", 5], [yday, 10], [today(), 10]]);
@@ -2023,7 +2026,7 @@ test("syncDue: son 12 gönderi günde bir, eskiler haftada bir ölçülür; gelm
     db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
     db.prepare("UPDATE upd SET n = 0").run();
     const f = fakeFetch(igRoutes([IG_REFRESH, ins, [`${IGV}/me/media?`, [200, { data: media }]]]));
-    assert.deepEqual(await syncDue(env, f), { ...ZERO, synced: 1 });
+    assert.deepEqual(await syncDueTur(env, f), { ...ZERO, synced: 1 });
     return insightsOf(f);
   };
   const ago = days => db.prepare("UPDATE post_snaps SET at = date(at, ?)").run(`-${days} days`);
@@ -2069,7 +2072,7 @@ test("Gönderi aktarımı: bağ koparılınca ya da başka hesap bağlanınca ak
   };
   const sync = async (extra = []) => {
     db.prepare("UPDATE social_accounts SET next_sync_at = NULL WHERE user_id = ?").run(a.id);
-    assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH, ...extra]))), { ...ZERO, synced: 1 });
+    assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH, ...extra]))), { ...ZERO, synced: 1 });
   };
   // b'nin kendi hesabından aktarılmış bir gönderisi (a'nın işlemleri dokunmaz)
   await seed(db, env, b.id, "instagram", "1785");
@@ -2150,7 +2153,7 @@ test("syncDue: elle girilen gönderi senkronda sahiplenilir; başka hesabınki v
   // Değişmeyen yeniden senkron hiçbir gönderi satırını yeniden yazmaz (sahiplenilen dahil)
   db.exec("CREATE TABLE upd (n INTEGER); INSERT INTO upd VALUES (0); CREATE TRIGGER posts_upd AFTER UPDATE ON posts BEGIN UPDATE upd SET n = n + 1; END;");
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL WHERE platform = 'instagram'").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes())), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes())), { ...ZERO, synced: 1 });
   assert.equal(db.prepare("SELECT n FROM upd").get().n, 0);
   assert.equal(snapsOf(db, MANUAL.url).length, 2);
 
@@ -2182,23 +2185,23 @@ test("syncDue: kira düşerse gönderi de yazılmaz; kullanıcının MAX_POSTS g
   await seed(db, env, a.id, "instagram", "1784");
   // Gönderiler okunurken yeniden bağlanır (finishOAuth next_sync_at'i NULL yapar): hiçbir şey yazılmaz
   const reconnect = [`${IGV}/me/media?`, () => { db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run(); return [200, { data: IG_MEDIA }]; }];
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH, reconnect]))), { ...ZERO, changed: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH, reconnect]))), { ...ZERO, changed: 1 });
   assert.deepEqual([count(db, "metric_snapshots"), count(db, "posts"), count(db, "post_snaps")], [0, 0, 0]);
   // 1000 elle girilmiş gönderi: aktarım eklemez, ölçüm yine yazılır
   const add = db.prepare("INSERT INTO posts (user_id, url, platform, type, date) VALUES (?, ?, 'instagram', 'photo', '2026-01-01')");
   for (let i = 0; i < 1000; i++) add.run(a.id, `https://www.instagram.com/p/elle${i}/`);
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
   assert.deepEqual([count(db, "metric_snapshots"), count(db, "posts"), count(db, "post_snaps")], [1, 1000, 0]);
   // Sınırdayken içe aktarılmış gönderi: yazı ve görsel tazelenir, yeni gönderi eklenmez, ölçüm yazılır
   db.prepare("DELETE FROM posts WHERE id IN (SELECT id FROM posts WHERE account_id IS NULL LIMIT ?)").run(IG_POSTS.length);
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH])));
+  await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH])));
   assert.equal(count(db, "posts"), 1000);
   const media = IG_MEDIA.map(m => m.id === "m1" ? { ...m, caption: "Düzeltildi", media_url: "https://cdn.ig.test/m1-yeni.jpg" } : m);
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
   const snaps = count(db, "post_snaps");
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH], [...media, { ...IG_MEDIA[0], id: "m9", permalink: "https://www.instagram.com/p/YENI/" }]))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH], [...media, { ...IG_MEDIA[0], id: "m9", permalink: "https://www.instagram.com/p/YENI/" }]))), { ...ZERO, synced: 1 });
   assert.equal(count(db, "posts"), 1000);
   assert.deepEqual({ ...db.prepare("SELECT caption, thumb FROM posts WHERE url = ?").get(IG_POSTS[0].url) }, { caption: "Düzeltildi", thumb: "https://cdn.ig.test/m1-yeni.jpg" });
   assert.equal(db.prepare("SELECT COUNT(*) n FROM posts WHERE url = 'https://www.instagram.com/p/YENI/'").get().n, 0);
@@ -3229,7 +3232,7 @@ test("Meta veri silme: bağ koparılır, token, ölçüm ve aktarılan gönderil
   assert.equal((await finish(call, a.token, ticket)).status, 200);
   assert.deepEqual(igRow(db, a.id), { status: "connected", handle: "inf_ig", external_id: "1784", scoped_id: "7701" });
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL WHERE user_id = ?").run(a.id);
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH, IG_ME_SCOPED]))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH, IG_ME_SCOPED]))), { ...ZERO, synced: 1 });
   assert.ok(imported(db).filter(p => p.account_id === igAcc(db, a.id)).length > 0);
   assert.ok(count(db, "metric_snapshots") > 0);
 
@@ -3780,7 +3783,7 @@ test("syncDue: yöneticinin düzelttiği günün ölçümü senkronla ezilmez; g
   const a = await join("influencer", "a@x.co"), adm = await join("influencer", "adm@x.co");
   db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (?, 'admin')").run(adm.id);
   await seed(db, env, a.id, "instagram", "1784");
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
   const pid = url => db.prepare("SELECT id FROM posts WHERE url = ?").get(url).id;
   const yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const fix = async (url, body) => {
@@ -3792,7 +3795,7 @@ test("syncDue: yöneticinin düzelttiği günün ölçümü senkronla ezilmez; g
   await fix(IG_POSTS[1].url, { at: yday, likes: 1 });
   const media = IG_MEDIA.map(m => ({ ...m, ...(m.like_count != null && { like_count: m.like_count + 20 }), ...(m.id === "m1" && { caption: "Düzeltildi" }) }));
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([], media))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([], media))), { ...ZERO, synced: 1 });
   assert.deepEqual(snapsOf(db, IG_POSTS[0].url), [{ at: today(), likes: 777, comments: 4, views: 1000, reach: 800 }]);
   assert.equal(db.prepare("SELECT caption FROM posts WHERE url = ?").get(IG_POSTS[0].url).caption, "Düzeltildi");
   assert.deepEqual(snapsOf(db, IG_POSTS[1].url), [{ at: yday, likes: 1, comments: null, views: null, reach: null }, { at: today(), likes: 70, comments: 2, views: 3000, reach: 2500 }]);
@@ -3806,14 +3809,14 @@ test("syncDue: post_edits yoksa gönderi ve ölçümler yine yazılır (ilk batc
   const a = await join("influencer", "a@x.co");
   await seed(db, env, a.id, "instagram", "1784");
   db.exec("DROP TABLE post_edits");
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([IG_REFRESH]))), { ...ZERO, synced: 1 });
   assert.equal(MISSING.post_edits, true);
   assert.equal(count(db, "metric_snapshots"), 1);
   assert.deepEqual(imported(db).map(p => p.url), IG_POSTS.map(p => p.url));
   assert.deepEqual(snapsOf(db, IG_POSTS[0].url), [{ at: today(), likes: 100, comments: 4, views: 1000, reach: 800 }]);
   const media = IG_MEDIA.map(m => m.id === "m1" ? { ...m, like_count: 120 } : m);
   db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-  assert.deepEqual(await syncDue(env, fakeFetch(igPostRoutes([], media))), { ...ZERO, synced: 1 });
+  assert.deepEqual(await syncDueTur(env, fakeFetch(igPostRoutes([], media))), { ...ZERO, synced: 1 });
   assert.deepEqual(snapsOf(db, IG_POSTS[0].url).map(s => s.likes), [120]);
   assert.equal(log.mock.calls.filter(c => c.arguments[0] === "no table").length, 1);
 });
@@ -3832,7 +3835,7 @@ test("syncDue: post_edits yoksa yalnız isolate'in ilk senkronu bir batch fazla 
     for (const routes of [igPostRoutes([IG_REFRESH]), igPostRoutes([], media)]) {
       calls.length = 0;
       db.prepare("UPDATE social_accounts SET next_sync_at = NULL").run();
-      assert.deepEqual(await syncDue(env, fakeFetch(routes)), { ...ZERO, synced: 1 });
+      assert.deepEqual(await syncDueTur(env, fakeFetch(routes)), { ...ZERO, synced: 1 });
       out.push(calls.length);
     }
     return { db, out };
@@ -5245,14 +5248,34 @@ test("synctik5 Instagram o1c eski imleci: synctik4'ün yarım turu (imleç 52) o
 });
 
 // synctik5: eski (15'lik) liste imleci yeni kodda aynı numarayla sürer, daha önceki bir gönderiden: örtüşür, boşluk yok (eski l3 = 30..44,
-// yeni l3 = 20..29, l4 30..; ilk ikisi zaten yazılmıştı). Tavan aynı (200): eski en büyük imleç (14) yeni kodda da geçerli dilim
-test("synctik5 Instagram eski 15'lik liste imleci: aynı numarayla daha önceden sürer (örtüşme, boşluk yok); eski en büyük imleç geçerli", () => {
-  for (let k = 1; k <= 14; k++) {
-    assert.deepEqual(parcaOf("instagram", k), { tur: "liste", k });
-    assert.ok((k - 1) * PARCA_N.instagram <= (k - 1) * 15, `l${k} eski başından önce ya da aynı yerde başlar`);
-  }
+// yeni l3 = 20..29, l4 30..; 20..29 eski l2'de zaten yazılmıştı). Tavan aynı (200): eski en büyük imleç (14) yeni kodda da geçerli dilim.
+// synctik5 inceleme 5: yarım eski tur (eski l1 + l2 = 0..29 yazılmış, imleç 3) yeni kodda uçtan uca sürer
+test("synctik5 Instagram eski 15'lik liste imleci: aynı numarayla daha önceden sürer (örtüşme, boşluk yok); eski en büyük imleç geçerli", async t => {
+  for (let k = 1; k <= 14; k++) assert.deepEqual(parcaOf("instagram", k), { tur: "liste", k });
   assert.deepEqual(parcaOf("instagram", 20), { tur: "liste", k: 20 });
   assert.deepEqual(parcaOf("instagram", 21), { tur: "liste", k: 1 }, "tavanı aşan imleç baştan");
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...IG_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("influencer", "a@x.co");
+  await seed(db, env, a.id, "instagram", "1784");
+  const tik = async () => { const f = fakeFetch(igRoutes([IG_REFRESH, igIns, igOfset(32)])); return { iz: (await syncDueTam(env, f, { parca: 1, max: 1 })).iz[0], f }; };
+  // Eski kodun l1 + l2'si (0..14, 15..29) ile aynı durum: 0..29 yazılmış, ölçümleri dün; imleç 3 (eski l3 = 30..44)
+  for (const iz of ["l1>l2", "l2>l3", "l3>l4"]) assert.equal((await tik()).iz, iz);
+  assert.equal(count(db, "posts"), 30);
+  db.prepare("UPDATE post_snaps SET at = date('now', '-1 days')").run();
+  db.prepare("UPDATE social_accounts SET next_sync_at = datetime('now', '-1 minutes') || '.003'").run();
+  const bugun = i => snapsOf(db, `https://www.instagram.com/p/N${i}/`).some(x => x.at === today());
+  // Yeni l3 20..29'dan sürer (örtüşme: yeni gönderi yok); 20..29 son 12'nin dışında, dünkü ölçümü olan yazılmaz (posts_recent 0)
+  let { iz, f } = await tik();
+  assert.equal(iz, "l3>l4");
+  assert.equal(f.calls.filter(c => c.url.startsWith(`${IGV}/me/media?`)).map(c => new URL(c.url).searchParams).filter(q => q.get("fields") !== "id").map(q => q.get("after")).join(), "o20");
+  assert.equal(count(db, "posts"), 30);
+  assert.ok(span(0, 30, i => !bugun(i)).every(Boolean), "örtüşen dilim günlük ölçüm yazmaz");
+  // Sonraki dilim kalan 30, 31'i yazar: boşluk yok, liste biter, ölçüm
+  ({ iz, f } = await tik());
+  assert.equal(iz, "l4>o1");
+  assert.equal(count(db, "posts"), 32);
+  assert.ok([30, 31].every(i => snapsOf(db, `https://www.instagram.com/p/N${i}/`).length === 1));
 });
 
 test("synctik Instagram: sayfa istenenden az dönerse atlama eksik kalanı atlamaz (dilim örtüşür, boşluk yok); liste tavanı 200 gönderi (synctik5: 20. dilim 10 gönderi)", async t => {
