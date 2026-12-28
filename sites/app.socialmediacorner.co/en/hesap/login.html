@@ -28,9 +28,9 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
-<link rel="stylesheet" href="/assets/studyo-auth.css?v=f14">
+<link rel="stylesheet" href="/assets/studyo-auth.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<script src="/assets/smc-hesap.js?v=f85" defer></script>
+<script src="/assets/smc-hesap.js?v=f86" defer></script>
 </head>
 <body class="hs-govde au-govde" data-sayfa="giris">
 <script src="/assets/panel.js?v=f22" async></script>
@@ -58,11 +58,11 @@
     <a class="st-ust-link" href="/en/pricing">Plans</a>
 </div>
 
-<main id="icerik" class="au-ana" tabindex="-1" aria-busy="true" aria-labelledby="h-giris">
+<main id="icerik" class="au-ana" tabindex="-1" aria-labelledby="h-giris">
   <div id="not" class="bildirim" role="status" aria-live="polite"></div>
   <noscript><p class="bildirim bildirim-uyari">This page needs JavaScript. Turn on JavaScript in your browser and try again.</p></noscript>
 
-  <section class="auth" data-ekran="ana" aria-labelledby="h-giris" hidden>
+  <section class="auth" data-ekran="ana" aria-labelledby="h-giris">
     <div class="au-kart">
       <div class="ekran-bas">
         <h1 id="h-giris" tabindex="-1">Log in</h1>
@@ -71,7 +71,7 @@
       <div class="bildirim bildirim-hata" id="giris-hata" role="alert" hidden>
         <p><strong>Wrong email or password.</strong> Try again or reset your password. After 5 failed attempts in a row you need to wait 15 minutes.</p>
       </div>
-      <form data-sk-noform class="form au-form" id="f-giris" novalidate aria-labelledby="h-giris">
+      <form data-sk-noform class="form au-form" id="f-giris" method="post" novalidate aria-labelledby="h-giris">
         <div class="alan-k">
           <label class="etiket" for="g-eposta">Email</label>
           <input class="kutu" id="g-eposta" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="g-eposta-hata" spellcheck="false">
@@ -90,7 +90,7 @@
           <label class="onay"><input type="checkbox" id="g-hatirla" name="remember" aria-describedby="g-hatirla-ipucu"><span>Remember me</span></label>
           <p class="ipucu" id="g-hatirla-ipucu">Leave this unticked on a shared computer.</p>
         </div>
-        <button type="submit" class="btn btn-ana btn-tam" data-birincil>Log in</button>
+        <button type="submit" class="btn btn-ana btn-tam" data-birincil disabled>Log in</button>
       </form>
       <div class="au-uye-cta">
         <p class="au-uye-cta-bas">No account yet?</p>

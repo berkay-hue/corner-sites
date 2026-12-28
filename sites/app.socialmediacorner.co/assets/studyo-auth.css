@@ -68,12 +68,16 @@
 .au-govde .au-form .kvkk .bag{display:inline;min-height:0;padding:0;margin:0}
 .au-govde .au-form #k-kvkk-bag>.bag{white-space:nowrap}
 .au-ts{min-height:0}
-.au-ts:has(>.au-ts-kutu:empty):has(>.alan-hata:empty){display:none}
+.au-ts:has(>.au-ts-kutu:empty:not([data-bekle])):has(>.alan-hata:empty){display:none}
 .au-ts-kutu{display:block;width:100%;min-height:0;border-radius:var(--r-m)}
 .au-ts-kutu:empty{display:none}
+/* hsux3 (HI-8): widget gelene dek yer ayrılır (Turnstile esnek boyu 65 px); form ilk karede görünür olduğu için gönder düğmesi kaymaz */
+.au-ts-kutu[data-bekle]{display:block;min-height:calc(var(--s10) + 1px)}
 .au-ts-kutu:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .au-ts>.alan-hata{margin-top:var(--s1)}
 .au-ts>.alan-hata:empty{display:none}
+/* betik yüklenemezse hata satırında "Yeniden dene" (metin + düğme tek satır, dar ekranda alta iner) */
+.au-ts>.alan-hata:has(>.btn){display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2)}
 .au-govde .au-kart .btn-tam{min-height:var(--dokunma);font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
 .au-govde .au-form .alt-sira{gap:var(--s2)}
 .au-govde .au-form .alt-sira>.btn{min-height:var(--kontrol-b)}
@@ -92,6 +96,8 @@
 .au-durum>.alt-gecis,.au-durum>.btn-tam,.au-durum>.form,.au-durum>.bildirim{justify-self:stretch}
 .au-durum>.bildirim,.au-durum>.form{text-align:left}
 .au-durum-hata .ust-etiket{color:var(--danger)}
+/* hsux3 (hsux1 sonraki iş): adres başka hesapta (409) kartı uyarı tonunda; ikon st-simge-uyari, kart role=status */
+.au-durum-uyari .ust-etiket{color:var(--warn)}
 
 /* alt bilgi: sağ sütunda, çerez şeridi açıkken şeridin üstünde biter */
 .au-alt{margin-top:0;padding-bottom:var(--cerez-h,0px)}
@@ -139,6 +145,7 @@
   .au-govde .au-form .alan-bag .bag,.au-kart>.alt-gecis .bag{min-height:var(--dokunma)}
   .au-govde .au-kart .au-uye-cta>.btn{min-height:var(--dokunma)}
   .au-govde .au-form .alt-sira>.btn{min-height:var(--dokunma)}
+  .au-govde .au-ts>.alan-hata>.btn{min-height:var(--dokunma)}
 }
 @media (max-width:520px){
   .au-kart>.ekran-bas h1,.au-kart>.ekran-bas h2:where(#h-hata,#h-kapali,#h-yakinda,#h-yok,#h-dogrula-tamam,#h-dogrula-gecersiz){font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}

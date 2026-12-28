@@ -262,14 +262,19 @@ function istek(yolu,yontem,govde,sec){
   .catch(function(){return {error:'network',_s:0}})
   .then(function(j){if(z)clearTimeout(z);if(!(j._s>=200&&j._s<300))SON_HATA={s:j._s,e:typeof j.error==='string'?j.error:''};return j});
 }
-function ulasilir(){return fetch(API+'/',{method:'GET',credentials:'omit',cache:'no-store',mode:'no-cors'}).then(function(){return true},function(){return false})}
-/* /auth/me: 200 oturum · 401 açık · 403 origin ya da yanıt okunamayıp kök no-cors ile yanıt veriyorsa kapalı · diğerleri hata */
+/* hsux3 (VE-2, HI-2): kök yalnız kodu seçer, 4 sn'de vazgeçilir (asılı kök sonsuz bekletmez) */
+function ulasilir(){var o={method:'GET',credentials:'omit',cache:'no-store',mode:'no-cors'},z=null;
+  if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=zaman(function(){ac.abort()},4000)}
+  return fetch(API+'/',o).then(function(){return true},function(){return false}).then(function(v){if(z)clearTimeout(z);return v})}
+/* /auth/me: 200 oturum · 401 açık · 403 origin, 404 ya da 503 not_ready kapalı (yalnız sunucu yanıtı) · diğerleri hata.
+   hsux3 (VE-2, HI-2): yanıt okunamazsa (_s 0: ağ, CORS ya da 8 sn zaman aşımı) "kapalı" denmez; kök yanıt verdiyse kod timeout, vermediyse
+   network, sonuç hata + Yeniden dene. En kötü bekleme ~12 sn (8 + 4). */
 function yokla(){
-  return istek('/auth/me').then(function(j){
+  return istek('/auth/me','GET',undefined,{sure:8000}).then(function(j){
     if(j._s===200&&j.user){sahipBak(j.user);return {d:'oturum',user:j.user}}
     if(j._s===401)return {d:'acik'};
     if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready'))return {d:'kapali'};
-    if(j._s===0)return ulasilir().then(function(v){return v?{d:'kapali'}:{d:'hata',kod:'network'}});
+    if(j._s===0)return ulasilir().then(function(v){return {d:'hata',kod:v?'timeout':'network'}});
     return {d:'hata',kod:j.error||String(j._s),s:j._s};
   });
 }
@@ -438,8 +443,10 @@ function dlgKur(){$$('dialog').forEach(function(x){
 
 /* ---- giriş ---- */
 function girisHata(acik){$('#giris-hata').hidden=!acik;$('#g-sifre').setAttribute('aria-describedby',acik?'giris-hata g-sifre-hata':'g-sifre-hata')}
+/* hsux3 GÜVENLİK: form ilk karede görünür; gönder düğmesi HTML'de disabled başlar (form method="post"), submit işleyicisi bağlanınca açılır.
+   Betik yoksa Enter ile örtük gönderim olmaz, şifre adrese yazılmaz. */
 function girisKur(){
-  var f=$('#f-giris');if(!f)return;perf($('[type=submit]',f),'form');
+  var f=$('#f-giris');if(!f)return;var gb=$('[type=submit]',f);perf(gb,'form');
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
     var ep=$('#g-eposta'),s=$('#g-sifre');epostaBak(ep);hataYaz(s,s.value?'':'Şifreni yaz.');
@@ -458,6 +465,7 @@ function girisKur(){
       genelHata(j);
     });
   });
+  if(gb)gb.disabled=false;
 }
 
 /* ---- kayıt ---- */
@@ -502,7 +510,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
    yalnız kendi sayfalarında import edilir. Modül kendini window.ckModul[ad]={kur:fn(C)} ile açar; kur bir kez çağrılır, döneni MODS'ta.
    Yükleyici çağrı anında seçilir: window.ckModulAl (panel.js) yoksa yerel import (yeniden denemede &r=n, başarısız modül önbelleği atlanır; ilk deneme yerelse sonrakiler de yerel kalır).
    Hata: bölüm gizlenir, yerine "Bu bölüm yüklenemedi. (Kod: module_load)" + Tekrar dene (ckModulHata → ckHata.satir → yerel satır). ---- */
-var MV={'hesap-giris.js':'f4','hesap-ayar.js':'f6','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f5','hesap-ayar.js':'f6','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},
@@ -2196,20 +2204,21 @@ function korumaliBasla(){
     oturumKur(r.user);yukle();avpSonra();
   })})();
 }
+/* hsux3 (HI-1, UX-2, VE-11, HI-8; Ç3): form ilk karede (HTML'de ana bölüm görünür); /auth/me arkada koşar. Yalnız sunucunun "kapalı" yanıtı
+   ekranı değiştirir. hata (ağ, 5xx, zaman aşımı) formu bırakır; gönderimin kendi hatası genelHata ile görünür. Jeton yoksa Turnstile
+   /auth/me beklenmeden başlar. Jeton varsa bugünkü yönlendirme aynen kalır (giriş/kayıtta oturum → hedef). */
 function acikBasla(){
   if(SAYFA==='eposta-dogrula'){dogrulaYukle();return}
   if(ORNEK){uyelikDurum('acik');ekran('ana');return}
   var tok=tokenAl();
-  /* sifre-yenile: #t= bileti yeniKur'da zaten belleğe alınıp silindi; Yeniden dene yenilemeden yineler */
-  (function dene(son){yokla().then(function(r){
-    if(son)son();
+  ekran('ana');
+  if(!tok&&SAYFA==='kayit')tsBasla();
+  yokla().then(function(r){
     if(r.d==='oturum'&&(SAYFA==='giris'||SAYFA==='kayit')){location.replace(hedefYol());return}
     if(r.d==='kapali'){uyelikDurum('kapali');ekran('kapali');return}
-    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}
     if(r.d==='acik'){uyelikDurum('acik');if(tok)tokenSil()}
-    ekran('ana');
-    if(SAYFA==='kayit')tsBasla();
-  })})();
+    if(tok&&SAYFA==='kayit')tsBasla();
+  });
 }
 dilKur();dlgKur();formOrtak();hataTekrarKur();durumIzle();
 if(ORNEK)ornekKur();

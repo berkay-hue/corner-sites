@@ -167,6 +167,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.equal((H.match(/name="plat"/g) || []).length, 0, "radyo yok");
     assert.ok(!H.includes('<div class="segment">') && !H.includes("<fieldset"));
     assert.equal((H.match(/data-ck-acilir-liste/g) || []).length, 1);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f61"') && H.includes('/assets/smc-hesap.js?v=f85" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f61"') && H.includes('/assets/smc-hesap.js?v=f86" defer'));
   });
 }
