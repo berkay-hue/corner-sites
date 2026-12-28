@@ -165,13 +165,13 @@ test("b3: eski worker → onaylı kalıcı silme (silSor)", () => {
   assert.ok(s.includes("kalıcı olarak silinecek") && s.includes("permanently deleted"));
 });
 
-test("b4: süzgeç sırası Tümü | Görsel | Video | Logo | Belge (ck-seg)", () => {
+test("b4: süzgeç sırası Tümü | Görsel | Video | Logo | PDF (ck-seg; ktux1: Belge → kartla aynı PDF)", () => {
   const i = SAYFA.indexOf("var SUZ=");
   assert.ok(i >= 0);
   const satir = SAYFA.slice(i, SAYFA.indexOf(";", i));
   const sira = [...satir.matchAll(/\['(\w+)'/g)].map((m) => m[1]);
   assert.deepEqual(sira, ["tumu", "gorsel", "video", "logo", "pdf"]);
-  assert.ok(satir.includes("'Belge'") && satir.includes("'Document'"));
+  assert.ok(satir.includes("['pdf',TUR_AD.pdf]") && !satir.includes("'Belge'") && !satir.includes("'Document'"));
   assert.ok(SAYFA.includes("ck-seg"));
   assert.ok(SAYFA.includes("'ck-secim'"));
 });
@@ -184,9 +184,9 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 /* ---------- c) sayfalar ---------- */
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
-    assert.ok(html.includes('/assets/varlik.css?v=f14"'));
+    assert.ok(html.includes('/assets/varlik.css?v=f15"'));
     assert.ok(html.includes('/assets/varlik-cop.js?v=f4"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f19"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f20"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });
@@ -253,5 +253,5 @@ test("d6: 360 px'te tür süzgeci sarar; Marka kiti özetinde ipucu + açılır 
   assert.ok(CSS.includes(".vk-kit-ac__ozet::-webkit-details-marker{display:none}"));
   assert.ok(CSS.includes(".vk-kit-ac[open]>.vk-kit-ac__ozet::after{"));
   assert.ok(/prefers-reduced-motion:reduce\)\{[^}]*\.vk-kit-ac__ozet::after\{transition:none\}/.test(CSS));
-  assert.ok(SAYFA.includes("L('logo, renk, yazı tipi','logo, colours, fonts')"));
+  assert.ok(SAYFA.includes("L('logo, renk, yazı tipi','logo, colors, fonts')"), "ktux1: EN colors (VK ile aynı)");
 });
