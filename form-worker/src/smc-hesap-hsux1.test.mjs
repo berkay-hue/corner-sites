@@ -319,7 +319,7 @@ test("?v: smc-hesap.js f90 (33; hsux8), ust-hesap.js f36 (43), giris-kapisi.js g
   const say = { j: 0, uh: 0, gk: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f91" defer/g) || []).length;
+    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f92" defer/g) || []).length;
     say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f36"/g) || []).length;
     say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g2"><\/script>/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f8[3-9]"|ust-hesap\.js\?v=f3[45]"|giris-kapisi\.js(\?v=g1)?"/.test(h), p);

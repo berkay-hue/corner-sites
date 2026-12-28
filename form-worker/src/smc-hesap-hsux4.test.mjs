@@ -65,15 +65,15 @@ test("1b) Kurulum: üç panel fieldset disabled + aria-busy (ad h2'den), Devam m
   }
 });
 
-test("1c) Bağlantılar: #baglar aria-busy + iki iskelet kart (gerçek kart kalıbında, aria-hidden); izinler açılırı hemen görünür", () => {
-  const G = "        ", ISK = (ek) => `${G}<div class="sheet bag-kart bag-iskelet" aria-hidden="true">\n${G}  <div class="bag-bas"><span class="bag-simge"></span><span class="ck-iskelet ck-iskelet--metin bag-iskelet-ad"></span></div>\n` +
+test("1c) Bağlantılar: #baglar aria-busy + üç iskelet kart (gerçek kart kalıbında, aria-hidden); izinler açılırı hemen görünür", () => {
+  const G = "        ", ISK = (ek, uzun) => `${G}<div class="sheet bag-kart bag-iskelet${uzun ? " bag-iskelet-uzun" : ""}" aria-hidden="true">\n${G}  <div class="bag-bas"><span class="bag-simge"></span><span class="ck-iskelet ck-iskelet--metin bag-iskelet-ad"></span></div>\n` +
     `${G}  <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80 bag-iskelet-neden"></span>\n${G}  <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 bag-iskelet-plan"></span>\n` +
     `${ek ? "" : `${G}  <div class="eylemler"><span class="ck-iskelet bag-iskelet-dugme"></span></div>\n`}${ek ? `${G}  ${ek}\n` : ""}${G}</div>\n`;
   for (const [p] of SAYFA.baglantilar) {
     const a = bolum(oku(p), "ana");
     // inceleme B9: iskelet kartlar okunur satırlarda; ikinci (Instagram) kart inceleme açıklamasının yerini ayırır
-    // hsux6 (UX-22): "Yakında" kartında düğme yok — ikinci iskelette düğme yeri de yok
-    assert.ok(a.includes(`<div class="baglar" id="baglar" aria-busy="true">\n${ISK("")}${ISK('<span class="ck-iskelet ck-iskelet--w80 bag-iskelet-acik"></span>')}      </div>`), p);
+    // hsux6 (UX-22): "Yakında" kartında düğme yok ve kart en sonda — iki bağlanabilir kart (LinkedIn, YouTube) + düğmesiz Yakında (Instagram)
+    assert.ok(a.includes(`<div class="baglar" id="baglar" aria-busy="true">\n${ISK("")}${ISK("", true)}${ISK('<span class="ck-iskelet ck-iskelet--w80 bag-iskelet-acik"></span>')}      </div>`), p);
     assert.match(a, /<details class="acilir izinler">/, p);
     assert.match(a, /<h1 id="h-bag" tabindex="-1">/, p);
   }
@@ -357,8 +357,8 @@ test("?v: smc-hesap.js f90 (33; hsux8), smc-hesap.css f63 (12) TR + EN; eski f87
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f91" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f64">/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f92" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f65">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f8[789]"|smc-hesap\.css\?v=f6[12]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });

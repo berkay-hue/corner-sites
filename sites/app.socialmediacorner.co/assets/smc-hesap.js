@@ -117,7 +117,8 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "{p} bağlantısını onaylamadın. İstediğin zaman yeniden deneyebilirsin.":"You didn’t approve the {p} connection. You can try again any time.",
 "{p} hesabını bağla":"Connect {p}",
 "{p} yetkisinin süresi doldu.":"{p} access has expired.",
-"{p} şu an yanıt vermedi. Biraz sonra yeniden dene.":"{p} didn’t respond just now. Try again in a little while.","Son eşitleme olmadı; kendiliğinden yeniden deneniyor.":"The last sync didn’t go through; it’s retrying on its own.",
+"{p} şu an yanıt vermedi. Biraz sonra yeniden dene.":"{p} didn’t respond just now. Try again in a little while.",
+"Son eşitleme olmadı; kendiliğinden yeniden deneniyor.":"The last sync didn’t go through; it’s retrying on its own.",
 "Çok fazla deneme. Biraz bekleyip yeniden dene.":"Too many attempts. Wait a little and try again.",
 "Çok fazla hatalı deneme. 15 dakika bekleyip yeniden dene.":"Too many failed attempts. Wait 15 minutes and try again.",
 "Çıkış yaptın.":"You are logged out.",
@@ -682,9 +683,10 @@ function bagDurum(p,r,kapali){
   if(!r)return {s:kapali?'kapali':'hazir'};
   var kul=r.handle||r.label||'';
   if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null};
-  /* hsux6 (VE-3, UX-24; Ç2): sync = son eşitleme geçici olarak olmadı, sunucu kendisi yeniden dener → hesap bağlı (esit: tek soluk satır, eylem yok);
+  /* hsux6 (VE-3, UX-24; Ç2): sync = son eşitleme geçici olarak olmadı, sunucu kendisi yeniden dener → hesap bağlı (esit: tek soluk satır, düzeltme eylemi yok;
+     izinler bağlı karttaki gibi kalır — inceleme B1: geçici hatada "paylaşım izni verildi" satırı kaybolmaz);
      account_changed = koptu kalıbı (reauth_required gibi, kod Ayrıntılar'da); neden yoksa (eski kayıt) bugünkü "Yetki yenilenmeli" */
-  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:null,esit:true};
+  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null,esit:true};
   if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,neden:r.reason==='reauth_required'||r.reason==='account_changed'?'reauth':null,kod:r.reason==='account_changed'?'account_changed':r.reason==='reauth_required'?'reauth_required':null};
   if(r.status==='available')return {s:'yok'};
   if(p==='instagram'&&(r.status==='not_configured'||r.status==='review'||r.status==='no_api'))return {s:'izin'};
@@ -697,9 +699,10 @@ function bagCiz(){
   /* hsux6 (UX-20, OZ-9, H-4, K7): sayfanın tek birincili (.btn-ana + data-birincil, panel.js) — 1) Meta dışı ilk kopmuş kartın "Yeniden bağla"sı,
      2) yoksa Meta dışı ilk bağlanabilir kartın "Bağla"sı (yönlendirilirken de aynı kartta kalır), 3) yoksa birincil yok. Faz 8'de "Planları gör"
      birincildi; artık hiç işaret almaz (metni ve yeri aynı). Instagram (Meta) düğmeleri .btn-ink kalır. İnceleme B8: kopmuş bir hesap varken
-     (Instagram dahil) acil iş yeniden bağlamak, "Bağla" amber olmaz. */
+     (Instagram dahil) acil iş yeniden bağlamak, "Bağla" amber olmaz. İnceleme B7: yönlendirme sırasında (bekliyor) amber yalnız "Bağla"dan
+     gelen kartta kalır; bağlı karttan "Paylaşım izni ver" ile gelen kart amber olmaz (o = önceki durum, baglan). */
   var md=sira.filter(function(p){return p!=='instagram'}),koptuP=md.filter(function(p){return bagKoptu(bag[p])})[0]||null,koptuVar=sira.some(function(p){return bagKoptu(bag[p])}),
-    baglaP=koptuVar?null:(md.filter(function(p){var s=(bag[p]||{}).s;return s==='yok'||s==='bekliyor'})[0]||null);
+    baglaP=koptuVar?null:(md.filter(function(p){var B=bag[p]||{};return B.s==='yok'||(B.s==='bekliyor'&&B.o==='yok')})[0]||null);
   sira.forEach(function(p){
     var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p+(YAKINDA[s]?' izin-'+p:'')});
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
@@ -747,17 +750,17 @@ function bagCiz(){
     if(s==='taken'){var h=el('div','bildirim bildirim-hata');h.appendChild(el('strong',null,t('Bu hesap başka bir Corner hesabına bağlı.')));
       h.appendChild(el('p',null,t('Bu {p} hesabı başka bir Corner sitesindeki (örneğin Brand Corner) ya da başka bir kullanıcıdaki hesaba bağlı. Önce orada bağlantıyı kaldır, sonra burada yeniden dene.',{p:ad})));
       h.appendChild(el('p','kod',t('Kod: taken')));k.appendChild(h);
-      /* hsux6 (UX-23): çözüm adımları açık gelir */
+      /* hsux6 (UX-23): çözüm adımları açık gelir; inceleme B6: adımlar düğmeden önce (3. adım "Yeniden dene"ye götürür) */
       var det=el('details','acilir',null,{open:''});det.appendChild(el('summary',null,t('Bağlantıyı nasıl kaldırırım?')));var ol=el('ol');
       ['Bağlı olduğu Corner hesabında oturum aç.','Bağlantılar ya da Panel sayfasında bu hesabın bağlantısını kaldır.','Buraya dönüp Yeniden dene düğmesine bas.'].forEach(function(x){ol.appendChild(el('li',null,t(x)))});det.appendChild(ol);
-      ey.appendChild(btn('btn-ink btn-kucuk','Yeniden dene',null,function(b){baglan(p,b)}));k.appendChild(ey);k.appendChild(det);kap.appendChild(k);return}
+      ey.appendChild(btn('btn-ink btn-kucuk','Yeniden dene',null,function(b){baglan(p,b)}));k.appendChild(det);k.appendChild(ey);kap.appendChild(k);return}
     k.appendChild(ey);kap.appendChild(k);
   });
 }
 /* hsux6 (HI-5): kart çizimde yoksa (ör. kaldırılan TikTok listeden düşer) odak sayfa başlığına */
 function odakKart(p){var h=$('#bk-'+p)||$('#h-bag');if(h)h.focus()}
 function baglan(p,_b,izin){
-  var once=bag[p];bag[p]={s:'bekliyor'};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');mesgulDuyur('Yönlendiriliyor…');
+  var once=bag[p];bag[p]={s:'bekliyor',o:once&&once.s};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');mesgulDuyur('Yönlendiriliyor…');
   if(ORNEK){zaman(function(){var iz=null;if(izin&&izin.length&&once&&once.izin){iz={};Object.keys(once.izin).forEach(function(x){iz[x]=izin.indexOf(x)>=0?{acik:true,verildi:true}:once.izin[x]})}
     bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString(),izin:iz};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:BAGAD[p]});odakKart(p)},900);return}
   /* hsux6 (VE-7): dönüş dili sayfanın dili (sunucu yalnız "tr"/"en" kabul eder, dönüş yolu sabit tablodan; alan yoksa hesabın dili) */
@@ -778,11 +781,14 @@ function baglarKur(){
   if(!$('#baglar'))return;
   $('#kopar-evet').addEventListener('click',function(){var b=this,p=koparP;if(!p||bosMu(b))return;
     /* hsux6 (HI-5): bitti() yalnız diyaloğu kapatır ve bildirir; kartlar liste döndükten sonra bir kez çizilir, odak o kartın başlığına
-       (önce çizip odaklayınca hemen gelen liste kartları yeniden kurup odağı siliyordu). Liste alınamazsa yerel durumla çizilir. */
-    function bitti(){$('#dlg-kopar').close();bag[p]={s:'yok'};bildir('{p} bağlantısı kaldırıldı.','ok',{p:BAGAD[p]})}
-    if(ORNEK){bitti();bagCiz();odakKart(p);return}
+       (önce çizip odaklayınca hemen gelen liste kartları yeniden kurup odağı siliyordu). Liste alınamazsa yerel durumla çizilir.
+       İnceleme B2: liste gelene kadar diyalog "Kaldırılıyor…" meşgul kalır — bildirim ve kart aynı anda değişir (eski "Bağlı" kart
+       "kaldırıldı" bildiriminin altında tıklanabilir kalmaz). */
+    function bitti(){$('#dlg-kopar').close();bildir('{p} bağlantısı kaldırıldı.','ok',{p:BAGAD[p]})}
+    if(ORNEK){bag[p]={s:'yok'};bagCiz();bitti();odakKart(p);return}
     var bitir=mesgul(b,'Kaldırılıyor…');
-    istek('/app/disconnect','POST',{platform:p}).then(function(j){bitir();if(j._s===200){bitti();return baglarGetir().then(function(r){if(!r||r._s!==200)bagCiz();odakKart(p)})}$('#dlg-kopar').close();genelHata(j)});
+    istek('/app/disconnect','POST',{platform:p}).then(function(j){if(j._s!==200){bitir();$('#dlg-kopar').close();genelHata(j);return}
+      return baglarGetir().then(function(r){bitir();if(!r||r._s!==200){bag[p]={s:'yok'};bagCiz()}bitti();odakKart(p)})});
   });
 }
 function baglarGetir(soz){

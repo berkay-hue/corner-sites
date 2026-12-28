@@ -957,17 +957,21 @@ body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-plan{height:
 @media (pointer:coarse){
   body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.eylemler>.bag-iskelet-dugme{height:var(--hedef,var(--dokunma))}
 }
-/* Instagram kartı bugün hep "Meta incelemesi" açıklamasıyla gelir (iki satır): ikinci iskelet o satırın yerini ayırır; hsux6: "Yakında" kartında
-   düğme olmadığı için ikinci iskelette düğme yeri yok */
+/* Instagram kartı bugün hep "Meta incelemesi" açıklamasıyla gelir (iki satır): son iskelet o satırın yerini ayırır; hsux6: "Yakında" kartında
+   düğme olmadığı için son iskelette düğme yeri yok ve kart en sonda. İnceleme B3: araya YouTube kartının iskeleti (düğmeli; neden cümlesi
+   LinkedIn'inkinden her genişlikte bir satır uzun: bag-iskelet-uzun) */
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-acik{height:calc(var(--ck-lh-12) * 2)}
+body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet.bag-iskelet-uzun>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}
 /* dar kapta neden cümlesi iki, Instagram açıklaması üç satıra kırılır (ölçüm, 16 px kenar boşluklu kap: TR ve açıklama ≤ 348 px ekran,
    EN neden ≤ 406 px ekran) */
 @container hs (max-width:316.98px){
   body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}
   body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-acik{height:calc(var(--ck-lh-12) * 3)}
+  body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet.bag-iskelet-uzun>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 3)}
 }
 @container hs (max-width:374.98px){
   body[data-sayfa="baglantilar"]:lang(en) .st-icerik .bag-iskelet>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 2)}
+  body[data-sayfa="baglantilar"]:lang(en) .st-icerik .bag-iskelet.bag-iskelet-uzun>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 3)}
 }
 /* Ayarlar: Ad ve E-posta satır iskeleti; kullanıcıya bağlı bölümler (data-hs-bekle: Hesap, AI etiketi, Oturum, Verilerin, Hesabı sil) /auth/me
    gelene dek etkisiz, tercih cümlesi gizli */

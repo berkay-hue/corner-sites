@@ -8,7 +8,7 @@
 // 5) Açılır oklar (UX-23): SH'de summary::after oku, açılınca döner; taken kartında "Bağlantıyı nasıl kaldırırım?" açık gelir.
 // 6) Odak (HI-5): kaldırınca kartlar liste döndükten sonra bir kez çizilir, odak kart başlığında; OAuth dönüşlerinin hepsinde odak kartta.
 // 7) Dönüş dili ve sağlayıcı hatası (VE-7, VE-16): /app/connect gövdesinde lang (sayfa dili); result=error → "{p} şu an yanıt vermedi…".
-// ?v: smc-hesap.js f91 (33 HTML), smc-hesap.css f64 (12 HTML).
+// ?v: smc-hesap.js f92 (33 HTML), smc-hesap.css f65 (12 HTML).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -131,13 +131,25 @@ test("1c) Instagram (Meta): bağlanabilirken 'Bağla' .btn-ink ve birincil deği
 
 test("1d) yönlendirilirken (bekliyor) birincil aynı kartta kalır; ilk bağlanabilir kart sıradaki kart olur", () => {
   const S = kur("tr", { bagP: ["linkedin", "instagram", "youtube"] });
-  ciz(S, { linkedin: { s: "bekliyor" }, instagram: { s: "izin" }, youtube: { s: "yok" } });
+  ciz(S, { linkedin: { s: "bekliyor", o: "yok" }, instagram: { s: "izin" }, youtube: { s: "yok" } });
   const b = birincil(S);
   assert.equal(b.length, 1);
   assert.equal(b[0].closest("article"), kart(S, "linkedin"));
   assert.equal(b[0].getAttribute("aria-busy"), "true");
   ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, instagram: { s: "izin" }, youtube: { s: "yok" } });
   assert.equal(birincil(S)[0].closest("article"), kart(S, "youtube"));
+});
+test("1e) inceleme B7: bağlı karttan 'Paylaşım izni ver' ile yönlendirilirken kart amber olmaz; amber önceki gibi ilk 'Bağla'da kalır", () => {
+  const S = kur("tr", { bagP: ["linkedin", "instagram", "youtube"] });
+  ciz(S, { linkedin: { s: "yok" }, instagram: { s: "izin" }, youtube: { s: "bagli", kul: "@y", izin: { yayin: { acik: true, verildi: false } } } });
+  assert.equal(birincil(S)[0].closest("article"), kart(S, "linkedin"));
+  kart(S, "youtube").querySelectorAll("button").find((x) => metin(x) === "Paylaşım izni ver").click();
+  assert.equal(S.ctx.bag.youtube.s, "bekliyor"); assert.equal(S.ctx.bag.youtube.o, "bagli");
+  const yb = kart(S, "youtube").querySelector("button");
+  assert.equal(yb.className, "btn btn-ink btn-kucuk"); assert.equal(yb.getAttribute("aria-busy"), "true");
+  assert.equal(birincil(S).length, 1); assert.equal(birincil(S)[0].closest("article"), kart(S, "linkedin"));
+  ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, instagram: { s: "izin" }, youtube: { s: "bekliyor", o: "bagli" } });
+  assert.equal(birincil(S).length, 0, "bağlı karttan gelen bekleyen kart birincil olmaz");
 });
 
 /* ================= 2) Durum dili ================= */
@@ -165,14 +177,20 @@ test("2b) nedensiz eski hata kaydı bugünkü 'Yetki yenilenmeli' + 'Yeniden yet
   assert.equal(birincil(S).length, 0);
   assert.equal(S.ctx.EN["Son eşitleme olmadı; kendiliğinden yeniden deneniyor."], "The last sync didn’t go through; it’s retrying on its own.");
 });
-test("2c) sync: Genel bakış da bağlı sayar (gbBagVar), yenile sayımına girmez; esit satırı yalnız bu kartta", () => {
+test("2c) sync: Genel bakış da bağlı sayar (gbBagVar), yenile sayımına girmez; esit satırı yalnız bu kartta; izinler bağlı karttaki gibi (inceleme B1)", () => {
   const S = kur("tr", { bagP: ["linkedin", "youtube"] });
   const B = S.ctx.bagDurum("youtube", { platform: "youtube", status: "error", handle: "@k", reason: "sync", izin: { yayin: { acik: true, verildi: false } } });
-  assert.equal(B.s, "bagli"); assert.equal(B.esit, true); assert.equal(B.izin, null, "geçici hatada izin düğmesi gösterimi bugünkü gibi yok");
+  assert.equal(B.s, "bagli"); assert.equal(B.esit, true); assert.deepEqual({ ...B.izin }, { yayin: { acik: true, verildi: false } }, "izin korunur");
   assert.equal(S.ctx.rozetOf(B)[1], "Bağlı");
   ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, youtube: B });
   assert.equal(S.hepsi(S.baglar).filter((x) => x.classList && x.classList.contains("bag-esit")).length, 1);
-  assert.equal(kart(S, "youtube").querySelectorAll("button").length, 1, "yalnız Bağlantıyı kaldır");
+  assert.deepEqual(kart(S, "youtube").querySelectorAll("button").map(metin), ["Paylaşım izni ver", "Bağlantıyı kaldır"], "düzeltme eylemi yok; bağlı karttaki düğmeler aynı");
+  assert.equal(kart(S, "youtube").querySelector(".bildirim"), null, "uyarı kutusu yok");
+  assert.equal(birincil(S).length, 0);
+  const V = S.ctx.bagDurum("youtube", { platform: "youtube", status: "error", handle: "@k", reason: "sync", izin: { yayin: { acik: true, verildi: true } } });
+  ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, youtube: V });
+  assert.ok(kart(S, "youtube").querySelectorAll("p").some((x) => metin(x) === "Otomatik paylaşım izni verildi."), "verilmiş izin satırı kaybolmaz");
+  assert.deepEqual(kart(S, "youtube").querySelectorAll("button").map(metin), ["Bağlantıyı kaldır"]);
 });
 
 /* ================= 3) Rozet tonları + Yakında kartı ================= */
@@ -224,6 +242,10 @@ test("5a) SH: Bağlantılar açılırlarında summary::after oku (metin rengi), 
   assert.match(kural, /transition:transform var\(--sure-hizli\)/);
   assert.ok(SH.includes(`${K}[open]>summary::after{transform:rotate(45deg)}`));
   assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.bag-esit{color:var(--ck-mute)}'));
+  const U = 'body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet.bag-iskelet-uzun>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * ';
+  assert.ok(SH.includes(U + "2)}"), "inceleme B3: YouTube iskeleti bir satır uzun");
+  assert.equal(SH.split(U + "3)}").length - 1, 1, "dar kapta üç satır");
+  assert.ok(SH.includes('body[data-sayfa="baglantilar"]:lang(en) .st-icerik .bag-iskelet.bag-iskelet-uzun>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * 3)}'));
 });
 test("5b) taken kartı: rozet hata, 'Bağlantıyı nasıl kaldırırım?' açık gelir (open), kod uyarıda", () => {
   const S = kur("tr");
@@ -234,24 +256,32 @@ test("5b) taken kartı: rozet hata, 'Bağlantıyı nasıl kaldırırım?' açık
   assert.equal(det.hasAttribute("open"), true);
   assert.equal(metin(det.querySelector("summary")), "Bağlantıyı nasıl kaldırırım?");
   assert.equal(metin(k.querySelector(".bildirim").querySelector(".kod")), "Kod: taken");
+  const sira = k.cocuk.map((x) => x.tagName === "DETAILS" ? "adim" : x.classList.contains("eylemler") ? "dugme" : null).filter(Boolean);
+  assert.deepEqual(sira, ["adim", "dugme"], "inceleme B6: adımlar Yeniden dene düğmesinden önce");
 });
 
 /* ================= 6) Odak ================= */
-test("6a) kaldırma: diyalog kapanır + bildirim; kartlar liste döndükten sonra bir kez çizilir, odak çizilen kartın başlığında", async () => {
+test("6a) kaldırma: liste gelene dek diyalog 'Kaldırılıyor…' meşgul (inceleme B2); sonra kapanır + bildirim, kartlar bir kez çizilir, odak kartın başlığında", async () => {
   let listeBitir;
   const S = kur("tr", { istek: (u) => u === "/app/connections" ? new Promise((r) => { listeBitir = r; }) : Promise.resolve({ _s: 200 }) });
+  const mes = []; S.ctx.mesgul = (b, m) => { mes.push(["bas", b.getAttribute("id"), m]); return () => mes.push(["bit"]); };
   ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, instagram: { s: "izin" } });
   S.ctx.koparAc("linkedin", null);
   assert.equal(S.dlg.open, true);
   const once = kart(S, "linkedin");
   S.evet.click();
   await tik();
-  assert.equal(S.dlg.open, false, "diyalog kapandı");
-  assert.deepEqual(S.olay.bildir.at(-1).slice(0, 3), ["{p} bağlantısı kaldırıldı.", "ok", { p: "LinkedIn" }]);
+  assert.equal(S.dlg.open, true, "liste gelene dek diyalog açık");
+  assert.deepEqual(mes, [["bas", "kopar-evet", "Kaldırılıyor…"]], "düğme meşgul kalır");
+  assert.equal(S.olay.bildir.length, 0, "bildirim liste gelince");
   assert.equal(kart(S, "linkedin"), once, "liste gelene dek yeniden çizim yok");
   assert.equal(S.odak, null);
   listeBitir({ _s: 200, connections: [{ platform: "linkedin", status: "available" }, { platform: "instagram", status: "review" }] });
   await tik(); await tik();
+  assert.equal(S.dlg.open, false, "diyalog kapandı");
+  assert.deepEqual(mes.at(-1), ["bit"]);
+  assert.deepEqual(S.olay.bildir.at(-1).slice(0, 3), ["{p} bağlantısı kaldırıldı.", "ok", { p: "LinkedIn" }]);
+  assert.equal(S.olay.bildir.at(-1)[3], null, "bildirim anında eski düğme odakta değil (diyalog kapanmadan önce kartlar çizildi)");
   const h = kart(S, "linkedin").querySelector("h2");
   assert.equal(S.odak, h, "odak yeni kartın başlığında");
   assert.ok(S.bagli(S.odak), "odaktaki öğe sayfada");
@@ -263,6 +293,7 @@ test("6b) kaldırma: liste alınamazsa yerel durumla çizilir, odak kartta; kart
   ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, instagram: { s: "izin" } });
   S.ctx.koparAc("linkedin", null); S.evet.click();
   await tik(); await tik(); await tik();
+  assert.equal(S.dlg.open, false);
   assert.equal(metin(kart(S, "linkedin").querySelector(".bag-bas").cocuk.at(-1)), "Bağlı değil");
   assert.equal(S.odak, kart(S, "linkedin").querySelector("h2"));
   S.ctx.odakKart("tiktok");
@@ -323,26 +354,27 @@ test("Kurallar: yeni dilimlerde HTML dizesi ve satır içi stil yok; plan/Pro me
   assert.ok(!BAG.includes("plA.setAttribute('data-birincil'"));
 });
 
-test("HTML: Bağlantılar TR + EN ikinci iskelet kartında düğme yeri yok (Yakında kartı düğmesiz); giriş cümlesi aynı", () => {
+test("HTML: Bağlantılar TR + EN iskeleti görünüm sırasında — iki bağlanabilir kart (düğme yeri) + en sonda düğmesiz Yakında kartı (inceleme B3); giriş cümlesi aynı", () => {
   for (const [p, g] of [["hesap/baglantilar.html", "Sosyal hesaplarını bağla;"], ["en/hesap/connections.html", "Connect your social accounts;"]]) {
     const h = oku(p);
     const i = h.indexOf('<div class="baglar" id="baglar" aria-busy="true">'), j = h.indexOf("</div>\n      <details", i);
     const isk = h.slice(i, j);
-    assert.equal((isk.match(/bag-iskelet-dugme/g) || []).length, 1, p);
-    assert.equal((isk.match(/bag-iskelet-acik/g) || []).length, 1, p);
-    assert.ok(isk.indexOf("bag-iskelet-dugme") < isk.lastIndexOf('class="sheet bag-kart bag-iskelet"'), p + ": düğme yeri yalnız ilk kartta");
+    const kartlar = isk.split(/<div class="sheet bag-kart bag-iskelet(?: bag-iskelet-uzun)?" aria-hidden="true">/).slice(1);
+    assert.equal(kartlar.length, 3, p);
+    assert.deepEqual([...isk.matchAll(/<div class="(sheet bag-kart bag-iskelet[^"]*)"/g)].map((m) => m[1]), ["sheet bag-kart bag-iskelet", "sheet bag-kart bag-iskelet bag-iskelet-uzun", "sheet bag-kart bag-iskelet"], p + ": YouTube iskeleti uzun neden");
+    assert.deepEqual(kartlar.map((k) => [k.includes("bag-iskelet-dugme"), k.includes("bag-iskelet-acik")]), [[true, false], [true, false], [false, true]], p);
     assert.ok(h.includes(g), p);
   }
 });
 
-test("?v: smc-hesap.js f91 (33 HTML), smc-hesap.css f64 (12 HTML) TR + EN; eski f90 / f63 yok", () => {
+test("?v: smc-hesap.js f92 (33 HTML), smc-hesap.css f65 (12 HTML) TR + EN; eski f91 / f90 / f64 / f63 yok", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
   const say = { j: 0, sh: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f91" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f64">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f90"|smc-hesap\.css\?v=f63"/.test(h), p); }
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f92" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f65">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f9[01]"|smc-hesap\.css\?v=f6[34]"/.test(h), p); }
   assert.deepEqual(say, { j: 33, sh: 12 });
 });
