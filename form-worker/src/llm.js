@@ -256,19 +256,45 @@ export function sseDurum() {
     else if (tur === "content_block_delta") {
       const x = v?.delta || {};
       if (x.type === "thinking_delta") d.dusunmeKar += typeof x.thinking === "string" ? x.thinking.length : say0(x.kar); // düşünme metni tutulmaz
-      else if (x.type === "text_delta" && typeof x.text === "string" && Number.isInteger(v.index) && v.index >= 0) {
-        const b = d.bloklar[v.index] || (d.bloklar[v.index] = { type: "text", text: "" });
-        b.text += x.text; d.metinKar += x.text.length;
-      }
+      else if (x.type === "text_delta") d.metinEkle(v.index, x.text);
     }
     else if (tur === "message_delta") { if (v?.delta?.stop_reason) d.stop = v.delta.stop_reason; if (v?.delta?.stop_details) d.stopDetay = v.delta.stop_details; birlestir(v?.usage); }
     else if (tur === "message_stop") d.bitti = true;
     else if (tur === "error") d.hata = String(v?.error?.type || "error").slice(0, 40);
     return tur;
   };
-  d.metin = () => d.bloklar.filter(b => b?.type === "text").map(b => b.text).join("");
+  // vparcpu: hızlı yolun metni bloğa ham (JSON kaçışlı, geçerliliği denetlenmiş) eklenir; ilk çözülmüş eklemede ya da metin()'de tek
+  // JSON.parse ile çözülür (sıra korunur). n: çözülünce uzunluk.
+  const coz = b => { if (b.ham) { b.text += JSON.parse('"' + b.ham + '"'); b.ham = ""; } };
+  d.metinEkle = (i, t) => {
+    if (typeof t !== "string" || !Number.isInteger(i) || i < 0) return;
+    const b = d.bloklar[i] || (d.bloklar[i] = { type: "text", text: "" });
+    coz(b); b.text += t; d.metinKar += t.length;
+  };
+  d.hamEkle = (i, ham, n) => {
+    const b = d.bloklar[i] || (d.bloklar[i] = { type: "text", text: "" });
+    b.ham = b.ham ? b.ham + ham : ham; d.metinKar += n;
+  };
+  d.metin = () => d.bloklar.filter(b => b?.type === "text").map(b => { coz(b); return b.text; }).join("");
   d.dusunme = () => { const t = d.usage?.output_tokens_details?.thinking_tokens; return typeof t === "number" && t >= 0 ? Math.trunc(t) : null; };
   return d;
+}
+
+// Tek SSE olayı (ayraçsız blok) → [olay, veri] ya da null (boş blok: olay sayılmaz). Genel yol; sseBol ve akışın hızlı yolu dışındaki olaylar.
+function olayCoz(p) {
+  let olay = "", veri = "";
+  for (const satir of p.split("\n")) {
+    if (satir.startsWith("event:")) olay = satir.slice(6).trim();
+    else if (satir.startsWith("data:")) veri += (veri ? "\n" : "") + satir.slice(5).replace(/^ /, "");
+  }
+  if (!olay && !veri) return null;
+  let v = null;
+  // CPU (ücretsiz plan 10 ms): düşünme/imza parçaları ve ping JSON.parse edilmez, yalnız uzunluğu sayılır
+  if (olay === "ping") v = { type: "ping" };
+  else if (olay === "content_block_delta" && (veri.includes('"thinking_delta"') || veri.includes('"signature_delta"')))
+    v = { type: "content_block_delta", delta: veri.includes('"thinking_delta"') ? { type: "thinking_delta", kar: veri.length } : { type: "signature_delta" } };
+  else { try { v = veri ? JSON.parse(veri) : null; } catch { v = { type: "_bozuk" }; } }
+  return [olay, v];
 }
 
 // Ham SSE metnini olaylara böler; tamamlanmamış son parça "kalan" olarak döner. \r\n ve \n ayraçlarının ikisi de geçerli.
@@ -277,22 +303,111 @@ export function sseBol(tampon) {
   const parcalar = t.split("\n\n");
   const kalan = parcalar.pop();
   const olaylar = [];
-  for (const p of parcalar) {
-    let olay = "", veri = "";
-    for (const satir of p.split("\n")) {
-      if (satir.startsWith("event:")) olay = satir.slice(6).trim();
-      else if (satir.startsWith("data:")) veri += (veri ? "\n" : "") + satir.slice(5).replace(/^ /, "");
-    }
-    if (!olay && !veri) continue;
-    let v = null;
-    // CPU (ücretsiz plan 10 ms): düşünme/imza parçaları ve ping JSON.parse edilmez, yalnız uzunluğu sayılır
-    if (olay === "ping") v = { type: "ping" };
-    else if (olay === "content_block_delta" && (veri.includes('"thinking_delta"') || veri.includes('"signature_delta"')))
-      v = { type: "content_block_delta", delta: veri.includes('"thinking_delta"') ? { type: "thinking_delta", kar: veri.length } : { type: "signature_delta" } };
-    else { try { v = veri ? JSON.parse(veri) : null; } catch { v = { type: "_bozuk" }; } }
-    olaylar.push([olay, v]);
-  }
+  for (const p of parcalar) { const o = olayCoz(p); if (o) olaylar.push(o); }
   return { olaylar, kalan };
+}
+
+// vparcpu: akışın artımlı ayrıştırıcısı. Canlıda (28.12) LLM akışı başına 58–87 ms CPU ölçüldü; eski döngü her ağ parçasında tamponu
+// regex + split ile baştan böler, her olayda iki dizgi araması yapar ve her metin parçasını (olayların ≈ %90'ı) nesne olarak JSON.parse
+// eder. Burada:
+//   - ayraç ("\n\n") yalnız yeni gelen kısımda aranır, yarım olayın parçaları birleştirilmeden bekler (büyük olay küçük parçalarla
+//     gelse de tampon yeniden taranmaz); \r yalnız parçada ya da bekleyenin sonunda \r varken normalize edilir (eskisiyle aynı sonuç);
+//   - "event: content_block_delta" + tek data satırı + API'nin sabit alan sırası ({"type":…,"index":N,"delta":{"type":"…_delta",…}}) olan
+//     olayda tür önekten okunur: düşünme eskisi gibi JSON'suz sayılır (kar = data uzunluğu); metin parçası (text_delta) çözülmez, ham
+//     (kaçışlı) hâli bloğa eklenir, metinKar kaçışlar sayılarak bulunur ve blok metni sonda tek JSON.parse ile çözülür. JSON dizgisi
+//     olarak geçersiz ya da kaçışsız tırnak taşıyan parça ve biçimi tutmayan her olay eski sırayla (dizgi aramaları, sonra olayCoz: eski
+//     satır satır ayrıştırma) işlenir;
+//   - boşta zamanlayıcısı parça başına silinip kurulmaz (llmJsonAkis).
+// Çıktı eski ayrıştırıcıyla bayt bayt aynı (metin, usage, stop, düşünme, hata/kesilme, ilerle sayaçları): src/llm-akis-cpu.test.mjs.
+const CBD = "event: content_block_delta\ndata: ", CBD_N = CBD.length;
+// önek denetimi tek regex testiyle (startsWith zincirinden ucuz); index rakamları ve parça başı ayrıca okunur
+const ON_N = CBD_N + '{"type":"content_block_delta","index":'.length;
+// y (yapışkan): test sonrası lastIndex eşleşmenin sonu; metin dalı '"text":"' (sondan ikinci ':'), düşünme dalı 'thinking_delta"' ile biter
+const DELTA_RE = /event: content_block_delta\ndata: \{"type":"content_block_delta","index":\d{1,6},"delta":\{"type":"(?:text_delta","text":"|thinking_delta")/y;
+const KONTROL_KAR = /[\u0000-\u001f]/;
+const KACIS = new Uint8Array(128);
+for (const c of '"\\/bfnrt') KACIS[c.charCodeAt(0)] = 1;
+const hex = c => (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+// f: text değerinin tırnaksız JSON gövdesi → çözülünce kaç UTF-16 birimi olur (≥ 0) | < 0: hızlı yol yok, karar genel yolun
+// (-1 JSON.parse'ın reddedeceği dizgi, -2 kaçışsız tırnak: dizgi orada biter)
+function metinTara(f) {
+  let i = f.indexOf("\\"), q = f.indexOf('"'), kisa = 0;
+  while (i >= 0) {
+    if (q >= 0 && q < i) return -2;
+    const c = f.charCodeAt(i + 1);
+    if (c === 117) {
+      if (!(hex(f.charCodeAt(i + 2)) && hex(f.charCodeAt(i + 3)) && hex(f.charCodeAt(i + 4)) && hex(f.charCodeAt(i + 5)))) return -1;
+      kisa += 5; i += 6;
+    } else if (c < 128 && KACIS[c]) { kisa += 1; i += 2; }
+    else return -1;
+    if (q >= 0 && q < i) q = f.indexOf('"', i);
+    i = f.indexOf("\\", i);
+  }
+  if (q >= 0) return -2;
+  if (KONTROL_KAR.test(f)) return -1;
+  return f.length - kisa;
+}
+// p: tek olay bloğu → besle'nin döndürdüğü tür | null (boş blok)
+function olayIsle(d, p) {
+  const L = p.length;
+  DELTA_RE.lastIndex = 0;
+  if (DELTA_RE.test(p)) {
+    const son = DELTA_RE.lastIndex;
+    if (p.charCodeAt(son - 2) !== 58) {
+      // düşünme: önek '"thinking_delta"' içerir (eskisinin ilk araması); tek satırsa kar = data uzunluğu
+      if (p.indexOf("\n", son) < 0) { d.dusunmeKar += L - CBD_N; return "content_block_delta"; }
+    } else if (p.charCodeAt(L - 1) === 125 && p.charCodeAt(L - 2) === 125 && p.charCodeAt(L - 3) === 34 && L - 3 >= son
+      && !(p.charCodeAt(L - 4) === 97 && p.endsWith('_delta"}}'))) {
+      // metin parçası ('"}}' ile biter). Eski sırada önce '"thinking_delta"' / '"signature_delta"' aranırdı: kaçışsız tırnağı olmayan
+      // parçada bu dizgiler ancak parça "_delta" ile bitiyorsa geçer (kapanış tırnağı tek kaçışsız tırnaktır), o parçalar eski sıraya
+      // bırakılır. Ham satır sonu yalnız parçada olabilir (önek sabit): denetim karakteri olarak metinTara onu genel yola bırakır. index'te
+      // baştaki 0 (01) geçersiz JSON.
+      const e = p.indexOf(",", ON_N);
+      if (!(e - ON_N > 1 && p.charCodeAt(ON_N) === 48)) {
+        // n < 0 (geçersiz ya da kaçışsız tırnaklı parça; API'de görülmez) eski sıraya düşer: sonuç (çoğu _bozuk) bayt bayt eskisi
+        const f = p.slice(son, L - 3), n = metinTara(f);
+        if (n >= 0) { d.hamEkle(+p.slice(ON_N, e), f, n); return "content_block_delta"; }
+      }
+    }
+  }
+  if (p.startsWith(CBD) && p.indexOf("\n", CBD_N) < 0) {
+    if (p.includes('"thinking_delta"', CBD_N)) { d.dusunmeKar += L - CBD_N; return "content_block_delta"; }
+    if (p.includes('"signature_delta"', CBD_N)) return "content_block_delta";
+  }
+  const o = olayCoz(p);
+  return o ? d.besle(o[0], o[1]) : null;
+}
+// Artımlı okuyucu: ekle(metin) yeni olayları işler → { n (işlenen olay), hata (error olayında durdu) }. Ayracı henüz gelmemiş olayın
+// parçaları dizide bekler (birleştirme yok); ayraç yalnız yeni metinde (ve önceki parça "\n" ile bittiyse sınırda) aranır: büyük olay
+// (ör. 25 KB'lık web_search_tool_result) küçük parçalarla gelse de iş doğrusal. Bölme eskisinin split("\n\n") sırasıyla aynı.
+export function sseOkuyucu(d) {
+  let parca = [], sonNl = false, sonCr = false;
+  return {
+    ekle(s) {
+      let n = 0, i = 0;
+      if (!s) return { n, hata: false };
+      // \r\n: eskisi her parçada bütün tamponu normalize ederdi; bekleyen kısım zaten normalize, \r ile biterse yeni "\n" onunla eşleşir
+      if (sonCr || s.includes("\r")) { s = (parca.join("") + s).replace(/\r\n/g, "\n"); parca = []; sonNl = false; }
+      let tur;
+      if (sonNl && s.charCodeAt(0) === 10) {
+        const p = parca.join("");
+        parca = []; i = 1;
+        if ((tur = olayIsle(d, p.slice(0, -1))) !== null && (n++, tur === "error")) return { n, hata: true };
+      }
+      for (let j = s.indexOf("\n\n", i); j >= 0; j = s.indexOf("\n\n", i)) {
+        let p = s.slice(i, j);
+        if (parca.length) { parca.push(p); p = parca.join(""); parca = []; }
+        i = j + 2;
+        if ((tur = olayIsle(d, p)) !== null && (n++, tur === "error")) return { n, hata: true };
+      }
+      if (i < s.length) {
+        parca.push(i ? s.slice(i) : s);
+        const c = s.charCodeAt(s.length - 1);
+        sonNl = c === 10; sonCr = c === 13;
+      } else if (!parca.length) sonNl = sonCr = false;
+      return { n, hata: false };
+    },
+  };
 }
 
 // ilerle(d): olay içeren her parçadan sonra çağrılır (ping dahil; d.metinKar, d.dusunmeKar); seyreltme çağıranda. Hata fırlatırsa yutulur.
@@ -311,8 +426,12 @@ export async function llmJsonAkis(env, f, { system, user, schema, maxTokens, mod
   let neden = "";
   const kes = why => { if (!neden) neden = why; try { ac.abort(); } catch {} };
   const tToplam = setTimeout(() => kes("timeout"), T);
-  let tBos = setTimeout(() => kes("idle"), B);
-  const canli = () => { clearTimeout(tBos); tBos = setTimeout(() => kes("idle"), B); };
+  // vparcpu: boşta zamanlayıcısı her parçada silinip kurulmaz (parça başına iki zamanlayıcı çağrısı); son olay zamanı tutulur, zamanlayıcı
+  // dolunca sessizlik B'ye ulaşmadıysa kalan süreyle yeniden kurulur. Kesilme anı eskisiyle aynı: son parça + B.
+  let son = t0, tBos;
+  const bosKur = ms => { tBos = setTimeout(() => { const g = Date.now() - son; if (g >= B) kes("idle"); else bosKur(B - g); }, ms); };
+  bosKur(B);
+  const canli = () => { son = Date.now(); };
   const bitir = () => { clearTimeout(tToplam); clearTimeout(tBos); };
   const d = sseDurum();
   const meta = () => ({ model: d.model || M, ms: Date.now() - t0 });
@@ -347,18 +466,15 @@ export async function llmJsonAkis(env, f, { system, user, schema, maxTokens, mod
   const okur = r.body.getReader(), dec = new TextDecoder();
   // cancel() söz döndürür; hatalı akışta reddedilir → yakalanmazsa unhandledRejection
   const iptal = () => { try { okur.cancel().catch(() => {}); } catch {} };
-  let tampon = "";
+  const oku = sseOkuyucu(d);
   try {
     for (;;) {
       const { done, value } = await okur.read();
       if (done) break;
       canli();
-      tampon += dec.decode(value, { stream: true });
-      const { olaylar, kalan } = sseBol(tampon);
-      tampon = kalan;
-      for (const [olay, v] of olaylar) if (d.besle(olay, v) === "error") break;
+      const { n } = oku.ekle(dec.decode(value, { stream: true }));
       if (d.hata || d.bitti) break;
-      if (ilerle && olaylar.length) { try { ilerle(d); } catch {} }
+      if (ilerle && n) { try { ilerle(d); } catch {} }
     }
   } catch (e) {
     iptal();
