@@ -142,7 +142,7 @@ test("1j) UH: açılış /auth/me eşlemesi değişmedi (meIsle), soğuk açıl�
 });
 
 /* ---------- 2) smc-hesap.js smcOturumTazele ---------- */
-const OT = kes(J, "window.smcOturumTazele=function(){", "\n};");
+const OT = kes(J, "window.smcOturumTazele=function T(){", "\n};");
 function jKur({ ornek = false, korumali = true, kullanici = { id: 7 }, sahip = "7", r = { d: "oturum", user: { id: 7, name: "Deniz" } } } = {}) {
   const k = { yokla: 0, kur: [], bitti: 0, reload: 0, body: { hidden: false } };
   const window = {};
@@ -193,8 +193,10 @@ function hcKur({ kabuk = false, hap = true, kuyruk = null, kabukHak = null } = {
   const depo = (m) => ({ getItem: (a) => (m.has(a) ? m.get(a) : null), setItem: (a, v) => m.set(a, String(v)), removeItem: (a) => m.delete(a) });
   const window = { document, CustomEvent: class { constructor(t, x) { this.type = t; this.detail = x?.detail; } }, smcHakCb: kuyruk, smcKabukHak: kabukHak };
   const fetch = (url, init) => { k.fetch.push({ url, auth: init.headers.Authorization || "" }); return new Promise((ok) => { k.coz.push((g) => ok({ ok: true, json: () => Promise.resolve(g) })); }); };
+  /* kaux4: hak-cip.js ay başı/reset_at zamanlayıcısı (günlerce) test sürecini açık tutmasın */
+  const zaman = (f, ms) => { const t = setTimeout(f, ms); if (ms > 6e4) t.unref(); return t; };
   vm.runInNewContext(HC, { window, document, location: { hostname: "app.socialmediacorner.co", hash: "" }, sessionStorage: depo(ss), localStorage: depo(ls),
-    setTimeout, clearTimeout, Date, Math, JSON, Promise, CustomEvent: window.CustomEvent, Intl, AbortController, fetch });
+    setTimeout: zaman, clearTimeout, Date, Math, JSON, Promise, CustomEvent: window.CustomEvent, Intl, AbortController, fetch });
   return { H: window.smcHak, o, k, ss, ls, window };
 }
 
@@ -353,7 +355,7 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f41", 43], "hak-cip.js": ["f33", 41], "studyo-kabuk.js": ["f64", 20], "smc-hesap.js": ["f107", 33] };
+  const V = { "ust-hesap.js": ["f42", 43], "hak-cip.js": ["f34", 41], "studyo-kabuk.js": ["f64", 20], "smc-hesap.js": ["f108", 33] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -361,5 +363,5 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["gorsel.html", "en/visual.html"], ["video.html", "en/video.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f41" defer') && oku(x).includes('/assets/hak-cip.js?v=f33" defer'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f42" defer') && oku(x).includes('/assets/hak-cip.js?v=f34" defer'), x);
 });

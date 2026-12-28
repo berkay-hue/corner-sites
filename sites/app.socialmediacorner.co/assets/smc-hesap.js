@@ -2041,6 +2041,8 @@ var GB_ADIM={},GB_ADIM_K='';
 var GB_ADIM_IKON={hak:GB_UYARI_IKON,yayin:[['rect',{x:'3',y:'5',width:'18',height:'16',rx:'2'}],['path',{d:'M3 10h18M8 3v4M16 3v4'}]],yetki:[['path',{d:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'}],['path',{d:'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'}]],
   sil:[['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M12 7v5l3 2'}]]};
 /* gbux2 inceleme: hak yanıtı hiç gelmezse 3 sn sonra hak kesin sayılır (g.son) — bayat ipucunun ayırdığı yer ancak o zaman kalkar */
+/* kaux4: hap tazelenince (sekme dönüşü, reset_at, ay başı; hak-cip.js 'smc:hak') şerit yeni yanıtla yeniden hesaplanır (aynıysa yazılmaz) */
+try{document.addEventListener('smc:hak',function(){var g=GB_ADIM,H=window.smcHak;if(!g.h||!H||!H.son||g.r===H.son)return;g.r=H.son;gbAdim()})}catch(e){}
 function gbAdimBasla(){GB_ADIM={t:0,b:0,h:0,z:0,k:0,son:0,r:null,y:null};var g=GB_ADIM;
   kotaAl(function(r){if(GB_ADIM!==g)return;g.h=1;g.r=r;gbAdim()});
   zaman(function(){if(GB_ADIM!==g)return;g.z=1;gbAdim()},ORNEK?0:800);
@@ -2057,8 +2059,15 @@ function gbHakBaslik(r){var p=$('#hak'),y=$('#hak-yazi');if(!p||!y||p.getAttribu
   if(a.limit===0&&!ek)return s;
   if(Math.max(0,a.limit-a.used)+ek>0)return '';
   return /\d/.test(b)?(t(r.plan==='demo'?'Deneme hakkı doldu':'Bu ay doldu')+te).trim():s}
-function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#ornek':'';
+/* kaux4 (VE-3, VE-6): günlük tavan dolu (scope global/user, kalan 0) ve aylık hak duruyor (ya da yönetici): hap "Bugünlük kapalı" çizer
+   (hak-cip.js). Şerit o metni eylemsiz gösterir: plan bağlantısı önerilmez (plan yükseltmek günlük tavanı açmaz) */
+function gbGunBaslik(r){var p=$('#hak'),y=$('#hak-yazi');if(!p||!y||p.getAttribute('data-hak')!=='0'||!r||typeof r!=='object'||r.left!==0||!(r.scope==='global'||r.scope==='user'))return '';
+  var a=r.month&&r.month.linkedin_blog,n=y.firstChild,b=n&&n.nodeType===3?n.nodeValue.trim():'';
+  if(!(r.yonetici===true||a&&typeof a.limit==='number'&&typeof a.used==='number'&&Math.max(0,a.limit-a.used)+(typeof a.ek==='number'&&a.ek>0?a.ek:0)>0))return '';
+  return /\d/.test(b)?'':b}
+function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),gk=!h&&g.h&&gbGunBaslik(g.r),sx=ORNEK&&MOCKHOST?'#ornek':'';
   if(h)return {tur:'hak',baslik:h,eylem:t('Planları gör'),href:dil==='en'?'/en/pricing':'/fiyatlar'};
+  if(gk)return {tur:'hak',baslik:gk};
   /* gbux8 (YOL §2.2 sıra 2): başarısız yayın — Bekleyenler kartındaki kuyruk sayısı (plan_required iken y yok). Kontrol et de kuyrukta ilgi
      bekler: o varsa Yayın kuyruğundaki notun cümlesi ("{n} gönderi ilgini bekliyor"), yoksa "{n} yayın başarısız". Eylem yalnız kuyruğa götürür. */
   var y=g.y,yn=y?y.f+y.c:0;
@@ -2091,7 +2100,7 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
      açılışta kalkmıyor (gbOlustur), şerit de her durumda başlık satırının sağındaki ayrılmış yerde açılır; eski data-gb-alt geçişi yok. */
   if(kesin)gbOlustur(!!(g0.h&&a&&a.tur==='hak'&&g0.r&&g0.r.trial_ended===true),g0.h?g0.r:null);
   gbNYaz(2,a?(a.metin?2:1):'');
-  GB_SERIT=!!a;gbBirincil();
+  GB_SERIT=!!(a&&a.eylem);GB_KAPALI=!!(a&&!a.eylem);gbBirincil();
   if(!a)r.removeAttribute('data-gb-adim');
   var key=a?[a.tur,a.baslik,a.metin||'',a.href].join('\n'):'';if(key===GB_ADIM_K)return;GB_ADIM_K=key;
   var ae=document.activeElement,od=!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
@@ -2099,8 +2108,11 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
   var u=el('div','ck-uyari ck-uyari--uyari gb-adim-k'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_ADIM_IKON[a.tur]);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',a.baslik,{title:a.baslik}));
   if(a.metin){var m=el('p','ck-uyari__metin',a.metin,{title:a.metin});g.appendChild(m)}
+  u.appendChild(ik);u.appendChild(g);k.appendChild(u);
+  /* kaux4: eylemsiz şerit (Bugünlük kapalı) düğme taşımaz; odak şeritteyse başlıktaki düğmeye döner */
+  if(!a.eylem){if(od&&y)y.focus();return}
   var ey=el('div','ck-uyari__eylem'),l=el('a','btn btn-ana',a.eylem,{href:a.href,'data-birincil':''});if(a.aria)l.setAttribute('aria-label',a.aria);ey.appendChild(l);
-  u.appendChild(ik);u.appendChild(g);u.appendChild(ey);k.appendChild(u);if(od)l.focus()}
+  u.appendChild(ey);if(od)l.focus()}
 /* gbux5 (24.12): İlk kullanım — "Başlarken" listesi (#gb-basla, statik HTML: dört adım, yollar ve adlar; YOL §1 gbux5). Var olan uçlarla:
    marka sesi GET /app/voice (öteki üç istekle aynı dalgada; smc-ses.js hesapDolu kuralı: sektör, ton, örnek ya da yasak kelimeden biri dolu),
    bağlantı /app/connections (bağlı ya da yetkisi düşmüş hesap bağlı sayılır), ilk içerik taslak > 0 ya da hak yanıtında bu ay kullanım > 0
@@ -2115,7 +2127,7 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
    Bayrak 4/4 tamam olunca ya da "Gizle" ile yazılır (yalnız "1"; hesap değişince gbNYaz siler). Görünürlük html[data-gb-basla="1"]
    (smc-hesap.css: kart, boş-hesap giriş cümlesi, boş kartlar gizli); karar smc-gb-n 7. alanına ipucu olarak yazılır (gb-iskelet.js).
    Tek amber (YOL §2.1): şerit > ilk eksik adım > başlıktaki "Yeni içerik oluştur" (gbBirincil). */
-var GB_BASLA='smc-gb-basla',GB_BS={},GB_SERIT=false,GB_BASLA_KUR=false;
+var GB_BASLA='smc-gb-basla',GB_BS={},GB_SERIT=false,GB_KAPALI=false,GB_BASLA_KUR=false;
 function gbBaslaBayrak(){var s=depo('l');try{return !!(s&&s.getItem(GB_BASLA))}catch(e){return false}}
 function gbBaslaBayrakYaz(){if(ORNEK)return;var s=depo('l');try{if(s)s.setItem(GB_BASLA,'1')}catch(e){}}
 function gbBaslaBayrakSil(){var s=depo('l');try{if(s)s.removeItem(GB_BASLA)}catch(e){}}
@@ -2139,7 +2151,8 @@ function gbBirincil(){var y=$('.gb-yeni'),bs=gbBaslaAcik(),a=bs&&$('#gb-basla .g
   if(!a){var kb=$('#gb-basla'),o=kb&&kb.querySelector('.gb-basla-git[data-birincil]');if(o){o.removeAttribute('data-birincil');o.classList.remove('btn-ana');o.classList.add('btn-cizgi')}}
   if(a){a.classList.toggle('btn-ana',!GB_SERIT);a.classList.toggle('btn-cizgi',GB_SERIT);if(GB_SERIT)a.removeAttribute('data-birincil');else a.setAttribute('data-birincil','')}
   /* liste görünür ama karar gelmedi (satır durumu yok): ilk boyamadaki gibi çizgi kalır, amber yanıp sönmez; 4/4 tamamsa başlık düğmesi geri alır */
-  if(y){var bek=bs&&!$('#gb-basla[data-gb-hazir]'),ana=!GB_SERIT&&!a&&!bek;y.classList.toggle('btn-ana',ana);y.classList.toggle('btn-cizgi',!ana);if(ana)y.setAttribute('data-birincil','');else y.removeAttribute('data-birincil')}}
+  /* kaux4: bugünlük kapalıyken (eylemsiz şerit) "Yeni içerik oluştur" amber değil: üretim yarına kadar kapalı; Başlarken adımı amber kalır */
+  if(y){var bek=bs&&!$('#gb-basla[data-gb-hazir]'),ana=!GB_SERIT&&!GB_KAPALI&&!a&&!bek;y.classList.toggle('btn-ana',ana);y.classList.toggle('btn-cizgi',!ana);if(ana)y.setAttribute('data-birincil','');else y.removeAttribute('data-birincil')}}
 function gbBaslaKur(){var b=$('#gb-basla-gizle');if(!b||GB_BASLA_KUR)return;GB_BASLA_KUR=true;
   b.addEventListener('click',function(){gbBaslaBayrakYaz();gbNYaz(6,'0');gbBaslaGoster(false);gbBaslaGeriAl()})}
 /* gbux5 inceleme: "Gizle" tek dokunuşla kalıcıydı — kit geri al toast'u (eylemli, kendiliğinden kapanmaz; STANDART "geri alınabilir işlem").
@@ -2320,10 +2333,12 @@ function ayarSekmeKur(){
 }
 /* hsux7 (HI-14): başka sekmede doğrulayıp dönen kullanıcı — sekme görünür olunca, yalnız adres doğrulanmamışken ya da yeni adres beklerken bir kez
    /auth/me istenir; e-posta, doğrulama ve bekleyen adres güncellenir, kutu ve rozet yeniden çizilir (hesap-ayar.js dogrulaDurum). Sürekli yoklama yok;
-   istek sürerken yeni olay istek atmaz. Hata ya da 401 sessiz geçilir (oturum değişimi yerelDinle'de). ÖRNEK kipinde istek yok. */
+   istek sürerken yeni olay istek atmaz. Hata ya da 401 sessiz geçilir (oturum değişimi yerelDinle'de). ÖRNEK kipinde istek yok.
+   kaux4: sekme 60 saniyeden uzun gizli kaldıysa ust-hesap.js aynı olayda önce smcOturumTazele çağrısını başlatır; o sürerken burası istek atmaz
+   (tek /auth/me). */
 function ayarTazeleKur(){if(ORNEK)return;var sur=false;
   d.addEventListener('visibilitychange',function(){var u=KULLANICI;
-    if(d.visibilityState!=='visible'||sur||!u||!(u.email_verified===false||(typeof u.pending_email==='string'&&u.pending_email)))return;
+    var ot=window.smcOturumTazele;if(d.visibilityState!=='visible'||sur||ot&&ot.sur||!u||!(u.email_verified===false||(typeof u.pending_email==='string'&&u.pending_email)))return;
     sur=true;istek('/auth/me','GET',undefined,{sure:8000}).then(function(j){sur=false;
       if(!(j._s===200&&j.user)||KULLANICI!==u)return;var y=j.user,once=dogrulaIz(u);
       ['email_verified','pending_email'].forEach(function(k){if(y[k]===undefined)delete u[k];else u[k]=y[k]});
@@ -2379,14 +2394,16 @@ function agDenemeKur(){try{window.addEventListener('online',function(){
 /* kaux2 (VE-1, YENİ-1): ust-hesap.js pageshow dinleyicisi bfcache dönüşünde, sahip etiketi bu sayfanın kimliğiyle (SAHIP_ID) aynıyken
    çağırır: /auth/me bir kez; oturum sürüyorsa oturumKur kabuğu yeniden çizer (ad, menü, plan satırı smc-uye ile). Sunucu başka kimlik
    verirse sayfa baştan yüklenir (önceki kullanıcının verisi kalmaz); 401 → oturumBitti. Kapalı ya da hata yanıtında ekran olduğu gibi kalır.
-   Oturum kurulmamış sayfada (hata/kapalı ekranı, ÖRNEK) istek atılmaz. */
-window.smcOturumTazele=function(){
-  if(ORNEK||!KORUMALI||!KULLANICI||!SAHIP_ID)return;
-  var once=SAHIP_ID;
-  yokla().then(function(r){
+   Oturum kurulmamış sayfada (hata/kapalı ekranı, ÖRNEK) istek atılmaz.
+   kaux4: sekme dönüşünde (60 sn) de çağrılır; istek sürerken yeni çağrı istek atmaz (T.sur). Ayarlar'daki doğrulama tazelemesi (hsux7) bu
+   istek sürerken kendi isteğini atmaz: oturumKur aynı alanları (e-posta, doğrulama) yazar ve kutuyu yeniden çizer. */
+window.smcOturumTazele=function T(){
+  if(ORNEK||!KORUMALI||!KULLANICI||!SAHIP_ID||T.sur)return;
+  var once=SAHIP_ID;T.sur=true;
+  yokla().then(function(r){T.sur=false;
     if(r.d==='oturum'){if(String(r.user.id)!==once){try{d.body.hidden=true}catch(e){}location.reload();return}oturumKur(r.user);return}
     if(r.d==='acik')oturumBitti();
-  });
+  },function(){T.sur=false});
 };
 /* hsux3 (HI-1, UX-2, VE-11, HI-8; Ç3): form ilk karede (HTML'de ana bölüm görünür); /auth/me arkada koşar. Yalnız sunucunun "kapalı" yanıtı
    ekranı değiştirir. hata (ağ, 5xx, zaman aşımı) formu bırakır; gönderimin kendi hatası genelHata ile görünür. Jeton yoksa Turnstile

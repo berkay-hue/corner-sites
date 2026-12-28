@@ -112,11 +112,11 @@ for (const dil of ['tr', 'en']) {
       'panel.css': v('/assets/panel.css'), 'panel.js': v('/assets/panel.js'), 'tokens.css': v('/assets/tokens.css'), 'boot.css': v('/assets/boot.css'),
       'theme.js': v('/assets/theme.js'), 'hak-cip.js': v('/assets/hak-cip.js'),
     }, {
-      'rakip-radar.css': 'f15', 'rakip-radar.js': 'f27', 'smc-hesap.js': 'f107', 'ust-hesap.js': 'f41', 'studyo.css': 'f44', 'studyo-hesap.css': 'f19',
-      'panel.css': 'f20', 'panel.js': 'f22', 'tokens.css': 'f21', 'boot.css': 'f5', 'theme.js': 'f22', 'hak-cip.js': 'f33',
+      'rakip-radar.css': 'f15', 'rakip-radar.js': 'f27', 'smc-hesap.js': 'f108', 'ust-hesap.js': 'f42', 'studyo.css': 'f44', 'studyo-hesap.css': 'f19',
+      'panel.css': 'f20', 'panel.js': 'f22', 'tokens.css': 'f21', 'boot.css': 'f5', 'theme.js': 'f22', 'hak-cip.js': 'f34',
     });
     assert.ok(!/cms\.(css|js)|studyo-blog\.css/.test(H), 'cms/studyo-blog yüklenmemeli');
-    assert.ok(H.indexOf('/assets/rakip-radar.js?v=f27" defer') < H.indexOf('/assets/smc-hesap.js?v=f107" defer'), 'rakip-radar.js smc-hesap.js\'ten önce (defer)');
+    assert.ok(H.indexOf('/assets/rakip-radar.js?v=f27" defer') < H.indexOf('/assets/smc-hesap.js?v=f108" defer'), 'rakip-radar.js smc-hesap.js\'ten önce (defer)');
     // menü: Chatbot'tan sonra aktif radar bağlantısı, başka aria-current yok
     const yol = TR ? '/rakip-radari' : '/en/competitor-radar', ad = TR ? 'Rakip Radarı' : 'Competitor Radar';
     const cb = H.indexOf(`href="${TR ? '/chatbot' : '/en/chatbot'}"`), rd = H.indexOf(`<a class="st-link" href="${yol}" aria-current="page" data-ipucu="${ad}" aria-label="${ad}">`);

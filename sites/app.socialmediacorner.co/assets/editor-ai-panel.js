@@ -1,7 +1,8 @@
-/* editor-ai-panel.js?v=f10 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f11 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
-   (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
+   (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır (kaux4: başarılı AI yanıtından sonra
+   yalnız üst çubuktaki hap için window.smcHak.tazele bir kez çağrılır).
    f5 (UX adım 1 / E1): panelin ikinci Geri al düğmesi (.eap-geri) kalktı; araç çubuğundaki Geri al (geriAlE → AI.geriAl) tek yol.
      geriAl() API'si ve klavye kısayolu aynen durur.
    f6 (UX adım 1 inceleme): paneldeki tek başına "Yinele" (.eap-yinele) de kalktı; araç çubuğundaki Geri al/Yinele çifti (geriAlE/yineleE →
@@ -655,6 +656,8 @@ function kur(kap,o){
     if(s.yok)return;
     mesgul(kip,false);
     if(r.durum==='tamam'){
+      // kaux4 (VE-2): sunucu başarılı döndü (kredi düştü): üst çubuktaki hap ve balon (Video+Görsel satırı) bir kez tazelenir (hak-cip.js smcHak.tazele)
+      var HK=kok&&kok.smcHak;if(HK&&typeof HK.tazele==='function')HK.tazele();
       var once=json(),u=A.uygula(once,r.yanit,{kip:kip,ozet:r.ozet.klipler,tur:turHarita(L)});
       // f10 inceleme: sunucu başarılı döndü (kredi düştü) ama yanıt uygulanamadı: bakiye yenilenir, hata öbür hatalar gibi gösterilir
       if(u.hata){
