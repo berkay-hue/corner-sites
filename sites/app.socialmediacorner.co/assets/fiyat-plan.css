@@ -34,6 +34,9 @@ html.js .pl-donem:not([data-hazir]){visibility:hidden}
 .pl-sayfa .pl-ust h2{grid-column:1;grid-row:1;font:var(--t-16-o);letter-spacing:var(--ls-n005);color:var(--ink)}
 .pl-sayfa .pl-ust>p:not(.pl-isaret){grid-column:1/-1;font:var(--t-13);color:var(--ink2)}
 .pl-sayfa .pl-isaret{grid-column:2;grid-row:1;justify-self:end;margin:0} /* görünüm: .rozet.rozet-bilgi */
+/* fyux9 (OZ-5, UX-12): üyenin kendi planı — nötr kit rozeti (ck-rozet) "Önerilen" ile aynı yerde; Pro'da işaret gizlenir */
+.pl-sayfa .pl-simdiki{grid-column:2;grid-row:1;justify-self:end}
+.pl-sayfa .pl-ust>[hidden]{display:none}
 
 .pl-sayfa .pl-fiyat{display:grid;gap:var(--s0);margin-top:var(--s4)}
 .pl-sayfa .pl-tutar{color:var(--ink3);font:var(--t-13);font-weight:var(--ck-fw-orta)}
@@ -157,4 +160,5 @@ html.js .pl-donem:not([data-hazir]){visibility:hidden}
   /* fyux7 (HI-15): sütun zemini ve iç çizgi düşüyor — Pro sütunu çerçeveyle, rozetler kenarla ayrışır */
   .pl-sayfa .pl-tablo .pl-sutun-one{outline:1px solid Highlight;outline-offset:-1px}
   .pl-sayfa .pl-et,.pl-sayfa .pl-isaret,.pl-sayfa .pl-indirim{border:1px solid CanvasText}
+  .pl-sayfa .pl-simdiki{border:1px solid CanvasText} /* fyux9: üyenin planı rozeti */
 }

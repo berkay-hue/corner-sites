@@ -6,7 +6,8 @@
    Çıkış mevcut akışın aynısı: POST /auth/logout → token iki depodan silinir → "Çıkış yaptın." notu → giriş sayfası.
    Hesap sayfaları (body[data-sayfa]): istek atılmaz; menü smc-hesap.js'in [data-oturum] açmasıyla görünür, Çıkış #cikis ile
    smc-hesap.js cikisKur'da kalır. Burada menü klavye/fare davranışı kurulur; Yönetim bağlantısı ve plan satırı (menuUye)
-   smc-hesap.js'in verdiği kullanıcıyla (window.smcUye + 'smc-uye' olayı) yine burada yazılır.
+   smc-hesap.js'in verdiği kullanıcıyla (window.smcUye + 'smc-uye' olayı) yine burada yazılır. Stüdyo/Planlar'da /auth/me 200 olunca
+   aynı sözleşmeyi bu betik yayar (fyux9: window.smcUye + 'smc-uye'; Planlar'da fiyat-plan.js "Şu anki planın" için okur).
    Menü bir açılır kutudur (disclosure; role=menu yok): button[aria-expanded][aria-controls], Enter/Boşluk/↓ açar, ↑/↓/Home/End
    gezer, Esc kapatır ve odak düğmeye döner, dış tıklama ve Tab ile çıkış kapatır. Baş: avatar + ad + e-posta (+ plan).
    Yerel inceleme: localhost/127.0.0.1/*.pages.dev üzerinde #oturum → örnek üye görünümü, hiçbir istek gönderilmez.
@@ -407,6 +408,9 @@ function durum(s,u){
   if(kim){kim.textContent=String(u.email||u.name||'');kim.hidden=!kim.textContent}
   menuUye(u);
   dogrulaUyari(u);
+  /* fyux9: doğrulanmış üyeyi sayfaya ver (hesap sayfalarındaki smc-hesap.js sözleşmesinin aynısı; ek istek yok). Planlar'da
+     fiyat-plan.js okur. Bu sayfalarda smc-hesap.js yüklenmez, aşağıdaki hesap sayfası dinleyicisi (!ust) kurulmaz: çift iş yok. */
+  window.smcUye=u;try{d.dispatchEvent(new CustomEvent('smc-uye',{detail:u}))}catch(e){}
 }
 /* A13 + T6 + S4: /auth/me admin:true → menüde Teklif al'ın ardına Yönetim (sayfa yalnız TR), sonra plan satırı. Rayda
    Yönetim yok; tek yer menü ve tek kod burası (stüdyo/Planlar: durum; hesap sayfaları: smc-uye olayı). Çift eklenmez. */
