@@ -285,7 +285,7 @@ test('E7 sayfalar TR/EN: kit bilesenler.js 1.3.1, editor ?v (js f44, iz f3, ses 
   for (const [dil, h] of Object.entries(SAYFA)) {
     assert.match(h, /bilesenler\.js\?v=1\.3\.1"/, dil);
     assert.doesNotMatch(h, /bilesenler\.js\?v=1\.3\.0/, dil);
-    for (const p of ['editor\\.js\\?v=f44"', 'editor-iz\\.js\\?v=f3"', 'editor-ses\\.js\\?v=f4"', 'editor-e6\\.css\\?v=f9"']) assert.match(h, new RegExp(p), dil + ' ' + p);
+    for (const p of ['editor\\.js\\?v=f44"', 'editor-iz\\.js\\?v=f3"', 'editor-ses\\.js\\?v=f6"', 'editor-e6\\.css\\?v=f9"']) assert.match(h, new RegExp(p), dil + ' ' + p);
     assert.doesNotMatch(h, /<select\b/, dil);
   }
 });
