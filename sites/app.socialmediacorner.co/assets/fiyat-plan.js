@@ -6,7 +6,8 @@
    fyux8: seçici hazır işareti (data-hazir; yoksa FC gizler), dönem duyurusu (gizli role=status, metin HTML'de data-ay/data-yil),
    telefonda (≤560) karşılaştırma kapalı açılır, tablo yalnız gerçekten kayarken sekme durağı + bölge adı alır,
    /odeme/durum beklenirken "Satın al" tıklaması en çok 1,5 sn yanıtı bekler (hedef adresler aynı); beklerken dönem değişirse
-   bekleme biter (gizlenen dönemin adresine gidilmez), odaktaki tablo kabı durağını odak çıkınca kaybeder. */
+   bekleme biter (gizlenen dönemin adresine gidilmez), odaktaki tablo kabı durağını odak çıkınca kaybeder.
+   fyux9: üyenin kendi planı kartında "Şu anki planın" rozeti, abonede "Planını yönet" (aşağıda "üyeyi tanı"). */
 (function () {
   var d = document;
   var gruplar = d.querySelectorAll('[data-pl-donem]');
@@ -82,6 +83,61 @@
     return r;
   }
   var liste = baglantilar();
+
+  /* ---- fyux9 (OZ-5, UX-12): üyeyi tanı. Veri ust-hesap.js'in /auth/me'si (window.smcUye + 'smc-uye'); ek istek yok,
+     /odeme/durum credentials:'omit' kalır. Üyenin planı Basic/Pro ve aboneliği yeni satın almayı engelliyorsa (odeme.js
+     engel() ile aynı kural) o kartta nötr rozet "Şu anki planın" + btn-cizgi "Planını yönet" (Ayarlar › Plan sekmesi); kartın
+     amber "Satın al"ı varsa tek amber yalnız üst plana (Basic → Pro) geçer; alt plana inen "Satın al" btn-cizgi kalır (ödeme
+     engeli yüzünden sonuç vermez). Kaldırılan "Satın al" odaktaysa odak "Planını yönet"e geçer. Abonelik satırı olmayan (elle
+     verilmiş) Basic/Pro/Enterprise üyede yalnız rozet (ödeme engeli K8). Pro kartında "Önerilen" işareti rozete yer bırakır.
+     Deneme ve misafirde hiçbir şey değişmez; öteki kartın "Satın al"ı (adres, metin) K7'ye kadar aynı. ---- */
+  var PLAN_KART = { basic: 'pl-basic', pro: 'pl-pro', enterprise: 'pl-enterprise' };
+  var PLAN_SIRA = { basic: 1, pro: 2 };
+  var uyeTanindi = false;
+  function engel(a) {
+    if (!a || typeof a !== 'object') return false;
+    if (a.durum === 'aktif') return true;
+    if ((a.durum === 'iptal' || a.durum === 'odenmedi') && a.donem_bitis) {
+      var t = Date.parse(String(a.donem_bitis).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(a.donem_bitis) ? '' : 'Z'));
+      return !isNaN(t) && t > Date.now();
+    }
+    return false;
+  }
+  function uyeTani(u) {
+    if (uyeTanindi || !u || typeof u !== 'object') return;
+    var id = PLAN_KART[u.plan], h = id ? d.querySelector('h2#' + id) : null, kart = h && h.closest ? h.closest('.pl-kart') : null;
+    if (!kart) return;
+    uyeTanindi = true;
+    var isaret = kart.querySelector('.pl-isaret');
+    if (isaret) isaret.hidden = true;
+    var rozet = d.createElement('span');
+    rozet.className = 'ck-rozet pl-simdiki';
+    rozet.textContent = EN ? 'Your current plan' : 'Şu anki planın';
+    h.parentNode.insertBefore(rozet, h.nextSibling);
+    if (u.plan === 'enterprise' || !engel(u.abonelik)) return;
+    var eylem = kart.querySelector('.pl-eylem'), eski = [].slice.call(kart.querySelectorAll('a[data-donem]'));
+    if (!eylem || !eski.length) return;
+    var yonet = d.createElement('a');
+    yonet.className = 'btn btn-cizgi';
+    yonet.setAttribute('href', EN ? '/en/hesap/settings?sekme=plan' : '/hesap/ayarlar?sekme=plan');
+    yonet.textContent = EN ? 'Manage your plan' : 'Planını yönet';
+    eylem.insertBefore(yonet, eski[0]);
+    var amber = false, odakta = eski.indexOf(d.activeElement) >= 0;
+    eski.forEach(function (a) {
+      if (a.classList.contains('btn-ana')) amber = true;
+      if (bekleyen && bekleyen.a === a) bekleIptal();
+      a.parentNode.removeChild(a);
+    });
+    if (odakta) yonet.focus();
+    liste = liste.filter(function (o) { return eski.indexOf(o.a) < 0; });
+    if (amber) liste.forEach(function (o) {
+      if (PLAN_SIRA[o.plan] > PLAN_SIRA[u.plan]) { o.a.classList.remove('btn-cizgi'); o.a.classList.add('btn-ana'); }
+    });
+  }
+  var pen = d.defaultView;
+  if (pen && pen.smcUye) uyeTani(pen.smcUye);
+  if (d.addEventListener) d.addEventListener('smc-uye', function (e) { uyeTani(e && e.detail); });
+
   if (!liste.length || typeof fetch !== 'function') return;
   var testModu = false;
   try { testModu = localStorage.getItem('smc_odeme_test') === '1'; } catch (e) {}
@@ -127,7 +183,6 @@
     });
   });
   /* geri tuşuyla önbellekten dönülürse meşgul görünüm kalmaz (kit aria-busy bağlantıda tıklamayı durdurur) */
-  var pen = d.defaultView;
   if (pen && pen.addEventListener) pen.addEventListener('pageshow', function () {
     liste.forEach(function (o) { o.a.removeAttribute('aria-busy'); });
   });
