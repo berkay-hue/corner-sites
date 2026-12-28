@@ -85,7 +85,8 @@ const N = Number(arg("n", "200"));
 const ISINMA = Number(arg("isinma", "20"));
 const KIP = arg("kip", "standart");
 const SURE = Number(arg("sure", "30"));
-const GC = process.argv.includes("--gc") && typeof globalThis.gc === "function";
+const GC = process.argv.includes("--gc");
+if (GC && typeof globalThis.gc !== "function") { console.error("--gc için node --expose-gc ile çalıştır (yoksa p99'a kurulum çöpü karışır)"); process.exit(2); }
 if (!["standart", "yaratici"].includes(KIP) || ![15, 30, 45, 60].includes(SURE)) { console.error("--kip standart|yaratici, --sure 15|30|45|60"); process.exit(2); }
 const giris = ["index.js", "worker.js"].map(f => `${PAKET}/${f}`).find(existsSync);
 if (!giris) { console.error(`paket yok: ${PAKET} (önce wrangler deploy --dry-run --outdir)`); process.exit(2); }
