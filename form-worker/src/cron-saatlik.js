@@ -53,7 +53,7 @@ export const SAATLIK_DONUS = 3;
 export const SYNC_TUR = 1;
 export const SYNC_PARCA = 1;
 export const SENKRON_DKLAR = Object.freeze([10, 20, 30, 40, 50]);
-export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCMinutes() / 5));
+export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(cronAn(ms)).getUTCMinutes() / 5));
 // cmsTick (cms.js) bu tur dışarı iş yaptı mı: istek = cmsTick'e verilen sayanFetch'in saydığı gerçek alt istek (gönderim sağlayıcıları ve
 // üretim/stok görseli bu fetch'ten geçer; yeniden denenecek gönderim hatası sayaç artırmaz, bu yüzden sayaç tek başına yetmez), e-posta
 // (SMTP, ayrı yol) sayaçlardan. Yaptıysa senkron o tik koşmaz (inceleme 2: ağır iki iş aynı çağrıya binmez; çağrı CPU yüzünden kesilirse
