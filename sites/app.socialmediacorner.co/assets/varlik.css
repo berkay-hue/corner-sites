@@ -1,4 +1,7 @@
-/* varlik.css?v=f17 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f19 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f19 (ktux4 inceleme): bekleme kipinde Yükle yerinde iskelet, inert araç satırı ve marka kiti devre dışı görünümde; kilit kartı eylem boşluğu.
+   f18 (ktux4): kapalı/kilit/liste hatası kartları kit ck-durum (.vk-durum yalnız [hidden] ve sınıfsız rozet satırı; eski .vk-kapali
+   grid kuralı kalktı); hak bilinmezken (.vk-ana--bekle) Yükle yerini tutarak gizli (visibility; iskelet altta kaymaz; f19'da yerinde iskelet).
    f17: içerik f16 ile aynı (ölçümde ara sürüm çağrılmış olabilir; ?v bir kez daha yükseltildi).
    f16 (ktux1 inceleme): bırakma alanının "üzerinde" hâli amber değil (düz --sel-mark kenar + --yuzey-hover zemin).
    f15 (ktux1): seçili kart ve basılı Seç amber değil (--sel-mark / --ink); ≤560'ta Sırala/Seç/Çöp satırı yerini tutar (CLS);
@@ -38,7 +41,7 @@
 body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok{display:grid;gap:var(--g2);min-width:0}
 .vk-ana{display:grid;gap:var(--g2);min-width:0}
-.vk-ana[hidden],.vk-kapali[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
+.vk-ana[hidden],.vk-durum[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
 .vk-h2{font:var(--t-16-k);color:var(--ink)}
 #vk-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:var(--s1)}
 
@@ -122,8 +125,19 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok .vk-menu>.ikon{margin-inline-end:0;fill:currentColor}
 .vk-bos{padding:var(--g2) 0}
 #vk-daha{justify-self:start}
-.vk-kapali{display:grid;gap:var(--s3);padding:var(--g2)}
-.vk-kapali>p{margin:0}
+.vk-durum>p:not([class]){margin:0}
+/* f19 (ktux4 inceleme #3): Yükle'nin yerinde aynı boyda iskelet (≤560'ta boş bant kalmaz); inert araç satırı ve marka kiti
+   "devre dışı alan" dilinde (soluk değil: ayrı yüzey + kesik kenar + --ink2; forced-colors GrayText) — dokununca tepki vermeyen
+   denetim etkin görünmez (arama kutusu #vk-ara: studyo.css .alan-k input:not(…) 0,3,1 özgüllüğünü aşar) */
+.vk-ana--bekle .vk-yukle{border-radius:var(--r-dugme);background:var(--ck-skeleton)}
+.vk-ana--bekle .vk-yukle>*{visibility:hidden}
+.vk-ana--bekle .vk-tur{background:var(--disabled-alan,var(--sunken));outline:1px dashed var(--line);outline-offset:-1px}
+.vk-ana--bekle .vk-tur>[role="radio"]{color:var(--ink2);cursor:default}
+.vk-ana--bekle .vk-tur>[role="radio"][aria-checked="true"]{box-shadow:none}
+.vk-ana--bekle :is(#vk-ara,.vk-kit-ac__ozet){background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:default}
+.vk-ana--bekle .vk-ara .etiket,.vk-ana--bekle .vk-kit-ac__ipucu{color:var(--ink2)}
+/* f19 (ktux4 inceleme #4): kilit kartında ck-yukselt'in kendi dış boşluğu kit eylem aralığına eklenmez (kapalı/hata kartlarıyla aynı ritim) */
+.vk-durum>.ck-yukselt{margin-block:var(--ck-s8) 0}
 #vk-duz-hata{margin-block-end:var(--s3)}
 /* ilk yükleme iskeleti: kart iskeletinin küçük resmi kare (kit .ck-iskelet yüksekliği ezilir) */
 .vk-kart--iskelet{grid-template-rows:auto auto auto;pointer-events:none}
@@ -191,6 +205,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-birak{border-style:dashed}
   .vk-birak--uzerinde{border:3px solid Highlight}
   #vk-kok .btn>.ikon,.vk-kucuk>.ikon{stroke:CanvasText}
+  /* f19: hak beklenirken inert denetimler GrayText (seçili sekmenin Highlight dolgusu da) */
+  .vk-ana--bekle .vk-tur>[role="radio"],.vk-ana--bekle .vk-tur>[role="radio"][aria-checked="true"],.vk-ana--bekle :is(#vk-ara,.vk-kit-ac__ozet){forced-color-adjust:auto;background:Canvas;border-color:GrayText;color:GrayText}
 }
 
 /* K4 marka kiti kartı */

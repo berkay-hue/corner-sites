@@ -34,9 +34,10 @@ test("A-12/1 hata bölümü: ck-durum--hata kartı, bölüm adlı başlık, kod 
     assert.ok(s.includes('<span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon"'), p + " ikon");
     const bas = dil === "tr" ? `${ad} şu an yüklenemedi` : `${ad} couldn’t load right now`;
     assert.ok(s.includes(`<h2 class="ck-durum__baslik" id="h-hata" tabindex="-1">${bas}</h2>`), p + " başlık");
-    /* mevcut gövde metni aynen */
-    assert.ok(s.includes(dil === "tr" ? '<p class="ck-durum__metin">Sunucu yanıt vermedi. Taslakların ve bağlantıların yerinde; birkaç dakika sonra yeniden dene.</p>'
-      : '<p class="ck-durum__metin">The server did not respond. Your drafts and connections are safe; try again in a few minutes.</p>'), p + " gövde");
+    /* mevcut gövde metni aynen; Kütüphane'de ktux4 (OZ-9.3, K12): "Dosyaların yerinde" / "Your files are safe" */
+    const kut = /(kutuphane|library)\.html$/.test(p);
+    assert.ok(s.includes(dil === "tr" ? `<p class="ck-durum__metin">Sunucu yanıt vermedi. ${kut ? "Dosyaların yerinde" : "Taslakların ve bağlantıların yerinde"}; birkaç dakika sonra yeniden dene.</p>`
+      : `<p class="ck-durum__metin">The server did not respond. ${kut ? "Your files are safe" : "Your drafts and connections are safe"}; try again in a few minutes.</p>`), p + " gövde");
     assert.ok(s.includes(`<button type="button" class="btn btn-ana" id="hata-tekrar">${dil === "tr" ? "Yeniden dene" : "Try again"}</button>`), p + " birincil");
     assert.equal((s.match(/btn-ana/g) || []).length, 1, p + " tek btn-ana");
     assert.ok(s.includes(`<a class="btn btn-cizgi" href="${ikHref}" data-birincil-yedek>${ikAd}</a>`), p + " ikincil");
