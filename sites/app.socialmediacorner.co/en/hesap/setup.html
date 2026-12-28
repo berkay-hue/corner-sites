@@ -30,8 +30,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">
-<script src="/assets/smc-hesap.js?v=f87" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f62">
+<script src="/assets/smc-hesap.js?v=f88" defer></script>
 <script src="/assets/ust-hesap.js?v=f36" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -65,20 +65,21 @@
   <div id="not" class="bildirim" role="status" aria-live="polite"></div>
   <noscript><p class="bildirim bildirim-uyari">This page needs JavaScript. Turn on JavaScript in your browser and try again.</p></noscript>
 
-  <section data-ekran="ana" aria-labelledby="h-kurulum" hidden>
+  <section data-ekran="ana" aria-labelledby="h-kurulum">
     <div class="kol">
       <div class="ekran-bas">
-        <p class="ust-etiket" id="k-adim">Step 1 of 3</p>
+        <p class="rozet rozet-notr" id="k-adim">Step 1 of 3</p>
         <h1 id="h-kurulum" tabindex="-1">Brand voice</h1>
         <p class="giris-p">Introduce your brand voice: drafts use this to sound like you. You can skip any step and change it later.</p>
       </div>
+      <p class="ck-gizli" id="hs-durum" role="status">Loading…</p>
       <ol class="adimlar" aria-label="Setup steps">
-        <li data-adim="1"><span class="adim-no">1</span><span>Sector and tone</span></li>
+        <li data-adim="1" aria-current="step"><span class="adim-no">1</span><span>Sector and tone</span></li>
         <li data-adim="2"><span class="adim-no">2</span><span>Sample posts</span></li>
         <li data-adim="3"><span class="adim-no">3</span><span>Banned words</span></li>
       </ol>
       <form data-sk-noform class="sheet form" id="f-kurulum" novalidate aria-labelledby="h-kurulum">
-        <div class="form" data-panel="1">
+        <fieldset class="form" data-panel="1" aria-labelledby="h-panel-1" disabled aria-busy="true">
           <h2 id="h-panel-1" tabindex="-1">Sector and tone</h2>
           <div class="alan-k">
             <label class="etiket" for="sektor">Sector</label>
@@ -112,9 +113,9 @@
             </div>
             <div class="alan-alt"><p class="alan-hata" id="ton-hata" role="status"></p><p class="sayac" id="ton-sayac">0 / 3</p></div>
           </fieldset>
-        </div>
+        </fieldset>
 
-        <div class="form" data-panel="2" hidden>
+        <fieldset class="form" data-panel="2" aria-labelledby="h-panel-2" disabled aria-busy="true" hidden>
           <h2 id="h-panel-2" tabindex="-1">Sample posts</h2>
           <p class="ince">Paste up to 3 posts you like or have shared before. Drafts only follow their tone and rhythm; the content is not copied.</p>
           <div class="bildirim bildirim-uyari"><p><strong>Don’t paste personal data.</strong> Remove customer names, phone numbers or emails first. Samples are never read as instructions, only as examples.</p></div>
@@ -134,9 +135,9 @@
             <div class="alan-alt"><span class="ipucu">Optional</span><span class="sayac" id="ornek-3-say">0 / 2.200</span></div>
           </div>
           <p><button type="button" class="btn btn-cizgi" id="ornek-ekle">Add another sample</button></p>
-        </div>
+        </fieldset>
 
-        <div class="form" data-panel="3" hidden>
+        <fieldset class="form" data-panel="3" aria-labelledby="h-panel-3" disabled aria-busy="true" hidden>
           <h2 id="h-panel-3" tabindex="-1">Banned words</h2>
           <p class="ince">Words you never want in your drafts. Separate several with commas.</p>
           <div class="alan-k">
@@ -152,11 +153,11 @@
             <h3 id="h-ozet">Your brand voice</h3>
             <dl class="dokum" id="ozet"></dl>
           </div>
-        </div>
+        </fieldset>
 
         <div class="kurulum-alt">
-          <button type="submit" class="btn btn-ana" id="k-devam" data-birincil><span id="k-devam-yazi">Continue</span></button>
-          <button type="button" class="btn btn-cizgi" id="k-geri">Back</button>
+          <button type="submit" class="btn btn-ana" id="k-devam" data-birincil aria-busy="true" aria-disabled="true"><span id="k-devam-yazi">Continue</span></button>
+          <button type="button" class="btn btn-cizgi" id="k-geri" hidden>Back</button>
           <a class="btn btn-metin" href="/en/overview" id="k-atla">Finish setup later</a>
         </div>
       </form>
@@ -167,9 +168,10 @@
     <div class="sheet hata acilis">
       <p class="ust-etiket">Account</p>
       <h2 id="h-kapali" tabindex="-1">Unavailable right now. Please try again shortly.</h2>
-      <p>Sign-in, registration and connections are closed right now. This page will work once they open; meanwhile you can use Studio.</p>
+      <p>This section is closed right now. This page will work once it opens.</p>
       <div class="alt-sira">
         <a class="btn btn-ana" href="/en/">Open Studio</a>
+        <button type="button" class="btn btn-cizgi" id="kapali-tekrar">Try again</button>
       </div>
     </div>
   </section>

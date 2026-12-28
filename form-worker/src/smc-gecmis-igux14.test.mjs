@@ -366,8 +366,9 @@ test("igux14 EN: yeni dizeler sözlükte; TR samimi 'sen'", () => {
 
 /* ---------- CSS ---------- */
 test("igux14 CSS: Seç başlıkta (yeri ayrılı, ≤768 h1 satırında, 44 px satırı büyütmez); satır kaplaması etikette; çubuk yapışkan, alt sekme + güvenli alan + çerez + toast payı üstünde; 44 px; forced-colors", () => {
-  const b = CSS.slice(CSS.indexOf("/* igux14 (yeniden 7.1; YOL igux14)"));
-  assert.ok(b.length > 500, "igux14 bölümü dosya sonunda");
+  // hsux4 kendi bölümünü (kurulum/bağlantılar/ayarlar kapsamlı) arkasına ekledi: igux14 bölümü oraya dek
+  const b = CSS.slice(CSS.indexOf("/* igux14 (yeniden 7.1; YOL igux14)")).split("/* ===== hsux4 ")[0];
+  assert.ok(b.length > 500, "igux14 bölümü");
   assert.ok(!/z-index/.test(b), "yığın sayısı yok (AX18/AV14 kuralı)");
   assert.ok(b.includes('body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.gc-sec-ac{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end}'));
   assert.ok(b.includes('body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.gc-sec-ac--yok{visibility:hidden}'));
@@ -397,7 +398,7 @@ test("igux14 ?v (rrux1 artırdı): smc-hesap.js f83 yükleyen 33 sayfada, smc-he
   gez(S);
   let js = 0, css = 0;
   for (const p of sayfalar) { const h = oku(p);
-    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f87" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f82"), p); }
-    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f61">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
+    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f88" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f82"), p); }
+    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f62">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
   assert.equal(js, 33); assert.equal(css, 12);
 });
