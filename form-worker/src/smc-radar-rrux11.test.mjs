@@ -259,8 +259,8 @@ test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinl
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Ne oluşturalım?','What should we create?')"]) assert.ok(JS.includes(m), m);
   for (const k of CSS.split('}').filter((x) => /rr-(begen|benzer|sil-sor|sosyal)|#rr-kok \.rozet/.test(x))) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i.test(k.replace(/#rr-kok/g, '')), k);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f22"') && !h.includes('rakip-radar.css?v=f12"') && !h.includes('rakip-radar.js?v=f21"') && !h.includes('rakip-radar.css?v=f11"'), d + ': eski sürüm yok');
   }
 });

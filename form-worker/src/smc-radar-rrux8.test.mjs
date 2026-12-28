@@ -214,8 +214,8 @@ test('rrux8 kapsam: J ≤ 900; HTML dizesi/ağ yok; plan metinleri aynen; ?v rak
     "L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')"]) assert.ok(JS.includes(m), m);
   assert.ok(JS.includes("return [l[j]||l[j-1],ekleB,'#rr-ekle-bos','#h-radar'].filter(Boolean)}"), 'inceleme 5: son takip silinince odak boş karttaki Firma ekle');
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }
 });

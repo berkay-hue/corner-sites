@@ -520,8 +520,8 @@ test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / sat
 
 test('rrux5 ?v: rakip-radar.js + rakip-radar.css güncel (TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!/rakip-radar\.js\?v=f1[5678]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
   }
 });

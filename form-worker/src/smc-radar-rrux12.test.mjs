@@ -305,8 +305,8 @@ test('rrux12 kapsam: J ≤ 900 satır; HTML dizesi / satır içi stil / ağ yok;
   for (const m of ["L('Rakipler ve içerikler ('+n+')','Competitors and content ('+n+')')", "L('Daha eski içerikler ('+n+')',(n===1?'1 older item':n+' older items'))", "L('Devamı','Show more')",
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')"]) assert.ok(JS.includes(m), m);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f24"') && !h.includes('rakip-radar.js?v=f23"') && !h.includes('rakip-radar.js?v=f22"'), d + ': eski sürüm yok');
   }
   assert.ok(!/Viral|kilitliMi/.test(JS));

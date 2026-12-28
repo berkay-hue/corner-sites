@@ -87,6 +87,8 @@ const BEKLE = /İlk tarama|ilk tarama|bekliyor|Henüz taranmadı|bir saat içind
 /* bekleme anlatan öğeler: metni eşleşen ve eşleşen alt öğesi olmayan öğeler (S8 ölçümüyle aynı sayım) */
 /* rrux13 (OZ-11.2): kartta görünen tarih yalnız gün (tek biçim); saat <time title> içinde */
 const gun = (c, x) => c.tarihEl(x).textContent;
+/* rrux13 inceleme 2: bekleme notlarında gün bugün/yarınsa saat de görünür (tarihEl saat=true) */
+const gunS = (c, x) => c.tarihEl(x, null, true).textContent;
 const beklemeler = (k) => hepsi(k, 'p').concat(hepsi(k, 'span')).filter((e) => BEKLE.test(e.textContent) && !e.children.some((x) => x instanceof El && BEKLE.test(x.textContent)));
 
 /* ---------- 1) tek tarih biçimi ---------- */
@@ -124,7 +126,7 @@ test('rrux6 B11: "Yeniden tarama: {t}" — "sonra yeniden taranabilir" dizesi yo
     const k = c.takipCiz(TAK([RAK(1, { durum: { son_tarama: N - 2 * H, tara_ne_zaman: z } })]));
     const not = ilk(k, 'p.rr-not');
     /* rrux13 (OZ-11.2): sonraki tarama yalnız devre dışı Şimdi tara'nın notunda (kart başında değil) */
-    assert.equal(not.textContent, (en ? 'Can scan again: ' : 'Yeniden tarama: ') + gun(c, z) + (en ? ' · Next scan ' : ' · Sonraki tarama ') + gun(c, N + 4 * G));
+    assert.equal(not.textContent, (en ? 'Can scan again: ' : 'Yeniden tarama: ') + gunS(c, z) + (en ? ' · Next scan ' : ' · Sonraki tarama ') + gunS(c, N + 4 * G));
     const tm = ilk(not, 'time'); assert.ok(tm && tm.getAttribute('title'), 'not içinde <time title>');
     assert.equal(ilk(k, 'button[data-rr="tara"]').getAttribute('aria-describedby'), not.id);
   }
@@ -196,7 +198,7 @@ test('rrux6 B8 (VE-10): geçmişte kalan "sonraki" saat yazmaz — "Sonraki tara
     const z = c.takipCiz(TAK([RAK(1, { durum: { ...d, sonraki: N - 3 * H } }), RAK(2, { durum: { ...d, sonraki: N - 2 * H } })]));
     const m = hepsi(z, 'p.rr-takip__meta')[0].textContent, not = ilk(z, 'p.rr-not');
     assert.equal(m, en ? '2 competitors · Last scan ' + gun(c, son) : '2 rakip · Son tarama ' + gun(c, son));
-    assert.equal(not.textContent, en ? 'Can scan again: ' + gun(c, tz) + ' · Next scan queued' : 'Yeniden tarama: ' + gun(c, tz) + ' · Sonraki tarama sırada');
+    assert.equal(not.textContent, en ? 'Can scan again: ' + gunS(c, tz) + ' · Next scan queued' : 'Yeniden tarama: ' + gunS(c, tz) + ' · Sonraki tarama sırada');
     assert.equal(ilk(z, 'button[data-rr="tara"]').getAttribute('aria-describedby'), not.id);
     assert.equal(hepsi(not, 'time').length, 1, 'geçmiş sonraki tarih yazmaz; yalnız yeniden tarama <time>');
     assert.equal(hepsi(hepsi(z, 'p.rr-takip__meta')[0], 'time').length, 1, 'yalnız son tarama <time>');
@@ -213,12 +215,12 @@ test('rrux6 B8: LinkedIn ilk tarama satırı yalnız takip taranmışken (yeni e
   assert.deepEqual([...c.sosyalSatirlar(r, false)], ['LinkedIn: ilk tarama bir saat içinde.']);
   const r2 = RAK(2, { web: '', li: LIC('b'), durum: { son_tarama: 0, sonraki: N + 2 * H, kaynak: '', li_oto: true } });
   const p = c.sosyalSatirlar(r2, false)[0];
-  assert.deepEqual([p[0], p[2]], ['LinkedIn: ilk tarama ', ' civarında.']); assert.equal(p[1].z, N + 2 * H);
+  assert.deepEqual([p[0], p[2]], ['LinkedIn: ilk tarama ', ' civarında.']); assert.equal(p[1].z, N + 2 * H); assert.equal(p[1].saat, true);
   // öteki rakibi taranmış takipte LinkedIn satırı görünür
   const t = TAK([RAK(1), r2]);
   const k = c.takipCiz(t);
   assert.equal(c.hicTaranmadi(t), false);
-  assert.ok(hepsi(k, 'div.rr-sosyal__metin').some((m) => m.textContent === 'LinkedIn: ilk tarama ' + gun(c, N + 2 * H) + ' civarında.'));
+  assert.ok(hepsi(k, 'div.rr-sosyal__metin').some((m) => m.textContent === 'LinkedIn: ilk tarama ' + gunS(c, N + 2 * H) + ' civarında.'));
   // Instagram satırı ilk taramada da kalır (elle eklenecek kanal)
   assert.deepEqual([...c.sosyalSatirlar(RAK(3, { ig: '@x', durum: { son_tarama: 0 } }), true)], ['Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.']);
 });
@@ -310,8 +312,8 @@ test('rrux6 kapsam dışı: içerik slice(0,50) değişmedi (kanal başına sayf
 
 test('rrux6 ?v: rakip-radar.js + rakip-radar.css güncel (TR + EN); eski f19 / f18 / f17 ve css f9 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f26" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f14">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }
 });

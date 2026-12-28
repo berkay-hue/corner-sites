@@ -3,7 +3,7 @@
    Liste tam genişlik (kolon sınırı kaldırılır). RR1: .rr-sosyal (kazınmayan kanallar için açıklama + Gönderi ekle); RR2: kanal başına bir satır (.rr-sosyal__metin>p). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0).
    rrux13: üst satır zeminsiz (sayaç 13 px --ink2, Firma ekle sağda, 390'da tam genişlik değil); arama kitin .ck-ara alanı; içerik satırı kabuğun .rows > .rw ailesi (studyo.css; ezilmez, #rr-kok kapsamlı ek kural); Kanal durumu açılır alanı. */
 body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
-#rr-kok{display:grid;gap:var(--g2);min-width:0}
+#rr-kok{--rr-diger-g:4.5rem;display:grid;gap:var(--g2);min-width:0}
 
 /* üst satır: sayaç + Firma ekle; rrux8: sınır doluyken sınır notu Firma ekle'nin yerinde (satırın içinde; kökte ikinci boşluk yok). Boşta gizli.
    rrux13 (UX-5, UX-3, OZ-11.4): zeminsiz tek satır — solda sayaç (13 px --ink2), sağda düğme */
@@ -133,17 +133,31 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 p.rr-baslik{text-decoration:none}
 .rr-baslik>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);margin-bottom:var(--s0);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rr-baslik__metin{min-width:0;white-space:pre-line}
-.rr-baslik:not(.rr-baslik--kes){display:block} /* tam metinde ↗ son kelimenin hemen ardında (sağ kenara itilmez) */
+
+.rr-baslik:not(.rr-baslik--kes){display:block;text-wrap:pretty} /* tam metinde ↗ son kelimenin hemen ardında (sağ kenara itilmez); pretty: ↗ tek başına alt satıra düşmez */
 .rr-baslik:not(.rr-baslik--kes)>.ikon{display:inline-block;margin-inline-start:var(--s1);vertical-align:-2px}
-.rr-baslik--kes{font-weight:var(--ck-fw-normal)}
-.rr-baslik--kes>.rr-baslik__metin{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal}
+/* LinkedIn/Instagram metni kalın değil (açıkken de: uzun okuma paragrafı). Kesme 2 satır yalnız dar ekranda (JS özeti ≤ 100 harf geniş sütunda zaten ≤ 2 satır);
+   geniş ekranda kesik özet de tam metin gibi akar, ↗ son kelimenin ardında */
+.rr-baslik--metin{font-weight:var(--ck-fw-normal)}
+@media (min-width:561px){
+  .rr-baslik--kes{display:block;text-wrap:pretty}
+  .rr-baslik--kes>.ikon{display:inline-block;margin-inline-start:var(--s1);vertical-align:-2px}
+}
 .rr-satir__meta{font-variant-numeric:tabular-nums}
 .rr-yeni{font-weight:var(--ck-fw-kalin);color:var(--ink)}
 .rr-begeni{white-space:nowrap}
 .rr-begeni>.ikon{display:inline-block;width:var(--ikon-s);height:var(--ikon-s);margin-inline:var(--s0);vertical-align:-3px;fill:currentColor;stroke:none}
 #rr-kok .rr-devam{justify-self:start;align-self:flex-start;padding-inline:0;border:0;font:var(--t-13);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+/* Devamı açık/kapalı işareti: ok ikonu açıkken döner (metin aynı kalır; durum aria-expanded) */
+#rr-kok .rr-devam>.ikon{transition:transform var(--ck-t-3) var(--egri)}
+#rr-kok .rr-devam[aria-expanded="true"]>.ikon{transform:rotate(180deg)}
 /* .rw-a hayalet düğmeleri: satırın tek eylemi Benzerini oluştur kenarını korur (ayırt edilir), Diğer hayalet kalır */
 #rr-kok .rr-satir>.rw-a>[data-rr="benzer"]{border-color:var(--line)}
+/* geniş ekranda eylem sütunu hizalı: Diğer sabit genişlikte; Diğer'i olan kartta Diğer'siz satır aynı yeri boş bırakır (Benzerini oluştur kartın her satırında aynı x) */
+@media (min-width:561px){
+  #rr-kok .rr-diger>.btn{inline-size:var(--rr-diger-g)}
+  #rr-kok .rr-takip:has(.rr-diger) .rr-satir>.rw-a:not(:has(.rr-diger)){padding-inline-end:calc(var(--rr-diger-g) + var(--s2))}
+}
 .rr-diger .ck-acilir__oge>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rr-diger .rr-begen[aria-pressed="true"]>.ikon{fill:currentColor}
 #rr-kok .rr-diger .ck-acilir__oge--tehlike{color:var(--danger)} /* .rw-a hayalet kuralı (--ink) kitin tehlike rengini ezmesin (SMC kalıbı: smc-hesap, studyo-blog) */
@@ -171,9 +185,9 @@ p.rr-baslik{text-decoration:none}
 /* Gönderi ekle diyaloğu */
 .rr-kayit-dlg .alan-alt{display:flex;justify-content:flex-end}
 
-@media (prefers-reduced-motion:reduce){.rr-son>summary>.ikon{transition:none}}
+@media (prefers-reduced-motion:reduce){.rr-son>summary>.ikon,#rr-kok .rr-devam>.ikon{transition:none}}
 @media (pointer:coarse),(max-width:560px){
-  .rr-eylem .btn,.rr-benzer .btn,.rr-ust .btn,.rr-takip__eylem .btn,.rr-sil-sor .btn,.rr-form-alt .btn,.rr-satir-ekle,.rr-bos .btn,.rr-sonuc .btn,.rr-bag,.rr-baslik,.rr-eski>summary,.rr-son>summary,.rr-kanal-durum>summary,.rr-site,.rr-ara__girdi,.rr-diger .ck-acilir__oge{min-height:var(--dokunma)}
+  .rr-eylem .btn,.rr-benzer .btn,.rr-ust .btn,.rr-takip__eylem .btn,.rr-sil-sor .btn,.rr-form-alt .btn,.rr-satir-ekle,.rr-bos .btn,.rr-sonuc .btn,.rr-bag,.rr-baslik,.rr-eski>summary,.rr-son>summary,.rr-kanal-durum>summary,.rr-ara__girdi,.rr-diger .ck-acilir__oge{min-height:var(--dokunma)}
   .rr-devam{min-width:var(--dokunma)}
   .rr-eylem .btn,.rr-benzer .btn,.rr-ikon-btn{min-width:var(--dokunma)}
   .rr-ikon-btn{min-height:var(--dokunma)}
@@ -194,9 +208,12 @@ p.rr-baslik{text-decoration:none}
      Yalnız Benzerini oluştur olan satır (blog) kabuğun iki sütunlu .rw düzeninde kalır */
   .rr-satir:has(.rr-devam,.rr-diger){row-gap:var(--s1)}
   .rr-satir:has(.rr-devam,.rr-diger)>.rw-b{display:contents}
+  .rr-baslik--kes>.rr-baslik__metin{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal}
   .rr-satir>.rw-b>.rr-baslik,.rr-satir>.rw-b>.rr-satir__meta{grid-column:1/-1}
   .rr-satir>.rw-b>.rr-devam{grid-column:1;align-self:center}
   .rr-satir:has(.rr-devam,.rr-diger)>.rw-a{grid-column:2;justify-content:flex-end}
+  /* iki sütunlu satırda (blog) içerik sütunu öncelikli: uzun düğme adı (EN "Create something similar") iki satıra kırılır, başlık dar sütuna sıkışıp 3 satıra uzamaz */
+  .rr-satir:not(:has(.rr-devam,.rr-diger))>.rw-a>[data-rr="benzer"]{max-inline-size:9rem;white-space:normal;text-align:center}
   .rr-sonuc{flex-wrap:wrap}
   .rr-sonuc>.ck-uyari__eylem{flex-basis:100%}
   .rr-sil-sor>.ck-uyari__eylem{flex-basis:100%}
@@ -209,6 +226,8 @@ p.rr-baslik{text-decoration:none}
   .rr-sonuc__git:has(~.rr-sonuc__git){padding-bottom:0;margin-bottom:0}
   .rr-sonuc__git~.rr-sonuc__git{padding-top:0;margin-top:0}
   .rr-sonuc__isk-btn{height:var(--dokunma)}
+  /* rrux13: rakip başındaki site bağlantısı da aynı kalıp — 44 px hedef, satır 20 px (ad · site · kaynak satırı uzamaz; üstünde ve altında başka hedef yok) */
+  .rr-site{display:inline-block;min-height:0;padding-block:var(--ck-s12);margin-block:calc(0px - var(--ck-s12))}
 }
 @media (forced-colors:active){
   .rr-benzer .btn.rr-benzer__ilk{border:2px solid CanvasText}
@@ -221,4 +240,9 @@ p.rr-baslik{text-decoration:none}
   /* kırılabilen kaynak rozeti (iki satır) hap köşesinde metne değmesin */
   #rr-kok .rr-kaynak .rozet{border-radius:var(--ck-r-md)}
   #rr-kok .btn>.ikon,.rr-son>summary>.ikon,.rr-baslik>.ikon,.rr-ara>.ikon,.rr-diger .ck-acilir__oge>.ikon,.rr-bos .ck-durum__ikon>.ikon{stroke:CanvasText}
+}
+/* dar ekranda rakip bloğu yalnız üst çizgiyle ayrılır; forced-colors'ta da tam kutu olmaz (ilk blokta çizgi yok) */
+@media (forced-colors:active) and (max-width:560px){
+  .rr-rakip{border:0;border-top:1px solid CanvasText}
+  .rr-rakip:first-child{border-top:0}
 }
