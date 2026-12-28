@@ -197,15 +197,17 @@ test("b3: TR+EN metinler — Sırala seçenekleri, boş durumlar, kalan gün, ko
     "Ara: ad veya etiket", "Search: name or tag", "Aramayı temizle", "Clear search",
     "Çöp kutusu boş", "Trash is empty.", "Aramaya uyan dosya yok", "No files match your search",
     "gün kaldı", "days left", "Geri yükle", "Restore", "Kalıcı sil", "Delete permanently",
-    "Çöp kutusunu boşalt", "Boşaltılıyor", "Kütüphane › Çöp kutusu", "Library › Trash", "Kütüphaneye dön", "Back to library",
+    "Çöp kutusunu boşalt", "Boşaltılıyor", "L('Çöp kutusu','Trash')", "'←',{'aria-hidden':'true'}", "L('Kütüphane','Library')",
     "Kota dolu", "Storage is full", "Büyük dosyaları göster", "Show largest files", "Yükleniyor…", "Loading…",
   ]) assert.ok(SAYFA.includes(s), s);
   assert.ok(!SAYFA.includes("Çöp kutusunu aç"), "kota yönlendirmesi çöpe götürmez (çöp kotaya sayılmaz)");
+  /* ktux13: çift başlık ve "Kütüphaneye dön" düğmesi kalktı (tek h1 "Çöp kutusu" + "← Kütüphane" bağlantısı) */
+  for (const s of ["Kütüphane › Çöp kutusu", "Library › Trash", "Kütüphaneye dön", "Back to library", "Bugün silinecek"]) assert.ok(!SAYFA.replace(/\/\*[\s\S]*?\*\//g, "").includes(s), "kalktı: " + s);
   assert.ok(!/çöp kutusunu boşaltarak/i.test(SAYFA), "boşaltmak yer açmaz");
 });
 
 test("b3b: gözden geçirme düzeltmeleri — imleç sıfırlama, Boşalt + arama, kota → boyut, destek bilinmeden Sırala gizli", () => {
-  const yukle = SAYFA.slice(SAYFA.indexOf("function copYukle(devam){"), SAYFA.indexOf("function copSonra("));
+  const yukle = SAYFA.slice(SAYFA.indexOf("function copYukle(devam,ozetKoru){"), SAYFA.indexOf("function copSonra("));
   assert.ok(/if\(!devam\)\{copSonraki=null;copDaha\.hidden=true;/.test(yukle), "yeniden yüklemede eski imleç atılır, Daha fazla gizlenir");
   assert.ok(yukle.indexOf("copSonraki=null") < yukle.indexOf("listeIste("), "imleç istekten önce sıfırlanır");
   assert.ok(SAYFA.includes("copBosalt.hidden=copOgeler.length===0||!!S.ara;"), "arama varken Boşalt gizli");

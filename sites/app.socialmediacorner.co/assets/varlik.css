@@ -1,4 +1,7 @@
-/* varlik.css?v=f32 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f34 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f34 (ktux13 + inceleme + son ?v artışı): çöp görünümü — h1 üstünde "← Kütüphane" geri bağlantısı (.vk-cop-geri; dokunmatikte 44 px), açıklama tek satır + ince
+   kota eki (.vk-copk__not, .vk-copk__kota), satır başında 48 px küçük resim (.vk-cop-oge__kucuk; ≤560'ta eylemler metinle hizalı). İnceleme: geri bağlantısında ok (aria-hidden)
+   ile ad arası gap.
    f32 (ktux10 inceleme + son ?v artışı): #vk-oniz-govde flex-shrink 0 (kısa telefonda medya kırpılmaz, levha kaydırır); önizleme genişliği
    yalnız ≥861 (769–860 kabuk levhası ortalı); ≤560'ta ‹ › DOM sırasında (order yok), uzun ad başlığı 2 satır.
    f31 (ktux10, UX-2/UX-7): önizleme penceresi ≥769'da min(64rem, 100% − s6) (iç .sheet kuralı ölüydü), gövde #vk-oniz-govde ortalı
@@ -285,15 +288,25 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-cop-oge__govde{display:grid;gap:var(--s1);flex:1 1 12rem;min-width:0}
 .vk-cop-oge__eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .vk-cop-oge .vk-ad{overflow-wrap:anywhere}
-.vk-cop-oge__kalan{margin:0;color:var(--ink2);overflow-wrap:anywhere}
+.vk-cop-oge__kalan{margin:0;color:var(--ink2);font:var(--t-13);overflow-wrap:anywhere}
 .vk-cop-daha{justify-self:start}
 .vk-cop-mesaj{overflow-wrap:anywhere}
 .vk-cop-liste[aria-busy="true"]{cursor:progress}
 .vk-cop-liste[aria-busy="true"] .vk-cop-oge__govde{color:var(--ink3)}
+/* ktux13 (UX-13): çöpte sayfa başlığının (h1 "Çöp kutusu") üstünde küçük geri bağlantısı; açıklama tek satır, çöp kotası ince ek */
+.vk-cop-geri{margin:0}
+.vk-cop-geri>a{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--kontrol-k);border-radius:var(--ck-r-sm);color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:none}
+.vk-cop-geri>a:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+@media (hover:hover) and (pointer:fine){.vk-cop-geri>a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}}
+.vk-copk__not{max-width:none;margin:0;overflow-wrap:anywhere}
+.vk-copk__kota{margin-inline-start:var(--s1);color:var(--ink3)}
+/* ktux13 (H-8): satır başında 48 px küçük resim (tür ikonu yedek); satır zemininden ayrı yüzey + ince çizgi */
+.vk-cop-oge__kucuk{flex:none;width:var(--ck-s48);height:var(--ck-s48);border:1px solid var(--line);border-radius:var(--ck-r-sm);background:var(--surface)}
+.vk-cop-oge__kucuk>.ikon{width:var(--ikon-s);height:var(--ikon-s)}
 
 @media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}.vk-kart--yeni{animation:none}}
 @media (pointer:coarse),(max-width:560px){
-  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-diger .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
+  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-diger .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle,.vk-cop-geri>a{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
   /* ktux7 (Ç4): dokunmatikte ve ≤560'ta etiketler düğme değil — ilk etiket + "+n" düz metin (44 px etiket hapları kartı uzatırdı).
@@ -350,6 +363,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-tur>[role="radio"]{padding-inline:var(--s2)}
   /* kaydırma alanı dış halkayı kırpmasın: odak halkası içe */
   .vk-tur>[role="radio"]:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}
+  /* ktux13: çöp satırında eylemler alt satırda metinle hizalı (küçük resim + aralık kadar içeride) */
+  .vk-cop-oge__eylem{margin-inline-start:calc(var(--ck-s48) + var(--s3))}
   .vk-is{grid-template-columns:minmax(0,1fr)}
   /* ktux5: kota + Yükle 390'da EN ve forced'ta da tek satır (16rem + "Upload" 358'e sığmıyor, Yükle alta iniyordu; boşken "Dosya seç"
      ilk ekranın 500 px'inden aşağı itiliyordu). Kota metni ve çubuğu aynen, yalnız sütun tabanı */
@@ -367,7 +382,7 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 /* ktux7: ⋯ küçük resmin üstünde yarı saydam yüzey (desteklenmezse düz --surface, yukarıda) */
 @supports (color:color-mix(in srgb,currentColor 50%,transparent)){@media (max-width:560px){.vk-kart-alt .vk-menu{background:color-mix(in srgb,var(--surface) 86%,transparent)}}} /* lint-izin: küçük resim üstü düğme zemini yüzey renginden yarı saydam */
 @media (forced-colors:active){
-  .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet{border:1px solid CanvasText}
+  .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet,.vk-cop-oge__kucuk,.vk-cop-oge__kalan>.ck-rozet{border:1px solid CanvasText}
   .vk-kart--secili,#vk-sec-kip[aria-pressed="true"]{border:2px solid Highlight}
   /* ktux1 (HI-13): bırakma alanı kesik, üzerindeyken kalın düz Highlight — renk olmadan da ayırt edilir */
   .vk-birak{border-style:dashed}

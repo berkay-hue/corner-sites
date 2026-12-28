@@ -122,7 +122,7 @@ test("2 Ç3: Sırala ikon düğmesi — erişilebilir ad görünen 'Sırala: {se
       const siraB = oge("siraB"), siraMetin = oge("m"), siraA = oge("siraA"), kotaYonB = oge("k");
       const ctx = vm.createContext({ L: Lf(en), S: { sirala: k }, SIRA, siraBul: (x) => SIRA.find((s) => s[0] === x) || null, siraB, siraMetin, siraA, kotaYonB,
         siraL: {}, $$: () => [], VC: { arama: () => true }, a: {}, d: { activeElement: null }, araI: oge("a"), urlYaz() {} });
-      vm.runInContext(kes(KOD, "function siraGuncelle(") + ";this.f=siraGuncelle", ctx);
+      vm.runInContext(kes(KOD, "function siraAd(") + kes(KOD, "function siraGuncelle(") + ";this.f=siraGuncelle", ctx);
       ctx.f();
       const beklenen = (en ? "Sort: " : "Sırala: ") + ad;
       assert.equal(siraMetin.textContent, beklenen); assert.equal(siraB.getAttribute("aria-label"), beklenen);
@@ -277,13 +277,13 @@ test("3 UX-12 CSS: dolu çubuk --ck-warn (webkit + moz; forced'ta kit Highlight 
 test("?v: varlik-sayfa.js f33 + varlik.css f28 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f27 (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f32">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f37" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f34">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f39" defer></script>'), p);
     for (const e of ["varlik.css?v=f27", "varlik.css?v=f26", "varlik-sayfa.js?v=f32", "varlik-sayfa.js?v=f31"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f31" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f33" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f32'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f37 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f32 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f34'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f39 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f34 "));
 });

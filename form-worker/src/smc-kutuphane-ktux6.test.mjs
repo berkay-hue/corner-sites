@@ -285,7 +285,7 @@ test("5 VE-8: tarih çözümleme (SQLite UTC, ISO, ms) 15 dk sınırı; okunamaz
   assert.equal(c.surenMi(v(simdi - 60000), simdi), true, "ms sayı");
   assert.equal(c.surenMi(v("bozuk"), simdi), false); assert.equal(c.surenMi(v(null), simdi), false);
   assert.equal(c.surenMi({ durum: "hazir", created_at: "2026-12-28 11:59:00" }, simdi), false);
-  assert.ok(KOD.includes("var t=zamanMs(v.silindi_at);"), "çöp 'önce' satırı aynı çözümleyici");
+  assert.ok(KOD.includes("var t=zamanMs(v&&v.silindi_at);"), "çöp 'önce' satırı aynı çözümleyici (ktux13: copGecenGun/copKalanGun)");
 });
 
 /* ---------- değişmeyenler + yeni dizeler ---------- */
@@ -309,15 +309,15 @@ test("değişmeyen: hak/kota/kilit/biçim sınırı metinleri bayt bayt aynı; s
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f32">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f37" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f34">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f39" defer></script>'), p);
     for (const e of ["varlik.css?v=f21", "varlik.css?v=f22", "varlik.css?v=f23", "varlik-sayfa.js?v=f26", "varlik-sayfa.js?v=f27", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f31" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f33" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f32'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f37 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f32 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f34'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f39 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f34 "));
 });
 
 /* ---------- inceleme düzeltmeleri ---------- */
