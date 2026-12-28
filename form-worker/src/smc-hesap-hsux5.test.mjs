@@ -14,7 +14,7 @@
 //    (birincil aynı işi yapar); düzenleme kipinde çubuk gezinme görünümünde (ol[data-duzen]: çizgi yok, halka belirgin, ad altı çizili); kayıt
 //    sürerken ikinci kayıt yok (atla kaydederken Devam kapalı); düzenlemede geçerli adım düğmesinde aria-current; tarih parçası bölünmez
 //    (.hs-tarih-t); adım düğmesi position:relative (eksi paylı kenar tıklanır); ÖRNEK kipinde #k-atla adresi gitYol kuralıyla (#ornek).
-// ?v: smc-hesap.js f92 (33 HTML), smc-hesap.css f65 (12 HTML); MV hesap-kurulum f5.
+// ?v: smc-hesap.js f93 (33 HTML), smc-hesap.css f66 (12 HTML); MV hesap-kurulum f5.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -280,16 +280,16 @@ test("CSS (smc-hesap.css, kurulum kapsamı): adım düğmesi görünümü eski l
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f92 (33), smc-hesap.css f65 (12) TR + EN; eski f89–f91 / f63–f64 yok", () => {
+test("?v: smc-hesap.js f93 (33), smc-hesap.css f66 (12) TR + EN; eski f89–f92 / f63–f65 yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f92" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f65">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f(89|9[01])"|smc-hesap\.css\?v=f6[34]"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f93" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f66">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(89|9[012])"|smc-hesap\.css\?v=f6[345]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
 });
