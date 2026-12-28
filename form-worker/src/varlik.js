@@ -21,6 +21,7 @@
 // Çöpteki satırın yalnız küçük resmi okunur (çöp ızgarası); dosya, imza ve /v/ kapalı. Kit, logo çöpteyken kaydedilirse logo id'sini korur.
 // ktux2: yarım yükleme ('yukleniyor') …/sil'de çöpe gitmez, kalıcı silinir (yanıtta yarim:true); çöp listesi, sayacı, tavanı ve geri alma
 // yalnız hazır satırları görür; çöpte "En yeni/En eski" silinme zamanına göre; arama NFD adları da bulur (NFC + birleşik işaret çiftleri).
+// ktux3: POST …/cop-tasi {ids} seçili en çok 50 dosyayı tek batch'te çöpe taşır (yarımlar kalıcı silinir); tekil sil ile aynı deyim ve yardımcılar.
 import { f18PlanDurum } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
@@ -527,22 +528,52 @@ async function guncelle(c, id) {
 // koşullu UPDATE'i satırı bulamaz, kendi nesnesini siler (404). Tek batch: yarım satır silinir YA DA hazır satır çöpe atılır.
 async function sil(c, id) {
   const db = c.env.DB, own = [id, c.user.id, c.site];
-  const [d, u] = await db.batch([
-    db.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL AND durum = 'yukleniyor' RETURNING anahtar, kucuk").bind(...own),
-    db.prepare("UPDATE marka_varlik SET silindi_at = datetime('now') WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL RETURNING id").bind(...own),
-  ]);
+  const [d, u] = await db.batch([db.prepare(YARIM_SIL_SQL(TEK_ID)).bind(...own), db.prepare(COPE_AT_SQL(TEK_ID)).bind(...own)]);
   const y = d.results?.[0];
   if (y) {
-    // Satır gitti; R2 silmesi düşerse yanıt yine 200 (nesne sahipsiz kalır, satır geri gelmez; istemci tekrar denerse 404 alırdı)
-    try { await depoSil(c.env, [y.anahtar, y.kucuk].filter(Boolean)); } catch (e) { console.error("varlik sil yarim depoSil", e?.message || e); }
+    await yarimDepoSil(c.env, [y]);
     return { id, silindi: true, cop: true, yarim: true, kalan_gun: 0, budanan: 0 };
   }
   const r = u.results?.[0];
   if (!r) hata("not_found", 404);
-  // Budama hatası çöpe atmayı bozmaz (satır zaten çöpte): yanıt 200, budanan 0; bir sonraki sil / saatlik temizlik yeniden dener
-  let budanan = 0;
-  try { budanan = await copBuda(c.env, c.user.id, c.site); } catch (e) { console.error("copBuda", e?.message || e); }
-  return { id, silindi: true, cop: true, kalan_gun: COP_GUN, budanan };
+  return { id, silindi: true, cop: true, kalan_gun: COP_GUN, budanan: await budaGuvenli(c) };
+}
+
+// Çöpe atma deyimleri (tekil …/sil ve toplu cop-tasi ortak). k = id koşulu: TEK_ID ("id = ?") ya da COK_ID (JSON dizi, json_each).
+// İkisi her zaman bu sırayla tek db.batch'te: önce yarım dalı (ktux2: 'yukleniyor' satır kalıcı silinir), sonra hazır satır çöpe.
+// Sahiplik (user_id + site) ve "çöpte değil" koşulu her iki deyimin içinde (yarışsız, IDOR yok); bağlama sırası [id(ler), user_id, site].
+const TEK_ID = "id = ?", COK_ID = "id IN (SELECT value FROM json_each(?))";
+const YARIM_SIL_SQL = k => `DELETE FROM marka_varlik WHERE ${k} AND user_id = ? AND site = ? AND silindi_at IS NULL AND durum = 'yukleniyor' RETURNING id, anahtar, kucuk`;
+const COPE_AT_SQL = k => `UPDATE marka_varlik SET silindi_at = datetime('now') WHERE ${k} AND user_id = ? AND site = ? AND silindi_at IS NULL AND durum = 'hazir' RETURNING id`;
+// Kalıcı silinen yarım satırların nesneleri (anahtar + küçük resim) tek R2 delete çağrısıyla. Satırlar zaten gitti; R2 silmesi düşerse
+// yanıt yine 200 (nesne sahipsiz kalır, satır geri gelmez; istemci tekrar denerse 404 alırdı), hata günlüğe.
+async function yarimDepoSil(env, rows) {
+  try { await depoSil(env, rows.flatMap(r => [r.anahtar, r.kucuk].filter(Boolean))); } catch (e) { console.error("varlik sil yarim depoSil", e?.message || e); }
+}
+// Budama hatası çöpe atmayı bozmaz (satırlar zaten çöpte): budanan 0; bir sonraki sil / saatlik temizlik yeniden dener
+async function budaGuvenli(c) {
+  try { return await copBuda(c.env, c.user.id, c.site); } catch (e) { console.error("copBuda", e?.message || e); return 0; }
+}
+
+// ktux3 (HI-7): POST /app/varlik/cop-tasi {ids:[…]} → { tasinan:[id], yarim:[id], budanan, kalan_gun: 30 }: seçili dosyaları tek
+// istekte çöpe taşır (tekil …/sil'in toplu eşi; aynı deyimler, aynı tek batch, aynı R2 ve budama yardımcıları). ids: 1–COP_TASI_MAX
+// pozitif tam sayı, yinelenmesiz; değilse 400 bad_input {field:"ids"}. tasinan = çöpe giden hazır satırlar, yarim = kalıcı silinen
+// yarım yüklemeler (R2'den yalnız onların nesnesi + küçük resmi); ikisi de istekteki sırayla. Başkasının, başka sitenin, zaten
+// çöpteki ya da olmayan id hiçbir listede yer almaz (404 yerine sessizce atlanır; satırına dokunulmaz). budanan: sonda tek copBuda
+// (yalnız en az bir satır çöpe gittiyse; tekil sil ile aynı). Çöp bayt tavanı (500 MB) aşılırsa az önce taşınanların eskileri de
+// budanabilir: art arda tekil sil ile aynı sonuç, budanan bunu sayar. Plan kilidinden ve e-posta kapısından muaf (silme uçları gibi).
+export const COP_TASI_MAX = 50;
+function idListesi(v) {
+  const ok = Array.isArray(v) && v.length > 0 && v.length <= COP_TASI_MAX && v.every(i => Number.isSafeInteger(i) && i > 0) && new Set(v).size === v.length;
+  if (!ok) hata("bad_input", 400, { field: "ids" });
+  return v;
+}
+async function copTasi(c) {
+  const ids = idListesi(c.body?.ids), db = c.env.DB, own = [JSON.stringify(ids), c.user.id, c.site];
+  const [d, u] = await db.batch([db.prepare(YARIM_SIL_SQL(COK_ID)).bind(...own), db.prepare(COPE_AT_SQL(COK_ID)).bind(...own)]);
+  const yarimSatir = d.results || [], yarim = new Set(yarimSatir.map(r => Number(r.id))), tasinan = new Set((u.results || []).map(r => Number(r.id)));
+  if (yarimSatir.length) await yarimDepoSil(c.env, yarimSatir);
+  return { tasinan: ids.filter(i => tasinan.has(i)), yarim: ids.filter(i => yarim.has(i)), budanan: tasinan.size ? await budaGuvenli(c) : 0, kalan_gun: COP_GUN };
 }
 
 // Çöp tavanı: kullanıcının (user_id + site) çöpü en yeniden eskiye sıralanır; sıra > COP_MAX_ADET, birikimli bayt > COP_MAX_BAYT ya da
@@ -645,7 +676,7 @@ const tabloYokGibi = e => (sutunYok(e) ? new Error(`no such table: marka_varlik 
 
 // Bayrak → plan → bağlama → tablo → uç. Kapalı bayrak 404 (var olmayan uç gibi). S fazı: bayrak "1" iken planda kütüphane yoksa
 // (demo/basic) 403 plan_required {plan:"pro"} (cms.js kalıbı). JSON dönen uç nesne verir, akış dönen Response.
-// silmeSerbest: silme uçları (sil, kalici-sil, cop-bosalt, marka-kit/sil) plan kilidinden muaf — plan düşen kullanıcı verisini
+// silmeSerbest: silme uçları (sil, cop-tasi, kalici-sil, cop-bosalt, marka-kit/sil) plan kilidinden muaf — plan düşen kullanıcı verisini
 // her zaman temizleyebilir (KVKK; silmek özelliği kullanmak değildir). Kapalı bayrakta yine 404. Liste (?cop=1 dahil) ve geri
 // alma kilitli kalır: çöpü gezmek/geri almak kütüphaneyi kullanmaktır, geri alınan dosya kilitli planda zaten kullanılamaz.
 const gate = (fn, kimlikli, silmeSerbest) => async (c, id) => {
@@ -826,6 +857,7 @@ export const COP_ROUTES = {
   "POST varlik/:id/geri": gate(geri, true),
   "POST varlik/:id/kalici-sil": gate(kaliciSil, true, true),
   "POST varlik/cop-bosalt": gate(copBosalt, false, true),
+  "POST varlik/cop-tasi": gate(copTasi, false, true),
 };
 // platform.js: "<YÖNTEM> varlik[/:id][/son]" ya da "<YÖNTEM> marka-kit[/sil]" → işleyici (c, id) ya da null
 export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : Object.hasOwn(KIT_ROUTES, k) ? KIT_ROUTES[k]

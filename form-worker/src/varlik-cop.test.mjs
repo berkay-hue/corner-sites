@@ -135,8 +135,9 @@ test("yönlendirme: çöp uçları appKey'de, COP_ROUTES'ta ve smc APP_ROUTES'ta
   assert.equal(appKey("POST", "/app/varlik/7/geri"), "POST varlik/:id/geri");
   assert.equal(appKey("POST", "/app/varlik/7/kalici-sil"), "POST varlik/:id/kalici-sil");
   assert.equal(appKey("POST", "/app/varlik/cop-bosalt"), "POST varlik/cop-bosalt");
-  assert.deepEqual(Object.keys(COP_ROUTES).sort(), ["POST varlik/:id/geri", "POST varlik/:id/kalici-sil", "POST varlik/cop-bosalt"]);
-  for (const r of ["POST /app/varlik/:id/geri", "POST /app/varlik/:id/kalici-sil", "POST /app/varlik/cop-bosalt"]) assert.ok(APP_ROUTES.includes(r), r);
+  assert.equal(appKey("POST", "/app/varlik/cop-tasi"), "POST varlik/cop-tasi");
+  assert.deepEqual(Object.keys(COP_ROUTES).sort(), ["POST varlik/:id/geri", "POST varlik/:id/kalici-sil", "POST varlik/cop-bosalt", "POST varlik/cop-tasi"]);
+  for (const r of ["POST /app/varlik/:id/geri", "POST /app/varlik/:id/kalici-sil", "POST /app/varlik/cop-bosalt", "POST /app/varlik/cop-tasi"]) assert.ok(APP_ROUTES.includes(r), r);
   assert.equal(COP_GUN, 30);
   assert.equal(COP_PARTI, 200);
 });

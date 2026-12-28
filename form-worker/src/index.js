@@ -96,8 +96,9 @@ const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete
 const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit|takip)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
 // K1 Kütüphane (varlik modülü, /app/varlik…): oluşturma, dosya/küçük resim yükleme ve düzenleme kapıda; silme serbest
 // (kullanıcı dosyasını her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
-// K4 marka kiti: PUT kapıda, silme serbest. Çöp (0055): kalıcı silme ve çöpü boşaltma serbest; geri alma kapıda (kullanım)
-const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil", "POST varlik/:id/kalici-sil", "POST varlik/cop-bosalt"]);
+// K4 marka kiti: PUT kapıda, silme serbest. Çöp (0055): kalıcı silme ve çöpü boşaltma serbest; geri alma kapıda (kullanım).
+// ktux3: toplu çöpe taşıma (cop-tasi) tekil sil gibi serbest
+const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil", "POST varlik/:id/kalici-sil", "POST varlik/cop-bosalt", "POST varlik/cop-tasi"]);
 const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ (varlik|marka-kit)(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
 // E1a editör projeleri (editor modülü, /app/editor…): oluşturma (POST) ve kaydetme (PUT) kapıda; silme serbest.
 // E3 AI kurgu (POST editor/:id/ai, editor-ai.js) da kapıda (kredi düşer). E4 (editor-gecmis.js): geçmiş okuma/geri yükleme

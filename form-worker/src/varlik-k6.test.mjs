@@ -350,7 +350,7 @@ test("e-posta kapısı (index.js varlikGated): doğrulanmamış oturumda 403 ema
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.deepEqual(Object.keys(ok.body).sort(), ["ok", "size", "type", "url"]);
   const src = read("./index.js");
-  assert.match(src, /const VARLIK_FREE = new Set\(\["POST varlik\/:id\/sil", "POST marka-kit\/sil", "POST varlik\/:id\/kalici-sil", "POST varlik\/cop-bosalt"\]\);/);
+  assert.match(src, /const VARLIK_FREE = new Set\(\["POST varlik\/:id\/sil", "POST marka-kit\/sil", "POST varlik\/:id\/kalici-sil", "POST varlik\/cop-bosalt", "POST varlik\/cop-tasi"\]\);/);
   assert.doesNotMatch(src, /varlik\/:id\/yayin/);
 });
 
