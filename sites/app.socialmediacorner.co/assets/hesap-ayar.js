@@ -81,6 +81,9 @@ function kutuGerek(u){return u.email_verified===false||!!(typeof u.pending_email
 function dogrulaDurum(){var k=$('#a-dogrula'),a=d.activeElement;if(!k){dogrulaCiz();return}
   if(a&&a!==k&&k.contains(a)&&!kutuGerek(KU()||{})){dogrulaCiz();var y=$('#eposta-degis-ac');if(y)y.focus();return}
   koru(k,dogrulaCiz,['#eposta-degis-ac','#h-ayarlar'])}
+/* ek3 (CLS): kutu her çizilişte kabuk ipucuna bildirilir (ust-hesap.js smcAyarYer): görünürse yüksekliği yazılır, sonraki açılışta theme.js
+   yerini ilk karede ayırır (smc-hesap.css html[data-on-a-dogrula]); gizliyse kayıt ve ayrılan yer kalkar. ust-hesap.js yoksa hiçbir şey olmaz */
+function yerBildir(k){try{if(typeof window.smcAyarYer==='function')window.smcAyarYer(k)}catch(x){}}
 function dogrulaCiz(){
   var u=KU()||{},k=$('#a-dogrula'),e=$('#a-eposta');
   /* rozetten önceki boşluk düğümü de silinir: yeniden çizimde boşluk birikmez */
@@ -89,11 +92,11 @@ function dogrulaCiz(){
   if(!k)return;
   k.textContent='';
   var bekleyen=typeof u.pending_email==='string'&&u.pending_email;
-  if(!kutuGerek(u)){k.hidden=true;return}
+  if(!kutuGerek(u)){k.hidden=true;yerBildir(k);return}
   k.appendChild(el('p',null,bekleyen?t('Yeni adresin {e} doğrulama bekliyor. Bağlantıya tıklayınca adresin değişir; o zamana kadar bu adresle giriş yaparsın.',{e:bekleyen}):t('E-posta adresin henüz doğrulanmadı. İçerik üretmek için e-postandaki bağlantıya tıkla; bağlantı 24 saat geçerli.')));
   /* hsux7 (UX-14, OZ-6): doğrulanmamış ya da bekleyen adreste Profil'in tek birincili bu düğmedir (btn-ana + data-birincil, panel.js işaretler) */
   var s=el('div','alt-sira'),b=el('button','btn btn-ana',t('Doğrulama e-postasını yeniden gönder'),{type:'button',id:'dogrula-gonder','data-birincil':''});
-  b.addEventListener('click',function(){dogrulaGonder(b)});s.appendChild(b);k.appendChild(s);k.hidden=false;
+  b.addEventListener('click',function(){dogrulaGonder(b)});s.appendChild(b);k.appendChild(s);k.hidden=false;yerBildir(k);
 }
 function dogrulaGonder(b){
   if(bosMu(b))return;var bitir=mesgul(b,'Gönderiliyor…');

@@ -604,6 +604,9 @@ body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>h2{font:v
 body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>h2:focus{outline:none}
 body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>p{max-width:60ch;margin:0;color:var(--ink2);font:var(--t-13)}
 body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>.bildirim{width:100%}
+/* ek3 (CLS): doğrulama kutusu (#a-dogrula) /auth/me yanıtından sonra çizilir. Kabuk ipucunda bu sayfa + genişlik için yüksekliği varsa (theme.js
+   html[data-on-a-dogrula] + --on-a-dogrula) kutu gizliyken yeri bir alt satırın üstünde ayrılır: kutu + ızgara aralığı (.sheet gap s3) */
+html[data-on-a-dogrula] body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>#a-dogrula[hidden]+.alt-sira{margin-block-start:calc(var(--on-a-dogrula,0px) + var(--s3))}
 body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet-hata{padding-left:var(--s4);border-left:2px solid var(--danger)}
 body[data-sayfa="ayarlar"] .st-icerik .dokum{display:block;width:100%;margin:0;padding:0;border:0;border-top:1px solid var(--line)}
 body[data-sayfa="ayarlar"] .st-icerik .dokum>div{display:grid;grid-template-columns:var(--dokum-sutun) minmax(0,1fr);align-items:center;gap:var(--s3);min-height:var(--s8);padding:var(--s1b) 0;border-bottom:1px solid var(--line)}

@@ -328,8 +328,9 @@ function depo(k){try{return k==='l'?window.localStorage:window.sessionStorage}ca
 function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&s.getItem('smc-oturum');if(v&&TOKEN_RE.test(v)){r=v;return true}}catch(e){}return false});return r}
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
 /* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
-   birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt'];
+   birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır.
+   ek3: kabuk ipucu (smc-kabuk-ipucu, aşağıda) da listede: çıkışta ve hesap değişiminde (sahipBak) önceki kullanıcının ray/uyarı izi kalmaz */
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','smc-kabuk-ipucu','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
@@ -492,14 +493,24 @@ function yerYaz(n,a){var h=Math.round(n.getBoundingClientRect().height*100)/100,
 /* yerBirak: yalnız bu sayfada ayrılan yeri kaldırır (kayda dokunmaz). kabukek1 inceleme 1: uyarının gelmeyeceği her yolda da çağrılır
    (Stüdyo meIsle misafir dalları 401 / 403 origin / 404 / 503 ve ağ/5xx hatası; hesap sayfalarında smc-hesap.js kutuyu kullanıcısız açınca):
    boş şerit kalmaz. ipucuSil: 401'de (oturum bitti) kayıt da silinir */
-function yerBirak(){['data-on-dogrula','data-on-dogrula-not'].forEach(function(a){if(root.hasAttribute(a)){root.removeAttribute(a);root.style.removeProperty('--'+a.slice(5))}})}
+/* ek3: üçüncü kayıt a = Ayarlar'daki doğrulama kutusu (#a-dogrula, hesap-ayar.js çizer) → html[data-on-a-dogrula] (smc-hesap.css). yerBirak(l):
+   l verilmezse üçü de bırakılır */
+var YER={d:'data-on-dogrula',n:'data-on-dogrula-not',a:'data-on-a-dogrula'};
+function yerBirak(l){(l||['d','n','a']).forEach(function(k){var a=YER[k];if(root.hasAttribute(a)){root.removeAttribute(a);root.style.removeProperty('--'+a.slice(5))}})}
 function ipucuSil(){try{var s=depo('l');if(s)s.removeItem(IPUCU)}catch(e){}}
-function yerSil(){yerBirak();
-  ipucuYaz(function(y){if(!Object.keys(y.d).length&&!(y.n&&Object.keys(y.n).length))return false;y.d={};y.n={}})}
+/* ek3 inceleme 2: yerSil(a) a verilirse (doğrulanmış ve bekleyen adres yok: kutu çizilmeyecek, kesin bilinen durum) 'a' kaydı ve yeri de
+   kalkar; Stüdyo'da doğrulayıp Ayarlar'a dönen üyede yer ayrılıp çökmez. Bekleyen adreste (a verilmez) 'a'ya dokunulmaz, karar kutuyu çizenin */
+function yerSil(a){yerBirak(a?['d','n','a']:['d','n']);
+  ipucuYaz(function(y){var ya=!!(a&&y.a&&typeof y.a==='object'&&Object.keys(y.a).length);if(!Object.keys(y.d).length&&!(y.n&&Object.keys(y.n).length)&&!ya)return false;y.d={};y.n={};if(ya)y.a={}})}
+/* ek3: Ayarlar doğrulama kutusu. hesap-ayar.js dogrulaCiz kutuyu her çizişinde çağırır: görünürse bu sayfa + genişlik için yüksekliği yazılır;
+   gizliyse (doğrulanmış, bekleyen adres yok) 'a' kayıtları ve ayrılan yer kalkar. Bekleyen adreste e-posta doğrulanmış olsa da kutu görünür.
+   ek3 inceleme 3: kutu yoksa (k null: smc-hesap.js hesap-ayar.js modülünü yükleyemedi) yalnız bu sayfada ayrılan yer bırakılır, kayıt kalır */
+window.smcAyarYer=function(k){if(!k||!k.nodeType){yerBirak(['a']);return}if(!k.hidden){yerYaz(k,'a');return}yerBirak(['a']);
+  ipucuYaz(function(y){if(!y.a||typeof y.a!=='object'||!Object.keys(y.a).length)return false;y.a={}})};
 /* doğrulama: üye her geldiğinde ('smc-uye'; Stüdyo'da durum() uyarıyı olaydan önce çizer, hesap sayfalarında uyeOl bu dinleyiciden önce
    kurulur) ölçülür ya da (doğrulanmış / alan yok) ipucu ve ayrılan yer kalkar. studyo-kabuk.js notu aynı olayın kendi dinleyicisinde çizer
    (sıra betik yüklenişine bağlı): not, olay bittikten sonra (zamanlayıcı 0) ölçülür */
-function ipucuDogrula(u){if(!u||typeof u!=='object')return;if(u.email_verified!==false){yerSil();return}
+function ipucuDogrula(u){if(!u||typeof u!=='object')return;if(u.email_verified!==false){yerSil(!(typeof u.pending_email==='string'&&u.pending_email));return}
   var ic=$('main#icerik'),x=ic&&$('.st-dogrula',ic);if(x)yerYaz(x,'d');
   setTimeout(function(){var dn=$('#st-dogrula-not'),s=window.smcUye;if(dn&&!dn.hidden&&dn.getClientRects().length&&!(s&&s.email_verified!==false))yerYaz(dn,'n')},0)}
 /* ray bağlantıları: hak-cip.js /gen/quota yanıtını uyguladıktan sonra yayar; hata (acik null) son bilineni değiştirmez.
@@ -640,8 +651,10 @@ if(window.smcUye)ipucuDogrula(window.smcUye);d.addEventListener('smc-uye',functi
 /* kabukek1 inceleme 1: hesap sayfalarında /auth/me oturum vermezse (kapalı, hata) smc-hesap.js hesap kutusunu ([data-oturum]) 'smc-uye'
    olmadan açar (menuAc). Kutu açıldığında doğrulanmamış üye yoksa ayrılan yer bırakılır. Oturum yolunda menuAc 'smc-uye'den hemen önce
    gelir; gözlemci mikro görevde, olaydan sonra çalışır, o anda smcUye hazırdır */
-if(!ust&&$('#hesap-menu')&&(root.hasAttribute('data-on-dogrula')||root.hasAttribute('data-on-dogrula-not')))(function(){
-  var k=$('[data-oturum]');function bak(){var u=window.smcUye;if(!(u&&typeof u==='object'&&u.email_verified===false))yerBirak()}
+/* ek3: Ayarlar kutusunun yeri (a) de aynı kuralla: kullanıcı yoksa bırakılır; doğrulanmış üyede yalnız bekleyen adres yoksa (kutu çizilmeyecek) */
+if(!ust&&$('#hesap-menu')&&(root.hasAttribute('data-on-dogrula')||root.hasAttribute('data-on-dogrula-not')||root.hasAttribute('data-on-a-dogrula')))(function(){
+  var k=$('[data-oturum]');function bak(){var u=window.smcUye;if(!(u&&typeof u==='object')){yerBirak();return}
+    if(u.email_verified!==false)yerBirak(typeof u.pending_email==='string'&&u.pending_email?['d','n']:['d','n','a'])}
   if(!k)return;if(!k.hidden){bak();return}if(typeof MutationObserver!=='function')return;
   var mo=new MutationObserver(function(){if(k.hidden)return;mo.disconnect();bak()});mo.observe(k,{attributes:true,attributeFilter:['hidden']})})();
 menuKur();teklifKur();studyoBasla();

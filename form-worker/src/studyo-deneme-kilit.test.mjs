@@ -73,14 +73,14 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f50", "studyo-kabuk.js": "f68", "hak-cip.js": "f37", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f60", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
+    "studyo.css": "f50", "studyo-kabuk.js": "f68", "hak-cip.js": "f37", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f61", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
     "studyo-blog.js": "f40", "studyo-linkedin.js": "f38", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f113", "ust-hesap.js": "f53", "studyo-hesap.css": "f19",
-    "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f24", "smc-admin.css": "f23",
-    "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f72", "chatbot.js": "f62", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f42", "seo-analiz.js": "f25",
-    "studyo-kuyruk.js": "f50", "studyo-video.css": "f35", "studyo-gorsel.css": "f22", "smc-admin.js": "a47", "smc-app.css": "f7",
+    "smc-hesap.js": "f115", "ust-hesap.js": "f55", "studyo-hesap.css": "f19",
+    "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f26", "smc-admin.css": "f23",
+    "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f74", "chatbot.js": "f62", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f42", "seo-analiz.js": "f25",
+    "studyo-kuyruk.js": "f50", "studyo-video.css": "f37", "studyo-gorsel.css": "f24", "smc-admin.js": "a47", "smc-app.css": "f7",
     "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f54",
-    "panel.js": "f24", "boot.css": "f5", "studyo-kurgu.css": "f25", "studyo-kurgu-ses.js": "f13", "studyo-kurgu-ek.js": "f27", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
+    "panel.js": "f26", "boot.css": "f5", "studyo-kurgu.css": "f25", "studyo-kurgu-ses.js": "f13", "studyo-kurgu-ek.js": "f28", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp6",
     "rakip-radar.js": "f27", "rakip-radar.css": "f15", "rakip-radar-ornek.js": "f1",

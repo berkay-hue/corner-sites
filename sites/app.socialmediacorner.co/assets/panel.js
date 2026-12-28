@@ -316,10 +316,11 @@
     b.addEventListener('click',function(){goster(true,b)});
   }
 
+  /* boot.css yedeği (sayfa bağlamamışsa) HTML'lerin bağladığı sürümle aynı tutulur (ek3 eşlik testi; panel.css yedeğinin kalıbı) */
   function stilHazir(f){
     var l=d.querySelector('link[rel="stylesheet"][href^="/assets/boot.css"]');
     if(l&&l.sheet){f();return}
-    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f3';(d.head||r).appendChild(l)}
+    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f5';(d.head||r).appendChild(l)}
     var bir=false,g=function(){if(!bir){bir=true;f()}};
     l.addEventListener('load',g);l.addEventListener('error',g);
   }
