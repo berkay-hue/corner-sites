@@ -416,9 +416,9 @@ test("f) ?v: studyo-blog-yayin.js f10 (blog.html + en/blog.html), eski yok; inne
   const gez = (d) => { for (const a of readdirSync(new URL(d, SITE))) { const p = d + a; if (statSync(new URL(p, SITE)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let yy = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p); yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f18"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p); yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f19"/g) || []).length; }
   assert.equal(yy, 2);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f18" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f19" defer></script>'), p);
   const s = yorumsuz(Y);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(|alert\(/.test(s));
   assert.ok(!Y.includes("değiştirirsen yeniden gönderebilirsin") && !Y.includes("to send it again."), "Y:287 çağrı cümlesi kalktı");

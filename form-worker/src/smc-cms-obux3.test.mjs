@@ -216,7 +216,7 @@ test("2 hata metninin kaynağı (O2 / N1 / E3.4 / E4.3): kendi uçlarımızda ye
   /* kaynakMetni: kesin bitmiş yazı/site last_error'u */
   for (const k of ["timeout", "rate", "server", "network"]) assert.doesNotMatch(c.kaynakMetni(k), /yeniden denenecek/, k);
   assert.equal(c.kaynakMetni("auth"), ERROR_HELP.auth.tr);
-  assert.equal(c.kaynakMetni("email_unverified"), "Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.");
+  assert.equal(c.kaynakMetni("email_unverified"), "Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.");
   assert.equal(c.kaynakMetni("unknown_result"), "Gönderimin sonucu belli değil; yazı sitende oluşmuş olabilir. Yeniden göndermeden önce sitende kontrol et.");
   /* sağlayıcı nedeni (wpcom not_ready) sunucu metniyle kalır */
   assert.equal(c.nedenMetni("not_ready"), ERROR_HELP.not_ready.tr);
@@ -366,7 +366,7 @@ test("?v: cms.js f35 (obux7) TR + EN sayfada, eski f19…f27 hiçbir HTML'de yok
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f40"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f41"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f40" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f41" defer></script>'), p);
 });

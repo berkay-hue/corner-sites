@@ -44,7 +44,7 @@ function yerel(){
     s.setAttribute('class','ikon'+(cls?' '+cls:''));var p=dd.createElementNS(NS,'path');p.setAttribute('d',IK[ad]||'');s.appendChild(p);return s}
   function dugme(cls,ik,metin){var b=e1('button','btn '+cls);b.type='button';b.appendChild(ikon(ik));b.appendChild(e1('span',null,metin));return b}
   var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,KAPAK:null,AI:false,AIU:false,MUZIK:false,slugMetin:'',onSonuc:null,
-    DOGRULA:t('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),
+    DOGRULA:t('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.'),
     /* kvux4 (AK-D5): Video'nun meşgul metniyle aynı söz; GENEL kipte (AI Video, Editör) kayıt bloğu ve İptal yok, o yüzden yalnız "bitince" */
     MESGUL_NEDEN:t('Dışa aktarma sürüyor; bitince açılır.','Export in progress; available again when it finishes.'),
     hesapYolu:function(){return en?'/en/hesap/settings':'/hesap/ayarlar'},
@@ -222,7 +222,7 @@ function yolBag(kod){
   var h=null,m=null;
   if(kod==='plan_required'){h=PRO_BAG;m=T('Pro’ya geç','Upgrade to Pro')}
   else if(kod==='not_connected'||kod==='not_found'||kod==='reconnect_required'){h=BAGLA;m=T('Hesap bağla','Connect account')}
-  else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Hesap sayfası','Account page')}
+  else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Ayarlar sayfası','Settings')}
   else if(kod==='auth'){h=c.girisYol();m=T('Giriş yap','Sign in')}
   if(!h)return null;
   var a=el('a','kr-yy-bag',m);a.href=h;return a;

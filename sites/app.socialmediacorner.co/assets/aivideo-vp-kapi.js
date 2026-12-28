@@ -198,10 +198,12 @@
   vpux45 (p92→p93; kp1?v=4 zaman çizgisi saat yuvası + ölçüm ekleri): VK p18→p19 (KAYNAK kp1?v=4, temasSayfasi kd/uc/ck toplar), V p48→p49
   (kuralOlc kd/uc/ck geçirir; sunucu kapısı kontrast, saat/zaman çizgisi çakışması, kapanışta küçük CTA ile sahneyi yeniden yazdırır).
   vpux45 inceleme (p93→p94): VK p19→p20 (kd yalnız sahnenin orta bölümündeki karelerde: giriş/çıkış animasyonu ihlal sayılmaz), V p49→p50
-  (kod aynı, yeniden sürüm). Arayüz değişmedi. */
+  (kod aynı, yeniden sürüm). Arayüz değişmedi.
+  terim1 (p94→p95): V p50→p51 (email_unverified metni "Ayarlar sayfasından" / "from Settings"), VA p75→p76 (çare bağlantısı "Ayarlar sayfasına git" /
+  "Go to Settings"; hedef aynı /hesap/ayarlar). */
 (function (w, d) {
   'use strict';
-  var V = 'p50', VC = 'p58', VA = 'p75', VK = 'p20', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p51', VC = 'p58', VA = 'p76', VK = 'p20', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

@@ -141,9 +141,9 @@ function sesCtx(){var c=ctx.M&&ctx.M.audioContext&&ctx.M.audioContext();if(c&&c.
 function sesNot(m,tur,giris){
   if(!ctx.R.sesNot)return;ctx.R.sesNot.textContent='';ctx.R.sesNot.className='not kr-ses-not'+(m&&tur?' not-'+tur:'');
   if(!m)return;ctx.R.sesNot.appendChild(el('span',null,m));
-  if(giris){ctx.R.sesNot.appendChild(d.createTextNode(' '));var hs=giris==='hesap',a=el('a',null,hs?T('Hesap sayfası','Account page'):T('Giriş yap','Sign in'));a.href=hs?hesapYolu():girisYol();ctx.R.sesNot.appendChild(a)}
+  if(giris){ctx.R.sesNot.appendChild(d.createTextNode(' '));var hs=giris==='hesap',a=el('a',null,hs?T('Ayarlar sayfası','Settings'):T('Giriş yap','Sign in'));a.href=hs?hesapYolu():girisYol();ctx.R.sesNot.appendChild(a)}
 }
-/* hata notunun bağlantısı: oturum yoksa giriş, e-posta doğrulanmadıysa (403 email_unverified) Hesap sayfası */
+/* hata notunun bağlantısı: oturum yoksa giriş, e-posta doğrulanmadıysa (403 email_unverified) Ayarlar sayfası */
 function sesBag(e){var k=e&&e.kod;return k==='login_required'?true:k==='email_unverified'?'hesap':false}
 function sesIlerle(k,n){
   var y=n?Math.round(k/n*100):0;

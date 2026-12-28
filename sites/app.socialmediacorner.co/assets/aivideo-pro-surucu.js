@@ -460,7 +460,7 @@
     tr: {
       not_found: 'Viral Pro bu hesapta açık değil.',
       login_required: 'Viral Pro için giriş yapman gerekiyor.',
-      email_unverified: 'Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.',
+      email_unverified: 'Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.',
       bad_input: '3 ile 2000 karakter arasında bir anlatım yaz.',
       migration_pending: 'Pro altyapısı henüz hazır değil. Biraz sonra tekrar dene.',
       pro_mesgul: 'Aynı anda tek Pro video hazırlanabilir.',
@@ -489,7 +489,7 @@
     en: {
       not_found: 'Viral Pro is not enabled for this account.',
       login_required: 'Please sign in to use Viral Pro.',
-      email_unverified: 'You can resend the verification email from the Account page.',
+      email_unverified: 'You can resend the verification email from Settings.',
       bad_input: 'Write a description between 3 and 2000 characters.',
       migration_pending: 'Pro is not ready yet. Please try again shortly.',
       pro_mesgul: 'Only one Pro video can be prepared at a time.',
