@@ -117,7 +117,11 @@ body[data-studyo=gorsel] main#icerik #d-bos>h2{max-width:20ch;font:var(--t-20-k)
 body[data-studyo=gorsel] main#icerik #d-bos>p{max-width:46ch;color:var(--ink2);font:var(--t-14)}
 body[data-studyo=gorsel] main#icerik #d-bos>.st-ornekler{width:100%;max-width:420px;margin-top:var(--s2);gap:var(--s1b)}
 body[data-studyo=gorsel] main#icerik #d-bos>.kr-ornek{position:relative;isolation:isolate;align-self:center;width:100%;max-width:220px;margin-top:var(--s3);gap:var(--s2b)}
-body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>.st-simge{display:none}
+/* ek3 (CLS): örnek kart (studyo-kurgu-ek.js ornekKur, kr-bos sınıfıyla birlikte) ilk boyamadan sonra gelir. O ana dek (:not(.kr-bos)) düzen kartlı
+   düzenle aynı, kartın yerini aynı boyda yüzey tutar: 4:5 çerçeve + alt satır (iki satır yazı ya da düğme, hangisi uzunsa) dış boşlukta.
+   ::after (order yok, O8): tek sütunda p'den sonra gelir (örnek listesi <1024'te gizli), ızgarada alan o */
+body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>.st-simge{display:none}
+body[data-studyo=gorsel] main#icerik #d-bos:not(.kr-bos)::after{content:"";box-sizing:border-box;align-self:center;inline-size:100%;max-inline-size:220px;aspect-ratio:4/5;margin:var(--s3) 0 calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k)));border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
 body[data-studyo=gorsel] #d-bos .st-ornekler-ad{font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3)}
 body[data-studyo=gorsel] #d-bos .st-ornek{min-height:36px;padding:var(--s1b) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);transition:border-color var(--sure-hizli) var(--egri,ease),background var(--sure-hizli) var(--egri,ease)}
 body[data-studyo=gorsel] #d-bos .st-ornek::after{content:"";flex:none;width:6px;height:6px;margin-right:var(--s0);border:solid var(--ink3);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);opacity:.45;transition:opacity var(--sure-hizli) var(--egri,ease),transform var(--sure-hizli) var(--egri,ease)}
@@ -153,11 +157,12 @@ body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"][aria-checked="true"]{b
 body[data-studyo=gorsel] #d-bos .kr-rozet{top:8px;left:8px}
 body[data-studyo=gorsel] #d-bos .kr-ornek-alt{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
 @container kr (min-width:560px){
-  body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek){display:grid;grid-template-columns:minmax(190px,280px) minmax(0,400px);grid-template-rows:1fr auto auto auto 1fr;grid-template-areas:"o ." "o h" "o p" "o e" "o .";justify-content:center;align-content:center;align-items:start;column-gap:clamp(var(--s7),7cqi,var(--s11));row-gap:var(--s3)}
-  body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>h2{grid-area:h}
-  body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>p{grid-area:p}
-  body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>.st-ornekler{grid-area:e;max-width:none;margin-top:var(--s2)}
+  body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos)){display:grid;grid-template-columns:minmax(190px,280px) minmax(0,400px);grid-template-rows:1fr auto auto auto 1fr;grid-template-areas:"o ." "o h" "o p" "o e" "o .";justify-content:center;align-content:center;align-items:start;column-gap:clamp(var(--s7),7cqi,var(--s11));row-gap:var(--s3)}
+  body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>h2{grid-area:h}
+  body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>p{grid-area:p}
+  body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>.st-ornekler{grid-area:e;max-width:none;margin-top:var(--s2)}
   body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>.kr-ornek{grid-area:o;align-self:center;max-width:none;margin:0 6% 0 0;width:auto}
+  body[data-studyo=gorsel] main#icerik #d-bos:not(.kr-bos)::after{grid-area:o;justify-self:stretch;inline-size:auto;max-inline-size:none;margin:0 6% calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k))) 0}
 }
 @container kr (min-width:760px){
   body[data-studyo=gorsel] main#icerik #d-bos>h2{font-size:var(--ck-fs-24);line-height:var(--ck-lh-24)}

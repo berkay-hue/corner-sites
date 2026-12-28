@@ -6,7 +6,7 @@ try{var ck=localStorage.getItem('smc-cerez');if(ck!=='all'&&ck!=='ess')r.classLi
 var m=/[?&#]tema=(koyu|acik|dark|light)(?![\w-])/.exec(location.search+location.hash);if(m&&window.ckTema)ckTema.uygula(m[1]==='koyu'||m[1]==='dark'?'koyu':'acik');
 /* A11-2: ortak panel davranışı (logo, hamburger, Corner Group bandı) — tek kez */
 /* Faz 9: panel.js artık <body>'nin ilk çocuğu (ayrıştırıcıyı bekleten, bant ilk karede); burada yalnız DOMContentLoaded yedeği: sayfa yüklemediyse ekle */
-var ek=function(){if(!window.__smcPanel&&!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f24';(document.head||r).appendChild(s)}}; /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
+var ek=function(){if(!window.__smcPanel&&!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f25';(document.head||r).appendChild(s)}}; /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ek);else ek();})();
 /* B-1 yoğunluk: html[data-yogunluk="sik"] (smc_yogunluk); ?yogunluk=sik|rahat (ya da #yogunluk=…) kaydetmeden uygulanır; sekmeler arası eşitlenir */
 (function(){var K='smc_yogunluk',d=document.documentElement;
@@ -32,13 +32,14 @@ if(d.readyState==='loading')d.addEventListener('readystatechange',function f(){d
    oturum anahtarının izine bağlı: başka oturumda ya da misafirde hiçbir şey yapılmaz; kişisel veri yok). r: rayda açık bağlantılar
    (av AI Video, ku Kütüphane, ed Editör; hak-cip.js /gen/quota yanıtını yazınca gizli kalması gerekene döner). d / n: bu sayfa + genişlikte
    doğrulama uyarısının / Üret'in altındaki notun yüksekliği → html[data-on-dogrula(-not)] + --on-dogrula(-not); studyo.css yeri ayırır,
-   uyarı ya da not gelince ayrılan yer kalkar */
+   uyarı ya da not gelince ayrılan yer kalkar. ek3: a = Ayarlar doğrulama kutusu (#a-dogrula) → html[data-on-a-dogrula] + --on-a-dogrula
+   (smc-hesap.css; hesap-ayar.js kutuyu çizince ust-hesap.js smcAyarYer yazar). Kayıt çıkışta silinir (YEREL_TAM) */
 (function(){var d=document,r=d.documentElement,y=null,t=null;
 function iz(x){var h=0;for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return (h>>>0).toString(36)}
 try{['sessionStorage','localStorage'].some(function(k){var v=window[k].getItem('smc-oturum');if(v&&/^[A-Za-z0-9_-]{43}$/.test(v)){t=v;return true}return false});
   if(!t)return;y=JSON.parse(localStorage.getItem('smc-kabuk-ipucu')||'null');if(!y||typeof y!=='object'||y.f!==iz(t))return}catch(e){return}
 var K=location.pathname+'|'+window.innerWidth;
-[['d','on-dogrula'],['n','on-dogrula-not']].forEach(function(o){var m=y[o[0]],h=m&&typeof m==='object'?m[K]:0;if(typeof h==='number'&&h>0&&h<480){r.setAttribute('data-'+o[1],'');r.style.setProperty('--'+o[1],h+'px')}});
+[['d','on-dogrula'],['n','on-dogrula-not'],['a','on-a-dogrula']].forEach(function(o){var m=y[o[0]],h=m&&typeof m==='object'?m[K]:0;if(typeof h==='number'&&h>0&&h<480){r.setAttribute('data-'+o[1],'');r.style.setProperty('--'+o[1],h+'px')}});
 var A={av:'data-aivideo',ku:'data-kutuphane',ed:'data-editor'},sec=String(y.r||'').split(' ').filter(function(k){return A.hasOwnProperty(k)}).map(function(k){return '.st-rail a.st-link['+A[k]+'][hidden]'}).join(',');
 if(!sec||typeof MutationObserver!=='function')return;
 /* ray ayrıştırılırken (her parça eklenince, boyamadan önce) açılır; ray bitince (ardından kardeş gelince) ya da DOMContentLoaded'da bırakılır */
