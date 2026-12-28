@@ -207,15 +207,16 @@ const SIRALAR = ["yeni", "eski", "ad", "boyut"];
 // Katlama: SQLite lower() yalnız ASCII; Türkçe büyük harfler elle küçültülür, ı/İ → i (iki yanda aynı kural)
 // ktux2 (VE-4): eski satırlarda macOS'un ayrışık (NFD) yazımı ("U" + U+0308) aramada bulunsun diye birleşik işaret çiftleri ÖNCE
 // birleştirilir (u + U+0308 → ü; AD_SIRA_TR'deki çiftler). İşareti silmek yetmez: "u" ile "ürün" eşleşmez. Tek seferlik D1 UPDATE yok;
-// yeni kayıt zaten NFC (adOf, etiketler). Kapsam Türkçe harfler; öteki aksanlar (e + U+0301 …) eski satırda katlanmaz (bilinen sınır).
+// yeni kayıt zaten NFC (adOf, etiketler). Kapsam Türkçe harfler; öteki aksanlar (e + U+0301 …) SQL'de birleşmez: o satırlar için
+// arama, girdinin NFD hâliyle ikinci bir LIKE koşulu ekler (katla(s, "NFD"); yalnız iki desen farklıysa — Türkçe girdide SQL aynı kalır).
 const KATLA = [
   ["I\u0307", "i"], ["i\u0307", "i"], ["C\u0327", "ç"], ["c\u0327", "ç"], ["G\u0306", "ğ"], ["g\u0306", "ğ"],
   ["O\u0308", "ö"], ["o\u0308", "ö"], ["S\u0327", "ş"], ["s\u0327", "ş"], ["U\u0308", "ü"], ["u\u0308", "ü"],
   ["İ", "i"], ["ı", "i"], ["Ç", "ç"], ["Ğ", "ğ"], ["Ö", "ö"], ["Ş", "ş"], ["Ü", "ü"],
 ];
 export const KATLA_SQL = x => `lower(${KATLA.reduce((a, [b, y]) => `replace(${a}, ${sqlLit(b)}, ${sqlLit(y)})`, x)})`;
-// JS ikizi (arama girdisi): önce NFC, sonra aynı çiftler, sonra yalnız ASCII küçültme (SQLite lower() gibi)
-export const katla = s => KATLA.reduce((a, [b, y]) => a.split(b).join(y), String(s).normalize("NFC")).replace(/[A-Z]/g, h => h.toLowerCase());
+// JS ikizi (arama girdisi): önce NFC (ya da verilen biçim), sonra aynı çiftler, sonra yalnız ASCII küçültme (SQLite lower() gibi)
+export const katla = (s, bicim = "NFC") => KATLA.reduce((a, [b, y]) => a.split(b).join(y), String(s).normalize(bicim)).replace(/[A-Z]/g, h => h.toLowerCase());
 const likeKacir = s => s.replace(/[\\%_]/g, "\\$&");
 // K-sira: "Ada göre" Türk alfabesiyle (a b c ç d e f g ğ h ı i j … o ö p r s ş t u ü v y z). D1'de ICU yok (TEXT karşılaştırması
 // UTF-8 bayt sırası, lower() yalnız ASCII): ç/ğ/ı/ö/ş/ü 'z'den sonraya düşerdi. Sıra anahtarı: Türkçe harf, alfabede kendinden önceki
@@ -309,8 +310,11 @@ async function liste(c) {
   }
   if (ara) {
     const k = `%${likeKacir(katla(ara))}%`;
-    where += ` AND (${KATLA_SQL("ad")} LIKE ? ESCAPE '\\' OR ${KATLA_SQL("etiket")} LIKE ? ESCAPE '\\')`;
-    binds.push(k, k);
+    // ktux2: eski satırda NFD saklanmış Türkçe dışı aksan (Café, Niño) NFC girdiyle eşleşmez → girdinin NFD deseni de denenir
+    const kd = `%${likeKacir(katla(ara, "NFD"))}%`;
+    const kosul = `${KATLA_SQL("ad")} LIKE ? ESCAPE '\\' OR ${KATLA_SQL("etiket")} LIKE ? ESCAPE '\\'`;
+    if (kd !== k) { where += ` AND (${kosul} OR ${kosul})`; binds.push(k, k, kd, kd); }
+    else { where += ` AND (${kosul})`; binds.push(k, k); }
   }
   const copZaman = cop && (sira === "yeni" || sira === "eski");
   const ss = copZaman ? COP_SIRA_SQL[sira] : sira === "ad" && dil === "en" ? AD_SIRA_EN : SIRA_SQL[sira];

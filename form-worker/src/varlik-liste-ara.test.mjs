@@ -354,6 +354,30 @@ test("ktux2 VE-4: NFD yazılmış adlar ve etiketler aramada bulunur (eski satı
   assert.deepEqual(ids(await call("GET", `/app/varlik?etiket=${enc("kampanya")}`)), []);
 });
 
+test("ktux2 VE-4 (inceleme 2): eski NFD satırda Türkçe dışı aksan (Café, Niño) NFC ve NFD girdiyle bulunur; Türkçe girdide SQL tek koşul", async () => {
+  const { db, call } = setup();
+  const nfd = s => s.normalize("NFD");
+  const cafe = ekle(db, 1, { ad: nfd("Café-menü.png") });
+  const nino = ekle(db, 1, { ad: "afis", etiket: nfd("niño") });
+  const yeni = ekle(db, 1, { ad: "Café yeni.png" });
+  const urun = ekle(db, 1, { ad: nfd("Ürün-foto.png") });
+  const ara = async q => ids(await call("GET", `/app/varlik?q=${enc(q)}`));
+  assert.deepEqual(await ara(nfd("Café")), [yeni, cafe], "Finder'dan yapıştırılan NFD girdi (gerileme yok)");
+  assert.deepEqual(await ara("café"), [yeni, cafe], "NFC girdi eski NFD satırı da bulur");
+  assert.deepEqual(await ara(nfd("CAFÉ-MENÜ")), [cafe]);
+  assert.deepEqual(await ara("Niño"), [nino], "etiket");
+  assert.deepEqual(await ara(nfd("niño")), [nino]);
+  assert.deepEqual(await ara("cafe"), [cafe], "NFC satırda işaret silinmez; eski NFD satırda taban harf öneki eşleşir (tabanda da böyle, bilinen sınır)");
+  assert.deepEqual(await ara("ürün"), [urun]);
+  // SQL biçimi: Türkçe girdide desen NFC/NFD'de aynı → tek koşul (iki bağ); Türkçe dışı aksanda ikinci koşul (dört bağ)
+  const binds = [];
+  const prep = db.prepare.bind(db);
+  db.prepare = sql => { const st = prep(sql); if (/FROM marka_varlik WHERE/.test(sql) && /LIKE/.test(sql)) binds.push((sql.match(/LIKE \?/g) || []).length); return st; };
+  await ara("ürün"); await ara("café");
+  db.prepare = prep;
+  assert.deepEqual(binds.slice(-2), [2, 4]);
+});
+
 test("ktux2 VE-4: yeni kayıt ve ad değiştirme NFC saklar; NFD ad + etiket 'ürün' aramasında çıkar", async () => {
   const { db, call } = setup();
   const nfd = s => s.normalize("NFD");
