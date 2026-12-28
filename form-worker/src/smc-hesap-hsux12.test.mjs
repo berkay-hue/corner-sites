@@ -1,11 +1,11 @@
 // node --test src/smc-hesap-hsux12.test.mjs — hsux12: Bağlantılar kartındaki "Son eşitleme" yalnız biten senkron turunun anı (istemci yanı).
 // Gerçek fonksiyonlar (smc-hesap.js dilimleri) vm'de, sahte DOM (hsux10 düzeni); ağ yok, gerçek OAuth/senkron yok.
 // 1) sonEsitleme/bagDurum: sunucu last_sync_at gönderiyorsa (0061) "Son eşitleme" ondan; null ise satır yok (hiç eşitlenmedi, ya da
-//    yeniden bağlandıktan sonra henüz tur bitmedi); alan hiç yoksa (eski sunucu / göç uygulanmamış) bugünkü gibi updated_at.
+//    başka hesap bağlandıktan sonra henüz tur bitmedi); alan hiç yoksa (eski sunucu / göç uygulanmamış) bugünkü gibi updated_at.
 // 2) Koptu kartı ("Koptu: {t}") updated_at'ten kalır (kopma anı); sync (esit) kartında tazelik yine yok; hsux6/hsux10 düzeni aynı.
 // 3) Liste akışı (baglarGetir): /app/connections yanıtındaki last_sync_at karta geçer; updated_at "az önce" olsa da kart onu söylemez.
 // 4) Yeni metin yok (var olan "Son eşitleme: {t}" / "Last sync: {t}"); sunucu sözleşmesi (oauth.js) — last_sync_at yalnız bitir'de.
-// ?v: smc-hesap.js f100 (33 HTML) — hsux10 f99 üstüne; smc-hesap.css değişmedi (f72).
+// ?v: smc-hesap.js f101 (33 HTML) — hsux10 f99 üstüne; smc-hesap.css değişmedi (f72).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -196,28 +196,29 @@ test("4a) yeni metin yok: EN sözlüğünde 'Son eşitleme: {t}' aynı; dilimde 
   // dizeler: yalnız var olan ikisi (tazelik + sync satırı); yeni t('…') yok
   assert.deepEqual([...new Set((BAG.match(/'Son eşitleme[^']*'/g) || []))].sort(), ["'Son eşitleme olmadı; kendiliğinden yeniden deneniyor.'", "'Son eşitleme: {t}'"]);
 });
-test("4b) sunucu sözleşmesi: last_sync_at yalnız syncDue bitir'de yazılır; liste alanı döner (yeniden bağlamadan öncesi değil); 0061 yalnız ADD COLUMN", () => {
+test("4b) sunucu sözleşmesi: last_sync_at'i yalnız syncDue bitir şimdiye çeker; bağlama yalnız aynı hesapta korur; liste alanı döner; 0061 yalnız ADD COLUMN", () => {
   const W = readFileSync(new URL("./oauth.js", import.meta.url), "utf8");
   const yazan = W.split("\n").filter((l) => /last_sync_at = datetime\('now'\)/.test(l));
   assert.equal(yazan.length, 1);
-  assert.match(yazan[0], /const bitir = son => env\.DB\.prepare\(`UPDATE social_accounts SET next_sync_at = MAX\(/);
-  assert.match(W, /CASE WHEN last_sync_at >= COALESCE\(connected_at, created_at\) THEN last_sync_at END AS last_sync_at/);
+  assert.match(yazan[0], /\bbitir\b[^\n]*UPDATE social_accounts SET/);
+  // finishOAuth upsert'ü: aynı external_id → eski değer, değilse NULL (inceleme 1); listede connected_at süzgeci yok
+  assert.match(W, /last_sync_at = CASE WHEN social_accounts\.external_id = excluded\.external_id THEN social_accounts\.last_sync_at END/);
+  assert.doesNotMatch(W, /last_sync_at >= COALESCE\(connected_at/);
   assert.match(W, /\.\.\.\(MISSING\.last_sync_at \? \{\} : \{ last_sync_at: r\?\.last_sync_at \?\? null \}\)/);
   assert.match(W, /updated_at: r\?\.updated_at \?\? null/, "updated_at yanıtta kalır");
   const G = readFileSync(new URL("../migrations/0061_social_last_sync.sql", import.meta.url), "utf8");
   assert.deepEqual(G.split("\n").filter((l) => l.trim() && !l.startsWith("--")), ["ALTER TABLE social_accounts ADD COLUMN last_sync_at TEXT;"]);
 });
-test("?v: smc-hesap.js f100 (33 HTML) TR + EN; eski f99 hiçbir HTML'de yok; smc-hesap.css f72 aynı; V tablolarında f100 başta", () => {
+test("?v: smc-hesap.js f101 (33 HTML) TR + EN; eski sürüm hiçbir HTML'de yok; V tablolarında f101 başta", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
-  const say = { j: 0, en: 0, sh: 0 };
+  const say = { j: 0, en: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    const n = (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f100" defer><\/script>/g) || []).length;
+    const n = (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f101" defer><\/script>/g) || []).length;
     say.j += n; if (p.startsWith("en/")) say.en += n;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f\d\d"/.test(h), p); }
-  assert.deepEqual(say, { j: 33, en: 16, sh: 12 });
+    assert.ok(!/smc-hesap\.js\?v=(?!f101")/.test(h), p); }
+  assert.deepEqual(say, { j: 33, en: 16 });
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f100", "f99", "f98",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f101", "f100", "f99", "f98",'), f);
 });

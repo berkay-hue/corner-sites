@@ -6109,8 +6109,8 @@ test("synctik4 Instagram o2 eski imleci: synctik3'ün yarım turu (o1 ilk 6'yı 
 });
 
 // hsux12: "Son eşitleme" yalnız biten senkron turundan (social_accounts.last_sync_at, 0061; syncDue bitir). updated_at'i yazan öteki yollar
-// (hata, uyuşmazlık sayacı, ara parça, yeniden bağlama) last_sync_at'e dokunmaz; liste yeniden bağlamadan önceki turu döndürmez
-test("hsux12 last_sync_at: yalnız biten tur yazar; hata, uyuşmazlık ve ara parça yazmaz; liste alanı döner, yeniden bağlamadan öncekini değil", async t => {
+// (hata, uyuşmazlık sayacı, ara parça) last_sync_at'e dokunmaz; liste alanı olduğu gibi döner
+test("hsux12 last_sync_at: yalnız biten tur yazar; hata, uyuşmazlık ve ara parça yazmaz; liste alanı döner", async t => {
   t.mock.method(console, "log", () => {});
   const { db, env, call, join } = await setup({ ...TT_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
   const a = await join("brand", "son@x.co");
@@ -6164,17 +6164,64 @@ test("hsux12 last_sync_at: yalnız biten tur yazar; hata, uyuşmazlık ve ara pa
   assert.notEqual(s.updated_at, "2000-01-02 00:00:00");
   assert.equal(db.prepare("SELECT sync_changes FROM social_accounts WHERE user_id = ?").get(a.id).sync_changes, 1);
 
-  // Yeniden bağlama (connected_at son turdan yeni): önceki bağın turu sayılmaz → null; updated_at yine dolu
+  // connected_at tek başına süzmez (inceleme 1): son turdan yeni connected_at alanı gizlemez; sıfırlama finishOAuth'ta (ayrı test)
   db.prepare("UPDATE social_accounts SET connected_at = datetime('now'), sync_changes = 0 WHERE user_id = ?").run(a.id);
   r = await liste();
-  assert.equal(r.last_sync_at, null);
+  assert.equal(r.last_sync_at, "2000-01-02 00:00:00");
   assert.ok(r.updated_at);
   // Sonraki tam tur yine yazar
   vadeli();
-  db.prepare("UPDATE social_accounts SET connected_at = '2000-01-03 00:00:00' WHERE user_id = ?").run(a.id);
   assert.equal((await syncDue(env, fakeFetch(ttRoutes()))).synced, 1);
   assert.notEqual(satir().last_sync_at, "2000-01-02 00:00:00");
   assert.equal((await liste()).last_sync_at, satir().last_sync_at);
+});
+
+// hsux12 inceleme 1: "Paylaşım izni ver" ya da aynı hesabı yeniden bağlama finishOAuth upsert'inden geçer (connected_at = şimdi);
+// ölçümler kaldığı için "Son eşitleme" de kalır. Başka hesap ya da koparılmış bağ (external_id NULL) alanı sıfırlar
+test("hsux12 finishOAuth: aynı hesap yeniden bağlanınca last_sync_at kalır; başka hesap ve koparıp yeniden bağlama sıfırlar; göçsüz bağlama düşmez", async t => {
+  t.mock.method(console, "log", () => {});
+  let net = fakeFetch([]);
+  t.mock.method(globalThis, "fetch", (...a) => net(...a));
+  const { db, env, call, join } = await setup({ ...IG_ENV, OAUTH_TOKEN_KEY: KEY });
+  const a = await join("influencer", "yb@x.co");
+  const connect = async routes => {
+    const ticket = await land(env, await start(call, a.token));
+    net = fakeFetch(routes);
+    const r = await finish(call, a.token, ticket);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+  };
+  const son = () => db.prepare("SELECT last_sync_at FROM social_accounts WHERE user_id = ? AND platform = 'instagram'").get(a.id).last_sync_at;
+  const liste = async () => (await call("GET", "/app/connections", { token: a.token })).body.connections.find(c => c.platform === "instagram");
+  const tur = () => db.prepare("UPDATE social_accounts SET last_sync_at = '2000-01-02 00:00:00', connected_at = '2000-01-01 00:00:00' WHERE user_id = ?").run(a.id);
+  MISSING.last_sync_at = false;
+  try {
+    await connect(igRoutes());
+    assert.equal(son(), null);
+    tur();
+    // Aynı hesap (1784) yeniden: connected_at şimdi, last_sync_at ve liste aynı
+    await connect(igRoutes());
+    assert.equal(son(), "2000-01-02 00:00:00");
+    assert.notEqual(db.prepare("SELECT connected_at FROM social_accounts WHERE user_id = ?").get(a.id).connected_at, "2000-01-01 00:00:00");
+    assert.equal((await liste()).last_sync_at, "2000-01-02 00:00:00");
+    // Başka hesap (9999): önceki hesabın turu sayılmaz
+    await connect(igRoutes([IG_9999]));
+    assert.equal(son(), null);
+    assert.equal((await liste()).last_sync_at, null);
+    // Koparıp aynı hesabı yeniden bağlama: koparma external_id'yi NULL yapar (ölçümler silinir) → sıfır
+    tur();
+    net = fakeFetch([]);
+    assert.equal((await call("POST", "/app/disconnect", { token: a.token, body: { platform: "instagram" } })).status, 200);
+    await connect(igRoutes([IG_9999]));
+    assert.equal(son(), null);
+    // Göçsüz (0061 yok): bağlama bir kez sütunsuz yola düşer, 200 döner
+    db.exec("ALTER TABLE social_accounts DROP COLUMN last_sync_at");
+    await connect(igRoutes());
+    assert.equal(MISSING.last_sync_at, true);
+    assert.equal(db.prepare("SELECT external_id FROM social_accounts WHERE user_id = ?").get(a.id).external_id, "1784");
+    assert.equal("last_sync_at" in await liste(), false);
+  } finally {
+    MISSING.last_sync_at = false;
+  }
 });
 
 test("hsux12 last_sync_at: göç (0061) uygulanmadan worker düşmez — senkron turu biter, liste alanı göndermez (updated_at'e düşer)", async t => {
@@ -6210,6 +6257,7 @@ test("hsux12 kolonOr: yalnız o sütunun 'no such column' hatasında bir kez sü
   t.mock.method(console, "log", () => {});
   const { kolonOr, kolonYok } = await import("./oauth.js");
   assert.equal(kolonYok(new Error("D1_ERROR: no such column: last_sync_at: SQLITE_ERROR"), "last_sync_at"), true);
+  assert.equal(kolonYok(new Error("no such column: social_accounts.last_sync_at"), "last_sync_at"), true);
   assert.equal(kolonYok(new Error("no such column: last_sync_atx"), "last_sync_at"), false);
   assert.equal(kolonYok(new Error("no such table: social_accounts"), "last_sync_at"), false);
   try {
