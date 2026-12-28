@@ -191,12 +191,16 @@ test("2 H-8: her satırın başında 48 px küçük resim kabı (aria-hidden, t�
 });
 
 test("2 H-8: kucukKoru — çöp görünümünde ana liste + çöp id'leri korunur (ana liste çizimi çöp küçük resimlerini bırakmaz); ana görünümde yalnız ana liste", () => {
-  const cagri = [];
-  const c = vm.createContext({ S: { gorunum: "cop", ogeler: [{ id: 1 }, { id: 2 }] }, a: { ORNEK: false }, str: (x) => String(x), V: { kucukBirakHaric: (l) => cagri.push(l) }, copOgeler: [{ id: 9 }, { id: 8 }] });
+  /* ktux11 (HI-6a): bırakma yalnız 200 sınırında; korunan küme ana liste (+ çöp görünümünde çöp) + en son kullanılanlar (toplam 200) */
+  const cagri = [], iz = () => new Map(Array.from({ length: 205 }, (_, i) => ["k" + i, 1]));
+  const c = vm.createContext({ S: { gorunum: "cop", ogeler: [{ id: 1 }, { id: 2 }] }, a: { ORNEK: false }, str: (x) => String(x), V: { kucukBirakHaric: (l) => cagri.push(l) }, copOgeler: [{ id: 9 }, { id: 8 }],
+    KUCUK_SINIR: 200, kucukIz: iz(), Array, Set });
   vm.runInContext(kes(KOD, "function copIdler(") + kes(KOD, "function kucukKoru(") + ";this.f=kucukKoru", c);
-  c.f(); c.S.gorunum = "ana"; c.f(); c.a.ORNEK = true; c.f();
-  assert.deepEqual(cagri.map((x) => [...x]), [["1", "2", "9", "8"], ["1", "2"]]);
-  assert.match(kes(KOD, "function ciz("), /kucukKoru\(\);/);
+  c.f(); c.S.gorunum = "ana"; c.kucukIz = iz(); c.f(); c.a.ORNEK = true; c.kucukIz = iz(); c.f();
+  assert.equal(cagri.length, 2, "ÖRNEK kipte çağrı yok");
+  assert.deepEqual([...cagri[0]].slice(0, 4), ["1", "2", "9", "8"]); assert.equal(cagri[0].length, 200);
+  assert.deepEqual([...cagri[1]].slice(0, 3), ["1", "2", "k204"], "ana görünümde çöp id'leri yok; sonra en yeni izlenen");
+  assert.match(kes(KOD, "function izgaraSonra("), /kucukKoru\(\);/);
   assert.match(kes(KOD, "function copCiz("), /kucukKoru\(\);/);
 });
 
@@ -406,7 +410,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 40, "varlik.css": 35, "varlik-cop.js": 8, "aivideo-klip-arayuz.js": 34 }; /* ktux12 rebase: en yüksek +1 */
+  const G = { "varlik-sayfa.js": 41, "varlik.css": 35, "varlik-cop.js": 8, "aivideo-klip-arayuz.js": 34 }; /* ktux12 rebase: en yüksek +1 */
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

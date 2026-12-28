@@ -293,7 +293,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.match(H, /<body class="hs-govde" data-sayfa="kutuphane" data-korumali>/);
     assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f35">'));
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f40" defer', '/assets/smc-hesap.js?v=f113" defer',
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f41" defer', '/assets/smc-hesap.js?v=f113" defer',
       '/assets/ust-hesap.js?v=f49" defer', '/assets/hak-cip.js?v=f37" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');
@@ -427,8 +427,9 @@ test('varlik-sayfa.js bellek: video/PDF indirme imzalı URL, tam boy bırakılı
   assert.match(kes(S, 'function videoKoru('), /V\.imzaYenile\(id\)/);
   assert.match(S, /videoKoru\(vd,id\);vd\.src=r\.url/);
   assert.match(S, /dOn\.addEventListener\('close'[^]*?V\.tamBirak\(onId\)/);
-  /* ktux13: ciz → kucukKoru (ana liste + çöpteki görünen satırlar korunur) → V.kucukBirakHaric */
-  assert.match(kes(S, 'function ciz('), /kucukKoru\(\)/);
+  /* ktux13: ciz → kucukKoru (ana liste + çöpteki görünen satırlar korunur) → V.kucukBirakHaric; ktux11: ciz'in sonu izgaraSonra, bırakma yalnız 200 sınırında */
+  assert.match(kes(S, 'function ciz('), /izgaraSonra\(\)/);
+  assert.match(kes(S, 'function izgaraSonra('), /kucukKoru\(\)/);
   assert.match(kes(S, 'function kucukKoru('), /V\.kucukBirakHaric\(/);
   assert.match(S, /r\.kaldirildi\?' '\+V\.metin\('yarim',DIL\)/);
 });

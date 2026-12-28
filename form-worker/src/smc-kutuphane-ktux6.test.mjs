@@ -71,7 +71,7 @@ function kuyrukKur({ en = false, sonuc = {}, gorunenIds = null, gorunum = "ana",
     CK: { toast: (o) => { const t = { o, kapandi: 0, kapat() { t.kapandi++; } }; toastlar.push(t); return t; } },
     gorunen: () => (gorunenIds || yuklemeler.map((y) => "y-" + y.f.name)).map((id) => ({ id })), suzgecTemizle: (ids) => cagri.push("suzgecTemizle:" + ids.join(",")),
   });
-  vm.runInContext(KUYRUK_KOD + "\nvar cikisDinle=false;var yeniZ=0,bitisT=null,partiNo=0;var dusen=new Set();this.dusen=dusen;this.f=sirayiIsle;this.bitisBildir=bitisBildir;this.yuzde=yuzde;this.tekrarMi=tekrarMi;this.bitisMetni=bitisMetni;", ctx);
+  vm.runInContext(KUYRUK_KOD + "\nfunction yukSonuTazele(p){return yukleListe(false,!!p)} /* ktux11: başa ekleme yolu smc-kutuphane-ktux11 testinde; burada eski tazeleme yolu */\nvar cikisDinle=false;var yeniZ=0,bitisT=null,partiNo=0;var dusen=new Set();this.dusen=dusen;this.f=sirayiIsle;this.bitisBildir=bitisBildir;this.yuzde=yuzde;this.tekrarMi=tekrarMi;this.bitisMetni=bitisMetni;", ctx);
   let no = 0;
   const ekleDosya = (ad, { logo = false, etiket = "" } = {}) => {
     const n = ++no, li = E("li", "vk-is"), f = { name: ad };
@@ -102,7 +102,7 @@ test("1 OZ-3b: 3 dosyada biri 500 → tek toast '2 dosya yüklendi, 1 dosya yük
   const e = kuyrukKur({ en: true });
   assert.equal(e.ctx.bitisMetni(1, 0), "1 file uploaded."); assert.equal(e.ctx.bitisMetni(3, 0), "3 files uploaded."); assert.equal(e.ctx.bitisMetni(0, 2), "2 files couldn’t be uploaded.");
   assert.ok(KOD.includes("if(S.gorunum==='ana'&&!sessiz)durum.textContent=sonucMetni(gorunen().length);"), "durum satırı kuyruk sonunda ayrıca duyurmaz");
-  assert.ok(KOD.includes("function partiSonu(p,ok){if(p&&!S.kilit)bitisBildir(p,ok===true)}") && KOD.includes("if(!S.kilit)yukleListe(false,!!p).then(function(ok){partiSonu(p,ok)},function(){partiSonu(p)});return}"));
+  assert.ok(KOD.includes("function partiSonu(p,ok){if(p&&!S.kilit)bitisBildir(p,ok===true)}") && KOD.includes("if(!S.kilit)yukSonuTazele(p).then(function(ok){partiSonu(p,ok)},function(){partiSonu(p)});return}") /* ktux11: başa ekleme ya da yeniden liste */);
 });
 test("1 UX-17: biten satırda çubuk yok, başta ✓ (ok) / ! (hata) ikonu, metin aynı; çalışırken yüzde (TR %45, EN 45%)", async () => {
   const t = kuyrukKur({ sonuc: { "b.png": [{ ok: false, hata: { _s: 500 } }] } });
@@ -309,7 +309,7 @@ test("değişmeyen: hak/kota/kilit/biçim sınırı metinleri bayt bayt aynı; s
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f35">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f40" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f35">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f41" defer></script>'), p);
     for (const e of ["varlik.css?v=f21", "varlik.css?v=f22", "varlik.css?v=f23", "varlik-sayfa.js?v=f26", "varlik-sayfa.js?v=f27", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
@@ -317,7 +317,7 @@ test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivide
     assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f34" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
   assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f35'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f40 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f35 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f41 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f35 "));
 });
 
 /* ---------- inceleme düzeltmeleri ---------- */
