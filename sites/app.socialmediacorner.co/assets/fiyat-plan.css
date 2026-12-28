@@ -4,6 +4,8 @@
 .pl-donem[hidden],[data-donem][hidden]{display:none}
 /* fyux7 (HI-5): seçici HTML'de görünür doğar (sonradan açılınca kartlar kayıyordu); JS yoksa (theme.js html.js yazmadıysa) gizli */
 html:not(.js) .pl-donem{display:none}
+/* fyux8 (fyux7 inceleme 3): fiyat-plan.js bağlanınca seçici data-hazir alır; betik yüklenemezse yer korunur (CLS 0), çalışmayan seçici görünmez */
+html.js .pl-donem:not([data-hazir]){visibility:hidden}
 /* fyux7 (OZ-5): kayıt/deneme bağlantıları yalnız misafire (ust-hesap.js .st-ust data-hesap yazar; studyo.css:137 deseni) */
 .st-ust[data-hesap="uye"]~.pl-sayfa [data-m="misafir"]{display:none}
 
@@ -61,6 +63,10 @@ html:not(.js) .pl-donem{display:none}
 /* ---- karşılaştırma tablosu: 40px satır, yapışkan başlık ---- */
 .pl-sayfa .pl-tablo-k{margin-top:var(--s8)}
 .pl-sayfa .pl-tablo-k h2{margin-bottom:var(--s3);font:var(--t-16-k);letter-spacing:var(--ls-n005)}
+/* fyux8 (OZ-3, UX-5): tablo "Tüm özellikleri karşılaştır" açılır alanında (görünüm .st-acilir, studyo.css); ≤560 fiyat-plan.js kapalı açar */
+.pl-sayfa .pl-karsilastir{padding-top:0;border-top:0}
+.pl-sayfa .pl-karsilastir>summary{color:var(--ink2)}
+.pl-sayfa .pl-karsilastir[open]>summary{margin-bottom:var(--s2)}
 .pl-sayfa .pl-kaydir{border-radius:var(--ck-r-lg)}
 .pl-sayfa .pl-kaydir:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .pl-sayfa .pl-tablo{min-width:var(--s-px560);border-collapse:separate;border-spacing:0;font:var(--t-13);font-variant-numeric:tabular-nums}
@@ -141,6 +147,8 @@ html:not(.js) .pl-donem{display:none}
   .pl-sayfa .pl-tablo.ck-tablo--kart tbody tr:hover>.pl-sutun-one{background:var(--renk-plan-one)}
   .pl-sayfa .pl-tablo.ck-tablo--kart caption{display:block;inline-size:100%;padding:0 0 var(--s2);border-top:0} /* fyux7 (OZ-4, UX-7): blok tablo içinde dar sütuna sıkışmaz; metin ve yeri K10'a kadar aynı */
   .pl-sayfa .pl-tablo.ck-tablo--kart a.bag{justify-self:start}
+  /* fyux8 (OZ-3): kapalı karşılaştırma tablo kartlarıyla aynı yüzeyde tam genişlik dokunma satırı; ok sağda */
+  .pl-sayfa .pl-karsilastir>summary{justify-content:space-between;min-height:var(--dokunma);padding:0 var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.pl-sayfa .pl-donem-d{transition:none}}
 @media (forced-colors:active){

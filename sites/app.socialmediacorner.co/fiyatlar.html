@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/fiyat-plan.css?v=f16">
+<link rel="stylesheet" href="/assets/fiyat-plan.css?v=f17">
 </head>
 <body class="hs-govde">
 <script src="/assets/panel.js?v=f22" async></script>
@@ -55,6 +55,7 @@
       <button type="button" class="pl-donem-d" data-secim="ay" aria-pressed="true">Aylık</button>
       <button type="button" class="pl-donem-d" data-secim="yil" aria-pressed="false">Yıllık <span class="pl-indirim rozet rozet-ok">%14 indirim</span></button>
       </div>
+      <p class="ck-gizli" role="status" data-pl-duyuru data-ay="Aylık fiyatlar gösteriliyor." data-yil="Yıllık fiyatlar gösteriliyor."></p>
       <p class="pl-kdv">Tüm fiyatlar KDV dahil. Yıllık ödemede %14 indirim. Yıllık planlarda iade yapılmaz.</p>
     </div>
   </div>
@@ -149,7 +150,9 @@
 
   <section class="pl-tablo-k" aria-labelledby="pl-tablo-b">
     <h2 id="pl-tablo-b">Planları karşılaştır</h2>
-    <div class="pl-kaydir" tabindex="0" role="region" aria-label="Plan karşılaştırma tablosu, yatay kaydırılabilir">
+    <details class="st-acilir pl-karsilastir" open data-pl-karsilastir>
+    <summary>Tüm özellikleri karşılaştır</summary>
+    <div class="pl-kaydir" data-pl-kaydir data-ad="Plan karşılaştırma tablosu, yatay kaydırılabilir">
       <table class="pl-tablo ck-tablo--kart">
         <caption>Yakında: LinkedIn ve Meta onayı bekleniyor.</caption>
         <thead>
@@ -173,6 +176,7 @@
         </tbody>
       </table>
     </div>
+    </details>
   </section>
 </main>
 
@@ -193,7 +197,7 @@
 </footer>
 <script src="/assets/studyo-kabuk.js?v=f62" defer></script>
 <script src="/assets/ust-hesap.js?v=f36" defer></script>
-<script src="/assets/fiyat-plan.js?v=fp2" defer></script>
+<script src="/assets/fiyat-plan.js?v=fp3" defer></script>
 <script src="/assets/fiyat-viral.js?v=2" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
