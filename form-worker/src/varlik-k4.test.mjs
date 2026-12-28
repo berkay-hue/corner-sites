@@ -280,7 +280,8 @@ test("göç 0051 yokken: kit uçları 503 not_ready; varlık silme yine çalış
   // logo doğrulaması geçse de yazımda tablo yok → 503
   const v = s.varlik(1, "logo");
   assert.deepEqual((await s.call("PUT", "/app/marka-kit", { body: { logo_id: v } })).body, { ok: false, error: "not_ready" });
-  assert.deepEqual((await s.call("POST", `/app/varlik/${v}/sil`, { body: {} })).body, { ok: true, id: v, silindi: true, cop: true, kalan_gun: 30, budanan: 0 });
+  assert.deepEqual((await s.call("POST", `/app/varlik/${v}/sil`, { body: {} })).body, { ok: true, id: v, silindi: true, cop: true, kalan_gun: 30, budanan: 0,
+    kota: { adet: 0, adet_max: 250, bayt: 0, bayt_max: 500_000_000, gun: 0, gun_max: 60 } });
   assert.deepEqual((await s.call("POST", `/app/varlik/${v}/kalici-sil`, { body: {} })).body, { ok: true, id: v, silindi: true, kalici: true });
   const v2 = s.varlik(1, "logo");
   assert.equal((await s.call("POST", `/app/varlik/${v2}/sil`, { body: {} })).status, 200);
