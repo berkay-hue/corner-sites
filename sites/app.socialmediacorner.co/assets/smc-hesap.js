@@ -527,7 +527,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f8','hesap-kurulum.js':'f4'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f8','hesap-kurulum.js':'f5'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
@@ -2290,7 +2290,8 @@ notAl();
 // Giriş ↔ kayıt geçişinde ?r= dönüş yolu korunur (stüdyo kapısı kayda ?r= ile yollar).
 (function(){var r=donusR();if(!r)return;[yol('giris'),yol('kayit')].forEach(function(p){var l=document.querySelectorAll('a[href="'+p+'"]');for(var i=0;i<l.length;i++)l[i].setAttribute('href',p+'?r='+encodeURIComponent(r))})})();
 // hsux5 (OZ-3): Kurulumda "sonra tamamla" ?r= hedefine gider (HTML href'i Genel bakış yedeği; hesap-kurulum.js aynı hedefi kullanır).
-(function(){var a=$('#k-atla'),r=donusR();if(a&&r)a.setAttribute('href',ORNEK&&API&&/^\/(en\/)?hesap\//.test(r)?r+'#ornek':r)})();
+// ÖRNEK kipinde adres gitYol kuralıyla yazılır (#ornek): boş formda doğrudan tık da örnek kipte kalır.
+(function(){var a=$('#k-atla');if(!a)return;var h=donusR()||a.getAttribute('href')||yol('genel');if(ORNEK&&API&&h.indexOf('#')<0)h+='#ornek';if(h!==a.getAttribute('href'))a.setAttribute('href',h)})();
 if(!ORNEK)yerelDinle();
 if(KORUMALI)korumaliBasla();else acikBasla();
 })();

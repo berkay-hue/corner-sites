@@ -764,7 +764,8 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle:hover{background:var(--yuzey-
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:1 1 100%;margin-left:0;justify-content:flex-start;min-height:var(--s7);padding-left:0}
 }
 @media (max-width:520px){
-  body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"]) .adim-ad{display:none}
+  /* hsux5: ad görünmez ama düğmenin erişilebilir adı kalır (display:none adı "2, düğme"ye düşürüyordu); .ck-gizli kalıbı */
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"]) .adim-ad{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   body[data-sayfa="kurulum"] .st-icerik .ozet .dokum{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -809,8 +810,6 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-onizle .gc-yazi{display:block;-webki
 @media (forced-colors:active){
   body[data-sayfa="kurulum"] .st-icerik .adimlar li::before{background:CanvasText}
   body[data-sayfa="kurulum"] .st-icerik .adimlar li[aria-current="step"] .adim-no{border-color:Highlight;background:Highlight;color:HighlightText}
-  /* hsux5: düzenleme kipinde gidilebilen adım adları altı çizili (zorunlu renklerde düğme çerçevesi yok) */
-  body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>.adim-git:enabled .adim-ad{text-decoration:underline}
   body[data-sayfa="baglantilar"] .st-icerik .bag-kart.sheet-hata{border-left:2px solid CanvasText}
 }
 @media print{
@@ -952,14 +951,20 @@ body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]::afte
 /* ===== hsux5 (OZ-5, UX-11, VE-13; K6): Kurulum düzenleme kipi =====
    Adım listesi öğeleri düğme (hesap-kurulum.js ilk kurulumda disabled bırakır: sihirbaz Devam/Geri ile ilerler; kayıtlı seste açar, her adıma
    doğrudan gidilir). Görünüm eski li ile aynı; dokunma alanı 44 px, eksi dikey pay satır yüksekliğini değiştirmez (ilk karede kayma yok).
-   Dar ekranda yalnız numarası görünen adım da 44 px genişlikte. Odak halkası içeride (adım çubuğu taşanı kırpar). */
-body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git{--adim-pay:calc((var(--isaret-k) - var(--dokunma)) / 2);display:flex;align-items:center;justify-content:center;gap:var(--s2);min-width:var(--dokunma);min-height:var(--dokunma);margin:var(--adim-pay) 0;padding:0;border:0;border-radius:var(--r-s);background:none;color:inherit;font:inherit;text-align:start;white-space:inherit;cursor:default}
+   Dar ekranda yalnız numarası görünen adım da 44 px genişlikte. Odak halkası içeride (adım çubuğu taşanı kırpar). position:relative: eksi payla
+   sonraki li'nin altında kalan kenar da tıklanır (konumlu öğe akıştakinin üstünde çizilir) ve dar ekranda gizli ad düğmenin içinde kalır. */
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git{--adim-pay:calc((var(--isaret-k) - var(--dokunma)) / 2);position:relative;display:flex;align-items:center;justify-content:center;gap:var(--s2);min-width:var(--dokunma);min-height:var(--dokunma);margin:var(--adim-pay) 0;padding:0;border:0;border-radius:var(--r-s);background:none;color:inherit;font:inherit;text-align:start;white-space:inherit;cursor:default}
 body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>.adim-git:enabled{color:var(--ink2)}
 /* ≤ 520 px yalnız numarası görünen adım: 44 px dokunma alanı yanlara taşar, yerleşim genişliği numara kadar kalır (320 px EN çubuk tek satır) */
 @media (max-width:520px){body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>.adim-git{margin-inline:var(--adim-pay)}}
 body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:enabled{cursor:pointer}
 body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:enabled:hover{color:var(--ink)}
 body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:enabled:hover .adim-ad{text-decoration:underline;text-underline-offset:0.2em}
+/* düzenleme kipi (ol[data-duzen]; hesap-kurulum.js): çubuk ilerleme değil gezinme — bağlantı çizgileri kalkar, gidilebilen adımın numara
+   halkası belirgin, adı altı çizili (dar ekranda yalnız numara görünse de sihirbazın "sıradaki adım"ından ayrışır). Yalnız renk/çizgi: kayma yok. */
+body[data-sayfa="kurulum"] .st-icerik .adimlar[data-duzen] li::before{visibility:hidden}
+body[data-sayfa="kurulum"] .st-icerik .adimlar[data-duzen] li:not([aria-current="step"])>.adim-git:enabled .adim-no{border-color:currentColor;color:inherit}
+body[data-sayfa="kurulum"] .st-icerik .adimlar[data-duzen] li:not([aria-current="step"])>.adim-git:enabled .adim-ad{text-decoration:underline;text-underline-offset:0.2em}
 body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}
 /* gizlenen rozet / atla / tarih: kit .rozet ve .btn görünümü [hidden]'ı ezmesin */
 body[data-sayfa="kurulum"] .st-icerik :is(#k-adim,#k-atla,#k-tarih)[hidden]{display:none}
@@ -968,6 +973,8 @@ body[data-sayfa="kurulum"] .st-icerik :is(#k-adim,#k-atla,#k-tarih)[hidden]{disp
    (ilk sütun en az başlık genişliğinde); dar ekranda tarih iki satıra kırılır, başlık satırından uzun olmaz. */
 body[data-sayfa="kurulum"] .st-icerik .ekran-bas{grid-template-columns:max-content minmax(0,1fr)}
 body[data-sayfa="kurulum"] .st-icerik .ekran-bas>#k-tarih{grid-column:2;grid-row:1;align-self:center;justify-self:end;margin:0;color:var(--ck-mute);font:var(--t-12);text-align:end}
+/* tarih parçası bölünmez: dar ekranda kırılma "Son güncelleme:" sonrasında olur, gün ile ay arasında olmaz */
+body[data-sayfa="kurulum"] .st-icerik #k-tarih>.hs-tarih-t{white-space:nowrap}
 /* Bağlantılar: LinkedIn + Instagram kartı her zaman var (bagP); iki iskelet kart gerçek kartın kalıbında (simge + ad, iki satır, düğme yeri) */
 body[data-sayfa="baglantilar"] .st-icerik .baglar[aria-busy="true"]{cursor:progress}
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-bas>.bag-iskelet-ad{width:var(--s-px120)}

@@ -6,7 +6,7 @@
    bakılmaz). İlk kurulum üç adımlı sihirbazdır; bitince (ya da boşken "Şimdilik atla" ile) ?r= hedefine, yoksa Genel bakış'a gidilir.
    "Kurulumu sonra tamamla" dolu alan varsa önce kaydeder (hata → bildirim, sayfada kalınır). Kayıtlı seste düzenleme kipi: adım listesi
    düğme olur (her adıma doğrudan), her adımda birincil "Kaydet", kayıttan sonra aynı adımda kalınır; adım rozeti ve atla gizlenir,
-   başlık altında "Son güncelleme: {t}".
+   başlık altında "Son güncelleme: {t}". Kayıt sürerken (Kaydet, Kurulumu bitir ya da "sonra tamamla") ikinci kayıt başlamaz.
    Modül kipinde (sıkı) çalışır. TR metinler kaynakta; EN karşılıkları C.en ile smc-hesap sözlüğüne eklenir. */
 (function(){
 'use strict';
@@ -33,23 +33,29 @@ if(dil==='en')C.en({"Adım {n} / 3":"Step {n} of 3",
 "Örnek gönderi":"Sample posts"});
 
 /* ---- kurulum: marka sesi ---- */
-var adim=1,kelimeler=[],ilkKurulum=true,TONLAR=[],guncel='';
+var adim=1,kelimeler=[],ilkKurulum=true,TONLAR=[],guncel='',kayitta=false;
 function secilenTon(){return TONLAR.filter(function(x){return x.checked}).map(function(x){return x.value})}
 /* PUT /app/voice gövdesi (biçimi değişmez) ve dolu mu: dört alandan biri yeter (J gbSesDolu ile aynı kural) */
 function govdeAl(){return {sector:$('#sektor').value,tones:secilenTon(),samples:[1,2,3].map(function(i){return $('#ornek-'+i).value.trim()}).filter(Boolean),banned:kelimeler.slice()}}
 function govdeDolu(g){return !!(g.sector||g.tones.length||g.samples.length||g.banned.length)}
 /* atla hedefi: ?r= (J aynı adresi #k-atla'ya yazar), yoksa Genel bakış */
 function atlaYol(){return donusR()||yol('genel')}
-/* OZ-8: ilk kurulumda dört alan da boşsa adım 3'te kayıt yok; birincil "Şimdilik atla" olur, aynı işi yapan "sonra tamamla" gizlenir */
+/* OZ-8: ilk kurulumda dört alan da boşsa adım 3'te kayıt yok; birincil "Şimdilik atla" olur */
 function bosAtla(){return ilkKurulum&&adim===3&&!govdeDolu(govdeAl())}
-function eylemCiz(){var y=$('#k-devam-yazi'),a=$('#k-atla'),b=bosAtla();
-  if(y)y.textContent=t(!ilkKurulum?'Kaydet':adim<3?'Devam':b?'Şimdilik atla':'Kurulumu bitir');
-  if(a)a.hidden=!ilkKurulum||b}
-function tarihCiz(){var p=$('#k-tarih');if(!p)return;var m=!ilkKurulum&&guncel?tarih(guncel):'';p.textContent=m?t('Son güncelleme: {t}',{t:m}):'';p.hidden=!m}
+/* Adım 3'te "sonra tamamla" gizli: birincil ("Kurulumu bitir" ya da boşken "Şimdilik atla") aynı işi yapar, iki eşdeğer eylem kalmaz */
+function eylemCiz(){var y=$('#k-devam-yazi'),a=$('#k-atla');
+  if(y)y.textContent=t(!ilkKurulum?'Kaydet':adim<3?'Devam':bosAtla()?'Şimdilik atla':'Kurulumu bitir');
+  if(a)a.hidden=!ilkKurulum||adim===3}
+/* tarih ayrı parça: dar ekranda "Son güncelleme:" sonrasında kırılır, gün ile ay arasında kırılmaz (.hs-tarih-t) */
+function tarihCiz(){var p=$('#k-tarih');if(!p)return;var m=!ilkKurulum&&guncel?tarih(guncel):'';p.textContent='';p.hidden=!m;if(!m)return;
+  var s=t('Son güncelleme: {t}',{t:m}),i=s.indexOf(m);if(i<0){p.textContent=s;return}
+  if(i)p.appendChild(d.createTextNode(s.slice(0,i)));p.appendChild(el('span','hs-tarih-t',m));if(i+m.length<s.length)p.appendChild(d.createTextNode(s.slice(i+m.length)))}
 function kurulumCiz(){
-  var duz=!ilkKurulum,ka=$('#k-adim');ka.textContent=t('Adım {n} / 3',{n:adim});ka.className='rozet rozet-notr';ka.hidden=duz;/* Faz 8: adım sayacı tek rozet kalıbı */
+  var duz=!ilkKurulum,ka=$('#k-adim'),ol=$('.adimlar');if(ol)ol.toggleAttribute('data-duzen',duz);ka.textContent=t('Adım {n} / 3',{n:adim});ka.className='rozet rozet-notr';ka.hidden=duz;/* Faz 8: adım sayacı tek rozet kalıbı */
   $$('[data-panel]').forEach(function(p){p.hidden=+p.getAttribute('data-panel')!==adim});
-  $$('.adimlar li').forEach(function(li){var n=+li.getAttribute('data-adim'),b=$('button',li);li.classList.toggle('bitti',!duz&&n<adim);if(n===adim)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');if(b)b.disabled=!duz});
+  $$('.adimlar li').forEach(function(li){var n=+li.getAttribute('data-adim'),b=$('button',li);li.classList.toggle('bitti',!duz&&n<adim);if(n===adim)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
+    /* düzenlemede odaklanan düğme de "geçerli adım" der (li görünüm için kalır) */
+    if(b){b.disabled=!duz;if(duz&&n===adim)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}});
   $('#k-geri').hidden=duz||adim===1;
   tarihCiz();tonSay();ornekSay();kelimeCiz();
 }
@@ -109,13 +115,13 @@ function kurulumKur(){
   var atla=$('#k-atla');
   if(atla)atla.addEventListener('click',function(e){
     if(!ilkKurulum||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-    if(bosMu(atla)){e.preventDefault();return}
+    if(kayitta||bosMu(atla)){e.preventDefault();return}
     if(!govdeDolu(govdeAl()))return;
     e.preventDefault();
     kaydet(atla,function(){notBirak('Marka sesin kaydedildi.','ok');gitYol(atlaYol())});
   });
   f.addEventListener('submit',function(e){
-    e.preventDefault();var b=$('#k-devam');if(bosMu(b))return;
+    e.preventDefault();var b=$('#k-devam');if(kayitta||bosMu(b))return;
     if(ilkKurulum&&adim<3){adimGit(adim+1);return}
     /* OZ-8: boş ilk kurulumda kayıt yapılmaz (Başlarken "yapılmadı" der; kurulum "kaydedildi" demez) */
     if(bosAtla()){gitYol(atlaYol());return}
@@ -128,9 +134,11 @@ function kurulumKur(){
     });
   });
 }
-/* PUT /app/voice (gövde govdeAl, biçimi değişmez). Düğme (ya da atla bağlantısı) yanıt gelene dek meşgul; başarıda son(j). */
+/* PUT /app/voice (gövde govdeAl, biçimi değişmez). Düğme (ya da atla bağlantısı) yanıt gelene dek meşgul; başarıda son(j).
+   kayitta: yanıt gelene dek ikinci kayıt başlamaz; "sonra tamamla" kaydederken Devam da kapalı (aria-disabled; çift PUT ve iki gidiş yarışı yok). */
 function kaydet(b,son){
-  var bitir=mesgul(b,'Kaydediliyor…');
+  var dv=$('#k-devam'),ek=!!dv&&b!==dv&&!dv.hasAttribute('aria-disabled');kayitta=true;if(ek)dv.setAttribute('aria-disabled','true');
+  var bitir0=mesgul(b,'Kaydediliyor…'),bitir=function(){bitir0();kayitta=false;if(ek)dv.removeAttribute('aria-disabled')};
   if(ORNEK){zaman(function(){bitir();son(null)},600);return}
   istek('/app/voice','PUT',govdeAl()).then(function(j){
     bitir();
