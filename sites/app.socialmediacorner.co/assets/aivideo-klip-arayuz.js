@@ -12,6 +12,8 @@
    ?v=f31: VCSS varlik.css f32'ye eş (ktux10 inceleme + son ?v artışı).
    ?v=f33: VCSS varlik.css f34'e eş (ktux13: çöp görünümü + inceleme, son ?v artışı).
    ?v=f34: VCSS varlik.css f35'e eş (ktux12 Seç kipi + inceleme, ktux13 üstüne; AI Video seçicisinde .vk-sec kullanılmaz).
+   ?v=f36: VCSS varlik.css f37'ye eş (ktux11b inceleme: Seç çubuğu sınıfla, div küçük resim tıklanmaz; AI Video seçicisi bunları kullanmaz, etkisiz).
+   ?v=f35: VCSS varlik.css f36'ya eş (ktux11b: Seç kipi kök sınıfla, visibility; AI Video seçicisi .vk-kart/.vk-sec kullanmaz, etkisiz).
    ?v=f27: VCSS varlik.css f28'e eş (ktux8 inceleme + son ?v artışı).
    ?v=f26: VCSS varlik.css f27'ye eş (ktux8: araç satırı, arama kutusu, kota dolu görünümü).
    ?v=f25: VCSS varlik.css f26'ya eş (ktux7 inceleme + son ?v artışı).
@@ -147,7 +149,7 @@
     }
 
     /* ---------- K5 Kütüphane: bayrak, modüller, plan kutusu ---------- */
-    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f35';
+    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f37';
     var kb = null, sonYar = false, hazir = 0, hazirT = 0, dinliyor = false, imzaBagli = false, secici = null, notEl = null;
     /* kutDurum() → true | false | null (henüz bilinmiyor: smc:kutuphane olayı beklenir) */
     function kutDurum() { var H = w && w.smcHak, k = H && H.kutuphane; return k && typeof k.acik === 'boolean' ? k.acik : null; }

@@ -1,4 +1,14 @@
-/* varlik.css?v=f35 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f37 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f37 (ktux11b inceleme + son ?v artışı): çubuk sınıfla (.vk-secbar:not(.vk-secbar--acik) display:none; B1/B2); div küçük resim
+   pointer-events:none (kipe bağlı imleç kuralı kalktı, geçişte 120 küçük resim yeniden hesaplanmaz); etiket özetinde görünürlük yalnız
+   ck-gizli metinde değişir; ad (.vk-ad) katmanın üstünde, kipte el — uzun adın title ipucu Seç kipinde de çıkar (B3). content-visibility
+   denendi: yerleşim değişikliği sayıldığı için her kartı yeniden yerleştirdi, kullanılmadı.
+   f36 (ktux11b, Seç geçişi < 100 ms): Seç kipi tek kök sınıfla — onay kutusu (.vk-sec) kip dışında visibility:hidden, ⋯ satırı ve
+   "Marka kiti" rozeti kipte visibility:hidden (display değişimi yok: kart boyu aynı, ızgara yeniden yerleşmez); el imleci kartı örten
+   görünmez ::before katmanında (kalıtılan imleç her kartın alt ağacını yeniden hesaplatıyordu); ✓ ikonu visibility:inherit (kip
+   dışında görünmez). f14 html:has(#vk-secbar…) scroll-padding yerine onay kutusu + "Daha fazla göster" scroll-margin (kökün stili
+   değişince bütün belge yeniden hesaplanıyordu; toplam pay aynı). ≥561 ve farede etiket kısa özeti hep yerleşir, kip dışında gizli,
+   kipte ck-gizli "Etiketler: …" okunur (ktux11 yan etkisi: kipte etiketler ekran okuyucudan tamamen gizliydi). .vk-secbar--isin (J barIsit).
    f35 (ktux12 inceleme + son ?v artışı; ktux13 f34 üstüne rebase, aşağıdaki f33 etiketli ktux12 notu da bu sürümde; f33 ktux12 hiç yayınlanmadı):
    Seç çubuğu kalıcı "Geri al" bildirim yığınının üstüne kalkar (--ck-toast-pay, aivideo.css .av-cubuk kalıbı;
    scroll-padding de payı içerir); forced-colors'ta 0 seçiliyken toplu düğme GrayText; ≤360'ta meşgulken "n seçildi" kırpılmasın diye
@@ -205,20 +215,35 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* ızgara */
 .vk-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:var(--g2);min-width:0;margin:0;padding:0;list-style:none}
 .vk-kart{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
-.vk-izgara--sec .vk-kart{cursor:pointer}
+/* ktux11b: Seç kipinde kartın tamamı el imleci — kartı örten görünmez katman (::before; tıklama kartın kendisine düşer, J seçimi değiştirir).
+   İmleç karta yazılsaydı kalıtılan özellik her kartın bütün alt öğelerini yeniden hesaplatırdı; katman yalnız kendisi değişir.
+   İlk çocuk olduğu için konumlu küçük resim ve onay kutusu katmanın üstünde kalır (z-index yok); süren yüklemenin kartında katman yok */
+.vk-kart::before{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer;visibility:hidden}
+.vk-izgara--sec .vk-kart:not(.vk-kart--suren,.vk-kart--iskelet)::before{visibility:visible}
+/* ktux11b inceleme (B2): önizlenemeyen küçük resim (PDF, yarım; div) hiç tıklanmaz — tıklama altındaki karta/katmana düşer (Seç kipinde
+   el imleci katmandan). Kipe bağlı imleç kuralı yok: geçişte 120 küçük resmin stili yeniden hesaplanmaz */
+div.vk-kucuk{pointer-events:none}
+/* ktux11b inceleme (B3): ad katmanın üstünde (konumlu; kip dışında da aynı) — Seç kipinde uzun adın tam hali title ipucunda görünür,
+   tıklama karta gider (seçer); imleç kipte el (yalnız ad: metin alt öğesi yok, kip geçişi tek öğe) */
+.vk-kart .vk-ad{position:relative}
+.vk-izgara--sec .vk-kart:not(.vk-kart--suren) .vk-ad{cursor:pointer}
 .vk-kart--secili{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 /* ktux6 (OZ-3b): yeni yüklenen kart 2 sn dış çerçeve (outline: kutu boyu değişmez), son çeyrekte söner; JS 2 sn sonra sınıfı kaldırır */
 .vk-kart--yeni{outline:2px solid var(--sel-mark);outline-offset:2px;animation:vk-yeni var(--sure-2000) linear forwards}
 @keyframes vk-yeni{0%,75%{outline-color:var(--sel-mark)}to{outline-color:transparent}}
-.vk-sec{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);border-radius:var(--ck-r-md)}
+/* ktux11b: onay kutusu kartla kurulu; Seç kipi dışında visibility:hidden (görünmez, sekmez, okunmaz, tıklanmaz). Kip tek kök sınıfla
+   (.vk-izgara--sec) değişir: görünürlük kalıtılan bağımsız özellik, mutlak kutu ve ⋯ satırı yerinde kalır — kart boyu aynı, ızgara yeniden yerleşmez.
+   İnceleme (B2): content-visibility denendi, yerleşim değişikliği sayıldığı için her kartı yeniden yerleştirdi (4x CPU'da +40–100 ms);
+   geçişte yalnız boyama düzeyindeki özellikler (visibility, cursor) değişir */
+.vk-sec{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);border-radius:var(--ck-r-md);visibility:hidden}
+.vk-izgara--sec .vk-sec{visibility:visible}
 /* ktux12 (UX-11): onay kutusu alanın tamamını kaplar ama görünmez (ad + klavye + dokunma); görünen 24 px rozet onun kardeşi */
 .vk-sec>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .vk-sec__rozet{display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--ink2);border-radius:var(--ck-r-full);background:var(--surface);pointer-events:none}
 #vk-kok .vk-sec__rozet>.ikon{width:16px;height:16px;stroke:var(--surface);stroke-width:2.5;visibility:hidden}
 .vk-sec>input:checked+.vk-sec__rozet{border-color:var(--ink);background:var(--ink)}
-#vk-kok .vk-sec>input:checked+.vk-sec__rozet>.ikon{visibility:visible}
+#vk-kok .vk-sec>input:checked+.vk-sec__rozet>.ikon{visibility:inherit}
 .vk-sec>input:focus-visible+.vk-sec__rozet{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.vk-izgara:not(.vk-izgara--sec) .vk-sec{display:none}
 .vk-kucuk{position:relative;display:grid;place-items:center;aspect-ratio:1/1;min-width:0;overflow:hidden;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2)}
 /* ktux7 (UX-10): yalnız önizlenebilen kartta küçük resim düğmedir (button.vk-kucuk); PDF ve yarım kartta imleç kartınki (Seç kipinde el) */
 button.vk-kucuk{width:100%;margin:0;padding:0;border:0;color:var(--ink2);cursor:pointer}
@@ -253,6 +278,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-menu-not{max-width:32ch;margin:0;padding:0 var(--ck-s12) var(--ck-s8);font:var(--t-12);color:var(--ink2);overflow-wrap:anywhere}
 .vk-kart-alt{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .vk-kart-alt>.ck-acilir{margin-inline-start:auto}
+/* ktux11b: Seç kipinde ⋯ satırı (Önizle/İndir + ⋯) yerini tutar ama görünmez; kart boyu değişmez (≤560'ta satır display:contents, aynı kalıtım) */
+.vk-izgara--sec .vk-kart-alt{visibility:hidden}
 .vk-menu{min-width:var(--kontrol-k);padding-inline:var(--s2)}
 #vk-kok .vk-menu>.ikon{margin-inline-end:0;fill:currentColor}
 /* ktux5 (Ç1): boş durum kartı kit ck-durum (dolgu, hizalama kitten); başlık satırı uzun arama metninde kırılır */
@@ -287,6 +314,10 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 
 /* Seç kipi alt çubuğu (yapışkan) */
 .vk-secbar{position:sticky;inset-block-end:0;z-index:var(--ck-z-yapiskan);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);box-shadow:var(--yuk-1)}
+/* ktux11b inceleme (B1/B2): çubuk sınıfla açılır (J vk-secbar--acik; hidden özniteliği kabuktaki :has(…[hidden]) kurallarıyla kökü yeniden
+   eşletiyordu). J liste değişince ve Seç'e yaklaşınca çubuğu görünmeden yerleştirir (barIsit; aynı görevde geri kapanır) */
+.vk-secbar:not(.vk-secbar--acik){display:none}
+.vk-secbar--isin{visibility:hidden}
 .vk-secbar__sayi{font:var(--t-14-k);color:var(--ink);font-variant-numeric:tabular-nums}
 .vk-secbar__eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
 /* ktux12: ≥561 metinli düğmeler — ⋯ (Tümünü seç / Seçimi temizle) ve sayı rozeti gizli, Vazgeç'te × yok; ⋯ paneli çubuğun üstüne açılır */
@@ -341,13 +372,26 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-etiketler{display:none}
   .vk-etiket-kisa{display:flex}
 }
+/* ktux11b: ≥561 ve faredeyken etiket düğmeleri Seç kipinde ekran okuyucudan gizli (kipte tıklama seçimdir); tam liste kısa özetin
+   ck-gizli "Etiketler: a, b" metninden okunur. Özet burada hep yerleşir: görünen parçaları yok, ck-gizli metni kip dışında visibility:hidden
+   (düğmelerle çift okunmaz), kipte görünür — ızgara yeniden yerleşmez. İnceleme (B2): görünürlük yalnız ck-gizli metinde değişir (özetin
+   gizli ikon ve parçaları geçişte yeniden hesaplanmaz). Dokunmatik/≤560 özeti yukarıda (hep görünür) */
+@media (min-width:561px) and (pointer:fine),(min-width:561px) and (pointer:none){
+  .vk-etiket-kisa{display:contents}
+  .vk-etiket-kisa>:not(.ck-gizli){display:none}
+  .vk-etiket-kisa>.ck-gizli{visibility:hidden}
+  .vk-izgara--sec .vk-etiket-kisa>.ck-gizli{visibility:visible}
+}
 @media (min-width:861px){
   /* f13: masaüstünde açık çerez bandı (boot.css st-kabuk şeridi .ckb: bottom 0, boy --cerez-h; panel.js html.ckb-acik) yapışkan Seç çubuğunu
      örtmesin — çubuk bandın üst kenarının --s2 üstünde durur; bant kapalıyken (sınıf yok) eski konum (0). ≤860 kuralı aşağıda. */
   html.ckb-acik:not(.pn-cekmece) .vk-secbar{inset-block-end:calc(var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))}
-  /* f14: çubuk boyu = 2 × --s3 dolgu + --kontrol-k düğme (+ kenarlık, --s2 payının içinde); bant açıkken çubuk bandın --s2 üstünde */
-  html:has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 2 + var(--ck-toast-pay,0px))}
-  html.ckb-acik:not(.pn-cekmece):has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 3 + var(--ck-toast-pay,0px))}
+  /* f14: çubuk boyu = 2 × --s3 dolgu + --kontrol-k düğme (+ kenarlık, --s2 payının içinde); bant açıkken çubuk bandın --s2 üstünde.
+     ktux11b: html:has(#vk-secbar…) scroll-padding yerine Seç kipinde odaklanan öğelerde scroll-margin (onay kutusu yalnız kipte odaklanır;
+     ızgaradan sonraki "Daha fazla göster" kipte). Kökün stili değişince Seç geçişinde bütün belge yeniden hesaplanıyordu. Toplam aynı:
+     html'in kendi payı (studyo.css: --cerez-h + --s2) + buradaki pay = f14 değerleri */
+  .vk-sec>input,.vk-izgara--sec~#vk-daha{scroll-margin-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) + var(--ck-toast-pay,0px))}
+  html.ckb-acik:not(.pn-cekmece) :is(.vk-sec>input,.vk-izgara--sec~#vk-daha){scroll-margin-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 2 + var(--ck-toast-pay,0px))}
 }
 @media (max-width:860px){
   /* studyo.css ≤860 px alt sekme çubuğu (fixed) ve açık çerez bandı (--cerez-h, studyo.css ile aynı) yapışkan Seç çubuğunu örtmesin */
@@ -465,7 +509,7 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 /* ktux9 (VE-3b): kayıtlı kit logosu olan kartta küçük resmin sol üst köşesinde nötr rozet (kart içinde mutlak; ızgara satırı aynı) */
 .vk-kit-rozet{position:absolute;inset-block-start:calc(var(--s3) + var(--s2));inset-inline-start:calc(var(--s3) + var(--s2));pointer-events:none}
 /* ktux9 inceleme (1): Seç kipinde onay kutusu aynı köşede — rozet gizlenir (seçim kutusunun üstüne binmez) */
-.vk-izgara--sec .vk-kit-rozet{display:none}
+.vk-izgara--sec .vk-kit-rozet{visibility:hidden}
 .vk-kit-giris{max-width:68ch}
 .vk-kit-etiket{font:var(--t-14-k);color:var(--ink)}
 .vk-kit-logolar{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--s3);min-width:0}

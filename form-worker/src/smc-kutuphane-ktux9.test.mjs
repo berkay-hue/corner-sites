@@ -288,7 +288,7 @@ test("8a VE-3a: tazele(ids) önbelleksiz GET; temiz kart yeniden çizilir (çöp
 });
 test("8b VE-3b/c: kit logosu kartında nötr 'Marka kiti' rozeti (mutlak); çöpe taşınan kit logosunun toast'una 'Marka kitinden de kalktı; geri alırsan döner.'", () => {
   assert.ok(KOD.includes("var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;"));
-  assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("li.insertBefore(cs,$('.vk-govde',li));")) /* ktux11: Seç kipinde onay kutusu yerinde (kk, kr, cs, g) */;
+  assert.ok(KOD.includes("ekle(li,kk,kr,cs,g,alt);")) /* ktux11b: onay kutusu kartla kurulur, sıra kk, kr, cs, g (kip dışında C gizler) */;
   assert.ok(KOD.includes("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');"));
   /* ktux12: tek toast metni copOzet'te; kit cümlesi geri alınabilen dosyalarda (Geri al varken) */
   assert.ok(kes(KOD, "function copOzet(").includes("if(g&&r.geri.some(function(id){return kitte.has(id)}))c.push(KIT_COP_M);"));
@@ -362,13 +362,13 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f35"], ["varlik-kit.js", "f5"], ["varlik-sayfa.js", "f42"]]) {
+    for (const [f, v] of [["varlik.css", "f37"], ["varlik-kit.js", "f5"], ["varlik-sayfa.js", "f44"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
   }
   for (const [s, f, v] of [["editor.html", "editor-ses.js", "f8"], ["en/editor.html", "editor-ses.js", "f8"], ["ai-video.html", "aivideo.js", "f94"], ["en/ai-video.html", "aivideo.js", "f94"],
-    ["ai-video.html", "aivideo-klip-arayuz.js", "f34"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f34"],
+    ["ai-video.html", "aivideo-klip-arayuz.js", "f36"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f36"],
     ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f27"], [s, "studyo-kurgu.js", "f60"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
@@ -377,16 +377,16 @@ test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; 
   assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f5'"));
   assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f5';"));
   assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f3'}"));
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f35'"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f37'"));
   assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f3'|kutuphane-secici\.js',\s*'f3'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f5"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f42"], ["assets/varlik.css", "f35"], ["assets/editor-ses.js", "f8"]]) {
+  for (const [f, v] of [["assets/varlik-kit.js", "f5"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f44"], ["assets/varlik.css", "f37"], ["assets/editor-ses.js", "f8"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });
 
 /* ---------- 11 inceleme düzeltmeleri (1, 2, 4, 6, 7, 8, 9) ---------- */
 test("11 inceleme: Seç kipinde rozet gizli; ≤360 kirli özette renk noktaları gizli; Logo yükle aria-busy + durum duyurusu; gizli girdi aria-hidden", async () => {
-  assert.ok(CSS.includes(".vk-izgara--sec .vk-kit-rozet{display:none}"), "(1) rozet onay kutusunun altında kalmaz");
+  assert.ok(CSS.includes(".vk-izgara--sec .vk-kit-rozet{visibility:hidden}"), "(1) rozet onay kutusunun altında kalmaz (ktux11b: visibility, ızgara yeniden yerleşmez)");
   assert.ok(/@media \(max-width:360px\)\{[^@]*\.vk-kit-ac__ipucu--kirli>\.vk-kit-ac__renk\{display:none\}/.test(CSS), "(2) dar ekranda rozet kırpılmaz");
   /* (2) özet kabı kirliyken sınıf alır, temizken bırakır */
   const t = vkKur({ kit: KIT }); await bekle();

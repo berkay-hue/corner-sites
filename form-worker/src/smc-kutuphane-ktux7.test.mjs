@@ -122,13 +122,14 @@ test("1 kart: Ç4 — ilk etiket + '+n' düz metin (tek etikette '+' yok); ≥56
   const tek = c.kart({ ...GORSEL, id: 8, etiket: "ekip", created_at: sql(0) });
   assert.equal(sinifli(tek, "vk-etiket-arti").length, 0);
   /* ktux11 (HI-8): Seç kipinde kart aynı kurulur (kip geçişi kartı yeniden kurmaz) — etiket düğmesi Tab durağı değil, küçük resim düğmesi
-     sekme dışı + aria-hidden (kart tıklaması seçimdir), ⋯ satırı saklı (li.vkAlt), onay kutusu var */
+     sekme dışı + aria-hidden (kart tıklaması seçimdir). ktux11b: ⋯ satırı ve onay kutusu her iki kipte DOM'da (görünürlük C'de) */
   const s = kartKur({ secKip: true }).kart({ ...GORSEL, created_at: sql(0) });
   assert.ok(sinifli(s, "vk-etiket").every((x) => x.tagName === "BUTTON" && x.getAttribute("tabindex") === "-1"), "Seç kipinde etiket Tab durağı değil");
   const sk = sinifli(s, "vk-kucuk")[0];
   assert.equal(sk.getAttribute("tabindex"), "-1"); assert.equal(sk.getAttribute("aria-hidden"), "true", "Seç kipinde küçük resim sekme dışı");
-  assert.equal(sinifli(s, "vk-kart-alt").length, 0, "⋯ satırı DOM'da değil"); assert.ok(s.vkAlt && s.vkAlt.sinif.has("vk-kart-alt"), "saklı");
+  assert.equal(sinifli(s, "vk-kart-alt").length, 1, "⋯ satırı DOM'da (C Seç kipinde visibility:hidden)"); assert.equal(s.vkAlt, undefined, "saklı düğüm yok");
   assert.equal(ara(s, (x) => x.ozn && x.ozn["data-vk"] === "sec").length, 1, "onay kutusu");
+  assert.equal(ara(k, (x) => x.ozn && x.ozn["data-vk"] === "sec").length, 1, "kip dışında da kurulu (C gizler)");
   assert.equal(sinifli(c.kart({ ...GORSEL, id: 9, etiket: "", created_at: sql(0) }), "vk-etiket-kisa").length, 0, "etiketsiz kartta satır yok");
 });
 
@@ -202,7 +203,10 @@ test("2 PDF ve yarım kart: küçük resim düğme değil (tıklama indirmez), i
   assert.ok(/(^|\n)\.vk-kucuk\{position:relative;[^}]*\}/.test(CSS) && !/(^|\n)\.vk-kucuk\{[^}]*cursor:pointer/.test(CSS), "div küçük resimde el imleci yok");
   assert.ok(CSS.includes("button.vk-kucuk{width:100%;margin:0;padding:0;border:0;color:var(--ink2);cursor:pointer}"));
   assert.ok(CSS.includes("button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}"));
-  assert.ok(CSS.includes(".vk-izgara--sec .vk-kart{cursor:pointer}"), "Seç kipinde kart (ve küçük resim) el imleci");
+  /* ktux11b: Seç kipinde el imleci kartı örten katmanda; ktux11b inceleme (B2): div küçük resim hiç tıklanmaz (pointer-events:none) —
+     imleç ve tıklama altındaki katmana/karta düşer, kipe bağlı imleç kuralı yok */
+  assert.ok(CSS.includes(".vk-kart::before{content:\"\";position:absolute;inset:0;border-radius:inherit;cursor:pointer;visibility:hidden}")
+    && CSS.includes("div.vk-kucuk{pointer-events:none}"), "Seç kipinde kart (ve küçük resim) el imleci");
 });
 test("2 odak hedefi: birincil() dar ekranda küçük resim düğmesi ya da ⋯ (PDF), genişte .vk-birincil; önizleme kapanınca genişte görünen Önizle'ye", () => {
   const k = { q: { "button.vk-kucuk": "kucuk", ".vk-menu": "menu", ".vk-birincil": "bir" } }, pdf = { q: { ".vk-menu": "menu", ".vk-birincil": "indir" } };
@@ -211,11 +215,11 @@ test("2 odak hedefi: birincil() dar ekranda küçük resim düğmesi ya da ⋯ (
     vm.runInContext(kes(KOD, "function birincil(") + ";this.f=birincil", ctx);
     assert.deepEqual([ctx.f(k), ctx.f(pdf)], bek);
   }
-  for (const s of ["h=k&&(birincil(k)||$('.vk-menu',k));if(h)h.focus()", "h=k&&(birincil(k)||$('[data-vk=\"sec\"]',k)||$('.vk-menu',k))", "h=birincil(kartlar[n-1])||", "hedef=k&&(birincil(k)||$('.vk-menu',k))"]) assert.ok(KOD.includes(s), s);
+  for (const s of ["h=k&&(birincil(k)||$('.vk-menu',k));if(h)h.focus()", "h=k&&(birincil(k)||(!S.secKip&&$('.vk-menu',k)))", "h=birincil(kartlar[n-1])||", "hedef=k&&(birincil(k)||$('.vk-menu',k))"]) assert.ok(KOD.includes(s), s);
   assert.ok(!/\$\('\.vk-birincil',k\)\|\|/.test(KOD), "eski doğrudan .vk-birincil odakları kalmadı");
   assert.ok(KOD.includes("if(b.classList.contains('vk-kucuk')){var bb=$('.vk-birincil',li);if(bb&&bb.offsetParent!==null&&!dar())tetik=bb}"));
   assert.ok(KOD.includes("var darMq=typeof window.matchMedia==='function'?window.matchMedia('(max-width:560px)'):null;"), "C ile aynı eşik");
-  assert.ok(KOD.includes("$$('button.vk-kucuk',izgara).forEach(kucukErisim)"), "eşik değişince güncellenir");
+  assert.ok(KOD.includes("$$('button.vk-kucuk',izgara).forEach(function(b){kucukErisim(b)})"), "eşik değişince güncellenir (ktux11b: forEach dizini gizle sayılmaz)");
 });
 
 /* ---------- 3 UX-6 ---------- */
@@ -258,13 +262,13 @@ test("değişmeyen: V KUCUK_KENAR 320, hak/kota/kilit metinleri bayt bayt aynı;
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f35">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f42" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f44" defer></script>'), p);
     for (const e of ["varlik.css?v=f25", "varlik.css?v=f24", "varlik.css?v=f23", "varlik-sayfa.js?v=f30", "varlik-sayfa.js?v=f29", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f34" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f35'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f42 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f35 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
 });
