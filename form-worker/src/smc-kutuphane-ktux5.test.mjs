@@ -151,7 +151,7 @@ function olayKur({ acik = false, ornek = false } = {}) {
   e.yukB.click = () => { e.yukB.tik++; e.yukB.setAttribute("aria-expanded", e.yukB.getAttribute("aria-expanded") === "true" ? "false" : "true"); };
   e.girdi.files = []; e.girdi.value = "";
   const kuyruk = [], birincil = [], gozcu = [];
-  const ctx = vm.createContext({ ...e, a: { ORNEK: ornek }, S: { kuyruk: [], calisiyor: false }, L: Lf(false), bosKip: "ilk", kotaDolu: () => false, logoYer: () => { e.yukB.logoYer = (e.yukB.logoYer || 0) + 1; },
+  const ctx = vm.createContext({ ...e, a: { ORNEK: ornek }, S: { kuyruk: [], calisiyor: false }, L: Lf(false), bosKip: "ilk", kotaDolu: () => false, kitOnde: () => false, logoYer: () => { e.yukB.logoYer = (e.yukB.logoYer || 0) + 1; },
     kuyrugaEkle: (f) => kuyruk.push(f), window: { smcBirincil: () => birincil.push(e.sec.hasAttribute("data-birincil")) },
     MutationObserver: function (f) { this.observe = (h, o) => gozcu.push({ h, o, f }); },
     $: (s, k) => (s === ".vk-kit-ac__ozet" && k === e.kitAc ? e.ozet : s === '[data-deger="tumu"]' && k === e.turG ? e.tumu : null),
@@ -318,13 +318,13 @@ test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle pa
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f29">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f34" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f30">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f35" defer></script>'), p);
     for (const e of ["varlik.css?v=f19", "varlik.css?v=f20", "varlik-sayfa.js?v=f24", "varlik-sayfa.js?v=f25"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f28" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f29" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f29'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f34 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f29 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f30'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f35 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f30 "));
 });

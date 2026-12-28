@@ -1,4 +1,6 @@
-/* varlik.css?v=f29 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f30 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f30 (ktux9 inceleme + son ?v artışı): Seç kipinde "Marka kiti" rozeti gizli (onay kutusuyla çakışmaz); ≤360'ta kirli kit özetinde
+   renk noktaları gizli ("Kaydedilmedi" rozeti kırpılmaz).
    f29 (ktux9): marka kiti özet satırı durum gösterir (24 px logo, SVG renk noktaları, tek satır özet …, nötr/uyarı rozeti; öğeler
    satırın 44 px yüksekliğini değiştirmez); kit eylem satırları esnek + aralıklı (Kütüphaneden seç · Logo yükle · Kaldır; Kaydet ·
    "Kaydedilmemiş değişiklik var" · Kiti sil sağda); kart küçük resminin köşesinde nötr "Marka kiti" rozeti (mutlak, ızgarayı itmez).
@@ -357,6 +359,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-arac{gap:var(--s2) var(--s1)}
   .vk-ara__ikon{inset-inline-start:var(--s2)}
   #vk-ara{padding-inline:calc(var(--s2) + var(--ikon-s) + var(--s1)) var(--s2)}
+  /* ktux9 inceleme (2): kaydedilmemiş kitte renk noktaları gizlenir — "Kaydedilmedi" rozeti kırpılmaz, özet metni … ile kısalır */
+  .vk-kit-ac__ipucu--kirli>.vk-kit-ac__renk{display:none}
 }
 /* ktux7: ⋯ küçük resmin üstünde yarı saydam yüzey (desteklenmezse düz --surface, yukarıda) */
 @supports (color:color-mix(in srgb,currentColor 50%,transparent)){@media (max-width:560px){.vk-kart-alt .vk-menu{background:color-mix(in srgb,var(--surface) 86%,transparent)}}} /* lint-izin: küçük resim üstü düğme zemini yüzey renginden yarı saydam */
@@ -384,6 +388,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-kit-eylem>.vk-kit-sil{margin-inline-start:auto}
 /* ktux9 (VE-3b): kayıtlı kit logosu olan kartta küçük resmin sol üst köşesinde nötr rozet (kart içinde mutlak; ızgara satırı aynı) */
 .vk-kit-rozet{position:absolute;inset-block-start:calc(var(--s3) + var(--s2));inset-inline-start:calc(var(--s3) + var(--s2));pointer-events:none}
+/* ktux9 inceleme (1): Seç kipinde onay kutusu aynı köşede — rozet gizlenir (seçim kutusunun üstüne binmez) */
+.vk-izgara--sec .vk-kit-rozet{display:none}
 .vk-kit-giris{max-width:68ch}
 .vk-kit-etiket{font:var(--t-14-k);color:var(--ink)}
 .vk-kit-logolar{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--s3);min-width:0}

@@ -1,5 +1,7 @@
 /* Stüdyo · Kütüphane seçici (K3, 21.12): "Kütüphanem" penceresi. Tür süzgeci (Görsel / Logo) + etiket araması + ızgara.
    Yalnız hazır görsel/logo listelenir; küçük resimler varlik.js blob: önbelleğinden gelir (CSP img-src blob:), kapanınca bırakılır.
+   kutuphane-secici.js?v=f3 (ktux9 inceleme + son ?v artışı): Ctrl/⌘/Shift/Alt ile tıklanan yükleme bağlantısı tarayıcıya bırakılır
+   (yeni sekme); kendiliğinden Görsel'e geçişte görsel de yoksa not gizlenir (boş metinle çelişmez).
    kutuphane-secici.js?v=f2 (ktux9): (YENİ-1) seçici varlik.js'in korunan küçük resim kümesine (kucukBirakHaric) dokunmaz; kapanınca
    yalnız kendi istediği küçük resimleri V.blobBirak(id,'kucuk') ile bırakır — açılışta verilen o.korunan (sayfanın ızgarası, kit
    yuvaları) ve seçilen dosya hariç (Kütüphane ızgarasının blob adresleri geçerli kalır). (OZ-2a) tur:'logo' ile açılıp logo yoksa
@@ -40,7 +42,7 @@ function kur(){
   x.daha=dugme('btn-cizgi kr-stok-daha',null,T('Daha fazla göster','Show more'));x.daha.hidden=true;ic.appendChild(x.daha);
   var alt=el('div','kr-stok-alt');var yb=el('a','btn-hafif kr-kut-git',T('Kütüphaneye dosya yükle','Upload files to your library'));yb.href=EN?'/en/library':'/kutuphane';alt.appendChild(yb);ic.appendChild(alt);
   /* ktux9 (OZ-4): Kütüphane sayfasında (o.yukleAc) bağlantı sayfayı yenilemez — seçici kapanır, Yükle paneli açılır; başka sayfalarda bağlantı aynen */
-  yb.addEventListener('click',function(e){var f=x.yukleAc;if(typeof f!=='function')return;e.preventDefault();x.sonra=f;kapat()});
+  yb.addEventListener('click',function(e){var f=x.yukleAc;if(typeof f!=='function'||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();x.sonra=f;kapat()});
   d.body.appendChild(dlg);
   x.dlg=dlg;x.h=h;x.q=q;x.tur='gorsel';x.sira=0;x.sonraki=null;x.ids=[];x.acan=null;x.cb=null;x.secim=null;x.oto=false;x.yukleAc=null;x.sonra=null;x.korunan=null;x.istenen=null;
   kp.addEventListener('click',kapat);
@@ -117,6 +119,8 @@ function ara(ek){
         if(x.sonraki){ara(true);return}
         /* ktux9 (OZ-2a): logo istenip hiç logo yoksa bir kez Görsel sekmesine geçilir (kit görseli de logo olarak kabul eder) */
         if(!etk&&x.tur==='logo'&&x.oto){x.oto=false;x.not.hidden=false;turSec('gorsel');ara(false);return}
+        /* inceleme (7): görsel de yoksa logo notu boş listeyle çelişir — gizlenir */
+        if(!etk&&x.tur==='gorsel')x.not.hidden=true;
         durumYaz('bos',etk?T('Bu etiketle eşleşen dosya yok.','No files match this tag.'):(x.tur==='logo'?LOGO_YOK():T('Kütüphanende henüz görsel yok.','No images in your library yet.')));
       }else x.durum.textContent=(x.not.hidden?'':x.not.textContent+' ')+x.ids.length+T(' dosya listelendi',' files listed');
     });

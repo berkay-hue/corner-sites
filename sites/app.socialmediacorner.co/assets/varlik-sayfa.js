@@ -1,4 +1,6 @@
-/* varlik-sayfa.js?v=f34 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f35 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f35 (ktux9 inceleme + son ?v artışı): kirli kit birincili yalnız kit <details> açıkken (kitOnde; kartKur a.acik, toggle'da
+   kitK.birincil + kota/panel sırası yeniden); kapalıyken Yükle / kota birincili döner, çıkış uyarısı sürer.
    f34 (ktux9): marka kiti satırının özeti (span.vk-kit-ac__ipucu) varlik-kit.js f2'ye verilir (a.ozet; kit yüklenene dek sabit ipucu).
    kartKur {kok, tazele, idler} döndürür. Kit kirliyken (a.kirliDegisti) Kaydet birincil: kota kutusundaki "Büyük dosyaları göster" ve
    paneldeki "Dosya seç" data-birincil almaz; beforeunload uyarısı ktux6'daki tek işleyiciyle (cikisKoru: kuyruk ya da kirli kit).
@@ -432,11 +434,11 @@ window.smcKutuphaneBasla=function(a){
     yukB.classList.toggle('btn-ana',!dolu);yukB.classList.toggle('btn-cizgi',dolu);
     kotaYonB.classList.toggle('btn-ana',dolu);kotaYonB.classList.toggle('btn-cizgi',!dolu);
     /* ktux9: kaydedilmemiş kit varken birincil kitteki Kaydet düğmesi (YOL §2 sıra: kit kirli > Yükle paneli > boş > kota) */
-    if(dolu&&!S.kitKirli)kotaYonB.setAttribute('data-birincil','');else kotaYonB.removeAttribute('data-birincil');
+    if(dolu&&!kitOnde())kotaYonB.setAttribute('data-birincil','');else kotaYonB.removeAttribute('data-birincil');
     yukKota.hidden=!dolu;
     if(dolu)sec.setAttribute('aria-describedby','vk-yukle-kota');else sec.removeAttribute('aria-describedby');
     /* panel açıksa paneldeki "Dosya seç"in birincilliği de kota durumuna uyar (panelBirincil ile aynı kural) */
-    var ac=!dolu&&!S.kitKirli&&yukB.getAttribute('aria-expanded')==='true';
+    var ac=!dolu&&!kitOnde()&&yukB.getAttribute('aria-expanded')==='true';
     if(ac)sec.setAttribute('data-birincil','');else sec.removeAttribute('data-birincil');
     if(typeof window.smcBirincil==='function')window.smcBirincil();
   }
@@ -444,6 +446,9 @@ window.smcKutuphaneBasla=function(a){
   var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');
   /* kirli kit: birincil sırası yeniden (kota/panel işaretleri kalkar ya da döner) + çıkış uyarısı (ktux6 işleyicisi) */
   function kitKirliDegisti(v){S.kitKirli=!!v;kotaDoluSon=null;kotaDoluKip();panelBirincil();cikisKoru()}
+  /* inceleme (5): kirli kit birincili yalnız kit alanı açıkken öne geçer; kapanınca Yükle / kota sırası döner (çıkış uyarısı yine S.kitKirli) */
+  function kitOnde(){return !!S.kitKirli&&kitAc.open}
+  kitAc.addEventListener('toggle',function(){if(kitK&&typeof kitK.birincil==='function')kitK.birincil();kotaDoluSon=null;kotaDoluKip();panelBirincil()});
   function kitTazele(ids){if(kitK&&typeof kitK.tazele==='function')kitK.tazele(ids)}
   /* kayıtlı kit logosu olan kartta küçük resmin köşesinde nötr rozet (ızgarayı itmez; kart içinde mutlak) */
   function kitRozet(li,var_){
@@ -778,7 +783,7 @@ window.smcKutuphaneBasla=function(a){
       }
       hataK.hidden=true;kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=S.gorunum==='cop';copK.hidden=S.gorunum!=='cop';
       if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi,
-        ozet:kitOzet,kirliDegisti:kitKirliDegisti,kitDegisti:kitRozetGuncelle,korunan:function(){return S.ogeler.map(function(v){return str(v.id)})},
+        ozet:kitOzet,acik:function(){return kitAc.open},kirliDegisti:kitKirliDegisti,kitDegisti:kitRozetGuncelle,korunan:function(){return S.ogeler.map(function(v){return str(v.id)})},
         yukleAc:kitYukleAc,listeTazele:function(){yukleListe(false,true)}});if(kitK&&kitK.kok){kitAc.appendChild(kitK.kok);if(!a.ORNEK&&typeof window.smcKit.yukle==='function'){kitBekle=true;window.smcKit.yukle(false).then(function(r){kitBekle=false;if(!r||r.durum!=='acik')kitAc.hidden=true;bosKitGuncelle()},function(){kitBekle=false;bosKitGuncelle()})}}else kitAc.hidden=true}
       if(!devam){S.ogeler=[];araSayfa=0}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
@@ -940,7 +945,7 @@ window.smcKutuphaneBasla=function(a){
   function panelBirincil(){
     var ac=yukB.getAttribute('aria-expanded')==='true';yukDurumYaz();logoYer();
     /* ktux8: kota doluyken paneldeki "Dosya seç" birincil olmaz (birincil kota kutusundaki "Büyük dosyaları göster") */
-    if(kotaDolu()||S.kitKirli)ac=false;
+    if(kotaDolu()||kitOnde())ac=false;
     if(ac===sec.hasAttribute('data-birincil'))return;
     if(ac)sec.setAttribute('data-birincil','');else sec.removeAttribute('data-birincil');
     if(typeof window.smcBirincil==='function')window.smcBirincil();
