@@ -53,7 +53,7 @@ export const SAATLIK_DONUS = 3;
 export const SYNC_TUR = 1;
 export const SYNC_PARCA = 1;
 export const SENKRON_DKLAR = Object.freeze([10, 20, 30, 40, 50]);
-export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCMinutes() / 5));
+export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(cronAn(ms)).getUTCMinutes() / 5));
 // cmsTick (cms.js) bu tur dışarı iş yaptı mı: istek = cmsTick'e verilen sayanFetch'in saydığı gerçek alt istek (gönderim sağlayıcıları ve
 // üretim/stok görseli bu fetch'ten geçer; yeniden denenecek gönderim hatası sayaç artırmaz, bu yüzden sayaç tek başına yetmez), e-posta
 // (SMTP, ayrı yol) sayaçlardan. Yaptıysa senkron o tik koşmaz (inceleme 2: ağır iki iş aynı çağrıya binmez; çağrı CPU yüzünden kesilirse
@@ -61,8 +61,10 @@ export const senkronTuru = ms => SENKRON_DKLAR.includes(5 * Math.floor(new Date(
 const CMS_DIS = ["pushed", "push_failed", "produced", "produce_failed", "mailed", "mail_skipped"];
 export const cmsBosta = (o, istek = 0) => !!o && typeof o === "object" && !(Number(istek) > 0) && CMS_DIS.every(k => !(Number(o[k]) > 0));
 export const saatGrubu = saat => ((Math.trunc(Number(saat) || 0) % SAATLIK_DONUS) + SAATLIK_DONUS) % SAATLIK_DONUS;
+// cronpzt: turun anı = scheduledTime (sayı değilse şimdiki an); saatlik dalda saat ve haftalık puan raporu penceresi aynı kaynaktan okunur
+export const cronAn = ms => (Number.isFinite(ms) ? ms : Date.now());
 // scheduledTime → UTC saat (sayı değilse şimdiki saat)
-export const cronSaat = ms => new Date(Number.isFinite(ms) ? ms : Date.now()).getUTCHours();
+export const cronSaat = ms => new Date(cronAn(ms)).getUTCHours();
 
 // D1 bütçesi (ücretsiz plan çağrı başına 50 D1 ifadesi; batch'teki her ifade ayrı sayılır): en kalabalık saatin batch'i (SAATLIK_EN_COK
 // ifade) + varlık silmesi (VARLIK_SIL_D1) + e-posta başına 1 işaret ≤ 50 olmalı. Batch artık deliver döngüsünden ÖNCE koştuğu için sınır

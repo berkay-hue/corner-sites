@@ -422,7 +422,8 @@ test("raporSigdir: ≤16 KB, listeler sondan kırpılır (kirpildi); sığmayan 
 test("index.js: cron puanRaporTick'i saatlik dalda en sonda, kalan bütçe + ağır iş bilgisiyle çağırır; hata halinde PUAN_RAPOR_D1_MAX düşer", () => {
   const src = read("./index.js");
   assert.match(src, /import \{[^}]*\bpuanRaporTick\b[^}]*\bPUAN_RAPOR_D1_MAX\b[^}]*\} from "\.\/aivideo-puan-rapor\.js"/);
-  assert.match(src, /await puanRaporTick\(env, Date\.now\(\), \{ d1, agir \}\)/);
+  // cronpzt: pencere turun anıyla (scheduledTime; yoksa şimdiki an, cronSaat ile aynı kaynak) okunur, gerçek saatle değil
+  assert.match(src, /await puanRaporTick\(env, cronAn\(event\?\.scheduledTime\), \{ d1, agir \}\)/);
   assert.match(src, /\{ d1: PUAN_RAPOR_D1_MAX \}/);
   // cron17: sabit temizlikler tek batch'te (cron-saatlik.js); harcadığı ifade sayısı (tm.d1), e-posta işaretleri ve varlık silmesi baştan düşülür
   assert.match(src, /let d1 = Math\.max\(0, 50 - tm\.d1 - results\.length - vd1\);/, "bütçe satırı");
