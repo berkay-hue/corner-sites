@@ -7,6 +7,7 @@
 //   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar plan,sahne,sahne_sonuc --kip yaratici --sure 60 --n 200   (F11c §7)
 // --kip yaratici: plan yolu da yaratıcı kipte ölçülür (tüm sahneler özel); --sure: plan/sahne kurulumunun video süresi (varsayılan 30).
 //   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar seo_framer,seo_metin,seo_etiket --n 200   (dtux5 SEO ayrıştırma; soğuk: --isinma 0 --n 1)
+//   node --expose-gc form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar quota --n 300 --gc   (kaux12; --gc: her istekten önce çöp toplanır)
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
@@ -16,7 +17,8 @@
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
 // not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş), editor_revize (E4: aynı uç kip
 // "revize", çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN 4000) sığan en büyük girdi: 40 klip × 2 aralık yarısı kilitli + 30 metin + 39
-// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi), profil_ai (POST /app/profile yalnız {ai_etiket}, kısmi kayıt), auth_me (hsux2: GET /auth/me; yetki + bekleyen adres
+// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi), profil_ai (POST /app/profile yalnız {ai_etiket}, kısmi kayıt), quota (kaux12: POST
+// /gen/quota, en çok okuyan hesap: yönetici + AI Video + Yaratıcı + Viral + Pro + klip + ödeme açık; tek D1 turu), auth_me (hsux2: GET /auth/me; yetki + bekleyen adres
 // + abonelik özetleri) ve disa_aktar (hsux2: GET /app/export, 1.000 satır, tek batch). editor_yaz E4'ten beri geçmişi de yazar (proje
 // ≈60 KB + 1 saat önceki 10 geçmiş satırı, yani 60 sn birleştirme dolmuş: eski hâl INSERT + en yeni 10'u tutan DELETE aynı batch'te). video yolları, aivideo_kutuphane, editor_ai ve editor_revize sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
@@ -83,6 +85,7 @@ const N = Number(arg("n", "200"));
 const ISINMA = Number(arg("isinma", "20"));
 const KIP = arg("kip", "standart");
 const SURE = Number(arg("sure", "30"));
+const GC = process.argv.includes("--gc") && typeof globalThis.gc === "function";
 if (!["standart", "yaratici"].includes(KIP) || ![15, 30, 45, 60].includes(SURE)) { console.error("--kip standart|yaratici, --sure 15|30|45|60"); process.exit(2); }
 const giris = ["index.js", "worker.js"].map(f => `${PAKET}/${f}`).find(existsSync);
 if (!giris) { console.error(`paket yok: ${PAKET} (önce wrangler deploy --dry-run --outdir)`); process.exit(2); }
@@ -148,6 +151,7 @@ async function istek(env, body, yol = "/gen/aivideo", method = "POST") {
   const req = new Request("https://forms.test" + yol, { method, body: text, headers: {
     "content-type": "application/json", origin: APP, authorization: `Bearer ${TOK}`, "cf-connecting-ip": "203.0.113.7", ...(text && { "content-length": String(Buffer.byteLength(text)) }) } });
   const bekleyen = [];
+  if (GC) globalThis.gc();  // kaux12 --gc (node --expose-gc): kurulumun (taze DB) çöpü ölçülen isteğe toplanmasın
   dbMs = 0;
   const t = cpu();
   const res = await W.fetch(req, env, { waitUntil: p => bekleyen.push(p), passThroughOnException() {} });
@@ -181,6 +185,18 @@ async function hesapTur(yol) {
     for (let i = 0; i < 100; i++) pu.run(id, `p${i}`, 1700000000000 + i, 1700000000000 + i);
     const v = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, 'gorsel', 'image/png', 1000, ?, ?, 'logo,ürün', 'hazir')");
     for (let i = 0; i < 100; i++) v.run(id, SITE, `v/${id}/${i}`, `Ürün fotoğrafı ${i}.png`);
+  }
+  if (yol === "quota") {  // kaux12: hesabın bütün /gen/quota okumaları (sayaç, ses, Viral sayaç + paket + ek abonelik, klip, beğeni) dolu
+    db.prepare("INSERT INTO llm_ayar (anahtar, deger, updated_at) VALUES ('aivideo_klip', '1', 0)").run();
+    db.prepare("INSERT INTO aivideo_bakiye (user_id, tur, adet, kalan, kaynak, created_at, son_kullanma) VALUES (?, 'vr', 5, 3, 'elle', 0, ?)").run(id, Date.now() + 864e5);
+    db.prepare("INSERT INTO aivideo_begeni (user_id, proje_id, created_at) VALUES (?, 'p1', 0)").run(id);
+    const planlar = JSON.stringify({ basic_aylik_try: "ref-ba", basic_yillik_try: "ref-by", pro_aylik_try: "ref-pa", pro_yillik_try: "ref-py", viral_aylik_try: "ref-vr" });
+    const env = { ...ortam(db), PEXELS_API_KEY: "pk", AIVIDEO_F18: JSON.stringify({ kutuphane: "1", editor: "1", viral: "1", posttan: "1", pro: { acik: "1" } }),
+      ODEME_ENABLED: "1", IYZICO_API_KEY: "k", IYZICO_SECRET: "s", IYZICO_MERCHANT_ID: "1", IYZICO_PLANLAR: planlar };
+    const r = await istek(env, { anon: "11111111-2222-4333-8444-555555555555" }, "/gen/quota");
+    if (r.status === 200 && !(r.body?.aivideo_kredi?.viral?.satin_al && r.body.aivideo_kredi.klip_acik && r.body.begeni_n === 1 && r.body.aivideo_pro && r.body.seslendirme && r.body.kutuphane))
+      return { status: 599, body: { hata: "quota alanları eksik", body: r.body }, ms: 0 };
+    return r;
   }
   const r = await istek(ortam(db), undefined, yol === "auth_me" ? "/auth/me" : "/app/export", "GET");
   if (r.status === 200 && yol === "auth_me" && !(r.body?.user?.abonelik && r.body.user.viral_ek && r.body.user.admin && r.body.user.pending_email))
@@ -385,7 +401,7 @@ async function tur(yol) {
       return { status: 599, body: { hata: "editor_ai kurgu dönmedi", body: r.body }, ms: 0 };
     return r;
   }
-  if (yol === "auth_me" || yol === "disa_aktar") return hesapTur(yol);
+  if (yol === "auth_me" || yol === "disa_aktar" || yol === "quota") return hesapTur(yol);
   if (yol === "profil_ai") {  // AI etiketi tercihi: POST /app/profile yalnız {ai_etiket} (kısmi kayıt: profil JSON oku + tek UPDATE)
     db.prepare("UPDATE users SET profile = ? WHERE id = 1").run(JSON.stringify({ company: "Örnek A.Ş.", sector: "Yazılım", platforms: ["linkedin", "instagram"], bio: "x".repeat(400) }));
     return istek(env, { ai_etiket: "kapali" }, "/app/profile");
