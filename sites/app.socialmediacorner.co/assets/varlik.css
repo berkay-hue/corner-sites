@@ -1,4 +1,7 @@
-/* varlik.css?v=f21 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f22 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f22 (ktux6): biten kuyruk satırında çubuk yok, başta durum ikonu (✓ --ok, ! --danger; forced CanvasText), metin ve "Yeniden dene"
+   ikonun hizasında; "Bitenleri temizle" sola yaslı; yeni yüklenen kart 2 sn --sel-mark dış çerçeve (yer kaplamaz, CLS yok; sonunda
+   söner, azaltılmış harekette sönme yok; forced'ta 3 px Highlight).
    f20 (ktux5): boş durum kit ck-durum kartı (.vk-bos; eski düz paragraf dolgusu kalktı), masaüstünde ilk kullanım kartı kesik kenarlı
    bırakma alanı, üzerindeyken .vk-birak--uzerinde; boşken araç satırı ve çöp satırı [hidden] ile yer tutmaz, çöp bağlantısı kart altında
    (.vk-bos-cop); dokunmatikte (hover:none) "sürükleyip bırak" metni yok; biçim notu iki satır; logo seçeneği kit ck-onay + ck-yardim
@@ -84,6 +87,16 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-is__meta{grid-column:1/-1;min-width:0;margin:0;overflow-wrap:anywhere}
 .vk-is--ok .vk-is__durum{color:var(--ok-on-soft)}
 .vk-is--hata .vk-is__durum{color:var(--danger-on-soft)}
+/* ktux6 (UX-17): biten satır iki sütun (ikon | ad, seçim, durum, Yeniden dene); çubuk gizli. ≤560 tek sütun kuralını iki sınıfla geçer */
+.vk-is.vk-is--bitti{grid-template-columns:auto minmax(0,1fr)}
+.vk-is--bitti>.ck-ilerleme{display:none}
+.vk-is--bitti>:not(.vk-is__ikon){grid-column:2}
+.vk-is__ikon{display:inline-flex;align-self:center}
+.vk-is__ikon>.ikon{width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vk-is__ikon--ok{color:var(--ok)}
+.vk-is__ikon--hata{color:var(--danger)}
+.vk-is__tekrar,.vk-kuyruk-temizle{justify-self:start}
+.vk-kuyruk-temizle[hidden],.vk-is__tekrar[hidden]{display:none}
 
 /* katlanır marka kiti: kit kartı yüklenip görünene kadar details gizli */
 .vk-kit-ac{min-width:0}
@@ -123,6 +136,9 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kart{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .vk-izgara--sec .vk-kart{cursor:pointer}
 .vk-kart--secili{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+/* ktux6 (OZ-3b): yeni yüklenen kart 2 sn dış çerçeve (outline: kutu boyu değişmez), son çeyrekte söner; JS 2 sn sonra sınıfı kaldırır */
+.vk-kart--yeni{outline:2px solid var(--sel-mark);outline-offset:2px;animation:vk-yeni var(--sure-2000) linear forwards}
+@keyframes vk-yeni{0%,75%{outline-color:var(--sel-mark)}to{outline-color:transparent}}
 .vk-sec{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-width:var(--kontrol-k);min-height:var(--kontrol-k);border-radius:var(--ck-r-md);background:var(--surface)}
 .vk-izgara:not(.vk-izgara--sec) .vk-sec{display:none}
 .vk-kucuk{position:relative;display:grid;place-items:center;aspect-ratio:1/1;min-width:0;overflow:hidden;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2);cursor:pointer}
@@ -196,7 +212,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-cop-liste[aria-busy="true"]{cursor:progress}
 .vk-cop-liste[aria-busy="true"] .vk-cop-oge__govde{color:var(--ink3)}
 
-@media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}}
+@media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}.vk-kart--yeni{animation:none}}
 @media (pointer:coarse),(max-width:560px){
   .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
@@ -233,6 +249,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   /* ktux1 (HI-13): bırakma alanı kesik, üzerindeyken kalın düz Highlight — renk olmadan da ayırt edilir */
   .vk-birak{border-style:dashed}
   .vk-birak--uzerinde{border:3px solid Highlight}
+  .vk-kart--yeni{outline:3px solid Highlight;animation:none}
+  .vk-is__ikon{color:CanvasText}
   #vk-kok .btn>.ikon,.vk-kucuk>.ikon{stroke:CanvasText}
   /* f19: hak beklenirken inert denetimler GrayText (seçili sekmenin Highlight dolgusu da) */
   .vk-ana--bekle .vk-tur>[role="radio"],.vk-ana--bekle .vk-tur>[role="radio"][aria-checked="true"],.vk-ana--bekle :is(#vk-ara,.vk-kit-ac__ozet){forced-color-adjust:auto;background:Canvas;border-color:GrayText;color:GrayText}
