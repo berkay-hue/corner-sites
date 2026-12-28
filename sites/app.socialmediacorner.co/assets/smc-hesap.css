@@ -788,11 +788,13 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle:hover{background:var(--yuzey-
   body[data-sayfa="kurulum"] .st-icerik .kelime button{width:var(--s-px34);height:var(--s-px34)}
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt{bottom:calc(var(--alt-bar) + var(--cerez-h,0px) + env(safe-area-inset-bottom));padding:var(--s2b) var(--s4)}
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn{min-height:var(--kontrol-b)}
-  /* hsux9 (UX-11): birincil tam genişlik üstte (order), altında tek satırda Geri (solda) ve "sonra tamamla" (sağda); Geri yoksa metin ortada */
+  /* hsux9 (UX-11): birincil tam genişlik üstte (order), altında tek satırda Geri (solda) ve "sonra tamamla" (sağda); Geri yoksa metin ortada.
+     Dar ekranda (320) metin düğmesi Geri'nin yanında kalır, gerekirse kendi içinde iki satıra sarar (eylem çubuğu iki satırda kalır).
+     Odak sırası DOM'dadır (Geri, birincil, sonra tamamla): ≤768'de birincil görsel olarak üstte — 1280 eşliği için bilinçli ödünleşim. */
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-ana{flex:1 1 100%;order:-1;margin-left:0}
-  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-cizgi{flex:0 0 auto;min-width:var(--s-px120)}
-  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:1 1 auto;margin-left:0;justify-content:flex-end;min-height:var(--dokunma)}
-  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt #k-geri[hidden]~.btn-metin{justify-content:center}
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-cizgi{flex:0 0 auto}
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:1 1 0;min-width:0;margin-left:0;justify-content:flex-end;min-height:var(--dokunma);white-space:normal;text-align:end}
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt #k-geri[hidden]~.btn-metin{justify-content:center;text-align:center}
 }
 @media (max-width:520px){
   /* hsux5: ad görünmez ama düğmenin erişilebilir adı kalır (display:none adı "2, düğme"ye düşürüyordu); .ck-gizli kalıbı */
@@ -1070,7 +1072,8 @@ body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form>h2.ck-gizli+.ince{margin-
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{position:relative}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label[data-genis]{align-items:flex-end}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label[data-genis]::before{content:"\2713";content:"\2713"/"";position:absolute;inset-block:0;inset-inline-start:var(--s3);display:flex;align-items:center}
-/* HI-14: 30 kelimede alan ve Ekle aria-disabled (kapalı görünüm; odaklanır, tıklanınca sınır cümlesi çıkar) */
+/* HI-14: 30 kelimede alan (salt okunur) ve Ekle aria-disabled (kapalı görünüm; odaklanır; kit Ekle tıklamasını durdurur, alanda yazmaya
+   ya da Enter'a basınca sınır cümlesi çıkar — hesap-kurulum.js sinirUyar) */
 body[data-sayfa="kurulum"] .st-icerik #kelime[aria-disabled="true"]{border-style:dashed;background:var(--disabled-alan,var(--sunken))}
 body[data-sayfa="kurulum"] .st-icerik #kelime-ekle[aria-disabled="true"],
 body[data-sayfa="kurulum"] .st-icerik #kelime-ekle[aria-disabled="true"]:hover{border-style:dashed;border-color:var(--line);background:var(--disabled-alan,var(--sunken));color:var(--ink2);cursor:not-allowed}

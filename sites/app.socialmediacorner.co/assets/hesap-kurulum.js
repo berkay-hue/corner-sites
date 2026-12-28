@@ -8,8 +8,9 @@
    düğme olur (her adıma doğrudan), her adımda birincil "Kaydet", kayıttan sonra aynı adımda kalınır; adım rozeti ve atla gizlenir,
    başlık altında "Son güncelleme: {t}". Kayıt sürerken (Kaydet, Kurulumu bitir ya da "sonra tamamla") ikinci kayıt başlamaz.
    hsux9 (UX-10, HI-14, VE-14 istemci): adım listesi tek göstergedir (rozet kalktı; tamamlanan adımda ✓, HTML'de, li.bitti ile görünür).
-   30 kelimede "Kelime ekle" alanı ve "Ekle" aria-disabled (yazılırsa sınır cümlesi çıkar). Kelime yazıldığı biçimde listeye girer
-   ("LinkedIn" "LinkedIn" kalır); tekrar denetimi sunucuyla (platform.js voiceIn, gen-prompt.js fold) aynı katlamayla yapılır.
+   30 kelimede "Kelime ekle" alanı salt okunur ve aria-disabled, "Ekle" aria-disabled (alanda yazmaya ya da Enter'a basılırsa sınır cümlesi
+   çıkar). Kelime yazıldığı biçimde listeye girer ("LinkedIn" "LinkedIn" kalır); tekrar denetimi sunucunun (platform.js voiceIn,
+   gen-prompt.js fold) kod noktası katlamasının istemci kopyasıyla yapılır (katla).
    Modül kipinde (sıkı) çalışır. TR metinler kaynakta; EN karşılıkları C.en ile smc-hesap sözlüğüne eklenir. */
 (function(){
 'use strict';
@@ -65,22 +66,33 @@ function adimGit(n){if(n===adim||n<1||n>3)return;adim=n;kurulumCiz();var h=$('#h
 function tonSay(){$('#ton-sayac').textContent=t('{n} / 3',{n:secilenTon().length})}
 function ornekSay(){[1,2,3].forEach(function(i){$('#ornek-'+i+'-say').textContent=t('{n} / {m}',{n:sayi($('#ornek-'+i).value.length),m:sayi(2200)})});
   var acik=$$('[data-ornek]').filter(function(x){return !x.hidden}).length;$('#ornek-ekle').hidden=acik>=3}
-/* HI-14: 30 kelimede alan ve Ekle aria-disabled (odaklanır, okunur; kit tıklamayı durdurur, alanda Enter sınır cümlesini yazar) */
-function sinirCiz(){var dolu=kelimeler.length>=30;['#kelime','#kelime-ekle'].forEach(function(q){var x=$(q);if(!x)return;if(dolu)x.setAttribute('aria-disabled','true');else x.removeAttribute('aria-disabled')})}
+/* HI-14: 30 kelimede alan ve Ekle aria-disabled (odaklanır, okunur; kit Ekle tıklamasını durdurur). Alan salt okunur: yazılan metin alanda
+   sessizce kalmaz; yazmaya ya da Enter'a basınca sınır cümlesi çıkar (sinirUyar). Kelime silinince sınır cümlesi kalkar. */
+var SINIR='En fazla 30 kelime ekleyebilirsin.';
+function sinirCiz(){var dolu=kelimeler.length>=30,i=$('#kelime'),h=$('#kelime-hata');
+  ['#kelime','#kelime-ekle'].forEach(function(q){var x=$(q);if(!x)return;if(dolu)x.setAttribute('aria-disabled','true');else x.removeAttribute('aria-disabled')});
+  if(!i)return;i.readOnly=dolu;if(!dolu&&h&&h.textContent===t(SINIR))hataYaz(i,'')}
+function sinirUyar(){var h=$('#kelime-hata');if(!h||h.textContent!==t(SINIR))hataYaz($('#kelime'),SINIR)}
 function kelimeCiz(){
   var u=$('#kelimeler');u.textContent='';
   kelimeler.forEach(function(k,i){var li=el('li','kelime');li.appendChild(el('span',null,k));
     var b=el('button',null,'×',{type:'button','aria-label':t('Kaldır: {k}',{k:k})});
     b.addEventListener('click',function(){kelimeler.splice(i,1);kelimeCiz();$('#kelime').focus()});li.appendChild(b);u.appendChild(li)});
-  $('#kelime-say').textContent=t('{n} / 30',{n:kelimeler.length});
+  /* sayaç aria-live: yalnız değer değişince yazılır (adım geçişinde ve her Ekle denemesinde aynı sayı yeniden duyurulmaz) */
+  var sy=$('#kelime-say'),yz=t('{n} / 30',{n:kelimeler.length});if(sy.textContent!==yz)sy.textContent=yz;
   if(!kelimeler.length)u.appendChild(el('li','ipucu',t('Henüz kelime yok.')));
   sinirCiz();ozetCiz();
 }
-/* VE-14: tekrar denetimi katlanmış biçimde (Türkçe harf + büyük/küçük + NFKC; sunucu fold ile aynı kural: "LinkedIn", "linkedin",
-   "LINKEDIN" aynı kelime). Türkçe harfler önce tabloyla katlanır: yalnız toLocaleLowerCase('tr') "LinkedIn"i "lınkedın" yapıp "linkedin"den
-   ayırırdı; tablodan sonra I/İ kalmadığı için küçük harfe çevirme yalnız öbür harflere dokunur. */
+/* VE-14: tekrar denetimi katlanmış biçimde; sunucunun (platform.js voiceIn: fold(k).f.trim() || k) birebir istemci kopyası, gen-prompt.js
+   fold/fold1 ile aynı kural: kod noktası başına U+FE00–FE0F ve görünmezler atlanır, Türkçe harf tablosu, tek kod noktalık NFKC, tek kod
+   noktalık küçük harf, benzer harf tablosu (Kiril, Yunan). "LinkedIn", "linkedin", "LINKEDIN", "lınkedın" aynı kelime. toLocaleLowerCase('tr')
+   kullanılmaz ("LinkedIn"i "lınkedın" yapıp "linkedin"den ayırırdı). Sunucu kuralı değişirse burası da değişir (smc-hesap-hsux9 testi eşler). */
 var KATLA={'İ':'i','I':'i','ı':'i','Ş':'s','ş':'s','Ç':'c','ç':'c','Ö':'o','ö':'o','Ü':'u','ü':'u','Ğ':'g','ğ':'g'};
-function katla(s){return String(s).normalize('NFKC').replace(/[İIıŞşÇçÖöÜüĞğ]/g,function(c){return KATLA[c]}).toLocaleLowerCase('tr')}
+var BENZER={'а':'a','с':'c','ԁ':'d','е':'e','һ':'h','і':'i','ј':'j','к':'k','о':'o','р':'p','ѕ':'s','у':'y','α':'a','ε':'e','ι':'i','κ':'k','ν':'v','ο':'o','ρ':'p','τ':'t','υ':'u'};
+var GORUNMEZ=/^[\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}\uFE00-\uFE0F]$/u;
+function katla1(c){if(KATLA[c])return KATLA[c];var n=c.normalize('NFKC');if(Array.from(n).length===1)c=n;
+  if(KATLA[c])c=KATLA[c];else{var l=c.toLowerCase();if(Array.from(l).length===1)c=l}return BENZER[c]||c}  // lint-izin: sunucu fold1 eşi; Türkçe harfler önce KATLA tablosuyla katlanır, I/İ buraya gelmez
+function katla(s){s=String(s);var f='';Array.from(s).forEach(function(c){if(!GORUNMEZ.test(c))f+=katla1(c)});return f.trim()||s}
 function kelimeEkle(){
   var i=$('#kelime'),yeni=i.value.split(',').map(function(x){return x.trim()}).filter(Boolean),hata='',kalan=[];
   yeni.forEach(function(k){
@@ -114,7 +126,9 @@ function kurulumKur(){
   [1,2,3].forEach(function(i){$('#ornek-'+i).addEventListener('input',function(){ornekSay();ozetCiz()})});
   $('#ornek-ekle').addEventListener('click',function(){var g=$$('[data-ornek]').filter(function(x){return x.hidden})[0];if(g){g.hidden=false;$('textarea',g).focus()}ornekSay()});
   $('#kelime-ekle').addEventListener('click',kelimeEkle);
-  $('#kelime').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();kelimeEkle()}});
+  $('#kelime').addEventListener('keydown',function(e){var dolu=kelimeler.length>=30;
+    if(e.key==='Enter'){e.preventDefault();if(dolu)sinirUyar();else kelimeEkle()}
+    else if(dolu&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)sinirUyar()});
   $('#sektor').addEventListener('change',ozetCiz);
   $('#k-geri').addEventListener('click',function(){if(adim>1)adimGit(adim-1)});
   /* düzenleme kipi: adım listesi düğmeleri (ilk kurulumda disabled; sihirbaz sırası Devam/Geri ile) */

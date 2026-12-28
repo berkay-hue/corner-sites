@@ -3,18 +3,21 @@
 //    role=img aria-label "tamamlandı" / "completed"; li.bitti ile görünür). Panel h2'si adım listesinde adı görünen adımın adı: .ck-gizli.
 //    Zorunlu renklerde etkin adım Highlight (rakamın arkasında Canvas levhası yok), tamamlanan CanvasText halka + ✓.
 // 2) Eylem sırası (UX-11): DOM sırası Geri, birincil, "sonra tamamla". Geniş ekranda Geri solda, birincil sağda, metin düğmesi en sağda;
-//    ≤ 768 px birincil tam genişlik üstte, altında tek satırda Geri ve "sonra tamamla" (Geri yoksa metin ortada). hsux5 kararları aynı
+//    ≤ 768 px birincil tam genişlik üstte, altında tek satırda Geri ve "sonra tamamla" (Geri yoksa metin ortada; 320'de metin düğmesi
+//    kendi içinde sarar, üçüncü satıra düşmez — inceleme 1). hsux5 kararları aynı
 //    (ilk kurulumda adım 3'te "sonra tamamla" yok, düzenlemede yalnız Kaydet) — hsux5 testleri sürer.
 // 3) Kişisel veri notu nötr (UX-12): bildirim-uyari → kit .ck-uyari .ck-uyari--bilgi; metin bayt bayt aynı.
 // 4) Seçili çip (UX-27): her temada ✓ ile başlar (yer baştan ayrılı: genişlik değişmez); zorunlu renklerde Highlight/HighlightText dolgu.
-// 5) 30 kelime (HI-14): 30'da "Kelime ekle" alanı ve "Ekle" aria-disabled, sayaç aria-live="polite"; kelime silinince açılır.
-// 6) Yazılan biçim (VE-14 istemci): "LinkedIn" listede "LinkedIn"; tekrar denetimi sunucuyla (platform.js voiceIn → gen-prompt.js fold)
-//    aynı katlamayla: "linkedin", "LINKEDIN", "lınkedın" → "Bu kelime zaten listede." (var olan dize). PUT /app/voice gövdesi biçimi aynı.
-// ?v: smc-hesap.js f94 (33 HTML), smc-hesap.css f67 (12 HTML); MV hesap-kurulum f6.
+// 5) 30 kelime (HI-14): 30'da "Kelime ekle" alanı (salt okunur) ve "Ekle" aria-disabled, sayaç aria-live="polite" ve yalnız değer değişince
+//    yazılır; alanda yazmaya ya da Enter'a basınca sınır cümlesi çıkar; kelime silinince açılır ve sınır cümlesi kalkar.
+// 6) Yazılan biçim (VE-14 istemci): "LinkedIn" listede "LinkedIn"; tekrar denetimi sunucunun (platform.js voiceIn → gen-prompt.js fold)
+//    birebir istemci kopyasıyla: "linkedin", "LINKEDIN", "lınkedın" → "Bu kelime zaten listede." (var olan dize). PUT /app/voice gövdesi aynı.
+// ?v: smc-hesap.js f96 (33 HTML; hsux7 f95 üstüne), smc-hesap.css f69 (12 HTML); MV hesap-kurulum f7, hesap-ayar f10 (hsux7).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import vm from "node:vm";
+import { fold } from "./gen-prompt.js";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
@@ -152,12 +155,29 @@ test("5) HI-14: 30 kelimede alan ve Ekle aria-disabled; Enter sınır cümlesini
   assert.deepEqual(A.kapali(), [null, null]);
   A.ekle(Array.from({ length: 29 }, (_, i) => "k" + i).join(", "));
   assert.deepEqual(A.kapali(), [null, null]); assert.equal(A.id["kelime-say"].textContent, "29 / 30");
+  assert.equal(A.id.kelime.readOnly, false);
   A.ekle("son"); assert.equal(A.liste().length, 30); assert.deepEqual(A.kapali(), ["true", "true"]); assert.equal(A.id["kelime-say"].textContent, "30 / 30");
-  A.L.hata.length = 0; A.enter("fazla"); assert.equal(A.liste().length, 30); assert.deepEqual(A.L.hata, ["En fazla 30 kelime ekleyebilirsin."]); assert.equal(A.id.kelime.value, "fazla");
+  assert.equal(A.id.kelime.readOnly, true, "30'da alan salt okunur: yazılan metin alanda sessizce kalmaz");
+  A.L.hata.length = 0; A.enter("fazla"); assert.equal(A.liste().length, 30); assert.deepEqual(A.L.hata, ["En fazla 30 kelime ekleyebilirsin."]);
+  // inceleme 4: dolu listede alana yazmaya çalışmak da sınır cümlesini gösterir (kısayollar ve Tab değil)
+  A.L.hata.length = 0; A.id.kelime.value = "";
+  A.id.kelime.fire("keydown", { key: "a" }); assert.deepEqual(A.L.hata, ["En fazla 30 kelime ekleyebilirsin."]);
+  for (const ek of [{ key: "Tab" }, { key: "c", metaKey: true }, { key: "Shift" }]) { A.L.hata.length = 0; A.id.kelime.fire("keydown", ek); assert.deepEqual(A.L.hata, [], JSON.stringify(ek)); }
   // bir kelime kaldırılınca açılır
-  A.id.kelimeler.kids[0].kids[1].fire("click"); assert.equal(A.liste().length, 29); assert.deepEqual(A.kapali(), [null, null]);
+  A.id.kelimeler.kids[0].kids[1].fire("click"); assert.equal(A.liste().length, 29); assert.deepEqual(A.kapali(), [null, null]); assert.equal(A.id.kelime.readOnly, false);
   const B = kurulum({ ses: { sector: "", tones: [], samples: [], banned: Array.from({ length: 30 }, (_, i) => "w" + i), updated_at: "2026-12-20 10:00:00" } }); await B.yukle();
-  assert.deepEqual(B.kapali(), ["true", "true"]);
+  assert.deepEqual(B.kapali(), ["true", "true"]); assert.equal(B.id.kelime.readOnly, true);
+  // sınır cümlesi kelime silinince kalkar (sahte DOM'da gerçek hata öğesiyle)
+  assert.ok(JK.includes("i.readOnly=dolu;if(!dolu&&h&&h.textContent===t(SINIR))hataYaz(i,'')"));
+});
+
+test("5) inceleme 3: aria-live sayaç yalnız değer değişince yazılır (adım geçişi ve reddedilen Ekle yeniden duyurmaz)", async () => {
+  const A = kurulum({ ses: null }); const s = A.id["kelime-say"]; let yaz = 0, d = "0 / 30";
+  Object.defineProperty(s, "textContent", { get: () => d, set: (v) => { yaz++; d = String(v); } });
+  await A.yukle(); await A.gonder(); await A.gonder(); assert.equal(yaz, 0, "0 / 30 HTML'de: adım geçişi yazmaz");
+  A.ekle("LinkedIn"); assert.equal(yaz, 1); assert.equal(d, "1 / 30");
+  A.ekle("linkedin"); A.ekle("a|b"); assert.equal(yaz, 1, "reddedilen ekleme sayaçı yeniden yazmaz");
+  A.id["k-geri"].fire("click"); assert.equal(yaz, 1);
 });
 
 test("1) JK: tamamlanan adım li.bitti (✓ CSS ile görünür); düzenleme kipinde bitti yok", async () => {
@@ -169,9 +189,23 @@ test("1) JK: tamamlanan adım li.bitti (✓ CSS ile görünür); düzenleme kipi
   B.li[2].btn.fire("click"); assert.deepEqual(B.li.map((l) => l.cls.has("bitti")), [false, false, false]);
 });
 
+test("6) inceleme 5: istemci katla, sunucu voiceIn tekrar anahtarıyla (fold(k).f.trim() || k) birebir aynı", () => {
+  const bas = JK.indexOf("var KATLA="), son = JK.indexOf("function kelimeEkle");
+  assert.ok(bas > 0 && son > bas);
+  const ctx = {}; vm.runInNewContext(JK.slice(bas, son) + ";this.katla=katla;", ctx);
+  const sunucu = (k) => fold(k).f.trim() || k;
+  const ornek = ["LinkedIn", "linkedin", "LINKEDIN", "lınkedın", "ＬｉｎｋｅｄＩｎ", "İstanbul", "I\u0307stanbul", "istanbul", "Işık", "ışık", "Şeker",
+    "li\u200Bnkedin", "fiyat\uFE0F", "\uFB01yat", "fiyat", "cafe\u0301", "caf\u00E9", "\u0430pple", "apple", "\u03BFk", "ok", "\u{1D400}BC", "abc",
+    "\u00AD", "\u200B", "x\u{E0041}y", "ǅ", "ẞ", "ß", "Ω", "😀", "ab\uFE0E"];
+  for (const k of ornek) assert.equal(ctx.katla(k), sunucu(k), JSON.stringify(k));
+  // tekrar kararları da aynı (çiftler)
+  for (let i = 0; i < ornek.length; i++) for (let j = 0; j < ornek.length; j++)
+    assert.equal(ctx.katla(ornek[i]) === ctx.katla(ornek[j]), sunucu(ornek[i]) === sunucu(ornek[j]), ornek[i] + " ~ " + ornek[j]);
+});
+
 /* ================= J ================= */
-test("J: MV hesap-kurulum f6 (giris/ayar aynı)", () => {
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f6'\}/);
+test("J: MV hesap-kurulum f7 (giris f8, ayar f10 hsux7)", () => {
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f10','hesap-kurulum\.js':'f7'\}/);
 });
 
 /* ================= CSS ================= */
@@ -189,9 +223,9 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
     K + ".kurulum-alt .btn-ana{flex:0 0 auto;order:0;min-width:var(--s-px120);margin-left:auto}",
     K + ".kurulum-alt .btn-metin{flex:0 0 auto;margin-left:0;color:var(--ink2);font-weight:var(--ck-fw-orta)}",
     "  " + K + ".kurulum-alt .btn-ana{flex:1 1 100%;order:-1;margin-left:0}",
-    "  " + K + ".kurulum-alt .btn-cizgi{flex:0 0 auto;min-width:var(--s-px120)}",
-    "  " + K + ".kurulum-alt .btn-metin{flex:1 1 auto;margin-left:0;justify-content:flex-end;min-height:var(--dokunma)}",
-    "  " + K + ".kurulum-alt #k-geri[hidden]~.btn-metin{justify-content:center}",
+    "  " + K + ".kurulum-alt .btn-cizgi{flex:0 0 auto}",
+    "  " + K + ".kurulum-alt .btn-metin{flex:1 1 0;min-width:0;margin-left:0;justify-content:flex-end;min-height:var(--dokunma);white-space:normal;text-align:end}",
+    "  " + K + ".kurulum-alt #k-geri[hidden]~.btn-metin{justify-content:center;text-align:center}",
     // 3) not
     K + "#f-kurulum>.form>.ck-uyari{margin-top:calc(0px - var(--s1));font:var(--t-13)}",
     // 4) çip
@@ -207,21 +241,23 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
   // ✓ sol dolguda: çip dolgusu s3 (smc-hesap.css) ile aynı
   assert.ok(SH.includes(K + ".secim-sira .secim label{min-height:var(--kontrol);padding:0 var(--s3);"));
   assert.ok(!SH.includes("#k-adim"), "rozet kuralı kalmadı");
+  assert.ok(!SH.includes(".kurulum-alt .btn-cizgi{flex:0 0 auto;min-width:var(--s-px120)}"), "inceleme 1: 320'de Geri'nin alt sınırı metni üçüncü satıra itmez");
+  assert.ok(!SH.includes("tıklanınca sınır cümlesi çıkar"), "inceleme 6: CSS yorumu kitle çelişmez");
   assert.ok(!SH.includes(K + "#f-kurulum>.form>.bildirim{"), "eski not kuralı kalmadı");
   for (const k of ["adim-tamam", "adim-sayi", "ck-uyari--bilgi"]) assert.ok(!SHC.includes(k), "studyo-hesap.css değişmez: " + k);
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f94 (33), smc-hesap.css f67 (12) TR + EN; eski f93 / f66 hiçbir HTML'de yok", () => {
+test("?v: smc-hesap.js f96 (33), smc-hesap.css f69 (12) TR + EN; eski f93–f95 / f66–f68 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f94" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f67">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f93"|smc-hesap\.css\?v=f66"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f96" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f69">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f9[345]"|smc-hesap\.css\?v=f6[678]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
 });
