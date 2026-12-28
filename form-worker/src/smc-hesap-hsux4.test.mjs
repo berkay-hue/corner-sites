@@ -262,7 +262,7 @@ function yoklaKur({ yanit, kok = "ok" }) {
     zaman: (f, ms) => { const z = { f, ms }; zam.push(z); return z; }, clearTimeout: (z) => { if (z) temiz.push(z); },
     istek: (...a) => { cagri.push(a); return new Promise((r) => { me = r; }); }, sahipBak() {},
     fetch: (u, o) => { fetchler.push([u, o]); return kok === "ok" ? Promise.resolve({}) : Promise.reject(new Error("x")); } };
-  vm.runInNewContext(dilim(J, "function ulasilir(){", "return v})}") + "\n" + dilim(J, "function yokla(){", "\n  });\n}") + "\nthis.yokla=yokla;", w);
+  vm.runInNewContext(dilim(J, "function ulasilir(){", "return v})}") + "\n" + dilim(J, "function yokla(ilk){", "\n  });\n}") + "\nthis.yokla=yokla;", w);
   w.coz = (j) => me(j); w.temiz = temiz;
   return w;
 }
@@ -360,7 +360,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), smc-hesap.css f72 (12) TR + EN; eski f8
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f111" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f112" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[789]|9[0-3])"|smc-hesap\.css\?v=f6[1-6]"/.test(h), p);
   }

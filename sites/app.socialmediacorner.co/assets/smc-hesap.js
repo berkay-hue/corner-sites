@@ -254,19 +254,36 @@ function hedefYol(){return donusR()||yol('genel')}
 function oturumBitti(){tokenSil();yerelTemizle();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
 
 /* ---- istek ---- */
-/* rrux1: 4. argüman (isteğe bağlı) sec = {sure: ms (varsayılan 12000), keepalive: true → sayfa kapanırken de gider}. Üç argümanlı çağrılar aynı. */
+/* rrux1: 4. argüman (isteğe bağlı) sec = {sure: ms (varsayılan 12000), keepalive: true → sayfa kapanırken de gider}. Üç argümanlı çağrılar aynı.
+   kaux8: sec.on = giris-kapisi.js'in aynı istek için başlattığı söz (onAl); varsa fetch atılmaz, yanıt işleme ve zaman sınırı aynı
+   (süre dolunca bu isteğin sinyali sözün isteğini de iptal eder). */
 function istek(yolu,yontem,govde,sec){
   var h={'Accept':'application/json'},tok=tokenAl(),o={method:yontem||'GET',headers:h,credentials:'omit',cache:'no-store',mode:'cors'},z=null;
   var ms=sec&&typeof sec.sure==='number'&&isFinite(sec.sure)&&sec.sure>0?sec.sure:12000;
+  var on=sec&&sec.on||null;
   if(tok)h.Authorization='Bearer '+tok;
   if(govde!==undefined){h['Content-Type']='application/json';o.body=JSON.stringify(govde)}
   if(sec&&sec.keepalive===true)o.keepalive=true;
   if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=zaman(function(){ac.abort()},ms)}
-  return fetch(API+yolu,o).then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(e){j={}}
+  if(on&&o.signal&&typeof o.signal.addEventListener==='function')o.signal.addEventListener('abort',function(){on.iptal()});
+  return (on?on.p:fetch(API+yolu,o)).then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(e){j={}}
     if(!j||typeof j!=='object'||Array.isArray(j))j={veri:j};j._s=r.status;return j})})
   .catch(function(){return {error:'network',_s:0}})
   .then(function(j){if(z)clearTimeout(z);if(!(j._s>=200&&j._s<300))SON_HATA={s:j._s,e:typeof j.error==='string'?j.error:''};return j});
 }
+/* kaux8 (HI-1b) erken istek sözleşmesi. giris-kapisi.js <head>'in ilk eşzamanlı betiği; oturum varken kabuk isteklerini defer betikleri
+   beklemeden başlatır (misafir yönlendirilir, istek çıkmaz). Hangisi: kapı etiketinin data-erken özniteliği. «me» (Stüdyo sayfaları):
+   /auth/me, ust-hesap.js studyoBasla alır; /gen/quota isteğini studyo-kabuk.js kendi gövdesiyle (anon üretir, ayrı seçenekler) sorar.
+   «me quota» (hesap sayfaları): /auth/me bu dosyada yokla, /gen/quota hak-cip.js sor alır. İstek alan betiğinkinin aynısı: aynı belirteç
+   (/auth/me tokenAl gibi yalnız düz değer; /gen/quota hak-cip.js tok gibi), aynı Authorization, yöntem, başlık ve gövde; CSP aynı.
+   window.smcOnIstek={me,quota}, her biri {p: fetch sözü, ayni(belirteç, gövde), iptal()}; yanıt gövdesini yalnız alan betik okur.
+   onAl tek kullanımlık: alınca anahtar, ikisi de alınınca nesne silinir (ust-hesap.js ve hak-cip.js'teki onAl birebir aynı). Belirteç ya da
+   gövde tutmazsa söz iptal edilir, null döner: istek bugünkü gibi buradan atılır. Zaman sınırı alan betiğinki (sinyal sözü de keser).
+   Alınmayan söz load'da, bfcache dönüşünde (pageshow persisted) iptal edilip silinir; yeniden dene/tazeleme yolları hep yeni istek. Örnek
+   kipte (yerelde #oturum da) ve api-base yoksa erken istek yok. */
+function onAl(k,tok,govde){var o=window.smcOnIstek,s=o&&o[k];if(!o||typeof o!=='object')return null;
+  try{delete o[k]}catch(e){o[k]=undefined}if(!o.me&&!o.quota){try{delete window.smcOnIstek}catch(e){window.smcOnIstek=undefined}}
+  if(!s||!s.p||typeof s.ayni!=='function')return null;if(!s.ayni(tok,govde)){try{s.iptal()}catch(e){}return null}return s}
 /* hsux3 (VE-2, HI-2): kök yalnız kodu seçer, 4 sn'de vazgeçilir (asılı kök sonsuz bekletmez) */
 function ulasilir(){var o={method:'GET',credentials:'omit',cache:'no-store',mode:'no-cors'},z=null;
   if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=zaman(function(){ac.abort()},4000)}
@@ -275,10 +292,13 @@ function ulasilir(){var o={method:'GET',credentials:'omit',cache:'no-store',mode
    hsux3 (VE-2, HI-2): yanıt okunamazsa (_s 0: ağ, CORS ya da 8 sn zaman aşımı) "kapalı" denmez; kök yanıt verdiyse kod timeout, vermediyse
    network, sonuç hata + Yeniden dene.
    hsux4 (asılı API'de ≤ 13 sn): /auth/me 4 sn'de yanıt vermezse kök arkada yoklanır (ulasilir, kendi 4 sn sınırı); /auth/me 8 sn'de bırakılınca
-   kök sonucu hazırdır. En kötü bekleme ~8 sn (önce 8 + 4). Hızlı yanıtta (≤ 4 sn) kök hiç istenmez; CORS/ağ hatası hemen gelirse kök o an yoklanır. */
-function yokla(){
-  var kok=null,zk=zaman(function(){kok=ulasilir()},4000);
-  return istek('/auth/me','GET',undefined,{sure:8000}).then(function(j){
+   kök sonucu hazırdır. En kötü bekleme ~8 sn (önce 8 + 4). Hızlı yanıtta (≤ 4 sn) kök hiç istenmez; CORS/ağ hatası hemen gelirse kök o an yoklanır.
+   kaux8 (HI-1b): ilk (yalnız korumaliBasla'nın ilk denemesi) → giris-kapisi.js'in erken /auth/me sözü alınır; zaman sınırları ve dallar aynı.
+   Yeniden dene, online toparlanması ve bfcache/sekme tazelemesi (smcOturumTazele) hep yeni istek atar. */
+function yokla(ilk){
+  var kok=null,zk=zaman(function(){kok=ulasilir()},4000),sec={sure:8000};
+  if(ilk)sec.on=onAl('me',tokenAl());
+  return istek('/auth/me','GET',undefined,sec).then(function(j){
     clearTimeout(zk);
     if(j._s===200&&j.user){sahipBak(j.user);return {d:'oturum',user:j.user}}
     if(j._s===401)return {d:'acik'};
@@ -2389,7 +2409,8 @@ function korumaliBasla(){
   /* adresteki bilet /auth/me beklenmeden belleğe alınıp silinir; yokla hatasında Yeniden dene yenilemeden yineler (bilet kaybolmaz) */
   if(SAYFA==='baglantilar')donusOku();else if(SAYFA==='blog-otomatik')cmsBiletAl();
   menuYerTut();agDenemeKur();
-  (function dene(son){onBasla();yokla().then(function(r){
+  var ilk=true;
+  (function dene(son){onBasla();var o=ilk;ilk=false;yokla(o).then(function(r){
     if(son)son();
     if(r.d!=='oturum')onSil();
     AG_DENE=null;

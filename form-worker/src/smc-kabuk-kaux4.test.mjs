@@ -79,7 +79,7 @@ test("1d) UH: pageshow dinleyicisi tek; visibilitychange dinleyicisi tek ve 60 s
   assert.equal((UH.match(/addEventListener\('pageshow'/g) || []).length, 1);
   assert.equal((UH.match(/addEventListener\('visibilitychange'/g) || []).length, 1);
   assert.ok(UH.includes("var g=GIZLI;GIZLI=0;if(g&&Date.now()-g>60000)tazeleBak();"));
-  assert.equal((UH.match(/istek\('\/auth\/me'\)/g) || []).length, 3, "yeni /auth/me yolu yok (meTazele)");
+  assert.equal((UH.match(/istek\('\/auth\/me'[,)]/g) || []).length, 3, "yeni /auth/me yolu yok (meTazele)");
 });
 
 const DOG = kes(UH, "function dogrulaUyari(u){", "\n}");
@@ -369,7 +369,7 @@ test("6) ?v: hak-cip.js f35 (41), ust-hesap.js f43 (43), smc-hesap.js f109 (33),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "hak-cip.js": ["f35", 41], "ust-hesap.js": ["f47", 43], "smc-hesap.js": ["f111", 33], "cms.js": ["f40", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f92", 2] };
+  const V = { "hak-cip.js": ["f36", 41], "ust-hesap.js": ["f48", 43], "smc-hesap.js": ["f112", 33], "cms.js": ["f40", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f92", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
