@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f42">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f20">
-<link rel="stylesheet" href="/assets/fiyat-plan.css?v=f13">
+<link rel="stylesheet" href="/assets/fiyat-plan.css?v=f14">
 </head>
 <body class="hs-govde">
 <script src="/assets/panel.js?v=f22" async></script>
@@ -51,7 +51,7 @@
     <h1 id="h-fiyatlar" tabindex="-1">Ekibine uygun planı seç</h1>
     <p class="giris-p">Kayıtla 14 gün ücretsiz dene; seslendirme örneklerini ücretsiz dinle. Sonra Basic ile devam et; marka ya da içerik sayın arttığında Pro’ya, daha yüksek limitler gerektiğinde Enterprise’a geç.</p>
     <div class="pl-secim">
-      <div class="pl-donem" role="group" aria-label="Ödeme dönemi" data-pl-donem hidden>
+      <div class="pl-donem" role="group" aria-label="Ödeme dönemi" data-pl-donem>
       <button type="button" class="pl-donem-d" data-secim="ay" aria-pressed="true">Aylık</button>
       <button type="button" class="pl-donem-d" data-secim="yil" aria-pressed="false">Yıllık <span class="pl-indirim rozet rozet-ok">%14 indirim</span></button>
       </div>
@@ -74,7 +74,7 @@
       <div class="pl-eylem">
         <a class="btn btn-cizgi" data-donem="ay" href="https://socialmediacorner.co/iletisim?konu=Basic%20%E2%80%93%20Ayl%C4%B1k#form" aria-label="Satın al: Basic, aylık">Satın al</a>
         <a class="btn btn-cizgi" data-donem="yil" hidden href="https://socialmediacorner.co/iletisim?konu=Basic%20%E2%80%93%20Y%C4%B1ll%C4%B1k#form" aria-label="Satın al: Basic, yıllık">Satın al</a>
-        <a class="bag pl-dene" href="/hesap/kayit">ya da 14 gün ücretsiz dene</a>
+        <a class="bag pl-dene" data-m="misafir" href="/hesap/kayit">ya da 14 gün ücretsiz dene</a>
       </div>
       <ul class="pl-liste">
           <li class="pl-var"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Ayda 8 LinkedIn ve blog taslağı</span></li>
@@ -103,7 +103,7 @@
       <div class="pl-eylem">
         <a class="btn btn-ana" data-donem="ay" href="https://socialmediacorner.co/iletisim?konu=Pro%20%E2%80%93%20Ayl%C4%B1k#form" aria-label="Satın al: Pro, aylık">Satın al</a>
         <a class="btn btn-ana" data-donem="yil" hidden href="https://socialmediacorner.co/iletisim?konu=Pro%20%E2%80%93%20Y%C4%B1ll%C4%B1k#form" aria-label="Satın al: Pro, yıllık">Satın al</a>
-        <a class="bag pl-dene" href="/hesap/kayit?plan=pro">ya da 14 gün ücretsiz dene</a>
+        <a class="bag pl-dene" data-m="misafir" href="/hesap/kayit?plan=pro">ya da 14 gün ücretsiz dene</a>
       </div>
       <ul class="pl-liste">
           <li class="pl-var"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Ayda 40 LinkedIn ve blog taslağı</span></li>
@@ -141,7 +141,7 @@
     </li>
   </ul>
   <div class="pl-notlar">
-    <p class="pl-not">Stüdyo’yu kullanmak için hesap aç; ilk 14 gün ücretsiz deneme (4 LinkedIn ve blog, 1 video ve görsel, 1 marka sesi, 1 Pexels deneme görseli). <a class="bag" href="/hesap/kayit">Kayıt ol</a></p>
+    <p class="pl-not">Stüdyo’yu kullanmak için hesap aç; ilk 14 gün ücretsiz deneme (4 LinkedIn ve blog, 1 video ve görsel, 1 marka sesi, 1 Pexels deneme görseli). <a class="bag" data-m="misafir" href="/hesap/kayit">Kayıt ol</a></p>
     <p class="pl-not">Ek seslendirme paketi: +6 video 299 TL (KDV dahil). <a class="bag" href="https://socialmediacorner.co/iletisim?konu=Ek%20seslendirme%20paketi%20(%2B6)#form">Talep et</a></p>
     <p class="pl-not" data-viral-paket hidden>Viral video paketleri (KDV dahil, 12 ay geçerli): Viral tek video 299 TL, Viral 5’li paket 1.099 TL; Viral Pro tek video 899 TL, Viral Pro 3’lü paket 2.299 TL. Pro planda ayda 1 Viral video dahildir. <span data-viral-talep>Ödeme sonrası 1 iş günü içinde tanımlanır. <a class="bag" href="https://socialmediacorner.co/iletisim?konu=Viral%20paketi#form">Talep et</a></span><span data-viral-satin hidden>Panelden satın alınır, haklar ödeme anında tanımlanır. <a class="bag" href="/odeme?urun=paket">Satın al</a>.</span><span data-viral-ek hidden> Aylık Viral ek paketi: her ay 5 Viral video, <span data-viral-ek-tutar>1.099</span> TL/ay (KDV dahil), kullanılmayan hak sonraki aya geçmez; istediğin zaman iptal. <a class="bag" href="/odeme?urun=ek">Abone ol</a></span></p>
     <p class="pl-not"><a class="bag" href="/blog-otomatik">Otomatik blog</a> Pro ve Enterprise planlarda; 1 web sitene bağlanır ve seçtiğin sıklıkta yazı hazırlar; ek site için <a class="bag" href="https://socialmediacorner.co/iletisim#form">bizimle iletişime geç</a>. Ayrı bir kotası yok; yazılar aylık LinkedIn ve blog taslağı hakkından düşer.</p>

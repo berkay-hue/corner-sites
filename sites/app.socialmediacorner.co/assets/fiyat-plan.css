@@ -2,6 +2,10 @@
    Taban .pl-* kuralları studyo-hesap.css'te; bu dosya ondan sonra yüklenir ve .pl-sayfa
    kapsamıyla yalnız bu iki sayfayı biçimler. Dönem seçimi fiyat-plan.js'te. */
 .pl-donem[hidden],[data-donem][hidden]{display:none}
+/* fyux7 (HI-5): seçici HTML'de görünür doğar (sonradan açılınca kartlar kayıyordu); JS yoksa (theme.js html.js yazmadıysa) gizli */
+html:not(.js) .pl-donem{display:none}
+/* fyux7 (OZ-5): kayıt/deneme bağlantıları yalnız misafire (ust-hesap.js .st-ust data-hesap yazar; studyo.css:137 deseni) */
+.st-ust[data-hesap="uye"]~.pl-sayfa [data-m="misafir"]{display:none}
 
 .pl-sayfa{max-width:calc(var(--st-icerik-orta) + 2*var(--st-kenar));padding:var(--s6) var(--st-kenar) var(--s9)}
 
@@ -64,7 +68,7 @@
 .pl-sayfa .pl-tablo thead th{position:sticky;top:var(--st-ust);z-index:var(--ck-z-ic);background:var(--surface);border-bottom:1px solid var(--cizgi-guclu);color:var(--ink3);font:var(--t-12);font-weight:var(--ck-fw-kalin);letter-spacing:var(--ls-p06);text-transform:uppercase}
 .pl-sayfa .pl-tablo thead th:first-child{border-top-left-radius:var(--ck-r-lg)}
 .pl-sayfa .pl-tablo thead th:last-child{border-top-right-radius:var(--ck-r-lg)}
-.pl-sayfa .pl-tablo thead .pl-sutun-one{color:var(--accent-strong);box-shadow:inset 0 2px 0 var(--accent-isaret)}
+.pl-sayfa .pl-tablo thead .pl-sutun-one{color:var(--ink);box-shadow:inset 0 2px 0 var(--accent-isaret)} /* fyux7 (UX-8): başlık metni nötr; öne çıkan plan işareti yalnız 2 px çizgi */
 .pl-sayfa .pl-tablo tbody th{width:34%;color:var(--ink);font-weight:var(--ck-fw-orta)}
 .pl-sayfa .pl-tablo tbody td{color:var(--ink2)}
 .pl-sayfa .pl-tablo tbody tr:hover>*{background:var(--yuzey-2)}
@@ -80,8 +84,24 @@
 /* ---- kırılımlar ---- */
 @media (min-width:769px){
   .pl-sayfa .pl-kaydir{overflow:visible}
+  /* fyux7 (OZ-5): yan yana kartlarda deneme satırının yeri her kartta ayrılır — üyede bağlantı gizlenince liste kaymaz (CLS),
+     Enterprise listesi de öteki kartlarla aynı hizadan başlar */
+  .pl-sayfa .pl-eylem{grid-template-rows:auto minmax(var(--s6),auto)}
   .pl-sayfa .pl-notlar{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pl-sayfa .pl-not+.pl-not{border-top:0;border-left:1px solid var(--line)}
+}
+/* fyux7 (HI-6, Ç3): Viral notu açıkken boş hücre yok — Viral en sonda ve tam genişlik. DOM sırası (deneme, ses, Viral, blog) HTML'de
+   sabit; alan adları yalnız bu durumda verilir (şablonsuz ızgarada adlı alan örtük satır açar). Dar ekranda tek sütun, ayraç üstte. */
+.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden])){grid-template-areas:"deneme" "ses" "blog" "viral"}
+.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>.pl-not:nth-child(1){grid-area:deneme}
+.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>.pl-not:nth-child(2){grid-area:ses}
+.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>[data-viral-paket]{grid-area:viral}
+.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>.pl-not:last-child{grid-area:blog}
+@media (min-width:769px){
+  .pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"deneme blog" "ses blog" "viral viral"}
+  .pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>.pl-not{border:0}
+  .pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>.pl-not:nth-child(2),.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>[data-viral-paket]{border-top:1px solid var(--line)}
+  .pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))>.pl-not:last-child{border-left:1px solid var(--line)}
 }
 @media (min-width:769px) and (max-width:959px){
   .pl-sayfa .pl-kartlar{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -108,7 +128,7 @@
 }
 /* Faz 7 C5: ≤560 kart kipi (HTML: class="pl-tablo ck-tablo--kart" + td data-etiket) — yatay kaydırma yok; satır başlığı kart başlığı, öne çıkan plan sol iç çizgi */
 @media (max-width:560px){
-  .pl-sayfa .pl-kaydir:has(>.ck-tablo--kart){overflow:visible;border-radius:0}
+  .pl-sayfa .pl-kaydir:has(>.ck-tablo--kart){overflow:visible;border:0;border-radius:0;background:none} /* fyux7 (OZ-4): kartların çevresinde boş çerçeve yok (kit .ck-tablo-kap deseni) */
   .pl-sayfa .pl-tablo.ck-tablo--kart{min-width:0;width:100%}
   .pl-sayfa .pl-tablo.ck-tablo--kart thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .pl-sayfa .pl-tablo.ck-tablo--kart tbody tr{display:grid;gap:0;margin:0 0 var(--s2);padding:var(--s1) var(--s4) var(--s2);background:var(--surface);border:1px solid var(--line);border-radius:var(--ck-r-lg)}
@@ -119,11 +139,14 @@
   .pl-sayfa .pl-tablo.ck-tablo--kart tbody td.pl-sutun-one{box-shadow:inset 2px 0 0 var(--accent-isaret)}
   .pl-sayfa .pl-tablo.ck-tablo--kart tbody tr:hover>*{background:none}
   .pl-sayfa .pl-tablo.ck-tablo--kart tbody tr:hover>.pl-sutun-one{background:var(--renk-plan-one)}
-  .pl-sayfa .pl-tablo.ck-tablo--kart caption{padding:var(--s2) 0 0;border-top:0}
+  .pl-sayfa .pl-tablo.ck-tablo--kart caption{display:block;inline-size:100%;padding:0 0 var(--s2);border-top:0} /* fyux7 (OZ-4, UX-7): blok tablo içinde dar sütuna sıkışmaz; metin ve yeri K10'a kadar aynı */
   .pl-sayfa .pl-tablo.ck-tablo--kart a.bag{justify-self:start}
 }
 @media (prefers-reduced-motion:reduce){.pl-sayfa .pl-donem-d{transition:none}}
 @media (forced-colors:active){
   .pl-sayfa .pl-donem-d[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
   .pl-sayfa .pl-kart-one{border-color:Highlight;box-shadow:none}
+  /* fyux7 (HI-15): sütun zemini ve iç çizgi düşüyor — Pro sütunu çerçeveyle, rozetler kenarla ayrışır */
+  .pl-sayfa .pl-tablo .pl-sutun-one{outline:1px solid Highlight;outline-offset:-1px}
+  .pl-sayfa .pl-et,.pl-sayfa .pl-isaret,.pl-sayfa .pl-indirim{border:1px solid CanvasText}
 }
