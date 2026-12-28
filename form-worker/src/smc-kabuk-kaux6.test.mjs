@@ -1,13 +1,15 @@
 // node --test src/smc-kabuk-kaux6.test.mjs — kaux6 (kaux/YOL.md '### kaux6' madde 1–4; UX-4, UX-13, OZ-4/UX-8, UX-7). Ağ yok, sahte DOM.
 // 1) "Buradasın": Ayarlar/Settings menüsünde Ayarlar, Ödeme/Checkout menüsünde Planlar aria-current="page" (sayfada tek); menü metinleri ve
-//    sırası değişmedi; hesap düğmesi nötr seçili (--ck-surface-2 + --sel-mark alt çizgi, amber değil), forced-colors'ta kenar.
+//    sırası değişmedi; hesap kabuğu başlığında (data-hesap yok) hesap düğmesi nötr seçili (--ck-surface-2 + altta ortalı düz --sel-mark çubuk,
+//    amber değil; Planlar başlığı hariç), açık menüde satır surface-2 + sol çubuk; forced-colors'ta çubuklar CanvasText. Teklif al'dan yeni sekmeye
+//    gidince odak hesap düğmesine döner.
 // 2) Hesap düğmesinde ilk ad (ust-hesap.js hesapAd): name'in ilk sözcüğü, yoksa e-postanın yerel kısmı; textContent; misafirde "Hesap"/"Account";
 //    erişilebilir ad görünen adı içerir; Stüdyo durum ve hesap sayfası (smc-uye → menuUye) aynı fonksiyon; ≥561 görünür, ≤560 gizli, 16ch kırpma.
 // 3) Boş palet: Tema ×3, Yoğunluk ×2, Dil boş sorguda yok, sorguda bulunur; boş sorguda eylem ≤ 2, ilk seçili satır eylem (birincil yoksa ve ilk
 //    satır sayfadan çıkarıyorsa ön seçim yok); seçili tema/yoğunluk satırı ✓ (aria-hidden) + aria-current="true".
 // 4) Teklif al tek dinleyici (ust-hesap.js teklifKur): #teklif varsa studyo-kabuk.js açıcısı (smcTeklif), yoksa yeni sekme (target=_blank,
 //    rel=noopener, ↗ aria-hidden, sr " (yeni sekmede açılır)"); dış adres değişmez; studyo-kabuk.js'te belge dinleyicisi kalktı.
-// 5) ?v: ust-hesap.js f44 (43), studyo-kabuk.js f65 (20), studyo.css f45 (53), palet.js f26 + palet-veri.js f10 (ust-hesap.js/palet.js); eski yok.
+// 5) ?v: ust-hesap.js f45 (43), studyo-kabuk.js f66 (20), studyo.css f46 (53), palet.js f27 + palet-veri.js f11 (ust-hesap.js/palet.js); eski yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -45,12 +47,32 @@ test("1 menü bağlantılarının yerleri değişmedi: Ayarlar → Planlar → T
     assert.ok(m.includes(en ? '<a href="https://socialmediacorner.co/en/contact#form" data-teklif="top">Get a quote</a>' : '<a href="https://socialmediacorner.co/iletisim#form" data-teklif="top">Teklif al</a>'), p);
   }
 });
-test("1 CSS: işaretli menüde hesap düğmesi nötr seçili (surface-2 + sel-mark alt çizgi, amber yok); üzerine gelince hover zemini; forced-colors kenar", () => {
-  assert.ok(SC.includes('.st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d{background:var(--ck-surface-2);box-shadow:inset 0 -2px 0 var(--sel-mark);color:var(--ink)}'));
-  assert.ok(SC.includes('.st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d:is(:hover,[aria-expanded="true"]){background:var(--yuzey-hover)}'));
+test("1 CSS: işaretli menüde hesap düğmesi nötr seçili (surface-2 + altta ortalı düz sel-mark çubuk, gölge/kenar hilali yok, amber yok); üzerine gelince hover zemini; forced-colors çubuk CanvasText", () => {
+  const SEL = '.st-ust:not([data-hesap]) .st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d';
+  assert.ok(SC.includes(SEL + "{position:relative;background:var(--ck-surface-2);color:var(--ink)}"));
+  assert.ok(SC.includes(SEL + '::after{content:"";position:absolute;left:50%;bottom:var(--s0);width:var(--s4);height:var(--s0);margin-left:calc(0px - var(--s2));border-radius:var(--r-2);background:var(--sel-mark)}'));
+  assert.ok(SC.includes("@media (max-width:560px){" + SEL + "::after{bottom:var(--s1)}}"), "44 px dairede çubuk kavsin içinde");
+  assert.ok(SC.includes(SEL + ':is(:hover,[aria-expanded="true"]){background:var(--yuzey-hover)}'));
   const fc = kes(SC, "@media (forced-colors:active){\n  .st-link[aria-current=\"page\"],", "\n}\n");
-  assert.ok(fc.includes('.st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d{border-bottom:2px solid CanvasText}'));
-  for (const sat of SC.split("\n").filter((x) => x.includes(".st-hesap-k:has("))) assert.ok(!/accent|amber/.test(sat), sat);
+  assert.ok(fc.includes(SEL + '::after,.st-menu a[aria-current="page"]::before{forced-color-adjust:none;background:CanvasText}'));
+  for (const sat of SC.split("\n").filter((x) => x.includes(".st-hesap-k:has("))) {
+    assert.ok(!/accent|amber|box-shadow|border-bottom/.test(sat), sat);
+    assert.ok(sat.includes(".st-ust:not([data-hesap]) .st-hesap-k:has("), "kural hesap kabuğu başlığıyla sınırlı: " + sat);
+  }
+});
+test("1 Planlar (fiyatlar/pricing): başlık data-hesap taşır → hesap düğmesi seçili görünmez (misafirde de); işaret üst bağlantıda ve menü satırında", () => {
+  for (const p of ["fiyatlar.html", "en/pricing.html"]) {
+    const h = oku(p);
+    assert.ok(h.includes('<header class="st-ust" data-hesap="misafir">'), p);
+    assert.ok(/<a class="st-ust-link" href="\/(en\/)?pricing|<a class="st-ust-link" href="\/fiyatlar" aria-current="page">/.test(h), p);
+  }
+  for (const p of ["hesap/ayarlar.html", "en/hesap/settings.html", "odeme.html", "en/checkout.html"]) assert.ok(!/<header class="st-ust[^"]*" data-hesap/.test(oku(p)), p + ": hesap kabuğu başlığı data-hesap taşımaz");
+});
+test("1 CSS: açık menüde bulunduğun satır ayırt edilir: surface-2 zemin (üzerine gelince hover) + solda sel-mark çubuk; amber değil", () => {
+  assert.ok(SC.includes('.st-menu a[aria-current="page"]{position:relative;font-weight:var(--w-600)}'));
+  assert.ok(SC.includes('.st-menu a[aria-current="page"]:not(:hover){background:var(--ck-surface-2)}'));
+  assert.ok(SC.includes('.st-menu a[aria-current="page"]::before{content:"";position:absolute;left:var(--s0);top:50%;width:var(--s0);height:var(--s3b);margin-top:calc(0px - var(--s-px7));border-radius:var(--r-2);background:var(--sel-mark)}'));
+  for (const sat of SC.split("\n").filter((x) => x.startsWith('.st-menu a[aria-current="page"]'))) assert.ok(!/accent|amber/.test(sat), sat);
 });
 
 /* ---------- 2) ad ---------- */
@@ -203,7 +225,7 @@ for (const en of [false, true]) {
   const L = en ? "EN" : "TR", AYAR = en ? /^(Theme|Density):|^Türkçe$/ : /^(Tema|Yoğunluk):|^English$/;
   test(`3 ${L} boş sorgu (birincilli sayfa): ayar satırı yok, eylem ≤ 2, ilk seçili satır "Birincil eyleme git", Sayfalar ikinci grup`, async () => {
     const P = await palet({ en, birincil: true, ed: "1" });
-    assert.equal(P.ctx.istenen, "palet-veri.js f10");
+    assert.equal(P.ctx.istenen, "palet-veri.js f11");
     const R = P.satirlar();
     assert.equal(R.filter((r) => AYAR.test(r.ad)).length, 0, "Tema/Yoğunluk/Dil yok");
     const ey = R.filter((r) => r.grup === (en ? "Actions" : "Eylemler")).map((r) => r.ad);
@@ -255,17 +277,20 @@ test("3 palet.js kaynak: ✓ textContent ile, satır içi stil / HTML dizesi yok
 
 /* ---------- 4) Teklif al ---------- */
 const TK = kes(UH, "function yeniSekme(a){", "\n}\n") + kes(UH, "function teklifKur(){", "\n}\n");
-function teklif({ en = false, diyalog = false, acici = true } = {}) {
+function teklif({ en = false, diyalog = false, acici = true, menude = false } = {}) {
   const ls = {}, d = { addEventListener: (t, f) => { (ls[t] = ls[t] || []).push(f); }, createElement: () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } }) };
   const a = { tagName: "A", nodeType: 1, attrs: { href: en ? "https://socialmediacorner.co/en/contact#form" : "https://socialmediacorner.co/iletisim#form", "data-teklif": "top" }, kids: [],
     setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }, appendChild(c) { this.kids.push(c); }, closest() { return this; } };
   const b = { tagName: "BUTTON", nodeType: 1, attrs: { "data-teklif": "limit" }, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }, appendChild(c) { this.kids.push(c); }, closest() { return this; } };
-  const cagri = [], window = {};
+  const odak = [], hd = { focus(o) { odak.push(o); } }, hm = { contains: (x) => menude && x === a };
+  const cagri = [], acilan = [], zaman = [], window = { open: (...x) => { acilan.push(x); return null; } };
   if (acici) window.smcTeklif = (k, el) => cagri.push([k, el]);
-  const ctx = { d, window, T: (tr, e) => (en ? e : tr), $: (s) => (s === "#teklif" && diyalog ? {} : null), $$: (s) => (s === "a[data-teklif]" ? [a] : []) };
+  const ctx = { d, window, setTimeout: (f) => zaman.push(f), T: (tr, e) => (en ? e : tr),
+    $: (s) => (s === "#teklif" && diyalog ? {} : s === "#hesap-dugme" ? hd : s === "#hesap-menu" ? hm : null), $$: (s) => (s === "a[data-teklif]" ? [a] : []) };
   vm.runInNewContext(TK + "\nteklifKur();", ctx);
   const tik = (el) => { const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }; (ls.click || []).forEach((f) => f(e)); return e; };
-  return { a, b, tik, cagri, ls };
+  const bekle = () => { while (zaman.length) zaman.shift()(); };
+  return { a, b, tik, cagri, ls, acilan, odak, bekle };
 }
 for (const en of [false, true]) {
   test(`4 ${en ? "EN" : "TR"} diyalogsuz sayfa (hesap/Planlar/kuyruk/SEO): bağlantı yeni sekmede, rel=noopener, ↗ aria-hidden + sr not; dış adres aynı; tıklama engellenmez`, () => {
@@ -288,11 +313,22 @@ test("4 Stüdyo (#teklif var): tıklama engellenir, studyo-kabuk.js açıcısı 
   assert.equal(e.defaultPrevented, true); assert.deepEqual(P.cagri.map((c) => c[0]), ["top"]);
   P.tik(P.b); assert.deepEqual(P.cagri.map((c) => c[0]), ["top", "limit"]);
 });
-test("4 Stüdyo ama kabuk henüz yüklenmedi (açıcı yok): bağlantı o tıklamada yeni sekmede açılır, sayfadan çıkılmaz; düğme sessiz", () => {
+test("4 Stüdyo ama kabuk henüz yüklenmedi (açıcı yok): o tıklamada yeni sekme (window.open noopener), sayfadan çıkılmaz; bağlantı kalıcı ↗ almaz, kabuk gelince diyalog açar; düğme sessiz", () => {
   const P = teklif({ diyalog: true, acici: false });
   const e = P.tik(P.a);
-  assert.equal(e.defaultPrevented, false); assert.equal(P.a.attrs.target, "_blank"); assert.equal(P.a.attrs.rel, "noopener");
-  const e2 = P.tik(P.b); assert.equal(e2.defaultPrevented, false); assert.equal(P.b.attrs.target, undefined);
+  assert.equal(e.defaultPrevented, true, "aynı sekmede gidilmez");
+  assert.equal(JSON.stringify(P.acilan), JSON.stringify([[P.a.attrs.href, "_blank", "noopener"]]));
+  assert.equal(P.a.attrs.target, undefined); assert.equal(P.a.attrs.rel, undefined); assert.equal(P.a.kids.length, 0, "↗ ve not eklenmez");
+  const e2 = P.tik(P.b); assert.equal(e2.defaultPrevented, false); assert.equal(P.b.attrs.target, undefined); assert.equal(P.acilan.length, 1);
+});
+test("4 menüden yeni sekmeye gidince odak hesap düğmesine döner (menü kapandıktan sonra, kaydırmasız); menü dışındaki bağlantı ve diyalog yolu odağa dokunmaz", () => {
+  const P = teklif({ menude: true });
+  P.tik(P.a); assert.equal(P.odak.length, 0, "eşzamanlı değil"); P.bekle();
+  assert.equal(JSON.stringify(P.odak), '[{"preventScroll":true}]');
+  P.tik(P.a); P.bekle(); assert.equal(P.odak.length, 2, "ikinci tıklamada da");
+  const Q = teklif({}); Q.tik(Q.a); Q.bekle(); assert.equal(Q.odak.length, 0, "menü dışı");
+  const R = teklif({ diyalog: true, menude: true }); R.tik(R.a); R.bekle(); assert.equal(R.odak.length, 0, "diyalog açılınca odak diyalogda kalır");
+  const U = teklif({ diyalog: true, acici: false, menude: true }); U.tik(U.a); U.bekle(); assert.equal(JSON.stringify(U.odak), '[{"preventScroll":true}]', "erken tık + menü");
 });
 test("4 kaynak: studyo-kabuk.js'te [data-teklif] belge dinleyicisi yok, açıcı yalnız diyalog kurulunca (ölçüm olayı aynen); ust-hesap.js teklifKur her sayfada; CSS ↗ sağda, amber değil", () => {
   assert.ok(!/addEventListener\('click',function\(e\)\{\s*var b=e\.target\.closest&&e\.target\.closest\('\[data-teklif\]'\)/.test(K));
@@ -301,6 +337,7 @@ test("4 kaynak: studyo-kabuk.js'te [data-teklif] belge dinleyicisi yok, açıcı
   assert.ok(TKUR.includes("window.smcTeklif=function(k,b){olay('quote_click',KAYNAK[k]||'top');teklifAc(k,b)};"));
   assert.ok(UH.includes("menuKur();teklifKur();studyoBasla();"));
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\./.test(TK));
+  assert.ok(UH.includes("m.addEventListener('click',function(e){if(e.target.closest('a,button')&&!e.target.closest('[role=\"radiogroup\"]'))setTimeout(function(){ac(false,false)},0)});"), "menü kapanışı odaktan önce sıraya girer");
   assert.ok(SC.includes(".st-menu a .st-dis{margin-inline-start:auto;color:var(--ink2)}"));
 });
 test("4 yeni sekme notu var olan dizeyle aynı (editor.js yeni_sekme, studyo-blog-yayin.js); yeni görünür metin yok", () => {
@@ -310,17 +347,17 @@ test("4 yeni sekme notu var olan dizeyle aynı (editor.js yeni_sekme, studyo-blo
 });
 
 /* ---------- 5) ?v ---------- */
-test("5 ?v: ust-hesap.js f44 (43), studyo-kabuk.js f65 (20), studyo.css f45 (53); palet.js f26 + palet-veri.js f10 zinciri; eski sürüm yok", () => {
-  const V = { "ust-hesap.js": ["f44", 43], "studyo-kabuk.js": ["f65", 20], "studyo.css": ["f45", 53] };
+test("5 ?v: ust-hesap.js f45 (43), studyo-kabuk.js f66 (20), studyo.css f46 (53); palet.js f27 + palet-veri.js f11 zinciri; eski sürüm yok", () => {
+  const V = { "ust-hesap.js": ["f45", 43], "studyo-kabuk.js": ["f66", 20], "studyo.css": ["f46", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
-  assert.ok(UH.includes("try{p=Y?Y('palet.js','f26'):import('/assets/palet.js?v=f26')}"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f26';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f10';"));
-  assert.ok(PL.includes("Y('palet-veri.js','f10')") && PL.includes("ckModulAl('palet.js','f26')"));
-  assert.ok(PV.includes("ckModulAl('palet-veri.js','f10')"));
-  assert.ok(!/'palet\.js','f25'|palet\.js\?v=f25\b|'palet-veri\.js','f9'|\]='f9'/.test(UH + PL + PV));
+  assert.ok(UH.includes("try{p=Y?Y('palet.js','f27'):import('/assets/palet.js?v=f27')}"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f27';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
+  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f27')"));
+  assert.ok(PV.includes("ckModulAl('palet-veri.js','f11')"));
+  assert.ok(!/'palet\.js','f2[56]'|palet\.js\?v=f2[56]\b|'palet-veri\.js','f(9|10)'|\]='f(9|10|25|26)'/.test(UH + PL + PV));
 });

@@ -351,8 +351,8 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo.css f42 (53; g
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f65", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f45", p); say.css++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f66", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f46", p); say.css++; }
     }
   };
   gez("");

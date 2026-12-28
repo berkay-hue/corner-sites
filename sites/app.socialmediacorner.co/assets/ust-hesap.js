@@ -393,7 +393,8 @@ function menuKur(){
 /* kaux6 (UX-7): Teklif al ([data-teklif]) tek dinleyici, her sayfada aynı kural. Sayfada #teklif diyaloğu varsa (Stüdyo) studyo-kabuk.js'in
    açıcısı (window.smcTeklif: ölçüm + diyalog) çağrılır. Diyalog yoksa (hesap sayfaları, Planlar, Yayın kuyruğu, SEO) bağlantı yeni sekmede
    açılır: target=_blank rel=noopener, sonda ↗ (aria-hidden) ve ekran okuyucuya yeni sekme notu. Dış adres değişmez.
-   Diyalog var ama açıcı henüz yoksa (kabuk yüklenmedi) bağlantı da yeni sekmede açılır; kullanıcı sayfadan çıkmaz. */
+   Diyalog var ama açıcı henüz yoksa (kabuk yüklenmedi) bağlantı o tıklamada yeni sekmede açılır (window.open, noopener) ve kalıcı ↗ almaz;
+   kabuk gelince aynı bağlantı diyaloğu açar. Menüden yeni sekmeye gidince menü kapanır, odak hesap düğmesine döner (BODY'de kalmaz). */
 function yeniSekme(a){
   if(!a||a.tagName!=='A'||!a.getAttribute('href')||a.getAttribute('target')==='_blank')return;
   a.setAttribute('target','_blank');a.setAttribute('rel','noopener');
@@ -405,8 +406,12 @@ function teklifKur(){
   d.addEventListener('click',function(e){
     var b=e.target&&e.target.nodeType===1&&e.target.closest?e.target.closest('[data-teklif]'):null;if(!b||e.defaultPrevented)return;
     var f=window.smcTeklif;
-    if($('#teklif')&&typeof f==='function'){e.preventDefault();f(b.getAttribute('data-teklif'),b);return}
-    yeniSekme(b);
+    if($('#teklif')){
+      if(typeof f==='function'){e.preventDefault();f(b.getAttribute('data-teklif'),b);return}
+      if(b.tagName==='A'&&b.getAttribute('href')&&b.getAttribute('target')!=='_blank'){e.preventDefault();window.open(b.getAttribute('href'),'_blank','noopener')}
+    }else yeniSekme(b);
+    var hd=$('#hesap-dugme'),hm=$('#hesap-menu');
+    if(hd&&hm&&hm.contains(b))setTimeout(function(){hd.focus({preventScroll:true})},0); /* menü kapandıktan sonra (menuKur tık → setTimeout) */
   });
 }
 /* kaux6 (UX-13, STD 4.3): hesap düğmesinde ilk ad: name'in ilk sözcüğü, yoksa e-postanın yerel kısmı (textContent; 16ch kırpma ve
@@ -595,7 +600,7 @@ menuKur();teklifKur();studyoBasla();
 /* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K alan içinde de; "/" alan dışında ve değiştiricisiz
    (TR klavyede Shift+7 olduğundan Shift serbest).
    Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
-   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f26') ile yüklenir; önce basılırsa yüklenince açılır.
+   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f27') ile yüklenir; önce basılırsa yüklenince açılır.
    Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene".
    Açık modal varken (dialog[open] ya da [aria-modal="true"]: mobil ray/menü çekmecesi panel.js, brif çekmecesi studyo-kabuk.js)
    "/" de Ctrl/⌘K de palet AÇMAZ: arka plan inert, palet çekmecenin altında kalırdı. Kütüphane "/" araması (varlik-sayfa.js)
@@ -614,13 +619,13 @@ function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
   /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok); ortak yükleyici yoksa doğrudan import */
   var Y=window.ckModulAl,p;
-  try{p=Y?Y('palet.js','f26'):import('/assets/palet.js?v=f26')}catch(e){p=Promise.reject(e)}
+  try{p=Y?Y('palet.js','f27'):import('/assets/palet.js?v=f27')}catch(e){p=Promise.reject(e)}
   p.catch(function(){palYuk=false;window.smcPaletBekle=null;paletHata()});
 }
 /* boşta yalnız önceden al (yürütme yok): palet + veri modülü HTTP önbelleğine girer, ilk açılış beklemez */
 function paletOnceAl(){
   var Y=window.ckYukle;if(!Y||!Y.on||window.smcPalet)return;
-  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f26';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f10';
+  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f27';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';
   Y.on('palet.js');Y.on('palet-veri.js');
 }
 function paletAc(o){
