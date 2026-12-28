@@ -440,7 +440,9 @@ test("9 G6.3 / G3.x: kilit kartı tam genişlik, kart overflow kırpmaz, eylem s
   assert.equal(blok(".bo-sayfa .cms-site>.eylemler>.cms-diger"), "flex:none;margin-left:auto");
   assert.equal(blok(".bo-sayfa .cms-diger .ck-acilir__oge--tehlike"), "color:var(--danger)", "Kaldır tehlike renginde (kit katmanı ezilir)");
   assert.match(blok(".bo-sayfa .cms-site>.cms-durum-k"), /margin:var\(--s2\) var\(--s4\) var\(--s1b\)/);
-  assert.match(SB, /\n  \.bo-sayfa \.cms-site>\.eylemler>\.btn\{min-width:0;padding-inline:var\(--s2b\)\}/, "390'da iki düğme + Diğer tek satır");
+  /* ek2: dar ekranda düğme metninden dar küçülmez (390'da TR "Doğruladım, devam ettir" kenara dayanıyordu); sığmazsa satır kırılır (11e) */
+  assert.match(SB, /\n  \.bo-sayfa \.cms-site>\.eylemler>\.btn\{padding-inline:var\(--s2b\)\}/, "≤768 iç boşluk --s2b");
+  assert.doesNotMatch(SB, /\.cms-site>\.eylemler>\.btn\{min-width:0/, "düğme metninden dar küçülmez");
   const yeni = SB.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter((l) => /cms-diger|cms-durum-k|cms-yayin|cms-dolu/.test(l.split("{")[0]));
   assert.ok(yeni.length >= 6, String(yeni.length));
   for (const l of yeni) for (const x of l.split("{")[0].split(/,(?![^(]*\))/)) assert.ok(x.trim().startsWith(".bo-sayfa "), l);
@@ -471,12 +473,12 @@ test("10b ?v: cms.js f35 (2 sayfa) ve studyo-blog.css f49 (4 sayfa); eski sürü
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f42"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f52"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f53"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
     assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f42" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f52">'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f53">'), p);
     assert.ok(oku(p).includes('cms.css?v=f23'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });
@@ -550,9 +552,9 @@ test("11d A5.1: anahtar hatasında Tekrar dene başarılıysa not yine reddedili
   }
 });
 
-test("11e CSS: yayın satırı eylem çizgisine yapışmaz (günlük sınır ipucu sonda olsa da), ≤360 px eylem satırı kırılır, forced-colors'ta menü ayracı görünür", () => {
+test("11e CSS: yayın satırı eylem çizgisine yapışmaz (günlük sınır ipucu sonda olsa da), ≤768 px eylem satırı sığmazsa kırılır (ek2; önce ≤360), forced-colors'ta menü ayracı görünür", () => {
   assert.match(SB, /\n\.bo-sayfa \.cms-site>p:last-of-type,\.bo-sayfa \.cms-site>p:has\(\+\.eylemler\)\{padding-bottom:var\(--s3b\)\}/);
-  assert.match(SB, /@media \(max-width:360px\)\{\n  \.bo-sayfa \.cms-site>\.eylemler\{flex-wrap:wrap\}\n  \.bo-sayfa \.cms-site>\.eylemler>\.btn\{min-width:auto\}\n\}/);
+  assert.match(SB, /@media \(max-width:768px\)\{\n  \.bo-sayfa \.cms-site>\.eylemler\{flex-wrap:wrap\}\n  \.bo-sayfa \.cms-site>\.eylemler>\.btn\{min-width:auto\}\n\}/);
   const fc = SB.slice(SB.indexOf("@media (forced-colors:active){"));
   assert.match(fc, /\.bo-sayfa \.cms-diger \.ck-acilir__ayrac\{height:0;border-top:1px solid CanvasText\}/);
   assert.match(SB, /\n\.bo-sayfa \.cms-yayin-degis\[aria-disabled="true"\]\{color:var\(--ck-mute\);text-decoration:none;cursor:not-allowed\}/, "pasif Değiştir etkin bağlantı gibi görünmez");

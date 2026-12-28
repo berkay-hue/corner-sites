@@ -796,7 +796,7 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .ekran-bas{margin-bottom:var(--s3);padding-bottom:var(--s3)}
   .bo-sayfa .cms-h3{margin-top:var(--s6)}
   .bo-sayfa .cms-site>.eylemler .btn{min-height:44px;flex:1 1 auto;justify-content:center}
-  .bo-sayfa .cms-site>.eylemler>.btn{min-width:0;padding-inline:var(--s2b)}
+  .bo-sayfa .cms-site>.eylemler>.btn{padding-inline:var(--s2b)}
   .bo-sayfa .cms-yazi>.rw-a .btn,.bo-sayfa .cms-daha{min-height:44px}
   /* uzun başlık satırı boyamasın: dar ekranda iki satır (tam başlık DOM'da; Önizle / Sitede aç tamamını gösterir) */
   .bo-sayfa .cms-yazi-liste>.cms-yazi{padding-block:var(--s2);row-gap:var(--s1b)}
@@ -822,7 +822,6 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .cms-bos{padding:var(--s3b) var(--s4)}
   .bo-sayfa .cms-sayfa-durum{padding:var(--s6) var(--s4)}
 }
-/* 360 px ve altı: iki düğme + Diğer tek satıra sığmaz (TR "Doğruladım, devam ettir"); düğmeler küçülüp metin taşmak yerine satır kırılır */
 /* obux9 A3.2(c) / G2.2d: alt sekme çubuğu olan genişlikte (≤ 860) form ayağı yapışkan: çubuğun (ve çerez bandının) üstünde, form kenarına
    taşan zemin + üst çizgi. Çok satırlı alan odaktayken yapışmaz (klavye açıkken alanı örtmesin). Kök kaydırma payı ayak boyu kadar artar */
 @media (max-width:860px){
@@ -837,7 +836,9 @@ body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yu
   .bo-sayfa .cms-kopya-sira{flex-wrap:wrap}
   .bo-sayfa .cms-kopya-sira>textarea.kutu[readonly]{flex-basis:100%}
 }
-@media (max-width:360px){
+/* ek2: dar ekranda (≤ 768) iki düğme + Diğer tek satıra sığmazsa (390 px'te TR "Doğruladım, devam ettir") düğmeler metninden dar küçülüp
+   yazıyı kenara dayamaz, satır kırılır (eskiden yalnız ≤ 360). Düğme en az metni + iç boşluğu (--s2b) kadar; boş kalan yeri doldurur, 44 px */
+@media (max-width:768px){
   .bo-sayfa .cms-site>.eylemler{flex-wrap:wrap}
   .bo-sayfa .cms-site>.eylemler>.btn{min-width:auto}
 }

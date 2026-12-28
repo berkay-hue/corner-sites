@@ -1,5 +1,5 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). İstisna: Kütüphane'de "/" sayfa aramasına (#vk-ara) gider (varlik-sayfa.js, yakalama evresi), palet orada Ctrl/⌘K ile açılır. Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f27')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f28')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
    verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f11')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
@@ -11,7 +11,7 @@
    Sıra: grup (en iyi puan) → puan → özgün sıra. Esc/arka plan kapatır, odak açan öğeye döner.
    gbux11: boş sorguda grup sırası GRUP[g].bos (Eylemler → Sayfalar → Buradasınız; ilk seçili satır bir eylem), sorgu yazılınca GRUP[g].sira.
    kaux6: boş sorguda o.ara satırları (Tema, Yoğunluk, Dil) çizilmez; ilk satır sayfadan çıkaransa (o.cikar) ön seçim yok (↓ ilk satıra
-   gider, Enter bir şey yapmaz). o.secili satırda ✓ (aria-hidden, .pal-isaret) ve aria-current="true".
+   gider, Enter bir şey yapmaz; ek2: o durumda alttaki klavye ipucu (.pal-ipucu) gizli, satır seçilince döner). o.secili satırda ✓ (aria-hidden, .pal-isaret) ve aria-current="true".
    ≤560 px ve kaba işaretçide arama satırının sağında 44×44 Kapat (.st-rail-kapat deseni, panel.css .pal-kapat); görünürken Tab ve
    Shift+Tab arama ile Kapat arasında döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir.
    kbtakip (gbux12 bulgu 3): paleti açan tıklamanın çift tık / çift dokunuştaki ikinci yarısı modal açıldığı için arka plana (ya da levhada
@@ -45,7 +45,7 @@ function veriAl(){
 }
 
 /* ---- kabuk ---- */
-var dlg,q,kb,ls,bos,hk,TUM=[],GOR=[],sec=-1,acan=null,odaksiz=false,sayac=0,hata=false,acT=-1e9,acX=null,acY=null;
+var dlg,q,kb,ls,bos,hk,ip,TUM=[],GOR=[],sec=-1,acan=null,odaksiz=false,sayac=0,hata=false,acT=-1e9,acX=null,acY=null;
 var ERKEN_MS=400,ERKEN_COK_MS=1500,ERKEN_YAKIN=24;
 /* detail 0: klavyeyle tetiklenen tıklama, yok sayılmaz. Çoklu tıklama yalnız açan tıklamanın yerindeyse (zincirin devamı) yok sayılır:
    pencereden sonra bir satıra yapılan çift tık çalışır */
@@ -74,7 +74,7 @@ function kur(){
   ls=d.createElement('ul');ls.id='pal-ls';ls.className='pal-ls';ls.setAttribute('role','listbox');ls.setAttribute('aria-labelledby','pal-baslik');
   bos=d.createElement('p');bos.className='pal-bos';bos.setAttribute('role','status');
   hk=d.createElement('div');hk.className='pal-hata';hk.hidden=true;
-  var ip=d.createElement('p');ip.className='pal-ipucu';ip.setAttribute('aria-hidden','true');ip.textContent=T('↑↓ seç · Enter aç · Esc kapat','↑↓ move · Enter open · Esc close');
+  ip=d.createElement('p');ip.className='pal-ipucu';ip.setAttribute('aria-hidden','true');ip.textContent=T('↑↓ seç · Enter aç · Esc kapat','↑↓ move · Enter open · Esc close');
   dlg.appendChild(h);dlg.appendChild(ara);dlg.appendChild(ls);dlg.appendChild(bos);dlg.appendChild(hk);dlg.appendChild(ip);
   d.body.appendChild(dlg);
 
@@ -109,6 +109,9 @@ function secYap(i,fare){
   $$('.pal-o',ls).forEach(function(o){var bu=+o.getAttribute('data-i')===i;o.setAttribute('aria-selected',bu?'true':'false');
     if(bu&&!fare){try{o.scrollIntoView({block:'nearest'})}catch(e){}}});
   if(i>=0&&GOR[i])q.setAttribute('aria-activedescendant','pal-o-'+i);else q.removeAttribute('aria-activedescendant');
+  /* ek2 (kaux6 notu): satırlar var ama seçili satır yoksa (birincilsiz sayfada boş palet) Enter bir şey yapmaz: klavye ipucu gizli;
+     ↓/↑ ya da fareyle bir satır seçilince geri gelir. Eşleşme yokken ve yüklenirken ipucu eskisi gibi */
+  if(ip)ip.hidden=GOR.length>0&&i<0;
 }
 /* veri gelene dek: liste meşgul + "Yükleniyor…" (durum satırı duyurur); seçim yok */
 function yukleniyor(){

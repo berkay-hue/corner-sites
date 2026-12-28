@@ -485,7 +485,7 @@ test("12 ?v: cms.js f35 / cms.css f21 (2 sayfa), studyo-blog.css f49 (4 sayfa); 
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     js += (h.match(/\/assets\/cms\.js\?v=f42"/g) || []).length;
     cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f52"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f53"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
 });

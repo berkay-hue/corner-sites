@@ -65,7 +65,11 @@ function alanHata(m){if(!uHata)return;uHata.textContent=m||'';uHata.hidden=!m;in
 
 /* ---- ilerleme ---- */
 var ADIM_SN=[0,3,8,16],t0=0,tik=null;
-function goster(k){yuk.hidden=k!=='yuk';hata.hidden=k!=='hata';sonuc.hidden=k!=='sonuc';btn.classList.toggle('sa-uret-ikincil',k==='sonuc')}
+/* ek2 (tek amber): sonuçta ve birincil bağlantılı hata kartında (e-posta doğrulama, hak/plan) form düğmesi ikincil görünür VE btn-ink alır:
+   panel.js onu aday saymaz, sayfanın tek data-ck-birincil'i sıradaki [data-birincil] olur (Blog yazısına dönüştür / kartın bağlantısı;
+   Blog ve LinkedIn'deki .st-uret.btn-ink kalıbı). Tekrar denenebilir hatada ve yeni analizde düğme yine birincil */
+function goster(k){yuk.hidden=k!=='yuk';hata.hidden=k!=='hata';sonuc.hidden=k!=='sonuc';
+  var ik=k==='sonuc'||(k==='hata'&&!!hata.querySelector('[data-birincil]'));btn.classList.toggle('sa-uret-ikincil',ik);btn.classList.toggle('btn-ink',ik)}
 function ilerle(){
   var sn=(Date.now()-t0)/1000,lis=yuk.querySelectorAll('.sa-adimlar li'),aktif=0;
   for(var i=0;i<ADIM_SN.length;i++)if(sn>=ADIM_SN[i])aktif=i;
