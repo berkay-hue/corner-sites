@@ -1,6 +1,6 @@
 /* fyux7 — Fiyatlar: düzen ve erişilebilirlik (yalnız HTML öznitelikleri + fiyat-plan.css). Fiyat, plan, hak, KDV, not ve tablo
    metni bayt bayt aynı kalır; bu dosya hem yeni kuralları hem de içeriğin değişmediğini sabitler.
-   1 HI-5 dönem seçici HTML'de görünür doğar, JS yoksa CSS gizler · 2 HI-6 Viral notu açıkken iki sütun, Viral en sonda tam genişlik
+   1 HI-5 dönem seçici HTML'de görünür doğar, JS yoksa CSS gizler · 2 HI-6 Viral notu açıkken ≥769 iki sütun, Viral altta tam genişlik (≤768 DOM sırası)
    3 OZ-4 ≤560 caption blok + boş çerçeve yok · 4 HI-15 forced-colors Pro sütunu ve rozetler · 5 UX-8 PRO başlığı nötr
    6 OZ-5 kayıt/deneme bağlantıları yalnız misafire. */
 import { test } from 'node:test';
@@ -91,14 +91,10 @@ for (const dil of ['tr', 'en']) {
   });
 }
 
-test('fyux7 (HI-6): Viral notu açıkken ızgara — tek sütunda en sonda; ≥769 iki sütun, Viral tam genişlik, ayraçlar tutarlı', () => {
+test('fyux7 (HI-6): Viral notu açıkken ızgara — ≤768 DOM sırası (sekme = ekran); ≥769 iki sütun, Viral tam genişlik, ayraçlar tutarlı', () => {
   const V = '.pl-sayfa .pl-notlar:has(>[data-viral-paket]:not([hidden]))';
-  const dis = medyaDisi(FC);
-  assert.ok(dis.includes(`${V}{grid-template-areas:"deneme" "ses" "blog" "viral"}`));
-  assert.ok(dis.includes(`${V}>.pl-not:nth-child(1){grid-area:deneme}`));
-  assert.ok(dis.includes(`${V}>.pl-not:nth-child(2){grid-area:ses}`));
-  assert.ok(dis.includes(`${V}>[data-viral-paket]{grid-area:viral}`));
-  assert.ok(dis.includes(`${V}>.pl-not:last-child{grid-area:blog}`));
+  // tek sütunda alan adı yok: deneme, ses, Viral, blog DOM sırasıyla akar (inceleme 1, WCAG 2.4.3/1.3.2)
+  assert.ok(!medyaDisi(FC).includes(V), 'Viral ızgarası medya dışında yok');
   // adlı alan yalnız Viral durumunda (şablonsuz ızgarada adlı alan örtük satır açar)
   const yorumsuz = FC.replace(/\/\*[\s\S]*?\*\//g, '');
   const ga = [...yorumsuz.matchAll(/([^{}]+)\{[^{}]*grid-area:/g)];
@@ -106,6 +102,11 @@ test('fyux7 (HI-6): Viral notu açıkken ızgara — tek sütunda en sonda; ≥7
   for (const m of ga) assert.ok(m[1].trim().startsWith(V), 'grid-area yalnız :has kapsamında: ' + m[1].trim());
   const genis = genisBloklar();
   assert.ok(genis.includes(`${V}{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"deneme blog" "ses blog" "viral viral"}`));
+  assert.ok(genis.includes(`${V}>.pl-not:nth-child(1){grid-area:deneme}`));
+  assert.ok(genis.includes(`${V}>.pl-not:nth-child(2){grid-area:ses}`));
+  // Viral tam genişlik ama satır --olcu (70ch) ölçüsünde kırılır (inceleme 6); ayraç çerçevesi tam genişlik kalır
+  assert.ok(genis.includes(`${V}>[data-viral-paket]{grid-area:viral;padding-inline-end:max(var(--s4),calc(100% - var(--olcu)))}`));
+  assert.ok(genis.includes(`${V}>.pl-not:last-child{grid-area:blog}`));
   assert.ok(genis.includes(`${V}>.pl-not{border:0}`));
   assert.ok(genis.includes(`${V}>.pl-not:nth-child(2),${V}>[data-viral-paket]{border-top:1px solid var(--line)}`));
   assert.ok(genis.includes(`${V}>.pl-not:last-child{border-left:1px solid var(--line)}`));
@@ -143,8 +144,10 @@ test('fyux7 (UX-8): tablo PRO başlığı nötr metin, işaret yalnız 2 px çiz
   assert.ok(!/accent-strong/.test(r[1]));
 });
 
-test('fyux7: fiyat-plan.css ?v TR ve EN sayfada aynı ve pin ile eş', () => {
+test('fyux7: fiyat-plan.css ?v TR, EN ve pin (studyo-deneme-kilit) aynı', () => {
   const v = (h) => h.match(/fiyat-plan\.css\?v=([\w.]+)/)[1];
-  assert.equal(v(SAYFA.tr), 'f14');
-  assert.equal(v(SAYFA.en), 'f14');
+  const pin = readFileSync(new URL('./studyo-deneme-kilit.test.mjs', import.meta.url), 'utf8').match(/"fiyat-plan\.css": "([\w.]+)"/)[1];
+  assert.equal(v(SAYFA.tr), 'f16');
+  assert.equal(v(SAYFA.en), 'f16');
+  assert.equal(pin, 'f16');
 });
