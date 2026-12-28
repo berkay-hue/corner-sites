@@ -203,12 +203,14 @@ test("5b) J cikisKur: #cikis ve sayfa içi button[data-cikis] aynı işi yapar �
 
 /* ================= 7) Görünürlük tazelemesi ================= */
 function tazeleKur({ u, yanit, ornek = false, gorunum = "visible" } = {}) {
-  const kod = dilim(J, "function ayarTazeleKur(){", "ayarDogrula()})})}") + "\n" + dilim(J, "function dogrulaIz(u){", ".join('\\n')}");
+  const kod = dilim(J, "function ayarTazeleKur(){", "ayarDogrula()})}}") + "\n" + dilim(J, "function dogrulaIz(u){", ".join('\\n')}");
   const ev = [], k = { istek: [], ciz: 0 }, eposta = new D("a-eposta"), kim = new D("kim");
   eposta.textContent = u.email; kim.textContent = u.email;
   let coz; const bekle = new Promise((r) => { coz = r; });
   const d = { visibilityState: gorunum, addEventListener: (t, f) => ev.push([t, f]) };
-  const ctx = { d, ORNEK: ornek, KULLANICI: u, $: (q) => (q === "#a-eposta" ? eposta : null), $$: (q) => (q === ".alt-kim .kullanici" ? [kim] : []),
+  /* kaux4: ayarTazeleKur smcOturumTazele sürerken (window.smcOturumTazele.sur) istek atmaz. kaux4 inceleme: denetim setTimeout 0 ile
+     ertelenir; burada hemen çalıştırılır (sıra testi smc-kabuk-kaux4.test.mjs 3d'de) */
+  const ctx = { window: {}, d, setTimeout: (f) => f(), ORNEK: ornek, KULLANICI: u, $: (q) => (q === "#a-eposta" ? eposta : null), $$: (q) => (q === ".alt-kim .kullanici" ? [kim] : []),
     istek: (p, m, g, s) => { k.istek.push([p, m, g, s]); return bekle.then(() => yanit); }, ayarDogrula: () => k.ciz++ };
   vm.runInNewContext(kod + "\nayarTazeleKur();", ctx);
   const olay = () => ev.filter((x) => x[0] === "visibilitychange").forEach((x) => x[1]());
@@ -327,12 +329,12 @@ test("?v: smc-hesap.js f103 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f94
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f107" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f109" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[34]"|smc-hesap\.css\?v=f6[67]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f14','hesap-kurulum\.js':'f7'\}/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92",'), f);
 });

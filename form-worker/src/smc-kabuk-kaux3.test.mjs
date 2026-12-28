@@ -200,8 +200,10 @@ function hcKur({ kabuk = false } = {}) {
   const window = { document, CustomEvent: class { constructor(t, x) { this.detail = x?.detail; } }, smcKabukHak: () => { k.fetch++; return Promise.resolve(); },
     addEventListener: (t, f) => { if (t === "online") k.online = f; } };
   const fetch = () => { k.fetch++; return new Promise((ok) => { k.coz.push((g) => ok({ ok: !!g, json: () => Promise.resolve(g) })); }); };
+  /* kaux4: hak-cip.js ay başı/reset_at zamanlayıcısı (günlerce) test sürecini açık tutmasın */
+  const zaman = (f, ms) => { const t = setTimeout(f, ms); if (ms > 6e4) t.unref(); return t; };
   vm.runInNewContext(HC, { window, document, location: { hostname: "app.socialmediacorner.co", hash: "" }, sessionStorage: depo(ss), localStorage: depo(ls),
-    setTimeout, clearTimeout, Date, Math, JSON, Promise, CustomEvent: window.CustomEvent, Intl, AbortController, fetch });
+    setTimeout: zaman, clearTimeout, Date, Math, JSON, Promise, CustomEvent: window.CustomEvent, Intl, AbortController, fetch });
   return { H: window.smcHak, o, k };
 }
 
@@ -363,7 +365,7 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f41", 43], "smc-hesap.js": ["f107", 33], "hak-cip.js": ["f33", 41], "studyo.css": ["f44", 53] };
+  const V = { "ust-hesap.js": ["f43", 43], "smc-hesap.js": ["f109", 33], "hak-cip.js": ["f35", 41], "studyo.css": ["f44", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -371,5 +373,5 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
     assert.equal(say, n, f);
   }
   for (const x of ["genel-bakis.html", "en/overview.html", "index.html", "en/index.html", "video.html", "en/video.html"])
-    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f41" defer') && oku(x).includes('/assets/hak-cip.js?v=f33" defer') && oku(x).includes('/assets/studyo.css?v=f44"'), x);
+    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f43" defer') && oku(x).includes('/assets/hak-cip.js?v=f35" defer') && oku(x).includes('/assets/studyo.css?v=f44"'), x);
 });

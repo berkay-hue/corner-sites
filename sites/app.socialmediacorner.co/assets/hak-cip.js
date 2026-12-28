@@ -6,14 +6,21 @@
    kaux2 (VE-1, VE-2): window.smcHak.tazele() hapı yeniden sorar ve bir söz döner. Kabuksuz sayfada tek /gen/quota, sonuç açılıştaki bitir
    yoluyla çizilir (yaz + av + menü bayrakları). İstek sürerken yeni istek atılmaz, ikinci çağrı aynı sözü alır (aynı anda tek istek).
    Tazeleme başarısızsa (ağ, 5xx, zaman aşımı) bilinen son değer kalır; değer hiç yoksa açılıştaki hata yolu çizilir. Stüdyo sayfalarında çağrı studyo-kabuk.js'e (window.smcKabukHak → quotaSor/hakHafif) gider: hap, duvar ve form
-   altı satırını kabuk çizer. Açılışta hiç sormayan sayfada (hap ve bekleyen yok) tazele de istek atmaz. */
+   altı satırını kabuk çizer. Açılışta hiç sormayan sayfada (hap ve bekleyen yok) tazele de istek atmaz.
+   kaux4 (VE-1, VE-3, VE-6, VE-9): hap reset_at anında ve ayın 1'i 00:00 İstanbul'da bir kez tazelenir (zamanla; Stüdyo ve hesap sayfası
+   aynı yoldan); hesap sayfasında günlük tavan dolunca (scope global/user) Stüdyo'daki "Bugünlük kapalı" durumu çizilir; yöneticide
+   "Sınırsız" yalnız L>0 iken; örnek kip yalnız yerel alan adında, api-base yoksa hap gizli ve istek yok. Her bitir() sonunda
+   document 'smc:hak' olayı (Genel bakış Sıradaki adım şeridi yeniden hesaplanır). */
 (function(){'use strict';
 var d=document,k=d.getElementById('hak-k'),p=d.getElementById('hak'),y=d.getElementById('hak-yazi'),bl=d.getElementById('hak-balon');
 if(p)p.setAttribute('data-ck-perf-disla',''); /* Faz 9: hak hapı INP ölçümünde tıklanmaz */
 var EN=(d.documentElement.lang||'').slice(0,2)==='en';function T(a,b){return EN?b:a}
 var meta=d.querySelector('meta[name="api-base"]'),API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCK=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
-var ORNEK=!API||(MOCK&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
+/* kaux4 (VE-9): örnek kip yalnız yerel alan adında ve adres #ornek (smc-hesap.js ile aynı) taşırken; #oturum yalnız üst çubuklu sayfada
+   (.st-ust[data-hesap], ust-hesap.js örnek oturumu) — inceleme: menülü hesap sayfasında #oturum örnek hap basmaz, smc-hesap.js gibi gerçek
+   API'yle çalışır. api-base yoksa canlıda örnek sayı basılmaz, hap gizlenir (aşağıda) */
+var ORNEK=MOCK&&(d.querySelector('.st-ust[data-hesap]')?/(^|&)(ornek|oturum)(=|&|$)/:/(^|&)ornek(=|&|$)/).test(location.hash.slice(1));
 var KABUK=!!d.querySelector('script[src*="studyo-kabuk.js"]');
 var AD={linkedin_blog:'LinkedIn+Blog',video_gorsel:T('Video+Görsel','Video+Visual')};
 /* AX17 A-1: dar hapta (≤520 ve 861–1180) görünen kısa tür eki; tam ad ekran okuyucuya ayraçla eklenir (studyo.css .hak-tur-uzun / -kisa / -acik) */
@@ -23,7 +30,10 @@ var YEDEK={
   giris:{b:T('Üretmek için ücretsiz kayıt ol ya da giriş yap.','Sign up for free or sign in to generate.'),
     m:T('Kayıtla 14 gün ücretsiz deneme başlar: 4 LinkedIn ve blog taslağı, 1 video ve görsel taslağı, 1 marka sesi. Girişten sonra bu sayfaya dönersin.','Signing up starts a 14-day free trial: 4 LinkedIn and blog drafts, 1 video and image draft, 1 brand voice. You’ll come back to this page after signing in.')},
   deneme:{b:T('14 günlük ücretsiz denemen sona erdi.','Your 14-day free trial has ended.'),
-    m:T('Taslakların hesabında duruyor. Üretmeye devam etmek için ekipten teklif al ya da planları karşılaştır.','Your drafts stay in your account. To keep generating, get a quote from the team or compare the plans.')}
+    m:T('Taslakların hesabında duruyor. Üretmeye devam etmek için ekipten teklif al ya da planları karşılaştır.','Your drafts stay in your account. To keep generating, get a quote from the team or compare the plans.')},
+  /* kaux4 (VE-3): "Bugünlük kapalı" balonu; studyo-kabuk.js DUVAR.global.b / DUVAR.user.b ile aynı */
+  global:{b:T('Bugünkü kapasite doldu.','Today’s capacity is full.')},
+  user:{b:T('Hesabının bugünkü üretim sınırına ulaştın.','You’ve reached your account’s generation limit for today.')}
 };
 var SON=null;
 function yenMetin(reset){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!reset)return g;var dk=Math.max(1,Math.round((Date.parse(reset)-Date.now())/6e4));if(!isFinite(dk))return g;
@@ -95,7 +105,11 @@ function bekleCiz(on){if(!p)return;
   p.setAttribute('aria-busy',on?'true':'false')}
 /* st: {bel,sc,left,cap,reset,giris,dBitti,dSon,plan,ay,ses,tur,dv} — sc yalnız duvar görünümündeyken dolu */
 function yaz(st){
-  st=st||{};SON=st;formAlt(st);bedelYaz(!!st.yonetici||!!((st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)||{}).yon);if(!p||!y)return;
+  st=st||{};
+  /* kaux4 (VE-6): yönetici (kullanıcı sınırı yok) L<=0 ise yalnız genel tavan dolmuştur: "Sınırsız" değil, "Bugünlük kapalı" (sunucu yöneticiye
+     de 429 scope global verir). Form altı satırı da duvar gibi gizlenir */
+  if(!st.sc&&!st.giris&&!st.dBitti&&!st.bel&&typeof st.left==='number'&&st.left<=0&&st.plan&&st.plan!=='anon'&&(st.yonetici||(ayAl(st.ay,st.tur)||{}).yon))st.sc='global';
+  SON=st;formAlt(st);bedelYaz(!!st.yonetici||!!((st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)||{}).yon);if(!p||!y)return;
   var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,cap=st.cap||3,ust,alt,veri,ay,tur='',kisa='',sat=false,yuk=false;
   if(sc==='yakinda'){ust=T('Çok yakında','Coming soon');alt=T('Araç henüz açılmadı.','The tool isn’t open yet.');veri='?'}
   else if(st.giris||sc==='giris'){var g=DV.giris||YEDEK.giris;ust=T('Giriş yap · 14 gün ücretsiz dene','Sign in · 14-day free trial');alt=g.b+' '+g.m;veri='0'}
@@ -136,6 +150,7 @@ function yaz(st){
   y.textContent=ust;if(tur)turEk(tur,kisa);p.setAttribute('data-hak',veri);
   if(!yuk)BIL=true;bekleCiz(yuk&&(!CEVAP||BIL));if(k){var gz=yuk&&CEVAP&&!BIL;if(gz){if(acikMi())kapat();odakTasi()}yerTut(gz)}
   if(bl){bl.textContent=alt;if(sat&&st.plan&&st.plan!=='anon')satirlar(st).forEach(function(x){bl.appendChild(d.createElement('br'));bl.appendChild(d.createTextNode(x))})}
+  zamanla(st);
 }
 /* AX17 A-1 + B-2: tür eki. Geniş hapta tam ad (.hak-tur-uzun) görünür; dar hapta (studyo.css) yerine görünür kısa ek "LI+Blog"
    (.hak-tur-kisa) ve yalnız ekran okuyucuya " (LinkedIn+Blog)" (.hak-tur-acik). AX17 inceleme (WCAG 2.5.3): görünen kısa ek erişilebilir
@@ -170,6 +185,9 @@ function durumAl(r){
     ses:r.seslendirme&&typeof r.seslendirme==='object'&&typeof r.seslendirme.kalan==='number'?r.seslendirme:null,
     giris:r.login_required===true,yonetici:r.yonetici===true&&r.unlimited===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
   var a=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null;if(a&&(st.left==null||a.kalan<=st.left))st.left=a.kalan;
+  /* kaux4 (VE-3): günlük tavan dolu (scope global ya da user, kalan 0) ve bu sayfanın aylık hakkı duruyorsa hesap kabuğunda da Stüdyo'daki
+     "Bugünlük kapalı" durumu (yaz sc dalı). Aylık hak da bittiyse "Bu ay doldu" kalır (plan yükseltmek onu açar) */
+  if(st.left===0&&(r.scope==='global'||r.scope==='user')&&a&&a.kalan>0&&!st.giris&&!st.dBitti)st.sc=r.scope;
   return st}
 function acikMi(){return !!k&&!!k.classList&&k.classList.contains('acik')}
 function kapat(){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}
@@ -256,13 +274,42 @@ try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv=
 try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}
 try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){} /* ikisi birden ister (AX19 öncesi çıkış smc-viralpro'yu silmiyordu; bayat tek anahtar şerit açmaz) */
 try{if(!(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')&&localStorage.getItem(VPK)==='1'&&tok())vpOn(true)}catch(e){} /* AX19: yeni sekme, yalnız yer tutar */
+/* kaux4 (VE-1 adım 3): hak kendiliğinden yenilendiğinde (günlük reset_at, aylık hakta ayın 1'i 00:00 İstanbul) hap bir kez tazelenir
+   (smcHak.tazele: hesap sayfasında tek /gen/quota, Stüdyo'da quotaSor/hakHafif; duvar hak gelince kapanır). Zamanlayıcı yalnız o an
+   hapı değiştirecekse kurulur: günlük an, günlük sınır aylık kalandan darken ve bugün kullanılmışken (kalan < cap; kalan 0 ama aylık hak
+   duruyor dahil; yöneticide kalan 0) ve misafirde; aylık an, sayılı aylık planda (deneme ve yönetici hariç). Her çizimde yeniden hesaplanır, aynı an için tek zamanlayıcı; tetiklenen an yeniden kurulmaz (sunucu saati
+   gerideyse döngü yok). An geçmişse ya da ~23 günden uzaksa (2e9 ms, setTimeout sınırı) kurulmaz. Herkes aynı saniyede sormasın diye 1–15 sn yayılır. Sekme gizliyken
+   tetiklenirse istek görünür olunca atılır; uykudan dönüşte (zamanlayıcı gecikir) görünür olunca an geçmişse hemen sorulur. Örnek kipte ve
+   api-base yokken kurulmaz. */
+var ZM=0,ZH=0,ZB=0,ZBEK=false;
+function ayBasi(){var n=new Date(Date.now()+108e5);return Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+1,1)-108e5}
+function hedefAl(st){
+  if(!st||st.giris||st.dBitti||st.bel||typeof st.left!=='number'||!st.plan||st.sc==='yakinda'||st.sc==='kapasite')return 0;
+  var L=st.left,a=st.plan!=='anon'?ayAl(st.ay,st.tur):null,g=Date.parse(st.reset||''),h=0,m;
+  if(isFinite(g)&&(st.plan==='anon'||(a&&!a.yon?L<a.kalan&&L<st.cap:L<=0)))h=g;
+  if(a&&!a.yon&&st.plan!=='demo'&&a.limit>0&&!sinirsiz(a.limit)){m=ayBasi();if(!h||m<h)h=m}
+  return h}
+function zamanTetik(){ZM=0;ZB=ZH;ZH=0;if(d.visibilityState==='hidden'){ZBEK=true;return}H.tazele()}
+function zamanla(st){
+  if(ORNEK||!API)return;
+  var h=hedefAl(st),now=Date.now();
+  if(h&&h===ZH)return;
+  if(ZM){clearTimeout(ZM);ZM=0}ZH=0;
+  if(!h||h===ZB||h<=now+1000||h-now>2e9)return;
+  ZH=h;ZM=setTimeout(zamanTetik,h-now+1000+Math.floor(Math.random()*14000))}
+if(typeof d.addEventListener==='function')d.addEventListener('visibilitychange',function(){
+  if(d.visibilityState==='hidden')return;
+  if(ZBEK){ZBEK=false;H.tazele();return}
+  if(ZH&&Date.now()>=ZH){clearTimeout(ZM);zamanTetik()}});
 /* AX17: ilk çizim beklerken hap iskelet (statik "Hak" yazısı görünmez); yanıt gelince yaz() yerine koyar */
 if(p&&y&&!SON){y.textContent=YUK;bekleCiz(true)}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
 function bitir(r){CEVAP=true;H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
-  if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}})}
+  if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}});try{d.dispatchEvent(new CustomEvent('smc:hak',{detail:H.son}))}catch(e){}}
 if(!SOR)return;
+/* kaux4 (VE-9): api-base yoksa (ve yerel örnek kip değilse) hap görünmez (kaux3: yer tutar), istek atılmaz; bekleyen sayfa betikleri boş yanıtla çağrılır */
+if(!API&&!ORNEK){bitir(null);return}
 var ORNEK_R={plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}};
 if(ORNEK){bitir(ORNEK_R);return}
 tazele();
@@ -282,7 +329,7 @@ function tazele(){
   if(TZ)return TZ;
   if(KABUK){var f=window.smcKabukHak,s=null;try{s=typeof f==='function'?f():null}catch(e){}
     TZ=Promise.resolve(s).then(function(){TZ=null;return null},function(){TZ=null;return null});return TZ}
-  if(!SOR)return Promise.resolve(null);
+  if(!SOR||!API&&!ORNEK)return Promise.resolve(null);
   if(ORNEK){bitir(ORNEK_R);return Promise.resolve(H.son)}
   TZ=sor().then(function(r){TZ=null;if(r||!H.son)bitir(r);return H.son});return TZ}
 })();

@@ -148,17 +148,18 @@ test('F15 bilgi metinleri TR/EN (tasarım §2)', () => {
 
 test('F15 çıkış yolları: başarı istisnası, kuyruk iptali (null), ret ve bfcache kilidi açık bırakmaz; logo anlık görüntüsü', () => {
   const B = kes(JS, 'function baslangic(');
-  assert.ok(B.includes("}catch(_){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}}"), 'başarı işleyicisi try/catch ile sarılı (hata notu odak alır)');
+  assert.ok(B.includes("}catch(_){bitir();hakTaze();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}}"), 'başarı işleyicisi try/catch ile sarılı (hata notu odak alır; kaux4 inceleme: plan alındı, hap bir kez tazelenir)');
   assert.match(B, /\.then\(function\(m\)\{[^}]*if\(m===null\)dur\(\);if\(m!==null\)ac\(m\)\}\)\.catch\(function\(e\)\{dur\(e\|\|\{\}\)\}\)/);
   /* dur(): null → bilgi notu, hata → hata notu; her ikisinde bitir() */
-  const D = B.match(/var dur=(function\(e\)\{bitir\(\);yaz\([^;]*\);if\(e\)not\.focus\(\)\});/); /* puan turu 3: hata notu odak alır */
+  const D = B.match(/var dur=(function\(e\)\{bitir\(\);yaz\([^;]*\);if\(e\)not\.focus\(\)(?:;hakTaze\(\))?\});/); /* puan turu 3: hata notu odak alır */
   assert.ok(D, 'dur tanımı');
   const yazilan = [];
-  const ctx = { bitti: 0, odak: 0, not: { focus() { ctx.odak++ } }, bitir() { ctx.bitti++ }, yaz: (s, m) => yazilan.push([s, m]), hataYazi: (e) => 'H:' + (e.kod || ''), T: (tr) => tr };
+  const ctx = { bitti: 0, odak: 0, tazele: 0, not: { focus() { ctx.odak++ } }, bitir() { ctx.bitti++ }, hakTaze() { ctx.tazele++ }, yaz: (s, m) => yazilan.push([s, m]), hataYazi: (e) => 'H:' + (e.kod || ''), T: (tr) => tr };
   vm.createContext(ctx);
   const dur = vm.runInContext('(' + D[1] + ')', ctx);
   dur(); dur({ kod: 'llm_fail' }); dur({});
   assert.equal(ctx.bitti, 3);
+  assert.equal(ctx.tazele, 3, 'kaux4: her dur yolunda hap bir kez tazelenir');
   assert.equal(ctx.odak, 2, 'yalnız hata yolunda odak');
   assert.deepEqual(yazilan, [['not', 'Sahne hazırlığı durduruldu.'], ['not not-hata', 'H:llm_fail'], ['not not-hata', 'H:']]);
   assert.ok(B.includes("w.addEventListener('pageshow',function(e){if(e.persisted&&mesgul&&f.isConnected){if(aktif)vazgec();else bitir()}});"), 'bfcache dönüşü');

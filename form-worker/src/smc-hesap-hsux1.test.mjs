@@ -286,7 +286,8 @@ test("5a) ust-hesap.js: smc-uye yolu menuUye ile birlikte dogrulaUyari çağır�
     assert.deepEqual(cagri, ayar ? [["menu", 1], ["menu", 2]] : [["menu", 1], ["uyari", 1], ["menu", 2], ["uyari", 2]], kutu || "kutusuz");
   }
   // uyarı tek: dogrulaUyari zaten .st-dogrula varsa yazmaz; email_verified false değilse yazmaz
-  assert.match(UH, /function dogrulaUyari\(u\)\{\n  var ic=\$\('main#icerik'\);if\(!ic\|\|\$\('\.st-dogrula',ic\)\|\|u\.email_verified!==false\)return;/);
+  /* kaux4: .st-dogrula varken email_verified:true gelirse uyarı kalkar (smc-kabuk-kaux4 1e) */
+  assert.match(UH, /function dogrulaUyari\(u\)\{\n  var ic=\$\('main#icerik'\),x=ic&&\$\('\.st-dogrula',ic\);if\(!ic\)return;\n  if\(x\)\{if\(u\.email_verified===true\)\{[^\n]*\}return\}\n  if\(u\.email_verified!==false\)return;/);
   // kapılı stüdyo sayfası tespiti ?v'li betik adını da tanır
   assert.match(UH, /document\.querySelector\('script\[src\^="\/assets\/giris-kapisi\.js"\]'\)/);
   assert.ok(!UH.includes('script[src="/assets/giris-kapisi.js"]'));
@@ -319,8 +320,8 @@ test("?v: smc-hesap.js f103 (33; hsux7), ust-hesap.js f37 (43), giris-kapisi.js 
   const say = { j: 0, uh: 0, gk: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f107" defer/g) || []).length;
-    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f41"/g) || []).length;
+    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f109" defer/g) || []).length;
+    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f43"/g) || []).length;
     say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g2"><\/script>/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[3-9]|9[0-3])"|ust-hesap\.js\?v=f3[456]"|giris-kapisi\.js(\?v=g1)?"/.test(h), p);
     if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g2") < h.indexOf("</head>"), p + ": kapı <head>'de");

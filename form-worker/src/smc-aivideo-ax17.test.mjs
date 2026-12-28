@@ -38,7 +38,7 @@ function oge(id, tag = "span") {
 /* erişilebilir ad: geniş hapta (.hak-tur-kisa/-acik display:none) ve dar hapta (.hak-tur-uzun display:none) studyo.css'e göre */
 const GIZ = { genis: ["hak-tur-kisa", "hak-tur-acik"], dar: ["hak-tur-uzun"] };
 const adMetni = (n, g) => n._t + n.children.filter((c) => c.attrs?.["aria-hidden"] !== "true" && !GIZ[g].includes(c.className)).map((c) => adMetni(c, g)).join("");
-function hakCip(lang, { kabuk = true, api = "", fetch = null } = {}) {
+function hakCip(lang, { kabuk = true, api = "", fetch = null, host = "app.socialmediacorner.co", hash = "" } = {}) {
   const ogeler = { "hak-k": oge("hak-k", "div"), hak: oge("hak", "button"), "hak-yazi": oge("hak-yazi"), "hak-balon": oge("hak-balon"), "hesap-dugme": oge("hesap-dugme", "button") };
   ogeler["hak-k"].appendChild(ogeler.hak);
   ogeler["hak-yazi"]._t = lang === "en" ? "Credits" : "Hak";
@@ -53,7 +53,7 @@ function hakCip(lang, { kabuk = true, api = "", fetch = null } = {}) {
   };
   for (const x of Object.values(ogeler)) x._doc = document;
   const window = { document, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail; } } };
-  const ctx = { window, document, location: { hostname: "app.socialmediacorner.co", hash: "" }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  const ctx = { window, document, location: { hostname: host, hash }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     localStorage: { getItem: () => null }, setTimeout, Date, Math, JSON, CustomEvent: window.CustomEvent, Intl, fetch: fetch || (() => new Promise(() => {})), Promise };
   vm.runInNewContext(HAK, ctx);
   return { H: window.smcHak, o: ogeler };
@@ -168,7 +168,10 @@ test("A 1.2 hak-cip.js kabuksuz sayfa (hesap): /gen/quota düşerse bitir(null) 
   assert.equal(o.hak.getAttribute("aria-busy"), "true", "istek yolda: iskelet");
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(o["hak-k"].getAttribute("data-hak-yok"), ""); assert.equal(o["hak-k"].hidden, false, "kaux3: yer tutulur");
-  const { o: o2 } = hakCip("tr", { kabuk: false });
+  /* kaux4 (VE-9): örnek kip yalnız yerel alan adında hash anahtarıyla; canlıda api-base yoksa hap görünmez (yer tutar) */
+  const { o: o3 } = hakCip("tr", { kabuk: false });
+  assert.equal(o3["hak-k"].getAttribute("data-hak-yok"), ""); assert.equal(o3["hak-k"].hidden, false);
+  const { o: o2 } = hakCip("tr", { kabuk: false, host: "localhost", hash: "#ornek" });
   assert.equal(o2["hak-k"].getAttribute("data-hak-yok"), null); assert.equal(o2.hak.getAttribute("aria-busy"), "false");
   assert.ok(o2["hak-yazi"].textContent.startsWith("Bu ay 7/8 kaldı"));
 });
@@ -245,7 +248,7 @@ test("A 1.1 + C02-1 aivideo.css AX17: şerit yeri ölçüsü şeridin kendisi; y
 });
 
 test("?v: hak-cip.js, studyo.css tüm sayfalarda; aivideo.js, aivideo.css, aivideo-vp-kapi.js TR + EN güncel (V tablosu); eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25"], "studyo.css": ["f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30"], "aivideo.js": ["f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81"], "aivideo.css": ["f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p94", "p93", "p92", "p91", "p90", "p89", "p88", "p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34", "p33"] };
+  const V = { "hak-cip.js": ["f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25"], "studyo.css": ["f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30"], "aivideo.js": ["f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81"], "aivideo.css": ["f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p94", "p93", "p92", "p91", "p90", "p89", "p88", "p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34", "p33"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

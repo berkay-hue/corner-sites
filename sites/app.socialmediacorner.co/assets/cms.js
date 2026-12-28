@@ -1567,6 +1567,8 @@ function simdiYaz(s,b){
       /* tekrar (önceki istek zaman aşımına uğradıysa) sunucu aynı yazıyı döner: hak zaten düşmüş olabilir → yerelde sayma, sunucudan oku */
       /* sunucu sırası: önce plan hakkı, bitince ek (plan doluyken üretim ek bakiyeden 1 düşer; lb_used toplam sayar) */
       if(!tekrar&&veri.quota.lb_limit>0&&j.post.state!=='kota'){var q0=veri.quota;if(q0.lb_used>=q0.lb_limit&&q0.lb_ek>0)q0.lb_ek-=1;q0.lb_used+=1}
+      /* kaux4 (VE-2): üst çubuktaki hap sunucunun kalanını göstersin: harcama başına tek /gen/quota (hak-cip.js smcHak.tazele; sürerken aynı söz) */
+      var HK=window.smcHak;if(HK&&typeof HK.tazele==='function')HK.tazele();
       ozetCiz();siraTazele();yazilarCiz();
       /* kalan hak bu yazıyla bittiyse kart pasif düğmeyle yeniden çizilir (odak aynı düğmede kalır); not çizimden sonra yazılır */
       if(yazNeden(s))kartTaze(anahtar);

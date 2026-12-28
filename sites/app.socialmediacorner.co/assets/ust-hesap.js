@@ -422,9 +422,12 @@ function menuUye(u){
   planBas(u);
 }
 /* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Ayarlar'da.
-   Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
+   Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner.
+   kaux4 (VE-1): tazelemede (bfcache dönüşü, sekme dönüşü) email_verified:true gelirse uyarı kalkar; odak içindeyse sayfa başlığına geçer */
 function dogrulaUyari(u){
-  var ic=$('main#icerik');if(!ic||$('.st-dogrula',ic)||u.email_verified!==false)return;
+  var ic=$('main#icerik'),x=ic&&$('.st-dogrula',ic);if(!ic)return;
+  if(x){if(u.email_verified===true){var a=d.activeElement,od=!!(a&&x.contains(a));x.parentNode.removeChild(x);if(od)odakVer([])}return}
+  if(u.email_verified!==false)return;
   var n=d.createElement('p'),a=d.createElement('a');n.className='not not-uyari st-dogrula';n.setAttribute('role','status');
   n.appendChild(d.createTextNode(T('E-posta adresin henüz doğrulanmadı; içerik üretmeden önce e-postandaki bağlantıya tıkla. ','Your email isn’t verified yet; click the link in your email before creating content. ')));
   a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
@@ -513,8 +516,15 @@ var YUK_TOK=tokenAl();
 function kimlik(){var u=window.smcUye;return BILINEN||(u&&typeof u==='object'&&u.id!=null?String(u.id):null)}
 function sahipOku(){try{var l=depo('l');return l?l.getItem(SAHIP):null}catch(e){return null}}
 function yenidenYukle(){try{if(d.body)d.body.hidden=true}catch(e){}location.reload()}
+/* kaux4: aynı denetim ve tazeleme sekme dönüşünde de (aşağıdaki visibilitychange) çalışır. bfcache dönüşünde iki olay art arda gelir
+   (visibilitychange + pageshow): 2 sn içindeki ikinci çağrı istek atmaz */
+var TZ_AN=0;
 function donusBak(e){
   if(!e||!e.persisted||ORNEK)return;
+  tazeleBak();
+}
+function tazeleBak(){
+  var n=Date.now();if(n-TZ_AN<2000)return;TZ_AN=n;
   var tok=tokenAl(),kim=kimlik();
   if(!tok){if(YUK_TOK||kim)yenidenYukle();return}
   if(tok!==YUK_TOK&&(!kim||sahipOku()!==kim)){yenidenYukle();return}
@@ -532,6 +542,15 @@ window.addEventListener('pageshow',donusBak);
    açılıştaki gibi (donusMe → meIsle). Hesap sayfalarında smc-hesap.js kendi hata ekranını toparlar. */
 var meHata=false,meSur=false;
 window.addEventListener('online',function(){if(!meHata||meSur||!ust||!API)return;meHata=false;meSur=true;meTazele().then(function(){meSur=false},function(){meSur=false})});
+/* kaux4 (VE-1 adım 2): sekme 60 sn'den uzun gizli kaldıysa görünür olunca bfcache dönüşüyle aynı yol (tazeleBak): belirteç ve sahip denetimi,
+   bir /auth/me (Stüdyo/Planlar meTazele, hesap sayfası smcOturumTazele) ve bir smcHak.tazele. 60 sn eşiği sunucu maliyeti için şart
+   (/gen/quota çok sorgulu): kısa sekme geçişinde istek yok. Arka planda açılan sekme gizli başlar. Örnek kipte istek yok. */
+var GIZLI=0;try{if(d.visibilityState==='hidden')GIZLI=Date.now()}catch(e){}
+d.addEventListener('visibilitychange',function(){
+  if(ORNEK)return;
+  if(d.visibilityState==='hidden'){if(!GIZLI)GIZLI=Date.now();return}
+  var g=GIZLI;GIZLI=0;if(g&&Date.now()-g>60000)tazeleBak();
+});
 
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
    (smc-hesap.js ornekKur ile aynı kural; canlı alan adında çalışmaz). */
