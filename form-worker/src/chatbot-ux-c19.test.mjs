@@ -177,7 +177,8 @@ test("smc-hesap.js bağlantıları: istek son başarısız yanıtı tutar, çağ
   assert.ok(HESAP.includes(".then(function(j){if(z)clearTimeout(z);if(!(j._s>=200&&j._s<300))SON_HATA={s:j._s,e:typeof j.error==='string'?j.error:''};return j});"));
   assert.ok(HESAP.includes("return {d:'hata',kod:j.error||String(j._s),s:j._s};"));
   /* hsux3: açık sayfalar (acikBasla) 'hata'da formu bırakır, tam sayfa hata ekranı yalnız korumaliBasla'da */
-  assert.equal(HESAP.split("if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}").length - 1, 1);
+  /* kaux3: hata dalı ağ/zaman aşımında online toparlanmasını (AG_DENE) işaretler ve hesap menüsünü açar (menuAc); ekran aynı hataGoster */
+  assert.equal(HESAP.split("if(r.d==='hata'){TEKRAR=dene;if(r.kod==='network'||r.kod==='timeout')AG_DENE=dene;hataGoster(r.kod,0,r.s);menuAc();return}").length - 1, 1);
   /* gbux1: Genel bakış taslak 5xx/ağ hatası artık kart içi (gbKartHata); tam sayfa yalnız sınır kodunda hataGoster(j.error,o,j._s)
      (açılışta o=0; kart içi Yeniden dene'den gelirse o=1, odak yeni ekranın başlığına) */
   /* igux2: İçerik geçmişi de taslak 5xx/ağ hatasında kart içi uyarıya geçti (listeHata); tam sayfa yalnız tamSayfa'daki sınır kodu yolu */
@@ -206,6 +207,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f60"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f105" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f107" defer'), p);
   }
 });

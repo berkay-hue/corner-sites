@@ -154,7 +154,7 @@ function korumaliKur({ sayfa = "kurulum", yokla, tok = true, search = "", don = 
   const ctx = { L, ON, ORNEK: false, SAYFA: sayfa, location: { search }, TEKRAR: null,
     tokenAl: () => (tok ? "x" : null), girisYolu: () => "/hesap/giris", oturumBitti: () => L.push("oturumBitti"), ekran: (a) => L.push("ekran:" + a),
     hataGoster: (k) => L.push("hata:" + k), oturumKur: () => L.push("oturumKur"), yukle: () => L.push("yukle:" + (ON.voice ? "voice" : "") + (ON.bag ? "bag" : "")), avpSonra() {},
-    cmsBiletAl() {}, donusOku: () => don, Promise,
+    cmsBiletAl() {}, donusOku: () => don, Promise, menuYerTut() {}, agDenemeKur() {}, menuAc() {}, AG_DENE: null, /* kaux3 */
     istek: (y, m, g) => { L.push("istek:" + (m || "GET") + " " + y); return Promise.resolve({ _s: 200 }); },
     yokla: () => { L.push("yokla"); return yokla(); } };
   ctx.location.replace = (u) => L.push("replace:" + u);
@@ -360,7 +360,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), smc-hesap.css f72 (12) TR + EN; eski f8
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f105" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f107" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[789]|9[0-3])"|smc-hesap\.css\?v=f6[1-6]"/.test(h), p);
   }
