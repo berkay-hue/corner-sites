@@ -8,7 +8,7 @@
 //    403 email_unverified (#form-not, role=alert) gelince not gizlenir, bağ #form-not'a geçer; yeni denemede not geri gelir; doğrulanınca kalkar;
 //    doğrulanmış / misafir üyede not yok; öteki describedby kimlikleri korunur.
 // 5) Değişmeyenler: sunucu 403 email_unverified, Ayarlar doğrulama kutusu metni, hak/ödeme/yasal dizeleri (özet tabanla aynı).
-// 6) ?v: studyo-kabuk.js f67 (20), smc-hesap.js f110 (33), ust-hesap.js f46 (43) TR + EN; eski sürüm yok.
+// 6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 (43) TR + EN; eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -116,12 +116,30 @@ test("3b) J dogrulaOdak: #a-dogrula ile gelince görünür kutuya bir kez odak (
   /* gizli kutu (doğrulanmış): ilk çizimden sonra doğrulama düşse bile sonradan odak çalınmaz */
   const g = odakKur({ gizli: true }); g.f(); g.k.hidden = false; g.f(); assert.equal(g.k.odak, 0);
   /* iki çağrı yeri: kutu çizildikten hemen sonra */
-  assert.ok(J.includes("function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();dogrulaOdak();ayUstHazir()}}"));
+  assert.ok(J.includes("function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){var k=$('#a-dogrula'),kOdak=!!k&&d.activeElement===k;m.dogrulaDurum();\n  if(kOdak&&k.hidden){var y=$('#eposta-degis-ac');if(y)y.focus()}dogrulaOdak();ayUstHazir()}}"));
   assert.ok(J.includes("'hesap-ayar.js':function(m){if(KULLANICI){m.dogrulaDurum();dogrulaOdak();ayUstHazir()}}"));
 });
 
+/* inceleme #1: odak kutunun kendisindeyken adres doğrulanıp kutu gizlenirse odak "E-postayı değiştir"e döner (kutudaki düğme kuralıyla aynı) */
+const AYAR = kes(J, "function ayarDogrula(){", "ayUstHazir()}}");
+function ayarKur({ odakKutuda = true, gizlenir = true, degisVar = true } = {}) {
+  const k = el("div", { id: "a-dogrula" }), y = el("button", { id: "eposta-degis-ac" }), c = [];
+  const d = { activeElement: odakKutuda ? k : null };
+  const ctx = Object.assign(Object.create(null), { d, $: (s) => (s === "#a-dogrula" ? k : s === "#eposta-degis-ac" && degisVar ? y : null),
+    MODS: { "hesap-ayar.js": { dogrulaDurum: () => { c.push("durum"); if (gizlenir) k.hidden = true; } } },
+    dogrulaOdak: () => c.push("odak"), ayUstHazir: () => c.push("ust") });
+  vm.runInNewContext(AYAR + "\nthis.ayarDogrula=ayarDogrula;", ctx);
+  ctx.ayarDogrula();
+  return { k, y, c };
+}
+test("3c) J ayarDogrula (inceleme #1): kutu odaktayken gizlenirse odak 'E-postayı değiştir'e; öteki durumlarda odağa dokunulmaz", () => {
+  const a = ayarKur(); assert.equal(a.y.odak, 1); assert.deepEqual(a.c, ["durum", "odak", "ust"]);
+  for (const o of [{ odakKutuda: false }, { gizlenir: false }]) { const b = ayarKur(o); assert.equal(b.y.odak, 0, JSON.stringify(o)); assert.deepEqual(b.c, ["durum", "odak", "ust"]); }
+  const n = ayarKur({ degisVar: false }); assert.equal(n.y.odak, 0, "düğme yoksa hata yok");
+});
+
 /* ---------- 4) studyo-kabuk.js: form notu ---------- */
-const NOT = kes(K, "function formNot(m,tur){", "function dogrulaUye(u){dogrulaGerek=!!(u&&typeof u==='object'&&u.email_verified===false);dogrulaNotEsitle()}");
+const NOT = kes(K, "function formNot(m,tur){", "{formNot('');return}\n  dogrulaNotEsitle()}");
 function formKur(en = false, ilkDesc = null) {
   const kap = el("div"), uret = el("button", { id: "uret" }), alt = el("p", { id: "st-form-alt" }), fn = el("p", { id: "form-not" });
   kap.appendChild(uret); kap.appendChild(alt); kap.appendChild(fn);
@@ -165,6 +183,22 @@ test("4b) K: Üret → 403 email_unverified → not gizlenir, bağ #form-not'a; 
   x.ctx.dogrulaUye({ email_verified: true });
   assert.equal(x.not().hidden, true); assert.equal(x.desc(), null);
 });
+test("4d) K (inceleme #2): 403 cümlesi dururken doğrulanınca #form-not temizlenir; eski sunucu/misafir olayında ve başka hatada kalır", () => {
+  for (const en of [false, true]) {
+    const x = formKur(en);
+    x.ctx.dogrulaUye({ email_verified: false }); x.ctx.formNot(x.ctx.SOZ, "uyari");
+    x.ctx.dogrulaUye({ email_verified: true });
+    assert.equal(x.fn.textContent, ""); assert.equal(x.fn.className, "not"); assert.equal(x.not().hidden, true); assert.equal(x.desc(), null);
+  }
+  for (const u of [{ id: 7 }, null]) {
+    const x = formKur(false);
+    x.ctx.dogrulaUye({ email_verified: false }); x.ctx.formNot(x.ctx.SOZ, "uyari"); x.ctx.dogrulaUye(u);
+    assert.equal(x.fn.textContent, YENI_TR, JSON.stringify(u) + ": 403 cümlesi kalır");
+  }
+  const z = formKur(false);
+  z.ctx.dogrulaUye({ email_verified: false }); z.ctx.formNot("Başka bir hata.", "hata"); z.ctx.dogrulaUye({ email_verified: true });
+  assert.equal(z.fn.textContent, "Başka bir hata.", "başka hata silinmez");
+});
 test("4c) K: doğrulanmış üye, alanı olmayan eski sunucu ve misafir → not yok, describedby dokunulmaz", () => {
   for (const u of [{ email_verified: true }, { id: 7 }, null, undefined]) {
     const x = formKur(false, "st-form-alt");
@@ -191,11 +225,11 @@ test("5) Sunucu 403 email_unverified, Ayarlar doğrulama kutusu metni ve hak/öd
 });
 
 /* ---------- 6) ?v ---------- */
-test("6) ?v: studyo-kabuk.js f67 (20), smc-hesap.js f110 (33), ust-hesap.js f46 (43) TR + EN; eski sürüm yok", () => {
+test("6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 (43) TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "studyo-kabuk.js": ["f67", 20], "smc-hesap.js": ["f110", 33], "ust-hesap.js": ["f46", 43] };
+  const V = { "studyo-kabuk.js": ["f68", 20], "smc-hesap.js": ["f111", 33], "ust-hesap.js": ["f47", 43] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -203,5 +237,5 @@ test("6) ?v: studyo-kabuk.js f67 (20), smc-hesap.js f110 (33), ust-hesap.js f46 
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["index.html", "en/index.html"], ["video.html", "en/video.html"], ["gorsel.html", "en/visual.html"], ["hesap/ayarlar.html", "en/hesap/settings.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f46" defer'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f47" defer'), x);
 });

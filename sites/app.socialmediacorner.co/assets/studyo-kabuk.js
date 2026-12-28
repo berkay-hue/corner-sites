@@ -463,7 +463,11 @@ function dogrulaNotEsitle(){
   var v=l.join(' ');if(v===(uretB.getAttribute('aria-describedby')||''))return;
   if(v)uretB.setAttribute('aria-describedby',v);else uretB.removeAttribute('aria-describedby');
 }
-function dogrulaUye(u){dogrulaGerek=!!(u&&typeof u==='object'&&u.email_verified===false);dogrulaNotEsitle()}
+/* kaux7 inceleme #2: 403 cümlesi #form-not'ta dururken adres doğrulanırsa (tazeleme email_verified:true) bayat "önce doğrula" uyarısı da silinir.
+   Yalnız açık true'da: alanı göndermeyen eski sunucuda ya da misafirde 403 cümlesi yerinde kalır. */
+function dogrulaUye(u){dogrulaGerek=!!(u&&typeof u==='object'&&u.email_verified===false);
+  if(u&&typeof u==='object'&&u.email_verified===true&&formNotEl&&formNotEl.textContent===DOGRULA_SOZ){formNot('');return}
+  dogrulaNotEsitle()}
 function cp(s){return Array.from(s).length}
 function sayacYaz(inp,say,max){if(!inp||!say)return;var n=inp.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
 /* gkux5 O9 (D4, DG-A1-1): konu ölçüsü sunucunun temizliğiyle aynı: NFC, kontrol ve görünmez karakterler atılır, boşluklar tek boşluk;

@@ -596,7 +596,10 @@ function dogrulaYukle(){
     hataGoster('module_load')});
 }
 function tsBasla(){TS_ISTE=true;var m=MODS['hesap-giris.js'];if(m)m.tsYukle()}
-function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();dogrulaOdak();ayUstHazir()}}
+/* kaux7 inceleme #1: odak #a-dogrula kutusunun kendisindeyken (dogrulaOdak) adres doğrulanır ve tazeleme kutuyu gizlerse odak, kutudaki düğmedeki
+   kuralla aynı yere (hesap-ayar.js dogrulaDurum) Profil'in kalan eylemi "E-postayı değiştir"e döner; başlığa düşmez. */
+function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){var k=$('#a-dogrula'),kOdak=!!k&&d.activeElement===k;m.dogrulaDurum();
+  if(kOdak&&k.hidden){var y=$('#eposta-degis-ac');if(y)y.focus()}dogrulaOdak();ayUstHazir()}}
 /* kaux7 (OZ-1.2): doğrulama uyarısının bağlantısı (ust-hesap.js dogrulaUyari, dogrulaUyar) Ayarlar'a #a-dogrula ile gelir. Kutu ilk kez çizilince
    (hesap-ayar.js dogrulaDurum: modül ve kullanıcı hazır) görünürse odak bir kez kutuya geçer (tabindex=-1, kaydırarak): okuyucu cümleyi okur,
    Tab "Doğrulama e-postasını yeniden gönder"e gider. Kutu gizliyse (adres doğrulanmış) ya da başka sekme açıksa odak yerinde kalır; sonraki
