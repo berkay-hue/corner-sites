@@ -352,12 +352,18 @@ function yerelDinle(){try{window.addEventListener('storage',function(e){
   if(!BILINEN&&!tokenAl())return;
   try{var ss=depo('s'),z=+(ss&&ss.getItem('smc-yerel-yenile'))||0,n=Date.now();if(n>=z&&n-z<30000)return;if(ss)ss.setItem('smc-yerel-yenile',String(n))}catch(x){}
   location.reload()})}catch(e){}}
-function istek(yol,yontem){
+/* kaux8 (HI-1b): giris-kapisi.js'in <head>'de başlattığı söz (window.smcOnIstek[k]); tek kullanımlık, smc-hesap.js onAl ile aynı kural:
+   alınca anahtar, ikisi de alınınca nesne silinir; belirteç tutmazsa söz iptal edilir, istek bugünkü gibi buradan atılır */
+function onAl(k,tok,govde){var o=window.smcOnIstek,s=o&&o[k];if(!o||typeof o!=='object')return null;
+  try{delete o[k]}catch(e){o[k]=undefined}if(!o.me&&!o.quota){try{delete window.smcOnIstek}catch(e){window.smcOnIstek=undefined}}
+  if(!s||!s.p||typeof s.ayni!=='function')return null;if(!s.ayni(tok,govde)){try{s.iptal()}catch(e){}return null}return s}
+/* on: onAl sözü (yalnız studyoBasla); varsa fetch atılmaz, yanıt işleme ve 12 sn sınırı aynı (süre dolunca sözün isteği de iptal edilir) */
+function istek(yol,yontem,on){
   var tok=tokenAl(),h={'Accept':'application/json'},o={method:yontem||'GET',headers:h,credentials:'omit',cache:'no-store',mode:'cors'},z=null;
   if(tok)h.Authorization='Bearer '+tok;
   if(yontem==='POST'){h['Content-Type']='application/json';o.body='{}'}
-  if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=setTimeout(function(){ac.abort()},12000)}
-  return fetch(API+yol,o).then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(e){j={}}
+  if(typeof AbortController==='function'){var ac=new AbortController();o.signal=ac.signal;z=setTimeout(function(){ac.abort();if(on)on.iptal()},12000)}
+  return (on?on.p:fetch(API+yol,o)).then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(e){j={}}
     if(!j||typeof j!=='object'||Array.isArray(j))j={};j._s=r.status;return j})})
   .catch(function(){return {_s:0}})
   .then(function(j){if(z)clearTimeout(z);return j});
@@ -521,7 +527,9 @@ function studyoBasla(){
   yerelDinle();
   if(!API||!tokenAl()){durum('misafir');uyelikYokla();return}
   durum('uye');
-  istek('/auth/me').then(meIsle);
+  /* kaux8 (HI-1b): giris-kapisi.js /auth/me'yi <head>'de başlattıysa o söz alınır (tek kullanımlık); bfcache dönüşü ve online toparlanması
+     (meTazele) hep yeni istek atar */
+  istek('/auth/me',undefined,onAl('me',tokenAl())).then(meIsle);
 }
 /* /auth/me yanıtı (açılışta ve kaux2 bfcache dönüşünde aynı eşleme; dönüşte önce donusMe kimliğe bakar) */
 function meIsle(j){

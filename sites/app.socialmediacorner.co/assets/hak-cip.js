@@ -319,10 +319,19 @@ tazele();
 try{window.addEventListener('online',function(){if(H.hazir&&!H.son&&!TZ)tazele()})}catch(e){}
 function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum'),t=v;if(v&&v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)){r=t;return true}}catch(e){}return false});return r}
 function anon(){try{return localStorage.getItem('smc-anon')||''}catch(e){return ''}}
-/* tek /gen/quota; belirteç her çağrıda yeniden okunur (dönüşte güncel oturum). Hata, zaman aşımı ya da ok:false → null */
-function sor(){var t=tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
-  var ctl=typeof AbortController==='function'?new AbortController():null,z=ctl?setTimeout(function(){ctl.abort()},10000):0;
-  return fetch(API+'/gen/quota',{method:'POST',headers:h,body:JSON.stringify({anon:anon()}),signal:ctl?ctl.signal:undefined})
+/* kaux8 (HI-1b): giris-kapisi.js'in <head>'de başlattığı söz (window.smcOnIstek[k]); tek kullanımlık, smc-hesap.js onAl ile aynı kural:
+   alınca anahtar, ikisi de alınınca nesne silinir; belirteç ya da gövde tutmazsa söz iptal edilir, istek bugünkü gibi buradan atılır */
+function onAl(k,tok,govde){var o=window.smcOnIstek,s=o&&o[k];if(!o||typeof o!=='object')return null;
+  try{delete o[k]}catch(e){o[k]=undefined}if(!o.me&&!o.quota){try{delete window.smcOnIstek}catch(e){window.smcOnIstek=undefined}}
+  if(!s||!s.p||typeof s.ayni!=='function')return null;if(!s.ayni(tok,govde)){try{s.iptal()}catch(e){}return null}return s}
+/* tek /gen/quota; belirteç her çağrıda yeniden okunur (dönüşte güncel oturum). Hata, zaman aşımı ya da ok:false → null.
+   kaux8: yalnız ilk sorgu (açılış) giris-kapisi.js'in erken sözünü alır; tazeleme (bfcache, sekme, online, reset_at) hep yeni istek.
+   Süre (10 sn) ve yanıt işleme aynı; süre dolunca sözün isteği de iptal edilir. SORULDU ilk değersiz bildirilir: ilk sor() bu satırdan
+   önce (yukarıdaki tazele()) çalışır, atama onu geri almamalı. */
+var SORULDU;
+function sor(){var t=tok(),h={'Content-Type':'application/json'},g=JSON.stringify({anon:anon()}),on=SORULDU?null:onAl('quota',t,g);SORULDU=true;if(t)h.Authorization='Bearer '+t;
+  var ctl=typeof AbortController==='function'?new AbortController():null,z=ctl?setTimeout(function(){ctl.abort();if(on)on.iptal()},10000):0;
+  return (on?on.p:fetch(API+'/gen/quota',{method:'POST',headers:h,body:g,signal:ctl?ctl.signal:undefined}))
     .then(function(r){return r.ok?r.json():null}).then(function(r){return r&&r.ok!==false?r:null},function(){return null})
     .then(function(r){if(z)clearTimeout(z);return r})}
 function tazele(){

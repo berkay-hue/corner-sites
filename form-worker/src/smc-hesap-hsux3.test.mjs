@@ -216,7 +216,7 @@ function yoklaKur({ yanit, kok = "ok" }) {
     istek: (...a) => { cagri.push(a); return Promise.resolve({ ...yanit }); }, sahipBak() {},
     fetch: (u, o) => { fetchler.push([u, o]); if (kok === "ok") return Promise.resolve({}); if (kok === "hata") return Promise.reject(new Error("x"));
       return new Promise((r, red) => { o.signal.abortedBy.red = red; }); } };
-  vm.runInNewContext(dilim(J, "function ulasilir(){", "return v})}") + "\n" + dilim(J, "function yokla(){", "\n  });\n}") + "\nthis.yokla=yokla;this.ulasilir=ulasilir;", w);
+  vm.runInNewContext(dilim(J, "function ulasilir(){", "return v})}") + "\n" + dilim(J, "function yokla(ilk){", "\n  });\n}") + "\nthis.yokla=yokla;this.ulasilir=ulasilir;", w);
   w.yoklaJ = async () => JSON.parse(JSON.stringify(await w.yokla()));
   return w;
 }
@@ -358,7 +358,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), studyo-auth.css f18 (16; hsux8) TR + EN
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f111" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f113" defer><\/script>/g) || []).length;
     say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[5-9]|9[0-3])"|studyo-auth\.css\?v=f1[4-7]"/.test(h), p);
   }
