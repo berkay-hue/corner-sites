@@ -190,6 +190,8 @@ html[data-theme="dark"] .yasal-logo.yl-koyu{display:block}
   :is(.btn,.ck-btn,button,input)[data-ck-birincil]:not(.btn-tehlike){forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
   .btn-ana:not([data-ck-birincil]),.btn-ink:not([data-ck-birincil]){forced-color-adjust:auto;background:Canvas;border-color:CanvasText;color:CanvasText}
   :is(.btn,.ck-btn,button,input)[data-ck-birincil]:is(:disabled,[aria-disabled="true"]:not([aria-busy="true"])){background:Canvas;border-color:GrayText;color:GrayText}
+  /* kaux1 (HR-1): çekmecede bulunduğun sayfa; yukarıdaki ≤860 surface zemini (0,3,1) studyo.css Highlight'ını eziyordu, yazı ile zemin 1:1 */
+  html.pn-cekmece .st-link[aria-current="page"]{background:Highlight;color:HighlightText;box-shadow:none}
 }
 
 /* Faz 5 A-2: komut paleti (palet.js). Masaüstünde üstte kart, ≤560px alttan açılan levha */
@@ -227,6 +229,8 @@ dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
 
 /* menü: Komut paleti satırı (kısayol sağda) + Yoğunluk seçici temanın altında */
 .st-menu .st-menu-palet .ck-kbd{margin-left:auto;color:var(--ink3)}
+/* kaux1 (OZ-5): dokunmatikte ve dar ekranda klavye kısayolu gösterilmez (üst çubuktaki Ara ile aynı kalıp); satır adı aynı */
+@media (max-width:560px),(pointer:coarse){.st-menu .st-menu-palet .ck-kbd{display:none}}
 .st-menu-yogunluk{padding-top:0}
 
 /* Faz 6: genel ipucu — title yerine data-ipucu (ckOdak.ipucu yazar). Yalnız klavye odağında (:focus-visible) ve gerçek

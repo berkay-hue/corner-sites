@@ -308,6 +308,7 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
 .belge-ozet{margin-top:var(--s5);padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 .belge-ozet h2{font-size:var(--fs-17)}
 .belge h2{margin-top:var(--s7);scroll-margin-top:var(--s4)}
+.belge .belge-ozet h2{margin-top:0} /* kaux1 (UX-16): "Kısaca" kartın üst kenarına yakın; bölüm başlıklarının üst boşluğu kart içinde gerekmez */
 .belge h3{margin-top:var(--s5);font:var(--t-16-k)}
 .belge p,.belge ul,.belge ol{margin-top:var(--s3)}
 .belge ul{list-style:disc;padding-left:var(--s-em1-25)}
