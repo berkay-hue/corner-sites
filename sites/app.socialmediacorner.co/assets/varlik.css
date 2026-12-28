@@ -1,4 +1,6 @@
-/* varlik.css?v=f27 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f28 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f28 (ktux8 inceleme + son ?v artışı): arama yer tutucusu sığmazsa … ile biter; "/" ipucunun sağ boşluğu yalnız ipucu görünürken;
+   ≤360'ta büyüteç/kenar boşlukları bir adım dar, araç satırı sütun aralığı --s1, "/" ipucu gizli.
    f27 (ktux8): araç satırı ortalı tek hiza (görünür arama etiketi yok); arama kutusunda büyüteç ve "/" ck-kbd (yalnız (hover:hover) and
    (pointer:fine), kutu boşken ve odak dışındayken); ≤560'ta satır 1 arama + Sırala ikon (44 × 44) + ⋯ "Diğer", satır 2 tür süzgeci tam
    genişlik tek satır (sığmazsa yatay kaydırma, odak halkası içe), Seç/Çöp satırı gizli, .vk-ana aralığı --s3; kota dolu çubuğu
@@ -148,12 +150,13 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* ktux8 (UX-9): büyüteç kutunun başında, "/" ipucu (ck-kbd) sonunda; ikisi de tıklamayı kutuya geçirir. Kimlik özgüllüğü (1,0,0)
    studyo.css .alan-k input:not(…) dolgusunu (0,3,1) geçer */
 .vk-ara__ikon{position:absolute;inset-inline-start:var(--s3);inset-block-start:50%;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3);pointer-events:none;transform:translateY(-50%)}
-#vk-ara{padding-inline-start:calc(var(--s3) + var(--ikon-s) + var(--s2))}
+/* ktux8 inceleme (#1): sığmayan yer tutucu kelime ortasında kesilmez, … ile biter */
+#vk-ara{padding-inline-start:calc(var(--s3) + var(--ikon-s) + var(--s2));text-overflow:ellipsis}
 .vk-ara__kbd{position:absolute;inset-inline-end:var(--s2);inset-block-start:50%;display:none;pointer-events:none;transform:translateY(-50%)}
-@media (hover:hover) and (pointer:fine){
+@media (hover:hover) and (pointer:fine) and (min-width:361px){
   .vk-ara__kbd{display:inline-flex}
-  #vk-ara{padding-inline-end:calc(var(--s4) + var(--ck-s20))}
-  /* yazarken ve odaktayken ipucu yok (kutunun × düğmesiyle çakışmaz) */
+  /* sağ boşluk yalnız ipucu görünürken; yazarken ve odaktayken ipucu yok (kutunun × düğmesiyle çakışmaz), yazı alanı daralmaz */
+  .vk-ara__satir:not(:focus-within)>#vk-ara:placeholder-shown{padding-inline-end:calc(var(--s4) + var(--ck-s20))}
   .vk-ara__satir:focus-within>.vk-ara__kbd,#vk-ara:not(:placeholder-shown)~.vk-ara__kbd{display:none}
 }
 /* ktux8: Sırala düğmesinin ikonu ve ⋯ "Diğer" yalnız ≤560'ta (aşağıda); geniş ekranda bugünkü metinli düğme, Seç ve Çöp satırda */
@@ -337,6 +340,13 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   /* ktux5: kota + Yükle 390'da EN ve forced'ta da tek satır (16rem + "Upload" 358'e sığmıyor, Yükle alta iniyordu; boşken "Dosya seç"
      ilk ekranın 500 px'inden aşağı itiliyordu). Kota metni ve çubuğu aynen, yalnız sütun tabanı */
   .vk-bas__sol{flex-basis:14rem}
+}
+@media (max-width:360px){
+  /* ktux8 inceleme (#1): 320'de yer tutucuya yer — büyüteç ve kenar boşlukları bir adım dar, araç satırı aralığı --s1 ("/" ipucu
+     bu genişlikte gösterilmez; kısayol çalışır, aria-keyshortcuts aynen) */
+  .vk-arac{gap:var(--s2) var(--s1)}
+  .vk-ara__ikon{inset-inline-start:var(--s2)}
+  #vk-ara{padding-inline:calc(var(--s2) + var(--ikon-s) + var(--s1)) var(--s2)}
 }
 /* ktux7: ⋯ küçük resmin üstünde yarı saydam yüzey (desteklenmezse düz --surface, yukarıda) */
 @supports (color:color-mix(in srgb,currentColor 50%,transparent)){@media (max-width:560px){.vk-kart-alt .vk-menu{background:color-mix(in srgb,var(--surface) 86%,transparent)}}} /* lint-izin: küçük resim üstü düğme zemini yüzey renginden yarı saydam */

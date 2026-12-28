@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f32 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f33 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f33 (ktux8 inceleme + son ?v artışı): ⋯ menüsünden Seç kipi açılınca odak "Tümünü seç"e (kapanınca ⋯ düğmesine); ekran 561 üstüne
+   genişleyince açık ⋯ paneli kapanır, odak içindeyse satırdaki Seç / Çöp kutusu düğmesine geçer; daralınca gizlenen düğmedeki odak
+   ⋯ düğmesine (digerKapat).
    f32 (ktux8): arama kutusunda büyüteç + yer tutucu "Ad ya da etiket ara" (her cihazda; "Kısayol: /" yer tutucusu kalktı), görünür
    etiket ck-gizli (label aynen), "/" ipucu kutunun sağında ck-kbd (yalnız fiziksel klavyede, CSS). ≤560'ta araç satırı iki satır: arama +
    Sırala ikon düğmesi (erişilebilir ad "Sırala: En yeni") + ⋯ "Diğer" (Seç, Çöp kutusu (n); kit data-ck-acilir-liste, sığmazsa sağa
@@ -957,7 +960,18 @@ window.smcKutuphaneBasla=function(a){
   function etiketAra(t){t=str(t).slice(0,80);if(!t)return;clearTimeout(araZ);araI.value=t;araUygula();araI.focus()}
   /* ktux7: genişlik eşiği değişince çizili küçük resim düğmelerinin sekme/okuma durumu güncellenir */
   aracDuzen();
-  if(darMq){var darDegis=function(){$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
+  /* ktux8 inceleme (#3): ekran 561 üstüne genişleyince açık ⋯ paneli kapanır (düğme gizli kalır, geri daralınca menü kendiliğinden açık
+     görünmez); odak ⋯ ya da panelindeyse satırdaki asıl Seç / Çöp kutusu düğmesine geçer. Daralınca tersi: odak gizlenen Seç / Çöp
+     kutusu düğmesindeyse ⋯ düğmesine */
+  function digerKapat(){
+    if(dar()){if((d.activeElement===secKipB||d.activeElement===copB)&&gorunurMu(digerB))digerB.focus();return}
+    var od=digerA.contains(d.activeElement)?d.activeElement:null;
+    if(!digerP.hidden){digerB.click();if(!digerP.hidden){digerP.hidden=true;digerB.setAttribute('aria-expanded','false')}}
+    if(!od)return;
+    var h=od===digerCop&&gorunurMu(copB)?copB:gorunurMu(secKipB)?secKipB:gorunurMu(copB)?copB:null;
+    if(h)h.focus();else odakYedek();
+  }
+  if(darMq){var darDegis=function(){digerKapat();$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
   araI.addEventListener('input',function(){clearTimeout(araZ);araZ=setTimeout(araUygula,300)});
   araI.addEventListener('search',function(){clearTimeout(araZ);araUygula()});
   araI.addEventListener('keydown',function(e){if(e.key==='Escape'&&araI.value){e.preventDefault();araTemizle()}});
@@ -1322,9 +1336,10 @@ window.smcKutuphaneBasla=function(a){
     if(gor==='ana')yukleListe(false);
   }
   copB.addEventListener('click',function(){gorunumGec('cop')});
-  /* ktux8: ⋯ öğeleri asıl düğmelerin işini yapar; Seç'te odak ⋯ düğmesine döner (kit paneli tıklamada kapatır, odak BODY'ye düşmez),
+  /* ktux8: ⋯ öğeleri asıl düğmelerin işini yapar (kit paneli tıklamada kapatır, odak BODY'ye düşmez). Seç'te kip açılınca odak alt
+     çubuktaki "Tümünü seç"e geçer (inceleme #2: ekran okuyucu kipin açıldığını oradan duyar); kapanınca ⋯ düğmesine döner.
      Çöp kutusunda görünüm başlığına geçer (gorunumGec) */
-  digerSec.addEventListener('click',function(){secKipAyarla(!S.secKip);digerB.focus()});
+  digerSec.addEventListener('click',function(){secKipAyarla(!S.secKip);(S.secKip&&gorunurMu(tumB)?tumB:digerB).focus()});
   digerCop.addEventListener('click',function(){gorunumGec('cop')});
   /* Kota dolu: arama temizlenir, ana liste boyuta göre (büyükten küçüğe) sıralanır; odak listede kalan düğmede */
   kotaYonB.addEventListener('click',function(){

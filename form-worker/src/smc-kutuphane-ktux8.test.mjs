@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-ktux8.test.mjs — Kütüphane ktux8 (28.12): üst bölge ve araç satırı (390 ilk ekran), kota dolu görünümü.
-// Yalnız istemci (varlik-sayfa.js f32 + varlik.css f27 + VCSS eşi aivideo-klip-arayuz.js f26; kutuphane.html / en/library.html / ai-video
+// Yalnız istemci (varlik-sayfa.js f33 + varlik.css f28 + VCSS eşi aivideo-klip-arayuz.js f27; kutuphane.html / en/library.html / ai-video
 // TR+EN yalnız ?v); sunucu, varlik.js, hak-cip.js, kabuk ve "/" kısayolunun kabuk istisnası değişmez.
 // 1 UX-9: arama kutusunda büyüteç + yer tutucu "Ad ya da etiket ara", görünür etiket ck-gizli, "/" ck-kbd yalnız fiziksel klavyede;
 //   araç satırı ortalı tek hiza · 2 Ç3: ≤560'ta satır 1 arama + Sırala ikon (44 × 44, ad "Sırala: En yeni") + ⋯ "Diğer" (Seç, Çöp kutusu (n)),
@@ -61,10 +61,12 @@ test("1 UX-9 CSS: araç satırı ortalı (flex-end yok); ikon kutunun başında,
   assert.ok(!/\.vk-arac\{[^}]*flex-end/.test(CSS));
   assert.ok(CSS.includes(".vk-ara__satir{position:relative;display:flex;gap:var(--s2);min-width:0}"));
   assert.match(CSS, /\.vk-ara__ikon\{position:absolute;inset-inline-start:var\(--s3\);[^}]*pointer-events:none/);
-  assert.ok(CSS.includes("#vk-ara{padding-inline-start:calc(var(--s3) + var(--ikon-s) + var(--s2))}"), "kimlik özgüllüğü .alan-k input dolgusunu geçer");
+  assert.ok(CSS.includes("#vk-ara{padding-inline-start:calc(var(--s3) + var(--ikon-s) + var(--s2));text-overflow:ellipsis}"), "kimlik özgüllüğü .alan-k input dolgusunu geçer; sığmayan yer tutucu … ile biter");
   assert.match(CSS, /\.vk-ara__kbd\{position:absolute;inset-inline-end:var\(--s2\);[^}]*display:none;pointer-events:none/, "varsayılan gizli (dokunmatik)");
-  const ince = medya(CSS, "(hover:hover) and (pointer:fine)");
-  assert.ok(ince.includes(".vk-ara__kbd{display:inline-flex}") && ince.includes("#vk-ara{padding-inline-end:calc(var(--s4) + var(--ck-s20))}"));
+  const ince = medya(CSS, "(hover:hover) and (pointer:fine) and (min-width:361px)");
+  assert.ok(ince.includes(".vk-ara__kbd{display:inline-flex}"));
+  assert.ok(ince.includes(".vk-ara__satir:not(:focus-within)>#vk-ara:placeholder-shown{padding-inline-end:calc(var(--s4) + var(--ck-s20))}"), "sağ boşluk yalnız ipucu görünürken (inceleme #1)");
+  assert.ok(!/#vk-ara\{padding-inline-end:/.test(ince), "yazarken/odakta yazı alanı daralmaz");
   assert.ok(ince.includes(".vk-ara__satir:focus-within>.vk-ara__kbd,#vk-ara:not(:placeholder-shown)~.vk-ara__kbd{display:none}"), "× düğmesiyle çakışmaz");
 });
 test("1 UX-9: '/' kısayolu ve kabuk istisnası aynen (capture, VK_POP içinde ⋯ Diğer paneli de kapanır)", () => {
@@ -83,7 +85,7 @@ test("2 Ç3: ⋯ 'Diğer' menüsü — kit data-ck-acilir + data-ck-acilir-liste
   assert.ok(KOD.includes("ekle(digerA,digerB,ekle(digerP,ekle(el('ul','ck-acilir__liste',null,{'aria-label':L('Diğer','More')}),digerSecLi,digerCopLi)));"));
   assert.ok(KOD.includes("ekle(arac,turG,araK,siraA,digerA,aracSag);"), "geniş ekranda DOM sırası bugünkü gibi (tür başta)");
   /* Seç: kip değişir, odak ⋯ (kit tıklamada paneli kapatır); Çöp: görünüm başlığına */
-  assert.ok(KOD.includes("digerSec.addEventListener('click',function(){secKipAyarla(!S.secKip);digerB.focus()});"));
+  assert.ok(KOD.includes("digerSec.addEventListener('click',function(){secKipAyarla(!S.secKip);(S.secKip&&gorunurMu(tumB)?tumB:digerB).focus()});"), "kip açılınca Tümünü seç, kapanınca ⋯ (inceleme #2)");
   assert.ok(KOD.includes("digerCop.addEventListener('click',function(){gorunumGec('cop')});"));
 });
 function esleKur({ secGizli = false, basili = "false", copGizli = false, n = 3, bosKip = "", en = false } = {}) {
@@ -155,7 +157,7 @@ test("2 Ç3: aracDuzen — ≤560'ta tür süzgeci satırın sonunda (DOM = gör
   assert.equal(belge.activeElement, r);
   darMi = false; ctx.f();
   assert.deepEqual(arac.cocuk.map((x) => x.ad), ["turG", "araK", "siraA", "digerA", "aracSag"]);
-  assert.ok(KOD.includes("  aracDuzen();\n  if(darMq){var darDegis=function(){$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};"), "ilk çizimde ve eşik değişince");
+  assert.ok(/\n  aracDuzen\(\);\n/.test(KOD) && KOD.includes("  if(darMq){var darDegis=function(){digerKapat();$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};"), "ilk çizimde ve eşik değişince (önce açık ⋯ paneli kapanır)");
   /* çöp görünümünden dönüşte arama ve Sırala ⋯'ten önce yerine döner */
   assert.ok(KOD.includes("else{arac.insertBefore(araK,digerA);arac.insertBefore(siraA,digerA)}"));
 });
@@ -199,6 +201,36 @@ function kotaKur({ dolu, acik = false, kotaDoluSon = false }) {
   vm.runInContext(`var kotaDoluSon=${kotaDoluSon};` + kes(KOD, "function kotaDolu(") + kes(KOD, "function kotaDoluKip(") + ";this.f=kotaDoluKip", ctx);
   return { yukB, kotaYonB, kotaYon, yukKota, sec, ctx, birincil };
 }
+test("inceleme #1 CSS: ≤360'ta yer tutucuya yer — büyüteç/kenar boşlukları bir adım dar, sütun aralığı --s1, '/' ipucu gösterilmez", () => {
+  const dar = medya(CSS, "(max-width:360px)");
+  assert.ok(dar.includes(".vk-arac{gap:var(--s2) var(--s1)}"), "satır aralığı aynı, sütun aralığı --s1");
+  assert.ok(dar.includes(".vk-ara__ikon{inset-inline-start:var(--s2)}"));
+  assert.ok(dar.includes("#vk-ara{padding-inline:calc(var(--s2) + var(--ikon-s) + var(--s1)) var(--s2)}"));
+  assert.ok(!dar.includes("vk-ara__kbd{display:inline-flex}"));
+});
+test("inceleme #3: digerKapat — ekran 561 üstüne genişleyince açık ⋯ paneli kapanır; odak içindeyse satırdaki Seç/Çöp kutusuna; daralınca Seç/Çöp'teki odak ⋯'e", () => {
+  const belge = { activeElement: null };
+  const digerA = oge("digerA", belge), digerB = oge("digerB", belge), digerP = oge("digerP", belge), digerSec = oge("digerSec", belge), digerCop = oge("digerCop", belge);
+  const secKipB = oge("secKipB", belge), copB = oge("copB", belge);
+  digerA.appendChild(digerB); digerA.appendChild(digerP); digerP.appendChild(digerSec); digerP.appendChild(digerCop);
+  let darMi = true, tik = 0, yedek = 0;
+  digerB.click = () => { tik++; digerP.hidden = true; digerB.setAttribute("aria-expanded", "false"); };
+  const ctx = vm.createContext({ d: belge, digerA, digerB, digerP, digerCop, secKipB, copB, dar: () => darMi, odakYedek: () => { yedek++; } });
+  vm.runInContext(kes(KOD, "function gorunurMu(") + kes(KOD, "function digerKapat(") + ";this.digerKapat=digerKapat", ctx);
+  digerP.hidden = false; digerB.setAttribute("aria-expanded", "true"); belge.activeElement = digerCop;
+  ctx.digerKapat(); assert.equal(tik, 0, "≤560'ta panele dokunmaz"); assert.equal(digerP.hidden, false); assert.equal(belge.activeElement, digerCop);
+  belge.activeElement = copB; ctx.digerKapat(); assert.equal(belge.activeElement, digerB, "daralınca gizlenen Çöp kutusundaki odak ⋯'e");
+  belge.activeElement = secKipB; ctx.digerKapat(); assert.equal(belge.activeElement, digerB, "daralınca gizlenen Seç'teki odak ⋯'e");
+  belge.activeElement = digerCop;
+  darMi = false; ctx.digerKapat();
+  assert.equal(tik, 1); assert.equal(digerP.hidden, true); assert.equal(digerB.getAttribute("aria-expanded"), "false");
+  assert.equal(belge.activeElement, copB, "Çöp öğesindeyken Çöp kutusu düğmesine");
+  digerP.hidden = false; belge.activeElement = digerSec; ctx.digerKapat(); assert.equal(belge.activeElement, secKipB, "Seç öğesindeyken Seç'e");
+  belge.activeElement = secKipB; ctx.digerKapat(); assert.equal(tik, 2, "kapalı panelde tık yok"); assert.equal(belge.activeElement, secKipB, "odak dışarıdaysa kalır");
+  belge.activeElement = digerB; secKipB.gorunur = false; copB.gorunur = false; ctx.digerKapat(); assert.equal(yedek, 1, "görünür düğme yoksa yedek");
+  digerB.click = () => {}; digerP.hidden = false; belge.activeElement = null; ctx.digerKapat();
+  assert.equal(digerP.hidden, true, "kit bağlı değilse de kapanır"); assert.equal(digerB.getAttribute("aria-expanded"), "false");
+});
 test("3 UX-12: kota doluyken Yükle btn-cizgi (pasif değil), birincil 'Büyük dosyaları göster' (data-birincil), panelde kota metni; boşalınca geri", () => {
   for (const acik of [false, true]) {
     const t = kotaKur({ dolu: true, acik }); t.ctx.f();
@@ -242,16 +274,16 @@ test("3 UX-12 CSS: dolu çubuk --ck-warn (webkit + moz; forced'ta kit Highlight 
 });
 
 /* ---------- ?v ---------- */
-test("?v: varlik-sayfa.js f32 + varlik.css f27 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f26 (ai-video TR+EN); eski sürüm yok", () => {
+test("?v: varlik-sayfa.js f33 + varlik.css f28 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f27 (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f27">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f32" defer></script>'), p);
-    for (const e of ["varlik.css?v=f26", "varlik.css?v=f25", "varlik-sayfa.js?v=f31", "varlik-sayfa.js?v=f30"]) assert.ok(!h.includes(e), p + " eski " + e);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f28">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f33" defer></script>'), p);
+    for (const e of ["varlik.css?v=f27", "varlik.css?v=f26", "varlik-sayfa.js?v=f32", "varlik-sayfa.js?v=f31"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f26" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f27" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f27'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f32 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f27 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f28'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f33 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f28 "));
 });
