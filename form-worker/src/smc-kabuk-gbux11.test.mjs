@@ -253,13 +253,13 @@ test("?v zinciri: palet-veri f11 → palet.js f27 → ust-hesap.js f45 (kaux6); 
   assert.ok(UH.includes("Y('palet.js','f27'):import('/assets/palet.js?v=f27')"));
   assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f27';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
   assert.ok(!/'palet\.js','f2[12]'|palet\.js\?v=f2[12]\b|'palet-veri\.js'\]='f[78]'/.test(UH + PL));
-  /* kaux1: panel.css f21 HTML'de; panel.js değişmedi, yedeği f20 (yalnız bağlantısız sayfada çalışır; aşağıda 58 HTML'nin hepsi bağlı) */
+  /* kaux1: panel.css f22 HTML'de; panel.js değişmedi, yedeği f20 (yalnız bağlantısız sayfada çalışır; aşağıda 58 HTML'nin hepsi bağlı) */
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=f20"]);
   assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f22"]);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f21", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f47" }, say = {};
+  const V = { "panel.css": "f22", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f47" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {
