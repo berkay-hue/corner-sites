@@ -23,6 +23,18 @@ registerHooks({
   },
 });
 
+// kaux12b inceleme: Node'da crypto.subtle.digest iş parçacığında çözülür; yük altında topluOkuyucu'nun setTimeout(0) penceresini kaçırıp
+// okumaları iki batch'e bölebiliyordu (test kararsızdı). workerd'daki gibi aynı turda (mikro görevde) çözülen eşdeğer SHA-256 verilir:
+// çıktı aynı, yalnız zamanlama belirlenir.
+Object.defineProperty(globalThis.crypto.subtle, "digest", {
+  configurable: true,
+  value: async (alg, veri) => {
+    if (alg !== "SHA-256" && alg?.name !== "SHA-256") throw new Error(`test digest: ${alg}`);
+    const b = createHash("sha256").update(new Uint8Array(ArrayBuffer.isView(veri) ? veri.buffer.slice(veri.byteOffset, veri.byteOffset + veri.byteLength) : veri)).digest();
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  },
+});
+
 const { generate, genDay } = await import("./generate.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");

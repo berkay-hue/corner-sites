@@ -186,10 +186,11 @@ export async function sirayla(ps) {
   for (const x of r) if (x.status === "rejected") throw x.reason;
   return r.map(x => x.value);
 }
-// kaux12b: /gen/quota salt okumaları tek D1 isteğinde. Aynı olay döngüsü turunda sorulan .all() / .first() deyimleri toplanır ve
-// setTimeout(0)'da tek db.batch olarak gider (workerd'da her D1 isteği ayrı alt istek: JSON + fetch işi; yönetici 9 okuma → 1 batch).
+// kaux12b: /gen/quota salt okumaları tek D1 isteğinde. İlk okumadan setTimeout(0)'a kadar sorulan .all() / .first() deyimleri toplanır ve
+// tek db.batch olarak gider (workerd'da her D1 isteği ayrı alt istek: JSON + fetch işi; yönetici 9 okuma → 1 batch).
 // Batch bütün olarak düşerse (bir deyimin hatası hepsini düşürür) ya da biçimi beklenmedikse her deyim TEK BAŞINA yeniden sorulur:
-// her okuma eskisi gibi kendi sonucunu ya da kendi hatasını alır (sirayla hata sırası, "no such table" toleransı aynı).
+// her okuma eskisi gibi kendi sonucunu ya da kendi hatasını alır (sirayla hata sırası, "no such table" toleransı aynı). Tek tek yola
+// geçiş loglanır ("gen toplu"): kalıcı düşen okuma CPU kazancını sessizce yemesin.
 // Tek deyim batch'siz gider. Yazma (.run), .raw ve .first(sütun) toplanmaz, olduğu gibi geçer.
 export function topluOkuyucu(db) {
   if (typeof db?.batch !== "function") return db;
@@ -197,9 +198,10 @@ export function topluOkuyucu(db) {
   const tek = x => { try { x.st[x.tur]().then(x.ok, x.no); } catch (e) { x.no(e); } };
   const gonder = async list => {
     if (list.length === 1) return tek(list[0]);
-    let res = null;
-    try { res = await db.batch(list.map(x => x.st)); } catch { res = null; }
+    let res = null, hata = null;
+    try { res = await db.batch(list.map(x => x.st)); } catch (e) { hata = e; }
     const tamam = Array.isArray(res) && res.length === list.length && res.every(v => Array.isArray(v?.results));
+    if (!tamam) console.log("gen toplu", hata ? String(hata?.message).slice(0, 80) : "bicim");
     for (let i = 0; i < list.length; i++) {
       const x = list[i];
       if (!tamam) tek(x);
