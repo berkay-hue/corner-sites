@@ -138,8 +138,8 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Şifreni yaz.":"Enter your password.",
 "Giriş yap":"Log in",
 "Üyelik çok yakında açılıyor.":"Accounts are opening very soon.",
-"Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.":"Please verify your email first. You can resend the verification email from your Account page.",
-"Hesap sayfasına git":"Go to your Account page",
+"Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.":"Please verify your email first. You can resend the verification email from Settings.",
+"Ayarlar sayfasına git":"Go to Settings",
 "Doğrulanmadı":"Not verified",
 "Bu bölüm yüklenemedi.":"This section couldn’t load.",
 "Siliniyor…":"Deleting…",
@@ -395,8 +395,9 @@ function alan422(j,a){
 }
 /* izin yok: bu hesapla yapılamayan işlem (403 forbidden) */
 function izinYok(){bildir('Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})','uyari',{k:'forbidden'})}
-/* ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Hesap sayfası bağlantısı (yeniden gönderme orada) */
-function dogrulaUyar(){bildir('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','uyari');var n=$('#not p');if(n&&SAYFA!=='ayarlar'){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Hesap sayfasına git'),{href:yol('ayarlar')}))}}
+/* ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Ayarlar bağlantısı (yeniden gönderme orada).
+   kaux7 (OZ-3, OZ-1.2): metin "Ayarlar sayfası" (ust-hesap.js uyarısıyla aynı dize), bağlantı doğrudan doğrulama kutusuna (#a-dogrula, dogrulaOdak) */
+function dogrulaUyar(){bildir('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','uyari');var n=$('#not p');if(n&&SAYFA!=='ayarlar'){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Ayarlar sayfasına git'),{href:yol('ayarlar')+'#a-dogrula'}))}}
 /* Faz 4: meşgul düğme etiketini KORUR (metin değişmez, genişlik oynamaz); durum ekran okuyucuya ayrı, görünmez canlı bölgeden duyurulur */
 /* Faz 12 B7: ortak window.ckDuyur (yalnız son metin); yoksa yerel bölge, önceki zamanlayıcı iptal edilir (en çok bir bekleyen yazım) */
 var mesgulZ=0;
@@ -537,7 +538,7 @@ var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
   en:function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]}};
 /* modül hazır olunca, sayfa o ana dek istediyse: Turnstile çizimi (kayıt) ve doğrulama rozeti (ayarlar) */
-var MOD_HAZIR={'hesap-giris.js':function(m){if(TS_ISTE)m.tsYukle()},'hesap-ayar.js':function(m){if(KULLANICI){m.dogrulaDurum();ayUstHazir()}}};
+var MOD_HAZIR={'hesap-giris.js':function(m){if(TS_ISTE)m.tsYukle()},'hesap-ayar.js':function(m){if(KULLANICI){m.dogrulaDurum();dogrulaOdak();ayUstHazir()}}};
 function modul(ad){
   if(MOD[ad])return MOD[ad];
   var n=MOD_N[ad]=(MOD_N[ad]||0)+1,Y=(!MOD_YEREL[ad]&&window.ckModulAl)||function(a,v){MOD_YEREL[ad]=1;return import('/assets/'+a+'?v='+v+(n>1?'&r='+n:''))};
@@ -595,7 +596,21 @@ function dogrulaYukle(){
     hataGoster('module_load')});
 }
 function tsBasla(){TS_ISTE=true;var m=MODS['hesap-giris.js'];if(m)m.tsYukle()}
-function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();ayUstHazir()}}
+/* kaux7 inceleme #1: odak #a-dogrula kutusunun kendisindeyken (dogrulaOdak) adres doğrulanır ve tazeleme kutuyu gizlerse odak, kutudaki düğmedeki
+   kuralla aynı yere (hesap-ayar.js dogrulaDurum) Profil'in kalan eylemi "E-postayı değiştir"e döner; başlığa düşmez. */
+function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){var k=$('#a-dogrula'),kOdak=!!k&&d.activeElement===k;m.dogrulaDurum();
+  if(kOdak&&k.hidden){var y=$('#eposta-degis-ac');if(y)y.focus()}dogrulaOdak();ayUstHazir()}}
+/* kaux7 (OZ-1.2): doğrulama uyarısının bağlantısı (ust-hesap.js dogrulaUyari, dogrulaUyar) Ayarlar'a #a-dogrula ile gelir. Kutu ilk kez çizilince
+   (hesap-ayar.js dogrulaDurum: modül ve kullanıcı hazır) görünürse odak bir kez kutuya geçer (tabindex=-1, kaydırarak): okuyucu cümleyi okur,
+   Tab "Doğrulama e-postasını yeniden gönder"e gider. Kutu gizliyse (adres doğrulanmış) ya da başka sekme açıksa odak yerinde kalır; sonraki
+   çizimler (sekme dönüşü tazelemesi) odağı çekmez. Kutunun metni değişmez. */
+var DOGRULA_ODAK=false;
+function dogrulaOdak(){
+  if(DOGRULA_ODAK||SAYFA!=='ayarlar')return;DOGRULA_ODAK=true;
+  if(location.hash.slice(1).split('&').indexOf('a-dogrula')<0)return;
+  var k=$('#a-dogrula');if(!k||k.hidden||!k.getClientRects().length||k.closest('[hidden],[inert]'))return;
+  if(!k.hasAttribute('tabindex'))k.setAttribute('tabindex','-1');try{k.focus()}catch(e){}
+}
 
 /* ---- oturumlu kabuk ---- */
 var KULLANICI=null;

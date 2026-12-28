@@ -282,12 +282,12 @@ test("?v: smc-hesap.js f103 (33; hsux7), studyo-auth.css f18 (16) TR + EN; eski 
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f109" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f111" defer><\/script>/g) || []).length;
     say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[0-9]|9[0-3])"|studyo-auth\.css\?v=f1[0-7]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8',/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f111", "f110", "f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87",'), f);
 });

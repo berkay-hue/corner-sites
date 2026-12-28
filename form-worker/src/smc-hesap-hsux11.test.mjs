@@ -230,8 +230,8 @@ test("5b) 12 sn yedek: hak yanıtı gelmezse bölüm açılır, iskelet yerine v
 });
 
 test("5c) bağlantılar: modül hazır (MOD_HAZIR), ayarDogrula ve modül yüklenemedi dalı ayUstHazir çağırır; ayarSekmeKur kotaAl ile AY_K kurar", () => {
-  assert.ok(J.includes("'hesap-ayar.js':function(m){if(KULLANICI){m.dogrulaDurum();ayUstHazir()}}};"));
-  assert.ok(J.includes("function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();ayUstHazir()}}"));
+  assert.ok(J.includes("'hesap-ayar.js':function(m){if(KULLANICI){m.dogrulaDurum();dogrulaOdak();ayUstHazir()}}};")); /* kaux7: dogrulaOdak araya girdi */
+  assert.ok(J.includes("m.dogrulaDurum();\n  if(kOdak&&k.hidden){var y=$('#eposta-degis-ac');if(y)y.focus()}dogrulaOdak();ayUstHazir()}}")); /* kaux7 inceleme #1 */
   assert.ok(J.includes("else if(ad==='hesap-ayar.js'){modHata(ad,$('.ayar .ekran-bas')||$('#icerik'));ayUstHazir()}"));
   const a = dilim(J, "function ayarSekmeKur(){", "\n}\n");
   assert.ok(a.includes("if(!$('#ay-kota'))return;\n  kotaAl(function(r){AY_K={r:r};ayPlanCiz()});setTimeout(ayZamanAsimi,12000);"));
@@ -343,12 +343,12 @@ test("?v: smc-hesap.js f103 (33), smc-hesap.css f72 (12) TR + EN; eski f96–f97
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f109" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f111" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[67]"|smc-hesap\.css\?v=f(69|70)"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f14','hesap-kurulum\.js':'f7'\}/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f111", "f110", "f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95",'), f);
 });
