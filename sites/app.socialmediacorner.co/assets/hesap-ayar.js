@@ -180,7 +180,7 @@ function abone(){var u=KU(),a=u&&u.abonelik;return a&&typeof a==='object'&&/^(ak
 function abMs(s){if(!s)return NaN;var x=String(s);return Date.parse(x.replace(' ','T')+(/[zZ]|[+-]\d\d:?\d\d$/.test(x)?'':'Z'))}
 /* fyux10 (VE-15): tarih Türkiye saatiyle (W tarihYaz ile aynı timeZone) — 23:30 UTC yenileme Ayarlar ekranında ve e-postada aynı gün */
 function abTarih(s){var ms=abMs(s);if(isNaN(ms))return '';
-  try{return new Intl.DateTimeFormat(dil==='en'?'en-GB':'tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
+  try{return new Intl.DateTimeFormat(dil==='en'?'en-GB':'tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}).format(new Date(ms))}catch(e){return new Date(ms+3*3600e3).toISOString().slice(0,10)}} /* yedek: Intl timeZone yoksa İstanbul UTC+3 sabit (2016'dan beri yaz saati yok) */
 function abIptalEdilir(a){return !!a&&(a.durum==='aktif'||a.durum==='odenmedi')}
 function abSonuc(tr,tur,p){var k=$('#ab-sonuc');if(!k)return;k.className='bildirim'+(tur?' bildirim-'+tur:'');k.textContent='';if(tr)k.appendChild(el('p',null,t(tr,p)))}
 function abOnay(ac){var on=$('#ab-onay'),b=$('#ab-iptal-ac');if(!on||!b)return;
@@ -291,13 +291,19 @@ function veIptalKur(){
 /* fyux10 (OZ-18): ?odeme=tamam — #not (role=status) kit başarı kutusu olur (ck-uyari ck-uyari--ok): başlık var olan cümle, altında
    tek birincil "Yeni içerik oluştur" (/; btn-ana + data-birincil, panel.js amberi buraya taşır, Plan sekmesindeki "Planları gör" çizgiye
    iner) ve ikincil "Genel bakış". İki dize Genel bakış başlığında ve rayda zaten var (yeni metin yok). ?odeme=hata K4 + YENİ-1 kararına
-   dek eski tek satır. Sonraki bildir() kutuyu olağan satıra çevirir (sınıf adını yeniden yazar). */
+   dek eski tek satır. Sonraki bildir() kutuyu olağan satıra çevirir (sınıf adını yeniden yazar).
+   Eylem satırı kit örneğinden farklı olarak gövdenin içinde: kit .ck-uyari yatay flex (sarmasız), kardeş satır 390 px'te başlığı daraltırdı;
+   içeride düğmeler başlığın altına iner (kit .ck-uyari__eylem kuralları aynen geçerli, ek CSS yok).
+   İnceleme: eylem satırı yalnız ana ekran görünürken açık. /auth/me hatası ya da kapalı ekranında gizlenir (panel.js [hidden] içini atlar,
+   amber o ekranın tek çıkışı "Yeniden dene"de kalır); Yeniden dene başarılı olup ana ekran dönünce satır geri gelir. */
 function odemeTamam(){var n=$('#not');if(!n)return;
-  var g=el('div','ck-uyari__govde'),ey=el('div','ck-uyari__eylem');
+  var g=el('div','ck-uyari__govde'),ey=el('div','ck-uyari__eylem'),ana=$('[data-ekran="ana"]');
   g.appendChild(el('p','ck-uyari__baslik',t('Ödemen alındı, planın açıldı.')));
   ey.appendChild(el('a','btn btn-ana',t('Yeni içerik oluştur'),{href:dil==='en'?'/en/':'/','data-birincil':''}));
   ey.appendChild(el('a','btn btn-cizgi',t('Genel bakış'),{href:yol('genel')}));
-  g.appendChild(ey);n.className='ck-uyari ck-uyari--ok';n.textContent='';n.appendChild(g)}
+  g.appendChild(ey);n.className='ck-uyari ck-uyari--ok';n.textContent='';n.appendChild(g);
+  function esle(){ey.hidden=!!(ana&&ana.hidden)}esle();
+  if(ana&&window.MutationObserver)new window.MutationObserver(esle).observe(ana,{attributes:true,attributeFilter:['hidden']})}
 /* ödeme dönüşü (/odeme/donus → ?odeme=tamam|hata): bildirim satırı + Plan sekmesi; parametre adresten silinir (yenilemede tekrar çıkmaz) */
 function odemeDonus(){
   var q=/(?:^|[?&])odeme=([^&]*)/.exec(location.search);if(!q)return;
