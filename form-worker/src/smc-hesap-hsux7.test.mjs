@@ -88,9 +88,12 @@ function ayarKur({ u = {}, dil = "tr", yanit } = {}) {
     addEventListener(t, f) { (this.ev[t] = this.ev[t] || []).push(f); }
     fire(t) { (this.ev[t] || []).forEach((f) => f.call(this, { preventDefault() {} })); }
     remove() { const p = this.parentNode; if (p) p.children = p.children.filter((x) => x !== this); }
-    closest() { return null; } focus() {}
+    get previousSibling() { const p = this.parentNode; if (!p) return null; const i = p.children.indexOf(this); return i > 0 ? p.children[i - 1] : null; }
+    contains(x) { for (let n = x; n; n = n.parentNode) if (n === this) return true; return false; }
+    closest() { return null; } focus() { odak.el = this; }
   }
-  const byId = { "a-dogrula": new E("div", "a-dogrula"), "a-eposta": new E("dd", "a-eposta") };
+  const odak = { el: null };
+  const byId = { "a-dogrula": new E("div", "a-dogrula"), "a-eposta": new E("dd", "a-eposta"), "eposta-degis-ac": new E("button", "eposta-degis-ac") };
   byId["a-dogrula"].hidden = true;
   const U = { email: "a@b.co", ...u };
   const kayit = { bildir: [], istek: [] };
@@ -107,10 +110,11 @@ function ayarKur({ u = {}, dil = "tr", yanit } = {}) {
     istek: (p, m, g) => { kayit.istek.push([p, m, g]); return Promise.resolve(yanit || { _s: 0, error: "network" }); },
     genelHata() {}, oturumBitti() {}, koru: (k, f) => f(), kullanici: () => U, indirKur() {}, en() {},
   };
-  const ctx = { window: {}, document: { createTextNode: (t) => ({ textContent: t }) }, Intl, Date, location: { search: "", pathname: "/hesap/ayarlar", hash: "" }, history: { replaceState() {} } };
+  const metin = (t) => ({ nodeType: 3, nodeValue: t, textContent: t, parentNode: null, remove() { const p = this.parentNode; if (p) p.children = p.children.filter((x) => x !== this); } });
+  const ctx = { window: {}, document: { createTextNode: metin, get activeElement() { return odak.el; } }, Intl, Date, location: { search: "", pathname: "/hesap/ayarlar", hash: "" }, history: { replaceState() {} } };
   vm.runInNewContext(JA, ctx);
   const m = ctx.window.ckModul["hesap-ayar"].kur(C);
-  return { m, byId, U, kayit };
+  return { m, byId, U, kayit, odak };
 }
 const dugme = (k) => k.children.flatMap((c) => c.children).find((x) => x.attrs.id === "dogrula-gonder");
 
@@ -135,6 +139,22 @@ test("1b) doğrulanmamış ve bekleyen adreste kutudaki 'yeniden gönder' btn-an
 });
 
 /* ================= 8) 429 ================= */
+test("inceleme 1) kutu kapanınca odak başlığa değil 'E-postayı değiştir'e döner; kutu sürüyorsa odak taşınmaz; rozet boşluğu birikmez", () => {
+  const { m, byId, U, odak } = ayarKur({ u: { email_verified: false } });
+  m.dogrulaDurum();
+  const b = dugme(byId["a-dogrula"]); b.focus(); assert.equal(odak.el, b);
+  U.email_verified = true; m.dogrulaDurum();
+  assert.equal(byId["a-dogrula"].hidden, true); assert.equal(odak.el, byId["eposta-degis-ac"]);
+  // dört çizimden sonra e-posta satırında tek boşluk + tek rozet
+  m.dogrulaDurum(); m.dogrulaDurum();
+  assert.equal(byId["a-eposta"].children.length, 2); assert.equal(byId["a-eposta"].textContent, " Doğrulandı");
+  // hâlâ doğrulanmamış: koru yolu, odak "E-postayı değiştir"e atlamaz
+  const T = ayarKur({ u: { email_verified: false } }); T.m.dogrulaDurum();
+  dugme(T.byId["a-dogrula"]).focus(); T.m.dogrulaDurum();
+  assert.notEqual(T.odak.el, T.byId["eposta-degis-ac"]); assert.equal(T.byId["a-dogrula"].hidden, false);
+  // odak kutu dışındaysa dokunulmaz
+  const D2 = ayarKur({ u: { email_verified: false } }); D2.m.dogrulaDurum(); D2.U.email_verified = true; D2.m.dogrulaDurum(); assert.equal(D2.odak.el, null);
+});
 test("8) 429: 'Saatte en çok 3 doğrulama e-postası gönderebiliriz. Bir saat içinde yeniden dene.' (EN karşılığı); sayı W VERIFY_HOUR_MAX ile aynı", async () => {
   const TR = "Saatte en çok 3 doğrulama e-postası gönderebiliriz. Bir saat içinde yeniden dene.";
   const { m, byId, kayit } = ayarKur({ u: { email_verified: false }, yanit: { _s: 429, error: "rate" } });
@@ -182,7 +202,7 @@ test("5b) J cikisKur: #cikis ve sayfa içi button[data-cikis] aynı işi yapar �
 
 /* ================= 7) Görünürlük tazelemesi ================= */
 function tazeleKur({ u, yanit, ornek = false, gorunum = "visible" } = {}) {
-  const kod = dilim(J, "function ayarTazeleKur(){", "ayarDogrula()})})}");
+  const kod = dilim(J, "function ayarTazeleKur(){", "ayarDogrula()})})}") + "\n" + dilim(J, "function dogrulaIz(u){", ".join('\\n')}");
   const ev = [], k = { istek: [], ciz: 0 }, eposta = new D("a-eposta"), kim = new D("kim");
   eposta.textContent = u.email; kim.textContent = u.email;
   let coz; const bekle = new Promise((r) => { coz = r; });
@@ -213,6 +233,15 @@ test("7b) bekleyen adres doğrulandıysa: pending_email kalkar, adres ve menüde
   T.olay(); T.coz(); await new Promise((r) => setTimeout(r, 0));
   assert.equal("pending_email" in u, false); assert.equal(u.email, "yeni@b.co");
   assert.equal(T.eposta.textContent, "yeni@b.co"); assert.equal(T.kim.textContent, "yeni@b.co"); assert.equal(T.k.ciz, 1);
+});
+test("inceleme 2) durum aynıysa (adres hâlâ doğrulanmamış) kutu yeniden çizilmez; sonraki dönüşte yine tek istek", async () => {
+  const u = { email: "a@b.co", email_verified: false }, T = tazeleKur({ u, yanit: { _s: 200, user: { email: "a@b.co", email_verified: false } } });
+  T.olay(); T.coz(); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(T.k.istek.length, 1); assert.equal(T.k.ciz, 0, "aynı durum: çizim yok");
+  T.olay(); await new Promise((r) => setTimeout(r, 0)); assert.equal(T.k.istek.length, 2); assert.equal(T.k.ciz, 0);
+  // yalnız bekleyen adres değişirse çizilir
+  const v = { email: "a@b.co", email_verified: true, pending_email: "x@b.co" }, P = tazeleKur({ u: v, yanit: { _s: 200, user: { email: "a@b.co", email_verified: true, pending_email: "y@b.co" } } });
+  P.olay(); P.coz(); await new Promise((r) => setTimeout(r, 0)); assert.equal(v.pending_email, "y@b.co"); assert.equal(P.k.ciz, 1);
 });
 test("7c) doğrulanmış hesapta, ÖRNEK kipinde ve hata/401 yanıtında hiçbir şey değişmez", async () => {
   const v = tazeleKur({ u: { email: "a@b.co", email_verified: true } }); v.olay(); assert.equal(v.k.istek.length, 0);
@@ -261,7 +290,7 @@ test("3) tek sekme çizgisi: ilk bölümün üst çizgisini kaldıran kural böl
 test("4b) dar sekmeler: ≤400 px aralık 2 px + iç boşluk 8 px; ≤359 px 2×2 ızgara, maske yok; kit dosyalarına dokunulmaz (kural SH'de, sayfa kapsamlı)", () => {
   const b = ayarCss();
   assert.ok(b.includes('@media (max-width:400px){\n  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{gap:var(--ck-s2)}\n  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{padding:0 var(--ck-s8)}\n}'));
-  assert.ok(b.includes('@media (max-width:359.98px){\n  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;mask-image:none}\n  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{justify-content:center}\n}'));
+  assert.ok(b.includes('@media (max-width:359.98px){\n  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--ck-s8);overflow:visible;mask-image:none}\n  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{justify-content:center}\n}'));
   // kit sekmesi 44 px yüksekliği ve kenarı değişmez (yalnız aralık/iç boşluk/yerleşim)
   assert.ok(!/\.ay-sekmeler \.ck-sekme\{[^}]*(min-height|height|border)/.test(b));
 });
@@ -280,6 +309,8 @@ test("6) döküm ≤560 px'te etiket üstte (bütün Ayarlar dökümleri; eski �
   // 768 px 88 px sütun kuralından sonra gelir (eşit özgüllük)
   assert.ok(SH.indexOf("@media (max-width:560px){\n  body[data-sayfa=\"ayarlar\"] .st-icerik .dokum") > SH.indexOf('body[data-sayfa="ayarlar"] .st-icerik .dokum>div{grid-template-columns:var(--s-px88) minmax(0,1fr)}'));
   assert.ok(ayarCss().includes('body[data-sayfa="ayarlar"] .st-icerik #ay-ai-etiket:not(:has([aria-checked="true"]))>[role="radio"]{border-color:var(--line);background:var(--ck-surface);color:var(--ink)}'));
+  // inceleme: seçimsizken üzerine gelince zemin bir ton değişir (yalnız ince imleçte)
+  assert.ok(ayarCss().includes('@media (hover:hover) and (pointer:fine){body[data-sayfa="ayarlar"] .st-icerik #ay-ai-etiket:not(:has([aria-checked="true"]))>[role="radio"]:hover{background:var(--ck-surface-2)}}'));
 });
 test("CSS: yeni kurallar Ayarlar kapsamında, ham renk ve px yok (kırılım koşulları hariç)", () => {
   const b = yorumsuz(ayarCss());

@@ -2242,10 +2242,12 @@ function ayarTazeleKur(){if(ORNEK)return;var sur=false;
   d.addEventListener('visibilitychange',function(){var u=KULLANICI;
     if(d.visibilityState!=='visible'||sur||!u||!(u.email_verified===false||(typeof u.pending_email==='string'&&u.pending_email)))return;
     sur=true;istek('/auth/me','GET',undefined,{sure:8000}).then(function(j){sur=false;
-      if(!(j._s===200&&j.user)||KULLANICI!==u)return;var y=j.user;
+      if(!(j._s===200&&j.user)||KULLANICI!==u)return;var y=j.user,once=dogrulaIz(u);
       ['email_verified','pending_email'].forEach(function(k){if(y[k]===undefined)delete u[k];else u[k]=y[k]});
       if(typeof y.email==='string'&&y.email&&y.email!==u.email){u.email=y.email;var e=$('#a-eposta');if(e)e.textContent=u.email;$$('.alt-kim .kullanici').forEach(function(x){x.textContent=u.email})}
-      ayarDogrula()})})}
+      /* inceleme: durum aynıysa kutu yeniden çizilmez (role=status her dönüşte baştan okunmaz, düğme ve odak yerinde kalır) */
+      if(dogrulaIz(u)!==once)ayarDogrula()})})}
+function dogrulaIz(u){return [u.email,u.email_verified,u.pending_email].map(function(v){return v==null?'':String(v)}).join('\n')}
 /* Faz 6: açılışta ekran değişimi odak taşımaz (ilk Tab "İçeriğe geç"e gider; sayfa yüklenirken başlığa zorla odak yok) */
 function yukle(){
   if(SAYFA==='kurulum')kurulumBasla();

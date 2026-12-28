@@ -617,17 +617,20 @@ body[data-sayfa="ayarlar"] .st-icerik .alt-sira{display:flex;flex-wrap:wrap;alig
 body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler{margin-bottom:var(--s2)}
 body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet:first-child{border-top:0}
 /* hsux7 (HI-6, B10): dar ekranda dört sekme de görünür, adlar aynı, kit değişmez. ≤400 px aralık 2 px ve iç boşluk 8 px (360 px'te EN dahil tek
-   satır); ≤359 px (320 px telefon) liste 2×2 ızgara, her hücre 44 px; taşma maskesi kalkar (kaydırma yok) */
+   satır); ≤359 px (320 px telefon) liste 2×2 ızgara, her hücre 44 px; taşma maskesi kalkar (kaydırma yok). İnceleme: satır arası 8 px —
+   üst satırdaki seçili sekmenin alt çizgisi alt satıra yapışık görünmez, hangi sekmeye ait olduğu belli olur */
 @media (max-width:400px){
   body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{gap:var(--ck-s2)}
   body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{padding:0 var(--ck-s8)}
 }
 @media (max-width:359.98px){
-  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;mask-image:none}
+  body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekmeler__liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--ck-s8);overflow:visible;mask-image:none}
   body[data-sayfa="ayarlar"] .st-icerik .ay-sekmeler .ck-sekme{justify-content:center}
 }
 /* hsux7 (UX-19): AI etiketi henüz seçilmemişken iki seçenek de kenarlıklı ve yüzey zeminli: gri blok değil, seçilecek iki düğme */
 body[data-sayfa="ayarlar"] .st-icerik #ay-ai-etiket:not(:has([aria-checked="true"]))>[role="radio"]{border-color:var(--line);background:var(--ck-surface);color:var(--ink)}
+/* inceleme: renk sabit olduğu için kitin üzerine gelme ipucu (yalnız renk) görünmüyordu; zemin bir ton koyulaşır */
+@media (hover:hover) and (pointer:fine){body[data-sayfa="ayarlar"] .st-icerik #ay-ai-etiket:not(:has([aria-checked="true"]))>[role="radio"]:hover{background:var(--ck-surface-2)}}
 /* hsux7 (UX-15): açık diyalogda gönder düğmesi (.btn-ana) birincil dolguyu alır; panel.js diyalog içini aday saymaz (kalıcı yol kabukta).
    Diyalog açıkken arka plan inert ve sayfanın birincili hayalete iner: ekranda tek amber kalır. Vazgeç çizgi. Zorunlu renklerde Highlight */
 body[data-sayfa="ayarlar"] dialog.dlg-k[open] .btn-ana{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
