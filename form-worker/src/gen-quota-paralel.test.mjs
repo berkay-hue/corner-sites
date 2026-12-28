@@ -6,6 +6,7 @@
 // 2) Sıralı D1 turu: sahte D1 sorguları 25 ms'lik dalgalarla teslim eder; aynı dalgaya yetişen sorgular tek tur sayılır. Hesaplı yol ≤ 3.
 // 3) Hata davranışı: birden çok okuma düşerse sıralı koddaki gibi SIRADA ilk olanın hatası yanıtı belirler (503 not_ready / 500 server);
 //    0018 (gen_month) yoksa öbür okumalar düşse de anonim yola iner.
+// 4) kaux12b: aynı turdaki okumalar tek D1 batch'inde (topluOkuyucu): hesaplı yol oturum + 1 batch; batch düşerse deyimler tek tek (1–3 aynen geçer).
 // Gerçek D1/ağ yok; D1 yerine node:sqlite (schema.sql + tüm göçler). Yazma yok: uç salt okur (sayaçlar test sonunda değişmez).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -36,7 +37,7 @@ const ANON = "11111111-2222-4333-8444-555555555555";
 // Bir sorgu ancak bağımlı olduğu sorgu teslim edildikten sonra sorulabildiğinden sıralı zincir tur sayısını verir.
 // hata: [{ re, arg?, mesaj }] → SQL eşleşirse (arg verildiyse bağlanan değerlerden biri de eşleşirse) teslimde Error(mesaj) ile düşer.
 function d1(db, { hata = [] } = {}) {
-  const say = { tur: 0, sorgu: 0, yazma: 0 };
+  const say = { tur: 0, sorgu: 0, yazma: 0, batch: 0, batchDeyim: 0 };
   let kuyruk = [], zaman = null;
   const dalga = () => {
     zaman = null;
@@ -46,10 +47,10 @@ function d1(db, { hata = [] } = {}) {
       try { k.ok(k.fn()); } catch (e) { k.no(e); }
     }
   };
-  const sor = (sql, fn, args = []) => new Promise((ok, no) => {
+  const eslesen = (sql, args) => hata.find(x => x.re.test(sql) && (!x.arg || args.some(a => x.arg.test(String(a)))));
+  const sor = (sql, fn, args = [], h = eslesen(sql, args)) => new Promise((ok, no) => {
     say.sorgu++;
     if (/^\s*(INSERT|UPDATE|DELETE)/i.test(sql)) say.yazma++;
-    const h = hata.find(x => x.re.test(sql) && (!x.arg || args.some(a => x.arg.test(String(a)))));
     kuyruk.push({ ok, no, fn: h ? () => { throw new Error(h.mesaj); } : fn });
     if (!zaman) zaman = setTimeout(dalga, 25);  // keyOf (crypto.subtle) iş parçacığında; yük altında da aynı dalgaya yetişsin
   });
@@ -60,7 +61,12 @@ function d1(db, { hata = [] } = {}) {
     first: () => sor(sql, () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; }, args),
     run: () => sor(sql, () => { const i = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(i.changes) } }; }, args),
   });
-  const batch = list => sor(list.map(s => s.sql).join(";"), () => list.map(s => ({ results: db.prepare(s.sql).all(...s.args).map(r => ({ ...r })), success: true })));
+  // kaux12b: D1 batch tek işlem; bir deyim düşerse batch bütün olarak o deyimin hatasıyla düşer (hata eşleyicisi deyim başına, kendi bağlanan değerleriyle)
+  const batch = list => {
+    say.batch++; say.batchDeyim += list.length;
+    const h = list.map(s => eslesen(s.sql, s.args)).find(Boolean);
+    return sor(list.map(s => s.sql).join(";"), () => list.map(s => ({ results: db.prepare(s.sql).all(...s.args).map(r => ({ ...r })), success: true })), [], h || null);
+  };
   return { prepare: sql => stmt(sql), batch, say };
 }
 
@@ -273,4 +279,70 @@ test("sirayla: değerler sırayla; birden çok düşerse zamanca değil SIRADA i
   const gec = (ms, v, hata) => new Promise((ok, no) => setTimeout(() => (hata ? no(new Error(v)) : ok(v)), ms));
   assert.deepEqual(await sirayla([gec(5, "a"), gec(1, "b"), null, 3]), ["a", "b", null, 3]);
   await assert.rejects(sirayla([gec(1, "x"), gec(8, "ilk", true), gec(1, "erken", true)]), /^Error: ilk$/);
+});
+
+// ---- kaux12b: aynı turdaki okumalar tek D1 batch'inde (topluOkuyucu) ----
+// Canlıda kaux12 sonrası üye isteklerinde CPU 4–9 → 8–15 ms görüldü; workerd'da her D1 sorgusu ayrı alt istek (JSON + fetch işi).
+// Okumalar artık tek batch: hesaplı yol = oturum + 1 batch. Batch düşerse her deyim tek başına sorulur (hata davranışı yukarıdaki testlerle aynı).
+test("kaux12b D1 isteği: hesaplı yolda oturum + tek batch (≤ 3 istek; eskiden yönetici 10, AI Video + Viral 9), anonimde 1", async () => {
+  for (const who of [null, ...HESAP.map(h => h[0])]) {
+    const r = await quota(who);
+    assert.equal(r.status, 200);
+    if (!who) { assert.equal(r.say.sorgu, 1); continue; }
+    assert.ok(r.say.sorgu <= 3, `${who}: ${r.say.sorgu} D1 isteği`);
+    assert.ok(r.say.batch >= 1, `${who}: batch yok`);
+  }
+  const y = await quota("yonetici");
+  assert.ok(y.say.batchDeyim >= 8, `yönetici batch deyimi ${y.say.batchDeyim}`);
+});
+
+test("kaux12b batch düşerse her okuma tek başına sorulur: sonuç ve hata sırası aynı (Viral paket 'no such column' önce → 503)", async () => {
+  const r = await quota("viral", { hata: [H(Q.paket, "no such column: kalan"), H(Q.begeni, "boom-begeni")] });
+  assert.equal(r.status, 503);
+  assert.equal(r.say.batch, 1, "önce tek batch denenir");
+  assert.ok(r.say.sorgu >= 8, `düşen batch'ten sonra okumalar tek tek: ${r.say.sorgu}`);
+  const t = await quota("viral", { hata: [H(Q.begeni, "no such table: aivideo_begeni")] });  // tablo yok toleransı tek tek yolda da aynı
+  assert.equal(t.status, 200);
+  assert.equal(govde(t).begeni_n, 0);
+});
+
+test("kaux12b topluOkuyucu: aynı turdaki all/first tek batch; tek deyim, yazma, raw, first(sütun) batch'siz; batch yoksa db aynen", async () => {
+  const { topluOkuyucu } = await import("./generate.js");
+  const iz = [];
+  const st = (sql, args = []) => ({ sql, args, bind: (...a) => st(sql, a),
+    all: async () => { iz.push(["all", sql]); return { results: [{ sql, args }], success: true }; },
+    first: async c => { iz.push(["first", sql, c]); return c ? "sutun" : { sql, args }; },
+    run: async () => { iz.push(["run", sql]); return { success: true, meta: {} }; },
+    raw: async () => { iz.push(["raw", sql]); return [[1]]; } });
+  const db = { prepare: sql => st(sql), batch: async l => { iz.push(["batch", l.map(s => s.sql)]); return l.map(s => ({ results: s.sql === "B" ? [] : [{ sql: s.sql, args: s.args }], success: true })); } };
+  const t = topluOkuyucu(db);
+  const [a, b, c] = await Promise.all([t.prepare("A").bind(1).all(), t.prepare("B").first(), Promise.resolve().then(() => t.prepare("C").bind(2, 3).first())]);
+  assert.deepEqual(iz, [["batch", ["A", "B", "C"]]]);
+  assert.deepEqual(a.results, [{ sql: "A", args: [1] }]);
+  assert.equal(b, null, "boş sonuçta first null");
+  assert.deepEqual(c, { sql: "C", args: [2, 3] });
+  iz.length = 0;
+  assert.deepEqual(await t.prepare("D").first(), { sql: "D", args: [] });
+  assert.equal(await t.prepare("E").first("n"), "sutun");
+  await t.prepare("UPDATE x").run(); await t.prepare("F").raw();
+  assert.deepEqual(iz, [["first", "D", undefined], ["first", "E", "n"], ["run", "UPDATE x"], ["raw", "F"]]);
+  const yalin = { prepare: sql => st(sql) };
+  assert.equal(topluOkuyucu(yalin), yalin, "batch'siz D1 (eski sahte) aynen");
+});
+
+test("kaux12b topluOkuyucu: batch düşer ya da biçimi bozuksa her deyim tek başına; herkes kendi sonucunu/hatasını alır", async () => {
+  const { topluOkuyucu } = await import("./generate.js");
+  for (const kotu of [async () => { throw new Error("D1_ERROR: no such table: z"); }, async l => l.slice(1).map(() => ({ results: [] })), async () => null]) {
+    const iz = [];
+    const st = sql => ({ bind: () => st(sql),
+      all: async () => { iz.push(sql); if (sql === "Z") throw new Error("no such table: z"); return { results: [{ sql }] }; },
+      first: async () => { iz.push(sql); return { sql }; } });
+    const t = topluOkuyucu({ prepare: st, batch: kotu });
+    const r = await Promise.allSettled([t.prepare("A").all(), t.prepare("Z").all(), t.prepare("C").first()]);
+    assert.deepEqual(r.map(x => x.status), ["fulfilled", "rejected", "fulfilled"]);
+    assert.deepEqual(r[0].value.results, [{ sql: "A" }]);
+    assert.match(r[1].reason.message, /^no such table: z$/);
+    assert.deepEqual(r[2].value, { sql: "C" });
+    assert.deepEqual(iz.sort(), ["A", "C", "Z"]);
+  }
 });

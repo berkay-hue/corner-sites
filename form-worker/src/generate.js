@@ -186,6 +186,38 @@ export async function sirayla(ps) {
   for (const x of r) if (x.status === "rejected") throw x.reason;
   return r.map(x => x.value);
 }
+// kaux12b: /gen/quota salt okumaları tek D1 isteğinde. Aynı olay döngüsü turunda sorulan .all() / .first() deyimleri toplanır ve
+// setTimeout(0)'da tek db.batch olarak gider (workerd'da her D1 isteği ayrı alt istek: JSON + fetch işi; yönetici 9 okuma → 1 batch).
+// Batch bütün olarak düşerse (bir deyimin hatası hepsini düşürür) ya da biçimi beklenmedikse her deyim TEK BAŞINA yeniden sorulur:
+// her okuma eskisi gibi kendi sonucunu ya da kendi hatasını alır (sirayla hata sırası, "no such table" toleransı aynı).
+// Tek deyim batch'siz gider. Yazma (.run), .raw ve .first(sütun) toplanmaz, olduğu gibi geçer.
+export function topluOkuyucu(db) {
+  if (typeof db?.batch !== "function") return db;
+  let kuyruk = null;
+  const tek = x => { try { x.st[x.tur]().then(x.ok, x.no); } catch (e) { x.no(e); } };
+  const gonder = async list => {
+    if (list.length === 1) return tek(list[0]);
+    let res = null;
+    try { res = await db.batch(list.map(x => x.st)); } catch { res = null; }
+    const tamam = Array.isArray(res) && res.length === list.length && res.every(v => Array.isArray(v?.results));
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i];
+      if (!tamam) tek(x);
+      else x.ok(x.tur === "first" ? (res[i].results[0] ?? null) : res[i]);
+    }
+  };
+  const sor = (st, tur) => new Promise((ok, no) => {
+    if (!kuyruk) { kuyruk = []; setTimeout(() => { const l = kuyruk; kuyruk = null; gonder(l); }, 0); }
+    kuyruk.push({ st, tur, ok, no });
+  });
+  const sar = st => ({
+    bind: (...a) => sar(st.bind(...a)),
+    all: () => sor(st, "all"),
+    first: (...a) => (a.length ? st.first(...a) : sor(st, "first")),
+    run: () => st.run(), raw: (...a) => st.raw(...a), ham: st,
+  });
+  return { prepare: sql => sar(db.prepare(sql)), batch: list => db.batch(list.map(s => s?.ham || s)), exec: (...a) => db.exec(...a) };
+}
 
 // A15 plan sayaçları: { m, off, ek }. m = sayılan kullanım {lb, vg}; off = m'nin bu ay dışındaki payı. Demo'da deneme boyunca toplam
 // (trialMonth(created_at) .. bu ay; deneme 14 gün, en çok iki ay) → ay dönümünde sıfırlanmaz; bu ayın gen_month satırının rezerv
@@ -1037,29 +1069,31 @@ async function quotaRoute(c) {
     // seslendirme, AI Video + Viral, Kütüphane/Editör) aynı D1 turunda başlar (8–10 sıralı tur → 2). Hepsi salt okuma; alanlar, hak
     // hesabı ve yanıt sırası aynı. Sonuçlar eski sırayla açılır (al): plan sayacı yoksa (0018 öncesi) öbür okumalar düşse de anonim yol;
     // birden çok okuma düşerse sıralı koddaki gibi SIRADA ilk olanın hatası atılır.
+    // kaux12b: aynı turdaki okumalar tek db.batch'te (topluOkuyucu; okuma alt isteği 9 → 1, CPU düşer); batch düşerse tek tek, sonuç aynı.
+    const db = topluOkuyucu(c.db), cq = { ...c, db };
     const routes = siteConf(a.site).routes, U = int(env.GEN_USER_PER_DAY, 40);
     const pcP = planCounts(db, day.slice(0, 7), a.user.id, a.user, a.P).catch(e => { if (noTable(e)) return null; throw e; });
     const nP = Promise.all([keyOf(env, day, "u", a.user.id), keyOf(env, day, "all")]).then(([uK, allK]) => counts(db, day, { u: uK, all: allK }));
     // 27.11 seslendirme hakkı {limit, used, ek, kalan, reset_at}: yalnız POST /gen/tts uç listesinde olan sitede
     const sesP = routes?.includes("POST /gen/tts") ? sesDurum(db, a.user.id, a.P).catch(e => { if (noTable(e)) return null; throw e; }) : null;
     // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede (plan sayacını yalnız ay kalanında bekler)
-    const avP = aivideoDurum(c, a, pcP, U);
+    const avP = aivideoDurum(cq, a, pcP, U);
     // K1 Kütüphane / E1a Editör: { kutuphane|editor: true|false } yalnız GET /app/varlik|editor uç listesinde olan sitede; true =
     // KULLANILABİLİR (bayrak AIVIDEO_F18 + S fazı plan, f18PlanDurum "acik"). Bayrak "1" iken planda yoksa (demo/basic) ek olarak
     // { kutuphane_kilit|editor_kilit: true } (istemci menüde görür, sayfada "Pro'da var" gösterir); kapalı bayrakta alan yok.
     const ozDurum = async (uc, ad) => {
       if (!routes?.includes(uc)) return null;
-      const d = await f18PlanDurum(c, a.user, ad);
+      const d = await f18PlanDurum(cq, a.user, ad);
       return { [ad]: d === "acik", ...(d === "kilit" && { [`${ad}_kilit`]: true }) };
     };
-    const r = await Promise.allSettled([pcP, nP, stockTrial(c, a), sesP, avP, ozDurum("GET /app/varlik", "kutuphane"), ozDurum("GET /app/editor", "editor")]);
+    const r = await Promise.allSettled([pcP, nP, stockTrial(cq, a), sesP, avP, ozDurum("GET /app/varlik", "kutuphane"), ozDurum("GET /app/editor", "editor")]);
     const al = i => { if (r[i].status === "rejected") throw r[i].reason; return r[i].value; };
     const pc = al(0);
     if (pc) {
       const { m, ek } = pc, n = al(1), t = al(2), ses = al(3), av = al(4);
       const stock = Boolean(env.PEXELS_API_KEY) && (a.P.stock || Boolean(t && t.used < t.limit));
       // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
-      const pro = av && (await proGorunur(c)) ? proBilgi(env, a.P.yonetici === true) : null;
+      const pro = av && (await proGorunur(cq)) ? proBilgi(env, a.P.yonetici === true) : null;
       const kut = al(5), edt = al(6);
       return json({ ok: true, charged: false, ...planQuota(L, a.P.yonetici ? SINIRSIZ : U, a.P, n, m, undefined, ek), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
     }
