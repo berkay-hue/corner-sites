@@ -311,7 +311,7 @@ test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi
 
 /* ================= 8) ?v ================= */
 test("8) ?v: giris-kapisi.js g4 (40), smc-hesap.js f113 (33), ust-hesap.js f49 (43), hak-cip.js f37 (41) TR + EN; studyo-kabuk.js f68 (20) aynı; eski yok", () => {
-  const V = { "giris-kapisi.js": ["g4", 40], "smc-hesap.js": ["f114", 33], "ust-hesap.js": ["f54", 43], "hak-cip.js": ["f37", 41], "studyo-kabuk.js": ["f68", 20] };
+  const V = { "giris-kapisi.js": ["g4", 40], "smc-hesap.js": ["f115", 33], "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f37", 41], "studyo-kabuk.js": ["f68", 20] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"); let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }

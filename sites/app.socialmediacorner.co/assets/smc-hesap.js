@@ -552,7 +552,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f15','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f16','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
@@ -566,7 +566,8 @@ function modul(ad){
     if(MODS[ad])return MODS[ad];
     var x=window.ckModul&&window.ckModul[ad.replace(/\.js$/,'')];if(!x||typeof x.kur!=='function')throw new Error('module_load');
     modGizliAc();var r=MODS[ad]=x.kur(C)||{};if(MOD_HAZIR[ad])MOD_HAZIR[ad](r);return r});
-  MOD[ad].catch(function(){delete MOD[ad]});
+  /* ek3 inceleme 3: hesap-ayar.js gelmezse doğrulama kutusu çizilmez; kabuk ipucuyla ayrılan yer bırakılır (ust-hesap.js smcAyarYer, kutusuz çağrı) */
+  MOD[ad].catch(function(){delete MOD[ad];if(ad==='hesap-ayar.js')try{if(typeof window.smcAyarYer==='function')window.smcAyarYer(null)}catch(x){}});
   return MOD[ad];
 }
 /* kap içinde hata satırı; gizle: yüklenene dek gizlenen (o an görünür) öğeler, modül kurulmadan hemen önce açılır (modGizliAc);

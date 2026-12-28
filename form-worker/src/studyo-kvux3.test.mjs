@@ -82,7 +82,7 @@ test("A1 şerit CSS: yalnız <1024 ilk ekranda; konu doluyken ve kompakt kipte g
 test("A1 #d-bos: temel order kuralları kalktı; yalnız tek sütunda (kapsayıcı <600) örnekler önizlemeden önce; boş durum kuralları yerinde", () => {
   const dar = medya(VC, "@container kr (max-width:599px){");
   assert.equal(dar.trim(), 'body[data-studyo="video"] #icerik #d-bos>.st-ornekler{order:3}\n  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}' +
-    '\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos)::before{order:4}', "dar kapsayıcıda örnekler önce (ek3: kartın yer tutucusu kartla aynı sırada)");
+    '\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{order:4}', "dar kapsayıcıda örnekler önce (ek3: kartın yer tutucusu kartla aynı sırada)");
   const bos = VC.replace("@container kr (max-width:599px){" + dar + "}", "").split("\n").filter((s) => s.includes("#d-bos"));
   assert.ok(bos.length > 5);
   for (const s of bos) assert.ok(!/[;{]order:/.test(s), "order kaldı: " + s.slice(0, 90));
@@ -247,6 +247,6 @@ test("amber: formda tek amber birincil (#uret); satır içi stil ve HTML dizesi 
 test("kvux3 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f36">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f37">'), ad);
   }
 });

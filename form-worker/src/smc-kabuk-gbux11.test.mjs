@@ -256,7 +256,7 @@ test("?v zinciri: palet-veri f11 → palet.js f27 → ust-hesap.js f45 (kaux6); 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f22", "panel.js": "f25", "theme.js": "f25", "ust-hesap.js": "f54" }, say = {};
+  const V = { "panel.css": "f22", "panel.js": "f26", "theme.js": "f26", "ust-hesap.js": "f55" }, say = {};
   /* kabukek1: eşlik geri geldi — panel.js'teki panel.css yedeği ve theme.js'teki panel.js yedeği HTML'lerin bağladığı sürümle aynı */
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + V["panel.css"]]);
   assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=" + V["panel.js"]]);

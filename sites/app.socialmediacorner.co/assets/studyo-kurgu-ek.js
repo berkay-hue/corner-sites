@@ -26,6 +26,10 @@
    Gönderi açıklamasının önünde (studyo-kurgu.js). aktarUyari'nin eylem adı ve ikinci eylemi seçilebilir (LinkedIn köprüsü: "Yeniden kaydet" /
    "Bu hâliyle ekle"; videoAktar'da eskisi gibi "Yeniden indir"). */
 (function(){'use strict';
+/* ek3 inceleme 1: #d-bos yer tutucusu (studyo-video.css / studyo-gorsel.css :not(.kr-bos):not(.kr-yok)) örnek kart hiç gelmezse kalıcı kalmaz.
+   ornekKur defer sırasında ya da DOMContentLoaded'da çalışır; load'da kart kurulmamışsa (studyo-kurgu.js ya da motor yüklenemedi, kurgu erken
+   döndü) kr-yok eklenir, boş durum ek3 öncesi düzenine döner (simge + metin). Kart kurulduysa (kr-bos) hiçbir şey yapılmaz */
+try{window.addEventListener('load',function(){var b=document.getElementById('d-bos');if(b&&!b.classList.contains('kr-bos'))b.classList.add('kr-yok')})}catch(e){}
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
 var $=ctx.$,AZ=ctx.AZ,EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,boyut=ctx.boyut,d=ctx.d,dby=ctx.dby,denemeDurum=ctx.denemeDurum,dugme=ctx.dugme,el=ctx.el,guncelle=ctx.guncelle,ikon=ctx.ikon,

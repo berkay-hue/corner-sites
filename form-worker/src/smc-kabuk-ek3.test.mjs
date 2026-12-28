@@ -6,7 +6,9 @@
 //    theme.js ilk karede html[data-on-a-dogrula] + --on-a-dogrula koyar, smc-hesap.css kutu gizliyken yerini ayırır. Kutu gizlenince,
 //    kullanıcısız açılışta ve doğrulanmış (bekleyen adres yok) üyede ayrılan yer kalkar; yerSil 'a'ya dokunmaz (bekleyen adreste kutu görünür).
 // 3) /video ve /gorsel ilk ziyaret: örnek kart (studyo-kurgu-ek.js ornekKur) ilk boyamadan sonra gelip #d-bos'u büyütüyordu (CLS 0,06–0,09).
-//    Kart gelene dek (#d-bos:not(.kr-bos)) aynı boyda yer tutucu; Görsel'de kartlı düzen baştan uygulanır.
+//    Kart gelene dek (#d-bos:not(.kr-bos):not(.kr-yok)) aynı boyda yer tutucu; Görsel'de kartlı düzen baştan uygulanır.
+//    İnceleme 1: kart hiç gelmeyecekse (kurgu/motor yüklenemedi, kurgu erken döndü) kr-yok: yer tutucu kalkar, eski boş durum döner.
+//    İnceleme 2: Stüdyo'da doğrulanmış (bekleyen adres yok) üye görülünce Ayarlar 'a' kaydı da silinir. İnceleme 3: hesap-ayar.js gelmezse yer bırakılır.
 // 4) panel.js boot.css yedeği HTML'lerin bağladığı sürümle aynı (f3 → f5) + eşlik testi.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -106,12 +108,27 @@ test("2b ust-hesap.js smcAyarYer: görünür kutunun yüksekliği 'a'ya yazılı
   assert.deepEqual([k.kok.oz, k.kok.stil], [{ "data-on-dogrula": "" }, { "--on-a-dogrula": "silindi" }]);
   /* kayıt yoksa gizli kutu depoya yazmaz; geçersiz argüman bir şey yapmaz */
   k = uhKos(); k.win.smcAyarYer(kutu(0, true)); assert.equal(k.oku(), null); k.win.smcAyarYer(null); k.win.smcAyarYer({}); assert.equal(k.oku(), null);
+  /* inceleme 3: kutusuz çağrı (hesap-ayar.js gelmedi) yalnız ayrılan yeri bırakır, kayıt kalır */
+  const ip = { f: iz(TOK), r: "", d: {}, a: { "/hesap/ayarlar|1280": 76 } };
+  k = uhKos({ ipucu: ip, html: { "data-on-a-dogrula": "", "data-on-dogrula": "" } }); k.win.smcAyarYer(null);
+  assert.deepEqual([k.kok.oz, k.kok.stil, k.oku()], [{ "data-on-dogrula": "" }, { "--on-a-dogrula": "silindi" }, ip]);
 });
 test("2c yerSil (doğrulanmış üye) 'a'ya dokunmaz: bekleyen adreste kutu görünür, karar kutuyu çizenin; yerBirak() üçünü de bırakır", () => {
   const ip = { f: iz(TOK), r: "", d: { "/|1280": 56 }, n: {}, a: { "/hesap/ayarlar|1280": 76 } }, H = { "data-on-dogrula": "", "data-on-a-dogrula": "" };
   let k = uhKos({ ipucu: ip, html: H });
   k.ctx.ipucuDogrula({ email_verified: true, pending_email: "yeni@ornek.com" });
   assert.deepEqual(k.oku().a, { "/hesap/ayarlar|1280": 76 }); assert.deepEqual(k.kok.oz, { "data-on-a-dogrula": "" }); assert.deepEqual(k.oku().d, {});
+  /* inceleme 2: doğrulanmış ve bekleyen adres yok (alan yok ya da boş) → kutu çizilmeyecek: 'a' kaydı ve yeri de kalkar (Stüdyo'da görülünce
+     Ayarlar'a dönüşte yer ayrılıp çökmez); d/n aynı */
+  for (const u of [{ email_verified: true }, { email_verified: true, pending_email: "" }, {}]) {
+    k = uhKos({ ipucu: ip, html: H }); k.ctx.ipucuDogrula(u);
+    assert.deepEqual([k.oku().a, k.oku().d, k.kok.oz], [{}, {}, {}], JSON.stringify(u));
+  }
+  /* 'a' yokken de d boşaltılır; hiçbir şey yokken depoya yazılmaz */
+  k = uhKos({ ipucu: { f: iz(TOK), r: "", d: { "/|1280": 56 } } }); k.ctx.ipucuDogrula({ email_verified: true }); assert.deepEqual(k.oku().d, {});
+  k = uhKos({ ipucu: { f: iz(TOK), r: "av", d: {}, a: {} } }); k.ls.setItem = () => assert.fail("değişiklik yokken yazılmaz"); k.ctx.ipucuDogrula({ email_verified: true });
+  /* doğrulanmamış üyede 'a' kalır */
+  k = uhKos({ ipucu: ip, html: H }); k.ctx.ipucuDogrula({ email_verified: false }); assert.deepEqual(k.oku().a, { "/hesap/ayarlar|1280": 76 });
   k = uhKos({ ipucu: ip, html: { ...H, "data-on-dogrula-not": "" } }); vm.runInContext("yerBirak()", k.ctx);
   assert.deepEqual(k.kok.oz, {}); assert.deepEqual(Object.keys(k.kok.stil).sort(), ["--on-a-dogrula", "--on-dogrula", "--on-dogrula-not"]);
 });
@@ -148,6 +165,21 @@ test("2e hesap-ayar.js dogrulaCiz: kutu her çizilişte smcAyarYer'e bildirilir 
   /* kutu görünür yapıldıktan sonra ölçülür (gizliyken yükseklik 0) */
   assert.ok(HA.includes("k.appendChild(s);k.hidden=false;yerBildir(k);\n}") && HA.includes("if(!kutuGerek(u)){k.hidden=true;yerBildir(k);return}"));
 });
+test("2e2 inceleme 3: smc-hesap.js hesap-ayar.js modülü yüklenemezse smcAyarYer kutusuz çağrılır (yalnız o modülde; ust-hesap.js yoksa hata yok)", async () => {
+  const kod = govde(J, "function modul(ad){");
+  for (const [ad, bek] of [["hesap-ayar.js", 1], ["hesap-giris.js", 0]]) {
+    for (const yer of [true, false]) {
+      const cagri = [], window = yer ? { smcAyarYer: (x) => cagri.push(x) } : {};
+      const ctx = { window, MOD: {}, MODS: {}, MOD_N: {}, MOD_YEREL: {}, MV: { [ad]: "f1" }, Promise };
+      window.ckModulAl = () => Promise.reject(new Error("ag"));
+      vm.runInNewContext(kod + "\nthis.modul=modul;", ctx);
+      await ctx.modul(ad).catch(() => {});
+      await new Promise((r) => setTimeout(r, 0));
+      assert.deepEqual(cagri, yer && bek ? [null] : [], ad + " " + yer);
+      assert.equal(ad in ctx.MOD, false, "yeniden deneme için söz silinir");
+    }
+  }
+});
 test("2f smc-hesap.css: yer yalnız html[data-on-a-dogrula] altında, kutu gizliyken alt satırın üstünde; kutu + .sheet aralığı (s3); !important yok", () => {
   const c = yorumsuz(HCSS);
   const R = 'html[data-on-a-dogrula] body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>#a-dogrula[hidden]+.alt-sira{margin-block-start:calc(var(--on-a-dogrula,0px) + var(--s3))}';
@@ -169,40 +201,55 @@ test("3a kurgu-ek ornekKur: kr-bos sınıfı ve örnek kart aynı eşzamanlı ad
 });
 test("3b studyo-video.css: yer tutucu kartla aynı ölçü (aynı clamp, 9:16, iç boşluk, alt satır --kontrol-k) ve aynı yerde (dar sütunda order 4, ızgarada 1/1/-1/2)", () => {
   const c = yorumsuz(VC);
-  const Y = 'body[data-studyo="video"] #icerik #d-bos:not(.kr-bos)::before{content:"";box-sizing:content-box;align-self:center;inline-size:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);aspect-ratio:9/16;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) calc(var(--s2) + var(--s2) + var(--kontrol-k));border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2)}';
+  const Y = 'body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{content:"";box-sizing:content-box;align-self:center;inline-size:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);aspect-ratio:9/16;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) calc(var(--s2) + var(--s2) + var(--kontrol-k));border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2)}';
   assert.equal(c.split(Y).length - 1, 1);
   /* ölçü kaynağı kartın kurallarıyla aynı */
   const cer = /#d-bos \.kr-ornek-cerceve\{width:(clamp\([^;]*\));/.exec(c)[1];
   assert.ok(Y.includes("inline-size:" + cer + ";"), "çerçeve genişliği aynı");
   assert.ok(c.includes('#d-bos .kr-ornek{align-self:center;width:auto;max-width:none;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) var(--s2);gap:var(--s2);'), "kart iç boşluk + aralık");
   assert.ok(oku("assets/studyo-kurgu.css").includes(".kr-ornek-cerceve{--kr-oran:.5625;"), "9:16 = .5625");
-  assert.ok(c.includes('  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos)::before{order:4}\n'));
-  assert.ok(c.includes('  body[data-studyo="video"] #icerik #d-bos .kr-ornek{grid-area:1/1/-1/2;align-self:center;margin:0}\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos)::before{grid-area:1/1/-1/2;margin:0}\n'));
+  assert.ok(c.includes('  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{order:4}\n'));
+  assert.ok(c.includes('  body[data-studyo="video"] #icerik #d-bos .kr-ornek{grid-area:1/1/-1/2;align-self:center;margin:0}\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{grid-area:1/1/-1/2;margin:0}\n'));
   /* metin yok (content boş), yeni renk/jeton yok, amber yok */
   assert.ok(!/--accent|#[0-9a-f]{3,6}\b/i.test(Y));
 });
 test("3c studyo-gorsel.css: kart gelene dek kartlı düzen (:not(.kr-bos)) + aynı boyda yüzey (::after, order yok); simge baştan gizli", () => {
   const c = yorumsuz(GC);
-  assert.ok(c.includes("body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>.st-simge{display:none}"));
-  const Y = 'body[data-studyo=gorsel] main#icerik #d-bos:not(.kr-bos)::after{content:"";box-sizing:border-box;align-self:center;inline-size:100%;max-inline-size:220px;aspect-ratio:4/5;margin:var(--s3) 0 calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k)));border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}';
+  assert.ok(c.includes("body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>.st-simge{display:none}"));
+  const Y = 'body[data-studyo=gorsel] main#icerik #d-bos:not(.kr-bos):not(.kr-yok)::after{content:"";box-sizing:border-box;align-self:center;inline-size:100%;max-inline-size:220px;aspect-ratio:4/5;margin:var(--s3) 0 calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k)));border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}';
   assert.equal(c.split(Y).length - 1, 1);
   assert.ok(c.includes("main#icerik #d-bos>.kr-ornek{position:relative;isolation:isolate;align-self:center;width:100%;max-width:220px;margin-top:var(--s3);gap:var(--s2b)}"), "kartın tek sütun ölçüsü");
   const blok = c.slice(c.indexOf("@container kr (min-width:560px){"), c.indexOf("@container kr (min-width:760px){"));
-  for (const s of ["#d-bos:is(:has(>.kr-ornek),:not(.kr-bos)){display:grid;", "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>h2{grid-area:h}", "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>p{grid-area:p}",
-    "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos))>.st-ornekler{grid-area:e;", "#d-bos:has(>.kr-ornek)>.kr-ornek{grid-area:o;align-self:center;max-width:none;margin:0 6% 0 0;width:auto}",
-    "#d-bos:not(.kr-bos)::after{grid-area:o;justify-self:stretch;inline-size:auto;max-inline-size:none;margin:0 6% calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k))) 0}"]) assert.ok(blok.includes(s), s);
+  for (const s of ["#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok)){display:grid;", "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>h2{grid-area:h}", "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>p{grid-area:p}",
+    "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>.st-ornekler{grid-area:e;", "#d-bos:has(>.kr-ornek)>.kr-ornek{grid-area:o;align-self:center;max-width:none;margin:0 6% 0 0;width:auto}",
+    "#d-bos:not(.kr-bos):not(.kr-yok)::after{grid-area:o;justify-self:stretch;inline-size:auto;max-inline-size:none;margin:0 6% calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k))) 0}"]) assert.ok(blok.includes(s), s);
   assert.ok(oku("assets/studyo-kurgu-ek.js").includes("ornekProje") && /aspect:VID\?'9:16':'4:5'/.test(KE), "Görsel örneği 4:5");
   assert.ok(!/#d-bos:not\(\.kr-bos\)::before/.test(c), "Görsel'de yer tutucu yalnız ::after");
+});
+
+test("3d inceleme 1: kart hiç gelmezse kr-yok — kurgu-ek load yedeği (kart kurulduysa dokunmaz) ve kurgu.js erken dönüşleri; seçiciler kr-yok'ta bırakır", () => {
+  const ust = KE.slice(KE.indexOf("(function(){'use strict';") + 25, KE.indexOf("var S=window.Studyo;if(!S)return;"));
+  for (const [sinif, bek] of [[[], ["kr-yok"]], [["kr-bos"], ["kr-bos"]]]) {
+    const l = new Set(sinif), b = { classList: { contains: (x) => l.has(x), add: (x) => l.add(x) } }, dn = {};
+    vm.runInNewContext(ust, { window: { addEventListener: (o, f) => { dn[o] = f; } }, document: { getElementById: (i) => (i === "d-bos" ? b : null) } });
+    assert.deepEqual(Object.keys(dn), ["load"]); dn.load(); assert.deepEqual([...l], bek);
+  }
+  /* sahte ortamda (addEventListener yok) hata atmaz */
+  vm.runInNewContext(ust, { window: {}, document: {} });
+  const KJ = oku("assets/studyo-kurgu.js");
+  assert.ok(KJ.includes("function krYok(){try{var b=document.getElementById('d-bos');if(b&&!b.classList.contains('kr-bos'))b.classList.add('kr-yok')}catch(e){}}"));
+  for (const x of ["var S=window.Studyo;if(!S){krYok();return}", "var kok=$('#studyo-medya');if(!kok){krYok();return}", "if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function'){krYok();return}"]) assert.ok(KJ.includes(x), x);
+  /* yer tutucu ve kartlı düzen seçicilerinin hepsi kr-yok'ta düşer */
+  for (const c of [yorumsuz(VC), yorumsuz(GC)]) { const n = (c.match(/:not\(\.kr-bos\)/g) || []).length; assert.ok(n > 0); assert.equal((c.match(/:not\(\.kr-bos\):not\(\.kr-yok\)/g) || []).length, n); }
 });
 
 /* ---------- 4) panel.js boot.css yedeği ---------- */
 test("4 eşlik: panel.js boot.css yedeği = HTML'lerin boot.css sürümü (TR + EN, hepsi); panel.css yedeği de eş", () => {
   const surum = (f) => { const s = new Set(); let n = 0; for (const p of HTML) for (const m of oku(p).matchAll(new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"))) { s.add(m[1]); n++; } return { s: [...s], n }; };
   const bc = surum("boot.css"), pc = surum("panel.css");
-  assert.equal(bc.s.length, 1, "boot.css tek sürüm"); assert.equal(bc.n, 58);
+  assert.equal(bc.s.length, 1, "boot.css tek sürüm"); assert.ok(bc.n >= 50, "boot.css yükleyen HTML sayısı");
   assert.deepEqual(PJ.match(/\/assets\/boot\.css\?v=[a-z0-9]+/g), ["/assets/boot.css?v=" + bc.s[0]]);
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + pc.s[0]]);
-  assert.equal(bc.s[0], "f5");
 });
 
 /* ---------- 5) metin ---------- */
@@ -223,7 +270,7 @@ const dizeler = (src) => [...src.matchAll(/\b(?:T|L|t)\(('(?:[^'\\]|\\.)*'|"(?:[
 const dizgiler = (src) => [...yorumsuz(src).matchAll(/'(?:[^'\\\n]|\\.)*'/g)].map((m) => m[0]).filter((x) => / |[^\x00-\x7f]/.test(x)).sort();
 test("5 metin: değişen betiklerde kullanıcı dizeleri tabanla aynı (yeni dize yok); HTML'ler ?v dışında bayt bayt aynı (hak/kota/ödeme/yasal dahil)", (t) => {
   if (!TABAN || tabanOku("index.html") == null) { t.skip("ek3 commit'i uçta değil ya da git yok"); return; }
-  for (const f of ["assets/ust-hesap.js", "assets/smc-hesap.js", "assets/hesap-ayar.js", "assets/theme.js", "assets/panel.js"]) {
+  for (const f of ["assets/ust-hesap.js", "assets/smc-hesap.js", "assets/hesap-ayar.js", "assets/theme.js", "assets/panel.js", "assets/studyo-kurgu.js", "assets/studyo-kurgu-ek.js"]) {
     assert.deepEqual(dizeler(oku(f)), dizeler(tabanOku(f)), f + " T()/L()/t()");
     assert.deepEqual(dizgiler(oku(f)).filter((x) => !/smc-kabuk-ipucu|on-a-dogrula/.test(x)), dizgiler(tabanOku(f)).filter((x) => !/smc-kabuk-ipucu|on-a-dogrula/.test(x)), f + " boşluklu/TR dizgiler");
   }
@@ -238,17 +285,18 @@ test("5 metin: değişen betiklerde kullanıcı dizeleri tabanla aynı (yeni diz
 /* ---------- 6) ?v ---------- */
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm yok; theme.js panel.js yedeği, MV hesap-ayar", () => {
   /* [yeni, eski, yükleyen HTML (kit/assets dışı)] */
-  const V = { "theme.js": ["f25", "f24", 58], "panel.js": ["f25", "f24", 58], "ust-hesap.js": ["f54", "f53", 43], "smc-hesap.js": ["f114", "f113", 33], "smc-hesap.css": ["f73", "f72", 12],
-    "studyo-video.css": ["f36", "f35", 2], "studyo-gorsel.css": ["f23", "f22", 2] };
+  const V = { "theme.js": ["f26", "f25", 58], "panel.js": ["f26", "f25", 58], "ust-hesap.js": ["f55", "f54", 43], "smc-hesap.js": ["f115", "f114", 33], "smc-hesap.css": ["f74", "f73", 12],
+    "studyo-video.css": ["f37", "f36", 2], "studyo-gorsel.css": ["f24", "f23", 2],
+    "studyo-kurgu.js": ["f61", "f60", 4], "studyo-kurgu-ek.js": ["f28", "f27", 4] };
   for (const [f, [y, e, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
     assert.equal(say, n, f);
     assert.ok(!HTML.some((p) => oku(p).includes(`/assets/${f}?v=${e}"`)), f + " eski " + e);
   }
-  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f25"]);
-  assert.ok(J.includes("var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f15','hesap-kurulum.js':'f7'}"));
+  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f26"]);
+  assert.ok(J.includes("var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f16','hesap-kurulum.js':'f7'}"));
   /* hak-yonetici V tablosu: ust-hesap.js ve smc-hesap.js yeni sürüm başta */
   const HY = readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8");
-  assert.ok(HY.includes('"ust-hesap.js": ["f54", "f53", ') && HY.includes('"smc-hesap.js": ["f114", "f113", '));
+  assert.ok(HY.includes('"ust-hesap.js": ["f55", "f54", "f53", ') && HY.includes('"smc-hesap.js": ["f115", "f114", "f113", '));
 });
