@@ -379,7 +379,7 @@ test("istemci listeIste: reddedilen imleç ya da eski worker → bir kez imleçs
   // iki çağrı yeri de listeIste kullanır ve bastan'da devam=false (yanıt yüklenenlerin yerine geçer)
   assert.equal(SAYFA.split(".then(function(r){if(r.bastan)devam=false;return r.j})").length - 1, 2);
   assert.ok(/var k2=\{[^}]*dil:DIL[^}]*\}/.test(SAYFA), "ana liste dil gönderir");
-  assert.ok(SAYFA.includes("listeIste({q:S.araHam,sirala:S.sirala,dil:DIL,once:devam?copSonraki:''})"), "çöp dil gönderir");
+  assert.ok(SAYFA.includes("listeIste({q:S.araHam,sirala:S.sirala,dil:DIL,once:devam?copSonraki:'',signal:copAc?copAc.signal:null})"), "çöp dil gönderir (ktux11: + iptal sinyali)");
 });
 
 test("arama katlaması değişmedi: ı/I/İ/i birbirini bulur, Türkçe büyük/küçük eşleşir", async () => {

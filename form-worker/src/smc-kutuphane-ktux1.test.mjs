@@ -78,7 +78,8 @@ test("1 HI-1 inceleme: Sırala paneli açılınca yere göre hizalanır (320/390
 test("2 HI-3: ⋯ kararlı id vk-mb-<id>; kayıttan sonra aynı kartın ⋯ düğmesine preventScroll ile odak", () => {
   assert.ok(KOD.includes("var mb=el('button','btn btn-cizgi btn-kucuk vk-menu',null,{type:'button',id:'vk-mb-'+id,'data-ck-acilir':'',"));
   const f = kes(KOD, "if(duzForm)duzForm.addEventListener('submit'");
-  assert.ok(f.includes("dDuz.close();ciz();menuOdak(duzId);a.bildir(L('Değişiklikler kaydedildi.','Changes saved.'),'ok');return}"), "close → ciz → odak");
+  /* ktux11 (HI-8): close → tek kart replaceWith (ogeDegistir) → odak; "Ada göre"/aramada liste yeniden, odak gelince */
+  assert.ok(f.includes("else{ogeDegistir(j.varlik);menuOdak(id)}") && f.includes("var id=duzId;dDuz.close();"), "close → kart → odak");
   const kod = kes(KOD, "function menuOdak(");
   const d = { el: {}, getElementById(x) { return this.el[x] || null; } };
   const m = oge("mb"); d.el["vk-mb-994"] = m;
@@ -98,7 +99,7 @@ function dahaKur(en, kartSay, { dahaGizli = true, sec = false } = {}) {
     return k;
   });
   const izgara = {}, durum = { textContent: "önce" }, dahaB = oge("daha"); dahaB.hidden = dahaGizli;
-  const ctx = vm.createContext({ L: Lf(en), izgara, durum, dahaB, $$: () => kartlar, $: (s, k) => (k && k.q[s]) || null, dar: () => false });
+  const ctx = vm.createContext({ L: Lf(en), S: { secKip: sec }, izgara, durum, dahaB, $$: () => kartlar, $: (s, k) => (k && k.q[s]) || null, dar: () => false });
   /* ktux7: kartın görünen birincil hedefi birincil() ile (genişte .vk-birincil) */
   vm.runInContext(kes(KOD, "function birincil(") + "\n" + kes(KOD, "function dahaSonra(") + ";this.dahaSonra=dahaSonra", ctx);
   return { ctx, kartlar, durum, dahaB };
@@ -156,7 +157,8 @@ test("6 UX-11: seçili kart --sel-mark, basılı Seç nötr zemin + --ink kenar;
 
 /* ---------- 7 UX-6 ---------- */
 test("7 UX-6: etiket ve çöp sayacı nötr rozet; mavi rozet yalnız kilit kartındaki 'Pro’da var'", () => {
-  assert.ok(KOD.includes("el('span','ck-rozet vk-etiket',t)"));
+  /* ktux11: Seç kipinde de aynı nötr düğme (kart yeniden kurulmaz) */
+  assert.ok(KOD.includes("el('button','ck-rozet vk-etiket',t,{type:'button',tabindex:'-1','data-vk':'etiket','data-etiket':t})"));
   assert.ok(KOD.includes("var copRozet=el('span','ck-rozet vk-cop-ac__rozet',null,{'aria-hidden':'true'});"));
   assert.equal((KOD.match(/ck-rozet--bilgi/g) || []).length, 1);
   assert.ok(KOD.includes("el('span','ck-rozet ck-rozet--bilgi',L('Pro’da var','Available on Pro'))"));
@@ -213,7 +215,7 @@ function bitisKur({ ok = true, logo = true, et = "kampanya", simdiLogo = logo, s
   const S = { kuyruk: [], calisiyor: false, yukSecim: { logo, et }, yukOk: ok };
   const d = { activeElement: odak === "et" ? etI : odak === "logo" ? logoI : null };
   const ctx = vm.createContext({ L: Lf(false), logoI, etI, S, d, V: {}, yukDurumYaz: () => {}, cikisKoru: () => {}, partiSonu: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)) });
-  vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function sirayiIsle(") + ";this.f=sirayiIsle", ctx);
+  vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function sirayiIsle(") + "function yukSonuTazele(p){return yukleListe(false,!!p)} /* ktux11: başa ekleme yolu smc-kutuphane-ktux11 testinde; burada eski tazeleme yolu */;this.f=sirayiIsle", ctx);
   ctx.f();
   return { logoI, etI, S, cagri };
 }
@@ -242,7 +244,7 @@ test("8 VE-9 inceleme: yükleme sırasında yazılan etiket ve değişen logo se
 test("9: EN 'Showing 1 file.'; boşta duyuru görünen boş metinle aynı; süzgeç 'PDF'; EN 'colors'", () => {
   const kod = kes(KOD, "function sonucMetni(");
   /* ktux5: ana görünümün boş duyurusu bosDuyuru dizesinde (kart artık düğmeli ck-durum; textContent düğme adlarını katardı) */
-  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bosDuyuru: bosM, copBos: { textContent: copM } }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
+  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bosDuyuru: bosM, copBos: { textContent: copM }, copSonraki: null, sunucuSuzdu: () => true }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
   assert.equal(kur(true, "", "x")(1), "Showing 1 file.");
   assert.equal(kur(true, "", "x")(12), "Showing 12 files.");
   assert.equal(kur(false, "", "x")(1), "1 dosya gösteriliyor.");
@@ -274,10 +276,10 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN) — ktux5 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f35">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f40" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f35">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f42" defer></script>'), p);
     for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik.css?v=f18", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22", "varlik-sayfa.js?v=f23"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f34" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
   assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f35'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f40 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f35 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f42 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f35 "));
 });

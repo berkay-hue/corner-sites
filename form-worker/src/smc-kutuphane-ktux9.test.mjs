@@ -242,7 +242,7 @@ test("7 YENİ-1: seçici kapanınca yalnız kendi istediği küçük resimleri b
   assert.deepEqual(birak.sort(), ["3:kucuk", "7:kucuk", "8:kucuk", "9:kucuk"]);
   /* VK: korunan = sayfanın verdiği + kit yuvaları; sayfa: yüklü dosya id'leri */
   assert.ok(VKKOD.includes("secici.ac({tur:'logo',acan:sec,korunan:korunan(),yukleAc:typeof a.yukleAc==='function'?a.yukleAc:null}"));
-  assert.ok(KOD.includes("korunan:function(){return S.ogeler.map(function(v){return str(v.id)})}"));
+  assert.ok(KOD.includes("korunan:function(){return S.ogeler.map(function(v){return str(v.id)}).concat(Array.from(kucukIz.keys()))}")) /* ktux11: sayfanın izlediği küçük resimler de korunur */;
 });
 
 /* ---------- 5 Logo yükle ---------- */
@@ -288,7 +288,7 @@ test("8a VE-3a: tazele(ids) önbelleksiz GET; temiz kart yeniden çizilir (çöp
 });
 test("8b VE-3b/c: kit logosu kartında nötr 'Marka kiti' rozeti (mutlak); çöpe taşınan kit logosunun toast'una 'Marka kitinden de kalktı; geri alırsan döner.'", () => {
   assert.ok(KOD.includes("var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;"));
-  assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("ekle(li,kk,kr,cs,g);"));
+  assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("li.insertBefore(cs,$('.vk-govde',li));")) /* ktux11: Seç kipinde onay kutusu yerinde (kk, kr, cs, g) */;
   assert.ok(KOD.includes("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');"));
   /* ktux12: tek toast metni copOzet'te; kit cümlesi geri alınabilen dosyalarda (Geri al varken) */
   assert.ok(kes(KOD, "function copOzet(").includes("if(g&&r.geri.some(function(id){return kitte.has(id)}))c.push(KIT_COP_M);"));
@@ -362,7 +362,7 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f35"], ["varlik-kit.js", "f3"], ["varlik-sayfa.js", "f40"]]) {
+    for (const [f, v] of [["varlik.css", "f35"], ["varlik-kit.js", "f3"], ["varlik-sayfa.js", "f42"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
@@ -379,7 +379,7 @@ test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; 
   assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f3'}"));
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f35'"));
   assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f3'|kutuphane-secici\.js',\s*'f3'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f3"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f40"], ["assets/varlik.css", "f35"], ["assets/editor-ses.js", "f6"]]) {
+  for (const [f, v] of [["assets/varlik-kit.js", "f3"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f42"], ["assets/varlik.css", "f35"], ["assets/editor-ses.js", "f6"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });

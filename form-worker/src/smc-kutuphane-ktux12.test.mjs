@@ -201,6 +201,8 @@ function calisKur({ en = false, vc, ogeler = 10, kitIds = [], geri = null } = {}
     yukleListe: () => { kayit.liste++; return Promise.resolve(true); }, secKipAyarla: (v) => { kayit.secKip = v; }, seciliGuncelle: () => {},
     geriAlCalis: (x) => kayit.geri.push(x), topluSil, topluUzun, topluMesgul: false, gorunurMu: (x) => !!x,
     proMu: (j) => !!j && j._s === 403, kilitGoster() {}, geriHata: (j) => kayit.hata.push(["geri", j]),
+    /* ktux11 (HI-2): yerinde güncelleme — ayrıntı smc-kutuphane-ktux11 */
+    ogeCikar: (x) => { kayit.cikar = (kayit.cikar || []).concat(x); }, ogeEkle: (x) => { kayit.ekle = (kayit.ekle || []).concat(x); return true; }, kotaTazele: () => { kayit.kota = (kayit.kota || 0) + 1; }, donusOdak: () => {},
   });
   vm.runInContext("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');var copMesgul=false;" +
     kes(KOD, "function copOzet(") + kes(KOD, "function copeTasiCalis(") + ";this.f=copeTasiCalis;this.ozet=copOzet;this.toast=function(){return 0}", ctx);
@@ -316,12 +318,12 @@ test("yeni dizeler yalnız plandakiler (TR+EN çifti); hak/fiyat/viral alanına 
 test("7 ?v: varlik-sayfa f40, varlik-cop f8, varlik.css f35 (TR/EN), aivideo-klip-arayuz f34 + VCSS f35 (ai-video TR/EN); başlıklar; eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f35">', '<script src="/assets/varlik-cop.js?v=f8" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f40" defer></script>']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f35">', '<script src="/assets/varlik-cop.js?v=f10" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f42" defer></script>']) assert.ok(h.includes(s), p + " " + s);
     for (const e of ["varlik.css?v=f32", "varlik.css?v=f33", "varlik.css?v=f34", "varlik-cop.js?v=f5", "varlik-cop.js?v=f6", "varlik-cop.js?v=f7", "varlik-sayfa.js?v=f37", "varlik-sayfa.js?v=f38", "varlik-sayfa.js?v=f39"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f34" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f35'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f40 ") && CSS_HAM.startsWith("/* varlik.css?v=f35 ") && COP.startsWith("/* varlik-cop.js?v=f8 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f42 ") && CSS_HAM.startsWith("/* varlik.css?v=f35 ") && COP.startsWith("/* varlik-cop.js?v=f10 "));
 });
 test("inceleme: Seç çubuğu bildirim yığınının üstünde; forced'ta pasif toplu düğme GrayText; 320'de meşgulken sayı; ⋯ paneli çubuğun sağ iç kenarında; ⋯ kitle kapanır", () => {
   const C = CSS_HAM;

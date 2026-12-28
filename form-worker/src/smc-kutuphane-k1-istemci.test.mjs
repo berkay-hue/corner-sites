@@ -186,8 +186,8 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
     assert.ok(html.includes('/assets/varlik.css?v=f35"'));
-    assert.ok(html.includes('/assets/varlik-cop.js?v=f8"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f40"'));
+    assert.ok(html.includes('/assets/varlik-cop.js?v=f10"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f42"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });
@@ -214,7 +214,7 @@ test("d1: arama açıkken devam sayfaları sırayla, en çok ARA_MAX kez yüklen
   const y = kes(SAYFA, "function yukleListe(");
   assert.ok(y.includes("if(!devam){S.ogeler=[];araSayfa=0}") && y.includes("araDevam();"));
   assert.ok(kes(SAYFA, "function araUygula(").includes("araDevam();"));
-  const c = kes(SAYFA, "function ciz("), bc = kes(SAYFA, "function bosCiz("); /* ktux5: boş metinler bosCiz'de (ck-durum kartı) */
+  const c = kes(SAYFA, "function ciz(") + kes(SAYFA, "function izgaraSonra("), bc = kes(SAYFA, "function bosCiz("); /* ktux5: boş metinler bosCiz'de (ck-durum kartı); ktux11: ciz'in sonu izgaraSonra */
   assert.ok(bc.includes("Yüklenen dosyalar arasında eşleşme yok") && bc.includes("No match among the loaded files"));
   assert.ok(c.includes("dahaB.hidden=!S.sonraki;"));
 });
@@ -236,9 +236,10 @@ test("d3: çöp desteği bilinmiyorken silme metni kesin 'kalıcı' demez; yanı
   assert.ok(SAYFA.includes("eylemFn:function(){geriAlCalis(copa)},odakGeri:h}"));
 });
 
-test("d4: çöpe taşıma tümüyle başarısızsa da liste ve sayaç yenilenir", () => {
+test("d4: çöpe taşıma tümüyle başarısızsa da liste (yerinde; ktux11) ve sayaç yenilenir", () => {
   const s = kes(SAYFA, "function copeTasiCalis(");
-  assert.ok(s.includes("if(hata&&!geri.length&&!yarim.length&&!budanan){hataYaz(hata);if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();yukleListe(false);return}"));
+  /* ktux11 (HI-2): liste ilk 50'ye dönmez — kalmayanlar yerinde çıkar, kota arkada */
+  assert.ok(s.includes("if(hata&&!geri.length&&!yarim.length&&!budanan){hataYaz(hata);ogeCikar(giden);if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();kotaTazele();return}"));
 });
 
 test("d5: kit onayı yoksa sessiz kalınmaz (onaySiz); kart kimlikleri sayaçla benzersiz", () => {
