@@ -1,8 +1,10 @@
-/* varlik.css?v=f20 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f21 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
    f20 (ktux5): boş durum kit ck-durum kartı (.vk-bos; eski düz paragraf dolgusu kalktı), masaüstünde ilk kullanım kartı kesik kenarlı
    bırakma alanı, üzerindeyken .vk-birak--uzerinde; boşken araç satırı ve çöp satırı [hidden] ile yer tutmaz, çöp bağlantısı kart altında
    (.vk-bos-cop); dokunmatikte (hover:none) "sürükleyip bırak" metni yok; biçim notu iki satır; logo seçeneği kit ck-onay + ck-yardim
    (işaret iki temada mürekkep); ≤560'ta kota sütunu tabanı 14rem (EN/forced'ta kota + Yükle tek satır).
+   f21 (ktux5 inceleme): logo seçeneği ilk kullanım kartında (.vk-bos>.vk-logo-sec), ilk kipte panel açıkken kart eylem satırı
+   [hidden] ile yer tutmaz, kit kararı beklenirken "Marka kitini kur" yerini tutar (.vk-bos-kit--bekle).
    f19 (ktux4 inceleme): bekleme kipinde Yükle yerinde iskelet, inert araç satırı ve marka kiti devre dışı görünümde; kilit kartı eylem boşluğu.
    f18 (ktux4): kapalı/kilit/liste hatası kartları kit ck-durum (.vk-durum yalnız [hidden] ve sınıfsız rozet satırı; eski .vk-kapali
    grid kuralı kalktı); hak bilinmezken (.vk-ana--bekle) Yükle yerini tutarak gizli (visibility; iskelet altta kaymaz; f19'da yerinde iskelet).
@@ -142,6 +144,12 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* masaüstünde ilk kullanım kartı bırakma alanı gibi görünür (kesik kenar); üzerindeyken .vk-birak--uzerinde (düz --sel-mark) */
 @media (hover:hover) and (pointer:fine){.vk-bos--ilk{box-shadow:none}.vk-bos--ilk:not(.vk-birak--uzerinde){border-style:dashed}}
 .vk-bos-cop{display:flex;justify-content:center;min-width:0}
+/* ktux5 inceleme: ilk kipte panel açıkken eylem satırı yer tutmaz (kit ck-durum__eylem display:flex [hidden]'ı ezerdi); kit kararı
+   gelene kadar "Marka kitini kur" yerini tutar, görünmez ve odaklanamaz (sonradan belirip "Dosya seç"i kaydırmaz) */
+.vk-bos>.ck-durum__eylem[hidden]{display:none}
+.vk-bos-kit--bekle{visibility:hidden}
+/* logo seçeneği ilk kullanım kartında "Dosya seç"in altında: blok kartta ortalı, içi başa hizalı (onay + açıklama bir grup) */
+.vk-bos>.vk-logo-sec{max-width:60ch;margin-top:var(--s2);text-align:start}
 #vk-daha{justify-self:start}
 .vk-durum>p:not([class]){margin:0}
 /* f19 (ktux4 inceleme #3): Yükle'nin yerinde aynı boyda iskelet (≤560'ta boş bant kalmaz); inert araç satırı ve marka kiti

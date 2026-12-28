@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f25 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f26 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f26 (ktux5 inceleme): "Görselleri logo olarak ekle" ilk kullanım kartında "Dosya seç"in altında (panel kapalıyken; tür POST anında
+   gider, seçenek dosyadan önce görünür), ilk kipte panel açıkken kart eylem satırı gizli (iki "Dosya seç" yok); kart gizlenirken ve
+   çöp bağlantısı kaybolurken odak görünen karşılığa geçer (BODY'ye düşmez); kit kararı beklenirken "Marka kitini kur" yerini tutar;
+   biçim notunda SVG'nin logo olarak saklandığı yazılı (sınırlar aynen); kullanılmayan vk-ana--bos sınıfı kalktı.
    f25 (ktux5): boş kütüphane (0 dosya, süzgeç/arama yok) tek ck-durum kartı: "Kütüphanen boş" + K12 cümlesi, birincil "Dosya seç"
    (gizli girdiyi doğrudan açar; data-birincil → tek amber kartta, başlıktaki Yükle nötr) + ikincil "Marka kitini kur" (#marka-kit
    details'i açar); araç satırı (tür, arama, Sırala, Seç) gizli, çöpte dosya varsa yalnız "Çöp kutusu (n)" kalır; kart bırakma hedefi
@@ -153,7 +157,7 @@ window.smcKutuphaneBasla=function(a){
   /* ktux5 (OZ-7/OZ-2c): bırakma metni dokunmatikte gizli (CSS hover:none); biçim notu iki satır — sınır sayıları ve birimleri aynen */
   ekle(birak,el('p','vk-birak__metin',L('Dosyaları buraya sürükleyip bırak ya da seç.','Drag and drop files here, or choose them.')),sec,
     ekle(el('div','vk-birak__not'),
-      el('p','ince',L('Görsel ve logo: PNG, JPEG, WebP, SVG · en çok 10 MB. SVG, PNG olarak saklanır.','Images and logos: PNG, JPEG, WebP, SVG · up to 10 MB. SVG is stored as PNG.')),
+      el('p','ince',L('Görsel ve logo: PNG, JPEG, WebP, SVG · en çok 10 MB. SVG, logo olarak PNG biçiminde saklanır.','Images and logos: PNG, JPEG, WebP, SVG · up to 10 MB. SVGs are saved as logos in PNG format.')),
       el('p','ince',L('Video: MP4, MOV, WebM · 50 MB · PDF: 20 MB','Video: MP4, MOV, WebM · 50 MB · PDF: 20 MB'))),girdi);
   var secenek=el('div','vk-secenek');
   /* ktux5 (OZ-2c, K12): görünen gerçek onay kutusu (kit ck-onay) + açıklama; tür yükleme anında gider (V POST), sonradan değişmez */
@@ -246,10 +250,11 @@ window.smcKutuphaneBasla=function(a){
   var bosKit=el('button','btn btn-cizgi',L('Marka kitini kur','Set up your brand kit'),{type:'button',id:'vk-bos-kit'});
   var bosT=el('button','btn btn-cizgi btn-kucuk vk-bos-temizle',L('Aramayı temizle','Clear search'),{type:'button'});bosT.hidden=true;
   var bosSuzT=el('button','btn btn-cizgi btn-kucuk vk-bos-temizle',L('Süzgeci temizle','Clear filter'),{type:'button',id:'vk-bos-suz'});bosSuzT.hidden=true;
-  ekle(bos,bosIkon,bosBas,bosMetin,ekle(el('div','ck-durum__eylem'),bosSec,bosKit,bosT,bosSuzT));
+  var bosEylem=ekle(el('div','ck-durum__eylem'),bosSec,bosKit,bosT,bosSuzT);
+  ekle(bos,bosIkon,bosBas,bosMetin,bosEylem);
   /* ktux5: boş kütüphanede çöp bağlantısı kartın altına taşınır — çöp sayısı geç gelince (VC.durumAl) üstte satır açılıp kartı itmez (CLS) */
   var bosCop=el('div','vk-bos-cop');bosCop.hidden=true;
-  var bosDuyuru='',bosKip='';
+  var bosDuyuru='',bosKip='',kitBekle=false;
   var dahaB=el('button','btn btn-cizgi',L('Daha fazla göster','Show more'),{type:'button',id:'vk-daha'});dahaB.hidden=true;
   /* ktux4 (UX-5, OZ-KP): üç durum kartı kit iskeletinde (BL §14 ck-durum: ikon · başlık · metin · eylem). Kapalı (404) kart artık
      çıkmaz değil: ikincil "Genel bakış" (ray adı). Kilit metni, "Pro’da var" rozeti ve "Planını yükselt" bağı aynen. */
@@ -346,7 +351,7 @@ window.smcKutuphaneBasla=function(a){
   function copVar(){return !!VC&&VC.destek()!==false}
   var kotaYonZorla=false;
   function copSayac(){
-    var var_=!!VC&&(VC.destek()===true||!!a.ORNEK);copB.hidden=!var_;
+    var od=d.activeElement===copB,var_=!!VC&&(VC.destek()===true||!!a.ORNEK);copB.hidden=!var_;
     if(var_){
       /* ktux1: sayı nötr rozette; çöp boşken rozet yok, erişilebilir ad yalnız "Çöp kutusu" */
       var n=a.ORNEK?ornekCopSay:VC.adet();copRozet.textContent=n?String(n):'';copRozet.hidden=!n;
@@ -355,6 +360,7 @@ window.smcKutuphaneBasla=function(a){
       if(bosKip==='ilk'&&!n)copB.hidden=true;
     }
     aracBos();
+    if(od&&copB.hidden)odakYedek();
   }
   /* ktux5: boş kütüphanede araç satırı (tür, arama, Sırala, Seç) hiç yer tutmaz; çöp bağlantısı kartın altındaki satırda */
   function aracBos(){arac.hidden=bosKip==='ilk';bosCop.hidden=bosKip!=='ilk'||copB.hidden}
@@ -473,7 +479,7 @@ window.smcKutuphaneBasla=function(a){
   /* ktux5: boş kart. kip '' (dosya var) | 'ilk' (0 dosya, süzgeç/arama yok) | 'suz' (arama/süzgeç boşu). Duyuru metni bosDuyuru'da
      (sonucMetni; düğme adları karışmaz). İlk kullanımda kartın ikonu yükleme, süzgeçte arama ikonu. */
   function bosCiz(kip){
-    var once=bosKip;bosKip=kip;bos.hidden=!kip;ana.classList.toggle('vk-ana--bos',kip==='ilk');bos.classList.toggle('vk-bos--ilk',kip==='ilk');
+    var once=bosKip;bosKip=kip;bos.hidden=!kip;bos.classList.toggle('vk-bos--ilk',kip==='ilk');
     if(kip!==once){bosIkon.textContent='';if(kip)bosIkon.appendChild(ikon(kip==='ilk'?'yukari':'ara'))}
     if((kip==='ilk')!==(once==='ilk')){var od=d.activeElement===copB;if(kip==='ilk')bosCop.appendChild(copB);else aracSag.appendChild(copB);if(od)copB.focus()}
     var ilk=kip==='ilk';
@@ -482,10 +488,31 @@ window.smcKutuphaneBasla=function(a){
       :S.ara&&S.sonraki&&!sunucuSuzdu()?L('Yüklenen dosyalar arasında eşleşme yok. Devamında aramak için Daha fazla göster.','No match among the loaded files. Use Show more to search further.')
       :S.ara?L('Aramaya uyan dosya yok.','No files match your search.'):L('Bu süzgece uyan dosya yok.','No files match this filter.');
     bosDuyuru=!kip?'':ilk?bosBas.textContent+'. '+bosMetin.textContent:bosBas.textContent;
-    copSayac();
+    logoYer();copSayac();
   }
   /* "Marka kitini kur" yalnız kit satırı varken (modül yok ya da kit kapalı/hatalıysa gizli) */
-  function bosKitGuncelle(){bosKit.hidden=bosKip!=='ilk'||kitAc.hidden}
+  /* ktux5 inceleme: kit kararı (smcKit.yukle) gelene kadar düğme yerini tutar ama görünmez (visibility; odaklanamaz) — kit açıkken
+     sonradan belirip "Dosya seç"i kaydırmaz */
+  function bosKitGuncelle(){bosKit.hidden=bosKip!=='ilk'||kitAc.hidden;bosKit.classList.toggle('vk-bos-kit--bekle',kitBekle)}
+  /* ktux5 inceleme (UX-3): logo seçeneği ilk kullanım kartında (panel kapalıyken) "Dosya seç"in hemen altında — tür POST anında
+     gider, sonradan değişmez; seçenek dosyadan önce görünmeli. Panel açıkken ya da dosya varken paneldeki yerinde. Tek düğüm, tek
+     id, tek girdi. İlk kipte panel açıkken kartın eylem satırı gizli (iki "Dosya seç" görünmez, dışarı tıklama paneli kapatmaz).
+     Odak gizlenen yerdeyse görünen karşılığına geçer (BODY'ye düşmez): logo kutusu taşındıysa kendisi, değilse panel açıkken
+     paneldeki "Dosya seç", kapalıyken Yükle. */
+  function logoYer(){
+    var acik=yukB.getAttribute('aria-expanded')==='true',ilk=bosKip==='ilk',kart=ilk&&!acik;
+    var ae=d.activeElement,lo=!!ae&&logoK.contains(ae),ko=!!ae&&!lo&&bos.contains(ae);
+    bosEylem.hidden=ilk&&acik;
+    if(kart&&logoK.parentNode!==bos)bos.appendChild(logoK);
+    else if(!kart&&logoK.parentNode!==secenek)secenek.insertBefore(logoK,secenek.firstChild);
+    if(lo&&(kart||acik)){if(d.activeElement!==ae)ae.focus();return}
+    if((lo||ko)&&(!ilk||acik))(acik?sec:yukB).focus();
+  }
+  /* çöp bağlantısı gizlenirken ya da gizliyken odak: ilk kipte karttaki "Dosya seç", değilse sayfa başlığı */
+  function odakYedek(){
+    if(bosKip==='ilk'&&!bos.hidden&&!bosEylem.hidden&&!bosSec.hidden){bosSec.focus();return}
+    var h=$('#h-kutuphane');if(h)h.focus({focusVisible:false});
+  }
   /* K6: Yayınla düğmesi. Yalnız kapı açıkken; uygun değilse pasif (data-pasif) + görünür neden satırı (aria-describedby). */
   function yayinDugme(v,id,ad){
     var VY=window.smcVarlikYayin;if(!VY||VY.kutDurum()!==true)return null;
@@ -565,7 +592,7 @@ window.smcKutuphaneBasla=function(a){
         listeHata(j,'ana');return;
       }
       hataK.hidden=true;kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=S.gorunum==='cop';copK.hidden=S.gorunum!=='cop';
-      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK){kitAc.appendChild(kitK);if(!a.ORNEK&&typeof window.smcKit.yukle==='function')window.smcKit.yukle(false).then(function(r){if(!r||r.durum!=='acik'){kitAc.hidden=true;bosKitGuncelle()}})}else kitAc.hidden=true}
+      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK){kitAc.appendChild(kitK);if(!a.ORNEK&&typeof window.smcKit.yukle==='function'){kitBekle=true;window.smcKit.yukle(false).then(function(r){kitBekle=false;if(!r||r.durum!=='acik')kitAc.hidden=true;bosKitGuncelle()},function(){kitBekle=false;bosKitGuncelle()})}}else kitAc.hidden=true}
       if(!devam){S.ogeler=[];araSayfa=0}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
       j.varliklar.forEach(function(v){if(!var_.has(str(v.id)))S.ogeler.push(v)});
@@ -646,7 +673,7 @@ window.smcKutuphaneBasla=function(a){
   /* ktux5 (OZ-7): panel açıkken paneldeki "Dosya seç" birincil, Yükle nötr; kapanınca geri döner. data-birincil taşınır (PJ aday
      kuralı aynen) ve kabuk işareti aynı karede yeniden hesaplanır (smcBirincil; yoksa panel.js gözlemcisi boşta yapar) */
   function panelBirincil(){
-    var ac=yukB.getAttribute('aria-expanded')==='true';yukDurumYaz();
+    var ac=yukB.getAttribute('aria-expanded')==='true';yukDurumYaz();logoYer();
     if(ac===sec.hasAttribute('data-birincil'))return;
     if(ac)sec.setAttribute('data-birincil','');else sec.removeAttribute('data-birincil');
     if(typeof window.smcBirincil==='function')window.smcBirincil();
@@ -1049,7 +1076,7 @@ window.smcKutuphaneBasla=function(a){
     ana.hidden=cop;copK.hidden=!cop;hataK.hidden=true;
     siraGuncelle();
     if(cop){copMesajYaz('');copOgeler=[];copSonraki=null;copListe.textContent='';copBos.hidden=true;copYukle(false);if(odak)copBas.focus()}
-    else if(odak)copB.focus();
+    else if(odak){if(copB.hidden)odakYedek();else copB.focus()}
   }
   function gorunumGec(gor){
     if(gor===S.gorunum)return;
