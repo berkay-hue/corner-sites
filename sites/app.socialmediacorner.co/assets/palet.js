@@ -1,7 +1,7 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). İstisna: Kütüphane'de "/" sayfa aramasına (#vk-ara) gider (varlik-sayfa.js, yakalama evresi), palet orada Ctrl/⌘K ile açılır. Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f25')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f26')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
-   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f9')), kabuk açılınca gelir. Veri gelene dek liste
+   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f10')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
    Kabuk: yerel <dialog class="pal"> (üst katman, aria-labelledby) · input#pal-q (combobox, aria-activedescendant) ·
    ul#pal-ls (listbox; gruplar role=group + görünür başlık). Sayfalar raydan (aria-current → "Buradasınız"), ray yoksa
@@ -10,6 +10,8 @@
    Puan: 0 ad sorguyla başlar · 1 sorgunun her sözcüğü adda bir sözcüğün başı · 2 ad sorguyu içerir · 3 yalnız açıklama.
    Sıra: grup (en iyi puan) → puan → özgün sıra. Esc/arka plan kapatır, odak açan öğeye döner.
    gbux11: boş sorguda grup sırası GRUP[g].bos (Eylemler → Sayfalar → Buradasınız; ilk seçili satır bir eylem), sorgu yazılınca GRUP[g].sira.
+   kaux6: boş sorguda o.ara satırları (Tema, Yoğunluk, Dil) çizilmez; ilk satır sayfadan çıkaransa (o.cikar) ön seçim yok (↓ ilk satıra
+   gider, Enter bir şey yapmaz). o.secili satırda ✓ (aria-hidden, .pal-isaret) ve aria-current="true".
    ≤560 px ve kaba işaretçide arama satırının sağında 44×44 Kapat (.st-rail-kapat deseni, panel.css .pal-kapat); görünürken Tab ve
    Shift+Tab arama ile Kapat arasında döner (veri hatasında Tab "Tekrar dene"ye gider). Kapat da Esc gibi odağı açan öğeye verir.
    kbtakip (gbux12 bulgu 3): paleti açan tıklamanın çift tık / çift dokunuştaki ikinci yarısı modal açıldığı için arka plana (ya da levhada
@@ -35,7 +37,7 @@ var V=null,vSoz=null;
 function veriAl(){
   if(V)return Promise.resolve(V);if(vSoz)return vSoz;
   var Y=window.ckModulAl||function(ad,v){return import('/assets/'+ad+'?v='+v)};
-  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f9')}).then(function(){
+  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f10')}).then(function(){
     var M=window.ckModul&&window.ckModul['palet-veri'];if(!M||typeof M.kur!=='function')throw new Error('palet-veri');
     V=M.kur({T:T,EN:EN,ORNEK:ORNEK,az:az,kapat:kapat,metin:metin,$:$,$$:$$});return V});
   vSoz.catch(function(){vSoz=null});
@@ -81,7 +83,7 @@ function kur(){
     if(e.isComposing||e.keyCode===229)return;
     var k=e.key,n=GOR.length;
     if(k==='ArrowDown'){e.preventDefault();if(n)secYap((sec+1)%n)}
-    else if(k==='ArrowUp'){e.preventDefault();if(n)secYap((sec-1+n)%n)}
+    else if(k==='ArrowUp'){e.preventDefault();if(n)secYap(sec<0?n-1:(sec-1+n)%n)}
     else if(k==='Home'&&n){e.preventDefault();secYap(0)}
     else if(k==='End'&&n){e.preventDefault();secYap(n-1)}
     else if(k==='Enter'){e.preventDefault();if(sec>=0&&GOR[sec])GOR[sec].calis();else if(hata)veriYukle()}
@@ -134,7 +136,7 @@ function ciz(){
   ls.setAttribute('aria-busy','false');
   var norm=V.norm,sozcuk=V.sozcuk,puan=V.puan,GRUP=V.GRUP;
   var ham=norm(q.value),qs=sozcuk(ham),liste=[],bosQ=!ham;
-  TUM.forEach(function(o,i){var p=puan(o,ham,qs);if(p>=0)liste.push({o:o,p:p,i:i})});
+  TUM.forEach(function(o,i){if(bosQ&&o.ara)return;var p=puan(o,ham,qs);if(p>=0)liste.push({o:o,p:p,i:i})});
   var eniyi={};liste.forEach(function(x){var g=x.o.grup;if(eniyi[g]==null||x.p<eniyi[g])eniyi[g]=x.p});
   function gk(g){var G=GRUP[g];return eniyi[g]*3+(bosQ&&G.bos!=null?G.bos:G.sira)}
   liste.sort(function(a,b){return gk(a.o.grup)-gk(b.o.grup)||a.p-b.p||a.i-b.i});
@@ -150,14 +152,16 @@ function ciz(){
       li.appendChild(hd);li.appendChild(ul);ls.appendChild(li)}
     var x=d.createElement('li'),ad=d.createElement('span');
     x.id='pal-o-'+i;x.className='pal-o';x.setAttribute('role','option');x.setAttribute('aria-selected','false');x.setAttribute('data-i',String(i));
-    ad.className='pal-ot';ad.textContent=o.ad;if(o.dil)ad.setAttribute('lang',o.dil);x.appendChild(ad);
+    ad.className='pal-ot';ad.textContent=o.ad;if(o.dil)ad.setAttribute('lang',o.dil);
+    if(o.secili){x.setAttribute('aria-current','true');var is=d.createElement('span');is.className='pal-isaret';is.setAttribute('aria-hidden','true');is.textContent='✓';ad.appendChild(is)}
+    x.appendChild(ad);
     if(o.aciklama){var ac=d.createElement('span');ac.className='pal-od';ac.textContent=o.aciklama;x.appendChild(ac)}
     ul.appendChild(x);
   });
   var var_=GOR.length>0;
   ls.hidden=!var_;q.setAttribute('aria-expanded',var_?'true':'false');
   bos.hidden=var_;bos.textContent=var_?'':T('Eşleşen sonuç yok.','No matches.');
-  ls.scrollTop=0;secYap(var_?0:-1);
+  ls.scrollTop=0;secYap(var_&&!(bosQ&&(GOR[0].grup!=='eylem'||GOR[0].cikar))?0:-1);
 }
 function kapatGor(){return !!(kb&&kb.getClientRects().length)}
 function gorunur(x){return !!(x&&x.isConnected&&x.getClientRects().length&&!x.closest('[hidden],[inert]'))}

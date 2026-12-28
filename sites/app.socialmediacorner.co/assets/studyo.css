@@ -111,14 +111,26 @@ html:not(.js) .st-ara{display:none}
 .st-hesap-d .st-av svg{width:var(--ikon-s);height:var(--ikon-s)}
 .st-hesap-d .st-av-harf{font:var(--t-12-k)}
 .st-hesap-ad{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:1279px){
+/* kaux6 (UX-13, STD 4.3): ad ≥561'de görünür (ust-hesap.js hesapAd ilk adı yazar), ≤560'ta yalnız avatar. Yer darsa önce ad kısalır
+   (üç nokta), hak hapı iki satıra kırılmaz: hap en çok 260 px, ≥561'de hap + avatar her zaman sığar */
+@media (min-width:561px){
+  .st-hak-k{flex-shrink:0}
+  .st-hesap-k{flex:0 1 auto;min-width:0}
+  .st-hesap-d{max-width:100%}
+}
+@media (max-width:560px){
   .st-hesap-ad{display:none}
   .st-hesap-d{justify-content:center;width:var(--kb-kontrol);padding:0}
 }
+/* kaux6 (UX-4): menüde bulunduğun sayfa işaretliyken (Ayarlar, Planlar, Ödeme, Yönetim) hesap düğmesi nötr seçili görünür; amber değil */
+.st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d{background:var(--ck-surface-2);box-shadow:inset 0 -2px 0 var(--sel-mark);color:var(--ink)}
+.st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d:is(:hover,[aria-expanded="true"]){background:var(--yuzey-hover)}
 .st-menu{position:absolute;right:0;top:calc(100% + var(--s1b));z-index:var(--ck-z-bildirim);min-width:var(--s-px256);max-width:min(var(--s-px320),calc(100vw - var(--g2) * 2));padding:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--yuk-2)}
 .st-menu a,.st-menu button:not([role="radio"]){display:flex;align-items:center;gap:var(--s2b);width:100%;min-height:var(--kontrol);padding:0 var(--s2b);border:0;border-radius:var(--r-s);background:transparent;color:var(--ink);font:var(--t-13-o);text-align:left;text-decoration:none}
 .st-menu a:hover,.st-menu button:not([role="radio"]):hover{background:var(--yuzey-hover);color:var(--ink)}
 .st-menu a[aria-current="page"]{font-weight:var(--w-600)}
+/* kaux6 (UX-7): yeni sekmede açılan menü bağlantısının sonunda ↗ (ust-hesap.js yeniSekme; aria-hidden) */
+.st-menu a .st-dis{margin-inline-start:auto;color:var(--ink2)}
 .st-menu-tema{display:grid;gap:var(--s1);padding:var(--s1) var(--s2b) var(--s2)}
 .st-menu-etiket{color:var(--ink3);font:var(--t-12-o)}
 .st-menu hr{margin:var(--s1) 0;border:0;border-top:1px solid var(--line)}
@@ -651,6 +663,7 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
   .st-link[aria-current="page"] .ikon{color:HighlightText}
   .st-link[aria-current="page"]::before,.st-sekme a[aria-current="page"]::before,.st-sekme-fazla.etkin::before{background:Highlight}
   .st-ust,.st-ust-marka,.st-rail,.st-sekme{border-color:CanvasText}
+  .st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d{border-bottom:2px solid CanvasText} /* kaux6: gölge zorunlu renklerde çizilmez */
   .st-uret,.btn-ana{border:2px solid ButtonText}
   .isk{background:GrayText}
 }
@@ -1018,6 +1031,8 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
   dialog:where(:not(.kr-buyut-dlg,.kr-stok-dlg,.kr-degis,.ck-modal)){width:100%;max-width:100%;max-height:85dvh;margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
   dialog:where(:not(.kr-buyut-dlg,.kr-stok-dlg,.kr-degis,.ck-modal))>.dlg{padding:var(--s4);border-radius:var(--r-xl) var(--r-xl) 0 0}
 }
+/* kaux6 (OZ-4/UX-8): komut paletinde seçili tema/yoğunluk satırının ✓ işareti (palet.js; aria-hidden, satırda aria-current) */
+.pal-isaret{margin-inline-start:var(--s1b);color:var(--ink2)}
 /* Faz 12 (A7): #toast kit .ck-toast-bolge ile aynı alt pay; ≤560 alt çubuk + 8 + çerez + güvenli alan */
 @media (max-width:560px){.st-toast{bottom:calc(var(--ck-alt-bar) + var(--ck-s8) + var(--cerez-h,0px) + env(safe-area-inset-bottom,0px))}}
 @media (forced-colors:active){

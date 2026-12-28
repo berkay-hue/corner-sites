@@ -148,7 +148,7 @@ test('fyux9 UH: durum() doğrulanmış üyeyi window.smcUye + smc-uye olayıyla 
   const c = {
     window: pencere, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o.detail; } },
     d: { dispatchEvent: (e) => olaylar.push(e) }, kart: null, ust: { setAttribute() {} }, EN: false,
-    $: () => null, $$: () => [], T: (a) => a, Array, String, menuUye: () => {}, dogrulaUyari: () => {},
+    $: () => null, $$: () => [], T: (a) => a, Array, String, menuUye: () => {}, dogrulaUyari: () => {}, hesapAd: () => {}, /* kaux6: ad menuUye'de */
   };
   vm.runInNewContext(kaynak + '\ndurum("misafir");durum("uye");', c);
   assert.equal(olaylar.length, 0, 'misafir ve /auth/me beklenirken (kullanıcı yok) olay yok');
@@ -346,10 +346,10 @@ test('fyux9 ?v: fiyat-plan.js fp6, fiyat-plan.css f19 (TR + EN + PIN), ust-hesap
   for (const dil of ['tr', 'en']) {
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.js?v=fp6" defer'));
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.css?v=f19"'));
-    assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f43" defer'));
+    assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f44" defer'));
     assert.ok(!/fiyat-plan\.js\?v=fp[45]"|fiyat-plan\.css\?v=f18"|ust-hesap\.js\?v=f36"/.test(SAYFA[dil]));
   }
   assert.match(PIN, /"fiyat-plan\.js": "fp6"/);
   assert.match(PIN, /"fiyat-plan\.css": "f19"/);
-  assert.match(PIN, /"ust-hesap\.js": "f43"/);
+  assert.match(PIN, /"ust-hesap\.js": "f44"/);
 });

@@ -116,16 +116,22 @@ test("PV: \"Yeni Editör projesi\" sayfadan çıkaracaksa eylemlerin sonunda (Di
 
 for (const en of [false, true]) {
   const L = en ? "EN" : "TR";
-  test(`${L} boş sorgu: gruplar Eylemler → Sayfalar → Buradasınız; birincil yoksa ilk seçili satır ilk eylem, Enter sayfadan çıkarmaz`, async () => {
+  /* kaux6 (OZ-4/UX-8): boş sorguda Tema/Yoğunluk/Dil listelenmez; birincil düğme yoksa eylem satırı kalmaz ve ilk satır sayfadan
+     çıkardığı için ön seçim yapılmaz: Enter sayfadan çıkarmaz, tema değiştirmez (gbux11 kuralının özü korunur) */
+  test(`${L} boş sorgu: gruplar Sayfalar → Buradasınız (ayar satırları yok); birincil yoksa ön seçim yok, Enter sayfadan çıkarmaz`, async () => {
     const P = await paletKur({ en });
-    assert.equal(P.ctx.istenen.join(" "), "palet-veri.js f9");
-    assert.deepEqual(P.gruplar(), en ? ["Actions", "Pages", "You are here"] : ["Eylemler", "Sayfalar", "Buradasınız"]);
-    assert.deepEqual(P.secili(), en ? { ad: "Theme: Light", grup: "Actions" } : { ad: "Tema: Açık", grup: "Eylemler" });
+    assert.equal(P.ctx.istenen.join(" "), "palet-veri.js f10");
+    assert.deepEqual(P.gruplar(), en ? ["Pages", "You are here"] : ["Sayfalar", "Buradasınız"]);
+    assert.equal(P.secili(), undefined);
+    assert.equal(P.q.getAttribute("aria-activedescendant"), null);
     const e = P.q.yay("keydown", { key: "Enter" });
     assert.ok(e.defaultPrevented);
     assert.deepEqual(P.gidilen, [], "Enter boşta sayfadan çıkarmaz");
-    assert.deepEqual(P.tema, ["acik"]);
-    assert.equal(P.dlg.open, false);
+    assert.deepEqual(P.tema, []);
+    assert.equal(P.dlg.open, true);
+    P.q.yay("keydown", { key: "ArrowDown" });
+    assert.equal(P.secili().grup, en ? "Pages" : "Sayfalar", "↓ ilk satıra gider");
+    P.q.yay("keydown", { key: "Escape" });
     assert.equal(P.d.activeElement, P.acan, "odak açan öğeye döner");
   });
 
@@ -149,14 +155,14 @@ for (const en of [false, true]) {
     P.yaz("   ");
     assert.equal(P.gruplar().at(-1), en ? "You are here" : "Buradasınız");
     P.yaz("");
-    assert.deepEqual(P.secili().grup, en ? "Actions" : "Eylemler");
+    assert.equal(P.secili(), undefined, "kaux6: birincil yoksa boş sorguda ön seçim yok");
   });
 }
 
-test("Buradasınız satırı olmayan sayfada da boş sorguda ilk grup Eylemler (Planlar yedek listesi)", async () => {
-  const P = await paletKur({ yol: "/fiyatlar" });
+test("Buradasınız satırı olmayan sayfada da boş sorguda ilk grup Eylemler (Planlar yedek listesi; kaux6: birincil eylem, ayar satırı yok)", async () => {
+  const P = await paletKur({ yol: "/fiyatlar", birincil: true });
   assert.deepEqual(P.gruplar(), ["Eylemler", "Sayfalar"]);
-  assert.deepEqual(P.secili(), { ad: "Tema: Açık", grup: "Eylemler" });
+  assert.deepEqual(P.secili(), { ad: "Birincil eyleme git", grup: "Eylemler" });
 });
 
 /* ---------- 2) Kapat ---------- */
@@ -242,17 +248,17 @@ test("ust-hesap.js: açık modal (mobil ray, çekmece) varken \"/\" ve Ctrl/⌘K
 
 /* ---------- 4) ?v ---------- */
 test("?v zinciri: palet-veri f9 → palet.js f25 → ust-hesap.js f34 (kbtakip); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
-  assert.ok(PV.includes("ckModulAl('palet-veri.js','f9')"));
-  assert.ok(PL.includes("Y('palet-veri.js','f9')") && PL.includes("ckModulAl('palet.js','f25')") && PL.includes("ckModulAl('palet-veri.js','f9')"));
-  assert.ok(UH.includes("Y('palet.js','f25'):import('/assets/palet.js?v=f25')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f25';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f9';"));
+  assert.ok(PV.includes("ckModulAl('palet-veri.js','f10')"));
+  assert.ok(PL.includes("Y('palet-veri.js','f10')") && PL.includes("ckModulAl('palet.js','f26')") && PL.includes("ckModulAl('palet-veri.js','f10')"));
+  assert.ok(UH.includes("Y('palet.js','f26'):import('/assets/palet.js?v=f26')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f26';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f10';"));
   assert.ok(!/'palet\.js','f2[12]'|palet\.js\?v=f2[12]\b|'palet-veri\.js'\]='f[78]'/.test(UH + PL));
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=f20"]);
   assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f22"]);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f43" }, say = {};
+  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f44" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

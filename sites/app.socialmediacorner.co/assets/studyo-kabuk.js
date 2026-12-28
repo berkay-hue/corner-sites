@@ -928,10 +928,8 @@ function teklifKur(){
       tForm.hidden=true;tTamam.hidden=false;$('#teklif-kapat').hidden=false;tTamam.textContent=T('Talebin ulaştı. Ekip e-postayla döner; teklif ihtiyaca göre hazırlanır.','We’ve received your request. The team will reply by e-mail; the quote is prepared to fit your needs.');tTamam.focus()},
       function(h){tBtn.removeAttribute('aria-busy');tBtn.removeAttribute('aria-disabled');mesgulSes(tForm,'');$('#t-hata').textContent=gonderHata(h)});
   });
-  d.addEventListener('click',function(e){
-    var b=e.target.closest&&e.target.closest('[data-teklif]');if(!b)return;
-    e.preventDefault();var k=b.getAttribute('data-teklif');olay('quote_click',KAYNAK[k]||'top');teklifAc(k,b);
-  });
+  /* kaux6 (UX-7): [data-teklif] tıklama dinleyicisi ust-hesap.js teklifKur'da (her sayfada tek kural); diyalog varken açıcı burası */
+  window.smcTeklif=function(k,b){olay('quote_click',KAYNAK[k]||'top');teklifAc(k,b)};
 }
 function bekleKur(){
   var bForm=$('#b-form'),bRiza=$('#b-riza'),bBtn=$('#b-gonder'),bRizaHata=$('#b-riza-hata'),bTamam=$('#b-tamam'),bEposta=$('#b-eposta');if(!bForm)return;

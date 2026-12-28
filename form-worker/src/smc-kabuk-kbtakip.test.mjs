@@ -78,7 +78,8 @@ async function paletKur({ en = false } = {}) {
   const q = dlg.querySelector(".pal-q"), kb = dlg.querySelector(".pal-kapat");
   /* sahte dikdörtgen 0..100: (500, 30) arka plandır */
   const arka = (detail = 1) => { const m = dlg.yay("mousedown", { detail, clientX: 500, clientY: 30 }); const c = dlg.yay("click", { detail, clientX: 500, clientY: 30 }); return { m, c }; };
-  const ilkSatir = () => dlg.querySelectorAll(".pal-o")[0];
+  /* kaux6: boş sorguda Tema satırları listelenmez (yalnız aramada); "tema" yazılınca ilk satır Tema: Açık (sayfadan çıkarmayan satır) */
+  const ilkSatir = () => { q.value = "tema"; q.yay("input"); return dlg.querySelectorAll(".pal-o")[0]; };
   return { ctx, d, dlg, q, kb, acan, saat, gidilen, tema, ac, arka, ilkSatir };
 }
 
@@ -267,8 +268,8 @@ test("byux13 sınırı korunur: Blog'daki dürüst not ve İlk hâline dön metn
 
 /* ---------- 3) ?v ---------- */
 test("?v: palet.js f25 → ust-hesap.js f34 (43 sayfa, TR + EN); aivideo.js f88 (ai-video TR + EN); eski sürüm yok", () => {
-  assert.ok(UH.includes("Y('palet.js','f25'):import('/assets/palet.js?v=f25')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f25';"));
+  assert.ok(UH.includes("Y('palet.js','f26'):import('/assets/palet.js?v=f26')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f26';"));
   assert.ok(!/palet\.js','f2[34]'|palet\.js\?v=f2[34]\b|\['palet\.js'\]='f2[34]'/.test(UH + PL));
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
@@ -278,7 +279,7 @@ test("?v: palet.js f25 → ust-hesap.js f34 (43 sayfa, TR + EN); aivideo.js f88 
     const h = oku(p);
     assert.ok(!/ust-hesap\.js\?v=f3[123]"/.test(h), p);
     assert.ok(!/aivideo\.js\?v=f8[567]"/.test(h), p);
-    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f43"/g) || []).length;
+    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f44"/g) || []).length;
     av += (h.match(/\/assets\/aivideo\.js\?v=f90"/g) || []).length;
   }
   assert.equal(uh, 43); assert.equal(av, 2);
