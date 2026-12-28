@@ -1,4 +1,11 @@
-/* varlik-sayfa.js?v=f24 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f25 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f25 (ktux5): boş kütüphane (0 dosya, süzgeç/arama yok) tek ck-durum kartı: "Kütüphanen boş" + K12 cümlesi, birincil "Dosya seç"
+   (gizli girdiyi doğrudan açar; data-birincil → tek amber kartta, başlıktaki Yükle nötr) + ikincil "Marka kitini kur" (#marka-kit
+   details'i açar); araç satırı (tür, arama, Sırala, Seç) gizli, çöpte dosya varsa yalnız "Çöp kutusu (n)" kalır; kart bırakma hedefi
+   (vk-birak--uzerinde; kuyruğa alma sayfa geneli bırakmada). Arama/süzgeç boşları da ck-durum (metin aynı; "Aramayı temizle",
+   süzgeçte "Süzgeci temizle" ikincil). Yükle paneli açıkken paneldeki "Dosya seç" birincil (data-birincil açılış/kapanışta taşınır,
+   kabuk işareti aynı karede smcBirincil ile), Yükle nötr. Biçim notu iki satır (sınırlar aynen); "Görselleri logo olarak ekle" kit
+   ck-onay onay kutusu + açıklama (K12: tür sonradan değişmez). Kart ya da başka yerden seçilen dosyalarda kuyruk görünsün diye panel açılır.
    f24 (ktux4 inceleme): önbellekteki eski kilit ('k') sonra hak açık gelince S.kilit baslat'ta sıfırlanır (yükleme sonrası liste
    tazelenir); ?v son artış (ölçümde ara sürüm çağrılmış olabilir).
    f23 (ktux4): hak bilinmezken iskelet + "Kütüphane hazırlanıyor…" (Yükle gizli, araç satırı/kit inert; liste isteği yine karar sonrası);
@@ -92,7 +99,8 @@ var IKON={
   daha:['M5 12a1 1 0 1 0 0-.01','M12 12a1 1 0 1 0 0-.01','M19 12a1 1 0 1 0 0-.01'],
   saat:['M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z','M12 7v5l3 2'],
   kilit:['M5 11h14v10H5z','M8 11V7a4 4 0 0 1 8 0v4'],
-  uyari:['M12 9v4M12 17h.01','M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z']
+  uyari:['M12 9v4M12 17h.01','M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],
+  ara:['M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0z','M20 20l-4-4']
 };
 function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   (IKON[ad]||[]).forEach(function(p){var x=d.createElementNS(SVG,'path');x.setAttribute('d',p);s.appendChild(x)});return s}
@@ -142,12 +150,17 @@ window.smcKutuphaneBasla=function(a){
   var sec=el('button','btn btn-ana',L('Dosya seç','Choose files'),{type:'button',id:'vk-sec'});
   sec.insertBefore(ikon('yukari'),sec.firstChild);
   var birak=el('div','vk-birak',null,{id:'vk-birak'});
+  /* ktux5 (OZ-7/OZ-2c): bırakma metni dokunmatikte gizli (CSS hover:none); biçim notu iki satır — sınır sayıları ve birimleri aynen */
   ekle(birak,el('p','vk-birak__metin',L('Dosyaları buraya sürükleyip bırak ya da seç.','Drag and drop files here, or choose them.')),sec,
-    el('p','ince vk-birak__not',L('PNG, JPEG, WebP ve SVG logo (10 MB) · MP4, MOV, WebM (50 MB) · PDF (20 MB). SVG, PNG olarak saklanır.',
-      'PNG, JPEG, WebP and SVG logo (10 MB) · MP4, MOV, WebM (50 MB) · PDF (20 MB). SVG is stored as PNG.')),girdi);
+    ekle(el('div','vk-birak__not'),
+      el('p','ince',L('Görsel ve logo: PNG, JPEG, WebP, SVG · en çok 10 MB. SVG, PNG olarak saklanır.','Images and logos: PNG, JPEG, WebP, SVG · up to 10 MB. SVG is stored as PNG.')),
+      el('p','ince',L('Video: MP4, MOV, WebM · 50 MB · PDF: 20 MB','Video: MP4, MOV, WebM · 50 MB · PDF: 20 MB'))),girdi);
   var secenek=el('div','vk-secenek');
-  var logoK=el('span','secim');var logoI=el('input',null,null,{type:'checkbox',id:'vk-logo'});
-  ekle(logoK,logoI,el('label',null,L('Görselleri logo olarak ekle','Add images as logos'),{'for':'vk-logo'}));
+  /* ktux5 (OZ-2c, K12): görünen gerçek onay kutusu (kit ck-onay) + açıklama; tür yükleme anında gider (V POST), sonradan değişmez */
+  var logoI=el('input',null,null,{type:'checkbox',id:'vk-logo','aria-describedby':'vk-logo-ipucu'});
+  var logoK=ekle(el('div','vk-logo-sec'),ekle(el('label','ck-onay vk-logo-onay'),logoI,el('span',null,L('Görselleri logo olarak ekle','Add images as logos'))),
+    el('p','ck-yardim',L('Logo olarak eklenen görseller marka kitinde ve logo seçicilerde çıkar. Tür sonradan değişmez.',
+      'Images added as logos appear in your brand kit and logo pickers. The type can’t be changed later.'),{id:'vk-logo-ipucu'}));
   var etK=el('div','alan-k vk-yeni-etiket');
   var etI=el('input','kutu',null,{type:'text',id:'vk-yeni-et',maxlength:'200',autocomplete:'off',spellcheck:'false','aria-describedby':'vk-yeni-et-ipucu'});
   ekle(etK,el('label','etiket',L('Yeni dosyaların etiketleri (isteğe bağlı)','Tags for new files (optional)'),{'for':'vk-yeni-et'}),etI,
@@ -221,8 +234,22 @@ window.smcKutuphaneBasla=function(a){
 
   var durum=el('p','sr',null,{role:'status','aria-live':'polite',id:'vk-durum'});
   var izgara=el('ul','vk-izgara',null,{'aria-label':L('Dosyalar','Files'),id:'vk-izgara'});
-  var bos=el('p','vk-bos giris-p');bos.hidden=true;
+  /* ktux5 (Ç1: OZ-1, UX-14, UX-9): boş durum tek kit ck-durum kartı (BL §14). İlk kullanım: ikon · "Kütüphanen boş" · K12 cümlesi ·
+     birincil "Dosya seç" (data-birincil: kabuk tek amberi buraya verir; başlıktaki Yükle nötr) + ikincil "Marka kitini kur".
+     Arama/süzgeç boşu: aynı kart, metin aynı (başlık satırında), ikincil "Aramayı temizle" / "Süzgeci temizle". */
+  var bos=el('div','sheet ck-durum vk-bos',null,{id:'vk-bos'});bos.hidden=true;
+  var bosIkon=el('span','ck-durum__ikon',null,{'aria-hidden':'true'});
+  var bosBas=el('h2','ck-durum__baslik',null,{id:'vk-bos-b'});
+  var bosMetin=el('p','ck-durum__metin',L('Logonu ve ürün görsellerini bir kez yükle; araçlarda buradan seçersin.','Upload your logo and product images once; pick them from here in the tools.'));
+  var bosSec=el('button','btn btn-ana',L('Dosya seç','Choose files'),{type:'button',id:'vk-bos-sec','data-birincil':''});
+  bosSec.insertBefore(ikon('yukari'),bosSec.firstChild);
+  var bosKit=el('button','btn btn-cizgi',L('Marka kitini kur','Set up your brand kit'),{type:'button',id:'vk-bos-kit'});
   var bosT=el('button','btn btn-cizgi btn-kucuk vk-bos-temizle',L('Aramayı temizle','Clear search'),{type:'button'});bosT.hidden=true;
+  var bosSuzT=el('button','btn btn-cizgi btn-kucuk vk-bos-temizle',L('Süzgeci temizle','Clear filter'),{type:'button',id:'vk-bos-suz'});bosSuzT.hidden=true;
+  ekle(bos,bosIkon,bosBas,bosMetin,ekle(el('div','ck-durum__eylem'),bosSec,bosKit,bosT,bosSuzT));
+  /* ktux5: boş kütüphanede çöp bağlantısı kartın altına taşınır — çöp sayısı geç gelince (VC.durumAl) üstte satır açılıp kartı itmez (CLS) */
+  var bosCop=el('div','vk-bos-cop');bosCop.hidden=true;
+  var bosDuyuru='',bosKip='';
   var dahaB=el('button','btn btn-cizgi',L('Daha fazla göster','Show more'),{type:'button',id:'vk-daha'});dahaB.hidden=true;
   /* ktux4 (UX-5, OZ-KP): üç durum kartı kit iskeletinde (BL §14 ck-durum: ikon · başlık · metin · eylem). Kapalı (404) kart artık
      çıkmaz değil: ikincil "Genel bakış" (ray adı). Kilit metni, "Pro’da var" rozeti ve "Planını yükselt" bağı aynen. */
@@ -250,7 +277,7 @@ window.smcKutuphaneBasla=function(a){
   ekle(hataK,durumIkon('uyari'),hataBas,hataM,ekle(el('div','ck-durum__eylem'),hataT),hataKod);
   var hataNe='ana';
   var ana=el('div','vk-ana'),kitK=null;
-  ekle(ana,bas,kotaYon,kitAc,arac,izgara,bos,bosT,dahaB,secBar);
+  ekle(ana,bas,kotaYon,kitAc,arac,izgara,bos,bosCop,dahaB,secBar);
 
   /* ---- K2: Çöp kutusu görünümü (sayfa içi; /kutuphane?cop=1, /en/library?trash=1) ---- */
   var copK=el('section','vk-copk',null,{id:'vk-copk','aria-labelledby':'vk-cop-b'});copK.hidden=true;
@@ -319,11 +346,18 @@ window.smcKutuphaneBasla=function(a){
   function copVar(){return !!VC&&VC.destek()!==false}
   var kotaYonZorla=false;
   function copSayac(){
-    var var_=!!VC&&(VC.destek()===true||!!a.ORNEK);copB.hidden=!var_;if(!var_)return;
-    /* ktux1: sayı nötr rozette; çöp boşken rozet yok, erişilebilir ad yalnız "Çöp kutusu" */
-    var n=a.ORNEK?ornekCopSay:VC.adet();copRozet.textContent=n?String(n):'';copRozet.hidden=!n;
-    copB.setAttribute('aria-label',n?L('Çöp kutusu ('+n+')','Trash ('+n+')'):L('Çöp kutusu','Trash'));
+    var var_=!!VC&&(VC.destek()===true||!!a.ORNEK);copB.hidden=!var_;
+    if(var_){
+      /* ktux1: sayı nötr rozette; çöp boşken rozet yok, erişilebilir ad yalnız "Çöp kutusu" */
+      var n=a.ORNEK?ornekCopSay:VC.adet();copRozet.textContent=n?String(n):'';copRozet.hidden=!n;
+      copB.setAttribute('aria-label',n?L('Çöp kutusu ('+n+')','Trash ('+n+')'):L('Çöp kutusu','Trash'));
+      /* ktux5: boş kütüphanede yalnız çöpte dosya varken görünür (silinen dosyaya giden yol kaybolmaz) */
+      if(bosKip==='ilk'&&!n)copB.hidden=true;
+    }
+    aracBos();
   }
+  /* ktux5: boş kütüphanede araç satırı (tür, arama, Sırala, Seç) hiç yer tutmaz; çöp bağlantısı kartın altındaki satırda */
+  function aracBos(){arac.hidden=bosKip==='ilk';bosCop.hidden=bosKip!=='ilk'||copB.hidden}
   /* K2: sunucu q/sirala'yı yankıladıysa (arama()===true) liste zaten süzülmüş ve sıralıdır; değilse yüklenenler istemcide süzülür */
   function sunucuAra(){return !!VC&&!a.ORNEK&&VC.arama()!==false}
   function sunucuSuzdu(){return !!VC&&!a.ORNEK&&VC.arama()===true}
@@ -417,7 +451,7 @@ window.smcKutuphaneBasla=function(a){
   }
   /* Puan turu (f11): ilk yüklemede boş alan yerine 8 kartlık iskelet (ekran okuyucuya kapalı; durum satırı söyler) */
   function iskeletCiz(){
-    izgara.textContent='';bos.hidden=true;bosT.hidden=true;
+    izgara.textContent='';bos.hidden=true;
     for(var i=0;i<8;i++)izgara.appendChild(ekle(el('li','vk-kart vk-kart--iskelet',null,{'aria-hidden':'true'}),
       el('span','ck-iskelet vk-iskelet-kucuk'),el('span','ck-iskelet ck-iskelet--metin ck-iskelet--w80'),el('span','ck-iskelet ck-iskelet--metin ck-iskelet--w40')));
     durum.textContent=L('Dosyalar yükleniyor…','Loading files…');
@@ -431,14 +465,27 @@ window.smcKutuphaneBasla=function(a){
     gor.forEach(function(v){izgara.appendChild(kart(v))});
     if(!a.ORNEK)V.kucukBirakHaric(S.ogeler.map(function(v){return str(v.id)}));
     var filtre=!!(S.tur||S.ara);
-    bos.hidden=gor.length>0;bosT.hidden=gor.length>0||!S.ara;
-    bos.textContent=S.ara&&S.sonraki&&!sunucuSuzdu()?L('Yüklenen dosyalar arasında eşleşme yok. Devamında aramak için Daha fazla göster.','No match among the loaded files. Use Show more to search further.')
-      :S.ara?L('Aramaya uyan dosya yok.','No files match your search.')
-      :filtre?L('Bu süzgece uyan dosya yok.','No files match this filter.'):L('Kütüphanen boş. Yükle düğmesiyle ilk logonu ya da görselini ekle.','Your library is empty. Use Upload to add your first logo or image.');
+    bosCiz(gor.length?'':!S.ogeler.length&&!filtre?'ilk':'suz');
     dahaB.hidden=!S.sonraki;
     if(CK&&typeof CK.baslat==='function')CK.baslat(izgara);
     seciliGuncelle();kotaCiz();
   }
+  /* ktux5: boş kart. kip '' (dosya var) | 'ilk' (0 dosya, süzgeç/arama yok) | 'suz' (arama/süzgeç boşu). Duyuru metni bosDuyuru'da
+     (sonucMetni; düğme adları karışmaz). İlk kullanımda kartın ikonu yükleme, süzgeçte arama ikonu. */
+  function bosCiz(kip){
+    var once=bosKip;bosKip=kip;bos.hidden=!kip;ana.classList.toggle('vk-ana--bos',kip==='ilk');bos.classList.toggle('vk-bos--ilk',kip==='ilk');
+    if(kip!==once){bosIkon.textContent='';if(kip)bosIkon.appendChild(ikon(kip==='ilk'?'yukari':'ara'))}
+    if((kip==='ilk')!==(once==='ilk')){var od=d.activeElement===copB;if(kip==='ilk')bosCop.appendChild(copB);else aracSag.appendChild(copB);if(od)copB.focus()}
+    var ilk=kip==='ilk';
+    bosMetin.hidden=!ilk;bosSec.hidden=!ilk;bosT.hidden=!kip||ilk||!S.ara;bosSuzT.hidden=!kip||ilk||!!S.ara||!S.tur;bosKitGuncelle();
+    bosBas.textContent=!kip?'':ilk?L('Kütüphanen boş','Your library is empty')
+      :S.ara&&S.sonraki&&!sunucuSuzdu()?L('Yüklenen dosyalar arasında eşleşme yok. Devamında aramak için Daha fazla göster.','No match among the loaded files. Use Show more to search further.')
+      :S.ara?L('Aramaya uyan dosya yok.','No files match your search.'):L('Bu süzgece uyan dosya yok.','No files match this filter.');
+    bosDuyuru=!kip?'':ilk?bosBas.textContent+'. '+bosMetin.textContent:bosBas.textContent;
+    copSayac();
+  }
+  /* "Marka kitini kur" yalnız kit satırı varken (modül yok ya da kit kapalı/hatalıysa gizli) */
+  function bosKitGuncelle(){bosKit.hidden=bosKip!=='ilk'||kitAc.hidden}
   /* K6: Yayınla düğmesi. Yalnız kapı açıkken; uygun değilse pasif (data-pasif) + görünür neden satırı (aria-describedby). */
   function yayinDugme(v,id,ad){
     var VY=window.smcVarlikYayin;if(!VY||VY.kutDurum()!==true)return null;
@@ -518,7 +565,7 @@ window.smcKutuphaneBasla=function(a){
         listeHata(j,'ana');return;
       }
       hataK.hidden=true;kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=S.gorunum==='cop';copK.hidden=S.gorunum!=='cop';
-      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK){kitAc.appendChild(kitK);if(!a.ORNEK&&typeof window.smcKit.yukle==='function')window.smcKit.yukle(false).then(function(r){if(!r||r.durum!=='acik')kitAc.hidden=true})}else kitAc.hidden=true}
+      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK){kitAc.appendChild(kitK);if(!a.ORNEK&&typeof window.smcKit.yukle==='function')window.smcKit.yukle(false).then(function(r){if(!r||r.durum!=='acik'){kitAc.hidden=true;bosKitGuncelle()}})}else kitAc.hidden=true}
       if(!devam){S.ogeler=[];araSayfa=0}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
       j.varliklar.forEach(function(v){if(!var_.has(str(v.id)))S.ogeler.push(v)});
@@ -534,8 +581,10 @@ window.smcKutuphaneBasla=function(a){
   }
 
   /* ---- Yükleme kuyruğu ---- */
+  /* ktux5: panel açıkken ilerleme paneldeki kuyrukta; baş satırındaki özet yalnız panel kapalıyken (açılıp kapanan satır boş karttan
+     ızgaraya geçişte kartı itiyordu — CLS) */
   function yukDurumYaz(){
-    var n=S.kuyruk.length+(S.calisiyor?1:0);yukDurum.hidden=!n;
+    var n=S.kuyruk.length+(S.calisiyor?1:0);yukDurum.hidden=!n||yukB.getAttribute('aria-expanded')==='true';
     yukDurum.textContent=n?L('Yükleniyor… ('+n+' dosya)','Uploading… ('+n+(n===1?' file)':' files)')):'';
   }
   function kuyrugaEkle(dosyalar){
@@ -590,7 +639,26 @@ window.smcKutuphaneBasla=function(a){
     .then(function(){S.calisiyor=false;sirayiIsle()});
   }
   sec.addEventListener('click',function(){girdi.click()});
-  girdi.addEventListener('change',function(){kuyrugaEkle(girdi.files);girdi.value=''});
+  /* ktux5: boş karttaki "Dosya seç" aynı gizli girdiyi tek dokunuşta açar. Kart ya da panel dışından seçilen dosyalarda kuyruk
+     (paneldeki ilerleme) görünsün diye panel açılır — sayfa geneli bırakmayla aynı */
+  bosSec.addEventListener('click',function(){girdi.click()});
+  girdi.addEventListener('change',function(){var f=girdi.files;if(f&&f.length&&!a.ORNEK&&yukB.getAttribute('aria-expanded')!=='true')yukB.click();kuyrugaEkle(f);girdi.value=''});
+  /* ktux5 (OZ-7): panel açıkken paneldeki "Dosya seç" birincil, Yükle nötr; kapanınca geri döner. data-birincil taşınır (PJ aday
+     kuralı aynen) ve kabuk işareti aynı karede yeniden hesaplanır (smcBirincil; yoksa panel.js gözlemcisi boşta yapar) */
+  function panelBirincil(){
+    var ac=yukB.getAttribute('aria-expanded')==='true';yukDurumYaz();
+    if(ac===sec.hasAttribute('data-birincil'))return;
+    if(ac)sec.setAttribute('data-birincil','');else sec.removeAttribute('data-birincil');
+    if(typeof window.smcBirincil==='function')window.smcBirincil();
+  }
+  if(typeof MutationObserver==='function')new MutationObserver(panelBirincil).observe(yukB,{attributes:true,attributeFilter:['aria-expanded']});
+  /* "Marka kitini kur": kit satırını açar, odak özetine (ekrana kayar) */
+  bosKit.addEventListener('click',function(){if(kitAc.hidden)return;kitAc.open=true;var oz=$('.vk-kit-ac__ozet',kitAc);if(oz)oz.focus()});
+  /* süzgeç boşu: "Tümü"ye döner (kit ck-seg tıklaması ck-secim olayını yollar; kit yoksa düz tıklama yedeği) */
+  bosSuzT.addEventListener('click',function(){var t=$('[data-deger="tumu"]',turG);if(t){t.click();t.focus()}});
+  /* boş kart bırakma hedefi: yalnız görünüm; kuyruğa alma aşağıdaki sayfa geneli bırakmada (panel açılır) */
+  ['dragenter','dragover'].forEach(function(t){bos.addEventListener(t,function(e){if(bosKip==='ilk'&&dosyaSurukleme(e)){e.preventDefault();bos.classList.add('vk-birak--uzerinde')}})});
+  ['dragleave','drop'].forEach(function(t){bos.addEventListener(t,function(e){if(t==='dragleave'&&bos.contains(e.relatedTarget))return;bos.classList.remove('vk-birak--uzerinde')})});
   ['dragenter','dragover'].forEach(function(t){birak.addEventListener(t,function(e){e.preventDefault();birak.classList.add('vk-birak--uzerinde')})});
   ['dragleave','drop'].forEach(function(t){birak.addEventListener(t,function(e){e.preventDefault();if(t==='dragleave'&&birak.contains(e.relatedTarget))return;birak.classList.remove('vk-birak--uzerinde')})});
   birak.addEventListener('drop',function(e){kuyrugaEkle(e.dataTransfer&&e.dataTransfer.files)});
@@ -664,7 +732,7 @@ window.smcKutuphaneBasla=function(a){
   bosT.addEventListener('click',araTemizle);
   copBosT.addEventListener('click',araTemizle);
   /* ktux1: EN tekil ("Showing 1 file."); hiç dosya yokken duyuru ekranda görünen boş metnin aynısı (çöpte çöp boş metni; inceleme) */
-  function sonucMetni(n){var b=S.gorunum==='cop'?copBos:bos;if(!n&&b.textContent)return b.textContent;
+  function sonucMetni(n){var b=S.gorunum==='cop'?copBos.textContent:bosDuyuru;if(!n&&b)return b;
     return S.ara?L('Aramaya uyan '+n+' dosya.',n===1?'1 file matches your search.':n+' files match your search.'):L(n+' dosya gösteriliyor.',n===1?'Showing 1 file.':'Showing '+n+' files.')}
   /* K2: Sırala */
   function siraGuncelle(){

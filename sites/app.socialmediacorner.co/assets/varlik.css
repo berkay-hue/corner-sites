@@ -1,4 +1,8 @@
-/* varlik.css?v=f19 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f20 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f20 (ktux5): boş durum kit ck-durum kartı (.vk-bos; eski düz paragraf dolgusu kalktı), masaüstünde ilk kullanım kartı kesik kenarlı
+   bırakma alanı, üzerindeyken .vk-birak--uzerinde; boşken araç satırı ve çöp satırı [hidden] ile yer tutmaz, çöp bağlantısı kart altında
+   (.vk-bos-cop); dokunmatikte (hover:none) "sürükleyip bırak" metni yok; biçim notu iki satır; logo seçeneği kit ck-onay + ck-yardim
+   (işaret iki temada mürekkep); ≤560'ta kota sütunu tabanı 14rem (EN/forced'ta kota + Yükle tek satır).
    f19 (ktux4 inceleme): bekleme kipinde Yükle yerinde iskelet, inert araç satırı ve marka kiti devre dışı görünümde; kilit kartı eylem boşluğu.
    f18 (ktux4): kapalı/kilit/liste hatası kartları kit ck-durum (.vk-durum yalnız [hidden] ve sınıfsız rozet satırı; eski .vk-kapali
    grid kuralı kalktı); hak bilinmezken (.vk-ana--bekle) Yükle yerini tutarak gizli (visibility; iskelet altta kaymaz; f19'da yerinde iskelet).
@@ -41,7 +45,7 @@
 body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok{display:grid;gap:var(--g2);min-width:0}
 .vk-ana{display:grid;gap:var(--g2);min-width:0}
-.vk-ana[hidden],.vk-durum[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
+.vk-ana[hidden],.vk-durum[hidden],.vk-arac[hidden],.vk-bos-cop[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
 .vk-h2{font:var(--t-16-k);color:var(--ink)}
 #vk-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:var(--s1)}
 
@@ -57,8 +61,18 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-birak{display:grid;justify-items:center;gap:var(--s2);min-width:0;padding:var(--g2);border:2px dashed var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);text-align:center}
 .vk-birak--uzerinde{border-style:solid;border-color:var(--sel-mark);background:var(--yuzey-hover)}
 .vk-birak__metin{color:var(--ink)}
-.vk-birak__not{max-width:60ch;overflow-wrap:anywhere}
-.vk-secenek{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3) var(--g2);min-width:0}
+.vk-birak__not{display:grid;gap:var(--s0);max-width:60ch;min-width:0;overflow-wrap:anywhere}
+/* ktux5: dokunmatikte sürükle-bırak yok; metin gizli, "Dosya seç" tek eylem */
+@media (hover:none){.vk-birak__metin{display:none}}
+/* ktux5 (OZ-2c): seçenekler alt alta; logo onay kutusu (kit ck-onay, işaret --ck-onay-renk: açıkta mürekkep) + açıklaması */
+.vk-secenek{display:grid;gap:var(--s3);min-width:0}
+.vk-logo-sec{display:grid;gap:var(--s1);min-width:0}
+.vk-logo-onay{justify-self:start;color:var(--ink);font:var(--t-14)}
+/* tek amber kuralı: kit koyu temada işareti amber yapar (--ck-onay-renk); burada iki temada da mürekkep (açıkta kitle aynı), forced'ta sistem */
+.vk-logo-onay>input{accent-color:var(--ink)}
+/* açıklama onay metninin hizasında (kit kutusu 16 px, dokunmatikte 20 px + kit aralığı) — kutuyla bir grup okunur */
+.vk-logo-sec>.ck-yardim{max-width:60ch;padding-inline-start:calc(var(--ck-s16) + var(--ck-s8));overflow-wrap:anywhere}
+@media (pointer:coarse){.vk-logo-sec>.ck-yardim{padding-inline-start:calc(var(--ck-s20) + var(--ck-s8))}}
 .vk-yeni-etiket{display:grid;gap:var(--s1);min-width:0;flex:1 1 16rem;max-inline-size:28rem}
 .vk-kuyruk{display:grid;gap:var(--s2);min-width:0;max-height:16rem;overflow-y:auto;margin:0;padding:0;list-style:none}
 .vk-is{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,12rem);gap:var(--s1) var(--s3);align-items:center;min-width:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
@@ -123,7 +137,11 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kart-alt>.ck-acilir{margin-inline-start:auto}
 .vk-menu{min-width:var(--kontrol-k);padding-inline:var(--s2)}
 #vk-kok .vk-menu>.ikon{margin-inline-end:0;fill:currentColor}
-.vk-bos{padding:var(--g2) 0}
+/* ktux5 (Ç1): boş durum kartı kit ck-durum (dolgu, hizalama kitten); başlık satırı uzun arama metninde kırılır */
+.vk-bos .ck-durum__baslik{max-width:48ch;overflow-wrap:anywhere}
+/* masaüstünde ilk kullanım kartı bırakma alanı gibi görünür (kesik kenar); üzerindeyken .vk-birak--uzerinde (düz --sel-mark) */
+@media (hover:hover) and (pointer:fine){.vk-bos--ilk{box-shadow:none}.vk-bos--ilk:not(.vk-birak--uzerinde){border-style:dashed}}
+.vk-bos-cop{display:flex;justify-content:center;min-width:0}
 #vk-daha{justify-self:start}
 .vk-durum>p:not([class]){margin:0}
 /* f19 (ktux4 inceleme #3): Yükle'nin yerinde aynı boyda iskelet (≤560'ta boş bant kalmaz); inert araç satırı ve marka kiti
@@ -172,7 +190,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 
 @media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}}
 @media (pointer:coarse),(max-width:560px){
-  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
+  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
 }
@@ -197,6 +215,9 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   /* ktux1 (HI-11): Sırala/Seç/Çöp satırı liste gelmeden yerini tutar (düğmeler sonradan açılınca ızgara kaymaz) */
   .vk-arac__sag{margin-inline-start:0;min-block-size:var(--dokunma)}
   .vk-is{grid-template-columns:minmax(0,1fr)}
+  /* ktux5: kota + Yükle 390'da EN ve forced'ta da tek satır (16rem + "Upload" 358'e sığmıyor, Yükle alta iniyordu; boşken "Dosya seç"
+     ilk ekranın 500 px'inden aşağı itiliyordu). Kota metni ve çubuğu aynen, yalnız sütun tabanı */
+  .vk-bas__sol{flex-basis:14rem}
 }
 @media (forced-colors:active){
   .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet{border:1px solid CanvasText}
