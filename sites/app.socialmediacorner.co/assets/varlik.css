@@ -468,10 +468,13 @@ body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 
 /* ---- ktux10: önizleme ve Düzenle diyalogları (dosya sonunda: önceki @media bloklarının sırası değişmez) ---- */
 /* önizleme diyaloğu — f31 (ktux10, UX-2): dış dialog geniş (iç .sheet kuralı kabuğun --dialog-en 480 px sınırını aşamıyordu);
-   ≤768'de kabuğun tam ekran kuralı, ≤560'ta alttan levha (aşağıda). Gövde ortalı zemin; medya ortada, oranı korunur. */
-#vk-oniz-govde{display:grid;place-items:center;min-width:0;min-block-size:16rem;border-radius:var(--ck-r-md);background:var(--yuzey-2);overflow:hidden}
+   ≤860'ta kabuğun alttan levhası (tam genişlik, ortalı; genişlik kuralı yalnız ≥861: 769–860'ta levhayı sola yaslıyordu), ≤560'ta
+   içerik boyu levha (aşağıda). Gövde ortalı zemin; medya ortada, oranı korunur. Gövde sütunda küçülmez (flex-shrink 0): kısa ekranda
+   medya kırpılmaz, levha kaydırır */
+#vk-oniz-govde{display:grid;place-items:center;flex-shrink:0;min-width:0;min-block-size:16rem;border-radius:var(--ck-r-md);background:var(--yuzey-2);overflow:hidden}
 /* ≥769: gövde yüksekliği medya sınırı kadar sabit — önceki/sonraki ile geçerken pencere boyu ve düğmelerin yeri değişmez */
-@media (min-width:769px){dialog.vk-oniz-dlg{width:min(64rem,calc(100% - var(--s6)))}#vk-oniz-govde{min-block-size:min(70vh,40rem)}}
+@media (min-width:769px){#vk-oniz-govde{min-block-size:min(70vh,40rem)}}
+@media (min-width:861px){dialog.vk-oniz-dlg{width:min(64rem,calc(100% - var(--s6)))}}
 /* medya ve "hazırlanıyor" satırı aynı hücrede; medya öğesi baştan en × boy öznitelikleriyle yer tutar (yüklenince kayma yok),
    kutu oranı max-height ile değişirse içerik object-fit:contain ile ortada kalır; yüklenene kadar görünmez */
 #vk-oniz-govde>*{grid-area:1/1}
@@ -505,14 +508,16 @@ body[data-sayfa="kutuphane"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]{
   /* gölge zorunlu renklerde yok: pencere kenarı görünür kalsın */
   :is(#dlg-vk-oniz,#dlg-vk-duz)>.dlg{border:1px solid CanvasText}
 }
-/* ≤560 alttan levha (Düzenle + önizleme): yükseklik içerik kadar (kabuğun ≤768 tam ekranı ezilir), üst köşeler yuvarlak, düğmeler altta
-   tam genişlik, birincil (Kaydet / İndir) üstte; önizlemede önceki/sonraki düğmeleri eylemlerin üstünde ortalı. Emsal kr-stok-dlg */
+/* ≤560 alttan levha (Düzenle + önizleme): yükseklik içerik kadar (kabuğun ≤860 levhası 85dvh sınırıyla ezilir), üst köşeler yuvarlak,
+   düğmeler altta tam genişlik, birincil (Kaydet / İndir) üstte; önizlemede önceki/sonraki eylemlerin altında ortalı (DOM sırası = görsel
+   sıra, Tab yukarı zıplamaz). Uzun ad 2 satırda kesilir (kart adı gibi; tam ad DOM'da, diyalog adı ondan okunur). Emsal kr-stok-dlg */
 @media (max-width:560px){
   body[data-sayfa="kutuphane"] dialog.dlg-k:is(#dlg-vk-duz,#dlg-vk-oniz){width:100%;max-width:none;height:fit-content;max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
   body[data-sayfa="kutuphane"] dialog.dlg-k:is(#dlg-vk-duz,#dlg-vk-oniz)>.dlg{min-height:0;height:auto;max-height:inherit;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px));border-radius:var(--r-xl) var(--r-xl) 0 0}
   body[data-sayfa="kutuphane"] :is(#dlg-vk-duz,#dlg-vk-oniz) .dlg-alt{flex-direction:column;align-items:stretch}
   body[data-sayfa="kutuphane"] :is(#dlg-vk-duz,#dlg-vk-oniz) .dlg-alt>.btn{width:100%;min-height:var(--dokunma-satir)}
-  .vk-oniz-gez{order:-1;justify-content:center;margin-inline-start:0}
+  .vk-oniz-gez{justify-content:center;margin-inline-start:0}
+  #dlg-vk-oniz .vk-dlg-bas .dlg-baslik{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
   .vk-dlg-x,.vk-oniz-gec{min-width:var(--dokunma);min-height:var(--dokunma)}
   #vk-oniz-govde{min-block-size:12rem}
   .vk-oniz__medya{max-height:min(45dvh,40rem)}

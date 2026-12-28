@@ -2,7 +2,7 @@
 // (varlik-sayfa.js f36, varlik.css f31, VCSS eşi aivideo-klip-arayuz.js f30; kutuphane.html / en/library.html diyalog iskeleti + ?v,
 // ai-video TR+EN yalnız ?v); sunucu, varlik.js (V), imzalı video yolu (videoKoru), kabuk diyalog kuralları ve hak/kota/ödeme/yasal metinler değişmez.
 // 1 UX-2 iskelet: başlık satırı (ad h2 + meta + pasif yayın nedeni + ×), alt satır İndir (diyalog birincili) · Düzenle · Kapat, önceki/sonraki
-//   ikon düğmeleri · 2 UX-2 C: dış dialog ≥769 min(64rem, 100% − s6), #vk-oniz-govde ortalı zemin (ölü .vk-oniz__govde kalktı), medya
+//   ikon düğmeleri · 2 UX-2 C: dış dialog ≥861 min(64rem, 100% − s6) (inceleme: 769–860 kabuk levhası), #vk-oniz-govde ortalı zemin (ölü .vk-oniz__govde kalktı), medya
 //   min(70vh, 40rem) + yer tutma · 3 UX-2 gezinme: görünen listede yalnız önizlenebilenler, döngü yok, uçta aria-disabled, ←/→ · 4 UX-2
 //   başlık: meta (metaYaz) + pasif yayın nedeni · 5 UX-2 yükleme: medya baştan yer tutar, hata + Yeniden dene, odak · 6 İndir/Düzenle tek
 //   dokunuş, kapanışta odak · 7 UX-7 diyalog birincili (Ayarlar kalıbı) + ≤560 alttan levha · 8 korunan metinler/işlevler · 9 ?v zinciri
@@ -107,9 +107,13 @@ test("1 HTML TR/EN: önizleme başlık satırı (h2 + meta + gizli yayın nedeni
 });
 
 /* ---------- 2 C: genişlik, gövde, medya ---------- */
-test("2 CSS: dış dialog ≥769 min(64rem, 100% − s6); #vk-oniz-govde ortalı zemin; ölü kurallar kalktı; medya min(70vh, 40rem) + yer tutma (contain, gizli bekleme)", () => {
-  assert.ok(CSS.includes("@media (min-width:769px){dialog.vk-oniz-dlg{width:min(64rem,calc(100% - var(--s6)))}#vk-oniz-govde{min-block-size:min(70vh,40rem)}}"));
-  assert.ok(CSS.includes("#vk-oniz-govde{display:grid;place-items:center;min-width:0;min-block-size:16rem;border-radius:var(--ck-r-md);background:var(--yuzey-2);overflow:hidden}"));
+test("2 CSS: dış dialog ≥861 min(64rem, 100% − s6) (≤860 kabuk levhası ortalı kalır); #vk-oniz-govde ortalı zemin, sütunda küçülmez; ölü kurallar kalktı; medya min(70vh, 40rem) + yer tutma (contain, gizli bekleme)", () => {
+  assert.ok(CSS.includes("@media (min-width:769px){#vk-oniz-govde{min-block-size:min(70vh,40rem)}}"));
+  /* inceleme 2: 769–860'ta kabuğun ≤860 levhası (margin:auto 0 0) genişliği 100% ister; daha özgül genişlik kuralı orada levhayı sola yaslıyordu */
+  assert.ok(CSS.includes("@media (min-width:861px){dialog.vk-oniz-dlg{width:min(64rem,calc(100% - var(--s6)))}}"));
+  assert.equal(CSS.split("dialog.vk-oniz-dlg{width:").length - 1, 1, "genişlik kuralı tek, yalnız ≥861");
+  /* inceleme 1: gövde flex-shrink 0 — kısa ekranda .dlg sütununda min-block-size'a kadar küçülüp medyayı kırpmaz, levha kaydırır */
+  assert.ok(CSS.includes("#vk-oniz-govde{display:grid;place-items:center;flex-shrink:0;min-width:0;min-block-size:16rem;border-radius:var(--ck-r-md);background:var(--yuzey-2);overflow:hidden}"));
   /* sabit yükseklik kuralı taban kuraldan SONRA (aynı özgüllük) */
   assert.ok(CSS.indexOf("#vk-oniz-govde{display:grid") < CSS.indexOf("#vk-oniz-govde{min-block-size:min(70vh,40rem)}"));
   assert.ok(!CSS.includes(".vk-oniz-dlg .sheet") && !CSS.includes(".vk-oniz__govde"), "ölü kurallar yok");
@@ -151,12 +155,16 @@ test("3 gezinme: görünen listede yalnız hazır ve PDF olmayan dosyalar; döng
 test("3b onizGec: uçta false (önizleme değişmez); geçişte onizAc(n), onGez=true, gizli canlı satır ad + meta", () => {
   const D = dom();
   const acilan = [], ogeler = { 1: { id: 1, ad: "a.png" }, 2: { id: 2, ad: "b.png" } };
-  const ctx = vm.createContext({ dOn: { open: true }, onId: "1", onDuyuru: D.el("p"), onBas: { textContent: "b.png" }, onizKomsu: (id, y) => (id === "1" && y === 1 ? "2" : null),
+  const onYayin = D.el("p"); onYayin.hidden = true;
+  const ctx = vm.createContext({ dOn: { open: true }, onId: "1", onDuyuru: D.el("p"), onBas: { textContent: "b.png" }, onYayin, onizKomsu: (id, y) => (id === "1" && y === 1 ? "2" : null),
     onizAc: (n) => acilan.push(n), bul: (id) => ogeler[id], metaYaz: () => "Görsel · 2 MB" });
   vm.runInContext("var onGez=false;" + kes(KOD, "function onizGec(") + ";this.g=onizGec;this.gez=function(){return onGez}", ctx);
   assert.equal(ctx.g(-1), false); assert.deepEqual(acilan, []); assert.equal(ctx.gez(), false);
   assert.equal(ctx.g(1), true); assert.deepEqual(acilan, ["2"]); assert.equal(ctx.gez(), true);
   assert.equal(ctx.onDuyuru.textContent, "b.png. Görsel · 2 MB");
+  /* inceleme 5: pasif yayın nedeni görünüyorsa duyuruya da eklenir (aynı satır, yeni dize yok) */
+  onYayin.textContent = "NEDEN"; onYayin.hidden = false; ctx.g(1);
+  assert.equal(ctx.onDuyuru.textContent, "b.png. Görsel · 2 MB. NEDEN");
   ctx.dOn.open = false; assert.equal(ctx.g(1), false, "kapalıyken yok");
 });
 
@@ -196,11 +204,11 @@ function yukKur({ en = false, blob, imza } = {}) {
   const govde = D.bagla(D.el("div", "vk-oniz")), bas = D.bagla(D.el("h2"));
   const koru = [];
   const ctx = vm.createContext({ L: (tr, e) => (en ? e : tr), str: (x) => (x == null ? "" : String(x)), DIL: en ? "en" : "tr", d: D.d, el: D.el,
-    ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, onGovde: govde, onBas: bas, dOn: { open: true },
+    ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, onGovde: govde, onBas: bas, onDuyuru: D.el("p"), dOn: { open: true },
     V: { blobUrl: blob, imza, hataMesaj: (j) => "HATA:" + j._s, metin: (k) => "METIN:" + k }, videoKoru: (m, id) => koru.push([m.src || null, id]),
     Object, Math, Number, isFinite, String });
   ctx.bul = (id) => ctx.__liste[id];
-  vm.runInContext("var onId=null;" + kes(KOD, "function onizYukle(") + ";this.y=onizYukle;this.idAyarla=function(x){onId=x}", ctx);
+  vm.runInContext("var onId=null,onYukNo=0;" + kes(KOD, "function onizYukle(") + ";this.y=onizYukle;this.idAyarla=function(x){onId=x}", ctx);
   return { ctx, D, govde, bas, koru };
 }
 test("5 yükleme: medya öğesi baştan en × boy ile yer tutar ve yüklenene kadar görünmez; sonra 'hazırlanıyor' kalkar", async () => {
@@ -210,7 +218,7 @@ test("5 yükleme: medya öğesi baştan en × boy ile yer tutar ve yüklenene ka
   assert.equal(img.tagName, "IMG");
   assert.equal(img.getAttribute("width"), "1080"); assert.equal(img.getAttribute("height"), "1350");
   assert.ok(img.sinif.has("vk-oniz__medya--bekle")); assert.equal(img.getAttribute("alt"), "", "beklerken boş alt");
-  assert.equal(govde.cocuk[1].textContent, "Önizleme hazırlanıyor…"); assert.equal(govde.cocuk[1].getAttribute("role"), "status");
+  assert.equal(govde.cocuk[1].textContent, "Önizleme hazırlanıyor…"); assert.equal(govde.cocuk[1].getAttribute("role"), null, "tek canlı bölge #vk-oniz-duyuru");
   assert.equal(govde.getAttribute("aria-busy"), "true");
   coz("blob:x"); await bekle();
   assert.equal(govde.cocuk.length, 1); assert.equal(img.src, "blob:x"); assert.equal(img.getAttribute("alt"), "Ürün kapağı.png");
@@ -265,6 +273,30 @@ test("5d hata: mesaj + Yeniden dene (TR/EN, aria-describedby); Yeniden dene gide
   assert.equal(govde.cocuk[0].cocuk[0].textContent, "HATA:500");
 });
 
+test("5e inceleme 4–5: A → B → A hızlı geçişte A'nın eski yanıtı (başarı ya da hata) yeni A'ya yazılmaz; hata metni kalıcı canlı satıra da yazılır", async () => {
+  for (const ilkHata of [false, true]) {
+    const cozler = [];
+    const { ctx, govde } = yukKur({ blob: () => new Promise((r, x) => cozler.push({ r, x })) });
+    ctx.__liste = { 7: GORSEL }; ctx.idAyarla("7");
+    ctx.y(GORSEL); /* A (1. çağrı) */
+    ctx.idAyarla("9"); govde.textContent = ""; ctx.idAyarla("7"); /* B'ye geçip A'ya dön */
+    ctx.y(GORSEL); /* A (2. çağrı) */
+    const img2 = govde.cocuk[0];
+    if (ilkHata) cozler[0].x(new Error("eski")); else cozler[0].r("blob:eski");
+    await bekle();
+    assert.equal(govde.cocuk[0], img2, "eski yanıt gövdeye dokunmaz"); assert.equal(govde.getAttribute("aria-busy"), "true", "aria-busy erken kalkmaz");
+    assert.equal(ctx.onDuyuru.textContent, "", "eski hata duyurulmaz");
+    cozler[1].r("blob:yeni"); await bekle();
+    assert.equal(img2.src, "blob:yeni"); assert.equal(govde.getAttribute("aria-busy"), null);
+  }
+  const { ctx, govde } = yukKur({ blob: () => Promise.reject(new Error("x")) }); ctx.idAyarla("7"); ctx.y(GORSEL); await bekle();
+  const m = govde.cocuk[0].cocuk[0];
+  assert.equal(m.getAttribute("role"), null, "gövdedeki hata satırı canlı bölge değil");
+  assert.equal(ctx.onDuyuru.textContent, "METIN:kucuk", "hata kalıcı #vk-oniz-duyuru'da");
+  assert.ok(kes(KOD, "function onizYukle(").includes("var id=str(v.id),no=++onYukNo,"));
+  assert.ok(kes(KOD, "function onizYukle(").includes("function eski(){return !dOn.open||onId!==id||no!==onYukNo||!vd.isConnected}"));
+});
+
 /* ---------- 6 İndir / Düzenle / kapanış ---------- */
 test("6 İndir ve Düzenle diyalogdan tek dokunuş; kapanışta medya bırakılır, Düzenle o dosya için açılır, gezinildiyse odak o dosyanın kartına", () => {
   assert.ok(KOD.includes("if(onIndir)onIndir.addEventListener('click',function(){if(onId)indir(onId,onIndir)});"));
@@ -304,8 +336,12 @@ test("7 UX-7: açık diyalogda .btn-ana amber, sayfanın birincili nötr, forced
     'body[data-sayfa="kutuphane"] dialog.dlg-k:is(#dlg-vk-duz,#dlg-vk-oniz)>.dlg{min-height:0;height:auto;max-height:inherit;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px));border-radius:var(--r-xl) var(--r-xl) 0 0}',
     'body[data-sayfa="kutuphane"] :is(#dlg-vk-duz,#dlg-vk-oniz) .dlg-alt{flex-direction:column;align-items:stretch}',
     'body[data-sayfa="kutuphane"] :is(#dlg-vk-duz,#dlg-vk-oniz) .dlg-alt>.btn{width:100%;min-height:var(--dokunma-satir)}',
-    ".vk-oniz-gez{order:-1;justify-content:center;margin-inline-start:0}", ".vk-dlg-x,.vk-oniz-gec{min-width:var(--dokunma);min-height:var(--dokunma)}",
+    ".vk-oniz-gez{justify-content:center;margin-inline-start:0}", ".vk-dlg-x,.vk-oniz-gec{min-width:var(--dokunma);min-height:var(--dokunma)}",
+    "#dlg-vk-oniz .vk-dlg-bas .dlg-baslik{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}",
     ".vk-oniz__medya{max-height:min(45dvh,40rem)}"]) assert.ok(m[0].includes(s), s);
+  /* inceleme 3: ≤560'ta önceki/sonraki görsel sırası DOM sırasıyla aynı (order yok; Tab İndir → Düzenle → Kapat → ‹ ›) */
+  assert.ok(!/\.vk-oniz-gez\{[^}]*order:/.test(CSS), "order yok");
+  for (const h of [H.tr, H.en]) { const o = dlg(h, "dlg-vk-oniz"); assert.ok(o.indexOf("data-kapat>") > 0 && o.lastIndexOf("data-kapat>") < o.indexOf('id="vk-oniz-gez"'), "‹ › Kapat'tan sonra"); }
   assert.ok(CSS.includes('@media (max-width:560px) and (prefers-reduced-motion:no-preference){body[data-sayfa="kutuphane"] dialog:is(#dlg-vk-duz,#dlg-vk-oniz)[open]{animation:st-alttan var(--sure-orta,.2s) var(--egri,ease-out)}}'), "hareket yalnız azaltılmamışken");
   /* amber yalnız birincilde: C'de --accent kenarlık/metin yalnız dolgu kuralında */
   for (const r of CSS.match(/[^{}]+\{[^{}]*var\(--accent\)[^{}]*\}/g) || []) if (/vk-oniz|vk-dlg|dlg-k\[open\]/.test(r)) assert.ok(/background:var\(--accent\)/.test(r), r);

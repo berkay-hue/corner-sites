@@ -1461,24 +1461,28 @@ window.smcKutuphaneBasla=function(a){
   }
   function medyaBirak(){var m=$('video',onGovde);if(m){try{m.pause()}catch(e){}m.removeAttribute('src');try{m.load()}catch(e){}}onGovde.textContent=''}
   /* yükleme (imzalı video yolu ve görsel blob'u değişmedi); hata olursa mesaj + "Yeniden dene". Yeniden dene düğmesi giderken odak
-     başlığa (h2, tabindex -1) geçer (BODY'ye düşmez); yine hata verirse yeni Yeniden dene odak alır */
+     başlığa (h2, tabindex -1) geçer (BODY'ye düşmez); yine hata verirse yeni Yeniden dene odak alır.
+     Her çağrının sırası (no): A → B → A hızlı geçişte A'nın eski yanıtı yeni A'nın gövdesine yazılmaz (iki dalda da). Canlı bölge tek:
+     kalıcı #vk-oniz-duyuru (hata metni oraya da yazılır; gövdedeki satırlar role taşımaz, iki ses üst üste binmez) */
+  var onYukNo=0;
   function onizYukle(v){
-    var id=str(v.id),od=onGovde.contains(d.activeElement);
+    var id=str(v.id),no=++onYukNo,od=onGovde.contains(d.activeElement);
     if(od)onBas.focus();
-    onGovde.textContent='';onGovde.setAttribute('aria-busy','true');
+    onGovde.textContent='';onGovde.setAttribute('aria-busy','true');if(onDuyuru)onDuyuru.textContent='';
     /* medya öğesi baştan, en × boy biliniyorsa öznitelikle yer tutar (C: height auto + object-fit contain); yüklenene kadar görünmez,
        "hazırlanıyor" satırı aynı hücrede. Video: imza → videoKoru → src sırası aynı */
     var w=Math.round(Number(v.en)),h=Math.round(Number(v.boy)),oz=w>0&&h>0&&isFinite(w)&&isFinite(h)?{width:String(w),height:String(h)}:{};
     var vd=v.tur==='video'?el('video','vk-oniz__medya vk-oniz__medya--bekle',null,Object.assign({controls:'',preload:'metadata',playsinline:''},oz))
       :el('img','vk-oniz__medya vk-oniz__medya--bekle',null,Object.assign({alt:''},oz));
-    var bek=el('p','giris-p',L('Önizleme hazırlanıyor…','Preparing preview…'),{role:'status'});
+    var bek=el('p','giris-p',L('Önizleme hazırlanıyor…','Preparing preview…'));
     ekle(onGovde,vd,bek);
     /* başka dosyaya geçildiyse (öğe sökülmüş) kopuk öğeye adres verilmez: kopuk video metadata indirmez */
     var p=v.tur==='video'?V.imza(id).then(function(r){if(!vd.isConnected)return vd;videoKoru(vd,id);vd.src=r.url;return vd})
       :V.blobUrl(id,false).then(function(u){if(!vd.isConnected)return vd;vd.setAttribute('alt',str(v.ad));vd.src=u;return vd});
-    p.then(function(){if(!dOn.open||onId!==id)return;bek.remove();vd.classList.remove('vk-oniz__medya--bekle');onGovde.removeAttribute('aria-busy')},function(j){if(!dOn.open||onId!==id)return;
+    function eski(){return !dOn.open||onId!==id||no!==onYukNo||!vd.isConnected}
+    p.then(function(){if(eski())return;bek.remove();vd.classList.remove('vk-oniz__medya--bekle');onGovde.removeAttribute('aria-busy')},function(j){if(eski())return;
       onGovde.textContent='';onGovde.removeAttribute('aria-busy');
-      var hm=el('p','giris-p',j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('kucuk',DIL),{id:'vk-oniz-hata-m',role:'status'});
+      var mt=j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('kucuk',DIL),hm=el('p','giris-p',mt,{id:'vk-oniz-hata-m'});if(onDuyuru)onDuyuru.textContent=mt;
       var tb=el('button','btn btn-cizgi',L('Yeniden dene','Try again'),{type:'button','aria-describedby':'vk-oniz-hata-m'});
       tb.addEventListener('click',function(){var g=bul(id);if(g&&onId===id&&dOn.open)onizYukle(g)});
       onGovde.appendChild(ekle(el('div','vk-oniz-hata'),hm,tb));
@@ -1493,11 +1497,11 @@ window.smcKutuphaneBasla=function(a){
     if(!acik)a.dlgAc(dOn,tetik);
     onizYukle(v);
   }
-  /* ←/→ ve iki ikon düğmesi. Ekran okuyucu yeni dosyayı gizli canlı satırdan duyar (ad + meta; yeni dize yok). Odak düğmede ya da
+  /* ←/→ ve iki ikon düğmesi. Ekran okuyucu yeni dosyayı gizli canlı satırdan duyar (ad + meta + varsa pasif yayın nedeni; yeni dize yok). Odak düğmede ya da
      diyalogda kalır. Video oynatıcısında ve metin kutusunda oklar oynatıcının/kutunun işidir. */
   function onizGec(yon){
     if(!dOn||!dOn.open||!onId)return false;var n=onizKomsu(onId,yon);if(!n)return false;
-    onGez=true;onizAc(n);var v=bul(n);if(onDuyuru&&v)onDuyuru.textContent=onBas.textContent+'. '+metaYaz(v);return true;
+    onGez=true;onizAc(n);var v=bul(n);if(onDuyuru&&v)onDuyuru.textContent=onBas.textContent+'. '+metaYaz(v)+(onYayin&&!onYayin.hidden&&onYayin.textContent?'. '+onYayin.textContent:'');return true;
   }
   function kartHedef(id){var k=$$('.vk-kart',izgara).filter(function(li){return li.getAttribute('data-id')===id})[0],b=k&&birincil(k);return b&&!b.closest('[hidden]')?b:null}
   if(onOnceki)onOnceki.addEventListener('click',function(){onizGec(-1)});
