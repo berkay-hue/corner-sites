@@ -1,4 +1,8 @@
-/* varlik.css?v=f34 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f35 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f35 (ktux12 inceleme + son ?v artışı; ktux13 f34 üstüne rebase, aşağıdaki f33 etiketli ktux12 notu da bu sürümde; f33 ktux12 hiç yayınlanmadı):
+   Seç çubuğu kalıcı "Geri al" bildirim yığınının üstüne kalkar (--ck-toast-pay, aivideo.css .av-cubuk kalıbı;
+   scroll-padding de payı içerir); forced-colors'ta 0 seçiliyken toplu düğme GrayText; ≤360'ta meşgulken "n seçildi" kırpılmasın diye
+   düğmede gösterge + sayı; ≤560'ta ⋯ paneli çubuğun sağ iç kenarına hizalı (320'de ekran kenarına yapışmaz).
    f34 (ktux13 + inceleme + son ?v artışı): çöp görünümü — h1 üstünde "← Kütüphane" geri bağlantısı (.vk-cop-geri; dokunmatikte 44 px), açıklama tek satır + ince
    kota eki (.vk-copk__not, .vk-copk__kota), satır başında 48 px küçük resim (.vk-cop-oge__kucuk; ≤560'ta eylemler metinle hizalı). İnceleme: geri bağlantısında ok (aria-hidden)
    ile ad arası gap.
@@ -291,6 +295,10 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 #vk-kok .vk-secbar__vaz>.ikon{display:none}
 .vk-secbar__panel{top:auto;bottom:calc(100% + var(--s1));transform-origin:bottom right}
 .vk-secbar__panel:dir(rtl){transform-origin:bottom left}
+/* ktux12 inceleme (#1): kalıcı "Geri al" bildirimi (kit kuralı: kendiliğinden kapanmaz) Seç çubuğunu örtmez — çubuk bildirim yığınının
+   üstüne kalkar (--ck-toast-pay kitin <html>'e yazdığı yığın yüksekliği, yoksa 0; clamp yalnız bildirim varken --s6 aralık ekler — bildirim bölgesinin alt boşluğu paya dahil değil;
+   aivideo.css .av-cubuk kalıbı). ≥861 çerez bandı ve ≤860 alt sekme çubuğu kuralları aşağıda aynı payı ekler */
+.vk-secbar{inset-block-end:calc(var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s6)))}
 .vk-toplu-sil__kisa{font-variant-numeric:tabular-nums}
 /* meşgulken kabuğun dönen göstergesi çöp ikonunun yerine geçer (kit kuralı: ilk ikonun yerine, iki simge yan yana değil) */
 #vk-kok .vk-toplu-sil[aria-busy="true"]>.ikon{display:none}
@@ -336,14 +344,14 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 @media (min-width:861px){
   /* f13: masaüstünde açık çerez bandı (boot.css st-kabuk şeridi .ckb: bottom 0, boy --cerez-h; panel.js html.ckb-acik) yapışkan Seç çubuğunu
      örtmesin — çubuk bandın üst kenarının --s2 üstünde durur; bant kapalıyken (sınıf yok) eski konum (0). ≤860 kuralı aşağıda. */
-  html.ckb-acik:not(.pn-cekmece) .vk-secbar{inset-block-end:calc(var(--cerez-h,0px) + var(--s2))}
+  html.ckb-acik:not(.pn-cekmece) .vk-secbar{inset-block-end:calc(var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))}
   /* f14: çubuk boyu = 2 × --s3 dolgu + --kontrol-k düğme (+ kenarlık, --s2 payının içinde); bant açıkken çubuk bandın --s2 üstünde */
-  html:has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 2)}
-  html.ckb-acik:not(.pn-cekmece):has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 3)}
+  html:has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 2 + var(--ck-toast-pay,0px))}
+  html.ckb-acik:not(.pn-cekmece):has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 3 + var(--ck-toast-pay,0px))}
 }
 @media (max-width:860px){
   /* studyo.css ≤860 px alt sekme çubuğu (fixed) ve açık çerez bandı (--cerez-h, studyo.css ile aynı) yapışkan Seç çubuğunu örtmesin */
-  .vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--cerez-h,0px) + var(--s2))}
+  .vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px))}
 }
 @media (max-width:560px){
   /* ktux7 (UX-1, HI-15): iki sütun kompakt kart — küçük resim 1:1 (≈160 px; 320 px küçük resim DPR 2'de yeterli), dolgu --s2 */
@@ -403,6 +411,9 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   #vk-kok .vk-secbar__vaz>.ikon{display:block;margin-inline-end:0}
   #vk-kok .vk-secbar__diger .btn>.ikon{margin-inline-end:0}
   .vk-secbar__vaz,.vk-secbar__diger .btn{min-width:var(--dokunma);padding-inline:0;justify-content:center}
+  /* ktux12 inceleme (#6): ⋯ paneli çubuğun sağ iç kenarına hizalanır (× düğmesi + aralık kadar sağa) — 320'de kitin 240 px panelinin
+     sol kenarı ekran kenarına yapışmaz */
+  .vk-secbar__panel{inset-inline-end:calc(-1 * (var(--dokunma) + var(--s2)))}
 }
 @media (max-width:360px){
   /* ktux8 inceleme (#1): 320'de yer tutucuya yer — büyüteç ve kenar boşlukları bir adım dar, araç satırı aralığı --s1 ("/" ipucu
@@ -412,6 +423,9 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   #vk-ara{padding-inline:calc(var(--s2) + var(--ikon-s) + var(--s1)) var(--s2)}
   /* ktux9 inceleme (2): kaydedilmemiş kitte renk noktaları gizlenir — "Kaydedilmedi" rozeti kırpılmaz, özet metni … ile kısalır */
   .vk-kit-ac__ipucu--kirli>.vk-kit-ac__renk{display:none}
+  /* ktux12 inceleme (#5): meşgulken "3 seçildi" kırpılmasın — dönen gösterge + sayı ("Taşınıyor…" erişilebilir adda ve duyuruda) */
+  .vk-toplu-sil--mesgul .vk-toplu-sil__uzun{display:none}
+  .vk-toplu-sil--mesgul .vk-toplu-sil__kisa{display:inline}
 }
 /* ktux7: ⋯ küçük resmin üstünde yarı saydam yüzey (desteklenmezse düz --surface, yukarıda) */
 @supports (color:color-mix(in srgb,currentColor 50%,transparent)){@media (max-width:560px){.vk-kart-alt .vk-menu{background:color-mix(in srgb,var(--surface) 86%,transparent)}}} /* lint-izin: küçük resim üstü düğme zemini yüzey renginden yarı saydam */
@@ -427,6 +441,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
      plakası (Canvas) yazıyı ve sayıyı örtmesin diye zorlamasız */
   .vk-toplu-sil{forced-color-adjust:none}
   #vk-kok .btn.vk-toplu-sil>.ikon{stroke:currentColor}
+  /* ktux12 inceleme (#4): zorlamasız düğme 0 seçiliyken de pasif görünür */
+  .vk-toplu-sil:disabled{color:GrayText;border-color:GrayText}
   /* ktux1 (HI-13): bırakma alanı kesik, üzerindeyken kalın düz Highlight — renk olmadan da ayırt edilir */
   .vk-birak{border-style:dashed}
   .vk-birak--uzerinde{border:3px solid Highlight}

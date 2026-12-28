@@ -1,5 +1,5 @@
-// node --test src/smc-kutuphane-ktux12.test.mjs — Kütüphane ktux12 (28.12): Seç kipi ve toplu işlem. Yalnız istemci (varlik-sayfa.js f38,
-// varlik-cop.js f5, varlik.css f33 + VCSS eşi aivideo-klip-arayuz.js f32; kutuphane.html / en/library.html / ai-video TR+EN yalnız ?v).
+// node --test src/smc-kutuphane-ktux12.test.mjs — Kütüphane ktux12 (28.12): Seç kipi ve toplu işlem. Yalnız istemci (varlik-sayfa.js f40,
+// varlik-cop.js f8, varlik.css f35 + VCSS eşi aivideo-klip-arayuz.js f34; ktux13 #1281 üstüne; kutuphane.html / en/library.html / ai-video TR+EN yalnız ?v).
 // Sunucu (W: POST /app/varlik/cop-tasi ktux3, /sil yarim/budanan ktux2) ve varlik.js (V) değişmez; hak/kota/ödeme/yasal metinler bayt bayt aynı.
 // 1 UX-11 seçim rozeti + 390 tek satır çubuk · 2 HI-7 tek istek (50'lik parça, 404 → sıralı) + "Taşınıyor…" · 3 VE-5 "Görünen n dosyayı seç"
 // 4 VE-6 kısmi sonuç tek cümle (taşıma + geri alma kota) · 5 VE-2 budama cümlesi + sayaç · 6 VE-1 yarım satır "“ad” kaldırıldı." · 7 ?v
@@ -189,7 +189,7 @@ function calisKur({ en = false, vc, ogeler = 10, kitIds = [], geri = null } = {}
   const ol = Array.from({ length: ogeler }, (_, i) => ({ id: String(1000 - i), ad: "dosya-" + (i + 1) + ".png", durum: i === 5 ? "yukleniyor" : "hazir" }));
   const kayit = { toast: [], bildir: [], hata: [], kit: [], liste: 0, sil: [], mesgul: [], sayac: 0, geri: [] };
   const o = (ad) => ({ ad, ozn: {}, sinif: new Set(), textContent: "", setAttribute(k, v) { this.ozn[k] = String(v); }, getAttribute(k) { return k in this.ozn ? this.ozn[k] : null; }, removeAttribute(k) { delete this.ozn[k]; },
-    classList: { add(k) { kayit.sinif = (kayit.sinif || new Set()).add(k); }, remove(k) { kayit.sinif && kayit.sinif.delete(k); } }, focus() {} });
+    classList: { add(k) { kayit.sinif = (kayit.sinif || new Set()).add(k); }, remove(k) { kayit.sinif && kayit.sinif.delete(k); } }, focus() { kayit.odak = ad; } });
   const topluSil = o("topluSil"), topluUzun = o("topluUzun"), h = o("h");
   const ctx = vm.createContext({
     L: Lf(en), DIL: en ? "en" : "tr", str: (x) => (x == null ? "" : String(x)), d: { activeElement: null, body: { contains: () => true } },
@@ -199,7 +199,7 @@ function calisKur({ en = false, vc, ogeler = 10, kitIds = [], geri = null } = {}
     gorunen: () => ol, bul: (id) => ol.find((v) => v.id === id) || null, birincil: () => null, secDonus: () => null,
     hataYaz: (j) => kayit.hata.push(j), silSor: (x) => kayit.sil.push(x), copSayac: () => kayit.sayac++, kitTazele: (x) => kayit.kit.push(x),
     yukleListe: () => { kayit.liste++; return Promise.resolve(true); }, secKipAyarla: (v) => { kayit.secKip = v; }, seciliGuncelle: () => {},
-    geriAlCalis: (x) => kayit.geri.push(x), topluSil, topluUzun, topluMesgul: false,
+    geriAlCalis: (x) => kayit.geri.push(x), topluSil, topluUzun, topluMesgul: false, gorunurMu: (x) => !!x,
     proMu: (j) => !!j && j._s === 403, kilitGoster() {}, geriHata: (j) => kayit.hata.push(["geri", j]),
   });
   vm.runInContext("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');var copMesgul=false;" +
@@ -242,6 +242,8 @@ test("4 VE-6: kısmi taşıma tek cümle (TR/EN) — Geri al yalnız taşınanla
     assert.equal(t.kayit.toast[0].metin, en ? "3 files moved to trash, 2 files could not be moved." : "3 dosya çöp kutusuna taşındı, 2 dosya taşınamadı.");
     assert.equal(t.kayit.toast[0].tur, "bilgi"); t.kayit.toast[0].eylemFn(); assert.deepEqual(js(t.kayit.geri[0]), ["1000", "999", "998"]);
     assert.deepEqual([...t.ctx.S.secili], ["997", "996"], "taşınamayanlar seçili");
+    /* inceleme (#1): yeniden denemek için odak (ve bildirim kapanınca dönüş) başlık değil Seç çubuğundaki çöp düğmesi */
+    assert.equal(t.kayit.odak, "topluSil"); assert.equal(t.kayit.toast[0].odakGeri, t.topluSil);
   }
   /* hiçbiri taşınamadıysa bugünkü hata yolu */
   const h = sahteVC({ topluYanit: (x) => ({ uc: true, tasinan: [], yarim: [], kalici: [], budanan: 0, basarisiz: x, hata: { _s: 500 } }) }), t = calisKur({ vc: h, ogeler: 3 });
@@ -260,6 +262,8 @@ test("5 VE-2 + kalici: budama ikinci cümle (TR/EN, tekil/çoğul); aynı istekt
     const u = calisKur({ en, vc: b, ogeler: 2 }); u.ctx.f(u.ol.map((x) => x.id), u.topluSil); await bekle();
     assert.equal(u.kayit.toast[0].metin, en ? "The trash was full, so 1 file was permanently deleted." : "Çöp kutusu dolu olduğu için 1 dosya kalıcı olarak silindi.");
     assert.equal(u.kayit.toast[0].eylem, undefined);
+    /* inceleme (#2): budama (kalıcı silme) varken bilgi tonu; hepsi taşınınca odak başlığa */
+    assert.equal(t.kayit.toast[0].tur, "bilgi"); assert.equal(u.kayit.toast[0].tur, "bilgi"); assert.equal(u.kayit.odak, "h");
   }
   /* tekil /sil budanan da söylenir */
   const s = sahteVC({ tekil: () => ({ ok: true, silindi: true, cop: true, kalici: false, budanan: 2 }) }), t = calisKur({ vc: s });
@@ -275,9 +279,10 @@ test("6 VE-1: yarım satır — tekil '“{ad}” kaldırıldı.' (EN 'removed')
     assert.equal(u.kayit.toast[0].metin, en ? "6 files moved to trash. “dosya-6.png” removed." : "6 dosya çöp kutusuna taşındı. “dosya-6.png” kaldırıldı.");
     u.kayit.toast[0].eylemFn(); assert.ok(!u.kayit.geri[0].includes("995"));
   }
-  /* birden çok yarım: var olan "n dosya silindi." */
+  /* inceleme (#3): birden çok yarım da aynı fiil — "n dosya kaldırıldı." / "n files removed." */
   const t = calisKur({ vc: sahteVC() });
-  assert.equal(t.ctx.ozet({ geri: [], yarim: ["1", "2"], basarisiz: 0, budanan: 0 }, {}, new Set()), "2 dosya silindi.");
+  assert.equal(t.ctx.ozet({ geri: [], yarim: ["1", "2"], basarisiz: 0, budanan: 0 }, {}, new Set()), "2 dosya kaldırıldı.");
+  assert.equal(calisKur({ en: true, vc: sahteVC() }).ctx.ozet({ geri: [], yarim: ["1", "2"], basarisiz: 0, budanan: 0 }, {}, new Set()), "2 files removed.");
   /* eski onaylı yol (destek bilinmezken): yarım yanıt Geri al listesine girmez */
   assert.ok(KOD.includes("if(VC&&j.kalici===false&&j.yarim!==true)copa.push(id)"));
   assert.ok(!/\.innerHTML|insertAdjacentHTML|\.style\b/.test(KOD), "ad textContent ile (toast metni), HTML dizesi / satır içi stil yok");
@@ -302,19 +307,30 @@ test("4 VE-6 [hak/ödeme]: geri alma kota dolunca '3 dosya geri alındı. 2 dosy
 });
 test("yeni dizeler yalnız plandakiler (TR+EN çifti); hak/fiyat/viral alanına girilmez", () => {
   for (const s of ["L(n+' seçildi',n+' selected')", "L('Görünen '+gor.length+' dosyayı seç','Select the '+gor.length+' shown')", "L('Taşınıyor…','Moving…')",
-    "L('Çöp kutusu dolu olduğu için '+b+' dosya kalıcı olarak silindi.'", "L('“'+adlar[r.yarim[0]]+'” kaldırıldı.','“'+adlar[r.yarim[0]]+'” removed.')",
+    "L('Çöp kutusu dolu olduğu için '+b+' dosya kalıcı olarak silindi.'", "L('“'+adlar[r.yarim[0]]+'” kaldırıldı.','“'+adlar[r.yarim[0]]+'” removed.')", "L(y+' dosya kaldırıldı.',y+' files removed.')",
     "L(donen+' dosya geri alındı. '+kalan+' dosya kota dolu olduğu için çöp kutusunda kaldı.'"]) assert.ok(KOD.includes(s), s);
   assert.ok(!/kilitliMi|viral|fiyat|odeme|ödeme/i.test(kes(KOD, "function copOzet(") + kes(KOD, "function copeTasiCalis(") + COP.slice(COP.indexOf("function copeTasiToplu("))));
 });
 
 /* ---------- 7 ?v ---------- */
-test("7 ?v: varlik-sayfa f38, varlik-cop f5, varlik.css f33 (TR/EN), aivideo-klip-arayuz f32 + VCSS f33 (ai-video TR/EN); başlıklar; eski sürüm yok", () => {
+test("7 ?v: varlik-sayfa f40, varlik-cop f8, varlik.css f35 (TR/EN), aivideo-klip-arayuz f34 + VCSS f35 (ai-video TR/EN); başlıklar; eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f33">', '<script src="/assets/varlik-cop.js?v=f5" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f38" defer></script>']) assert.ok(h.includes(s), p + " " + s);
-    for (const e of ["varlik.css?v=f32", "varlik-cop.js?v=f4", "varlik-sayfa.js?v=f37"]) assert.ok(!h.includes(e), p + " eski " + e);
+    for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f35">', '<script src="/assets/varlik-cop.js?v=f8" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f40" defer></script>']) assert.ok(h.includes(s), p + " " + s);
+    for (const e of ["varlik.css?v=f32", "varlik.css?v=f33", "varlik.css?v=f34", "varlik-cop.js?v=f5", "varlik-cop.js?v=f6", "varlik-cop.js?v=f7", "varlik-sayfa.js?v=f37", "varlik-sayfa.js?v=f38", "varlik-sayfa.js?v=f39"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f32" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31"), p); }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f33'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f38 ") && CSS_HAM.startsWith("/* varlik.css?v=f33 ") && COP.startsWith("/* varlik-cop.js?v=f5 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f34" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f35'"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f40 ") && CSS_HAM.startsWith("/* varlik.css?v=f35 ") && COP.startsWith("/* varlik-cop.js?v=f8 "));
+});
+test("inceleme: Seç çubuğu bildirim yığınının üstünde; forced'ta pasif toplu düğme GrayText; 320'de meşgulken sayı; ⋯ paneli çubuğun sağ iç kenarında; ⋯ kitle kapanır", () => {
+  const C = CSS_HAM;
+  assert.ok(C.includes(".vk-secbar{inset-block-end:calc(var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s6)))}"));
+  assert.ok(C.includes("html.ckb-acik:not(.pn-cekmece) .vk-secbar{inset-block-end:calc(var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))}"));
+  assert.ok(C.includes(".vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--cerez-h,0px) + var(--s2) + var(--ck-toast-pay,0px))}"));
+  assert.ok(C.includes(".vk-toplu-sil:disabled{color:GrayText;border-color:GrayText}"));
+  assert.ok(C.includes(".vk-secbar__panel{inset-inline-end:calc(-1 * (var(--dokunma) + var(--s2)))}"));
+  const d360 = C.slice(C.lastIndexOf("@media (max-width:360px){"));
+  assert.ok(d360.includes(".vk-toplu-sil--mesgul .vk-toplu-sil__uzun{display:none}") && d360.includes(".vk-toplu-sil--mesgul .vk-toplu-sil__kisa{display:inline}"));
+  assert.ok(KOD.includes("if(secYok&&!secDigerP.hidden){if(secDigerA.contains(d.activeElement))secVaz.focus();if(!secDigerP.hidden){secDigerB.click();"));
 });

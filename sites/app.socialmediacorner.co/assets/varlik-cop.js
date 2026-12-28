@@ -1,4 +1,5 @@
-/* varlik-cop.js?v=f7 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f8 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   f8 (ktux12 + son ?v artışı; ktux13 f7 üstüne rebase): içerik f7 ile aynı + aşağıdaki ktux12 notu (f5 etiketli; o sürüm yayınlanmadı).
    f7 (ktux13 + inceleme + son ?v artışı): bosalt'ta ağ hatası (_s 0) başarı sayılmaz — eskiden 40 silinip bağlantı kopunca "40 dosya kalıcı olarak silindi" ve sayaç 0 oluyordu.
    İnceleme: yarıda kalınca önceki turlarda silinenler sayaçtan düşer (60 − 40 = 20; sonraki çöp listesi sunucudan tazeler).
    f5 (ktux12): /sil yanıtında budanan (çöp tavanı ya da süresi geçen çöpten kalıcı silinen satır) sayaçtan düşer: sayi = max(0, sayi + 1 − budanan);

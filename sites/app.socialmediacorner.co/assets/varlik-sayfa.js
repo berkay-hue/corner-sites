@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f39 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f40 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f40 (ktux12 inceleme + son ?v artışı; ktux13 f39 üstüne rebase, aşağıdaki f38 etiketli ktux12 notu da bu sürümde; f38 ktux12 hiç yayınlanmadı):
+   kısmi taşımada taşınamayanlar seçili kalınca odak (ve bildirim kapanınca dönüş) Seç çubuğundaki çöp düğmesine;
+   budama varken bildirim bilgi tonunda; birden çok yarım dosya "n dosya kaldırıldı." (tekil "“ad” kaldırıldı." ile aynı fiil); seçenek
+   kalmayınca ⋯ paneli kitin kendi kapatmasıyla kapanır (elle hidden kitin açık panel kaydını eski bırakıyordu). ?v bir kez daha yükseldi.
    f39 (ktux13 + inceleme + son ?v artışı): çöp görünümü — tek başlık (sayfa h1'i "Çöp kutusu", giriş cümlesi gizli, belge başlığı "Çöp kutusu · …"), üstünde
    "← Kütüphane" bağlantısı (h2 "Kütüphane › Çöp kutusu" ve "← Kütüphaneye dön" düğmesi kalktı); açıklama tek satır + kota ince ek (metin
    aynen); satır başında 48 px küçük resim (V.blobUrl önbelleği, ana liste çizimi çöp küçük resimlerini bırakmaz: kucukKoru); kalan ≤3
@@ -614,7 +618,8 @@ window.smcKutuphaneBasla=function(a){
     /* ⋯ öğeleri: hepsi seçiliyken "Tümünü seç" yok, seçim yokken "Seçimi temizle" yok; ikisi de yoksa ⋯ gizli */
     secTumOge.textContent=tumMetin(gor);secTumLi.hidden=hepsi||!gor.length;secTemizLi.hidden=!n;
     var secYok=secTumLi.hidden&&secTemizLi.hidden;
-    if(secYok&&!secDigerP.hidden){if(secDigerA.contains(d.activeElement))secVaz.focus();secDigerP.hidden=true;secDigerB.setAttribute('aria-expanded','false')}
+    /* ktux12 inceleme (#7): panel kitin kendi kapatmasıyla kapanır (elle hidden kitin açık panel kaydını eski bırakır, ⋯ yeniden görününce ilk tık boşa gider) */
+    if(secYok&&!secDigerP.hidden){if(secDigerA.contains(d.activeElement))secVaz.focus();if(!secDigerP.hidden){secDigerB.click();if(!secDigerP.hidden){secDigerP.hidden=true;secDigerB.setAttribute('aria-expanded','false')}}}
     secDigerA.hidden=secYok;
     if(!topluMesgul){
       var tm=(copVar()?L('Çöp kutusuna taşı','Move to trash'):L('Sil','Delete'))+' ('+n+')';
@@ -1260,7 +1265,8 @@ window.smcKutuphaneBasla=function(a){
     else if(g)c.push(g===1?L('“'+adlar[r.geri[0]]+'” çöp kutusuna taşındı.','“'+adlar[r.geri[0]]+'” moved to trash.'):L(g+' dosya çöp kutusuna taşındı.',g+' files moved to trash.'));
     if(g&&r.geri.some(function(id){return kitte.has(id)}))c.push(KIT_COP_M);
     var y=r.yarim.length;
-    if(y)c.push(y===1?L('“'+adlar[r.yarim[0]]+'” kaldırıldı.','“'+adlar[r.yarim[0]]+'” removed.'):L(y+' dosya silindi.',y+' files deleted.'));
+    /* ktux12 inceleme (#3): birden çok yarım dosya da aynı fiille ("kaldırıldı"; plan: toplu yarim[] aynı biçimde) */
+    if(y)c.push(y===1?L('“'+adlar[r.yarim[0]]+'” kaldırıldı.','“'+adlar[r.yarim[0]]+'” removed.'):L(y+' dosya kaldırıldı.',y+' files removed.'));
     var b=r.budanan;
     if(b)c.push(L('Çöp kutusu dolu olduğu için '+b+' dosya kalıcı olarak silindi.',b===1?'The trash was full, so 1 file was permanently deleted.':'The trash was full, so '+b+' files were permanently deleted.'));
     return c.join(' ');
@@ -1313,16 +1319,19 @@ window.smcKutuphaneBasla=function(a){
       }
       /* geri alınabilir = tasinan − kalici (aynı istekte budananlar çöpte değil: Geri al yok, sayaçta düştü) */
       var geri=tasinan.filter(function(id){return kaliciB.indexOf(id)<0});
+      /* ktux12 inceleme (#1): taşınamayanlar seçili kalınca (yeniden dene) odak başlığa değil Seç çubuğundaki çöp düğmesine döner */
+      var donus=S.secKip&&S.secili.size&&gorunurMu(topluSil)?topluSil:h;
       if(hata&&!geri.length&&!yarim.length&&!budanan){hataYaz(hata);if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();yukleListe(false);return}
       if(hata&&!geri.length)hataYaz(hata);
       var metin=copOzet({geri:geri,yarim:yarim,basarisiz:geri.length?basarisiz:0,budanan:budanan},adlar,kitte);
       if(metin){
-        var o={metin:metin,tur:basarisiz&&geri.length?'bilgi':'basari',odakGeri:h};
+        /* ktux12 inceleme (#2): kısmi sonuçta ya da budama (kalıcı silme) varken bilgi tonu; yalnız temiz taşıma başarı */
+        var o={metin:metin,tur:(basarisiz&&geri.length)||budanan?'bilgi':'basari',odakGeri:donus};
         if(geri.length){o.eylem=L('Geri al','Undo');o.eylemFn=function(){geriAlCalis(geri)}}
         if(CK&&typeof CK.toast==='function')CK.toast(o);
         else a.bildir(metin,'ok');
       }
-      if(h)h.focus({focusVisible:false});
+      if(donus===topluSil)topluSil.focus();else if(h)h.focus({focusVisible:false});
       if(S.secKip&&!S.secili.size)secKipAyarla(false);
       copSayac();kitTazele(tasinan);
       yukleListe(false).then(function(ok){
