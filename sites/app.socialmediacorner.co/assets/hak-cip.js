@@ -329,9 +329,12 @@ function onAl(k,tok,govde){var o=window.smcOnIstek,s=o&&o[k];if(!o||typeof o!=='
    Süre (10 sn) ve yanıt işleme aynı; süre dolunca sözün isteği de iptal edilir. SORULDU ilk değersiz bildirilir: ilk sor() bu satırdan
    önce (yukarıdaki tazele()) çalışır, atama onu geri almamalı. */
 var SORULDU;
-function sor(){var t=tok(),h={'Content-Type':'application/json'},g=JSON.stringify({anon:anon()}),on=SORULDU?null:onAl('quota',t,g);SORULDU=true;if(t)h.Authorization='Bearer '+t;
-  var ctl=typeof AbortController==='function'?new AbortController():null,z=ctl?setTimeout(function(){ctl.abort();if(on)on.iptal()},10000):0;
-  return (on?on.p:fetch(API+'/gen/quota',{method:'POST',headers:h,body:g,signal:ctl?ctl.signal:undefined}))
+/* kaux8b: gövde ve seçenekler giris-kapisi.js'ten (window.smcHakIstek; Stüdyo kabuğuyla ortak). Kapısı olmayan tek sayfada (hesap/admin.html) kaynak yok: aynı biçim burada kurulur */
+function hakIstek(t){if(typeof window.smcHakIstek==='function')return window.smcHakIstek(t);
+  var g=JSON.stringify({anon:anon()}),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;return {govde:g,secenek:{method:'POST',headers:h,body:g,credentials:'omit',cache:'no-store'}}}
+function sor(){var t=tok(),q=hakIstek(t),o=q.secenek,on=SORULDU?null:onAl('quota',t,q.govde);SORULDU=true;
+  var ctl=typeof AbortController==='function'?new AbortController():null,z=ctl?setTimeout(function(){ctl.abort();if(on)on.iptal()},10000):0;if(ctl)o.signal=ctl.signal;
+  return (on?on.p:fetch(API+'/gen/quota',o))
     .then(function(r){return r.ok?r.json():null}).then(function(r){return r&&r.ok!==false?r:null},function(){return null})
     .then(function(r){if(z)clearTimeout(z);return r})}
 function tazele(){

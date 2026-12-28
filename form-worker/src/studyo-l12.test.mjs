@@ -320,7 +320,7 @@ test("inceleme #2: hak duvarı görünürken /gen/quota hak geri verirse duvar k
     const cagri = [];
     const D = { view: "duvar", scope, left: 0, kartVar, mesgul: false };
     const ctx = { API: "x", D, d: { dispatchEvent() {} }, CustomEvent: class {}, uretB: oge("button", "uret"),
-      post: () => ({ then: (ok) => ok({ ok: true, left }) }), anonAl: () => "a", depo() {}, avBildir() {}, tsYukle() {}, hakTekrarDuyur() {}, hakYaz() {},
+      hakSor: () => ({ then: (ok) => ok({ ok: true, left }) }), anonAl: () => "a", depo() {}, avBildir() {}, tsYukle() {}, hakTekrarDuyur() {}, hakYaz() {},
       hakAl: (r) => { D.left = r.left; }, kotaUyariYaz() {}, goster: (v, o) => { cagri.push([v, o]); D.view = v; }, duvarGoster: (sc) => cagri.push(["duvarGoster", sc]), duvarSc: () => scope, hakKapali() {} };
     vm.runInNewContext(q + "\nquotaSor(false);", ctx);
     return cagri;
@@ -346,8 +346,8 @@ test("?v: studyo-kabuk.js f46 ve hak-cip.js f25 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f68", p);
-    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f37", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f69", p);
+    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f38", p);
     say.kabuk += k.length; say.hak += c.length;
   }
   assert.ok(say.kabuk >= 20 && say.hak >= 40, JSON.stringify(say));
