@@ -10,7 +10,7 @@
 // der; yeniden kullanım durum='bekliyor' koşuluyla engellenir).
 import {
   API, APP, SMC, REF_RE, ODEME_PARA, noTable, hex, sha256, str, METIN, dilOf, sayfa, istekKoken, admin, iyzFetch, iyzHmac, iyzEsit,
-  faturaSec, odemeHtml, ekOzet, ENGEL_EK_SQL, iyzCfg,
+  faturaSec, odemeHtml, ekOzet, ENGEL_EK_SQL, iyzCfg, formaDon,
 } from "./odeme.js";
 import { PAKET_KATALOG, planLimits, planOf } from "./plans.js";
 import { viralAcik, kilitli, sonKullanma } from "./aivideo-viral-kota.js";
@@ -41,7 +41,7 @@ async function satilabilir(env, user, token, { test = false, yon } = {}) {
 // ---- POST /odeme/paket ----
 export async function paketSayfa(req, env) {
   let f;
-  try { f = await req.formData(); } catch { return sayfa("tr", METIN.tr.istek, 400); }
+  try { f = await req.formData(); } catch { return sayfa("tr", METIN.tr.istek, 400, formaDon(null, "tr", true)); }
   const dil = dilOf(f.get("dil"));
   const t = METIN[dil];
   if (platformSite(env, istekKoken(req)) !== SMC) return sayfa(dil, t.istek, 403);
@@ -62,11 +62,11 @@ export async function paketSayfa(req, env) {
   if (k.tur === "vp" && !(await proGorunur({ env, db: env.DB, origin: APP, token: tok }))) return sayfa(dil, t.viralKapali, 403);
   if (k.test && (!istekTest || !(await admin(env, user.id)))) return sayfa(dil, t.hata, 403);
   if (!c.para.includes(para) || (para === "try" ? k.tl : k.usd) == null) return sayfa(dil, t.hata, 400);
-  if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400);
+  if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400, formaDon(f, dil, true));
   let fa;
   try { fa = await faturaSec(env, f, dil, para, user.id); }
   catch (e) { if (noTable(e)) return sayfa(dil, t.kapali, 503); throw e; }
-  if (fa.hata) return sayfa(dil, [t.fatura, fa.hata], 400);
+  if (fa.hata) return sayfa(dil, [t.fatura, fa.hata], 400, formaDon(f, dil, true));
   // Kilitli hesapta (demo / deneme bitti) hak düşmez: alınan paket kullanılamaz
   if (kilitli(planLimits(user))) return sayfa(dil, t.anaPlanYok, 409);
   try {

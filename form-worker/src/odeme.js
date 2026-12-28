@@ -13,7 +13,7 @@
 // Yenileme/başarısız çekim: POST /odeme/webhook (X-IYZ-SIGNATURE-V3). Dönem bitişi + 3 gün: saatlik odemeCron.
 import { platformSite, bearerToken, sessionUser, smcIpBanned, noEmail } from "./platform.js";
 import { smtpReady, smtpSend, smtpFrom } from "./smtp.js";
-import { planOf, VIRAL_EK } from "./plans.js";
+import { planOf, VIRAL_EK, PAKET_KATALOG } from "./plans.js";
 import { viralAcik } from "./aivideo-viral-kota.js";
 // F18-14 tek seferlik paket akışı (döngüsel içe aktarma: iki modül de birbirinin bağlarını yalnız fonksiyon içinde kullanır)
 import { paketSayfa, paketDonus, paketWebhook, paketCron, paketDurum, sonFatura, faturaGet } from "./odeme-paket.js";
@@ -156,7 +156,7 @@ export const kapali = origin => jsonY({ ok: false, error: "odeme_kapali" }, 503,
 
 export const METIN = {
   tr: {
-    plans: "/fiyatlar", geri: "Planlara dön", iletisim: "Bizimle iletişime geçin", iletisimUrl: "https://socialmediacorner.co/iletisim",
+    plans: "/fiyatlar", geri: "Planlara dön", forma: "Forma dön", iletisim: "Bizimle iletişime geçin", iletisimUrl: "https://socialmediacorner.co/iletisim",
     kapali: ["Online ödeme kapalı", "Online ödeme şu an açık değil. Plan için bizimle iletişime geçebilirsiniz."],
     istek: ["İstek okunamadı", "Lütfen fiyat sayfasından tekrar deneyin."],
     oturum: ["Oturum gerekli", "Oturumunuzun süresi dolmuş olabilir. Panele yeniden giriş yapıp tekrar deneyin."],
@@ -177,7 +177,7 @@ export const METIN = {
       vkn: "Vergi no 10 hane olmalı (boş bırakabilirsiniz).", adres: "Fatura adresi eksik görünüyor.", sehir: "Şehir gerekli.", ulke: "Ülke gerekli." },
   },
   en: {
-    plans: "/en/pricing", geri: "Back to plans", iletisim: "Contact us", iletisimUrl: "https://socialmediacorner.co/en/contact",
+    plans: "/en/pricing", geri: "Back to plans", forma: "Back to the form", iletisim: "Contact us", iletisimUrl: "https://socialmediacorner.co/en/contact",
     kapali: ["Online payment is off", "Online payment is not available right now. Contact us to get a plan."],
     istek: ["Could not read the request", "Please try again from the pricing page."],
     oturum: ["Sign-in required", "Your session may have expired. Sign in to the app again and retry."],
@@ -202,15 +202,58 @@ export const dilOf = v => (v === "en" ? "en" : "tr");
 
 // Küçük sonuç sayfası (CSP: betik yok, yalnız satır içi stil)
 const SAYFA_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
-const SAYFA_STIL = "body{margin:0;background:#f6f6f4;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1a1a1a}"
-  + "main{max-width:560px;margin:48px auto;padding:0 18px}h1{font-size:21px;margin:0 0 10px}p{margin:0 0 14px;color:#444;font-size:15px;line-height:1.5}"
-  + "a{color:#7a4b00}.b{display:inline-block;margin-right:14px}";
-export function sayfa(dil, [baslik, govde], status) {
+// fyux11 marka başlığı: assets/logo.svg yolları satır içi (yeni varlık ya da istek yok; CSP aynı). Harf rengi currentColor → açıkta
+// #4a4a4a, koyuda logo-dark.svg'nin #f3f4f6'sı, forced-colors'ta CanvasText. odeme.test.mjs logo.svg ile eşitliği denetler.
+export const LOGO_HARF = "M12.37 54.6Q6.49 52.9 2.93 50.16L7.1 40.9Q10.52 43.41 15.22 44.93Q19.93 46.44 24.63 46.44Q29.87 46.44 32.37 44.89Q34.88 43.33 34.88 40.75Q34.88 38.85 33.4 37.6Q31.92 36.35 29.6 35.59Q27.29 34.83 23.34 33.92Q17.27 32.48 13.4 31.04Q9.53 29.59 6.76 26.41Q3.99 23.22 3.99 17.91Q3.99 13.28 6.49 9.52Q9 5.76 14.04 3.56Q19.09 1.36 26.38 1.36Q31.46 1.36 36.32 2.57Q41.18 3.79 44.82 6.07L41.03 15.4Q33.66 11.23 26.3 11.23Q21.14 11.23 18.67 12.9Q16.21 14.57 16.21 17.3Q16.21 20.03 19.05 21.36Q21.9 22.69 27.74 23.98Q33.82 25.42 37.69 26.86Q41.56 28.3 44.33 31.42Q47.1 34.53 47.1 39.84Q47.1 44.39 44.56 48.15Q42.01 51.91 36.93 54.11Q31.84 56.31 24.56 56.31Q18.26 56.31 12.37 54.6ZM103.87 55.4L103.8 23.52L88.16 49.78L82.62 49.78L67.06 24.21L67.06 55.4L55.52 55.4L55.52 2.27L65.69 2.27L85.58 35.29L105.16 2.27L115.26 2.27L115.41 55.4ZM14.14 118.33Q7.57 114.8 3.82 108.54Q0.06 102.28 0.06 94.39Q0.06 86.49 3.82 80.23Q7.57 73.97 14.14 70.44Q20.7 66.91 28.9 66.91Q35.81 66.91 41.39 69.34Q46.97 71.77 50.76 76.32L42.87 83.61Q37.48 77.38 29.51 77.38Q24.58 77.38 20.7 79.55Q16.83 81.71 14.67 85.58Q12.51 89.45 12.51 94.39Q12.51 99.32 14.67 103.19Q16.83 107.06 20.7 109.22Q24.58 111.39 29.51 111.39Q37.48 111.39 42.87 105.09L50.76 112.37Q46.97 117 41.35 119.43Q35.73 121.86 28.83 121.86Q20.7 121.86 14.14 118.33ZM69.85 118.29Q63.21 114.73 59.45 108.46Q55.69 102.2 55.69 94.39Q55.69 86.57 59.45 80.31Q63.21 74.04 69.85 70.48Q76.49 66.91 84.76 66.91Q93.04 66.91 99.64 70.48Q106.24 74.04 110.04 80.31Q113.83 86.57 113.83 94.39Q113.83 102.2 110.04 108.46Q106.24 114.73 99.64 118.29Q93.04 121.86 84.76 121.86Q76.49 121.86 69.85 118.29ZM93.27 109.22Q97.06 107.06 99.22 103.19Q101.39 99.32 101.39 94.39Q101.39 89.45 99.22 85.58Q97.06 81.71 93.27 79.55Q89.47 77.38 84.76 77.38Q80.06 77.38 76.26 79.55Q72.47 81.71 70.31 85.58Q68.14 89.45 68.14 94.39Q68.14 99.32 70.31 103.19Q72.47 107.06 76.26 109.22Q80.06 111.39 84.76 111.39Q89.47 111.39 93.27 109.22ZM156.95 120.95L146.7 106.15L146.09 106.15L135.39 106.15L135.39 120.95L123.09 120.95L123.09 67.82L146.09 67.82Q153.15 67.82 158.35 70.17Q163.55 72.53 166.36 76.85Q169.17 81.18 169.17 87.1Q169.17 93.02 166.32 97.31Q163.47 101.6 158.24 103.87L170.15 120.95ZM153.83 80.23Q150.95 77.84 145.41 77.84L135.39 77.84L135.39 96.36L145.41 96.36Q150.95 96.36 153.83 93.93Q156.72 91.5 156.72 87.1Q156.72 82.62 153.83 80.23ZM227.61 67.82L227.61 120.95L217.51 120.95L191.02 88.69L191.02 120.95L178.88 120.95L178.88 67.82L189.05 67.82L215.46 100.08L215.46 67.82ZM281.35 111.08L281.35 120.95L240.21 120.95L240.21 67.82L280.36 67.82L280.36 77.69L252.43 77.69L252.43 89.22L277.1 89.22L277.1 98.79L252.43 98.79L252.43 111.08ZM324.99 120.95L314.74 106.15L314.13 106.15L303.43 106.15L303.43 120.95L291.14 120.95L291.14 67.82L314.13 67.82Q321.19 67.82 326.39 70.17Q331.59 72.53 334.4 76.85Q337.21 81.18 337.21 87.1Q337.21 93.02 334.36 97.31Q331.52 101.6 326.28 103.87L338.19 120.95ZM321.88 80.23Q318.99 77.84 313.45 77.84L303.43 77.84L303.43 96.36L313.45 96.36Q318.99 96.36 321.88 93.93Q324.76 91.5 324.76 87.1Q324.76 82.62 321.88 80.23Z";
+export const LOGO_KOSE = "M121.5 0H368V122H361.5V9.5H121.5ZM154 13H354.5V121.5H348V20.5H154Z";
+const LOGO = `<svg class="od-lg" viewBox="0 0 368 122" width="109" height="36" role="img" aria-label="Social Media Corner"><path fill="currentColor" d="${LOGO_HARF}"/><path fill="#F5B21B" d="${LOGO_KOSE}"/></svg>`;
+// fyux11: panel renkleri (kit tokens.css + marka-smc.css değerleri; sayfa kit dosyası yüklemez), açık/koyu çift (prefers-color-scheme),
+// bağlantılar 44 px düğme, tek amber dolgu yalnız [data-ck-birincil] ("Forma dön"), ≤480 px düğmeler tam genişlik alt alta,
+// forced-colors'ta kenarlı düğme. iyzico formu yalnız koyu temada açık kartta (içeriği kendi açık renklerini varsayar; kırpma yok,
+// açılır taksit listesi/ipucu taşabilir); açık temada iyzico görünümü eskisi gibi.
+const SAYFA_STIL = ":root{color-scheme:light dark;--z:#f3f3f2;--m:#121211;--m2:#3d3d3a;--lg:#4a4a4a;--k:#d1d1ce;--h:#ebebea;--ah:#f5a800;--o:#1d4ed8}"
+  + "@media (prefers-color-scheme:dark){:root{--z:#101010;--m:#ececea;--m2:#c9c9c5;--lg:#f3f4f6;--k:#3a3a37;--h:#252523;--ah:#ffc547;--o:#8ab4f8}"
+  + "#iyzipay-checkout-form:not(:empty){color-scheme:light;color:#121211;background:#fff;border-radius:12px;padding:12px}}"
+  + "body{margin:0;background:var(--z);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--m)}"
+  + ".od-ust,main{max-width:560px;margin:0 auto;padding:0 18px;box-sizing:border-box}"
+  + ".od-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding-top:12px}.od-lg{display:block;color:var(--lg)}"
+  + "main{padding-top:24px;padding-bottom:48px}h1{font-size:21px;line-height:1.3;margin:0 0 10px}p{margin:0 0 14px;color:var(--m2);font-size:15px;line-height:1.5}"
+  + ".od-e{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}"
+  + ".od-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 18px;box-sizing:border-box;"
+  + "border:1px solid var(--k);border-radius:8px;background:transparent;color:var(--m);font-size:15px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none}"
+  + ".od-b:hover{background:var(--h)}.od-b[data-ck-birincil]{background:#ffb71b;border-color:#ffb71b;color:#1f1600}"
+  + ".od-b[data-ck-birincil]:hover{background:var(--ah);border-color:var(--ah)}a:focus-visible{outline:2px solid var(--o);outline-offset:2px}"
+  + "@media (max-width:480px){.od-e .od-b{flex:1 1 100%}}"
+  + "@media (forced-colors:active){.od-b{border-color:LinkText}.od-b[data-ck-birincil]{border-width:2px}}";
+const basHtml = (dil, baslik) => `<!doctype html><html lang="${dil}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
+  + `<meta name="robots" content="noindex"><title>${esc(baslik)} · Social Media Corner</title><style>${SAYFA_STIL}</style></head>`;
+
+// fyux11 "Forma dön": adres yalnız gönderilen seçim alanlarından kurulur (§1 beyaz listesi: plan basic|pro, donem aylik|yillik,
+// urun plan|paket|ek, paket ∈ PAKET_KATALOG). Ürün uçtan çıkar: /odeme/paket → paket, plan=viral → ek. Liste dışı değer düşer.
+// Referer kullanılmaz (panel köken dışını göndermez). Yol sabit (APP + /odeme ya da /en/checkout): açık yönlendirme yok.
+export function formaDon(f, dil, paketUcu = false) {
+  const al = k => (f && typeof f.get === "function" ? str(f.get(k), 20) : "");
+  const q = new URLSearchParams();
+  if (paketUcu) {
+    q.set("urun", "paket");
+    const k = al("paket");
+    if (Object.hasOwn(PAKET_KATALOG, k)) q.set("paket", k);
+  } else if (al("plan") === "viral") q.set("urun", "ek");
+  else {
+    if (ODEME_PLAN.includes(al("plan"))) q.set("plan", al("plan"));
+    if (ODEME_DONEM.includes(al("donem"))) q.set("donem", al("donem"));
+  }
+  const s = q.toString();
+  return `${APP}${dil === "en" ? "/en/checkout" : "/odeme"}${s ? "?" + s : ""}`;
+}
+
+// forma: yalnız 400 istek / onay / fatura yanıtlarında birincil "Forma dön" adresi (formaDon); "Planlara dön" ikincil kalır.
+// Plan/fiyat yok (t.plan, paket t.hata) retlerinde verilmez: aynı seçimle forma dönmek aynı rete döngü olur (YOL fyux11).
+export function sayfa(dil, [baslik, govde], status, forma = null) {
   const t = METIN[dil];
-  const html = `<!doctype html><html lang="${dil}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
-    + `<meta name="robots" content="noindex"><title>${esc(baslik)} · Social Media Corner</title><style>${SAYFA_STIL}</style></head>`
-    + `<body><main><h1>${esc(baslik)}</h1><p>${esc(govde)}</p>`
-    + `<p><a class="b" href="${APP}${t.plans}">${esc(t.geri)}</a><a class="b" href="${t.iletisimUrl}">${esc(t.iletisim)}</a></p></main></body></html>`;
+  const html = `${basHtml(dil, baslik)}<body><header class="od-ust">${LOGO}</header><main><h1>${esc(baslik)}</h1><p>${esc(govde)}</p><p class="od-e">`
+    + (forma ? `<a class="od-b" data-ck-birincil href="${esc(forma)}">${esc(t.forma)}</a>` : "")
+    + `<a class="od-b" href="${APP}${t.plans}">${esc(t.geri)}</a><a class="od-b" href="${t.iletisimUrl}">${esc(t.iletisim)}</a></p></main></body></html>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": SAYFA_CSP } });
 }
 
@@ -291,7 +334,7 @@ async function durum(req, url, env, origin) {
 // POST /odeme/sayfa (form): iyzico ödeme formunu başlatır, nonce'lu CSP'li sayfada gösterir
 async function odemeSayfa(req, env) {
   let f;
-  try { f = await req.formData(); } catch { return sayfa("tr", METIN.tr.istek, 400); }
+  try { f = await req.formData(); } catch { return sayfa("tr", METIN.tr.istek, 400, formaDon(null, "tr")); }
   const dil = dilOf(f.get("dil"));
   const t = METIN[dil];
   if (platformSite(env, istekKoken(req)) !== SMC) return sayfa(dil, t.istek, 403);
@@ -326,11 +369,11 @@ async function odemeSayfa(req, env) {
     ref = ODEME_PLAN.includes(plan) && ODEME_DONEM.includes(donem) && c.para.includes(para) ? c.planlar[`${plan}_${donem}_${para}`] : null;
     if (!ref) return sayfa(dil, t.plan, 400);
   }
-  if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400);
+  if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400, formaDon(f, dil));
   let fa;
   try { fa = await faturaSec(env, f, dil, para, user.id); }
   catch (e) { if (noTable(e)) return sayfa(dil, t.kapali, 503); throw e; }
-  if (fa.hata) return sayfa(dil, [t.fatura, fa.hata], 400);
+  if (fa.hata) return sayfa(dil, [t.fatura, fa.hata], 400, formaDon(f, dil));
   try {
     if (ekPlan) { if (await env.DB.prepare(ENGEL_EK_SQL).bind(user.id).first()) return sayfa(dil, t.ekVar, 409); }
     else if (await env.DB.prepare(ENGEL_SQL).bind(user.id).first()) return sayfa(dil, t.aktif, 409);
@@ -371,9 +414,9 @@ export async function faturaSec(env, f, dil, para, userId) {
 export function odemeHtml(dil, baslik, not, icerik) {
   const t = METIN[dil];
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
-  const html = `<!doctype html><html lang="${dil}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
-    + `<meta name="robots" content="noindex"><title>${esc(baslik)} · Social Media Corner</title><style>${SAYFA_STIL}</style></head>`
-    + `<body><main><h1>${esc(baslik)}</h1><p>${esc(not)} <a href="${APP}${t.plans}">${esc(t.vazgec)}</a></p>`
+  // fyux11: Vazgeç başlıkta, logonun karşısında ikincil düğme (formun üstünde hep görünür)
+  const html = `${basHtml(dil, baslik)}<body><header class="od-ust">${LOGO}<a class="od-b" href="${APP}${t.plans}">${esc(t.vazgec)}</a></header>`
+    + `<main><h1>${esc(baslik)}</h1><p>${esc(not)}</p>`
     + `<div id="iyzipay-checkout-form" class="responsive"></div>${icerik.replace(/<script\b/gi, `<script nonce="${nonce}"`)}</main></body></html>`;
   return new Response(html, { headers: {
     "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer",

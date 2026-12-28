@@ -646,3 +646,148 @@ test("iyzico kurulum: kurulum betiğinin yazdığı tek secret IYZICO worker'ın
   assert.deepEqual(planBul(c, "r5"), { plan: "basic", donem: "aylik", para: "try", test: true });
   assert.equal(planBul(c, "yok"), null);
 });
+
+// ---- fyux11: sunucu ödeme ve ret sayfaları (marka başlığı, koyu tema, 44 px düğme, "Forma dön") ----
+const { sayfa, formaDon, odemeHtml, METIN, LOGO_HARF, LOGO_KOSE } = await import("./odeme.js");
+const birincil = html => [...html.matchAll(/<a class="od-b" data-ck-birincil href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1].replace(/&amp;/g, "&"), m[2]]);
+const ESKI_SAYFA_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+
+test("fyux11 400 ret: birincil 'Forma dön' seçimi taşır (TR /odeme, EN /en/checkout); 'Planlara dön' ikincil; sayfada tek data-ck-birincil", async t => {
+  const { go } = setup();
+  const calls = iyzMock(t, () => null);
+  const post = o => go("POST", "/odeme/sayfa", { headers: FORM, body: formBody({ ...SAYFA_OK, plan: "pro", donem: "yillik", ...o }) });
+  // onay kutusu
+  let r = await post({ mesafeli: "" });
+  assert.equal(r.status, 400);
+  let html = await r.text();
+  assert.deepEqual(birincil(html), [[`${APP}/odeme?plan=pro&donem=yillik`, "Forma dön"]]);
+  assert.equal((html.match(/ data-ck-birincil href=/g) || []).length, 1, "tek birincil öğe");
+  assert.ok(html.includes(`<a class="od-b" href="${APP}/fiyatlar">Planlara dön</a>`), "Planlara dön ikincil (dolgusuz)");
+  assert.ok(html.indexOf("Forma dön") < html.indexOf("Planlara dön"), "birincil önce");
+  // EN: /en/checkout + "Back to the form"
+  r = await post({ dil: "en", para: "usd", tel: "+44 7700 900123", onbilgi: "" });
+  assert.equal(r.status, 400);
+  html = await r.text();
+  assert.deepEqual(birincil(html), [[`${APP}/en/checkout?plan=pro&donem=yillik`, "Back to the form"]]);
+  assert.ok(html.includes(`<a class="od-b" href="${APP}/en/pricing">Back to plans</a>`));
+  // fatura hatası (400) da forma döndürür
+  r = await post({ tel: "12345", donem: "aylik", plan: "basic" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?plan=basic&donem=aylik`, "Forma dön"]]);
+  // plan bulunamadı (400): forma dönmek aynı rete döngü → birincil yok, "Planlara dön" + İletişim eşit
+  for (const o of [{ plan: "enterprise" }, { donem: "haftalik" }, { plan: "test" }]) {
+    r = await post(o);
+    assert.equal(r.status, 400, "ret kodu aynı");
+    html = await r.text();
+    assert.match(html, /<h1>Plan bulunamadı<\/h1>/);
+    assert.equal(birincil(html).length, 0, JSON.stringify(o));
+    assert.ok(html.includes(`<a class="od-b" href="${APP}/fiyatlar">Planlara dön</a>`));
+  }
+  // bozuk gövde (400 istek): seçim yok → yalın /odeme
+  r = await go("POST", "/odeme/sayfa", { headers: { "content-type": "multipart/form-data; boundary=x" }, body: "bozuk" });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme`, "Forma dön"]]);
+  assert.equal(calls.length, 0, "ret yolunda iyzico çağrılmaz");
+});
+
+test("fyux11 formaDon: yalnız §1 beyaz listesi (plan basic|pro, donem aylik|yillik, urun, paket ∈ PAKET); liste dışı düşer; Referer kullanılmaz; yol sabit", async t => {
+  const f = o => new URLSearchParams(o);
+  assert.equal(formaDon(f({ plan: "pro", donem: "yillik" }), "tr"), `${APP}/odeme?plan=pro&donem=yillik`);
+  assert.equal(formaDon(f({ plan: "basic", donem: "aylik" }), "en"), `${APP}/en/checkout?plan=basic&donem=aylik`);
+  assert.equal(formaDon(f({ plan: "test", donem: "haftalik" }), "tr"), `${APP}/odeme`, "test planı ve bilinmeyen dönem düşer");
+  assert.equal(formaDon(f({ plan: "pro&r=https://kotu.example", donem: "yillik\"><b>" }), "tr"), `${APP}/odeme`, "değer kaçışı yok: liste dışı düşer");
+  assert.equal(formaDon(f({ plan: "pro", r: "https://kotu.example", next: "//kotu.example", test: "1", access_token: tok("M"), ad: "Ayşe" }), "tr"),
+    `${APP}/odeme?plan=pro`, "öteki alanlar (yönlendirme, test, jeton, kişisel veri) taşınmaz");
+  assert.equal(formaDon(f({ plan: "viral", donem: "yillik" }), "tr"), `${APP}/odeme?urun=ek`, "ek paket (plan=viral) → urun=ek");
+  assert.equal(formaDon(f({ paket: "vr_besli", plan: "pro" }), "en", true), `${APP}/en/checkout?urun=paket&paket=vr_besli`, "paket ucu: plan taşınmaz");
+  assert.equal(formaDon(f({ paket: "__proto__" }), "tr", true), `${APP}/odeme?urun=paket`, "paket liste dışı düşer");
+  assert.equal(formaDon(null, "tr"), `${APP}/odeme`);
+  assert.equal(formaDon(f({ plan: "pro" }), "de"), `${APP}/odeme?plan=pro`, "en dışı dil → TR yolu");
+  for (const u of [formaDon(f({ plan: "pro" }), "tr"), formaDon(f({}), "en", true)]) assert.match(u, /^https:\/\/app\.socialmediacorner\.co\/(odeme|en\/checkout)(\?|$)/);
+  // Referer başka bir seçim söylese de adres yalnız form alanlarından kurulur
+  const { go } = setup();
+  iyzMock(t, () => null);
+  const r = await go("POST", "/odeme/sayfa", { headers: { ...FORM, referer: `${APP}/odeme?plan=basic&donem=aylik&r=https://kotu.example` }, body: formBody({ ...SAYFA_OK, plan: "pro", donem: "yillik", onbilgi: "" }) });
+  assert.equal(r.status, 400);
+  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?plan=pro&donem=yillik`, "Forma dön"]]);
+});
+
+test("fyux11 değişmeyenler: ret kodları + metinler (METIN özeti), 'Forma dön' yalnız 400'de, sonuç sayfası CSP'si ve başlıkları aynı", async t => {
+  // METIN (yeni 'forma' dizesi hariç) fyux11 öncesiyle birebir: siz dili, ret ve fatura metinleri K19'a kadar değişmez
+  const kopya = JSON.parse(JSON.stringify(METIN));
+  delete kopya.tr.forma; delete kopya.en.forma;
+  assert.equal(createHash("sha256").update(JSON.stringify(kopya)).digest("hex"), "f601f83be988985845ed773915abf867685ea2b4601ff9b7166adb8c8823100c");
+  assert.deepEqual([METIN.tr.forma, METIN.en.forma], ["Forma dön", "Back to the form"]);
+  // Başlık + gövde metni aynen, kaçışlı
+  for (const dil of ["tr", "en"]) for (const k of ["kapali", "istek", "oturum", "dogrula", "plan", "onay", "aktif", "cok", "hata", "ekKapali", "viralKapali", "anaPlanYok", "ekVar"]) {
+    const [b, g] = METIN[dil][k];
+    const html = await sayfa(dil, METIN[dil][k], 400).text();
+    const esc = s => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;");
+    assert.ok(html.includes(`<h1>${esc(b)}</h1><p>${esc(g)}</p>`), `${dil}.${k}`);
+    assert.ok(html.includes(`<title>${esc(b)} · Social Media Corner</title>`));
+    assert.equal(birincil(html).length, 0, "forma verilmeyince birincil yok");
+  }
+  const s = sayfa("tr", METIN.tr.oturum, 401);
+  assert.equal(s.status, 401);
+  assert.deepEqual(Object.fromEntries(s.headers), { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": ESKI_SAYFA_CSP });
+  // Uçtan: 401 / 409 / 503 / 403 sayfalarında Forma dön yok, kodlar aynı
+  const { db, go } = setup();
+  iyzMock(t, () => null);
+  const post = (o, origin = APP) => go("POST", "/odeme/sayfa", { headers: FORM, body: formBody({ ...SAYFA_OK, ...o }), origin });
+  for (const [o, kod, origin] of [[{ access_token: "kisa" }, 401], [{}, 403, "https://kotu.example"]]) {
+    const r = await post(o, origin);
+    assert.equal(r.status, kod);
+    assert.equal(birincil(await r.text()).length, 0, String(kod));
+  }
+  aktif(db, { ref: "sub-var" });
+  const r409 = await post({});
+  assert.equal(r409.status, 409);
+  const h409 = await r409.text();
+  assert.match(h409, /Aboneliğiniz zaten var/);
+  assert.equal(birincil(h409).length, 0);
+  const kapali = setup({ env: {} });
+  const r503 = await kapali.go("POST", "/odeme/sayfa", { headers: FORM, body: formBody(SAYFA_OK) });
+  assert.equal(r503.status, 503);
+  assert.equal(birincil(await r503.text()).length, 0);
+});
+
+test("fyux11 görünüm: satır içi logo (assets/logo.svg ile aynı yollar), color-scheme + koyu çift, 44 px düğme bağlantılar, betik/görsel isteği yok", async () => {
+  const logo = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/logo.svg", import.meta.url), "utf8");
+  const yollar = [...logo.matchAll(/<path fill="([^"]+)" d="([^"]+)"\/>/g)].map(m => m[2]);
+  assert.deepEqual(yollar, [LOGO_HARF, LOGO_KOSE], "logo yolları sitedekiyle aynı (yeni varlık yok)");
+  const html = await sayfa("tr", METIN.tr.onay, 400, formaDon(new URLSearchParams({ plan: "pro" }), "tr")).text();
+  assert.ok(html.includes(`<header class="od-ust"><svg class="od-lg" viewBox="0 0 368 122" width="109" height="36" role="img" aria-label="Social Media Corner"><path fill="currentColor" d="${LOGO_HARF}"/><path fill="#F5B21B" d="${LOGO_KOSE}"/></svg></header>`));
+  const stil = html.match(/<style>([^<]+)<\/style>/)[1];
+  assert.match(stil, /:root\{color-scheme:light dark;/);
+  assert.match(stil, /@media \(prefers-color-scheme:dark\)\{:root\{--z:#101010;--m:#ececea;/, "koyu zemin/metin çifti (kit tokens.css koyu değerleri)");
+  assert.match(stil, /\.od-b\{[^}]*min-height:44px;min-width:44px;/);
+  assert.match(stil, /\.od-b\[data-ck-birincil\]\{background:#ffb71b;border-color:#ffb71b;color:#1f1600\}/, "amber yalnız birincilde");
+  assert.match(stil, /@media \(forced-colors:active\)\{\.od-b\{border-color:LinkText\}/);
+  assert.match(stil, /@media \(max-width:480px\)\{\.od-e \.od-b\{flex:1 1 100%\}\}/);
+  // Her bağlantı düğme sınıflı; betik, görsel, satır içi style özniteliği yok (CSP: betik yok, img 'self')
+  const linkler = [...html.matchAll(/<a\b[^>]*>/g)].map(m => m[0]);
+  assert.equal(linkler.length, 3);
+  for (const a of linkler) assert.match(a, /^<a class="od-b"/);
+  assert.doesNotMatch(html, /<script|<img|style="/);
+});
+
+test("fyux11 iyzico sayfası: logo + Vazgeç başlıkta 44 px düğme; nonce'lu CSP yapısı ve iyzico gövdesi aynı; form koyu temada açık kartta", async () => {
+  const r = odemeHtml("tr", METIN.tr.odemeBaslik, METIN.tr.odemeNot, "<script src=\"https://static.iyzipay.com/x.js\"></script>");
+  const html = await r.text();
+  const csp = r.headers.get("content-security-policy");
+  const nonce = csp.match(/'nonce-([0-9a-f]{32})'/)[1];
+  assert.equal(csp, `default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; connect-src https://*.iyzipay.com https://*.iyzico.com; frame-src https:; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'`);
+  assert.deepEqual([r.headers.get("referrer-policy"), r.headers.get("cache-control"), r.headers.get("x-robots-tag")], ["no-referrer", "no-store", "noindex"]);
+  assert.ok(html.includes(`<a class="od-b" href="${APP}/fiyatlar">Vazgeç</a></header>`), "Vazgeç başlıkta ikincil düğme");
+  assert.ok(html.includes(`<h1>Güvenli ödeme</h1><p>Kart bilgileriniz Social Media Corner&#39;a değil, doğrudan iyzico&#39;ya iletilir.</p>`));
+  assert.ok(html.includes(`<div id="iyzipay-checkout-form" class="responsive"></div><script nonce="${nonce}" src="https://static.iyzipay.com/x.js"></script></main>`));
+  assert.equal((html.match(/ data-ck-birincil href=/g) || []).length, 0, "iyzico sayfasında amber yok (birincil iyzico'nun Öde düğmesi)");
+  const stil = html.match(/<style>([^<]+)<\/style>/)[1];
+  assert.match(stil, /@media \(prefers-color-scheme:dark\)\{:root\{[^}]*\}#iyzipay-checkout-form:not\(:empty\)\{color-scheme:light;color:#121211;background:#fff;border-radius:12px;padding:12px\}\}/,
+    "açık kart yalnız koyu temada");
+  assert.equal((stil.match(/#iyzipay-checkout-form/g) || []).length, 1, "açık temada iyzico kuralı yok");
+  assert.doesNotMatch(stil, /overflow:hidden/, "iyzico açılır öğeleri kırpılmaz");
+  const en = await odemeHtml("en", METIN.en.paketBaslik, METIN.en.paketNot, "").text();
+  assert.ok(en.includes(`<a class="od-b" href="${APP}/en/pricing">Cancel</a></header>`));
+  assert.ok(en.startsWith(`<!doctype html><html lang="en">`));
+});
