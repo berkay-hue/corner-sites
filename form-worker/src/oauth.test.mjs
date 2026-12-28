@@ -47,6 +47,7 @@ const POST_AUD = readFileSync(new URL("../migrations/0010_post_audience.sql", im
 const SCOPED = readFileSync(new URL("../migrations/0011_meta_scoped.sql", import.meta.url), "utf8");
 const LI_POSTS_SQL = readFileSync(new URL("../migrations/0013_linkedin_posts.sql", import.meta.url), "utf8");
 const SOCIAL_SITE = readFileSync(new URL("../migrations/0028_social_site.sql", import.meta.url), "utf8");
+const LAST_SYNC = readFileSync(new URL("../migrations/0061_social_last_sync.sql", import.meta.url), "utf8");
 
 // Testin ihtiyacı kadar D1: prepare().bind().all/first/run, batch (gerçek D1 gibi atomik), exec
 function d1(db) {
@@ -92,6 +93,7 @@ function freshDb() {
   db.exec(SCOPED);
   db.exec(LI_POSTS_SQL);
   db.exec(SOCIAL_SITE);
+  db.exec(LAST_SYNC);
   return db;
 }
 
@@ -2669,7 +2671,7 @@ test("LinkedIn: marka bağlar; token şifreli saklanır (yenileme yok), eski tok
   const li = liRow(list.connections);
   assert.deepEqual({ ...li, updated_at: typeof li.updated_at, connected_at: typeof li.connected_at }, {
     platform: "linkedin", status: "connected", configured: true, handle: "Ayşe Yılmaz", label: null, label_code: null, updated_at: "string",
-    connected_at: "string",
+    last_sync_at: null, connected_at: "string",
   });
 
   // İlk senkrondan önce ölçüm yok
@@ -2756,7 +2758,7 @@ test("roller: üç rol de linkedin bağlar (token saklanır, ilk senkrona kadar 
     assert.deepEqual(narrowed.connectable, ["instagram", "tiktok", "youtube"]);
     assert.deepEqual(liRow(narrowed.connections), {
       platform: "linkedin", status: "no_api", configured: false, handle: null, label: NO_DATA, label_code: "no_data", updated_at: null,
-      connected_at: null,
+      last_sync_at: null, connected_at: null,
     });
     assert.deepEqual(fail(await finish(call, u.token, ticket)), [400, "no_api"]);
     assert.deepEqual(fail(await finish(call, u.token, ticket)), [400, "ticket"]);
@@ -2842,7 +2844,7 @@ test("liste: configured her satırda boolean ve kapalı kipten bağımsız; link
     assert.deepEqual(connections.map(c => c.platform), LISTED);
     assert.equal(connections.filter(c => c.platform === "linkedin").length, 1);
     for (const c of connections) {
-      assert.deepEqual(Object.keys(c), ["platform", "status", "configured", "handle", "label", "label_code", "updated_at", "connected_at"]);
+      assert.deepEqual(Object.keys(c), ["platform", "status", "configured", "handle", "label", "label_code", "updated_at", "last_sync_at", "connected_at"]);
       assert.equal(typeof c.configured, "boolean");
     }
   }
@@ -6104,4 +6106,126 @@ test("synctik4 Instagram o2 eski imleci: synctik3'ün yarım turu (o1 ilk 6'yı 
   assert.deepEqual(parcaOf("tiktok", PARCA_O1B), { tur: "liste", k: 1 });
   assert.deepEqual(parcaOf("instagram", PARCA_O1B, false), { tur: "olcum", k: PARCA_OLCUM });
   assert.ok(PARCA_O1B < KIRA_EK);
+});
+
+// hsux12: "Son eşitleme" yalnız biten senkron turundan (social_accounts.last_sync_at, 0061; syncDue bitir). updated_at'i yazan öteki yollar
+// (hata, uyuşmazlık sayacı, ara parça, yeniden bağlama) last_sync_at'e dokunmaz; liste yeniden bağlamadan önceki turu döndürmez
+test("hsux12 last_sync_at: yalnız biten tur yazar; hata, uyuşmazlık ve ara parça yazmaz; liste alanı döner, yeniden bağlamadan öncekini değil", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, call, join } = await setup({ ...TT_ENV, OAUTH_TOKEN_KEY: KEY, POSTS_ENABLED: "1" });
+  const a = await join("brand", "son@x.co");
+  await seed(db, env, a.id, "tiktok", "tt-1");
+  const satir = () => ({ ...db.prepare("SELECT last_sync_at, updated_at, next_sync_at FROM social_accounts WHERE user_id = ? AND platform = 'tiktok'").get(a.id) });
+  const liste = async () => (await call("GET", "/app/connections", { token: a.token })).body.connections.find(c => c.platform === "tiktok");
+  const vadeli = () => db.prepare("UPDATE social_accounts SET next_sync_at = NULL WHERE user_id = ?").run(a.id);
+  const eski = () => db.prepare(`UPDATE social_accounts SET last_sync_at = '2000-01-02 00:00:00', updated_at = '2000-01-02 00:00:00',
+    connected_at = '2000-01-01 00:00:00', created_at = '2000-01-01 00:00:00' WHERE user_id = ?`).run(a.id);
+
+  // Hiç eşitlenmemiş bağ: updated_at dolu, last_sync_at null (yanıtta alan var, değeri null)
+  let r = await liste();
+  assert.equal(r.status, "connected");
+  assert.ok(r.updated_at);
+  assert.ok("last_sync_at" in r);
+  assert.equal(r.last_sync_at, null);
+
+  // Ara parça (gönderiler açık: l1 → ölçüm; parca 1 yalnız l1'i koşar): tur bitmedi, last_sync_at yok
+  const ara = await syncDueTam(env, fakeFetch(ttRoutes()), { budget: 60, d1: 80, parca: 1 });
+  assert.deepEqual([ara.synced, ara.ara], [0, 1]);
+  assert.equal(satir().last_sync_at, null);
+  assert.equal((await liste()).last_sync_at, null);
+
+  // Turun kalanı: tur bitti → last_sync_at şimdi (aynı UPDATE), liste döner
+  const son = await syncDueTam(env, fakeFetch(ttRoutes()), { budget: 60, d1: 80 });
+  assert.equal(son.synced, 1);
+  const s1 = satir();
+  assert.match(s1.last_sync_at, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+  assert.ok(Math.abs(Date.parse(s1.last_sync_at.replace(" ", "T") + "Z") - Date.now()) < 5000, s1.last_sync_at);
+  r = await liste();
+  assert.equal(r.last_sync_at, s1.last_sync_at);
+  assert.equal(r.status, "connected");
+
+  // Başarısız tur (ölçüm ucu 500): hata işareti updated_at'i yazar, last_sync_at yerinde
+  eski(); vadeli();
+  const bozuk = fakeFetch(ttRoutes([[`${TT}/user/info/`, [500, { error: { code: "internal_error", message: "" } }]]]));
+  assert.equal((await syncDueTam(env, bozuk, { budget: 60, d1: 80 })).failed, 1);
+  let s = satir();
+  assert.equal(s.last_sync_at, "2000-01-02 00:00:00");
+  assert.notEqual(s.updated_at, "2000-01-02 00:00:00", "hata işareti updated_at'i yazdı (eski davranış: kart 'az önce' derdi)");
+  r = await liste();
+  assert.deepEqual([r.status, r.reason, r.last_sync_at], ["error", "sync", "2000-01-02 00:00:00"]);
+
+  // Kimlik uyuşmazlığı (sayaç, sınırın altında): updated_at yazılır, last_sync_at yerinde
+  db.prepare("UPDATE social_accounts SET error = NULL WHERE user_id = ?").run(a.id);
+  eski(); vadeli();
+  const baska = fakeFetch(ttRoutes([[`${TT}/user/info/`, [200, { data: { user: { open_id: "tt-baska", username: "x", follower_count: 1 } }, error: { code: "ok", message: "" } }]]]));
+  assert.equal((await syncDueTam(env, baska, { budget: 60, d1: 80 })).changed, 1);
+  s = satir();
+  assert.equal(s.last_sync_at, "2000-01-02 00:00:00");
+  assert.notEqual(s.updated_at, "2000-01-02 00:00:00");
+  assert.equal(db.prepare("SELECT sync_changes FROM social_accounts WHERE user_id = ?").get(a.id).sync_changes, 1);
+
+  // Yeniden bağlama (connected_at son turdan yeni): önceki bağın turu sayılmaz → null; updated_at yine dolu
+  db.prepare("UPDATE social_accounts SET connected_at = datetime('now'), sync_changes = 0 WHERE user_id = ?").run(a.id);
+  r = await liste();
+  assert.equal(r.last_sync_at, null);
+  assert.ok(r.updated_at);
+  // Sonraki tam tur yine yazar
+  vadeli();
+  db.prepare("UPDATE social_accounts SET connected_at = '2000-01-03 00:00:00' WHERE user_id = ?").run(a.id);
+  assert.equal((await syncDue(env, fakeFetch(ttRoutes()))).synced, 1);
+  assert.notEqual(satir().last_sync_at, "2000-01-02 00:00:00");
+  assert.equal((await liste()).last_sync_at, satir().last_sync_at);
+});
+
+test("hsux12 last_sync_at: göç (0061) uygulanmadan worker düşmez — senkron turu biter, liste alanı göndermez (updated_at'e düşer)", async t => {
+  const log = t.mock.method(console, "log", () => {});
+  const db = freshDb();
+  db.exec("ALTER TABLE social_accounts DROP COLUMN last_sync_at");
+  const { env, call, join } = await setup({ ...TT_ENV, OAUTH_TOKEN_KEY: KEY }, db);
+  const a = await join("brand", "gocsuz@x.co");
+  await seed(db, env, a.id, "tiktok", "tt-1");
+  MISSING.last_sync_at = false;
+  try {
+    const r = await syncDueTam(env, fakeFetch(ttRoutes()), { budget: 60, d1: 80 });
+    assert.deepEqual([r.synced, r.failed, r.changed], [1, 0, 0]);
+    near(due(db, a.id), 1435);
+    assert.equal(MISSING.last_sync_at, true);
+    assert.ok(log.mock.calls.some(c => c.arguments.join(" ") === "no column last_sync_at"));
+    assert.equal(count(db, "metric_snapshots"), 1);
+    const tt = (await call("GET", "/app/connections", { token: a.token })).body.connections.find(c => c.platform === "tiktok");
+    assert.equal(tt.status, "connected");
+    assert.ok(tt.updated_at);
+    assert.equal("last_sync_at" in tt, false);
+    // Bayrak kalkınca (yeni isolate) ve sütun hâlâ yoksa liste de sütunsuz yola bir kez düşer
+    MISSING.last_sync_at = false;
+    const l = await listConnections(env, a.id, "brand");
+    assert.equal("last_sync_at" in l.find(c => c.platform === "tiktok"), false);
+    assert.equal(MISSING.last_sync_at, true);
+  } finally {
+    MISSING.last_sync_at = false;
+  }
+});
+
+test("hsux12 kolonOr: yalnız o sütunun 'no such column' hatasında bir kez sütunsuz; başka hata atılır; bütçe yoksa ilk hata", async t => {
+  t.mock.method(console, "log", () => {});
+  const { kolonOr, kolonYok } = await import("./oauth.js");
+  assert.equal(kolonYok(new Error("D1_ERROR: no such column: last_sync_at: SQLITE_ERROR"), "last_sync_at"), true);
+  assert.equal(kolonYok(new Error("no such column: last_sync_atx"), "last_sync_at"), false);
+  assert.equal(kolonYok(new Error("no such table: social_accounts"), "last_sync_at"), false);
+  try {
+    MISSING.last_sync_at = false;
+    const seen = [];
+    const v = await kolonOr("last_sync_at", son => { seen.push(son); if (son) throw new Error("no such column: last_sync_at"); return "sutunsuz"; });
+    assert.deepEqual([v, seen, MISSING.last_sync_at], ["sutunsuz", [true, false], true]);
+    // Bayrak açıkken doğrudan sütunsuz (yeniden deneme yok)
+    seen.length = 0;
+    assert.equal(await kolonOr("last_sync_at", son => { seen.push(son); return "x"; }), "x");
+    assert.deepEqual(seen, [false]);
+    MISSING.last_sync_at = false;
+    await assert.rejects(kolonOr("last_sync_at", () => { throw new Error("UNIQUE constraint failed"); }), /UNIQUE/);
+    assert.equal(MISSING.last_sync_at, false);
+    await assert.rejects(kolonOr("last_sync_at", son => { if (son) throw new Error("no such column: last_sync_at"); return 1; }, () => false), /no such column/);
+  } finally {
+    MISSING.last_sync_at = false;
+  }
 });

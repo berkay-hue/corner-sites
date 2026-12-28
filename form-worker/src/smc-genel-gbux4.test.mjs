@@ -71,7 +71,7 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.doesNotMatch(z.replace(zb, ""), /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f72">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f99" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f100" defer></script>'));
   });
 }
 

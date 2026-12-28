@@ -9,7 +9,7 @@
 //    Sayı gönderimde işaretlenen alanların kurallarla sessiz sınanmasından gelir (yazmak sayıyı düşürmez, alan geçerli olunca düşer);
 //    yerinde güncelleme aria-live="off", duyuru yalnız gönderimde.
 // 5) Sol panel tikleri ve rozet noktası nötr (--au-tik = sahne ikincil mürekkebi); kart metinleri (hak) aynı.
-// ?v: smc-hesap.js f99 (33 HTML; hsux7 artırdı, hsux8 f90), studyo-auth.css f18 (16 HTML); MV hesap-giris f8.
+// ?v: smc-hesap.js f100 (33 HTML; hsux7 artırdı, hsux8 f90), studyo-auth.css f18 (16 HTML); MV hesap-giris f8.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -275,19 +275,19 @@ test("değişmeyenler: KVKK ve AI onay metinleri, deneme etiketi TR", () => {
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f99 (33; hsux7), studyo-auth.css f18 (16) TR + EN; eski sürüm yok; MV hesap-giris f8; V tablolarında f95 başta", () => {
+test("?v: smc-hesap.js f100 (33; hsux7), studyo-auth.css f18 (16) TR + EN; eski sürüm yok; MV hesap-giris f8; V tablolarında f95 başta", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f99" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f100" defer><\/script>/g) || []).length;
     say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[0-9]|9[0-3])"|studyo-auth\.css\?v=f1[0-7]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8',/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87",'), f);
 });
