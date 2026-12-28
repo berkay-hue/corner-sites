@@ -9,7 +9,7 @@
 //    Sayı gönderimde işaretlenen alanların kurallarla sessiz sınanmasından gelir (yazmak sayıyı düşürmez, alan geçerli olunca düşer);
 //    yerinde güncelleme aria-live="off", duyuru yalnız gönderimde.
 // 5) Sol panel tikleri ve rozet noktası nötr (--au-tik = sahne ikincil mürekkebi); kart metinleri (hak) aynı.
-// ?v: smc-hesap.js f90 (33 HTML; hsux4 f89 üstüne), studyo-auth.css f18 (16 HTML); MV hesap-giris f8.
+// ?v: smc-hesap.js f91 (33 HTML; hsux5 artırdı, hsux8 f90), studyo-auth.css f18 (16 HTML); MV hesap-giris f8.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -275,7 +275,7 @@ test("değişmeyenler: KVKK ve AI onay metinleri, deneme etiketi TR", () => {
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f90 (33), studyo-auth.css f18 (16) TR + EN; eski sürüm yok; MV hesap-giris f8; V tablolarında f90 başta", () => {
+test("?v: smc-hesap.js f91 (33), studyo-auth.css f18 (16) TR + EN; eski sürüm yok; MV hesap-giris f8; V tablolarında f91 başta", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

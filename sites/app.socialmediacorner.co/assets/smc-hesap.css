@@ -697,7 +697,7 @@ body[data-sayfa="kurulum"] .st-icerik .adimlar{display:flex;flex-wrap:nowrap;ali
 body[data-sayfa="kurulum"] .st-icerik .adimlar li{display:flex;align-items:center;gap:var(--s2);flex:0 1 auto;min-width:0;color:var(--ink3);font:var(--t-13);font-weight:var(--ck-fw-orta);white-space:nowrap}
 body[data-sayfa="kurulum"] .st-icerik .adimlar li::before{content:"";flex:0 1 var(--s6);min-width:var(--s2);width:var(--s6);height:1px;border-radius:0;background:var(--cizgi-guclu)}
 body[data-sayfa="kurulum"] .st-icerik .adimlar li:first-child::before{content:none}
-body[data-sayfa="kurulum"] .st-icerik .adimlar li>span:not(.adim-no){display:inline;overflow:hidden;text-overflow:ellipsis}
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-ad{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis}
 body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-no{display:grid;place-items:center;flex:none;width:var(--isaret-k);height:var(--isaret-k);border:1px solid var(--edge);border-radius:50%;background:var(--surface);color:var(--ink2);font:var(--t-12);font-weight:var(--ck-fw-kalin);font-variant-numeric:tabular-nums}
 body[data-sayfa="kurulum"] .st-icerik .adimlar li.bitti{color:var(--ink2)}
 body[data-sayfa="kurulum"] .st-icerik .adimlar li.bitti::before,
@@ -764,7 +764,7 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle:hover{background:var(--yuzey-
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:1 1 100%;margin-left:0;justify-content:flex-start;min-height:var(--s7);padding-left:0}
 }
 @media (max-width:520px){
-  body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>span:not(.adim-no){display:none}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"]) .adim-ad{display:none}
   body[data-sayfa="kurulum"] .st-icerik .ozet .dokum{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -776,7 +776,7 @@ body:is([data-sayfa="gecmis"],[data-sayfa="kurulum"],[data-sayfa="baglantilar"])
   /* kurulum adım çubuğu: üç nokta yerine satır kırılır */
   body[data-sayfa="kurulum"] .st-icerik .adimlar{flex-wrap:wrap;row-gap:var(--s1);padding:var(--s1) 0;overflow:visible}
   body[data-sayfa="kurulum"] .st-icerik .adimlar li{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-  body[data-sayfa="kurulum"] .st-icerik .adimlar li>span:not(.adim-no){overflow:visible;text-overflow:clip}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-ad{overflow:visible;text-overflow:clip}
   /* bağlantı kartı: hesap adı, neden ve izin satırı boşluksuz uzun dizgide (e-posta, kullanıcı adı) kart dışına taşmaz */
   body[data-sayfa="baglantilar"] .st-icerik .bag-kart>p{overflow-wrap:anywhere}
 }
@@ -784,7 +784,7 @@ body:is([data-sayfa="gecmis"],[data-sayfa="kurulum"],[data-sayfa="baglantilar"])
   /* kurulum adım çubuğu: üç nokta yerine satır kırılır */
   body[data-sayfa="kurulum"] .st-icerik .adimlar{flex-wrap:wrap;row-gap:var(--s1);padding:var(--s1) 0;overflow:visible}
   body[data-sayfa="kurulum"] .st-icerik .adimlar li{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-  body[data-sayfa="kurulum"] .st-icerik .adimlar li>span:not(.adim-no){overflow:visible;text-overflow:clip}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-ad{overflow:visible;text-overflow:clip}
   /* bağlantı kartı: hesap adı, neden ve izin satırı boşluksuz uzun dizgide (e-posta, kullanıcı adı) kart dışına taşmaz */
   body[data-sayfa="baglantilar"] .st-icerik .bag-kart>p{overflow-wrap:anywhere}
 }
@@ -809,6 +809,8 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-onizle .gc-yazi{display:block;-webki
 @media (forced-colors:active){
   body[data-sayfa="kurulum"] .st-icerik .adimlar li::before{background:CanvasText}
   body[data-sayfa="kurulum"] .st-icerik .adimlar li[aria-current="step"] .adim-no{border-color:Highlight;background:Highlight;color:HighlightText}
+  /* hsux5: düzenleme kipinde gidilebilen adım adları altı çizili (zorunlu renklerde düğme çerçevesi yok) */
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>.adim-git:enabled .adim-ad{text-decoration:underline}
   body[data-sayfa="baglantilar"] .st-icerik .bag-kart.sheet-hata{border-left:2px solid CanvasText}
 }
 @media print{
@@ -947,6 +949,25 @@ body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] :is(.ku
    çipler genişleyip satırı kırmaz (375 px CLS 0,038 idi); okuyucu için boş metin */
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{flex-direction:column;justify-content:center;align-items:center}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]::after{content:attr(data-genis);content:attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}
+/* ===== hsux5 (OZ-5, UX-11, VE-13; K6): Kurulum düzenleme kipi =====
+   Adım listesi öğeleri düğme (hesap-kurulum.js ilk kurulumda disabled bırakır: sihirbaz Devam/Geri ile ilerler; kayıtlı seste açar, her adıma
+   doğrudan gidilir). Görünüm eski li ile aynı; dokunma alanı 44 px, eksi dikey pay satır yüksekliğini değiştirmez (ilk karede kayma yok).
+   Dar ekranda yalnız numarası görünen adım da 44 px genişlikte. Odak halkası içeride (adım çubuğu taşanı kırpar). */
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git{--adim-pay:calc((var(--isaret-k) - var(--dokunma)) / 2);display:flex;align-items:center;justify-content:center;gap:var(--s2);min-width:var(--dokunma);min-height:var(--dokunma);margin:var(--adim-pay) 0;padding:0;border:0;border-radius:var(--r-s);background:none;color:inherit;font:inherit;text-align:start;white-space:inherit;cursor:default}
+body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>.adim-git:enabled{color:var(--ink2)}
+/* ≤ 520 px yalnız numarası görünen adım: 44 px dokunma alanı yanlara taşar, yerleşim genişliği numara kadar kalır (320 px EN çubuk tek satır) */
+@media (max-width:520px){body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>.adim-git{margin-inline:var(--adim-pay)}}
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:enabled{cursor:pointer}
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:enabled:hover{color:var(--ink)}
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:enabled:hover .adim-ad{text-decoration:underline;text-underline-offset:0.2em}
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}
+/* gizlenen rozet / atla / tarih: kit .rozet ve .btn görünümü [hidden]'ı ezmesin */
+body[data-sayfa="kurulum"] .st-icerik :is(#k-adim,#k-atla,#k-tarih)[hidden]{display:none}
+/* VE-13: kayıtlı seste son kayıt tarihi başlık satırında, gizlenen adım rozetinin yerinde (DOM'da başlıktan hemen sonra okunur). Başlık
+   altına ayrı satır olarak girince sesin gelişinde bütün form ~20 px kayıyordu (CLS 0,013–0,015); rozetin yerinde kayma yok. Başlık kırılmaz
+   (ilk sütun en az başlık genişliğinde); dar ekranda tarih iki satıra kırılır, başlık satırından uzun olmaz. */
+body[data-sayfa="kurulum"] .st-icerik .ekran-bas{grid-template-columns:max-content minmax(0,1fr)}
+body[data-sayfa="kurulum"] .st-icerik .ekran-bas>#k-tarih{grid-column:2;grid-row:1;align-self:center;justify-self:end;margin:0;color:var(--ck-mute);font:var(--t-12);text-align:end}
 /* Bağlantılar: LinkedIn + Instagram kartı her zaman var (bagP); iki iskelet kart gerçek kartın kalıbında (simge + ad, iki satır, düğme yeri) */
 body[data-sayfa="baglantilar"] .st-icerik .baglar[aria-busy="true"]{cursor:progress}
 body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-bas>.bag-iskelet-ad{width:var(--s-px120)}

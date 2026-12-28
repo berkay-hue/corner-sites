@@ -12,7 +12,7 @@
 // 6) Ayarlar AI etiketi: modül /auth/me'den önce kurulduysa kullanıcı gelince tercih yeniden çizilir (hesap-ayar.js aiGoster; önce "Henüz seçilmedi" kalıyordu).
 // 7) İnceleme düzeltmeleri: 320–390 px CLS (Profil satırları dar ekranda yığılır, Bağlantılar iskeleti plan satırı/dokunmatik düğme/dar kap
 //    satır sayısıyla eş, ton çipleri kalın genişliği data-genis ile baştan ayırır), kilitli Kurulum alanları soluk, zorunlu renklerde AI etiketi yeri.
-// ?v: smc-hesap.js f90 (33 HTML; hsux8 artırdı), smc-hesap.css f63 (12 HTML); MV hesap-kurulum f3, hesap-ayar f8.
+// ?v: smc-hesap.js f91 (33 HTML; hsux5 artırdı), smc-hesap.css f64 (12 HTML); MV hesap-kurulum f4, hesap-ayar f8.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -350,7 +350,7 @@ test("7b) ton çipleri: her etiketin data-genis'i kendi metni (TR + EN, 7 çip);
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f90 (33; hsux8), smc-hesap.css f63 (12) TR + EN; eski f87/f88, f61/f62 yok; MV hesap-kurulum f3, hesap-ayar f8", () => {
+test("?v: smc-hesap.js f91 (33; hsux5), smc-hesap.css f64 (12) TR + EN; eski f87–f90, f61–f63 yok; MV hesap-kurulum f4, hesap-ayar f8", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -359,8 +359,8 @@ test("?v: smc-hesap.js f90 (33; hsux8), smc-hesap.css f63 (12) TR + EN; eski f87
     const h = oku(p);
     say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f92" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f65">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f8[789]"|smc-hesap\.css\?v=f6[12]"/.test(h), p);
+    assert.ok(!/smc-hesap\.js\?v=f(8[789]|90)"|smc-hesap\.css\?v=f6[123]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f4'\}/);
 });

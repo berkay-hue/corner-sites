@@ -6,7 +6,7 @@
 //    geçersiz (oturuma göre iki eylem), adres dolu (uyarı tonu, "Ayarlar’a git"); 10 dk içindeki yenilemede "tamam".
 // 5) Doğrulama uyarısı her menülü hesap sayfasında (ust-hesap.js smc-uye yolu), Ayarlar ve Ödeme'de çift değil; kayıt bildirimi tek iş.
 // 6) Açık sayfaların "kapalı" ekranı "Ana siteye dön" (kapılı sayfaya bağlantı yok).
-// ?v: smc-hesap.js f90 (33; hsux8 artırdı), ust-hesap.js f36 (43), giris-kapisi.js g2 (40 HTML); MV hesap-giris f8 (hsux8), hesap-ayar f8 (hsux4).
+// ?v: smc-hesap.js f91 (33; hsux5 artırdı), ust-hesap.js f36 (43), giris-kapisi.js g2 (40 HTML); MV hesap-giris f8 (hsux8), hesap-ayar f8 (hsux4).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -312,7 +312,7 @@ test("6) açık sayfa kapalı ekranı: \"Ana siteye dön\" (TR + EN), kapılı s
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f90 (33; hsux8), ust-hesap.js f36 (43), giris-kapisi.js g2 (40) TR + EN; eski sürüm ve ?v'siz kapı yok; MV f8/f8", () => {
+test("?v: smc-hesap.js f91 (33; hsux5), ust-hesap.js f36 (43), giris-kapisi.js g2 (40) TR + EN; eski sürüm ve ?v'siz kapı yok; MV f8/f8", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -326,5 +326,5 @@ test("?v: smc-hesap.js f90 (33; hsux8), ust-hesap.js f36 (43), giris-kapisi.js g
     if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g2") < h.indexOf("</head>"), p + ": kapı <head>'de");
   }
   assert.deepEqual(say, { j: 33, uh: 43, gk: 40 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f4'\}/);
 });

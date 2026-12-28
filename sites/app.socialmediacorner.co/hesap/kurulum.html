@@ -71,13 +71,14 @@
       <div class="ekran-bas">
         <p class="rozet rozet-notr" id="k-adim">Adım 1 / 3</p>
         <h1 id="h-kurulum" tabindex="-1">Marka sesi</h1>
+        <p class="hs-tarih" id="k-tarih" hidden></p>
         <p class="giris-p">Marka sesini tanıt: taslaklar bu bilgiyle senin gibi yazar. Her adımı atlayabilir, sonra değiştirebilirsin.</p>
       </div>
       <p class="ck-gizli" id="hs-durum" role="status">Yükleniyor…</p>
       <ol class="adimlar" aria-label="Kurulum adımları">
-        <li data-adim="1" aria-current="step"><span class="adim-no">1</span><span>Sektör ve ton</span></li>
-        <li data-adim="2"><span class="adim-no">2</span><span>Örnek gönderiler</span></li>
-        <li data-adim="3"><span class="adim-no">3</span><span>Yasaklı kelimeler</span></li>
+        <li data-adim="1" aria-current="step"><button type="button" class="adim-git" data-adim-git="1" disabled><span class="adim-no">1</span><span class="adim-ad">Sektör ve ton</span></button></li>
+        <li data-adim="2"><button type="button" class="adim-git" data-adim-git="2" disabled><span class="adim-no">2</span><span class="adim-ad">Örnek gönderiler</span></button></li>
+        <li data-adim="3"><button type="button" class="adim-git" data-adim-git="3" disabled><span class="adim-no">3</span><span class="adim-ad">Yasaklı kelimeler</span></button></li>
       </ol>
       <form data-sk-noform class="sheet form" id="f-kurulum" novalidate aria-labelledby="h-kurulum">
         <fieldset class="form" data-panel="1" aria-labelledby="h-panel-1" disabled aria-busy="true">

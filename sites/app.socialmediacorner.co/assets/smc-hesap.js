@@ -53,6 +53,8 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Hazırlanıyor":"Preparing",
 "Hazırlanıyor…":"Preparing…",
 "Hesabın açıldı. Şimdi marka sesini tanıt.":"Your account is ready. Now introduce your brand voice.",
+"Marka sesin kaydedildi.":"Your brand voice is saved.",
+"Marka sesin kaydedildi. Şimdi ilk içeriğini oluştur.":"Your brand voice is saved. Now create your first content.",
 "Hesabın silindi. Bağların ve kayıtlı yetkiler de silindi.":"Your account was deleted. Your connections and saved permissions were deleted too.",
 "Instagram bağlantısı Meta’nın uygulama incelemesini bekliyor. İnceleme bitince bu düğme açılır.":"The Instagram connection is waiting for Meta’s app review. This button turns on when the review is done.",
 "Kaydediliyor…":"Saving…",
@@ -525,8 +527,8 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f8','hesap-kurulum.js':'f3'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
-var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f8','hesap-kurulum.js':'f4'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
   en:function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]}};
@@ -2287,6 +2289,8 @@ girisKur();cikisKur();baglarKur();gecmisKur();ayarSekmeKur();modBasla();gbAracKu
 notAl();
 // Giriş ↔ kayıt geçişinde ?r= dönüş yolu korunur (stüdyo kapısı kayda ?r= ile yollar).
 (function(){var r=donusR();if(!r)return;[yol('giris'),yol('kayit')].forEach(function(p){var l=document.querySelectorAll('a[href="'+p+'"]');for(var i=0;i<l.length;i++)l[i].setAttribute('href',p+'?r='+encodeURIComponent(r))})})();
+// hsux5 (OZ-3): Kurulumda "sonra tamamla" ?r= hedefine gider (HTML href'i Genel bakış yedeği; hesap-kurulum.js aynı hedefi kullanır).
+(function(){var a=$('#k-atla'),r=donusR();if(a&&r)a.setAttribute('href',ORNEK&&API&&/^\/(en\/)?hesap\//.test(r)?r+'#ornek':r)})();
 if(!ORNEK)yerelDinle();
 if(KORUMALI)korumaliBasla();else acikBasla();
 })();
