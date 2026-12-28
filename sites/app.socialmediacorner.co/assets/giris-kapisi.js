@@ -6,8 +6,7 @@
   if((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)||/\.pages\.dev$/.test(h))&&/(^|&)ornek(=|&|$)/.test(L.hash.slice(1)))return;
   var RE=/^[A-Za-z0-9_-]{43}$/,ok=false,hc=null;
   ['sessionStorage','localStorage'].some(function(k){try{var v=window[k].getItem('smc-oturum')||'';if(v.charAt(0)==='{')v=JSON.parse(v).token;if(typeof v==='string'&&RE.test(v)){ok=true;hc=v;return true}}catch(e){}return false});
-  /* kaux8 (HI-1b): oturum varken kabuk istekleri burada başlar; data-erken «me» (Stüdyo: UH) ya da «me quota» (hesap: J + HC). İstek,
-     alan betiğinkinin aynısı. window.smcOnIstek tek kullanımlık (onAl siler); alınmayan load/bfcache dönüşünde iptal. Ayrıntı: J onAl. */
+  /* kaux8: oturum varken kabuk istekleri burada başlar (data-erken); tek kullanımlık window.smcOnIstek. Ayrıntı: smc-hesap.js onAl. */
   function erken(){
     var s=document.currentScript,ne=' '+((s&&s.getAttribute('data-erken'))||'')+' ';
     if((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)||/\.pages\.dev$/.test(h))&&/(^|&)oturum(=|&|$)/.test(L.hash.slice(1)))return;
