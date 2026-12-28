@@ -286,3 +286,104 @@ test("plan kilidi: basic planda q/sirala ile de 403 plan_required", async () => 
   assert.deepEqual((await call("GET", "/app/varlik?q=a&sirala=ad")).body, { ok: false, error: "plan_required", plan: "pro" });
   assert.deepEqual((await call("GET", "/app/varlik?cop=1&q=a")).body, { ok: false, error: "plan_required", plan: "pro" });
 });
+
+// ---- ktux2 ----
+const SIL_RE = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
+test("ktux2 VE-11: çöpte yeni/eski silinme zamanına göre; imleç {deger: silindi_at, id}; sayfa 2/3 tekrarsız ve eksiksiz (eşit saniyede id)", async () => {
+  const { db, call } = setup();
+  const hep = [];
+  // silinme zamanı id sırasıyla ilişkisiz; 40 farklı saniyede 123 satır (eşitler id ile kararlı)
+  for (let i = 0; i < 123; i++) hep.push(ekle(db, 1, { ad: "c" + i, silindi: `-${(i * 17) % 40} minutes` }));
+  ekle(db, 1, { ad: "çöp dışı" }); ekle(db, 2, { ad: "başkası", silindi: true }); ekle(db, 1, { ad: "süresi geçmiş", silindi: "-31 days" });
+  const sz = id => db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(id).silindi_at;
+  for (const [yol, yon] of [["/app/varlik?cop=1", -1], ["/app/varlik?cop=1&sirala=yeni", -1], ["/app/varlik?cop=1&sirala=eski", 1], ["/app/varlik?cop=1&sirala=yeni&q=c", -1]]) {
+    const { gorulen, tur } = await tumSayfalar(call, yol);
+    assert.equal(tur, 3, yol);
+    assert.equal(new Set(gorulen).size, gorulen.length, yol + ": tekrar yok");
+    assert.deepEqual([...gorulen].sort((a, b) => a - b), [...hep].sort((a, b) => a - b), yol + ": eksik yok");
+    for (let i = 1; i < gorulen.length; i++) {
+      const p = sz(gorulen[i - 1]), c = sz(gorulen[i]);
+      const dogru = yon < 0 ? p > c || (p === c && gorulen[i - 1] > gorulen[i]) : p < c || (p === c && gorulen[i - 1] < gorulen[i]);
+      assert.ok(dogru, `${yol}: ${i}. sırada silinme zamanı sırası`);
+    }
+  }
+  const ilk = await call("GET", "/app/varlik?cop=1");
+  assert.ok(!("sirala" in ilk.body), "parametresiz çöp yanıtı yankısız (eskisi gibi)");
+  const o = JSON.parse(Buffer.from(ilk.body.sonraki, "base64url").toString("utf8"));
+  assert.deepEqual(Object.keys(o), ["deger", "id"]);
+  assert.match(o.deger, SIL_RE);
+  assert.deepEqual([o.id, o.deger], [ilk.body.varliklar[49].id, ilk.body.varliklar[49].silindi_at]);
+  // eski (sayı) imleç ya da başka sıralamanın imleci: 400 bad_param once → istemci baştan ister (listeIste)
+  for (const bozuk of ["5", imlec({ deger: 12, id: 3 }), imlec({ deger: "dün", id: 3 }), imlec({ deger: "2026-12-28 10:00:00" }), imlec({ deger: "ş", id: 3, surum: 2, dil: "tr" })]) {
+    for (const s of ["", "&sirala=yeni", "&sirala=eski"]) {
+      assert.deepEqual((await call("GET", `/app/varlik?cop=1${s}&once=${enc(bozuk)}`)).body, { ok: false, error: "bad_param", field: "once" }, bozuk + s);
+    }
+  }
+  // ana liste değişmedi: yeni'de imleç id, sıra id DESC
+  const ana = await call("GET", "/app/varlik");
+  assert.deepEqual(ids(ana).length, 1);
+  // çöpte ad/boyut sıralaması eskisi gibi
+  const ad = await call("GET", "/app/varlik?cop=1&sirala=ad");
+  assert.deepEqual(Object.keys(JSON.parse(Buffer.from(ad.body.sonraki, "base64url").toString("utf8"))).sort(), ["deger", "dil", "id", "surum"]);
+});
+
+test("ktux2 VE-4: NFD yazılmış adlar ve etiketler aramada bulunur (eski satır); işaret silinmez ('urun' 'ürün'ü bulmaz)", async () => {
+  const { db, call } = setup();
+  const nfd = s => s.normalize("NFD");
+  const urun = ekle(db, 1, { ad: nfd("Ürün-foto.png") });
+  const izmir = ekle(db, 1, { ad: nfd("İzmir Şubesi") });
+  const cicek = ekle(db, 1, { ad: "afis", etiket: nfd("çiçek,öğle") });
+  const nfc = ekle(db, 1, { ad: "Ürün kataloğu" });
+  assert.notEqual(db.prepare("SELECT ad FROM marka_varlik WHERE id = ?").get(urun).ad, "Ürün-foto.png", "satır gerçekten NFD");
+  const ara = async q => ids(await call("GET", `/app/varlik?q=${enc(q)}`));
+  assert.deepEqual(await ara("ürün"), [nfc, urun]);
+  assert.deepEqual(await ara("ÜRÜN"), [nfc, urun]);
+  assert.deepEqual(await ara(nfd("ürün")), [nfc, urun], "NFD girdi de");
+  assert.deepEqual(await ara("urun"), [], "işaret silinmez: urun ≠ ürün");
+  assert.deepEqual(await ara("izmir"), [izmir]);
+  assert.deepEqual(await ara("İZMİR şube"), [izmir]);
+  assert.deepEqual(await ara("şubesi"), [izmir]);
+  assert.deepEqual(await ara("ÇİÇEK"), [cicek], "etiket");
+  assert.deepEqual(await ara("öğle"), [cicek]);
+  // çöp kipinde de
+  const copta = ekle(db, 1, { ad: nfd("Gözlük"), silindi: true });
+  assert.deepEqual(ids(await call("GET", `/app/varlik?cop=1&q=${enc("gözlük")}`)), [copta]);
+  // etiket süzgeci: NFC girdi eski NFD etiketi de bulur; NFD girdi de
+  assert.deepEqual(ids(await call("GET", `/app/varlik?etiket=${enc("çiçek")}`)), [cicek]);
+  assert.deepEqual(ids(await call("GET", `/app/varlik?etiket=${enc(nfd("Çiçek"))}`)), [cicek]);
+  assert.deepEqual(ids(await call("GET", `/app/varlik?etiket=${enc("kampanya")}`)), []);
+});
+
+test("ktux2 VE-4: yeni kayıt ve ad değiştirme NFC saklar; NFD ad + etiket 'ürün' aramasında çıkar", async () => {
+  const { db, call } = setup();
+  const nfd = s => s.normalize("NFD");
+  const p = await call("POST", "/app/varlik", { body: { tur: "gorsel", mime: "image/png", boyut: 64, ad: nfd("Ürün-foto.png"), etiket: nfd("Çiçek, ÖĞLE , çiçek") } });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  const s = db.prepare("SELECT ad, etiket FROM marka_varlik WHERE id = ?").get(p.body.id);
+  assert.deepEqual([s.ad, s.etiket], ["Ürün-foto.png".normalize("NFC"), "çiçek,öğle".normalize("NFC")], "NFC + tekrarsız");
+  db.prepare("UPDATE marka_varlik SET durum = 'hazir' WHERE id = ?").run(p.body.id);
+  assert.deepEqual(ids(await call("GET", `/app/varlik?q=${enc("ürün")}`)), [p.body.id]);
+  const g = await call("POST", `/app/varlik/${p.body.id}`, { body: { ad: nfd("Şeker görseli"), etiket: [nfd("ğ")] } });
+  assert.equal(g.status, 200, JSON.stringify(g.body));
+  assert.deepEqual([g.body.varlik.ad, g.body.varlik.etiket], ["Şeker görseli".normalize("NFC"), "ğ"]);
+  // sınır birleşik biçimde sayılır: 120 NFC karakter = 240 NFD kod birimi, kabul
+  const uzun = await call("POST", `/app/varlik/${p.body.id}`, { body: { ad: nfd("ü".repeat(120)) } });
+  assert.equal(uzun.status, 200);
+  assert.equal((await call("POST", `/app/varlik/${p.body.id}`, { body: { ad: "a".repeat(121) } })).body.field, "ad");
+});
+
+test("ktux2 VE-4: katla (JS) ile KATLA_SQL (SQLite) Türkçe NFD/NFC adlarda birebir; q sınırı NFC'de sayılır", async () => {
+  const { katla, KATLA_SQL } = await import("./varlik.js");
+  const db = new DatabaseSync(":memory:");
+  const sql = db.prepare(`SELECT ${KATLA_SQL("?")} AS k`);
+  const ornek = ["Ürün-foto.png", "İzmir ŞUBESİ", "IŞIK ılık", "Çiçek öğle", "GÜĞÜMÇÖŞ", "dosya_1 %50", "i\u0307", "Abc XYZ"];
+  for (const t of ornek) for (const v of [t, t.normalize("NFD"), t.normalize("NFC")]) {
+    assert.equal(sql.get(v).k, katla(t), JSON.stringify(v));
+    assert.equal(katla(v), katla(t), "JS: NFD/NFC aynı katlama " + JSON.stringify(v));
+  }
+  assert.equal(katla("ÜRÜN".normalize("NFD")), "ürün");
+  assert.equal(katla("urun") === katla("ürün"), false);
+  const { call } = setup();
+  assert.equal((await call("GET", `/app/varlik?q=${enc("ü".repeat(80).normalize("NFD"))}`)).status, 200, "80 ü (NFD 160 kod birimi) kabul");
+  assert.equal((await call("GET", `/app/varlik?q=${enc("ü".repeat(81))}`)).body.field, "q");
+});

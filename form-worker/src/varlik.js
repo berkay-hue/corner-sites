@@ -19,6 +19,8 @@
 // saatlik temizlikte kalıcı silinir (R2 + küçük resim + kit NULL). Kalıcı silme: …/kalici-sil, …/cop-bosalt. 0055 yoksa uçlar 503.
 // Çöpün kendi tavanı var (COP_MAX_ADET / COP_MAX_BAYT): çöpe atınca aşan en eski çöp ve süresi geçmiş çöp kalıcı silinir (copBuda).
 // Çöpteki satırın yalnız küçük resmi okunur (çöp ızgarası); dosya, imza ve /v/ kapalı. Kit, logo çöpteyken kaydedilirse logo id'sini korur.
+// ktux2: yarım yükleme ('yukleniyor') …/sil'de çöpe gitmez, kalıcı silinir (yanıtta yarim:true); çöp listesi, sayacı, tavanı ve geri alma
+// yalnız hazır satırları görür; çöpte "En yeni/En eski" silinme zamanına göre; arama NFD adları da bulur (NFC + birleşik işaret çiftleri).
 import { f18PlanDurum } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
@@ -124,15 +126,16 @@ function uzunluk(req) {
   return Number(raw);
 }
 
-// Etiketler: virgüllü dizi ya da dizi → küçük harf (tr), kırpılmış, tekrarsız, her biri ≤40; toplam ≤200.
+// Etiketler: virgüllü dizi ya da dizi → NFC, küçük harf (tr), kırpılmış, tekrarsız, her biri ≤40; toplam ≤200.
 // Dizi öğelerindeki virgül de ayırır (saklanan biçim virgüllü; "a,b" tek etiket kalırsa süzgeç ve tekrar denetimi bozulur).
+// ktux2 (VE-4): NFC birleştirme — macOS'un ayrışık yazımı (u + U+0308) "ü" olarak saklanır; aynı etiket iki biçimde tekrar etmez.
 function etiketler(v) {
   if (v == null || v === "") return "";
   const parca = x => (typeof x === "string" ? x.split(",") : hata("bad_input", 400, { field: "etiket" }));
   const liste = Array.isArray(v) ? v.flatMap(parca) : typeof v === "string" ? parca(v) : hata("bad_input", 400, { field: "etiket" });
   const out = [];
   for (const x of liste) {
-    const t = x.replace(/[\u0000-\u001f\u007f]/g, "").trim().toLocaleLowerCase("tr-TR");
+    const t = x.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, "").trim().toLocaleLowerCase("tr-TR");
     if (!t) continue;
     if (t.length > ETIKET_TEK) hata("bad_input", 400, { field: "etiket" });
     if (!out.includes(t)) out.push(t);
@@ -141,10 +144,11 @@ function etiketler(v) {
   if (s.length > ETIKET_MAX) hata("bad_input", 400, { field: "etiket" });
   return s;
 }
+// ktux2 (VE-4): ad NFC'ye birleştirilir (macOS dosya adları NFD gelir: "U" + U+0308 → "Ü"); sınır birleşik biçimde sayılır
 function adOf(v) {
   if (v == null) return "";
   if (typeof v !== "string") hata("bad_input", 400, { field: "ad" });
-  const s = v.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  const s = v.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, "").trim();
   if (s.length > AD_MAX) hata("bad_input", 400, { field: "ad" });
   return s;
 }
@@ -184,7 +188,9 @@ const KALAN_GUN = `MAX(0, ${COP_GUN} - CAST(julianday('now') - julianday(silindi
 // Süresi geçmemiş çöp (geri alınabilir); süresi geçen çöp listede görünmez, geri alınamaz, temizliği bekler
 const COP_TAZE = `silindi_at >= datetime('now', '-${COP_GUN} days')`;
 const COP_ICINDE = `(silindi_at IS NULL OR ${COP_TAZE})`;
-const COP_KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL";
+// ktux2 (VE-12c): çöp sayacı çöp listesiyle aynı satırları sayar (hazır + süresi geçmemiş). Tavan hesabı ayrı (COP_TASAN_SQL).
+const COP_KOTA_SQL = `SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL
+  AND durum = 'hazir' AND ${COP_TAZE}`;
 
 // ---- uçlar ----
 // GET /app/varlik?tur=&etiket=&once=<id>: en yeniden eskiye 50'lik sayfa; sonraki = bir sonraki sayfanın once değeri (yoksa null)
@@ -199,8 +205,17 @@ const COP_KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt F
 const ARA_MAX = 80;
 const SIRALAR = ["yeni", "eski", "ad", "boyut"];
 // Katlama: SQLite lower() yalnız ASCII; Türkçe büyük harfler elle küçültülür, ı/İ → i (iki yanda aynı kural)
-const KATLA_SQL = x => `lower(${[["İ", "i"], ["ı", "i"], ["Ç", "ç"], ["Ğ", "ğ"], ["Ö", "ö"], ["Ş", "ş"], ["Ü", "ü"]].reduce((a, [b, y]) => `replace(${a}, '${b}', '${y}')`, x)})`;
-const katla = s => String(s).replace(/[İı]/g, "i").replace(/[A-ZÇĞÖŞÜ]/g, h => h.toLowerCase());
+// ktux2 (VE-4): eski satırlarda macOS'un ayrışık (NFD) yazımı ("U" + U+0308) aramada bulunsun diye birleşik işaret çiftleri ÖNCE
+// birleştirilir (u + U+0308 → ü; AD_SIRA_TR'deki çiftler). İşareti silmek yetmez: "u" ile "ürün" eşleşmez. Tek seferlik D1 UPDATE yok;
+// yeni kayıt zaten NFC (adOf, etiketler). Kapsam Türkçe harfler; öteki aksanlar (e + U+0301 …) eski satırda katlanmaz (bilinen sınır).
+const KATLA = [
+  ["I\u0307", "i"], ["i\u0307", "i"], ["C\u0327", "ç"], ["c\u0327", "ç"], ["G\u0306", "ğ"], ["g\u0306", "ğ"],
+  ["O\u0308", "ö"], ["o\u0308", "ö"], ["S\u0327", "ş"], ["s\u0327", "ş"], ["U\u0308", "ü"], ["u\u0308", "ü"],
+  ["İ", "i"], ["ı", "i"], ["Ç", "ç"], ["Ğ", "ğ"], ["Ö", "ö"], ["Ş", "ş"], ["Ü", "ü"],
+];
+export const KATLA_SQL = x => `lower(${KATLA.reduce((a, [b, y]) => `replace(${a}, ${sqlLit(b)}, ${sqlLit(y)})`, x)})`;
+// JS ikizi (arama girdisi): önce NFC, sonra aynı çiftler, sonra yalnız ASCII küçültme (SQLite lower() gibi)
+export const katla = s => KATLA.reduce((a, [b, y]) => a.split(b).join(y), String(s).normalize("NFC")).replace(/[A-Z]/g, h => h.toLowerCase());
 const likeKacir = s => s.replace(/[\\%_]/g, "\\$&");
 // K-sira: "Ada göre" Türk alfabesiyle (a b c ç d e f g ğ h ı i j … o ö p r s ş t u ü v y z). D1'de ICU yok (TEXT karşılaştırması
 // UTF-8 bayt sırası, lower() yalnız ASCII): ç/ğ/ı/ö/ş/ü 'z'den sonraya düşerdi. Sıra anahtarı: Türkçe harf, alfabede kendinden önceki
@@ -241,10 +256,18 @@ const SIRA_SQL = {
   ad: adSira("tr"),
   boyut: { by: "boyut DESC, id DESC", sk: "boyut", sonra: x => `(${x} < ? OR (${x} = ? AND id < ?))` },
 };
+// ktux2 (VE-11): çöpte (?cop=1) "En yeni / En eski" silinme zamanına göre (yükleme sırasına göre değil). İmleç boyut kalıbıyla
+// {deger: silindi_at ("YYYY-MM-DD HH:MM:SS"), id}; eşit saniyede id kararlı kılar. Dizin 0055 marka_varlik_cop (user_id, silindi_at).
+// Eski (sayı) imleç ya da başka sıralamanın imleci 400 bad_param {field: "once"} → istemci listeyi baştan ister (listeIste).
+const COP_SIRA_SQL = {
+  yeni: { by: "silindi_at DESC, id DESC", sk: "silindi_at", sonra: x => `(${x} < ? OR (${x} = ? AND id < ?))` },
+  eski: { by: "silindi_at ASC, id ASC", sk: "silindi_at", sonra: x => `(${x} > ? OR (${x} = ? AND id > ?))` },
+};
+const SILINDI_RE = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
 const b64uYaz = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64uOku = s => new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), h => h.charCodeAt(0)));
 const imlecYaz = (deger, id, ek) => b64uYaz(JSON.stringify({ deger, id, ...ek }));
-function imlecOku(v, sira, dil) {
+function imlecOku(v, sira, dil, copZaman) {
   const bad = () => hata("bad_param", 400, { field: "once" });
   const s = String(v);
   if (s.length > 1200 || !/^[A-Za-z0-9_-]+$/.test(s)) bad();
@@ -253,7 +276,8 @@ function imlecOku(v, sira, dil) {
   if (!o || typeof o !== "object" || !Number.isSafeInteger(o.id) || o.id < 1) bad();
   // ad anahtarı en çok 2 × AD_MAX (her Türkçe harf 2 karakter olur); 4 × AD_MAX payı korunur. Sürümsüz (eski) ya da başka dilin ad
   // imleci reddedilir.
-  if (sira === "ad" ? typeof o.deger !== "string" || o.deger.length > 4 * AD_MAX || o.surum !== AD_IMLEC_SURUM || o.dil !== dil : !Number.isSafeInteger(o.deger) || o.deger < 0) bad();
+  if (copZaman) { if (typeof o.deger !== "string" || !SILINDI_RE.test(o.deger)) bad(); } // çöp yeni/eski: silinme zamanı
+  else if (sira === "ad" ? typeof o.deger !== "string" || o.deger.length > 4 * AD_MAX || o.surum !== AD_IMLEC_SURUM || o.dil !== dil : !Number.isSafeInteger(o.deger) || o.deger < 0) bad();
   return o;
 }
 async function liste(c) {
@@ -266,9 +290,10 @@ async function liste(c) {
   // K-sira: dil yalnız "Ada göre" sıra anahtarını seçer (tr varsayılan; en'de I → i)
   const dil = q.dil == null || q.dil === "" ? "tr" : q.dil;
   if (!AD_DILLER.includes(dil)) hata("bad_param", 400, { field: "dil" });
-  const ara = q.q == null ? "" : String(q.q).trim();
+  const ara = q.q == null ? "" : String(q.q).trim().normalize("NFC"); // ktux2 (VE-4): NFD girdi birleşik biçimde aranır
   if (ara.length > ARA_MAX) hata("bad_param", 400, { field: "q" });
-  let where = `user_id = ? AND site = ? AND ${cop ? `silindi_at IS NOT NULL AND ${COP_TAZE}` : "silindi_at IS NULL"}`;
+  // ktux2: çöp kipinde yalnız hazır satırlar (eski yarım yükleme hayaletleri çöpte görünmez; temizlik siler)
+  let where = `user_id = ? AND site = ? AND ${cop ? `silindi_at IS NOT NULL AND ${COP_TAZE} AND durum = 'hazir'` : "silindi_at IS NULL"}`;
   if (q.tur) {
     if (!Object.hasOwn(TUR_MAX, q.tur)) hata("bad_input", 400, { field: "tur" });
     where += " AND tur = ?"; binds.push(q.tur);
@@ -276,17 +301,22 @@ async function liste(c) {
   if (q.etiket) {
     const e = etiketler(String(q.etiket));
     if (e.includes(",")) hata("bad_input", 400, { field: "etiket" }); // tek etiketle süzülür
-    if (e) { where += " AND instr(',' || etiket || ',', ',' || ? || ',') > 0"; binds.push(e); }
+    // ktux2 (VE-4): girdi NFC'ye birleşti; eski satırda NFD saklanmış etiket de eşleşsin (ayrışık biçim farklıysa ikinci koşul)
+    const nfd = e.normalize("NFD");
+    const ins = "instr(',' || etiket || ',', ',' || ? || ',') > 0";
+    if (e && nfd !== e) { where += ` AND (${ins} OR ${ins})`; binds.push(e, nfd); }
+    else if (e) { where += ` AND ${ins}`; binds.push(e); }
   }
   if (ara) {
     const k = `%${likeKacir(katla(ara))}%`;
     where += ` AND (${KATLA_SQL("ad")} LIKE ? ESCAPE '\\' OR ${KATLA_SQL("etiket")} LIKE ? ESCAPE '\\')`;
     binds.push(k, k);
   }
-  const ss = sira === "ad" && dil === "en" ? AD_SIRA_EN : SIRA_SQL[sira];
+  const copZaman = cop && (sira === "yeni" || sira === "eski");
+  const ss = copZaman ? COP_SIRA_SQL[sira] : sira === "ad" && dil === "en" ? AD_SIRA_EN : SIRA_SQL[sira];
   if (q.once) {
     if (ss.sk) {
-      const o = imlecOku(q.once, sira, dil);
+      const o = imlecOku(q.once, sira, dil, copZaman);
       where += ` AND ${ss.sonra(ss.sk)}`; binds.push(o.deger, o.deger, o.id);
     } else {
       if (!/^[1-9]\d{0,15}$/.test(String(q.once))) hata(yeniP ? "bad_param" : "bad_input", 400, { field: "once" });
@@ -303,7 +333,11 @@ async function liste(c) {
   ]);
   const ham = l.results || [];
   let sonraki = null;
-  if (ham.length > SAYFA) { const s = ham[SAYFA - 1]; sonraki = ss.sk ? (ss.sk === "boyut" ? imlecYaz(Number(s._sk), s.id) : imlecYaz(String(s._sk), s.id, { surum: AD_IMLEC_SURUM, dil })) : s.id; }
+  if (ham.length > SAYFA) {
+    const s = ham[SAYFA - 1];
+    sonraki = !ss.sk ? s.id : ss.sk === "boyut" ? imlecYaz(Number(s._sk), s.id) : copZaman ? imlecYaz(String(s._sk), s.id)
+      : imlecYaz(String(s._sk), s.id, { surum: AD_IMLEC_SURUM, dil });
+  }
   const rows = ham.slice(0, SAYFA).map(r => { if (ss.sk) delete r._sk; return satirOut(r); });
   const kt = k.results?.[0] || {}, ct = ck?.results?.[0] || {};
   return {
@@ -481,9 +515,25 @@ async function guncelle(c, id) {
 // POST /app/varlik/:id/sil → { id, silindi: true, cop: true, kalan_gun, budanan }: yumuşak silme (çöp). R2 nesnesine ve kitteki
 // başvuruya dokunulmaz; satır her okumada (sahip, liste, kota, /v/, çözümleyiciler, kit) görünmez olur. Çöpteki satıra yeniden 404.
 // Sonra çöp tavanı (copBuda): budanan = tavanı aşan en eski / süresi geçmiş çöpten kalıcı silinen satır sayısı (çoğunlukla 0).
+// ktux2 (VE-1): yarım yükleme (durum 'yukleniyor') çöpe gitmez, kalıcı silinir → { id, silindi: true, cop: true, yarim: true,
+// kalan_gun: 0, budanan: 0 }. cop:true korunur (varlik-cop.js cop alanı yoksa çöp desteğini kapatır); yarim:true istemciye
+// "çöpe gitmedi, kaldırıldı" der. Silme yalnız AYNI sahiplik (id + user_id + site) ve durum 'yukleniyor' koşuluyla, tek DELETE
+// … RETURNING; R2'den yalnız o satırın anahtarı + küçük resmi silinir. Hazır satır bu dalda asla silinmez (koşul ifadenin içinde,
+// yarışsız). Kit başvurusu olamaz (kit yalnız hazır varlığı yazar). copBuda bu dalda çalışmaz (çöp büyümedi). Sürmekte olan PUT'un
+// koşullu UPDATE'i satırı bulamaz, kendi nesnesini siler (404). Tek batch: yarım satır silinir YA DA hazır satır çöpe atılır.
 async function sil(c, id) {
-  const r = await c.env.DB.prepare("UPDATE marka_varlik SET silindi_at = datetime('now') WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL RETURNING id")
-    .bind(id, c.user.id, c.site).first();
+  const db = c.env.DB, own = [id, c.user.id, c.site];
+  const [d, u] = await db.batch([
+    db.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL AND durum = 'yukleniyor' RETURNING anahtar, kucuk").bind(...own),
+    db.prepare("UPDATE marka_varlik SET silindi_at = datetime('now') WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL RETURNING id").bind(...own),
+  ]);
+  const y = d.results?.[0];
+  if (y) {
+    // Satır gitti; R2 silmesi düşerse yanıt yine 200 (nesne sahipsiz kalır, satır geri gelmez; istemci tekrar denerse 404 alırdı)
+    try { await depoSil(c.env, [y.anahtar, y.kucuk].filter(Boolean)); } catch (e) { console.error("varlik sil yarim depoSil", e?.message || e); }
+    return { id, silindi: true, cop: true, yarim: true, kalan_gun: 0, budanan: 0 };
+  }
+  const r = u.results?.[0];
   if (!r) hata("not_found", 404);
   // Budama hatası çöpe atmayı bozmaz (satır zaten çöpte): yanıt 200, budanan 0; bir sonraki sil / saatlik temizlik yeniden dener
   let budanan = 0;
@@ -495,9 +545,11 @@ async function sil(c, id) {
 // COP_GUN'ü geçmiş satırlar kalıcı silinir (en çok COP_PARTI, en eskiden; R2 tek delete çağrısı). Az önce atılan dosya en yenidir,
 // tek dosya (≤50 MB) tavanı aşamaz: hiç budanmaz. Her sil çöpü en çok bir satır büyüttüğü için çöp tavanın üstünde kalmaz.
 // Seçim tek SELECT (dizin marka_varlik_cop); silme copSilIds ile (yeniden "çöpte" koşuluyla: arada geri alınan satır silinmez).
+// ktux2: yalnız hazır çöp sayılır; eski yarım yükleme hayaletleri (ktux2 öncesi çöpe düşmüş, 'yukleniyor') sıra/bayt toplamına girmez,
+// gerçek çöpü budatmaz (saatlik temizlik onları 24 sa sonra siler). budanan süresi geçmiş (COP_GUN+) hazır çöpü de sayar.
 const COP_TASAN_SQL = `SELECT id FROM (SELECT id, silindi_at,
     ROW_NUMBER() OVER w AS sira, SUM(boyut) OVER w AS kum
-    FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL
+    FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL AND durum = 'hazir'
     WINDOW w AS (ORDER BY silindi_at DESC, id DESC ROWS UNBOUNDED PRECEDING))
   WHERE sira > ? OR kum > ? OR silindi_at < datetime('now', '-${COP_GUN} days') ORDER BY sira DESC LIMIT ${COP_PARTI}`;
 async function copBuda(env, u, s) {
@@ -527,16 +579,17 @@ async function copSilIds(env, u, s, idList) {
 // POST /app/varlik/:id/geri → { varlik } (liste satırı biçimi): çöpten geri alma. Koşullu UPDATE kotayı aynı ifadede denetler
 // (eşzamanlı yükleme/geri alma yarışında kota aşılmaz). COP_GUN günü geçmiş satır (temizlik sırada) geri alınmaz: 404; böylece
 // temizliğin R2 silmesiyle satır silmesi arasında satır canlanıp nesnesiz kalamaz. Kota doluysa 409 kota { neden: adet|boyut, max }.
+// ktux2: yalnız hazır satır geri gelir; çöpteki yarım yükleme (eski hayalet) 404 (geri gelse nesnesiz, yarım bir kart olurdu).
 async function geri(c, id) {
   const db = c.env.DB, u = c.user.id, s = c.site;
   const r = await db.prepare(`UPDATE marka_varlik SET silindi_at = NULL WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NOT NULL
-      AND ${COP_TAZE}
+      AND durum = 'hazir' AND ${COP_TAZE}
       AND (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) < ?
       AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) + boyut <= ?
     RETURNING ${COLS}`).bind(id, u, s, u, s, VARLIK_MAX_ADET, u, s, VARLIK_MAX_BAYT).first();
   if (r) return { varlik: satirOut(r) };
   const x = await db.prepare(`SELECT boyut FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NOT NULL
-    AND ${COP_TAZE}`).bind(id, u, s).first();
+    AND durum = 'hazir' AND ${COP_TAZE}`).bind(id, u, s).first();
   if (!x) hata("not_found", 404);
   const k = await db.prepare(KOTA_SQL).bind(u, s).first();
   if ((Number(k?.adet) || 0) >= VARLIK_MAX_ADET) hata("kota", 409, { neden: "adet", max: VARLIK_MAX_ADET });
