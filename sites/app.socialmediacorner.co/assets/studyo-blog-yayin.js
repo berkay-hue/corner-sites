@@ -30,7 +30,7 @@ var API=((mt&&mt.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var OTO=EN?'/en/blog-autopilot':'/blog-otomatik',PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro',HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar',
   GIRIS=EN?'/en/hesap/login?r=%2Fen%2Fblog':'/hesap/giris?r=%2Fblog',GORSEL=EN?'/en/visual':'/gorsel',
   LI_URL='https://www.linkedin.com/feed/?shareActive=true',LI_MAX=3000,UZAK=30*86400000,SEND=['aktif','duraklatildi','hata'];
-var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
 var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',aciklama:'M5 5h14v10H9l-4 4z',gonder:'M4 12h12m-5-5 5 5-5 5M20 5v14',
   uyari:'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',tamam:'M5 12.5l4.5 4.5L19 7',asagi:'M6 9l6 6 6-6'};
 
@@ -96,7 +96,7 @@ function bag(href,metin){var a=el('a','bl-yy-bag',metin);a.href=href;return a}
 /* Hataya göre yol bağlantısı (Pro / hesap / giriş / Otomatik blog) */
 function yolBag(kod){
   if(kod==='plan_required')return bag(PRO_BAG,T('Pro’ya geç','Upgrade to Pro'));
-  if(kod==='email_unverified')return bag(HESAP,T('Hesap sayfası','Account page'));
+  if(kod==='email_unverified')return bag(HESAP,T('Ayarlar sayfasına git','Go to Settings'));
   if(kod==='auth')return bag(GIRIS,T('Giriş yap','Sign in'));
   if(kod==='site_state'||kod==='not_found')return bag(OTO,T('Otomatik blog’u aç','Open Blog autopilot'));
   return null;

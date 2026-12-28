@@ -226,7 +226,7 @@ function sn(x){var v=Math.round(x*10)/10;return EN?v+' s':String(v).replace('.',
 /* dakika:saniye (48 → "0:48", 75,4 → "1:15") */
 function dk(x){var v=Math.max(0,Math.round(x));return Math.floor(v/60)+':'+(v%60<10?'0':'')+(v%60)}
 /* 403 email_unverified (ücretli uçlar): seo-analiz/chatbot ile aynı metin */
-var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
 function sure(t){t=Math.max(0,Math.floor(t+0.0001));return Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)}
 function sureSoz(t){t=Math.max(0,Math.round(t));return EN?t+(t===1?' second':' seconds'):t+' saniye'}
 function kis(x){x=Number(x)||3.5;return Math.min(15,Math.max(1.5,Math.round(x*2)/2))}
@@ -1397,7 +1397,7 @@ function aramaMetni(v){
   t=t.slice(0,100);var b=t.lastIndexOf(' ');return(b>40?t.slice(0,b):t).replace(/[\s.,;:!?…\-–—]+$/,'');
 }
 /* giriş sayfası; bu modülün sayfalarından (görsel/video, TR/EN) ?r= ile geri dönülür (kabuktaki hesapYol ile aynı biçim) */
-/* Hesap sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
+/* Ayarlar sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
 function hesapYolu(){return EN?'/en/hesap/settings':'/hesap/ayarlar'}
 function girisYol(){var y=location.pathname.replace(/\.html$/,''),b=EN?'/en/hesap/login':'/hesap/giris';return /^\/(en\/)?(video|gorsel|visual)$/.test(y)?b+'?r='+encodeURIComponent(y):b}
 function stokYonu(){var a=st.t.aspect;return a==='16:9'?'landscape':a==='1:1'?'square':'portrait'}
@@ -1568,7 +1568,7 @@ function otoHata(o,r){
   var k=r&&r.kod,m=(r&&r.hata)||S.stokHataMetni(r),ek=null,tur='hata';
   if(k==='plan'){ek=planBag();stokYayin(true)}
   else if(k==='login_required'){ek=el('a','st-gorsel-bag',T('Giriş yap','Sign in'));ek.href=girisYol()}
-  else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Hesap sayfası','Account page'));ek.href=hesapYolu()}
+  else if(k==='email_unverified'){m=DOGRULA;ek=el('a','st-gorsel-bag',T('Ayarlar sayfasına git','Go to Settings'));ek.href=hesapYolu()}
   else if(k==='bos'||k==='bad_input'){tur='uyari';if(stokVar())m+=' '+(VID?T('Sahnelerde “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each scene.'):T('Slaytlarda “Görsel ekle” ile kendin arayabilirsin.','You can search yourself with “Add image” on each slide.'))}
   /* günlük kişi limiti yarın yenilenir: Tekrar dene yok; genel yoğunlukta (scope global) var */
   else if(k!=='not_ready'&&!(k==='limit'&&r.scope!=='global'))ek=otoTekrar(o);

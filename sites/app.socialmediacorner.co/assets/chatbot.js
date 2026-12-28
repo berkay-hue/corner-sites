@@ -101,7 +101,7 @@ window.smcBotBasla=function(api){
   /* Bağlı hesaplar sayfasına giden tek düğme yapıcısı (B1) */
   function bagDugme(metin){return h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:metin})}
   var HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
-  var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+  var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
   /* web pencereciği aylık AI payı; sunucu form-worker/src/chatbot.js BOT_WEB.PAY / botWebPay ile aynı (kota.web gelirse o kullanılır) */
   var WEB_PAY=0.7;
   var UST=['ad','mod','aktif','dil','karsilama','geri_donus','devir_mesaji','bulunamazsa','menu','niyetler','ai','web','bildirim_eposta'];
@@ -243,7 +243,7 @@ window.smcBotBasla=function(api){
   }
   /* C7 A-12/2: e-posta doğrulama ekranı kit ck-durum (açılışta role=alert yok: hata değil, yapılacak iş). Birincil eylem yerinde —
      hesap-ayar.js dogrulaGonder ile aynı istek (POST /auth/verify/resend {lang}); sonuç düğmenin altındaki tek role=status satırında.
-     "Zaten doğrulanmış" yanıtında bölüm yeniden yüklenir. Hesap sayfası bağlantısı ikincil. */
+     "Zaten doğrulanmış" yanıtında bölüm yeniden yüklenir. Ayarlar sayfası bağlantısı ikincil. */
   function dogrulaEkrani(){
     var u=api.kullanici||{},ep=typeof u.email==='string'&&u.email.indexOf('@')>0?u.email:'';
     var sonuc=h('p',{class:'ck-durum__metin cb-dogrula-sonuc',role:'status'});
@@ -251,7 +251,7 @@ window.smcBotBasla=function(api){
       metin:ep?f(T('Chatbot’u kurmak için önce e-posta adresini doğrulaman gerekiyor. {e} adresine gönderdiğimiz bağlantıya tıklaman yeterli.','To set up a chatbot, verify your email address first. Just click the link we sent to {e}.'),{e:ep})
         :T('Chatbot’u kurmak için önce e-posta adresini doğrulaman gerekiyor. E-postana gönderdiğimiz bağlantıya tıklaman yeterli.','To set up a chatbot, verify your email address first. Just click the link we sent to your email.'),
       eylem:{ad:T('Doğrulama e-postasını yeniden gönder','Resend verification email'),birincil:true,fn:function(b){dogrulaGonder(b,sonuc)}},
-      ikincil:{ad:T('Hesap sayfasına git','Go to your Account page'),href:HESAP}});
+      ikincil:{ad:T('Ayarlar sayfasına git','Go to Settings'),href:HESAP}});
     var kod=h('p',{class:'ck-durum__kod',hidden:true});
     e.classList.add('cb-dogrula');e.appendChild(sonuc);e.appendChild(kod);R.dogrulaKod=kod}
   function dogrulaGonder(b,sonuc){
@@ -296,7 +296,7 @@ window.smcBotBasla=function(api){
     return '';
   }
   /* 401/403 origin/ağ → smc-hesap genelHata; tanınan kodlar → kendi metni */
-  // 403 email_unverified (oluşturma, kaydetme, anahtar, kanal/ig): ortak uyarı + Hesap sayfası bağlantısı (smc-hesap.js dogrulaUyar)
+  // 403 email_unverified (oluşturma, kaydetme, anahtar, kanal/ig): ortak uyarı + Ayarlar sayfası bağlantısı (smc-hesap.js dogrulaUyar)
   function hataBildir(j,eylem){if(j&&j._s===403&&j.error==='email_unverified'){api.genelHata(j);return}var m=hataMetni(j);if(m&&j._s!==401){(eylem?geriBildir:bildir)(m,'hata');return}api.genelHata(j)}
   /* C6 Y6: kullanıcının başlattığı eylemin (oluştur, kaydet, sil, gönder…) tanınan hatası toast'a; 401/origin/doğrulama genel yolda kalır */
   function eylemHata(j){hataBildir(j,true)}

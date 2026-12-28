@@ -27,7 +27,7 @@ var API=((mt&&mt.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro',BAGLA=EN?'/en/hesap/connections':'/hesap/baglantilar',KUYRUK=EN?'/en/publish-queue':'/yayin-kuyrugu';
 var PAYLAS='https://www.linkedin.com/feed/?shareActive=true';
 var LIM=3000,GECIKME=2*60000,UZAK=180*86400000,ERKEN=5*60000,MEDYA_MAX=25*1048576,LI_COKLU=10,BASLIK_MAX=200;
-var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
 var NS='http://www.w3.org/2000/svg';
 /* L4 C2-2: kopya ikonu araç çubuğundaki Kopyala ile aynı (index #li-kopya: rect 9,9,12,12 rx2 + path); dis = yeni sekmede açılan bağlantı */
 var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',indir:'M12 4v11m-5-5 5 5 5-5M5 20h14',kopya:'M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',dis:'M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4'};
@@ -108,7 +108,7 @@ function yolBag(kod){
   var h=null,m=null;
   if(kod==='plan_required'){h=PRO_BAG;m=T('Pro’ya geç','Upgrade to Pro')}
   else if(kod==='not_connected'||kod==='not_found'||kod==='reconnect_required'){h=BAGLA;m=T('Hesap bağla','Connect account')}
-  else if(kod==='email_unverified'){h=hesapYolu();m=T('Hesap sayfası','Account page')}
+  else if(kod==='email_unverified'){h=hesapYolu();m=T('Ayarlar sayfasına git','Go to Settings')}
   else if(kod==='auth'){h=girisYol();m=T('Giriş yap','Sign in')}
   if(!h)return null;
   var a=el('a','li-yy-bag',m);a.href=h;return a;

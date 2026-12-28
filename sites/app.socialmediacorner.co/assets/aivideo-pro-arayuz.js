@@ -301,7 +301,7 @@
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
       hbEposta: 'Önce e-postanı doğrula', hbMesgul: 'Başka bir Pro videon hazırlanıyor', hbRet: 'Bu istemle video hazırlanamıyor', hbIstem: 'İstemi kontrol et',
       istemDuzenle: 'İstemi düzenle', istemDuruyor: 'İstemin formda duruyor.', mesgulSure: 'En geç 5 dakika içinde yenisini başlatabilirsin.',
-      hbRetNot: 'Bu notla revize hazırlanamıyor', retNotMetin: 'Notunu değiştirip tekrar dene.', hesabaGit: 'Hesap sayfasına git',
+      hbRetNot: 'Bu notla revize hazırlanamıyor', retNotMetin: 'Notunu değiştirip tekrar dene.', hesabaGit: 'Ayarlar sayfasına git',
       ayarGecersiz: 'Seçtiğin ayarlardan biri geçersiz. Sayfayı yenileyip tekrar dene.',
       sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakKutu: 'Hedef kaliteye tam ulaşmadı; en iyi sürüm gösteriliyor.',
       taslakTavan: 'Bu videonun hazırlama sınırı doldu.', taslakTur: 'Video birkaç kez düzeltildi ama hedef kaliteye ulaşmadı.',
@@ -481,7 +481,7 @@
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
       hbEposta: 'Verify your email first', hbMesgul: 'Another of your Pro videos is in progress', hbRet: 'A video can’t be made from this prompt', hbIstem: 'Check your prompt',
       istemDuzenle: 'Edit your prompt', istemDuruyor: 'Your prompt is still in the form.', mesgulSure: 'You’ll be able to start a new one in 5 minutes at most.',
-      hbRetNot: 'This note can’t be used for a revision', retNotMetin: 'Change your note and try again.', hesabaGit: 'Go to your Account page',
+      hbRetNot: 'This note can’t be used for a revision', retNotMetin: 'Change your note and try again.', hesabaGit: 'Go to Settings',
       ayarGecersiz: 'One of the settings you picked isn’t valid. Reload the page and try again.',
       sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakKutu: 'It didn’t fully reach the target quality; showing the best version.',
       taslakTavan: 'This video reached its preparation limit.', taslakTur: 'The video was revised several times but did not reach the target quality.',
@@ -1640,7 +1640,7 @@
       let birincil = false, notP = null;
       (eylem || []).forEach(a => {
         let b;
-        if (a.href) { b = el('a', 'btn ' + (a.sinif || 'btn-cizgi'), a.x); b.href = a.href; }   // vpux24: çare başka sayfadaysa bağlantı (Hesap sayfası)
+        if (a.href) { b = el('a', 'btn ' + (a.sinif || 'btn-cizgi'), a.x); b.href = a.href; }   // vpux24: çare başka sayfadaysa bağlantı (Ayarlar sayfası)
         else b = dugme(a.x, a.sinif || 'btn-cizgi', a.fn);
         if (a.birincil && !birincil) { birincil = true; b.setAttribute('data-birincil', ''); }
         if (a.not && !notP) { notP = el('p', 'ck-yardim avp-eylem-not', a.not); notP.id = kimlik('en'); b.setAttribute('aria-describedby', notP.id); }
@@ -2205,7 +2205,7 @@
       sakli = gecici && !!h.is_id && kayitta(h.is_id);
       const yb = yenidenB;
       /* vpux24 (U4.1–U4.5, §2-6 hata durum sözleşmesi): başlık koda göre (başlamamış işe "tamamlanamadı" denmez); birincil eylem çare:
-         Hesap sayfası (e-posta), İstemi düzenle (ret/geçersiz istem). Hak düşüren "Yeniden başlat" llm_busy'de birincil değil (yoğunlukta
+         Ayarlar sayfası (e-posta), İstemi düzenle (ret/geçersiz istem). Hak düşüren "Yeniden başlat" llm_busy'de birincil değil (yoğunlukta
          hemen basmak ikinci hata + bir günlük hak demek); birincil Forma dön / Sonuca dön.
          Meşgul (inceleme 1): sunucu kilidi yalnız yönetmen aşamasında tutulur, tarayıcı işi ancak yönetmen yanıtından sonra kaydeder; yani
          kilidi tutan iş hiçbir zaman bu tarayıcının kaydında değildir (kayıt varsa eski bir iştir). Çare yok, yalnız beklenir: amber yok,

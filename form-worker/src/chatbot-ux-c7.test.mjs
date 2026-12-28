@@ -359,7 +359,7 @@ test("A-12/2: e-posta doğrulama ekranı ck-durum (role=alert yok), birincil 'Do
   assert.doesNotMatch(e, /role:'alert'|bildirim-uyari/);
   assert.match(e, /durumCiz\(kok,\{ikon:'posta',seviye:'h2',baslik:T\('E-posta adresini doğrula','Verify your email address'\)/);
   assert.match(e, /eylem:\{ad:T\('Doğrulama e-postasını yeniden gönder','Resend verification email'\),birincil:true,fn:function\(b\)\{dogrulaGonder\(b,sonuc\)\}\}/);
-  assert.match(e, /ikincil:\{ad:T\('Hesap sayfasına git','Go to your Account page'\),href:HESAP\}/);
+  assert.match(e, /ikincil:\{ad:T\('Ayarlar sayfasına git','Go to Settings'\),href:HESAP\}/);
   assert.match(e, /var sonuc=h\('p',\{class:'ck-durum__metin cb-dogrula-sonuc',role:'status'\}\);/);
   // inceleme 2: boş sonuç satırı display:none değil — canlı bölge erişilebilirlik ağacında kalır; boşluk flex gap telafisiyle kapanır
   assert.match(KURAL, /\.cb-dogrula \.cb-dogrula-sonuc:empty\{margin-top:calc\(0px - var\(--ck-s8\)\)\}/);
@@ -446,7 +446,7 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
 test("?v: chatbot.css f42, chatbot.js f45 ve paket p3 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f60"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f62"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7"'));
     assert.ok(!/chatbot\.css\?v=f(2[89]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(3\d|4[0-4])"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }

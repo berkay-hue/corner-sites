@@ -29,7 +29,7 @@ var PLANLAR=EN?'/en/pricing':'/fiyatlar';
 /* Faz 4: kilitli blokta tek yükseltme çağrısı, plan adı ve fiyatıyla. Fiyat /fiyatlar ve /en/pricing ile aynı olmalı (studyo-fiyat-uyum.test.mjs denetler) */
 var PRO_CAGRI=L('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79/mo, VAT included');
 var ILETISIM=EN?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form';
-/* Hesap sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
+/* Ayarlar sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
 var HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
 var GUNLER=[[1,'Pzt','Mon','Pazartesi','Monday'],[2,'Sal','Tue','Salı','Tuesday'],[3,'Çar','Wed','Çarşamba','Wednesday'],[4,'Per','Thu','Perşembe','Thursday'],[5,'Cum','Fri','Cuma','Friday'],[6,'Cmt','Sat','Cumartesi','Saturday'],[7,'Paz','Sun','Pazar','Sunday']];
 /* DOĞRULANMALI: gün numarası 1=Pazartesi … 7=Pazar (ISO) varsayıldı; çekirdek next_run_at hesabı aynı ölçeği kullanmalı. */
@@ -65,7 +65,7 @@ var HATA={
   site_state:['Bu site etkin değil. Yazı istemek için önce siteyi devam ettir ya da bağlantısını düzelt.','This site isn’t active. Resume it or fix its connection before asking for a post.'],
   trial_ended:['Deneme süren bitti. Otomatik blogu kullanmak için Pro’ya yükselt.','Your trial has ended. Upgrade to Pro to use blog autopilot.'],
   plan_required:['Otomatik blog Pro ve Enterprise planlarda. Kullanmak için Pro’ya yükselt.','Blog autopilot is on the Pro and Enterprise plans. Upgrade to Pro to use it.'],
-  email_unverified:['Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'],
+  email_unverified:['Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.'],
   plan_frequency:['Bu sıklık planında yok. Günde 1 yazı yalnız Enterprise planda; diğer planlarda haftada en çok 3 yazı seçebilirsin.','This frequency isn’t in your plan. Daily posts are on the Enterprise plan only; other plans allow up to 3 posts a week.']
 };
 /* sitenin last_error alanı plan_frequency ise: plan düştü, site duraklatıldı */
@@ -178,7 +178,7 @@ function hataBilgi(j,kaynak){
   var k=j.error||(j._s===0?'network':j._s===429?'rate':j._s>=500?'server':'');
   if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return null}
   /* 403 email_unverified: CMS'te değişiklik yapan uçlar (probe, connect, settings, run, resume, cmsposts, cmsoauth) doğrulama ister */
-  var bag=k==='email_unverified'?[L('Hesap sayfasına git','Go to your Account page'),HESAP]:k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
+  var bag=k==='email_unverified'?[L('Ayarlar sayfasına git','Go to Settings'),HESAP]:k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
   /* bad_input: bizim doğrulamamız (bad(field)) ya da sitenin 400'ü; O2 gereği her zaman yerel HATA ("sen" dili) */
   var m=k==='rate'?hizMetni(j):(kaynak&&j.error&&k!=='bad_input'&&j._s>=400&&j._s<500)?kaynakMetni(k):hataMetni(k||String(j._s));
   if(k==='plan_frequency'&&siklikOk(+j.max)&&+j.max<7)m=(EN?'Your plan allows up to '+j.max+' post'+(+j.max>1?'s':'')+' a week. Daily posts are on the Enterprise plan.':'Planın haftada en çok '+j.max+' yazıya izin veriyor. Günde 1 yazı Enterprise planda.');
@@ -1446,7 +1446,7 @@ function siteKart(s){
   /* inceleme (obux7 ölçütü: ilk ekranda birincil ≤ 1): birden çok sorunlu kartta yalnız en öncelikli kartın eylemi birincil (oncelikliSorun) */
   if(uk&&sr0.eylem){
     var ue=el('div','ck-uyari__eylem'),bas=oncelikliSorun().ss===s,bk=bas?'btn btn-ana btn-kucuk':'btn btn-cizgi btn-kucuk',bo=function(o){if(bas)o['data-birincil']='';return o};
-    if(sr0.eylem==='hesap')birincil=el('a',bk,L('Hesap sayfasına git','Go to your Account page'),bo({href:HESAP,'data-eylem':'hesap'}));
+    if(sr0.eylem==='hesap')birincil=el('a',bk,L('Ayarlar sayfasına git','Go to Settings'),bo({href:HESAP,'data-eylem':'hesap'}));
     else if(sr0.eylem==='ayar'){birincil=el('button',bk,L('Ayarları düzenle','Edit settings'),bo({type:'button','aria-expanded':'false','data-eylem':'ayar'}));acanlar.push(birincil)}
     else{var rb=birincil=el('button',bk,sr0.eylem==='tekrar'?L('Tekrar dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),bo({type:'button','data-eylem':'devam'}));
       rb.addEventListener('click',function(){durum(s,'resume',rb)})}
@@ -1645,7 +1645,7 @@ function durum(s,ne,b){
       kartNotu(s.id,kn,'ok');odakSite(s.id);siraTazele();if(ne==='resume'&&km>0){var y=yukle(true);if(y&&y.then)y.then(function(){siraTazele()})}return}
     var h=hataBilgi(j);if(!h){bitti();return}
     if(TAZELE_HATA[h.k]){hataTazele(String(s.id),h,bitti);return}
-    /* e-posta kutusu zaten nedeni ve "Hesap sayfasına git"i gösteriyor: notta aynı cümle ve ikinci bağlantı yok */
+    /* e-posta kutusu zaten nedeni ve "Ayarlar sayfasına git"i gösteriyor: notta aynı cümle ve ikinci bağlantı yok */
     if(epostaBekl&&h.k==='email_unverified'){bitti();kartNotu(s.id,L('E-posta adresin hâlâ doğrulanmamış görünüyor.','Your email still doesn’t look verified.'),'uyari');return}
     bitti();kartNotu(s.id,h.m,'hata',h.bag);
   });

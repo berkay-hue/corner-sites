@@ -323,7 +323,7 @@ test("inceleme: dosya indikten sonra bir aksaklık 'kaydedilemedi' demez; motor 
 
 /* ---------- ?v ---------- */
 test("?v (inceleme sonrası bir kez daha): studyo-kurgu.js f47, studyo-kurgu-ek.js f17, studyo-kurgu-ses.js f7, studyo-kurgu.css f19 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f18 (+ AI Video, Editör); tembel kurgu-degis.js f12; eski yok", () => {
-  const V = { "studyo-kurgu.js": ["f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
+  const V = { "studyo-kurgu.js": ["f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

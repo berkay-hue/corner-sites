@@ -215,7 +215,7 @@ test("dtux7 HTML: puan dökümü açılır (details, özet içinde h3), tablo ke
     /* sıra: puan → sorunlar | çipler → tablo → sayfada bulunanlar → öneri */
     const i = (s) => h.indexOf(s);
     assert.ok(i('class="sa-iki"') < i("sa-tablo-kart") && i("sa-tablo-kart") < i("sa-sayfa-k") && i("sa-puan-k") < i('class="sa-iki"'), p + ": sıra");
-    assert.match(h, /seo-analiz\.css\?v=f21/, p); assert.match(h, /seo-analiz\.js\?v=f21/, p);
+    assert.match(h, /seo-analiz\.css\?v=f21/, p); assert.match(h, /seo-analiz\.js\?v=f23/, p);
   }
 });
 
@@ -492,7 +492,7 @@ test("dtux8 değişmeyenler: KVKK satırı ve hak hapı aynı; ?v f21 (TR + EN)"
     assert.ok(h.includes(dil === "en" ? '<p class="st-kvkk">The page’s public text is sent to an AI provider (USA) for the analysis; the report is not saved. <a href="/en/privacy">KVKK privacy notice</a></p>'
       : '<p class="st-kvkk">Sayfanın herkese açık metni analiz için yapay zekâ sağlayıcısına (ABD) iletilir; rapor kaydedilmez. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>'), p + ": KVKK satırı bayt bayt aynı (K8)");
     assert.ok(h.includes('<div class="st-hak-k" id="hak-k"><button type="button" class="st-hak" id="hak" data-hak="?"'), p + ": hak hapı aynı (K2)");
-    assert.match(h, /seo-analiz\.css\?v=f21/); assert.match(h, /seo-analiz\.js\?v=f21/);
+    assert.match(h, /seo-analiz\.css\?v=f21/); assert.match(h, /seo-analiz\.js\?v=f23/);
     assert.doesNotMatch(h, /seo-analiz\.(css|js)\?v=(f1[0-9]|f20)\b/);
   }
   assert.doesNotMatch(SJ, /localStorage\.setItem/, "rapor localStorage'a yazılmaz");

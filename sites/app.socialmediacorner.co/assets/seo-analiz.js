@@ -10,7 +10,7 @@ function svgEl(t,oz){var e=d.createElementNS(SVGNS,t);for(var k in oz)e.setAttri
 var API=((d.querySelector('meta[name="api-base"]')||{}).content||'').replace(/\/+$/,'');
 var GIRIS=EN?'/en/hesap/login?r=%2Fen%2Fseo-analysis':'/hesap/giris?r=%2Fseo-analizi';
 var PLAN=EN?'/en/pricing':'/fiyatlar',BLOG=EN?'/en/blog':'/blog',HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
-var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
 var TAHMIN=60,SURE=145000; // sunucu: ≤12 sn indirme + ≤120 sn model (seo.js LLM_RUN)
 var f=$('#sa-form'),inp=$('#sa-url'),btn=$('#sa-uret'),uHata=$('#sa-url-hata');
 var yuk=$('#sa-yuk'),hata=$('#sa-hata'),sonuc=$('#sa-sonuc');
@@ -110,7 +110,7 @@ function hataGoster(bilgi){
   if(k==='login_required'){location.assign(GIRIS);b=T('Giriş yapman gerekiyor','You need to sign in');m=T('SEO analizi hesabınla çalışır. Giriş sayfasına yönlendiriliyorsun.','SEO analysis works with your account. Taking you to the sign-in page.');aks.push(['a',T('Giriş yap','Sign in'),GIRIS,true]);tekrar=false}
   else if(k==='seo_limit'){b=T('Bugünkü analiz hakkın doldu','You’ve used today’s analyses');m=T('Günde '+(e.limit||'')+' SEO analizi yapabilirsin; hakların yarın yenilenir. Daha fazlası için planını yükseltebilirsin.','Your plan includes '+(e.limit||'')+' SEO analyses a day; they renew tomorrow. Upgrade your plan for more.');aks.push(['a',T('Planları gör','See plans'),PLAN,true]);tekrar=false}
   else if(k==='trial_ended'){b=T('Deneme süren bitti','Your trial has ended');m=T('SEO analizine devam etmek için bir plan seç.','Choose a plan to keep using SEO analysis.');aks.push(['a',T('Planları gör','See plans'),PLAN,true]);tekrar=false}
-  else if(k==='email_unverified'){b=T('E-posta adresin doğrulanmadı','Your email isn’t verified');m=DOGRULA;aks.push(['a',T('Hesap sayfasına git','Go to your Account page'),HESAP,true]);tekrar=false}
+  else if(k==='email_unverified'){b=T('E-posta adresin doğrulanmadı','Your email isn’t verified');m=DOGRULA;aks.push(['a',T('Ayarlar sayfasına git','Go to Settings'),HESAP,true]);tekrar=false}
   else if(k==='bad_url'){b=T('Bu adres analiz edilemiyor','This address can’t be analysed');m=URL_NEDEN[e.reason]||T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
   else if(k==='fetch_failed'){b=T('Sayfa okunamadı','We couldn’t read the page');m=cekNeden(e.reason)+' '+hakNotu(e)}
   else if(k==='llm_busy'||k==='llm_limit'){b=T('Yapay zekâ şu an yoğun','The AI is busy right now');m=T('Birkaç dakika sonra tekrar dene.','Try again in a few minutes.')+' '+hakNotu(e)}
