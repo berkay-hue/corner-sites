@@ -475,6 +475,31 @@ function dogrulaUyari(u){
   a.href=EN?'/en/hesap/settings#a-dogrula':'/hesap/ayarlar#a-dogrula';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
   ic.insertBefore(n,ic.firstChild);
 }
+/* kabukek1 (CLS): kabuk ipucu (localStorage smc-kabuk-ipucu = {f: oturum anahtarının izi, r: "av ku ed", d/n: {"yol|genişlik": px}}).
+   theme.js ilk boyamadan önce okur: rayda açık bağlantıları açar, doğrulama uyarısının (d) ve Üret'in altındaki notun (n, studyo-kabuk.js
+   #st-dogrula-not) yerini ayırır (studyo.css html[data-on-dogrula], html[data-on-dogrula-not]).
+   Yalnız bayrak ve px tutulur (kişisel veri yok); iz başka oturumda tutmaz, çıkışta anahtar silinince theme.js hiçbir şey yapmaz.
+   Uyarı çizilince bu sayfa + genişlik için yüksekliği yazılır (en çok IPUCU_N kayıt); adres doğrulanınca (ya da alan yoksa) kayıtlar ve yer kalkar.
+   Değişiklik yoksa depoya yazılmaz. f false dönerse yazım yok. */
+var IPUCU='smc-kabuk-ipucu',IPUCU_N=12;
+function iz(x){var h=0;for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function ipucuYaz(f){var t=tokenAl(),s=depo('l'),y=null;if(!t||!s)return;
+  try{y=JSON.parse(s.getItem(IPUCU)||'null')}catch(e){y=null}
+  if(!y||typeof y!=='object'||y.f!==iz(t))y={f:iz(t),r:''};if(!y.d||typeof y.d!=='object')y.d={};
+  if(f(y)===false)return;try{s.setItem(IPUCU,JSON.stringify(y))}catch(e){}}
+function yerYaz(n,a){var h=Math.round(n.getBoundingClientRect().height*100)/100,k=location.pathname+'|'+window.innerWidth;a=a||'d';if(!(h>0))return;
+  ipucuYaz(function(y){var m=y[a]&&typeof y[a]==='object'?y[a]:(y[a]={});if(m[k]===h)return false;delete m[k];var l=Object.keys(m);while(l.length>=IPUCU_N)delete m[l.shift()];m[k]=h})}
+function yerSil(){['data-on-dogrula','data-on-dogrula-not'].forEach(function(a){if(root.hasAttribute(a)){root.removeAttribute(a);root.style.removeProperty('--'+a.slice(5))}});
+  ipucuYaz(function(y){if(!Object.keys(y.d).length&&!(y.n&&Object.keys(y.n).length))return false;y.d={};y.n={}})}
+/* doğrulama: üye her geldiğinde ('smc-uye'; Stüdyo'da durum() uyarıyı olaydan önce çizer, hesap sayfalarında uyeOl bu dinleyiciden önce
+   kurulur) ölçülür ya da (doğrulanmış / alan yok) ipucu ve ayrılan yer kalkar. studyo-kabuk.js notu aynı olayın kendi dinleyicisinde çizer
+   (sıra betik yüklenişine bağlı): not, olay bittikten sonra (zamanlayıcı 0) ölçülür */
+function ipucuDogrula(u){if(!u||typeof u!=='object')return;if(u.email_verified!==false){yerSil();return}
+  var ic=$('main#icerik'),x=ic&&$('.st-dogrula',ic);if(x)yerYaz(x,'d');
+  setTimeout(function(){var dn=$('#st-dogrula-not'),s=window.smcUye;if(dn&&!dn.hidden&&dn.getClientRects().length&&!(s&&s.email_verified!==false))yerYaz(dn,'n')},0)}
+/* ray bağlantıları: hak-cip.js /gen/quota yanıtını uyguladıktan sonra yayar; hata (acik null) son bilineni değiştirmez. Kilitli (Pro rozetli) de görünür */
+[['aivideo','av'],['kutuphane','ku'],['editor','ed']].forEach(function(o){d.addEventListener('smc:'+o[0],function(e){var x=e&&e.detail;if(!x||(x.acik!==true&&x.acik!==false))return;
+  var on=x.acik===true||x.kilit===true;ipucuYaz(function(y){var l=String(y.r||'').split(' ').filter(function(k){return k&&k!==o[1]});if(on)l.push(o[1]);l=l.join(' ');if(l===y.r)return false;y.r=l})})});
 /* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). Hesap kabuğunda da
    bu yazar (S4: smc-hesap.js'teki ikinci biçim kalktı); .smc-plan her çağrıda yenilenir. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
@@ -602,6 +627,8 @@ if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href
 /* hesap sayfaları (ust yok): kullanıcıyı smc-hesap.js verir; o önce çalıştıysa smcUye hazırdır, sonra gelirse olay.
    hsux1 (OZ-10, H-8): doğrulama uyarısı da her menülü sayfada; Ayarlar (#a-dogrula) ve Ödeme (#od-dogrula) kendi kutusunu taşır, çift uyarı çıkmaz */
 if(!ust&&$('#hesap-menu')){var uyeOl=function(u){menuUye(u);if(!$('#a-dogrula,#od-dogrula'))dogrulaUyari(u)};if(window.smcUye)uyeOl(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)uyeOl(e.detail)})}
+/* kabukek1: kabuk ipucunun doğrulama yüksekliği (yukarıdaki ipucuDogrula); üye bu betikten önce geldiyse bir kez hemen */
+if(window.smcUye)ipucuDogrula(window.smcUye);d.addEventListener('smc-uye',function(e){ipucuDogrula(e&&e.detail)});
 menuKur();teklifKur();studyoBasla();
 
 /* Faz 5 A-1 tek birincil eylem işareti Faz 8'de panel.js'e taşındı (theme.js her sayfada yükler: giriş, 404, admin dahil); window.smcBirincil orada */

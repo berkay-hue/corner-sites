@@ -130,14 +130,15 @@ test("6 yasal Kısaca kartı: başlık margin-top:0, .belge h2 kuralından sonra
 
 /* ---------- 7) ?v ---------- */
 test("7 ?v: panel.css f22 (58), studyo.css f48 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok", () => {
-  const V = { "panel.css": ["f22", 58], "studyo.css": ["f48", 53], "smc-app.css": ["f7", 5] };
+  const V = { "panel.css": ["f22", 58], "studyo.css": ["f49", 53], "smc-app.css": ["f7", 5] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`"/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
-  /* panel.js içindeki panel.css yedeği (f20) kapsam gereği değişmedi (PJ). Yedek yalnız panel.css bağlantısı olmayan sayfada çalışır:
-     her HTML'nin bağladığını burada sabitle; bağlantısız sayfa eklenirse bu test düşer ve panel.js yedeği de güncellenmeli. */
-  for (const p of HTML) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/panel.css?v=f22">'), p);
+  /* kabukek1: kaux1'deki geçici sabitleme kalktı, eşlik geri geldi: panel.js'teki panel.css yedeği HTML'lerin bağladığı sürümle aynı
+     (yedek yalnız panel.css bağlantısı olmayan sayfada çalışır; bağlı sayfa yine hep aynı sürümü taşır) */
+  assert.deepEqual(oku("assets/panel.js").match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + V["panel.css"][0]]);
+  for (const p of HTML) assert.ok(oku(p).includes(`<link rel="stylesheet" href="/assets/panel.css?v=${V["panel.css"][0]}">`), p);
 });

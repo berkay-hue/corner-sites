@@ -1,4 +1,6 @@
-/* varlik-kit.js?v=f3 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+/* varlik-kit.js?v=f4 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+   f4 (kabukek1): 2 renk varken "Kaldır" ikisini birden kaldırır (kural hiç ya da 2–5; tek renkli geçersiz kit kalmaz, "Renk ekle"
+   de iki satır açar). O durumda Kaldır düğmeleri kural ipucunu (#vk-kit-renk-ip) aria-describedby ile okutur; yeni metin yok.
    f3 (ktux9 inceleme + son ?v artışı): 403 yinelemesi yalnız kullanıcının değiştirmediği logo alanında (seçtiği bayat logo yinelenmez:
    yuva boşalır, kart kirli, "Seçtiğin logo…" metni); Kaydet birincilliği a.acik() (kit <details> açık) ile; "Logo yükle" sırasında yuva
    aria-busy, başarı durum bölgesine "Kaydedilmemiş değişiklik var"; gizli logo girdisi aria-hidden; tazele(ids) kitle kesişmeyen ids içinde
@@ -256,7 +258,8 @@ function kartKur(a){
   var renkHata=el('p','not not-hata vk-kit-hata',null,{id:'vk-kit-renk-hata'});renkHata.hidden=true;rf.appendChild(renkHata);
   var ekleB=el('button','btn btn-cizgi btn-kucuk',L('Renk ekle','Add color'),{type:'button'});rf.appendChild(ekleB);
   var satirlar=[];
-  function sira(){satirlar.forEach(function(s,i){var n=i+1;s.renk.setAttribute('aria-label',L(n+'. renk seçici','Color '+n+' picker'));s.hex.setAttribute('aria-label',L(n+'. renk HEX kodu','Color '+n+' HEX code'));s.kal.setAttribute('aria-label',L(n+'. rengi kaldır','Remove color '+n))});ekleB.hidden=satirlar.length>=RENK_MAX}
+  function sira(){var ikisi=satirlar.length<=RENK_MIN;satirlar.forEach(function(s,i){var n=i+1;s.renk.setAttribute('aria-label',L(n+'. renk seçici','Color '+n+' picker'));s.hex.setAttribute('aria-label',L(n+'. renk HEX kodu','Color '+n+' HEX code'));s.kal.setAttribute('aria-label',L(n+'. rengi kaldır','Remove color '+n));
+    if(ikisi)s.kal.setAttribute('aria-describedby','vk-kit-renk-ip');else s.kal.removeAttribute('aria-describedby')});ekleB.hidden=satirlar.length>=RENK_MAX}
   function renkSatir(deger){
     var h=hexNorm(deger)||'#FFB71B',li=el('li','vk-kit-renk');
     var r=el('input','vk-kit-renk-sec',null,{type:'color'});r.value=kucukHex(h);
@@ -267,7 +270,10 @@ function kartKur(a){
     r.addEventListener('input',function(){x.value=hexNorm(r.value)||x.value;hataTemizle();kirli(true)});
     x.addEventListener('input',function(){var n=hexNorm(x.value);if(n)r.value=kucukHex(n);hataTemizle();kirli(true)});
     x.addEventListener('blur',function(){var n=hexNorm(x.value);if(n)x.value=n});
-    k.addEventListener('click',function(){var i=satirlar.indexOf(s);if(i<0)return;satirlar.splice(i,1);li.remove();sira();hataTemizle();kirli(true);var o=satirlar[Math.min(i,satirlar.length-1)];(o?o.hex:ekleB).focus()});
+    /* kabukek1: en az sayıdayken (2) kaldırmak hepsini kaldırır: kit "hiç renk" olur, kayıt kural hatasına düşmez; odak "Renk ekle"ye */
+    k.addEventListener('click',function(){var i=satirlar.indexOf(s);if(i<0)return;
+      if(satirlar.length<=RENK_MIN){satirlar.forEach(function(o){o.li.remove()});satirlar=[]}else{satirlar.splice(i,1);li.remove()}
+      sira();hataTemizle();kirli(true);var o=satirlar[Math.min(i,satirlar.length-1)];(o?o.hex:ekleB).focus()});
     satirlar.push(s);liste.appendChild(li);sira();return s;
   }
   /* ktux9 (UX-8): kural "hiç ya da 2–5 renk"; ilk tıkta iki satır açılır, form geçersiz (tek renk) duruma düşmez */

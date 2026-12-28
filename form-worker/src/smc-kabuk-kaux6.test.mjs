@@ -348,7 +348,7 @@ test("4 yeni sekme notu var olan dizeyle aynı (editor.js yeni_sekme, studyo-blo
 
 /* ---------- 5) ?v ---------- */
 test("5 ?v: ust-hesap.js f45 (43), studyo-kabuk.js f66 (20), studyo.css f46 (53); palet.js f27 + palet-veri.js f11 zinciri; eski sürüm yok", () => {
-  const V = { "ust-hesap.js": ["f49", 43], "studyo-kabuk.js": ["f68", 20], "studyo.css": ["f48", 53] };
+  const V = { "ust-hesap.js": ["f50", 43], "studyo-kabuk.js": ["f68", 20], "studyo.css": ["f49", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
