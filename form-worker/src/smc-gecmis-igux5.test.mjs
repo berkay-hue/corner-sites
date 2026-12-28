@@ -357,8 +357,8 @@ test("igux5: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
 });
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`igux5 ?v ${d} (igux11 artırdı): smc-hesap.js f80, smc-hesap.css f55; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f93" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f66">'));
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f95" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f68">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[4567]"|smc-hesap\.css\?v=f4[5678]"/);
   });
 }

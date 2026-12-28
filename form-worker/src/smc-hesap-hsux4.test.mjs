@@ -12,7 +12,7 @@
 // 6) Ayarlar AI etiketi: modül /auth/me'den önce kurulduysa kullanıcı gelince tercih yeniden çizilir (hesap-ayar.js aiGoster; önce "Henüz seçilmedi" kalıyordu).
 // 7) İnceleme düzeltmeleri: 320–390 px CLS (Profil satırları dar ekranda yığılır, Bağlantılar iskeleti plan satırı/dokunmatik düğme/dar kap
 //    satır sayısıyla eş, ton çipleri kalın genişliği data-genis ile baştan ayırır), kilitli Kurulum alanları soluk, zorunlu renklerde AI etiketi yeri.
-// ?v: smc-hesap.js f93 (33 HTML; hsux5 artırdı), smc-hesap.css f66 (12 HTML); MV hesap-kurulum f5, hesap-ayar f8.
+// ?v: smc-hesap.js f95 (33 HTML; hsux7 artırdı), smc-hesap.css f68 (12 HTML); MV hesap-kurulum f5, hesap-ayar f10 (hsux7).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -325,7 +325,8 @@ test("7) inceleme düzeltmeleri (CSS): dar Profil yığılır, Bağlantılar isk
   const b = SH.slice(SH.indexOf("/* ===== hsux4"));
   const blok = (bas) => { const i = b.indexOf(bas); assert.ok(i >= 0, bas); return b.slice(i, b.indexOf("\n}", i) + 2); };
   // B1: 320 px'te e-posta + Doğrulandı rozeti ikinci satıra düşüp alttaki bölümleri kaydırıyordu (CLS 0,046)
-  assert.ok(blok("@media (max-width:389.98px){").includes('body[data-sayfa="ayarlar"] .st-icerik #p-profil .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}'));
+  // hsux7 (UX-19): kural ≤560 px'e ve bütün Ayarlar dökümlerine genişledi (Profil dahil; dar ekranda yığılma sürüyor)
+  assert.ok(blok("@media (max-width:560px){").includes('body[data-sayfa="ayarlar"] .st-icerik .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}'));
   // B3: plan satırı 12 px, dokunmatik düğme 44 px; dar kapta neden 2 / açıklama 3 satır, EN neden daha erken kırılır
   assert.ok(b.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet>.bag-iskelet-plan{height:var(--ck-lh-12)}'));
   const dug = b.indexOf('.bag-iskelet>.eylemler>.bag-iskelet-dugme{width:var(--s-px88);height:var(--s-px36)}'), koa = b.indexOf("@media (pointer:coarse){\n  body[data-sayfa=\"baglantilar\"] .st-icerik .bag-iskelet>.eylemler>.bag-iskelet-dugme{height:var(--hedef,var(--dokunma))}");
@@ -350,17 +351,17 @@ test("7b) ton çipleri: her etiketin data-genis'i kendi metni (TR + EN, 7 çip);
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f93 (33; hsux5), smc-hesap.css f66 (12) TR + EN; eski f87–f92, f61–f65 yok; MV hesap-kurulum f5, hesap-ayar f8", () => {
+test("?v: smc-hesap.js f95 (33; hsux7), smc-hesap.css f68 (12) TR + EN; eski f87–f93, f61–f66 yok; MV hesap-kurulum f5, hesap-ayar f10", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f93" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f66">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f(8[789]|9[012])"|smc-hesap\.css\?v=f6[1-5]"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f95" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f68">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(8[789]|9[0-3])"|smc-hesap\.css\?v=f6[1-6]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f5'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f10','hesap-kurulum\.js':'f5'\}/);
 });

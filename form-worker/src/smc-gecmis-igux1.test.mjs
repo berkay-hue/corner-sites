@@ -328,8 +328,8 @@ test("igux1 ?v (igux11 artırdı): smc-hesap.js f80 (33 sayfa), smc-hesap.css f5
   for (const p of html) {
     const h = oku(p);
     assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[3-7]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f93" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f66"/g) || []).length;
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f95" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f68"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f8" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });

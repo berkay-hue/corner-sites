@@ -8,7 +8,7 @@
 // 5) Açılır oklar (UX-23): SH'de summary::after oku, açılınca döner; taken kartında "Bağlantıyı nasıl kaldırırım?" açık gelir.
 // 6) Odak (HI-5): kaldırınca kartlar liste döndükten sonra bir kez çizilir, odak kart başlığında; OAuth dönüşlerinin hepsinde odak kartta.
 // 7) Dönüş dili ve sağlayıcı hatası (VE-7, VE-16): /app/connect gövdesinde lang (sayfa dili); result=error → "{p} şu an yanıt vermedi…".
-// ?v: smc-hesap.js f93 (33 HTML), smc-hesap.css f66 (12 HTML).
+// ?v: smc-hesap.js f95 (33 HTML; hsux7), smc-hesap.css f68 (12 HTML).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -367,14 +367,14 @@ test("HTML: Bağlantılar TR + EN iskeleti görünüm sırasında — iki bağla
   }
 });
 
-test("?v: smc-hesap.js f93 (33 HTML), smc-hesap.css f66 (12 HTML) TR + EN; eski f92 / f91 / f90 / f65 / f64 / f63 yok", () => {
+test("?v: smc-hesap.js f95 (33 HTML; hsux7), smc-hesap.css f68 (12 HTML) TR + EN; eski f93–f90 / f66–f63 yok", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
   const say = { j: 0, sh: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f93" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f66">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f9[012]"|smc-hesap\.css\?v=f6[345]"/.test(h), p); }
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f95" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f68">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f9[0-3]"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p); }
   assert.deepEqual(say, { j: 33, sh: 12 });
 });

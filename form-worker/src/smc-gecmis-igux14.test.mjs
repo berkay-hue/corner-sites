@@ -398,7 +398,7 @@ test("igux14 ?v (rrux1 artırdı): smc-hesap.js f83 yükleyen 33 sayfada, smc-he
   gez(S);
   let js = 0, css = 0;
   for (const p of sayfalar) { const h = oku(p);
-    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f93" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f82"), p); }
-    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f66">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
+    if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f95" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f82"), p); }
+    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f68">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
   assert.equal(js, 33); assert.equal(css, 12);
 });
