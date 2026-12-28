@@ -1,12 +1,15 @@
 // node --test src/smc-kabuk-kaux1.test.mjs — kaux1 (kaux/YOL.md '### kaux1' madde 1–6; HI-1a, HR-1/HI-6/UX-18, UX-21, OZ-5/UX-6a, UX-6c, UX-16).
 // Ağ yok; HTML ve CSS kaynağı okunur.
-// 1) preconnect (HI-1a) YAPILMADI: kit lint §0 'dis-kaynak' kuralı <link href> dış adresini (preconnect dahil) yasaklar ve izin kabul etmez;
-//    kit değişmez. Bu test bugünkü durumu sabitler: HTML'de dış <link href> yok, CSP (_headers) değişmedi ve connect-src API alanını içerir.
-// 2) forced-colors: çekmecede (html.pn-cekmece) bulunduğun sayfa Highlight/HighlightText; ≤860 surface zemini (0,3,1) kuralından sonra gelir.
+// 1) preconnect (HI-1a) YAPILMADI, Berkay kararı bekliyor: kit lint §0 'dis-kaynak' kuralı <link href> dış adresini (preconnect dahil)
+//    yasaklar ve izin kabul etmez; kit değişmez. Seçenekler: kit lint istisnası ya da _headers'ta Link başlığı. Test iki yolu da kapatmaz:
+//    yalnız zemini sabitler (53 sayfada meta api-base tam https://api.socialmediacorner.co, statik 5 sayfada yok, CSP connect-src bu alanı
+//    içerir); preconnect testi karar gelene kadar skip.
+// 2) forced-colors: çekmecede (html.pn-cekmece) bulunduğun sayfa Highlight/HighlightText; ≤860 surface zemini (0,3,1) kuralından sonra gelir;
+//    klavye odağında dışta --odak-halka (zorunlu renklerde 3px Highlight).
 // 3) forced-colors: menüdeki Tema ve Yoğunluk segmentinde seçili düğme Highlight/HighlightText (katmansız button{color:inherit} kiti eziyordu).
 // 4) Dokunmatikte ve ≤560'ta menüdeki "Komut paleti" satırında kısayol (ck-kbd) gizli; satır adı ve aria-keyshortcuts aynı.
 // 5) "Çıkış yap" (#cikis, [data-cikis]) menüde --danger metin, zemin yok; açık ve koyu temada ≥4,5:1 (yüzey ve hover zemini); çıkış sürerken
-//    soluk; zorunlu renklerde --danger CanvasText. Menüde amber yok.
+//    (aria-busy) de --danger, imleç progress; zorunlu renklerde --danger CanvasText. Menüde amber yok.
 // 6) Yasal "Kısaca" kartı (.belge-ozet) başlığı margin-top:0; 4 yasal sayfa, metin aynı.
 // 7) ?v: panel.css f21 (58), studyo.css f47 (53), smc-app.css f6 (5) TR + EN; eski sürüm yok.
 import { test } from "node:test";
@@ -29,16 +32,25 @@ const oran = (a, b) => { const x = L(hex(a)), y = L(hex(b)); return (Math.max(x,
 /* tokens.css'te bir değişkenin sırasıyla tanımları (açık, koyu, sistem koyu, forced) */
 const tanim = (ad) => [...TOK.matchAll(new RegExp(`--${ad}:([^;}]+)`, "g"))].map((m) => m[1].trim());
 
-/* ---------- 1) preconnect yapılmadı ---------- */
-test("1 preconnect eklenmedi (kit lint §0 dis-kaynak): 58 HTML'de dış <link href> yok; CSP connect-src API alanını içerir, preconnect yok", () => {
+/* ---------- 1) preconnect: karar bekliyor ---------- */
+const API = "https://api.socialmediacorner.co";
+const STATIK = ["kosullar.html", "kvkk.html", "en/terms.html", "en/privacy.html", "404.html"];
+test("1 preconnect zemini: 53 sayfada (TR + EN) meta api-base tam API alanı, statik 5 sayfada yok; CSP connect-src API alanını içerir", () => {
   assert.equal(HTML.length, 58);
-  for (const p of HTML) assert.ok(!/<link\b[^>]*\shref\s*=\s*["']?\s*(?:https?:)?\/\//i.test(oku(p)), p);
-  const H = oku("_headers");
-  const csp = [...H.matchAll(/Content-Security-Policy: (.+)/g)].map((m) => m[1]);
+  let say = 0;
+  for (const p of HTML) {
+    const m = [...oku(p).matchAll(/<meta name="api-base" content="([^"]*)">/g)].map((x) => x[1]);
+    if (STATIK.includes(p)) { assert.equal(m.length, 0, p); continue; }
+    assert.deepEqual(m, [API], p);
+    say++;
+  }
+  assert.equal(say, 53);
+  assert.ok(HTML.some((p) => p.startsWith("en/") && !STATIK.includes(p)), "EN sayfalar dahil");
+  const csp = [...oku("_headers").matchAll(/Content-Security-Policy: (.+)/g)].map((m) => m[1]);
   assert.ok(csp.length >= 1);
-  for (const c of csp) assert.match(c, /connect-src [^;]*https:\/\/api\.socialmediacorner\.co/);
-  assert.ok(!/preconnect/i.test(H));
+  for (const c of csp) assert.ok(c.split(";").some((d) => /^\s*connect-src /.test(d) && d.split(/\s+/).includes(API)), c.slice(0, 60));
 });
+test.skip("1 preconnect (HI-1a): 53 sayfada <link rel=preconnect href=API crossorigin>, statikte yok — Berkay kararı bekliyor (kit lint istisnası ya da _headers Link)", () => {});
 
 /* ---------- 2) forced-colors çekmece ---------- */
 test("2 forced-colors: çekmecede bulunduğun sayfa Highlight/HighlightText, gölge yok; ≤860 surface kuralından sonra; 1280 ray kuralı aynı", () => {
@@ -48,6 +60,9 @@ test("2 forced-colors: çekmecede bulunduğun sayfa Highlight/HighlightText, gö
   const yuzey = c.indexOf('html.pn-cekmece .st-link[aria-current="page"]{border:0;background:var(--surface)');
   assert.ok(yuzey > 0 && fb.bas > yuzey, "aynı özgüllükte (0,3,1), sonra gelir");
   assert.equal(c.split(K).length - 1, 1);
+  /* odakta dış halka: forced bloğunda, zorunlu renklerde --odak-halka 3px Highlight */
+  assert.ok(fb.govde.includes('html.pn-cekmece .st-link[aria-current="page"]:focus-visible{box-shadow:var(--odak-halka)}'));
+  assert.match(TOK, /--odak-halka:0 0 0 3px Highlight;/);
   /* forced-color-adjust:none studyo.css'ten gelir (1280 rayda değişiklik yok) */
   assert.ok(forcedBloklar(SC).some((b) => b.govde.includes('.st-link[aria-current="page"],.st-sekmeler [role="tab"][aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}')));
 });
@@ -74,8 +89,9 @@ test("4 menü Komut paleti: ≤560 ve dokunmatikte ck-kbd gizli (Ara düğmesiyl
 });
 
 /* ---------- 5) Çıkış yap ---------- */
-test("5 Çıkış yap: menüde --danger metin, zemin yok, çıkış sürerken soluk; özgüllük hover ve taban kurallarını geçer", () => {
-  const c = yorumsuz(SC), K = '.st-menu :is(#cikis,[data-cikis]):not([aria-busy="true"]){color:var(--danger)}';
+test("5 Çıkış yap: menüde --danger metin, zemin yok, çıkış sürerken de --danger (imleç progress); özgüllük hover ve taban kurallarını geçer", () => {
+  const c = yorumsuz(SC), K = '.st-menu :is(#cikis,[data-cikis]){color:var(--danger)}';
+  assert.ok(!/:is\(#cikis,\[data-cikis\]\):not\(\[aria-busy/.test(c), "meşgulde renk sıçraması yok");
   assert.equal(c.split(K).length - 1, 1);
   assert.ok(c.indexOf(K) > c.indexOf('.st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}'));
   assert.ok(c.indexOf(K) > c.indexOf('.st-menu a:hover,.st-menu button:not([role="radio"]):hover{background:var(--yuzey-hover);color:var(--ink)}'));

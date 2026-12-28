@@ -192,6 +192,8 @@ html[data-theme="dark"] .yasal-logo.yl-koyu{display:block}
   :is(.btn,.ck-btn,button,input)[data-ck-birincil]:is(:disabled,[aria-disabled="true"]:not([aria-busy="true"])){background:Canvas;border-color:GrayText;color:GrayText}
   /* kaux1 (HR-1): çekmecede bulunduğun sayfa; yukarıdaki ≤860 surface zemini (0,3,1) studyo.css Highlight'ını eziyordu, yazı ile zemin 1:1 */
   html.pn-cekmece .st-link[aria-current="page"]{background:Highlight;color:HighlightText;box-shadow:none}
+  /* kaux1 inceleme: klavye odağı bu öğeye gelince dışta Highlight halka (Canvas üstünde); yukarıdaki box-shadow:none ve ≤860 gölgesi onu siliyordu */
+  html.pn-cekmece .st-link[aria-current="page"]:focus-visible{box-shadow:var(--odak-halka)}
 }
 
 /* Faz 5 A-2: komut paleti (palet.js). Masaüstünde üstte kart, ≤560px alttan açılan levha */

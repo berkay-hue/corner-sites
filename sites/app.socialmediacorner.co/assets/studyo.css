@@ -154,8 +154,9 @@ html:not(.js) .st-ara{display:none}
 .st-menu-bas .smc-plan{color:var(--ink2);font:var(--t-12-o)}
 .st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}
 /* kaux1 (UX-6c, STANDART 4.3 __oge--tehlike): "Çıkış yap" tehlike metni; zemin yok, hover zemini öteki satırlarla aynı.
-   Hesap kabuğunda #cikis, Stüdyo'da [data-cikis]; çıkış sürerken (aria-busy) soluk kalır. Zorunlu renklerde --danger CanvasText */
-.st-menu :is(#cikis,[data-cikis]):not([aria-busy="true"]){color:var(--danger)}
+   Hesap kabuğunda #cikis, Stüdyo'da [data-cikis]. Çıkış sürerken (aria-busy) de kırmızı kalır, imleç yukarıdaki kuraldan progress;
+   (taban .st-menu button:not([role=radio]) (0,2,1) meşgul rengini (0,2,0) zaten ezdiği için soluk hal hiç görünmüyordu). Zorunlu renklerde --danger CanvasText */
+.st-menu :is(#cikis,[data-cikis]){color:var(--danger)}
 /* yasal satır (Faz 3): rail sayfalarında footer yok; Koşullar · Gizlilik · Çerez bildirimi menünün altında */
 .st-menu-yasal{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);margin:var(--s1) 0 0;padding:var(--s1) var(--s2b) 0;border-top:1px solid var(--line)}
 .st-menu .st-menu-yasal a,.st-menu .st-menu-yasal button:not([role="radio"]){display:inline-flex;width:auto;min-height:var(--ck-hit,var(--s6));padding:0;border-radius:0;background:none;color:var(--ink3);font:var(--t-12);text-decoration:underline;text-underline-offset:2px}
