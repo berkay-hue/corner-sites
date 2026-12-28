@@ -80,10 +80,10 @@ const satir = { platform: "youtube", status: "error", handle: "@ornekkanal", con
 test("ytreauth bagDurum: reauth_required ve (hsux6) account_changed → neden 'reauth' + kod; sync → bağlı (esit); nedensiz eski 'yenile'; bağlı satırda neden yok", () => {
   const { ctx } = kur();
   const B = (r) => JSON.parse(JSON.stringify(ctx.bagDurum("youtube", r)));
-  assert.deepEqual(B({ ...satir, reason: "reauth_required" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: "reauth", kod: "reauth_required" });
-  assert.deepEqual(B({ ...satir, reason: "account_changed" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: "reauth", kod: "account_changed" });
-  assert.deepEqual(B({ ...satir, reason: "sync" }), { s: "bagli", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", izin: null, esit: true });
-  for (const reason of [undefined, "bilinmeyen"]) assert.deepEqual(B({ ...satir, reason }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", neden: null, kod: null }, String(reason));
+  assert.deepEqual(B({ ...satir, reason: "reauth_required" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", es: null, neden: "reauth", kod: "reauth_required" });
+  assert.deepEqual(B({ ...satir, reason: "account_changed" }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", es: null, neden: "reauth", kod: "account_changed" });
+  assert.deepEqual(B({ ...satir, reason: "sync" }), { s: "bagli", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", es: null, izin: null, esit: true });
+  for (const reason of [undefined, "bilinmeyen"]) assert.deepEqual(B({ ...satir, reason }), { s: "yenile", kul: "@ornekkanal", tarih: "2026-12-11 09:30:00", es: null, neden: null, kod: null }, String(reason));
   assert.equal(B({ ...satir, status: "connected", reason: "reauth_required" }).s, "bagli");
   assert.equal(ctx.bagKoptu({ s: "yenile", neden: "reauth" }), true);
   assert.equal(ctx.bagKoptu({ s: "yenile", neden: null }), false);
