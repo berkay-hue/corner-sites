@@ -7,7 +7,7 @@
 // 4) hsux1 sonraki iş: adres dolu (409) kartı uyarı tonu (au-durum-uyari).
 // İnceleme: 3) J modBasla bekletme işleyicisini bağlayınca kayıt/şifre düğmesini açar; 1) ÖRNEK kayıtta tsBasla; 2) geç "kapalı"da odak başlığa;
 //    4) Turnstile ikinci kez yüklenemezse odak yeni Yeniden dene'ye; 5) hata metni kendi span'ında (aria-describedby).
-// ?v: smc-hesap.js f96 (33 HTML; hsux7 artırdı), studyo-auth.css f18 (16 HTML; hsux8); MV hesap-giris f8 (hsux8).
+// ?v: smc-hesap.js f98 (33 HTML; hsux7 artırdı), studyo-auth.css f18 (16 HTML; hsux8); MV hesap-giris f8 (hsux8).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -351,17 +351,17 @@ test("4) adres dolu (409) kartı au-durum-uyari alır, geçersizde kalkar; SA'da
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f96 (33; hsux7), studyo-auth.css f18 (16; hsux8) TR + EN; eski sürüm yok; MV hesap-giris f8", () => {
+test("?v: smc-hesap.js f98 (33; hsux7), studyo-auth.css f18 (16; hsux8) TR + EN; eski sürüm yok; MV hesap-giris f8", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f96" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f98" defer><\/script>/g) || []).length;
     say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[5-9]|9[0-3])"|studyo-auth\.css\?v=f1[4-7]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f10','hesap-kurulum\.js':'f7'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f12','hesap-kurulum\.js':'f7'\}/);
 });
