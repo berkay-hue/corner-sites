@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f22 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f23 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f23 (ktux4): hak bilinmezken iskelet + "Kütüphane hazırlanıyor…" (Yükle gizli, araç satırı/kit inert; liste isteği yine karar sonrası);
+   kapalı (404), kilit ve liste hatası kartları kit ck-durum iskeletinde (kapalıda ikincil "Genel bakış"; hatada kod ayrı ck-durum__kod
+   satırında, metinde "(Kod: n)" yok); kuyrukta 403 plan_required → kilit kartı, kalan satırlar "Durduruldu", liste yeniden istenmez.
    f22: içerik f21 ile aynı (ölçümde ara sürüm çağrılmış olabilir; ?v bir kez daha yükseltildi).
    f21 (ktux1 inceleme): Sırala paneli açılınca yere göre hizalanır (600–960 px'te sağdan taşmaz); çöpte 0 sonuç duyurusu
    çöpün boş metni; yükleme kutuları yalnız en az bir başarılı yüklemede ve kullanıcı o sırada değiştirmediyse boşalır.
@@ -84,7 +87,10 @@ var IKON={
   video:['M3 6h13v12H3z','M16 10l5-3v10l-5-3'],
   pdf:['M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z','M14 3v6h6','M8 14h8M8 17h5'],
   yukari:['M12 16V4','M7 9l5-5 5 5','M4 20h16'],
-  daha:['M5 12a1 1 0 1 0 0-.01','M12 12a1 1 0 1 0 0-.01','M19 12a1 1 0 1 0 0-.01']
+  daha:['M5 12a1 1 0 1 0 0-.01','M12 12a1 1 0 1 0 0-.01','M19 12a1 1 0 1 0 0-.01'],
+  saat:['M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z','M12 7v5l3 2'],
+  kilit:['M5 11h14v10H5z','M8 11V7a4 4 0 0 1 8 0v4'],
+  uyari:['M12 9v4M12 17h.01','M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z']
 };
 function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   (IKON[ad]||[]).forEach(function(p){var x=d.createElementNS(SVG,'path');x.setAttribute('d',p);s.appendChild(x)});return s}
@@ -216,24 +222,30 @@ window.smcKutuphaneBasla=function(a){
   var bos=el('p','vk-bos giris-p');bos.hidden=true;
   var bosT=el('button','btn btn-cizgi btn-kucuk vk-bos-temizle',L('Aramayı temizle','Clear search'),{type:'button'});bosT.hidden=true;
   var dahaB=el('button','btn btn-cizgi',L('Daha fazla göster','Show more'),{type:'button',id:'vk-daha'});dahaB.hidden=true;
-  var kapaliK=el('div','vk-kapali sheet');kapaliK.hidden=true;
-  ekle(kapaliK,el('h2','vk-h2',L('Kütüphane henüz açık değil','The library is not open yet')),
-    el('p','giris-p',L('Bu özellik hesabında kademeli olarak açılıyor. Açıldığında logolarını, görsellerini, videolarını ve PDF’lerini burada saklayabileceksin.',
-      'This feature is rolling out gradually. Once it is on, you can keep your logos, images, videos and PDFs here.')));
+  /* ktux4 (UX-5, OZ-KP): üç durum kartı kit iskeletinde (BL §14 ck-durum: ikon · başlık · metin · eylem). Kapalı (404) kart artık
+     çıkmaz değil: ikincil "Genel bakış" (ray adı). Kilit metni, "Pro’da var" rozeti ve "Planını yükselt" bağı aynen. */
+  function durumIkon(ad){return ekle(el('span','ck-durum__ikon',null,{'aria-hidden':'true'}),ikon(ad))}
+  var kapaliK=el('div','sheet ck-durum vk-durum',null,{id:'vk-kapali'});kapaliK.hidden=true;
+  ekle(kapaliK,durumIkon('saat'),el('h2','ck-durum__baslik',L('Kütüphane henüz açık değil','The library is not open yet')),
+    el('p','ck-durum__metin',L('Bu özellik hesabında kademeli olarak açılıyor. Açıldığında logolarını, görsellerini, videolarını ve PDF’lerini burada saklayabileceksin.',
+      'This feature is rolling out gradually. Once it is on, you can keep your logos, images, videos and PDFs here.')),
+    ekle(el('div','ck-durum__eylem'),el('a','btn btn-cizgi',L('Genel bakış','Overview'),{href:EN?'/en/overview':'/genel-bakis',id:'vk-kapali-don'})));
   /* puan 3 inceleme: kilit kartı canlı bölge değil (metni durum satırı bir kez duyurur); odak gizlenen alandaysa başlığa taşınır */
-  var kilitK=el('div','vk-kapali sheet',null,{id:'vk-kilit'});kilitK.hidden=true;
-  var kilitBas=el('h2','vk-h2',L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans'),{id:'vk-kilit-b',tabindex:'-1'});
-  ekle(kilitK,kilitBas,
+  var kilitK=el('div','sheet ck-kilit-kart ck-durum ck-durum--kilit vk-durum',null,{id:'vk-kilit'});kilitK.hidden=true;
+  var kilitBas=el('h2','ck-durum__baslik',L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans'),{id:'vk-kilit-b',tabindex:'-1'});
+  ekle(kilitK,durumIkon('kilit'),kilitBas,
     ekle(el('p'),el('span','ck-rozet ck-rozet--bilgi',L('Pro’da var','Available on Pro'))),
-    el('p','giris-p',L('Logolarını, firma görsellerini, videolarını ve PDF’lerini tek yerde saklamak ve içeriklerinde kullanmak için planını yükselt.',
+    el('p','ck-durum__metin',L('Logolarını, firma görsellerini, videolarını ve PDF’lerini tek yerde saklamak ve içeriklerinde kullanmak için planını yükselt.',
       'Upgrade your plan to keep your logos, company images, videos and PDFs in one place and use them in your content.')),
-    ekle(el('p','ck-yukselt'),el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':'','data-birincil-yedek':''})));
-  /* Puan turu (f11): liste yüklenemezse hesap hata ekranı yerine sayfa içi kart + Yeniden dene (ana liste ve çöp aynı kart) */
-  var hataK=el('div','vk-kapali sheet',null,{id:'vk-hata'});hataK.hidden=true;
-  var hataBas=el('h2','vk-h2',L('Dosyalar yüklenemedi','Couldn’t load your files'),{tabindex:'-1',id:'vk-hata-b'});
-  var hataM=el('p','giris-p',null,{id:'vk-hata-m'});
+    ekle(el('p','ck-yukselt ck-durum__eylem'),el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':'','data-birincil-yedek':''})));
+  /* Puan turu (f11): liste yüklenemezse hesap hata ekranı yerine sayfa içi kart + Yeniden dene (ana liste ve çöp aynı kart).
+     ktux4: ck-durum--hata; metin V.hataMesaj, kod ayrı ck-durum__kod satırında (metne "(Kod: n)" eklenmez) */
+  var hataK=el('div','sheet ck-durum ck-durum--hata vk-durum',null,{id:'vk-hata'});hataK.hidden=true;
+  var hataBas=el('h2','ck-durum__baslik',L('Dosyalar yüklenemedi','Couldn’t load your files'),{tabindex:'-1',id:'vk-hata-b'});
+  var hataM=el('p','ck-durum__metin',null,{id:'vk-hata-m'});
   var hataT=el('button','btn btn-ana',L('Yeniden dene','Try again'),{type:'button',id:'vk-hata-tekrar','aria-describedby':'vk-hata-m'});
-  ekle(hataK,hataBas,hataM,ekle(el('p'),hataT));
+  var hataKod=el('p','ck-durum__kod',null,{id:'vk-hata-kod'});hataKod.hidden=true;
+  ekle(hataK,durumIkon('uyari'),hataBas,hataM,ekle(el('div','ck-durum__eylem'),hataT),hataKod);
   var hataNe='ana';
   var ana=el('div','vk-ana'),kitK=null;
   ekle(ana,bas,kotaYon,kitAc,arac,izgara,bos,bosT,dahaB,secBar);
@@ -268,12 +280,13 @@ window.smcKutuphaneBasla=function(a){
     return s==='1'?'acik':s==='k'?'kilit':'bilinmiyor';
   }
   function proMu(j){return !!j&&j._s===403&&j.error==='plan_required'}
-  function kilitGoster(){/* puan 3 (h): durum satırı her durumda güncel */durum.textContent=L('Kütüphane Pro ve Enterprise planlarında.','The library is on the Pro and Enterprise plans.');var ae=d.activeElement,odak=!!ae&&(ana.contains(ae)||copK.contains(ae)||hataK.contains(ae));kilitK.hidden=false;kapaliK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;if(odak)kilitBas.focus()}
+  function kilitGoster(){/* puan 3 (h): durum satırı her durumda güncel */durum.textContent=L('Kütüphane Pro ve Enterprise planlarında.','The library is on the Pro and Enterprise plans.');S.kilit=true;bekleKip(false);var ae=d.activeElement,odak=!!ae&&(ana.contains(ae)||copK.contains(ae)||hataK.contains(ae));kilitK.hidden=false;kapaliK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;if(odak)kilitBas.focus()}
   /* Hata kartı: odak listede/sayfa başındaysa (gizlenen alandan BODY'ye düşmesin) kart başlığına taşınır */
   function kodluMesaj(j){j=j||{};var m=V.hataMesaj(j,DIL),H=window.ckHata;return H&&typeof H.metin==='function'&&j._s?H.metin(j._s,m,DIL):m}
   function listeHata(j,ne){
     var ae=d.activeElement,odak=!ae||ae===d.body||ana.contains(ae)||copK.contains(ae)||hataK.contains(ae);
-    hataNe=ne;hataM.textContent=kodluMesaj(j);
+    hataNe=ne;hataM.textContent=V.hataMesaj(j||{},DIL);
+    var H=window.ckHata,k=H&&typeof H.kod==='function'&&j?H.kod(j._s):0;hataKod.textContent=k?L('Kod: ','Code: ')+k:'';hataKod.hidden=!k;
     kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=true;copK.hidden=true;hataK.hidden=false;
     durum.textContent=L('Dosyalar yüklenemedi.','Couldn’t load your files.');
     if(odak)hataBas.focus();
@@ -554,7 +567,7 @@ window.smcKutuphaneBasla=function(a){
   }
   function sirayiIsle(){
     if(S.calisiyor)return;var is=S.kuyruk.shift();
-    if(!is){S.calisiyor=false;yukDurumYaz();secimSifirla();yukleListe(false);return}
+    if(!is){S.calisiyor=false;yukDurumYaz();secimSifirla();if(!S.kilit)yukleListe(false);return}
     S.calisiyor=true;yukDurumYaz();
     var ASAMA={hazirlik:L('Hazırlanıyor…','Preparing…'),dosya:L('Yükleniyor…','Uploading…'),kucuk:L('Önizleme kaydediliyor…','Saving preview…'),bitti:L('Tamam','Done')};
     V.yukle(is.f,{logo:is.logo,etiket:is.etiket},function(asama,oran){
@@ -564,6 +577,8 @@ window.smcKutuphaneBasla=function(a){
     }).then(function(r){
       if(r.ok){S.yukOk=true;is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');return true}
       var j=r.hata||{};is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL)+(r.kaldirildi?' '+V.metin('yarim',DIL):'');
+      /* ktux4 (VE-13): kuyrukta plan düşerse genel hata değil kilit kartı; kalan satırlar "Durduruldu" */
+      if(proMu(j)){S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped')});S.kuyruk=[];kilitGoster();return false}
       if(j._s===401||j._s===403){a.genelHata(j);S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped')});S.kuyruk=[];return false}
       if(j._s===413&&(j.error==='kota_adet'||j.error==='kota_boyut')||j._s===429){
         S.kuyruk.forEach(function(k){k.li.classList.add('vk-is--hata');k.dm.textContent=V.hataMesaj(j,DIL)});S.kuyruk=[];
@@ -636,7 +651,7 @@ window.smcKutuphaneBasla=function(a){
     var t=e.target;
     if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))return;
     if(d.querySelector('dialog[open],[aria-modal="true"]'))return;
-    var icinde=!!(t&&t.nodeType===1&&t.closest(VK_POP)),hazir=!araI.disabled&&araI.getClientRects().length>0;
+    var icinde=!!(t&&t.nodeType===1&&t.closest(VK_POP)),hazir=!araI.disabled&&araI.getClientRects().length>0&&!araI.closest('[inert]');
     if(!hazir){if(icinde){var tt=vkPopKapat();if(tt)tt.focus()}return}
     e.preventDefault();
     /* f17: fareyle açılmış menü (odak tetikleyicide) açık kalmasın — kit dışarı odakta kapatmaz; tetikleyici click() ile kapanır.
@@ -1086,10 +1101,19 @@ window.smcKutuphaneBasla=function(a){
 
   /* S fazı: liste yalnız kütüphane kullanılabilirken (ya da durum bilinmeyip 15 sn geçince) istenir; kilitliyken hiç istek yok */
   var basladi=false,bekZ=0;
-  function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);kilitK.hidden=true;urlOku();if(!VC&&!a.ORNEK)S.gorunum='ana';gorunumAyarla(false);yukleListe(false)}
+  function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);bekleKip(false);kilitK.hidden=true;urlOku();if(!VC&&!a.ORNEK)S.gorunum='ana';gorunumAyarla(false);yukleListe(false)}
+  /* ktux4 (UX-4): hak bilinmezken (yeni sekme, /gen/quota yolda) boş alan yerine iskelet + "Kütüphane hazırlanıyor…". Yükle gizli
+     (yerini tutar, CLS yok), araç satırı ve marka kiti inert: karar gelmeden liste isteği gitmez (K1'e kadar). Hak-cip isteği ≈10 sn'de
+     keser ve olay yollar (baslat); 15 sn yedek yalnız hak-cip hiç yüklenmezse. Sırala, destek kesinleşene kadar (siraGuncelle) gizli. Kilit önbellekteyse ('k') bekleme yok, doğrudan kilit kartı. */
+  function bekleKip(on){
+    ana.classList.toggle('vk-ana--bekle',on);
+    [yukA,arac,kitAc].forEach(function(x){if(on)x.setAttribute('inert','');else x.removeAttribute('inert')});
+    if(on){siraA.hidden=true;iskeletCiz();izgara.setAttribute('aria-busy','true');durum.textContent=L('Kütüphane hazırlanıyor…','Preparing your library…')}
+  }
   var k0=a.ORNEK?'acik':kuKarar();
   if(k0==='acik'||k0==='kapali')baslat();
-  else{ana.hidden=true;if(k0==='kilit')kilitGoster();else bekZ=setTimeout(baslat,15000)}
+  else if(k0==='kilit'){ana.hidden=true;kilitGoster()}
+  else{bekleKip(true);bekZ=setTimeout(baslat,15000)}
 
   /* K6: kütüphane bayrağı geç gelirse (hak-cip) ızgara Yayınla düğmeleriyle yeniden çizilir; S fazı: geç gelen karar uygulanır */
   d.addEventListener('smc:kutuphane',function(ev){

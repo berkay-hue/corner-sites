@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-ktux1.test.mjs — Kütüphane ktux1 (28.12): kesin hatalar ve kit kuralı ihlalleri. Yalnız istemci
-// (varlik-sayfa.js f22 + varlik.css f17 + VCSS eşi aivideo-klip-arayuz.js f16; f21/f16/f15 = inceleme düzeltmeleri, f22/f17/f16 = son ?v artışı); sunucu, varlik.js, varlik-cop.js, varlik-kit.js,
+// (varlik-sayfa.js f22 + varlik.css f17 + VCSS eşi aivideo-klip-arayuz.js f16 — ktux4'te f23/f18/f17; f21/f16/f15 = inceleme düzeltmeleri, f22/f17/f16 = son ?v artışı); sunucu, varlik.js, varlik-cop.js, varlik-kit.js,
 // kutuphane-secici.js ve kabuk değişmez. Hak/kota/kilit metinleri bayt bayt aynı.
 // 1 HI-1 Sırala paneli sola açılır · 2 HI-3 Düzenle sonrası odak ⋯ · 3 HI-4 son "Daha fazla" sonrası odak + duyuru · 4 HI-11 satır yer tutar
 // 5 HI-13 forced'ta bırakma alanı · 6 UX-11 seçimde amber yok · 7 UX-6 nötr rozetler · 8 VE-9 yükleme seçimleri · 9 küçük metinler
@@ -267,13 +267,13 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
 
-test("?v: varlik-sayfa.js f22 + varlik.css f17 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f16 (ai-video TR+EN)", () => {
+test("?v: varlik-sayfa.js f23 + varlik.css f18 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f17 (ai-video TR+EN) — ktux4 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f17">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f22" defer></script>'), p);
-    for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21"]) assert.ok(!h.includes(e), p + " eski " + e);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f18">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f23" defer></script>'), p);
+    for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f16" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f17'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f22 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f17 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f17" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f18'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f23 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f18 "));
 });
