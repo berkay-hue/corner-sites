@@ -7,7 +7,7 @@
 // 4) hsux1 sonraki iş: adres dolu (409) kartı uyarı tonu (au-durum-uyari).
 // İnceleme: 3) J modBasla bekletme işleyicisini bağlayınca kayıt/şifre düğmesini açar; 1) ÖRNEK kayıtta tsBasla; 2) geç "kapalı"da odak başlığa;
 //    4) Turnstile ikinci kez yüklenemezse odak yeni Yeniden dene'ye; 5) hata metni kendi span'ında (aria-describedby).
-// ?v: smc-hesap.js f89 (33 HTML; hsux4 artırdı), studyo-auth.css f16 (16 HTML); MV hesap-giris f6.
+// ?v: smc-hesap.js f90 (33 HTML; hsux8 artırdı), studyo-auth.css f18 (16 HTML; hsux8); MV hesap-giris f8 (hsux8).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -88,7 +88,7 @@ test("1c) J girisKur: submit işleyicisi bağlanır, sonra düğme açılır (s�
 function jgKur({ dil = "tr", ornek = false, ts = "0xSAHTE", hash = "#t=" + "y".repeat(30), sayfa = "kayit" } = {}) {
   const log = [], el = {};
   const yap = (q) => (el[q] = el[q] || new E(q, log));
-  const varolan = sayfa === "kayit" ? ["#f-kayit", "#k-kvkk", "#k-ai", "#k-ad", "#k-eposta", "#k-sifre", "#k-hp", "#k-turnstile", "#k-turnstile-hata"] : sayfa === "unuttum" ? ["#f-sifre", "#s-eposta", "#sifre-tekrar", "#sifre-tamam"] : ["#f-sifre-yeni", "#yenile-hata", "#y-sifre", "#y-sifre2"];
+  const varolan = sayfa === "kayit" ? ["#f-kayit", "#k-kvkk", "#k-ai", "#k-ad", "#k-eposta", "#k-sifre", "#k-hp", "#k-turnstile", "#k-turnstile-hata"] : sayfa === "unuttum" ? ["#f-sifre", "#s-eposta", "#sifre-tekrar"] : ["#f-sifre-yeni", "#y-sifre", "#y-sifre2"];
   for (const q of varolan) yap(q);
   const dugme = {}; for (const f of ["#f-kayit", "#f-sifre", "#f-sifre-yeni"]) if (el[f]) { dugme[f] = new E(f.slice(1) + "-dugme", log); }
   if (el["#k-turnstile"]) el["#k-turnstile"].attrs["data-bekle"] = "";
@@ -351,17 +351,17 @@ test("4) adres dolu (409) kartı au-durum-uyari alır, geçersizde kalkar; SA'da
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f89 (33; hsux4), studyo-auth.css f16 (16) TR + EN; eski sürüm yok; MV hesap-giris f6", () => {
+test("?v: smc-hesap.js f90 (33; hsux8), studyo-auth.css f18 (16; hsux8) TR + EN; eski sürüm yok; MV hesap-giris f8", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f89" defer><\/script>/g) || []).length;
-    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f17">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f8[567]"|studyo-auth\.css\?v=f1[45]"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f90" defer><\/script>/g) || []).length;
+    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f8[5-9]"|studyo-auth\.css\?v=f1[4-7]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f7','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f8','hesap-kurulum\.js':'f3'\}/);
 });

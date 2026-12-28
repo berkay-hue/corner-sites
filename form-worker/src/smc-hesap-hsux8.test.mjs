@@ -6,8 +6,10 @@
 // 2) Sıfırlama sınırı: gönderildi ekranında sabit cümle; sayı W FORGOT_EMAIL_MAX ile aynı; her durumda aynı (hesabın varlığını açığa çıkarmaz).
 // 3) Onay kutusu: align-items:start, kutu ilk satırın ortasında ((satır − kutu)/2); ipucu/hata/bağlantı girintisi kutu sütunu + aralık.
 // 4) Kayıt hata özeti: #k-ozet bildirim-hata role=alert "{n} alanı düzelt" / "Fix {n} fields"; alan hataları kalır, odak ilk hatalı alanda.
+//    Sayı gönderimde işaretlenen alanların kurallarla sessiz sınanmasından gelir (yazmak sayıyı düşürmez, alan geçerli olunca düşer);
+//    yerinde güncelleme aria-live="off", duyuru yalnız gönderimde.
 // 5) Sol panel tikleri ve rozet noktası nötr (--au-tik = sahne ikincil mürekkebi); kart metinleri (hak) aynı.
-// ?v: smc-hesap.js f88 (33 HTML), studyo-auth.css f17 (16 HTML); MV hesap-giris f7.
+// ?v: smc-hesap.js f90 (33 HTML; hsux4 f89 üstüne), studyo-auth.css f18 (16 HTML); MV hesap-giris f8.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -98,7 +100,7 @@ function jg({ dil = "tr", sayfa = "unuttum", hash = "", yanit = { _s: 200 }, akt
   const $ = (q, k) => (q === "[type=submit]" && k ? dugme : el[q] || null);
   const $$ = (q, k) => (q === '[aria-invalid="true"]' ? alanlar.filter((a) => a.attrs["aria-invalid"] === "true") : []);
   const hataYaz = (i, tr) => { if (tr) i.attrs["aria-invalid"] = "true"; else delete i.attrs["aria-invalid"]; log.push("hata:" + i.ad + (tr ? "+" : "-")); };
-  const C = { $, $$, el: () => new E("x", log), t, dil, ORNEK: false, T0: 0, perf() {}, hataYaz, epostaBak: (i) => { hataYaz(i, i.value ? "" : "E-postanı yaz."); return !!i.value; },
+  const C = { $, $$, el: () => new E("x", log), t, dil, ORNEK: false, T0: 0, perf() {}, hataYaz, epostaBak: (i) => { hataYaz(i, EPOSTA_HATA(i.value)); return !EPOSTA_HATA(i.value); }, epostaHata: EPOSTA_HATA,
     ilkHata: (f) => { const x = alanlar.find((a) => a.attrs["aria-invalid"] === "true"); if (x) x.focus(); return !x; }, bildir: (m) => log.push("bildir:" + m), bosMu: () => false, mesgul: () => () => {}, zaman: setTimeout,
     notBirak() {}, gitYol() {}, rEk: (x) => x, yol: (k) => k, istek: (y) => { log.push("istek:" + y); return Promise.resolve(yanit); }, tokenYaz() {}, sahipBak() {}, bolumYok: () => false, uyelikKapali() {}, genelHata: () => log.push("genelHata"),
     adresTemizle() {}, ekran: (a, o) => log.push("ekran:" + a + (o ? "+odak" : "")), hataGoster() {}, tekrar() {}, tokenAl: () => null, en: (o) => Object.assign(EN, o) };
@@ -110,6 +112,9 @@ function jg({ dil = "tr", sayfa = "unuttum", hash = "", yanit = { _s: 200 }, akt
   return { el, log, dugme, EN, t };
 }
 const bitir = () => new Promise((r) => setTimeout(r, 0));
+/* J'deki gerçek epostaHata (EPOSTA ile) — sessiz sayım ve epostaBak aynı kuralı kullanır */
+function epostaHataAl() { const w = {}; vm.runInNewContext("var EPOSTA=/" + /EPOSTA=\/(.*?)\/;/.exec(J)[1] + "/;" + dilim(J, "function epostaHata(v){", "}\n") + "this.f=epostaHata;", w); return w.f; }
+const EPOSTA_HATA = epostaHataAl();
 
 /* ================= 1) JG: gönderildi / başka adres / geçersiz ================= */
 test("1c) şifre unuttum: başarıda adres yazılır, 'gonderildi' ekranı odakla açılır (form gizlenmez, ekran() ana bölümü saklar); hata dallarında ekran değişmez", async () => {
@@ -124,7 +129,7 @@ test("1c) şifre unuttum: başarıda adres yazılır, 'gonderildi' ekranı odakl
   assert.ok(!b.log.some((x) => x.startsWith("ekran:")), b.log.join(","));
   // 400: alan hatası, ana ekran + odak alanda
   const c = jg({ yanit: { _s: 400, error: "email" } }); c.el["#s-eposta"].value = "a@b.co"; c.el["#f-sifre"].tetik("submit"); await bitir();
-  assert.deepEqual(c.log.slice(-3), ["hata:#s-eposta+", "ekran:ana", "odak:#s-eposta"]);
+  assert.deepEqual(c.log.slice(-4), ["hata:#s-eposta+", "bildir:", "ekran:ana", "odak:#s-eposta"]);
   assert.ok(!JG.includes("#sifre-tamam"), "eski kutuya başvuru yok");
 });
 
@@ -137,6 +142,21 @@ test("1d) 'Başka bir adres yaz': bildirim temizlenir, form (adres dolu) geri a�
   assert.equal(a.el["#s-eposta"].value, "deniz@ornekajans.com.tr", "adres korunur");
   const n = a.log.length; a.el["#sifre-tekrar"].tetik("click"); await bitir();
   assert.deepEqual(a.log.slice(n), ["istek:/auth/forgot", "bildir:Bağlantı yeniden gönderildi."]);
+});
+
+test("1d-2) 'Yeniden gönder' önce 503 sonra 400: forma dönerken eski 503 bildirimi temizlenir (forma taşınmaz)", async () => {
+  const a = jg({ yanit: { _s: 200 } });
+  a.el["#s-eposta"].value = "deniz@ornekajans.com.tr";
+  a.el["#f-sifre"].tetik("submit"); await bitir();
+  // jg yanıtı örnek başına sabit: 503 ve 400 dalları iki örnekle
+  const b = jg({ yanit: { _s: 503, error: "mail" } }); b.el["#s-eposta"].value = "deniz@ornekajans.com.tr";
+  b.el["#sifre-tekrar"].tetik("click"); await bitir();
+  assert.equal(b.log.at(-1), "bildir:Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.");
+  const c = jg({ yanit: { _s: 400, error: "email" } }); c.el["#s-eposta"].value = "deniz@ornekajans.com.tr";
+  c.el["#sifre-tekrar"].tetik("click"); await bitir();
+  assert.deepEqual(c.log.slice(-4), ["hata:#s-eposta+", "bildir:", "ekran:ana", "odak:#s-eposta"]);
+  assert.match(JG, /function formaDon\(\)\{bildir\(''\);ekran\('ana'\);i\.focus\(\)\}/);
+  assert.ok(JG.includes("if(bk)bk.addEventListener('click',formaDon);"));
 });
 
 test("1e) şifre yenile: biletsiz açılış 'gecersiz' (odak yalnız formdaysa); reset_invalid → 'gecersiz' + odak başlıkta", async () => {
@@ -182,13 +202,36 @@ test("4b) boş gönder: özet '{n} alanı düzelt' (EN 'Fix {n} fields', tekilde
     assert.equal(k.el["#k-ozet-m"].textContent, dl === "en" ? "Fix 5 fields" : "5 alanı düzelt");
     const i = k.log.indexOf("odak:#k-ad"); assert.ok(i > 0 && k.log.indexOf("hata:#k-ai+") < i, k.log.join(","));
     assert.ok(!k.log.some((x) => x.startsWith("istek:")), "gönderim yok");
-    // alanlar düzeldikçe sayı yenilenir; sıfırda özet kalkar
-    for (const q of ["#k-ad", "#k-eposta", "#k-sifre"]) { delete k.el[q].attrs["aria-invalid"]; k.el["#f-kayit"].tetik("input"); }
+    // alanlar gerçekten düzeldikçe sayı yenilenir (yerinde güncelleme sessiz); sıfırda özet kalkar
+    const deger = { "#k-ad": "Deniz", "#k-eposta": "deniz@ornekajans.com.tr", "#k-sifre": "GizliSifre-123" };
+    for (const q of ["#k-ad", "#k-eposta", "#k-sifre"]) { k.el[q].value = deger[q]; delete k.el[q].attrs["aria-invalid"]; k.el["#f-kayit"].tetik("input"); }
+    assert.equal(k.el["#k-ozet"].attrs["aria-live"], "off", "yerinde güncelleme duyurulmaz");
     k.el["#k-kvkk"].checked = true; k.el["#k-kvkk"].tetik("change"); k.el["#f-kayit"].tetik("change");
     assert.equal(k.el["#k-ozet-m"].textContent, dl === "en" ? "Fix 1 field" : "1 alanı düzelt");
     k.el["#k-ai"].checked = true; k.el["#k-ai"].tetik("change"); k.el["#f-kayit"].tetik("change");
     assert.equal(k.el["#k-ozet"].hidden, true); assert.equal(k.el["#k-ozet-m"].textContent, "");
   }
+  // incelemedeki sıra: tek harf yazmak alan hata metnini siler ama sayıyı DÜŞÜRMEZ; alan geçerli olunca düşer; onaylar işaretlense de
+  // geçersiz alan kaldıkça özet kapanmaz; gönderim duyuruyu geri açar (aria-live kalkar)
+  for (const dl of ["tr", "en"]) {
+    const k = jg({ sayfa: "kayit", dil: dl }), m = () => k.el["#k-ozet-m"].textContent, yaz = (q, v) => { k.el[q].value = v; delete k.el[q].attrs["aria-invalid"]; k.el["#f-kayit"].tetik("input"); };
+    const N = (n) => (dl === "en" ? (n === 1 ? "Fix 1 field" : `Fix ${n} fields`) : `${n} alanı düzelt`);
+    for (const c of ["#k-kvkk", "#k-ai"]) k.el[c].checked = false;
+    k.el["#f-kayit"].tetik("submit"); assert.equal(m(), N(5)); assert.ok(!("aria-live" in k.el["#k-ozet"].attrs), "gönderimde duyurulur");
+    yaz("#k-ad", "D"); assert.equal(m(), N(4), "geçerli ad düşürür");
+    yaz("#k-sifre", "abc"); assert.equal(m(), N(4), "kısa şifre düşürmez");
+    yaz("#k-eposta", "x"); assert.equal(m(), N(4), "geçersiz e-posta düşürmez");
+    for (const c of ["#k-kvkk", "#k-ai"]) { k.el[c].checked = true; k.el[c].tetik("change"); k.el["#f-kayit"].tetik("change"); }
+    assert.equal(k.el["#k-ozet"].hidden, false, "şifre ve e-posta geçersizken özet kapanmaz"); assert.equal(m(), N(2));
+    k.el["#f-kayit"].tetik("submit"); assert.equal(m(), N(2)); assert.ok(!("aria-live" in k.el["#k-ozet"].attrs));
+    yaz("#k-eposta", "deniz@ornekajans.com.tr"); assert.equal(m(), N(1));
+    // gönderimde işaretlenmemiş alan (ad geçerliydi) sonradan bozulsa da sayıya girmez; yeni gönderimde girer
+    yaz("#k-ad", ""); assert.equal(m(), N(1), "işaretsiz alan sayıyı artırmaz");
+    k.el["#f-kayit"].tetik("submit"); assert.equal(m(), N(2));
+  }
+  assert.equal(EPOSTA_HATA("x"), "Geçerli bir e-posta yaz, örneğin ad@sirket.com."); assert.equal(EPOSTA_HATA("  "), "E-postanı yaz."); assert.equal(EPOSTA_HATA(" a@b.co "), "");
+  assert.ok(J.includes("function epostaBak(i){hataYaz(i,epostaHata(i.value));return !i.hasAttribute('aria-invalid')}"));
+  assert.ok(J.includes("epostaBak:epostaBak,epostaHata:epostaHata,"));
   // özet kapalıyken yazmak onu açmaz (yalnız gönderim açar)
   const z = jg({ sayfa: "kayit" }); z.el["#k-ad"].attrs["aria-invalid"] = "true"; z.el["#f-kayit"].tetik("input");
   assert.equal(z.el["#k-ozet"].hidden, true);
@@ -232,19 +275,19 @@ test("değişmeyenler: KVKK ve AI onay metinleri, deneme etiketi TR", () => {
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f88 (33), studyo-auth.css f17 (16) TR + EN; eski sürüm yok; MV hesap-giris f7; V tablolarında f88 başta", () => {
+test("?v: smc-hesap.js f90 (33), studyo-auth.css f18 (16) TR + EN; eski sürüm yok; MV hesap-giris f8; V tablolarında f90 başta", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f88" defer><\/script>/g) || []).length;
-    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f17">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f8[0-7]"|studyo-auth\.css\?v=f1[0-6]"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f90" defer><\/script>/g) || []).length;
+    say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f8[0-9]"|studyo-auth\.css\?v=f1[0-7]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sa: 16 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f7',/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8',/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f88", "f87",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f90", "f89", "f88", "f87",'), f);
 });

@@ -76,24 +76,28 @@ function tsOdak(tr){tsHataYaz(tr);var k=$('#k-turnstile'),h=$('#k-turnstile-hata
    hsux3 GÜVENLİK: üç formda (kayıt, şifre sıfırlama, yeni şifre) gönder düğmesi HTML'de disabled başlar (form method="post");
    submit işleyicisi bağlandıktan sonra açılır. Betik yoksa Enter ile örtük gönderim olmaz, şifre adrese yazılmaz. */
 /* hsux8 (UX-5): boş ya da hatalı gönderde formun üstünde tek özet (#k-ozet, bildirim-hata role=alert) "{n} alanı düzelt"; alan hataları kalır,
-   odak bugünkü gibi ilk hatalı alana (ilkHata). Özet açıkken alan düzeldikçe sayı yenilenir, sıfırda kalkar (yalnız istemci denetimi; sunucu
-   yanıtlarının kendi bildirimi var). */
+   odak bugünkü gibi ilk hatalı alana (ilkHata). Sayı, gönderimde işaretlenen alanların gönderimdeki kurallarla YAZMADAN sınanmasıyla
+   bulunur: alan gerçekten geçerli olunca azalır (tek harf yazmak alanın hata metnini siler ama sayıyı düşürmez), sıfırda özet kalkar;
+   gönderimde işaretlenmemiş alan sonradan bozulsa da sayıya girmez (bir sonraki gönderimde girer). Duyuru yalnız gönderimde: yerinde güncellemede aria-live="off" (role=alert yazarken araya girmez).
+   Yalnız istemci denetimi; sunucu yanıtlarının kendi bildirimi var. */
 function kayitKur(){
   var f=$('#f-kayit');if(!f)return;perf($('[type=submit]',f),'form');
-  var kv=$('#k-kvkk'),ai=$('#k-ai'),oz=$('#k-ozet'),ozm=$('#k-ozet-m'),ozN=0;
-  function ozetYaz(){if(!oz||!ozm)return;var n=$$('[aria-invalid="true"]',f).length;if(n===ozN&&oz.hidden===!n)return;ozN=n;
+  var ad=$('#k-ad'),ep=$('#k-eposta'),s=$('#k-sifre'),kv=$('#k-kvkk'),ai=$('#k-ai'),oz=$('#k-ozet'),ozm=$('#k-ozet-m'),ozN=0,isaret=[];
+  function adHata(){var v=ad.value.trim();return !v?'Adını yaz.':v.length>100?'Ad en fazla 100 karakter olabilir.':''}
+  function sifreHata(){var n=s.value.length;return n<8?'Şifre en az 8 karakter olmalı.':n>200?'Şifre en fazla 200 karakter olabilir.':''}
+  function onayHata(c){return c.checked?'':c===kv?'Devam etmek için KVKK onay kutusunu işaretle.':'Devam etmek için yapay zekâ onay kutusunu işaretle.'}
+  function gecersizMi(x){return !!(x===ad?adHata():x===ep?C.epostaHata(ep.value):x===s?sifreHata():(x===kv||x===ai)?onayHata(x):x.getAttribute('aria-invalid')==='true')}
+  function ozetYaz(duyur){if(!oz||!ozm)return;
+    if(duyur){isaret=$$('[aria-invalid="true"]',f);oz.removeAttribute('aria-live')}else oz.setAttribute('aria-live','off');
+    var n=isaret.filter(gecersizMi).length;if(n===ozN&&oz.hidden===!n)return;ozN=n;
     ozm.textContent=n?t(n===1?'1 alanı düzelt':'{n} alanı düzelt',{n:n}):'';oz.hidden=!n}
   [kv,ai].forEach(function(c){c.addEventListener('change',function(){if(c.checked)hataYaz(c,'')})});
-  /* alanın kendi işleyicisi (formOrtak input, onay change) önce çalışır; form düzeyinde yalnız açık özet yenilenir */
-  ['input','change'].forEach(function(o){f.addEventListener(o,function(){if(oz&&!oz.hidden)ozetYaz()})});
+  /* alanın kendi işleyicisi (formOrtak input, onay change) önce çalışır; form düzeyinde yalnız açık özet sessizce yenilenir */
+  ['input','change'].forEach(function(o){f.addEventListener(o,function(){if(oz&&!oz.hidden)ozetYaz(false)})});
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
-    var ad=$('#k-ad'),ep=$('#k-eposta'),s=$('#k-sifre');
-    var adv=ad.value.trim();hataYaz(ad,!adv?'Adını yaz.':adv.length>100?'Ad en fazla 100 karakter olabilir.':'');epostaBak(ep);
-    hataYaz(s,s.value.length<8?'Şifre en az 8 karakter olmalı.':s.value.length>200?'Şifre en fazla 200 karakter olabilir.':'');
-    hataYaz(kv,kv.checked?'':'Devam etmek için KVKK onay kutusunu işaretle.');
-    hataYaz(ai,ai.checked?'':'Devam etmek için yapay zekâ onay kutusunu işaretle.');
-    ozetYaz();if(!ilkHata(f))return;bildir('');
+    var adv=ad.value.trim();hataYaz(ad,adHata());epostaBak(ep);hataYaz(s,sifreHata());hataYaz(kv,onayHata(kv));hataYaz(ai,onayHata(ai));
+    ozetYaz(true);if(!ilkHata(f))return;bildir('');
     if(TS&&!ORNEK){
       if(tsHal==='yok'){tsOdak('Güvenlik doğrulaması yüklenemedi.');return}
       if(!tsTok){tsOdak('Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.');return}
@@ -130,11 +134,12 @@ function kayitKur(){
 /* ---- şifre sıfırlama ----
    hsux8 (UX-8, OZ-12, VE-10): sonuç kendi au-durum ekranında ("gonderildi": zarf, tek başlık, adres cümlesi, sabit sınır cümlesi,
    Yeniden gönder + Başka bir adres yaz, Girişe dön); formun başlığı ve "E-postanı yaz" cümlesi ekranla birlikte gizlenir. Amber yok.
-   "Başka bir adres yaz" formu adres dolu geri açar, odak e-posta alanında. Sınır cümlesi her durumda aynı (hesabın varlığı açığa çıkmaz). */
+   "Başka bir adres yaz" formu adres dolu geri açar, odak e-posta alanında. Sınır cümlesi her durumda aynı (hesabın varlığı açığa çıkmaz).
+   Forma her dönüşte (Başka bir adres yaz ya da Yeniden gönder'e 400) eski bildirim (ör. 503) temizlenir, forma taşınmaz. */
 function sifreKur(){
   var f=$('#f-sifre');if(!f)return;perf($('[type=submit]',f),'form');
   var i=$('#s-eposta');
-  function formaDon(){ekran('ana');i.focus()}
+  function formaDon(){bildir('');ekran('ana');i.focus()}
   function gonder(){return ORNEK?new Promise(function(ok){zaman(function(){ok({_s:200})},600)}):istek('/auth/forgot','POST',{email:i.value.trim(),lang:dil})}
   function sonuc(j){
     if(j._s===200)return true;
@@ -149,7 +154,7 @@ function sifreKur(){
     gonder().then(function(j){bitir();if(!sonuc(j))return;
       $('#sifre-adres').textContent=i.value.trim();ekran('gonderildi',true)});
   });
-  var bk=$('#sifre-baska');if(bk)bk.addEventListener('click',function(){bildir('');formaDon()});
+  var bk=$('#sifre-baska');if(bk)bk.addEventListener('click',formaDon);
   $('#sifre-tekrar').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Gönderiliyor…');
     gonder().then(function(j){bitir();if(sonuc(j))bildir('Bağlantı yeniden gönderildi.','ok')})});
   $('[type=submit]',f).disabled=false;
