@@ -70,7 +70,7 @@ function hepsi(k, s, l = []) { for (const c of k.children) { if (c instanceof El
 
 /* ---------- ortam: tara + takipCiz + kartYenile gerçek; liste çizimi (ciz) sade ---------- */
 const F = (...adlar) => adlar.map((a) => kes(JS, '  function ' + a + '(')).join('\n');
-const UST = ['function L(', 'function str(', 'function sayi(', 'function kes(', 'function dz(', 'function idK(', 'function el(', 'function ekle(', 'function rNorm(', 'function ikon('];
+const UST = ['function L(', 'function str(', 'function sayi(', 'function kes(', 'function dz(', 'function idK(', 'function el(', 'function ekle(', 'function rNorm(', 'function ikon(', 'function tembel('];
 const M_SATIR = () => 'var M={' + kes(JS, 'var M={').slice('var M={'.length);
 /* rrux6: tek tarih yardımcısı + parça yazıcı (tarihEl, parcaEkle; <time>) kaynaktan */
 const TARIH = () => JS.slice(JS.indexOf('var YER=EN?'), JS.indexOf('\n', JS.indexOf('function parcaEkle(')));
@@ -97,7 +97,7 @@ function ortam({ takipler, en = false } = {}) {
     listeUygula: (j) => { if (j.takipler) c.durum.takipler = j.takipler; c.ciz(); },
     SVG: 'svg', IKON: { duzenle: ['M'], sil: ['M'], ok: ['M'], arti: ['M'], kapat: ['M'] }, PLANLAR: '/fiyatlar',
     esc: (x) => String(x), zamanMetin: () => 'Haftalık', rakipCiz: (t, r) => { const w = new El('div'); w.setAttribute('data-rakip', String(r.id)); return w; },
-    benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
+    benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, araGor: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
     $: (s, k) => hepsi(k || body, s)[0] || (s === '#not' ? not : null), $$: (s, k) => hepsi(k || body, s),
     odak: (l) => { for (const x of l) { const e = typeof x === 'string' ? hepsi(body, x)[0] : x; if (e && e.isConnected !== false) { e.focus(); c.odaklar.push(e); return e; } } return null; },
     a: {
@@ -118,7 +118,7 @@ function ortam({ takipler, en = false } = {}) {
     "function sec(rr,id,kid){return '[data-rr=\"'+rr+'\"][data-id=\"'+esc(id)+'\"]'+(kid!=null?'[data-kid=\"'+esc(kid)+'\"]':'')}",
     'function ciz(){cizSay++;govde.textContent=\'\';var l=el(\'div\',\'rr-liste\');durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
     F('cagri', 'takipBul', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz', 'taraMesgul', 'kartBul', 'ilerlemeYaz', 'atlaMetin', 'sonucMetin',
-      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'rSuz', 'cizKoru', 'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'sayfaHatasi', 'hataGoster', 'kodlu')].join('\n'), c);
+      'yarimMetin', 'sessizYukle', 'tara', 'kartYenile', 'kartDegis', 'odakIz', 'rSuz', 'cizKoru', 'escKaydol', 'silSorKayit', 'silSorAc', 'silSorKapat', 'onceSil', 'hataCoz', 'erkenMetin', 'sayfaHatasi', 'hataGoster', 'kodlu')].join('\n'), c);
   c.ciz();
   c.dugme = (id) => hepsi(govde, `[data-rr="tara"][data-id="${id}"]`)[0];
   c.rozet = (id) => { const k = hepsi(govde, `.rr-takip[data-takip="${id}"]`)[0]; const r = k && hepsi(k, '.rr-cipler')[0]; return r && r.children[0] ? r.children[0].textContent : null; };
@@ -344,7 +344,10 @@ test('rrux4 YENİ-1: bitişte odak — arama kutusunda yazan kullanıcıda yerin
   // kaynak kuralı
   const KY = kes(JS, '  function kartYenile(');
   assert.ok(KY.includes('tasi=!ak||ak===d.body||ak===b||!ak.isConnected||ic'));
-  assert.ok(KY.includes('k.parentNode.replaceChild(takipCiz(t),k);araUygula(false)'));
+  // rrux12: kart değişimi ortak kartDegis'te (yerinde replaceChild + araUygula; sil/ekle/geri al da onu kullanır)
+  const KD = kes(JS, '  function kartDegis(');
+  assert.ok(KY.includes('kartDegis(t)'));
+  assert.ok(KD.includes('if(k)ls.replaceChild(y,k)') && KD.includes('araUygula(false)'));
 });
 
 test('rrux4 inceleme #2: kart içindeki odak bitişte yeni karttaki aynı öğeye döner (silme onayı Vazgeç, Son taramayı göster)', async () => {
@@ -393,7 +396,7 @@ test('rrux4 kapsam: yeni dize TR + EN; sonuç kart içinde (rrux5; tara toast a�
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f23" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(18|17|16|15|14|13|12|11|10)"/.test(h), d);
   }
 });

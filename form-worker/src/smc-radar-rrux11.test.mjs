@@ -5,7 +5,7 @@
 // 3) Beğen (UX-8): --accent-soft kalktı; kalp ikonu, basılıyken dolu kalp + --ink kenar; forced'da 2 px + CanvasText dolgu.
 // 4) Benzer sırası (B14: OZ-14, UX-24): ilk düğme kaynağın kanalı; başta görünür soru "Ne oluşturalım?" (role=group etiketi);
 //    ilk seçenek vurgulu ikincil (kalın --ink kenar), amber değil; hak notu metni ve yeri (düğmelerin hemen üstü) aynen.
-// ?v rakip-radar.js f23, rakip-radar.css f13 (inceleme: forced kaynak rozeti köşesi). vm: gerçek kaynak gövdeleri, küçük sahte DOM.
+// rrux11 ?v rakip-radar.js f23, rakip-radar.css f13 idi; pinler güncel sürümü izler (inceleme: forced kaynak rozeti köşesi). vm: gerçek kaynak gövdeleri, küçük sahte DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -85,7 +85,7 @@ function ortam({ en = false } = {}) {
   const c = { document, window: {}, URL, Date, Math, JSON, String, Array, Object, isFinite, Promise, Error };
   vm.createContext(c);
   vm.runInContext(UST, c);
-  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,acikMap={},eskiMap={},acik=null;',
+  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,acikMap={1:true},eskiMap={},devamMap={},acik=null;', /* rrux12: kart 1 açık (yeni/hata yoksa kapalı gelir) */
     'function escKaydol(){return function(){}}',
     satir('  var LI_NEDEN='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
   return c;
@@ -196,6 +196,8 @@ test('rrux11 UX-8: Beğen amber değil — kalp ikonu, basılıyken dolu kalp + 
   }
   /* kartta: beğenili kayıt basılı, öbürü değil; ikisinde de kalp */
   const k = ortam().takipCiz(TAK([UC()]));
+  assert.equal(hepsi(k, 'button.rr-begen').length, 1, 'rrux12: eski kayıt "Daha eski" kapalıyken çizilmez');
+  ilk(k, 'details.rr-eski').rrDoldur(); /* rrux12: açılınca çizilir */
   const bb = hepsi(k, 'button.rr-begen');
   assert.deepEqual(bb.map((x) => x.getAttribute('aria-pressed')), ['true', 'false']);
   for (const x of bb) assert.equal(x.children[0].tagName, 'SVG');
@@ -248,7 +250,7 @@ test('rrux11 B14: menü — soru "Ne oluşturalım?" başta ve grubun etiketi; h
 });
 
 /* ---------- kapsam ---------- */
-test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinler (hak notu, silme, beğen) aynen; Viral/kilit/fiyat yok; ?v rakip-radar.js f23 + rakip-radar.css f13 (TR + EN), eskiler yok', () => {
+test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinler (hak notu, silme, beğen) aynen; Viral/kilit/fiyat yok; ?v rakip-radar.js + rakip-radar.css güncel (TR + EN), eskiler yok', () => {
   assert.ok(JS.split('\n').length <= 900, 'rakip-radar.js 900 satırı aşmamalı');
   const yeni = ['benzerSira', 'benzerAc', 'begeniYaz'].map((f) => kes(JS, (f === 'benzerSira' ? 'function ' : '  function ') + f + '(')).join('\n');
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
@@ -256,7 +258,7 @@ test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinl
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Ne oluşturalım?','What should we create?')"]) assert.ok(JS.includes(m), m);
   for (const k of CSS.split('}').filter((x) => /rr-(begen|benzer|sil-sor|sosyal)|#rr-kok \.rozet/.test(x))) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i.test(k.replace(/#rr-kok/g, '')), k);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f23" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f22"') && !h.includes('rakip-radar.css?v=f12"') && !h.includes('rakip-radar.js?v=f21"') && !h.includes('rakip-radar.css?v=f11"'), d + ': eski sürüm yok');
   }

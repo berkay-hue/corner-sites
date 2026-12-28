@@ -78,7 +78,7 @@ function kayitOrtam({ link = 'https://www.instagram.com/p/YENI1/', metin = 'Bir 
     $: (s) => alan[s] || null, deger: (id) => ({ 'rr-k-link': link, 'rr-k-tarih': tarih })[id] || '', alanTemizle() {}, rakipBul: () => c.r,
     alanHata: (id, m) => c.hata.push([id, m]), onceSil: () => { c.onceSilSay++; return false; },
     cagri: (yol, g) => { c.cagrilar.push([yol, g]); return Promise.resolve(yanit); },
-    rakipTakip: () => null, acikMap: {}, ciz() {}, kapatOdak() {}, sec: () => '', govde: {}, yukle: () => Promise.resolve(true),
+    rakipTakip: () => null, acikMap: {}, ciz() {}, kartDegis() {}, kapatOdak() {}, sec: () => '', govde: {}, yukle: () => Promise.resolve(true),
     dlgHata: (f, j, h) => c.log.push(['dlgHata', h]),
     /* rrux5: "Gönderi eklendi." kitin başarı toast'unda; kayitTetik = diyaloğu açan düğmenin data-rr'si */
     toastVer: (m, t) => { c.log.push(['toast', m, t]); return null; }, kayitTetik: null,
@@ -300,7 +300,7 @@ test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML d
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f23" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(12|11|10|9|8)"/.test(h), d + ': eski sürüm yok');
   }
 });
