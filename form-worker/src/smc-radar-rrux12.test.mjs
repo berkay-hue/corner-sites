@@ -296,15 +296,15 @@ test('rrux12 kaynak: silme onayı, silme, Geri al, silme hatası, gönderi eklem
 });
 
 /* ---------- kapsam ---------- */
-test('rrux12 kapsam: J ≤ 900 satır; HTML dizesi / satır içi stil / ağ yok; metinler aynı; ?v rakip-radar.js f24 (TR + EN), css f13 değişmedi; eskiler yok', () => {
+test('rrux12 kapsam: J ≤ 900 satır; HTML dizesi / satır içi stil / ağ yok; metinler aynı; ?v rakip-radar.js güncel (TR + EN), css değişmedi; eskiler yok', () => {
   assert.ok(JS.split('\n').length <= 900, 'rakip-radar.js 900 satırı aşmamalı');
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|\.style\.|setAttribute\('style'|fetch\(|XMLHttpRequest|confirm\(/.test(JS));
   for (const m of ["L('Rakipler ve içerikler ('+n+')','Competitors and content ('+n+')')", "L('Daha eski içerikler ('+n+')',(n===1?'1 older item':n+' older items'))", "L('Devamı','Show more')",
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Üreticide yazdırınca hakkından düşer.','Your allowance is used only when you generate.')"]) assert.ok(JS.includes(m), m);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f24" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f13">'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f23"') && !h.includes('rakip-radar.js?v=f22"'), d + ': eski sürüm yok');
+    assert.ok(!h.includes('rakip-radar.js?v=f24"') && !h.includes('rakip-radar.js?v=f23"') && !h.includes('rakip-radar.js?v=f22"'), d + ': eski sürüm yok');
   }
   assert.ok(!/Viral|kilitliMi/.test(JS));
 });

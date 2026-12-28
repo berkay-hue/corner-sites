@@ -396,7 +396,7 @@ test('rrux4 kapsam: yeni dize TR + EN; sonuç kart içinde (rrux5; tara toast a�
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f24" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(18|17|16|15|14|13|12|11|10)"/.test(h), d);
   }
 });

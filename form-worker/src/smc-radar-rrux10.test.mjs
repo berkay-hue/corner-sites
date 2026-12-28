@@ -300,7 +300,7 @@ test('rrux10 kapsam: hak notu, plan metinleri aynı; ağ yalnız a.istek; HTML d
   assert.doesNotMatch(yeni, /fetch\(|innerHTML|insertAdjacentHTML|confirm\(|\.style\b|viral|kilitliMi|fiyat|iyzico/i);
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f24" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f25" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(12|11|10|9|8)"/.test(h), d + ': eski sürüm yok');
   }
 });
