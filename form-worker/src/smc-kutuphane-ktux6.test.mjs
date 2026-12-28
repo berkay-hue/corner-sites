@@ -238,16 +238,23 @@ test("4 YENİ-2: kuyruk sürerken beforeunload kayıtlı, bitince kalkar; plan d
 });
 
 /* ---------- 5 VE-8 ---------- */
+/* ktux11: kartSec (Seç kipi yerinde) için basit seçici ($: "etiket.sınıf" ya da [data-vk="x"]) */
+const secEs = (x, s) => { const m = /^\[data-vk="([^"]+)"\]$/.exec(s); if (m) return !!x.ozn && x.ozn["data-vk"] === m[1];
+  const [t, ...c] = s.split("."); return (!t || String(x.tagName || x.ad || "").toLowerCase() === t) && c.every((k) => x.sinif && x.sinif.has(k)); };
+const secBul = (s, k) => { let r = null; (function g(x) { (x.cocuk || []).forEach((y) => { if (!r && secEs(y, s)) r = y; if (!r) g(y); }); })(k); return r; };
+const kalkSar = (o) => { o.remove = () => { if (o.ust) { o.ust.cocuk = o.ust.cocuk.filter((c) => c !== o); o.ust = null; } };
+  o.insertBefore = (x, ref) => { if (x.ust) x.ust.cocuk = x.ust.cocuk.filter((c) => c !== x); x.ust = o; const i = o.cocuk.indexOf(ref); o.cocuk.splice(i < 0 ? o.cocuk.length : i, 0, x); return x; }; return o; };
 function kartKur({ en = false, secKip = false } = {}) {
-  const belge = { activeElement: null }, E = el(belge);
+  const belge = { activeElement: null }, E0 = el(belge), E = (...x) => kalkSar(E0(...x));
   const ctx = vm.createContext({ L: Lf(en), S: { secKip, secili: new Set() }, a: { ORNEK: false }, IKON: { gorsel: 1, video: 1 }, ikon: (ad) => { const o = oge("svg"); o.ikon = ad; return o; },
+    $: secBul, bul: () => null,
     gozcu: null, resimYukle: () => {}, DIL: en ? "en" : "tr", TUR_AD: { gorsel: en ? "Image" : "Görsel", video: "Video" }, V: { boyutYaz: () => "2 MB", etiketAyir: () => ({ liste: [] }) },
     el: E, ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, gidNo: 0, yayinDugme: () => null,
-    oge: (m, vk) => { const li = oge("li"); const b = E("button", "ck-acilir__oge", m, { "data-vk": vk }); li.appendChild(b); return li; }, copVar: () => true, str: (x) => (x == null ? "" : String(x)), Date,
+    oge: (m, vk) => { const li = kalkSar(oge("li")); const b = E("button", "ck-acilir__oge", m, { "data-vk": vk }); li.appendChild(b); return li; }, copVar: () => true, str: (x) => (x == null ? "" : String(x)), Date,
     EN: en, Intl, kucukErisim: () => {} });
   /* ktux7: kart() meta/tarih yardımcılarını da çağırır */
   vm.runInContext(["var SUREN_MS=15*60000;var dusen=new Set();", kes(KOD, "function zamanMs("), kes(KOD, "function surenMi("), kes(KOD, "function surenK("), kes(KOD, "function secilir("),
-    kes(KOD, "function sureYaz("), kes(KOD, "function metaYaz("), kes(KOD, "function goreTarih("), kes(KOD, "function kart(")].join("\n") + ";this.kart=kart;this.surenMi=surenMi;this.zamanMs=zamanMs;this.dusen=dusen;this.secilir=secilir", ctx);
+    kes(KOD, "function sureYaz("), kes(KOD, "function metaYaz("), kes(KOD, "function goreTarih("), kes(KOD, "function kart("), kes(KOD, "function kartSec(")].join("\n") + ";this.kart=kart;this.surenMi=surenMi;this.zamanMs=zamanMs;this.dusen=dusen;this.secilir=secilir", ctx);
   return ctx;
 }
 const ara = (o, f) => { const r = []; (function g(x) { if (f(x)) r.push(x); (x.cocuk || []).forEach(g); })(o); return r; };

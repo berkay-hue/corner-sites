@@ -288,7 +288,7 @@ test("8a VE-3a: tazele(ids) önbelleksiz GET; temiz kart yeniden çizilir (çöp
 });
 test("8b VE-3b/c: kit logosu kartında nötr 'Marka kiti' rozeti (mutlak); çöpe taşınan kit logosunun toast'una 'Marka kitinden de kalktı; geri alırsan döner.'", () => {
   assert.ok(KOD.includes("var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;"));
-  assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("ekle(li,kk,kr,cs,g);"));
+  assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("li.insertBefore(cs,$('.vk-govde',li));")) /* ktux11: Seç kipinde onay kutusu yerinde (kk, kr, cs, g) */;
   assert.ok(KOD.includes("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');"));
   /* ktux12: tek toast metni copOzet'te; kit cümlesi geri alınabilen dosyalarda (Geri al varken) */
   assert.ok(kes(KOD, "function copOzet(").includes("if(g&&r.geri.some(function(id){return kitte.has(id)}))c.push(KIT_COP_M);"));

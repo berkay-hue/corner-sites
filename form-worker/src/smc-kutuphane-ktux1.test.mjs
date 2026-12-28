@@ -99,7 +99,7 @@ function dahaKur(en, kartSay, { dahaGizli = true, sec = false } = {}) {
     return k;
   });
   const izgara = {}, durum = { textContent: "önce" }, dahaB = oge("daha"); dahaB.hidden = dahaGizli;
-  const ctx = vm.createContext({ L: Lf(en), izgara, durum, dahaB, $$: () => kartlar, $: (s, k) => (k && k.q[s]) || null, dar: () => false });
+  const ctx = vm.createContext({ L: Lf(en), S: { secKip: sec }, izgara, durum, dahaB, $$: () => kartlar, $: (s, k) => (k && k.q[s]) || null, dar: () => false });
   /* ktux7: kartın görünen birincil hedefi birincil() ile (genişte .vk-birincil) */
   vm.runInContext(kes(KOD, "function birincil(") + "\n" + kes(KOD, "function dahaSonra(") + ";this.dahaSonra=dahaSonra", ctx);
   return { ctx, kartlar, durum, dahaB };
@@ -157,7 +157,8 @@ test("6 UX-11: seçili kart --sel-mark, basılı Seç nötr zemin + --ink kenar;
 
 /* ---------- 7 UX-6 ---------- */
 test("7 UX-6: etiket ve çöp sayacı nötr rozet; mavi rozet yalnız kilit kartındaki 'Pro’da var'", () => {
-  assert.ok(KOD.includes("el('span','ck-rozet vk-etiket',t)"));
+  /* ktux11: Seç kipinde de aynı nötr düğme (kart yeniden kurulmaz) */
+  assert.ok(KOD.includes("el('button','ck-rozet vk-etiket',t,{type:'button',tabindex:'-1','data-vk':'etiket','data-etiket':t})"));
   assert.ok(KOD.includes("var copRozet=el('span','ck-rozet vk-cop-ac__rozet',null,{'aria-hidden':'true'});"));
   assert.equal((KOD.match(/ck-rozet--bilgi/g) || []).length, 1);
   assert.ok(KOD.includes("el('span','ck-rozet ck-rozet--bilgi',L('Pro’da var','Available on Pro'))"));
@@ -243,7 +244,7 @@ test("8 VE-9 inceleme: yükleme sırasında yazılan etiket ve değişen logo se
 test("9: EN 'Showing 1 file.'; boşta duyuru görünen boş metinle aynı; süzgeç 'PDF'; EN 'colors'", () => {
   const kod = kes(KOD, "function sonucMetni(");
   /* ktux5: ana görünümün boş duyurusu bosDuyuru dizesinde (kart artık düğmeli ck-durum; textContent düğme adlarını katardı) */
-  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bosDuyuru: bosM, copBos: { textContent: copM } }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
+  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bosDuyuru: bosM, copBos: { textContent: copM }, copSonraki: null, sunucuSuzdu: () => true }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
   assert.equal(kur(true, "", "x")(1), "Showing 1 file.");
   assert.equal(kur(true, "", "x")(12), "Showing 12 files.");
   assert.equal(kur(false, "", "x")(1), "1 dosya gösteriliyor.");

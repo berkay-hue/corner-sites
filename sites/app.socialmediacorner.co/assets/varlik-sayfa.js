@@ -5,7 +5,10 @@
    Kota için ilk sayfa arkada istenir, yalnız kota alınır (kotaTazele). Kuyruk bitince "En yeni" ve süzgeçsizken yeni dosyalar başa
    eklenir (yukSonuTazele), değilse ilk sayfa yeniden + ktux6 notu. Düzenle tek kartı replaceWith ile değiştirir ("Ada göre"/aramada
    liste yeniden). Daha fazla yalnız yeni kartları sona ekler. Küçük resimler ızgara değişiminde bırakılmaz; yalnız 200 sınırında en
-   eskiler (kucukKoru; ziyaretler arası önbellek yok, K9).
+   eskiler (kucukKoru; ziyaretler arası önbellek yok, K9). (b) Seç kipi ciz() çağırmaz: kartta onay kutusu eklenir/kalkar, ⋯ satırı
+   saklanır (kartSec). Geç smc:kutuphane yalnız Yayınla öğelerini ekler (yayinGuncelle). Daha fazla sayfa varken duyuru "50 / 70 dosya
+   gösteriliyor." (kota.adet), aramada/süzgeçte "İlk 50 sonuç gösteriliyor.", çöpte "Çöp kutusunda 50 / 70 dosya." (cop_kota.adet).
+   Yeni liste isteği öncekini keser (AbortController; varlik-cop.js f9 liste signal) — yavaş yazımda en çok bir açık istek.
    f40 (ktux12 inceleme + son ?v artışı; ktux13 f39 üstüne rebase, aşağıdaki f38 etiketli ktux12 notu da bu sürümde; f38 ktux12 hiç yayınlanmadı):
    kısmi taşımada taşınamayanlar seçili kalınca odak (ve bildirim kapanınca dönüş) Seç çubuğundaki çöp düğmesine;
    budama varken bildirim bilgi tonunda; birden çok yarım dosya "n dosya kaldırıldı." (tekil "“ad” kaldırıldı." ile aynı fiil); seçenek
@@ -661,7 +664,8 @@ window.smcKutuphaneBasla=function(a){
   var darMq=typeof window.matchMedia==='function'?window.matchMedia('(max-width:560px)'):null;
   function dar(){return !!(darMq&&darMq.matches)}
   /* kartın görünen birincil hedefi (odak dönüşleri): dar ekranda önizleme küçük resmi ya da ⋯ (PDF), genişte Önizle/İndir düğmesi */
-  function birincil(k){return dar()?$('button.vk-kucuk',k)||$('.vk-menu',k):$('.vk-birincil',k)}
+  /* ktux11: Seç kipinde kartın hedefi onay kutusu (küçük resim düğmesi o kipte sekme dışı, ⋯ satırı saklı) */
+  function birincil(k){if(S.secKip)return $('[data-vk="sec"]',k);return dar()?$('button.vk-kucuk',k)||$('.vk-menu',k):$('.vk-birincil',k)}
   function kucukErisim(b){if(dar()){b.removeAttribute('tabindex');b.removeAttribute('aria-hidden')}else{b.setAttribute('tabindex','-1');b.setAttribute('aria-hidden','true')}}
   /* ktux7 (UX-10): video süresi m:ss (saatlikse s:dd:ss); geçersiz/boş süre (WebM'de NULL olabilir) → '' */
   function sureYaz(x){var s=Number(x);if(x==null||x===''||!isFinite(s)||s<=0)return '';s=Math.max(1,Math.round(s));
@@ -684,8 +688,9 @@ window.smcKutuphaneBasla=function(a){
     var hazir=v.durum==='hazir',suren=surenK(v),id=str(v.id),ad=str(v.ad)||L('Adsız dosya','Untitled file');
     var gid=String(++gidNo);
     var li=el('li','vk-kart'+(S.secKip&&S.secili.has(id)?' vk-kart--secili':'')+(suren?' vk-kart--suren':''),null,{'data-id':id});
-    /* ktux7: önizlenebilen kartta küçük resim button ("Önizle: {ad}"); PDF, yarım/süren kart ve Seç kipinde düğme değil (tıklama indirmez) */
-    var onz=hazir&&v.tur!=='pdf'&&!S.secKip;
+    /* ktux7: önizlenebilen kartta küçük resim button ("Önizle: {ad}"); PDF ve yarım/süren kartta düğme değil (tıklama indirmez).
+       ktux11: kart Seç kipinden bağımsız kurulur; kipte kartSec düğmeyi sekme dışı + aria-hidden yapar (tıklama seçimdir) */
+    var onz=hazir&&v.tur!=='pdf';
     var kk=onz?el('button','vk-kucuk vk-kucuk--'+str(v.tur),null,{type:'button','data-vk':'oniz','data-id':id,'aria-label':L('Önizle: ','Preview: ')+ad}):el('div','vk-kucuk vk-kucuk--'+str(v.tur));
     if(onz)kucukErisim(kk);
     kk.appendChild(ikon(IKON[v.tur]?v.tur:'pdf'));
@@ -708,9 +713,10 @@ window.smcKutuphaneBasla=function(a){
        ktux7 inceleme (#1): etiket düğmesi Tab durağı değil (tabindex -1; fare kısayolu, klavye eşdeğeri "Ara: ad veya etiket" kutusu) —
        kartın Önizle/⋯ eylemleri etiket sayısı kadar geri itilmez. (#3): kısa özetin görünen parçaları aria-hidden; ekran okuyucu
        yerine "Etiketler: a, b, c" tam listesini duyar (kit ck-gizli; var olan "Etiketler" + veri, yeni dize yok). Dar ekranda liste
-       display:none kalır (görünmez 1 px düğmeler dokunma hedefi sayılmaz) */
+       display:none kalır (görünmez 1 px düğmeler dokunma hedefi sayılmaz). ktux11: Seç kipinde de aynı düğme (Tab durağı değil;
+       kart tıklaması seçimdir, izgara dinleyicisi kipte etikete bakmaz) — kip geçişinde kart yeniden kurulmaz */
     if(etl.length){var ul=el('ul','vk-etiketler',null,{'aria-label':L('Etiketler','Tags')});
-      etl.forEach(function(t){ul.appendChild(ekle(el('li'),S.secKip?el('span','ck-rozet vk-etiket',t):el('button','ck-rozet vk-etiket',t,{type:'button',tabindex:'-1','data-vk':'etiket','data-etiket':t})))});
+      etl.forEach(function(t){ul.appendChild(ekle(el('li'),el('button','ck-rozet vk-etiket',t,{type:'button',tabindex:'-1','data-vk':'etiket','data-etiket':t})))});
       g.appendChild(ul);
       g.appendChild(ekle(el('p','vk-etiket-kisa'),ikon('etiket'),el('span','vk-etiket-ilk',etl[0],{'aria-hidden':'true'}),etl.length>1?el('span','vk-etiket-arti','+'+(etl.length-1),{'aria-hidden':'true'}):null,
         el('span','ck-gizli',L('Etiketler','Tags')+': '+etl.join(', '))))}
@@ -718,15 +724,6 @@ window.smcKutuphaneBasla=function(a){
     var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;
     /* ktux6 (VE-8): süren yüklemenin kartında seçim ve ⋯ menüsü yok (Çöpe taşı kendi yüklemesini düşürürdü) */
     if(suren){ekle(li,kk,g);return li}
-    if(S.secKip){
-      /* ktux12 (UX-11): gerçek onay kutusu erişilebilir ad ve klavye için kalır (görünmez, 32/44 px alanın tamamı); görünen 24 px rozet
-         (seçiliyken mürekkep zemin + ✓, değilken boş halka; forced'ta Highlight) C'de input:checked + .vk-sec__rozet */
-      var cs=el('span','vk-sec');
-      var cb=el('input',null,null,{type:'checkbox',id:'vk-s-'+gid,'data-vk':'sec','data-id':id,'aria-label':L('Seç: ','Select: ')+ad});
-      cb.checked=S.secili.has(id);ekle(cs,cb,ekle(el('span','vk-sec__rozet',null,{'aria-hidden':'true'}),ikon('tik')));
-      ekle(li,kk,kr,cs,g);
-      return li;
-    }
     var alt=el('div','vk-kart-alt');
     var ac=el('div','ck-acilir vk-menu-k');
     var mb=el('button','btn btn-cizgi btn-kucuk vk-menu',null,{type:'button',id:'vk-mb-'+id,'data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':'vk-m-'+gid,'aria-expanded':'false','aria-label':L(ad+' için işlemler','Actions for '+ad)});
@@ -746,7 +743,34 @@ window.smcKutuphaneBasla=function(a){
     ml.appendChild(oge(copVar()?L('Çöp kutusuna taşı','Move to trash'):L('Sil','Delete'),'sil',id,'ck-acilir__oge--tehlike'));
     mp.appendChild(ml);ekle(ac,mb,mp);alt.appendChild(ac);
     ekle(li,kk,kr,g,alt);
+    if(S.secKip)kartSec(li,true);
     return li;
+  }
+  /* ktux11 (HI-8): Seç kipi kartı yerinde — kipte onay kutusu eklenir, ⋯ satırı DOM'dan alınıp kartta saklanır (li.vkAlt; kip kapanınca
+     aynı düğüm geri gelir, kit bağı ve kimlikler aynı), önizleme küçük resmi sekme dışı + aria-hidden; kip kapanınca tersi. ciz() yok.
+     Süren yüklemenin kartında seçim yok (ktux6). */
+  function kartSec(li,ac){
+    if(li.classList.contains('vk-kart--iskelet')||li.classList.contains('vk-kart--suren'))return;
+    var id=str(li.getAttribute('data-id')),cs=$('.vk-sec',li),alt=$('.vk-kart-alt',li),kk=$('button.vk-kucuk',li);
+    if(ac){
+      if(!cs){
+        /* ktux12 (UX-11): gerçek onay kutusu erişilebilir ad ve klavye için kalır (görünmez, 32/44 px alanın tamamı); görünen 24 px rozet
+           (seçiliyken mürekkep zemin + ✓, değilken boş halka; forced'ta Highlight) C'de input:checked + .vk-sec__rozet */
+        var v=bul(id),ad=str(v&&v.ad)||L('Adsız dosya','Untitled file'),gid=String(++gidNo);
+        cs=el('span','vk-sec');
+        var cb=el('input',null,null,{type:'checkbox',id:'vk-s-'+gid,'data-vk':'sec','data-id':id,'aria-label':L('Seç: ','Select: ')+ad});
+        cb.checked=S.secili.has(id);ekle(cs,cb,ekle(el('span','vk-sec__rozet',null,{'aria-hidden':'true'}),ikon('tik')));
+        li.insertBefore(cs,$('.vk-govde',li));
+      }
+      if(alt){li.vkAlt=alt;alt.remove()}
+      if(kk){kk.setAttribute('tabindex','-1');kk.setAttribute('aria-hidden','true')}
+      li.classList.toggle('vk-kart--secili',S.secili.has(id));
+      return;
+    }
+    if(cs)cs.remove();
+    if(li.vkAlt&&!li.vkAlt.parentNode)li.appendChild(li.vkAlt);
+    if(kk)kucukErisim(kk);
+    li.classList.remove('vk-kart--secili');
   }
   /* Puan turu (f11): ilk yüklemede boş alan yerine 8 kartlık iskelet (ekran okuyucuya kapalı; durum satırı söyler) */
   function iskeletCiz(){
@@ -895,6 +919,19 @@ window.smcKutuphaneBasla=function(a){
       window.location.assign(KUYRUK+'?kutuphane='+encodeURIComponent(id));
     });
   }
+  /* ktux11 (HI-8): geç gelen yayın kapısı — açıksa Yayınla öğesi olmayan hazır kartların ⋯ menüsüne (ayraçtan önce; Seç kipinde
+     saklı satıra da) eklenir, kapalıysa kalkar. Kart yeniden kurulmaz */
+  function yayinGuncelle(){
+    var VY=window.smcVarlikYayin;
+    if(!VY||VY.kutDurum()!==true){yayinKaldir();return}
+    for(var li=izgara.firstElementChild;li;li=li.nextElementSibling){
+      var id=str(li.getAttribute('data-id')),v=bul(id),alt=$('.vk-kart-alt',li)||li.vkAlt;
+      if(!v||v.durum!=='hazir'||!alt||$('[data-vk="yayin"]',alt))continue;
+      var ayr=$('.ck-acilir__ayrac',alt),yd=ayr&&yayinDugme(v,id,str(v.ad)||L('Adsız dosya','Untitled file'));if(!yd)continue;
+      yd.b.className='ck-acilir__oge';if(yd.p)yd.p.className='vk-menu-not';
+      ayr.parentNode.insertBefore(ekle(el('li'),yd.b,yd.p),ayr);
+    }
+  }
   /* bayrak kapandı: Yayınla düğmeleri ve neden satırları kalkar (yeniden çizimde kutDurum artık true değil, düğme gelmez) */
   function yayinKaldir(){
     [].forEach.call(d.querySelectorAll('[data-vk="yayin"]'),function(b){
@@ -920,11 +957,16 @@ window.smcKutuphaneBasla=function(a){
     });
   }
   function araDevam(){if(sunucuSuzdu()||S.gorunum!=='ana')return;if(S.ara&&S.sonraki&&araSayfa<ARA_MAX&&!a.ORNEK){araSayfa++;yukleListe(true)}}
+  /* ktux11 (HI-12): yeni liste isteği (arama, süzgeç, sıra, Daha fazla) başlayınca öncekisi kesilir — yavaş yazımda en çok bir açık
+     istek. Yanıtı zaten istekNo ile atılıyordu; kesilen istek VC'den {iptal:true} döner ve yine atılır */
+  var listeAc=null;
+  function yeniAc(onceki){if(onceki)onceki.abort();return typeof AbortController==='function'?new AbortController():null}
   function yukleListe(devam,sessiz){
     var no=++istekNo;izgara.setAttribute('aria-busy','true');dahaB.setAttribute('aria-busy','true');
     if(!devam&&!S.ogeler.length&&!a.ORNEK&&!listeYuklendi)iskeletCiz();
+    listeAc=yeniAc(listeAc);
     /* K2: varlik-cop.js varsa liste onunla (q + sirala); eski worker 400 bad_param derse bir kez K2'siz yeniden istenir */
-    var k2={cop:false,tur:S.tur,q:S.gorunum==='ana'?S.araHam:'',sirala:S.sirala,dil:DIL,once:devam?S.sonraki:''};
+    var k2={cop:false,tur:S.tur,q:S.gorunum==='ana'?S.araHam:'',sirala:S.sirala,dil:DIL,once:devam?S.sonraki:'',signal:listeAc?listeAc.signal:null};
     var p=a.ORNEK?Promise.resolve(ornekVeri()).then(function(j){
       j.varliklar=j.varliklar.filter(function(v){return !S.tur||v.tur===S.tur});return j})
       :VC?listeIste(k2).then(function(r){if(r.bastan)devam=false;return r.j})
@@ -932,6 +974,7 @@ window.smcKutuphaneBasla=function(a){
     /* Dönüş: yerine yeni istek geçtiyse false, liste çizildiyse true (çağıran odak kodu yalnız true'da çalışır) */
     return p.then(function(j){
       if(no!==istekNo)return false;
+      listeAc=null;
       siraGuncelle();
       izgara.removeAttribute('aria-busy');dahaB.removeAttribute('aria-busy');
       if(j&&j._s===404){durum.textContent=L('Kütüphane henüz açık değil.','The library is not open yet.');kapaliK.hidden=false;kilitK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;baslikAyarla();return}
@@ -1202,7 +1245,7 @@ window.smcKutuphaneBasla=function(a){
     var h=od===digerCop&&gorunurMu(copB)?copB:gorunurMu(secKipB)?secKipB:gorunurMu(copB)?copB:null;
     if(h)h.focus();else odakYedek();
   }
-  if(darMq){var darDegis=function(){digerKapat();$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
+  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(kucukErisim);aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
   araI.addEventListener('input',function(){clearTimeout(araZ);araZ=setTimeout(araUygula,300)});
   araI.addEventListener('search',function(){clearTimeout(araZ);araUygula()});
   araI.addEventListener('keydown',function(e){if(e.key==='Escape'&&araI.value){e.preventDefault();araTemizle()}});
@@ -1242,7 +1285,15 @@ window.smcKutuphaneBasla=function(a){
   bosT.addEventListener('click',araTemizle);
   copBosT.addEventListener('click',araTemizle);
   /* ktux1: EN tekil ("Showing 1 file."); hiç dosya yokken duyuru ekranda görünen boş metnin aynısı (çöpte çöp boş metni; inceleme) */
+  /* ktux11 (VE-5): daha fazla sayfa varken sayı yüklenen sayfayı değil gerçeği söyler — süzgeçsiz "50 / 70 dosya gösteriliyor." (kota.adet:
+     çöp dışı tüm dosyalar); aramada ya da tür süzgecinde toplam bilinmez: "İlk 50 sonuç gösteriliyor." (çöpte arama da). Eski worker
+     (istemci süzgeci) ve son sayfada bugünkü metin */
   function sonucMetni(n){var b=S.gorunum==='cop'?copBos.textContent:bosDuyuru;if(!n&&b)return b;
+    var cop=S.gorunum==='cop',devami=cop?copSonraki:S.sonraki,t=S.kota&&Number(S.kota.adet);
+    if(devami&&sunucuSuzdu()){
+      if(cop?S.ara:S.ara||S.tur)return L('İlk '+n+' sonuç gösteriliyor.','Showing the first '+n+' results.');
+      if(!cop&&t>n)return L(n+' / '+t+' dosya gösteriliyor.','Showing '+n+' of '+t+' files.');
+    }
     return S.ara?L('Aramaya uyan '+n+' dosya.',n===1?'1 file matches your search.':n+' files match your search.'):L(n+' dosya gösteriliyor.',n===1?'Showing 1 file.':'Showing '+n+' files.')}
   /* K2: Sırala */
   /* ktux13 (VE-11): çöpte "En yeni" silinme zamanına göredir (W COP_SIRA_SQL) → etiketi "En son silinen" (sunucu değeri yeni aynı) */
@@ -1281,7 +1332,11 @@ window.smcKutuphaneBasla=function(a){
   function secKipAyarla(ac){
     S.secKip=!!ac;secKipB.setAttribute('aria-pressed',S.secKip?'true':'false');
     if(!S.secKip)S.secili.clear();
-    ciz();
+    /* ktux11 (HI-8): ciz() yok — yalnız ızgara sınıfı ve her kartta onay kutusu / ⋯ satırı (kartSec); kart yeniden kurulmaz.
+       Kalan süre tarayıcının ızgara yerleşimi (⋯ satırı kalkınca kart yüksekliği değişir; C değişmeden önlenemez) */
+    izgara.classList.toggle('vk-izgara--sec',S.secKip);
+    for(var c=izgara.firstElementChild;c;c=c.nextElementSibling)kartSec(c,S.secKip);
+    seciliGuncelle();
   }
   secKipB.addEventListener('click',function(){secKipAyarla(!S.secKip)});
   secVaz.addEventListener('click',function(){secKipAyarla(false);var h=secDonus();if(h)h.focus()});
@@ -1523,17 +1578,24 @@ window.smcKutuphaneBasla=function(a){
     var ckA=ck&&(ck.adet_max?ck.adet+' / '+ck.adet_max:String(ck.adet)),ckB=ck&&(ck.bayt_max?V.boyutYaz(ck.bayt,DIL)+' / '+V.boyutYaz(ck.bayt_max,DIL):V.boyutYaz(ck.bayt,DIL));
     if(ck)copKotaM.textContent=L('Çöp kutusu: '+ckA+' dosya, '+ckB+'. Dolunca en eski dosyalar kalıcı olarak silinir.',
       'Trash: '+ckA+' files, '+ckB+'. When it is full, the oldest files are deleted permanently.');
-    if(S.gorunum==='cop')durum.textContent=S.ara?sonucMetni(gor.length):L('Çöp kutusunda '+gor.length+' dosya.',gor.length===1?'1 file in the trash.':gor.length+' files in the trash.');
+    /* ktux11 (VE-5): sonraki sayfa varken "Çöp kutusunda 50 / 70 dosya." (cop_kota.adet) */
+    var ct=ck&&Number(ck.adet),cn=gor.length;
+    if(S.gorunum==='cop')durum.textContent=S.ara?sonucMetni(cn):copSonraki&&ct>cn?L('Çöp kutusunda '+cn+' / '+ct+' dosya.',cn+' of '+ct+' files in the trash.')
+      :L('Çöp kutusunda '+cn+' dosya.',cn===1?'1 file in the trash.':cn+' files in the trash.');
   }
   /* ozetKoru (ktux13 inceleme 1): boşaltma yarıda kaldıktan sonraki tazeleme hatası özet cümleyi ezmez, hata kartı açmaz */
+  var copAc=null;
   function copYukle(devam,ozetKoru){
     var no=++copNo;copListe.setAttribute('aria-busy','true');
+    /* ktux11 (HI-12): çöpte de yeni arama/sıra önceki liste isteğini keser */
+    copAc=yeniAc(copAc);
     /* yeniden yükleme (arama/Sırala/eylem): eski imleç yeni sıralamaya gönderilmez; ilk yüklemede görünür "Yükleniyor…" */
     if(!devam){copSonraki=null;copDaha.hidden=true;if(!copOgeler.length){copListe.hidden=true;copBosT.hidden=true;copBos.textContent=L('Yükleniyor…','Loading…');copBos.hidden=false}}
     var p=a.ORNEK?Promise.resolve({ok:true,_s:200,varliklar:ornekCop().slice(0,ornekCopSay),sonraki:null})
-      :listeIste({q:S.araHam,sirala:S.sirala,dil:DIL,once:devam?copSonraki:''}).then(function(r){if(r.bastan)devam=false;return r.j});
+      :listeIste({q:S.araHam,sirala:S.sirala,dil:DIL,once:devam?copSonraki:'',signal:copAc?copAc.signal:null}).then(function(r){if(r.bastan)devam=false;return r.j});
     return p.then(function(j){
       if(no!==copNo)return;
+      copAc=null;
       copListe.removeAttribute('aria-busy');copBos.hidden=true;siraGuncelle();
       if(!a.ORNEK&&VC.destek()===false){
         copOgeler=[];copSonraki=null;copCiz();copBos.hidden=true;copBosalt.hidden=true;
@@ -1860,14 +1922,15 @@ window.smcKutuphaneBasla=function(a){
   else if(k0==='kilit'){ana.hidden=true;kilitGoster()}
   else{bekleKip(true);bekZ=setTimeout(baslat,15000)}
 
-  /* K6: kütüphane bayrağı geç gelirse (hak-cip) ızgara Yayınla düğmeleriyle yeniden çizilir; S fazı: geç gelen karar uygulanır */
+  /* K6: kütüphane bayrağı geç gelirse (hak-cip) Yayınla öğeleri eklenir; S fazı: geç gelen karar uygulanır.
+     ktux11 (HI-8): kartlar yeniden kurulmaz — yalnız Yayınla öğeleri eklenir ya da kalkar (yayinGuncelle) */
   d.addEventListener('smc:kutuphane',function(ev){
     var r=ev&&ev.detail;r=r&&typeof r==='object'?r:{};
-    if(a.ORNEK){if(S.ogeler.length)ciz();return}
-    if(r.acik===true){if(!basladi)baslat();else if(S.ogeler.length)ciz();return}
+    if(a.ORNEK){if(S.ogeler.length)yayinGuncelle();return}
+    if(r.acik===true){if(!basladi)baslat();else if(S.ogeler.length)yayinGuncelle();return}
     if(r.kilit===true){clearTimeout(bekZ);kilitGoster();return}
     if(!basladi&&(r.acik===false||k0==='bilinmiyor'))baslat();
-    else if(S.ogeler.length)ciz();
+    else if(S.ogeler.length)yayinGuncelle();
   });
 
   seciliGuncelle();

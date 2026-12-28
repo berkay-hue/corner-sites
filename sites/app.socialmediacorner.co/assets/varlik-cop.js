@@ -1,4 +1,7 @@
-/* varlik-cop.js?v=f8 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f9 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   f9 (ktux11, HI-12): liste(f) f.signal (AbortSignal) alır — varlik-sayfa.js yeni arama/süzgeç/sıra isteğinde öncekini keser. Kesilen istek
+   {error:'abort',_s:0,iptal:true} döner; destek/arama/sayaç bilgisi değişmez (gövde okunurken kesilse de). jsonIstek varlik.js ikizi aynen kalır
+   (k1 testi); iptal yolu ayrı jsonIstekSinyal'de (aynı başlık, 15 sn zaman aşımı, aynı yanıt biçimi).
    f8 (ktux12 + son ?v artışı; ktux13 f7 üstüne rebase): içerik f7 ile aynı + aşağıdaki ktux12 notu (f5 etiketli; o sürüm yayınlanmadı).
    f7 (ktux13 + inceleme + son ?v artışı): bosalt'ta ağ hatası (_s 0) başarı sayılmaz — eskiden 40 silinip bağlantı kopunca "40 dosya kalıcı olarak silindi" ve sayaç 0 oluyordu.
    İnceleme: yarıda kalınca önceki turlarda silinenler sayaçtan düşer (60 − 40 = 20; sonraki çöp listesi sunucudan tazeler).
@@ -37,6 +40,19 @@ function jsonIstek(yol,yontem,govde){
   return fetch(API+yol,o).then(function(r){
     return r.json().catch(function(){return {}}).then(function(j){j=j&&typeof j==='object'?j:{};j._s=r.status;if(!r.ok&&j.ok!==false)j.ok=false;return j});
   },function(){return {error:'network',_s:0}}).then(function(j){clearTimeout(zm);return j});
+}
+
+/* ktux11 (HI-12): iptal edilebilir GET — jsonIstek ile aynı istek ve yanıt biçimi + dış sinyal (sinyal yoksa jsonIstek'in kendisi) */
+function jsonIstekSinyal(yol,sinyal){
+  if(!sinyal)return jsonIstek(yol,'GET');
+  var iptal=function(){return {error:'abort',_s:0,iptal:true}};
+  if(sinyal.aborted)return Promise.resolve(iptal());
+  var API=apiTaban();if(!API)return Promise.resolve({error:'network',_s:0});
+  var ac=new AbortController(),zm=setTimeout(function(){ac.abort()},15000),kes=function(){ac.abort()};
+  sinyal.addEventListener('abort',kes);
+  return fetch(API+yol,{method:'GET',headers:basliklar({}),credentials:'omit',cache:'no-store',signal:ac.signal}).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){j=j&&typeof j==='object'?j:{};j._s=r.status;if(!r.ok&&j.ok!==false)j.ok=false;return j});
+  },function(){return {error:'network',_s:0}}).then(function(j){clearTimeout(zm);sinyal.removeEventListener('abort',kes);return sinyal.aborted?iptal():j});
 }
 
 var TABAN='/app/varlik';
@@ -83,7 +99,8 @@ function liste(f){
     if(sr!=='yeni'||arama===null){q.push('sirala='+encodeURIComponent(sr));gitti=true}
     if(sr==='ad'&&f.dil==='en')q.push('dil=en');
   }
-  return jsonIstek(TABAN+(q.length?'?'+q.join('&'):''),'GET').then(function(j){
+  return jsonIstekSinyal(TABAN+(q.length?'?'+q.join('&'):''),f.signal||null).then(function(j){
+    if(j&&j.iptal)return j;
     aramaOgren(j,gitti);
     if(!cop)return j;
     if(copYaniti(j)){destek=true;sonKota=j.cop_kota;if(!f.once&&!f.q)sayi=adetAl(j)}

@@ -338,7 +338,7 @@ test("5 inceleme 1: boşaltmadan sonra tüm istekler _s:0 — özet cümle ezilm
   const yap = (ozetKoru, ogeler) => {
     const mesaj = [], hata = [];
     const nesne = () => ({ hidden: false, o: {}, setAttribute(a, v) { this.o[a] = v; }, removeAttribute(a) { delete this.o[a]; } });
-    const c = vm.createContext({ copNo: 0, copListe: nesne(), copBos: nesne(), copBosT: nesne(), copDaha: nesne(), copBosalt: nesne(), hataK: { hidden: true }, copK: { hidden: false },
+    const c = vm.createContext({ copAc: null, yeniAc: () => null, copNo: 0, copListe: nesne(), copBos: nesne(), copBosT: nesne(), copDaha: nesne(), copBosalt: nesne(), hataK: { hidden: true }, copK: { hidden: false },
       copOgeler: ogeler, copSonraki: null, S: { gorunum: "cop", araHam: "", sirala: "yeni" }, DIL: "tr", a: { ORNEK: false }, L: Lf(false),
       VC: { destek: () => true }, listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
       copMesajYaz: (m) => mesaj.push(m), kodluMesaj: () => "Bağlantı kurulamadı.", listeHata: (j, ne) => hata.push(ne), copCiz() {}, copSayac() {}, ornekCop: () => [] });
@@ -352,7 +352,7 @@ test("5 inceleme 1: boşaltmadan sonra tüm istekler _s:0 — özet cümle ezilm
   /* yukleListe: çöp görünümündeyken arka plan hatası listeHata('ana') çağırmaz; ana görünümde çağırır */
   const liste = (gorunum) => {
     const hata = [], nesne = () => ({ setAttribute() {}, removeAttribute() {} });
-    const c = vm.createContext({ istekNo: 0, izgara: nesne(), dahaB: nesne(), S: { gorunum, ogeler: [1], tur: "", araHam: "", sirala: "yeni", sonraki: null }, a: { ORNEK: false, bildir() {} },
+    const c = vm.createContext({ listeAc: null, yeniAc: () => null, istekNo: 0, izgara: nesne(), dahaB: nesne(), S: { gorunum, ogeler: [1], tur: "", araHam: "", sirala: "yeni", sonraki: null }, a: { ORNEK: false, bildir() {} },
       listeYuklendi: true, VC: {}, DIL: "tr", L: Lf(false), listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
       listeHata: (j, ne) => hata.push(ne), iskeletCiz() {}, kodluMesaj: () => "", durum: {} });
     vm.runInContext(kes(KOD, "function yukleListe(") + ";this.f=yukleListe", c);
@@ -410,7 +410,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 41, "varlik.css": 35, "varlik-cop.js": 8, "aivideo-klip-arayuz.js": 34 }; /* ktux12 rebase: en yüksek +1 */
+  const G = { "varlik-sayfa.js": 41, "varlik.css": 35, "varlik-cop.js": 9, "aivideo-klip-arayuz.js": 34 }; /* ktux12 rebase: en yüksek +1 */
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

@@ -1,7 +1,8 @@
 // node --test src/smc-kutuphane-ktux11.test.mjs — Kütüphane ktux11 (28.12): çok öğe — yerinde güncelleme, eklemeli çizim, doğru sayılar.
-// Yalnız istemci (varlik-sayfa.js f41). Sunucu (W), varlik.js (V), varlik.css (C), varlik-kit.js değişmez.
+// Yalnız istemci (varlik-sayfa.js f41, varlik-cop.js f9). Sunucu (W), varlik.js (V), varlik.css (C), varlik-kit.js değişmez.
 // 1 HI-2 çöpe taşıma / geri al / yükleme sonu yerinde · 2 HI-8 Düzenle replaceWith · 3 VE-10 Daha fazla yalnız yeni kartlar
-// · 5 HI-6a küçük resim sınırı 200 · değişmeyenler + ?v (4, 6, 7 ikinci committe)
+// · 4 HI-8 Seç kipi ciz() yok + geç smc:kutuphane yalnız Yayınla · 5 HI-6a küçük resim sınırı 200 · 6 VE-5 doğru sayılar (TR/EN)
+// · 7 HI-12 liste isteği iptali (VC signal) · değişmeyenler + ?v
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import vm from "node:vm";
 
 const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, kok), "utf8");
-const SAYFA = oku("assets/varlik-sayfa.js"), COP = oku("assets/varlik-cop.js");
+const SAYFA = oku("assets/varlik-sayfa.js"), COP = oku("assets/varlik-cop.js"), VSRC = oku("assets/varlik.js");
 const KOD = SAYFA.replace(/\/\*[\s\S]*?\*\//g, "");
 const Lf = (en) => (tr, e) => (en ? e : tr);
 
@@ -195,6 +196,49 @@ test("3 VE-10: Daha fazla yalnız yeni kartları sona ekler (var olan kartlar ye
   for (const x of ["kucukKoru();", "dahaB.hidden=!S.sonraki;", "seciliGuncelle();kotaCiz();", "S.secili.forEach(function(id){if(!var_.has(id))S.secili.delete(id)});"]) assert.ok(s.includes(x), x);
 });
 
+/* ---------- 4 HI-8 Seç kipi ---------- */
+function secOge(ad) {
+  const o = { ad, ozn: {}, sinif: new Set(), cocuk: [], ust: null, vkAlt: undefined,
+    classList: { add: (k) => o.sinif.add(k), remove: (k) => o.sinif.delete(k), contains: (k) => o.sinif.has(k), toggle(k, on) { if (on) o.sinif.add(k); else o.sinif.delete(k); } },
+    setAttribute(k, v) { o.ozn[k] = String(v); }, getAttribute(k) { return k in o.ozn ? o.ozn[k] : null; },
+    appendChild(x) { x.ust = o; o.cocuk.push(x); return x; },
+    insertBefore(x, ref) { x.ust = o; const i = o.cocuk.indexOf(ref); o.cocuk.splice(i < 0 ? o.cocuk.length : i, 0, x); return x; },
+    remove() { if (o.ust) { o.ust.cocuk = o.ust.cocuk.filter((c) => c !== o); o.ust = null; } } };
+  Object.defineProperty(o, "parentNode", { get() { return o.ust; } });
+  return o;
+}
+test("4 HI-8: Seç kipi ciz() çağırmaz — kartSec onay kutusu ekler, ⋯ satırını saklar; kapanınca aynı düğüm geri gelir, küçük resim yeniden erişilir", () => {
+  const f = kes(KOD, "function secKipAyarla(");
+  assert.ok(!/\bciz\(\)/.test(f)); assert.ok(f.includes("for(var c=izgara.firstElementChild;c;c=c.nextElementSibling)kartSec(c,S.secKip);"));
+  const li = secOge("li"); li.ozn["data-id"] = "7";
+  const govde = secOge("govde"); govde.sinif.add("vk-govde"); const kk = secOge("button"); kk.sinif.add("vk-kucuk"); const alt = secOge("div"); alt.sinif.add("vk-kart-alt");
+  li.appendChild(kk); li.appendChild(govde); li.appendChild(alt);
+  let erisim = 0;
+  const bulS = (s, k) => { const g = (x) => { for (const c of x.cocuk) { const t = s === ".vk-sec" ? c.sinif.has("vk-sec") : s === ".vk-kart-alt" ? c.sinif.has("vk-kart-alt") : s === "button.vk-kucuk" ? c.sinif.has("vk-kucuk") : s === ".vk-govde" ? c.sinif.has("vk-govde") : false; if (t) return c; const r = g(c); if (r) return r; } return null; }; return g(k); };
+  const ctx = vm.createContext({ S: { secili: new Set(["7"]) }, $: bulS, str: (x) => String(x), bul: () => ({ ad: "a.png" }), L: Lf(false), gidNo: 0,
+    el: (t, c, m, oz) => { const o = secOge(t); if (c) c.split(" ").forEach((x) => o.sinif.add(x)); Object.assign(o.ozn, oz || {}); return o; },
+    ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, ikon: () => secOge("svg"), kucukErisim: () => erisim++ });
+  vm.runInContext(kes(KOD, "function kartSec(") + ";this.f=kartSec", ctx);
+  ctx.f(li, true);
+  assert.equal(li.cocuk[1].sinif.has("vk-sec"), true, "onay kutusu gövdeden önce"); assert.ok(!li.cocuk.includes(alt)); assert.equal(li.vkAlt, alt);
+  assert.equal(kk.ozn.tabindex, "-1"); assert.equal(kk.ozn["aria-hidden"], "true"); assert.ok(li.sinif.has("vk-kart--secili"));
+  const cb = li.cocuk[1].cocuk[0]; assert.equal(cb.checked, true); assert.equal(cb.ozn["aria-label"], "Seç: a.png");
+  ctx.f(li, true); assert.equal(li.cocuk.filter((c) => c.sinif.has("vk-sec")).length, 1, "iki kez açmak iki kutu eklemez");
+  ctx.f(li, false);
+  assert.ok(!li.cocuk.some((c) => c.sinif.has("vk-sec"))); assert.equal(li.cocuk.at(-1), alt, "aynı ⋯ düğümü geri"); assert.equal(erisim, 1); assert.ok(!li.sinif.has("vk-kart--secili"));
+  const sur = secOge("li"); sur.sinif.add("vk-kart--suren"); ctx.f(sur, true); assert.equal(sur.cocuk.length, 0, "süren yükleme seçilmez");
+  assert.ok(KOD.includes("if(S.secKip)kartSec(li,true);"), "kipte kurulan kart (Daha fazla, geri al) da kutulu");
+});
+test("4 HI-8: geç smc:kutuphane ızgarayı yeniden çizmez — yalnız Yayınla öğeleri eklenir (ayraçtan önce, Seç kipinde saklı satıra da)", () => {
+  const h = KOD.slice(KOD.indexOf("d.addEventListener('smc:kutuphane'"));
+  const g = h.slice(0, h.indexOf("});") + 3);
+  assert.ok(!/\bciz\(\)/.test(g), "smc:kutuphane işleyicisinde ciz yok");
+  assert.equal((g.match(/yayinGuncelle\(\)/g) || []).length, 3);
+  const y = kes(KOD, "function yayinGuncelle(");
+  for (const s of ["if(!VY||VY.kutDurum()!==true){yayinKaldir();return}", "alt=$('.vk-kart-alt',li)||li.vkAlt", "$('[data-vk=\"yayin\"]',alt))continue;",
+    "ayr.parentNode.insertBefore(ekle(el('li'),yd.b,yd.p),ayr);", "if(!v||v.durum!=='hazir'"]) assert.ok(y.includes(s), s);
+});
+
 /* ---------- 5 HI-6a küçük resim ---------- */
 test("5 HI-6a: ızgara değişiminde bırakma yok — sınırın (200) altında kucukBirakHaric çağrılmaz; aşınca liste + en son kullanılanlar korunur", () => {
   const cagri = [];
@@ -211,6 +255,74 @@ test("5 HI-6a: ızgara değişiminde bırakma yok — sınırın (200) altında 
   assert.ok(!/sessionStorage\.setItem\([^)]*kucuk|localStorage\.setItem\([^)]*kucuk/i.test(KOD), "ziyaretler arası küçük resim önbelleği yok (K9)");
 });
 
+/* ---------- 6 VE-5 doğru sayılar ---------- */
+function sayKur({ en = false, gorunum = "ana", ara = "", tur = "", sonraki = "c", copSonraki = null, kota = { adet: 70 }, sunucu = true } = {}) {
+  const ctx = vm.createContext({ L: Lf(en), S: { gorunum, ara, tur, sonraki, kota }, bosDuyuru: "", copBos: { textContent: "" }, copSonraki, sunucuSuzdu: () => sunucu, Number });
+  vm.runInContext(kes(KOD, "function sonucMetni(") + ";this.f=sonucMetni", ctx);
+  return ctx.f;
+}
+test("6 VE-5: sonraki sayfa varken süzgeçsiz '50 / 70 dosya gösteriliyor.' (kota.adet); aramada/süzgeçte 'İlk 50 sonuç gösteriliyor.' (TR+EN)", () => {
+  assert.equal(sayKur()(50), "50 / 70 dosya gösteriliyor.");
+  assert.equal(sayKur({ en: true })(50), "Showing 50 of 70 files.");
+  assert.equal(sayKur({ ara: "kamp" })(50), "İlk 50 sonuç gösteriliyor.");
+  assert.equal(sayKur({ en: true, ara: "kamp" })(50), "Showing the first 50 results.");
+  assert.equal(sayKur({ tur: "video" })(50), "İlk 50 sonuç gösteriliyor.", "tür süzgecinde toplam bilinmez");
+  /* son sayfa / eski worker / kota yok: bugünkü metin */
+  assert.equal(sayKur({ sonraki: null })(70), "70 dosya gösteriliyor.");
+  assert.equal(sayKur({ sunucu: false })(50), "50 dosya gösteriliyor.");
+  assert.equal(sayKur({ kota: null })(50), "50 dosya gösteriliyor.");
+  assert.equal(sayKur({ en: true, sonraki: null, ara: "a" })(2), "2 files match your search.");
+  /* çöpte arama */
+  assert.equal(sayKur({ gorunum: "cop", ara: "a", copSonraki: "c" })(50), "İlk 50 sonuç gösteriliyor.");
+  assert.equal(sayKur({ gorunum: "cop", ara: "a", copSonraki: null })(3), "Aramaya uyan 3 dosya.");
+});
+test("6 VE-5: çöpte sonraki sayfa varken 'Çöp kutusunda 50 / 70 dosya.' (cop_kota.adet; EN '50 of 70 files in the trash.'); yoksa bugünkü metin", () => {
+  const f = kes(KOD, "function copCiz(");
+  assert.ok(f.includes("copSonraki&&ct>cn?L('Çöp kutusunda '+cn+' / '+ct+' dosya.',cn+' of '+ct+' files in the trash.')"));
+  assert.ok(f.includes(":L('Çöp kutusunda '+cn+' dosya.',cn===1?'1 file in the trash.':cn+' files in the trash.');"));
+});
+
+/* ---------- 7 HI-12 iptal ---------- */
+test("7 HI-12: yeni liste isteği öncekini keser (ana + çöp); yanıt gelince denetleyici bırakılır", () => {
+  const ctx = vm.createContext({ AbortController });
+  vm.runInContext(kes(KOD, "function yeniAc(") + ";this.f=yeniAc", ctx);
+  const a1 = ctx.f(null); const a2 = ctx.f(a1);
+  assert.equal(a1.signal.aborted, true); assert.equal(a2.signal.aborted, false);
+  const y = kes(KOD, "function yukleListe("), c = kes(KOD, "function copYukle(");
+  assert.ok(y.includes("listeAc=yeniAc(listeAc);") && y.includes("signal:listeAc?listeAc.signal:null") && y.includes("if(no!==istekNo)return false;\n      listeAc=null;"));
+  assert.ok(c.includes("copAc=yeniAc(copAc);") && c.includes("signal:copAc?copAc.signal:null"));
+  const ctx2 = vm.createContext({}); vm.runInContext(kes(KOD, "function yeniAc(") + ";this.f=yeniAc", ctx2);
+  assert.equal(ctx2.f(null), null, "AbortController yoksa sinyalsiz (eski tarayıcı)");
+});
+function vcKur(fetchF) {
+  const depo = { getItem: (k) => (k === "smc-oturum" ? "A".repeat(43) : null) };
+  const ctx = { window: {}, document: { querySelector: (s) => (s === 'meta[name="api-base"]' ? { getAttribute: () => "https://api.ornek.test" } : null) },
+    sessionStorage: depo, localStorage: depo, AbortController, setTimeout, clearTimeout, Promise, JSON, encodeURIComponent, String, Array, fetch: fetchF };
+  vm.createContext(ctx); vm.runInContext(COP, ctx);
+  return ctx.window.smcVarlikCop;
+}
+test("7 HI-12: VC.liste signal — kesilen istek {iptal:true} döner (destek/sayaç öğrenmez), fetch'e iç sinyal gider; sinyalsiz istek eskisi gibi", async () => {
+  const gelen = [];
+  let VC = vcKur((url, o) => { gelen.push({ url, o }); return new Promise((coz, red) => { o.signal.addEventListener("abort", () => red(new Error("AbortError"))); }); });
+  const ac = new AbortController();
+  const p = VC.liste({ cop: false, q: "kam", sirala: "yeni", signal: ac.signal });
+  ac.abort();
+  const j = await p;
+  assert.equal(j.iptal, true); assert.equal(j._s, 0); assert.equal(gelen.length, 1); assert.ok(gelen[0].o.signal, "fetch iptal edilebilir");
+  assert.equal(gelen[0].o.headers.Authorization, "Bearer " + "A".repeat(43)); assert.equal(gelen[0].o.cache, "no-store"); assert.equal(gelen[0].o.credentials, "omit");
+  assert.equal(VC.arama(), null, "iptal yanıtından arama desteği öğrenilmez");
+  /* önceden kesilmişse istek hiç gitmez */
+  const ac2 = new AbortController(); ac2.abort(); const n = gelen.length;
+  assert.equal((await VC.liste({ cop: false, signal: ac2.signal })).iptal, true); assert.equal(gelen.length, n);
+  /* sinyalsiz ve kesilmeyen sinyalli istek aynı yanıt */
+  VC = vcKur((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ varliklar: [], sirala: "yeni", cop_kota: { adet: 3 } }) }));
+  const a = await VC.liste({ cop: true }), b = await VC.liste({ cop: true, signal: new AbortController().signal });
+  assert.equal(a._s, 200); assert.equal(b._s, 200); assert.equal(b.iptal, undefined); assert.equal(VC.adet(), 3);
+  /* jsonIstek V'nin aynen kopyası kalır (k1 a1) */
+  const jv = kes(VSRC, "function jsonIstek("), jc = kes(COP, "function jsonIstek(");
+  assert.equal(jc.replace(/\s+/g, ""), jv.replace(/\s+/g, ""));
+});
+
 /* ---------- değişmeyenler ---------- */
 test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız plandakiler; HTML dizesi / satır içi stil yok", () => {
   for (const s of [
@@ -220,14 +332,16 @@ test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür
     "L('Kota dolu: geri yüklemek için önce kütüphaneden dosya silerek yer aç.','Storage is full: delete files from the library first to make room.')",
     "kotaMetin.textContent=V.kotaYaz(k,DIL);",
   ]) assert.ok(SAYFA.includes(s), s.slice(0, 60));
+  for (const s of ["L(n+' / '+t+' dosya gösteriliyor.','Showing '+n+' of '+t+' files.')", "L('İlk '+n+' sonuç gösteriliyor.','Showing the first '+n+' results.')",
+    "L('Çöp kutusunda '+cn+' / '+ct+' dosya.',cn+' of '+ct+' files in the trash.')"]) assert.ok(KOD.includes(s), s);
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
   assert.doesNotMatch(COP, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
   assert.ok(!/kilitliMi|viral/i.test(kes(KOD, "function yukSonuTazele(") + kes(KOD, "function ogeEkle(") + kes(KOD, "function kotaTazele(")));
 });
-test("?v: varlik-sayfa.js f41 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
+test("?v: varlik-sayfa.js f41, varlik-cop.js f9 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f41"), p);
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f41"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f9"), p);
   }
   assert.match(SAYFA, /^\/\* [^\n]*\n?[\s\S]{0,400}f41/, "başlıkta f41 notu");
 });

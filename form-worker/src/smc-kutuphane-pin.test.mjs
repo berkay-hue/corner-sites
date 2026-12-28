@@ -24,7 +24,7 @@ test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html +
     /* K2: Kütüphane sayfası */
     "varlik-sayfa.js": "f41", "varlik.css": "f35", "varlik-kit.js": "f3",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
-    "varlik-cop.js": "f8",
+    "varlik-cop.js": "f9",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
     "varlik-yayin.js": "f2",
   };

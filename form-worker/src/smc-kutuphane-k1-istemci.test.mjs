@@ -186,7 +186,7 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
     assert.ok(html.includes('/assets/varlik.css?v=f35"'));
-    assert.ok(html.includes('/assets/varlik-cop.js?v=f8"'));
+    assert.ok(html.includes('/assets/varlik-cop.js?v=f9"'));
     assert.ok(html.includes('/assets/varlik-sayfa.js?v=f41"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
