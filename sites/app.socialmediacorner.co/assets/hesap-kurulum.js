@@ -7,14 +7,16 @@
    "Kurulumu sonra tamamla" dolu alan varsa önce kaydeder (hata → bildirim, sayfada kalınır). Kayıtlı seste düzenleme kipi: adım listesi
    düğme olur (her adıma doğrudan), her adımda birincil "Kaydet", kayıttan sonra aynı adımda kalınır; adım rozeti ve atla gizlenir,
    başlık altında "Son güncelleme: {t}". Kayıt sürerken (Kaydet, Kurulumu bitir ya da "sonra tamamla") ikinci kayıt başlamaz.
+   hsux9 (UX-10, HI-14, VE-14 istemci): adım listesi tek göstergedir (rozet kalktı; tamamlanan adımda ✓, HTML'de, li.bitti ile görünür).
+   30 kelimede "Kelime ekle" alanı ve "Ekle" aria-disabled (yazılırsa sınır cümlesi çıkar). Kelime yazıldığı biçimde listeye girer
+   ("LinkedIn" "LinkedIn" kalır); tekrar denetimi sunucuyla (platform.js voiceIn, gen-prompt.js fold) aynı katlamayla yapılır.
    Modül kipinde (sıkı) çalışır. TR metinler kaynakta; EN karşılıkları C.en ile smc-hesap sözlüğüne eklenir. */
 (function(){
 'use strict';
 var M=window.ckModul=window.ckModul||{};if(M['hesap-kurulum'])return;
 M['hesap-kurulum']={kur:function(C){
 var d=document,$$=C.$$,$=C.$,el=C.el,t=C.t,dil=C.dil,ORNEK=C.ORNEK,sayi=C.sayi,perf=C.perf,hataYaz=C.hataYaz,bildir=C.bildir,bosMu=C.bosMu,mesgul=C.mesgul,zaman=C.zaman,notBirak=C.notBirak,gitYol=C.gitYol,yol=C.yol,donusR=C.donusR,tarih=C.tarih,istek=C.istek,bolumYok=C.bolumYok,genelHata=C.genelHata,ekran=C.ekran,hataGoster=C.hataGoster,oturumBitti=C.oturumBitti,tonAd=C.tonAd;
-if(dil==='en')C.en({"Adım {n} / 3":"Step {n} of 3",
-"Bir kelime en fazla 40 karakter olabilir.":"Each word can be at most 40 characters.",
+if(dil==='en')C.en({"Bir kelime en fazla 40 karakter olabilir.":"Each word can be at most 40 characters.",
 "Bu kelime zaten listede.":"This word is already on the list.",
 "Devam":"Continue",
 "En fazla 3 ton seçebilirsin.":"You can pick up to 3 tones.",
@@ -51,7 +53,7 @@ function tarihCiz(){var p=$('#k-tarih');if(!p)return;var m=!ilkKurulum&&guncel?t
   var s=t('Son güncelleme: {t}',{t:m}),i=s.indexOf(m);if(i<0){p.textContent=s;return}
   if(i)p.appendChild(d.createTextNode(s.slice(0,i)));p.appendChild(el('span','hs-tarih-t',m));if(i+m.length<s.length)p.appendChild(d.createTextNode(s.slice(i+m.length)))}
 function kurulumCiz(){
-  var duz=!ilkKurulum,ka=$('#k-adim'),ol=$('.adimlar');if(ol)ol.toggleAttribute('data-duzen',duz);ka.textContent=t('Adım {n} / 3',{n:adim});ka.className='rozet rozet-notr';ka.hidden=duz;/* Faz 8: adım sayacı tek rozet kalıbı */
+  var duz=!ilkKurulum,ol=$('.adimlar');if(ol)ol.toggleAttribute('data-duzen',duz);
   $$('[data-panel]').forEach(function(p){p.hidden=+p.getAttribute('data-panel')!==adim});
   $$('.adimlar li').forEach(function(li){var n=+li.getAttribute('data-adim'),b=$('button',li);li.classList.toggle('bitti',!duz&&n<adim);if(n===adim)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
     /* düzenlemede odaklanan düğme de "geçerli adım" der (li görünüm için kalır) */
@@ -63,6 +65,8 @@ function adimGit(n){if(n===adim||n<1||n>3)return;adim=n;kurulumCiz();var h=$('#h
 function tonSay(){$('#ton-sayac').textContent=t('{n} / 3',{n:secilenTon().length})}
 function ornekSay(){[1,2,3].forEach(function(i){$('#ornek-'+i+'-say').textContent=t('{n} / {m}',{n:sayi($('#ornek-'+i).value.length),m:sayi(2200)})});
   var acik=$$('[data-ornek]').filter(function(x){return !x.hidden}).length;$('#ornek-ekle').hidden=acik>=3}
+/* HI-14: 30 kelimede alan ve Ekle aria-disabled (odaklanır, okunur; kit tıklamayı durdurur, alanda Enter sınır cümlesini yazar) */
+function sinirCiz(){var dolu=kelimeler.length>=30;['#kelime','#kelime-ekle'].forEach(function(q){var x=$(q);if(!x)return;if(dolu)x.setAttribute('aria-disabled','true');else x.removeAttribute('aria-disabled')})}
 function kelimeCiz(){
   var u=$('#kelimeler');u.textContent='';
   kelimeler.forEach(function(k,i){var li=el('li','kelime');li.appendChild(el('span',null,k));
@@ -70,14 +74,19 @@ function kelimeCiz(){
     b.addEventListener('click',function(){kelimeler.splice(i,1);kelimeCiz();$('#kelime').focus()});li.appendChild(b);u.appendChild(li)});
   $('#kelime-say').textContent=t('{n} / 30',{n:kelimeler.length});
   if(!kelimeler.length)u.appendChild(el('li','ipucu',t('Henüz kelime yok.')));
-  ozetCiz();
+  sinirCiz();ozetCiz();
 }
+/* VE-14: tekrar denetimi katlanmış biçimde (Türkçe harf + büyük/küçük + NFKC; sunucu fold ile aynı kural: "LinkedIn", "linkedin",
+   "LINKEDIN" aynı kelime). Türkçe harfler önce tabloyla katlanır: yalnız toLocaleLowerCase('tr') "LinkedIn"i "lınkedın" yapıp "linkedin"den
+   ayırırdı; tablodan sonra I/İ kalmadığı için küçük harfe çevirme yalnız öbür harflere dokunur. */
+var KATLA={'İ':'i','I':'i','ı':'i','Ş':'s','ş':'s','Ç':'c','ç':'c','Ö':'o','ö':'o','Ü':'u','ü':'u','Ğ':'g','ğ':'g'};
+function katla(s){return String(s).normalize('NFKC').replace(/[İIıŞşÇçÖöÜüĞğ]/g,function(c){return KATLA[c]}).toLocaleLowerCase('tr')}
 function kelimeEkle(){
-  var i=$('#kelime'),yeni=i.value.split(',').map(function(x){return x.trim().toLocaleLowerCase('tr')}).filter(Boolean),hata='',kalan=[];
+  var i=$('#kelime'),yeni=i.value.split(',').map(function(x){return x.trim()}).filter(Boolean),hata='',kalan=[];
   yeni.forEach(function(k){
     if(/[|\n\r\u0085\u2028\u2029]/.test(k)){hata=hata||'Yasaklı kelimede | işaretini kullanma.';kalan.push(k);return}
     if(k.length>40){hata='Bir kelime en fazla 40 karakter olabilir.';kalan.push(k);return}
-    if(kelimeler.indexOf(k)>=0){hata=hata||'Bu kelime zaten listede.';kalan.push(k);return}
+    var kk=katla(k);if(kelimeler.some(function(x){return katla(x)===kk})){hata=hata||'Bu kelime zaten listede.';kalan.push(k);return}
     if(kelimeler.length>=30){hata='En fazla 30 kelime ekleyebilirsin.';kalan.push(k);return}
     kelimeler.push(k)});
   hataYaz(i,hata);i.value=kalan.join(', ');kelimeCiz();i.focus();

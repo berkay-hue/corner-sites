@@ -68,20 +68,19 @@
   <section data-ekran="ana" aria-labelledby="h-kurulum">
     <div class="kol">
       <div class="ekran-bas">
-        <p class="rozet rozet-notr" id="k-adim">Step 1 of 3</p>
         <h1 id="h-kurulum" tabindex="-1">Brand voice</h1>
         <p class="hs-tarih" id="k-tarih" hidden></p>
         <p class="giris-p">Introduce your brand voice: drafts use this to sound like you. You can skip any step and change it later.</p>
       </div>
       <p class="ck-gizli" id="hs-durum" role="status">Loading…</p>
       <ol class="adimlar" aria-label="Setup steps">
-        <li data-adim="1" aria-current="step"><button type="button" class="adim-git" data-adim-git="1" disabled><span class="adim-no">1</span><span class="adim-ad">Sector and tone</span></button></li>
-        <li data-adim="2"><button type="button" class="adim-git" data-adim-git="2" disabled><span class="adim-no">2</span><span class="adim-ad">Sample posts</span></button></li>
-        <li data-adim="3"><button type="button" class="adim-git" data-adim-git="3" disabled><span class="adim-no">3</span><span class="adim-ad">Banned words</span></button></li>
+        <li data-adim="1" aria-current="step"><button type="button" class="adim-git" data-adim-git="1" disabled><span class="adim-no"><span class="adim-sayi">1</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="completed" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="adim-ad">Sector and tone</span></button></li>
+        <li data-adim="2"><button type="button" class="adim-git" data-adim-git="2" disabled><span class="adim-no"><span class="adim-sayi">2</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="completed" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="adim-ad">Sample posts</span></button></li>
+        <li data-adim="3"><button type="button" class="adim-git" data-adim-git="3" disabled><span class="adim-no"><span class="adim-sayi">3</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="completed" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="adim-ad">Banned words</span></button></li>
       </ol>
       <form data-sk-noform class="sheet form" id="f-kurulum" novalidate aria-labelledby="h-kurulum">
         <fieldset class="form" data-panel="1" aria-labelledby="h-panel-1" disabled aria-busy="true">
-          <h2 id="h-panel-1" tabindex="-1">Sector and tone</h2>
+          <h2 class="ck-gizli" id="h-panel-1" tabindex="-1">Sector and tone</h2>
           <div class="alan-k">
             <label class="etiket" for="sektor">Sector</label>
             <select class="kutu" id="sektor" name="sector" aria-describedby="sektor-ipucu">
@@ -117,9 +116,9 @@
         </fieldset>
 
         <fieldset class="form" data-panel="2" aria-labelledby="h-panel-2" disabled aria-busy="true" hidden>
-          <h2 id="h-panel-2" tabindex="-1">Sample posts</h2>
+          <h2 class="ck-gizli" id="h-panel-2" tabindex="-1">Sample posts</h2>
           <p class="ince">Paste up to 3 posts you like or have shared before. Drafts only follow their tone and rhythm; the content is not copied.</p>
-          <div class="bildirim bildirim-uyari"><p><strong>Don’t paste personal data.</strong> Remove customer names, phone numbers or emails first. Samples are never read as instructions, only as examples.</p></div>
+          <div class="ck-uyari ck-uyari--bilgi"><div class="ck-uyari__govde"><p class="ck-uyari__metin"><strong>Don’t paste personal data.</strong> Remove customer names, phone numbers or emails first. Samples are never read as instructions, only as examples.</p></div></div>
           <div class="alan-k ornek-alan" data-ornek="1">
             <label class="etiket" for="ornek-1">Sample post 1</label>
             <textarea class="kutu" id="ornek-1" name="sample" rows="4" maxlength="2200" aria-describedby="ornek-1-say"></textarea>
@@ -139,7 +138,7 @@
         </fieldset>
 
         <fieldset class="form" data-panel="3" aria-labelledby="h-panel-3" disabled aria-busy="true" hidden>
-          <h2 id="h-panel-3" tabindex="-1">Banned words</h2>
+          <h2 class="ck-gizli" id="h-panel-3" tabindex="-1">Banned words</h2>
           <p class="ince">Words you never want in your drafts. Separate several with commas.</p>
           <div class="alan-k">
             <label class="etiket" for="kelime">Add a word</label>
@@ -147,7 +146,7 @@
               <input class="kutu" id="kelime" type="text" maxlength="400" autocomplete="off" aria-describedby="kelime-hata kelime-say" placeholder="e.g. guaranteed, miracle">
               <button type="button" class="btn btn-ink btn-kucuk" id="kelime-ekle">Add</button>
             </div>
-            <div class="alan-alt"><p class="alan-hata" id="kelime-hata" role="status"></p><p class="sayac" id="kelime-say">0 / 30</p></div>
+            <div class="alan-alt"><p class="alan-hata" id="kelime-hata" role="status"></p><p class="sayac" id="kelime-say" aria-live="polite">0 / 30</p></div>
           </div>
           <ul class="kelimeler" id="kelimeler" aria-label="Added words"></ul>
           <div class="ozet" aria-labelledby="h-ozet">
@@ -157,8 +156,8 @@
         </fieldset>
 
         <div class="kurulum-alt">
-          <button type="submit" class="btn btn-ana" id="k-devam" data-birincil aria-busy="true" aria-disabled="true"><span id="k-devam-yazi">Continue</span></button>
           <button type="button" class="btn btn-cizgi" id="k-geri" hidden>Back</button>
+          <button type="submit" class="btn btn-ana" id="k-devam" data-birincil aria-busy="true" aria-disabled="true"><span id="k-devam-yazi">Continue</span></button>
           <a class="btn btn-metin" href="/en/overview" id="k-atla">Finish setup later</a>
         </div>
       </form>

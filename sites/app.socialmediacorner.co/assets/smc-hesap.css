@@ -715,7 +715,6 @@ body[data-sayfa="baglantilar"] .st-icerik .acilir ul{max-width:72ch;padding:var(
    ===================================================================== */
 body[data-sayfa="kurulum"] .st-icerik .kol{max-width:var(--s-px640)}
 body[data-sayfa="kurulum"] .st-icerik .ekran-bas{align-items:start;margin-bottom:var(--s3)}
-body[data-sayfa="kurulum"] .st-icerik .ekran-bas>#k-adim{grid-column:2;grid-row:1;align-self:center;justify-self:end;font-variant-numeric:tabular-nums} /* görünüm: .rozet.rozet-notr (JS) */
 body[data-sayfa="kurulum"] .st-icerik .ekran-bas>h1{grid-row:1}
 body[data-sayfa="kurulum"] .st-icerik .ekran-bas>.giris-p{grid-column:1/-1;grid-row:2}
 
@@ -748,7 +747,8 @@ body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:hover+label{backg
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label{border-color:var(--accent-isaret);background:var(--accent-soft);color:var(--accent-strong);font-weight:var(--ck-fw-kalin)}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:disabled+label{background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:not-allowed}
 body[data-sayfa="kurulum"] .st-icerik .ornek-alan+.ornek-alan{padding-top:0;border-top:0}
-body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form>.bildirim{margin-top:calc(0px - var(--s1))}
+/* hsux9 (UX-12): kişisel veri notu nötr bilgi uyarısı (kit .ck-uyari, varsayılan bilgi tonu); yazı tanıtım cümlesiyle aynı boy */
+body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form>.ck-uyari{margin-top:calc(0px - var(--s1));font:var(--t-13)}
 body[data-sayfa="kurulum"] .st-icerik .sira{max-width:var(--s-px420)}
 body[data-sayfa="kurulum"] .st-icerik .sira>.btn{min-height:var(--kontrol)}
 body[data-sayfa="kurulum"] .st-icerik .kelimeler{display:flex;flex-wrap:wrap;gap:var(--s1b);margin:calc(0px - var(--s1)) 0 0;padding:0;list-style:none}
@@ -766,11 +766,12 @@ body[data-sayfa="kurulum"] .st-icerik .ozet .dokum dt{color:var(--ink3);font:var
 body[data-sayfa="kurulum"] .st-icerik .ozet .dokum dt::after{content:none}
 body[data-sayfa="kurulum"] .st-icerik .ozet .dokum dd{margin:0;color:var(--ink);font:var(--t-13);font-weight:var(--ck-fw-orta);overflow-wrap:anywhere}
 
-/* alt eylem çubuğu: kartın altına yapışık; çerez bandının (ve mobilde alt sekmenin) üstünde kalır */
+/* alt eylem çubuğu: kartın altına yapışık; çerez bandının (ve mobilde alt sekmenin) üstünde kalır. hsux9 (UX-11): DOM sırası Geri, birincil,
+   "sonra tamamla" — geniş ekranda Geri solda, birincil sağda, metin düğmesi en sağda (görsel sıra = odak sırası) */
 body[data-sayfa="kurulum"] .st-icerik .kurulum-alt{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg);background:var(--surface)}
-body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-ana{flex:0 0 auto;order:0;min-width:var(--s-px120);margin-left:0}
+body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-ana{flex:0 0 auto;order:0;min-width:var(--s-px120);margin-left:auto}
 body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-cizgi{flex:0 0 auto}
-body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:0 0 auto;margin-left:auto;color:var(--ink2);font-weight:var(--ck-fw-orta)}
+body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:0 0 auto;margin-left:0;color:var(--ink2);font-weight:var(--ck-fw-orta)}
 body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin:hover{color:var(--ink)}
 /* Faz 5 B-5: "Kelime ekle" ikincil eylem — sayfada tek dolu düğme (Devam) kalsın; btn-cizgi görünümü (HTML sınıfı değişmeden) */
 body[data-sayfa="kurulum"] .st-icerik #kelime-ekle{background:var(--surface);border-color:var(--edge);color:var(--ink)}
@@ -787,8 +788,11 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle:hover{background:var(--yuzey-
   body[data-sayfa="kurulum"] .st-icerik .kelime button{width:var(--s-px34);height:var(--s-px34)}
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt{bottom:calc(var(--alt-bar) + var(--cerez-h,0px) + env(safe-area-inset-bottom));padding:var(--s2b) var(--s4)}
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn{min-height:var(--kontrol-b)}
-  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-ana{flex:1 1 auto}
-  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:1 1 100%;margin-left:0;justify-content:flex-start;min-height:var(--s7);padding-left:0}
+  /* hsux9 (UX-11): birincil tam genişlik üstte (order), altında tek satırda Geri (solda) ve "sonra tamamla" (sağda); Geri yoksa metin ortada */
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-ana{flex:1 1 100%;order:-1;margin-left:0}
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-cizgi{flex:0 0 auto;min-width:var(--s-px120)}
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{flex:1 1 auto;margin-left:0;justify-content:flex-end;min-height:var(--dokunma)}
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt #k-geri[hidden]~.btn-metin{justify-content:center}
 }
 @media (max-width:520px){
   /* hsux5: ad görünmez ama düğmenin erişilebilir adı kalır (display:none adı "2, düğme"ye düşürüyordu); .ck-gizli kalıbı */
@@ -836,7 +840,10 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-onizle .gc-yazi{display:block;-webki
 
 @media (forced-colors:active){
   body[data-sayfa="kurulum"] .st-icerik .adimlar li::before{background:CanvasText}
-  body[data-sayfa="kurulum"] .st-icerik .adimlar li[aria-current="step"] .adim-no{border-color:Highlight;background:Highlight;color:HighlightText}
+  /* hsux9: forced-color-adjust:none — Highlight zeminde rakamın arkasına Canvas levhası çizilmez (rakam okunur kalır) */
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li[aria-current="step"] .adim-no{border-color:Highlight;background:Highlight;color:HighlightText;forced-color-adjust:none}
+  /* hsux9 (UX-10): tamamlanan adım CanvasText halka + ✓ (renksiz ayırt edilir) */
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li.bitti .adim-no{border-color:CanvasText;background:Canvas;color:CanvasText}
   body[data-sayfa="baglantilar"] .st-icerik .bag-kart.sheet-hata{border-left:2px solid CanvasText}
 }
 @media print{
@@ -971,10 +978,10 @@ body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"]{cursor:
 body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] .secim-sira .secim input:disabled+label{border-style:solid;background:var(--surface);cursor:progress}
 /* inceleme B4: dokunmatikte imleç görünmez; kilitli alanların yazısı soluk (ink3) — form "henüz hazır değil" okunur, ses gelince normale döner */
 body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] :is(.kutu,.secim-sira .secim label){color:var(--ink3)}
-/* ton çipi seçilince kalınlaşır; data-genis kalın genişliği baştan ayırır (smc-app.css .btn[data-genis] kalıbı). Kayıtlı ses gelince seçili
+/* ton çipi seçilince kalınlaşır; data-genis kalın genişliği baştan ayırır (hsux9: "✓ Ad" genişliği) (smc-app.css .btn[data-genis] kalıbı). Kayıtlı ses gelince seçili
    çipler genişleyip satırı kırmaz (375 px CLS 0,038 idi); okuyucu için boş metin */
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{flex-direction:column;justify-content:center;align-items:center}
-body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]::after{content:attr(data-genis);content:attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]::after{content:"\2713\00a0" attr(data-genis);content:"\2713\00a0" attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}
 /* ===== hsux5 (OZ-5, UX-11, VE-13; K6): Kurulum düzenleme kipi =====
    Adım listesi öğeleri düğme (hesap-kurulum.js ilk kurulumda disabled bırakır: sihirbaz Devam/Geri ile ilerler; kayıtlı seste açar, her adıma
    doğrudan gidilir). Görünüm eski li ile aynı; dokunma alanı 44 px, eksi dikey pay satır yüksekliğini değiştirmez (ilk karede kayma yok).
@@ -993,9 +1000,9 @@ body[data-sayfa="kurulum"] .st-icerik .adimlar[data-duzen] li::before{visibility
 body[data-sayfa="kurulum"] .st-icerik .adimlar[data-duzen] li:not([aria-current="step"])>.adim-git:enabled .adim-no{border-color:currentColor;color:inherit}
 body[data-sayfa="kurulum"] .st-icerik .adimlar[data-duzen] li:not([aria-current="step"])>.adim-git:enabled .adim-ad{text-decoration:underline;text-underline-offset:0.2em}
 body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}
-/* gizlenen rozet / atla / tarih: kit .rozet ve .btn görünümü [hidden]'ı ezmesin */
-body[data-sayfa="kurulum"] .st-icerik :is(#k-adim,#k-atla,#k-tarih)[hidden]{display:none}
-/* VE-13: kayıtlı seste son kayıt tarihi başlık satırında, gizlenen adım rozetinin yerinde (DOM'da başlıktan hemen sonra okunur). Başlık
+/* gizlenen atla / tarih: kit .btn görünümü [hidden]'ı ezmesin (hsux9: adım rozeti kalktı) */
+body[data-sayfa="kurulum"] .st-icerik :is(#k-atla,#k-tarih)[hidden]{display:none}
+/* VE-13: kayıtlı seste son kayıt tarihi başlık satırında, eski adım rozetinin yerinde (DOM'da başlıktan hemen sonra okunur). Başlık
    altına ayrı satır olarak girince sesin gelişinde bütün form ~20 px kayıyordu (CLS 0,013–0,015); rozetin yerinde kayma yok. Başlık kırılmaz
    (ilk sütun en az başlık genişliğinde); dar ekranda tarih iki satıra kırılır, başlık satırından uzun olmaz. */
 body[data-sayfa="kurulum"] .st-icerik .ekran-bas{grid-template-columns:max-content minmax(0,1fr)}
@@ -1047,4 +1054,28 @@ body[data-sayfa="ayarlar"] .st-icerik .dokum dd>.ck-iskelet{flex:none;height:var
    hsux7 (UX-19): ≤560 px'te bütün Ayarlar dökümlerinde (Profil, Plan) etiket üstte; 88 px sütun kalkar, "Sonraki yenileme" iki satıra kırılmaz */
 @media (max-width:560px){
   body[data-sayfa="ayarlar"] .st-icerik .dokum>div{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
+}
+
+/* ===== hsux9 (UX-10, UX-27, HI-14): Kurulum görünümü =====
+   Tek adım göstergesi: adım rozeti kalktı, adım listesi tek gösterge. Tamamlanan adımda (li.bitti, hesap-kurulum.js) rakam yerine ✓
+   (HTML'de svg role=img, aria-label "tamamlandı"; düğmenin adı "tamamlandı Sektör ve ton"). Panel başlığı (h2) adım listesinde adı görünen
+   adımın adı olduğu için HTML'de .ck-gizli: okuyucu ve odak hedefi kalır, görünür tekrar kalkar. */
+body[data-sayfa="kurulum"] .st-icerik .adimlar .adim-tamam{display:none;width:var(--s3);height:var(--s3);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+body[data-sayfa="kurulum"] .st-icerik .adimlar li.bitti .adim-tamam{display:block}
+body[data-sayfa="kurulum"] .st-icerik .adimlar li.bitti .adim-sayi{display:none}
+/* başlık gizli: tanıtım cümlesinin başlığa yaslanan eksi payı kalkar */
+body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form>h2.ck-gizli+.ince{margin-top:0}
+/* Seçili ton çipi her temada ✓ ile başlar (renge dayanmaz). Yer baştan ayrılı: data-genis ölçüsü "✓ Ad" kalın genişliğinde, seçilince
+   yazı sağa yaslanır ve ✓ sol dolguda çizilir — çip genişliği değişmez, kayıtlı ses gelince satır kırılmaz (hsux4 CLS kuralı korunur). */
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{position:relative}
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label[data-genis]{align-items:flex-end}
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label[data-genis]::before{content:"\2713";content:"\2713"/"";position:absolute;inset-block:0;inset-inline-start:var(--s3);display:flex;align-items:center}
+/* HI-14: 30 kelimede alan ve Ekle aria-disabled (kapalı görünüm; odaklanır, tıklanınca sınır cümlesi çıkar) */
+body[data-sayfa="kurulum"] .st-icerik #kelime[aria-disabled="true"]{border-style:dashed;background:var(--disabled-alan,var(--sunken))}
+body[data-sayfa="kurulum"] .st-icerik #kelime-ekle[aria-disabled="true"],
+body[data-sayfa="kurulum"] .st-icerik #kelime-ekle[aria-disabled="true"]:hover{border-style:dashed;border-color:var(--line);background:var(--disabled-alan,var(--sunken));color:var(--ink2);cursor:not-allowed}
+@media (forced-colors:active){
+  /* UX-27: seçili çip dolgulu (Highlight) ve ✓'li — renksiz de seçili okunur; forced-color-adjust:none yazının arkasındaki Canvas levhasını kaldırır */
+  body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label{border-color:Highlight;background:Highlight;color:HighlightText;forced-color-adjust:none}
+  body[data-sayfa="kurulum"] .st-icerik #kelime-ekle[aria-disabled="true"]{border-color:GrayText;color:GrayText}
 }

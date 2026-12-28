@@ -57,7 +57,8 @@ test("1b) Kurulum: üç panel fieldset disabled + aria-busy (ad h2'den), Devam m
     assert.equal((a.match(/<fieldset\b/g) || []).length, (a.match(/<\/fieldset>/g) || []).length, p);
     assert.ok(a.includes('<button type="submit" class="btn btn-ana" id="k-devam" data-birincil aria-busy="true" aria-disabled="true">'), p + ": Devam meşgul");
     assert.match(a, /<button type="button" class="btn btn-cizgi" id="k-geri" hidden>/, p);
-    assert.match(a, /<p class="rozet rozet-notr" id="k-adim">(Adım 1 \/ 3|Step 1 of 3)<\/p>/, p + ": adım rozeti ilk karede son biçiminde (kurulumCiz aynı sınıfı yazar; kayma yok)");
+    // hsux9 (UX-10): adım rozeti kalktı, adım listesi tek gösterge
+    assert.ok(!a.includes('id="k-adim"'), p + ": adım rozeti yok");
     assert.ok(a.includes('<li data-adim="1" aria-current="step">'), p + ": adım 1 ilk karede güncel (kalın yazı sonradan kaydırmaz)");
     assert.match(a, /<h1 id="h-kurulum" tabindex="-1">/); assert.match(a, /<ol class="adimlar"/); assert.match(a, /class="giris-p"/);
     // Kurulumu sonra tamamla bağlantısı kilitli değil (yükleme beklenmeden çıkılabilir)
@@ -337,7 +338,8 @@ test("7) inceleme düzeltmeleri (CSS): dar Profil yığılır, Bağlantılar isk
   // B4: kilitli alanlar soluk; çip kalın genişliği (375 px CLS 0,038)
   assert.ok(b.includes('body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form[aria-busy="true"] :is(.kutu,.secim-sira .secim label){color:var(--ink3)}'));
   assert.ok(b.includes('body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label[data-genis]{flex-direction:column;justify-content:center;align-items:center}'));
-  assert.ok(b.includes('label[data-genis]::after{content:attr(data-genis);content:attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}'), "okuyucu için boş metin");
+  // hsux9: ayrılan genişlik "✓ Ad" (seçili çipin ✓'si; çip seçilince genişlemez)
+  assert.ok(b.includes('label[data-genis]::after{content:"\\2713\\00a0" attr(data-genis);content:"\\2713\\00a0" attr(data-genis)/"";height:0;overflow:hidden;visibility:hidden;font-weight:var(--ck-fw-kalin)}'), "okuyucu için boş metin");
   // B5
   assert.ok(blok("@media (forced-colors:active){\n  body[data-sayfa=\"ayarlar\"]").includes("[data-hs-bekle] #ay-ai-etiket{outline:1px solid GrayText;outline-offset:-1px}"));
 });
