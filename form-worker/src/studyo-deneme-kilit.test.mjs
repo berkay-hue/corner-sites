@@ -73,14 +73,14 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f46", "studyo-kabuk.js": "f68", "hak-cip.js": "f35", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f56", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
+    "studyo.css": "f46", "studyo-kabuk.js": "f68", "hak-cip.js": "f35", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f57", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
     "studyo-blog.js": "f40", "studyo-linkedin.js": "f38", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f111", "ust-hesap.js": "f47", "studyo-hesap.css": "f19",
     "panel.css": "f20", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f22", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f72", "chatbot.js": "f60", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f40", "seo-analiz.js": "f21",
     "studyo-kuyruk.js": "f50", "studyo-video.css": "f35", "studyo-gorsel.css": "f22", "smc-admin.js": "a47", "smc-app.css": "f5",
     "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f52",
-    "panel.js": "f22", "boot.css": "f5", "studyo-kurgu.css": "f25", "studyo-kurgu-ses.js": "f11", "studyo-kurgu-ek.js": "f23", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
+    "panel.js": "f22", "boot.css": "f5", "studyo-kurgu.css": "f25", "studyo-kurgu-ses.js": "f11", "studyo-kurgu-ek.js": "f24", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp6",
     "rakip-radar.js": "f27", "rakip-radar.css": "f15", "rakip-radar-ornek.js": "f1",
@@ -89,7 +89,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f29", "studyo-linkedin-yayin.js": "f18",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f18",
-    "aivideo.js": "f90", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f69", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f91", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f69", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f5", "aivideo-seslendir.js": "f6", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f30", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
@@ -101,7 +101,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f8",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
-    "editor-ses.js": "f4",
+    "editor-ses.js": "f5",
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */
     "editor-sinyal.js": "f1", "editor-ai.js": "f3", "editor-ai-panel.js": "f12", "editor-ai-panel.css": "f5",
     /* E6a: elle kurgu (araç çubuğu, bırakma alanı, çoklu seçim) kuralları; editor.css dokunulmaz */
@@ -121,7 +121,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f11", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
-    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f27",
+    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f28",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };

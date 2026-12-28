@@ -285,7 +285,7 @@ function markaKur(){
   if(ctx.marka.logoKit)KN.hidden=false;kitDoldur();
   return ic;
 }
-var KN=null,KD=false,KIT_V='f1';
+var KN=null,KD=false,KIT_V='f2';
 function kitDoldur(){
   if(KD)return;var kd=ctx.kutDurum?ctx.kutDurum():false;if(kd===false)return;
   if(kd!==true){d.addEventListener('smc:kutuphane',function f(){d.removeEventListener('smc:kutuphane',f);if(ctx.kutDurum()===true)kitDoldur()});return}

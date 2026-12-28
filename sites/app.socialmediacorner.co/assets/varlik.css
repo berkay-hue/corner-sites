@@ -1,4 +1,7 @@
-/* varlik.css?v=f28 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f29 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f29 (ktux9): marka kiti özet satırı durum gösterir (24 px logo, SVG renk noktaları, tek satır özet …, nötr/uyarı rozeti; öğeler
+   satırın 44 px yüksekliğini değiştirmez); kit eylem satırları esnek + aralıklı (Kütüphaneden seç · Logo yükle · Kaldır; Kaydet ·
+   "Kaydedilmemiş değişiklik var" · Kiti sil sağda); kart küçük resminin köşesinde nötr "Marka kiti" rozeti (mutlak, ızgarayı itmez).
    f28 (ktux8 inceleme + son ?v artışı): arama yer tutucusu sığmazsa … ile biter; "/" ipucunun sağ boşluğu yalnız ipucu görünürken;
    ≤360'ta büyüteç/kenar boşlukları bir adım dar, araç satırı sütun aralığı --s1, "/" ipucu gizli.
    f27 (ktux8): araç satırı ortalı tek hiza (görünür arama etiketi yok); arama kutusunda büyüteç ve "/" ck-kbd (yalnız (hover:hover) and
@@ -130,7 +133,14 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kit-ac__ozet{display:flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);font:var(--t-14-k);color:var(--ink);cursor:pointer}
 .vk-kit-ac__ozet{list-style:none;gap:var(--s2)}
 .vk-kit-ac__ozet::-webkit-details-marker{display:none}
-.vk-kit-ac__ipucu{font:var(--t-13);color:var(--ink3);min-width:0}
+/* ktux9: özet durumu — logo/nokta/rozet ≤24 px, metin tek satır (…); başlık daralmaz */
+.vk-kit-ac__ipucu{display:flex;align-items:center;gap:var(--s2);min-width:0;overflow:hidden;white-space:nowrap;font:var(--t-13);color:var(--ink3)}
+.vk-kit-ac__baslik{flex:none}
+.vk-kit-ac__logo{flex:none;display:block;width:24px;height:24px;object-fit:contain;border:1px solid var(--line);border-radius:var(--ck-r-sm);background:var(--surface)}
+.vk-kit-ac__renk{flex:none;display:block;overflow:visible}
+.vk-kit-ac__renk circle{stroke:var(--line);stroke-width:1}
+.vk-kit-ac__metin{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vk-kit-ac__ipucu>.ck-rozet{flex:none}
 /* açılır işareti: kapalıyken aşağı, açıkken yukarı bakan ok */
 .vk-kit-ac__ozet::after{content:"";flex:none;width:7px;height:7px;margin-inline-start:auto;border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform var(--sure-orta) var(--egri)}
 .vk-kit-ac[open]>.vk-kit-ac__ozet::after{transform:translateY(2px) rotate(-135deg)}
@@ -367,7 +377,13 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 
 /* K4 marka kiti kartı */
 .vk-kit{display:grid;gap:var(--s3);min-width:0;padding:var(--g2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
-.vk-kit[hidden],.vk-kit-onay[hidden],.vk-kit-hata[hidden],.vk-kit-img[hidden],.vk-kit-bos[hidden],.vk-kit .btn[hidden]{display:none}
+.vk-kit[hidden],.vk-kit-onay[hidden],.vk-kit-hata[hidden],.vk-kit-img[hidden],.vk-kit-bos[hidden],.vk-kit .btn[hidden],.vk-kit-kirli[hidden]{display:none}
+/* ktux9: eylem satırları aralıklı ve sarar (düğmeler bitişik değil); kirli notu Kaydet'in yanında, Kiti sil sağda */
+.vk-kit-yuva__eylem,.vk-kit-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+.vk-kit-kirli{margin:0;color:var(--ink2)}
+.vk-kit-eylem>.vk-kit-sil{margin-inline-start:auto}
+/* ktux9 (VE-3b): kayıtlı kit logosu olan kartta küçük resmin sol üst köşesinde nötr rozet (kart içinde mutlak; ızgara satırı aynı) */
+.vk-kit-rozet{position:absolute;inset-block-start:calc(var(--s3) + var(--s2));inset-inline-start:calc(var(--s3) + var(--s2));pointer-events:none}
 .vk-kit-giris{max-width:68ch}
 .vk-kit-etiket{font:var(--t-14-k);color:var(--ink)}
 .vk-kit-logolar{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--s3);min-width:0}
@@ -423,6 +439,7 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-kut-git{display:inline-flex;align-items:center;min-height:var(--dokunma)}
 @media (max-width:560px){
   .vk-kit{padding:var(--s3)}
+  .vk-kit-rozet{inset-block-start:calc(var(--s2) + var(--s1));inset-inline-start:calc(var(--s2) + var(--s1))}
   .vk-kit-yuva{grid-template-columns:minmax(0,1fr)}
   dialog.kr-stok-dlg{width:100%;max-width:none;height:calc(100dvh - var(--s5));max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
   dialog.kr-stok-dlg>.dlg{height:100%;max-height:inherit;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px));border-radius:var(--r-xl) var(--r-xl) 0 0}
@@ -431,6 +448,9 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 @media (forced-colors:active){
   .vk-kit,.vk-kit-onay,.vk-kit-onizle{border:1px solid CanvasText}
   .kr-stok-foto{border:1px solid ButtonText}
+  .vk-kit-ac__logo{border-color:CanvasText}
+  .vk-kit-ac__renk circle{stroke:CanvasText}
+  .vk-kit-rozet{border:1px solid CanvasText}
 }
 /* f7: kit onay diyaloğu düğmeleri — studyo.css:17 katmansız color:inherit'i ezer (aivideo.css .av-ed-dlg emsali) */
 body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}

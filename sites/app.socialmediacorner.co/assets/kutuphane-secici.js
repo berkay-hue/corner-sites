@@ -1,5 +1,11 @@
 /* Stüdyo · Kütüphane seçici (K3, 21.12): "Kütüphanem" penceresi. Tür süzgeci (Görsel / Logo) + etiket araması + ızgara.
    Yalnız hazır görsel/logo listelenir; küçük resimler varlik.js blob: önbelleğinden gelir (CSP img-src blob:), kapanınca bırakılır.
+   kutuphane-secici.js?v=f2 (ktux9): (YENİ-1) seçici varlik.js'in korunan küçük resim kümesine (kucukBirakHaric) dokunmaz; kapanınca
+   yalnız kendi istediği küçük resimleri V.blobBirak(id,'kucuk') ile bırakır — açılışta verilen o.korunan (sayfanın ızgarası, kit
+   yuvaları) ve seçilen dosya hariç (Kütüphane ızgarasının blob adresleri geçerli kalır). (OZ-2a) tur:'logo' ile açılıp logo yoksa
+   bir kez Görsel sekmesine geçer ve "Logo türünde dosya yok; görsellerini de logo olarak seçebilirsin." notunu gösterir (Logo
+   sekmesinin boş metni de bu). (OZ-4) o.yukleAc verilirse (Kütüphane sayfası) "Kütüphaneye dosya yükle" sayfayı yenilemez: seçici
+   kapanır, o.yukleAc() Yükle panelini açar; başka sayfalarda bağlantı aynen (/kutuphane, /en/library).
    Seçim cb({id,tur,ad}) ile döner; karede {kaynak:"varlik",id} olarak tutulması çağıranın işi (studyo-kurgu.js varlikKoy).
    Tembel modül: studyo-kurgu.js tembel('kutuphane-secici.js') ile yükler, yalnız /gen/quota kutuphane:true iken çağrılır.
    Satır içi stil yok; sunucu hata metni ekrana çıkmaz (varlik.js hataMesaj kod -> metin). */
@@ -17,8 +23,10 @@ function kur(){
   x.sekme=el('div','kr-stok-sekme');x.sekme.setAttribute('role','group');x.sekme.setAttribute('aria-label',T('Dosya türü','File type'));
   x.sG=el('button',null,T('Görsel','Image'));x.sG.type='button';x.sL=el('button',null,T('Logo','Logo'));x.sL.type='button';
   x.sekme.appendChild(x.sG);x.sekme.appendChild(x.sL);ic.appendChild(x.sekme);
-  x.sG.addEventListener('click',function(){if(x.tur!=='gorsel'){turSec('gorsel');ara(false)}});
-  x.sL.addEventListener('click',function(){if(x.tur!=='logo'){turSec('logo');ara(false)}});
+  /* ktux9 (OZ-2a): logo yokken Görsel sekmesine geçildiğini söyleyen not (yalnız kendiliğinden geçişte görünür) */
+  x.not=el('p','ipucu kr-stok-hedef kr-kut-not',LOGO_YOK());x.not.hidden=true;ic.appendChild(x.not);
+  x.sG.addEventListener('click',function(){x.oto=false;x.not.hidden=true;if(x.tur!=='gorsel'){turSec('gorsel');ara(false)}});
+  x.sL.addEventListener('click',function(){x.oto=false;x.not.hidden=true;if(x.tur!=='logo'){turSec('logo');ara(false)}});
   var f=el('form','kr-stok-ara');f.setAttribute('role','search');f.setAttribute('data-sk-noform','');f.noValidate=true;
   var l=el('label','sr',T('Etikete göre ara','Search by tag'));l.htmlFor='kr-kut-q';f.appendChild(l);
   var q=el('input','st-girdi kr-stok-q');q.type='search';q.id='kr-kut-q';q.maxLength=40;q.autocomplete='off';q.spellcheck=false;q.placeholder=T('Örn. ürün, kampanya','e.g. product, campaign');f.appendChild(q);
@@ -31,8 +39,10 @@ function kur(){
   x.tekrar=dugme('btn-cizgi','tekrar',T('Tekrar dene','Try again'));x.hata.appendChild(x.tekrar);x.govde.appendChild(x.hata);
   x.daha=dugme('btn-cizgi kr-stok-daha',null,T('Daha fazla göster','Show more'));x.daha.hidden=true;ic.appendChild(x.daha);
   var alt=el('div','kr-stok-alt');var yb=el('a','btn-hafif kr-kut-git',T('Kütüphaneye dosya yükle','Upload files to your library'));yb.href=EN?'/en/library':'/kutuphane';alt.appendChild(yb);ic.appendChild(alt);
+  /* ktux9 (OZ-4): Kütüphane sayfasında (o.yukleAc) bağlantı sayfayı yenilemez — seçici kapanır, Yükle paneli açılır; başka sayfalarda bağlantı aynen */
+  yb.addEventListener('click',function(e){var f=x.yukleAc;if(typeof f!=='function')return;e.preventDefault();x.sonra=f;kapat()});
   d.body.appendChild(dlg);
-  x.dlg=dlg;x.h=h;x.q=q;x.tur='gorsel';x.sira=0;x.sonraki=null;x.ids=[];x.acan=null;x.cb=null;x.secim=null;
+  x.dlg=dlg;x.h=h;x.q=q;x.tur='gorsel';x.sira=0;x.sonraki=null;x.ids=[];x.acan=null;x.cb=null;x.secim=null;x.oto=false;x.yukleAc=null;x.sonra=null;x.korunan=null;x.istenen=null;
   kp.addEventListener('click',kapat);
   dlg.addEventListener('close',kapandi);
   dlg.addEventListener('cancel',function(e){e.preventDefault();kapat()});
@@ -57,6 +67,7 @@ function kur(){
   });
   return x;
 }
+function LOGO_YOK(){return T('Logo türünde dosya yok; görsellerini de logo olarak seçebilirsin.','There are no logo files; you can pick your images as a logo too.')}
 function odakla(b,j){b.forEach(function(z,k){z.tabIndex=k===j?0:-1});if(b[j])b[j].focus()}
 function turSec(t){
   x.tur=t==='logo'?'logo':'gorsel';var lg=x.tur==='logo';
@@ -78,7 +89,7 @@ function karo(V,v,ilk){
   b.setAttribute('aria-label',ad||(v.tur==='logo'?T('Adsız logo','Untitled logo'):T('Adsız görsel','Untitled image')));
   var yer=el('span','kr-kut-ikon');yer.setAttribute('aria-hidden','true');yer.appendChild(ctx.ikon(v.tur==='logo'?'marka':'resim'));b.appendChild(yer);
   if(v.kucuk){
-    var bu=x.sira;
+    var bu=x.sira;x.istenen.add(String(id));
     V.blobUrl(id,true).then(function(u){
       if(bu!==x.sira||!b.isConnected||typeof u!=='string'||u.indexOf('blob:')!==0)return;
       var im=el('img');im.alt='';im.decoding='async';im.src=u;b.replaceChild(im,yer);
@@ -102,11 +113,12 @@ function ara(ek){
       var l=j.varliklar.filter(function(v){return v&&v.durum==='hazir'&&(v.tur==='gorsel'||v.tur==='logo')&&gecerliId(v.id)&&x.ids.indexOf(gecerliId(v.id))<0});
       l.forEach(function(v){x.izgara.appendChild(karo(V,v,!x.ids.length));x.ids.push(gecerliId(v.id))});
       x.sonraki=j.sonraki!=null&&j.sonraki!==''?j.sonraki:null;x.daha.hidden=!x.sonraki;
-      V.kucukBirakHaric(x.ids);
       if(!x.ids.length){
         if(x.sonraki){ara(true);return}
-        durumYaz('bos',etk?T('Bu etiketle eşleşen dosya yok.','No files match this tag.'):(x.tur==='logo'?T('Kütüphanende henüz logo yok.','No logos in your library yet.'):T('Kütüphanende henüz görsel yok.','No images in your library yet.')));
-      }else x.durum.textContent=x.ids.length+T(' dosya listelendi',' files listed');
+        /* ktux9 (OZ-2a): logo istenip hiç logo yoksa bir kez Görsel sekmesine geçilir (kit görseli de logo olarak kabul eder) */
+        if(!etk&&x.tur==='logo'&&x.oto){x.oto=false;x.not.hidden=false;turSec('gorsel');ara(false);return}
+        durumYaz('bos',etk?T('Bu etiketle eşleşen dosya yok.','No files match this tag.'):(x.tur==='logo'?LOGO_YOK():T('Kütüphanende henüz görsel yok.','No images in your library yet.')));
+      }else x.durum.textContent=(x.not.hidden?'':x.not.textContent+' ')+x.ids.length+T(' dosya listelendi',' files listed');
     });
   }).then(null,function(){
     if(bu!==x.sira)return;x.izgara.removeAttribute('aria-busy');x.daha.disabled=false;x.daha.hidden=true;
@@ -115,16 +127,24 @@ function ara(ek){
   });
 }
 function kapat(){if(!x)return;var g=x.dlg;if(g.close){if(g.open)g.close()}else{g.removeAttribute('open');kapandi()}}
+/* ktux9 (YENİ-1): yalnız seçicinin istediği küçük resimler bırakılır; korunan küme (sayfanın ızgarası, kit yuvaları) ve seçilen dosya kalır */
 function kapandi(){
-  x.sira++;var V=window.smcVarlik;if(V&&V.kucukBirakHaric)V.kucukBirakHaric([]);
+  x.sira++;var V=window.smcVarlik,s=x.secim,kor=x.korunan||{has:function(){return false}};
+  if(V&&typeof V.blobBirak==='function'&&x.istenen)x.istenen.forEach(function(id){if(!kor.has(id)&&!(s&&String(s.id)===id))V.blobBirak(id,'kucuk')});
+  var sn=x.sonra;x.istenen=new Set();x.korunan=null;x.yukleAc=null;x.sonra=null;x.oto=false;
   x.izgara.textContent='';x.ids=[];
-  var o=x.acan,cb=x.cb,s=x.secim;x.acan=null;x.cb=null;x.secim=null;
+  var o=x.acan,cb=x.cb;x.acan=null;x.cb=null;x.secim=null;
   if(o&&o.isConnected&&o.focus)o.focus();
   if(s&&cb)cb(s);
+  /* odak dönüşünden sonra (Yükle paneli odağı kendisi alır) */
+  if(typeof sn==='function')sn();
 }
-/* o: {tur:'gorsel'|'logo', acan: odak dönüş öğesi}; cb seçimde bir kez çağrılır */
+/* o: {tur:'gorsel'|'logo', acan: odak dönüş öğesi, korunan: kapanınca bırakılmayacak küçük resim kimlikleri (ktux9),
+   yukleAc: Kütüphane sayfasında "Kütüphaneye dosya yükle" bunu çağırır (ktux9)}; cb seçimde bir kez çağrılır */
 function ac(o,cb){
   o=o||{};kur();x.acan=o.acan||d.activeElement;x.cb=typeof cb==='function'?cb:null;x.secim=null;
+  x.korunan=new Set((Array.isArray(o.korunan)?o.korunan:[]).map(String));x.istenen=x.istenen||new Set();
+  x.yukleAc=typeof o.yukleAc==='function'?o.yukleAc:null;x.oto=o.tur==='logo';x.not.hidden=true;
   turSec(o.tur==='logo'?'logo':'gorsel');x.q.value='';
   if(x.dlg.showModal){if(!x.dlg.open)x.dlg.showModal()}else x.dlg.setAttribute('open','');
   x.h.focus();ara(false);
