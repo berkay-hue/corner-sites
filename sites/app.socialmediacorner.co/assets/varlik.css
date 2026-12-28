@@ -1,4 +1,5 @@
-/* varlik.css?v=f15 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f16 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f16 (ktux1 inceleme): bırakma alanının "üzerinde" hâli amber değil (düz --sel-mark kenar + --yuzey-hover zemin).
    f15 (ktux1): seçili kart ve basılı Seç amber değil (--sel-mark / --ink); ≤560'ta Sırala/Seç/Çöp satırı yerini tutar (CLS);
    forced-colors'ta bırakma alanı kesik, üzerindeyken 3 px Highlight; kuyruk satırında seçim meta satırı.
    f14 (kısayol inceleme notu 3, WCAG 2.4.11): ≥861 px'te Seç kipi açıkken (#vk-secbar görünür) html scroll-padding-bottom yapışkan
@@ -50,7 +51,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kota__metin{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums;min-block-size:1lh}
 .vk-kota--dolu .vk-kota__metin{color:var(--warn-on-soft)}
 .vk-birak{display:grid;justify-items:center;gap:var(--s2);min-width:0;padding:var(--g2);border:2px dashed var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);text-align:center}
-.vk-birak--uzerinde{border-color:var(--accent);background:var(--accent-soft)}
+.vk-birak--uzerinde{border-style:solid;border-color:var(--sel-mark);background:var(--yuzey-hover)}
 .vk-birak__metin{color:var(--ink)}
 .vk-birak__not{max-width:60ch;overflow-wrap:anywhere}
 .vk-secenek{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3) var(--g2);min-width:0}

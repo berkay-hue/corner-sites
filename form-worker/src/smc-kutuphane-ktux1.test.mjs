@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-ktux1.test.mjs — Kütüphane ktux1 (28.12): kesin hatalar ve kit kuralı ihlalleri. Yalnız istemci
-// (varlik-sayfa.js f20 + varlik.css f15 + VCSS eşi aivideo-klip-arayuz.js f14); sunucu, varlik.js, varlik-cop.js, varlik-kit.js,
+// (varlik-sayfa.js f21 + varlik.css f16 + VCSS eşi aivideo-klip-arayuz.js f15; f21/f16/f15 = inceleme düzeltmeleri); sunucu, varlik.js, varlik-cop.js, varlik-kit.js,
 // kutuphane-secici.js ve kabuk değişmez. Hak/kota/kilit metinleri bayt bayt aynı.
 // 1 HI-1 Sırala paneli sola açılır · 2 HI-3 Düzenle sonrası odak ⋯ · 3 HI-4 son "Daha fazla" sonrası odak + duyuru · 4 HI-11 satır yer tutar
 // 5 HI-13 forced'ta bırakma alanı · 6 UX-11 seçimde amber yok · 7 UX-6 nötr rozetler · 8 VE-9 yükleme seçimleri · 9 küçük metinler
@@ -48,6 +48,30 @@ test("1 HI-1: Sırala paneli kit --sol sınıfıyla açılır; çöp görünüm�
   assert.ok(KOD.includes("if(cop){ekle(copArac,araK,siraA);"), "çöp görünümü aynı siraA'yı (sınıfıyla) taşır");
   assert.match(KIT, /\.ck-acilir__panel--sol \{ inset-inline-end: auto; inset-inline-start: 0;/, "kit sınıfı var (bilesenler.css)");
   assert.ok(!/vk-sirala__panel\{[^}]*inset/.test(CSS), "konum kitten; yerel ezme yok");
+});
+/* inceleme 1: 600–960 px'te düğme sağ kenara yakın → sabit --sol sağdan taşıyordu. Açılınca yere göre kit sınıfı aç/kapat */
+function yerKur(sol, sag, vw, { gizli = false } = {}) {
+  const sinif = new Set(["ck-acilir__panel", "ck-acilir__panel--sol"]);
+  const siraP = { hidden: gizli, offsetWidth: 240, classList: { toggle(c, v) { v ? sinif.add(c) : sinif.delete(c); }, contains: (c) => sinif.has(c) } };
+  const siraA = { getBoundingClientRect: () => ({ left: sol, right: sag }) };
+  const ctx = vm.createContext({ siraP, siraA, d: { documentElement: { clientWidth: vw } }, window: { innerWidth: vw } });
+  vm.runInContext(kes(KOD, "function siraYerlestir(") + ";this.f=siraYerlestir", ctx);
+  ctx.f();
+  return sinif.has("ck-acilir__panel--sol");
+}
+test("1 HI-1 inceleme: Sırala paneli açılınca yere göre hizalanır (320/390/560 sola, 600–960 sağa; panel ekranda)", () => {
+  /* [düğme sol, sağ, görünür genişlik, beklenen --sol] — inceleme ölçümünden: 768 ana düğme 644–752 (--sol 644–884, sağ hiza 512–752),
+     600 çöp 380–488, 600 ana sağ hizada −116 (düğme sağı 124); 700/861/960 sol kenarları ölçülen, sağ kenar düğme genişliğiyle */
+  for (const [l, r, vw, beklenen] of [[16, 180, 320, true], [16, 200, 390, true], [16, 200, 560, true], [16, 124, 600, true],
+    [644, 752, 768, false], [581, 700 - 16, 700, false], [729, 845, 861, false], [769, 885, 960, false], [380, 488, 600, false], [700, 900, 1280, true]]) {
+    const sol = yerKur(l, r, vw);
+    assert.equal(sol, beklenen, `${l}-${r}/${vw}`);
+    const x0 = sol ? l : r - 240;
+    assert.ok(x0 >= 8 && x0 + 240 <= vw - 8, `panel ekranda ${l}-${r}/${vw}: ${x0}`);
+  }
+  assert.equal(yerKur(700, 900, 768, { gizli: true }), true, "kapalı panelde dokunulmaz");
+  assert.ok(KOD.includes("siraA.addEventListener('click',siraYerlestir);"), "kit tıklamasından sonra (kabarcık, kapsayıcıda)");
+  assert.ok(KOD.includes("window.addEventListener('resize',siraYerlestir);"));
 });
 
 /* ---------- 2 HI-3 ---------- */
@@ -119,6 +143,10 @@ test("6 UX-11: seçili kart --sel-mark, basılı Seç nötr zemin + --ink kenar;
   assert.equal(kip[1], "background:var(--yuzey-hover);border-color:var(--ink);color:var(--ink)");
   assert.ok(!/--accent/.test(sec[1] + kip[1]));
   assert.ok(medya(CSS, "(forced-colors:active)").includes('.vk-kart--secili,#vk-sec-kip[aria-pressed="true"]{border:2px solid Highlight}'));
+  /* inceleme 5: sürüklerken bırakma alanı da amber değil (STD:189); düz kenar biçim farkı da verir */
+  const uz = CSS.match(/\n\.vk-birak--uzerinde\{([^}]*)\}/);
+  assert.equal(uz[1], "border-style:solid;border-color:var(--sel-mark);background:var(--yuzey-hover)");
+  assert.ok(!/(^|[^-])--accent/.test(CSS.replace(/@media \(forced-colors:active\)\{[\s\S]*$/, "").match(/\.vk-birak[^{]*\{[^}]*\}/g).join("")), "bırakma alanında --accent yok");
   const tok = oku("assets/tokens.css");
   assert.ok(tok.includes("--sel-mark:var(--ink)") && tok.includes("--yuzey-hover:"), "belirteçler kabukta var");
 });
@@ -177,25 +205,50 @@ test("8 VE-9: kuyruk satırında seçim meta satırı ('Logo olarak · etiket: �
   s.ctx.kuyrugaEkle([{ name: "a.png", type: "image/png" }]);
   assert.equal(s.kuyrukL.cocuk[0].cocuk.length, 3, "seçim yoksa meta satırı yok");
 });
+function bitisKur({ ok = true, logo = true, et = "kampanya", simdiLogo = logo, simdiEt = et, odak = null } = {}) {
+  const logoI = { checked: simdiLogo }, etI = { value: simdiEt }, cagri = [];
+  const S = { kuyruk: [], calisiyor: false, yukSecim: { logo, et }, yukOk: ok };
+  const d = { activeElement: odak === "et" ? etI : odak === "logo" ? logoI : null };
+  const ctx = vm.createContext({ L: Lf(false), logoI, etI, S, d, V: {}, yukDurumYaz: () => {}, yukleListe: (x) => cagri.push("liste:" + x) });
+  vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function sirayiIsle(") + ";this.f=sirayiIsle", ctx);
+  ctx.f();
+  return { logoI, etI, S, cagri };
+}
 test("8 VE-9: kuyruk bitince logo kutusu ve etiket boşalır (sonraki yükleme seçimi taşımaz)", () => {
-  const t = kuyrukKur(false);
-  t.ctx.sirayiIsle2();
+  const t = bitisKur();
   assert.equal(t.logoI.checked, false); assert.equal(t.etI.value, "");
   assert.deepEqual(t.cagri, ["liste:false"]);
+  assert.equal(t.S.yukSecim, null); assert.equal(t.S.yukOk, false, "bir sonraki kuyruk temiz başlar");
+  assert.ok(KOD.includes("S.yukSecim={logo:logo,et:et};") && KOD.includes("if(r.ok){S.yukOk=true;"), "seçim kuyruğa eklerken, başarı yüklemede yakalanır");
   const css = CSS.match(/\n\.vk-is__meta\{([^}]*)\}/);
   assert.ok(css && css[1].includes("grid-column:1/-1"), "meta satırı tam genişlik");
+});
+test("8 VE-9 inceleme: yükleme sırasında yazılan etiket ve değişen logo seçimi korunur; hepsi hata verirse seçim kalır", () => {
+  const y = bitisKur({ simdiEt: "sonraki-parti" });
+  assert.equal(y.etI.value, "sonraki-parti", "yükleme sürerken yazılan etiket silinmez"); assert.equal(y.logoI.checked, false, "logo dokunulmadı → boşalır");
+  const o = bitisKur({ odak: "et" });
+  assert.equal(o.etI.value, "kampanya", "odak etiket kutusundayken silinmez");
+  const l = bitisKur({ logo: false, simdiLogo: true });
+  assert.equal(l.logoI.checked, true, "yükleme sürerken işaretlenen logo kalır"); assert.equal(l.etI.value, "");
+  const h = bitisKur({ ok: false });
+  assert.equal(h.logoI.checked, true); assert.equal(h.etI.value, "kampanya", "hiç başarı yoksa (ör. kota 413) yeniden deneme için kalır");
+  assert.deepEqual(h.cagri, ["liste:false"]); assert.equal(h.S.yukOk, false);
 });
 
 /* ---------- 9 küçük metinler ---------- */
 test("9: EN 'Showing 1 file.'; boşta duyuru görünen boş metinle aynı; süzgeç 'PDF'; EN 'colors'", () => {
   const kod = kes(KOD, "function sonucMetni(");
-  const kur = (en, ara, bosM) => { const ctx = vm.createContext({ L: Lf(en), S: { ara }, bos: { textContent: bosM } }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
+  const kur = (en, ara, bosM, gorunum = "ana", copM = "") => { const ctx = vm.createContext({ L: Lf(en), S: { ara, gorunum }, bos: { textContent: bosM }, copBos: { textContent: copM } }); vm.runInContext(kod + ";this.f=sonucMetni", ctx); return ctx.f; };
   assert.equal(kur(true, "", "x")(1), "Showing 1 file.");
   assert.equal(kur(true, "", "x")(12), "Showing 12 files.");
   assert.equal(kur(false, "", "x")(1), "1 dosya gösteriliyor.");
   assert.equal(kur(true, "a", "x")(1), "1 file matches your search.");
   assert.equal(kur(true, "", "Your library is empty. Use Upload to add your first logo or image.")(0), "Your library is empty. Use Upload to add your first logo or image.");
   assert.equal(kur(false, "zz", "Aramaya uyan dosya yok.")(0), "Aramaya uyan dosya yok.");
+  /* inceleme 2: çöpte 0 sonuç → çöpün görünen boş metni (ana görünümün gizli "Kütüphanen boş." / süzgeç metni değil) */
+  assert.equal(kur(false, "zzzqqq", "Kütüphanen boş. Yükle düğmesiyle ilk logonu ya da görselini ekle.", "cop", "Aramaya uyan dosya yok.")(0), "Aramaya uyan dosya yok.");
+  assert.equal(kur(true, "zzzqqq", "No files match this filter.", "cop", "No files match your search.")(0), "No files match your search.");
+  assert.equal(kur(true, "a", "No files match this filter.", "cop", "")(2), "2 files match your search.");
   assert.ok(KOD.includes("['pdf',TUR_AD.pdf]") && !KOD.includes("L('Belge','Document')"));
   assert.ok(!/colours/.test(KOD), "EN colors");
 });
@@ -214,13 +267,13 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
 
-test("?v: varlik-sayfa.js f20 + varlik.css f15 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f14 (ai-video TR+EN)", () => {
+test("?v: varlik-sayfa.js f21 + varlik.css f16 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f15 (ai-video TR+EN)", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f15">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f20" defer></script>'), p);
-    assert.ok(!h.includes("varlik.css?v=f14") && !h.includes("varlik-sayfa.js?v=f19"), p + " eski ?v");
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f16">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f21" defer></script>'), p);
+    for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f14" defer></script>'), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f15'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f20 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f15 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f15" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f16'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f21 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f16 "));
 });

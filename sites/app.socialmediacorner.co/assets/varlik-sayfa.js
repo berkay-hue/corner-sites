@@ -1,4 +1,6 @@
-/* varlik-sayfa.js?v=f20 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f21 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f21 (ktux1 inceleme): Sırala paneli açılınca yere göre hizalanır (600–960 px'te sağdan taşmaz); çöpte 0 sonuç duyurusu
+   çöpün boş metni; yükleme kutuları yalnız en az bir başarılı yüklemede ve kullanıcı o sırada değiştirmediyse boşalır.
    f20 (ktux1): Sırala paneli sola açılır (≤560'ta ekran dışına taşmaz); Düzenle kaydından sonra odak aynı kartın ⋯ düğmesinde
    (kararlı id vk-mb-<id>); son "Daha fazla göster"den sonra odak ilk yeni kartta, durum satırı "50 dosya daha yüklendi, toplam 100.";
    etiket ve çöp sayacı nötr rozet (çöp boşken sayı yok); yükleme seçimleri kuyruk satırında görünür ve kuyruk bitince sıfırlanır;
@@ -177,6 +179,15 @@ window.smcKutuphaneBasla=function(a){
   var siraL=el('ul','ck-acilir__liste',null,{'aria-label':L('Sırala','Sort')});
   SIRA.forEach(function(s){siraL.appendChild(ekle(el('li'),el('button','ck-acilir__oge',s[1],{type:'button','data-sirala':s[0],'aria-pressed':s[0]==='yeni'?'true':'false'})))});
   ekle(siraA,siraB,ekle(siraP,siraL));
+  /* ktux1 inceleme: sabit hizalama 600–960 px'te taşıyordu (düğme sağ kenara yakın). Panel açılınca (kit tıklamasından sonra, kabarcıkta)
+     sola açılmaya yer varsa --sol kalır; yoksa ve sağa hizalamaya yer varsa kit varsayılanı (sağ kenar hizası) kullanılır */
+  function siraYerlestir(){
+    if(siraP.hidden||typeof siraA.getBoundingClientRect!=='function')return;
+    var r=siraA.getBoundingClientRect(),w=siraP.offsetWidth,vw=d.documentElement.clientWidth||window.innerWidth,m=8;
+    siraP.classList.toggle('ck-acilir__panel--sol',r.left+w<=vw-m||r.right-w<m&&vw-r.left>=r.right);
+  }
+  siraA.addEventListener('click',siraYerlestir);
+  window.addEventListener('resize',siraYerlestir);
   var secKipB=el('button','btn btn-cizgi btn-kucuk',L('Seç','Select'),{type:'button',id:'vk-sec-kip','aria-pressed':'false'});secKipB.hidden=true;
   /* K2: çöp kutusu görünümüne geçiş (adet rozeti; erişilebilir ad "Çöp kutusu (n)") */
   var copB=el('button','btn btn-cizgi btn-kucuk vk-cop-ac',null,{type:'button',id:'vk-cop-ac'});copB.hidden=true;
@@ -519,6 +530,7 @@ window.smcKutuphaneBasla=function(a){
     /* ktux1 (VE-9): seçimler bu dosyalarla gider ve satırda görünür ("Logo olarak · etiket: kampanya"; logo yalnız görsele uygulanır);
        kuyruk bitince kutular boşalır, sonraki yükleme eski seçimi taşımaz */
     var etM=et?L('etiket: ','tags: ')+V.etiketAyir(et).liste.join(', '):'';
+    S.yukSecim={logo:logo,et:et};
     kuyrukL.hidden=false;
     [].slice.call(dosyalar).forEach(function(f){
       var li=el('li','vk-is');
@@ -531,9 +543,17 @@ window.smcKutuphaneBasla=function(a){
     });
     sirayiIsle();yukDurumYaz();
   }
+  /* ktux1 inceleme: kutular yalnız en az bir dosya yüklendiyse ve kullanıcı yükleme sürerken onları değiştirmediyse boşalır
+     (yazılmakta olan etiket silinmez; hepsi hata verirse seçim yeniden deneme için kalır) */
+  function secimSifirla(){
+    var y=S.yukSecim,ok=S.yukOk;S.yukSecim=null;S.yukOk=false;
+    if(!ok||!y)return;
+    if(logoI.checked===y.logo&&d.activeElement!==logoI)logoI.checked=false;
+    if(etI.value===y.et&&d.activeElement!==etI)etI.value='';
+  }
   function sirayiIsle(){
     if(S.calisiyor)return;var is=S.kuyruk.shift();
-    if(!is){S.calisiyor=false;yukDurumYaz();logoI.checked=false;etI.value='';yukleListe(false);return}
+    if(!is){S.calisiyor=false;yukDurumYaz();secimSifirla();yukleListe(false);return}
     S.calisiyor=true;yukDurumYaz();
     var ASAMA={hazirlik:L('Hazırlanıyor…','Preparing…'),dosya:L('Yükleniyor…','Uploading…'),kucuk:L('Önizleme kaydediliyor…','Saving preview…'),bitti:L('Tamam','Done')};
     V.yukle(is.f,{logo:is.logo,etiket:is.etiket},function(asama,oran){
@@ -541,7 +561,7 @@ window.smcKutuphaneBasla=function(a){
       var y=asama==='dosya'?Math.round(5+oran*90):asama==='hazirlik'?2:asama==='kucuk'?97:100;
       is.cub.setAttribute('value',String(y));
     }).then(function(r){
-      if(r.ok){is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');return true}
+      if(r.ok){S.yukOk=true;is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');return true}
       var j=r.hata||{};is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL)+(r.kaldirildi?' '+V.metin('yarim',DIL):'');
       if(j._s===401||j._s===403){a.genelHata(j);S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped')});S.kuyruk=[];return false}
       if(j._s===413&&(j.error==='kota_adet'||j.error==='kota_boyut')||j._s===429){
@@ -625,8 +645,8 @@ window.smcKutuphaneBasla=function(a){
   },true);
   bosT.addEventListener('click',araTemizle);
   copBosT.addEventListener('click',araTemizle);
-  /* ktux1: EN tekil ("Showing 1 file."); hiç dosya yokken duyuru ekranda görünen boş metnin aynısı */
-  function sonucMetni(n){if(!n&&bos.textContent)return bos.textContent;
+  /* ktux1: EN tekil ("Showing 1 file."); hiç dosya yokken duyuru ekranda görünen boş metnin aynısı (çöpte çöp boş metni; inceleme) */
+  function sonucMetni(n){var b=S.gorunum==='cop'?copBos:bos;if(!n&&b.textContent)return b.textContent;
     return S.ara?L('Aramaya uyan '+n+' dosya.',n===1?'1 file matches your search.':n+' files match your search.'):L(n+' dosya gösteriliyor.',n===1?'Showing 1 file.':'Showing '+n+' files.')}
   /* K2: Sırala */
   function siraGuncelle(){
