@@ -57,13 +57,13 @@ for (const [ad, h, en] of [["gorsel.html", TR, false], ["en/visual.html", EN, tr
 /* ---------- K8: hak / kota / ücret metinleri bayt bayt aynı (taban origin/main c8b014f0 — gkux15 dahil — özeti) ---------- */
 function hakParca(src) {
   const out = [];
-  for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|>[^<>\n]+</g)) { const t = m[0]; if (/Arka plan/.test(t)) continue; if (/\bhak|kredi|credit|\bTL\b|ücret|fiyat|price|plan\b|kota|quota/i.test(t)) out.push(t); }
+  for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|>[^<>\n]+</g)) { const t = m[0].replace(/\?v=[a-z0-9]+/g, "?v="); if (/Arka plan/.test(t)) continue; if (/\bhak|kredi|credit|\bTL\b|ücret|fiyat|price|plan\b|kota|quota/i.test(t)) out.push(t); }
   return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16);
 }
 test("b1) K8: hak, kota, ücret, plan metinleri tabanla aynı (HTML TR+EN, K, MD, KU, KE, KD)", () => {
-  /* kaux2: gorsel.html / en/visual.html özeti yalnız ?v yüzünden değişti (hak-cip.js f30, studyo-kabuk.js f63, ust-hesap.js f38 öznitelikleri);
-     sürümler f29/f62/f37'ye geri çevrilince özet eski değerle (dbe0056f…, 87c4e877…) aynı. Metin değişmedi. */
-  const BEK = { "gorsel.html": "9585e090ed172f4f", "en/visual.html": "aa5679d3c297d5cd", "assets/studyo-kabuk.js": "9efe485cee0bb397", "assets/studyo-medya.js": "e3b0c44298fc1c14",
+  /* kaux2: ?v sürümleri özetten çıkarılır (hak-cip.js / studyo-kabuk.js / ust-hesap.js gibi script src'leri "hak" sözcüğüyle eşleşiyordu;
+     her ?v artışı özeti bozuyordu). Sürümsüz özet taban c8b014f0, origin/main 26b28c288 ve bu dalda aynı: metin değişmedi. */
+  const BEK = { "gorsel.html": "b53438751cc5cd47", "en/visual.html": "bfe43cd19326f724", "assets/studyo-kabuk.js": "9efe485cee0bb397", "assets/studyo-medya.js": "e3b0c44298fc1c14",
     "assets/studyo-kurgu.js": "5e037dd1b22d26bb", "assets/studyo-kurgu-ek.js": "63183d0f1a163c49", "assets/kurgu-degis.js": "bbf4f2c8ba1f71f9" };
   for (const [f, h] of Object.entries(BEK)) assert.equal(hakParca(oku(f)), h, f);
 });
@@ -271,7 +271,7 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
+  const V = { "studyo-kabuk.js": ["f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
     "studyo-gorsel.css": ["f22", "f20", "f21"], "studyo-kurgu.css": ["f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };

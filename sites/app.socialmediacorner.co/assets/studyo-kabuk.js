@@ -994,7 +994,9 @@ function kotaOdak(tetik){var b=kotaUy&&!kotaUy.hidden&&$('button',kotaUy);if(!b)
   try{b.focus(kc?{preventScroll:true}:undefined)}catch(e){b.focus()}return true}
 /* AI Video F5: /gen/quota yanıtı hak-cip.js smcHak.av'a gider (menü bağlantısı + smc:aivideo olayı); hata = null (görünürlük değişmez) */
 function avBildir(r){var H=window.smcHak;if(H&&typeof H.av==='function')H.av(r)}
-function quotaSor(ilk){
+/* kaux2 inceleme #1, #2: donus = bfcache dönüşündeki tazeleme (smcKabukHak). Hak bittiyse duvar açılıştaki gibi gelir (odak taşınmaz;
+   sonuç görünümü, zaten duvar ve üretim sürerken dokunulmaz). Tazeleme başarısızsa bilinen son değer kalır: uyarı çıkmaz, üretim kilitlenmez */
+function quotaSor(ilk,donus){
   if(!API){hakKapali();avBildir(null);return}
   D.hakSoruluyor=true;
   return D.hakSoz=post('/gen/quota',{anon:anonAl()},10000).then(function(r){
@@ -1008,10 +1010,11 @@ function quotaSor(ilk){
     /* L12: duvar görünürken üret kilitli kalır (duvarın eylemi birincil) */
     if(uretB&&D.scope!=='kapasite'&&D.view!=='duvar'&&!D.mesgul)uretB.removeAttribute('aria-disabled');
     kotaUyariYaz();
-    if(ilk&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}
+    if((ilk||donus&&D.view!=='duvar'&&!D.mesgul)&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}
     hakYaz();
   },function(h){
     D.hakSoruluyor=false;avBildir(null);
+    if(donus&&!D.hakBilinmez&&!D.hakHata&&!(h&&h.kod==='not_ready')){hakYaz();return}
     /* Faz 3 açık sorun: ağ/zaman aşımı/sunucu hatasında "Plan bilgisi alınıyor…" asılı kalmasın; 'hata' durumu + Tekrar dene */
     /* L13 A2-1: uyarı birincilin üstünde; ilk görünüşte (sayfa açılışı, çevrimiçi olma) başlık bir kez duyurulur, Tekrar dene sonucu hakTekrarDuyur'da */
     if(!(h&&h.kod==='not_ready')){D.hakHata=(h&&h.kod)||'genel';D.hakKod=h&&h.status||0;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'hata'}}))}catch(e){}
@@ -1455,9 +1458,9 @@ function cikisKur(){
 
 /* formsuz stüdyo sayfaları (SEO analizi, yayın kuyruğu): üretim akışı yok, ama üst çubuktaki hak hapı öteki sayfalarla
    aynı veriyi gösterir (sayfa modülü yokken ayBilgi LinkedIn+Blog hakkını okur; hesap sayfalarındaki hak-cip.js ile aynı) */
-function hakHafif(){
+function hakHafif(donus){
   if(!$('#hak'))return;
-  D.hakBilinmez=true;hakYaz();
+  if(!donus||D.hakBilinmez){D.hakBilinmez=true;hakYaz()}
   if(!API){avBildir(null);return}
   return post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});
 }
@@ -1465,9 +1468,9 @@ function hakHafif(){
    satırını kabuk kendisi çizer (formlu sayfada quotaSor, formsuzda hakHafif). Sorgu sürerken yeni istek atılmaz, aynı söz döner. */
 var hafifSoz=null;
 window.smcKabukHak=function(){
-  if(!form){if(!hafifSoz){var s=hakHafif();hafifSoz=s&&typeof s.then==='function'?s.then(function(){hafifSoz=null},function(){hafifSoz=null}):null}return hafifSoz}
+  if(!form){if(!hafifSoz){var s=hakHafif(true);hafifSoz=s&&typeof s.then==='function'?s.then(function(){hafifSoz=null},function(){hafifSoz=null}):null}return hafifSoz}
   if(D.hakSoruluyor&&D.hakSoz)return D.hakSoz;
-  return quotaSor(false);
+  return quotaSor(false,true);
 };
 function basla(){
   gonderGozle();sabitGozle();sekmeOrtala();teklifKur();bekleKur();formKur();tekrarKur();

@@ -73,9 +73,9 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f42", "studyo-kabuk.js": "f63", "hak-cip.js": "f30", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f56", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
+    "studyo.css": "f42", "studyo-kabuk.js": "f64", "hak-cip.js": "f31", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f56", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
     "studyo-blog.js": "f40", "studyo-linkedin.js": "f38", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f104", "ust-hesap.js": "f38", "studyo-hesap.css": "f19",
+    "smc-hesap.js": "f105", "ust-hesap.js": "f39", "studyo-hesap.css": "f19",
     "panel.css": "f20", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f22", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f72", "chatbot.js": "f60", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f38", "seo-analiz.js": "f21",
     "studyo-kuyruk.js": "f50", "studyo-video.css": "f35", "studyo-gorsel.css": "f22", "smc-admin.js": "a47", "smc-app.css": "f5",

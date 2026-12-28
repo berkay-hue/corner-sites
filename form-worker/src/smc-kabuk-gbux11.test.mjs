@@ -252,7 +252,7 @@ test("?v zinciri: palet-veri f9 → palet.js f25 → ust-hesap.js f34 (kbtakip);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f38" }, say = {};
+  const V = { "panel.css": "f20", "panel.js": "f22", "theme.js": "f22", "ust-hesap.js": "f39" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {

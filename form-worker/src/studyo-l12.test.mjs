@@ -261,8 +261,8 @@ test("#1033 yönetici: hakAl sınırsız kalanı daraltmaz (duvar çıkmaz), hap
   y.hakAl({ ok: true, plan: "pro", left: 1e6, cap: 1e6, scope: "plan", unlimited: true, yonetici: true, month: { linkedin_blog: { used: 75, limit: null, sinirsiz: true } } });
   assert.equal(y.D.yonetici, true);
   assert.equal(y.D.left, 1e6, "yönetici kalanı daraltılmaz");
-  // quotaSor duvarı yalnız kalan ≤ 0 iken açar
-  assert.ok(kes(KABUK, "function quotaSor(").includes("if(ilk&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}"));
+  // quotaSor duvarı yalnız kalan ≤ 0 iken açar (kaux2: açılışta ve bfcache dönüşü tazelemesinde)
+  assert.ok(kes(KABUK, "function quotaSor(").includes("if((ilk||donus&&D.view!=='duvar'&&!D.mesgul)&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}"));
   assert.ok(!(y.D.left <= 0), "yönetici: duvar yok");
   const n = yap();
   n.hakAl({ ok: true, plan: "pro", left: 0, cap: 40, scope: "plan", month: { linkedin_blog: { used: 60, limit: 60 } } });
@@ -346,8 +346,8 @@ test("?v: studyo-kabuk.js f46 ve hak-cip.js f25 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f63", p);
-    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f30", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f64", p);
+    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f31", p);
     say.kabuk += k.length; say.hak += c.length;
   }
   assert.ok(say.kabuk >= 20 && say.hak >= 40, JSON.stringify(say));

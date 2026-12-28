@@ -500,8 +500,11 @@ function meIsle(j){
    yeni kullanıcının sayfası açılır. Kimlik bilinmiyorsa (yanıt gelmemişti) karşılaştırma yapılamaz, yine baştan yüklenir. Önce gövde
    gizlenir: yükleme bir onay kutusuyla beklese de önceki kullanıcının verisi ekranda kalmaz.
    Aynı kullanıcıysa tazeleme: /auth/me bir kez (Stüdyo/Planlar meIsle → durum; hesap sayfaları smc-hesap.js smcOturumTazele → oturumKur)
-   ve hap için bir /gen/quota (smcHak.tazele; Stüdyo'da studyo-kabuk.js sorar). Misafir açılmış ve hâlâ belirteçsiz sayfa olduğu gibi kalır. */
-var YUK_TOK=!!tokenAl();
+   ve hap için bir /gen/quota (smcHak.tazele; Stüdyo'da studyo-kabuk.js sorar). Misafir açılmış ve hâlâ belirteçsiz sayfa olduğu gibi kalır.
+   kaux2 inceleme #3: belirteç sayfa yüklenirken saklanır. Dönüşte belirteç aynıysa (aynı oturum, yani aynı kullanıcı; sekmeye özel oturumda
+   başka sekmedeki giriş etiketi değiştirmiş olabilir) yalnız tazelenir, sahip karşılaştırması belirteç değiştiyse yapılır. Dönüşte sahipBak
+   çağrılmaz: yerel kayıtlar geri tuşunda silinmez, etiket bir sonraki açılışta eskisi gibi denetlenir. Sunucunun kimliği yine karşılaştırılır. */
+var YUK_TOK=tokenAl();
 function kimlik(){var u=window.smcUye;return BILINEN||(u&&typeof u==='object'&&u.id!=null?String(u.id):null)}
 function sahipOku(){try{var l=depo('l');return l?l.getItem(SAHIP):null}catch(e){return null}}
 function yenidenYukle(){try{if(d.body)d.body.hidden=true}catch(e){}location.reload()}
@@ -509,13 +512,13 @@ function donusBak(e){
   if(!e||!e.persisted||ORNEK)return;
   var tok=tokenAl(),kim=kimlik();
   if(!tok){if(YUK_TOK||kim)yenidenYukle();return}
-  if(!kim||sahipOku()!==kim){yenidenYukle();return}
+  if(tok!==YUK_TOK&&(!kim||sahipOku()!==kim)){yenidenYukle();return}
   if(ust){if(API)istek('/auth/me').then(donusMe)}
   else if(typeof window.smcOturumTazele==='function')window.smcOturumTazele();
   var H=window.smcHak;if(H&&typeof H.tazele==='function')H.tazele();
 }
 /* dönüşte sunucu bu sayfanın bildiğinden başka kimlik verirse (sayfa başka hesabın verisini taşıyor) sayfa baştan yüklenir */
-function donusMe(j){if(j._s===200&&j.user&&typeof j.user==='object'&&BILINEN&&String(j.user.id)!==BILINEN){yenidenYukle();return}meIsle(j)}
+function donusMe(j){if(j._s===200&&j.user&&typeof j.user==='object'&&BILINEN){if(String(j.user.id)!==BILINEN){yenidenYukle();return}durum('uye',j.user);return}meIsle(j)}
 window.addEventListener('pageshow',donusBak);
 
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
