@@ -885,7 +885,8 @@ const API = {
     // synctik liste parçası: listenin k. dilimi (n gönderi, en yeni önce). Önceki (k − 1)·n gönderi yalnız kimlik alanıyla (küçük yanıt,
     // IG_PAGE'lik sayfalar, en çok PARCA_COST'taki kadar istek) atlanır, dilim oradan tam alanla istenir (is_comment_enabled reddinde onsuz,
     // media gibi). Sayfa istenenden az dönerse eksik kalan atlanmaz: dilim bir öncekiyle örtüşür (gönderi yazımı aynı bağlantıda tazeler),
-    // boşluk kalmaz. Liste daha erken biterse boş. → { items, more }: more = liste sürüyor ve tavana (IG_PAGES × IG_PAGE) gelinmedi.
+    // boşluk kalmaz. Liste daha erken biterse boş. → { items, more, bas }: more = liste sürüyor ve tavana (IG_PAGES × IG_PAGE) gelinmedi;
+    // bas (synctik5) = dilimin listedeki gerçek başı (atlanan gönderi sayısı; kısa sayfada (k − 1)·n'den küçük, örtüşme)
     async dilim(token, f, k, n) {
       const tavan = IG_PAGE * IG_PAGES;
       let after = null, atla = (k - 1) * n;
@@ -902,7 +903,7 @@ const API = {
         return page(base);
       });
       const next = b.paging?.next && b.paging?.cursors?.after;
-      return { items: (Array.isArray(b.data) ? b.data : []).filter(Boolean), more: typeof next === "string" && !!next && k * n < tavan };
+      return { items: (Array.isArray(b.data) ? b.data : []).filter(Boolean), more: typeof next === "string" && !!next && k * n < tavan, bas: (k - 1) * n - atla };
     },
     // synctik ölçüm parçası: son SAMPLE gönderi yalnız ölçüm için gereken alanlarla (metin ve medya adresi yok: yanıt küçük) + insights
     // (igInsights, recent gibi) → igItem listesi (ortalama, gönderi kitlesi ve günün izlenme/erişimi). secim(m, i): insights'ı istenecek
@@ -1376,7 +1377,12 @@ export async function fetchMetrics(p, token, f = fetch, { liPosts = [] } = {}) {
 // KIRA_EK: süresi dolmuş kira (parça yarıda kaldı: yalıtım CPU sınırında öldü ya da D1 hatası) devam imlecinden ayrılır, tur NEXT.fail
 // ile baştan (sonsuz yeniden deneme yok). İmleçsiz değer (NULL, düz vade, NEXT.*) baştan başlar; yeniden bağlama next_sync_at'i NULL
 // yaptığı için yarım tur yeni bağa taşınmaz.
-export const PARCA_N = Object.freeze({ instagram: 15, tiktok: TT_PAGE, youtube: 15 });
+// synctik5 (canlı 28.12 ig l1>l2 11 ms, l1>o1 14 ms; yerel soğuk 15'lik dilimde ≈ 1 ms çöp toplama: metinli ve kapaklı 15 gönderinin yanıtı,
+// dönüşümü ve gönderi JSON'u soğuk yalıtımın genç alanını taşırıyordu; 10'da toplama yok, ölçüm PR.md): Instagram dilimi 15 → 10. Tura
+// parça ekler (60 gönderide 4 → 6); son gönderiler (SAMPLE) l1 + l2'ye yayılır (posts_recent dilimin başından). Eski imleçler (15'lik l<k>)
+// yeni kodda daha önceki bir gönderiden sürer: örtüşür (gönderi yazımı aynı bağlantıda tazeler), boşluk yok. Geri almada 10'luk l<k> eski
+// kodda daha ileriden sürer (o gün aradaki en çok 5·(k − 1) gönderi tazelenmez, haftalık ölçümleri ertesi gün), l15+ eski kodda l1'e düşer
+export const PARCA_N = Object.freeze({ instagram: 10, tiktok: TT_PAGE, youtube: 15 });
 const LISTE_TAVAN = { instagram: IG_PAGE * IG_PAGES, tiktok: TT_PAGE * TT_PAGES, youtube: YT_PAGE * YT_PAGES };
 export const PARCA_OLCUM = 50, PARCA_LI = 51, PARCA_O2 = 52, PARCA_KITLE = 53, PARCA_V1 = 54, PARCA_V2 = 55;
 // synctik3 LinkedIn (gönderiler açıkken): toplam grubu g ≥ 1 → PARCA_TOPLAM + g (60 ob, …; g 0 = o, PARCA_OLCUM), şirket sayfası künyesi
@@ -1398,8 +1404,13 @@ export const KIRA_EK = 500;
 // bir, o2 son üçte bir + ölçüm (önceki iki parçanın izlenmesi D1'den; alınamayan yeniden istenir). o2'nin numarası (52) ve anlamı (ölçüm
 // parçası) aynı: synctik3'ün yarım turu (o1 ilk 6'yı yazmış, imleç 52) yeni kodda o2'den sürer, ilk sekizin D1'de olmayan izlenmesi (6, 7)
 // o2'de istenir. Geri almada 67 eski kodda liste l1'e düşer (tur baştan, kayıp yok)
+// synctik5 (canlı 28.12 o1b>o2 16 ms, o2>k 10 ms; yerel soğuk o2 Instagram parçalarının en ağırı, 6,4 ms): o2'nin üçte biri de ayrı parça,
+// o1c (PARCA_O1C). Sıra o1 → o1b → o1c → o2 → k; her o1 parçası IG_UCTE insights, o2 yalnız ölçüm (bugünkü izlenmesi D1'de olmayanı yeniden
+// ister, ortalama tek parçadaki gibi 12 gönderiden). Eski imleçler aynı anlamda: synctik4'ün yarım turu (o1b bitmiş, imleç 52) yeni kodda
+// o2'den sürer, son üçte bir D1'de olmadığı için o2'de istenir (eski o2'nin aynısı). Geri almada 68 eski kodda liste l1'e düşer (tur
+// baştan, kayıp yok)
 const IG_UCTE = SAMPLE / 3;
-export const PARCA_O1B = 67;
+export const PARCA_O1B = 67, PARCA_O1C = 68;
 // YouTube video raporları iki parça: v1 seçimin ilk YT_VIDEO_YARIM çağrısı, v2 kalanı (seçim iki parçada aynı: ytSecim)
 const YT_VIDEO_YARIM = YT_VIDEO_CALLS / 2;
 export const LISTE_PARCA_EN_COK = p => Math.ceil(LISTE_TAVAN[p] / PARCA_N[p]);
@@ -1418,6 +1429,7 @@ export function parcaOf(p, k, posts = true) {
   }
   if (p === "instagram" && posts && k === PARCA_OLCUM) return { tur: "olcum1", k };
   if (p === "instagram" && posts && k === PARCA_O1B) return { tur: "olcum1", k, d: 1 };
+  if (p === "instagram" && posts && k === PARCA_O1C) return { tur: "olcum1", k, d: 2 };
   if (p === "instagram" && posts && k === PARCA_O2) return { tur: "olcum2", k };
   if (p === "instagram" && posts && k === PARCA_KITLE) return { tur: "kitle", k };
   if (p === "youtube" && posts && k === PARCA_OLCUM) return { tur: "kanal", k };
@@ -1434,8 +1446,9 @@ export const parcaKod = pc => (pc.tur === "liste" ? `l${pc.k}` : (KOD[pc.tur] ||
 // (dilim tam geldiyse) sb → (ikinci şirket sayfası varsa) s2 → (dilim tam geldiyse) s2b → (ölçülecek elle eklenen gönderi varsa) li.
 // LinkedIn'de more: künyede sayfa var, dilimde dilim tam geldi (sonraki dilimde gönderi olabilir); ikinci: ikinci şirket sayfası var (ilk
 // sayfanın dilimlerinde)
+// synctik5: Instagram o1 → o1b → o1c → o2 → k
 export const sonrakiParca = (pc, { more = false, li = false, ikinci = false } = {}) => pc.tur === "liste" ? (more ? pc.k + 1 : PARCA_OLCUM)
-  : pc.tur === "olcum1" ? (pc.d ? PARCA_O2 : PARCA_O1B) : pc.tur === "olcum2" ? PARCA_KITLE : pc.tur === "kanal" ? PARCA_V1 : pc.tur === "video1" && more ? PARCA_V2
+  : pc.tur === "olcum1" ? (pc.d === 2 ? PARCA_O2 : pc.d ? PARCA_O1C : PARCA_O1B) : pc.tur === "olcum2" ? PARCA_KITLE : pc.tur === "kanal" ? PARCA_V1 : pc.tur === "video1" && more ? PARCA_V2
     : pc.tur === "toplam" ? ((pc.g || 0) + 1 < LI_TOPLAM_SAYI ? PARCA_TOPLAM + (pc.g || 0) + 1 : PARCA_KUNYE)
       : pc.tur === "kunye" && more ? sirketParca(0)
         : (pc.tur === "sirket" || pc.tur === "sirket2") && more && (pc.d || 0) + 1 < LI_DILIM_SAYI ? pc.k + 2
@@ -1518,10 +1531,12 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
   const kimOf = x => ({ external_id: extId(x.external_id), ...scoped(x), handle: cleanHandle(x.handle) });
   const kim = kimsiz ? { external_id: extId(kimlik), handle: null } : kimOf(pr);
   if (pc.tur === "liste") {
-    const { items, more } = await API[p].dilim(token, f, ...(p === "youtube" ? [pr, pc.k, PARCA_N[p]] : [pc.k, PARCA_N[p]]));
+    const { items, more, bas = (pc.k - 1) * PARCA_N[p] } = await API[p].dilim(token, f, ...(p === "youtube" ? [pr, pc.k, PARCA_N[p]] : [pc.k, PARCA_N[p]]));
     const rows = p === "instagram" ? items.map(m => igItem(m)) : p === "tiktok" ? items.map(v => ({ post: ttPost(v) })) : items;
-    // İlk dilimin ilk SAMPLE öğesi "son gönderiler" (günde bir ölçüm, postWrites recent); PARCA_N ≥ SAMPLE
-    return { ...kim, followers: num(pr.followers), posts: rows.map(x => x.post).filter(Boolean), posts_recent: pc.k === 1 ? rows.slice(0, SAMPLE).filter(x => x.post).length : 0, more };
+    // Listenin ilk SAMPLE öğesi "son gönderiler" (günde bir ölçüm, postWrites recent). synctik5: Instagram dilimi (10) SAMPLE'dan (12) küçük,
+    // son gönderiler l1 ve l2'ye düşer: dilimin listedeki başından (bas) SAMPLE'a kadar olanlar. PARCA_N ≥ SAMPLE olan TikTok/YouTube'da ve
+    // l1'de eskisinin aynısı (l1: ilk SAMPLE, sonrakiler 0)
+    return { ...kim, followers: num(pr.followers), posts: rows.map(x => x.post).filter(Boolean), posts_recent: rows.slice(0, Math.max(0, SAMPLE - bas)).filter(x => x.post).length, more };
   }
   if (pc.tur === "video1" || pc.tur === "video2") {
     // Kanalın kırılımı (kanal: "v" var, "few" eşiğin altında, "" rapor alınamadı → video raporu yok) ve izlenme özeti (wv) o parçasının
@@ -1538,9 +1553,10 @@ export async function fetchParca(p, token, f, pc, { liPosts = [], ytItems = [], 
   }
   if (pc.tur === "olcum1" || pc.tur === "olcum2") {
     // synctik4: o1 ilk IG_UCTE gönderinin insights'ı, o1b sonraki IG_UCTE; o2 kalanlar + önceki iki parçadan bugünkü izlenmesi D1'de
-    // olmayanlar (o1/o1b'de alınamadı, gönderi olarak aktarılmadı ya da gün döndü: yeniden istenir, ortalama tek parçadaki gibi)
+    // olmayanlar (o1/o1b'de alınamadı, gönderi olarak aktarılmadı ya da gün döndü: yeniden istenir, ortalama tek parçadaki gibi).
+    // synctik5: o1c son IG_UCTE; o2'de önceki üç parçanın (12 gönderinin hepsi) izlenmesi D1'den, olmayanı yeniden istenir
     const gun = new Map(igGunluk.map(r => [r.mid, r.views]));
-    const bas = pc.tur === "olcum1" ? (pc.d || 0) * IG_UCTE : 0, son = bas + IG_UCTE, once = 2 * IG_UCTE;
+    const bas = pc.tur === "olcum1" ? (pc.d || 0) * IG_UCTE : 0, son = bas + IG_UCTE, once = 3 * IG_UCTE;
     const last = await API.instagram.son(token, f, pc.tur === "olcum1" ? (m, i) => i >= bas && i < son : (m, i) => i >= once || !gun.has(m.id));
     const yeni = pc.tur === "olcum1" ? last.slice(bas, son) : last.filter((x, i) => i >= once || !gun.has(x.post?.audience?.mid));
     const yama = yeni.filter(x => x.post).map(x => ({ url: x.post.url, likes: x.post.likes, comments: x.post.comments, views: x.post.views, reach: x.post.reach, audience: x.post.audience }));

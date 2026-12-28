@@ -45,8 +45,9 @@ import { liListe } from "./radar.js";
 export const SAATLIK_DONUS = 3;
 // Senkron (oauth.js syncDue) tikte en çok bu kadar hesap ve hesabın en çok bu kadar parçası (synctik: SYNC_PARCA 1; bir parça = liste
 // dilimi ya da ölçüm, oauth.js fetchParca). cron17c: senkron tiki */5 dalında, saatlik turla (dakika 17) ve geçici temizlik turlarıyla
-// (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz. synctik: bir hesabın turu birkaç parça (Instagram ≤ 50 gönderide
-// 3 + ölçüm, TikTok 1 sayfa + ölçüm, …) olduğu için saatte 5 tik: UTC dakika 10, 20, 30, 40, 50 (dakika 0 değil: blog tikinin temizlik adımı (cmsPurge)
+// (dakika 5, 15, …, 55; aivideo-pro-gecici.js geciciTuru) çakışmaz. synctik: bir hesabın turu birkaç parça (synctik5: Instagram 10'ar
+// gönderilik dilimler + 5 ölçüm parçası (o1, o1b, o1c, o2, k), 60 gönderide 11 tik, 200'de 25; TikTok 1 sayfa + ölçüm, …) olduğu için saatte 5 tik: UTC dakika
+// 10, 20, 30, 40, 50 (dakika 0 değil: blog tikinin temizlik adımı (cmsPurge)
 // dakika 0–4'te, cms.js). Günde 120 tik; tik yayın/blog işi yüzünden atlanırsa parça sonraki tike kalır. Vadeli hesap yoksa (synctik2)
 // senkron dalı D1'e hiç gitmez: yayın kuyruğunun boşta yoklaması (publish.js IDLE_SQL s, oauth.js SENKRON_VADE_SQL) bunu zaten söyler;
 // yoklama yoksa (yayın kapalı) 1 vade sorgusu.
@@ -248,13 +249,17 @@ export function sayanFetch(f = globalThis.fetch) {
 //   sayfaları; synctik2: sb/s2b sayfanın ikinci gönderi dilimi), li LinkedIn elle eklenen gönderiler; sonraki sıradaki parça, ok tur
 //   bitti (~1 gün sonra, turun başından), x başarısız/çakıştı/meşgul/süresi dolmuş kira
 //   (tur baştan, ~1 ya da ~6 saat sonra); s kaydedilen parça (ara + son). Örnek: senkron sn:612ms/3i/6d/ig l1>l2 s1f0c0b0e0
+//   synctik5: e (ertelenen) hata değil: vadeli ama bu tikin hesap tavanına (SYNC_TUR 1) ya da bütçesine sığmayan hesap, sonraki tik alır
+//   (canlı 28.12 06:30 "ig k>ok … e1": ikinci Instagram hesabı vadeye girmişti, 06:40'ta l1 ile başladı). CPU sınırında ölen parça satır
+//   yazmaz; kirası (15 dk) dolduktan sonraki ilk senkron tikinde "<parça>>x" ve f1 (süresi dolmuş kira) olarak görünür
 // synctik2 inceleme 6: s2?b? yalnız 2 dilimi (sb, s2b) tanır; oauth.js LI_DILIM_SAYI artarsa burası ve testteki kopyası birlikte genişler.
 // synctik3: LinkedIn ob (ikinci toplam grubu; LI_TOPLAM_SAYI 2), sk (şirket sayfası künyesi), TikTok y (yalnız token yenilemesi; sonraki
 // aynı parça, ör. y>l1). Örnek: senkron sn:820ms/6i/6d/li o>ob s1f0c0b0e0
 // synctik4: Instagram o1b (ölçümün ikinci üçte biri). İz büyük bir düzenli ifade yerine küme + küçük ifadeyle denetlenir (canlıda her senkron
 // tikinde bir kez derlenen alternatifli ifade; yerel ölçümde ≈ 0,1–0,3 ms); kabul edilen kodlar aynı (+ o1b), testteki PARCA_IZ kopyası
 // biçimi doğrular
-const PARCA_KODLAR = new Set(["o", "o1", "o1b", "o2", "ob", "k", "v1", "v2", "sk", "s", "sb", "s2", "s2b", "li"]), LISTE_KODU = /^l\d{1,2}$/;
+// synctik5: Instagram o1c (ölçümün üçüncü üçte biri)
+const PARCA_KODLAR = new Set(["o", "o1", "o1b", "o1c", "o2", "ob", "k", "v1", "v2", "sk", "s", "sb", "s2", "s2b", "li"]), LISTE_KODU = /^l\d{1,2}$/;
 const izKodu = (x, sag) => PARCA_KODLAR.has(x) || LISTE_KODU.test(x) || (sag ? x === "ok" || x === "x" : x === "y");
 export const izGecerli = x => { const i = typeof x === "string" ? x.indexOf(">") : -1; return i > 0 && izKodu(x.slice(0, i), false) && izKodu(x.slice(i + 1), true); };
 const PL_KODLAR = ["ig", "tt", "yt", "li"];
