@@ -85,7 +85,9 @@ test("2 Ç3: ⋯ 'Diğer' menüsü — kit data-ck-acilir + data-ck-acilir-liste
   assert.ok(KOD.includes("ekle(digerA,digerB,ekle(digerP,ekle(el('ul','ck-acilir__liste',null,{'aria-label':L('Diğer','More')}),digerSecLi,digerCopLi)));"));
   assert.ok(KOD.includes("ekle(arac,turG,araK,siraA,digerA,aracSag);"), "geniş ekranda DOM sırası bugünkü gibi (tür başta)");
   /* Seç: kip değişir, odak ⋯ (kit tıklamada paneli kapatır); Çöp: görünüm başlığına */
-  assert.ok(KOD.includes("digerSec.addEventListener('click',function(){secKipAyarla(!S.secKip);(S.secKip&&gorunurMu(tumB)?tumB:digerB).focus()});"), "kip açılınca Tümünü seç, kapanınca ⋯ (inceleme #2)");
+  /* ktux12: kip açılınca çubuğun ilk seçim denetimi (≥561 Tümünü seç, ≤560 çubuktaki ⋯), kapanınca araç satırı ⋯ */
+  assert.ok(KOD.includes("digerSec.addEventListener('click',function(){secKipAyarla(!S.secKip);(S.secKip?secIlk():digerB).focus()});"), "kip açılınca Tümünü seç / çubuk ⋯, kapanınca ⋯ (inceleme #2)");
+  assert.ok(KOD.includes("function secIlk(){return gorunurMu(tumB)?tumB:gorunurMu(secDigerB)?secDigerB:secVaz}"));
   assert.ok(KOD.includes("digerCop.addEventListener('click',function(){gorunumGec('cop')});"));
 });
 function esleKur({ secGizli = false, basili = "false", copGizli = false, n = 3, bosKip = "", en = false } = {}) {
@@ -212,10 +214,12 @@ test("inceleme #3: digerKapat — ekran 561 üstüne genişleyince açık ⋯ pa
   const belge = { activeElement: null };
   const digerA = oge("digerA", belge), digerB = oge("digerB", belge), digerP = oge("digerP", belge), digerSec = oge("digerSec", belge), digerCop = oge("digerCop", belge);
   const secKipB = oge("secKipB", belge), copB = oge("copB", belge);
+  /* ktux12: Seç çubuğu ⋯ (kapalı, odak dışarıda: bu testin akışını değiştirmez; kendi davranışı smc-kutuphane-ktux12'de) */
+  const tumB = oge("tumB", belge), secDigerA = oge("secDigerA", belge), secDigerB = oge("secDigerB", belge), secDigerP = oge("secDigerP", belge); secDigerP.hidden = true;
   digerA.appendChild(digerB); digerA.appendChild(digerP); digerP.appendChild(digerSec); digerP.appendChild(digerCop);
   let darMi = true, tik = 0, yedek = 0;
   digerB.click = () => { tik++; digerP.hidden = true; digerB.setAttribute("aria-expanded", "false"); };
-  const ctx = vm.createContext({ d: belge, digerA, digerB, digerP, digerCop, secKipB, copB, dar: () => darMi, odakYedek: () => { yedek++; } });
+  const ctx = vm.createContext({ d: belge, digerA, digerB, digerP, digerCop, secKipB, copB, tumB, secDigerA, secDigerB, secDigerP, dar: () => darMi, odakYedek: () => { yedek++; } });
   vm.runInContext(kes(KOD, "function gorunurMu(") + kes(KOD, "function digerKapat(") + ";this.digerKapat=digerKapat", ctx);
   digerP.hidden = false; digerB.setAttribute("aria-expanded", "true"); belge.activeElement = digerCop;
   ctx.digerKapat(); assert.equal(tik, 0, "≤560'ta panele dokunmaz"); assert.equal(digerP.hidden, false); assert.equal(belge.activeElement, digerCop);

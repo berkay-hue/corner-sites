@@ -56,7 +56,7 @@ test("kit 1.3.1: SMC kopyası birebir + açılır liste özniteliği ayrı", () 
   assert.match(kaynak, /hasAttribute\('data-ck-acilir-liste'\)/);
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
   assert.doesNotMatch(js, /'data-ck-acilir':'[^']/, "data-ck-acilir değersiz olmalı");
-  assert.equal((js.match(/'data-ck-acilir-liste':''/g) || []).length, 3, "⋯ (kart), Sırala ve ktux8 ⋯ Diğer");
+  assert.equal((js.match(/'data-ck-acilir-liste':''/g) || []).length, 4, "⋯ (kart), Sırala, ktux8 ⋯ Diğer ve ktux12 Seç çubuğu ⋯");
   assert.doesNotMatch(js, /function noktasiz|metin:noktasiz/, "#971 yaması kalktı (kit kökten düzeltti)");
 });
 

@@ -154,7 +154,8 @@ test("b1: ⋯ menü aria-label TR+EN; menü öğeleri", () => {
 
 test("b2: Geri al toast'ı süresiz (puan turu 2 inceleme: kit varsayılanı, eylemli toast kapatılana kadar kalır; WCAG 2.2.1)", () => {
   assert.ok(!SAYFA.includes("GERI_SURE"));
-  assert.ok(/eylemFn:function\(\)\{geriAlCalis\(tasinan\)\},odakGeri:h\}/.test(SAYFA));
+  /* ktux12: Geri al yalnız geri alınabilen (tasinan − kalici) dosyalar varken; sure verilmez (kit varsayılanı) */
+  assert.ok(SAYFA.includes("if(geri.length){o.eylem=L('Geri al','Undo');o.eylemFn=function(){geriAlCalis(geri)}}"));
 });
 
 test("b3: eski worker → onaylı kalıcı silme (silSor)", () => {
@@ -237,7 +238,7 @@ test("d3: çöp desteği bilinmiyorken silme metni kesin 'kalıcı' demez; yanı
 
 test("d4: çöpe taşıma tümüyle başarısızsa da liste ve sayaç yenilenir", () => {
   const s = kes(SAYFA, "function copeTasiCalis(");
-  assert.ok(s.includes("if(hata&&!tasinan.length){if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();yukleListe(false);return}"));
+  assert.ok(s.includes("if(hata&&!geri.length&&!yarim.length&&!budanan){hataYaz(hata);if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();yukleListe(false);return}"));
 });
 
 test("d5: kit onayı yoksa sessiz kalınmaz (onaySiz); kart kimlikleri sayaçla benzersiz", () => {

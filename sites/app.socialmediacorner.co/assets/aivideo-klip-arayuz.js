@@ -11,6 +11,7 @@
    ?v=f30: VCSS varlik.css f31'e eş (ktux10: Kütüphane önizleme/Düzenle diyalogları; AI Video'da kurallar etkisiz, sayfa kapsamlı).
    ?v=f31: VCSS varlik.css f32'ye eş (ktux10 inceleme + son ?v artışı).
    ?v=f33: VCSS varlik.css f34'e eş (ktux13: çöp görünümü + inceleme, son ?v artışı).
+   ?v=f32: VCSS varlik.css f33'e eş (ktux12: Kütüphane Seç kipi rozeti ve çubuğu; AI Video seçicisinde .vk-sec kullanılmaz).
    ?v=f27: VCSS varlik.css f28'e eş (ktux8 inceleme + son ?v artışı).
    ?v=f26: VCSS varlik.css f27'ye eş (ktux8: araç satırı, arama kutusu, kota dolu görünümü).
    ?v=f25: VCSS varlik.css f26'ya eş (ktux7 inceleme + son ?v artışı).

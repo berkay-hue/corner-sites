@@ -290,7 +290,9 @@ test("8b VE-3b/c: kit logosu kartında nötr 'Marka kiti' rozeti (mutlak); çöp
   assert.ok(KOD.includes("var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;"));
   assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("ekle(li,kk,kr,cs,g);"));
   assert.ok(KOD.includes("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');"));
-  assert.ok(kes(KOD, "function copeTasiCalis(").includes("if(tasinan.some(function(id){return kitte.has(id)}))metin+=' '+KIT_COP_M;"));
+  /* ktux12: tek toast metni copOzet'te; kit cümlesi geri alınabilen dosyalarda (Geri al varken) */
+  assert.ok(kes(KOD, "function copOzet(").includes("if(g&&r.geri.some(function(id){return kitte.has(id)}))c.push(KIT_COP_M);"));
+  assert.ok(kes(KOD, "function copeTasiCalis(").includes("copOzet({geri:geri,yarim:yarim,basarisiz:geri.length?basarisiz:0,budanan:budanan},adlar,kitte)"));
   assert.ok(CSS.includes(".vk-kit-rozet{position:absolute;inset-block-start:calc(var(--s3) + var(--s2));inset-inline-start:calc(var(--s3) + var(--s2));pointer-events:none}"));
   assert.ok(/max-width:560px\)\{[^}]*\{[^}]*\}\s*\.vk-kit-rozet\{inset-block-start:calc\(var\(--s2\) \+ var\(--s1\)\)/.test(CSS));
   /* kart oluşturma: rozet kit id'sinde, başka kartta yok */
