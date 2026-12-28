@@ -1,7 +1,12 @@
-/* varlik-cop.js?v=f7 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f8 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   f8 (ktux12 + son ?v artışı; ktux13 f7 üstüne rebase): içerik f7 ile aynı + aşağıdaki ktux12 notu (f5 etiketli; o sürüm yayınlanmadı).
    f7 (ktux13 + inceleme + son ?v artışı): bosalt'ta ağ hatası (_s 0) başarı sayılmaz — eskiden 40 silinip bağlantı kopunca "40 dosya kalıcı olarak silindi" ve sayaç 0 oluyordu.
    İnceleme: yarıda kalınca önceki turlarda silinenler sayaçtan düşer (60 − 40 = 20; sonraki çöp listesi sunucudan tazeler).
-   POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30} (zaten çöpteyse 404).
+   f5 (ktux12): /sil yanıtında budanan (çöp tavanı ya da süresi geçen çöpten kalıcı silinen satır) sayaçtan düşer: sayi = max(0, sayi + 1 − budanan);
+   yarim:true (yarım yükleme kalıcı kaldırıldı, ktux2) sayacı artırmaz. copeTasiToplu(ids): POST /app/varlik/cop-tasi {ids} (ktux3) en çok 50'lik
+   parçalarla sırayla; geri alınabilir = tasinan − kalici, sayaç her parçada max(0, sayi + tasinan − budanan). İlk parça 404 (uç yok: eski worker
+   ya da kapalı bayrak) → {uc:false}, sayfa bugünkü sıralı /sil yoluna döner ve bu oturumda uç bir daha denenmez (toplu() false).
+   POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30,budanan} (zaten çöpteyse 404; yarım yüklemede yarim:true, kalan_gun 0).
    GET  /app/varlik?cop=1[&tur&etiket&once&q&sirala] → {varliklar:[…silindi_at,kalan_gun], sonraki, kota, cop_kota:{adet,adet_max,bayt,bayt_max}}.
    K2: GET /app/varlik[?cop=1]&q=…&sirala=yeni|eski|ad|boyut → yanıt {…, sirala, q} yankısı (destek imzası). q ≤80 karakter, ad ya da
    etikette harf duyarsız; ad/boyut için sonraki/once opak imleç (base64url). Geçersiz sirala/q/imleç → 400 bad_param {field}.
@@ -17,7 +22,7 @@
    onaylı kalıcı silmeye döner. Silme uçları plan kilidinden muaf; liste (?cop=1 dahil) ve /geri kilitli (403 plan_required).
    jsonIstek varlik.js'tekinin AYNEN kopyasıdır (smc-kutuphane-k1-istemci.test.mjs karşılaştırır); varlik.js değişmez (editör de yükler).
    liste({cop:false,…}) ana listeyi (çöp dışı) aynı q/sirala ile ister; varlik.js'in V.liste'si q/sirala taşımaz.
-   window.smcVarlikCop = {destek, adet, arama, copKota, durumAl, liste, copeTasi, geriAl, kaliciSil, bosalt(ilerleme)}. */
+   window.smcVarlikCop = {destek, adet, arama, copKota, toplu, durumAl, liste, copeTasi, copeTasiToplu, geriAl, kaliciSil, bosalt(ilerleme)}. */
 (function(){
 'use strict';
 var d=document;
@@ -87,15 +92,47 @@ function liste(f){
   });
 }
 /* Çöpe taşı: smcVarlik.sil (önbellekteki blob'ları da bırakır) varsa o; yanıt cop:true değilse silme kalıcı olmuştur → destek=false */
+/* ktux12 (VE-2): budanan süresi geçmiş satırları da sayar; sayı değilse 0 */
+function budananAl(j){var b=j&&j.budanan;return typeof b==='number'&&b>0?Math.floor(b):0}
 function copeTasi(id){
   var V=window.smcVarlik;
   var p=V&&typeof V.sil==='function'?V.sil(id):jsonIstek(yolId(id)+'/sil','POST',{});
   return p.then(function(j){
     j=j||{};
-    if(j.ok!==false&&j.silindi){if(j.cop===true){destek=true;sayi++;j.kalici=false}else{destek=false;j.kalici=true}}
+    if(j.ok!==false&&j.silindi){if(j.cop===true){destek=true;j.kalici=false;if(j.yarim!==true)sayi=Math.max(0,sayi+1-budananAl(j))}else{destek=false;j.kalici=true}}
     else if(hazirDegil(j))destek=false;
     return j;
   });
+}
+/* ktux12 (HI-7): toplu çöpe taşıma. topluUc: null = bilinmiyor; true = uç var; false = 404 aldı (bu oturumda sıralı yol) */
+var topluUc=null,TOPLU_MAX=50;
+function idSayi(id){var n=Number(id);return Number.isSafeInteger(n)&&n>0&&String(n)===String(id)?n:0}
+/* → {uc:false} (uç yok; hiçbir şey yapılmadı) ya da {uc:true, tasinan, yarim, kalici, budanan, basarisiz, hata}; id'ler istekteki biçimde (dize) */
+function copeTasiToplu(ids){
+  ids=(ids||[]).map(String);
+  if(topluUc===false||!ids.length||!ids.every(idSayi))return Promise.resolve({uc:false});
+  var parca=[];for(var i=0;i<ids.length;i+=TOPLU_MAX)parca.push(ids.slice(i,i+TOPLU_MAX));
+  var r={uc:true,tasinan:[],yarim:[],kalici:[],budanan:0,basarisiz:[],hata:null},k=0;
+  function uye(j,ad,grup){var a=Array.isArray(j[ad])?j[ad].map(String):[];return grup.filter(function(id){return a.indexOf(id)>=0})}
+  function adim(){
+    if(k>=parca.length)return Promise.resolve(r);
+    var grup=parca[k++];
+    return jsonIstek(TABAN+'/cop-tasi','POST',{ids:grup.map(idSayi)}).then(function(j){
+      j=j||{};
+      if(j._s===404&&topluUc!==true){topluUc=false;r.uc=false;return r}
+      if(j.ok!==false&&j._s===200&&Array.isArray(j.tasinan)){
+        topluUc=true;destek=true;
+        var t=uye(j,'tasinan',grup),y=uye(j,'yarim',grup),kl=uye(j,'kalici',grup).filter(function(id){return t.indexOf(id)>=0}),b=budananAl(j);
+        r.tasinan=r.tasinan.concat(t);r.yarim=r.yarim.concat(y);r.kalici=r.kalici.concat(kl);r.budanan+=b;
+        sayi=Math.max(0,sayi+t.length-b);
+      }else{
+        if(hazirDegil(j))destek=false;
+        r.basarisiz=r.basarisiz.concat(grup);if(!r.hata)r.hata=j;
+      }
+      return adim();
+    });
+  }
+  return adim().then(function(x){return x.uc?x:{uc:false}});
 }
 function geriAl(id){
   return jsonIstek(yolId(id)+'/geri','POST',{}).then(function(j){
@@ -135,7 +172,8 @@ window.smcVarlikCop={
   adet:function(){return sayi},
   arama:function(){return arama},
   copKota:function(){return sonKota},
-  durumAl:durumAl,liste:liste,copeTasi:copeTasi,geriAl:geriAl,kaliciSil:kaliciSil,bosalt:bosalt,
+  toplu:function(){return topluUc},
+  durumAl:durumAl,liste:liste,copeTasi:copeTasi,copeTasiToplu:copeTasiToplu,geriAl:geriAl,kaliciSil:kaliciSil,bosalt:bosalt,
   _jsonIstek:jsonIstek
 };
 })();

@@ -290,7 +290,9 @@ test("8b VE-3b/c: kit logosu kartında nötr 'Marka kiti' rozeti (mutlak); çöp
   assert.ok(KOD.includes("var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;"));
   assert.ok(KOD.includes("ekle(li,kk,kr,g,alt);") && KOD.includes("ekle(li,kk,kr,cs,g);"));
   assert.ok(KOD.includes("var KIT_COP_M=L('Marka kitinden de kalktı; geri alırsan döner.','It was also removed from your brand kit; undo to bring it back.');"));
-  assert.ok(kes(KOD, "function copeTasiCalis(").includes("if(tasinan.some(function(id){return kitte.has(id)}))metin+=' '+KIT_COP_M;"));
+  /* ktux12: tek toast metni copOzet'te; kit cümlesi geri alınabilen dosyalarda (Geri al varken) */
+  assert.ok(kes(KOD, "function copOzet(").includes("if(g&&r.geri.some(function(id){return kitte.has(id)}))c.push(KIT_COP_M);"));
+  assert.ok(kes(KOD, "function copeTasiCalis(").includes("copOzet({geri:geri,yarim:yarim,basarisiz:geri.length?basarisiz:0,budanan:budanan},adlar,kitte)"));
   assert.ok(CSS.includes(".vk-kit-rozet{position:absolute;inset-block-start:calc(var(--s3) + var(--s2));inset-inline-start:calc(var(--s3) + var(--s2));pointer-events:none}"));
   assert.ok(/max-width:560px\)\{[^}]*\{[^}]*\}\s*\.vk-kit-rozet\{inset-block-start:calc\(var\(--s2\) \+ var\(--s1\)\)/.test(CSS));
   /* kart oluşturma: rozet kit id'sinde, başka kartta yok */
@@ -360,13 +362,13 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f34"], ["varlik-kit.js", "f3"], ["varlik-sayfa.js", "f39"]]) {
+    for (const [f, v] of [["varlik.css", "f35"], ["varlik-kit.js", "f3"], ["varlik-sayfa.js", "f40"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
   }
   for (const [s, f, v] of [["editor.html", "editor-ses.js", "f6"], ["en/editor.html", "editor-ses.js", "f6"], ["ai-video.html", "aivideo.js", "f92"], ["en/ai-video.html", "aivideo.js", "f92"],
-    ["ai-video.html", "aivideo-klip-arayuz.js", "f33"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f33"],
+    ["ai-video.html", "aivideo-klip-arayuz.js", "f34"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f34"],
     ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f25"], [s, "studyo-kurgu.js", "f58"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
@@ -375,9 +377,9 @@ test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; 
   assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f3'"));
   assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f3';"));
   assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f3'}"));
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f34'"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f35'"));
   assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f3'|kutuphane-secici\.js',\s*'f3'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f3"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f39"], ["assets/varlik.css", "f34"], ["assets/editor-ses.js", "f6"]]) {
+  for (const [f, v] of [["assets/varlik-kit.js", "f3"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f40"], ["assets/varlik.css", "f35"], ["assets/editor-ses.js", "f6"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });
