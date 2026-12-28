@@ -1,10 +1,12 @@
-/* varlik-sayfa.js?v=f38 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
-   f38 (ktux13 + inceleme + son ?v artışı): çöp görünümü — tek başlık (sayfa h1'i "Çöp kutusu", giriş cümlesi gizli, belge başlığı "Çöp kutusu · …"), üstünde
+/* varlik-sayfa.js?v=f39 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f39 (ktux13 + inceleme + son ?v artışı): çöp görünümü — tek başlık (sayfa h1'i "Çöp kutusu", giriş cümlesi gizli, belge başlığı "Çöp kutusu · …"), üstünde
    "← Kütüphane" bağlantısı (h2 "Kütüphane › Çöp kutusu" ve "← Kütüphaneye dön" düğmesi kalktı); açıklama tek satır + kota ince ek (metin
    aynen); satır başında 48 px küçük resim (V.blobUrl önbelleği, ana liste çizimi çöp küçük resimlerini bırakmaz: kucukKoru); kalan ≤3
    gün ck-rozet--uyari, son gün "24 saatten az kaldı" (ölü "Bugün silinecek" kalktı); "dün silindi" / "n gün önce silindi" İstanbul
    takvim günüyle (istGun, Intl); çöpte Sırala "En son silinen"; boşaltma ağ hatasıyla yarıda kalırsa "40 dosya silindi, sonra
-   bağlantı koptu…"; kalıcı silmede ağ hatası "silindi" sayılmaz.
+   bağlantı koptu…"; kalıcı silmede ağ hatası "silindi" sayılmaz. İnceleme: yarıda kalan boşaltmadan sonraki tazeleme hatası özeti
+   ezmez (copSonra/copYukle ozetKoru) ve çöpteyken arka plan ana liste hatası "Dosyalar yüklenemedi" kartı açmaz; geri bağlantısında ok
+   aria-hidden (ad "Kütüphane"); geçen gün en çok 29 ("30 gün önce silindi · 24 saatten az kaldı" çelişkisi yok).
    f37 (ktux10 inceleme + son ?v artışı): onizYukle çağrı sayacı (A → B → A'da eski yanıt yeni gövdeye yazılmaz, aria-busy erken kalkmaz);
    tek canlı bölge #vk-oniz-duyuru (hata metni orada, gövde satırları role taşımaz); geçiş duyurusunda pasif yayın nedeni.
    f36 (ktux10, UX-2/UX-7): önizleme başlığında ad + kart meta satırı (metaYaz) + pasif yayın nedeni; İndir (diyalog birincili),
@@ -203,10 +205,11 @@ function copKalanGun(v,simdi){
   var t=zamanMs(v&&v.silindi_at);if(!isFinite(t))return null;
   return Math.max(0,COP_GUN-Math.floor(((simdi==null?Date.now():simdi)-t)/864e5));
 }
+/* inceleme 3: en çok 29 — son 24 saatteki satır "30 gün önce silindi · 24 saatten az kaldı" diye çelişmez (takvim günü 30'u bulabilir) */
 function copGecenGun(v,simdi){
   var t=zamanMs(v&&v.silindi_at);
-  if(isFinite(t))return Math.max(0,Math.round(istGun(simdi==null?Date.now():simdi)-istGun(t)));
-  return v&&typeof v.kalan_gun==='number'&&isFinite(v.kalan_gun)?Math.max(0,COP_GUN-Math.floor(v.kalan_gun)):null;
+  if(isFinite(t))return Math.min(COP_GUN-1,Math.max(0,Math.round(istGun(simdi==null?Date.now():simdi)-istGun(t))));
+  return v&&typeof v.kalan_gun==='number'&&isFinite(v.kalan_gun)?Math.min(COP_GUN-1,Math.max(0,COP_GUN-Math.floor(v.kalan_gun))):null;
 }
 function siraBul(x){x=str(x).toLowerCase();for(var i=0;i<SIRA.length;i++){if(SIRA[i][0]===x||SIRA[i][2]===x)return SIRA[i]}return null} /* lint-izin: ASCII anahtar (yeni/eski/ad/boyut, newest/oldest/name/size); tr kipinde I→ı bozardı */
 
@@ -399,7 +402,8 @@ window.smcKutuphaneBasla=function(a){
   var h1Metin=sayfaH1?sayfaH1.textContent:'',belgeAd=d.title;
   var copBas=sayfaH1||el('h2','vk-h2',L('Çöp kutusu','Trash'),{id:'vk-cop-b',tabindex:'-1'});
   var copK=el('section','vk-copk',null,{id:'vk-copk','aria-labelledby':copBas.id});copK.hidden=true;
-  var copDon=el('a',null,L('← Kütüphane','← Library'),{href:EN?'/en/library':'/kutuphane',id:'vk-cop-don'});
+  /* inceleme 4: ok süs (aria-hidden) — ekran okuyucu "sol ok" demez, bağlantı adı yalnız "Kütüphane"; görünen metin "← Kütüphane" */
+  var copDon=ekle(el('a',null,null,{href:EN?'/en/library':'/kutuphane',id:'vk-cop-don'}),el('span','vk-cop-geri__ok','←',{'aria-hidden':'true'}),el('span',null,L('Kütüphane','Library')));
   var copGeri=ekle(el('p','vk-cop-geri'),copDon);copGeri.hidden=true;
   if(sayfaH1)sayfaH1.parentNode.insertBefore(copGeri,sayfaH1);
   var copKotaM=el('span','vk-copk__kota',null,{id:'vk-cop-kota'});copKotaM.hidden=true;
@@ -824,6 +828,9 @@ window.smcKutuphaneBasla=function(a){
         if(j._s===401||j._s===403){if(!listeYuklendi){izgara.textContent='';durum.textContent=L('Dosyalar yüklenemedi.','Couldn’t load your files.')}a.genelHata(j);return}
         /* Daha fazla göster hatası yüklenenleri silmez: bildirim; ilk/yeniden yükleme hatası: sayfa içi kart */
         if(devam){a.bildir(kodluMesaj(j),'hata');return}
+        /* ktux13 inceleme 1: çöp görünümündeyken arka plan tazelemesinin hatası çöpü gizleyip "Dosyalar yüklenemedi" kartı açmaz
+           (boşaltma özeti ekranda kalır); ana görünüme dönüşte liste yeniden istenir (gorunumGec / popstate) ve hata orada görünür */
+        if(S.gorunum==='cop')return;
         listeHata(j,'ana');return;
       }
       hataK.hidden=true;kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=S.gorunum==='cop';copK.hidden=S.gorunum!=='cop';baslikAyarla();
@@ -1318,7 +1325,8 @@ window.smcKutuphaneBasla=function(a){
       'Trash: '+ckA+' files, '+ckB+'. When it is full, the oldest files are deleted permanently.');
     if(S.gorunum==='cop')durum.textContent=S.ara?sonucMetni(gor.length):L('Çöp kutusunda '+gor.length+' dosya.',gor.length===1?'1 file in the trash.':gor.length+' files in the trash.');
   }
-  function copYukle(devam){
+  /* ozetKoru (ktux13 inceleme 1): boşaltma yarıda kaldıktan sonraki tazeleme hatası özet cümleyi ezmez, hata kartı açmaz */
+  function copYukle(devam,ozetKoru){
     var no=++copNo;copListe.setAttribute('aria-busy','true');
     /* yeniden yükleme (arama/Sırala/eylem): eski imleç yeni sıralamaya gönderilmez; ilk yüklemede görünür "Yükleniyor…" */
     if(!devam){copSonraki=null;copDaha.hidden=true;if(!copOgeler.length){copListe.hidden=true;copBosT.hidden=true;copBos.textContent=L('Yükleniyor…','Loading…');copBos.hidden=false}}
@@ -1334,7 +1342,7 @@ window.smcKutuphaneBasla=function(a){
       }
       if(proMu(j)){kilitGoster();return}
       if(j&&(j._s===401||j._s===403)){a.genelHata(j);return}
-      if(!j||j.ok===false||!Array.isArray(j.varliklar)){if(devam||copOgeler.length)copMesajYaz(kodluMesaj(j));else listeHata(j,'cop');return}
+      if(!j||j.ok===false||!Array.isArray(j.varliklar)){if(ozetKoru)return;if(devam||copOgeler.length)copMesajYaz(kodluMesaj(j));else listeHata(j,'cop');return}
       if(!hataK.hidden&&S.gorunum==='cop'){hataK.hidden=true;copK.hidden=false}
       if(!devam)copOgeler=[];
       var var_=new Set(copOgeler.map(function(v){return str(v.id)}));
@@ -1344,7 +1352,7 @@ window.smcKutuphaneBasla=function(a){
     });
   }
   /* Bir eylemden sonra: çöp listesi ve ana liste (kota) tazelenir; odak liste başlığına döner */
-  function copSonra(){copYukle(false).then(function(){if(S.gorunum==='cop'&&!copListe.contains(d.activeElement))copBas.focus()});copSayac();yukleListe(false);kitTazele()}
+  function copSonra(ozetKoru){copYukle(false,ozetKoru).then(function(){if(S.gorunum==='cop'&&!copListe.contains(d.activeElement))copBas.focus()});copSayac();yukleListe(false);kitTazele()}
   copDaha.addEventListener('click',function(){if(a.bosMu(copDaha))return;var bit=a.mesgul(copDaha,L('Yükleniyor…','Loading…'));copYukle(true).then(bit,bit)});
   copListe.addEventListener('click',function(e){
     var b=e.target.closest('[data-cop]');if(!b||a.bosMu(b)||copListe.getAttribute('aria-busy')==='true')return;
@@ -1396,7 +1404,7 @@ window.smcKutuphaneBasla=function(a){
         else if(n&&r&&r.j&&r.j._s===0)copMesajYaz(L(n+' dosya silindi, sonra bağlantı koptu. Kalanlar için yeniden boşalt.',(n===1?'1 file':n+' files')+' deleted, then the connection dropped. Empty the trash again for the rest.'));
         else if(n)copMesajYaz(L(n+' dosya kalıcı olarak silindi.',n===1?'1 file permanently deleted.':n+' files permanently deleted.')+' '+V.hataMesaj(r&&r.j||{},DIL));
         else copMesajYaz(V.hataMesaj(r&&r.j||{},DIL));
-        copSonra();
+        copSonra(!(r&&r.ok));
       });
     });
   });

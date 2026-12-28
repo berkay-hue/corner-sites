@@ -1,5 +1,5 @@
-// node --test src/smc-kutuphane-ktux13.test.mjs — Kütüphane ktux13 (28.12): çöp görünümü. Yalnız istemci (varlik-sayfa.js f38, varlik.css f33,
-// varlik-cop.js f6; VCSS eşi aivideo-klip-arayuz.js f32; ktux10 #1280 üstüne). Sunucu (W), varlik.js (V), çöp kotası metni, "Kalıcı sil" ve "Boşalt" onay metinleri
+// node --test src/smc-kutuphane-ktux13.test.mjs — Kütüphane ktux13 (28.12): çöp görünümü. Yalnız istemci (varlik-sayfa.js f39, varlik.css f34,
+// varlik-cop.js f7; VCSS eşi aivideo-klip-arayuz.js f33; ktux10 #1280 üstüne). Sunucu (W), varlik.js (V), çöp kotası metni, "Kalıcı sil" ve "Boşalt" onay metinleri
 // değişmez. 1 UX-13 tek başlık + "← Kütüphane" + tek açıklama satırı · 2 H-8 satırda küçük resim (blobUrl önbelleği, satır başına ≤1 /kucuk)
 // · 3 VE-12a aciliyet rozeti, "24 saatten az kaldı" · 4 VE-12b "dün silindi" (Europe/Istanbul takvim günü) · 5 VE-6 boşaltma kısmi sonucu
 // · 6 VE-11 "En son silinen" · 7 değişmeyen metinler + yeni dizeler · 8 ?v zinciri
@@ -130,7 +130,16 @@ test("1 UX-13: h2 'Kütüphane › Çöp kutusu' ve '← Kütüphaneye dön' dü
   for (const s of ["Kütüphane › Çöp kutusu", "Library › Trash", "Kütüphaneye dön", "Back to library"]) assert.ok(!KOD.includes(s), s);
   assert.ok(KOD.includes("var sayfaH1=$('#h-kutuphane'),sayfaGiris=sayfaH1&&sayfaH1.parentNode?$('.giris-p',sayfaH1.parentNode):null;"));
   assert.ok(KOD.includes("var copK=el('section','vk-copk',null,{id:'vk-copk','aria-labelledby':copBas.id});"), "görünüm h1 ile etiketli");
-  assert.ok(KOD.includes("var copDon=el('a',null,L('← Kütüphane','← Library'),{href:EN?'/en/library':'/kutuphane',id:'vk-cop-don'});"));
+  /* inceleme 4: görünen metin "← Kütüphane"; ok aria-hidden süs, bağlantının erişilebilir adı yalnız "Kütüphane" / "Library" */
+  assert.ok(KOD.includes("var copDon=ekle(el('a',null,null,{href:EN?'/en/library':'/kutuphane',id:'vk-cop-don'}),el('span','vk-cop-geri__ok','←',{'aria-hidden':'true'}),el('span',null,L('Kütüphane','Library')));"));
+  for (const en of [false, true]) {
+    const d = belgeKur(), c = vm.createContext({ d, L: Lf(en), EN: en });
+    vm.runInContext(kes(KOD, "function el(") + kes(KOD, "function ekle(") + KOD.match(/var copDon=ekle\([^\n]*\n/)[0] + ";this.a=copDon", c);
+    const ok = c.a.cocuk[0], ad = c.a.cocuk.filter((x) => x.getAttribute("aria-hidden") !== "true").map((x) => x.textContent).join("");
+    assert.equal(c.a.textContent, en ? "←Library" : "←Kütüphane", "görünen ok + ad (boşluk CSS gap)");
+    assert.equal(ok.getAttribute("aria-hidden"), "true"); assert.equal(ad, en ? "Library" : "Kütüphane", "erişilebilir ad oksuz");
+    assert.equal(c.a.getAttribute("href"), en ? "/en/library" : "/kutuphane");
+  }
   assert.ok(KOD.includes("if(sayfaH1)sayfaH1.parentNode.insertBefore(copGeri,sayfaH1);"), "bağlantı başlığın üstünde");
   /* düz tıklama sayfa içinde ana görünüm; değiştirici tuş ya da orta tuş tarayıcıya */
   const h = vm.createContext({ gecis: [] });
@@ -155,7 +164,7 @@ test("1 UX-13: açıklama tek satır — 30 gün cümlesi + çöp kotası aynı 
       : "Çöp kutusu: 5 / 250 dosya, 1200 KB / 500000 KB. Dolunca en eski dosyalar kalıcı olarak silinir.");
   }
   assert.ok(CSS.includes(".vk-copk__kota{margin-inline-start:var(--s1);color:var(--ink3)}"));
-  assert.ok(CSS.includes(".vk-cop-geri>a{display:inline-flex;align-items:center;min-height:var(--kontrol-k);"));
+  assert.ok(CSS.includes(".vk-cop-geri>a{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--kontrol-k);"), "ok ile ad arası gap (inceleme 4)");
   assert.ok(medya(CSS, "(pointer:coarse),(max-width:560px)").includes(".vk-cop-geri>a{min-height:var(--dokunma)}"), "dokunmatikte 44 px");
   assert.ok(!/\.vk-cop-geri[^{]*\{[^}]*--accent/.test(CSS), "bağlantı amber değil");
 });
@@ -242,7 +251,10 @@ test("4 VE-12b: dün 23:00 (İstanbul) silinen bugün 10:00'da 'dün silindi'; t
     assert.equal(o("2026-12-27T20:59:59Z"), en ? "Deleted yesterday" : "dün silindi", "dün 23:59:59");
     assert.equal(o("2026-12-27T21:00:00Z"), en ? "Deleted today" : "bugün silindi", "bugün 00:00 İstanbul (UTC'de hâlâ dün)");
     assert.equal(o("2026-12-26T00:00:00Z"), en ? "Deleted 2 days ago" : "2 gün önce silindi");
-    assert.equal(o("2026-11-28T08:00:00Z"), en ? "Deleted 30 days ago" : "30 gün önce silindi");
+    /* inceleme 3: takvim günü 30'u bulsa da en çok 29 ("30 gün önce silindi · 24 saatten az kaldı" çelişkisi yok) */
+    assert.equal(o("2026-11-28T08:00:00Z"), en ? "Deleted 29 days ago" : "29 gün önce silindi");
+    assert.equal(o("2026-11-28T07:30:00Z"), en ? "Deleted 29 days ago" : "29 gün önce silindi");
+    assert.equal(c.oncesiYaz({ kalan_gun: 0 }, SIMDI), en ? "Deleted 29 days ago" : "29 gün önce silindi", "silindi_at yoksa da en çok 29");
     /* gece yarısı: 23:59:59 İst hâlâ bugün, 00:00 İst ertesi gün */
     assert.equal(o("2026-12-27T21:00:00Z", Date.parse("2026-12-28T20:59:59Z")), en ? "Deleted today" : "bugün silindi");
     assert.equal(o("2026-12-27T21:00:00Z", Date.parse("2026-12-28T21:00:00Z")), en ? "Deleted yesterday" : "dün silindi");
@@ -286,7 +298,7 @@ test("5 VE-6: boşaltma 40 dosyadan sonra bağlantı koparsa özet cümle (TR/EN
   }
 });
 
-test("5 VE-6: varlik-cop.js bosalt — ağ hatası (_s 0) başarı sayılmaz: {ok:false, silinen:40}, çöp sayacı sıfırlanmaz (eskiden 'ok' + sayaç 0)", async () => {
+test("5 VE-6: varlik-cop.js bosalt — ağ hatası (_s 0) başarı sayılmaz: {ok:false, silinen:40}, çöp sayacı sıfırlanmaz, silinenler düşer (eskiden 'ok' + sayaç 0)", async () => {
   let n = 0;
   const depo = { getItem: (k) => (k === "smc-oturum" ? "A".repeat(43) : null) };
   const ctx = { window: {}, document: { querySelector: (s) => (s === 'meta[name="api-base"]' ? { getAttribute: () => "https://api.ornek.test" } : null) },
@@ -301,12 +313,51 @@ test("5 VE-6: varlik-cop.js bosalt — ağ hatası (_s 0) başarı sayılmaz: {o
   await VC.durumAl(); assert.equal(VC.adet(), 60);
   const r = await VC.bosalt();
   assert.equal(r.ok, false); assert.equal(r.silinen, 40); assert.equal(r.j._s, 0);
-  assert.equal(VC.adet(), 60, "sayaç sunucudan tazelenene kadar korunur");
+  assert.equal(VC.adet(), 20, "inceleme 1: silinen 40 sayaçtan düşer (sıfırlanmaz; sonraki liste sunucudan tazeler)");
   assert.equal(n, 2, "hata sonrası yeni tur yok");
 });
 
 test("5: kalıcı silmede ağ hatası 'silindi' sayılmaz (VC.kaliciSil sayacıyla aynı koşul)", () => {
   assert.ok(KOD.includes("if(j&&j.ok!==false&&j.silindi){copMesajYaz(L('“'+ad+'” kalıcı olarak silindi.','“'+ad+'” permanently deleted.'));copSonra();return}"));
+});
+
+/* inceleme 1: boşaltmanın 2. turunda ağ düşer ve sonraki TÜM istekler de _s:0 — özet ekranda kalır, çöp görünümü gizlenmez */
+test("5 inceleme 1: boşaltmadan sonra tüm istekler _s:0 — özet cümle ezilmez, 'Dosyalar yüklenemedi' kartı açılmaz (çöp tazelemesi + arka plan ana liste)", async () => {
+  /* boşalt işleyicisi: başarısız sonuçta copSonra özet koruma kipinde, başarıda düz */
+  let k = bosaltKur({ sonuc: { ok: false, silinen: 40, kalan: true, j: { error: "network", _s: 0 } } });
+  const arg = []; k.c.copSonra = (x) => arg.push(x); k.c.f(); await bitir();
+  assert.deepEqual(arg, [true]);
+  k = bosaltKur({ sonuc: { ok: true, silinen: 60, kalan: false, j: {} } }); const arg2 = []; k.c.copSonra = (x) => arg2.push(x); k.c.f(); await bitir();
+  assert.deepEqual(arg2, [false]);
+  assert.ok(KOD.includes("function copSonra(ozetKoru){copYukle(false,ozetKoru).then("));
+  /* copYukle: ağ hatası + ozetKoru → mesaj yazılmaz, hata kartı yok; ozetKoru yokken eski davranış (mesaj ya da kart) */
+  const yap = (ozetKoru, ogeler) => {
+    const mesaj = [], hata = [];
+    const nesne = () => ({ hidden: false, o: {}, setAttribute(a, v) { this.o[a] = v; }, removeAttribute(a) { delete this.o[a]; } });
+    const c = vm.createContext({ copNo: 0, copListe: nesne(), copBos: nesne(), copBosT: nesne(), copDaha: nesne(), copBosalt: nesne(), hataK: { hidden: true }, copK: { hidden: false },
+      copOgeler: ogeler, copSonraki: null, S: { gorunum: "cop", araHam: "", sirala: "yeni" }, DIL: "tr", a: { ORNEK: false }, L: Lf(false),
+      VC: { destek: () => true }, listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
+      copMesajYaz: (m) => mesaj.push(m), kodluMesaj: () => "Bağlantı kurulamadı.", listeHata: (j, ne) => hata.push(ne), copCiz() {}, copSayac() {}, ornekCop: () => [] });
+    vm.runInContext(kes(KOD, "function copYukle(") + ";this.f=copYukle", c);
+    return c.f(false, ozetKoru).then(() => ({ mesaj, hata, copK: c.copK.hidden }));
+  };
+  let r = await yap(true, new Array(60)); assert.deepEqual([r.mesaj, r.hata, r.copK], [[], [], false], "özet korunur");
+  r = await yap(true, []); assert.deepEqual([r.mesaj, r.hata], [[], []], "liste boşken de kart yok");
+  r = await yap(undefined, new Array(60)); assert.deepEqual(r.mesaj, ["Bağlantı kurulamadı."], "eylem dışı tazelemede hata yazılır (eski davranış)");
+  r = await yap(undefined, []); assert.deepEqual(r.hata, ["cop"], "ilk yüklemede hata kartı (eski davranış)");
+  /* yukleListe: çöp görünümündeyken arka plan hatası listeHata('ana') çağırmaz; ana görünümde çağırır */
+  const liste = (gorunum) => {
+    const hata = [], nesne = () => ({ setAttribute() {}, removeAttribute() {} });
+    const c = vm.createContext({ istekNo: 0, izgara: nesne(), dahaB: nesne(), S: { gorunum, ogeler: [1], tur: "", araHam: "", sirala: "yeni", sonraki: null }, a: { ORNEK: false, bildir() {} },
+      listeYuklendi: true, VC: {}, DIL: "tr", L: Lf(false), listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
+      listeHata: (j, ne) => hata.push(ne), iskeletCiz() {}, kodluMesaj: () => "", durum: {} });
+    vm.runInContext(kes(KOD, "function yukleListe(") + ";this.f=yukleListe", c);
+    return c.f(false).then(() => hata);
+  };
+  assert.deepEqual(await liste("cop"), [], "çöpteyken kart yok");
+  assert.deepEqual(await liste("ana"), ["ana"], "ana görünümde kart (eski davranış)");
+  /* ana görünüme dönüşte liste yeniden istenir: hata orada görünür */
+  assert.ok(KOD.includes("if(gor==='ana')yukleListe(false);") && KOD.includes("if(S.gorunum==='ana')yukleListe(false);"));
 });
 
 /* ---------- 6 VE-11: sıra etiketi ---------- */
@@ -346,7 +397,7 @@ test("7 [hak/ödeme]: çöp kotası, 'Kalıcı sil' ve 'Boşalt' onay metinleri 
 });
 
 test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
-  for (const s of ["L('Çöp kutusu','Trash')", "L('← Kütüphane','← Library')", "L('24 saatten az kaldı','Less than a day left')", "L(g+' gün kaldı',g+' days left')",
+  for (const s of ["L('Çöp kutusu','Trash')", "L('Kütüphane','Library')", "L('24 saatten az kaldı','Less than a day left')", "L(g+' gün kaldı',g+' days left')",
     "L('bugün silindi','Deleted today')", "L('dün silindi','Deleted yesterday')", "L(g+' gün önce silindi','Deleted '+g+' days ago')",
     "L('En son silinen','Recently deleted')", "L(n+' dosya silindi, sonra bağlantı koptu. Kalanlar için yeniden boşalt.',(n===1?'1 file':n+' files')+' deleted, then the connection dropped. Empty the trash again for the rest.')"]) assert.ok(KOD.includes(s), s);
   for (const s of ["çöpe: ", "trashed ", "Bugün silinecek"]) assert.ok(!KOD.includes(s), "eski: " + s);
@@ -355,7 +406,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 38, "varlik.css": 33, "varlik-cop.js": 6, "aivideo-klip-arayuz.js": 32 };
+  const G = { "varlik-sayfa.js": 39, "varlik.css": 34, "varlik-cop.js": 7, "aivideo-klip-arayuz.js": 33 };
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

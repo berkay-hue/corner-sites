@@ -1,6 +1,7 @@
-/* varlik.css?v=f33 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
-   f33 (ktux13 + inceleme + son ?v artışı): çöp görünümü — h1 üstünde "← Kütüphane" geri bağlantısı (.vk-cop-geri; dokunmatikte 44 px), açıklama tek satır + ince
-   kota eki (.vk-copk__not, .vk-copk__kota), satır başında 48 px küçük resim (.vk-cop-oge__kucuk; ≤560'ta eylemler metinle hizalı).
+/* varlik.css?v=f34 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f34 (ktux13 + inceleme + son ?v artışı): çöp görünümü — h1 üstünde "← Kütüphane" geri bağlantısı (.vk-cop-geri; dokunmatikte 44 px), açıklama tek satır + ince
+   kota eki (.vk-copk__not, .vk-copk__kota), satır başında 48 px küçük resim (.vk-cop-oge__kucuk; ≤560'ta eylemler metinle hizalı). İnceleme: geri bağlantısında ok (aria-hidden)
+   ile ad arası gap.
    f32 (ktux10 inceleme + son ?v artışı): #vk-oniz-govde flex-shrink 0 (kısa telefonda medya kırpılmaz, levha kaydırır); önizleme genişliği
    yalnız ≥861 (769–860 kabuk levhası ortalı); ≤560'ta ‹ › DOM sırasında (order yok), uzun ad başlığı 2 satır.
    f31 (ktux10, UX-2/UX-7): önizleme penceresi ≥769'da min(64rem, 100% − s6) (iç .sheet kuralı ölüydü), gövde #vk-oniz-govde ortalı
@@ -294,7 +295,7 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-cop-liste[aria-busy="true"] .vk-cop-oge__govde{color:var(--ink3)}
 /* ktux13 (UX-13): çöpte sayfa başlığının (h1 "Çöp kutusu") üstünde küçük geri bağlantısı; açıklama tek satır, çöp kotası ince ek */
 .vk-cop-geri{margin:0}
-.vk-cop-geri>a{display:inline-flex;align-items:center;min-height:var(--kontrol-k);border-radius:var(--ck-r-sm);color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:none}
+.vk-cop-geri>a{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--kontrol-k);border-radius:var(--ck-r-sm);color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-decoration:none}
 .vk-cop-geri>a:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 @media (hover:hover) and (pointer:fine){.vk-cop-geri>a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}}
 .vk-copk__not{max-width:none;margin:0;overflow-wrap:anywhere}

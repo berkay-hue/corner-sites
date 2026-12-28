@@ -1,5 +1,6 @@
-/* varlik-cop.js?v=f6 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
-   f6 (ktux13 + inceleme + son ?v artışı): bosalt'ta ağ hatası (_s 0) başarı sayılmaz — eskiden 40 silinip bağlantı kopunca "40 dosya kalıcı olarak silindi" ve sayaç 0 oluyordu.
+/* varlik-cop.js?v=f7 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   f7 (ktux13 + inceleme + son ?v artışı): bosalt'ta ağ hatası (_s 0) başarı sayılmaz — eskiden 40 silinip bağlantı kopunca "40 dosya kalıcı olarak silindi" ve sayaç 0 oluyordu.
+   İnceleme: yarıda kalınca önceki turlarda silinenler sayaçtan düşer (60 − 40 = 20; sonraki çöp listesi sunucudan tazeler).
    POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30} (zaten çöpteyse 404).
    GET  /app/varlik?cop=1[&tur&etiket&once&q&sirala] → {varliklar:[…silindi_at,kalan_gun], sonraki, kota, cop_kota:{adet,adet_max,bayt,bayt_max}}.
    K2: GET /app/varlik[?cop=1]&q=…&sirala=yeni|eski|ad|boyut → yanıt {…, sirala, q} yankısı (destek imzası). q ≤80 karakter, ad ya da
@@ -117,7 +118,8 @@ function bosalt(ilerleme){
     tur++;
     return jsonIstek(TABAN+'/cop-bosalt','POST',{}).then(function(j){
       /* ktux13 (VE-6): ağ hatası ({error:'network',_s:0}, ok alanı yok) başarı sayılmaz: sayaç sıfırlanmaz, sayfa kısmi sonucu yazar */
-      if(!j||j.ok===false||!j._s){if(hazirDegil(j))destek=false;return {ok:false,silinen:silinen,kalan:true,j:j||{}}}
+      /* inceleme 1: önceki turlarda silinenler sayaçtan düşer (özet "40 dosya silindi" ile çöp sayacı çelişmez; sonraki liste sunucudan tazeler) */
+      if(!j||j.ok===false||!j._s){if(hazirDegil(j))destek=false;if(silinen&&typeof sayi==='number')sayi=Math.max(0,sayi-silinen);return {ok:false,silinen:silinen,kalan:true,j:j||{}}}
       silinen+=typeof j.silinen==='number'&&j.silinen>0?j.silinen:0;
       if(typeof ilerleme==='function'){try{ilerleme({tur:tur,silinen:silinen,kalan:j.kalan===true})}catch(e){}}
       if(j.kalan===true&&tur<10)return adim();
