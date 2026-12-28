@@ -529,7 +529,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f11','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f12','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
@@ -2192,15 +2192,16 @@ function hakSinirsiz(n){return typeof n==='number'&&n>=1e6}
 (function(o){for(var k in o)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]})({"Sınırsız":"Unlimited",
   "Deneme {t} tarihinde biter.":"The trial ends on {t}.",
   "Her üretim 1 hak kullanır; deneme hakkı yenilenmez.":"Each generation uses 1 credit; trial credits don’t renew.",
-  "{t} tarihinde yenilenir.":"Renews on {t}."});
+  "Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.":"Each generation uses 1 credit; credits renew on the 1st of the month."});
 /* tarih hak-cip.js tarihMetin ile aynı biçimde (gün ay yıl, İstanbul saati) */
 function hakTarih(s){var x=Date.parse(s||'');if(!isFinite(x))return '';try{return new Date(x).toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
 /* abonelik dökümü (#ay-abone, hesap-ayar.js) yokken (demo, yönetimden verilen plan, enterprise) tek satır "Plan  {ad}"; ad /auth/me'den
-   (hesap menüsündeki plan satırıyla aynı), yoksa hak yanıtından. Demo'da altında deneme bitişi (hak balonundaki cümlenin parçası). */
+   (hesap menüsündeki plan satırıyla aynı), yoksa hak yanıtından. Demo'da altında deneme bitişi (hak balonundaki cümlenin parçası).
+   İnceleme: yalnız geçerli abonelik dökümü (hesap-ayar.js aboneCiz data-ab-gecerli) satırı gizler; bitmiş abonelikte şu anki plan burada kalır. */
 function planSatir(r){
   var p=$('#ay-plan'),a=$('#ay-plan-ad'),nt=$('#ay-plan-not'),ab=$('#ay-abone'),u=KULLANICI||{},pl=typeof u.plan==='string'&&u.plan?u.plan:r&&typeof r.plan==='string'&&r.plan!=='anon'?r.plan:'';
   if(!p||!a)return;
-  a.textContent=pl?PLAN_AD[pl]||pl.slice(0,40):'';p.hidden=!pl||!!(ab&&!ab.hidden);
+  a.textContent=pl?PLAN_AD[pl]||pl.slice(0,40):'';p.hidden=!pl||!!(ab&&!ab.hidden&&ab.hasAttribute('data-ab-gecerli'));
   var bt=pl==='demo'&&u.trial_ended!==true&&!(r&&r.trial_ended===true)?hakTarih(u.trial_ends_at||r&&r.trial_ends_at):'';
   if(nt){nt.textContent=bt?t('Deneme {t} tarihinde biter.',{t:bt}):'';nt.hidden=p.hidden||!bt}
 }
@@ -2234,22 +2235,29 @@ function kotaCiz(r,k){
   if(!ul.firstChild){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
   k.appendChild(el('p','ince',t(r.plan==='demo'?'Deneme hakkı':'Bu ay')));k.appendChild(ul);
   /* hsux11: listenin altında hakların ne zaman yenilendiği (abonelik dönemindeki "Sonraki yenileme"den ayrı satır). Demo: deneme hakkı
-     yenilenmez; öbür planlarda sayılı bir hak varsa ayın ilk günü (smcHak.ayYenile; hak-cip.js "{t} tarihinde yenilenir." ile aynı) */
-  var yt=r.plan==='demo'?t('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.'):'';
-  if(!yt&&sonlu){var H=window.smcHak,tr=hakTarih(H&&typeof H.ayYenile==='function'?H.ayYenile():'');if(tr)yt=t('{t} tarihinde yenilenir.',{t:tr})}
+     yenilenmez; öbür planlarda sayılı bir hak varsa ayın ilk günü. İnceleme: öznesiz "{tarih} tarihinde yenilenir." yerine hak balonunun
+     (hak-cip.js) aynı cümlesi — "Sonraki yenileme" ve "+N ek hak" yanında neyin yenilendiği açık */
+  var yt=r.plan==='demo'?t('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.'):sonlu?t('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.'):'';
   if(yt)k.appendChild(el('p','ay-kota-not',yt));
 }
 /* hsux11: Plan sekmesi tek seferde açılır. Bölüm (data-ay-bekle; smc-hesap.css) hak yanıtı ve abonelik özeti (hesap-ayar.js aboneCiz;
    modül yüklenemezse beklenmez) gelene dek yalnız iskeleti gösterir; ikisi gelince aynı karede açılır. #ay-kota yeni düğümle değişir:
-   iskelet abonelik dökümünün altına kaymaz (önce 390 px'te 0,15, 600–899 px'te 0,2 düzen kayması). Hak yanıtı hiç gelmezse (hak-cip.js
-   yüklenmedi) 12 sn sonra bölüm iskeletle açılır; abonelik ve iptal erişilebilir kalır. */
-var AY_K=null,AY_UST=false,AY_SURE=0;
-function ayUstHazir(){AY_UST=true;ayPlanCiz();
-  if(!AY_K&&!AY_SURE)AY_SURE=setTimeout(function(){var s=$('#p-plan [data-ay-bekle]');if(s&&!AY_K)s.removeAttribute('data-ay-bekle')},12000)}
+   iskelet abonelik dökümünün altına kaymaz (önce 390 px'te 0,15, 600–899 px'te 0,2 düzen kayması).
+   İnceleme: 12 sn yedek süre sayfa kurulurken (ayarSekmeKur) başlar; hak yanıtı ya da abonelik özeti (hesap-ayar.js isteği asılı) gelmezse
+   bölüm yine açılır: gelen hak yanıtı çizilir, gelmediyse iskelet yerine var olan "Hak bilgisi şu an alınamadı." ve plan adı; abonelik ve iptal
+   erişilir. Açılınca birincil yeniden seçilir (panel.js gözlemcisi data-ay-bekle'yi izlemez; "Planları gör" amberi kalır). */
+var AY_K=null,AY_UST=false,AY_SURE=false;
+function ayUstHazir(){AY_UST=true;ayPlanCiz()}
 function ayPlanCiz(){
-  var k=$('#ay-kota');if(!AY_K||!AY_UST||AY_K.ciz||!k)return;AY_K.ciz=true;
+  var k=$('#ay-kota');if(!AY_K||!(AY_UST||AY_SURE)||AY_K.ciz||!k)return;AY_K.ciz=true;
   var s=k.closest('[data-ay-bekle]'),n=k.cloneNode(false);k.parentNode.replaceChild(n,k);
-  planSatir(AY_K.r);kotaCiz(AY_K.r,n);if(s)s.removeAttribute('data-ay-bekle');
+  planSatir(AY_K.r);kotaCiz(AY_K.r,n);if(s)ayAc(s);
+}
+function ayAc(s){s.removeAttribute('data-ay-bekle');if(typeof window.smcBirincil==='function')window.smcBirincil()}
+function ayZamanAsimi(){AY_SURE=true;var s=$('#p-plan [data-ay-bekle]');if(!s)return;
+  if(AY_K){ayPlanCiz();return}
+  var k=$('#ay-kota');if(k){var n=k.cloneNode(false);k.parentNode.replaceChild(n,k);kotaCiz(null,n)}
+  planSatir(null);ayAc(s);
 }
 /* T9: Ayarlar sekmeleri (kit sekmeBagla tıklama/ok tuşlarını kurar). Açılış sekmesi ?sekme= ya da #sil'den; seçim adrese
    ?sekme= olarak yazılır (geri tuşu yığılmaz). Plan ve kullanım hak hapının /gen/quota yanıtını kullanır (ikinci istek yok). */
@@ -2272,7 +2280,7 @@ function ayarSekmeKur(){
     try{history.replaceState(history.state,'',location.pathname+(ara.length?'?'+ara.join('&'):'')+location.hash)}catch(err){}});
   ayarTazeleKur();
   if(!$('#ay-kota'))return;
-  kotaAl(function(r){AY_K={r:r};ayPlanCiz()});
+  kotaAl(function(r){AY_K={r:r};ayPlanCiz()});setTimeout(ayZamanAsimi,12000);
 }
 /* hsux7 (HI-14): başka sekmede doğrulayıp dönen kullanıcı — sekme görünür olunca, yalnız adres doğrulanmamışken ya da yeni adres beklerken bir kez
    /auth/me istenir; e-posta, doğrulama ve bekleyen adres güncellenir, kutu ve rozet yeniden çizilir (hesap-ayar.js dogrulaDurum). Sürekli yoklama yok;

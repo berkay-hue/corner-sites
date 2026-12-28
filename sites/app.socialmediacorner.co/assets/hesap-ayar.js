@@ -186,10 +186,13 @@ function abOnay(ac){var on=$('#ab-onay'),b=$('#ab-iptal-ac');if(!on||!b)return;
   on.hidden=!ac;b.setAttribute('aria-expanded',ac?'true':'false')}
 function aboneCiz(){
   var k=$('#ay-abone');if(!k)return;var a=abone(),sira=$('#ab-iptal-sira');
-  if(!a){k.hidden=true;if(sira)sira.hidden=true;abOnay(false);return}
-  /* hsux11: abonelik dökümü varken J'nin tek satırlık plan adı (#ay-plan) ve deneme notu gösterilmez (Plan satırı iki kez çıkmaz) */
-  ['#ay-plan','#ay-plan-not'].forEach(function(x){var e=$(x);if(e)e.hidden=true});
+  if(!a){k.hidden=true;k.removeAttribute('data-ab-gecerli');if(sira)sira.hidden=true;abOnay(false);return}
   var tr=abTarih(a.donem_bitis),gecti=abMs(a.donem_bitis)<Date.now(),durum=$('#ab-durum'),rz;
+  /* hsux11: abonelik hâlâ geçerliyken (etkin, ödeme alınamadı, iptal edildi ama dönem sürüyor) J'nin tek satırlık plan adı (#ay-plan) ve
+     deneme notu gösterilmez (Plan satırı iki kez çıkmaz). İnceleme: bitmiş abonelikte (Sona erdi) şu anki plan J satırında kalır (menü ve hapla aynı) */
+  var gec=abIptalEdilir(a)||(a.durum==='iptal'&&!!tr&&!gecti),pp=$('#ay-plan'),pn=$('#ay-plan-not'),pa=$('#ay-plan-ad');
+  if(gec)k.setAttribute('data-ab-gecerli','');else k.removeAttribute('data-ab-gecerli');
+  if(pp)pp.hidden=gec||!(pa&&pa.textContent);if(pn)pn.hidden=!pp||pp.hidden||!pn.textContent;
   $('#ab-plan').textContent=AB_PLAN[a.plan]||String(a.plan||'').slice(0,40);
   $('#ab-donem').textContent=t(AB_DONEM[a.donem]||'')||String(a.donem||'').slice(0,40);
   durum.textContent='';

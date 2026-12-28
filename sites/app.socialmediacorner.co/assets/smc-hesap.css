@@ -1087,6 +1087,7 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle[aria-disabled="true"]:hover{b
    Tek yükleme: hak yanıtı ve abonelik özeti gelene dek (data-ay-bekle, smc-hesap.js ayPlanCiz) bölümde yalnız başlık ve iskelet görünür;
    döküm, iptal satırları ve "Planları gör" ikisi gelince aynı karede açılır (iskelet dökümün altına kaymaz). */
 body[data-sayfa="ayarlar"] .st-icerik [data-ay-bekle]>:not(h2):not(.ay-kota){display:none}
-/* plan adının altındaki deneme bitişi ve hak listesinin altındaki yenilenme satırı: sönük tek satır */
-body[data-sayfa="ayarlar"] .st-icerik .ay-plan-not,
+/* plan adının altındaki deneme bitişi ve hak listesinin altındaki yenilenme satırı: sönük tek satır. İnceleme: deneme bitişi .sheet>p
+   (--ink2) kuralından daha özgül seçiciyle; iki not satırı aynı renkte */
+body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>.ay-plan-not,
 body[data-sayfa="ayarlar"] .st-icerik .ay-kota-not{margin:0;color:var(--ck-mute);font:var(--t-13)}

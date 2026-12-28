@@ -1,14 +1,17 @@
 // node --test src/smc-hesap-hsux11.test.mjs — hsux11: Ayarlar › Plan ve kullanım (TR /hesap/ayarlar?sekme=plan, EN /en/hesap/settings), yalnız istemci.
 // 1) Plan adı (OZ-7, K10): abonelik dökümü (#ay-abone) yokken (demo, yönetimden verilen plan, enterprise) tek satır "Plan  {ad}"; ad ust-hesap.js
-//    PLAN_AD ile aynı (J'deki kopya burada UH ile karşılaştırılır). Abonelik varsa satır çıkmaz (hesap-ayar.js aboneCiz de gizler).
+//    PLAN_AD ile aynı (J'deki kopya burada UH ile karşılaştırılır). Geçerli abonelik varsa satır çıkmaz (hesap-ayar.js aboneCiz de gizler);
+//    bitmiş abonelikte (Sona erdi) şu anki plan bu satırda kalır (inceleme bulgu 1).
 // 2) Deneme bitişi (VE-5): demo'da plan adının altında hak-cip.js'teki "deneme {tarih} tarihinde biter" kalıbı (Europe/Istanbul).
 // 3) Hak yenilenme günü (VE-6 a): kota listesinin altında sönük tek satır. Demo: HC'deki "Her üretim 1 hak kullanır; deneme hakkı yenilenmez."
-//    Öbür planlarda sayılı hak varsa HC'deki "{t} tarihinde yenilenir." (ayın ilk günü, smcHak.ayYenile). Pro'daki "Sonraki yenileme" ayrı satır.
+//    Öbür planlarda sayılı hak varsa HC'deki "Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir." (inceleme bulgu 3: öznesiz tarih cümlesi
+//    yerine). Pro'daki "Sonraki yenileme" (abonelik dönemi) ayrı satır.
 // 4) Sınırsız (K10): limit ≥ 1e6 → HC'deki "Sınırsız", çubuk yok (eşik HC sinirsiz() ile aynı); sayılar sayi() ile. Hap ve sekme aynı sayı/kelime.
 // 5) Tek yükleme (hsux7 notu: Plan CLS 0,12): bölüm hak yanıtı + abonelik özeti gelene dek yalnız iskelet; #ay-kota yeni düğümle değişir.
+//    12 sn yedek süre ayarSekmeKur'da başlar; dolunca bölüm açılır, iskelet yerine var olan hata cümlesi, birincil yeniden seçilir (bulgu 2).
 // 6) 561–768 px "Sonraki yenileme" kırılması (hsux7 notu): 88 px döküm sütunu kalktı.
 // Yeni hak/plan/ödeme dizesi yok: J'ye eklenen EN çiftlerinin hepsi HC'de T(…) olarak var (test 4c).
-// ?v: smc-hesap.js f97 (33 HTML), smc-hesap.css f70 (12 HTML); MV hesap-ayar f11.
+// ?v: smc-hesap.js f98 (33 HTML), smc-hesap.css f71 (12 HTML); MV hesap-ayar f12.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -50,27 +53,29 @@ test("1b) PLAN_AD: J'deki kopya ust-hesap.js ile bayt bayt aynı; HC sınırsız
   assert.ok(HC.includes("T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.')"));
   assert.ok(HC.includes("T(t1+' tarihinde yenilenir.','Renews on '+t1+'.')"));
   assert.ok(HC.includes("T('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.','Each generation uses 1 credit; trial credits don’t renew.')"));
+  assert.ok(HC.includes("T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; credits renew on the 1st of the month.')"));
   assert.ok(HC.includes("ust=T('Sınırsız','Unlimited')"));
 });
 
 /* ================= yeni dize 0 ================= */
 test("4c) i18n: hsux11 kodundaki her t('…') dizesi ya J sözlüğünde zaten vardı ya da HC'den taşındı; taşınanlar HC'deki TR/EN çiftiyle aynı", () => {
   const ek = JSON.parse(/\(function\(o\)\{for\(var k in o\)if\(!Object\.prototype\.hasOwnProperty\.call\(EN,k\)\)EN\[k\]=o\[k\]\}\)\((\{[\s\S]*?\})\);/.exec(PLAN_KOD)[1]);
-  assert.deepEqual(Object.keys(ek).sort(), ["Deneme {t} tarihinde biter.", "Her üretim 1 hak kullanır; deneme hakkı yenilenmez.", "Sınırsız", "{t} tarihinde yenilenir."].sort());
+  assert.deepEqual(Object.keys(ek).sort(), ["Deneme {t} tarihinde biter.", "Her üretim 1 hak kullanır; deneme hakkı yenilenmez.", "Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.", "Sınırsız"].sort());
   // HC'deki karşılıklar ({t} = tarih değişkeni; cümle başı büyük harf)
   const HC_CIFT = {
     "Sınırsız": ["'Sınırsız'", "'Unlimited'"],
     "Her üretim 1 hak kullanır; deneme hakkı yenilenmez.": ["'Her üretim 1 hak kullanır; deneme hakkı yenilenmez.'", "'Each generation uses 1 credit; trial credits don’t renew.'"],
-    "{t} tarihinde yenilenir.": ["' tarihinde yenilenir.'", "'Renews on '"],
+    "Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.": ["'Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.'", "'Each generation uses 1 credit; credits renew on the 1st of the month.'"],
     "Deneme {t} tarihinde biter.": ["'; deneme '+bt+' tarihinde biter.'", "'; the trial ends on '+bt+'.'"],
   };
   for (const [tr, [h1, h2]] of Object.entries(HC_CIFT)) { assert.ok(HC.includes(h1), h1); assert.ok(HC.includes(h2), h2); }
   assert.equal(ek["Sınırsız"], "Unlimited");
   assert.equal(ek["Her üretim 1 hak kullanır; deneme hakkı yenilenmez."], "Each generation uses 1 credit; trial credits don’t renew.");
-  assert.equal(ek["{t} tarihinde yenilenir."], "Renews on {t}.");
+  assert.equal(ek["Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir."], "Each generation uses 1 credit; credits renew on the 1st of the month.");
+  assert.ok(!("{t} tarihinde yenilenir." in ek) && !PLAN_KOD.includes("ayYenile"), "öznesiz tarih cümlesi kalktı");
   assert.equal(ek["Deneme {t} tarihinde biter."], "The trial ends on {t}.");
   // hsux11 kodundaki bütün t('…') dizeleri: eski sözlükte (J satır 8) ya da taşınan dörtte
-  const kod = dilim(PLAN_KOD, "function planSatir(r){", "\nfunction ayPlanCiz(){");
+  const kod = dilim(PLAN_KOD, "function planSatir(r){", "\nfunction ayZamanAsimi(){");
   const dizeler = [...new Set([...kod.matchAll(/\bt\('([^']+)'/g)].map((x) => x[1]))];
   assert.ok(dizeler.length >= 10, String(dizeler.length));
   for (const s of dizeler) assert.ok(s in ek || SOZLUK.includes(JSON.stringify(s) + ":"), "yeni dize: " + s);
@@ -79,7 +84,7 @@ test("4c) i18n: hsux11 kodundaki her t('…') dizesi ya J sözlüğünde zaten v
 });
 
 /* ================= J vm ================= */
-function jKur({ dil = "tr", u = null, abone = false, simdi = Date.UTC(2026, 11, 28, 9) } = {}) {
+function jKur({ dil = "tr", u = null, abone = false, gecerli = true, simdi = Date.UTC(2026, 11, 28, 9) } = {}) {
   class E {
     constructor(tag, id) { this.tagName = tag; this.id = id || ""; this.attrs = {}; this.children = []; this.hidden = false; this._t = ""; this.className = ""; this.parentNode = null; this.value = 0; }
     set textContent(v) { this._t = String(v); this.children = []; }
@@ -96,24 +101,24 @@ function jKur({ dil = "tr", u = null, abone = false, simdi = Date.UTC(2026, 11, 
   const sec = new E("section"); sec.setAttribute("data-ay-bekle", "");
   for (const id of ["ay-plan", "ay-plan-ad", "ay-plan-not", "ay-abone", "ay-kota"]) byId[id] = new E(id === "ay-kota" ? "div" : "x", id);
   for (const id of ["ay-plan", "ay-plan-not", "ay-abone"]) byId[id].hidden = true;
-  byId["ay-abone"].hidden = !abone;
+  byId["ay-abone"].hidden = !abone; if (abone && gecerli) byId["ay-abone"].setAttribute("data-ab-gecerli", "");
   byId["ay-plan"].appendChild(byId["ay-plan-ad"]);
   for (const id of ["ay-plan", "ay-plan-not", "ay-abone", "ay-kota"]) sec.appendChild(byId[id]);
   byId["ay-kota"].className = "ay-kota"; byId["ay-kota"].setAttribute("aria-busy", "true"); byId["ay-kota"].appendChild(new E("span"));
-  const zaman = [];
+  const zaman = [], birincil = [];
   const ctx = {
-    window: { smcHak: { ayYenile: () => "2026-12-31T22:00:00.000Z" } }, Date: class extends Date { static now() { return simdi; } }, Object, JSON, Math, Number, String, isFinite,
+    window: { smcBirincil: () => birincil.push(sec.hasAttribute("data-ay-bekle")) }, Date: class extends Date { static now() { return simdi; } }, Object, JSON, Math, Number, String, isFinite,
     setTimeout: (f, ms) => { zaman.push([f, ms]); return zaman.length; },
     d: { createElement: (t) => new E(t), createTextNode: (x) => ({ textContent: x }) },
     $: (s) => { if (s === "#p-plan [data-ay-bekle]") return sec.hasAttribute("data-ay-bekle") ? sec : null; if (s[0] === "#") { const id = s.slice(1); return sec.children.find((c) => c.id === id) || byId[id] || null; } return null; },
     dil, KULLANICI: u,
   };
   const yard = SOZLUK + "\n" + ["function el(", "function t(s,p){", "function LOC(){", "function sayi(n){", "function kartBitir(k){"].map((b) => dilim(J, b, "\n")).join("");
-  vm.runInNewContext(yard + PLAN_KOD.slice(0, PLAN_KOD.lastIndexOf("/* T9:")) + "\nthis.f={kotaCiz,planSatir,ayUstHazir,ayPlanCiz,kotaAl,AY:function(r){AY_K={r:r};ayPlanCiz()}};", ctx);
+  vm.runInNewContext(yard + PLAN_KOD.slice(0, PLAN_KOD.lastIndexOf("/* T9:")) + "\nthis.f={kotaCiz,planSatir,ayUstHazir,ayPlanCiz,ayZamanAsimi,kotaAl,AY:function(r){AY_K={r:r};ayPlanCiz()}};", ctx);
   const kota = () => sec.children.find((c) => c.id === "ay-kota");
   const satirlar = () => kota().children.filter((c) => c.tagName === "ul").flatMap((u) => u.children).map((li) => li.textContent + (li.children.some((c) => c.tagName === "progress") ? " [çubuk]" : ""));
   const notlar = () => kota().children.filter((c) => c.tagName === "p").map((p) => p.className + ": " + p.textContent);
-  return { f: ctx.f, byId, sec, kota, satirlar, notlar, zaman, ctx };
+  return { f: ctx.f, byId, sec, kota, satirlar, notlar, zaman, birincil, ctx };
 }
 const Q = {
   demo: { ok: true, left: 3, cap: 40, plan: "demo", trial_ends_at: "2027-01-07T09:00:00.000Z", month: { linkedin_blog: { used: 1, limit: 4 }, video_gorsel: { used: 0, limit: 1 } }, seslendirme: { limit: 0, used: 0, ek: 0, kalan: 0 } },
@@ -150,9 +155,12 @@ test("3) kotaCiz: listenin altında yenilenme satırı — demo 'deneme hakkı y
   assert.equal(de.notlar()[1], "ay-kota-not: Each generation uses 1 credit; trial credits don’t renew.");
   const p = jKur(); p.f.kotaCiz(Q.pro, p.kota());
   assert.deepEqual(p.satirlar(), ["LinkedIn+Blog56/60 kaldı [çubuk]", "Video+Görsel27/30 kaldı [çubuk]", "Seslendirme hakkı5/6 kaldı [çubuk]"]);
-  assert.deepEqual(p.notlar(), ["ince: Bu ay", "ay-kota-not: 1 Ocak 2027 tarihinde yenilenir."]);
+  assert.deepEqual(p.notlar(), ["ince: Bu ay", "ay-kota-not: Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir."]);
   const pe = jKur({ dil: "en" }); pe.f.kotaCiz(Q.pro, pe.kota());
-  assert.equal(pe.notlar()[1], "ay-kota-not: Renews on 1 January 2027.");
+  assert.equal(pe.notlar()[1], "ay-kota-not: Each generation uses 1 credit; credits renew on the 1st of the month.");
+  // ek hak yanında da özne açık (bulgu 3): "+1.200 ek hak" satırının altındaki cümle hakkın kendisini söyler, tarih yok
+  const bk = jKur(); bk.f.kotaCiz(Q.buyuk, bk.kota());
+  assert.deepEqual(bk.notlar(), ["ince: Bu ay", "ay-kota-not: Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir."]);
   const h = jKur(); h.f.kotaCiz(null, h.kota()); assert.deepEqual(h.notlar(), ["ince: Hak bilgisi şu an alınamadı."]);
   const b = jKur(); b.f.kotaCiz({ ...Q.demo, trial_ended: true }, b.kota()); assert.equal(b.kota().textContent, "Deneme bitti");
   // yenilenme günü abonelik döneminden ayrı satır: kota bölümünde "Sonraki yenileme" yazılmaz (o JA dökümünde)
@@ -176,9 +184,12 @@ test("1c/2) planSatir: abonelik yokken 'Plan {ad}' (demo/basic/enterprise; /auth
   // deneme bittiyse bitiş satırı yok (geçmiş tarih "biter" demez)
   const b = jKur({ u: { plan: "demo", trial_ends_at: "2026-12-20T09:00:00.000Z", trial_ended: true } }); b.f.planSatir(Q.demo);
   assert.equal(b.byId["ay-plan-not"].hidden, true); assert.equal(b.byId["ay-plan-ad"].textContent, "Demo");
-  // abonelik dökümü görünürken plan satırı ikinci kez çıkmaz
+  // geçerli abonelik dökümü görünürken plan satırı ikinci kez çıkmaz
   const a = jKur({ u: { plan: "pro" }, abone: true }); a.f.planSatir(Q.pro);
   assert.equal(a.byId["ay-plan"].hidden, true); assert.equal(a.byId["ay-plan-not"].hidden, true);
+  // bulgu 1: abonelik bitti (döküm "Sona erdi"), yönetimden Basic verildi → şu anki plan satırda (menü ve hapla aynı kelime)
+  const bt = jKur({ u: { plan: "basic" }, abone: true, gecerli: false }); bt.f.planSatir(Q.pro);
+  assert.equal(bt.byId["ay-plan"].hidden, false); assert.equal(bt.byId["ay-plan-ad"].textContent, "Basic");
 });
 
 test("5a) tek yükleme: hak yanıtı ve abonelik özeti ikisi gelmeden çizim yok; gelince #ay-kota yeni düğüm, data-ay-bekle kalkar, bir kez çizilir", () => {
@@ -195,16 +206,27 @@ test("5a) tek yükleme: hak yanıtı ve abonelik özeti ikisi gelmeden çizim yo
   }
 });
 
-test("5b) hak yanıtı hiç gelmezse 12 sn sonra bölüm iskeletle açılır (abonelik ve iptal erişilir); yanıt sonradan gelince yine çizilir", () => {
-  const k = jKur({ u: { plan: "pro" } });
-  k.f.ayUstHazir();
-  assert.equal(k.zaman.length, 1); assert.equal(k.zaman[0][1], 12000);
-  k.zaman[0][0]();
-  assert.equal(k.sec.hasAttribute("data-ay-bekle"), false);
-  assert.equal(k.kota().getAttribute("aria-busy"), "true", "iskelet duruyor");
-  k.f.AY(Q.pro); assert.equal(k.satirlar().length, 3);
-  // yanıt önce geldiyse zamanlayıcı kurulmaz
-  const k2 = jKur({ u: { plan: "pro" } }); k2.f.AY(Q.pro); k2.f.ayUstHazir(); assert.equal(k2.zaman.length, 0);
+test("5b) 12 sn yedek: hak yanıtı gelmezse bölüm açılır, iskelet yerine var olan hata cümlesi + plan adı, birincil yeniden seçilir; yanıt sonra gelince çizilir", () => {
+  // hak yanıtı da abonelik özeti de gelmedi (hesap-ayar.js isteği asılı + hak-cip.js yok)
+  const k = jKur({ u: { plan: "pro" } }), eski = k.kota();
+  k.f.ayZamanAsimi();
+  assert.equal(k.sec.hasAttribute("data-ay-bekle"), false, "bölüm açık (abonelik ve iptal erişilir)");
+  assert.notEqual(k.kota(), eski); assert.equal(k.kota().hasAttribute("aria-busy"), false, "takılı iskelet yok");
+  assert.deepEqual(k.notlar(), ["ince: Hak bilgisi şu an alınamadı."]);
+  assert.equal(k.byId["ay-plan"].hidden, false); assert.equal(k.byId["ay-plan-ad"].textContent, "Pro");
+  assert.deepEqual(k.birincil, [false], "data-ay-bekle kalktıktan sonra smcBirincil bir kez");
+  k.f.AY(Q.pro); assert.equal(k.satirlar().length, 3, "yanıt sonradan gelince yine çizilir");
+  // hak yanıtı geldi ama abonelik özeti gelmedi (modül asılı): süre dolunca hak çizilir
+  const m = jKur({ u: { plan: "pro" } }); m.f.AY(Q.pro);
+  assert.equal(m.sec.hasAttribute("data-ay-bekle"), true, "özet beklenir");
+  m.f.ayZamanAsimi();
+  assert.equal(m.sec.hasAttribute("data-ay-bekle"), false); assert.equal(m.satirlar().length, 3); assert.deepEqual(m.birincil, [false]);
+  // ikisi de zamanında geldiyse süre dolunca hiçbir şey değişmez
+  const n = jKur({ u: { plan: "pro" } }); n.f.AY(Q.pro); n.f.ayUstHazir(); const y = n.kota();
+  assert.deepEqual(n.birincil, [false], "normal yolda da açılınca birincil seçilir");
+  n.f.ayZamanAsimi(); assert.equal(n.kota(), y); assert.deepEqual(n.birincil, [false]);
+  // süre modül hazır olmayı beklemez: ayarSekmeKur'da kotaAl ile birlikte kurulur; ayUstHazir süre kurmaz
+  assert.ok(!dilim(PLAN_KOD, "function ayUstHazir(){", "}").includes("setTimeout"));
 });
 
 test("5c) bağlantılar: modül hazır (MOD_HAZIR), ayarDogrula ve modül yüklenemedi dalı ayUstHazir çağırır; ayarSekmeKur kotaAl ile AY_K kurar", () => {
@@ -212,7 +234,7 @@ test("5c) bağlantılar: modül hazır (MOD_HAZIR), ayarDogrula ve modül yükle
   assert.ok(J.includes("function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();ayUstHazir()}}"));
   assert.ok(J.includes("else if(ad==='hesap-ayar.js'){modHata(ad,$('.ayar .ekran-bas')||$('#icerik'));ayUstHazir()}"));
   const a = dilim(J, "function ayarSekmeKur(){", "\n}\n");
-  assert.ok(a.includes("if(!$('#ay-kota'))return;\n  kotaAl(function(r){AY_K={r:r};ayPlanCiz()});"));
+  assert.ok(a.includes("if(!$('#ay-kota'))return;\n  kotaAl(function(r){AY_K={r:r};ayPlanCiz()});setTimeout(ayZamanAsimi,12000);"));
   assert.ok(!/kotaCiz\(r,ak\)/.test(a));
 });
 
@@ -247,7 +269,7 @@ test("4d) hap ve Plan sekmesi aynı sayıyı/kelimeyi yazar: demo 3/4, Pro 56/60
 });
 
 /* ================= hesap-ayar.js ================= */
-function jaKur(abonelik) {
+function jaKur(abonelik, planAd = "Basic", not = "") {
   class E {
     constructor(tag, id) { this.tagName = tag; this.id = id || ""; this.attrs = {}; this.children = []; this.hidden = false; this._t = ""; this.ev = {}; this.className = ""; this.parentNode = null; }
     set textContent(v) { this._t = String(v); this.children = []; } get textContent() { return this._t + this.children.map((c) => c.textContent).join(""); }
@@ -255,10 +277,11 @@ function jaKur(abonelik) {
     hasAttribute(k) { return k in this.attrs; } removeAttribute(k) { delete this.attrs[k]; } addEventListener(t, f) { (this.ev[t] = this.ev[t] || []).push(f); } closest() { return null; } focus() {}
   }
   const byId = {};
-  for (const id of ["ay-abone", "ab-plan", "ab-donem", "ab-durum", "ab-tarih-ad", "ab-tarih", "ab-iptal-sira", "ab-onay", "ab-onay-metin", "ab-sonuc", "ay-viral-ek", "ay-plan", "ay-plan-not"]) byId[id] = new E("div", id);
+  for (const id of ["ay-abone", "ab-plan", "ab-donem", "ab-durum", "ab-tarih-ad", "ab-tarih", "ab-iptal-sira", "ab-onay", "ab-onay-metin", "ab-sonuc", "ay-viral-ek", "ay-plan", "ay-plan-ad", "ay-plan-not"]) byId[id] = new E("div", id);
   new E("div").appendChild(byId["ab-tarih"]);
   for (const id of ["ay-abone", "ab-iptal-sira", "ab-onay", "ay-viral-ek"]) byId[id].hidden = true;
   byId["ay-plan"].hidden = false; byId["ay-plan-not"].hidden = false; // J önce çizdi (zaman aşımı yolu)
+  byId["ay-plan-ad"].textContent = planAd; byId["ay-plan-not"].textContent = not;
   const U = { email: "a@b.co", ...(abonelik && { abonelik }) };
   const C = { $: (s) => (s[0] === "#" ? byId[s.slice(1)] || null : null), $$: () => [], el: (tag, cls, txt) => { const e = new E(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; },
     t: (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k) => (p[k] != null ? String(p[k]) : m)) : s), dil: "tr", ORNEK: false, perf() {}, hataYaz() {}, epostaBak() {}, ilkHata() {}, bildir() {},
@@ -269,10 +292,27 @@ function jaKur(abonelik) {
   ctx.window.ckModul["hesap-ayar"].kur(C).dogrulaDurum();
   return byId;
 }
-test("1d) hesap-ayar.js aboneCiz: abonelik varken #ay-plan ve #ay-plan-not gizlenir; yokken dokunulmaz; döküm metinleri aynı", () => {
+test("1d) hesap-ayar.js aboneCiz: geçerli abonelikte #ay-plan ve #ay-plan-not gizlenir; bitmiş abonelikte şu anki plan kalır; yokken dokunulmaz", () => {
   const a = jaKur({ plan: "pro", donem: "aylik", para: "try", durum: "aktif", donem_bitis: "2099-01-20 10:00:00" });
   assert.equal(a["ay-abone"].hidden, false); assert.equal(a["ay-plan"].hidden, true); assert.equal(a["ay-plan-not"].hidden, true);
+  assert.equal(a["ay-abone"].hasAttribute("data-ab-gecerli"), true);
   assert.equal(a["ab-plan"].textContent, "Pro"); assert.equal(a["ab-tarih-ad"].textContent, "Sonraki yenileme");
+  // ödeme alınamadı ve iptal edildi ama dönem sürüyor: abonelik hâlâ geçerli, satır gizli
+  for (const durum of ["odenmedi", "iptal"]) {
+    const g = jaKur({ plan: "pro", donem: "aylik", para: "try", durum, donem_bitis: "2099-01-20 10:00:00" });
+    assert.equal(g["ay-plan"].hidden, true, durum); assert.equal(g["ay-abone"].hasAttribute("data-ab-gecerli"), true, durum);
+  }
+  // bulgu 1: abonelik bitti + yönetimden Basic → döküm "Sona erdi", şu anki plan J satırında (menü ve hapla aynı)
+  const b = jaKur({ plan: "pro", donem: "aylik", para: "try", durum: "bitti", donem_bitis: "2026-11-20 10:00:00" });
+  assert.equal(b["ay-abone"].hidden, false); assert.equal(b["ay-abone"].hasAttribute("data-ab-gecerli"), false);
+  assert.equal(b["ay-plan"].hidden, false); assert.equal(b["ay-plan-ad"].textContent, "Basic"); assert.equal(b["ay-plan-not"].hidden, true, "boş not gizli");
+  assert.equal(b["ab-durum"].textContent, "Sona erdi"); assert.equal(b["ab-tarih-ad"].textContent, "Bitiş tarihi");
+  // iptal edilmiş ve dönemi geçmiş: geçerli değil, şu anki plan (deneme notu dahil) görünür
+  const ip = jaKur({ plan: "pro", donem: "aylik", para: "try", durum: "iptal", donem_bitis: "2026-11-20 10:00:00" }, "Demo", "Deneme 7 Ocak 2027 tarihinde biter.");
+  assert.equal(ip["ay-plan"].hidden, false); assert.equal(ip["ay-plan-not"].hidden, false);
+  // J henüz çizmediyse (ad boş) boş satır açılmaz; J planSatir sonra data-ab-gecerli'ye bakar
+  const bos = jaKur({ plan: "pro", donem: "aylik", para: "try", durum: "bitti", donem_bitis: "2026-11-20 10:00:00" }, "");
+  assert.equal(bos["ay-plan"].hidden, true); assert.equal(bos["ay-plan-not"].hidden, true);
   const y = jaKur(null);
   assert.equal(y["ay-abone"].hidden, true); assert.equal(y["ay-plan"].hidden, false, "abonelik yokken J'nin satırı kalır");
   // iptal akışı ve ödeme dönüşü dizeleri yerinde (bu faz dokunmaz)
@@ -285,7 +325,9 @@ test("6/5) CSS: 88 px döküm sütunu kalktı (561–768 px 112 px); bekleme kur
   assert.ok(SH.includes('body[data-sayfa="ayarlar"] .st-icerik .dokum>div{display:grid;grid-template-columns:var(--dokum-sutun) minmax(0,1fr);'));
   const b = SH.slice(SH.indexOf("/* ===== hsux11"));
   assert.ok(b.includes('body[data-sayfa="ayarlar"] .st-icerik [data-ay-bekle]>:not(h2):not(.ay-kota){display:none}'));
-  assert.ok(b.includes('body[data-sayfa="ayarlar"] .st-icerik .ay-plan-not,\nbody[data-sayfa="ayarlar"] .st-icerik .ay-kota-not{margin:0;color:var(--ck-mute);font:var(--t-13)}'));
+  // bulgu 4: deneme bitişi .sheet>p (--ink2) kuralından daha özgül; iki not satırı aynı --ck-mute
+  assert.ok(b.includes('body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>.ay-plan-not,\nbody[data-sayfa="ayarlar"] .st-icerik .ay-kota-not{margin:0;color:var(--ck-mute);font:var(--t-13)}'));
+  assert.ok(SH.includes('body[data-sayfa="ayarlar"] .st-icerik .kol.ayar .ck-sekme-panel>.sheet>p{'), "ezilen kural (605) yerinde");
   const k = yorumsuz(b);
   for (const s of k.split("\n").map((x) => x.trim()).filter((x) => x.startsWith("body"))) assert.match(s, /^body\[data-sayfa="ayarlar"\]/, s);
   assert.ok(!/#[0-9a-f]{3,6}\b|\d+px|!important/.test(k));
@@ -294,19 +336,19 @@ test("6/5) CSS: 88 px döküm sütunu kalktı (561–768 px 112 px); bekleme kur
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f97 (33), smc-hesap.css f70 (12) TR + EN; eski f96 / f69 hiçbir HTML'de yok; MV hesap-ayar f11; V tablolarında f97 başta", () => {
+test("?v: smc-hesap.js f98 (33), smc-hesap.css f71 (12) TR + EN; eski f96–f97 / f69–f70 hiçbir HTML'de yok; MV hesap-ayar f12; V tablolarında f98 başta", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f97" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f70">/g) || []).length;
-    assert.ok(!/smc-hesap\.js\?v=f96"|smc-hesap\.css\?v=f69"/.test(h), p);
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f98" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f71">/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f9[67]"|smc-hesap\.css\?v=f(69|70)"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f11','hesap-kurulum\.js':'f7'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f12','hesap-kurulum\.js':'f7'\}/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f97", "f96", "f95",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f98", "f97", "f96", "f95",'), f);
 });
