@@ -4,7 +4,7 @@
    (smc-hesap.js yokla() ile aynı eşleme): 200 → üye · 401 → token silinir, misafir · 403 origin/404/503 not_ready (hesaplar
    kapalı) → misafir, token korunur · ağ hatası → üye görünümü kalır (doğrulanamadı; Çıkış yine çalışır).
    Çıkış mevcut akışın aynısı: POST /auth/logout → token iki depodan silinir → "Çıkış yaptın." notu → giriş sayfası.
-   Hesap sayfaları (body[data-sayfa]): istek atılmaz; menü smc-hesap.js'in [data-oturum] açmasıyla görünür, Çıkış #cikis ile
+   Hesap kabuğu (body[data-sayfa]): istek atılmaz; menü smc-hesap.js'in [data-oturum] açmasıyla görünür, Çıkış #cikis ile
    smc-hesap.js cikisKur'da kalır. Burada menü klavye/fare davranışı kurulur; Yönetim bağlantısı ve plan satırı (menuUye)
    smc-hesap.js'in verdiği kullanıcıyla (window.smcUye + 'smc-uye' olayı) yine burada yazılır. Stüdyo/Planlar'da /auth/me 200 olunca
    aynı sözleşmeyi bu betik yayar (fyux9: window.smcUye + 'smc-uye'; Planlar'da fiyat-plan.js "Şu anki planın" için okur).
@@ -458,17 +458,18 @@ function menuUye(u){
 }
 /* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Ayarlar'da.
    Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner.
-   kaux4 (VE-1): tazelemede (bfcache dönüşü, sekme dönüşü) email_verified:true gelirse uyarı kalkar; odak içindeyse sayfa başlığına geçer */
+   kaux4 (VE-1): tazelemede (bfcache dönüşü, sekme dönüşü) email_verified:true gelirse uyarı kalkar; odak içindeyse sayfa başlığına geçer.
+   kaux7 (OZ-1.2): bağlantı doğrudan Ayarlar'daki doğrulama kutusuna gider (#a-dogrula; smc-hesap.js dogrulaOdak odağı kutuya verir). Metin aynı */
 function dogrulaUyari(u){
   var ic=$('main#icerik'),x=ic&&$('.st-dogrula',ic);if(!ic)return;
   if(x){if(u.email_verified===true){var a=d.activeElement,od=!!(a&&x.contains(a));x.parentNode.removeChild(x);if(od)odakVer([])}return}
   if(u.email_verified!==false)return;
   var n=d.createElement('p'),a=d.createElement('a');n.className='not not-uyari st-dogrula';n.setAttribute('role','status');
   n.appendChild(d.createTextNode(T('E-posta adresin henüz doğrulanmadı; içerik üretmeden önce e-postandaki bağlantıya tıkla. ','Your email isn’t verified yet; click the link in your email before creating content. ')));
-  a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
+  a.href=EN?'/en/hesap/settings#a-dogrula':'/hesap/ayarlar#a-dogrula';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
   ic.insertBefore(n,ic.firstChild);
 }
-/* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). Hesap sayfalarında da
+/* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). Hesap kabuğunda da
    bu yazar (S4: smc-hesap.js'teki ikinci biçim kalktı); .smc-plan her çağrıda yenilenir. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 function planBas(u){
@@ -574,7 +575,7 @@ function meTazele(){return istek('/auth/me').then(donusMe)}
 window.addEventListener('pageshow',donusBak);
 /* kaux3 (HI-4): Stüdyo/Planlar'da açılıştaki /auth/me ağ ya da 5xx ile düştüyse (meIsle son dalı) bağlantı gelince (online) bir kez
    meTazele: yalnız hata sonrası, aynı anda tek istek; yanıt yine düşerse bir sonraki online olayında yeniden. Oturum ve kimlik eşlemesi
-   açılıştaki gibi (donusMe → meIsle). Hesap sayfalarında smc-hesap.js kendi hata ekranını toparlar. */
+   açılıştaki gibi (donusMe → meIsle). Hesap kabuğunda smc-hesap.js kendi hata ekranını toparlar. */
 var meHata=false,meSur=false;
 window.addEventListener('online',function(){if(!meHata||meSur||!ust||!API)return;meHata=false;meSur=true;meTazele().then(function(){meSur=false},function(){meSur=false})});
 /* kaux4 (VE-1 adım 2): sekme 60 sn'den uzun gizli kaldıysa görünür olunca bfcache dönüşüyle aynı yol (tazeleBak): belirteç ve sahip denetimi,

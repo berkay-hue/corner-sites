@@ -444,7 +444,26 @@ function formAc(odak,tetik){
 /* ---- form ---- */
 var form,konu,konuSay,konuHataEl,stil,stilSay,stilHataEl,hedef,hedefHataEl,uretB,formNotEl;
 function alanHata(inp,hEl,m){if(!hEl)return;hEl.textContent=m||'';hEl.hidden=!m;if(!inp)return;if(m)inp.setAttribute('aria-invalid','true');else inp.removeAttribute('aria-invalid')}
-function formNot(m,tur){if(!formNotEl)return;formNotEl.textContent=m||'';formNotEl.className='not'+(m&&tur?' not-'+tur:'')}
+function formNot(m,tur){if(!formNotEl)return;formNotEl.textContent=m||'';formNotEl.className='not'+(m&&tur?' not-'+tur:'');dogrulaNotEsitle()}
+/* kaux7 (OZ-1.3, STD §5 ★): doğrulanmamış üye (/auth/me email_verified:false; ust-hesap.js window.smcUye + 'smc-uye') üretimde 403 email_unverified
+   alır. Aynı cümle Üret'e basmadan Üret'in altında görünür (#st-dogrula-not, .not.not-uyari; canlı bölge değil, açılışta okunmaz) ve #uret'in
+   aria-describedby'ına bağlanır. Düğme pasif olmaz, karar sunucuda; Üret'e basınca 403 cümlesi #form-not'ta (role=alert) bugünkü gibi duyurulur,
+   o sürece not gizlenir (aynı cümle iki kez görünmez) ve bağ #form-not'a geçer. Doğrulanınca (tazelemede email_verified:true) not ve bağ kalkar.
+   Hak satırına (#st-form-alt) ve uretAciklama'nın kimliklerine dokunulmaz; doğrulanmış ya da misafirde not hiç oluşmaz. */
+var DOGRULA_SOZ=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
+var dogrulaGerek=false,dogrulaNotEl=null;
+function dogrulaNotEsitle(){
+  if(!uretB||!formNotEl)return;
+  var ayni=formNotEl.textContent===DOGRULA_SOZ;
+  if(dogrulaGerek&&!dogrulaNotEl&&formNotEl.parentNode){dogrulaNotEl=d.createElement('p');dogrulaNotEl.className='not not-uyari st-dogrula-not';dogrulaNotEl.id='st-dogrula-not';
+    dogrulaNotEl.textContent=DOGRULA_SOZ;formNotEl.parentNode.insertBefore(dogrulaNotEl,formNotEl)}
+  if(dogrulaNotEl)dogrulaNotEl.hidden=!dogrulaGerek||ayni;
+  var l=(uretB.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!=='st-dogrula-not'&&x!=='form-not'});
+  if(dogrulaGerek)l.push(ayni?'form-not':'st-dogrula-not');
+  var v=l.join(' ');if(v===(uretB.getAttribute('aria-describedby')||''))return;
+  if(v)uretB.setAttribute('aria-describedby',v);else uretB.removeAttribute('aria-describedby');
+}
+function dogrulaUye(u){dogrulaGerek=!!(u&&typeof u==='object'&&u.email_verified===false);dogrulaNotEsitle()}
 function cp(s){return Array.from(s).length}
 function sayacYaz(inp,say,max){if(!inp||!say)return;var n=inp.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
 /* gkux5 O9 (D4, DG-A1-1): konu ölçüsü sunucunun temizliğiyle aynı: NFC, kontrol ve görünmez karakterler atılır, boşluklar tek boşluk;
@@ -783,8 +802,8 @@ function hataIsle(h){
   if(k==='limit'){duvarGoster(h.scope==='plan'&&D.plan==='demo'?'demo':/^(global|plan|user)$/.test(h.scope||'')?h.scope:'user',true);return}
   if(k==='not_ready'){D.acik=false;depo('smc-acik',null);duvarGoster('yakinda',true);return}
   if(k==='llm_limit'){duvarGoster('kapasite',true);return}
-  /* doğrulanmamış smc hesabı (403 email_unverified, hak düşmez); yeniden gönderme Hesap sayfasında, kalıcı uyarı ust-hesap.js'te */
-  if(k==='email_unverified'){goster(D.kartVar?'sonuc':'bos',false);durum('');formNot(T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),'uyari');return}
+  /* doğrulanmamış smc hesabı (403 email_unverified, hak düşmez); yeniden gönderme Ayarlar sayfasında, kalıcı uyarı ust-hesap.js'te; kaux7: aynı cümle form notunda baştan (dogrulaNotEsitle) */
+  if(k==='email_unverified'){goster(D.kartVar?'sonuc':'bos',false);durum('');formNot(DOGRULA_SOZ,'uyari');return}
   if(k==='too_large'||k==='slow_down'||(k==='bad_input'&&/^(topic|goal|style)$/.test(h.field||''))){
     goster(D.kartVar?'sonuc':'bos',false);durum('');
     if(k==='slow_down'){formNot(T('İstek çok hızlı geldi. Birkaç saniye sonra tekrar dene.','The request came in too fast. Try again in a few seconds.'),'uyari');return}
@@ -1112,6 +1131,7 @@ function formKur(){
   konu=$('#konu');konuSay=$('#konu-sayac');konuHataEl=$('#konu-hata');stil=$('#stil');stilSay=$('#stil-sayac');stilHataEl=$('#stil-hata');
   hedef=$('#hedef');hedefHataEl=$('#hedef-hata');uretB=$('#uret');formNotEl=$('#form-not');
   if(uretB)uretAciklama(uretB);
+  if(uretB){dogrulaUye(window.smcUye);d.addEventListener('smc-uye',function(e){dogrulaUye(e.detail)})}
   form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}uret()});
   /* L12 inceleme #1: kit aria-disabled düğmenin tıklamasını document yakalamasında durdurur (submit hiç olmaz). Duvar görünürken kilitli üret'e
      dokunmak/Enter/Space duvar başlığına götürür (≤1023 kaydırarak; dar ekranda duvar formun altında kalıyordu). window yakalaması kit'ten önce
@@ -1549,7 +1569,7 @@ function stokHataMetni(e){
   if(k==='not_ready')return T('Görsel arama şu an kullanılamıyor.','Image search isn’t available right now.');
   if(k==='login_required')return T('Görsel aramak için giriş yap.','Sign in to search images.');
   /* GET /gen/stock ve POST /gen/stock/use da kapıda (403 email_unverified) */
-  if(k==='email_unverified')return T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+  if(k==='email_unverified')return DOGRULA_SOZ;
   if(k==='plan')return e.trial_used?DENEME_BITTI+'.':T('Görsel arama Pro ve Enterprise planlarında var.','Image search comes with the Pro and Enterprise plans.');
   if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra tekrar dene.','This hour’s image search limit is reached; try again a little later.');
   if(k==='limit')return e.scope==='trial'?T('Deneme görsel aramaları şu an çok yoğun. Biraz sonra tekrar dene ya da giriş yap.','Trial image search is very busy right now. Try again a little later or sign in.'):e.scope==='global'?T('Görsel arama bugün çok yoğun. Biraz sonra tekrar dene.','Image search is very busy today. Try again a little later.'):T('Bugünkü görsel arama hakkın doldu; yarın yenilenir.','You’ve used today’s image searches; they renew tomorrow.');

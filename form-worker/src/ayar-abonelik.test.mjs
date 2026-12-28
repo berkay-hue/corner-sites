@@ -182,8 +182,8 @@ test('statik: Viral ek paketi bölümü iki sayfada, Plan sekmesinde, gizli baş
   }
   assert.match(SAYFA.tr, />Viral ek paketini iptal et</);
   assert.match(SAYFA.en, />Cancel Viral add-on</);
-  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f109/);
-  assert.match(SAYFA.en, /smc-hesap\.js\?v=f109/);
+  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f110/);
+  assert.match(SAYFA.en, /smc-hesap\.js\?v=f110/);
 });
 
 test('vm: viral_ek yoksa bölüm gizli; plan özeti etkilenmez', () => {
@@ -406,10 +406,10 @@ test('fyux10 ?v: smc-hesap.js f103 (33 HTML) TR + EN, f102 hiçbir HTML’de yok
   const gez = (u, onek = '') => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!['assets', 'kit', 'demo'].includes(f)) gez(new URL(f + '/', u), onek + f + '/'); } else if (f.endsWith('.html')) sayfalar.push(onek + f); } };
   gez(kok);
   let j = 0;
-  for (const p of sayfalar) { const h = oku(p); j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f109" defer><\/script>/g) || []).length; assert.ok(!h.includes('smc-hesap.js?v=f102'), p); }
+  for (const p of sayfalar) { const h = oku(p); j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f110" defer><\/script>/g) || []).length; assert.ok(!h.includes('smc-hesap.js?v=f102'), p); }
   assert.equal(j, 33);
-  assert.equal(SAYFA.tr.split('smc-hesap.js?v=f109').length, 2);
-  assert.equal(SAYFA.en.split('smc-hesap.js?v=f109').length, 2);
+  assert.equal(SAYFA.tr.split('smc-hesap.js?v=f110').length, 2);
+  assert.equal(SAYFA.en.split('smc-hesap.js?v=f110').length, 2);
   assert.match(HESAP, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f14','hesap-kurulum\.js':'f7'\}/);
-  for (const f of ['hak-yonetici-istemci.test.mjs', 'smc-aivideo-ax19.test.mjs']) assert.ok(readFileSync(new URL('./' + f, import.meta.url), 'utf8').includes('"smc-hesap.js": ["f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100"'), f);
+  for (const f of ['hak-yonetici-istemci.test.mjs', 'smc-aivideo-ax19.test.mjs']) assert.ok(readFileSync(new URL('./' + f, import.meta.url), 'utf8').includes('"smc-hesap.js": ["f110", "f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100"'), f);
 });

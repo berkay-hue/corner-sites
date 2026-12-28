@@ -328,7 +328,7 @@ test("igux1 ?v (igux11 artırdı): smc-hesap.js f80 (33 sayfa), smc-hesap.css f5
   for (const p of html) {
     const h = oku(p);
     assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[3-7]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f109" defer/g) || []).length;
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f110" defer/g) || []).length;
     say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f72"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f8" defer/g) || []).length;
   }
