@@ -148,7 +148,7 @@ test('F15 bilgi metinleri TR/EN (tasarım §2)', () => {
 
 test('F15 çıkış yolları: başarı istisnası, kuyruk iptali (null), ret ve bfcache kilidi açık bırakmaz; logo anlık görüntüsü', () => {
   const B = kes(JS, 'function baslangic(');
-  assert.ok(B.includes("}catch(_){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}}"), 'başarı işleyicisi try/catch ile sarılı (hata notu odak alır)');
+  assert.ok(B.includes("}catch(_){bitir();hakTaze();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}}"), 'başarı işleyicisi try/catch ile sarılı (hata notu odak alır; kaux4 inceleme: plan alındı, hap bir kez tazelenir)');
   assert.match(B, /\.then\(function\(m\)\{[^}]*if\(m===null\)dur\(\);if\(m!==null\)ac\(m\)\}\)\.catch\(function\(e\)\{dur\(e\|\|\{\}\)\}\)/);
   /* dur(): null → bilgi notu, hata → hata notu; her ikisinde bitir() */
   const D = B.match(/var dur=(function\(e\)\{bitir\(\);yaz\([^;]*\);if\(e\)not\.focus\(\)(?:;hakTaze\(\))?\});/); /* puan turu 3: hata notu odak alır */

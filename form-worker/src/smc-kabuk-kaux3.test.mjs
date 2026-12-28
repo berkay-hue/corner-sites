@@ -365,7 +365,7 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f42", 43], "smc-hesap.js": ["f108", 33], "hak-cip.js": ["f34", 41], "studyo.css": ["f44", 53] };
+  const V = { "ust-hesap.js": ["f43", 43], "smc-hesap.js": ["f109", 33], "hak-cip.js": ["f35", 41], "studyo.css": ["f44", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -373,5 +373,5 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
     assert.equal(say, n, f);
   }
   for (const x of ["genel-bakis.html", "en/overview.html", "index.html", "en/index.html", "video.html", "en/video.html"])
-    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f42" defer') && oku(x).includes('/assets/hak-cip.js?v=f34" defer') && oku(x).includes('/assets/studyo.css?v=f44"'), x);
+    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f43" defer') && oku(x).includes('/assets/hak-cip.js?v=f35" defer') && oku(x).includes('/assets/studyo.css?v=f44"'), x);
 });
