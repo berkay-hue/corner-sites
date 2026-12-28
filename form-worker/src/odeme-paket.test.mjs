@@ -670,7 +670,7 @@ test("paket cron: ödeme izli satır (fraud incelemesi) 2 günden sonra da yokla
 // ---- fyux11: paket ve ek paket ret sayfalarında "Forma dön" ----
 const birincil = html => [...html.matchAll(/<a class="od-b" data-ck-birincil href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1].replace(/&amp;/g, "&"), m[2]]);
 
-test("fyux11 paket 400: 'Forma dön' urun=paket + seçili paketi taşır (EN /en/checkout); liste dışı paket düşer; plan alanları taşınmaz; 403/409'da yok", async t => {
+test("fyux11 paket 400: onay/fatura retlerinde 'Forma dön' urun=paket + seçili paketi taşır (EN /en/checkout); plan alanları taşınmaz; paket/para yok 400 ile 403/409'da yok", async t => {
   const { go } = setup();
   const calls = iyzMock(t, () => null);
   const post = o => go("POST", "/odeme/paket", { headers: FORM, body: formBody({ ...PAKET_OK, ...o }) });
@@ -682,9 +682,12 @@ test("fyux11 paket 400: 'Forma dön' urun=paket + seçili paketi taşır (EN /en
   r = await post({ dil: "en", para: "usd", tel: "+44 7700 900123", paket: "vr_tekli", mesafeli: "" });
   assert.equal(r.status, 400);
   assert.deepEqual(birincil(await r.text()), [[`${APP}/en/checkout?urun=paket&paket=vr_tekli`, "Back to the form"]]);
-  r = await post({ paket: "yok" });
-  assert.equal(r.status, 400);
-  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?urun=paket`, "Forma dön"]], "liste dışı paket düşer");
+  // paket/para bulunamadı (t.hata 400): forma dönmek aynı rete döngü → birincil yok, ret kodu aynı
+  for (const o of [{ paket: "yok" }, { para: "eur" }]) {
+    r = await post(o);
+    assert.equal(r.status, 400, JSON.stringify(o));
+    assert.equal(birincil(await r.text()).length, 0, JSON.stringify(o));
+  }
   r = await post({ tel: "12345" });
   assert.equal(r.status, 400);
   assert.match((await r.text()), /Fatura bilgisi eksik/);
@@ -707,4 +710,7 @@ test("fyux11 ek paket (plan=viral) 400: 'Forma dön' → urun=ek; TR/EN", async 
   r = await post({ dil: "en", para: "usd", tel: "+44 7700 900123", mesafeli: "" });
   assert.equal(r.status, 400);
   assert.deepEqual(birincil(await r.text()), [[`${APP}/en/checkout?urun=ek`, "Back to the form"]]);
+  r = await post({ para: "eur" });
+  assert.equal(r.status, 400, "plan bulunamadı ret kodu aynı");
+  assert.equal(birincil(await r.text()).length, 0, "plan bulunamadı: birincil yok");
 });

@@ -209,9 +209,11 @@ export const LOGO_KOSE = "M121.5 0H368V122H361.5V9.5H121.5ZM154 13H354.5V121.5H3
 const LOGO = `<svg class="od-lg" viewBox="0 0 368 122" width="109" height="36" role="img" aria-label="Social Media Corner"><path fill="currentColor" d="${LOGO_HARF}"/><path fill="#F5B21B" d="${LOGO_KOSE}"/></svg>`;
 // fyux11: panel renkleri (kit tokens.css + marka-smc.css değerleri; sayfa kit dosyası yüklemez), açık/koyu çift (prefers-color-scheme),
 // bağlantılar 44 px düğme, tek amber dolgu yalnız [data-ck-birincil] ("Forma dön"), ≤480 px düğmeler tam genişlik alt alta,
-// forced-colors'ta kenarlı düğme. iyzico formu koyu temada da açık kartta kalır (içeriği kendi renklerini varsayar).
+// forced-colors'ta kenarlı düğme. iyzico formu yalnız koyu temada açık kartta (içeriği kendi açık renklerini varsayar; kırpma yok,
+// açılır taksit listesi/ipucu taşabilir); açık temada iyzico görünümü eskisi gibi.
 const SAYFA_STIL = ":root{color-scheme:light dark;--z:#f3f3f2;--m:#121211;--m2:#3d3d3a;--lg:#4a4a4a;--k:#d1d1ce;--h:#ebebea;--ah:#f5a800;--o:#1d4ed8}"
-  + "@media (prefers-color-scheme:dark){:root{--z:#101010;--m:#ececea;--m2:#c9c9c5;--lg:#f3f4f6;--k:#3a3a37;--h:#252523;--ah:#ffc547;--o:#8ab4f8}}"
+  + "@media (prefers-color-scheme:dark){:root{--z:#101010;--m:#ececea;--m2:#c9c9c5;--lg:#f3f4f6;--k:#3a3a37;--h:#252523;--ah:#ffc547;--o:#8ab4f8}"
+  + "#iyzipay-checkout-form:not(:empty){color-scheme:light;color:#121211;background:#fff;border-radius:12px;padding:12px}}"
   + "body{margin:0;background:var(--z);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--m)}"
   + ".od-ust,main{max-width:560px;margin:0 auto;padding:0 18px;box-sizing:border-box}"
   + ".od-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding-top:12px}.od-lg{display:block;color:var(--lg)}"
@@ -221,7 +223,6 @@ const SAYFA_STIL = ":root{color-scheme:light dark;--z:#f3f3f2;--m:#121211;--m2:#
   + "border:1px solid var(--k);border-radius:8px;background:transparent;color:var(--m);font-size:15px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none}"
   + ".od-b:hover{background:var(--h)}.od-b[data-ck-birincil]{background:#ffb71b;border-color:#ffb71b;color:#1f1600}"
   + ".od-b[data-ck-birincil]:hover{background:var(--ah);border-color:var(--ah)}a:focus-visible{outline:2px solid var(--o);outline-offset:2px}"
-  + "#iyzipay-checkout-form:not(:empty){color-scheme:light;color:#121211;background:#fff;border-radius:12px;overflow:hidden}"
   + "@media (max-width:480px){.od-e .od-b{flex:1 1 100%}}"
   + "@media (forced-colors:active){.od-b{border-color:LinkText}.od-b[data-ck-birincil]{border-width:2px}}";
 const basHtml = (dil, baslik) => `<!doctype html><html lang="${dil}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
@@ -246,7 +247,8 @@ export function formaDon(f, dil, paketUcu = false) {
   return `${APP}${dil === "en" ? "/en/checkout" : "/odeme"}${s ? "?" + s : ""}`;
 }
 
-// forma: 400 (istek / plan / onay / fatura) yanıtlarında birincil "Forma dön" adresi (formaDon); "Planlara dön" ikincil kalır
+// forma: yalnız 400 istek / onay / fatura yanıtlarında birincil "Forma dön" adresi (formaDon); "Planlara dön" ikincil kalır.
+// Plan/fiyat yok (t.plan, paket t.hata) retlerinde verilmez: aynı seçimle forma dönmek aynı rete döngü olur (YOL fyux11).
 export function sayfa(dil, [baslik, govde], status, forma = null) {
   const t = METIN[dil];
   const html = `${basHtml(dil, baslik)}<body><header class="od-ust">${LOGO}</header><main><h1>${esc(baslik)}</h1><p>${esc(govde)}</p><p class="od-e">`
@@ -351,12 +353,12 @@ async function odemeSayfa(req, env) {
   const ekPlan = str(f.get("plan"), 20) === "viral";
   let plan, donem, para, ref, tur = "plan";
   if (testPlan) {
-    if (!istekTest || !c.test || !(await admin(env, user.id))) return sayfa(dil, t.plan, 400, formaDon(f, dil));
+    if (!istekTest || !c.test || !(await admin(env, user.id))) return sayfa(dil, t.plan, 400);
     [plan, donem, para, ref] = ["basic", "aylik", "try", c.test];
   } else if (ekPlan) {
     [plan, donem, tur] = ["viral", "aylik", "viral"];
     para = str(f.get("para"), 5).toLowerCase() || (dil === "en" ? "usd" : "try");
-    if (!ODEME_PARA.includes(para)) return sayfa(dil, t.plan, 400, formaDon(f, dil));
+    if (!ODEME_PARA.includes(para)) return sayfa(dil, t.plan, 400);
     ref = c.ek?.[para] || null;
     if (!ref) return sayfa(dil, t.ekKapali, 503);
     if (!(await viralAcik({ env, db: env.DB }, user.id))) return sayfa(dil, t.viralKapali, 403);
@@ -365,7 +367,7 @@ async function odemeSayfa(req, env) {
     plan = str(f.get("plan"), 20); donem = str(f.get("donem"), 10); para = str(f.get("para"), 5).toLowerCase() || (dil === "en" ? "usd" : "try");
     if (!c.para.includes(para) && dil === "en" && !f.get("para")) para = "try";
     ref = ODEME_PLAN.includes(plan) && ODEME_DONEM.includes(donem) && c.para.includes(para) ? c.planlar[`${plan}_${donem}_${para}`] : null;
-    if (!ref) return sayfa(dil, t.plan, 400, formaDon(f, dil));
+    if (!ref) return sayfa(dil, t.plan, 400);
   }
   if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400, formaDon(f, dil));
   let fa;

@@ -58,10 +58,10 @@ export async function paketSayfa(req, env) {
   const anahtar = str(f.get("paket"), 20);
   const k = Object.hasOwn(PAKET_KATALOG, anahtar) ? PAKET_KATALOG[anahtar] : null;
   const para = str(f.get("para"), 5).toLowerCase() || (dil === "en" ? "usd" : "try");
-  if (!k || !ODEME_PARA.includes(para)) return sayfa(dil, t.hata, 400, formaDon(f, dil, true));
+  if (!k || !ODEME_PARA.includes(para)) return sayfa(dil, t.hata, 400);
   if (k.tur === "vp" && !(await proGorunur({ env, db: env.DB, origin: APP, token: tok }))) return sayfa(dil, t.viralKapali, 403);
   if (k.test && (!istekTest || !(await admin(env, user.id)))) return sayfa(dil, t.hata, 403);
-  if (!c.para.includes(para) || (para === "try" ? k.tl : k.usd) == null) return sayfa(dil, t.hata, 400, formaDon(f, dil, true));
+  if (!c.para.includes(para) || (para === "try" ? k.tl : k.usd) == null) return sayfa(dil, t.hata, 400);
   if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400, formaDon(f, dil, true));
   let fa;
   try { fa = await faturaSec(env, f, dil, para, user.id); }

@@ -674,10 +674,15 @@ test("fyux11 400 ret: birincil 'Forma dön' seçimi taşır (TR /odeme, EN /en/c
   r = await post({ tel: "12345", donem: "aylik", plan: "basic" });
   assert.equal(r.status, 400);
   assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?plan=basic&donem=aylik`, "Forma dön"]]);
-  // bilinmeyen plan (400): plan liste dışı → düşer, dönem kalır
-  r = await post({ plan: "enterprise" });
-  assert.equal(r.status, 400);
-  assert.deepEqual(birincil(await r.text()), [[`${APP}/odeme?donem=yillik`, "Forma dön"]]);
+  // plan bulunamadı (400): forma dönmek aynı rete döngü → birincil yok, "Planlara dön" + İletişim eşit
+  for (const o of [{ plan: "enterprise" }, { donem: "haftalik" }, { plan: "test" }]) {
+    r = await post(o);
+    assert.equal(r.status, 400, "ret kodu aynı");
+    html = await r.text();
+    assert.match(html, /<h1>Plan bulunamadı<\/h1>/);
+    assert.equal(birincil(html).length, 0, JSON.stringify(o));
+    assert.ok(html.includes(`<a class="od-b" href="${APP}/fiyatlar">Planlara dön</a>`));
+  }
   // bozuk gövde (400 istek): seçim yok → yalın /odeme
   r = await go("POST", "/odeme/sayfa", { headers: { "content-type": "multipart/form-data; boundary=x" }, body: "bozuk" });
   assert.equal(r.status, 400);
@@ -777,7 +782,11 @@ test("fyux11 iyzico sayfası: logo + Vazgeç başlıkta 44 px düğme; nonce'lu 
   assert.ok(html.includes(`<h1>Güvenli ödeme</h1><p>Kart bilgileriniz Social Media Corner&#39;a değil, doğrudan iyzico&#39;ya iletilir.</p>`));
   assert.ok(html.includes(`<div id="iyzipay-checkout-form" class="responsive"></div><script nonce="${nonce}" src="https://static.iyzipay.com/x.js"></script></main>`));
   assert.equal((html.match(/ data-ck-birincil href=/g) || []).length, 0, "iyzico sayfasında amber yok (birincil iyzico'nun Öde düğmesi)");
-  assert.match(html, /#iyzipay-checkout-form:not\(:empty\)\{color-scheme:light;color:#121211;background:#fff;/);
+  const stil = html.match(/<style>([^<]+)<\/style>/)[1];
+  assert.match(stil, /@media \(prefers-color-scheme:dark\)\{:root\{[^}]*\}#iyzipay-checkout-form:not\(:empty\)\{color-scheme:light;color:#121211;background:#fff;border-radius:12px;padding:12px\}\}/,
+    "açık kart yalnız koyu temada");
+  assert.equal((stil.match(/#iyzipay-checkout-form/g) || []).length, 1, "açık temada iyzico kuralı yok");
+  assert.doesNotMatch(stil, /overflow:hidden/, "iyzico açılır öğeleri kırpılmaz");
   const en = await odemeHtml("en", METIN.en.paketBaslik, METIN.en.paketNot, "").text();
   assert.ok(en.includes(`<a class="od-b" href="${APP}/en/pricing">Cancel</a></header>`));
   assert.ok(en.startsWith(`<!doctype html><html lang="en">`));
