@@ -187,6 +187,8 @@ function abOnay(ac){var on=$('#ab-onay'),b=$('#ab-iptal-ac');if(!on||!b)return;
 function aboneCiz(){
   var k=$('#ay-abone');if(!k)return;var a=abone(),sira=$('#ab-iptal-sira');
   if(!a){k.hidden=true;if(sira)sira.hidden=true;abOnay(false);return}
+  /* hsux11: abonelik dökümü varken J'nin tek satırlık plan adı (#ay-plan) ve deneme notu gösterilmez (Plan satırı iki kez çıkmaz) */
+  ['#ay-plan','#ay-plan-not'].forEach(function(x){var e=$(x);if(e)e.hidden=true});
   var tr=abTarih(a.donem_bitis),gecti=abMs(a.donem_bitis)<Date.now(),durum=$('#ab-durum'),rz;
   $('#ab-plan').textContent=AB_PLAN[a.plan]||String(a.plan||'').slice(0,40);
   $('#ab-donem').textContent=t(AB_DONEM[a.donem]||'')||String(a.donem||'').slice(0,40);

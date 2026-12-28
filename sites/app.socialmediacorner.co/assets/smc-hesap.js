@@ -529,13 +529,13 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f10','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f11','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
   en:function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]}};
 /* modül hazır olunca, sayfa o ana dek istediyse: Turnstile çizimi (kayıt) ve doğrulama rozeti (ayarlar) */
-var MOD_HAZIR={'hesap-giris.js':function(m){if(TS_ISTE)m.tsYukle()},'hesap-ayar.js':function(m){if(KULLANICI)m.dogrulaDurum()}};
+var MOD_HAZIR={'hesap-giris.js':function(m){if(TS_ISTE)m.tsYukle()},'hesap-ayar.js':function(m){if(KULLANICI){m.dogrulaDurum();ayUstHazir()}}};
 function modul(ad){
   if(MOD[ad])return MOD[ad];
   var n=MOD_N[ad]=(MOD_N[ad]||0)+1,Y=(!MOD_YEREL[ad]&&window.ckModulAl)||function(a,v){MOD_YEREL[ad]=1;return import('/assets/'+a+'?v='+v+(n>1?'&r='+n:''))};
@@ -579,7 +579,7 @@ function modBasla(){
   if(f){f.addEventListener('submit',function(e){if(MODS[ad])return;e.preventDefault();bekle=true});var gb=$('[type=submit]',f);if(gb)gb.disabled=false}
   modul(ad).then(function(){if(f&&bekle){bekle=false;if(f.requestSubmit&&!f.closest('[hidden]'))f.requestSubmit()}},function(){
     if(f)modHata(ad,modKap(f),[f]);
-    else if(ad==='hesap-ayar.js')modHata(ad,$('.ayar .ekran-bas')||$('#icerik'));
+    else if(ad==='hesap-ayar.js'){modHata(ad,$('.ayar .ekran-bas')||$('#icerik'));ayUstHazir()} /* hsux11: abonelik özeti çizilemez, Plan beklemez */
     /* kurulum ve e-posta doğrulama hatası oturum/ekran akışında gösterilir (kurulumBasla, acikBasla) */
   });
 }
@@ -593,7 +593,7 @@ function dogrulaYukle(){
     hataGoster('module_load')});
 }
 function tsBasla(){TS_ISTE=true;var m=MODS['hesap-giris.js'];if(m)m.tsYukle()}
-function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m)m.dogrulaDurum()}
+function ayarDogrula(){var m=MODS['hesap-ayar.js'];if(m){m.dogrulaDurum();ayUstHazir()}}
 
 /* ---- oturumlu kabuk ---- */
 var KULLANICI=null;
@@ -2185,19 +2185,40 @@ function radarKart(b,bitir){if(!$('#gb-radar')){gbBitti('radar');return}
 /* Ayarlar > Plan ve kullanım (#ay-kota, T9): hak hapının /gen/quota yanıtı (hak-cip.js; tek kaynak, ikinci istek yok).
    Yanıt hazırsa smcHak.son okunur, değilse smcHakCb kuyruğuna eklenir. */
 function kotaAl(cb){var h=window.smcHak;if(h&&h.hazir)cb(h.son);else (window.smcHakCb=window.smcHakCb||[]).push(cb)}
+/* hsux11 (OZ-7, VE-5, VE-6 a; K10): plan adı ust-hesap.js PLAN_AD ile aynı (kopya; test UH ile karşılaştırır). Sınırsız eşiği hak-cip.js
+   sinirsiz() ile aynı (limit ≥ 1e6). Yeni hak/plan dizesi yok: EN karşılıkları hak-cip.js'teki T(…) çiftlerinden taşındı (test karşılaştırır). */
+var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
+function hakSinirsiz(n){return typeof n==='number'&&n>=1e6}
+(function(o){for(var k in o)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]})({"Sınırsız":"Unlimited",
+  "Deneme {t} tarihinde biter.":"The trial ends on {t}.",
+  "Her üretim 1 hak kullanır; deneme hakkı yenilenmez.":"Each generation uses 1 credit; trial credits don’t renew.",
+  "{t} tarihinde yenilenir.":"Renews on {t}."});
+/* tarih hak-cip.js tarihMetin ile aynı biçimde (gün ay yıl, İstanbul saati) */
+function hakTarih(s){var x=Date.parse(s||'');if(!isFinite(x))return '';try{return new Date(x).toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
+/* abonelik dökümü (#ay-abone, hesap-ayar.js) yokken (demo, yönetimden verilen plan, enterprise) tek satır "Plan  {ad}"; ad /auth/me'den
+   (hesap menüsündeki plan satırıyla aynı), yoksa hak yanıtından. Demo'da altında deneme bitişi (hak balonundaki cümlenin parçası). */
+function planSatir(r){
+  var p=$('#ay-plan'),a=$('#ay-plan-ad'),nt=$('#ay-plan-not'),ab=$('#ay-abone'),u=KULLANICI||{},pl=typeof u.plan==='string'&&u.plan?u.plan:r&&typeof r.plan==='string'&&r.plan!=='anon'?r.plan:'';
+  if(!p||!a)return;
+  a.textContent=pl?PLAN_AD[pl]||pl.slice(0,40):'';p.hidden=!pl||!!(ab&&!ab.hidden);
+  var bt=pl==='demo'&&u.trial_ended!==true&&!(r&&r.trial_ended===true)?hakTarih(u.trial_ends_at||r&&r.trial_ends_at):'';
+  if(nt){nt.textContent=bt?t('Deneme {t} tarihinde biter.',{t:bt}):'';nt.hidden=p.hidden||!bt}
+}
 function kotaCiz(r,k){
-  var on='ay-kota-';kartBitir(k);
+  var on='ay-kota-',sonlu=false;kartBitir(k);
   if(!r){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
   if(r.trial_ended===true){k.appendChild(el('p',null,t('Deneme bitti')));return}
   var m=r.month||{},ul=el('ul','gb-liste');
-  /* 23.12: yönetici hesabı (limit null + sinirsiz) "Sınırsız · yönetici", çubuk yok; panelden verilen ek hak (ay.ek) "+N ek hak" */
+  /* 23.12: yönetici hesabı (limit null + sinirsiz) "Sınırsız · yönetici", çubuk yok; panelden verilen ek hak (ay.ek) "+N ek hak".
+     hsux11: limit ≥ 1e6 (enterprise) hapla aynı "Sınırsız", çubuk yok; sayılar sayi() ile */
   [['linkedin_blog','LinkedIn+Blog'],['video_gorsel','Video+Görsel']].forEach(function(c,i){var ay=m[c[0]];if(!ay)return;
     var yon=ay.limit==null&&ay.sinirsiz===true;if(ay.limit==null&&!yon)return;
     var li=el('li','gb-kota'),id=on+i,ust=el('span','gb-alt'),ekA=Math.max(0,ay.ek|0);ust.appendChild(el('span','gb-kota-ad',t(c[1]),{id:id}));
     if(yon){ust.appendChild(el('span','ince',t('Sınırsız · yönetici')));li.appendChild(ust);ul.appendChild(li);return}
     if(+ay.limit===0&&!ekA){ust.appendChild(el('span','ince',t('Planınıza dahil değil')));li.appendChild(ust);ul.appendChild(li);return}
-    var lim=ay.limit|0,kalan=Math.max(0,lim-(ay.used|0));
-    ust.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kalan,l:lim})));if(ekA)ust.appendChild(el('span','ince',t('+{e} ek hak',{e:ekA})));li.appendChild(ust);
+    if(hakSinirsiz(+ay.limit)){ust.appendChild(el('span','ck-ilerleme-metin',t('Sınırsız')));li.appendChild(ust);ul.appendChild(li);return}
+    var lim=ay.limit|0,kalan=Math.max(0,lim-(ay.used|0));sonlu=sonlu||lim>0;
+    ust.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:sayi(kalan),l:sayi(lim)})));if(ekA)ust.appendChild(el('span','ince',t('+{e} ek hak',{e:sayi(ekA)})));li.appendChild(ust);
     if(lim<=0){ul.appendChild(li);return}
     var pr=el('progress','ck-ilerleme',null,{max:String(lim),'aria-labelledby':id});pr.value=kalan;li.appendChild(pr);ul.appendChild(li)});
   /* seslendirme hakkı ({limit, used, ek, kalan}; yalnız /gen/tts olan sitede gelir): aylık kalan + varsa ek bakiye */
@@ -2206,11 +2227,29 @@ function kotaCiz(r,k){
   else if(sh&&typeof sh==='object'&&sh.limit!=null){var li2=el('li','gb-kota'),id2=on+'ses',u2=el('span','gb-alt'),lm=sh.limit|0,ek=Math.max(0,sh.ek|0);
     u2.appendChild(el('span','gb-kota-ad',t('Seslendirme hakkı'),{id:id2}));
     if(lm<=0&&!ek){u2.appendChild(el('span','ince',t('Planınıza dahil değil')));li2.appendChild(u2)}
-    else{var kl=Math.max(0,lm-(sh.used|0));u2.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kl,l:lm})));if(ek)u2.appendChild(el('span','ince',t('+{e} ek hak',{e:ek})));li2.appendChild(u2);
+    else if(hakSinirsiz(lm)){u2.appendChild(el('span','ck-ilerleme-metin',t('Sınırsız')));li2.appendChild(u2)}
+    else{var kl=Math.max(0,lm-(sh.used|0));sonlu=sonlu||lm>0;u2.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:sayi(kl),l:sayi(lm)})));if(ek)u2.appendChild(el('span','ince',t('+{e} ek hak',{e:sayi(ek)})));li2.appendChild(u2);
       if(lm>0){var pr2=el('progress','ck-ilerleme',null,{max:String(lm),'aria-labelledby':id2});pr2.value=kl;li2.appendChild(pr2)}}
     ul.appendChild(li2)}
   if(!ul.firstChild){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
   k.appendChild(el('p','ince',t(r.plan==='demo'?'Deneme hakkı':'Bu ay')));k.appendChild(ul);
+  /* hsux11: listenin altında hakların ne zaman yenilendiği (abonelik dönemindeki "Sonraki yenileme"den ayrı satır). Demo: deneme hakkı
+     yenilenmez; öbür planlarda sayılı bir hak varsa ayın ilk günü (smcHak.ayYenile; hak-cip.js "{t} tarihinde yenilenir." ile aynı) */
+  var yt=r.plan==='demo'?t('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.'):'';
+  if(!yt&&sonlu){var H=window.smcHak,tr=hakTarih(H&&typeof H.ayYenile==='function'?H.ayYenile():'');if(tr)yt=t('{t} tarihinde yenilenir.',{t:tr})}
+  if(yt)k.appendChild(el('p','ay-kota-not',yt));
+}
+/* hsux11: Plan sekmesi tek seferde açılır. Bölüm (data-ay-bekle; smc-hesap.css) hak yanıtı ve abonelik özeti (hesap-ayar.js aboneCiz;
+   modül yüklenemezse beklenmez) gelene dek yalnız iskeleti gösterir; ikisi gelince aynı karede açılır. #ay-kota yeni düğümle değişir:
+   iskelet abonelik dökümünün altına kaymaz (önce 390 px'te 0,15, 600–899 px'te 0,2 düzen kayması). Hak yanıtı hiç gelmezse (hak-cip.js
+   yüklenmedi) 12 sn sonra bölüm iskeletle açılır; abonelik ve iptal erişilebilir kalır. */
+var AY_K=null,AY_UST=false,AY_SURE=0;
+function ayUstHazir(){AY_UST=true;ayPlanCiz();
+  if(!AY_K&&!AY_SURE)AY_SURE=setTimeout(function(){var s=$('#p-plan [data-ay-bekle]');if(s&&!AY_K)s.removeAttribute('data-ay-bekle')},12000)}
+function ayPlanCiz(){
+  var k=$('#ay-kota');if(!AY_K||!AY_UST||AY_K.ciz||!k)return;AY_K.ciz=true;
+  var s=k.closest('[data-ay-bekle]'),n=k.cloneNode(false);k.parentNode.replaceChild(n,k);
+  planSatir(AY_K.r);kotaCiz(AY_K.r,n);if(s)s.removeAttribute('data-ay-bekle');
 }
 /* T9: Ayarlar sekmeleri (kit sekmeBagla tıklama/ok tuşlarını kurar). Açılış sekmesi ?sekme= ya da #sil'den; seçim adrese
    ?sekme= olarak yazılır (geri tuşu yığılmaz). Plan ve kullanım hak hapının /gen/quota yanıtını kullanır (ikinci istek yok). */
@@ -2232,8 +2271,8 @@ function ayarSekmeKur(){
     var ara=location.search.replace(/^\?/,'').split('&').filter(function(v){return v&&!/^sekme=/.test(v)});if(k!=='profil')ara.push('sekme='+k);
     try{history.replaceState(history.state,'',location.pathname+(ara.length?'?'+ara.join('&'):'')+location.hash)}catch(err){}});
   ayarTazeleKur();
-  var ak=$('#ay-kota');if(!ak)return;
-  kotaAl(function(r){kotaCiz(r,ak)});
+  if(!$('#ay-kota'))return;
+  kotaAl(function(r){AY_K={r:r};ayPlanCiz()});
 }
 /* hsux7 (HI-14): başka sekmede doğrulayıp dönen kullanıcı — sekme görünür olunca, yalnız adres doğrulanmamışken ya da yeni adres beklerken bir kez
    /auth/me istenir; e-posta, doğrulama ve bekleyen adres güncellenir, kutu ve rozet yeniden çizilir (hesap-ayar.js dogrulaDurum). Sürekli yoklama yok;

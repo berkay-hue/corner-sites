@@ -12,7 +12,7 @@
 //    yazılır; alanda yazmaya ya da Enter'a basınca sınır cümlesi çıkar; kelime silinince açılır ve sınır cümlesi kalkar.
 // 6) Yazılan biçim (VE-14 istemci): "LinkedIn" listede "LinkedIn"; tekrar denetimi sunucunun (platform.js voiceIn → gen-prompt.js fold)
 //    birebir istemci kopyasıyla: "linkedin", "LINKEDIN", "lınkedın" → "Bu kelime zaten listede." (var olan dize). PUT /app/voice gövdesi aynı.
-// ?v: smc-hesap.js f96 (33 HTML; hsux7 f95 üstüne), smc-hesap.css f69 (12 HTML); MV hesap-kurulum f7, hesap-ayar f10 (hsux7).
+// ?v: smc-hesap.js f97 (33 HTML; hsux7 f95 üstüne), smc-hesap.css f70 (12 HTML); MV hesap-kurulum f7, hesap-ayar f11 (hsux7).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -205,7 +205,7 @@ test("6) inceleme 5: istemci katla, sunucu voiceIn tekrar anahtarıyla (fold(k).
 
 /* ================= J ================= */
 test("J: MV hesap-kurulum f7 (giris f8, ayar f10 hsux7)", () => {
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f10','hesap-kurulum\.js':'f7'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f11','hesap-kurulum\.js':'f7'\}/);
 });
 
 /* ================= CSS ================= */
@@ -248,15 +248,15 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f96 (33), smc-hesap.css f69 (12) TR + EN; eski f93–f95 / f66–f68 hiçbir HTML'de yok", () => {
+test("?v: smc-hesap.js f97 (33), smc-hesap.css f70 (12) TR + EN; eski f93–f95 / f66–f68 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f96" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f69">/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f97" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f70">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[345]"|smc-hesap\.css\?v=f6[678]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
