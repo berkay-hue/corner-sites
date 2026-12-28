@@ -8,7 +8,7 @@
 // 5) Açılır oklar (UX-23): SH'de summary::after oku, açılınca döner; taken kartında "Bağlantıyı nasıl kaldırırım?" açık gelir.
 // 6) Odak (HI-5): kaldırınca kartlar liste döndükten sonra bir kez çizilir, odak kart başlığında; OAuth dönüşlerinin hepsinde odak kartta.
 // 7) Dönüş dili ve sağlayıcı hatası (VE-7, VE-16): /app/connect gövdesinde lang (sayfa dili); result=error → "{p} şu an yanıt vermedi…".
-// ?v: smc-hesap.js f98 (33 HTML; hsux7), smc-hesap.css f71 (12 HTML).
+// ?v: smc-hesap.js f99 (33 HTML; hsux7), smc-hesap.css f72 (12 HTML).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -221,10 +221,10 @@ for (const [dil, yk] of [["tr", "Yakında"], ["en", "Coming soon"]]) {
 }
 
 /* ================= 4) Görünüm sırası ================= */
-test("4) 'Yakında' kartları en sonda; sorunlu ve bağlanabilir kartlar önce; bagP değişmez", () => {
+test("4) 'Yakında' kartları en sonda; sorunlu ve bağlanabilir kartlar önce; bagP değişmez (hsux10: sorunlu → bağlanabilir → bağlı → Yakında)", () => {
   const S = kur("tr", { bagP: ["linkedin", "instagram", "tiktok", "youtube"] });
   ciz(S, { linkedin: { s: "bagli", kul: "Örnek" }, instagram: { s: "izin" }, tiktok: { s: "taken" }, youtube: { s: "yok" } });
-  assert.deepEqual(kartlar(S).map((k) => k.ozn["aria-labelledby"]), ["bk-linkedin", "bk-tiktok", "bk-youtube", "bk-instagram"]);
+  assert.deepEqual(kartlar(S).map((k) => k.ozn["aria-labelledby"]), ["bk-tiktok", "bk-youtube", "bk-linkedin", "bk-instagram"]);
   assert.deepEqual([...S.ctx.bagP], ["linkedin", "instagram", "tiktok", "youtube"]);
   assert.equal(metin(birincil(S)[0]), "Bağla"); assert.equal(birincil(S)[0].closest("article"), kart(S, "youtube"));
   ciz(S, { linkedin: { s: "yok" }, instagram: { s: "yok" }, tiktok: { s: "bagli", kul: "@t" }, youtube: { s: "bagli", kul: "@y" } });
@@ -241,7 +241,7 @@ test("5a) SH: Bağlantılar açılırlarında summary::after oku (metin rengi), 
   assert.match(kural, /content:""/); assert.match(kural, /border:solid currentColor/); assert.match(kural, /transform:rotate\(-45deg\)/);
   assert.match(kural, /transition:transform var\(--sure-hizli\)/);
   assert.ok(SH.includes(`${K}[open]>summary::after{transform:rotate(45deg)}`));
-  assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.bag-esit{color:var(--ck-mute)}'));
+  assert.ok(SH.includes('body[data-sayfa="baglantilar"] .st-icerik .bag-kart>:is(.bag-esit,.bag-taze){color:var(--ck-mute)}'));
   const U = 'body[data-sayfa="baglantilar"] .st-icerik .bag-iskelet.bag-iskelet-uzun>.bag-iskelet-neden{height:calc(var(--ck-lh-13) * ';
   assert.ok(SH.includes(U + "2)}"), "inceleme B3: YouTube iskeleti bir satır uzun");
   assert.equal(SH.split(U + "3)}").length - 1, 1, "dar kapta üç satır");
@@ -367,14 +367,14 @@ test("HTML: Bağlantılar TR + EN iskeleti görünüm sırasında — iki bağla
   }
 });
 
-test("?v: smc-hesap.js f98 (33 HTML; hsux7), smc-hesap.css f71 (12 HTML) TR + EN; eski f93–f90 / f66–f63 yok", () => {
+test("?v: smc-hesap.js f99 (33 HTML; hsux7), smc-hesap.css f72 (12 HTML) TR + EN; eski f93–f90 / f66–f63 yok", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
   const say = { j: 0, sh: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f98" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f71">/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f99" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[0-3]"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p); }
   assert.deepEqual(say, { j: 33, sh: 12 });
 });

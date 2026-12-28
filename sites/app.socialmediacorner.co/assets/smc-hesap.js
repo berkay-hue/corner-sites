@@ -84,6 +84,8 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Siliniyor…":"Deleting…",
 "Son güncelleme: {t}":"Last updated: {t}",
 "Bağlanma tarihi: {t}":"Connected on: {t}",
+"Son eşitleme: {t}":"Last sync: {t}",
+"Koptu: {t}":"Connection lost: {t}",
 "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.":"We couldn’t reach the server. Check your connection and try again.",
 "Taslak silindi.":"Draft deleted.","{n} taslak silindi.":"{n} drafts deleted.","{n} taslak geri alındı.":"{n} drafts restored.","Taslak geri alındı; süzgeçleri temizleyince görünür.":"Draft restored; clear the filters to see it.","{n} taslak geri alındı; süzgeçleri temizleyince görünür.":"{n} drafts restored; clear the filters to see them.","Taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"Draft restored; use “Show older drafts” to see it.","{n} taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"{n} drafts restored; use “Show older drafts” to see them.","Taslak silinemedi; süzgeçleri temizleyince listede görünür.":"The draft couldn’t be deleted; clear the filters to see it in the list.","{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.":"{n} drafts couldn’t be deleted; clear the filters to see them in the list.","Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"The draft couldn’t be deleted; use “Show older drafts” to see it in the list.","{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"{n} drafts couldn’t be deleted; use “Show older drafts” to see them in the list.","Birazdan yeniden dene.":"Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"The draft couldn’t be deleted and is back in the list. Try again in a moment.","{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"The draft couldn’t be deleted and is back in the list. Check your connection and try again.","{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Check your connection and try again.","1 taslak silindi.":"1 draft deleted.","{n} seçili":"{n} selected","Seçim açık. Silmek istediğin taslakları işaretle.":"Selection is on. Tick the drafts you want to delete.",
 "Ton":"Tone",
@@ -687,20 +689,23 @@ var bag={},koparP=null;
 function bagDurum(p,r,kapali){
   if(!r)return {s:kapali?'kapali':'hazir'};
   var kul=r.handle||r.label||'';
-  if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null};
+  if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,es:r.updated_at||null,izin:r.izin||null};
   /* hsux6 (VE-3, UX-24; Ç2): sync = son eşitleme geçici olarak olmadı, sunucu kendisi yeniden dener → hesap bağlı (esit: tek soluk satır, düzeltme eylemi yok;
      izinler bağlı karttaki gibi kalır — inceleme B1: geçici hatada "paylaşım izni verildi" satırı kaybolmaz);
      account_changed = koptu kalıbı (reauth_required gibi, kod Ayrıntılar'da); neden yoksa (eski kayıt) bugünkü "Yetki yenilenmeli" */
-  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null,esit:true};
-  if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,neden:r.reason==='reauth_required'||r.reason==='account_changed'?'reauth':null,kod:r.reason==='account_changed'?'account_changed':r.reason==='reauth_required'?'reauth_required':null};
+  if(r.status==='error'&&r.reason==='sync')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,es:r.updated_at||null,izin:r.izin||null,esit:true};
+  if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at,es:r.updated_at||null,neden:r.reason==='reauth_required'||r.reason==='account_changed'?'reauth':null,kod:r.reason==='account_changed'?'account_changed':r.reason==='reauth_required'?'reauth_required':null};
   if(r.status==='available')return {s:'yok'};
   if(p==='instagram'&&(r.status==='not_configured'||r.status==='review'||r.status==='no_api'))return {s:'izin'};
   return {s:'hazir'};
 }
 function bagCiz(){
   var kap=$('#baglar');kap.textContent='';kap.removeAttribute('aria-busy');
-  /* hsux6 (OZ-9): görünüm sırası — sorunlu ve bağlanabilir kartlar önce, "Yakında" kartları en sonda (bagP sırası, Genel bakış satırları aynı kalır) */
-  var yk=function(p){return !!YAKINDA[(bag[p]||{s:'hazir'}).s]},sira=bagP.filter(function(p){return !yk(p)}).concat(bagP.filter(yk));
+  /* hsux6 (OZ-9) → hsux10 (UX-21): görünüm sırası — 0 sorunlu (koptu, account_changed, eski "yenile", taken) → 1 bağlanabilir → 2 bağlı → 3 "Yakında".
+     Yalnız görünüm: veri ve bagP (Genel bakış satırları) aynı; grup içinde bagP sırası. Yönlendirilen kart (bekliyor) önceki durumunun yerinde
+     kalır (o; "Paylaşım izni ver"e basılan bağlı kart yerinden oynamaz) */
+  var grup=function(p){var B=bag[p]||{s:'hazir'},s=B.s==='bekliyor'?(B.o||'yok'):B.s;return s==='yenile'||s==='taken'?0:s==='yok'?1:s==='bagli'?2:3},
+    sira=[0,1,2,3].reduce(function(a,g){return a.concat(bagP.filter(function(p){return grup(p)===g}))},[]);
   /* hsux6 (UX-20, OZ-9, H-4, K7): sayfanın tek birincili (.btn-ana + data-birincil, panel.js) — 1) Meta dışı ilk kopmuş kartın "Yeniden bağla"sı,
      2) yoksa Meta dışı ilk bağlanabilir kartın "Bağla"sı (yönlendirilirken de aynı kartta kalır), 3) yoksa birincil yok. Faz 8'de "Planları gör"
      birincildi; artık hiç işaret almaz (metni ve yeri aynı). Instagram (Meta) düğmeleri .btn-ink kalır. İnceleme B8: kopmuş bir hesap varken
@@ -713,14 +718,23 @@ function bagCiz(){
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
     var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'));bas.appendChild(adK);
     var rz=rozetOf(B);bas.appendChild(el('span',rz[0],t(rz[1])));k.appendChild(bas);
-    k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':p==='youtube'?'Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
+    /* hsux10 (UX-21, VE-15): hesabı olan kartta (bağlı, koptu, yenile) başlığın hemen altında tek satır: hesap adı · Bağlanma tarihi; altında
+       soluk tazelik satırı — bağlıyken "Son eşitleme: {göreli}" (updated_at: sunucu her eşitlemede yazar, oauth.js isaretDeyim), koptuysa
+       "Koptu: {göreli}" (kopma anında yazılır); tam tarih title'da. Geçici eşitleme hatasında (esit) updated_at başarısız denemenin anıdır:
+       tazelik yerine var olan soluk satır kalır. Neden cümlesi (bag-neden) yalnız hesabı olmayan kartta görünür; hesaplı kartta ck-gizli kalır
+       (aria-describedby için) — "paylaşılır" ile "izin ver" cümleleri alt alta çıkmaz (VE-4 c). İnceleme 2: yönlendirilen hesaplı kart
+       (bekliyor, o bağlı/yenile) hesap satırını ve tazeliği korur (baglan alanları taşır); dönüşte içerik zıplamaz */
+    var so=s==='bekliyor'?B.o:s,hesapli=so==='bagli'||so==='yenile';
+    if(hesapli){var kim=el('p','bag-kim-sira'),tt=tarih(B.tarih);if(B.kul)kim.appendChild(el('span','bag-kim kullanici',B.kul));
+      if(tt)kim.appendChild(el('span','bag-tarih',t('Bağlanma tarihi: {t}',{t:tt})));if(B.kul||tt)k.appendChild(kim);
+      var gz=B.es&&!B.esit&&(so==='bagli'||(so==='yenile'&&B.neden==='reauth'))?goreTarih(B.es):null;
+      if(gz){var tz=el('p','ince bag-taze');tz.appendChild(el('time',null,t(so==='bagli'?'Son eşitleme: {t}':'Koptu: {t}',{t:gz.metin}),{datetime:gz.iso,title:gz.tam}));k.appendChild(tz)}
+      /* hsux6 (VE-3): geçici eşitleme hatası — uyarı kutusu, eylem ve birincil yok; sunucu kendisi yeniden dener */
+      if(B.esit)k.appendChild(el('p','ince bag-esit',t('Son eşitleme olmadı; kendiliğinden yeniden deneniyor.')))}
+    k.appendChild(el('p','bag-neden'+(hesapli?' ck-gizli':''),t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':p==='youtube'?'Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
     var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');pl.appendChild(el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'}));k.appendChild(pl);
     var ey=el('div','eylemler');
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
-    if(s==='bagli'||s==='yenile'){if(B.kul){var kim=el('p','bag-kim-sira');kim.appendChild(el('span','bag-kim kullanici',B.kul));k.appendChild(kim)}
-      var tt=tarih(B.tarih);if(tt)k.appendChild(el('p','ince',t('Bağlanma tarihi: {t}',{t:tt})));
-      /* hsux6 (VE-3): geçici eşitleme hatası — uyarı kutusu, eylem ve birincil yok; sunucu kendisi yeniden dener */
-      if(B.esit)k.appendChild(el('p','ince bag-esit',t('Son eşitleme olmadı; kendiliğinden yeniden deneniyor.')))}
     if(s==='bagli'){
       /* seçmeli ek izinler: yalnız sunucunun açık dediği ya da verilmiş olanlar gelir; düğme yalnız bu izni ister, verilmiş olanlar korunur */
       if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver',p==='tiktok'?'TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.':p==='youtube'?'YouTube’a yükleme için izin ver: planlanan Shorts videoları bu kanala, her video için seçtiğin başlık ve gizlilikle yüklenir.':'İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
@@ -765,16 +779,20 @@ function bagCiz(){
 /* hsux6 (HI-5): kart çizimde yoksa (ör. kaldırılan TikTok listeden düşer) odak sayfa başlığına */
 function odakKart(p){var h=$('#bk-'+p)||$('#h-bag');if(h)h.focus()}
 function baglan(p,_b,izin){
-  var once=bag[p];bag[p]={s:'bekliyor',o:once&&once.s};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');mesgulDuyur('Yönlendiriliyor…');
+  /* hsux10 inceleme 2: hesaplı kartın hesap adı, tarih, tazelik ve koptu nedeni bekliyor durumuna taşınır (bagCiz hesap satırını korur) */
+  var once=bag[p];bag[p]={s:'bekliyor',o:once&&once.s};if(once&&(once.s==='bagli'||once.s==='yenile'))['kul','tarih','es','esit','neden'].forEach(function(x){if(once[x]!=null)bag[p][x]=once[x]});bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');mesgulDuyur('Yönlendiriliyor…');
   if(ORNEK){zaman(function(){var iz=null;if(izin&&izin.length&&once&&once.izin){iz={};Object.keys(once.izin).forEach(function(x){iz[x]=izin.indexOf(x)>=0?{acik:true,verildi:true}:once.izin[x]})}
-    bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString(),izin:iz};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:BAGAD[p]});odakKart(p)},900);return}
+    bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString(),es:new Date().toISOString(),izin:iz};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:BAGAD[p]});odakKart(p)},900);return}
   /* hsux6 (VE-7): dönüş dili sayfanın dili (sunucu yalnız "tr"/"en" kabul eder, dönüş yolu sabit tablodan; alan yoksa hesabın dili) */
   istek('/app/connect','POST',{platform:p,izin:izin||[],lang:dil}).then(function(j){
     if(j._s===200&&typeof j.url==='string'){var ok=false;try{ok=new URL(j.url).protocol==='https:'}catch(e){}
       if(ok){location.assign(j.url);return}}
     bag[p]=once;mesgulDuyur('');
-    if(j.error==='disabled'){bag[p]={s:'kapali'}}
-    else if(j.error==='not_configured'||j.error==='no_api'||j.error==='review'){bag[p]=bagDurum(p,{status:j.error})}
+    /* hsux10 (hsux6 sonraki iş B8): hesabı olan kart (bağlı karttan izin isteği, koptu kartından yeniden bağlama) kapalı/hazır değil yanıtında
+       durumunu korur — "Yakında"ya dönüp en sona atlamaz, "Bağlantıyı kaldır" kaybolmaz; yalnız bildirim */
+    var hesapli=!!once&&(once.s==='bagli'||once.s==='yenile');
+    if(!hesapli){if(j.error==='disabled')bag[p]={s:'kapali'};
+      else if(j.error==='not_configured'||j.error==='no_api'||j.error==='review')bag[p]=bagDurum(p,{status:j.error})}
     bagCiz();odakKart(p);
     if(j._s===200||j.error==='disabled'||j.error==='not_configured'||j.error==='no_api'||j.error==='review'){bildir('{p} bağlantısı şu an başlatılamadı.','uyari',{p:BAGAD[p]});return}
     genelHata(j);
@@ -831,8 +849,9 @@ function cmsBiletAl(){
   try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
   return b;
 }
-function ornekBag(){bagP=['linkedin','instagram','tiktok','youtube'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}},
-  youtube:{s:'bagli',kul:'@ornekajans',tarih:'2026-12-11',izin:{yayin:{acik:true,verildi:false}}}}}
+/* hsux10: ÖRNEK kartlarında da tazelik satırı (son eşitleme birkaç saat önce) */
+function ornekBag(){var es=function(sa){return new Date(Date.now()-sa*36e5).toISOString()};bagP=['linkedin','instagram','tiktok','youtube'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12',es:es(2)},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',es:es(3),izin:{yayin:{acik:true,verildi:false}}},
+  youtube:{s:'bagli',kul:'@ornekajans',tarih:'2026-12-11',es:es(5),izin:{yayin:{acik:true,verildi:false}}}}}
 /* hsux4 (HI-3): OAuth dönüş bileti tek kullanımlık — finish bir kez gider, sonucu bellekte kalır (Yeniden dene yinelemez; yalnız ağ hatasında,
    yanıt hiç gelmediyse yeniden gönderilir). Liste finish'ten sonra istenir (yeni bağ listede görünsün). */
 var FIN=null;

@@ -11,7 +11,7 @@
 //    12 sn yedek süre ayarSekmeKur'da başlar; dolunca bölüm açılır, iskelet yerine var olan hata cümlesi, birincil yeniden seçilir (bulgu 2).
 // 6) 561–768 px "Sonraki yenileme" kırılması (hsux7 notu): 88 px döküm sütunu kalktı.
 // Yeni hak/plan/ödeme dizesi yok: J'ye eklenen EN çiftlerinin hepsi HC'de T(…) olarak var (test 4c).
-// ?v: smc-hesap.js f98 (33 HTML), smc-hesap.css f71 (12 HTML); MV hesap-ayar f12.
+// ?v: smc-hesap.js f99 (33 HTML), smc-hesap.css f72 (12 HTML); MV hesap-ayar f12.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -336,19 +336,19 @@ test("6/5) CSS: 88 px döküm sütunu kalktı (561–768 px 112 px); bekleme kur
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f98 (33), smc-hesap.css f71 (12) TR + EN; eski f96–f97 / f69–f70 hiçbir HTML'de yok; MV hesap-ayar f12; V tablolarında f98 başta", () => {
+test("?v: smc-hesap.js f99 (33), smc-hesap.css f72 (12) TR + EN; eski f96–f97 / f69–f70 hiçbir HTML'de yok; MV hesap-ayar f12; V tablolarında f99 başta", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f98" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f71">/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f99" defer><\/script>/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[67]"|smc-hesap\.css\?v=f(69|70)"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f12','hesap-kurulum\.js':'f7'\}/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f98", "f97", "f96", "f95",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f99", "f98", "f97", "f96", "f95",'), f);
 });
