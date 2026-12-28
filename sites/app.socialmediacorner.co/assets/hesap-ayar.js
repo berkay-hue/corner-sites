@@ -46,6 +46,7 @@ if(dil==='en')C.en({"Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.":
 "ÖRNEK: Aboneliğin iptal edildi.":"SAMPLE: Your subscription is cancelled.",
 "Ödemen alındı, planın açıldı.":"Payment received, your plan is now active.",
 "Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.":"The payment couldn’t be completed. You can try again or write to us.",
+"Yeni içerik oluştur":"Create new content","Genel bakış":"Overview",
 "Aboneliğin iptal edilemediği için hesabın silinmedi. Biraz sonra yeniden dene.":"Your account wasn’t deleted because the subscription couldn’t be cancelled. Try again in a little while.",
 "Henüz seçilmedi; ilk AI paylaşımında sorulur.":"Not chosen yet; you’ll be asked on your first AI post.",
 "AI ile ürettiğin paylaşımlara etiket eklenir.":"The label is added to posts you make with AI.",
@@ -177,8 +178,9 @@ function aiEtiketKur(){
 var AB_PLAN={basic:'Basic',pro:'Pro'},AB_DONEM={aylik:'Aylık',yillik:'Yıllık'};
 function abone(){var u=KU(),a=u&&u.abonelik;return a&&typeof a==='object'&&/^(aktif|odenmedi|iptal|bitti)$/.test(a.durum)?a:null}
 function abMs(s){if(!s)return NaN;var x=String(s);return Date.parse(x.replace(' ','T')+(/[zZ]|[+-]\d\d:?\d\d$/.test(x)?'':'Z'))}
+/* fyux10 (VE-15): tarih Türkiye saatiyle (W tarihYaz ile aynı timeZone) — 23:30 UTC yenileme Ayarlar ekranında ve e-postada aynı gün */
 function abTarih(s){var ms=abMs(s);if(isNaN(ms))return '';
-  try{return new Intl.DateTimeFormat(dil==='en'?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
+  try{return new Intl.DateTimeFormat(dil==='en'?'en-GB':'tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}).format(new Date(ms))}catch(e){return new Date(ms+3*3600e3).toISOString().slice(0,10)}} /* yedek: Intl timeZone yoksa İstanbul UTC+3 sabit (2016'dan beri yaz saati yok) */
 function abIptalEdilir(a){return !!a&&(a.durum==='aktif'||a.durum==='odenmedi')}
 function abSonuc(tr,tur,p){var k=$('#ab-sonuc');if(!k)return;k.className='bildirim'+(tur?' bildirim-'+tur:'');k.textContent='';if(tr)k.appendChild(el('p',null,t(tr,p)))}
 function abOnay(ac){var on=$('#ab-onay'),b=$('#ab-iptal-ac');if(!on||!b)return;
@@ -286,6 +288,22 @@ function veIptalKur(){
     });
   });
 }
+/* fyux10 (OZ-18): ?odeme=tamam — #not (role=status) kit başarı kutusu olur (ck-uyari ck-uyari--ok): başlık var olan cümle, altında
+   tek birincil "Yeni içerik oluştur" (/; btn-ana + data-birincil, panel.js amberi buraya taşır, Plan sekmesindeki "Planları gör" çizgiye
+   iner) ve ikincil "Genel bakış". İki dize Genel bakış başlığında ve rayda zaten var (yeni metin yok). ?odeme=hata K4 + YENİ-1 kararına
+   dek eski tek satır. Sonraki bildir() kutuyu olağan satıra çevirir (sınıf adını yeniden yazar).
+   Eylem satırı kit örneğinden farklı olarak gövdenin içinde: kit .ck-uyari yatay flex (sarmasız), kardeş satır 390 px'te başlığı daraltırdı;
+   içeride düğmeler başlığın altına iner (kit .ck-uyari__eylem kuralları aynen geçerli, ek CSS yok).
+   İnceleme: eylem satırı yalnız ana ekran görünürken açık. /auth/me hatası ya da kapalı ekranında gizlenir (panel.js [hidden] içini atlar,
+   amber o ekranın tek çıkışı "Yeniden dene"de kalır); Yeniden dene başarılı olup ana ekran dönünce satır geri gelir. */
+function odemeTamam(){var n=$('#not');if(!n)return;
+  var g=el('div','ck-uyari__govde'),ey=el('div','ck-uyari__eylem'),ana=$('[data-ekran="ana"]');
+  g.appendChild(el('p','ck-uyari__baslik',t('Ödemen alındı, planın açıldı.')));
+  ey.appendChild(el('a','btn btn-ana',t('Yeni içerik oluştur'),{href:dil==='en'?'/en/':'/','data-birincil':''}));
+  ey.appendChild(el('a','btn btn-cizgi',t('Genel bakış'),{href:yol('genel')}));
+  g.appendChild(ey);n.className='ck-uyari ck-uyari--ok';n.textContent='';n.appendChild(g);
+  function esle(){ey.hidden=!!(ana&&ana.hidden)}esle();
+  if(ana&&window.MutationObserver)new window.MutationObserver(esle).observe(ana,{attributes:true,attributeFilter:['hidden']})}
 /* ödeme dönüşü (/odeme/donus → ?odeme=tamam|hata): bildirim satırı + Plan sekmesi; parametre adresten silinir (yenilemede tekrar çıkmaz) */
 function odemeDonus(){
   var q=/(?:^|[?&])odeme=([^&]*)/.exec(location.search);if(!q)return;
@@ -293,7 +311,7 @@ function odemeDonus(){
   try{history.replaceState(history.state,'',location.pathname+'?'+ara.join('&')+location.hash)}catch(e){}
   var hedef=$('#s-plan'),kap=hedef&&hedef.closest('[role="tablist"]');
   if(kap)$$('[role="tab"]',kap).forEach(function(x){var bu=x===hedef,p=$('#'+x.getAttribute('aria-controls'));x.setAttribute('aria-selected',bu?'true':'false');x.tabIndex=bu?0:-1;if(p)p.hidden=!bu});
-  if(q[1]==='tamam')bildir('Ödemen alındı, planın açıldı.','ok');
+  if(q[1]==='tamam')odemeTamam();
   else if(q[1]==='hata')bildir('Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.','hata');
 }
 

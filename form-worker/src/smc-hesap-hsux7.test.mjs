@@ -9,7 +9,7 @@
 // 7) Doğrulama tazelenir (HI-14): visibilitychange (görünür) + doğrulanmamış/bekleyen adres → tek /auth/me; kutu, rozet ve adres güncellenir.
 // 8) Gönderim sınırı (VE-10): 429 metni sunucunun saatlik sınırıyla (platform.js VERIFY_HOUR_MAX) aynı sayıyı söyler.
 // 9) Veri indirme (HI-12 madde 1 ve 4): /app/export 60 sn süreyle istenir; dosya girintisiz yazılır.
-// ?v: smc-hesap.js f101 (33 HTML), smc-hesap.css f72 (12 HTML); MV hesap-ayar f12 (inceleme sonrası son artış).
+// ?v: smc-hesap.js f103 (33 HTML), smc-hesap.css f72 (12 HTML); MV hesap-ayar f14 (inceleme sonrası son artış).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -319,19 +319,19 @@ test("CSS: yeni kurallar Ayarlar kapsamında, ham renk ve px yok (kırılım ko�
 });
 
 /* ================= ?v ================= */
-test("?v: smc-hesap.js f101 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f94 / f66–f67 yok; MV hesap-ayar f12", () => {
+test("?v: smc-hesap.js f103 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f94 / f66–f67 yok; MV hesap-ayar f14", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f101" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f103" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f72">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[34]"|smc-hesap\.css\?v=f6[67]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f12','hesap-kurulum\.js':'f7'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f14','hesap-kurulum\.js':'f7'\}/);
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f103", "f102", "f101", "f100", "f99", "f98", "f97", "f96", "f95", "f94", "f93", "f92",'), f);
 });
