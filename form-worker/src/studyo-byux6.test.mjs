@@ -176,7 +176,7 @@ test("f) byux6 kuralları .bl-sayfa altında (.bo-* yok), !important yok", () =>
 test("f) ?v: studyo-blog.css f31 (blog TR + EN, Otomatik blog TR + EN), studyo-blog.js f21 (TR + EN); eski yok", () => {
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f52">'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f54">'), p);
     assert.doesNotMatch(h, /studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
   }
   for (const [h, ad] of SAYFA) {

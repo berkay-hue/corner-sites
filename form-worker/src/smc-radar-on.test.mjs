@@ -112,7 +112,7 @@ for (const dil of ['tr', 'en']) {
       'panel.css': v('/assets/panel.css'), 'panel.js': v('/assets/panel.js'), 'tokens.css': v('/assets/tokens.css'), 'boot.css': v('/assets/boot.css'),
       'theme.js': v('/assets/theme.js'), 'hak-cip.js': v('/assets/hak-cip.js'),
     }, {
-      'rakip-radar.css': 'f15', 'rakip-radar.js': 'f27', 'smc-hesap.js': 'f113', 'ust-hesap.js': 'f51', 'studyo.css': 'f50', 'studyo-hesap.css': 'f19',
+      'rakip-radar.css': 'f15', 'rakip-radar.js': 'f27', 'smc-hesap.js': 'f113', 'ust-hesap.js': 'f53', 'studyo.css': 'f50', 'studyo-hesap.css': 'f19',
       'panel.css': 'f22', 'panel.js': 'f24', 'tokens.css': 'f21', 'boot.css': 'f5', 'theme.js': 'f24', 'hak-cip.js': 'f37',
     });
     assert.ok(!/cms\.(css|js)|studyo-blog\.css/.test(H), 'cms/studyo-blog yüklenmemeli');

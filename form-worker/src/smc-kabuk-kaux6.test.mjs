@@ -348,16 +348,16 @@ test("4 yeni sekme notu var olan dizeyle aynı (editor.js yeni_sekme, studyo-blo
 
 /* ---------- 5) ?v ---------- */
 test("5 ?v: ust-hesap.js f45 (43), studyo-kabuk.js f66 (20), studyo.css f46 (53); palet.js f27 + palet-veri.js f11 zinciri; eski sürüm yok", () => {
-  const V = { "ust-hesap.js": ["f51", 43], "studyo-kabuk.js": ["f68", 20], "studyo.css": ["f50", 53] };
+  const V = { "ust-hesap.js": ["f53", 43], "studyo-kabuk.js": ["f68", 20], "studyo.css": ["f50", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
-  assert.ok(UH.includes("try{p=Y?Y('palet.js','f27'):import('/assets/palet.js?v=f27')}"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f27';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
-  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f27')"));
+  assert.ok(UH.includes("try{p=Y?Y('palet.js','f29'):import('/assets/palet.js?v=f29')}"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
+  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f29')"));
   assert.ok(PV.includes("ckModulAl('palet-veri.js','f11')"));
   assert.ok(!/'palet\.js','f2[56]'|palet\.js\?v=f2[56]\b|'palet-veri\.js','f(9|10)'|\]='f(9|10|25|26)'/.test(UH + PL + PV));
 });

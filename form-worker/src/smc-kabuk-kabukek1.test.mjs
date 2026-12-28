@@ -353,7 +353,7 @@ test("5 metin: değişen betiklerde T()/L() dizeleri tabanla aynı (yeni dize yo
 });
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm hiçbir HTML'de ve yükleyici sabitinde yok", () => {
   /* [yeni, eski (main ve ilk tur), yükleyen HTML] */
-  const V = { "studyo.css": ["f50", ["f48", "f49"], 53], "panel.js": ["f24", ["f22", "f23"], 58], "theme.js": ["f24", ["f22", "f23"], 58], "ust-hesap.js": ["f51", ["f49", "f50"], 43], "varlik-kit.js": ["f5", ["f3", "f4"], 2], "aivideo.js": ["f94", ["f92", "f93"], 2], "editor-ses.js": ["f8", ["f6", "f7"], 2], "studyo-kurgu-ek.js": ["f27", ["f25", "f26"], 4] };
+  const V = { "studyo.css": ["f50", ["f48", "f49"], 53], "panel.js": ["f24", ["f22", "f23"], 58], "theme.js": ["f24", ["f22", "f23"], 58], "ust-hesap.js": ["f53", ["f51", "f52"], 43], "varlik-kit.js": ["f5", ["f3", "f4"], 2], "aivideo.js": ["f94", ["f92", "f93"], 2], "editor-ses.js": ["f8", ["f6", "f7"], 2], "studyo-kurgu-ek.js": ["f27", ["f25", "f26"], 4] };
   for (const [f, [y, es, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }

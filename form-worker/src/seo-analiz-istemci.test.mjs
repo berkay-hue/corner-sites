@@ -215,7 +215,7 @@ test("dtux7 HTML: puan dökümü açılır (details, özet içinde h3), tablo ke
     /* sıra: puan → sorunlar | çipler → tablo → sayfada bulunanlar → öneri */
     const i = (s) => h.indexOf(s);
     assert.ok(i('class="sa-iki"') < i("sa-tablo-kart") && i("sa-tablo-kart") < i("sa-sayfa-k") && i("sa-puan-k") < i('class="sa-iki"'), p + ": sıra");
-    assert.match(h, /seo-analiz\.css\?v=f21/, p); assert.match(h, /seo-analiz\.js\?v=f23/, p);
+    assert.match(h, /seo-analiz\.css\?v=f21/, p); assert.match(h, /seo-analiz\.js\?v=f25/, p);
   }
 });
 
@@ -492,7 +492,7 @@ test("dtux8 değişmeyenler: KVKK satırı ve hak hapı aynı; ?v f21 (TR + EN)"
     assert.ok(h.includes(dil === "en" ? '<p class="st-kvkk">The page’s public text is sent to an AI provider (USA) for the analysis; the report is not saved. <a href="/en/privacy">KVKK privacy notice</a></p>'
       : '<p class="st-kvkk">Sayfanın herkese açık metni analiz için yapay zekâ sağlayıcısına (ABD) iletilir; rapor kaydedilmez. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>'), p + ": KVKK satırı bayt bayt aynı (K8)");
     assert.ok(h.includes('<div class="st-hak-k" id="hak-k"><button type="button" class="st-hak" id="hak" data-hak="?"'), p + ": hak hapı aynı (K2)");
-    assert.match(h, /seo-analiz\.css\?v=f21/); assert.match(h, /seo-analiz\.js\?v=f23/);
+    assert.match(h, /seo-analiz\.css\?v=f21/); assert.match(h, /seo-analiz\.js\?v=f25/);
     assert.doesNotMatch(h, /seo-analiz\.(css|js)\?v=(f1[0-9]|f20)\b/);
   }
   assert.doesNotMatch(SJ, /localStorage\.setItem/, "rapor localStorage'a yazılmaz");
@@ -510,4 +510,57 @@ test("dtux8 kalıcılık: rapor anahtarı çıkışta silinir (ust-hesap + smc-h
   /* Ayarlar › verilerini indir: bu tarayıcıdaki panel kayıtları (IZINLI_ON) raporu da içerir */
   const iz = oku("assets/smc-hesap.js").match(/IZINLI_ON=(\[[^\]]*\])/);
   assert.ok(iz && JSON.parse(iz[1].replace(/'/g, '"')).some((o) => K.startsWith(o)), "veri indirmede");
+});
+
+/* ---------- ek2 (tek amber): birincil bağlantılı hata kartında ve sonuçta form düğmesi ikincil + btn-ink ----------
+   panel.js smcBirincil (SIRA + aday) aynı sahte DOM'da çalışır: btn-ink'li .st-uret aday değildir, sayfanın tek data-ck-birincil'i sıradaki
+   [data-birincil] olur (kartın bağlantısı / Blog yazısına dönüştür). Tekrar denenebilir hatada ve yeni analiz sürerken form düğmesi birincil. */
+const PJ = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/panel.js", import.meta.url), "utf8");
+const PJ_SEC = PJ.slice(PJ.indexOf("  var SIRA=['.st-uret'"), PJ.indexOf("  var plan=false;", PJ.indexOf("  var SIRA=['.st-uret'")));
+const birincilBul = (doc) => { const ctx = { d: doc }; vm.runInNewContext(PJ_SEC + "\nthis.sonuc=isaretle();", ctx); return ctx.sonuc; };
+test("ek2 tek amber: e-posta doğrulama ve hak/plan hatasında form düğmesi ikincil (btn-ink, panel.js aday saymaz) ve kartın bağlantısı birincil; tekrar denenebilir hatada ve yeni analizde düğme birincil; sonuçta Blog yazısına dönüştür birincil (TR + EN)", async () => {
+  assert.ok(PJ_SEC.includes("var SIRA=['.st-uret','[data-birincil]',") && PJ_SEC.includes("x.classList.contains('btn-ink')&&!x.hasAttribute('data-birincil-yedek')"), "panel.js sözleşmesi aynen");
+  assert.ok(SJ.includes("var ik=k==='sonuc'||(k==='hata'&&!!hata.querySelector('[data-birincil]'));btn.classList.toggle('sa-uret-ikincil',ik);btn.classList.toggle('btn-ink',ik)}"));
+  for (const [sayfa, dil] of SAYFA) {
+    const en = dil === "en", HESAP = en ? "/en/hesap/settings" : "/hesap/ayarlar", PLAN = en ? "/en/pricing" : "/fiyatlar";
+    let bitir = null;
+    const sira = [[403, { ok: false, error: "email_unverified" }], [500, { ok: false, error: "llm_fail" }], [403, { ok: false, error: "seo_limit", limit: 10 }], [403, { ok: false, error: "trial_ended" }], null];
+    const k = kur(sayfa, dil, null, { fetchFn: () => { const x = sira.shift(); return x ? Promise.resolve({ ok: false, status: x[0], json: () => Promise.resolve(x[1]) }) : new Promise((r) => { bitir = r; }); } });
+    const { $, doc } = k, btn = $("#sa-uret");
+    const gonder = async (bekle = true) => { $("#sa-url").value = "ornek.com/blog/icerik-takvimi"; $("#sa-form").dispatchEvent(olay("submit"));
+      for (let i = 0; bekle && i < 10 && $("#sa-hata").hidden; i++) await new Promise((r) => setTimeout(r, 0)); };
+    const ikincil = () => btn.classList.contains("sa-uret-ikincil") && btn.classList.contains("btn-ink");
+    assert.equal(ikincil(), false, dil + ": açılışta düğme birincil"); assert.equal(birincilBul(doc), btn);
+    /* e-posta doğrulanmadı (403): kartın "Ayarlar sayfasına git" bağlantısı sayfanın tek birincili */
+    await gonder();
+    let a = $("#sa-hata-a").querySelector("a[data-birincil]");
+    assert.ok(a && a.href === HESAP && a.textContent === (en ? "Go to Settings" : "Ayarlar sayfasına git"), dil + ": doğrulama bağlantısı");
+    assert.equal(ikincil(), true, dil + ": doğrulama hatasında düğme ikincil");
+    assert.equal(birincilBul(doc), a, dil + ": tek data-ck-birincil kartın bağlantısı");
+    assert.equal(doc.querySelectorAll("[data-ck-birincil]").length, 1); assert.equal(btn.hasAttribute("data-ck-birincil"), false);
+    /* tekrar denenebilir hata (llm_fail): bağlantı yok → düğme yine birincil */
+    await gonder();
+    assert.equal($("#sa-hata-a").querySelector("a[data-birincil]"), null);
+    assert.equal(ikincil(), false, dil + ": tekrar denenebilir hatada düğme birincil"); assert.equal(birincilBul(doc), btn);
+    /* hak doldu / deneme bitti (403): Planları gör birincil */
+    for (const ad of ["seo_limit", "trial_ended"]) {
+      await gonder();
+      a = $("#sa-hata-a").querySelector("a[data-birincil]");
+      assert.ok(a && a.href === PLAN, dil + " " + ad); assert.equal(ikincil(), true, dil + " " + ad); assert.equal(birincilBul(doc), a, dil + " " + ad);
+    }
+    /* yeni analiz başlayınca hata kalkar, düğme birincile döner (istek yolda) */
+    await gonder(false);
+    assert.equal($("#sa-hata").hidden, true); assert.equal($("#sa-yuk").hidden, false);
+    assert.equal(ikincil(), false, dil + ": yeni analizde düğme birincil"); assert.equal(birincilBul(doc), btn, dil + ": meşgul düğme yine aday (aria-busy)");
+    bitir({ ok: false, status: 500, json: () => Promise.resolve({ ok: false, error: "llm_fail" }) });
+    for (let i = 0; i < 10 && $("#sa-hata").hidden; i++) await new Promise((r) => setTimeout(r, 0));
+    assert.equal($("#sa-hata").hidden, false); assert.equal(ikincil(), false);
+    /* sonuç: Blog yazısına dönüştür birincil, analiz düğmesi ikincil (eskiden panel.js .st-uret'i seçip sayfayı ambersiz bırakıyordu) */
+    const s = await calistir(sayfa, dil, fikstur(dil));
+    assert.ok(s.$("#sa-uret").classList.contains("sa-uret-ikincil") && s.$("#sa-uret").classList.contains("btn-ink"));
+    assert.equal(birincilBul(s.doc), s.$("#sa-blog-ust"), dil + ": sonuçta tek birincil Blog yazısına dönüştür");
+  }
+  /* görünüm: ikincil kural id'li (btn-ink'in kendi dolgusunu ezer); metinler aynen */
+  assert.ok(SC.includes(".st-icerik .sa-form #sa-uret.sa-uret-ikincil{background:var(--surface);border:1px solid var(--edge);color:var(--ink)}"));
+  assert.ok(SJ.includes("aks.push(['a',T('Ayarlar sayfasına git','Go to Settings'),HESAP,true]);tekrar=false}"));
 });
