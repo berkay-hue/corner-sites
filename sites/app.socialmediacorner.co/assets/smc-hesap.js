@@ -404,7 +404,9 @@ function bosMu(b){return b.getAttribute('aria-busy')==='true'||b.getAttribute('a
 function hataYaz(inp,tr){var h=$('#'+inp.id+'-hata');if(!h)return;var db=(inp.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean),i=db.indexOf(h.id);
   if(tr){inp.setAttribute('aria-invalid','true');h.textContent=t(tr);if(i<0){db.push(h.id);inp.setAttribute('aria-describedby',db.join(' '));inp.setAttribute('data-ck-db','1')}}
   else{inp.removeAttribute('aria-invalid');h.textContent='';if(inp.hasAttribute('data-ck-db')){if(i>=0)db.splice(i,1);if(db.length)inp.setAttribute('aria-describedby',db.join(' '));else inp.removeAttribute('aria-describedby');inp.removeAttribute('data-ck-db')}}}
-function epostaBak(i){var v=i.value.trim();hataYaz(i,!v?'E-postanı yaz.':(EPOSTA.test(v)&&v.length<=254)?'':'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');return !i.hasAttribute('aria-invalid')}
+/* hsux8: kural tek yerde; epostaHata yazmadan sınar (kayıt hata özetinin sessiz sayımı da bunu kullanır) */
+function epostaHata(v){v=String(v||'').trim();return !v?'E-postanı yaz.':(EPOSTA.test(v)&&v.length<=254)?'':'Geçerli bir e-posta yaz, örneğin ad@sirket.com.'}
+function epostaBak(i){hataYaz(i,epostaHata(i.value));return !i.hasAttribute('aria-invalid')}
 function ilkHata(f){var x=$('[aria-invalid="true"]',f);if(x)x.focus();return !x}
 /* Faz 6 odak yardımcıları: window.ckOdak (ust-hesap.js) varsa onu, yoksa yerel yedeği kullanır (çağrı anında bakılır) */
 function odakGitti(){var a=d.activeElement;return !a||a===d.body||!a.isConnected}
@@ -522,8 +524,8 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f6','hesap-ayar.js':'f8','hesap-kurulum.js':'f3'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
-var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f8','hesap-kurulum.js':'f3'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,
   en:function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=o[k]}};
@@ -2236,12 +2238,15 @@ function korumaliBasla(){
 /* hsux3 (HI-1, UX-2, VE-11, HI-8; Ç3): form ilk karede (HTML'de ana bölüm görünür); /auth/me arkada koşar. Yalnız sunucunun "kapalı" yanıtı
    ekranı değiştirir. hata (ağ, 5xx, zaman aşımı) formu bırakır; gönderimin kendi hatası genelHata ile görünür. Jeton yoksa Turnstile
    /auth/me beklenmeden başlar (ÖRNEK kipinde de çağrılır: modül ayrılan 65 px yeri kaldırır). Jeton varsa bugünkü yönlendirme aynen kalır
-   (giriş/kayıtta oturum → hedef). "Kapalı" geç gelirse ve odak formdaysa başlığa taşınır (gönderimdeki uyelikKapali gibi; odak body'ye düşmez). */
+   (giriş/kayıtta oturum → hedef). "Kapalı" geç gelirse ve odak formdaysa başlığa taşınır (gönderimdeki uyelikKapali gibi; odak body'ye düşmez).
+   hsux8 (hsux3 sonraki iş): şifre yenile biletsiz açılınca "geçersiz" ekranı modül (hesap-giris.js) beklenmeden burada açılır; form daha kısa
+   süre görünür, ekran değişimi erken olur. Bilet biçimi hesap-giris.js yeniKur ile aynı; asıl bilet okuma ve adres temizliği orada kalır. */
+var YENI_BILET=/(?:^|&)t=[A-Za-z0-9_-]{20,128}(?:&|$)/;
 function acikBasla(){
   if(SAYFA==='eposta-dogrula'){dogrulaYukle();return}
   if(ORNEK){uyelikDurum('acik');ekran('ana');if(SAYFA==='kayit')tsBasla();return}
   var tok=tokenAl();
-  ekran('ana');
+  ekran(SAYFA==='sifre-yenile'&&!YENI_BILET.test(location.hash.slice(1))?'gecersiz':'ana');
   if(!tok&&SAYFA==='kayit')tsBasla();
   yokla().then(function(r){
     if(r.d==='oturum'&&(SAYFA==='giris'||SAYFA==='kayit')){location.replace(hedefYol());return}

@@ -6,7 +6,7 @@
    Kayıt ≥1240 px: form + sağında deneme özeti kartı. ≤899 px: sahne 56 px logo şeridine iner.
    Dosyanın sonundaki .uy-kart kuralları Stüdyo ana sayfasındaki üyelik kartına aittir (index.html, en/index.html). */
 
-.au-govde{--au-kart-en:400px;--au-yan-en:264px;--au-ust:48px;--au-tik:var(--renk-sahne-vurgu-16)}
+.au-govde{--au-kart-en:400px;--au-yan-en:264px;--au-ust:48px;--au-tik:var(--sahne-ink2)}
 
 .au{position:relative;flex:1 0 auto;display:grid;grid-template-columns:clamp(var(--s-px420),40vw,var(--s-px560)) minmax(0,1fr);min-height:100vh;min-height:100dvh}
 
@@ -18,13 +18,14 @@
 
 .au-tanit{display:grid;gap:var(--s3);max-width:30rem;margin:auto 0 0}
 .au-etiket{justify-self:start;display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--s6);padding:0 var(--s2b);border:1px solid var(--sahne-cizgi);border-radius:var(--r-hap);background:var(--sahne-yuzey);color:var(--sahne-ink);font:var(--t-12);font-weight:var(--ck-fw-kalin);letter-spacing:var(--ls-p06);text-transform:uppercase}
-.au-etiket::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-radius:50%;background:var(--sahne-accent)}
+/* hsux8 (UX-7): sahnede amber yalnız logoda; rozet noktası ve özellik tikleri sahne ikincil mürekkebi (--au-tik) */
+.au-etiket::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-radius:50%;background:var(--au-tik)}
 .au-etiket>span[hidden]{display:none}
 .au-slogan{max-width:19ch;color:var(--sahne-ink);font:var(--t-32-k);letter-spacing:var(--ls-n025);text-wrap:balance}
 .au-acik{max-width:44ch;color:var(--sahne-ink2);font:var(--t-14)}
 .au-liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:var(--s3) 0 0;padding:0;list-style:none}
 .au-liste li{display:grid;align-content:start;gap:var(--s2);padding:var(--s3);border:1px solid var(--sahne-cizgi);border-radius:var(--r-l);background:var(--sahne-yuzey);color:var(--sahne-ink);font:var(--t-13);font-weight:var(--ck-fw-orta)}
-.au-tik{display:grid;place-items:center;flex:none;width:var(--s5);height:var(--s5);border-radius:var(--r-6);background:var(--au-tik);color:var(--sahne-accent)}
+.au-tik{display:grid;place-items:center;flex:none;width:var(--s5);height:var(--s5);border-radius:var(--r-6);background:var(--renk-sahne-ink-12);color:var(--au-tik)}
 .au-tik .ikon{width:var(--ikon-s);height:var(--ikon-s);stroke-width:2.5}
 
 /* ---- sağ sütun ---- */
@@ -57,10 +58,15 @@
 .au-govde .au-form .alan-bag{position:absolute;top:calc(0px - var(--s-px3));right:0;margin:0;font:var(--t-12-o)}
 .au-govde .au-form .alan-bag .bag{min-height:var(--s6)}
 
-.au-govde .au-form .onay-k{gap:0}
-.au-govde .au-form .onay{min-height:var(--s6);padding:var(--s0) 0}
+/* hsux8 (UX-4, UX-3 girinti): onay ızgarası burada açıkça kurulur (kutu sütunu + aralık; studyo.css .onay ile aynı değerler: masaüstü s4+s2,
+   dar/dokunmatik s5+s3). İpucu, hata ve bağlantı satırları aynı toplamla girer → etiket metniyle aynı x. Kutu çok satırlı etiketin ortasında
+   değil, ilk satırın ortasında durur: align-items:start + (satır yüksekliği − kutu) / 2 üst boşluk (--au-onay-ust; 13 px etiketin
+   satırı 20 px: 16 px kutuda s0, 20 px kutuda 0). */
+.au-govde .au-form .onay-k{gap:0;--au-onay-kutu:var(--s4);--au-onay-ara:var(--s2);--au-onay-ust:var(--s0)}
+.au-govde .au-form .onay{grid-template-columns:var(--au-onay-kutu) minmax(0,1fr);gap:var(--au-onay-ara);align-items:start;min-height:var(--s6);padding:var(--s0) 0}
+.au-govde .au-form .onay input{width:var(--au-onay-kutu);height:var(--au-onay-kutu);margin:var(--au-onay-ust) 0 0}
 .au-govde .au-form .onay>span{color:var(--ink2);font:var(--t-13)}
-.au-govde .au-form .onay-k>.ipucu,.au-govde .au-form .onay-k>.alan-hata,.au-govde .au-form .onay-k>.kvkk{margin:var(--s0) 0 0 var(--s6)}
+.au-govde .au-form .onay-k>.ipucu,.au-govde .au-form .onay-k>.alan-hata,.au-govde .au-form .onay-k>.kvkk{margin:var(--s0) 0 0 calc(var(--au-onay-kutu) + var(--au-onay-ara))}
 /* Faz 10: onay altındaki bağlantı satırı 24 px satır aralığında; bağlantının kendi dolgusu (studyo-hesap.css "p .bag" ±s3) 16 px satırda
    alttaki/üstteki bağlantının üstüne biniyordu (320'de "KVKK Aydınlatma Metni" ← "Hizmet Şartları"). Bağlantı satır içi kalır (WCAG 2.5.8 istisnası),
    tek parça kırılmaz. */
@@ -98,6 +104,11 @@
 .au-durum-hata .ust-etiket{color:var(--danger)}
 /* hsux3 (hsux1 sonraki iş): adres başka hesapta (409) kartı uyarı tonunda; ikon st-simge-uyari, kart role=status */
 .au-durum-uyari .ust-etiket{color:var(--warn)}
+/* hsux8 (UX-8): şifre sonuç ekranları. Not satırı ortada, ikincil mürekkep; eylem satırı (Yeniden gönder + Başka bir adres yaz) tek sıra,
+   dar ekranda alta sarar */
+.au-durum>.ince{max-width:44ch;margin:0;color:var(--ink2);font:var(--t-13)}
+.au-durum>.ekran-bas>.giris-p>.kullanici{color:var(--ink);font-weight:var(--ck-fw-kalin);overflow-wrap:anywhere}
+.au-eylem{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)}
 
 /* alt bilgi: sağ sütunda, çerez şeridi açıkken şeridin üstünde biter */
 .au-alt{margin-top:0;padding-bottom:var(--cerez-h,0px)}
@@ -137,15 +148,19 @@
   .au-ana{justify-content:flex-start;min-height:calc(100vh - var(--s9));min-height:calc(100dvh - var(--s9));padding:var(--s7) var(--s4) var(--s8)}
   .au-alt .alt-ic{padding-left:var(--s4);padding-right:var(--s4)}
 }
+@media (max-width:860px),(pointer:coarse){
+  .au-govde .au-form .onay-k{--au-onay-kutu:var(--s5);--au-onay-ara:var(--s3);--au-onay-ust:0px}
+}
 @media (max-width:768px){
   .au-govde .au-form .alan-k .kutu{min-height:var(--dokunma)}
   .au-govde .au-form .sira>.goster{min-height:var(--s-px36)}
-  .au-govde .au-form .onay{min-height:var(--dokunma);padding:var(--s2) 0;align-items:center}
+  .au-govde .au-form .onay{min-height:var(--dokunma);padding:var(--s2) 0}
   .au-govde .au-form .alan-bag{top:calc(0px - var(--s2b))}
   .au-govde .au-form .alan-bag .bag,.au-kart>.alt-gecis .bag{min-height:var(--dokunma)}
   .au-govde .au-kart .au-uye-cta>.btn{min-height:var(--dokunma)}
   .au-govde .au-form .alt-sira>.btn{min-height:var(--dokunma)}
   .au-govde .au-ts>.alan-hata>.btn{min-height:var(--dokunma)}
+  .au-govde .au-eylem>.btn{min-height:var(--dokunma)}
 }
 @media (max-width:520px){
   .au-kart>.ekran-bas h1,.au-kart>.ekran-bas h2:where(#h-hata,#h-kapali,#h-yakinda,#h-yok,#h-dogrula-tamam,#h-dogrula-gecersiz){font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}
