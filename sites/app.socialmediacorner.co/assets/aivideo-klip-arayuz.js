@@ -6,6 +6,7 @@
    Bayrak yoksa anahtar hiç görünmez ve gövdeye klip eklenmez; sunucu kapısı (klipAcik) her istekte ayrıca denetler.
    Güvenlik: DOM yalnız createElement/textContent/setAttribute (innerHTML yok); dış bağlantı yalnız https, rel="noopener nofollow" target="_blank".
    Klasik <script defer>; tek genel ad window.SmcAvKlipArayuz; Node'da module.exports (testler sahte DOM ile kurar).
+   ?v=f23: VCSS varlik.css f24'e eş (ktux6 son ?v artışı; içerik f22 ile aynı).
    ?v=f22: VCSS varlik.css f23'e eş (ktux6 inceleme: süren kart imleci, kuyruk satırı odak halkası).
    ?v=f21: VCSS varlik.css f22'ye eş (ktux6: Kütüphane kuyruk satırı ve yeni kart çerçevesi).
    ?v=f20: VCSS varlik.css f21'e eş (ktux5 inceleme).
@@ -136,7 +137,7 @@
     }
 
     /* ---------- K5 Kütüphane: bayrak, modüller, plan kutusu ---------- */
-    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f1', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f23';
+    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f1', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f24';
     var kb = null, sonYar = false, hazir = 0, hazirT = 0, dinliyor = false, imzaBagli = false, secici = null, notEl = null;
     /* kutDurum() → true | false | null (henüz bilinmiyor: smc:kutuphane olayı beklenir) */
     function kutDurum() { var H = w && w.smcHak, k = H && H.kutuphane; return k && typeof k.acik === 'boolean' ? k.acik : null; }

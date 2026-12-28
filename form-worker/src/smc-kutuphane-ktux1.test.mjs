@@ -185,7 +185,7 @@ function kuyrukKur(en) {
     sirayiIsle: () => cagri.push("isle"), yukDurumYaz: () => {}, yukleListe: (x) => cagri.push("liste:" + x) });
   vm.runInContext(kes(KOD, "function kuyrugaEkle(") + ";this.kuyrugaEkle=kuyrugaEkle", ctx);
   /* sirayiIsle ayrı bağlamda (kuyrugaEkle'nin çağırdığı saplama ezilmesin) */
-  const ctx2 = vm.createContext({ L: Lf(en), logoI, etI, S, V, yukDurumYaz: () => {}, cikisKoru: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)) });
+  const ctx2 = vm.createContext({ L: Lf(en), logoI, etI, S, V, yukDurumYaz: () => {}, cikisKoru: () => {}, partiSonu: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)) });
   vm.runInContext(kes(KOD, "function sirayiIsle(") + ";this.sirayiIsle=sirayiIsle", ctx2);
   ctx.sirayiIsle2 = ctx2.sirayiIsle;
   return { ctx, kuyrukL, logoI, etI, S, cagri };
@@ -209,7 +209,7 @@ function bitisKur({ ok = true, logo = true, et = "kampanya", simdiLogo = logo, s
   const logoI = { checked: simdiLogo }, etI = { value: simdiEt }, cagri = [];
   const S = { kuyruk: [], calisiyor: false, yukSecim: { logo, et }, yukOk: ok };
   const d = { activeElement: odak === "et" ? etI : odak === "logo" ? logoI : null };
-  const ctx = vm.createContext({ L: Lf(false), logoI, etI, S, d, V: {}, yukDurumYaz: () => {}, cikisKoru: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)) });
+  const ctx = vm.createContext({ L: Lf(false), logoI, etI, S, d, V: {}, yukDurumYaz: () => {}, cikisKoru: () => {}, partiSonu: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)) });
   vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function sirayiIsle(") + ";this.f=sirayiIsle", ctx);
   ctx.f();
   return { logoI, etI, S, cagri };
@@ -271,10 +271,10 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
 test("?v: varlik-sayfa.js f27 + varlik.css f22 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f21 (ai-video TR+EN) — ktux5 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f23">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f28" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f24">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f29" defer></script>'), p);
     for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik.css?v=f18", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22", "varlik-sayfa.js?v=f23"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f22" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f23'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f28 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f23 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f23" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f24'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f29 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f24 "));
 });

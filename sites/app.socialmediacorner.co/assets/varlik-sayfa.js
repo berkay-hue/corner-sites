@@ -1,4 +1,5 @@
-/* varlik-sayfa.js?v=f28 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f29 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f29 (ktux6 son ?v artışı): f28 + liste sonu işleyicisi partiSonu (davranış aynı; ölçümde ara sürüm çağrılmış olabilir).
    f28 (ktux6 inceleme): bu sekmede yüklemesi düşüp yarım satırı silinemeyen kart "Yükleniyor…" değil "Yarım kaldı" + Çöpe taşı;
    liste beklerken yeni parti (Yeniden dene) başladıysa eski özet toast'u açılmaz; liste tazelemesi hata verse de özet gelir; süzgeç
    notu yalnız tür/arama/sıra varsayılan değilken; süren kart vk-kart--suren sınıfı.
