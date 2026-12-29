@@ -1,4 +1,5 @@
-/* varlik-sayfa.js?v=f56 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f57 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f57 (kt2ux8): önizlemede dosya yoksa (404) kartı pencere kapanana dek yerini görünmez tutar; arkadaki liste kaymaz.
    f56 (kt2ux7 inceleme + son ?v artışı): kapanan önizlemenin beklediği sayfa yanıtı yeniden açılanı ilerletmez; eski hata notu yeni denemede
    kalkar; silinmiş dosyanın nedeni önizlemenin içinde. Yeni dize: Bu dosya artık kütüphanende yok, listeden çıkardık. / This file is no
    longer in your library, so we removed it from the list.
@@ -983,8 +984,12 @@ window.smcKutuphaneBasla=function(a){
      odak karttaydıysa yandaki karta, kart kalmadıysa başlığa geçer. sessiz: önizleme açık, neden pencerede yazılı (toast arkada kalırdı) */
   function dosyaYok(id,sessiz){
     var v=bul(id);if(!v)return;
-    var li=kartBul(id),od=!!li&&li.contains(d.activeElement),y=li&&(li.nextElementSibling||li.previousElementSibling),yid=y?str(y.getAttribute('data-id')):'';
+    function yan(k){var c=li&&li[k];while(c&&!c.getAttribute('data-id'))c=c[k];return c}
+    var li=kartBul(id),od=!!li&&li.contains(d.activeElement),y=yan('nextElementSibling')||yan('previousElementSibling'),yid=y?str(y.getAttribute('data-id')):'';
     S.onizYok={id:id,o:onizKomsu(id,-1),s:onizKomsu(id,1),kart:yid};
+    /* kt2ux8: pencere açıkken kart yerini görünmez tutar (id'siz: liste, seçim ve gezinme onu görmez), kapanışta kalkar; arkadaki
+       liste kaymaz */
+    if(sessiz&&li){li.classList.add('vk-kart--yok');li.removeAttribute('data-id');li.inert=true}
     ogeCikar([id]);kotaTazele();
     if(sessiz)return;
     var m=L('“'+(str(v.ad)||'Adsız dosya')+'” artık kütüphanende yok, listeden çıkardık.','“'+(str(v.ad)||'Untitled file')+'” is no longer in your library, so we removed it from the list.');
@@ -2335,6 +2340,8 @@ window.smcKutuphaneBasla=function(a){
     sayfa().then(bitti,function(){bitti(undefined,true)});
     return true;
   }
+  /* kt2ux8: önizleme açıkken yerini tutan (404) kartlar */
+  function yokKartlar(){$$('.vk-kart--yok',izgara).forEach(function(li){izgara.removeChild(li)})}
   function kartHedef(id){var k=$$('.vk-kart',izgara).filter(function(li){return li.getAttribute('data-id')===id})[0],b=k&&birincil(k);return b&&!b.closest('[hidden]')?b:null}
   if(onOnceki)onOnceki.addEventListener('click',function(){onizGec(-1)});
   if(onSonraki)onSonraki.addEventListener('click',function(){onizGec(1)});
@@ -2370,7 +2377,7 @@ window.smcKutuphaneBasla=function(a){
   if(onDuz)onDuz.addEventListener('click',function(){if(!onId)return;onDuzBekle=onId;dOn.close()});
   /* kapanış: kabuğun odak dönüşü (smc-hesap dlgKur) önce çalışır; gezinildiyse odak son gösterilen dosyanın kartına, Düzenle istendiyse
      Düzenle o kartın birincil hedefini tetik alarak açılır (Vazgeç/Esc oraya döner, kayıt ⋯ düğmesine) */
-  if(dOn)dOn.addEventListener('close',function(){devamBirak();medyaBirak();onizNot('');if(onDuyuru)onDuyuru.textContent='';
+  if(dOn)dOn.addEventListener('close',function(){devamBirak();medyaBirak();onizNot('');yokKartlar();if(onDuyuru)onDuyuru.textContent='';
     var yok=S.onizYok&&S.onizYok.id===onId?S.onizYok:null;S.onizYok=null;
     var son=onId,gez=onGez,duz=onDuzBekle;onGez=false;onDuzBekle=null;
     if(onId){V.tamBirak(onId);onId=null}

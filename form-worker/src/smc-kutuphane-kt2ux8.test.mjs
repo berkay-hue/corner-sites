@@ -167,6 +167,12 @@ test("7 hata düğmesi 'Yeniden dene' / 'Try again'; seçicide 'tekrar dene' kal
   assert.ok(!/tekrar dene/i.test(KSKOD));
 });
 
+test("B önizleme: 404'te düşen kart pencere kapanana dek yerini tutar; ≤560'ta birden çok dosyada medya alanı sabit, medya payı aynı", () => {
+  const s = oku("assets/varlik-sayfa.js"), v = oku("assets/varlik.css");
+  assert.ok(s.includes("if(sessiz&&li){li.classList.add('vk-kart--yok');li.removeAttribute('data-id');li.inert=true}\n    ogeCikar([id])"));
+  assert.ok(s.includes("onizNot('');yokKartlar();")); assert.ok(v.includes(".vk-kart.vk-kart--yok{opacity:0}"));
+  assert.ok(v.includes(".vk-oniz-sahne:has(.vk-oniz-gez:not([hidden]))>#vk-oniz-govde{min-block-size:min(60dvh,40rem)}") && v.includes(".vk-oniz__medya{max-height:min(60dvh,40rem)}"));
+});
 test("8 seçici kuralları varlik.css ve studyo-kurgu.css'te eş; telefonda pencere içerik kadar, satır içi stil yok", () => {
   const blok = (s) => s.slice(s.indexOf(".kr-kut-ikon{")).split("\n").map((x) => x.trim()).filter((x) => /kr-kut/.test(x));
   assert.deepEqual(blok(VCSS), blok(KCSS)); assert.ok(blok(VCSS).length > 20);

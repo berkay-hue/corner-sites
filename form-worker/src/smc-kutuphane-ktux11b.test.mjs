@@ -229,11 +229,11 @@ test("7 değişmeyen: dokunulan işlevlerde yeni dize, innerHTML, satır içi st
 });
 
 test("7 ?v: varlik-sayfa.js f47 + varlik.css f38 (kutuphane TR/EN), aivideo-klip-arayuz.js f37 + VCSS f38 (ai-video TR/EN); başlık notları; eski sürüm yok", () => {
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f56 ") && SAYFA.slice(0, 2700).includes("f44 (ktux11b inceleme") && SAYFA.slice(0, 3200).includes("f43 (ktux11b"));
-  assert.ok(CSS_HAM.startsWith("/* varlik.css?v=f48 ") && CSS_HAM.slice(0, 1700).includes("f37 (ktux11b inceleme") && CSS_HAM.slice(0, 2400).includes("f36 (ktux11b"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f57 ") && SAYFA.slice(0, 2900).includes("f44 (ktux11b inceleme") && SAYFA.slice(0, 3400).includes("f43 (ktux11b"));
+  assert.ok(CSS_HAM.startsWith("/* varlik.css?v=f48 ") && CSS_HAM.slice(0, 1900).includes("f37 (ktux11b inceleme") && CSS_HAM.slice(0, 2600).includes("f36 (ktux11b"));
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f48">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f56" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f48">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f57" defer></script>'), p);
     for (const e of ["varlik.css?v=f36", "varlik.css?v=f35", "varlik-sayfa.js?v=f45", "varlik-sayfa.js?v=f44", "varlik-sayfa.js?v=f43", "varlik-sayfa.js?v=f42", "varlik-sayfa.js?v=f41"]) assert.ok(!h.includes(e), p + " " + e);
   }
   const klip = oku("assets/aivideo-klip-arayuz.js");

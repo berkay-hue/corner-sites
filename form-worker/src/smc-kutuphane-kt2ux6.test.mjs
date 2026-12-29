@@ -113,9 +113,9 @@ test("4 HI-4: kart tek sütunlu esnek kutu; küçük resim küçülmez, gövde k
   const s = parca("dahaB.setAttribute('aria-busy','true');", "izgara.setAttribute('aria-busy','true')}"); assert.match(s, /if\(!devam\)\{/);
 });
 
-test("?v: varlik-sayfa f56, varlik.css f47 (kutuphane TR/EN); aivideo-klip-arayuz f46 + VCSS f47 (ai-video TR/EN); eski sürüm yok", () => {
+test("?v: varlik-sayfa f57, varlik.css f47 (kutuphane TR/EN); aivideo-klip-arayuz f46 + VCSS f47 (ai-video TR/EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
-    const h = oku(p); assert.ok(h.includes("/assets/varlik-sayfa.js?v=f56\"") && h.includes("/assets/varlik.css?v=f48\""), p);
+    const h = oku(p); assert.ok(h.includes("/assets/varlik-sayfa.js?v=f57\"") && h.includes("/assets/varlik.css?v=f48\""), p);
     assert.ok(["varlik-sayfa.js?v=f52", "varlik-sayfa.js?v=f53", "varlik.css?v=f43", "varlik.css?v=f44"].every((e) => !h.includes(e)), p);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("aivideo-klip-arayuz.js?v=f47\"") && !h.includes("aivideo-klip-arayuz.js?v=f42") && !h.includes("aivideo-klip-arayuz.js?v=f43"), p); }

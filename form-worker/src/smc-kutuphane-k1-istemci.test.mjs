@@ -187,7 +187,7 @@ for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
     assert.ok(html.includes('/assets/varlik.css?v=f48"'));
     assert.ok(html.includes('/assets/varlik-cop.js?v=f10"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f56"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f57"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });

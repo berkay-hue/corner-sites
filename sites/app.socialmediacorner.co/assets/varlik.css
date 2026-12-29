@@ -1,5 +1,6 @@
 /* varlik.css?v=f48 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
-   f48 (kt2ux8): seçicide tür kit ck-seg, ad küçük resmin altında, seçili logo ✓ + çerçeve, logoda dama; ≤560'ta pencere içerik kadar yüksek.
+   f48 (kt2ux8): seçicide tür kit ck-seg, ad küçük resmin altında, seçili logo ✓ + çerçeve, logoda dama; ≤560'ta pencere içerik kadar yüksek;
+   önizlemede medya alanı sabit boy (≤560, birden çok dosya), 404'te düşen kart yerini tutar (.vk-kart--yok).
    f47 (kt2ux7 inceleme + son ?v artışı): forced-colors'ta sayfa beklenirken Sonraki noktalı çerçeveli.
    f46 (kt2ux7): önizlemede önceki/sonraki medyanın kenarında (.vk-oniz-sahne), ≤560'ta medya 60dvh ve İndir ile Düzenle tek satırda.
    f45 (kt2ux6 + son ?v artışı): kart tek sütunlu esnek kutu (görünüm aynı; "Daha fazla" ve Seç'te yerleşim süresi düşer); listenin sonuna atlama
@@ -575,6 +576,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 /* ktux9 (VE-3b): kayıtlı kit logosu olan kartta küçük resmin sol üst köşesinde nötr rozet (kart içinde mutlak; ızgara satırı aynı) */
 .vk-kit-rozet{position:absolute;inset-block-start:calc(var(--s3) + var(--s2));inset-inline-start:calc(var(--s3) + var(--s2));pointer-events:none}
 /* ktux9 inceleme (1): Seç kipinde onay kutusu aynı köşede — rozet gizlenir (seçim kutusunun üstüne binmez) */
+/* kt2ux8: önizleme açıkken listeden düşen kart, pencere kapanana dek yerini tutar */
+.vk-kart.vk-kart--yok{opacity:0}
 .vk-izgara--sec .vk-kit-rozet{visibility:hidden}
 .vk-kit-giris{max-width:68ch}
 .vk-kit-etiket{font:var(--t-14-k);color:var(--ink)}
@@ -742,6 +745,8 @@ body[data-sayfa="kutuphane"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]{
   #dlg-vk-oniz .vk-dlg-bas .dlg-baslik{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
   .vk-dlg-x{min-width:var(--dokunma);min-height:var(--dokunma)}
   #vk-oniz-govde{min-block-size:12rem}
+  /* kt2ux8: birden çok dosyada medya alanı sabit; kareden dikey videoya geçince pencere ve oklar oynamaz (medya boyu değişmez) */
+  .vk-oniz-sahne:has(.vk-oniz-gez:not([hidden]))>#vk-oniz-govde{min-block-size:min(60dvh,40rem)}
   .vk-oniz__medya{max-height:min(60dvh,40rem)}
 }
 @media (max-width:560px) and (prefers-reduced-motion:no-preference){body[data-sayfa="kutuphane"] dialog:is(#dlg-vk-duz,#dlg-vk-oniz)[open]{animation:st-alttan var(--sure-orta,.2s) var(--egri,ease-out)}}
