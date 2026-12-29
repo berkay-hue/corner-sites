@@ -76,6 +76,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Kopyalandı.":"Copied.","Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.":"Couldn’t copy; the text is selected, press Ctrl/⌘+C to copy it.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption","Editör’de düzenle":"Edit in Editor","Editör’de düzenle · Pro’da var":"Edit in Editor · Available on Pro",
 "Kurumsal":"Corporate",
 "Net ve kısa":"Short and clear",
+"Bu tarayıcıda başka bir hesaba geçildi. E-posta adresin değişmedi.":"This browser switched to another account. Your email address didn’t change.",
 "Oturumun sona erdi. Yeniden giriş yap.":"Your session has ended. Log in again.",
 "Samimi":"Friendly",
 "Sektör":"Sector",
@@ -552,7 +553,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
 /* hsux4 (HI-3): jeton varken sayfa isteği /auth/me ile aynı anda başlar (korumaliBasla → onBasla). Kurulum: /app/voice; Bağlantılar: (finish →)
    /app/connections. Söz bir kez tüketilir (C.on.voice / baglarYukle sıfırlar); /auth/me oturum vermezse atılır. Her uç Bearer'ı kendi doğrular. */
 var ON={voice:null,bag:null};
-var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f16','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f17','hesap-kurulum.js':'f7'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,epostaHata:epostaHata,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,tarih:tarih,tokenAl:tokenAl,hesapIsaret:hesapIsaret,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},on:ON,

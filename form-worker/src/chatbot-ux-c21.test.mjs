@@ -94,11 +94,11 @@ test("C21: alan adı metin olarak yazılır (HTML dizesi / satır içi stil yok)
 
 test("?v: chatbot.js f60 TR + EN, eski f56–f59 yok; studyo-deneme-kilit V tablosu", () => {
   for (const [ad, h] of [["TR", TR], ["EN", EN]]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f62" defer'), ad);
-    for (const v of ["f56", "f57", "f58", "f59", "f60", "f61"]) assert.ok(!h.includes("chatbot.js?v=" + v), ad + " eski " + v);
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f63" defer'), ad);
+    for (const v of ["f56", "f57", "f58", "f59", "f60", "f61", "f62"]) assert.ok(!h.includes("chatbot.js?v=" + v), ad + " eski " + v);
   }
   const kilit = readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8");
-  assert.match(kilit, /"chatbot\.js": "f62"/);
+  assert.match(kilit, /"chatbot\.js": "f63"/);
 });
 
 test("C21 inceleme: 7 günden eski görülme ✓ göstermez (nötr web ikonu), metin aynı; 7 günden yenisi ✓", async () => {

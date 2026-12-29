@@ -213,7 +213,7 @@ window.smcBotBasla=function(api){
 
   /* ---------- durum ---------- */
   var S={botlar:[],kota:null,igAcik:false,bot:null,tas:null,sekme:'cevaplar',acik:{},bolum:{},
-    gelen:{gor:'konusmalar',durum:null,kanal:'',ara:'',yol:null,araYol:null,liste:[],devam:false,sayfa:1,yuk:false,secili:null,detay:null,taslak:{},gonderiyor:{},leadAcik:{},leadDurum:'',leadler:[],leadDevam:false,leadToplam:0},
+    gelen:{gor:'konusmalar',durum:null,kanal:'',ara:'',yol:null,araYol:null,liste:[],devam:false,sayfa:1,yuk:false,secili:null,detay:null,taslak:{},gonderiyor:{},belirsiz:{},leadAcik:{},leadDurum:'',leadler:[],leadDevam:false,leadToplam:0},
     /* tüm botların konuşmaları (GET /gen/bot/konusmalar): seçimler bot değişince korunur; kb = açık konuşmanın botu */
     tum:{bot:'',oz:null,kb:null,kbAd:''},
     ist:{gun:30,veri:null},test:[],testMesgul:false};
@@ -3453,7 +3453,7 @@ window.smcBotBasla=function(api){
       h('div',{class:'cb-cevap-alt'},h('span',{class:'cb-cevap-bilgi'},R.cevapIp,h('span',{class:'ipucu cb-cevap-kisa',text:T('Enter gönderir, Shift+Enter yeni satır.','Enter sends, Shift+Enter adds a new line.')}))));
     function sy(){var n=R.cevapG.value.length;R.cevapSy.textContent=sayac(n,SN.CEVAP);R.cevapSy.classList.toggle('sayac-uyari',n>=SN.CEVAP*0.9);cevapBoy()}
     sy();
-    R.cevapG.addEventListener('input',function(){sy();cevapHataYaz('');S.gelen.taslak[k.id]=R.cevapG.value});
+    R.cevapG.addEventListener('input',function(){sy();cevapHataYaz('');S.gelen.taslak[k.id]=R.cevapG.value;delete S.gelen.belirsiz[k.id]});
     R.cevapG.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event('submit',{cancelable:true}))}});
     form.addEventListener('submit',function(e){e.preventDefault();if(!api.bosMu(R.cevapB))cevapGonder(sy)});
     R.cevapKap.appendChild(form);cevapBoy();
@@ -3490,18 +3490,41 @@ window.smcBotBasla=function(api){
     return {token:T('Instagram bağlantısı geçersiz','Instagram connection is invalid'),ig_token:T('Instagram bağlantısı geçersiz','Instagram connection is invalid'),
       pencere:T('24 saat penceresi kapalıydı','The 24-hour window was closed'),ig_fazla:T('Tek seferde gönderilebilecek mesaj sınırı aşıldı','Too many messages in one go')}[x]||x;
   }
+  /* hata3 (hesap-4): POST yanıtı kaybolunca (ağ, zaman aşımı, okunamayan yanıt) cevap sunucuya yazılmış olabilir. Konuşma yeniden okunur;
+     gönderimden önce bilinen son mesajdan sonra gelen, aynı metinli ekip mesajı varsa cevap gitmiştir. Sunucunun açık reddi bu yola girmez.
+     Metin sunucudaki temizlikle (chatbot-kural.js temiz + trim) karşılaştırılır. */
+  function cevapMetni(x){return String(x==null?'':x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').trim()}
+  function yanitKayip(r){return !r.ok&&(r._s===0||(r._s>=200&&r._s<300)||(r._s>=500&&!r.error))}
+  function sonMesajId(l){return (l||[]).reduce(function(n,x){return Math.max(n,+x.id||0)},0)}
+  function cevapAra(id,kid,bek){
+    return istek('/gen/bot/'+id+'/konusma/'+kid,'GET',undefined,{sure:8000}).then(function(o){
+      var m=o.ok?(o.mesajlar||[]).filter(function(x){return x.rol==='insan'&&+x.id>bek.son&&cevapMetni(x.metin)===bek.metin})[0]:null;
+      return m?{ok:true,_s:200,mesaj:m,konusma:o.konusma}:{belirsiz:true,okundu:!!o.ok,okuma:o};
+    });
+  }
   function cevapGonder(sy){
     var j=S.gelen.detay,k=j&&j.konusma;if(!k||S.gelen.gonderiyor[k.id])return;
     var ham=R.cevapG.value,v=ham.trim();
     if(!v){cevapHataYaz(T('Önce bir cevap yaz.','Write a reply first.'));R.cevapG.focus();return}
     var id=kb(),kid=k.id;
+    /* aynı metin daha önce belirsiz kaldıysa önce o aranır (geç yazılmış olabilir); bulunmazsa gönderilir */
+    var bek=S.gelen.belirsiz[kid],yine=!!bek&&bek.metin===cevapMetni(v);
+    if(!yine)bek={metin:cevapMetni(v),son:sonMesajId(j.mesajlar)};
+    function yolla(){return istek('/gen/bot/'+id+'/konusma/'+kid+'/cevap','POST',{metin:v}).then(function(r){return yanitKayip(r)?cevapAra(id,kid,bek):r})}
     S.gelen.gonderiyor[kid]=true;R.cevapMesgul=api.mesgul(R.cevapB,T('Gönderiliyor…','Sending…'));R.cevapMesgulKid=kid;
-    istek('/gen/bot/'+id+'/konusma/'+kid+'/cevap','POST',{metin:v}).then(function(r){
+    (yine?cevapAra(id,kid,bek).then(function(r){return r.belirsiz&&r.okundu?yolla():r}):yolla()).then(function(r){
       delete S.gelen.gonderiyor[kid];
+      if(r.belirsiz)S.gelen.belirsiz[kid]=bek;else delete S.gelen.belirsiz[kid];
       if(R.cevapMesgul&&R.cevapMesgulKid===kid){R.cevapMesgul();R.cevapMesgul=null}
       /* gönderim sürerken yoklama detayı yenilemiş olabilir: güncel detayla devam (aynı konuşmaysa) */
       var gj=S.gelen.detay;if(gj&&gj.konusma&&gj.konusma.id===kid)j=gj;
       var burada=kb()===id&&S.gelen.secili===kid&&S.gelen.detay===j&&R.cevapKid===kid&&R.cevapG&&R.cevapG.isConnected;
+      if(r.belirsiz){
+        var bm=r.okundu?T('Cevabının gidip gitmediğini henüz göremiyoruz. Biraz bekleyip konuşmaya bak; görünmüyorsa yeniden gönder.','We can’t tell yet if your reply was sent. Wait a moment and check the conversation; if it isn’t there, send it again.')
+          :T('Cevabın gitmiş olabilir. Yeniden göndermeden önce konuşmayı kontrol et.','Your reply may have been sent. Check the conversation before sending it again.');
+        if(burada){cevapHataYaz(bm);R.cevapG.focus()}else geriBildir(bm,'uyari');
+        if(!r.okundu&&genelYol(r.okuma))eylemHata(r.okuma);
+        return}
       if(!r.ok){
         if(!burada){eylemHata(r);return}
         if(r.error==='ig_pencere'){j.konusma=Object.assign({},j.konusma,{ig_pencere:false});cevapDurum(j.konusma);R.cevapUyari.setAttribute('tabindex','-1');R.cevapUyari.focus();return}
