@@ -97,7 +97,7 @@ function kur(o = {}) {
     const [st, g] = y === 'GET' ? [200, o.liste || { ok: true, platforms: [] }] : ((o.yanit && o.yanit(yol)) || [200, yol === '/publish/jobs' ? { ok: true, job: { id: 77 } } : { ok: true }]);
     return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) });
   };
-  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, setTimeout: (f, ms) => (ms >= 5000 ? uzun.push(f) : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
+  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, clearTimeout: () => {}, setTimeout: (f, ms) => (ms >= 5000 ? uzun.push(f) : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
   vm.createContext(c);
   vm.runInContext(YY, c);
   const kart = belge.getElementById('li-yayin');
@@ -359,7 +359,8 @@ test('C1-3: kuyruk girişi kart ayağında kit açılırı "Diğer ⋯" içinde 
     assert.equal(a.getAttribute('aria-label'), null);
     assert.equal(a.href, en ? '/en/publish-queue?draft=9101' : '/yayin-kuyrugu?taslak=9101');
     const ey = t.kart.querySelector('div.li-yy-eylem');
-    assert.deepEqual(ey.children.map((x) => x.className), ['ck-acilir li-yy-diger', 'btn btn-ana li-yy-gonder']);
+    assert.deepEqual(ey.children.map((x) => x.className), ['ck-acilir li-yy-diger', 'btn btn-ana li-yy-gonder', 'btn btn-ana li-yy-bir li-yy-kuyrukta', 'btn btn-ana li-yy-bir li-yy-yeniden']);
+    assert.deepEqual(ey.children.slice(1).map((x) => !!x.hidden), [false, true, true], 'li2ux2: tek birincil görünür');
     // ek varsa kimliği taşır (değişmeyen davranış)
     t.ekKoy(KAR);
     assert.equal(a.href, (en ? '/en/publish-queue?draft=9101' : '/yayin-kuyrugu?taslak=9101') + '&ek=ek-k');
@@ -492,9 +493,9 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), saat ipucu (ykux6: 
   for (const m of ["T('Hesap bağla','Connect account')", "T('Ayarlar sayfasına git','Go to Settings')", "T('Giriş yap','Sign in')"]) assert.ok(yb.includes(m), m);
 });
 
-test('L5 ?v: studyo-linkedin.css f40, .js f40, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L5 ?v: studyo-linkedin.css f42, .js f42, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f40'], ['studyo-linkedin.js', 'f40'], ['studyo-linkedin-yayin.js', 'f22']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin.js', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

@@ -123,8 +123,8 @@ var SAF=(function(){
      hatada "Tekrar dene · 1 hak". Boş, yükleniyor ve duvar görünümünde form düğmesi birincil kalır (duvar L12). */
   function formIkincil(v){return v==='sonuc'||v==='hata'}
   /* L9 (inceleme 2): form düğmesi yalnız yerine geçecek bir birincil varken ikincil olur. adayMi panel.js tek birincil aday kuralının
-     btn-ink dışındaki kısmıdır (gizli/pencere içi, iş sürmeden pasif, kilitli kap ya da kutusuz öğe aday değil). Paylaş metin 3000'i
-     aşınca ya da L6 özetinde pasifse #uret birincil kalır: sayfa birincilsiz kalmaz. */
+     btn-ink dışındaki kısmıdır (gizli/pencere içi, iş sürmeden pasif, kilitli kap ya da kutusuz öğe aday değil). li2ux2: paylaş
+     pasifken de sıradaki eylem birincildir (3000 aşımında uyarının "Düzenle"si, özette "Kuyrukta gör"). Hiç aday yoksa #uret birincil kalır. */
   function adayMi(x){if(!x||x.closest('dialog,[role="dialog"],[role="alertdialog"],[hidden],[aria-hidden="true"],[inert],.cms-kilitli,.ck-kilitli,fieldset[disabled]'))return false;
     if((x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true')return false;
     return x.getClientRects().length>0}
@@ -188,6 +188,8 @@ function olcuSayi(n){return EN?n.toLocaleString('en-US'):String(n)}
 function olcuYaz(){kopruYenile();
   var o=$('#li-olcu'),t=metin(),n=Array.from(t).length,k=katla(t),g=k===null?0:Array.from(k).length;o.textContent='';
   o.appendChild(el('span',null,olcuSayi(n)+'/'+olcuSayi(LI_MAX)+' · '+(k===null?T('tamamı görünür','all shown'):T('ilk '+olcuSayi(g)+' karakter görünür','first '+olcuSayi(g)+' characters shown'))));
+  /* li2ux2 DZ-16: sınır aşılınca ölçü tehlike renginde; yazdıkça sayı iner, sınırın altında renk döner */
+  if(o.classList)o.classList.toggle('li-olcu--asim',n>LI_MAX);
   /* L2 B5-1/B5-2: sınır uyarısı burada değil; araç çubuğunun altındaki tek uyarı kutusunda (aracYaz) */
   aracYaz();
 }
@@ -285,7 +287,7 @@ function duzenBasla(){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle');
   /* L3 B3-2: düzenleme öncesi anlık (Bitti/Esc'de metin değiştiyse "Değişikliğin … uygulandı · Geri al") */
   st.dzOnce=st.ds[st.i]?{n:st.i,o:anlik(st.i),ds:st.ds}:null;
-  st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');
+  st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');uzunAdYaz();
   ta.focus();
 }
 /* bildir: yalnız kullanıcı Bitti/Esc ile bitirdiğinde toast açılır; başka bir eylem (Kopyala, sekme, Kısalt…) düzenlemeyi sessizce bitirir */
@@ -353,24 +355,28 @@ function donSimge(b,on){var v=b&&b.querySelector('svg.ikon:not(.st-rf-ok)');if(!
 /* refine hatası seçili sekmeye aittir: sekme değişince, yeni sonuçta ve yeni istekte kalkar (uzun metin uyarısı aracYaz'ın) */
 function hataSil(){var k=$('#li-arac-durum');if(k&&k.getAttribute('data-tur')==='hata')kutuBos()}
 function kutuBos(){var k=$('#li-arac-durum');if(!k)return null;k.textContent='';k.className='li-arac-durum';k.removeAttribute('data-tur');k.hidden=true;return k}
-/* kutu: tur uyari|hata, baslik, metin (id: araçların nedeni), kod, eylem {yazi, fn} */
+/* kutu: tur uyari|hata, baslik, metin (id: araçların nedeni), kod, eylem {yazi, fn, birincil} */
 function kutuYaz(o){var k=kutuBos();if(!k)return;
   k.className='li-arac-durum ck-uyari ck-uyari--'+o.tur;k.setAttribute('data-tur',o.ad);
   var g=el('div','ck-uyari__govde');
   if(o.baslik)g.appendChild(el('p','ck-uyari__baslik',o.baslik));
   var m=el('p','ck-uyari__metin',o.metin);m.id='li-arac-durum-metin';g.appendChild(m);
   if(o.kod)g.appendChild(el('p','ck-durum__kod',T('Kod: ','Code: ')+o.kod));
-  if(o.eylem){var ey=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',o.eylem.yazi);b.type='button';b.setAttribute('data-arac-eylem',o.ad);b.addEventListener('click',o.eylem.fn);ey.appendChild(b);g.appendChild(ey)}
+  if(o.eylem){var ey=el('div','ck-uyari__eylem'),b=el('button',o.eylem.birincil?'btn btn-ana':'btn btn-cizgi btn-kucuk',o.eylem.yazi);b.type='button';if(o.eylem.birincil)b.setAttribute('data-birincil','');b.setAttribute('data-arac-eylem',o.ad);b.addEventListener('click',o.eylem.fn);ey.appendChild(b);g.appendChild(ey)}
   k.appendChild(g);k.hidden=false}
+/* düzenleme zaten açıkken aynı düğme yalnız kutuya götürür: adı da onu söyler */
+function uzunAd(){return st.duzen?T('Metne dön','Back to text'):T('Düzenle','Edit')}
+function uzunAdYaz(){var k=$('#li-arac-durum'),b=k&&k.getAttribute('data-tur')==='uzun'?k.querySelector('[data-arac-eylem]'):null;if(b&&b.textContent!==uzunAd())b.textContent=uzunAd()}
 function uzunDuzenle(){if(!st.duzen)duzenBasla();var ta=$('#li-duzen');if(!ta)return;var n=ta.value.length;ta.focus();try{ta.setSelectionRange(n,n)}catch(e){}ta.scrollTop=ta.scrollHeight}
 function aracYaz(){
   var a=$('#li-arac');if(!a)return;
   var k=kilitAl(),n=Array.from(metin()).length,satir=$('#li-arac-not'),kutu=$('#li-arac-durum'),tur=kutu&&kutu.getAttribute('data-tur');
   if(k==='uzun'){
     /* yazarken her tuşta kutu yeniden kurulmaz (odak/eylem düğmesi korunur): yalnız sayı değişir */
-    var bas=T('Metin '+olcuSayi(n)+' karakter; LinkedIn en çok '+olcuSayi(LI_MAX)+' karakter kabul eder.','The text is '+olcuSayi(n)+' characters; LinkedIn accepts at most '+olcuSayi(LI_MAX)+' characters.');
-    if(tur==='uzun')$('#li-arac-durum .ck-uyari__baslik').textContent=bas;
-    else kutuYaz({ad:'uzun',tur:'uyari',baslik:bas,metin:UZUN_NEDEN,eylem:{yazi:T('Düzenle','Edit'),fn:uzunDuzenle}});
+    /* li2ux2 DZ-15/DZ-16: başlık farkı söyler (sınır alttaki cümlede); "Düzenle" bu durumda sayfanın birincilidir */
+    var fark=n-LI_MAX,bas=T(olcuSayi(fark)+' karakter fazla',olcuSayi(fark)+(fark===1?' character over':' characters over'));
+    if(tur==='uzun'){$('#li-arac-durum .ck-uyari__baslik').textContent=bas;uzunAdYaz()}
+    else kutuYaz({ad:'uzun',tur:'uyari',baslik:bas,metin:UZUN_NEDEN,eylem:{yazi:uzunAd(),fn:uzunDuzenle,birincil:true}});
   }else if(tur==='uzun')kutuBos();
   if(satir){satir.hidden=k==='uzun';satir.textContent=k&&k!=='uzun'?kilitNeden(k):ARAC_NOT;satir.classList.toggle('st-neden',!!k&&k!=='uzun')}
   var hedef=k==='uzun'?'li-arac-durum-metin':'li-arac-not';
@@ -1351,8 +1357,8 @@ function mkKur(){
 /* ---- L9: sonuç hiyerarşisi ----
    B2-1 + B8-2: panel.js tek birincil sırası .st-uret'i her görünümde önce seçer. Sonuç ve hata görünümünde (kabuk .st-onizle
    data-gorunum yazar) #uret btn-ink alır: panel.js onu aday saymaz, birincil sıradaki [data-birincil]'e geçer (yayın kartının
-   "LinkedIn'de paylaş"ı ya da #hata-tekrar). Karar tek yerde: o [data-birincil] aday değilse (paylaş pasif: metin 3000'i aştı ya da
-   L6 özeti) #uret btn-ink almaz ve birincil kalır; sayfa birincilsiz kalmaz. Görünüm studyo-linkedin.css'te (#uret.btn-ink çizgi);
+   "LinkedIn'de paylaş"ı ya da #hata-tekrar). Karar tek yerde: aday [data-birincil] yoksa (ör. paylaş pasif, yerine geçen
+   "Düzenle" / "Kuyrukta gör" de yok) #uret btn-ink almaz ve birincil kalır; sayfa birincilsiz kalmaz. Görünüm studyo-linkedin.css'te (#uret.btn-ink çizgi);
    kabuğun #uret mantığı ve metni aynen. Gözlemci .st-onizle alt ağacında görünüm + gizli/pasif/meşgul değişimini izler. */
 function birincilYaz(){var p=$('.st-onizle'),u=$('#uret');if(!p||!u)return;
   var ik=SAF.formIkincil(p.getAttribute('data-gorunum'))&&$$('[data-birincil]',p).some(function(x){return x!==u&&SAF.adayMi(x)});
