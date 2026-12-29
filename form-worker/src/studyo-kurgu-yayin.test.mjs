@@ -191,15 +191,15 @@ async function kanal(job, onay, EN = false) {
   const el = () => ({ c: [], appendChild(x) { this.c.push(x); } });
   const cik = {};
   const k = { rastgeleRid: () => "r", GORSEL: false, KARUSEL_EN: 10, MEDYA_GUN: 6, c: {}, T, el, d: { createTextNode: m => ({ textContent: m }) }, yolBag: () => null, kuyrukBag: bag, YEDEK: "", istYaz: () => "", window: {},
-    ciktiYaz: (p, tur) => { cik.p = p; cik.tur = tur; }, S: { durum() {} }, cikti: { textContent: "", focus() {} }, ridler: {}, dosyaEk() {}, ayikla() {}, hataGoster: (p, tur) => k.ciktiYaz(p, tur),
+    ciktiYaz: (p, tur) => { cik.p = p; cik.tur = tur; }, S: { durum() {} }, cikti: { textContent: "", focus() {} }, ridler: {}, dosyaEk() {}, ayikla() {}, gb: {}, hataGoster: o => { cik.o = o; },
     isAc: () => Promise.resolve({ status: 200, data: { ok: true, job } }),
     api: (y, yol, g) => { istek.push([yol, g]); return Promise.resolve(/approve$/.test(yol) ? onay : { status: 200, data: { ok: true } }); } };
   const hata = /var HATA=\{[\s\S]*?\n\};/.exec(KAYNAK) || /HATA=\{[\s\S]*?\n\s*\};/.exec(KAYNAK);
   const ad = ["hataKodu", "hataMetni", "isBul", "kanalIs", "sonucYaz"].concat(KAYNAK.includes("function onayGovde(") ? ["onayGovde"] : []);
-  const f = new Function("k", "with(k){" + (hata[0].startsWith("var") ? "" : "var ") + hata[0].replace(/LIM\w*/g, "0") + ad.map(islev).join("\n") + "\nreturn {kanalIs,sonucYaz}}")(new Proxy(k, { has: (t, a) => a in t }));
+  const f = new Function("k", "with(k){" + (hata[0].startsWith("var") ? "" : "var ") + hata[0].replace(/LIM\w*/g, "0") + ad.map(islev).join("\n") + "\nreturn {kanalIs,sonucYaz,hataMetni}}")(new Proxy(k, { has: (t, a) => a in t }));
   const r = await f.kanalIs({ p: "instagram", ad: "Instagram Reels", f: "reels" }, { metin: "m", url: "u", runAt: "2027-01-02T12:00:00+03:00" });
   if (!r.ok) f.sonucYaz([r], {}, { dosyalar: [], elle: [] });
-  return { r, istek, cik };
+  return { r, istek, cik, soz: f.hataMetni };
 }
 test("hata4: onay işin özetini ve saatini gönderir; ozet yoksa eski gövde", async () => {
   const ok = { status: 200, data: { ok: true } };
@@ -213,8 +213,10 @@ test("hata4: 409 changed tek denemede kalır; satır değişikliği söyler ve k
     const a = await kanal({ id: 5, ozet: "o1", run_at: null }, { status: 409, data: { ok: false, error: "changed", job: {} } }, en);
     assert.equal(a.istek.filter(([y]) => /approve$/.test(y)).length, 1);
     assert.equal(a.r.kod, "changed");
-    const li = a.cik.p[0].c[0].c;
-    assert.equal(li[0].textContent, "Instagram Reels: " + (en ? "This post was changed on another screen, so it wasn’t approved. Check the current version in the queue. " : "Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak. "));
-    assert.equal(li[1].textContent, en ? "Open the queue" : "Kuyrukta aç");
+    /* kv2ux4: satır hataKutu'ya {ad, kod, asama} olarak gider; söz HATA'dan, "Kuyrukta aç" EYLEM'den (kutu testi: studyo-kv2ux4) */
+    const x = a.cik.o.l[0];
+    assert.deepEqual([x.ad, x.kod, x.ek, a.cik.o.tur], ["Instagram Reels", "changed", "", "hata"]);
+    assert.equal(a.soz(x.kod), (en ? "This post was changed on another screen, so it wasn’t approved. Check the current version in the queue." : "Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak."));
+    assert.match(KAYNAK, /changed:'kuyruk'/);
   }
 });

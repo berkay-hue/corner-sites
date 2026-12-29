@@ -109,7 +109,7 @@ test('kanal listesi publish.js PLATFORMS ile birebir; kartın video kanalları v
   // 25 MB sınırı kartla (MAX) aynı; kart otomatik yayında yüklemeden önce boyutu kendisi denetler
   assert.equal(E.YAYIN_MAX, 25000000);
   assert.match(KY, /var MAX=25000000,/);
-  assert.match(KY, /if\(blob\.size>MAX\)\{var bp=\[hataMetni\('size'\)\];dosyaEk\(bp,\[\[blob,ad\]\],false,pj\);ayikla\(eh\);hataGoster\(bp,'hata'\);return null\}/); /* kv2ux2: aşan dosya indirilebilir */
+  assert.match(KY, /if\(blob\.size>MAX\)\{ayikla\(eh\);hataGoster\(\{l:\[\{kod:'size'\}\],dosyalar:\[\[blob,ad\]\],pj:pj,dene:gb\}\);return null\}/); /* kv2ux2: aşan dosya indirilebilir; kv2ux4: hata kutusu */
 });
 
 /* ---- 2. kart açılır (bağlama) ---- */
@@ -395,12 +395,12 @@ test('studyo-kurgu-yayin GENEL kip: window.Studyo yoksa (editör) genel duyurula
 /* ---- 6. sayfalar, CSS, ?v ---- */
 test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f15 (defer, tek), smc-hesap\'tan önce; editor.css f5', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
-    const sira = ['editor-disa.js?v=f8', 'editor-ses.js?v=f12', 'editor.js?v=f48', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f35', 'smc-hesap.js?v=f117']
+    const sira = ['editor-disa.js?v=f8', 'editor-ses.js?v=f12', 'editor.js?v=f48', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f37', 'smc-hesap.js?v=f117']
       .map((x) => h.indexOf('<script src="/assets/' + x + '" defer></script>'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
     // aivideo-platform testindeki bitişiklik kalıbı burada da geçerli
-    assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f35" defer></script>'), dil);
+    assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f37" defer></script>'), dil);
     for (const b of ['studyo-kurgu-yayin.js', 'aivideo-platform.js']) assert.equal(h.split('/assets/' + b + '?v=').length - 1, 1, dil + ' ' + b);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f27">'), dil);
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
