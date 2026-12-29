@@ -1,4 +1,6 @@
-/* varlik.css?v=f45 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f47 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f47 (kt2ux7 inceleme + son ?v artışı): forced-colors'ta sayfa beklenirken Sonraki noktalı çerçeveli.
+   f46 (kt2ux7): önizlemede önceki/sonraki medyanın kenarında (.vk-oniz-sahne), ≤560'ta medya 60dvh ve İndir ile Düzenle tek satırda.
    f45 (kt2ux6 + son ?v artışı): kart tek sütunlu esnek kutu (görünüm aynı; "Daha fazla" ve Seç'te yerleşim süresi düşer); listenin sonuna atlama
    bağlantısı (.vk-atla, kit ck-atla) ve odakta görünen sonuç satırı (.vk-son).
    f43 (kt2ux5 inceleme + son ?v artışı): ≤374 px'te tür simgesi 40 px ve ⋯ düğmesinin altında; odaktaki kart beklemede solmaz.
@@ -666,20 +668,30 @@ body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 #vk-oniz-govde>*{grid-area:1/1}
 .vk-oniz__medya{display:block;max-width:100%;max-height:min(70vh,40rem);height:auto;object-fit:contain;border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .vk-oniz__medya--bekle{visibility:hidden}
-.vk-oniz-hata{display:grid;justify-items:center;gap:var(--s3);padding:var(--s4);text-align:center}
+.vk-oniz-hata{display:grid;justify-items:center;gap:var(--s3);padding:var(--s4) calc(var(--dokunma) + var(--s4));text-align:center}
 .vk-oniz-hata>.giris-p{margin:0;overflow-wrap:anywhere}
 /* başlık satırı (önizleme + Düzenle): ad ve meta solda, × sağda; ad uzun olsa da kırılır (taşma yok) */
 .vk-dlg-bas{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);min-width:0}
 .vk-dlg-bas__metin{display:grid;gap:var(--s1);min-width:0}
 .vk-dlg-bas .dlg-baslik{margin:0;overflow-wrap:anywhere}
 .vk-dlg-bas .vk-meta{margin:0;overflow-wrap:anywhere}
-.vk-dlg-x,.vk-oniz-gec{flex:none;min-width:var(--kontrol);padding-inline:0}
+.vk-dlg-x{flex:none;min-width:var(--kontrol);padding-inline:0}
 .vk-oniz-alt{align-items:center}
-.vk-oniz-gez{display:flex;gap:var(--s2);margin-inline-start:auto}
+/* kt2ux7 (UX-8): sıra ("3 / 70") meta satırının başında; önceki/sonraki medyanın iki kenarında bindirilmiş 44×44, dikey ortada (videonun
+   alt denetimlerine değmez). touch-action: yatay parmak hareketi sayfanın (dosya geçişi), dikey kaydırma ve iki parmak tarayıcının */
+#vk-oniz-sira:not(:empty)::after{content:" · "}
+.vk-oniz-sahne{position:relative;display:grid;flex-shrink:0;min-width:0;touch-action:pan-y pinch-zoom}
+.vk-oniz-gez{display:contents}
 .vk-oniz-gez[hidden]{display:none}
+.vk-oniz-gec{position:absolute;inset-block-start:calc(50% - var(--dokunma) / 2);inset-inline-start:var(--s2);width:var(--dokunma);min-width:0;height:var(--dokunma);min-height:0;padding:0;background:var(--surface)}
+#vk-oniz-sonraki{inset-inline:auto var(--s2)}
+.vk-oniz-gec[aria-busy="true"] .ikon{opacity:.45}
+/* pencere içi kısa hata (sıradaki sayfa ya da indirme): medyanın üstüne bindirilir, yerleşim kaymaz */
+.vk-oniz-not{position:absolute;inset-block-start:var(--s2);inset-inline:var(--s2);margin:0;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);text-align:center;overflow-wrap:anywhere}
+.vk-oniz-not[hidden]{display:none}
 /* uçta (önceki/sonraki yok) düğme aria-disabled: odak düşmez, kesik kenar ve soluk ikon (Ayarlar devre dışı kalıbı) */
-#dlg-vk-oniz .vk-oniz-gec[aria-disabled="true"]{border-style:dashed;background:transparent;color:var(--ink2)}
-@media (hover:hover) and (pointer:fine){#dlg-vk-oniz .vk-oniz-gec[aria-disabled="true"]:hover{background:transparent;color:var(--ink2)}}
+#dlg-vk-oniz .vk-oniz-gec[aria-disabled="true"]{border-style:dashed;background:var(--surface);color:var(--ink2)}
+@media (hover:hover) and (pointer:fine){#dlg-vk-oniz .vk-oniz-gec[aria-disabled="true"]:hover{background:var(--surface);color:var(--ink2)}}
 /* diyalog birincili (Ayarlar kalıbı smc-hesap.css hsux7): açık diyalogda .btn-ana (Kaydet, önizlemede İndir) amber; panel.js diyalog
    içini aday saymaz. Arka plan inert, sayfanın birincili (Yükle / kit Kaydet) nötre iner: ekranda tek amber. Zorunlu renklerde Highlight */
 body[data-sayfa="kutuphane"] dialog.dlg-k[open] .btn-ana{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -690,22 +702,24 @@ body[data-sayfa="kutuphane"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]{
   body[data-sayfa="kutuphane"] dialog.dlg-k[open] .btn-ana{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
   body[data-sayfa="kutuphane"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]{forced-color-adjust:auto;background:Canvas;border-color:CanvasText;color:CanvasText}
   #dlg-vk-oniz .vk-oniz-gec[aria-disabled="true"]{border-color:GrayText;color:GrayText}
+  #dlg-vk-oniz .vk-oniz-gec[aria-busy="true"]{border-style:dotted}
   #vk-oniz-govde{border:1px solid CanvasText}
   /* gölge zorunlu renklerde yok: pencere kenarı görünür kalsın */
   :is(#dlg-vk-oniz,#dlg-vk-duz)>.dlg{border:1px solid CanvasText}
 }
 /* ≤560 alttan levha (Düzenle + önizleme): yükseklik içerik kadar (kabuğun ≤860 levhası 85dvh sınırıyla ezilir), üst köşeler yuvarlak,
-   düğmeler altta tam genişlik, birincil (Kaydet / İndir) üstte; önizlemede önceki/sonraki eylemlerin altında ortalı (DOM sırası = görsel
-   sıra, Tab yukarı zıplamaz). Uzun ad 2 satırda kesilir (kart adı gibi; tam ad DOM'da, diyalog adı ondan okunur). Emsal kr-stok-dlg */
+   Düzenle'de düğmeler altta tam genişlik, birincil (Kaydet) üstte; önizlemede İndir ve Düzenle tek satır (DOM sırası = görsel sıra). Uzun ad 2 satırda kesilir (kart adı gibi; tam ad DOM'da, diyalog adı ondan okunur). Emsal kr-stok-dlg */
 @media (max-width:560px){
   body[data-sayfa="kutuphane"] dialog.dlg-k:is(#dlg-vk-duz,#dlg-vk-oniz){width:100%;max-width:none;height:fit-content;max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
   body[data-sayfa="kutuphane"] dialog.dlg-k:is(#dlg-vk-duz,#dlg-vk-oniz)>.dlg{min-height:0;height:auto;max-height:inherit;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px));border-radius:var(--r-xl) var(--r-xl) 0 0}
-  body[data-sayfa="kutuphane"] :is(#dlg-vk-duz,#dlg-vk-oniz) .dlg-alt{flex-direction:column;align-items:stretch}
-  body[data-sayfa="kutuphane"] :is(#dlg-vk-duz,#dlg-vk-oniz) .dlg-alt>.btn{width:100%;min-height:var(--dokunma-satir)}
-  .vk-oniz-gez{justify-content:center;margin-inline-start:0}
+  body[data-sayfa="kutuphane"] #dlg-vk-duz .dlg-alt{flex-direction:column;align-items:stretch}
+  body[data-sayfa="kutuphane"] #dlg-vk-duz .dlg-alt>.btn{width:100%;min-height:var(--dokunma-satir)}
+  /* kt2ux7: önizlemede İndir ve Düzenle yan yana, eşit genişlik */
+  body[data-sayfa="kutuphane"] #dlg-vk-oniz .dlg-alt{flex-wrap:nowrap}
+  body[data-sayfa="kutuphane"] #dlg-vk-oniz .dlg-alt>.btn{flex:1 1 0;min-width:0;min-height:var(--dokunma-satir)}
   #dlg-vk-oniz .vk-dlg-bas .dlg-baslik{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-  .vk-dlg-x,.vk-oniz-gec{min-width:var(--dokunma);min-height:var(--dokunma)}
+  .vk-dlg-x{min-width:var(--dokunma);min-height:var(--dokunma)}
   #vk-oniz-govde{min-block-size:12rem}
-  .vk-oniz__medya{max-height:min(45dvh,40rem)}
+  .vk-oniz__medya{max-height:min(60dvh,40rem)}
 }
 @media (max-width:560px) and (prefers-reduced-motion:no-preference){body[data-sayfa="kutuphane"] dialog:is(#dlg-vk-duz,#dlg-vk-oniz)[open]{animation:st-alttan var(--sure-orta,.2s) var(--egri,ease-out)}}

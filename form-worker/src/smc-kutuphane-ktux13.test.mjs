@@ -412,7 +412,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 54, "varlik.css": 45, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 44 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
+  const G = { "varlik-sayfa.js": 56, "varlik.css": 47, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 46 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

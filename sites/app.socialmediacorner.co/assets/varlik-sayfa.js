@@ -1,4 +1,9 @@
-/* varlik-sayfa.js?v=f54 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f56 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f56 (kt2ux7 inceleme + son ?v artışı): kapanan önizlemenin beklediği sayfa yanıtı yeniden açılanı ilerletmez; eski hata notu yeni denemede
+   kalkar; silinmiş dosyanın nedeni önizlemenin içinde. Yeni dize: Bu dosya artık kütüphanende yok, listeden çıkardık. / This file is no
+   longer in your library, so we removed it from the list.
+   f55 (kt2ux7): önizlemede sıra ("3 / 70"), medya üstünde kaydırarak geçiş, sayfanın sonunda Sonraki sıradaki sayfayı getirir; görsel
+   açılmaz ya da inmezse neden sorulur, silinmiş dosya (404) listeden düşer.
    f54 (kt2ux6 + inceleme): küçük resimler tek karede yazılır; gelmeyen küçük resim 5 ve 30 sn sonra, internet dönünce hemen yeniden istenir;
    araç satırından sonra "Dosya listesinin sonuna geç" bağlantısı (yalnız odakta görünür).
    f52 (kt2ux5 inceleme): boyut her genişlikte en×boydan önce (tek sıra).
@@ -974,6 +979,18 @@ window.smcKutuphaneBasla=function(a){
     k.forEach(function(id){var li=kartBul(id);if(li)li.remove()});
     izgaraSonra();durumSessiz();
   }
+  /* kt2ux7 (VE-3): sunucuda artık olmayan dosya (404) listeden düşer. Önizlemedeki önceki/sonraki ve kapanış odağı için komşuları saklanır;
+     odak karttaydıysa yandaki karta, kart kalmadıysa başlığa geçer. sessiz: önizleme açık, neden pencerede yazılı (toast arkada kalırdı) */
+  function dosyaYok(id,sessiz){
+    var v=bul(id);if(!v)return;
+    var li=kartBul(id),od=!!li&&li.contains(d.activeElement),y=li&&(li.nextElementSibling||li.previousElementSibling),yid=y?str(y.getAttribute('data-id')):'';
+    S.onizYok={id:id,o:onizKomsu(id,-1),s:onizKomsu(id,1),kart:yid};
+    ogeCikar([id]);kotaTazele();
+    if(sessiz)return;
+    var m=L('“'+(str(v.ad)||'Adsız dosya')+'” artık kütüphanende yok, listeden çıkardık.','“'+(str(v.ad)||'Untitled file')+'” is no longer in your library, so we removed it from the list.');
+    if(CK&&typeof CK.toast==='function')CK.toast({metin:m,tur:'hata'});else a.bildir(m,'hata');
+    if(od){var h=kartHedef(yid);if(h)h.focus();else odakYedek()}
+  }
   /* ktux11 inceleme (#4): yerinde güncellemeden sonra durum satırındaki eski sayı ("… toplam 100.") kalmaz; duyuruyu toast yapar,
      satır yeniden okutulmaz (boşaltma duyurulmaz) */
   function durumSessiz(){if(S.gorunum==='ana')durum.textContent=''}
@@ -1221,7 +1238,8 @@ window.smcKutuphaneBasla=function(a){
         /* puan 3 inceleme (#4): ilk yüklemede iskelet ve "yükleniyor" metni sonsuza dek kalmaz */
         if(j._s===401||j._s===403){if(!listeYuklendi){izgara.textContent='';durum.textContent=L('Dosyalar yüklenemedi.','Couldn’t load your files.')}a.genelHata(j);return}
         /* Daha fazla göster hatası yüklenenleri silmez: bildirim; ilk/yeniden yükleme hatası: sayfa içi kart */
-        if(devam){a.bildir(kodluMesaj(j),'hata');return}
+        /* kt2ux7: istek önizlemeden geldiyse sayfa bildirimi pencerenin arkasında kalır; metni önizleme kendi içinde gösterir */
+        if(devam){if(S.onizBekler)S.onizHata=V.hataMesaj(j,DIL);else a.bildir(kodluMesaj(j),'hata');return}
         /* ktux13 inceleme 1: çöp görünümündeyken arka plan tazelemesinin hatası çöpü gizleyip "Dosyalar yüklenemedi" kartı açmaz
            (boşaltma özeti ekranda kalır); ana görünüme dönüşte liste yeniden istenir (gorunumGec / popstate) ve hata orada görünür */
         if(S.gorunum==='cop')return;
@@ -1644,6 +1662,13 @@ window.smcKutuphaneBasla=function(a){
       if(!cop&&t>n)return L(n+' / '+t+' dosya gösteriliyor.','Showing '+n+' of '+t+' files.');
     }
     return S.ara?L('Aramaya uyan '+n+' dosya.',n===1?'1 file matches your search.':n+' files match your search.'):L(n+' dosya gösteriliyor.',n===1?'Showing 1 file.':'Showing '+n+' files.')}
+  /* kt2ux7 (UX-8): önizleme başlığındaki sıra ("3 / 70"). Bütün sayfalar yüklüyse toplam listedeki sayı; değilse süzgeçsizde
+     kota.adet, arama ya da türde toplam bilinmez: "3 / 50+" */
+  function onizSira(id){
+    var l=gorunen(),n=l.length,i=0,t=S.kota&&Number(S.kota.adet);while(i<n&&str(l[i].id)!==id)i++;
+    if(i>=n)return '';
+    return (i+1)+' / '+(!S.sonraki?n:!S.ara&&!S.tur&&t>n?t:n+'+');
+  }
   /* K2: Sırala */
   /* ktux13 (VE-11): çöpte "En yeni" silinme zamanına göredir (W COP_SIRA_SQL) → etiketi "En son silinen" (sunucu değeri yeni aynı) */
   function siraAd(s){return s[0]==='yeni'&&S.gorunum==='cop'?L('En son silinen','Recently deleted'):s[1]}
@@ -1715,7 +1740,7 @@ window.smcKutuphaneBasla=function(a){
   var dSil=$('#dlg-vk-sil'),silMetin=$('#vk-sil-metin'),silEvet=$('#vk-sil-evet'),silIds=[];
   var dDuz=$('#dlg-vk-duz'),duzForm=$('#vk-duz-form'),duzAd=$('#vk-duz-ad'),duzEt=$('#vk-duz-et'),duzId='';
   var dOn=$('#dlg-vk-oniz'),onBas=$('#vk-oniz-b'),onGovde=$('#vk-oniz-govde'),onMeta=$('#vk-oniz-meta'),onYayin=$('#vk-oniz-yayin'),onDuyuru=$('#vk-oniz-duyuru'),
-    onIndir=$('#vk-oniz-indir'),onDuz=$('#vk-oniz-duz'),onGezK=$('#vk-oniz-gez'),onOnceki=$('#vk-oniz-onceki'),onSonraki=$('#vk-oniz-sonraki');
+    onIndir=$('#vk-oniz-indir'),onDuz=$('#vk-oniz-duz'),onGezK=$('#vk-oniz-gez'),onOnceki=$('#vk-oniz-onceki'),onSonraki=$('#vk-oniz-sonraki'),onSahne=$('#vk-oniz-sahne'),onSira=$('#vk-oniz-sira'),onNot=$('#vk-oniz-not');
   /* Eski worker (çöp kutusu yok): onaylı, kalıcı silme */
   function silSor(ids,tetik){
     if(!ids.length||!dSil)return;silIds=ids.slice();
@@ -2193,7 +2218,14 @@ window.smcKutuphaneBasla=function(a){
   /* ktux10 (UX-2): önizlenebilen dosya = hazır ve PDF değil (PDF'in önizlemesi yok; kartta İndir, ktux7'deki gibi). Önceki/sonraki
      görünen listede (süzgeç, arama, sıra aynen) yalnız önizlenebilenler arasında gezer; döngü yok, uçta düğme aria-disabled (odak düşmez). */
   function onizlenir(v){return !!v&&v.durum==='hazir'&&v.tur!=='pdf'}
-  function onizKomsu(id,yon){var l=gorunen().filter(onizlenir);for(var i=0;i<l.length;i++)if(str(l[i].id)===id){var x=l[i+yon];return x?str(x.id):null}return null}
+  function onizKomsu(id,yon){var l=gorunen().filter(onizlenir);for(var i=0;i<l.length;i++)if(str(l[i].id)===id){var x=l[i+yon];return x?str(x.id):null}
+    /* kt2ux7: listeden düşen dosyada (404) saklanan komşu; sonrakisi yoksa yeni gelen sayfanın ilk dosyası */
+    var y=S.onizYok;if(!y||y.id!==id)return null;
+    if(yon<0)return y.o;
+    return y.s||(y.o?onizKomsu(y.o,1):l[0]?str(l[0].id):null)}
+  /* listede daha sayfa var mı (imleç süzgeçten eskiyse istek listeyi baştan getirir: sayılmaz) */
+  function onizDaha(){return !!S.sonraki&&!imlecEski()}
+  function onizNot(m){if(onNot){onNot.textContent=m;onNot.hidden=!m}}
   function gecAyarla(b,var_){if(!b)return;if(var_)b.removeAttribute('aria-disabled');else b.setAttribute('aria-disabled','true')}
   /* başlık satırı: ad (h2) + kartla aynı meta (metaYaz, ktux7) + pasif yayın nedeni (yayinDugme ile aynı kural; Yayınla ⋯ menüde kalır) */
   function onizBas(v){
@@ -2201,10 +2233,31 @@ window.smcKutuphaneBasla=function(a){
     onBas.textContent=ad;
     if(onMeta)onMeta.textContent=metaYaz(v);
     if(onYayin){onYayin.textContent=nd;onYayin.hidden=!nd}
-    var o=onizKomsu(id,-1),s=onizKomsu(id,1);
-    gecAyarla(onOnceki,!!o);gecAyarla(onSonraki,!!s);if(onGezK)onGezK.hidden=!o&&!s;
+    if(onSira)onSira.textContent=onizSira(id);
+    var o=onizKomsu(id,-1),s=onizKomsu(id,1)||onizDaha();
+    gecAyarla(onOnceki,!!o);gecAyarla(onSonraki,!!s);
+    /* düğmeler gizlenirken odak BODY'ye düşmez */
+    if(onGezK){if(!o&&!s&&onGezK.contains(d.activeElement))onBas.focus();onGezK.hidden=!o&&!s}
   }
   function medyaBirak(){var m=$('video',onGovde);if(m){try{m.pause()}catch(e){}m.removeAttribute('src');try{m.load()}catch(e){}}onGovde.textContent=''}
+  /* kt2ux7: hatada medya öğesi gizli kalıp yerini tutar; pencere küçülüp oklar parmağın altından kaymaz */
+  function medyaGizle(){
+    var m=$('.vk-oniz__medya',onGovde);medyaBirak();if(!m)return;
+    m.removeAttribute('src');if(m.tagName==='IMG')m.setAttribute('alt','');
+    m.classList.add('vk-oniz__medya--bekle');onGovde.appendChild(m);
+  }
+  /* kt2ux7 (VE-3): görsel isteği nedeni taşımaz → bir kez imza sorulur (404 yok, 401 oturum, 0 ağ). İmza sorunsuzsa ya da sunucu
+     hatasıysa (500) null: genel metin. imzaYenile: önbellekteki imza silinmiş dosyayı var gösterirdi */
+  function gorselNeden(id){return V.imzaYenile(id).then(function(){return null},function(j){return j&&j._s!=null&&j._s!==500?j:null})}
+  /* dosya artık yok: neden kalır, Yeniden dene çıkmaz, İndir ve Düzenle kapanır; önceki/sonraki ve × çalışır */
+  function onizYok(id){
+    var mt=L('Bu dosya artık kütüphanende yok, listeden çıkardık.','This file is no longer in your library, so we removed it from the list.');
+    if(onSira)onSira.textContent='';
+    [onIndir,onDuz].forEach(function(b){if(!b)return;if(b===d.activeElement)onBas.focus();b.disabled=true});
+    medyaGizle();onGovde.appendChild(ekle(el('div','vk-oniz-hata'),el('p','giris-p',mt,{id:'vk-oniz-hata-m'})));
+    if(onDuyuru)onDuyuru.textContent=mt;
+    dosyaYok(id,true);
+  }
   /* yükleme (imzalı video yolu ve görsel blob'u değişmedi); hata olursa mesaj + "Yeniden dene". Yeniden dene düğmesi giderken odak
      başlığa (h2, tabindex -1) geçer (BODY'ye düşmez); yine hata verirse yeni Yeniden dene odak alır.
      Her çağrının sırası (no): A → B → A hızlı geçişte A'nın eski yanıtı yeni A'nın gövdesine yazılmaz (iki dalda da). Canlı bölge tek:
@@ -2212,7 +2265,7 @@ window.smcKutuphaneBasla=function(a){
   var onYukNo=0;
   function onizYukle(v){
     var id=str(v.id),no=++onYukNo,od=onGovde.contains(d.activeElement);
-    if(od)onBas.focus();
+    if(od)onBas.focus();onizNot('');
     onGovde.textContent='';onGovde.setAttribute('aria-busy','true');if(onDuyuru)onDuyuru.textContent='';
     /* medya öğesi baştan, en × boy biliniyorsa öznitelikle yer tutar (C: height auto + object-fit contain); yüklenene kadar görünmez,
        "hazırlanıyor" satırı aynı hücrede. Video: imza → videoKoru → src sırası aynı */
@@ -2223,10 +2276,13 @@ window.smcKutuphaneBasla=function(a){
     ekle(onGovde,vd,bek);
     /* başka dosyaya geçildiyse (öğe sökülmüş) kopuk öğeye adres verilmez: kopuk video metadata indirmez */
     var p=v.tur==='video'?V.imza(id).then(function(r){if(!vd.isConnected)return vd;videoKoru(vd,id);vd.src=r.url;return vd})
-      :V.blobUrl(id,false).then(function(u){if(!vd.isConnected)return vd;vd.setAttribute('alt',str(v.ad));vd.src=u;return vd});
+      :V.blobUrl(id,false).then(function(u){if(!vd.isConnected)return vd;vd.setAttribute('alt',str(v.ad));vd.src=u;return vd},
+        function(){return gorselNeden(id).then(function(j){throw j})});
     function eski(){return !dOn.open||onId!==id||no!==onYukNo||!vd.isConnected}
     p.then(function(){if(eski())return;bek.remove();vd.classList.remove('vk-oniz__medya--bekle');onGovde.removeAttribute('aria-busy')},function(j){if(eski())return;
-      onGovde.textContent='';onGovde.removeAttribute('aria-busy');
+      medyaGizle();onGovde.removeAttribute('aria-busy');
+      if(j&&j._s===404){onizYok(id);return}
+      if(j&&j._s===401)a.genelHata(j);
       var mt=j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('kucuk',DIL),hm=el('p','giris-p',mt,{id:'vk-oniz-hata-m'});if(onDuyuru)onDuyuru.textContent=mt;
       var tb=el('button','btn btn-cizgi',L('Yeniden dene','Try again'),{type:'button','aria-describedby':'vk-oniz-hata-m'});
       tb.addEventListener('click',function(){var g=bul(id);if(g&&onId===id&&dOn.open)onizYukle(g)});
@@ -2237,7 +2293,8 @@ window.smcKutuphaneBasla=function(a){
   /* gez: diyalog içinde başka dosyaya geçildi (kapanınca odak o dosyanın kartına); duzBekle: önizlemeden Düzenle (kapanış olayında açılır) */
   var onGez=false,onDuzBekle=null;
   function onizAc(id,tetik){
-    var v=bul(id);if(!v||!dOn)return;var acik=dOn.open;if(onId&&onId!==id)V.tamBirak(onId);medyaBirak();onId=id;onizBas(v);
+    var v=bul(id);if(!v||!dOn)return;var acik=dOn.open;if(onId&&onId!==id)V.tamBirak(onId);medyaBirak();onId=id;onizNot('');
+    if(onIndir)onIndir.disabled=false;if(onDuz)onDuz.disabled=false;onizBas(v);
     if(a.ORNEK){onGovde.appendChild(el('p','giris-p',L('Örnek kipte önizleme yok.','No preview in sample mode.')));if(!acik)a.dlgAc(dOn,tetik);return}
     if(!acik)a.dlgAc(dOn,tetik);
     onizYukle(v);
@@ -2245,8 +2302,38 @@ window.smcKutuphaneBasla=function(a){
   /* ←/→ ve iki ikon düğmesi. Ekran okuyucu yeni dosyayı gizli canlı satırdan duyar (ad + meta + varsa pasif yayın nedeni; yeni dize yok). Odak düğmede ya da
      diyalogda kalır. Video oynatıcısında ve metin kutusunda oklar oynatıcının/kutunun işidir. */
   function onizGec(yon){
-    if(!dOn||!dOn.open||!onId)return false;var n=onizKomsu(onId,yon);if(!n)return false;
-    onGez=true;onizAc(n);var v=bul(n);if(onDuyuru&&v)onDuyuru.textContent=onBas.textContent+'. '+metaYaz(v)+(onYayin&&!onYayin.hidden&&onYayin.textContent?'. '+onYayin.textContent:'');return true;
+    if(!dOn||!dOn.open||!onId)return false;var n=onizKomsu(onId,yon);if(!n)return yon>0&&onizDaha()?onizDevam():false;
+    onGez=true;onizAc(n);var v=bul(n);if(onDuyuru&&v)onDuyuru.textContent=onBas.textContent+'. '+(onSira&&onSira.textContent?onSira.textContent+'. ':'')+metaYaz(v)+(onYayin&&!onYayin.hidden&&onYayin.textContent?'. '+onYayin.textContent:'');return true;
+  }
+  /* kt2ux7 (VE-8): sayfanın son dosyasında Sonraki, listenin sıradaki sayfasını getirir ve ilk yeni dosyaya geçer. Tek istek (S.onizBekler);
+     gelen sayfada önizlenecek dosya yoksa (hep PDF) sıradaki istenir. Bu arada başka dosyaya geçildi ya da kapandıysa ilerlemez.
+     onBekNo: kapanış beklemeyi düşürür (yeniden açılan önizleme aynı dosyada olsa da eski yanıtla ilerlemez, Sonraki yeniden basılabilir) */
+  var onBekNo=0;
+  function devamBirak(){onBekNo++;S.onizBekler=false;S.onizHata='';if(onSonraki)onSonraki.removeAttribute('aria-busy')}
+  function onizDevam(){
+    if(S.onizBekler)return true;
+    var id=onId,no=++onBekNo;S.onizBekler=true;S.onizHata='';onizNot('');
+    if(onSonraki)onSonraki.setAttribute('aria-busy','true');
+    if(onDuyuru)onDuyuru.textContent=L('Sıradaki dosyalar yükleniyor…','Loading more files…');
+    function ayni(){return no===onBekNo&&dOn.open&&onId===id}
+    function sayfa(){return yukleListe(true).then(function(ok){return ok===true&&ayni()&&!onizKomsu(id,1)&&onizDaha()?sayfa():ok})}
+    function bitti(ok,att){
+      if(no!==onBekNo){
+        /* liste hatasını sayfa zaten bildirdi; yalnız beklenmeyen hata burada. Yeniden açıldıysa sıra ve oklar tazelenir */
+        if(!dOn.open){if(att&&!ana.hidden)a.bildir(V.metin('genel',DIL),'hata')}
+        else if(!S.onizBekler){if(ana.hidden)dOn.close();else{var y=bul(onId);if(y)onizBas(y)}}
+        return;
+      }
+      var h=S.onizHata||(ok===undefined?V.metin('genel',DIL):''),bu=ayni();devamBirak();
+      if(ana.hidden){dOn.close();return}
+      if(!bu){var g=bul(onId);if(g)onizBas(g);return}
+      if(onDuyuru)onDuyuru.textContent='';
+      if(ok===true&&onizKomsu(id,1)){onizGec(1);return}
+      if(ok===true){var v=bul(id);if(v)onizBas(v);else gecAyarla(onSonraki,false);h=L('Önizlenecek başka dosya yok.','No more files to preview.')}
+      if(h){onizNot(h);if(onDuyuru)onDuyuru.textContent=h}
+    }
+    sayfa().then(bitti,function(){bitti(undefined,true)});
+    return true;
   }
   function kartHedef(id){var k=$$('.vk-kart',izgara).filter(function(li){return li.getAttribute('data-id')===id})[0],b=k&&birincil(k);return b&&!b.closest('[hidden]')?b:null}
   if(onOnceki)onOnceki.addEventListener('click',function(){onizGec(-1)});
@@ -2258,31 +2345,65 @@ window.smcKutuphaneBasla=function(a){
        (ölçüm: kabuğun ve bu dosyanın kapanış işleri çalışmıyor, video duraklamıyordu) */
     e.preventDefault();onizGec(e.key==='ArrowLeft'?-1:1);
   });
+  /* kt2ux7 (UX-8): medya üstünde yatay kaydırma (≥48 px, yatayı dikeyin 1,5 katı) = ←/→. Tek parmak; yakınlaştırılmış sayfada ve videonun
+     alt denetim şeridinde (süre çubuğu), düğmelerin üstünde ve tam ekranda çalışmaz. Dinleyiciler pasif: dikey kaydırma ve iki parmak tarayıcınındır (C: touch-action) */
+  var kay=null;
+  function kayBas(e){
+    kay=null;var t=e.touches[0],g=window.visualViewport;
+    if(e.touches.length!==1||g&&g.scale>1.01||d.fullscreenElement)return;
+    if(e.target.closest&&e.target.closest('button'))return;
+    var m=e.target.closest&&e.target.closest('video');
+    if(m){var r=m.getBoundingClientRect();if(t.clientY>r.bottom-Math.min(96,r.height/2))return}
+    kay={x:t.clientX,y:t.clientY};
+  }
+  function kayBit(e){
+    var b=kay,t=e.changedTouches[0];kay=null;if(!b||!t||e.touches.length)return;
+    var x=t.clientX-b.x,y=t.clientY-b.y;if(Math.abs(x)<48||Math.abs(x)<Math.abs(y)*1.5)return;
+    onizGec(x<0?1:-1);
+  }
+  if(onSahne){
+    onSahne.addEventListener('touchstart',kayBas,{passive:true});
+    onSahne.addEventListener('touchend',kayBit,{passive:true});
+    onSahne.addEventListener('touchcancel',function(){kay=null},{passive:true});
+  }
   if(onIndir)onIndir.addEventListener('click',function(){if(onId)indir(onId,onIndir)});
   if(onDuz)onDuz.addEventListener('click',function(){if(!onId)return;onDuzBekle=onId;dOn.close()});
   /* kapanış: kabuğun odak dönüşü (smc-hesap dlgKur) önce çalışır; gezinildiyse odak son gösterilen dosyanın kartına, Düzenle istendiyse
      Düzenle o kartın birincil hedefini tetik alarak açılır (Vazgeç/Esc oraya döner, kayıt ⋯ düğmesine) */
-  if(dOn)dOn.addEventListener('close',function(){medyaBirak();if(onDuyuru)onDuyuru.textContent='';
+  if(dOn)dOn.addEventListener('close',function(){devamBirak();medyaBirak();onizNot('');if(onDuyuru)onDuyuru.textContent='';
+    var yok=S.onizYok&&S.onizYok.id===onId?S.onizYok:null;S.onizYok=null;
     var son=onId,gez=onGez,duz=onDuzBekle;onGez=false;onDuzBekle=null;
     if(onId){V.tamBirak(onId);onId=null}
     if(duz){duzAc(duz,kartHedef(duz));return}
+    /* 404'te kart listeden düştü: odak yandaki karta, o da yoksa kabuğun başlığa dönüşü kalır */
+    if(yok){var y=kartHedef(yok.kart);if(y)y.focus();return}
     if(gez&&son){var b=kartHedef(son);if(b)b.focus()}
   });
   function indir(id,b){
     var v=bul(id);if(!v)return;if(ornekMi())return;if(a.bosMu(b))return;
+    if(dOn&&dOn.open&&onId===id)onizNot('');
     var bit=a.mesgul(b,L('İndiriliyor…','Downloading…'));
     function tikla(href,ad){var x=el('a','sr',null,ad?{href:href,download:ad}:{href:href});d.body.appendChild(x);x.click();x.remove()}
     /* Video/PDF (50/20 MB'a kadar) belleğe blob olarak alınmaz: imzalı URL'ye bağlantı; sunucu content-disposition attachment
        + filename* gönderir, tarayıcı sayfadan çıkmadan akışla indirir (çapraz köken: download özniteliği yok sayılır). */
     if(v.tur==='video'||v.tur==='pdf'){
-      V.imza(id).then(function(r){bit();tikla(r.url,'')},function(j){bit();a.bildir(j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('genel',DIL),'hata')});
+      V.imza(id).then(function(r){bit();tikla(r.url,'')},function(j){bit();indirHata(id,j)});
       return;
     }
     /* Görsel (≤10 MB): oturumlu blob; indirme başladıktan 60 sn sonra tam boy bırakılır (önizleme açıksa kapanınca). */
     V.blobUrl(id,false).then(function(u){bit();
       tikla(u,str(v.ad)||'dosya');
       setTimeout(function(){if(onId!==id)V.tamBirak(id)},60000);
-    },function(){bit();a.bildir(V.metin('genel',DIL),'hata')});
+    },function(){return gorselNeden(id).then(function(j){bit();indirHata(id,j)})});
+  }
+  /* kt2ux7 (VE-3): indirme hatasının nedeni. 404'te dosya listeden düşer; önizleme açıkken metin pencerenin içinde (sayfa bildirimi arkada kalır) */
+  function indirHata(id,j){
+    var ic=!!dOn&&dOn.open&&onId===id;
+    if(j&&j._s===404){if(ic)onizYok(id);else dosyaYok(id);return}
+    if(j&&j._s===401){a.genelHata(j);return}
+    var m=j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('genel',DIL);
+    if(!ic){a.bildir(m,'hata');return}
+    onizNot(m);if(onDuyuru)onDuyuru.textContent=m;
   }
 
   /* Kart olayları: küçük resme tıklama birincil düğmeyi (Önizle/İndir) çalıştırır; Seç kipinde kart seçimi değiştirir.
