@@ -34,12 +34,12 @@ async function ac(yanit, o = {}) {
 
 test("1) iki Video sayfasında ortak betik giris-kapisi.js'ten hemen sonra, eşzamanlı ve data-son=video ile; ?v'ler yeni", () => {
   for (const [ad, h] of SAYFA) {
-    assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f3" data-son="video"><\/script>/, ad);
+    assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f4" data-son="video"><\/script>/, ad);
     assert.equal(h.split("studyo-gorsel-erken.js").length, 2, ad); assert.ok(h.indexOf("studyo-gorsel-erken.js") < h.indexOf("<body"), ad);
-    assert.ok(h.includes('/assets/studyo-video.css?v=f38"'), ad); assert.ok(!/studyo-video\.css\?v=f(\d|[12]\d|3[0-7])"/.test(h), ad);
+    assert.ok(h.includes('/assets/studyo-video.css?v=f39"'), ad); assert.ok(!/studyo-video\.css\?v=f(\d|[12]\d|3[0-8])"/.test(h), ad);
     assert.match(h, /id="d-duvar" hidden/, ad);
   }
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(!/studyo-gorsel-erken\.js\?v=f3" data-son/.test(oku(p)), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(!/studyo-gorsel-erken\.js\?v=f4" data-son/.test(oku(p)), p);
 });
 
 test("2) son sonuç kaydı sayfanın kendi anahtarından okunur: Video kaydı Video'yu, Görsel kaydı Görsel'i etkiler", async () => {
@@ -83,7 +83,7 @@ test("5) Kütüphane satırının yeri yalnız kutuphane===true hesapta ayrılı
   assert.ok(oku("assets/studyo-medya.js").includes("el('div','st-kut-sira')"));
   for (const [c, g] of [[CSS, "video"], [GCSS, "gorsel"]]) {
     const k = c.split("\n").filter((l) => l.startsWith("html[data-gs-kut]")); assert.equal(k.length, 1, g);
-    assert.match(k[0], /#gorsel-secim:not\(:has\(\.st-kut-sira\)\) \.st-gorsel-not\{--\w\w-kut-h:5[24]px;margin-top:calc\(/, g); assert.ok(k[0].includes("data-studyo"), g);
+    assert.match(k[0], /#gorsel-secim:not\(:has\(\.st-kut-sira\)\) \.st-gorsel-not\{--\w\w-kut-h:calc\(1[68]px \+ 2\.25rem\);margin-top:calc\(/, g); assert.ok(k[0].includes("data-studyo"), g);
   }
 });
 

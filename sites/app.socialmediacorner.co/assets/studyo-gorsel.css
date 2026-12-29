@@ -45,9 +45,9 @@ body[data-studyo=gorsel] #form .cipler:not(.st-gorsel) .st-bolum{grid-template-c
 body[data-studyo=gorsel] #form .cipler:not(.st-gorsel) .st-bolum .cip label:has(small){flex-flow:row wrap;align-content:center;align-items:baseline;justify-content:center;column-gap:var(--s1);row-gap:0;min-height:var(--kontrol);padding-inline:var(--s-px5)}
 body[data-studyo=gorsel] #form .st-gorsel .st-bolum .cip label:has(small){min-height:44px}
 body[data-studyo=gorsel] #form .st-gorsel-not{margin-top:var(--s0);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
-/* kaux8g: "Kütüphanemi kullan" satırı (studyo-medya.js) eklenene dek yeri not satırının üst boşluğunda durur: satır 52 px + üst boşluğu s2
+/* kaux8g: "Kütüphanemi kullan" satırı (studyo-medya.js) eklenene dek yeri not satırının üst boşluğunda durur: satır 52 px (iki yazı satırı 2.25rem: büyük yazı boyutunda da uyar) + üst boşluğu s2
    (işareti studyo-gorsel-erken.js yazar; yalnız kütüphanesi açık hesapta) */
-html[data-gs-kut] body[data-studyo=gorsel] #form #gorsel-secim:not(:has(.st-kut-sira)) .st-gorsel-not{--gs-kut-h:52px;margin-top:calc(var(--s0) + var(--s2) + var(--gs-kut-h))}
+html[data-gs-kut] body[data-studyo=gorsel] #form #gorsel-secim:not(:has(.st-kut-sira)) .st-gorsel-not{--gs-kut-h:calc(16px + 2.25rem);margin-top:calc(var(--s0) + var(--s2) + var(--gs-kut-h))}
 @media (max-width:768px),(pointer:coarse){
   body[data-studyo=gorsel] #form .cipler:not(.st-gorsel) .st-bolum .cip label:has(small){min-height:var(--dokunma)}
 }

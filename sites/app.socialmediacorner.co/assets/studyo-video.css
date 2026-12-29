@@ -339,8 +339,8 @@ body[data-studyo="video"] #icerik #d-duvar .cikis{padding:var(--s3) 0 0;border:0
 @media (max-width:1023px) and (forced-colors:active){
   html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-onizle:has(>#d-duvar[hidden])::after{background:GrayText}
 }
-/* kaux8g: "Kütüphanemi kullan" satırı (studyo-medya.js) eklenene dek yeri not satırının üst boşluğunda durur: satır 54 px + üst boşluğu s2 */
-html[data-gs-kut] body[data-studyo="video"] #icerik #form #gorsel-secim:not(:has(.st-kut-sira)) .st-gorsel-not{--vd-kut-h:54px;margin-top:calc(var(--s1b) + var(--s2) + var(--vd-kut-h))}
+/* kaux8g: "Kütüphanemi kullan" satırı (studyo-medya.js) eklenene dek yeri not satırının üst boşluğunda durur: satır 54 px (iki yazı satırı 2.25rem) + üst boşluğu s2 */
+html[data-gs-kut] body[data-studyo="video"] #icerik #form #gorsel-secim:not(:has(.st-kut-sira)) .st-gorsel-not{--vd-kut-h:calc(18px + 2.25rem);margin-top:calc(var(--s1b) + var(--s2) + var(--vd-kut-h))}
 /* kvux5 inceleme 4: kabuk <1024'te kart başlığına kaydırır (scrollIntoView start); başlığın kaydırma payı kartın üst boşluğu + simge + aralık
    kadar: kartın üst kenarı ve simgesi yapışkan üst çubuğun altında kesik kalmaz */
 body[data-studyo="video"] #icerik #d-hata>h2{scroll-margin-top:calc(var(--s6b) + var(--s8) + var(--s2b))}
