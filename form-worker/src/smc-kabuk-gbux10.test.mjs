@@ -214,7 +214,7 @@ test("?v: panel.js f22 (gbux11), theme.js f22 (gbux11), studyo.css f42 (gbux12) 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.js": "f26", "theme.js": "f26", "studyo.css": "f50", "hak-cip.js": "f43" };
+  const V = { "panel.js": "f26", "theme.js": "f26", "studyo.css": "f52", "hak-cip.js": "f43" };
   const say = {};
   for (const p of html) {
     const h = oku(p);

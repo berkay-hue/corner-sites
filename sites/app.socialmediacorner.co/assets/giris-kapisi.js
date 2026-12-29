@@ -22,12 +22,14 @@
     if(s.an&&Date.now()-s.an>ESKI){PAY=null;return null}
     s.bekler++;function son(){s.bekler--}s.p.then(son,son);
     return s.p.then(function(m){return JSON.parse(m)})};
+  /* kaux8e: gövde önce paylaşılır, kabuk yanıtı ondan sonra alır. AI Video formu kabuğun yanıtıyla açılır; öteki betiklerin (Viral kartı, kip seçimi) verisi o anda
+     hazır olduğundan hepsi aynı karede gelir, açılmış form aşağı itilmez */
   /* Paylaşılan istekte kabuğun 10 sn süresi yalnız kabuğun beklemesini keser; istek ancak bekleyen başka betik yoksa iptal edilir */
   function paylas(f,ac,tok,govde){
     var s=PAY={tok:tok,govde:govde,an:0,bitti:false,bekler:0,p:null},kes=null;
     s.p=f.then(function(r){if(!r.ok)throw r.status;return r.clone().text()}).then(function(m){s.an=Date.now();return m});
     s.p.then(null,function(){s.bitti=true});
-    var p=new Promise(function(ok,red){f.then(ok,red);kes=red});p.then(null,function(){});
+    var p=new Promise(function(ok,red){function ver(){f.then(ok,red)}s.p.then(ver,ver);kes=red});p.then(null,function(){});
     return {p:p,iptal:function(){var e;try{e=new DOMException('iptal','AbortError')}catch(x){e=new Error('iptal');e.name='AbortError'}
       kes(e);if(!s.bekler){s.bitti=true;if(ac)try{ac.abort()}catch(x){}}}}}
   if((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)||/\.pages\.dev$/.test(h))&&/(^|&)ornek(=|&|$)/.test(L.hash.slice(1)))return;

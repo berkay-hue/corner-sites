@@ -285,6 +285,16 @@
     yer.parentNode.insertBefore(kart(d, en, baglanti(en, tanitimKoku(d)), satinAl(q)), yer);
     return true;
   }
+  /* kaux8e: formla(w, yer) → form henüz iskeletken (data-durum="bekle") kart bekler, form açılınca aynı karede eklenir (gözcü boyamadan önce çalışır);
+     önce gelip iskeleti, sonra gelip açılmış formu itmez. Form açıksa ya da gözcü yoksa hemen */
+  function formla(w, yer) {
+    return new Promise(function (tamam) {
+      function hazir() { return yer.getAttribute('data-durum') !== 'bekle'; }
+      if (typeof w.MutationObserver !== 'function' || typeof yer.getAttribute !== 'function' || hazir()) return tamam();
+      var g = new w.MutationObserver(function () { if (hazir()) { g.disconnect(); tamam(); } });
+      g.observe(yer, { attributes: true, attributeFilter: ['data-durum'] });
+    });
+  }
   /* calistir(w): oturum ya da anon kimliği (smc-anon; yoksa öteki modüller gibi üretilir) yoksa hiçbir istek gitmez */
   function calistir(w) {
     var d = w.document, m = d.querySelector('meta[name="api-base"]');
@@ -295,7 +305,7 @@
     if (dk === 'bekliyor' && typeof w.setTimeout === 'function') {
       w.setTimeout(function () { QS = null; quotaAl(w).then(function (q) { if (q) ciz(w, q); }, function () {}); }, 20000);
     }
-    return quotaAl(w).then(function (q) { return ciz(w, q); }, function () { return false; });
+    return quotaAl(w).then(function (q) { return formla(w, yer).then(function () { return ciz(w, q); }); }, function () { return false; });
   }
   if (kok && kok.document && typeof module === 'undefined') {
     var d = kok.document;
