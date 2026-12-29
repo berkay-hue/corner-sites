@@ -472,7 +472,7 @@ function sahneKur(){
   var k=el('div','kr-sahne-k');R.sahneK=k;
   var ust=el('div','kr-sahne-ust');
   ust.appendChild(el('h3','kr-baslik',T('Önizleme','Preview')));
-  R.meta=el('p','kr-meta');ust.appendChild(R.meta);k.appendChild(ust);
+  R.meta=el('p','kr-meta');ust.appendChild(R.meta);R.sahneUst=ust;k.appendChild(ust);
 
   var cer=el('div','kr-cerceve');cer.setAttribute('aria-busy','true');R.cerceve=cer;
   cer.appendChild(el('span','isk kr-isk'));
@@ -488,7 +488,7 @@ function sahneKur(){
   var sar=el('div','kr-oyn-sar');R.sar=sar;sar.appendChild(cer);k.appendChild(sar);
   oranYaz();
 
-  var kn=el('div','kr-kontrol');kn.setAttribute('role','group');kn.setAttribute('aria-label',VID?T('Oynatma','Playback'):st.tek?T('Önizleme','Preview'):T('Slayt gezinme','Slide navigation'));
+  var kn=el('div','kr-kontrol');kn.setAttribute('role','group');kn.setAttribute('aria-label',VID?T('Oynatma','Playback'):st.tek?T('Önizleme','Preview'):T('Slayt gezinme','Slide navigation'));R.kontrol=kn;
   if(VID){
     var o=dugme('btn-cizgi kr-ikon-d',null,null,T('Oynat','Play'));o.addEventListener('click',oynatDurdur);R.oyn=o;kn.appendChild(o);
     var r=el('input','kr-kaydir');r.type='range';r.min='0';r.step='0.05';r.value='0';r.max=String(st.toplam||1);r.setAttribute('aria-label',T('Önizleme konumu','Preview position'));
@@ -505,14 +505,13 @@ function sahneKur(){
     sb.addEventListener('click',sessizDegis);R.sesB=sb;kn.appendChild(sb);
   }else{
     var g=dugme('btn-cizgi kr-ikon-d','geri',null,T('Önceki slayt','Previous slide'));g.addEventListener('click',function(){if(!pasifMi(g))slaytGit(st.slayt-1)});R.onceki=g;kn.appendChild(g);
-    R.noktalar=el('div','kr-noktalar');R.noktalar.setAttribute('role','group');R.noktalar.setAttribute('aria-label',T('Slaytlar','Slides'));kn.appendChild(R.noktalar);
     R.sira=el('span','kr-saat');R.sira.id='kr-'+MOD+'-sira';kn.appendChild(R.sira);
     var n=dugme('btn-cizgi kr-ikon-d','ileri',null,T('Sonraki slayt','Next slide'));n.addEventListener('click',function(){if(!pasifMi(n))slaytGit(st.slayt+1)});R.sonraki=n;kn.appendChild(n);
-    /* gkux16: tek görselde gezinecek slayt yok — ‹ ›, sayaç ve noktalar gizli; satırda yalnız Tam ekran kalır */
-    if(st.tek){g.hidden=true;R.noktalar.hidden=true;R.sira.hidden=true;n.hidden=true}
+    /* gkux16: tek görselde gezinecek slayt yok: ‹ › ve sayaç gizli; Tam ekran "Önizleme" satırında (gk2ux2, buyutYer) */
+    if(st.tek){g.hidden=true;R.sira.hidden=true;n.hidden=true}
   }
   var bt=dugme('btn-cizgi kr-ikon-d kr-buyut-d','buyut',null,T('Tam ekran','Full screen'));bt.setAttribute('aria-keyshortcuts','F');
-  bt.addEventListener('click',tamDegis);R.buyutB=bt;kn.appendChild(bt);
+  bt.addEventListener('click',tamDegis);R.buyutB=bt;kn.appendChild(bt);buyutYer(false);
   sar.appendChild(kn);
   k.appendChild(eylemKur());
   /* gkux9 + kvux13: indirme bilgisi, ilerleme, not, uyarı ve hata eylem satırının hemen altında (kart yok; iki sayfada aynı) */
@@ -521,8 +520,28 @@ function sahneKur(){
   k.appendChild(kirpNotKur());
 
   var sr=el('ol','kr-serit');sr.setAttribute('aria-label',VID?T('Sahnelere git','Go to scene'):T('Slaytlara git','Go to slide'));R.serit=sr;sr.hidden=!!st.tek;k.appendChild(sr);
-  seritKur();if(!VID)noktaKur();
+  seritYer();seritKur();
   return k;
+}
+/* gk2ux2 (Görsel): ≥1024'te sonuç iki sütun (studyo-gorsel.css); şerit kontrolün hemen altına, eylemlerin önüne geçer. <1024'te yeri sonda kalır.
+   Görsel sıra `order` ile değil DOM'da kurulur (odak sırası = görsel sıra); eşikte taşınırken odak ve şeridin kaydırması korunur. */
+var GENIS=!VID&&window.matchMedia?window.matchMedia('(min-width: 1024px)'):null;
+function seritYer(){
+  if(!GENIS||!R||!R.serit||!R.sahneK)return;
+  var k=R.sahneK,sr=R.serit,once=GENIS.matches?k.querySelector('.kr-eylem'):null;
+  if(sr.nextElementSibling===once)return;
+  var a=d.activeElement,odak=a&&sr.contains(a)?a:null,sol=sr.scrollLeft;
+  k.insertBefore(sr,once);sr.scrollLeft=sol;
+  if(odak)odak.focus({preventScroll:true});
+}
+if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',seritYer);else if(GENIS.addListener)GENIS.addListener(seritYer)}
+/* gk2ux2: tek görselde Tam ekran, "Önizleme" satırının sağında durur (tek başına satır kaplamaz); tam ekrandayken büyüyen sarmalın kontrol satırına
+   geçer ki çıkış düğmesi görünsün. Taşınınca odak düğmede kalır. */
+function buyutYer(tam){
+  var b=R.buyutB;if(VID||!st.tek||!b)return;
+  var odak=d.activeElement===b;
+  (tam?R.kontrol:R.sahneUst).appendChild(b);R.kontrol.hidden=!tam;
+  if(odak)b.focus({preventScroll:true});
 }
 /* oynatıcının hemen altındaki ana eylemler. gkux9 (O4): birincil İndir satırın başında (bölünmüş İndir ▾, studyo-kurgu-ek.js indirKur; kvux13'ten
    beri Video'da da: ana tık video, ▾ menüsünde "Bu kare (PNG)"), ardından çizgili "Yayınla / Paylaş" ve "Medyayı değiştir", sonra Oran.
@@ -568,6 +587,8 @@ function yayinaGit(){
 function oranYaz(){
   var a=M.aspects[st.t.aspect];R.cerceve.style.setProperty('--kr-oran',String(a[0]/a[1]));R.cerceve.setAttribute('data-aspect',st.t.aspect);
   if(R.serit)R.serit.style.setProperty('--kr-oran',String(a[0]/a[1]));
+  /* gk2ux2: kontrol satırı slaytla aynı genişlikte (studyo-gorsel.css) */
+  if(!VID)R.sar.style.setProperty('--kr-oran',String(a[0]/a[1]));
 }
 function tuvalEtiket(){
   var i=VID?(st.oynat?sahneNo(st.oynat.time):0):st.slayt,s=st.sahneler[i]||{};
@@ -619,6 +640,7 @@ function dlgAc(){
 }
 function tamYaz(on){
   if(!R.sar)return;R.sar.classList.toggle('kr-tam',on);
+  buyutYer(on);
   var b=R.buyutB;if(b){b.textContent='';b.appendChild(ikon(on?'kucult':'buyut'));var e=on?T('Tam ekrandan çık','Exit full screen'):T('Tam ekran','Full screen');b.setAttribute('aria-label',e);ipucuVer(b,e)}
   var bu=st;requestAnimationFrame(function(){if(!st||st!==bu)return;if(st.oynat)st.oynat.resize();else slaytCiz()});
 }
@@ -702,24 +724,9 @@ function slaytCiz(){
   pasif(R.onceki,st.slayt<=0);pasif(R.sonraki,st.slayt>=n-1);
   /* Faz 5 C-2: uçtaki ok kapalıyken nedeni görünür sayaç söyler */
   dby(R.onceki,R.sira.id,st.slayt<=0);dby(R.sonraki,R.sira.id,st.slayt>=n-1);
-  R.noktalar.querySelectorAll('button').forEach(function(b,i){if(i===st.slayt)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
-  aktifKare(st.slayt);tuvalEtiket();
+  aktifKare(st.slayt);seritGoster();tuvalEtiket();
 }
 function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz()}
-function noktaKur(){if(R.noktalar)koruCiz(R.noktalar,noktaCiz)}
-function noktaCiz(){
-  if(!R.noktalar)return;R.noktalar.textContent='';
-  st.sahneler.forEach(function(s,i){
-    var b=el('button','kr-nokta');b.type='button';b.setAttribute('aria-label',tekil(i));
-    b.addEventListener('click',function(){slaytGit(i)});R.noktalar.appendChild(b);
-  });
-  noktaGizle();
-}
-/* gkux11 (GR-A3-8): <600'de noktalar gizli — 16 px'lik hedefler yerine "‹ 1 / 7 ›" ve film şeridi kalır; 12'den fazla slaytta da gizli.
-   Genişlik değişince (döndürme, pencere) yeniden bakılır. */
-var DAR=window.matchMedia?window.matchMedia('(max-width: 599.98px)'):null;
-function noktaGizle(){if(!st||!R||!R.noktalar)return;R.noktalar.hidden=!!st.tek||st.sahneler.length>12||!!(DAR&&DAR.matches)}
-if(DAR&&!VID){if(DAR.addEventListener)DAR.addEventListener('change',noktaGizle);else if(DAR.addListener)DAR.addListener(noktaGizle)}
 
 /* film şeridi */
 function seritKur(){koruCiz(R.serit,seritCiz)}
@@ -738,6 +745,12 @@ function seritCiz(){
 }
 function aktifKare(i){
   (R.kareler||[]).forEach(function(b,k){if(k===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
+}
+/* gk2ux2: 400 px'lik sütunda uzun şerit taşar; oklarla gidilen kare görünür kalsın (yalnız şerit kayar, sayfa kaymaz) */
+function seritGoster(){
+  var sr=R.serit,b=(R.kareler||[])[st.slayt];if(!GENIS||!GENIS.matches||!sr||!b)return;
+  var s=sr.getBoundingClientRect(),k=b.getBoundingClientRect();
+  if(k.left<s.left)sr.scrollLeft-=s.left-k.left;else if(k.right>s.right)sr.scrollLeft+=k.right-s.right;
 }
 var kucukT=0;
 function kucuklerZamanla(){clearTimeout(kucukT);kucukT=setTimeout(kucukler,200)}
@@ -799,7 +812,7 @@ function sesBilgi(){
 }
 function guncelle(o){
   o=o||{};baslangiclar();senkron();
-  if(o.yapi){seritKur();noktaKur()}
+  if(o.yapi)seritKur()
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
   daireYaz();ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();medyaRenkTazele();
   if(DG&&DG.dlg.open)degisZamanla();

@@ -159,11 +159,9 @@ test("d2) palet kartı şablon kartı gibi dikey (renk üstte, ad altta; ad kesi
 });
 
 /* ---------- e) noktalar ---------- */
-test("e1) ≥600'de nokta en az var(--ck-hit) (24 px) genişlikte; 12 noktada satırı taşırmasın diye sıranın 1/12'si ile sınırlı", () => {
+test("e1) nokta kuralı ortak CSS'te aynı durur (dizi gk2ux2'de kalktı)", () => {
   assert.ok(KC.includes("@media (min-width:600px){.kr-nokta{min-width:min(var(--ck-hit),calc(100% / 12))}}"));
   assert.ok(oku("kit/tokens.css").includes("--ck-hit: 24px;"));
-  /* <600 gizleme ve 12 üstü gizleme KU'da (gkux11) */
-  assert.ok(KU.includes("599.98px"));
 });
 
 /* ---------- f) şerit etiketi ---------- */

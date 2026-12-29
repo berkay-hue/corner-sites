@@ -473,3 +473,30 @@ body[data-studyo=gorsel] #aktarim-not.ck-uyari{margin:0;overflow-wrap:anywhere}
 body[data-studyo=gorsel] #aktarim-not.ck-uyari:not(.st-benzer){display:block}
 /* GR-A3-6: sonuçta yapışkan brif (kompakt) odakla gelinen öğeyi örtmez: kaydırma payı üst çubuk + brif yüksekliği (--brif-h, kabuk ResizeObserver) */
 :root:has(>body[data-studyo=gorsel][data-kip=kompakt]){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
+
+/* ---------- 6) gk2ux2: ≥1024'te iki sütunlu sonuç (K4) ---------- */
+/* Slayt noktaları kalktı (şerit ve ‹ › aynı işi görür): sayaç okların arasında ortalı */
+body[data-studyo=gorsel] .kr-kontrol>.kr-saat{flex:1;text-align:center}
+/* tek görselde Tam ekran "Önizleme" satırının sağında (studyo-kurgu.js buyutYer) */
+body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d){flex-wrap:nowrap;align-items:center}
+body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto}
+@media (min-width:1024px){
+  /* solda slayt + kontrol + şerit + İndir, sağda kartlar ve ayarlar; Kısa video tek sütun kalır */
+  body[data-studyo=gorsel] #icerik .st-onizle .kr-izgara{grid-template-columns:clamp(var(--s-px320),44%,var(--s-px400)) minmax(0,1fr);gap:var(--s4)}
+  /* slayt + kontrol + şerit + iki eylem satırı pencereye sığar: üst çubuk, brif ve bu yığının payı düşülür */
+  body[data-studyo=gorsel] #icerik .st-onizle .kr-cerceve,body[data-studyo=gorsel] #icerik .st-onizle .kr-oyn-sar{--kr-pay:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s-px360) + var(--s3))}
+  /* kontrol satırı slayt genişliğinde (tam ekranda ortak kural); üç düğme + sayaç 200 px'in altına inmez */
+  body[data-studyo=gorsel] #icerik .st-onizle .kr-oyn-sar:not(.kr-tam)>.kr-kontrol{align-self:center;width:min(100%,max(var(--s-px200),calc(min(100dvh - var(--kr-pay),900px) * var(--kr-oran))))}
+  body[data-studyo=gorsel] .kr-grup[open]{padding-bottom:var(--s4)}
+  /* sağ sütundaki kartta etiket alanın solunda: iki satırlık kart kısalır, slaytlar tek bakışta taranır; sayaç etiketin altında, not alanın altında */
+  @container krs (min-width:480px){
+    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}
+    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-ust{position:relative;align-items:center;height:var(--dokunma)}
+    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi .sayac{position:absolute;inset-block-start:calc(100% - var(--s3));inset-inline-start:0}
+    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-not{grid-column:2}
+  }
+}
+/* sütun yalnız yeterli yükseklikte yapışır; iç kaydırma yok (studyo-kurgu.css'teki ezme aynen) */
+@media (min-width:1024px) and (min-height:700px){
+  body[data-studyo=gorsel] #icerik .st-onizle .kr-sahne-k{position:sticky;top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
+}

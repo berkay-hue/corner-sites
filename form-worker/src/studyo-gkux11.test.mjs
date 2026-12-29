@@ -4,7 +4,7 @@
 //    ("Sahneler" açık → Ses → Tasarım kapalı → Marka → Gönderi açıklaması). Yayınla kartı panelin sonunda (YY değişmedi).
 // b) Tasarım özeti "Kart · Mercan" (şablon · palet; oran yok), meta satırı oranı söylemeye devam eder.
 // c) Tek oran denetimi (O11): Tasarım'daki 4 oran kartı yok; oran yalnız önizleme altındaki select ile; oran notu satırın altında.
-// d) Noktalar: <600'de gizli ("‹ 1 / 7 ›" ve film şeridi kalır), 12'den fazla slaytta gizli; genişlik değişince yeniden bakılır.
+// d) Gezinici: "‹ 1 / 7 ›" ve film şeridi (noktalar gk2ux2'de her genişlikte kalktı).
 // e) Metin: "…birini sil."; karusel kipinde "kart" → "slayt" (sahne Video'da kalır). f) ?v.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -179,35 +179,16 @@ test("c4) oran duyurusu tek: 'Oran: 1:1'; kırpma notu görünürse kısa ek (G�
   assert.equal(duy(true, true, false), "Aspect ratio: 1:1. Photos and videos are cropped.");
 });
 
-/* ---------- d) noktalar ---------- */
-function noktalar({ dar = true, n = 7, vid = false, mm = true } = {}) {
-  const doc = belge(), el = elF(doc), mq = { matches: dar, dinle: [], addEventListener(t, f) { this.dinle.push([t, f]); } };
-  const window = mm ? { matchMedia: (q) => { mq.q = q; return mq; } } : {};
-  const g = { el, window, VID: vid, st: { sahneler: Array.from({ length: n }, () => ({})), slayt: 0 }, R: { noktalar: el("div", "kr-noktalar") }, tekil: (i) => (i + 1) + ". slayt", slaytGit() {} };
-  vm.runInNewContext(arasi("function noktaCiz(){", "else if(DAR.addListener)DAR.addListener(noktaGizle)}") + "\nthis.noktaCiz=noktaCiz;", g);
-  g.noktaCiz();
-  return { g, mq };
-}
-test("d1) noktalar <600'de gizli (sorgu max-width: 599.98px), ≥600'de görünür, 12'den fazla slaytta gizli; düğmeler yine kurulur (aria-current için)", () => {
-  const a = noktalar();
-  assert.equal(a.mq.q, "(max-width: 599.98px)"); assert.equal(a.g.R.noktalar.hidden, true); assert.equal(a.g.R.noktalar.cocuk.length, 7);
-  assert.equal(noktalar({ dar: false }).g.R.noktalar.hidden, false);
-  assert.equal(noktalar({ dar: false, n: 13 }).g.R.noktalar.hidden, true);
-  assert.equal(noktalar({ dar: false, n: 12 }).g.R.noktalar.hidden, false);
-  assert.equal(noktalar({ mm: false }).g.R.noktalar.hidden, false, "matchMedia yoksa eski davranış");
-  const css = oku("assets/studyo-kurgu.css");
-  assert.ok(css.includes(".kr-noktalar[hidden]+.kr-saat{flex:1;text-align:center}"), "gizliyken '1 / 7' ortada, oklar uçta (KC değişmedi)");
+/* ---------- d) gezinici ---------- */
+/* gk2ux2 (duzen 1.3): noktalar her genişlikte kalktı; aynı işi "‹ 1 / 7 ›", film şeridi ve ok tuşları görür (studyo-gk2ux2.test.mjs) */
+test("d1) nokta dizisi yok; ortak CSS aynı", () => {
+  for (const x of ["noktaKur", "noktaCiz", "noktaGizle", "R.noktalar", "max-width: 599.98px"]) assert.ok(!KU.includes(x), x);
+  assert.ok(oku("assets/studyo-kurgu.css").includes(".kr-noktalar[hidden]+.kr-saat{flex:1;text-align:center}"), "KC değişmedi");
 });
-test("d2) genişlik değişince yeniden bakılır (change dinleyicisi); Video'da dinleyici yok; '‹ 1 / 7 ›' ve film şeridi kalır", () => {
-  const a = noktalar({ dar: false });
-  assert.equal(a.mq.dinle.length, 1); assert.equal(a.mq.dinle[0][0], "change");
-  a.mq.matches = true; a.mq.dinle[0][1](); assert.equal(a.g.R.noktalar.hidden, true);
-  a.mq.matches = false; a.mq.dinle[0][1](); assert.equal(a.g.R.noktalar.hidden, false);
-  a.g.R = {}; a.mq.dinle[0][1](); /* kurgu kapalıyken hata yok */
-  assert.equal(noktalar({ vid: true }).mq.dinle.length, 0);
+test("d2) '‹ 1 / 7 ›' ve film şeridi kalır", () => {
   const sk = fn("function sahneKur(){");
   assert.ok(sk.includes("R.sira=el('span','kr-saat');") && sk.includes("T('Önceki slayt','Previous slide')") && sk.includes("T('Sonraki slayt','Next slide')"));
-  assert.ok(sk.includes("seritKur();if(!VID)noktaKur();"));
+  assert.ok(sk.includes("seritYer();seritKur();"));
   const sc = fn("function slaytCiz(){"); assert.ok(sc.includes("R.sira.textContent=(st.slayt+1)+' / '+n;"));
 });
 
@@ -230,7 +211,7 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f69"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f70"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'}"));
