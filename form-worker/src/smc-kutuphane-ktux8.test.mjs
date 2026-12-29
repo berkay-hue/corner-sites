@@ -114,7 +114,7 @@ test("2 Ç3: digerEsle — öğeler asıl Seç/Çöp düğmelerini aynalar (gör
   const i = esleKur({ bosKip: "ilk" }); i.ctx.f();
   assert.equal(i.digerCopLi.hidden, true, "ilk kullanımda çöp bağlantısı kartın altında (bosCop), menüde yok");
   /* çağrılar: Seç görünürlüğü (seciliGuncelle) ve çöp sayacı (copSayac) değiştiği her yerde */
-  assert.ok(kes(KOD, "function seciliGuncelle(").includes("secKipB.hidden=S.ogeler.length===0&&!S.secKip;\n    digerEsle();"));
+  assert.ok(kes(KOD, "function seciliGuncelle(").includes("secKipB.hidden=!S.ogeler.some(kalir)&&!S.secKip;\n    digerEsle();"));
   assert.ok(kes(KOD, "function copSayac(").includes("aracBos();digerEsle();"));
 });
 test("2 Ç3: Sırala ikon düğmesi — erişilebilir ad görünen 'Sırala: {seçili}' ile aynı (TR/EN, tüm sıralama adları)", () => {
@@ -281,7 +281,7 @@ test("3 UX-12 CSS: dolu çubuk --ck-warn (webkit + moz; forced'ta kit Highlight 
 test("?v: varlik-sayfa.js f33 + varlik.css f28 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f27 (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f44" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f45" defer></script>'), p);
     for (const e of ["varlik.css?v=f27", "varlik.css?v=f26", "varlik-sayfa.js?v=f32", "varlik-sayfa.js?v=f31"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
@@ -289,5 +289,5 @@ test("?v: varlik-sayfa.js f33 + varlik.css f28 (TR+EN), VCSS eşi aivideo-klip-a
     assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
   }
   assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f45 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
 });

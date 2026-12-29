@@ -47,7 +47,7 @@ function baslatKur({ en = false, karar = "bilinmiyor", ornek = false } = {}) {
   const els = { ana: oge("ana"), yukA: oge("yukA"), arac: oge("arac"), kitAc: oge("kitAc"), izgara: oge("izgara"), durum: oge("durum"), bos: oge("bos"), bosT: oge("bosT"), kilitK: oge("kilitK"), siraA: oge("siraA") };
   els.kilitK.hidden = true;
   const cagri = [], dinle = {}, zaman = [];
-  const ctx = vm.createContext({ ...els, L: Lf(en), el: elf, ekle: eklef, a: { ORNEK: ornek }, S: { ogeler: [], gorunum: "ana" }, VC: {},
+  const ctx = vm.createContext({ ...els, L: Lf(en), el: elf, ekle: eklef, a: { ORNEK: ornek }, S: { ogeler: [], gorunum: "ana" }, VC: { destek: () => true }, window: {},
     kuKarar: () => karar, urlOku: () => cagri.push("urlOku"), gorunumAyarla: () => cagri.push("gorunum"), yukleListe: (x) => cagri.push("liste:" + x),
     kilitGoster: () => { cagri.push("kilit"); ctx.bekleKip(false); }, ciz: () => cagri.push("ciz"),
     setTimeout: (f, ms) => { zaman.push(ms); return zaman.length; }, clearTimeout: (z) => cagri.push("temizle:" + z),
@@ -99,7 +99,7 @@ test("1 UX-4: bekleme CSS'i — Yükle yerini tutarak gizli (visibility; CLS yok
   /* inceleme #3: Yükle yerini tutar (içi visibility:hidden), yerinde aynı boyda iskelet zemini */
   assert.ok(CSS.includes("\n.vk-ana--bekle .vk-yukle{border-radius:var(--r-dugme);background:var(--ck-skeleton)}\n.vk-ana--bekle .vk-yukle>*{visibility:hidden}"));
   assert.ok(KOD.includes("hazir=!araI.disabled&&araI.getClientRects().length>0&&!araI.closest('[inert]');"));
-  assert.ok(KOD.includes("function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);bekleKip(false);"));
+  assert.ok(KOD.includes("function baslat(acik){if(basladi)return;basladi=true;clearTimeout(bekZ);bekleKip(false);"));
   assert.ok(KOD.includes("S.kilit=true;bekleKip(false);"), "kilit kartı bekleme kipini kapatır");
 });
 
@@ -160,7 +160,7 @@ test("2 UX-5: liste hatası — metin V.hataMesaj (\"(Kod: n)\" eki yok), kod ay
   for (const en of [false, true]) {
     const els = { hataM: oge("m"), hataKod: oge("kod"), hataK: oge("k"), kapaliK: oge("ka"), kilitK: oge("ki"), ana: oge("ana"), copK: oge("cop"), durum: oge("d"), hataBas: oge("b") };
     const ckHata = { kod: (x) => (typeof x === "number" && x > 0 ? x : 0) };
-    const ctx = vm.createContext({ ...els, L: Lf(en), DIL: en ? "en" : "tr", d: { activeElement: null, body: {} }, window: { ckHata }, hataNe: "", V: { hataMesaj: () => (en ? "Something went wrong. Try again in a moment." : "Bir sorun oluştu. Biraz sonra yeniden deneyin.") } });
+    const ctx = vm.createContext({ ...els, L: Lf(en), DIL: en ? "en" : "tr", d: { activeElement: null, body: {} }, window: { ckHata }, hataNe: "", baslikAyarla() {}, V: { hataMesaj: () => (en ? "Something went wrong. Try again in a moment." : "Bir sorun oluştu. Biraz sonra yeniden deneyin.") } });
     vm.runInContext(kes(KOD, "function listeHata(") + ";this.f=listeHata", ctx);
     ctx.f({ _s: 500, error: "server" }, "ana");
     assert.equal(els.hataM.textContent, en ? "Something went wrong. Try again in a moment." : "Bir sorun oluştu. Biraz sonra yeniden deneyin.");
@@ -244,9 +244,9 @@ test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivide
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f37"') && h.includes('src="/assets/varlik-sayfa.js?v=f44"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f37"') && h.includes('src="/assets/varlik-sayfa.js?v=f45"'), p);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
   assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f45 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
 });
