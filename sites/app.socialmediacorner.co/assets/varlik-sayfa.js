@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f47 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f48 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f48 (kt2ux3 inceleme + son ?v artışı): hatalı parti bitince kullanıcı aşağıdaysa sayfa yukarı çekilmez; özet sessiz yazılır, tek duyuru
+   "Göster" eylemli toast. Yeniden denemeden sonra hatalı satır duruyorsa özet de durur. Liste tazelenirken "Liste yenileniyor…".
+   Yeni dize: Liste yenileniyor… / Refreshing the list…, Göster / Show.
    f47 (kt2ux3): yükleme kuyruğu panelde bırakma alanının üstünde ve seçilince görünür; kuyruk doluyken bırakma alanı küçülür, "Dosya seç"
    çizgi düğme. Hatalı parti toast yerine kuyruğun başında satır içi özet (panel kapalıyken baş satırında); hatasız parti toast. Logo
    seçeneği "Dosya seç"ten önce. Liste tazelenirken eklenen dosya aynı partiye girer. Yeni dize yok.
@@ -1159,10 +1162,10 @@ window.smcKutuphaneBasla=function(a){
      ızgaraya geçişte kartı itiyordu — CLS) */
   function yukDurumYaz(){
     var n=S.kuyruk.length+(S.calisiyor?1:0),acik=yukB.getAttribute('aria-expanded')==='true';
-    /* kt2ux3: aynı satır panelde kuyruğun başında da yazar. Hatalı parti bitince baştaki satır, özet yerine geçene kadar kalır (CLS) */
-    if(!n&&!acik&&S.yukBekle&&S.yukBekle.hata)return;
-    yukDurum.hidden=!n||acik;
-    yukDurum.textContent=kuyrukD.textContent=n?L('Yükleniyor… ('+n+' dosya)','Uploading… ('+n+(n===1?' file)':' files)')):'';
+    /* kt2ux3: aynı satır panelde kuyruğun başında da yazar. Dosyalar bitip liste tazelenirken "Liste yenileniyor…"; özet yerine geçer */
+    var bk=!n&&!!S.yukBekle;
+    yukDurum.hidden=!n&&!bk||acik;
+    yukDurum.textContent=kuyrukD.textContent=n?L('Yükleniyor… ('+n+' dosya)','Uploading… ('+n+(n===1?' file)':' files)')):bk?L('Liste yenileniyor…','Refreshing the list…'):'';
   }
   function kuyrugaEkle(dosyalar){
     if(!dosyalar||!dosyalar.length)return;
@@ -1316,6 +1319,8 @@ window.smcKutuphaneBasla=function(a){
   function bitisBildir(p,cizildi){
     /* ktux6 inceleme (#2): liste beklerken yeni parti başladıysa (Yeniden dene) eski özet açılmaz; yeninin özeti konuşur */
     var n=p.ok.length,h=p.hata;if(p.durdu||!n&&!h||p.no!==partiNo)return;
+    /* kt2ux3 inceleme: kuyrukta hatalı satır duruyorsa (biri yeniden denenip yüklendi) özet onu da sayar, kaybolmaz */
+    h=Math.max(h,$$('.vk-is--hata',kuyrukL).length);
     /* ktux6 inceleme (#5): not yalnız tür, arama ya da sıra varsayılan değilken (50'den fazla dosyada ilk sayfa dışı süzgeç sayılmaz) */
     var gizli=false,suzgec=!!(S.tur||S.araHam||S.ara||S.sirala!=='yeni');
     if(cizildi&&n&&S.gorunum==='ana'){var gor=new Set(gorunen().map(function(v){return str(v.id)}));gizli=suzgec&&p.ok.some(function(id){return !gor.has(id)});yeniIsaretle(p.ok)}
@@ -1327,20 +1332,46 @@ window.smcKutuphaneBasla=function(a){
   }
   /* kt2ux3 (Ç1): hatalı partinin özeti. Odak taşınmaz, bir kez duyurulur: panel açıksa kuyruğun başındaki, kapalıysa baş satırındaki canlı
      bölge görünür (öteki gizli panelde sessizce yazılır, panel açılınca hazır). Etiket yazılırken sayfa kaydırılmaz */
-  var ozetIds=null;
+  var ozetIds=null,ozetUzak=false;
+  /* kt2ux3 inceleme: kullanıcı aşağıda, ızgaradaysa sayfa yukarı çekilmez. Özet satır içinde sessiz yazılır (aria-live off),
+     tek duyuru "Göster" eylemli toast'tadır. e'nin yarısı ya da görünür alanın dörtte biri kadarı sabit çubukların arasında mı */
+  function gorusteMi(e){
+    var r=e.getBoundingClientRect(),vh=window.innerHeight,pay=64;
+    return Math.min(r.bottom,vh-pay)-Math.max(r.top,pay)>=Math.min(r.height/2,vh/4);
+  }
+  function uzakBitir(){
+    if(!ozetUzak)return;ozetUzak=false;
+    kuyrukO.removeAttribute('aria-live');basOzet.removeAttribute('aria-live');
+    if(bitisT){bitisT.kapat();bitisT=null}
+  }
+  /* "Göster": panel kapalıysa açılır, hatalı satır ve özet görünür alana gelir, odak "Yeniden dene"de (yoksa "Dosya seç").
+     Bir tur sonra: aynı tıklama kitte paneli kapatır, toast kapanırken odağı geri verir */
+  function ozetGoster(){
+    setTimeout(function(){
+      if(yukB.getAttribute('aria-expanded')!=='true')yukB.click();
+      var li=$('.vk-is--hata',kuyrukL),h=li&&$('.vk-is__tekrar',li)||sec;
+      h.focus({preventScroll:true});gorunurYap(li);gorunurYap(kuyrukBas);
+    },0);
+  }
   function ozetKoy(e,m){e.textContent='';var ik=el('span','vk-is__ikon vk-is__ikon--hata',null,{'aria-hidden':'true'});ik.appendChild(ikon('unlem'));ekle(e,ik,el('span',null,m))}
   function ozetYaz(m,ids){
     var acik=yukB.getAttribute('aria-expanded')==='true';ozetIds=ids;
+    var uzak=!gorusteMi(acik?yukP:bas)&&!!CK&&typeof CK.toast==='function';
+    if(uzak){ozetUzak=true;kuyrukO.setAttribute('aria-live','off');basOzet.setAttribute('aria-live','off')}
     ozetKoy(kuyrukO,m);kuyrukSuz.hidden=!ids;
+    if(uzak){
+      if(!acik){ozetKoy(basOzet,m);basSuz.hidden=!ids}
+      bitisT=CK.toast({metin:m,tur:'hata',eylem:L('Göster','Show'),eylemFn:ozetGoster});return;
+    }
     if(!acik){ozetKoy(basOzet,m);basSuz.hidden=!ids;return}
     var ae=d.activeElement;if(ae===etI)return;
     gorunurYap($('.vk-is--hata',kuyrukL));gorunurYap(kuyrukBas);
   }
   function basOzetSil(){basOzet.textContent='';basSuz.hidden=true}
-  function ozetSil(){kuyrukO.textContent='';kuyrukSuz.hidden=true;ozetIds=null;basOzetSil()}
+  function ozetSil(){uzakBitir();kuyrukO.textContent='';kuyrukSuz.hidden=true;ozetIds=null;basOzetSil()}
   /* özetteki "Süzgeci temizle": panel kapanır (yeni kartlar altında kalmasın), hata sayısı kuyruğun başında durur */
   function ozetSuz(){
-    var ids=ozetIds;if(!ids)return;ozetIds=null;
+    var ids=ozetIds;if(!ids)return;ozetIds=null;uzakBitir();
     if(yukB.getAttribute('aria-expanded')==='true')yukB.click();
     yukB.focus();basOzetSil();kuyrukSuz.hidden=true;
     var m=kuyrukO.lastChild,no=L(' Süzgeç yüzünden bazıları görünmüyor.',' Some are hidden by your filter.');if(m)m.textContent=m.textContent.replace(no,'');

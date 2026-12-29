@@ -1,5 +1,5 @@
-// node --test src/smc-kutuphane-kt2ux3.test.mjs — Kütüphane kt2ux3 (29.12): yükleme akışı. Yalnız istemci (varlik-sayfa.js f47, varlik.css f38 +
-// VCSS eşi aivideo-klip-arayuz.js f37). 1 UX-7/H-5: kuyruk bırakma alanının üstünde, doluyken alan küçülür, ilk satır görünür · 2 Ç1: hatalı parti
+// node --test src/smc-kutuphane-kt2ux3.test.mjs — Kütüphane kt2ux3 (29.12): yükleme akışı. Yalnız istemci (varlik-sayfa.js f48, varlik.css f39 +
+// VCSS eşi aivideo-klip-arayuz.js f38). 1 UX-7/H-5: kuyruk bırakma alanının üstünde, doluyken alan küçülür, ilk satır görünür · 2 Ç1: hatalı parti
 // toast yerine kuyruğun başında tek özet · 3 OZ-3b: logo seçeneği "Dosya seç"ten önce · yarışlar: sürerken ekleme, karışık, tümü hatalı, panel kapalı, süzgeç
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -39,19 +39,19 @@ function oge(ad, belge = null) {
     contains(x) { for (let y = x; y; y = y.ust) if (y === o) return true; return false; },
     get parentNode() { return o.ust; }, get firstChild() { return o.cocuk[0] || null; }, get lastChild() { return o.cocuk.at(-1) || null; },
     addEventListener(t, f) { (o.dinle[t] = o.dinle[t] || []).push(f); }, ates(t) { (o.dinle[t] || []).forEach((f) => f({ preventDefault() {} })); },
-    click() { o.tik++; o.ates("click"); }, scrollIntoView(s) { o.kaydir.push({ ...s }); },
+    click() { o.tik++; o.ates("click"); }, scrollIntoView(s) { o.kaydir.push({ ...s }); }, kutu: [100, 700], getBoundingClientRect() { return { top: o.kutu[0], bottom: o.kutu[1], height: o.kutu[1] - o.kutu[0] }; },
     focus() { o.odak++; if (o.belge) o.belge.activeElement = o; } };
   Object.defineProperty(o, "className", { get() { return [...o.sinif].join(" "); }, set(v) { o.sinif = new Set(String(v).split(/\s+/).filter(Boolean)); } });
   Object.defineProperty(o, "textContent", { get() { return o.cocuk.length ? o.cocuk.map((c) => c.textContent).join("") : o._t; }, set(v) { o._t = String(v); o.cocuk = []; } });
   return o;
 }
 const ISLEV = ["partiSonu", "sirayiIsle", "yuzde", "tekrarMi", "satirBitti", "yenidenDene", "temizleGuncelle", "cikisUyari", "cikisKoru", "bitisMetni", "yeniIsaretle", "bitisBildir",
-  "yukDurumYaz", "kuyrugaEkle", "kuyrukKip", "gorunurYap", "ozetKoy", "ozetYaz", "basOzetSil", "ozetSil", "ozetSuz", "panelBirincil", "logoYer"].map((f) => kes(KOD, "function " + f + "(")).join("\n");
+  "yukDurumYaz", "kuyrugaEkle", "kuyrukKip", "gorunurYap", "ozetKoy", "gorusteMi", "uzakBitir", "ozetGoster", "ozetYaz", "basOzetSil", "ozetSil", "ozetSuz", "panelBirincil", "logoYer"].map((f) => kes(KOD, "function " + f + "(")).join("\n");
 
 /* gerçek yükleme akışı (kuyruğa ekleme → özet), sahte V.yukle. sonuc[ad]: sırayla dönen yanıtlar; yoksa ok */
 function kur({ en = false, acik = true, sonuc = {}, gorunenIds = null, S: s0 = {}, azHareket = false, liste = () => Promise.resolve(true), yukle = null, odak = null } = {}) {
   const belge = { activeElement: null }, e = {}, toast = [], suz = [], yukl = [];
-  for (const k of ["bos", "bosEylem", "yukBolum", "kuyrukBas", "kuyrukL", "kuyrukD", "kuyrukO", "kuyrukTem", "kuyrukSuz", "logoK", "logoI", "birak", "sec", "secenek", "etI", "yukB", "yukDurum", "basOzet", "basSuz", "izgara"]) e[k] = oge(k, belge);
+  for (const k of ["bos", "bosEylem", "yukBolum", "kuyrukBas", "kuyrukL", "kuyrukD", "kuyrukO", "kuyrukTem", "kuyrukSuz", "logoK", "logoI", "birak", "sec", "secenek", "etI", "yukB", "yukDurum", "basOzet", "basSuz", "izgara", "yukP", "bas"]) e[k] = oge(k, belge);
   for (const k of ["kuyrukBas", "kuyrukL", "logoK", "birak", "secenek"]) e.yukBolum.appendChild(e[k]);
   e.bos.appendChild(e.bosEylem); e.logoK.appendChild(e.logoI); e.logoI.checked = false; e.etI.value = "";
   for (const k of ["kuyrukBas", "kuyrukL", "kuyrukTem", "kuyrukSuz", "basSuz", "yukDurum"]) e[k].hidden = true;
@@ -65,10 +65,10 @@ function kur({ en = false, acik = true, sonuc = {}, gorunenIds = null, S: s0 = {
       yukle(f, o, il) { yukl.push(f.name); il("dosya", 0.5); if (yukle) { const b = yukle(f, api); if (b) return b; } return Promise.resolve((sonuc[f.name] || []).shift() || { ok: true, id: "y-" + f.name }); } },
     a: { genelHata() {}, bildir() {} }, proMu: () => false, kilitGoster() {}, ornekMi: () => false, bosKip: "", kotaDolu: () => false, kitOnde: () => false, secimSifirla() {},
     yukSonuTazele: () => liste(api), gorunen: () => (gorunenIds || yukl.map((x) => "y-" + x)).map((id) => ({ id })), suzgecTemizle: (ids) => suz.push([...ids]),
-    CK: { toast: (o) => { toast.push(o); return { kapat() {} }; } }, setTimeout, clearTimeout,
-    window: { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: azHareket }) },
-    $: (s, k) => bul(k, s.slice(1)), $$: () => [] });
-  vm.runInContext("var cikisDinle=false,yeniZ=0,bitisT=null,partiNo=0,gidNo=0,ozetIds=null,dusen=new Set();" + ISLEV + ";this.kuyrugaEkle=kuyrugaEkle;this.panelBirincil=panelBirincil;this.ozetSuz=ozetSuz", ctx);
+    CK: { toast: (o) => { toast.push(o); return { kapat() { o.kapandi = true; } }; } }, setTimeout, clearTimeout,
+    window: { innerHeight: 844, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: azHareket }) },
+    $: (s, k) => bul(k, s.slice(1)), $$: (s, k) => k.cocuk.filter((x) => x.sinif.has(s.slice(1))) });
+  vm.runInContext("var cikisDinle=false,yeniZ=0,bitisT=null,partiNo=0,gidNo=0,ozetIds=null,ozetUzak=false,dusen=new Set();" + ISLEV + ";this.kuyrugaEkle=kuyrugaEkle;this.panelBirincil=panelBirincil;this.ozetSuz=ozetSuz", ctx);
   const panel = (on) => { e.yukB.setAttribute("aria-expanded", on ? "true" : "false"); ctx.panelBirincil(); };
   e.yukB.setAttribute("aria-expanded", acik ? "true" : "false");
   e.yukB.click = () => panel(e.yukB.getAttribute("aria-expanded") !== "true");
@@ -101,10 +101,10 @@ test("1 UX-7: seçilen partinin ilk satırı görünür alana gelir (nearest); h
 });
 test("1 CLS: kuyruk başı ve durum satırı yer ayırır, 'Bitenleri temizle' gizliyken yeri durur; ≤560 çubuk satırın içinde; liste kendi içinde kayar", () => {
   assert.match(CSS, /\.vk-kuyruk-bas__metin\{[^}]*min-block-size:max\(2lh,var\(--dokunma\)\)/);
-  assert.ok(CSS.includes(".vk-kuyruk-bas>.vk-kuyruk-temizle[hidden]{display:inline-flex;visibility:hidden}"));
+  assert.ok(!CSS.includes(".vk-kuyruk-temizle[hidden]{display:inline-flex"), "kitteki [hidden] !important bunu ezer; yer ızgarada ayrılır");
   assert.match(CSS, /\.vk-kuyruk\{[^}]*max-height:min\(20rem,48dvh\)/);
   assert.match(medya(CSS, "(max-width:560px)"), /\.vk-is>\.ck-ilerleme\{position:absolute;/);
-  assert.match(medya(CSS, "(max-width:360px)"), /\.vk-kuyruk-bas__metin\{min-block-size:4lh\}/);
+  assert.match(medya(CSS, "(max-width:360px)"), /\.vk-kuyruk-bas\{grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto minmax\(var\(--dokunma\),auto\)\}/, "320: Bitenleri temizle kendi satırında, yeri baştan ayrılır");
 });
 
 /* ---------- 2 bitiş bildirimi ---------- */
@@ -133,13 +133,14 @@ test("2 yarış: liste tazelenirken eklenen dosya aynı partiye girer; tek özet
   t.at("c.png"); await bekle(); bek.forEach((r) => r(true)); await bekle();
   assert.equal(t.kuyrukO.textContent, "2 dosya yüklendi, 1 dosya yüklenemedi."); assert.equal(t.toast.length, 0);
 });
-test("2 yarış: partinin tümü hatalı → özet; Yeniden dene özeti siler ve başarıda tek toast; yeni parti de eski özeti siler", async () => {
+test("2 yarış: partinin tümü hatalı → özet; Yeniden dene özeti siler, başka hatalı satır duruyorsa yeni özet onu da sayar; hata kalmayınca tek toast", async () => {
   const t = kur({ sonuc: { "a.png": [H500()], "b.png": [H500(), H500()] } }); t.at("a.png", "b.png"); await bekle();
   assert.equal(t.kuyrukO.textContent, "2 dosya yüklenemedi."); assert.equal(t.toast.length, 0);
   t.bul(t.satir("a.png"), "vk-is__tekrar").click(); assert.equal(t.kuyrukO.textContent, "", "eski özet hemen gider"); await bekle();
-  assert.deepEqual(t.toast.map((x) => x.metin), ["1 dosya yüklendi."]);
+  assert.equal(t.kuyrukO.textContent, "1 dosya yüklendi, 1 dosya yüklenemedi.", "b.png hâlâ hatalı: özet durur"); assert.equal(t.toast.length, 0);
   t.bul(t.satir("b.png"), "vk-is__tekrar").click(); await bekle(); assert.equal(t.kuyrukO.textContent, "1 dosya yüklenemedi.");
-  t.at("c.png"); assert.equal(t.kuyrukO.textContent, ""); await bekle(); assert.equal(t.toast.length, 2);
+  t.at("c.png"); assert.equal(t.kuyrukO.textContent, ""); await bekle(); assert.equal(t.kuyrukO.textContent, "1 dosya yüklendi, 1 dosya yüklenemedi.");
+  t.bul(t.satir("b.png"), "vk-is__tekrar").click(); await bekle(); assert.equal(t.kuyrukO.textContent, ""); assert.deepEqual(t.toast.map((x) => x.metin), ["1 dosya yüklendi."]);
 });
 test("2 aynı partide yeniden deneme: başka dosya sürerken düzelen hata özetten düşer", async () => {
   let ac; const t = kur({ sonuc: { "a.png": [H500()] }, yukle: (f) => (f.name === "b.png" ? new Promise((r) => { ac = () => r({ ok: true, id: "y-b.png" }); }) : null) });
@@ -165,6 +166,29 @@ test("2 yarış: süzgeç açıkken hatalı bitiş → 'Süzgeci temizle' özeti
   const h = kur({ S: { tur: "video" }, gorunenIds: [] }); h.at("a.png"); await bekle(); assert.equal(h.toast[0].eylem, "Süzgeci temizle");
 });
 
+test("2 inceleme: kullanıcı ızgaradayken hatalı bitiş sayfayı çekmez, odak yerinde; özet sessiz, tek 'Göster' toast'u; basınca kuyruğa gider (TR/EN, panel açık/kapalı)", async () => {
+  for (const en of [false, true]) for (const acik of [true, false]) {
+    const t = kur({ en, acik, odak: "sec", sonuc: { "b.png": [H500()] } }); t.yukP.kutu = [-3000, -2400]; t.bas.kutu = [-3100, -3040];
+    t.at("a.png", "b.png"); await bekle();
+    const m = en ? "1 file uploaded, 1 file couldn’t be uploaded." : "1 dosya yüklendi, 1 dosya yüklenemedi.";
+    assert.equal(t.satir("b.png").kaydir.length + t.kuyrukBas.kaydir.length, 0, "kaydırma yok"); assert.equal(t.belge.activeElement, t.sec);
+    assert.deepEqual(t.toast.map((x) => [x.metin, x.tur, x.eylem]), [[m, "hata", en ? "Show" : "Göster"]]);
+    assert.equal(t.kuyrukO.textContent, m); assert.equal(t.kuyrukO.getAttribute("aria-live"), "off"); assert.equal(t.basOzet.getAttribute("aria-live"), "off", "ikinci duyuru yok");
+    t.toast[0].eylemFn(); await new Promise((r) => setTimeout(r, 5));
+    assert.equal(t.yukB.getAttribute("aria-expanded"), "true"); assert.equal(t.belge.activeElement, t.bul(t.satir("b.png"), "vk-is__tekrar"));
+    assert.ok(t.satir("b.png").kaydir.length && t.kuyrukBas.kaydir.length);
+    t.belge.activeElement.click(); assert.ok(t.toast[0].kapandi, "yeniden denenince eski toast kapanır"); assert.equal(t.kuyrukO.getAttribute("aria-live"), null, "bölge yeniden duyurur");
+  }
+  const y = kur({ sonuc: { "b.png": [H500()] } }); y.yukP.kutu = [500, 1300]; y.at("b.png"); await bekle(); assert.equal(y.toast.length, 0, "panelin çeyrek ekranı görünüyorsa yakındır"); assert.ok(y.kuyrukBas.kaydir.length);
+});
+test("2 inceleme: liste tazelenirken panelde ve (kapalıyken) baş satırında 'Liste yenileniyor…'; bitince gider", async () => {
+  for (const en of [false, true]) for (const acik of [true, false]) {
+    let ver; const t = kur({ en, acik, liste: () => new Promise((r) => { ver = r; }) }); t.at("a.png"); await bekle();
+    assert.equal(t.kuyrukD.textContent, en ? "Refreshing the list…" : "Liste yenileniyor…"); assert.equal(t.yukDurum.hidden, acik);
+    ver(true); await bekle(); assert.equal(t.kuyrukD.textContent, ""); assert.equal(t.yukDurum.hidden, true); assert.equal(t.toast.length, 1);
+  }
+});
+
 /* ---------- 3 logo seçeneği ---------- */
 test("3 OZ-3b: logo kutusu boş kartta ve panelde 'Dosya seç'ten önce; metin aynı, tek düğüm", () => {
   const t = kur({ acik: false }); t.ctx.bosKip = "ilk"; t.panel(false);
@@ -175,11 +199,11 @@ test("3 OZ-3b: logo kutusu boş kartta ve panelde 'Dosya seç'ten önce; metin a
 });
 
 /* ---------- ?v ---------- */
-test("?v: kutuphane TR/EN varlik-sayfa f47 + varlik.css f38; ai-video TR/EN klip-arayuz f37 (VCSS f38); eski sürüm yok; satır içi stil/HTML dizesi yok", () => {
+test("?v: kutuphane TR/EN varlik-sayfa f48 + varlik.css f39; ai-video TR/EN klip-arayuz f38 (VCSS f39); eski sürüm yok; satır içi stil/HTML dizesi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) { const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f47\"") && h.includes("/assets/varlik.css?v=f38\""), p); assert.ok(!/varlik-sayfa\.js\?v=f46|varlik\.css\?v=f37/.test(h), p); }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("/assets/aivideo-klip-arayuz.js?v=f37\"") && !h.includes("aivideo-klip-arayuz.js?v=f36"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f38'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f47 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f38 "));
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f48\"") && h.includes("/assets/varlik.css?v=f39\""), p); assert.ok(!/varlik-sayfa\.js\?v=f47|varlik\.css\?v=f38/.test(h), p); }
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("/assets/aivideo-klip-arayuz.js?v=f38\"") && !h.includes("aivideo-klip-arayuz.js?v=f37"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f39'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f48 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f39 "));
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });

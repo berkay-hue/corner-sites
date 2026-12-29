@@ -1,4 +1,5 @@
-/* varlik.css?v=f38 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f39 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f39 (kt2ux3 inceleme + son ?v artışı): ≤360 px kuyruk başı tek sütun, "Bitenleri temizle" kendi satırında.
    f38 (kt2ux3): kuyruk başı (.vk-kuyruk-bas: durum/özet + Bitenleri temizle, sabit yükseklik), kuyruk doluyken dar bırakma alanı, panel
    kapalıyken baş satırında yükleme özeti; logo seçeneği boş kartta "Dosya seç"in üstünde.
    f37 (ktux11b inceleme + son ?v artışı): çubuk sınıfla (.vk-secbar:not(.vk-secbar--acik) display:none; B1/B2); div küçük resim
@@ -164,8 +165,6 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-is__ikon--hata{color:var(--danger)}
 .vk-is__tekrar,.vk-kuyruk-temizle{justify-self:start}
 .vk-kuyruk-temizle[hidden],.vk-is__tekrar[hidden]{display:none}
-/* kt2ux3: kuyruk başında gizliyken yeri durur, bitince özet daralıp satır atlamaz */
-.vk-kuyruk-bas>.vk-kuyruk-temizle[hidden]{display:inline-flex;visibility:hidden}
 /* ktux6 inceleme (#6): Yeniden dene sonrası odaktaki satırın halkası içe çizilir (kuyruk kaydırma alanı dış halkayı kırpar) */
 .vk-is:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}
 
@@ -476,8 +475,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-secbar__panel{inset-inline-end:calc(-1 * (var(--dokunma) + var(--s2)))}
 }
 @media (max-width:360px){
-  /* kt2ux3: dar ekranda özet ve hata nedeni daha çok satıra sarar; yer baştan ayrılır, altı kaymaz */
-  .vk-kuyruk-bas__metin{min-block-size:4lh}
+  /* kt2ux3: dar ekranda "Bitenleri temizle" kendi satırında, özet tam genişlikte; düğme satırının (kitte [hidden] yer tutmaz) ve hata nedeninin yeri baştan ayrılır, altı kaymaz */
+  .vk-kuyruk-bas{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(var(--dokunma),auto)}
   .vk-is__durum{min-block-size:2lh}
   /* ktux8 inceleme (#1): 320'de yer tutucuya yer — büyüteç ve kenar boşlukları bir adım dar, araç satırı aralığı --s1 ("/" ipucu
      bu genişlikte gösterilmez; kısayol çalışır, aria-keyshortcuts aynen) */
