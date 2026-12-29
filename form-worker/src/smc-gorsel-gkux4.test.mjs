@@ -52,7 +52,7 @@ test("D5: iskelet kutuları (gk2ux4: kapak + küçük slaytlar + kart sütunu) .
   assert.ok(SC.includes(".isk-izgara .isk{aspect-ratio:9/16;height:auto}"));
   assert.ok(SC.includes(".isk-izgara.kare .isk{aspect-ratio:4/5}"));
   // sayfa kuralı oranı/yüksekliği ezmez
-  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>/.test(r)); // .isk-yan (gk2ux4): slayt değil, kart sütunu
+  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>|\.isk-serit>\.isk\{flex:none;height:var\(--s-px84\);aspect-ratio:9\/16;/.test(r)); // gk2ux4: .isk-yan kart sütunu; ≥1024 küçük slaytlar sonuçtaki .kr-kare ölçüsünde (84 px, 9:16)
   assert.ok(iskKural.length > 0);
   for (const r of iskKural) assert.ok(!/(aspect-ratio|[{;]height:|min-height:)/.test(r), "GC iskelet ölçüsüne dokunmaz: " + r.trim());
 });
