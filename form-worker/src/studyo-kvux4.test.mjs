@@ -243,15 +243,15 @@ test("gizliIzle (tek yardımcı, ctx.KE): bitir() kayıt boyunca bir kez bile gi
   assert.ok(KD.includes("gizliIzle=KE.gizliIzle||") && (KD.match(/gizliIzle\(\)/g) || []).length === 1, "KD'de yalnız videoAktar kullanır (YY planla kvux9, KU liEkle kvux13 aynı yardımcıyı KE'den alır)");
 });
 
-test("hataMetniYerel: kodek / tuval / kayit_hata metinleri (TR + EN); eski metinler ve varsayılan aynen (YY de kullanır)", () => {
+test("hataMetniYerel: kodek / tuval / kayit_hata metinleri (TR + EN); kv2ux8: Video'da kare tekil (YY de kullanır)", () => {
   const o = keOrtam(), e = keOrtam({ en: true }), m = (x, k) => x.api.hataMetni({ message: k });
   assert.equal(m(o, "kodek"), "Tarayıcın bu video biçimini kaydedemedi. Chrome ya da Safari’nin güncel sürümüyle yeniden dene.");
   assert.equal(m(o, "tuval"), "Bir sahnedeki görsel ya da klip güvenlik nedeniyle kayda alınamadı. Son eklediğin medyayı “Medyayı değiştir”den değiştirip yeniden dene.");
-  assert.equal(m(o, "kayit_hata"), "Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa kareleri PNG olarak indir.");
+  assert.equal(m(o, "kayit_hata"), "Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa bu kareyi PNG olarak indir.");
   assert.equal(m(e, "kodek"), "Your browser couldn’t record this video format. Try again with an up-to-date Chrome or Safari.");
-  assert.equal(m(o, "video_unsupported"), "Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.");
+  assert.equal(m(o, "video_unsupported"), "Bu tarayıcı video kaydını desteklemiyor; ekrandaki kareyi PNG olarak indirebilirsin.");
   assert.equal(m(o, "empty_video"), "Kayıt boş çıktı. Sekmeyi açık tutup tekrar dene.");
-  assert.equal(o.api.hataMetni(new DOMException("x", "NotSupportedError")), "Dışa aktarılamadı. Tekrar dene; olmazsa kareleri PNG olarak indir.", "ham hata (YY yolu) eski varsayılanda");
+  assert.equal(o.api.hataMetni(new DOMException("x", "NotSupportedError")), "Dışa aktarılamadı. Tekrar dene; olmazsa bu kareyi PNG olarak indir.", "ham hata (YY yolu) varsayılanda");
 });
 
 test("AK-D5 + DG-B5: Video meşgul nedeni yeni söz, Görsel eski; YY GENEL kipte İptal'siz; ses metinleri biçimsiz, hak metni bayt bayt aynı", () => {
@@ -262,7 +262,7 @@ test("AK-D5 + DG-B5: Video meşgul nedeni yeni söz, Görsel eski; YY GENEL kipt
   assert.ok(YY.includes("R:{kayit:{hidden:true}}") && YY.includes("KE:{mesgul:function(){},"));
   assert.ok(KS.includes("Bir video 1 hak kullanır; 24 saat içinde ses ve metin değişiklikleri ek hak harcamaz. Ses videoya eklenir, yalnız bu sekmede tutulur.','"));
   assert.ok(KS.includes("One video uses 1 credit; voice and text changes within 24 hours don’t use another. The audio goes into the video and stays only in this tab.')"));
-  assert.ok(KS.includes(":T('Sesli önizleme hazır — ▶ ile dinle. İndirdiğin video da sesli olur.','Voiced preview ready — press ▶ to listen. Your downloaded video has sound too.');"));
+  assert.ok(KS.includes(":T('Sesli önizleme hazır. İndirdiğin video da sesli olur.','Voiced preview ready. Your downloaded video has sound too.');"));
   assert.ok(!/MP4’e eklenir|MP4 de sesli|into the MP4|The MP4 includes/.test(KS));
 });
 
@@ -323,7 +323,7 @@ test("inceleme: dosya indikten sonra bir aksaklık 'kaydedilemedi' demez; motor 
 
 /* ---------- ?v ---------- */
 test("?v (inceleme sonrası bir kez daha): studyo-kurgu.js f47, studyo-kurgu-ek.js f17, studyo-kurgu-ses.js f7, studyo-kurgu.css f19 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f18 (+ AI Video, Editör); tembel kurgu-degis.js f12; eski yok", () => {
-  const V = { "studyo-kurgu.js": ["f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
+  const V = { "studyo-kurgu.js": ["f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f38", "f37", "f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f15", "f14", "f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

@@ -118,6 +118,7 @@ test("3b) eski ve sözlük dışı ad yok: 'Hesabına git', 'Account settings', 
 const HAK_ODEME_YASAL = /hak|kald|plan|ödem|öde|fiyat|abonel|fatura|iade|yasal|gizlilik|koşul|sözleşme|kvkk|çerez|credit|quota|payment|pay |price|pricing|billing|subscri|invoice|refund|legal|privacy|terms|cookie|remaining|left/i;
 const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)) { const t = m[0], i = t.slice(1, -1); if (/ |[^\x00-\x7f]/.test(i) && HAK_ODEME_YASAL.test(i)) out.push(t); } return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16); };
 test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
+  // kv2ux8: studyo-kurgu-ses.js özeti yalnız "Yeniden dene" onay penceresinin eklenen 8 dizesiyle yenilendi; tabandaki hak dizelerinin hepsi aynen duruyor
   // li2ux2: studyo-linkedin-yayin.js özeti yalnız yorum satırındaki "Planlandı · <tarih>" örneği değiştiği için yenilendi; hak/ödeme/yasal dize değişmedi
   /* gk2ux1: studyo-kurgu.js özeti yalnız Görsel notunun tekil biçimiyle değişti ("kaldırırsın", "left"/"sınırsız" geçen iki cümle);
      çoğul cümleler ve hak/plan metinleri aynen (studyo-gk2ux1.test.mjs) */
@@ -126,7 +127,7 @@ test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
   // kv2ux5: studyo-kurgu-yayin.js özeti yalnız kuyruk düğmesinin sınıf adı ('btn-cizgi kr-yy-planla' → 'btn-metin kr-yy-planla') değiştiği için yenilendi; hak/ödeme/yasal dize değişmedi
   const BEK = { "aivideo-brif.js": "63e652ae6ef5b396", "aivideo-pro-arayuz.js": "6586271d8b24df1a", "aivideo-pro-surucu.js": "76ca2f3c4af894b2", "aivideo-vp-kapi.js": "79c7e3f4523174e9",
     "chatbot.js": "f753b0b619b2a355", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "ed4ca4db78ccc4d3", "studyo-blog-yayin.js": "dbffcde2e2996062",
-    "studyo-kurgu-ses.js": "e9bf94335f85888f", "studyo-kurgu-yayin.js": "1e3b4e9a56382a8b", "studyo-kurgu.js": "3ca6e072697128f2", "studyo-linkedin-yayin.js": "aeee80aa7600f2dd" };
+    "studyo-kurgu-ses.js": "cb416001b20cedc1", "studyo-kurgu-yayin.js": "1e3b4e9a56382a8b", "studyo-kurgu.js": "3ca6e072697128f2", "studyo-linkedin-yayin.js": "aeee80aa7600f2dd" };
   for (const f of DOSYALAR) assert.equal(metinOzet(A(f)), BEK[f], f);
 });
 
@@ -135,7 +136,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "aivideo-brif.js": ["f12", 2], "chatbot.js": ["f64", 2], "cms.js": ["f44", 2], "seo-analiz.js": ["f25", 2], "studyo-blog-yayin.js": ["f20", 2], "studyo-kurgu-ses.js": ["f13", 4],
+  const V = { "aivideo-brif.js": ["f12", 2], "chatbot.js": ["f64", 2], "cms.js": ["f44", 2], "seo-analiz.js": ["f25", 2], "studyo-blog-yayin.js": ["f20", 2], "studyo-kurgu-ses.js": ["f15", 4],
     "studyo-kurgu-yayin.js": ["f41", 8], "studyo-kurgu.js": ["f73", 4], "studyo-linkedin-yayin.js": ["f28", 2], "aivideo-vp-kapi.js": ["p102", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");

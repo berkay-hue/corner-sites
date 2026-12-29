@@ -111,17 +111,17 @@ test("İndir ▾ (Video): ana tık video (rozet MP4, ad 'İndir, video: MP4'), d
   assert.equal(ee.ok.getAttribute("aria-label"), "More download options");
 });
 
-test("İndir (Video, tarayıcı kaydedemiyor): ana tık kare PNG ('İndir, bu kare: PNG'), ▾ yok (tek düğme köşeleri), 'kayıt süresi' bilgisi gizli, neden notu İndir'in açıklaması (TR + EN)", () => {
+test("İndir (Video, tarayıcı kaydedemiyor): ana tık kare PNG (kv2ux8: ad 'Bu kareyi indir (PNG)', rozet gizli, neden kit uyarı kutusunda), ▾ yok (tek düğme köşeleri), 'kayıt süresi' bilgisi gizli, neden notu İndir'in açıklaması (TR + EN)", () => {
   const o = keOrtam({ ext: null }); const { g, ana, ok, menu, k } = o.kur();
-  assert.equal(ana.textContent, "İndirPNG"); assert.equal(ana.getAttribute("aria-label"), "İndir, bu kare: PNG"); assert.equal(ana.getAttribute("data-birincil"), "");
+  assert.equal(ana.textContent, "Bu kareyi indir (PNG)"); assert.equal(ana.getAttribute("aria-label"), null); assert.equal(o.ctx.R.indirEk.hidden, true); assert.equal(ana.getAttribute("data-birincil"), "");
   assert.equal(ok.hidden, true); assert.ok(g.sinifVar("kr-indir-g--tek")); assert.equal(ogeler(menu).length, 0);
   assert.equal(o.ctx.R.videoB, undefined); assert.equal(o.ctx.R.pngB, ana); ana.click(); assert.deepEqual(o.K.aktar, ["pngAktar"]);
   const b = k.querySelector("kr-aktar-bilgi"); assert.equal(b.hidden, true);
-  const n = k.querySelector("kr-kayit-yok"); assert.ok(n.sinifVar("not") && n.sinifVar("not-uyari")); assert.equal(n.id, "kr-video-kayit-yok");
-  assert.equal(n.textContent, "Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin."); assert.equal(ana.getAttribute("aria-describedby"), "kr-video-kayit-yok");
+  assert.equal(k.querySelector("kr-kayit-yok"), null); const n = o.eylem.querySelector("kr-kayit-yok"); assert.ok(n.sinifVar("ck-uyari") && n.sinifVar("ck-uyari--uyari")); assert.equal(n.id, "kr-video-kayit-yok");
+  assert.equal(n.textContent, "Bu tarayıcı video kaydedemiyor.Ekrandaki kareyi PNG olarak indirebilirsin. Video için Chrome ya da Safari’nin güncel sürümünü kullan."); assert.equal(ana.getAttribute("aria-describedby"), "kr-video-kayit-yok");
   assert.equal(k.querySelector("kr-webm-uyari"), null);
-  const e = keOrtam({ ext: null, en: true }); const ee = e.kur(); assert.equal(ee.ana.getAttribute("aria-label"), "Download, this frame: PNG");
-  assert.equal(ee.k.querySelector("kr-kayit-yok").textContent, "This browser can’t record video; you can still download frames as PNG.");
+  const e = keOrtam({ ext: null, en: true }); const ee = e.kur(); assert.equal(ee.ana.textContent, "Download this frame (PNG)");
+  assert.equal(e.eylem.querySelector("kr-kayit-yok").textContent, "This browser can’t record video.You can download the frame on screen as PNG. For video, use an up-to-date Chrome or Safari.");
   /* kit yoksa da ▾ gizli, ana tık çalışır */
   const c = keOrtam({ ck: false }); const cc = c.kur(); assert.equal(cc.ok.hidden, true); assert.ok(cc.g.sinifVar("kr-indir-g--tek")); cc.ana.click(); assert.deepEqual(c.K.aktar, ["videoAktar"]);
 });
@@ -318,7 +318,7 @@ const HTML = { "video.html": 1, "en/video.html": 1, "gorsel.html": 0, "en/visual
 test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-video.css f35 (Video); eski sürüm hiçbir yerde kalmadı", () => {
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
-    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f73\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f36\""), h + " ek");
+    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f73\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f38\""), h + " ek");
     if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f43\""), h + " vc");
   }
   const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;
