@@ -1609,12 +1609,13 @@
 
   /* ---- Form: kuyruğa al / düzenle ---- */
   // hesap-1: sunucudaki iş (view) formdan giden gövdeyle aynı mı. Boş, null ve false ayar alanları bir sayılır (sunucu varsayılanı);
+  // yalnız YouTube çocuk beyanında "Hayır" (false) ile yanıtsız (null) ayrıdır;
   // medya türü yalnız Instagram'ın tek medyalı biçiminde kullanıcı seçimidir, ötekilerde ayardan ya da adresten çıkar
   function gonderiAyni(j, g) {
     var ayarAyni = function (x, y) {
       x = x || {}; y = y || {};
-      var deger = function (v) { return v == null || v === false || v === '' ? '' : JSON.stringify(v); };
-      return Object.keys(x).concat(Object.keys(y)).every(function (k) { return deger(x[k]) === deger(y[k]); });
+      var deger = function (v, k) { return v == null || v === '' || (v === false && k !== 'made_for_kids') ? '' : JSON.stringify(v); };
+      return Object.keys(x).concat(Object.keys(y)).every(function (k) { return deger(x[k], k) === deger(y[k], k); });
     };
     var duz = function (t) { return String(t == null ? '' : t).replace(/\r\n?/g, '\n').trim(); };
     var a = msAl(j.run_at), b = msAl(g.run_at);
@@ -2724,7 +2725,7 @@
         else if (li) g.platform_opts = null;
         else if (ig && j.platform_opts) g.platform_opts = { format: bicim };
         return api('PUT', '/publish/jobs/' + j.id, g).then(function (r2) {
-          return r2.data && r2.data.ok && r2.data.job ? { status: r2.status, data: { ok: true, dup: true, job: r2.data.job }, guncel: true }
+          return r2.data && r2.data.ok && r2.data.job ? { status: r2.status, data: { ok: true, dup: true, job: r2.data.job }, guncel: j.state }
             : { status: r2.status, data: r2.data, kayitli: j };
         });
       });
@@ -2736,7 +2737,9 @@
           return { git: j.id };
         }
         if (eylem !== 'onaya' || j.state !== 'taslak') {
-          bekleyenNot = { tur: 'ok', metin: res.guncel ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi.', 'This post was already saved; it now has your latest changes.') : res.data.dup ? L('Bu gönderi zaten kaydedilmişti.', 'This post was already saved.') : L('Taslak kaydedildi. Hazır olduğunda onaya gönder.', 'Draft saved. Send it for approval when it is ready.') };
+          // Güncelleme önceki onayı düşürür (sunucu onay_bekliyor'a çeker): onayın yeniden gerektiği yazılır
+          var onayDustu = res.guncel === 'planlandi' && j.state === 'onay_bekliyor';
+          bekleyenNot = { tur: 'ok', onaya: onayDustu, metin: onayDustu ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi. Yayınlanması için aşağıdan yeniden onayla.', 'This post was already saved; it now has your latest changes. Approve it again below to publish it.') : res.guncel ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi.', 'This post was already saved; it now has your latest changes.') : res.data.dup ? L('Bu gönderi zaten kaydedilmişti.', 'This post was already saved.') : L('Taslak kaydedildi. Hazır olduğunda onaya gönder.', 'Draft saved. Send it for approval when it is ready.') };
           return { git: j.id };
         }
         return api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (r2) {
@@ -2757,20 +2760,33 @@
         var turYer = tt || (li && !liCok) ? gorselHata : karusel || liCok ? ogelerHata : ig && !hikaye ? bicimHata : turHata;
         var alan = { body: metin, too_long: metin, media_url: karusel || liCok ? ogeler : gorsel, media_type: turAlan, video_unsupported: turAlan, run_at: z.gun, tt_opts: ttSec, platform_opts: ig ? bicimRadyo[bicim] : li ? liRadyo[liSecim] : yt ? ytBaslik : ttSec, li_opts: liRadyo[liSecim], li_items: ogeler, li_title: liBaslik, tt_branded_private: ttSec, ig_items: ogeler, yt_opts: ytBaslik, yt_title: ytBaslik, yt_description: metin }[kod];
         var hataYer = { body: metinHata, too_long: metinHata, media_url: karusel || liCok ? ogelerHata : gorselHata, media_type: turYer, video_unsupported: turYer, run_at: z.hata, tt_opts: ttHata, platform_opts: ig ? bicimHata : li ? liHata : yt ? ytHata : ttHata, li_opts: liHata, li_items: ogelerHata, li_title: liBaslikHata, tt_branded_private: ttHata, ig_items: ogelerHata, yt_opts: ytHata, yt_title: ytHata, yt_description: metinHata }[kod];
+        // hesap-1: ilk deneme önceki hâliyle kayıtlıysa ne olduğu gönderinin durumuna göre yazılır; yanıt kaybolduysa kesin konuşulmaz
+        var kayitliMetin = function () {
+          var d = son.kayitli.state;
+          if (kod === 'network' || kod === 'json' || son.status >= 500) return L('Bu gönderi önceden kaydedilmişti; son değişikliklerinin kaydedilip kaydedilmediği doğrulanamadı ve onaya gönderilmedi. ', 'This post was saved earlier; we could not confirm whether your latest changes were saved, and it was not sent for approval. ');
+          if (d === 'yayinlandi') return L('Bu gönderi önceki hâliyle yayınlandı; son değişikliklerin eklenmedi. ', 'This post was published in its earlier version; your latest changes were not included. ');
+          if (d === 'yayinlaniyor') return L('Bu gönderi önceki hâliyle yayınlanıyor; son değişikliklerin eklenmedi. ', 'This post is being published in its earlier version; your latest changes are not included. ');
+          if (d === 'iptal') return L('Bu gönderi iptal edilmişti; son değişikliklerin kaydedilmedi ve onaya gönderilmedi. ', 'This post was canceled; your latest changes were not saved and it was not sent for approval. ');
+          return L('Bu gönderi önceki hâliyle kayıtlı; son değişikliklerin kaydedilmedi ve onaya gönderilmedi. ', 'This post is saved in its earlier version; your latest changes were not saved and it was not sent for approval. ');
+        };
+        var kayitliBag = function () { return h('a', { href: lnk('is=' + son.kayitli.id), text: L('Kayıtlı gönderiyi aç', 'Open the saved post') }); };
+        var kayitliKutu = function (parcalar) { add(formHata, h('p', { class: 'bildirim bildirim-hata' }, parcalar)); };
         // Faz 4: alana eşlenen hata yalnız alanın altında (aria-invalid + aria-describedby zaten bağlı), girilen değerler korunur
         if (son && son.kayitli && kod !== 'plan_required' && (!alan || kod === 'platform')) {
           // hesap-1: ilk deneme önceki hâliyle kayıtlı; ne olduğu açıkça yazılır, metin formda kalır
           var eskiKanal = kod === 'platform', eskiAd = KANAL[son.kayitli.platform] || son.kayitli.platform;
           if (eskiKanal) rid = rastgeleRid(); // kayıtlı işin kanalı değişmez: yeniden gönderirse bilerek ayrı gönderi açar
-          add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [eskiKanal
+          kayitliKutu([eskiKanal
             ? L('Bu gönderi ilk denemede ' + eskiAd + ' için kaydedilmişti; kanalı değiştirilemez ve onaya gönderilmedi. ' + KANAL[platform] + ' için ayrı bir gönderi açmak istersen yeniden gönder. ', 'Your first attempt was saved for ' + eskiAd + '; its channel cannot be changed and it was not sent for approval. To create a separate post for ' + KANAL[platform] + ', send again. ')
-            : L('Bu gönderi önceki hâliyle kayıtlı; son değişikliklerin kaydedilmedi ve onaya gönderilmedi. ', 'This post is saved in its earlier version; your latest changes were not saved and it was not sent for approval. ') + (kod === 'state' ? '' : formHataMetni(son, kod) + kodEk(kod) + ' '),
-            h('a', { href: lnk('is=' + son.kayitli.id), text: L('Kayıtlı gönderiyi aç', 'Open the saved post') }),
-            eskiKanal || kod === 'state' ? null : ' ', eskiKanal || kod === 'state' ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
+            : kayitliMetin() + (kod === 'state' ? '' : formHataMetni(son, kod) + kodEk(kod) + ' '),
+            kayitliBag(),
+            eskiKanal || kod === 'state' ? null : ' ', eskiKanal || kod === 'state' ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]);
           odakla(formHata);
           return;
         }
-        if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod === 'platform_opts' && li ? 'li_opts' : kod); acikYap(alan); alan.focus(); return; }
+        if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod === 'platform_opts' && li ? 'li_opts' : kod);
+          if (son.kayitli) kayitliKutu([kayitliMetin(), kayitliBag()]);
+          acikYap(alan); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
         // ykux2 (D-6.2): 403 plan_required'da "Tekrar dene" yok (aynı istek yine 403 döner); yerine "Planları gör", kilit oturumda kalır
@@ -2783,6 +2799,7 @@
         add(formHata, h('p', { class: 'bildirim bildirim-hata', id: plan ? 'kq-form-plan' : null }, [formHataMetni(son, kod) + kodEk(kod), bagla || plan ? ' ' : null,
           bagla ? (kod === 'not_connected' ? bagLink('Hesap bağla', 'Connect account') : bagLink('Bağlı hesaplar', 'Connected accounts')) : plan ? planBag() : null,
           bagla || izinsiz ? null : ' ', bagla || izinsiz ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
+        if (son && son.kayitli) kayitliKutu([kayitliMetin(), kayitliBag()]);
         odakla(formHata);
       });
     });

@@ -108,7 +108,7 @@ const temel = () => [
 ];
 const CREATOR = { ok: true, creator: { username: "deniz", nickname: "Deniz" }, privacy_options: ["PUBLIC_TO_EVERYONE", "SELF_ONLY"], max_duration_sec: 600 };
 let SIMDI = AN;
-function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, eskiSunucu = false, dusur = {} } = {}) {
+function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, cihaz = { bolge: "Europe/Istanbul", ofset: 180 }, eskiSunucu = false, dusur = {}, putHata = null } = {}) {
   SIMDI = AN;
   const kokEl = new Dugum("div"); kokEl.setAttribute("id", "kq-kok"); kokEl.className = "kq-kok";
   const belgeKok = new Dugum("html"); BELGE.kok = belgeKok; BELGE.aktif = null;
@@ -147,6 +147,7 @@ function kur({ hash = "#yeni", isler = temel(), en = false, creator = CREATOR, c
       j.state = "planlandi"; return [200, { ok: true, job: gorun(j) }];
     }
     if (m && yontem === "PUT") {
+      if (putHata) return putHata;
       if (!["taslak", "onay_bekliyor", "planlandi"].includes(j.state)) return [409, { ok: false, error: "state" }];
       Object.assign(j, b, "run_at" in b ? { run_at: b.run_at ? Z(Date.parse(b.run_at)) : null } : {}, { media_url: (b.media_url ?? j.media_url) || null, updated_at: Z(SIMDI) });
       if (j.state === "planlandi") j.state = "onay_bekliyor";
@@ -273,7 +274,7 @@ test("hesap-2: uğraşı yokken içerik ya da saat değişirse yerinde çizilir 
 const DUS = () => ({ "POST /publish/jobs": 1 });
 const yazGonder = async (k, metin, ne) => { yaz(k, "#kq-metin", metin); await gonder(k, ne); };
 async function dusmus(ek = {}, ne = "onaya") {
-  const k = kur({ isler: [], dusur: { ...DUS(), ...(ek.dusur || {}) }, en: ek.en }); await k.bekle();
+  const k = kur({ isler: [], dusur: { ...DUS(), ...(ek.dusur || {}) }, en: ek.en, putHata: ek.putHata }); await k.bekle();
   await kanal(k, "linkedin");
   yaz(k, "#kq-form-gun", "2026-12-26"); yaz(k, "#kq-form-saat", "10:00");
   await yazGonder(k, "Eski metin", ne);
@@ -305,7 +306,7 @@ test("hesap-1: güncelleme olmazsa açıkça söylenir, onaya gitmez, metin form
   assert.equal(k.db[0].state, "taslak"); assert.equal(k.istek.some((x) => /submit/.test(x)), false);
   assert.equal(k.kok.querySelector("#kq-metin").value, "Düzeltilmiş metin");
   const b = k.kok.querySelector(".bildirim-hata");
-  assert.match(b.textContent, /önceki hâliyle kayıtlı.*onaya gönderilmedi/);
+  assert.match(b.textContent, /kaydedilip kaydedilmediği doğrulanamadı.*onaya gönderilmedi/);
   assert.equal(b.querySelector("a").getAttribute("href"), "#is=99");
   assert.ok(b.contains(BELGE.aktif) || BELGE.aktif === b.parentNode, "odak hatada");
   await gonder(k);
@@ -315,7 +316,7 @@ test("hesap-1: iş bu arada düzenlenemez duruma geçtiyse söylenir, ikinci iş
   const k = await dusmus(); k.db[0].state = "iptal";
   await yazGonder(k, "Düzeltilmiş metin");
   assert.equal(k.db.length, 1); assert.equal(k.db[0].body, "Eski metin");
-  assert.match(k.kok.querySelector(".bildirim-hata").textContent, /önceki hâliyle kayıtlı/);
+  assert.match(k.kok.querySelector(".bildirim-hata").textContent, /iptal edilmişti.*onaya gönderilmedi/);
   assert.doesNotMatch(k.kok.querySelector(".bildirim-hata").textContent, /yenile|Kod:/); // yanındaki bağlantı güncel hâli açar; yenilemek formdaki metni silerdi
 });
 test("hesap-1: kanal değiştiyse eski kanaldaki iş onaya gitmez; kayıtlı gönderi gösterilir, kendiliğinden ikinci iş açılmaz", async () => {
@@ -330,3 +331,40 @@ test("hesap-1: kanal değiştiyse eski kanaldaki iş onaya gitmez; kayıtlı gö
   assert.ok(b, hatalar(k).join("|")); assert.match(b.textContent, /LinkedIn için kaydedilmişti/);
   assert.equal(b.querySelector("a").getAttribute("href"), "#is=99");
 });
+
+/* ---------- inceleme bulguları ---------- */
+test("hesap-1: YouTube çocuk beyanı boştan Hayır'a geçince de güncellenir (false ile null ayrı)", async () => {
+  const src = kes(K, "function gonderiAyni"), ayni = vm.runInNewContext("(function(){var msAl=function(x){return x?Date.parse(x):NaN};" + src + ";return gonderiAyni})()");
+  const j = (v) => ({ platform: "youtube", body: "m", media_url: "https://x.test/a.mp4", media_type: "video", run_at: null, platform_opts: { title: "B", privacy_status: "public", made_for_kids: v } });
+  assert.equal(ayni(j(null), j(false)), false); assert.equal(ayni(j(false), j(null)), false);
+  assert.equal(ayni(j(false), j(false)), true); assert.equal(ayni(j(null), j(null)), true);
+  const tt = (v) => ({ ...j(null), platform: "tiktok", platform_opts: { brand: v } });
+  assert.equal(ayni(tt(null), tt(false)), true, "TikTok bayraklarında eşitlik kalır");
+});
+for (const [ne, en] of [["onaya", false], ["taslak", true]]) {
+  test(`hesap-1: başka sekmede onaylanmış iş güncellenince onayın yeniden gerektiği yazılır (${ne}, ${en ? "EN" : "TR"})`, async () => {
+    const k = await dusmus({ en }, ne); k.db[0].state = "planlandi";
+    await yazGonder(k, "Düzeltilmiş metin", ne);
+    assert.equal(k.db[0].state, "onay_bekliyor"); assert.equal(k.db[0].body, "Düzeltilmiş metin");
+    assert.match(metinler(k, ".ck-uyari").join(" "), en ? /latest changes\. Approve it again below/ : /güncellendi\. Yayınlanması için aşağıdan yeniden onayla\./);
+  });
+}
+for (const [durum, en, bek] of [["yayinlandi", false, /önceki hâliyle yayınlandı; son değişikliklerin eklenmedi/], ["yayinlandi", true, /was published in its earlier version/], ["yayinlaniyor", false, /önceki hâliyle yayınlanıyor/]]) {
+  test(`hesap-1: kayıtlı iş ${durum} ise bu söylenir, ikinci iş açılmaz (${en ? "EN" : "TR"})`, async () => {
+    const k = await dusmus({ en }); k.db[0].state = durum;
+    await yazGonder(k, "Düzeltilmiş metin");
+    const b = k.kok.querySelector(".bildirim-hata");
+    assert.match(b.textContent, bek); assert.doesNotMatch(b.textContent, /onaya gönderilmedi|sent for approval/);
+    assert.equal(b.querySelector("a").getAttribute("href"), "#is=99"); assert.equal(k.db.length, 1);
+  });
+}
+for (const [ad, putHata, odakAlan] of [["alan hatası", [400, { ok: false, error: "body" }], true], ["plan kilidi", [403, { ok: false, error: "plan_required", plan: "pro" }], false]]) {
+  test(`hesap-1: güncelleme ${ad} ile dönünce kayıtlı eski sürüm ve bağlantısı da görünür`, async () => {
+    const k = await dusmus({ putHata });
+    await yazGonder(k, "Düzeltilmiş metin");
+    const b = k.kok.querySelectorAll(".bildirim-hata").find((x) => /önceki hâliyle kayıtlı/.test(x.textContent));
+    assert.ok(b); assert.equal(b.querySelector("a").getAttribute("href"), "#is=99");
+    assert.equal(k.istek.some((x) => /submit/.test(x)), false); assert.equal(k.db[0].body, "Eski metin");
+    if (odakAlan) { assert.equal(BELGE.aktif.getAttribute("id"), "kq-metin"); assert.equal(hatalar(k).length, 1); }
+  });
+}
