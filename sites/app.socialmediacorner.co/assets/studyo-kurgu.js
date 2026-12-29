@@ -311,7 +311,8 @@ function daireYer(kutular,g,y,c,e){
   }
   return iyi||{o:0,u:0,x:50,y:50};
 }
-/* sahnelerin yazı kutuları (çerçeve oranı 0–1): motor görünmeyen küçük bir tuvale oturmuş kareyi çizer, her fillText'in yeri kaydedilir */
+/* sahnelerin yazı kutuları (çerçeve oranı 0–1): motor görünmeyen küçük bir tuvale oturmuş kareyi ve sahnenin son anını çizer (kısa sahnede alt satır
+   oturan karede daha girmemiş olur), her fillText'in yeri kaydedilir */
 var yaziOnb={k:'',v:[]};
 function yaziKutulari(){
   var t=st.t,k=JSON.stringify([t.template,t.aspect,t.ad,t.kulp,!!marka.logo,!!(R.cerceve&&R.cerceve.classList.contains('hazir')),st.sahneler.map(function(s){return [s.text,s.sub,s.secs,!!(s.gorsel||s.video)]})]);
@@ -326,7 +327,7 @@ function yaziKutulari(){
     }
     return as.apply(c,arguments);
   };
-  var v=st.sahneler.map(function(s,i){l=[];try{M.draw(c,p,oturan(i))}catch(e){}return l});
+  var v=st.sahneler.map(function(s,i){l=[];[oturan(i),(st.basla[i]||0)+s.secs-.05].forEach(function(z){try{M.draw(c,p,z)}catch(e){}});return l});
   yaziOnb={k:k,v:v};return v;
 }
 /* durakken: önce bütün sahnelerde boş kalan yer (daire sahneden sahneye oynamaz), yoksa duran sahnenin boş yeri; etiket sığmıyorsa yalnız daire hesaplanır */

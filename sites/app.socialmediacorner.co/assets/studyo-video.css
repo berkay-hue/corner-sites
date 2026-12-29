@@ -568,7 +568,7 @@ body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a,.son-temizle):fo
   body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta{order:4;flex-basis:100%}
 }
 
-/* kv2ux1 (1.2): telefonda Geçmiş notu 12 px; Türkçede tek satır: sığmayan sözcük bütün olarak düşer, saklama tarihi ve bağlantı kalır.
+/* kv2ux1 (1.2): telefonda Geçmiş notu 12 px; Türkçede tek satır: sığmazsa sonu üç noktayla kısalır, saklama tarihi ve bağlantı kalır.
    İngilizce uzun tarihte ve 360 px'ten dar ekranda iki satıra iner, İndir yine ilk ekranda */
 @media (max-width:600px){
   body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust{padding-block:var(--s1)}
@@ -576,7 +576,7 @@ body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a,.son-temizle):fo
 }
 @media (min-width:360px) and (max-width:600px){
   body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi{display:flex;gap:var(--s2);min-width:0}
-  body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi-m{flex:0 1 auto;min-width:0;height:1lh;overflow:hidden}
+  body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi-m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;flex:0 1 auto;min-width:0;overflow:hidden}
   body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi>:not(#kayit-bilgi-m){flex:none}
 }
 

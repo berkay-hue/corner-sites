@@ -3,7 +3,7 @@
 // (1.2) ≤600: "Önizleme" başlığı yalnız ekran okuyucuda, Geçmiş notu tek satır (TR), pay 360 px: İndir ilk ekranda.
 // (1.3) "5 sahne · 15 sn" ipucu yazısında. (1.4) Geniş ekranda sahne şeridi sarmalı ızgara, kare 120 px, süre karenin altında.
 // (1.5) forced-colors'ta kaydırıcı izi. (2.1/2.2) Tam ekran koyu, kontroller en çok 480 px; yalnız Video. (8.3) "Yeni taslak" ile "…" arası --s2.
-// ?v: studyo-kurgu.css f30, studyo-kurgu.js f66 (Video + Görsel), studyo-video.css f40 (Video).
+// ?v: studyo-kurgu.css f31, studyo-kurgu.js f67 (Video + Görsel), studyo-video.css f41 (Video).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -86,15 +86,17 @@ test("1.1 daire: 48 px (dokunma hedefi), yer değişkenden, yedeği orta; yer ha
   assert.match(KU, /R\.ro=new ResizeObserver\(function\(\)\{[^\n]*daireYaz\(\)/);
 });
 test("1.1 yaziKutulari: motorun çizdiği her görünür yazının kutusu (0–1); saydam ve boş yazı sayılmaz; aynı içerikte yeniden çizilmez", () => {
-  let cizim = 0;
+  let cizim = 0; const anlar = [];
   const cv = () => { const c = { globalAlpha: 1, fillText() {}, measureText: () => ({ actualBoundingBoxLeft: 0, actualBoundingBoxRight: 180, actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 0 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }; return { getContext: () => c }; };
-  const ctx = { st: { t: { template: "x", aspect: "9:16" }, sahneler: [{ text: "a", secs: 3 }] }, marka: {}, R: {}, el: cv, proje: () => ({}), oturan: () => 2,
-    M: { aspects: { "9:16": [1080, 1920] }, draw(c) { cizim++; c.fillText("Kanca", 90, 320); c.fillText("  ", 0, 0); c.globalAlpha = 0; c.fillText("gizli", 0, 0); } } };
+  const ctx = { st: { t: { template: "x", aspect: "9:16" }, basla: [0], sahneler: [{ text: "a", secs: 3 }] }, marka: {}, R: {}, el: cv, proje: () => ({}), oturan: () => 2,
+    M: { aspects: { "9:16": [1080, 1920] }, draw(c, p, z) { cizim++; c.globalAlpha = 1; anlar.push(z); if (z > 2.5) c.fillText("Alt satır", 90, 480); c.fillText("Kanca", 90, 320); c.fillText("  ", 0, 0); c.globalAlpha = 0; c.fillText("gizli", 0, 0); } } };
   const v = JSON.parse(vm.runInNewContext("var yaziOnb={k:'',v:[]};" + islev(KU, "yaziKutulari") + ";yaziKutulari();JSON.stringify(yaziKutulari())", ctx));
-  assert.deepEqual(v, [[[0.25, 300 / 640, 0.75, 0.5]]]); assert.equal(cizim, 1);
+  /* iki an: oturan kare + sahnenin son anı (kısa sahnede geç giren alt satır da sayılır) */
+  const kanca = [0.25, 300 / 640, 0.75, 0.5];
+  assert.deepEqual(v, [[kanca, [0.25, 460 / 640, 0.75, 0.75], kanca]]); assert.equal(cizim, 2); assert.deepEqual(anlar, [2, 2.95]);
 });
 
-test("1.2 ≤600: başlık yalnız ekran okuyucuda, pay 360 px, üst satır ve sahne aralıkları dar; TR'de Geçmiş notu tek satır", () => {
+test("1.2 ≤600: başlık yalnız ekran okuyucuda, pay 360 px, üst satır ve sahne aralıkları dar; TR'de Geçmiş notu tek satır, sığmazsa üç nokta", () => {
   const b = VC.slice(VC.indexOf(SK + " .kr-baslik{")); const r = b.slice(0, b.indexOf("}"));
   assert.ok(r.includes("position:absolute;width:1px;height:1px") && r.includes("clip-path:inset(50%)") && !r.includes("display:none"), r);
   assert.match(KU, /kr-baslik/);
@@ -104,7 +106,7 @@ test("1.2 ≤600: başlık yalnız ekran okuyucuda, pay 360 px, üst satır ve s
   assert.ok(m.includes(V + "#d-sonuc .st-sonuc-ust{padding-block:var(--s1)}"));
   assert.ok(m.includes(V + "#d-sonuc .st-sonuc-meta>.not{font:var(--t-12)}"));
   const t = medya(VC, "@media (min-width:360px) and (max-width:600px)");
-  assert.ok(t.includes(':lang(tr) #icerik #d-sonuc #kayit-bilgi-m{flex:0 1 auto;min-width:0;height:1lh;overflow:hidden}'));
+  assert.ok(t.includes(':lang(tr) #icerik #d-sonuc #kayit-bilgi-m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;flex:0 1 auto;min-width:0;overflow:hidden}'));
   assert.ok(t.includes("#kayit-bilgi>:not(#kayit-bilgi-m){flex:none}"), "bağlantı kırpılmaz");
   assert.ok(!t.includes(":lang(en)"));
 });
@@ -122,6 +124,10 @@ test("1.4 geniş ekran: şerit sarmalı ızgara, kare 120 px (16:9'da 84), süre
   assert.ok(!KC.includes("--kr-sutun"), "ortak dosya değişmedi");
   assert.ok(islev(KU, "kucukler").includes("(b.offsetHeight||84)*a[0]/a[1]"), "küçük tuval karenin gerçek boyunda");
 });
+test("sahne karesi: süre rozeti tek satır (\"3,5 sn\"); zorlanmış renkte seçili karenin numarası okunur", () => {
+  assert.ok(KC.includes(".kr-kare-sn{right:var(--s-px3);padding-inline:var(--s-px3);font-family:var(--govde);font-variant-numeric:tabular-nums;white-space:nowrap}"));
+  assert.ok(medya(KC, "@media (forced-colors:active)").includes('.kr-kare[aria-current="true"] .kr-kare-no{forced-color-adjust:none;background:Highlight;color:HighlightText}'));
+});
 test("1.5 forced-colors: kaydırıcının izi silinmez, odak halkası sistem renginde", () => {
   assert.ok(medya(KC, "@media (forced-colors:active)").includes(".kr-kaydir{forced-color-adjust:none;--odak-halka:0 0 0 2px Canvas,0 0 0 4px CanvasText}"));
 });
@@ -138,7 +144,7 @@ test("8.3 'Yeni taslak' ile '…' arası --s2", () => {
 test("kv2ux1 ?v: Video ve Görsel, TR + EN", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
     const s = oku(h);
-    assert.ok(s.includes('/assets/studyo-kurgu.css?v=f30"') && s.includes('/assets/studyo-kurgu.js?v=f66"'), h);
-    if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f40"'), h);
+    assert.ok(s.includes('/assets/studyo-kurgu.css?v=f31"') && s.includes('/assets/studyo-kurgu.js?v=f67"'), h);
+    if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f41"'), h);
   }
 });

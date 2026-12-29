@@ -61,7 +61,7 @@
 .kr-kare:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);opacity:1}
 .kr-kare-no,.kr-kare-sn{position:absolute;bottom:var(--s-px3);padding:1px var(--s-px5);border-radius:var(--r-hap);background:var(--renk-siyah-55);color:var(--renk-beyaz);font:var(--ck-fw-kalin) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi)}
 .kr-kare-no{left:var(--s-px3);top:var(--s-px3);bottom:auto}
-.kr-kare-sn{right:var(--s-px3)}
+.kr-kare-sn{right:var(--s-px3);padding-inline:var(--s-px3);font-family:var(--govde);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kr-kare[aria-current="true"] .kr-kare-no{background:var(--ink);color:var(--bg)}
 /* panel */
 .kr-panel{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
@@ -268,6 +268,7 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 }
 @media (forced-colors:active){
   .kr-sec input:checked+label,.kr-kare[aria-current="true"]{border:2px solid Highlight}
+  .kr-kare[aria-current="true"] .kr-kare-no{forced-color-adjust:none;background:Highlight;color:HighlightText}
   .kr-sec input:checked+label::after{border:1px solid CanvasText;background:Canvas;color:CanvasText;box-shadow:none}
   .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){color:GrayText;border-color:GrayText}
   .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]) .ikon{opacity:1}
