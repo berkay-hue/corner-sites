@@ -65,9 +65,9 @@ test('DZ-4: önce ses profili, yoksa hesap adı ve baş harfi, o da yoksa bugün
 });
 
 /* çubuk 50 px, pay 16 px, pencere 800: yapıştığı yer 734–784 */
-function serbest(ust, onceden) {
+function serbest(ust, onceden, menu) {
   const kls = new Set(onceden ? ['li-arac--serbest'] : []);
-  const a = { offsetHeight: 50, classList: { remove: (x) => kls.delete(x), toggle: (x, v) => { if (v) kls.add(x); else kls.delete(x); } } };
+  const a = { offsetHeight: 50, querySelector: (x) => (menu && x === '[aria-expanded="true"]' ? {} : null), classList: { remove: (x) => kls.delete(x), toggle: (x, v) => { if (v) kls.add(x); else kls.delete(x); } } };
   const m = ust === null ? { getClientRects: () => [] } : { getClientRects: () => [1], getBoundingClientRect: () => ({ top: ust }) };
   const c = { $: () => a, $$: () => [m], window: { innerHeight: 800 }, getComputedStyle: () => ({ bottom: kls.size ? 'auto' : '16px' }) };
   vm.createContext(c); vm.runInContext(govde(LI, 'function aracSerbest(') + '\naracSerbest()', c);
@@ -82,9 +82,14 @@ test('DZ-8: kart içi medya çubuğun yapıştığı yere değince çubuk bırak
   assert.match(govde(LI, 'function aracIzle('), /passive:true,capture:true/);
   assert.match(govde(LI, 'function kur('), /aracIzle\(\);/);
 });
-test('?v: studyo-linkedin.css ve .js f43; f42 kalmadı (TR + EN)', () => {
+test('DZ-8: açık "Metni ayarla" menüsü varken çubuk yer değiştirmez (menü ekrandan kaçmaz); kapanınca kural sürer', () => {
+  assert.equal(serbest(100, false, true), false, 'yapışıkken açık menü: yapışık kalır');
+  assert.equal(serbest(900, true, true), true, 'yerindeyken açık menü: yerinde kalır');
+  assert.equal(serbest(100, false, false), true);
+});
+test('?v: studyo-linkedin.css ve .js f44; eski sürüm kalmadı (TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.ok(s.includes('studyo-linkedin.css?v=f43') && s.includes('studyo-linkedin.js?v=f43'), ad);
-    assert.ok(!/studyo-linkedin\.(?:css|js)\?v=f42/.test(s), ad);
+    assert.ok(s.includes('studyo-linkedin.css?v=f44') && s.includes('studyo-linkedin.js?v=f44'), ad);
+    assert.ok(!/studyo-linkedin\.(?:css|js)\?v=f4[0-3]\b/.test(s), ad);
   }
 });

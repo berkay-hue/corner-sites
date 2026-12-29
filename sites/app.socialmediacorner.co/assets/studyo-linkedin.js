@@ -1417,6 +1417,8 @@ function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac')
    Yer değişmez (yapışkan öğe akışta yerini korur), bu yüzden sınıf ölçüyü geri beslemez. */
 function aracSerbest(){
   var a=$('#li-arac');if(!a||!a.classList)return;
+  /* "Metni ayarla" açıkken çubuk yer değiştirmez: menü elin altından kaçmaz; kapanınca ilk kaydırmada kural sürer */
+  if(a.querySelector('[aria-expanded="true"]'))return;
   var m=$$('#li-gorsel-alan,#li-ek-alan').filter(function(x){return x.getClientRects().length})[0],s=false;
   if(m){
     /* serbestken bottom:auto olur: yapışma payı sınıfsız okunur */
