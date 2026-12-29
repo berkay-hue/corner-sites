@@ -322,9 +322,9 @@ test("?v: smc-hesap.js f103 (33; hsux7), ust-hesap.js f37 (43), giris-kapisi.js 
     const h = oku(p);
     say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f115" defer/g) || []).length;
     say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f55"/g) || []).length;
-    say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g5" data-erken="me( quota)?"><\/script>/g) || []).length;
+    say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g6" data-erken="me( quota)?"><\/script>/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[3-9]|9[0-3])"|ust-hesap\.js\?v=f3[456]"|giris-kapisi\.js(\?v=g1)?"/.test(h), p);
-    if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g5") < h.indexOf("</head>"), p + ": kapı <head>'de");
+    if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g6") < h.indexOf("</head>"), p + ": kapı <head>'de");
   }
   assert.deepEqual(say, { j: 33, uh: 43, gk: 40 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f16','hesap-kurulum\.js':'f7'\}/);

@@ -72,8 +72,9 @@ var KAYNAK={top:'top',error:'error',limit:'limit',footer:'footer',result:'result
 function depo(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 function oturumDepo(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}return null}
 function uuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}var a=new Uint8Array(16);crypto.getRandomValues(a);a[6]=a[6]&15|64;a[8]=a[8]&63|128;var h=Array.prototype.map.call(a,function(x){return(256+x).toString(16).slice(1)}).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
-/* kaux8b: anonim kimlik kuralı ve /gen/quota gövdesi giris-kapisi.js'te (window.smcHakIstek); kapı yüklenemediyse sayfalık bir UUID */
-function anonAl(){if(D.anon)return D.anon;var f=window.smcHakIstek;return(D.anon=typeof f==='function'?f.anon():uuid())}
+/* kaux8b: anonim kimlik kuralı ve /gen/quota gövdesi giris-kapisi.js'te (window.smcHakIstek); kapı yüklenemediyse aynı kural burada (kimlik kalıcı kalır) */
+function anonAl(){if(D.anon)return D.anon;var f=window.smcHakIstek;if(typeof f==='function')return(D.anon=f.anon());
+  var a=depo('smc-anon');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a||'')){a=uuid();depo('smc-anon',a)}return(D.anon=a)}
 function gunAl(){try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});return p.year+'-'+p.month+'-'+p.day}catch(e){return ''}}
 function retAl(){var s=depo('smc-son'),b=gunAl();if(!b)return null;if(!/^\d{4}-\d\d-\d\d$/.test(s||''))return 'ret0';var f=Math.round((Date.parse(b)-Date.parse(s))/864e5);return !(f>0)?null:f===1?'ret1':f<=7?'ret2_7':'ret8'}
 function dilAl(){return EN?'en':'tr'}

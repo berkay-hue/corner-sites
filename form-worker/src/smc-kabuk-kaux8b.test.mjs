@@ -33,7 +33,7 @@ function sayfa({ yerel = { "smc-oturum": TOK, "smc-anon": ANON }, erken = "me qu
   if (kapi) vm.runInContext(GK, w);
   /* K: gerçek dilimler (oturumJeton, depo yolu, anonAl, post, onAl, hakSor) kendi kapsamında */
   const k = vm.runInContext("(function(){var API=" + JSON.stringify(API) + ",D={};" + kes(K, "function uuid(){", "\n") + kes(K, "function oturumJeton(){", "\n  return null}") + "\n" + kes(K, "var JETON_YOL", ";") + "\n"
-    + kes(K, "function anonAl(){", "\n") + kes(K, "function post(yol,govde,ms,kalici,dis,hz){", "\n}\n") + kes(K, "function onAl(k,tok,govde){", "return s}") + "\n" + kes(K, "var hakSoruldu=false;", ":null})}") + "\nreturn {hakSor:hakSor,anonAl:anonAl,post:post}})()", w);
+    + kes(K, "function depo(k,v){", "\n") + kes(K, "function anonAl(){", "return(D.anon=a)}") + kes(K, "function post(yol,govde,ms,kalici,dis,hz){", "\n}\n") + kes(K, "function onAl(k,tok,govde){", "return s}") + "\n" + kes(K, "var hakSoruldu=false;", ":null})}") + "\nreturn {hakSor:hakSor,anonAl:anonAl,post:post}})()", w);
   const hc = vm.runInContext("(function(){var API=" + JSON.stringify(API) + ";" + kes(HC, "function tok(){", "return r}") + "\n" + kes(HC, "function anon(){", "}}") + "\n" + kes(HC, "function onAl(k,tok,govde){", "return s}") + "\n" + kes(HC, "var SORULDU;", "return r})}") + "\nreturn {sor:sor,hakIstek:hakIstek}})()", w);
   const kota = () => cagri.filter((c) => c.u.endsWith("/gen/quota"));
   return { w, k, hc, cagri, kota, dinle, zaman, olay: (t, e) => (dinle[t] || []).forEach((f) => f(e)) };
@@ -67,9 +67,10 @@ test("1b) anonim kimlik: anahtar 'smc-anon' ve UUID kuralı aynı; geçerliyse d
   const e = sayfa({ erken: "", yerel: {} }); e.w.crypto = { getRandomValues: (x) => globalThis.crypto.getRandomValues(x) }; assert.match(e.w.smcHakIstek.anon(), UUID);
 });
 
-test("1c) kaynak örnek kipte de var (#ornek; istek atılmaz); anahtar ve UUID kuralı yalnız GK'de tanımlı, K ve HC'de kopyası yok", () => {
+test("1c) kaynak örnek kipte de var (#ornek; istek atılmaz); K anahtarı yalnız kaynak yüklenmediğinde okur", () => {
   const s = sayfa({ host: "localhost", hash: "#ornek" }); assert.equal(typeof s.w.smcHakIstek, "function"); assert.equal(s.cagri.length, 0);
-  assert.ok(!K.replace(/\/\*[\s\S]*?\*\//g, "").includes("'smc-anon'"), "K anahtarı doğrudan okumaz");
+  const y = kes(K, "function anonAl(){", "return(D.anon=a)}"); assert.ok(y.indexOf("return(D.anon=f.anon())") < y.indexOf("'smc-anon'"), "önce ortak kaynak");
+  assert.ok(!K.replace(y, "").replace(/\/\*[\s\S]*?\*\//g, "").includes("'smc-anon'"), "K anahtarı yalnız kaynak yüklenmediğinde, anonAl yedeğinde okur");
   assert.equal((K.match(/anon:anonAl\(\)\},10000/g) || []).length, 1, "K'de yalnız kaynak yüklenmediğinde kullanılan yedek");
 });
 
@@ -136,7 +137,7 @@ const HTML = (() => { const l = []; const gez = (d) => { for (const a of readdir
 test("4a) Stüdyo sayfaları (TR + EN, 18): data-erken=\"me quota\", kapı K'den önce; K ile HC aynı sayfada hakkı iki kez istemez", () => {
   const L = HTML.filter((p) => { const h = oku(p); return h.includes("/assets/studyo-kabuk.js?v=") && h.includes("/assets/giris-kapisi.js?v="); });
   assert.equal(L.length, 18); assert.equal(L.filter((p) => p.startsWith("en/")).length, 9);
-  for (const p of L) { const h = oku(p); assert.ok(h.includes('<script src="/assets/giris-kapisi.js?v=g5" data-erken="me quota"></script>'), p); assert.ok(h.indexOf("giris-kapisi.js") < h.indexOf("studyo-kabuk.js"), p); }
+  for (const p of L) { const h = oku(p); assert.ok(h.includes('<script src="/assets/giris-kapisi.js?v=g6" data-erken="me quota"></script>'), p); assert.ok(h.indexOf("giris-kapisi.js") < h.indexOf("studyo-kabuk.js"), p); }
   assert.ok(kes(HC, "function tazele(){", "\n}").includes("smcKabukHak"), "HC Stüdyo'da soruyu kabuğa bırakır");
 });
 
@@ -145,6 +146,7 @@ test("4b) kapısı olmayan tek hap sayfası hesap/admin.html: HC aynı biçimi k
   assert.deepEqual(L, ["hesap/admin.html"]);
   const s = sayfa({ kapi: false }); s.hc.sor(); assert.equal(s.kota().length, 1);
   assert.deepEqual(sinyalsiz(s.kota()[0].o), sinyalsiz(sayfa().kota()[0].o));
-  // kapı ağ hatasıyla yüklenemediyse K da çalışır (sayfalık kimlik)
-  const k = sayfa({ kapi: false }); k.k.hakSor(); assert.equal(k.kota().length, 1); assert.match(JSON.parse(k.kota()[0].o.body).anon, UUID);
+  // kapı ağ hatasıyla yüklenemediyse K da çalışır: kayıtlı kimlik korunur, yoksa üretilip aynı anahtara yazılır
+  const k = sayfa({ kapi: false }); k.k.hakSor(); assert.equal(k.kota().length, 1); assert.equal(k.kota()[0].o.body, JSON.stringify({ anon: ANON }));
+  const y = sayfa({ kapi: false, yerel: {} }); y.k.hakSor(); const a = JSON.parse(y.kota()[0].o.body).anon; assert.match(a, UUID); assert.equal(y.w.localStorage.getItem("smc-anon"), a);
 });
