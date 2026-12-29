@@ -8,7 +8,7 @@ import vm from "node:vm";
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const KU = oku("assets/studyo-kurgu.js"), GC = oku("assets/studyo-gorsel.css"), KC = oku("assets/studyo-kurgu.css");
-const BOLUM = GC.slice(GC.indexOf("/* ---------- 6) gk2ux2"));
+const BOLUM = GC.slice(GC.indexOf("/* ---------- 6) gk2ux2"), GC.indexOf("/* ---------- 7) gk2ux6"));
 const G = "body[data-studyo=gorsel] ";
 
 function kes(src, bas, son) {
@@ -45,7 +45,7 @@ function sahne({ genis = true, vid = false, tek = false, mm = true } = {}) {
   for (const x of [ust, sar, eylem, not, sr]) k.appendChild(x);
   sar.appendChild(kontrol); kontrol.appendChild(b); sr.appendChild(kare); k.tasima = 0;
   const mq = { matches: genis, dinle: [], addEventListener(t, f) { this.dinle.push([t, f]); } };
-  const g = { d: D, VID: vid, st: { tek, slayt: 0 }, R: { sahneK: k, sahneUst: ust, kontrol, buyutB: b, serit: sr, kareler: [kare] }, window: mm ? { matchMedia: (q) => { mq.q = q; return mq; } } : {} };
+  const g = { d: D, canliEsik() {} /* gk2ux6 */, VID: vid, st: { tek, slayt: 0 }, R: { sahneK: k, sahneUst: ust, kontrol, buyutB: b, serit: sr, kareler: [kare] }, window: mm ? { matchMedia: (q) => { mq.q = q; return mq; } } : {} };
   vm.runInNewContext(kes(KU, "var GENIS=", "/* oynatıcının hemen altındaki ana eylemler."), g);
   return { g, mq, k, ust, kontrol, b, sr, kare, sira: () => k.cocuk.map((c) => c.sinif) };
 }
@@ -113,7 +113,7 @@ test("1.5) ≥1024: slayt → kontrol → şerit → eylemler DOM'da; <1024'te v
   const a = sahne(); a.g.seritYer(); assert.equal(a.mq.q, "(min-width: 1024px)");
   assert.deepEqual(a.sira(), ["kr-sahne-ust", "kr-oyn-sar", "kr-serit", "kr-eylem", "kr-kirp"]);
   const ESKI = ["kr-sahne-ust", "kr-oyn-sar", "kr-eylem", "kr-kirp", "kr-serit"];
-  for (const o of [{ genis: false }, { vid: true }, { mm: false }]) { const b = sahne(o); b.g.seritYer(); assert.deepEqual(b.sira(), ESKI, JSON.stringify(o)); assert.equal(b.k.tasima, 0); assert.equal(b.mq.dinle.length, o.genis === false ? 1 : 0); }
+  for (const o of [{ genis: false }, { vid: true }, { mm: false }]) { const b = sahne(o); b.g.seritYer(); assert.deepEqual(b.sira(), ESKI, JSON.stringify(o)); assert.equal(b.k.tasima, 0); assert.equal(b.mq.dinle.length, o.genis === false ? 2 : 0, "seritYer + canliEsik (gk2ux6)"); }
   assert.match(kes(KU, "function sahneKur(){", "\n}\n"), /k\.appendChild\(sr\);\n  seritYer\(\);seritKur\(\);/);
 });
 test("1.5) eşik geçilince şerit taşınır; odak ve şerit kaydırması korunur, gereksiz taşıma yok", () => {
@@ -146,6 +146,6 @@ test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not 
   assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
 });
 test("?v: studyo-gorsel.css f37, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f39\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f75\""), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f40\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f76\""), p);
 });

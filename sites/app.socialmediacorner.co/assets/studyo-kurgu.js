@@ -536,6 +536,8 @@ function seritYer(){
   if(odak)odak.focus({preventScroll:true});
 }
 if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',seritYer);else if(GENIS.addListener)GENIS.addListener(seritYer)}
+/* gk2ux6: canlı küçük resim yalnız <1024'te (genişte önizleme zaten yanda); eşikte takılır ya da kalkar */
+if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',canliEsik);else if(GENIS.addListener)GENIS.addListener(canliEsik)}
 /* gk2ux2: sol sütunun boyu --kr-boy'a yazılır; indirme notu, hata ya da kırpma notu sütunu uzatınca (çerez bandı açıkken de) yapışma noktası
    yukarı kayar, sütunun altı ekranda kalır (studyo-gorsel.css) */
 function boyIzle(){
@@ -733,7 +735,7 @@ function slaytCiz(){
   dby(R.onceki,R.sira.id,st.slayt<=0);dby(R.sonraki,R.sira.id,st.slayt>=n-1);
   aktifKare(st.slayt);seritGoster();tuvalEtiket();
 }
-function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz()}
+function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();tasarimCiz()}
 
 /* film şeridi */
 function seritKur(){koruCiz(R.serit,seritCiz)}
@@ -768,8 +770,9 @@ function kucukler(){
   canliCiz();
   /* gk2ux3: şerit gizliyken de Görsel'in kartı güncel kalır (kareler çizilir, şablon önizlemeleri çizilmez) */
   var gor=!!R.serit.offsetParent;if(!gor&&!ctx.gidenCiz)return;
-  var p=proje();
-  (R.kareler||[]).forEach(function(b,i){var cv=b.querySelector('canvas');var a=M.aspects[st.t.aspect];boyut(cv,st.t.aspect,Math.min(150,(b.offsetHeight||84)*a[0]/a[1]));try{M.drawSlide(cv.getContext('2d'),p,i)}catch(e){}});
+  var p=proje(),kesik=[];
+  (R.kareler||[]).forEach(function(b,i){var cv=b.querySelector('canvas');var a=M.aspects[st.t.aspect];boyut(cv,st.t.aspect,Math.min(150,(b.offsetHeight||84)*a[0]/a[1]));try{if(VID)M.drawSlide(cv.getContext('2d'),p,i);else kesik[i]=kesikCiz(cv.getContext('2d'),p,i)}catch(e){}});
+  if(!VID)kesikYaz(kesik);
   if(gor)(R.sablonCv||[]).forEach(function(x){var pp=proje({template:x.id,aspect:'1:1'});boyut(x.cv,'1:1',72);try{M.drawSlide(x.cv.getContext('2d'),pp,0)}catch(e){}});
   /* gk2ux3: Görsel'in Yayınla kartı küçük resimleri bu karelerden kopyalar (studyo-kurgu-yayin.js; yalnız Görsel yazar) */
   if(ctx.gidenCiz)ctx.gidenCiz();
@@ -785,6 +788,7 @@ function grup(ad,baslik,ic,acik){
   var s=el('summary');s.appendChild(ikon(ad));s.appendChild(el('span',null,baslik));
   var oz=el('span','st-ozet');R['oz_'+ad]=oz;s.appendChild(oz);g.appendChild(s);
   ic.classList.add('st-acilir-ic');g.appendChild(ic);
+  if(!VID&&ad==='tasarim')g.addEventListener('toggle',tasarimCiz);
   return g;
 }
 function ozetYaz(){
@@ -844,6 +848,8 @@ function secim(ad,deger,secili,icerik,etiket){
 function alanGrubu(baslik,cls){var f=el('fieldset','kr-alan '+(cls||''));f.appendChild(el('legend','st-etiket',baslik));return f}
 function tasarimKur(){
   var ic=el('div');R.sablonCv=[];
+  /* gk2ux6 (Görsel, <1024): önizleme ekranın dışında kaldığı için seçili slayt, seçeneklerin üstünde canlı görünür (canliCiz ile aynı çizim) */
+  if(!VID){var tc=R.canliT=el('canvas','kr-canli-tasarim');tc.setAttribute('aria-hidden','true');ic.appendChild(tc)}
   var f1=alanGrubu(T('Şablon','Template'),'kr-sablonlar');var g1=el('div','kr-sablon-izgara');
   M.templates.forEach(function(tp){
     var cv=el('canvas');cv.setAttribute('aria-hidden','true');R.sablonCv.push({id:tp.id,cv:cv});
@@ -1176,7 +1182,8 @@ function brifTazele(){if(typeof S.brif!=='function')return;var o=kurguOzet(),iz=
 function sahnelerKur(){
   var ic=el('div');
   ic.appendChild(el('p','ipucu',VID?T('Kelimeyi seçip “Vurgula”ya bas ya da *yıldız* içine yaz.','Select a word and press “Highlight”, or type it between *stars*.')
-    :T('*kelime* yazarsan o kelime vurgulanır.','Write *word* to highlight it.')));
+    :T('Kelimeyi seç, “Vurgula”ya bas.','Select a word, then “Highlight”.')));
+  if(!VID)ic.appendChild(uzunOzetKur());
   var ol=el('ol','kr-sahneler');R.liste=ol;ic.appendChild(ol);
   var ek=dugme('btn-cizgi btn-kucuk kr-ekle','ekle',VID?T('Sahne ekle','Add scene'):T('Slayt ekle','Add slide'));R.ekle=ek;ek.hidden=!!st.tek;
   ek.addEventListener('click',function(){
@@ -1192,15 +1199,18 @@ function sahnelerKur(){
   return ic;
 }
 function sayacYaz(ta,say,max){var n=ta.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
-/* gkux13 (GR-A3-5, O9 yumuşak sınır): Ekran metni (UZ_MET) ve Alt satır (UZ_ALT) öneri sınırıdır, hata değil. Aşınca sayaç uyarı tonu (.kr-sayac-uzun)
-   alır, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
+/* gk2ux6 (Görsel): öneri sınırı aşılınca sayaç nötr kalır, tek cümle yalnız etkin kartta görünür (studyo-gorsel.css). "Kesildi" ancak motor o slaytta
+   sonu gerçekten "…" ile bitirdiyse yazılır (kesikCiz); uyarı tonu da yalnız o zaman. Kaç slaytta uzun olduğunu listenin üstündeki tek kutu söyler. */
+var KESIK=T('Sonu kesildi; kısaltırsan tamamı görünür.','The end is cut off; shorten it to show it all.');
+/* gkux13 (GR-A3-5, O9 yumuşak sınır): Ekran metni (UZ_MET) ve Alt satır (UZ_ALT) öneri sınırıdır, hata değil. Aşınca sayaç (Video'da uyarı tonu, .kr-sayac-uzun)
+   öne çıkar, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
    orana göre değişir ("küçülebilir"); alt satır o boyda da sığmazsa sonu "…" ile kesilir. Ekran metni 160 karakter içinde kesilmiyor (beş şablon × üç oran ölçüldü).
    Not canlı bölge değil: eşik aşıldığı an S.durum ile bir kez duyurulur (duyur yalnız yazarken), alan notu aria-describedby ile okur.
    Sayım O9: UTF-16 .length, maxLength ile aynı ölçü (emoji 2 sayılır; sayaç 160'ta durmayı açıklar). Sınır değerleri ve maxLength aynı. */
 function uzunNot(tur){
-  if(tur==='a')return VID?T('Biraz uzun; sahnede yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller in the scene and is cut off with “…” if it still doesn’t fit.')
-    :T('Biraz uzun; slaytta yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller on the slide and is cut off with “…” if it still doesn’t fit.');
-  return VID?T('Biraz uzun; sahnede yazı küçülebilir.','A bit long; the text may get smaller in the scene.'):T('Biraz uzun; slaytta yazı küçülebilir.','A bit long; the text may get smaller on the slide.');
+  if(!VID)return T('Kısaltırsan daha büyük görünür.','Shorter text shows larger.');
+  if(tur==='a')return T('Biraz uzun; sahnede yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','A bit long; the text may get smaller in the scene and is cut off with “…” if it still doesn’t fit.');
+  return T('Biraz uzun; sahnede yazı küçülebilir.','A bit long; the text may get smaller in the scene.');
 }
 function oneriSayac(ta,say,not,max,etiket,duyur){
   var n=ta.value.length,uzun=n>max,once=!not.hidden;
@@ -1209,7 +1219,43 @@ function oneriSayac(ta,say,not,max,etiket,duyur){
   not.hidden=!uzun;dby(ta,not.id,uzun);
   if(uzun&&duyur)S.durum(etiket+': '+not.textContent);
 }
-function listeKur(){koruCiz(R.liste,listeCiz);canliTak()}
+/* gk2ux6: uzun metinli slaytların tek özeti + ilkine götüren düğme. Canlı bölge değil: sınır aşıldığı an oneriSayac bir kez duyurur. Tek görselde yok */
+function uzunOzetKur(){
+  var k=el('div','ck-uyari kr-uzun-ozet'),b=dugme('btn-hafif btn-kucuk',null,'');k.setAttribute('role','note');k.hidden=true;
+  R.uzunMetin=el('p','kr-uzun-m');R.uzunB=b;k.appendChild(R.uzunMetin);k.appendChild(b);R.uzunOzet=k;
+  b.addEventListener('click',function(){
+    var i=uzunlar()[0],s=st.sahneler[i];if(!s)return;
+    var t=R.liste.querySelector('[data-i="'+i+'"] #kr-'+MOD+'-'+(String(s.text||'').length>UZ_MET?'m':'a')+'-'+i);if(!t)return;
+    t.focus({preventScroll:true});t.scrollIntoView({block:'center'});
+  });
+  return k;
+}
+function uzunlar(){var a=[];st.sahneler.forEach(function(s,i){if(String(s.text||'').length>UZ_MET||String(s.sub||'').length>UZ_ALT)a.push(i)});return a}
+function uzunOzetYaz(){
+  var k=R.uzunOzet;if(!k||!st)return;var n=st.tek?0:uzunlar().length;
+  if(n){R.uzunMetin.textContent=T(n+' slaytta metin uzun.',n===1?'Text is long on 1 slide.':'Text is long on '+n+' slides.');
+    R.uzunB.textContent=n===1?T('Slayta git','Go to it'):T('İlkine git','Go to the first')}
+  if(k.hidden===!n)return;
+  /* kutu listenin üstünde belirir ya da kalkar: yazılan alan yerinden oynamasın */
+  var a=d.activeElement;yerTut(R.liste&&R.liste.contains(a)?a:null,function(){k.hidden=!n});
+}
+/* motor kesilen alt satırın sonuna ayrı bir "…" çizer: kaynakta olandan fazlası çizildiyse metin gerçekten kesilmiştir */
+function kesikCiz(c,p,i){
+  var s=st.sahneler[i]||{},say=0,f=c.fillText;
+  c.fillText=function(t){if(t==='…')say++;return f.apply(c,arguments)};
+  try{M.drawSlide(c,p,i)}finally{delete c.fillText}
+  return say>(String(s.text||'')+' '+String(s.sub||'')).split(/\s+/).filter(function(t){return t==='…'}).length;
+}
+function kesikYaz(kesik){
+  if(!R.liste)return;
+  st.sahneler.forEach(function(s,i){
+    var ta=d.getElementById('kr-'+MOD+'-a-'+i),k=ta&&ta.parentNode,n=k&&k.querySelector('.kr-yazi-not');if(!n)return;
+    var v=!!kesik[i]&&!n.hidden;if(v===k.classList.contains('kr-kesik'))return;
+    k.classList.toggle('kr-kesik',v);n.textContent=v?KESIK:uzunNot('a');
+    if(v&&d.activeElement===ta)S.durum(T('Alt satır','Sub line')+': '+KESIK);
+  });
+}
+function listeKur(){koruCiz(R.liste,listeCiz);canliTak();uzunOzetYaz()}
 function listeCiz(){
   var ol=R.liste;ol.textContent='';var n=st.sahneler.length;
   st.sahneler.forEach(function(s,i){
@@ -1263,40 +1309,55 @@ function yaziAlani(i,tur,etiket,deger,oneri,max,satir,yaz){
   var ta=el('textarea','st-girdi kr-ta kr-ta-oto');ta.id=id;ta.rows=satir;ta.maxLength=max;ta.value=deger||'';ta.setAttribute('aria-describedby',id+'-say');
   var not=el('p','kr-yazi-not',uzunNot(tur));not.id=id+'-not';not.hidden=true;
   var tz=0;
-  ta.addEventListener('input',function(){yaz(ta.value);oneriSayac(ta,say,not,oneri,etiket,true);
+  ta.addEventListener('input',function(){yaz(ta.value);oneriSayac(ta,say,not,oneri,etiket,true);uzunOzetYaz();
     if(tur==='m'&&R.kareler&&R.kareler[i])R.kareler[i].setAttribute('aria-label',tekil(i)+(ta.value?': '+ta.value.replace(/\*/g,'').slice(0,60):''));
     clearTimeout(tz);tz=setTimeout(function(){guncelle();if(VID&&st&&st.ses&&st.ses.acik)sesOto('metin')},60)});
-  if(VID&&tur==='m')bas.insertBefore(vurgulaDugme(ta,i),say);
+  if(tur==='m')bas.insertBefore(vurgulaDugme(ta,i),say);
   k.appendChild(ta);k.appendChild(not);oneriSayac(ta,say,not,oneri,etiket,false);
   return k;
 }
 /* kv2ux6 [sahne 3.1]: yalnız odaktaki sahne kartında canlı küçük resim (Video). Listede tek tuval var (R.canli); hangi karttaysa medya satırındaki
    kareyi örter (KC .kr-canli-var). Sahne nesnesiyle izlenir: taşıma/silme sonrası doğru kartta kalır. Odak listeden çıkınca tuval son kartta durur:
-   kaldırmak basılan düğmeyi fare kalkmadan kaydırırdı. Film şeridinin 200 ms beklemesine takılmaz, guncelle içinde hemen çizilir */
-function canliAc(i,alan){
-  if(!VID||!st)return;var s=st.sahneler[i];if(!s||R.canliS===s&&R.canli&&R.canli.isConnected)return;
-  var y=alan.getBoundingClientRect().top,f;
-  R.canliS=s;canliTak();
-  /* önceki kart kısalır, bu kart büyür: tıklanan alan imlecin altından kaymasın */
+   kaldırmak basılan düğmeyi fare kalkmadan kaydırırdı. Film şeridinin 200 ms beklemesine takılmaz, guncelle içinde hemen çizilir.
+   gk2ux6: Görsel'de de var; <1024'te slayt adının yanında (tek görselde kartın başında), en çok 72 px. ≥1024'te tuval yok, kart yine etkin (Vurgula, uzun metin notu) */
+/* yerleşim değişirken alan ekranda aynı yerde kalır */
+function yerTut(alan,is){
+  var y=alan&&alan.getBoundingClientRect().top,f;is();if(!alan)return;
   f=alan.getBoundingClientRect().top-y;if(Math.abs(f)>1)window.scrollBy({top:f,behavior:'instant'});
 }
+function canliAc(i,alan){
+  if(!st)return;var s=st.sahneler[i],e=R.liste.querySelector('.kr-etkin');if(!s||R.canliS===s&&e&&e.getAttribute('data-i')===String(i))return;
+  /* önceki kart kısalır, bu kart büyür: tıklanan alan imlecin altından kaymasın */
+  yerTut(alan,function(){R.canliS=s;canliTak()});
+}
+function canliEsik(){canliTak();tasarimCiz()}
 function canliTak(){
-  if(!VID||!st||!R.liste)return;
+  if(!st||!R.liste)return;
   var i=R.canliS?st.sahneler.indexOf(R.canliS):-1,cv=R.canli;
   R.liste.querySelectorAll('.kr-etkin,.kr-canli-var').forEach(function(x){x.classList.remove('kr-etkin','kr-canli-var')});
-  var li=i<0?null:R.liste.querySelector('[data-i="'+i+'"]'),k=li&&li.querySelector('.kr-so-medya');
+  var li=i<0?null:R.liste.querySelector('[data-i="'+i+'"]'),k=li&&(VID?li.querySelector('.kr-so-medya'):st.tek?li:li.querySelector('.kr-so-ust'));
   if(!k){R.canliS=null;if(cv)cv.remove();return}
+  li.classList.add('kr-etkin');
+  if(GENIS&&GENIS.matches){if(cv)cv.remove();return}
   if(!cv){cv=R.canli=el('canvas','kr-canli');cv.setAttribute('aria-hidden','true')}
-  li.classList.add('kr-etkin');k.classList.add('kr-canli-var');k.insertBefore(cv,k.querySelector('.kr-gorsel-kucuk,.kr-medya-renk'));
+  k.classList.add('kr-canli-var');k.insertBefore(cv,VID?k.querySelector('.kr-gorsel-kucuk,.kr-medya-renk'):k.firstChild);
   canliCiz();
 }
-function canliCiz(){
-  if(!VID||!R.canli||!R.canli.isConnected)return;
-  var i=st.sahneler.indexOf(R.canliS),a=M.aspects[st.t.aspect]||M.aspects['9:16'];if(i<0)return;
-  /* uzun kenar 92 px (KC .kr-canli); kutunun oranı tuvalin kendi ölçüsünden gelir */
-  boyut(R.canli,st.t.aspect,92*Math.min(1,a[0]/a[1]));
-  try{M.drawSlide(R.canli.getContext('2d'),proje(),i)}catch(e){}
+/* kenar: uzun kenarın üst sınırı (KC .kr-canli, GC); kutunun oranı tuvalin kendi ölçüsünden gelir */
+function canliYaz(cv,i,kenar){
+  var a=M.aspects[st.t.aspect]||M.aspects['9:16'];
+  boyut(cv,st.t.aspect,kenar*Math.min(1,a[0]/a[1]));
+  try{M.drawSlide(cv.getContext('2d'),proje(),i)}catch(e){}
 }
+function canliCiz(){
+  tasarimCiz();
+  if(!R.canli||!R.canli.isConnected)return;
+  var i=st.sahneler.indexOf(R.canliS);if(i>=0)canliYaz(R.canli,i,VID?92:72);
+}
+/* Tasarım grubu kapalıyken ya da ≥1024'te tuval görünmez: çizilmez */
+function tasarimCiz(){if(R.canliT&&R.canliT.offsetParent&&R.canliT.closest('details').open)canliYaz(R.canliT,st.slayt,120*Math.max(1,tasarimOran()))}
+/* 120 px tuvalin boyudur (yatay oranda uzun kenar enidir) */
+function tasarimOran(){var a=M.aspects[st.t.aspect]||M.aspects['9:16'];return a[0]/a[1]}
 /* kv2ux6 [sahne 3.3]: seçimi (seçim yoksa imleçteki kelimeyi) yıldız arasına alır. İmleç vurguya değiyorsa (yıldızın dış kenarı dahil)
    ya da seçim tek bir vurgunun içindeyse o vurguyu kaldırır; seçim vurgunun dışına taşıyorsa değdiği vurgularla birlikte tek vurgu olur.
    Sonuç: {bas,son,ic} (metnin yeni hâli yerine değişecek aralık) + vurgulu mu; kelime yoksa null. Motor (studyo-motor.js tokenize) yıldız sayısı

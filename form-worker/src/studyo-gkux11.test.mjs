@@ -52,7 +52,7 @@ function panel({ vid = false, en = false, w = 390 } = {}) {
     kok: { getBoundingClientRect: () => ({ width: w }) }, window: { innerWidth: w },
     sahnelerKur: kutu("sahneler"), tasarimKur: kutu("tasarim"), markaKur: kutu("marka"), aciklamaKur: kutu("aciklama"),
     kaynakKur: () => { const k = el("div", "kr-kaynak"); k.hidden = true; return k; }, sesKartKur: () => { const k = el("details", "st-acilir kr-grup"); k.setAttribute("data-grup", "ses"); return k; },
-    seslerAl: () => ({ then() {} }), sesYaz() {}, sesOto() {},
+    tasarimCiz() {}, seslerAl: () => ({ then() {} }), sesYaz() {}, sesOto() {},
   };
   vm.runInNewContext(fn("function grup(") + arasi("  var pn=el('div','kr-panel');iz.appendChild(pn);", "pn.appendChild(grup('aciklama',T('Gönderi açıklaması','Post caption'),ac,false));") + "\nthis.pn=pn;", g);
   return g.pn.cocuk.map((c) => ({ ad: c.getAttribute("data-grup") || c.className, acik: c.open, baslik: c.tagName === "DETAILS" && c.cocuk[0] ? (c.cocuk[0].cocuk[1] || {}).textContent : null, gizli: c.hidden }));
@@ -211,7 +211,7 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f75"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f76"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f19','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'}"));
