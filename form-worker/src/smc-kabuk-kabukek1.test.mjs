@@ -353,7 +353,7 @@ test("5 metin: değişen betiklerde T()/L() dizeleri tabanla aynı (yeni dize yo
 });
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm hiçbir HTML'de ve yükleyici sabitinde yok", () => {
   /* [yeni, eski (main ve ilk tur), yükleyen HTML] */
-  const V = { "studyo.css": ["f54", ["f49", "f50", "f51", "f52", "f53"], 53], "panel.js": ["f28", ["f23", "f24", "f25", "f26", "f27"], 59], "theme.js": ["f28", ["f23", "f24", "f25", "f26", "f27"], 59], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f9", ["f3", "f4", "f5"], 2], "aivideo.js": ["f98", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f12", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f32", ["f25", "f26", "f27"], 4] };
+  const V = { "studyo.css": ["f54", ["f49", "f50", "f51", "f52", "f53"], 53], "panel.js": ["f28", ["f23", "f24", "f25", "f26", "f27"], 59], "theme.js": ["f28", ["f23", "f24", "f25", "f26", "f27"], 59], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f9", ["f3", "f4", "f5"], 2], "aivideo.js": ["f98", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f12", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f33", ["f25", "f26", "f27", "f32"], 4] };
   for (const [f, [y, es, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }

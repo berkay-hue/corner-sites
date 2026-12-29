@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f58", "varlik.css": "f49", "varlik-kit.js": "f9",
+    "varlik-sayfa.js": "f58", "varlik.css": "f50", "varlik-kit.js": "f9",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f10",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -151,7 +151,7 @@ test("inceleme #4: menü içindeyken '/' paleti açmaz, menü kapanır + aramaya
 
 test("inceleme #5: ≥861 px'te açık çerez bandı .vk-secbar'ı örtmez (varlik.css f13)", () => {
   const ham = readFileSync(join(APP, "assets/varlik.css"), "utf8");
-  assert.ok(/^\/\* varlik\.css\?v=f(13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49) /.test(ham));
+  assert.ok(/^\/\* varlik\.css\?v=f(13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50) /.test(ham));
   const css = ham.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(/@media \(min-width:861px\)\{\s*html\.ckb-acik:not\(\.pn-cekmece\) \.vk-secbar\{inset-block-end:calc\(var\(--cerez-h,0px\) \+ var\(--s2\)( \+ var\(--ck-toast-pay,0px\) \+ clamp\(0px,var\(--ck-toast-pay,0px\) \* 1000,var\(--s4\)\))?\)\}\s*(\}|html:has\(#vk-secbar|\.vk-sec>input,)/.test(css), "bant açıkken bandın üstünde (f14: aynı blokta scroll-padding; ktux11b: scroll-margin)");
   assert.ok(css.includes(".vk-secbar{position:sticky;inset-block-end:0;"), "bant kapalıyken eski konum (ktux12 inceleme: ardından bildirim payı kuralı)");
@@ -171,7 +171,7 @@ test("inceleme notu 2: arama kutusu yokken '/' olayı geçirir — menü kapanı
 
 test("inceleme notu 3: ≥861 px'te Seç kipi açıkken scroll-padding-bottom çubuk boyunu içerir (varlik.css f14)", () => {
   const ham = readFileSync(join(APP, "assets/varlik.css"), "utf8");
-  assert.ok(/^\/\* varlik\.css\?v=f(14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49) /.test(ham));
+  assert.ok(/^\/\* varlik\.css\?v=f(14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50) /.test(ham));
   const css = ham.replace(/\/\*[\s\S]*?\*\//g, "");
   const m = css.match(/@media \(min-width:861px\)\{([\s\S]*?)\n\}/);
   assert.ok(m, "≥861 bloğu");

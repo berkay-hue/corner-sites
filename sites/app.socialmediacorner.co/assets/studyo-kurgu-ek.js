@@ -359,7 +359,7 @@ function yukleAlani(tur,baslik,dugmeM,iid){
   function kutKur(){
     if(kb||!(ctx.kutAcik&&ctx.kutAcik()))return;
     kb=dugme('btn-cizgi btn-kucuk kr-kut-ac','kutuphane',T('Kütüphaneden seç','Choose from library'));kb.setAttribute('aria-haspopup','dialog');kb.setAttribute('aria-describedby',hid);
-    kb.addEventListener('click',function(){hata('');ctx.kutAc(tur==='logo'?'logo':'gorsel',kb,function(sec){if(sec&&sec.id)markaVarlik(tur,ctx.varlikId(sec.id),sec.ad)})});
+    kb.addEventListener('click',function(){hata('');ctx.kutAc(tur==='logo'?'logo':'gorsel',kb,function(sec){if(sec&&sec.id)markaVarlik(tur,ctx.varlikId(sec.id),sec.ad)},ctx.marka[tur+'Varlik'])});
     if(on.parentNode===sat)sat.insertBefore(kb,on);else sat.appendChild(kb);
   }
   kutKur();

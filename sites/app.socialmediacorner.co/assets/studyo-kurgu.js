@@ -134,8 +134,8 @@ function varlikKoy(i,id,alt,o){
     var j=yer();if(j>=0&&!o.sec&&s.bekleyen===ham){s.bekleyen=null;gorselYenile(j)}
   });
 }
-function kutAc(tur,acan,cb){if(!kutAcik())return;tembel('kutuphane-secici.js',kapOf(acan),function(m){m.ac({tur:tur,acan:acan},cb)})}
-function kutSec(i,b){kutAc('gorsel',b,function(sec){if(sec&&sec.id)varlikKoy(i,sec.id,sec.ad,{sec:true})})}
+function kutAc(tur,acan,cb,secili){if(!kutAcik())return;tembel('kutuphane-secici.js',kapOf(acan),function(m){m.ac({tur:tur,acan:acan,secili:secili||0},cb)})}
+function kutSec(i,b){kutAc('gorsel',b,function(sec){if(sec&&sec.id)varlikKoy(i,sec.id,sec.ad,{sec:true})},varlikRef(st&&st.sahneler[i]&&st.sahneler[i].gorsel))}
 function kutDugme(i,cls){
   var b=dugme((cls||'btn-hafif')+' kr-kut-ac','kutuphane',T('Kütüphanem','My library'));b.appendChild(el('span','sr',' · '+tekil(i)));
   b.setAttribute('aria-haspopup','dialog');b.addEventListener('click',function(){kutSec(i,b)});return b;
