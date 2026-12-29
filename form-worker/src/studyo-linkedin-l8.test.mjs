@@ -58,6 +58,7 @@ class E {
     return s.split(',').some((p) => { p = p.trim(); const m = /^([a-z]+)?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(p); if (!m) throw new Error('seçici: ' + p);
       return (!m[1] || this.localName === m[1]) && (!m[2] || this.classList.contains(m[2])) && (!m[3] || (m[4] == null ? this.hasAttribute(m[3]) : this.getAttribute(m[3]) === m[4])); });
   }
+  contains(x) { return x === this || this.tum().includes(x); }
   querySelector(s) { return this.tum().find((x) => x.esles(s)) || null; }
 }
 const BAG = { odak: null, tik: [], not: null };
@@ -394,10 +395,10 @@ test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan b
   assert.match(LI, /function ekDb\(\)\{return new Promise\(function\(ok,red\)\{/);
 });
 
-test('L8 ?v: studyo-linkedin.css f39, .js f36 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L8 ?v: studyo-linkedin.css f40, .js f40 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f39"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f39"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f40"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f40"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });

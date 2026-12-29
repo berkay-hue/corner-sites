@@ -79,7 +79,8 @@ test('Medya listesi: formda ≤1023 2 satır, geniş ekranda ve pencerede 4; giz
 
 test('Dar ekran: boş önizleme gizli (üretim başlayınca açılır); liste doluyken hazır konu çipleri gizli', () => {
   assert.ok(CSS.includes('@media (max-width:1023px){#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}}'));
-  assert.ok(CSS.includes('@media (max-width:1023px){#form:has(#li-mk:not([hidden]) #li-mk-liste:not([hidden])) .li-ornek-sira{display:none}}'));
+  assert.ok(CSS.includes('@media (max-width:1023px){#form:has(#li-mk:not([hidden]) #li-mk-sec:not([hidden]) #li-mk-liste:not([hidden])) .li-ornek-sira{display:none}}'), 'seçim yapılınca seçici kapanır: çipler geri gelir');
+  for (const [ad, s] of SAYFA) assert.match(s, /id="li-mk-sec">[\s\S]*?id="li-mk-liste"[\s\S]*?id="li-mk-dosya"/, ad + ': liste seçicinin içinde');
 });
 
 test('Hata kartı sola hizalı, satır en çok 64ch; hata cümleleri değişmez', () => {
@@ -91,4 +92,42 @@ test('Bekleme listesi açılırında ok: kapalı aşağı, açık yukarı; metin
   assert.match(CSS, /#bekleme details>summary::after\{content:"";[^}]*transform:rotate\(45deg\)\}/);
   assert.match(CSS, /#bekleme details\[open\]>summary::after\{[^}]*transform:rotate\(-135deg\)\}/);
   assert.ok(TR.includes('<summary>Ad ve rol ekle (isteğe bağlı)</summary>'));
+});
+
+/* ---------- inceleme turu ---------- */
+test('Konu sayacı kabuğun gösterdiği sayıya göre görünür (boşluklar tek sayılır), ham uzunluğa göre değil', () => {
+  const k = { value: 'a' + ' '.repeat(250) + 'b', getAttribute: () => 'konu-hata', setAttribute() {}, removeAttribute() {} }, s = { id: 'konu-sayac', hidden: true, textContent: '3 / 300' };
+  const c = { SAF, $: (x) => ({ '#konu': k, '#konu-sayac': s })[x] || null }; vm.createContext(c); vm.runInContext(govde(LI, 'function sayacGoster('), c);
+  c.sayacGoster('konu', 300); assert.equal(s.hidden, true, '3 / 300 görünmez');
+  s.textContent = '240 / 300'; c.sayacGoster('konu', 300); assert.equal(s.hidden, false);
+});
+
+test('Amaç hatası: metin 200 ve altına inince silinir (kabuk kuralı: boşluklar tek, uçlar kırpılır); aşım sürerken kalır', () => {
+  const h = { value: '', a: 'true', removeAttribute(n) { assert.equal(n, 'aria-invalid'); this.a = null; } }, e = { hidden: false, textContent: 'Amaç en çok 200 karakter olabilir.' };
+  const c = { $: (x) => ({ '#hedef': h, '#hedef-hata': e })[x] || null }; vm.createContext(c); vm.runInContext(govde(LI, 'function hedefHataSil('), c);
+  h.value = 'b'.repeat(201); c.hedefHataSil(); assert.deepEqual([e.hidden, h.a], [false, 'true']);
+  h.value = '  ' + 'b'.repeat(100) + '   ' + 'b'.repeat(99) + ' '; c.hedefHataSil(); assert.deepEqual([e.hidden, e.textContent, h.a], [true, '', null]);
+  assert.match(govde(LI, 'function l10Kur('), /h\.addEventListener\('input',hedefHataSil\)/);
+  assert.match(KABUK, /hedef\.value\.replace\(\/\\s\+\/g,' '\)\.trim\(\)\.length>cfg\.hedefMax/, 'kabukla aynı ölçü');
+  assert.match(KABUK, /stilHataEl&&!stilHataEl\.hidden&&stil\.value\.trim\(\)\.length<=STIL_MAX\)alanHata\(stil,stilHataEl,''\)/, 'örnek metinde kabuk zaten siler');
+});
+
+test('Amaç hatası kapalı açılırda kalmaz: görünür olunca "Sektör, ton ve amaç" açılır', () => {
+  const kap = { open: false }, e = { hidden: true, closest: (x) => (x === 'details' ? kap : null) };
+  const c = { $: (x) => (x === '#hedef-hata' ? e : null) }; vm.createContext(c); vm.runInContext(govde(LI, 'function hedefHataAc('), c);
+  c.hedefHataAc(); assert.equal(kap.open, false);
+  e.hidden = false; c.hedefHataAc(); assert.equal(kap.open, true);
+  assert.match(govde(LI, 'function l10Kur('), /new MO\(hedefHataAc\)\.observe\(hh,\{attributes:true,attributeFilter:\['hidden'\]\}\)/);
+});
+
+test('Medya listesi: pencere daralınca odaklı satır gizlenmez', () => {
+  const li = () => ({ hidden: false, contains(x) { return x === this; }, querySelector: () => null }), l = Array.from({ length: 6 }, li);
+  const kur = (odak) => { const c = { SAF, MEDYA_ILK: 4, MEDYA_ILK_DAR: 2, DAR: { matches: true }, T: (a) => a, d: { activeElement: odak, getElementById: () => ({ hidden: false }) } };
+    vm.createContext(c); vm.runInContext(govde(LI, 'function medyaIlk(') + govde(LI, 'function tumuYaz('), c); c.tumuYaz({ id: 'li-mk-liste', children: l }, 'li-mk-tumu', false); return l.map((x) => x.hidden); };
+  assert.deepEqual(kur(l[3]), Array(6).fill(false));
+  assert.deepEqual(kur(l[0]), [false, false, true, true, true, true]);
+});
+
+test('Yazdırma: birincil düğme yapışma kuralıyla aynı önekte static (eksik önek ezilirdi)', () => {
+  const b = CSS.slice(CSS.lastIndexOf('@media print{')); assert.ok(b.includes(YAPISIK + '{position:static}'));
 });

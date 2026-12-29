@@ -199,12 +199,12 @@ test('A1-7 işaretleme: "(zorunlu)" / "(required)" yok; li2ux1: maxlength yok, s
   assert.ok(L10_CSS.includes(':is(#konu-sayac,#hedef-sayac,#stil-sayac)[hidden]{display:none}'));
 });
 
-test('A1-7 SAF.konuSayacGorunur + konuSayacYaz: 240 karakterden itibaren görünür; kabuğun sayaç yazımı (çip, aktarım, yapıştırma) gözlemciyle izlenir', () => {
-  assert.equal(SAF.konuSayacGorunur(0), false);
-  assert.equal(SAF.konuSayacGorunur(239), false);
-  assert.equal(SAF.konuSayacGorunur(240), true);
-  assert.equal(SAF.konuSayacGorunur(300), true);
-  assert.equal(SAF.konuSayacGorunur(350), true, 'aktarımdan gelen fazla metin: sayaç kırmızı ve görünür');
+test('A1-7 SAF.sayacGorunur + konuSayacYaz: 240 karakterden itibaren görünür; kabuğun sayaç yazımı (çip, aktarım, yapıştırma) gözlemciyle izlenir', () => {
+  assert.equal(SAF.sayacGorunur(0, 300), false);
+  assert.equal(SAF.sayacGorunur(239, 300), false);
+  assert.equal(SAF.sayacGorunur(240, 300), true);
+  assert.equal(SAF.sayacGorunur(300, 300), true);
+  assert.equal(SAF.sayacGorunur(350, 300), true, 'aktarımdan gelen fazla metin: sayaç kırmızı ve görünür');
   const k = new E(), s = new E(); s.hidden = true; s.id = 'konu-sayac'; k.setAttribute('aria-describedby', 'konu-sayac konu-hata');
   const c = { SAF, $: (x) => ({ '#konu': k, '#konu-sayac': s }[x] || null) };
   vm.createContext(c);
@@ -265,7 +265,7 @@ test('A5-3 CSS: ≤1023 yalnız .li-gonder-dugme yapışık (sonuç/hata/duvar g
   assert.ok(KURAL_CSS.includes('  #form .li-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc((0 - var(--k-1)) * var(--lk-k)) 0;padding:var(--s3) var(--lk-k);border-top:1px solid var(--line);background:var(--surface)}'));
   assert.ok(!/#form \.st-gonder\{position:sticky/.test(KURAL_CSS), 'eski tek kap yapışma kuralı yok');
   assert.ok(ST.includes('.st-gonder[data-ck-sabit]{--ck-alt-ortu:var(--alt-bar);padding-bottom:calc(var(--s3) + var(--ck-alt-ortu,0px) + env(safe-area-inset-bottom,0px))!important}'), 'studyo.css A7 aynen');
-  assert.ok(L10_CSS.includes('@media print{\n  .li-ornek-sira{display:none}\n  #form .li-gonder-dugme{position:static}\n}'));
+  assert.ok(L10_CSS.includes('@media print{\n  .li-ornek-sira{display:none}\n  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:static}\n}'));
 });
 
 /* ---------- değişmeyen + ?v ---------- */
@@ -282,9 +282,9 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|setAttribute\('style'/.test(l10));
 });
 
-test('L10 ?v: studyo-linkedin.css f39, .js f36 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L10 ?v: studyo-linkedin.css f40, .js f40 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f39'], ['studyo-linkedin.js', 'f39']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f40'], ['studyo-linkedin.js', 'f40']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

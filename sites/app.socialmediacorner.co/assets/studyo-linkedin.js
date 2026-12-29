@@ -132,18 +132,16 @@ var SAF=(function(){
      ekranda ilk 8 karakter (tamamı title'da ve kopyalanır). Biçim tanınmazsa null (metin olduğu gibi kalır). */
   function hataKodAyir(t){var m=/^(.+?):\s*(\S+?)(?:\s+·\s+(.+?):\s*(\S+))?\s*$/.exec(String(t||'').trim());if(!m)return null;
     return {kodAd:m[1],kod:m[2],istekAd:m[3]||'',istek:m[4]||'',kisa:m[4]?m[4].slice(0,8):''}}
-  /* L10 A1-7: konu sayacı 240 karakterden sonra görünür (sınır 300, kabuk KONU_MAX). N5: seçili marka sesi örnek gönderi taşıyorsa
+  /* N5: seçili marka sesi örnek gönderi taşıyorsa
      "Yazı tarzı örneği" içinde tek satır; k = SMCSes.kaynak() ({ornekler:[]}) ya da null (Yok). */
-  var KONU_SAYAC_ESIK=240;
-  function konuSayacGorunur(n){return Number(n)>=KONU_SAYAC_ESIK}
-  /* li2ux1: aynı kural her sayaçta: sınırın %80'inden önce görünmez */
+  /* L10 A1-7 + li2ux1: sayaç sınırın %80'inden önce görünmez (konu 240 / 300) */
   function sayacGorunur(n,max){return Number(n)>=max*0.8}
   function sesOrnekVar(k){return !!(k&&Array.isArray(k.ornekler)&&k.ornekler.some(function(o){return typeof o==='string'&&o.trim()}))}
   /* gizli sayaç ekran okuyucuda da okunmaz: describedby'dan çıkar, görününce başa döner (öteki kimlikler, ör. konu-hata, sırasıyla kalır) */
   function sayacAciklama(a,gorunur,id){id=id||'konu-sayac';var l=String(a||'').split(/\s+/).filter(function(x){return x&&x!==id});if(gorunur)l.unshift(id);return l.join(' ')}
   /* li2ux1: listede ilk kaç satır görünür: sınırın üstünde yalnız tek satır kalacaksa hepsi (tek satır için düğme yok) */
   function medyaGorunen(n,ilk){return n>ilk+1?ilk:n}
-  return {medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,konuSayacGorunur:konuSayacGorunur,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  return {medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -762,7 +760,7 @@ function medyaSatir(k,o){
 function medyaIlk(ul){return ul.id==='li-mk-liste'&&DAR&&DAR.matches?MEDYA_ILK_DAR:MEDYA_ILK}
 function tumuYaz(ul,id,acik){
   var l=Array.prototype.slice.call(ul.children),ilk=SAF.medyaGorunen(l.length,medyaIlk(ul)),fazla=l.length>ilk,b=d.getElementById(id);
-  if(!acik&&fazla)acik=l.slice(ilk).some(function(x){return !!x.querySelector('[aria-current="true"],[aria-pressed="true"]')});
+  if(!acik&&fazla)acik=l.slice(ilk).some(function(x){return !!x.querySelector('[aria-current="true"],[aria-pressed="true"]')||x.contains(d.activeElement)});
   l.forEach(function(x,n){x.hidden=!acik&&n>=ilk});
   if(!b&&fazla&&!acik){b=el('button','btn btn-hafif btn-kucuk li-medya-tumu');b.type='button';b.id=id;b.setAttribute('aria-controls',ul.id);var bas=ul.previousElementSibling;if(bas&&bas.classList.contains('li-medya-bas'))bas.appendChild(b);else ul.parentNode.insertBefore(b,ul.nextSibling)}
   if(b){b.textContent=T('Tümünü göster ('+l.length+')','Show all ('+l.length+')');b.hidden=!fazla||acik}
@@ -1384,19 +1382,25 @@ function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-ko
    o yazımı izler, böylece kabuğa dokunmadan her yol kapsanır. A1-3: amaç doluysa "Sektör, ton ve amaç" özetinde "· amaç var" (#hedef-ozet).
    N5: seçili marka sesi örnek gönderi taşıyorsa "Yazı tarzı örneği" içinde tek satır (#stil-ses); smc-ses.js seçim/kayıt/silme/hesap
    yüklemesinde #ses-sec-ozet'i yeniden yazar, gözlemci onu izler. İstem ve gövde aynen (style'ı kabuk + SMCSes.stilAl kurar). */
-function sayacGoster(alan,max){var k=$('#'+alan),s=$('#'+alan+'-sayac');if(!k||!s)return;var g=SAF.sayacGorunur(k.value.length,max);if(s.hidden===g)s.hidden=!g;
+/* sayı kabuğun yazdığı sayıdır (konuda boşluklar tek sayılır): eşik ile görünen sayı ayrışmaz */
+function sayacGoster(alan,max){var k=$('#'+alan),s=$('#'+alan+'-sayac');if(!k||!s)return;var n=parseInt(s.textContent,10),g=SAF.sayacGorunur(isNaN(n)?k.value.length:n,max);if(s.hidden===g)s.hidden=!g;
   var a=k.getAttribute('aria-describedby')||'',v=SAF.sayacAciklama(a,g,s.id);if(v!==a){if(v)k.setAttribute('aria-describedby',v);else k.removeAttribute('aria-describedby')}}
 function konuSayacYaz(){sayacGoster('konu',300)}
 /* li2ux1: amaç ve örnek metin sayaçları da aynı kuralla (160 / 2400). Alanlarda maxlength yok: yapıştırılan metin sessizce kesilmez, aşımı kabuk (dogrula) söyler. */
 function ayarSayacYaz(){sayacGoster('hedef',200);sayacGoster('stil',3000)}
+/* li2ux1: amaç hatası metin 200'e inince silinir (kabuk örnek metinde bunu yapar, amaçta yapmaz); kapalı açılırın içinde de kalmaz: görünür
+   olunca "Sektör, ton ve amaç" açılır (odak ilk hatada kalır). */
+function hedefHataSil(){var h=$('#hedef'),e=$('#hedef-hata');if(!h||!e||e.hidden||h.value.replace(/\s+/g,' ').trim().length>200)return;e.textContent='';e.hidden=true;h.removeAttribute('aria-invalid')}
+function hedefHataAc(){var e=$('#hedef-hata'),a=e&&!e.hidden&&e.closest('details');if(a&&!a.open)a.open=true}
 function hedefOzetYaz(){var h=$('#hedef'),o=$('#hedef-ozet');if(!h||!o)return;var g=!!h.value.trim();if(o.hidden===g)o.hidden=!g}
 function stilSesYaz(){var p=$('#stil-ses');if(!p)return;var k=null;try{k=window.SMCSes&&SMCSes.kaynak?SMCSes.kaynak():null}catch(e){k=null}
   var g=SAF.sesOrnekVar(k);if(p.hidden===g)p.hidden=!g}
-function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac'),h=$('#hedef'),so=$('#ses-sec-ozet');
+function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac'),h=$('#hedef'),hh=$('#hedef-hata'),so=$('#ses-sec-ozet');
   if(k)k.addEventListener('input',konuSayacYaz);
   if(MO&&s)new MO(konuSayacYaz).observe(s,{childList:true,characterData:true,subtree:true});
   ['hedef','stil'].forEach(function(x){var a=$('#'+x),y=$('#'+x+'-sayac');if(a)a.addEventListener('input',ayarSayacYaz);if(MO&&y)new MO(ayarSayacYaz).observe(y,{childList:true,characterData:true,subtree:true})});
-  if(h){h.addEventListener('input',hedefOzetYaz);h.addEventListener('change',hedefOzetYaz)}
+  if(h){h.addEventListener('input',hedefOzetYaz);h.addEventListener('change',hedefOzetYaz);h.addEventListener('input',hedefHataSil)}
+  if(MO&&hh)new MO(hedefHataAc).observe(hh,{attributes:true,attributeFilter:['hidden']});
   if(MO&&so)new MO(stilSesYaz).observe(so,{childList:true,characterData:true,subtree:true});
   window.addEventListener('pageshow',function(){konuSayacYaz();ayarSayacYaz();hedefOzetYaz()});
   konuSayacYaz();ayarSayacYaz();hedefOzetYaz();stilSesYaz()}

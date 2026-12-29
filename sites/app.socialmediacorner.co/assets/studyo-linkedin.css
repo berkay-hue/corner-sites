@@ -581,7 +581,7 @@
 /* li2ux1: ≤1023 boş önizleme formun altında yalnız yer kaplar: bölme gizli; üretim başlayınca (#d-bos hidden) açılır. */
 @media (max-width:1023px){#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}}
 /* li2ux1: ≤1023 "Kendi medyan" listesi doluyken hazır konu çipleri gizli: liste ile birincil düğme arası kısalır, konu alanı ve ipucu durur. */
-@media (max-width:1023px){#form:has(#li-mk:not([hidden]) #li-mk-liste:not([hidden])) .li-ornek-sira{display:none}}
+@media (max-width:1023px){#form:has(#li-mk:not([hidden]) #li-mk-sec:not([hidden]) #li-mk-liste:not([hidden])) .li-ornek-sira{display:none}}
 
 /* A1-7 + li2ux1: sayaçlar yalnız sınırın %80'inden sonra (studyo-linkedin.js sayacGoster; hidden) */
 :is(#konu-sayac,#hedef-sayac,#stil-sayac)[hidden]{display:none}
@@ -630,5 +630,5 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 }
 @media print{
   .li-ornek-sira{display:none}
-  #form .li-gonder-dugme{position:static}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:static}
 }
