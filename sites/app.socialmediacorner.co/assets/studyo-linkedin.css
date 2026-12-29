@@ -506,6 +506,15 @@
 .li-yayin .li-yy-seg .ikon{width:var(--ikon-s);height:var(--ikon-s)}
 .li-yayin .ck-rozet.li-yy-pro{padding:0 var(--s1b);background:var(--surface);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);font-weight:var(--w-600)}
 .li-yayin .li-yy-kilit{margin:0}
+/* li2ux9 CK-8: hangi hesapta yayınlanacağı: ikon + ad + durum rozeti (yazılı, renk tek ipucu değil); uzun ad satır içinde kırılır, bağlı değilse
+   sağda birincil "Hesap bağla", ayakta tam genişlik */
+.li-yayin .li-yy-hesap{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2)}
+.li-yayin .li-yy-hesap-kim{display:inline-flex;align-items:flex-start;gap:var(--s1b);min-width:0;max-width:100%;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.li-yayin .li-yy-hesap-kim .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);margin-top:var(--s0);color:var(--ink2)}
+.li-yayin .li-yy-hesap-ad{min-width:0;overflow-wrap:anywhere}
+.li-yayin .li-yy-hesap .ck-rozet{flex:none}
+.li-yayin .li-yy-hesap .btn.li-yy-bir{margin-left:auto}
+@media (max-width:768px){.li-yayin .li-yy-hesap{row-gap:var(--s2)}.li-yayin .li-yy-hesap .btn.li-yy-bir{flex:1 1 100%;margin-left:0}}
 /* ayak: [Diğer ⋯] [birincil]; dar ekranda birincil kalan genişliği doldurur (≤768 kuralı yukarıda) */
 .li-yayin .li-yy-diger{flex:none}
 .li-yayin .btn.li-yy-diger-ac{display:inline-flex;align-items:center;gap:var(--s1b);min-height:var(--dokunma);background:var(--surface)}
@@ -519,7 +528,7 @@
   .li-yayin .li-yy-seg>[role="radio"][aria-checked="true"],.li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .li-yayin input.st-girdi:disabled{color:GrayText;border-color:GrayText}
   .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]),.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]) span:not(.ck-rozet),.li-yayin .cip input:disabled:not(:checked)+label{color:GrayText;border-color:GrayText}
-  .li-yayin .ck-rozet.li-yy-pro{box-shadow:none;border:1px solid CanvasText}
+  .li-yayin .ck-rozet.li-yy-pro,.li-yayin .li-yy-hesap .ck-rozet{box-shadow:none;border:1px solid CanvasText}
   .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{border-color:Highlight}
 }
 

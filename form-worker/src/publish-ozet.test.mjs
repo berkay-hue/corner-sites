@@ -171,8 +171,8 @@ test("ozet: ozet olmadan (ya da ozet=0/true/boş) liste yanıtı aynen; plan kap
   assert.equal(base.jobs.length, 2);
   assert.equal(base.plan_required, null);
   assert.equal("ozet" in base, false);
-  // ykux7: done_limit (bitmiş işlerin sınırı; istemcinin "son N" ipucu) eklendi
-  assert.deepEqual(Object.keys(base).sort(), ["done_limit", "enabled", "jobs", "li_formats", "media_mimes", "media_types", "media_upload", "ok", "plan_required", "platforms"]);
+  // ykux7: done_limit (bitmiş işlerin sınırı; istemcinin "son N" ipucu) eklendi. li2ux9: li_hesap (oturum sahibinin LinkedIn adı + durumu)
+  assert.deepEqual(Object.keys(base).sort(), ["done_limit", "enabled", "jobs", "li_formats", "li_hesap", "media_mimes", "media_types", "media_upload", "ok", "plan_required", "platforms"]);
   assert.equal(base.done_limit, 50);
   for (const q of ["?ozet=0", "?ozet=true", "?ozet=", "?ozet=1x", "?OZET=1"]) {
     assert.deepEqual((await s.call(`/publish/jobs${q}`, { token: u.token, origin: APP })).body, base, q);

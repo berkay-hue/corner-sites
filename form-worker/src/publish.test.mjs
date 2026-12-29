@@ -3667,3 +3667,82 @@ test("hesap-1: aynı rid ikinci içerikle gelince eski iş döner (dup); PUT ile
   assert.equal(s.db.prepare("SELECT count(*) AS n FROM publish_jobs").get().n, 1);
   assert.deepEqual([s.row(ilk.body.job.id).body, s.row(ilk.body.job.id).state], ["Doğru metin", "onay_bekliyor"]);
 });
+
+// ---- li2ux9 (CK-8): listede oturum sahibinin LinkedIn hesabının adı ve durumu ----
+
+const hesapOku = async (s, u, yol = "/publish/jobs", o = {}) => ok(await s.call("GET", yol, { token: u.token, ...o })).body.li_hesap;
+
+test("li2ux9: li_hesap yalnız ad + durum döner; bağlı, yetkisi eksik, düşen, süresi biten, askıdaki, iptal ve hiç olmayan hesap", async () => {
+  const s = setup(), u = s.user("a@x.co");
+  assert.deepEqual(await hesapOku(s, u), { ad: null, durum: "yok" });
+  const acc = await s.connect(u, "linkedin", "li-100");
+  const hes = (k, v) => s.db.prepare(`UPDATE social_accounts SET ${k} = ? WHERE id = ?`).run(v, acc);
+  const tok = (k, v) => s.db.prepare(`UPDATE oauth_tokens SET ${k} = ? WHERE user_id = ?`).run(v, u.id);
+  hes("handle", "  Ayşe Yılmaz ");
+  assert.deepEqual(await hesapOku(s, u), { ad: "Ayşe Yılmaz", durum: "bagli" });
+  hes("handle", null);
+  assert.deepEqual(await hesapOku(s, u), { ad: null, durum: "bagli" }, "ad kaydı yoksa null");
+  hes("handle", "Ayşe Yılmaz");
+  // onayın reconnect_required dediği kapsam
+  tok("scope", "openid profile");
+  assert.deepEqual(await hesapOku(s, u), { ad: "Ayşe Yılmaz", durum: "yeniden" });
+  tok("scope", WRITE_SCOPE.linkedin);
+  // süresi biten belirteç: yenileme belirteci varsa cron yeniler, yoksa yeniden bağlanmadan yayın çıkmaz (renewToken "hard")
+  tok("expires_at", "2020-01-01 00:00:00");
+  assert.equal((await hesapOku(s, u)).durum, "yeniden");
+  tok("refresh_token", "sifreli");
+  assert.equal((await hesapOku(s, u)).durum, "bagli");
+  for (const [st, want] of [["error", { ad: "Ayşe Yılmaz", durum: "yeniden" }], ["pending", { ad: null, durum: "yok" }], ["revoked", { ad: null, durum: "yok" }]]) {
+    hes("status", st);
+    assert.deepEqual(await hesapOku(s, u), want, st);
+  }
+  // iş açmanın not_connected dediği hâl
+  hes("status", "connected"); hes("external_id", null);
+  assert.deepEqual(await hesapOku(s, u), { ad: null, durum: "yok" });
+});
+
+test("li2ux9: durum iş açma ve onayın kararıyla aynı (bağlı değil → 404, kapsam yok → reconnect_required, bağlı → planlanır)", async () => {
+  const s = setup(), u = s.user("a@x.co");
+  const ac = rid => s.call("POST", "/publish/jobs", { token: u.token, body: { rid, platform: "linkedin", body: `Metin ${rid}` } });
+  assert.equal((await hesapOku(s, u)).durum, "yok");
+  fails(await ac("r-1"), 404, "not_found");
+  await s.connect(u, "linkedin", "li-100", { scope: "openid" });
+  assert.equal((await hesapOku(s, u)).durum, "yeniden");
+  const id = ok(await ac("r-2")).body.job.id;
+  ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+  fails(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 409, "reconnect_required");
+  s.db.prepare("UPDATE oauth_tokens SET scope = ?").run(WRITE_SCOPE.linkedin);
+  assert.equal((await hesapOku(s, u)).durum, "bagli");
+  ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }));
+});
+
+test("li2ux9: başka kullanıcının hesabı istenemez; belirteç, kimlik ve kapsam yanıta sızmaz", async () => {
+  const s = setup(), a = s.user("a@x.co"), b = s.user("b@x.co");
+  const acc = await s.connect(b, "linkedin", "li-gizli-777", { token: "tok-gizli" });
+  s.db.prepare("UPDATE social_accounts SET handle = 'Başkası' WHERE id = ?").run(acc);
+  for (const q of ["", `?user_id=${b.id}`, `?user=${b.id}`, `?account_id=${acc}`, `?hesap=${acc}&platform=linkedin`]) {
+    const r = ok(await s.call("GET", `/publish/jobs${q}`, { token: a.token }));
+    assert.deepEqual(r.body.li_hesap, { ad: null, durum: "yok" }, q);
+    assert.doesNotMatch(JSON.stringify(r.body), /Başkası|gizli/, q);
+  }
+  fails(await s.call("GET", `/publish/jobs?user_id=${b.id}`), 401, "auth");
+  const r = ok(await s.call("GET", "/publish/jobs", { token: b.token }));
+  assert.deepEqual(r.body.li_hesap, { ad: "Başkası", durum: "bagli" });
+  assert.doesNotMatch(JSON.stringify(r.body), /gizli|w_member_social|access_token|external_id/);
+});
+
+test("li2ux9: Instagram hesabı LinkedIn adına karışmaz; LinkedIn kapalıysa alan ve sorgu yok; hesap okunamazsa liste yine döner", async () => {
+  const s = setup(), u = s.user("a@x.co");
+  await s.connect(u, "instagram", "ig-1");
+  assert.deepEqual(await hesapOku(s, u), { ad: null, durum: "yok" });
+  s.n.sql.length = 0;
+  const kapali = ok(await s.call("GET", "/publish/jobs", { token: u.token, e: { ...s.env, PUBLISH_PLATFORMS: "instagram" } })).body;
+  assert.equal("li_hesap" in kapali, false);
+  assert.ok(!s.n.sql.some(q => /oauth_tokens/.test(q)));
+  await s.connect(u, "linkedin", "li-1");
+  await s.job(u, "linkedin", { approve: false });
+  const bozuk = { ...s.env, DB: { ...s.env.DB, prepare: q => { if (/oauth_tokens/.test(q)) throw new Error("D1"); return s.env.DB.prepare(q); } } };
+  const l = ok(await s.call("GET", "/publish/jobs", { token: u.token, e: bozuk })).body;
+  assert.equal("li_hesap" in l, false);
+  assert.equal(l.jobs.length, 1);
+});
