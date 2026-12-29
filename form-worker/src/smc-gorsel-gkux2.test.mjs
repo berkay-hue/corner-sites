@@ -136,7 +136,10 @@ test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sı
   /* gkux6: <1024'te görünür #d-hata / #d-duvar kartı formun üstüne çıkar; başka order kuralı yok */
   const ist = "body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}";
   assert.ok(GC.includes(ist), "gkux6 istisnası");
-  assert.ok(!/(^|[;{\s])order\s*:/.test(GC.replace(ist, "")), "order kalmadı");
+  /* kaux8f: aynı kartın yer tutucusu (duvar gelmeden aynı yerde durur) */
+  const yer = "html[data-gs-duvar] body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden]){order:-1;";
+  assert.equal(GC.split(yer).length, 2, "kaux8f yer tutucusu");
+  assert.ok(!/(^|[;{\s])order\s*:/.test(GC.replace(ist, "").replace(yer, "")), "order kalmadı");
   for (const s of ["main#icerik #d-bos>h2{max-width:20ch;", "main#icerik #d-bos>p{max-width:46ch;", "main#icerik #d-bos>.st-ornekler{width:100%;", "main#icerik #d-bos>.kr-ornek{position:relative;"]) assert.ok(GC.includes("body[data-studyo=gorsel] " + s), s);
 });
 
@@ -169,6 +172,6 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
 test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f24">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f26">'), ad);
   }
 });
