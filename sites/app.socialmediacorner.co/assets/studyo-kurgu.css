@@ -335,8 +335,10 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-stok-sekme button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1)}
 .kr-stok-sekme button:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .kr-stok-sure{position:absolute;top:var(--s1b);right:var(--s1b);padding:var(--s0) var(--s-px7);border-radius:var(--r-hap);background:var(--renk-perde-66);color:var(--renk-beyaz);font:var(--t-12-k);font-variant-numeric:tabular-nums}
-.kr-alakasiz{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin:0 0 var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r-m);background:var(--accent-soft);font:var(--f-ipucu);color:var(--ink2)}
-.kr-alakasiz[hidden]{display:none}
+/* kv2ux6: nötr kit kutusu (ck-uyari) + eylemi; tek satır, ince iç boşluk (düğmelerin kendi 44 px'i var) */
+.ck-uyari.kr-alakasiz{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0;padding:var(--s1) var(--s1) var(--s1) var(--s3)}
+.kr-alakasiz-m{flex:1 1 auto;min-width:0;font:var(--t-13-k);color:var(--ink)}
+.kr-alakasiz .btn{flex:none;min-height:var(--dokunma)}
 /* ===== 27.11: Video ve görsel stüdyosu sadeleşti (body[data-studyo=video] / [data-studyo=gorsel]) =====
    tam kip (sonuç yok): ortada tek sütun (≤720px) · kompakt kip (sonuç/yükleniyor): yapışkan özet çubuğu + form çekmecede
    (masaüstü sağdan, mobilde alttan sayfa) · tek sayfa kaydırması (önizleme kartı yapışkan değil) · Medyayı değiştir penceresi */
@@ -431,6 +433,34 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi{flex:1 1 var(-
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-tur{font:var(--f-ipucu);font-weight:var(--w-600);color:var(--ink)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi .kr-gorsel-kunye{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-so-medya .kr-gorsel-degis{min-height:var(--dokunma);flex:none}
+/* ---- kv2ux6: Video sahne kartı (Görsel kartı aynı kalır) ----
+   İç boşluk: üst satırın 44 px düğmeleri kendi havasını taşır, bu yüzden üst kenar bir adım dar */
+body[data-studyo=video] .kr-sahne-o{padding:var(--s2) var(--s3) var(--s3)}
+body[data-studyo=video] .kr-so-medya:not(.kr-so-gorsel-var){padding-top:0}
+/* 390'da küçük resim + ad + düğme tek satırda kalsın */
+body[data-studyo=video] .kr-so-medya .kr-medya-bilgi{flex-basis:5.5rem}
+@container krs (min-width:400px){body[data-studyo=video] .kr-sahne-o{padding:var(--s3) var(--s4) var(--s4)}}
+/* canlı küçük resim: listede tek tuval, odaktaki kartta karenin yerine geçer. En çok 92 px (12 sahnede 390 sayfa boyu +60 sınırı); oran tuvalin ölçüsünden */
+.kr-canli{flex:none;display:block;width:auto;height:auto;max-width:5.75rem;max-height:5.75rem;border-radius:var(--r-s);box-shadow:0 0 0 1px var(--line)}
+body[data-studyo=video] .kr-canli-var>:is(.kr-gorsel-kucuk,.kr-medya-renk){display:none}
+/* Vurgula: etkin kartta, "Ekran metni" etiketinin satırında. Eksi kenar boşluğu 44 px'lik hedefi kartın boşluklarına yayar */
+.kr-vurgula{display:none;min-height:var(--dokunma);margin:calc(var(--s1b) * (0 - var(--k-1))) 0 calc(var(--s1b) * (0 - var(--k-1))) auto;padding-inline:var(--s2);border:1px solid transparent}
+.kr-etkin .kr-vurgula{display:inline-flex}
+.kr-etkin .kr-yazi-ust:has(.kr-vurgula){align-items:center}
+/* basılı görünüm 44 px'lik hedeften kısa çizilir; altı metin alanının odak halkasının arkasında kalmaz */
+.kr-vurgula[aria-pressed="true"]{border-block:var(--s2) solid transparent;border-radius:calc(var(--r-s) + 1px)/calc(var(--r-s) + var(--s2));background:var(--ck-surface-3) padding-box;box-shadow:inset 0 0 0 1px var(--sel-mark);color:var(--ink)}
+/* dar kart (320–375 ekran): notta soru üst satırda, iki düğme altta yan yana; "Ekran metni" etiketi bölünmez */
+@container krs (max-width:319px){
+  .kr-alakasiz-m{flex-basis:100%}
+  .kr-etkin .kr-yazi-ust:has(.kr-vurgula){gap:var(--s1)}
+  .kr-etkin .kr-yazi-ust:has(.kr-vurgula) .kr-yazi-l{white-space:nowrap}
+  .kr-vurgula{padding-inline:var(--s1)}
+}
+/* künye tek satır: ad kısalır, Pexels bağlantısı hep görünür (≤860 sarma kuralını da geçer) */
+body[data-studyo=video] .kr-so-medya .kr-medya-bilgi .kr-gorsel-kunye{align-self:stretch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-studyo=video] .kr-so-medya .kr-medya-bilgi .kr-kunye-tek{display:flex;gap:var(--s1);overflow:visible}
+.kr-kunye-ad{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr-kunye-ara,.kr-kunye-px{flex:none}
 /* ---- Medyayı değiştir penceresi ---- */
 html.kr-degis-acik{overflow:hidden}
 dialog.kr-degis{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -521,6 +551,7 @@ dialog.kr-degis[open]{display:block}
   .kr-degis-tik{border:1px solid CanvasText}
   .kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border:2px solid Highlight}
   .kr-ses-dinle[aria-pressed="true"],.kr-sessiz[aria-pressed="true"]{border:2px solid Highlight}
+  .kr-vurgula[aria-pressed="true"]{border:2px solid Highlight}
   body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic,.kr-degis-yan{border-color:CanvasText}
 }
 

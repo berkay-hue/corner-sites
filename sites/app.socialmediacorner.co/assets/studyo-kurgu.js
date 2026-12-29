@@ -175,6 +175,7 @@ var IK={
   sesKapali:'M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6',
   kutuphane:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
   uyari:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01',
+  vurgu:'M9.5 11.5 16 5l4 4-6.5 6.5zM9.5 11.5 8 15l2 2 3.5-1.5M8 15l-3 4h4l1-2M13 20h7',
   belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'
 };
 
@@ -764,6 +765,7 @@ var kucukT=0;
 function kucuklerZamanla(){clearTimeout(kucukT);kucukT=setTimeout(kucukler,200)}
 function kucukler(){
   if(!st||!R.serit||!R.serit.isConnected)return;
+  canliCiz();
   /* gk2ux3: şerit gizliyken de Görsel'in kartı güncel kalır (kareler çizilir, şablon önizlemeleri çizilmez) */
   var gor=!!R.serit.offsetParent;if(!gor&&!ctx.gidenCiz)return;
   var p=proje();
@@ -825,7 +827,7 @@ function guncelle(o){
   o=o||{};baslangiclar();senkron();
   if(o.yapi)seritKur()
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
-  daireYaz();ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();medyaRenkTazele();
+  daireYaz();canliCiz();ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();medyaRenkTazele();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
   kayitZamanla();brifTazele();
@@ -1173,7 +1175,8 @@ function brifTazele(){if(typeof S.brif!=='function')return;var o=kurguOzet(),iz=
 /* Sahneler */
 function sahnelerKur(){
   var ic=el('div');
-  ic.appendChild(el('p','ipucu',T('*kelime* yazarsan o kelime vurgulanır.','Write *word* to highlight it.')));
+  ic.appendChild(el('p','ipucu',VID?T('Kelimeyi seçip “Vurgula”ya bas ya da *yıldız* içine yaz.','Select a word and press “Highlight”, or type it between *stars*.')
+    :T('*kelime* yazarsan o kelime vurgulanır.','Write *word* to highlight it.')));
   var ol=el('ol','kr-sahneler');R.liste=ol;ic.appendChild(ol);
   var ek=dugme('btn-cizgi btn-kucuk kr-ekle','ekle',VID?T('Sahne ekle','Add scene'):T('Slayt ekle','Add slide'));R.ekle=ek;ek.hidden=!!st.tek;
   ek.addEventListener('click',function(){
@@ -1206,7 +1209,7 @@ function oneriSayac(ta,say,not,max,etiket,duyur){
   not.hidden=!uzun;dby(ta,not.id,uzun);
   if(uzun&&duyur)S.durum(etiket+': '+not.textContent);
 }
-function listeKur(){koruCiz(R.liste,listeCiz)}
+function listeKur(){koruCiz(R.liste,listeCiz);canliTak()}
 function listeCiz(){
   var ol=R.liste;ol.textContent='';var n=st.sahneler.length;
   st.sahneler.forEach(function(s,i){
@@ -1242,6 +1245,7 @@ function listeCiz(){
     var gs=gorselSatir(s,i);if(gs)li.appendChild(gs);
     li.addEventListener('focusin',function(e){
       if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return;
+      canliAc(i,e.target);
       if(VID){if(st.oynat&&sahneNo(st.oynat.time)!==i){st.oynat.pause();oynatYaz();sahneyeGit(i)}}
       else if(st.slayt!==i)slaytGit(i);
     });
@@ -1262,8 +1266,79 @@ function yaziAlani(i,tur,etiket,deger,oneri,max,satir,yaz){
   ta.addEventListener('input',function(){yaz(ta.value);oneriSayac(ta,say,not,oneri,etiket,true);
     if(tur==='m'&&R.kareler&&R.kareler[i])R.kareler[i].setAttribute('aria-label',tekil(i)+(ta.value?': '+ta.value.replace(/\*/g,'').slice(0,60):''));
     clearTimeout(tz);tz=setTimeout(function(){guncelle();if(VID&&st&&st.ses&&st.ses.acik)sesOto('metin')},60)});
+  if(VID&&tur==='m')bas.insertBefore(vurgulaDugme(ta,i),say);
   k.appendChild(ta);k.appendChild(not);oneriSayac(ta,say,not,oneri,etiket,false);
   return k;
+}
+/* kv2ux6 [sahne 3.1]: yalnız odaktaki sahne kartında canlı küçük resim (Video). Listede tek tuval var (R.canli); hangi karttaysa medya satırındaki
+   kareyi örter (KC .kr-canli-var). Sahne nesnesiyle izlenir: taşıma/silme sonrası doğru kartta kalır. Odak listeden çıkınca tuval son kartta durur:
+   kaldırmak basılan düğmeyi fare kalkmadan kaydırırdı. Film şeridinin 200 ms beklemesine takılmaz, guncelle içinde hemen çizilir */
+function canliAc(i,alan){
+  if(!VID||!st)return;var s=st.sahneler[i];if(!s||R.canliS===s&&R.canli&&R.canli.isConnected)return;
+  var y=alan.getBoundingClientRect().top,f;
+  R.canliS=s;canliTak();
+  /* önceki kart kısalır, bu kart büyür: tıklanan alan imlecin altından kaymasın */
+  f=alan.getBoundingClientRect().top-y;if(Math.abs(f)>1)window.scrollBy({top:f,behavior:'instant'});
+}
+function canliTak(){
+  if(!VID||!st||!R.liste)return;
+  var i=R.canliS?st.sahneler.indexOf(R.canliS):-1,cv=R.canli;
+  R.liste.querySelectorAll('.kr-etkin,.kr-canli-var').forEach(function(x){x.classList.remove('kr-etkin','kr-canli-var')});
+  var li=i<0?null:R.liste.querySelector('[data-i="'+i+'"]'),k=li&&li.querySelector('.kr-so-medya');
+  if(!k){R.canliS=null;if(cv)cv.remove();return}
+  if(!cv){cv=R.canli=el('canvas','kr-canli');cv.setAttribute('aria-hidden','true')}
+  li.classList.add('kr-etkin');k.classList.add('kr-canli-var');k.insertBefore(cv,k.querySelector('.kr-gorsel-kucuk,.kr-medya-renk'));
+  canliCiz();
+}
+function canliCiz(){
+  if(!VID||!R.canli||!R.canli.isConnected)return;
+  var i=st.sahneler.indexOf(R.canliS),a=M.aspects[st.t.aspect]||M.aspects['9:16'];if(i<0)return;
+  /* uzun kenar 92 px (KC .kr-canli); kutunun oranı tuvalin kendi ölçüsünden gelir */
+  boyut(R.canli,st.t.aspect,92*Math.min(1,a[0]/a[1]));
+  try{M.drawSlide(R.canli.getContext('2d'),proje(),i)}catch(e){}
+}
+/* kv2ux6 [sahne 3.3]: seçimi (seçim yoksa imleçteki kelimeyi) yıldız arasına alır. İmleç vurguya değiyorsa (yıldızın dış kenarı dahil)
+   ya da seçim tek bir vurgunun içindeyse o vurguyu kaldırır; seçim vurgunun dışına taşıyorsa değdiği vurgularla birlikte tek vurgu olur.
+   Sonuç: {bas,son,ic} (metnin yeni hâli yerine değişecek aralık) + vurgulu mu; kelime yoksa null. Motor (studyo-motor.js tokenize) yıldız sayısı
+   tekse hiçbirini saymaz: eşi olmayan son yıldız burada atılır, yeni çift boşa gitmez */
+function vurguHesap(v,b,s){
+  var y=[],i;for(i=0;i<v.length;i++)if(v.charAt(i)==='*')y.push(i);
+  var tek=y.length%2?y.pop():-1;
+  var harf=function(c){return !!c&&!/[\s*]/.test(c)};
+  var icinde=function(){for(i=0;i<y.length;i+=2)if(b>=y[i]&&s<=y[i+1]+1)return {bas:y[i],son:y[i+1]+1,ic:v.slice(y[i]+1,y[i+1]),vurgulu:false};return null};
+  var h=icinde();if(h)return h;
+  if(b===s){while(harf(v.charAt(b-1)))b--;while(harf(v.charAt(s)))s++}
+  /* baştaki/sondaki boşluk ve noktalama vurgunun dışında kalır */
+  while(b<s&&/[\s*.,;:!?…"“”‘’'()\[\]–—-]/.test(v.charAt(b)))b++;
+  while(s>b&&/[\s*.,;:!?…"“”‘’'()\[\]–—-]/.test(v.charAt(s-1)))s--;
+  if(b>=s)return null;
+  h=icinde();if(h)return h;
+  var b0=b,s0=s;for(i=0;i<y.length;i+=2)if(b0<=y[i+1]&&s0>y[i]){b=Math.min(b,y[i]);s=Math.max(s,y[i+1]+1)}
+  var k='*'+v.slice(b,s).replace(/\*/g,'')+'*';
+  if(tek<0||tek>=b&&tek<s)return {bas:b,son:s,ic:k,vurgulu:true};
+  return tek<b?{bas:tek,son:s,ic:v.slice(tek+1,b)+k,vurgulu:true}:{bas:b,son:tek+1,ic:k+v.slice(s,tek),vurgulu:true};
+}
+function vurgulaDugme(ta,i){
+  var b=dugme('btn-hafif kr-vurgula','vurgu',T('Vurgula','Highlight'));b.appendChild(el('span','sr',' · '+tekil(i)));
+  /* basınca odak ve seçim metin kutusunda kalır (telefonda klavye kapanmaz) */
+  b.addEventListener('mousedown',function(e){e.preventDefault()});
+  /* imleç vurgulu bölümdeyse düğme basılı görünür: aynı düğme vurguyu kaldırır */
+  var yaz=function(){var h=vurguHesap(ta.value,ta.selectionStart,ta.selectionEnd);b.setAttribute('aria-pressed',h&&!h.vurgulu?'true':'false')};
+  b.setAttribute('aria-pressed','false');['focus','select','keyup','click','input'].forEach(function(o){ta.addEventListener(o,yaz)});
+  b.addEventListener('click',function(){
+    var h=vurguHesap(ta.value,ta.selectionStart,ta.selectionEnd);
+    if(!h){S.durum(T('Önce vurgulanacak kelimeyi seç.','Select the word to highlight first.'));ta.focus();return}
+    if(ta.value.length-(h.son-h.bas)+h.ic.length>ta.maxLength){S.durum(T('Vurgu için yer kalmadı; metni biraz kısalt.','No room left for the highlight; shorten the text a little.'));ta.focus();return}
+    ta.focus();ta.setSelectionRange(h.bas,h.son);
+    /* insertText: Ctrl/⌘+Z geri alır ve input olayını kendi doğurur; yoksa aynı iş elle */
+    var ok=false;try{ok=d.execCommand('insertText',false,h.ic)}catch(e){}
+    if(!ok){ta.setRangeText(h.ic,h.bas,h.son,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
+    /* aynı kelime seçili kalır: ikinci basış geri alır */
+    var x=h.vurgulu?ta.value.indexOf('*',h.bas)+1:h.bas,u=h.ic.replace(/\*/g,'').length;
+    if(h.vurgulu)u=ta.value.indexOf('*',x)-x;ta.setSelectionRange(x,x+u);yaz();
+    var m=ta.value.slice(x,x+u);S.durum(h.vurgulu?T('“'+m+'” vurgulandı.','“'+m+'” highlighted.'):T('“'+m+'” vurgusu kaldırıldı.','“'+m+'” no longer highlighted.'));
+  });
+  return b;
 }
 
 /* ---- Pexels görselleri (isteğe bağlı; kullanıcı seçmeden hiçbir sahneye görsel eklenmez) ----
@@ -1304,6 +1379,14 @@ function kunye(g){
   var p=el('p','kr-gorsel-kunye');
   if(EN){p.appendChild(d.createTextNode('Photo by '));p.appendChild(dis(el('a'),g.photographer_url||g.url||PX,g.photographer||'Pexels'));p.appendChild(d.createTextNode(' on '));p.appendChild(dis(el('a'),g.url||PX,'Pexels'))}
   else{p.appendChild(d.createTextNode('Fotoğraf: '));p.appendChild(dis(el('a'),g.photographer_url||g.url||PX,g.photographer||'Pexels'));p.appendChild(d.createTextNode(' / '));p.appendChild(dis(el('a'),g.url||PX,'Pexels'))}
+  return p;
+}
+/* kv2ux6 [sahne 9.1]: Video'nun sahne satırında künye tek satır: tür ("Fotoğraf"/"Video") üstündeki satırda zaten yazar, burada ad / Pexels kalır.
+   İki bağlantı da durur; uzun adda ad kısalır, Pexels görünür kalır (KC .kr-kunye-tek). Pencere ve Görsel uzun künyeyi kullanır */
+function satirKunye(ad,adUrl,url){
+  var p=el('p','kr-gorsel-kunye kr-kunye-tek');
+  if(ad&&ad!=='Pexels'){p.appendChild(dis(el('a','kr-kunye-ad'),adUrl||url||PX,ad));p.appendChild(el('span','kr-kunye-ara','/'))}
+  p.appendChild(dis(el('a','kr-kunye-px'),url||PX,'Pexels'));
   return p;
 }
 /* C2 klip künyesi: TR "Video: <x> / Pexels", EN "Video by <x> on Pexels"; ad videonun sahibine, Pexels videonun sayfasına */
@@ -1348,7 +1431,10 @@ function alakasizEkle(k,i){
   if(ilk!==i)return;
   /* tek not: klipler sırasız yüklenir, daha önce başka satıra konmuş not kalmasın */
   var es=R.liste&&R.liste.querySelector('.kr-alakasiz');if(es)es.remove();
-  var n=el('div','kr-alakasiz');n.appendChild(el('span',null,T('Alakasız mı? “Medya”ya bas, değiştir.','Not a fit? Press “Media” to swap it.')));
+  /* kv2ux6 [sahne 9.2]: nötr bilgi kutusu, eylemi içinde ("Medyayı değiştir" pencereyi bu sahnede açar) */
+  var n=el('div','ck-uyari kr-alakasiz');n.setAttribute('role','note');n.appendChild(el('span','kr-alakasiz-m',T('Alakasız mı?','Not a fit?')));
+  var g=dugme('btn-cizgi kr-alakasiz-git',null,T('Medyayı değiştir','Swap media'));g.appendChild(el('span','sr',' · '+tekil(i)));g.setAttribute('aria-haspopup','dialog');g.setAttribute('aria-controls','kr-degis');
+  g.addEventListener('click',function(){var f=k.querySelector('.kr-gorsel-degis');alakasizKapat();degisAc(i,f)});n.appendChild(g);
   var b=dugme('btn-hafif kr-ikon-d','kapat',null,T('Notu kapat','Dismiss note'));b.addEventListener('click',function(){var li=b.closest('li,[data-i]');alakasizKapat();var f=li&&li.querySelector('.kr-gorsel-degis');if(f)f.focus()});
   n.appendChild(b);k.insertBefore(n,k.firstChild);
 }
@@ -1422,20 +1508,20 @@ function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğra
    satırları yeniden kurmadan kareleri tazeler */
 function medyaRenk(sw){var p=bul(M.palettes,paletId());if(p)sw.style.setProperty('--kr-renk',st.t.template==='kart'?p.accent:p.bg)}
 function medyaRenkTazele(){if(VID&&R.liste)R.liste.querySelectorAll('.kr-so-medya[data-tur="yok"] .kr-medya-renk').forEach(function(sw){medyaRenk(sw)})}
-/* sahne listesinde tek satır: küçük resim (ya da renk) + tür + künye + "Medya" (pencereyi o sahnede açar) */
+/* sahne listesinde tek satır: küçük resim (ya da renk) + tür + künye + "Medya ekle" / "Değiştir" (pencereyi o sahnede açar) */
 function medyaSatir(s,i){
   var t=medyaTur(s),k=el('div','kr-so-gorsel kr-so-medya'+(t==='yok'||t==='bekle'||t==='silik'?'':' kr-so-gorsel-var'));k.setAttribute('data-tur',t);
   var u=t==='video'?s.video.poster:(t==='foto'||t==='yerel'||t==='varlik')?s.gorsel.thumb:'';
   if(u){var im=el('img','kr-gorsel-kucuk');im.src=u;im.alt='';im.width=44;im.height=44;im.decoding='async';k.appendChild(im)}
   else{var sw=el('span','kr-medya-renk'+(t==='silik'?' kr-varlik-yok':''));sw.setAttribute('aria-hidden','true');if(t==='video')sw.appendChild(ikon('video'));else if(t==='silik')sw.appendChild(ikon('resim'));else if(t==='yok')medyaRenk(sw);k.appendChild(sw)}
-  var bl=el('div','kr-medya-bilgi');bl.appendChild(el('span','kr-medya-tur',medyaAd(t)));
-  if(t==='video')bl.appendChild(vidKunye(s.video));else if(t==='foto'||t==='varlik')bl.appendChild(kunye(s.gorsel));
+  var bl=el('div','kr-medya-bilgi');bl.appendChild(el('span','kr-medya-tur',t==='yok'?T('Düz renk zemin','Plain colour'):medyaAd(t)));
+  if(t==='video')bl.appendChild(satirKunye(s.video.user,s.video.user_url,s.video.url));else if(t==='foto')bl.appendChild(satirKunye(s.gorsel.photographer,s.gorsel.photographer_url,s.gorsel.url));else if(t==='varlik')bl.appendChild(kunye(s.gorsel));
   /* klip sahneden belirgin kısa: başa sarar. İpucu künyenin kardeşi (künye tek satır + üç nokta; içine konursa kesilir) */
   s.vkisa=t==='video'&&vidSureSinif(s.video,s)>=2;
   if(s.vkisa)bl.appendChild(el('span','kr-video-kisa',T('Video sahneden kısa, başa sarar. Daha uzun bir klip seç ya da sahne süresini kısalt.','This clip is shorter than the scene, so it loops. Pick a longer clip or shorten the scene.')));
   k.appendChild(bl);
   if(kutAcik())k.appendChild(kutDugme(i));
-  var b=dugme('btn-hafif kr-gorsel-degis','resim',T('Medya','Media'));b.appendChild(el('span','sr',' · '+tekil(i)));b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','kr-degis');
+  var b=dugme('btn-hafif kr-gorsel-degis','resim',t==='yok'||t==='silik'?T('Medya ekle','Add media'):T('Değiştir','Swap'));b.appendChild(el('span','sr',' · '+tekil(i)));b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','kr-degis');
   b.addEventListener('click',function(){alakasizKapat();degisAc(i,b)});k.appendChild(b);
   alakasizEkle(k,i);
   return k;
@@ -1455,6 +1541,7 @@ function gorselYenile(i,odak){
   var sx=st.sahneler[i];if(sx&&sx.varlikYok&&(sx.gorsel||sx.video&&sx.video.hazir))delete sx.varlikYok;
   var es=li.querySelector('.kr-so-gorsel'),y=gorselSatir(sx,i);
   if(es&&y)li.replaceChild(y,es);else if(es)es.remove();else if(y)li.appendChild(y);
+  if(R.canliS===sx)canliTak();
   if(odak&&y){var b=y.querySelector(odak);if(b)b.focus()}
   if(DG&&DG.dlg.open)degisZamanla();
   brifTazele();

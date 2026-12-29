@@ -125,9 +125,10 @@ test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
   // li2ux4: studyo-linkedin-yayin.js özeti yalnız yeni medyalı plan sınırı cümlesi ("… gün sonrasına planlanabilir") eklendiği için yenilendi; hak/ödeme/yasal dize değişmedi
   // li2ux4 inceleme: aynı özet yalnız iki yeni kuyruk durumu cümlesi ("Gönderi onay bekliyor / taslak olarak kuyrukta kaldı.") eklendiği için yenilendi; hak/ödeme/yasal dize değişmedi
   // kv2ux5: studyo-kurgu-yayin.js özeti yalnız kuyruk düğmesinin sınıf adı ('btn-cizgi kr-yy-planla' → 'btn-metin kr-yy-planla') değiştiği için yenilendi; hak/ödeme/yasal dize değişmedi
+  // kv2ux6: studyo-kurgu.js özeti yalnız iki yeni Vurgula duyurusu ('No room left for the highlight…' ve '… vurgusu kaldırıldı.') eklendiği için yenilendi; tabandaki 36 dize aynen duruyor
   const BEK = { "aivideo-brif.js": "63e652ae6ef5b396", "aivideo-pro-arayuz.js": "6586271d8b24df1a", "aivideo-pro-surucu.js": "76ca2f3c4af894b2", "aivideo-vp-kapi.js": "79c7e3f4523174e9",
     "chatbot.js": "f753b0b619b2a355", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "ed4ca4db78ccc4d3", "studyo-blog-yayin.js": "dbffcde2e2996062",
-    "studyo-kurgu-ses.js": "cb416001b20cedc1", "studyo-kurgu-yayin.js": "1e3b4e9a56382a8b", "studyo-kurgu.js": "3ca6e072697128f2", "studyo-linkedin-yayin.js": "aeee80aa7600f2dd" };
+    "studyo-kurgu-ses.js": "cb416001b20cedc1", "studyo-kurgu-yayin.js": "1e3b4e9a56382a8b", "studyo-kurgu.js": "febf26829710c600", "studyo-linkedin-yayin.js": "aeee80aa7600f2dd" };
   for (const f of DOSYALAR) assert.equal(metinOzet(A(f)), BEK[f], f);
 });
 
@@ -137,7 +138,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const V = { "aivideo-brif.js": ["f12", 2], "chatbot.js": ["f64", 2], "cms.js": ["f44", 2], "seo-analiz.js": ["f25", 2], "studyo-blog-yayin.js": ["f20", 2], "studyo-kurgu-ses.js": ["f15", 4],
-    "studyo-kurgu-yayin.js": ["f41", 8], "studyo-kurgu.js": ["f73", 4], "studyo-linkedin-yayin.js": ["f28", 2], "aivideo-vp-kapi.js": ["p102", 2] };
+    "studyo-kurgu-yayin.js": ["f41", 8], "studyo-kurgu.js": ["f75", 4], "studyo-linkedin-yayin.js": ["f28", 2], "aivideo-vp-kapi.js": ["p102", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

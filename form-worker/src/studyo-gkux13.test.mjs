@@ -35,6 +35,7 @@ class E {
     return { add: (...c) => { for (const k of c) if (!var_(k)) e.className = (e.className + " " + k).trim(); }, remove: (...c) => { e.className = e.className.split(/\s+/).filter((x) => !c.includes(x)).join(" "); },
       toggle: (k, v) => { if (v === undefined ? !var_(k) : v) e.classList.add(k); else e.classList.remove(k); }, contains: var_ }; }
   appendChild(c) { this.cocuk.push(c); c.parentNode = this; return c; }
+  insertBefore(c, r) { const i = this.cocuk.indexOf(r); this.cocuk.splice(i < 0 ? this.cocuk.length : i, 0, c); c.parentNode = this; return c; }
   setAttribute(k, v) { this.attrs[k] = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
   removeAttribute(k) { delete this.attrs[k]; }
@@ -50,7 +51,7 @@ function alan({ tur = "m", vid = false, en = false, deger = "", oneri = 70, max 
   const duy = [];
   const g = { el, MOD: vid ? "video" : "gorsel", VID: vid, T: en ? TEN : T, R: {}, st: null, S: { durum: (m) => duy.push(m) }, tekil: (i) => "Slayt " + (i + 1),
     guncelle() {}, sesOto() {}, setTimeout: () => 0, clearTimeout() {}, Array };
-  vm.runInNewContext(DBY + fn("function uzunNot(") + fn("function oneriSayac(") + fn("function yaziAlani(") +
+  vm.runInNewContext(DBY + fn("function uzunNot(") + fn("function oneriSayac(") + fn("function yaziAlani(") + "function vurgulaDugme(){return el('button','kr-vurgula')}" /* kv2ux6: yalnız Video'da; davranışı studyo-kv2ux6 */ +
     `\nthis.k=yaziAlani(0,${JSON.stringify(tur)},${JSON.stringify(en ? (tur === "m" ? "Screen text" : "Sub line") : (tur === "m" ? "Ekran metni" : "Alt satır"))},${JSON.stringify(deger)},${oneri},${max},2,function(){});`, g);
   const k = g.k, ta = k.bul("textarea"), say = k.hepsi().find((e) => e.className === "sayac" || e.className.startsWith("sayac ")), not = k.hepsi().find((e) => e.className === "kr-yazi-not");
   return { k, ta, say, not, duy };
@@ -181,7 +182,7 @@ test("g1) ?v: studyo-kurgu.js f39 + studyo-kurgu.css f13 yalnız Görsel + Video
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f73"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f31"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f75"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f33"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });
