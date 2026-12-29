@@ -305,7 +305,7 @@ test("inceleme #1: kayıt bloğu açılınca görünür alana kaydırılır (mes
   const g = keOrtam({ vid: false }); g.kur(); const gk = g.ctx.R.kayit; let n = 0; if (gk) { gk.scrollIntoView = () => n++; } g.api.mesgul(true); await Promise.resolve(); assert.equal(n, 0, "Görsel");
   assert.ok(islev(KE, "kayitGor").includes("if(!KL||!k||k.hidden||!k.scrollIntoView)return;"));
   assert.ok(VC.includes('  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-kayit{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4))}'));
-  const m = VC.indexOf("@media (max-width:600px){\n  /* kvux13 (AK-D1 eki)"); assert.ok(m > 0 && VC.indexOf(".kr-aktar-durum>.kr-kayit{scroll-margin-bottom") > m, "≤600 bloğunda");
+  const kk = VC.indexOf(".kr-aktar-durum>.kr-kayit{scroll-margin-bottom"), m = VC.lastIndexOf("\n@media ", kk); assert.ok(m > 0 && VC.startsWith("\n@media (max-width:600px){\n", m) && !VC.slice(m, kk).includes("\n}"), "≤600 bloğunda");
 });
 test("inceleme #3: seslendirme başlayınca/bitince bilgi satırı tazelenir (KS.sesIzle → aktarBilgiYaz; KS değişmedi)", () => {
   assert.ok(KU.includes("ctx.KS=KS;ctx.KE=KE;\n/* kvux13 inceleme #3:") && KU.includes("if(typeof KS.sesIzle==='function')KS.sesIzle(function(){aktarBilgiYaz()});"));
@@ -318,8 +318,8 @@ const HTML = { "video.html": 1, "en/video.html": 1, "gorsel.html": 0, "en/visual
 test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-video.css f35 (Video); eski sürüm hiçbir yerde kalmadı", () => {
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
-    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f65\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f34\""), h + " ek");
-    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f39\""), h + " vc");
+    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f66\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f34\""), h + " ek");
+    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f40\""), h + " vc");
   }
   const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;
   const gez = (d) => readdirSync(new URL(d, kok), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));

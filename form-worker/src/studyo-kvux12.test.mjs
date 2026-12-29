@@ -98,7 +98,7 @@ test("kvux10 / kvux6 kuralları korunur", () => {
 test("kvux12 ?v: studyo-kurgu.css f25 (Video + Görsel, TR + EN); eski f23 / f24 yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f29"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f30"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f23") && !h.includes("studyo-kurgu.css?v=f24"), p);
   }
 });

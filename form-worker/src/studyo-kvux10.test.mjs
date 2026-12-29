@@ -1,6 +1,6 @@
 // node --test src/studyo-kvux10.test.mjs — 26.12 Kısa video kvux10: oynatıcı ve sahne kartı görünümü (YOL kvux10). Ağ yok.
 // Değişen: studyo-kurgu.css (KC), studyo-kurgu.js (KU; medyaSatir + guncelle'de karelerin tazelenmesi), ?v (Video + Görsel, TR + EN).
-// Değişmeyen: Görsel'de kurulan öğeler (.kr-kaydir, .kr-kayit, ses kutusu ve süre alanı yalnız VID'de kurulur), büyük oynat düğmesi (.kr-buyuk), sunucu, metinler.
+// Değişmeyen: Görsel'de kurulan öğeler (.kr-kaydir, .kr-kayit, ses kutusu ve süre alanı yalnız VID'de kurulur), sunucu, metinler.
 // (GR-C7) forced-colors: .kr-kaydir izi CanvasText (dolu kısım Highlight), tutamaç Highlight; webkit + moz ayrı kurallar.
 // (AK-E1) görselsiz sahnenin karesi (.kr-medya-renk) videodaki zeminin renginde (--kr-renk: palet bg; Kart şablonunda palet accent, çünkü Kart
 //         tuvali vurgu rengiyle boyar); eski gradyan yedek; .kr-varlik-yok uyarı tonu korunur.
@@ -8,7 +8,7 @@
 // (GR-C8) .kr-kayit zemini --sunken, .kr-yuzde rengi --ink; çubuğun dolu kısmı amber kalır.
 // (Y3) .kr-ses-kutu accent-color --sel-mark; .kr-ses-ac ve .kr-ses-l en az bir dokunma hedefi yüksekliğinde, dikeyde ortalı.
 // (GR-C3) koşullu madde PR'dan çıktı: köşedeki düğme uzun ilk sahne metniyle (Altyazı/Kart 4:5, Altyazı 1:1) ve Minimal'in logosuyla kesişiyordu;
-//         .kr-buyuk ve etiketi tabandaki gibi (ortada) kalır.
+//         köşe yok. kv2ux1 (1.1): daire 48 px, yeri yazıya göre hesaplanır (--kr-x/--kr-y), hesap yoksa ortada.
 // ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (video.html, en/video.html, gorsel.html, en/visual.html).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -143,9 +143,9 @@ test("Y3 ses kutusu: işaret rengi --sel-mark (amber değil); satır ve etiket �
   assert.ok(KC.includes(".kr-ses-kutu:disabled{cursor:not-allowed}.kr-ses-kutu:disabled+.kr-ses-l{color:var(--ink2);cursor:not-allowed}"));
 });
 
-test("GR-C3 (koşullu) PR'dan çıktı: büyük oynat düğmesi ve etiketi tabandaki gibi ortada; köşe/küçültme kuralı yok", () => {
+test("GR-C3 (koşullu) PR'dan çıktı: sabit köşe kuralı yok; kv2ux1: daire 48 px, yeri değişkenden (yedeği orta), etiketi altında ortalı", () => {
   const b = kural(KC, ".kr-buyuk");
-  for (const p of ["left:50%", "top:50%", "width:var(--s10)", "height:var(--s10)", "background:var(--renk-perde-58)"]) assert.ok(b.includes(p), p);
+  for (const p of ["left:var(--kr-x,50%)", "top:var(--kr-y,50%)", "width:calc(var(--s8) + var(--s2))", "height:calc(var(--s8) + var(--s2))", "background:var(--renk-perde-58)"]) assert.ok(b.includes(p), p);
   assert.match(kural(KC, ".kr-buyuk:hover"), /background:var\(--renk-perde-74\)/);
   const e = kural(KC, ".kr-buyuk[data-yazi]::after");
   assert.ok(e.includes("top:100%") && e.includes("left:50%") && e.includes("transform:translateX(-50%)"));
@@ -167,8 +167,8 @@ test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — kaydırıcı, ka
 test("kvux10 ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (Video + Görsel, TR + EN); eski sürüm yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f29"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f65"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f30"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f66"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f22") && !h.includes("studyo-kurgu.js?v=f50"), p);
   }
 });
