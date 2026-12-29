@@ -95,7 +95,7 @@ function ag(liste, sahne = {}) {
     if (yol === "/publish/jobs" && yontem === "GET" && liste === "hata" && !istek.some((x, i) => i < istek.length - 1 && x.yol === yol && x.yontem === "GET")) return cevap(500, { ok: false, error: "server" });
     if (yol === "/publish/jobs" && yontem === "GET" && liste === "hata") return cevap(200, { ok: true, media_types: ["image", "video"], jobs: [], ...LISTE.medya });
     if (yol === "/publish/jobs" && yontem === "GET") return cevap(200, { ok: true, media_types: ["image", "video"], jobs: [], ...LISTE[liste] });
-    if (yol === "/publish/media" && sahne.yukle && sahne.yukle.length) { const h = sahne.yukle.shift(); if (h === "kopuk") return kopuk(); if (h) return cevap(h[0], { ok: false, error: h[1] }); }
+    if (yol === "/publish/media" && sahne.yukle && sahne.yukle.length) { const h = sahne.yukle.shift(); if (h && h.then) return h.then((x) => (x ? cevap(x[0], { ok: false, error: x[1] }) : cevap(200, { ok: true, url: "https://m.test/gec.mp4" }))); /* söz: cevap testin elinde */ if (h === "kopuk") return kopuk(); if (h) return cevap(h[0], { ok: false, error: h[1] }); }
     if (yol === "/publish/media") return cevap(200, { ok: true, url: "https://m.test/" + istek.length + ".mp4" });
     if (yol === "/publish/jobs" && yontem === "POST") {
       const eski = isler.find((x) => x.rid === govde.rid);
@@ -391,15 +391,77 @@ test("9.1) tek canlı bölge: sonuç ya da hata cümlesi S.durum ile ikinci kez 
   }
 });
 
+/* ---------- inceleme düzeltmeleri ---------- */
+test("inceleme 1) yükleme sürerken video, açıklama ya da kanal değişirse sonuç yeni hâli 'gönderildi' göstermez: form geri gelir", async () => {
+  for (const vid of [true, false]) for (const [ne, yap] of [
+    ["video", (o) => { o.kopru.st.sahneler[0].metin = "Yüklenirken değişti"; o.kok.dispatchEvent({ type: "input", target: o.kok }); }],
+    ["açıklama", (o) => { const ta = o.kart.querySelector("textarea"); ta.value = "Başka"; ta.dispatchEvent({ type: "input", target: ta }); }],
+    ["kanal", (o) => sec(o.kart, "ig_story", true)]]) {
+    let birak; const o = kopruKur({ vid, sahne: { yukle: [new Promise((c) => { birak = c; })] } }), kn = vid ? "ig_reels" : "ig_post"; await hazirKart(o, [kn]);
+    gonderD(o.kart).click();
+    assert.ok(await bitene(() => /^Yükleniyor/.test(adim(o.kart).textContent) ), ne);
+    assert.ok(gonderD(o.kart).hasAttribute("aria-busy"), "iş sürüyor"); yap(o); birak(null);
+    await bosta(o); await bekle(10);
+    assert.match(cikti(o.kart).textContent, /^Planlandı: /, ne);
+    assert.equal(eylem(o.kart).hidden, false, ne + ": form geri gelir"); assert.equal(baskaD(o.kart), null);
+    assert.equal(kanal(o.kart, kn).checked, ne === "video", ne + ": aynı gönderi ikinci kez seçili kalmaz, değişen video seçili kalır");
+  }
+});
+
+test("inceleme 1) stüdyodaki gönderi açıklaması başarıdan sonra değişirse form geri gelir", async () => {
+  const o = kopruKur(); await hazirKart(o, ["ig_reels"]); await yayinla(o); assert.equal(eylem(o.kart).hidden, true);
+  const a = o.d.createElement("textarea"); a.className = "kr-ack"; a.value = "Yeni açıklama"; o.kok.dispatchEvent({ type: "input", target: a });
+  assert.equal(eylem(o.kart).hidden, false); assert.equal(o.kart.querySelector("textarea").value, "Yeni açıklama");
+});
+
+test("inceleme 2) hatadan sonra video değişirse 'yeniden kaydedilmez' sözü kalkar, düğmeler doğru adı alır (hata sırasında değişse de)", async () => {
+  for (const [dil, once, ad] of [["tr", "Önceki videoyu indir", "Yayınla"], ["en", "Download the previous video", "Publish"]]) {
+    const o = kopruKur({ dil, sahne: { ac: { youtube: [SUNUCU] } } });
+    await hazirKart(o); await yayinla(o); assert.ok(cikti(o.kart).querySelector(".kr-yy-hazir"));
+    o.kok.dispatchEvent({ type: "input", target: o.kok }); await bekle(10);
+    assert.ok(cikti(o.kart).querySelector(".kr-yy-hazir"), "video aynıysa söz yerinde");
+    o.kopru.st.sahneler[0].metin = "Değişti"; o.kok.dispatchEvent({ type: "input", target: o.kok }); await bekle(10);
+    assert.equal(cikti(o.kart).querySelector(".kr-yy-hazir"), null);
+    assert.equal(etiket(indirD(o.kart)), once); assert.equal(etiket(gonderD(o.kart)), ad);
+    await yayinla(o); assert.equal(o.uretim.n, 2);
+  }
+  let birak; const g = kopruKur({ vid: false, sahne: { yukle: [new Promise((c) => { birak = c; })] } }); await hazirKart(g, ["ig_post"]);
+  gonderD(g.kart).click(); assert.ok(await bitene(() => g.duy.some((x) => /yükleniyor/.test(x))));
+  g.kopru.st.sahneler[0].metin = "Hata gelmeden değişti"; birak(SUNUCU); await bosta(g); await bekle(4);
+  assert.equal(cikti(g.kart).querySelector(".kr-yy-hazir"), null); assert.equal(etiket(indirD(g.kart)), "Önceki görselleri indir");
+});
+
+test("inceleme 3) 25 MB uyarısı kayıt başlarken duyurulur (tek duyuru); İptal çerçeveli düğme", async () => {
+  for (const [dil, soz] of [["tr", /sürer\. Bu video 25 MB sınırını aşabilir/], ["en", /It takes about .*\. This video may go over the 25 MB/]]) {
+    const o = kopruKur({ dil, toplam: 60, uret: () => new Promise(() => {}) }); await hazirKart(o); gonderD(o.kart).click();
+    assert.equal(o.duy.filter((x) => soz.test(x)).length, 1); assert.equal(o.duy.filter((x) => /25 MB/.test(x)).length, 1);
+    assert.ok(ilerle(o.kart).querySelector(".kr-yy-iptal").sinifVar("btn-cizgi"));
+  }
+});
+
+test("inceleme 4) cevabı kaybolan iş planlıyken yeni saatle denenirse saatin değişmediği söylenir; 'Hemen' tekrarında söylenmez", async () => {
+  for (const planli of [true, false]) {
+    const o = kopruKur({ sahne: { approve: { youtube: ["kopuk"] } } }); await hazirKart(o, ["youtube"]); await yayinla(o);
+    o.isler[0].run_at = new Date(Date.now() - (planli ? 0 : 180000)).toISOString();
+    if (planli) {
+      const pl = o.kart.querySelectorAll("input").filter((i) => i.type === "radio")[1]; pl.checked = true; pl.dispatchEvent({ type: "change", target: pl });
+      const ti = o.kart.querySelectorAll("input").find((i) => i.type === "datetime-local");
+      ti.value = new Date(Date.now() + 3 * 3600e3 + 2 * 86400e3).toISOString().slice(0, 16);
+    }
+    await yayinla(o); assert.equal(o.isler.length, 1); assert.match(cikti(o.kart).textContent, /^Planlandı: /);
+    assert.equal(!!cikti(o.kart).querySelector(".kr-yy-eski"), planli);
+  }
+});
+
 test("kapanan kart hazır dosyayı bırakır (AI Video, Editör)", async () => {
   const o = genelKur({ sahne: { yukle: [SUNUCU] } }); await hazirKart(o); await yayinla(o);
   assert.match(YY, /ky\.birak\(\)/); o.kapat(); assert.equal(o.kart.parentNode, null);
 });
 
-test("?v: studyo-kurgu-yayin.js f34 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
+test("?v: studyo-kurgu-yayin.js f35 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
   for (const f of ["video", "en/video", "gorsel", "en/visual", "ai-video", "en/ai-video", "editor", "en/editor"]) {
     const h = readFileSync(new URL("../../sites/app.socialmediacorner.co/" + f + ".html", import.meta.url), "utf8");
-    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f34"], f);
+    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f35"], f);
   }
 });
 
