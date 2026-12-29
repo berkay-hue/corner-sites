@@ -1,5 +1,5 @@
-// node --test src/smc-kutuphane-kt2ux7.test.mjs — Kütüphane kt2ux7 (29.12): önizleme penceresi. Yalnız istemci (varlik-sayfa.js f55, varlik.css f46).
-// 1 UX-10 iskelet, CSS, sıra, kaydırma · 2 HI-9 sayfa sınırında Sonraki · 3 HI-11 hata nedeni, 404'te listeden düşme · ?v
+// node --test src/smc-kutuphane-kt2ux7.test.mjs — Kütüphane kt2ux7 (29.12): önizleme penceresi. Yalnız istemci (varlik-sayfa.js f56, varlik.css f47).
+// 1 UX-8 iskelet, CSS, sıra, kaydırma · 2 VE-8 sayfa sınırında Sonraki · 3 VE-3 hata nedeni, 404'te listeden düşme · ?v
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -93,12 +93,12 @@ test("1 sıra: süzgeçsizde kota.adet, aramada/türde yüklenen sayı ve sonrak
 
 /* ---------- 1 kaydırma ---------- */
 function kayKur(olcek = 1) {
-  const gec = [], c = vm.createContext({ Math, window: { visualViewport: { scale: olcek } }, onizGec: (y) => gec.push(y) });
+  const gec = [], c = vm.createContext({ Math, d: { fullscreenElement: null }, window: { visualViewport: { scale: olcek } }, onizGec: (y) => gec.push(y) });
   vm.runInContext("var kay=null;" + f("kayBas", "kayBit") + ";this.b=kayBas;this.e=kayBit", c);
   const video = { getBoundingClientRect: () => ({ bottom: 500, height: 400 }) };
-  return { gec, c, at(x, y, { bas = [200, 200], vid = false, parmak = 1 } = {}) {
+  return { gec, c, at(x, y, { bas = [200, 200], vid = false, dugme = false, parmak = 1 } = {}) {
     const p = { clientX: bas[0], clientY: bas[1] };
-    c.b({ touches: Array(parmak).fill(p), target: { closest: () => (vid ? video : null) } });
+    c.b({ touches: Array(parmak).fill(p), target: { closest: (q) => (q === "video" && vid ? video : q === "button" && dugme ? {} : null) } });
     c.e({ touches: [], changedTouches: [{ clientX: bas[0] + x, clientY: bas[1] + y }] });
     return gec.splice(0); } };
 }
@@ -111,6 +111,8 @@ test("1 kaydırma: video denetim şeridinde, iki parmakta ve yakınlaştırılm�
   const k = kayKur();
   assert.deepEqual(k.at(-120, 0, { vid: true, bas: [200, 450] }), []); assert.deepEqual(k.at(-120, 0, { vid: true, bas: [200, 300] }), [1]);
   assert.deepEqual(k.at(-120, 0, { parmak: 2 }), []); assert.deepEqual(kayKur(2).at(-120, 0), []);
+  /* inceleme: ‹ › düğmesinden başlayan parmak (düğme zaten geçirir) ve tam ekran video kaydırma sayılmaz */
+  assert.deepEqual(k.at(-120, 0, { dugme: true }), []); k.c.d.fullscreenElement = {}; assert.deepEqual(k.at(-120, 0), []); k.c.d.fullscreenElement = null; assert.deepEqual(k.at(-120, 0), [1]);
   assert.equal((KOD.match(/onSahne\.addEventListener\('touch(start|end|cancel)',[^\n]*\{passive:true\}\)/g) || []).length, 3);
 });
 
@@ -125,17 +127,17 @@ function devamKur({ sayfalar, liste = ["1", "2"], en = false } = {}) {
   c.liste = liste.map((id) => ({ id }));
   c.yukleListe = (devam) => { assert.equal(devam, true); t.istek++; return new Promise((r, x) => { t.coz = () => { const s = sayfalar.shift();
     if (s.hata) { c.S.onizHata = s.hata; r(false); } else if (s.at) x(new Error("x")); else { c.liste.push(...s.oge); c.S.sonraki = s.son || null; r(true); } }; }); };
-  vm.runInContext(f("onizKomsu", "onizDaha", "onizNot", "onizGec", "onizDevam") + ";this.g=onizGec", c);
+  vm.runInContext("var onBekNo=0;" + f("onizKomsu", "onizDaha", "onizNot", "onizGec", "devamBirak", "onizDevam") + ";this.g=onizGec;this.birak=devamBirak", c);
   t.c = c; return t;
 }
-test("2 HI-9: son dosyada Sonraki sayfayı getirir ve ilk yeni dosyaya geçer; çift basış tek istek; beklerken aria-busy", async () => {
+test("2 VE-8: son dosyada Sonraki sayfayı getirir ve ilk yeni dosyaya geçer; çift basış tek istek; beklerken aria-busy", async () => {
   const t = devamKur({ sayfalar: [{ oge: [{ id: "3" }] }] });
   assert.equal(t.c.g(1), true); assert.equal(t.c.g(1), true); assert.equal(t.istek, 1);
   assert.equal(t.c.onSonraki.getAttribute("aria-busy"), "true"); assert.equal(t.c.onDuyuru.textContent, "Sıradaki dosyalar yükleniyor…");
   t.coz(); await bekle();
   assert.deepEqual(t.acilan, ["3"]); assert.equal(t.c.onSonraki.getAttribute("aria-busy"), null); assert.equal(t.c.S.onizBekler, false);
 });
-test("2 HI-9: hata → düğme geri gelir, neden pencerenin içinde, yeniden basınca yeni istek; beklenmeyen hatada genel metin", async () => {
+test("2 VE-8: hata → düğme geri gelir, neden pencerenin içinde, yeniden basınca yeni istek; beklenmeyen hatada genel metin", async () => {
   const t = devamKur({ sayfalar: [{ hata: "HATA" }, { at: 1 }, { oge: [{ id: "3" }] }] });
   t.c.g(1); t.coz(); await bekle();
   assert.equal(t.c.onNot.textContent, "HATA"); assert.equal(t.c.onNot.hidden, false); assert.equal(t.c.onDuyuru.textContent, "HATA");
@@ -143,16 +145,38 @@ test("2 HI-9: hata → düğme geri gelir, neden pencerenin içinde, yeniden bas
   t.c.g(1); assert.equal(t.c.onNot.hidden, true, "yeni denemede eski neden kalkar"); t.coz(); await bekle(); assert.equal(t.c.onNot.textContent, "GENEL");
   t.c.g(1); t.coz(); await bekle(); assert.equal(t.istek, 3); assert.deepEqual(t.acilan, ["3"]);
 });
-test("2 HI-9: hep PDF gelen sayfa atlanır; hiç dosya kalmadıysa söylenir (TR/EN)", async () => {
+test("2 VE-8: hep PDF gelen sayfa atlanır; hiç dosya kalmadıysa söylenir (TR/EN)", async () => {
   const t = devamKur({ sayfalar: [{ oge: [{ id: "3", mime: "pdf" }], son: "s2" }, { oge: [{ id: "4" }] }] });
   t.c.g(1); t.coz(); await bekle(); assert.equal(t.istek, 2); t.coz(); await bekle(); assert.deepEqual(t.acilan, ["4"]);
   for (const [en, m] of [[false, "Önizlenecek başka dosya yok."], [true, "No more files to preview."]]) {
     const u = devamKur({ en, sayfalar: [{ oge: [{ id: "3", mime: "pdf" }] }] }); u.c.g(1); u.coz(); await bekle(); assert.equal(u.c.onNot.textContent, m); assert.deepEqual(u.acilan, []); }
 });
-test("2 HI-9: yüklenirken kapanan ya da başka dosyaya geçilen önizleme ilerlemez; sayfa kalmadıysa Sonraki sessizce false", async () => {
+test("2 VE-8: yüklenirken kapanan ya da başka dosyaya geçilen önizleme ilerlemez; sayfa kalmadıysa Sonraki sessizce false", async () => {
   const t = devamKur({ sayfalar: [{ oge: [{ id: "3" }] }] }); t.c.g(1); t.c.dOn.open = false; t.coz(); await bekle(); assert.deepEqual(t.acilan, []); assert.deepEqual(t.bildir, []);
   const u = devamKur({ sayfalar: [{ oge: [{ id: "3" }] }] }); u.c.g(1); u.c.g(-1); u.coz(); await bekle(); assert.deepEqual(u.acilan, ["1"]); assert.equal(u.bas, "1", "sıra ve oklar tazelenir");
   const s = devamKur({ sayfalar: [] }); s.c.S.sonraki = null; assert.equal(s.c.g(1), false); assert.equal(s.istek, 0);
+});
+
+test("2 inceleme: beklerken kapanıp aynı dosya yeniden açılırsa eski yanıt ilerletmez; aria-busy kalkar, Sonraki yeniden basılabilir", async () => {
+  assert.ok(KOD.includes("dOn.addEventListener('close',function(){devamBirak();medyaBirak();"));
+  const t = devamKur({ sayfalar: [{ oge: [{ id: "3" }] }] }); t.c.g(1); t.c.dOn.open = false; t.c.birak();
+  assert.equal(t.c.onSonraki.getAttribute("aria-busy"), null); assert.equal(t.c.S.onizBekler, false);
+  t.c.dOn.open = true; t.coz(); await bekle(); assert.deepEqual(t.acilan, []); assert.equal(t.bas, "2", "sıra ve oklar tazelenir"); assert.equal(t.c.onNot.textContent, "");
+  /* yeniden açılınca yeni basış: eski yanıt yeni beklemeyi bitirmez */
+  const u = devamKur({ sayfalar: [{ hata: "ESKİ" }, { oge: [{ id: "3" }] }] }); u.c.g(1); const eski = u.coz; u.c.birak(); u.c.g(1); const yeni = u.coz; assert.equal(u.istek, 2);
+  eski(); await bekle(); assert.equal(u.c.S.onizBekler, true); assert.equal(u.c.onSonraki.getAttribute("aria-busy"), "true"); assert.equal(u.c.onNot.textContent, "");
+  yeni(); await bekle(); assert.deepEqual(u.acilan, ["3"]);
+  /* kapalıyken beklenmeyen hata sayfada bildirilir; ana görünüm kapandıysa (kilit) yeniden açılan önizleme de kapanır */
+  const h = devamKur({ sayfalar: [{ at: 1 }] }); h.c.g(1); h.c.dOn.open = false; h.c.birak(); h.coz(); await bekle(); assert.deepEqual(h.bildir, ["GENEL"]);
+  const k = devamKur({ sayfalar: [{ oge: [] }] }); k.c.g(1); k.c.birak(); k.c.ana.hidden = true; k.coz(); await bekle(); assert.equal(k.c.dOn.open, false);
+});
+test("2 inceleme: ‹ › grubu gizlenirken odak içindeyse başlığa geçer, dışarıdaysa taşınmaz", () => {
+  for (const ic of [true, false]) {
+    const D = dom(), g = D.el("div"), b = D.el("button"), bas = D.el("h2"), dis = D.el("button"); g.appendChild(b); (ic ? b : dis).focus();
+    const c = vm.createContext({ str, L: (tr) => tr, DIL: "tr", d: D.d, window: {}, onBas: bas, onMeta: D.el("p"), onYayin: null, onSira: null, onGezK: g, onOnceki: null, onSonraki: b, onizSira: () => "", onizKomsu: () => null, onizDaha: () => false, metaYaz: () => "", gecAyarla() {} });
+    vm.runInContext(f("onizBas") + ";this.b=onizBas", c); c.b({ id: "1", ad: "a" });
+    assert.equal(g.hidden, true); assert.equal(D.aktif, ic ? bas : dis);
+  }
 });
 
 /* ---------- 3 hata nedeni ---------- */
@@ -160,35 +184,41 @@ function hataKur({ blob = () => Promise.reject(new Error("durum")), imza }) {
   const D = dom(), t = { imza: 0, oturum: 0, dustu: [], bildir: [], tik: 0, D };
   const govde = D.bagla(D.el("div")), c = vm.createContext({ str, L: (tr) => tr, DIL: "tr", d: D.d, el: D.el, Object, Math, Number, isFinite, String, Promise,
     $: (s, k) => (k.cocuk || []).find((x) => x.sinif.has(s.slice(1))) || null, ekle: (p, ...x) => { x.forEach((y) => y && p.appendChild(y)); return p; }, onGovde: govde, onBas: D.bagla(D.el("h2")), onDuyuru: D.el("p"), onNot: D.el("p"), onSira: D.el("span"),
-    onIndir: D.bagla(D.el("button")), onDuz: D.bagla(D.el("button")), dOn: { open: true }, medyaBirak() { govde.textContent = ""; }, dosyaYok: (id) => t.dustu.push(id), videoKoru() {}, onId: "7", onYukNo: 0,
+    onIndir: D.bagla(D.el("button")), onDuz: D.bagla(D.el("button")), dOn: { open: true }, medyaBirak() { govde.textContent = ""; }, dosyaYok: (id, sessiz) => { t.dustu.push(id); t.sessiz = sessiz; }, videoKoru() {}, onId: "7", onYukNo: 0,
     a: { genelHata: () => t.oturum++, bildir: (m) => t.bildir.push(m), mesgul: () => () => {} }, tikla: () => t.tik++, bul: () => G,
-    V: { blobUrl: blob, imza: (id) => { t.imza++; return imza(id); }, hataMesaj: (j) => "HATA:" + j._s, metin: (k) => "METIN:" + k } });
+    V: { blobUrl: blob, imza: () => { throw new Error("önbellekteki imza sorulmaz"); }, imzaYenile: (id) => { t.imza++; return imza(id); }, hataMesaj: (j) => "HATA:" + j._s, metin: (k) => "METIN:" + k } });
   vm.runInContext(f("onizNot", "medyaGizle", "gorselNeden", "onizYok", "onizYukle", "indirHata") + ";this.y=onizYukle;this.ih=indirHata;this.gn=gorselNeden", c);
   t.c = c; t.govde = govde; t.dugme = () => { const r = []; (function g(x) { if (x.tagName === "BUTTON") r.push(x); x.cocuk.forEach(g); })(govde); return r; };
   return t;
 }
 const G = { id: "7", tur: "gorsel", mime: "image/png", ad: "Kapak.png", en: 10, boy: 10, durum: "hazir" };
+const YOK = "Bu dosya artık kütüphanende yok, listeden çıkardık.";
 const red = (s) => () => Promise.reject({ _s: s });
-test("3 HI-11: görsel 404 → bir kez imza, neden yazılır, Yeniden dene yok, İndir/Düzenle kapanır, kart düşer", async () => {
+test("3 VE-3: görsel 404 → bir kez imza, neden yazılır, Yeniden dene yok, İndir/Düzenle kapanır, kart düşer", async () => {
   const t = hataKur({ imza: red(404) }); t.c.onIndir.focus(); t.c.y(G); await bekle();
-  assert.equal(t.imza, 1); assert.equal(t.govde.textContent, "HATA:404"); assert.equal(t.dugme().length, 0); assert.deepEqual(t.dustu, ["7"]);
+  assert.equal(t.imza, 1); assert.equal(t.govde.textContent, YOK); assert.equal(t.dugme().length, 0); assert.deepEqual(t.dustu, ["7"]); assert.equal(t.sessiz, true, "neden pencerede: arkada toast yok");
   const m = t.govde.cocuk[0]; assert.equal(m.tagName, "IMG"); assert.ok(m.sinif.has("vk-oniz__medya--bekle") && m.getAttribute("width") === "10", "gizli medya yer tutar: pencere küçülmez");
-  assert.equal(t.c.onIndir.disabled, true); assert.equal(t.c.onDuz.disabled, true); assert.equal(t.D.aktif, t.c.onBas, "odak kapanan düğmede kalmaz"); assert.equal(t.c.onDuyuru.textContent, "HATA:404");
+  assert.equal(t.c.onIndir.disabled, true); assert.equal(t.c.onDuz.disabled, true); assert.equal(t.D.aktif, t.c.onBas, "odak kapanan düğmede kalmaz"); assert.equal(t.c.onDuyuru.textContent, YOK);
 });
-test("3 HI-11: 500 ya da imza sorunsuz → bugünkü metin ve Yeniden dene; 401 → oturum yolu; kart kalır", async () => {
+test("3 VE-3: 500 ya da imza sorunsuz → bugünkü metin ve Yeniden dene; 401 → oturum yolu; kart kalır", async () => {
   for (const imza of [red(500), () => Promise.resolve({ url: "x" })]) {
     const t = hataKur({ imza }); t.c.y(G); await bekle();
     assert.equal(t.imza, 1); assert.equal(t.dugme().length, 1); assert.ok(!t.govde.textContent.includes("HATA:")); assert.deepEqual(t.dustu, []); assert.equal(t.oturum, 0); }
   const t = hataKur({ imza: red(401) }); t.c.y(G); await bekle(); assert.equal(t.oturum, 1); assert.deepEqual(t.dustu, []);
 });
-test("3 HI-11: indirme — 404 pencerede neden, dışarıda yalnız düşme; 500 içeride not, dışarıda bildirim; 401 oturum", () => {
-  const t = hataKur({ imza: red(404) }); t.c.ih("7", { _s: 404 }); assert.equal(t.govde.textContent, "HATA:404"); assert.deepEqual(t.dustu, ["7"]);
+test("3 VE-3: indirme — 404 pencerede neden, dışarıda yalnız düşme; 500 içeride not, dışarıda bildirim; 401 oturum", () => {
+  const t = hataKur({ imza: red(404) }); t.c.ih("7", { _s: 404 }); assert.equal(t.govde.textContent, YOK); assert.deepEqual(t.dustu, ["7"]);
   const u = hataKur({ imza: red(500) }); u.c.ih("7", null); assert.equal(u.c.onNot.textContent, "METIN:genel"); assert.deepEqual(u.bildir, []);
-  u.c.dOn.open = false; u.c.ih("7", null); assert.deepEqual(u.bildir, ["METIN:genel"]); u.c.ih("7", { _s: 404 }); assert.deepEqual(u.dustu, ["7"]); u.c.ih("7", { _s: 401 }); assert.equal(u.oturum, 1);
+  u.c.dOn.open = false; u.c.ih("7", null); assert.deepEqual(u.bildir, ["METIN:genel"]); u.c.ih("7", { _s: 404 }); assert.deepEqual(u.dustu, ["7"]); assert.ok(!u.sessiz, "pencere dışında toast"); u.c.ih("7", { _s: 401 }); assert.equal(u.oturum, 1);
   assert.ok(/gorselNeden\(id\)\.then\(function\(j\)\{bit\(\);indirHata\(id,j\)\}\)/.test(kes(KOD, "function indir(")));
 });
 
-test("3 HI-11: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki/sonraki saklanan komşuyla sürer; odak yandaki karta", () => {
+test("3 inceleme: Yeniden dene ve İndir, önceki denemenin notunu kaldırır (pencere dışındaki indirme nota dokunmaz)", () => {
+  const t = hataKur({ blob: () => new Promise(() => {}), imza: red(500) }); t.c.ih("7", null); assert.equal(t.c.onNot.hidden, false);
+  t.c.y(G); assert.equal(t.c.onNot.textContent, ""); assert.equal(t.c.onNot.hidden, true);
+  assert.ok(kes(KOD, "function indir(").includes("if(dOn&&dOn.open&&onId===id)onizNot('');"));
+});
+test("3 VE-3: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki/sonraki saklanan komşuyla sürer; odak yandaki karta", () => {
   const t = { cikan: [], kota: 0, toast: [], odak: [] }, kart = (id) => ({ getAttribute: () => id, contains: (x) => x === "ic" + id });
   const k = ["1", "2", "3"].map(kart); k.forEach((x, i) => { x.nextElementSibling = k[i + 1] || null; x.previousElementSibling = k[i - 1] || null; });
   const c = vm.createContext({ str, S: {}, L: (tr) => tr, d: { activeElement: "ic2" }, bul: (id) => c.l.find((v) => v.id === id), kartBul: (id) => k[id - 1], onizlenir: () => true, gorunen: () => c.l,
@@ -200,10 +230,11 @@ test("3 HI-11: dosyaYok kartı düşürür, kotayı tazeler, toast verir; öncek
   assert.deepEqual(t.cikan, ["2"]); assert.equal(t.kota, 1); assert.equal(t.toast.length, 1); assert.equal(t.toast[0].tur, "hata"); assert.ok(t.toast[0].metin.includes("Dosya 2")); assert.deepEqual(t.odak, ["3"]);
   assert.equal(c.k("2", -1), "1"); assert.equal(c.k("2", 1), "3");
   c.y("2"); assert.equal(t.toast.length, 1, "ikinci kez düşmez");
+  c.d.activeElement = "ic3"; c.y("3", true); assert.deepEqual(t.cikan, ["2", "3"]); assert.equal(t.kota, 2); assert.equal(t.toast.length, 1, "sessiz: toast yok"); assert.deepEqual(t.odak, ["3"], "sessiz: odak pencerede kalır");
 });
 
-test("?v: varlik-sayfa f55, varlik.css f46 (TR/EN), aivideo-klip-arayuz f45 + VCSS f46 (AI Video TR/EN)", () => {
-  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f55")); assert.ok(h.includes("/assets/varlik.css?v=f46")); }
-  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f55")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f46"));
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f45"));
+test("?v: varlik-sayfa f56, varlik.css f47 (TR/EN), aivideo-klip-arayuz f46 + VCSS f47 (AI Video TR/EN)", () => {
+  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f56")); assert.ok(h.includes("/assets/varlik.css?v=f47")); }
+  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f56")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f47"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f46"));
 });

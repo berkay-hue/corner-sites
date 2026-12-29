@@ -1,4 +1,5 @@
-/* varlik.css?v=f46 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f47 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f47 (kt2ux7 inceleme + son ?v artışı): forced-colors'ta sayfa beklenirken Sonraki noktalı çerçeveli.
    f46 (kt2ux7): önizlemede önceki/sonraki medyanın kenarında (.vk-oniz-sahne), ≤560'ta medya 60dvh ve İndir ile Düzenle tek satırda.
    f45 (kt2ux6 + son ?v artışı): kart tek sütunlu esnek kutu (görünüm aynı; "Daha fazla" ve Seç'te yerleşim süresi düşer); listenin sonuna atlama
    bağlantısı (.vk-atla, kit ck-atla) ve odakta görünen sonuç satırı (.vk-son).
@@ -676,7 +677,7 @@ body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .vk-dlg-bas .vk-meta{margin:0;overflow-wrap:anywhere}
 .vk-dlg-x{flex:none;min-width:var(--kontrol);padding-inline:0}
 .vk-oniz-alt{align-items:center}
-/* kt2ux7 (UX-10): sıra ("3 / 70") meta satırının başında; önceki/sonraki medyanın iki kenarında bindirilmiş 44×44, dikey ortada (videonun
+/* kt2ux7 (UX-8): sıra ("3 / 70") meta satırının başında; önceki/sonraki medyanın iki kenarında bindirilmiş 44×44, dikey ortada (videonun
    alt denetimlerine değmez). touch-action: yatay parmak hareketi sayfanın (dosya geçişi), dikey kaydırma ve iki parmak tarayıcının */
 #vk-oniz-sira:not(:empty)::after{content:" · "}
 .vk-oniz-sahne{position:relative;display:grid;flex-shrink:0;min-width:0;touch-action:pan-y pinch-zoom}
@@ -701,6 +702,7 @@ body[data-sayfa="kutuphane"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]{
   body[data-sayfa="kutuphane"] dialog.dlg-k[open] .btn-ana{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
   body[data-sayfa="kutuphane"]:has(dialog.dlg-k[open]) #icerik [data-ck-birincil]{forced-color-adjust:auto;background:Canvas;border-color:CanvasText;color:CanvasText}
   #dlg-vk-oniz .vk-oniz-gec[aria-disabled="true"]{border-color:GrayText;color:GrayText}
+  #dlg-vk-oniz .vk-oniz-gec[aria-busy="true"]{border-style:dotted}
   #vk-oniz-govde{border:1px solid CanvasText}
   /* gölge zorunlu renklerde yok: pencere kenarı görünür kalsın */
   :is(#dlg-vk-oniz,#dlg-vk-duz)>.dlg{border:1px solid CanvasText}

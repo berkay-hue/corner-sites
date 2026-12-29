@@ -173,7 +173,7 @@ test("3b onizGec: uçta false (önizleme değişmez); geçişte onizAc(n), onGez
 /* ---------- 4 başlık satırı ---------- */
 function basKur({ en = false, yayin = "uygun", once = null, sonra = null } = {}) {
   const D = dom();
-  const ctx = vm.createContext({ L: (tr, e) => (en ? e : tr), str: (x) => (x == null ? "" : String(x)), DIL: en ? "en" : "tr",
+  const ctx = vm.createContext({ L: (tr, e) => (en ? e : tr), str: (x) => (x == null ? "" : String(x)), DIL: en ? "en" : "tr", d: D.d,
     onBas: D.el("h2"), onMeta: D.el("p"), onYayin: D.el("p"), onSira: D.el("span"), onizSira: () => "3 / 70", onizDaha: () => false, onOnceki: D.el("button"), onSonraki: D.el("button"), onGezK: D.el("div"),
     metaYaz: (v) => "META:" + v.ad, onizKomsu: (id, y) => (y < 0 ? once : sonra),
     window: { smcVarlikYayin: { kutDurum: () => true, durum: () => yayin, neden: (st) => "NEDEN:" + st } } });
@@ -208,7 +208,7 @@ function yukKur({ en = false, blob, imza } = {}) {
   const ctx = vm.createContext({ L: (tr, e) => (en ? e : tr), str: (x) => (x == null ? "" : String(x)), DIL: en ? "en" : "tr", d: D.d, el: D.el,
     ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, onGovde: govde, onBas: bas, onDuyuru: D.el("p"), dOn: { open: true },
     a: { genelHata() {} }, $: (s, k) => (k.cocuk || []).find((x) => x.sinif.has(s.slice(1))) || null, onSira: D.el("span"), onIndir: null, onDuz: null, dosyaYok() {}, medyaBirak() { govde.textContent = ""; },
-    V: { blobUrl: blob, imza: imza || (() => Promise.resolve({ url: "x" })), hataMesaj: (j) => "HATA:" + j._s, metin: (k) => "METIN:" + k }, videoKoru: (m, id) => koru.push([m.src || null, id]),
+    onizNot() {}, V: { blobUrl: blob, imza: imza || (() => Promise.resolve({ url: "x" })), imzaYenile: imza || (() => Promise.resolve({ url: "x" })), hataMesaj: (j) => "HATA:" + j._s, metin: (k) => "METIN:" + k }, videoKoru: (m, id) => koru.push([m.src || null, id]),
     Object, Math, Number, isFinite, String });
   ctx.bul = (id) => ctx.__liste[id];
   vm.runInContext("var onId=null,onYukNo=0;" + kes(KOD, "function gorselNeden(") + kes(KOD, "function medyaGizle(") + kes(KOD, "function onizYok(") + kes(KOD, "function onizYukle(") + ";this.y=onizYukle;this.idAyarla=function(x){onId=x}", ctx);
@@ -353,7 +353,7 @@ test("7 UX-7: açık diyalogda .btn-ana amber, sayfanın birincili nötr, forced
 /* ---------- 8 korunanlar ---------- */
 test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açma/kaydetme, meta ve yayın düğmesi işlevleri bayt bayt aynı; yeni kod hak/fiyat/viral alanına girmez", () => {
   const kd = KOD.slice(KOD.indexOf("var KOTA_DOLU_M="), KOD.indexOf(";", KOD.indexOf("var KOTA_DOLU_M=")) + 1);
-  const bek = { "function kotaCiz(": "98ba86e7b27e2604", "function kilitGoster(": "410a1d54c5fa2c5c" /* ktux13: kilit kartında başlık "Kütüphane"ye döner (baslikAyarla) + geri bağlantısı odağı; kilit metni aynı */, "function videoKoru(": "9c1a0d289f89b52a", "function indir(": "0d0976f5ebcc9134" /* kt2ux7: hata nedeni gorselNeden + indirHata */,
+  const bek = { "function kotaCiz(": "98ba86e7b27e2604", "function kilitGoster(": "410a1d54c5fa2c5c" /* ktux13: kilit kartında başlık "Kütüphane"ye döner (baslikAyarla) + geri bağlantısı odağı; kilit metni aynı */, "function videoKoru(": "9c1a0d289f89b52a", "function indir(": "ecdf9e38e5b8153b" /* kt2ux7: hata nedeni gorselNeden + indirHata; önizlemedeki eski not yeni denemede kalkar */,
     "function duzAc(": "ebb59b97912df549", "function metaYaz(": "e75aa2793d126a8f" /* kt2ux5: boyut her genişlikte en×boydan önce */, "function yayinDugme(": "bf8406a56d4da0c2" };
   for (const [b, h] of Object.entries(bek)) assert.equal(hsh(kes(KOD, b)), h, b);
   assert.equal(hsh(kd), "26f412e1ffe6fbad", "KOTA_DOLU_M");
@@ -362,7 +362,7 @@ test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açm
   /* yeni dize yok: J'de yalnız var olan dizeler (Yeniden dene, Önizleme hazırlanıyor…, Adsız dosya) */
   const diz = new Set((yeni.match(/L\('[^']*','[^']*'\)/g) || []));
   for (const s of diz) assert.ok(["L('Önizleme hazırlanıyor…','Preparing preview…')", "L('Yeniden dene','Try again')", "L('Adsız dosya','Untitled file')", "L('Örnek kipte önizleme yok.','No preview in sample mode.')",
-    /* kt2ux7 */ "L('Sıradaki dosyalar yükleniyor…','Loading more files…')", "L('Önizlenecek başka dosya yok.','No more files to preview.')"].includes(s), s);
+    /* kt2ux7 */ "L('Sıradaki dosyalar yükleniyor…','Loading more files…')", "L('Önizlenecek başka dosya yok.','No more files to preview.')", "L('Bu dosya artık kütüphanende yok, listeden çıkardık.','This file is no longer in your library, so we removed it from the list.')"].includes(s), s);
   for (const s of diz) assert.ok(KOD.split(s).length - 1 >= 1);
   assert.ok(KOD.indexOf("L('Yeniden dene','Try again')") < KOD.indexOf("function onizlenir("), "Yeniden dene önceden de vardı");
 });
@@ -370,15 +370,15 @@ test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açm
 /* ---------- 9 ?v ---------- */
 test("9 ?v: varlik-sayfa f37, varlik.css f32 (TR/EN), aivideo-klip-arayuz f31 + VCSS f32 (ai-video TR/EN); başlıklar; eski (main ve ara) sürüm yok", () => {
   for (const h of [H.tr, H.en]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f46">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f55" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f47">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f56" defer></script>'));
     for (const e of ["varlik.css?v=f30", "varlik.css?v=f31", "varlik-sayfa.js?v=f35", "varlik-sayfa.js?v=f36"]) assert.ok(!h.includes(e), e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f45" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f46" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
   }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f46'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f55 ") && CSS_HAM.startsWith("/* varlik.css?v=f46 "));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f47'"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f56 ") && CSS_HAM.startsWith("/* varlik.css?v=f47 "));
   assert.ok(SAYFA.includes("   f36 (ktux10, UX-2/UX-7):") && CSS_HAM.includes("   f31 (ktux10, UX-2/UX-7):"));
   assert.ok(SAYFA.includes("   f37 (ktux10 inceleme + son ?v artışı):") && CSS_HAM.includes("   f32 (ktux10 inceleme + son ?v artışı):"));
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("   ?v=f31: VCSS varlik.css f32'ye eş"));
