@@ -1,7 +1,7 @@
 // 23.12 LinkedIn gönderisi L10 — Form: ilk kullanım ve alanlar (liux YOL §1 L10, ortak dil §2.9 ve §2.12).
 // A1-1: ≤1023 konu boşken textarea altında üç hazır konu çipi (.st-ornek, data-konu sağ bölmedekiyle aynı; kabuğun [data-konu] işleyicisi),
-// konu dolunca gizli; 1280 sağ bölme aynen. A1-2 + N5: "Yazı tarzı örneği" / "Match a writing style", boş durum "Hazır konuyla dene",
-// marka sesi örnek gönderi taşıyorsa akordeonda tek satır. A1-3: "Sektör, ton ve amaç", amaç doluysa özette "· amaç var".
+// konu dolunca gizli; 1280 sağ bölme aynen. A1-2 + N5: açılır "Yazının sesi" / "Writing voice" (li2ux8), boş durum "Hazır konuyla dene",
+// marka sesi örnek gönderi taşıyorsa akordeonda tek satır. A1-3: "Sektör ve amaç", amaç doluysa özette "· amaç var".
 // A1-7: "(zorunlu)" yok, maxlength 300 (kabuk KONU_MAX), sayaç 240+ görünür. A5-3: ≤1023 yalnız birincil düğme yapışık (data-ck-sabit),
 // hak satırı ve KVKK doğal yerinde; ≥1024 denetçi çubuğu aynen.
 // Değişmeyen: KVKK metni ve yeri, istem, kabuk (studyo-kabuk.js, studyo.css), saklama/gizlilik cümleleri.
@@ -99,9 +99,10 @@ test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; ≥1024
 });
 
 /* ---------- A1-2 + N5: yazı tarzı örneği ---------- */
-test('A1-2 metinler: akordeon "Yazı tarzı örneği" / "Match a writing style"; boş durum "Hazır konuyla dene"; eski "Örnek metinden yaz" / "Bir örnekle dene" yok (TR + EN)', () => {
-  assert.ok(TR.includes('Yazı tarzı örneği<span class="st-ozet" id="stil-ozet"></span></summary>'));
-  assert.ok(EN.includes('Match a writing style<span class="st-ozet" id="stil-ozet"></span></summary>'));
+test('A1-2 metinler: li2ux8: açılır "Yazının sesi" / "Writing voice" (kabuğun karakter sayılı özeti gizli); boş durum "Hazır konuyla dene"; eski "Örnek metinden yaz" / "Bir örnekle dene" yok (TR + EN)', () => {
+  const ses = (ornek) => '<span class="st-ozet"><span data-ozet="tone"></span><span id="ses-ozet" hidden></span><span id="ornek-ozet" hidden> · ' + ornek + '</span><span id="stil-ozet" hidden></span></span></summary>';
+  assert.ok(TR.includes('Yazının sesi' + ses('örnek metin var')));
+  assert.ok(EN.includes('Writing voice' + ses('example text added')));
   assert.ok(TR.includes('<p class="st-ornekler-ad">Hazır konuyla dene</p>'));
   assert.ok(EN.includes('<p class="st-ornekler-ad">Try a ready topic</p>'));
   assert.ok(TR.includes('<p>Konunu yaz ya da hazır bir konuyla başla; taslak LinkedIn’deki görünümüyle gelir.</p>'));
@@ -110,7 +111,7 @@ test('A1-2 metinler: akordeon "Yazı tarzı örneği" / "Match a writing style";
   assert.ok(!/Write like an example|Try an example|start with an example/.test(EN));
 });
 
-test('N5 işaretleme: "Yazı tarzı örneği" içinde açıklamanın hemen altında tek satır, varsayılan gizli; açıklama ve istem alanı aynen (TR + EN)', () => {
+test('N5 işaretleme: "Yazının sesi" içinde açıklamanın hemen altında tek satır, varsayılan gizli; açıklama ve istem alanı aynen (TR + EN)', () => {
   for (const [ad, s, en] of SAYFA) {
     const ak = oge(s, '<details class="st-acilir" id="stil-acilir">');
     const m = ak.match(/<\/p>\n\s*<p class="ipucu li-stil-ses" id="stil-ses" hidden>([^<]+)<\/p>/);
@@ -158,12 +159,12 @@ test('N5 stilSesYaz: SMCSes.kaynak() örnek taşıyorsa satır görünür, Yok/�
 });
 
 /* ---------- A1-3: sektör, ton ve amaç ---------- */
-test('A1-3 işaretleme: başlık "Sektör, ton ve amaç" / "Sector, tone and goal"; kabuk özeti [data-ozet] aynen, yanında gizli "· amaç var" (TR + EN)', () => {
-  assert.ok(TR.includes('Sektör, ton ve amaç<span class="st-ozet"><span data-ozet="sector,tone"></span><span id="hedef-ozet" hidden> · amaç var</span></span></summary>'));
-  assert.ok(EN.includes('Sector, tone and goal<span class="st-ozet"><span data-ozet="sector,tone"></span><span id="hedef-ozet" hidden> · goal set</span></span></summary>'));
+test('A1-3 işaretleme: li2ux8: başlık "Sektör ve amaç" / "Sector and goal"; kabuk özeti [data-ozet] aynen, yanında gizli "· amaç var" (TR + EN)', () => {
+  assert.ok(TR.includes('Sektör ve amaç<span class="st-ozet"><span data-ozet="sector"></span><span id="hedef-ozet" hidden> · amaç var</span></span></summary>'));
+  assert.ok(EN.includes('Sector and goal<span class="st-ozet"><span data-ozet="sector"></span><span id="hedef-ozet" hidden> · goal set</span></span></summary>'));
   for (const [ad, s] of SAYFA) {
     assert.ok(!/>Sektör ve ton<|>Sector and tone</.test(s), ad);
-    assert.equal((s.match(/data-ozet=/g) || []).length, 1, ad);
+    assert.deepEqual(s.match(/data-ozet="[^"]*"/g), ['data-ozet="sector"', 'data-ozet="tone"'], ad);
   }
   // kabuk ozetYaz [data-ozet] öğesine textContent yazar (iç span); "· amaç var" kardeşte kalır
   assert.match(KABUK, /\$\$\('\[data-ozet\]',form\)\.forEach\(function\(o\)\{/);
@@ -282,9 +283,9 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|setAttribute\('style'/.test(l10));
 });
 
-test('L10 ?v: studyo-linkedin.css f50, .js f48 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L10 ?v: studyo-linkedin.css f51, .js f49 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f50'], ['studyo-linkedin.js', 'f48']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f51'], ['studyo-linkedin.js', 'f49']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

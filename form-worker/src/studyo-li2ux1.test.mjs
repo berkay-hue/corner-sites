@@ -112,7 +112,7 @@ test('Amaç hatası: metin 200 ve altına inince silinir (kabuk kuralı: boşluk
   assert.match(KABUK, /stilHataEl&&!stilHataEl\.hidden&&stil\.value\.trim\(\)\.length<=STIL_MAX\)alanHata\(stil,stilHataEl,''\)/, 'örnek metinde kabuk zaten siler');
 });
 
-test('Amaç hatası kapalı açılırda kalmaz: görünür olunca "Sektör, ton ve amaç" açılır', () => {
+test('Amaç hatası kapalı açılırda kalmaz: görünür olunca "Sektör ve amaç" açılır', () => {
   const kap = { open: false }, e = { hidden: true, closest: (x) => (x === 'details' ? kap : null) };
   const c = { $: (x) => (x === '#hedef-hata' ? e : null) }; vm.createContext(c); vm.runInContext(govde(LI, 'function hedefHataAc('), c);
   c.hedefHataAc(); assert.equal(kap.open, false);

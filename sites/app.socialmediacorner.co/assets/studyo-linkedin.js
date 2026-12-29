@@ -133,7 +133,7 @@ var SAF=(function(){
   function hataKodAyir(t){var m=/^(.+?):\s*(\S+?)(?:\s+·\s+(.+?):\s*(\S+))?\s*$/.exec(String(t||'').trim());if(!m)return null;
     return {kodAd:m[1],kod:m[2],istekAd:m[3]||'',istek:m[4]||'',kisa:m[4]?m[4].slice(0,8):''}}
   /* N5: seçili marka sesi örnek gönderi taşıyorsa
-     "Yazı tarzı örneği" içinde tek satır; k = SMCSes.kaynak() ({ornekler:[]}) ya da null (Yok). */
+     "Yazının sesi" içinde tek satır; k = SMCSes.kaynak() ({ornekler:[]}) ya da null (Yok). */
   /* L10 A1-7 + li2ux1: sayaç sınırın %80'inden önce görünmez (konu 240 / 300) */
   function sayacGorunur(n,max){return Number(n)>=max*0.8}
   function sesOrnekVar(k){return !!(k&&Array.isArray(k.ornekler)&&k.ornekler.some(function(o){return typeof o==='string'&&o.trim()}))}
@@ -141,7 +141,14 @@ var SAF=(function(){
   function sayacAciklama(a,gorunur,id){id=id||'konu-sayac';var l=String(a||'').split(/\s+/).filter(function(x){return x&&x!==id});if(gorunur)l.unshift(id);return l.join(' ')}
   /* li2ux1: listede ilk kaç satır görünür: sınırın üstünde yalnız tek satır kalacaksa hepsi (tek satır için düğme yok) */
   function medyaGorunen(n,ilk){return n>ilk+1?ilk:n}
-  return {medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  /* li2ux8: "Yazının sesi" özetindeki marka sesi adı; seçim yoksa boş. "Bu tarayıcıdaki profil · Ad" yalnız Ad olur (uzun ad özeti boğmaz). */
+  function sesOzetAd(deger,etiket,en){var v=String(deger||''),t=String(etiket||'').replace(/\s+/g,' ').trim(),i;
+    if(v==='hesap:')return en?'account voice':'hesabındaki ses';
+    if(v==='yerel:'){i=t.indexOf(' · ');return (i>0?t.slice(i+3).trim():'')||(en?'browser profile':'tarayıcı profili')}
+    return v.indexOf('hazir:')===0?t:''}
+  /* li2ux8: duvarda form yerine kalan satırın metni */
+  function konuSatir(konu,en){var k=String(konu||'').replace(/\s+/g,' ').trim();return k?(en?'Your topic: ':'Konun duruyor: ')+k:(en?'Your topic form is right here.':'Konu formu burada duruyor.')}
+  return {sesOzetAd:sesOzetAd,konuSatir:konuSatir,medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -1473,8 +1480,8 @@ function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-ko
 
 /* ---- L10: form ilk kullanım ve alanlar ----
    A1-7: #konu-sayac yalnız 240+ karakterde görünür (hidden) ve yalnız o zaman #konu'nun aria-describedby'ında durur. Kabuk sayacı her değişimde (yazma, çip, aktarım) yeniden yazar; gözlemci
-   o yazımı izler, böylece kabuğa dokunmadan her yol kapsanır. A1-3: amaç doluysa "Sektör, ton ve amaç" özetinde "· amaç var" (#hedef-ozet).
-   N5: seçili marka sesi örnek gönderi taşıyorsa "Yazı tarzı örneği" içinde tek satır (#stil-ses); smc-ses.js seçim/kayıt/silme/hesap
+   o yazımı izler, böylece kabuğa dokunmadan her yol kapsanır. A1-3: amaç doluysa "Sektör ve amaç" özetinde "· amaç var" (#hedef-ozet).
+   N5: seçili marka sesi örnek gönderi taşıyorsa "Yazının sesi" içinde tek satır (#stil-ses); smc-ses.js seçim/kayıt/silme/hesap
    yüklemesinde #ses-sec-ozet'i yeniden yazar, gözlemci onu izler. İstem ve gövde aynen (style'ı kabuk + SMCSes.stilAl kurar). */
 /* sayı kabuğun yazdığı sayıdır (konuda boşluklar tek sayılır): eşik ile görünen sayı ayrışmaz */
 function sayacGoster(alan,max){var k=$('#'+alan),s=$('#'+alan+'-sayac');if(!k||!s)return;var n=parseInt(s.textContent,10),g=SAF.sayacGorunur(isNaN(n)?k.value.length:n,max);if(s.hidden===g)s.hidden=!g;
@@ -1483,7 +1490,7 @@ function konuSayacYaz(){sayacGoster('konu',300)}
 /* li2ux1: amaç ve örnek metin sayaçları da aynı kuralla (160 / 2400). Alanlarda maxlength yok: yapıştırılan metin sessizce kesilmez, aşımı kabuk (dogrula) söyler. */
 function ayarSayacYaz(){sayacGoster('hedef',200);sayacGoster('stil',3000)}
 /* li2ux1: amaç hatası metin 200'e inince silinir (kabuk örnek metinde bunu yapar, amaçta yapmaz); kapalı açılırın içinde de kalmaz: görünür
-   olunca "Sektör, ton ve amaç" açılır (odak ilk hatada kalır). */
+   olunca "Sektör ve amaç" açılır (odak ilk hatada kalır). */
 function hedefHataSil(){var h=$('#hedef'),e=$('#hedef-hata');if(!h||!e||e.hidden||h.value.replace(/\s+/g,' ').trim().length>200)return;e.textContent='';e.hidden=true;h.removeAttribute('aria-invalid')}
 function hedefHataAc(){var e=$('#hedef-hata'),a=e&&!e.hidden&&e.closest('details');if(a&&!a.open)a.open=true}
 function hedefOzetYaz(){var h=$('#hedef'),o=$('#hedef-ozet');if(!h||!o)return;var g=!!h.value.trim();if(o.hidden===g)o.hidden=!g}
@@ -1498,6 +1505,60 @@ function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac')
   if(MO&&so)new MO(stilSesYaz).observe(so,{childList:true,characterData:true,subtree:true});
   window.addEventListener('pageshow',function(){konuSayacYaz();ayarSayacYaz();hedefOzetYaz()});
   konuSayacYaz();ayarSayacYaz();hedefOzetYaz();stilSesYaz()}
+/* li2ux8 (1.1): Ton, Marka sesi ve Örnek metin tek grupta ("Yazının sesi", #stil-acilir: kabuğun hata yolları bu kimliği açar). Kapalıyken
+   özet: ton (kabuk ozetYaz) · seçili marka sesi (#ses-ozet) · örnek metin var (#ornek-ozet). Kabuğun karakter sayılı #stil-ozet'i gizli durur,
+   yalnız izlenir: örnek metni kod yazsa da özet doğru kalır. İstek gövdesi alan adlarından kurulur, grup onu değiştirmez. */
+function sesGrupYaz(){
+  var s=$('#ses-sec'),o=$('#ses-ozet'),x=$('#stil'),y=$('#ornek-ozet');
+  /* "Yeni marka sesi ekle…" bir eylemdir: pencere açılana kadar özet yürürlükteki sesi söyler */
+  if(s&&o&&s.value!=='yeni:'){
+    var sc=s.closest('.ses-secim'),b=s.options[s.selectedIndex],ad=sc&&sc.hidden?'':SAF.sesOzetAd(s.value,b?b.textContent:'',EN),m=ad?' · '+ad:'';
+    if(o.textContent!==m)o.textContent=m;
+    if(o.hidden===!!m)o.hidden=!m;
+  }
+  if(x&&y){var g=!!x.value.trim();if(y.hidden===g)y.hidden=!g}
+}
+/* Marka sesi notu (kaydedilemedi, sunucu kabul etmedi) kapalı grupta kalmaz: grup açılır. Hatada smc-ses.js odağı #ses-ac'a verir ama grup
+   kapalıyken veremez; açılınca aynı düğme (gizliyse seçim) odaklanır. */
+function sesNotAc(){
+  var n=$('#ses-not'),a=$('#stil-acilir'),b=$('#ses-ac');if(!n||n.hidden||!a||a.open||!n.matches('.not-hata,.not-uyari'))return;
+  a.open=true;if(!n.classList.contains('not-hata'))return;
+  if(!b||!b.getClientRects().length)b=$('#ses-sec');if(b)b.focus();
+}
+function sesGrupKur(){
+  var MO=window.MutationObserver,s=$('#ses-sec'),x=$('#stil'),n=$('#ses-not');
+  if(s)s.addEventListener('change',sesGrupYaz);if(x)x.addEventListener('input',sesGrupYaz);
+  if(MO){
+    ['ses-sec','ses-sec-ozet','stil-ozet'].forEach(function(k){var e=$('#'+k);if(e)new MO(sesGrupYaz).observe(e,{childList:true,characterData:true,subtree:true})});
+    if(n)new MO(sesNotAc).observe(n,{attributes:true,attributeFilter:['hidden','class'],childList:true});
+  }
+  window.addEventListener('pageshow',sesGrupYaz);
+  sesGrupYaz();
+}
+/* li2ux8 (7.1): ≤1023'te duvar formun altında kalıyordu; form tek satıra iner (studyo-linkedin.css; Görsel'deki gk2ux4 kalıbının aynısı).
+   Satır, formun duvarda da açık kalan tek parçası olan başlık bloğundadır (kabuk formDuvar öteki çocukları inert yapar). Konu ve alanlar
+   yerinde durur; duvar kalkınca form kendiliğinden açılır, odak satırın düğmesindeyse konuya geçer. */
+function formKatla(){
+  var f=$('#form'),b=f&&f.querySelector('.st-sayfa-bas'),du=$('#d-duvar'),ko=$('#konu');
+  if(!b||!du||!ko||!window.MutationObserver)return;
+  var sat=el('div','li-konu-satir'),me=el('p','li-konu-metin'),dg=el('button','btn btn-cizgi btn-kucuk li-konu-ac');
+  dg.type='button';dg.setAttribute('aria-controls','form');dg.setAttribute('aria-describedby','duvar-baslik');
+  function yaz(){
+    var a=f.hasAttribute('data-form-acik');
+    me.textContent=SAF.konuSatir(ko.value,EN);
+    dg.textContent=a?T('Formu gizle','Hide form'):T('Formu göster','Show form');
+    dg.setAttribute('aria-expanded',a?'true':'false');
+  }
+  dg.addEventListener('click',function(){f.toggleAttribute('data-form-acik');yaz()});
+  sat.appendChild(me);sat.appendChild(dg);b.appendChild(sat);yaz();
+  new MutationObserver(function(){
+    if(du.hidden){f.removeAttribute('data-form-acik');if(d.activeElement===dg)ko.focus()}
+    yaz();
+  }).observe(du,{attributes:true,attributeFilter:['hidden']});
+  ko.addEventListener('input',yaz);
+  /* kod konuyu yazarsa (geçmişten dönüş, aktarım) kabuk sayacı da yeniler: satır onu izler */
+  var sy=$('#konu-sayac');if(sy)new MutationObserver(yaz).observe(sy,{childList:true,characterData:true,subtree:true});
+}
 
 /* li2ux3 DZ-8: araç çubuğu yalnız metin bölümünde yapışır. Kartın altındaki medya kutusunu CSS ayırır (.li-metin); kartın İÇİNDEKİ medya
    (stok görsel, karusel, video) çubuğun yapıştığı yere girince li-arac--serbest yapışkanlığı bırakır, çubuk kendi yerine döner.
@@ -1559,7 +1620,7 @@ function kur(){
     if(tt.getAttribute('aria-disabled')!=='true'){tonYon();return}e.preventDefault();e.stopPropagation();if(!once)S.durum(kilitNeden(kilitAl()))}
   if(tm){tm.addEventListener('click',tonKapali,true);tm.addEventListener('keydown',tonKapali,true)}
   /* L3 B4-4: kalıcı #li-geri düğmesi yok; geri al toast'ta (geriSun) */
-  ekKur();mkKur();l9Kur();l10Kur();
+  ekKur();mkKur();l9Kur();l10Kur();sesGrupKur();formKatla();
   /* sekmeye dönünce kilit tazelenir: gece yarısı geçtiyse araçlar basılmadan önce kilitli ve nedenli görünür */
   d.addEventListener('visibilitychange',function(){if(!d.hidden&&st.ds.length)aracYaz()});
   window.addEventListener('focus',function(){if(st.ds.length)aracYaz()});
