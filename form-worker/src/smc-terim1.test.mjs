@@ -121,9 +121,10 @@ test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
   // li2ux2: studyo-linkedin-yayin.js özeti yalnız yorum satırındaki "Planlandı · <tarih>" örneği değiştiği için yenilendi; hak/ödeme/yasal dize değişmedi
   /* gk2ux1: studyo-kurgu.js özeti yalnız Görsel notunun tekil biçimiyle değişti ("kaldırırsın", "left"/"sınırsız" geçen iki cümle);
      çoğul cümleler ve hak/plan metinleri aynen (studyo-gk2ux1.test.mjs) */
+  // li2ux4: studyo-linkedin-yayin.js özeti yalnız yeni medyalı plan sınırı cümlesi ("… gün sonrasına planlanabilir") eklendiği için yenilendi; hak/ödeme/yasal dize değişmedi
   const BEK = { "aivideo-brif.js": "63e652ae6ef5b396", "aivideo-pro-arayuz.js": "6586271d8b24df1a", "aivideo-pro-surucu.js": "76ca2f3c4af894b2", "aivideo-vp-kapi.js": "79c7e3f4523174e9",
     "chatbot.js": "f753b0b619b2a355", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "ed4ca4db78ccc4d3", "studyo-blog-yayin.js": "dbffcde2e2996062",
-    "studyo-kurgu-ses.js": "e9bf94335f85888f", "studyo-kurgu-yayin.js": "8b18eabc2a94d4ab", "studyo-kurgu.js": "3ca6e072697128f2", "studyo-linkedin-yayin.js": "6b183975d4041ee3" };
+    "studyo-kurgu-ses.js": "e9bf94335f85888f", "studyo-kurgu-yayin.js": "8b18eabc2a94d4ab", "studyo-kurgu.js": "3ca6e072697128f2", "studyo-linkedin-yayin.js": "69bec8e24f40a475" };
   for (const f of DOSYALAR) assert.equal(metinOzet(A(f)), BEK[f], f);
 });
 
@@ -133,7 +134,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const V = { "aivideo-brif.js": ["f12", 2], "chatbot.js": ["f64", 2], "cms.js": ["f44", 2], "seo-analiz.js": ["f25", 2], "studyo-blog-yayin.js": ["f20", 2], "studyo-kurgu-ses.js": ["f13", 4],
-    "studyo-kurgu-yayin.js": ["f35", 8], "studyo-kurgu.js": ["f69", 4], "studyo-linkedin-yayin.js": ["f24", 2], "aivideo-vp-kapi.js": ["p102", 2] };
+    "studyo-kurgu-yayin.js": ["f35", 8], "studyo-kurgu.js": ["f69", 4], "studyo-linkedin-yayin.js": ["f25", 2], "aivideo-vp-kapi.js": ["p102", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

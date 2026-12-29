@@ -134,13 +134,13 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
   const fc = c15.slice(c15.indexOf('@media (forced-colors:active){')); // L1 bloğu (L2'nin forced bloğu sonra gelir)
   // L9: düğme sayfanın tek birincili (data-ck-birincil) olunca panel.css forced kuralı (Highlight) devralır; Canvas yalnız işaretsizken
   assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:not\(\[data-ck-birincil\]\),\.li-yayin \.btn\.li-yy-gonder:not\(\[data-ck-birincil\]\):not\(:disabled\):not\(\[aria-disabled="true"\]\):hover\{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText\}/);
-  assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:is\(:disabled,\[aria-disabled="true"\]\)\{forced-color-adjust:none;background:Canvas;[^}]*color:GrayText\}/);
+  assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:is\(:disabled,\[aria-disabled="true"\]\):not\(\[aria-busy="true"\]\)\{forced-color-adjust:none;background:Canvas;[^}]*color:GrayText\}/);
   assert.match(fc, /\.li-yayin \.cip input:checked\+label\{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight\}/);
 });
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f44'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f24']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f45'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f25']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

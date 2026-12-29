@@ -335,7 +335,17 @@
 .li-yayin .li-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
 /* L9 B2-1: dolgu (amber) yalnız sayfanın tek birincili olunca panel.css [data-ck-birincil]'den gelir; burada yalnız ölçü ve ağırlık */
 .li-yayin .btn.li-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma);font-weight:var(--ck-fw-kalin)}
-.li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+.li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+/* li2ux4 CK-16/17: gönderim sürerken düğme görünür kalır, simgesi döner, aşama yanında yazar (dar ekranda altında; ikisinde de
+   düğme yerinden oynamaz); kilitli seçimler okunur
+   ama basılmaz görünür */
+.li-yayin .li-yy-asama{flex:1 1 10em;min-width:0;margin:0;align-self:center;color:var(--ink2)}
+@media (prefers-reduced-motion:no-preference){.li-yayin .btn.li-yy-gonder[aria-busy="true"] .ikon{animation:st-don var(--sure-1000) linear infinite}}
+.li-yayin .cip input:disabled{cursor:progress}
+.li-yayin .cip input:disabled+label,.li-yayin .cip input:disabled:hover+label{color:var(--ink2);cursor:progress}
+.li-yayin:has(.li-yy-gonder[aria-busy="true"]) .li-yy-sec:not([aria-checked="true"]){color:var(--ink2);cursor:progress}
+.li-yayin input.st-girdi:disabled{background:var(--sunken);color:var(--ink2);cursor:progress}
+@media (max-width:768px){.li-yayin .li-yy-asama{flex:0 0 100%;order:1}}
 /* li2ux2: paylaş düğmesinin yerini alan birinciller ("Kuyrukta gör", "LinkedIn'i yeniden aç") ve hata kutusundaki "Hesap bağla": aynı ölçü */
 .li-yayin .btn.li-yy-bir{min-height:var(--dokunma);font-weight:var(--ck-fw-kalin);text-decoration:none}
 .li-yayin .li-yy-eylem>.btn.li-yy-bir{min-width:min(100%,220px)}
@@ -392,7 +402,7 @@
    (data-ck-birincil) panel.css'in forced-colors kuralı (Highlight dolgu, forced-color-adjust:none) devralır; bu satır yalnız işaretsizken. */
 @media (forced-colors:active){
   .li-yayin .btn.li-yy-gonder:not([data-ck-birincil]),.li-yayin .btn.li-yy-gonder:not([data-ck-birincil]):not(:disabled):not([aria-disabled="true"]):hover{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText}
-  .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){forced-color-adjust:none;background:Canvas;border:2px dashed GrayText;color:GrayText}
+  .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){forced-color-adjust:none;background:Canvas;border:2px dashed GrayText;color:GrayText}
   .li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .li-isk-sekme,.li-isk-tepki{border-color:CanvasText}
 }
@@ -506,7 +516,7 @@
 @media (forced-colors:active){
   .li-yayin .li-yy-seg>[role="radio"]{border-color:ButtonText}
   .li-yayin .li-yy-seg>[role="radio"][aria-checked="true"],.li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
-  .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"],.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"] span:not(.ck-rozet){color:GrayText;border-color:GrayText}
+  .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]),.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]) span:not(.ck-rozet),.li-yayin .cip input:disabled:not(:checked)+label{color:GrayText;border-color:GrayText}
   .li-yayin .ck-rozet.li-yy-pro{box-shadow:none;border:1px solid CanvasText}
   .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{border-color:Highlight}
 }

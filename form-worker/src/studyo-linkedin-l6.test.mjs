@@ -488,7 +488,8 @@ test('C4-2: alan-hata (role=alert) yalnız alan doğrulamasında; sonuç kutusu 
   assert.equal(t.istek.filter((x) => x.startsWith('POST')).length, 0);
   // hataYaz yalnız alan doğrulaması (boş, uzun, tarih) ve temizleme için
   const cagri = YY.match(/hataYaz\(hataMetni\('[a-z_]+'\)/g);
-  assert.deepEqual([...new Set(cagri)].sort(), ["hataYaz(hataMetni('body')", "hataYaz(hataMetni('run_at')", "hataYaz(hataMetni('too_long')"]);
+  assert.deepEqual([...new Set(cagri)].sort(), ["hataYaz(hataMetni('body')", "hataYaz(hataMetni('too_long')"]);
+  assert.deepEqual([...new Set(YY.match(/hataYaz\(tarihMetni\([^;}]*/g))].sort(), ["hataYaz(tarihMetni(neden),ti,true)", "hataYaz(tarihMetni(tarihNeden()),null,true)"].sort(), 'li2ux4: tarih hatası kendi nedeniyle');
   assert.ok(!/S\.durum\(cikti\.textContent\)/.test(YY));
   assert.ok(!/cikti\.focus\(/.test(YY));
   assert.ok(!/cikti\.setAttribute\('role'/.test(YY) && !/cikti\.setAttribute\('aria-live'/.test(YY));
@@ -607,9 +608,9 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
 });
 
-test('L6 ?v: studyo-linkedin.css f44, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L6 ?v: studyo-linkedin.css f45, -yayin.js f25 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f44'], ['studyo-linkedin-yayin.js', 'f24']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f45'], ['studyo-linkedin-yayin.js', 'f25']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -805,4 +806,156 @@ test('li2ux2 CK-18: hesap bağlı değilken "Hesap bağla" DOM\'da ilk birincil 
   assert.ok(d.belge.activeElement === gb(d), 'öteki hatada odak yerinde');
   assert.deepEqual(adaylar(d), [gb(d)]);
   assert.ok(cik(d).querySelector('a.li-yy-bag'));
+});
+
+/* ---------------- li2ux4: planla ve gönderim dürüst ---------------- */
+const GUN = 864e5;
+const tarihGir = (t, ms, olay = 'input') => { const ti = t.id('li-yy-tarih'); ti.value = istGun(ms) + 'T12:00'; ti.tetik(olay); return ti; };
+const planAc = async (o) => { const t = kur(o); await bekleN(); t.oto(); t.sec('li-yy-z-plan'); return t; };
+const post = (t) => t.istek.filter((x) => /^POST/.test(x)).length;
+
+test('li2ux4 CK-13 + CK-12: tarih düzelince hata, aria-invalid ve hata bağı tek olayda kalkar (input ya da change)', async () => {
+  for (const olay of ['input', 'change']) {
+    const t = await planAc();
+    const ti = tarihGir(t, Date.now() - 3 * GUN), h = t.id('li-yy-hata');
+    gb(t).click(); await bekleN();
+    assert.equal(post(t), 0); assert.equal(h.hidden, false);
+    assert.equal(ti.getAttribute('aria-invalid'), 'true');
+    assert.ok(ti.getAttribute('aria-describedby').split(' ').includes('li-yy-hata'));
+    tarihGir(t, Date.now() + 3 * GUN, olay);
+    assert.equal(h.hidden, true, olay); assert.equal(h.textContent, '');
+    assert.equal(ti.getAttribute('aria-invalid'), null);
+    assert.ok(!ti.getAttribute('aria-describedby').split(' ').includes('li-yy-hata'));
+  }
+});
+
+const VIDEO = { id: 'ek-v', tur: 'video', ad: 'a.mp4', mime: 'video/mp4', boyut: 1000 };
+const etiket = (t) => gb(t).querySelector('span').textContent;
+const tipMetni = (t) => t.id('li-yy-tarih-ip').textContent;
+const maxGun = (t) => (Date.parse(t.id('li-yy-tarih').max + ':00+03:00') - Date.now()) / GUN;
+
+test('li2ux4 Y-1: medya varken sınır 6 gün; aşan tarih istemcide yakalanır, istek gitmez; medyasızda 180 gün aynen', async () => {
+  for (const en of [false, true]) {
+    const t = await planAc({ en, ek: VIDEO });
+    assert.ok(maxGun(t) > 5.99 && maxGun(t) < 6.01, String(maxGun(t)));
+    assert.equal(tipMetni(t), en ? 'Istanbul time (GMT+3). At least 5 minutes from now, at most 6 days ahead because the post has media.' : 'İstanbul saati (GMT+3). En erken 5 dakika sonrası; medya ekli olduğu için en geç 6 gün içinde.');
+    tarihGir(t, Date.now() + 20 * GUN);
+    assert.equal(etiket(t), en ? 'Schedule' : 'Planla');
+    gb(t).click(); await bekleN();
+    assert.equal(post(t), 0, 'istek yok');
+    assert.equal(t.id('li-yy-hata').textContent, en ? 'A post with media can be scheduled at most 6 days ahead. Pick a closer day.' : 'Medyalı gönderi en fazla 6 gün sonrasına planlanabilir. Daha yakın bir gün seç.');
+    assert.equal(t.belge.activeElement, t.id('li-yy-tarih'));
+    tarihGir(t, Date.now() + 4 * GUN);
+    gb(t).click(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs'), 1, 'sınır içinde gider');
+    const m = await planAc({ en });
+    assert.ok(maxGun(m) > 179.9 && maxGun(m) < 180.1);
+    assert.ok(tipMetni(m).includes(en ? 'at most 180 days ahead.' : 'en geç 180 gün içinde.'));
+    tarihGir(m, Date.now() + 20 * GUN);
+    gb(m).click(); await bekleN();
+    assert.equal(m.say('POST /publish/jobs'), 1);
+  }
+});
+
+test('li2ux4 Y-1: istemci sınırı sunucununkiyle aynı (publish-media.js MEDIA_PLAN_DAYS)', async () => {
+  const { MEDIA_PLAN_DAYS } = await import('./publish-media.js');
+  assert.match(YY, new RegExp('var medyaGun=' + MEDIA_PLAN_DAYS + ';'));
+});
+
+test('li2ux4 Y-1: tarih seçildikten sonra medya eklenirse neden hemen görünür; medya kalkınca hata da kalkar', async () => {
+  const t = await planAc(); const h = t.id('li-yy-hata');
+  tarihGir(t, Date.now() + 20 * GUN);
+  assert.equal(h.hidden, true);
+  t.ekKoy(VIDEO);
+  assert.equal(h.hidden, false); assert.match(h.textContent, /en fazla 6 gün/);
+  assert.equal(etiket(t), 'Planla');
+  t.ekKoy(null);
+  assert.equal(h.hidden, true); assert.equal(t.id('li-yy-tarih').getAttribute('aria-invalid'), null);
+});
+
+test('li2ux4 Y-1: sunucu max_days dönerse kutu, ipucu ve seçici aynı sayıyı söyler (TR + EN, tekil)', async () => {
+  for (const en of [false, true]) for (const n of [4, 1]) {
+    const t = await planAc({ en, ek: VIDEO, yanit: (yol) => (/approve$/.test(yol) ? [400, { ok: false, error: 'run_at', max_days: n }] : null) });
+    tarihGir(t, Date.now() + 5 * GUN);
+    gb(t).click(); await bekleN();
+    const k = cik(t).textContent;
+    const gun = en ? n + (n === 1 ? ' day ' : ' days ') : n + ' gün ';
+    assert.ok(k.includes((en ? 'at most ' : 'en fazla ') + gun), k);
+    assert.ok(!/180/.test(k), k);
+    assert.ok(tipMetni(t).includes((en ? 'at most ' : 'en geç ') + gun), tipMetni(t));
+    assert.ok(Math.abs(maxGun(t) - n) < 0.01);
+    // aynı tarih ikinci kez denenmez
+    const once = post(t);
+    gb(t).click(); await bekleN();
+    assert.equal(post(t), once);
+  }
+});
+
+test('li2ux4 CK-15: boş, geçmiş, çok yakın ve çok ileri ayrı neden söyler', async () => {
+  const BEK = { tr: ['Gün ve saati seç.', 'Bu saat geçti. İleri bir saat seç.', 'Bu saat çok yakın. En az 5 dakika sonrasını seç.', 'En fazla 180 gün sonrası seçilebilir. Daha yakın bir gün seç.'],
+    en: ['Pick a day and time.', 'This time has passed. Pick a later time.', 'This time is too soon. Pick a time at least 5 minutes from now.', 'You can pick at most 180 days ahead. Pick a closer day.'] };
+  await saatte(Date.parse('2026-12-01T12:00:00+03:00'), async () => {
+    for (const en of [false, true]) {
+      const t = await planAc({ en }), ti = t.id('li-yy-tarih');
+      const m = [];
+      for (const v of ['', '2026-12-01T11:00', '2026-12-01T12:02', '2027-08-01T12:00']) {
+        ti.value = v; ti.tetik('input');
+        assert.equal(etiket(t), en ? 'Schedule' : 'Planla', 'CK-14: ' + v);
+        gb(t).click(); await bekleN(); m.push(t.id('li-yy-hata').textContent);
+      }
+      assert.deepEqual(m, BEK[en ? 'en' : 'tr']); assert.equal(post(t), 0);
+      ti.value = '2027-01-05T10:00'; ti.tetik('input');
+      assert.equal(etiket(t), en ? 'Publish on 5 Jan 2027 at 10:00' : '5 Oca 2027 10:00’da yayınla', 'CK-14: yıl farklıysa yazılır');
+    }
+  });
+});
+
+test('li2ux4 CK-16: gönderirken düğmenin adı durur, aşama yanında yazar; ikinci tık ikinci istek açmaz; bitince aşama kalkar', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en, ek: VIDEO }); await bekleN(); t.oto();
+    const ad = etiket(t), a = t.id('li-yy-asama');
+    assert.equal(a.hidden, true);
+    gb(t).click();
+    assert.equal(gb(t).getAttribute('aria-busy'), 'true');
+    assert.equal(etiket(t), ad); assert.equal(gb(t).getAttribute('aria-label'), null);
+    assert.equal(a.hidden, false); assert.equal(a.textContent, en ? 'Uploading the media…' : 'Medya yükleniyor…');
+    assert.equal(a.getAttribute('role'), null, 'S.durum duyurur; ikinci canlı bölge yok');
+    t.siraYap(1); assert.equal(etiket(t), ad, 'taslak sekmesi değişse de');
+    t.siraYap(0);
+    gb(t).click(); gb(t).click(); await bekleN(20);
+    assert.equal(t.say('POST /publish/jobs'), 1);
+    assert.equal(a.hidden, true); assert.equal(gb(t).getAttribute('aria-busy'), null);
+    assert.deepEqual(t.durum, en ? ['Uploading the media…', 'Adding the LinkedIn post to the queue…'] : ['Medya yükleniyor…', 'LinkedIn gönderisi kuyruğa ekleniyor…']);
+  }
+});
+
+test('li2ux4 CK-17: gönderim sürerken yol, zaman ve tarih kilitli; bitince (hatada da) açılır', async () => {
+  const t = await planAc({ yanit: (yol) => (yol === '/publish/jobs' ? [503, { ok: false, error: 'not_ready' }] : null) });
+  const alan = ['li-yy-z-hemen', 'li-yy-z-plan', 'li-yy-tarih'].map(t.id), yol = ['li-yy-k-hizli', 'li-yy-k-oto'].map(t.id);
+  const ad = etiket(t);
+  t.id('li-yy-tarih').focus();
+  gb(t).click();
+  assert.deepEqual(alan.map((x) => !!x.disabled), [true, true, true]);
+  assert.deepEqual(yol.map((x) => x.getAttribute('aria-disabled')), ['true', 'true']);
+  assert.equal(t.belge.activeElement, gb(t), 'odak kilitlenen alanda kalmaz');
+  t.hizli();
+  assert.equal(t.id('li-yy-k-oto').getAttribute('aria-checked'), 'true', 'yol değişmez'); assert.equal(etiket(t), ad);
+  await bekleN();
+  assert.deepEqual(alan.map((x) => !!x.disabled), [false, false, false]);
+  assert.ok(yol.every((x) => x.getAttribute('aria-disabled') !== 'true'));
+  t.hizli(); assert.equal(t.id('li-yy-k-hizli').getAttribute('aria-checked'), 'true');
+});
+
+test('li2ux4 CK-16/17 CSS: süren düğme sönük kuralının dışında; simge yalnız hareket serbestken döner; aşama satırı', () => {
+  const C = readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/studyo-linkedin.css', import.meta.url), 'utf8');
+  const n = C.match(/\.btn\.li-yy-gonder:is\(:disabled,\[aria-disabled="true"\]\)[^{]*\{/g);
+  assert.equal(n.length, 2, 'açık/koyu + forced-colors');
+  for (const x of n) assert.ok(x.includes(':not([aria-busy="true"])'), x);
+  assert.match(C, /@media \(prefers-reduced-motion:no-preference\)\{\.li-yayin \.btn\.li-yy-gonder\[aria-busy="true"\] \.ikon\{animation:st-don var\(--sure-1000\) linear infinite\}\}/);
+  assert.match(C, /\.li-yayin \.li-yy-asama\{flex:1 1 10em;min-width:0;margin:0;align-self:center;color:var\(--ink2\)\}/);
+  assert.match(C, /@media \(max-width:768px\)\{\.li-yayin \.li-yy-asama\{flex:0 0 100%;order:1\}\}/);
+  // seçili bölüm soluklaşmaz: forced-colors'ta Highlight üstünde GrayText okunmuyordu
+  assert.ok(C.includes('.li-yy-sec:not([aria-checked="true"]){color:var(--ink2);cursor:progress}'));
+  assert.ok(C.includes('.li-yayin input.st-girdi:disabled{background:var(--sunken)'));
+  assert.ok(C.includes('.li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]) span:not(.ck-rozet),.li-yayin .cip input:disabled:not(:checked)+label{color:GrayText'));
 });

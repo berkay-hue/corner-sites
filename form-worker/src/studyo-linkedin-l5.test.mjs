@@ -295,8 +295,11 @@ test('C5-1 / C-M4: "…sonra yeniden dene" yalnız iş açılırken dönen plan_
   assert.equal(t2.kart.querySelector('div.li-yy-diger').hidden, false);
 });
 
-test('C3-3: birincil fiil + sonuç — Kendin: "LinkedIn’de paylaş"; Otomatik hemen: "Şimdi yayınla"; planla: "24 Ara 10:00’da yayınla"', async () => {
-  const y = new Date().getFullYear();
+// li2ux4: düğme artık yalnız geçerli tarihte tarih söyler; örnek gün "24 Ara" her zaman ileride kalsın diye saat 1 Aralık 2026'da sabit
+const SABIT = Date.parse('2026-12-01T09:00:00+03:00');
+async function sabitSaatte(f) { const g = Date.now; Date.now = () => SABIT; try { return await f(2026); } finally { Date.now = g; } }
+
+test('C3-3: birincil fiil + sonuç — Kendin: "LinkedIn’de paylaş"; Otomatik hemen: "Şimdi yayınla"; planla: "24 Ara 10:00’da yayınla"', () => sabitSaatte(async (y) => {
   for (const en of [false, true]) {
     const t = kur({ en, liste: LISTE_ACIK });
     await bekle3();
@@ -309,7 +312,7 @@ test('C3-3: birincil fiil + sonuç — Kendin: "LinkedIn’de paylaş"; Otomatik
     ti.value = `${y}-12-24T10:00`; ti.tetik('input');
     assert.equal(gbMetin(t), en ? 'Publish on 24 Dec at 10:00' : '24 Ara 10:00’da yayınla');
     ti.value = ''; ti.tetik('input');
-    assert.equal(gbMetin(t), en ? 'Publish at the time you pick' : 'Seçtiğin saatte yayınla');
+    assert.equal(gbMetin(t), en ? 'Schedule' : 'Planla', 'li2ux4 CK-14: tarih geçersizken yalnız "Planla"');
     assert.equal(ti.value, '', 'kullanıcı silerken girdi yeniden doldurulmaz');
     ti.value = `${y + 1}-01-05T08:00`; ti.tetik('change');
     assert.equal(gbMetin(t), en ? `Publish on 5 Jan ${y + 1} at 08:00` : `5 Oca ${y + 1} 08:00’de yayınla`, 'başka yılda yıl da yazılır');
@@ -318,12 +321,11 @@ test('C3-3: birincil fiil + sonuç — Kendin: "LinkedIn’de paylaş"; Otomatik
     t.tikla('li-yy-k-hizli');
     assert.equal(gbMetin(t), en ? 'Share on LinkedIn' : 'LinkedIn’de paylaş');
   }
-  assert.ok(!YY.includes("T('Planla','Schedule'):T('Yayınla','Publish')"), 'birincil artık "Planla" değil (kartta "Planla" yalnız Ne zaman? seçeneği)');
-  assert.equal((YY.match(/T\('Planla','Schedule'\)/g) || []).length, 1);
-});
+  assert.ok(!YY.includes("T('Planla','Schedule'):T('Yayınla','Publish')"), 'geçerli tarihte birincil "Planla" değil');
+  assert.equal((YY.match(/T\('Planla','Schedule'\)/g) || []).length, 2, 'Ne zaman? seçeneği + li2ux4 CK-14 geçersiz tarih');
+}));
 
-test('C3-3: TR bulunma eki saatin okunuşuna göre (ünsüz benzeşmesi + ünlü uyumu)', async () => {
-  const y = new Date().getFullYear();
+test('C3-3: TR bulunma eki saatin okunuşuna göre (ünsüz benzeşmesi + ünlü uyumu)', () => sabitSaatte(async (y) => {
   const t = kur({ liste: LISTE_ACIK });
   await bekle3();
   t.tikla('li-yy-k-oto'); t.sec('li-yy-z-plan');
@@ -333,7 +335,7 @@ test('C3-3: TR bulunma eki saatin okunuşuna göre (ünsüz benzeşmesi + ünlü
     ti.value = `${y}-12-24T${s}`; ti.tetik('input');
     assert.equal(gbMetin(t), `24 Ara ${s}’${ek} yayınla`, s);
   }
-});
+}));
 
 test('C1-3: kuyruk girişi kart ayağında kit açılırı "Diğer ⋯" içinde "Yayın kuyruğunda aç"; ayakta [Diğer] [birincil]', async () => {
   for (const en of [false, true]) {
@@ -359,8 +361,8 @@ test('C1-3: kuyruk girişi kart ayağında kit açılırı "Diğer ⋯" içinde 
     assert.equal(a.getAttribute('aria-label'), null);
     assert.equal(a.href, en ? '/en/publish-queue?draft=9101' : '/yayin-kuyrugu?taslak=9101');
     const ey = t.kart.querySelector('div.li-yy-eylem');
-    assert.deepEqual(ey.children.map((x) => x.className), ['ck-acilir li-yy-diger', 'btn btn-ana li-yy-gonder', 'btn btn-ana li-yy-bir li-yy-kuyrukta', 'btn btn-ana li-yy-bir li-yy-yeniden']);
-    assert.deepEqual(ey.children.slice(1).map((x) => !!x.hidden), [false, true, true], 'li2ux2: tek birincil görünür');
+    assert.deepEqual(ey.children.map((x) => x.className), ['ipucu li-yy-asama', 'ck-acilir li-yy-diger', 'btn btn-ana li-yy-gonder', 'btn btn-ana li-yy-bir li-yy-kuyrukta', 'btn btn-ana li-yy-bir li-yy-yeniden']);
+    assert.deepEqual(ey.children.slice(2).map((x) => !!x.hidden), [false, true, true], 'li2ux2: tek birincil görünür');
     // ek varsa kimliği taşır (değişmeyen davranış)
     t.ekKoy(KAR);
     assert.equal(a.href, (en ? '/en/publish-queue?draft=9101' : '/yayin-kuyrugu?taslak=9101') + '&ek=ek-k');
@@ -477,7 +479,7 @@ test('CSS: segment seçili nötr (2 px --edge, kalın, amber/brand-mark yok), ka
   assert.match(k, /\.li-yayin \.btn\.li-yy-diger-ac\{[^}]*min-height:var\(--dokunma\)/);
   const fc = k.slice(k.indexOf('@media (forced-colors:active){'));
   assert.match(fc, /\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-checked="true"\],\.li-yayin \.cip input:checked\+label\{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight\}/);
-  assert.match(fc, /\[aria-disabled="true"\],\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-disabled="true"\] span:not\(\.ck-rozet\)\{color:GrayText;border-color:GrayText\}/, 'inceleme #7: yazı da GrayText');
+  assert.match(fc, /\[aria-disabled="true"\]:not\(\[aria-checked="true"\]\),\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-disabled="true"\]:not\(\[aria-checked="true"\]\) span:not\(\.ck-rozet\),\.li-yayin \.cip input:disabled:not\(:checked\)\+label\{color:GrayText;border-color:GrayText\}/, 'inceleme #7: yazı da GrayText');
   // ayak: iki düğmeli ızgara ve kuyruk düğmesi kuralları kalktı; dar ekranda birincil kalan genişliği doldurur
   assert.ok(!/\.btn\.li-yy-kuyruk/.test(KURAL_CSS));
   // inceleme #1: 320 px'te [Diğer] + birincil tek satırda (min-width:0), uzun tarih etiketi iki satıra iner
@@ -485,17 +487,19 @@ test('CSS: segment seçili nötr (2 px --edge, kalın, amber/brand-mark yok), ka
 });
 
 test('Değişmeyen: planlama sınırları (5 dk–180 gün), saat ipucu (ykux6: İstanbul saati), yolBag yolları, kuyruk adresleri', () => {
-  assert.match(YY, /var LIM=3000,GECIKME=2\*60000,UZAK=180\*86400000,ERKEN=5\*60000,/);
+  assert.match(YY, /var LIM=3000,GECIKME=2\*60000,GUN=180,GUN_MS=86400000,ERKEN=5\*60000,/);
   assert.match(YY, /T\('İstanbul saati \(GMT\+3\)\. En erken 5 dakika sonrası, en geç 180 gün içinde\.','Istanbul time \(GMT\+3\)\. At least 5 minutes from now, at most 180 days ahead\.'\)/);
-  assert.match(YY, /if\(!\(ms>=Date\.now\(\)\+ERKEN-60000&&ms<=Date\.now\(\)\+UZAK-60000\)\)\{hataYaz\(hataMetni\('run_at'\),ti\);return\}/);
+  // li2ux4: sınır tek yerde (tarihNeden); alt pay (1 dk) aynı, üst sınır medyasızda yine 180 gün
+  assert.match(YY, /if\(ms<s\+ERKEN-60000\)return 'yakin';\s*return ms>s\+\(medyaliMi\(\)\?medyaGun:GUN\)\*GUN_MS-60000\?'uzak':'';/);
+  assert.match(YY, /var neden=tarihNeden\(\);if\(neden\)\{sinirYaz\(\);gbEtiket\(\);hataYaz\(tarihMetni\(neden\),ti,true\);return\}/);
   assert.match(YY, /var PRO_BAG=\(EN\?'\/en\/pricing':'\/fiyatlar'\)\+'#pl-pro',BAGLA=EN\?'\/en\/hesap\/connections':'\/hesap\/baglantilar',KUYRUK=EN\?'\/en\/publish-queue':'\/yayin-kuyrugu';/);
   const yb = govde(YY, 'function yolBag(');
   for (const m of ["T('Hesap bağla','Connect account')", "T('Ayarlar sayfasına git','Go to Settings')", "T('Giriş yap','Sign in')"]) assert.ok(yb.includes(m), m);
 });
 
-test('L5 ?v: studyo-linkedin.css f44, .js f44, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L5 ?v: studyo-linkedin.css f45, .js f44, -yayin.js f25 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f44'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f24']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f45'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f25']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
