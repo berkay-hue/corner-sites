@@ -10,7 +10,7 @@
 //   Ek     — Viral B-kanca düğmesinde btn temel sınıfı (Viral bayrağına dokunulmadı).
 //   İnceleme — #1 uzun çip üç noktayla kısalır (en çok %72), #3 dinleyici/RO son ekranda bağlı, #4 AI alan sayısı önce/sonra farkı (n=0 şerit metni),
 //            #6 açılır özeti "Örneği oynat/gizle", #7 etkisiz forced-colors kuralı kalktı, #8 eşleşmeyen AX12 kuralı kalktı, #10 Projeler optik hiza.
-// aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f13, aivideo.css f62.
+// aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f14, aivideo.css f62.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -306,9 +306,9 @@ test('Ek: Viral B-kanca düğmesi SMC btn sisteminde (btn btn-cizgi btn-kucuk); 
   assert.equal(VR.kancaDugme(d, false, { kip: 'standart', sahneler: [] }), null, 'yalnız viral filmde');
 });
 
-test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f13, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
+test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f14, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
   for (const [ad, h] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f94"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f12"', '/assets/aivideo-klip-arayuz.js?v=f36"', '/assets/aivideo-viral.js?v=f13"', '/assets/aivideo.css?v=f69"']) assert.ok(h.includes(s), ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f94"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f12"', '/assets/aivideo-klip-arayuz.js?v=f36"', '/assets/aivideo-viral.js?v=f14"', '/assets/aivideo.css?v=f69"']) assert.ok(h.includes(s), ad + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-klip-arayuz.js?v=f14"', '/assets/aivideo-klip-arayuz.js?v=f15"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f60"', '/assets/aivideo.css?v=f61"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
   }
 });
