@@ -544,7 +544,7 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 /* kt2ux8: kare küçük resim, altında tek satır ad; seçili dosyada --sel-mark çerçeve + ✓; saydam logonun arkasında dama. Tür: kit ck-seg, alt çizgi mürekkep (amber değil) */
 .kr-kut .kr-kut-izgara{grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:var(--s3) var(--s2);transition:opacity var(--sure-hizli) var(--egri)}
 .kr-kut-izgara[aria-busy="true"]:has(.kr-kut-foto){opacity:.6}
-.kr-kut-izgara .kr-stok-isk{aspect-ratio:1/1;margin-block-end:calc(1lh + var(--s1))}
+.kr-kut-izgara .kr-stok-isk{aspect-ratio:1/1;margin-block-end:var(--s5)}
 .kr-stok-foto.kr-kut-foto{display:flex;flex-direction:column;gap:var(--s1);aspect-ratio:auto;overflow:visible;background:transparent;text-align:start}
 .kr-kut-kare{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:var(--r-m);background-color:var(--yuzey-2)}
 .kr-kut-kare--dama{background-image:conic-gradient(var(--surface) 25%,transparent 0 50%,var(--surface) 0 75%,transparent 0);background-size:var(--s5) var(--s5)}
