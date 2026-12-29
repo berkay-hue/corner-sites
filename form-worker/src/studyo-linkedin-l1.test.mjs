@@ -25,18 +25,18 @@ function govde(src, bas) {
 /* #d-sonuc bloğu: açılıştan #d-hata'ya kadar */
 const sonucBlok = (s) => s.slice(s.indexOf('id="d-sonuc"'), s.indexOf('id="d-hata"'));
 
-test('B2-2a/B3-4 + B4-1 (+L7): sonuç sırası kart → ek/medya satırı → ölçü → araç çubuğu → not (gerçek DOM sırası, TR + EN)', () => {
+test('B2-2a/B3-4 + B4-1 (+L7): (li2ux3) sonuç sırası kart → ölçü → araç çubuğu → not → durum → ek/medya satırı → paylaş (gerçek DOM sırası, TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
     const b = sonucBlok(s);
-    const yer = ['class="li-kart"', 'id="li-gorsel-alt"', 'id="li-ek-alt"', 'id="li-medya"', 'id="li-olcu"', 'id="li-arac"', 'id="cubuk-not"', 'id="kayit-not"'].map((x) => [x, b.indexOf(x)]);
+    const yer = ['class="li-kart"', 'id="li-olcu"', 'id="li-arac"', 'id="li-arac-not"', 'id="li-arac-durum"', 'id="li-gorsel-alt"', 'id="li-ek-alt"', 'id="li-medya"', 'id="cubuk-not"', 'id="kayit-not"'].map((x) => [x, b.indexOf(x)]);
     for (const [x, i] of yer) assert.ok(i > 0, ad + ' ' + x);
     for (let n = 1; n < yer.length; n++) assert.ok(yer[n - 1][1] < yer[n][1], ad + ': ' + yer[n - 1][0] + ' < ' + yer[n][0]);
     // L7 (L1 O1 kararı): tek satırlık medya yuvası panelde, ek satırının hemen altında (ek varken CSS ile gizli);
-    // böylece "LinkedIn'de paylaş"ın altında kalmaz, klavye sırası medya → araçlar → paylaş
-    const panel = b.slice(b.indexOf('id="li-panel"'), b.indexOf('id="li-olcu"'));
+    // böylece "LinkedIn'de paylaş"ın altında kalmaz, klavye sırası araçlar → medya → paylaş (li2ux3)
+    const panel = b.slice(b.indexOf('id="li-panel"'), b.indexOf('id="cubuk-not"'));
     assert.ok(panel.includes('id="li-medya"'), ad + ': medya satırı panelde, kartın altında');
     assert.ok(!b.slice(b.indexOf('id="cubuk-not"')).includes('id="li-medya"'), ad + ': medya satırı Yayınla kartının (cubuk-not sonrası) altında değil');
-    assert.ok(panel.includes('id="li-gorsel-alt"') && panel.includes('id="li-ek-alt"'), ad + ': ek/görsel satırı kartın hemen altında, panelde');
+    assert.ok(panel.includes('id="li-gorsel-alt"') && panel.includes('id="li-ek-alt"'), ad + ': ek/görsel satırı metin bölümünün altında, panelde');
     assert.ok(!/\border\s*:/.test(CSS.slice(CSS.indexOf('L1 ·'))), 'sıra order ile değil');
   }
   // Yayınla kartı #cubuk-not'un SONRASINA girer (öncesine değil)
@@ -140,7 +140,7 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin.js', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f44'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

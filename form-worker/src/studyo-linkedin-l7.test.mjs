@@ -1,6 +1,6 @@
 // 23.12 LinkedIn gönderisi L7 — gönderideki ek ve medya kutusu (liux YOL §1 L7).
 // C7-1 ek varken medya yuvası gizli, "Genel kural" satırı yok; B2-2c ek yokken tek satır "Medya ekle" + kit "Diğer ▾" açılırı
-// (Karusel oluştur, Video oluştur); yuva kartın altında, ek satırının yerinde ("LinkedIn'de paylaş"ın altında kalmaz);
+// (Karusel oluştur, Video oluştur); yuva metin araçlarının altında (li2ux3), ek satırının yerinde ("LinkedIn'de paylaş"ın altında kalmaz);
 // C7-3 sözlük Görsel / Karusel / PDF belge / Video; C7-5 rehber uyarıları tek ck-uyari--uyari (liste) + WebM satırı;
 // C7-6 ek araçları tek aile btn-cizgi btn-kucuk, zemin --surface; A3-1 Kendi medyan boşken tek eylem, oluşturma yolları bağlantı;
 // A3-2 / C6-4 başlıklar cümle düzeni, Manrope (--t-13-k = --govde), --ink2 (büyük harf + mono yok). Saklama/gizlilik cümleleri aynen (Berkay kararı).
@@ -117,7 +117,7 @@ test('C7-1 + B2-2c: medya yuvası kartın altında tek satır (Medya ekle + kit 
   for (const [ad, s, ekle, dig, dAria, kar, vid, grup] of [
     ['TR', TR, 'Medya ekle', 'Diğer', 'Diğer medya seçenekleri', 'Karusel oluştur', 'Video oluştur', 'Gönderi medyası'],
     ['EN', EN, 'Add media', 'More', 'More media options', 'Create carousel', 'Create video', 'Post media']]) {
-    const b = sonucBlok(s), panel = b.slice(b.indexOf('id="li-panel"'), b.indexOf('id="li-olcu"'));
+    const b = sonucBlok(s), panel = b.slice(b.indexOf('id="li-panel"'), b.indexOf('id="cubuk-not"'));
     assert.ok(panel.indexOf('id="li-ek-alt"') < panel.indexOf('id="li-medya"'), ad + ': yuva ek satırının hemen altında, panelde');
     assert.equal(s.split('id="li-medya"').length - 1, 1, ad);
     const m = medyaBlok(s);
@@ -148,7 +148,7 @@ test('C7-1 + B2-2c: medya yuvası kartın altında tek satır (Medya ekle + kit 
   assert.match(kur, /if\(vb\)vb\.addEventListener\('click',function\(\)\{if\(md\)md\.focus\(\);ekOlustur\('video'\)\}\);/);
   // yuva tek satır: eski iki sütun/ızgara kuralları ve başlık yok
   for (const eski of ['.li-medya-dugme', '.li-medya-ad', '#d-sonuc>#li-medya']) assert.ok(!KURAL_CSS.includes(eski), eski);
-  assert.match(KURAL_CSS, /#li-medya\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\);margin:var\(--s3\) 0 0;padding:var\(--s1b\) var\(--s2\);border:1px dashed var\(--cizgi-guclu\);border-radius:var\(--ck-r-md\);background:var\(--surface\)\}/);
+  assert.match(KURAL_CSS, /#li-medya\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\);margin:var\(--g2\) 0 0;padding:var\(--s1b\) var\(--s2\);border:1px dashed var\(--cizgi-guclu\);border-radius:var\(--ck-r-md\);background:var\(--surface\)\}/);
   assert.match(KURAL_CSS, /#li-md-ac\[aria-expanded="true"\] \.li-md-ok\{transform:rotate\(180deg\)\}/);
 });
 
