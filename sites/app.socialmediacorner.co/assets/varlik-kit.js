@@ -1,4 +1,7 @@
-/* varlik-kit.js?v=f5 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+/* varlik-kit.js?v=f6 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+   f6 (kt2ux4): #marka-kit gelişinde kaydırma ve odak sayfanındır (a.gelis; odak görünür özet satırında). logoEkle(id): güncel kit
+   önbelleksiz okunur, yalnız logo_id eklenir; okunamazsa ya da kitte logo varsa yazılmaz, çift çağrı tek PUT. Kartta logoYok/logoKoy.
+   Kütüphane boşken (a.kutBos) yuvada "Logo yükle" önce. Yuva zemini temadan bağımsız (--ana/--koyu). Seçiciye secili verilir.
    f4 (kabukek1): 2 renk varken "Kaldır" ikisini birden kaldırır (kural hiç ya da 2–5; tek renkli geçersiz kit kalmaz, "Renk ekle"
    de iki satır açar). O durumda Kaldır düğmeleri kural ipucunu (#vk-kit-renk-ip) aria-describedby ile okutur; yeni metin yok.
    f3 (ktux9 inceleme + son ?v artışı): 403 yinelemesi yalnız kullanıcının değiştirmediği logo alanında (seçtiği bayat logo yinelenmez:
@@ -31,11 +34,11 @@ var KIT_YOL='/app/marka-kit',TASI_ANAHTAR='smc-kit-tasi',TASI_OTURUM='smc-kit-ta
 var HEX_GIRDI=/^#?[0-9a-fA-F]{6}$/;
 var HATA={
   tr:{renk_hex:'Renkleri #RRGGBB biçiminde yaz (ör. #FFB71B).',renk_sayi:'Renk eklemeyeceksen hepsini kaldır; ekleyeceksen en az 2, en çok 5 renk seç.',
-    bad_input:'Bilgiler geçersiz; alanları kontrol edip tekrar dene.',
+    bad_input:'Bilgiler geçersiz; alanları kontrol edip yeniden dene.',
     varlik:'Seçtiğin logo kütüphanende bulunamadı; başka bir dosya seç.',varlik_tur:'Logo olarak yalnız görsel ya da logo dosyası seçilebilir.',
-    email_unverified:'Kaydetmek için önce e-posta adresini doğrula.',not_ready:'Marka kiti şu an kullanılamıyor; biraz sonra tekrar dene.',
-    network:'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.',oturum:'Oturumun sona erdi; yeniden giriş yap.',
-    genel:'Bir şeyler ters gitti; tekrar dene.',kaydedildi:'Marka kiti kaydedildi.',silindi:'Marka kiti silindi.',yok:'Silinecek marka kiti yok.'},
+    email_unverified:'Kaydetmek için önce e-posta adresini doğrula.',not_ready:'Marka kiti şu an kullanılamıyor; biraz sonra yeniden dene.',
+    network:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',oturum:'Oturumun sona erdi; yeniden giriş yap.',
+    genel:'Bir şeyler ters gitti; yeniden dene.',kaydedildi:'Marka kiti kaydedildi.',silindi:'Marka kiti silindi.',yok:'Silinecek marka kiti yok.'},
   en:{renk_hex:'Enter colors as #RRGGBB (e.g. #FFB71B).',renk_sayi:'Remove all colors, or choose at least 2 and at most 5.',
     bad_input:'Some details are invalid; check the fields and try again.',
     varlik:'The logo you picked isn’t in your library; choose another file.',varlik_tur:'Only an image or logo file can be used as a logo.',
@@ -155,6 +158,20 @@ function kaydet(govde){
     return {ok:false,j:j||{}};
   });
 }
+/* kt2ux4: yüklenen tek logo kite eklenir. Güncel kit önbelleksiz okunur; okunamazsa YAZILMAZ, kitte logo varsa ezilmez ({dolu}).
+   Yalnız logo_id değişir, öteki dört alan okunan değerle gider. Aynı anda ikinci çağrı ilkinin sonucunu alır (tek PUT) */
+var ekleSuren=null;
+function logoEkle(id){
+  id=idNorm(id);if(!id)return Promise.resolve({ok:false,j:{error:'bad_input',_s:400}});
+  if(ekleSuren)return ekleSuren;
+  var p=yukle(true).then(function(g){
+    if(!g||g.durum!=='acik')return {ok:false,j:g&&g.durum==='kapali'?{error:'not_ready',_s:503}:{error:'network',_s:0}};
+    if(g.kit&&g.kit.logo_id)return idNorm(g.kit.logo_id)===id?{ok:true,kit:g.kit}:{ok:false,dolu:true,kit:g.kit};
+    return kaydet(putGovde(g.kit,{logo_id:id}));
+  }).then(null,function(){return {ok:false,j:{error:'network',_s:0}}});
+  ekleSuren=p;p.then(function(){ekleSuren=null});
+  return p;
+}
 function sil(){
   return jsonIstek(KIT_YOL+'/sil','POST',{}).then(function(j){
     if(j&&j.ok!==false&&j._s===200){onb={durum:'acik',kit:null};return {ok:true,silindi:j.silindi===true}}
@@ -196,8 +213,8 @@ function kartKur(a){
 
   /* logo yuvaları */
   function yuva(alan,baslik,ip){
-    var y=el('div','vk-kit-yuva'),hid='vk-kit-'+alan;
-    var on=el('div','vk-kit-onizle'),img=el('img','vk-kit-img',null,{alt:''}),bos=el('span','ince vk-kit-bos',L('Seçilmedi','Not selected'));img.hidden=true;
+    var y=el('div','vk-kit-yuva '+(alan==='logo_koyu_id'?'vk-kit-yuva--koyu':'vk-kit-yuva--ana')),hid='vk-kit-'+alan;
+    var on=el('div','vk-kit-onizle'),img=el('img','vk-kit-img',null,{alt:''}),bos=el('span','vk-kit-bos',L('Seçilmedi','Not selected'));img.hidden=true;
     on.appendChild(img);on.appendChild(bos);
     var gv=el('div','vk-kit-yuva-g');
     var b=el('p','vk-kit-etiket',baslik,{id:hid});
@@ -221,7 +238,7 @@ function kartKur(a){
       if(S.mesgul||yukleniyor)return;if(a.ORNEK){if(a.ornekMi)a.ornekMi();return}
       seciciAl().then(function(M){
         if(!secici)secici=M.kur({T:L,el:el,d:d,EN:EN,varlikAl:varlikAl,ikon:ikon,dugme:function(cls,ik,txt,aria){var x=el('button','btn '+cls);x.type='button';if(ik)x.appendChild(ikon(ik));if(txt)x.appendChild(el('span',null,txt));if(aria)x.setAttribute('aria-label',aria);return x}});
-        secici.ac({tur:'logo',acan:sec,korunan:korunan(),yukleAc:typeof a.yukleAc==='function'?a.yukleAc:null},function(r){var id=idNorm(r&&r.id);if(!id)return;S[alan]=id;degisti[alan]=true;goster();kirli(true)});
+        secici.ac({tur:'logo',secili:S[alan],acan:sec,korunan:korunan(),yukleAc:typeof a.yukleAc==='function'?a.yukleAc:null},function(r){var id=idNorm(r&&r.id);if(!id)return;S[alan]=id;degisti[alan]=true;goster();kirli(true)});
       },function(){bildir(metin('genel',DIL),'hata')});
     });
     yukB.addEventListener('click',function(){if(S.mesgul||yukleniyor)return;if(a.ORNEK){if(a.ornekMi)a.ornekMi();return}dosya.click()});
@@ -244,8 +261,11 @@ function kartKur(a){
         var ae=d.activeElement;if(!ae||ae===d.body||ae===dosya)yukB.focus();
       });
     });
-    kal.addEventListener('click',function(){if(S.mesgul||yukleniyor)return;S[alan]=null;degisti[alan]=true;goster();kirli(true);sec.focus()});
-    return {kok:y,goster:goster};
+    kal.addEventListener('click',function(){if(S.mesgul||yukleniyor)return;S[alan]=null;degisti[alan]=true;goster();kirli(true);(sec.hidden?yukB:sec).focus()});
+    /* kt2ux4: kütüphane boşken seçilecek dosya yok — "Kütüphaneden seç" gizli, "Logo yükle" ilk düğme; ilk dosyadan sonra eski sıra */
+    function bosGuncelle(){var b=!a.ORNEK&&typeof a.kutBos==='function'&&!!a.kutBos();if(sec.hidden===b)return;if(b&&d.activeElement===sec)yukB.focus();sec.hidden=b}
+    bosGuncelle();
+    return {kok:y,goster:goster,bosGuncelle:bosGuncelle};
   }
   var yA=yuva('logo_id',L('Ana logo','Primary logo'),L('Açık zeminde kullanılır.','Used on light backgrounds.'));
   var yK=yuva('logo_koyu_id',L('Koyu zemin logosu (isteğe bağlı)','Dark background logo (optional)'),L('Koyu zeminde ana logonun yerine geçer.','Replaces the primary logo on dark backgrounds.'));
@@ -405,11 +425,30 @@ function kartKur(a){
     if(Array.isArray(ids)&&!bir.some(function(id){var k=S.kit;return id===S.logo_id||id===S.logo_koyu_id||!!k&&(id===k.logo_id||id===k.logo_koyu_id)}))return Promise.resolve();
     return yukle(true).then(function(r){
       if(!r||r.durum!=='acik'||kart.hidden||S.mesgul)return;
-      if(!kart.hasAttribute('data-kirli')){cizKit(r.kit);return}
-      var k=r.kit;S.kit=k;
-      ['logo_id','logo_koyu_id'].forEach(function(f){if(!degisti[f])S[f]=k?k[f]:null;else if(bir.indexOf(S[f])>=0)S[f]=null});
-      yA.goster();yK.goster();ozetCiz();kitBildir();
+      uygula(r.kit,bir);
     },function(){});
+  }
+  /* sunucudan gelen kit karta işlenir: temizse yeniden çizilir, kaydedilmemiş düzenleme varsa yalnız dokunulmamış logo alanları güncellenir */
+  function uygula(k,bir){
+    if(!kart.hasAttribute('data-kirli')){cizKit(k);return}
+    S.kit=k;
+    ['logo_id','logo_koyu_id'].forEach(function(f){if(!degisti[f])S[f]=k?k[f]:null;else if(bir.indexOf(S[f])>=0)S[f]=null});
+    yA.goster();yK.goster();ozetCiz();kitBildir();
+  }
+  /* kt2ux4: kitte ana logo yok mu? Kit durumu bilinmiyorsa (kart henüz gizli) ya da yuvada kaydedilmemiş seçim varsa false */
+  function logoYok(){return !a.ORNEK&&!kart.hidden&&!S.logo_id&&!(S.kit&&S.kit.logo_id)}
+  /* kt2ux4: tek logo kite. Kart meşgulse (kullanıcı kaydediyor) sıra beklenir; kaydedilmemiş renk ve yazı tipleri olduğu gibi kalır.
+     Sonuç: {ok} | {ok:false,dolu} | {ok:false,m} — m boşsa genel hata sayfası konuştu */
+  function logoKoy(id){
+    if(S.mesgul)return new Promise(function(c){setTimeout(c,250)}).then(function(){return logoKoy(id)});
+    mesgul(true);
+    return logoEkle(id).then(function(r){
+      mesgul(false);
+      if(r.ok||r.dolu){if(!S.logo_id)degisti.logo_id=false;uygula(r.kit,[]);return r}
+      var j=r.j||{};
+      if((j._s===401||(j._s===403&&j.error!=='varlik'&&j.error!=='email_unverified'))&&a.genelHata){a.genelHata(j);return {ok:false,m:''}}
+      return {ok:false,m:hataMesaj(j,DIL)};
+    });
   }
   /* kayıtlı kitteki logo kimlikleri (kart rozeti ve çöp bildirimi için; kaydedilmemiş seçim sayılmaz) */
   function idler(){var k=S.kit;return k?[k.logo_id,k.logo_koyu_id].filter(Boolean).map(String):[]}
@@ -418,9 +457,11 @@ function kartKur(a){
   (a.ORNEK?Promise.resolve({durum:'acik',kit:null}):yukle(false)).then(function(r){
     if(r.durum!=='acik')return;
     cizKit(r.kit);kart.hidden=false;
-    if(kok.location&&kok.location.hash==='#marka-kit'&&kart.scrollIntoView){try{kart.scrollIntoView({block:'start'})}catch(e){}bas.tabIndex=-1;bas.focus({preventScroll:true})}
+    /* kt2ux4: #marka-kit gelişi — kart kurulduktan sonra sayfa bir kez kaydırır, odak görünür özet satırına gider */
+    if(typeof a.gelis==='function')a.gelis();
   });
-  return {kok:kart,tazele:tazele,idler:idler,birincil:birincilYaz};
+  return {kok:kart,tazele:tazele,idler:idler,birincil:birincilYaz,logoYok:logoYok,logoKoy:logoKoy,
+    bosGuncelle:function(){yA.bosGuncelle();yK.bosGuncelle()}};
 }
 
 /* ---- AI Video bağı (aivideo.js kitBagla → aiBagla; aivideo.js satır bütçesi dolu olduğundan mantık burada) ----
@@ -480,7 +521,7 @@ function tasiSor(c,blob,depo){
   function odakKaydi(){var ae=d.activeElement;return !ae||ae===d.body||ae===evet||ae===hayir}
   function odak(h){if(odakKaydi()&&h&&typeof h.focus==='function')h.focus()}
   function bitir(m){var o=odakKaydi();sira.hidden=true;dur.textContent=m;if(o)dur.focus()}
-  function hata(m){evet.disabled=false;hayir.disabled=false;dur.textContent=m||L('Logo taşınamadı; tekrar dene.','The logo could not be moved; try again.');odak(evet)}
+  function hata(m){evet.disabled=false;hayir.disabled=false;dur.textContent=m||L('Logo taşınamadı; yeniden dene.','The logo could not be moved; try again.');odak(evet)}
   evet.addEventListener('click',function(){
     if(evet.disabled)return;evet.disabled=true;hayir.disabled=true;dur.textContent=L('Taşınıyor…','Moving…');
     (yuklenenId?Promise.resolve(yuklenenId):modulAl('varlik.js','f1').then(function(){
@@ -506,6 +547,6 @@ function tasiSor(c,blob,depo){
   if(c.sonK&&c.sonK.parentNode===c.s)c.s.insertBefore(kut,c.sonK.nextSibling);else c.s.insertBefore(kut,c.s.firstChild);
 }
 
-kok.smcKit={yukle:yukle,al:al,kaydet:kaydet,sil:sil,varlikBlob:varlikBlob,kartKur:kartKur,aiBagla:aiBagla,hexNorm:hexNorm,hexKucuk:hexKucuk,renkDenetle:renkDenetle,
+kok.smcKit={yukle:yukle,al:al,kaydet:kaydet,logoEkle:logoEkle,sil:sil,varlikBlob:varlikBlob,kartKur:kartKur,aiBagla:aiBagla,hexNorm:hexNorm,hexKucuk:hexKucuk,renkDenetle:renkDenetle,
   putGovde:putGovde,doldurPlan:doldurPlan,tasiSorulsunMu:tasiSorulsunMu,tasiSoruldu:tasiSoruldu,tasiKarar:tasiKarar,metin:metin,hataMesaj:hataMesaj};
 })(typeof window!=='undefined'?window:null);

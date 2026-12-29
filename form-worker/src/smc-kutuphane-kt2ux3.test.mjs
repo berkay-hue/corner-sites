@@ -46,15 +46,15 @@ function oge(ad, belge = null) {
   return o;
 }
 const ISLEV = ["partiSonu", "sirayiIsle", "yuzde", "tekrarMi", "satirBitti", "yenidenDene", "temizleGuncelle", "cikisUyari", "cikisKoru", "bitisMetni", "yeniIsaretle", "bitisBildir",
-  "yukDurumYaz", "kuyrugaEkle", "kuyrukKip", "gorunurYap", "ozetKoy", "gorusteMi", "uzakBitir", "ozetGoster", "ozetYaz", "basOzetSil", "ozetSil", "ozetSuz", "panelBirincil", "logoYer"].map((f) => kes(KOD, "function " + f + "(")).join("\n");
+  "yukDurumYaz", "kuyrugaEkle", "kuyrukKip", "gorunurYap", "ozetKoy", "gorusteMi", "uzakBitir", "ozetGoster", "ozetYaz", "basOzetSil", "ozetSil", "ozetSuz", "logoMu", "kitLogoYok", "panelBirincil", "logoYer"].map((f) => kes(KOD, "function " + f + "(")).join("\n");
 
 /* gerçek yükleme akışı (kuyruğa ekleme → özet), sahte V.yukle. sonuc[ad]: sırayla dönen yanıtlar; yoksa ok */
 function kur({ en = false, acik = true, sonuc = {}, gorunenIds = null, S: s0 = {}, azHareket = false, liste = () => Promise.resolve(true), yukle = null, odak = null } = {}) {
   const belge = { activeElement: null }, e = {}, toast = [], suz = [], yukl = [];
-  for (const k of ["bos", "bosEylem", "yukBolum", "kuyrukBas", "kuyrukL", "kuyrukD", "kuyrukO", "kuyrukTem", "kuyrukSuz", "logoK", "logoI", "birak", "sec", "secenek", "etI", "yukB", "yukDurum", "basOzet", "basSuz", "izgara", "yukP", "bas"]) e[k] = oge(k, belge);
+  for (const k of ["bos", "bosEylem", "yukBolum", "kuyrukBas", "kuyrukL", "kuyrukD", "kuyrukO", "kuyrukTem", "kuyrukSuz", "kuyrukKit", "basKit", "logoK", "logoI", "birak", "sec", "secenek", "etI", "yukB", "yukDurum", "basOzet", "basSuz", "izgara", "yukP", "bas"]) e[k] = oge(k, belge);
   for (const k of ["kuyrukBas", "kuyrukL", "logoK", "birak", "secenek"]) e.yukBolum.appendChild(e[k]);
   e.bos.appendChild(e.bosEylem); e.logoK.appendChild(e.logoI); e.logoI.checked = false; e.etI.value = "";
-  for (const k of ["kuyrukBas", "kuyrukL", "kuyrukTem", "kuyrukSuz", "basSuz", "yukDurum"]) e[k].hidden = true;
+  for (const k of ["kuyrukBas", "kuyrukL", "kuyrukTem", "kuyrukSuz", "kuyrukKit", "basKit", "basSuz", "yukDurum"]) e[k].hidden = true;
   e.sec.className = "btn btn-ana"; if (acik) e.sec.setAttribute("data-birincil", "");
   const S = { kuyruk: [], calisiyor: false, ogeler: [], gorunum: "ana", tur: "", ara: "", araHam: "", sirala: "yeni", ...s0 };
   const el = (tag, cls, txt, ozn) => { const o = oge(tag, belge); if (cls) o.className = cls; if (txt != null) o.textContent = txt; for (const k of Object.keys(ozn || {})) o.setAttribute(k, ozn[k]); return o; };
@@ -63,12 +63,12 @@ function kur({ en = false, acik = true, sonuc = {}, gorunenIds = null, S: s0 = {
     ekle: (p, ...c) => { c.forEach((x) => p.appendChild(x)); return p; }, ikon: (ad) => { const o = oge("svg"); o.ikon = ad; return o; },
     V: { etiketAyir: () => ({ liste: [] }), turBul: () => ({ tur: "gorsel" }), hataMesaj: (j) => "hata:" + j._s, metin: (k) => "metin:" + k,
       yukle(f, o, il) { yukl.push(f.name); il("dosya", 0.5); if (yukle) { const b = yukle(f, api); if (b) return b; } return Promise.resolve((sonuc[f.name] || []).shift() || { ok: true, id: "y-" + f.name }); } },
-    a: { genelHata() {}, bildir() {} }, proMu: () => false, kilitGoster() {}, ornekMi: () => false, bosKip: "", kotaDolu: () => false, kitOnde: () => false, secimSifirla() {},
+    a: { genelHata() {}, bildir() {} }, proMu: () => false, kilitGoster() {}, ornekMi: () => false, bosKip: "", kotaDolu: () => false, kitOnde: () => false, kitK: null, kitAc: { hidden: true }, secimSifirla() {},
     yukSonuTazele: () => liste(api), gorunen: () => (gorunenIds || yukl.map((x) => "y-" + x)).map((id) => ({ id })), suzgecTemizle: (ids) => suz.push([...ids]),
     CK: { toast: (o) => { toast.push(o); return { kapat() { o.kapandi = true; } }; } }, setTimeout, clearTimeout,
     window: { innerHeight: 844, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: azHareket }) },
     $: (s, k) => bul(k, s.slice(1)), $$: (s, k) => k.cocuk.filter((x) => x.sinif.has(s.slice(1))) });
-  vm.runInContext("var cikisDinle=false,yeniZ=0,bitisT=null,partiNo=0,gidNo=0,ozetIds=null,ozetUzak=false,dusen=new Set();" + ISLEV + ";this.kuyrugaEkle=kuyrugaEkle;this.panelBirincil=panelBirincil;this.ozetSuz=ozetSuz", ctx);
+  vm.runInContext("var cikisDinle=false,yeniZ=0,bitisT=null,partiNo=0,gidNo=0,ozetIds=null,ozetUzak=false,ozetLogo=null,dusen=new Set();" + ISLEV + ";this.kuyrugaEkle=kuyrugaEkle;this.panelBirincil=panelBirincil;this.ozetSuz=ozetSuz", ctx);
   const panel = (on) => { e.yukB.setAttribute("aria-expanded", on ? "true" : "false"); ctx.panelBirincil(); };
   e.yukB.setAttribute("aria-expanded", acik ? "true" : "false");
   e.yukB.click = () => panel(e.yukB.getAttribute("aria-expanded") !== "true");
@@ -201,9 +201,9 @@ test("3 OZ-3b: logo kutusu boş kartta ve panelde 'Dosya seç'ten önce; metin a
 /* ---------- ?v ---------- */
 test("?v: kutuphane TR/EN varlik-sayfa f48 + varlik.css f39; ai-video TR/EN klip-arayuz f38 (VCSS f39); eski sürüm yok; satır içi stil/HTML dizesi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) { const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f48\"") && h.includes("/assets/varlik.css?v=f39\""), p); assert.ok(!/varlik-sayfa\.js\?v=f47|varlik\.css\?v=f38/.test(h), p); }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("/assets/aivideo-klip-arayuz.js?v=f38\"") && !h.includes("aivideo-klip-arayuz.js?v=f37"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f39'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f48 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f39 "));
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f49\"") && h.includes("/assets/varlik.css?v=f40\""), p); assert.ok(!/varlik-sayfa\.js\?v=f47|varlik\.css\?v=f38/.test(h), p); }
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("/assets/aivideo-klip-arayuz.js?v=f39\"") && !h.includes("aivideo-klip-arayuz.js?v=f37"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f40'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f49 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f40 "));
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });

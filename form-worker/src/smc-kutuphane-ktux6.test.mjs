@@ -65,7 +65,7 @@ function kuyrukKur({ en = false, sonuc = {}, gorunenIds = null, gorunum = "ana",
     proMu: (j) => !!j && j._s === 403 && j.error === "plan_required", kilitGoster: () => { cagri.push("kilit"); S.kilit = true; },
     yukDurumYaz: () => {}, secimSifirla: () => cagri.push("secimSifirla"), yukleListe: (devam, sessiz) => { cagri.push(["liste", devam, sessiz]); return typeof listeSonuc === "function" ? listeSonuc() : Promise.resolve(listeSonuc); },
     /* kt2ux3: hatalı parti toast yerine kuyruğun başındaki özete yazar; null = özet silindi */
-    ozetYaz: (m, ids) => ozetler.push({ m, ids }), ozetSil: () => ozetler.push(null),
+    ozetYaz: (m, ids) => ozetler.push({ m, ids }), ozetSil: () => ozetler.push(null), logoMu: () => false, kitLogoYok: () => false,
     kuyrukL, kuyrukTem, izgara, setTimeout, clearTimeout,
     $: (s, k) => (s === ".vk-is--bitti" ? (k || kuyrukL).cocuk.find((x) => x.sinif.has("vk-is--bitti")) || null : null),
     $$: (s) => (s === ".vk-kart" ? izgara.cocuk.slice() : s === ".vk-kart--yeni" ? izgara.cocuk.filter((x) => x.sinif.has("vk-kart--yeni")) : []),
@@ -319,15 +319,15 @@ test("değişmeyen: hak/kota/kilit/biçim sınırı metinleri bayt bayt aynı; s
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f39">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f48" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f40">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f49" defer></script>'), p);
     for (const e of ["varlik.css?v=f21", "varlik.css?v=f22", "varlik.css?v=f23", "varlik-sayfa.js?v=f26", "varlik-sayfa.js?v=f27", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f38" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f39" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f39'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f48 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f39 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f40'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f49 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f40 "));
 });
 
 /* ---------- inceleme düzeltmeleri ---------- */
