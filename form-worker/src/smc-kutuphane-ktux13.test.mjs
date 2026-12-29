@@ -339,7 +339,7 @@ test("5 inceleme 1: boşaltmadan sonra tüm istekler _s:0 — özet cümle ezilm
   /* copYukle: ağ hatası + ozetKoru → mesaj yazılmaz, hata kartı yok; ozetKoru yokken eski davranış (mesaj ya da kart) */
   const yap = (ozetKoru, ogeler) => {
     const mesaj = [], hata = [];
-    const nesne = () => ({ hidden: false, o: {}, setAttribute(a, v) { this.o[a] = v; }, removeAttribute(a) { delete this.o[a]; } });
+    const nesne = () => ({ hidden: false, o: {}, setAttribute(a, v) { this.o[a] = v; }, removeAttribute(a) { delete this.o[a]; }, classList: { toggle() {} } });
     const c = vm.createContext({ copAc: null, yeniAc: () => null, copNo: 0, copListe: nesne(), copBos: nesne(), copBosT: nesne(), copDaha: nesne(), copBosalt: nesne(), hataK: { hidden: true }, copK: { hidden: false },
       copOgeler: ogeler, copSonraki: null, S: { gorunum: "cop", araHam: "", sirala: "yeni" }, DIL: "tr", a: { ORNEK: false }, L: Lf(false),
       VC: { destek: () => true }, listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
@@ -353,7 +353,7 @@ test("5 inceleme 1: boşaltmadan sonra tüm istekler _s:0 — özet cümle ezilm
   r = await yap(undefined, []); assert.deepEqual(r.hata, ["cop"], "ilk yüklemede hata kartı (eski davranış)");
   /* yukleListe: çöp görünümündeyken arka plan hatası listeHata('ana') çağırmaz; ana görünümde çağırır */
   const liste = (gorunum) => {
-    const hata = [], nesne = () => ({ setAttribute() {}, removeAttribute() {} });
+    const hata = [], nesne = () => ({ setAttribute() {}, removeAttribute() {}, classList: { toggle() {} } });
     const c = vm.createContext({ ana: { hidden: gorunum === "cop" }, kotaNo: 0, yavasKur() {}, yavasBitir() {}, listeToastKapat() {}, tazeleHata: () => hata.push("toast"), listeAc: null, yeniAc: () => null, istekNo: 0, izgara: nesne(), dahaB: nesne(), S: { gorunum, ogeler: [1], tur: "", araHam: "", sirala: "yeni", sonraki: null }, a: { ORNEK: false, bildir() {} },
       listeYuklendi: true, VC: {}, DIL: "tr", L: Lf(false), listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
       listeHata: (j, ne) => hata.push(ne), iskeletCiz() {}, kodluMesaj: () => "", durum: {} });
@@ -412,7 +412,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 50, "varlik.css": 41, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 40 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
+  const G = { "varlik-sayfa.js": 51, "varlik.css": 42, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 41 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

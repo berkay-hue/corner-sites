@@ -1,4 +1,6 @@
-/* varlik.css?v=f41 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f42 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f42 (kt2ux5): kart ızgarası 11rem taban (1280'de 5 sütun); PDF ve küçük resimsiz videoda büyük tür simgesi + uzantı; kaynaksız resim
+   çerçevesi gizli; logo arkasında iki tonlu dama; arama beklerken kartlar soluk (250 ms gecikmeli).
    f41 (kt2ux4): #marka-kit gelişinde kit satırı yerini tutar (.vk-kit-ac--bekle); logo yuvası zemini temadan bağımsız (--ana/--koyu).
    f39 (kt2ux3 inceleme + son ?v artışı): ≤360 px kuyruk başı tek sütun, "Bitenleri temizle" kendi satırında.
    f38 (kt2ux3): kuyruk başı (.vk-kuyruk-bas: durum/özet + Bitenleri temizle, sabit yükseklik), kuyruk doluyken dar bırakma alanı, panel
@@ -232,7 +234,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-sec-kip[aria-pressed="true"]{background:var(--yuzey-hover);border-color:var(--ink);color:var(--ink)}
 
 /* ızgara */
-.vk-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:var(--g2);min-width:0;margin:0;padding:0;list-style:none}
+.vk-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:var(--g2);min-width:0;margin:0;padding:0;list-style:none}
 .vk-kart{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 /* ktux11b: Seç kipinde kartın tamamı el imleci — kartı örten görünmez katman (::before; tıklama kartın kendisine düşer, J seçimi değiştirir).
    İmleç karta yazılsaydı kalıtılan özellik her kartın bütün alt öğelerini yeniden hesaplatırdı; katman yalnız kendisi değişir.
@@ -270,6 +272,21 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-kucuk>.ikon{width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .vk-kucuk__img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vk-kucuk--resim>.ikon{visibility:hidden}
+/* kt2ux5 (UX-6): adresi henüz yazılmamış (ya da hiç gelmeyen) resim tarayıcının boş çerçevesini çizmez; alttaki tür simgesi görünür kalır */
+.vk-kucuk__img:not([src]){visibility:hidden}
+/* kt2ux5 (UX-2): kartta PDF ve küçük resimsiz video büyük tür simgesi + uzantı etiketi gösterir (çöp satırının 48 px kutusu eski simgede kalır) */
+.vk-kart .vk-kucuk:is(.vk-kucuk--pdf,.vk-kucuk--video){align-content:center;gap:var(--s1);color:var(--ink3)}
+.vk-kart .vk-kucuk:is(.vk-kucuk--pdf,.vk-kucuk--video)>.ikon{width:var(--ck-s48);height:var(--ck-s48);stroke-width:1.25}
+.vk-uzanti{font:var(--t-12-k);color:var(--ink3)}
+.vk-kucuk--resim>.vk-uzanti{visibility:hidden}
+/* kt2ux5 (UX-11): saydam logonun arkasında iki tonlu dama; ton çifti yüzey belirteçlerinden gelir (forced-colors'ta desen kalkar) */
+.vk-kart .vk-kucuk--logo.vk-kucuk--resim{background-image:conic-gradient(var(--surface) 25%,transparent 0 50%,var(--surface) 0 75%,transparent 0);background-size:var(--s5) var(--s5)}
+/* kt2ux5 (HI-3): arama, süzgeç ya da sıralama yanıtı beklenirken kartlar soluklaşır; 250 ms gecikme hızlı yanıtta göz kırpmayı önler, yanıt gelince
+   gecikmesiz eski hâline döner. "Daha fazla" ve arka plan tazelemesi (.vk-izgara--sessiz) kartları soldurmaz. Menüsü açık kart soldurulmaz
+   (opaklık yeni yığın bağlamı açar, panel komşu kartın altında kalırdı) */
+.vk-izgara[aria-busy="true"]{cursor:progress}
+.vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet){opacity:.55;transition:opacity var(--sure-hizli) var(--egri) var(--sure-250)}
+.vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet):has(.vk-menu[aria-expanded="true"]){opacity:1}
 .vk-yarim{position:absolute;inset-block-end:var(--s2);inset-inline-start:var(--s2)}
 /* ktux6 inceleme (#4): süren yüklemenin kartında seçim ve önizleme yok — imleç tıklanır gibi durmaz (Seç kipi kuralını geçer) */
 .vk-izgara .vk-kart--suren,.vk-kart--suren .vk-kucuk{cursor:default}
@@ -381,7 +398,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-cop-oge__kucuk{flex:none;width:var(--ck-s48);height:var(--ck-s48);border:1px solid var(--line);border-radius:var(--ck-r-sm);background:var(--surface)}
 .vk-cop-oge__kucuk>.ikon{width:var(--ikon-s);height:var(--ikon-s)}
 
-@media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}.vk-kart--yeni{animation:none}}
+@media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}.vk-kart--yeni{animation:none}
+  .vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet){transition-duration:0s}} /* kt2ux5: geçiş yok; 250 ms bekleme kalır (hızlı yanıtta göz kırpmaz) */
 @media (pointer:coarse),(max-width:560px){
   .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-bos .btn,.vk-bos-cop .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-diger .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle,.vk-cop-geri>a{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
@@ -517,6 +535,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-kart--yeni{outline:3px solid Highlight;animation:none}
   .vk-is__ikon{color:CanvasText}
   #vk-kok .btn>.ikon,.vk-kucuk>.ikon,.vk-etiket-kisa>.ikon{stroke:CanvasText}
+  .vk-kart .vk-kucuk--logo.vk-kucuk--resim{background-image:none}
+  .vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet){opacity:1;border-color:GrayText;transition:border-color 0s linear var(--sure-250)}
   /* ktux7: küçük resim üstündeki ⋯ ve etiket düğmeleri sistem düğmesi (saydam zemin resmin üstünde okunmaz) */
   .vk-kart-alt .vk-menu,#vk-kok button.vk-etiket{background:ButtonFace;border:1px solid ButtonText;color:ButtonText}
   /* f19: hak beklenirken inert denetimler GrayText (seçili sekmenin Highlight dolgusu da) */
