@@ -207,7 +207,7 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   assert.ok(JS.includes("function hataEkrani(kod){var k=d.getElementById('hata-kod');if(k)k.textContent=f(T('Kod: {k}','Code: {k}'),{k:kod||'network'});ekranGoster('hata')}"));
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('/assets/chatbot.js?v=f62"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f115" defer'), p);
+    assert.ok(h.includes('/assets/chatbot.js?v=f64"') && h.includes('/assets/chatbot.css?v=f50"'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f117" defer'), p);
   }
 });

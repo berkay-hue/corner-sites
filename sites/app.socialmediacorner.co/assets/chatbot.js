@@ -213,7 +213,7 @@ window.smcBotBasla=function(api){
 
   /* ---------- durum ---------- */
   var S={botlar:[],kota:null,igAcik:false,bot:null,tas:null,sekme:'cevaplar',acik:{},bolum:{},
-    gelen:{gor:'konusmalar',durum:null,kanal:'',ara:'',yol:null,araYol:null,liste:[],devam:false,sayfa:1,yuk:false,secili:null,detay:null,taslak:{},gonderiyor:{},leadAcik:{},leadDurum:'',leadler:[],leadDevam:false,leadToplam:0},
+    gelen:{gor:'konusmalar',durum:null,kanal:'',ara:'',yol:null,araYol:null,liste:[],devam:false,sayfa:1,yuk:false,secili:null,detay:null,taslak:{},gonderiyor:{},belirsiz:{},leadAcik:{},leadDurum:'',leadler:[],leadDevam:false,leadToplam:0},
     /* tüm botların konuşmaları (GET /gen/bot/konusmalar): seçimler bot değişince korunur; kb = açık konuşmanın botu */
     tum:{bot:'',oz:null,kb:null,kbAd:''},
     ist:{gun:30,veri:null},test:[],testMesgul:false};
@@ -3281,6 +3281,7 @@ window.smcBotBasla=function(api){
       konusmaGuncelle(once?once.konusma:l,j.konusma);
       if(!once||!esit(once.mesajlar,j.mesajlar)||!esit(once.konusma,j.konusma)||!esit(once.lead,j.lead)){if(sessiz)koruCiz(R.detay,function(){detayCiz(j)});else detayCiz(j)}
       if(yeni)yeniMesajBildir(kid,yukari);
+      belirsizCoz(kid,j);
       if(!sessiz)tekrarOdakVer('detay',R.detayIc&&R.detayIc.querySelector('.cb-detay-bas h3'));
     });
   }
@@ -3465,7 +3466,8 @@ window.smcBotBasla=function(api){
   var BOY_CSS=!!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));
   function cevapBoy(){var g=R.cevapG;if(!g||BOY_CSS||!g.isConnected)return;
     g.style.setProperty('--cb-cevap-h','auto');g.style.setProperty('--cb-cevap-h',(g.scrollHeight+2)+'px')}
-  function cevapHataYaz(m){if(!R.cevapHata)return;R.cevapHata.textContent=m;if(m)R.cevapG.setAttribute('aria-invalid','true');else R.cevapG.removeAttribute('aria-invalid')}
+  /* belirsiz: metin geçersiz değil, sonucu bilinmiyor (aria-invalid konmaz) */
+  function cevapHataYaz(m,belirsiz){if(!R.cevapHata)return;R.cevapHata.textContent=m;if(m&&!belirsiz)R.cevapG.setAttribute('aria-invalid','true');else R.cevapG.removeAttribute('aria-invalid')}
   /* kanal + Instagram penceresi: kapalıysa kutu ve düğme devre dışı, görünür neden (aria-describedby) */
   function cevapDurum(k){
     if(!R.cevapG||R.cevapKid!==k.id)return;
@@ -3490,18 +3492,55 @@ window.smcBotBasla=function(api){
     return {token:T('Instagram bağlantısı geçersiz','Instagram connection is invalid'),ig_token:T('Instagram bağlantısı geçersiz','Instagram connection is invalid'),
       pencere:T('24 saat penceresi kapalıydı','The 24-hour window was closed'),ig_fazla:T('Tek seferde gönderilebilecek mesaj sınırı aşıldı','Too many messages in one go')}[x]||x;
   }
+  /* hata3 (hesap-4): POST yanıtı kaybolunca (ağ, zaman aşımı, okunamayan yanıt) cevap sunucuya yazılmış olabilir. Konuşma yeniden okunur;
+     gönderimden önce bilinen son mesajdan sonra gelen, aynı metinli ekip mesajı varsa cevap gitmiştir. Sunucunun açık reddi bu yola girmez.
+     Metin sunucudaki temizlikle (chatbot-kural.js temiz + trim) karşılaştırılır.
+     Sınır: ekip arkadaşı son yoklamadan sonra birebir aynı metni yazdıysa o mesaj eşleşebilir (kesin çözüm cevap başına anahtar ister). */
+  function cevapMetni(x){return String(x==null?'':x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').trim()}
+  function yanitKayip(r){return !r.ok&&(r._s===0||(r._s>=200&&r._s<300)||(r._s>=500&&!r.error))}
+  function sonMesajId(l){return (l||[]).reduce(function(n,x){return Math.max(n,+x.id||0)},0)}
+  function cevapBul(l,bek){return (l||[]).filter(function(x){return x.rol==='insan'&&+x.id>bek.son&&cevapMetni(x.metin)===bek.metin})[0]||null}
+  function iletilmediBildir(m){geriBildir(f(T('Cevap kaydedildi ama iletilemedi: {h}','Reply saved but not delivered: {h}'),{h:iletimHata(m.hata)}),'hata')}
+  /* belirsiz kalan cevap sonradan okunan konuşmada göründü (yoklama, geri dönüş): kutudaki aynı metin ve uyarı kalkar; odak yerinde kalır */
+  function belirsizCoz(kid,j){
+    var bek=S.gelen.belirsiz[kid];if(!bek||S.gelen.gonderiyor[kid])return;
+    var m=cevapBul(j.mesajlar,bek);if(!m)return;
+    delete S.gelen.belirsiz[kid];
+    if(cevapMetni(S.gelen.taslak[kid])===bek.metin){
+      if(R.cevapG&&R.cevapKid===kid){R.cevapG.value='';R.cevapG.dispatchEvent(new Event('input'))}
+      delete S.gelen.taslak[kid];
+    }
+    if(m.hata)iletilmediBildir(m);else canliDuyur(T('Cevabın gönderildi.','Your reply was sent.'));
+  }
+  function cevapAra(id,kid,bek){
+    return istek('/gen/bot/'+id+'/konusma/'+kid,'GET',undefined,{sure:8000}).then(function(o){
+      var m=o.ok?cevapBul(o.mesajlar,bek):null;
+      return m?{ok:true,_s:200,mesaj:m,konusma:o.konusma}:{belirsiz:true,okundu:!!o.ok,okuma:o};
+    });
+  }
   function cevapGonder(sy){
     var j=S.gelen.detay,k=j&&j.konusma;if(!k||S.gelen.gonderiyor[k.id])return;
     var ham=R.cevapG.value,v=ham.trim();
     if(!v){cevapHataYaz(T('Önce bir cevap yaz.','Write a reply first.'));R.cevapG.focus();return}
     var id=kb(),kid=k.id;
+    /* aynı metin daha önce belirsiz kaldıysa önce o aranır (geç yazılmış olabilir); bulunmazsa gönderilir */
+    var bek=S.gelen.belirsiz[kid],yine=!!bek&&bek.metin===cevapMetni(v);
+    if(!yine)bek={metin:cevapMetni(v),son:sonMesajId(j.mesajlar)};
+    function yolla(){return istek('/gen/bot/'+id+'/konusma/'+kid+'/cevap','POST',{metin:v}).then(function(r){return yanitKayip(r)?cevapAra(id,kid,bek):r})}
     S.gelen.gonderiyor[kid]=true;R.cevapMesgul=api.mesgul(R.cevapB,T('Gönderiliyor…','Sending…'));R.cevapMesgulKid=kid;
-    istek('/gen/bot/'+id+'/konusma/'+kid+'/cevap','POST',{metin:v}).then(function(r){
+    (yine?cevapAra(id,kid,bek).then(function(r){return r.belirsiz&&r.okundu?yolla():r}):yolla()).then(function(r){
       delete S.gelen.gonderiyor[kid];
+      if(r.belirsiz)S.gelen.belirsiz[kid]=bek;else delete S.gelen.belirsiz[kid];
       if(R.cevapMesgul&&R.cevapMesgulKid===kid){R.cevapMesgul();R.cevapMesgul=null}
       /* gönderim sürerken yoklama detayı yenilemiş olabilir: güncel detayla devam (aynı konuşmaysa) */
       var gj=S.gelen.detay;if(gj&&gj.konusma&&gj.konusma.id===kid)j=gj;
       var burada=kb()===id&&S.gelen.secili===kid&&S.gelen.detay===j&&R.cevapKid===kid&&R.cevapG&&R.cevapG.isConnected;
+      if(r.belirsiz){
+        var bm=r.okundu?T('Cevabının gidip gitmediğini henüz göremiyoruz. Biraz bekleyip konuşmaya bak; görünmüyorsa yeniden gönder.','We can’t tell yet if your reply was sent. Wait a moment and check the conversation; if it isn’t there, send it again.')
+          :T('Cevabın gitmiş olabilir. Yeniden göndermeden önce konuşmayı kontrol et.','Your reply may have been sent. Check the conversation before sending it again.');
+        if(burada){cevapHataYaz(bm,true);R.cevapG.focus();canliDuyur(bm)}else geriBildir(bm,'uyari');
+        if(!r.okundu&&genelYol(r.okuma))eylemHata(r.okuma);
+        return}
       if(!r.ok){
         if(!burada){eylemHata(r);return}
         if(r.error==='ig_pencere'){j.konusma=Object.assign({},j.konusma,{ig_pencere:false});cevapDurum(j.konusma);R.cevapUyari.setAttribute('tabindex','-1');R.cevapUyari.focus();return}
@@ -3521,7 +3560,7 @@ window.smcBotBasla=function(api){
       konusmaGuncelle(once,j.konusma);
       R.thread=null; /* yeni mesaj görünsün: sona kaydır */
       detayCiz(j);
-      if(r.mesaj&&r.mesaj.hata)geriBildir(f(T('Cevap kaydedildi ama iletilemedi: {h}','Reply saved but not delivered: {h}'),{h:iletimHata(r.mesaj.hata)}),'hata');
+      if(r.mesaj&&r.mesaj.hata)iletilmediBildir(r.mesaj);
       else canliDuyur(once&&once.devir?T('Cevabın gönderildi.','Your reply was sent.'):T('Cevabın gönderildi; bot bu konuşmada susar.','Your reply was sent; the bot stays quiet here.'));
       R.cevapG.focus();
       konusmaAc(kid,true); /* devir sistem satırı vb. sunucudaki son hal */

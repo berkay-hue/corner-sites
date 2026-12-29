@@ -205,7 +205,7 @@ test("6) inceleme 5: istemci katla, sunucu voiceIn tekrar anahtarıyla (fold(k).
 
 /* ================= J ================= */
 test("J: MV hesap-kurulum f7 (giris f8, ayar f10 hsux7)", () => {
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f16','hesap-kurulum\.js':'f7'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f18','hesap-kurulum\.js':'f7'\}/);
 });
 
 /* ================= CSS ================= */
@@ -255,7 +255,7 @@ test("?v: smc-hesap.js f103 (33), smc-hesap.css f72 (12) TR + EN; eski f93–f95
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f115" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f117" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f75">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[345]"|smc-hesap\.css\?v=f6[678]"/.test(h), p);
   }

@@ -457,6 +457,8 @@ const ytAudience = (status = 200, { body, empty = [], fail = [] } = {}) => [YTA,
 // Kanal 2020'de açılmış (snippet.publishedAt): 90 günlük kitle boşsa açıldığı günden bakılır
 const YT_OLD = [`${YT}/channels?`, [200, { items: [{ id: "UC1", snippet: { title: "Inf Kanal", customUrl: "@infyt", publishedAt: "2020-05-01T10:00:00Z" },
   statistics: { subscriberCount: "8800", hiddenSubscriberCount: false }, contentDetails: { relatedPlaylists: { uploads: "UU1" } } }] }]];
+// Testin saati: örnek videolar (en eskisi 2026-09-30) 90 günden genç kalsın; yoksa "tümü" aralığı da sorulur
+const SAAT_90 = Date.parse("2026-12-20T12:00:00Z");
 const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 // Gönderi kitlesi (bugün sorulan), yayından bir gün önceden düne: izlenme özeti üst videolar raporundan (abone izlenmesi
 // aboneler raporundan, raporda yoksa 0), kaynaklar ve (liste dışı değilse) kırılım videonun raporlarından.
@@ -470,7 +472,8 @@ const ytAud = (demo = "ok") => [
   { unlisted: true, watch: { at: ymd(0), from: "2026-10-21", to: ymd(1), views: 800, minutes: 1600, avg_s: 96, avg_pct: 40, subs: 2, sub_views: 0 }, sources: ytSrc("2026-10-21") },
 ];
 
-test("kitle: YouTube izleyici yaşı ve cinsiyeti, ülkeye göre izlenme payı (ZZ paydada, listede yok), kanalın kaynakları; her video için yayından bir gün önceden düne izlenme özeti, kaynaklar ve (liste dışı değilse) aynı kırılım", async () => {
+test("kitle: YouTube izleyici yaşı ve cinsiyeti, ülkeye göre izlenme payı (ZZ paydada, listede yok), kanalın kaynakları; her video için yayından bir gün önceden düne izlenme özeti, kaynaklar ve (liste dışı değilse) aynı kırılım", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: SAAT_90 });
   const f = fakeFetch(ytRoutes([ytAudience()]));
   const m = await fetchMetrics("youtube", "yt-token", f);
   assert.deepEqual(m.audience, { viewers: YT_VIEWERS, sources: ytSrc(ymd(91)) });
@@ -778,7 +781,8 @@ const ytTop200 = opt => [YTA, u => new URL(u).searchParams.get("dimensions") ===
   ? [200, { columnHeaders: YT_BEST.columnHeaders, rows: [...span(0, 199, i => [`v${i}`, 300 - i, 10, 60, 50, 0]), ["zz", 1, 1, 1, 1, 0]] }]
   : ytAudience(200, opt)[1](u)];
 
-test("kitle: YouTube'da video başına raporlar en çok 16 çağrı: en yeni 2 video ve günden güne kayan eskiler; kanal kırılımı varsa 4 video 4'er, yoksa 8 video 2'şer çağrı", async () => {
+test("kitle: YouTube'da video başına raporlar en çok 16 çağrı: en yeni 2 video ve günden güne kayan eskiler; kanal kırılımı varsa 4 video 4'er, yoksa 8 video 2'şer çağrı", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: SAAT_90 });
   const run = async (opt, n, mul) => {
     const f = fakeFetch(ytRoutes([...ytPages(), ytTop200(opt)]));
     const m = await fetchMetrics("youtube", "t", f);

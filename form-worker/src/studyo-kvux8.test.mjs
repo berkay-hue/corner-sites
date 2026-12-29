@@ -128,7 +128,7 @@ function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = {
   const k = { durum: [], planla: [], avpt: [], hakem: 0, sina: 0, fetch: [], ls: new Map() };
   const belge = { activeElement: null, createElementNS: (ns, t) => domOge(t), createTextNode: (t) => { const n = domOge("#text"); n._t = String(t); return n; } };
   const ctx = {
-    d: belge, EN: en, T: (tr, e) => (en ? e : tr), $: bul, String, Number, isFinite, Object, JSON, Array, Date, cfg, D: { plan: "pro" },
+    d: belge, EN: en, T: (tr, e) => (en ? e : tr), $: bul, String, Number, isFinite, Object, JSON, Array, Date: SahteDate, cfg, D: { plan: "pro" },
     el: (t, c, i) => { const e = domOge(t); if (c) e.className = c; if (i != null) e.textContent = i; return e; },
     getComputedStyle: (u) => ({ justifyContent: u.jc }), window: { ck: { baslat() {} } }, sonTemizle() {},
     koruK: (x, f) => f(), oturumSina() { k.sina++; }, hesapYol: (kayit) => (en ? "/en/hesap/login" : "/hesap/giris") + (kayit ? "#kayit" : "?r=/gorsel"), hakemGizle() { k.hakem++; }, planlaYaz: (id) => k.planla.push(id), avptYaz: (id) => k.avpt.push(id), durum: (m) => k.durum.push(m),
@@ -145,6 +145,9 @@ function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = {
 const b0p = (s) => s.bul("#kayit-hata").children[2];
 const bekleMikro = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const TS = Date.parse("2026-12-26T11:05:00Z"); // İstanbul 26 Aralık 14:05 → silinme 29 Aralık 14:05
+/* Testin saati: sahnedeki kod gerçek takvimi değil bunu okur (29 Aralık 14:05'ten sonra da aynı sonuç) */
+const SAAT = TS;
+class SahteDate extends Date { constructor(...a) { super(...(a.length ? a : [SAAT])); } static now() { return SAAT; } }
 
 test("1) DG-D1 senaryosu (60 sn · 14 sahne · 12 klip · 300 karakter): giden kopya ≤ 7000 bayt, 14 sahne ve bütün alt satırlar duruyor; yalnız poster/user_url düştü; künye user + url ile kalır", () => {
   const c = medyaAlKur(); c.st = stVideo();

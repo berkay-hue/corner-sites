@@ -60,7 +60,7 @@ function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = {
   const k = { durum: [], planla: [], avpt: [], hakem: 0, sina: 0, fetch: [], ls: new Map() };
   const belge = { activeElement: null, createElementNS: (ns, t) => domOge(t), createTextNode: (t) => { const n = domOge("#text"); n._t = String(t); return n; } };
   const ctx = {
-    d: belge, EN: en, T: (tr, e) => (en ? e : tr), $: bul, String, Number, isFinite, Object, JSON, Array, Date, cfg, D: { plan: "pro" },
+    d: belge, EN: en, T: (tr, e) => (en ? e : tr), $: bul, String, Number, isFinite, Object, JSON, Array, Date: SahteDate, cfg, D: { plan: "pro" },
     el: (t, c, i) => { const e = domOge(t); if (c) e.className = c; if (i != null) e.textContent = i; return e; },
     getComputedStyle: (u) => ({ justifyContent: u.jc }), window: { ck: { baslat() {} } }, sonTemizle() {},
     koruK: (x, f) => f(), oturumSina() { k.sina++; }, hesapYol: (kayit) => (en ? "/en/hesap/login" : "/hesap/giris") + (kayit ? "#kayit" : "?r=/gorsel"), hakemGizle() { k.hakem++; }, planlaYaz: (id) => k.planla.push(id), avptYaz: (id) => k.avpt.push(id), durum: (m) => k.durum.push(m),
@@ -77,6 +77,10 @@ function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = {
 const b0p = (s) => s.bul("#kayit-hata").children[2];
 const bekleMikro = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const TS = Date.parse("2026-12-26T11:05:00Z"); // İstanbul 26 Aralık 14:05 → silinme 29 Aralık 14:05
+/* Testin saati: sahnedeki kod gerçek takvimi değil bunu okur (29 Aralık 14:05'ten sonra da aynı sonuç) */
+let SAAT = TS;
+class SahteDate extends Date { constructor(...a) { super(...(a.length ? a : [SAAT])); } static now() { return SAAT; } }
+const saatte = (ms, is) => { const once = SAAT; SAAT = ms; try { return is(); } finally { SAAT = once; } };
 
 /* ---- O10: kesin silinme anı ---- */
 test("O10 silinmeAn: kayıt anı + 3 gün, '29 Aralık 14:05’e' (EN '29 December, 14:05'), yerel saat; an geçmişse boş", () => {
@@ -102,8 +106,7 @@ test("O10 saatYon: TR yönelme eki saatin okunuşundan (dakika, dakika 00 ise sa
 test("GR-A4-2 yeni üretim: bilgi başlığın altında (.son-bas > p.ck-meta.son-not), metin igux9 dilinde, #kayit-not boş ve gizli, Planla yok", () => {
   const s = sahne();
   s.kn.hidden = false; s.kn.textContent = "eski";
-  const real = Date.now; Date.now = () => TS;
-  try { s.f.kayitNot({ drafts: [{}], draft_ids: [555] }); } finally { Date.now = real; }
+  saatte(TS, () => s.f.kayitNot({ drafts: [{}], draft_ids: [555] }));
   const p = s.bul("#son-not");
   assert.ok(p, "satır kuruldu");
   assert.equal(p.className, "ck-meta son-not");
@@ -123,8 +126,7 @@ test("GR-A4-2 yeni üretim: bilgi başlığın altında (.son-bas > p.ck-meta.so
 
 test("O10 geri yükleme: an k.ts + 3 gün; byux10: yazılma günü kayıt bilgisiyle tek cümle ('Dün yazıldı · Geçmiş’te … kadar duruyor'); 2. gün aynı an; EN", () => {
   const s = sahne();
-  const real = Date.now; Date.now = () => TS + 30 * 3600e3;
-  try { s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS); s.f.sonNot("dün"); } finally { Date.now = real; }
+  saatte(TS + 30 * 3600e3, () => { s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS); s.f.sonNot("dün"); });
   const p = s.bul("#son-not");
   assert.deepEqual(p.children.map((c) => c.id), ["kayit-bilgi"], "byux10: ayrı 'Son taslağın …' parçası yok");
   assert.equal(gorunen(p), "Dün yazıldı\u00a0· Geçmiş’te 29 Aralık 14:05’e kadar duruyor\u00a0· Geçmişi aç");

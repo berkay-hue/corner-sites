@@ -41,7 +41,10 @@ function oge(ad) {
 const E = (tag, cls, txt, ozn) => { const o = oge(tag); if (cls) o.className = cls; if (txt != null) o.textContent = txt; if (ozn) for (const k of Object.keys(ozn)) o.setAttribute(k, ozn[k]); return o; };
 const ara = (o, f) => { const r = []; (function g(x) { if (f(x)) r.push(x); (x.cocuk || []).forEach(g); })(o); return r; };
 const sinifli = (o, s) => ara(o, (x) => x.sinif && x.sinif.has(s));
-const sql = (msOnce, simdi = Date.now()) => new Date(simdi - msOnce).toISOString().slice(0, 19).replace("T", " ");
+/* Testin saati: kart gerçek takvimi değil bunu okur (yıl dönünce de aynı sonuç) */
+const SAAT = new Date(2026, 11, 28, 16, 0, 0).getTime();
+class SahteDate extends Date { constructor(...a) { super(...(a.length ? a : [SAAT])); } static now() { return SAAT; } }
+const sql = (msOnce, simdi = SAAT) => new Date(simdi - msOnce).toISOString().slice(0, 19).replace("T", " ");
 const etiketAyir = (s) => ({ liste: String(s || "").split(",").map((x) => x.trim()).filter(Boolean) });
 
 /* ktux11: kartSec (Seç kipi yerinde) için basit seçici ($: "etiket.sınıf" ya da [data-vk="x"]) */
@@ -57,7 +60,7 @@ function kartKur({ en = false, secKip = false, dar = false, yayin = null } = {})
     V: { boyutYaz: (b) => (b === 34100000 ? "34 MB" : b === 1900000 ? (en ? "1.9 MB" : "1,9 MB") : "2 MB"), etiketAyir },
     el: (...x) => kalkSar(E(...x)), ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, gidNo: 0, yayinDugme: yayin || (() => null),
     oge: (m, vk) => { const li = kalkSar(oge("li")); li.appendChild(E("button", "ck-acilir__oge", m, { "data-vk": vk })); return li; }, copVar: () => true,
-    str: (x) => (x == null ? "" : String(x)), Date, Intl, dar: () => dar });
+    str: (x) => (x == null ? "" : String(x)), Date: SahteDate, Intl, dar: () => dar });
   vm.runInContext(["var SUREN_MS=15*60000;var dusen=new Set();", ...["function zamanMs(", "function surenMi(", "function surenK(", "function secilir(", "function kucukErisim(",
     "function sureYaz(", "function metaYaz(", "function goreTarih(", "function kart(", "function kartSec("].map((b) => kes(KOD, b))].join("\n") + ";this.kart=kart;this.sureYaz=sureYaz;this.metaYaz=metaYaz;this.goreTarih=goreTarih", ctx);
   return ctx;

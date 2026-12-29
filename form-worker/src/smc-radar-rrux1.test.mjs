@@ -305,13 +305,13 @@ test('rrux1 ?v: rakip-radar.js güncel (TR + EN), smc-hesap.js f83 yükleyen 33 
   for (const [d, h] of Object.entries(SAYFA)) {
     assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.js?v=f18"') && !h.includes('rakip-radar.js?v=f17"') && !h.includes('rakip-radar.js?v=f16"') && !h.includes('rakip-radar.js?v=f15"') && !h.includes('rakip-radar.js?v=f14"') && !h.includes('rakip-radar.js?v=f13"') && !h.includes('rakip-radar.js?v=f12"') && !h.includes('rakip-radar.js?v=f11"') && !h.includes('rakip-radar.js?v=f10"') && !h.includes('rakip-radar.js?v=f9"') && !h.includes('rakip-radar.js?v=f8"'), d);
-    assert.ok(h.indexOf('/assets/rakip-radar.js?v=f27"') < h.indexOf('/assets/smc-hesap.js?v=f115"'), d + ': radar smc-hesap’tan önce');
+    assert.ok(h.indexOf('/assets/rakip-radar.js?v=f27"') < h.indexOf('/assets/smc-hesap.js?v=f117"'), d + ': radar smc-hesap’tan önce');
   }
   const sayfalar = [];
   const gez = (u, onek = '') => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!['assets', 'kit', 'demo'].includes(f)) gez(new URL(f + '/', u), onek + f + '/'); } else if (f.endsWith('.html')) sayfalar.push(onek + f); } };
   gez(S);
   let n = 0;
   for (const p of sayfalar) { const h = oku(p); if (!h.includes('smc-hesap.js')) continue; n++;
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f115" defer></script>'), p); assert.ok(!h.includes('smc-hesap.js?v=f82'), p); }
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f117" defer></script>'), p); assert.ok(!h.includes('smc-hesap.js?v=f82'), p); }
   assert.equal(n, 33);
 });

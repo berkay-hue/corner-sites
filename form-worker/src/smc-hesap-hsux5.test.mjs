@@ -242,7 +242,7 @@ test("2) J: #k-atla adresi donusR() (yoksa HTML yedeği); ÖRNEK kipinde gitYol 
   // ÖRNEK: gitYol ile aynı (# yoksa #ornek) — ?r= yokken de boş formda doğrudan tık örnek kipte kalır
   assert.equal(kos("/hesap/baglantilar", true), "/hesap/baglantilar#ornek"); assert.equal(kos("/video", true), "/video#ornek"); assert.equal(kos("", true), "/genel-bakis#ornek");
   assert.ok(J.includes("function gitYol(u){if(ORNEK&&API&&u.indexOf('#')<0)u+='#ornek';"), "kural gitYol ile aynı");
-  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f16','hesap-kurulum\.js':'f7'\}/);
+  assert.match(J, /var MV=\{'hesap-giris\.js':'f8','hesap-ayar\.js':'f18','hesap-kurulum\.js':'f7'\}/);
   assert.ok(J.includes("tonAd:tonAd,tarih:tarih,"), "C.tarih");
   // notBirak ile Genel bakış'ta gösterilen cümleler J sözlüğünde (modül orada yüklenmez)
   assert.ok(J.includes('"Marka sesin kaydedildi.":"Your brand voice is saved.",'));
@@ -288,7 +288,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), smc-hesap.css f72 (12) TR + EN; eski f8
   const say = { j: 0, sh: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f115" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f117" defer><\/script>/g) || []).length;
     say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f75">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(89|9[0-3])"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p);
   }
