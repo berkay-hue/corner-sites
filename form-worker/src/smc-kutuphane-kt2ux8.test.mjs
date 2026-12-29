@@ -113,6 +113,47 @@ test("2b aramada sonuç yoksa 'Aramaya uyan dosya yok.'; logo araması kendiliğ
   }
 });
 
+test("2c inceleme: yazıp hemen 'Daha fazla göster' süzülmemiş listeye eklemez, aramayı başlatır; değişmeyen metin istek atmaz", async () => {
+  const t = ksKur({ yanit: (q) => (q.q ? { varliklar: [D(9)] } : q.once ? { varliklar: [D(3)] } : { varliklar: [D(1), D(2)], sonraki: "2" }) });
+  const daha = () => sinifli(t.dlg, "kr-stok-daha")[0], idler = () => sinifli(t.dlg, "kr-kut-foto").map((b) => b.getAttribute("data-id"));
+  t.s.ac({ tur: "gorsel" }); await bekle();
+  yaz(t, "  "); assert.equal(t.bek().length, 0, "yalnız boşluk"); yaz(t, "");
+  yaz(t, "ofis"); daha().focus(); daha().click(); await bekle();
+  assert.deepEqual(t.istek.map((i) => i.q), [{ tur: "gorsel" }, { tur: "gorsel", q: "ofis" }]);
+  assert.deepEqual(idler(), ["9"]); assert.equal(t.bek().length, 0); assert.equal(t.d.activeElement, kutu(t), "gizlenen düğmedeki odak kutuya");
+  yaz(t, ""); t.dolsun(); await bekle(); daha().click(); await bekle();
+  assert.deepEqual(t.istek[3].q, { tur: "gorsel", once: "2" }); assert.deepEqual(idler(), ["1", "2", "3"]);
+});
+
+test("2d inceleme: logo notu bir kez okunur, elle aramada kalkar ve boş aramayla yan yana durmaz", async () => {
+  const t = ksKur({ yanit: (q) => ({ varliklar: q.tur === "logo" || q.q === "yok" ? [] : q.once ? [D(4)] : [D(1), D(2)], sonraki: q.tur === "gorsel" && !q.q && !q.once ? "2" : null }) });
+  t.s.ac({ tur: "logo" }); await bekle();
+  const not = sinifli(t.dlg, "kr-kut-not")[0], durum = ara(t.dlg, (x) => x.getAttribute("role") === "status")[0];
+  assert.equal(not.hidden, false); assert.equal(durum.textContent, not.textContent + " 2 dosya listelendi");
+  sinifli(t.dlg, "kr-stok-daha")[0].click(); await bekle(); assert.equal(durum.textContent, "3 dosya listelendi"); assert.equal(not.hidden, false);
+  yaz(t, "yok"); t.dolsun(); await bekle();
+  assert.equal(not.hidden, true); assert.equal(durum.textContent, "Aramaya uyan dosya yok.");
+  yaz(t, ""); t.dolsun(); await bekle(); assert.equal(durum.textContent, "2 dosya listelendi");
+});
+
+test("2e inceleme: arama sürerken eski karoda olan odak aynı dosyaya, listede yoksa ya da hata olursa kutuya geçer", async () => {
+  for (const [y, beklenen] of [[{ varliklar: [D(3), D(2)] }, "2"], [{ varliklar: [D(3)] }, null], [{ varliklar: [] }, null], [{ ok: false }, null]]) {
+    const t = ksKur({ yanit: (q) => (q.q ? y : { varliklar: [D(1), D(2)] }) });
+    t.s.ac({ tur: "gorsel" }); await bekle(); yaz(t, "f"); t.dolsun();
+    sinifli(t.dlg, "kr-kut-foto")[1].focus(); await bekle();
+    const a = t.d.activeElement; assert.equal(a.isConnected, true);
+    if (beklenen) { assert.equal(a.getAttribute("data-id"), beklenen); assert.equal(a.tabIndex, 0); } else assert.equal(a, kutu(t));
+  }
+});
+
+test("2f inceleme: ilk sayfanın bekleyen küçük resmi 'Daha fazla göster'den sonra da karosuna yerleşir", async () => {
+  const t = ksKur({ yanit: (q) => (q.once ? { varliklar: [D(3)] } : { varliklar: [D(1)], sonraki: "1" }) }); const coz = {};
+  t.win.smcVarlik.blobUrl = (id) => new Promise((r) => (coz[id] = r));
+  t.s.ac({ tur: "gorsel" }); await bekle(); sinifli(t.dlg, "kr-stok-daha")[0].click(); await bekle();
+  coz[1]("blob:k/1"); await bekle();
+  assert.deepEqual(sinifli(t.dlg, "kr-kut-foto").map((b) => ara(b, (x) => x.tagName === "IMG").length), [1, 0]);
+});
+
 test("3 sayım: EN 1 file listed / 2 files listed, TR 1 dosya listelendi", async () => {
   for (const [en, n, m] of [[true, 1, "1 file listed"], [true, 2, "2 files listed"], [false, 1, "1 dosya listelendi"], [false, 2, "2 dosya listelendi"]]) {
     const t = ksKur({ en, yanit: () => ({ varliklar: [1, 2].slice(0, n).map((i) => D(i)) }) });
@@ -169,7 +210,7 @@ test("7 hata düğmesi 'Yeniden dene' / 'Try again'; seçicide 'tekrar dene' kal
 
 test("B önizleme: 404'te düşen kart pencere kapanana dek yerini tutar; ≤560'ta birden çok dosyada medya alanı sabit, medya payı aynı", () => {
   const s = oku("assets/varlik-sayfa.js"), v = oku("assets/varlik.css");
-  assert.ok(s.includes("if(sessiz&&li){li.classList.add('vk-kart--yok');li.removeAttribute('data-id');li.inert=true}\n    ogeCikar([id])"));
+  assert.ok(s.includes("if(sessiz&&li&&S.ogeler.length>1){li.classList.add('vk-kart--yok');li.removeAttribute('data-id');li.inert=true}\n    ogeCikar([id])"));
   assert.ok(s.includes("onizNot('');yokKartlar();")); assert.ok(v.includes(".vk-kart.vk-kart--yok{opacity:0}"));
   assert.ok(v.includes(".vk-oniz-sahne:has(.vk-oniz-gez:not([hidden]))>#vk-oniz-govde{min-block-size:min(60dvh,40rem)}") && v.includes(".vk-oniz__medya{max-height:min(60dvh,40rem)}"));
 });

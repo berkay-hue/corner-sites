@@ -1,4 +1,5 @@
 /* varlik-sayfa.js?v=f57 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f58 (kt2ux8 inceleme): listenin son dosyası 404 ise kart bekletilmez ("Kütüphanen boş" ile birlikte durmaz).
    f57 (kt2ux8): önizlemede dosya yoksa (404) kartı pencere kapanana dek yerini görünmez tutar; arkadaki liste kaymaz.
    f56 (kt2ux7 inceleme + son ?v artışı): kapanan önizlemenin beklediği sayfa yanıtı yeniden açılanı ilerletmez; eski hata notu yeni denemede
    kalkar; silinmiş dosyanın nedeni önizlemenin içinde. Yeni dize: Bu dosya artık kütüphanende yok, listeden çıkardık. / This file is no
@@ -988,8 +989,8 @@ window.smcKutuphaneBasla=function(a){
     var li=kartBul(id),od=!!li&&li.contains(d.activeElement),y=yan('nextElementSibling')||yan('previousElementSibling'),yid=y?str(y.getAttribute('data-id')):'';
     S.onizYok={id:id,o:onizKomsu(id,-1),s:onizKomsu(id,1),kart:yid};
     /* kt2ux8: pencere açıkken kart yerini görünmez tutar (id'siz: liste, seçim ve gezinme onu görmez), kapanışta kalkar; arkadaki
-       liste kaymaz */
-    if(sessiz&&li){li.classList.add('vk-kart--yok');li.removeAttribute('data-id');li.inert=true}
+       liste kaymaz. Tek dosyaysa bekletilmez: boş durum gelir */
+    if(sessiz&&li&&S.ogeler.length>1){li.classList.add('vk-kart--yok');li.removeAttribute('data-id');li.inert=true}
     ogeCikar([id]);kotaTazele();
     if(sessiz)return;
     var m=L('“'+(str(v.ad)||'Adsız dosya')+'” artık kütüphanende yok, listeden çıkardık.','“'+(str(v.ad)||'Untitled file')+'” is no longer in your library, so we removed it from the list.');

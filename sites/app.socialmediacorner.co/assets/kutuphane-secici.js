@@ -1,5 +1,7 @@
 /* Stüdyo · Kütüphane seçici (K3, 21.12): "Kütüphanem" penceresi. Tür süzgeci (Görsel / Logo) + ad ya da etiket araması + ızgara.
    Yalnız hazır görsel/logo listelenir; küçük resimler varlik.js blob: önbelleğinden gelir (CSP img-src blob:), kapanınca bırakılır.
+   kutuphane-secici.js?v=f5 (kt2ux8 inceleme): "Daha fazla göster" / "Yeniden dene" kutudaki arama listelenenden farklıysa sayfa eklemez,
+   önce onu arar; aramada logo notu kalkar ve bir kez okunur; yenilenen ızgaradaki odak aynı dosyaya, yoksa kutuya geçer.
    kutuphane-secici.js?v=f4 (kt2ux8): arama dosya adında ve etikette (sunucunun q'su, ≤80), yazarken 300 ms sonra; yeni istek öncekini keser.
    varlik.js'in V.liste'si q taşımadığı ve varlik.js değişmediği için jsonIstek + jsonIstekSinyal burada varlik-cop.js'tekinin AYNEN
    kopyası (smc-kutuphane-kt2ux8.test.mjs karşılaştırır). Tür seçimi kit ck-seg (radiogroup, ok tuşları); o.secili dosyası
@@ -73,7 +75,7 @@ function kur(){
   /* ktux9 (OZ-4): Kütüphane sayfasında (o.yukleAc) bağlantı sayfayı yenilemez — seçici kapanır, Yükle paneli açılır; başka sayfalarda bağlantı aynen */
   yb.addEventListener('click',function(e){var f=x.yukleAc;if(typeof f!=='function'||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();x.sonra=f;kapat()});
   d.body.appendChild(dlg);
-  x.dlg=dlg;x.h=h;x.q=q;x.tur='gorsel';x.sira=0;x.sonraki=null;x.ids=[];x.acan=null;x.cb=null;x.secim=null;x.oto=false;x.yukleAc=null;x.sonra=null;x.korunan=null;x.istenen=null;x.secili=0;x.zm=0;x.kes=null;
+  x.dlg=dlg;x.h=h;x.q=q;x.tur='gorsel';x.sira=0;x.sonraki=null;x.ids=[];x.acan=null;x.cb=null;x.secim=null;x.oto=false;x.yukleAc=null;x.sonra=null;x.korunan=null;x.istenen=null;x.secili=0;x.aranan='';x.notOku=false;x.zm=0;x.kes=null;
   if(window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(dlg);
   kp.addEventListener('click',kapat);
   dlg.addEventListener('close',kapandi);
@@ -88,8 +90,8 @@ function kur(){
   });
   dlg.addEventListener('click',function(e){if(e.target===dlg)kapat()});
   f.addEventListener('submit',function(e){e.preventDefault();ara(false,true)});
-  /* yazarken 300 ms sonra; Enter ya da "Ara" beklemez. Elle arama, kendiliğinden türe geçişi ve notunu bitirir */
-  q.addEventListener('input',function(){if(q.value)dlg.classList.add('kr-kut-dlg--ara');clearTimeout(x.zm);x.zm=setTimeout(function(){ara(false,true)},300)});
+  /* yazarken 300 ms sonra; Enter ya da "Ara" beklemez. Kırpılmış metin değişmediyse (yalnız boşluk, geri silinen harf) istek yok */
+  q.addEventListener('input',function(){clearTimeout(x.zm);if(aranan()===x.aranan)return;dlg.classList.add('kr-kut-dlg--ara');x.zm=setTimeout(function(){ara(false,true)},300)});
   x.tekrar.addEventListener('click',function(){ara(!!(x.ids.length&&x.sonraki))});
   x.daha.addEventListener('click',function(){ara(true)});
   x.izgara.addEventListener('keydown',function(e){
@@ -127,12 +129,12 @@ function onayIsareti(){
 }
 function karo(V,v,ilk){
   var id=gecerliId(v.id),ad=String(v.ad||'').trim(),logo=v.tur==='logo',b=el('button','kr-stok-foto kr-kut-foto');b.type='button';b.tabIndex=ilk?0:-1;
-  b.setAttribute('aria-label',ad||(logo?T('Adsız logo','Untitled logo'):T('Adsız görsel','Untitled image')));
+  b.setAttribute('data-id',id);b.setAttribute('aria-label',ad||(logo?T('Adsız logo','Untitled logo'):T('Adsız görsel','Untitled image')));
   var kare=el('span','kr-kut-kare'),yer=el('span','kr-kut-ikon');yer.setAttribute('aria-hidden','true');yer.appendChild(ctx.ikon(logo?'marka':'resim'));kare.appendChild(yer);b.appendChild(kare);
   if(v.kucuk){
-    var bu=x.sira;x.istenen.add(String(id));
+    x.istenen.add(String(id));
     V.blobUrl(id,true).then(function(u){
-      if(bu!==x.sira||!b.isConnected||typeof u!=='string'||u.indexOf('blob:')!==0)return;
+      if(!b.isConnected||typeof u!=='string'||u.indexOf('blob:')!==0)return;
       var im=el('img');im.alt='';im.decoding='async';im.src=u;kare.replaceChild(im,yer);if(logo)kare.classList.add('kr-kut-kare--dama');
     },function(){});
   }
@@ -141,41 +143,48 @@ function karo(V,v,ilk){
   b.addEventListener('click',function(){x.secim={id:id,tur:v.tur==='logo'?'logo':'gorsel',ad:ad};kapat()});
   return b;
 }
+function aranan(){return String(x.q.value||'').trim()}
 /* listele: Kütüphane GET'i; q yalnız doluyken gider. Kesilen isteğin yanıtı x.sira ile zaten atılır */
 function listele(once){
-  var p=new URLSearchParams(),q=String(x.q.value||'').trim();p.set('tur',x.tur);if(q)p.set('q',q);if(once)p.set('once',once);
+  var p=new URLSearchParams(),q=x.aranan;p.set('tur',x.tur);if(q)p.set('q',q);if(once)p.set('once',once);
   x.kes=typeof AbortController==='function'?new AbortController():null;
   return jsonIstekSinyal('/app/varlik?'+p.toString(),x.kes?x.kes.signal:null);
 }
 function birak(){clearTimeout(x.zm);if(x.kes){x.kes.abort();x.kes=null}}
 /* koru: aramada yanıt gelene dek eldeki karolar durur (pencere her harfte küçülüp büyümez); tür değişince ve açılışta iskelet */
 function ara(ek,koru){
-  birak();var bu=++x.sira;
+  birak();var bu=++x.sira,q=aranan();
+  /* kutudaki metin listelenenden farklı: sayfa eklenmez, yeni arama başlar; elle arama kendiliğinden türe geçişi ve notunu bitirir */
+  if(q!==x.aranan){if(ek){ek=false;koru=true;if(d.activeElement===x.daha)x.q.focus()}x.aranan=q;x.oto=false;x.not.hidden=true}
   if(!ek){if(koru&&x.ids.length)x.izgara.setAttribute('aria-busy','true');else iskelet();x.ids=[];x.sonraki=null;x.daha.hidden=true}
   durumYaz('');x.daha.disabled=true;
   ctx.varlikAl().then(function(V){
     if(bu!==x.sira)return;
-    var aranan=String(x.q.value||'').trim();
     return listele(ek?x.sonraki:null).then(function(j){
       if(bu!==x.sira)return;x.kes=null;
       x.izgara.removeAttribute('aria-busy');x.daha.disabled=false;
+      /* aramada eski karolar durur; odak onlardan birindeyse ızgara boşalınca kaybolmasın */
+      var od=d.activeElement,odId=!ek&&x.izgara.contains(od)?od.getAttribute('data-id'):null;
+      if(odId)x.q.focus();
       if(!ek)x.izgara.textContent='';
       if(!j||j.ok===false||!Array.isArray(j.varliklar)){if(!x.ids.length)x.izgara.textContent='';x.daha.hidden=true;durumYaz('hata',V.hataMesaj(j,DIL));return}
       var l=j.varliklar.filter(function(v){return v&&v.durum==='hazir'&&(v.tur==='gorsel'||v.tur==='logo')&&gecerliId(v.id)&&x.ids.indexOf(gecerliId(v.id))<0});
       l.forEach(function(v){x.izgara.appendChild(karo(V,v,!x.ids.length));x.ids.push(gecerliId(v.id))});
+      if(odId&&x.ids.indexOf(Number(odId))>=0)odakla(Array.prototype.slice.call(x.izgara.querySelectorAll('.kr-stok-foto')),x.ids.indexOf(Number(odId)));
       odakYeri();
       x.sonraki=j.sonraki!=null&&j.sonraki!==''?j.sonraki:null;x.daha.hidden=!x.sonraki;
       if(!x.ids.length){
         if(x.sonraki){ara(true);return}
         /* ktux9 (OZ-2a): logo istenip hiç logo yoksa bir kez Görsel sekmesine geçilir (kit görseli de logo olarak kabul eder) */
-        if(!aranan&&x.tur==='logo'&&x.oto){x.oto=false;x.not.hidden=false;turSec('gorsel');ara(false);return}
+        if(!x.aranan&&x.tur==='logo'&&x.oto){x.oto=false;x.not.hidden=false;x.notOku=true;turSec('gorsel');ara(false);return}
         /* inceleme (7): görsel de yoksa logo notu boş listeyle çelişir — gizlenir */
-        if(!aranan&&x.tur==='gorsel')x.not.hidden=true;
-        durumYaz('bos',aranan?T('Aramaya uyan dosya yok.','No files match your search.'):(x.tur==='logo'?LOGO_YOK():T('Kütüphanende henüz görsel yok.','No images in your library yet.')));
-      }else x.durum.textContent=(x.not.hidden?'':x.not.textContent+' ')+x.ids.length+T(' dosya listelendi',x.ids.length===1?' file listed':' files listed');
+        if(!x.aranan&&x.tur==='gorsel')x.not.hidden=true;
+        durumYaz('bos',x.aranan?T('Aramaya uyan dosya yok.','No files match your search.'):(x.tur==='logo'?LOGO_YOK():T('Kütüphanende henüz görsel yok.','No images in your library yet.')));
+      }else{x.durum.textContent=(x.notOku&&!x.not.hidden?x.not.textContent+' ':'')+x.ids.length+T(' dosya listelendi',x.ids.length===1?' file listed':' files listed');x.notOku=false}
     });
   }).then(null,function(){
     if(bu!==x.sira)return;x.izgara.removeAttribute('aria-busy');x.daha.disabled=false;x.daha.hidden=true;
+    if(x.izgara.contains(d.activeElement)&&!x.ids.length)x.q.focus();
     if(!x.ids.length)x.izgara.textContent='';
     durumYaz('hata',T('Kütüphane yüklenemedi. Bağlantını kontrol edip yeniden dene.','Couldn’t load your library. Check your connection and try again.'));
   });
@@ -204,7 +213,7 @@ function ac(o,cb){
   o=o||{};kur();x.acan=o.acan||d.activeElement;x.cb=typeof cb==='function'?cb:null;x.secim=null;x.secili=gecerliId(o.secili);
   x.korunan=new Set((Array.isArray(o.korunan)?o.korunan:[]).map(String));x.istenen=x.istenen||new Set();
   x.yukleAc=typeof o.yukleAc==='function'?o.yukleAc:null;x.oto=o.tur==='logo';x.not.hidden=true;
-  turSec(o.tur==='logo'?'logo':'gorsel');x.q.value='';x.dlg.classList.remove('kr-kut-dlg--ara');
+  turSec(o.tur==='logo'?'logo':'gorsel');x.q.value='';x.aranan='';x.notOku=false;x.dlg.classList.remove('kr-kut-dlg--ara');
   if(x.dlg.showModal){if(!x.dlg.open)x.dlg.showModal()}else x.dlg.setAttribute('open','');
   x.h.focus();ara(false);
 }
