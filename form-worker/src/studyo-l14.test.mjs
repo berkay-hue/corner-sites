@@ -383,7 +383,7 @@ test("?v: studyo-kabuk.js f46 her HTML'de; studyo-linkedin.js f50/.css f53 TR + 
     const h = oku(p);
     for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f70", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f50", p); say.li++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f53", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f54", p); say.licss++; }
   }
   assert.deepEqual(say, { kabuk: 20, li: 2, licss: 2 });
 });

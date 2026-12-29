@@ -109,7 +109,7 @@ function hataMetni(kod,durum,yalin){
 function yolBag(kod){
   var h=null,m=null;
   if(kod==='plan_required'){h=PRO_BAG;m=T('Pro’ya geç','Upgrade to Pro')}
-  else if(kod==='not_connected'||kod==='not_found'||kod==='reconnect_required'){h=BAGLA;m=T('Hesap bağla','Connect account')}
+  else if(kod==='not_connected'||kod==='not_found'||kod==='reconnect_required'){h=BAGLA;m=kod==='reconnect_required'?T('Yeniden bağla','Reconnect'):T('Hesap bağla','Connect account')}
   else if(kod==='email_unverified'){h=hesapYolu();m=T('Ayarlar sayfasına git','Go to Settings')}
   else if(kod==='auth'){h=girisYol();m=T('Giriş yap','Sign in')}
   if(!h)return null;
@@ -211,6 +211,7 @@ function basla(){
      "Hesap bağla" burada, düğmeye basmadan önce; DOM'da gb'den önce olduğu için birincil odur (li2ux2 CK-18). Alan yoksa satır yok */
   var hs=el('div','li-yy-hesap');hs.id=on+'hesap';hs.hidden=true;
   var hsAd=el('span','li-yy-hesap-ad'),hsD=el('span','ck-rozet'),hb=el('a','btn btn-ana li-yy-bir');hb.href=BAGLA;hb.setAttribute('data-birincil','');hb.hidden=true;
+  hsAd.id=on+'hesap-ad';hsD.id=on+'hesap-durum';
   var hsK=el('span','li-yy-hesap-kim');hsK.appendChild(ikon('linkedin'));hsK.appendChild(hsAd);
   hs.appendChild(hsK);hs.appendChild(hsD);hs.appendChild(hb);kart.appendChild(hs);
   /* seçili yolun tek yardım satırı (L4 C1-1'in durum satırı): kendin paylaşta ne olacağı + ne ineceği; otomatikte nerede/ne zaman + medya */
@@ -305,7 +306,7 @@ function basla(){
   if(atla)atla.addEventListener('click',function(){if(kart.hidden)return;var az=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     try{h.focus({preventScroll:true})}catch(_f){h.focus()}if(kart.scrollIntoView)kart.scrollIntoView({block:'start',behavior:az?'auto':'smooth'})});
 
-  var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false,tarihKutu=null;
+  var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false,tarihKutu=null,kutuBagli=null;
   /* li2ux4 Y-1: medyalı gönderi en çok kaç gün sonrasına planlanır; publish-media.js MEDIA_PLAN_DAYS ile aynı, sunucu max_days dönerse o yazılır */
   var medyaGun=6;
   /* L6 C4-1: yayinlar[anahtar] = o taslağın son başarılı otomatik paylaşımı {metin, jid, ms, dustu, tur:'hemen'|'plan'} (tur yoksa özet nötr); aynı taslak (anahtar + metin)
@@ -353,7 +354,7 @@ function basla(){
       :n==='yakin'?T('Bu saat çok yakın. En az 5 dakika sonrasını seç.','This time is too soon. Pick a time at least 5 minutes from now.'):uzakMetni(medyaliMi());
   }
   /* L6: sonuç kutusu boşalır (özet ya da hata). Özet yayinlar[anahtar]'dan çizilir; kayıt yalnız metin değişince ya da geri alınınca silinir */
-  function sonucSil(){tarihKutu=null;while(cikti.firstChild)cikti.removeChild(cikti.firstChild)}
+  function sonucSil(){tarihKutu=kutuBagli=null;while(cikti.firstChild)cikti.removeChild(cikti.firstChild)}
   function yayinda(){var y=anahtar!==null&&yayinlar[anahtar];return y&&y.metin===k.metin()?y:null}
   function ozetMi(){return !!yayinda()}
   function kutuKur(tur,cls){
@@ -409,7 +410,7 @@ function basla(){
     var m=alanda?tek:neden+kal,g=kutuKur('hata','li-yy-hk'),mp=el('p','ck-uyari__metin',m);
     g.appendChild(mp);
     if(x.kod==='run_at'&&!alanda)tarihKutu=function(){if(tek)mp.textContent=tek;else sonucSil()};
-    g.appendChild(el('p','ck-durum__kod',T('Kod: ','Code: ')+kodYaz(x)));
+    var kd=el('p','ck-durum__kod',T('Kod: ','Code: ')+kodYaz(x));g.appendChild(kd);
     var a=yolBag(x.kod),ac=x.asama==='ac'||x.asama==='medya';
     if(!a&&ac&&tekrarMi(x)){a=dugme('btn-cizgi btn-kucuk li-yy-tekrar',null,T('Tekrar dene','Try again'));
       /* kutu yeniden kurulurken odak kaybolmasın: düğme silinmeden önce birincile geçer (meşgulken aria-busy okur) */
@@ -418,6 +419,10 @@ function basla(){
     /* li2ux2 CK-18: hesap bağlı değilken sıradaki iş bağlamaktır: "Hesap bağla" düğme olur ve birincildir (DOM'da gb'den önce) */
     var bagla=!!a&&(x.kod==='not_connected'||x.kod==='not_found'||x.kod==='reconnect_required');
     if(bagla){a.className='btn btn-ana li-yy-bir';a.setAttribute('data-birincil','')}
+    /* li2ux9: iş kuyrukta kaldıysa hesap bağlanınca kutu silinmez: gönderi orada bekliyor, sıradaki iş kuyrukta sürdürmek (paylaş
+       düğmesi aynı metinden ikinci iş açardı). Aynı düğme kuyruğa döner ve birincil kalır; odağı kaybolmaz */
+    if(bagla&&tek)kutuBagli=function(){
+      g.parentNode.className='ck-uyari ck-uyari--uyari li-yy-hk';mp.textContent=tek;g.removeChild(kd);a.textContent=KUYRUK_AD;a.href=KUYRUK;return tek};
     if(a){var e=el('div','ck-uyari__eylem');e.appendChild(a);g.appendChild(e)}
     /* değişen iş kuyrukta duruyor: odak düğmede kalsaydı ikinci Enter aynı gönderiyi yeniden açardı; hesap bağlı değilken de aynı
        başarısız isteği yinelerdi, odak yeni birincile geçer */
@@ -461,7 +466,7 @@ function basla(){
   function kutuBaglar(){return !!cikti.querySelector('a.li-yy-bir')}
   function hesapYaz(oto){
     var g=oto&&!!hesap&&!ozetMi(),x=g?hesap.durum:'',b=x==='bagli',y=x==='yeniden';hs.hidden=!g;
-    if(!kilitli)kOto.setAttribute('aria-describedby',(g?hs.id+' ':'')+medP.id);
+    if(!kilitli)kOto.setAttribute('aria-describedby',(g?hsAd.id+' '+hsD.id+' ':'')+medP.id);
     if(!g){hb.hidden=true;return}
     hsAd.textContent=hesap.ad||(b?T('LinkedIn hesabın','Your LinkedIn account'):T('LinkedIn hesabı','LinkedIn account'));
     hsD.className='ck-rozet'+(b?' ck-rozet--ok':y?' ck-rozet--uyari':'');
@@ -482,8 +487,12 @@ function basla(){
     if(hesapSor||is||!hesap||hesap.durum==='bagli'||kart.hidden||!otoMu()||!jeton())return;hesapSor=true;
     api('GET','/publish/jobs').then(function(y){
       hesapSor=false;var v=y&&y.data;if(is||!v||!v.ok||!v.li_hesap)return;
-      hesapOku(v);if(hesap&&hesap.durum==='bagli'&&kutuBaglar()){var od=cikti.contains(d.activeElement);sonucSil();if(od)gorunen().focus()}
+      hesapOku(v);var bagli=!!hesap&&hesap.durum==='bagli',kal='';
+      if(bagli&&kutuBagli){kal=' '+kutuBagli();kutuBagli=null}
+      else if(bagli&&kutuBaglar()){var od=cikti.contains(d.activeElement);sonucSil();if(od)gorunen().focus()}
       durumYaz();
+      /* WCAG 4.1.3: durum sayfa yenilenmeden değişti; geçişte bir kez duyurulur */
+      if(bagli)S.durum(T('LinkedIn hesabı bağlandı.','LinkedIn account connected.')+kal);
     },function(){hesapSor=false});
   }
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='visible')hesapYenile()});
@@ -819,8 +828,8 @@ function basla(){
       }else{
         /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
         if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}
-        /* li2ux9: hesap bu arada koptuysa satır da sunucunun dediğini söyler */
-        if(hesap&&x.asama==='ac'){if(x.kod==='not_connected')hesap={ad:'',durum:'yok'};else if(x.kod==='reconnect_required')hesap.durum='yeniden'}
+        /* li2ux9: hesap bu arada koptuysa satır da sunucunun dediğini söyler (sunucu hesabı açarken de onaylarken de denetler) */
+        if(hesap){if(x.kod==='not_connected')hesap={ad:'',durum:'yok'};else if(x.kod==='reconnect_required')hesap.durum='yeniden'}
         alan=hataGoster(x,g0);
       }
     },function(){hataGoster({kod:'network',durum:0,asama:iz.asama},g0)}).then(function(){

@@ -114,6 +114,8 @@ const bag = (t) => satir(t).querySelector('a.li-yy-bir');
 const medP = (t) => t.id('li-yy-medya').textContent;
 const kOto = (t) => t.id('li-yy-k-oto');
 const OTO = 'Bağlı LinkedIn hesabında kendiliğinden yayınlanır.';
+const onayda = (kod) => (y) => (y === '/publish/jobs/77/approve' ? [409, { ok: false, error: kod }] : null);
+const birincil = (t) => t.kart.querySelectorAll('a.li-yy-bir').filter(gorunur).map((x) => x.textContent);
 async function ac(o) { const t = kur(o); await bekleN(); t.oto(); return t; }
 
 test('bağlı hesap: ad + "Bağlı" yalnız otomatik yolda, düğme yok; yardım cümlesi aynı', async () => {
@@ -126,7 +128,9 @@ test('bağlı hesap: ad + "Bağlı" yalnız otomatik yolda, düğme yok; yardım
   assert.equal(satir(t).querySelector('span.ck-rozet--ok').textContent, 'Bağlı');
   assert.ok(bag(t).hidden);
   assert.equal(medP(t), OTO);
-  assert.equal(kOto(t).getAttribute('aria-describedby'), 'li-yy-hesap li-yy-medya');
+  assert.equal(kOto(t).getAttribute('aria-describedby'), 'li-yy-hesap-ad li-yy-hesap-durum li-yy-medya');
+  for (const x of ['li-yy-hesap-ad', 'li-yy-hesap-durum']) assert.ok(satir(t).contains(t.id(x)));
+  assert.ok(!t.id('li-yy-hesap-ad').contains(bag(t)) && !t.id('li-yy-hesap-durum').contains(bag(t)), 'düğme adı açıklamada okunmaz');
   t.hizli(); assert.ok(satir(t).hidden);
 });
 test('satır görünmüyorken bağlama düğmesi de hidden: birincil sayımına girmez; özette satır yok, metin değişince döner', async () => {
@@ -178,10 +182,33 @@ test('kopmuş hesap: hata sonrası satır "Bağlı değil"; tek "Hesap bağla" (
   assert.match(cik(t).textContent, /Bağlı LinkedIn hesabı yok\. Önce hesabını bağla\./);
 });
 test('reconnect_required: satır "Yetki yenilenmeli", ad kalır', async () => {
-  const t = await ac({ liste: H('Ayşe', 'bagli'), yanit: (y) => (y === '/publish/jobs' ? [409, { ok: false, error: 'reconnect_required' }] : null) });
+  const t = await ac({ liste: H('Ayşe', 'bagli'), yanit: onayda('reconnect_required') });
   await yayinla(t);
   assert.match(satir(t).textContent, /^AyşeYetki yenilenmeli/);
+  assert.deepEqual(birincil(t), ['Yeniden bağla'], 'kutu ile satır aynı adı kullanır');
+  assert.match(cik(t).textContent, /Onay bekliyor olarak kuyrukta kaldı\./);
 });
+test('onay sırasında not_connected: satır "Bağlı değil", eski ad kalkar', async () => {
+  const t = await ac({ liste: H('Ayşe', 'bagli'), yanit: onayda('not_connected') });
+  await yayinla(t);
+  assert.match(satir(t).textContent, /^LinkedIn hesabıBağlı değil/); assert.deepEqual(birincil(t), ['Hesap bağla']);
+});
+for (const en of [false, true]) for (const kod of ['reconnect_required', 'not_connected']) {
+  test(`${en ? 'EN' : 'TR'} onayda ${kod} → bağlayıp dönünce kuyrukta bekleyen iş söylenir, birincil kuyruk`, async () => {
+    const t = await ac({ en, liste: H('Ayşe', 'bagli'), yanit: onayda(kod) });
+    await yayinla(t); const a = cik(t).querySelector('a.li-yy-bir'); a.focus();
+    t.listeKoy(H('Ayşe', 'bagli')); const n = t.durum.length; t.don(); await bekleN();
+    const kal = en ? 'The post stayed in the queue awaiting approval.' : 'Gönderi onay bekliyor olarak kuyrukta kaldı.';
+    assert.match(satir(t).textContent, en ? /^AyşeConnected/ : /^AyşeBağlı/);
+    assert.equal(cik(t).textContent, kal + (en ? 'See in the queue' : 'Kuyrukta gör'), 'neden ve kod kalkar, işin yeri kalır');
+    assert.ok(cik(t).querySelector('div.ck-uyari--uyari')); assert.ok(!cik(t).querySelector('div.ck-uyari--hata'));
+    assert.deepEqual(birincil(t), [en ? 'See in the queue' : 'Kuyrukta gör']);
+    assert.equal(a.href, en ? '/en/publish-queue' : '/yayin-kuyrugu'); assert.equal(t.belge.activeElement, a, 'odak aynı düğmede');
+    assert.deepEqual(t.durum.slice(n), [(en ? 'LinkedIn account connected. ' : 'LinkedIn hesabı bağlandı. ') + kal], 'tek duyuru');
+    t.don(); await bekleN(); assert.equal(t.durum.length, n + 1); assert.equal(t.say('POST /publish/jobs'), 1);
+    t.hizli(); assert.ok(!cik(t).firstChild);
+  });
+}
 test('sekmeye dönüş: bağlı değilken dönüş başına tek istek; bağlandıysa satır ve hata kutusu güncellenir', async () => {
   const t = await ac({ liste: H(null, 'yok'), yanit: (y) => (y === '/publish/jobs' ? [409, { ok: false, error: 'not_connected' }] : null) });
   await yayinla(t); assert.ok(cik(t).firstChild);
@@ -191,6 +218,7 @@ test('sekmeye dönüş: bağlı değilken dönüş başına tek istek; bağland�
   t.geri(true); await bekleN(); assert.equal(t.say('GET /publish/jobs'), 3);
   assert.match(satir(t).textContent, /^AyşeBağlı/); assert.ok(bag(t).hidden); assert.ok(!cik(t).firstChild);
   assert.equal(t.belge.activeElement, gb(t), 'odak kaybolmaz');
+  assert.equal(t.durum.filter((m) => m === 'LinkedIn hesabı bağlandı.').length, 1, 'geçiş bir kez duyurulur');
   t.don(); await bekleN(); assert.equal(t.say('GET /publish/jobs'), 3, 'bağlıyken istek yok');
 });
 test('plan kilidi: satır yok, kilit açıklaması aynı', async () => {
@@ -202,6 +230,6 @@ test('stil: uzun ad kırılır, 390’da düğme satıra yapışmaz, forced-colo
   assert.match(KURAL_CSS, /max-width:768px\)\{\.li-yayin \.li-yy-hesap\{row-gap:var\(--s2\)\}/);
   assert.match(KURAL_CSS, /forced-colors:active\)\{[^]*?\.li-yy-hesap \.ck-rozet\{box-shadow:none;border:1px solid CanvasText\}/);
 });
-test('?v: css f53, yayin.js f27 (TR + EN)', () => {
-  for (const s of [TR, EN]) { assert.ok(s.includes('studyo-linkedin.css?v=f53')); assert.ok(s.includes('studyo-linkedin-yayin.js?v=f27')); }
+test('?v: css f54, yayin.js f28 (TR + EN)', () => {
+  for (const s of [TR, EN]) { assert.ok(s.includes('studyo-linkedin.css?v=f54')); assert.ok(s.includes('studyo-linkedin-yayin.js?v=f28')); }
 });
