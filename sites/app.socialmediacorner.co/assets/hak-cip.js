@@ -99,13 +99,16 @@ function formAltCiz(e,st){
    AX17 inceleme: BIL = hap bir kez bilinen durumla çizildi. Sonradan hak yeniden belirsizleşirse (üretimde ağ/zaman aşımı: hakkın düşüp
    düşmediği hata kartında söylenir) hap kaybolmaz, odak ve yer korunur: iskelete döner (ad "Hak bilgin güncelleniyor"), yanıtla yerine gelir.
    Gizlenen hap odaktaysa odak üst çubuktaki sonraki denetime (hesap düğmesi; yoksa ana içerik) geçer, body'ye düşmez (WCAG 2.4.3) */
-var CEVAP=false,BIL=false,ISK=null,YUK=T('Hak bilgin yükleniyor','Loading your credits'),GUN=T('Hak bilgin güncelleniyor','Updating your credits');
+var CEVAP=false,BIL=false,ERK='',ISK=null,YUK=T('Hak bilgin yükleniyor','Loading your credits'),GUN=T('Hak bilgin güncelleniyor','Updating your credits');
 function bekleCiz(on){if(!p)return;
   if(on&&!ISK&&typeof p.appendChild==='function'){ISK=d.createElement('span');ISK.className='ck-iskelet hak-isk';ISK.setAttribute('aria-hidden','true');p.appendChild(ISK)}
   p.setAttribute('aria-busy',on?'true':'false')}
 /* st: {bel,sc,left,cap,reset,giris,dBitti,dSon,plan,ay,ses,tur,dv} — sc yalnız duvar görünümündeyken dolu */
 function yaz(st){
   st=st||{};
+  /* kaux8d: hap açılış yanıtıyla erken çizildiyse (erkenCiz) kabuğun yanıttan önceki "bilinmiyor" çizimi sayıyı iskelete çevirmez.
+     Kabuk yanıtı işleyince (av → CEVAP) ya da belirteç değişince (çıkış, başka hesap) kural biter, her çizim önceki gibi */
+  if(ERK){if(st.bel&&!CEVAP&&tok()===ERK)return;ERK=''}
   /* kaux4 (VE-6): yönetici (kullanıcı sınırı yok) L<=0 ise yalnız genel tavan dolmuştur: "Sınırsız" değil, "Bugünlük kapalı" (sunucu yöneticiye
      de 429 scope global verir). Form altı satırı da duvar gibi gizlenir */
   if(!st.sc&&!st.giris&&!st.dBitti&&!st.bel&&typeof st.left==='number'&&st.left<=0&&st.plan&&st.plan!=='anon'&&(st.yonetici||(ayAl(st.ay,st.tur)||{}).yon))st.sc='global';
@@ -178,12 +181,12 @@ function bedelYaz(yon){
   var ht=d.getElementById('hata-tekrar');if(yon&&ht&&ht.textContent===TEKRAR_HAK){ht.textContent=T('Tekrar dene','Try again');ht.removeAttribute('aria-label')}
 }
 /* /gen/quota yanıtı → durum (studyo-kabuk.js hakAl ile aynı daraltma: girişliyken kalan = aylık LinkedIn+Blog ∧ günlük) */
-function durumAl(r){
+function durumAl(r,tur){
   if(!r)return {bel:true};
   var st={left:typeof r.left==='number'?Math.max(0,r.left):null,cap:typeof r.cap==='number'&&r.cap>0?r.cap:3,reset:typeof r.reset_at==='string'?r.reset_at:'',
     plan:typeof r.plan==='string'?r.plan:null,ay:r.month&&typeof r.month==='object'?r.month:null,
     ses:r.seslendirme&&typeof r.seslendirme==='object'&&typeof r.seslendirme.kalan==='number'?r.seslendirme:null,
-    giris:r.login_required===true,yonetici:r.yonetici===true&&r.unlimited===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
+    giris:r.login_required===true,yonetici:r.yonetici===true&&r.unlimited===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:tur||'linkedin_blog'};
   var a=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null;if(a&&(st.left==null||a.kalan<=st.left))st.left=a.kalan;
   /* kaux4 (VE-3): günlük tavan dolu (scope global ya da user, kalan 0) ve bu sayfanın aylık hakkı duruyorsa hesap kabuğunda da Stüdyo'daki
      "Bugünlük kapalı" durumu (yaz sc dalı). Aylık hak da bittiyse "Bu ay doldu" kalır (plan yükseltmek onu açar) */
@@ -304,7 +307,23 @@ if(typeof d.addEventListener==='function')d.addEventListener('visibilitychange',
 /* AX17: ilk çizim beklerken hap iskelet (statik "Hak" yazısı görünmez); yanıt gelince yaz() yerine koyar */
 if(p&&y&&!SON){y.textContent=YUK;bekleCiz(true)}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
+if(KABUK)erkenCiz();
 if(KABUK)return;
+/* kaux8d: stüdyo sayfasında hapın İLK değeri, kabuk betiği inmeden açılış yanıtından (giris-kapisi.js smcHakIstek.ilk, data-erken "paylas"; ek istek yok).
+   Çizim kabukla aynı işlev (durumAl → yaz), tür kabuğun AY_TUR kuralıyla aynı: Görsel, Video ve araç sayfalarında video_gorsel, ötekilerde
+   linkedin_blog (AI Video kendi akışında, erken çizilmez). Yalnız kalan hak varken çizer: misafir, deneme bitti ve hak bitti görünümü
+   duvarla birlikte kabuğundur. Hata, geç yanıt (10 sn), değişen belirteç ya da kabuğun önce davranması: hiçbir şey yazılmaz. BIL geri alınır:
+   kabuk hakkı okuyamazsa hap önceki gibi gizlenir */
+function erkenCiz(){
+  var I=window.smcHakIstek,b=d.body,t,sf,an=Date.now(),s=null;
+  if(!p||!y||!b||!I||typeof I.ilk!=='function')return;
+  t=tok();sf=b.getAttribute('data-studyo')||'';if(!t||sf==='aivideo')return;
+  try{s=I.ilk(t)}catch(e){}
+  if(s)s.then(function(r){
+    if(CEVAP||!r||r.ok===false||typeof r.left!=='number'||Date.now()-an>10000||tok()!==t)return;
+    var st=durumAl(r,sf==='gorsel'||sf==='video'||b.hasAttribute('data-arac')?'video_gorsel':'linkedin_blog');
+    if(st.giris||st.dBitti||st.sc||!st.plan||st.plan==='anon'||!(st.left>0))return;
+    yaz(st);ERK=t;BIL=false}).then(null,function(){})}
 function bitir(r){CEVAP=true;H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
   if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}});try{d.dispatchEvent(new CustomEvent('smc:hak',{detail:H.son}))}catch(e){}}
 if(!SOR)return;

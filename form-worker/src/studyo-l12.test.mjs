@@ -347,7 +347,7 @@ test("?v: studyo-kabuk.js f46 ve hak-cip.js f25 her HTML'de (TR + en/) tek sÃ¼rÃ
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
     for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f70", p);
-    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f41", p);
+    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f42", p);
     say.kabuk += k.length; say.hak += c.length;
   }
   assert.ok(say.kabuk >= 20 && say.hak >= 40, JSON.stringify(say));
