@@ -269,6 +269,6 @@ test("?v zinciri: palet-veri f11 → palet.js f27 → ust-hesap.js f45 (kaux6); 
       say[f] = (say[f] || 0) + 1;
     }
   }
-  assert.deepEqual(say, { "panel.css": 58, "panel.js": 58, "theme.js": 58, "ust-hesap.js": 43 });
+  assert.deepEqual(say, { "panel.css": 59, "panel.js": 59, "theme.js": 59, "ust-hesap.js": 43 });
   assert.ok(html.includes("genel-bakis.html") && html.includes("en/overview.html"));
 });
