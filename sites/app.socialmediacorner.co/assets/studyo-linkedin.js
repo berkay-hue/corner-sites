@@ -136,10 +136,14 @@ var SAF=(function(){
      "Yazı tarzı örneği" içinde tek satır; k = SMCSes.kaynak() ({ornekler:[]}) ya da null (Yok). */
   var KONU_SAYAC_ESIK=240;
   function konuSayacGorunur(n){return Number(n)>=KONU_SAYAC_ESIK}
+  /* li2ux1: aynı kural her sayaçta: sınırın %80'inden önce görünmez */
+  function sayacGorunur(n,max){return Number(n)>=max*0.8}
   function sesOrnekVar(k){return !!(k&&Array.isArray(k.ornekler)&&k.ornekler.some(function(o){return typeof o==='string'&&o.trim()}))}
   /* gizli sayaç ekran okuyucuda da okunmaz: describedby'dan çıkar, görününce başa döner (öteki kimlikler, ör. konu-hata, sırasıyla kalır) */
-  function sayacAciklama(a,gorunur){var l=String(a||'').split(/\s+/).filter(function(x){return x&&x!=='konu-sayac'});if(gorunur)l.unshift('konu-sayac');return l.join(' ')}
-  return {sayacAciklama:sayacAciklama,konuSayacGorunur:konuSayacGorunur,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  function sayacAciklama(a,gorunur,id){id=id||'konu-sayac';var l=String(a||'').split(/\s+/).filter(function(x){return x&&x!==id});if(gorunur)l.unshift(id);return l.join(' ')}
+  /* li2ux1: listede ilk kaç satır görünür: sınırın üstünde yalnız tek satır kalacaksa hepsi (tek satır için düğme yok) */
+  function medyaGorunen(n,ilk){return n>ilk+1?ilk:n}
+  return {medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,konuSayacGorunur:konuSayacGorunur,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -730,7 +734,7 @@ function uyariKutu(satirlar){if(!satirlar||!satirlar.length)return null;
    48 px kare küçük resim (görsel/karusel ilk kare, video ilk kare #t=0.1, PDF simgesi), ad, "tür · süre/sayfa · boyut" (SAF.medyaMeta);
    işaretli satırda ✓ + nötr ck-rozet (pencerede "Ekli" + aria-current, Kendi medyan'da "Seçili" + aria-pressed). İlk 4 satır görünür,
    fazlası "Tümünü göster (n)" ile açılır; işaretli satır ilk 4'ün dışındaysa liste açık gelir. */
-var MEDYA_ILK=4;
+var MEDYA_ILK=4,MEDYA_ILK_DAR=2,DAR=window.matchMedia?window.matchMedia('(max-width:1023px)'):null;
 function medyaAd(k){var e=ekBasvuruYap(k);return e&&e.ad||ekTurAd(e||{tur:k.tur,sayfa:k.sayfa})}
 function medyaKucuk(k,dizi){
   var kc=el('span','li-medya-kucuk');
@@ -754,10 +758,12 @@ function medyaSatir(k,o){
   li.appendChild(b);return li;
 }
 /* ilk MEDYA_ILK satır + "Tümünü göster (n)": başlık satırının sağında (.li-medya-bas; ek satır yüksekliği yok), yoksa kurulur */
+/* li2ux1: formdaki liste (#li-mk-liste) ≤1023'te 2 satır: birincil düğme listenin altında kaybolmasın; pencere listesi hep 4 */
+function medyaIlk(ul){return ul.id==='li-mk-liste'&&DAR&&DAR.matches?MEDYA_ILK_DAR:MEDYA_ILK}
 function tumuYaz(ul,id,acik){
-  var l=Array.prototype.slice.call(ul.children),fazla=l.length>MEDYA_ILK,b=d.getElementById(id);
-  if(!acik&&fazla)acik=l.slice(MEDYA_ILK).some(function(x){return !!x.querySelector('[aria-current="true"],[aria-pressed="true"]')});
-  l.forEach(function(x,n){x.hidden=!acik&&n>=MEDYA_ILK});
+  var l=Array.prototype.slice.call(ul.children),ilk=SAF.medyaGorunen(l.length,medyaIlk(ul)),fazla=l.length>ilk,b=d.getElementById(id);
+  if(!acik&&fazla)acik=l.slice(ilk).some(function(x){return !!x.querySelector('[aria-current="true"],[aria-pressed="true"]')});
+  l.forEach(function(x,n){x.hidden=!acik&&n>=ilk});
   if(!b&&fazla&&!acik){b=el('button','btn btn-hafif btn-kucuk li-medya-tumu');b.type='button';b.id=id;b.setAttribute('aria-controls',ul.id);var bas=ul.previousElementSibling;if(bas&&bas.classList.contains('li-medya-bas'))bas.appendChild(b);else ul.parentNode.insertBefore(b,ul.nextSibling)}
   if(b){b.textContent=T('Tümünü göster ('+l.length+')','Show all ('+l.length+')');b.hidden=!fazla||acik}
 }
@@ -765,7 +771,7 @@ function tumuYaz(ul,id,acik){
 function tumuGoster(b){
   var ul=d.getElementById(b.getAttribute('aria-controls'));if(!ul)return;
   if(ul.id==='li-ek-liste')ek.tumu=true;else mk.tumu=true;
-  var f=ul.children[MEDYA_ILK];f=f&&f.querySelector('button');
+  var f=Array.prototype.filter.call(ul.children,function(x){return x.hidden})[0];f=f&&f.querySelector('button');
   tumuYaz(ul,b.id,true);if(f)f.focus();
 }
 
@@ -1294,7 +1300,9 @@ function mkNotAd(){
   }
   cevir();new MutationObserver(cevir).observe(n,{childList:true,characterData:true,subtree:true});
 }
+function mkGenislik(){var ul=$('#li-mk-liste');if(ul&&!ul.hidden)tumuYaz(ul,'li-mk-tumu',mk.tumu)}
 function mkKur(){
+  if(DAR&&DAR.addEventListener)DAR.addEventListener('change',mkGenislik);
   var fs=$('#gorsel-secim'),p=$('#li-mk'),r=mkRadyo();if(!fs||!p||!r)return;
   mkNotAd();
   var onceki=mkSecili();
@@ -1376,18 +1384,22 @@ function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-ko
    o yazımı izler, böylece kabuğa dokunmadan her yol kapsanır. A1-3: amaç doluysa "Sektör, ton ve amaç" özetinde "· amaç var" (#hedef-ozet).
    N5: seçili marka sesi örnek gönderi taşıyorsa "Yazı tarzı örneği" içinde tek satır (#stil-ses); smc-ses.js seçim/kayıt/silme/hesap
    yüklemesinde #ses-sec-ozet'i yeniden yazar, gözlemci onu izler. İstem ve gövde aynen (style'ı kabuk + SMCSes.stilAl kurar). */
-function konuSayacYaz(){var k=$('#konu'),s=$('#konu-sayac');if(!k||!s)return;var g=SAF.konuSayacGorunur(k.value.length);if(s.hidden===g)s.hidden=!g;
-  var a=k.getAttribute('aria-describedby')||'',v=SAF.sayacAciklama(a,g);if(v!==a){if(v)k.setAttribute('aria-describedby',v);else k.removeAttribute('aria-describedby')}}
+function sayacGoster(alan,max){var k=$('#'+alan),s=$('#'+alan+'-sayac');if(!k||!s)return;var g=SAF.sayacGorunur(k.value.length,max);if(s.hidden===g)s.hidden=!g;
+  var a=k.getAttribute('aria-describedby')||'',v=SAF.sayacAciklama(a,g,s.id);if(v!==a){if(v)k.setAttribute('aria-describedby',v);else k.removeAttribute('aria-describedby')}}
+function konuSayacYaz(){sayacGoster('konu',300)}
+/* li2ux1: amaç ve örnek metin sayaçları da aynı kuralla (160 / 2400). Alanlarda maxlength yok: yapıştırılan metin sessizce kesilmez, aşımı kabuk (dogrula) söyler. */
+function ayarSayacYaz(){sayacGoster('hedef',200);sayacGoster('stil',3000)}
 function hedefOzetYaz(){var h=$('#hedef'),o=$('#hedef-ozet');if(!h||!o)return;var g=!!h.value.trim();if(o.hidden===g)o.hidden=!g}
 function stilSesYaz(){var p=$('#stil-ses');if(!p)return;var k=null;try{k=window.SMCSes&&SMCSes.kaynak?SMCSes.kaynak():null}catch(e){k=null}
   var g=SAF.sesOrnekVar(k);if(p.hidden===g)p.hidden=!g}
 function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac'),h=$('#hedef'),so=$('#ses-sec-ozet');
   if(k)k.addEventListener('input',konuSayacYaz);
   if(MO&&s)new MO(konuSayacYaz).observe(s,{childList:true,characterData:true,subtree:true});
+  ['hedef','stil'].forEach(function(x){var a=$('#'+x),y=$('#'+x+'-sayac');if(a)a.addEventListener('input',ayarSayacYaz);if(MO&&y)new MO(ayarSayacYaz).observe(y,{childList:true,characterData:true,subtree:true})});
   if(h){h.addEventListener('input',hedefOzetYaz);h.addEventListener('change',hedefOzetYaz)}
   if(MO&&so)new MO(stilSesYaz).observe(so,{childList:true,characterData:true,subtree:true});
-  window.addEventListener('pageshow',function(){konuSayacYaz();hedefOzetYaz()});
-  konuSayacYaz();hedefOzetYaz();stilSesYaz()}
+  window.addEventListener('pageshow',function(){konuSayacYaz();ayarSayacYaz();hedefOzetYaz()});
+  konuSayacYaz();ayarSayacYaz();hedefOzetYaz();stilSesYaz()}
 
 function kur(){
   kartBas();gKur();

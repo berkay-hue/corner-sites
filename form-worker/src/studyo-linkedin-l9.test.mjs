@@ -414,9 +414,9 @@ test('B8-1 hataKodYaz: kod ayrı satır, istek no ilk 8 karakter + title (tamam�
   assert.match(govde(LI, 'function l9Kur('), /new MO\(hataKodYaz\)\.observe\(hk,\{childList:true\}\)/);
 });
 
-test('B8-1 CSS: #d-hata alt bölümü sütun ve ortalı; kod satırı orantılı yazı, mono yalnız değerde; kopyala düğmesi --kb-kontrol (32 / kaba 44)', () => {
-  assert.match(L9_CSS, /#d-hata \.st-hata-alt\{flex-direction:column;align-items:center;gap:var\(--s2\)\}/);
-  assert.match(L9_CSS, /#d-hata \.st-kod\{display:flex;flex-direction:column;align-items:center;gap:var\(--s0\);margin:0;font:var\(--t-12\);color:var\(--ink2\);text-align:center\}/);
+test('B8-1 CSS: #d-hata alt bölümü sütun ve sola hizalı (li2ux1); kod satırı orantılı yazı, mono yalnız değerde; kopyala düğmesi --kb-kontrol (32 / kaba 44)', () => {
+  assert.match(L9_CSS, /#d-hata \.st-hata-alt\{flex-direction:column;align-items:flex-start;gap:var\(--s2\)\}/);
+  assert.match(L9_CSS, /#d-hata \.st-kod\{display:flex;flex-direction:column;align-items:flex-start;gap:var\(--s0\);margin:0;font:var\(--t-12\);color:var\(--ink2\);text-align:left\}/);
   assert.match(L9_CSS, /#d-hata \.li-kod-deger\{font:var\(--f-sayac\);color:var\(--ink2\)\}/);
   assert.match(L9_CSS, /#d-hata \.li-istek-kopya\{width:var\(--kb-kontrol\);min-width:var\(--kb-kontrol\);height:var\(--kb-kontrol\);min-height:var\(--kb-kontrol\);padding:0;color:var\(--ink2\)\}/);
 });
@@ -435,10 +435,10 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
   assert.ok(!/ style="/.test(arac(TR)) && !/ style="/.test(arac(EN)));
 });
 
-test('L9 ?v: studyo-linkedin.css f38, .js f36, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L9 ?v: studyo-linkedin.css f39, .js f36, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f38"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f38"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f39"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f39"').length - 1, 1, ad);
     assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f22"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }
