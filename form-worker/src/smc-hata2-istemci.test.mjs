@@ -54,7 +54,7 @@ function arac(reels) {
   const S = {
     T: (t) => t, $, $$: (q) => (q === '#ar-arac [data-op]' ? [kisalt] : []), el: (t, c, x) => { const e = mk(); e.className = c || ''; e.textContent = x || ''; return e; },
     dil: () => 'tr', D: { anon: 'x' }, depo: () => bugun, durum() {}, planlaYaz(id) { s.planla = id; }, DUVAR: { giris: {}, deneme: {}, global: {} }, SINIR: 'sınır',
-    kopyala: (t) => s.kopya.push(t), olay() {}, kaydet: (c) => { cfg = c; }, sonMetin(n, t, id, b, say) { s.son.push([n, t, id]); },
+    kopyala: (t, ok, olmadi) => { s.kopya.push(t); if (s.panoYok) olmadi(); }, olay() {}, kaydet: (c) => { cfg = c; }, sonMetin(n, t, id, b, say) { s.son.push([n, t, id]); },
     // kabuk sırası: başarıda önce kayitNot (taslakId + planlaYaz), sonra araca değer döner
     refine: (q) => new Promise((coz, at) => s.istek.push({ q, coz: (v, id) => { if (id) S.planlaYaz(cfg.taslakId([id], true)); coz(v); }, at }))
   };
@@ -133,6 +133,45 @@ for (const reels of [false, true]) {
     o.cfg.temizle();
     o.s.istek[1].coz(KISA, 98); await bekle();
     assert.equal(o.geri().hidden, true); assert.equal(o.s.son.length, 0); assert.ok(!/Kısaltıldı/.test(o.not().textContent));
+  });
+
+  test(ad + ': inceleme 1: istek sürerken o taslakta Geri al bekler (nedeni bağlı), öteki sekmede çalışır; bitince kalkar', async () => {
+    const o = arac(reels);
+    o.kisalt.bas(); o.s.istek[0].coz(KISA, 99); await bekle();
+    o.sek(1); o.kisalt.bas(); o.s.istek[1].coz(KISA, 98); await bekle();
+    o.sek(0); o.kisalt.bas();
+    assert.equal(o.geri().getAttribute('aria-disabled'), 'true'); assert.match(o.geri().getAttribute('aria-describedby') || '', /ar-mesgul-neden/);
+    o.geri().bas(); assert.equal(o.geri().hidden, false); assert.equal(o.s.planla, 99, 'kilitliyken geri alınmaz');
+    o.sek(1); assert.equal(o.geri().getAttribute('aria-disabled'), null); o.geri().bas(); assert.equal(o.s.planla, 2);
+    o.sek(0); o.s.istek[2].coz({ text: 'KISA2', say: 'KISA2 söz', flags: [] }, 97); await bekle();
+    assert.equal(o.geri().getAttribute('aria-disabled'), null); assert.equal(o.geri().getAttribute('aria-describedby'), null);
+    o.geri().bas(); assert.deepEqual(o.kimlik(), [99, 2, 3]); assert.equal(sade(o.metinler())[0], m0(reels, 'KISA')[0], 'bir önceki hâle döner');
+  });
+
+  test(ad + ': inceleme 2: istek sürerken pano başarısız olup kutu açılırsa sonuç kutunun altında kalmaz; Geri al kutudakini getirir', async () => {
+    const o = arac(reels), kutu = o.$(reels ? '#ar-duzen-kanca' : '#ar-duzen');
+    o.kisalt.bas(); o.s.panoYok = true; o.$('#ar-kopya').bas(); o.s.panoYok = false;
+    assert.equal(o.duzenle().getAttribute('aria-pressed'), 'true'); assert.equal(o.duzenle().getAttribute('aria-disabled'), null, 'açık kutu Bitti ile kapanabilir');
+    kutu.value = 'elle A';
+    o.s.istek[0].coz(KISA, 99); await bekle();
+    assert.equal(o.duzenle().getAttribute('aria-pressed'), 'false');
+    assert.equal(sade(o.metinler())[0], m0(reels, 'KISA')[0]);
+    o.sek(0); o.geri().bas(); assert.match(sade(o.metinler())[0], /^elle A/);
+    // kutu Bitti ile kapanırsa kilit geri gelir
+    o.sek(0); o.kisalt.bas(); o.s.panoYok = true; o.$('#ar-kopya').bas(); o.duzenle().bas();
+    assert.equal(o.duzenle().getAttribute('aria-disabled'), 'true');
+  });
+
+  test(ad + ': inceleme 4 + 5: başka sekmede hata taslağın adıyla söylenir; süren isteğin sekmesine dönünce ilerleme metni geri gelir', async () => {
+    const o = arac(reels);
+    o.kisalt.bas(); assert.equal(o.not().textContent, 'Kısaltılıyor…');
+    o.sek(1); assert.equal(o.not().textContent, '');
+    o.sek(0); assert.equal(o.not().textContent, 'Kısaltılıyor…');
+    o.sek(2); o.s.istek[0].at({ kod: 'llm_busy' }); await bekle();
+    assert.match(o.not().textContent, /^Seçenek 1: .*Yoğunluk/);
+    o.sek(0); assert.equal(o.not().textContent, '', 'bitince ilerleme metni gelmez');
+    o.kisalt.bas(); o.s.istek[1].at({ kod: 'llm_busy' }); await bekle();
+    assert.match(o.not().textContent, /^Yoğunluk/, 'aynı sekmede ad yok');
   });
 
   test(ad + ': hata dalı: metin ve kimlik aynı kalır, önceki Geri al durur, sonraki istek doğru taslağa yazar', async () => {

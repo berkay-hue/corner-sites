@@ -233,7 +233,7 @@ test("dtux3 kilit görünümü: aracYaz düğmeleri aria-disabled + aria-describ
 test("dtux3 sınır bandı (UX-9): 429 limit gece yarısına kadar kilitler, bant uyarı tonu ve çubuk genişliğinde; global kapasite kilitlemez", () => {
   const r = fnKes(JS, "refine");
   assert.match(r, /if\(h\.kod==='limit'&&h\.scope!=='global'\)st\.sinirGun=gunTR\(\)\|\|null;else if\(h\.kod==='bad_input'&&h\.field==='anon'&&st\.rfI!==null\)st\.gunRed=true;/);
-  assert.match(r, /arMesgul\(false\);if\(bayat\)return;var m=refineHata\(h\),k=kilitAl\(\);\n\s*if\(k&&kilitNeden\(k\)===m\)\{not\(''\);S\.durum\(m\)\}else not\(m,h\.kod==='limit'\?'uyari':'hata'\)\}\);/);
+  assert.match(r, /arMesgul\(false\);if\(bayat\)return;var m=refineHata\(h\),k=kilitAl\(\);\n\s*if\(k&&kilitNeden\(k\)===m\)\{not\(''\);S\.durum\(m\)\}else not\(adOn\(n\)\+m,h\.kod==='limit'\?'uyari':'hata'\)\}\);/);
   // CSS: neden satırı çubuğun son satırı (tam satır), metni çubuğu genişletmez; sınır uyarı bandı; pasif düğme kesik çizgili
   assert.match(CSS3, /#ar-kilit-neden\{flex:1 1 100%;min-width:0;margin:0;border-radius:var\(--ck-r-md\);contain:inline-size\}/);
   assert.match(CSS3, /#ar-kilit-neden\[data-tur="sinir"\]\{background:var\(--warn-soft\)\}/);

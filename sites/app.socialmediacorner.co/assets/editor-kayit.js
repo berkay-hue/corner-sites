@@ -1,4 +1,4 @@
-/* editor-kayit.js?v=f3 — SMC Editör UX adım 10 (YOL E10, I37–I40): güvenli kayıt (window.smcEditorKayit). Sunucu DEĞİŞMEZ: mevcut
+/* editor-kayit.js?v=f4 — SMC Editör UX adım 10 (YOL E10, I37–I40): güvenli kayıt (window.smcEditorKayit). Sunucu DEĞİŞMEZ: mevcut
    PUT /app/editor/:id (iyimser kilit: gövdedeki surum satırınkinden farklıysa 409 {error:'surum', surum}) ve POST /app/editor
    (yeni proje; kullanıcı başı 50 sınırı 429 limit) kullanılır. editor.js yalnız bağlantı satırlarıyla çağırır (kur / degisti / elle /
    terkHazirla / yokEt); asıl PUT editor.js kaydet(b, {kip, bitti}) içinde kalır (AI kaydetOncesi, doğrulama, kayitGovde aynı).

@@ -14,7 +14,7 @@ var ACI=REELS?{soru:T('Soru','Question'),iddia:T('İddia','Claim'),merak:T('Mera
   :{hikaye:T('Hikâye','Story'),liste:T('Liste','List'),gorus:T('Görüş','Opinion')};
 var FORMAT={post:T('Tekli gönderi','Single post'),carousel:T('Karusel','Carousel'),reels:T('Reels açıklaması','Reels caption')};
 var CTA=['save','comment','profile','dm','link'],VIDEO=['talk','product','before_after','howto'];
-var st={ds:[],i:0,acik:false,duzen:false,onceki:[],rfI:null,mesgul:false,q:null,ton:null,tids:[],oncekiId:null,format:'post',sinirGun:null,gunRed:false,kSay:[]};
+var st={ds:[],i:0,acik:false,duzen:false,onceki:[],rfI:null,rfOp:'',mesgul:false,q:null,ton:null,tids:[],oncekiId:null,format:'post',sinirGun:null,gunRed:false,kSay:[]};
 
 function uz(s){return Array.from(String(s||'')).length}
 function sayi(n){try{return n.toLocaleString(EN?'en-US':'tr-TR')}catch(e){return String(n)}}
@@ -148,20 +148,26 @@ function sekmeYaz(){
 }
 function sec(n,odak){
   if(st.duzen)duzenBitir();
-  st.i=n;st.acik=false;geriYaz();duzenKilit();sekmeYaz();ciz();not('');S.planlaYaz(st.tids[n]);
+  st.i=n;st.acik=false;geriYaz();duzenKilit();sekmeYaz();ciz();
+  /* süren isteğin sekmesine dönünce ilerleme metni geri gelir */
+  not(st.mesgul&&st.rfI===n?RMESAJ[st.rfOp][0]:'');S.planlaYaz(st.tids[n]);
   if(odak){var b=$('#sekme-'+n);if(b)b.focus()}
 }
 function not(m,tur){var e=$('#cubuk-not');if(!e)return;e.textContent=m||'';e.className='st-cubuk-not not'+(m&&tur?' not-'+tur:'')}
 /* hata2: Geri al sekme başına (st.onceki[sekme] = {text,say,flags,tid}); sekme gezilince kaybolmaz */
 function geriYaz(){var g=$('#ar-geri');if(g)g.hidden=!st.onceki[st.i]}
-/* hata2: Kısalt/Uzat/Ton sürerken yalnız o taslakta Düzenle bekler (yanıt yazılanın üstüne gelmesin); nedeni araç satırındaki meşgul metni */
-function duzenKilit(){var b=$('#ar-duzenle'),k=st.mesgul&&st.rfI===st.i;if(!b)return;
-  if(k)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');dby(b,'ar-mesgul-neden',k)}
+/* hata2: Kısalt/Uzat/Ton sürerken yalnız o taslakta Düzenle ve Geri al bekler (yanıt yazılanın ya da geri alınanın üstüne gelmesin); nedeni
+   araç satırındaki meşgul metni. Pano başarısız olunca açılan kutu "Bitti" ile kapanabilsin diye düzenleme açıkken Düzenle kilitlenmez */
+function duzenKilit(){var k=st.mesgul&&st.rfI===st.i;
+  [[$('#ar-duzenle'),k&&!st.duzen],[$('#ar-geri'),k]].forEach(function(c){var b=c[0];if(!b)return;
+    if(c[1])b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');dby(b,'ar-mesgul-neden',c[1])})}
+/* sonuç başka sekmedeyken gelirse bildirim taslağın adıyla başlar */
+function adOn(n){return n===st.i?'':(ACI[st.ds[n].angle]||T('Seçenek ','Option ')+(n+1))+': '}
 function tonYaz(){var cur=st.ton||(st.q&&st.q.tone)||'samimi';$$('#ar-tm [data-ton]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-ton')===cur?'true':'false')})}
 
 /* ---- düzenleme: IG kartın içinde textarea; Reels çerçevenin yanında iki kutu (çerçeve canlı güncellenir) ---- */
 function duzenBasla(){
-  var b=$('#ar-duzenle');st.duzen=true;b.setAttribute('aria-pressed','true');b.lastChild.textContent=T('Bitti','Done');
+  var b=$('#ar-duzenle');st.duzen=true;b.setAttribute('aria-pressed','true');b.lastChild.textContent=T('Bitti','Done');duzenKilit();
   if(REELS){var k=$('#ar-duzen-k'),h=$('#ar-duzen-kanca'),z=$('#ar-duzen-soz');h.value=metin();z.value=soz();k.hidden=false;h.focus();return}
   var ta=$('#ar-duzen'),g=$('#ar-govde');ta.value=metin();ta.hidden=false;g.hidden=true;ta.focus();
 }
@@ -170,7 +176,7 @@ function duzenBitir(kayitsiz){
   var b=$('#ar-duzenle'),x=aktif();
   if(REELS){var k=$('#ar-duzen-k');if(x){x.text=$('#ar-duzen-kanca').value;x.say=$('#ar-duzen-soz').value}k.hidden=true}
   else{var ta=$('#ar-duzen'),g=$('#ar-govde');if(x)x.text=ta.value;ta.hidden=true;g.hidden=false}
-  st.duzen=false;b.setAttribute('aria-pressed','false');b.lastChild.textContent=T('Düzenle','Edit');
+  st.duzen=false;b.setAttribute('aria-pressed','false');b.lastChild.textContent=T('Düzenle','Edit');duzenKilit();
   st.acik=true;ciz();if(!kayitsiz)kalici(st.i);
 }
 /* dtux3 (VE-2): sekmedeki metin değişince (elle düzenleme, Kısalt/Uzat/Ton, geri al, kanca) bu tarayıcıdaki son kayıt da güncellenir;
@@ -259,14 +265,16 @@ function refine(op,ton,btn){
   /* dtux3 (HI-7): ilerleme ve sonuç yalnız görünür #cubuk-not'ta (role=status) duyurulur; ikinci duyuru yok */
   /* hata2: sonuç isteğin başladığı taslağa (n) yazılır. Yeni üretim ya da Temizle st.rfI'yi boşaltır: geç yanıt bayattır, hiçbir şeye yazmaz;
      meşgul hâli eski istek dönene kadar kalır (ikinci istek onunla karışmasın) */
-  var n=st.i;st.rfI=n;st.oncekiId=null;
+  var n=st.i;st.rfI=n;st.rfOp=op;st.oncekiId=null;
   arMesgul(true,btn);not(RMESAJ[op][0]);
   var tm=$('#ar-tm');if(tm)tm.open=false;
   S.refine(q).then(function(r){
     var bayat=st.rfI===null,eskiId=st.oncekiId,bas;st.rfI=null;st.oncekiId=null;arMesgul(false);
     if(bayat)return;
-    bas=n===st.i?'':(ACI[st.ds[n].angle]||T('Seçenek ','Option ')+(n+1))+': ';
+    bas=adOn(n);
     if(!r||!r.text||(REELS&&!r.say)){not(bas+refineHata({kod:'llm_fail'}),'hata');return}
+    /* istek sürerken pano başarısız olup kutu açıldıysa önce kapanır: kutudaki metin Geri al'a gider, sonuç kutunun altında kalmaz */
+    if(!bas&&st.duzen)duzenBitir(true);
     var x=st.ds[n];st.onceki[n]={text:x.text,say:x.say,flags:x.flags,tid:eskiId||st.tids[n]};
     x.text=r.text;if(REELS)x.say=r.say;x.flags=Array.isArray(r.flags)?r.flags:[];if(op==='tone')st.ton=ton;
     tonYaz();kalici(n);
@@ -279,7 +287,7 @@ function refine(op,ton,btn){
     /* dtux3 (UX-9): sınır gece yarısına kadar, "önce bugün üret" yeni üretime kadar kilitler; neden çubukta kalır, bir kez duyurulur */
     if(h.kod==='limit'&&h.scope!=='global')st.sinirGun=gunTR()||null;else if(h.kod==='bad_input'&&h.field==='anon'&&st.rfI!==null)st.gunRed=true;
     var bayat=st.rfI===null;st.rfI=null;st.oncekiId=null;arMesgul(false);if(bayat)return;var m=refineHata(h),k=kilitAl();
-    if(k&&kilitNeden(k)===m){not('');S.durum(m)}else not(m,h.kod==='limit'?'uyari':'hata')});
+    if(k&&kilitNeden(k)===m){not('');S.durum(m)}else not(adOn(n)+m,h.kod==='limit'?'uyari':'hata')});
 }
 
 /* ---- geçmişten açılan taslak (platform instagram; ayrım meta.kind) ---- */
@@ -336,7 +344,7 @@ function kur(){
   d.addEventListener('visibilitychange',function(){if(!d.hidden&&st.ds.length&&!st.mesgul)aracYaz()});
   tm.addEventListener('keydown',function(e){if(e.key==='Escape'&&tm.open){e.preventDefault();tm.open=false;$('summary',tm).focus()}});
   d.addEventListener('click',function(e){if(tm.open&&!tm.contains(e.target))tm.open=false});
-  $('#ar-geri').addEventListener('click',function(){var i=st.i,o=st.onceki[i],x=st.ds[i];if(!o||!x)return;if(st.duzen)duzenBitir(true);
+  $('#ar-geri').addEventListener('click',function(){if(this.getAttribute('aria-disabled')==='true')return;var i=st.i,o=st.onceki[i],x=st.ds[i];if(!o||!x)return;if(st.duzen)duzenBitir(true);
     x.text=o.text;x.say=o.say;x.flags=o.flags;st.tids[i]=o.tid;st.onceki[i]=null;
     sec(i,false);kalici(i);not(T('Geri alındı.','Undone.'),'ok');$('#ar-kopya').focus()});
   /* marka sesi kaydedilince karttaki ad güncellenir */
