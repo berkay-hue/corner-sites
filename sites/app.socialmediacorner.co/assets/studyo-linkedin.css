@@ -73,7 +73,8 @@
 .li-medya-sec{display:flex;align-items:center;gap:var(--s3);flex:1;min-width:0;padding:var(--s1b);border:0;border-radius:var(--ck-r-md);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.li-medya-satir:has(.li-medya-sec:hover){border-color:var(--edge);background:var(--yuzey-hover)}.li-ek-sil:hover{color:var(--danger);background:var(--danger-soft)}}
 .li-medya-sec:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}
-.li-medya-satir:has([aria-current="true"],[aria-pressed="true"]){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+/* li2ux7 DZ-25: seçili satır dolgu + kenarla ayrışır (yalnız ince kenar dikkat çekmiyordu); seçici özgüllüğü üstüne gelme kuralıyla eşit ve sonra: üstüne gelince de dolgu kalır */
+.li-medya-satir:has(.li-medya-sec:is([aria-current="true"],[aria-pressed="true"])){border-color:var(--ink);background:var(--ck-sel);box-shadow:inset 0 0 0 1px var(--ink)}
 .li-medya-kucuk{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink3);overflow:hidden}
 .li-medya-kucuk img,.li-medya-kucuk video{display:block;width:100%;height:100%;object-fit:cover}
 /* video: simge altta, kare üstte (kare çizilmezse simge görünür) */
@@ -94,7 +95,8 @@
 .li-mk-sec:has(.li-mk-liste:not([hidden])) .li-mk-birak{display:grid;grid-template-columns:auto 1fr;column-gap:var(--s3);align-items:center;min-height:var(--dokunma);padding:var(--s2) var(--s3);text-align:left}
 .li-mk-sec:has(.li-mk-liste:not([hidden])) .li-mk-birak .ikon{grid-row:span 2}
 /* L8 C6-4: pencerenin boş durumu kit ck-durum (başlık + tek cümle, eylemsiz); pencerede sıkı boşluk */
-.li-ek-bos{padding:var(--s4) var(--s3);border:1px dashed var(--line);border-radius:var(--ck-r-md)}
+/* li2ux7 DZ-26: kesik çerçeve yalnız dosya bırakılan alanda; boş liste düz zemin */
+.li-ek-bos{padding:var(--s4) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .li-ek-bos[hidden]{display:none}
 /* L8 C6-1/C6-2: yükleme durumu kutuların hemen altında; 25 MB satırı; uzun sınır metni açılır "LinkedIn sınırları" */
 .li-ek-yuk-durum .ck-uyari,.li-ek-yuk-mesgul{margin:0}
@@ -129,7 +131,7 @@
   .li-ek-ok,.li-ek-sayac,.li-ek-kutu,.li-medya-satir{border:1px solid CanvasText}
   .li-ek-ok:focus-visible,.li-ek-alt:focus-visible,.li-ek-kutu:focus-visible{outline:2px solid Highlight;outline-offset:2px}
   .li-medya-sec:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
-  .li-medya-satir:has([aria-current="true"],[aria-pressed="true"]){border:3px solid Highlight;box-shadow:none}
+  .li-medya-satir:has(.li-medya-sec:is([aria-current="true"],[aria-pressed="true"])){border:3px solid Highlight;box-shadow:none}
   .li-medya-isaret{border:1px solid CanvasText}
   .li-ek-kar:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
 }

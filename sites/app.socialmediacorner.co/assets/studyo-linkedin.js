@@ -148,7 +148,11 @@ var SAF=(function(){
     return v.indexOf('hazir:')===0?t:''}
   /* li2ux8: duvarda form yerine kalan satırın metni */
   function konuSatir(konu,en){var k=String(konu||'').replace(/\s+/g,' ').trim();return k?(en?'Your topic: ':'Konun duruyor: ')+k:(en?'Your topic form is right here.':'Konu formu burada duruyor.')}
-  return {sesOzetAd:sesOzetAd,konuSatir:konuSatir,medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  /* li2ux7 DZ-27: silme onayının metni: hangi dosya ve ekrandaki kaç taslağa ekliyse (ekli: sayı) oradan da çıkacağı. Uzun adın sonu (uzantı) kalır, ortası kısalır */
+  function silMetin(ad,ekli,en){var a=String(ad||'').replace(/\s+/g,' ').trim();if(a.length>60)a=a.slice(0,42)+'…'+a.slice(-16);
+    var b=a?(en?'“'+a+'” will be removed from this browser.':'“'+a+'” bu tarayıcıdan kalkar.'):(en?'The file will be removed from this browser.':'Dosya bu tarayıcıdan kalkar.');
+    return b+(ekli>1?(en?' It will also be removed from the drafts it’s attached to.':' Ekli olduğu taslaklardan da çıkar.'):ekli?(en?' It will also be removed from the draft it’s attached to.':' Ekli olduğu taslaktan da çıkar.'):'')}
+  return {silMetin:silMetin,sesOzetAd:sesOzetAd,konuSatir:konuSatir,medyaGorunen:medyaGorunen,sayacGorunur:sayacGorunur,sayacAciklama:sayacAciklama,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -1039,7 +1043,7 @@ function listeYaz(){
 function satir(k){
   var li=medyaSatir(k,{veri:'data-ek-id',rozet:T('Ekli','Attached'),dizi:ek.dlgUrl}),sil=el('button','btn btn-kucuk btn-hafif li-ek-sil'),ad=medyaAd(k);
   if(st.ek[st.i]&&st.ek[st.i].id===k.id)li.firstChild.setAttribute('aria-current','true');
-  sil.type='button';sil.setAttribute('data-ek-sil',k.id);sil.setAttribute('aria-label',T('Sil: ','Delete: ')+ad);sil.setAttribute('data-ipucu',T('Sil','Delete'));sil.appendChild(eIkon('kaldir'));
+  sil.type='button';sil.setAttribute('data-ek-sil',k.id);sil.setAttribute('data-ad',k.ad||ad);sil.setAttribute('aria-label',T('Sil: ','Delete: ')+ad);sil.setAttribute('data-ipucu',T('Sil','Delete'));sil.appendChild(eIkon('kaldir'));
   li.appendChild(sil);return li;
 }
 function ekSecTik(b){
@@ -1050,14 +1054,15 @@ function ekSecTik(b){
    Silinen dosya tarayıcıdan kalkar ve ekli olduğu taslaklardan çıkarılır */
 function ekSilTik(b,onayli){
   var id=b.getAttribute('data-ek-sil'),dl=$('#li-ek-dlg'),O=window.ckOdak;if(!SAF.ekIdGecerli(id))return;
+  var sm=SAF.silMetin(b.getAttribute('data-ad'),st.ek.filter(function(e){return e&&e.id===id}).length,EN);
   if(!onayli&&O&&O.onayDialog&&window.ck&&window.ck.onayla){
-    O.onayDialog({baslik:T('Dosya silinsin mi?','Delete the file?'),metin:T('Dosya bu tarayıcıdan kalkar.','The file is removed from this browser.'),tamam:T('Sil','Delete'),iptal:T('Vazgeç','Cancel'),tehlike:true,donus:b})
+    O.onayDialog({baslik:T('Dosya silinsin mi?','Delete the file?'),metin:sm,tamam:T('Sil','Delete'),iptal:T('Vazgeç','Cancel'),tehlike:true,donus:b})
       .then(function(ok){if(ok&&b.isConnected)ekSilTik(b,true)});return;
   }
   if(!onayli&&b.getAttribute('data-onay')!=='1'){
     $$('[data-ek-sil][data-onay]',dl).forEach(function(x){x.removeAttribute('data-onay')});
     b.setAttribute('data-onay','1');
-    ekDlgNot(T('Silmek için aynı düğmeye bir kez daha bas. Dosya bu tarayıcıdan kalkar.','Press the same button once more to delete. The file is removed from this browser.'),'uyari');return;
+    ekDlgNot(T('Silmek için aynı düğmeye bir kez daha bas. ','Press the same button once more to delete. ')+sm,'uyari');return;
   }
   function bitti(){
     delete ek.bellek[id];var deg=false;

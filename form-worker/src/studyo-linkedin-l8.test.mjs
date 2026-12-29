@@ -226,14 +226,14 @@ test('C6-3 / C6-5 CSS: 48 px kare, nötr işaret (kalın --ink kenar, amber yok)
   // inceleme #12: satır ve Sil hover vurgusu yalnız gerçek hover'da (dokunmatikte takılı kalmaz)
   assert.match(KURAL_CSS, /@media \(hover:hover\) and \(pointer:fine\)\{\.li-medya-satir:has\(\.li-medya-sec:hover\)\{border-color:var\(--edge\);background:var\(--yuzey-hover\)\}\.li-ek-sil:hover\{color:var\(--danger\);background:var\(--danger-soft\)\}\}/);
   assert.ok(!/\n\.li-medya-satir:has\(\.li-medya-sec:hover\)/.test(KURAL_CSS) && !/\n\.li-ek-sil:hover/.test(KURAL_CSS), 'hover sorgusu dışında vurgu yok');
-  assert.match(KURAL_CSS, /\.li-medya-satir:has\(\[aria-current="true"\],\[aria-pressed="true"\]\)\{border-color:var\(--ink\);box-shadow:inset 0 0 0 1px var\(--ink\)\}/);
+  assert.match(KURAL_CSS, /\.li-medya-satir:has\(\.li-medya-sec:is\(\[aria-current="true"\],\[aria-pressed="true"\]\)\)\{border-color:var\(--ink\);background:var\(--ck-sel\);box-shadow:inset 0 0 0 1px var\(--ink\)\}/);
   assert.match(KURAL_CSS, /\.li-medya-isaret\{display:none;flex:none\}/);
   assert.match(KURAL_CSS, /\[aria-current="true"\]>\.li-medya-isaret,\[aria-pressed="true"\]>\.li-medya-isaret\{display:inline-flex\}/);
   assert.match(KURAL_CSS, /\.li-ek-sil\{flex:none;width:var\(--kb-kontrol\);min-width:var\(--kb-kontrol\);height:var\(--kb-kontrol\);min-height:var\(--kb-kontrol\);padding:0\}/);
   assert.match(KURAL_CSS, /\.li-medya-liste\[hidden\],\.li-medya-liste>li\[hidden\],\.li-medya-tumu\[hidden\]\{display:none\}/);
   const medya = KURAL_CSS.split('\n').filter((x) => /li-medya/.test(x)).join('\n');
   assert.ok(!/accent/.test(medya), 'ortak satırda amber/aksan yok');
-  assert.match(KURAL_CSS, /@media \(forced-colors:active\)\{[^@]*\.li-medya-satir:has\(\[aria-current="true"\],\[aria-pressed="true"\]\)\{border:3px solid Highlight;box-shadow:none\}/);
+  assert.match(KURAL_CSS, /@media \(forced-colors:active\)\{[^@]*\.li-medya-satir:has\(\.li-medya-sec:is\(\[aria-current="true"\],\[aria-pressed="true"\]\)\)\{border:3px solid Highlight;box-shadow:none\}/);
   assert.match(KURAL_CSS, /\.li-medya-sec:focus-visible\{outline:2px solid Highlight;outline-offset:-2px\}/);
   // dar ekranda ad sarar (Faz 7 C4 kuralı yeni bileşene taşındı); ekli medyanın dosya satırı hariç, o tek satır (li2ux6 DZ-20)
   assert.match(KURAL_CSS, /\n  \.li-ek-belge-yazi b,\.li-medya-yazi b,\.li-medya-yazi span,#ses-satir \.ses-ad,\.li-mk-secili-yazi b\{overflow:visible/);
@@ -385,9 +385,9 @@ test('C6-4: pencerenin boş durumu ck-durum "Henüz medya yok" + tek cümle, eyl
 
 /* ================= değişmeyenler ================= */
 
-test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan boş durumu (L7) aynen', () => {
+test('L8 değişmeyen: silme onayı (metni li2ux7 dosya adlı), saklama/gizlilik cümleleri, Kendi medyan boş durumu (L7) aynen', () => {
   const sil = govde(LI, 'function ekSilTik(');
-  assert.ok(sil.includes("O.onayDialog({baslik:T('Dosya silinsin mi?','Delete the file?'),metin:T('Dosya bu tarayıcıdan kalkar.','The file is removed from this browser.'),tamam:T('Sil','Delete'),iptal:T('Vazgeç','Cancel'),tehlike:true,donus:b})"));
+  assert.ok(sil.includes("O.onayDialog({baslik:T('Dosya silinsin mi?','Delete the file?'),metin:sm,tamam:T('Sil','Delete'),iptal:T('Vazgeç','Cancel'),tehlike:true,donus:b})"));
   assert.ok(sil.includes("ekDlgNot(T('Dosya silindi.','File deleted.'),'ok')"));
   assert.ok(TR.includes('Dosyalar yalnız bu tarayıcıda durur (3 gün); sunucumuza ve LinkedIn’e gönderilmez. Gönderiyi paylaşırken dosyayı LinkedIn’e sen eklersin.'));
   assert.ok(EN.includes('Files stay only in this browser (3 days); they are not sent to our server or to LinkedIn. You attach the file on LinkedIn when you post.'));
@@ -395,10 +395,10 @@ test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan b
   assert.match(LI, /function ekDb\(\)\{return new Promise\(function\(ok,red\)\{/);
 });
 
-test('L8 ?v: studyo-linkedin.css f54, .js f50 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L8 ?v: studyo-linkedin.css f56, .js f52 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f54"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f50"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f56"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f52"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });

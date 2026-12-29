@@ -2,7 +2,7 @@
 // 1) Tehlike düğmesi: zorunlu renklerde sistem düğme çifti (ButtonFace/ButtonText); devre dışı GrayText, meşgul devre dışıyla karışmaz; sıra doğru.
 // 2) Kit segmentinde seçili düğme her sayfada Highlight/HighlightText; yalnız menüye özgü eski kural kalmadı.
 // 3) footer'a eklenen "Çerez tercihleri" düğmesi sayfa dilini taşır; metin ve footer aynı.
-// 4) ?v: studyo.css f54 (53), panel.js f28 (59 + theme.js yedeği), theme.js f28 (59) TR + EN.
+// 4) ?v: studyo.css f56 (53), panel.js f28 (59 + theme.js yedeği), theme.js f28 (59) TR + EN.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -56,8 +56,8 @@ test("3 footer'daki çerez düğmesi sayfa dilini taşır (EN en, TR tr); metin 
   for (const p of HTML) assert.match(oku(p), p.startsWith("en/") ? /<html[^>]* lang="en"/ : /<html[^>]* lang="tr"/, p);
 });
 
-test("4 ?v: studyo.css f54 (53), panel.js f28 (59), theme.js f28 (59); theme.js yedeği aynı panel.js sürümü", () => {
-  for (const [ad, v, n] of [["studyo.css", "f54", 53], ["panel.js", "f28", 59], ["theme.js", "f28", 59]]) {
+test("4 ?v: studyo.css f56 (53), panel.js f28 (59), theme.js f28 (59); theme.js yedeği aynı panel.js sürümü", () => {
+  for (const [ad, v, n] of [["studyo.css", "f56", 53], ["panel.js", "f28", 59], ["theme.js", "f28", 59]]) {
     const re = new RegExp(`/assets/${ad.replace(".", "\\.")}\\?v=([a-z0-9]+)`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + ad); say++; }
