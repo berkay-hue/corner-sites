@@ -363,13 +363,13 @@ test('Puan 3 pencere: iptal edilemeyen Esc (Chrome: araya etkinleşme girmeyen i
   assert.equal(cagri.iptal, 1);
 });
 
-test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f27', () => {
+test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f28', () => {
   const ECSS = oku('assets/editor.css');
   const i = ECSS.indexOf('@media (pointer:coarse),(max-width:560px)');
   assert.ok(i > 0, 'dokunmatik blok var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
   assert.match(blok, /\.ed-e2-kutu,\.ed-seg>\[role="radio"\]\{min-block-size:var\(--dokunma\)\}/);
-  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f27"').length - 1, 1);
+  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f28"').length - 1, 1);
 });
 
 test('Puan 3 inceleme: iş bitmişken (bitti/hata/ayar) iptal edilemeyen Esc pencereyi close olayı olmadan kapatırsa durum olaydan sonra kapali, odak tetiğe; close geldiyse dokunulmaz', () => {
@@ -451,9 +451,9 @@ test('Puan 3 inceleme: yeniden açılış onay düzeni çizilmiş ve "Aktarmaya 
   assert.equal(belge.activeElement, $('ed-dp-kapat'));
 });
 
-test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f27', () => {
+test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f28', () => {
   const ECSS = oku('assets/editor.css');
-  assert.ok(ECSS.startsWith('/* editor.css?v=f27'));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f28'));
   const i = ECSS.indexOf('@media (forced-colors:active)');
   assert.ok(i > 0, 'forced-colors bloğu var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));

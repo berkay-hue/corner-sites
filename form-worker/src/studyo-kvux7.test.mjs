@@ -84,7 +84,9 @@ test("AK-H2: Yayınla kartında sayfa amberi yok — üst kenar --line, rozet n�
   assert.ok(kok.includes("scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0"), "kvux2 kaydırma payı korunur");
   assert.ok(kural(VC, KART + " .kr-yy-rozet").includes("background:var(--sunken);color:var(--ink)"));
   assert.equal(kural(VC, KART + " .kr-yy-rozet"), kural(GC, GKART + " .kr-yy-rozet"), "rozet Görsel ile aynı");
-  assert.ok(!/kr-yy-gonder[^{]*\{[^}]*(background|border-style|font-weight)/.test(VC), "kr-yy-gonder dolgu/pasif kuralı kalktı");
+  // kv2ux5 (B1): gönder nötr dolgulu (--eylem), pasifken kesikli; amber yok
+  for (const x of VC.matchAll(/([^{}]*kr-yy-gonder[^{}]*)\{([^}]*)\}/g)) assert.ok(!/accent/.test(x[2]), x[1]);
+  assert.ok(VC.includes(KART + " .btn.kr-yy-gonder," + KART + " .kr-yy-hizli .btn.kr-yy-ac.btn-ink{background:var(--eylem);border-color:var(--eylem);color:var(--eylem-ink)}"));
   assert.ok(!HAM.includes("sayfanın tek \"gönder\" eylemi kendi bağlamında"), "eski açıklama kalktı");
   // kart kurallarında --accent hiç yok (amber yalnız sayfanın birincilinde)
   for (const satir of VC.split("\n")) if (satir.includes(".kr-yayin")) assert.ok(!/var\(--accent(-hover|-isaret)?\)/.test(satir), satir);
@@ -158,7 +160,7 @@ test("kvux7 kapsam: kvux5 ve kvux4 korunur; satır içi stil yok; açıklamalar 
 
 test("kvux7 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of [["tr", TR], ["en", EN]]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f41">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f42">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });

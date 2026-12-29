@@ -145,7 +145,7 @@ test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not 
   assert.ok(c.includes(".kr-yazi-not{grid-column:2}"));
   assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
 });
-test("?v: studyo-gorsel.css f35, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f35\""), p);
+test("?v: studyo-gorsel.css f36, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f36\""), p);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f71\""), p);
 });

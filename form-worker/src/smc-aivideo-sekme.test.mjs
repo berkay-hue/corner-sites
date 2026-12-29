@@ -63,7 +63,7 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
     const av = H.indexOf('/assets/aivideo.js?v=f98'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p102');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f69">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f70">'));
   });
 }
 
@@ -89,7 +89,7 @@ test('CSS: şerit .av-serit (aivideo.css), yalnız belirteç; aria-selected boya
   // .av-sekme aivideo-arayuz'un sekme düğmeleridir; E1r şerit kuralları o sınıfa eklenmez (çakışma: inline-flex/padding/imleç şeride binerdi)
   for (const k of ['.av-sekme{min-width:0', '.av-sekme .ck-sekme', '.av-sekme-ad{', '.av-sekme-not{', '.ed-sekme']) assert.equal(AV.includes(k), false, k);
   assert.equal(/ed-sekme|ck-sekmeler/.test(ED), false, 'editor.css şerit kuralı taşımaz');
-  assert.ok(ED.startsWith('/* editor.css?v=f27'));
+  assert.ok(ED.startsWith('/* editor.css?v=f28'));
   assert.ok(!/z-index\s*:\s*-?\d/.test(AV), 'sayısal z-index yok');
   const serit = AV.split('\n').filter((l) => l.includes('av-serit')).join('\n');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(serit), 'şerit kurallarında ham renk yok');
@@ -698,7 +698,7 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
     assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p102" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f69">').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f70">').length - 1, 1, h);
     for (const e of ['aivideo-vp-kapi.js?v=p95"', 'aivideo-vp-kapi.js?v=p94"', 'aivideo-vp-kapi.js?v=p93"', 'aivideo-vp-kapi.js?v=p92"', 'aivideo-vp-kapi.js?v=p91"', 'aivideo-vp-kapi.js?v=p90"', 'aivideo-vp-kapi.js?v=p89"', 'aivideo-vp-kapi.js?v=p88"', 'aivideo-vp-kapi.js?v=p87"', 'aivideo-vp-kapi.js?v=p86"', 'aivideo-vp-kapi.js?v=p85"', 'aivideo-vp-kapi.js?v=p84"', 'aivideo-vp-kapi.js?v=p83"', 'aivideo-vp-kapi.js?v=p82"', 'aivideo-vp-kapi.js?v=p81"', 'aivideo-vp-kapi.js?v=p80"', 'aivideo-vp-kapi.js?v=p79"', 'aivideo-vp-kapi.js?v=p78"', 'aivideo-vp-kapi.js?v=p77"', 'aivideo-vp-kapi.js?v=p76"', 'aivideo-vp-kapi.js?v=p75"', 'aivideo-vp-kapi.js?v=p74"', 'aivideo-vp-kapi.js?v=p73"', 'aivideo-vp-kapi.js?v=p72"', 'aivideo-vp-kapi.js?v=p71"', 'aivideo-vp-kapi.js?v=p70"', 'aivideo-vp-kapi.js?v=p69"', 'aivideo-vp-kapi.js?v=p68"', 'aivideo-vp-kapi.js?v=p67"', 'aivideo-vp-kapi.js?v=p66"', 'aivideo-vp-kapi.js?v=p65"', 'aivideo-vp-kapi.js?v=p64"', 'aivideo-vp-kapi.js?v=p63"', 'aivideo-vp-kapi.js?v=p62"', 'aivideo-vp-kapi.js?v=p61"', 'aivideo-vp-kapi.js?v=p60"', 'aivideo-vp-kapi.js?v=p59"', 'aivideo-vp-kapi.js?v=p58"', 'aivideo-vp-kapi.js?v=p57"', 'aivideo-vp-kapi.js?v=p56"', 'aivideo-vp-kapi.js?v=p55"', 'aivideo-vp-kapi.js?v=p54"', 'aivideo-vp-kapi.js?v=p53"', 'aivideo-vp-kapi.js?v=p52"', 'aivideo-vp-kapi.js?v=p51"', 'aivideo-vp-kapi.js?v=p50"', 'aivideo-vp-kapi.js?v=p49"', 'aivideo-vp-kapi.js?v=p48"', 'aivideo-vp-kapi.js?v=p47"', 'aivideo-vp-kapi.js?v=p46"', 'aivideo-vp-kapi.js?v=p45"', 'aivideo-vp-kapi.js?v=p44"', 'aivideo-vp-kapi.js?v=p43"', 'aivideo-vp-kapi.js?v=p42"', 'aivideo-vp-kapi.js?v=p41"', 'aivideo-vp-kapi.js?v=p40"', 'aivideo-vp-kapi.js?v=p39"', 'aivideo-vp-kapi.js?v=p38"', 'aivideo-vp-kapi.js?v=p37"', 'aivideo-vp-kapi.js?v=p36"', 'aivideo-vp-kapi.js?v=p35"', 'aivideo-vp-kapi.js?v=p34"', 'aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });

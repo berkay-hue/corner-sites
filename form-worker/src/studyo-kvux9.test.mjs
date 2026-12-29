@@ -168,14 +168,13 @@ const cikti = (k) => k.querySelector(".kr-yy-cikti");
 const dbyMetin = (d, b) => (b.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean).map((id) => (d.getElementById(id) || {}).textContent);
 async function bitene(f, n = 60) { for (let i = 0; i < n; i++) { await bekle(2); if (f()) return true; } return false; }
 
-const V_TR = "Instagram, TikTok ve YouTube Shorts’a seçtiğin saatte otomatik paylaş; LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.";
-const V_EN = "Post to Instagram, TikTok and YouTube Shorts automatically at the time you pick; quick-share to LinkedIn: the video downloads, you copy the caption and open the upload page.";
-const H_TR = "YouTube Shorts, LinkedIn, Instagram ve TikTok’a hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.";
-const H_EN = "Quick-share to YouTube Shorts, LinkedIn, Instagram and TikTok: the video downloads, you copy the caption and open the upload page.";
-const TS_TR = "Kuyruğa taslak eklenir; videoyu onay adımında eklersin. LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.";
-const TS_EN = "The draft is added to the queue; you add the video at the approval step. Quick-share to LinkedIn: the video downloads, you copy the caption and open the upload page.";
-const G_TR = "Instagram’a seçtiğin saatte otomatik paylaş (Gönderi, Karusel ya da Hikâye); LinkedIn ve TikTok’a hızlı paylaş: görseller iner, açıklamayı kopyalar, paylaşım sayfasını açarsın.";
-const G_EN = "Post to Instagram automatically at the time you pick (Post, Carousel or Story); quick-share to LinkedIn and TikTok: the images download, you copy the caption and open the share page.";
+/* kv2ux5: cümle kısaldı; hızlı paylaşın adımları kendi ipucunda, otomatik kanal yoksa cümle yok (neden çiplerin yerinde) */
+const V_TR = "Instagram, TikTok ve YouTube Shorts’a otomatik paylaş, diğerlerine hızlıca gönder.";
+const V_EN = "Post to Instagram, TikTok and YouTube Shorts automatically, or quick-share to the rest.";
+const TS_TR = "Kuyruğa taslak eklenir; videoyu onay adımında eklersin. Diğerlerine hızlıca gönder.";
+const TS_EN = "The draft is added to the queue; you add the video at the approval step. Quick-share to the rest.";
+const G_TR = "Instagram’a otomatik paylaş, diğerlerine hızlıca gönder.";
+const G_EN = "Post to Instagram automatically, or quick-share to the rest.";
 const ORAN_TR = "16:9 video Shorts sayılmaz; Shorts için Oran’ı 9:16 ya da 1:1 yap.", ORAN_EN = "A 16:9 video doesn’t count as a Short; for Shorts, set Ratio to 9:16 or 1:1.";
 const YT_IP = "YouTube Shorts için video en çok 3 dakika, dikey ya da kare olmalı.";
 
@@ -191,17 +190,18 @@ test("a1) Video: liste okunurken giriş gizli; liste gelince gerçek çiplerden 
   }
 });
 
-test("a2) Video: otomatik kanal yoksa yalnız hızlı yarı (büyük harfle başlar); Pro gerekli (kapalı çipler) de otomatik sayılmaz", async () => {
-  for (const [dil, beklenen] of [["tr", H_TR], ["en", H_EN]]) {
+test("a2) Video: otomatik kanal yoksa giriş cümlesi yok; Pro gerekli (kapalı çipler) de otomatik sayılmaz", async () => {
+  for (const dil of ["tr", "en"]) {
     const { kart } = kopruKur({ dil, liste: "yok" }); await bekle(5);
-    assert.equal(giris(kart).textContent, beklenen, dil);
+    assert.equal(giris(kart).textContent, "", dil); assert.equal(giris(kart).hidden, true, dil);
+    assert.equal(kart.querySelector(".kr-yy-bos").hidden, false, dil + ": neden grupta yazar");
   }
   const { kart } = kopruKur({ liste: "pro" }); await bekle(5);
   assert.equal(kanal(kart, "ig_reels").disabled, true, "Pro: otomatik çip görünür ama kapalı (aynı)");
-  assert.equal(giris(kart).textContent, H_TR);
+  assert.equal(giris(kart).hidden, true);
 });
 
-test("a3) taslak yolu (media_upload yok): taslak sözü + hızlı yarı; Video ve GENEL (AI Video / Editör) aynı; TR + EN", async () => {
+test("a3) taslak yolu (media_upload yok): taslak sözü + hızlı paylaş; Video ve GENEL (AI Video / Editör) aynı; TR + EN", async () => {
   for (const [dil, beklenen] of [["tr", TS_TR], ["en", TS_EN]]) {
     const v = kopruKur({ dil, liste: "taslak" }); await bekle(5);
     assert.equal(giris(v.kart).textContent, beklenen, "video " + dil);
@@ -210,35 +210,36 @@ test("a3) taslak yolu (media_upload yok): taslak sözü + hızlı yarı; Video v
   }
 });
 
-test("a4) Görsel: varsayılan listede metin eskisiyle bayt bayt aynı; yalnız hızlı ve taslakta gerçek liste; TR + EN", async () => {
+test("a4) Görsel: varsayılan listede ve taslakta gerçek listeden; yalnız hızlıda cümle yok; TR + EN", async () => {
   for (const [dil, beklenen] of [["tr", G_TR], ["en", G_EN]]) {
     const { kart } = kopruKur({ dil, vid: false, aspect: "4:5" }); await bekle(5);
     assert.equal(giris(kart).textContent, beklenen, dil);
   }
   const y = kopruKur({ vid: false, liste: "yok" }); await bekle(5);
-  assert.equal(giris(y.kart).textContent, "LinkedIn, Instagram ve TikTok’a hızlı paylaş: görseller iner, açıklamayı kopyalar, paylaşım sayfasını açarsın.");
+  assert.equal(giris(y.kart).hidden, true);
   const t = kopruKur({ vid: false, liste: "taslak", dil: "en" }); await bekle(5);
-  assert.equal(giris(t.kart).textContent, "The draft is added to the queue; you add the images at the approval step. Quick-share to LinkedIn and TikTok: the images download, you copy the caption and open the share page.");
+  assert.equal(giris(t.kart).textContent, "The draft is added to the queue; you add the images at the approval step. Quick-share to the rest.");
 });
 
-test("a5) AI Video / Editör (GENEL): medya ve yalnız hızlı listede Video ile aynı cümle; _giris saf", async () => {
-  for (const [dil, v, h] of [["tr", V_TR, H_TR], ["en", V_EN, H_EN]]) {
+test("a5) AI Video / Editör (GENEL): Video ile aynı cümle; yalnız hızlı listede cümle yok; _giris saf", async () => {
+  for (const [dil, v] of [["tr", V_TR], ["en", V_EN]]) {
     const g = genelKur({ dil }); await bekle(5);
     assert.equal(giris(g.kart).textContent, v, dil);
     const y = genelKur({ dil, liste: "yok" }); await bekle(5);
-    assert.equal(giris(y.kart).textContent, h, dil);
+    assert.equal(giris(y.kart).hidden, true, dil);
   }
   const { SmcYayin } = genelKur();
-  assert.equal(SmcYayin._giris(["Instagram"], ["LinkedIn"], false), "Instagram’a seçtiğin saatte otomatik paylaş; LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.");
-  assert.equal(SmcYayin._giris(["TikTok"], [], false), "TikTok’a seçtiğin saatte otomatik paylaş.");
-  assert.equal(SmcYayin._giris([], ["LinkedIn"], false), "LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.");
+  assert.equal(SmcYayin._giris(["Instagram"], ["LinkedIn"], false), "Instagram’a otomatik paylaş, diğerlerine hızlıca gönder.");
+  assert.equal(SmcYayin._giris(["TikTok"], [], false), "TikTok’a otomatik paylaş.");
+  assert.equal(SmcYayin._giris(["Instagram"], ["Instagram"], false), "Instagram’a otomatik paylaş.", "başka kanal yoksa 'diğerleri' denmez");
+  assert.equal(SmcYayin._giris([], ["LinkedIn"], false), "");
   assert.equal(SmcYayin._giris(["Instagram"], [], true), "Kuyruğa taslak eklenir; videoyu onay adımında eklersin.");
 });
 
 test("a6) WebM: Instagram çipleri kapanır ve girişte de geçmez (kısa WebM nedeni görünür)", async () => {
   const { kart } = kopruKur({ fmt: "webm" }); await bekle(5);
   assert.equal(kanal(kart, "ig_reels").disabled, true);
-  assert.equal(giris(kart).textContent, "TikTok ve YouTube Shorts’a seçtiğin saatte otomatik paylaş; LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.");
+  assert.equal(giris(kart).textContent, "TikTok ve YouTube Shorts’a otomatik paylaş, diğerlerine hızlıca gönder.");
   assert.equal(kart.querySelector(".kr-yy-webm").hidden, false);
 });
 
@@ -293,10 +294,10 @@ test("c2) inceleme #1: gönder/planla tıklama dinleyicisinde pasif dal yok (kit
   assert.ok(YY.includes("pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});"));
 });
 
-test("a7) inceleme #3: liste hatası → Tekrar dene okurken eski giriş metni gizli; liste gelince yeniden yazılır", async () => {
+test("a7) inceleme #3: liste hatası → Tekrar dene okurken giriş metni gizli; liste gelince yazılır", async () => {
   const { kart, istek } = kopruKur({ liste: "hata" }); await bekle(5);
-  assert.equal(giris(kart).hidden, false, "liste yokken hızlı paylaş yarısı görünür");
-  const tk = cikti(kart).querySelector("button.kr-yy-tekrar");
+  assert.equal(giris(kart).hidden, true, "liste yokken giriş yok; hata çiplerin yerinde (kv2ux5)");
+  const tk = kart.querySelector(".kr-yy-yer").querySelector("button.kr-yy-tekrar");
   assert.ok(tk, "Tekrar dene var");
   tk.click();
   assert.equal(giris(kart).hidden, true, "okunurken eski metin gizli");
@@ -492,7 +493,7 @@ test("g1) değişmeyenler: AI etiketi metinleri, AI Video 'siz' notu, kanal kura
 test("g2) ?v: studyo-kurgu-yayin.js f23 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f22 / f21 / f20 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f37" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f38" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f2[012]"/.test(h), false, f);
   }
 });

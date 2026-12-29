@@ -205,7 +205,9 @@ async function hazirKart(o, kanallar = ["ig_reels", "youtube"]) {
 async function yayinla(o) { gonderD(o.kart).click(); await bosta(o); await bekle(4); }
 const SUNUCU = [500, "server"];
 
-const kutu = (k) => { const c = cikti(k); return { c, kod: c.querySelectorAll(".ck-durum__kod").map((x) => x.textContent), metin: c.querySelectorAll(".ck-uyari__metin").map((x) => x.textContent),
+/* kv2ux5: liste hatası çiplerin yerinde (.kr-yy-yer) */
+const yer = (k) => k.querySelector(".kr-yy-yer");
+const kutu = (k, c = cikti(k)) => { return { c, kod: c.querySelectorAll(".ck-durum__kod").map((x) => x.textContent), metin: c.querySelectorAll(".ck-uyari__metin").map((x) => x.textContent),
   eylem: c.querySelector(".ck-uyari__eylem") ? c.querySelector(".ck-uyari__eylem").cocuk : [] }; };
 const cerceveli = (l) => l.filter((x) => x.sinifVar("btn-cizgi"));
 
@@ -284,9 +286,9 @@ test("1) kısmi sonuç: başarı cümlesi üstte, her satırda kendi kodu; eylem
 
 test("1) liste hatası: neden + 'Kod:' + 'Yeniden dene'; ikinci okuma listeyi getirir", async () => {
   for (const [dil, ad, kod] of [["tr", "Yeniden dene", "Kod: 500"], ["en", "Try again", "Code: 500"]]) {
-    const o = kopruKur({ dil, liste: "hata" }); assert.ok(await bitene(() => cikti(o.kart).querySelector(".kr-yy-tekrar")));
-    const x = kutu(o.kart); assert.deepEqual(x.kod, [kod]); assert.deepEqual(x.eylem.map((b) => b.textContent), [ad]);
-    x.eylem[0].click(); assert.ok(await bitene(() => !gonderD(o.kart).hidden && !cikti(o.kart).querySelector(".kr-yy-tekrar")));
+    const o = kopruKur({ dil, liste: "hata" }); assert.ok(await bitene(() => yer(o.kart).querySelector(".kr-yy-tekrar")));
+    const x = kutu(o.kart, yer(o.kart)); assert.deepEqual(x.kod, [kod]); assert.deepEqual(x.eylem.map((b) => b.textContent), [ad]);
+    x.eylem[0].click(); assert.ok(await bitene(() => !gonderD(o.kart).hidden && !yer(o.kart).querySelector(".kr-yy-tekrar")));
   }
 });
 
@@ -315,14 +317,14 @@ test("1b) alan gizliyse eylem odağı görünür bir yere taşır: kanal kapand�
 
 test("1b) liste hatası neyin yüklenmediğini söyler; 'Yeniden dene' odağı kaybetmez", async () => {
   for (const [dil, m] of [["tr", "Kanalların yüklenemedi."], ["en", "Your channels could not be loaded."]]) {
-    const o = kopruKur({ dil, liste: "hata" }); assert.ok(await bitene(() => cikti(o.kart).querySelector(".kr-yy-tekrar")));
-    assert.equal(kutu(o.kart).metin[0], m);
-    const b = cikti(o.kart).querySelector(".kr-yy-tekrar"); b.focus(); b.click();
-    assert.ok(await bitene(() => kanal(o.kart, "ig_reels") && !cikti(o.kart).querySelector(".kr-yy-tekrar"))); await bekle(4);
+    const o = kopruKur({ dil, liste: "hata" }); assert.ok(await bitene(() => yer(o.kart).querySelector(".kr-yy-tekrar")));
+    assert.equal(kutu(o.kart, yer(o.kart)).metin[0], m);
+    const b = yer(o.kart).querySelector(".kr-yy-tekrar"); b.focus(); b.click();
+    assert.ok(await bitene(() => kanal(o.kart, "ig_reels") && !yer(o.kart).querySelector(".kr-yy-tekrar"))); await bekle(4);
     assert.ok(o.d.activeElement.isConnected && gorunur(o.d.activeElement), "odak kartta"); assert.equal(o.d.activeElement, o.kart.querySelectorAll("input").find((x) => x.type === "checkbox" && /-k-/.test(x.id) && !x.disabled));
   }
   /* ilk yüklemede odak çalınmaz */
-  const o = kopruKur({ liste: "hata" }); assert.ok(await bitene(() => cikti(o.kart).querySelector(".kr-yy-tekrar"))); assert.equal(o.d.activeElement, null);
+  const o = kopruKur({ liste: "hata" }); assert.ok(await bitene(() => yer(o.kart).querySelector(".kr-yy-tekrar"))); assert.equal(o.d.activeElement, null);
 });
 
 test("1b) TikTok hesap hatası aynı kutuda: neden + 'Kod:' + tek düğme; yeniden deneyince odak kaybolmaz", async () => {

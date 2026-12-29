@@ -59,7 +59,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
     // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)
     const css = [...h.matchAll(/<link rel="stylesheet" href="\/assets\/([\w-]+\.css)\?v=(\w+)">/g)].map((m) => m[1] + '@' + m[2]);
-    const i1 = css.indexOf('editor.css@f27'), i2 = css.indexOf('editor-ai-panel.css@f5');
+    const i1 = css.indexOf('editor.css@f28'), i2 = css.indexOf('editor-ai-panel.css@f5');
     assert.ok(i1 >= 0 && i2 === i1 + 1, 'editor-ai-panel.css editor.css ardından: ' + css.join(','));
     assert.equal(h.split('editor-ai-panel.css').length - 1, 1);
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(h), 'satır içi stil/olay yok');

@@ -246,7 +246,7 @@ test("b2) 1 öğeli karusel (yalnız bir JPEG çıktı) yükleme yolunda: eski d
 test("b3) karusel yüklenince (7 slayt, media_upload) not yok; sonuç metni eski biçimde, items ilk 10 ile sınırlı (KARUSEL_EN)", async () => {
   const { kart, istek } = kopruKur({ medya: true, n: 12 });
   await bekle(5);
-  assert.ok(kart.querySelector(".kr-yy-elle-ip").textContent.includes("Karusele ilk 10 slayt girer."), "YY:605 uyarısı aynı");
+  assert.equal(kart.querySelector(".kr-yy-oto-ip").textContent, "Karusele ilk 10 slayt girer.", "uyarı aynı; yeri otomatik grubunda (kv2ux5)");
   await gonder(kart);
   const is = istek.filter((x) => x.yol === "/publish/jobs" && x.yontem === "POST");
   assert.equal(is[0].govde.platform_opts.format, "carousel");
@@ -281,7 +281,7 @@ test("b5) Gönderi + Karusel birlikte taslak yolunda: not bir kez, iki kanal da 
 
 test("c1) kaynak: değişmeyenler (KARUSEL_EN, 605 uyarısı, düğme etiketleri, kanal listesi); satır içi stil / innerHTML yok", () => {
   assert.ok(YY.includes("var KARUSEL_EN=10;"));
-  assert.ok(YY.includes("ip+=' '+(n<2?T('Karusel için en az 2 slayt gerekli.','A carousel needs at least 2 slides.'):n>KARUSEL_EN?T('Karusele ilk '+KARUSEL_EN+' slayt girer.','Only the first '+KARUSEL_EN+' slides go into the carousel.'):'')}"));
+  assert.ok(YY.includes("if(n<2)ot.push(T('Karusel için en az 2 slayt gerekli.','A carousel needs at least 2 slides.'));else if(n>KARUSEL_EN)ot.push(T('Karusele ilk '+KARUSEL_EN+' slayt girer.','Only the first '+KARUSEL_EN+' slides go into the carousel.'))}"));
   assert.ok(YY.includes("taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');"));
   assert.ok(YY.includes("function taslakMi(){return !!liste&&!liste.media_upload}"));
   assert.ok(YY.includes("if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else{govde.platform_opts={format:'post'};tek=true}}"));
@@ -293,7 +293,7 @@ test("c1) kaynak: değişmeyenler (KARUSEL_EN, 605 uyarısı, düğme etiketleri
 test("d1) ?v: studyo-kurgu-yayin.js f16 (Görsel, Video, AI Video, Editör; TR + EN), tek; eski f14/f15 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f37" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f38" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f1[45]"/.test(h), false, f);
   }
 });

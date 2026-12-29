@@ -3,7 +3,7 @@
 // (1.2) ≤600: "Önizleme" başlığı yalnız ekran okuyucuda, Geçmiş notu tek satır (TR), pay 360 px: İndir ilk ekranda.
 // (1.3) "5 sahne · 15 sn" ipucu yazısında. (1.4) Geniş ekranda sahne şeridi sarmalı ızgara, kare 120 px, süre karenin altında.
 // (1.5) forced-colors'ta kaydırıcı izi. (2.1/2.2) Tam ekran koyu, kontroller en çok 480 px; yalnız Video. (8.3) "Yeni taslak" ile "…" arası --s2.
-// ?v: studyo-kurgu.css f31, studyo-kurgu.js f67 (Video + Görsel), studyo-video.css f41 (Video).
+// ?v: studyo-kurgu.css f31, studyo-kurgu.js f67 (Video + Görsel), studyo-video.css f42 (Video).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -145,6 +145,6 @@ test("kv2ux1 ?v: Video ve Görsel, TR + EN", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
     const s = oku(h);
     assert.ok(s.includes('/assets/studyo-kurgu.css?v=f31"') && s.includes('/assets/studyo-kurgu.js?v=f71"'), h);
-    if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f41"'), h);
+    if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f42"'), h);
   }
 });
