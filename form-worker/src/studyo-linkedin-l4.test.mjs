@@ -2,7 +2,7 @@
 // C1-1 otomatik kanal yokken kanal grubu gizli; kartta tek durum satırı "Metni kopyalar, LinkedIn'i yeni sekmede açar; orada yapıştırıp
 // paylaşırsın." (+ ek varsa ne ineceği); giriş paragrafı ve "Hızlı paylaşım hemen olur." yok; tek başlık "Paylaş". C1-2 kartın üst kenarı
 // --line, rozet nötr; amber kartta yalnız paylaş düğmesinde. C2-1/C2-2 hızlı paylaşım sonucu kit bilgi kutusu (varsayılan ck-uyari;
-// kitte --bilgi yok): "LinkedIn yeni sekmede açıldı" + 2/3 adım (ek bulunamadıysa uyarı ikinci adım, tek duyuru), h4 yok, üç eylem tek satırda (kopya ikonu araç çubuğundaki Kopyala ile aynı, "LinkedIn'i aç" görünür dis ikonuyla).
+// kitte --bilgi yok): "LinkedIn’i açtık; sekme gelmediyse aşağıdan aç" (li2ux2: noopener ile açılıp açılmadığı bilinmez) + 2/3 adım (ek bulunamadıysa uyarı ikinci adım, tek duyuru), h4 yok, eylemler tek satırda (kopya ikonu araç çubuğundaki Kopyala ile aynı); li2ux2: "LinkedIn’i yeniden aç" kutunun altında kartın birincili, görünür dis ikonuyla.
 // C8-1 karusel biçimi seçilirken açıklama tek satır, seçili biçime göre; medP yazılmaz. C-M1 "hızlı paylaşımı", C-M2 EN tek ad "Auto-post".
 // L7 notu: MOV videoda otomatik paylaşım uyarısı biçimin adını söyler. Değişmeyen: kopyalama/yeni sekme eşzamanlılığı, ek indirme yarış koruması.
 import { test } from 'node:test';
@@ -86,7 +86,7 @@ function kur(o = {}) {
     durum: (m) => durum.push(m), kopyala: (t, ok, hata) => { log.push('pano'); if (o.panoOk) ok(); else if (hata) hata(); } };
   const win = { Studyo: S, open: (u) => { log.push('ac:' + u); return null; } };
   const fetch = () => Promise.resolve({ status: 200, ok: true, text: () => Promise.resolve(JSON.stringify(o.liste || { ok: true, platforms: [] })) });
-  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, setTimeout: (f, ms) => (ms >= 5000 ? 0 : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console };
+  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, clearTimeout: () => {}, setTimeout: (f, ms) => (ms >= 5000 ? 0 : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console };
   vm.createContext(c);
   vm.runInContext(YY, c);
   const kart = belge.getElementById('li-yayin');
@@ -182,7 +182,7 @@ test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçil
   assert.ok(!YY.includes('çoklu görsel en çok 10 görsel alır'), 'sabit iki biçimli açıklama yok');
 });
 
-test('C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari, --bilgi değiştiricisi yok); başlık "LinkedIn yeni sekmede açıldı", 2 adım, h4 yok; iki eylem tek satır kapsayıcısında', async () => {
+test('C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari, --bilgi değiştiricisi yok); başlık "LinkedIn’i açtık; …", 2 adım, h4 yok; eylem tek satır kapsayıcısında', async () => {
   for (const en of [false, true]) {
     for (const kopyaOk of [true, false]) {
       const t = kur({ en, kopyaOk });
@@ -193,7 +193,7 @@ test('C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari, --bilgi d
       assert.ok(hz.classList.contains('ck-uyari') && !/ck-uyari--/.test(hz.className), 'kitte ck-uyari--bilgi yok; varsayılan bilgi tonu');
       assert.equal(hz.querySelectorAll('h4').length, 0);
       const bas = hz.querySelector('p.ck-uyari__baslik');
-      assert.equal(bas.textContent, en ? 'LinkedIn opened in a new tab' : 'LinkedIn yeni sekmede açıldı');
+      assert.equal(bas.textContent, en ? 'We opened LinkedIn; if the tab didn’t appear, open it below' : 'LinkedIn’i açtık; sekme gelmediyse aşağıdan aç');
       assert.equal(hz.getAttribute('aria-labelledby'), bas.id);
       const adim = metinler(hz, 'li');
       assert.equal(adim.length, 2);
@@ -204,12 +204,13 @@ test('C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari, --bilgi d
       assert.equal(sira.length, 1);
       assert.ok(sira[0].classList.contains('ck-uyari__eylem'));
       const ey = sira[0].children.filter((x) => x.tagName === 'BUTTON' || x.tagName === 'A');
-      assert.equal(ey.length, 2, 'eylemler tek kapsayıcıda, ayrı liste yok');
+      assert.equal(ey.length, 1, 'eylem tek kapsayıcıda, ayrı liste yok; LinkedIn’i yeniden aç kartın birincili');
       assert.equal(hz.querySelectorAll('ul').length, 0);
       assert.equal(ey[0].tagName, 'BUTTON');
       assert.equal(metinler(ey[0], 'span')[0], kopyaOk ? (en ? 'Copy the text again' : 'Metni tekrar kopyala') : (en ? 'Copy the text' : 'Metni kopyala'));
-      assert.equal(ey[1].tagName, 'A');
-      assert.equal(metinler(ey[1], 'span')[0], en ? 'Open LinkedIn' : 'LinkedIn’i aç');
+      const yb = t.kart.querySelector('a.li-yy-yeniden');
+      assert.equal(yb.hidden, false);
+      assert.equal(metinler(yb, 'span')[0], en ? 'Open LinkedIn again' : 'LinkedIn’i yeniden aç');
       // tek duyuru (L3): uyarısız dalda S.durum bir kez; kutu canlı bölge değil
       assert.equal(t.durum.length, 1);
       assert.equal(hz.getAttribute('role'), 'group');
@@ -218,12 +219,12 @@ test('C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari, --bilgi d
   }
 });
 
-test('C2-2: kopya ikonu araç çubuğundaki Kopyala ile aynı yol; "LinkedIn’i aç" görünür dis ikonu + yeni sekme bilgisi ekran okuyucuya', async () => {
+test('C2-2: kopya ikonu araç çubuğundaki Kopyala ile aynı yol; "LinkedIn’i yeniden aç" görünür dis ikonu + yeni sekme bilgisi ekran okuyucuya', async () => {
   const t = kur({});
   t.kart.querySelector('button.li-yy-gonder').click();
   await bekle();
   const hz = t.kart.querySelector('div.li-yy-hizli');
-  const kb = hz.querySelector('button.li-yy-kopya'), la = hz.querySelector('a.li-yy-ac');
+  const kb = hz.querySelector('button.li-yy-kopya'), la = t.kart.querySelector('a.li-yy-yeniden');
   const IK = YY.match(/var IK=\{[^\n]*\};/)[0];
   const kopyaYol = IK.match(/kopya:'([^']+)'/)[1], disYol = IK.match(/dis:'([^']+)'/)[1];
   assert.equal(kb.querySelector('path').getAttribute('d'), kopyaYol);
@@ -243,18 +244,18 @@ test('C2-2: kopya ikonu araç çubuğundaki Kopyala ile aynı yol; "LinkedIn’i
   assert.equal(la.querySelector('path').getAttribute('d'), disYol);
   assert.equal(la.querySelector('span.sr').textContent, ' (yeni sekmede açılır)');
   // görünen ad erişilebilir adın başı (WCAG 2.5.3)
-  assert.ok(la.textContent.startsWith('LinkedIn’i aç'));
-  assert.ok(la.classList.contains('btn') && la.classList.contains('btn-cizgi'));
+  assert.ok(la.textContent.startsWith('LinkedIn’i yeniden aç'));
+  assert.ok(la.classList.contains('btn') && la.classList.contains('btn-ana'));
 });
 
-test('C2-1: ekli karuselde 3 adım ve üç eylem tek satırda (kopyala, dosyayı tekrar indir, LinkedIn’i aç); stok fotoğrafta Fotoğrafı aç ↗', async () => {
+test('C2-1: ekli karuselde 3 adım ve iki eylem tek satırda (kopyala, dosyayı tekrar indir); stok fotoğrafta Fotoğrafı aç ↗', async () => {
   const t = kur({ ek: KAR });
   t.kart.querySelector('button.li-yy-gonder').click();
   await bekle(); await bekle();
   const hz = t.kart.querySelector('div.li-yy-hizli');
   assert.deepEqual(metinler(hz, 'li'), ['Kopyalanan metni “Gönderi başlat” kutusuna yapıştır.', 'İnen dosyayı (musteri-kaybi-karusel.pdf) medya düğmesiyle ekle.', 'Gönderiyi paylaş.']);
   const ey = hz.querySelector('div.li-yy-hz-sira').children;
-  assert.deepEqual(ey.map((x) => x.className), ['btn btn-cizgi li-yy-kopya', 'btn btn-cizgi li-yy-indir', 'btn btn-cizgi li-yy-ac']);
+  assert.deepEqual(ey.map((x) => x.className), ['btn btn-cizgi li-yy-kopya', 'btn btn-cizgi li-yy-indir']);
   assert.deepEqual(t.indirilen, ['musteri-kaybi-karusel.pdf']);
   ey[1].click();
   assert.deepEqual(t.indirilen, ['musteri-kaybi-karusel.pdf', 'musteri-kaybi-karusel.pdf']);
@@ -265,7 +266,7 @@ test('C2-1: ekli karuselde 3 adım ve üç eylem tek satırda (kopyala, dosyayı
   const hz2 = f.kart.querySelector('div.li-yy-hizli');
   assert.deepEqual(metinler(hz2, 'li'), ['Paste the copied text into the “Start a post” box.', 'Save the stock photo with “Open the photo” and add it with the media button.', 'Post it.']);
   const ey2 = hz2.querySelector('div.li-yy-hz-sira').children;
-  assert.deepEqual(ey2.map((x) => x.className), ['btn btn-cizgi li-yy-kopya', 'btn btn-cizgi li-yy-ac', 'btn btn-cizgi li-yy-ac']);
+  assert.deepEqual(ey2.map((x) => x.className), ['btn btn-cizgi li-yy-kopya', 'btn btn-cizgi li-yy-ac']);
   assert.equal(ey2[1].href, 'https://images.pexels.com/p/1.jpg');
   assert.ok(ey2.slice(1).every((a) => a.querySelector('svg') && a.querySelector('span.sr')));
   const f2 = kur({ foto: { src: 'https://images.pexels.com/p/1.jpg' } });
@@ -326,7 +327,7 @@ test('inceleme #2: ek bulunamadı / hazırlanamadı uyarısı bilgi kutusunda ik
         assert.ok(!cik.className.includes('not-uyari'));
         assert.deepEqual(t.indirilen, []);
         // inen dosya yok: "Dosyayı tekrar indir" ve stok "Fotoğrafı aç" yok; yalnız kopyala + LinkedIn'i aç
-        assert.deepEqual(hz.querySelector('div.li-yy-hz-sira').children.map((x) => x.className), ['btn btn-cizgi li-yy-kopya', 'btn btn-cizgi li-yy-ac']);
+        assert.deepEqual(hz.querySelector('div.li-yy-hz-sira').children.map((x) => x.className), ['btn btn-cizgi li-yy-kopya']);
         // tek duyuru: ana bilgi + uyarı bir S.durum'da; ikinci (gizli) duyuru yok
         assert.equal(t.durum.length, 1);
         assert.ok(t.durum[0].endsWith(' ' + (en ? enM : tr)), t.durum[0]);
@@ -342,7 +343,7 @@ test('inceleme #8: kopyalama tamamen başarısızsa tek duyuru (bitti); ayrı "o
     t.kart.querySelector('button.li-yy-gonder').click();
     await bekle();
     assert.ok(t.log.includes('pano'), 'pano API denendi');
-    assert.deepEqual(t.durum, [en ? 'The LinkedIn share page opened in a new tab; press “Copy the text”, then paste it.' : 'LinkedIn paylaşım sayfası yeni sekmede açıldı; “Metni kopyala”ya basıp metni yapıştır.']);
+    assert.deepEqual(t.durum, [en ? 'We opened LinkedIn; press “Copy the text”, then paste it. If the tab didn’t appear, press “Open LinkedIn again”.' : 'LinkedIn’i açtık; “Metni kopyala”ya basıp metni yapıştır. Sekme gelmediyse “LinkedIn’i yeniden aç”a bas.']);
     assert.equal(t.kart.querySelector('p.li-yy-hz-ses').textContent, '');
   }
   assert.ok(!YY.includes('otomatik kopyalanamadı') && !YY.includes('could not be copied automatically'));
@@ -397,9 +398,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f40, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f41, -yayin.js f23 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f40'], ['studyo-linkedin-yayin.js', 'f22']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

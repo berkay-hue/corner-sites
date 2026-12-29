@@ -155,7 +155,7 @@ test('N1: smc-son bugün değilse üç araç aria-disabled + görünür neden; K
   assert.equal(e.D.not.textContent, 'Adjust text opens once you’ve written a draft today.');
 });
 
-test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzenle" kipi açar + imleç sonda; araçlar kutu metnini okur', () => {
+test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (fark başlıkta), "Düzenle" kipi açar + imleç sonda; araçlar kutu metnini okur', () => {
   const uzun = 'a'.repeat(3310);
   const { c, D, st } = ortam({ metin: uzun });
   c.aracYaz();
@@ -163,14 +163,15 @@ test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzen
   assert.equal(D.kutu.className, 'li-arac-durum ck-uyari ck-uyari--uyari');
   assert.equal(D.kutu.getAttribute('data-tur'), 'uzun');
   const p = D.kutu.tum();
-  assert.equal(p.find((x) => x.cls.has('ck-uyari__baslik')).textContent, 'Metin 3310 karakter; LinkedIn en çok 3000 karakter kabul eder.');
+  assert.equal(p.find((x) => x.cls.has('ck-uyari__baslik')).textContent, '310 karakter fazla');
   const m = p.find((x) => x.id === 'li-arac-durum-metin');
   assert.equal(m.textContent, '3000 karakteri aşan metin otomatik kısaltılamaz; önce elle kısalt.');
   assert.equal(D.not.hidden, true, 'hak notu ve neden satırı gizli: sayfada tek uyarı');
   for (const b of araclar(D)) { assert.equal(b.getAttribute('aria-disabled'), 'true'); assert.equal(b.getAttribute('aria-describedby'), 'li-arac-durum-metin'); }
   const ey = p.find((x) => x.tagName === 'button');
   assert.equal(ey.textContent, 'Düzenle');
-  assert.equal(ey.className, 'btn btn-cizgi btn-kucuk', 'SMC btn sistemi, amber değil');
+  assert.equal(ey.className, 'btn btn-ana', 'li2ux2 DZ-15: paylaş pasifken sıradaki iş kısaltmak; sayfanın birincili');
+  assert.equal(ey.hasAttribute ? ey.hasAttribute('data-birincil') : ey.getAttribute('data-birincil') !== null, true);
   ey.click();
   assert.equal(st.duzen, true);
   assert.equal(D.duzen.odak, 1);
@@ -178,7 +179,7 @@ test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzen
   // yazarken kutu yeniden kurulmaz (eylem düğmesi aynı öğe), yalnız sayı değişir
   st.ds[0].text = 'a'.repeat(3050); c.aracYaz();
   assert.equal(D.kutu.tum().find((x) => x.tagName === 'button'), ey);
-  assert.match(D.kutu.textContent, /^Metin 3050 karakter/);
+  assert.match(D.kutu.textContent, /^50 karakter fazla/);
   // sınırın altına inince kutu kalkar, araçlar açılır
   st.ds[0].text = 'a'.repeat(2990); c.aracYaz();
   assert.equal(D.kutu.hidden, true);
@@ -186,7 +187,7 @@ test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzen
   assert.equal(D.not.hidden, false);
   // EN binlik ayraç
   const e = ortam({ metin: uzun, en: true }); e.c.aracYaz();
-  assert.match(e.D.kutu.textContent, /^The text is 3,310 characters; LinkedIn accepts at most 3,000 characters\.Text over 3,000 characters can’t be shortened automatically; shorten it by hand first\.Edit$/);
+  assert.match(e.D.kutu.textContent, /^310 characters overText over 3,000 characters can’t be shortened automatically; shorten it by hand first\.Edit$/);
 });
 
 test('B4-2: meşgulde basılan düğmenin etiketi aynı, simgesi dönen yay; kardeşler + Ton aria-disabled; neden metni işe göre; bitince eski simge', async () => {
@@ -396,9 +397,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f40, .js f40, -yayin.js f16 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f41, .js f41, -yayin.js f23 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f40'], ['studyo-linkedin.js', 'f40'], ['studyo-linkedin-yayin.js', 'f22']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin.js', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

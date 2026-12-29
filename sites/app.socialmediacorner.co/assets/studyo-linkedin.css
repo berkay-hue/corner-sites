@@ -325,6 +325,11 @@
 /* L9 B2-1: dolgu (amber) yalnız sayfanın tek birincili olunca panel.css [data-ck-birincil]'den gelir; burada yalnız ölçü ve ağırlık */
 .li-yayin .btn.li-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma);font-weight:var(--ck-fw-kalin)}
 .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+/* li2ux2: paylaş düğmesinin yerini alan birinciller ("Kuyrukta gör", "LinkedIn'i yeniden aç") ve hata kutusundaki "Hesap bağla": aynı ölçü */
+.li-yayin .btn.li-yy-bir{min-height:var(--dokunma);font-weight:var(--ck-fw-kalin);text-decoration:none}
+.li-yayin .li-yy-eylem>.btn.li-yy-bir{min-width:min(100%,220px)}
+.li-yayin .li-yy-eylem>.btn[hidden]{display:none}
+@media (max-width:768px){.li-yayin .li-yy-eylem>.btn.li-yy-bir{flex:1 1 0;min-width:0;white-space:normal}}
 .li-yayin .li-yy-cikti:empty{display:none}
 .li-yayin .li-yy-hizli:focus{outline:none}
 .li-yayin .li-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
@@ -347,6 +352,8 @@
 
 /* B2-4 / B5-3: ölçü satırı orantılı yazı, rakamlar eş genişlikte; sınır uyarısı ayrı satır (studyo.css space-between ezilir) */
 #icerik #li-olcu{align-self:center;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s1);font:var(--t-12);font-variant-numeric:tabular-nums;color:var(--ink3);text-align:center}
+/* li2ux2 DZ-16: 3000 aşılınca ölçü tehlike renginde (metin de "N karakter fazla" der; renk tek işaret değil) */
+#icerik #li-olcu.li-olcu--asim{color:var(--danger)}
 
 /* B2-6: "…devamını gör" hedefi ≥24 px; dikey dolgu satır yüksekliğini değiştirmez */
 .li-devam{padding-block:var(--s1);margin-block:calc((0 - var(--k-1)) * var(--s1))}
@@ -384,6 +391,8 @@
 #d-sonuc>.li-arac-not.st-neden{color:var(--ink2)}
 #d-sonuc>.li-arac-durum{margin:0}
 #d-sonuc>.li-arac-durum .ck-uyari__eylem{margin-top:var(--s1)}
+/* li2ux2 DZ-15: "Düzenle" bu durumda birincildir; dokunma ölçüsünde */
+#d-sonuc>.li-arac-durum .btn-ana{min-height:var(--dokunma)}
 /* B5-2: kartta paylaş düğmesinin hemen üstündeki neden satırı */
 .li-yayin .li-yy-uzun{margin:0;color:var(--ink2)}
 #li-arac .ikon.li-don{animation:st-don var(--sure-1000) linear infinite}
@@ -491,7 +500,7 @@
 
 /* ================= L6 · Otomatik paylaşım sonrası: özet, Geri al, hata sözleşmesi (23.12) =================
    Sonuç kutusu eylem satırının hemen üstünde (kit ck-uyari; canlı bölge değil: başarı toast'la, hata tek S.durum ile duyurulur).
-   C4-1: özetteyken kart yalnız başlık + "Planlandı · <tarih>" + pasif nedeni + [Diğer ⋯] [birincil, aria-disabled]; seçimler gizli, metin
+   C4-1: özetteyken kart yalnız başlık + özet (ne zaman yayınlanacağı) + [Diğer ⋯] [Kuyrukta gör]; seçimler gizli, metin
    değişince geri gelir (başka sekmeden dönünce özet yeniden çizilir). C4-2: hata kutusu metin + ck-durum__kod (kitin mono satırı) + tek eylem. C8-2: belge başlığı salt okunur, değer --ink kalın. */
 .li-yayin .li-yy-cikti .ck-uyari{margin:0}
 .li-yayin .li-yy-cikti .ck-uyari__eylem{margin-top:var(--s1)}
@@ -502,7 +511,7 @@
 /* ================= L9 · Sonuç hiyerarşisi: tek birincil ve araç çubuğu (23.12) =================
    B2-1 + B8-2: sonuç ve hata görünümünde form düğmesi ikincil (çizgi) görünür; sayfanın tek data-ck-birincil'i sonuçta "LinkedIn'de paylaş",
    hatada "Tekrar dene · 1 hak" (studyo-linkedin.js birincilYaz: #uret'e btn-ink → panel.js tek birincil sırası onu atlar). Metin kabukta, aynen.
-   Görünüm kararı JS ile tek yerde: btn-ink yalnız yerine geçecek birincil varken eklenir (paylaş pasifse form düğmesi birincil kalır).
+   Görünüm kararı JS ile tek yerde: btn-ink yalnız yerine geçecek birincil varken eklenir (hiç aday yoksa form düğmesi birincil kalır).
    Devre dışı (aria-disabled) form düğmesi studyo.css görünümünde kalır. */
 #form .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
 @media (hover:hover) and (pointer:fine){#form .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
