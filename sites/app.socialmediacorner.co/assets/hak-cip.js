@@ -199,8 +199,9 @@ function kapat(){k.classList.remove('acik');p.setAttribute('aria-expanded','fals
 var kayitli=false;
 function kaydol(){var O=window.ckOdak;if(kayitli||!O||!O.aciklik)return;kayitli=true;O.aciklik(p,bl||k,{kapat:function(){kapat();k.classList.add('balon-kapali')},acikMi:acikMi})}
 if(k&&p){
-  /* açılınca son durum yeniden çizilir (yenilenme süresi güncel kalsın) */
-  p.addEventListener('click',function(){var a=!acikMi();k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false');if(a){kaydol();if(SON)yaz(SON)}});
+  /* açılınca son durum yeniden çizilir (yenilenme süresi güncel kalsın); erken çizim devredilene dek (ERK) değil, yoksa kabuğun ilk
+     "bilinmiyor" çizimi sayıyı bir an iskelete çevirir */
+  p.addEventListener('click',function(){var a=!acikMi();k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false');if(a){kaydol();if(SON&&!ERK)yaz(SON)}});
   d.addEventListener('click',function(e){if(acikMi()&&!k.contains(e.target))kapat()});
   d.addEventListener('keydown',function(e){
     if(e.key!=='Escape'||e.defaultPrevented)return;

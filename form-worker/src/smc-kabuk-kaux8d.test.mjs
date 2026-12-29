@@ -17,9 +17,9 @@ const AY = (l, v) => ({ linkedin_blog: { used: 8 - l, limit: 8 }, video_gorsel: 
 const UYE = { ok: true, left: 9, cap: 20, plan: "basic", month: AY(5, 2), reset_at: "" };
 
 function oge(id) {
-  const o = { id, hidden: false, cocuk: [], attrs: {}, _t: "", yazim: 0, parentNode: null, className: "", classList: { add() {}, remove() {}, contains: () => false, toggle() {} },
+  const o = { id, dinle: {}, hidden: false, cocuk: [], attrs: {}, _t: "", yazim: 0, parentNode: null, className: "", classList: { add() {}, remove() {}, contains: () => false, toggle() {} },
     setAttribute(k, v) { o.attrs[k] = String(v); }, getAttribute: (k) => o.attrs[k] ?? null, hasAttribute: (k) => k in o.attrs, removeAttribute(k) { delete o.attrs[k]; },
-    addEventListener() {}, contains: (x) => x === o, querySelector: () => null, querySelectorAll: () => [], matches: () => false, getClientRects: () => [1], focus() {},
+    addEventListener(t, f) { (o.dinle[t] ||= []).push(f); }, contains: (x) => x === o, querySelector: () => null, querySelectorAll: () => [], matches: () => false, getClientRects: () => [1], focus() {},
     appendChild(c) { o.cocuk.push(c); c.parentNode = o; return c; }, insertBefore: (c) => o.appendChild(c),
     get textContent() { return o._t + o.cocuk.map((c) => c.data ?? c.textContent).join(""); }, set textContent(v) { o._t = String(v); o.cocuk = []; o.yazim++; } };
   return o;
@@ -79,6 +79,15 @@ test("1c) erken çizim ile yalnız kabuğun çizimi aynı: ücretli, ek hak, den
   }
 });
 
+test("1d) devirden önce haptaki tık: balon açılır, kabuğun 'bilinmiyor' çizimi sayıyı yine silmez, form altı ikinci kez yazılmaz; devirden sonraki tık son durumu yeniden çizer", async () => {
+  const s = sayfa({ govde: { "data-studyo": "gorsel" } }); s.hc(); s.kota()[0].ok(200, UYE); await dur(); await dur();
+  const a = s.hap(), n = s.E["st-form-alt"].yazim, tik = () => s.E.hak.dinle.click.forEach((f) => f({ target: s.E.hak })); assert.match(a.metin, sayi);
+  tik(); assert.equal(s.E.hak.getAttribute("aria-expanded"), "true"); assert.deepEqual(s.hap(), a);
+  s.H().yaz({ bel: true, tur: "video_gorsel" }); assert.deepEqual(s.hap(), a, "ara durum yok");
+  kabuk(s, UYE, "video_gorsel"); assert.deepEqual(s.hap(), a); assert.equal(s.E["st-form-alt"].yazim, n);
+  const y = s.E["hak-yazi"].yazim; tik(); assert.ok(s.E["hak-yazi"].yazim > y, "devirden sonra eski davranış"); assert.deepEqual(s.hap(), a);
+});
+
 /* ================= 2) çizmeyen durumlar ================= */
 const beklemede = (s, ad) => { assert.ok(!sayi.test(s.hap().metin), ad); assert.equal(s.hap().mesgul, "true", ad); assert.equal(s.hap().alt, "", ad); };
 test("2a) duvar görünümleri kabuğundur: misafir, giriş gerekli, deneme bitti, hak bitti, günlük ve genel tavan", async () => {
@@ -122,7 +131,7 @@ test("3a) paylaşım: AI Video + hak hapı olan 16 Stüdyo sayfası (TR + EN eş
   const L = HTML.filter((p) => oku(p).includes('data-erken="me quota paylas"'));
   assert.equal(L.length, 18); assert.equal(L.filter((p) => p.startsWith("en/")).length, L.length / 2);
   for (const p of ["fiyatlar.html", "en/pricing.html"]) { assert.ok(!oku(p).includes('id="hak"')); assert.ok(!oku(p).includes("paylas\""), p); }
-  for (const p of L) { const h = oku(p); assert.ok(h.includes("/assets/hak-cip.js?v=f42") && h.indexOf("giris-kapisi.js") < h.indexOf("hak-cip.js"), p); }
+  for (const p of L) { const h = oku(p); assert.ok(h.includes("/assets/hak-cip.js?v=f43") && h.indexOf("giris-kapisi.js") < h.indexOf("hak-cip.js"), p); }
 });
 
 test("3b) tür: sayfa işareti (data-studyo / data-arac) kabuğun AY_TUR'u ile aynı", () => {
