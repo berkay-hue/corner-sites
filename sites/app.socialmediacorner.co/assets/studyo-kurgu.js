@@ -1297,19 +1297,23 @@ function canliCiz(){
   boyut(R.canli,st.t.aspect,92*Math.min(1,a[0]/a[1]));
   try{M.drawSlide(R.canli.getContext('2d'),proje(),i)}catch(e){}
 }
-/* kv2ux6 [sahne 3.3]: seçimi (seçim yoksa imleçteki kelimeyi) yıldız arasına alır; zaten vurgulu bölüme değiyorsa o vurguyu kaldırır.
+/* kv2ux6 [sahne 3.3]: seçimi (seçim yoksa imleçteki kelimeyi) yıldız arasına alır. İmleç vurguya değiyorsa (yıldızın dış kenarı dahil)
+   ya da seçim tek bir vurgunun içindeyse o vurguyu kaldırır; seçim vurgunun dışına taşıyorsa değdiği vurgularla birlikte tek vurgu olur.
    Sonuç: {bas,son,ic} (metnin yeni hâli yerine değişecek aralık) + vurgulu mu; kelime yoksa null. Motor (studyo-motor.js tokenize) yıldız sayısı
    tekse hiçbirini saymaz: eşi olmayan son yıldız burada atılır, yeni çift boşa gitmez */
 function vurguHesap(v,b,s){
   var y=[],i;for(i=0;i<v.length;i++)if(v.charAt(i)==='*')y.push(i);
   var tek=y.length%2?y.pop():-1;
   var harf=function(c){return !!c&&!/[\s*]/.test(c)};
+  var icinde=function(){for(i=0;i<y.length;i+=2)if(b>=y[i]&&s<=y[i+1]+1)return {bas:y[i],son:y[i+1]+1,ic:v.slice(y[i]+1,y[i+1]),vurgulu:false};return null};
+  var h=icinde();if(h)return h;
   if(b===s){while(harf(v.charAt(b-1)))b--;while(harf(v.charAt(s)))s++}
-  for(i=0;i<y.length;i+=2)if(b<=y[i+1]&&s>y[i]&&b<s||b===s&&b>y[i]&&b<=y[i+1])return {bas:y[i],son:y[i+1]+1,ic:v.slice(y[i]+1,y[i+1]),vurgulu:false};
   /* baştaki/sondaki boşluk ve noktalama vurgunun dışında kalır */
   while(b<s&&/[\s*.,;:!?…"“”‘’'()\[\]–—-]/.test(v.charAt(b)))b++;
   while(s>b&&/[\s*.,;:!?…"“”‘’'()\[\]–—-]/.test(v.charAt(s-1)))s--;
   if(b>=s)return null;
+  h=icinde();if(h)return h;
+  var b0=b,s0=s;for(i=0;i<y.length;i+=2)if(b0<=y[i+1]&&s0>y[i]){b=Math.min(b,y[i]);s=Math.max(s,y[i+1]+1)}
   var k='*'+v.slice(b,s).replace(/\*/g,'')+'*';
   if(tek<0||tek>=b&&tek<s)return {bas:b,son:s,ic:k,vurgulu:true};
   return tek<b?{bas:tek,son:s,ic:v.slice(tek+1,b)+k,vurgulu:true}:{bas:b,son:tek+1,ic:k+v.slice(s,tek),vurgulu:true};

@@ -104,6 +104,20 @@ test("2a) vurguHesap: seçim, imleçteki kelime, noktalama ve boşluk dışarıd
     ["*Satış* iki kat", 8, 11, "*Satış* *iki* kat"],
     ["", 0, 0, null], ["   ", 1, 1, null], ["?!", 0, 2, null]]) assert.equal(uygula(v, b, s), x, JSON.stringify([v, b, s]));
 });
+test("2a-2) imleç yıldızın dış kenarındayken de vurgu tanınır; vurgunun yanındaki kelimeye karışmaz", () => {
+  for (const [v, b, x] of [["Kargo *baştan*", 14, "Kargo baştan"], ["Kargo *baştan* göster", 6, "Kargo baştan göster"], ["Bu listeyi *kaydet*", 19, "Bu listeyi kaydet"], ["*Satış* iki", 0, "Satış iki"],
+    ["*Satış* iki", 8, "*Satış* *iki*"], ["Satış *iki*", 5, "*Satış* *iki*"]]) assert.equal(uygula(v, b), x, JSON.stringify([v, b]));
+  const y = vurgu({ deger: "Bu listeyi *kaydet*", b: 19, s: 19 }); y.ta.dispatchEvent({ type: "keyup" }); assert.equal(y.b.attrs["aria-pressed"], "true");
+  y.b.click(); assert.equal(y.ta.value, "Bu listeyi kaydet"); assert.deepEqual(y.duy, ["“kaydet” vurgusu kaldırıldı."]);
+});
+test("2a-3) vurgunun dışına taşan seçim tek vurgu olur (içindeki yıldızlar temizlenir); yalnız tek vurgunun içindeki seçim kaldırır", () => {
+  for (const [v, b, s, x] of [["Bir *iki* üç *dört* beş", 0, 23, "*Bir iki üç dört beş*"], ["Bir *iki* üç dört", 0, 17, "*Bir iki üç dört*"], ["Bir *iki* üç *dört*", 4, 19, "Bir *iki üç dört*"],
+    ["Bir *iki üç* dört beş", 9, 17, "Bir *iki üç dört* beş"], ["Bir iki *üç dört* beş", 4, 11, "Bir *iki üç dört* beş"], ["Bir *iki* üç", 3, 10, "Bir iki üç"], ["Bir *iki üç* dört", 5, 8, "Bir iki üç dört"],
+    ["Bir *iki* üç 5* dört", 0, 12, "*Bir iki üç* 5 dört"]]) {
+    const r = uygula(v, b, s); assert.equal(r, x, JSON.stringify([v, b, s])); assert.equal(r.split("*").length % 2, 1, "yıldız sayısı çift");
+  }
+  const y = vurgu({ deger: "Bir *iki* üç *dört* beş", b: 0, s: 23 }); y.b.click(); assert.equal(y.b.attrs["aria-pressed"], "true"); y.b.click(); assert.equal(y.ta.value, "Bir iki üç dört beş");
+});
 test("2b) eşi olmayan yıldız yeni vurguyu boşa düşürmez (motor tek sayıda yıldızı saymaz)", () => {
   assert.match(MO, /tokenize/);
   for (const [v, b, s, x] of [["5* otel tatili", 3, 7, "5 *otel* tatili"], ["otel 5* tatili", 0, 4, "*otel* 5 tatili"]]) {
@@ -194,6 +208,17 @@ test("4) kart iç boşluğu yalnız Video'da; küçük resim en çok 92 px; tuva
   assert.equal(kural(VB + ".kr-canli-var>:is(.kr-gorsel-kucuk,.kr-medya-renk)"), "display:none");
   for (const x of ["'yukari',null", "'asagi',null", "'btn-hafif kr-ikon-d kr-sil','sil',null"]) assert.ok(islev("listeCiz").includes(x), x);
 });
-test("5) ?v: studyo-kurgu.js f74 ve studyo-kurgu.css f32 dört sayfada", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("/assets/studyo-kurgu.js?v=f74"), p); assert.ok(h.includes("/assets/studyo-kurgu.css?v=f32"), p); }
+test("5) ?v: studyo-kurgu.js f75 ve studyo-kurgu.css f33 dört sayfada", () => {
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("/assets/studyo-kurgu.js?v=f75"), p); assert.ok(h.includes("/assets/studyo-kurgu.css?v=f33"), p); }
+});
+
+test("4b dar kart (320): not düğmeleri aynı satırda kalır, 'Ekran metni' etiketi bölünmez", async () => {
+  const { readFileSync: oku } = await import("node:fs");
+  const css = oku(new URL("../../sites/app.socialmediacorner.co/assets/studyo-kurgu.css", import.meta.url), "utf8");
+  const dar = css.match(/@container krs \(max-width:319px\)\{([\s\S]*?)\n\}/);
+  assert.ok(dar, "dar kart kuralı yok");
+  assert.ok(dar[1].includes(".kr-alakasiz-m{flex-basis:100%}"));
+  assert.ok(dar[1].includes(".kr-etkin .kr-yazi-ust:has(.kr-vurgula) .kr-yazi-l{white-space:nowrap}"));
+  assert.ok(css.includes('.kr-vurgula[aria-pressed="true"]{border-block:var(--s2) solid transparent;'), "basılı kutu odak halkasının altında kesilmez");
+  assert.ok(css.indexOf(".kr-vurgula{display:none") < dar.index, "dar kural ana kuraldan sonra gelmeli");
 });

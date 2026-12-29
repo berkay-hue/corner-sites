@@ -447,7 +447,15 @@ body[data-studyo=video] .kr-canli-var>:is(.kr-gorsel-kucuk,.kr-medya-renk){displ
 .kr-vurgula{display:none;min-height:var(--dokunma);margin:calc(var(--s1b) * (0 - var(--k-1))) 0 calc(var(--s1b) * (0 - var(--k-1))) auto;padding-inline:var(--s2);border:1px solid transparent}
 .kr-etkin .kr-vurgula{display:inline-flex}
 .kr-etkin .kr-yazi-ust:has(.kr-vurgula){align-items:center}
-.kr-vurgula[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink)}
+/* basılı görünüm 44 px'lik hedeften kısa çizilir; altı metin alanının odak halkasının arkasında kalmaz */
+.kr-vurgula[aria-pressed="true"]{border-block:var(--s2) solid transparent;border-radius:calc(var(--r-s) + 1px)/calc(var(--r-s) + var(--s2));background:var(--ck-surface-3) padding-box;box-shadow:inset 0 0 0 1px var(--sel-mark);color:var(--ink)}
+/* dar kart (320–375 ekran): notta soru üst satırda, iki düğme altta yan yana; "Ekran metni" etiketi bölünmez */
+@container krs (max-width:319px){
+  .kr-alakasiz-m{flex-basis:100%}
+  .kr-etkin .kr-yazi-ust:has(.kr-vurgula){gap:var(--s1)}
+  .kr-etkin .kr-yazi-ust:has(.kr-vurgula) .kr-yazi-l{white-space:nowrap}
+  .kr-vurgula{padding-inline:var(--s1)}
+}
 /* künye tek satır: ad kısalır, Pexels bağlantısı hep görünür (≤860 sarma kuralını da geçer) */
 body[data-studyo=video] .kr-so-medya .kr-medya-bilgi .kr-gorsel-kunye{align-self:stretch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-studyo=video] .kr-so-medya .kr-medya-bilgi .kr-kunye-tek{display:flex;gap:var(--s1);overflow:visible}
