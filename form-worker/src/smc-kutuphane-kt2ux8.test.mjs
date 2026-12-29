@@ -223,12 +223,13 @@ test("8 seçici kuralları varlik.css ve studyo-kurgu.css'te eş; telefonda penc
 });
 
 test("9 ?v zinciri: değişen dosyaların eski sürümü hiçbir sayfada ve yükleyicide kalmaz", () => {
-  const eski = ["kutuphane-secici.js?v=f3", "varlik.css?v=f47", "varlik-kit.js?v=f7", "studyo-kurgu.css?v=f25", "studyo-kurgu.js?v=f61", "studyo-kurgu-ek.js?v=f30", "aivideo-klip-arayuz.js?v=f46", "aivideo.js?v=f96", "editor-ses.js?v=f10"];
+  const eski = ["kutuphane-secici.js?v=f3", "varlik.css?v=f47", "varlik-kit.js?v=f7", "studyo-kurgu.css?v=f25", "studyo-kurgu.js?v=f61", "studyo-kurgu-ek.js?v=f30", "aivideo-klip-arayuz.js?v=f46", "aivideo.js?v=f96", "editor-ses.js?v=f10", "varlik-sayfa.js?v=f56",
+    "kutuphane-secici.js?v=f4", "varlik.css?v=f48", "varlik-kit.js?v=f8", "studyo-kurgu.css?v=f26", "studyo-kurgu.js?v=f62", "studyo-kurgu-ek.js?v=f31", "aivideo-klip-arayuz.js?v=f47", "aivideo.js?v=f97", "editor-ses.js?v=f11", "varlik-sayfa.js?v=f57"];
   const dosya = (alt, uz) => readdirSync(new URL(alt, kok)).filter((x) => x.endsWith(uz)).map((x) => alt + x);
   for (const p of [...dosya("./", ".html"), ...dosya("en/", ".html"), ...dosya("assets/", ".js")]) {
     const s = p.endsWith(".js") ? sade(oku(p)) : oku(p);
     for (const e of eski) assert.ok(!new RegExp(e.replace(/[.?]/g, "\\$&") + "(?!\\d)").test(s), p + ": " + e);
   }
-  const V = [["varlik-kit.js", "f4"], ["studyo-kurgu.js", "f4"], ["aivideo-klip-arayuz.js", "f4"]];
+  const V = [["varlik-kit.js", "f5"], ["studyo-kurgu.js", "f5"], ["aivideo-klip-arayuz.js", "f5"]];
   for (const [f, v] of V) assert.match(sade(oku("assets/" + f)), new RegExp("kutuphane-secici[^\\n]*" + v + "|SECICI_V ?= ?'" + v), f);
 });

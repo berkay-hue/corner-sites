@@ -40,6 +40,7 @@ function belgeKur(en = false) {
   function oge(tag) {
     const o = { tagName: String(tag).toUpperCase(), nodeType: 1, hidden: false, ozn: {}, cocuk: [], ust: null, _t: "", dinle: {}, value: "", files: null, tabIndex: 0, odak: 0, sinif: new Set(),
       classList: { add: (...k) => k.forEach((x) => o.sinif.add(x)), remove: (...k) => k.forEach((x) => o.sinif.delete(x)), toggle(k, on) { if (on === undefined) on = !o.sinif.has(k); if (on) o.sinif.add(k); else o.sinif.delete(k); return on; }, contains: (k) => o.sinif.has(k) },
+      contains(x) { while (x && x !== o) x = x.ust; return !!x; },
       setAttribute(k, v) { if (k === "class") o.className = v; else o.ozn[k] = String(v); }, getAttribute(k) { return k === "class" ? o.className : (k in o.ozn ? o.ozn[k] : null); },
       removeAttribute(k) { delete o.ozn[k]; }, hasAttribute(k) { return k in o.ozn; },
       toggleAttribute(k, v) { if (v === undefined) v = !(k in o.ozn); if (v) o.ozn[k] = ""; else delete o.ozn[k]; return v; },
@@ -365,24 +366,24 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f48"], ["varlik-kit.js", "f8"], ["varlik-sayfa.js", "f57"]]) {
+    for (const [f, v] of [["varlik.css", "f49"], ["varlik-kit.js", "f9"], ["varlik-sayfa.js", "f58"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
   }
-  for (const [s, f, v] of [["editor.html", "editor-ses.js", "f11"], ["en/editor.html", "editor-ses.js", "f11"], ["ai-video.html", "aivideo.js", "f97"], ["en/ai-video.html", "aivideo.js", "f97"],
-    ["ai-video.html", "aivideo-klip-arayuz.js", "f47"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f47"],
-    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f31"], [s, "studyo-kurgu.js", "f62"]])]) {
+  for (const [s, f, v] of [["editor.html", "editor-ses.js", "f12"], ["en/editor.html", "editor-ses.js", "f12"], ["ai-video.html", "aivideo.js", "f98"], ["en/ai-video.html", "aivideo.js", "f98"],
+    ["ai-video.html", "aivideo-klip-arayuz.js", "f48"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f48"],
+    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f32"], [s, "studyo-kurgu.js", "f63"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
   }
-  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f8')"));
-  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f8'"));
-  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f8';"));
-  assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f4'}"));
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f4', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f48'"));
-  assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f4'|kutuphane-secici\.js',\s*'f4'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f8"], ["assets/kutuphane-secici.js", "f4"], ["assets/varlik-sayfa.js", "f57"], ["assets/varlik.css", "f48"], ["assets/editor-ses.js", "f11"]]) {
+  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f9')"));
+  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f9'"));
+  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f9';"));
+  assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f5'}"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f5', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f49'"));
+  assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f5'|kutuphane-secici\.js',\s*'f4'/.test(kes(VK, "function seciciAl(")));
+  for (const [f, v] of [["assets/varlik-kit.js", "f9"], ["assets/kutuphane-secici.js", "f5"], ["assets/varlik-sayfa.js", "f58"], ["assets/varlik.css", "f49"], ["assets/editor-ses.js", "f12"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });

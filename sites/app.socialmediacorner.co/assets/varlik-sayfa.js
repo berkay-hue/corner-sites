@@ -1,5 +1,5 @@
-/* varlik-sayfa.js?v=f57 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
-   f58 (kt2ux8 inceleme): listenin son dosyası 404 ise kart bekletilmez ("Kütüphanen boş" ile birlikte durmaz).
+/* varlik-sayfa.js?v=f58 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f58 (kt2ux8 inceleme): listenin son dosyası 404 ise kart bekletilmez.
    f57 (kt2ux8): önizlemede dosya yoksa (404) kartı pencere kapanana dek yerini görünmez tutar; arkadaki liste kaymaz.
    f56 (kt2ux7 inceleme + son ?v artışı): kapanan önizlemenin beklediği sayfa yanıtı yeniden açılanı ilerletmez; eski hata notu yeni denemede
    kalkar; silinmiş dosyanın nedeni önizlemenin içinde. Yeni dize: Bu dosya artık kütüphanende yok, listeden çıkardık. / This file is no

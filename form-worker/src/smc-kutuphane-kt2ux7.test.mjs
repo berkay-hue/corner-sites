@@ -221,7 +221,7 @@ test("3 inceleme: Yeniden dene ve İndir, önceki denemenin notunu kaldırır (p
 test("3 VE-3: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki/sonraki saklanan komşuyla sürer; odak yandaki karta", () => {
   const t = { cikan: [], kota: 0, toast: [], odak: [] }, kart = (id) => ({ id, sinif: [], classList: { add(s) { this.k.sinif.push(s); } }, getAttribute() { return this.id; }, removeAttribute() { this.id = null; }, contains: (x) => x === "ic" + id });
   const k = ["1", "2", "3"].map(kart); k.forEach((x, i) => { x.nextElementSibling = k[i + 1] || null; x.previousElementSibling = k[i - 1] || null; x.classList.k = x; });
-  const c = vm.createContext({ str, S: {}, L: (tr) => tr, d: { activeElement: "ic2" }, bul: (id) => c.l.find((v) => v.id === id), kartBul: (id) => k[id - 1], onizlenir: () => true, gorunen: () => c.l,
+  const c = vm.createContext({ str, S: { get ogeler() { return c.l; } }, L: (tr) => tr, d: { activeElement: "ic2" }, bul: (id) => c.l.find((v) => v.id === id), kartBul: (id) => k[id - 1], onizlenir: () => true, gorunen: () => c.l,
     ogeCikar: (ids) => { t.cikan.push(...ids); c.l = c.l.filter((v) => !ids.includes(v.id)); }, kotaTazele: () => t.kota++, CK: { toast: (o) => t.toast.push(o) }, a: {},
     kartHedef: (id) => (id ? { focus: () => t.odak.push(id) } : null), odakYedek: () => t.odak.push("yedek") });
   c.l = ["1", "2", "3"].map((id) => ({ id, ad: "Dosya " + id }));
@@ -237,7 +237,7 @@ test("3 VE-3: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki
 });
 
 test("?v: varlik-sayfa f57, varlik.css f47 (TR/EN), aivideo-klip-arayuz f46 + VCSS f47 (AI Video TR/EN)", () => {
-  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f57")); assert.ok(h.includes("/assets/varlik.css?v=f48")); }
-  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f57")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f48"));
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f47"));
+  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f58")); assert.ok(h.includes("/assets/varlik.css?v=f49")); }
+  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f58")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f49"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f48"));
 });

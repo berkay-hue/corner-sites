@@ -592,7 +592,7 @@ test("e2) yayın kartı (studyo-kurgu-yayin.js): kütüphane yolu YOK (ölü kod
 test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; varlik-yayin.js kütüphane sayfasında varlik-sayfa'dan önce; innerHTML yok", () => {
   const bekl = [
     ["kutuphane.html", "varlik-yayin.js", "f2"], ["en/library.html", "varlik-yayin.js", "f2"],
-    ["kutuphane.html", "varlik-sayfa.js", "f57"], ["en/library.html", "varlik-sayfa.js", "f57"],
+    ["kutuphane.html", "varlik-sayfa.js", "f58"], ["en/library.html", "varlik-sayfa.js", "f58"],
     ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m5"], ["en/publish-queue.html", "studyo-medya-sec.js", "m5"],
     ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f50"], ["en/publish-queue.html", "studyo-kuyruk.js", "f50"],
     ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f31"]),
@@ -605,7 +605,7 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
   }
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const h = oku(s);
-    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f57"), s);
+    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f58"), s);
     assert.match(h, /<script src="\/assets\/varlik-yayin\.js\?v=f2" defer><\/script>/);
   }
   assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f1', 'varlik-yayin\.js': 'f2' \}/);
