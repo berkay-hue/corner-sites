@@ -1,7 +1,7 @@
 // node --test src/smc-kutuphane-kt2ux2.test.mjs — Kütüphane kt2ux2 (29.12): beklemeden silme ve geri alma, birlikte açılış, yerinde kalan liste.
-// Yalnız istemci (varlik-sayfa.js f45). Sunucu, varlik.js, varlik.css, varlik-cop.js (f10), varlik-kit.js (f5) değişmez.
+// Yalnız istemci (varlik-sayfa.js f46). Sunucu, varlik.js, varlik.css, varlik-cop.js (f10), varlik-kit.js (f5) değişmez.
 // 1 HI-1/HI-9 iyimser silme + geri al, geri sarma, yarışlar, kota var/yok · 2 HI-2 birlikte açılış · 3 HI-7 dolu listede hata toast'u
-// · 4 HI-8 5 sn yavaş bağlantı · 5 HI-10 pageshow · 6 VE-6 metin · 7 UX-1 giriş cümlesi · 8 boşaltmada 0 · ?v
+// · 4 HI-8 5 sn yavaş bağlantı · 5 HI-10 pageshow · 6 VE-6 metin · 7 UX-1 giriş cümlesi · 8 boşaltmada 0 · inceleme 1–5 (eski imleç, bellekten dönüşte sayfalar, odak, tek kota isteği) · ?v
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -57,8 +57,8 @@ function sahne({ en = false, n = 4 } = {}) {
     kucukIz: new Map(), durum: { textContent: "" }, topluSil: {}, topluUzun: {}, topluMesgul: false, istekNo: 1 });
   /* gorunurKartlar DOM sorgusunun karşılığı: gizlenmeyen kartlar */
   ctx.$$ = () => izgara.cocuk.filter((c) => !c.hidden);
-  vm.runInContext("var islem=new Map(),kotaNo=0,copSira=Promise.resolve(),KIT_COP_M='';" +
-    fn("gizliMi", "kalir", "gorunen", "gorunurKartlar", "sonrakiKart", "ogeGizle", "ogeCikar", "geriGoster", "listeUzlas", "donenleriKat", "durumSessiz", "siraKarsilastir", "yerBul", "ogeEkle", "ogeDegistir",
+  vm.runInContext("var islem=new Map(),kotaNo=0,copSira=Promise.resolve(),KIT_COP_M='',imlec=null;" +
+    fn("imlecEski", "gizliMi", "kalir", "gorunen", "gorunurKartlar", "sonrakiKart", "ogeGizle", "ogeCikar", "geriGoster", "listeUzlas", "donenleriKat", "durumSessiz", "siraKarsilastir", "yerBul", "ogeEkle", "ogeDegistir",
       "kotaYeni", "tasiHataYaz", "siraya", "copOzet", "copeTasiCalis", "geriHata", "donusOdak", "erkenBitir", "geriAlCalis"), ctx);
   ctx.S.ogeler = Array.from({ length: n }, (_, i) => varlik(1000 - i));
   ctx.S.ogeler.forEach((v) => izgara.cocuk.push(kart(v)));
@@ -176,12 +176,12 @@ test("3 HI-7: dolu listede hata yalnız toast (Yeniden dene bir istek); ızgara 
   for (const en of [false, true]) {
     const t = [], l = [];
     const ctx = vm.createContext({ L: (tr, e) => (en ? e : tr), DIL: en ? "en" : "tr", durum: { textContent: "x" }, listeToast: null, listeToastKapat() {}, a: {}, V: { hataMesaj: () => "m" }, CK: { toast: (o) => { t.push(o); return {}; } }, yukleListe: (...x) => l.push(x) });
-    vm.runInContext(fn("tazeleHata"), ctx); ctx.tazeleHata({ _s: 500 }, true);
+    vm.runInContext(fn("tazeleHata"), ctx); ctx.tazeleHata({ _s: 500 }, true, true);
     assert.equal(t.length, 1); assert.equal(t[0].metin, "m"); assert.equal(t[0].tur, "hata"); assert.equal(t[0].eylem, en ? "Try again" : "Yeniden dene");
-    t[0].eylemFn(); assert.deepEqual(l, [[false, true]]);
+    t[0].eylemFn(); assert.deepEqual(l, [[false, true, true]]);
   }
   const y = kes(KOD, "function yukleListe(");
-  assert.ok(y.indexOf("if(listeYuklendi&&!ana.hidden){tazeleHata(j,sessiz);return}") < y.indexOf("listeHata(j,'ana')"));
+  assert.ok(y.indexOf("if(listeYuklendi&&!ana.hidden){tazeleHata(j,sessiz,koru);return}") < y.indexOf("listeHata(j,'ana')"));
 });
 
 test("4 HI-8: 5 sn geçince tek 'Bağlantı yavaş' satırı; yanıt gelince ya da eski istekte yazılmaz", () => {
@@ -204,7 +204,7 @@ test("5 HI-10: pageshow yalnız bellekten dönüşte bir kez sessiz tazeler; kil
     ctx.window = { addEventListener: (_, g) => { f = g; } };
     vm.runInContext(KOD.slice(bas, son), ctx); f(e); return js(l);
   };
-  assert.deepEqual(kos({ persisted: true }), [[false, true]]); assert.deepEqual(kos({ persisted: false }), []);
+  assert.deepEqual(kos({ persisted: true }), [[false, true, true]]); assert.deepEqual(kos({ persisted: false }), []);
   assert.deepEqual(kos({ persisted: true }, { S: { gorunum: "cop" } }), ["cop"]);
   assert.deepEqual(kos({ persisted: true }, { S: { kilit: true, gorunum: "ana" } }), []);
   assert.deepEqual(kos({ persisted: true }, { kapaliK: { hidden: false } }), []); assert.deepEqual(kos({ persisted: true }, { basladi: false }), []);
@@ -231,10 +231,75 @@ test("8 boşaltma: 0 iken sayı söylenmez (ilerleme ve kalan mesajı)", () => {
   assert.ok(s > 0 && s < KOD.indexOf("n+' dosya silindi; çöp kutusunda hâlâ dosya var"));
 });
 
-test("?v: varlik-sayfa f45; varlik-cop f10 ve varlik-kit f5 aynı", () => {
+/* ---------- inceleme 1–5: gerçek yukleListe; istekler k.istek'te, yanıt coz ile ---------- */
+function listeKur({ sunucu = true, bas = {} } = {}) {
+  const k = { istek: [], hata: [], bildir: [], yavas: [], sessiz: 0 };
+  const nesne = () => ({ hidden: true, setAttribute() {}, removeAttribute() {} });
+  const S = { ogeler: [], gorunum: "ana", tur: "", ara: "", araHam: "", sirala: "yeni", sonraki: null, kota: null, ...bas };
+  const ctx = vm.createContext({ S, Set, Map, Promise, Infinity, L: (x) => x, DIL: "tr", str: (x) => (x == null ? "" : String(x)), a: { ORNEK: false, bildir: (m) => k.bildir.push(m) },
+    izgara: nesne(), dahaB: nesne(), hataK: nesne(), kapaliK: nesne(), kilitK: nesne(), copK: nesne(), ana: { hidden: false }, durum: { textContent: "" },
+    yavasKur: () => k.yavas.push("kur"), yavasBitir: () => k.yavas.push("bitir"), iskeletCiz() {}, siraGuncelle() {}, proMu: () => false, baslikAyarla() {}, listeToastKapat() {},
+    tazeleHata: (...x) => k.hata.push(js(x.slice(1))), listeHata() {}, kodluMesaj: () => "m", kitK: {}, window: {}, donenleriKat() {}, yerinde: () => true, kalir: () => true, kartTak() {}, kart: (v) => v,
+    izgaraSonra() {}, ciz() {}, gorunen: () => S.ogeler, sonucMetni: (n) => "sonuç " + n, durumSessiz: () => { k.sessiz++; }, copSayac() {}, araDevam() {}, sunucuSuzdu: () => sunucu,
+    VC: { destek: () => true }, listeIste: (f) => new Promise((c) => k.istek.push({ f, coz: (j) => c({ j, bastan: false }) })) });
+  vm.runInContext("var istekNo=0,kotaNo=0,islem=new Map(),listeAc=null,listeYuklendi=false,araSayfa=0,copSorgu=true,imlec=null;function yeniAc(){return null}" +
+    fn("listeUzlas", "imlecEski", "kuyrukKoru", "yukleListe"), ctx);
+  const sayfa = (bastan, n, sonraki) => ({ ok: true, varliklar: Array.from({ length: n }, (_, i) => ({ id: String(bastan - i) })), sonraki });
+  const iste = async (yanit, ...arg) => { const p = ctx.yukleListe(...arg), i = k.istek.at(-1); i.coz(yanit); await p; return i.f; };
+  return { ctx, k, S, sayfa, iste, idler: () => js(S.ogeler.map((v) => v.id)) };
+}
+test("inceleme 1: arama/sıra/tür yenilemesi hata verince Daha fazla eski imleçle değil baştan ister; eski worker'da q ve sıra imleci bozmaz", async () => {
+  for (const degis of [{ araHam: "logo", ara: "logo" }, { sirala: "ad" }, { tur: "video" }]) {
+    const t = listeKur(); await t.iste(t.sayfa(100, 3, "imlec-A"), false);
+    Object.assign(t.S, degis); await t.iste({ ok: false, _s: 500 }, false);
+    assert.equal(t.k.hata.length, 1); assert.equal(t.S.sonraki, "imlec-A", "eski liste ve düğme yerinde"); assert.equal(t.ctx.imlecEski(), true);
+    const f = await t.iste(t.sayfa(50, 2, "imlec-B"), true);
+    assert.equal(f.once, "", "eski imleç yeni sorguyla gitmez"); assert.deepEqual(t.idler(), ["50", "49"], "sonuçlar karışmaz"); assert.equal(t.ctx.imlecEski(), false);
+    assert.equal((await t.iste(t.sayfa(48, 2, null), true)).once, "imlec-B"); assert.deepEqual(t.idler(), ["50", "49", "48", "47"]);
+  }
+  const e = listeKur({ sunucu: false }); await e.iste(e.sayfa(100, 3, "imlec-A"), false); e.S.araHam = e.S.ara = "logo";
+  assert.equal((await e.iste(e.sayfa(97, 2, null), true)).once, "imlec-A"); assert.equal(e.idler().length, 5);
+  const tik = KOD.slice(KOD.indexOf("dahaB.addEventListener('click'"), KOD.indexOf("function dahaSonra("));
+  assert.ok(tik.indexOf("if(imlecEski())n0=-1;") > 0 && tik.indexOf("if(imlecEski())n0=-1;") < tik.indexOf("yukleListe(true)"));
+});
+test("inceleme 1: liste baştan gelince 'daha gösteriliyor' denmez, odak ilk karta; sırası eskimiş listeye kart eklenmez", () => {
+  const o = [], ctx = vm.createContext({ L: (x) => x, S: { secKip: false }, durum: { textContent: "sonuç 3" }, dahaB: { hidden: false }, $: () => null, gorunurKartlar: () => ["a", "b", "c"], birincil: (x) => ({ focus: () => o.push(x) }) });
+  vm.runInContext(fn("dahaSonra"), ctx); ctx.dahaSonra(-1); assert.deepEqual(o, ["a"]); assert.equal(ctx.durum.textContent, "sonuç 3");
+  const t = sahne(); t.ctx.sunucuSuzdu = () => true; vm.runInContext("imlec={tur:'',q:'',sirala:'boyut'}", t.ctx);
+  assert.equal(t.ctx.ogeEkle([t.varlik(5000)]), false); assert.equal(t.gorunur().length, 4);
+});
+test("inceleme 2: bellekten dönüşte yüklenen sayfalar ve imleç kalır; ortak dosya yoksa ya da tek sayfa kaldıysa liste baştan", async () => {
+  const kur = async () => { const t = listeKur(); await t.iste(t.sayfa(100, 3, "A"), false); await t.iste(t.sayfa(97, 2, "B"), true); return t; };
+  let t = await kur(); await t.iste(t.sayfa(101, 3, "A2"), false, true, true);
+  assert.deepEqual(t.idler(), ["101", "100", "99", "98", "97", "96"], "yeni dosya başta, sıra bozulmaz, yineleme yok"); assert.equal(t.S.sonraki, "B"); assert.equal(t.k.sessiz, 1);
+  t = await kur(); await t.iste({ ok: true, varliklar: [{ id: "100" }, { id: "98" }, { id: "97" }], sonraki: "A3" }, false, true, true);
+  assert.deepEqual(t.idler(), ["100", "98", "97", "96"], "başka sekmede silinen düşer");
+  t = await kur(); await t.iste(t.sayfa(200, 3, "C"), false, true, true); assert.equal(t.idler().length, 3); assert.equal(t.S.sonraki, "C");
+  t = await kur(); await t.iste(t.sayfa(100, 2, null), false, true, true); assert.equal(t.idler().length, 2); assert.equal(t.S.sonraki, null);
+  t = await kur(); await t.iste(t.sayfa(100, 3, "A"), false, true); assert.equal(t.idler().length, 3, "öteki sessiz tazelemeler ilk sayfaya döner");
+  t = await kur(); await t.iste({ ok: false, _s: 500 }, false, true, true); assert.deepEqual(t.k.hata, [[true, true]], "Yeniden dene de korur"); assert.equal(t.idler().length, 5);
+});
+test("inceleme 3: son kart silinirken boş kart açılmaz; silme düşerse odak dönen karta (başka yerdeyse dokunulmaz)", async () => {
+  const cag = [], ctx = vm.createContext({ Set, S: { ogeler: [{ id: "1" }], secili: new Set(), tur: "", ara: "", sonraki: null }, str: String, gorunen: () => [], kalir: () => false, kucukKoru() {}, bosCiz: (x) => cag.push(x), dahaB: {}, seciliGuncelle() {}, kotaCiz() {}, barIsitPlanla() {} });
+  vm.runInContext(fn("izgaraSonra"), ctx); ctx.izgaraSonra(); ctx.S.ogeler = []; ctx.izgaraSonra(); assert.deepEqual(cag, ["", "ilk"]);
+  const t = sahne({ n: 1 }); t.ctx.copeTasiCalis(["1000"], null); assert.equal(t.dug.aktif, t.h); await bekle(); await t.coz({ ok: false, _s: 503 });
+  assert.deepEqual(t.gorunur(), ["1000"]); assert.equal(t.dug.aktif.ad, "1000");
+  const y = sahne(); y.ctx.copeTasiCalis(["999"], null); await bekle(); await y.coz({ ok: false, _s: 503 }); assert.equal(y.dug.aktif.ad, "998", "odak komşu kartta kalır");
+});
+test("inceleme 4: geri alma listeyi yeniden istediyse kota ayrıca istenmez", async () => {
+  const t = sahne(); t.ctx.S.sirala = "ad";
+  t.ctx.copeTasiCalis(["999"], null); await bekle(); await t.coz(silOk({ adet: 3 })); t.k.toast[0].eylemFn(); await bekle(); await t.coz(geriOk(t));
+  assert.equal(t.k.liste, 1); assert.equal(t.k.kota, 0);
+});
+test("inceleme 5: sessiz tazelemede yavaş bağlantı metni kurulmaz", async () => {
+  const t = listeKur(); await t.iste(t.sayfa(9, 1, null), false); assert.equal(t.k.yavas[0], "kur");
+  t.k.yavas.length = 0; await t.iste(t.sayfa(9, 1, null), false, true); assert.ok(!t.k.yavas.includes("kur"));
+});
+
+test("?v: varlik-sayfa f46; varlik-cop f10 ve varlik-kit f5 aynı", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("varlik-sayfa.js?v=f45")); assert.ok(!h.includes("varlik-sayfa.js?v=f44"));
+    assert.ok(h.includes("varlik-sayfa.js?v=f46")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
     assert.ok(h.includes("varlik-cop.js?v=f10")); assert.ok(h.includes("varlik-kit.js?v=f5"));
   }
 });

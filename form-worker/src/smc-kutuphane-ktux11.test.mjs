@@ -48,7 +48,7 @@ function izgaraKur() {
   return z;
 }
 const ids = (z) => z.cocuk.map((c) => c.id);
-const KUR_KOD = "var islem=new Map();" + ["function gizliMi(", "function kalir(", "function sonrakiKart(", "function yerinde(", "function kartBul(", "function kartTak(", "function ogeCikar(", "function siraKarsilastir(", "function yerBul(", "function ogeEkle(",
+const KUR_KOD = "var islem=new Map(),imlec=null;" + ["function imlecEski(", "function gizliMi(", "function kalir(", "function sonrakiKart(", "function yerinde(", "function kartBul(", "function kartTak(", "function ogeCikar(", "function siraKarsilastir(", "function yerBul(", "function ogeEkle(",
   "function ogeDegistir(", "function kotaTazele("].map((b) => kes(KOD, b)).join("\n").replace("function kotaTazele(", "var kotaNo=0;function kotaTazele(");
 function yerKur({ n = 100, sirala = "yeni", sonraki = null, tur = "", ara = "", sunucu = true, boyut = (i) => 1000 - i } = {}) {
   const ogeler = Array.from({ length: n }, (_, i) => ({ id: String(1000 - i), ad: "d" + i, tur: "gorsel", boyut: boyut(i) }));
@@ -111,7 +111,7 @@ test("1 HI-2: Geri al — dönen varlık sıradaki yerine (yeni/eski/boyut), son
   const tt = yerKur({ n: 3, tur: "video" }); tt.f.ogeEkle([{ id: "2000", tur: "gorsel" }, { id: "1000", tur: "video" }]); assert.equal(tt.izgara.cocuk.length, 3);
   /* yer hesaplanamıyor → false (çağıran listeyi yeniden ister) */
   for (const o of [{ sirala: "ad" }, { ara: "kamp" }, { sunucu: false }]) { const x = yerKur({ n: 3, ...o }); assert.equal(x.f.ogeEkle([{ id: "2000", tur: "gorsel" }]), false, JSON.stringify(o)); assert.equal(x.izgara.cocuk.length, 3); }
-  assert.ok(KOD.includes("if(ogeEkle(donenV))donusOdak(donenV);else yukleListe(false)}\n      if(donenV.length&&!kotaYeni(sonKota))kotaTazele();"), "geri al: yerinde ya da liste yeniden");
+  assert.ok(KOD.includes("if(ogeEkle(donenV))donusOdak(donenV);else{istendi=true;yukleListe(false)}}\n      if(!istendi&&donenV.length&&!kotaYeni(sonKota))kotaTazele();"), "geri al: yerinde ya da liste yeniden");
 });
 test("1 HI-2: kotaTazele yalnız kotayı alır (öğeler birleşmez, kart kurulmaz); eski yanıt yenisini ezmez; ÖRNEK kipte istek yok", async () => {
   const t = yerKur({ n: 3 });
@@ -145,7 +145,7 @@ function yukKur({ gelen, p = { ok: ["1003", "1002"] }, ogeler = ["1001", "1000"]
     kartTak: (li, once) => izgara.insertBefore(li, once || null), ogeDegistir: (v) => k.degis.push(v.id), ciz: () => k.ciz++, izgaraSonra: () => k.sonra++, durumSessiz: () => {},
     yukleListe: (...x) => { k.liste.push(x); return Promise.resolve(true); },
     listeIste: (f) => { k.istek = f; return Promise.resolve({ j: gelen }); } });
-  vm.runInContext("var islem=new Map();" + ["function gizliMi(", "function kalir(", "function sonrakiKart(", "function listeUzlas("].map((b) => kes(KOD, b)).join("\n") + kes(KOD, "function yukSonuTazele(") + ";this.f=yukSonuTazele", ctx);
+  vm.runInContext("var islem=new Map();" + ["function gizliMi(", "function kalir(", "function sonrakiKart(", "function listeUzlas("].map((b) => kes(KOD, b)).join("\n") + "var imlec=null;" + kes(KOD, "function imlecEski(") + kes(KOD, "function yukSonuTazele(") + ";this.f=yukSonuTazele", ctx);
   return { ctx, S, izgara, k, f: (x = p) => ctx.f(x) };
 }
 test("1 HI-2: yükleme bitince (En yeni, süzgeçsiz) yeni dosyalar başa eklenir; süren satır güncel hâliyle değişir; kota alınır; yüklenen sayfalar yerinde", async () => {
@@ -347,7 +347,7 @@ test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür
 test("?v: varlik-sayfa.js f42, varlik-cop.js f10 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f45"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f46"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
   }
   assert.ok(SAYFA.slice(0, SAYFA.indexOf("*/")).includes("f42 (ktux11 inceleme"), "başlıkta f42 notu (ktux11b: üstte f43 notu)");
   assert.ok(COP.startsWith("/* varlik-cop.js?v=f10 "));
@@ -397,7 +397,7 @@ test("inceleme #5: Seç kipinde etiket listesi aria-hidden (düğme rolü yanıl
 
 test("inceleme #7: tek dosya geri alınınca odak onun kartına (kullanıcı odağı başka yere taşıdıysa dokunulmaz); liste yeniden istenince yok", () => {
   const g = kes(KOD, "function geriAlCalis(");
-  assert.ok(g.includes("if(ogeEkle(donenV))donusOdak(donenV);else yukleListe(false)}\n      if(donenV.length&&!kotaYeni(sonKota))kotaTazele();"));
+  assert.ok(g.includes("if(ogeEkle(donenV))donusOdak(donenV);else{istendi=true;yukleListe(false)}}\n      if(!istendi&&donenV.length&&!kotaYeni(sonKota))kotaTazele();"));
   const o = kes(KOD, "function donusOdak(");
   for (const s of ["if(vs.length!==1)return;", "if(ae&&ae!==d.body&&ae!==h&&!izgara.contains(ae))return;", "b=li&&(birincil(li)||$('.vk-menu',li));", "if(b&&gorunurMu(b))b.focus();"]) assert.ok(o.includes(s), s);
 });
