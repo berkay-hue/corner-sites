@@ -342,7 +342,7 @@ test("1d) ikincil düğme ve metnin fiili Yayınla'nın adına uyar: Planla → 
   assert.ok(YY.includes(":taslakMi()?{iptal:T('Sessiz ekle','Add anyway'),fiil:['kuyruğa sessiz eklenir','will be added to the queue without sound']}"));
   assert.ok(YY.includes(":zPlan.checked?{iptal:T('Sessiz planla','Schedule anyway'),fiil:['sessiz planlanır','will be scheduled without sound']}"));
   assert.ok(YY.includes(":T('Sessiz yayınla','Publish anyway');"));
-  assert.ok(YY.includes("var m=yalnizElle(s)?(GORSEL?T('Görselleri indir ve paylaş','Download and share images'):T('Videoyu indir ve paylaş','Download and share video')):taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');"));
+  assert.ok(YY.includes("var m=yalnizElle(s)?(GORSEL?T('Görselleri indir ve paylaş','Download and share images'):T('Videoyu indir ve paylaş','Download and share video')):kalan&&s.length?T('Yalnız kalanları dene','Try only the remaining ones'):taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');"));
 });
 
 test("1e) seslendirme sürerken Yayınla kayıt başlatmaz; kırmızı hata satırı yok, neden ortak satırda (iki düğmeye bağlı) ve S.durum ile duyurulur; bitince kalkar; Yayınla pasif olmaz", async () => {
@@ -545,7 +545,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok); kurgu-s
 
 /* ---------- ?v ---------- */
 test("?v: studyo-kurgu-yayin.js f27 (Video, Görsel, AI Video, Editör; TR + EN), studyo-kurgu-ses.js f11 (Video + Görsel; TR + EN); eski yok", () => {
-  const V = { "studyo-kurgu-yayin.js": ["f33", ["f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24"]], "studyo-kurgu-ses.js": ["f13", ["f12", "f11", "f10", "f9", "f8"]] };
+  const V = { "studyo-kurgu-yayin.js": ["f34", ["f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24"]], "studyo-kurgu-ses.js": ["f13", ["f12", "f11", "f10", "f9", "f8"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {

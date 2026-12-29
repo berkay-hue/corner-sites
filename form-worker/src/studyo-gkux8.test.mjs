@@ -224,10 +224,10 @@ test("b1) karusel taslak yolunda: sonuç satırı düşüşü söyler; yük ayn�
     // sıra: düşüş notu (satır başı) → yedek metni → kanal adı → kuyruk bağlantısı
     const ad = dil === "en" ? "(Instagram Carousel) " : "(Instagram Karusel) ";
     assert.ok(m.startsWith(not + " " + (dil === "en" ? "Direct" : "Doğrudan görsel yükleme")), m);
-    assert.ok(m.endsWith(ad + (dil === "en" ? "See it in the publish queue" : "Yayın kuyruğunda gör")), m);
+    assert.ok(m.endsWith(ad + (dil === "en" ? "See in the queueShare to another channel" : "Kuyrukta görBaşka kanala paylaş")), m);
     assert.ok(cikti(kart).sinifVar("not-ok"));
     assert.equal(cikti(kart).querySelector("a.kr-yy-bag").href, dil === "en" ? "/en/publish-queue" : "/yayin-kuyrugu");
-    assert.ok(duy.includes(m), "duyuru aynı metin (bir kez)");
+    assert.equal(duy.some((x) => x.includes(not)), false, "kv2ux2: sonucu yalnız kartın canlı bölgesi okur");
   }
 });
 
@@ -239,7 +239,7 @@ test("b2) 1 öğeli karusel (yalnız bir JPEG çıktı) yükleme yolunda: eski d
   assert.deepEqual(is[0].govde.platform_opts, { format: "post" });
   assert.equal("media_url" in is[0].govde, false, "yük değişmedi (eski davranış aynen)");
   const m = cikti(kart).textContent;
-  assert.match(m, /^Planlandı: .+ \(İstanbul\) · Instagram Karusel · Yayın kuyruğunda gör$/);
+  assert.match(m, /^Planlandı: .+ \(İstanbul\) · Instagram KaruselKuyrukta görBaşka kanala paylaş$/);
   assert.equal(YY.includes("tek gönderi planlandı"), false, "ulaşılmaz 'planlandı' notu yok");
 });
 
@@ -254,7 +254,7 @@ test("b3) karusel yüklenince (7 slayt, media_upload) not yok; sonuç metni eski
   assert.equal(istek.filter((x) => x.yol === "/publish/media").length, 10);
   const m = cikti(kart).textContent;
   assert.ok(!/Karusel yerine/.test(m), m);
-  assert.match(m, /^Planlandı: .+ \(İstanbul\) · Instagram Karusel · Yayın kuyruğunda gör$/);
+  assert.match(m, /^Planlandı: .+ \(İstanbul\) · Instagram KaruselKuyrukta görBaşka kanala paylaş$/);
 });
 
 test("b4) karusel seçili değilken (Gönderi) taslak yolunda not yok; metin bayt bayt eski (yedek + ad + bağlantı)", async () => {
@@ -264,7 +264,7 @@ test("b4) karusel seçili değilken (Gönderi) taslak yolunda not yok; metin bay
   await gonder(kart);
   const m = cikti(kart).textContent;
   assert.ok(!/Karusel yerine/.test(m), m);
-  assert.ok(m.endsWith("onayla. (Instagram Gönderi) Yayın kuyruğunda gör"), m);
+  assert.ok(m.endsWith("onayla. (Instagram Gönderi) Kuyrukta görBaşka kanala paylaş"), m);
 });
 
 test("b5) Gönderi + Karusel birlikte taslak yolunda: not bir kez, iki kanal da listede", async () => {
@@ -275,7 +275,7 @@ test("b5) Gönderi + Karusel birlikte taslak yolunda: not bir kez, iki kanal da 
   const m = cikti(kart).textContent;
   assert.equal(m.split("Karusel yerine").length - 1, 1, m);
   assert.ok(m.startsWith(DUSUS_TR + " "), m);
-  assert.ok(m.includes("(Instagram Gönderi, Instagram Karusel) Yayın kuyruğunda gör"), m);
+  assert.ok(m.includes("(Instagram Gönderi, Instagram Karusel) Kuyrukta gör"), m);
   assert.deepEqual(istek.filter((x) => x.yol === "/publish/jobs" && x.yontem === "POST").map((x) => x.govde.platform_opts), [{ format: "post" }, { format: "post" }]);
 });
 
@@ -293,7 +293,7 @@ test("c1) kaynak: değişmeyenler (KARUSEL_EN, 605 uyarısı, düğme etiketleri
 test("d1) ?v: studyo-kurgu-yayin.js f16 (Görsel, Video, AI Video, Editör; TR + EN), tek; eski f14/f15 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f33" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f34" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f1[45]"/.test(h), false, f);
   }
 });

@@ -120,7 +120,7 @@ const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[
 test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
   const BEK = { "aivideo-brif.js": "63e652ae6ef5b396", "aivideo-pro-arayuz.js": "6586271d8b24df1a", "aivideo-pro-surucu.js": "76ca2f3c4af894b2", "aivideo-vp-kapi.js": "79c7e3f4523174e9",
     "chatbot.js": "f753b0b619b2a355", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "ed4ca4db78ccc4d3", "studyo-blog-yayin.js": "dbffcde2e2996062",
-    "studyo-kurgu-ses.js": "e9bf94335f85888f", "studyo-kurgu-yayin.js": "b311b6510537eeb7", "studyo-kurgu.js": "e4e9b42fcdeadce2", "studyo-linkedin-yayin.js": "924f3810a6e6ee02" };
+    "studyo-kurgu-ses.js": "e9bf94335f85888f", "studyo-kurgu-yayin.js": "8b18eabc2a94d4ab", "studyo-kurgu.js": "e4e9b42fcdeadce2", "studyo-linkedin-yayin.js": "924f3810a6e6ee02" };
   for (const f of DOSYALAR) assert.equal(metinOzet(A(f)), BEK[f], f);
 });
 
@@ -130,7 +130,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const V = { "aivideo-brif.js": ["f12", 2], "chatbot.js": ["f64", 2], "cms.js": ["f44", 2], "seo-analiz.js": ["f25", 2], "studyo-blog-yayin.js": ["f20", 2], "studyo-kurgu-ses.js": ["f13", 4],
-    "studyo-kurgu-yayin.js": ["f33", 8], "studyo-kurgu.js": ["f67", 4], "studyo-linkedin-yayin.js": ["f22", 2], "aivideo-vp-kapi.js": ["p102", 2] };
+    "studyo-kurgu-yayin.js": ["f34", 8], "studyo-kurgu.js": ["f67", 4], "studyo-linkedin-yayin.js": ["f22", 2], "aivideo-vp-kapi.js": ["p102", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -138,7 +138,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
     assert.equal(say, n, f);
   }
   for (const [tr, en] of [["video.html", "en/video.html"], ["gorsel.html", "en/visual.html"], ["editor.html", "en/editor.html"], ["ai-video.html", "en/ai-video.html"]])
-    for (const x of [tr, en]) assert.ok(oku(x).includes('/assets/studyo-kurgu-yayin.js?v=f33" defer'), x);
+    for (const x of [tr, en]) assert.ok(oku(x).includes('/assets/studyo-kurgu-yayin.js?v=f34" defer'), x);
   const K = A("aivideo-vp-kapi.js");
   assert.ok(K.includes("var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p12', VD = 'p12', VS = 'p4'"), "surucu V p52, arayuz VA p77");
   assert.ok(K.includes("ON + '-surucu.js?v=' + V") && K.includes("ON + '-arayuz.js?v=' + VA"));

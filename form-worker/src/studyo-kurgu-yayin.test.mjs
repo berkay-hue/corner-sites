@@ -191,14 +191,14 @@ async function kanal(job, onay, EN = false) {
   const el = () => ({ c: [], appendChild(x) { this.c.push(x); } });
   const cik = {};
   const k = { rastgeleRid: () => "r", GORSEL: false, KARUSEL_EN: 10, MEDYA_GUN: 6, c: {}, T, el, d: { createTextNode: m => ({ textContent: m }) }, yolBag: () => null, kuyrukBag: bag, YEDEK: "", istYaz: () => "", window: {},
-    ciktiYaz: (p, tur) => { cik.p = p; cik.tur = tur; }, S: { durum() {} }, cikti: { textContent: "", focus() {} },
+    ciktiYaz: (p, tur) => { cik.p = p; cik.tur = tur; }, S: { durum() {} }, cikti: { textContent: "", focus() {} }, ridler: {}, dosyaEk() {}, ayikla() {}, hataGoster: (p, tur) => k.ciktiYaz(p, tur),
     isAc: () => Promise.resolve({ status: 200, data: { ok: true, job } }),
     api: (y, yol, g) => { istek.push([yol, g]); return Promise.resolve(/approve$/.test(yol) ? onay : { status: 200, data: { ok: true } }); } };
   const hata = /var HATA=\{[\s\S]*?\n\};/.exec(KAYNAK) || /HATA=\{[\s\S]*?\n\s*\};/.exec(KAYNAK);
-  const ad = ["hataKodu", "hataMetni", "kanalIs", "sonucYaz"].concat(KAYNAK.includes("function onayGovde(") ? ["onayGovde"] : []);
+  const ad = ["hataKodu", "hataMetni", "isBul", "kanalIs", "sonucYaz"].concat(KAYNAK.includes("function onayGovde(") ? ["onayGovde"] : []);
   const f = new Function("k", "with(k){" + (hata[0].startsWith("var") ? "" : "var ") + hata[0].replace(/LIM\w*/g, "0") + ad.map(islev).join("\n") + "\nreturn {kanalIs,sonucYaz}}")(new Proxy(k, { has: (t, a) => a in t }));
   const r = await f.kanalIs({ p: "instagram", ad: "Instagram Reels", f: "reels" }, { metin: "m", url: "u", runAt: "2027-01-02T12:00:00+03:00" });
-  if (!r.ok) f.sonucYaz([r], {});
+  if (!r.ok) f.sonucYaz([r], {}, { dosyalar: [], elle: [] });
   return { r, istek, cik };
 }
 test("hata4: onay işin özetini ve saatini gönderir; ozet yoksa eski gövde", async () => {

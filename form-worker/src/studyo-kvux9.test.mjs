@@ -400,7 +400,7 @@ test("f1) kayıt sırasında sekme gizlendi: yönlendirme yok, uyarı + Yeniden 
     assert.equal(ekler.length, 0, "kayıt saklanmadı (karar bekliyor)");
     assert.ok(cikti(kart).textContent.startsWith(m));
     assert.ok(cikti(kart).sinifVar("not-uyari"));
-    assert.ok(duy.includes(m));
+    assert.equal(duy.includes(m), false, "kv2ux2: yalnız kartın canlı bölgesi okur");
     const [yb, db] = cikti(kart).querySelectorAll("button");
     assert.equal(yb.textContent, yk); assert.equal(db.textContent, ba);
     assert.equal(planlaD(kart).getAttribute("aria-disabled"), null, "iş bitti, düğmeler açık");
@@ -428,7 +428,7 @@ test("f4) inceleme #4: uyarıdan sonra kurgu değiştiyse Bu hâliyle aç eski k
     assert.equal(ekler.length, 0, "eski kayıt saklanmadı");
     assert.equal(location.href.includes("?ek="), false, "yönlendirme yok");
     assert.equal(cikti(kart).textContent.startsWith(m), true);
-    assert.ok(duy.includes(m));
+    assert.equal(duy.includes(m), false, "kv2ux2: yalnız kartın canlı bölgesi okur");
     const bt = cikti(kart).querySelectorAll("button");
     assert.equal(bt.length, 1); assert.ok(bt[0].sinifVar("kr-yy-tekrar"));
     bt[0].click();
@@ -473,7 +473,7 @@ test("f3) kaynak: gizliIzle yalnız video yolunda, dışa aktarmadan önce başl
   assert.ok(gzI > 0 && gzI < exI);
   assert.ok(pl.includes("if(typeof KE.gizliIzle==='function')gz=KE.gizliIzle();"));
   assert.ok(pl.includes("if(gz){gz.bitir();gz=null}"), "ret yolunda dinleyici kalkar");
-  assert.ok(pl.indexOf("KE.kayitBitti()") < pl.indexOf("if(gizli){gizliUyar(kay,tid,st0,pj);return null}"));
+  assert.ok(pl.indexOf("KE.kayitBitti()") < pl.indexOf("if(gizli){ilKapat();gizliUyar(kay,tid,st0,pj);return null}"));
   assert.ok(pl.indexOf("pj=c.proje();") > gzI && pl.indexOf("pj=c.proje();") < exI, "kayıt anının projesi dışa aktarmadan önce alınır");
   assert.ok(YY.indexOf("location.href=KUYRUK") > YY.indexOf("  function kuyrugaGit("));
 });
@@ -492,7 +492,7 @@ test("g1) değişmeyenler: AI etiketi metinleri, AI Video 'siz' notu, kanal kura
 test("g2) ?v: studyo-kurgu-yayin.js f23 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f22 / f21 / f20 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f33" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f34" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f2[012]"/.test(h), false, f);
   }
 });

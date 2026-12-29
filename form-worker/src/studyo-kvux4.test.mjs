@@ -288,7 +288,7 @@ test("inceleme: WebM sözü tek kaynakta (KE.WEBM_SOZ); YY Video kipinde onu kul
   assert.ok(YY.includes("var wu=!GENEL&&c.R&&c.R.webmU,kisa=wu&&wu.isConnected&&!wu.hidden&&c.KE&&c.KE.WEBM_IG;"));
   /* kvux9: kayıt hiç yoksa (fmtYok) WebM sözü gizli kalır; WebM'de eskisi gibi görünür */
   assert.ok(YY.includes("webmP.textContent=kisa||webmSoz();webmP.hidden=fmtYok;"));
-  assert.ok(YY.includes("if(!s.length){var wm=webmSoz();ciktiYaz([wm],'uyari');S.durum(wm);return null}"));
+  assert.ok(YY.includes("if(!s.length){var wm=webmSoz();ciktiYaz([wm],'uyari');return null}"));
 });
 
 test("inceleme: meşgul sözü İptal yokken İptal'den söz etmez (Video PNG: mesgul(true,true)); Görsel'de söz hep MESGUL_NEDEN", async () => {
@@ -323,7 +323,7 @@ test("inceleme: dosya indikten sonra bir aksaklık 'kaydedilemedi' demez; motor 
 
 /* ---------- ?v ---------- */
 test("?v (inceleme sonrası bir kez daha): studyo-kurgu.js f47, studyo-kurgu-ek.js f17, studyo-kurgu-ses.js f7, studyo-kurgu.css f19 (Video + Görsel, TR + EN), studyo-kurgu-yayin.js f18 (+ AI Video, Editör); tembel kurgu-degis.js f12; eski yok", () => {
-  const V = { "studyo-kurgu.js": ["f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
+  const V = { "studyo-kurgu.js": ["f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45"], "studyo-kurgu-ek.js": ["f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"], "studyo-kurgu-ses.js": ["f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5"], "studyo-kurgu-yayin.js": ["f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
