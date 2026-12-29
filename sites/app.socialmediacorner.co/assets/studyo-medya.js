@@ -126,6 +126,31 @@ if(BIC){
   if($('#konu-hata')&&window.MutationObserver)new MutationObserver(konuDurum).observe($('#konu-hata'),{attributes:true,attributeFilter:['hidden']});
   bicimYaz();
   window.addEventListener('load',bicimYaz);
+  formKatla();
+}
+/* gk2ux4 (9.1): <1024'te hak duvarı varken dolduramadığın form tek satıra iner: "Konun duruyor: …" + "Formu göster". Satır formun dışında durur
+   (form duvarda inert). Görünürlük CSS'te (duvarla aynı karede, studyo-gorsel.css 3d); burada yalnız metin ve aç/kapa durumu.
+   Açılan form duvarda kilitli (inert) kalır; düğmenin açıklaması nedenini söyler: duvar başlığı */
+function formKatla(){
+  var iz=form&&form.parentNode,du=$('#d-duvar'),ko=$('#konu');
+  if(!iz||!iz.classList.contains('st-izgara')||!du||!ko||!window.MutationObserver)return;
+  var sat=el('div','gk-konu-satir'),me=el('p','gk-konu-metin'),dg=el('button','btn btn-cizgi btn-kucuk gk-konu-ac');
+  dg.type='button';dg.setAttribute('aria-controls','form');dg.setAttribute('aria-describedby','duvar-baslik');
+  function yaz(){
+    var a=iz.hasAttribute('data-form-acik'),k=ko.value.replace(/\s+/g,' ').trim();
+    me.textContent=k?T('Konun duruyor: ','Your topic: ')+k:T('Konu formu burada duruyor.','Your topic form is right here.');
+    dg.textContent=a?T('Formu gizle','Hide form'):T('Formu göster','Show form');
+    dg.setAttribute('aria-expanded',a?'true':'false');
+  }
+  dg.addEventListener('click',function(){iz.toggleAttribute('data-form-acik');yaz()});
+  sat.appendChild(me);sat.appendChild(dg);iz.insertBefore(sat,form);yaz();
+  new MutationObserver(function(){
+    if(du.hidden){iz.removeAttribute('data-form-acik');if(document.activeElement===dg)ko.focus()}
+    yaz();
+  }).observe(du,{attributes:true,attributeFilter:['hidden']});
+  ko.addEventListener('input',yaz);
+  /* konu programla da yazılır (örnek, aktarım, geri yükleme): kabuk her değişimde sayacı yeniler */
+  var sy=$('#konu-sayac');if(sy)new MutationObserver(yaz).observe(sy,{childList:true,characterData:true,subtree:true});
 }
 
 /* ---- yedek görünüm: S3b motoru devralmazsa ---- */

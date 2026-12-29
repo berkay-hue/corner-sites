@@ -73,7 +73,9 @@ test("1.1) sütun uzayınca (not, hata, çerez bandı) altı ekranda kalır: boy
   assert.match(KU, /R\.ro\.observe\(R\.cerceve\);boyIzle\(\);/); assert.match(KU, /R\.boyRo\.disconnect\(\)/);
 });
 test("1.1) İndir ilk ekranda kesilmez: slayt payı 20 px daha büyük", () => {
-  assert.match(ortam("@media (min-width:1024px)"), /--kr-pay:[^;}]*var\(--s-px360\) \+ var\(--s3\) \+ var\(--s5\)/);
+  assert.match(ortam("@media (min-width:1024px)"), /--kr-pay:var\(--gs-kr-pay\)\}/);
+  // gk2ux4: 44 px düğmelerin 12 px'i de payda (iskeletle ortak değer)
+  assert.match(GC, /--gs-kr-pay:[^;}]*var\(--s-px360\) \+ 2 \* var\(--s3\) \+ var\(--s5\)/);
 });
 test("1.2) kontrol satırı slayt genişliğinde; oran sarmala yalnız Görsel'de yazılır, tam ekran kuralına karışmaz", () => {
   assert.ok(ortam("@media (min-width:1024px)").includes(".kr-oyn-sar:not(.kr-tam)>.kr-kontrol{align-self:center;width:min(100%,max(var(--s-px200),calc(min(100dvh - var(--kr-pay),900px) * var(--kr-oran))))}"));
@@ -143,7 +145,7 @@ test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not 
   assert.ok(c.includes(".kr-yazi-not{grid-column:2}"));
   assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
 });
-test("?v: studyo-gorsel.css f33, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f33\""), p);
+test("?v: studyo-gorsel.css f35, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f35\""), p);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f71\""), p);
 });
