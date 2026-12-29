@@ -616,7 +616,7 @@ function kartKur(pn){
   }
   var ttTur=0;
   function ttYukle(yeni){
-    var my=++ttTur;while(ttKim.firstChild)ttKim.removeChild(ttKim.firstChild);
+    var my=++ttTur,odak=odakta(ttKim);while(ttKim.firstChild)ttKim.removeChild(ttKim.firstChild);
     ttKim.appendChild(el('p','ipucu',T('TikTok hesabı okunuyor…','Reading the TikTok account…')));
     ttAl(yeni).then(function(y){
       if(my!==ttTur||!k.isConnected)return;
@@ -626,13 +626,16 @@ function kartKur(pn){
         var kod=hataKodu(y),bag=kod==='not_found'||kod==='not_connected'||kod==='reconnect_required';
         var tx=kod==='not_found'||kod==='not_connected'?T('Bağlı TikTok hesabı yok. Önce TikTok hesabını bağla.','No TikTok account is connected. Connect your TikTok account first.')
           :kod==='reconnect_required'?T('TikTok hesabının paylaşım izni yok. Bağlı hesaplar\'da TikTok kartındaki "Paylaşım izni ver" ile izin ver.','Your TikTok account has no posting permission. Use "Allow posting" on the TikTok card in Connected accounts.')
-          :kod==='platform'||kod==='plan_required'||kod==='auth'||kod==='tt_cannot_post_now'?hataMetni(kod,y.status)
+          :kod==='platform'||kod==='plan_required'||kod==='auth'||kod==='tt_cannot_post_now'?hataSoz(kod,y.status).metin
           :T('TikTok hesap bilgisi şu an alınamadı. Yeniden dene.','The TikTok account details could not be loaded right now. Try again.');
-        var p=el('p','not not-uyari kr-yy-tt-hata');p.appendChild(d.createTextNode(tx+' '));
-        if(bag){var a=el('a','kr-yy-bag',T('Bağlı hesaplar','Connected accounts'));a.href=BAGLA;p.appendChild(a)}
-        else if(yolBag(kod))p.appendChild(yolBag(kod));
-        else{var b=el('button','btn btn-metin kr-yy-tekrar',T('Yeniden dene','Try again'));b.type='button';b.addEventListener('click',function(){ttYukle(true)});p.appendChild(b)}
-        ttKim.appendChild(p);return;
+        /* kv2ux4: yayın kutusuyla aynı düzen: neden + "Kod:" + tek düğme */
+        var p=el('div','ck-uyari ck-uyari--uyari kr-yy-tt-hata'),a=bag?el('a',null,T('Bağlı hesaplar','Connected accounts')):yolBag(kod);
+        if(bag)a.href=BAGLA;
+        if(a)a.className='btn btn-cizgi btn-kucuk kr-yy-bag';
+        else{a=el('button','btn btn-cizgi btn-kucuk kr-yy-tekrar',T('Yeniden dene','Try again'));a.type='button';a.addEventListener('click',function(){ttYukle(true)})}
+        p.appendChild(uyariIkon());
+        p.appendChild(govdeKur([metinP(tx),kod==='plan_required'?null:kodYaz(kod==='not_found'?'not_connected':hataSoz(kod,y.status).kod,'p')],[a]));
+        ttKim.appendChild(p);if(odak&&odakYok())a.focus({preventScroll:true});return;
       }
       var cr=v.creator,hp=el('p','kr-yy-tt-hesap');
       hp.appendChild(d.createTextNode(T('Paylaşılacak TikTok hesabı: ','Posting to TikTok account: ')));
@@ -646,6 +649,7 @@ function kartKur(pn){
       [[ttYorum,v.comment_disabled],[ttDuet,v.duet_disabled],[ttStitch,v.stitch_disabled]].forEach(function(x){x[0].k.disabled=!!x[1];if(x[1]){x[0].k.checked=false;kilitli=true}});
       izNot.hidden=!kilitli;
       var mx=Number(v.max_duration_sec);ttMax=mx>0?mx:0;ttSureYaz();ttKilit();
+      if(odak&&odakYok()&&gs)gs.focus({preventScroll:true});
     });
   }
   function ttAyar(){
@@ -693,6 +697,9 @@ function kartKur(pn){
   function secili(){return PL.filter(function(p){var i=ui.kanal[p.k];return i&&i.checked&&!i.disabled})}
   /* kv2ux2: gizlenen İptal'deki odak işi başlatan düğmeye döner. ac varsa İptal görünür (yalnız kayıt sürerken) */
   function odakta(x){for(var n=d.activeElement;n;n=n.parentNode)if(n===x)return true;return false}
+  /* odaktaki düğme silinince odak sayfa başına düşer; kullanıcı bu arada başka yere geçtiyse dokunulmaz */
+  function odakYok(){var a=d.activeElement;return !a||a===d.body||a.isConnected===false}
+  function gizliMi(x){for(;x&&x!==k;x=x.parentNode)if(x.hidden)return true;return false}
   function ilOdak(x){if(odakta(x))ilB.focus({preventScroll:true})}
   function ilYaz(m,oran){
     var y=oran==null?null:Math.round(Math.max(0,Math.min(1,oran||0))*100),t=m+(y==null?'':' · '+T('%'+y,y+'%'));
@@ -727,10 +734,13 @@ function kartKur(pn){
     b.addEventListener('click',function(){if(!c.pasifMi(b))topluIndir(ds,b)});return b;
   }
   /* kv2ux4: yayın kartının tek hata/uyarı kutusu (kit ck-uyari). ust: gövde düğümleri, alt: eylem satırı. Canlı bölge yine .kr-yy-cikti */
-  function kutuYaz(tur,ust,alt){
+  function govdeKur(ust,alt){
     var g=el('div','ck-uyari__govde');ust.forEach(function(x){if(x)g.appendChild(x)});
     alt=alt.filter(Boolean);if(alt.length){var e=el('div','ck-uyari__eylem');alt.forEach(function(x){e.appendChild(x)});g.appendChild(e)}
-    ciktiYaz([uyariIkon(),g]);cikti.className='ck-uyari ck-uyari--'+tur+' kr-yy-cikti';
+    return g;
+  }
+  function kutuYaz(tur,ust,alt){
+    ciktiYaz([uyariIkon(),govdeKur(ust,alt)]);cikti.className='ck-uyari ck-uyari--'+tur+' kr-yy-cikti';
   }
   function metinP(m){return el('p','ck-uyari__metin',m)}
   function kodYaz(kod,etiket){return el(etiket,'ck-durum__kod',T('Kod: ','Code: ')+kod)}
@@ -744,6 +754,11 @@ function kartKur(pn){
     if(tur==='tt')return gs?[T('TikTok ayarlarına git','Go to the TikTok settings'),gs]:null;
     return tur==='kanal'&&ui.ilk?[T('Kanal seç','Choose a channel'),ui.ilk]:null;
   }
+  /* kutu dururken alan gizlenmiş olabilir (kanal kapandı, "Hemen" seçildi): odak alanı açan seçime gider */
+  function alanaGit(tur,x){
+    if(gizliMi(x))x=tur==='yt'?ui.kanal.youtube:tur==='tt'?ui.kanal.tiktok:tur==='saat'?zPlan:null;
+    x=x||ui.ilk;if(x)x.focus();
+  }
   /* hatanın tek eylemi. o.dene: yeniden denemenin düğmesi (gb / pb) ya da işlevi */
   function eylemD(x,o,sinif){
     var tur=x.tur,n=null,al;
@@ -754,7 +769,7 @@ function kartKur(pn){
     n=el('button','btn '+sinif+' btn-kucuk '+(al?'kr-yy-duzelt':'kr-yy-tekrar'),al?al[0]:T('Yeniden dene','Try again'));n.type='button';
     n.addEventListener('click',function(){
       if(is)return;
-      if(al){al[1].focus();return}
+      if(al){alanaGit(tur,al[1]);return}
       if(typeof o.dene==='function'){o.dene();return}
       o.dene.focus();if(!c.pasifMi(o.dene))o.dene.click();
     });
@@ -997,6 +1012,9 @@ function kartKur(pn){
   }
   if(!GORSEL&&pb&&c.KS&&typeof c.KS.sesIzle==='function')c.KS.sesIzle(function(){if(!k.isConnected)return false;gonderDurum()});
   function listeYaz(yeni){
+    var odak=odakta(cikti);
+    /* "Yeniden dene" kutuyla birlikte silinir: odak yeni düğmeye ya da ilk kanala geçer */
+    function odakAl(){if(!odak||!odakYok())return;var x=cikti.querySelector('a, button')||ui.ilk;if(x)x.focus({preventScroll:true})}
     bekleP.hidden=false;form.hidden=true;girisP.hidden=true;kalici=null;kalan=false;giden=null;ey.hidden=false;ciktiYaz(null);
     listeAl(yeni).then(function(y){
       if(!k.isConnected)return;
@@ -1006,10 +1024,11 @@ function kartKur(pn){
         /* kanal listesi yok: otomatik kanallar kapalı, hızlı paylaş açık */
         liste=null;form.hidden=false;kanallarKur(null);
         if(kod==='not_ready')return;
-        kalici=function(){hataKutu({l:[{kod:kod,durum:y.status}],liste:true,tur:'uyari',dene:function(){listeYaz(true)}})};kalici();return;
+        kalici=function(){hataKutu({l:[{kod:kod,durum:y.status}],once:T('Kanalların yüklenemedi.','Your channels could not be loaded.'),liste:true,tur:'uyari',dene:function(){listeYaz(true)}})};kalici();odakAl();return;
       }
       liste=v;form.hidden=false;kanallarKur(v);
       if(v.plan_required){kalici=function(){bilgiYaz(hataMetni('plan_required'),yolBag('plan_required'))};kalici()}
+      odakAl();
     });
   }
   /* sırayla indir (tarayıcılar art arda indirmeyi engelleyebilir: 400 ms ara); düğme bu sırada pasif */
@@ -1243,7 +1262,7 @@ function kartKur(pn){
       function planYol(){return sirayla(s,o).then(yaz)}
       if(eh.length){indirBir();hizliYaz(eh,[[blob,ad]],metin)}
       if(!dg2.length){
-        var hm=T('Video indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The video download started. Copy the caption and upload it on the share page.');
+        var hm=!metin.trim()?T('Video indirmesi başladı. Paylaşım sayfasını açıp yükle.','The video download started. Open the share page and upload it.'):T('Video indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The video download started. Copy the caption and upload it on the share page.');
         S.durum(hm);
         /* liste hatası / Pro uyarısı (tekrar dene, giriş, yükseltme) hızlı paylaştan sonra geri gelir */
         if(kalici)kalici();
@@ -1431,7 +1450,7 @@ function kartKur(pn){
       function indirBir(){if(!indi){indi=true;return topluIndir(dosyalar,null)}return Promise.resolve()}
       if(eh.length){indirBir();hizliYaz(eh,dosyalar,metin)}
       if(!dg2.length){
-        var hm=T('Görsellerin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload them on the share page.');
+        var hm=!metin.trim()?T('Görsellerin indirmesi başladı. Paylaşım sayfasını açıp yükle.','The image download started. Open the share page and upload them.'):T('Görsellerin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload them on the share page.');
         S.durum(hm);
         if(kalici)kalici();
         var ae=d.activeElement;if(!ae||ae===d.body||ae===gb)hz.focus({preventScroll:false});return null;

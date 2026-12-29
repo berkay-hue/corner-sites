@@ -115,6 +115,7 @@ function ag(liste, sahne = {}) {
       is.state = m[2] === "submit" ? "onay_bekliyor" : "planlandi";
       return h === "kopuk" ? kopuk() : cevap(200, { ok: true }); /* "kopuk": sunucu işledi, cevap yolda kayboldu */
     }
+    if (yol === "/publish/tiktok/creator" && sahne.tt && sahne.tt.length) { const h = sahne.tt.shift(); return cevap(h[0], { ok: false, error: h[1] }); }
     if (yol === "/publish/tiktok/creator") return cevap(200, { ok: false, error: "not_connected" });
     if (yol === "/app/profile") return cevap(200, { ok: true, user: { profile: { ai_etiket: "ac" } } });
     return cevap(404, { ok: false, error: "not_found" });
@@ -299,6 +300,45 @@ test("1) GENEL kip (AI Video, Editör): aynı kutu", async () => {
   const x = kutu(o.kart); assert.ok(x.c.sinifVar("ck-uyari--hata")); assert.deepEqual(x.kod, ["Kod: 500"]); assert.deepEqual(x.eylem.map((b) => b.textContent), ["Yeniden dene", "Videoyu indir"]);
 });
 
+/* ---------- 1b) inceleme bulguları ---------- */
+const gorunur = (x) => { for (; x; x = x.parentNode) if (x.hidden) return false; return true; };
+test("1b) alan gizliyse eylem odağı görünür bir yere taşır: kanal kapandıysa çipine, 'Hemen' seçildiyse 'Planla'ya", async () => {
+  let o = kopruKur({ sahne: { ac: { youtube: [[400, "yt_title"]] } } }); await hazirKart(o, ["youtube"]); await yayinla(o);
+  let b = cikti(o.kart).querySelector(".kr-yy-duzelt"); b.click(); assert.equal(o.d.activeElement.tagName, "INPUT"); assert.ok(o.kart.querySelector(".kr-yy-yt").contains(o.d.activeElement), "alan görünürken eskisi gibi");
+  sec(o.kart, "youtube", false); b.focus(); b.click(); assert.ok(gorunur(o.d.activeElement)); assert.equal(o.d.activeElement, kanal(o.kart, "youtube"));
+  o = kopruKur({ sahne: { ac: { instagram: [[400, "run_at"]] } } }); await hazirKart(o, ["ig_reels"]);
+  const rd = o.kart.querySelectorAll("input").filter((x) => x.type === "radio"), don = (i) => { rd.forEach((r, j) => { if (j < 2) r.checked = j === i; }); rd[i].dispatchEvent({ type: "change", target: rd[i] }); };
+  don(1); o.kart.querySelectorAll("input").find((x) => x.type === "datetime-local").value = new Date(Date.now() + 2 * 86400e3).toISOString().slice(0, 16);
+  await yayinla(o); b = cikti(o.kart).querySelector(".kr-yy-duzelt"); assert.equal(b.textContent, "Saati seç"); don(0); b.focus(); b.click();
+  assert.ok(gorunur(o.d.activeElement)); assert.equal(o.d.activeElement, rd[1]);
+});
+
+test("1b) liste hatası neyin yüklenmediğini söyler; 'Yeniden dene' odağı kaybetmez", async () => {
+  for (const [dil, m] of [["tr", "Kanalların yüklenemedi."], ["en", "Your channels could not be loaded."]]) {
+    const o = kopruKur({ dil, liste: "hata" }); assert.ok(await bitene(() => cikti(o.kart).querySelector(".kr-yy-tekrar")));
+    assert.equal(kutu(o.kart).metin[0], m);
+    const b = cikti(o.kart).querySelector(".kr-yy-tekrar"); b.focus(); b.click();
+    assert.ok(await bitene(() => kanal(o.kart, "ig_reels") && !cikti(o.kart).querySelector(".kr-yy-tekrar"))); await bekle(4);
+    assert.ok(o.d.activeElement.isConnected && gorunur(o.d.activeElement), "odak kartta"); assert.equal(o.d.activeElement, o.kart.querySelectorAll("input").find((x) => x.type === "checkbox" && /-k-/.test(x.id) && !x.disabled));
+  }
+  /* ilk yüklemede odak çalınmaz */
+  const o = kopruKur({ liste: "hata" }); assert.ok(await bitene(() => cikti(o.kart).querySelector(".kr-yy-tekrar"))); assert.equal(o.d.activeElement, null);
+});
+
+test("1b) TikTok hesap hatası aynı kutuda: neden + 'Kod:' + tek düğme; yeniden deneyince odak kaybolmaz", async () => {
+  for (const [dil, hata, kod, ad] of [["tr", SUNUCU, "Kod: 500", "Yeniden dene"], ["en", SUNUCU, "Code: 500", "Try again"], ["tr", [404, "not_found"], "Kod: not_connected", "Bağlı hesaplar"], ["en", [400, "reconnect_required"], "Code: reconnect_required", "Connected accounts"], ["tr", [402, "plan_required"], null, "Pro’ya geç"]]) {
+    const o = kopruKur({ dil, sahne: { tt: [hata, SUNUCU] } }); await hazirKart(o, ["tiktok"]);
+    assert.ok(await bitene(() => o.kart.querySelector(".kr-yy-tt-hata")));
+    let x = o.kart.querySelector(".kr-yy-tt-hata"); const ne = dil + " " + hata[1];
+    assert.ok(x.sinifVar("ck-uyari") && x.sinifVar("ck-uyari--uyari") && x.cocuk[0].sinifVar("ck-ikon"), ne);
+    assert.deepEqual(x.querySelectorAll(".ck-durum__kod").map((y) => y.textContent), kod ? [kod] : [], ne);
+    const l = x.querySelectorAll("a, button"); assert.deepEqual(l.map((y) => y.textContent), [ad], ne); assert.ok(l[0].sinifVar("btn-cizgi") && l[0].sinifVar("btn-kucuk"), ne);
+    if (hata !== SUNUCU) continue;
+    l[0].focus(); l[0].click(); assert.ok(await bitene(() => { const y = o.kart.querySelector(".kr-yy-tt-hata"); return y && y !== x; }));
+    x = o.kart.querySelector(".kr-yy-tt-hata"); assert.equal(o.d.activeElement, x.querySelector("button"), ne + ": odak yeni düğmede");
+  }
+});
+
 /* ---------- 2) Hemen → "Sırada" ---------- */
 test("2) hemen yayında 'Sırada: yaklaşık 2 dakika içinde paylaşılır'; planlıda saat yazılır", async () => {
   for (const [dil, s, p] of [["tr", "Sırada: yaklaşık 2 dakika içinde paylaşılır · Instagram Reels", /^Planlandı: .+ \(İstanbul\) · Instagram Reels/], ["en", "Queued: will be shared in about 2 minutes · Instagram Reels", /^Scheduled: .+ · Instagram Reels/]]) {
@@ -336,6 +376,16 @@ test("3) kopyalama reddedilirse yedek yol GÖRÜNÜR yazılır; bağlantı yine 
     const { hz } = await hizliAc({ dil, kopya: false }); const s = hz.querySelector(".kr-yy-hz-ses");
     assert.ok(s.sinifVar("sr")); hz.querySelector("a").click(); await bekle(50);
     assert.equal(s.textContent, m); assert.ok(!s.sinifVar("sr") && s.sinifVar("not-uyari")); assert.equal(s.getAttribute("role"), "status");
+  }
+});
+
+test("3) açıklama boşken duyuru kopyalamadan söz etmez; doluyken eder", async () => {
+  for (const vid of [true, false]) for (const [dil, bos, dolu] of [["tr", vid ? "Video indirmesi başladı. Paylaşım sayfasını açıp yükle." : "Görsellerin indirmesi başladı. Paylaşım sayfasını açıp yükle.", /Açıklamayı kopyalayıp/], ["en", vid ? "The video download started. Open the share page and upload it." : "The image download started. Open the share page and upload them.", /Copy the caption/]]) {
+    const o = kopruKur({ dil, vid, liste: "yok" }); assert.ok(await bitene(() => o.kart.querySelectorAll("input").some((x) => x.type === "checkbox" && /linkedin/i.test(x.value))));
+    o.kart.querySelectorAll("input").filter((x) => x.type === "checkbox" && /-k-/.test(x.id) && x.checked !== /linkedin/i.test(x.value)).forEach((x) => sec(o.kart, x.value, !x.checked));
+    const ta = o.kart.querySelector("textarea"); ta.value = "  "; o.duy.length = 0; await yayinla(o); await bekle(20);
+    assert.ok(o.duy.includes(bos), dil + vid + ": " + o.duy.join(" | ")); assert.ok(!o.duy.some((m) => dolu.test(m)));
+    ta.value = "Metin"; o.duy.length = 0; await yayinla(o); await bekle(20); assert.ok(o.duy.some((m) => dolu.test(m)), o.duy.join(" | "));
   }
 });
 
