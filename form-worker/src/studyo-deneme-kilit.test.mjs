@@ -76,7 +76,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo.css": "f54", "studyo-kabuk.js": "f70", "hak-cip.js": "f43", "studyo-araclar.js": "f18", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f69", "studyo-medya.js": "ap25", "studyo-motor.js": "f10",
     "studyo-blog.js": "f40", "studyo-linkedin.js": "f44", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f117", "ust-hesap.js": "f55", "studyo-hesap.css": "f19",
-    "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f44", "theme.js": "f28", "smc-admin.css": "f23",
+    "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f46", "theme.js": "f28", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f75", "chatbot.js": "f64", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f44", "seo-analiz.js": "f25",
     "studyo-kuyruk.js": "f52", "studyo-video.css": "f41", "studyo-gorsel.css": "f30", "smc-admin.js": "a47", "smc-app.css": "f7",
     "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f54",
@@ -86,7 +86,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "rakip-radar.js": "f27", "rakip-radar.css": "f15", "rakip-radar-ornek.js": "f1",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
-    "studyo-kurgu-yayin.js": "f35", "studyo-linkedin-yayin.js": "f24",
+    "studyo-kurgu-yayin.js": "f35", "studyo-linkedin-yayin.js": "f26",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f20",
     "aivideo.js": "f98", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f8", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f69", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",

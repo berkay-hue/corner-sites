@@ -435,11 +435,11 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
   assert.ok(!/ style="/.test(arac(TR)) && !/ style="/.test(arac(EN)));
 });
 
-test('L9 ?v: studyo-linkedin.css f44, .js f44, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L9 ?v: studyo-linkedin.css f46, .js f44, -yayin.js f26 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f44"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f46"').length - 1, 1, ad);
     assert.equal(s.split('/assets/studyo-linkedin.js?v=f44"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f24"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f26"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }
 });
