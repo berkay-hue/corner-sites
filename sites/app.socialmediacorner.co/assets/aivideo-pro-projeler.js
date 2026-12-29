@@ -128,7 +128,7 @@
   function kur(o) {
     const { w, d, EN, surucu } = o;
     const M = METIN[EN ? 'en' : 'tr'];
-    const bekleyen = new Map();   // silinmek üzere gizlenen işler: is_id → { li, t, mo, deneme, gidiyor, zaman }
+    const bekleyen = new Map();   // silinmek üzere gizlenen işler: is_id → { x, li, t, mo, deneme, gidiyor, zaman }
     let ekran = null, sonAcilan = null, simdi = () => Date.now();
     /* inceleme 1: ekran hâlâ Projeler mi (forma/sonuca geçiş PJ.kapat çağırmasa da kök DOM'dan kalkar): geç liste/açma yanıtı formda
        duyuru yapmaz, durum kutusu kurup formun odak hedefini ezmez */
@@ -145,6 +145,28 @@
       const k = ekran && ekran.durumK;
       if (k && !k.classList.contains('ck-durum--hata')) { k.hidden = true; k.textContent = ''; }
     }
+    /* hata4: silme gitmedi ve satır eski ekranda kaldı. Liste baştan yüklenmez (yüklü sayfalar, kaydırma, odak yerinde kalır, ek istek yok):
+       satır sunucu sırasındaki yerine (olusturma, sonra is_id; ikisi de azalan) girer. Henüz yüklenmemiş sayfadaysa o sayfayla gelir. */
+    const sonra = (a, b) => a.olusturma < b.olusturma || (a.olusturma === b.olusturma && a.is_id < b.is_id);
+    function yerlestir(x) {
+      const e = ekran;
+      if (e.ul.hasAttribute('aria-busy')) return;   // ilk sayfa yolda: yanıtıyla gelir
+      if (e.durumK.classList.contains('ck-durum--hata')) { yukle(null, false, null); return; }
+      if (e.ul.querySelector('[data-is="' + x.is_id + '"]')) return;
+      const im = /^(\d+)_(.+)$/.exec(e.imlec || '');
+      if (im && sonra(x, { olusturma: Number(im[1]), is_id: im[2] })) return;
+      e.harita[x.is_id] = x;
+      const li = satir(x, e.harita), hepsi = Array.from(e.ul.querySelectorAll('.avp-proje'));
+      const ref = hepsi.find(y => { const z = e.harita[y.getAttribute('data-is')]; return !!z && sonra(z, x); }) || null;
+      /* görünen ilk satır (ya da odaktaki) yerinde kalsın: üste giren satırın boyu kadar kaydırılır (tarayıcı kendi sabitlediyse fark 0) */
+      const kutu = y => (typeof y.getBoundingClientRect === 'function' ? y.getBoundingClientRect() : { top: 0, bottom: 0 });
+      const sabit = hepsi.find(y => !y.hidden && (y.contains(d.activeElement) || kutu(y).bottom > 0)), ust = sabit ? kutu(sabit).top : 0;
+      e.ul.insertBefore(li, ref);
+      satirGeri(li);
+      if (w.ck && typeof w.ck.baslat === 'function') { try { w.ck.baslat(e.ul); } catch (_) { /* kit */ } }
+      const fark = sabit ? kutu(sabit).top - ust : 0;
+      if (fark && typeof w.scrollBy === 'function') w.scrollBy(0, fark);
+    }
     function silGonder(id, keepalive) {
       const s = bekleyen.get(id);
       if (!s || s.gidiyor) return;
@@ -160,16 +182,17 @@
         s.gidiyor = false;
         if (keepalive) return;
         if (e && e.kod === 'suruyor' && s.deneme < SIL_DENE) { s.deneme++; s.zaman = w.setTimeout(() => silGonder(id), SIL_ARA); return; }
+        const x = s.x;
         bekleyen.delete(id);
         if (s.li && s.li.isConnected) satirGeri(s.li);
-        else if (etkin(ekran)) yukle(null, false, null);   // hata2: ekrandan çıkılıp dönülmüş, satır eski listede kaldı
+        else if (etkin(ekran)) yerlestir(x);   // hata2: ekrandan çıkılıp dönülmüş, satır eski listede kaldı
         toastAc(M.silHata, { tur: 'hata' });
       });
     }
     function sil(x, li, donus) {
       const id = x.is_id;
       if (bekleyen.has(id)) return;
-      const s = { li, t: null, mo: null, deneme: 0, gidiyor: false, zaman: null };
+      const s = { x, li, t: null, mo: null, deneme: 0, gidiyor: false, zaman: null };
       bekleyen.set(id, s);
       li.hidden = true;
       /* odak gizlenen satırda kalmaz: sonraki (yoksa önceki) satırın Aç'ı, o da yoksa başlık */
@@ -283,7 +306,7 @@
       if (odakIlk && ilk) { const b = ilk.querySelector('.avp-proje-ac'); if (b) b.focus(); }
     }
     /* hedef (hata2): verilmezse ekran açılışı / yeniden dene. Kimlik: geri alınan satır, yüklenince Aç'ı odaklanır (ilk sayfada yoksa başlık).
-       null: silme gitmedi, satır sessizce geri gelir; odak yalnız yenilenen listenin içindeyse aynı satıra döner */
+       null: silme gitmedi ve liste hata kutusunda (satırlar ekrandaysa liste yenilenmez, bkz. yerlestir); satır sessizce geri gelir; odak yalnız yenilenen listenin içindeyse aynı satıra döner */
     function yukle(imlec, yeniden, hedef) {
       const e = ekran, daha = !!imlec, sessiz = hedef !== undefined, a = sessiz ? d.activeElement : null;
       const icte = !!a && (e.ul.contains(a) || e.durumK.contains(a) || a === e.daha);

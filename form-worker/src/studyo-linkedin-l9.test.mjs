@@ -439,7 +439,7 @@ test('L9 ?v: studyo-linkedin.css f38, .js f36, -yayin.js f16 (TR + EN tek sürü
   for (const [ad, s] of SAYFA) {
     assert.equal(s.split('/assets/studyo-linkedin.css?v=f38"').length - 1, 1, ad);
     assert.equal(s.split('/assets/studyo-linkedin.js?v=f38"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f20"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f21"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }
 });

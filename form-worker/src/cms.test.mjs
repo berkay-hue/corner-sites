@@ -1895,3 +1895,65 @@ test("hesap-3: kısmi ayar gövdesi yalnız gönderilen alanı değiştirir; ba�
   const g = await call("POST", yol, { body: { per_week: 3, days: [1, 3, 5] } });
   assert.deepEqual([g.status, g.body.site.per_week, g.body.site.days, !!g.body.site.auto_publish, g.body.site.brief], [200, 3, [1, 3, 5], false, "Yeni brif"]);
 });
+
+// ---- smc-ka-hata4 madde 2: settings yalnız gelen alanı yazar ----
+// İki istek de satırı okuduktan SONRA yazsın diye ilk iki "UPDATE cms_sites SET" birbirini bekler (gerçek yarış). ters: ikinci istek önce yazar.
+async function ikiKayit(o, yol, a, b, ters) {
+  const asil = o.env.DB.prepare, sira = [];
+  let ac; const kapi = new Promise(r => { ac = r; });
+  o.env.DB.prepare = sql => {
+    const st = asil(sql);
+    if (!/^UPDATE cms_sites SET/.test(sql.trim()) || sira.length >= 2) return st;
+    const sar = x => ({ ...x, bind: (...g) => sar(x.bind(...g)), first: async () => {
+      if (sira.length >= 2) return x.first();
+      const no = sira.push(1) - 1; if (sira.length === 2) ac(); await kapi;
+      if ((no === 0) === !!ters) await new Promise(r => setTimeout(r, 5));
+      return x.first();
+    } });
+    return sar(st);
+  };
+  const r = await Promise.all([o.call("POST", yol, { body: a }), o.call("POST", yol, { body: b })]);
+  o.env.DB.prepare = asil;
+  assert.deepEqual(r.map(x => x.status), [200, 200], JSON.stringify(r.map(x => x.body)));
+  return o.db.prepare("SELECT * FROM cms_sites").get();
+}
+async function ayarOrtam(t) {
+  stubProviders(t);
+  const o = setup();
+  o.db.prepare("UPDATE users SET plan = 'enterprise' WHERE id = 1").run();
+  const c = await connect(o.call, tok("A"), { settings: { label: "Blog", auto_publish: true, per_week: 2, days: [1, 4], hour: 10, lang: "tr", length: "long", tone: "cesur", brief: "Eski brif", topics: ["a"] } });
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  return { ...o, yol: `/app/cms/${c.body.site.id}/settings` };
+}
+for (const ters of [false, true]) {
+  test(`hata4-2 (${ters ? "ters" : "düz"} sıra): aynı anda gelen iki kayıt birbirinin alanını eskiye döndürmez`, async t => {
+    const o = await ayarOrtam(t);
+    const s = await ikiKayit(o, o.yol, { auto_publish: false, brief: "Yeni brif" }, { topics: ["b", "c"], tone: "samimi", label: "Yeni ad" }, ters);
+    assert.deepEqual([s.auto_publish, s.brief, s.topics, s.tone, s.label, s.length, s.lang, s.days, s.hour],
+      [0, "Yeni brif", '["b","c"]', "samimi", "Yeni ad", "long", "tr", "[1,4]", 10]);
+  });
+  test(`hata4-2 (${ters ? "ters" : "düz"} sıra): aynı anda gelen gün ve saat kaydında sıradaki yazı son güne ve son saate göre kurulur`, async t => {
+    const o = await ayarOrtam(t);
+    const s = await ikiKayit(o, o.yol, { per_week: 1, days: [3] }, { hour: 21 }, ters);
+    assert.deepEqual([s.per_week, s.days, s.hour], [1, "[3]", 21]);
+    const ist = new Date(Date.parse(s.next_run_at.replace(" ", "T") + "Z") + 3 * 3600e3);
+    assert.deepEqual([ist.getUTCDay(), ist.getUTCHours()], [3, 21], s.next_run_at);
+  });
+}
+test("hata4-2: takvim gelmezse next_run_at'a dokunulmaz; tek kayıtta ek D1 sorgusu yok; eski istemcinin tam gövdesi eskisi gibi", async t => {
+  const o = await ayarOrtam(t), asil = o.env.DB.prepare;
+  let n = 0; o.env.DB.prepare = sql => { if (/cms_/.test(sql)) n++; return asil(sql); };
+  // cron, form okunduktan sonra yuvayı ilerletmiş olabilir: ilgisiz alan kaydı onu geri almaz
+  o.db.prepare("UPDATE cms_sites SET next_run_at = '2099-01-01 07:00:00'").run();
+  const a = await o.call("POST", o.yol, { body: { label: "Ad" } });
+  assert.deepEqual([a.status, a.body.site.next_run_at, a.body.site.label, n], [200, "2099-01-01 07:00:00", "Ad", 2]);
+  n = 0;
+  const b = await o.call("POST", o.yol, { body: { label: "", auto_publish: false, per_week: 1, days: [5], hour: 9, lang: "en", length: "short", tone: "samimi", brief: "", topics: [] } });
+  assert.equal(n, 3, "oku + bekleyen yuva + yaz");
+  const s = b.body.site;
+  assert.deepEqual([b.status, s.label, s.auto_publish, s.per_week, s.days, s.hour, s.lang, s.length, s.tone, s.brief, s.topics], [200, "Ad", 0, 1, [5], 9, "en", "short", "samimi", null, []]);
+  assert.ok(s.next_run_at && s.next_run_at < "2099");
+  // boş gövde: hata yok, hiçbir alan değişmez
+  const c = await o.call("POST", o.yol, { body: {} });
+  assert.equal(c.status, 200); assert.deepEqual({ ...c.body.site, updated_at: 0 }, { ...s, updated_at: 0 });
+});

@@ -193,9 +193,13 @@ function kayitOrtam(ek = {}) {
   const g = { put: [], get: 0, kaybet: 0, getHata: 0, once: null };
   const p = { id: 7, ad: 'Video', kayitliAd: 'Video', surum: 3, created_at: 100, updated_at: 1, json: kopya(sun.json) };
   p.kayitli = JSON.stringify(p.json);
-  const S = { proje: p }, U = { cakisma: { hidden: true, querySelector: () => ({ focus() {} }) }, kayitDurum: null };
+  const S = { proje: p }, U = { cakisma: { hidden: true, querySelector: () => ({ focus() { g.odak = 'cakisma'; } }) }, kayitDurum: null, kaydetB: { focus() { g.odak = 'kaydet'; } } };
+  /* hata4: kabuğun #not bandı (smc-hesap.js bildir): her çağrı eskiyi siler, metin varsa tek <p> koyar */
+  const not = { lastElementChild: null, contains: (x) => !!x && (x === not || x === not.lastElementChild) };
+  const d = { activeElement: null, getElementById: (id) => (id === 'not' ? not : null) };
+  const band = (m) => { if (not.lastElementChild) not.lastElementChild.parentNode = null; not.lastElementChild = m ? { m, parentNode: not } : null; };
   const a = {
-    bosMu: () => false, mesgul: () => () => {}, bildir: (m, t) => g.bildir = [m, t], genelHata: () => { g.genel = (g.genel || 0) + 1; },
+    bosMu: () => false, mesgul: () => () => {}, bildir: (m, t) => { g.bildir = [m, t]; band(m); }, genelHata: () => { g.genel = (g.genel || 0) + 1; band('ag'); },
     istek(yol, y, govde) {
       if (g.once) g.once(y);
       if (y === 'GET') { g.get++; if (g.getHata) return Promise.resolve({ _s: 0, error: 'network' }); return Promise.resolve({ _s: 200, proje: ek.ters ? ters(sun) : kopya(sun) }); }
@@ -209,13 +213,13 @@ function kayitOrtam(ek = {}) {
   // D1'den dönen metin: anahtar sırası değişmiş olsa da içerik aynıdır
   const ters = (x) => { const c = (v) => (Array.isArray(v) ? v.map(c) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, w]) => [k, c(w)])) : v); return c(x); };
   const C = { adDogrula: (x) => String(x).trim() || null, dogrula: () => null, metinlerDogrula: () => null, boyutDurum: () => ({}), serilestir: JSON.stringify };
-  const kapsam = { kok: { smcEditorKayit: ek.modulYok ? undefined : K }, d: {}, S, U, a, C, T: (x) => x, DIL: 'tr', ORNEK: false, AI: null, E2: null, boyutOto: null, saatYaz: () => '14:05',
+  const kapsam = { kok: { smcEditorKayit: ek.modulYok ? undefined : K }, d, S, U, a, C, T: (x) => x, DIL: 'tr', ORNEK: false, AI: null, E2: null, boyutOto: null, saatYaz: () => '14:05',
     kayitYorum: E.kayitYorum, kayitGovde: E.kayitGovde, kirliKur() {}, setTimeout };
   const f = new Function(...Object.keys(kapsam), islev(ED, 'kirliMi') + '\n' + islev(ED, 'kaydet') + '\nreturn {kaydet,kirliMi};')(...Object.values(kapsam));
   const r = [];
   const kaydet = async (kip = 'elle') => { f.kaydet({}, { kip, bitti: (x) => r.push(x.durum) }); await bekle(); };
   const yaz = (x) => { p.json = { ...kopya(p.json), klipler: x }; };
-  return { sun, g, p, S, U, r, kaydet, yaz, kirli: f.kirliMi };
+  return { sun, g, p, S, U, r, d, not, band, kaydet, yaz, kirli: f.kirliMi };
 }
 for (const kip of ['elle', 'oto', 'sessiz']) {
   test('Editör kaydı (' + kip + '): yanıtı düşen PUT kendi kaydımızdır → kilit yok; arada düzenleme varken güncel hâl yeni sürümle gider, yokken yalnız benimsenir', async () => {
@@ -273,6 +277,7 @@ function acOrtam(bekleyen) {
   const govde = `var acSira=0,acSon={no:0,id:0},bekleyen=B,adOtoId=0;
     function projeKur(p){acSira++;S.proje=p;g.acik.push(p.id)}
     function listeGoster(){acSira++;S.proje=null;U.listeCiz=1;g.liste++}
+    ${ED.includes('function bekleyenDusur(') ? islev(ED, 'bekleyenDusur') : ''}
     ${islev(ED, 'projeAc')}\n${islev(ED, 'yeniProje')}
     return {projeAc,yeniProje,listeGoster,bekleyen:function(){return bekleyen}};`;
   const S = { proje: null }, U = { listeCiz: 1 };
@@ -310,4 +315,50 @@ test('Editör: yeni proje kurulurken başka proje istenirse geç kurulan proje o
 test('Editör: proje görünümü ve liste kurulurken bekleyen açma istekleri geçersizleşir (kaynak)', () => {
   assert.match(islev(ED, 'projeKur'), /^function projeKur\(p\)\{\s*acSira\+\+;/);
   assert.match(islev(ED, 'listeGoster'), /^function listeGoster\(odak\)\{\s*acSira\+\+;/);
+});
+
+/* ================= hata4 (3): kayıt hatası bandı kendiliğinden kapanır ================= */
+test('hata4 Editör: ağ hatası bandı sonraki başarılı kayıtta (elle, oto, sessiz) kapanır; odağa dokunulmaz', async () => {
+  for (const kip of ['elle', 'oto', 'sessiz']) {
+    const o = kayitOrtam(); o.g.kaybet = 1; o.yaz([1, 2]); await o.kaydet();
+    assert.equal(o.not.lastElementChild.m, 'ag');
+    o.yaz([1, 2, 3]); await o.kaydet(kip);
+    assert.equal(o.r.at(-1), 'ok'); assert.equal(o.not.lastElementChild, null, kip); assert.equal(o.g.odak, undefined, kip);
+  }
+});
+test('hata4 Editör: çakışma bandı çıkınca ağ hatası bandı kapanır', async () => {
+  for (const kip of ['elle', 'oto']) {
+    const o = kayitOrtam(); o.g.kaybet = 1; o.yaz([2]); await o.kaydet(); o.sun.json = { klipler: ['baska'] }; o.sun.surum++; o.yaz([3]); await o.kaydet(kip);
+    assert.equal(o.r.at(-1), 'cakisma'); assert.equal(o.U.cakisma.hidden, false); assert.equal(o.not.lastElementChild, null, kip);
+    assert.equal(o.g.odak, kip === 'elle' ? 'cakisma' : undefined);
+  }
+});
+test('hata4 Editör: bant odağı tutuyorsa kapanınca Kaydet\'e (çakışmada bandın düğmesine) geçer', async () => {
+  const o = kayitOrtam(); o.g.kaybet = 1; o.yaz([2]); await o.kaydet(); o.d.activeElement = o.not; o.yaz([3]); await o.kaydet('oto');
+  assert.equal(o.g.odak, 'kaydet');
+  const c = kayitOrtam(); c.g.kaybet = 1; c.yaz([2]); await c.kaydet(); c.d.activeElement = c.not; c.sun.surum += 2; c.yaz([3]); await c.kaydet('oto');
+  assert.equal(c.g.odak, 'cakisma');
+});
+test('hata4 Editör: araya giren başka mesaj ve başka projenin bandı kapanmaz', async () => {
+  const o = kayitOrtam(); o.g.kaybet = 1; o.yaz([2]); await o.kaydet(); o.band('baska mesaj'); o.yaz([3]); await o.kaydet('oto');
+  assert.equal(o.r.at(-1), 'ok'); assert.equal(o.not.lastElementChild.m, 'baska mesaj');
+  const s = kayitOrtam(); s.band('eski uyarı'); s.yaz([3]); await s.kaydet(); assert.equal(s.not.lastElementChild.m, 'eski uyarı');
+});
+
+/* ================= hata4 (4): geride kalan bırakma projesi söylenir ================= */
+test('hata4 Editör: bırakma için kurulan proje geride kalınca kısa cümle çıkar; bırakma yoksa ya da proje açıldıysa çıkmaz', async () => {
+  const o = acOrtam({ id: 1, dosyalar: [] }); o.projeAc(1, null); o.projeAc(2, {});
+  o.g.istek[0].coz(pr(1)); await bekle(); o.g.istek[1].coz(pr(2)); await bekle();
+  assert.deepEqual(o.g.bildir, ['birak_geride']); assert.equal(o.bekleyen(), null);
+  const y = acOrtam(); y.projeAc(1, null); y.projeAc(2, {}); y.g.istek[0].coz(pr(1)); await bekle(); y.g.istek[1].coz(pr(2)); await bekle();
+  assert.deepEqual(y.g.bildir, []);
+  const h = acOrtam({ id: 1, dosyalar: [] }); h.projeAc(1, null); h.g.istek[0].coz({ _s: 404 }); await bekle(); assert.deepEqual(h.g.bildir, ['proje_yok'], '404 kendi cümlesiyle kalır');
+});
+test('hata4 Editör: başka proje açılınca ve listeye dönülünce de aynı cümle; proje görünümü kurulduktan sonra yazılır', () => {
+  const kur = islev(ED, 'projeKur'), liste = islev(ED, 'listeGoster');
+  assert.match(kur, /projeGoster\(\);[\s\S]*else if\(bekleyen\.id!==null\)bekleyenDusur\(\);/);
+  assert.match(liste, /if\(bekleyen&&bekleyen\.id!==null\)bekleyenDusur\(\);/);
+  assert.equal(ED.split('birak_geride:').length - 1, 2, 'TR + EN');
+  assert.ok(ED.includes("birak_geride:'Bıraktığın dosyalar eklenmedi. Onlar için açılan boş proje, proje listende duruyor.'"));
+  assert.ok(ED.includes("birak_geride:'The files you dropped weren’t added. The empty project created for them is in your project list.'"));
 });
