@@ -98,7 +98,7 @@ test("TK1 ?v: studyo.css f44 (kaux3) tüm sayfalarda, studyo-video.css f33 video
   const say = { st: 0, vd: 0, av: 0 };
   for (const p of html) {
     const h = readFileSync(p, "utf8");
-    for (const [d, v, a] of [["studyo.css", "f52", "st"], ["studyo-video.css", "f39", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
+    for (const [d, v, a] of [["studyo.css", "f53", "st"], ["studyo-video.css", "f39", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
       const m = h.match(new RegExp(`/assets/${d.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || [];
       if (!m.length) continue;
       assert.deepEqual(m, [`/assets/${d}?v=${v}`], p + " " + d);

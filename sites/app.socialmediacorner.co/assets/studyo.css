@@ -682,8 +682,8 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
   .st-link[aria-current="page"]::before,.st-sekme a[aria-current="page"]::before,.st-sekme-fazla.etkin::before{background:Highlight}
   .st-ust,.st-ust-marka,.st-rail,.st-sekme{border-color:CanvasText}
   .st-ust:not([data-hesap]) .st-hesap-k:has(.st-menu [aria-current="page"]) .st-hesap-d::after,.st-menu a[aria-current="page"]::before{forced-color-adjust:none;background:CanvasText} /* kaux6: çubuk zorunlu renklerde de görünür */
-  /* kaux1 (UX-21): menüdeki Tema ve Yoğunluk segmentinde seçili düğme; katmansız button{color:inherit} kitin HighlightText'ini eziyordu (Highlight üstünde CanvasText) */
-  .st-menu [role="radio"][aria-checked="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  /* kaux1 (UX-21) → ktux15: her sayfadaki kit segmentinde seçili düğme (menüdeki Tema ve Yoğunluk dahil); katmansız button{color:inherit} kitin HighlightText'ini eziyordu (Highlight üstünde CanvasText) */
+  .ck-seg>[role="radio"][aria-checked="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   /* kabukek1 inceleme 7: meşgul menü satırı da ayırt edilir (GrayText); Çıkış yap hariç, CanvasText kalır */
   .st-menu :is(a,button:not([role="radio"]))[aria-busy="true"]:not(#cikis,[data-cikis]){color:GrayText}
   .st-uret,.btn-ana{border:2px solid ButtonText}
@@ -898,6 +898,12 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 .btn-tam{width:100%}
 /* Faz 11 (A7): devre dışı = soluk değil, ayrı yüzey + kesikli kenar (metin --ink2, AA); meşgul (aria-busy) düğme dolgusunu korur */
 .btn:disabled,.btn[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);box-shadow:none;filter:none;cursor:not-allowed}
+/* ktux15: dolgu --danger → CanvasText, yazı --on-danger → Canvas; yazının arkasına çizilen Canvas zemini yazıyı yok ediyordu. Sistem düğme çifti; fare üstünde kenar Highlight, devre dışı GrayText (kesikli kenar .btn:disabled'dan). Meşgulde değişmez */
+@media (forced-colors:active){
+  .btn-tehlike{background:ButtonFace;border-color:ButtonText;color:ButtonText}
+  .btn-tehlike:hover{border-color:Highlight;color:ButtonText;filter:none}
+  .btn-tehlike:disabled,.btn-tehlike[aria-disabled="true"]:not([aria-busy="true"]){background:ButtonFace;border-color:GrayText;color:GrayText}
+}
 .btn[aria-busy="true"]{cursor:progress}
 /* Faz 12 (A7) basılı durum: tokens.css --basili-kay (azaltılmış harekette 0); devre dışı düğme kımıldamaz */
 .btn{transition:background-color var(--ck-t-2) var(--egri),border-color var(--ck-t-2) var(--egri),color var(--ck-t-2) var(--egri),transform var(--ck-t-2) var(--egri)}
