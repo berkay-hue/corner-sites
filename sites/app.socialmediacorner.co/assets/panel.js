@@ -356,7 +356,7 @@
     var ft=d.querySelector('footer.alt');
     if(ft&&!ft.querySelector('.ckb-ac')){
       var kap=ft.querySelector('.alt-site')||ft;
-      var o=el('button','ckb-ac',CT.open);o.type='button';o.setAttribute('data-ck-perf-disla','');
+      var o=el('button','ckb-ac',CT.open);o.type='button';o.lang=EN?'en':'tr';/* ktux15: footer lang=tr kalır, düğme sayfa dilinde */o.setAttribute('data-ck-perf-disla','');
       var kv=null,l=kap.children;
       for(var i=0;i<l.length;i++){var h=l[i].getAttribute&&l[i].getAttribute('href');if(h==='/kvkk#cerez'||h==='/en/privacy#cerez'){kv=l[i];break}if(!kv&&(h==='/kvkk'||h==='/en/privacy'))kv=l[i]}
       if(kv&&kv.classList.contains('bag'))o.classList.add('bag');

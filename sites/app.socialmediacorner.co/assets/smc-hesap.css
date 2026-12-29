@@ -981,8 +981,7 @@ body[data-sayfa="gecmis"] .st-icerik .gc-secbar__eylem{display:flex;flex-wrap:wr
 }
 @media (forced-colors:active){
   body[data-sayfa="gecmis"] .st-icerik .gc-secbar{border:1px solid CanvasText}
-  /* kabuğun tehlike dolgusu (CanvasText zemin + Canvas yazı) Chrome'un metin arka plakasıyla (Canvas) "Sil"i görünmez yapıyor: çubukta düğme sistem düğmesi */
-  body[data-sayfa="gecmis"] .st-icerik .gc-secbar .btn-tehlike{background:ButtonFace;border-color:ButtonText;color:ButtonText}
+  /* ktux15 inceleme B2: "Sil" kabuğun zorunlu renk kuralını alır (studyo.css .btn-tehlike; devre dışı GrayText) */
   body[data-sayfa="gecmis"] .st-icerik .gc-rows>.kayit--secili{outline:2px solid Highlight;outline-offset:-2px}
   body[data-sayfa="gecmis"] .st-icerik .gc-sec-ac[aria-pressed="true"]{border:2px solid Highlight}
 }

@@ -6,7 +6,7 @@
 //    ekrana sığmıyorsa varsayılan; birincil yoksa dokunmaz; dokunma/tıklama/odak/fare ile ölçülür.
 // 3) studyo.css: ≤560 hap sınırı kapsayıcının kalan yeri (46vw yok), A3 kırılma yedeği yerinde; balon inset-inline-end + ekrana sığan
 //    genişlik; data-balon-yer kuralları medya kapsamlı. hak-cip.js'e dokunulmadı (metin/mantık; ?v f29).
-// 4) ?v: panel.js f22, theme.js f22 (gbux11; ve theme.js'in yedek yüklediği panel.js?v=f26), studyo.css f40 tüm sayfalarda; eski sürüm yok.
+// 4) ?v: panel.js f22, theme.js f22 (gbux11; ve theme.js'in yedek yüklediği panel.js?v=f28), studyo.css f40 tüm sayfalarda; eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -210,11 +210,11 @@ test("hak-cip.js değişmedi: yer bilgisi yok, metin kalıpları aynı, ?v f29",
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v: panel.js f22 (gbux11), theme.js f22 (gbux11), studyo.css f42 (gbux12) tüm sayfalarda; theme.js yedeği panel.js?v=f26; eski sürüm yok; hak-cip.js f29", () => {
+test("?v: panel.js f22 (gbux11), theme.js f22 (gbux11), studyo.css f42 (gbux12) tüm sayfalarda; theme.js yedeği panel.js?v=f28; eski sürüm yok; hak-cip.js f29", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.js": "f26", "theme.js": "f26", "studyo.css": "f52", "hak-cip.js": "f43" };
+  const V = { "panel.js": "f28", "theme.js": "f28", "studyo.css": "f54", "hak-cip.js": "f43" };
   const say = {};
   for (const p of html) {
     const h = oku(p);
@@ -226,5 +226,5 @@ test("?v: panel.js f22 (gbux11), theme.js f22 (gbux11), studyo.css f42 (gbux12) 
     }
   }
   assert.ok(say["panel.js"] >= 58 && say["theme.js"] >= 58 && say["studyo.css"] >= 53 && say["hak-cip.js"] >= 40, JSON.stringify(say));
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f26"]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f28"]);
 });
