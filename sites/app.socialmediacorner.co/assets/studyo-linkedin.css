@@ -59,6 +59,11 @@
 /* boş canlı bölgeler (role=status) yer kaplamaz ama erişilebilirlik ağacında kalır: ilk duyuru kaçmaz (display:none değil) */
 .li-ek-dlg .not:empty,.li-ek-yuk-durum:empty{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 
+/* li2ux1: bekleme listesindeki "Ad ve rol ekle" açılırı: açılır olduğu okla belli (.li-ek-sinir deseni) */
+#bekleme details>summary{gap:var(--s1b)}
+#bekleme details>summary::after{content:"";flex:none;width:6px;height:6px;margin-bottom:var(--s-px3);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+#bekleme details[open]>summary::after{margin:var(--s-px3) 0 0;transform:rotate(-135deg)}
+
 /* --- L8 O13 ortak medya satırı (Medya ekle penceresi + Kendi medyan): 48 px kare küçük resim, ad, "tür · süre/sayfa · boyut";
    işaretli satır nötr: kalın --ink kenar + ✓ rozet (amber yok); Sil satırın içinde hayalet ikon (--kb-kontrol: 32, kaba işaretçide 44) --- */
 .li-medya-liste{display:flex;flex-direction:column;gap:var(--s1b);margin:0;padding:0;list-style:none;min-width:0}
@@ -189,9 +194,10 @@
 #d-bos .st-ornek:hover{background:var(--yuzey-hover)}
 #d-bos .st-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin));box-shadow:none}
 
-/* yükleme · hata · duvar: tuvalde ortalı kartlar */
+/* yükleme · hata · duvar: tuvalde ortalı kartlar; hata metni kartın içinde sola hizalı, en çok 64ch (duvarla aynı okuma) */
 #d-yuk{max-width:560px;min-height:0;margin-block:auto}
-#d-hata{max-width:480px;min-height:0;margin-block:auto;padding:var(--g4) var(--g3);border-color:var(--line);background:var(--surface)}
+#d-hata{max-width:480px;min-height:0;margin-block:auto;padding:var(--g4) var(--g3);align-items:flex-start;text-align:left;border-color:var(--line);background:var(--surface)}
+#d-hata>p{max-width:64ch}
 #d-duvar{max-width:920px;min-height:0;margin-block:auto}
 @container kr (min-width:760px){#d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
 @container kr (max-width:759.98px){#d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1fr)}}
@@ -262,7 +268,10 @@
 .li-mk-birak{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s0);width:100%;min-height:88px;padding:var(--s3);border:1.5px dashed var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink);text-align:center;cursor:pointer}
 .li-mk-birak .ikon{width:var(--ikon-m);height:var(--ikon-m);color:var(--accent-strong)}
 .li-mk-birak b{font-weight:var(--w-600)}
-.li-mk-birak span{font:var(--t-12);color:var(--ink2)}
+.li-mk-birak>span{font:var(--t-12);color:var(--ink2)}
+/* dokunmatikte sürükleme yok: adı yalnız "Cihazdan dosya seç" (görünmeyen yarı erişilebilir addan da düşer) */
+.li-mk-kaba{display:none}
+@media (pointer:coarse){.li-mk-ince{display:none}.li-mk-kaba{display:inline}}
 .li-mk-birak:hover,.li-mk-birak.li-mk-ustunde{border-color:var(--accent-strong);background:var(--accent-soft)}
 .li-mk-birak:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .li-mk-birak[aria-busy="true"]{cursor:progress;opacity:.7}
@@ -540,8 +549,8 @@
 
 /* B8-1: hata kartının alt bölümü sütun: eylem → kod (ayrı satır) → istek no (ilk 8 karakter, tamamı title'da) + kopyala simge düğmesi.
    Mono yalnız değerlerde (ck-durum__kod dili). */
-#d-hata .st-hata-alt{flex-direction:column;align-items:center;gap:var(--s2)}
-#d-hata .st-kod{display:flex;flex-direction:column;align-items:center;gap:var(--s0);margin:0;font:var(--t-12);color:var(--ink2);text-align:center}
+#d-hata .st-hata-alt{flex-direction:column;align-items:flex-start;gap:var(--s2)}
+#d-hata .st-kod{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s0);margin:0;font:var(--t-12);color:var(--ink2);text-align:left}
 #d-hata .li-kod-satir{display:inline-flex;align-items:center;gap:var(--s1)}
 #d-hata .li-kod-deger{font:var(--f-sayac);color:var(--ink2)}
 #d-hata .li-istek-kopya{width:var(--kb-kontrol);min-width:var(--kb-kontrol);height:var(--kb-kontrol);min-height:var(--kb-kontrol);padding:0;color:var(--ink2)}
@@ -569,10 +578,13 @@
 #form .li-ornek-cipler .st-ornek:hover{background:var(--yuzey-hover);border-color:var(--edge)}
 #konu:not(:placeholder-shown)~.li-ornek-sira{display:none}
 @media (min-width:1024px){.li-ornek-sira{display:none}}
-@media (max-width:1023px){#d-bos .st-ornekler{display:none}}
+/* li2ux1: ≤1023 boş önizleme formun altında yalnız yer kaplar: bölme gizli; üretim başlayınca (#d-bos hidden) açılır. */
+@media (max-width:1023px){#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}}
+/* li2ux1: ≤1023 "Kendi medyan" listesi doluyken hazır konu çipleri gizli: liste ile birincil düğme arası kısalır, konu alanı ve ipucu durur. */
+@media (max-width:1023px){#form:has(#li-mk:not([hidden]) #li-mk-sec:not([hidden]) #li-mk-liste:not([hidden])) .li-ornek-sira{display:none}}
 
-/* A1-7: konu sayacı yalnız 240 karakterden sonra (studyo-linkedin.js konuSayacYaz; hidden) */
-#konu-sayac[hidden]{display:none}
+/* A1-7 + li2ux1: sayaçlar yalnız sınırın %80'inden sonra (studyo-linkedin.js sayacGoster; hidden) */
+:is(#konu-sayac,#hedef-sayac,#stil-sayac)[hidden]{display:none}
 
 /* A1-2 + N5: marka sesi seçiliyken "Yazı tarzı örneği" içinde tek satır (studyo-linkedin.js stilSesYaz) */
 .li-stil-ses{margin:0;color:var(--ink2)}
@@ -584,7 +596,8 @@
    hak satırı, form notu ve KVKK arasındaki boşluk eski çubuktaki gibi s2 (form aralığı --yaz-ara geri alınır).
    Odaklanan alan düğmenin altında kalmaz: kök kaydırma payı = (≤860 alt çubuk +) düğme çubuğu.
    Düğme kendi yerindeyken de alttaki örtülerin (≤860 "Menü" çubuğu + safe-area, ilk ziyarette çerez bandı) üstünde yapışır: bottom bu
-   payı taşır, sabitGozle rootMargin'i bottom'dan okur. Yapışınca studyo.css A7'nin alt çubuk dolgusu (--ck-alt-ortu) eklenmez (pay zaten
+   payı tek yerden taşır (#form --li-alt-pay, yalnız ≤860; ayrı bottom kuralı yok: önekli seçici onu ezerdi, düğme "Menü"nün altında
+   kalırdı), sabitGozle rootMargin'i bottom'dan okur. Yapışınca studyo.css A7'nin alt çubuk dolgusu (--ck-alt-ortu) eklenmez (pay zaten
    bottom'da): dolgu s2 kalır, çubuk yükseklik değiştirip sıçramaz. Yapışınca üst çizgi görünür (aynı önekle; saydam kenarı ezer); aşağı
    bakan gölge alta yapışık çubukta görünmediği için yok.
    L13 inceleme #2: plan bilgisi alınamadıysa (#st-kota-uyari görünür) düğme yapışmaz: kilitli gri düğme ekranın altında nedeni ekran dışında
@@ -593,18 +606,18 @@
 @media (max-width:1023px){
   #form .li-gonder{display:contents}
   #form .li-gonder>:not(.li-gonder-dugme){margin-top:calc(var(--s2) - var(--yaz-ara))}
-  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s2) var(--lk-k);border-top:1px solid transparent;background:var(--surface)}
-  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:sticky;bottom:calc(var(--li-alt-pay,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s2) var(--lk-k);border-top:1px solid transparent;background:var(--surface)}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}
   html:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))){scroll-padding-bottom:calc(var(--kontrol-b) + 2 * var(--s2) + var(--cerez-h,0px) + var(--s4))}
 }
 @media (max-width:860px){
-  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
+  #form{--li-alt-pay:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))}
   #form .li-gonder-dugme[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))}
   html:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--kontrol-b) + 2 * var(--s2) + var(--cerez-h,0px) + var(--s4))}
 }
 @media (forced-colors:active){
   #form .li-ornek-cipler .st-ornek{border-color:ButtonText}
-  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:CanvasText}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme[data-ck-sabit]{border-top-color:CanvasText}
 }
 /* ================= L14 · açık bildirim sayfa sonunu örtmez (L3 notu) =================
    Eylemli toast (Geri al) kendiliğinden kapanmaz; sayfanın sonundaki kayıt satırı (#kayit-not) altında kalıyordu (1280'de sağ alt, 390'da
@@ -617,5 +630,5 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 }
 @media print{
   .li-ornek-sira{display:none}
-  #form .li-gonder-dugme{position:static}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:static}
 }

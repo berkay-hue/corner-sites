@@ -58,15 +58,16 @@ class E {
     return s.split(',').some((p) => { p = p.trim(); const m = /^([a-z]+)?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(p); if (!m) throw new Error('seçici: ' + p);
       return (!m[1] || this.localName === m[1]) && (!m[2] || this.classList.contains(m[2])) && (!m[3] || (m[4] == null ? this.hasAttribute(m[3]) : this.getAttribute(m[3]) === m[4])); });
   }
+  contains(x) { return x === this || this.tum().includes(x); }
   querySelector(s) { return this.tum().find((x) => x.esles(s)) || null; }
 }
 const BAG = { odak: null, tik: [], not: null };
-function baglam({ en = false, ekli = null, mkId = null, kutular = [] } = {}) {
+function baglam({ en = false, ekli = null, mkId = null, kutular = [], dar = false } = {}) {
   const idler = {};
   const kok = new E('div');
   const kayit = (e, id) => { if (id) e.setAttribute('id', id); idler[e.id] = e; return e; };
   const c = {
-    SAF, EN: en, T: (a, b) => (en ? b : a), MEDYA_ILK: 4,
+    SAF, EN: en, T: (a, b) => (en ? b : a), MEDYA_ILK: 4, MEDYA_ILK_DAR: 2, DAR: { matches: dar },
     not: (m, t) => { BAG.not = [m, t]; },
     st: { ek: [ekli ? { id: ekli } : null], i: 0 }, ek: { kutu: null, tumu: false, dlgUrl: [] }, mk: { id: mkId, tumu: false, url: [] },
     d: { createElement: (t) => new E(t), getElementById: (id) => idler[id] || null },
@@ -78,7 +79,7 @@ function baglam({ en = false, ekli = null, mkId = null, kutular = [] } = {}) {
     kayit, kok
   };
   vm.createContext(c);
-  vm.runInContext(['ekTurAd', 'medyaAd', 'medyaKucuk', 'medyaSatir', 'tumuYaz', 'tumuGoster', 'satir', 'mkOge', 'yukDurum', 'yukEylem', 'yukTekrar']
+  vm.runInContext(['ekTurAd', 'medyaAd', 'medyaKucuk', 'medyaSatir', 'medyaIlk', 'tumuYaz', 'tumuGoster', 'satir', 'mkOge', 'yukDurum', 'yukEylem', 'yukTekrar']
     .map((f) => govde(LI, 'function ' + f + '(')).join('\n'), c);
   kutular.forEach((k) => { const b = new E('button'); b.className = 'li-ek-kutu'; b.setAttribute('data-ek-sec', k); kok.appendChild(b); });
   return c;
@@ -176,39 +177,39 @@ test('A3-3: en çok 4 satır + "Tümünü göster (n)" başlık satırında; aç
   const kur = (o) => {
     const c = baglam(o);
     const kap = new E('section'), bas = new E('div'), ul = c.kayit(new E('ul'), 'li-ek-liste'); bas.className = 'li-medya-bas'; kap.appendChild(bas); kap.appendChild(ul);
-    [KAR, VID, GOR, PDF, WEBM].forEach((k) => ul.appendChild(c.satir(k)));
+    [KAR, VID, GOR, PDF, KAR, WEBM].forEach((k) => ul.appendChild(c.satir(k)));
     return { c, bas, ul };
   };
   const { c, bas, ul } = kur({});
   c.tumuYaz(ul, 'li-ek-tumu', false);
-  assert.deepEqual(ul.children.map((x) => x.hidden), [false, false, false, false, true]);
+  assert.deepEqual(ul.children.map((x) => x.hidden), [false, false, false, false, true, true]);
   const b = bas.children[0];
   assert.ok(b, 'düğme başlık satırına kuruldu (.li-medya-bas)');
   assert.equal(b.className, 'btn btn-hafif btn-kucuk li-medya-tumu'); assert.equal(b.id, 'li-ek-tumu');
-  assert.equal(b.getAttribute('aria-controls'), 'li-ek-liste'); assert.equal(b.textContent, 'Tümünü göster (5)'); assert.equal(b.hidden, false);
+  assert.equal(b.getAttribute('aria-controls'), 'li-ek-liste'); assert.equal(b.textContent, 'Tümünü göster (6)'); assert.equal(b.hidden, false);
   c.kayit(b);
   BAG.odak = null;
   c.tumuGoster(b);
   assert.equal(c.ek.tumu, true);
-  assert.deepEqual(ul.children.map((x) => x.hidden), [false, false, false, false, false]);
+  assert.deepEqual(ul.children.map((x) => x.hidden), [false, false, false, false, false, false]);
   assert.equal(b.hidden, true, 'açılınca düğme gizlenir');
   assert.equal(BAG.odak, ul.children[4].firstChild, 'odak ilk yeni satıra');
   // 4 ya da daha az: düğme yok
   const az = baglam({}); const ul2 = az.kayit(new E('ul'), 'x'); new E('section').appendChild(ul2); [KAR, VID].forEach((k) => ul2.appendChild(az.satir(k)));
   az.tumuYaz(ul2, 'li-x-tumu', false);
   assert.equal(az.d.getElementById('li-x-tumu'), null); assert.ok(ul2.children.every((x) => !x.hidden));
-  // ekli satır 5. sırada: liste açık gelir, düğme kurulmaz
+  // ekli satır 6. sırada: liste açık gelir, düğme kurulmaz
   const k2 = kur({ ekli: WEBM.id });
   k2.c.tumuYaz(k2.ul, 'li-ek-tumu', false);
   assert.ok(k2.ul.children.every((x) => !x.hidden)); assert.equal(k2.bas.children.length, 0);
   // EN
   const k3 = kur({ en: true }); k3.c.tumuYaz(k3.ul, 'li-ek-tumu', false);
-  assert.equal(k3.bas.children[0].textContent, 'Show all (5)');
+  assert.equal(k3.bas.children[0].textContent, 'Show all (6)');
   // pencere kapanınca ilk 4'e döner; tıklamalar yönlendirilir
   assert.match(govde(LI, 'function ekDlgTemiz('), /ek\.tumu=false;/);
   assert.match(govde(LI, 'function ekKur('), /if\(\(b=t\.closest\('\.li-medya-tumu'\)\)\)\{tumuGoster\(b\);return\}/);
   assert.match(govde(LI, 'function mkKur('), /else if\(b\.classList\.contains\('li-medya-tumu'\)\)tumuGoster\(b\);/);
-  assert.equal(LI.match(/var MEDYA_ILK=(\d+);/)[1], '4');
+  assert.equal(LI.match(/var MEDYA_ILK=(\d+),/)[1], '4');
   for (const [ad, s, h3, p] of [['TR', TR, 'Bu tarayıcıdaki medyan', 'Bu tarayıcıdaki medyan'], ['EN', EN, 'Your media in this browser', 'Your media in this browser']]) {
     assert.ok(s.includes('<div class="li-medya-bas"><h3 id="li-ek-b1">' + h3 + '</h3></div>\n          <ul class="li-medya-liste li-ek-liste"'), ad + ': pencere başlık satırı listenin hemen önünde');
     assert.ok(s.includes('<div class="li-medya-bas"><p class="li-mk-bas" id="li-mk-bas">' + p + '</p></div>\n              <ul class="li-medya-liste li-mk-liste"'), ad + ': Kendi medyan başlık satırı');
@@ -394,10 +395,10 @@ test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan b
   assert.match(LI, /function ekDb\(\)\{return new Promise\(function\(ok,red\)\{/);
 });
 
-test('L8 ?v: studyo-linkedin.css f38, .js f36 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L8 ?v: studyo-linkedin.css f40, .js f40 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f38"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f38"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f40"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f40"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });

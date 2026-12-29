@@ -57,10 +57,12 @@ test("benzerUygula yalnız IG/Reels cfg'sinde, S.kaydet nesnesinin içinde; Link
 test("B4: \"Özgün ol\" / \"Be original\" yönergesi hiçbir istemci dosyasında yok; #hedef alanı ve sınırı aynen", () => {
   for (const [ad, src] of Object.entries({ ...LI_SRC, araclar: AR, kabuk: KABUK }))
     assert.doesNotMatch(src, /Özgün ol:|Be original:|özgünlük yönergesi/, ad);
-  // kabuk #hedef'e hiç yazmaz (konuyu ve notu yazar); hedef alanı sınırı HTML'deki maxlength ile aynı kalır
+  // kabuk #hedef'e hiç yazmaz (konuyu ve notu yazar); blog hedef alanı sınırı HTML'deki maxlength ile aynı kalır; LinkedIn'de maxlength yok (li2ux1: metin sessizce kesilmez), sınır dogrula'da
   assert.doesNotMatch(KABUK, /\$\('#hedef'\)\.value=|hedef\.value=/);
-  for (const [f, n] of [["index.html", 200], ["en/index.html", 200], ["blog.html", 300], ["en/blog.html", 300]])
+  for (const [f, n] of [["blog.html", 300], ["en/blog.html", 300]])
     assert.match(oku(f), new RegExp(`id="hedef" name="goal" maxlength="${n}"`), f);
+  for (const f of ["index.html", "en/index.html"]) assert.match(oku(f), /id="hedef" name="goal" (?!maxlength)/, f);
+  assert.match(oku("assets/studyo-linkedin.js"), /hedefMax:200/);
   for (const src of [AR]) assert.doesNotMatch(fnKaynak(src), /innerHTML|confirm\(|alert\(|prompt\(/);
 });
 
