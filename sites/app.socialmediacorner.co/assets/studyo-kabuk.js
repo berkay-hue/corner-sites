@@ -72,7 +72,9 @@ var KAYNAK={top:'top',error:'error',limit:'limit',footer:'footer',result:'result
 function depo(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 function oturumDepo(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}return null}
 function uuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}var a=new Uint8Array(16);crypto.getRandomValues(a);a[6]=a[6]&15|64;a[8]=a[8]&63|128;var h=Array.prototype.map.call(a,function(x){return(256+x).toString(16).slice(1)}).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
-function anonAl(){if(D.anon)return D.anon;var a=depo('smc-anon');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a||'')){a=uuid();depo('smc-anon',a)}return(D.anon=a)}
+/* kaux8b: anonim kimlik kuralı ve /gen/quota gövdesi giris-kapisi.js'te (window.smcHakIstek); kapı yüklenemediyse aynı kural burada (kimlik kalıcı kalır) */
+function anonAl(){if(D.anon)return D.anon;var f=window.smcHakIstek;if(typeof f==='function')return(D.anon=f.anon());
+  var a=depo('smc-anon');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a||'')){a=uuid();depo('smc-anon',a)}return(D.anon=a)}
 function gunAl(){try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});return p.year+'-'+p.month+'-'+p.day}catch(e){return ''}}
 function retAl(){var s=depo('smc-son'),b=gunAl();if(!b)return null;if(!/^\d{4}-\d\d-\d\d$/.test(s||''))return 'ret0';var f=Math.round((Date.parse(b)-Date.parse(s))/864e5);return !(f>0)?null:f===1?'ret1':f<=7?'ret2_7':'ret8'}
 function dilAl(){return EN?'en':'tr'}
@@ -105,15 +107,26 @@ function stokDenemeAl(t){if(t&&typeof t.limit==='number'&&typeof t.used==='numbe
 function duvarSc(){if(D.giris)return 'giris';if(D.dBitti)return 'deneme';if(D.hakScope==='plan'&&D.plan==='demo')return 'demo';return /^(global|plan|user)$/.test(D.hakScope)?D.hakScope:'user'}
 
 /* ---- istek: jeton yalnız üretim uçlarına ve /gen/quota'ya (A9b: plan ve aylık hak); dış AbortController (Vazgeç) verilebilir ---- */
-function post(yol,govde,ms,kalici,dis){
+/* kaux8b: hz = hazır istek {secenek, on}: /gen/quota seçenekleri ortak kaynaktan gelir, on = giris-kapisi.js'in erken sözü (yoksa null) */
+function post(yol,govde,ms,kalici,dis,hz){
   if(!window.fetch||!API)return Promise.reject({kod:'ag'});
-  var ac=dis||(window.AbortController?new AbortController():null),tm=ac&&ms?setTimeout(function(){ac.abort()},ms):null,
-      o={method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(govde),credentials:'omit',cache:'no-store'};
+  var ac=dis||(window.AbortController?new AbortController():null),tm=ac&&ms?setTimeout(function(){ac.abort();if(hz&&hz.on)hz.on.iptal()},ms):null,
+      o=hz?hz.secenek:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(govde),credentials:'omit',cache:'no-store'};
   if(ac)o.signal=ac.signal;if(kalici)o.keepalive=true;
-  if(JETON_YOL.test(yol)){var tk=oturumJeton();if(tk)o.headers.authorization='Bearer '+tk}
-  return fetch(API+yol,o).then(function(r){clearTimeout(tm);if(r.status===204)return {};return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',status:r.status,scope:j.scope,charged:!!j.charged,left:j.left,cap:j.cap,reset_at:j.reset_at,field:j.field,plan:j.plan,month:j.month,kind:j.kind,trial_ended:j.trial_ended,trial_ends_at:j.trial_ends_at,need:j.need,trial_used:j.trial_used,stock_trial:j.stock_trial}},function(){throw {kod:'genel',status:r.status}})},
+  if(!hz&&JETON_YOL.test(yol)){var tk=oturumJeton();if(tk)o.headers.authorization='Bearer '+tk}
+  return (hz&&hz.on?hz.on.p:fetch(API+yol,o)).then(function(r){clearTimeout(tm);if(r.status===204)return {};return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',status:r.status,scope:j.scope,charged:!!j.charged,left:j.left,cap:j.cap,reset_at:j.reset_at,field:j.field,plan:j.plan,month:j.month,kind:j.kind,trial_ended:j.trial_ended,trial_ends_at:j.trial_ends_at,need:j.need,trial_used:j.trial_used,stock_trial:j.stock_trial}},function(){throw {kod:'genel',status:r.status}})},
     function(e){clearTimeout(tm);throw {kod:D.vazgec?'vazgec':e&&e.name==='AbortError'?'zaman':'ag'}});
 }
+/* kaux8b: giris-kapisi.js'in <head>'de başlattığı söz (window.smcOnIstek[k]); tek kullanımlık, hak-cip.js ve smc-hesap.js onAl ile aynı kural */
+function onAl(k,tok,govde){var o=window.smcOnIstek,s=o&&o[k];if(!o||typeof o!=='object')return null;
+  try{delete o[k]}catch(e){o[k]=undefined}if(!o.me&&!o.quota){try{delete window.smcOnIstek}catch(e){window.smcOnIstek=undefined}}
+  if(!s||!s.p||typeof s.ayni!=='function')return null;if(!s.ayni(tok,govde)){try{s.iptal()}catch(e){}return null}return s}
+/* tek /gen/quota yolu. Erken sözü yalnız sayfanın ilk sorgusu (açılış) alır; Tekrar dene, çevrimiçi olma ve bfcache dönüşü hep yeni istektir.
+   Belirteç her çağrıda yeniden okunur: arada çıkış ya da hesap değişimi olduysa söz tutmaz, iptal edilir ve istek güncel oturumla atılır */
+var hakSoruldu=false;
+function hakSor(){var f=window.smcHakIstek,ilk=!hakSoruldu;hakSoruldu=true;
+  if(typeof f!=='function'||!API)return post('/gen/quota',{anon:anonAl()},10000);
+  var t=oturumJeton(),q=f(t,anonAl());return post('/gen/quota',null,10000,false,null,{secenek:q.secenek,on:ilk?onAl('quota',t,q.govde):null})}
 /* GET: yalnız /gen/stock (Pexels araması; hak düşmez). A9b: Pexels Pro/Enterprise'da; girişliyse Bearer jeton gider, anonimde gitmez.
    25.11: Demo/Basic'te 1 deneme görseli; ekleme öncesi POST /gen/stock/use (Studyo.stokKullan) hakkı düşer.
    403 plan → {kod:'plan',need:'pro',trial_used?} (kurgu kilidi gösterir) */
@@ -1020,7 +1033,7 @@ function avBildir(r){var H=window.smcHak;if(H&&typeof H.av==='function')H.av(r)}
 function quotaSor(ilk,donus){
   if(!API){hakKapali();avBildir(null);return}
   D.hakSoruluyor=true;
-  return D.hakSoz=post('/gen/quota',{anon:anonAl()},10000).then(function(r){
+  return D.hakSoz=hakSor().then(function(r){
     D.hakSoruluyor=false;D.hakHata='';
     D.acik=true;depo('smc-acik','1');hakAl(r);avBildir(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
     try{d.dispatchEvent(new CustomEvent('studyo:hak'))}catch(e){}
@@ -1484,7 +1497,7 @@ function hakHafif(donus){
   if(!$('#hak'))return;
   if(!donus||D.hakBilinmez){D.hakBilinmez=true;hakYaz()}
   if(!API){avBildir(null);return}
-  return post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});
+  return hakSor().then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});
 }
 /* kaux2 (VE-1): hak-cip.js smcHak.tazele() Stüdyo sayfalarında buraya gelir (bfcache dönüşü): tek /gen/quota; hap, duvar ve form altı
    satırını kabuk kendisi çizer (formlu sayfada quotaSor, formsuzda hakHafif). Sorgu sürerken yeni istek atılmaz, aynı söz döner. */

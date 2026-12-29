@@ -371,8 +371,8 @@ test("byux10 inceleme #2 çip: dokunuşta konu ekran dışındaysa (IG/Reels: ö
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push(readFileSync(p, "utf8")); } return l; }
 test("?v: studyo-kabuk.js f62 (byux12a; byux10 f60) kabuk yükleyen her sayfada (20, TR + EN); eski sürüm yok", () => {
   const H = htmlGez(SITE);
-  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f68")).length;
+  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f70")).length;
   assert.equal(say, 20);
-  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f68")/.test(h)).length, 0);
-  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f68"));
+  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f70")/.test(h)).length, 0);
+  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f70"));
 });

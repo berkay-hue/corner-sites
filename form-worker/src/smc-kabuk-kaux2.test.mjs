@@ -280,9 +280,12 @@ test("4b) K smcKabukHak: formsuz sayfada hakHafif(true); sürerken aynı söz, b
 });
 
 test("4c) K: quotaSor ve hakHafif sözü döndürür (D.hakSoz), istek yolu aynı", () => {
-  assert.ok(K.includes("  D.hakSoruluyor=true;\n  return D.hakSoz=post('/gen/quota',{anon:anonAl()},10000).then(function(r){"));
-  assert.ok(K.includes("  return post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});"));
+  assert.ok(K.includes("  D.hakSoruluyor=true;\n  return D.hakSoz=hakSor().then(function(r){"));
+  assert.ok(K.includes("  return hakSor().then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});"));
+  /* kaux8b: iki yol da hakSor'dan geçer; /gen/quota yalnız orada (kaynak var / kaynak yok dalları) */
+  assert.equal((K.match(/\bhakSor\(\)\./g) || []).length, 2);
   assert.equal((K.match(/post\('\/gen\/quota'/g) || []).length, 2);
+  assert.equal((kes(K, "function hakSor(){", "\n  var t=").match(/post\('\/gen\/quota'/g) || []).length, 1);
   /* açılış çağrıları değişmedi */
   assert.ok(K.includes("  if(!form){hakHafif();return}")); assert.ok(K.includes("  quotaSor(true);\n"));
 });
@@ -295,7 +298,7 @@ function qKur(D0 = {}, { hata = null, yanit = { left: 0, cap: 40, scope: "plan" 
   const D = { view: "bos", left: 36, hakBilinmez: false, hakHata: "", mesgul: false, kartVar: false, scope: "", ...D0 };
   const uretB = { removeAttribute: () => {} };
   const ctx = { D, API: "https://api", uretB, hakGeldi: false, d: { dispatchEvent() {} }, CustomEvent: class {},
-    post: () => (hata ? Promise.reject(hata) : Promise.resolve(yanit)), anonAl: () => "", depo: () => {}, avBildir: () => {}, tsYukle: () => {}, hakTekrarDuyur: () => {},
+    hakSor: () => (hata ? Promise.reject(hata) : Promise.resolve(yanit)), anonAl: () => "", depo: () => {}, avBildir: () => {}, tsYukle: () => {}, hakTekrarDuyur: () => {},
     hakAl: (r) => { D.left = r.left; }, hakKapali: () => {}, goster: (v) => { k.goster.push(v); D.view = v; }, duvarGoster: (sc, odak) => { k.duvar.push([sc, odak]); D.view = "duvar"; },
     duvarSc: () => "plan", kotaUyariYaz: () => { k.uyari++; return true; }, hakYaz: () => { k.yaz++; }, hakHataMetni: () => "", durum: (m) => { k.durum.push(m); }, kotaBaslik: () => "başlık",
     $: () => ({}) };
@@ -356,7 +359,7 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f37", 41], "studyo-kabuk.js": ["f68", 20], "smc-hesap.js": ["f115", 33] };
+  const V = { "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f39", 41], "studyo-kabuk.js": ["f70", 20], "smc-hesap.js": ["f115", 33] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -364,5 +367,5 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["gorsel.html", "en/visual.html"], ["video.html", "en/video.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f55" defer') && oku(x).includes('/assets/hak-cip.js?v=f37" defer'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f55" defer') && oku(x).includes('/assets/hak-cip.js?v=f39" defer'), x);
 });

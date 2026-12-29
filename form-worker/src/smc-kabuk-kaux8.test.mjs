@@ -9,8 +9,9 @@
 // 4) ust-hesap.js (UH): studyoBasla sözü alır (12 sn sınırı aynı); meTazele/uyelikYokla almaz.
 // 5) hak-cip.js (HC): yalnız ilk sor() sözü alır (gövde birebir); tazeleme yeni istek; 10 sn sınırı sözü de iptal eder.
 // 6) Uçtan uca: GK + J/UH/HC tüketimi → sayfa başına kabuk isteği 2 (Stüdyo'da /gen/quota K'den), çift istek 0, sonra smcOnIstek undefined.
-// 7) HTML: 22 hesap sayfası data-erken="me quota", 18 Stüdyo sayfası "me"; kapı <head>'de, kabuk betiklerinden önce. CSP aynı. Metin yok.
-// 8) ?v: giris-kapisi.js g4 (40), smc-hesap.js f113 (33), ust-hesap.js f49 (43), hak-cip.js f37 (41); studyo-kabuk.js f68 (20) değişmedi.
+// kaux8b: /gen/quota gövdesi ve seçenekleri tek kaynaktan (GK window.smcHakIstek); Stüdyo da "me quota", sözü K alır (smc-kabuk-kaux8b.test.mjs).
+// 7) HTML: 22 hesap + 18 Stüdyo sayfası data-erken="me quota"; kapı <head>'de, kabuk betiklerinden önce. CSP aynı. Metin yok.
+// 8) ?v: güncel sürümler testin V tablosunda.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -41,7 +42,7 @@ function gkPencere({ yerel = {}, oturum = {}, erken = "me quota", api = "https:/
   const ag = agKur(), git = [], dinle = {};
   const script = { getAttribute: (k) => (k === "data-erken" ? erken : null) };
   const w = { location: { hostname: host, pathname: yol, search: "", hash, replace: (u) => git.push(u) }, sessionStorage: depo(oturum), localStorage: depo(yerel), URLSearchParams, Promise, JSON,
-    AbortController: AC, fetch: ag.fetch, addEventListener: (t, f) => { (dinle[t] = dinle[t] || []).push(f); },
+    AbortController: AC, crypto: globalThis.crypto, Uint8Array, fetch: ag.fetch, addEventListener: (t, f) => { (dinle[t] = dinle[t] || []).push(f); },
     document: { currentScript: erken == null ? { getAttribute: () => null } : script, querySelector: (s) => (s === 'meta[name="api-base"]' && api != null ? { getAttribute: () => api } : null) } };
   w.window = w;
   vm.runInNewContext(GK, w);
@@ -57,24 +58,21 @@ test("1a) GK hesap sayfası (data-erken=\"me quota\"): iki istek <head>'de; alan
   assert.equal(me.u, "https://api.socialmediacorner.co/auth/me");
   assert.deepEqual(JSON.parse(JSON.stringify({ ...me.o, signal: !!me.o.signal })), { method: "GET", headers: { Accept: "application/json", Authorization: "Bearer " + TOK }, credentials: "omit", cache: "no-store", mode: "cors", signal: true });
   assert.equal(q.u, "https://api.socialmediacorner.co/gen/quota");
-  assert.deepEqual(JSON.parse(JSON.stringify({ ...q.o, signal: !!q.o.signal })), { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOK }, body: JSON.stringify({ anon: ANON }), signal: true });
+  assert.deepEqual(JSON.parse(JSON.stringify({ ...q.o, signal: !!q.o.signal })), { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOK }, body: JSON.stringify({ anon: ANON }), credentials: "omit", cache: "no-store", signal: true });
   assert.deepEqual(Object.keys(w.smcOnIstek).sort(), ["me", "quota"]);
   for (const k of ["me", "quota"]) assert.deepEqual(Object.keys(w.smcOnIstek[k]).sort(), ["ayni", "iptal", "p"]);
   // J istek() ile UH istek() /auth/me seçenekleri (kaynak): aynı başlık, credentials, cache, mode
   assert.ok(J.includes("var h={'Accept':'application/json'},tok=tokenAl(),o={method:yontem||'GET',headers:h,credentials:'omit',cache:'no-store',mode:'cors'},z=null;"));
   assert.ok(UH.includes("var tok=tokenAl(),h={'Accept':'application/json'},o={method:yontem||'GET',headers:h,credentials:'omit',cache:'no-store',mode:'cors'},z=null;"));
-  // HC sor(): aynı başlık ve gövde
-  assert.ok(HC.includes("h={'Content-Type':'application/json'},g=JSON.stringify({anon:anon()})"));
-  assert.ok(HC.includes("fetch(API+'/gen/quota',{method:'POST',headers:h,body:g,signal:ctl?ctl.signal:undefined})"));
+  // HC sor(): gövde ve seçenekler GK'nin tarifinden (kaux8b), sözle birebir
+  assert.ok(HC.includes("function hakIstek(t){if(typeof window.smcHakIstek==='function')return window.smcHakIstek(t);"));
+  assert.ok(HC.includes("(on?on.p:fetch(API+'/gen/quota',o))"));
 });
 
-test("1b) GK Stüdyo (data-erken=\"me\"): yalnız /auth/me; /gen/quota studyo-kabuk.js'in kendi gövdesiyle (anon üretir) — başlatılmaz", () => {
+test("1b) GK data-erken=\"me\": yalnız /auth/me (istek listesi sayfanın özniteliğinden)", () => {
   const { w, ag } = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON }, erken: "me", yol: "/" });
   assert.deepEqual(ag.cagri.map((c) => c.u), ["https://api.socialmediacorner.co/auth/me"]);
   assert.deepEqual(Object.keys(w.smcOnIstek), ["me"]);
-  // K'nin gövdesi/seçenekleri farklı (anonAl üretir; credentials/cache) → K değişmedi, söz almaz
-  assert.ok(K.includes("function anonAl(){if(D.anon)return D.anon;var a=depo('smc-anon');if(!/^[0-9a-f]{8}-"));
-  assert.ok(!/smcOnIstek|\bonAl\(/.test(K), "K erken söz almaz");
 });
 
 test("1c) GK istek yok: misafir (yönlendirir), data-erken yok, api-base yok, örnek kip #ornek / yerelde #oturum; boş data-erken", () => {
@@ -97,8 +95,9 @@ test("1d) GK belirteç kuralı: /auth/me yalnız düz değer (J/UH tokenAl, önc
   const k = gkPencere({ oturum: { "smc-oturum": JSON.stringify({ token: TOK2 }) }, yerel: { "smc-oturum": TOK } });
   assert.equal(k.ag.cagri[0].o.headers.Authorization, "Bearer " + TOK, "/auth/me: düz değer localStorage'dan (J ile aynı)");
   assert.equal(k.ag.cagri[1].o.headers.Authorization, "Bearer " + TOK2, "/gen/quota: HC gibi sessionStorage {token}");
-  // smc-anon yoksa gövde HC gibi boş anon
-  assert.equal(gkPencere({ yerel: { "smc-oturum": TOK } }).ag.cagri[1].o.body, '{"anon":""}');
+  // smc-anon yoksa üretilir ve aynı anahtara yazılır (kaux8b; sunucu UUID ister, boş anon 400 dönerdi)
+  const y = gkPencere({ yerel: { "smc-oturum": TOK } }), ya = JSON.parse(y.ag.cagri[1].o.body).anon;
+  assert.match(ya, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(y.w.localStorage.getItem("smc-anon"), ya);
 });
 
 test("1e) GK güvenlik: nesnede belirteç/yanıt gövdesi yok; ayni yalnız aynı belirteç+gövdede; load'da alınmayan söz iptal+silinir; pageshow persisted da siler", async () => {
@@ -124,11 +123,11 @@ test("1e) GK güvenlik: nesnede belirteç/yanıt gövdesi yok; ayni yalnız ayn�
   assert.equal(c.w.smcOnIstek, undefined);
 });
 
-/* ================= 2) onAl (J, UH, HC aynı) ================= */
+/* ================= 2) onAl (J, UH, HC, K aynı) ================= */
 const ON_AL = (src) => kes(src, "function onAl(k,tok,govde){", "return s}");
 function onAlKur(w, src = J) { const c = { window: w }; vm.runInNewContext(ON_AL(src) + "\nthis.onAl=onAl;", c); return c.onAl; }
-test("2a) onAl üç dosyada birebir aynı; tek kullanımlık (anahtar silinir, ikisi alınınca nesne silinir); eşleşmezse iptal + null", () => {
-  assert.equal(ON_AL(UH), ON_AL(J)); assert.equal(ON_AL(HC), ON_AL(J));
+test("2a) onAl dört dosyada birebir aynı; tek kullanımlık (anahtar silinir, ikisi alınınca nesne silinir); eşleşmezse iptal + null", () => {
+  assert.equal(ON_AL(UH), ON_AL(J)); assert.equal(ON_AL(HC), ON_AL(J)); assert.equal(ON_AL(K), ON_AL(J), "K (kaux8b)");
   const { w, ag } = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } });
   const al = onAlKur(w);
   const me = al("me", TOK);
@@ -229,7 +228,7 @@ test("5) HC: yalnız ilk sor() sözü alır (gövde birebir); ikinci sor yeni is
   assert.ok(HC.indexOf("var SORULDU;") > HC.indexOf("\ntazele();"), "ilk sor() bildirimden önce çalışır; SORULDU değersiz bildirilir");
   assert.ok(!/var SORULDU\s*=/.test(HC));
   const { w, ag } = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } });
-  w.sessionStorage = depo(); w.localStorage = depo({ "smc-oturum": TOK });
+  w.sessionStorage = depo(); w.localStorage = depo({ "smc-oturum": TOK, "smc-anon": ANON });
   const c = hcSor(w);
   c.onAlJ = onAlKur(w); c.onAlJ("me", TOK); // J kendi sözünü aldı
   const p = c.sor();
@@ -239,52 +238,52 @@ test("5) HC: yalnız ilk sor() sözü alır (gövde birebir); ikinci sor yeni is
   assert.deepEqual({ ...(await p) }, { ok: true, plan: "pro", left: 5 });
   c.sor(); assert.equal(ag.cagri.length, 3, "tazeleme kendi isteği"); assert.equal(ag.cagri[2].o.body, JSON.stringify({ anon: ANON }));
   // anon başka (GK'den sonra değişti): söz iptal, kendi isteği
-  const b = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } }); b.w.sessionStorage = depo(); b.w.localStorage = depo({ "smc-oturum": TOK });
-  const cb = hcSor(b.w, "11111111-2222-4333-8444-555555555555"); cb.sor();
+  const b = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } }); b.w.sessionStorage = depo(); b.w.localStorage = depo({ "smc-oturum": TOK, "smc-anon": ANON });
+  b.w.localStorage.setItem("smc-anon", "11111111-2222-4333-8444-555555555555"); const cb = hcSor(b.w, "11111111-2222-4333-8444-555555555555"); cb.sor();
   assert.ok(b.ag.cagri[1].iptal); assert.equal(b.ag.cagri.length, 3); assert.equal(b.ag.cagri[2].o.body, '{"anon":"11111111-2222-4333-8444-555555555555"}');
   // 10 sn: sözün isteği de kesilir, sonuç null (bugünkü hata dalı)
-  const z = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } }); z.w.sessionStorage = depo(); z.w.localStorage = depo({ "smc-oturum": TOK });
+  const z = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } }); z.w.sessionStorage = depo(); z.w.localStorage = depo({ "smc-oturum": TOK, "smc-anon": ANON });
   const cz = hcSor(z.w); const pz = cz.sor(); cz.zamanlar[0].f();
   assert.ok(z.ag.cagri[1].iptal); assert.equal(await pz, null);
   // 500 ve 503 not_ready → null (bugünkü gibi)
-  for (const s of [500, 503]) { const x = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } }); x.w.sessionStorage = depo(); x.w.localStorage = depo({ "smc-oturum": TOK });
+  for (const s of [500, 503]) { const x = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } }); x.w.sessionStorage = depo(); x.w.localStorage = depo({ "smc-oturum": TOK, "smc-anon": ANON });
     const cx = hcSor(x.w); const px = cx.sor(); x.ag.cagri[1].ok(yanit(s, { ok: false, error: s === 503 ? "not_ready" : "server" })); assert.equal(await px, null); }
 });
 
 /* ================= 6) uçtan uca sayım ================= */
-test("6) sayfa başına kabuk isteği 2, çift istek 0: hesap (GK me+quota → J+HC alır), Stüdyo (GK me → UH alır; quota K'den); sonra smcOnIstek yok", async () => {
+test("6) sayfa başına kabuk isteği 2, çift istek 0: hesap (GK me+quota → J+HC alır), Stüdyo (GK me+quota → UH+K alır); sonra smcOnIstek yok", async () => {
   // hesap sayfası
   const h = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON } });
-  h.w.sessionStorage = depo(); h.w.localStorage = depo({ "smc-oturum": TOK });
+  h.w.sessionStorage = depo(); h.w.localStorage = depo({ "smc-oturum": TOK, "smc-anon": ANON });
   const j = jIstek(h.w); j.istek("/auth/me", "GET", undefined, { sure: 8000, on: j.onAl("me", TOK) });
   hcSor(h.w).sor();
   h.dinle.load.forEach((f) => f());
   assert.deepEqual(h.ag.cagri.map((c) => c.u.replace(/^https:\/\/[^/]+/, "")), ["/auth/me", "/gen/quota"]);
   assert.ok(h.ag.cagri.every((c) => !c.iptal)); assert.equal(h.w.smcOnIstek, undefined);
-  // Stüdyo: GK yalnız me; UH alır; K kendi /gen/quota'sı (bugünkü gibi) → toplam 2
-  const s = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON }, erken: "me", yol: "/" });
+  // Stüdyo: GK me + quota; UH ve K alır (K'nin tüketimi smc-kabuk-kaux8b.test.mjs'de) → toplam 2
+  const s = gkPencere({ yerel: { "smc-oturum": TOK, "smc-anon": ANON }, yol: "/" });
   const u = uhIstek(s.w); u.istek("/auth/me", undefined, u.onAl("me", TOK));
-  s.w.fetch("https://api.socialmediacorner.co/gen/quota", { method: "POST" });
+  assert.ok(onAlKur(s.w, K)("quota", TOK, JSON.stringify({ anon: ANON })));
   s.dinle.load.forEach((f) => f());
   assert.deepEqual(s.ag.cagri.map((c) => c.u.replace(/^https:\/\/[^/]+/, "")), ["/auth/me", "/gen/quota"]); assert.equal(s.w.smcOnIstek, undefined);
 });
 
 /* ================= 7) HTML, CSP, metin ================= */
 const HTML = (() => { const l = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) l.push(p); } }; gez(""); return l; })();
-test("7a) HTML: kapı <head>'de ilk betik (tema-boot/theme.js'ten önce), kabuk betiklerinden önce; hesap sayfaları (smc-hesap.js) \"me quota\" (22), Stüdyo (studyo-kabuk.js) \"me\" (18)", () => {
-  const say = { "me quota": 0, me: 0 };
+test("7a) HTML: kapı <head>'de ilk betik (tema-boot/theme.js'ten önce), kabuk betiklerinden önce; hesap sayfaları (smc-hesap.js, 22) ve Stüdyo (studyo-kabuk.js, 18) \"me quota\"", () => {
+  const say = { hesap: 0, studyo: 0 };
   for (const p of HTML) {
     const h = oku(p); if (!h.includes("giris-kapisi.js")) continue;
-    const m = h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g4" data-erken="(me quota|me)"><\/script>/); assert.ok(m, p);
+    const m = h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g6" data-erken="(me quota)"><\/script>/); assert.ok(m, p);
     const hs = h.includes("/assets/smc-hesap.js?v="), st = h.includes("/assets/studyo-kabuk.js?v=");
     assert.ok(hs !== st, p + ": tek kabuk türü");
-    assert.equal(m[1], hs ? "me quota" : "me", p); say[m[1]]++;
+    say[hs ? "hesap" : "studyo"]++;
     const i = h.indexOf("giris-kapisi.js"); assert.ok(i < h.indexOf("</head>"), p);
     assert.equal(h.indexOf("<script"), h.indexOf('<script src="/assets/giris-kapisi.js'), p + ": kapı ilk eşzamanlı betik (tema betiklerinden önce; istek erken başlar)");
     assert.ok(h.indexOf('<meta name="api-base"') >= 0 && h.indexOf('<meta name="api-base"') < i, p + ": api-base kapıdan önce");
     for (const f of ["smc-hesap.js", "ust-hesap.js", "hak-cip.js", "studyo-kabuk.js"]) { const k = h.indexOf("/assets/" + f); if (k >= 0) assert.ok(i < k, p + " " + f); }
   }
-  assert.deepEqual(say, { "me quota": 22, me: 18 });
+  assert.deepEqual(say, { hesap: 22, studyo: 18 });
 });
 
 test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi betiğe izin vermez (unsafe-inline/nonce/hash yok); kapı dış dosya; kaux8 dilimleri metin eklemez; kapı metin yazmaz", () => {
@@ -301,22 +300,22 @@ test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi
   // düşerse farkı gösterir. Dosyanın geri kalanındaki hak/ödeme/yasal metinler bu testin işi değil (kendi testleri var).
   const fn = (src, ad) => { const i = src.indexOf("function " + ad + "("); assert.ok(i >= 0, ad); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}" && --d === 0) return src.slice(i, k + 1); } assert.fail(ad); };
   const dizeler = (x) => [...x.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)].map((m) => m[0]).filter((t) => /[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(t) && / |[^\x00-\x7f]/.test(t.slice(1, -1)));
-  const D = {}; for (const [ad, src, ads] of [["J", J, ["onAl", "istek", "yokla"]], ["UH", UH, ["onAl", "istek"]], ["HC", HC, ["onAl", "sor"]]]) for (const a of ads) D[ad + "." + a] = dizeler(fn(src, a));
-  assert.deepEqual(D, { "J.onAl": [], "J.istek": ["'Bearer '"], "J.yokla": [], "UH.onAl": [], "UH.istek": ["'Bearer '"], "HC.onAl": [], "HC.sor": ["'Bearer '"] });
-  assert.deepEqual(dizeler(GK.replace(/\/\*[\s\S]*?\*\//g, "")), ["' me '", "'Bearer '", "' quota '", "'Bearer '"], "kapıda kullanıcı metni yok (yalnız data-erken belirteçleri ve Bearer)");
+  const D = {}; for (const [ad, src, ads] of [["J", J, ["onAl", "istek", "yokla"]], ["UH", UH, ["onAl", "istek"]], ["HC", HC, ["onAl", "hakIstek", "sor"]], ["K", K, ["onAl", "hakSor", "anonAl"]]]) for (const a of ads) D[ad + "." + a] = dizeler(fn(src, a));
+  assert.deepEqual(D, { "J.onAl": [], "J.istek": ["'Bearer '"], "J.yokla": [], "UH.onAl": [], "UH.istek": ["'Bearer '"], "HC.onAl": [], "HC.hakIstek": ["'Bearer '"], "HC.sor": [], "K.onAl": [], "K.hakSor": [], "K.anonAl": [] });
+  assert.deepEqual(dizeler(GK.replace(/\/\*[\s\S]*?\*\//g, "")), ["'Bearer '", "' me '", "'Bearer '", "' quota '"], "kapıda kullanıcı metni yok (yalnız data-erken belirteçleri ve Bearer)");
   assert.ok(!/textContent|innerHTML|createElement|setAttribute/.test(GK), "kapı ekrana yazmaz");
   // sunucu tarafı yok: kapı yalnız iki uç, başka uç yok
   assert.deepEqual([...GK.matchAll(/'(\/[a-z]+\/[a-z]+)'/g)].map((m) => m[1]).filter((x) => !/^\/(hesap|en)\//.test(x)), ["/auth/me", "/gen/quota"]);
 });
 
 /* ================= 8) ?v ================= */
-test("8) ?v: giris-kapisi.js g4 (40), smc-hesap.js f113 (33), ust-hesap.js f49 (43), hak-cip.js f37 (41) TR + EN; studyo-kabuk.js f68 (20) aynı; eski yok", () => {
-  const V = { "giris-kapisi.js": ["g4", 40], "smc-hesap.js": ["f115", 33], "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f37", 41], "studyo-kabuk.js": ["f68", 20] };
+test("8) ?v: kapı ve kabuk betikleri tüm yükleyicilerde tek sürüm (TR + EN); eski yok", () => {
+  const V = { "giris-kapisi.js": ["g6", 40], "smc-hesap.js": ["f115", 33], "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f39", 41], "studyo-kabuk.js": ["f70", 20] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"); let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["kutuphane.html", "en/library.html"], ["ai-video.html", "en/ai-video.html"], ["hesap/ayarlar.html", "en/hesap/settings.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/giris-kapisi.js?v=g4" data-erken="'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/giris-kapisi.js?v=g6" data-erken="me quota"'), x);
 });
