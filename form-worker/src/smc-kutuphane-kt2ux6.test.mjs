@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-kt2ux6.test.mjs — Kütüphane kt2ux6 (29.12): küçük resim hızı ve yeniden deneme, liste sonuna atlama.
-// Yalnız istemci (varlik-sayfa.js f53, varlik.css f44). 1 HI-4a tek kare · 2 HI-6 yeniden deneme + online · 3 UX-7 atlama · 4 ızgara/CSS · ?v
+// Yalnız istemci (varlik-sayfa.js f54, varlik.css f45). 1 HI-4a tek kare · 2 HI-6 yeniden deneme + online · 3 UX-7 atlama · 4 ızgara/CSS · ?v
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -113,11 +113,11 @@ test("4 HI-4: kart tek sütunlu esnek kutu; küçük resim küçülmez, gövde k
   const s = parca("dahaB.setAttribute('aria-busy','true');", "izgara.setAttribute('aria-busy','true')}"); assert.match(s, /if\(!devam\)\{/);
 });
 
-test("?v: varlik-sayfa f53, varlik.css f44 (kutuphane TR/EN); aivideo-klip-arayuz f43 + VCSS f44 (ai-video TR/EN); eski sürüm yok", () => {
+test("?v: varlik-sayfa f54, varlik.css f45 (kutuphane TR/EN); aivideo-klip-arayuz f44 + VCSS f45 (ai-video TR/EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
-    const h = oku(p); assert.ok(h.includes("/assets/varlik-sayfa.js?v=f53\"") && h.includes("/assets/varlik.css?v=f44\""), p);
-    assert.ok(!h.includes("varlik-sayfa.js?v=f52") && !h.includes("varlik.css?v=f43"), p);
+    const h = oku(p); assert.ok(h.includes("/assets/varlik-sayfa.js?v=f54\"") && h.includes("/assets/varlik.css?v=f45\""), p);
+    assert.ok(["varlik-sayfa.js?v=f52", "varlik-sayfa.js?v=f53", "varlik.css?v=f43", "varlik.css?v=f44"].every((e) => !h.includes(e)), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("aivideo-klip-arayuz.js?v=f43\"") && !h.includes("aivideo-klip-arayuz.js?v=f42"), p); }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f44'"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("aivideo-klip-arayuz.js?v=f44\"") && !h.includes("aivideo-klip-arayuz.js?v=f42") && !h.includes("aivideo-klip-arayuz.js?v=f43"), p); }
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f45'"));
 });

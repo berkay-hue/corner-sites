@@ -152,9 +152,9 @@ test("korunan: kart düğmeleri ve sekme sırası değişmez; uzantı odak almaz
 test("?v: varlik.css f43, varlik-sayfa.js f52, aivideo-klip-arayuz.js f42 (VCSS f43); TR + EN aynı, eskisi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('/assets/varlik.css?v=f44"') && h.includes('/assets/varlik-sayfa.js?v=f53"'), p);
+    assert.ok(h.includes('/assets/varlik.css?v=f45"') && h.includes('/assets/varlik-sayfa.js?v=f54"'), p);
     assert.ok(!/varlik\.css\?v=f4[12]"|varlik-sayfa\.js\?v=f5[01]"/.test(h), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f43"'), p);
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f44'"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f44"'), p);
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f45'"));
 });

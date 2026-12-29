@@ -1,5 +1,5 @@
-/* varlik-sayfa.js?v=f53 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
-   f53 (kt2ux6): küçük resimler tek karede yazılır; gelmeyen küçük resim 5 ve 30 sn sonra, internet dönünce hemen yeniden istenir;
+/* varlik-sayfa.js?v=f54 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f54 (kt2ux6 + inceleme): küçük resimler tek karede yazılır; gelmeyen küçük resim 5 ve 30 sn sonra, internet dönünce hemen yeniden istenir;
    araç satırından sonra "Dosya listesinin sonuna geç" bağlantısı (yalnız odakta görünür).
    f52 (kt2ux5 inceleme): boyut her genişlikte en×boydan önce (tek sıra).
    f51 (kt2ux5): kart metası Tür · süre · boyut · en×boy; PDF/video karesinde uzantı (.vk-uzanti); arama, süzgeç ve sıralama
