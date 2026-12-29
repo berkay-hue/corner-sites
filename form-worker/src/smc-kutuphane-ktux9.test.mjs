@@ -189,7 +189,9 @@ test("3 UX-8: kit renksizken ilk 'Renk ekle' iki satır açar (#FFB71B, #1B1F24)
 function ksKur({ en = false, liste, blobBirak = [] } = {}) {
   const d = belgeKur(en), bekleyen = [];
   const V = { liste: (o) => Promise.resolve(liste(o)), blobUrl: (id) => Promise.resolve("blob:k/" + id), hataMesaj: () => "hata", blobBirak: (id, kip) => blobBirak.push(id + ":" + kip) };
-  const win = { document: d, smcVarlik: V };
+  /* kt2ux8: liste artık KS'nin kendi GET'iyle (ad + etiket araması); sorgu eski liste(o) biçimine çevrilir */
+  const fetchS = (u) => { const p = new URL(u).searchParams; const j = liste({ tur: p.get("tur"), q: p.get("q"), once: p.get("once") }); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j) }); };
+  const win = { document: d, smcVarlik: V, fetch: fetchS, URLSearchParams, AbortController, setTimeout, clearTimeout, localStorage: { getItem: () => null } };
   win.window = win; vm.createContext(win); vm.runInContext(KS, win);
   const el = (tag, cls, txt) => { const e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const s = win.ckModul["kutuphane-secici"].kur({ T: (a, b) => (en ? b : a), el, d, EN: en, varlikAl: () => Promise.resolve(V), ikon: () => el("svg"),
@@ -206,8 +208,8 @@ test("4 OZ-2a: logo istenip logo yoksa bir kez Görsel sekmesine geçer, not 'Lo
     const not = sinifli(dlg(t), "kr-kut-not")[0];
     assert.equal(not.hidden, false); assert.equal(not.textContent, en ? "There are no logo files; you can pick your images as a logo too." : "Logo türünde dosya yok; görsellerini de logo olarak seçebilirsin.");
     assert.equal(sinifli(dlg(t), "kr-kut-foto").length, 1, "görseller listelenir");
-    const [sG, sL] = sinifli(dlg(t), "kr-stok-sekme")[0].cocuk;
-    assert.equal(sG.getAttribute("aria-pressed"), "true");
+    const [sG, sL] = sinifli(dlg(t), "kr-kut-tur")[0].cocuk;
+    assert.equal(sG.getAttribute("aria-checked"), "true");
     sL.click(); await bekle(); assert.equal(not.hidden, true); assert.deepEqual(sorgu, ["logo", "gorsel", "logo"], "elle Logo'da geçiş yok");
     const bos = sinifli(dlg(t), "kr-stok-bos-b")[0]; assert.equal(bos.textContent, not.textContent, "Logo sekmesinin boş metni de aynı");
   }
@@ -363,24 +365,24 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f47"], ["varlik-kit.js", "f7"], ["varlik-sayfa.js", "f56"]]) {
+    for (const [f, v] of [["varlik.css", "f48"], ["varlik-kit.js", "f8"], ["varlik-sayfa.js", "f56"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
   }
-  for (const [s, f, v] of [["editor.html", "editor-ses.js", "f10"], ["en/editor.html", "editor-ses.js", "f10"], ["ai-video.html", "aivideo.js", "f96"], ["en/ai-video.html", "aivideo.js", "f96"],
-    ["ai-video.html", "aivideo-klip-arayuz.js", "f46"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f46"],
-    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f30"], [s, "studyo-kurgu.js", "f61"]])]) {
+  for (const [s, f, v] of [["editor.html", "editor-ses.js", "f11"], ["en/editor.html", "editor-ses.js", "f11"], ["ai-video.html", "aivideo.js", "f97"], ["en/ai-video.html", "aivideo.js", "f97"],
+    ["ai-video.html", "aivideo-klip-arayuz.js", "f47"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f47"],
+    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f31"], [s, "studyo-kurgu.js", "f62"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
   }
-  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f7')"));
-  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f7'"));
-  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f7';"));
-  assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f3'}"));
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f47'"));
-  assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f3'|kutuphane-secici\.js',\s*'f3'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f7"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f56"], ["assets/varlik.css", "f47"], ["assets/editor-ses.js", "f10"]]) {
+  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f8')"));
+  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f8'"));
+  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f8';"));
+  assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f4'}"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f4', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f48'"));
+  assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f4'|kutuphane-secici\.js',\s*'f4'/.test(kes(VK, "function seciciAl(")));
+  for (const [f, v] of [["assets/varlik-kit.js", "f8"], ["assets/kutuphane-secici.js", "f4"], ["assets/varlik-sayfa.js", "f56"], ["assets/varlik.css", "f48"], ["assets/editor-ses.js", "f11"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });

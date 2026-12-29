@@ -234,7 +234,7 @@ test("3 VE-3: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki
 });
 
 test("?v: varlik-sayfa f56, varlik.css f47 (TR/EN), aivideo-klip-arayuz f46 + VCSS f47 (AI Video TR/EN)", () => {
-  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f56")); assert.ok(h.includes("/assets/varlik.css?v=f47")); }
-  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f56")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f47"));
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f46"));
+  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f56")); assert.ok(h.includes("/assets/varlik.css?v=f48")); }
+  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f56")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f48"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f47"));
 });

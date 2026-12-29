@@ -1,4 +1,5 @@
-/* varlik.css?v=f47 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f48 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f48 (kt2ux8): seçicide tür kit ck-seg, ad küçük resmin altında, seçili logo ✓ + çerçeve, logoda dama; ≤560'ta pencere içerik kadar yüksek.
    f47 (kt2ux7 inceleme + son ?v artışı): forced-colors'ta sayfa beklenirken Sonraki noktalı çerçeveli.
    f46 (kt2ux7): önizlemede önceki/sonraki medyanın kenarında (.vk-oniz-sahne), ≤560'ta medya 60dvh ve İndir ile Düzenle tek satırda.
    f45 (kt2ux6 + son ?v artışı): kart tek sütunlu esnek kutu (görünüm aynı; "Daha fazla" ve Seç'te yerleşim süresi düşer); listenin sonuna atlama
@@ -615,22 +616,41 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-stok-foto img{display:block;width:100%;height:100%;object-fit:cover}
 .kr-stok-foto:hover{transform:translateY(-1px)}
 .kr-stok-foto:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.kr-stok-ad{position:absolute;left:0;right:0;bottom:0;padding:var(--s5) var(--s2) var(--s1b);background:linear-gradient(transparent,var(--renk-perde-72));color:var(--renk-beyaz);font:var(--t-12-k);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-stok-bos{display:flex;flex-direction:column;gap:var(--s1);padding:var(--g3) var(--g2);border:1px dashed var(--edge);border-radius:var(--r-m);text-align:center}
 .kr-stok-bos-b{font:var(--t-14-k);color:var(--ink)}
 .kr-stok-hata{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
 .kr-stok-daha{align-self:center}
 .kr-stok-alt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
-.kr-stok-sekme{display:flex;gap:var(--s1);padding:var(--s-px3);border-radius:var(--r-hap);background:var(--yuzey-2);align-self:flex-start}
-.kr-stok-sekme[hidden]{display:none}
-.kr-stok-sekme button{min-height:var(--dokunma);padding:0 var(--s3);border:0;border-radius:var(--r-hap);background:transparent;color:var(--ink2);font:var(--t-14-k);cursor:pointer}
-.kr-stok-sekme button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1)}
-.kr-stok-sekme button:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .kr-kut-ikon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--ink3)}
 .kr-kut-ikon .ikon{width:var(--s5);height:var(--s5)}
-.kr-kut-foto{aspect-ratio:1/1}
-.kr-kut-foto img{object-fit:contain;background:var(--yuzey-2)}
+/* kt2ux8: kare küçük resim, altında tek satır ad; seçili dosyada --sel-mark çerçeve + ✓; saydam logonun arkasında dama. Tür: kit ck-seg, alt çizgi mürekkep (amber değil) */
+.kr-kut .kr-kut-izgara{grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:var(--s3) var(--s2);transition:opacity var(--sure-hizli) var(--egri)}
+.kr-kut-izgara[aria-busy="true"]:has(.kr-kut-foto){opacity:.6}
+.kr-kut-izgara .kr-stok-isk{aspect-ratio:1/1;margin-block-end:calc(1lh + var(--s1))}
+.kr-stok-foto.kr-kut-foto{display:flex;flex-direction:column;gap:var(--s1);aspect-ratio:auto;overflow:visible;background:transparent;text-align:start}
+.kr-kut-kare{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:var(--r-m);background-color:var(--yuzey-2)}
+.kr-kut-kare--dama{background-image:conic-gradient(var(--surface) 25%,transparent 0 50%,var(--surface) 0 75%,transparent 0);background-size:var(--s5) var(--s5)}
+.kr-kut-foto .kr-kut-kare>img{width:100%;height:100%;object-fit:contain}
+.kr-kut-ad{display:block;width:100%;padding-inline:var(--s0);font:var(--t-12-o);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-kut-foto[aria-current="true"] .kr-kut-kare::after{content:"";position:absolute;inset:0;border:3px solid var(--sel-mark);border-radius:inherit;pointer-events:none}
+.kr-kut-foto[aria-current="true"] .kr-kut-ad{color:var(--ink);font:var(--t-12-k)}
+.kr-kut-onay{position:absolute;inset-block-start:var(--s2);inset-inline-end:var(--s2);display:flex;align-items:center;justify-content:center;width:var(--s6);height:var(--s6);border-radius:var(--r-hap);background:var(--sel-mark)}
+.kr-kut-onay .ikon{stroke:var(--surface);stroke-width:2.5}
+.kr-kut .kr-kut-tur{align-self:flex-start}
+.kr-kut .kr-kut-tur>[role="radio"]{min-height:var(--kontrol)}
+.kr-kut .kr-kut-tur>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
 .kr-kut-git{display:inline-flex;align-items:center;min-height:var(--dokunma)}
+@media (pointer:coarse),(max-width:560px){.kr-kut .kr-kut-tur>[role="radio"]{min-height:var(--dokunma)}}
+/* ≤560: alt levha içerik kadar yüksek (çok dosyada liste kayar), üç sütun */
+@media (max-width:560px){
+  dialog.kr-stok-dlg.kr-kut-dlg{height:auto}
+  dialog.kr-stok-dlg.kr-kut-dlg>.dlg{height:auto}
+  .kr-kut .kr-kut-izgara{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kr-kut .kr-stok-govde{min-height:0}
+  .kr-kut-izgara .kr-stok-isk:nth-child(n+4){display:none}
+}
+@media (forced-colors:active){.kr-kut-onay{forced-color-adjust:none;background:CanvasText}.kr-kut-onay .ikon{stroke:Canvas}}
+@media (prefers-reduced-motion:reduce){.kr-kut .kr-kut-izgara{transition:none}}
 @media (max-width:560px){
   .vk-kit{padding:var(--s3)}
   .vk-kit-rozet{inset-block-start:calc(var(--s2) + var(--s1));inset-inline-start:calc(var(--s2) + var(--s1))}
