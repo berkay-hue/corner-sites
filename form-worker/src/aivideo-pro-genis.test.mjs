@@ -132,13 +132,13 @@ test("vpux40 vp-kapi: odak panele Tab'la gelmediyse data-odak-sessiz; Tab / Shif
   O.ver("focusin", { target: null }); O.ver("focusout", {});   // hedefsiz olay hata vermez
 });
 
-test("vpux42 ?v: vp-kapi p88 (VC p58) ai-video TR + EN; aivideo.css f70; eski sürümler yok", () => {
+test("vpux42 ?v: vp-kapi p88 (VC p58) ai-video TR + EN; aivideo.css f71; eski sürümler yok", () => {
   assert.ok(KAPI.includes("var V = 'p52', VC = 'p58', VA = 'p77'"));
   assert.ok(KAPI.includes("vpux40 (p84→p86"));
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
     assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p102" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f70">').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f71">').length - 1, 1, h);
     for (const e of ["aivideo-vp-kapi.js?v=p93", "aivideo-vp-kapi.js?v=p92", "aivideo-vp-kapi.js?v=p91", "aivideo-vp-kapi.js?v=p90", "aivideo-vp-kapi.js?v=p89", "aivideo-vp-kapi.js?v=p88", "aivideo-vp-kapi.js?v=p87", "aivideo-vp-kapi.js?v=p86", "aivideo-vp-kapi.js?v=p85", "aivideo-vp-kapi.js?v=p84", "aivideo.css?v=f68", "aivideo.css?v=f67"]) assert.ok(!H.includes(e + '"'), h + " " + e);
   }
 });

@@ -660,13 +660,13 @@ test('HTML (TR/EN): editor-kayit.js?v=f4 defer, editor-ai-panel’den sonra edit
   }
 });
 
-test('?v: editor-kayit.js f2, editor.js f41, editor.css f28 — başlıklar, TR/EN tek, eski sürüm yok', () => {
+test('?v: editor-kayit.js f2, editor.js f41, editor.css f29 — başlıklar, TR/EN tek, eski sürüm yok', () => {
   assert.ok(KS.startsWith('/* editor-kayit.js?v=f4 '));
   assert.ok(ED.startsWith('/* editor.js?v=f48 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f28 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f29 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.equal(H.split('/assets/editor.js?v=f48"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.css?v=f28"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f29"').length - 1, 1, dil);
     assert.ok(!H.includes('editor.js?v=f35') && !H.includes('editor.css?v=f21') && !H.includes('editor-kayit.js?v=f2"'), dil + ' eski ?v');
   }
 });

@@ -458,10 +458,10 @@ test("kapanan kart hazır dosyayı bırakır (AI Video, Editör)", async () => {
   assert.match(YY, /ky\.birak\(\)/); o.kapat(); assert.equal(o.kart.parentNode, null);
 });
 
-test("?v: studyo-kurgu-yayin.js f38 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
+test("?v: studyo-kurgu-yayin.js f39 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
   for (const f of ["video", "en/video", "gorsel", "en/visual", "ai-video", "en/ai-video", "editor", "en/editor"]) {
     const h = readFileSync(new URL("../../sites/app.socialmediacorner.co/" + f + ".html", import.meta.url), "utf8");
-    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f38"], f);
+    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f39"], f);
   }
 });
 
