@@ -90,6 +90,7 @@ class E {
   tum() { return this.childNodes.flatMap((c) => [c, ...c.tum()]); }
   querySelector(sel) {
     if (sel === 'svg.ikon:not(.st-rf-ok)') return this.tum().find((x) => x.tagName === 'svg' && x.cls.has('ikon') && !x.cls.has('st-rf-ok')) || null;
+    if (sel === '[data-arac-eylem]') return this.tum().find((x) => 'data-arac-eylem' in x.attrs) || null;
     throw new Error('sahte querySelector: ' + sel);
   }
 }
@@ -112,7 +113,7 @@ function ortam(o = {}) {
     $$: (s) => (s === '#li-tm [data-ton]' ? D.tonlar : s.includes('[data-op="shorten"]') ? [D.kisalt, D.uzat, D.ton] : []),
     not: (m) => { D.cubuk.m = m || ''; }, govdeYaz() {}, olcuYaz() {}, sekmeYaz() {}, tonYaz() {}, kalici() {} /* L14 N2(a): son kayıt (studyo-l14) */,
     anlik: (n) => ({ text: st.ds[n].text, ton: st.tonlar[n], tid: st.tids[n], sunucu: st.sunucu[n] }),
-    geriSun: (n, once, metin) => { st.onceki[n] = once; toastlar.push(metin); }, duzenBitir() { st.duzen = false; }, duzenBasla() { st.duzen = true; D.duzen.hidden = false; },
+    geriSun: (n, once, metin) => { st.onceki[n] = once; toastlar.push(metin); }, duzenBitir() { st.duzen = false; }, duzenBasla() { st.duzen = true; D.duzen.hidden = false; c.uzunAdYaz(); },
     S: { depo: (k) => (k === 'smc-son' ? (o.son === undefined ? SAF.gunTR() : o.son) : null), D: { anon: 'a1' }, dil: () => (o.en ? 'en' : 'tr'), durum: (m) => duyuru.push(m),
       refine: (q) => { istek.push(q); return cevap(q); }, DUVAR: { giris: { b: 'Giriş' }, deneme: { h: 'Deneme bitti' }, global: { b: 'Yoğun' } }, SINIR: 'Bugünkü 9 düzenleme hakkın doldu; gece yarısı yenilenir.' },
   };
@@ -176,6 +177,7 @@ test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (fark başlıkta), "Düzenl
   assert.equal(st.duzen, true);
   assert.equal(D.duzen.odak, 1);
   assert.deepEqual(D.duzen.sec, [3310, 3310], 'imleç sonda');
+  assert.equal(ey.textContent, 'Metne dön', 'düzenleme açıkken düğmenin adı yaptığı işi söyler');
   // yazarken kutu yeniden kurulmaz (eylem düğmesi aynı öğe), yalnız sayı değişir
   st.ds[0].text = 'a'.repeat(3050); c.aracYaz();
   assert.equal(D.kutu.tum().find((x) => x.tagName === 'button'), ey);
@@ -397,9 +399,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f41, .js f41, -yayin.js f23 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f42, .js f42, -yayin.js f24 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin.js', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin.js', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

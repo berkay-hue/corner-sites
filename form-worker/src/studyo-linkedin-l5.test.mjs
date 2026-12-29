@@ -493,9 +493,9 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), saat ipucu (ykux6: 
   for (const m of ["T('Hesap bağla','Connect account')", "T('Ayarlar sayfasına git','Go to Settings')", "T('Giriş yap','Sign in')"]) assert.ok(yb.includes(m), m);
 });
 
-test('L5 ?v: studyo-linkedin.css f41, .js f41, -yayin.js f23 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L5 ?v: studyo-linkedin.css f42, .js f42, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin.js', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin.js', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

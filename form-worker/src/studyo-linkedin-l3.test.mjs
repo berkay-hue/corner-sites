@@ -44,7 +44,7 @@ function ortam(o = {}) {
     d: { body: {}, activeElement: odak, querySelector: (q) => (q === '.ck-toast-bolge' ? bolge : null) },
     $: (s) => ({ '#li-duzen': ta, '#li-govde': gv, '#li-duzenle': dz }[s] || null),
     metin: () => (st.ds[st.i] ? st.ds[st.i].text : ''),
-    sec: (n) => { st.i = n; secilen.push(n); }, sekmeYaz() {}, govdeYaz() {}, olcuYaz() {}, tonYaz() {}, ekKaliciHepsi: () => kalici.push(1),
+    sec: (n) => { st.i = n; secilen.push(n); }, sekmeYaz() {}, govdeYaz() {}, olcuYaz() {}, uzunAdYaz() {}, tonYaz() {}, ekKaliciHepsi: () => kalici.push(1),
     S: { durum: (m) => duyuru.push(m), toast: (m) => duyuru.push('eski-toast:' + m), planlaYaz() {}, sonMetin: (n, t) => sonKayit.push(n) /* L14 N2(a) */ },
   };
   vm.createContext(c);
@@ -346,9 +346,9 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3+L4+L5 ?v: studyo-linkedin.css f41, .js f41, -yayin.js f23 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4+L5 ?v: studyo-linkedin.css f42, .js f42, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin.js', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin.js', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

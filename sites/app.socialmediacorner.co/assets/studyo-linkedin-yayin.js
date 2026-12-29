@@ -115,7 +115,8 @@ function yolBag(kod){
   var a=el('a','li-yy-bag',m);a.href=h;return a;
 }
 /* inceleme #8: düz kuyruk bağlantısı her yerde aynı ad (özet, hata kutusu, toast); "Diğer ⋯" menüsündeki "Yayın kuyruğunda aç" bu taslağı açar */
-var KUYRUK_AD=T('Kuyruğu aç','Open queue');
+/* kuyruğa giden her düğme ve bağlantı aynı adı taşır (özet birincili, hata kutusu, toast) */
+var KUYRUK_AD=T('Kuyrukta gör','See in the queue');
 function kuyrukBag(){var a=el('a','li-yy-bag',KUYRUK_AD);a.href=KUYRUK;return a}
 function uzunluk(s){return Array.from(String(s||'')).length}
 function p2(n){return (n<10?'0':'')+n}
@@ -275,7 +276,7 @@ function basla(){
   /* li2ux2: eylemden sonra birincil, sıradaki iştir; paylaş düğmesinin yerinde tek düğme görünür (gbYaz): özet varken "Kuyrukta gör" (kg),
      hızlı paylaş sonucu görünürken "LinkedIn'i yeniden aç" (lr), öteki her durumda gb */
   var kg=el('a','btn btn-ana li-yy-bir li-yy-kuyrukta');kg.href=KUYRUK;kg.hidden=true;kg.setAttribute('data-birincil','');
-  kg.setAttribute('aria-describedby',on+'ozet-h');kg.appendChild(ikon('kuyruk'));kg.appendChild(el('span',null,T('Kuyrukta gör','See in the queue')));ey.appendChild(kg);
+  kg.setAttribute('aria-describedby',on+'ozet-h');kg.appendChild(ikon('kuyruk'));kg.appendChild(el('span',null,KUYRUK_AD));ey.appendChild(kg);
   var lr=disBag('btn-ana li-yy-bir li-yy-yeniden',PAYLAS,T('LinkedIn’i yeniden aç','Open LinkedIn again'));lr.hidden=true;lr.setAttribute('data-birincil','');
   lr.addEventListener('click',function(){kopya(null,true)});ey.appendChild(lr);
   /* L4 C2-1: hızlı paylaşım sonucu kit bilgi kutusu (varsayılan ck-uyari = bilgi, nötr; kitte --bilgi değiştiricisi yok); başlık + adımlar + tek eylem satırı (hizliYaz) */
@@ -364,10 +365,12 @@ function basla(){
       a.addEventListener('click',function(){if(is||!otoMu())return;hataYaz('');gb.focus();otoPaylas()})}
     else if(!a&&(!ac||x.kod==='duplicate'))a=kuyrukBag();
     /* li2ux2 CK-18: hesap bağlı değilken sıradaki iş bağlamaktır: "Hesap bağla" düğme olur ve birincildir (DOM'da gb'den önce) */
-    if(a&&(x.kod==='not_connected'||x.kod==='not_found'||x.kod==='reconnect_required')){a.className='btn btn-ana li-yy-bir';a.setAttribute('data-birincil','')}
+    var bagla=!!a&&(x.kod==='not_connected'||x.kod==='not_found'||x.kod==='reconnect_required');
+    if(bagla){a.className='btn btn-ana li-yy-bir';a.setAttribute('data-birincil','')}
     if(a){var e=el('div','ck-uyari__eylem');e.appendChild(a);g.appendChild(e)}
-    /* değişen iş kuyrukta duruyor: odak düğmede kalsaydı ikinci Enter aynı gönderiyi yeniden açardı */
-    if(a&&x.kod==='changed'&&d.activeElement===gb)a.focus();
+    /* değişen iş kuyrukta duruyor: odak düğmede kalsaydı ikinci Enter aynı gönderiyi yeniden açardı; hesap bağlı değilken de aynı
+       başarısız isteği yinelerdi, odak yeni birincile geçer */
+    if(a&&(bagla||x.kod==='changed')&&d.activeElement===gb)a.focus();
     S.durum(m);
   }
   function hzTemizle(){while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true}
@@ -702,7 +705,7 @@ function basla(){
         /* L6 C4-1: tek duyuru toast'ta (Geri al ile); kart özeti canlı bölge değil. Sekme/taslak bu arada değiştiyse özet çizilmez, toast kalır */
         yayinlar[bas]={metin:t,jid:x.jid,ms:ms,dustu:dustu,tur:planli?'plan':'hemen'};
         if(ozetMi())ozetYaz();
-        yayinToast((planli?T('Planlandı: ','Scheduled: ')+istYaz(ms)+'.':T('Yayına alındı, 2 dakika içinde paylaşılır.','Queued. It will be posted in 2 minutes.'))+(dustu?' '+DUSTU:''),x.jid,ms);
+        yayinToast((planli?T('Planlandı: ','Scheduled: ')+istYaz(ms)+'.':T('Yayına alındı, 2 dakika içinde paylaşılır.','Queued. It will be posted within 2 minutes.'))+(dustu?' '+DUSTU:''),x.jid,ms);
       }else{
         /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
         if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}
@@ -736,7 +739,7 @@ function basla(){
       var kod=hataKodu(y),tk=tekrarMi({kod:kod,durum:y.status});
       /* kit toast'u dar ekranda eylemi metnin yanına koyar: metin ve eylem adı kısa (inceleme #3: 320'de metin sütunu ezilmesin; kod
          metne eklenmez). 409 state (inceleme #7): iş yayınlanıyor, yayınlandı ya da başka yerden iptal edildi olabilir; hepsinde doğru
-         olan "artık planlı değil" söylenir, durum "Kuyruğu aç"ta */
+         olan "artık planlı değil" söylenir, durum "Kuyrukta gör"de */
       var m=kod==='state'?T('Geri alınamadı: gönderi artık planlı değil.','Couldn’t undo: the post is no longer scheduled.')
         :kod==='network'?T('Geri alınamadı: bağlantı kurulamadı.','Couldn’t undo: no connection.')
         :tk?T('Geri alınamadı: bir sorun oldu.','Couldn’t undo: something went wrong.')

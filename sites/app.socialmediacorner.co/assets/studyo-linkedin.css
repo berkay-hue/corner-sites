@@ -330,6 +330,8 @@
 .li-yayin .li-yy-eylem>.btn.li-yy-bir{min-width:min(100%,220px)}
 .li-yayin .li-yy-eylem>.btn[hidden]{display:none}
 @media (max-width:768px){.li-yayin .li-yy-eylem>.btn.li-yy-bir{flex:1 1 0;min-width:0;white-space:normal}}
+/* uzun ad 320'de iki satıra sığışmasın: birincil kendi satırını alır */
+@media (max-width:360px){.li-yayin .li-yy-eylem>.btn.li-yy-yeniden{flex-basis:100%}}
 .li-yayin .li-yy-cikti:empty{display:none}
 .li-yayin .li-yy-hizli:focus{outline:none}
 .li-yayin .li-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}

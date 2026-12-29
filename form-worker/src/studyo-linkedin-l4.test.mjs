@@ -398,9 +398,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f41, -yayin.js f23 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f42, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

@@ -31,6 +31,7 @@ test('CSS: gizli birincil gerçekten gizlenir; yeni birinciller dokunma ölçüs
   assert.match(CSS, /\.li-yayin \.li-yy-eylem>\.btn\[hidden\]\{display:none\}/);
   assert.match(CSS, /\.li-yayin \.btn\.li-yy-bir\{min-height:var\(--dokunma\)/);
   assert.match(CSS, /@media \(max-width:768px\)\{\.li-yayin \.li-yy-eylem>\.btn\.li-yy-bir\{flex:1 1 0;min-width:0;white-space:normal\}\}/);
+  assert.match(CSS, /@media \(max-width:360px\)\{\.li-yayin \.li-yy-eylem>\.btn\.li-yy-yeniden\{flex-basis:100%\}\}/);
   assert.match(CSS, /#d-sonuc>\.li-arac-durum \.btn-ana\{min-height:var\(--dokunma\)\}/);
   for (const m of CSS.matchAll(/[^{}]*li-yy-bir[^{}]*\{([^}]*)\}/g)) assert.ok(!/background|--accent/.test(m[1]));
 });

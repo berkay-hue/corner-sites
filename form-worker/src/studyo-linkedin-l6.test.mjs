@@ -146,7 +146,7 @@ test('C4-1: başarıda tek duyuru toast — "Yayına alındı, 2 dakika içinde 
     assert.deepEqual(t.istek.filter((x) => x.startsWith('POST')), ['POST /publish/jobs', 'POST /publish/jobs/77/submit', 'POST /publish/jobs/77/approve']);
     assert.equal(t.toast.length, 1);
     const x = t.toast[0];
-    assert.equal(x.metin, en ? 'Queued. It will be posted in 2 minutes.' : 'Yayına alındı, 2 dakika içinde paylaşılır.');
+    assert.equal(x.metin, en ? 'Queued. It will be posted within 2 minutes.' : 'Yayına alındı, 2 dakika içinde paylaşılır.');
     assert.equal(x.eylem, en ? 'Undo' : 'Geri al');
     assert.equal(x.tur, 'basari');
     assert.equal(x.odakGeri, kg(t), 'li2ux2: görünen birincil (paylaş düğmesi gizli)');
@@ -233,7 +233,7 @@ test('C4-1: iş yayınlanmaya başladıysa (409 state) cancel hatası toast\'ta 
     assert.equal(x.tur, 'hata');
     assert.equal(x.metin, en ? 'Couldn’t undo: the post is no longer scheduled.' : 'Geri alınamadı: gönderi artık planlı değil.');
     // kit toast'unda eylem metnin yanında: kısa ad (390'da metin sütunu ezilmez)
-    assert.equal(x.eylem, en ? 'Open queue' : 'Kuyruğu aç');
+    assert.equal(x.eylem, en ? 'See in the queue' : 'Kuyrukta gör');
     x.eylemFn();
     assert.equal(t.loc.href, en ? '/en/publish-queue' : '/yayin-kuyrugu');
     assert.ok(cik(t).querySelector('div.li-yy-ozet'), 'iş duruyor: özet kalır');
@@ -377,18 +377,18 @@ const DALLAR = [
   ['ac (ağ)', (yol) => (yol === '/publish/jobs' ? 'RED' : null), 'Kod: network',
     'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', ['Tekrar dene', 'BUTTON']],
   ['gonder (500)', (yol) => (/\/submit$/.test(yol) ? [500, { ok: false, error: 'server' }] : null), 'Kod: server · 500',
-    null, ['Kuyruğu aç', 'A']],
+    null, ['Kuyrukta gör', 'A']],
   ['onay (ağ)', (yol) => (/\/approve$/.test(yol) ? 'RED' : null), 'Kod: network',
-    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyruğu aç', 'A']],
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyrukta gör', 'A']],
   // inceleme #9: iş açıldıktan sonra yanıt gövdesi okunamazsa da aşama doğru: "Tekrar dene" yerine kuyruk (yeni iş açılmaz)
   ['onay (gövde okunamadı)', (yol) => (/\/approve$/.test(yol) ? 'GOVDE_RED' : null), 'Kod: network',
-    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyruğu aç', 'A']],
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyrukta gör', 'A']],
   ['medya (rate)', (yol) => (yol === '/publish/media' ? [429, { ok: false, error: 'rate' }] : null), 'Kod: rate',
     'Bugünkü medya yükleme sınırına ulaştın. Yarın yeniden dene ya da “Kendin paylaş”ı seç.', null],
   ['ac (duplicate)', (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'duplicate' }] : null), 'Kod: duplicate',
-    'Bu metin bu hesapta zaten planlı ya da yayınlanmış.', ['Kuyruğu aç', 'A']]
+    'Bu metin bu hesapta zaten planlı ya da yayınlanmış.', ['Kuyrukta gör', 'A']]
 ];
-test('C4-2: dört aşamanın hatası (aç/gönder/onay/medya) tek yerde — ck-uyari--hata + ck-durum__kod + en çok bir eylem; tek S.durum; odak yerinde', async () => {
+test('C4-2: dört aşamanın hatası (aç/gönder/onay/medya) tek yerde — ck-uyari--hata + ck-durum__kod + en çok bir eylem; tek S.durum; odak yerinde (hesap bağlı değilse yeni birincilde)', async () => {
   for (const [ad, yanit, kod, metin, eylem] of DALLAR) {
     const t = kur({ yanit, ek: /medya/.test(ad) ? { id: 'ek-v', tur: 'video', ad: 'a.mp4', mime: 'video/mp4', boyut: 1000 } : null });
     await bekleN();
@@ -416,7 +416,8 @@ test('C4-2: dört aşamanın hatası (aç/gönder/onay/medya) tek yerde — ck-u
     const son = t.durum.filter((x) => !/…$/.test(x));
     assert.deepEqual(son, [m], ad);
     assert.equal(t.kart.querySelector('p.li-yy-hata').hidden, true, ad);
-    assert.equal(t.belge.activeElement, gb(t), ad);
+    // li2ux2: hesap bağlı değilken odak yeni birincile ("Hesap bağla") geçer; assert.ok: düğüm ağacı fark çıktısına dökülmesin
+    assert.ok(t.belge.activeElement === (eylem && eylem[0] === 'Hesap bağla' ? hk.querySelector('a.li-yy-bir') : gb(t)), ad);
     assert.equal(gb(t).getAttribute('aria-disabled'), null, ad + ': birincil yeniden etkin');
     assert.equal(t.toast.length, 0, ad + ': hata toast\'a gitmez');
   }
@@ -450,7 +451,7 @@ test('C4-2: kod tek yerde — kabuk ckHata metne "(Kod: 500)" eklese de hata kut
   await yayinla(t4);
   t4.toast[0].eylemFn(); await bekleN();
   assert.equal(t4.toast[1].metin, 'Geri alınamadı. Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.');
-  assert.equal(t4.toast[1].eylem, 'Kuyruğu aç');
+  assert.equal(t4.toast[1].eylem, 'Kuyrukta gör');
 });
 
 test('C4-2: "Tekrar dene" iş açmayı yeniden dener (odak birincile geçer); kullanıcı yolu değiştirince hata kalkar', async () => {
@@ -606,9 +607,9 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
 });
 
-test('L6 ?v: studyo-linkedin.css f41, -yayin.js f23 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L6 ?v: studyo-linkedin.css f42, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f41'], ['studyo-linkedin-yayin.js', 'f23']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -792,14 +793,16 @@ test('li2ux2 CK-6: pencerenin açıldığını kesin söyleyen cümle yok; noope
 test('li2ux2 CK-18: hesap bağlı değilken "Hesap bağla" DOM\'da ilk birincil aday; başka hatada bağlantı amber değil', async () => {
   for (const kod of ['not_connected', 'not_found', 'reconnect_required']) {
     const t = kur({ yanit: (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: kod }] : null) });
-    await bekleN(); await yayinla(t);
+    await bekleN(); t.oto(); gb(t).focus(); gb(t).click(); await bekleN();
     const a = adaylar(t)[0];
+    assert.ok(t.belge.activeElement === a, kod + ': odak yeni birincilde; ikinci Enter isteği yinelemez');
     assert.equal(a.tagName, 'A', kod); assert.equal(a.className, 'btn btn-ana li-yy-bir');
     assert.match(a.textContent, /^Hesap bağla|^Hesabı yeniden bağla|bağla/i);
     t.hizli(); assert.deepEqual(adaylar(t), [gb(t)], 'yol değişince hata ve birincili kalkar');
   }
   const d = kur({ yanit: (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'duplicate' }] : null) });
-  await bekleN(); await yayinla(d);
+  await bekleN(); d.oto(); gb(d).focus(); gb(d).click(); await bekleN();
+  assert.ok(d.belge.activeElement === gb(d), 'öteki hatada odak yerinde');
   assert.deepEqual(adaylar(d), [gb(d)]);
   assert.ok(cik(d).querySelector('a.li-yy-bag'));
 });

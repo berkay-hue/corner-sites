@@ -287,7 +287,7 @@ function duzenBasla(){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle');
   /* L3 B3-2: düzenleme öncesi anlık (Bitti/Esc'de metin değiştiyse "Değişikliğin … uygulandı · Geri al") */
   st.dzOnce=st.ds[st.i]?{n:st.i,o:anlik(st.i),ds:st.ds}:null;
-  st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');
+  st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');uzunAdYaz();
   ta.focus();
 }
 /* bildir: yalnız kullanıcı Bitti/Esc ile bitirdiğinde toast açılır; başka bir eylem (Kopyala, sekme, Kısalt…) düzenlemeyi sessizce bitirir */
@@ -364,6 +364,9 @@ function kutuYaz(o){var k=kutuBos();if(!k)return;
   if(o.kod)g.appendChild(el('p','ck-durum__kod',T('Kod: ','Code: ')+o.kod));
   if(o.eylem){var ey=el('div','ck-uyari__eylem'),b=el('button',o.eylem.birincil?'btn btn-ana':'btn btn-cizgi btn-kucuk',o.eylem.yazi);b.type='button';if(o.eylem.birincil)b.setAttribute('data-birincil','');b.setAttribute('data-arac-eylem',o.ad);b.addEventListener('click',o.eylem.fn);ey.appendChild(b);g.appendChild(ey)}
   k.appendChild(g);k.hidden=false}
+/* düzenleme zaten açıkken aynı düğme yalnız kutuya götürür: adı da onu söyler */
+function uzunAd(){return st.duzen?T('Metne dön','Back to text'):T('Düzenle','Edit')}
+function uzunAdYaz(){var k=$('#li-arac-durum'),b=k&&k.getAttribute('data-tur')==='uzun'?k.querySelector('[data-arac-eylem]'):null;if(b&&b.textContent!==uzunAd())b.textContent=uzunAd()}
 function uzunDuzenle(){if(!st.duzen)duzenBasla();var ta=$('#li-duzen');if(!ta)return;var n=ta.value.length;ta.focus();try{ta.setSelectionRange(n,n)}catch(e){}ta.scrollTop=ta.scrollHeight}
 function aracYaz(){
   var a=$('#li-arac');if(!a)return;
@@ -372,8 +375,8 @@ function aracYaz(){
     /* yazarken her tuşta kutu yeniden kurulmaz (odak/eylem düğmesi korunur): yalnız sayı değişir */
     /* li2ux2 DZ-15/DZ-16: başlık farkı söyler (sınır alttaki cümlede); "Düzenle" bu durumda sayfanın birincilidir */
     var fark=n-LI_MAX,bas=T(olcuSayi(fark)+' karakter fazla',olcuSayi(fark)+(fark===1?' character over':' characters over'));
-    if(tur==='uzun')$('#li-arac-durum .ck-uyari__baslik').textContent=bas;
-    else kutuYaz({ad:'uzun',tur:'uyari',baslik:bas,metin:UZUN_NEDEN,eylem:{yazi:T('Düzenle','Edit'),fn:uzunDuzenle,birincil:true}});
+    if(tur==='uzun'){$('#li-arac-durum .ck-uyari__baslik').textContent=bas;uzunAdYaz()}
+    else kutuYaz({ad:'uzun',tur:'uyari',baslik:bas,metin:UZUN_NEDEN,eylem:{yazi:uzunAd(),fn:uzunDuzenle,birincil:true}});
   }else if(tur==='uzun')kutuBos();
   if(satir){satir.hidden=k==='uzun';satir.textContent=k&&k!=='uzun'?kilitNeden(k):ARAC_NOT;satir.classList.toggle('st-neden',!!k&&k!=='uzun')}
   var hedef=k==='uzun'?'li-arac-durum-metin':'li-arac-not';
