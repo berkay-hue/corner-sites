@@ -441,12 +441,28 @@ async function settings(c, id) {
     for (const k of Object.keys(opts)) delete cfg[k];
     config = JSON.stringify({ ...cfg, ...choices });
   }
-  const next = s.state === "aktif" ? await nextAfterPending(c.env.DB, s.id, set.days, set.hour) : s.next_run_at;
-  const row = await c.env.DB.prepare(
-    `UPDATE cms_sites SET label = ?, auto_publish = ?, per_week = ?, days = ?, hour = ?, lang = ?, length = ?, tone = ?, brief = ?, topics = ?, config = ?,
-     next_run_at = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state != 'kaldirildi' RETURNING *`,
-  ).bind(set.label || s.label, set.auto_publish, dbWeek(set.per_week), JSON.stringify(set.days), set.hour, set.lang, set.length, set.tone, set.brief || null,
-    JSON.stringify(set.topics), config, next, s.id, c.user.id).first();
+  // hata4: yalnız gelen alanlar yazılır; aynı anda gelen iki kayıt birbirinin alanını eskiye döndürmez. per_week ile days hep birlikte;
+  // next_run_at yalnız takvim (gün/saat) geldiyse. Sütun adları sabit listeden, gövdeden değil.
+  const b = c.body && typeof c.body === "object" && !Array.isArray(c.body) ? c.body : {}, gel = k => b[k] !== undefined;
+  const alan = [], deger = [], yaz = (k, v) => { alan.push(`${k} = ?`); deger.push(v); };
+  if (gel("label") && set.label) yaz("label", set.label);
+  if (gel("auto_publish")) yaz("auto_publish", set.auto_publish);
+  const gunler = gel("per_week") || gel("days"), takvim = s.state === "aktif" && (gunler || gel("hour"));
+  if (gunler) { yaz("per_week", dbWeek(set.per_week)); yaz("days", JSON.stringify(set.days)); }
+  for (const k of ["hour", "lang", "length", "tone"]) if (gel(k)) yaz(k, set[k]);
+  if (gel("brief")) yaz("brief", set.brief || null);
+  if (gel("topics")) yaz("topics", JSON.stringify(set.topics));
+  if (b.choices !== undefined) yaz("config", config);
+  if (takvim) yaz("next_run_at", await nextAfterPending(c.env.DB, s.id, set.days, set.hour));
+  let row = await c.env.DB.prepare(
+    `UPDATE cms_sites SET ${alan.concat("updated_at = datetime('now')").join(", ")} WHERE id = ? AND user_id = ? AND state != 'kaldirildi' RETURNING *`,
+  ).bind(...deger, s.id, c.user.id).first();
+  // Yarış: gün ile saat ayrı kayıtlarda aynı anda geldiyse satırın son hâline göre bir kez daha hesaplanır (tek kayıtta ek sorgu yok)
+  if (row && takvim && row.state === "aktif" && (row.days !== JSON.stringify(set.days) || row.hour !== set.hour)) {
+    const next = await nextAfterPending(c.env.DB, s.id, jsonOr(row.days, set.days), row.hour);
+    row = await c.env.DB.prepare("UPDATE cms_sites SET next_run_at = ? WHERE id = ? AND days = ? AND hour = ? AND state = 'aktif' RETURNING *")
+      .bind(next, s.id, row.days, row.hour).first() || row;
+  }
   if (!row) fail("not_found", 404);
   return ok(c, { site: siteOut(row) });
 }

@@ -640,7 +640,7 @@ test('editor.js kaydet: kip elle eskisi gibi; oto düğmeyi meşgul etmez, bildi
   assert.ok(kd.includes('son(y,j);return;'), 'başarı bitti');
   assert.match(kd, /son\(y,j\);\s*if\(y\.durum==='cakisma'\)\{if\(U\.cakisma\)\{U\.cakisma\.hidden=false;/, '409’da önce editor-kayit bandı doldurur, sonra bant görünür');
   assert.ok(kd.includes('if(yb&&!oto)yb.focus()'));
-  assert.ok(kd.includes('if(sessiz)return;\n        if(y.durum===\'genel\'){a.genelHata(j);return}'));
+  assert.ok(kd.includes('if(sessiz)return;\n        if(y.durum===\'genel\'){notTut(function(){a.genelHata(j)});return}'));
   // her return yolu son() ile
   const ciplakReturn = kd.match(/return;/g) || [];
   assert.equal(ciplakReturn.length, 2, 'çıplak return yalnız bitti çağrıldıktan sonra (ok dalı, sessiz hata)');
@@ -652,7 +652,7 @@ test('HTML (TR/EN): editor-kayit.js?v=f4 defer, editor-ai-panel’den sonra edit
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.equal(H.split('/assets/editor-kayit.js').length - 1, 1, dil);
     const i = (s) => H.indexOf('<script src="/assets/' + s + '" defer></script>');
-    assert.ok(i('editor-ai-panel.js?v=f12') > 0 && i('editor-ai-panel.js?v=f12') < i('editor-kayit.js?v=f4') && i('editor-kayit.js?v=f4') < i('editor.js?v=f46'), dil + ' sıra');
+    assert.ok(i('editor-ai-panel.js?v=f12') > 0 && i('editor-ai-panel.js?v=f12') < i('editor-kayit.js?v=f4') && i('editor-kayit.js?v=f4') < i('editor.js?v=f48'), dil + ' sıra');
     const [a, b, c] = metin[dil];
     assert.ok(H.includes(`<div class="dlg-alt"><button type="button" class="btn btn-tehlike" id="ed-terk-evet">${a}</button><button type="button" class="btn btn-cizgi" data-kapat>${b}</button><button type="button" class="btn btn-ana" id="ed-terk-kaydet" data-ck-birincil hidden>${c}</button></div>`),
       dil + ': mevcut iki düğmenin sırası aynı (Berkay kararı), yeni düğme sağda; JS yoksa gizli');
@@ -662,10 +662,10 @@ test('HTML (TR/EN): editor-kayit.js?v=f4 defer, editor-ai-panel’den sonra edit
 
 test('?v: editor-kayit.js f2, editor.js f41, editor.css f27 — başlıklar, TR/EN tek, eski sürüm yok', () => {
   assert.ok(KS.startsWith('/* editor-kayit.js?v=f4 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f46 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f48 '));
   assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.js?v=f46"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f48"').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor.css?v=f27"').length - 1, 1, dil);
     assert.ok(!H.includes('editor.js?v=f35') && !H.includes('editor.css?v=f21') && !H.includes('editor-kayit.js?v=f2"'), dil + ' eski ?v');
   }

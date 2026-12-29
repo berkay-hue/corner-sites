@@ -28,6 +28,7 @@ function domYap() {
       set textContent(v) { this._t = String(v); this.children.forEach(c => { c.parentNode = null; }); this.children = []; },
       get isConnected() { let x = this; while (x.parentNode) x = x.parentNode; return x === doc.body; },
       appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.children.push(c); return c; },
+      insertBefore(c, r) { if (!r) return this.appendChild(c); if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.children.splice(this.children.indexOf(r), 0, c); return c; },
       removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = null; return c; },
       replaceWith(y) { const p = this.parentNode; if (!p) return; const i = p.children.indexOf(this); if (y.parentNode) y.parentNode.removeChild(y); p.children[i] = y; y.parentNode = p; this.parentNode = null; },
       setAttribute(k, v) { if (k === "class") this.className = v; else this.attrs[k] = String(v); }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
@@ -646,4 +647,46 @@ test("hata2 Projeler: sil, çık, dön, silme hatası → satır yeni listede ge
   t.P.goster(); await bekle(); silBas(t, 0);
   t.D.toastlar[0].el.setAttribute("data-cikis", ""); t.D.mo[0].cb(); await bekle(); await bekle();
   assert.equal(gorunen(t.govde).length, 1); assert.equal(t.govde.querySelector(".avp-proje-durum").hidden, true);
+});
+
+/* hata4: silme hatası yüklü sayfaları sıfırlamaz. Sunucu sırası olusturma DESC, is_id DESC; imleç "<olusturma>_<is_id>". */
+const imlecOf = i => (SIMDI - i * 3600e3) + "_" + IS(i);
+const sayfali = im => { const b = im ? (im === imlecOf(2) ? 3 : 5) : 1; return Promise.resolve({ isler: [satir(b), satir(b + 1)], imlec: b < 5 ? imlecOf(b + 1) : null }); };
+const silDus = async k => { k.D.toastlar[0].el.setAttribute("data-cikis", ""); k.D.mo[0].cb(); await bekle(); await bekle(); await bekle(); };
+const dahaBas = async k => { k.govde.querySelector(".avp-proje-daha").click(); await bekle(); await bekle(); };
+const ret = () => Promise.reject({ kod: "server", http: 500 });
+
+test("hata4 Projeler: silme hatası yüklenen sayfaları korur, satır kendi yerine döner; ek istek yok, odak ve kaydırma yerinde", async () => {
+  for (const n of [0, 1, 3]) {   // ilk satır, ilk sayfanın son satırı (imleç satırı), ikinci sayfanın son satırı
+    const k = kur({ liste: sayfali, sil: ret });
+    k.P.goster(); await bekle(); await dahaBas(k); silBas(k, n);
+    k.P.goster(); await bekle(); await dahaBas(k);
+    const once = kapsar(k), odak = satirlar(k.govde)[1].querySelector(".avp-proje-ac"), say = k.D.listeCagri.length;
+    assert.equal(once.length, 3); odak.focus();
+    await silDus(k);
+    assert.deepEqual(kapsar(k), [IS(1), IS(2), IS(3), IS(4)], "satır " + n);
+    assert.equal(k.D.listeCagri.length, say, "liste yeniden istenmez");
+    assert.equal(k.doc.activeElement, odak); assert.equal(odak.isConnected, true);
+    assert.equal(k.D.toastlar.at(-1).o.tur, "hata");
+    await dahaBas(k); assert.deepEqual(kapsar(k), [IS(1), IS(2), IS(3), IS(4), IS(5), IS(6)], "sonraki sayfa kaldığı yerden, çift satır yok");
+  }
+});
+test("hata4 Projeler: satır henüz yüklenmemiş sayfadaysa araya girmez, o sayfayla gelir; ilk sayfa yüklenirken düşen silme yeni istek açmaz", async () => {
+  const k = kur({ liste: sayfali, sil: ret });
+  k.P.goster(); await bekle(); await dahaBas(k); silBas(k, 3); k.P.goster(); await bekle();
+  await silDus(k); assert.deepEqual(kapsar(k), [IS(1), IS(2)]);
+  await dahaBas(k); assert.deepEqual(kapsar(k), [IS(1), IS(2), IS(3), IS(4)]);
+  let coz = null, no = 0;
+  const y = kur({ liste: im => (++no === 2 ? new Promise(r => { coz = () => r({ isler: [satir(1), satir(2)], imlec: null }); }) : sayfali(im)), sil: ret });
+  y.P.goster(); await bekle(); silBas(y, 0); y.P.goster(); await bekle(); await silDus(y);
+  assert.equal(y.D.listeCagri.length, 2); coz(); await bekle(); await bekle();
+  assert.deepEqual(kapsar(y), [IS(1), IS(2)]);
+});
+test("hata4 Projeler: üste giren satır görünen yeri kaydırmaz", async () => {
+  const k = kur({ liste: sayfali, sil: ret }); const kay = [];
+  k.P.goster(); await bekle(); silBas(k, 0); k.P.goster(); await bekle();
+  const ul = k.govde.querySelector(".avp-projeler-liste");
+  for (const li of ul.children) li.getBoundingClientRect = () => { const i = ul.children.indexOf(li); return { top: i * 80 - 40, bottom: i * 80 + 40 }; };
+  k.w.scrollBy = (x, y) => kay.push([x, y]);
+  await silDus(k); assert.deepEqual(kay, [[0, 80]]);
 });

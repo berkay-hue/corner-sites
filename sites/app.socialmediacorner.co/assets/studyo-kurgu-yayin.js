@@ -164,6 +164,7 @@ function medyaYukle(blob,tur){
 function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
 var HATA={
   not_found:T('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.','This post was not found. It may have been removed or belong to another account.'),
+  changed:T('Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak.','This post was changed on another screen, so it wasn’t approved. Check the current version in the queue.'),
   state:T('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.','The status of this post changed in the meantime. Refresh to see the current version.'),
   limit:T('Kuyrukta en çok 100 açık gönderi olabilir. Önce bazılarını yayınla ya da iptal et.','The queue can hold at most 100 open posts. Publish or cancel some first.'),
   rid:T('Bu istek daha önce kullanıldı. Formu yeniden açıp tekrar dene.','This request was already used. Reopen the form and try again.'),
@@ -882,6 +883,9 @@ function kartKur(pn){
       return y;
     });
   }
+  /* hata4: onay, kartın açtığı işin sürümünü (özet + saat) söyler; iş arada başka ekranda değiştiyse sunucu 409 changed döner ve
+     görülmeyen metin onaylanmaz. ozet yoksa (eski sunucu) gövde eskisi gibi */
+  function onayGovde(job,runAt){return job.ozet?{run_at:runAt,gorulen:{ozet:job.ozet,run_at:job.run_at||null}}:{run_at:runAt}}
   /* bir kanal: aç → (yükleme yolunda) onaya gönder → onayla. {p, ok, kod, durum, asama} döner */
   function kanalIs(p,o){
     var govde={rid:rastgeleRid(),platform:p.p,body:p.f==='story'?'':o.metin,media_type:GORSEL?'image':'video',platform_opts:p.p==='tiktok'?o.tt:p.p==='youtube'?o.yt:{format:p.f}};
@@ -900,7 +904,7 @@ function kartKur(pn){
       if(o.taslak)return {p:p,ok:true,tek:tek};
       return api('POST','/publish/jobs/'+id+'/submit',{}).then(function(y2){
         if(!(y2.data&&y2.data.ok))return sonuc(y2,'gonder');
-        return api('POST','/publish/jobs/'+id+'/approve',{run_at:o.runAt}).then(function(y3){
+        return api('POST','/publish/jobs/'+id+'/approve',onayGovde(y.data.job,o.runAt)).then(function(y3){
           if(!(y3.data&&y3.data.ok))return sonuc(y3,'onay');
           return {p:p,ok:true};
         });
@@ -922,7 +926,7 @@ function kartKur(pn){
       var ul=el('ul','kr-yy-liste');
       kotu.forEach(function(x){
         /* gonder'de kalan iş taslak, onay'da kalan iş onay bekliyor durumunda */
-        var kal=x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
+        var kal=x.kod==='changed'?'':x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
         var li=el('li');li.appendChild(d.createTextNode(x.p.ad+': '+hataMetni(x.kod,x.durum)+kal+' '));
         var yb=yolBag(x.kod);if(yb)li.appendChild(yb);else if(x.asama!=='ac')li.appendChild(kuyrukBag(T('Kuyrukta aç','Open the queue')));
         ul.appendChild(li);

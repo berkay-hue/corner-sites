@@ -167,7 +167,7 @@ test("GENEL planla: gönderim yolu — çift gönderim kilidi, kaynak/AI etiketi
   // iş gövdesi: run_at + kaynak yalnız 'aivideo'; sunucunun max_days'li 400'ü 6 gün metnine çevrilir
   assert.match(KAYNAK, /if\(o\.runAt\)govde\.run_at=o\.runAt;/);
   assert.match(KAYNAK, /if\(kod==='run_at'&&y\.data&&y\.data\.max_days\)kod='run_at_media';/);
-  assert.match(KAYNAK, /\/publish\/jobs\/'\+id\+'\/approve',\{run_at:o\.runAt\}/);
+  assert.match(KAYNAK, /\/publish\/jobs\/'\+id\+'\/approve',onayGovde\(y\.data\.job,o\.runAt\)\)/);
   assert.match(KAYNAK, /run_at_media:GORSEL\?/);
   // ipucu/değer/sonuç İstanbul saatiyle (ykux6: köprü kipi de)
   assert.match(KAYNAK, /timeStyle:'short',timeZone:TZ_IST\}/);
@@ -179,3 +179,42 @@ test("GENEL planla: gönderim yolu — çift gönderim kilidi, kaynak/AI etiketi
   assert.ok(KAYNAK.includes("/yayin-kuyrugu") && KAYNAK.includes("/en/publish-queue"));
 });
 
+/* hata4: kart, açtığı işin özetini ve saatini onayla birlikte gönderir (publish.js gorulen sözleşmesi) */
+function islev(ad) {
+  const i = KAYNAK.indexOf("function " + ad + "("); assert.ok(i >= 0, ad);
+  let n = 0;
+  for (let j = KAYNAK.indexOf("{", i); j < KAYNAK.length; j++) { if (KAYNAK[j] === "{") n++; else if (KAYNAK[j] === "}" && --n === 0) return KAYNAK.slice(i, j + 1); }
+}
+async function kanal(job, onay, EN = false) {
+  const istek = [];
+  const T = (a, b) => (EN ? b : a), bag = m => ({ textContent: m || "bag", bag: 1 });
+  const el = () => ({ c: [], appendChild(x) { this.c.push(x); } });
+  const cik = {};
+  const k = { rastgeleRid: () => "r", GORSEL: false, KARUSEL_EN: 10, MEDYA_GUN: 6, c: {}, T, el, d: { createTextNode: m => ({ textContent: m }) }, yolBag: () => null, kuyrukBag: bag, YEDEK: "", istYaz: () => "", window: {},
+    ciktiYaz: (p, tur) => { cik.p = p; cik.tur = tur; }, S: { durum() {} }, cikti: { textContent: "", focus() {} },
+    isAc: () => Promise.resolve({ status: 200, data: { ok: true, job } }),
+    api: (y, yol, g) => { istek.push([yol, g]); return Promise.resolve(/approve$/.test(yol) ? onay : { status: 200, data: { ok: true } }); } };
+  const hata = /var HATA=\{[\s\S]*?\n\};/.exec(KAYNAK) || /HATA=\{[\s\S]*?\n\s*\};/.exec(KAYNAK);
+  const ad = ["hataKodu", "hataMetni", "kanalIs", "sonucYaz"].concat(KAYNAK.includes("function onayGovde(") ? ["onayGovde"] : []);
+  const f = new Function("k", "with(k){" + (hata[0].startsWith("var") ? "" : "var ") + hata[0].replace(/LIM\w*/g, "0") + ad.map(islev).join("\n") + "\nreturn {kanalIs,sonucYaz}}")(new Proxy(k, { has: (t, a) => a in t }));
+  const r = await f.kanalIs({ p: "instagram", ad: "Instagram Reels", f: "reels" }, { metin: "m", url: "u", runAt: "2027-01-02T12:00:00+03:00" });
+  if (!r.ok) f.sonucYaz([r], {});
+  return { r, istek, cik };
+}
+test("hata4: onay işin özetini ve saatini gönderir; ozet yoksa eski gövde", async () => {
+  const ok = { status: 200, data: { ok: true } };
+  const a = await kanal({ id: 5, ozet: "o1", run_at: "2027-01-02T09:00:00.000Z" }, ok);
+  assert.deepEqual(a.istek.at(-1), ["/publish/jobs/5/approve", { run_at: "2027-01-02T12:00:00+03:00", gorulen: { ozet: "o1", run_at: "2027-01-02T09:00:00.000Z" } }]);
+  const b = await kanal({ id: 5 }, ok);
+  assert.deepEqual(b.istek.at(-1), ["/publish/jobs/5/approve", { run_at: "2027-01-02T12:00:00+03:00" }]);
+});
+test("hata4: 409 changed tek denemede kalır; satır değişikliği söyler ve kuyruğa yol verir", async () => {
+  for (const en of [false, true]) {
+    const a = await kanal({ id: 5, ozet: "o1", run_at: null }, { status: 409, data: { ok: false, error: "changed", job: {} } }, en);
+    assert.equal(a.istek.filter(([y]) => /approve$/.test(y)).length, 1);
+    assert.equal(a.r.kod, "changed");
+    const li = a.cik.p[0].c[0].c;
+    assert.equal(li[0].textContent, "Instagram Reels: " + (en ? "This post was changed on another screen, so it wasn’t approved. Check the current version in the queue. " : "Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak. "));
+    assert.equal(li[1].textContent, en ? "Open the queue" : "Kuyrukta aç");
+  }
+});

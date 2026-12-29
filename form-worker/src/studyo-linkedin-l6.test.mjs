@@ -603,7 +603,7 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
 
 test('L6 ?v: studyo-linkedin.css f38, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin-yayin.js', 'f20']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin-yayin.js', 'f22']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -664,4 +664,36 @@ test('ykux6: EN fark satırı ve ipucu (kuyruktaki ykux5 cümlesi); Hemen yolund
     assert.match(r, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+03:00$/, r);
     assert.ok(Date.parse(r) >= once + 2 * 60000 - 1000 && Date.parse(r) <= Date.now() + 2 * 60000, 'Hemen: 2 dk sonrası (aynı an)');
   });
+});
+
+/* ---------------- hata4: onay, açılan işin görülen sürümüyle gider ---------------- */
+const JOB = (ek = {}) => ({ id: 77, state: 'taslak', ozet: 'o1', run_at: '2027-01-02T09:00:00.000Z', ...ek });
+const isYanit = (job, onay) => (yol) => (yol === '/publish/jobs' ? [200, { ok: true, job }] : /\/approve$/.test(yol) ? onay : null);
+const onayGovde = (t) => t.govdeler.filter(([y]) => /\/approve$/.test(y)).map(([, g]) => g);
+
+test('hata4: onay isteği işin özetini ve saatini gorulen ile gönderir; eski sunucuda (ozet yok) alan gitmez', async () => {
+  const t = kur({ yanit: isYanit(JOB(), null) });
+  await bekleN(); await yayinla(t);
+  assert.deepEqual(onayGovde(t).map((g) => g.gorulen), [{ ozet: 'o1', run_at: '2027-01-02T09:00:00.000Z' }]);
+  assert.equal(onayGovde(t)[0].run_at, t.govdeler.find(([y]) => y === '/publish/jobs')[1].run_at, 'seçilen saat aynen gider');
+  const s = kur({ yanit: isYanit(JOB({ run_at: null }), null) });
+  await bekleN(); await yayinla(s);
+  assert.deepEqual(onayGovde(s)[0].gorulen, { ozet: 'o1', run_at: null });
+  const e = kur();
+  await bekleN(); await yayinla(e);
+  assert.deepEqual(Object.keys(onayGovde(e)[0]), ['run_at']);
+});
+
+test('hata4: 409 changed → sessizce yeniden onaylanmaz; kart ne olduğunu söyler, kuyruğa yol verir, Tekrar dene yok', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en, yanit: isYanit(JOB(), [409, { ok: false, error: 'changed', job: JOB({ ozet: 'o2' }) }]) });
+    await bekleN(); t.oto(); gb(t).focus(); gb(t).click(); await bekleN();
+    assert.equal(onayGovde(t).length, 1);
+    assert.equal(t.belge.activeElement, cik(t).querySelector('a.li-yy-bag'), 'odak kuyruk bağlantısında: ikinci Enter aynı gönderiyi yeniden açmaz');
+    assert.equal(t.toast.length, 0, 'başarı toast\'u yok');
+    const m = cik(t).querySelector('p.ck-uyari__metin').textContent;
+    assert.equal(m, en ? 'This post was changed on another screen, so it wasn’t approved. Check the current version in the queue.' : 'Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak.');
+    assert.equal(cik(t).querySelector('button.li-yy-tekrar'), null);
+    assert.equal(cik(t).querySelector('a.li-yy-bag').href, en ? '/en/publish-queue' : '/yayin-kuyrugu');
+  }
 });

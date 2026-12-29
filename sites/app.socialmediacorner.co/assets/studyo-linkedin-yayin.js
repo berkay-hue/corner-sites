@@ -71,6 +71,7 @@ function medyaYukle(blob,tur){
 function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
 var HATA={
   not_found:T('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.','This post was not found. It may have been removed or belong to another account.'),
+  changed:T('Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak.','This post was changed on another screen, so it wasn’t approved. Check the current version in the queue.'),
   state:T('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.','The status of this post changed in the meantime. Refresh to see the current version.'),
   limit:T('Kuyrukta en çok 100 açık gönderi olabilir. Önce bazılarını yayınla ya da iptal et.','The queue can hold at most 100 open posts. Publish or cancel some first.'),
   rid:T('Bu istek daha önce kullanıldı. Formu yeniden açıp tekrar dene.','This request was already used. Reopen the form and try again.'),
@@ -338,7 +339,7 @@ function basla(){
   /* kod satırı: sunucunun kodu; tanınmayan kodda HTTP durumu da (metne "(Kod: 500)" eklenmez, kod tek yerde) */
   function kodYaz(x){return x.kod+(!HATA[x.kod]&&x.durum>0?' · '+x.durum:'')}
   function hataGoster(x){
-    var kal=x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
+    var kal=x.kod==='changed'?'':x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
     var m=hataMetni(x.kod,x.durum,true)+kal,g=kutuKur('hata','li-yy-hk');
     g.appendChild(el('p','ck-uyari__metin',m));
     g.appendChild(el('p','ck-durum__kod',T('Kod: ','Code: ')+kodYaz(x)));
@@ -348,6 +349,8 @@ function basla(){
       a.addEventListener('click',function(){if(is||!otoMu())return;hataYaz('');gb.focus();otoPaylas()})}
     else if(!a&&(!ac||x.kod==='duplicate'))a=kuyrukBag();
     if(a){var e=el('div','ck-uyari__eylem');e.appendChild(a);g.appendChild(e)}
+    /* değişen iş kuyrukta duruyor: odak düğmede kalsaydı ikinci Enter aynı gönderiyi yeniden açardı */
+    if(a&&x.kod==='changed'&&d.activeElement===gb)a.focus();
     S.durum(m);
   }
   function hzTemizle(){while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true}
@@ -630,6 +633,9 @@ function basla(){
         :{media_url:u[0],media_type:'image',platform_opts:{format:'multi_image',items:u}}});
     }).then(null,hz);
   }
+  /* hata4: onay, kartın açtığı işin sürümünü (özet + saat) söyler; iş arada başka ekranda değiştiyse sunucu 409 changed döner ve
+     görülmeyen metin onaylanmaz. ozet yoksa (eski sunucu) gövde eskisi gibi */
+  function onayGovde(job,runAt){return job.ozet?{run_at:runAt,gorulen:{ozet:job.ozet,run_at:job.run_at||null}}:{run_at:runAt}}
   /* iz.asama (inceleme #9): beklenmedik bir red hangi aşamada olduysa hata kutusu onu söyler; iş açıldıktan sonra "Tekrar dene" yeni iş açmaz */
   function kanalIs(metin,runAt,medya,iz){
     iz=iz||{};iz.asama='ac';
@@ -642,7 +648,7 @@ function basla(){
       return api('POST','/publish/jobs/'+jid+'/submit',{}).then(function(y2){
         if(!(y2.data&&y2.data.ok))return sonuc(y2,'gonder');
         iz.asama='onay';
-        return api('POST','/publish/jobs/'+jid+'/approve',{run_at:runAt}).then(function(y3){
+        return api('POST','/publish/jobs/'+jid+'/approve',onayGovde(y.data.job,runAt)).then(function(y3){
           if(!(y3.data&&y3.data.ok))return sonuc(y3,'onay');
           /* L6 C4-1: iş kimliği Geri al (cancel) için döner */
           return {ok:true,jid:jid};
