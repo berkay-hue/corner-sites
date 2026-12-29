@@ -73,7 +73,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f54", "studyo-kabuk.js": "f70", "hak-cip.js": "f43", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f65", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
+    "studyo.css": "f54", "studyo-kabuk.js": "f70", "hak-cip.js": "f43", "studyo-araclar.js": "f17", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f65", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
     "studyo-blog.js": "f40", "studyo-linkedin.js": "f38", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f115", "ust-hesap.js": "f55", "studyo-hesap.css": "f19",
     "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f28", "smc-admin.css": "f23",
@@ -95,7 +95,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f5",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f27", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f44",
+    "editor.css": "f27", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f45",
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */
     "editor-iz.js": "f3",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
@@ -107,7 +107,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E6a: elle kurgu (araç çubuğu, bırakma alanı, çoklu seçim) kuralları; editor.css dokunulmaz */
     "editor-e6.css": "f9",
     /* E10 (UX adım 10): güvenli kayıt — otomatik kayıt, ⌘S, Kaydet ve çık, 409 kopya (yalnız Editör sayfalarında, editor.js öncesi) */
-    "editor-kayit.js": "f2",
+    "editor-kayit.js": "f3",
     /* E9 + E8 (UX adım 9): proje listesi 2.0 + Yeni video penceresi (yalnız Editör sayfalarında, editor.js öncesi) */
     "editor-liste.js": "f3",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */

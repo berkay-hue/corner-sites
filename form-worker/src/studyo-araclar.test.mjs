@@ -232,8 +232,8 @@ test("dtux3 kilit görünümü: aracYaz düğmeleri aria-disabled + aria-describ
 
 test("dtux3 sınır bandı (UX-9): 429 limit gece yarısına kadar kilitler, bant uyarı tonu ve çubuk genişliğinde; global kapasite kilitlemez", () => {
   const r = fnKes(JS, "refine");
-  assert.match(r, /if\(h\.kod==='limit'&&h\.scope!=='global'\)st\.sinirGun=gunTR\(\)\|\|null;else if\(h\.kod==='bad_input'&&h\.field==='anon'\)st\.gunRed=true;/);
-  assert.match(r, /arMesgul\(false\);var m=refineHata\(h\),k=kilitAl\(\);\n\s*if\(k&&kilitNeden\(k\)===m\)\{not\(''\);S\.durum\(m\)\}else not\(m,h\.kod==='limit'\?'uyari':'hata'\)\}\);/);
+  assert.match(r, /if\(h\.kod==='limit'&&h\.scope!=='global'\)st\.sinirGun=gunTR\(\)\|\|null;else if\(h\.kod==='bad_input'&&h\.field==='anon'&&st\.rfI!==null\)st\.gunRed=true;/);
+  assert.match(r, /arMesgul\(false\);if\(bayat\)return;var m=refineHata\(h\),k=kilitAl\(\);\n\s*if\(k&&kilitNeden\(k\)===m\)\{not\(''\);S\.durum\(m\)\}else not\(m,h\.kod==='limit'\?'uyari':'hata'\)\}\);/);
   // CSS: neden satırı çubuğun son satırı (tam satır), metni çubuğu genişletmez; sınır uyarı bandı; pasif düğme kesik çizgili
   assert.match(CSS3, /#ar-kilit-neden\{flex:1 1 100%;min-width:0;margin:0;border-radius:var\(--ck-r-md\);contain:inline-size\}/);
   assert.match(CSS3, /#ar-kilit-neden\[data-tur="sinir"\]\{background:var\(--warn-soft\)\}/);
@@ -259,7 +259,7 @@ test("dtux3 draft_id (VE-3): refine isteği düzeltilen taslağın kimliğini ta
 test("dtux3 yerel son kayıt (VE-2): elle düzenleme, Kısalt/Uzat/Ton, geri al ve kanca son kaydı günceller; Reels'te 5. değer konuşma satırı", () => {
   assert.match(fnKes(JS, "kalici"), /S\.sonMetin\(n,x\.text,st\.tids\[n\],null,REELS\?x\.say:undefined\)/);
   assert.match(fnKes(JS, "duzenBitir"), /st\.acik=true;ciz\(\);if\(!kayitsiz\)kalici\(st\.i\);\n\}$/);
-  assert.match(fnKes(JS, "refine"), /st\.acik=true;ciz\(\);geriYaz\(\);tonYaz\(\);kalici\(st\.i\);/, "refine başarısı (kimlik kabukta taslakId ile önce yenilenir)");
+  assert.match(fnKes(JS, "refine"), /tonYaz\(\);kalici\(n\);[\s\S]*st\.acik=true;ciz\(\);geriYaz\(\);/, "hata2: isteğin başladığı taslağa (n) yazar; refine başarısı (kimlik kabukta taslakId ile önce yenilenir)");
   assert.match(JS, /sec\(i,false\);kalici\(i\);not\(T\('Geri alındı\.','Undone\.'\),'ok'\);/);
   assert.match(JS, /x\.text=y;bayrakTazele\(x\);st\.acik=true;ciz\(\);geriYaz\(\);kalici\(st\.i\);/);
   // kabuk refine yanıtında önce kayıt notunu (taslakId → yeni kimlik), sonra sayfanın then'ini çalıştırır
@@ -285,7 +285,7 @@ test("dtux3 yerel son kayıt (VE-2): elle düzenleme, Kısalt/Uzat/Ton, geri al 
   assert.match(KABUK, /function sonMetin\(i,text,id,sunucu\)\{/, "bugünkü kabuk 4 değerli: Reels kuralı etkin (dtux10 bu testi günceller)");
   // kayıttaki konuşma satırı: yeni sonuç ve geri yüklemede sekmelerle birlikte alınır, Temizle'de boşalır
   assert.match(JS, /st\.tids=\[\];st\.oncekiId=null;st\.kSay=st\.ds\.map\(function\(x\)\{return x\.say\}\);/);
-  assert.match(JS, /temizle:function\(\)\{if\(st\.duzen\)duzenBitir\(\);st\.ds=\[\];st\.i=0;st\.onceki=null;st\.tids=\[\];st\.oncekiId=null;st\.kSay=\[\];/);
+  assert.match(JS, /temizle:function\(\)\{if\(st\.duzen\)duzenBitir\(\);st\.ds=\[\];st\.i=0;st\.onceki=\[\];st\.rfI=null;st\.tids=\[\];st\.oncekiId=null;st\.kSay=\[\];/);
 });
 
 test("dtux3 yasak ifade işareti (VE-4): elle düzenlemede yerelde yeniden hesaplanır; liste yoksa sunucunun işareti kalır", () => {

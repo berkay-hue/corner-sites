@@ -1,4 +1,4 @@
-/* editor.js?v=f44 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f45 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -1468,6 +1468,9 @@ function basla(a){
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
     var yeniKilit=false;   // UX adım 2 (E2, I04): liste hatasında "Yeni proje" (ve listeye bırakma) liste gelene kadar kapalı
     var YY=yerelYigin(),geriTus=null,silZ=0,bolZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
+    /* hata2: açma sırası. Her projeAc/yeniProje isteği, projeKur ve listeGoster acSira'yı artırır; yanıt geldiğinde numara eskiyse
+       ekran değişmez (yalnız son istenen açık kalır). acSon: son proje isteği {no, id} */
+    var acSira=0,acSon={no:0,id:0};
     var KY=null,yukSay=0,boyutOto=null;   // UX adım 10 (E10): güvenli kayıt (editor-kayit.js, proje başına) + süren klip yükleme partisi sayısı + boyut uyarısı otomatik kayıtta gösterilen proje
     /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
     var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
@@ -1542,6 +1545,7 @@ function basla(a){
     function oynaticiKapat(){if(KY){KY.yokEt();KY=null}ed8Kapat();aiVurguBitir();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
       YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}if(bolZ){clearTimeout(bolZ);bolZ=0}yerParti++}
     function listeGoster(odak){
+      acSira++;
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
       if(bekleyen&&bekleyen.id!==null)bekleyen=null;
       if(disaB&&disaYuva&&disaB.parentNode!==disaYuva)disaYuva.appendChild(disaB);
@@ -1621,8 +1625,11 @@ function basla(a){
       if(ORNEK){projeKur(ornekProje());return}
       o=o&&typeof o==='object'?o:(LS?{oran:LS.sonOran(),ad:LS.tarihAd(),adOto:true}:{oran:SB.ORAN[0],ad:T('adsiz')});
       var bitir=surenKur(a,b,T('olusturuluyor'));   // UX adım 2 (E2, O4): düğmede süren fiil
+      var no=++acSira;acSon={no:no,id:0};
       a.istek('/app/editor','POST',{ad:C.adDogrula(o.ad)||T('adsiz'),json:C.yeniProje(o.oran)}).then(function(j){
         bitir();
+        /* hata2: bu sırada başka proje istendiyse yeni proje onu kapatmaz (listede durur); bırakılan dosyaların projesi yine açılır */
+        if(acSon.no!==no&&!(bekleyen&&bekleyen.id===null)){if(!(j._s===200&&j.proje&&j.proje.id))hataBildir(j);return}
         if(j._s===200&&j.proje&&j.proje.id){if(bekleyen&&bekleyen.id===null)bekleyen.id=j.proje.id;adOtoId=o.adOto?j.proje.id:0;projeAc(j.proje.id,null);return}
         bekleyen=null;
         if(j._s===404){kapaliGoster();return}
@@ -1664,9 +1671,10 @@ function basla(a){
       if(!onayli&&S.proje&&kirliMi()&&terkDlg){terkSor('yeniden',b,function(){projeAc(id,b,true)});return}
       if(ORNEK){projeKur(ornekProje());return}
       if(b&&a.bosMu(b))return;
-      var bitir=b?surenKur(a,b,T('aciliyor')):function(){};
+      var bitir=b?surenKur(a,b,T('aciliyor')):function(){},no=++acSira;acSon={no:no,id:id};
       a.istek('/app/editor/'+id,'GET').then(function(j){
         bitir();
+        if(no!==acSira){if(bekleyen&&bekleyen.id===id&&acSon.id!==id)bekleyen=null;return}
         if(j._s===200&&j.proje&&j.proje.id){projeKur(j.proje);return}
         if(bekleyen&&bekleyen.id===id)bekleyen=null;
         if(j._s===404){a.bildir(T('proje_yok'),'uyari');listeGoster();return}
@@ -1675,6 +1683,7 @@ function basla(a){
       });
     }
     function projeKur(p){
+      acSira++;
       disaIptal();sonBirak();oynaticiKapat();
       var js=projeJson(C,p.json),ad=typeof p.ad==='string'?p.ad:'';
       S.proje={id:p.id,ad:ad,kayitliAd:ad,surum:p.surum,created_at:p.created_at,updated_at:p.updated_at,json:js,kayitli:C.serilestir(js),
@@ -2787,12 +2796,29 @@ function basla(a){
       /* inceleme: "Kaydediliyor…" yalnız kayıt durum alanından (aria-live) okunur; kabuk duyurusu boş geçilir (tek canlı bölge, E1 kararı) */
       var bitir=sessiz?function(){}:a.mesgul(b,'');
       if(U.kayitDurum)U.kayitDurum.textContent=T('kaydediliyor');
+      /* hata2: yanıtı kaybolan PUT sunucuda işlenmiş olabilir; gövdesi projede (p.kayip) saklanır. Sonraki 409 tam o sürümün bir üstünü
+         gösteriyorsa GET ile bakılır: içerik ve ad bizimkiyse sürüm benimsenir, sonra değişiklik varsa güncel hâl yeni sürümle gönderilir.
+         Emin olunamayan her durumda (içerik farklı, GET okunamadı, ikinci 409) çakışma bandı çıkar; başkasının değişikliği ezilmez. */
+      var KK=kok.smcEditorKayit;
       a.istek('/app/editor/'+p.id,'PUT',govde).then(function(j){
-        bitir();if(S.proje!==p)return son({durum:'eski'});
+        if(S.proje!==p){bitir();return son({durum:'eski'})}
         var y=kayitYorum(j,DIL);
+        if(KK&&KK.kayipMi(j,y))p.kayip=KK.kayipEkle(p.kayip,p.kayitliAd,govde,gonderilen);
+        if(y.durum!=='cakisma'||!KK||!KK.kayipAday(p.kayip,y.surum)){isle(j,y);return}
+        a.istek('/app/editor/'+p.id,'GET').then(function(g){
+          if(S.proje!==p){bitir();return son({durum:'eski'})}
+          var gy=kayitYorum(g,DIL),k=gy.durum==='ok'?KK.kayipBul(p.kayip,g.proje):null;p.kayip=null;
+          if(!k){isle(j,y);return}
+          p.surum=gy.surum;p.kayitli=k.kayitli;p.kayitliAd=k.ad;if(g.proje.updated_at)p.updated_at=g.proje.updated_at;
+          if(kirliMi()){bitir();kaydet(b,o);return}
+          gonderilen=k.kayitli;isle(g,gy);
+        });
+      });
+      function isle(j,y){
+        bitir();
         if(y.durum!=='ok')kirliKur();
         if(y.durum==='ok'){
-          p.surum=y.surum;p.kayitli=gonderilen;p.kayitliAd=govde.ad!=null?govde.ad:p.kayitliAd;
+          p.kayip=null;p.surum=y.surum;p.kayitli=gonderilen;p.kayitliAd=govde.ad!=null?govde.ad:p.kayitliAd;
           if(j.proje.updated_at)p.updated_at=j.proje.updated_at;
           S.kayitSaat=saatYaz();   // UX adım 1 (E1): başarı kabuk bandına değil durum alanına ("Kaydedildi · 14:05")
           var kdEl=U.kayitDurum,kdOnce=kdEl?kdEl.textContent:'';
@@ -2809,7 +2835,7 @@ function basla(a){
         if(sessiz)return;
         if(y.durum==='genel'){a.genelHata(j);return}
         a.bildir(y.metin,'hata');
-      });
+      }
     }
     /* E10: güvenli kayıt bağlantısı (editor-kayit.js kur; modül yoksa null → yalnız elle Kaydet). Kopya: AI kilitleri kaydetteki gibi
        önce uygulanır, ad geçersizse "Adsız proje"; başarıda kopya onaysız açılır (değişiklikler kopyada). */

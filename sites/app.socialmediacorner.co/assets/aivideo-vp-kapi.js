@@ -201,10 +201,11 @@
   (kod aynı, yeniden sürüm). Arayüz değişmedi.
   terim1 (p94→p95): V p50→p51 (email_unverified metni "Ayarlar sayfasından" / "from Settings"), VA p75→p76 (çare bağlantısı "Ayarlar sayfasına git" /
   "Go to Settings"; hedef aynı /hesap/ayarlar).
-  terim1 inceleme (p95→p96): V p51→p52, VA p76→p77 (kod aynı, yeniden sürüm). */
+  terim1 inceleme (p95→p96): V p51→p52, VA p76→p77 (kod aynı, yeniden sürüm).
+  hata2 (p98→p99): VJ p8→p9 (Projeler: çıkıp dönünce Geri al ve silme hatası satırı yeni listeye getirir). */
 (function (w, d) {
   'use strict';
-  var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p8', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p9', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

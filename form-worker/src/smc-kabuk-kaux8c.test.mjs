@@ -143,7 +143,7 @@ test("3b) kabuğun sonraki sorguları (Tekrar dene, çevrimiçi, dönüş) payla
 const HTML = (() => { const l = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) l.push(p); } }; gez(""); return l; })();
 test("4a) paylaşım AI Video TR + EN'de (kaux8d: hak hapı olan öteki Stüdyo sayfalarında da); değişen betikler iki dilde aynı sürümde, kapı hepsinden önce", () => {
   assert.deepEqual(HTML.filter((p) => /data-erken="[^"]*paylas/.test(oku(p))), HTML.filter((p) => { const h = oku(p); return h.includes("/assets/studyo-kabuk.js?v=") && h.includes("id=\"hak\""); }));
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); for (const v of ["aivideo-ozel.js?v=f16", "aivideo-viral.js?v=f16", "aivideo-vp-kapi.js?v=p98", "hak-cip.js?v=f43"]) assert.ok(h.indexOf("/assets/giris-kapisi.js?v=g10") < h.indexOf("/assets/" + v), p + " " + v); }
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); for (const v of ["aivideo-ozel.js?v=f16", "aivideo-viral.js?v=f16", "aivideo-vp-kapi.js?v=p99", "hak-cip.js?v=f43"]) assert.ok(h.indexOf("/assets/giris-kapisi.js?v=g10") < h.indexOf("/assets/" + v), p + " " + v); }
 });
 
 const hcAnon = (yerel, ek = {}) => { const c = { localStorage: depo(yerel, ek.yazilmaz), Uint8Array, Array, crypto: "crypto" in ek ? ek.crypto : globalThis.crypto }; vm.runInNewContext(kes(HC, "var YED;", "}}return a}") + "\nthis.anon=anon;", c); return c; };

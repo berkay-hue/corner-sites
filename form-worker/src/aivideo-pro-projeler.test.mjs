@@ -22,6 +22,7 @@ function domYap() {
     const n = {
       tag: String(tag).toUpperCase(), children: [], parentNode: null, attrs: {}, _d: {}, _t: "", hidden: false, id: "", tabIndex: 0, type: "", _no: ++sira,
       get className() { return this.attrs.class || ""; }, set className(v) { this.attrs.class = String(v); },
+      contains(x) { while (x) { if (x === this) return true; x = x.parentNode; } return false; },
       get classList() { const s = this; return { contains: c => s.className.split(/\s+/).includes(c) }; },
       get textContent() { return this._t + this.children.map(c => c.textContent).join(""); },
       set textContent(v) { this._t = String(v); this.children.forEach(c => { c.parentNode = null; }); this.children = []; },
@@ -585,4 +586,64 @@ test("vpux37 PJ: 'tur' işi izlenebilir — rozet 'İzlenebilir · kalite turu n
   assert.ok(rz && /İzlenebilir · kalite turu 2\/3 bekliyor/.test(rz.textContent));
   satirlar(k.govde)[0].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
   assert.deepEqual(k.D.devam, [x.is_id], "Aç: sürücü devam (sonuç 'ara' olayıyla hemen açılır)");
+});
+
+/* ---------- açık hatalar Paket 2 (4): Projeler'den çıkıp dönünce Geri al / silme hatası yeni listede görünür ---------- */
+const liste3 = () => Promise.resolve({ isler: [satir(1), satir(2), satir(3)], imlec: null });
+const silBas = (k, i) => satirlar(k.govde)[i].querySelector(".avp-proje-sil").click();
+const kapsar = k => k.govde.querySelector(".avp-projeler") && gorunen(k.govde).map(x => x.getAttribute("data-is"));
+
+test("hata2 Projeler: sil, çık, dön, Geri al → satır yeni listede görünür, odak o satırın Aç'ında, 'geri alındı' duyurulur, silme gitmez (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const k = kur({ EN, liste: liste3 });
+    k.P.goster(); await bekle(); silBas(k, 1);
+    k.P.kapat(); k.govde.textContent = "";
+    k.P.goster(); await bekle();
+    assert.deepEqual(kapsar(k), [IS(1), IS(3)], "geri alınana kadar gizli");
+    k.D.toastlar[0].o.eylemFn(); await bekle(); await bekle();
+    assert.deepEqual(kapsar(k), [IS(1), IS(2), IS(3)]);
+    assert.equal(k.doc.activeElement, satirlar(k.govde)[1].querySelector(".avp-proje-ac"));
+    assert.equal(k.D.duyurlar.at(-1), k.P.M.geriAlindi);
+    assert.equal(k.D.silinen.length, 0);
+  }
+});
+
+test("hata2 Projeler: tek proje silinip dönülünce Geri al boş durumu kaldırır; yeni liste daha yüklenirken Geri al da satırı getirir", async () => {
+  const k = kur({ liste: () => Promise.resolve({ isler: [satir(1)], imlec: null }) });
+  k.P.goster(); await bekle(); silBas(k, 0); k.P.kapat(); k.P.goster(); await bekle();
+  assert.equal(k.govde.querySelector(".avp-proje-durum").hidden, false, "boş durum");
+  k.D.toastlar[0].o.eylemFn(); await bekle(); await bekle();
+  assert.equal(gorunen(k.govde).length, 1); assert.equal(k.govde.querySelector(".avp-proje-durum").hidden, true);
+  const y = kur({ liste: liste3 });
+  y.P.goster(); await bekle(); silBas(y, 0); y.P.goster();
+  y.D.toastlar[0].o.eylemFn(); await bekle(); await bekle();
+  assert.deepEqual(kapsar(y), [IS(1), IS(2), IS(3)]);
+});
+
+test("hata2 Projeler: Geri al formdayken ekran kurmaz, odağı almaz; satır daha sonraki sayfadaysa odak başlıkta", async () => {
+  const k = kur({ liste: liste3 });
+  k.P.goster(); await bekle(); silBas(k, 1); k.P.kapat(); k.govde.textContent = "";
+  k.doc.activeElement = null; const n = k.D.listeCagri.length;
+  k.D.toastlar[0].o.eylemFn(); await bekle();
+  assert.equal(k.D.listeCagri.length, n); assert.equal(k.doc.activeElement, null); assert.equal(k.D.duyurlar.at(-1), k.P.M.geriAlindi);
+  k.P.goster(); await bekle(); assert.deepEqual(kapsar(k), [IS(1), IS(2), IS(3)]);
+  let ilk = true;
+  const s = kur({ liste: () => { const r = ilk ? [satir(1), satir(2)] : [satir(1)]; ilk = false; return Promise.resolve({ isler: r, imlec: "x" }); } });
+  s.P.goster(); await bekle(); silBas(s, 1); s.P.goster(); await bekle();
+  s.D.toastlar[0].o.eylemFn(); await bekle(); await bekle();
+  assert.equal(s.doc.activeElement, s.govde.querySelector(".avp-projeler-baslik"));
+});
+
+test("hata2 Projeler: sil, çık, dön, silme hatası → satır yeni listede geri gelir, odak kaymaz; aynı ekranda boş durum satırla birlikte kalmaz", async () => {
+  const k = kur({ liste: liste3, sil: () => Promise.reject({ kod: "server", http: 500 }) });
+  k.P.goster(); await bekle(); silBas(k, 1); k.P.goster(); await bekle();
+  const ac = satirlar(k.govde)[1].querySelector(".avp-proje-ac"); ac.focus();
+  k.D.toastlar[0].el.setAttribute("data-cikis", ""); k.D.mo[0].cb(); await bekle(); await bekle(); await bekle();
+  assert.deepEqual(kapsar(k), [IS(1), IS(2), IS(3)]);
+  assert.equal(k.D.toastlar.at(-1).o.tur, "hata");
+  assert.equal(k.doc.activeElement, satirlar(k.govde)[2].querySelector(".avp-proje-ac"), "odak bulunduğu satırda (3. proje) kalır");
+  const t = kur({ liste: () => Promise.resolve({ isler: [satir(1)], imlec: null }), sil: () => Promise.reject({ kod: "server", http: 500 }) });
+  t.P.goster(); await bekle(); silBas(t, 0);
+  t.D.toastlar[0].el.setAttribute("data-cikis", ""); t.D.mo[0].cb(); await bekle(); await bekle();
+  assert.equal(gorunen(t.govde).length, 1); assert.equal(t.govde.querySelector(".avp-proje-durum").hidden, true);
 });

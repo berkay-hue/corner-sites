@@ -17,7 +17,9 @@
    başlığı henüz yok: "Yeni Pro video".
    vpux37 (?v=p8; YOL vpux3 vpux37): 'tur' işi izlenebilir (bütün sahnelerin kodu var; "Aç" sonucu hemen kurar, turlar sayfa açıkken sürer):
    rozet "İzlenebilir · kalite turu 2/3 bekliyor" (sıradaki tur = tur_no + 1 / tur_max; sonuç kartının "Kalite turları sürüyor · 2/3"
-   satırıyla aynı sayım; Projeler'deyken turlar sürmez, "bekliyor" bunu söyler — inceleme 3). "Kalite kontrolünden geçti" iddiası yok. */
+   satırıyla aynı sayım; Projeler'deyken turlar sürmez, "bekliyor" bunu söyler — inceleme 3). "Kalite kontrolünden geçti" iddiası yok.
+   hata2 (?v=p9): silinen satır gizliyken Projeler'den çıkılıp dönülürse eski satır DOM'da değildir; Geri al ve silme hatası yeni
+   listeyi yeniler (Geri al odağı satırın Aç'ına götürür, hata odağı kaydırmaz). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -137,6 +139,12 @@
       if (!ck || typeof ck.toast !== 'function') { o.duyur(metin); return null; }
       try { return ck.toast(Object.assign({ metin }, s || {})); } catch (e) { o.duyur(metin); return null; }
     }
+    /* gizlenen satır aynı listede geri gelir; "henüz projen yok" kutusu açıksa kapanır (hata kutusuna dokunulmaz) */
+    function satirGeri(li) {
+      li.hidden = false;
+      const k = ekran && ekran.durumK;
+      if (k && !k.classList.contains('ck-durum--hata')) { k.hidden = true; k.textContent = ''; }
+    }
     function silGonder(id, keepalive) {
       const s = bekleyen.get(id);
       if (!s || s.gidiyor) return;
@@ -153,7 +161,8 @@
         if (keepalive) return;
         if (e && e.kod === 'suruyor' && s.deneme < SIL_DENE) { s.deneme++; s.zaman = w.setTimeout(() => silGonder(id), SIL_ARA); return; }
         bekleyen.delete(id);
-        if (s.li && s.li.isConnected) s.li.hidden = false;
+        if (s.li && s.li.isConnected) satirGeri(s.li);
+        else if (etkin(ekran)) yukle(null, false, null);   // hata2: ekrandan çıkılıp dönülmüş, satır eski listede kaldı
         toastAc(M.silHata, { tur: 'hata' });
       });
     }
@@ -174,11 +183,10 @@
         if (s.mo) s.mo.disconnect();
         if (s.zaman) w.clearTimeout(s.zaman);
         if (li.isConnected) {
-          li.hidden = false;
-          if (ekran && ekran.durumK) { ekran.durumK.hidden = true; ekran.durumK.textContent = ''; }
+          satirGeri(li);
           const b = li.querySelector('.avp-proje-ac');
           if (b) b.focus();
-        }
+        } else if (etkin(ekran)) yukle(null, false, id);   // hata2: Projeler'den çıkılıp dönülmüş, satır yeni listede yok
         o.duyur(M.geriAlindi);
       } });
       s.t = t;
@@ -274,13 +282,23 @@
       if (w.ck && typeof w.ck.baslat === 'function') { try { w.ck.baslat(ekran.ul); } catch (e) { /* kit */ } }
       if (odakIlk && ilk) { const b = ilk.querySelector('.avp-proje-ac'); if (b) b.focus(); }
     }
-    function yukle(imlec, yeniden) {
-      const e = ekran, daha = !!imlec;
+    /* hedef (hata2): verilmezse ekran açılışı / yeniden dene. Kimlik: geri alınan satır, yüklenince Aç'ı odaklanır (ilk sayfada yoksa başlık).
+       null: silme gitmedi, satır sessizce geri gelir; odak yalnız yenilenen listenin içindeyse aynı satıra döner */
+    function yukle(imlec, yeniden, hedef) {
+      const e = ekran, daha = !!imlec, sessiz = hedef !== undefined, a = sessiz ? d.activeElement : null;
+      const icte = !!a && (e.ul.contains(a) || e.durumK.contains(a) || a === e.daha);
+      const oSatir = icte && e.ul.contains(a) ? a.closest('.avp-proje') : null;
+      const odakId = hedef || (oSatir && oSatir.getAttribute('data-is')) || '';
+      const odakla = () => {
+        const s = d.activeElement;
+        if (!hedef && !(icte && (!s || s === d.body || !s.isConnected))) return;
+        o.odak((odakId && e.ul.querySelector('[data-is="' + odakId + '"] .avp-proje-ac')) || e.baslik);
+      };
       if (!daha) {
         iskelet(e.ul); e.daha.hidden = true;
         if (e.durumK.classList.contains('ck-durum--hata')) { const k = o.el('div', 'avp-proje-durum'); e.durumK.replaceWith(k); e.durumK = k; }
         e.durumK.hidden = true; e.durumK.textContent = '';
-        o.duyur(M.yukleniyor);
+        if (!sessiz) o.duyur(M.yukleniyor);
       } else { e.daha.setAttribute('aria-disabled', 'true'); e.daha.setAttribute('aria-busy', 'true'); }
       const no = ++e.no;
       return Promise.resolve().then(() => surucu.liste(imlec || undefined)).then(r => {
@@ -292,7 +310,8 @@
         if (Number(r.tur_max) > 0) e.turMax = Number(r.tur_max);   // vpux34: rozetteki n/m
         ekle(isler, daha);
         e.daha.hidden = !r.imlec;
-        if (!daha && !e.ul.querySelector('.avp-proje')) { bosGoster(); return; }
+        if (!daha && !e.ul.querySelector('.avp-proje')) { bosGoster(); if (sessiz) odakla(); return; }
+        if (sessiz) { odakla(); return; }
         if (!daha) {
           const n = e.ul.querySelectorAll('.avp-proje').length;
           o.duyur(n === 1 ? M.yuklendi1 : f(M.yuklendi, { n }));
@@ -307,7 +326,7 @@
         const hm = hataMetin(h), k = hataGoster(h, hm);
         o.duyur(M.hataB + '. ' + hm);
         const hb = k.querySelector('.ck-durum__baslik');
-        if (yeniden && hb) o.odak(hb);
+        if ((yeniden || hedef) && hb) o.odak(hb); else if (sessiz) odakla();
       });
     }
     /* ekran: üstte "‹ Forma dön" (btn-metin), görünür h3 "Projeler" (odak; gizli h2 "Viral Pro · Projeler": aynı ad iki kez okunmaz), yardım satırı; liste; durum kutusu; "Daha fazla göster" */

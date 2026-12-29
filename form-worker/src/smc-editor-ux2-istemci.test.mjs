@@ -419,13 +419,13 @@ test('surenKur: düğmede süren fiil + kabuk mesgul; bitince simgeli eski içer
   assert.deepEqual(log, [['mesgul', 'Açılıyor…'], ['bitir']]);
   assert.match(ciplak, /var bitir=surenKur\(a,b,T\('olusturuluyor'\)\);/);
   assert.match(ciplak, /var bitir=surenKur\(a,silEvet,T\('siliniyor'\)\);/);
-  assert.match(ciplak, /var bitir=b\?surenKur\(a,b,T\('aciliyor'\)\):function\(\)\{\};/);
+  assert.match(ciplak, /var bitir=b\?surenKur\(a,b,T\('aciliyor'\)\):function\(\)\{\},no=\+\+acSira;/);
   assert.match(ciplak, /var bitir=surenKur\(a,kayB,T\('kutuphane_suruyor'\)\);/);
   // Kaydet: genişliği E1'de sabit; süren fiil yanındaki sabit ölçülü durum alanında (tek canlı bölge: kabuk duyurusu boş), iş bitince gerçek durum geri
   // E10: otomatik / sessiz kayıtta Kaydet düğmesi meşgul olmaz (elle kayıt eskisi gibi)
   assert.match(ciplak, /var bitir=sessiz\?function\(\)\{\}:a\.mesgul\(b,''\);\s*if\(U\.kayitDurum\)U\.kayitDurum\.textContent=T\('kaydediliyor'\);/);
   assert.ok(!/a\.mesgul\(b,T\('kaydediliyor'\)\)/.test(ciplak), 'inceleme: "Kaydediliyor…" iki kez okunmaz');
-  assert.match(ciplak, /var y=kayitYorum\(j,DIL\);\s*if\(y\.durum!=='ok'\)kirliKur\(\);/);
+  assert.match(ciplak, /function isle\(j,y\)\{\s*bitir\(\);\s*if\(y\.durum!=='ok'\)kirliKur\(\);/);
   assert.ok(!/a\.mesgul\([^)]*T\('yukleniyor'\)\)/.test(ciplak), 'eylem düğmesi genel "Yükleniyor…" demez');
 });
 
@@ -458,7 +458,7 @@ test('CSS + sürüm: yeni kurallar editor.css sonunda "UX adım 2 (E2)" başlı�
   assert.ok(CSS.slice(i).includes('.ed-yeni-neden{'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(CSS.slice(i)), 'renk sabiti yok');
   assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f44 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f45 '));
   assert.ok(PEN.startsWith('/* editor-disa-pencere.js?v=f13 '));
   assert.ok(PCSS.startsWith('/* editor-disa-pencere.css?v=f6 '));
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(yorumsuz(ED.slice(ED.indexOf('function eylemsizMetin('), ED.indexOf('function kayitYorum(')))), 'HTML dizesi / satır içi stil yok');

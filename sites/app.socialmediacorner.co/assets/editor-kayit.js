@@ -1,4 +1,4 @@
-/* editor-kayit.js?v=f2 — SMC Editör UX adım 10 (YOL E10, I37–I40): güvenli kayıt (window.smcEditorKayit). Sunucu DEĞİŞMEZ: mevcut
+/* editor-kayit.js?v=f3 — SMC Editör UX adım 10 (YOL E10, I37–I40): güvenli kayıt (window.smcEditorKayit). Sunucu DEĞİŞMEZ: mevcut
    PUT /app/editor/:id (iyimser kilit: gövdedeki surum satırınkinden farklıysa 409 {error:'surum', surum}) ve POST /app/editor
    (yeni proje; kullanıcı başı 50 sınırı 429 limit) kullanılır. editor.js yalnız bağlantı satırlarıyla çağırır (kur / degisti / elle /
    terkHazirla / yokEt); asıl PUT editor.js kaydet(b, {kip, bitti}) içinde kalır (AI kaydetOncesi, doğrulama, kayitGovde aynı).
@@ -379,7 +379,33 @@ function kur(o){
   };
 }
 
-var api={M:M,metin:metin,OTO_MS:OTO_MS,KONTROL_MS:KONTROL_MS,CEVRIMICI_MS:CEVRIMICI_MS,kaydetTusu:kaydetTusu,kopyaAd:kopyaAd,otoKur:otoKur,kur:kur,KOPYA:KOPYA};
+/* ---- hata2 (f3): yanıtı kaybolan PUT (saf; editor.js kaydet kullanır) ----
+   kayipMi: sunucunun işleyip işlemediği belirsiz yanıt (ağ/zaman aşımı _s 0, 5xx, gövdesi okunamayan 200); 4xx kesin rettir.
+   kayipEkle: gönderilen sürüm + içerik + beklenen ad saklanır (son KAYIP_MAX). kayipAday: 409'daki sürüm saklananın tam bir üstü mü
+   (değilse GET'e gerek yok). kayipBul: sunucudaki proje saklanan gövdenin ta kendisi mi: sürüm +1, aynı proje (created_at), aynı ad ve
+   anahtar sırasından bağımsız aynı içerik; bir tanesi bile tutmazsa null → çakışma bandı. */
+var KAYIP_MAX=8;
+function duz(v){
+  if(Array.isArray(v))return v.map(duz);
+  if(v&&typeof v==='object'){var c={};Object.keys(v).sort(function(a,b){return a<b?-1:a>b?1:0}).forEach(function(k){c['.'+k]=duz(v[k])});return c}
+  return v;
+}
+function esit(x,y){try{return JSON.stringify(duz(x))===JSON.stringify(duz(y))}catch(e){return false}}
+function kayipMi(j,y){var s=Number(j&&j._s)||0;return !!y&&y.durum!=='ok'&&(s<400||s>=500)}
+function kayipEkle(l,kayitliAd,govde,kayitli){
+  var y={surum:govde.surum,created_at:govde.created_at,ad:govde.ad!=null?govde.ad:kayitliAd,json:JSON.stringify(govde.json),kayitli:kayitli};
+  return (l||[]).filter(function(x){return !(x.surum===y.surum&&x.ad===y.ad&&x.json===y.json)}).concat([y]).slice(-KAYIP_MAX);
+}
+function kayipAday(l,surum){return (l||[]).some(function(x){return x.surum+1===surum})}
+function kayipBul(l,p){
+  if(!p||typeof p.ad!=='string'||!p.json)return null;
+  var b=(l||[]).filter(function(x){
+    return x.surum+1===p.surum&&x.created_at===p.created_at&&String(x.ad).trim()===p.ad.trim()&&esit(JSON.parse(x.json),p.json);
+  });
+  return b.length?b[b.length-1]:null;
+}
+
+var api={M:M,metin:metin,OTO_MS:OTO_MS,KONTROL_MS:KONTROL_MS,CEVRIMICI_MS:CEVRIMICI_MS,kaydetTusu:kaydetTusu,kopyaAd:kopyaAd,kayipMi:kayipMi,kayipEkle:kayipEkle,kayipAday:kayipAday,kayipBul:kayipBul,otoKur:otoKur,kur:kur,KOPYA:KOPYA};
 if(kok)kok.smcEditorKayit=api;
 if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);
