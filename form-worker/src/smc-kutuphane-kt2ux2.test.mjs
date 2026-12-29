@@ -280,7 +280,7 @@ test("inceleme 2: bellekten dönüşte yüklenen sayfalar ve imleç kalır; orta
   t = await kur(); await t.iste({ ok: false, _s: 500 }, false, true, true); assert.deepEqual(t.k.hata, [[true, true]], "Yeniden dene de korur"); assert.equal(t.idler().length, 5);
 });
 test("inceleme 3: son kart silinirken boş kart açılmaz; silme düşerse odak dönen karta (başka yerdeyse dokunulmaz)", async () => {
-  const cag = [], ctx = vm.createContext({ Set, S: { ogeler: [{ id: "1" }], secili: new Set(), tur: "", ara: "", sonraki: null }, str: String, gorunen: () => [], kalir: () => false, kucukKoru() {}, bosCiz: (x) => cag.push(x), dahaB: {}, seciliGuncelle() {}, kotaCiz() {}, barIsitPlanla() {} });
+  const cag = [], ctx = vm.createContext({ Set, S: { ogeler: [{ id: "1" }], secili: new Set(), tur: "", ara: "", sonraki: null }, str: String, gorunen: () => [], kalir: () => false, kucukKoru() {}, kucukEle() {}, atlaA: {}, bosCiz: (x) => cag.push(x), dahaB: {}, seciliGuncelle() {}, kotaCiz() {}, barIsitPlanla() {} });
   vm.runInContext(fn("izgaraSonra"), ctx); ctx.izgaraSonra(); ctx.S.ogeler = []; ctx.izgaraSonra(); assert.deepEqual(cag, ["", "ilk"]);
   const t = sahne({ n: 1 }); t.ctx.copeTasiCalis(["1000"], null); assert.equal(t.dug.aktif, t.h); await bekle(); await t.coz({ ok: false, _s: 503 });
   assert.deepEqual(t.gorunur(), ["1000"]); assert.equal(t.dug.aktif.ad, "1000");
@@ -299,7 +299,7 @@ test("inceleme 5: sessiz tazelemede yavaş bağlantı metni kurulmaz", async () 
 test("?v: varlik-sayfa f47; varlik-cop f10 ve varlik-kit f5 aynı", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("varlik-sayfa.js?v=f52")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
+    assert.ok(h.includes("varlik-sayfa.js?v=f53")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
     assert.ok(h.includes("varlik-cop.js?v=f10")); assert.ok(h.includes("varlik-kit.js?v=f7"));
   }
 });

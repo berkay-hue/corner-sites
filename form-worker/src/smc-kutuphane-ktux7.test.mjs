@@ -52,7 +52,7 @@ const kalkSar = (o) => { o.remove = () => { if (o.ust) { o.ust.cocuk = o.ust.coc
   o.insertBefore = (x, ref) => { if (x.ust) x.ust.cocuk = x.ust.cocuk.filter((c) => c !== x); x.ust = o; const i = o.cocuk.indexOf(ref); o.cocuk.splice(i < 0 ? o.cocuk.length : i, 0, x); return x; }; return o; };
 function kartKur({ en = false, secKip = false, dar = false, yayin = null } = {}) {
   const ctx = vm.createContext({ $: secBul, bul: () => null, L: Lf(en), EN: en, S: { secKip, secili: new Set() }, a: { ORNEK: false }, IKON: { gorsel: 1, video: 1, logo: 1, pdf: 1 },
-    ikon: (ad) => { const o = oge("svg"); o.ikon = ad; return o; }, gozcu: null, resimYukle: () => {}, DIL: en ? "en" : "tr",
+    ikon: (ad) => { const o = oge("svg"); o.ikon = ad; return o; }, gozcu: null, resimYukle: () => {}, kucukGozle: () => {}, DIL: en ? "en" : "tr",
     TUR_AD: { gorsel: en ? "Image" : "Görsel", video: "Video", logo: "Logo", pdf: "PDF" },
     V: { boyutYaz: (b) => (b === 34100000 ? "34 MB" : b === 1900000 ? (en ? "1.9 MB" : "1,9 MB") : "2 MB"), etiketAyir },
     el: (...x) => kalkSar(E(...x)), ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, gidNo: 0, yayinDugme: yayin || (() => null),
@@ -262,13 +262,13 @@ test("değişmeyen: V KUCUK_KENAR 320, hak/kota/kilit metinleri bayt bayt aynı;
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f43">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f52" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f44">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f53" defer></script>'), p);
     for (const e of ["varlik.css?v=f25", "varlik.css?v=f24", "varlik.css?v=f23", "varlik-sayfa.js?v=f30", "varlik-sayfa.js?v=f29", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f42" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f43" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f43'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f52 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f43 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f44'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f53 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f44 "));
 });
