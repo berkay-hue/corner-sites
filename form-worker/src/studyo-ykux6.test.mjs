@@ -136,7 +136,7 @@ test("f) inceleme: Blog 'şimdi' kaydı da İstanbul + ek (iç içe parantez yok
 });
 
 test("e) ?v: studyo-kurgu-yayin.js f29 (8 sayfa), studyo-linkedin-yayin.js f18 (TR + EN ana sayfa), studyo-blog-yayin.js f18 (Blog TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kurgu-yayin.js": ["f37", 8, /f(1[0-9]|2[0-8]|35)"/], "studyo-linkedin-yayin.js": ["f26", 2, /f([1-9]|1[0-7])"/], "studyo-blog-yayin.js": ["f20", 2, /f([1-9]|1[0-7])"/] };
+  const V = { "studyo-kurgu-yayin.js": ["f39", 8, /f(1[0-9]|2[0-8]|3[578])"/], "studyo-linkedin-yayin.js": ["f26", 2, /f([1-9]|1[0-7])"/], "studyo-blog-yayin.js": ["f20", 2, /f([1-9]|1[0-7])"/] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {

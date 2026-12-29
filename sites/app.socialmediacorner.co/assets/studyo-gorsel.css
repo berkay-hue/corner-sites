@@ -491,15 +491,25 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-soluk textarea{opa
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-tt{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-tt>legend{margin:0;padding:0 var(--s1)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-tt-alt{padding-left:var(--s4)}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-bag:not(.btn){color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* kv2ux5: grup içi aralık tek (--s2), gruplar arası --s4; ızgarada (≥1024) hızlı paylaş alt satırda tam genişlik */
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>:is(.kr-yy-kanal,.kr-yy-zaman):not([hidden]){display:flex;flex-direction:column;gap:var(--s2)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>:is(.kr-yy-kanal,.kr-yy-zaman)>legend{margin-bottom:0}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-bag{text-decoration:none}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+/* asıl eylem dolu ama nötr (mürekkep): kartın Yayınla'sı ve hızlı paylaşın ilk bağlantısı. Amber sayfanın tek birincilinde (İndir) kalır */
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli .btn.kr-yy-ac.btn-ink{background:var(--eylem);border-color:var(--eylem);color:var(--eylem-ink)}
+@media (hover:hover) and (pointer:fine){
+  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:hover,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli .btn.kr-yy-ac.btn-ink:hover{background:var(--eylem-hover);border-color:var(--eylem-hover);color:var(--eylem-ink)}
+}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:disabled,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder[aria-disabled="true"]{background:var(--sunken);border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+@media (forced-colors:active){
+  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]),body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli .btn.kr-yy-ac.btn-ink{forced-color-adjust:none;background:ButtonText;border-color:ButtonText;color:ButtonFace}
+}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-cikti:empty{display:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-liste{margin:var(--s2) 0 0;padding-left:var(--s4)}
-/* 09.12 Hızlı paylaş: kanal alt başlıkları (Otomatik / Hızlı) ve gönderimden sonra açık kalan kutu (kopyala, yeniden indir, yükleme sayfaları) */
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-13,var(--ck-fs-14))/var(--ck-lh-14) var(--govde)}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-grup~.kr-yy-grup{margin-top:var(--s3)}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-elle-ip{margin-top:var(--s2)}
+/* 09.12 Hızlı paylaş: gönderimden sonra açık kalan kutu (kopyala, yeniden indir, yükleme sayfaları) */
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli:focus{outline:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
@@ -516,7 +526,7 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-ac{display:inl
 @media (min-width:1024px){
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s6);row-gap:var(--s4)}
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>*{grid-column:1/-1}
-  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>.kr-yy-kanal{grid-column:1}
+  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>.kr-yy-kanal:not(.kr-yy-kanal-hz){grid-column:1}
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>.kr-yy-zaman{grid-column:2}
 }
 @media (max-width:768px){

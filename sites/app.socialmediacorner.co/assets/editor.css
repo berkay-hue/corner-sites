@@ -1,4 +1,4 @@
-/* editor.css?v=f27 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f29 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -167,7 +167,7 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-yy-kart{min-width:0}
 .ed-yy-kart:empty{display:none}
 /* yayın kartı (studyo-kurgu-yayin.js, GENEL kip): aivideo.css .av-yy-kart ile aynı kurallar */
-.ed-yy-kart>.kr-yayin .kr-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ed-yy-kart>.kr-yayin .kr-yy-bag:not(.btn){color:inherit;text-decoration:underline;text-underline-offset:2px}
 .ed-yy-kart>.kr-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1)}
 .ed-yy-kart>.kr-yayin[hidden],.ed-yy-kart>.kr-yayin [hidden]{display:none}
 .ed-yy-kart>.kr-yayin p{margin:0}
@@ -190,15 +190,20 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-yy-kart>.kr-yayin .kr-yy-tt{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m)}
 .ed-yy-kart>.kr-yayin .kr-yy-tt>legend{margin:0;padding:0 var(--s1)}
 .ed-yy-kart>.kr-yayin .kr-yy-tt-alt{padding-left:var(--s4)}
-.ed-yy-kart>.kr-yayin .kr-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
-.ed-yy-kart>.kr-yayin .kr-yy-gonder{min-height:var(--dokunma)}
-.ed-yy-kart>.kr-yayin .btn.kr-yy-gonder{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
+/* kv2ux5: grup içi aralık tek (--s2), gruplar arası --s4; ızgarada (≥1024) hızlı paylaş alt satırda tam genişlik */
+.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal:not([hidden]),.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman:not([hidden]){display:flex;flex-direction:column;gap:var(--s2)}
+.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal>legend,.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman>legend{margin-bottom:0}
+.ed-yy-kart>.kr-yayin .btn.kr-yy-bag{text-decoration:none}
+.ed-yy-kart>.kr-yayin .kr-yy-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+/* asıl eylem dolu ama nötr (mürekkep): kartın Yayınla'sı ve hızlı paylaşın ilk bağlantısı. Amber sayfanın tek birincilinde (İndir) kalır */
+.ed-yy-kart>.kr-yayin .btn.kr-yy-gonder,.ed-yy-kart>.kr-yayin .kr-yy-hizli .btn.kr-yy-ac.btn-ink{background:var(--eylem);border-color:var(--eylem);color:var(--eylem-ink)}
+@media (hover:hover) and (pointer:fine){
+  .ed-yy-kart>.kr-yayin .btn.kr-yy-gonder:hover,.ed-yy-kart>.kr-yayin .kr-yy-hizli .btn.kr-yy-ac.btn-ink:hover{background:var(--eylem-hover);border-color:var(--eylem-hover);color:var(--eylem-ink)}
+}
 .ed-yy-kart>.kr-yayin .btn.kr-yy-gonder:disabled,.ed-yy-kart>.kr-yayin .btn.kr-yy-gonder[aria-disabled="true"]{background:var(--sunken);border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+.ed-yy-kart>.kr-yayin .kr-yy-gonder{min-height:var(--dokunma)}
 .ed-yy-kart>.kr-yayin .kr-yy-cikti:empty{display:none}
 .ed-yy-kart>.kr-yayin .kr-yy-liste{margin:var(--s2) 0 0;padding-left:var(--s4)}
-.ed-yy-kart>.kr-yayin .kr-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
-.ed-yy-kart>.kr-yayin .kr-yy-grup~.kr-yy-grup{margin-top:var(--s3)}
-.ed-yy-kart>.kr-yayin .kr-yy-elle-ip{margin-top:var(--s2)}
 .ed-yy-kart>.kr-yayin .kr-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 .ed-yy-kart>.kr-yayin .kr-yy-hizli:focus{outline:none}
 .ed-yy-kart>.kr-yayin .kr-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
@@ -252,6 +257,7 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-tuval-k{border:1px solid CanvasText}
   body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]){background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
   body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]):hover,body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]):focus-visible{border-color:Highlight}
+  .ed-yy-kart>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]),.ed-yy-kart>.kr-yayin .kr-yy-hizli .btn.kr-yy-ac.btn-ink{forced-color-adjust:none;background:ButtonText;border-color:ButtonText;color:ButtonFace}
 }
 
 /* ---------------- UX adım 1 (E1) ---------------- */
@@ -477,7 +483,7 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-dp-kap .ed-sonuc>.ed-sonuc-sira>.ed-sonuc-yayinla{grid-column:1/-1}
   .ed-dp-kap .ed-sonuc>.ed-sonuc-sira>.btn{min-width:0;justify-content:center;white-space:normal;text-align:center}
 }
-/* yayın kartı tek sütun; Kanallar (Otomatik paylaş + Hızlı paylaş) 2×2 ızgara, tek kalan son öğe tam satır */
+/* yayın kartı tek sütun; kanal çipleri (Otomatik paylaş, Hızlı paylaş) 2×2 ızgara, tek kalan son öğe tam satır */
 .ed-yy-kart>.kr-yayin .kr-yy-kanal .cip-sira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .ed-yy-kart>.kr-yayin .kr-yy-kanal .cip{display:flex;min-width:0}
 .ed-yy-kart>.kr-yayin .kr-yy-kanal .cip:last-child:nth-child(odd){grid-column:1/-1}

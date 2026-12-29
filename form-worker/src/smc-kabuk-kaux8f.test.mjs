@@ -41,7 +41,7 @@ test("1) iki sayfada betik giris-kapisi.js'ten hemen sonra, gövdeden önce ve e
     assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f4"><\/script>/, ad);
     assert.equal(h.split("studyo-gorsel-erken.js").length, 2, ad);
     assert.ok(h.indexOf("studyo-gorsel-erken.js") < h.indexOf("<body"), ad);
-    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f35"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-7]"|studyo-gorsel-erken\.js\?v=f[1-3]"/.test(h), ad);
+    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f37"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-7]"|studyo-gorsel-erken\.js\?v=f[1-3]"/.test(h), ad);
     /* duvar formdan sonraki .st-onizle'nin doğrudan çocuğu ve gizli başlar: iskelet kuralı buna dayanır */
     assert.match(h, /class="st-yuzey st-durum-k" id="d-duvar" hidden/, ad);
   }

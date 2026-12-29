@@ -84,7 +84,9 @@ test("AK-H2: Yayınla kartında sayfa amberi yok — üst kenar --line, rozet n�
   assert.ok(kok.includes("scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0"), "kvux2 kaydırma payı korunur");
   assert.ok(kural(VC, KART + " .kr-yy-rozet").includes("background:var(--sunken);color:var(--ink)"));
   assert.equal(kural(VC, KART + " .kr-yy-rozet"), kural(GC, GKART + " .kr-yy-rozet"), "rozet Görsel ile aynı");
-  assert.ok(!/kr-yy-gonder[^{]*\{[^}]*(background|border-style|font-weight)/.test(VC), "kr-yy-gonder dolgu/pasif kuralı kalktı");
+  // kv2ux5 (B1): gönder nötr dolgulu (--eylem), pasifken kesikli; amber yok
+  for (const x of VC.matchAll(/([^{}]*kr-yy-gonder[^{}]*)\{([^}]*)\}/g)) assert.ok(!/accent/.test(x[2]), x[1]);
+  assert.ok(VC.includes(KART + " .btn.kr-yy-gonder," + KART + " .kr-yy-hizli .btn.kr-yy-ac.btn-ink{background:var(--eylem);border-color:var(--eylem);color:var(--eylem-ink)}"));
   assert.ok(!HAM.includes("sayfanın tek \"gönder\" eylemi kendi bağlamında"), "eski açıklama kalktı");
   // kart kurallarında --accent hiç yok (amber yalnız sayfanın birincilinde)
   for (const satir of VC.split("\n")) if (satir.includes(".kr-yayin")) assert.ok(!/var\(--accent(-hover|-isaret)?\)/.test(satir), satir);
@@ -151,14 +153,14 @@ test("kvux7 kapsam: kvux5 ve kvux4 korunur; satır içi stil yok; açıklamalar 
   assert.ok(VC.includes("--kr-pay:360px"), "kvux5 --kr-pay");
   assert.ok(VC.includes(".st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}"), "kvux5 hata/duvar order");
   for (const h of [TR, EN]) assert.ok(/id="hata-tekrar"[^>]*data-birincil-yedek/.test(h) || /data-birincil-yedek[^>]*id="hata-tekrar"/.test(h), "kvux5 Tekrar dene yedek birincil");
-  assert.ok(YY.includes("var webmP=el('p','ipucu kr-yy-webm',webmSoz());webmP.hidden=true;kf.appendChild(webmP);"), "kvux4 WEBM_SOZ Yayınla kartında");
+  assert.ok(YY.includes("var webmP=el('p','ipucu kr-yy-webm',webmSoz());webmP.id=on+'webm';webmP.hidden=true;kf.appendChild(webmP);"), "kvux4 WEBM_SOZ Yayınla kartında");
   for (const h of [TR, EN]) assert.ok(!/class="[^"]*kr-(yayin|ses-kart)[^"]*"[^>]*style=/.test(h));
   assert.ok(HAM.includes("kvux7 (AK-G3 = GR-D1)") && HAM.includes("kvux7 (AK-H1 = GR-E2") && HAM.includes("kvux7 (AK-H2 = GR-E1"), "açıklamalar");
 });
 
 test("kvux7 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of [["tr", TR], ["en", EN]]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f41">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f43">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });

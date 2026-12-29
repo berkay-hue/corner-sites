@@ -87,7 +87,9 @@ test("GR-A2-2 / GR-A3-2: GC #brif-yeniden'i boyamaz; dolgu panel.js tek birincil
 
 test("GR-A3-2 / GR-A5-3: Yayınla kartında sayfa amberi yok — gönder düğmesi, üst kenar ve rozet nötr", () => {
   const c = temiz(GC);
-  assert.ok(!/kr-yy-gonder[^{]*\{[^}]*(background|border-style|font-weight)/.test(c), "kr-yy-gonder dolgu/pasif kuralı kalktı");
+  // kv2ux5 (B1): gönder nötr dolgulu (--eylem), pasifken kesikli; amber yok
+  for (const x of c.matchAll(/([^{}]*kr-yy-gonder[^{}]*)\{([^}]*)\}/g)) assert.ok(!/accent/.test(x[2]), x[1]);
+  assert.ok(c.includes(KART + " .btn.kr-yy-gonder," + KART + " .kr-yy-hizli .btn.kr-yy-ac.btn-ink{background:var(--eylem);border-color:var(--eylem);color:var(--eylem-ink)}"));
   const kok = kural(GC, KART);
   assert.ok(kok.includes("border:1px solid var(--line);border-radius:var(--ck-r-lg)"), kok);
   assert.ok(!/border-top/.test(kok), "üst kenar --line (ayrı amber kenar yok)");
@@ -135,7 +137,8 @@ test("GR-A5-2: kanal çipleri çoklu seçim gibi — ray yok, saran haplar, seç
   const fc = medya(GC, "@media (forced-colors:active)");
   assert.ok(fc.includes(K + " .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}"), fc);
   // zaman seçimi (radyo) için sayfada ayrı kural yok: studyo.css segment rayı geçerli
-  assert.ok(!/kr-yy-zaman[^{]*\{/.test(temiz(GC).replace(/\.kr-yy-form>\.kr-yy-zaman\{grid-column:2\}/, "")), "Hemen/Planla segmentte");
+  // (yalnız yerleşim: ızgara sütunu ve kv2ux5 grup içi aralığı)
+  assert.ok(!/kr-yy-zaman[^{]*\{/.test(temiz(GC).replace(/\.kr-yy-form>\.kr-yy-zaman\{grid-column:2\}/, "").replace(/\.kr-yy-form>:is\(\.kr-yy-kanal,\.kr-yy-zaman\)(:not\(\[hidden\]\)\{display:flex;flex-direction:column;gap:var\(--s2\)\}|>legend\{margin-bottom:0\})/g, "")), "Hemen/Planla segmentte");
   // işaretleme aynı: kanallar checkbox, zaman radyo (studyo-kurgu-yayin.js değişmez)
   assert.ok(YY.includes("var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;"));
   assert.ok(YY.includes("function radyo(deger,metin,secili){var s=el('span','cip'),i=el('input');i.type='radio';"));
@@ -151,7 +154,7 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
 test("Video sayfası studyo-gorsel.css yüklemez (Üretiliyor satırı kvux1'de aynı kalıba geçti); ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f35">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f37">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);
