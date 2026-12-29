@@ -1,7 +1,7 @@
 // node --test src/studyo-kvux5.test.mjs — 26.12 Kısa video kvux5: 390 sonuç ilk ekranı + hata/duvar yerleşimi (YOL kvux5). Ağ yok.
 // Değişen: studyo-video.css, video.html, en/video.html (yalnız #hata-tekrar sınıfı + ?v). Değişmeyen: studyo-kurgu.css (≤860 ortak .kr-cerceve
 // kuralı), studyo-kabuk.js (--brif-h yazımı, brif konusu title'ı), JS, hak/fiyat metinleri.
-// (AK-D1) ≤600'de oynatıcı genişliği (100svh − üst çubuk − brif − 340 px) × oran; dikey oynatıcı ≥360 px; tam ekran (.kr-tam) hariç.
+// (AK-D1) ≤600'de oynatıcı genişliği (100svh − üst çubuk − brif − 360 px) × oran; dikey oynatıcı ≥360 px; tam ekran (.kr-tam) hariç.
 //         Ölçüm (390×844): plandaki 300 px üretim sonrası İndir'i alt sekme çubuğunun altında bırakıyordu (794 > 788); 340 px ile 754.
 // (AK-C1) ≤768'de .st-brif-konu tek satır (line-clamp 1); tam metin title'da (kabuk) ve çekmecede.
 // (GR-C5) kompakt kipte kök scroll-padding-top = üst çubuk + brif + s3 (kvux2'de eklenmişti; Görsel eşi) — korunur.
@@ -10,7 +10,7 @@
 // (AK-I3) #hata-tekrar btn-ana → btn-cizgi (etiket aynı; sayfanın tek amberi bandın birincili). İnceleme 1: data-birincil-yedek; tam kipte
 //         .st-uret önce gelir, kompakt kipte (#uret çekmecede) ya da #uret pasifken "Tekrar dene" sayfanın tek birincili olur.
 // İnceleme 4: kabuk <1024'te kart başlığına kaydırır; başlığın scroll-margin-top'u kart üst boşluğu + simge + aralık (kart kesik kalmaz).
-// İnceleme 8: ≤600 payı --kr-pay değişkeninde (340 px).
+// İnceleme 8: ≤600 payı --kr-pay değişkeninde (340 px; kv2ux1'den beri 360 px, Geçmiş'ten açılışta da İndir ilk ekranda).
 // (GR-G1) #d-hata .st-hata-alt sola hizalı, dikeyde ortalı (Görsel eşi).
 // ?v: studyo-video.css f33 (video TR + EN).
 import { test } from "node:test";
@@ -48,14 +48,14 @@ function ustDuzey(css, secici) {
   return der === 0;
 }
 
-test("AK-D1 ≤600: oynatıcı genişliği üst çubuk + brif + --kr-pay (340 px) payla; 360 px taban; tam ekran hariç; vh yedeği", () => {
+test("AK-D1 ≤600: oynatıcı genişliği üst çubuk + brif + --kr-pay (kv2ux1: 360 px) payla; 360 px taban; tam ekran hariç; vh yedeği", () => {
   const m = medya(VC, "@media (max-width:600px)");
   const sec = V + ".st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve";
   const g = kural(m, sec);
-  assert.equal(g, "--kr-pay:340px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))");
+  assert.equal(g, "--kr-pay:360px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))");
   assert.ok(!ustDuzey(VC, sec), "yalnız medya içinde");
-  assert.equal((m.match(/--kr-pay:340px/g) || []).length, 1, "pay tek yerde");
-  assert.ok(!/- 340px\)/.test(g), "ham pay yok, değişken kullanılır");
+  assert.equal((m.match(/--kr-pay:360px/g) || []).length, 1, "pay tek yerde");
+  assert.ok(!/- 360px\)/.test(g), "ham pay yok, değişken kullanılır");
   /* ortak ≤860 kuralı ve tam ekran kuralı değişmez */
   assert.ok(KC.includes("@media (max-width:860px){\n  .kr-sahne-k{padding:var(--s3)}\n  .kr-cerceve{width:min(100%,calc(max(50vh,100vh - var(--s-px220)) * var(--kr-oran)));width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * var(--kr-oran)))}"));
   assert.ok(KC.includes(".kr-oyn-sar.kr-tam .kr-cerceve{width:min(100%,calc((100vh - var(--s-px96)) * var(--kr-oran)));width:min(100%,calc((100dvh - var(--s-px96)) * var(--kr-oran)));align-self:center}"));
@@ -201,7 +201,7 @@ test("kvux5 kapsam: kvux2/kvux3 kuralları yerinde; satır içi stil yok", () =>
 
 test("kvux5 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f39">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f41">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });

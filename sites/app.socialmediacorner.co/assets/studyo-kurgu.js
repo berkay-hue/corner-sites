@@ -297,6 +297,48 @@ function proje(ek){
 function baslangiclar(){var a=[],t=0;st.sahneler.forEach(function(s){a.push(t);t+=VID?s.secs:0});st.basla=a;st.toplam=t}
 function sahneNo(t){var a=st.basla||[0],i=0;while(i<a.length-1&&t>=a[i+1])i++;return i}
 function oturan(i){var b=st.basla[i]||0,s=st.sahneler[i]?st.sahneler[i].secs:3.5;return b+Math.max(0.3,Math.min(s*0.7,s-0.2))}
+/* kv2ux1 (1.1): oynat dairesi sahnenin yazısını örtmez. daireYer saf: kutular = sahne başına [x0,y0,x1,y1] (px) listeleri, g×y çerçeve, c daire çapı,
+   e = altındaki etiketin {g,y,ara} ölçüsü (yoksa null). Ortaya en yakın boş yeri döndürür (% x, % y); boş yer yoksa en az örteni. Yatayda ortada kalmak yeğlenir. */
+function daireYer(kutular,g,y,c,e){
+  var pay=8,r=c/2,hep=[].concat.apply([],kutular),iyi=null;
+  function ort(k,x0,y0,x1,y1){var a=Math.min(k[2],x1)-Math.max(k[0],x0),b=Math.min(k[3],y1)-Math.max(k[1],y0);return a>0&&b>0?a*b:0}
+  for(var iy=0;iy<=50;iy++)for(var ix=0;ix<=20;ix++){
+    var cx=g*ix/20,cy=y*iy/50,yg=Math.max(r,e?e.g/2:0),alt=cy+r+(e?e.ara+e.y:0);
+    if(cx-yg<pay||cx+yg>g-pay||cy-r<pay||alt>y-pay)continue;
+    var o=0;hep.forEach(function(k){o+=ort(k,cx-r-pay,cy-r-pay,cx+r+pay,cy+r+pay);if(e)o+=ort(k,cx-yg-pay,cy+r,cx+yg+pay,alt+pay)});
+    var u=Math.abs(cx-g/2)*2+Math.abs(cy-y/2);
+    if(!iyi||o<iyi.o-.5||(Math.abs(o-iyi.o)<=.5&&u<iyi.u))iyi={o:o,u:u,x:ix*5,y:iy*2};
+  }
+  return iyi||{o:0,u:0,x:50,y:50};
+}
+/* sahnelerin yazı kutuları (çerçeve oranı 0–1): motor görünmeyen küçük bir tuvale oturmuş kareyi ve sahnenin son anını çizer (kısa sahnede alt satır
+   oturan karede daha girmemiş olur), her fillText'in yeri kaydedilir */
+var yaziOnb={k:'',v:[]};
+function yaziKutulari(){
+  var t=st.t,k=JSON.stringify([t.template,t.aspect,t.ad,t.kulp,!!marka.logo,!!(R.cerceve&&R.cerceve.classList.contains('hazir')),st.sahneler.map(function(s){return [s.text,s.sub,s.secs,!!(s.gorsel||s.video)]})]);
+  if(yaziOnb.k===k)return yaziOnb.v;
+  var a=M.aspects[t.aspect]||M.aspects['9:16'],cv=el('canvas');cv.width=360;cv.height=Math.round(360*a[1]/a[0]);
+  var c=cv.getContext('2d'),as=c.fillText,l=[],W=cv.width,H=cv.height,p=proje();
+  c.fillText=function(m,x,y){
+    if(c.globalAlpha>.05&&String(m).trim()){
+      var o=c.measureText(m),q=c.getTransform(),xs=[],ys=[];
+      [[x-o.actualBoundingBoxLeft,y-o.actualBoundingBoxAscent],[x+o.actualBoundingBoxRight,y-o.actualBoundingBoxAscent],[x-o.actualBoundingBoxLeft,y+o.actualBoundingBoxDescent],[x+o.actualBoundingBoxRight,y+o.actualBoundingBoxDescent]].forEach(function(n){xs.push((q.a*n[0]+q.c*n[1]+q.e)/W);ys.push((q.b*n[0]+q.d*n[1]+q.f)/H)});
+      l.push([Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)]);
+    }
+    return as.apply(c,arguments);
+  };
+  var v=st.sahneler.map(function(s,i){l=[];[oturan(i),(st.basla[i]||0)+s.secs-.05].forEach(function(z){try{M.draw(c,p,z)}catch(e){}});return l});
+  yaziOnb={k:k,v:v};return v;
+}
+/* durakken: önce bütün sahnelerde boş kalan yer (daire sahneden sahneye oynamaz), yoksa duran sahnenin boş yeri; etiket sığmıyorsa yalnız daire hesaplanır */
+function daireYaz(){
+  var b=R.buyuk;if(!VID||!b||b.hidden||!st||!st.oynat||!R.cerceve)return;
+  var g=R.cerceve.clientWidth,y=R.cerceve.clientHeight,c=b.offsetWidth;if(!g||!y||!c)return;
+  var v=yaziKutulari().map(function(l){return l.map(function(k){return [k[0]*g,k[1]*y,k[2]*g,k[3]*y]})});
+  var bu=[v[sahneNo(st.oynat.time)]||[]],et=b.hasAttribute('data-yazi')?{g:Math.min(124,g-24),y:24,ara:8}:null,s=null;
+  [[v,et],[bu,et],[v,null],[bu,null]].some(function(d){s=daireYer(d[0],g,y,c,d[1]);return s.o<=.5});
+  b.style.setProperty('--kr-x',s.x+'%');b.style.setProperty('--kr-y',s.y+'%');
+}
 function boyut(cv,aspect,cssW,tavan){
   var a=M.aspects[aspect]||M.aspects['9:16'],dpr=window.devicePixelRatio||1;
   var w=Math.max(48,Math.min(tavan||a[0],Math.round((cssW||cv.clientWidth||360)*dpr))),h=Math.round(w*a[1]/a[0]);
@@ -410,7 +452,7 @@ function kur(det){
   if(R.indirG&&window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(R.indirG);
 
   ozetYaz();oynaticiKur();
-  R.ro=new ResizeObserver(function(){if(!st)return;if(st.oynat)st.oynat.resize();else slaytCiz();kucuklerZamanla()});
+  R.ro=new ResizeObserver(function(){if(!st)return;if(st.oynat)st.oynat.resize();else slaytCiz();daireYaz();kucuklerZamanla()});
   R.ro.observe(R.cerceve);
   M.ready().then(function(){hazir()},function(){hazir()});
   setTimeout(hazir,2500);
@@ -422,7 +464,7 @@ function hazir(){
   if(!R.cerceve||!R.cerceve.isConnected)return;
   R.cerceve.removeAttribute('aria-busy');R.cerceve.classList.add('hazir');
   if(st.oynat)st.oynat.resize();else slaytCiz();
-  kucuklerZamanla();
+  daireYaz();kucuklerZamanla();
 }
 
 /* ---- önizleme sahnesi ---- */
@@ -622,7 +664,7 @@ function zamanda(t,top,zorla){
   R.kaydir.style.setProperty('--kr-dolu',(top?Math.min(100,t/top*100):0).toFixed(2)+'%');
   var s=Math.floor(t);
   if(s!==sonSn||zorla){sonSn=s;R.saat.textContent=sure(t)+' / '+sure(top);R.kaydir.setAttribute('aria-valuetext',sureSoz(t)+' / '+sureSoz(top))}
-  var i=sahneNo(t);if(i!==sonI){sonI=i;aktifKare(i);tuvalEtiket()}
+  var i=sahneNo(t);if(i!==sonI){sonI=i;aktifKare(i);tuvalEtiket();if(st.oynat&&!st.oynat.playing)daireYaz()}
 }
 function oynatDurdur(){
   if(!st||!st.oynat||st.mesgul)return;
@@ -641,7 +683,7 @@ function oynatYaz(){
   R.oyn.textContent='';R.oyn.appendChild(ikon(p?'dur':'oynat',p?'':'ikon-dolu'));
   var e=p?T('Duraklat','Pause'):T('Oynat','Play');R.oyn.setAttribute('aria-label',e);ipucuVer(R.oyn,e);
   if(R.buyuk)R.buyuk.hidden=p||st.mesgul;
-  R.cerceve.classList.toggle('oynuyor',p);
+  R.cerceve.classList.toggle('oynuyor',p);daireYaz();
 }
 function sahneyeGit(i){
   if(!st.oynat)return;sesDur2();
@@ -703,7 +745,7 @@ function kucukler(){
   if(!st||!R.serit||!R.serit.isConnected)return;
   if(!R.serit.offsetParent)return;
   var p=proje();
-  (R.kareler||[]).forEach(function(b,i){var cv=b.querySelector('canvas');var a=M.aspects[st.t.aspect];boyut(cv,st.t.aspect,Math.min(150,84*a[0]/a[1]));try{M.drawSlide(cv.getContext('2d'),p,i)}catch(e){}});
+  (R.kareler||[]).forEach(function(b,i){var cv=b.querySelector('canvas');var a=M.aspects[st.t.aspect];boyut(cv,st.t.aspect,Math.min(150,(b.offsetHeight||84)*a[0]/a[1]));try{M.drawSlide(cv.getContext('2d'),p,i)}catch(e){}});
   (R.sablonCv||[]).forEach(function(x){var pp=proje({template:x.id,aspect:'1:1'});boyut(x.cv,'1:1',72);try{M.drawSlide(x.cv.getContext('2d'),pp,0)}catch(e){}});
 }
 
@@ -759,7 +801,7 @@ function guncelle(o){
   o=o||{};baslangiclar();senkron();
   if(o.yapi){seritKur();noktaKur()}
   if(st.oynat){if(st.oynOpts)st.oynOpts.loop=!sesVarMi();st.oynat.setProject(proje());zamanda(st.oynat.time,st.toplam,true)}else slaytCiz();
-  ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();medyaRenkTazele();
+  daireYaz();ozetYaz();kucuklerZamanla();kirpNot();geriNotTazele();medyaRenkTazele();
   if(DG&&DG.dlg.open)degisZamanla();
   if(o.tercih)tercihYaz();
   kayitZamanla();brifTazele();

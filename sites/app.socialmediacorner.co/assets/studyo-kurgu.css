@@ -19,7 +19,8 @@
 .kr-cerceve[aria-busy="true"] .kr-tuval{opacity:0}
 .kr-tuval:focus-visible{outline:none}
 .kr-cerceve:has(.kr-tuval:focus-visible){box-shadow:var(--odak-halka),var(--yuk-2)}
-.kr-buyuk{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:var(--s10);height:var(--s10);margin:calc(0px - var(--s7)) 0 0 calc(0px - var(--s7));padding:0;border:0;border-radius:50%;background:var(--renk-perde-58);color:var(--renk-beyaz);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
+/* kv2ux1 (1.1): daire 48 px ve sahnenin yazısını örtmeyen yerde; yeri studyo-kurgu.js daireYaz verir (--kr-x/--kr-y), verilmemişse ortada */
+.kr-buyuk{position:absolute;left:var(--kr-x,50%);top:var(--kr-y,50%);display:grid;place-items:center;width:calc(var(--s8) + var(--s2));height:calc(var(--s8) + var(--s2));margin:calc(0px - var(--s6)) 0 0 calc(0px - var(--s6));padding:0;border:0;border-radius:50%;background:var(--renk-perde-58);color:var(--renk-beyaz);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform var(--sure-hizli) var(--egri),background var(--sure-hizli) var(--egri)}
 .kr-buyuk .ikon{width:var(--ikon-m);height:var(--ikon-m);margin-left:var(--s-px3)}
 .kr-buyuk:hover{background:var(--renk-perde-74);transform:scale(1.05)}
 .kr-buyuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
@@ -60,7 +61,7 @@
 .kr-kare:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);opacity:1}
 .kr-kare-no,.kr-kare-sn{position:absolute;bottom:var(--s-px3);padding:1px var(--s-px5);border-radius:var(--r-hap);background:var(--renk-siyah-55);color:var(--renk-beyaz);font:var(--ck-fw-kalin) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi)}
 .kr-kare-no{left:var(--s-px3);top:var(--s-px3);bottom:auto}
-.kr-kare-sn{right:var(--s-px3)}
+.kr-kare-sn{right:var(--s-px3);padding-inline:var(--s-px3);font-family:var(--govde);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kr-kare[aria-current="true"] .kr-kare-no{background:var(--ink);color:var(--bg)}
 /* panel */
 .kr-panel{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
@@ -267,6 +268,7 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 }
 @media (forced-colors:active){
   .kr-sec input:checked+label,.kr-kare[aria-current="true"]{border:2px solid Highlight}
+  .kr-kare[aria-current="true"] .kr-kare-no{forced-color-adjust:none;background:Highlight;color:HighlightText}
   .kr-sec input:checked+label::after{border:1px solid CanvasText;background:Canvas;color:CanvasText;box-shadow:none}
   .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){color:GrayText;border-color:GrayText}
   .btn.kr-ikon-d:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]) .ikon{opacity:1}
@@ -278,6 +280,8 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
   .kr-kaydir::-moz-range-progress{background:Highlight}
   .kr-kaydir::-webkit-slider-thumb{border-color:Canvas;background:Highlight}
   .kr-kaydir::-moz-range-thumb{border-color:Canvas;background:Highlight}
+  /* kv2ux1 (1.5): zorlanmış renkte gradyan arka planı siliniyordu; iz yukarıdaki sistem renkleriyle çizilsin, odak halkası da sistem renginde */
+  .kr-kaydir{forced-color-adjust:none;--odak-halka:0 0 0 2px Canvas,0 0 0 4px CanvasText}
   body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-renk{border:1px solid CanvasText}
 }
 /* gorselli:kurgu */
