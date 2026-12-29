@@ -281,11 +281,11 @@ test('E7 CSS: bölüm dosya sonunda; ≤320 px alanlar; Seslendirme başlığı 
   assert.doesNotMatch(BK, /--accent|amber/i, 'açılır listede amber yok');
 });
 
-test('E7 sayfalar TR/EN: kit bilesenler.js 1.3.1, editor ?v (js f44, iz f3, ses f4, e6.css f9)', () => {
+test('E7 sayfalar TR/EN: kit bilesenler.js 1.3.1, editor ?v (js f46, iz f3, ses f4, e6.css f9)', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
     assert.match(h, /bilesenler\.js\?v=1\.3\.1"/, dil);
     assert.doesNotMatch(h, /bilesenler\.js\?v=1\.3\.0/, dil);
-    for (const p of ['editor\\.js\\?v=f44"', 'editor-iz\\.js\\?v=f3"', 'editor-ses\\.js\\?v=f12"', 'editor-e6\\.css\\?v=f9"']) assert.match(h, new RegExp(p), dil + ' ' + p);
+    for (const p of ['editor\\.js\\?v=f46"', 'editor-iz\\.js\\?v=f3"', 'editor-ses\\.js\\?v=f12"', 'editor-e6\\.css\\?v=f9"']) assert.match(h, new RegExp(p), dil + ' ' + p);
     assert.doesNotMatch(h, /<select\b/, dil);
   }
 });
