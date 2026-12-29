@@ -112,20 +112,22 @@ function dogrulaGonder(b){
   });
 }
 function epostaKur(){
-  var f=$('#f-eposta'),ac=$('#eposta-degis-ac'),sakla=false;if(!f||!ac)return;
-  ac.addEventListener('click',function(){var y=$('#e-yeni'),s=$('#e-sifre');if(!sakla){y.value='';s.value=''}sakla=false;hataYaz(y,'');hataYaz(s,'');dlgAc($('#dlg-eposta'),ac);y.focus()});
+  var f=$('#f-eposta'),ac=$('#eposta-degis-ac'),sakla=false,acilis=0;if(!f||!ac)return;
+  ac.addEventListener('click',function(){acilis++;var y=$('#e-yeni'),s=$('#e-sifre');if(!sakla){y.value='';s.value=''}sakla=false;hataYaz(y,'');hataYaz(s,'');dlgAc($('#dlg-eposta'),ac);y.focus()});
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f),y=$('#e-yeni'),s=$('#e-sifre');if(bosMu(b))return;
     var yeni=y.value.trim().toLocaleLowerCase('en-US'),simdi=String((KU()&&KU().email)||'').toLocaleLowerCase('en-US');
     if(epostaBak(y)&&yeni===simdi)hataYaz(y,'Yeni adres şu anki adresinle aynı.');
     hataYaz(s,s.value?'':'Şifreni yaz.');
     if(!ilkHata(f))return;
-    var bitir=mesgul(b,'Gönderiliyor…'),sifre=s.value;
+    var bitir=mesgul(b,'Gönderiliyor…'),sifre=s.value,bu=acilis;
     if(ORNEK){zaman(function(){bitir();$('#dlg-eposta').close();KU().pending_email=yeni;dogrulaDurum();bildir('ÖRNEK: Doğrulama e-postası gönderildi.','ok')},600);return}
     /* profile: updateProfile gövdedeki profili yazar; mevcut profil aynen gönderilir ki silinmesin.
        hata3 (hesap-5): sekmedeki kopya bayat olabilir (başka sekmede AI etiketi değişmiş); kayıttan hemen önce taze profil okunur ve o gönderilir.
-       Okunamazsa kaydedilmez, girilenler pencere yeniden açılınca durur. Oturum başka hesaptaysa hiçbir şey yazılmaz, sayfa o hesapla yenilenir. */
+       Okunamazsa kaydedilmez, girilenler pencere yeniden açılınca durur. Oturum başka hesaptaysa hiçbir şey yazılmaz, sayfa o hesapla yenilenir.
+       Okuma sürerken pencere kapatıldıysa vazgeçilmiştir: kayıt gitmez. */
     istek('/auth/me','GET',undefined,{sure:8000}).then(function(m){
+      if(!$('#dlg-eposta').open||bu!==acilis){bitir();return null}
       var u=m._s===200&&m.user,ku=KU();
       if(!u||!u.profile||typeof u.profile!=='object'){bitir();sakla=true;$('#dlg-eposta').close();genelHata(m);return null}
       if(ku&&ku.id!=null&&String(u.id)!==String(ku.id)){bitir();$('#dlg-eposta').close();notBirak('Bu tarayıcıda başka bir hesaba geçildi. E-posta adresin değişmedi.','uyari');location.reload();return null}

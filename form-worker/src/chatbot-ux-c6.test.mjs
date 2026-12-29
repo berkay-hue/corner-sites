@@ -85,7 +85,8 @@ test("Y6: yerel eylem sonuçları geriBildir'e taşındı; bildir yalnız yedek 
   for (const m of ["Bot hazır. Önizlemeden hemen deneyebilirsin.", "Bot silindi.", "Yeni anahtar hazır. Sitendeki kodu güncelle.", "Konuşma silindi.",
     "Lead silindi.", "Cevabın gönderildi.", "Kopyalanamadı.", "Kod seçildi;", "Önce botu kaydet;", "Konuşma bulunamadı.", "Bot adını kontrol et.",
     "Kaydedilemedi: {a} — {n}", "Paketteki cevapların hepsi zaten listede.", "Cevap kaydedildi ama iletilemedi"]) {
-    const i = JS.indexOf(m);
+    // hata3: "Cevabın gönderildi." açık konuşmada canlı bölgeden de duyurulur (canliDuyur); burada bakılan, konuşma değişmişken çıkan tost
+    const i = JS.indexOf(m, m === "Cevabın gönderildi." ? JS.indexOf("if(!burada){") : 0);
     assert.ok(i > 0, m + " metni yerinde");
     const once = JS.slice(Math.max(0, i - 300), i), k = once.lastIndexOf("ildir(");
     assert.ok(k > 0 && once.slice(k - 5, k) === "geriB", m + " en yakın çağrı geriBildir");
@@ -449,7 +450,7 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
 
 test("?v: chatbot.js f45 ve chatbot.css f42 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f63"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f64"'));
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
     assert.ok(!/chatbot\.js\?v=f(29|3\d|4[0-4])"/.test(h) && !/chatbot\.css\?v=f(2[6789]|3\d|4[01])"/.test(h));
   }

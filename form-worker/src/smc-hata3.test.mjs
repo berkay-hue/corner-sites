@@ -25,11 +25,11 @@ function gelen({ metin = "Yarın 10'da arıyorum", dil = "tr", mesajlar = ESKI }
   const k = { id: 7, kanal: "web", devir: false };
   const st = { bot: 1, istek: [], bekleyen: [], bildirim: [], duyuru: [], genel: [], ac: [], odak: 0, mesgul: 0 };
   const Sx = { gelen: { secili: 7, detay: { ok: true, konusma: k, mesajlar: mesajlar.slice() }, liste: [{ id: 7 }, { id: 8 }], taslak: { 7: metin }, gonderiyor: {}, belirsiz: {} } };
-  const kutu = (v) => ({ value: v, isConnected: true, focus() { st.odak++; } });
+  const kutu = (v) => ({ value: v, isConnected: true, focus() { st.odak++; }, dispatchEvent() { girdi(); } });
   const R = { cevapG: kutu(metin), cevapB: {}, cevapKid: 7, cevapHata: { textContent: "" } };
   const D = {
     S: Sx, R, d: {}, T: (tr, en) => (dil === "en" ? en : tr), f: (m, p) => m.replace(/\{(\w+)\}/g, (_, a) => p[a]), SN: { CEVAP: 1000 },
-    kb: () => st.bot, cevapHataYaz: (m) => { R.cevapHata.textContent = m; },
+    kb: () => st.bot, cevapHataYaz: (m, belirsiz) => { R.cevapHata.textContent = m; st.gecersiz = !!m && !belirsiz; },
     api: { mesgul: () => { st.mesgul++; return () => { st.mesgul--; }; } },
     istek: (yol, yontem, govde) => { st.istek.push([yontem, yol, govde]); return new Promise((c) => st.bekleyen.push(c)); },
     eylemHata: (r) => st.genel.push(r), genelYol: (j) => !j || j._s === 401, hataMetni: (r) => (r.error === "hiz" ? "Biraz yavaşla" : ""),
@@ -37,8 +37,13 @@ function gelen({ metin = "Yarın 10'da arıyorum", dil = "tr", mesajlar = ESKI }
     konusmaAc: (kid) => st.ac.push(kid),
   };
   const gonder = new Function(...Object.keys(D), blok + "\nreturn cevapGonder;")(...Object.values(D));
+  const E = { ...D, k, sy() {}, digerAcik: () => false, genelYol: () => false, hataBildir() {}, detayHataCiz() {}, yeniZiyaretci: () => 0, esit: () => false, koruCiz: (_, fn) => fn(), yeniMesajBildir() {}, Event: class { constructor(t) { this.type = t; } } };
+  delete E.konusmaAc;
+  R.detay = { isConnected: true };
+  const girdi = new Function(...Object.keys(E), "return " + dinleyici)(...Object.values(E));
+  const yokla = new Function(...Object.keys(E), acBlok + blok + "\nreturn konusmaAc;")(...Object.values(E));
   const yanit = async (r) => { await bekle(() => st.bekleyen.length, "istek"); st.bekleyen.shift()(r); await dur(); };
-  return { st, S: Sx, R, gonder: () => gonder(() => {}), yanit, post: () => st.istek.filter((x) => x[0] === "POST").length, get: () => st.istek.filter((x) => x[0] === "GET").length };
+  return { st, S: Sx, R, gonder: () => gonder(() => {}), yokla: () => yokla(7, true), yanit, post: () => st.istek.filter((x) => x[0] === "POST").length, get: () => st.istek.filter((x) => x[0] === "GET").length };
 }
 const okundu = (ek) => ({ ok: true, _s: 200, konusma: { id: 7, kanal: "web", devir: true }, mesajlar: [...ESKI, { id: 12, rol: "sistem", metin: "devralindi" }, ...ek] });
 
@@ -118,9 +123,44 @@ test("A6) belirsiz kalan cevap yeniden gönderilirse önce konuşma okunur: geç
   assert.equal(w.post(), 2); assert.equal(w.get(), 1);
 });
 
-test("A6b) kutuya yazmak belirsiz kaydı siler: bilerek yeniden yazılan aynı metin yeni cevaptır", () => {
-  assert.match(JS, /R\.cevapG\.addEventListener\('input',function\(\)\{[^\n]*delete S\.gelen\.belirsiz\[k\.id\]/);
-  assert.match(JS, /taslak:\{\},gonderiyor:\{\},belirsiz:\{\}/);
+/* cevap kutusunun gerçek input dinleyicisi ve konusmaAc (yoklama) kaynaktan alınır */
+const dinleyici = JS.match(/R\.cevapG\.addEventListener\('input',(function\(\)\{[^\n]*\})\);/)[1];
+const acBlok = (() => { const a = JS.indexOf("\n  function konusmaAc("), b = JS.indexOf("\n  function sekmeRozetYenile("); assert.ok(a > 0 && b > a); return JS.slice(a, b); })();
+const yaz = (g, v) => { g.R.cevapG.value = v; g.R.cevapG.dispatchEvent({ type: "input" }); };
+
+test("A6b) belirsiz kaldıktan sonra bir harf yazıp silmek korumayı düşürmez: ikinci POST gitmez", async () => {
+  const g = gelen();
+  g.gonder(); await g.yanit(AG); await g.yanit(AG);
+  yaz(g, "Yarın 10'da arıyorumx"); assert.equal(g.R.cevapHata.textContent, ""); yaz(g, "Yarın 10'da arıyorum");
+  g.gonder(); await g.yanit(okundu([YENI("Yarın 10'da arıyorum")]));
+  assert.equal(g.post(), 1); assert.equal(g.R.cevapG.value, "");
+  /* gönderildiği anlaşıldıktan sonra bilerek yazılan aynı metin yeni cevaptır */
+  yaz(g, "Yarın 10'da arıyorum"); g.gonder(); assert.equal(g.post(), 2);
+});
+
+test("A6c) belirsiz uyarısı canlı bölgeden de duyurulur; metin geçersiz sayılmaz", async () => {
+  for (const son of [AG, okundu([])]) {
+    const g = gelen();
+    g.gonder(); await g.yanit(AG); await g.yanit(son);
+    assert.deepEqual(g.st.duyuru, [g.R.cevapHata.textContent]); assert.ok(g.st.duyuru[0]); assert.equal(g.st.gecersiz, false);
+  }
+  const b = gelen({ metin: "  " }); b.gonder(); assert.equal(b.st.gecersiz, true);
+});
+
+test("A6d) yoklama belirsiz mesajı getirince metin ve uyarı kalkar; farklı taslak, süren gönderim ve başka mesaj etkilenmez", async () => {
+  const kur = async () => { const g = gelen(); g.gonder(); await g.yanit(AG); await g.yanit(AG); g.st.duyuru.length = 0; g.st.odak = 0; return g; };
+  const g = await kur();
+  g.yokla(); await g.yanit(okundu([]));
+  assert.equal(g.R.cevapG.value, "Yarın 10'da arıyorum"); assert.match(g.R.cevapHata.textContent, /gitmiş olabilir/);
+  g.yokla(); await g.yanit(okundu([YENI("Yarın 10'da arıyorum")]));
+  assert.equal(g.R.cevapG.value, ""); assert.equal(g.R.cevapHata.textContent, ""); assert.equal(g.S.gelen.taslak[7], undefined);
+  assert.deepEqual(g.S.gelen.belirsiz, {}); assert.deepEqual(g.st.duyuru, ["Cevabın gönderildi."]); assert.equal(g.st.odak, 0); assert.equal(g.post(), 1);
+  const y = await kur(); yaz(y, "Bir de şunu sorayım"); y.yokla(); await y.yanit(okundu([YENI("Yarın 10'da arıyorum")]));
+  assert.equal(y.R.cevapG.value, "Bir de şunu sorayım"); assert.equal(y.S.gelen.taslak[7], "Bir de şunu sorayım"); assert.deepEqual(y.S.gelen.belirsiz, {});
+  const h = await kur(); h.yokla(); await h.yanit(okundu([YENI("Yarın 10'da arıyorum", { hata: "pencere" })]));
+  assert.deepEqual(h.st.bildirim, [["hata", "Cevap kaydedildi ama iletilemedi: 24 saat penceresi kapalıydı"]]); assert.deepEqual(h.st.duyuru, []);
+  const s = await kur(); s.S.gelen.gonderiyor[7] = true; s.yokla(); await s.yanit(okundu([YENI("Yarın 10'da arıyorum")]));
+  assert.equal(s.R.cevapG.value, "Yarın 10'da arıyorum", "gönderim sürerken sonucu gönderim yazar");
 });
 
 test("A7) önceden gönderilmiş aynı metinli mesaj, ziyaretçi ve bot mesajı eşleşmez", async () => {
@@ -186,7 +226,7 @@ function ayar({ yanitlar, u = {}, dil = "tr" }) {
   vm.runInNewContext(JA, ctx); ctx.window.ckModul["hesap-ayar"].kur(C);
   const ac = () => by["eposta-degis-ac"].fire("click");
   ac(); by["e-yeni"].value = "yeni@b.co"; by["e-sifre"].value = "gizli-sifre";
-  return { st, U, by, ac, gonder: async () => { by["f-eposta"].fire("submit"); await dur(); }, posts: () => st.istek.filter((x) => x[0] === "POST") };
+  return { st, U, by, ac, mesgul: () => gonder.attrs["aria-busy"] === "true", gonder: async () => { by["f-eposta"].fire("submit"); await dur(); }, posts: () => st.istek.filter((x) => x[0] === "POST") };
 }
 const TAZE = { ai_etiket: "kapali", bio: "yeni", niches: ["b2b"] };
 
@@ -226,4 +266,15 @@ test("B4) sunucunun alan hataları aynı: yanlış şifrede pencere ve yeni adre
   await a.gonder();
   assert.equal(a.st.hata["e-sifre"], "Şifre hatalı."); assert.equal(a.st.odak, "e-sifre");
   assert.equal(a.by["dlg-eposta"].open, true); assert.equal(a.by["e-yeni"].value, "yeni@b.co");
+});
+
+test("B5) okuma sürerken pencere kapatılırsa (Vazgeç/Esc) kayıt gitmez; yeniden açılan pencere eski denemeyi sürdürmez", async () => {
+  for (const [yanit, yeniden] of [[{ _s: 200, user: { id: 5, profile: TAZE } }, false], [{ _s: 200, user: { id: 5, profile: TAZE } }, true], [{ error: "network", _s: 0 }, false]]) {
+    let coz; const a = ayar({ yanitlar: [new Promise((c) => { coz = c; })] });
+    await a.gonder(); assert.equal(a.st.istek.length, 1);
+    a.by["dlg-eposta"].close(); if (yeniden) a.ac();
+    coz(yanit); await dur();
+    assert.equal(a.posts().length, 0); assert.deepEqual(a.st.genel, []); assert.deepEqual(a.st.not, []);
+    assert.equal(a.by["dlg-eposta"].open, yeniden); assert.equal(a.mesgul(), false);
+  }
 });
