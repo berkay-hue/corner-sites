@@ -101,7 +101,7 @@ function ortam(o = {}) {
   D.kutu.hidden = true; D.kutu.className = 'li-arac-durum';
   const istek = [], duyuru = [];
   let cevap = o.cevap || (() => Promise.resolve({ text: 'kısa' }));
-  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: [], gt: [], tids: [], sunucu: [], rfI: null, tonlar: [] };
+  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: [], gt: [], tids: [], sunucu: [], rfI: null, rfNo: 0, tonlar: [] };
   const toastlar = [];
   const c = {
     EN: !!o.en, LI_MAX: 3000, SAF, st, d: { createElementNS: (ns, t) => new E(t) }, document: { getElementById: () => null },
@@ -240,7 +240,7 @@ test('B4-3: yeniden denenebilir hatada ck-uyari--hata + ck-durum__kod + "Tekrar 
   assert.equal(p.find((x) => x.cls.has('ck-uyari__metin')).textContent, 'Yoğunluk var, 1 dakika sonra dene.', 'metin değişmedi, kod metne gömülmez');
   assert.equal(p.find((x) => x.cls.has('ck-durum__kod')).textContent, 'Kod: 503');
   assert.equal(D.cubuk.m, '');
-  assert.deepEqual(duyuru.slice(-1), ['Yoğunluk var, 1 dakika sonra dene.'], 'tek duyuru');
+  assert.deepEqual(duyuru.slice(-1), ['Ton değiştirilemedi. Yoğunluk var, 1 dakika sonra dene.'], 'tek duyuru');
   const tekrar = p.find((x) => x.tagName === 'button');
   assert.equal(tekrar.textContent, 'Tekrar dene');
   assert.equal(tekrar.className, 'btn btn-cizgi btn-kucuk');
@@ -317,7 +317,7 @@ test('inceleme: Ton sekme başına (st.tonlar); refine tonu yalnız seçili sekm
 });
 
 test('inceleme: elle düzenleme başlayınca eski refine hatası (Tekrar dene) kalkar', () => {
-  assert.match(LI, /\$\('#li-duzen'\)\.addEventListener\('input',function\(\)\{if\(st\.ds\[st\.i\]\)st\.ds\[st\.i\]\.text=this\.value;hataSil\(\);olcuYaz\(\)\}\);/);
+  assert.match(LI, /\$\('#li-duzen'\)\.addEventListener\('input',function\(\)\{if\(st\.ds\[st\.i\]\)st\.ds\[st\.i\]\.text=this\.value;boyDuz\(this\);hataSil\(\);olcuYaz\(\)\}\);/);
 });
 
 /* ---------- işaretleme, CSS, kart ---------- */
@@ -399,9 +399,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f46, .js f44, -yayin.js f26 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f48, .js f46, -yayin.js f26 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f46'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f26']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f48'], ['studyo-linkedin.js', 'f46'], ['studyo-linkedin-yayin.js', 'f26']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
