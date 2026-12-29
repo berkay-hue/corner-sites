@@ -235,8 +235,9 @@
     var M = KIP_METIN[en ? 'en' : 'tr'];
     return k === 'viral_hak' || k === 'viral_kilit' || k === 'isleniyor' ? M[k] : '';
   }
-  /* quotaAl(w) → Promise<quota|null>; sayfa başına tek POST /gen/quota (kart ve kip anahtarı paylaşır) */
-  var QS = null, SON_Q = null, HA_YAZ = [];
+  /* quotaAl(w) → Promise<quota|null>; kart ve kip anahtarı tek yanıtı paylaşır. kaux8c: sayfanın İLK sorusu açılış yanıtını giris-kapisi.js'ten alır
+     (smcHakIstek.ilk; yoksa, düştüyse ya da arada hesap değiştiyse kendi isteği); sonraki sorular (ödeme dönüşü 20 sn, hatadan sonra) hep taze istek */
+  var QS = null, SON_Q = null, HA_YAZ = [], SORULDU = false;
   function quotaYaz(q) { SON_Q = q; HA_YAZ.forEach(function (f) { try { f(q); } catch (_) {} }); }
   function quotaAl(w) {
     if (QS) return QS;
@@ -244,9 +245,16 @@
     var API = ((m && m.getAttribute('content')) || '').trim().replace(/\/+$/, '');
     var tok = jeton(w), an = anon(w);
     if (!API || !tok || !an || !w.fetch) return Promise.resolve(null);
-    QS = w.fetch(API + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-      body: JSON.stringify({ anon: an }), credentials: 'omit', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+    function taze() {
+      var t = jeton(w);
+      if (!t) return null;
+      return w.fetch(API + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+        body: JSON.stringify({ anon: an }), credentials: 'omit', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+    }
+    var f = w.smcHakIstek, ort = !SORULDU && f && typeof f.ilk === 'function' ? f.ilk(tok) : null;
+    SORULDU = true;
+    QS = (ort ? ort.then(function (q) { return jeton(w) === tok ? q : taze(); }, taze) : taze())
       .then(function (q) { if (!q) QS = null; else quotaYaz(q); return q; });
     return QS;
   }
