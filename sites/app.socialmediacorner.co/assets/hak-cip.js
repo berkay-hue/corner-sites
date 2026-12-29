@@ -318,7 +318,12 @@ tazele();
    studyo-kabuk.js kendi online dinleyicisiyle sorar. */
 try{window.addEventListener('online',function(){if(H.hazir&&!H.son&&!TZ)tazele()})}catch(e){}
 function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum'),t=v;if(v&&v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)){r=t;return true}}catch(e){}return false});return r}
-function anon(){try{return localStorage.getItem('smc-anon')||''}catch(e){return ''}}
+/* kaux8c: kapısı olmayan sayfanın (hesap/admin.html) kimlik kuralı giris-kapisi.js anon() ile aynı: 'smc-anon' geçerli UUID ise o; değilse üretilip aynı anahtara
+   yazılır (sunucu UUID ister, boş kimlik 400 bad_input). Depo yazılamazsa sayfa boyunca aynı değer. YED ilk değersiz bildirilir (SORULDU ile aynı neden) */
+var YED;
+function uuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}var a=new Uint8Array(16);crypto.getRandomValues(a);a[6]=a[6]&15|64;a[8]=a[8]&63|128;var x=Array.prototype.map.call(a,function(b){return(256+b).toString(16).slice(1)}).join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20)}
+function anon(){var a='';try{a=localStorage.getItem('smc-anon')||''}catch(e){a=''}
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)){try{a=YED||(YED=uuid())}catch(e){return ''}try{localStorage.setItem('smc-anon',a)}catch(e){}}return a}
 /* kaux8 (HI-1b): giris-kapisi.js'in <head>'de başlattığı söz (window.smcOnIstek[k]); tek kullanımlık, smc-hesap.js onAl ile aynı kural:
    alınca anahtar, ikisi de alınınca nesne silinir; belirteç ya da gövde tutmazsa söz iptal edilir, istek bugünkü gibi buradan atılır */
 function onAl(k,tok,govde){var o=window.smcOnIstek,s=o&&o[k];if(!o||typeof o!=='object')return null;

@@ -221,7 +221,7 @@ test("4) UH: studyoBasla sözü alır; istek() 12 sn sınırı sözün isteğini
 function hcSor(w, anonDeger = ANON) {
   const c = { window: w, API: "https://api.socialmediacorner.co", fetch: w.fetch, AbortController: AC, zamanlar: [], sessionStorage: w.sessionStorage, localStorage: depo({ "smc-oturum": TOK, "smc-anon": anonDeger }), JSON,
     setTimeout: (f, ms) => { c.zamanlar.push({ f, ms }); return c.zamanlar.length; }, clearTimeout: () => {} };
-  vm.runInNewContext(kes(HC, "function tok(){", "return r}") + "\n" + kes(HC, "function anon(){", "}}") + "\n" + ON_AL(HC) + "\n" + kes(HC, "var SORULDU;", "return r})}") + "\nthis.sor=sor;", c);
+  vm.runInNewContext(kes(HC, "function tok(){", "return r}") + "\n" + kes(HC, "var YED;", "}}return a}") + "\n" + ON_AL(HC) + "\n" + kes(HC, "var SORULDU;", "return r})}") + "\nthis.sor=sor;", c);
   return c;
 }
 test("5) HC: yalnız ilk sor() sözü alır (gövde birebir); ikinci sor yeni istek; anon farklıysa söz iptal + kendi isteği; 10 sn sınırı sözü de keser", async () => {
@@ -274,7 +274,7 @@ test("7a) HTML: kapı <head>'de ilk betik (tema-boot/theme.js'ten önce), kabuk 
   const say = { hesap: 0, studyo: 0 };
   for (const p of HTML) {
     const h = oku(p); if (!h.includes("giris-kapisi.js")) continue;
-    const m = h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g6" data-erken="(me quota)"><\/script>/); assert.ok(m, p);
+    const m = h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g7" data-erken="(me quota)( paylas)?"><\/script>/); assert.ok(m, p); assert.equal(!!m[2], /(^|\/)ai-video\.html$/.test(p), p + ": paylaşım yalnız AI Video");
     const hs = h.includes("/assets/smc-hesap.js?v="), st = h.includes("/assets/studyo-kabuk.js?v=");
     assert.ok(hs !== st, p + ": tek kabuk türü");
     say[hs ? "hesap" : "studyo"]++;
@@ -302,7 +302,7 @@ test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi
   const dizeler = (x) => [...x.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)].map((m) => m[0]).filter((t) => /[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(t) && / |[^\x00-\x7f]/.test(t.slice(1, -1)));
   const D = {}; for (const [ad, src, ads] of [["J", J, ["onAl", "istek", "yokla"]], ["UH", UH, ["onAl", "istek"]], ["HC", HC, ["onAl", "hakIstek", "sor"]], ["K", K, ["onAl", "hakSor", "anonAl"]]]) for (const a of ads) D[ad + "." + a] = dizeler(fn(src, a));
   assert.deepEqual(D, { "J.onAl": [], "J.istek": ["'Bearer '"], "J.yokla": [], "UH.onAl": [], "UH.istek": ["'Bearer '"], "HC.onAl": [], "HC.hakIstek": ["'Bearer '"], "HC.sor": [], "K.onAl": [], "K.hakSor": [], "K.anonAl": [] });
-  assert.deepEqual(dizeler(GK.replace(/\/\*[\s\S]*?\*\//g, "")), ["'Bearer '", "' me '", "'Bearer '", "' quota '"], "kapıda kullanıcı metni yok (yalnız data-erken belirteçleri ve Bearer)");
+  assert.deepEqual(dizeler(GK.replace(/\/\*[\s\S]*?\*\//g, "")), ["'Bearer '", "' me '", "'Bearer '", "' quota '", "' paylas '"], "kapıda kullanıcı metni yok (yalnız data-erken belirteçleri ve Bearer)");
   assert.ok(!/textContent|innerHTML|createElement|setAttribute/.test(GK), "kapı ekrana yazmaz");
   // sunucu tarafı yok: kapı yalnız iki uç, başka uç yok
   assert.deepEqual([...GK.matchAll(/'(\/[a-z]+\/[a-z]+)'/g)].map((m) => m[1]).filter((x) => !/^\/(hesap|en)\//.test(x)), ["/auth/me", "/gen/quota"]);
@@ -310,12 +310,12 @@ test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi
 
 /* ================= 8) ?v ================= */
 test("8) ?v: kapı ve kabuk betikleri tüm yükleyicilerde tek sürüm (TR + EN); eski yok", () => {
-  const V = { "giris-kapisi.js": ["g6", 40], "smc-hesap.js": ["f115", 33], "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f39", 41], "studyo-kabuk.js": ["f70", 20] };
+  const V = { "giris-kapisi.js": ["g7", 40], "smc-hesap.js": ["f115", 33], "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f40", 41], "studyo-kabuk.js": ["f70", 20] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"); let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["kutuphane.html", "en/library.html"], ["ai-video.html", "en/ai-video.html"], ["hesap/ayarlar.html", "en/hesap/settings.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/giris-kapisi.js?v=g6" data-erken="me quota"'), x);
+    for (const x of [p, en]) assert.match(oku(x), /\/assets\/giris-kapisi\.js\?v=g7" data-erken="me quota( paylas)?"/, x);
 });

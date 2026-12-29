@@ -506,9 +506,16 @@
     try { a = w.localStorage.getItem('smc-anon') || ''; } catch (e) { a = ''; }
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)) return;   // anon henüz yok: sonraki olayda yeniden sorulur
     soruldu = true;   // yalnız istek gerçekten gönderilirken
-    fetch(api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
-      body: JSON.stringify({ anon: a }), credentials: 'omit', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    function taze() {
+      var j = jeton();
+      if (!j) return null;
+      return fetch(api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + j },
+        body: JSON.stringify({ anon: a }), credentials: 'omit', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; });
+    }
+    /* kaux8c: açılış yanıtı giris-kapisi.js'ten paylaşılır (hakIstek.ilk); yoksa, düştüyse ya da arada hesap değiştiyse kendi isteği */
+    var f = w.smcHakIstek, ort = f && typeof f.ilk === 'function' ? f.ilk(t) : null;
+    (ort ? ort.then(function (r) { return jeton() === t ? r : taze(); }, taze) : taze())
       .then(function (r) { if (r && typeof r === 'object') yanit(r); else hata('vp_hak'); }, function () { hata('vp_hak'); });   // yanıt yok: Pro görünmez; sekme açıksa hata bloğu
   }
   var H = w.smcHak;

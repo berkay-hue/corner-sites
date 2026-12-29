@@ -57,7 +57,7 @@ for (const [ad, h, en] of [["gorsel.html", TR, false], ["en/visual.html", EN, tr
 /* ---------- K8: hak / kota / ücret metinleri bayt bayt aynı (taban origin/main c8b014f0 — gkux15 dahil — özeti) ---------- */
 function hakParca(src) {
   const out = [];
-  for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|>[^<>\n]+</g)) { const t = m[0].replace(/\?v=[a-z0-9]+/g, "?v="); if (/Arka plan/.test(t)) continue; if (t === '"me quota"' || t === "'quota'" || t === "'/gen/quota'") continue; /* kaux8b: istek anahtarı (data-erken, onAl) ve uç adı, kullanıcı metni değil */ if (/\bhak|kredi|credit|\bTL\b|ücret|fiyat|price|plan\b|kota|quota/i.test(t)) out.push(t); }
+  for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|>[^<>\n]+</g)) { const t = m[0].replace(/\?v=[a-z0-9]+/g, "?v="); if (/Arka plan/.test(t)) continue; if (t === '"me quota"' || t === '"me quota paylas"' || t === "'quota'" || t === "'/gen/quota'") continue; /* kaux8b: istek anahtarı (data-erken, onAl) ve uç adı, kullanıcı metni değil */ if (/\bhak|kredi|credit|\bTL\b|ücret|fiyat|price|plan\b|kota|quota/i.test(t)) out.push(t); }
   return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16);
 }
 test("b1) K8: hak, kota, ücret, plan metinleri tabanla aynı (HTML TR+EN, K, MD, KU, KE, KD)", () => {

@@ -80,8 +80,15 @@
       if (soz) return soz;
       var tok = c.jeton();
       if (c.ornek || !c.api || !w.fetch || !tok) return (soz = Promise.resolve(null));
-      soz = w.fetch(c.api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ anon: anonKimlik() }), credentials: 'omit', cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      function taze() {
+        var t = c.jeton();
+        if (!t) return null;
+        return w.fetch(c.api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ anon: anonKimlik() }), credentials: 'omit', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; });
+      }
+      /* kaux8c: açılış yanıtı giris-kapisi.js'ten paylaşılır (hakIstek.ilk); yoksa, düştüyse ya da arada hesap değiştiyse kendi isteği */
+      var f = w.smcHakIstek, ort = f && typeof f.ilk === 'function' ? f.ilk(tok) : null;
+      soz = (ort ? ort.then(function (y) { return c.jeton() === tok ? y : taze(); }, taze) : taze())
         .then(function (y) { if (y && y.aivideo_kredi) ayarla(y.aivideo_kredi); return KREDI; }, function () { return null; });
       return soz;
     }

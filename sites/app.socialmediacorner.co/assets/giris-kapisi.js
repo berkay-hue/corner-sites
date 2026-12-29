@@ -13,6 +13,23 @@
   function hakIstek(tok,kimlik){var g=JSON.stringify({anon:kimlik||anon()}),b={'Content-Type':'application/json'};if(tok)b.Authorization='Bearer '+tok;
     return {govde:g,secenek:{method:'POST',headers:b,body:g,credentials:'omit',cache:'no-store'}}}
   hakIstek.anon=anon;window.smcHakIstek=hakIstek;
+  /* kaux8c: AÇILIŞ yanıtının paylaşımı (data-erken'de "paylas" yazan sayfalar: AI Video TR + EN). Kabuğun aldığı erken isteğin yanıtını sayfanın öteki
+     betikleri (aivideo-viral.js, aivideo-ozel.js, aivideo-vp-kapi.js) kendi İLK sorularında buradan okur: hakIstek.ilk(tok) → Promise<yanıt> (her çağıran
+     kendi kopyasını alır) ya da null. null = kendi isteğini at: paylaşım yok, belirteç ya da kimlik değişti, istek düştü/iptal edildi, bfcache dönüşü ya da
+     yanıt ESKI ms'den eski (bayat kredi gösterilmez). Söz reddedilirse çağıran yine kendi isteğini atar: birinin hatası ötekini kilitlemez. */
+  var PAY=null,ESKI=10000;
+  hakIstek.ilk=function(tok){var s=PAY;if(!s||s.bitti||!tok||s.tok!==tok||hakIstek(tok).govde!==s.govde)return null;
+    if(s.an&&Date.now()-s.an>ESKI){PAY=null;return null}
+    s.bekler++;function son(){s.bekler--}s.p.then(son,son);
+    return s.p.then(function(m){return JSON.parse(m)})};
+  /* Paylaşılan istekte kabuğun 10 sn süresi yalnız kabuğun beklemesini keser; istek ancak bekleyen başka betik yoksa iptal edilir */
+  function paylas(f,ac,tok,govde){
+    var s=PAY={tok:tok,govde:govde,an:0,bitti:false,bekler:0,p:null},kes=null;
+    s.p=f.then(function(r){if(!r.ok)throw r.status;return r.clone().text()}).then(function(m){s.an=Date.now();return m});
+    s.p.then(null,function(){s.bitti=true});
+    var p=new Promise(function(ok,red){f.then(ok,red);kes=red});p.then(null,function(){});
+    return {p:p,iptal:function(){var e;try{e=new DOMException('iptal','AbortError')}catch(x){e=new Error('iptal');e.name='AbortError'}
+      kes(e);if(!s.bekler){s.bitti=true;if(ac)try{ac.abort()}catch(x){}}}}}
   if((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)||/\.pages\.dev$/.test(h))&&/(^|&)ornek(=|&|$)/.test(L.hash.slice(1)))return;
   var RE=/^[A-Za-z0-9_-]{43}$/,ok=false,hc=null;
   ['sessionStorage','localStorage'].some(function(k){try{var v=window[k].getItem('smc-oturum')||'';if(v.charAt(0)==='{')v=JSON.parse(v).token;if(typeof v==='string'&&RE.test(v)){ok=true;hc=v;return true}}catch(e){}return false});
@@ -23,17 +40,18 @@
     var m=document.querySelector('meta[name="api-base"]'),api=((m&&m.getAttribute('content'))||'').trim().replace(/\/+$/,'');
     if(!api||typeof fetch!=='function'||typeof Promise!=='function')return;
     var O={},n=0,ham=null;
-    function bas(k,tok,yol,o,govde){
+    function bas(k,tok,yol,o,govde,pay){
       var ac=typeof AbortController==='function'?new AbortController():null;if(ac)o.signal=ac.signal;
       var p;try{p=fetch(api+yol,o)}catch(e){return}p.then(null,function(){});
-      O[k]={p:p,ayni:function(t,g){return t===tok&&g===govde},iptal:function(){if(ac)try{ac.abort()}catch(e){}}};n++}
+      var y=pay?paylas(p,ac,tok,govde):{p:p,iptal:function(){if(ac)try{ac.abort()}catch(e){}}};
+      O[k]={p:y.p,ayni:function(t,g){return t===tok&&g===govde},iptal:y.iptal};n++}
     ['sessionStorage','localStorage'].some(function(k){try{var v=window[k].getItem('smc-oturum');if(v&&RE.test(v)){ham=v;return true}}catch(e){}return false});
     if(ne.indexOf(' me ')>=0&&ham)bas('me',ham,'/auth/me',{method:'GET',headers:{'Accept':'application/json','Authorization':'Bearer '+ham},credentials:'omit',cache:'no-store',mode:'cors'});
-    if(ne.indexOf(' quota ')>=0&&hc){var q=hakIstek(hc);bas('quota',hc,'/gen/quota',q.secenek,q.govde)}
+    if(ne.indexOf(' quota ')>=0&&hc){var q=hakIstek(hc);bas('quota',hc,'/gen/quota',q.secenek,q.govde,ne.indexOf(' paylas ')>=0)}
     if(!n)return;
     window.smcOnIstek=O;
     function sil(){if(window.smcOnIstek!==O)return;['me','quota'].forEach(function(k){if(O[k]){O[k].iptal();delete O[k]}});try{delete window.smcOnIstek}catch(e){window.smcOnIstek=undefined}}
-    try{window.addEventListener('load',sil);window.addEventListener('pageshow',function(e){if(e&&e.persisted)sil()})}catch(e){}
+    try{window.addEventListener('load',sil);window.addEventListener('pageshow',function(e){if(e&&e.persisted){PAY=null;sil()}})}catch(e){}
   }
   if(ok){try{erken()}catch(e){}return}
   var en=/^\/en(\/|$)/.test(L.pathname),yol=L.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');

@@ -3,7 +3,7 @@
 // ilerleme düğmenin altında), O11/O16 (maliyet satırı birincilin hemen üstünde, hak çipi hangi hakkı saydığını söyler).
 // İnceleme turu: sınır reddi yalnız plan isteğinde gerekçe kutusuna, ay/gün ayrı hak metni (hakNot), odak yönetimi (notOdak/notGizle),
 // Vazgeç bilgi türünde, gerekçe varken maliyet satırı gizli, pasif Yaratıcı kuralı segment tabanından güçlü, maliyette birim, rol dalı kalktı.
-// aivideo.js f46, aivideo.css f26, aivideo-brif.js f4, aivideo-ozel.js f14, aivideo-taslak-yaz.js f3.
+// aivideo.js f46, aivideo.css f26, aivideo-brif.js f4, aivideo-ozel.js f15, aivideo-taslak-yaz.js f3.
 // AX8 (23.12): plan arızasında kutudaki Tekrar dene tek birincil (A 5.1), taslak_dolu reddi açılıştaki 10/10 kutusuyla aynı (A 5.2),
 // kod satırı "Kod: AV-503" / "Code: AV-503" (A 5.3, O16). İnceleme: 5xx ile gelen sınır kodlarında Tekrar dene yok, plan isteği 10/10'da
 // sunucuya gitmez (doluRed), duyuru kutudaki "Kod:" terimiyle, ≤860 hata kutusunda birincil varken düğme satırı yapışmaz.
