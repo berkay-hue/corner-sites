@@ -117,6 +117,7 @@ function ag(liste, sahne = {}) {
     if (yol === "/publish/tiktok/creator") return cevap(200, { ok: false, error: "not_connected" });
     if (yol === "/app/profile") return cevap(200, { ok: true, user: { profile: { ai_etiket: "ac" } } });
     /* kv2ux5: bağlı hesaplar. sahne.bag: dizi | "hata"; verilmezse 404 (okunamadı) */
+    if (yol === "/app/connections" && sahne.bagBekle) return sahne.bagBekle.then((l) => cevap(200, { ok: true, connections: l })); /* söz: cevap testin elinde */
     if (yol === "/app/connections" && Array.isArray(sahne.bag)) return cevap(200, { ok: true, connections: sahne.bag });
     return cevap(404, { ok: false, error: "not_found" });
   };
@@ -315,6 +316,55 @@ test("3.1) hesap başka sekmede bağlanınca satır dönüşte kalkar; odak kayb
   o.d.visibilityState = "visible"; o.d.dinle.visibilitychange.forEach((f) => f());
   assert.ok(await bitene(() => hes(o.kart).hidden)); assert.equal(o.d.activeElement.tagName, "INPUT");
   assert.ok(!dby(kanal(o.kart, "ig_reels")).includes(hes(o.kart).id));
+});
+
+/* ---------- inceleme ---------- */
+test("inceleme 1) Pro nedeni bir kez duyurulur (kutu artık canlı bölgede değil); Video + Görsel + GENEL, TR + EN", async () => {
+  for (const dil of ["tr", "en"]) for (const o of [kopruKur({ dil, liste: "pro" }), kopruKur({ dil, vid: false, liste: "pro" }), genelKur({ dil, liste: "pro" })]) {
+    assert.ok(await bitene(() => !yer(o.kart).hidden)); await bekle(4);
+    const m = kutu(o.kart, yer(o.kart)).metin[0]; assert.equal(o.duy.filter((t) => t === m).length, 1, dil);
+  }
+});
+
+test("inceleme 2) sekmeye art arda dönünce geç gelen eski 'hesap yok' cevabı yeni 'bağlı' cevabını ezmez", async () => {
+  const sahne = { bag: [] }, o = kopruKur({ sahne }); assert.ok(await bitene(() => !hes(o.kart).hidden));
+  const don = () => o.d.dinle.visibilitychange.forEach((f) => f()); o.d.visibilityState = "visible";
+  let eski; sahne.bagBekle = new Promise((r) => { eski = r; }); don();
+  sahne.bagBekle = null; sahne.bag = [{ platform: "instagram", status: "connected" }]; don();
+  assert.ok(await bitene(() => hes(o.kart).hidden));
+  eski([]); await bekle(20); assert.equal(hes(o.kart).hidden, true);
+  assert.ok(!dby(kanal(o.kart, "ig_reels")).includes(hes(o.kart).id));
+});
+
+test("inceleme 3) bağlı hesap yokken giriş 'otomatik paylaş' demez; hesap bağlanınca giriş geri gelir", async () => {
+  for (const dil of ["tr", "en"]) {
+    const sahne = { bag: [] }, o = kopruKur({ dil, sahne }); assert.ok(await bitene(() => !hes(o.kart).hidden));
+    assert.equal(giris(o.kart).hidden, true); assert.equal(giris(o.kart).textContent, "");
+    sec(o.kart, "tiktok", true); assert.equal(giris(o.kart).hidden, true, "seçim değişince de geri gelmez");
+    sahne.bag = [{ platform: "instagram", status: "connected" }]; o.d.visibilityState = "visible"; o.d.dinle.visibilitychange.forEach((f) => f());
+    assert.ok(await bitene(() => hes(o.kart).hidden)); assert.equal(giris(o.kart).hidden, false); assert.match(giris(o.kart).textContent, dil === "tr" ? /otomatik paylaş/ : /automatically/);
+  }
+});
+
+test("inceleme 5) 'Yeniden dene': beklerken odak bekleme satırında, sonra ilk kanalda ve düzeldiği duyurulur", async () => {
+  for (const [dil, m] of [["tr", "Kanalların yüklendi."], ["en", "Your channels are loaded."]]) {
+    const o = kopruKur({ dil, liste: "hata" }); assert.ok(await bitene(() => !yer(o.kart).hidden));
+    assert.equal(o.duy.includes(m), false);
+    const b = kutu(o.kart, yer(o.kart)).eylem[0], bk = o.kart.querySelector(".kr-yy-yukleniyor"); b.focus(); b.click();
+    assert.ok(o.d.activeElement === bk && bk.tabIndex === -1, "beklerken odak satırda");
+    assert.ok(await bitene(() => yer(o.kart).hidden)); await bekle(4);
+    assert.ok(o.d.activeElement === o.kart.querySelectorAll("input").find((i) => i.type === "checkbox" && !i.disabled), "ilk kanal"); assert.equal(o.duy.filter((t) => t === m).length, 1);
+  }
+  const o = kopruKur({}); assert.ok(await bitene(() => kanal(o.kart, "ig_reels"))); await bekle(4);
+  assert.equal(o.duy.includes("Kanalların yüklendi."), false, "ilk açılışta duyuru yok");
+});
+
+test("inceleme 6) WebM: kapalı Instagram çipleri nedeni okur, diğerleri okumaz", async () => {
+  const o = kopruKur({ fmt: "webm" }); assert.ok(await bitene(() => kanal(o.kart, "ig_reels")));
+  const w = o.kart.querySelector(".kr-yy-webm"); assert.equal(w.hidden, false); assert.ok(w.id);
+  const ig = o.kart.querySelectorAll("input").filter((i) => /^ig_/.test(i.value)); assert.ok(ig.length);
+  for (const i of ig) { assert.equal(i.disabled, true); assert.ok(dby(i).includes(w.id), i.value); }
+  assert.ok(!dby(kanal(o.kart, "youtube")).includes(w.id));
 });
 
 /* ---------- CSS: dört kopya ---------- */

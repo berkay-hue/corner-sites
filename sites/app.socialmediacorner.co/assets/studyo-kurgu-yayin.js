@@ -379,7 +379,7 @@ function kartKur(pn){
   var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';h.tabIndex=-1;ust.appendChild(h);k.appendChild(ust);
   /* kvux9: giriş metni kanal listesi gelince gerçek çiplerden yazılır (girisYaz); liste okunurken gizli ("okunuyor" satırı görünür) */
   var girisP=el('p','ipucu kr-yy-giris');girisP.hidden=true;k.appendChild(girisP);
-  var bekleP=el('p','ipucu kr-yy-yukleniyor',T('Paylaşım kanalları okunuyor…','Reading the publishing channels…'));k.appendChild(bekleP);
+  var bekleP=el('p','ipucu kr-yy-yukleniyor',T('Paylaşım kanalları okunuyor…','Reading the publishing channels…'));bekleP.tabIndex=-1;k.appendChild(bekleP);
   var form=el('div','kr-yy-form');form.hidden=true;k.appendChild(form);
   var hata=el('p','alan-hata kr-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;
   var cikti=el('div','not kr-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;
@@ -400,7 +400,7 @@ function kartKur(pn){
   /* çiplerin yerinde: kanal listesi hatası ya da Pro metni (tek kutu, tek eylem). Canlı bölge değil; hatayı S.durum bir kez duyurur */
   var yer=el('div');yer.hidden=true;kf.appendChild(yer);
   var hesP=el('p','ipucu kr-yy-hesap');hesP.id=on+'hesap';hesP.hidden=true;kf.appendChild(hesP);
-  var webmP=el('p','ipucu kr-yy-webm',webmSoz());webmP.hidden=true;kf.appendChild(webmP);
+  var webmP=el('p','ipucu kr-yy-webm',webmSoz());webmP.id=on+'webm';webmP.hidden=true;kf.appendChild(webmP);
   /* F18-15: gerçekçi AI medyada (c.AIU) Instagram/LinkedIn otomatik kanalı yok: API etiketi açamaz (IG is_ai_generated bağlı değil),
      cron etiketsiz yayımlardı. Yalnız hızlı paylaş (uygulamada etiket elle açılır); sunucu da 400 ai_uretim_dogrudan verir. */
   var aiuP=el('p','ipucu kr-yy-aiu',T('Bu video gerçekçi AI görüntü içerdiği için Instagram ve LinkedIn’e otomatik paylaşım kapalı: bu kanallarda “AI ile oluşturuldu” etiketi yalnız uygulamada açılabiliyor. Hızlı paylaşı kullan ve etiketi paylaşırken aç.','Because this video contains realistic AI imagery, automatic posting to Instagram and LinkedIn is off: on these channels the “Made with AI” label can only be turned on in the app. Use quick share and turn the label on when posting.'));
@@ -706,13 +706,13 @@ function kartKur(pn){
   k.appendChild(hz);
 
   function secili(){return PL.filter(function(p){var i=ui.kanal[p.k];return i&&i.checked&&!i.disabled})}
-  /* kv2ux2: gizlenen İptal'deki odak işi başlatan düğmeye döner. ac varsa İptal görünür (yalnız kayıt sürerken) */
   /* otomatik çiplerin hepsine aynı söz (açıklama kimliği) */
   function otoDby(kim,v){PL.forEach(function(p){if(!p.elle&&ui.kanal[p.k])dby(ui.kanal[p.k],kim,v)})}
   function odakta(x){for(var n=d.activeElement;n;n=n.parentNode)if(n===x)return true;return false}
   /* odaktaki düğme silinince odak sayfa başına düşer; kullanıcı bu arada başka yere geçtiyse dokunulmaz */
   function odakYok(){var a=d.activeElement;return !a||a===d.body||a.isConnected===false}
   function gizliMi(x){for(;x&&x!==k;x=x.parentNode)if(x.hidden)return true;return false}
+  /* kv2ux2: gizlenen İptal'deki odak işi başlatan düğmeye döner. ac varsa İptal görünür (yalnız kayıt sürerken) */
   function ilOdak(x){if(odakta(x))ilB.focus({preventScroll:true})}
   function ilYaz(m,oran){
     var y=oran==null?null:Math.round(Math.max(0,Math.min(1,oran||0))*100),t=m+(y==null?'':' · '+T('%'+y,y+'%'));
@@ -926,12 +926,12 @@ function kartKur(pn){
     ['youtube','yt_shorts'].forEach(function(x){dby(ui.kanal[x],oranP.id,yt169&&!!ui.kanal[x]&&ui.kanal[x].checked)});
   }
   /* kvux9 (AK-H3, DG-E2): giriş cümlesi kartta gerçekten duran, kullanılabilir çiplerden (kapalı çip sayılmaz: Pro gerekli, WebM'de
-     Instagram). Platform adı bir kez (Reels + Hikâye → Instagram) */
+     Instagram). Platform adı bir kez (Reels + Hikâye → Instagram). kv2ux5: "bağlı hesabın yok" satırı görünürken cümle yok (çelişir) */
   function girisYaz(){
     var oto=[],hz=[];
     PL.forEach(function(p){var i=ui.kanal[p.k];if(!i||i.disabled)return;var ad=PL_AD[p.p],l=p.elle?hz:oto;if(l.indexOf(ad)<0)l.push(ad)});
     /* kvux9 inceleme #2: tarayıcı video kaydedemiyorsa neden formdan önce, giriş metninin yerinde uyarı olarak durur (alttaki satır kalır) */
-    var m=fmtYok?fmtSoz():girisMetni(oto,hz,taslakMi());girisP.textContent=m;girisP.hidden=!m;
+    var m=fmtYok?fmtSoz():hesP.hidden?girisMetni(oto,hz,taslakMi()):'';girisP.textContent=m;girisP.hidden=!m;
     girisP.className=fmtYok?'not not-uyari kr-yy-giris':'ipucu kr-yy-giris';
   }
   function fmtSoz(){var KE=c.KE;return KE&&KE.hataMetni?KE.hataMetni({message:'video_unsupported'}):T('Bu tarayıcı video kaydını desteklemiyor.','This browser can’t record video.')}
@@ -949,7 +949,7 @@ function kartKur(pn){
   /* WebM: Instagram (otomatik ve hızlı) kapanır. kvux4: Video'da İndir'in altındaki WebM kutusu (KE, c.R.webmU) görünürken uzun uyarı
      burada tekrar edilmez; kapalı çiplerin yanında yalnız kısa neden kalır (KE.WEBM_IG) */
   function igKapat(){
-    PL.forEach(function(p){if(p.p!=='instagram'||!ui.kanal[p.k])return;kapat(ui.kanal[p.k])});
+    PL.forEach(function(p){if(p.p!=='instagram'||!ui.kanal[p.k])return;kapat(ui.kanal[p.k]);dby(ui.kanal[p.k],webmP.id,!fmtYok)});
     var wu=!GENEL&&c.R&&c.R.webmU,kisa=wu&&wu.isConnected&&!wu.hidden&&c.KE&&c.KE.WEBM_IG;
     /* kvux9: tarayıcı hiç kaydedemiyorsa (fmtYok) WebM sözü yanlış olur; neden gönder altındaki satırda */
     webmP.textContent=kisa||webmSoz();webmP.hidden=fmtYok;girisYaz();
@@ -960,17 +960,19 @@ function kartKur(pn){
     i.addEventListener('change',function(){hataYaz('');kalan=false;formaDon(p.k);durumYaz()});return i;
   }
   /* kv2ux5: açık otomatik kanal var ama hiçbirine hesap bağlı değil → çiplerin altında "Hesap bağla" (gönderim beklemeden). Yalnız Video ve
-     Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş) */
+     Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş).
+     hesapNo: yalnız son okumanın cevabı yazılır (sekmeye art arda dönünce geç gelen eski cevap yenisini ezmesin) */
+  var hesapNo=0;
   function hesapYaz(pl){
-    var ad=Object.keys(pl);hesP.hidden=true;hesapYenile=null;if(GENEL||!ad.length)return;
-    function bak(){var ben=hesapYenile;hesapAl().then(function(l){
-      if(!k.isConnected||hesapYenile!==ben)return;
+    var ad=Object.keys(pl);hesapNo++;hesP.hidden=true;hesapYenile=null;if(GENEL||!ad.length)return;
+    function bak(){var no=++hesapNo;hesapAl().then(function(l){
+      if(!k.isConnected||no!==hesapNo)return;
       var yok=!!l&&!hesapVar(l,ad);
       if(yok&&!hesP.firstChild){var a=yolBag('not_connected');hesP.appendChild(d.createTextNode(T('Otomatik paylaşım için bağlı hesabın yok. ','You have no connected account for auto-posting. ')));hesP.appendChild(a)}
       if(!yok&&odakta(hesP)&&ui.ilk)ui.ilk.focus({preventScroll:true});
-      hesP.hidden=!yok;otoDby(hesP.id,yok);
+      hesP.hidden=!yok;otoDby(hesP.id,yok);girisYaz();
     })}
-    hesapYenile=function(){bak()};bak();
+    hesapYenile=bak;bak();
   }
   /* v: GET /publish/jobs cevabı ya da null (alınamadı → yalnız hızlı paylaş). Yeniden kurulabilir ("Yeniden dene"). */
   function kanallarKur(v){
@@ -1052,9 +1054,9 @@ function kartKur(pn){
   if(!GORSEL&&pb&&c.KS&&typeof c.KS.sesIzle==='function')c.KS.sesIzle(function(){if(!k.isConnected)return false;gonderDurum()});
   function listeYaz(yeni){
     var odak=odakta(yer)||odakta(cikti);
-    /* "Yeniden dene" kutuyla birlikte silinir: odak yeni düğmeye ya da ilk kanala geçer */
-    function odakAl(){if(!odak||!odakYok())return;var x=yer.querySelector('a, button')||ui.ilk;if(x)x.focus({preventScroll:true})}
-    bekleP.hidden=false;form.hidden=true;girisP.hidden=true;kalan=false;giden=null;ey.hidden=false;ciktiYaz(null);
+    /* "Yeniden dene" kutuyla birlikte silinir: odak beklerken bekleme satırında durur, sonra yeni düğmeye ya da ilk kanala geçer */
+    function odakAl(){if(!odak||!(odakYok()||odakta(bekleP)))return;var x=yer.querySelector('a, button')||ui.ilk;if(x)x.focus({preventScroll:true})}
+    bekleP.hidden=false;if(odak)bekleP.focus({preventScroll:true});form.hidden=true;girisP.hidden=true;kalan=false;giden=null;ey.hidden=false;ciktiYaz(null);
     listeAl(yeni).then(function(y){
       if(!k.isConnected)return;
       bekleP.hidden=true;
@@ -1067,7 +1069,8 @@ function kartKur(pn){
         hataKutu({l:[{kod:kod,durum:y.status}],once:hm,liste:true,tur:'uyari',yerde:true,dene:function(){listeYaz(true)}});S.durum(hm+' '+hataSoz(kod,y.status).metin);odakAl();return;
       }
       liste=v;form.hidden=false;kanallarKur(v);
-      if(v.plan_required){bosP.hidden=true;bilgiYaz(hataMetni('plan_required'),yolBag('plan_required'),true)}
+      if(v.plan_required){bosP.hidden=true;bilgiYaz(hataMetni('plan_required'),yolBag('plan_required'),true);S.durum(hataMetni('plan_required'))}
+      else if(odak)S.durum(T('Kanalların yüklendi.','Your channels are loaded.'));
       odakAl();
     });
   }
