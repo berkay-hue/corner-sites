@@ -61,7 +61,7 @@ function bosKur({ en = false, kitGizli = false, copN = 0, destek = true, acik = 
   e.bosMetin.textContent = en ? "Upload your logo and product images once; pick them from here in the tools." : "Logonu ve ürün görsellerini bir kez yükle; araçlarda buradan seçersin.";
   const VC = { destek: () => destek, adet: () => copN };
   const ctx = vm.createContext({ ...e, L: Lf(en), S: { ara: "", tur: "", sonraki: null, ...s0 }, VC, a: {}, ornekCopSay: 0, d: belge,
-    ikon: (ad) => ({ ikon: ad }), sunucuSuzdu: () => true, bosDuyuru: "", bosKip: "", kitBekle: false, digerEsle() {}, $: (s) => (s === "#h-kutuphane" ? e.hKut : null) });
+    ikon: (ad) => ({ ikon: ad }), sunucuSuzdu: () => true, bosDuyuru: "", bosKip: "", kitBekle: false, digerEsle() {}, baslikAyarla() {}, $: (s) => (s === "#h-kutuphane" ? e.hKut : null) });
   vm.runInContext(kes(KOD, "function bosCiz(") + kes(KOD, "function bosKitGuncelle(") + kes(KOD, "function logoYer(") + kes(KOD, "function odakYedek(")
     + kes(KOD, "function copSayac(") + kes(KOD, "function aracBos(")
     + ";this.bosCiz=bosCiz;this.copSayac=copSayac;this.logoYer=logoYer;this.odakYedek=odakYedek;this.durum=function(){return {kip:bosKip,duyuru:bosDuyuru}}", ctx);
@@ -138,7 +138,7 @@ test("1 Ç1: arama ve süzgeç boşu da ck-durum — metin aynı, 'Aramayı temi
     y.ctx.bosCiz("suz");
     assert.equal(y.bosBas.textContent, en ? "No match among the loaded files. Use Show more to search further." : "Yüklenen dosyalar arasında eşleşme yok. Devamında aramak için Daha fazla göster.");
   }
-  assert.ok(KOD.includes("bosCiz(gor.length?'':!S.ogeler.length&&!filtre?'ilk':'suz');"), "koşul: S.ogeler.length===0 && !S.tur && !S.ara");
+  assert.ok(KOD.includes("bosCiz(gor.length||kalan<S.ogeler.length?'':!kalan&&!filtre?'ilk':'suz');"), "koşul: görünen dosya 0 (kt2ux2: silinmekte olan sayılmaz) && !S.tur && !S.ara");
   assert.ok(KOD.includes("var bosSuzT=el('button','btn btn-cizgi btn-kucuk vk-bos-temizle',L('Süzgeci temizle','Clear filter'),{type:'button',id:'vk-bos-suz'});"));
   assert.ok(KOD.includes("bosT.addEventListener('click',araTemizle);"), "Aramayı temizle aynen");
 });
@@ -319,7 +319,7 @@ test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle pa
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f44" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f46" defer></script>'), p);
     for (const e of ["varlik.css?v=f19", "varlik.css?v=f20", "varlik-sayfa.js?v=f24", "varlik-sayfa.js?v=f25"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
@@ -327,5 +327,5 @@ test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivide
     assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
   }
   assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
 });

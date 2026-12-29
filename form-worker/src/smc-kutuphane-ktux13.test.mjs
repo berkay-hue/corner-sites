@@ -100,10 +100,10 @@ const COP5 = [
 function baslikKur(en = false) {
   const d = belgeKur(), bas = d.createElement("div"), h1 = d.createElement("h1"), giris = d.createElement("p");
   h1.textContent = en ? "Library" : "Kütüphane"; bas.appendChild(h1); bas.appendChild(giris);
-  const copGeri = d.createElement("p"), kilitK = { hidden: true }, kapaliK = { hidden: true };
-  const c = vm.createContext({ L: Lf(en), d, S: { gorunum: "ana" }, sayfaH1: h1, sayfaGiris: giris, h1Metin: h1.textContent, belgeAd: d.title, copGeri, kilitK, kapaliK });
+  const copGeri = d.createElement("p"), kilitK = { hidden: true }, kapaliK = { hidden: true }, hataK = { hidden: true };
+  const c = vm.createContext({ L: Lf(en), d, S: { gorunum: "ana" }, sayfaH1: h1, sayfaGiris: giris, h1Metin: h1.textContent, belgeAd: d.title, copGeri, kilitK, kapaliK, hataK, bosKip: "" });
   vm.runInContext(kes(KOD, "function baslikAyarla(") + ";this.f=baslikAyarla", c);
-  return { c, d, h1, giris, copGeri, kilitK, kapaliK };
+  return { c, d, h1, giris, copGeri, kilitK, kapaliK, hataK };
 }
 test("1 UX-13: çöpte sayfa h1'i 'Çöp kutusu' (EN 'Trash'), giriş cümlesi gizli, geri bağlantısı görünür, belge başlığı aynı ad; kilit/kapalı kartta ve ana görünümde eski hâli", () => {
   for (const en of [false, true]) {
@@ -114,7 +114,7 @@ test("1 UX-13: çöpte sayfa h1'i 'Çöp kutusu' (EN 'Trash'), giriş cümlesi g
     assert.equal(k.d.title, (en ? "Trash" : "Çöp kutusu") + " · Kütüphane · Social Media Corner");
     k.kilitK.hidden = false; k.c.f();
     assert.equal(k.h1.textContent, en ? "Library" : "Kütüphane", "kilit kartında Kütüphane başlığı");
-    assert.equal(k.giris.hidden, false); assert.equal(k.copGeri.hidden, true); assert.equal(k.d.title, "Kütüphane · Social Media Corner");
+    assert.equal(k.giris.hidden, true, "kt2ux2: kilit kartında giriş cümlesi yok"); assert.equal(k.copGeri.hidden, true); assert.equal(k.d.title, "Kütüphane · Social Media Corner");
     k.kilitK.hidden = true; k.kapaliK.hidden = false; k.c.f();
     assert.equal(k.h1.textContent, en ? "Library" : "Kütüphane", "kapalı kartta Kütüphane başlığı");
     k.kapaliK.hidden = true; k.c.f(); assert.equal(k.h1.textContent, en ? "Trash" : "Çöp kutusu");
@@ -354,14 +354,14 @@ test("5 inceleme 1: boşaltmadan sonra tüm istekler _s:0 — özet cümle ezilm
   /* yukleListe: çöp görünümündeyken arka plan hatası listeHata('ana') çağırmaz; ana görünümde çağırır */
   const liste = (gorunum) => {
     const hata = [], nesne = () => ({ setAttribute() {}, removeAttribute() {} });
-    const c = vm.createContext({ listeAc: null, yeniAc: () => null, istekNo: 0, izgara: nesne(), dahaB: nesne(), S: { gorunum, ogeler: [1], tur: "", araHam: "", sirala: "yeni", sonraki: null }, a: { ORNEK: false, bildir() {} },
+    const c = vm.createContext({ ana: { hidden: gorunum === "cop" }, kotaNo: 0, yavasKur() {}, yavasBitir() {}, listeToastKapat() {}, tazeleHata: () => hata.push("toast"), listeAc: null, yeniAc: () => null, istekNo: 0, izgara: nesne(), dahaB: nesne(), S: { gorunum, ogeler: [1], tur: "", araHam: "", sirala: "yeni", sonraki: null }, a: { ORNEK: false, bildir() {} },
       listeYuklendi: true, VC: {}, DIL: "tr", L: Lf(false), listeIste: () => Promise.resolve({ j: { error: "network", _s: 0 } }), siraGuncelle() {}, proMu: () => false,
       listeHata: (j, ne) => hata.push(ne), iskeletCiz() {}, kodluMesaj: () => "", durum: {} });
     vm.runInContext(kes(KOD, "function yukleListe(") + ";this.f=yukleListe", c);
     return c.f(false).then(() => hata);
   };
   assert.deepEqual(await liste("cop"), [], "çöpteyken kart yok");
-  assert.deepEqual(await liste("ana"), ["ana"], "ana görünümde kart (eski davranış)");
+  assert.deepEqual(await liste("ana"), ["toast"], "kt2ux2: liste ekrandayken bildirim, kart değil");
   /* ana görünüme dönüşte liste yeniden istenir: hata orada görünür */
   assert.ok(KOD.includes("if(gor==='ana')yukleListe(false);") && KOD.includes("if(S.gorunum==='ana')yukleListe(false);"));
 });
@@ -412,7 +412,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 44, "varlik.css": 37, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 36 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
+  const G = { "varlik-sayfa.js": 46, "varlik.css": 37, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 36 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

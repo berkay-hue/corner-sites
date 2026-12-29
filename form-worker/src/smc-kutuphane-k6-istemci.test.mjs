@@ -255,7 +255,7 @@ test("b1) kapı kapalı (kutDurum false / null = 404 bayrak kapalı ya da 503 bi
   g.ctx.window.smcVarlikYayin = undefined;
   assert.equal(g.dugme(11), null, "modül yoksa düğme yok");
   assert.match(SAYFA, /var yd=yayinDugme\(v,id,ad\);if\(yd\)/, "kart düğmeyi yalnız yayinDugme verirse ekler");
-  assert.match(kes(SAYFA, "function kart("), /if\(hazir\)\{[\s\S]*yayinDugme/, "yarım kalan kartta (hazir değil) düğme yok");
+  assert.match(kes(SAYFA.replace(/\/\*[\s\S]*?\*\//g, ""), "function kart("), /if\(hazir\)\{[\s\S]*yayinDugme/, "yarım kalan kartta (hazir değil) düğme yok");
 });
 
 test("c1) kapı açık: logo png ve video mp4'te etkin Yayınla; webp/quicktime/25 MB üstü pasif + görünür neden; pdf'te düğme yok (TR+EN)", () => {
@@ -592,7 +592,7 @@ test("e2) yayın kartı (studyo-kurgu-yayin.js): kütüphane yolu YOK (ölü kod
 test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; varlik-yayin.js kütüphane sayfasında varlik-sayfa'dan önce; innerHTML yok", () => {
   const bekl = [
     ["kutuphane.html", "varlik-yayin.js", "f2"], ["en/library.html", "varlik-yayin.js", "f2"],
-    ["kutuphane.html", "varlik-sayfa.js", "f44"], ["en/library.html", "varlik-sayfa.js", "f44"],
+    ["kutuphane.html", "varlik-sayfa.js", "f46"], ["en/library.html", "varlik-sayfa.js", "f46"],
     ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m5"], ["en/publish-queue.html", "studyo-medya-sec.js", "m5"],
     ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f50"], ["en/publish-queue.html", "studyo-kuyruk.js", "f50"],
     ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f31"]),
@@ -605,7 +605,7 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
   }
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const h = oku(s);
-    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f44"), s);
+    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f46"), s);
     assert.match(h, /<script src="\/assets\/varlik-yayin\.js\?v=f2" defer><\/script>/);
   }
   assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f1', 'varlik-yayin\.js': 'f2' \}/);

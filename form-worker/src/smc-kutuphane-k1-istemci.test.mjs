@@ -155,7 +155,7 @@ test("b1: ⋯ menü aria-label TR+EN; menü öğeleri", () => {
 test("b2: Geri al toast'ı süresiz (puan turu 2 inceleme: kit varsayılanı, eylemli toast kapatılana kadar kalır; WCAG 2.2.1)", () => {
   assert.ok(!SAYFA.includes("GERI_SURE"));
   /* ktux12: Geri al yalnız geri alınabilen (tasinan − kalici) dosyalar varken; sure verilmez (kit varsayılanı) */
-  assert.ok(SAYFA.includes("if(geri.length){o.eylem=L('Geri al','Undo');o.eylemFn=function(){geriAlCalis(geri)}}"));
+  assert.ok(SAYFA.includes("if(geri.length){o.eylem=L('Geri al','Undo');o.eylemFn=function(){geriAlCalis(geri,geri.map(function(id){return kayit.get(id).v}))}}"));
 });
 
 test("b3: eski worker → onaylı kalıcı silme (silSor)", () => {
@@ -187,7 +187,7 @@ for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
     assert.ok(html.includes('/assets/varlik.css?v=f37"'));
     assert.ok(html.includes('/assets/varlik-cop.js?v=f10"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f44"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f46"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });
@@ -239,7 +239,7 @@ test("d3: çöp desteği bilinmiyorken silme metni kesin 'kalıcı' demez; yanı
 test("d4: çöpe taşıma tümüyle başarısızsa da liste (yerinde; ktux11) ve sayaç yenilenir", () => {
   const s = kes(SAYFA, "function copeTasiCalis(");
   /* ktux11 (HI-2): liste ilk 50'ye dönmez — kalmayanlar yerinde çıkar, kota arkada */
-  assert.ok(s.includes("if(hata&&!geri.length&&!yarim.length&&!budanan){hataYaz(hata);ogeCikar(giden);if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();kotaTazele();return}"));
+  assert.ok(s.includes("if(hata&&!geri.length&&!yarim.length&&!budanan){tasiHataYaz(hata);ogeCikar(giden);if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();if(!kotaYeni(sonKota))kotaTazele();odakDon();return}"));
 });
 
 test("d5: kit onayı yoksa sessiz kalınmaz (onaySiz); kart kimlikleri sayaçla benzersiz", () => {

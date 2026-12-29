@@ -101,17 +101,17 @@ function dahaKur(en, kartSay, { dahaGizli = true, sec = false } = {}) {
   const izgara = {}, durum = { textContent: "önce" }, dahaB = oge("daha"); dahaB.hidden = dahaGizli;
   const ctx = vm.createContext({ L: Lf(en), S: { secKip: sec }, izgara, durum, dahaB, $$: () => kartlar, $: (s, k) => (k && k.q[s]) || null, dar: () => false });
   /* ktux7: kartın görünen birincil hedefi birincil() ile (genişte .vk-birincil) */
-  vm.runInContext(kes(KOD, "function birincil(") + "\n" + kes(KOD, "function dahaSonra(") + ";this.dahaSonra=dahaSonra", ctx);
+  vm.runInContext(kes(KOD, "function birincil(") + "\n" + kes(KOD, "function gorunurKartlar(") + "\n" + kes(KOD, "function dahaSonra(") + ";this.dahaSonra=dahaSonra", ctx);
   return { ctx, kartlar, durum, dahaB };
 }
-test("3 HI-4: son 'Daha fazla' — odak ilk yeni kartın birincil düğmesinde, durum '50 dosya daha yüklendi, toplam 100.' (TR+EN)", () => {
+test("3 HI-4: son 'Daha fazla' — odak ilk yeni kartın birincil düğmesinde, durum '50 dosya daha gösteriliyor, toplam 100.' (TR+EN)", () => {
   for (const en of [false, true]) {
     const t = dahaKur(en, 100);
     t.ctx.dahaSonra(50);
-    assert.equal(t.durum.textContent, en ? "Loaded 50 more files, 100 in total." : "50 dosya daha yüklendi, toplam 100.");
+    assert.equal(t.durum.textContent, en ? "Loaded 50 more files, 100 in total." : "50 dosya daha gösteriliyor, toplam 100.");
     assert.equal(t.kartlar[50].q[".vk-birincil"].odak, 1, "51. kartın birincil düğmesi");
     const b = dahaKur(en, 51); b.ctx.dahaSonra(50);
-    assert.equal(b.durum.textContent, en ? "Loaded 1 more file, 51 in total." : "1 dosya daha yüklendi, toplam 51.");
+    assert.equal(b.durum.textContent, en ? "Loaded 1 more file, 51 in total." : "1 dosya daha gösteriliyor, toplam 51.");
   }
   const s = dahaKur(false, 60, { sec: true }); s.ctx.dahaSonra(50);
   assert.equal(s.kartlar[50].q['[data-vk="sec"]'].odak, 1, "Seç kipinde yeni kartın kutusu");
@@ -121,7 +121,7 @@ test("3 HI-4: son 'Daha fazla' — odak ilk yeni kartın birincil düğmesinde, 
   const g = dahaKur(false, 50, { dahaGizli: false }); g.ctx.dahaSonra(50);
   assert.ok(g.kartlar.every((k) => k.q[".vk-birincil"].odak === 0), "düğme görünürse odak onda kalır");
   const tik = KOD.slice(KOD.indexOf("dahaB.addEventListener('click'"), KOD.indexOf("function dahaSonra("));
-  assert.ok(tik.includes("var n0=$$('.vk-kart',izgara).length") && tik.includes("yukleListe(true).then(function(ok){bit();if(ok===true)dahaSonra(n0)},bit)"), "sayım tıklamadan önce, odak yalnız çizildiyse");
+  assert.ok(tik.includes("var n0=gorunurKartlar().length") && tik.includes("yukleListe(true).then(function(ok){bit();if(ok===true)dahaSonra(n0)},bit)"), "sayım tıklamadan önce, odak yalnız çizildiyse");
 });
 
 /* ---------- 4 HI-11 ---------- */
@@ -269,17 +269,17 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
     "L('Kota dolu: geri yüklemek için önce kütüphaneden dosya silerek yer aç.','Storage is full: delete files from the library first to make room.')",
     "kotaMetin.textContent=V.kotaYaz(k,DIL);",
   ]) assert.ok(SAYFA.includes(s), s.slice(0, 60));
-  for (const s of ["' dosya daha yüklendi, toplam '", "'Loaded '", "' in total.'", "L('Logo olarak','As a logo')", "L('etiket: ','tags: ')", "'Showing 1 file.'"]) assert.ok(KOD.includes(s), s);
+  for (const s of ["' dosya daha gösteriliyor, toplam '", "'Loaded '", "' in total.'", "L('Logo olarak','As a logo')", "L('etiket: ','tags: ')", "'Showing 1 file.'"]) assert.ok(KOD.includes(s), s);
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
 
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN) — ktux5 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f44" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f46" defer></script>'), p);
     for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik.css?v=f18", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22", "varlik-sayfa.js?v=f23"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
   assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
 });

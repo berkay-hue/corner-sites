@@ -186,7 +186,7 @@ test("5b J+C (inceleme B1/B2): çubuk hidden özniteliğiyle değil sınıfla a�
   const o = (ad) => { let t = ""; return { ad, hidden: false, ozn: {}, get textContent() { return t; }, set textContent(v) { iz.push(ad); t = v; }, setAttribute(k, v) { this.ozn[k] = String(v); }, getAttribute(k) { return k in this.ozn ? this.ozn[k] : null; }, removeAttribute(k) { delete this.ozn[k]; }, contains: () => false, focus() {} }; };
   const g3 = [{ id: "1" }, { id: "2" }];
   const ctx = vm.createContext({ L: (tr, en) => tr, d: { activeElement: null }, S: { secili: new Set(), secKip: true, ogeler: g3, sonraki: null }, str: (x) => (x == null ? "" : String(x)),
-    gorunen: () => g3, secilir: () => true, copVar: () => true, digerEsle() {},
+    gorunen: () => g3, kalir: () => true, secilir: () => true, copVar: () => true, digerEsle() {},
     secSayi: o("secSayi"), tumB: o("tumB"), secTumOge: o("secTumOge"), secTumLi: o("secTumLi"), secTemizLi: o("secTemizLi"), secDigerA: o("secDigerA"), secDigerB: o("secDigerB"), secDigerP: { ...o("secDigerP"), hidden: true },
     secVaz: o("secVaz"), topluUzun: o("topluUzun"), topluKisa: o("topluKisa"), topluSil: o("topluSil"), secBar: { classList: sinifListe([]) }, secKipB: o("secKipB") });
   vm.runInContext(kes(KOD, "function tumMetin(") + "var topluMesgul=false;" + kes(KOD, "function seciliGuncelle(") + ";this.f=seciliGuncelle", ctx);
@@ -228,13 +228,13 @@ test("7 değişmeyen: dokunulan işlevlerde yeni dize, innerHTML, satır içi st
   assert.ok(oku("kutuphane.html").includes('/assets/varlik-cop.js?v=f10"') && oku("kutuphane.html").includes('/assets/varlik.js?v=f1"'));
 });
 
-test("7 ?v: varlik-sayfa.js f44 + varlik.css f37 (kutuphane TR/EN), aivideo-klip-arayuz.js f36 + VCSS f37 (ai-video TR/EN); başlık notları; eski sürüm yok", () => {
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f44 ") && SAYFA.slice(0, 900).includes("f44 (ktux11b inceleme") && SAYFA.slice(0, 1500).includes("f43 (ktux11b"));
+test("7 ?v: varlik-sayfa.js f46 + varlik.css f37 (kutuphane TR/EN), aivideo-klip-arayuz.js f36 + VCSS f37 (ai-video TR/EN); başlık notları; eski sürüm yok", () => {
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && SAYFA.slice(0, 1300).includes("f44 (ktux11b inceleme") && SAYFA.slice(0, 1900).includes("f43 (ktux11b"));
   assert.ok(CSS_HAM.startsWith("/* varlik.css?v=f37 ") && CSS_HAM.slice(0, 900).includes("f37 (ktux11b inceleme") && CSS_HAM.slice(0, 1800).includes("f36 (ktux11b"));
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f44" defer></script>'), p);
-    for (const e of ["varlik.css?v=f36", "varlik.css?v=f35", "varlik-sayfa.js?v=f43", "varlik-sayfa.js?v=f42", "varlik-sayfa.js?v=f41"]) assert.ok(!h.includes(e), p + " " + e);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f46" defer></script>'), p);
+    for (const e of ["varlik.css?v=f36", "varlik.css?v=f35", "varlik-sayfa.js?v=f45", "varlik-sayfa.js?v=f44", "varlik-sayfa.js?v=f43", "varlik-sayfa.js?v=f42", "varlik-sayfa.js?v=f41"]) assert.ok(!h.includes(e), p + " " + e);
   }
   const klip = oku("assets/aivideo-klip-arayuz.js");
   assert.ok(klip.includes("VCSS = '/assets/varlik.css?v=f37'") && klip.includes("?v=f36: VCSS varlik.css f37'ye eş (ktux11b inceleme") && !klip.includes("VCSS = '/assets/varlik.css?v=f36'"));
