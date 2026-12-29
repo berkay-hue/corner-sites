@@ -127,7 +127,8 @@ test("2b) şerit CSS: yalnız <1024 ilk ekranda, yatay kaydırma, 44 px; tuvalde
   assert.ok(/#form \.gs-ornek-kay\{display:flex;[^}]*overflow-x:auto;/.test(m), "yatay kaydırma");
   assert.ok(m.includes("#form .gs-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}"), "44 px hedef");
   assert.ok(m.includes("margin-block-start:calc(0px - var(--s1));padding:var(--s1) var(--s4);overflow-x:auto;"), "odak halkası üstte kırpılmaz (üst pay + eşit eksi kenar)");
-  assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form:has(#konu:not(:placeholder-shown)) .gs-ornek-serit{display:none}"), "yazılmış konu varken şerit yok (onaysız ezme olmaz)");
+  /* gk2ux1: konu bir örneğin kendisiyse (aria-pressed) ezilecek yazı yok, şerit kalır; kullanıcının kendi yazısında yine kalkar */
+  assert.ok(m.includes('body[data-studyo=gorsel]:not([data-kip=kompakt]) #form:has(#konu:not(:placeholder-shown)):not(:has(.gs-ornek-serit [aria-pressed="true"])) .gs-ornek-serit{display:none}'), "yazılmış konu varken şerit yok (onaysız ezme olmaz)");
   for (const h of [TR, EN]) assert.ok(/<textarea class="st-girdi st-konu" id="konu"[^>]* placeholder="[^"]+"/.test(h), "konu alanında boş olmayan placeholder (:placeholder-shown çalışır)");
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik #d-bos>.st-ornekler{display:none}"));
 });
@@ -172,6 +173,6 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
 test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f28">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f30">'), ad);
   }
 });
