@@ -80,7 +80,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f75", "chatbot.js": "f64", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f44", "seo-analiz.js": "f25",
     "studyo-kuyruk.js": "f52", "studyo-video.css": "f43", "studyo-gorsel.css": "f39", "smc-admin.js": "a47", "smc-app.css": "f7",
     "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f54",
-    "panel.js": "f28", "boot.css": "f5", "studyo-kurgu.css": "f31", "studyo-kurgu-ses.js": "f13", "studyo-kurgu-ek.js": "f36", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
+    "panel.js": "f28", "boot.css": "f5", "studyo-kurgu.css": "f31", "studyo-kurgu-ses.js": "f14", "studyo-kurgu-ek.js": "f37", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp6",
     "rakip-radar.js": "f27", "rakip-radar.css": "f15", "rakip-radar-ornek.js": "f1",

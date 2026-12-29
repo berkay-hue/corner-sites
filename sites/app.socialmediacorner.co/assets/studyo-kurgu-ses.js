@@ -86,6 +86,7 @@ function sesKur(){
   ay.appendChild(el('p','ipucu',T('Her sahnenin metni seçtiğin sesle okunur; sahne gerekirse sese göre uzar (en çok 15 sn). Bir video 1 hak kullanır; 24 saat içinde ses ve metin değişiklikleri ek hak harcamaz. Ses videoya eklenir, yalnız bu sekmede tutulur.','Each scene’s text is read in the voice you pick; a scene grows to fit its audio if needed (up to 15 s). One video uses 1 credit; voice and text changes within 24 hours don’t use another. The audio goes into the video and stays only in this tab.')));
   ic.appendChild(ay);
   var nt=el('p','not kr-ses-not');nt.id=id+'-not';nt.setAttribute('aria-live','polite');ctx.R.sesNot=nt;ic.appendChild(nt);
+  ic.appendChild(sesHataKur(id));ic.appendChild(sesAcKur());
   cb.addEventListener('change',function(){
     if(SES.durum!=='acik'){cb.checked=false;return}
     ctx.st.ses.acik=cb.checked;ctx.st.ses.geri=false;
@@ -139,9 +140,64 @@ function sesOto(neden){
 /* kullanıcı jesti içinde önizleme ses bağlamını uyandır */
 function sesCtx(){var c=ctx.M&&ctx.M.audioContext&&ctx.M.audioContext();if(c&&c.state!=='running'){try{c.resume()}catch(e){}}return c}
 function sesNot(m,tur,giris){
-  if(!ctx.R.sesNot)return;ctx.R.sesNot.textContent='';ctx.R.sesNot.className='not kr-ses-not'+(m&&tur?' not-'+tur:'');
-  if(!m)return;ctx.R.sesNot.appendChild(el('span',null,m));
+  if(!ctx.R.sesNot)return;var hk=sesHataAc(m,tur,giris);ctx.R.sesNot.hidden=hk;ctx.R.sesNot.textContent='';ctx.R.sesNot.className='not kr-ses-not'+(m&&tur?' not-'+tur:'');
+  if(!m||hk)return;ctx.R.sesNot.appendChild(el('span',null,m));
   if(giris){ctx.R.sesNot.appendChild(d.createTextNode(' '));var hs=giris==='hesap',a=el('a',null,hs?T('Ayarlar sayfasına git','Go to Settings'):T('Giriş yap','Sign in'));a.href=hs?hesapYolu():girisYol();ctx.R.sesNot.appendChild(a)}
+}
+/* kv2ux8 (10.1): seslendirme hatası not satırı yerine kit uyarı kutusunda: aynı metin + "Kod:" + "Yeniden dene". Yalnız üretim sürerken gelen
+   ve sesHata'dan çıkan hata (ses örneği hatası ile giriş/doğrulama bağlantılı not eskisi gibi satırda kalır). Kutu canlı bölge değil: hata
+   zaten S.durum ile bir kez duyurulur. Not satırının not-hata/not-uyari sınıfı durur (sesYaz/sesOto hatayı ezmesin). */
+var SH=null,sonHata=null;
+function sesHataKur(id){
+  var k=el('div','ck-uyari ck-uyari--hata kr-ses-hata');k.hidden=true;k.appendChild(ikon('uyari','ck-ikon'));
+  var g=el('div','ck-uyari__govde'),m=el('p','ck-uyari__metin','');m.id=id+'-hata';g.appendChild(m);
+  var kd=el('p','ck-durum__kod','');g.appendChild(kd);
+  var e=el('div','ck-uyari__eylem'),y=dugme('btn-cizgi btn-kucuk kr-ses-yeniden','tekrar',T('Yeniden dene','Try again'));
+  y.addEventListener('click',function(){sesYeniden(y)});e.appendChild(y);g.appendChild(e);k.appendChild(g);
+  SH={k:k,m:m,kod:kd,e:e,y:y,bos:false};return k;
+}
+/* aynı istekle düzelmeyen hatalar: yeniden denemek yerine ses/metin değişir ya da beklenir */
+function sesBosuna(h){return h.kod==='tts_limit'||h.kod==='metin_uzun'||h.kod==='too_large'||h.kod==='metin_bos'||h.kod==='ses_gecersiz'||h.kod==='tts_hata'&&(h.neden==='ses_yok'||h.neden==='kredi'||h.neden==='anahtar')}
+function sesHataAc(m,tur,giris){
+  var h=sonHata,x=!!(SH&&m&&tur&&!giris&&SES.iptal&&h&&h.m===m);if(!SH)return false;
+  sonHata=null;SH.k.hidden=!x;dby(ctx.R.sesAc,SH.m.id,x);
+  if(!x){SH.m.textContent='';SH.kod.textContent='';return false}
+  SH.k.classList.toggle('ck-uyari--hata',tur==='hata');SH.k.classList.toggle('ck-uyari--uyari',tur!=='hata');
+  SH.m.textContent=m;SH.kod.textContent=T('Kod: ','Code: ')+h.kod;SH.bos=sesBosuna(h);SH.e.hidden=SH.bos;
+  return true;
+}
+/* Onaysız ücretli çağrı yok: oturum açıksa (ya da yönetici) hak harcanmaz, doğrudan dener; değilse önce hak onayı. Onay penceresi açılamıyorsa
+   çağrı yapılmaz, ses kartındaki "Seslendir (1 hak)" düğmesine götürür. */
+function sesYeniden(tetik){
+  var ob=ctx.R.sesOlustur;if(!ctx.st||SES.iptal||SES.soruyor||!ob||ob.hidden||pasifMi(ob))return;
+  var hb=sesHakBilgi(),yon=!!hb&&hb.limit==null&&hb.sinirsiz===true,bu=ctx.st;
+  var bas=function(){SES.odakIptal=true;sesCtx();sesOlustur()};
+  if(ridGecerli()||yon){bas();return}
+  var O=window.ckOdak,ck=window.ck,v=O&&typeof O.onayDialog==='function';
+  if(!v&&!(ck&&typeof ck.onayla==='function')){sesKartaGit();return}
+  var ek=sesEksik(),n=ek.length,kr=0;ek.forEach(function(i){kr+=sesMetni(bu.sahneler[i]).length});
+  var o={baslik:T('Seslendirme 1 hak kullanır.','Voiceover uses 1 credit.'),
+    metin:T(n+' sahne, '+kr+' karakter seslendirilecek. Bu video için 1 seslendirme hakkı kullanılır; 24 saat içindeki değişiklikler ek hak harcamaz.'+(hb?' Kalan hakkın: '+hb.kalan+'.':''),
+      n+' scene'+(n>1?'s':'')+', '+kr+' characters will be voiced. This uses 1 voiceover credit for this video; changes within 24 hours use no extra credit.'+(hb?' Credits left: '+hb.kalan+'.':'')),
+    tamam:T('Onayla · 1 hak','Confirm · 1 credit'),iptal:T('Vazgeç','Cancel'),donus:[tetik]};
+  SES.soruyor=true;
+  Promise.resolve(v?O.onayDialog(o):ck.onayla(o)).then(function(ok){
+    SES.soruyor=false;if(ok!==true||ctx.st!==bu||SES.iptal||!ctx.st.ses.acik||ob.hidden)return;bas();
+  },function(){SES.soruyor=false});
+}
+/* kv2ux8 (10.3): "▶ ile dinle" yerine düğme: önizlemeye kaydırır, sesi açar, baştan oynatır */
+function sesAcKur(){
+  var b=dugme('btn-cizgi btn-kucuk kr-ses-yeniden kr-ses-dinle-ac','oynat',T('Sesli önizlemeyi aç','Open voiced preview'));b.hidden=true;
+  b.addEventListener('click',sesOnizle);ctx.R.sesOnizleB=b;return b;
+}
+function sesOnizle(){
+  var R=ctx.R,o=ctx.st&&ctx.st.oynat;if(!o||ctx.st.mesgul||SES.iptal||!R.oyn)return;
+  if(o.playing)o.pause();
+  o.seek(0);if(ctx.zamanda)ctx.zamanda(0,ctx.st.toplam,true);
+  if(o.muted&&R.sesB)R.sesB.click();
+  R.oyn.click();
+  if(R.cerceve&&R.cerceve.scrollIntoView)try{R.cerceve.scrollIntoView({block:'center',behavior:S.azHareket&&S.azHareket()?'auto':'smooth'})}catch(e){}
+  if(R.tuval&&R.tuval.focus)R.tuval.focus({preventScroll:true});
 }
 /* hata notunun bağlantısı: oturum yoksa giriş, e-posta doğrulanmadıysa (403 email_unverified) Ayarlar sayfası */
 function sesBag(e){var k=e&&e.kod;return k==='login_required'?true:k==='email_unverified'?'hesap':false}
@@ -209,6 +265,10 @@ function sesYaz(){
       if(ctx.R.sesPanelIp)ctx.R.sesPanelIp.hidden=plansiz;
     }
   }
+  if(SH){SH.y.hidden=ob.hidden||SH.bos;SH.e.hidden=SH.y.hidden}
+  if(ctx.R.sesOnizleB)ctx.R.sesOnizleB.hidden=!(acik&&ctx.st.ses.acik&&!is&&n&&!e);
+  /* "Yeniden dene" kutusu kapanınca klavye odağı kaybolmasın: görünen "İptal"e geçer */
+  if(is&&SES.odakIptal){SES.odakIptal=false;var ib=ctx.R.sesIl.querySelector('button');if(ib&&ib.focus)ib.focus()}
   if(du==='kapali'){if(ctx.R.sesNot.textContent!==T('Seslendirme yakında.','Voiceover coming soon.'))sesNot(T('Seslendirme yakında.','Voiceover coming soon.'))}
   else if(acik&&ctx.st.ses.acik&&!is&&!ctx.R.sesNot.classList.contains('not-hata')&&!ctx.R.sesNot.classList.contains('not-uyari')){
     var m=!n?T('Seslendirilecek metin yok; sahnelere metin yaz.','There’s no text to read; add text to your scenes.')
@@ -216,7 +276,7 @@ function sesYaz(){
       :e&&bitti?''
       :e&&!rg?(ctx.st.ses.yeniden?T('Bu videonun seslendirme oturumu bitti; yeniden seslendirme 1 hak kullanır.','This video’s voiceover session has ended; voicing it again uses 1 credit.'):T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'))
       :e?T(e+' sahnenin sesi güncel değil.',e===1?'1 scene’s audio is out of date.':e+' scenes’ audio is out of date.')
-      :T('Sesli önizleme hazır — ▶ ile dinle. İndirdiğin video da sesli olur.','Voiced preview ready — press ▶ to listen. Your downloaded video has sound too.');
+      :T('Sesli önizleme hazır. İndirdiğin video da sesli olur.','Voiced preview ready. Your downloaded video has sound too.');
     if(ctx.R.sesNot.textContent!==m)sesNot(m,e?'':'ok');
   }
   if(ctx.R.oz_ses)ctx.R.oz_ses.textContent=sesOzet();
@@ -322,7 +382,9 @@ function sesKartaGit(){
   if(h&&h.scrollIntoView)try{h.scrollIntoView({block:'center',behavior:S.azHareket&&S.azHareket()?'auto':'smooth'})}catch(e){}
   if(h&&h.focus)h.focus({preventScroll:true});
 }
-function sesHata(e,i){
+/* son hata sesNot'a taşınır: aynı metin gösterilirken kod ve "Yeniden dene" kararı kaybolmasın */
+function sesHata(e,i){var m=sesHataMetni(e,i);sonHata={m:m,kod:e&&e.kod?String(e.kod):'ses_hata',neden:e&&e.neden};return m}
+function sesHataMetni(e,i){
   var k=e&&e.kod;
   if(k==='tts_kapali')return T('Seslendirme yakında.','Voiceover coming soon.');
   if(k==='not_ready')return T('Seslendirme şu an kullanılamıyor. Biraz sonra tekrar dene.','Voiceover isn’t available right now. Try again a little later.');

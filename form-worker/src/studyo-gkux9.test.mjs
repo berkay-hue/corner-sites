@@ -153,10 +153,10 @@ test("b2) Video (kvux13): Görsel sözleşmesi — bölünmüş İndir ▾ (ana 
   assert.deepEqual(ge.querySelectorAll("ck-acilir__oge").map((x) => x.textContent), ["This frame (PNG)"]);
   /* tarayıcı video kaydedemiyor: ana tık kare PNG, ▾ yok, bilgi (kayıt süresi) gizli, neden notu İndir'in açıklaması */
   const u = ortam({ vid: true, vf: false }); const gu = u.api.indirKur(); u.eylem.appendChild(gu); const ku = u.api.aktarKur();
-  assert.equal(gu.cocuk[0].textContent, "İndirPNG"); assert.equal(gu.cocuk[0].getAttribute("aria-label"), "İndir, bu kare: PNG"); assert.equal(gu.cocuk[1].hidden, true); assert.ok(gu.sinifVar("kr-indir-g--tek"));
+  assert.equal(gu.cocuk[0].cocuk.find((x) => x.tagName !== "SVG" && x.textContent).textContent, "Kareyi indir (PNG)"); assert.equal(gu.cocuk[0].getAttribute("aria-label"), null); assert.equal(gu.cocuk[1].hidden, true); assert.ok(gu.sinifVar("kr-indir-g--tek"));
   assert.equal(u.ctx.R.videoB, undefined); assert.equal(u.ctx.R.pngB, gu.cocuk[0]); gu.cocuk[0].click(); assert.deepEqual(u.K.aktar, ["pngAktar"]);
-  assert.equal(ku.querySelector("kr-aktar-bilgi").hidden, true); const ny = ku.querySelector("kr-kayit-yok");
-  assert.equal(ny.textContent, "Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin."); assert.equal(gu.cocuk[0].getAttribute("aria-describedby"), "kr-video-kayit-yok");
+  assert.equal(ku.querySelector("kr-aktar-bilgi").hidden, true); assert.equal(ku.querySelector("kr-kayit-yok"), null); const ny = u.eylem.querySelector("kr-kayit-yok");
+  assert.equal(ny.textContent, "Bu tarayıcı video kaydedemiyor.Ekrandaki kareyi PNG olarak indirebilirsin. Video için Chrome ya da Safari’nin güncel sürümünü kullan."); assert.equal(gu.cocuk[0].getAttribute("aria-describedby"), "kr-video-kayit-yok");
 });
 
 test("b3) kaynakKur: Görsel kaynakları panelin başında ayrı blok (Pexels yoksa gizli), kopyalama aynı", () => {
@@ -278,7 +278,7 @@ test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f73"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f36"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f37"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f31"], p);
   }
   let n = 0;

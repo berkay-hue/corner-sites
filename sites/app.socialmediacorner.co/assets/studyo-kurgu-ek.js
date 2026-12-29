@@ -62,7 +62,8 @@ function indirKur(){
   var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),sc=secenekler(tek),ana=sc[0];
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
   var b=el('button','btn btn-ana kr-indir-ana');b.type='button';b.setAttribute('data-birincil','');
-  b.appendChild(ikon('indir'));b.appendChild(el('span','kr-indir-ad',T('İndir','Download')));
+  /* kv2ux8: video kaydedilemiyorsa düğme ne indirdiğini kendi adında söyler; görünen metin erişilebilir addır, rozet yok */
+  b.appendChild(ikon('indir'));b.appendChild(el('span','kr-indir-ad',VID&&!vidFormat()?T('Kareyi indir (PNG)','Download frame (PNG)'):T('İndir','Download')));
   R.indirEk=el('span','kr-indir-ek');b.appendChild(R.indirEk);
   b.addEventListener('click',function(){if(!pasifMi(b))ctx.aktar(ana.fn)});
   R.indirB=b;R[ana.ref]=b;g.appendChild(b);indirYaz(ctx.st?ctx.st.sahneler.length:0);
@@ -86,9 +87,9 @@ function indirKur(){
 /* ana parçanın rozetini ve erişilebilir adını tazeler ("PDF" · "İndir, tüm slaytlar: PDF, 7 sayfa"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
    inceleme: ad aria-label'da tek metin (ayrı gizli span flex öğesi olduğundan tarayıcı "İndir , tüm…" diye fazladan boşluk koyuyordu) */
 function indirYaz(n){var R=ctx.R,a=INDIR[0],b=R.indirB;if(!R.indirEk)return;
-  /* kvux13: Video'da rozet kaydın biçimi (MP4 / WebM), ad "İndir, video: MP4"; kayıt yoksa "PNG", ad "İndir, bu kare: PNG" */
-  if(VID){var f=vidFormat(),bc=f?(f.ext==='mp4'?'MP4':'WebM'):'PNG';R.indirEk.textContent=bc;
-    if(b)b.setAttribute('aria-label',f?T('İndir, video: ','Download, video: ')+bc:T('İndir, bu kare: PNG','Download, this frame: PNG'));return}
+  /* kvux13: Video'da rozet kaydın biçimi (MP4 / WebM), ad "İndir, video: MP4"; kv2ux8: kayıt yoksa ad "Kareyi indir (PNG)" (indirKur), rozet gizli */
+  if(VID){var f=vidFormat(),bc=f?(f.ext==='mp4'?'MP4':'WebM'):'';R.indirEk.textContent=bc;R.indirEk.hidden=!f;
+    if(b){if(f)b.setAttribute('aria-label',T('İndir, video: ','Download, video: ')+bc);else b.removeAttribute('aria-label')}return}
   if(tekMi()){R.indirEk.textContent='PNG';if(b)b.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
   R.indirEk.textContent=a.kisa(n);if(b)b.setAttribute('aria-label',T('İndir','Download')+', '+a.ek(n))}
 /* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (iki sayfada da panelde, Gönderi açıklamasının
@@ -109,9 +110,12 @@ function aktarKur(){
      (studyo-kurgu.js sahneKur). Sıra: bilgi (İndir'in açıklaması), [Video] kayıt ilerlemesi, not, uyarı kutusu, hata kutusu, [Video] WebM uyarısı */
   var R=ctx.R,f=VID?vidFormat():null,k=el('div','kr-aktar-durum');
   R.aktarBilgi=el('p','ipucu kr-aktar-bilgi');R.aktarBilgi.id='kr-'+MOD+'-aktar-bilgi';k.appendChild(R.aktarBilgi);
-  /* kvux13: tarayıcı video kaydedemiyorsa "kayıt süresi" bilgisi yok; İndir (kare PNG) nedenini açıklama olarak okur */
-  if(VID&&!f){R.aktarBilgi.hidden=true;var u=el('p','not not-uyari kr-kayit-yok',T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.'));
-    u.id='kr-'+MOD+'-kayit-yok';k.appendChild(u);if(R.indirB)dby(R.indirB,u.id,true)}
+  /* kvux13: tarayıcı video kaydedemiyorsa "kayıt süresi" bilgisi yok; İndir (kare PNG) nedenini açıklama olarak okur.
+     kv2ux8: neden kit uyarı kutusunda ve İndir'in hemen altında (eylem satırının içinde; 390 px'te Yayınla ve Oran'ın altına düşüp ilk ekrandan çıkmaz).
+     st-neden: eylem satırında tam genişlik (studyo-kurgu.css). Rol yok: sayfa kurulurken hazırdır, İndir'in açıklaması olarak okunur */
+  if(VID&&!f){R.aktarBilgi.hidden=true;var u=uyariKutu('st-neden kr-kayit-yok',T('Bu tarayıcı video kaydedemiyor.','This browser can’t record video.'),
+      T('Ekrandaki kareyi PNG olarak indirebilirsin. Video için Chrome ya da Safari’nin güncel sürümünü kullan.','You can download the frame on screen as PNG. For video, use an up-to-date Chrome or Safari.')).k,ig=R.indirG,ey=ig&&ig.parentNode;
+    u.id='kr-'+MOD+'-kayit-yok';if(ey)ey.insertBefore(u,ig.nextSibling);else k.appendChild(u);if(R.indirB)dby(R.indirB,u.id,true)}
   else if(R.indirB)dby(R.indirB,R.aktarBilgi.id,true);
 
   if(VID){
@@ -130,8 +134,13 @@ function aktarKur(){
   var hb=el('p','ck-uyari__baslik'),hm=el('p','ck-uyari__metin'),hkod=el('p','ck-durum__kod'),he=el('div','ck-uyari__eylem');
   var hy=dugme('btn-cizgi btn-kucuk kr-aktar-yeniden','tekrar',T('Yeniden dene','Try again'));
   hy.addEventListener('click',function(){var f=AH.fn,b=AH.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');f()});
-  he.appendChild(hy);hg.appendChild(hb);hg.appendChild(hm);hg.appendChild(hkod);hg.appendChild(he);hk.appendChild(hg);k.appendChild(hk);
-  AH={k:hk,b:hb,m:hm,kod:hkod,fn:null,odak:null};
+  he.appendChild(hy);
+  /* kv2ux8: Video'da kayıt hatasının ikinci yolu; metin "bu kareyi PNG olarak indir" der, düğme de onu yapar (ekrandaki tek kare) */
+  var h2=null;
+  if(VID){h2=dugme('btn-cizgi btn-kucuk kr-aktar-kare','indir',T('Bu kareyi indir (PNG)','Download this frame (PNG)'));h2.hidden=true;
+    h2.addEventListener('click',function(){var b=AH.odak;if(ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');ctx.aktar('pngAktar')});he.appendChild(h2)}
+  hg.appendChild(hb);hg.appendChild(hm);hg.appendChild(hkod);hg.appendChild(he);hk.appendChild(hg);k.appendChild(hk);
+  AH={k:hk,b:hb,m:hm,kod:hkod,y:hy,kare:h2,fn:null,odak:null};
   /* kvux4: uyarı kutusu (yalnız Video; kit ck-uyari--uyari, rol yok: duyuru aktarUyari'dan S.durum ile bir kez) + eylem "Yeniden indir".
      kvux13: eylemin adı ve ikinci (metin) eylem aktarUyari'nin o parametresiyle seçilir (LinkedIn köprüsü) */
   AU=null;
@@ -196,6 +205,8 @@ function gizliIzle(){
 function aktarNot(m,tur){ctx.R.aktarNot.textContent=m||'';ctx.R.aktarNot.className='not kr-aktar-not'+(m&&tur?' not-'+tur:'')}
 /* gkux7: aktarHata(baslik, aciklama, kod, yenidenFn, odakDugme) kutuyu gösterir ve bir kez duyurur; aktarHata('') gizler */
 var AH=null;
+/* kv2ux8: videonun kaydedilemediği kodlar (kurgu-degis.js videoAktar); yalnız bunlarda "Bu kareyi indir (PNG)" görünür (PNG hatasında aynı işi önermez) */
+var KAYIT_KOD={video_unsupported:1,empty_video:1,kodek:1,tuval:1,kayit_hata:1};
 /* gkux9: işin düğmesi ▾ menüsündeki bir öğeyse (gizlenen panelde) odak ▾'ya gider */
 function odakYeri(b){var ok=ctx.R.indirOk;return b&&typeof b.closest==='function'&&b.closest('.ck-acilir__panel')&&ok&&ok.isConnected&&!ok.hidden?ok:b}
 function aktarHata(baslik,aciklama,kod,fn,odak){
@@ -203,7 +214,8 @@ function aktarHata(baslik,aciklama,kod,fn,odak){
   if(!baslik){AH.k.hidden=true;AH.fn=null;AH.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
   AH.b.textContent=baslik;AH.m.textContent=aciklama||'';AH.m.hidden=!aciklama;
   AH.kod.textContent=kod?T('Kod: ','Code: ')+kod:'';AH.kod.hidden=!kod;AH.fn=typeof fn==='function'?fn:null;AH.odak=odak||null;
-  AH.k.querySelector('.ck-uyari__eylem').hidden=!AH.fn;AH.k.hidden=false;
+  var kr=!!(AH.kare&&KAYIT_KOD[kod]===1);AH.y.hidden=!AH.fn;if(AH.kare)AH.kare.hidden=!kr;
+  AH.k.querySelector('.ck-uyari__eylem').hidden=!AH.fn&&!kr;AH.k.hidden=false;
   /* inceleme: düğme oynatıcıda, kutu kartın altında; görünür alanda değilse kutu yakına kaydırılır (odak düğmede kalır) */
   if(AH.k.scrollIntoView)try{AH.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
   S.durum(baslik+(aciklama?' '+aciklama:''));
@@ -257,17 +269,22 @@ function kayitSifirla(){if(KL){KL=null;kayitIsaret(false)}}
    işareti hemen kalkar. Yönlendirmede tarayıcının "Siteden ayrılsın mı?" penceresi çıkmaz, ortada İptal yokken "İptal edince" denmez:
    kart sözü kısa söze döner (iş bitince açılır). Kilit yoksa (kısa iş, Görsel) bir şey yapmaz */
 function kayitBitti(){if(!KL)return;kayitKilit(false);if(ctx.st.mesgul)mesgulSoz(true,MESGUL_KISA,false)}
-function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
+/* kv2ux8: kayıt gerçek zamanlı olduğundan kalan süre videonun süresinden bilinir: "%16 · yaklaşık 13 sn kaldı". Yalnız görünür (duyurulmaz;
+   çubuğun aria-valuenow'u yeter); İndir'in adı değişmez. Süre bilinmiyorsa ya da bitmek üzereyse yalnız yüzde */
+function kalanSoz(p){var t=Number(ctx.st&&ctx.st.toplam),k=t>0?Math.ceil(t*(1-p)-.05):0;return k>0?T(' · yaklaşık '+k+' sn kaldı',' · about '+k+' s left'):''}
+function ilerleYaz(p){p=Math.max(0,Math.min(1,p||0));var y=Math.round(p*100);ctx.R.yuzde.textContent=(EN?y+'%':'%'+y)+kalanSoz(p);ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
 /* Faz 10: metin ckHata.metin'den geçer (hata bir HTTP kodu taşıyorsa "(Kod: N)" eklenir); ckHata yoksa yerel metin */
 function hataMetni(sorun){var t=hataMetniYerel(sorun),H=window.ckHata;return H&&H.metin?H.metin(sorun,t):t}
 function hataMetniYerel(sorun){
   var k=sorun&&sorun.message;
-  if(k==='video_unsupported')return T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.');
+  if(k==='video_unsupported')return T('Bu tarayıcı video kaydını desteklemiyor; ekrandaki kareyi PNG olarak indirebilirsin.','This browser can’t record video; you can still download the frame on screen as PNG.');
   if(k==='empty_video')return T('Kayıt boş çıktı. Sekmeyi açık tutup tekrar dene.','The recording came out empty. Keep the tab open and try again.');
   /* kvux4: kurgu-degis.js videoAktar'ın kodları (motorun reddi: NotSupportedError → kodek, SecurityError → tuval, öteki → kayit_hata) */
   if(k==='kodek')return T('Tarayıcın bu video biçimini kaydedemedi. Chrome ya da Safari’nin güncel sürümüyle yeniden dene.','Your browser couldn’t record this video format. Try again with an up-to-date Chrome or Safari.');
   if(k==='tuval')return T('Bir sahnedeki görsel ya da klip güvenlik nedeniyle kayda alınamadı. Son eklediğin medyayı “Medyayı değiştir”den değiştirip yeniden dene.','An image or clip in one of the scenes couldn’t be recorded for security reasons. Swap the media you added most recently with “Swap media” and try again.');
-  if(k==='kayit_hata')return T('Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa kareleri PNG olarak indir.','Your browser stopped the recording partway. Try again, or download the frames as PNG.');
+  if(k==='kayit_hata')return T('Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa bu kareyi PNG olarak indir.','Your browser stopped the recording partway. Try again, or download this frame as PNG.');
+  /* kv2ux8: Video'da menü yalnız ekrandaki kareyi indirir; Görsel'de tüm slaytlar iner, söz orada çoğul kalır */
+  if(VID)return T('Dışa aktarılamadı. Tekrar dene; olmazsa bu kareyi PNG olarak indir.','Export failed. Try again, or download this frame as PNG.');
   return T('Dışa aktarılamadı. Tekrar dene; olmazsa kareleri PNG olarak indir.','Export failed. Try again, or download the frames as PNG.');
 }
 /* Marka */
