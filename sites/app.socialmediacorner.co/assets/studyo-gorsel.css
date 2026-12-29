@@ -43,7 +43,11 @@ body[data-studyo=gorsel] #form .st-konu{min-height:104px;max-height:40vh;resize:
   body[data-studyo=gorsel] #form .st-konu{--gs-konu-pay:calc(var(--s2b) + var(--s2b) + 2px);field-sizing:content;min-height:calc(2lh + var(--gs-konu-pay));max-height:calc(6lh + var(--gs-konu-pay))}
 }
 /* gk2ux1: sayaç %80'den (240) sonra görünür: .st-alt[data-sayac] (studyo-medya.js); betik yazmadıysa kabuğun yakın/aşım sınıfı yeter.
-   Hata varken ipucu kalkar, hata onun yerinde durur; sayaç görünürken satır kalır. */
+   Sayaç ipucunun yerine, aynı satırın sağına gelir (tek hücre): form oynamaz. Hata varken ipucu kalkar, hata onun yerinde durur. */
+body[data-studyo=gorsel] #form .st-alt{display:grid;grid-template-columns:minmax(0,1fr)}
+body[data-studyo=gorsel] #form .st-alt>*{grid-area:1/1}
+body[data-studyo=gorsel] #form .st-alt>#konu-sayac{justify-self:end}
+body[data-studyo=gorsel] #form .st-alt:is([data-sayac],:has(>:is(.sayac-yakin,.sayac-uyari)))>#gs-konu-ipucu{visibility:hidden}
 body[data-studyo=gorsel] #form .st-alt:not([data-sayac])>#konu-sayac:not(.sayac-yakin,.sayac-uyari){display:none}
 body[data-studyo=gorsel] #form .st-alan:has(>#konu-hata:not([hidden])) #gs-konu-ipucu{display:none}
 body[data-studyo=gorsel] #form .st-alan:has(>#konu-hata:not([hidden]))>.st-alt:not([data-sayac]):not(:has(>:is(.sayac-yakin,.sayac-uyari))){display:none}
@@ -177,10 +181,12 @@ body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::before,
 body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::after{content:none}
 /* gkux16 inceleme 3: Biçim segmentinde seçili alt çizgi nötr (kitte marka işareti --ck-brand-mark); amber yalnız tek birincilde ("Görsel yaz").
    Emsal aivideo-pro.css .avp-surum, studyo-linkedin.css L5. Forced-colors'ta kitin Highlight kuralı geçerli. */
-body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
+@media not (forced-colors:active){body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}}
 /* gkux16 inceleme 4 (gk2ux1: iç boşluk her genişlikte aynı): ≤560 dar segmentte "Carousel (5–10 slides)" iç boşluğa yapışıyordu (320'de metin 141 px, alan 139); iç boşluk daralır,
    büyük yazıda metin iki satıra ortalanarak sarar (kit nowrap'ı yalnız burada; chatbot.css C1 kalıbı). Metinler K1 gereği aynı. */
-body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"]{padding:var(--ck-s4) var(--ck-s8);font-weight:var(--ck-fw-orta);white-space:normal;text-align:center}
+body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"]{min-height:44px;padding:var(--ck-s4) var(--ck-s8);font-weight:var(--ck-fw-orta);white-space:normal;text-align:center}
+/* gk2ux1: 336 px panelde eş sütun İngilizce karusel adını iki satıra kırıyordu; >560'ta sütunlar metne göre, iki ad da tek satır */
+@media (min-width:561px){body[data-studyo=gorsel] .gs-bicim .ck-seg--tam{grid-auto-columns:auto}}
 /* gk2ux1: panelin düğme sıfırlaması kit katmanını eziyordu (seçili olmayan metin mürekkep, 400); öteki iki segmentle aynı */
 @media not (forced-colors:active){body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"]:not([aria-checked="true"],:hover){color:var(--ck-mute)}}
 /* Faz 8 C3: örnek rozeti ortak 20px kalıbında (studyo.css .kr-rozet: 0 8px, 12/500); yalnız konum burada */

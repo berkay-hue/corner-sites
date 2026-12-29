@@ -32,7 +32,7 @@ test("1.2, 1.7) üç segment tek kit görünümünde; slayt sayısı üç eş s�
   assert.match(kural(G + "#form .st-bolum"), /background:var\(--ck-surface-3\)/);
   assert.match(kural(G + "#form .st-bolum .cip label"), /font-weight:var\(--ck-fw-orta\)/);
   assert.match(kural(G + "#form .st-bolum .cip input:checked+label"), /background:var\(--ck-seg-thumb\)/);
-  assert.match(kural(G + '.gs-bicim .ck-seg>[role="radio"]'), /padding:var\(--ck-s4\) var\(--ck-s8\);font-weight:var\(--ck-fw-orta\)/);
+  assert.match(kural(G + '.gs-bicim .ck-seg>[role="radio"]'), /;padding:var\(--ck-s4\) var\(--ck-s8\);font-weight:var\(--ck-fw-orta\)/);
   assert.doesNotMatch(kes(GC, "/* gk2ux1: Biçim, Slayt sayısı", "/* gk2ux1: not ile"), /amber|--accent|#ffb71b/i, "segmentte amber yok");
 });
 
@@ -86,15 +86,15 @@ function ornekSahne(en) {
   const liste = [...h.matchAll(/<button[^>]*class="[^"]*st-ornek[" ][^>]*data-konu="([^"]+)"/g)].map((m) => dug("", m[1]));
   assert.equal(serit.length, 3); assert.equal(liste.length, 3);
   const satir = liste.map((l) => ({ textContent: l.getAttribute("data-konu") }));
-  const alt = { a: new Set(), toggleAttribute(k, v) { v ? this.a.add(k) : this.a.delete(k); } }, konu = { value: "" };
+  const hata = { hidden: true }, alt = { a: new Set(), toggleAttribute(k, v) { v ? this.a.add(k) : this.a.delete(k); } }, konu = { value: "", olay: 0, a: {}, getAttribute(k) { return this.a[k] ?? null; }, setAttribute(k, v) { this.a[k] = v; }, dispatchEvent(e) { assert.equal(e.type, "input"); this.olay++; } }, body = { kip: null, getAttribute() { return this.kip; } };
   const $ = (s) => { let m;
-    if (s === "#konu") return konu; if (s === "#konu-sayac") return { parentNode: alt };
+    if (s === "#konu") return konu; if (s === "#konu-sayac") return { parentNode: alt }; if (s === "#konu-hata") return hata;
     if ((m = /^#form \.gs-ornek-kay>button:nth-of-type\((\d)\)$/.exec(s))) return serit[m[1] - 1];
     if ((m = /^#d-bos \.st-ornek:nth-of-type\((\d)\)(>span)?$/.exec(s))) return m[2] ? satir[m[1] - 1] : liste[m[1] - 1];
     return null; };
-  const ctx = { T, $, BICIM_METIN: [], ASIL: {}, d: { querySelectorAll: () => [...serit, ...liste] }, Array };
-  vm.runInNewContext(kes(MD, "[T('Sepet terkini azaltan tek ipucu'", "\nfunction konuDurum") + "\n" + kes(MD, "function konuDurum(", "\n}") + "\n}\n" + kes(MD, "function metinYaz(", "\n/*") + "\nthis.yaz=function(t){metinYaz(BICIM_METIN,t)};this.konuDurum=konuDurum;", ctx);
-  return { ctx, serit, liste, satir, alt, konu };
+  const ctx = { T, $, BICIM_METIN: [], ASIL: {}, d: { body, querySelectorAll: (q) => (q.includes("st-ornek") ? [...serit, ...liste] : serit) }, Array, Event, bicimSessiz: false };
+  vm.runInNewContext(kes(MD, "[T('Sepet terkini azaltan tek ipucu'", "\nfunction konuDurum") + "\n" + kes(MD, "function konuDurum(", "\nfunction metinYaz(") + "\n" + kes(MD, "function metinYaz(", "\n/*") + "\nthis.yaz=function(t){var sira=ornekSira();metinYaz(BICIM_METIN,t);ornekEsle(sira)};this.konuDurum=konuDurum;", ctx);
+  return { ctx, serit, liste, satir, alt, konu, hata, body };
 }
 test("2.1) tek görselde örnekler tek fikirlik, karusele dönünce eski metinler geri gelir (TR + EN)", () => {
   for (const [en, B] of [[false, ["Sepet terkini azaltan tek ipucu", "Bütçede ilk kural: önce birikim", "Masa başında 30 dakikada bir kalk"]], [true, ["One tip to cut cart abandonment", "Budget rule one: save first", "Get up from your desk every 30 minutes"]]]) {
@@ -113,6 +113,33 @@ test("3.1) seçili örnek aria-pressed olur, konu değişince kalkar; şerit se�
   assert.ok(GC.includes('#form:has(#konu:not(:placeholder-shown)):not(:has(.gs-ornek-serit [aria-pressed="true"])) .gs-ornek-serit{display:none}'));
   assert.match(GC, /@media \(forced-colors:active\)\{body\[data-studyo=gorsel\] :is\([^{]+\[aria-pressed="true"\]\{border:2px solid Highlight\}\}/);
   assert.ok(MD.includes("new MutationObserver(konuDurum).observe($('#konu-sayac')"), "her konu değişiminde");
+});
+test("inceleme 1) örnek seçiliyken biçim değişince yeni biçimin aynı sıradaki örneği yazılır; elle yazılan, geri yüklenen ve taslağı ekranda olan konu kalır", () => {
+  for (const en of [false, true]) {
+    const s = ornekSahne(en), kar = s.serit.map((b) => b.getAttribute("data-konu"));
+    s.konu.value = kar[1]; s.ctx.yaz(true); assert.equal(s.konu.value, s.serit[1].getAttribute("data-konu")); assert.notEqual(s.konu.value, kar[1]); assert.equal(s.konu.olay, 1);
+    s.ctx.konuDurum(); assert.equal(s.serit[1].getAttribute("aria-pressed"), "true", "şerit seçiliyle kalır");
+    s.ctx.yaz(true); assert.equal(s.konu.olay, 1, "biçim aynıysa dokunmaz");
+    s.ctx.yaz(false); assert.equal(s.konu.value, kar[1]);
+    s.konu.value = kar[1] + " için"; s.ctx.yaz(true); assert.equal(s.konu.value, kar[1] + " için"); s.ctx.yaz(false);
+    s.konu.value = ""; s.ctx.yaz(true); assert.equal(s.konu.value, ""); s.ctx.yaz(false);
+    s.konu.value = kar[0]; s.ctx.bicimSessiz = true; s.ctx.yaz(true); assert.equal(s.konu.value, kar[0], "geri yükleme"); s.ctx.yaz(false); s.ctx.bicimSessiz = false;
+    s.body.kip = "kompakt"; s.ctx.yaz(true); assert.equal(s.konu.value, kar[0], "sonuç ekranda");
+  }
+  assert.ok(MD.includes("var sira=ornekSira();metinYaz(BICIM_METIN,tek);ornekEsle(sira);konuDurum();"));
+});
+test("inceleme 3) aria-describedby yalnız görünen parçaları okutur; hatanın görünürlüğü de izlenir", () => {
+  const s = ornekSahne(false), dby = (n, h) => { s.konu.value = "a".repeat(n); s.hata.hidden = !h; s.ctx.konuDurum(); return s.konu.getAttribute("aria-describedby"); };
+  assert.equal(dby(0, false), "gs-konu-ipucu"); assert.equal(dby(0, true), "konu-hata");
+  assert.equal(dby(250, false), "konu-sayac"); assert.equal(dby(320, true), "konu-sayac konu-hata"); assert.equal(dby(5, false), "gs-konu-ipucu");
+  assert.ok(MD.includes("new MutationObserver(konuDurum).observe($('#konu-hata'),{attributes:true,attributeFilter:['hidden']})"));
+});
+test("inceleme 2, 4, 5, 7) Biçim 44 px ve tek satır; sayaç ipucunun satırında sağda; forced-colors'ta ek alt çizgi yok", () => {
+  assert.match(kural(G + '.gs-bicim .ck-seg>[role="radio"]'), /^min-height:44px;/);
+  assert.ok(GC.includes("@media (min-width:561px){" + G + ".gs-bicim .ck-seg--tam{grid-auto-columns:auto}}"));
+  assert.equal(kural(G + "#form .st-alt>*"), "grid-area:1/1"); assert.equal(kural(G + "#form .st-alt>#konu-sayac"), "justify-self:end");
+  assert.equal(kural(G + "#form .st-alt:is([data-sayac],:has(>:is(.sayac-yakin,.sayac-uyari)))>#gs-konu-ipucu"), "visibility:hidden");
+  assert.ok(GC.includes("@media not (forced-colors:active){" + G + '.gs-bicim .ck-seg>[role="radio"][aria-checked="true"]{'));
 });
 test("5.4) sayaç 240 karakterden (%80) sonra görünür; yakın/aşım sınıfı tek başına yeter", () => {
   const s = ornekSahne(false);
@@ -137,6 +164,6 @@ test("11.1, 12.2) boşluklar s2/s3; kütüphane satırının yeri notla ve not g
   assert.ok(k[1].includes(":has(>.st-gorsel-not[hidden])>.st-bolum{--gs-kut-h:calc(16px + 2.25rem);margin-bottom:calc(var(--s2) + var(--gs-kut-h))}"));
 });
 test("?v: sayfalar yeni sürümleri çağırır", () => {
-  for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f29", "studyo-medya.js?v=ap24", "studyo-kurgu.js?v=f68", "studyo-kurgu-ek.js?v=f35"]) assert.ok(h.includes(v), v);
-  for (const h of [oku("video.html"), oku("en/video.html")]) for (const v of ["studyo-medya.js?v=ap24", "studyo-kurgu.js?v=f68", "studyo-kurgu-ek.js?v=f35"]) assert.ok(h.includes(v), v);
+  for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f30", "studyo-medya.js?v=ap25", "studyo-kurgu.js?v=f69", "studyo-kurgu-ek.js?v=f36"]) assert.ok(h.includes(v), v);
+  for (const h of [oku("video.html"), oku("en/video.html")]) for (const v of ["studyo-medya.js?v=ap25", "studyo-kurgu.js?v=f69", "studyo-kurgu-ek.js?v=f36"]) assert.ok(h.includes(v), v);
 });

@@ -69,11 +69,22 @@ var BICIM_METIN=[
   var s='#form .gs-ornek-kay>button:nth-of-type('+(i+1)+')',l='#d-bos .st-ornek:nth-of-type('+(i+1)+')';
   BICIM_METIN.push([s,'data-konu',t],[s,'',t],[l,'data-konu',t],[l+'>span','',t])});
 /* gk2ux1: konu bir örneğin kendisiyse o örnek seçili (aria-pressed; şerit bu sayede kalır, studyo-gorsel.css); sayaç %80'den (240) sonra görünür.
-   Kabuk #konu-sayac'ı her değişimde (yazma, örnek, aktarım, geri yükleme) yeniden yazar; gözlemci yeter */
+   Kabuk #konu-sayac'ı her değişimde (yazma, örnek, aktarım, geri yükleme) yeniden yazar; gözlemci yeter (#konu-hata'nın hidden'ı ayrıca).
+   Açıklama yalnız görünen parçaları okutur: hata varken ipucu, eşikten önce sayaç aria-describedby'da değil. */
 function konuDurum(){
-  var k=$('#konu'),sy=$('#konu-sayac');if(!k)return;var v=k.value.trim();
+  var k=$('#konu'),sy=$('#konu-sayac'),h=$('#konu-hata');if(!k)return;var v=k.value.trim(),cok=v.length>=240,hata=!!h&&!h.hidden;
   Array.prototype.forEach.call(d.querySelectorAll('#form .gs-ornek-kay>button,#d-bos .st-ornek'),function(b){b.setAttribute('aria-pressed',v&&b.getAttribute('data-konu')===v?'true':'false')});
-  if(sy&&sy.parentNode)sy.parentNode.toggleAttribute('data-sayac',v.length>=240);
+  if(sy&&sy.parentNode)sy.parentNode.toggleAttribute('data-sayac',cok);
+  var l=[];if(!hata&&!cok)l.push('gs-konu-ipucu');if(cok)l.push('konu-sayac');if(hata)l.push('konu-hata');
+  if(k.getAttribute('aria-describedby')!==l.join(' '))k.setAttribute('aria-describedby',l.join(' '));
+}
+/* gk2ux1: biçim değişince konu eski biçimin örneğiyse aynı sıradaki yeni örnek yazılır; elle yazılan ya da taslağı ekranda olan konuya dokunulmaz */
+var ornekDegisti=false;
+function ornekSira(){var k=$('#konu'),v=k?k.value.trim():'',n=-1;if(v)Array.prototype.forEach.call(d.querySelectorAll('#form .gs-ornek-kay>button'),function(b,i){if(b.getAttribute('data-konu')===v)n=i});return n}
+function ornekEsle(i){
+  if(i<0||bicimSessiz||d.body.getAttribute('data-kip')==='kompakt')return;
+  var k=$('#konu'),b=d.querySelectorAll('#form .gs-ornek-kay>button')[i],y=b&&b.getAttribute('data-konu');if(!y||y===k.value.trim())return;
+  k.value=y;ornekDegisti=true;k.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function metinYaz(liste,tek){liste.forEach(function(m){var e=$(m[0]);if(!e)return;var k=m[0]+'|'+m[1],v=m[1]?e.getAttribute(m[1]):e.textContent;
   if(!(k in ASIL))ASIL[k]=v;var y=tek?m[2]:ASIL[k];if(v===y)return;if(m[1])e.setAttribute(m[1],y);else e.textContent=y})}
@@ -85,7 +96,7 @@ function bicimYaz(){
   var fs=$('#gs-uzunluk');if(fs)fs.hidden=tek;
   /* boş durum örneğinin arkasındaki karusel yığını (hayalet kartlar) tek görselde çizilmez: studyo-gorsel.css #d-bos[data-bicim=tek] */
   var bos=$('#d-bos');if(bos){if(tek)bos.setAttribute('data-bicim','tek');else bos.removeAttribute('data-bicim')}
-  metinYaz(BICIM_METIN,tek);konuDurum();
+  var sira=ornekSira();metinYaz(BICIM_METIN,tek);ornekEsle(sira);konuDurum();
   /* kvux2 AK-C2: #gs-uret-ad biçimin adını aldı; sonuç ekrandaysa kabuk yine "Yeniden üret" yazar, sonuç kalkınca bu ad döner */
   if(typeof S.uretEtiket==='function')S.uretEtiket();
 }
@@ -94,9 +105,9 @@ function bicimSec(dv){
   if(!BIC)return;var tek=dv==='tek';if(tek===tekSecili()){bicimYaz();return}
   if(tek){var c=$('input[name="length"]:checked',form);if(c&&c!==TEK_R)KAR_SON=c.value;TEK_R.checked=true}
   else{var r=KAR_SON&&$('input[name="length"][value="'+KAR_SON+'"]',form);if(!r||r===TEK_R||r.disabled)r=$('#u-7',form)||$('input[name="length"]:not(#u-1)',form);if(r)r.checked=true}
-  try{form.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){bicimYaz()}
+  ornekDegisti=false;try{form.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){bicimYaz()}
   /* inceleme 7: alan kalkıp geldiği için tek seferlik duyuru (yalnız kullanıcı seçiminde; geri yüklemede sessiz) */
-  if(!bicimSessiz&&typeof S.durum==='function')S.durum(tek?T('Tek görsel: slayt sayısı gerekmez.','Single image: no slide count needed.'):T('Karusel: slayt sayısını seçebilirsin.','Carousel: you can pick the number of slides.'))
+  if(!bicimSessiz&&typeof S.durum==='function')S.durum((tek?T('Tek görsel: slayt sayısı gerekmez.','Single image: no slide count needed.'):T('Karusel: slayt sayısını seçebilirsin.','Carousel: you can pick the number of slides.'))+(ornekDegisti?T(' Örnek konu da değişti.',' The sample topic changed too.'):''))
 }
 /* geri yüklenen (yerel son taslak) sonucun biçimi formda da seçilir: çekmecedeki form ekrandaki taslakla aynı kipte açılır */
 function bicimUygula(q){
@@ -112,6 +123,7 @@ if(BIC){
   BIC.addEventListener('click',function(e){if(typeof BIC.ckSec==='function')return;var b=e.target.closest('[role="radio"]');if(b&&BIC.contains(b))bicimSec(b.getAttribute('data-deger'))});
   form.addEventListener('change',bicimYaz);
   if($('#konu-sayac')&&window.MutationObserver)new MutationObserver(konuDurum).observe($('#konu-sayac'),{childList:true,characterData:true,subtree:true});
+  if($('#konu-hata')&&window.MutationObserver)new MutationObserver(konuDurum).observe($('#konu-hata'),{attributes:true,attributeFilter:['hidden']});
   bicimYaz();
   window.addEventListener('load',bicimYaz);
 }
