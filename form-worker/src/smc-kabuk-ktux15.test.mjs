@@ -2,7 +2,7 @@
 // 1) Tehlike düğmesi: zorunlu renklerde sistem düğme çifti (ButtonFace/ButtonText); devre dışı GrayText, meşgul devre dışıyla karışmaz; sıra doğru.
 // 2) Kit segmentinde seçili düğme her sayfada Highlight/HighlightText; yalnız menüye özgü eski kural kalmadı.
 // 3) footer'a eklenen "Çerez tercihleri" düğmesi sayfa dilini taşır; metin ve footer aynı.
-// 4) ?v: studyo.css f53 (53), panel.js f27 (59 + theme.js yedeği), theme.js f27 (59) TR + EN.
+// 4) ?v: studyo.css f54 (53), panel.js f28 (59 + theme.js yedeği), theme.js f28 (59) TR + EN.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -42,6 +42,8 @@ test("2 kit segmenti: seçili düğme zorunlu renklerde Highlight/HighlightText,
   assert.ok(b);
   assert.ok(b.bas > SC.indexOf("button,input,select,textarea{font:inherit;color:inherit}"), "katmansız tabandan sonra");
   assert.ok(!SC.includes('.st-menu [role="radio"][aria-checked="true"]'));
+  const O = '.ck-seg>[role="radio"][aria-checked="true"]:focus-visible{outline-color:HighlightText;outline-offset:calc(-2 * var(--odak-kalin))}';
+  assert.ok(b.govde.indexOf(O) > b.govde.indexOf(K), "odak halkası Highlight dolgunun içinde HighlightText");
   /* .ck-seg taşıyan her sayfa studyo.css'i yükler; segment düğmeleri role=radio */
   const segli = HTML.filter((p) => /class="[^"]*\bck-seg\b/.test(oku(p)));
   assert.ok(segli.length > 0 && segli.some((p) => p.startsWith("en/")));
@@ -54,12 +56,12 @@ test("3 footer'daki çerez düğmesi sayfa dilini taşır (EN en, TR tr); metin 
   for (const p of HTML) assert.match(oku(p), p.startsWith("en/") ? /<html[^>]* lang="en"/ : /<html[^>]* lang="tr"/, p);
 });
 
-test("4 ?v: studyo.css f53 (53), panel.js f27 (59), theme.js f27 (59); theme.js yedeği aynı panel.js sürümü", () => {
-  for (const [ad, v, n] of [["studyo.css", "f53", 53], ["panel.js", "f27", 59], ["theme.js", "f27", 59]]) {
+test("4 ?v: studyo.css f54 (53), panel.js f28 (59), theme.js f28 (59); theme.js yedeği aynı panel.js sürümü", () => {
+  for (const [ad, v, n] of [["studyo.css", "f54", 53], ["panel.js", "f28", 59], ["theme.js", "f28", 59]]) {
     const re = new RegExp(`/assets/${ad.replace(".", "\\.")}\\?v=([a-z0-9]+)`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + ad); say++; }
     assert.equal(say, n, ad);
   }
-  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f27"]);
+  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f28"]);
 });

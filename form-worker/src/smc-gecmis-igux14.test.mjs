@@ -382,7 +382,7 @@ test("igux14 CSS: Seç başlıkta (yeri ayrılı, ≤768 h1 satırında, 44 px s
   assert.ok(b.includes("html:has(#gc-secbar:not([hidden])){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + var(--s3) * 2 + var(--s2) * 2)}"), "WCAG 2.4.11");
   assert.ok(b.includes('@media (pointer:coarse),(max-width:560px){\n  body[data-sayfa="gecmis"] .st-icerik :is(.gc-secbar .btn,.gc-sec-ac){min-height:var(--dokunma)}\n  body[data-sayfa="gecmis"] .st-icerik .gc-sec{min-width:var(--dokunma);min-height:var(--dokunma)}'));
   assert.ok(b.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows>.kayit--secili{outline:2px solid Highlight;outline-offset:-2px}'));
-  assert.ok(b.includes('body[data-sayfa="gecmis"] .st-icerik .gc-secbar .btn-tehlike{background:ButtonFace;border-color:ButtonText;color:ButtonText}'));
+  assert.ok(!/\.gc-secbar \.btn-tehlike\{/.test(b), "ktux15: Sil'in zorunlu renkleri kabuktan (studyo.css); özgül kural devre dışı GrayText'i ezmesin");
   for (const l of b.split("\n").filter((x) => /^[a-z]|^\s+[a-z]/i.test(x) && /\{/.test(x) && !/^@media|^\}|^html[.:][^{]*#gc-secbar/.test(x.trim()))) assert.ok(/body\[data-sayfa="gecmis"\]/.test(l), "sayfa kapsamlı: " + l);
   assert.ok(!/#[0-9a-f]{3,6}\b|amber|--accent/.test(b.replace(/\/\*[\s\S]*?\*\//g, "")), "sabit renk ya da amber yok");
 });
@@ -399,6 +399,6 @@ test("igux14 ?v (rrux1 artırdı): smc-hesap.js f83 yükleyen 33 sayfada, smc-he
   let js = 0, css = 0;
   for (const p of sayfalar) { const h = oku(p);
     if (h.includes("smc-hesap.js")) { js++; assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f115" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f82"), p); }
-    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f74">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
+    if (h.includes("smc-hesap.css")) { css++; assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f75">'), p); assert.ok(!h.includes("smc-hesap.css?v=f60"), p); } }
   assert.equal(js, 33); assert.equal(css, 12);
 });

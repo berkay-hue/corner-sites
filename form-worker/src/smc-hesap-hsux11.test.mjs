@@ -344,7 +344,7 @@ test("?v: smc-hesap.js f103 (33), smc-hesap.css f72 (12) TR + EN; eski f96–f97
   for (const p of html) {
     const h = oku(p);
     say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f115" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f74">/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f75">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f9[67]"|smc-hesap\.css\?v=f(69|70)"/.test(h), p);
   }
   assert.deepEqual(say, { j: 33, sh: 12 });

@@ -77,7 +77,7 @@ test("2 eşlik: panel.js panel.css yedeği = HTML'lerin panel.css sürümü; the
   assert.deepEqual([pc.n, pj.n, tm.n], [59, 59, 59]);
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + pc.s[0]]);
   assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=" + pj.s[0]]);
-  assert.deepEqual([pc.s[0], pj.s[0], tm.s[0]], ["f22", "f27", "f27"]); /* ktux15: panel.js ve theme.js f27 */
+  assert.deepEqual([pc.s[0], pj.s[0], tm.s[0]], ["f22", "f28", "f28"]); /* ktux15: panel.js ve theme.js f28 */
 });
 
 /* ---------- 3) kabuk ipucu ---------- */
@@ -353,7 +353,7 @@ test("5 metin: değişen betiklerde T()/L() dizeleri tabanla aynı (yeni dize yo
 });
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm hiçbir HTML'de ve yükleyici sabitinde yok", () => {
   /* [yeni, eski (main ve ilk tur), yükleyen HTML] */
-  const V = { "studyo.css": ["f53", ["f49", "f50", "f51", "f52"], 53], "panel.js": ["f27", ["f23", "f24", "f25", "f26"], 59], "theme.js": ["f27", ["f23", "f24", "f25", "f26"], 59], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f9", ["f3", "f4", "f5"], 2], "aivideo.js": ["f98", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f12", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f32", ["f25", "f26", "f27"], 4] };
+  const V = { "studyo.css": ["f54", ["f49", "f50", "f51", "f52", "f53"], 53], "panel.js": ["f28", ["f23", "f24", "f25", "f26", "f27"], 59], "theme.js": ["f28", ["f23", "f24", "f25", "f26", "f27"], 59], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f9", ["f3", "f4", "f5"], 2], "aivideo.js": ["f98", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f12", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f32", ["f25", "f26", "f27"], 4] };
   for (const [f, [y, es, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
@@ -361,6 +361,6 @@ test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski s�
     for (const e of es) assert.ok(!HTML.some((p) => oku(p).includes(`/assets/${f}?v=${e}"`)), f + " eski " + e);
   }
   assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f9';") && oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f9'") && oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f9')"));
-  assert.ok(TM.includes("s.src='/assets/panel.js?v=f27'") && PJ.includes("cssLink.href='/assets/panel.css?v=f22'"));
+  assert.ok(TM.includes("s.src='/assets/panel.js?v=f28'") && PJ.includes("cssLink.href='/assets/panel.css?v=f22'"));
   for (const [f, v] of [["varlik-kit.js", "f9"], ["editor-ses.js", "f12"]]) assert.ok(oku("assets/" + f).startsWith(`/* ${f}?v=${v} `), f + " başlığı");
 });

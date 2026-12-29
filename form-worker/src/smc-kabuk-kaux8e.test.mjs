@@ -90,8 +90,8 @@ test("3b) hata yanıtı, okunamayan gövde ve ağ hatası kabuğa bugünkü gibi
 });
 
 /* ================= 4) sürümler ================= */
-test("4) ?v: studyo.css f53 (53), giris-kapisi.js g10 (40), aivideo-viral.js f16 (2); eski sürüm yok", () => {
-  for (const [ad, v, n] of [["studyo.css", "f53", 53], ["giris-kapisi.js", "g10", 40], ["aivideo-viral.js", "f16", 2]]) {
+test("4) ?v: studyo.css f54 (53), giris-kapisi.js g10 (40), aivideo-viral.js f16 (2); eski sürüm yok", () => {
+  for (const [ad, v, n] of [["studyo.css", "f54", 53], ["giris-kapisi.js", "g10", 40], ["aivideo-viral.js", "f16", 2]]) {
     const l = HTML.flatMap((p) => [...oku(p).matchAll(new RegExp("/assets/" + ad.replace(".", "\\.") + "\\?v=([a-z0-9]+)", "g"))].map((m) => m[1]));
     assert.equal(l.length, n, ad); assert.deepEqual([...new Set(l)], [v], ad);
   }
