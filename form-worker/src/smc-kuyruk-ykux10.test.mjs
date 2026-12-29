@@ -441,7 +441,7 @@ test("5 HTML: statik iskelet (TR + EN; liste biçimi, satır içi stil yok, gör
     assert.doesNotMatch(y, /bildirim/);
   }
   // kuyruk betiğinde dolgulu .bildirim yalnız hata tonunda (form hatası); yükleniyor ve sayfa hatası kit sınıflarında
-  assert.deepEqual([...K.matchAll(/class: 'bildirim[^']*'/g)].map((m) => m[0]), ["class: 'bildirim bildirim-hata'", "class: 'bildirim bildirim-hata'"]);
+  assert.deepEqual([...K.matchAll(/class: 'bildirim[^']*'/g)].map((m) => m[0]), ["class: 'bildirim bildirim-hata'", "class: 'bildirim bildirim-hata'", "class: 'bildirim bildirim-hata'"]);
   assert.doesNotMatch(K, /kq-yukleniyor|Loading the queue/);
 });
 
@@ -461,7 +461,7 @@ test("6 kaynak: CSS bloğu (token, gradyan yok, ≤ 560 dikey 48 px, kod satır�
   assert.match(K, /var YUK_MS = 300,/);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f51"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3\d"|studyo-kuyruk\.css\?v=f3[0-6]"/, d);
   }

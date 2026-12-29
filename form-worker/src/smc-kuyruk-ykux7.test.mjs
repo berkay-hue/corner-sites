@@ -338,7 +338,7 @@ test("5 imza: held doluyken imzaya girer, boşken eski biçim; kaynak: satır i�
   assert.notEqual(f({ ...j, held: "busy" }), f({ ...j, held: "breaker" }));
   for (const ad of ["heldNeden", "heldEngel", "gecisKutusu"]) assert.doesNotMatch(kes(K, "function " + ad + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, ad);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
-    assert.equal(h.split("studyo-kuyruk.js?v=f49").length - 1, 0, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f51"').length - 1, 1, d);
+    assert.equal(h.split("studyo-kuyruk.js?v=f50").length - 1, 0, d);
   }
 });

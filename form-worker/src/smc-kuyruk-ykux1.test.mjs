@@ -150,7 +150,7 @@ test("2 zamanlayıcı kuralı: geçişte 20 sn, uzaksa tek zamanlayıcı, termin
 });
 
 /* ---- 3) motor: gerçek fonksiyonlar, sahte saat + sahte kök ---- */
-const MOTOR = F("tazeleDur", "gorunurMu", "tazeleKur", "tazelePlan", "degisimUygula", "sessizTazele", "tazeleDonus", "tazeleUyut", "degisimMetni", "heldDuyuru", "degisimDuyurusu", "guncelMetni");
+const MOTOR = F("icerikImza", "tazeleDur", "gorunurMu", "tazeleKur", "tazelePlan", "degisimUygula", "sessizTazele", "tazeleDonus", "tazeleUyut", "degisimMetni", "heldDuyuru", "degisimDuyurusu", "guncelMetni");
 function motor({ gizli = false, uğraş = false } = {}) {
   let ugr = uğraş;
   let saat = AN, sira = 1;
@@ -403,7 +403,7 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f51"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[678]"|studyo-kuyruk\.css\?v=f2[345]"/, d);
   }

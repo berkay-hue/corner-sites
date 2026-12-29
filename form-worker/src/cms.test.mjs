@@ -1873,3 +1873,25 @@ test("obux2 inceleme: bekleyen kısım pencereyle kesişmez (UNION ALL, tekrar y
   assert.equal(new Set(ids).size, ids.length, "tekrar yok");
   assert.deepEqual(ids, [...pencere].reverse().concat([...bekleyenDisari].reverse()), "created_at DESC, id DESC");
 });
+
+// ---- smc-ka-hata1 hesap-3: kısmi ayar gövdesi ----
+test("hesap-3: kısmi ayar gövdesi yalnız gönderilen alanı değiştirir; başka sekmede kapatılan doğrudan yayın, konu ve brif korunur", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  db.prepare("UPDATE users SET plan = 'enterprise' WHERE id = 1").run();
+  const c = await connect(call, tok("A"), { settings: { label: "Blog", auto_publish: true, per_week: 2, days: [1, 4], hour: 10, lang: "tr", length: "long", tone: "cesur", brief: "Eski brif", topics: ["a"] } });
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  const yol = `/app/cms/${c.body.site.id}/settings`;
+  // öteki sekme: doğrudan yayını kapatır, brifi ve konuları değiştirir
+  assert.equal((await call("POST", yol, { body: { auto_publish: false, brief: "Yeni brif", topics: ["b", "c"] } })).status, 200);
+  // bayat sekme: yalnız saat
+  const r = await call("POST", yol, { body: { hour: 14 } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const s = r.body.site;
+  assert.deepEqual([!!s.auto_publish, s.hour, s.per_week, s.days, s.lang, s.length, s.tone, s.brief, s.topics, s.label],
+    [false, 14, 2, [1, 4], "tr", "long", "cesur", "Yeni brif", ["b", "c"], "Blog"]);
+  // per_week ile days birlikte gider; tek başına per_week günlerle uyuşmaz ve reddedilir
+  assert.equal((await call("POST", yol, { body: { per_week: 3 } })).status, 400);
+  const g = await call("POST", yol, { body: { per_week: 3, days: [1, 3, 5] } });
+  assert.deepEqual([g.status, g.body.site.per_week, g.body.site.days, !!g.body.site.auto_publish, g.body.site.brief], [200, 3, [1, 3, 5], false, "Yeni brif"]);
+});

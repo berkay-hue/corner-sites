@@ -385,7 +385,7 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.match(SH, /\.secim input:checked\+label\{background:var\(--accent-soft\);border-color:var\(--accent-isaret\);color:var\(--accent-strong\)\}/, "SH:96 genel kural değişmedi");
   const kalan = [...K.matchAll(/class: 'bildirim[^']*'/g)].map((m) => m[0]);
   // ykux10: yükleniyor kit ck-iskelet, sayfa hatası kit ck-durum--hata oldu; kalan .bildirim yalnız form hata kutuları
-  assert.deepEqual(kalan, ["class: 'bildirim bildirim-hata'", "class: 'bildirim bildirim-hata'"], "hata kutuları");
+  assert.deepEqual(kalan, ["class: 'bildirim bildirim-hata'", "class: 'bildirim bildirim-hata'", "class: 'bildirim bildirim-hata'"], "hata kutuları");
   assert.doesNotMatch(kes(K, "function yukleniyor("), /bildirim/);
   for (const c of ["'Onaylayarak TikTok\\'un ', bc, bc ? ' ve ' : null, muzik, ' koşullarını kabul edersin.'", "'By approving, you agree to TikTok\\'s ', bc, bc ? ' and ' : null, muzik, '.'",
     "'Gönderiyi onaylayarak TikTok\\'un ', bc, bc ? ' ve ' : null, muzik, ' koşullarını kabul edersin.'", "'Bu videonun TikTok hesabında' + hs + ' ' + zm + ' paylaşılmasını onaylıyorum.'",
@@ -408,7 +408,7 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f51"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);

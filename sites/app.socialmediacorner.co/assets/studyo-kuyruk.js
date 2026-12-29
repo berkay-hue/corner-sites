@@ -592,6 +592,7 @@
   var HATA = {
     not_found: L('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.', 'This post was not found. It may have been removed or belong to another account.'),
     state: L('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.', 'The status of this post changed in the meantime. Refresh to see the current version.'),
+    changed: L('Bu gönderi başka bir ekranda değişti. Güncel hâli aşağıda; kontrol edip yeniden onayla.', 'This post was changed on another screen. The current version is below; check it and approve it again.'),
     limit: L('Kuyrukta en çok 100 açık gönderi olabilir. Önce bazılarını yayınla ya da iptal et.', 'The queue can hold at most 100 open posts. Publish or cancel some first.'),
     rid: L('Bu istek daha önce kullanıldı. Formu yeniden açıp tekrar dene.', 'This request was already used. Reopen the form and try again.'),
     duplicate: L('Bu metin bu hesapta zaten planlı ya da yayınlanmış.', 'This text is already scheduled or published on this account.'),
@@ -1607,6 +1608,20 @@
   }
 
   /* ---- Form: kuyruğa al / düzenle ---- */
+  // hesap-1: sunucudaki iş (view) formdan giden gövdeyle aynı mı. Boş, null ve false ayar alanları bir sayılır (sunucu varsayılanı);
+  // medya türü yalnız Instagram'ın tek medyalı biçiminde kullanıcı seçimidir, ötekilerde ayardan ya da adresten çıkar
+  function gonderiAyni(j, g) {
+    var ayarAyni = function (x, y) {
+      x = x || {}; y = y || {};
+      var deger = function (v) { return v == null || v === false || v === '' ? '' : JSON.stringify(v); };
+      return Object.keys(x).concat(Object.keys(y)).every(function (k) { return deger(x[k]) === deger(y[k]); });
+    };
+    var duz = function (t) { return String(t == null ? '' : t).replace(/\r\n?/g, '\n').trim(); };
+    var a = msAl(j.run_at), b = msAl(g.run_at);
+    return j.platform === g.platform && duz(j.body) === duz(g.body) && (j.media_url || '') === (g.media_url || '')
+      && (isFinite(a) ? a === b : !isFinite(b)) && ayarAyni(j.platform_opts, g.platform_opts)
+      && (g.platform !== 'instagram' || !g.media_url || !!(g.platform_opts && g.platform_opts.items) || j.media_type === g.media_type);
+  }
   function formGoster(job, gunOn, my, on, sorduk) {
     if (my !== tur) return;
     // Açık kanallar bilinmiyorsa (doğrudan #yeni) önce liste yanıtından öğrenilir; yanıt gelmezse TikTok'suz devam edilir
@@ -2681,6 +2696,7 @@
       // Video göndermeden önce worker desteği bilinmiyorsa liste yanıtından öğrenilir: eski worker media_type'ı yok sayıp
       // videoyu görsel diye gönderirdi
       var destekSor = videoVar && ig && videoDestek !== true ? api('GET', '/publish/jobs') : Promise.resolve(null);
+      var gonderilen = null; // hesap-1: yeni gönderide sunucuya giden gövde
       var istek = destekSor.then(function (r) {
         if (r) {
           if (!r.data || !r.data.ok) return r;
@@ -2695,7 +2711,22 @@
         else if (igOpts) govde.platform_opts = igOpts;
         // Düzenlemede LinkedIn anahtarı hep gider: null eski biçimi temizler (anahtarsız PUT eski seçeneği yeniden denetler)
         else if (li && (duzenle || liOpts)) govde.platform_opts = liOpts;
+        gonderilen = govde;
         return duzenle ? api('PUT', '/publish/jobs/' + job.id, govde) : api('POST', '/publish/jobs', govde);
+      }).then(function (res) {
+        // hesap-1: ilk denemenin yanıtı yolda kaybolduysa aynı rid var olan işi döndürür (dup). Form o arada değiştiyse önce o iş
+        // güncellenir; güncellenemezse onaya gitmez. İkinci iş açılmaz.
+        var j = !duzenle && res.data && res.data.ok && res.data.dup ? res.data.job : null;
+        if (!j || gonderiAyni(j, gonderilen)) return res;
+        if (j.platform !== platform) return { status: 409, data: { ok: false, error: 'platform' }, kayitli: j };
+        var g = { body: tx, media_url: url, media_type: mt, run_at: runAt };
+        if (gonderilen.platform_opts) g.platform_opts = gonderilen.platform_opts;
+        else if (li) g.platform_opts = null;
+        else if (ig && j.platform_opts) g.platform_opts = { format: bicim };
+        return api('PUT', '/publish/jobs/' + j.id, g).then(function (r2) {
+          return r2.data && r2.data.ok && r2.data.job ? { status: r2.status, data: { ok: true, dup: true, job: r2.data.job }, guncel: true }
+            : { status: r2.status, data: r2.data, kayitli: j };
+        });
       });
       istek.then(function (res) {
         if (!res.data || !res.data.ok || !res.data.job) return res;
@@ -2705,7 +2736,7 @@
           return { git: j.id };
         }
         if (eylem !== 'onaya' || j.state !== 'taslak') {
-          bekleyenNot = { tur: 'ok', metin: res.data.dup ? L('Bu gönderi zaten kaydedilmişti.', 'This post was already saved.') : L('Taslak kaydedildi. Hazır olduğunda onaya gönder.', 'Draft saved. Send it for approval when it is ready.') };
+          bekleyenNot = { tur: 'ok', metin: res.guncel ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi.', 'This post was already saved; it now has your latest changes.') : res.data.dup ? L('Bu gönderi zaten kaydedilmişti.', 'This post was already saved.') : L('Taslak kaydedildi. Hazır olduğunda onaya gönder.', 'Draft saved. Send it for approval when it is ready.') };
           return { git: j.id };
         }
         return api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (r2) {
@@ -2727,6 +2758,18 @@
         var alan = { body: metin, too_long: metin, media_url: karusel || liCok ? ogeler : gorsel, media_type: turAlan, video_unsupported: turAlan, run_at: z.gun, tt_opts: ttSec, platform_opts: ig ? bicimRadyo[bicim] : li ? liRadyo[liSecim] : yt ? ytBaslik : ttSec, li_opts: liRadyo[liSecim], li_items: ogeler, li_title: liBaslik, tt_branded_private: ttSec, ig_items: ogeler, yt_opts: ytBaslik, yt_title: ytBaslik, yt_description: metin }[kod];
         var hataYer = { body: metinHata, too_long: metinHata, media_url: karusel || liCok ? ogelerHata : gorselHata, media_type: turYer, video_unsupported: turYer, run_at: z.hata, tt_opts: ttHata, platform_opts: ig ? bicimHata : li ? liHata : yt ? ytHata : ttHata, li_opts: liHata, li_items: ogelerHata, li_title: liBaslikHata, tt_branded_private: ttHata, ig_items: ogelerHata, yt_opts: ytHata, yt_title: ytHata, yt_description: metinHata }[kod];
         // Faz 4: alana eşlenen hata yalnız alanın altında (aria-invalid + aria-describedby zaten bağlı), girilen değerler korunur
+        if (son && son.kayitli && kod !== 'plan_required' && (!alan || kod === 'platform')) {
+          // hesap-1: ilk deneme önceki hâliyle kayıtlı; ne olduğu açıkça yazılır, metin formda kalır
+          var eskiKanal = kod === 'platform', eskiAd = KANAL[son.kayitli.platform] || son.kayitli.platform;
+          if (eskiKanal) rid = rastgeleRid(); // kayıtlı işin kanalı değişmez: yeniden gönderirse bilerek ayrı gönderi açar
+          add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [eskiKanal
+            ? L('Bu gönderi ilk denemede ' + eskiAd + ' için kaydedilmişti; kanalı değiştirilemez ve onaya gönderilmedi. ' + KANAL[platform] + ' için ayrı bir gönderi açmak istersen yeniden gönder. ', 'Your first attempt was saved for ' + eskiAd + '; its channel cannot be changed and it was not sent for approval. To create a separate post for ' + KANAL[platform] + ', send again. ')
+            : L('Bu gönderi önceki hâliyle kayıtlı; son değişikliklerin kaydedilmedi ve onaya gönderilmedi. ', 'This post is saved in its earlier version; your latest changes were not saved and it was not sent for approval. ') + (kod === 'state' ? '' : formHataMetni(son, kod) + kodEk(kod) + ' '),
+            h('a', { href: lnk('is=' + son.kayitli.id), text: L('Kayıtlı gönderiyi aç', 'Open the saved post') }),
+            eskiKanal || kod === 'state' ? null : ' ', eskiKanal || kod === 'state' ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
+          odakla(formHata);
+          return;
+        }
         if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod === 'platform_opts' && li ? 'li_opts' : kod); acikYap(alan); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
@@ -2822,10 +2865,13 @@
   var TAZE = null;
   function tazeleDur() { if (TAZE) { if (TAZE.zam) clearTimeout(TAZE.zam); if (TAZE.saatZam) clearTimeout(TAZE.saatZam); } TAZE = null; }
   function gorunurMu() { return document.visibilityState !== 'hidden'; }
+  // hesap-2: onaylanan içerik + saat; durum aynı kalıp bunlar başka ekranda değişirse de uyarılır
+  function icerikImza(j) { return JSON.stringify([j.body || '', j.media_url || '', j.media_type || '', j.platform_opts || null, j.run_at || '']); }
   function tazeleKur(j, events) {
     var t = TAZE && TAZE.id === j.id && TAZE.my === tur ? TAZE : null;
     if (!t) { tazeleDur(); t = TAZE = { id: j.id, my: tur, n: 0, bas: 0, zam: 0, saatZam: 0, ucus: false, son: simdi(), zorla: false, dugmeler: [] }; }
     t.j = j; t.ev = events; t.imza = isImza(j); t.cizili = gorunenAnahtar(j, simdi()); t.uyarilan = ''; t.bekleyen = false;
+    t.icerik = icerikImza(j); t.uyarilanIcerik = '';
     tazelePlan();
   }
   function tazelePlan() {
@@ -2910,7 +2956,7 @@
   function guncelMetni(j, an) { return L('Durum güncel: ', 'Status is up to date: ') + gorunenDurum(j, an).ad + '.' + heldDuyuru(j, an); }
   /* Son veriyi (t.j) ekrana uygular. zorla: Yenile (uğraşı beklenmez, sonuç her durumda duyurulur). imzaDegisti: sunucu satırı değişti.
      Anlamlı değişiklik: uğraşı ya da bekleyen [Göster] varsa uyarı + tek duyuru (aynı değişiklik ikinci kez duyurulmaz), yoksa yerinde
-     çizim + tek duyuru. Planlandı → Sırada yalnız saatle olduysa duyurusuz. Yalnız imza değiştiyse duyurusuz yerinde çizim. */
+     çizim + tek duyuru. Planlandı → Sırada yalnız saatle olduysa duyurusuz. hesap-2: durum aynı, içerik ya da saat değiştiyse de böyle. Yalnız imza değiştiyse duyurusuz yerinde çizim. */
   function degisimUygula(t, zorla, imzaDegisti) {
     var an = simdi(), j = t.j, anl = gorunenAnahtar(j, an);
     if (anl !== t.cizili) {
@@ -2926,6 +2972,18 @@
       }
       yerindeCiz(j, t.ev);
       if (zorla || !sessiz) duyur(degisimDuyurusu(j, an));
+      return;
+    }
+    var ic = icerikImza(j);
+    if (ic !== t.icerik) {
+      var im = L('Bu gönderi başka bir ekranda değişti.', 'This post was changed on another screen.');
+      if (!zorla && (t.bekleyen || ugrasiyor())) {
+        if (ic !== t.uyarilanIcerik) { t.uyarilanIcerik = ic; t.bekleyen = true; degisimUyari(im); duyur(im); }
+        tazelePlan();
+        return;
+      }
+      yerindeCiz(j, t.ev);
+      duyur(zorla ? im + ' ' + guncelMetni(j, an) : im);
       return;
     }
     if (zorla ? (t.bekleyen || imzaDegisti) : (imzaDegisti && !t.bekleyen && !ugrasiyor())) {
@@ -3596,6 +3654,8 @@
       } else if (secili === 'simdi') {
         govde.run_at = isoAl(simdi());
       }
+      // hesap-2: ekranda görünen işin özeti ve saati; başka ekranda değiştiyse sunucu 409 changed döner (eski sunucuda ozet yok, alan gitmez)
+      if (j.ozet) govde.gorulen = { ozet: j.ozet, run_at: j.run_at || null };
       btn.setAttribute('aria-busy', 'true');
       api('POST', '/publish/jobs/' + j.id + (secenek.retry ? '/retry' : '/approve'), govde).then(function (res) {
         btn.removeAttribute('aria-busy');
@@ -3609,6 +3669,8 @@
         }
         var kod = hataKodu(res);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
+        // hesap-2: güncel hâl yeniden çizilir (onay kutusu boş), odak nottadır
+        if (kod === 'changed') { bekleyenNot = { tur: 'uyari', metin: hataMetni(kod) }; return yenile(j.id); }
         // Yüklenen dosyalar ~7 gün saklanır: worker uzak tarihi run_at + max_days ile reddeder (yalnız sayı okunur)
         var gunS = kod === 'run_at' && res.data ? Math.floor(Number(res.data.max_days)) : 0;
         var p = uyariKutu('hata', [gunS > 0 && gunS < 100
