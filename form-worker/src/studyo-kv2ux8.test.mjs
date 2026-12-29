@@ -1,6 +1,6 @@
 // node --test src/studyo-kv2ux8.test.mjs — 30.12 Kısa video kv2ux8 · İndirme ve ses durumları [KE + KS].
 //   1 [cikis 6.1]  ilerlemede kalan süre: "%16 · yaklaşık 13 sn kaldı" (yalnız görünür); meşgul düğmenin etiketi değişmez.
-//   2 [cikis 7.1]  tarayıcı video kaydedemiyorsa neden İndir'in hemen altında ck-uyari; düğme "Kareyi indir (PNG)".
+//   2 [cikis 7.1]  tarayıcı video kaydedemiyorsa neden İndir'in hemen altında ck-uyari; düğme "Bu kareyi indir (PNG)".
 //   3 [cikis 7.2]  kayıt hatasında ikinci eylem "Bu kareyi indir (PNG)"; metinler tek kareden söz eder (Görsel'de çoğul kalır).
 //   4 [sahne 10.1] ses hatası kutuda: aynı metin + "Kod:" + "Yeniden dene"; yeniden deneme bugünkü hak onayından geçer.
 //   5 [sahne 10.3] "▶ ile dinle" yerine "Sesli önizlemeyi aç": baştan, sesli oynatır ve önizlemeye kaydırır.
@@ -90,7 +90,7 @@ function ksOrtam({ en = false, sesAcik = true, hazir = 3, n = 5, kit = true, for
       return new Promise((r) => { cevap = (v) => { if (v === "iptal") ib.click(); if (v === "tamam") tb.click(); dl.returnValue = v === "zemin" ? "iptal" : v; r(v === "tamam"); }; }); } };
   }
   const ctx = { EN: en, MOD: "video", VID: true, T: en ? TEN : T, d: doc, el: el(doc), dugme: dugmeF(doc), ikon: () => new E("svg", doc), pasif, pasifMi, dby, nedenP, grup, ipucuVer() {}, guncelle() {}, bul: (l, id) => l.find((x) => x.id === id) || null,
-    dk: (x) => String(x), girisYol: () => "/giris", hesapYolu: () => "/hesap", tekil: (i) => i + 1 + ". sahne", sesOlustur() { K.olustur = (K.olustur || 0) + 1; },
+    dk: (x) => String(x), girisYol: () => "/giris", hesapYolu: () => "/hesap", tekil: (i) => i + 1 + ". sahne", sesOlustur() { K.olustur = (K.olustur || 0) + 1; if (K.basla) K.basla(); },
     S: { durum: (m) => K.durum.push(m), azHareket: () => true, hak: () => hak }, M: { audioContext: () => ({ state: "running" }), videoFormat: () => (format ? { ext: "mp4" } : null) },
     get st() { return st; }, get R() { return R; } };
   vm.runInNewContext(KSK, { window, Promise, setTimeout, clearTimeout, Date, Array, Object, JSON, String, Math });
@@ -136,7 +136,7 @@ test("1) ilerleme: yüzde + kalan süre (TR + EN); süre bilinmiyorsa ve biterke
   const e = keOrtam({ en: true }); e.kur(); e.ctx.st.toplam = 15; e.api.ilerleYaz(0.16); assert.equal(e.ctx.R.yuzde.textContent, "16% · about 13 s left");
 });
 
-test("2) kayıt desteklenmiyor: neden İndir'in hemen altındaki kit uyarısında, düğme 'Kareyi indir (PNG)' (TR + EN); destek varsa ve Görsel'de eskisi gibi", () => {
+test("2) kayıt desteklenmiyor: neden İndir'in hemen altındaki kit uyarısında, düğme 'Bu kareyi indir (PNG)' (TR + EN); destek varsa ve Görsel'de eskisi gibi", () => {
   const o = keOrtam({ ext: null }); const son = o.eylem.appendChild(new E("button", o.doc, "btn kr-yayinla")); o.eylem.cocuk = []; son.parentNode = null;
   const { g, ana, k } = (() => { const g = o.api.indirKur(); o.eylem.appendChild(g); o.eylem.appendChild(son); const k = o.api.aktarKur(); o.doc.body.appendChild(k); return { g, ana: g.cocuk[0], k }; })();
   assert.deepEqual(eylemSira(o.eylem), [g.className.split(" ").find((x) => /^kr-/.test(x)), "kr-kayit-yok", "kr-yayinla"], "neden İndir'in hemen ardında, Yayınla'dan önce");
@@ -144,12 +144,12 @@ test("2) kayıt desteklenmiyor: neden İndir'in hemen altındaki kit uyarısınd
   assert.ok(n.sinifVar("ck-uyari") && n.sinifVar("ck-uyari--uyari")); assert.equal(n.querySelector(".ck-uyari__baslik").textContent, "Bu tarayıcı video kaydedemiyor.");
   assert.equal(n.querySelector(".ck-uyari__metin").textContent, "Ekrandaki kareyi PNG olarak indirebilirsin. Video için Chrome ya da Safari’nin güncel sürümünü kullan.");
   assert.equal(n.getAttribute("role"), null); assert.equal(ana.getAttribute("aria-describedby"), n.id);
-  assert.equal(ana.textContent, "Kareyi indir (PNG)"); assert.equal(ana.getAttribute("aria-label"), null, "görünen metin = ad"); assert.equal(o.ctx.R.indirEk.hidden, true);
+  assert.equal(ana.textContent, "Bu kareyi indir (PNG)"); assert.equal(ana.getAttribute("aria-label"), null, "görünen metin = ad"); assert.equal(o.ctx.R.indirEk.hidden, true);
   assert.equal(k.querySelector(".kr-kayit-yok"), null, "neden iki yerde değil"); ana.click(); assert.deepEqual(o.K.aktar, ["pngAktar"]);
-  const e = keOrtam({ ext: null, en: true }); const ee = e.kur(); assert.equal(ee.ana.textContent, "Download frame (PNG)");
+  const e = keOrtam({ ext: null, en: true }); const ee = e.kur(); assert.equal(ee.ana.textContent, "Download this frame (PNG)");
   assert.equal(e.eylem.querySelector(".kr-kayit-yok").textContent, "This browser can’t record video.You can download the frame on screen as PNG. For video, use an up-to-date Chrome or Safari.");
   const v = keOrtam(); const vv = v.kur(); assert.equal(vv.ana.textContent, "İndirMP4"); assert.equal(v.eylem.querySelector(".kr-kayit-yok"), null);
-  const gr = keOrtam({ vid: false, ext: null }); const gg = gr.kur(); assert.ok(gg.ana.textContent.startsWith("İndir") && !gg.ana.textContent.includes("Kareyi")); assert.equal(gr.eylem.querySelector(".kr-kayit-yok"), null);
+  const gr = keOrtam({ vid: false, ext: null }); const gg = gr.kur(); assert.ok(gg.ana.textContent.startsWith("İndir") && !/kareyi/i.test(gg.ana.textContent)); assert.equal(gr.eylem.querySelector(".kr-kayit-yok"), null);
 });
 
 test("3) kayıt hatası: ikinci eylem 'Bu kareyi indir (PNG)' yalnız kayıt kodlarında; basınca pngAktar, odak İndir'e; metinler tekil, Görsel çoğul", () => {
@@ -195,10 +195,33 @@ test("4) 'Yeniden dene' onaysız ücretli çağrı yapmaz: önce hak onayı, 'Va
   yeniden(o).click(); yeniden(o).click(); assert.equal(o.K.dialog.length, 1, "çift tık tek pencere"); assert.equal(o.K.olustur || 0, 0);
   const d = o.K.dialog[0]; assert.equal(d.baslik, "Seslendirme 1 hak kullanır."); assert.equal(d.metin, HAK_TR); assert.equal(d.tamam, "Onayla · 1 hak"); assert.equal(d.iptal, "Vazgeç"); assert.equal(d.donus[0], yeniden(o));
   o.cevap("iptal"); await bekle(0); assert.equal(o.K.olustur || 0, 0); assert.equal(kutu(o).hidden, false, "vazgeçince hata durur");
-  yeniden(o).click(); o.cevap("tamam"); await bekle(0); assert.equal(o.K.olustur, 1);
-  o.ks.SES.iptal = {}; o.ks.sesYaz(); assert.equal(o.doc.activeElement, o.R.sesIl.querySelector("button")); o.ks.SES.iptal = null;
+  o.K.basla = () => uretim(o); yeniden(o).click(); o.cevap("tamam"); await bekle(0); assert.equal(o.K.olustur, 1);
+  assert.equal(o.doc.activeElement, iptalB(o)); assert.equal(o.ks.SES.odakIptal, false);
   const e = ksOrtam({ en: true, hak: { ses: { kalan: 3, limit: 6 } } }); hataVer(e, { kod: "ag" }); yeniden(e).click();
   assert.equal(e.K.dialog[0].metin, "2 scenes, 4 characters will be voiced. This uses 1 voiceover credit for this video; changes within 24 hours use no extra credit. Credits left: 3."); assert.equal(e.K.dialog[0].tamam, "Confirm · 1 credit");
+});
+
+/* gerçek sesOlustur gibi: iptal işareti kurulur ve sesYaz aynı anda çağrılır */
+function uretim(o) { o.ks.SES.iptal = {}; o.ks.sesNot(""); o.ks.sesYaz(); }
+const iptalB = (o) => o.R.sesIl.querySelector("button");
+test("4) seslendirme bitince odak 'İptal'le birlikte kaybolmaz: hata → 'Yeniden dene', başarı → 'Sesli önizlemeyi aç', iptal → 'Seslendir', hak bitti → görünen bağlantı", () => {
+  const bitir = (o, f) => { uretim(o); iptalB(o).focus(); if (f) f(); o.ks.SES.iptal = null; o.ks.sesYaz(); return o.doc.activeElement; };
+  const hata = (o, e) => () => { const m = o.ks.sesHata(e); o.ks.sesNot(m, "hata"); };
+  const h = ksOrtam(); assert.equal(bitir(h, hata(h, { kod: "ag" })), yeniden(h));
+  const b = ksOrtam({ hazir: 5 }); assert.equal(bitir(b), b.R.sesOnizleB);
+  const i = ksOrtam(); assert.equal(bitir(i), i.R.sesOlustur, "iptal");
+  const s = ksOrtam(); assert.equal(bitir(s, hata(s, { kod: "metin_uzun" })), s.R.sesOlustur, "yeniden denemenin işe yaramadığı kod");
+  const p = ksOrtam({ hak: { plan: "basic", ses: { kalan: 0, limit: 1 } } }); assert.equal(bitir(p), p.R.sesPro);
+  const r = ksOrtam({ hak: { plan: "pro", ses: { kalan: 0, limit: 6 } } }); assert.equal(bitir(r), r.R.sesEk);
+  const k = ksOrtam({ hazir: 5 }); assert.equal(bitir(k, () => { k.st.ses.acik = false; }), k.R.sesAc, "hiçbiri görünmüyorsa anahtar");
+  /* odak başka yerdeyse dokunulmaz */
+  const m = ksOrtam({ hazir: 5 }); uretim(m); const alan = m.doc.body.appendChild(new E("textarea", m.doc)); alan.focus(); m.ks.SES.iptal = null; m.ks.sesYaz(); assert.equal(m.doc.activeElement, alan);
+});
+
+test("4) 'Yeniden dene' üretimi başlatamazsa odak isteği açık kalmaz: sonraki kendiliğinden seslendirme odağı çalmaz", () => {
+  const o = ksOrtam(); o.st.ses.rid = "r1"; o.st.ses.ridSon = Date.now() + 6e4; hataVer(o, { kod: "ag" });
+  yeniden(o).click(); assert.equal(o.K.olustur, 1);
+  const alan = o.doc.body.appendChild(new E("textarea", o.doc)); alan.focus(); uretim(o); assert.equal(o.doc.activeElement, alan);
 });
 
 test("4) oturum açıksa ve yöneticide doğrudan dener; onay penceresi yoksa çağrı yapmaz", async () => {
@@ -240,6 +263,6 @@ test("5) ses hazır: metinde ▶ yok, 'Sesli önizlemeyi aç' yalnız tüm sesle
 test("kaynak: CSP uyumu ve ?v (ses f14, ek f37) dört sayfada", () => {
   for (const s of [KE, KSK]) assert.ok(!/innerHTML|\.style\.(?!setProperty)|\balert\(/.test(s.replace(/\/\*[\s\S]*?\*\//g, "")));
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p);
-    for (const [f, v] of [["studyo-kurgu-ses.js", "f14"], ["studyo-kurgu-ek.js", "f37"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
-  for (const p of [...readdirSync(S), ...readdirSync(new URL("en/", S)).map((x) => "en/" + x)].filter((x) => x.endsWith(".html"))) assert.ok(!/studyo-kurgu-ses\.js\?v=f13\b|studyo-kurgu-ek\.js\?v=f36\b/.test(oku(p)), p);
+    for (const [f, v] of [["studyo-kurgu-ses.js", "f15"], ["studyo-kurgu-ek.js", "f38"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
+  for (const p of [...readdirSync(S), ...readdirSync(new URL("en/", S)).map((x) => "en/" + x)].filter((x) => x.endsWith(".html"))) assert.ok(!/studyo-kurgu-ses\.js\?v=f1[34]\b|studyo-kurgu-ek\.js\?v=f3[67]\b/.test(oku(p)), p);
 });

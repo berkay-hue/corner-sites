@@ -171,7 +171,7 @@ function sesHataAc(m,tur,giris){
 function sesYeniden(tetik){
   var ob=ctx.R.sesOlustur;if(!ctx.st||SES.iptal||SES.soruyor||!ob||ob.hidden||pasifMi(ob))return;
   var hb=sesHakBilgi(),yon=!!hb&&hb.limit==null&&hb.sinirsiz===true,bu=ctx.st;
-  var bas=function(){SES.odakIptal=true;sesCtx();sesOlustur()};
+  var bas=function(){SES.odakIptal=true;sesCtx();sesOlustur();SES.odakIptal=false};
   if(ridGecerli()||yon){bas();return}
   var O=window.ckOdak,ck=window.ck,v=O&&typeof O.onayDialog==='function';
   if(!v&&!(ck&&typeof ck.onayla==='function')){sesKartaGit();return}
@@ -244,7 +244,7 @@ function sesYaz(){
   /* kvux11 inceleme #1: seslendirme sürerken engellenen yolun kartta bıraktığı neden, seslendirme bitince (yalnız hâlâ o metin duruyorsa) silinir */
   if(!is&&SES.bitince){var bt=SES.bitince;SES.bitince=null;bt.forEach(function(f){try{f()}catch(e){}})}
   [ctx.R.sesSec,ctx.R.sesDinle,ctx.R.sesHizli].forEach(function(b){dby(b,ctx.R.sesSay.id,is)});if(is)ctx.R.sesSay.parentNode.parentNode.setAttribute('aria-busy','true');else ctx.R.sesSay.parentNode.parentNode.removeAttribute('aria-busy');
-  ctx.R.sesIl.hidden=!is;
+  var ilOdak=!is&&ctx.R.sesIl.contains(d.activeElement);ctx.R.sesIl.hidden=!is;
   var ob=ctx.R.sesOlustur,sp=ob.querySelector('span'),rg=ridGecerli(),hb=sesHakBilgi(),yon=!!hb&&hb.limit==null&&hb.sinirsiz===true;  /* 23.12 yönetici: hak metni yok */
   /* hak yoksa (ve oturum yoksa) düğme yerine hak bitti paneli */
   var bitti=!rg&&(SES.hakYok||(hb&&hb.kalan<=0));
@@ -269,6 +269,11 @@ function sesYaz(){
   if(ctx.R.sesOnizleB)ctx.R.sesOnizleB.hidden=!(acik&&ctx.st.ses.acik&&!is&&n&&!e);
   /* "Yeniden dene" kutusu kapanınca klavye odağı kaybolmasın: görünen "İptal"e geçer */
   if(is&&SES.odakIptal){SES.odakIptal=false;var ib=ctx.R.sesIl.querySelector('button');if(ib&&ib.focus)ib.focus()}
+  /* seslendirme bitince "İptal" gizlenir; odak ondaysa görünen sonraki eyleme geçer (başka yerdeki odağa dokunulmaz) */
+  if(ilOdak){
+    var pn=ctx.R.sesPanel&&!ctx.R.sesPanel.hidden,hd=[SH&&!SH.k.hidden&&SH.y,ctx.R.sesOnizleB,ob,pn&&ctx.R.sesPro,pn&&ctx.R.sesEk,ctx.R.sesAc].filter(function(x){return x&&!x.hidden})[0];
+    if(hd)hd.focus();
+  }
   if(du==='kapali'){if(ctx.R.sesNot.textContent!==T('Seslendirme yakında.','Voiceover coming soon.'))sesNot(T('Seslendirme yakında.','Voiceover coming soon.'))}
   else if(acik&&ctx.st.ses.acik&&!is&&!ctx.R.sesNot.classList.contains('not-hata')&&!ctx.R.sesNot.classList.contains('not-uyari')){
     var m=!n?T('Seslendirilecek metin yok; sahnelere metin yaz.','There’s no text to read; add text to your scenes.')

@@ -63,7 +63,7 @@ function indirKur(){
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
   var b=el('button','btn btn-ana kr-indir-ana');b.type='button';b.setAttribute('data-birincil','');
   /* kv2ux8: video kaydedilemiyorsa düğme ne indirdiğini kendi adında söyler; görünen metin erişilebilir addır, rozet yok */
-  b.appendChild(ikon('indir'));b.appendChild(el('span','kr-indir-ad',VID&&!vidFormat()?T('Kareyi indir (PNG)','Download frame (PNG)'):T('İndir','Download')));
+  b.appendChild(ikon('indir'));b.appendChild(el('span','kr-indir-ad',VID&&!vidFormat()?T('Bu kareyi indir (PNG)','Download this frame (PNG)'):T('İndir','Download')));
   R.indirEk=el('span','kr-indir-ek');b.appendChild(R.indirEk);
   b.addEventListener('click',function(){if(!pasifMi(b))ctx.aktar(ana.fn)});
   R.indirB=b;R[ana.ref]=b;g.appendChild(b);indirYaz(ctx.st?ctx.st.sahneler.length:0);
@@ -87,7 +87,7 @@ function indirKur(){
 /* ana parçanın rozetini ve erişilebilir adını tazeler ("PDF" · "İndir, tüm slaytlar: PDF, 7 sayfa"; görünen metin adın içinde, WCAG 2.5.3); ozetYaz çağırır.
    inceleme: ad aria-label'da tek metin (ayrı gizli span flex öğesi olduğundan tarayıcı "İndir , tüm…" diye fazladan boşluk koyuyordu) */
 function indirYaz(n){var R=ctx.R,a=INDIR[0],b=R.indirB;if(!R.indirEk)return;
-  /* kvux13: Video'da rozet kaydın biçimi (MP4 / WebM), ad "İndir, video: MP4"; kv2ux8: kayıt yoksa ad "Kareyi indir (PNG)" (indirKur), rozet gizli */
+  /* kvux13: Video'da rozet kaydın biçimi (MP4 / WebM), ad "İndir, video: MP4"; kv2ux8: kayıt yoksa ad "Bu kareyi indir (PNG)" (indirKur), rozet gizli */
   if(VID){var f=vidFormat(),bc=f?(f.ext==='mp4'?'MP4':'WebM'):'';R.indirEk.textContent=bc;R.indirEk.hidden=!f;
     if(b){if(f)b.setAttribute('aria-label',T('İndir, video: ','Download, video: ')+bc);else b.removeAttribute('aria-label')}return}
   if(tekMi()){R.indirEk.textContent='PNG';if(b)b.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
