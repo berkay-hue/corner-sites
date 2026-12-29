@@ -117,11 +117,12 @@ test("4 UX-5: meta her genişlikte Tür · süre · boyut · en×boy; title tam 
   assert.ok(!KOD.includes("metaDuzen"), "sıra genişliğe bağlı değil");
 });
 
-test("5 UX-11: dama yalnız yüklenmiş logo karesinde, iki yüzey belirtecinden; forced-colors'ta kalkar", () => {
+test("5 UX-11: dama yalnız yüklenmiş logo karesinde, belirteçlerden; forced-colors'ta kalkar", () => {
   const s = ".vk-kart .vk-kucuk--logo.vk-kucuk--resim", b = govde(s);
-  assert.ok(b.includes("conic-gradient(var(--surface) 25%,transparent 0 50%,var(--surface) 0 75%,transparent 0)"), b);
-  assert.ok(!/#[0-9a-f]{3,8}|rgb|hsl/i.test(b), "sabit renk yok");
-  assert.ok(govde(".vk-kucuk").includes("background:var(--yuzey-2)"), "ikinci ton zemin");
+  /* kt2ux8b: beyaz logo da seçilsin diye iki ton da kenar belirtecinden (ölçü smc-kutuphane-kt2ux8b.test.mjs) */
+  assert.match(b, /^background-image:conic-gradient\(color-mix\(in srgb,var\(--edge\) \d+%,var\(--surface\)\) 25%,/);
+  assert.ok(!/#[0-9a-f]{3,8}|rgb\(|hsl/i.test(b), "sabit renk yok");
+  assert.ok(govde(".vk-kucuk").includes("background:var(--yuzey-2)"), "resim gelene kadarki zemin");
   assert.equal(govde(s, medya("(forced-colors:active)")), "background-image:none");
 });
 
@@ -152,9 +153,9 @@ test("korunan: kart düğmeleri ve sekme sırası değişmez; uzantı odak almaz
 test("?v: varlik.css f43, varlik-sayfa.js f52, aivideo-klip-arayuz.js f42 (VCSS f43); TR + EN aynı, eskisi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('/assets/varlik.css?v=f49"') && h.includes('/assets/varlik-sayfa.js?v=f58"'), p);
+    assert.ok(h.includes('/assets/varlik.css?v=f51"') && h.includes('/assets/varlik-sayfa.js?v=f58"'), p);
     assert.ok(!/varlik\.css\?v=f4[12]"|varlik-sayfa\.js\?v=f5[01]"/.test(h), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f48"'), p);
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f49'"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f50"'), p);
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f51'"));
 });

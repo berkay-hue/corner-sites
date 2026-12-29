@@ -105,7 +105,7 @@ test("a3) Kütüphane düğmeleri yalnız kutAcik() arkasında (kurgu, kurgu-ek,
   assert.match(KURGU, /if\(kutAcik\(\)\)k\.appendChild\(kutDugme\(i\)\);/);
   assert.match(KURGU, /if\(ka\)\{\s*var b=kutDugme\(i,'btn-cizgi'\)/);
   assert.match(KURGU, /var yok=!s\.gorsel&&!s\.bekleyen&&!!s\.varlikYok,ka=kutAcik\(\);\s*if\(!yok&&!ka\)return k;/);
-  assert.match(KURGU, /function kutAc\(tur,acan,cb\)\{if\(!kutAcik\(\)\)return;/);
+  assert.match(KURGU, /function kutAc\(tur,acan,cb,secili\)\{if\(!kutAcik\(\)\)return;/);
   assert.match(KURGU, /function kutAcik\(\)\{var h=window\.smcHak;return !!\(h&&h\.kutuphane&&h\.kutuphane\.acik===true\)\}/);
   assert.match(MEDYA, /function kutAcik\(\)\{var h=window\.smcHak;return !!\(h&&h\.kutuphane&&h\.kutuphane\.acik===true\)\}/);
   // kurgu-ek: kr-kut-ac yalnız kutKur içinde, kutAcik değilse çıkar; "on" henüz eklenmemişken insertBefore atmaz
@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f63", "studyo-kurgu-ek.js": "f32", "studyo-medya.js": "ap23", "studyo-kurgu.css": "f27" };
+  const BEK = { "studyo-kurgu.js": "f65", "studyo-kurgu-ek.js": "f34", "studyo-medya.js": "ap23", "studyo-kurgu.css": "f29" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {

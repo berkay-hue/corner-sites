@@ -73,14 +73,14 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f54", "studyo-kabuk.js": "f70", "hak-cip.js": "f43", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f63", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
+    "studyo.css": "f54", "studyo-kabuk.js": "f70", "hak-cip.js": "f43", "studyo-araclar.js": "f16", "studyo-araclar.css": "f15", "studyo-kurgu.js": "f65", "studyo-medya.js": "ap23", "studyo-motor.js": "f10",
     "studyo-blog.js": "f40", "studyo-linkedin.js": "f38", "smc-ses.js": "f11", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f115", "ust-hesap.js": "f55", "studyo-hesap.css": "f19",
     "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f38", "theme.js": "f28", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f75", "chatbot.js": "f62", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f42", "seo-analiz.js": "f25",
     "studyo-kuyruk.js": "f50", "studyo-video.css": "f39", "studyo-gorsel.css": "f28", "smc-admin.js": "a47", "smc-app.css": "f7",
     "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f54",
-    "panel.js": "f28", "boot.css": "f5", "studyo-kurgu.css": "f27", "studyo-kurgu-ses.js": "f13", "studyo-kurgu-ek.js": "f32", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
+    "panel.js": "f28", "boot.css": "f5", "studyo-kurgu.css": "f29", "studyo-kurgu-ses.js": "f13", "studyo-kurgu-ek.js": "f34", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp6",
     "rakip-radar.js": "f27", "rakip-radar.css": "f15", "rakip-radar-ornek.js": "f1",
@@ -121,7 +121,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f11", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
-    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f48",
+    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f50",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };

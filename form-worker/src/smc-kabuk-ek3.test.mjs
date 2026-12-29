@@ -287,7 +287,7 @@ test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski s�
   /* [yeni, eski, yükleyen HTML (kit/assets dışı)] */
   const V = { "theme.js": ["f28", "f27", 59], "panel.js": ["f28", "f27", 59], "ust-hesap.js": ["f55", "f54", 43], "smc-hesap.js": ["f115", "f114", 33], "smc-hesap.css": ["f75", "f74", 12],
     "studyo-video.css": ["f39", "f38", 2], "studyo-gorsel.css": ["f28", "f27", 2],
-    "studyo-kurgu.js": ["f63", "f60", 4], "studyo-kurgu-ek.js": ["f32", "f27", 4] };
+    "studyo-kurgu.js": ["f65", "f64", 4], "studyo-kurgu-ek.js": ["f34", "f33", 4] };
   for (const [f, [y, e, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
