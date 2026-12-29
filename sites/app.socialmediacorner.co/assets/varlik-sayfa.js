@@ -1,5 +1,5 @@
-/* varlik-sayfa.js?v=f49 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
-   f49 (kt2ux4): #marka-kit gelişinde kit satırı bir kez kaydırılır, odak özet satırında, ızgara itilmez. Partide tek logo varsa ve
+/* varlik-sayfa.js?v=f50 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f50 (kt2ux4): #marka-kit gelişinde kit satırı bir kez kaydırılır, odak özet satırında, ızgara itilmez. Partide tek logo varsa ve
    kitte logo yoksa bitiş toast'ında ya da hatalı partinin özetinde "Marka kitine ekle". Boş kütüphanede yuvada "Logo yükle" önce.
    Yeni dizeler: Marka kitine ekle / Add to brand kit, Logo marka kitine eklendi. / Logo added to your brand kit., Marka kitinde zaten
    bir logo var; değiştirilmedi. / Your brand kit already has a logo, so nothing changed.

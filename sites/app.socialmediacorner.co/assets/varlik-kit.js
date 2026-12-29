@@ -1,4 +1,4 @@
-/* varlik-kit.js?v=f6 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+/* varlik-kit.js?v=f7 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
    f6 (kt2ux4): #marka-kit gelişinde kaydırma ve odak sayfanındır (a.gelis; odak görünür özet satırında). logoEkle(id): güncel kit
    önbelleksiz okunur, yalnız logo_id eklenir; okunamazsa ya da kitte logo varsa yazılmaz, çift çağrı tek PUT. Kartta logoYok/logoKoy.
    Kütüphane boşken (a.kutBos) yuvada "Logo yükle" önce. Yuva zemini temadan bağımsız (--ana/--koyu). Seçiciye secili verilir.

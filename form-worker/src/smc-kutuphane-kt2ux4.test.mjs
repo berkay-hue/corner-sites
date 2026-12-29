@@ -1,6 +1,6 @@
-// node --test src/smc-kutuphane-kt2ux4.test.mjs — Kütüphane kt2ux4 (29.12): marka kiti gelişi ve logo. Yalnız istemci (varlik-kit.js f6,
-// varlik-sayfa.js f49, varlik.css f40 + VCSS eşi aivideo-klip-arayuz.js f39; yükleyici sabitleri studyo-kurgu-ek.js f29, aivideo.js f95,
-// editor-ses.js f9). 1 Ç2: #marka-kit gelişi · 2 OZ-5: partideki tek logo "Marka kitine ekle" · 3 OZ-6: yuva zemini temadan bağımsız ·
+// node --test src/smc-kutuphane-kt2ux4.test.mjs — Kütüphane kt2ux4 (29.12): marka kiti gelişi ve logo. Yalnız istemci (varlik-kit.js f7,
+// varlik-sayfa.js f50, varlik.css f41 + VCSS eşi aivideo-klip-arayuz.js f40; yükleyici sabitleri studyo-kurgu-ek.js f30, aivideo.js f96,
+// editor-ses.js f10). 1 Ç2: #marka-kit gelişi · 2 OZ-5: partideki tek logo "Marka kitine ekle" · 3 OZ-6: yuva zemini temadan bağımsız ·
 // 4 OZ-2: boş kütüphanede "Logo yükle" önce · 5 metin: "yeniden dene" · 6 seçiciye secili
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -287,8 +287,8 @@ test("5–6: VK'de 'tekrar dene' yok; seçiciye kayıtlı logo secili olarak gid
   for (const y of ["vk-kit-yuva--ana", "vk-kit-yuva--koyu"]) metinli(sinifli(t.kk.kok, y)[0], "Kütüphaneden seç").click();
   await bekle(); assert.deepEqual(acilan.map((o) => o.secili == null ? null : String(o.secili)), [null, "992"]);
 });
-test("?v: kt2ux4 dosyaları TR ve EN sayfalarda yeni; yükleyici sabitleri kit f6", () => {
-  for (const s of ["kutuphane.html", "en/library.html"]) { const h = oku(s); for (const x of ["varlik.css?v=f40", "varlik-kit.js?v=f6", "varlik-sayfa.js?v=f49"]) assert.ok(h.includes(x), s + " " + x); }
-  for (const f of ["studyo-kurgu-ek.js", "aivideo.js"]) assert.ok(oku("assets/" + f).includes("KIT_V='f6'"), f);
-  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f6')"));
+test("?v: kt2ux4 dosyaları TR ve EN sayfalarda yeni; yükleyici sabitleri kit f7", () => {
+  for (const s of ["kutuphane.html", "en/library.html"]) { const h = oku(s); for (const x of ["varlik.css?v=f41", "varlik-kit.js?v=f7", "varlik-sayfa.js?v=f50"]) assert.ok(h.includes(x), s + " " + x); }
+  for (const f of ["studyo-kurgu-ek.js", "aivideo.js"]) assert.ok(oku("assets/" + f).includes("KIT_V='f7'"), f);
+  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f7')"));
 });
