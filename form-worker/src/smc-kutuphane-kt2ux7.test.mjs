@@ -219,9 +219,9 @@ test("3 inceleme: Yeniden dene ve İndir, önceki denemenin notunu kaldırır (p
   assert.ok(kes(KOD, "function indir(").includes("if(dOn&&dOn.open&&onId===id)onizNot('');"));
 });
 test("3 VE-3: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki/sonraki saklanan komşuyla sürer; odak yandaki karta", () => {
-  const t = { cikan: [], kota: 0, toast: [], odak: [] }, kart = (id) => ({ getAttribute: () => id, contains: (x) => x === "ic" + id });
-  const k = ["1", "2", "3"].map(kart); k.forEach((x, i) => { x.nextElementSibling = k[i + 1] || null; x.previousElementSibling = k[i - 1] || null; });
-  const c = vm.createContext({ str, S: {}, L: (tr) => tr, d: { activeElement: "ic2" }, bul: (id) => c.l.find((v) => v.id === id), kartBul: (id) => k[id - 1], onizlenir: () => true, gorunen: () => c.l,
+  const t = { cikan: [], kota: 0, toast: [], odak: [] }, kart = (id) => ({ id, sinif: [], classList: { add(s) { this.k.sinif.push(s); } }, getAttribute() { return this.id; }, removeAttribute() { this.id = null; }, contains: (x) => x === "ic" + id });
+  const k = ["1", "2", "3"].map(kart); k.forEach((x, i) => { x.nextElementSibling = k[i + 1] || null; x.previousElementSibling = k[i - 1] || null; x.classList.k = x; });
+  const c = vm.createContext({ str, S: { get ogeler() { return c.l; } }, L: (tr) => tr, d: { activeElement: "ic2" }, bul: (id) => c.l.find((v) => v.id === id), kartBul: (id) => k[id - 1], onizlenir: () => true, gorunen: () => c.l,
     ogeCikar: (ids) => { t.cikan.push(...ids); c.l = c.l.filter((v) => !ids.includes(v.id)); }, kotaTazele: () => t.kota++, CK: { toast: (o) => t.toast.push(o) }, a: {},
     kartHedef: (id) => (id ? { focus: () => t.odak.push(id) } : null), odakYedek: () => t.odak.push("yedek") });
   c.l = ["1", "2", "3"].map((id) => ({ id, ad: "Dosya " + id }));
@@ -231,10 +231,13 @@ test("3 VE-3: dosyaYok kartı düşürür, kotayı tazeler, toast verir; önceki
   assert.equal(c.k("2", -1), "1"); assert.equal(c.k("2", 1), "3");
   c.y("2"); assert.equal(t.toast.length, 1, "ikinci kez düşmez");
   c.d.activeElement = "ic3"; c.y("3", true); assert.deepEqual(t.cikan, ["2", "3"]); assert.equal(t.kota, 2); assert.equal(t.toast.length, 1, "sessiz: toast yok"); assert.deepEqual(t.odak, ["3"], "sessiz: odak pencerede kalır");
+  /* kt2ux8: sessizde kart yerini görünmez tutar, id'siz olduğu için komşu sayılmaz */
+  assert.deepEqual(k[2].sinif, ["vk-kart--yok"]); assert.equal(k[2].id, null); assert.equal(k[2].inert, true); assert.deepEqual(k[1].sinif, []);
+  c.y("1", true); assert.equal(c.S.onizYok.kart, "2");
 });
 
-test("?v: varlik-sayfa f56, varlik.css f47 (TR/EN), aivideo-klip-arayuz f46 + VCSS f47 (AI Video TR/EN)", () => {
-  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f56")); assert.ok(h.includes("/assets/varlik.css?v=f47")); }
-  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f56")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f47"));
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f46"));
+test("?v: varlik-sayfa f57, varlik.css f47 (TR/EN), aivideo-klip-arayuz f46 + VCSS f47 (AI Video TR/EN)", () => {
+  for (const h of Object.values(H)) { assert.ok(h.includes("/assets/varlik-sayfa.js?v=f58")); assert.ok(h.includes("/assets/varlik.css?v=f49")); }
+  assert.ok(oku("assets/varlik-sayfa.js").startsWith("/* varlik-sayfa.js?v=f58")); assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("/assets/varlik.css?v=f49"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes("/assets/aivideo-klip-arayuz.js?v=f48"));
 });

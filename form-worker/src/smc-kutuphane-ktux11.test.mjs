@@ -347,7 +347,7 @@ test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür
 test("?v: varlik-sayfa.js f42, varlik-cop.js f10 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f56"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f58"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
   }
   assert.ok(SAYFA.slice(0, SAYFA.indexOf("*/")).includes("f42 (ktux11 inceleme"), "başlıkta f42 notu (ktux11b: üstte f43 notu)");
   assert.ok(COP.startsWith("/* varlik-cop.js?v=f10 "));

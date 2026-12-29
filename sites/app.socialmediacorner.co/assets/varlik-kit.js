@@ -1,4 +1,6 @@
-/* varlik-kit.js?v=f7 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+/* varlik-kit.js?v=f9 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+   f9 (kt2ux8 inceleme): yalnız seçici sürümü (kutuphane-secici.js f5).
+   f8 (kt2ux8): yalnız seçici sürümü (kutuphane-secici.js f4).
    f6 (kt2ux4): #marka-kit gelişinde kaydırma ve odak sayfanındır (a.gelis; odak görünür özet satırında). logoEkle(id): güncel kit
    önbelleksiz okunur, yalnız logo_id eklenir; okunamazsa ya da kitte logo varsa yazılmaz, çift çağrı tek PUT. Kartta logoYok/logoKoy.
    Kütüphane boşken (a.kutBos) yuvada "Logo yükle" önce. Yuva zemini temadan bağımsız (--ana/--koyu). Seçiciye secili verilir.
@@ -196,7 +198,7 @@ function varlikAl(){var X=kok.smcVarlik;return X&&typeof X.blobUrl==='function'?
 function seciciAl(){
   var M=kok.ckModul&&kok.ckModul['kutuphane-secici'];if(M)return Promise.resolve(M);
   var Y=kok.ckModulAl||function(a,v){return import('/assets/'+a+'?v='+v)};
-  return Promise.resolve().then(function(){return Y('kutuphane-secici.js','f3')}).then(function(){var M2=kok.ckModul&&kok.ckModul['kutuphane-secici'];if(!M2)throw new Error('module_load');return M2});
+  return Promise.resolve().then(function(){return Y('kutuphane-secici.js','f5')}).then(function(){var M2=kok.ckModul&&kok.ckModul['kutuphane-secici'];if(!M2)throw new Error('module_load');return M2});
 }
 /* a = {ORNEK, bildir(m,tur), genelHata(j), ornekMi(), ozet (özet satırının durum kabı), kirliDegisti(v), kitDegisti(), korunan() → id[],
    yukleAc(), listeTazele()} → {kok: section#marka-kit (gizli başlar; kit 404/503 ise gizli kalır), tazele(ids), idler()} */
