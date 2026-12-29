@@ -633,8 +633,11 @@
 /* A1-7 + li2ux1: sayaçlar yalnız sınırın %80'inden sonra (studyo-linkedin.js sayacGoster; hidden) */
 :is(#konu-sayac,#hedef-sayac,#stil-sayac)[hidden]{display:none}
 
-/* A1-2 + N5: marka sesi seçiliyken "Yazı tarzı örneği" içinde tek satır (studyo-linkedin.js stilSesYaz) */
+/* A1-2 + N5: marka sesi seçiliyken "Yazının sesi" içinde tek satır (studyo-linkedin.js stilSesYaz) */
 .li-stil-ses{margin:0;color:var(--ink2)}
+
+/* li2ux8 (1.1): "Yazının sesi" özeti üç değeri de söyler; sığmazsa kesilmez, alt satıra iner */
+#stil-acilir>summary .st-ozet{flex:1 1 0;min-width:0;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
 
 /* A5-3 (§2.12): ≤1023 formda yalnız birincil düğme alta yapışık (.li-gonder-dugme; kabuk sabitGozle data-ck-sabit yazar; ≤860 alt
    "Menü" çubuğu payı aşağıda bottom'da). Hak satırı, Turnstile, form notu ve KVKK düğmenin altında doğal yerinde (.li-gonder; ≥1024
@@ -711,3 +714,17 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 /* DZ-18: ekleme şeridi sütunla aynı genişlikte, kalın sol kenarsız (metin aynı) */
 #cubuk-not{width:100%;max-width:none}
 #cubuk-not.not-ok{box-shadow:none}
+
+/* li2ux8 (7.1): ≤1023'te duvar varken form tek satır (studyo-linkedin.js formKatla); başlık durur, duvar ilk ekrana çıkar */
+.li-konu-satir{display:none}
+@media (max-width:1023px){
+  .st-izgara:has(>.st-onizle>#d-duvar:not([hidden]))>#form .li-konu-satir{display:flex;align-items:center;gap:var(--s3);min-width:0;margin-top:var(--s3)}
+  #form .li-konu-satir .li-konu-metin{flex:1 1 0;min-width:0;margin:0;overflow:hidden;color:var(--ink2);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-overflow:ellipsis;white-space:nowrap}
+  .li-konu-ac{flex:none;min-height:var(--dokunma)}
+  main#icerik>.st-izgara:has(>.st-onizle>#d-duvar:not([hidden]))>#form:has(.li-konu-satir):not([data-form-acik])>:not(.st-sayfa-bas){display:none}
+}
+/* üretimden sonra gelen duvarda sayfa başa gelir: konu satırı üst çubuğun altında kalmaz (≥640 px yükseklikte duvar başlığı ve düğmesi de sığar;
+   daha kısa ekranda çekirdek duvar başlığına kaydırır) */
+@media (max-width:1023px) and (min-height:640px){
+  .st-izgara>#form:has(.li-konu-satir):not([data-form-acik])~.st-onizle #duvar-baslik{scroll-margin-top:100vh}
+}

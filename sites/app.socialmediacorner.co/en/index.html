@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f54">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f18">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f50">
+<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f52">
 </head>
 <body>
 <script src="/assets/panel.js?v=f28" async></script>
@@ -95,7 +95,7 @@
           </div>
         </fieldset>
         <details class="st-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sector, tone and goal<span class="st-ozet"><span data-ozet="sector,tone"></span><span id="hedef-ozet" hidden> · goal set</span></span></summary>
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sector and goal<span class="st-ozet"><span data-ozet="sector"></span><span id="hedef-ozet" hidden> · goal set</span></span></summary>
           <div class="st-acilir-ic">
             <fieldset class="cipler">
               <legend class="st-etiket">Sector</legend>
@@ -110,15 +110,6 @@
                 <span class="cip"><input type="radio" name="sector" id="s-uretim" value="Üretim"><label for="s-uretim">Manufacturing</label></span>
               </div>
             </fieldset>
-            <fieldset class="cipler">
-              <legend class="st-etiket">Tone</legend>
-              <div class="cip-sira">
-                <span class="cip"><input type="radio" name="tone" id="t-samimi" value="samimi" checked><label for="t-samimi">Friendly</label></span>
-                <span class="cip"><input type="radio" name="tone" id="t-profesyonel" value="profesyonel"><label for="t-profesyonel">Professional</label></span>
-                <span class="cip"><input type="radio" name="tone" id="t-ogretici" value="ogretici"><label for="t-ogretici">Educational</label></span>
-                <span class="cip"><input type="radio" name="tone" id="t-cesur" value="cesur"><label for="t-cesur">Bold</label></span>
-              </div>
-            </fieldset>
             <div class="st-alan">
               <label class="st-etiket" for="hedef">Goal of the post <span class="zor">(optional)</span></label>
               <input class="st-girdi" type="text" id="hedef" name="goal" placeholder="E.g. Collect applications, invite to an event" aria-describedby="hedef-sayac hedef-hata">
@@ -128,8 +119,18 @@
           </div>
         </details>
         <details class="st-acilir" id="stil-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Match a writing style<span class="st-ozet" id="stil-ozet"></span></summary>
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Writing voice<span class="st-ozet"><span data-ozet="tone"></span><span id="ses-ozet" hidden></span><span id="ornek-ozet" hidden> · example text added</span><span id="stil-ozet" hidden></span></span></summary>
           <div class="st-acilir-ic">
+            <fieldset class="cipler">
+              <legend class="st-etiket">Tone</legend>
+              <div class="cip-sira">
+                <span class="cip"><input type="radio" name="tone" id="t-samimi" value="samimi" checked><label for="t-samimi">Friendly</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-profesyonel" value="profesyonel"><label for="t-profesyonel">Professional</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-ogretici" value="ogretici"><label for="t-ogretici">Educational</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-cesur" value="cesur"><label for="t-cesur">Bold</label></span>
+              </div>
+            </fieldset>
+            <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Brand voice</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">None</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Browser profile:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Edit</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
             <p class="st-ornek-acik">Paste a piece you like or one of your own posts; we match its voice, sentence length and structure. The content itself is not copied.</p>
             <p class="ipucu li-stil-ses" id="stil-ses" hidden>The selected brand voice’s sample post is used too.</p>
             <div class="st-alan">
@@ -140,7 +141,6 @@
             </div>
           </div>
         </details>
-        <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Brand voice</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">None</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Browser profile:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Edit</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
         <div class="sr" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" aria-label="Leave this field empty" tabindex="-1" autocomplete="off"></label></div>
         <div class="st-gonder li-gonder">
           <div class="st-gonder li-gonder-dugme">
@@ -466,7 +466,7 @@
 <script src="/assets/hak-cip.js?v=f43" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f70" defer></script>
 <script src="/assets/ust-hesap.js?v=f55" defer></script>
-<script src="/assets/studyo-linkedin.js?v=f48" defer></script>
+<script src="/assets/studyo-linkedin.js?v=f50" defer></script>
 <script src="/assets/studyo-linkedin-yayin.js?v=f26" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>
