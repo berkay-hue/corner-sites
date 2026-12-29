@@ -608,9 +608,9 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
 });
 
-test('L6 ?v: studyo-linkedin.css f45, -yayin.js f25 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L6 ?v: studyo-linkedin.css f46, -yayin.js f26 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f45'], ['studyo-linkedin-yayin.js', 'f25']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f46'], ['studyo-linkedin-yayin.js', 'f26']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -873,12 +873,12 @@ test('li2ux4 Y-1: tarih seçildikten sonra medya eklenirse neden hemen görünü
   assert.equal(h.hidden, true); assert.equal(t.id('li-yy-tarih').getAttribute('aria-invalid'), null);
 });
 
-test('li2ux4 Y-1: sunucu max_days dönerse kutu, ipucu ve seçici aynı sayıyı söyler (TR + EN, tekil)', async () => {
+test('li2ux4 Y-1: sunucu max_days dönerse alan altı hata, ipucu ve seçici aynı sayıyı söyler (TR + EN, tekil)', async () => {
   for (const en of [false, true]) for (const n of [4, 1]) {
     const t = await planAc({ en, ek: VIDEO, yanit: (yol) => (/approve$/.test(yol) ? [400, { ok: false, error: 'run_at', max_days: n }] : null) });
     tarihGir(t, Date.now() + 5 * GUN);
     gb(t).click(); await bekleN();
-    const k = cik(t).textContent;
+    const k = t.id('li-yy-hata').textContent;
     const gun = en ? n + (n === 1 ? ' day ' : ' days ') : n + ' gün ';
     assert.ok(k.includes((en ? 'at most ' : 'en fazla ') + gun), k);
     assert.ok(!/180/.test(k), k);
@@ -888,6 +888,64 @@ test('li2ux4 Y-1: sunucu max_days dönerse kutu, ipucu ve seçici aynı sayıyı
     const once = post(t);
     gb(t).click(); await bekleN();
     assert.equal(post(t), once);
+  }
+});
+
+test('li2ux4 Y-1 inceleme: max_days reddinde "daha yakın gün" yalnız tarih alanında; kutu işin nerede kaldığını söyler; tarih düzelince bayat cümle kalmaz', async () => {
+  for (const en of [false, true]) {
+    const t = await planAc({ en, ek: VIDEO, yanit: (yol) => (/approve$/.test(yol) ? [400, { ok: false, error: 'run_at', max_days: 4 }] : null) });
+    tarihGir(t, Date.now() + 5 * GUN);
+    gb(t).focus(); gb(t).click(); await bekleN();
+    const h = t.id('li-yy-hata'), ti = t.id('li-yy-tarih'), bayat = en ? /closer day/ : /Daha yakın/;
+    const kal = en ? 'The post stayed in the queue awaiting approval.' : 'Gönderi onay bekliyor olarak kuyrukta kaldı.';
+    assert.equal(h.hidden, false); assert.match(h.textContent, bayat);
+    assert.equal(ti.getAttribute('aria-invalid'), 'true');
+    assert.equal(cik(t).querySelector('.ck-uyari__metin').textContent, kal);
+    assert.ok(cik(t).querySelector('a.li-yy-bag'));
+    assert.equal(t.durum[t.durum.length - 1], kal);
+    assert.equal(t.belge.activeElement, ti, 'odak düzeltilecek alanda');
+    tarihGir(t, Date.now() + 3 * GUN);
+    assert.equal(h.hidden, true); assert.doesNotMatch(cik(t).textContent, bayat);
+    assert.equal(cik(t).querySelector('.ck-uyari__metin').textContent, kal, 'iş hâlâ kuyrukta');
+  }
+});
+
+test('li2ux4 inceleme: tarih kutuda reddedildiyse (istemci saati farklı) tarih değişince neden kalkar', async () => {
+  for (const [yol, kal] of [[/approve$/, 'Gönderi onay bekliyor olarak kuyrukta kaldı.'], [/jobs$/, null]]) {
+    const t = await planAc({ ek: VIDEO, yanit: (y, m) => (m === 'POST' && yol.test(y) ? [400, { ok: false, error: 'run_at' }] : null) });
+    tarihGir(t, Date.now() + 3 * GUN);
+    gb(t).click(); await bekleN();
+    assert.ok(cik(t).querySelector('.ck-uyari--hata'));
+    tarihGir(t, Date.now() + 2 * GUN);
+    const p = cik(t).querySelector('.ck-uyari__metin');
+    assert.equal(p ? p.textContent : null, kal);
+  }
+});
+
+test('li2ux4 CK-17 inceleme: gönderim sürerken başka taslağa geçildiyse hata o taslağın kartına yazılmaz; toast gönderiyi adıyla söyler', async () => {
+  for (const en of [false, true]) {
+    // iş açılmadan red: yeniden deneme yok (ekrandaki taslak başka), kuyruk yolu da yok
+    const t = kur({ en, yanit: (yol, m) => (m === 'POST' && yol === '/publish/jobs' ? [500, { ok: false, error: 'server' }] : null) }); await bekleN(); t.oto();
+    gb(t).click(); t.siraYap(1); await bekleN();
+    assert.equal(cik(t).textContent, ''); assert.equal(t.id('li-yy-hata').hidden, true);
+    assert.equal(t.toast.length, 1);
+    assert.equal(t.toast[0].tur, 'hata'); assert.equal(t.toast[0].eylem, undefined);
+    assert.ok(t.toast[0].metin.startsWith(en ? 'The other draft couldn’t be posted. ' : 'Öteki taslak paylaşılamadı. '), t.toast[0].metin);
+    assert.equal(gb(t).getAttribute('aria-busy'), null);
+    // sekmenin adı varsa toast onu söyler
+    const ad = kur({ en, yanit: (yol, m) => (m === 'POST' && yol === '/publish/jobs' ? [500, { ok: false, error: 'server' }] : null) }); await bekleN(); ad.oto();
+    const asil = ad.belge.getElementById; ad.belge.getElementById = (i) => (i === 'sekme-0' ? { firstChild: { nodeType: 3, nodeValue: 'Liste' } } : asil.call(ad.belge, i));
+    gb(ad).click(); ad.siraYap(1); await bekleN();
+    assert.ok(ad.toast[0].metin.startsWith(en ? 'The “Liste” draft couldn’t be posted. ' : '“Liste” taslağı paylaşılamadı. '), ad.toast[0].metin);
+    // iş açıldıktan sonra red: kuyruğa yol
+    const u = kur({ en, yanit: (yol) => (/approve$/.test(yol) ? [500, { ok: false, error: 'server' }] : null) }); await bekleN(); u.oto();
+    gb(u).click(); u.nesilArttir(); await bekleN();
+    assert.equal(cik(u).textContent, ''); assert.equal(u.toast[0].eylem, en ? 'See in the queue' : 'Kuyrukta gör');
+    u.toast[0].eylemFn(); assert.match(u.loc.href, /kuyrug|queue/);
+    // aynı taslakta yalnız ek değiştiyse hata kartta kalır
+    const v = kur({ en, yanit: (yol, m) => (m === 'POST' && yol === '/publish/jobs' ? [500, { ok: false, error: 'server' }] : null) }); await bekleN(); v.oto();
+    gb(v).click(); v.ekKoy(VIDEO); await bekleN();
+    assert.ok(cik(v).querySelector('.ck-uyari--hata')); assert.equal(v.toast.length, 0);
   }
 });
 
@@ -957,5 +1015,8 @@ test('li2ux4 CK-16/17 CSS: süren düğme sönük kuralının dışında; simge 
   // seçili bölüm soluklaşmaz: forced-colors'ta Highlight üstünde GrayText okunmuyordu
   assert.ok(C.includes('.li-yy-sec:not([aria-checked="true"]){color:var(--ink2);cursor:progress}'));
   assert.ok(C.includes('.li-yayin input.st-girdi:disabled{background:var(--sunken)'));
+  // inceleme: seçili bölüm sönük kuralını (aria-disabled) yener; kapalı tarih alanı forced-colors'ta GrayText
+  assert.ok(C.includes('.li-yayin:has(.li-yy-gonder[aria-busy="true"]) .li-yy-seg>[role="radio"][aria-checked="true"]:is([aria-disabled="true"],:hover){color:var(--ink);cursor:progress}'));
+  assert.ok(C.includes('.li-yayin input.st-girdi:disabled{color:GrayText;border-color:GrayText}'));
   assert.ok(C.includes('.li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]) span:not(.ck-rozet),.li-yayin .cip input:disabled:not(:checked)+label{color:GrayText'));
 });

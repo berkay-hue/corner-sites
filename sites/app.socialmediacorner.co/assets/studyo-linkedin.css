@@ -344,6 +344,8 @@
 .li-yayin .cip input:disabled{cursor:progress}
 .li-yayin .cip input:disabled+label,.li-yayin .cip input:disabled:hover+label{color:var(--ink2);cursor:progress}
 .li-yayin:has(.li-yy-gonder[aria-busy="true"]) .li-yy-sec:not([aria-checked="true"]){color:var(--ink2);cursor:progress}
+.li-yayin:has(.li-yy-gonder[aria-busy="true"]) .li-yy-seg>[role="radio"][aria-checked="true"]:is([aria-disabled="true"],:hover){color:var(--ink);cursor:progress}
+.li-yayin:has(.li-yy-gonder[aria-busy="true"]) .li-yy-seg>[role="radio"][aria-disabled="true"]:hover{cursor:progress}
 .li-yayin input.st-girdi:disabled{background:var(--sunken);color:var(--ink2);cursor:progress}
 @media (max-width:768px){.li-yayin .li-yy-asama{flex:0 0 100%;order:1}}
 /* li2ux2: paylaş düğmesinin yerini alan birinciller ("Kuyrukta gör", "LinkedIn'i yeniden aç") ve hata kutusundaki "Hesap bağla": aynı ölçü */
@@ -516,6 +518,7 @@
 @media (forced-colors:active){
   .li-yayin .li-yy-seg>[role="radio"]{border-color:ButtonText}
   .li-yayin .li-yy-seg>[role="radio"][aria-checked="true"],.li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  .li-yayin input.st-girdi:disabled{color:GrayText;border-color:GrayText}
   .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]),.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:not([aria-checked="true"]) span:not(.ck-rozet),.li-yayin .cip input:disabled:not(:checked)+label{color:GrayText;border-color:GrayText}
   .li-yayin .ck-rozet.li-yy-pro{box-shadow:none;border:1px solid CanvasText}
   .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{border-color:Highlight}

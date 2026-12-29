@@ -298,7 +298,7 @@ function basla(){
   if(atla)atla.addEventListener('click',function(){if(kart.hidden)return;var az=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     try{h.focus({preventScroll:true})}catch(_f){h.focus()}if(kart.scrollIntoView)kart.scrollIntoView({block:'start',behavior:az?'auto':'smooth'})});
 
-  var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false;
+  var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false,tarihKutu=null;
   /* li2ux4 Y-1: medyalı gönderi en çok kaç gün sonrasına planlanır; publish-media.js MEDIA_PLAN_DAYS ile aynı, sunucu max_days dönerse o yazılır */
   var medyaGun=6;
   /* L6 C4-1: yayinlar[anahtar] = o taslağın son başarılı otomatik paylaşımı {metin, jid, ms, dustu, tur:'hemen'|'plan'} (tur yoksa özet nötr); aynı taslak (anahtar + metin)
@@ -346,7 +346,7 @@ function basla(){
       :n==='yakin'?T('Bu saat çok yakın. En az 5 dakika sonrasını seç.','This time is too soon. Pick a time at least 5 minutes from now.'):uzakMetni(medyaliMi());
   }
   /* L6: sonuç kutusu boşalır (özet ya da hata). Özet yayinlar[anahtar]'dan çizilir; kayıt yalnız metin değişince ya da geri alınınca silinir */
-  function sonucSil(){while(cikti.firstChild)cikti.removeChild(cikti.firstChild)}
+  function sonucSil(){tarihKutu=null;while(cikti.firstChild)cikti.removeChild(cikti.firstChild)}
   function yayinda(){var y=anahtar!==null&&yayinlar[anahtar];return y&&y.metin===k.metin()?y:null}
   function ozetMi(){return !!yayinda()}
   function kutuKur(tur,cls){
@@ -377,12 +377,31 @@ function basla(){
   function tekrarMi(x){return TEKRAR.indexOf(x.kod)>=0||(x.durum>=500&&!HATA[x.kod])}
   /* kod satırı: sunucunun kodu; tanınmayan kodda HTTP durumu da (metne "(Kod: 500)" eklenmez, kod tek yerde) */
   function kodYaz(x){return x.kod+(!HATA[x.kod]&&x.durum>0?' · '+x.durum:'')}
-  function hataGoster(x){
+  /* gönderim sürerken başka taslağa geçildi ya da taslaklar yenilendi mi (ek değişimi sayılmaz: aynı gönderi) */
+  function ayniTaslak(a){function b(v){return String(v).split('|').slice(0,2).join('|')}return b(a)===b(anahtar)}
+  /* taslağın sekmedeki adı; gönderim başlarken okunur */
+  function taslakAdi(){var s=d.getElementById('sekme-'+k.sira()),t=s&&s.firstChild;return t&&t.nodeType===3?t.nodeValue:''}
+  /* li2ux4 inceleme: hata ekrandaki taslağın değilse kartına yazılmaz; toast adıyla söyler. "Tekrar dene" yok: ekrandaki taslağı gönderirdi */
+  function baskaHata(x,bas,ad,m){
+    var a=yolBag(x.kod),yeni=String(bas).split('|')[0]!==String(anahtar).split('|')[0],h=a?a.href:x.asama==='onay'||x.asama==='gonder'||x.kod==='duplicate'?KUYRUK:'';
+    var o={tur:'hata',metin:(yeni?T('Önceki taslak','The previous draft'):ad?T('“'+ad+'” taslağı','The “'+ad+'” draft'):T('Öteki taslak','The other draft'))+T(' paylaşılamadı. ',' couldn’t be posted. ')+m};
+    if(h){o.eylem=a?a.textContent:KUYRUK_AD;o.eylemFn=function(){location.href=h}}
+    toastAc(o);
+  }
+  /* g: gönderimin kendisi {bas, ad, medyali}; ekrandaki taslak bu arada değişmiş olabilir. true dönerse odak tarih alanına geçer */
+  function hataGoster(x,g0){
     var kal=x.kod==='changed'?'':x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
     /* li2ux4 Y-1: sunucu plan sınırını söylediyse (max_days) ekrandaki sayı da odur */
-    var gun=Number(x.max_days),sinir=x.kod==='run_at'&&gun>0&&gun<100&&medyaliMi();if(sinir)medyaGun=Math.floor(gun)||1;
-    var m=(sinir?uzakMetni(true):hataMetni(x.kod,x.durum,true))+kal,g=kutuKur('hata','li-yy-hk');
-    g.appendChild(el('p','ck-uyari__metin',m));
+    var gun=Number(x.max_days),sinir=x.kod==='run_at'&&gun>0&&gun<100&&g0.medyali;if(sinir)medyaGun=Math.floor(gun)||1;
+    var neden=sinir?uzakMetni(true):hataMetni(x.kod,x.durum,true);
+    if(!ayniTaslak(g0.bas)){baskaHata(x,g0.bas,g0.ad,neden);return false}
+    /* düzeltilecek yer tarih alanıysa neden orada yazar (role=alert duyurur) ve tarih düzelince kalkar; kutu yalnız işin nerede kaldığını söyler */
+    var alanda=sinir&&zPlan.checked&&tarihNeden()==='uzak',tek=x.asama==='onay'?T('Gönderi onay bekliyor olarak kuyrukta kaldı.','The post stayed in the queue awaiting approval.')
+      :x.asama==='gonder'?T('Gönderi taslak olarak kuyrukta kaldı.','The post stayed in the queue as a draft.'):'';
+    if(alanda){hataYaz(uzakMetni(true),null,true);if(!tek)return true}
+    var m=alanda?tek:neden+kal,g=kutuKur('hata','li-yy-hk'),mp=el('p','ck-uyari__metin',m);
+    g.appendChild(mp);
+    if(x.kod==='run_at'&&!alanda)tarihKutu=function(){if(tek)mp.textContent=tek;else sonucSil()};
     g.appendChild(el('p','ck-durum__kod',T('Kod: ','Code: ')+kodYaz(x)));
     var a=yolBag(x.kod),ac=x.asama==='ac'||x.asama==='medya';
     if(!a&&ac&&tekrarMi(x)){a=dugme('btn-cizgi btn-kucuk li-yy-tekrar',null,T('Tekrar dene','Try again'));
@@ -397,6 +416,7 @@ function basla(){
        başarısız isteği yinelerdi, odak yeni birincile geçer */
     if(a&&(bagla||x.kod==='changed')&&d.activeElement===gb)a.focus();
     S.durum(m);
+    return alanda;
   }
   function hzTemizle(){while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true}
   function sinirYaz(){
@@ -527,7 +547,8 @@ function basla(){
   function gbEtiket(oto){var sp=gb.querySelector('span'),m;if(is||!sp)return;m=gbMetin(oto==null?otoMu():oto);if(sp.textContent!==m)sp.textContent=m}
   /* li2ux4 CK-13: hata görünürken tarih her değiştiğinde yeniden bakılır; düzeldiği anda kalkar */
   function tarihDenet(){hataYaz(tarihMetni(tarihNeden()),null,true)}
-  function tarihDegisti(){gbEtiket();farkYaz();if(tarihH)tarihDenet()}
+  /* kutudaki tarih nedeni de seçilen tarih değişince geçersizdir */
+  function tarihDegisti(){var f=tarihKutu;gbEtiket();farkYaz();if(tarihH)tarihDenet();if(f){tarihKutu=null;f()}}
   ti.addEventListener('input',tarihDegisti);ti.addEventListener('change',tarihDegisti);
   [zHemen,zPlan,bPdf,bCoklu].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
 
@@ -739,7 +760,7 @@ function basla(){
       /* li2ux4: bekleyen sayfada sınır ve ad da o anki saate göre yenilenir */
       var neden=tarihNeden();if(neden){sinirYaz();gbEtiket();hataYaz(tarihMetni(neden),ti,true);return}}
     mesgul(true);sonucSil();hzTemizle();
-    var md=medyaDurum(),dustu=false,bas=anahtar,iz={asama:'ac'};
+    var md=medyaDurum(),dustu=false,bas=anahtar,iz={asama:'ac'},g0={bas:bas,ad:taslakAdi(),medyali:!!md.f},alan=false;
     function asama(m){asamaYaz(m);S.durum(m)}
     var KUYRUGA=T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…');
     asama(md.f?T('Medya yükleniyor…','Uploading the media…'):KUYRUGA);
@@ -757,10 +778,10 @@ function basla(){
       }else{
         /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
         if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}
-        hataGoster(x);
+        alan=hataGoster(x,g0);
       }
-    },function(){hataGoster({kod:'network',durum:0,asama:iz.asama})}).then(function(){
-      mesgul(false);durumYaz();
+    },function(){hataGoster({kod:'network',durum:0,asama:iz.asama},g0)}).then(function(){
+      mesgul(false);durumYaz();if(alan&&tarihH&&d.activeElement===gb)ti.focus();
     });
   }
   /* L6 C4-1: Geri al = kit eylemli toast'u (kendiliğinden kapanmaz, Esc zincirinde; odak düğmeye döner). Her yayının kendi toast'u
