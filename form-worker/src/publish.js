@@ -136,10 +136,11 @@ const bodyHash = (platform, body, media, mediaType, opts = null) =>
   sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}${platform === "tiktok" ? `\ntiktok:${opts ?? ""}` : ""}${platform === "instagram" && opts != null ? `\nig:${opts}` : ""}${platform === "youtube" ? `\nyoutube:${opts ?? ""}` : ""}${platform === "linkedin" && opts != null ? `\nli:${opts}` : ""}`);
 const parseOpts = s => { try { const o = JSON.parse(s ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; } };
 
+// ozet: içeriğin özeti (onayda ekrandaki hâli tanımak için; istemci aynen geri gönderir, anlamına bakmaz)
 const view = j => ({
   id: j.id, rid: j.rid, platform: j.platform, state: j.state, body: j.body, media_url: j.media_url, media_type: j.media_type || "image", run_at: iso(j.run_at),
   approved_at: iso(j.approved_at), attempts: j.attempts, next_try_at: iso(j.next_try_at), last_error: j.last_error,
-  remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at), kaynak: j.kaynak ?? null,
+  remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at), kaynak: j.kaynak ?? null, ozet: j.body_hash,
   ...(j.platform === "tiktok" && { platform_opts: parseOpts(j.platform_opts), uploaded: !!j.container_id }),
   ...(j.platform === "instagram" && { platform_opts: parseOpts(j.platform_opts) }),
   ...(j.platform === "youtube" && { platform_opts: parseOpts(j.platform_opts) }),
@@ -634,6 +635,10 @@ async function move(env, job, to, actor, note, set = "", args = [], where = "", 
 async function approve(c, job, retry) {
   const { env, user, body: b, g } = c;
   if (retry ? !["basarisiz", "kontrol"].includes(job.state) : job.state !== "onay_bekliyor") throw new Bad("state", 409);
+  // gorulen {ozet, run_at}: kullanıcının ekranında duran içerik ve saat (GET'in verdiği değerler). İş başka ekranda değiştiyse
+  // görülmeyen metin/saat onaylanmaz: 409 changed + güncel iş. Alan yoksa (eski istemci) eski davranış.
+  const gorulen = b.gorulen && typeof b.gorulen === "object" ? b.gorulen : null;
+  if (gorulen && (gorulen.ozet !== job.body_hash || (gorulen.run_at ?? null) !== iso(job.run_at))) throw new Bad("changed", 409, { job: view(job) });
   if (!g.platforms.includes(job.platform) || !platformOpen(env, job.platform, user.id)) throw new Bad("platform");
   const igOpts = job.platform === "instagram" ? parseOpts(job.platform_opts) : null;
   if (!job.body && igOpts?.format !== "story") throw new Bad("body"); // Hikâye'de metin gönderilmez
@@ -697,8 +702,13 @@ async function approve(c, job, retry) {
     await move(env, job, "planlandi", user.id, retry ? "retry" : "approved",
       `, run_at = ?, approved_by = ?, approved_at = datetime('now'), approved_hash = body_hash, idem_key = ?, account_external_id = ?,
          attempts = 0, next_try_at = NULL, last_error = NULL, lease_until = NULL${dropContainer ? ", container_id = NULL" : ""}`,
-      [runAt, user.id, idem, acc.external_id], " AND body_hash = ?", [job.body_hash]);
+      [runAt, user.id, idem, acc.external_id], ` AND body_hash = ?${gorulen ? " AND run_at IS ?" : ""}`, [job.body_hash, ...(gorulen ? [job.run_at] : [])]);
   } catch (e) {
+    // Denetimden sonra araya giren düzenleme: koşullu UPDATE 0 satır döner; durum aynıysa değişen içerik ya da saattir
+    if (gorulen && e instanceof Bad && e.code === "state") {
+      const son = await own(c, job.id);
+      if (son.state === job.state) throw new Bad("changed", 409, { job: view(son) });
+    }
     if (/UNIQUE/i.test(e?.message || "")) throw new Bad("duplicate", 409);
     throw e;
   }

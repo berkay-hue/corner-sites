@@ -429,7 +429,7 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f50"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");

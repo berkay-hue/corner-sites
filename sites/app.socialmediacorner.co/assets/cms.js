@@ -941,15 +941,18 @@ function ayarBlok(s,onerilenAd,sec){
     tarzOzet();kap.addEventListener('change',tarzOzet);ta.addEventListener('input',tarzOzet);
     ekle(kap,lk,pwG,gfs,sk,ok,tarz);
   }else ekle(kap,lk,pwG,gfs,sk,dilG,uzG,tonG,bk,tk,ok);
-  return {kok:kap,oi:oi,tarz:tarz,
+  function gunSec(per){return per===7?[1,2,3,4,5,6,7]:gunEl.filter(function(i){return i.checked}).map(function(i){return +i.value})}
+  function degerler(){var per=+radyoDeger(pwG,ad+'-pw')||1;
+    return {label:li.value.trim().slice(0,80),auto_publish:oi.checked,per_week:per,days:gunSec(per),hour:+ss.value,lang:radyoDeger(dilG,ad+'-dil')||'tr',length:radyoDeger(uzG,ad+'-uz')||'medium',tone:radyoDeger(tonG,ad+'-ton')||'samimi',brief:bt.value.trim().slice(0,1000),topics:konuDizi(ta.value)}}
+  /* acilis: form açıldığındaki değerler; ayarKaydet yalnız bundan farklı alanları gönderir (hesap-3) */
+  return {kok:kap,oi:oi,tarz:tarz,acilis:degerler(),
   /* obux9 A3.1: canlı özetin okuduğu takvim (doğrulamasız; oku() ile aynı alanlar) */
   anlik:function(){var per=+radyoDeger(pwG,ad+'-pw')||1;
-    return {per:per,days:per===7?[1,2,3,4,5,6,7]:gunEl.filter(function(i){return i.checked}).map(function(i){return +i.value}),hour:+ss.value,auto:oi.checked}},
+    return {per:per,days:gunSec(per),hour:+ss.value,auto:oi.checked}},
   oku:function(){
-    var gec=true,ilk=null,label=li.value.trim().slice(0,80);
+    var gec=true,ilk=null;
     hataYaz(li,lh,'');
-    var per=+radyoDeger(pwG,ad+'-pw')||1;
-    var gs2=per===7?[1,2,3,4,5,6,7]:gunEl.filter(function(i){return i.checked}).map(function(i){return +i.value});
+    var per=+radyoDeger(pwG,ad+'-pw')||1,gs2=gunSec(per);
     gh.textContent='';
     if(per>siklikMax()){gec=false;ilk=ilk||pwG.querySelector('input:not([disabled])')}
     else if(!gs2.length){gh.textContent=L('En az bir gün seç.','Pick at least one day.');gec=false;ilk=ilk||gunEl[0]}
@@ -961,7 +964,7 @@ function ayarBlok(s,onerilenAd,sec){
     /* obux9: hatalı alan kapalı "Yazı tarzı" içindeyse açılır, odak alana gider */
     if(ilk&&tarz&&tarz.contains(ilk))tarz.open=true;
     if(ilk)ilk.focus();
-    return {ok:gec,settings:{label:label,auto_publish:oi.checked,per_week:per,days:gs2,hour:+ss.value,lang:radyoDeger(dilG,ad+'-dil')||'tr',length:radyoDeger(uzG,ad+'-uz')||'medium',tone:radyoDeger(tonG,ad+'-ton')||'samimi',brief:bt.value.trim().slice(0,1000),topics:sat}};
+    return {ok:gec,settings:degerler()};
   }};
 }
 
@@ -1506,8 +1509,17 @@ function siteKart(s){
   return kart;
 }
 /* obux5 A4.5: taslaktan doğrudan yayına geçiş yalnız onayla kaydedilir (kit onayı, odak Vazgeç'te; kit yoksa formun içinde satır içi onay) */
+/* hesap-3: yalnız kullanıcının değiştirdiği alanlar gider; bayat sekme başka ekranda değişen ayarı (ör. kapatılmış doğrudan yayını) geri
+   yazmaz, sunucu eksik alanları olduğu gibi bırakır. Sıklık ile günler birlikte gider; form planın izin verdiği sıklığa indirdiyse de gider */
+function degisenAyar(s,ilk,son){
+  var ayni=function(a,b){return JSON.stringify(a)===JSON.stringify(b)},o={};
+  Object.keys(son).forEach(function(k){if(k!=='per_week'&&k!=='days'&&!ayni(ilk[k],son[k]))o[k]=son[k]});
+  if(!ayni([ilk.per_week,ilk.days],[son.per_week,son.days])||!ayni([+s.per_week,gunDizi(s.days)],[son.per_week,son.days])){o.per_week=son.per_week;o.days=son.days}
+  return o;
+}
 function ayarKaydet(s,ab,b){
   if(api.bosMu(b))return;var ay=ab.oku();if(!ay.ok)return;
+  if(ab.acilis)ay={ok:true,settings:degisenAyar(s,ab.acilis,ay.settings)};
   var eski=!!(+s.auto_publish||s.auto_publish===true);
   if(!eski&&ay.settings.auto_publish){
     var o={baslik:L('Yazılar doğrudan yayınlansın mı?','Publish posts directly?'),metin:L('Yazılar artık sen okumadan sitende yayınlanacak. Emin misin?','Posts will now go live on your site without you reading them first. Are you sure?'),tamam:L('Doğrudan yayınla','Publish directly')};
@@ -2319,7 +2331,7 @@ function ornekIstek(yol,yontem,govde){
   else if((m=/^\/app\/cms\/([^/]+)\/(settings|run|pause|resume|disconnect)$/.exec(yol))){
     var s2=null;v.sites.forEach(function(x){if(String(x.id)===m[1])s2=x});
     if(!s2)j=yan({error:'not_found'},404);
-    else if(m[2]==='settings'){Object.keys(govde||{}).forEach(function(k){s2[k]=govde[k]});s2.auto_publish=govde.auto_publish?1:0;j=yan({ok:true,site:JSON.parse(JSON.stringify(s2))})}
+    else if(m[2]==='settings'){Object.keys(govde||{}).forEach(function(k){s2[k]=govde[k]});if(govde&&'auto_publish' in govde)s2.auto_publish=govde.auto_publish?1:0;j=yan({ok:true,site:JSON.parse(JSON.stringify(s2))})}
     else if(m[2]==='run'){var gun=new Date(Date.now()+108e5).toISOString().slice(0,10);
       if(s2.state!=='aktif')j=yan({error:'site_state',state:s2.state},409);
       else if(v.quota.lb_used>=v.quota.lb_limit)j=yan({error:'quota'},402);

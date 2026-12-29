@@ -3566,3 +3566,104 @@ test("ykux7 stale_not_connected: IG yeniden denemede ölü konteyner 'stale' gib
   ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
   assert.equal(s.row(id).container_id, null);
 });
+
+// ---- smc-ka-hata1: hesap-2 (bayat ekrandan onay) + hesap-1 (kaybolan yanıt) ----
+const gor = j => ({ ozet: j.ozet, run_at: j.run_at });
+const oku = async (s, u, id) => (await s.call("GET", `/publish/jobs/${id}`, { token: u.token })).body.job;
+async function bekleyen(o = {}) {
+  const s = setup(), u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "100");
+  const id = await s.job(u, "linkedin", { approve: false, body: "Eski metin" });
+  ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { run_at: isoAgo(-3600) } }));
+  ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+  if (o.hata) s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', last_error = 'li_500', attempts = 3 WHERE id = ?").run(id);
+  return { s, u, id, ekran: await oku(s, u, id) };
+}
+
+test("hesap-2: bayat ekrandan onay 409 changed alır; metin ya da saat değiştiyse yayın planlanmaz", async () => {
+  for (const degis of [{ body: "Yeni metin" }, { run_at: isoAgo(-7200) }]) {
+    const { s, u, id, ekran } = await bekleyen();
+    ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: degis }));
+    const r = await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { gorulen: gor(ekran) } });
+    fails(r, 409, "changed");
+    assert.equal(s.row(id).state, "onay_bekliyor");
+    assert.equal(s.row(id).approved_at, null);
+    const yeni = await oku(s, u, id);
+    assert.deepEqual(r.body.job, yeni, "yanıt işin güncel hâlini taşır");
+    // güncel hâli gören kullanıcı onaylar
+    ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { gorulen: gor(yeni) } }));
+    assert.equal(s.row(id).state, "planlandi");
+  }
+});
+
+test("hesap-2: ekranda seçilen yeni saat, bayat metni onaylatmaz; biçim ayarı değişince de 409", async () => {
+  const { s, u, id, ekran } = await bekleyen();
+  ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { media_url: "https://cdn.example.com/a.jpg", media_type: "image", platform_opts: { format: "image" } } }));
+  fails(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(-5000), gorulen: gor(ekran) } }), 409, "changed");
+  assert.equal(s.row(id).state, "onay_bekliyor");
+});
+
+test("hesap-2: yeniden dene de ekrandaki hâli arar", async () => {
+  const { s, u, id, ekran } = await bekleyen({ hata: true });
+  // başka ekranda yeniden denendi, düzenlendi, yine düştü
+  s.db.prepare("UPDATE publish_jobs SET body = 'Yeni', body_hash = 'yeni' WHERE id = ?").run(id);
+  fails(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, body: { gorulen: gor(ekran) } }), 409, "changed");
+  assert.equal(s.row(id).state, "basarisiz");
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, body: { gorulen: gor(await oku(s, u, id)) } }));
+  assert.equal(s.row(id).state, "planlandi");
+});
+
+test("hesap-2: yarış yok: denetimle durum değişimi arasında yalnız saat değişse bile planlanmaz", async () => {
+  for (const [ad, sql, kod] of [
+    ["saat", "UPDATE publish_jobs SET run_at = datetime('now', '+5 hours') WHERE id = ?", "changed"],
+    ["metin", "UPDATE publish_jobs SET body = 'Araya giren', body_hash = 'araya' WHERE id = ?", "changed"],
+    ["durum", "UPDATE publish_jobs SET state = 'iptal' WHERE id = ?", "state"],
+  ]) {
+    const { s, u, id, ekran } = await bekleyen();
+    const batch = s.env.DB.batch;
+    s.env.DB.batch = async l => { s.env.DB.batch = batch; s.db.prepare(sql).run(id); return batch(l); };
+    const olay = s.events(id).length;
+    const r = await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { gorulen: gor(ekran) } });
+    fails(r, 409, kod);
+    assert.notEqual(s.row(id).state, "planlandi", ad);
+    assert.equal(s.events(id).length, olay, "olay yazılmaz");
+    if (kod === "changed") assert.deepEqual(r.body.job, await oku(s, u, id));
+  }
+});
+
+test("hesap-2: yeni worker + eski istemci: gorulen alanı yoksa eski davranış sürer (onay ve yeniden dene)", async () => {
+  for (const govde of [undefined, {}, { run_at: isoAgo(-5000) }]) {
+    const { s, u, id } = await bekleyen();
+    ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { body: "Yeni metin" } }));
+    ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: govde }));
+    assert.equal(s.row(id).state, "planlandi");
+  }
+  const { s, u, id } = await bekleyen({ hata: true });
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+  assert.equal(s.row(id).state, "planlandi");
+});
+
+test("hesap-2: saatsiz iş (run_at null) ve başkasının işi: null eşleşir, sahiplik denetimi aynen 404", async () => {
+  const s = setup(), a = s.user("a@x.co"), b = s.user("b@x.co");
+  await s.connect(a, "linkedin", "100");
+  const id = await s.job(a, "linkedin", { approve: false });
+  ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: a.token }));
+  const j = await oku(s, a, id);
+  assert.equal(j.run_at, null);
+  fails(await s.call("POST", `/publish/jobs/${id}/approve`, { token: b.token, body: { run_at: isoAgo(-60), gorulen: gor(j) } }), 404, "not_found");
+  ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: a.token, body: { run_at: isoAgo(-60), gorulen: gor(j) } }));
+});
+
+test("hesap-1: aynı rid ikinci içerikle gelince eski iş döner (dup); PUT ile güncellenip onaya giden tek iş yeni metni taşır", async () => {
+  const s = setup(), u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "100");
+  const ilk = ok(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "r-kayip", platform: "linkedin", body: "Yanlıs metin" } }));
+  const iki = ok(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "r-kayip", platform: "linkedin", body: "Doğru metin" } }));
+  assert.equal(iki.body.dup, true);
+  assert.equal(iki.body.job.id, ilk.body.job.id);
+  assert.equal(iki.body.job.body, "Yanlıs metin", "sunucu eskisini korur; istemci bunu fark etmeli");
+  ok(await s.call("PUT", `/publish/jobs/${ilk.body.job.id}`, { token: u.token, body: { body: "Doğru metin", media_url: "", media_type: "image", run_at: null, platform_opts: null } }));
+  ok(await s.call("POST", `/publish/jobs/${ilk.body.job.id}/submit`, { token: u.token }));
+  assert.equal(s.db.prepare("SELECT count(*) AS n FROM publish_jobs").get().n, 1);
+  assert.deepEqual([s.row(ilk.body.job.id).body, s.row(ilk.body.job.id).state], ["Doğru metin", "onay_bekliyor"]);
+});
