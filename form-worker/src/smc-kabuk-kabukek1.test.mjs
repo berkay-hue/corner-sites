@@ -74,7 +74,7 @@ test("2 eşlik: panel.js panel.css yedeği = HTML'lerin panel.css sürümü; the
   const surum = (f) => { const s = new Set(); let n = 0; for (const p of HTML) for (const m of oku(p).matchAll(new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"))) { s.add(m[1]); n++; } return { s: [...s], n }; };
   const pc = surum("panel.css"), pj = surum("panel.js"), tm = surum("theme.js");
   assert.equal(pc.s.length, 1, "panel.css tek sürüm"); assert.equal(pj.s.length, 1); assert.equal(tm.s.length, 1);
-  assert.deepEqual([pc.n, pj.n, tm.n], [58, 58, 58]);
+  assert.deepEqual([pc.n, pj.n, tm.n], [59, 59, 59]);
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + pc.s[0]]);
   assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=" + pj.s[0]]);
   assert.deepEqual([pc.s[0], pj.s[0], tm.s[0]], ["f22", "f26", "f26"]); /* ek3: panel.js ve theme.js f26 */
@@ -353,7 +353,7 @@ test("5 metin: değişen betiklerde T()/L() dizeleri tabanla aynı (yeni dize yo
 });
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm hiçbir HTML'de ve yükleyici sabitinde yok", () => {
   /* [yeni, eski (main ve ilk tur), yükleyen HTML] */
-  const V = { "studyo.css": ["f52", ["f48", "f49", "f50", "f51"], 53], "panel.js": ["f26", ["f22", "f23", "f24", "f25"], 58], "theme.js": ["f26", ["f22", "f23", "f24", "f25"], 58], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f9", ["f3", "f4", "f5"], 2], "aivideo.js": ["f98", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f12", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f32", ["f25", "f26", "f27"], 4] };
+  const V = { "studyo.css": ["f52", ["f48", "f49", "f50", "f51"], 53], "panel.js": ["f26", ["f22", "f23", "f24", "f25"], 59], "theme.js": ["f26", ["f22", "f23", "f24", "f25"], 59], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f9", ["f3", "f4", "f5"], 2], "aivideo.js": ["f98", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f12", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f32", ["f25", "f26", "f27"], 4] };
   for (const [f, [y, es, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }

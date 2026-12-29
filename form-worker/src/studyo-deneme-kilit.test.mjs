@@ -234,7 +234,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["studyo-kuyruk.css"], 2);
   assert.equal(sayi["smc-admin.css"], 1);
   assert.equal(sayi["tokens.css"], hepsi);
-  assert.equal(sayi["smc-app.css"], 5);
+  assert.equal(sayi["smc-app.css"], 6);
   /* Faz 9: boot.css her sayfada; panel.js her sayfada gövdenin ilk çocuğu, async (1/sayfa, oluşturmayı bloklamaz); Kurgu ve kuyruk örnek modülleri */
   assert.equal(sayi["boot.css"], hepsi);
   assert.equal(sayi["panel.js"], hepsi);

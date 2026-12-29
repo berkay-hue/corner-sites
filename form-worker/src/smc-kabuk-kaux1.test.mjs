@@ -2,7 +2,7 @@
 // Ağ yok; HTML ve CSS kaynağı okunur.
 // 1) preconnect (HI-1a) YAPILMADI, Berkay kararı bekliyor: kit lint §0 'dis-kaynak' kuralı <link href> dış adresini (preconnect dahil)
 //    yasaklar ve izin kabul etmez; kit değişmez. Seçenekler: kit lint istisnası ya da _headers'ta Link başlığı. Test iki yolu da kapatmaz:
-//    yalnız zemini sabitler (53 sayfada meta api-base tam https://api.socialmediacorner.co, statik 5 sayfada yok, CSP connect-src bu alanı
+//    yalnız zemini sabitler (53 sayfada meta api-base tam https://api.socialmediacorner.co, statik 6 sayfada yok, CSP connect-src bu alanı
 //    içerir); preconnect testi karar gelene kadar skip.
 // 2) forced-colors: çekmecede (html.pn-cekmece) bulunduğun sayfa Highlight/HighlightText; ≤860 surface zemini (0,3,1) kuralından sonra gelir;
 //    klavye odağında dışta --odak-halka (zorunlu renklerde 3px Highlight).
@@ -11,7 +11,7 @@
 // 5) "Çıkış yap" (#cikis, [data-cikis]) menüde --danger metin, zemin yok; açık ve koyu temada ≥4,5:1 (yüzey ve hover zemini); çıkış sürerken
 //    (aria-busy) de --danger, imleç progress; zorunlu renklerde --danger CanvasText. Menüde amber yok.
 // 6) Yasal "Kısaca" kartı (.belge-ozet) başlığı margin-top:0; 4 yasal sayfa, metin aynı.
-// 7) ?v: panel.css f22 (58), studyo.css f52 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok.
+// 7) ?v: panel.css f22 (59), studyo.css f52 (53), smc-app.css f7 (6) TR + EN; eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -34,9 +34,9 @@ const tanim = (ad) => [...TOK.matchAll(new RegExp(`--${ad}:([^;}]+)`, "g"))].map
 
 /* ---------- 1) preconnect: karar bekliyor ---------- */
 const API = "https://api.socialmediacorner.co";
-const STATIK = ["kosullar.html", "kvkk.html", "en/terms.html", "en/privacy.html", "404.html"];
-test("1 preconnect zemini: 53 sayfada (TR + EN) meta api-base tam API alanı, statik 5 sayfada yok; CSP connect-src API alanını içerir", () => {
-  assert.equal(HTML.length, 58);
+const STATIK = ["kosullar.html", "kvkk.html", "en/terms.html", "en/privacy.html", "404.html", "en/404.html"];
+test("1 preconnect zemini: 53 sayfada (TR + EN) meta api-base tam API alanı, statik 6 sayfada yok; CSP connect-src API alanını içerir", () => {
+  assert.equal(HTML.length, 59);
   let say = 0;
   for (const p of HTML) {
     const m = [...oku(p).matchAll(/<meta name="api-base" content="([^"]*)">/g)].map((x) => x[1]);
@@ -129,8 +129,8 @@ test("6 yasal Kısaca kartı: başlık margin-top:0, .belge h2 kuralından sonra
 });
 
 /* ---------- 7) ?v ---------- */
-test("7 ?v: panel.css f22 (58), studyo.css f52 (53), smc-app.css f7 (5) TR + EN; eski sürüm yok", () => {
-  const V = { "panel.css": ["f22", 58], "studyo.css": ["f52", 53], "smc-app.css": ["f7", 5] };
+test("7 ?v: panel.css f22 (59), studyo.css f52 (53), smc-app.css f7 (6) TR + EN; eski sürüm yok", () => {
+  const V = { "panel.css": ["f22", 59], "studyo.css": ["f52", 53], "smc-app.css": ["f7", 6] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`"/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
