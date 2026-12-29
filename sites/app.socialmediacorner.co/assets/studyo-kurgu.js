@@ -4,8 +4,8 @@
    Kurulum hata verirse olay iptal edilmez: studyo-medya.js'in yedek sahne listesi çizilir ve "Tekrar dene" notu çıkar.
    Satır içi stil yok: renk ve oranlar JS'ten CSS değişkeni olarak verilir (style.setProperty; CSP style-src 'self' uyumlu).
    Yüklenen logo / arka plan fotoğrafı yalnız tarayıcıda kalır (blob: URL), hiçbir yere gönderilmez.
-   gkux16 (K1): Görsel'de istek length "1" ise (Biçim: Tek görsel; studyo-medya.js) st.tek: tek slayt düzenlenir. Slayt gezinmesi (‹ ›, sayaç,
-   noktalar), film şeridi, Slayt ekle ve satırdaki taşı/sil gizli; terim sayısız "Slayt" (tekil), özet "Tek görsel", İndir ana tıkı tek PNG
+   gkux16 (K1): Görsel'de istek length "1" ise (Biçim: Tek görsel; studyo-medya.js) st.tek: tek slayt düzenlenir. Slayt gezinmesi (‹ ›,
+   sayaç), film şeridi, Slayt ekle ve satırdaki taşı/sil gizli; terim sayısız "Slayt" (tekil), özet "Tek görsel", İndir ana tıkı tek PNG
    (studyo-kurgu-ek.js), Medyayı değiştir penceresi tek slaytla (kurgu-degis.js). Hak ve plan metinleri aynen.
    gkux17 (K2): karuselde İndir ana tıkı "Tümü (PDF)" (kurgu-degis.js pdfAktar, istemcide); bilgi satırı "tek PDF; ayrı PNG'ler yandaki menüde",
    belge simgesi (IK.belge) menüdeki PDF seçeneği için. */
@@ -414,7 +414,7 @@ function kur(det){
   if(st){vidHepsiBirak();st.sahneler.forEach(yerelBirak)}
   if(st&&st.iptal){try{st.iptal.abort()}catch(e){}}
   sesDur();
-  if(R.ro){try{R.ro.disconnect()}catch(e){}}
+  if(R.ro){try{R.ro.disconnect()}catch(e){}}if(R.boyRo){try{R.boyRo.disconnect()}catch(e){}}
   aracGeri();var eski=kok.querySelector('.kr');if(eski)eski.remove();
   var hn=kok.querySelector('.kr-hata');if(hn)hn.remove();
   st=durumKur(det);st.konu=aramaMetni(det.body&&det.body.topic);st.ilkOran=st.t.aspect;R={};baslangiclar();
@@ -453,7 +453,7 @@ function kur(det){
 
   ozetYaz();oynaticiKur();
   R.ro=new ResizeObserver(function(){if(!st)return;if(st.oynat)st.oynat.resize();else slaytCiz();daireYaz();kucuklerZamanla()});
-  R.ro.observe(R.cerceve);
+  R.ro.observe(R.cerceve);boyIzle();
   M.ready().then(function(){hazir()},function(){hazir()});
   setTimeout(hazir,2500);
   kucuklerZamanla();
@@ -535,6 +535,12 @@ function seritYer(){
   if(odak)odak.focus({preventScroll:true});
 }
 if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',seritYer);else if(GENIS.addListener)GENIS.addListener(seritYer)}
+/* gk2ux2: sol sütunun boyu --kr-boy'a yazılır; indirme notu, hata ya da kırpma notu sütunu uzatınca (çerez bandı açıkken de) yapışma noktası
+   yukarı kayar, sütunun altı ekranda kalır (studyo-gorsel.css) */
+function boyIzle(){
+  if(!GENIS||!R.sahneK||!window.ResizeObserver)return;
+  var k=R.sahneK;R.boyRo=new ResizeObserver(function(){k.style.setProperty('--kr-boy',k.offsetHeight+'px')});R.boyRo.observe(k);
+}
 /* gk2ux2: tek görselde Tam ekran, "Önizleme" satırının sağında durur (tek başına satır kaplamaz); tam ekrandayken büyüyen sarmalın kontrol satırına
    geçer ki çıkış düğmesi görünsün. Taşınınca odak düğmede kalır. */
 function buyutYer(tam){
@@ -628,7 +634,7 @@ function dlgAc(){
   var s=R.sar;if(!s||!s.isConnected||!s.parentNode)return;
   var g=d.createElement('dialog');
   if(typeof g.showModal!=='function'){S.durum(T('Tarayıcın tam ekranı desteklemiyor.','Your browser doesn’t support full screen.'));return}
-  g.className='kr-buyut-dlg';g.setAttribute('aria-label',VID?T('Video önizlemesi · tam ekran','Video preview · full screen'):T('Karusel önizlemesi · tam ekran','Carousel preview · full screen'));
+  g.className='kr-buyut-dlg';g.setAttribute('aria-label',VID?T('Video önizlemesi · tam ekran','Video preview · full screen'):st.tek?T('Görsel önizlemesi · tam ekran','Image preview · full screen'):T('Karusel önizlemesi · tam ekran','Carousel preview · full screen'));
   var yer=d.createComment('kr-oyn'),b=R.buyutB;s.parentNode.insertBefore(yer,s);g.appendChild(s);d.body.appendChild(g);R.dlg=g;
   g.addEventListener('close',function(){
     if(yer.parentNode){yer.parentNode.insertBefore(s,yer);yer.parentNode.removeChild(yer)}
@@ -741,15 +747,17 @@ function seritCiz(){
     b.addEventListener('click',function(){if(VID)sahneyeGit(i);else slaytGit(i)});
     li.appendChild(b);R.serit.appendChild(li);R.kareler.push(b);
   });
-  sonI=-1;aktifKare(VID&&st.oynat?sahneNo(st.oynat.time):st.slayt);
+  sonI=-1;R.seritI=-1;aktifKare(VID&&st.oynat?sahneNo(st.oynat.time):st.slayt);
 }
 function aktifKare(i){
   (R.kareler||[]).forEach(function(b,k){if(k===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
 }
-/* gk2ux2: 400 px'lik sütunda uzun şerit taşar; oklarla gidilen kare görünür kalsın (yalnız şerit kayar, sayfa kaymaz) */
+/* gk2ux2: 400 px'lik sütunda uzun şerit taşar; oklarla gidilen kare görünür kalsın (yalnız şerit kayar, sayfa kaymaz).
+   Yalnız slayt değişince ya da şerit yeniden çizilince: elle kaydırılan şerit yazarken geri atlamaz */
 function seritGoster(){
-  var sr=R.serit,b=(R.kareler||[])[st.slayt];if(!GENIS||!GENIS.matches||!sr||!b)return;
-  var s=sr.getBoundingClientRect(),k=b.getBoundingClientRect();
+  var sr=R.serit,b=(R.kareler||[])[st.slayt];if(!GENIS||!GENIS.matches||!sr||!b||R.seritI===st.slayt)return;
+  var s=sr.getBoundingClientRect(),k=b.getBoundingClientRect();if(!s.width)return;
+  R.seritI=st.slayt;
   if(k.left<s.left)sr.scrollLeft-=s.left-k.left;else if(k.right>s.right)sr.scrollLeft+=k.right-s.right;
 }
 var kucukT=0;

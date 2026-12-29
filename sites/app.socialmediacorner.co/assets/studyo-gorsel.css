@@ -480,23 +480,25 @@ body[data-studyo=gorsel] .kr-kontrol>.kr-saat{flex:1;text-align:center}
 /* tek görselde Tam ekran "Önizleme" satırının sağında (studyo-kurgu.js buyutYer) */
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d){flex-wrap:nowrap;align-items:center}
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto}
+/* tam ekranda kontrol satırında tek başına kalan çıkış düğmesi de sağda */
+body[data-studyo=gorsel] .kr-kontrol>.kr-saat[hidden]~.kr-buyut-d{margin-inline-start:auto}
 @media (min-width:1024px){
   /* solda slayt + kontrol + şerit + İndir, sağda kartlar ve ayarlar; Kısa video tek sütun kalır */
   body[data-studyo=gorsel] #icerik .st-onizle .kr-izgara{grid-template-columns:clamp(var(--s-px320),44%,var(--s-px400)) minmax(0,1fr);gap:var(--s4)}
-  /* slayt + kontrol + şerit + iki eylem satırı pencereye sığar: üst çubuk, brif ve bu yığının payı düşülür */
-  body[data-studyo=gorsel] #icerik .st-onizle .kr-cerceve,body[data-studyo=gorsel] #icerik .st-onizle .kr-oyn-sar{--kr-pay:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s-px360) + var(--s3))}
+  /* slayt + kontrol + şerit + iki eylem satırı pencereye sığar, İndir ilk ekranda bütün görünür: üst çubuk, brif ve bu yığının payı düşülür */
+  body[data-studyo=gorsel] #icerik .st-onizle .kr-cerceve,body[data-studyo=gorsel] #icerik .st-onizle .kr-oyn-sar{--kr-pay:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s-px360) + var(--s3) + var(--s5))}
   /* kontrol satırı slayt genişliğinde (tam ekranda ortak kural); üç düğme + sayaç 200 px'in altına inmez */
   body[data-studyo=gorsel] #icerik .st-onizle .kr-oyn-sar:not(.kr-tam)>.kr-kontrol{align-self:center;width:min(100%,max(var(--s-px200),calc(min(100dvh - var(--kr-pay),900px) * var(--kr-oran))))}
   body[data-studyo=gorsel] .kr-grup[open]{padding-bottom:var(--s4)}
   /* sağ sütundaki kartta etiket alanın solunda: iki satırlık kart kısalır, slaytlar tek bakışta taranır; sayaç etiketin altında, not alanın altında */
   @container krs (min-width:480px){
     body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}
-    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-ust{position:relative;align-items:center;height:var(--dokunma)}
-    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi .sayac{position:absolute;inset-block-start:calc(100% - var(--s3));inset-inline-start:0}
+    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-ust{flex-direction:column;justify-content:flex-start;gap:0;min-height:var(--dokunma);padding-block-start:var(--s3)}
+    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi .sayac{margin-block-end:calc(0px - var(--s2))}
     body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-not{grid-column:2}
   }
 }
-/* sütun yalnız yeterli yükseklikte yapışır; iç kaydırma yok (studyo-kurgu.css'teki ezme aynen) */
+/* sütun yalnız yeterli yükseklikte yapışır; ekrandan uzunsa (indirme notu, hata, kırpma notu, çerez bandı) yukarı kayar ki altı görünsün; iç kaydırma yok (studyo-kurgu.css'teki ezme aynen) */
 @media (min-width:1024px) and (min-height:700px){
-  body[data-studyo=gorsel] #icerik .st-onizle .kr-sahne-k{position:sticky;top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
+  body[data-studyo=gorsel] #icerik .st-onizle .kr-sahne-k{position:sticky;top:min(calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3)),calc(100dvh - var(--kr-boy,0px) - var(--cerez-h,0px) - var(--s3)))}
 }

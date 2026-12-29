@@ -58,9 +58,22 @@ test("1.1) ≥1024: iki sütun (~400 px + kalan); <1024'e ve Video'ya kural yok"
   assert.doesNotMatch(KC, /gk2ux2/); assert.doesNotMatch(oku("assets/studyo-video.css"), /gk2ux2/);
 });
 test("1.1) sütun yapışır: top brif yüksekliğini sayar, pencere <700 px ise yapışmaz, iç kaydırma yok", () => {
-  assert.equal(ortam("@media (min-width:1024px) and (min-height:700px)").trim(), G + "#icerik .st-onizle .kr-sahne-k{position:sticky;top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}");
+  assert.equal(ortam("@media (min-width:1024px) and (min-height:700px)").trim(), G + "#icerik .st-onizle .kr-sahne-k{position:sticky;top:min(calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3)),calc(100dvh - var(--kr-boy,0px) - var(--cerez-h,0px) - var(--s3)))}");
   assert.equal((BOLUM.match(/position:sticky/g) || []).length, 1);
   assert.doesNotMatch(BOLUM, /overflow|max-height/);
+});
+test("1.1) sütun uzayınca (not, hata, çerez bandı) altı ekranda kalır: boyu --kr-boy'a yazılır; Video'da ve eski tarayıcıda yazılmaz", () => {
+  for (const [o, ro, n] of [[{}, true, 1], [{ vid: true }, true, 0], [{}, false, 0]]) {
+    const a = sahne(o), yaz = [], kur = []; a.k.offsetHeight = 661; a.k.style = { setProperty: (...x) => yaz.push(x.join(" ")) };
+    if (ro) a.g.window.ResizeObserver = a.g.ResizeObserver = class { constructor(f) { this.f = f; kur.push(this); } observe(k) { this.k = k; this.f(); } };
+    a.g.boyIzle(); assert.equal(kur.length, n);
+    if (!n) { assert.deepEqual(yaz, []); continue; }
+    assert.equal(kur[0].k, a.k); assert.equal(a.g.R.boyRo, kur[0]); a.k.offsetHeight = 789; kur[0].f(); assert.deepEqual(yaz, ["--kr-boy 661px", "--kr-boy 789px"]);
+  }
+  assert.match(KU, /R\.ro\.observe\(R\.cerceve\);boyIzle\(\);/); assert.match(KU, /R\.boyRo\.disconnect\(\)/);
+});
+test("1.1) İndir ilk ekranda kesilmez: slayt payı 20 px daha büyük", () => {
+  assert.match(ortam("@media (min-width:1024px)"), /--kr-pay:[^;}]*var\(--s-px360\) \+ var\(--s3\) \+ var\(--s5\)/);
 });
 test("1.2) kontrol satırı slayt genişliğinde; oran sarmala yalnız Görsel'de yazılır, tam ekran kuralına karışmaz", () => {
   assert.ok(ortam("@media (min-width:1024px)").includes(".kr-oyn-sar:not(.kr-tam)>.kr-kontrol{align-self:center;width:min(100%,max(var(--s-px200),calc(min(100dvh - var(--kr-pay),900px) * var(--kr-oran))))}"));
@@ -77,12 +90,22 @@ test("1.3, 1.4) nokta dizisi hiçbir genişlikte kurulmaz; ‹ › sayaç, şeri
   assert.match(BOLUM, /\.kr-kontrol>\.kr-saat\{flex:1;text-align:center\}/);
   assert.match(KU, /'ArrowRight'/);
   const git = (GENIS, kare) => {
-    const R = { serit: { scrollLeft: 100, getBoundingClientRect: () => ({ left: 0, right: 370 }) }, kareler: [{ getBoundingClientRect: () => kare }] };
+    const R = { serit: { scrollLeft: 100, getBoundingClientRect: () => ({ left: 0, right: 370, width: 370 }) }, seritI: -1, kareler: [{ getBoundingClientRect: () => ({ width: 50, ...kare }) }] };
     vm.runInNewContext(kes(KU, "function seritGoster(){", "\nvar kucukT=0;") + "\nseritGoster();", { R, st: { slayt: 0 }, GENIS }); return R.serit.scrollLeft;
   };
   const m = { matches: true };
   assert.equal(git(m, { left: 390, right: 440 }), 170); assert.equal(git(m, { left: -30, right: 20 }), 70); assert.equal(git(m, { left: 50, right: 100 }), 100);
   assert.equal(git({ matches: false }, { left: 390, right: 440 }), 100, "<1024 aynı"); assert.equal(git(null, { left: 390, right: 440 }), 100, "Video aynı");
+});
+test("1.4) yazmak elle kaydırılan şeridi geri atlatmaz; slayt değişince ve şerit yeniden kurulunca kare görünür olur", () => {
+  let w = 0; const st = { slayt: 0 }, kare = (l) => ({ getBoundingClientRect: () => ({ left: l, right: l + 50, width: 50 }) });
+  const R = { seritI: -1, serit: { scrollLeft: 0, getBoundingClientRect: () => ({ left: 0, right: 370, width: w }) }, kareler: [kare(-80), kare(400)] }, g = { R, st, GENIS: { matches: true } };
+  vm.runInNewContext(kes(KU, "function seritGoster(){", "\nvar kucukT=0;"), g);
+  g.seritGoster(); assert.equal(R.seritI, -1, "gizliyken sayılmaz");
+  w = 370; g.seritGoster(); assert.equal(R.seritI, 0); R.serit.scrollLeft = 200; g.seritGoster(); assert.equal(R.serit.scrollLeft, 200);
+  st.slayt = 1; g.seritGoster(); assert.equal(R.serit.scrollLeft, 280);
+  R.seritI = -1; R.serit.scrollLeft = 0; g.seritGoster(); assert.equal(R.serit.scrollLeft, 80);
+  assert.match(KU, /sonI=-1;R\.seritI=-1;aktifKare\(/);
 });
 test("1.5) ≥1024: slayt → kontrol → şerit → eylemler DOM'da; <1024'te ve Video'da şerit sonda", () => {
   const a = sahne(); a.g.seritYer(); assert.equal(a.mq.q, "(min-width: 1024px)");
@@ -110,14 +133,17 @@ test("9.2) tek görsel: Tam ekran 'Önizleme' satırında, tam ekrandayken kontr
   a.g.buyutYer(false); assert.equal(a.b.ust, a.ust); assert.equal(D.activeElement, a.b);
   for (const o of [{ tek: false }, { tek: true, vid: true }]) { const b = sahne(o); b.g.buyutYer(false); assert.equal(b.b.ust, b.kontrol); assert.equal(b.kontrol.hidden, false); }
   assert.match(kes(KU, "function tamYaz(on){", "\n}\n"), /classList\.toggle\('kr-tam',on\);\n  buyutYer\(on\);/);
+  assert.ok(KU.includes("T('Görsel önizlemesi · tam ekran','Image preview · full screen')"), "tek görselde pencere adı karusel demez");
+  assert.ok(BOLUM.includes(G + ".kr-kontrol>.kr-saat[hidden]~.kr-buyut-d{margin-inline-start:auto}"), "çıkış düğmesi giriş gibi sağda");
   assert.match(BOLUM, /\.kr-sahne-ust:has\(>\.kr-buyut-d\)>\.kr-meta\{margin-inline-start:auto\}/);
 });
 test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not alanın altında (yalnız ≥1024 ve geniş kart)", () => {
   const m = ortam("@media (min-width:1024px)"), c = m.slice(m.indexOf("@container krs (min-width:480px){"));
   assert.ok(c.includes(".kr-sahne-o>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}"));
   assert.ok(c.includes(".kr-yazi-not{grid-column:2}"));
+  assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
 });
-test("?v: studyo-gorsel.css f31, studyo-kurgu.js f70 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f31\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f70\""), p);
+test("?v: studyo-gorsel.css f33, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f33\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f71\""), p);
 });
