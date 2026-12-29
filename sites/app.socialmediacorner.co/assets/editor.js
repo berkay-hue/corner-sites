@@ -1,4 +1,4 @@
-/* editor.js?v=f47 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f48 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -321,7 +321,7 @@ var M={tr:{
   sec_yok:'Eklemek için seç',
   sec_neden:'Henüz seçim yok. Eklemek için en az bir öğe seç.',
   birak_kapali:'Dosya eklemek için önce açık pencereyi kapat.',
-  birak_geride:'Bıraktığın dosyalar eklenmedi. Onlar için açılan boş proje, proje listende duruyor.',birak_mesgul:'Önceki dosyalar hâlâ hazırlanıyor; bitince yeniden bırak.',
+  birak_geride:'Bıraktığın dosyalar eklenmedi. Onlar için açılan boş proje, proje listende duruyor.',birak_eksik:'Bıraktığın dosyalar eklenmedi.',birak_mesgul:'Önceki dosyalar hâlâ hazırlanıyor; bitince yeniden bırak.',
   kisayol_ipucu:'Kısayollar: S böl, Boşluk oynat, Delete sil, Cmd/Ctrl+Z geri al.',
   ekle_grup:'Klip ekle',
   cizelge_bos:'Klip ekleyince burada sıralanır.',
@@ -534,7 +534,7 @@ var M={tr:{
   sec_yok:'Select to add',
   sec_neden:'Nothing selected yet. Select at least one item to add.',
   birak_kapali:'Close the open window first to add files.',
-  birak_geride:'The files you dropped weren’t added. The empty project created for them is in your project list.',birak_mesgul:'The previous files are still being set up; drop again when it finishes.',
+  birak_geride:'The files you dropped weren’t added. The empty project created for them is in your project list.',birak_eksik:'The files you dropped weren’t added.',birak_mesgul:'The previous files are still being set up; drop again when it finishes.',
   kisayol_ipucu:'Shortcuts: S split, Space play, Delete remove, Cmd/Ctrl+Z undo.',
   ekle_grup:'Add clip',
   cizelge_bos:'Clips line up here once you add them.',
@@ -1670,7 +1670,7 @@ function basla(a){
     function bekleyenDusur(){bekleyen=null;a.bildir(T('birak_geride'),'uyari')}
     function projeAc(id,b,onayli){
       // açık projede kaydedilmemiş değişiklik varken (ör. 409 Yeniden yükle) yerel düzenlemeler onaysız silinmez
-      if(!onayli&&S.proje&&kirliMi()&&terkDlg){terkSor('yeniden',b,function(){projeAc(id,b,true)});return}
+      if(!onayli&&S.proje&&kirliMi()&&terkDlg){terkSor('yeniden',b,function(){projeAc(id,b,true)},function(){if(bekleyen&&bekleyen.id===id)bekleyenDusur()});return}
       if(ORNEK){projeKur(ornekProje());return}
       if(b&&a.bosMu(b))return;
       var bitir=b?surenKur(a,b,T('aciliyor')):function(){},no=++acSira;acSon={no:no,id:id};
@@ -1678,8 +1678,11 @@ function basla(a){
         bitir();
         if(no!==acSira){if(bekleyen&&bekleyen.id===id&&acSon.id!==id)bekleyenDusur();return}
         if(j._s===200&&j.proje&&j.proje.id){projeKur(j.proje);return}
-        if(bekleyen&&bekleyen.id===id)bekleyen=null;
-        if(j._s===404){a.bildir(T('proje_yok'),'uyari');listeGoster();return}
+        /* bırakılan dosyaların projesi açılamadıysa dosyaların eklenmediği aynı bildirimde yazılır (#not tek mesaj tutar: liste önce çizilir,
+           mesaj sonra); oturum ve plan (401/403) kendi ekranını gösterir */
+        var br=!!bekleyen&&bekleyen.id===id,kalan=!!bekleyen&&!br&&bekleyen.id!==null;if(br)bekleyen=null;
+        if(j._s===404){listeGoster();a.bildir(T('proje_yok')+(br?' '+T('birak_eksik'):kalan?' '+T('birak_geride'):''),'uyari');return}
+        if(br&&!proMu(j)&&(!j._s||!genelMi(j))){if(!S.proje)listeGoster(kokEl.contains(d.activeElement));a.bildir(hataMetin(j,DIL)+' '+T('birak_geride'),'hata');return}
         hataBildir(j);
         if(!S.proje&&!U.listeCiz)listeGoster();
       });
@@ -2866,10 +2869,10 @@ function basla(a){
         hataMetin:function(j){return hataMetin(j,DIL)},hataKod:hataKod,eylemsiz:eylemsizMetin,kodMetin:function(k){return T('kod',{k:k})}});
     }
     var terkDlg=d.getElementById('dlg-ed-terk'),terkEvet=d.getElementById('ed-terk-evet'),terkMetin=d.getElementById('ed-terk-metin'),
-      terkEylem=null,terkIlk={metin:terkMetin?terkMetin.textContent:'',evet:terkEvet?terkEvet.textContent:''};
+      terkEylem=null,terkVazgec=null,terkIlk={metin:terkMetin?terkMetin.textContent:'',evet:terkEvet?terkEvet.textContent:''};
     /* Kaydedilmemiş değişiklik onayı: tip 'cik' (Projelere dön; HTML metni) ya da 'yeniden' (409 Yeniden yükle / projeyi yeniden aç) */
-    function terkSor(tip,b,eylem){
-      terkEylem=eylem;if(KY)KY.terkHazirla(tip);   // E10: "Kaydet ve çık" yalnız 'cik' onayında (çakışmada gizli)
+    function terkSor(tip,b,eylem,vazgec){
+      terkEylem=eylem;terkVazgec=vazgec||null;if(KY)KY.terkHazirla(tip);   // E10: "Kaydet ve çık" yalnız 'cik' onayında (çakışmada gizli)
       if(terkMetin)terkMetin.textContent=tip==='yeniden'?T('terk_yeniden'):terkIlk.metin;
       if(terkEvet)terkEvet.textContent=tip==='yeniden'?T('terk_yeniden_evet'):terkIlk.evet;
       a.dlgAc(terkDlg,b);
@@ -2877,11 +2880,11 @@ function basla(a){
     /* dlgKur kapanışta odağı tetikleyiciye döndürür; eylem o 'close' işlendikten sonra çalışır ki odak yeni görünüme geçsin */
     /* E10: ortak çıkış yolu — "Kaydetmeden çık" ve başarılı "Kaydet ve çık" (editor-kayit.js) */
     function terkGec(){
-      var f=terkEylem;terkEylem=null;if(!f||!terkDlg)return;
+      var f=terkEylem;terkEylem=null;terkVazgec=null;if(!f||!terkDlg)return;
       terkDlg.addEventListener('close',function(){setTimeout(f,0)},{once:true});terkDlg.close();
     }
     if(terkEvet&&terkDlg)terkEvet.addEventListener('click',terkGec);
-    if(terkDlg)terkDlg.addEventListener('close',function(){if(terkEylem)terkEylem=null});
+    if(terkDlg)terkDlg.addEventListener('close',function(){var v=terkVazgec;terkEylem=null;terkVazgec=null;if(v)v()});
 
     /* ---- kütüphaneden ekle (#dlg-ed-sec) ---- */
     var secDlg=d.getElementById('dlg-ed-sec'),secIz=d.getElementById('ed-sec-izgara'),secDurum=d.getElementById('ed-sec-durum'),

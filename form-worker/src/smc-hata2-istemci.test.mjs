@@ -272,17 +272,17 @@ test('Editör kaydı: doğrulama sürerken proje değişirse eski projeye dokunu
 });
 
 /* ================= (3) editor.js projeAc sırası ================= */
-function acOrtam(bekleyen) {
+function acOrtam(bekleyen, ek = {}) {
   const g = { acik: [], liste: 0, bildir: [], hata: 0, istek: [], bitir: 0 };
   const govde = `var acSira=0,acSon={no:0,id:0},bekleyen=B,adOtoId=0;
     function projeKur(p){acSira++;S.proje=p;g.acik.push(p.id)}
-    function listeGoster(){acSira++;S.proje=null;U.listeCiz=1;g.liste++}
+    function listeGoster(){acSira++;S.proje=null;U.listeCiz=1;g.liste++;if(bekleyen&&bekleyen.id!==null)bekleyenDusur()}
     ${ED.includes('function bekleyenDusur(') ? islev(ED, 'bekleyenDusur') : ''}
     ${islev(ED, 'projeAc')}\n${islev(ED, 'yeniProje')}
     return {projeAc,yeniProje,listeGoster,bekleyen:function(){return bekleyen}};`;
   const S = { proje: null }, U = { listeCiz: 1 };
-  const kapsam = { B: bekleyen || null, g, S, U, terkDlg: null, terkSor() {}, kirliMi: () => false, ORNEK: false, ornekProje() {}, T: (x) => x, C: { adDogrula: (x) => x, yeniProje: () => ({}) }, LS: null, SB: { ORAN: ['9:16'] },
-    surenKur: () => () => g.bitir++, hataBildir: () => g.hata++, proMu: () => false, kapaliGoster() { g.kapali = 1; }, kilitGoster() { g.kilit = 1; },
+  const kapsam = { B: bekleyen || null, g, S, U, terkDlg: ek.terk || null, terkSor: (...x) => (g.terk = x), kirliMi: () => !!ek.terk, DIL: 'tr', hataMetin: (j) => 'hata' + j._s, genelMi: (j) => !j._s || j._s === 401, kokEl: { contains: () => false }, d: {}, ORNEK: false, ornekProje() {}, T: (x) => x, C: { adDogrula: (x) => x, yeniProje: () => ({}) }, LS: null, SB: { ORAN: ['9:16'] },
+    surenKur: () => () => g.bitir++, hataBildir: () => g.hata++, proMu: (j) => j.error === 'plan_required', kapaliGoster() { g.kapali = 1; }, kilitGoster() { g.kilit = 1; },
     a: { bosMu: () => false, bildir: (m) => g.bildir.push(m), istek: (yol, y) => new Promise((r) => g.istek.push({ yol, y, coz: r })) } };
   return { g, S, ...new Function(...Object.keys(kapsam), govde)(...Object.values(kapsam)) };
 }
@@ -352,7 +352,36 @@ test('hata4 Editör: bırakma için kurulan proje geride kalınca kısa cümle �
   assert.deepEqual(o.g.bildir, ['birak_geride']); assert.equal(o.bekleyen(), null);
   const y = acOrtam(); y.projeAc(1, null); y.projeAc(2, {}); y.g.istek[0].coz(pr(1)); await bekle(); y.g.istek[1].coz(pr(2)); await bekle();
   assert.deepEqual(y.g.bildir, []);
-  const h = acOrtam({ id: 1, dosyalar: [] }); h.projeAc(1, null); h.g.istek[0].coz({ _s: 404 }); await bekle(); assert.deepEqual(h.g.bildir, ['proje_yok'], '404 kendi cümlesiyle kalır');
+  const h = acOrtam({ id: 1, dosyalar: [] }); h.projeAc(1, null); h.g.istek[0].coz({ _s: 404 }); await bekle(); assert.deepEqual(h.g.bildir, ['proje_yok birak_eksik'], '404: proje yok, dosyalar da eklenmedi; "listende duruyor" denmez');
+});
+test('hata4 inceleme: bırakma projesi açılamazsa hata ile birlikte dosyaların eklenmediği tek bildirimde söylenir, liste tazelenir', async () => {
+  for (const _s of [500, 503, 429, 0]) {
+    const o = acOrtam({ id: 1, dosyalar: [] }); o.projeAc(1, null); o.g.istek[0].coz({ _s }); await bekle();
+    assert.deepEqual(o.g.bildir, [`hata${_s} birak_geride`]); assert.equal(o.g.hata, 0); assert.equal(o.bekleyen(), null); assert.equal(o.g.liste, 1);
+  }
+  // oturum ve plan kendi ekranını gösterir; bırakma yoksa davranış aynı
+  for (const j of [{ _s: 401 }, { _s: 403, error: 'plan_required' }]) {
+    const o = acOrtam({ id: 1, dosyalar: [] }); o.projeAc(1, null); o.g.istek[0].coz(j); await bekle();
+    assert.deepEqual(o.g.bildir, []); assert.equal(o.g.hata, 1); assert.equal(o.bekleyen(), null);
+  }
+  const y = acOrtam(); y.projeAc(1, null); y.g.istek[0].coz({ _s: 500 }); await bekle(); assert.deepEqual(y.g.bildir, []); assert.equal(y.g.hata, 1); assert.equal(y.g.liste, 0);
+});
+test('hata4 inceleme: başka proje 404 verince geride kalan bırakma da aynı bildirimde kalır (son mesaj ötekini silmez)', async () => {
+  const o = acOrtam({ id: 1, dosyalar: [] }); o.projeAc(2, {}); o.g.istek[0].coz({ _s: 404 }); await bekle();
+  assert.equal(o.g.bildir.at(-1), 'proje_yok birak_geride'); assert.equal(o.g.liste, 1); assert.equal(o.bekleyen(), null);
+});
+test('hata4 inceleme: "kaydedilmemiş değişiklik" sorusunda vazgeçilirse bekleyen dosyalar söylenir ve yeni bırakma kilitlenmez', async () => {
+  const o = acOrtam({ id: 1, dosyalar: [] }, { terk: {} }); o.S.proje = { id: 9 }; o.projeAc(1, null);
+  assert.equal(o.g.istek.length, 0); assert.equal(o.g.terk[0], 'yeniden'); o.g.terk[3]();
+  assert.deepEqual(o.g.bildir, ['birak_geride']); assert.equal(o.bekleyen(), null);
+  const y = acOrtam({ id: 5, dosyalar: [] }, { terk: {} }); y.S.proje = { id: 9 }; y.projeAc(2, null); y.g.terk[3](); assert.equal(y.bekleyen().id, 5); assert.deepEqual(y.g.bildir, []);
+  // pencere: kapanış (Esc, vazgeç) vazgeç'i bir kez çağırır; onayda çağrılmaz
+  const g = [], din = [], dlg = { addEventListener: (t, f, o) => din.push({ f, once: !!(o && o.once) }), close() { for (const x of din.slice()) { x.f(); if (x.once) din.splice(din.indexOf(x), 1); } } };
+  const kapanis = ED.match(/if\(terkDlg\)terkDlg\.addEventListener\('close',.*\);/)[0];
+  const m = new Function('terkDlg', 'KY', 'terkMetin', 'terkEvet', 'a', 'T', 'terkIlk', `var terkEylem=null,terkVazgec=null;${islev(ED, 'terkSor')}\n${islev(ED, 'terkGec')}\n${kapanis}\nreturn {terkSor,terkGec}`)(dlg, null, null, null, { dlgAc() {} }, (x) => x, {});
+  m.terkSor('yeniden', null, () => g.push('eylem'), () => g.push('vazgec')); dlg.close(); dlg.close(); assert.deepEqual(g, ['vazgec']);
+  m.terkSor('yeniden', null, () => g.push('eylem'), () => g.push('vazgec')); m.terkGec(); await new Promise((r) => setTimeout(r, 5)); assert.deepEqual(g, ['vazgec', 'eylem']);
+  m.terkSor('cik', null, () => g.push('cik')); dlg.close(); assert.deepEqual(g, ['vazgec', 'eylem']);
 });
 test('hata4 Editör: başka proje açılınca ve listeye dönülünce de aynı cümle; proje görünümü kurulduktan sonra yazılır', () => {
   const kur = islev(ED, 'projeKur'), liste = islev(ED, 'listeGoster');

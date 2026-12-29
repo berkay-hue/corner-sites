@@ -603,7 +603,7 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
 
 test('L6 ?v: studyo-linkedin.css f38, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin-yayin.js', 'f21']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f38'], ['studyo-linkedin-yayin.js', 'f22']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -687,8 +687,9 @@ test('hata4: onay isteği işin özetini ve saatini gorulen ile gönderir; eski 
 test('hata4: 409 changed → sessizce yeniden onaylanmaz; kart ne olduğunu söyler, kuyruğa yol verir, Tekrar dene yok', async () => {
   for (const en of [false, true]) {
     const t = kur({ en, yanit: isYanit(JOB(), [409, { ok: false, error: 'changed', job: JOB({ ozet: 'o2' }) }]) });
-    await bekleN(); await yayinla(t);
+    await bekleN(); t.oto(); gb(t).focus(); gb(t).click(); await bekleN();
     assert.equal(onayGovde(t).length, 1);
+    assert.equal(t.belge.activeElement, cik(t).querySelector('a.li-yy-bag'), 'odak kuyruk bağlantısında: ikinci Enter aynı gönderiyi yeniden açmaz');
     assert.equal(t.toast.length, 0, 'başarı toast\'u yok');
     const m = cik(t).querySelector('p.ck-uyari__metin').textContent;
     assert.equal(m, en ? 'This post was changed on another screen, so it wasn’t approved. Check the current version in the queue.' : 'Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak.');

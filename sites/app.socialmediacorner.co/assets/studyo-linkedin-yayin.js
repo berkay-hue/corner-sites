@@ -349,6 +349,8 @@ function basla(){
       a.addEventListener('click',function(){if(is||!otoMu())return;hataYaz('');gb.focus();otoPaylas()})}
     else if(!a&&(!ac||x.kod==='duplicate'))a=kuyrukBag();
     if(a){var e=el('div','ck-uyari__eylem');e.appendChild(a);g.appendChild(e)}
+    /* değişen iş kuyrukta duruyor: odak düğmede kalsaydı ikinci Enter aynı gönderiyi yeniden açardı */
+    if(a&&x.kod==='changed'&&d.activeElement===gb)a.focus();
     S.durum(m);
   }
   function hzTemizle(){while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true}

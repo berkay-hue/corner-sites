@@ -203,10 +203,12 @@
   "Go to Settings"; hedef aynı /hesap/ayarlar).
   terim1 inceleme (p95→p96): V p51→p52, VA p76→p77 (kod aynı, yeniden sürüm).
   hata2 (p98→p99): VJ p8→p9 (Projeler: çıkıp dönünce Geri al ve silme hatası satırı yeni listeye getirir).
-  hata2 inceleme (p99→p100): VJ p9→p10 (kod aynı, yeniden sürüm). */
+  hata2 inceleme (p99→p100): VJ p9→p10 (kod aynı, yeniden sürüm).
+  hata4 (p100→p101): VJ p10→p11 (Projeler: silme hatasında satır yerine döner, yüklü sayfalar, kaydırma ve odak korunur).
+  hata4 inceleme (p101→p102): VJ p11→p12 (kod aynı, yeniden sürüm). */
 (function (w, d) {
   'use strict';
-  var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p11', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p12', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
