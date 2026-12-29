@@ -201,9 +201,9 @@ test("3 OZ-3b: logo kutusu boş kartta ve panelde 'Dosya seç'ten önce; metin a
 /* ---------- ?v ---------- */
 test("?v: kutuphane TR/EN varlik-sayfa f48 + varlik.css f39; ai-video TR/EN klip-arayuz f38 (VCSS f39); eski sürüm yok; satır içi stil/HTML dizesi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) { const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f58\"") && h.includes("/assets/varlik.css?v=f50\""), p); assert.ok(!/varlik-sayfa\.js\?v=f47|varlik\.css\?v=f38/.test(h), p); }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("/assets/aivideo-klip-arayuz.js?v=f49\"") && !h.includes("aivideo-klip-arayuz.js?v=f37"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f50'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f58 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f50 "));
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f58\"") && h.includes("/assets/varlik.css?v=f51\""), p); assert.ok(!/varlik-sayfa\.js\?v=f47|varlik\.css\?v=f38/.test(h), p); }
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes("/assets/aivideo-klip-arayuz.js?v=f50\"") && !h.includes("aivideo-klip-arayuz.js?v=f37"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f51'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f58 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f51 "));
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
 });
