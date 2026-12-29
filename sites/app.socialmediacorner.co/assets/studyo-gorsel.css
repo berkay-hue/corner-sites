@@ -509,6 +509,17 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:disable
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-cikti:empty{display:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-liste{margin:var(--s2) 0 0;padding-left:var(--s4)}
+/* gk2ux3: engel kutusu (kit ck-uyari) kanal çiplerinin hemen altında; gidecek slaytların küçük resimleri 40 px tek satır.
+   Gitmeyen soluk, sınırı kesik; aynı bilgi satırda metinle yazılır (yalnız renge bağlı değil) */
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel{margin:0}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel[hidden],body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden[hidden]{display:none}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-duzelt{min-height:var(--dokunma)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden{display:flex;flex-direction:column;gap:var(--s1b);min-width:0}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-soz{margin:0;font-variant-numeric:tabular-nums}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-sira{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s1);height:40px;overflow:hidden}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kucuk{flex:none;box-sizing:border-box;width:auto;height:40px;border:1px solid var(--edge);border-radius:var(--r-s)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kucuk-yok{border-style:dashed;opacity:.35}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kucuk-art{flex:none;color:var(--ink2);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 /* 09.12 Hızlı paylaş: gönderimden sonra açık kalan kutu (kopyala, yeniden indir, yükleme sayfaları) */
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli:focus{outline:none}

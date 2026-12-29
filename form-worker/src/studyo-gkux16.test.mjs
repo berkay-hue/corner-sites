@@ -227,7 +227,7 @@ test("e2) KU: tek görselde gezinme (‹ › sayaç), şerit, Slayt ekle, satır
   assert.ok(KU.includes("st.tek?a[0]+'×'+a[1]+' PNG':"));
   assert.ok(KU.includes("if(st.tek)kr.setAttribute('data-tek','');"));
   assert.ok(KU.includes("tekMi:tekMi,"), "ctx'e açık (KE, KD)");
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f17',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f18',"));
 });
 
 /* ---------- KE: İndir tek PNG ---------- */
@@ -249,10 +249,10 @@ test("f1) KE: tek görselde ana İndir pngAktar (gkux17: ▾ menüsünde ikincil
 test("g1) KD pngAktar: tek görselde dosya smc-<ad>.png, duyuru 'PNG indirmesi başladı.'; karuselde -01", async () => {
   for (const [tek, ad, msj] of [[true, "smc-ornek.png", "PNG indirmesi başladı."], [false, "smc-ornek-01.png", "1. slaytın PNG indirmesi başladı."]]) {
     const k = { ind: [], bil: [] };
-    const ctx = { VID: false, T: (a) => a, ctx: { st: { mesgul: false, sahneler: [{}], slayt: 0 }, tekMi: () => tek, M: { exportPng: () => Promise.resolve("blob") }, R: {} },
+    const ctx = { VID: false, T: (a) => a, ctx: { st: { mesgul: false, sahneler: tek ? [{}] : [{}, {}], slayt: 0 }, tekMi: () => tek, M: { exportPng: () => Promise.resolve("blob") }, R: {} },
       mesgul() {}, aktarNot() {}, aktarHata() {}, proje: () => ({}), indir: (b, n) => k.ind.push(n), slug: () => "ornek", iki: (n) => ("0" + n).slice(-2), bildir: (m) => k.bil.push(m), pngKod: () => "" };
     vm.createContext(ctx);
-    vm.runInContext(kes(KD, "function tekMi(") + kes(KD, "function pngAktar(") + "\nthis.f={pngAktar:pngAktar};", ctx);
+    vm.runInContext(kes(KD, "function tekMi(") + kes(KD, "function bizimTek(") /* gk2ux3 */ + kes(KD, "function pngAktar(") + "\nthis.f={pngAktar:pngAktar};", ctx);
     ctx.f.pngAktar(); await new Promise((r) => setImmediate(r));
     assert.deepEqual(k.ind, [ad]); assert.deepEqual(k.bil, [msj]);
   }
@@ -271,8 +271,8 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
-    "studyo-gorsel.css": ["f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f20", "f21"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
+  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
+    "studyo-gorsel.css": ["f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f20", "f21"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

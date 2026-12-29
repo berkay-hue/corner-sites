@@ -107,7 +107,7 @@ test("a1) hepsiAktar: dürüst başarı metni, tek duyuru (toast; S.durum yok), 
   const e = kdOrtam({ en: true }); e.api.hepsiAktar(); await bekle(5);
   assert.deepEqual(e.K.toast, ["Started downloading 7 files; if your browser asks, choose “Allow”."]);
   const t1 = kdOrtam({ en: true, n: 1 }); t1.api.hepsiAktar(); await bekle(5);
-  assert.deepEqual(t1.K.toast, ["Started downloading 1 file; if your browser asks, choose “Allow”."]); assert.equal(t1.K.not[0][0], "Preparing 1 slide…");
+  assert.deepEqual(t1.K.toast, ["PNG download started."] /* gk2ux3: tek görselde tekil */); assert.equal(t1.K.not[0][0], "Preparing the image…"); assert.deepEqual(t1.K.indir, ["smc-sepet.png"]);
   assert.ok(t1.K.not.some((x) => x[0] === "1 / 1 file…")); assert.ok(e.K.not.some((x) => x[0] === "3 / 7 files…"));
 });
 
@@ -321,7 +321,7 @@ test("e1) KU: slayt sayacı (R.sira) canlı bölge değil; sayaç görsel kalır
 test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adları değişmedi", () => {
   const kd = KD.replace(/\/\*[\s\S]*?\*\//g, ""), ke = KE.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const s of [kd, ke]) assert.ok(!/innerHTML|\.style\.(?!setProperty)|confirm\(|alert\(/.test(s));
-  assert.ok(KD.includes("indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png')") /* gkux16: tek görselde sırasız ad */ && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
+  assert.ok(KD.includes("indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png')") /* gkux16: tek görselde sırasız ad */ && KD.includes("indir(b,'smc-'+s+(tk?'':'-'+iki(i+1))+'.png')") /* gk2ux3 */);
   const basari = KD.slice(KD.indexOf("function pngAktar("), KD.indexOf("/* gkux17 (K2")); /* PDF yolu studyo-gkux17.test.mjs */
   assert.ok(!/indirildi|downloaded as PNG/.test(basari), "PNG yolunda 'indirildi' yok");
   assert.deepEqual(basari.match(/S\.durum\([^)]*\)/g), ["S.durum(hz)"], "PNG yolunda tek S.durum: hepsiAktar başlangıcı (hata duyurusu aktarHata'da)");
@@ -332,8 +332,8 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 test("f1) ?v: studyo-kurgu.js f39 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f6 (gkux10); eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f71"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f72"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f36"], p);
   }
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f17',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f18',/);
 });

@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f17','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f18','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -768,6 +768,8 @@ function kucukler(){
   var p=proje();
   (R.kareler||[]).forEach(function(b,i){var cv=b.querySelector('canvas');var a=M.aspects[st.t.aspect];boyut(cv,st.t.aspect,Math.min(150,(b.offsetHeight||84)*a[0]/a[1]));try{M.drawSlide(cv.getContext('2d'),p,i)}catch(e){}});
   (R.sablonCv||[]).forEach(function(x){var pp=proje({template:x.id,aspect:'1:1'});boyut(x.cv,'1:1',72);try{M.drawSlide(x.cv.getContext('2d'),pp,0)}catch(e){}});
+  /* gk2ux3: Görsel'in Yayınla kartı küçük resimleri bu karelerden kopyalar (studyo-kurgu-yayin.js; yalnız Görsel yazar) */
+  if(ctx.gidenCiz)ctx.gidenCiz();
 }
 
 
@@ -2341,6 +2343,7 @@ function liSerit(){
    yeniden çağırır; seslendirme sürerken yazılan not seslendirme bitince silinir.
    kvux13: kayıt sırasında sekme gizlendiyse (KE.gizliIzle, kvux4'ün tek yardımcısı; İndir ve Yayınla ile aynı) yönlendirme yapılmaz: kartta uyarı
    kutusu + "Yeniden kaydet" / "Bu hâliyle ekle" (liGizliUyar) */
+function liKod(sorun){return sorun&&sorun.message==='png_fail'?'png_fail':sorun&&sorun.message==='bos'?'bos':'png_hata'}
 function liEkle(b,gecti){
   if(!st||st.mesgul)return;
   var j=liIsaret();
@@ -2361,11 +2364,11 @@ function liEkle(b,gecti){
       return {k:{tur:'video',ad:ad+'.'+r.ext,mime:r.blob.type||('video/'+r.ext),boyut:r.blob.size,dosya:r.blob,en:a[0],boy:a[1],sure:st.toplam,sayfa:0,sessiz:sesli&&r.audio===false},dosyalar:[[r.blob,ad+'.'+r.ext]]};
     });
   }else{
-    S.durum(T(st.sahneler.length+' slayt hazırlanıyor…','Preparing '+st.sahneler.length+' slides…'));
+    S.durum(st.sahneler.length===1?T('Görsel hazırlanıyor…','Preparing the image…'):T(st.sahneler.length+' slayt hazırlanıyor…','Preparing '+st.sahneler.length+' slides…'));
     is=M.exportAllPng(proje()).then(function(bl){
       if(!bl||!bl.length)throw new Error('bos');
       var top=0;bl.forEach(function(x){top+=x.size});
-      return {k:{tur:'karusel',ad:ad,mime:'image/png',boyut:top,kareler:bl,en:a[0],boy:a[1],sure:0,sayfa:bl.length},dosyalar:bl.map(function(x,i){return [x,ad+'-'+iki(i+1)+'.png']})};
+      return {k:{tur:'karusel',ad:ad,mime:'image/png',boyut:top,kareler:bl,en:a[0],boy:a[1],sure:0,sayfa:bl.length},dosyalar:bl.map(function(x,i){return [x,ad+(bl.length>1?'-'+iki(i+1):'')+'.png']})};
     });
   }
   is.then(function(c){
@@ -2378,7 +2381,11 @@ function liEkle(b,gecti){
   }).catch(function(e){
     if(gz){gz.bitir();gz=null}
     if(e&&e.name==='AbortError'){var i=T('Kayıt iptal edildi.','Recording cancelled.');aktarNot(i);S.durum(i)}
-    else{var m=VID?hataMetni(e):T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.');aktarNot(m,'hata');S.durum(m)}
+    else if(VID){var m=hataMetni(e);aktarNot(m,'hata');S.durum(m)}
+    /* gk2ux3: neden + "Kod:" + "Yeniden dene" (KD ile aynı kutu; duyuruyu da o yapar) */
+    else{var bir=!!st&&st.sahneler.length===1,kd=liKod(e);
+      KE.aktarHata(bir?T('Görsel hazırlanamadı.','Couldn’t prepare the image.'):T('Slaytlar hazırlanamadı.','Couldn’t prepare the slides.'),
+        bir?T('Tarayıcın görseli dosyaya çeviremedi.','Your browser couldn’t turn it into a file.'):T('Tarayıcın slaytları dosyaya çeviremedi.','Your browser couldn’t turn them into files.'),kd,function(){liEkle(b)},b)}
   }).then(function(){
     if(st){if(ac&&st.iptal===ac)st.iptal=null;if(VID&&R.kayit)R.kayit.hidden=true;mesgul(false)}
     pasif(b,false);b.removeAttribute('aria-busy');
