@@ -144,7 +144,7 @@ function yukle(tazele){
   if(bekleyen&&!tazele)return bekleyen;
   var p=jsonIstek(KIT_YOL,'GET').then(function(j){
     var r=j&&j.ok!==false&&j._s===200?{durum:'acik',kit:kitNorm(j.kit)}:{durum:j&&(j._s===404||j._s===503)?'kapali':'hata',kit:null};
-    if(r.durum!=='hata')onb=r;
+    if(r.durum!=='hata')onb=r;else r._s=j&&j._s||0;
     return r;
   },function(){return {durum:'hata',kit:null}});
   bekleyen=p;p.then(function(){if(bekleyen===p)bekleyen=null});
@@ -158,6 +158,8 @@ function kaydet(govde){
     return {ok:false,j:j||{}};
   });
 }
+/* okunamayan kitin hatası: bağlantı yoksa internet metni, sunucu hatasıysa genel metin */
+function okuHata(g){return g&&g.durum==='kapali'?{error:'not_ready',_s:503}:g&&g._s?{_s:g._s}:{error:'network',_s:0}}
 /* kt2ux4: yüklenen tek logo kite eklenir. Güncel kit önbelleksiz okunur; okunamazsa YAZILMAZ, kitte logo varsa ezilmez ({dolu}).
    Yalnız logo_id değişir, öteki dört alan okunan değerle gider. Aynı anda ikinci çağrı ilkinin sonucunu alır (tek PUT) */
 var ekleSuren=null;
@@ -165,7 +167,7 @@ function logoEkle(id){
   id=idNorm(id);if(!id)return Promise.resolve({ok:false,j:{error:'bad_input',_s:400}});
   if(ekleSuren)return ekleSuren;
   var p=yukle(true).then(function(g){
-    if(!g||g.durum!=='acik')return {ok:false,j:g&&g.durum==='kapali'?{error:'not_ready',_s:503}:{error:'network',_s:0}};
+    if(!g||g.durum!=='acik')return {ok:false,j:okuHata(g)};
     if(g.kit&&g.kit.logo_id)return idNorm(g.kit.logo_id)===id?{ok:true,kit:g.kit}:{ok:false,dolu:true,kit:g.kit};
     return kaydet(putGovde(g.kit,{logo_id:id}));
   }).then(null,function(){return {ok:false,j:{error:'network',_s:0}}});

@@ -191,7 +191,7 @@ test("b1) yukle: 404 ve 503 → 'kapali' (sessiz), kit:null → 'acik' kitsiz, a
   for (const [s, dr] of [[404, "kapali"], [503, "kapali"], [500, "hata"]]) {
     const k = kitKur({ yanit: () => ({ status: s, body: { ok: false, error: s === 404 ? "not_found" : "not_ready" } }) });
     const r = await k.kit.yukle();
-    assert.deepEqual(JSON.parse(JSON.stringify(r)), { durum: dr, kit: null }, String(s));
+    assert.deepEqual(JSON.parse(JSON.stringify(r)), { durum: dr, kit: null, ...(dr === "hata" ? { _s: s } : {}) }, String(s));
     assert.equal(await k.kit.al(), null);
   }
   const k = kitKur({ yanit: () => ({ status: 200, body: { ok: true, kit: null, fontlar: ["sans", "serif"] } }) });

@@ -145,14 +145,17 @@ const H500 = () => ({ ok: false, hata: { _s: 500, error: "server" }, kaldirildi:
 const kitS = (yok = true, r = { ok: true }) => { const k = { koy: [], yok, logoYok: () => k.yok, logoKoy: (id) => { k.koy.push(id); return Promise.resolve(r); } }; return k; };
 
 /* ---------- 1 geliş ---------- */
-function gelisKur({ hash = "#marka-kit", kok: kokAcik = false } = {}) {
-  const oz = { odak: [], focus(o) { this.odak.push(o); } }, win = { dinle: {}, addEventListener(t, f) { (win.dinle[t] = win.dinle[t] || []).push(f); } }, s = new Set();
-  const kitAc = { hidden: false, open: false, kay: [], classList: { add: (k) => s.add(k), remove: (k) => s.delete(k) }, scrollIntoView(o) { this.kay.push(o); } }, saat = [];
-  const ctx = vm.createContext({ kitAc, window: win, location: { hash }, kitK: kokAcik ? { kok: { hidden: false } } : null, $: () => oz, setTimeout: (f, ms) => { saat.push([f, ms]); return saat.length; }, clearTimeout() {} });
+function gelisKur({ hash = "#marka-kit", kok: kokAcik = false, y0 = 0, odak = null } = {}) {
+  const win = { dinle: {}, scrollY: y0, addEventListener(t, f) { (win.dinle[t] = win.dinle[t] || []).push(f); } }, s = new Set(), belge = { activeElement: odak };
+  const oz = { odak: [], focus(o) { this.odak.push(o); belge.activeElement = oz; } };
+  const kitAc = { hidden: false, open: false, kay: [], classList: { add: (k) => s.add(k), remove: (k) => s.delete(k) }, scrollIntoView(o) { this.kay.push(o); }, contains: (x) => x === oz || !!x && x.kitte === true }, saat = [];
+  const ctx = vm.createContext({ kitAc, d: belge, kok: { contains: (x) => !!x && x.icerik === true }, window: win, location: { hash }, kitK: kokAcik ? { kok: { hidden: false } } : null, $: () => oz,
+    setTimeout: (f, ms) => { saat.push([f, ms]); return saat.length; }, clearTimeout: (n) => { if (saat[n - 1]) saat[n - 1].iptal = true; } });
   const i = KOD.indexOf("  var kitGelis=false,"), j = KOD.indexOf("  if(!(window.smcKit&&typeof window.smcKit.kartKur==='function')){", i);
   assert.ok(i > 0 && j > i, "geliş bölümü");
-  vm.runInContext(KOD.slice(i, j) + ";this.kitGeldi=kitGeldi", ctx);
-  return { ctx, kitAc, oz, saat, sinif: s, yay: (t) => (win.dinle[t] || []).forEach((f) => f({})) };
+  vm.runInContext(KOD.slice(i, j) + ";this.kitGeldi=kitGeldi;this.kitBekleAc=kitBekleAc", ctx);
+  const yay = (t) => (win.dinle[t] || []).forEach((f) => f({}));
+  return { ctx, kitAc, oz, saat, sinif: s, belge, yay, kaydir: (v) => { win.scrollY = v; yay("scroll"); }, git: () => kitAc.kay.length + oz.odak.length };
 }
 test("1 Ç2: #marka-kit — satır açılır, kart kurulana kadar beklenir, sonra BİR kez kaydırılır ve odak görünür özet satırına gider", () => {
   const t = gelisKur();
@@ -161,13 +164,24 @@ test("1 Ç2: #marka-kit — satır açılır, kart kurulana kadar beklenir, sonr
   assert.equal(JSON.stringify(t.kitAc.kay), '[{"block":"start"}]'); assert.equal(JSON.stringify(t.oz.odak), '[{"preventScroll":true}]'); assert.ok(!t.sinif.has("vk-kit-ac--bekle"));
   const n = gelisKur({ hash: "" }); n.ctx.kitGeldi(); assert.equal(n.kitAc.open, false); assert.equal(n.kitAc.kay.length + n.oz.odak.length, 0, "bağlantısız açılışta hiçbir şey olmaz");
 });
-test("1 Ç2: kullanıcı bu arada kendisi kaydırdı, tuşa bastı ya da dokunduysa sayfa geri çekilmez; kit gecikirse ızgara en çok 2,5 sn gizli", () => {
-  for (const o of ["wheel", "touchmove", "keydown", "pointerdown"]) { const t = gelisKur(); t.yay(o); t.ctx.kitGeldi(); assert.equal(t.kitAc.kay.length + t.oz.odak.length, 0, o); assert.ok(!t.sinif.has("vk-kit-ac--bekle")); }
-  const g = gelisKur(); assert.equal(g.saat[0][1], 2500); g.saat[0][0](); assert.ok(!g.sinif.has("vk-kit-ac--bekle"));
+test("1 Ç2: geliş yalnız gerçek kaydırmada ya da içerikte başka denetime geçilince iptal; Tab, dokunma ve birkaç px iptal etmez", () => {
+  const t = gelisKur({ y0: 40 }); for (const o of ["wheel", "touchmove", "keydown", "pointerdown"]) assert.ok(!t.ctx.window.dinle[o], o); t.kaydir(45); t.ctx.kitGeldi(); assert.equal(t.git(), 2);
+  const k = gelisKur(); k.kaydir(120); k.ctx.kitGeldi(); assert.equal(k.git(), 0, "kaydırdı"); assert.ok(!k.sinif.has("vk-kit-ac--bekle"));
+  const ara = { tagName: "INPUT", icerik: true }, o = gelisKur(); o.belge.activeElement = ara; o.ctx.kitGeldi(); assert.equal(o.git(), 0, "arama kutusunda");
+  const m = gelisKur(); m.belge.activeElement = { tagName: "A", icerik: false }; m.ctx.kitGeldi(); assert.equal(m.git(), 2, "kenar menüsünde Tab");
+  const b = gelisKur({ odak: ara }); b.ctx.kitGeldi(); assert.equal(b.git(), 2, "beklerken zaten oradaydı (tıklanan bağlantı)");
+});
+test("1 Ç2: kit 2,5 sn'de gelmezse satır kapanır ve ızgara görünür; kit sonra gelince satır kapalı kalır, yalnız gidilir", () => {
+  const g = gelisKur(); assert.equal(g.saat[0][1], 2500); g.saat[0][0](); assert.ok(!g.sinif.has("vk-kit-ac--bekle")); assert.equal(g.kitAc.open, false);
+  g.ctx.kitGeldi(); assert.equal(g.kitAc.open, false); assert.equal(g.git(), 2);
+  const z = gelisKur(); z.ctx.kitGeldi(); assert.equal(z.saat[0].iptal, true, "zamanında geldi: kapatma saati iptal"); assert.equal(z.kitAc.open, true);
+  const y = gelisKur(); y.saat[0][0](); y.kaydir(50); y.ctx.kitBekleAc(); assert.equal(y.kitAc.open, true); assert.ok(y.sinif.has("vk-kit-ac--bekle")); y.ctx.kitGeldi(); assert.equal(y.git(), 2, "yeniden deneme gelişi baştan kurar");
+  assert.ok(KOD.includes("if(kitGelis&&hataNe!=='cop'&&location.hash==='#marka-kit')kitBekleAc();")); assert.ok(KOD.includes("if(h&&!kitAc.contains(d.activeElement))h.focus({focusVisible:false})"), "başlık odağı özetten almaz");
 });
 test("1 Ç2: sayfadayken #marka-kit bağlantısı — kart hazırsa hemen, değilse kart gelince; kart eski h2 odağını kendisi vermez", () => {
-  const t = gelisKur({ hash: "", kok: true }); t.ctx.location.hash = "#marka-kit"; t.yay("pointerdown"); t.yay("hashchange"); assert.equal(t.kitAc.kay.length, 1); assert.equal(t.oz.odak.length, 1);
-  const b = gelisKur({ hash: "" }); b.ctx.location.hash = "#marka-kit"; b.yay("pointerdown"); b.yay("hashchange"); assert.equal(b.kitAc.kay.length, 0); b.ctx.kitGeldi(); assert.equal(b.kitAc.kay.length, 1);
+  const t = gelisKur({ hash: "", kok: true }); t.ctx.location.hash = "#marka-kit"; t.yay("hashchange"); assert.equal(t.kitAc.kay.length, 1); assert.equal(t.oz.odak.length, 1); assert.equal(t.kitAc.open, true); assert.ok(!t.sinif.has("vk-kit-ac--bekle"));
+  const b = gelisKur({ hash: "" }); b.ctx.location.hash = "#marka-kit"; b.yay("hashchange"); assert.equal(b.kitAc.kay.length, 0); assert.ok(b.sinif.has("vk-kit-ac--bekle"), "yer tutar"); assert.equal(b.saat[0][1], 2500); b.ctx.kitGeldi(); assert.equal(b.kitAc.kay.length, 1);
+  const g = gelisKur({ hash: "" }); g.kitAc.hidden = true; g.ctx.location.hash = "#marka-kit"; g.yay("hashchange"); assert.equal(g.saat.length, 0, "kit kapalıysa beklenmez");
   assert.ok(!/location\.hash/.test(VKKOD), "kaydırma ve odak kararı sayfada");
   assert.match(CSS, /\.vk-kit-ac--bekle::after\{[^}]*min-height:/); assert.match(CSS, /\.vk-kit-ac--bekle~\*\{visibility:hidden\}/);
   assert.match(oku("assets/studyo.css"), /html\{[^}]*scroll-padding-top:calc\(var\(--st-ust,48px\) \+ var\(--s4\)\)/, "üst çubuğun payı");
@@ -210,6 +224,19 @@ test("2 OZ-5: yazılamadı → özet düğmesi durur; toast'tan gelindiyse hata 
   const d = kur({ kitK: kitS(true, { ok: false, dolu: true }) }); d.at("logo.png"); await bekle(); d.toast[0].eylemFn(); await bekle();
   assert.equal(d.toast.at(-1).metin, "Marka kitinde zaten bir logo var; değiştirilmedi."); assert.ok(d.toast.at(-1).tur !== "basari");
 });
+test("2 OZ-5: yazılırken düğmede 'Ekleniyor…' (EN 'Adding…'), sonra eski metin; söz reddedilirse de düğme açılır", async () => {
+  for (const en of [false, true]) for (const red of [false, true]) {
+    let coz; const k = { ...kitS(), logoKoy: () => new Promise((c, r) => { coz = red ? () => r(new Error("x")) : () => c({ ok: false, m: "hata" }); }) };
+    const t = kur({ en, kitK: k, sonuc: { "b.png": [H500()] } }); t.at("logo.png", "b.png"); await bekle(); const p = vm.runInContext("kitLogoKoy(ozetLogo)", t.ctx);
+    assert.equal(t.kuyrukKit.textContent, en ? "Adding…" : "Ekleniyor…"); assert.equal(t.kuyrukKit.getAttribute("aria-busy"), "true"); coz(); await p;
+    assert.equal(t.kuyrukKit.textContent, en ? "Add to brand kit" : "Marka kitine ekle"); assert.ok(!t.kuyrukKit.hasAttribute("aria-busy")); assert.equal(vm.runInContext("kitKoyan", t.ctx), false);
+  }
+});
+test("2 OZ-5: özetteki logo çöpe taşınırsa 'Marka kitine ekle' kalkar; başka dosya taşınırsa durur", async () => {
+  const t = kur({ kitK: kitS(), sonuc: { "b.png": [H500()] } }); t.at("logo.png", "b.png"); await bekle(); assert.equal(t.kuyrukKit.hidden, false);
+  vm.runInContext("var kucukIz=new Map();S.secili=new Set();S.ogeler=[{id:'q'},{id:'z'}];S.sonraki=null;function yerinde(){return false}function ciz(){}" + kes(KOD, "function ogeCikar(") + ";this.cikar=ogeCikar", t.ctx);
+  t.ctx.cikar(["z"]); assert.equal(t.kuyrukKit.hidden, false); t.ctx.cikar(["y-logo.png"]); assert.equal(t.kuyrukKit.hidden && t.basKit.hidden, true); assert.equal(vm.runInContext("ozetLogo", t.ctx), null);
+});
 test("2 VK logoEkle: güncel kit önbelleksiz okunur, yalnız logo_id eklenir, öteki dört alan aynen; aynı anda iki çağrı tek PUT; kart özeti yerinde güncellenir", async () => {
   const s = sunucu(KIT), t = vkKur({ api: s.api }); await bekle();
   assert.equal(t.kk.logoYok(), true); s.kit = { ...KIT, renkler: ["#112233"] };
@@ -222,7 +249,7 @@ test("2 VK logoEkle: güncel kit önbelleksiz okunur, yalnız logo_id eklenir, �
 });
 test("2 VK logoEkle: okuma başarısızsa YAZILMAZ; araya başka logo konduysa ezilmez ve kart onu gösterir; kit okunamadıysa logoYok false", async () => {
   const s = sunucu(KIT, { getHata: true, getHataSonra: 1 }), t = vkKur({ api: s.api }); await bekle();
-  const r = await t.kk.logoKoy(1000); assert.equal(r.ok, false); assert.ok(r.m); assert.equal(s.put.length, 0);
+  const r = await t.kk.logoKoy(1000); assert.equal(r.ok, false); assert.ok(r.m); assert.doesNotMatch(r.m, /[İi]nternet/, "sunucu hatası bağlantı hatası gibi anlatılmaz"); assert.equal(s.put.length, 0);
   const d = sunucu(KIT), u = vkKur({ api: d.api }); await bekle(); d.kit = { ...KIT, logo_id: 55 }; const q = await u.kk.logoKoy(1000);
   assert.equal(q.dolu, true); assert.equal(d.put.length, 0); assert.equal(u.kk.logoYok(), false);
   const h = sunucu(KIT, { getHata: true }), v = vkKur({ api: h.api }); await bekle(); assert.equal(v.kk.logoYok(), false);

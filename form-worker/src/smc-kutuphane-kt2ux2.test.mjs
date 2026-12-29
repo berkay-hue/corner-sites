@@ -57,7 +57,7 @@ function sahne({ en = false, n = 4 } = {}) {
     kucukIz: new Map(), durum: { textContent: "" }, topluSil: {}, topluUzun: {}, topluMesgul: false, istekNo: 1 });
   /* gorunurKartlar DOM sorgusunun karşılığı: gizlenmeyen kartlar */
   ctx.$$ = () => izgara.cocuk.filter((c) => !c.hidden);
-  vm.runInContext("var islem=new Map(),kotaNo=0,copSira=Promise.resolve(),KIT_COP_M='',imlec=null;" +
+  vm.runInContext("var islem=new Map(),kotaNo=0,copSira=Promise.resolve(),KIT_COP_M='',imlec=null,ozetLogo=null;" +
     fn("imlecEski", "gizliMi", "kalir", "gorunen", "gorunurKartlar", "sonrakiKart", "ogeGizle", "ogeCikar", "geriGoster", "listeUzlas", "donenleriKat", "durumSessiz", "siraKarsilastir", "yerBul", "ogeEkle", "ogeDegistir",
       "kotaYeni", "tasiHataYaz", "siraya", "copOzet", "copeTasiCalis", "geriHata", "donusOdak", "erkenBitir", "geriAlCalis"), ctx);
   ctx.S.ogeler = Array.from({ length: n }, (_, i) => varlik(1000 - i));

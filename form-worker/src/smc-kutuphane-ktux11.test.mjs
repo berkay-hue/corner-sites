@@ -48,7 +48,7 @@ function izgaraKur() {
   return z;
 }
 const ids = (z) => z.cocuk.map((c) => c.id);
-const KUR_KOD = "var islem=new Map(),imlec=null;" + ["function imlecEski(", "function gizliMi(", "function kalir(", "function sonrakiKart(", "function yerinde(", "function kartBul(", "function kartTak(", "function ogeCikar(", "function siraKarsilastir(", "function yerBul(", "function ogeEkle(",
+const KUR_KOD = "var islem=new Map(),imlec=null,ozetLogo=null;" + ["function imlecEski(", "function gizliMi(", "function kalir(", "function sonrakiKart(", "function yerinde(", "function kartBul(", "function kartTak(", "function ogeCikar(", "function siraKarsilastir(", "function yerBul(", "function ogeEkle(",
   "function ogeDegistir(", "function kotaTazele("].map((b) => kes(KOD, b)).join("\n").replace("function kotaTazele(", "var kotaNo=0;function kotaTazele(");
 function yerKur({ n = 100, sirala = "yeni", sonraki = null, tur = "", ara = "", sunucu = true, boyut = (i) => 1000 - i } = {}) {
   const ogeler = Array.from({ length: n }, (_, i) => ({ id: String(1000 - i), ad: "d" + i, tur: "gorsel", boyut: boyut(i) }));

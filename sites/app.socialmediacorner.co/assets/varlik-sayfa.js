@@ -332,21 +332,29 @@ window.smcKutuphaneBasla=function(a){
   var kitOzet=el('span','vk-kit-ac__ipucu',L('logo, renk, yazı tipi','logo, colors, fonts'));
   kitAc.appendChild(ekle(el('summary','vk-kit-ac__ozet'),el('span','vk-kit-ac__baslik',L('Marka kiti','Brand kit')),kitOzet));
   /* kt2ux4 (Ç2): #marka-kit gelişi. Kart kurulana kadar satırın altı kendi yerini tutar ve ızgara görünmez (sonradan aşağı itilmez,
-     CLS); kart kurulunca bir kez kaydırılır, odak görünür özet satırına gider. Kullanıcı bu arada kendisi kaydırdı, tuşa bastı ya da
-     bir yere dokunduysa sayfa geri çekilmez. Kit gecikirse ızgara en çok 2,5 sn sonra görünür */
-  var kitGelis=false,kitElde=false,kitBekleT=null;
+     CLS); kart kurulunca bir kez kaydırılır, odak görünür özet satırına gider. Sayfa yalnız kullanıcı GERÇEKTEN kaydırdıysa ya da
+     içerikte başka bir denetime geçtiyse geri çekilmez (Tab, dokunma, "Yeniden dene" gelişi iptal etmez). Kit 2,5 sn'de gelmezse
+     satır kapanır ve ızgara görünür; kit sonra gelince satır kapalı kalır (ızgara itilmez), yalnız kaydırma ve odak yapılır */
+  var kitGelis=false,kitElde=false,kitBekleT=null,kitTaban=0,kitIlk=null;
   function kitBekleBitir(){clearTimeout(kitBekleT);kitAc.classList.remove('vk-kit-ac--bekle')}
+  function kitBekleAc(){
+    if(kitAc.hidden)return;clearTimeout(kitBekleT);
+    kitGelis=true;kitElde=false;kitTaban=window.scrollY||0;kitIlk=d.activeElement;
+    kitAc.open=true;kitAc.classList.add('vk-kit-ac--bekle');
+    kitBekleT=setTimeout(function(){kitBekleBitir();kitAc.open=false},2500);
+  }
   function kitGit(){
     if(kitAc.hidden)return;var oz=$('.vk-kit-ac__ozet',kitAc);
     try{kitAc.scrollIntoView({block:'start'})}catch(e){}
     if(oz)oz.focus({preventScroll:true});
   }
-  function kitGeldi(){kitBekleBitir();if(!kitGelis)return;kitGelis=false;if(!kitElde)kitGit()}
-  ['wheel','touchmove','keydown','pointerdown'].forEach(function(t){window.addEventListener(t,function(){kitElde=true},{passive:true,capture:true})});
-  if(location.hash==='#marka-kit'){kitAc.open=true;kitGelis=true;kitAc.classList.add('vk-kit-ac--bekle');kitBekleT=setTimeout(kitBekleBitir,2500)}
+  function kitMesgulMu(){var ae=d.activeElement;return !!ae&&ae!==kitIlk&&kok.contains(ae)&&!kitAc.contains(ae)&&/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(ae.tagName)}
+  function kitGeldi(){kitBekleBitir();if(!kitGelis)return;kitGelis=false;if(!kitElde&&!kitMesgulMu())kitGit()}
+  window.addEventListener('scroll',function(){if(kitGelis&&Math.abs((window.scrollY||0)-kitTaban)>8)kitElde=true},{passive:true});
+  if(location.hash==='#marka-kit')kitBekleAc();
   window.addEventListener('hashchange',function(){
-    if(location.hash!=='#marka-kit')return;kitAc.open=true;
-    if(kitK&&kitK.kok&&!kitK.kok.hidden)kitGit();else{kitGelis=true;kitElde=false}
+    if(location.hash!=='#marka-kit'||kitAc.hidden)return;
+    if(kitK&&kitK.kok&&!kitK.kok.hidden){kitAc.open=true;kitGit()}else kitBekleAc();
   });
   /* puan 3 inceleme (CLS): satır baştan yerinde durur (yüklenince açılıp listeyi itmez); yalnız modül yoksa ya da kit kapalı/hatalıysa gizlenir */
   if(!(window.smcKit&&typeof window.smcKit.kartKur==='function')){kitAc.hidden=true;kitBekleBitir()}
@@ -546,8 +554,10 @@ window.smcKutuphaneBasla=function(a){
   }
   hataT.addEventListener('click',function(){
     if(a.bosMu(hataT))return;var bit=a.mesgul(hataT,L('Yükleniyor…','Loading…'));
+    if(kitGelis&&hataNe!=='cop'&&location.hash==='#marka-kit')kitBekleAc();/* kt2ux4: geliş yeniden denemede sürer */
     (hataNe==='cop'?copYukle(false):yukleListe(false)).then(function(){bit();
-      if(hataK.hidden){var h=hataNe==='cop'?copBas:$('#h-kutuphane');if(h)h.focus({focusVisible:false})}
+      if(hataK.hidden){var h=hataNe==='cop'?copBas:$('#h-kutuphane');if(h&&!kitAc.contains(d.activeElement))h.focus({focusVisible:false})
+      }
     },bit);
   });
   function hataYaz(j){
@@ -896,6 +906,7 @@ window.smcKutuphaneBasla=function(a){
     var k=new Set(ids.map(String));if(!k.size)return;
     S.ogeler=S.ogeler.filter(function(v){return !k.has(str(v.id))});
     k.forEach(function(id){S.secili.delete(id);kucukIz.delete(id)});
+    if(ozetLogo&&k.has(str(ozetLogo)))ozetKitGizle();/* kt2ux4: çöpe giden logo kite eklenmek üzere durmasın */
     /* ktux11 inceleme (#8): yüklenen son kart da gittiyse önce kartlar kalkar — odak hedefi silinen karta değil başlığa düşer */
     if(!S.ogeler.length&&S.sonraki){k.forEach(function(id){var li=kartBul(id);if(li)li.remove()});yukleListe(false);return}
     if(!yerinde()){ciz();return}
@@ -1411,7 +1422,13 @@ window.smcKutuphaneBasla=function(a){
     kuyrukKit.hidden=true;basKit.hidden=true;if(k)k.focus({preventScroll:true});
   }
   var kitKoyan=false;
-  function kitKoyMesgul(v){kitKoyan=v;[kuyrukKit,basKit].forEach(function(b){if(v){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}})}
+  function kitKoyMesgul(v){
+    kitKoyan=v;
+    [kuyrukKit,basKit].forEach(function(b){
+      b.textContent=v?L('Ekleniyor…','Adding…'):L('Marka kitine ekle','Add to brand kit');
+      if(v){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}
+    });
+  }
   function kitLogoKoy(id){
     if(kitKoyan||!id||!kitK||typeof kitK.logoKoy!=='function')return Promise.resolve();
     kitKoyMesgul(true);
@@ -1423,7 +1440,7 @@ window.smcKutuphaneBasla=function(a){
       if(!r.m)return;
       /* özet görünürse düğmesi yerinde durur; bitiş toast'ı kapandıysa yeniden deneme hata toast'ındadır */
       t(ozetLogo?{metin:r.m,tur:'hata'}:{metin:r.m,tur:'hata',eylem:L('Yeniden dene','Try again'),eylemFn:function(){kitLogoKoy(id)}});
-    });
+    }).then(null,function(){kitKoyMesgul(false)});
   }
   [kuyrukKit,basKit].forEach(function(b){b.addEventListener('click',function(){kitLogoKoy(ozetLogo)})});
   kuyrukSuz.addEventListener('click',ozetSuz);basSuz.addEventListener('click',ozetSuz);
@@ -1854,7 +1871,7 @@ window.smcKutuphaneBasla=function(a){
   var copSonraki=null,copNo=0,copOgeler=[],ornekCopSay=ornekCop().length;
   function copMesajYaz(m){copMesaj.textContent=m||'';copMesaj.hidden=!m}
   /* kit onay penceresi yoksa (bilesenler.js yüklenemedi) geri alınamaz işlem onaysız ÇALIŞMAZ: tarayıcının düz onay kutusu yerine görünür uyarı */
-  function onaySiz(){copMesajYaz(L('Onay penceresi açılamadı. Sayfayı yenileyip tekrar dene.','The confirmation dialog could not open. Reload the page and try again.'));return Promise.resolve(false)}
+  function onaySiz(){copMesajYaz(L('Onay penceresi açılamadı. Sayfayı yenileyip yeniden dene.','The confirmation dialog could not open. Reload the page and try again.'));return Promise.resolve(false)}
   /* ktux13 (VE-12a): ≤3 gün uyarı rozeti; son gün (kalan_gun ≤ 1) "24 saatten az kaldı"; diğerleri nötr metin. {metin, acil} ya da null */
   function kalanYaz(v,simdi){var g=copKalanGun(v,simdi);if(g==null)return null;
     return {metin:g<=1?L('24 saatten az kaldı','Less than a day left'):L(g+' gün kaldı',g+' days left'),acil:g<=3}}
