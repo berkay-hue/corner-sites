@@ -239,11 +239,11 @@ test('B6-1: Kopyala — etiket 2,4 sn "Kopyalandı ✓" (✓ aria-hidden), tek c
   assert.match(k, /ok=el\('span','li-kopya-ok',' ✓'\);ok\.setAttribute\('aria-hidden','true'\);sp\.textContent=T\('Kopyalandı','Copied'\);sp\.appendChild\(ok\);/);
   assert.match(k, /if\(st\.kt&&st\.kt\.kapat\)st\.kt\.kapat\(\);st\.kt=toastAc\(\{metin:T\('Kopyalandı\. LinkedIn’de yeni gönderiye yapıştır\.','Copied\. Paste it into a new LinkedIn post\.'\),tur:'basari'\}\);/, 'art arda basınca önceki Kopyala toast\'u kapanır');
   assert.match(k, /b\.liZ=setTimeout\(function\(\)\{sp\.textContent=T\('Kopyala','Copy'\)\},2400\)/);
-  assert.equal((k.match(/toastAc\(/g) || []).length, 1);
+  assert.equal((k.match(/toastAc\(/g) || []).length, 2, 'biri başarı, biri yedek yol');
   assert.ok(!/S\.toast\(/.test(k));
   assert.ok(!/not\(T\('Kopyalandı/.test(k), '#cubuk-not yazılmaz');
-  // yedek yol (pano izni yok): yalnız görünür not, tek bölge
-  assert.match(k, /function\(\)\{S\.olay\('copy_fb'\);duzenBasla\(\);var ta=\$\('#li-duzen'\);ta\.select\(\);not\(kabaIsaret\(\)\?T\('Otomatik kopyalanamadı\. Metne basılı tut[^)]*\):T\('Otomatik kopyalanamadı/);
+  // yedek yol (pano izni yok): yalnız kalıcı toast (li2ux5: not satırı uzun metinde ekran dışındaydı)
+  assert.match(k, /function\(\)\{S\.olay\('copy_fb'\);duzenBasla\(\);var ta=\$\('#li-duzen'\);ta\.select\(\);not\(''\);\s*\/\*[^*]*\*\/\s*st\.kh=toastAc\(\{metin:kabaIsaret\(\)\?T\('Otomatik kopyalanamadı\. Metne basılı tut[^)]*\):T\('Otomatik kopyalanamadı/);
   // inceleme #2: toast açılınca odaktaki öğe toast'un altına girdiyse sayfa fark + 12 px kaydırılır (toast bölgesinin kutusuna göre, iki kare sonra)
   const o2 = ortam({ odak: { top: 728, bottom: 772, left: 16, right: 120 } }); o2.c.toastAc({ metin: 'x' });
   assert.deepEqual(o2.kaydir, [64], 'Düzenle 728–772, toast 720: 772+12-720');
@@ -346,9 +346,9 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3+L4+L5 ?v: studyo-linkedin.css f47, .js f45, -yayin.js f26 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4+L5 ?v: studyo-linkedin.css f48, .js f46, -yayin.js f26 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f47'], ['studyo-linkedin.js', 'f45'], ['studyo-linkedin-yayin.js', 'f26']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f48'], ['studyo-linkedin.js', 'f46'], ['studyo-linkedin-yayin.js', 'f26']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

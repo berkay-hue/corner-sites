@@ -282,9 +282,9 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|setAttribute\('style'/.test(l10));
 });
 
-test('L10 ?v: studyo-linkedin.css f47, .js f45 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L10 ?v: studyo-linkedin.css f48, .js f46 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f47'], ['studyo-linkedin.js', 'f45']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f48'], ['studyo-linkedin.js', 'f46']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

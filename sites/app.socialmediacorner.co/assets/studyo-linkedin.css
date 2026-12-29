@@ -591,9 +591,10 @@
 #li-duzen:not([hidden]){field-sizing:content;height:var(--li-dz-h,auto);resize:none}
 /* li2ux5 DZ-13/14: düzenlerken yalnız Vazgeç + Bitti (dar ekranda Paylaş da); önizlemenin tepki satırı gizlenir */
 .li-metin:has(#li-duzen:not([hidden])) :is(#li-kopya,.st-arac-ayr,#li-tm,.li-tepki){display:none}
-/* uzun metinde Vazgeç ve Bitti ekranda kalsın (dar ekranda çubuk zaten yapışık) */
-@media (min-width:861px){.li-metin:has(#li-duzen:not([hidden]))>#li-arac{position:sticky;bottom:var(--s3);z-index:var(--ck-z-ust)}}
+/* uzun metinde Vazgeç ve Bitti ekranda kalır: #li-arac'ın genel yapışkan kuralı yeter (çerez bandı payı --cerez-h orada; burada ayrıca bottom yazma) */
 
+/* li2ux5 DZ-17: kopyalanamadı uyarısı Vazgeç ve Bitti'nin üstünde durur (pay studyo-linkedin.js khYukselt'ten) */
+.ck-toast.li-kh{margin-block-end:var(--li-kh,0px)}
 /* B8-1: hata kartının alt bölümü sütun: eylem → kod (ayrı satır) → istek no (ilk 8 karakter, tamamı title'da) + kopyala simge düğmesi.
    Mono yalnız değerlerde (ck-durum__kod dili). */
 #d-hata .st-hata-alt{flex-direction:column;align-items:flex-start;gap:var(--s2)}

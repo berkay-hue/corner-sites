@@ -254,11 +254,17 @@ function kalici(n){var x=st.ds[n];if(x&&typeof S.sonMetin==='function')S.sonMeti
 var rAF=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
 function gorunurTut(a){
   var b=d.querySelector('.ck-toast-bolge');if(!a||a!==d.activeElement||!a.isConnected||!b||!b.querySelector('.ck-toast:not([data-cikis])'))return;
+  if(a.tagName==='TEXTAREA')return; /* metin kadar uzayan alan toast'a sığdırılmaz; kaydırmak metnin başını ekrandan çıkarır */
   var tr=b.getBoundingClientRect(),ar=a.getBoundingClientRect(),fark=Math.ceil(ar.bottom+12-tr.top);
   if(tr.height&&fark>0&&ar.right>tr.left&&ar.left<tr.right)window.scrollBy(0,fark)}
 function toastAc(o){var ck=window.ck,api=null;if(ck&&typeof ck.toast==='function')api=ck.toast(o);else S.toast(o.metin);
   var a=d.activeElement;if(api&&a&&a!==d.body)rAF(function(){rAF(function(){gorunurTut(a)})});
   return api}
+/* li2ux5: kalıcı kopyalama uyarısı Vazgeç ve Bitti'yi örtüyorsa toast çubuğun üstüne kalkar (--li-kh; toast kapanınca kendiliğinden biter) */
+function khYukselt(api){
+  var t=api&&api.el,a=$('#li-arac'),b=t&&t.closest&&t.closest('.ck-toast-bolge');if(!b||!a)return;
+  var alt=b.getBoundingClientRect().bottom,r=a.getBoundingClientRect();
+  if(r.top<alt+8&&r.bottom>alt-t.offsetHeight){t.style.setProperty('--li-kh',Math.ceil(alt+8-r.top)+'px');t.classList.add('li-kh')}}
 /* sekme adı ("Hikâye"); bilinmeyen açıda boş (genel metin kullanılır) */
 function sekmeAd(n){var x=st.ds[n];return x&&ACI[x.angle]||''}
 function geriKapat(n){var t=st.gt[n];st.gt[n]=null;if(t&&t.kapat)t.kapat()}
@@ -326,6 +332,7 @@ function duzenVazgec(){
 /* bildir: yalnız kullanıcı Bitti/Esc ile bitirdiğinde toast açılır; başka bir eylem (Kopyala, sekme, Kısalt…) düzenlemeyi sessizce bitirir */
 function duzenBitir(bildir,vazgec){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle'),on=st.dzOnce;st.dzOnce=null;
+  if(st.kh){if(st.kh.kapat)st.kh.kapat();st.kh=null}
   if(st.ds[st.i])st.ds[st.i].text=vazgec&&on&&on.ds===st.ds&&on.n===st.i?on.o.text:ta.value;
   st.duzen=false;ta.hidden=true;g.hidden=false;b.lastChild.textContent=T('Düzenle','Edit');dzDugme(b,false);
   st.acik=true;govdeYaz();olcuYaz();sekmeYaz();
@@ -437,7 +444,7 @@ function kimlikGeri(n,once){if(st.tids[n]!==once.tid){st.tids[n]=once.tid;kopruY
 function rfHataGoster(h,op,ton,btn){
   var m=refineHata(h||{}),r=SAF.rfDurum(h),bas=RHATA[op]?T(RHATA[op][0],RHATA[op][1]):'';
   kutuYaz({ad:'hata',tur:r.tur,baslik:bas,metin:m,kod:r.kod,eylem:r.tekrar?{yazi:T('Tekrar dene','Try again'),fn:function(){if(btn&&btn.focus)btn.focus();refine(op,ton,btn)}}:null});
-  not('');S.durum(m);
+  not('');S.durum((bas?bas+'. ':'')+m);
 }
 function refine(op,ton,btn){
   if(st.mesgul||!st.ds[st.i])return;
@@ -1491,7 +1498,9 @@ function kur(){
       /* art arda basınca toast birikmez: öncekini kapatıp yenisini açar (aynı metin yeniden okunur) */
       not('');if(st.kt&&st.kt.kapat)st.kt.kapat();st.kt=toastAc({metin:T('Kopyalandı. LinkedIn’de yeni gönderiye yapıştır.','Copied. Paste it into a new LinkedIn post.'),tur:'basari'});
       clearTimeout(b.liZ);b.liZ=setTimeout(function(){sp.textContent=T('Kopyala','Copy')},2400)},
-      function(){S.olay('copy_fb');duzenBasla();var ta=$('#li-duzen');ta.select();not(kabaIsaret()?T('Otomatik kopyalanamadı. Metne basılı tut, sonra Kopyala’ya dokun.','Couldn’t copy automatically. Press and hold the text, then tap Copy.'):T('Otomatik kopyalanamadı. Metin seçili; Ctrl+C / ⌘C ile kopyala.','Couldn’t copy automatically. The text is selected; copy it with Ctrl+C / ⌘C.'),'uyari')});
+      function(){S.olay('copy_fb');duzenBasla();var ta=$('#li-duzen');ta.select();not('');
+        /* not satırı metnin altında, uzun metinde ekran dışında kalır: kalıcı toast; düzenleme bitince kapanır (duzenBitir) */
+        st.kh=toastAc({metin:kabaIsaret()?T('Otomatik kopyalanamadı. Metne basılı tut, açılan menüden Kopyala’yı seç.','Couldn’t copy automatically. Press and hold the text, then choose Copy from the menu.'):T('Otomatik kopyalanamadı. Metin seçili; Ctrl+C / ⌘C ile kopyala.','Couldn’t copy automatically. The text is selected; copy it with Ctrl+C / ⌘C.'),tur:'hata',odakGeri:ta});khYukselt(st.kh)});
   });
   $('#li-duzenle').addEventListener('click',function(){if(st.duzen)duzenBitir(true);else if(this.getAttribute('aria-disabled')!=='true')duzenBasla()});
   var vz=$('#li-vazgec');if(vz)vz.addEventListener('click',duzenVazgec);

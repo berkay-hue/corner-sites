@@ -98,32 +98,54 @@ test('DZ-14: düzenlerken tepki satırı (ve kopyala, ayır, metni ayarla) gizli
 });
 
 test('DZ-17: kopyalama olmazsa dokunmatikte basılı tutma, farede kısayol söylenir (TR + EN)', () => {
-  const a = LI.indexOf("function(){S.olay('copy_fb')"), son = LI.indexOf("'uyari')}", a);
-  const govde = LI.slice(a, son + "'uyari')}".length);
-  for (const [kaba, en, bek] of [[true, false, /Metne basılı tut, sonra Kopyala’ya dokun\.$/], [true, true, /Press and hold the text, then tap Copy\.$/], [false, false, /Ctrl\+C/], [false, true, /Ctrl\+C/]]) {
-    let m = '';
-    const c = { S: { olay() {} }, duzenBasla() {}, $: () => ({ select() {} }), not: (x) => { m = x; }, T: (t, e) => (en ? e : t), window: { matchMedia: (q) => ({ matches: q === '(pointer:coarse)' && kaba }) } };
+  const a = LI.indexOf("function(){S.olay('copy_fb')"), son = LI.indexOf('khYukselt(st.kh)}', a);
+  const govde = LI.slice(a, son + 'khYukselt(st.kh)}'.length);
+  for (const [kaba, en, bek] of [[true, false, /Metne basılı tut, açılan menüden Kopyala’yı seç\.$/], [true, true, /Press and hold the text, then choose Copy from the menu\.$/], [false, false, /Ctrl\+C/], [false, true, /Ctrl\+C/]]) {
+    let m = '', o = null; const notlar = [], ta = { select() {} };
+    const c = { st: {}, S: { olay() {} }, duzenBasla() {}, $: () => ta, not: (x) => { notlar.push(x); }, toastAc: (x) => { o = x; m = x.metin; return { kapat() {} }; }, khYukselt() {}, T: (t, e) => (en ? e : t), window: { matchMedia: (q) => ({ matches: q === '(pointer:coarse)' && kaba }) } };
     vm.createContext(c);
     vm.runInContext(kes('function kabaIsaret(', '\n') + ';(' + govde + ')()', c);
     assert.match(m, bek);
+    assert.deepEqual(notlar, [''], 'metnin altındaki not satırına yazılmaz (uzun metinde ekran dışı)');
+    assert.equal(o.tur, 'hata', 'kalıcı toast'); assert.equal(o.odakGeri, ta); assert.ok(c.st.kh, 'düzenleme bitince kapatılacak');
     if (kaba) assert.ok(!/Ctrl|⌘/.test(m));
   }
+});
+test('DZ-17: kopyalama uyarısı düzenleme bitince kapanır; uzun alan toast yüzünden kaydırılmaz', () => {
+  const x = duzenOrtam(); x.c.duzenBasla(); let n = 0; x.st.kh = { kapat() { n++; } };
+  x.c.duzenBitir(true); assert.equal(n, 1); assert.equal(x.st.kh, null);
+  x.c.duzenBasla(); x.c.duzenVazgec(); assert.equal(n, 1, 'ikinci kez kapatılmaz');
+  const k = []; const c = { d: { querySelector: () => ({ querySelector: () => ({}), getBoundingClientRect: () => ({ top: 700, height: 80, left: 0, right: 390 }) }) }, window: { scrollBy: (a, b) => k.push(b) } };
+  vm.createContext(c); vm.runInContext(kes('function gorunurTut(', '\nfunction toastAc(') , c);
+  for (const tagName of ['TEXTAREA', 'BUTTON']) { const a = { tagName, isConnected: true, getBoundingClientRect: () => ({ top: 100, bottom: 1900, left: 0, right: 390 }) }; c.d.activeElement = a; c.gorunurTut(a); }
+  assert.deepEqual(k, [1212], 'yalnız düğme kaydırılır');
+});
+test('DZ-17: uyarı Vazgeç ve Bitti’yi örtecekse çubuğun üstüne kalkar, örtmüyorsa yerinde kalır', () => {
+  const kos = (ust, alt) => { let v = null, sinif = null; const el = { offsetHeight: 56, closest: () => ({ getBoundingClientRect: () => ({ bottom: 784 }) }), style: { setProperty: (k, x) => { v = [k, x]; } }, classList: { add: (x) => { sinif = x; } } };
+    const c = { $: () => ({ getBoundingClientRect: () => ({ top: ust, bottom: alt }) }) }; vm.createContext(c); vm.runInContext(kes('function khYukselt(', '/* sekme adı'), c); c.khYukselt(null); c.khYukselt({ el }); return [v, sinif]; };
+  assert.deepEqual(kos(746, 784), [['--li-kh', '46px'], 'li-kh'], '1280, uzun metin');
+  assert.deepEqual(kos(792, 850), [null, null], 'çubuk altta'); assert.deepEqual(kos(-300, -260), [null, null], 'çubuk ekranın üstünde kaldı');
+  assert.match(CSS_LI, /\.ck-toast\.li-kh\{margin-block-end:var\(--li-kh,0px\)\}/);
+});
+test('DZ-13: düzenlerken araç çubuğu çerez bandının üstünde kalır (yapışkan konumu tek kural verir)', () => {
+  assert.match(CSS_LI, /@media \(min-width:861px\)\{\s*#li-arac\{position:sticky;bottom:calc\(var\(--g2\) \+ var\(--cerez-h,0px\)\)/);
+  assert.ok(!/li-duzen[^{}]*#li-arac\{/.test(CSS_LI), 'düzenleme durumu konumu, serbest çubuğu ya da yazdırmayı ezmez');
 });
 
 /* ---- metin araçları ---- */
 function aracOrtam(o = {}) {
   const st = { ds: [{ angle: 'hikaye', text: 'Uzun metin' }], i: 0, mesgul: false, duzen: false, tids: [11], sunucu: ['Uzun metin'], tonlar: ['samimi'], rfI: null, rfNo: 0, ek: [null, null, null] };
-  const bek = [], kutu = [], toast = [], kayit = [];
+  const bek = [], kutu = [], toast = [], kayit = [], duyuru = [];
   const c = { st, d: { activeElement: {} }, T: (a, e) => (o.en ? e : a), ACI: { hikaye: 1 }, SAF: { rfDurum: () => ({ tur: 'hata', kod: 503, tekrar: true }) }, localStorage: { getItem: () => '' },
     metin: () => st.ds[st.i].text, kilitAl: () => null, aracYaz() {}, kutuBos() {}, not() {}, donSimge() {}, kopruYenile() {}, rfBitti: () => 'bitti', RMESAJ: { shorten: ['s'], lengthen: ['u'], tone: ['t'] },
     refineHata: () => 'Yoğunluk var, 1 dakika sonra dene.', kutuYaz: (x) => kutu.push(x), geriSun: (n, a, m) => toast.push(m), kalici: () => kayit.push(st.ds[0].text), govdeYaz() {}, olcuYaz() {}, sekmeYaz() {}, tonYaz() {},
     duzenBitir() {}, gSifir() {}, geriHepsiKapat() {}, ekYaz() {}, ek: { nesil: 0 }, ekKalici() {}, ekKaliciHepsi() {}, anlik: (n) => ({ text: st.ds[n].text, tid: st.tids[n], sunucu: st.sunucu[n] }),
-    S: { D: { anon: 'a' }, dil: () => 'tr', durum() {}, refine: () => new Promise((ok, hata) => bek.push({ ok, hata })) } };
+    S: { D: { anon: 'a' }, dil: () => 'tr', durum: (m) => duyuru.push(m), refine: () => new Promise((ok, hata) => bek.push({ ok, hata })) } };
   vm.createContext(c);
   const satir = (b) => { const i = LI.indexOf(b); assert.ok(i > -1, b); return LI.slice(i, LI.indexOf('\n', i)).replace(/,\s*$/, ''); };
   const tem = satir('temizle:function()').replace(/^temizle:/, ''), tas = satir('taslakId:function(ids,tek)').replace(/^taslakId:/, '');
   vm.runInContext(kes('function arMesgul(', '/* B4-5: Ton menüsü kit açılırı') + `\nvar temizle=${tem};var taslakId=${tas};`, c);
-  return { c, st, bek, kutu, toast, kayit };
+  return { c, st, bek, kutu, toast, kayit, duyuru };
 }
 const dugme = () => oge({ removeAttribute(k) { delete this.ozellik[k]; } });
 
@@ -136,6 +158,7 @@ test('DZ-10: hata kutusunun başlığı hangi işin olmadığını söyler; alt 
     assert.equal(x.kutu[0].baslik, B[op][en ? 1 : 0]);
     assert.equal(x.kutu[0].metin, 'Yoğunluk var, 1 dakika sonra dene.');
     assert.equal(x.kutu[0].kod, 503);
+    assert.equal(x.duyuru.at(-1), B[op][en ? 1 : 0] + '. Yoğunluk var, 1 dakika sonra dene.', 'ekran okuyucu da hangi işin olmadığını duyar');
     assert.equal(x.kutu[0].eylem.yazi, en ? 'Try again' : 'Tekrar dene');
   }
 });
