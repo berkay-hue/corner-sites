@@ -296,10 +296,10 @@ test("inceleme 5: sessiz tazelemede yavaş bağlantı metni kurulmaz", async () 
   t.k.yavas.length = 0; await t.iste(t.sayfa(9, 1, null), false, true); assert.ok(!t.k.yavas.includes("kur"));
 });
 
-test("?v: varlik-sayfa f46; varlik-cop f10 ve varlik-kit f5 aynı", () => {
+test("?v: varlik-sayfa f47; varlik-cop f10 ve varlik-kit f5 aynı", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("varlik-sayfa.js?v=f46")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
+    assert.ok(h.includes("varlik-sayfa.js?v=f47")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
     assert.ok(h.includes("varlik-cop.js?v=f10")); assert.ok(h.includes("varlik-kit.js?v=f5"));
   }
 });

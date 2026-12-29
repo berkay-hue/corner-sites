@@ -52,7 +52,7 @@ const el = (belge) => (tag, cls, txt, ozn) => { const o = oge(tag); o.belge = be
 const KUYRUK_KOD = ["function partiSonu(", "function sirayiIsle(", "function yuzde(", "function tekrarMi(", "function satirBitti(", "function yenidenDene(", "function temizleGuncelle(",
   "function cikisUyari(", "function cikisKoru(", "function bitisMetni(", "function yeniIsaretle(", "function bitisBildir("].map((b) => kes(KOD, b)).join("\n");
 function kuyrukKur({ en = false, sonuc = {}, gorunenIds = null, gorunum = "ana", tur = "", listeSonuc = true } = {}) {
-  const belge = { activeElement: null }, E = el(belge), cagri = [], toastlar = [], dinleyici = [];
+  const belge = { activeElement: null }, E = el(belge), cagri = [], toastlar = [], ozetler = [], dinleyici = [];
   const kuyrukL = oge("kuyrukL"), kuyrukTem = oge("kuyrukTem"), izgara = oge("izgara");
   const S = { kuyruk: [], calisiyor: false, ogeler: [], gorunum, tur, ara: "", araHam: "", sirala: "yeni" };
   const yuklemeler = [];
@@ -64,6 +64,8 @@ function kuyrukKur({ en = false, sonuc = {}, gorunenIds = null, gorunum = "ana",
     a: { genelHata: () => cagri.push("genelHata"), bildir: (m, t) => cagri.push("bildir:" + t + ":" + m) },
     proMu: (j) => !!j && j._s === 403 && j.error === "plan_required", kilitGoster: () => { cagri.push("kilit"); S.kilit = true; },
     yukDurumYaz: () => {}, secimSifirla: () => cagri.push("secimSifirla"), yukleListe: (devam, sessiz) => { cagri.push(["liste", devam, sessiz]); return typeof listeSonuc === "function" ? listeSonuc() : Promise.resolve(listeSonuc); },
+    /* kt2ux3: hatalı parti toast yerine kuyruğun başındaki özete yazar; null = özet silindi */
+    ozetYaz: (m, ids) => ozetler.push({ m, ids }), ozetSil: () => ozetler.push(null),
     kuyrukL, kuyrukTem, izgara, setTimeout, clearTimeout,
     $: (s, k) => (s === ".vk-is--bitti" ? (k || kuyrukL).cocuk.find((x) => x.sinif.has("vk-is--bitti")) || null : null),
     $$: (s) => (s === ".vk-kart" ? izgara.cocuk.slice() : s === ".vk-kart--yeni" ? izgara.cocuk.filter((x) => x.sinif.has("vk-kart--yeni")) : []),
@@ -80,29 +82,29 @@ function kuyrukKur({ en = false, sonuc = {}, gorunenIds = null, gorunum = "ana",
     const is = { f, li, cub, dm, logo, etiket, adId: "vk-is-a-" + n, dmId: "vk-is-d-" + n };
     S.kuyruk.push(is); return is;
   };
-  return { ctx, S, cagri, toastlar, dinleyici, yuklemeler, ekleDosya, kuyrukL, kuyrukTem, izgara, belge, E };
+  return { ctx, S, cagri, toastlar, ozetler, ozet: () => ozetler.filter(Boolean), dinleyici, yuklemeler, ekleDosya, kuyrukL, kuyrukTem, izgara, belge, E };
 }
 const dugme = (li) => li.cocuk.find((x) => x.sinif.has("vk-is__tekrar") && !x.hidden) || null;
 
 /* ---------- 1 bitiş geri bildirimi ---------- */
-test("1 OZ-3b: 3 dosyada biri 500 → tek toast '2 dosya yüklendi, 1 dosya yüklenemedi.' (kit hata türü), liste tazelemesi sessiz; EN eşi", async () => {
+test("1 OZ-3b: 3 dosyada biri 500 → toast yok, kuyruğun başında tek özet '2 dosya yüklendi, 1 dosya yüklenemedi.' (kt2ux3); hatasızda tek toast, liste tazelemesi sessiz; EN eşi", async () => {
   for (const en of [false, true]) {
     const t = kuyrukKur({ en, sonuc: { "c.png": [{ ok: false, hata: { _s: 500, error: "server" }, kaldirildi: true }] }, gorunenIds: ["y-a.png", "y-b.png"] });
     t.ekleDosya("a.png"); t.ekleDosya("b.png"); t.ekleDosya("c.png");
     t.ctx.f(); await bekle(30);
-    assert.equal(t.toastlar.length, 1, "kuyruk başına tek toast");
-    assert.equal(t.toastlar[0].o.metin, en ? "2 files uploaded, 1 file couldn’t be uploaded." : "2 dosya yüklendi, 1 dosya yüklenemedi.");
-    assert.equal(t.toastlar[0].o.tur, "hata"); assert.equal(t.toastlar[0].o.eylem, undefined, "hepsi görünürken eylem yok");
+    assert.equal(t.toastlar.length, 0, "hatalı partide toast yok (hata satırlarını örtmesin)"); assert.equal(t.ozet().length, 1, "parti başına tek özet");
+    assert.equal(t.ozet()[0].m, en ? "2 files uploaded, 1 file couldn’t be uploaded." : "2 dosya yüklendi, 1 dosya yüklenemedi.");
+    assert.equal(t.ozet()[0].ids, null, "hepsi görünürken 'Süzgeci temizle' yok");
     assert.deepEqual(t.cagri.filter((c) => Array.isArray(c)), [["liste", false, true]], "liste bir kez, durum satırına yazmadan (sessiz)");
     assert.equal(t.S.yukParti, null);
   }
   const t = kuyrukKur(); t.ekleDosya("a.png"); t.ekleDosya("b.png"); t.ekleDosya("c.png"); t.ctx.f(); await bekle(30);
-  assert.equal(t.toastlar[0].o.metin, "3 dosya yüklendi."); assert.equal(t.toastlar[0].o.tur, "basari");
+  assert.equal(t.toastlar.length, 1); assert.equal(t.ozet().length, 0); assert.equal(t.toastlar[0].o.metin, "3 dosya yüklendi."); assert.equal(t.toastlar[0].o.tur, "basari");
   assert.equal(t.ctx.bitisMetni(0, 1), "1 dosya yüklenemedi."); assert.equal(t.ctx.bitisMetni(1, 0), "1 dosya yüklendi.");
   const e = kuyrukKur({ en: true });
   assert.equal(e.ctx.bitisMetni(1, 0), "1 file uploaded."); assert.equal(e.ctx.bitisMetni(3, 0), "3 files uploaded."); assert.equal(e.ctx.bitisMetni(0, 2), "2 files couldn’t be uploaded.");
   assert.ok(KOD.includes("if(S.gorunum==='ana'&&!sessiz)durum.textContent=sonucMetni(gorunen().length);"), "durum satırı kuyruk sonunda ayrıca duyurmaz");
-  assert.ok(KOD.includes("function partiSonu(p,ok){if(p&&!S.kilit)bitisBildir(p,ok===true)}") && KOD.includes("if(!S.kilit)yukSonuTazele(p).then(function(ok){partiSonu(p,ok)},function(){partiSonu(p)});return}") /* ktux11: başa ekleme ya da yeniden liste */);
+  assert.ok(KOD.includes("function partiSonu(p,ok){if(S.yukBekle===p){S.yukBekle=null;yukDurumYaz()}if(p&&!S.kilit)bitisBildir(p,ok===true)}") && KOD.includes("if(!S.kilit)yukSonuTazele(p).then(function(ok){partiSonu(p,ok)},function(){partiSonu(p)});return}") /* ktux11: başa ekleme ya da yeniden liste */);
 });
 test("1 UX-17: biten satırda çubuk yok, başta ✓ (ok) / ! (hata) ikonu, metin aynı; çalışırken yüzde (TR %45, EN 45%)", async () => {
   const t = kuyrukKur({ sonuc: { "b.png": [{ ok: false, hata: { _s: 500 } }] } });
@@ -143,10 +145,11 @@ test("1 'Bitenleri temizle': yalnız biten satır varken görünür; biten satı
   assert.equal(t.kuyrukTem.hidden, false, "biten satır var → görünür");
   const belge = { activeElement: null }, kuyrukL = oge("kuyrukL"), kuyrukTem = oge("kuyrukTem"), sec = oge("sec"); sec.belge = belge;
   const biten = oge("li"), suren = oge("li"); biten.sinif.add("vk-is--bitti"); kuyrukL.appendChild(biten); kuyrukL.appendChild(suren);
+  let ozetSilindi = 0;
   const kod = KOD.slice(KOD.indexOf("  kuyrukTem.addEventListener('click',"), KOD.indexOf("  var cikisDinle=false;"));
-  vm.runInContext(kod, vm.createContext({ kuyrukTem, kuyrukL, sec, $$: (s, k) => k.cocuk.filter((x) => x.sinif.has("vk-is--bitti")) }));
+  vm.runInContext(kod, vm.createContext({ kuyrukTem, kuyrukL, sec, ozetSil() { ozetSilindi++; }, kuyrukKip() {}, $$: (s, k) => k.cocuk.filter((x) => x.sinif.has("vk-is--bitti")) }));
   kuyrukTem.ates("click");
-  assert.deepEqual(kuyrukL.cocuk, [suren]); assert.equal(kuyrukL.hidden, false); assert.equal(kuyrukTem.hidden, true); assert.equal(sec.odak, 1);
+  assert.deepEqual(kuyrukL.cocuk, [suren]); assert.equal(kuyrukL.hidden, false); assert.equal(kuyrukTem.hidden, true); assert.equal(sec.odak, 1); assert.equal(ozetSilindi, 1, "satırlarla birlikte özet de gider");
   suren.sinif.add("vk-is--bitti"); kuyrukTem.ates("click"); assert.equal(kuyrukL.hidden, true, "boşalınca kuyruk gizli");
   assert.ok(KOD.includes("var kuyrukTem=el('button','btn btn-cizgi btn-kucuk vk-kuyruk-temizle',L('Bitenleri temizle','Clear finished'),{type:'button',id:'vk-kuyruk-temizle'});kuyrukTem.hidden=true;"));
   assert.ok(CSS.includes(".vk-kuyruk-temizle[hidden],.vk-is__tekrar[hidden]{display:none}"));
@@ -212,12 +215,12 @@ test("3 HI-9a: hatalı satırda 'Yeniden dene' aynı File ve aynı seçimlerle y
   assert.ok(c.li.sinif.has("vk-is--ok") && !c.li.sinif.has("vk-is--hata")); assert.equal(c.dm.textContent, "Yüklendi");
   assert.equal(c.li.cocuk.filter((x) => x.sinif.has("vk-is__tekrar")).length, 0, "gizli düğme olay bitince çıkar");
   assert.equal(c.li.cocuk.filter((x) => x.sinif.has("vk-is__ikon")).length, 1, "tek ikon (eskisi kalktı)");
-  assert.equal(t.toastlar.length, 2); assert.equal(t.toastlar[0].kapandi, 1, "eski özet toast'u yeni parti başlarken kapanır");
-  assert.equal(t.toastlar[1].o.metin, "1 dosya yüklendi.");
+  assert.equal(t.ozet().length, 1); assert.equal(t.ozetler.at(-1), null, "eski özet yeni parti başlarken silinir"); assert.equal(t.toastlar.length, 1);
+  assert.equal(t.toastlar[0].o.metin, "1 dosya yüklendi.");
   const r = kuyrukKur({ sonuc: { "a.png": [{ ok: false, hata: { _s: 429, limit: 60 } }] } });
   const ra = r.ekleDosya("a.png"), rb = r.ekleDosya("b.png"); r.ctx.f(); await bekle(30);
   assert.equal(dugme(ra.li), null); assert.equal(dugme(rb.li), null, "429 kalan satırları da düğmesiz");
-  assert.equal(r.toastlar[0].o.metin, "2 dosya yüklenemedi.");
+  assert.equal(r.ozet()[0].m, "2 dosya yüklenemedi."); assert.equal(r.toastlar.length, 0);
   assert.ok(SAYFA.includes("[hak/ödeme] Yeniden dene aynı File ve aynı seçimlerle kuyruğa döner; yeni bir POST’tur, günlük sayaçtan bugünkü gibi bir hak düşer (K4)."));
 });
 
@@ -316,15 +319,15 @@ test("değişmeyen: hak/kota/kilit/biçim sınırı metinleri bayt bayt aynı; s
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f46" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f38">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f47" defer></script>'), p);
     for (const e of ["varlik.css?v=f21", "varlik.css?v=f22", "varlik.css?v=f23", "varlik-sayfa.js?v=f26", "varlik-sayfa.js?v=f27", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f37" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f20") && !h.includes("aivideo-klip-arayuz.js?v=f21") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f38'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f47 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f38 "));
 });
 
 /* ---------- inceleme düzeltmeleri ---------- */
@@ -347,7 +350,7 @@ test("inceleme #1: yüklemesi düşüp yarım satırı silinemeyen id bu sekmede
     assert.ok(s.sinif.has("vk-kart--suren"), "başka sekmenin süren yüklemesi süren kalır"); assert.equal(c.secilir({ ...v, id: "h9" }), false);
   }
 });
-test("inceleme #2: liste beklerken Yeniden dene yeni parti başlatırsa eski özet açılmaz; ekranda tek toast (yeni partinin)", async () => {
+test("inceleme #2: liste beklerken Yeniden dene aynı partiye katılır (kt2ux3): hata özeti hiç açılmaz, tek toast bütün partiyi sayar", async () => {
   for (const sira of [[0, 1], [1, 0]]) {
     const bekleyen = [];
     const t = kuyrukKur({ sonuc: { "c.png": [{ ok: false, hata: { _s: 500 }, kaldirildi: true }] }, listeSonuc: () => new Promise((r) => bekleyen.push(r)) });
@@ -356,8 +359,8 @@ test("inceleme #2: liste beklerken Yeniden dene yeni parti başlatırsa eski öz
     dugme(c.li).ates("click"); await bekle(30); await new Promise((r) => setTimeout(r, 10));
     assert.equal(bekleyen.length, 2, "ikinci partinin liste isteği");
     for (const i of sira) { bekleyen[i](i === 0 ? false : true); await bekle(10); }
-    assert.equal(t.toastlar.length, 1, "tek toast");
-    assert.equal(t.toastlar[0].o.metin, "1 dosya yüklendi."); assert.equal(t.toastlar[0].o.tur, "basari");
+    assert.equal(t.toastlar.length, 1, "tek toast"); assert.equal(t.ozet().length, 0, "çözülmüş hatanın özeti açılmaz");
+    assert.equal(t.toastlar[0].o.metin, "2 dosya yüklendi."); assert.equal(t.toastlar[0].o.tur, "basari");
   }
 });
 test("inceleme #3: liste tazelemesi hata dönerse (undefined) özet yine gelir, çerçevesiz ve notsuz; kilit kartı açıldıysa toast yok", async () => {

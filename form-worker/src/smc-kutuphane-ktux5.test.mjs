@@ -52,11 +52,11 @@ function oge(ad) {
 function bosKur({ en = false, kitGizli = false, copN = 0, destek = true, acik = false, S: s0 = {} } = {}) {
   const e = {}, belge = { activeElement: null };
   for (const k of ["bos", "bosIkon", "bosBas", "bosMetin", "bosSec", "bosKit", "bosT", "bosSuzT", "bosCop", "ana", "arac", "aracSag", "copB", "copRozet", "kitAc",
-    "bosEylem", "logoK", "logoI", "secenek", "etK", "yukB", "sec", "hKut"]) { e[k] = oge(k); e[k].belge = belge; }
+    "bosEylem", "logoK", "logoI", "yukBolum", "birak", "secenek", "etK", "yukB", "sec", "hKut"]) { e[k] = oge(k); e[k].belge = belge; }
   e.aracSag.appendChild(e.copB); e.kitAc.hidden = kitGizli; e.bosCop.hidden = true;
   for (const k of ["bosSec", "bosKit", "bosT", "bosSuzT"]) e.bosEylem.appendChild(e[k]);
   for (const k of ["bosIkon", "bosBas", "bosMetin", "bosEylem"]) e.bos.appendChild(e[k]);
-  e.logoK.appendChild(e.logoI); e.secenek.appendChild(e.logoK); e.secenek.appendChild(e.etK);
+  e.logoK.appendChild(e.logoI); for (const k of ["logoK", "birak", "secenek"]) e.yukBolum.appendChild(e[k]); e.secenek.appendChild(e.etK);
   e.yukB.setAttribute("aria-expanded", acik ? "true" : "false");
   e.bosMetin.textContent = en ? "Upload your logo and product images once; pick them from here in the tools." : "Logonu ve ürün görsellerini bir kez yükle; araçlarda buradan seçersin.";
   const VC = { destek: () => destek, adet: () => copN };
@@ -127,7 +127,7 @@ test("1 Ç1: arama ve süzgeç boşu da ck-durum — metin aynı, 'Aramayı temi
     assert.equal(a.bosBas.textContent, en ? "No files match your search." : "Aramaya uyan dosya yok.");
     assert.equal(a.bosT.hidden, false); assert.equal(a.bosSuzT.hidden, true, "arama varken tek temizleme düğmesi");
     assert.equal(a.bosSec.hidden, true); assert.equal(a.bosKit.hidden, true); assert.equal(a.bosMetin.hidden, true);
-    assert.equal(a.arac.hidden, false, "arama/süzgeç görünür kalır"); assert.equal(a.bosEylem.hidden, false); assert.equal(a.logoK.ust, a.secenek, "logo seçeneği panelde");
+    assert.equal(a.arac.hidden, false, "arama/süzgeç görünür kalır"); assert.equal(a.bosEylem.hidden, false); assert.equal(a.logoK.ust, a.yukBolum, "logo seçeneği panelde");
     assert.deepEqual(a.bosIkon.cocuk.map((c) => c.ikon), ["ara"]);
     assert.equal(a.ctx.durum().duyuru, a.bosBas.textContent);
     const s = bosKur({ en, S: { tur: "pdf" } });
@@ -146,12 +146,13 @@ test("1 Ç1: arama ve süzgeç boşu da ck-durum — metin aynı, 'Aramayı temi
 /* olay bağları: boş kart düğmeleri, girdi, panel birincili, bırakma */
 function olayKur({ acik = false, ornek = false } = {}) {
   const e = {};
-  for (const k of ["bosSec", "girdi", "yukB", "sec", "bosKit", "kitAc", "ozet", "bosSuzT", "turG", "tumu", "bos", "yukDurum"]) e[k] = oge(k);
+  for (const k of ["bosSec", "girdi", "yukB", "sec", "bosKit", "kitAc", "ozet", "bosSuzT", "turG", "tumu", "bos", "yukDurum", "kuyrukD", "kuyrukL"]) e[k] = oge(k);
+  e.kuyrukL.hidden = true;
   e.yukB.setAttribute("aria-expanded", acik ? "true" : "false");
   e.yukB.click = () => { e.yukB.tik++; e.yukB.setAttribute("aria-expanded", e.yukB.getAttribute("aria-expanded") === "true" ? "false" : "true"); };
   e.girdi.files = []; e.girdi.value = "";
   const kuyruk = [], birincil = [], gozcu = [];
-  const ctx = vm.createContext({ ...e, a: { ORNEK: ornek }, S: { kuyruk: [], calisiyor: false }, L: Lf(false), bosKip: "ilk", kotaDolu: () => false, kitOnde: () => false, logoYer: () => { e.yukB.logoYer = (e.yukB.logoYer || 0) + 1; },
+  const ctx = vm.createContext({ ...e, a: { ORNEK: ornek }, S: { kuyruk: [], calisiyor: false }, L: Lf(false), bosKip: "ilk", kotaDolu: () => false, kitOnde: () => false, basOzetSil() {}, logoYer: () => { e.yukB.logoYer = (e.yukB.logoYer || 0) + 1; },
     kuyrugaEkle: (f) => kuyruk.push(f), window: { smcBirincil: () => birincil.push(e.sec.hasAttribute("data-birincil")) },
     MutationObserver: function (f) { this.observe = (h, o) => gozcu.push({ h, o, f }); },
     $: (s, k) => (s === ".vk-kit-ac__ozet" && k === e.kitAc ? e.ozet : s === '[data-deger="tumu"]' && k === e.turG ? e.tumu : null),
@@ -242,20 +243,20 @@ test("CSS: boş kart kit dolgusunda, [hidden] satırlar yer tutmaz, bırakma üz
 });
 
 /* ---------- 3 inceleme: logo seçeneğinin yeri ve odak ---------- */
-test("3 inceleme #1 (UX-3): ilk kullanımda logo seçeneği kartta 'Dosya seç'in altında (panel kapalı); tek düğüm/id; panel açılınca ve dosya gelince paneldeki yerine döner", () => {
+test("3 inceleme #1 (UX-3): ilk kullanımda logo seçeneği kartta 'Dosya seç'in ÜSTÜNDE (kt2ux3; panel kapalı); tek düğüm/id; panel açılınca ve dosya gelince paneldeki yerine döner", () => {
   for (const en of [false, true]) {
     const t = bosKur({ en });
     t.ctx.bosCiz("ilk");
-    assert.equal(t.logoK.ust, t.bos, "kartta"); assert.equal(t.bos.cocuk.at(-1), t.logoK, "eylem satırının altında (390'da 'Dosya seç' üst y ≤ 500 korunur)");
-    assert.ok(!t.secenek.contains(t.logoI), "tek düğüm: panelde kopya yok");
+    assert.equal(t.logoK.ust, t.bos, "kartta"); assert.equal(t.bos.cocuk.indexOf(t.logoK), t.bos.cocuk.indexOf(t.bosEylem) - 1, "eylem satırının hemen üstünde: seçenek dosya seçilmeden önce görülür");
+    assert.ok(!t.yukBolum.contains(t.logoI), "tek düğüm: panelde kopya yok");
     t.yukB.setAttribute("aria-expanded", "true"); t.ctx.logoYer();
-    assert.equal(t.logoK.ust, t.secenek); assert.equal(t.secenek.cocuk[0], t.logoK, "panelde etiket kutusundan önce (eski sıra)");
+    assert.equal(t.logoK.ust, t.yukBolum); assert.deepEqual(t.yukBolum.cocuk, [t.logoK, t.birak, t.secenek], "panelde bırakma alanının (Dosya seç) hemen üstünde");
     t.yukB.setAttribute("aria-expanded", "false"); t.ctx.logoYer(); assert.equal(t.logoK.ust, t.bos);
-    t.ctx.bosCiz(""); assert.equal(t.logoK.ust, t.secenek, "dosya varken panelde");
+    t.ctx.bosCiz(""); assert.equal(t.logoK.ust, t.yukBolum, "dosya varken panelde"); assert.equal(t.yukBolum.cocuk[0], t.logoK);
   }
-  const s = bosKur({ S: { tur: "pdf" } }); s.ctx.bosCiz("suz"); assert.equal(s.logoK.ust, s.secenek, "süzgeç boşunda kart seçenek taşımaz");
+  const s = bosKur({ S: { tur: "pdf" } }); s.ctx.bosCiz("suz"); assert.equal(s.logoK.ust, s.yukBolum, "süzgeç boşunda kart seçenek taşımaz");
   assert.ok(KOD.includes("var bosEylem=ekle(el('div','ck-durum__eylem'),bosSec,bosKit,bosT,bosSuzT);"));
-  assert.ok(CSS.includes(".vk-bos>.vk-logo-sec{max-width:60ch;margin-top:var(--s2);text-align:start}"));
+  assert.ok(CSS.includes(".vk-bos>.vk-logo-sec{max-width:60ch;margin-block:var(--s2);text-align:start}"));
   /* tür yükleme anında gider: kuyruğa alırken kutunun o anki değeri (yeri ne olursa olsun) */
   assert.ok(KOD.includes("var logo=logoI.checked,et=etI.value;"));
 });
@@ -282,7 +283,7 @@ test("3 inceleme #2: odak BODY'ye düşmez — kart gizlenirken odak kartta ise 
   const e = bosKur(); e.ctx.bosCiz("ilk"); e.logoI.focus(); const o = e.logoI.odak;
   e.yukB.setAttribute("aria-expanded", "true");
   /* gerçek tarayıcıda taşınan düğüm odağı kaybeder; sahte belgede kaybı canlandır */
-  const ekleAsil = e.secenek.insertBefore; e.secenek.insertBefore = (x, r) => { const y = ekleAsil(x, r); e.belge.activeElement = null; return y; };
+  const ekleAsil = e.yukBolum.insertBefore; e.yukBolum.insertBefore = (x, r) => { const y = ekleAsil(x, r); e.belge.activeElement = null; return y; };
   e.ctx.logoYer(); assert.equal(e.logoI.odak, o + 1); assert.equal(e.belge.activeElement, e.logoI);
   const f = bosKur(); f.ctx.bosCiz("ilk"); f.logoI.focus(); f.ctx.bosCiz(""); assert.equal(f.belge.activeElement, f.yukB);
   /* kartta kalırken (ilk, panel kapalı) odağa dokunulmaz */
@@ -302,13 +303,13 @@ test("3 inceleme #3: çöp bağlantısı gizlenirken/gizliyken odak 'Dosya seç'
 });
 
 /* ---------- değişmeyenler + ?v ---------- */
-test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle paneli ve kuyruk aynı yerde; satır içi stil/HTML dizesi yok", () => {
-  assert.ok(KOD.includes("ekle(kotaSatir,kotaMetin,kotaCubuk);") && KOD.includes("var basSol=ekle(el('div','vk-bas__sol'),kotaSatir,yukDurum);"));
+test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle panelinin sırası kt2ux3 (kuyruk ve logo bırakma alanının üstünde); satır içi stil/HTML dizesi yok", () => {
+  assert.ok(KOD.includes("ekle(kotaSatir,kotaMetin,kotaCubuk);") && KOD.includes("var basSol=ekle(el('div','vk-bas__sol'),kotaSatir,yukDurum,basOzet,basSuz);"));
   assert.ok(KOD.includes("kotaMetin.textContent=V.kotaYaz(k,DIL);"));
   assert.ok(KOD.includes("L('Kota dolu: kullanmadığın dosyaları silerek yer aç. Silinen dosyalar kotaya sayılmaz.',\n    'Storage is full: delete files you no longer use to make room. Deleted files do not count toward storage.')"));
   assert.ok(KOD.includes("L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans')"));
-  /* ktux8: panelin başında (h2'den sonra) yalnız kota doluyken görünen kota metni; sıra aynı */
-  assert.ok(KOD.includes("yukP.appendChild(ekle(el('div','ck-acilir__bolum'),h2,yukKota,birak,secenek,kuyrukL));"));
+  /* ktux8: panelin başında (h2'den sonra) yalnız kota doluyken görünen kota metni; kt2ux3: kuyruk, logo, bırakma alanı, etiket */
+  assert.ok(KOD.includes("var yukBolum=ekle(el('div','ck-acilir__bolum'),h2,yukKota,kuyrukBas,kuyrukL,logoK,birak,secenek);"));
   assert.doesNotMatch(SAYFA, /innerHTML|insertAdjacentHTML|outerHTML|\.style\./);
   /* modül-yok ekranı (HTML): ölçümde amber "Yeniden dene"de, "Genel bakış" nötr — C19 ailesiyle aynı kalır */
   for (const p of ["kutuphane.html", "en/library.html"]) {
@@ -319,13 +320,13 @@ test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle pa
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f46" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f38">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f47" defer></script>'), p);
     for (const e of ["varlik.css?v=f19", "varlik.css?v=f20", "varlik-sayfa.js?v=f24", "varlik-sayfa.js?v=f25"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f37" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f38'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f47 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f38 "));
 });
