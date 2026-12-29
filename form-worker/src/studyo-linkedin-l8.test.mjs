@@ -235,8 +235,8 @@ test('C6-3 / C6-5 CSS: 48 px kare, nötr işaret (kalın --ink kenar, amber yok)
   assert.ok(!/accent/.test(medya), 'ortak satırda amber/aksan yok');
   assert.match(KURAL_CSS, /@media \(forced-colors:active\)\{[^@]*\.li-medya-satir:has\(\[aria-current="true"\],\[aria-pressed="true"\]\)\{border:3px solid Highlight;box-shadow:none\}/);
   assert.match(KURAL_CSS, /\.li-medya-sec:focus-visible\{outline:2px solid Highlight;outline-offset:-2px\}/);
-  // dar ekranda ad sarar (Faz 7 C4 kuralı yeni bileşene taşındı)
-  assert.match(KURAL_CSS, /\.li-ek-cubuk b,\.li-ek-belge-yazi b,\.li-medya-yazi b,\.li-medya-yazi span,#ses-satir \.ses-ad,\.li-mk-secili-yazi b\{overflow:visible/);
+  // dar ekranda ad sarar (Faz 7 C4 kuralı yeni bileşene taşındı); ekli medyanın dosya satırı hariç, o tek satır (li2ux6 DZ-20)
+  assert.match(KURAL_CSS, /\n  \.li-ek-belge-yazi b,\.li-medya-yazi b,\.li-medya-yazi span,#ses-satir \.ses-ad,\.li-mk-secili-yazi b\{overflow:visible/);
   // Kendi medyan iç kaydırmalı ızgara kalktı
   assert.ok(!/\.li-mk-liste\{display:grid/.test(KURAL_CSS) && !/max-height:300px/.test(KURAL_CSS));
   // liste varken bırakma alanı tek satır (biçim metni aynen)
@@ -395,10 +395,10 @@ test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan b
   assert.match(LI, /function ekDb\(\)\{return new Promise\(function\(ok,red\)\{/);
 });
 
-test('L8 ?v: studyo-linkedin.css f48, .js f46 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L8 ?v: studyo-linkedin.css f49, .js f47 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f48"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f46"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f49"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f47"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });

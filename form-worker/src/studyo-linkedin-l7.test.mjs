@@ -98,7 +98,8 @@ test('C7-5: rehber uyarıları tek ck-uyari--uyari kutusu; birden çoksa liste; 
   assert.equal(baglam(true).kuralSatir(webmKisa)[0], 'WebM: LinkedIn expects MP4. With auto-post this video isn’t sent; only the text goes.');
   // ek satırı ve Kendi medyan seçili kutusu aynı kutuyu kullanır; KURAL için not-uyari kalmadı
   const alt = govde(LI, 'function ekAltYaz(');
-  assert.match(alt, /var uk=uyariKutu\(u\.concat\(kuralSatir\(e\)\)\);if\(uk\)alt\.appendChild\(uk\);/, 'sessiz video uyarısı da aynı kutuda');
+  assert.match(alt, /ks=kuralSatir\(e\);/);
+  assert.match(alt, /var uk=ks\.length\?uyariKutu\(u\.concat\(ks\),[^;]*:uyariKutu\(u\);if\(uk\)alt\.appendChild\(uk\);/, 'sessiz video uyarısı da aynı kutuda');
   assert.match(govde(LI, 'function mkSeciliYaz('), /var uk=uyariKutu\(kuralSatir\(e\)\);if\(uk\)s\.appendChild\(uk\);/);
   assert.ok(!/KURAL\[kod\]\)\)/.test(LI), 'KURAL satırları ayrı not-uyari paragrafı olarak yazılmaz');
   assert.match(KURAL_CSS, /\.li-ek-uyari-liste\{[^}]*margin:0;padding-inline-start:var\(--s4\)\}/);
@@ -113,21 +114,20 @@ test('C7-6: ek araçları tek aile btn-cizgi btn-kucuk (Kaldır dahil), noktalı
   assert.match(KURAL_CSS, /@media \(hover:hover\) and \(pointer:fine\)\{#li-panel \.li-ek-arac \.btn:hover\{background:var\(--yuzey-hover\)\}/);
 });
 
-test('C7-1 + B2-2c: medya yuvası kartın altında tek satır (Medya ekle + kit Diğer ▾), ek varken gizli, "Genel kural" yok (TR + EN)', () => {
-  for (const [ad, s, ekle, dig, dAria, kar, vid, grup] of [
-    ['TR', TR, 'Medya ekle', 'Diğer', 'Diğer medya seçenekleri', 'Karusel oluştur', 'Video oluştur', 'Gönderi medyası'],
-    ['EN', EN, 'Add media', 'More', 'More media options', 'Create carousel', 'Create video', 'Post media']]) {
+test('C7-1 + B2-2c: medya yuvası kartın altında tek satır (Medya ekle + kit Bu metinden oluştur ▾), ek varken gizli, "Genel kural" yok (TR + EN)', () => {
+  for (const [ad, s, ekle, dig, kar, vid, grup] of [
+    ['TR', TR, 'Medya ekle', 'Bu metinden oluştur', 'Karusel oluştur', 'Video oluştur', 'Gönderi medyası'],
+    ['EN', EN, 'Add media', 'Create from this text', 'Create carousel', 'Create video', 'Post media']]) {
     const b = sonucBlok(s), panel = b.slice(b.indexOf('id="li-panel"'), b.indexOf('id="cubuk-not"'));
     assert.ok(panel.indexOf('id="li-ek-alt"') < panel.indexOf('id="li-medya"'), ad + ': yuva ek satırının hemen altında, panelde');
     assert.equal(s.split('id="li-medya"').length - 1, 1, ad);
     const m = medyaBlok(s);
     assert.match(m, new RegExp('^<div class="li-medya" id="li-medya" role="group" aria-label="' + grup + '">'));
-    // görünen düz düğmeler: yalnız Medya ekle ve Diğer tetikleyicisi; Karusel/Video menüde (kit açılırı)
+    // görünen düz düğmeler: yalnız Medya ekle ve Bu metinden oluştur tetikleyicisi; Karusel/Video menüde (kit açılırı)
     const ust = m.replace(/<div class="ck-acilir__panel[\s\S]*?<\/ul><\/div>/, '');
     assert.equal((ust.match(/<button /g) || []).length, 2, ad + ': tek satır, iki düğme');
     assert.match(ust, new RegExp('<button type="button" class="btn btn-cizgi btn-kucuk" id="li-ek-ekle" aria-haspopup="dialog"><svg[^>]*>.*?</svg><span>' + ekle + '</span></button>'));
-    assert.match(ust, new RegExp('<button type="button" class="btn btn-hafif btn-kucuk" id="li-md-ac" data-ck-acilir data-ck-acilir-liste aria-controls="li-md-menu" aria-label="' + dAria + '"><span>' + dig + '</span>'));
-    assert.ok(dAria.startsWith(dig), ad + ': görünen ad erişilebilir adın başı (WCAG 2.5.3)');
+    assert.match(ust, new RegExp('<button type="button" class="btn btn-hafif btn-kucuk" id="li-md-ac" data-ck-acilir data-ck-acilir-liste aria-controls="li-md-menu"><span>' + dig + '</span>'));
     assert.ok(!/data-ck-acilir="/.test(m), 'data-ck-acilir değersiz (kit bağlama işareti)');
     assert.match(m, /<div class="ck-acilir__panel ck-acilir__panel--sol li-md-panel" id="li-md-menu" hidden><ul class="ck-acilir__liste">/);
     assert.match(m, new RegExp('<li><button type="button" class="ck-acilir__oge" id="li-gorsel"><svg[^>]*>.*?</svg><span>' + kar + '</span></button></li>'));
