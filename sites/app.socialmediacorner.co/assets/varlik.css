@@ -643,8 +643,10 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 @media (pointer:coarse),(max-width:560px){.kr-kut .kr-kut-tur>[role="radio"]{min-height:var(--dokunma)}}
 /* ≤560: alt levha içerik kadar yüksek (çok dosyada liste kayar), üç sütun */
 @media (max-width:560px){
-  dialog.kr-stok-dlg.kr-kut-dlg{height:auto}
+  dialog.kr-stok-dlg.kr-kut-dlg{height:fit-content}
   dialog.kr-stok-dlg.kr-kut-dlg>.dlg{height:auto}
+  /* arama başlayınca levha tam açılır: sonuç sayısı değişirken arama kutusu yerinde kalır */
+  dialog.kr-stok-dlg.kr-kut-dlg--ara,dialog.kr-stok-dlg.kr-kut-dlg--ara>.dlg{min-height:calc(100dvh - var(--s5))}
   .kr-kut .kr-kut-izgara{grid-template-columns:repeat(3,minmax(0,1fr))}
   .kr-kut .kr-stok-govde{min-height:0}
   .kr-kut-izgara .kr-stok-isk:nth-child(n+4){display:none}

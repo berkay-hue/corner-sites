@@ -170,7 +170,8 @@ test("7 hata düğmesi 'Yeniden dene' / 'Try again'; seçicide 'tekrar dene' kal
 test("8 seçici kuralları varlik.css ve studyo-kurgu.css'te eş; telefonda pencere içerik kadar, satır içi stil yok", () => {
   const blok = (s) => s.slice(s.indexOf(".kr-kut-ikon{")).split("\n").map((x) => x.trim()).filter((x) => /kr-kut/.test(x));
   assert.deepEqual(blok(VCSS), blok(KCSS)); assert.ok(blok(VCSS).length > 20);
-  assert.ok(VCSS.includes("dialog.kr-stok-dlg.kr-kut-dlg{height:auto}"));
+  assert.ok(VCSS.includes("dialog.kr-stok-dlg.kr-kut-dlg{height:fit-content}"), "height:auto iki kenara sabit pencereyi ekran boyu gerer, levha üstte kalırdı");
+  assert.ok(VCSS.includes("dialog.kr-stok-dlg.kr-kut-dlg--ara{min-height:") || VCSS.includes("dialog.kr-stok-dlg.kr-kut-dlg--ara,"), "arama sırasında yükseklik sabit");
   assert.ok(!/\.style\b|setAttribute\('style'|innerHTML/.test(KSKOD));
 });
 

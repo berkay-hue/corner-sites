@@ -89,7 +89,7 @@ function kur(){
   dlg.addEventListener('click',function(e){if(e.target===dlg)kapat()});
   f.addEventListener('submit',function(e){e.preventDefault();ara(false,true)});
   /* yazarken 300 ms sonra; Enter ya da "Ara" beklemez. Elle arama, kendiliğinden türe geçişi ve notunu bitirir */
-  q.addEventListener('input',function(){clearTimeout(x.zm);x.zm=setTimeout(function(){ara(false,true)},300)});
+  q.addEventListener('input',function(){if(q.value)dlg.classList.add('kr-kut-dlg--ara');clearTimeout(x.zm);x.zm=setTimeout(function(){ara(false,true)},300)});
   x.tekrar.addEventListener('click',function(){ara(!!(x.ids.length&&x.sonraki))});
   x.daha.addEventListener('click',function(){ara(true)});
   x.izgara.addEventListener('keydown',function(e){
@@ -204,7 +204,7 @@ function ac(o,cb){
   o=o||{};kur();x.acan=o.acan||d.activeElement;x.cb=typeof cb==='function'?cb:null;x.secim=null;x.secili=gecerliId(o.secili);
   x.korunan=new Set((Array.isArray(o.korunan)?o.korunan:[]).map(String));x.istenen=x.istenen||new Set();
   x.yukleAc=typeof o.yukleAc==='function'?o.yukleAc:null;x.oto=o.tur==='logo';x.not.hidden=true;
-  turSec(o.tur==='logo'?'logo':'gorsel');x.q.value='';
+  turSec(o.tur==='logo'?'logo':'gorsel');x.q.value='';x.dlg.classList.remove('kr-kut-dlg--ara');
   if(x.dlg.showModal){if(!x.dlg.open)x.dlg.showModal()}else x.dlg.setAttribute('open','');
   x.h.focus();ara(false);
 }
