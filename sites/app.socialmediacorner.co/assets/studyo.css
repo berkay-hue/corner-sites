@@ -1168,12 +1168,14 @@ dialog.ses-dlg{--ses-yan:var(--s5)}
 dialog.ses-dlg>.dlg{padding-bottom:0;scroll-padding-block:var(--s4) calc(var(--dokunma-satir) + var(--s8) * 2)}
 .ses-altlik{position:sticky;bottom:0;z-index:var(--ck-z-ic);justify-content:flex-end;margin-inline:calc(0px - var(--ses-yan));padding:var(--s3) var(--ses-yan) calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
 .ses-altlik>.not{flex:1 0 100%;margin:0}
+/* silme onayı da solda ikincil, sağda tehlike; ≤560'ta kit onay penceresi gibi tehlike üstte */
 .ses-onay{margin-bottom:var(--s5)}
 @media (max-width:860px){dialog.ses-dlg{--ses-yan:var(--s4)}}
 @media (max-width:560px){
   dialog#ses .ses-altlik{flex-direction:row}
   dialog#ses .ses-altlik>.btn{flex:1;width:auto}
   .ses-onay{margin-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px))}
+  dialog#ses .ses-onay>.dlg-alt{flex-direction:column-reverse}
 }
 /* li2ux7 4.3: sektör kutusu kit .ck-secim (oku kitten; .alan-k select dolgusu oku örtmesin) */
 .ses-dlg .ck-secim>select{padding-inline-end:var(--s8)}

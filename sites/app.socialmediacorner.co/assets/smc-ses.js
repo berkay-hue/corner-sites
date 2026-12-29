@@ -248,7 +248,15 @@ function kur(){
       var he=$('#ses-'+k+'-hata');if(he){he.textContent=m;he.hidden=false}
       var i=ALAN[k]?$(ALAN[k]):$('input[name="adjectives"]',f);if(ALAN[k])i.setAttribute('aria-invalid','true');if(!ilk)ilk=i;
     });
-    if(ilk)ilk.focus();
+    if(ilk){ilk.focus();odakGor()}
+  }
+  /* li2ux7: yapışık altlık odaklanan alanı örtüyorsa pencere aradaki fark kadar kayar (tarayıcı, alan zaten "görünür" saydığında scroll-padding'e
+     bakmaz; hata açıkken altlık uzar). Alanın üstü kabın dışına çıkmaz. Yalnız klavye ve hata odağında: tıklarken içerik kaymaz */
+  function odakGor(){
+    var a=d.activeElement,alt=$('.ses-altlik',f),kap=$('.dlg',dlg);if(!a||!alt||!kap||!f.contains(a)||alt.contains(a))return;
+    var x=/^(radio|checkbox)$/.test(a.type)&&a.id&&$('label[for="'+a.id+'"]',f)||a,r=x.getBoundingClientRect(),
+        fark=Math.min(r.bottom+12-alt.getBoundingClientRect().top,r.top-12-kap.getBoundingClientRect().top);
+    if(fark>0)kap.scrollTop+=fark;
   }
   function sayac(){
     var r=dogrula(formdan());toplamEl.textContent=r.toplam+'/'+MAX.total;toplamEl.parentNode.classList.toggle('sayac-uyari',r.toplam>MAX.total);
@@ -291,14 +299,17 @@ function kur(){
   /* odak tuzağı: Tab ve Shift+Tab dialog içinde döner (showModal dışarıyı zaten etkisiz kılar; adres çubuğuna kaçışı da önler) */
   dlg.addEventListener('keydown',function(e){
     if(e.key!=='Tab')return;
+    requestAnimationFrame(odakGor);
     var o=$$('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])',dlg).filter(function(x){return !x.disabled&&x.getClientRects().length&&!x.closest('[hidden]')});
     if(!o.length)return;var ilk=o[0],son=o[o.length-1],a=d.activeElement;
     if(e.shiftKey&&(a===ilk||!dlg.contains(a)||a===$('#ses-baslik'))){e.preventDefault();son.focus()}
     else if(!e.shiftKey&&(a===son||!dlg.contains(a))){e.preventDefault();ilk.focus()}
   });
-  f.addEventListener('input',sayac);
+  /* li2ux7: Kaydet'in hatası (boş profil, toplam sınır) alan değişince kalkar; bir sonraki Kaydet yeniden denetler */
+  function genelSil(){if(!genelHata.hidden)notYaz(genelHata,'')}
+  f.addEventListener('input',function(){genelSil();sayac()});
   f.addEventListener('change',function(e){
-    var t=e.target;
+    var t=e.target;genelSil();
     if(t.name==='adjectives'&&t.checked&&$$('input[name="adjectives"]:checked',f).length>MAX.adjectives){
       t.checked=false;var he=$('#ses-adjectives-hata');he.textContent=E.adjectives;he.hidden=false;
     }else if(t.name==='adjectives'){var he2=$('#ses-adjectives-hata');he2.textContent='';he2.hidden=true}

@@ -43,20 +43,27 @@ test('DZ-26: kesik çerçeve yalnız dosya bırakılan alanda; boş liste düz z
 
 test('DZ-27: SAF.silMetin dosya adını yazar; taslak cümlesi yalnız dosya taslağa ekliyken; uzun adda uzantı kalır (TR + EN)', () => {
   const m = saf.silMetin;
-  assert.equal(m('kampanya.pdf', false, false), '“kampanya.pdf” bu tarayıcıdan kalkar.');
-  assert.equal(m('kampanya.pdf', true, false), '“kampanya.pdf” bu tarayıcıdan kalkar. Ekli olduğu taslaktan da çıkar.');
-  assert.equal(m('deck.pdf', false, true), '“deck.pdf” will be removed from this browser.');
-  assert.equal(m('deck.pdf', true, true), '“deck.pdf” will be removed from this browser. It will also be removed from the draft it’s attached to.');
-  assert.equal(m('', false, false), 'Dosya bu tarayıcıdan kalkar.'); assert.equal(m(null, true, true), 'The file will be removed from this browser. It will also be removed from the draft it’s attached to.');
-  const u = m('a'.repeat(90) + ' son sunum.pdf', false, false); assert.ok(u.includes('…') && u.includes('son sunum.pdf”') && u.length < 95, u);
+  assert.equal(m('kampanya.pdf', 0, false), '“kampanya.pdf” bu tarayıcıdan kalkar.');
+  assert.equal(m('kampanya.pdf', 2, false), '“kampanya.pdf” bu tarayıcıdan kalkar. Ekli olduğu taslaklardan da çıkar.');
+  assert.equal(m('deck.pdf', 3, true), '“deck.pdf” will be removed from this browser. It will also be removed from the drafts it’s attached to.');
+  assert.equal(m('kampanya.pdf', 1, false), '“kampanya.pdf” bu tarayıcıdan kalkar. Ekli olduğu taslaktan da çıkar.');
+  assert.equal(m('deck.pdf', 0, true), '“deck.pdf” will be removed from this browser.');
+  assert.equal(m('deck.pdf', 1, true), '“deck.pdf” will be removed from this browser. It will also be removed from the draft it’s attached to.');
+  assert.equal(m('', 0, false), 'Dosya bu tarayıcıdan kalkar.'); assert.equal(m(null, 1, true), 'The file will be removed from this browser. It will also be removed from the draft it’s attached to.');
+  const u = m('a'.repeat(90) + ' son sunum.pdf', 0, false); assert.ok(u.includes('…') && u.includes('son sunum.pdf”') && u.length < 95, u);
 });
 
 test('DZ-27: silme düğmesi adı taşır; onay penceresi ve yedek onay aynı metni kullanır', () => {
-  assert.ok(LI.includes("sil.setAttribute('data-ek-sil',k.id);sil.setAttribute('data-ad',ad);"));
+  assert.ok(LI.includes("sil.setAttribute('data-ek-sil',k.id);sil.setAttribute('data-ad',k.ad||ad);"));
   const g = govde('ekSilTik');
-  assert.ok(g.includes("sm=SAF.silMetin(b.getAttribute('data-ad'),!!ekKullanilan()[id],EN)"));
+  assert.ok(g.includes("sm=SAF.silMetin(b.getAttribute('data-ad'),st.ek.filter(function(e){return e&&e.id===id}).length,EN)"));
   assert.ok(g.includes("baslik:T('Dosya silinsin mi?','Delete the file?'),metin:sm,"));
   assert.ok(g.includes("T('Silmek için aynı düğmeye bir kez daha bas. ','Press the same button once more to delete. ')+sm"));
+});
+
+test('DZ-27: adı 120 karakteri geçen dosyada düğme ham adı taşır, onayda uzantı görünür', () => {
+  const ad = 'x'.repeat(150) + '.pdf', i = LI.indexOf('  function ekBasvuru('), b = saf.silMetin(ad, 0, false);
+  assert.ok(i > 0 && /120/.test(LI.slice(i, i + 900)), 'başvuru adı 120 karakterde keser'); assert.ok(b.includes('.pdf”'), b);
 });
 
 /* ================= marka sesi penceresi (12 sayfa) ================= */
@@ -82,10 +89,29 @@ test('4.1: altlık dibe yapışık, güvenli alan paylı; kabın alt dolgusu 0, 
   for (const [p] of SAYFA) assert.match(oku(p), /<dialog[^>]*class="[^"]*\bses-dlg\b[^"]*"[^>]* id="ses"|<dialog[^>]* id="ses"[^>]*class="[^"]*\bses-dlg\b/, p);
 });
 
+test('4.1: silme onayında solda Vazgeç, sağda tehlike; ≤560 tehlike üstte (kit onay penceresi gibi)', () => {
+  for (const [p, d] of SAYFA) { const i = d.indexOf('id="ses-onay"'), v = d.indexOf('id="ses-sil-hayir"'), e = d.indexOf('id="ses-sil-evet"'); assert.ok(i > 0 && v > i && e > v, p); }
+  assert.ok(SC.includes('dialog#ses .ses-onay>.dlg-alt{flex-direction:column-reverse}'));
+});
+
+test('4.1: klavye ve hata odağında altlığın örttüğü alan yukarı kayar, üstü kabın dışına çıkmaz; genel hata alan değişince kalkar', () => {
+  const i = SES.indexOf('  function odakGor('), src = SES.slice(i, SES.indexOf('\n  }\n', i) + 4); assert.ok(i > 0);
+  const kur = (r, altUst, altta = false, tur = 'textarea') => {
+    const kutu = (o) => ({ getBoundingClientRect: () => o }), alan = { ...kutu(r), type: tur, id: 'x' }, alt = { ...kutu({ top: altUst }), contains: () => altta }, kap = { ...kutu({ top: 0 }), scrollTop: 100 }, etiket = kutu({ top: 300, bottom: 420 });
+    const c = { d: { activeElement: alan }, f: { contains: () => true }, dlg: {}, $: (s) => (s === '.ses-altlik' ? alt : s === '.dlg' ? kap : etiket) };
+    vm.runInNewContext(src + ';odakGor()', c); return kap.scrollTop;
+  };
+  assert.equal(kur({ top: 300, bottom: 427 }, 400), 139, 'örten kısım + 12'); assert.equal(kur({ top: 300, bottom: 380 }, 400), 100, 'örtülmüyorsa kaymaz');
+  assert.equal(kur({ top: 40, bottom: 700 }, 400), 128, 'uzun alanın üstü görünür kalır'); assert.equal(kur({ top: 5, bottom: 700 }, 400), 100, 'geri kaymaz');
+  assert.equal(kur({ top: 300, bottom: 427 }, 400, true), 100, 'altlıktaki düğmede kaymaz'); assert.equal(kur({ top: 0, bottom: 1 }, 400, false, 'radio'), 132, 'çipte etiketi ölçer');
+  assert.ok(SES.includes("if(ilk){ilk.focus();odakGor()}") && SES.includes("if(e.key!=='Tab')return;\n    requestAnimationFrame(odakGor);"));
+  assert.ok(SES.includes("f.addEventListener('input',function(){genelSil();sayac()});") && SES.includes("var t=e.target;genelSil();"));
+});
+
 test('4.2: "isteğe bağlı" pencerede başta bir kez, etiketlerde yok (TR + EN)', () => {
   for (const [p, d, en] of SAYFA) {
     const m = d.match(en ? /optional/gi : /isteğe bağlı/gi) || []; assert.equal(m.length, 1, p);
-    const c = en ? 'It’s all optional; the more you fill in, the more it sounds like you.' : 'Hepsi isteğe bağlı; ne kadar doldurursan ses o kadar senin olur.';
+    const c = en ? 'Every field is optional, and you can create without a profile. The more you fill in, the more drafts sound like your brand.' : 'Bütün alanlar isteğe bağlı; profil olmadan da üretebilirsin. Ne kadar doldurursan taslaklar markana o kadar benzer.';
     assert.ok(d.indexOf(c) > 0 && d.indexOf(c) < d.indexOf('<label'), p + ': ilk alandan önce');
   }
 });
@@ -103,7 +129,7 @@ test('4.3: sektör kutusu kit ck-secim içinde, boş seçenek "Belirtme / Not se
   assert.ok(SES.includes("ses-sektor"), 'alan kimliği smc-ses.js ile aynı');
 });
 
-test('li2ux7 ?v: studyo.css f55, studyo-linkedin.js f51, .css f55; smc-ses.js değişmedi (f11)', () => {
-  for (const p of [...TR, ...EN]) { const s = oku(p); assert.ok(s.includes('/assets/studyo.css?v=f55"') && s.includes('/assets/smc-ses.js?v=f11"'), p); }
-  for (const p of ['index.html', 'en/index.html']) { const s = oku(p); assert.ok(s.includes('/assets/studyo-linkedin.js?v=f51"') && s.includes('/assets/studyo-linkedin.css?v=f55"'), p); }
+test('li2ux7 ?v: studyo.css f56, studyo-linkedin.js f52, .css f56, smc-ses.js f12', () => {
+  for (const p of [...TR, ...EN]) { const s = oku(p); assert.ok(s.includes('/assets/studyo.css?v=f56"') && s.includes('/assets/smc-ses.js?v=f12"'), p); }
+  for (const p of ['index.html', 'en/index.html']) { const s = oku(p); assert.ok(s.includes('/assets/studyo-linkedin.js?v=f52"') && s.includes('/assets/studyo-linkedin.css?v=f56"'), p); }
 });
