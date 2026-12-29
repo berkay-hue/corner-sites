@@ -30,7 +30,7 @@
 <script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>
 <link rel="stylesheet" href="/assets/tokens.css?v=f21">
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
-<link rel="stylesheet" href="/assets/studyo.css?v=f54">
+<link rel="stylesheet" href="/assets/studyo.css?v=f55">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
 <link rel="stylesheet" href="/assets/studyo-blog.css?v=f54">
 </head>
@@ -321,21 +321,21 @@
       <h2 id="ses-baslik" tabindex="-1">Marka sesi</h2>
       <button type="button" class="btn btn-cizgi btn-kucuk" id="ses-kapat">Kapat</button>
     </div>
-    <p class="ipucu">İsteğe bağlı. Taslaklar markanın diliyle yazılır; profil olmadan da üretebilirsin.</p>
+    <p class="ipucu">Hepsi isteğe bağlı; ne kadar doldurursan ses o kadar senin olur.</p>
     <p class="not not-uyari" id="ses-depo" role="status" hidden></p>
     <form id="ses-form" data-sk-noform novalidate>
       <div class="alan-k">
-        <label for="ses-ad-g">Marka adı <span class="zor">(isteğe bağlı)</span></label>
+        <label for="ses-ad-g">Marka adı</label>
         <input type="text" id="ses-ad-g" name="name" maxlength="60" autocomplete="organization" aria-describedby="ses-name-hata">
         <p class="alan-hata" id="ses-name-hata" role="alert" hidden></p>
       </div>
       <div class="alan-k">
-        <label for="ses-sektor">Sektör <span class="zor">(isteğe bağlı)</span></label>
-        <select id="ses-sektor" name="sector" aria-describedby="ses-sektor-ipucu"><option value="">Seçme</option><option value="Genel">Genel</option><option value="E-ticaret">E-ticaret</option><option value="Yazılım">Yazılım</option><option value="Danışmanlık">Danışmanlık</option><option value="Eğitim">Eğitim</option><option value="Sağlık">Sağlık</option><option value="Gayrimenkul">Gayrimenkul</option><option value="Üretim">Üretim</option></select>
+        <label for="ses-sektor">Sektör</label>
+        <span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sektor" name="sector" aria-describedby="ses-sektor-ipucu"><option value="">Belirtme</option><option value="Genel">Genel</option><option value="E-ticaret">E-ticaret</option><option value="Yazılım">Yazılım</option><option value="Danışmanlık">Danışmanlık</option><option value="Eğitim">Eğitim</option><option value="Sağlık">Sağlık</option><option value="Gayrimenkul">Gayrimenkul</option><option value="Üretim">Üretim</option></select></span>
         <p class="ipucu" id="ses-sektor-ipucu">Kaydedince formdaki sektör çipi seçilir.</p>
       </div>
       <div class="alan-k">
-        <label for="ses-kitle">Hedef kitle <span class="zor">(isteğe bağlı)</span></label>
+        <label for="ses-kitle">Hedef kitle</label>
         <input type="text" id="ses-kitle" name="audience" maxlength="160" autocomplete="off" placeholder="Örn. ilk evini alan genç aileler" aria-describedby="ses-audience-hata">
         <p class="alan-hata" id="ses-audience-hata" role="alert" hidden></p>
       </div>
@@ -358,13 +358,13 @@
         <p class="alan-hata" id="ses-adjectives-hata" role="alert" hidden></p>
       </fieldset>
       <div class="alan-k">
-        <label for="ses-yasak">Yasak kelimeler <span class="zor">(isteğe bağlı)</span></label>
+        <label for="ses-yasak">Yasak kelimeler</label>
         <input type="text" id="ses-yasak" name="banned" autocomplete="off" placeholder="Örn. ucuz, kaçırma" aria-describedby="ses-yasak-ipucu ses-banned-hata">
         <p class="ipucu" id="ses-yasak-ipucu">Virgülle ayır; en çok 10 kelime, her biri en çok 30 karakter.</p>
         <p class="alan-hata" id="ses-banned-hata" role="alert" hidden></p>
       </div>
       <div class="alan-k">
-        <label for="ses-ornek">Örnek gönderi <span class="zor">(isteğe bağlı)</span></label>
+        <label for="ses-ornek">Örnek gönderi</label>
         <textarea id="ses-ornek" name="sample" rows="4" maxlength="600" aria-describedby="ses-ornek-ipucu ses-sample-hata"></textarea>
         <p class="ses-alt"><span class="ipucu" id="ses-ornek-ipucu">Markanın daha önce paylaştığı bir metin.</span> <span class="sayac" id="ses-ornek-say">0/600</span></p>
         <p class="alan-hata" id="ses-sample-hata" role="alert" hidden></p>
@@ -386,13 +386,13 @@
         </div>
       </fieldset>
       <p class="sayac ses-toplam">Toplam <span id="ses-toplam">0/1200</span> · marka adı, hedef kitle, yasak kelimeler ve örnek gönderi</p>
-      <p class="not not-hata" id="ses-hata" role="alert" hidden></p>
-      <div class="dlg-alt">
-        <button type="submit" class="btn btn-ana">Kaydet</button>
-        <button type="button" class="btn btn-cizgi" id="ses-vazgec">Vazgeç</button>
-        <button type="button" class="btn btn-cizgi ses-sil" id="ses-sil" hidden>Profili sil</button>
-      </div>
       <p class="kvkk">Profil bu tarayıcıda durur. Giriş yaptıysan kaydettiğinde sektör, ton, örnek metin ve kaçınılacak kelimeler hesabındaki marka sesine de yazılır; marka adı, hedef kitle, hitap ve emoji sunucuya yazılmaz. Üretimde taslak için yapay zekâ sağlayıcısına (ABD) iletilir; giriş yaptıysan üretilen taslak hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>
+      <button type="button" class="btn btn-cizgi ses-sil" id="ses-sil" hidden>Profili sil</button>
+      <div class="dlg-alt ses-altlik">
+        <p class="not not-hata" id="ses-hata" role="alert" hidden></p>
+        <button type="button" class="btn btn-hafif" id="ses-vazgec">Vazgeç</button>
+        <button type="submit" class="btn btn-ana">Kaydet</button>
+      </div>
     </form>
     <div class="ses-onay" id="ses-onay" hidden>
       <p><b>Profil silinsin mi?</b> Bu tarayıcıdaki marka sesi kaldırılır; geri alınamaz.</p>

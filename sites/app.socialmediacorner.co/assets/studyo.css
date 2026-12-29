@@ -626,7 +626,7 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
 .ses-alt{display:flex;justify-content:space-between;gap:var(--s3)}
 .ses-toplam{white-space:normal}
 .ses-onay{display:flex;flex-direction:column;gap:var(--s3);padding:var(--g2);border-radius:var(--r-m);background:var(--danger-soft)}
-.ses-sil{margin-left:auto}
+.ses-sil{align-self:flex-start}
 
 /* ---- duyuru (toast) ---- */
 .st-toast{position:fixed;left:50%;bottom:var(--g3);z-index:var(--ck-z-bildirim);max-width:min(92vw,var(--s-px420));padding:var(--s3) var(--g2);border-radius:var(--r-m);background:var(--ters-bg);color:var(--ters-ink);font:var(--t-14-o);box-shadow:var(--yuk-3);transform:translate(-50%,8px);opacity:0;pointer-events:none;transition:opacity var(--sure-hizli) var(--egri),transform var(--sure-hizli) var(--egri)}
@@ -1160,6 +1160,23 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
   :is(dialog.ses-dlg,dialog#teklif,dialog.kr-stok-dlg) .dlg-alt>:is(.btn,button,a){width:100%;min-height:var(--dokunma-satir)}
 }
 @media (max-width:560px) and (prefers-reduced-motion:no-preference){dialog:is(.ses-dlg,#teklif,.kr-stok-dlg)[open]{animation:st-alttan var(--sure-orta,.2s) var(--egri,ease-out)}}
+
+/* li2ux7 4.1: marka sesi penceresinin altlığı kaydırma kabının dibine yapışık (§1.10): solda ikincil, sağda birincil. Alt boşluk kabın değil altlığın
+   dolgusudur (kapta kalsaydı alanlar düğmelerin altından görünür, sonda altlık sıçrardı); güvenli alan payı da burada. scroll-padding odaklanan alanı
+   altlığın üstünde tutar. Genel hata altlığın içinde: Kaydet'e basan kişi kaydırmadan görür. Silme düğmesi altlıkta değil, formun sonunda */
+dialog.ses-dlg{--ses-yan:var(--s5)}
+dialog.ses-dlg>.dlg{padding-bottom:0;scroll-padding-block:var(--s4) calc(var(--dokunma-satir) + var(--s8) * 2)}
+.ses-altlik{position:sticky;bottom:0;z-index:var(--ck-z-ic);justify-content:flex-end;margin-inline:calc(0px - var(--ses-yan));padding:var(--s3) var(--ses-yan) calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.ses-altlik>.not{flex:1 0 100%;margin:0}
+.ses-onay{margin-bottom:var(--s5)}
+@media (max-width:860px){dialog.ses-dlg{--ses-yan:var(--s4)}}
+@media (max-width:560px){
+  dialog#ses .ses-altlik{flex-direction:row}
+  dialog#ses .ses-altlik>.btn{flex:1;width:auto}
+  .ses-onay{margin-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px))}
+}
+/* li2ux7 4.3: sektör kutusu kit .ck-secim (oku kitten; .alan-k select dolgusu oku örtmesin) */
+.ses-dlg .ck-secim>select{padding-inline-end:var(--s8)}
 
 /* A5: hesap menüsü ≤560 kenarlardan 12 px, başlığın altına sabit (JS --st-ust-alt'ı başlığın alt kenarından yazar); ton menüsü yerinde kalır, ekran dışına taşmaz */
 @media (max-width:560px){
