@@ -723,3 +723,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   .li-konu-ac{flex:none;min-height:var(--dokunma)}
   main#icerik>.st-izgara:has(>.st-onizle>#d-duvar:not([hidden]))>#form:has(.li-konu-satir):not([data-form-acik])>:not(.st-sayfa-bas){display:none}
 }
+/* üretimden sonra gelen duvarda sayfa başa gelir: konu satırı üst çubuğun altında kalmaz (≥640 px yükseklikte duvar başlığı ve düğmesi de sığar;
+   daha kısa ekranda çekirdek duvar başlığına kaydırır) */
+@media (max-width:1023px) and (min-height:640px){
+  .st-izgara>#form:has(.li-konu-satir):not([data-form-acik])~.st-onizle #duvar-baslik{scroll-margin-top:100vh}
+}

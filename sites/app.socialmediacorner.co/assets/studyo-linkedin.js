@@ -1555,6 +1555,16 @@ function formKatla(){
     if(du.hidden){f.removeAttribute('data-form-acik');if(d.activeElement===dg)ko.focus()}
     yaz();
   }).observe(du,{attributes:true,attributeFilter:['hidden']});
+  /* ekran 1024'ü geçince (tablet döner, pencere büyür) satır CSS ile kalkar ve tarayıcı odağı bazen olaydan önce, bazen sonra body'ye bırakır:
+     odak düğmedeyken kaybolduysa duvar başlığına geçer (form kilitli). Kullanıcı kendisi çıktıysa (düğme görünürken blur) dokunulmaz.
+     Pencere odaksızken focus/blur olayı gelmez: odak hâlâ düğmedeyse bayrak aranmaz; pencere değişince gelen blur bayrağı silmez. */
+  var gm=window.matchMedia&&window.matchMedia('(min-width:1024px)'),db=$('#duvar-baslik'),od=false;
+  function odakGec(){var a=d.activeElement;if(du.hidden||dg.getClientRects().length||(a!==dg&&!(od&&(!a||a===d.body))))return;od=false;db.focus({preventScroll:true})}
+  if(gm&&gm.addEventListener&&db){
+    dg.addEventListener('focus',function(){od=true});
+    dg.addEventListener('blur',function(){if(dg.getClientRects().length){if(d.activeElement!==dg)od=false}else setTimeout(odakGec,0)});
+    gm.addEventListener('change',odakGec);
+  }
   ko.addEventListener('input',yaz);
   /* kod konuyu yazarsa (geçmişten dönüş, aktarım) kabuk sayacı da yeniler: satır onu izler */
   var sy=$('#konu-sayac');if(sy)new MutationObserver(yaz).observe(sy,{childList:true,characterData:true,subtree:true});

@@ -16,7 +16,7 @@ const SAF = vm.runInNewContext('(function(){' + saf('sesOzetAd') + '\n' + saf('k
 
 /* küçük DOM: öğe + öznitelik + olay + gözlemci */
 function dom() {
-  const gozcu = [], D = { activeElement: null };
+  const gozcu = [], D = { activeElement: null, body: {} };
   const oge = (ek) => Object.assign({ a: {}, d: {}, c: [], hidden: false, value: '', textContent: '', setAttribute(k, v) { this.a[k] = v; }, hasAttribute(k) { return k in this.a; },
     removeAttribute(k) { delete this.a[k]; }, toggleAttribute(k) { if (k in this.a) delete this.a[k]; else this.a[k] = ''; }, appendChild(x) { this.c.push(x); },
     addEventListener(t, f) { (this.d[t] = this.d[t] || []).push(f); }, olay(t) { (this.d[t] || []).forEach((f) => f()); }, focus() { D.activeElement = this; }, getClientRects() { return this.kutusuz ? [] : [1]; }, closest: () => null }, ek);
@@ -97,10 +97,10 @@ test('1.1) CSS: özet kesilmez, sığmazsa alt satıra iner', () => {
 
 function duvar(en, deger) {
   const { oge, D, MO, tetik } = dom();
-  const bas = oge(), form = oge({ querySelector: (x) => (x === '.st-sayfa-bas' ? bas : null) }), du = oge({ hidden: true }), ko = oge({ value: deger }), sy = oge();
-  vm.runInNewContext(govde('formKatla') + '\nformKatla();', { $: (x) => ({ '#form': form, '#d-duvar': du, '#konu': ko, '#konu-sayac': sy })[x] || null, SAF, EN: en, T: (t, e) => (en ? e : t), d: D, window: { MutationObserver: MO }, MutationObserver: MO, el: (t, c) => oge({ t, className: c }) });
+  const bas = oge(), db = oge(), gm = oge({ matches: false }), form = oge({ querySelector: (x) => (x === '.st-sayfa-bas' ? bas : null) }), du = oge({ hidden: true }), ko = oge({ value: deger }), sy = oge();
+  vm.runInNewContext(govde('formKatla') + '\nformKatla();', { $: (x) => ({ '#form': form, '#d-duvar': du, '#konu': ko, '#konu-sayac': sy, '#duvar-baslik': db })[x] || null, SAF, EN: en, T: (t, e) => (en ? e : t), d: D, window: { MutationObserver: MO, matchMedia: (q) => (gm.q = q, gm) }, MutationObserver: MO, setTimeout: (f) => f(), el: (t, c) => oge({ t, className: c }) });
   const satir = bas.c[0];
-  return { bas, form, ko, D, satir, me: satir.c[0], dg: satir.c[1], ac(h) { du.hidden = !h; tetik(du); }, sayac() { tetik(sy); } };
+  return { bas, db, gm, form, ko, D, satir, me: satir.c[0], dg: satir.c[1], ac(h) { du.hidden = !h; tetik(du); }, sayac() { tetik(sy); } };
 }
 test('7.1) satır konuyu söyler, düğme formu açar kapar (TR + EN)', () => {
   const x = duvar(false, ' Sepet  terkini\nazalt '); x.ac(true);
@@ -119,6 +119,20 @@ test('7.1) duvar kalkınca form açılır, konu aynen durur, odak satırdaysa ko
   const y = duvar(false, 'Eski'), baska = {}; y.ac(true); y.ko.value = 'Yeni'; y.sayac(); assert.equal(y.me.textContent, 'Konun duruyor: Yeni');
   y.D.activeElement = baska; y.ac(false); assert.equal(y.D.activeElement, baska);
 });
+test('7.1) ekran 1024’ü geçince satır kalkar: düğmedeki odak duvar başlığına geçer (tarayıcı odağı olaydan önce de sonra da bıraksa); kullanıcı çıktıysa dokunulmaz', () => {
+  const kur = () => { const x = duvar(false, 'Konu'); x.ac(true); x.dg.focus(); x.dg.olay('focus'); return x; };
+  let x = kur(); assert.equal(x.gm.q, '(min-width:1024px)');
+  x.gm.olay('change'); assert.equal(x.D.activeElement, x.dg, 'satır görünürken odak yerinde');
+  x.dg.kutusuz = true; x.gm.olay('change'); assert.equal(x.D.activeElement, x.db, 'olay önce');
+  x = kur(); x.dg.kutusuz = true; x.D.activeElement = x.D.body; x.dg.olay('blur'); assert.equal(x.D.activeElement, x.db, 'odak önce düştü');
+  x = kur(); x.D.activeElement = x.D.body; x.dg.olay('blur'); x.dg.kutusuz = true; x.gm.olay('change'); assert.equal(x.D.activeElement, x.D.body, 'kullanıcı kendisi çıktı');
+  x = kur(); x.dg.olay('blur'); x.dg.kutusuz = true; x.D.activeElement = x.D.body; x.gm.olay('change'); assert.equal(x.D.activeElement, x.db, 'pencere değişti, odak düğmede kaldı');
+  x = duvar(false, 'Konu'); x.ac(true); x.D.activeElement = x.dg; x.dg.kutusuz = true; x.gm.olay('change'); assert.equal(x.D.activeElement, x.db, 'pencere odaksız: focus olayı yok');
+  x = kur(); x.dg.kutusuz = true; x.D.activeElement = x.ko; x.gm.olay('change'); assert.equal(x.D.activeElement, x.ko);
+});
+test('7.1) CSS: duvar gelince sayfa başa kayar (konu satırı üst çubuğun altında kalmaz), yalnız ≤1023, ≥640 yükseklik ve form kapalıyken', () => {
+  assert.ok(LC.includes('@media (max-width:1023px) and (min-height:640px){\n  .st-izgara>#form:has(.li-konu-satir):not([data-form-acik])~.st-onizle #duvar-baslik{scroll-margin-top:100vh}\n}'));
+});
 test('7.1) satır, kabuğun duvarda inert yapmadığı tek form parçasında; metin ve düğme kalıbı Görsel ile aynı', () => {
   assert.match(govde('formDuvar', K), /st-sayfa-bas/);
   for (const [ad, s] of SAYFA) { const f = s.slice(s.indexOf('id="form"')); assert.ok(f.indexOf('st-sayfa-bas') > 0 && f.indexOf('st-sayfa-bas') < f.indexOf('id="konu"'), ad); assert.equal(s.split('id="duvar-baslik"').length, 2, ad); }
@@ -136,6 +150,6 @@ test('kurulum: iki iş de kur() içinde, l10Kur’dan sonra, birer kez; satır i
   assert.match(govde('kur'), /l10Kur\(\);sesGrupKur\(\);formKatla\(\);/);
   for (const f of ['sesGrupYaz', 'sesNotAc', 'sesGrupKur', 'formKatla']) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde(f)), f);
 });
-test('?v: studyo-linkedin.css f51, .js f49 (TR + EN tek sürüm, eskisi yok)', () => {
-  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f51', 'studyo-linkedin.js?v=f49'], ad); }
+test('?v: studyo-linkedin.css f52, .js f50 (TR + EN tek sürüm, eskisi yok)', () => {
+  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f52', 'studyo-linkedin.js?v=f50'], ad); }
 });
