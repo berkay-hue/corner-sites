@@ -37,13 +37,13 @@ function yuk(html) {
   return html.slice(i, j);
 }
 
-test("D5: dört iskelet kutusu .isk sınıfıyla çizilir; ızgara aria-busy, 4:5 oranı studyo.css'teki .isk-izgara.kare .isk kuralından (TR + EN)", () => {
+test("D5: iskelet kutuları (gk2ux4: kapak + küçük slaytlar + kart sütunu) .isk sınıfıyla çizilir; ızgara aria-busy, 4:5 oranı studyo.css'teki .isk-izgara.kare .isk kuralından (TR + EN)", () => {
   for (const [ad, h] of SAYFA) {
     const y = yuk(h);
     const izg = y.match(/<div class="isk-izgara kare"([^>]*)>(.*?)<\/div>/);
     assert.ok(izg, ad + ": ızgara");
     assert.equal(izg[1], ' aria-busy="true"', ad + ": ızgarada aria-busy");
-    assert.equal(izg[2], '<span class="isk isk-kutu"></span>'.repeat(4), ad + ": 4 kutu, hepsinde .isk");
+    assert.equal(izg[2], '<span class="isk isk-kutu isk-kapak"></span><span class="isk-serit">' + '<span class="isk isk-kutu"></span>'.repeat(10) + '</span><span class="isk-yan">' + '<span class="isk"></span>'.repeat(3) + "</span>", ad + ": kutuların hepsinde .isk");
     assert.ok(!/class="isk-kutu"/.test(h), ad + ": .isk'siz kutu kalmadı");
     assert.ok(y.includes('<p id="yuk-metin" role="status">'), ad + ": ilerleme metni #yuk-metin'de kalır");
   }
@@ -52,7 +52,7 @@ test("D5: dört iskelet kutusu .isk sınıfıyla çizilir; ızgara aria-busy, 4:
   assert.ok(SC.includes(".isk-izgara .isk{aspect-ratio:9/16;height:auto}"));
   assert.ok(SC.includes(".isk-izgara.kare .isk{aspect-ratio:4/5}"));
   // sayfa kuralı oranı/yüksekliği ezmez
-  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{/.test(r));
+  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>/.test(r)); // .isk-yan (gk2ux4): slayt değil, kart sütunu
   assert.ok(iskKural.length > 0);
   for (const r of iskKural) assert.ok(!/(aspect-ratio|[{;]height:|min-height:)/.test(r), "GC iskelet ölçüsüne dokunmaz: " + r.trim());
 });
@@ -107,7 +107,7 @@ test("GR-A3-9: forced-colors'ta brif çipleri CanvasText sınırlı", () => {
 
 test("İnceleme: forced-colors'ta iskelet kutuları dolgusuz, çerçeveli (kabuk .isk GrayText dolgusu ezilir)", () => {
   const fc = medya(GC, "@media (forced-colors:active)");
-  assert.ok(fc.includes("body[data-studyo=gorsel] #d-yuk .isk-kutu{background:Canvas;border:1px solid GrayText}"), fc);
+  assert.ok(fc.includes("body[data-studyo=gorsel] #d-yuk .isk{background:Canvas;border:1px solid GrayText}"), fc);
 });
 
 test("İnceleme: kapalı kanal çipi (cip-kapali) üstüne gelince zemin değiştirmez", () => {
@@ -151,7 +151,7 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
 test("Video sayfası studyo-gorsel.css yüklemez (Üretiliyor satırı kvux1'de aynı kalıba geçti); ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f33">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f34">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);
