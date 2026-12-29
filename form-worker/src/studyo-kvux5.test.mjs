@@ -83,7 +83,10 @@ test("AK-I1 <1024: hata/duvar görünürken önizleme formun üstünde; kompakt 
   const sec = 'body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden]))';
   assert.equal(kural(medya(VC, "@media (max-width:1023px)"), sec), "order:-1");
   assert.ok(!ustDuzey(VC, sec));
-  assert.equal((VC.match(/order:-1/g) || []).length, 1, "tek istisna");
+  /* ikinci istisna kaux8g: aynı yer, duvar gelene dek (yalnız data-gs-duvar işareti varken) */
+  const isk = 'html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden])';
+  assert.equal(kural(medya(VC, "@media (max-width:1023px)"), isk), "order:-1;position:relative");
+  assert.equal((VC.match(/order:-1/g) || []).length, 2, "iki istisna");
   /* Görsel eşi */
   assert.ok(GC.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}"));
   /* hata ve duvar kartları önizlemenin doğrudan çocukları (seçici >) */
@@ -198,7 +201,7 @@ test("kvux5 kapsam: kvux2/kvux3 kuralları yerinde; satır içi stil yok", () =>
 
 test("kvux5 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f37">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f39">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });
