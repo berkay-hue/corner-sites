@@ -1,4 +1,5 @@
-/* varlik.css?v=f39 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f41 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f41 (kt2ux4): #marka-kit gelişinde kit satırı yerini tutar (.vk-kit-ac--bekle); logo yuvası zemini temadan bağımsız (--ana/--koyu).
    f39 (kt2ux3 inceleme + son ?v artışı): ≤360 px kuyruk başı tek sütun, "Bitenleri temizle" kendi satırında.
    f38 (kt2ux3): kuyruk başı (.vk-kuyruk-bas: durum/özet + Bitenleri temizle, sabit yükseklik), kuyruk doluyken dar bırakma alanı, panel
    kapalıyken baş satırında yükleme özeti; logo seçeneği boş kartta "Dosya seç"in üstünde.
@@ -171,6 +172,11 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* katlanır marka kiti: kit kartı yüklenip görünene kadar details gizli */
 .vk-kit-ac{min-width:0}
 .vk-kit-ac[hidden]{display:none}
+/* kt2ux4 (Ç2): #marka-kit gelişinde kart kurulana kadar boş kart yer tutar, altındakiler görünmez (kart gelince ızgara itilmez, CLS).
+   Üst çubuğun payı html scroll-padding-top'ta (studyo.css); kartın kendisine kaydırılırsa özet satırı da görünür kalır */
+.vk-kit-ac--bekle::after{content:"";display:block;min-height:24rem;border:1px solid var(--line);border-block-start:0;border-radius:0 0 var(--ck-r-md) var(--ck-r-md);background:var(--surface)}
+.vk-kit-ac--bekle~*{visibility:hidden}
+.vk-kit-ac>.vk-kit{scroll-margin-top:var(--dokunma)}
 .vk-kit-ac__ozet{display:flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);font:var(--t-14-k);color:var(--ink);cursor:pointer}
 .vk-kit-ac__ozet{list-style:none;gap:var(--s2)}
 .vk-kit-ac__ozet::-webkit-details-marker{display:none}
@@ -535,6 +541,9 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-kit-onizle{display:grid;place-items:center;width:5rem;aspect-ratio:1/1;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);text-align:center}
 .vk-kit-img{width:100%;height:100%;object-fit:contain}
 .vk-kit-bos{padding:var(--s1);font:var(--t-12-k);overflow-wrap:anywhere}
+/* kt2ux4 (OZ-6): logo hangi zeminde kullanılacaksa yuvada da o zeminde durur; site teması değiştirmez (ana: beyaz, koyu: neredeyse siyah) */
+.vk-kit-yuva--ana .vk-kit-onizle{background:var(--renk-beyaz);color:var(--renk-neredeyse-siyah)}
+.vk-kit-yuva--koyu .vk-kit-onizle{background:var(--renk-neredeyse-siyah);color:var(--renk-beyaz)}
 .vk-kit-yuva-g{display:grid;gap:var(--s1);min-width:0}
 .vk-kit-renkler{display:grid;gap:var(--s2);min-width:0;margin:0;padding:0;border:0}
 .vk-kit-renkler>legend{padding:0;margin-bottom:var(--s1)}

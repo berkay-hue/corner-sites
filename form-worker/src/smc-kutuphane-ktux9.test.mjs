@@ -241,7 +241,7 @@ test("7 YENİ-1: seçici kapanınca yalnız kendi istediği küçük resimleri b
   birak.length = 0; t.s.ac({ tur: "gorsel" }); await bekle(); t.s.kapat(); await bekle();
   assert.deepEqual(birak.sort(), ["3:kucuk", "7:kucuk", "8:kucuk", "9:kucuk"]);
   /* VK: korunan = sayfanın verdiği + kit yuvaları; sayfa: yüklü dosya id'leri */
-  assert.ok(VKKOD.includes("secici.ac({tur:'logo',acan:sec,korunan:korunan(),yukleAc:typeof a.yukleAc==='function'?a.yukleAc:null}"));
+  assert.ok(VKKOD.includes("secici.ac({tur:'logo',secili:S[alan],acan:sec,korunan:korunan(),yukleAc:typeof a.yukleAc==='function'?a.yukleAc:null}"));
   assert.ok(KOD.includes("korunan:function(){return S.ogeler.map(function(v){return str(v.id)}).concat(Array.from(kucukIz.keys()))}")) /* ktux11: sayfanın izlediği küçük resimler de korunur */;
 });
 
@@ -284,7 +284,7 @@ test("8a VE-3a: tazele(ids) önbelleksiz GET; temiz kart yeniden çizilir (çöp
   /* sayfa: tazele çöpe taşı / sil-onay / geri al / çöp sonrası */
   assert.ok(kes(KOD, "function copeTasiCalis(").includes("kitTazele(tasinan)") && kes(KOD, "function copeTasiCalis(").includes("kitTazele(ids)"));
   assert.ok(kes(KOD, "function copSonra(").includes("kitTazele()"));
-  assert.ok(VKKOD.includes("return {kok:kart,tazele:tazele,idler:idler,birincil:birincilYaz};"));
+  assert.ok(VKKOD.includes("return {kok:kart,tazele:tazele,idler:idler,birincil:birincilYaz,"));
 });
 test("8b VE-3b/c: kit logosu kartında nötr 'Marka kiti' rozeti (mutlak); çöpe taşınan kit logosunun toast'una 'Marka kitinden de kalktı; geri alırsan döner.'", () => {
   assert.ok(KOD.includes("var kr=hazir&&(S.kitIds||[]).indexOf(id)>=0?el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')):null;"));
@@ -351,7 +351,8 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
       : "Logonu, renklerini ve yazı tiplerini bir kez seç; AI Video, Görsel ve Kısa video boş alanları bunlarla doldurur.");
   }
   const h = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
-  assert.equal(h(VK.slice(VK.indexOf("var HATA={"), VK.indexOf("/* ---- saf"))), "b0474445693fefaa", "kit hata/başarı metinleri");
+  /* kt2ux4: TR "tekrar dene" → "yeniden dene"; onun dışında bayt bayt aynı */
+  assert.equal(h(VK.slice(VK.indexOf("var HATA={"), VK.indexOf("/* ---- saf")).replaceAll("yeniden dene", "tekrar dene")), "b0474445693fefaa", "kit hata/başarı metinleri");
   const H = { "function kotaCiz(": "", "function kilitGoster(": "" };
   for (const b of Object.keys(H)) assert.ok(!/kit/i.test(kes(KOD, b).replace(/kilit/gi, "")), b + " kit dokunuşu yok");
   /* Viral / kilitliMi / fiyat dokunulmadı */
@@ -362,24 +363,24 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f39"], ["varlik-kit.js", "f5"], ["varlik-sayfa.js", "f48"]]) {
+    for (const [f, v] of [["varlik.css", "f41"], ["varlik-kit.js", "f7"], ["varlik-sayfa.js", "f50"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
   }
-  for (const [s, f, v] of [["editor.html", "editor-ses.js", "f8"], ["en/editor.html", "editor-ses.js", "f8"], ["ai-video.html", "aivideo.js", "f94"], ["en/ai-video.html", "aivideo.js", "f94"],
-    ["ai-video.html", "aivideo-klip-arayuz.js", "f38"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f38"],
-    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f28"], [s, "studyo-kurgu.js", "f61"]])]) {
+  for (const [s, f, v] of [["editor.html", "editor-ses.js", "f10"], ["en/editor.html", "editor-ses.js", "f10"], ["ai-video.html", "aivideo.js", "f96"], ["en/ai-video.html", "aivideo.js", "f96"],
+    ["ai-video.html", "aivideo-klip-arayuz.js", "f40"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f40"],
+    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f30"], [s, "studyo-kurgu.js", "f61"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
   }
-  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f5')"));
-  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f5'"));
-  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f5';"));
+  assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f7')"));
+  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f7'"));
+  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f7';"));
   assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f3'}"));
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f39'"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f41'"));
   assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f3'|kutuphane-secici\.js',\s*'f3'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f5"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f48"], ["assets/varlik.css", "f39"], ["assets/editor-ses.js", "f8"]]) {
+  for (const [f, v] of [["assets/varlik-kit.js", "f7"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f50"], ["assets/varlik.css", "f41"], ["assets/editor-ses.js", "f10"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });

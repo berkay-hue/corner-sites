@@ -61,7 +61,7 @@ function bosKur({ en = false, kitGizli = false, copN = 0, destek = true, acik = 
   e.bosMetin.textContent = en ? "Upload your logo and product images once; pick them from here in the tools." : "Logonu ve ürün görsellerini bir kez yükle; araçlarda buradan seçersin.";
   const VC = { destek: () => destek, adet: () => copN };
   const ctx = vm.createContext({ ...e, L: Lf(en), S: { ara: "", tur: "", sonraki: null, ...s0 }, VC, a: {}, ornekCopSay: 0, d: belge,
-    ikon: (ad) => ({ ikon: ad }), sunucuSuzdu: () => true, bosDuyuru: "", bosKip: "", kitBekle: false, digerEsle() {}, baslikAyarla() {}, $: (s) => (s === "#h-kutuphane" ? e.hKut : null) });
+    ikon: (ad) => ({ ikon: ad }), sunucuSuzdu: () => true, bosDuyuru: "", bosKip: "", kitBekle: false, kitK: null, digerEsle() {}, baslikAyarla() {}, $: (s) => (s === "#h-kutuphane" ? e.hKut : null) });
   vm.runInContext(kes(KOD, "function bosCiz(") + kes(KOD, "function bosKitGuncelle(") + kes(KOD, "function logoYer(") + kes(KOD, "function odakYedek(")
     + kes(KOD, "function copSayac(") + kes(KOD, "function aracBos(")
     + ";this.bosCiz=bosCiz;this.copSayac=copSayac;this.logoYer=logoYer;this.odakYedek=odakYedek;this.durum=function(){return {kip:bosKip,duyuru:bosDuyuru}}", ctx);
@@ -110,7 +110,7 @@ test("1 Ç1: çöpte dosya varsa yalnız 'Çöp kutusu (n)' kalır (kartın alt�
 test("1 Ç1: kit modülü yok / kit kapalı → 'Marka kitini kur' görünmez (kit kapandığında da güncellenir)", () => {
   const t = bosKur({ kitGizli: true });
   t.ctx.bosCiz("ilk"); assert.equal(t.bosKit.hidden, true);
-  assert.ok(KOD.includes("kitBekle=true;window.smcKit.yukle(false).then(function(r){kitBekle=false;if(!r||r.durum!=='acik')kitAc.hidden=true;bosKitGuncelle()},function(){kitBekle=false;bosKitGuncelle()})"));
+  assert.ok(KOD.includes("kitBekle=true;window.smcKit.yukle(false).then(function(r){kitBekle=false;if(!r||r.durum!=='acik')kitAc.hidden=true;kitBekleBitir();bosKitGuncelle()},function(){kitBekle=false;kitBekleBitir();bosKitGuncelle()})"));
 });
 test("3 inceleme #6: kit kararı beklenirken 'Marka kitini kur' yerini tutar (görünmez, odaklanamaz) — kit açıkken sonradan belirip 'Dosya seç'i kaydırmaz", () => {
   const t = bosKur(); t.ctx.kitBekle = true;
@@ -304,7 +304,7 @@ test("3 inceleme #3: çöp bağlantısı gizlenirken/gizliyken odak 'Dosya seç'
 
 /* ---------- değişmeyenler + ?v ---------- */
 test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle panelinin sırası kt2ux3 (kuyruk ve logo bırakma alanının üstünde); satır içi stil/HTML dizesi yok", () => {
-  assert.ok(KOD.includes("ekle(kotaSatir,kotaMetin,kotaCubuk);") && KOD.includes("var basSol=ekle(el('div','vk-bas__sol'),kotaSatir,yukDurum,basOzet,basSuz);"));
+  assert.ok(KOD.includes("ekle(kotaSatir,kotaMetin,kotaCubuk);") && KOD.includes("var basSol=ekle(el('div','vk-bas__sol'),kotaSatir,yukDurum,basOzet,basSuz,basKit);"));
   assert.ok(KOD.includes("kotaMetin.textContent=V.kotaYaz(k,DIL);"));
   assert.ok(KOD.includes("L('Kota dolu: kullanmadığın dosyaları silerek yer aç. Silinen dosyalar kotaya sayılmaz.',\n    'Storage is full: delete files you no longer use to make room. Deleted files do not count toward storage.')"));
   assert.ok(KOD.includes("L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans')"));
@@ -320,13 +320,13 @@ test("değişmeyen: kota satırı yerinde, kota/kilit metinleri aynen; Yükle pa
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f39">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f48" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f41">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f50" defer></script>'), p);
     for (const e of ["varlik.css?v=f19", "varlik.css?v=f20", "varlik-sayfa.js?v=f24", "varlik-sayfa.js?v=f25"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f38" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f40" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f18") && !h.includes("aivideo-klip-arayuz.js?v=f19"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f39'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f48 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f39 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f41'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f50 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f41 "));
 });

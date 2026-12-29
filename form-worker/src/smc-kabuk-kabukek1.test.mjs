@@ -353,14 +353,14 @@ test("5 metin: değişen betiklerde T()/L() dizeleri tabanla aynı (yeni dize yo
 });
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm hiçbir HTML'de ve yükleyici sabitinde yok", () => {
   /* [yeni, eski (main ve ilk tur), yükleyen HTML] */
-  const V = { "studyo.css": ["f50", ["f48", "f49"], 53], "panel.js": ["f26", ["f22", "f23", "f24", "f25"], 58], "theme.js": ["f26", ["f22", "f23", "f24", "f25"], 58], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f5", ["f3", "f4"], 2], "aivideo.js": ["f94", ["f92", "f93"], 2], "editor-ses.js": ["f8", ["f6", "f7"], 2], "studyo-kurgu-ek.js": ["f28", ["f25", "f26", "f27"], 4] };
+  const V = { "studyo.css": ["f50", ["f48", "f49"], 53], "panel.js": ["f26", ["f22", "f23", "f24", "f25"], 58], "theme.js": ["f26", ["f22", "f23", "f24", "f25"], 58], "ust-hesap.js": ["f55", ["f51", "f52", "f53", "f54"], 43], "varlik-kit.js": ["f7", ["f3", "f4", "f5"], 2], "aivideo.js": ["f96", ["f92", "f93", "f94"], 2], "editor-ses.js": ["f10", ["f6", "f7", "f8"], 2], "studyo-kurgu-ek.js": ["f30", ["f25", "f26", "f27"], 4] };
   for (const [f, [y, es, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
     assert.equal(say, n, f);
     for (const e of es) assert.ok(!HTML.some((p) => oku(p).includes(`/assets/${f}?v=${e}"`)), f + " eski " + e);
   }
-  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f5';") && oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f5'") && oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f5')"));
+  assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f7';") && oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f7'") && oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f7')"));
   assert.ok(TM.includes("s.src='/assets/panel.js?v=f26'") && PJ.includes("cssLink.href='/assets/panel.css?v=f22'"));
-  for (const [f, v] of [["varlik-kit.js", "f5"], ["editor-ses.js", "f8"]]) assert.ok(oku("assets/" + f).startsWith(`/* ${f}?v=${v} `), f + " başlığı");
+  for (const [f, v] of [["varlik-kit.js", "f7"], ["editor-ses.js", "f10"]]) assert.ok(oku("assets/" + f).startsWith(`/* ${f}?v=${v} `), f + " başlığı");
 });

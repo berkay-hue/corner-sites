@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f48 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f50 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f50 (kt2ux4): #marka-kit gelişinde kit satırı bir kez kaydırılır, odak özet satırında, ızgara itilmez. Partide tek logo varsa ve
+   kitte logo yoksa bitiş toast'ında ya da hatalı partinin özetinde "Marka kitine ekle". Boş kütüphanede yuvada "Logo yükle" önce.
+   Yeni dizeler: Marka kitine ekle / Add to brand kit, Logo marka kitine eklendi. / Logo added to your brand kit., Marka kitinde zaten
+   bir logo var; değiştirilmedi. / Your brand kit already has a logo, so nothing changed.
    f48 (kt2ux3 inceleme + son ?v artışı): hatalı parti bitince kullanıcı aşağıdaysa sayfa yukarı çekilmez; özet sessiz yazılır, tek duyuru
    "Göster" eylemli toast. Yeniden denemeden sonra hatalı satır duruyorsa özet de durur. Liste tazelenirken "Liste yenileniyor…".
    Yeni dize: Liste yenileniyor… / Refreshing the list…, Göster / Show.
@@ -274,7 +278,9 @@ window.smcKutuphaneBasla=function(a){
   /* kt2ux3: panel kapalıyken biten hatalı parti burada, "Yükleniyor…" satırının yerinde görünür ve duyurulur (toast yok) */
   var basOzet=el('p','vk-yuk-ozet ince',null,{role:'status',id:'vk-yuk-ozet'});
   var basSuz=el('button','btn btn-cizgi btn-kucuk vk-ozet-suz',L('Süzgeci temizle','Clear filter'),{type:'button',id:'vk-yuk-ozet-suz'});basSuz.hidden=true;
-  var basSol=ekle(el('div','vk-bas__sol'),kotaSatir,yukDurum,basOzet,basSuz);
+  /* kt2ux4: partide tek hazır logo, kitte logo yok → özetteki tek eylem (ekleme: kitLogoKoy) */
+  var basKit=el('button','btn btn-cizgi btn-kucuk vk-ozet-suz',L('Marka kitine ekle','Add to brand kit'),{type:'button',id:'vk-yuk-ozet-kit'});basKit.hidden=true;
+  var basSol=ekle(el('div','vk-bas__sol'),kotaSatir,yukDurum,basOzet,basSuz,basKit);
   var h2=el('h2','vk-h2',L('Dosya yükle','Upload files'),{id:'vk-h-yukle'});
   var girdi=el('input','ck-gizli',null,{type:'file',multiple:'',accept:KABUL,tabindex:'-1','aria-label':L('Yüklenecek dosyalar','Files to upload'),id:'vk-dosya'});
   var sec=el('button','btn btn-ana',L('Dosya seç','Choose files'),{type:'button',id:'vk-sec'});
@@ -312,7 +318,8 @@ window.smcKutuphaneBasla=function(a){
   var kuyrukD=el('p','vk-kuyruk-bas__durum ince');
   var kuyrukO=el('p','vk-kuyruk-bas__ozet',null,{role:'status',id:'vk-kuyruk-ozet'});
   var kuyrukSuz=el('button','btn btn-cizgi btn-kucuk vk-ozet-suz',L('Süzgeci temizle','Clear filter'),{type:'button',id:'vk-kuyruk-ozet-suz'});kuyrukSuz.hidden=true;
-  var kuyrukBas=ekle(el('div','vk-kuyruk-bas',null,{id:'vk-kuyruk-bas'}),ekle(el('div','vk-kuyruk-bas__metin'),kuyrukD,kuyrukO),kuyrukTem,kuyrukSuz);kuyrukBas.hidden=true;
+  var kuyrukKit=el('button','btn btn-cizgi btn-kucuk vk-ozet-suz',L('Marka kitine ekle','Add to brand kit'),{type:'button',id:'vk-kuyruk-ozet-kit'});kuyrukKit.hidden=true;
+  var kuyrukBas=ekle(el('div','vk-kuyruk-bas',null,{id:'vk-kuyruk-bas'}),ekle(el('div','vk-kuyruk-bas__metin'),kuyrukD,kuyrukO),kuyrukTem,kuyrukSuz,kuyrukKit);kuyrukBas.hidden=true;
   var yukBolum=ekle(el('div','ck-acilir__bolum'),h2,yukKota,kuyrukBas,kuyrukL,logoK,birak,secenek);
   yukP.appendChild(yukBolum);
   ekle(yukA,yukB,yukP);
@@ -324,10 +331,33 @@ window.smcKutuphaneBasla=function(a){
   /* ktux9: ipucu kit yüklenince varlik-kit.js durum özetine döner (aynı kap, sabit satır yüksekliği) */
   var kitOzet=el('span','vk-kit-ac__ipucu',L('logo, renk, yazı tipi','logo, colors, fonts'));
   kitAc.appendChild(ekle(el('summary','vk-kit-ac__ozet'),el('span','vk-kit-ac__baslik',L('Marka kiti','Brand kit')),kitOzet));
-  if(location.hash==='#marka-kit')kitAc.open=true;
-  window.addEventListener('hashchange',function(){if(location.hash==='#marka-kit')kitAc.open=true});
+  /* kt2ux4 (Ç2): #marka-kit gelişi. Kart kurulana kadar satırın altı kendi yerini tutar ve ızgara görünmez (sonradan aşağı itilmez,
+     CLS); kart kurulunca bir kez kaydırılır, odak görünür özet satırına gider. Sayfa yalnız kullanıcı GERÇEKTEN kaydırdıysa ya da
+     içerikte başka bir denetime geçtiyse geri çekilmez (Tab, dokunma, "Yeniden dene" gelişi iptal etmez). Kit 2,5 sn'de gelmezse
+     satır kapanır ve ızgara görünür; kit sonra gelince satır kapalı kalır (ızgara itilmez), yalnız kaydırma ve odak yapılır */
+  var kitGelis=false,kitElde=false,kitBekleT=null,kitTaban=0,kitIlk=null;
+  function kitBekleBitir(){clearTimeout(kitBekleT);kitAc.classList.remove('vk-kit-ac--bekle')}
+  function kitBekleAc(){
+    if(kitAc.hidden)return;clearTimeout(kitBekleT);
+    kitGelis=true;kitElde=false;kitTaban=window.scrollY||0;kitIlk=d.activeElement;
+    kitAc.open=true;kitAc.classList.add('vk-kit-ac--bekle');
+    kitBekleT=setTimeout(function(){kitBekleBitir();kitAc.open=false},2500);
+  }
+  function kitGit(){
+    if(kitAc.hidden)return;var oz=$('.vk-kit-ac__ozet',kitAc);
+    try{kitAc.scrollIntoView({block:'start'})}catch(e){}
+    if(oz)oz.focus({preventScroll:true});
+  }
+  function kitMesgulMu(){var ae=d.activeElement;return !!ae&&ae!==kitIlk&&kok.contains(ae)&&!kitAc.contains(ae)&&/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(ae.tagName)}
+  function kitGeldi(){kitBekleBitir();if(!kitGelis)return;kitGelis=false;if(!kitElde&&!kitMesgulMu())kitGit()}
+  window.addEventListener('scroll',function(){if(kitGelis&&Math.abs((window.scrollY||0)-kitTaban)>8)kitElde=true},{passive:true});
+  if(location.hash==='#marka-kit')kitBekleAc();
+  window.addEventListener('hashchange',function(){
+    if(location.hash!=='#marka-kit'||kitAc.hidden)return;
+    if(kitK&&kitK.kok&&!kitK.kok.hidden){kitAc.open=true;kitGit()}else kitBekleAc();
+  });
   /* puan 3 inceleme (CLS): satır baştan yerinde durur (yüklenince açılıp listeyi itmez); yalnız modül yoksa ya da kit kapalı/hatalıysa gizlenir */
-  if(!(window.smcKit&&typeof window.smcKit.kartKur==='function'))kitAc.hidden=true;
+  if(!(window.smcKit&&typeof window.smcKit.kartKur==='function')){kitAc.hidden=true;kitBekleBitir()}
 
   /* ---- Araç satırı: tür (ck-seg) + arama + Sırala + Seç + Çöp kutusu. ktux8 (UX-9, Ç3): ≤560'ta satır 1 arama + Sırala ikon düğmesi +
      ⋯ "Diğer" (Seç, Çöp kutusu), satır 2 tür; ≥561'de bugünkü düzen (⋯ gizli, Seç/Çöp satırda) ---- */
@@ -524,8 +554,10 @@ window.smcKutuphaneBasla=function(a){
   }
   hataT.addEventListener('click',function(){
     if(a.bosMu(hataT))return;var bit=a.mesgul(hataT,L('Yükleniyor…','Loading…'));
+    if(kitGelis&&hataNe!=='cop'&&location.hash==='#marka-kit')kitBekleAc();/* kt2ux4: geliş yeniden denemede sürer */
     (hataNe==='cop'?copYukle(false):yukleListe(false)).then(function(){bit();
-      if(hataK.hidden){var h=hataNe==='cop'?copBas:$('#h-kutuphane');if(h)h.focus({focusVisible:false})}
+      if(hataK.hidden){var h=hataNe==='cop'?copBas:$('#h-kutuphane');if(h&&!kitAc.contains(d.activeElement))h.focus({focusVisible:false})
+      }
     },bit);
   });
   function hataYaz(j){
@@ -581,7 +613,8 @@ window.smcKutuphaneBasla=function(a){
     if(r){r.remove();return}
     var kk=$('.vk-kucuk',li);li.insertBefore(el('span','ck-rozet vk-kit-rozet',L('Marka kiti','Brand kit')),kk?kk.nextSibling:li.firstChild);
   }
-  function kitRozetGuncelle(){S.kitIds=kitK&&typeof kitK.idler==='function'?kitK.idler():[];var k=new Set(S.kitIds);$$('.vk-kart',izgara).forEach(function(li){if(!li.classList.contains('vk-kart--iskelet'))kitRozet(li,k.has(li.getAttribute('data-id')))})}
+  /* kt2ux4: kitte artık logo varsa özetteki "Marka kitine ekle" kalkar */
+  function kitRozetGuncelle(){if(!kitLogoYok())ozetKitGizle();S.kitIds=kitK&&typeof kitK.idler==='function'?kitK.idler():[];var k=new Set(S.kitIds);$$('.vk-kart',izgara).forEach(function(li){if(!li.classList.contains('vk-kart--iskelet'))kitRozet(li,k.has(li.getAttribute('data-id')))})}
   /* seçicideki "Kütüphaneye dosya yükle": sayfa yenilenmez (kaydedilmemiş kit kalır); Yükle paneli açılır, odak "Dosya seç"te */
   function kitYukleAc(){
     if(S.gorunum!=='ana')return;
@@ -873,6 +906,7 @@ window.smcKutuphaneBasla=function(a){
     var k=new Set(ids.map(String));if(!k.size)return;
     S.ogeler=S.ogeler.filter(function(v){return !k.has(str(v.id))});
     k.forEach(function(id){S.secili.delete(id);kucukIz.delete(id)});
+    if(ozetLogo&&k.has(str(ozetLogo)))ozetKitGizle();/* kt2ux4: çöpe giden logo kite eklenmek üzere durmasın */
     /* ktux11 inceleme (#8): yüklenen son kart da gittiyse önce kartlar kalkar — odak hedefi silinen karta değil başlığa düşer */
     if(!S.ogeler.length&&S.sonraki){k.forEach(function(id){var li=kartBul(id);if(li)li.remove()});yukleListe(false);return}
     if(!yerinde()){ciz();return}
@@ -990,7 +1024,7 @@ window.smcKutuphaneBasla=function(a){
   /* "Marka kitini kur" yalnız kit satırı varken (modül yok ya da kit kapalı/hatalıysa gizli) */
   /* ktux5 inceleme: kit kararı (smcKit.yukle) gelene kadar düğme yerini tutar ama görünmez (visibility; odaklanamaz) — kit açıkken
      sonradan belirip "Dosya seç"i kaydırmaz */
-  function bosKitGuncelle(){bosKit.hidden=bosKip!=='ilk'||kitAc.hidden;bosKit.classList.toggle('vk-bos-kit--bekle',kitBekle)}
+  function bosKitGuncelle(){if(kitK&&typeof kitK.bosGuncelle==='function')kitK.bosGuncelle();bosKit.hidden=bosKip!=='ilk'||kitAc.hidden;bosKit.classList.toggle('vk-bos-kit--bekle',kitBekle)}
   /* ktux5 inceleme (UX-3): logo seçeneği ilk kullanım kartında (panel kapalıyken) "Dosya seç"in hemen üstünde (kt2ux3) — tür POST anında
      gider, sonradan değişmez; seçenek dosyadan önce görünmeli. Panel açıkken ya da dosya varken paneldeki yerinde. Tek düğüm, tek
      id, tek girdi. İlk kipte panel açıkken kartın eylem satırı gizli (iki "Dosya seç" görünmez, dışarı tıklama paneli kapatmaz).
@@ -1134,7 +1168,7 @@ window.smcKutuphaneBasla=function(a){
       hataK.hidden=true;kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=S.gorunum==='cop';copK.hidden=S.gorunum!=='cop';baslikAyarla();
       if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi,
         ozet:kitOzet,acik:function(){return kitAc.open},kirliDegisti:kitKirliDegisti,kitDegisti:kitRozetGuncelle,korunan:function(){return S.ogeler.map(function(v){return str(v.id)}).concat(Array.from(kucukIz.keys()))},
-        yukleAc:kitYukleAc,listeTazele:function(){yukleListe(false,true)}});if(kitK&&kitK.kok){kitAc.appendChild(kitK.kok);if(!a.ORNEK&&typeof window.smcKit.yukle==='function'){kitBekle=true;window.smcKit.yukle(false).then(function(r){kitBekle=false;if(!r||r.durum!=='acik')kitAc.hidden=true;bosKitGuncelle()},function(){kitBekle=false;bosKitGuncelle()})}}else kitAc.hidden=true}
+        gelis:kitGeldi,kutBos:function(){return bosKip==='ilk'},yukleAc:kitYukleAc,listeTazele:function(){yukleListe(false,true)}});if(kitK&&kitK.kok){kitAc.appendChild(kitK.kok);if(!a.ORNEK&&typeof window.smcKit.yukle==='function'){kitBekle=true;window.smcKit.yukle(false).then(function(r){kitBekle=false;if(!r||r.durum!=='acik')kitAc.hidden=true;kitBekleBitir();bosKitGuncelle()},function(){kitBekle=false;kitBekleBitir();bosKitGuncelle()})}}else{kitAc.hidden=true;kitBekleBitir()}}
       var kuyruk=koru&&!devam?kuyrukKoru(j):null;
       if(!devam){S.ogeler=[];araSayfa=0}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)})),yeni=[];
@@ -1243,7 +1277,7 @@ window.smcKutuphaneBasla=function(a){
     /* yeni parti başlarken önceki özet toast’u kapanır (Yeniden dene sonrası eski "yüklenemedi" ekranda kalmaz) */
     if(!S.yukParti&&bitisT){bitisT.kapat();bitisT=null}
     /* kt2ux3: liste tazelenirken eklenen dosya (ya da Yeniden dene) özeti henüz çıkmamış partiyi sürdürür; önceki sonuçlar kaybolmaz */
-    if(!S.yukParti){var bk=S.yukBekle;S.yukBekle=null;ozetSil();S.yukParti={no:++partiNo,ok:bk?bk.ok.slice():[],hata:bk?bk.hata:0,hatali:bk?bk.hatali.slice():[],durdu:false}}
+    if(!S.yukParti){var bk=S.yukBekle;S.yukBekle=null;ozetSil();S.yukParti={no:++partiNo,ok:bk?bk.ok.slice():[],logo:bk&&bk.logo?bk.logo.slice():[],hata:bk?bk.hata:0,hatali:bk?bk.hatali.slice():[],durdu:false}}
     var P=S.yukParti;
     S.calisiyor=true;yukDurumYaz();cikisKoru();
     var ASAMA={hazirlik:L('Hazırlanıyor…','Preparing…'),dosya:L('Yükleniyor…','Uploading…'),kucuk:L('Önizleme kaydediliyor…','Saving preview…'),bitti:L('Tamam','Done')};
@@ -1253,7 +1287,7 @@ window.smcKutuphaneBasla=function(a){
       var y=asama==='dosya'?Math.round(5+oran*90):asama==='hazirlik'?2:asama==='kucuk'?97:100;
       is.cub.setAttribute('value',String(y));
     }).then(function(r){
-      if(r.ok){S.yukOk=true;P.ok.push(str(r.id));is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');satirBitti(is,'ok');return true}
+      if(r.ok){S.yukOk=true;P.ok.push(str(r.id));if(logoMu(is))P.logo.push(str(r.id));is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');satirBitti(is,'ok');return true}
       var j=r.hata||{};P.hata++;P.hatali.push(is);if(r.id&&!r.kaldirildi)dusen.add(str(r.id));is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL)+(r.kaldirildi?' '+V.metin('yarim',DIL):'');satirBitti(is,'hata',tekrarMi(j));
       /* ktux4 (VE-13): kuyrukta plan düşerse genel hata değil kilit kartı; kalan satırlar "Durduruldu" */
       if(proMu(j)){P.durdu=true;S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped');satirBitti(k,'')});S.kuyruk=[];kilitGoster();return false}
@@ -1325,14 +1359,17 @@ window.smcKutuphaneBasla=function(a){
     var gizli=false,suzgec=!!(S.tur||S.araHam||S.ara||S.sirala!=='yeni');
     if(cizildi&&n&&S.gorunum==='ana'){var gor=new Set(gorunen().map(function(v){return str(v.id)}));gizli=suzgec&&p.ok.some(function(id){return !gor.has(id)});yeniIsaretle(p.ok)}
     var metin=bitisMetni(n,h)+(gizli?' '+L('Süzgeç yüzünden bazıları görünmüyor.','Some are hidden by your filter.'):'');
-    if(h){ozetYaz(metin,gizli?p.ok:null);return}
+    /* kt2ux4: partide tam bir logo, kitte logo yoksa tek eylem "Marka kitine ekle"; "Süzgeci temizle" varken çıkmaz */
+    var logo=!gizli&&p.logo&&p.logo.length===1&&kitLogoYok()?p.logo[0]:null;
+    if(h){ozetYaz(metin,gizli?p.ok:null,logo);return}
     var o={metin:metin,tur:'basari'};
     if(gizli){o.eylem=L('Süzgeci temizle','Clear filter');o.eylemFn=function(){suzgecTemizle(p.ok)}}
+    else if(logo){o.eylem=L('Marka kitine ekle','Add to brand kit');o.eylemFn=function(){kitLogoKoy(logo)}}
     if(CK&&typeof CK.toast==='function')bitisT=CK.toast(o);else a.bildir(o.metin,'ok');
   }
   /* kt2ux3 (Ç1): hatalı partinin özeti. Odak taşınmaz, bir kez duyurulur: panel açıksa kuyruğun başındaki, kapalıysa baş satırındaki canlı
      bölge görünür (öteki gizli panelde sessizce yazılır, panel açılınca hazır). Etiket yazılırken sayfa kaydırılmaz */
-  var ozetIds=null,ozetUzak=false;
+  var ozetIds=null,ozetUzak=false,ozetLogo=null;
   /* kt2ux3 inceleme: kullanıcı aşağıda, ızgaradaysa sayfa yukarı çekilmez. Özet satır içinde sessiz yazılır (aria-live off),
      tek duyuru "Göster" eylemli toast'tadır. e'nin yarısı ya da görünür alanın dörtte biri kadarı sabit çubukların arasında mı */
   function gorusteMi(e){
@@ -1354,21 +1391,21 @@ window.smcKutuphaneBasla=function(a){
     },0);
   }
   function ozetKoy(e,m){e.textContent='';var ik=el('span','vk-is__ikon vk-is__ikon--hata',null,{'aria-hidden':'true'});ik.appendChild(ikon('unlem'));ekle(e,ik,el('span',null,m))}
-  function ozetYaz(m,ids){
-    var acik=yukB.getAttribute('aria-expanded')==='true';ozetIds=ids;
+  function ozetYaz(m,ids,logo){
+    var acik=yukB.getAttribute('aria-expanded')==='true';ozetIds=ids;ozetLogo=logo||null;
     var uzak=!gorusteMi(acik?yukP:bas)&&!!CK&&typeof CK.toast==='function';
     if(uzak){ozetUzak=true;kuyrukO.setAttribute('aria-live','off');basOzet.setAttribute('aria-live','off')}
-    ozetKoy(kuyrukO,m);kuyrukSuz.hidden=!ids;
+    ozetKoy(kuyrukO,m);kuyrukSuz.hidden=!ids;kuyrukKit.hidden=!ozetLogo;
     if(uzak){
-      if(!acik){ozetKoy(basOzet,m);basSuz.hidden=!ids}
+      if(!acik){ozetKoy(basOzet,m);basSuz.hidden=!ids;basKit.hidden=!ozetLogo}
       bitisT=CK.toast({metin:m,tur:'hata',eylem:L('Göster','Show'),eylemFn:ozetGoster});return;
     }
-    if(!acik){ozetKoy(basOzet,m);basSuz.hidden=!ids;return}
+    if(!acik){ozetKoy(basOzet,m);basSuz.hidden=!ids;basKit.hidden=!ozetLogo;return}
     var ae=d.activeElement;if(ae===etI)return;
     gorunurYap($('.vk-is--hata',kuyrukL));gorunurYap(kuyrukBas);
   }
-  function basOzetSil(){basOzet.textContent='';basSuz.hidden=true}
-  function ozetSil(){uzakBitir();kuyrukO.textContent='';kuyrukSuz.hidden=true;ozetIds=null;basOzetSil()}
+  function basOzetSil(){basOzet.textContent='';basSuz.hidden=true;basKit.hidden=true}
+  function ozetSil(){uzakBitir();kuyrukO.textContent='';kuyrukSuz.hidden=true;kuyrukKit.hidden=true;ozetIds=null;ozetLogo=null;basOzetSil()}
   /* özetteki "Süzgeci temizle": panel kapanır (yeni kartlar altında kalmasın), hata sayısı kuyruğun başında durur */
   function ozetSuz(){
     var ids=ozetIds;if(!ids)return;ozetIds=null;uzakBitir();
@@ -1377,6 +1414,35 @@ window.smcKutuphaneBasla=function(a){
     var m=kuyrukO.lastChild,no=L(' Süzgeç yüzünden bazıları görünmüyor.',' Some are hidden by your filter.');if(m)m.textContent=m.textContent.replace(no,'');
     suzgecTemizle(ids);
   }
+  /* kt2ux4 (OZ-5): yüklenen tek logo → marka kiti. Yazım yalnız bu düğmeyle; güncel kit okunur, yalnız ana logo eklenir (varlik-kit.js) */
+  function logoMu(is){var t=V.turBul(is.f&&is.f.type,is.f&&is.f.name,!!is.logo);return !!t&&t.tur==='logo'}
+  function kitLogoYok(){return !!kitK&&!kitAc.hidden&&typeof kitK.logoYok==='function'&&kitK.logoYok()}
+  function ozetKitGizle(){
+    ozetLogo=null;var ae=d.activeElement,k=ae===kuyrukKit?sec:ae===basKit?yukB:null;
+    kuyrukKit.hidden=true;basKit.hidden=true;if(k)k.focus({preventScroll:true});
+  }
+  var kitKoyan=false;
+  function kitKoyMesgul(v){
+    kitKoyan=v;
+    [kuyrukKit,basKit].forEach(function(b){
+      b.textContent=v?L('Ekleniyor…','Adding…'):L('Marka kitine ekle','Add to brand kit');
+      if(v){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}
+    });
+  }
+  function kitLogoKoy(id){
+    if(kitKoyan||!id||!kitK||typeof kitK.logoKoy!=='function')return Promise.resolve();
+    kitKoyMesgul(true);
+    return kitK.logoKoy(id).then(function(r){
+      kitKoyMesgul(false);
+      var t=CK&&typeof CK.toast==='function'?CK.toast:function(o){a.bildir(o.metin,o.tur==='hata'?'hata':'ok')};
+      if(r.ok){ozetKitGizle();t({metin:L('Logo marka kitine eklendi.','Logo added to your brand kit.'),tur:'basari'});return}
+      if(r.dolu){ozetKitGizle();t({metin:L('Marka kitinde zaten bir logo var; değiştirilmedi.','Your brand kit already has a logo, so nothing changed.')});return}
+      if(!r.m)return;
+      /* özet görünürse düğmesi yerinde durur; bitiş toast'ı kapandıysa yeniden deneme hata toast'ındadır */
+      t(ozetLogo?{metin:r.m,tur:'hata'}:{metin:r.m,tur:'hata',eylem:L('Yeniden dene','Try again'),eylemFn:function(){kitLogoKoy(id)}});
+    }).then(null,function(){kitKoyMesgul(false)});
+  }
+  [kuyrukKit,basKit].forEach(function(b){b.addEventListener('click',function(){kitLogoKoy(ozetLogo)})});
   kuyrukSuz.addEventListener('click',ozetSuz);basSuz.addEventListener('click',ozetSuz);
   /* toast’taki "Süzgeci temizle": tür Tümü, arama boş, sıra En yeni (çöpteyse ana listeye döner); liste gelince yeni kartlar çerçeveli,
      odak ilk yeni kartın düğmesinde */
@@ -1805,7 +1871,7 @@ window.smcKutuphaneBasla=function(a){
   var copSonraki=null,copNo=0,copOgeler=[],ornekCopSay=ornekCop().length;
   function copMesajYaz(m){copMesaj.textContent=m||'';copMesaj.hidden=!m}
   /* kit onay penceresi yoksa (bilesenler.js yüklenemedi) geri alınamaz işlem onaysız ÇALIŞMAZ: tarayıcının düz onay kutusu yerine görünür uyarı */
-  function onaySiz(){copMesajYaz(L('Onay penceresi açılamadı. Sayfayı yenileyip tekrar dene.','The confirmation dialog could not open. Reload the page and try again.'));return Promise.resolve(false)}
+  function onaySiz(){copMesajYaz(L('Onay penceresi açılamadı. Sayfayı yenileyip yeniden dene.','The confirmation dialog could not open. Reload the page and try again.'));return Promise.resolve(false)}
   /* ktux13 (VE-12a): ≤3 gün uyarı rozeti; son gün (kalan_gun ≤ 1) "24 saatten az kaldı"; diğerleri nötr metin. {metin, acil} ya da null */
   function kalanYaz(v,simdi){var g=copKalanGun(v,simdi);if(g==null)return null;
     return {metin:g<=1?L('24 saatten az kaldı','Less than a day left'):L(g+' gün kaldı',g+' days left'),acil:g<=3}}

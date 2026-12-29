@@ -16,6 +16,7 @@
    ?v=f36: VCSS varlik.css f37'ye eş (ktux11b inceleme: Seç çubuğu sınıfla, div küçük resim tıklanmaz; AI Video seçicisi bunları kullanmaz, etkisiz).
    ?v=f37: VCSS varlik.css f38'e eş (kt2ux3: Yükle panelinde kuyruk başı ve satır içi özet; AI Video seçicisi bunları kullanmaz, etkisiz).
    ?v=f38: VCSS varlik.css f39'a eş (kt2ux3 inceleme + son ?v artışı; AI Video'da etkisiz).
+   ?v=f39: VCSS varlik.css f40'a eş (kt2ux4: marka kiti gelişi ve yuva zemini; AI Video'da etkisiz).
    ?v=f27: VCSS varlik.css f28'e eş (ktux8 inceleme + son ?v artışı).
    ?v=f26: VCSS varlik.css f27'ye eş (ktux8: araç satırı, arama kutusu, kota dolu görünümü).
    ?v=f25: VCSS varlik.css f26'ya eş (ktux7 inceleme + son ?v artışı).
@@ -151,7 +152,7 @@
     }
 
     /* ---------- K5 Kütüphane: bayrak, modüller, plan kutusu ---------- */
-    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f39';
+    var VT = ['gorsel', 'logo', 'video'], KV = 'smc-av-kv', KV_AZ = 40, SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f41';
     var kb = null, sonYar = false, hazir = 0, hazirT = 0, dinliyor = false, imzaBagli = false, secici = null, notEl = null;
     /* kutDurum() → true | false | null (henüz bilinmiyor: smc:kutuphane olayı beklenir) */
     function kutDurum() { var H = w && w.smcHak, k = H && H.kutuphane; return k && typeof k.acik === 'boolean' ? k.acik : null; }

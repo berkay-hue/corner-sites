@@ -1,4 +1,4 @@
-/* editor-ses.js?v=f8 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
+/* editor-ses.js?v=f10 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
    (window.smcEditorSes). Önizleme (editor-oynat) ve dışa aktarma (editor-disa) AYNI çizim/miks işlevlerini kullanır.
    - Yeni proje alanları üst düzeyde (metinler gibi): muzik{parca,duzey,giris,cikis}, seslendirme{metin,ses},
      altyazi{acik,kip:'oto'|'elle',metin}, logo{kaynak:'varlik:N',konum,opaklik}; klipte ses{duzey 0..2,sessiz}, gecis:'soluk'.
@@ -542,7 +542,7 @@
     /* logo: marka kiti (tembel varlik-kit) → varlik:N; görüntü V.blobUrl (sahiplik sunucuda), bırakınca V.tamBirak */
     function kitLogo(){
       var Y=kok.ckModulAl||function(a,v){return import('/assets/'+a+'?v='+v)};
-      return Promise.resolve().then(function(){return Y('varlik-kit.js','f5')}).then(function(){var K=kok.smcKit;return K&&typeof K.al==='function'?K.al():null})
+      return Promise.resolve().then(function(){return Y('varlik-kit.js','f7')}).then(function(){var K=kok.smcKit;return K&&typeof K.al==='function'?K.al():null})
         .then(function(k){return k&&k.logo_id?k.logo_id:0},function(){return 0});
     }
     function logoBirak(){if(logoId&&V&&typeof V.tamBirak==='function')V.tamBirak(logoId);logoId=0;logoUrl=null;hz.logo=null}

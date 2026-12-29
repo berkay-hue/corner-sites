@@ -104,7 +104,7 @@ test('E8 düzen yalnız taşır: id değişmez, düğümler yeniden yaratılmaz,
 
 test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Seslendir aynı satır; altyazı kaynağı radio grubu', () => {
   for (const ad of ['muzik', 'ses', 'altyazi', 'logo']) assert.ok(SES.includes("setAttribute('data-ed8','" + ad + "')"), ad);
-  assert.match(SES, /^\/\* editor-ses\.js\?v=f8 /);
+  assert.match(SES, /^\/\* editor-ses\.js\?v=f10 /);
   assert.ok(SES.includes("mSat=el('div','ed-e2-sira')") && SES.includes('mSat.appendChild(dA)'), 'müzik seçimi + düzey');
   assert.ok(SES.includes("var sSat=el('div','ed-e2-sira')") && SES.includes('sSat.appendChild(sat)'), 'ses + Seslendir');
   assert.ok(SES.includes("{id:'ed-e2-kip',role:'radiogroup','aria-labelledby':'ed-e2-kip-b','aria-describedby':'ed-e2-kip-i'}"), 'radiogroup');
@@ -138,7 +138,7 @@ test('E8 HTML: JS yüklenmezse sayfa başı ve MP4 düğmesi yerinde (düzen JS 
     const H = oku(p);
     assert.match(H, /<div class="ed-bas-eylem">\s*<button[^>]*id="ed-disa"/, p);
     assert.ok(!/ed8-|role="tablist"/.test(H), p + ': düzen HTML’de değil');
-    assert.ok(H.includes('/assets/editor-ses.js?v=f8" defer') && H.includes('/assets/editor.js?v=f44" defer') && H.includes('/assets/editor-e6.css?v=f9"'), p);
+    assert.ok(H.includes('/assets/editor-ses.js?v=f10" defer') && H.includes('/assets/editor.js?v=f44" defer') && H.includes('/assets/editor-e6.css?v=f9"'), p);
   }
 });
 

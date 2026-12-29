@@ -48,7 +48,7 @@ function izgaraKur() {
   return z;
 }
 const ids = (z) => z.cocuk.map((c) => c.id);
-const KUR_KOD = "var islem=new Map(),imlec=null;" + ["function imlecEski(", "function gizliMi(", "function kalir(", "function sonrakiKart(", "function yerinde(", "function kartBul(", "function kartTak(", "function ogeCikar(", "function siraKarsilastir(", "function yerBul(", "function ogeEkle(",
+const KUR_KOD = "var islem=new Map(),imlec=null,ozetLogo=null;" + ["function imlecEski(", "function gizliMi(", "function kalir(", "function sonrakiKart(", "function yerinde(", "function kartBul(", "function kartTak(", "function ogeCikar(", "function siraKarsilastir(", "function yerBul(", "function ogeEkle(",
   "function ogeDegistir(", "function kotaTazele("].map((b) => kes(KOD, b)).join("\n").replace("function kotaTazele(", "var kotaNo=0;function kotaTazele(");
 function yerKur({ n = 100, sirala = "yeni", sonraki = null, tur = "", ara = "", sunucu = true, boyut = (i) => 1000 - i } = {}) {
   const ogeler = Array.from({ length: n }, (_, i) => ({ id: String(1000 - i), ad: "d" + i, tur: "gorsel", boyut: boyut(i) }));
@@ -347,7 +347,7 @@ test("değişmeyenler: hak/kota/kilit metinleri bayt bayt aynı; yeni görünür
 test("?v: varlik-sayfa.js f42, varlik-cop.js f10 (TR+EN); varlik.js / varlik.css / varlik-kit.js ?v'si bu fazda değişmez", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f48"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
+    assert.ok(h.includes("/assets/varlik-sayfa.js?v=f50"), p); assert.ok(h.includes("/assets/varlik-cop.js?v=f10"), p);
   }
   assert.ok(SAYFA.slice(0, SAYFA.indexOf("*/")).includes("f42 (ktux11 inceleme"), "başlıkta f42 notu (ktux11b: üstte f43 notu)");
   assert.ok(COP.startsWith("/* varlik-cop.js?v=f10 "));
