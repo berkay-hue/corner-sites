@@ -110,7 +110,7 @@ test("inceleme #1: önbellekte eski 'k' → kilit kartı; sonra hak açık gelir
   assert.equal(k.ctx.S.kilit, false, "açık karar kilit bayrağını kaldırır");
   assert.deepEqual(k.cagri.filter((c) => c.startsWith("liste")), ["liste:false"]);
   /* ktux6: kuyruk sonu aynı bayrakla tazeler; ek olarak çıkış uyarısını kaldırır ve parti toast'unu liste gelince verir */
-  assert.ok(KOD.includes("if(!is){S.calisiyor=false;yukDurumYaz();secimSifirla();cikisKoru();var p=S.yukParti;S.yukParti=null;\n      if(!S.kilit)yukSonuTazele(p).then(") && kes(KOD, "function yukSonuTazele(").includes("if(!basa)return yukleListe(false,!!p);"), "kuyruk sonu listeyi bayrağa göre tazeler (ktux11: başa ekleme ya da yeniden liste)");
+  assert.ok(KOD.includes("if(!is){S.calisiyor=false;var p=S.yukParti;S.yukParti=null;S.yukBekle=p&&!p.durdu&&!S.kilit?p:null;yukDurumYaz();secimSifirla();cikisKoru();\n      if(!S.kilit)yukSonuTazele(p).then(") && kes(KOD, "function yukSonuTazele(").includes("if(!basa)return yukleListe(false,!!p);"), "kuyruk sonu listeyi bayrağa göre tazeler (ktux11: başa ekleme ya da yeniden liste)");
 });
 test("inceleme #3/#4: bekleme kipinde inert denetimler devre dışı görünür (kesik kenar, --ink2, forced GrayText); kilit kartı eylem boşluğu kit ritminde", () => {
   assert.ok(CSS.includes(".vk-ana--bekle :is(#vk-ara,.vk-kit-ac__ozet){background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:default}"));
@@ -189,7 +189,7 @@ async function kuyrukKos(hata) {
   const ctx = vm.createContext({ S, L: Lf(false), DIL: "tr", d: {}, logoI: {}, etI: {},
     V: { yukle: () => Promise.resolve({ ok: false, hata }), hataMesaj: () => "Bir sorun oluştu.", metin: () => "" },
     a: { genelHata: () => cagri.push("genelHata") }, yukDurumYaz: () => {}, yukleListe: (x) => (cagri.push("liste:" + x), Promise.resolve(true)),
-    str: String, cikisKoru: () => {}, satirBitti: () => {}, tekrarMi: () => false, bitisT: null, partiNo: 0, dusen: new Set(), bitisBildir: (p) => { if (!p.durdu) cagri.push("toast"); },
+    str: String, cikisKoru: () => {}, satirBitti: () => {}, tekrarMi: () => false, ozetSil: () => {}, bitisT: null, partiNo: 0, dusen: new Set(), bitisBildir: (p) => { if (!p.durdu) cagri.push("toast"); },
     proMu: (j) => !!j && j._s === 403 && j.error === "plan_required", kilitGoster: () => { cagri.push("kilit"); S.kilit = true; } });
   const satirlar = S.kuyruk.slice();
   vm.runInContext(kes(KOD, "function secimSifirla(") + kes(KOD, "function partiSonu(") + kes(KOD, "function sirayiIsle(") + "function yukSonuTazele(p){return yukleListe(false,!!p)} /* ktux11: başa ekleme yolu smc-kutuphane-ktux11 testinde; burada eski tazeleme yolu */;this.f=sirayiIsle", ctx);
@@ -244,9 +244,9 @@ test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivide
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f37"') && h.includes('src="/assets/varlik-sayfa.js?v=f46"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f39"') && h.includes('src="/assets/varlik-sayfa.js?v=f48"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f38" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f39'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f48 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f39 "));
 });

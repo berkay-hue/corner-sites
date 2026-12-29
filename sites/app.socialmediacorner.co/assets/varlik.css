@@ -1,4 +1,7 @@
-/* varlik.css?v=f37 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f39 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f39 (kt2ux3 inceleme + son ?v artışı): ≤360 px kuyruk başı tek sütun, "Bitenleri temizle" kendi satırında.
+   f38 (kt2ux3): kuyruk başı (.vk-kuyruk-bas: durum/özet + Bitenleri temizle, sabit yükseklik), kuyruk doluyken dar bırakma alanı, panel
+   kapalıyken baş satırında yükleme özeti; logo seçeneği boş kartta "Dosya seç"in üstünde.
    f37 (ktux11b inceleme + son ?v artışı): çubuk sınıfla (.vk-secbar:not(.vk-secbar--acik) display:none; B1/B2); div küçük resim
    pointer-events:none (kipe bağlı imleç kuralı kalktı, geçişte 120 küçük resim yeniden hesaplanmaz); etiket özetinde görünürlük yalnız
    ck-gizli metinde değişir; ad (.vk-ad) katmanın üstünde, kipte el — uzun adın title ipucu Seç kipinde de çıkar (B3). content-visibility
@@ -97,7 +100,7 @@
 body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok{display:grid;gap:var(--g2);min-width:0}
 .vk-ana{display:grid;gap:var(--g2);min-width:0}
-.vk-ana[hidden],.vk-durum[hidden],.vk-arac[hidden],.vk-bos-cop[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
+.vk-ana[hidden],.vk-durum[hidden],.vk-arac[hidden],.vk-bos-cop[hidden],.vk-kuyruk[hidden],.vk-kuyruk-bas[hidden],.vk-ozet-suz[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
 .vk-h2{font:var(--t-16-k);color:var(--ink)}
 #vk-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:var(--s1)}
 
@@ -134,8 +137,18 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-logo-sec>.ck-yardim{max-width:60ch;padding-inline-start:calc(var(--ck-s16) + var(--ck-s8));overflow-wrap:anywhere}
 @media (pointer:coarse){.vk-logo-sec>.ck-yardim{padding-inline-start:calc(var(--ck-s20) + var(--ck-s8))}}
 .vk-yeni-etiket{display:grid;gap:var(--s1);min-width:0;flex:1 1 16rem;max-inline-size:28rem}
-.vk-kuyruk{display:grid;gap:var(--s2);min-width:0;max-height:16rem;overflow-y:auto;margin:0;padding:0;list-style:none}
-.vk-is{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,12rem);gap:var(--s1) var(--s3);align-items:center;min-width:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+.vk-birak--dar{gap:var(--s1);padding:var(--s2) var(--s3)}
+.vk-birak--dar>.vk-birak__metin{display:none}
+/* kt2ux3 (Ç1): kuyruğun başı. Metin sütunu iki satırlık yeri baştan tutar: "Yükleniyor…" özetle değişince kuyruk kaymaz */
+.vk-kuyruk-bas{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--s3);align-items:center;min-width:0;scroll-margin-block:calc(var(--dokunma) + var(--s6))}
+.vk-kuyruk-bas__metin{display:grid;align-content:center;min-width:0;min-block-size:max(2lh,var(--dokunma));font:var(--t-14)}
+.vk-kuyruk-bas>.vk-ozet-suz{grid-column:1/-1}
+.vk-ozet-suz{justify-self:start}
+.vk-kuyruk-bas__ozet,.vk-yuk-ozet{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s2);align-items:center;margin:0;color:var(--danger-on-soft);overflow-wrap:anywhere}
+.vk-kuyruk-bas__ozet{font:var(--t-14)}
+.vk-kuyruk-bas__ozet:empty,.vk-yuk-ozet:empty{position:absolute}
+.vk-kuyruk{display:grid;gap:var(--s2);min-width:0;max-height:min(20rem,48dvh);overflow-y:auto;margin:0;padding:0;list-style:none}
+.vk-is{scroll-margin-block:calc(var(--dokunma) + var(--s6));display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,12rem);gap:var(--s1) var(--s3);align-items:center;min-width:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .vk-is__ad{min-width:0;font:var(--t-14);color:var(--ink);overflow-wrap:anywhere}
 .vk-is__durum{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 /* ktux1: yüklemenin seçimleri (Logo olarak · etiket: …) ad ile durum arasında, tam genişlik */
@@ -291,8 +304,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
    gelene kadar "Marka kitini kur" yerini tutar, görünmez ve odaklanamaz (sonradan belirip "Dosya seç"i kaydırmaz) */
 .vk-bos>.ck-durum__eylem[hidden]{display:none}
 .vk-bos-kit--bekle{visibility:hidden}
-/* logo seçeneği ilk kullanım kartında "Dosya seç"in altında: blok kartta ortalı, içi başa hizalı (onay + açıklama bir grup) */
-.vk-bos>.vk-logo-sec{max-width:60ch;margin-top:var(--s2);text-align:start}
+/* kt2ux3 (OZ-3): logo seçeneği ilk kullanım kartında "Dosya seç"in üstünde: blok kartta ortalı, içi başa hizalı (onay + açıklama bir grup) */
+.vk-bos>.vk-logo-sec{max-width:60ch;margin-block:var(--s2);text-align:start}
 #vk-daha{justify-self:start}
 .vk-durum>p:not([class]){margin:0}
 /* f19 (ktux4 inceleme #3): Yükle'nin yerinde aynı boyda iskelet (≤560'ta boş bant kalmaz); inert araç satırı ve marka kiti
@@ -436,7 +449,9 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-tur>[role="radio"]:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}
   /* ktux13: çöp satırında eylemler alt satırda metinle hizalı (küçük resim + aralık kadar içeride) */
   .vk-cop-oge__eylem{margin-inline-start:calc(var(--ck-s48) + var(--s3))}
-  .vk-is{grid-template-columns:minmax(0,1fr)}
+  /* kt2ux3: çubuk satırın alt boşluğunda; bitince satır kısalmaz, altındaki alan kaymaz */
+  .vk-is{grid-template-columns:minmax(0,1fr);position:relative}
+  .vk-is>.ck-ilerleme{position:absolute;inset-inline:var(--s3);inset-block-end:var(--ck-s2);inline-size:auto;block-size:var(--ck-s4)}
   /* ktux5: kota + Yükle 390'da EN ve forced'ta da tek satır (16rem + "Upload" 358'e sığmıyor, Yükle alta iniyordu; boşken "Dosya seç"
      ilk ekranın 500 px'inden aşağı itiliyordu). Kota metni ve çubuğu aynen, yalnız sütun tabanı */
   .vk-bas__sol{flex-basis:14rem}
@@ -460,6 +475,9 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   .vk-secbar__panel{inset-inline-end:calc(-1 * (var(--dokunma) + var(--s2)))}
 }
 @media (max-width:360px){
+  /* kt2ux3: dar ekranda "Bitenleri temizle" kendi satırında, özet tam genişlikte; düğme satırının (kitte [hidden] yer tutmaz) ve hata nedeninin yeri baştan ayrılır, altı kaymaz */
+  .vk-kuyruk-bas{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(var(--dokunma),auto)}
+  .vk-is__durum{min-block-size:2lh}
   /* ktux8 inceleme (#1): 320'de yer tutucuya yer — büyüteç ve kenar boşlukları bir adım dar, araç satırı aralığı --s1 ("/" ipucu
      bu genişlikte gösterilmez; kısayol çalışır, aria-keyshortcuts aynen) */
   .vk-arac{gap:var(--s2) var(--s1)}

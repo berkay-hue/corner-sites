@@ -138,8 +138,8 @@ test("2 UX-8: değişiklik → data-kirli + 'Kaydedilmemiş değişiklik var' + 
   /* sayfa: kirli kitte kota / panel birincil olmaz, beforeunload ktux6'nın tek işleyicisiyle */
   assert.ok(kes(KOD, "function kitKirliDegisti(").includes("S.kitKirli=!!v;kotaDoluSon=null;kotaDoluKip();panelBirincil();cikisKoru()"));
   assert.ok(kes(KOD, "function kotaDoluKip(").includes("if(dolu&&!kitOnde())kotaYonB.setAttribute('data-birincil','')"));
-  assert.ok(kes(KOD, "function kotaDoluKip(").includes("var ac=!dolu&&!kitOnde()&&yukB.getAttribute('aria-expanded')==='true';"));
-  assert.ok(kes(KOD, "function panelBirincil(").includes("if(kotaDolu()||kitOnde())ac=false;"));
+  assert.ok(kes(KOD, "function kotaDoluKip(").includes("var ac=!dolu&&!kitOnde()&&kuyrukL.hidden&&yukB.getAttribute('aria-expanded')==='true';"));
+  assert.ok(kes(KOD, "function panelBirincil(").includes("if(kotaDolu()||kitOnde()||!kuyrukL.hidden)ac=false;"));
   /* inceleme (5): birincil yalnız kit alanı açıkken; <details> toggle'ında sıra yeniden */
   assert.ok(kes(KOD, "function kitOnde(").includes("return !!S.kitKirli&&kitAc.open"));
   assert.ok(KOD.includes("kitAc.addEventListener('toggle',function(){if(kitK&&typeof kitK.birincil==='function')kitK.birincil();kotaDoluSon=null;kotaDoluKip();panelBirincil()});"));
@@ -154,7 +154,7 @@ test("2 sayfa bağı: kitKirliDegisti(true) kota/panel data-birincil'i kaldırı
     classList: { toggle() {} } }; return o; };
   const yukB = isaret(), kotaYonB = isaret(), sec = isaret(), dinle = [];
   const kitAc = { open: true };
-  const ctx = vm.createContext({ S: { kuyruk: [], calisiyor: false }, kitAc, yukB, kotaYonB, sec, kotaYon: { hidden: true }, yukKota: { hidden: true, textContent: "" }, yukP: { hidden: false },
+  const ctx = vm.createContext({ S: { kuyruk: [], calisiyor: false }, kitAc, yukB, kotaYonB, sec, kuyrukL: { hidden: true }, basOzetSil() {}, kotaYon: { hidden: true }, yukKota: { hidden: true, textContent: "" }, yukP: { hidden: false },
     window: { smcBirincil() {}, addEventListener: (t) => dinle.push("+" + t), removeEventListener: (t) => dinle.push("-" + t) }, cikisUyari() {}, yukDurumYaz() {}, logoYer() {} });
   vm.runInContext("var kotaDoluSon=null,cikisDinle=false;" + ["function kotaDolu(", "function kotaDoluKip(", "function panelBirincil(", "function cikisKoru(", "function kitKirliDegisti(", "function kitOnde("].map((b) => kes(KOD, b)).join("\n") + ";this.k=kitKirliDegisti;this.p=panelBirincil", ctx);
   ctx.p(); assert.ok(sec.hasAttribute("data-birincil"), "panel açıkken Dosya seç birincil");
@@ -362,13 +362,13 @@ test("9 OZ-9.4: giriş cümlesi araç adlarıyla (TR/EN); hak/kota/ödeme/yasal 
 test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; yükleyici sabitleri f3 ve yükleyenlerin ?v'si; eski sürüm kalmadı", () => {
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const H = oku(s);
-    for (const [f, v] of [["varlik.css", "f37"], ["varlik-kit.js", "f5"], ["varlik-sayfa.js", "f46"]]) {
+    for (const [f, v] of [["varlik.css", "f39"], ["varlik-kit.js", "f5"], ["varlik-sayfa.js", "f48"]]) {
       const m = H.match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
       assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
     }
   }
   for (const [s, f, v] of [["editor.html", "editor-ses.js", "f8"], ["en/editor.html", "editor-ses.js", "f8"], ["ai-video.html", "aivideo.js", "f94"], ["en/ai-video.html", "aivideo.js", "f94"],
-    ["ai-video.html", "aivideo-klip-arayuz.js", "f36"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f36"],
+    ["ai-video.html", "aivideo-klip-arayuz.js", "f38"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f38"],
     ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f28"], [s, "studyo-kurgu.js", "f61"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
@@ -377,9 +377,9 @@ test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; 
   assert.ok(oku("assets/studyo-kurgu-ek.js").includes("KIT_V='f5'"));
   assert.ok(oku("assets/aivideo.js").includes("var KIT_V='f5';"));
   assert.ok(oku("assets/studyo-kurgu.js").includes("'kutuphane-secici.js':'f3'}"));
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f37'"));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("SECICI_V = 'f3', VARLIK_V = 'f1', VCSS = '/assets/varlik.css?v=f39'"));
   assert.ok(VK.includes("seciciAl") && /'kutuphane-secici\.js','f3'|kutuphane-secici\.js',\s*'f3'/.test(kes(VK, "function seciciAl(")));
-  for (const [f, v] of [["assets/varlik-kit.js", "f5"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f46"], ["assets/varlik.css", "f37"], ["assets/editor-ses.js", "f8"]]) {
+  for (const [f, v] of [["assets/varlik-kit.js", "f5"], ["assets/kutuphane-secici.js", "f3"], ["assets/varlik-sayfa.js", "f48"], ["assets/varlik.css", "f39"], ["assets/editor-ses.js", "f8"]]) {
     const ad = f.split("/")[1]; assert.ok(oku(f).includes(ad + "?v=" + v), f + " başlığı");
   }
 });

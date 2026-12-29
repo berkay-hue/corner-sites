@@ -199,7 +199,7 @@ function kotaKur({ dolu, acik = false, kotaDoluSon = false }) {
   yukB.setAttribute("aria-expanded", acik ? "true" : "false"); kotaYon.hidden = !dolu; yukKota.hidden = !kotaDoluSon;
   if (acik && !kotaDoluSon) sec.setAttribute("data-birincil", "");
   const birincil = [];
-  const ctx = vm.createContext({ S: {}, kitOnde: () => false, yukB, kotaYonB, kotaYon, yukKota, sec, window: { smcBirincil: () => birincil.push(1) } });
+  const ctx = vm.createContext({ S: {}, kitOnde: () => false, yukB, kotaYonB, kotaYon, yukKota, sec, kuyrukL: { hidden: true }, window: { smcBirincil: () => birincil.push(1) } });
   vm.runInContext(`var kotaDoluSon=${kotaDoluSon};` + kes(KOD, "function kotaDolu(") + kes(KOD, "function kotaDoluKip(") + ";this.f=kotaDoluKip", ctx);
   return { yukB, kotaYonB, kotaYon, yukKota, sec, ctx, birincil };
 }
@@ -255,7 +255,7 @@ test("3 UX-12: kota doluyken Yükle btn-cizgi (pasif değil), birincil 'Büyük 
   /* çağrılar: kotaCiz sonu + 409 kota; panel açılınca da kota doluyken birincil taşınmaz */
   assert.ok(kes(KOD, "function kotaCiz(").includes("kotaYon.hidden=!(oran>=100||(k.adet_max&&k.adet>=k.adet_max))&&!kotaYonZorla;\n    kotaDoluKip();"));
   assert.ok(KOD.includes("if(j._s===409&&j.error==='kota'){kotaYonZorla=true;kotaYon.hidden=false;kotaDoluKip()}"));
-  assert.ok(kes(KOD, "function panelBirincil(").includes("if(kotaDolu()||kitOnde())ac=false;"), "ktux9: kirli kit (alan açıkken) panel birincil değil");
+  assert.ok(kes(KOD, "function panelBirincil(").includes("if(kotaDolu()||kitOnde()||!kuyrukL.hidden)ac=false;"), "ktux9: kirli kit (alan açıkken) panel birincil değil");
 });
 test("3 UX-12 [hak/ödeme]: kota metni tek kaynak, bayt bayt aynı (kota kutusu + panel); kota satırı, eşikler ve yönlendirme aynen; plan bağlantısı / günlük sınır eklenmedi", () => {
   assert.ok(KOD.includes("var KOTA_DOLU_M=L('Kota dolu: kullanmadığın dosyaları silerek yer aç. Silinen dosyalar kotaya sayılmaz.',\n    'Storage is full: delete files you no longer use to make room. Deleted files do not count toward storage.');"));
@@ -274,20 +274,20 @@ test("3 UX-12 CSS: dolu çubuk --ck-warn (webkit + moz; forced'ta kit Highlight 
   assert.ok(!/progress-value\{background:var\(--ck-warn\)\}/.test(CSS.replace(f, "")), "yalnız forced-colors:none içinde");
   assert.ok(CSS.includes(".vk-yukle-kota{margin:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--warn-soft);color:var(--warn-on-soft);overflow-wrap:anywhere}"));
   assert.ok(CSS.includes(".vk-yukle-kota[hidden]{display:none}"));
-  assert.ok(KOD.includes("yukP.appendChild(ekle(el('div','ck-acilir__bolum'),h2,yukKota,birak,secenek,kuyrukL));"));
+  assert.ok(KOD.includes("var yukBolum=ekle(el('div','ck-acilir__bolum'),h2,yukKota,kuyrukBas,kuyrukL,logoK,birak,secenek);"));
 });
 
 /* ---------- ?v ---------- */
 test("?v: varlik-sayfa.js f33 + varlik.css f28 (TR+EN), VCSS eşi aivideo-klip-arayuz.js f27 (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f37">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f46" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f39">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f48" defer></script>'), p);
     for (const e of ["varlik.css?v=f27", "varlik.css?v=f26", "varlik-sayfa.js?v=f32", "varlik-sayfa.js?v=f31"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f36" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f38" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f26") && !h.includes("aivideo-klip-arayuz.js?v=f25"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f37'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f46 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f37 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f39'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f48 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f39 "));
 });
