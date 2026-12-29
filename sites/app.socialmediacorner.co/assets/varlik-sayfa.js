@@ -1,4 +1,5 @@
-/* varlik-sayfa.js?v=f51 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f52 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f52 (kt2ux5 inceleme): son ?v artışı, kod aynı.
    f51 (kt2ux5): ≤560 px kart metası Tür · süre · boyut · en×boy; PDF/video karesinde uzantı (.vk-uzanti); arama, süzgeç ve sıralama
    beklemesi kartları soldurur, "Daha fazla" ve sessiz tazeleme soldurmaz (.vk-izgara--sessiz). Yeni dize yok (uzantı çevrilmez).
    f50 (kt2ux4): #marka-kit gelişinde kit satırı bir kez kaydırılır, odak özet satırında, ızgara itilmez. Partide tek logo varsa ve

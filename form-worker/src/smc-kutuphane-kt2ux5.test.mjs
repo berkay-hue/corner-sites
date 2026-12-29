@@ -1,4 +1,4 @@
-// node --test src/smc-kutuphane-kt2ux5.test.mjs — Kütüphane kt2ux5 (29.12): kart görünümü. Yalnız istemci (varlik-sayfa.js f51, varlik.css f42).
+// node --test src/smc-kutuphane-kt2ux5.test.mjs — Kütüphane kt2ux5 (29.12): kart görünümü. Yalnız istemci (varlik-sayfa.js f52, varlik.css f43).
 // 1 UX-1 11rem ızgara · 2 UX-2 büyük tür simgesi + uzantı · 3 UX-6 kaynaksız img · 4 UX-5 dar meta sırası · 5 UX-11 logo daması
 // · 6 HI-3 bekleme soldurması · korunan düğme sırası · ?v
 import { test } from "node:test";
@@ -93,6 +93,14 @@ test("2 UX-2: PDF ve video karesinde uzantı mime'dan gelir (TR = EN), bilinmeye
   assert.ok(govde(".vk-cop-oge__kucuk>.ikon").includes("var(--ikon-s)"), "çöp satırı değişmez");
 });
 
+test("2b inceleme #2: ≤374 px'te simge 40 px ve ⋯ düğmesinin altında; rozetli kartta sol üstte", () => {
+  const b = medya("(max-width:374px)"), s = ".vk-kart .vk-kucuk:is(.vk-kucuk--pdf,.vk-kucuk--video)";
+  assert.equal(govde(s, b), "align-content:end;padding-block-end:var(--s2)");
+  assert.equal(govde(s + ">.ikon", b), "width:var(--s8);height:var(--s8)");
+  assert.equal(govde(s + ":has(>.vk-yarim)", b), "align-content:start;justify-content:start;padding:var(--s2)");
+  assert.match(oku("assets/tokens.css"), /--s8:\s*40px/);
+});
+
 test("3 UX-6: adresi olmayan img görünmez", () => {
   assert.equal(govde(".vk-kucuk__img:not([src])"), "visibility:hidden");
   const im = sinifli(kartKur().kart(oge1({ tur: "gorsel", mime: "image/png", kucuk: true })), "vk-kucuk__img");
@@ -131,7 +139,7 @@ test("6 HI-3: beklemede imleç + 250 ms gecikmeli .55; 'Daha fazla' ve sessiz ta
   const s = '.vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet)';
   assert.equal(govde('.vk-izgara[aria-busy="true"]'), "cursor:progress");
   assert.equal(govde(s), "opacity:.55;transition:opacity var(--sure-hizli) var(--egri) var(--sure-250)");
-  assert.equal(govde(s + ':has(.vk-menu[aria-expanded="true"])'), "opacity:1");
+  assert.equal(govde(s + ':has(.vk-menu[aria-expanded="true"],:focus-visible)'), "opacity:1", "menüsü açık ya da odaktaki kart solmaz");
   assert.equal(govde(s, medya("(prefers-reduced-motion:reduce)")), "transition-duration:0s");
   const f = govde(s, medya("(forced-colors:active)"));
   assert.ok(f.includes("opacity:1") && f.includes("border-color:GrayText"));
@@ -151,12 +159,12 @@ test("korunan: kart düğmeleri ve sekme sırası değişmez; uzantı odak almaz
   assert.equal(sinifli(k, "vk-uzanti")[0].getAttribute("tabindex"), null);
 });
 
-test("?v: varlik.css f42, varlik-sayfa.js f51, aivideo-klip-arayuz.js f41 (VCSS f42); TR + EN aynı, eskisi yok", () => {
+test("?v: varlik.css f43, varlik-sayfa.js f52, aivideo-klip-arayuz.js f42 (VCSS f43); TR + EN aynı, eskisi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('/assets/varlik.css?v=f42"') && h.includes('/assets/varlik-sayfa.js?v=f51"'), p);
-    assert.ok(!/varlik\.css\?v=f41"|varlik-sayfa\.js\?v=f50"/.test(h), p);
+    assert.ok(h.includes('/assets/varlik.css?v=f43"') && h.includes('/assets/varlik-sayfa.js?v=f52"'), p);
+    assert.ok(!/varlik\.css\?v=f4[12]"|varlik-sayfa\.js\?v=f5[01]"/.test(h), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f41"'), p);
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f42'"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f42"'), p);
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f43'"));
 });

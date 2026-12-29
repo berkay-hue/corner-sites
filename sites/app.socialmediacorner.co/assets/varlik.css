@@ -1,4 +1,5 @@
-/* varlik.css?v=f42 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f43 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f43 (kt2ux5 inceleme + son ?v artışı): ≤374 px'te tür simgesi 40 px ve ⋯ düğmesinin altında; odaktaki kart beklemede solmaz.
    f42 (kt2ux5): kart ızgarası 11rem taban (1280'de 5 sütun); PDF ve küçük resimsiz videoda büyük tür simgesi + uzantı; kaynaksız resim
    çerçevesi gizli; logo arkasında iki tonlu dama; arama beklerken kartlar soluk (250 ms gecikmeli).
    f41 (kt2ux4): #marka-kit gelişinde kit satırı yerini tutar (.vk-kit-ac--bekle); logo yuvası zemini temadan bağımsız (--ana/--koyu).
@@ -283,10 +284,10 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-kart .vk-kucuk--logo.vk-kucuk--resim{background-image:conic-gradient(var(--surface) 25%,transparent 0 50%,var(--surface) 0 75%,transparent 0);background-size:var(--s5) var(--s5)}
 /* kt2ux5 (HI-3): arama, süzgeç ya da sıralama yanıtı beklenirken kartlar soluklaşır; 250 ms gecikme hızlı yanıtta göz kırpmayı önler, yanıt gelince
    gecikmesiz eski hâline döner. "Daha fazla" ve arka plan tazelemesi (.vk-izgara--sessiz) kartları soldurmaz. Menüsü açık kart soldurulmaz
-   (opaklık yeni yığın bağlamı açar, panel komşu kartın altında kalırdı) */
+   (opaklık yeni yığın bağlamı açar, panel komşu kartın altında kalırdı); klavye odağı içinde olan kart da soldurulmaz (odak halkası okunur kalır) */
 .vk-izgara[aria-busy="true"]{cursor:progress}
 .vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet){opacity:.55;transition:opacity var(--sure-hizli) var(--egri) var(--sure-250)}
-.vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet):has(.vk-menu[aria-expanded="true"]){opacity:1}
+.vk-izgara[aria-busy="true"]:not(.vk-izgara--sessiz)>.vk-kart:not(.vk-kart--iskelet):has(.vk-menu[aria-expanded="true"],:focus-visible){opacity:1}
 .vk-yarim{position:absolute;inset-block-end:var(--s2);inset-inline-start:var(--s2)}
 /* ktux6 inceleme (#4): süren yüklemenin kartında seçim ve önizleme yok — imleç tıklanır gibi durmaz (Seç kipi kuralını geçer) */
 .vk-izgara .vk-kart--suren,.vk-kart--suren .vk-kucuk{cursor:default}
@@ -497,6 +498,13 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
   /* ktux12 inceleme (#6): ⋯ paneli çubuğun sağ iç kenarına hizalanır (× düğmesi + aralık kadar sağa) — 320'de kitin 240 px panelinin
      sol kenarı ekran kenarına yapışmaz */
   .vk-secbar__panel{inset-inline-end:calc(-1 * (var(--dokunma) + var(--s2)))}
+}
+@media (max-width:374px){
+  /* kt2ux5 inceleme (#2): 320'de küçük resim ≈122 px; tür simgesi 40 px ve uzantıyla altta, sağ üstteki 44 px ⋯ düğmesinin altına girmez.
+     "Yarım kaldı" / "Yükleniyor…" rozeti sol alttaysa ikisi sol üste geçer (rozetle çakışmaz) */
+  .vk-kart .vk-kucuk:is(.vk-kucuk--pdf,.vk-kucuk--video){align-content:end;padding-block-end:var(--s2)}
+  .vk-kart .vk-kucuk:is(.vk-kucuk--pdf,.vk-kucuk--video)>.ikon{width:var(--s8);height:var(--s8)}
+  .vk-kart .vk-kucuk:is(.vk-kucuk--pdf,.vk-kucuk--video):has(>.vk-yarim){align-content:start;justify-content:start;padding:var(--s2)}
 }
 @media (max-width:360px){
   /* kt2ux3: dar ekranda "Bitenleri temizle" kendi satırında, özet tam genişlikte; düğme satırının (kitte [hidden] yer tutmaz) ve hata nedeninin yeri baştan ayrılır, altı kaymaz */
