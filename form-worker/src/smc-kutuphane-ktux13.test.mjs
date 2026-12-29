@@ -78,7 +78,7 @@ function copCizKur({ en = false, ogeler = [], ornek = false, gozcu = true, kota 
   const c = vm.createContext({ d, document: d, L: Lf(en), EN: en, DIL: en ? "en" : "tr", Intl, Date: SAAT, Math, isFinite, Set, String,
     str: (x) => (x == null ? "" : String(x)), S: { ara: "", araHam: "", gorunum: "cop", ogeler: [] }, a: { ORNEK: ornek },
     V: { boyutYaz: (b) => Math.round(b / 1000) + " KB" }, VC: { copKota: () => kota }, suz: (l) => l, sonucMetni: (n) => n + " sonuç",
-    gozcu: gozcu ? { observe: (i) => gozlenen.push(i.getAttribute("data-id")) } : null, resimYukle: (i) => yuklenen.push(i.getAttribute("data-id")),
+    gozcu: gozcu ? { observe: (i) => gozlenen.push(i.getAttribute("data-id")) } : null, resimYukle: (i) => yuklenen.push(i.getAttribute("data-id")), kucukGozle: (i) => (gozcu ? gozlenen : yuklenen).push(i.getAttribute("data-id")), kucukEle() {},
     kucukKoru: () => koru.push(1), copSonraki: null });
   vm.runInContext("var COP_GUN=30,IST_GUN=null;var SVG='x';" + kes(KOD, "function el(") + kes(KOD, "function ekle(") + "var IKON={logo:['M'],gorsel:['M'],video:['M'],pdf:['M']};" +
     kes(KOD, "function ikon(") + "var TUR_AD={logo:L('Logo','Logo'),gorsel:L('Görsel','Image'),video:L('Video','Video'),pdf:L('PDF','PDF')};" + MODUL +
@@ -412,7 +412,7 @@ test("7: yeni görünür dizeler yalnız plandakiler (TR+EN çifti)", () => {
 /* ---------- 8 ?v ---------- */
 test("8 ?v: kutuphane TR/EN varlik-sayfa + varlik.css + varlik-cop; ai-video TR/EN aivideo-klip-arayuz + VCSS; eski (main, dal ve ara) sürüm yok", () => {
   /* güncel sürümler (ktux10 #1280 üstüne, en yüksek +1); eski üç sürüm her yerde yok */
-  const G = { "varlik-sayfa.js": 52, "varlik.css": 43, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 42 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
+  const G = { "varlik-sayfa.js": 54, "varlik.css": 45, "varlik-cop.js": 10, "aivideo-klip-arayuz.js": 44 }; /* ktux12 rebase: en yüksek +1; ktux11b: sayfa/css/klip +1; ktux11b inceleme: +1 */
   const eski = (ad) => [1, 2, 3].map((k) => ad + "?v=f" + (G[ad] - k) + "\"");
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f" + G["varlik-sayfa.js"] + " ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f" + G["varlik.css"] + " ") && COP.startsWith("/* varlik-cop.js?v=f" + G["varlik-cop.js"] + " "));
   for (const p of ["kutuphane.html", "en/library.html"]) {

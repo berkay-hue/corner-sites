@@ -48,7 +48,7 @@ function baslatKur({ en = false, karar = "bilinmiyor", ornek = false } = {}) {
   els.kilitK.hidden = true;
   const cagri = [], dinle = {}, zaman = [];
   const ctx = vm.createContext({ ...els, L: Lf(en), el: elf, ekle: eklef, a: { ORNEK: ornek }, S: { ogeler: [], gorunum: "ana" }, VC: { destek: () => true }, window: {},
-    kuKarar: () => karar, urlOku: () => cagri.push("urlOku"), gorunumAyarla: () => cagri.push("gorunum"), yukleListe: (x) => cagri.push("liste:" + x),
+    atlaGizle: () => {}, kuKarar: () => karar, urlOku: () => cagri.push("urlOku"), gorunumAyarla: () => cagri.push("gorunum"), yukleListe: (x) => cagri.push("liste:" + x),
     kilitGoster: () => { cagri.push("kilit"); ctx.bekleKip(false); }, ciz: () => cagri.push("ciz"),
     setTimeout: (f, ms) => { zaman.push(ms); return zaman.length; }, clearTimeout: (z) => cagri.push("temizle:" + z),
     d: { addEventListener: (t, f) => { dinle[t] = f; } } });
@@ -244,9 +244,9 @@ test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivide
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
     assert.equal((h.match(/varlik-sayfa\.js\?v=/g) || []).length, 1); assert.equal((h.match(/varlik\.css\?v=/g) || []).length, 1);
-    assert.ok(h.includes('href="/assets/varlik.css?v=f43"') && h.includes('src="/assets/varlik-sayfa.js?v=f52"'), p);
+    assert.ok(h.includes('href="/assets/varlik.css?v=f45"') && h.includes('src="/assets/varlik-sayfa.js?v=f54"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f42" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f43'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f52 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f43 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('<script src="/assets/aivideo-klip-arayuz.js?v=f44" defer></script>') && !oku(p).includes("aivideo-klip-arayuz.js?v=f16") && !oku(p).includes("aivideo-klip-arayuz.js?v=f17"), p);
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f45'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f54 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f45 "));
 });

@@ -1,4 +1,6 @@
-/* varlik.css?v=f43 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f45 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f45 (kt2ux6 + son ?v artışı): kart tek sütunlu esnek kutu (görünüm aynı; "Daha fazla" ve Seç'te yerleşim süresi düşer); listenin sonuna atlama
+   bağlantısı (.vk-atla, kit ck-atla) ve odakta görünen sonuç satırı (.vk-son).
    f43 (kt2ux5 inceleme + son ?v artışı): ≤374 px'te tür simgesi 40 px ve ⋯ düğmesinin altında; odaktaki kart beklemede solmaz.
    f42 (kt2ux5): kart ızgarası 11rem taban (1280'de 5 sütun); PDF ve küçük resimsiz videoda büyük tür simgesi + uzantı; kaynaksız resim
    çerçevesi gizli; logo arkasında iki tonlu dama; arama beklerken kartlar soluk (250 ms gecikmeli).
@@ -104,7 +106,7 @@
 body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok{display:grid;gap:var(--g2);min-width:0}
 .vk-ana{display:grid;gap:var(--g2);min-width:0}
-.vk-ana[hidden],.vk-durum[hidden],.vk-arac[hidden],.vk-bos-cop[hidden],.vk-kuyruk[hidden],.vk-kuyruk-bas[hidden],.vk-ozet-suz[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
+.vk-ana[hidden],.vk-durum[hidden],.vk-arac[hidden],.vk-bos-cop[hidden],.vk-kuyruk[hidden],.vk-kuyruk-bas[hidden],.vk-ozet-suz[hidden],.vk-bos[hidden],.vk-atla[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
 .vk-h2{font:var(--t-16-k);color:var(--ink)}
 #vk-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:var(--s1)}
 
@@ -202,7 +204,12 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 /* araç satırı: tür (ck-seg) + arama + Seç + Çöp kutusu */
 /* tür süzgeci: panel.css .ck-seg:not(.ck-seg--tam) tek satır ızgarası 360 px'te taşar; burada sarar */
 #vk-kok .ck-seg.vk-tur{display:inline-flex;flex-wrap:wrap;max-width:100%;min-width:0}
-.vk-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);min-width:0}
+.vk-atla,.vk-son:focus{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* kt2ux6 (HI-9): araç satırının hemen altında, kartların üstünde açılır; yer kaplamaz (kart kaymaz). Odak dışında görünmez ve tıklanmaz */
+.vk-atla{inset-block-start:calc(100% + var(--s1));inset-inline-start:0;min-height:var(--dokunma);transform:none;font:var(--t-14-k)}
+.vk-atla:not(:focus){clip-path:inset(50%);pointer-events:none}
+.vk-son:focus{position:static;width:auto;height:auto;margin:0;clip:auto;clip-path:none;white-space:normal;justify-self:start;font:var(--t-14);color:var(--ink2)}
+.vk-arac{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);min-width:0}
 .vk-ara{display:grid;gap:var(--s1);min-width:0;flex:1 1 14rem;max-inline-size:22rem}
 .vk-arac__sag{display:flex;flex-wrap:wrap;gap:var(--s2);margin-inline-start:auto}
 .vk-ara__satir{position:relative;display:flex;gap:var(--s2);min-width:0}
@@ -236,7 +243,9 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 
 /* ızgara */
 .vk-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:var(--g2);min-width:0;margin:0;padding:0;list-style:none}
-.vk-kart{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+/* kt2ux6 (HI-4): kart ızgara değil esnek sütun. Satır boyuna esneyen iç içe ızgarada tek kart değişince bütün kartlar yeniden ölçülüyordu
+   (200 kart, 4x CPU: 85 ms; esnek sütunda 14 ms). Ölçüler aynı: ad/meta alanı (.vk-govde) boşluğu alır, düğme satırı altta kalır */
+.vk-kart{position:relative;display:flex;flex-direction:column;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 /* ktux11b: Seç kipinde kartın tamamı el imleci — kartı örten görünmez katman (::before; tıklama kartın kendisine düşer, J seçimi değiştirir).
    İmleç karta yazılsaydı kalıtılan özellik her kartın bütün alt öğelerini yeniden hesaplatırdı; katman yalnız kendisi değişir.
    İlk çocuk olduğu için konumlu küçük resim ve onay kutusu katmanın üstünde kalır (z-index yok); süren yüklemenin kartında katman yok */
@@ -291,6 +300,8 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-yarim{position:absolute;inset-block-end:var(--s2);inset-inline-start:var(--s2)}
 /* ktux6 inceleme (#4): süren yüklemenin kartında seçim ve önizleme yok — imleç tıklanır gibi durmaz (Seç kipi kuralını geçer) */
 .vk-izgara .vk-kart--suren,.vk-kart--suren .vk-kucuk{cursor:default}
+.vk-kart>.vk-kucuk{flex:none}
+.vk-kart>.vk-govde{flex:1 0 auto}
 .vk-govde{display:grid;align-content:start;gap:var(--s1);min-width:0}
 /* ktux7 (UX-1): kartta ad en çok 2 satır (çöp listesi aynen); tam ad title'da ve erişilebilir metinde */
 .vk-ad{min-width:0;font:var(--t-14-k);color:var(--ink);overflow-wrap:anywhere}
@@ -346,7 +357,7 @@ button.vk-kucuk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outli
 .vk-durum>.ck-yukselt{margin-block:var(--ck-s8) 0}
 #vk-duz-hata{margin-block-end:var(--s3)}
 /* ilk yükleme iskeleti: kart iskeletinin küçük resmi kare (kit .ck-iskelet yüksekliği ezilir) */
-.vk-kart--iskelet{grid-template-rows:auto auto auto;pointer-events:none}
+.vk-kart--iskelet{pointer-events:none}
 .vk-iskelet-kucuk{height:auto;aspect-ratio:1/1;border-radius:var(--ck-r-md)}
 
 /* Seç kipi alt çubuğu (yapışkan) */

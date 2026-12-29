@@ -57,7 +57,7 @@ const KB = "2 MB";
 function kartKur({ en = false, dar = false } = {}) {
   const E = el({ activeElement: null }), kalkSar = (o) => { o.closest = () => null; return o; };
   const ctx = vm.createContext({ L: (tr, e) => (en ? e : tr), EN: en, DIL: en ? "en" : "tr", S: { secKip: false, secili: new Set(), ogeler: [] }, a: { ORNEK: false }, IKON: { gorsel: 1, video: 1, logo: 1, pdf: 1 },
-    ikon: (ad) => { const o = oge("svg"); o.ikon = ad; return o; }, $: (s, k) => ara(k, (x) => x.sinif && x.sinif.has(s.replace(/^\./, "")))[0] || null, bul: () => null, gozcu: null, resimYukle() {},
+    ikon: (ad) => { const o = oge("svg"); o.ikon = ad; return o; }, $: (s, k) => ara(k, (x) => x.sinif && x.sinif.has(s.replace(/^\./, "")))[0] || null, bul: () => null, gozcu: null, resimYukle() {}, kucukGozle() {},
     TUR_AD: { gorsel: en ? "Image" : "Görsel", video: "Video", pdf: "PDF", logo: "Logo" }, V: { boyutYaz: () => KB, etiketAyir: () => ({ liste: [] }) },
     el: E, ekle: (p, ...c) => { c.forEach((x) => x && p.appendChild(x)); return p; }, gidNo: 0, yayinDugme: () => null, kucukErisim() {}, dar: () => dar, copVar: () => true, Date, Intl,
     oge: (m, vk) => { const li = kalkSar(oge("li")); li.appendChild(E("button", "ck-acilir__oge", m, { "data-vk": vk })); return li; }, str: (x) => (x == null ? "" : String(x)) });
@@ -134,11 +134,11 @@ test("6 HI-3: beklemede imleç + 250 ms gecikmeli .55; 'Daha fazla' ve sessiz ta
   const f = govde(s, medya("(forced-colors:active)"));
   assert.ok(f.includes("opacity:1") && f.includes("border-color:GrayText"));
   assert.match(oku("assets/tokens.css"), /--sure-250:\s*250ms/);
-  const satir = KOD.match(/izgara\.classList\.toggle\('vk-izgara--sessiz',!!\(devam\|\|sessiz\)\);izgara\.setAttribute\('aria-busy','true'\)/);
+  const satir = KOD.match(/if\(!devam\)\{izgara\.classList\.toggle\('vk-izgara--sessiz',!!sessiz\);izgara\.setAttribute\('aria-busy','true'\)\}/);
   assert.ok(satir, "sınıf aria-busy'den önce yazılır");
-  for (const [devam, sessiz, bek] of [[false, false, false], [undefined, undefined, false], [true, false, true], [false, true, true]]) {
+  for (const [devam, sessiz, bek] of [[false, false, false], [undefined, undefined, false], [true, false, null], [false, true, true]]) {
     const iz = oge("ul"); vm.runInContext(satir[0], vm.createContext({ izgara: iz, devam, sessiz }));
-    assert.equal(iz.sinif.has("vk-izgara--sessiz"), bek); assert.equal(iz.getAttribute("aria-busy"), "true");
+    assert.equal(iz.sinif.has("vk-izgara--sessiz"), bek === true); assert.equal(iz.getAttribute("aria-busy"), bek === null ? null : "true", "kt2ux6: 'Daha fazla'da ızgaraya yazılmaz, yine solmaz");
   }
 });
 
@@ -152,9 +152,9 @@ test("korunan: kart düğmeleri ve sekme sırası değişmez; uzantı odak almaz
 test("?v: varlik.css f43, varlik-sayfa.js f52, aivideo-klip-arayuz.js f42 (VCSS f43); TR + EN aynı, eskisi yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('/assets/varlik.css?v=f43"') && h.includes('/assets/varlik-sayfa.js?v=f52"'), p);
+    assert.ok(h.includes('/assets/varlik.css?v=f45"') && h.includes('/assets/varlik-sayfa.js?v=f54"'), p);
     assert.ok(!/varlik\.css\?v=f4[12]"|varlik-sayfa\.js\?v=f5[01]"/.test(h), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f42"'), p);
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f43'"));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f44"'), p);
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f45'"));
 });
