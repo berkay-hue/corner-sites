@@ -32,12 +32,12 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f52">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/varlik.css?v=f45">
+<link rel="stylesheet" href="/assets/varlik.css?v=f46">
 <script src="/assets/varlik.js?v=f1" defer></script>
 <script src="/assets/varlik-kit.js?v=f7" defer></script>
 <script src="/assets/varlik-yayin.js?v=f2" defer></script>
 <script src="/assets/varlik-cop.js?v=f10" defer></script>
-<script src="/assets/varlik-sayfa.js?v=f54" defer></script>
+<script src="/assets/varlik-sayfa.js?v=f55" defer></script>
 <script src="/assets/smc-hesap.js?v=f115" defer></script>
 <script src="/assets/ust-hesap.js?v=f55" defer></script>
 <script src="/assets/hak-cip.js?v=f43" defer></script>
@@ -164,26 +164,28 @@
   </div>
 </dialog>
 
-<dialog class="dlg-k vk-oniz-dlg" id="dlg-vk-oniz" aria-labelledby="vk-oniz-b" aria-describedby="vk-oniz-meta vk-oniz-yayin">
+<dialog class="dlg-k vk-oniz-dlg" id="dlg-vk-oniz" aria-labelledby="vk-oniz-b" aria-describedby="vk-oniz-sira vk-oniz-meta vk-oniz-yayin">
   <div class="sheet dlg">
     <div class="vk-dlg-bas">
       <div class="vk-dlg-bas__metin">
         <h2 class="dlg-baslik" id="vk-oniz-b" tabindex="-1">Önizleme</h2>
-        <p class="vk-meta" id="vk-oniz-meta"></p>
+        <p class="vk-meta"><span id="vk-oniz-sira"></span><span id="vk-oniz-meta"></span></p>
         <p class="vk-meta" id="vk-oniz-yayin" hidden></p>
       </div>
       <button type="button" class="btn btn-hafif vk-dlg-x" data-kapat aria-label="Kapat"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="vk-oniz" id="vk-oniz-govde"></div>
-    <p class="ck-gizli" id="vk-oniz-duyuru" aria-live="polite"></p>
-    <div class="dlg-alt vk-oniz-alt">
-      <button type="button" class="btn btn-ana" id="vk-oniz-indir">İndir</button>
-      <button type="button" class="btn btn-cizgi" id="vk-oniz-duz">Düzenle</button>
-      <button type="button" class="btn btn-cizgi" data-kapat>Kapat</button>
+    <div class="vk-oniz-sahne" id="vk-oniz-sahne">
+      <div class="vk-oniz" id="vk-oniz-govde"></div>
       <div class="vk-oniz-gez" id="vk-oniz-gez">
         <button type="button" class="btn btn-cizgi vk-oniz-gec" id="vk-oniz-onceki" aria-label="Önceki dosya" aria-keyshortcuts="ArrowLeft"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg></button>
         <button type="button" class="btn btn-cizgi vk-oniz-gec" id="vk-oniz-sonraki" aria-label="Sonraki dosya" aria-keyshortcuts="ArrowRight"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg></button>
       </div>
+      <p class="vk-oniz-not" id="vk-oniz-not" hidden></p>
+    </div>
+    <p class="ck-gizli" id="vk-oniz-duyuru" aria-live="polite"></p>
+    <div class="dlg-alt vk-oniz-alt">
+      <button type="button" class="btn btn-ana" id="vk-oniz-indir">İndir</button>
+      <button type="button" class="btn btn-cizgi" id="vk-oniz-duz">Düzenle</button>
     </div>
   </div>
 </dialog>

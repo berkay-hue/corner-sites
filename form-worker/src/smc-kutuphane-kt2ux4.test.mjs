@@ -288,7 +288,7 @@ test("5–6: VK'de 'tekrar dene' yok; seçiciye kayıtlı logo secili olarak gid
   await bekle(); assert.deepEqual(acilan.map((o) => o.secili == null ? null : String(o.secili)), [null, "992"]);
 });
 test("?v: kt2ux4 dosyaları TR ve EN sayfalarda yeni; yükleyici sabitleri kit f7", () => {
-  for (const s of ["kutuphane.html", "en/library.html"]) { const h = oku(s); for (const x of ["varlik.css?v=f45", "varlik-kit.js?v=f7", "varlik-sayfa.js?v=f54"]) assert.ok(h.includes(x), s + " " + x); }
+  for (const s of ["kutuphane.html", "en/library.html"]) { const h = oku(s); for (const x of ["varlik.css?v=f46", "varlik-kit.js?v=f7", "varlik-sayfa.js?v=f55"]) assert.ok(h.includes(x), s + " " + x); }
   for (const f of ["studyo-kurgu-ek.js", "aivideo.js"]) assert.ok(oku("assets/" + f).includes("KIT_V='f7'"), f);
   assert.ok(oku("assets/editor-ses.js").includes("Y('varlik-kit.js','f7')"));
 });
