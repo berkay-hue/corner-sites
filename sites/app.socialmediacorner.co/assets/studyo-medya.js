@@ -129,15 +129,16 @@ if(BIC){
   formKatla();
 }
 /* gk2ux4 (9.1): <1024'te hak duvarı varken dolduramadığın form tek satıra iner: "Konun duruyor: …" + "Formu göster". Satır formun dışında durur
-   (form duvarda inert). Görünürlük CSS'te (duvarla aynı karede, studyo-gorsel.css 3d); burada yalnız metin ve aç/kapa durumu */
+   (form duvarda inert). Görünürlük CSS'te (duvarla aynı karede, studyo-gorsel.css 3d); burada yalnız metin ve aç/kapa durumu.
+   Açılan form duvarda kilitli (inert) kalır; düğmenin açıklaması nedenini söyler: duvar başlığı */
 function formKatla(){
   var iz=form&&form.parentNode,du=$('#d-duvar'),ko=$('#konu');
   if(!iz||!iz.classList.contains('st-izgara')||!du||!ko||!window.MutationObserver)return;
   var sat=el('div','gk-konu-satir'),me=el('p','gk-konu-metin'),dg=el('button','btn btn-cizgi btn-kucuk gk-konu-ac');
-  dg.type='button';dg.setAttribute('aria-controls','form');
+  dg.type='button';dg.setAttribute('aria-controls','form');dg.setAttribute('aria-describedby','duvar-baslik');
   function yaz(){
     var a=iz.hasAttribute('data-form-acik'),k=ko.value.replace(/\s+/g,' ').trim();
-    me.textContent=k?T('Konun duruyor: ','Your topic is saved here: ')+k:T('Konu formu burada duruyor.','Your topic form is right here.');
+    me.textContent=k?T('Konun duruyor: ','Your topic: ')+k:T('Konu formu burada duruyor.','Your topic form is right here.');
     dg.textContent=a?T('Formu gizle','Hide form'):T('Formu göster','Show form');
     dg.setAttribute('aria-expanded',a?'true':'false');
   }
@@ -148,6 +149,8 @@ function formKatla(){
     yaz();
   }).observe(du,{attributes:true,attributeFilter:['hidden']});
   ko.addEventListener('input',yaz);
+  /* konu programla da yazılır (örnek, aktarım, geri yükleme): kabuk her değişimde sayacı yeniler */
+  var sy=$('#konu-sayac');if(sy)new MutationObserver(yaz).observe(sy,{childList:true,characterData:true,subtree:true});
 }
 
 /* ---- yedek görünüm: S3b motoru devralmazsa ---- */

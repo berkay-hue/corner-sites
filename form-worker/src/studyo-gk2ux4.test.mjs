@@ -82,6 +82,16 @@ test("6.1) kapak boyu sonuçtaki ilk slaytla aynı paydan; ≥1024 sütun ölç�
   assert.deepEqual(kurallar("@media (min-width:861px)", "#d-yuk").map((x) => x[2]), ["--kr-pay:var(--s-px400)", "width:min(100%,calc(min(100dvh - var(--kr-pay),var(--s-px900)) * .8))"]);
 });
 
+test("6.1 inceleme) ≥1024: küçük slaytlar sonuçtaki şeritle aynı yerde ve boyda (üstte kontrol satırının payı)", () => {
+  const g = kurallar(GENIS, "#d-yuk .isk-serit").map((x) => x[2]);
+  assert.equal(g.length, 2);
+  for (const p of ["justify-content:flex-start", "gap:var(--s2)", "margin:calc(var(--dokunma) + var(--s4)) ", "overflow:hidden"]) assert.ok(g[0].includes(p), p);
+  assert.ok(g[1].startsWith("flex:none;height:var(--s-px84);aspect-ratio:9/16"));
+  const KR = oku("assets/studyo-kurgu.css");
+  assert.match(KR, /\n\.kr-serit\{--kr-oran:\.5625;display:flex;gap:var\(--s2\);/);
+  assert.match(KR, /\n\.kr-kare\{[^}]*height:var\(--s-px84\);aspect-ratio:var\(--kr-oran\)/);
+});
+
 test("8.1) hata ve duvar başlığı kaydırılınca simge üst çubuğun altında kalmaz", () => {
   assert.match(kurallar("", "#hata-baslik")[0][1], /:is\(#hata-baslik,#duvar-baslik\)$/);
   assert.match(kurallar("", "#hata-baslik")[0][2], /^scroll-margin-top:calc\(/);
@@ -108,14 +118,15 @@ test("9.1) form <1024'te duvarda ve duvar iskeletinde gizli; satır yoksa (JS ç
 function kur(dil, deger) {
   const i = MD.indexOf("function formKatla(){"), j = MD.indexOf("\n}\n", i);
   assert.ok(i > 0 && j > i);
-  let gozcu; const D = { activeElement: null };
+  const gozcu = []; const D = { activeElement: null };
   const oge = () => ({ a: {}, d: {}, c: [], setAttribute(k, v) { this.a[k] = v; }, appendChild(x) { this.c.push(x); }, addEventListener(t, f) { this.d[t] = f; }, focus() { D.activeElement = this; } });
   const iz = Object.assign(oge(), { ek: [], classList: { contains: (x) => x === "st-izgara" }, hasAttribute(k) { return k in this.a; }, toggleAttribute(k) { if (k in this.a) delete this.a[k]; else this.a[k] = ""; }, removeAttribute(k) { delete this.a[k]; }, insertBefore(x, o) { this.ek.push([x, o]); } });
-  const form = { parentNode: iz }, du = { hidden: true }, ko = Object.assign(oge(), { value: deger });
-  class MO { constructor(f) { gozcu = f; } observe() {} }
-  vm.runInNewContext(MD.slice(i, j + 2) + "\nformKatla();", { form, $: (s) => ({ "#d-duvar": du, "#konu": ko })[s], window: { MutationObserver: MO }, MutationObserver: MO, document: D, T: (t, e) => (dil === "en" ? e : t), el: (t, c) => Object.assign(oge(), { t, className: c }) });
+  const form = { parentNode: iz }, du = { hidden: true }, ko = Object.assign(oge(), { value: deger }), sy = {};
+  class MO { constructor(f) { this.f = f; } observe(o) { gozcu.push([o, this.f]); } }
+  vm.runInNewContext(MD.slice(i, j + 2) + "\nformKatla();", { form, $: (s) => ({ "#d-duvar": du, "#konu": ko, "#konu-sayac": sy })[s], window: { MutationObserver: MO }, MutationObserver: MO, document: D, T: (t, e) => (dil === "en" ? e : t), el: (t, c) => Object.assign(oge(), { t, className: c }) });
+  const tetik = (o) => gozcu.filter((x) => x[0] === o).forEach((x) => x[1]());
   const [satir, once] = iz.ek[0]; assert.equal(once, form);
-  return { iz, du, ko, D, me: satir.c[0], dg: satir.c[1], duvar(h) { du.hidden = h; gozcu(); } };
+  return { iz, du, ko, D, me: satir.c[0], dg: satir.c[1], duvar(h) { du.hidden = h; tetik(du); }, sayac() { tetik(sy); } };
 }
 test("9.1) satır konuyu söyler, düğme formu açar kapar (TR + EN)", () => {
   const x = kur("tr", " Sepet  terkini\nazalt "); x.duvar(false);
@@ -126,6 +137,22 @@ test("9.1) satır konuyu söyler, düğme formu açar kapar (TR + EN)", () => {
   x.dg.d.click(); assert.ok(!x.iz.hasAttribute("data-form-acik"));
   const e = kur("en", ""); e.duvar(false);
   assert.deepEqual([e.me.textContent, e.dg.textContent], ["Your topic form is right here.", "Show form"]);
+  const f = kur("en", "Cart recovery"); f.duvar(false); assert.equal(f.me.textContent, "Your topic: Cart recovery");
+});
+test("9.1 inceleme) düğme formun neden kilitli olduğunu duvar başlığıyla söyler (TR + EN)", () => {
+  assert.equal(kur("tr", "Konu").dg.a["aria-describedby"], "duvar-baslik");
+  for (const h of [TR, EN]) assert.equal(h.split('id="duvar-baslik"').length, 2);
+});
+test("9.1 inceleme) konu programla yazılınca (input olayı yok) satır sayaçla birlikte yenilenir", () => {
+  const x = kur("tr", "Eski"); x.duvar(false); x.ko.value = "Yeni konu"; x.sayac();
+  assert.equal(x.me.textContent, "Konun duruyor: Yeni konu");
+  for (const h of [TR, EN]) assert.equal(h.split('id="konu-sayac"').length, 2);
+});
+test("9.1 inceleme) odak konuya dönmeden form açılır: goster(), hidden'ı değiştirdiği turda formDuvar()'ı çağırır (gözlemci sonra çalışır)", () => {
+  const K = oku("assets/studyo-kabuk.js"), i = K.indexOf("\nfunction goster("), g = K.slice(i, K.indexOf("\n}\n", i));
+  const h = g.indexOf("e.hidden=g!==v"), f = g.indexOf("formDuvar();");
+  assert.ok(i > 0 && h > 0 && f > h); assert.ok(!/setTimeout|requestAnimationFrame|await|\.then\(/.test(g.slice(h, f)));
+  assert.match(K.slice(K.indexOf("\nfunction formDuvar("), K.indexOf("\nfunction formDuvar(") + 1500), /removeAttribute\('inert'\)/);
 });
 test("9.1) duvar kalkınca açık durumu sıfırlanır, konu durur, odak satırdaysa konuya geçer", () => {
   const x = kur("tr", "Konu"); x.duvar(false); x.dg.d.click(); x.dg.focus(); x.duvar(true);

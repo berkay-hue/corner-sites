@@ -235,7 +235,9 @@ body[data-studyo=gorsel] #d-yuk .isk-yan{display:none}
   body[data-studyo=gorsel]{--gs-kr-pay:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s-px360) + 2 * var(--s3) + var(--s5))}
   body[data-studyo=gorsel] main#icerik #d-yuk{max-width:var(--st-icerik-orta,1120px)}
   body[data-studyo=gorsel] #d-yuk .isk-izgara.kare{--kr-pay:var(--gs-kr-pay);grid-template-columns:clamp(var(--s-px320),44%,var(--s-px400)) minmax(0,1fr);gap:var(--s3) var(--s4);margin-inline:calc(-1px - var(--s5))}
-  body[data-studyo=gorsel] #d-yuk .isk-serit{grid-column:1;padding-inline:var(--s5)}
+  /* küçük slaytlar sonuçtaki şeritle (.kr-serit) aynı yerde ve boyda: üstte kontrol satırının payı, sığmayan slayt kenarda kesilir */
+  body[data-studyo=gorsel] #d-yuk .isk-serit{grid-column:1;justify-self:stretch;justify-content:flex-start;gap:var(--s2);width:auto;margin:calc(var(--dokunma) + var(--s4)) calc(var(--s3) + 1px) 0 calc(var(--s4) + 1px);overflow:hidden}
+  body[data-studyo=gorsel] #d-yuk .isk-serit>.isk{flex:none;height:var(--s-px84);aspect-ratio:9/16;border-radius:var(--r-s)}
   body[data-studyo=gorsel] #d-yuk .isk-yan{grid-column:2;grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column;gap:var(--s3);width:100%;padding-inline-end:var(--s5)}
   body[data-studyo=gorsel] #d-yuk .isk-yan>.isk{flex:0 1 var(--s-px96);aspect-ratio:auto;border-radius:var(--ck-r-md)}
 }
