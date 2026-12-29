@@ -130,13 +130,13 @@ test("f) inceleme: Blog 'şimdi' kaydı da İstanbul + ek (iç içe parantez yok
     assert.equal((m.match(/\(/g) || []).length, 1, m);
     for (const tz of TZ_MATRIS) assert.equal(tzIle(tz, () => ctx.f({ mode: "publish", ts: ms }, "Kuzey")), ctx.f({ mode: "publish", ts: ms }, "Kuzey"), tz);
   }
-  assert.ok(KAYNAK.kr.includes("parca.push(T('Planlandı: ','Scheduled: ')+gr.map(function(g){return istYaz(g.ms)+' · '+adlar(g.l)}).join('; ')+(tam?'':' · '));"), "ad parantezsiz");
+  assert.ok(KAYNAK.kr.includes("[T('Planlandı: ','Scheduled: ')+gr.filter(function(g){return !g.h}).map(function(g){return istYaz(g.ms)+' · '+adlar(g.l)}).join('; ')]"), "ad parantezsiz");
   assert.ok(!KAYNAK.kr.includes("' ('+adlar(iyi)+') · '"), "eski iki parantez yok");
   assert.ok(KAYNAK.kr.includes("Bu saat İstanbul saatinde yok") && KAYNAK.kr.includes("does not exist in Istanbul time") && !/Türkiye saatinde|Türkiye time/.test(KAYNAK.kr));
 });
 
 test("e) ?v: studyo-kurgu-yayin.js f29 (8 sayfa), studyo-linkedin-yayin.js f18 (TR + EN ana sayfa), studyo-blog-yayin.js f18 (Blog TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kurgu-yayin.js": ["f35", 8, /f(1[0-9]|2[0-8])"/], "studyo-linkedin-yayin.js": ["f26", 2, /f([1-9]|1[0-7])"/], "studyo-blog-yayin.js": ["f20", 2, /f([1-9]|1[0-7])"/] };
+  const V = { "studyo-kurgu-yayin.js": ["f36", 8, /f(1[0-9]|2[0-8]|35)"/], "studyo-linkedin-yayin.js": ["f26", 2, /f([1-9]|1[0-7])"/], "studyo-blog-yayin.js": ["f20", 2, /f([1-9]|1[0-7])"/] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {

@@ -228,7 +228,7 @@ test("Y1) onay cevabı yolda kaybolursa yeniden deneme aynı rid ile gider: sunu
   await yayinla(o);
   assert.equal(o.isler.filter((x) => x.platform === "youtube").length, 1, "tek iş");
   assert.equal(o.isler.find((x) => x.platform === "youtube").state, "planlandi");
-  assert.match(cikti(o.kart).textContent, /^Planlandı: /);
+  assert.match(cikti(o.kart).textContent, /^Sırada: /);
 });
 
 test("Y1) onaya gönderilen ama onaylanmayan iş yeniden denemede kaldığı yerden sürer; metin değişirse yeni iş açılır", async () => {
@@ -325,7 +325,7 @@ test("2.1) Görsel: yükleme hatasında 'Görselleri indir'; yeniden denemede sl
   assert.equal(etiket(indirD(o.kart)), "Görselleri indir"); indirD(o.kart).click(); await bekle(20);
   assert.equal(o.inen.length, 5);
   await yayinla(o); assert.equal(o.uretim.n, 1);
-  assert.match(cikti(o.kart).textContent, /^Planlandı: /);
+  assert.match(cikti(o.kart).textContent, /^Sırada: /);
 });
 
 test("2.1) GENEL (AI Video, Editör): hazır videoda kayıt adımı ve İptal yok; hata sonrası indirme var", async () => {
@@ -359,7 +359,7 @@ test("5.3) başarıda eylem satırının yerini sonuç alır: 'Kuyrukta gör' + 
     assert.equal(baskaD(o.kart).textContent, baska);
     baskaD(o.kart).click();
     assert.equal(eylem(o.kart).hidden, false); assert.equal(baskaD(o.kart), null);
-    assert.match(cikti(o.kart).textContent, dil === "tr" ? /^Planlandı: / : /^Scheduled: /, "sonuç cümlesi kalır");
+    assert.match(cikti(o.kart).textContent, dil === "tr" ? /^Sırada: / : /^Queued: /, "sonuç cümlesi kalır");
     assert.equal(kanal(o.kart, "ig_reels").checked, false); assert.equal(kanal(o.kart, "youtube").checked, false);
     assert.equal(o.d.activeElement.type, "checkbox");
     sec(o.kart, "ig_story", true); const bas = o.istek.length; await yayinla(o);
@@ -402,7 +402,7 @@ test("inceleme 1) yükleme sürerken video, açıklama ya da kanal değişirse s
     assert.ok(await bitene(() => /^Yükleniyor/.test(adim(o.kart).textContent) ), ne);
     assert.ok(gonderD(o.kart).hasAttribute("aria-busy"), "iş sürüyor"); yap(o); birak(null);
     await bosta(o); await bekle(10);
-    assert.match(cikti(o.kart).textContent, /^Planlandı: /, ne);
+    assert.match(cikti(o.kart).textContent, /^Sırada: /, ne);
     assert.equal(eylem(o.kart).hidden, false, ne + ": form geri gelir"); assert.equal(baskaD(o.kart), null);
     assert.equal(kanal(o.kart, kn).checked, ne === "video", ne + ": aynı gönderi ikinci kez seçili kalmaz, değişen video seçili kalır");
   }
@@ -448,7 +448,7 @@ test("inceleme 4) cevabı kaybolan iş planlıyken yeni saatle denenirse saatin 
       const ti = o.kart.querySelectorAll("input").find((i) => i.type === "datetime-local");
       ti.value = new Date(Date.now() + 3 * 3600e3 + 2 * 86400e3).toISOString().slice(0, 16);
     }
-    await yayinla(o); assert.equal(o.isler.length, 1); assert.match(cikti(o.kart).textContent, /^Planlandı: /);
+    await yayinla(o); assert.equal(o.isler.length, 1); assert.match(cikti(o.kart).textContent, planli ? /^Planlandı: / : /^Sırada: /);
     assert.equal(!!cikti(o.kart).querySelector(".kr-yy-eski"), planli);
   }
 });
@@ -458,10 +458,10 @@ test("kapanan kart hazır dosyayı bırakır (AI Video, Editör)", async () => {
   assert.match(YY, /ky\.birak\(\)/); o.kapat(); assert.equal(o.kart.parentNode, null);
 });
 
-test("?v: studyo-kurgu-yayin.js f35 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
+test("?v: studyo-kurgu-yayin.js f36 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
   for (const f of ["video", "en/video", "gorsel", "en/visual", "ai-video", "en/ai-video", "editor", "en/editor"]) {
     const h = readFileSync(new URL("../../sites/app.socialmediacorner.co/" + f + ".html", import.meta.url), "utf8");
-    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f35"], f);
+    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f36"], f);
   }
 });
 

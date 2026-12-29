@@ -295,7 +295,7 @@ test("1a) Yayınla: 5 sahnenin 3'ü sesliyken kayıt başlamaz, kvux11 onayı �
   o.cevap("iptal");
   assert.ok(await bitene(() => cikti(y.kart).textContent));
   assert.equal(y.uretim.n, 1); assert.ok(y.istek.some((x) => x.yol === "/publish/media")); assert.ok(y.istek.some((x) => x.yol === "/publish/jobs" && x.yontem === "POST"));
-  assert.match(cikti(y.kart).textContent, /^Planlandı: /);
+  assert.match(cikti(y.kart).textContent, /^Sırada: /);
 });
 
 test("1b) Yayınla: 'Ses kartına git' ses grubunu açar, kayıt yok, seslendirme başlamaz; Esc ve zemin tıkı hiçbir şey başlatmaz", async () => {
@@ -545,7 +545,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok); kurgu-s
 
 /* ---------- ?v ---------- */
 test("?v: studyo-kurgu-yayin.js f27 (Video, Görsel, AI Video, Editör; TR + EN), studyo-kurgu-ses.js f11 (Video + Görsel; TR + EN); eski yok", () => {
-  const V = { "studyo-kurgu-yayin.js": ["f35", ["f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24"]], "studyo-kurgu-ses.js": ["f13", ["f12", "f11", "f10", "f9", "f8"]] };
+  const V = { "studyo-kurgu-yayin.js": ["f36", ["f35", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24"]], "studyo-kurgu-ses.js": ["f13", ["f12", "f11", "f10", "f9", "f8"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {

@@ -239,7 +239,7 @@ test("b2) 1 öğeli karusel (yalnız bir JPEG çıktı) yükleme yolunda: eski d
   assert.deepEqual(is[0].govde.platform_opts, { format: "post" });
   assert.equal("media_url" in is[0].govde, false, "yük değişmedi (eski davranış aynen)");
   const m = cikti(kart).textContent;
-  assert.match(m, /^Planlandı: .+ \(İstanbul\) · Instagram KaruselKuyrukta görBaşka kanala paylaş$/);
+  assert.match(m, /^Sırada: yaklaşık 2 dakika içinde paylaşılır · Instagram KaruselKuyrukta görBaşka kanala paylaş$/);
   assert.equal(YY.includes("tek gönderi planlandı"), false, "ulaşılmaz 'planlandı' notu yok");
 });
 
@@ -254,7 +254,7 @@ test("b3) karusel yüklenince (7 slayt, media_upload) not yok; sonuç metni eski
   assert.equal(istek.filter((x) => x.yol === "/publish/media").length, 10);
   const m = cikti(kart).textContent;
   assert.ok(!/Karusel yerine/.test(m), m);
-  assert.match(m, /^Planlandı: .+ \(İstanbul\) · Instagram KaruselKuyrukta görBaşka kanala paylaş$/);
+  assert.match(m, /^Sırada: yaklaşık 2 dakika içinde paylaşılır · Instagram KaruselKuyrukta görBaşka kanala paylaş$/);
 });
 
 test("b4) karusel seçili değilken (Gönderi) taslak yolunda not yok; metin bayt bayt eski (yedek + ad + bağlantı)", async () => {
@@ -293,7 +293,7 @@ test("c1) kaynak: değişmeyenler (KARUSEL_EN, 605 uyarısı, düğme etiketleri
 test("d1) ?v: studyo-kurgu-yayin.js f16 (Görsel, Video, AI Video, Editör; TR + EN), tek; eski f14/f15 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f35" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f36" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f1[45]"/.test(h), false, f);
   }
 });
