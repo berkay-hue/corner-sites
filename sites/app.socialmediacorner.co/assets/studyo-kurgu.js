@@ -2075,8 +2075,10 @@ function gNeden(){
   if(dr==='hata'&&typeof S.hakHataMetni==='function')return S.hakHataMetni();
   return T('Plan bilgisi alınıyor…','Checking your plan…');
 }
+/* gk2ux1: Görsel'de "Tek görsel" seçili mi (#u-1 yalnız Görsel'de var); not buna göre tekil/çoğul */
+var gTek=false;function gTekMi(){var u=VID?null:$('#u-1');return !!(u&&u.checked)}
 function gNotYaz(){
-  if(!gNot)return;var dr=gDurum();gNot.textContent='';
+  if(!gNot)return;var dr=gDurum(),tekG=gTek=gTekMi();gNot.textContent='';if(!VID)gNot.hidden=false;
   /* doğrulayıcı K2: Tekrar dene notun içinde değil, ardındaki eylem satırında (kabuk hakTekrarKoy) */
   if(typeof S.hakTekrarKoy==='function')S.hakTekrarKoy(gNot,dr==='hata'&&!gMesgul()?gYaz:null);
   if(gMesgul()){gNot.textContent=G_MESGUL;return}
@@ -2090,14 +2092,18 @@ function gNotYaz(){
     if(gStok.checked){
       gNot.textContent=denemeDurum()==='var'
         ?(VID?T('Taslak hazır olunca ilk sahneye 1 deneme görseli otomatik eklenir; istersen kaldırırsın. Pro’da sınırsız.','When the draft is ready, the first scene gets 1 trial image automatically; you can remove it. Unlimited on Pro.')
+             :tekG?T('Taslak hazır olunca arka plana 1 deneme görseli otomatik eklenir; istersen kaldırırsın. Pro’da sınırsız.','When the draft is ready, the background gets 1 trial image automatically; you can remove it. Unlimited on Pro.')
              :T('Taslak hazır olunca ilk slayta 1 deneme görseli otomatik eklenir; istersen kaldırırsın. Pro’da sınırsız.','When the draft is ready, the first slide gets 1 trial image automatically; you can remove it. Unlimited on Pro.'))
         :(VID?T('Taslak hazır olunca her sahneye Pexels’ten otomatik fotoğraf eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, each scene gets a Pexels photo automatically; you can change or remove it.')
+             :tekG?T('Taslak hazır olunca arka plana Pexels’ten otomatik fotoğraf eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, the background gets a Pexels photo automatically; you can change or remove it.')
              :T('Taslak hazır olunca her slayta Pexels’ten otomatik fotoğraf eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, each slide gets a Pexels photo automatically; you can change or remove it.'));
       return;
     }
     gNot.textContent=VID?T('Sahneler yalnız metin ve renkle hazırlanır. Görsel istersen “Görselli”yi seç.','Scenes use text and color only. Pick “With images” if you want photos.')
-      :T('Kartlar yalnız metin ve renkle hazırlanır. Görsel istersen “Görselli”yi seç.','Cards use text and color only. Pick “With images” if you want photos.');
-    if(denemeDurum()==='var'){var kl=denemeKalan();gNot.textContent+=' '+T(kl+' deneme görseli hakkın var; Pro’da sınırsız.','You have '+kl+' trial image'+(kl===1?'':'s')+'; unlimited on Pro.')}
+      :'';
+    if(denemeDurum()==='var'){var kl=denemeKalan();gNot.textContent+=(VID?' ':'')+T(kl+' deneme görseli hakkın var; Pro’da sınırsız.','You have '+kl+' trial image'+(kl===1?'':'s')+'; unlimited on Pro.')}
+    /* gk2ux1: Görsel'de seçenek kendini anlatır ("metin ve renk"); söylenecek bir şey yoksa not yer tutmaz */
+    if(!VID)gNot.hidden=!gNot.textContent;
     return;
   }
   /* L13 A2-3 + N3: kilitte notta kısa neden, yükseltme ayrı ikincil düğme (kabuk eylem satırı, PRO_CAGRI aynen, amber yok); giriş gerekiyorsa düğme yok */
@@ -2148,6 +2154,8 @@ if(GS){
       :(VID?T('Görselsiz seçildi: sahneler yalnız metin ve renkle.','No images: scenes use text and color only.'):T('Görselsiz seçildi: slaytlar yalnız metin ve renkle.','No images: slides use text and color only.')));
   })});
   d.addEventListener('studyo:harca',function(){gYaz()});
+  /* gk2ux1: not tek görselde tekil yazılır; biçim değişince yenilenir */
+  if(!VID&&GS.form)GS.form.addEventListener('change',function(){if(gTekMi()!==gTek)gNotYaz()});
   setTimeout(function(){if(!gHak){gHak=true;gYaz()}},12000);
   var gU=$('.st-ust[data-hesap]');if(gU&&window.MutationObserver)new MutationObserver(function(){if(gDurum()==='kilit')gNotYaz()}).observe(gU,{attributes:true,attributeFilter:['data-hesap']});
   gYaz();

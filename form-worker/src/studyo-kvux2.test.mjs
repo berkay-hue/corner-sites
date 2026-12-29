@@ -234,7 +234,7 @@ test("AK-C2 Video/Görsel cfg uretSonuc tek değer; bedel çipi HTML'de aynen; S
   assert.ok(MD.includes("  uretSonuc:['Yeniden üret','Regenerate'],\n"), "tek değer, üçlü koşul yok");
   assert.equal((MD.match(/uretSonuc:/g) || []).length, 1);
   assert.ok(K.includes("brifYaz:brifYaz,uretEtiket:uretEtiket,"));
-  assert.ok(MD.includes("  metinYaz(BICIM_METIN,tek);\n  /* kvux2 AK-C2: #gs-uret-ad biçimin adını aldı; sonuç ekrandaysa kabuk yine \"Yeniden üret\" yazar, sonuç kalkınca bu ad döner */\n  if(typeof S.uretEtiket==='function')S.uretEtiket();\n}"));
+  assert.ok(MD.includes("  metinYaz(BICIM_METIN,tek);konuDurum();\n  /* kvux2 AK-C2: #gs-uret-ad biçimin adını aldı; sonuç ekrandaysa kabuk yine \"Yeniden üret\" yazar, sonuç kalkınca bu ad döner */\n  if(typeof S.uretEtiket==='function')S.uretEtiket();\n}"));
   for (const [p, ad, b] of [["video.html", "<span>Video taslağı yaz</span>", "1 hak"], ["gorsel.html", '<span id="gs-uret-ad">Karusel yaz</span>', "1 hak"], ["en/video.html", null, "1 credit"], ["en/visual.html", '<span id="gs-uret-ad">Write carousel</span>', "1 credit"]]) {
     const h = oku(p); if (ad) assert.ok(h.includes(ad + `<span class="st-bedel">${b}</span></button>`), p);
     else assert.ok(new RegExp(`<span>[^<]+</span><span class="st-bedel">${b}</span></button>`).test(h), p);
@@ -315,7 +315,7 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
    ?v
    ===================================================================================================================== */
 test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
+  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

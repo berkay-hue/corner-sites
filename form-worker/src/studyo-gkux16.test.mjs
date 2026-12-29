@@ -91,7 +91,7 @@ function mdSahne({ en = false, kit = true } = {}) {
     if (s === "#u-7") return R[2]; if (s === 'input[name="length"]:not(#u-1)') return R[1];
     return E[s] || null;
   };
-  const ctx = { T: (a, b) => (en ? b : a), MOD: "gorsel", $, String, Array, Event: class { constructor(t) { this.type = t; } }, bicimSessiz: false,
+  const ctx = { konuDurum() { kayit.konu = (kayit.konu || 0) + 1; }, /* gk2ux1: studyo-gk2ux1.test.mjs sınar */ T: (a, b) => (en ? b : a), MOD: "gorsel", $, String, Array, Event: class { constructor(t) { this.type = t; } }, bicimSessiz: false,
     S: { durum: (m) => kayit.duy.push(m) } };
   ctx.form = { dispatchEvent() { kayit.change++; ctx.bicimYaz(); return true; } };
   ctx.BIC = BIC; ctx.TEK_R = R[0]; ctx.KAR_SON = "";
@@ -210,7 +210,8 @@ test("e1b) K: inceleme 6 — tek görselde brif görsel çipi sayısız (\"Görs
 test("e1c) KE: inceleme 5 — boş durum örneği Biçim'i izler: tek görselde tek kart, dönmez, oynat yok, ekran okuyucu metni tekil", () => {
   assert.ok(KE.includes("function bicimUyg(){var tk=!VID&&bos.getAttribute('data-bicim')==='tek';if(tk===tekO)return;tekO=tk;p.scenes=tk?TEK:KAR;i=0;etiketYaz();"));
   assert.ok(KE.includes("tg.hidden=tk;if(tk||bos.hidden)dur();else if(calis)bas();ciz()}"));
-  assert.ok(KE.includes("clearInterval(zam);if(tekO)return;zam=setInterval("));
+  /* gk2ux1: araya yalnız yorum girdi (görünmeyen tuvale çizim yok) */
+  assert.ok(/clearInterval\(zam\);if\(tekO\)return;(\/\*[^*]*\*\/)?zam=setInterval\(/.test(KE));
   assert.ok(KE.includes("attributeFilter:['hidden','data-bicim']"));
   assert.ok(KE.includes("T('Örnek görsel önizlemesi: ilk mesaj ipucu, tek görsel.','Sample image preview: a first-message tip, single image.')"));
 });
@@ -271,8 +272,8 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
-    "studyo-gorsel.css": ["f28", "f27", "f26", "f25", "f24", "f23", "f22", "f20", "f21"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
+  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap24", "ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
+    "studyo-gorsel.css": ["f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f20", "f21"], "studyo-kurgu.css": ["f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

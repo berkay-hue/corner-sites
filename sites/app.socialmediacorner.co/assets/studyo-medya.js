@@ -62,8 +62,19 @@ var BICIM_METIN=[
   ['#gs-bos-h','',T('Görselin burada kurulur','Your image takes shape here')],
   ['#gs-bos-p','',T('Konunu yaz; görselin metnini ve gönderi açıklamasını hazırlarız.','Type your topic; we write the image text, plus the post caption.')],
   /* boş durum örneği (studyo-kurgu-ek.js ornekKur, DOMContentLoaded'da kurulur; load'da yeniden yazılır) */
-  ['#d-bos .kr-ornek-alt>span','',T('Örnek önizleme · görselin bu tarzda görünür','Sample preview · your image will look like this')]
+  ['#d-bos .kr-ornek-alt>span','',T('Görselin böyle görünür','Your image looks like this')]
 ],ASIL={};
+/* gk2ux1: tek görselde örnek konular da tek fikirlik (form şeridi + tuval listesi, aynı sıra) */
+[T('Sepet terkini azaltan tek ipucu','One tip to cut cart abandonment'),T('Bütçede ilk kural: önce birikim','Budget rule one: save first'),T('Masa başında 30 dakikada bir kalk','Get up from your desk every 30 minutes')].forEach(function(t,i){
+  var s='#form .gs-ornek-kay>button:nth-of-type('+(i+1)+')',l='#d-bos .st-ornek:nth-of-type('+(i+1)+')';
+  BICIM_METIN.push([s,'data-konu',t],[s,'',t],[l,'data-konu',t],[l+'>span','',t])});
+/* gk2ux1: konu bir örneğin kendisiyse o örnek seçili (aria-pressed; şerit bu sayede kalır, studyo-gorsel.css); sayaç %80'den (240) sonra görünür.
+   Kabuk #konu-sayac'ı her değişimde (yazma, örnek, aktarım, geri yükleme) yeniden yazar; gözlemci yeter */
+function konuDurum(){
+  var k=$('#konu'),sy=$('#konu-sayac');if(!k)return;var v=k.value.trim();
+  Array.prototype.forEach.call(d.querySelectorAll('#form .gs-ornek-kay>button,#d-bos .st-ornek'),function(b){b.setAttribute('aria-pressed',v&&b.getAttribute('data-konu')===v?'true':'false')});
+  if(sy&&sy.parentNode)sy.parentNode.toggleAttribute('data-sayac',v.length>=240);
+}
 function metinYaz(liste,tek){liste.forEach(function(m){var e=$(m[0]);if(!e)return;var k=m[0]+'|'+m[1],v=m[1]?e.getAttribute(m[1]):e.textContent;
   if(!(k in ASIL))ASIL[k]=v;var y=tek?m[2]:ASIL[k];if(v===y)return;if(m[1])e.setAttribute(m[1],y);else e.textContent=y})}
 /* formdaki seçimi (length radyosu) segmente, "Slayt sayısı"na ve metinlere yansıtır; form change ve açılışta */
@@ -74,7 +85,7 @@ function bicimYaz(){
   var fs=$('#gs-uzunluk');if(fs)fs.hidden=tek;
   /* boş durum örneğinin arkasındaki karusel yığını (hayalet kartlar) tek görselde çizilmez: studyo-gorsel.css #d-bos[data-bicim=tek] */
   var bos=$('#d-bos');if(bos){if(tek)bos.setAttribute('data-bicim','tek');else bos.removeAttribute('data-bicim')}
-  metinYaz(BICIM_METIN,tek);
+  metinYaz(BICIM_METIN,tek);konuDurum();
   /* kvux2 AK-C2: #gs-uret-ad biçimin adını aldı; sonuç ekrandaysa kabuk yine "Yeniden üret" yazar, sonuç kalkınca bu ad döner */
   if(typeof S.uretEtiket==='function')S.uretEtiket();
 }
@@ -100,6 +111,7 @@ if(BIC){
   /* kit yüklenmediyse (segment bağlanmadı) tıklama yine çalışır */
   BIC.addEventListener('click',function(e){if(typeof BIC.ckSec==='function')return;var b=e.target.closest('[role="radio"]');if(b&&BIC.contains(b))bicimSec(b.getAttribute('data-deger'))});
   form.addEventListener('change',bicimYaz);
+  if($('#konu-sayac')&&window.MutationObserver)new MutationObserver(konuDurum).observe($('#konu-sayac'),{childList:true,characterData:true,subtree:true});
   bicimYaz();
   window.addEventListener('load',bicimYaz);
 }

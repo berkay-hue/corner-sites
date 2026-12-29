@@ -476,7 +476,7 @@ function ornekKur(){
   etiketYaz();
   cer.appendChild(cv);cer.appendChild(el('span','kr-rozet',T('Örnek','Sample')));fig.appendChild(cer);
   var cap=el('figcaption','kr-ornek-alt');
-  cap.appendChild(el('span',null,VID?T('Örnek önizleme · taslağın böyle oynar','Sample preview · your draft plays like this'):T('Örnek önizleme · slaytların böyle görünür','Sample preview · your slides look like this')));
+  cap.appendChild(el('span',null,VID?T('Örnek önizleme · taslağın böyle oynar','Sample preview · your draft plays like this'):T('Slaytların böyle görünür','Your slides look like this')));
   var tg=dugme('btn-hafif btn-kucuk kr-ikon-d',null,null,'');cap.appendChild(tg);fig.appendChild(cap);
   var ornekler=bos.querySelector('.st-ornekler');bos.insertBefore(fig,ornekler||null);
 
@@ -485,7 +485,7 @@ function ornekKur(){
   function dugmeYaz(){tg.textContent='';tg.appendChild(ikon(calis?'dur':'oynat',calis?'':'ikon-dolu'));var e=calis?T('Örneği duraklat','Pause sample'):T('Örneği oynat','Play sample');tg.setAttribute('aria-label',e);ipucuVer(tg,e)}
   function bas(){
     if(VID){if(oyn)oyn.resume()}
-    else{clearInterval(zam);if(tekO)return;zam=setInterval(function(){i=(i+1)%p.scenes.length;ciz()},2400)}
+    else{clearInterval(zam);if(tekO)return;/* gk2ux1: <1024'te boş önizleme görünmez; görünmeyen tuvale çizim yok */zam=setInterval(function(){if(!cv.clientWidth)return;i=(i+1)%p.scenes.length;ciz()},2400)}
   }
   function dur(){if(VID){if(oyn)oyn.pause()}else clearInterval(zam)}
   if(VID){
