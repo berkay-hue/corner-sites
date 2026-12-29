@@ -351,7 +351,7 @@ test("7 UX-7: açık diyalogda .btn-ana amber, sayfanın birincili nötr, forced
 test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açma/kaydetme, meta ve yayın düğmesi işlevleri bayt bayt aynı; yeni kod hak/fiyat/viral alanına girmez", () => {
   const kd = KOD.slice(KOD.indexOf("var KOTA_DOLU_M="), KOD.indexOf(";", KOD.indexOf("var KOTA_DOLU_M=")) + 1);
   const bek = { "function kotaCiz(": "98ba86e7b27e2604", "function kilitGoster(": "410a1d54c5fa2c5c" /* ktux13: kilit kartında başlık "Kütüphane"ye döner (baslikAyarla) + geri bağlantısı odağı; kilit metni aynı */, "function videoKoru(": "9c1a0d289f89b52a", "function indir(": "347ee4a98c7f5888",
-    "function duzAc(": "ebb59b97912df549", "function metaYaz(": "9bdd39e613bba76b" /* kt2ux5: dar ekranda boyut en×boydan önce (metaYaz(v,kisa)); geniş sıra aynı */, "function yayinDugme(": "bf8406a56d4da0c2" };
+    "function duzAc(": "ebb59b97912df549", "function metaYaz(": "e75aa2793d126a8f" /* kt2ux5: boyut her genişlikte en×boydan önce */, "function yayinDugme(": "bf8406a56d4da0c2" };
   for (const [b, h] of Object.entries(bek)) assert.equal(hsh(kes(KOD, b)), h, b);
   assert.equal(hsh(kd), "26f412e1ffe6fbad", "KOTA_DOLU_M");
   const yeni = KOD.slice(KOD.indexOf("function onizlenir("), KOD.indexOf("function indir("));

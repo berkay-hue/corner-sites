@@ -159,7 +159,7 @@ test("2 Ç3: aracDuzen — ≤560'ta tür süzgeci satırın sonunda (DOM = gör
   assert.equal(belge.activeElement, r);
   darMi = false; ctx.f();
   assert.deepEqual(arac.cocuk.map((x) => x.ad), ["turG", "araK", "siraA", "digerA", "aracSag"]);
-  assert.ok(/\n  aracDuzen\(\);\n/.test(KOD) && KOD.includes("  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(function(b){kucukErisim(b)});aracDuzen();metaDuzen()};") /* ktux11: Seç kipinde küçük resim sekme dışı kalır */, "ilk çizimde ve eşik değişince (önce açık ⋯ paneli kapanır)");
+  assert.ok(/\n  aracDuzen\(\);\n/.test(KOD) && KOD.includes("  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(function(b){kucukErisim(b)});aracDuzen()};") /* ktux11: Seç kipinde küçük resim sekme dışı kalır */, "ilk çizimde ve eşik değişince (önce açık ⋯ paneli kapanır)");
   /* çöp görünümünden dönüşte arama ve Sırala ⋯'ten önce yerine döner */
   assert.ok(KOD.includes("else{arac.insertBefore(araK,digerA);arac.insertBefore(siraA,digerA)}"));
 });

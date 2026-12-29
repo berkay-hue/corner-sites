@@ -1,6 +1,6 @@
 /* varlik-sayfa.js?v=f52 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
-   f52 (kt2ux5 inceleme): son ?v artışı, kod aynı.
-   f51 (kt2ux5): ≤560 px kart metası Tür · süre · boyut · en×boy; PDF/video karesinde uzantı (.vk-uzanti); arama, süzgeç ve sıralama
+   f52 (kt2ux5 inceleme): boyut her genişlikte en×boydan önce (tek sıra).
+   f51 (kt2ux5): kart metası Tür · süre · boyut · en×boy; PDF/video karesinde uzantı (.vk-uzanti); arama, süzgeç ve sıralama
    beklemesi kartları soldurur, "Daha fazla" ve sessiz tazeleme soldurmaz (.vk-izgara--sessiz). Yeni dize yok (uzantı çevrilmez).
    f50 (kt2ux4): #marka-kit gelişinde kit satırı bir kez kaydırılır, odak özet satırında, ızgara itilmez. Partide tek logo varsa ve
    kitte logo yoksa bitiş toast'ında ya da hatalı partinin özetinde "Marka kitine ekle". Boş kütüphanede yuvada "Logo yükle" önce.
@@ -758,16 +758,13 @@ window.smcKutuphaneBasla=function(a){
   /* ktux7 (UX-10): video süresi m:ss (saatlikse s:dd:ss); geçersiz/boş süre (WebM'de NULL olabilir) → '' */
   function sureYaz(x){var s=Number(x);if(x==null||x===''||!isFinite(s)||s<=0)return '';s=Math.max(1,Math.round(s));
     var h=Math.floor(s/3600),m=Math.floor(s%3600/60),n=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(n<10?'0':'')+n}
-  /* meta tek satır: Tür · süre (video) · en×boy · boyut — veri yoksa parça atlanır */
-  /* kt2ux5 (UX-5): kisa = ≤560 kart sırası Tür · süre · boyut · en×boy (sığmazsa kesilen parça en×boy olur, boyut okunur kalır) */
-  function metaYaz(v,kisa){var p=[TUR_AD[v.tur]||str(v.tur)],w=Number(v.en),h=Number(v.boy),b=V.boyutYaz(v.boyut,DIL);
+  /* meta tek satır: Tür · süre (video) · boyut · en×boy — veri yoksa parça atlanır.
+     kt2ux5 (UX-5): boyut en×boydan önce; satır sığmazsa kesilen parça en×boy olur, boyut okunur kalır */
+  function metaYaz(v){var p=[TUR_AD[v.tur]||str(v.tur)],w=Number(v.en),h=Number(v.boy);
     if(v.tur==='video'){var su=sureYaz(v.sure);if(su)p.push(su)}
-    if(kisa)p.push(b);
+    p.push(V.boyutYaz(v.boyut,DIL));
     if(v.en!=null&&v.boy!=null&&w>0&&h>0&&isFinite(w)&&isFinite(h))p.push(Math.round(w)+'×'+Math.round(h));
-    if(!kisa)p.push(b);return p.join(' · ')}
-  /* kt2ux5: ekran eşiği değişince kart metaları yeni sırayla yazılır; kart yeniden kurulmaz */
-  function metaDuzen(){S.ogeler.forEach(function(v){var k=izgara.querySelector('.vk-kart[data-id="'+Number(v.id)+'"] .vk-meta--ozet'),m;
-    if(!k)return;m=metaYaz(v,dar());if(k.textContent!==m){k.textContent=m;k.title=m}})}
+    return p.join(' · ')}
   /* ktux7 (UX-10): göreli tarih — smc-hesap.js goreTarih ile aynı hesap (takvim günü farkı; bugün "Bugün 14:20", dün "Dün", 2–6 gün
      "3 gün önce", 7+ kısa tarih "21 Ara", başka yılsa yıl; gelecek = bugün). Sunucu zamanı zamanMs ile (SQLite UTC). {metin, tam, iso} */
   function goreTarih(x,simdi){try{var t=zamanMs(x);if(!isFinite(t))return null;var dt=new Date(t),b=simdi==null?new Date():new Date(simdi),Lc=EN?'en-GB':'tr-TR',
@@ -799,7 +796,7 @@ window.smcKutuphaneBasla=function(a){
     var g=el('div','vk-govde');
     /* ktux7 (UX-1/UX-10): ad en çok 2 satır (C), tam ad title'da ve metinde; meta tek satır (taşarsa …, tam metin title'da);
        ikinci ince satır göreli tarih (C: yalnız ≥561) */
-    var meta=metaYaz(v,dar()),gt=goreTarih(v.created_at),tp=null;
+    var meta=metaYaz(v),gt=goreTarih(v.created_at),tp=null;
     if(gt){tp=el('p','vk-meta vk-tarih');tp.appendChild(el('time',null,gt.metin,{datetime:gt.iso,title:gt.tam}))}
     ekle(g,el('p','vk-ad',ad,{title:ad}),el('p','vk-meta vk-meta--ozet',meta,{title:meta}),tp,
       !hazir&&!suren?el('p','vk-meta',L('24 saat içinde kendiliğinden silinir','Removed automatically within 24 hours')):null);
@@ -1541,7 +1538,7 @@ window.smcKutuphaneBasla=function(a){
     var h=od===digerCop&&gorunurMu(copB)?copB:gorunurMu(secKipB)?secKipB:gorunurMu(copB)?copB:null;
     if(h)h.focus();else odakYedek();
   }
-  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(function(b){kucukErisim(b)});aracDuzen();metaDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
+  if(darMq){var darDegis=function(){digerKapat();if(!S.secKip)$$('button.vk-kucuk',izgara).forEach(function(b){kucukErisim(b)});aracDuzen()};if(typeof darMq.addEventListener==='function')darMq.addEventListener('change',darDegis);else if(typeof darMq.addListener==='function')darMq.addListener(darDegis)}
   araI.addEventListener('input',function(){clearTimeout(araZ);araZ=setTimeout(araUygula,300)});
   araI.addEventListener('search',function(){clearTimeout(araZ);araUygula()});
   araI.addEventListener('keydown',function(e){if(e.key==='Escape'&&araI.value){e.preventDefault();araTemizle()}});

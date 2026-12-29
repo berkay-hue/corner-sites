@@ -1,5 +1,5 @@
 // node --test src/smc-kutuphane-kt2ux5.test.mjs — Kütüphane kt2ux5 (29.12): kart görünümü. Yalnız istemci (varlik-sayfa.js f52, varlik.css f43).
-// 1 UX-1 11rem ızgara · 2 UX-2 büyük tür simgesi + uzantı · 3 UX-6 kaynaksız img · 4 UX-5 dar meta sırası · 5 UX-11 logo daması
+// 1 UX-1 11rem ızgara · 2 UX-2 büyük tür simgesi + uzantı · 3 UX-6 kaynaksız img · 4 UX-5 meta sırası · 5 UX-11 logo daması
 // · 6 HI-3 bekleme soldurması · korunan düğme sırası · ?v
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -108,23 +108,13 @@ test("3 UX-6: adresi olmayan img görünmez", () => {
   assert.equal(im[0].getAttribute("src"), null, "kart kurulurken src yok");
 });
 
-test("4 UX-5: ≤560 Tür · süre · boyut · en×boy; geniş sıra aynı; eşik değişince yalnız metin yazılır", () => {
+test("4 UX-5: meta her genişlikte Tür · süre · boyut · en×boy; title tam metin; önizleme aynı satır", () => {
   const v = oge1({ tur: "video", mime: "video/mp4", sure: 42, en: 1920, boy: 1080 }), g = oge1({ tur: "gorsel", en: 1080, boy: 1080 }), p = oge1({ tur: "pdf", mime: "application/pdf" });
-  for (const en of [false, true]) {
-    const G = en ? "Image" : "Görsel";
-    for (const [dar, bek] of [[true, ["Video · 0:42 · 2 MB · 1920×1080", G + " · 2 MB · 1080×1080", "PDF · 2 MB"]], [false, ["Video · 0:42 · 1920×1080 · 2 MB", G + " · 1080×1080 · 2 MB", "PDF · 2 MB"]]]) {
-      const k = kartKur({ en, dar });
-      [v, g, p].forEach((x, i) => { const m = sinifli(k.kart(x), "vk-meta--ozet")[0]; assert.equal(m.textContent, bek[i]); assert.equal(m.getAttribute("title"), bek[i]); });
-    }
-    assert.equal(kartKur({ en, dar: true }).metaYaz(v), "Video · 0:42 · 1920×1080 · 2 MB", "önizleme penceresi (tek değişken) geniş sırayı korur");
+  for (const en of [false, true]) for (const dar of [false, true]) {
+    const k = kartKur({ en, dar }), bek = ["Video · 0:42 · 2 MB · 1920×1080", (en ? "Image" : "Görsel") + " · 2 MB · 1080×1080", "PDF · 2 MB"];
+    [v, g, p].forEach((x, i) => { const m = sinifli(k.kart(x), "vk-meta--ozet")[0]; assert.equal(m.textContent, bek[i]); assert.equal(m.getAttribute("title"), bek[i]); assert.equal(k.metaYaz(x), bek[i]); });
   }
-  let dar = false, yazim = 0;
-  const m = { _t: "Video · 0:42 · 1920×1080 · 2 MB", title: "", get textContent() { return this._t; }, set textContent(x) { yazim++; this._t = x; } }, sor = [];
-  const c = vm.createContext({ S: { ogeler: [v, g] }, dar: () => dar, izgara: { querySelector: (s) => { sor.push(s); return s.includes('"7"') && sor.length % 2 ? m : null; } }, str: String, DIL: "tr", TUR_AD: { video: "Video", gorsel: "Görsel" }, V: { boyutYaz: () => KB } });
-  vm.runInContext(["sureYaz", "metaYaz", "metaDuzen"].map((x) => kes(KOD, "function " + x + "(")).join("\n") + ";this.f=metaDuzen", c);
-  c.f(); assert.equal(yazim, 0, "aynı metin yeniden yazılmaz");
-  dar = true; c.f(); assert.equal(yazim, 1); assert.equal(m._t, "Video · 0:42 · 2 MB · 1920×1080"); assert.equal(m.title, m._t);
-  assert.ok(KOD.includes("aracDuzen();metaDuzen()};if(typeof darMq.addEventListener"), "eşik dinleyicisine bağlı");
+  assert.ok(!KOD.includes("metaDuzen"), "sıra genişliğe bağlı değil");
 });
 
 test("5 UX-11: dama yalnız yüklenmiş logo karesinde, iki yüzey belirtecinden; forced-colors'ta kalkar", () => {
