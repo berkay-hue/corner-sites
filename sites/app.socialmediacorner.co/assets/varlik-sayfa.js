@@ -505,7 +505,14 @@ window.smcKutuphaneBasla=function(a){
   atlaA.addEventListener('click',function(e){e.preventDefault();
     if(!dahaB.hidden){dahaB.focus();return}
     sonP.textContent=L('Listenin sonu. ','End of list. ')+sonucMetni(gorunen().length);sonP.focus()});
-  sonP.addEventListener('blur',function(){sonP.textContent=''});
+  /* pencere değişince odak sonP'de kalır: metin silinmez (dönünce boş öğede kalınmasın) */
+  sonP.addEventListener('blur',function(){if(d.activeElement!==sonP)sonP.textContent=''});
+  /* odaktaki bağlantı gizlenirken odak body'ye düşmez: arama kutusuna, o kullanılamıyorsa başlığa */
+  function atlaGizle(g){
+    if(atlaA.hidden===g)return;
+    if(g&&d.activeElement===atlaA){if(gorunurMu(araI)&&!araI.disabled)araI.focus();else odakYedek()}
+    atlaA.hidden=g;
+  }
   ekle(ana,bas,kotaYon,kitAc,arac,izgara,bos,bosCop,dahaB,sonP,secBar);
 
   /* ---- K2: Çöp kutusu görünümü (sayfa içi; /kutuphane?cop=1, /en/library?trash=1) ----
@@ -768,7 +775,7 @@ window.smcKutuphaneBasla=function(a){
   }
   /* kt2ux6 (HI-6): gelmeyen küçük resim 5 sn ve 30 sn sonra yeniden gözleme alınır (en çok iki kez; ekranda değilse görünür olunca istenir).
      V durum kodunu vermez, bu yüzden 404 ve 401 de aynı sınıra takılır: kart başına en çok 3 istek. 'online' olayında ağ hatasıyla boş
-     kalanlar baştan, sunucu hatasında bekleyenler kalan haklarıyla hemen istenir; hakkı bitmiş sunucu hatası istenmez. Sayfadan düşen
+     kalanlar baştan, sunucu hatasında bekleyenler kalan haklarıyla hemen istenir; hakkı bitmiş olan olay başına tek kez istenir (zamanlayıcı kurulmaz). Sayfadan düşen
      kartların zamanlayıcısı her ızgara/çöp çiziminde (kucukEle) ve pagehide'da silinir */
   var KUCUK_ARA=[5000,30000],kucukEksik=new Map();
   function kucukHata(img,e){
@@ -779,7 +786,6 @@ window.smcKutuphaneBasla=function(a){
   }
   function kucukEle(hepsi){kucukEksik.forEach(function(k,img){if(hepsi===true||!img.isConnected){clearTimeout(k.z);kucukEksik.delete(img)}})}
   window.addEventListener('online',function(){kucukEle();kucukEksik.forEach(function(k,img){
-    if(!k.ag&&!k.z)return;
     if(k.ag)k.n=0;
     if(k.yolda)return;
     clearTimeout(k.z);k.z=0;kucukGozle(img)})});
@@ -906,7 +912,7 @@ window.smcKutuphaneBasla=function(a){
   }
   /* Puan turu (f11): ilk yüklemede boş alan yerine 8 kartlık iskelet (ekran okuyucuya kapalı; durum satırı söyler) */
   function iskeletCiz(){
-    izgara.textContent='';bos.hidden=true;atlaA.hidden=true;
+    izgara.textContent='';bos.hidden=true;atlaGizle(true);
     for(var i=0;i<8;i++)izgara.appendChild(ekle(el('li','vk-kart vk-kart--iskelet',null,{'aria-hidden':'true'}),
       el('span','ck-iskelet vk-iskelet-kucuk'),el('span','ck-iskelet ck-iskelet--metin ck-iskelet--w80'),el('span','ck-iskelet ck-iskelet--metin ck-iskelet--w40')));
     durum.textContent=L('Dosyalar yükleniyor…','Loading files…');
@@ -925,7 +931,7 @@ window.smcKutuphaneBasla=function(a){
     S.secili.forEach(function(id){if(!var_.has(id))S.secili.delete(id)});
     var gor=gorunen(),filtre=!!(S.tur||S.ara);
     kucukKoru();kucukEle();
-    if(atlaA.hidden!==!gor.length)atlaA.hidden=!gor.length;
+    atlaGizle(!gor.length);
     /* kt2ux2: silme yanıtı gelmeden boş kart açılmaz (silinemezse kart geri gelir; sonraki sayfa varsa liste arkasından gelir) */
     var kalan=S.ogeler.filter(kalir).length;
     bosCiz(gor.length||kalan<S.ogeler.length?'':!kalan&&!filtre?'ilk':'suz');

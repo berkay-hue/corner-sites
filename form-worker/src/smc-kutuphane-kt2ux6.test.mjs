@@ -57,11 +57,12 @@ test("2 HI-6: 500 sonra 200 — ilk yeniden deneme 5. saniyede gözleme alınır
   assert.equal(a.src, "blob:y"); assert.equal(t.ctx.eksik.size, 0); assert.equal(t.zaman.size, 0);
 });
 
-test("2 HI-6: kalıcı hata (404/401) en çok 3 istek: 5 sn, 30 sn, sonra durur; online yeniden istemez", async () => {
+test("2 HI-6: kalıcı hata (404/401) en çok 3 istek: 5 sn, 30 sn, sonra durur; online olay başına tek istek verir, zamanlayıcı kurmaz", async () => {
   const t = sahne(), a = t.img("1"); t.yanit = durum; t.ctx.yukle(a); await mikro();
   const s = []; while (t.zaman.size) { s.push(t.saat()); await t.gor(); }
   assert.deepEqual(s, [5000, 30000]); assert.equal(t.istek.length, 3);
-  for (let i = 0; i < 3; i++) t.olay.online(); await t.gor(); assert.equal(t.istek.length, 3);
+  for (let i = 1; i <= 3; i++) { t.olay.online(); await t.gor(); assert.equal(t.istek.length, 3 + i); assert.equal(t.zaman.size, 0); }
+  t.yanit = () => Promise.resolve("blob:s"); t.olay.online(); await t.gor(); t.kareCal(); assert.equal(a.src, "blob:s", "sunucu düzelince dolar"); assert.equal(t.ctx.eksik.size, 0);
 });
 
 test("2 HI-6: online — ağ hatasıyla boş kalan (hakkı bitmiş olsa da) hemen istenir; yoldaki istek ikilenmez", async () => {
@@ -84,20 +85,23 @@ test("2 HI-6: zamanlayıcı sızmaz — düşen kart kucukEle'de, hepsi pagehide
 test("3 UX-7: bağlantı araç satırında; hedef görünür 'Daha fazla', yoksa sonuç satırı; TR/EN", () => {
   for (const en of [false, true]) {
     const k = [], dug = (ad) => ({ ad, hidden: false, focus() { k.push(ad); }, addEventListener(o, f) { this[o] = f; } });
-    const son = dug("son"), daha = dug("daha"), atla = dug("atla"); let arg;
-    const c = vm.createContext({ L: (tr, e) => (en ? e : tr), arac: { appendChild: (x) => assert.equal(x, atla) }, dahaB: daha, gorunen: () => [1, 2], sonucMetni: (n) => n + (en ? " files" : " dosya"),
+    const d = { activeElement: null }, son = dug("son"), daha = dug("daha"), atla = dug("atla"); let arg;
+    const ara = dug("ara"); const c = vm.createContext({ d, araI: ara, gorunurMu: (x) => !x.hidden, odakYedek: () => k.push("baslik"), L: (tr, e) => (en ? e : tr), arac: { appendChild: (x) => assert.equal(x, atla) }, dahaB: daha, gorunen: () => [1, 2], sonucMetni: (n) => n + (en ? " files" : " dosya"),
       el: (tag, cls, txt, oz) => { if (tag === "a") { arg = { cls, txt, oz }; return atla; } assert.equal(cls, "sr vk-son"); assert.equal(oz.tabindex, "-1"); return son; } });
     vm.runInContext(parca("var atlaA=", "ekle(ana,bas,"), c);
     assert.equal(atla.hidden, true, "başta kapalı"); assert.equal(arg.txt, en ? "Skip to end of file list" : "Dosya listesinin sonuna geç"); assert.equal(arg.cls, "ck-atla vk-atla"); assert.equal(arg.oz.href, "#vk-daha");
     let dur = 0; const e = { preventDefault: () => dur++ };
     atla.click(e); assert.deepEqual(k, ["daha"]); daha.hidden = true; atla.click(e); assert.deepEqual(k, ["daha", "son"]); assert.equal(dur, 2, "adres çubuğuna # yazılmaz");
-    assert.equal(son.textContent, en ? "End of list. 2 files" : "Listenin sonu. 2 dosya"); son.blur(); assert.equal(son.textContent, "");
+    assert.equal(son.textContent, en ? "End of list. 2 files" : "Listenin sonu. 2 dosya"); d.activeElement = son; son.blur(); assert.notEqual(son.textContent, "", "pencere değişimi metni silmez"); d.activeElement = null; son.blur(); assert.equal(son.textContent, "");
+    k.length = 0; c.atlaGizle(false); assert.equal(atla.hidden, false); c.atlaGizle(true); assert.deepEqual(k, [], "odakta değilken odak taşınmaz");
+    c.atlaGizle(false); d.activeElement = atla; c.atlaGizle(true); assert.deepEqual(k, ["ara"]); assert.equal(atla.hidden, true);
+    c.atlaGizle(false); ara.disabled = true; c.atlaGizle(true); assert.deepEqual(k, ["ara", "baslik"]);
   }
 });
 
 test("3 UX-7: liste boşken ve iskelette gizli; CSS kitin gizli bağlantısı, >= 44 px, yalnız odakta tıklanır", () => {
-  assert.ok(KOD.includes("if(atlaA.hidden!==!gor.length)atlaA.hidden=!gor.length;"), "yalnız değişince yazılır");
-  assert.ok(KOD.includes("izgara.textContent='';bos.hidden=true;atlaA.hidden=true;"), "iskelet");
+  assert.ok(KOD.includes("atlaGizle(!gor.length);"), "ızgara");
+  assert.ok(KOD.includes("izgara.textContent='';bos.hidden=true;atlaGizle(true);"), "iskelet");
   assert.match(KIT, /\.ck-atla\s*\{/); assert.match(CSS, /\.vk-atla\[hidden\]/);
   assert.match(CSS, /\n\.vk-atla\{[^}]*min-height:var\(--dokunma\)/); assert.match(CSS, /\n\.vk-atla:not\(:focus\)\{clip-path:inset\(50%\);pointer-events:none\}/);
   assert.match(CSS, /\n\.vk-arac\{position:relative;/);

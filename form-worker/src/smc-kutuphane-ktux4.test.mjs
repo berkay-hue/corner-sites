@@ -45,10 +45,10 @@ function eklef(ust, ...c) { c.forEach((x) => x && ust.appendChild(x)); return us
 /* ---------- 1 UX-4: bekleme kipi ---------- */
 function baslatKur({ en = false, karar = "bilinmiyor", ornek = false } = {}) {
   const els = { ana: oge("ana"), yukA: oge("yukA"), arac: oge("arac"), kitAc: oge("kitAc"), izgara: oge("izgara"), durum: oge("durum"), bos: oge("bos"), bosT: oge("bosT"), kilitK: oge("kilitK"), siraA: oge("siraA") };
-  els.atlaA = oge("atlaA"); els.kilitK.hidden = true;
+  els.kilitK.hidden = true;
   const cagri = [], dinle = {}, zaman = [];
   const ctx = vm.createContext({ ...els, L: Lf(en), el: elf, ekle: eklef, a: { ORNEK: ornek }, S: { ogeler: [], gorunum: "ana" }, VC: { destek: () => true }, window: {},
-    kuKarar: () => karar, urlOku: () => cagri.push("urlOku"), gorunumAyarla: () => cagri.push("gorunum"), yukleListe: (x) => cagri.push("liste:" + x),
+    atlaGizle: () => {}, kuKarar: () => karar, urlOku: () => cagri.push("urlOku"), gorunumAyarla: () => cagri.push("gorunum"), yukleListe: (x) => cagri.push("liste:" + x),
     kilitGoster: () => { cagri.push("kilit"); ctx.bekleKip(false); }, ciz: () => cagri.push("ciz"),
     setTimeout: (f, ms) => { zaman.push(ms); return zaman.length; }, clearTimeout: (z) => cagri.push("temizle:" + z),
     d: { addEventListener: (t, f) => { dinle[t] = f; } } });
