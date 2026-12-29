@@ -4,7 +4,7 @@
    Yalnız yer ayırır: duvarı, metnini ve üret kilidini kabuk yazar. Hakkı olan hesapta, misafirde ve hatada işaret hiç yazılmaz.
    "Bitti" kuralı ve kapsam kabuktaki hakAl + ayBilgi + duvarSc ile aynıdır (test ikisini aynı yanıtlarla karşılaştırır). */
 (function(){
-  var H=document.documentElement,AD='data-gs-duvar',ist=window.smcHakIstek,t=0;
+  var H=document.documentElement,AD='data-gs-duvar',BEKLE=15000,ist=window.smcHakIstek,t=0;
   if(!ist||typeof ist.ilk!=='function')return;
   function kaldir(){clearTimeout(t);H.removeAttribute(AD)}
   /* hak bitmediyse '' */
@@ -24,11 +24,13 @@
   var RE=/^[A-Za-z0-9_-]{43}$/,tok='';
   ['sessionStorage','localStorage'].some(function(k){try{var v=window[k].getItem('smc-oturum')||'';if(v.charAt(0)==='{')v=JSON.parse(v).token;if(typeof v==='string'&&RE.test(v)){tok=v;return true}}catch(e){}return false});
   var s=tok&&!sonucVar()?ist.ilk(tok):null,bitti=false;if(!s)return;
-  /* kabuk hakkı öğrendi: duvar aynı karede gelir, yer tutucu biter. Kabuk hiç gelmezse 8 sn sonra iskelet kalkar */
+  /* kabuk hakkı öğrendi: duvar aynı karede gelir, yer tutucu biter. Kabuk hiç gelmezse (BEKLE: kabuğun 10 sn'lik hak süresinden uzun)
+     iskelet kalkar; kişi o an formda yazıyorsa yazmayı bitirene dek kalır, form elinin altından kaymaz */
   function son(){bitti=true;kaldir()}
   document.addEventListener('studyo:hak',son);
   window.addEventListener('pageshow',function(e){if(e.persisted)son()});
   /* yanıt geç geldi ve kişi formda yazıyorsa form altından çekilmez: duvar gelene dek yer aynı kalır */
   function yaziyor(){var f=document.getElementById('form');return !!(f&&f.contains(document.activeElement))}
-  s.then(function(r){var k=bitti?'':kapsam(r);if(!k||yaziyor())return;H.setAttribute(AD,k);t=setTimeout(son,8000)},function(){});
+  function bak(){if(yaziyor())t=setTimeout(bak,1000);else son()}
+  s.then(function(r){var k=bitti?'':kapsam(r);if(!k||yaziyor())return;H.setAttribute(AD,k);t=setTimeout(bak,BEKLE)},function(){});
 })();

@@ -31,17 +31,17 @@ async function ac(yanit, o = {}) {
   w.window = w;
   if (!o.istekYok) w.smcHakIstek = Object.assign(() => ({}), { ilk: (t) => { sayac.ilk++; assert.equal(t, TOK); return yanit === null ? null : yanit instanceof Error ? Promise.reject(yanit) : o.gec ? o.gec.then(() => yanit) : Promise.resolve(yanit); } });
   vm.runInNewContext(JS, w); if (!o.gec) await dur();
-  return { al: () => ozn["data-gs-duvar"], din, pen, sayac, sure };
+  return { odakla: (v) => { doc.activeElement = v ? alan : {}; }, al: () => ozn["data-gs-duvar"], din, pen, sayac, sure };
 }
 
 /* ================= sayfa ================= */
 test("1) iki sayfada betik giris-kapisi.js'ten hemen sonra, gövdeden önce ve eşzamanlı; başka sayfada yok", () => {
   assert.ok(existsSync(new URL("assets/studyo-gorsel-erken.js", S)));
   for (const [ad, h] of SAYFA) {
-    assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f1"><\/script>/, ad);
+    assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f2"><\/script>/, ad);
     assert.equal(h.split("studyo-gorsel-erken.js").length, 2, ad);
     assert.ok(h.indexOf("studyo-gorsel-erken.js") < h.indexOf("<body"), ad);
-    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f25"'), ad); assert.ok(!h.includes("studyo-gorsel.css?v=f24"), ad);
+    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f26"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-5]"|studyo-gorsel-erken\.js\?v=f1"/.test(h), ad);
     /* duvar formdan sonraki .st-onizle'nin doğrudan çocuğu ve gizli başlar: iskelet kuralı buna dayanır */
     assert.match(h, /class="st-yuzey st-durum-k" id="d-duvar" hidden/, ad);
   }
@@ -72,10 +72,13 @@ test("3) misafirde ve son sonuç açılacaksa hak yanıtına bakılmaz; hata ve 
   assert.equal((await ac(BITTI, { misafir: true, oturum: { "smc-oturum": JSON.stringify({ token: TOK }) } })).al(), "plan", "eski JSON biçimi");
 });
 
-test("4) yer tutucu biter: kabuk hakkı öğrenince, bfcache dönüşünde, kabuk hiç gelmezse 8 sn sonra", async () => {
+test("4) yer tutucu biter: kabuk hakkı öğrenince, bfcache dönüşünde, kabuk hiç gelmezse 15 sn sonra (yazan kişi beklenir)", async () => {
   const a = await ac(BITTI); a.din["studyo:hak"](); assert.equal(a.al(), undefined); assert.equal(a.sure[0].bitti, true);
   const b = await ac(BITTI); b.pen.pageshow({ persisted: false }); assert.equal(b.al(), "plan"); b.pen.pageshow({ persisted: true }); assert.equal(b.al(), undefined);
-  const c = await ac(BITTI); assert.equal(c.sure[0].ms, 8000); c.sure[0].f(); assert.equal(c.al(), undefined);
+  const c = await ac(BITTI); assert.equal(c.sure[0].ms, 15000); c.sure[0].f(); assert.equal(c.al(), undefined);
+  /* süre dolduğunda kişi formda yazıyorsa iskelet kalır, yazmayı bitirince kalkar */
+  const y = await ac(BITTI); y.odakla(true); y.sure[0].f(); assert.equal(y.al(), "plan"); assert.equal(y.sure[1].ms, 1000);
+  y.odakla(false); y.sure[1].f(); assert.equal(y.al(), undefined); assert.equal(y.sure.length, 2);
   /* kabuk yanıttan önce davrandıysa geç gelen yanıt işareti geri getirmez */
   let ver; const gec = new Promise((r) => { ver = r; }), d = await ac(BITTI, { gec }); d.din["studyo:hak"](); ver(); await dur(); assert.equal(d.al(), undefined);
 });
@@ -105,7 +108,7 @@ test("7) yer yalnız <1024 px'te ve işaret varken ayrılır; son yerleşimin gk
   while ((i = D.indexOf("@media", i)) >= 0) { let n = 0, k = D.indexOf("{", i); for (; ; k++) { if (D[k] === "{") n++; else if (D[k] === "}" && !--n) break; } parca.push(D.slice(i, k + 1)); i = k + 1; }
   const bizim = parca.filter((p) => p.includes("data-gs-duvar"));
   assert.ok(bizim.length >= 5);
-  for (const p of bizim) assert.match(p.slice(0, p.indexOf("{")), /max-width:(1023|349)px/);
+  for (const p of bizim) assert.match(p.slice(0, p.indexOf("{")), /max-width:(1023|379|349)px/);
   assert.equal(bizim.join("").split("data-gs-duvar").length, D.split("data-gs-duvar").length, "medya sorgusu dışında kural yok");
   const b = bizim[0];
   assert.match(b, /\.st-onizle:has\(>#d-duvar\[hidden\]\)\{order:-1;position:relative\}/);
