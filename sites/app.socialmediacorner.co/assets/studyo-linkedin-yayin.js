@@ -34,6 +34,7 @@ var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',indir:'M12 4v11m-5-5 5 5 5-5M5 20h1
 /* L5: kilit studyo-kurgu.js ile aynı çizim; diger = yatay üç nokta (⋯); kuyruk = takvim */
 IK.kilit='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2';IK.diger='M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0';
 IK.kuyruk='M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z';
+IK.linkedin='M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM8 10.5V17M8 7.25v.01M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17';
 function ikon(ad){
   var s=d.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   s.setAttribute('class','ikon');var p=d.createElementNS(NS,'path');p.setAttribute('d',IK[ad]);s.appendChild(p);return s;
@@ -206,6 +207,12 @@ function basla(){
   var kHizli=secenek('hizli',T('Kendin paylaş','Post yourself')),kOto=secenek('oto',T('Otomatik','Auto-post'));
   kHizli.setAttribute('aria-checked','true');kHizli.tabIndex=0;
   kart.appendChild(yf);
+  /* li2ux9 CK-8: otomatik yolda gönderinin hangi hesapta yayınlanacağı ve bağlantı durumu (GET /publish/jobs li_hesap). Bağlı değilse
+     "Hesap bağla" burada, düğmeye basmadan önce; DOM'da gb'den önce olduğu için birincil odur (li2ux2 CK-18). Alan yoksa satır yok */
+  var hs=el('div','li-yy-hesap');hs.id=on+'hesap';hs.hidden=true;
+  var hsAd=el('span','li-yy-hesap-ad'),hsD=el('span','ck-rozet'),hb=el('a','btn btn-ana li-yy-bir');hb.href=BAGLA;hb.setAttribute('data-birincil','');hb.hidden=true;
+  var hsK=el('span','li-yy-hesap-kim');hsK.appendChild(ikon('linkedin'));hsK.appendChild(hsAd);
+  hs.appendChild(hsK);hs.appendChild(hsD);hs.appendChild(hb);kart.appendChild(hs);
   /* seçili yolun tek yardım satırı (L4 C1-1'in durum satırı): kendin paylaşta ne olacağı + ne ineceği; otomatikte nerede/ne zaman + medya */
   var medP=el('p','ipucu li-yy-medya');medP.id=on+'medya';kart.appendChild(medP);
   kHizli.setAttribute('aria-describedby',medP.id);kOto.setAttribute('aria-describedby',medP.id);
@@ -447,10 +454,44 @@ function basla(){
   /* L5 C3-2: otomatikte tek yardım satırı (giriş + medya çelişmez); medya cümlesi yalnız ek ya da stok fotoğraf varken. İnceleme #4: zaman
      söylenmez ("Ne zaman?" altındaki Hemen/Planla satırı söyler; "seçtiğin saatte" + "Hemen: 2 dakika" çelişiyordu) */
   var OTO_BAS=T('Bağlı LinkedIn hesabında kendiliğinden yayınlanır.','Posted automatically on your connected LinkedIn account.');
+  /* li2ux9 CK-8: hesap satırı. Alan gelmediyse (eski worker) ya da tanınmıyorsa null: kart bugünkü gibi. Durum bayat olabilir, paylaş
+     düğmesi kapanmaz; son söz sunucuda. Hata kutusu kendi bağlantısını gösterirken satırın düğmesi ve aynı cümle yinelenmez */
+  var hesap=null,HESAP_DURUM=['bagli','yok','yeniden'];
+  function hesapOku(v){var h=v&&v.li_hesap;hesap=h&&HESAP_DURUM.indexOf(h.durum)>=0?{ad:typeof h.ad==='string'?h.ad.trim():'',durum:h.durum}:null}
+  function kutuBaglar(){return !!cikti.querySelector('a.li-yy-bir')}
+  function hesapYaz(oto){
+    var g=oto&&!!hesap&&!ozetMi(),x=g?hesap.durum:'',b=x==='bagli',y=x==='yeniden';hs.hidden=!g;
+    if(!kilitli)kOto.setAttribute('aria-describedby',(g?hs.id+' ':'')+medP.id);
+    if(!g){hb.hidden=true;return}
+    hsAd.textContent=hesap.ad||(b?T('LinkedIn hesabın','Your LinkedIn account'):T('LinkedIn hesabı','LinkedIn account'));
+    hsD.className='ck-rozet'+(b?' ck-rozet--ok':y?' ck-rozet--uyari':'');
+    hsD.textContent=b?T('Bağlı','Connected'):y?T('Yetki yenilenmeli','Needs re-authorisation'):T('Bağlı değil','Not connected');
+    hb.textContent=y?T('Yeniden bağla','Reconnect'):T('Hesap bağla','Connect account');
+    if((b||kutuBaglar())&&d.activeElement===hb)gorunen().focus();
+    hb.hidden=b||kutuBaglar();
+  }
+  function otoBas(){
+    if(!hesap||hesap.durum==='bagli')return OTO_BAS;
+    if(kutuBaglar())return '';
+    return hesap.durum==='yok'?T('Otomatik yayınlamak için önce LinkedIn hesabını bağla.','Connect your LinkedIn account first to post automatically.')
+      :T('Otomatik yayınlamak için LinkedIn hesabını yeniden bağla.','Reconnect your LinkedIn account to post automatically.');
+  }
+  /* bağlama başka sekmede ya da geri tuşuyla bittiyse satır güncellenir: yalnız hesap bağlı değilken, her dönüşte tek istek */
+  var hesapSor=false;
+  function hesapYenile(){
+    if(hesapSor||is||!hesap||hesap.durum==='bagli'||kart.hidden||!otoMu()||!jeton())return;hesapSor=true;
+    api('GET','/publish/jobs').then(function(y){
+      hesapSor=false;var v=y&&y.data;if(is||!v||!v.ok||!v.li_hesap)return;
+      hesapOku(v);if(hesap&&hesap.durum==='bagli'&&kutuBaglar()){var od=cikti.contains(d.activeElement);sonucSil();if(od)gorunen().focus()}
+      durumYaz();
+    },function(){hesapSor=false});
+  }
+  d.addEventListener('visibilitychange',function(){if(d.visibilityState==='visible')hesapYenile()});
+  if(window.addEventListener)window.addEventListener('pageshow',function(e){if(e.persisted)hesapYenile()});
   function medyaYaz(){
-    var oto=otoMu(),md=oto?medyaDurum():null,m=!oto?hizliMetni():md.neden==='yok'?OTO_BAS:OTO_BAS+' '+otoMedyaMetni(md);
+    var oto=otoMu(),md=oto?medyaDurum():null,ob=otoBas(),m=!oto?hizliMetni():md.neden==='yok'?ob:(ob?ob+' ':'')+otoMedyaMetni(md);
     /* C8-1: karusel biçimi seçilirken medya açıklaması seçimin altında tek satır (bIp); yardım satırında yalnız giriş cümlesi kalır */
-    if(oto&&!bf.hidden){bIp.textContent=otoMedyaMetni(md);m=OTO_BAS}
+    if(oto&&!bf.hidden){bIp.textContent=otoMedyaMetni(md);m=ob}
     /* li2ux2: hızlı paylaş sonucu görünürken adımlar konuşur; bu satır artık görünmeyen paylaş düğmesini anlatır */
     medP.textContent=m;medP.hidden=!m||(!oto&&!hz.hidden);
     belgeYaz(oto&&md.f==='document'?md.e:null);
@@ -533,7 +574,7 @@ function basla(){
       /* li2ux4 Y-1: seçili gün, sonradan eklenen medyayla sınırı aşarsa neden hemen görünür (sonuç kutusu varken kutu söyler) */
       if(!is){if(oz){if(tarihH)hataYaz('')}else if(tarihH||(hata.hidden&&!cikti.firstChild&&tarihNeden()==='uzak'))tarihDenet()}}
     gbEtiket(oto);
-    medyaYaz();
+    hesapYaz(oto);medyaYaz();
   }
   /* L5 C3-3: birincil fiil + sonuç: "Şimdi yayınla" / "24 Ara 10:00’da yayınla"; tarih düzenlenirken güncellenir (boşsa genel ad) */
   function gbMetin(oto){
@@ -561,7 +602,7 @@ function basla(){
     setTimeout(function(){if(!listeGeldi){listeGeldi=true;kuyrukYaz()}},LISTE_BEKLE);
     listeAl().then(function(y){
       var v=y&&y.data;listeGeldi=true;kilitli=!!(v&&v.ok&&v.plan_required);
-      if(v&&v.ok&&Array.isArray(v.platforms)&&v.platforms.indexOf('linkedin')>=0){liste=v;yf.hidden=false;if(kilitli)kilitKur()}
+      if(v&&v.ok&&Array.isArray(v.platforms)&&v.platforms.indexOf('linkedin')>=0){liste=v;yf.hidden=false;hesapOku(v);if(kilitli)kilitKur()}
       kuyrukYaz();durumYaz();
     },function(){listeGeldi=true;kuyrukYaz()});
   }
@@ -778,6 +819,8 @@ function basla(){
       }else{
         /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
         if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}
+        /* li2ux9: hesap bu arada koptuysa satır da sunucunun dediğini söyler */
+        if(hesap&&x.asama==='ac'){if(x.kod==='not_connected')hesap={ad:'',durum:'yok'};else if(x.kod==='reconnect_required')hesap.durum='yeniden'}
         alan=hataGoster(x,g0);
       }
     },function(){hataGoster({kod:'network',durum:0,asama:iz.asama},g0)}).then(function(){

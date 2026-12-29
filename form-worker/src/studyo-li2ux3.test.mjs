@@ -87,9 +87,9 @@ test('DZ-8: açık "Metni ayarla" menüsü varken çubuk yer değiştirmez (men�
   assert.equal(serbest(900, true, true), true, 'yerindeyken açık menü: yerinde kalır');
   assert.equal(serbest(100, false, false), true);
 });
-test('?v: studyo-linkedin.css f52, .js f50; eski sürüm kalmadı (TR + EN)', () => {
+test('?v: studyo-linkedin.css f53, .js f50; eski sürüm kalmadı (TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.ok(s.includes('studyo-linkedin.css?v=f52') && s.includes('studyo-linkedin.js?v=f50'), ad);
+    assert.ok(s.includes('studyo-linkedin.css?v=f53') && s.includes('studyo-linkedin.js?v=f50'), ad);
     assert.ok(!/studyo-linkedin\.(?:css\?v=f4[0-4]|js\?v=f4[0-3])\b/.test(s), ad);
   }
 });

@@ -487,12 +487,28 @@ const ACIK_SQL = (cols = "*") => `SELECT ${cols} FROM publish_jobs WHERE user_id
 export const LIST_SQL = `SELECT * FROM (${ACIK_SQL()})
 UNION ALL SELECT * FROM (SELECT * FROM publish_jobs WHERE user_id = ? AND state IN (${BITTI_STATES.map(() => "?").join(", ")}) ORDER BY id DESC LIMIT ${BITTI_LIMIT})
 ORDER BY id DESC`;
+// li2ux9 (CK-8): paylaş kartı gönderinin hangi LinkedIn hesabında yayınlanacağını düğmeye basmadan yazar. Yalnız oturum sahibinin kendi satırı
+// (user_id = c.user.id; istekten kimlik okunmaz), yalnız ad ve durum: belirteç, kapsam ve kimlikler yanıta girmez. Kararlar iş açma ve onayla
+// aynı: bağlı satır + external_id yoksa "yok" (not_found / not_connected), yazma kapsamı yoksa "yeniden" (reconnect_required). Düşen bağlantı
+// (status error) ve yenilenemeyecek süresi bitmiş belirteç de "yeniden". Okunamazsa alan hiç gelmez, liste yine döner (istemci eskisi gibi çalışır).
+export const LI_HESAP_SQL = `SELECT a.handle, a.status, a.external_id IS NOT NULL AS kimlikli, t.scope,
+  (t.refresh_token IS NULL AND t.expires_at IS NOT NULL AND t.expires_at <= datetime('now')) AS bitti
+FROM social_accounts a LEFT JOIN oauth_tokens t ON t.user_id = a.user_id AND t.platform = a.platform
+WHERE a.user_id = ? AND a.platform = 'linkedin'`;
+async function liHesap(c) {
+  try {
+    const r = await c.env.DB.prepare(LI_HESAP_SQL).bind(c.user.id).first();
+    const durum = r?.status === "error" ? "yeniden" : r?.status !== "connected" || !r.kimlikli ? "yok"
+      : hasWriteScope(r.scope, "linkedin") && !r.bitti ? "bagli" : "yeniden";
+    return { li_hesap: { ad: durum === "yok" ? null : String(r.handle ?? "").trim() || null, durum } };
+  } catch { return {}; }
+}
 async function list(c) {
   const { results } = await c.env.DB.prepare(LIST_SQL).bind(c.user.id, ...ACIK_STATES, c.user.id, ...BITTI_STATES).all();
   // platforms: arayüz yalnız bunları gösterir (eski worker bu alanı vermez → arayüzde TikTok yok)
   const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
   // media_upload: POST /publish/media açık mı (MEDYA bağlaması); false ise istemci videoyu indirip medyasız taslak ekler
-  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, done_limit: BITTI_LIMIT, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, done_limit: BITTI_LIMIT, ...(platforms.includes("linkedin") && await liHesap(c)), ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
 // GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler"): eylem bekleyen (onay_bekliyor, basarisiz, kontrol) ve planlanmış
