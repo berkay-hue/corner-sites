@@ -134,17 +134,17 @@ test("1 kart: Ç4 — ilk etiket + '+n' düz metin (tek etikette '+' yok); ≥56
 });
 
 /* ---------- 2 UX-10 ---------- */
-test("2 meta tek satır: Tür · süre (video) · en×boy · boyut; veri yoksa parça atlanır (WebM süre NULL, PDF ölçüsüz); title tam metin", () => {
+test("2 meta tek satır: Tür · süre (video) · boyut · en×boy; veri yoksa parça atlanır (WebM süre NULL, PDF ölçüsüz); title tam metin", () => {
   for (const en of [false, true]) {
     const c = kartKur({ en });
-    assert.equal(c.metaYaz({ tur: "video", boyut: 34100000, en: 1080, boy: 1920, sure: 15.2 }), "Video · 0:15 · 1080×1920 · 34 MB");
-    assert.equal(c.metaYaz({ tur: "video", boyut: 2, en: 1280, boy: 720, sure: null }), "Video · 1280×720 · 2 MB", "WebM");
+    assert.equal(c.metaYaz({ tur: "video", boyut: 34100000, en: 1080, boy: 1920, sure: 15.2 }), "Video · 0:15 · 34 MB · 1080×1920");
+    assert.equal(c.metaYaz({ tur: "video", boyut: 2, en: 1280, boy: 720, sure: null }), "Video · 2 MB · 1280×720", "WebM");
     assert.equal(c.metaYaz({ tur: "pdf", boyut: 1900000, en: null, boy: null }), "PDF · " + (en ? "1.9 MB" : "1,9 MB"));
     assert.equal(c.metaYaz({ tur: "gorsel", boyut: 2, en: 1080, boy: null }), (en ? "Image" : "Görsel") + " · 2 MB", "tek ölçü yoksa ölçü atlanır");
     assert.equal(c.metaYaz({ tur: "gorsel", boyut: 2, en: 0, boy: 0, sure: 12 }), (en ? "Image" : "Görsel") + " · 2 MB", "süre yalnız videoda");
     const k = c.kart({ ...GORSEL, created_at: sql(0) });
     const m = sinifli(k, "vk-meta--ozet")[0];
-    assert.equal(m.textContent, (en ? "Image" : "Görsel") + " · 1080×1350 · 2 MB"); assert.equal(m.getAttribute("title"), m.textContent);
+    assert.equal(m.textContent, (en ? "Image" : "Görsel") + " · 2 MB · 1080×1350"); assert.equal(m.getAttribute("title"), m.textContent);
   }
   const c = kartKur();
   assert.deepEqual([0.4, 1, 59.6, 94, 3599, 3600, 3725].map(c.sureYaz), ["0:01", "0:01", "1:00", "1:34", "59:59", "1:00:00", "1:02:05"]);
@@ -262,13 +262,13 @@ test("değişmeyen: V KUCUK_KENAR 320, hak/kota/kilit metinleri bayt bayt aynı;
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN); eski sürüm yok", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f41">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f50" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f43">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f52" defer></script>'), p);
     for (const e of ["varlik.css?v=f25", "varlik.css?v=f24", "varlik.css?v=f23", "varlik-sayfa.js?v=f30", "varlik-sayfa.js?v=f29", "varlik-sayfa.js?v=f28"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f40" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f42" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f24") && !h.includes("aivideo-klip-arayuz.js?v=f23") && !h.includes("aivideo-klip-arayuz.js?v=f22"), p);
   }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f41'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f50 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f41 "));
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f43'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f52 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f43 "));
 });

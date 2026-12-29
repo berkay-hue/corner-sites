@@ -234,7 +234,7 @@ test("8 boşaltma: 0 iken sayı söylenmez (ilerleme ve kalan mesajı)", () => {
 /* ---------- inceleme 1–5: gerçek yukleListe; istekler k.istek'te, yanıt coz ile ---------- */
 function listeKur({ sunucu = true, bas = {} } = {}) {
   const k = { istek: [], hata: [], bildir: [], yavas: [], sessiz: 0 };
-  const nesne = () => ({ hidden: true, setAttribute() {}, removeAttribute() {} });
+  const nesne = () => ({ hidden: true, setAttribute() {}, removeAttribute() {}, classList: { toggle() {} } });
   const S = { ogeler: [], gorunum: "ana", tur: "", ara: "", araHam: "", sirala: "yeni", sonraki: null, kota: null, ...bas };
   const ctx = vm.createContext({ S, Set, Map, Promise, Infinity, L: (x) => x, DIL: "tr", str: (x) => (x == null ? "" : String(x)), a: { ORNEK: false, bildir: (m) => k.bildir.push(m) },
     izgara: nesne(), dahaB: nesne(), hataK: nesne(), kapaliK: nesne(), kilitK: nesne(), copK: nesne(), ana: { hidden: false }, durum: { textContent: "" },
@@ -299,7 +299,7 @@ test("inceleme 5: sessiz tazelemede yavaş bağlantı metni kurulmaz", async () 
 test("?v: varlik-sayfa f47; varlik-cop f10 ve varlik-kit f5 aynı", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes("varlik-sayfa.js?v=f50")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
+    assert.ok(h.includes("varlik-sayfa.js?v=f52")); assert.ok(!h.includes("varlik-sayfa.js?v=f45"));
     assert.ok(h.includes("varlik-cop.js?v=f10")); assert.ok(h.includes("varlik-kit.js?v=f7"));
   }
 });

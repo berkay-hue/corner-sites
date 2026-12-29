@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f50 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f52 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f52 (kt2ux5 inceleme): boyut her genişlikte en×boydan önce (tek sıra).
+   f51 (kt2ux5): kart metası Tür · süre · boyut · en×boy; PDF/video karesinde uzantı (.vk-uzanti); arama, süzgeç ve sıralama
+   beklemesi kartları soldurur, "Daha fazla" ve sessiz tazeleme soldurmaz (.vk-izgara--sessiz). Yeni dize yok (uzantı çevrilmez).
    f50 (kt2ux4): #marka-kit gelişinde kit satırı bir kez kaydırılır, odak özet satırında, ızgara itilmez. Partide tek logo varsa ve
    kitte logo yoksa bitiş toast'ında ya da hatalı partinin özetinde "Marka kitine ekle". Boş kütüphanede yuvada "Logo yükle" önce.
    Yeni dizeler: Marka kitine ekle / Add to brand kit, Logo marka kitine eklendi. / Logo added to your brand kit., Marka kitinde zaten
@@ -755,11 +758,13 @@ window.smcKutuphaneBasla=function(a){
   /* ktux7 (UX-10): video süresi m:ss (saatlikse s:dd:ss); geçersiz/boş süre (WebM'de NULL olabilir) → '' */
   function sureYaz(x){var s=Number(x);if(x==null||x===''||!isFinite(s)||s<=0)return '';s=Math.max(1,Math.round(s));
     var h=Math.floor(s/3600),m=Math.floor(s%3600/60),n=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(n<10?'0':'')+n}
-  /* meta tek satır: Tür · süre (video) · en×boy · boyut — veri yoksa parça atlanır */
+  /* meta tek satır: Tür · süre (video) · boyut · en×boy — veri yoksa parça atlanır.
+     kt2ux5 (UX-5): boyut en×boydan önce; satır sığmazsa kesilen parça en×boy olur, boyut okunur kalır */
   function metaYaz(v){var p=[TUR_AD[v.tur]||str(v.tur)],w=Number(v.en),h=Number(v.boy);
     if(v.tur==='video'){var su=sureYaz(v.sure);if(su)p.push(su)}
+    p.push(V.boyutYaz(v.boyut,DIL));
     if(v.en!=null&&v.boy!=null&&w>0&&h>0&&isFinite(w)&&isFinite(h))p.push(Math.round(w)+'×'+Math.round(h));
-    p.push(V.boyutYaz(v.boyut,DIL));return p.join(' · ')}
+    return p.join(' · ')}
   /* ktux7 (UX-10): göreli tarih — smc-hesap.js goreTarih ile aynı hesap (takvim günü farkı; bugün "Bugün 14:20", dün "Dün", 2–6 gün
      "3 gün önce", 7+ kısa tarih "21 Ara", başka yılsa yıl; gelecek = bugün). Sunucu zamanı zamanMs ile (SQLite UTC). {metin, tam, iso} */
   function goreTarih(x,simdi){try{var t=zamanMs(x);if(!isFinite(t))return null;var dt=new Date(t),b=simdi==null?new Date():new Date(simdi),Lc=EN?'en-GB':'tr-TR',
@@ -779,6 +784,9 @@ window.smcKutuphaneBasla=function(a){
     var kk=onz?el('button','vk-kucuk vk-kucuk--'+str(v.tur),null,{type:'button','data-vk':'oniz','data-id':id,'aria-label':L('Önizle: ','Preview: ')+ad}):el('div','vk-kucuk vk-kucuk--'+str(v.tur));
     if(onz)kucukErisim(kk);
     kk.appendChild(ikon(IKON[v.tur]?v.tur:'pdf'));
+    /* kt2ux5 (UX-2): PDF ve küçük resimsiz videoda simgenin altında uzantı (mime'dan, çevrilmez; tür zaten meta satırında okunur) */
+    var uz=v.tur==='pdf'||v.tur==='video'?{'application/pdf':'PDF','video/mp4':'MP4','video/quicktime':'MOV','video/webm':'WEBM'}[str(v.mime)]:'';
+    if(uz)kk.appendChild(el('span','vk-uzanti',uz,{'aria-hidden':'true',translate:'no'}));
     if(hazir&&v.kucuk&&!a.ORNEK){
       var img=el('img','vk-kucuk__img',null,{alt:'','data-id':id,decoding:'async',width:'320',height:'320'});
       kk.appendChild(img);if(gozcu)gozcu.observe(img);else resimYukle(img);
@@ -1135,7 +1143,7 @@ window.smcKutuphaneBasla=function(a){
   var copOn=null;
   function yukleListe(devam,sessiz,koru){
     if(devam&&imlecEski())devam=false;
-    var no=++istekNo,kotaBas=kotaNo;if(!a.ORNEK){if(sessiz)yavasBitir();else yavasKur(no)}izgara.setAttribute('aria-busy','true');dahaB.setAttribute('aria-busy','true');
+    var no=++istekNo,kotaBas=kotaNo;if(!a.ORNEK){if(sessiz)yavasBitir();else yavasKur(no)}izgara.classList.toggle('vk-izgara--sessiz',!!(devam||sessiz));izgara.setAttribute('aria-busy','true');dahaB.setAttribute('aria-busy','true'); /* kt2ux5: yalnız arama/süzgeç/sıralama beklemesi soldurur */
     if(!devam&&!S.ogeler.length&&!a.ORNEK&&!listeYuklendi)iskeletCiz();
     listeAc=yeniAc(listeAc);
     /* K2: varlik-cop.js varsa liste onunla (q + sirala); eski worker 400 bad_param derse bir kez K2'siz yeniden istenir */

@@ -276,10 +276,10 @@ test("hak/kota/kilit metinleri bayt bayt aynı; yeni görünür dizeler yalnız 
 test("?v: varlik-sayfa.js + varlik.css güncel sürüm (TR+EN), VCSS eşi aivideo-klip-arayuz.js güncel sürüm (ai-video TR+EN) — ktux5 sonrası", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f41">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f50" defer></script>'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f43">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f52" defer></script>'), p);
     for (const e of ["varlik.css?v=f14", "varlik.css?v=f15", "varlik.css?v=f16", "varlik.css?v=f17", "varlik.css?v=f18", "varlik-sayfa.js?v=f19", "varlik-sayfa.js?v=f20", "varlik-sayfa.js?v=f21", "varlik-sayfa.js?v=f22", "varlik-sayfa.js?v=f23"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f40" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
-  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f41'/);
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f50 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f41 "));
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f42" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f14") && !h.includes("aivideo-klip-arayuz.js?v=f15") && !h.includes("aivideo-klip-arayuz.js?v=f16") && !h.includes("aivideo-klip-arayuz.js?v=f17"), p); }
+  assert.match(oku("assets/aivideo-klip-arayuz.js"), /VCSS = '\/assets\/varlik\.css\?v=f43'/);
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f52 ") && oku("assets/varlik.css").startsWith("/* varlik.css?v=f43 "));
 });

@@ -351,7 +351,7 @@ test("7 UX-7: açık diyalogda .btn-ana amber, sayfanın birincili nötr, forced
 test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açma/kaydetme, meta ve yayın düğmesi işlevleri bayt bayt aynı; yeni kod hak/fiyat/viral alanına girmez", () => {
   const kd = KOD.slice(KOD.indexOf("var KOTA_DOLU_M="), KOD.indexOf(";", KOD.indexOf("var KOTA_DOLU_M=")) + 1);
   const bek = { "function kotaCiz(": "98ba86e7b27e2604", "function kilitGoster(": "410a1d54c5fa2c5c" /* ktux13: kilit kartında başlık "Kütüphane"ye döner (baslikAyarla) + geri bağlantısı odağı; kilit metni aynı */, "function videoKoru(": "9c1a0d289f89b52a", "function indir(": "347ee4a98c7f5888",
-    "function duzAc(": "ebb59b97912df549", "function metaYaz(": "c3b3b01bcf8c9349", "function yayinDugme(": "bf8406a56d4da0c2" };
+    "function duzAc(": "ebb59b97912df549", "function metaYaz(": "e75aa2793d126a8f" /* kt2ux5: boyut her genişlikte en×boydan önce */, "function yayinDugme(": "bf8406a56d4da0c2" };
   for (const [b, h] of Object.entries(bek)) assert.equal(hsh(kes(KOD, b)), h, b);
   assert.equal(hsh(kd), "26f412e1ffe6fbad", "KOTA_DOLU_M");
   const yeni = KOD.slice(KOD.indexOf("function onizlenir("), KOD.indexOf("function indir("));
@@ -366,15 +366,15 @@ test("8 korunan: kota/kilit metinleri, video imza yenileme, indir, Düzenle açm
 /* ---------- 9 ?v ---------- */
 test("9 ?v: varlik-sayfa f37, varlik.css f32 (TR/EN), aivideo-klip-arayuz f31 + VCSS f32 (ai-video TR/EN); başlıklar; eski (main ve ara) sürüm yok", () => {
   for (const h of [H.tr, H.en]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f41">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f50" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f43">') && h.includes('<script src="/assets/varlik-sayfa.js?v=f52" defer></script>'));
     for (const e of ["varlik.css?v=f30", "varlik.css?v=f31", "varlik-sayfa.js?v=f35", "varlik-sayfa.js?v=f36"]) assert.ok(!h.includes(e), e);
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f40" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f42" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
   }
-  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f41'"));
-  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f50 ") && CSS_HAM.startsWith("/* varlik.css?v=f41 "));
+  assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f43'"));
+  assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f52 ") && CSS_HAM.startsWith("/* varlik.css?v=f43 "));
   assert.ok(SAYFA.includes("   f36 (ktux10, UX-2/UX-7):") && CSS_HAM.includes("   f31 (ktux10, UX-2/UX-7):"));
   assert.ok(SAYFA.includes("   f37 (ktux10 inceleme + son ?v artışı):") && CSS_HAM.includes("   f32 (ktux10 inceleme + son ?v artışı):"));
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("   ?v=f31: VCSS varlik.css f32'ye eş"));
