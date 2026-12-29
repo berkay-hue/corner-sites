@@ -705,7 +705,7 @@ test('video sayfası satırı (medyaSatir): yüklü klip sahneden belirgin kısa
     const c = kur(taslak(s), { EN });
     otoKur(c);
     /* DOM yardımcıları sahte; medyaSatir, medyaTur, medyaAd ve tekil gerçek */
-    Object.assign(c, { ikon: () => c.el('svg'), vidKunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'), kunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'),
+    Object.assign(c, { ikon: () => c.el('svg'), satirKunye: () => c.el('p', 'kr-gorsel-kunye', 'künye') /* kv2ux6: satırın tek satır künyesi */, kunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'),
       dugme: (cls) => c.el('button', cls), alakasizKapat() {}, degisAc() {}, alakasizEkle() {},
       /* K3: bayrak kapalı = kütüphane düğmesi yok, satır eskisiyle aynı */
       kutAcik: () => false, kutDugme: () => c.el('button', 'kr-kut-ac'),

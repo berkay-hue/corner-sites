@@ -72,7 +72,7 @@ function satirKur(paletId, sahne, ozel = {}) {
     querySelectorAll() { return []; } }; return e; };
   const PAL = vm.runInNewContext("(" + MO.slice(MO.indexOf("const palettes = [") + "const palettes = ".length, MO.indexOf("];", MO.indexOf("const palettes = [")) + 1) + ")");
   const ctx = { M: { palettes: PAL }, st: { t: { template: "kinetik" } }, VID: true, R: {}, el: yap, ikon: (ad) => yap("svg", "ikon " + ad), dugme: (c) => yap("button", c), T: (a) => a, tekil: (i) => i + 1 + ". sahne",
-    kutAcik: () => false, kutDugme: () => yap("button"), vidKunye: () => yap("span"), kunye: () => yap("span"), vidSureSinif: () => 0, alakasizKapat() {}, degisAc() {}, alakasizEkle() {}, kutYokMetni: () => "silindi",
+    kutAcik: () => false, kutDugme: () => yap("button"), vidKunye: () => yap("span"), kunye: () => yap("span"), satirKunye: () => yap("span"), vidSureSinif: () => 0, alakasizKapat() {}, degisAc() {}, alakasizEkle() {}, kutYokMetni: () => "silindi",
     paletId: () => paletId, ...ozel };
   vm.runInNewContext([islev(KU, "bul"), islev(KU, "medyaTur"), islev(KU, "medyaAd"), islev(KU, "medyaRenk"), islev(KU, "medyaRenkTazele"), islev(KU, "medyaSatir"), "var SONUC=medyaSatir(sahne,0);"].join("\n"), Object.assign(ctx, { sahne }));
   return { satir: ctx.SONUC, PAL, ctx };
@@ -167,8 +167,8 @@ test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — kaydırıcı, ka
 test("kvux10 ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (Video + Görsel, TR + EN); eski sürüm yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f31"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f73"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f32"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f74"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f22") && !h.includes("studyo-kurgu.js?v=f50"), p);
   }
 });
