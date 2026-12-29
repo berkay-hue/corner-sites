@@ -587,6 +587,12 @@
    görünür) korunur, burada yazılmaz. */
 #li-duzen{border-color:var(--edge);box-shadow:none}
 #li-duzen:focus-visible{border-color:var(--edge);box-shadow:var(--odak-halka)}
+/* li2ux5 DZ-12: alan metin kadar uzar, içinde ikinci kaydırma çubuğu olmaz. --li-dz-h yalnız field-sizing bilmeyen tarayıcıda yazılır */
+#li-duzen:not([hidden]){field-sizing:content;height:var(--li-dz-h,auto);resize:none}
+/* li2ux5 DZ-13/14: düzenlerken yalnız Vazgeç + Bitti (dar ekranda Paylaş da); önizlemenin tepki satırı gizlenir */
+.li-metin:has(#li-duzen:not([hidden])) :is(#li-kopya,.st-arac-ayr,#li-tm,.li-tepki){display:none}
+/* uzun metinde Vazgeç ve Bitti ekranda kalsın (dar ekranda çubuk zaten yapışık) */
+@media (min-width:861px){.li-metin:has(#li-duzen:not([hidden]))>#li-arac{position:sticky;bottom:var(--s3);z-index:var(--ck-z-ust)}}
 
 /* B8-1: hata kartının alt bölümü sütun: eylem → kod (ayrı satır) → istek no (ilk 8 karakter, tamamı title'da) + kopyala simge düğmesi.
    Mono yalnız değerlerde (ck-durum__kod dili). */

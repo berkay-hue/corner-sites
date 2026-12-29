@@ -171,7 +171,7 @@ test('LinkedIn ek katmanı sunucuya yazmaz; taslak bağı küçük başvurudur',
   assert.match(LI, /o\.ek=st\.ek\.map\(function\(e\)\{return e\|\|null\}\)/, 'sonAl başvuruları taşır');
   assert.match(LI, /ekGeriAl\(m\);sekmeYaz\(\);ekYaz\(\);ekDonenUygula\(\);/, 'sonVer geri yükler');
   // L14: açık düzenleme önce kayda işlenir (duzenBitir → kalici), sonra sayfa sıfırlanır
-  assert.match(LI, /temizle:function\(\)\{if\(st\.duzen\)duzenBitir\(\);gSifir\(\);geriHepsiKapat\(\);st\.ek=\[null,null,null\];ek\.nesil\+\+;ekYaz\(\)\}/);
+  assert.match(LI, /temizle:function\(\)\{rfIptal\(\);if\(st\.duzen\)duzenBitir\(\);gSifir\(\);geriHepsiKapat\(\);st\.ek=\[null,null,null\];ek\.nesil\+\+;ekYaz\(\)\}/);
 });
 
 test('TR ve EN sayfada aynı ek öğeleri var', () => {

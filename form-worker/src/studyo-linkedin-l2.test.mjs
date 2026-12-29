@@ -101,7 +101,7 @@ function ortam(o = {}) {
   D.kutu.hidden = true; D.kutu.className = 'li-arac-durum';
   const istek = [], duyuru = [];
   let cevap = o.cevap || (() => Promise.resolve({ text: 'kısa' }));
-  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: [], gt: [], tids: [], sunucu: [], rfI: null, tonlar: [] };
+  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: [], gt: [], tids: [], sunucu: [], rfI: null, rfNo: 0, tonlar: [] };
   const toastlar = [];
   const c = {
     EN: !!o.en, LI_MAX: 3000, SAF, st, d: { createElementNS: (ns, t) => new E(t) }, document: { getElementById: () => null },
@@ -317,7 +317,7 @@ test('inceleme: Ton sekme başına (st.tonlar); refine tonu yalnız seçili sekm
 });
 
 test('inceleme: elle düzenleme başlayınca eski refine hatası (Tekrar dene) kalkar', () => {
-  assert.match(LI, /\$\('#li-duzen'\)\.addEventListener\('input',function\(\)\{if\(st\.ds\[st\.i\]\)st\.ds\[st\.i\]\.text=this\.value;hataSil\(\);olcuYaz\(\)\}\);/);
+  assert.match(LI, /\$\('#li-duzen'\)\.addEventListener\('input',function\(\)\{if\(st\.ds\[st\.i\]\)st\.ds\[st\.i\]\.text=this\.value;boyDuz\(this\);hataSil\(\);olcuYaz\(\)\}\);/);
 });
 
 /* ---------- işaretleme, CSS, kart ---------- */
@@ -399,9 +399,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f46, .js f44, -yayin.js f26 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f47, .js f45, -yayin.js f26 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f46'], ['studyo-linkedin.js', 'f44'], ['studyo-linkedin-yayin.js', 'f26']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f47'], ['studyo-linkedin.js', 'f45'], ['studyo-linkedin-yayin.js', 'f26']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
