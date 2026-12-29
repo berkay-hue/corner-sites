@@ -286,8 +286,8 @@ test("5 metin: değişen betiklerde kullanıcı dizeleri tabanla aynı (yeni diz
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm yok; theme.js panel.js yedeği, MV hesap-ayar", () => {
   /* [yeni, eski, yükleyen HTML (kit/assets dışı)] */
   const V = { "theme.js": ["f28", "f27", 59], "panel.js": ["f28", "f27", 59], "ust-hesap.js": ["f55", "f54", 43], "smc-hesap.js": ["f117", "f116", 33], "smc-hesap.css": ["f75", "f74", 12],
-    "studyo-video.css": ["f41", "f40", 2], "studyo-gorsel.css": ["f30", "f29", 2],
-    "studyo-kurgu.js": ["f69", "f68", 4], "studyo-kurgu-ek.js": ["f36", "f35", 4] };
+    "studyo-video.css": ["f41", "f40", 2], "studyo-gorsel.css": ["f33", "f32", 2],
+    "studyo-kurgu.js": ["f71", "f70", 4], "studyo-kurgu-ek.js": ["f36", "f35", 4] };
   for (const [f, [y, e, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
