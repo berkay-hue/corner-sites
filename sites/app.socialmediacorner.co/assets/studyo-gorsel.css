@@ -513,7 +513,7 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-liste{margin:var(-
    Gitmeyen soluk, sınırı kesik; aynı bilgi satırda metinle yazılır (yalnız renge bağlı değil) */
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel{margin:0}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel[hidden],body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden[hidden]{display:none}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-duzelt{min-height:var(--dokunma)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-slayt,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel .kr-yy-duzelt{min-height:var(--dokunma)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden{display:flex;flex-direction:column;gap:var(--s1b);min-width:0}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-soz{margin:0;font-variant-numeric:tabular-nums}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-sira{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s1);height:40px;overflow:hidden}

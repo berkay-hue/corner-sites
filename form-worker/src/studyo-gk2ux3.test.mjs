@@ -44,6 +44,7 @@ class E {
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   setAttribute(k, v) { this.attrs[k] = String(v); if (k === "class") this.className = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; }
   hasAttribute(k) { return k in this.attrs; }
   removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
@@ -214,6 +215,37 @@ test("b2) Gönderi/Hikâye: yalnız 1. slayt notu; karma seçimde hangi kanala g
   const tek = kopruKur({ n: 1, medya: true }); await bekle(3); assert.equal(not(tek.kart), "", "tek görselde not yok");
 });
 
+test("b3) 10'dan çok slaytta not 'Hepsi' demez: Karusel ilk 10'u alır; TR + EN", async () => {
+  for (const [dil, m] of [["tr", "Yalnız 1. slayt gider. İlk 10 slayt için Instagram Karusel’i seç."], ["en", "Only slide 1 will be sent. To send the first 10, choose Instagram Carousel."]]) {
+    const { kart } = kopruKur({ dil, n: 12, medya: true }); await bekle(3); yalniz(kart, ["ig_post"]); assert.equal(not(kart), m);
+  }
+});
+
+test("b4) taslak: hepsi iner, Gönderi/Hikâye'ye yalnız 1. slayt eklenir; erişilebilir adda da; TR + EN", async () => {
+  const tr = (k) => "Hepsi iner. " + k + " yalnız 1. slaydı ekle.", en = (k) => "All slides download. Add only slide 1 to " + k + ".";
+  for (const [dil, f, po, hi, iki] of [["tr", tr, "Gönderi’ye", "Hikâye’ye", "Gönderi ve Hikâye’ye"], ["en", en, "the post", "the story", "the post and the story"]]) {
+    const { kart } = kopruKur({ dil }); await bekle(3);
+    const ad = () => giden(kart).hepsi().map((x) => x.getAttribute && x.getAttribute("aria-label")).find(Boolean);
+    for (const [l, k] of [[["ig_post"], po], [["ig_story"], hi], [["ig_carousel", "ig_post"], po], [["ig_carousel", "ig_post", "ig_story"], iki]]) {
+      yalniz(kart, l); assert.equal(not(kart), f(k), l.join()); assert.ok(ad().endsWith(f(k)), ad());
+    }
+    yalniz(kart, ["ig_carousel"]); assert.equal(not(kart), "");
+  }
+  const t = kopruKur({ n: 1 }); await bekle(3); yalniz(t.kart, ["ig_post"]); assert.equal(not(t.kart), "", "tek görselde not yok");
+});
+
+test("b5) sıra odak çipteyken bekler, klavyeyle çıkınca yazılır; fareyle basmada (hedef yok) oynamaz", async () => {
+  const { kart, d, kopru } = kopruKur({ n: 1, medya: true }); await bekle(3);
+  const ks = kart.querySelector(".cip-sira"), ilk = () => ks.querySelectorAll(".cip")[0].textContent.trim();
+  assert.equal(ilk(), "Instagram Gönderi");
+  kanal(kart, "ig_post").focus(); kopru.st.sahneler.push({ metin: "2" }, { metin: "3" }); kopru.gidenCiz();
+  assert.equal(ilk(), "Instagram Gönderi", "odak çipte");
+  d.activeElement = null; ks.dispatchEvent({ type: "focusout", relatedTarget: null }); await bekle(5);
+  assert.equal(ilk(), "Instagram Gönderi", "hedefsiz odak çıkışı");
+  d.activeElement = gonderD(kart); ks.dispatchEvent({ type: "focusout", relatedTarget: gonderD(kart) }); await bekle(5);
+  assert.equal(ilk(), "Instagram Karusel");
+});
+
 test("c) engel düğmesi işi çözer; kutu kapanır, sıra gelir", async () => {
   const a = kopruKur({ oran: "9:16", medya: true }); await bekle(3); yalniz(a.kart, ["ig_carousel"]);
   let b = engel(a.kart).querySelector("button"); assert.equal(b.textContent, "Oranı 4:5 yap"); b.click();
@@ -234,7 +266,7 @@ test("c2) Yayınla'ya engelle basınca neden ikinci kez yazılmaz, odak kutudaki
 });
 
 test("d) 25 MB: hangi slayt olduğu ve oraya götüren tek düğme; hiçbir şey yüklenmez", async () => {
-  for (const [dil, m, dm] of [["tr", "3. slayt 25 MB’tan büyük.", "3. slayta git"], ["en", "Slide 3 is larger than 25 MB.", "Go to slide 3"]]) {
+  for (const [dil, m, dm] of [["tr", "3. slayt 25 MB’tan büyük. Görselini değiştir ya da sadeleştir.", "3. slayta git"], ["en", "Slide 3 is larger than 25 MB. Change or simplify its image.", "Go to slide 3"]]) {
     const { kart, istek, git, d, kopru } = kopruKur({ dil, medya: true, buyuk: 3 }); await bekle(3); yalniz(kart, ["ig_carousel"]);
     await gonder(kart); const c = cikti(kart);
     assert.ok(c.textContent.includes(m), c.textContent); assert.equal(yuk(istek).length, 0);
@@ -243,6 +275,19 @@ test("d) 25 MB: hangi slayt olduğu ve oraya götüren tek düğme; hiçbir şey
   }
   const p = kopruKur({ medya: true, buyuk: 3 }); await bekle(3); yalniz(p.kart, ["ig_post"]); await gonder(p.kart);
   assert.equal(yuk(p.istek).length, 1, "gitmeyecek 3. slayt Gönderi'yi engellemez");
+});
+
+test("d2) 25 MB kutusu: slayt silinince ya da oran değişince kapanır, değişiklik yoksa durur", async () => {
+  for (const degis of [null, (k) => k.st.sahneler.splice(0, 1), (k) => { k.st.t.aspect = "1:1"; }]) {
+    const { kart, kopru } = kopruKur({ medya: true, buyuk: 3 }); await bekle(3); yalniz(kart, ["ig_carousel"]);
+    kopru.proje = () => ({ aspect: kopru.st.t.aspect, scenes: kopru.st.sahneler.map((s) => ({ text: s.metin })) });
+    await gonder(kart); assert.ok(cikti(kart).querySelector(".kr-yy-slayt"));
+    if (degis) degis(kopru);
+    kopru.kok.dispatchEvent({ type: "change", target: kopru.kok }); await bekle(5);
+    assert.equal(!!cikti(kart).querySelector(".kr-yy-slayt"), !degis);
+    if (degis) assert.equal(cikti(kart).textContent, "");
+    assert.ok(!gonderD(kart).hasAttribute("aria-disabled"));
+  }
 });
 
 test("e) tek görsel: tekil söz, numarasız ad; çok slaytta eski ad", async () => {
@@ -281,6 +326,8 @@ test("h) CSS yalnız Görsel'de: 40 px tek satır, gitmeyen soluk ve kesik; ?v",
   assert.ok(l.length >= 8 && l.every((x) => x.startsWith('body[data-studyo="gorsel"]')));
   assert.match(GC, /\.kr-yy-giden-sira\{[^}]*flex-wrap:nowrap[^}]*height:40px;overflow:hidden/);
   assert.match(GC, /\.kr-yy-kucuk-yok\{border-style:dashed;opacity:\.35\}/);
+  assert.match(GC, /\.kr-yy-engel \.kr-yy-duzelt\{min-height:var\(--dokunma\)\}/);
+  assert.match(KU, /var gor=!!R\.serit\.offsetParent;if\(!gor&&!ctx\.gidenCiz\)return;/, "şerit gizliyken de kart çizilir");
   assert.match(KU, /'kurgu-degis\.js':'f18'/);
   for (const h of ["gorsel", "en/visual"]) { const t = oku(h + ".html"); for (const v of ["studyo-kurgu-yayin.js?v=f40", "studyo-kurgu.js?v=f72", "studyo-gorsel.css?v=f38"]) assert.ok(t.includes(v), h + " " + v); }
   for (const h of ["video", "ai-video", "editor", "en/video", "en/ai-video", "en/editor"]) assert.ok(oku(h + ".html").includes("studyo-kurgu-yayin.js?v=f40"), h);

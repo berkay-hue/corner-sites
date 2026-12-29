@@ -764,10 +764,11 @@ var kucukT=0;
 function kucuklerZamanla(){clearTimeout(kucukT);kucukT=setTimeout(kucukler,200)}
 function kucukler(){
   if(!st||!R.serit||!R.serit.isConnected)return;
-  if(!R.serit.offsetParent)return;
+  /* gk2ux3: şerit gizliyken de Görsel'in kartı güncel kalır (kareler çizilir, şablon önizlemeleri çizilmez) */
+  var gor=!!R.serit.offsetParent;if(!gor&&!ctx.gidenCiz)return;
   var p=proje();
   (R.kareler||[]).forEach(function(b,i){var cv=b.querySelector('canvas');var a=M.aspects[st.t.aspect];boyut(cv,st.t.aspect,Math.min(150,(b.offsetHeight||84)*a[0]/a[1]));try{M.drawSlide(cv.getContext('2d'),p,i)}catch(e){}});
-  (R.sablonCv||[]).forEach(function(x){var pp=proje({template:x.id,aspect:'1:1'});boyut(x.cv,'1:1',72);try{M.drawSlide(x.cv.getContext('2d'),pp,0)}catch(e){}});
+  if(gor)(R.sablonCv||[]).forEach(function(x){var pp=proje({template:x.id,aspect:'1:1'});boyut(x.cv,'1:1',72);try{M.drawSlide(x.cv.getContext('2d'),pp,0)}catch(e){}});
   /* gk2ux3: Görsel'in Yayınla kartı küçük resimleri bu karelerden kopyalar (studyo-kurgu-yayin.js; yalnız Görsel yazar) */
   if(ctx.gidenCiz)ctx.gidenCiz();
 }
