@@ -31,7 +31,7 @@ function ortam(en) {
     ekUrl: () => 'blob:x', ekOzet: () => 'Video · 0:12 · 61 KB', ekKarusel: () => { const k = el('div', 'li-ek-kar'); k.appendChild(im); k.querySelector = () => im; return k; },
     ekBelge: () => el('div'), eBtn: (ne, yazi, sinif) => { const b = el('button', 'btn btn-kucuk ' + (sinif || 'btn-cizgi'), yazi); b.setAttribute('data-ek', ne); return b; }, kural: [], kuralSatir: () => c.kural, SAF: { sureMetin: () => '0:12' }, ek: {} };
   vm.createContext(c);
-  vm.runInContext(['uyariKutu', 'ekTurAd', 'ekCubuk', 'ekTamYaz', 'ekTamOlc', 'ekTamDugme', 'ekAltYaz', 'ekCiz'].map(islev).join('\n'), c);
+  vm.runInContext(['uyariKutu', 'ekTurAd', 'ekCubuk', 'ekTamYaz', 'ekTamOlc', 'ekTamBoyut', 'ekTamDugme', 'ekAltYaz', 'ekCiz'].map(islev).join('\n'), c);
   return { c, alan, alt, im };
 }
 const video = { tur: 'video', ad: 'cok-uzun-dosya-adi.mp4', sure: 12 };
@@ -44,11 +44,12 @@ test('DZ-19: sığmayan medyada "Tam boy gör" çıkar; açar, küçültür; sı
     assert.equal(alan.firstChild, b, 'düğme medyadan önce (odak sırası)');
     assert.equal(b.hidden, true, 'ölçü bilinmeden düğme yok');
     v.videoWidth = 360; v.videoHeight = 640; v.dinle.loadedmetadata.forEach((f) => f());
-    assert.equal(b.hidden, false); assert.equal(b.textContent, ac); assert.equal(b.o['aria-expanded'], 'false');
+    assert.equal(b.hidden, false); assert.equal(b.textContent, ac);
     c.ekTamYaz(true);
-    assert.ok(alan.classList.contains('li-ek--tam')); assert.equal(b.textContent, kapat); assert.equal(b.o['aria-expanded'], 'true');
+    assert.ok(alan.classList.contains('li-ek--tam')); assert.equal(b.textContent, kapat);
     c.ekTamYaz(false);
-    assert.ok(!alan.classList.contains('li-ek--tam')); assert.equal(b.textContent, ac); assert.equal(b.o['aria-expanded'], 'false');
+    assert.ok(!alan.classList.contains('li-ek--tam')); assert.equal(b.textContent, ac);
+    assert.equal(b.o['aria-expanded'], undefined, 'durumu etiket söyler; ikinci durum bildirimi yok');
     v.videoWidth = 1280; v.videoHeight = 720; c.ekTamOlc();
     assert.equal(b.hidden, true, 'yatay video sınıra sığar: düğme yok');
   }
@@ -123,4 +124,25 @@ test('DZ-23: menü adı ne yaptığını söyler (TR + EN)', () => {
     const d = s.slice(s.indexOf('id="li-md-ac"')).split('</button>')[0];
     assert.ok(d.includes('<span>' + ad + '</span>') && !d.includes('aria-label'), ad);
   }
+});
+
+test('DZ-19: ekran genişleyip düğme kalkınca açık medya kapanır, düğmedeki odak dosya satırına iner', () => {
+  const { c, alan, alt } = ortam(false);
+  c.ekCiz(video, { dosya: {} }, alan, alt);
+  const b = alan.querySelector('[data-ek="tam"]'); let gorunur = true;
+  b.getClientRects = () => (gorunur ? [1] : []);
+  c.d.activeElement = b; c.ekTamYaz(true);
+  c.ekTamBoyut();
+  assert.ok(alan.classList.contains('li-ek--tam'), 'dar kaldıkça açık durur'); assert.equal(alt.odak, 0);
+  gorunur = false; c.ekTamBoyut();
+  assert.ok(!alan.classList.contains('li-ek--tam')); assert.equal(alt.odak, 1);
+  c.d.activeElement = null; c.ekTamBoyut();
+  assert.equal(alt.odak, 1, 'odak başka yerdeyse çalınmaz');
+  assert.match(islev('ekKur'), /addEventListener\('resize',ekTamBoyut\)/);
+});
+
+test('DZ-19 + DZ-21: açıkken düğme yapışkan; çare başlıkla aynı satırda; uymayan video telefonda 168 px', () => {
+  assert.match(CSS, /\.li-kart:has\(\.li-ek--tam\)\{overflow:clip\}\n  \.li-ek--tam \.li-ek-tam:not\(\[hidden\]\)\{position:sticky/);
+  assert.match(CSS, /\.li-ek-uyari \.ck-uyari__eylem\{grid-column:2;grid-row:1;/);
+  assert.match(CSS, /#li-panel:has\(#li-ek-alt \.ck-uyari__baslik\) \.li-ek:not\(\.li-ek--tam\) video\{max-height:168px\}/);
 });

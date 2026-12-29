@@ -855,7 +855,7 @@ function ekCubuk(e){var c=el('div','li-ek-cubuk'),b=el('b',null,e.ad||ekTurAd(e)
 /* li2ux6 DZ-19: telefonda medya kısa durur (sınır CSS'te); sığmayan medyada "Tam boy gör" açar, "Küçült" ya da Esc kapatır */
 function ekTamYaz(ac){
   var a=$('#li-ek-alan'),b=a&&a.querySelector('[data-ek="tam"]');if(!b)return;
-  a.classList.toggle('li-ek--tam',ac);b.setAttribute('aria-expanded',ac?'true':'false');b.textContent=ac?T('Küçült','Show less'):T('Tam boy gör','View full size');
+  a.classList.toggle('li-ek--tam',ac);b.textContent=ac?T('Küçült','Show less'):T('Tam boy gör','View full size');
   if(!ac)ekTamOlc();
 }
 function ekTamOlc(){
@@ -864,8 +864,14 @@ function ekTamOlc(){
   var w=m?m.videoWidth||m.naturalWidth||0:0,h=m?m.videoHeight||m.naturalHeight||0:0,u=m?parseFloat(getComputedStyle(m).maxHeight):0;
   b.hidden=!(w>0&&u>0&&a.clientWidth*h/w>u+1);
 }
+/* ekran genişleyince (telefon yan çevrilince) düğme CSS'le kalkar: açık medya kapanır, düğmedeki odak dosya satırına iner */
+function ekTamBoyut(){
+  var a=$('#li-ek-alan'),b=a&&a.querySelector('[data-ek="tam"]'),odakta=b&&d.activeElement===b;if(!b)return;
+  if(a.classList.contains('li-ek--tam')&&!b.getClientRects().length)ekTamYaz(false);else ekTamOlc();
+  if(odakta&&!b.getClientRects().length)$('#li-ek-alt').focus();
+}
 function ekTamDugme(m){
-  var b=el('button','btn btn-cizgi btn-kucuk li-ek-tam',T('Tam boy gör','View full size'));b.type='button';b.hidden=true;b.setAttribute('data-ek','tam');b.setAttribute('aria-expanded','false');
+  var b=el('button','btn btn-cizgi btn-kucuk li-ek-tam',T('Tam boy gör','View full size'));b.type='button';b.hidden=true;b.setAttribute('data-ek','tam');
   m.addEventListener(m.tagName==='VIDEO'?'loadedmetadata':'load',ekTamOlc);return b;
 }
 function ekCiz(e,k,alan,alt){
@@ -1198,7 +1204,7 @@ function ekKur(){
   if(alan){
     alan.addEventListener('click',function(ev){if(ev.target.closest('[data-ek="tam"]'))ekTamYaz(!alan.classList.contains('li-ek--tam'))});
     alan.addEventListener('keydown',function(ev){if(ev.key!=='Escape'||ev.defaultPrevented||!alan.classList.contains('li-ek--tam'))return;ev.preventDefault();ekTamYaz(false);var b=alan.querySelector('[data-ek="tam"]');if(b)b.focus()});
-    addEventListener('resize',ekTamOlc);
+    addEventListener('resize',ekTamBoyut);
   }
   if(alt)alt.addEventListener('click',function(ev){
     var b=ev.target.closest('[data-ek]');if(!b||!alt.contains(b))return;var ne=b.getAttribute('data-ek');

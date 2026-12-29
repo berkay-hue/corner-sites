@@ -687,19 +687,27 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 /* yalnız ekranda: baskıda düğme çıkmaz */
 @media screen and (max-width:520px){
   .li-ek-tam:not([hidden]){display:inline-flex;position:absolute;top:var(--s2);left:var(--s2);z-index:var(--ck-z-ust);min-height:var(--dokunma);background:var(--surface);box-shadow:var(--yuk-1)}
+  /* açıkken "Küçült" uzun medyada kaydırırken üst çubuğun altında kalır (kartın overflow:hidden'ı yapışmayı keserdi) */
+  .li-kart:has(.li-ek--tam){overflow:clip}
+  .li-ek--tam .li-ek-tam:not([hidden]){position:sticky;top:calc(var(--st-ust,48px) + var(--s2));left:auto;width:max-content;margin:var(--s2) 0 calc(0px - var(--dokunma) - var(--s2)) var(--s2)}
 }
 .li-ek:not([hidden])~.li-tepki{margin-top:0;border-top:0}
 @media (max-width:520px){
   .li-ek:not(.li-ek--tam) .li-ek-kar img{max-height:320px}
   .li-ek:not(.li-ek--tam) video{max-height:224px}
+  /* uymayan video büyük olasılıkla değişecek: önizleme biraz daha kısa, uyarısı ve Paylaş yakın kalsın */
+  #li-panel:has(#li-ek-alt .ck-uyari__baslik) .li-ek:not(.li-ek--tam) video{max-height:168px}
   .li-ek--tam :is(video,.li-ek-kar img){max-height:none}
   /* medya ekliyken süs tepki satırı telefonda yer kaplamaz (Paylaş yukarı gelir) */
   .li-ek:not([hidden])~.li-tepki{display:none}
   /* dosya satırı, uyarı ve düğmeler kartla ve şeritle aynı sütunda */
   #icerik .li-ek-alt{margin-top:var(--s2);padding:0}
 }
-/* DZ-21: uyarı kutusunun içindeki çare düğmesi */
-.li-ek-uyari .ck-uyari__eylem{margin-top:var(--s2)}
+/* DZ-21: çare düğmesi başlıkla aynı satırda, sağda (kutu uzamasın); nedenler altta tam genişlik. Düğmenin payı üstte ve sağda kutunun iç boşluğuna taşar, metne değmez */
+.li-ek-uyari .ck-uyari__govde:has(>.ck-uyari__eylem){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s2);align-items:start}
+.li-ek-uyari .ck-uyari__baslik:has(~.ck-uyari__eylem){padding-top:var(--s1)}
+.li-ek-uyari .ck-uyari__baslik~.ck-uyari__metin{grid-column:1/-1;grid-row:2}
+.li-ek-uyari .ck-uyari__eylem{grid-column:2;grid-row:1;margin:calc(0px - var(--s2)) calc(0px - var(--s2)) 0 0}
 /* DZ-18: ekleme şeridi sütunla aynı genişlikte, kalın sol kenarsız (metin aynı) */
 #cubuk-not{width:100%;max-width:none}
 #cubuk-not.not-ok{box-shadow:none}
