@@ -350,7 +350,7 @@ test('inceleme #8: kopyalama tamamen başarısızsa tek duyuru (bitti); ayrı "o
 });
 
 test('C1-2: kartın üst kenarı --line, rozet nötr; kart kurallarında amber yalnız paylaş düğmesinde', () => {
-  const kart = KURAL_CSS.match(/\.li-yayin\{[^}]*\}/)[0];
+  const kart = KURAL_CSS.match(/(?<!>)\.li-yayin\{[^}]*\}/)[0];
   assert.ok(!/accent/.test(kart) && !/border-top/.test(kart), kart);
   assert.match(kart, /border:1px solid var\(--line\)/);
   assert.match(KURAL_CSS, /\.li-yayin \.li-yy-rozet\{[^}]*background:var\(--sunken\);color:var\(--ink2\)\}/);
@@ -398,9 +398,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f42, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f43, -yayin.js f24 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f42'], ['studyo-linkedin-yayin.js', 'f24']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f43'], ['studyo-linkedin-yayin.js', 'f24']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

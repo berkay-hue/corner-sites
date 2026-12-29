@@ -162,7 +162,8 @@ var PX_IMG=/^https:\/\/images\.pexels\.com\/[^\s"'<>\\]*$/,PX_SAY=/^https:\/\/(w
 function profil(){try{return window.SMCSes&&SMCSes.oku&&SMCSes.oku()||null}catch(e){return null}}
 function basHarf(ad){var p=(ad||'').trim().split(/\s+/).filter(Boolean);if(!p.length)return EN?'YN':'AD';return (p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toLocaleUpperCase(EN?'en':'tr')}
 function kartBas(){
-  var p=profil(),ad=p&&p.name?p.name:'';
+  /* li2ux3 DZ-4: ses profili yoksa hesaptaki ad (ust-hesap.js window.smcUye); o da yoksa "Senin adın" */
+  var p=profil(),u=window.smcUye,ad=p&&p.name?p.name:u?String(u.name||'').trim():'';
   $('#li-ad').textContent=ad||T('Senin adın','Your name');
   $('#li-av').textContent=basHarf(ad);
 }
@@ -1411,6 +1412,27 @@ function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac')
   window.addEventListener('pageshow',function(){konuSayacYaz();ayarSayacYaz();hedefOzetYaz()});
   konuSayacYaz();ayarSayacYaz();hedefOzetYaz();stilSesYaz()}
 
+/* li2ux3 DZ-8: araç çubuğu yalnız metin bölümünde yapışır. Kartın altındaki medya kutusunu CSS ayırır (.li-metin); kartın İÇİNDEKİ medya
+   (stok görsel, karusel, video) çubuğun yapıştığı yere girince li-arac--serbest yapışkanlığı bırakır, çubuk kendi yerine döner.
+   Yer değişmez (yapışkan öğe akışta yerini korur), bu yüzden sınıf ölçüyü geri beslemez. */
+function aracSerbest(){
+  var a=$('#li-arac');if(!a||!a.classList)return;
+  var m=$$('#li-gorsel-alan,#li-ek-alan').filter(function(x){return x.getClientRects().length})[0],s=false;
+  if(m){
+    /* serbestken bottom:auto olur: yapışma payı sınıfsız okunur */
+    a.classList.remove('li-arac--serbest');
+    var pay=parseFloat(getComputedStyle(a).bottom)||0;
+    s=m.getBoundingClientRect().top<window.innerHeight-pay;
+  }
+  a.classList.toggle('li-arac--serbest',s);
+}
+function aracIzle(){
+  var bek=0,p=$('#li-panel'),R=window.requestAnimationFrame;if(!p||!R)return;
+  function iste(){if(!bek)bek=R(function(){bek=0;if(st.ds.length)aracSerbest()})}
+  window.addEventListener('scroll',iste,{passive:true,capture:true});window.addEventListener('resize',iste);
+  if(window.ResizeObserver)new ResizeObserver(iste).observe(p);
+}
+
 function kur(){
   kartBas();gKur();
   var s=$('#sekmeler');
@@ -1451,6 +1473,8 @@ function kur(){
   /* marka sesi kaydedilince karttaki ad güncellenir */
   d.addEventListener('change',function(e){if(e.target&&e.target.closest&&e.target.closest('#ses-form'))setTimeout(kartBas,0)});
   var dlg=$('#ses');if(dlg)dlg.addEventListener('close',kartBas);
+  d.addEventListener('smc-uye',kartBas);
+  aracIzle();
 }
 
 /* Yayınla / Paylaş kartı köprüsü (studyo-linkedin-yayin.js okur). Ağ çağrısı yok: metin, seçili taslak kimliği, medya eki

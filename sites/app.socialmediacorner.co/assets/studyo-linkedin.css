@@ -209,11 +209,23 @@
 #icerik .li-kart{max-width:none;border-radius:var(--ck-r-lg);box-shadow:var(--yuk-1)}
 #icerik .li-olcu,#icerik .li-ek-alt,#icerik .li-gorsel-alt{max-width:none}
 #icerik .li-olcu{margin-top:0}
-#li-arac{align-self:center;width:auto;max-width:100%;padding:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
+/* li2ux3 DZ-1/DZ-8: metin bölümü (.li-metin) = kart, altında tek satırda ölçü solda + araçlar sağda, sonra not ve durum kutusu; hepsi
+   kartın iki kenarında. Yapışkan çubuk bu kabın içinde kalır, medya bölümüne taşmaz. Grup içi --s2, gruplar arası --g2. */
+.li-metin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.li-metin>*{min-width:0}
+.li-metin>:is(.li-kart,.li-arac-not,.li-arac-durum){flex:0 0 100%}
+#icerik :is(.li-ek-alt,.li-gorsel-alt){margin-top:var(--g2)}
+#d-sonuc>.li-yayin{margin-top:calc(var(--g2) - var(--s3))}
+/* DZ-2: sonuç varken zemin düz; nokta deseni yalnız boş ve yükleme durumunda */
+#icerik .st-onizle[data-gorunum="sonuc"]{background-image:none}
+#li-arac{flex:none;width:auto;max-width:100%;padding:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
 
 
 @media (min-width:861px){
   #li-arac{position:sticky;bottom:calc(var(--g2) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
+  /* geniş ekranda ölçü ile araçlar 560 px'lik sütunda tek satıra sığar */
+  #li-arac{gap:var(--s1);padding:var(--s1)}
+  #li-arac .btn{padding:0 var(--s2)}
 }
 @media (min-width:1024px){
   #icerik{--lk-tuval:24px;display:grid;grid-template-columns:var(--yaz-en) minmax(0,1fr);grid-template-rows:auto 1fr auto}
@@ -236,7 +248,6 @@
   #d-sonuc .st-sonuc-ust .btn{flex:none}
   .lk-hayalet{display:none}
   #d-bos{padding-top:var(--s3)}
-  #li-arac{align-self:stretch}
 }
 @media (max-width:599px){
 }
@@ -342,8 +353,8 @@
 }
 
 /* ================= L1 · Yerleşim ve tek satırlık düzeltmeler (23.12) =================
-   Sıra index'te gerçek DOM sırası: kart → ölçü → araç çubuğu → #cubuk-not → Yayınla kartı (order yok). L7: medya satırı kartın altına,
-   ek satırının yerine döndü (aşağıda). */
+   Sıra index'te gerçek DOM sırası (order yok; li2ux3): kart → ölçü + araç çubuğu → not → durum (.li-metin) → medya → #cubuk-not →
+   Yayınla kartı. */
 
 /* B1-1: yükleme iskeleti kartı taklit eder; zemin düz, parçalar (.isk) kendi parıltısını taşır */
 #d-yuk .li-isk{background:var(--surface)}
@@ -353,7 +364,7 @@
 .li-isk-tepki .isk-sat{flex:0 1 48px;min-width:0;height:var(--s2)}
 
 /* B2-4 / B5-3: ölçü satırı orantılı yazı, rakamlar eş genişlikte; sınır uyarısı ayrı satır (studyo.css space-between ezilir) */
-#icerik #li-olcu{align-self:center;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s1);font:var(--t-12);font-variant-numeric:tabular-nums;color:var(--ink3);text-align:center}
+#icerik #li-olcu{flex:1 1 0;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:var(--s1);font:var(--t-12);font-variant-numeric:tabular-nums;color:var(--ink3);text-align:start}
 /* li2ux2 DZ-16: 3000 aşılınca ölçü tehlike renginde (metin de "N karakter fazla" der; renk tek işaret değil) */
 #icerik #li-olcu.li-olcu--asim{color:var(--danger)}
 
@@ -389,12 +400,12 @@
 /* ================= L2 · Kısalt/Uzat/Ton dürüst durumlar (23.12) =================
    Araç çubuğunun hemen altı: tek satır (#li-arac-not: hak notu ya da kilit nedeni) + tek durum kutusu (#li-arac-durum:
    3000 üstü uyarısı ya da refine hatası, kit ck-uyari). Meşgul düğmede dönen yay; Ton menüsü kit açılırı. */
-#d-sonuc>.li-arac-not{align-self:center;max-width:60ch;margin:0;text-align:center;font-variant-numeric:tabular-nums}
-#d-sonuc>.li-arac-not.st-neden{color:var(--ink2)}
-#d-sonuc>.li-arac-durum{margin:0}
-#d-sonuc>.li-arac-durum .ck-uyari__eylem{margin-top:var(--s1)}
+.li-metin>.li-arac-not{margin:0;text-align:start;font-variant-numeric:tabular-nums}
+.li-metin>.li-arac-not.st-neden{color:var(--ink2)}
+.li-metin>.li-arac-durum{margin:0}
+.li-metin>.li-arac-durum .ck-uyari__eylem{margin-top:var(--s1)}
 /* li2ux2 DZ-15: "Düzenle" bu durumda birincildir; dokunma ölçüsünde */
-#d-sonuc>.li-arac-durum .btn-ana{min-height:var(--dokunma)}
+.li-metin>.li-arac-durum .btn-ana{min-height:var(--dokunma)}
 /* B5-2: kartta paylaş düğmesinin hemen üstündeki neden satırı */
 .li-yayin .li-yy-uzun{margin:0;color:var(--ink2)}
 #li-arac .ikon.li-don{animation:st-don var(--sure-1000) linear infinite}
@@ -415,10 +426,10 @@
 }
 
 /* ================= L7 · Gönderideki ek ve medya kutusu (23.12) =================
-   Medya yuvası kartın hemen altında, ek satırıyla (#li-ek-alt) aynı yerde: ek yokken tek satır "Medya ekle" + "Diğer ▾" (kit açılırı:
+   Medya yuvası metin bölümünün altında, ek satırıyla (#li-ek-alt) aynı yerde: ek yokken tek satır "Medya ekle" + "Diğer ▾" (kit açılırı:
    Karusel oluştur, Video oluştur), ek varken gizli (değiştir/kaldır ek satırında; aynı eylem iki kez sunulmaz). Başlıklar cümle düzeni,
    Inter, --ink2; büyük harf + mono yalnız sayı/kod. Rehber uyarıları tek ck-uyari--uyari kutusu. */
-#li-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s3) 0 0;padding:var(--s1b) var(--s2);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
+#li-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--g2) 0 0;padding:var(--s1b) var(--s2);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
 #li-medya[hidden],.li-sahne.li-ek-var #li-medya{display:none}
 /* Diğer paneli tetikleyiciye değil satırın başına bağlı: 320 px'te kitin 240 px alt sınırı sağdan taşmaz (kit dosyası değişmez) */
 #li-medya{position:relative}
@@ -523,6 +534,11 @@
 #li-arac{flex-wrap:nowrap}
 #li-arac>.btn,#li-arac>.ck-acilir{flex:none;min-width:0}
 #li-arac .btn{min-width:var(--kontrol-k);border-radius:var(--r-dugme);white-space:nowrap}
+/* li2ux3 DZ-28: çubuğun kendi kutusu var; düğmeler dinlenmede çerçevesiz ve saydam, üzerine gelince ve odakta belirir */
+#li-arac .btn-cizgi:not(:hover,:focus-visible,[aria-expanded="true"]){border-color:transparent}
+#li-arac .btn-cizgi:is(:focus-visible,[aria-expanded="true"]){background:var(--yuzey-hover)}
+/* li2ux3 DZ-8: kartın içindeki medya görünürken çubuk yapışmaz (studyo-linkedin.js aracSerbest) */
+#li-arac.li-arac--serbest{position:relative;bottom:auto}
 #li-ton{gap:var(--s1b)}
 #li-ton .st-rf-ok{width:var(--ikon-s);height:var(--ikon-s);color:var(--ink2);transition:transform var(--sure-hizli) var(--egri)}
 @media (prefers-reduced-motion:reduce){#li-ton .st-rf-ok{transition:none}}
@@ -536,6 +552,7 @@
    --li-arac-ust: çubuğun üst kenarının ekran altına uzaklığı (tek satır çubuk: --kontrol-k + 2 × s1b + 2 px kenar); odak payı panel.css
    formülündeki açık bildirim payını (--toast-h) korur. */
 @media (max-width:860px){
+  .li-metin>#li-arac,#icerik #li-olcu{flex:0 0 100%}
   #li-arac{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2));z-index:var(--ck-z-ust)}
   html:has(.st-onizle[data-gorunum="sonuc"]){--li-arac-ust:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2) + var(--kontrol-k) + 2 * var(--s1b) + 2px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}
   body:has(.st-onizle[data-gorunum="sonuc"]) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}
