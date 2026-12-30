@@ -1,6 +1,6 @@
 // 23.12 LinkedIn gönderisi L9 — Sonuç hiyerarşisi: tek birincil ve araç çubuğu (liux YOL §1 L9, ortak dil §2.1).
 // B2-1 + B8-2: sonuç ve hata görünümünde form düğmesi ikincil (çizgi) görünür; sayfanın tek data-ck-birincil'i sonuçta "LinkedIn'de paylaş",
-// hatada "Tekrar dene · 1 hak" (#uret btn-ink alır → panel.js tek birincil sırası onu atlar). Form düğmesinin metni kabukta, aynen (L14).
+// hatada "Yeniden dene · 1 hak" (#uret btn-ink alır → panel.js tek birincil sırası onu atlar). Form düğmesinin metni kabukta, aynen (L14).
 // B2-3: araç çubuğu tek aile (btn-cizgi btn-kucuk, --r-dugme): [Kopyala] [Düzenle] | [✦ Metni ayarla ▾] (Kısalt, Uzat, ayraç, Ton);
 // data-op aynen, "Yeniden yaz" adı yok. B2-2b + C1-6: ≤860 (alt "Menü" çubuğu) araç çubuğu alt çubuğun üstüne yapışık, ≤768 "Paylaş ↓"
 // kartın başlığına kaydırıp odaklar. B3-1: #li-duzen dinlenmede --edge, odakta yalnız kit halkası (studyo.css'e dokunulmaz).
@@ -147,7 +147,7 @@ function panelIsaretle(ogeler) {
   return w.smcBirincil;
 }
 function dugmeYap(cls, o = {}) { const b = new E('button'); b.className = cls; for (const k in o.a || {}) b.setAttribute(k, o.a[k]); b.formda = !!o.formda; b.gorunur = o.gorunur !== false; b.metin = o.metin; return b; }
-test('B2-1/B8-2 panel.js ile: sonuçta tek data-ck-birincil "LinkedIn\'de paylaş", hatada "Tekrar dene · 1 hak"; boşta form düğmesi', () => {
+test('B2-1/B8-2 panel.js ile: sonuçta tek data-ck-birincil "LinkedIn\'de paylaş", hatada "Yeniden dene · 1 hak"; boşta form düğmesi', () => {
   // sonuç: #uret (btn-ink), Kopyala (btn-cizgi), yayın kartı birincili (btn-ana + data-birincil), gizli #hata-tekrar
   let uret = dugmeYap('st-uret btn-ink', { a: { type: 'submit' }, formda: true }), paylas = dugmeYap('btn btn-ana li-yy-gonder', { a: { 'data-birincil': '' } });
   let tekrar = dugmeYap('btn btn-ana', { a: { 'data-birincil': '' }, gorunur: false }), kopya = dugmeYap('btn btn-cizgi btn-kucuk');
@@ -175,7 +175,7 @@ test('B2-1/B8-2 işaretleme: yayın kartı birincili data-birincil; #hata-tekrar
     assert.ok(s.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-ana" id="hata-tekrar" data-birincil>${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
     assert.ok(!/class="[^"]*btn-ana[^"]*" id="li-kopya"/.test(s), ad + ': Kopyala artık btn-ana değil (ikinci dolgu adayı yok)');
   }
-  assert.ok(KABUK.includes("b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit')"), 'hata düğmesi metni kabukta aynen');
+  assert.ok(KABUK.includes("b.textContent=T('Yeniden dene · 1 hak','Try again · 1 credit')"), 'hata düğmesi metni kabukta aynen');
 });
 
 test('B2-1/B8-2 CSS: form düğmesi btn-ink iken (karar JS\'te tek yerde) çizgi (--edge kenar, --surface zemin, --ink yazı); pasifken studyo.css görünümü; kartta amber yok', () => {

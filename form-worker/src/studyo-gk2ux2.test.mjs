@@ -53,7 +53,7 @@ function sahne({ genis = true, vid = false, tek = false, mm = true } = {}) {
 test("1.1) ≥1024: iki sütun (~400 px + kalan); <1024'e ve Video'ya kural yok", () => {
   const m = ortam("@media (min-width:1024px)");
   assert.ok(m.includes(G + "#icerik .st-onizle .kr-izgara{grid-template-columns:clamp(var(--s-px320),44%,var(--s-px400)) minmax(0,1fr);gap:var(--s4)}"));
-  for (const l of BOLUM.split("\n").filter((x) => x.includes("{") && !/^\s*(\/\*|@)/.test(x))) for (const s of l.slice(0, l.indexOf("{")).split(",")) assert.ok(s.trim().startsWith("body[data-studyo=gorsel] "), s);
+  for (const l of BOLUM.split("\n").filter((x) => x.includes("{") && !/^\s*(\/\*|@)/.test(x))) for (const s of l.slice(0, l.indexOf("{")).split(/,(?![^(]*\))/)) assert.ok(s.trim().startsWith("body[data-studyo=gorsel] "), s);
   assert.doesNotMatch(BOLUM, /[{;]order:/, "görsel sıra DOM'da kurulur");
   assert.doesNotMatch(KC, /gk2ux2/); assert.doesNotMatch(oku("assets/studyo-video.css"), /gk2ux2/);
 });
@@ -141,11 +141,11 @@ test("9.2) tek görsel: Tam ekran 'Önizleme' satırında, tam ekrandayken kontr
 });
 test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not alanın altında (yalnız ≥1024 ve geniş kart)", () => {
   const m = ortam("@media (min-width:1024px)"), c = m.slice(m.indexOf("@container krs (min-width:480px){"));
-  assert.ok(c.includes(".kr-sahne-o>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}"));
+  assert.ok(c.includes(":is(.kr-sahne-o,.kr-so-govde)>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}"));
   assert.ok(c.includes(".kr-yazi-not{grid-column:2}"));
   assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
 });
 test("?v: studyo-gorsel.css f37, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f56\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f100\""), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f57\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f101\""), p);
 });

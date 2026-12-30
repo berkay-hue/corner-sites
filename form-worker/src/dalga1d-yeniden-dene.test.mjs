@@ -19,10 +19,10 @@ const kod = (p) => oku(p).replace(/(?<![\w'"*])\/\*[\s\S]*?\*\//g, " ").replace(
 const ESKI = /tekrar\s+dene/gi; // dene, deneyin, denersen, deneyebilirsin
 
 const KALAN = {
-  "assets/hak-cip.js": ["Tekrar dene · 1 hak"],
+  "assets/hak-cip.js": ["Yeniden dene · 1 hak"],
   "assets/studyo-kabuk.js": ["Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez."],
-  "assets/smc-app.js": ["Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez.", "Tekrar dene, 1 hak"],
-  "assets/smc-en.js": ["Tekrar denersen aynı istek gider; hak iki kez düşmez.", "Tekrar dene, 1 hak"],
+  "assets/smc-app.js": ["Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez.", "Yeniden dene, 1 hak"],
+  "assets/smc-en.js": ["Tekrar denersen aynı istek gider; hak iki kez düşmez.", "Yeniden dene, 1 hak"],
   "assets/aivideo-editore.js": [],
   "assets/chatbot-paket.js": [],
 };
@@ -30,10 +30,9 @@ const SAYI = {
   "assets/aivideo-editore.js": 3,
   "assets/aivideo-pro-arayuz.js": 1,
   "assets/chatbot-paket.js": 1,
-  "assets/hak-cip.js": 1,
-  "assets/smc-app.js": 3,
-  "assets/smc-en.js": 2,
-  "assets/studyo-kabuk.js": 3,
+  "assets/smc-app.js": 2,
+  "assets/smc-en.js": 1,
+  "assets/studyo-kabuk.js": 1,
   "assets/studyo-kuyruk.js": 1
 };
 
@@ -47,7 +46,7 @@ test("1) kalan 'Tekrar dene' yalnız gerekçeli dosyalarda ve sayısı sabit", (
   assert.deepEqual(bulunan, SAYI);
 });
 
-test("2) hak, kota ve ödeme cümleleri bayt bayt eski hâlinde", () => {
+test("2) hak, kota ve ödeme cümleleri bayt bayt eski hâlinde (dalga3f: yalnız '… · 1 hak' düğmesinin sözü 'Yeniden dene')", () => {
   for (const [p, l] of Object.entries(KALAN)) for (const s of l) assert.ok(oku(p).includes(s), `${p}: ${s}`);
   assert.ok(oku("assets/aivideo-editore.js").includes("Kütüphane’den yer açıp tekrar dene ya da 720p ile dışa aktar."));
   const h = oku("assets/hak-cip.js");
@@ -83,23 +82,23 @@ const V = {
   "cms.js": ["f44", "f45", "f46"],
   "editor-ai.js": ["f3", "f4", "f5"],
   "editor-disa.js": ["f8", "f9", "f10"],
-  "hak-cip.js": ["f43", "f44", "f45"],
+  "hak-cip.js": ["f44", "f45", "f46"],
   "hesap-giris.js": ["f8", "f9", "f10"],
   "panel.js": ["f28", "f29", "f30"],
   "theme.js": ["f28", "f29", "f30"],
   "seo-analiz.js": ["f25", "f26", "f27"],
   "smc-admin.js": ["a47", "a48", "a49"],
-  "smc-en.js": ["ak5", "ak6", "ak7"],
+  "smc-en.js": ["ak6", "ak7", "ak8"],
   "smc-hesap.js": ["f119", "f120", "f121"],
   "smc-ses.js": ["f12", "f13", "f14"],
   "studyo-araclar.js": ["f18", "f19", "f20"],
   "studyo-blog-yayin.js": ["f20", "f21", "f22"],
   "studyo-blog.js": ["f41", "f42", "f43"],
-  "studyo-kabuk.js": ["f78", "f79", "f80"],
-  "studyo-kurgu-ek.js": ["f46", "f47", "f48"],
+  "studyo-kabuk.js": ["f79", "f80", "f81"],
+  "studyo-kurgu-ek.js": ["f47", "f48", "f49"],
   "studyo-kurgu-ses.js": ["f19", "f20", "f21"],
   "studyo-kurgu-yayin.js": ["f53", "f54", "f55"],
-  "studyo-kurgu.js": ["f98", "f99", "f100"],
+  "studyo-kurgu.js": ["f99", "f100", "f101"],
   "studyo-kuyruk.js": ["f52", "f53", "f54"],
   "studyo-linkedin-yayin.js": ["f34", "f35", "f36"],
   "studyo-linkedin.js": ["f61", "f62", "f63"],

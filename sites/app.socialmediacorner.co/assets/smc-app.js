@@ -494,7 +494,7 @@ function hataGoster(kod,odak,sayac){
   else{
     var ay=el('span','ayirici','│');ay.setAttribute('aria-hidden','true');
     b.appendChild(d.createTextNode('Tekrar dene '));b.appendChild(ay);b.appendChild(d.createTextNode(' '));b.appendChild(el('span','bedel','1 hak'));
-    b.setAttribute('aria-label','Tekrar dene, 1 hak');
+    b.setAttribute('aria-label','Yeniden dene, 1 hak');
   }
   $('.sessiz',P.hata).hidden=kod==='refused';
   /* tur-5: istemci hatasında istek sunucuya ulaşmadı; İngilizce kod, istek no yok */

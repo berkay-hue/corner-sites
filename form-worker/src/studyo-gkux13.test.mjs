@@ -69,8 +69,8 @@ test("a1) yaziAlani: textarea kr-ta-oto sınıfı alır, rows=2 yedeği ve maxLe
   assert.deepEqual(a.k.cocuk.map((c) => c.className), ["kr-yazi-ust", "st-girdi kr-ta kr-ta-oto", "kr-yazi-not"], "sıra: başlık + sayaç, alan, not");
   assert.equal(a.not.hidden, true);
   /* iki çağrı da aynı (Ekran metni 70/160, Alt satır 120/240) */
-  assert.ok(KU.includes("li.appendChild(yaziAlani(i,'m',T('Ekran metni','Screen text'),s.text,UZ_MET,160,2,function(v){s.text=v}));"));
-  assert.ok(KU.includes("li.appendChild(yaziAlani(i,'a',T('Alt satır','Sub line'),s.sub,UZ_ALT,240,2,function(v){s.sub=v}));"));
+  assert.ok(KU.includes("gv.appendChild(yaziAlani(i,'m',T('Ekran metni','Screen text'),s.text,UZ_MET,160,2,function(v){s.text=v}));"));
+  assert.ok(KU.includes("gv.appendChild(yaziAlani(i,'a',T('Alt satır','Sub line'),s.sub,UZ_ALT,240,2,function(v){s.sub=v}));"));
 });
 test("a2) KC: field-sizing:content yalnız @supports içinde ve yalnız kr-ta-oto'da (açıklama alanı .kr-ack büyümez); en az dokunma yüksekliği, elle boyut yok", () => {
   assert.ok(KC.includes("@supports (field-sizing:content){textarea.kr-ta-oto{field-sizing:content;min-height:var(--dokunma);resize:none}}"));
@@ -182,7 +182,7 @@ test("g1) ?v: studyo-kurgu.js f39 + studyo-kurgu.css f13 yalnız Görsel + Video
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f100"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f41"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f101"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f42"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });

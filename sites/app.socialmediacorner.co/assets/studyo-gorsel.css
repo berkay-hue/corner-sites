@@ -404,6 +404,17 @@ body[data-studyo=gorsel][data-kip=kompakt] main#icerik .st-izgara>.st-onizle{pad
 body[data-studyo=gorsel] main#icerik .st-sonuc{width:100%;max-width:var(--st-icerik-orta,1120px);margin-inline:auto;gap:var(--s3)}
 body[data-studyo=gorsel] main#icerik .st-sonuc-ust{flex-direction:row;align-items:center;min-height:32px}
 body[data-studyo=gorsel] main#icerik .st-sonuc-ust h2{font:var(--t-16-k);letter-spacing:0}
+/* dalga3f: 390x844'te İndir kaydırmadan, alt çubuğun üstünde görünür: kayıt notu tek satır, üst boşluk dar, slayt kalan yüksekliğe sığar.
+   --gs-yuk iskelet kapağında da kullanılır: sonuç gelince yer oynamaz */
+@media (max-width:600px){
+  body[data-studyo=gorsel]{--gs-yuk:max(240px,100vh - var(--st-ust,48px) - var(--brif-h,0px) - var(--gs-pay,356px))}
+  @supports (height:1svh){body[data-studyo=gorsel]{--gs-yuk:max(240px,100svh - var(--st-ust,48px) - var(--brif-h,0px) - var(--gs-pay,356px))}}
+  body[data-studyo=gorsel][data-kip=kompakt] main#icerik .st-izgara>.st-onizle{padding-top:var(--s1)}
+  body[data-studyo=gorsel] main#icerik .st-sonuc{gap:var(--s2)}
+  body[data-studyo=gorsel] #icerik #d-sonuc .son-not:not(.ck-uyari){gap:0 var(--s1);font:var(--t-12)}
+  body[data-studyo=gorsel] #icerik .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,calc(var(--gs-yuk) * var(--kr-oran)))}
+  body[data-studyo=gorsel] #d-yuk .isk-izgara .isk-kapak{width:min(100%,calc(var(--gs-yuk) * .8))}
+}
 
 /* 4c) koyu sahne: iki temada da koyu; yalnız renk + yüzey + köşe (ölçüler studyo.css'teki gibi). gk2ux4 (8.1): tam ekran da (tarayıcının kendi
    tam ekranı ve pencere yedeği) aynı koyu sahne */
@@ -603,10 +614,10 @@ body[data-studyo=gorsel] .kr-kontrol>.kr-saat[hidden]~.kr-buyut-d{margin-inline-
   body[data-studyo=gorsel] .kr-grup[open]{padding-bottom:var(--s4)}
   /* sağ sütundaki kartta etiket alanın solunda: iki satırlık kart kısalır, slaytlar tek bakışta taranır; sayaç etiketin altında, not alanın altında */
   @container krs (min-width:480px){
-    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}
-    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-ust{flex-direction:column;justify-content:flex-start;gap:0;min-height:var(--dokunma);padding-block-start:var(--s3)}
-    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi .sayac{margin-block-end:calc(0px - var(--s2))}
-    body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-yazi>.kr-yazi-not{grid-column:2}
+    body[data-studyo=gorsel] #icerik :is(.kr-sahne-o,.kr-so-govde)>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}
+    body[data-studyo=gorsel] #icerik :is(.kr-sahne-o,.kr-so-govde)>.kr-yazi>.kr-yazi-ust{flex-direction:column;justify-content:flex-start;gap:0;min-height:var(--dokunma);padding-block-start:var(--s3)}
+    body[data-studyo=gorsel] #icerik :is(.kr-sahne-o,.kr-so-govde)>.kr-yazi .sayac{margin-block-end:calc(0px - var(--s2))}
+    body[data-studyo=gorsel] #icerik :is(.kr-sahne-o,.kr-so-govde)>.kr-yazi>.kr-yazi-not{grid-column:2}
   }
 }
 /* sütun yalnız yeterli yükseklikte yapışır; ekrandan uzunsa (indirme notu, hata, kırpma notu, çerez bandı) yukarı kayar ki altı görünsün; iç kaydırma yok (studyo-kurgu.css'teki ezme aynen) */

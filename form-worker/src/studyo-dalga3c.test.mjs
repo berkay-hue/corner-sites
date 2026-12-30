@@ -280,7 +280,7 @@ test("5) EN metinlerde tek yazım 'color'", () => {
 
 /* ---------- ?v ---------- */
 test("?v: değişen dosyalar yükleyen her sayfada tek ve yeni sürümle", () => {
-  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", ["gorsel", "video", "editor", "ai-video", "en/visual", "en/video", "en/editor", "en/ai-video"]], ["studyo-kurgu.js", "f100", ["gorsel", "video", "en/visual", "en/video"]], ["studyo-gorsel.css", "f56", ["gorsel", "en/visual"]]])
+  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", ["gorsel", "video", "editor", "ai-video", "en/visual", "en/video", "en/editor", "en/ai-video"]], ["studyo-kurgu.js", "f101", ["gorsel", "video", "en/visual", "en/video"]], ["studyo-gorsel.css", "f57", ["gorsel", "en/visual"]]])
     for (const p of sayfa) { const l = oku(p + ".html").match(new RegExp("/" + f.replace(".", "\\.") + "\\?v=\\w+", "g")); assert.deepEqual([...new Set(l)], [`/${f}?v=${v}`], p); }
-  assert.match(KU, /'kurgu-degis\.js':'f27'/);
+  assert.match(KU, /'kurgu-degis\.js':'f28'/);
 });

@@ -256,7 +256,7 @@ function ozetKur(sahneler, en) {
   const d = belge(en ? "en" : "tr"), duy = [], el = (t, c, m) => { const x = d.createElement(t); if (c) x.className = c; if (m != null) x.textContent = m; return x; };
   const c = { VID: true, GENIS: { matches: true }, MOD: "video", UZ_MET: 70, UZ_ALT: 120, d, el, dugme: (s, _i, m) => el("button", "btn " + s, m), T: (a, b) => (en ? b : a), S: { durum: (m) => duy.push(m) }, R: {}, dby() {}, yerTut: (_o, f) => f(), Math, String,
     st: { tek: false, sahneler: sahneler.map((s) => ({ text: "", sub: "", ...s })) } };
-  vm.runInNewContext(["uzunNot", "oneriSayac", "uzunOzetKur", "uzunlar", "uzunToplu", "noDiz", "uzunOzetVid", "uzunOzetYaz"].map(islev).join("\n"), c);
+  vm.runInNewContext(["uzunNot", "oneriSayac", "uzunOzetKur", "uzunlar", "uzunToplu", "noDiz", "uzunOzetVid", "uzunOzetYaz", "katli", "kartAc"].map(islev).join("\n"), c);
   d.body.appendChild(c.uzunOzetKur()); c.R.liste = el("ol"); c.alan = [];
   c.st.sahneler.forEach((s, i) => { const li = el("li"); li.setAttribute("data-i", i); c.R.liste.appendChild(li); c.alan.push({});
     for (const [t, deger, max] of [["m", s.text, 70], ["a", s.sub, 120]]) { const ta = el("textarea"), say = el("span"), n = el("p", null, c.uzunNot(t)); ta.value = deger; ta.id = "kr-video-" + t + "-" + i; n.id = ta.id + "-not"; n.hidden = true; [ta, say, n].forEach((x) => li.appendChild(x));
@@ -311,7 +311,7 @@ test("4) EN arayüz metninde 'colour' yok; eşleşme sözcükleri ve sohbet pake
 /* ---------- ?v ---------- */
 test("?v: değişen dosyalar yükleyen her sayfada tek ve yeni sürümle", () => {
   const VG = ["video", "gorsel", "en/video", "en/visual"], AE = ["ai-video", "editor", "en/ai-video", "en/editor"];
-  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", [...VG, ...AE]], ["studyo-kurgu.js", "f100", VG], ["studyo-gorsel.css", "f56", ["gorsel", "en/visual"]], ["studyo-video.css", "f57", ["video", "en/video"]],
+  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", [...VG, ...AE]], ["studyo-kurgu.js", "f101", VG], ["studyo-gorsel.css", "f57", ["gorsel", "en/visual"]], ["studyo-video.css", "f57", ["video", "en/video"]],
     ["chatbot.js", "f66", ["chatbot", "en/chatbot"]], ["aivideo.js", "f102", ["ai-video", "en/ai-video"]], ["editor-ai-panel.js", "f14", ["editor", "en/editor"]]])
     for (const p of sayfa) assert.deepEqual([...new Set(oku(p + ".html").match(new RegExp("/" + f.replace(".", "\\.") + "\\?v=\\w+", "g")))], [`/${f}?v=${v}`], p);
 });

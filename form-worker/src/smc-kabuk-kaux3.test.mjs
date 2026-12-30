@@ -351,7 +351,8 @@ test("5e) inceleme 2: kit bölgesi inert olduğu anda (mobil çekmece) #ck-duyur
 const HAK_ODEME_YASAL = /hak|kald|plan|ödem|öde|fiyat|abonel|fatura|iade|yasal|gizlilik|koşul|sözleşme|kvkk|çerez|credit|quota|payment|pay |price|pricing|billing|subscri|invoice|refund|legal|privacy|terms|cookie|remaining|left/i;
 const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)) { const t = m[0], i = t.slice(1, -1); if (/ |[^\x00-\x7f]/.test(i) && HAK_ODEME_YASAL.test(i)) out.push(t); } return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16); };
 test("6) Yeni metin yok; hak/ödeme/yasal dizeleri taban (26e93dd1) ile aynı; 5xx görünür uyarısı (K4) ve hap hata metni (K11) eklenmedi", () => {
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "smc-hesap.js": ["878965080635a8b5", J] };
+  // dalga3f: özet yalnız düğme sözü "Tekrar dene · 1 hak" → "Yeniden dene · 1 hak" (ve aria adı) için yenilendi; hak sayısı ve öteki hak, ödeme, yasal cümleler bayt bayt aynı
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["b6a6bf427bb94ec6", HC], "smc-hesap.js": ["878965080635a8b5", J] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad);
   /* kaux3 dizeleri: yalnız var olan iki metin */
   const yeni = (src, bas, son) => [...kes(src, bas, son).matchAll(/'([^'\n]*[ \u00c0-\uffff][^'\n]*)'/g)].map((m) => m[1]);
@@ -365,7 +366,7 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "hak-cip.js": ["f45", 41], "studyo.css": ["f62", 53] };
+  const V = { "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "hak-cip.js": ["f46", 41], "studyo.css": ["f62", 53] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -373,5 +374,5 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
     assert.equal(say, n, f);
   }
   for (const x of ["genel-bakis.html", "en/overview.html", "index.html", "en/index.html", "video.html", "en/video.html"])
-    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f58" defer') && oku(x).includes('/assets/hak-cip.js?v=f45" defer') && oku(x).includes('/assets/studyo.css?v=f62"'), x);
+    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f58" defer') && oku(x).includes('/assets/hak-cip.js?v=f46" defer') && oku(x).includes('/assets/studyo.css?v=f62"'), x);
 });

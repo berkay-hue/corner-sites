@@ -237,11 +237,11 @@ test("2i) açıklama boşken açılan kutu, sonuçtaki 'Gönderi açıklaması' 
 test("2g) KU pdfYap: gerçek kurgu-degis üreticisiyle geçerli PDF (sayfa sayısı = slayt); bozuk JPEG'de reddeder", async () => {
   const jpg = (w, h) => new Blob([new Uint8Array([0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 17, 0, 2, 17, 0, 3, 17, 0, 0xFF, 0xD9])], { type: "image/jpeg" });
   const kd = vm.createContext({ Blob, Uint8Array, Math, String }); vm.runInContext(KD.match(/^var [^\n]*PDF_PT=[^\n]*/m)[0] + "\n" + ["pdfBayt", "pdfSayi", "jpegBilgi", "pdfYap"].map((a) => fn(KD, a)).join("\n"), kd);
-  const w = { ckModul: { "kurgu-degis": { kur: () => kd } } }, c = vm.createContext({ window: w, MV: { "kurgu-degis.js": "f27" }, LZ: {}, ctx: {}, Promise, Uint8Array, Error });
+  const w = { ckModul: { "kurgu-degis": { kur: () => kd } } }, c = vm.createContext({ window: w, MV: { "kurgu-degis.js": "f28" }, LZ: {}, ctx: {}, Promise, Uint8Array, Error });
   const cag = []; w.ckModulAl = (a, v) => { cag.push(a + "?v=" + v); return Promise.resolve(); };
   vm.runInContext(fn(KU, "pdfYap") + "\n" + fn(KU, "jpegBas"), c);
   const b = await c.pdfYap([jpg(1080, 1350), jpg(1080, 1350), jpg(1080, 1350)]), s = Buffer.from(await b.arrayBuffer()).toString("latin1");
-  assert.match(s, /^%PDF-1\./); assert.match(s, /%%EOF\s*$/); assert.match(s, /\/Count 3\b/); assert.equal((s.match(/\/Type ?\/Page\b(?!s)/g) || []).length, 3); assert.deepEqual(cag, ["kurgu-degis.js?v=f27"]);
+  assert.match(s, /^%PDF-1\./); assert.match(s, /%%EOF\s*$/); assert.match(s, /\/Count 3\b/); assert.equal((s.match(/\/Type ?\/Page\b(?!s)/g) || []).length, 3); assert.deepEqual(cag, ["kurgu-degis.js?v=f28"]);
   await assert.rejects(() => c.pdfYap([new Blob(["x"])]));
 });
 
@@ -297,8 +297,8 @@ test("4) GC gk2ux8 bölümü yalnız Görsel'de; ?v: KU f87, KE f42, YY f45, GC 
   for (const l of b.split("\n").filter((x) => x.includes("{"))) assert.ok(l.startsWith("body[data-studyo=gorsel] "), l);
   assert.match(b, /\.kr-kaynak-eylem \.btn\{min-height:var\(--dokunma\)\}/);
   const say = (p, a) => assert.deepEqual([...new Set(oku(p).match(new RegExp("/assets/" + a.replace(/[.?]/g, "\\$&") + "\\?v=\\w+", "g")))].length, 1, p + " " + a);
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f100", "studyo-kurgu-ek.js?v=f48"]) { assert.ok(oku(p).includes("/assets/" + a + '"'), p + a); say(p, a.split("?")[0]); }
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f101", "studyo-kurgu-ek.js?v=f49"]) { assert.ok(oku(p).includes("/assets/" + a + '"'), p + a); say(p, a.split("?")[0]); }
   for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) { assert.ok(oku(p).includes('/assets/studyo-kurgu-yayin.js?v=f55"'), p); say(p, "studyo-kurgu-yayin.js"); }
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f56"), p);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f27',"));
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f57"), p);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f28',"));
 });

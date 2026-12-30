@@ -353,7 +353,8 @@ test("7) Hak/ödeme/yasal metin değişmedi: anahtar sözcüklü dizelerin özet
   /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
      hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
   // dalga1d: studyo-kabuk.js özeti yalnız "…tekrar deneyebilirsin." → "…yeniden deneyebilirsin." için yenilendi; hak, ödeme ve yasal cümleler bayt bayt aynı
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["c99a2897143d5ac2", K], "smc-hesap.js": ["878965080635a8b5", J] };
+  // dalga3f: özet yalnız düğme sözü "Tekrar dene · 1 hak" → "Yeniden dene · 1 hak" (ve aria adı) için yenilendi; hak sayısı ve öteki hak, ödeme, yasal cümleler bayt bayt aynı
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["b6a6bf427bb94ec6", HC], "studyo-kabuk.js": ["8860e213cbbf33c7", K], "smc-hesap.js": ["878965080635a8b5", J] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad + ": hak/ödeme/yasal dizesi değişti; bilerek değiştirdiysen beklenen özeti metinOzet ile yeniden hesapla");
 });
 
@@ -362,7 +363,7 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f58", 43], "hak-cip.js": ["f45", 41], "studyo-kabuk.js": ["f80", 20], "smc-hesap.js": ["f121", 33] };
+  const V = { "ust-hesap.js": ["f58", 43], "hak-cip.js": ["f46", 41], "studyo-kabuk.js": ["f81", 20], "smc-hesap.js": ["f121", 33] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -370,5 +371,5 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["gorsel.html", "en/visual.html"], ["video.html", "en/video.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f58" defer') && oku(x).includes('/assets/hak-cip.js?v=f45" defer'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f58" defer') && oku(x).includes('/assets/hak-cip.js?v=f46" defer'), x);
 });

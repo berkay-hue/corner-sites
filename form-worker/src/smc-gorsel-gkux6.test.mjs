@@ -80,7 +80,7 @@ test("GR-A6-2 (O4): hata kartında 'Yeniden dene' çizgili (btn-cizgi), birincil
     const kart = h.slice(h.indexOf('id="d-hata"'), h.indexOf('id="d-duvar"'));
     assert.ok(!/btn-ana|data-birincil/.test(kart), ad + ": hata kartında birincil aday yok");
   }
-  assert.ok(K.includes("b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Tekrar dene, 1 hak','Try again, 1 credit'))"), "bedel etiketi aynen");
+  assert.ok(K.includes("b.textContent=T('Yeniden dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Yeniden dene, 1 hak','Try again, 1 credit'))"), "bedel etiketi aynen");
 });
 
 /* ---------- 2) tek birincil: panel.js'in gerçek işaretleyicisiyle ---------- */
@@ -224,15 +224,15 @@ test("kaynak: gkux6 bölümünde satır içi stil ve HTML dizesi yok; sayfaya ö
 });
 
 test("?v: studyo-gorsel.css f37 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
-  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f56">'), ad);
+  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f57">'), ad);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f80", p); n++; }
-    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f56", p);
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f81", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f57", p);
   }
   assert.equal(n, 20);
 });

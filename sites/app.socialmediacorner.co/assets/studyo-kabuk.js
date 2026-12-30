@@ -891,7 +891,7 @@ function hataGoster(kod,odak,hakBilgi){
   if(h.e==='duzenle')b.textContent=T('Konuyu düzenle','Edit topic');
   else if(h.e==='yenile')b.textContent=T('Sayfayı yenile','Refresh page');
   else if(h.e==='istemci'&&D.deneme<1)b.textContent=T('Yeniden dene','Try again');
-  else{b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Tekrar dene, 1 hak','Try again, 1 credit'))}
+  else{b.textContent=T('Yeniden dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Yeniden dene, 1 hak','Try again, 1 credit'))}
   hataKodYaz(T('Kod','Code'),h.e==='istemci'?(k==='zaman'?'timeout':'network'):(h.kod||k),h.e==='istemci'?'':D.rid);
   goster('hata',odak);durum(h.b);
 }
