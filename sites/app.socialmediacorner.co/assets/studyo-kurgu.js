@@ -44,19 +44,21 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
 var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f5','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
-function tembel(ad,kap,cb){
+/* dalga2c: ola(true) yükleme sürerken (düğmesi beklemede), ola(false) modül gelince ya da gelmeyince */
+function tembel(ad,kap,cb,ola){
   if(LZ[ad]){cb(LZ[ad]);return}
-  LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
+  LZB[ad]=cb;if(ola){LZB[ad+'_o']=ola;ola(true)}if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
   var Y=window.ckModulAl||function(a,v){return import('/assets/'+a+'?v='+v)};
   Y(ad,MV[ad]).then(function(){
     LZB[ad+'_y']=0;var m=window.ckModul&&window.ckModul[ad.replace(/\.js$/,'')];
     if(!m)throw new Error('module_load');
-    if(!LZ[ad])LZ[ad]=m.kur(ctx);var f=LZB[ad];LZB[ad]=null;if(f)f(LZ[ad]);
+    if(!LZ[ad])LZ[ad]=m.kur(ctx);var f=LZB[ad];LZB[ad]=null;tembelBitti(ad);if(f)f(LZ[ad]);
   }).then(null,function(){
-    LZB[ad+'_y']=0;LZB[ad]=null;
-    if(window.ckModulHata&&kap&&!kap.querySelector('.ck-hata-satir'))window.ckModulHata(kap,function(){tembel(ad,kap,cb)});
+    LZB[ad+'_y']=0;LZB[ad]=null;tembelBitti(ad);
+    if(window.ckModulHata&&kap&&!kap.querySelector('.ck-hata-satir'))window.ckModulHata(kap,function(){tembel(ad,kap,cb,ola)});
   });
 }
+function tembelBitti(ad){var o=LZB[ad+'_o'];LZB[ad+'_o']=null;if(o)o(false)}
 function degisM(){return LZ['kurgu-degis.js']}
 /* gk2ux8: Yayınla kartının hazır JPEG'lerinden PDF (LinkedIn belgesi). Üretici PDF indirmeyle aynı (kurgu-degis.js pdfYap); slaytlar yeniden
    çizilmez. Modül ya da dosya okunamazsa reddeder, kart görselleri indirir. tembel() kullanılmaz: bekleyen tıklamanın yerini almasın */
@@ -82,7 +84,7 @@ function degisYaz(){var m=degisM();if(m)m.degisYaz()}
 function degisZamanla(){var m=degisM();if(m)m.degisZamanla()}
 function sesliMi(){return !!(VID&&st&&st.sahneler.some(function(s){return !!sesTampon(s)}))}
 /* ses bağlamı tıklama jesti içinde açılsın diye modül gelmeden önce çağrılır */
-ctx.aktar=function(fn){if(sesliMi())sesCtx();tembel('kurgu-degis.js',kapOf(R.aktarBilgi),function(m){m[fn]()})};
+ctx.aktar=function(fn){if(sesliMi())sesCtx();tembel('kurgu-degis.js',kapOf(R.aktarBilgi),function(m){m[fn]()},KE.hazirlik)};
 ctx.sesUI=function(fn){var b=fn==='sesDinle'?R.sesDinle:R.sesOlustur;tembel('kurgu-ses-ui.js',kapOf(b),function(m){m[fn]()})};
 function sesOlustur(){ctx.sesUI('sesOlustur')}
 /* K3 (21.12): Kütüphane — yalnız /gen/quota kutuphane:true iken görünür (hak-cip.js → smcHak.kutuphane); kapalıyken eski akış aynen.
@@ -767,7 +769,12 @@ function slaytCiz(){
   pasif(R.onceki,st.slayt<=0);pasif(R.sonraki,st.slayt>=n-1);
   /* Faz 5 C-2: uçtaki ok kapalıyken nedeni görünür sayaç söyler */
   dby(R.onceki,R.sira.id,st.slayt<=0);dby(R.sonraki,R.sira.id,st.slayt>=n-1);
-  aktifKare(st.slayt);seritGoster();tuvalEtiket();
+  aktifKare(st.slayt);kartIsaret();seritGoster();tuvalEtiket();
+}
+/* dalga2c: ekrandaki slaytın kartı listede de işaretli (nötr çizgi, KC); tek görselde seçilecek kart yok */
+function kartIsaret(){
+  if(VID||!R.liste)return;
+  R.liste.querySelectorAll('.kr-sahne-o').forEach(function(x,k){if(!st.tek&&k===st.slayt)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
 }
 function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();tasarimCiz();if(KE.ogeYaz)KE.ogeYaz()}
 
@@ -844,9 +851,10 @@ function ozetYaz(){
 }
 /* İndir'in bilgi satırı (aria-describedby). kvux13: Video'da tekrar yok (oran ve çözünürlük meta satırında): "Kayıt videonun süresi kadar sürer
    (15 sn) · sesli/sessiz"; ses durumu Ses kartının durumundan (sesBilgi). Tarayıcı video kaydedemiyorsa satır gizli (yerine neden notu, aktarKur) */
+/* dalga2c: Görsel'in karuselinde yalnız ölçü; biçim düğmenin rozetinde ve menüde (PNG inince satır "PDF" demeye devam ediyordu) */
 function aktarBilgiYaz(){
   if(!R.aktarBilgi||!st)return;var a=M.aspects[st.t.aspect];
-  if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':a[0]+'×'+a[1]+' · PDF';return}
+  if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':a[0]+'×'+a[1];return}
   if(!M.videoFormat()){R.aktarBilgi.textContent='';R.aktarBilgi.hidden=true;return}
   var s=sn(st.toplam),m=T('Kayıt videonun süresi kadar sürer ('+s+') · ','Recording takes as long as the video ('+s+') · ')+sesBilgi();
   if(R.aktarBilgi.textContent!==m)R.aktarBilgi.textContent=m;
@@ -1299,7 +1307,7 @@ function kesikYaz(kesik){
     if(kesik&&!n.hidden&&d.activeElement===ta&&(bekler||yeni&&v))S.durum(T('Alt satır','Sub line')+': '+n.textContent);
   });
 }
-function listeKur(){koruCiz(R.liste,listeCiz);canliTak();uzunOzetYaz();if(!VID)kesikYaz()}
+function listeKur(){koruCiz(R.liste,listeCiz);canliTak();uzunOzetYaz();if(!VID){kesikYaz();kartIsaret()}}
 function listeCiz(){
   var ol=R.liste;ol.textContent='';var n=st.sahneler.length;
   st.sahneler.forEach(function(s,i){

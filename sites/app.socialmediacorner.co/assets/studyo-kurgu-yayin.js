@@ -1175,7 +1175,17 @@ function kartKur(pn){
     if(ad==='plan')ti.focus();else (ui.kanal[dogru(secili())[0].k]||zHemen).focus();
   }
   /* kvux9: iş sürerken ikisi de pasif; iş yokken gonderDurum karar verir */
-  function pasifYap(x){if(x){c.pasif(gb,true);if(pb)c.pasif(pb,true)}else gonderDurum()}
+  function pasifYap(x){alanKilit(x);if(x){c.pasif(gb,true);if(pb)c.pasif(pb,true)}else gonderDurum()}
+  /* dalga2c: iş değerleri başta alır; sürerken alanlar da kilitli (inert), ekran giden paylaşımı gösterir. disabled'a dokunulmaz (secili(), ttKilit
+     ve durumYaz onu okur): bitince yalnız burada kilitlenen açılır. İptal ve düğmeler dışarıda; odak kilitlenen alandaysa Yayınla'ya geçer */
+  var KLT=null;
+  function alanKilit(x){
+    if(!x){if(KLT)KLT.forEach(function(e){e.removeAttribute('inert')});KLT=null;return}
+    if(KLT)return;
+    KLT=[kf,zf,hf,ak,aiK&&aiK.l,aiS,kpk,tf,yf].filter(function(e){return e&&!e.hasAttribute('inert')});
+    var ae=d.activeElement;if(ae&&KLT.some(function(e){return e.contains(ae)}))gb.focus({preventScroll:true});
+    KLT.forEach(function(e){e.setAttribute('inert','')});
+  }
   /* kvux9 (AK-H5): tarayıcı video kaydedemiyorsa (videoFormat yok) gönder ve "Yayın kuyruğunda aç" baştan pasif; kanal seçili değilse
      yalnız gönder pasif. Neden görünür satırda ve düğmelerin aria-describedby'ında. Söz Video'nun kayıt hatasıyla aynı (KE.hataMetni) */
   /* kvux11b (kvux11 inceleme #1'in "daha iyi" seçeneği): Stüdyo kurgusunda seslendirme sürerken (KS.sesSuruyor) "Yayın kuyruğunda aç" de

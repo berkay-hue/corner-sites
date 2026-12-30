@@ -70,6 +70,16 @@ function ogeAlt(id,n,i,tek){
 function ogeYaz(){var o=ctx.R.ogeler,st=ctx.st;if(!o||!st)return;
   /* tek slayda inmiş karuselde "Tüm slaytlar" ile "Bu slayt" aynı dosya: toplu satır gizlenir (kit okları görünmeyeni atlar) */
   o.forEach(function(x){if(x.id==='hepsi')x.li.hidden=st.sahneler.length===1;var m=ogeAlt(x.id,st.sahneler.length,st.slayt||0,x.tek);if(x.alt.textContent!==m)x.alt.textContent=m})}
+/* dalga2c: kısa pencerede menünün son satırı ekranın altında kalıyordu: altta yer yoksa ve üstte varsa yukarı açılır. Kitin tıklama dinleyicisinden
+   önce çalışır (panel henüz kapalı); satır sırası değişmez. Altta sabit duran sekme çubuğu ve çerez bandı, üstte yapışkan çubuklar düşülür */
+function menuYon(g,p){
+  if(!p.hidden)return;
+  p.classList.remove('kr-indir-menu--ust');p.hidden=false;var h=p.offsetHeight+12;p.hidden=true;
+  var k=g.getBoundingClientRect(),cs=getComputedStyle(d.documentElement),sk=d.querySelector('.st-sekme');
+  function px(ad){return parseFloat(cs.getPropertyValue(ad))||0}
+  var alt=window.innerHeight-px('--cerez-h')-(sk?sk.offsetHeight:0)-k.bottom,ust=k.top-(px('--st-ust')||48)-px('--brif-h');
+  if(alt<h&&ust>=h)p.classList.add('kr-indir-menu--ust');
+}
 function indirKur(){
   var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),sc=secenekler(tek),ana=sc[0];
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
@@ -83,6 +93,7 @@ function indirKur(){
   ok.setAttribute('aria-controls',id);ok.setAttribute('aria-expanded','false');ok.setAttribute('aria-label',T('Diğer indirme seçenekleri','More download options'));
   ok.appendChild(ikon('asagi'));R.indirOk=ok;g.appendChild(ok);
   var p=el('div','ck-acilir__panel ck-acilir__panel--sol kr-indir-menu');p.id=id;p.hidden=true;
+  if(!VID)ok.addEventListener('click',function(){menuYon(g,p)});
   var ul=el('ul','ck-acilir__liste');
   /* gk2ux5: Görsel'de ana tıkın biçimi de menüde (üç yol yan yana, her birinin ne indirdiği yazılı); işin düğmesi (R[ref]) yine ana parça */
   R.ogeler=VID?null:[];R.anaOge=null;
@@ -311,6 +322,20 @@ var MESGUL_KISA=T('Dışa aktarma sürüyor; bitince açılır.','Export in prog
 function aktarDugmeler(){return [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.anaOge,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i})}
 function mesgulSoz(x,metin,kl){var mn='kr-'+MOD+'-mesgul',kid='kr-'+MOD+'-kayit-neden';nedenP(mn,ctx.R.aktarNot,metin,x&&!kl);
   aktarDugmeler().forEach(function(b){dby(b,mn,x&&!kl);dby(b,kid,kl)})}
+/* dalga2c: indirme modülü (kurgu-degis.js) ilk tıkta yüklenirken de İndir pasif ve nedeni yazılı; iş başlarken kilit mesgul()'e geçer.
+   Yalnız burada pasifleşen düğme geri açılır; araya giren iş (st.mesgul) ya da seslendirme kilidi sürüyorsa onun kilidi kalır */
+var HZR=null;
+function hazirlik(x){
+  if(x){
+    if(HZR||ctx.st&&ctx.st.mesgul)return;
+    HZR=aktarDugmeler().filter(function(b){return !pasifMi(b)});HZR.forEach(function(b){pasif(b,true)});
+    if(ctx.R.indirB)ctx.R.indirB.setAttribute('aria-busy','true');
+    mesgulSoz(true,VID?MESGUL_KISA:ctx.MESGUL_NEDEN,false);return;
+  }
+  var l=HZR;HZR=null;if(!l||ctx.st&&ctx.st.mesgul)return;
+  l.forEach(function(b){pasif(b,false)});if(ctx.R.indirB)ctx.R.indirB.removeAttribute('aria-busy');mesgulSoz(false,'',false);
+  var KS=ctx.KS;if(KS&&KS.SES&&KS.SES.iptal&&typeof KS.sesIndirYaz==='function')KS.sesIndirYaz(true);
+}
 function mesgul(x,kisa){ctx.st.mesgul=x;var kl=!!(x&&VID&&!kisa);
   kayitKilit(kl);mesgulSoz(x,x&&kisa&&VID?MESGUL_KISA:ctx.MESGUL_NEDEN,kl);
   if(kl)Promise.resolve().then(kayitGor);
@@ -601,7 +626,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,kaynakDurum:kaynakDurum,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,kaynakDurum:kaynakDurum,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,hazirlik:hazirlik,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();

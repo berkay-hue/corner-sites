@@ -277,9 +277,9 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f89"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f44"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f39"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f90"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f45"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f40"], p);
   }
   let n = 0;
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", yol); n++; } } } };

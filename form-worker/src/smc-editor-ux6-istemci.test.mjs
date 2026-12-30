@@ -329,7 +329,7 @@ test('B7 ?v: editor.js f31, editor-e6.css f7 — başlıklar, TR/EN sayfada tek,
     assert.equal(h.split('/assets/editor.js?v=f48" defer').length - 1, 1, f);
     assert.equal(h.split('/assets/editor-e6.css?v=f9"').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f(29|30)"|\/assets\/editor-e6\.css\?v=f[56]"/.test(h), f + ' eski ?v');
-    assert.ok(h.includes('/assets/editor-iz.js?v=f3"') && h.includes('/assets/editor.css?v=f29"'), f + ' öbür ?v değişmedi');
+    assert.ok(h.includes('/assets/editor-iz.js?v=f3"') && h.includes('/assets/editor.css?v=f30"'), f + ' öbür ?v değişmedi');
   }
 });
 

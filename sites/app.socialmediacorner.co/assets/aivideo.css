@@ -365,6 +365,8 @@
 .av-yy-kart>.kr-yayin .kr-yy-tt>legend{margin:0;padding:0 var(--s1)}
 .av-yy-kart>.kr-yayin .kr-yy-tt-alt{padding-left:var(--s4)}
 /* kv2ux5: grup içi aralık tek (--s2), gruplar arası --s4; ızgarada (≥1024) hızlı paylaş alt satırda tam genişlik */
+/* dalga2c: paylaşım gönderilirken alanlar kilitli (YY alanKilit) */
+.av-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.6}
 .av-yy-kart>.kr-yayin .kr-yy-form>:is(.kr-yy-kanal,.kr-yy-zaman):not([hidden]){display:flex;flex-direction:column;gap:var(--s2)}
 .av-yy-kart>.kr-yayin .kr-yy-form>:is(.kr-yy-kanal,.kr-yy-zaman)>legend{margin-bottom:0}
 .av-yy-kart>.kr-yayin .btn.kr-yy-bag{text-decoration:none}

@@ -216,9 +216,9 @@ test("4c) temizlik: kullanılmayan .kr-aktar ve ezilen .st-bas payı geri gelmez
 });
 
 /* ---------- 5) sürüm ---------- */
-test("5) ?v: KU f88, YY f46, GC f50; yükleyen her sayfada tek sürüm (TR + EN)", () => {
+test("5) ?v: KU f90, YY f48, GC f50; yükleyen her sayfada tek sürüm (TR + EN)", () => {
   const tek = (p, a, v) => assert.deepEqual([...new Set(oku(p).match(new RegExp("/assets/" + a.replace(/\./g, "\\.") + "\\?v=\\w+", "g")))], ["/assets/" + a + "?v=" + v], p + " " + a);
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) tek(p, "studyo-kurgu.js", "f89");
-  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) tek(p, "studyo-kurgu-yayin.js", "f47");
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) tek(p, "studyo-kurgu.js", "f90");
+  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) tek(p, "studyo-kurgu-yayin.js", "f48");
   for (const p of ["gorsel.html", "en/visual.html"]) tek(p, "studyo-gorsel.css", "f50");
 });

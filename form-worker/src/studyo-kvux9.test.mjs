@@ -48,6 +48,7 @@ class E {
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   setAttribute(k, v) { this.attrs[k] = String(v); if (k === "class") this.className = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; }
   hasAttribute(k) { return k in this.attrs; }
   removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
@@ -493,7 +494,7 @@ test("g1) değişmeyenler: AI etiketi metinleri, AI Video 'siz' notu, kanal kura
 test("g2) ?v: studyo-kurgu-yayin.js f23 (Video, Görsel, AI Video, Editör; TR + EN), tek; eski f22 / f21 / f20 yok", () => {
   for (const f of ["gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     const h = oku(f);
-    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f47" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f48" defer').length - 1, 1, f);
     assert.equal(/studyo-kurgu-yayin\.js\?v=f2[012]"/.test(h), false, f);
   }
 });

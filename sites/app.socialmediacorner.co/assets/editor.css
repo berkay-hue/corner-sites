@@ -1,4 +1,4 @@
-/* editor.css?v=f29 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f30 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -191,6 +191,8 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-yy-kart>.kr-yayin .kr-yy-tt>legend{margin:0;padding:0 var(--s1)}
 .ed-yy-kart>.kr-yayin .kr-yy-tt-alt{padding-left:var(--s4)}
 /* kv2ux5: grup içi aralık tek (--s2), gruplar arası --s4; ızgarada (≥1024) hızlı paylaş alt satırda tam genişlik */
+/* dalga2c: paylaşım gönderilirken alanlar kilitli (YY alanKilit) */
+.ed-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.6}
 .ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal:not([hidden]),.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman:not([hidden]){display:flex;flex-direction:column;gap:var(--s2)}
 .ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal>legend,.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman>legend{margin-bottom:0}
 .ed-yy-kart>.kr-yayin .btn.kr-yy-bag{text-decoration:none}
