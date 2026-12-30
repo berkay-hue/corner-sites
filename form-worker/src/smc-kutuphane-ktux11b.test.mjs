@@ -224,8 +224,8 @@ test("7 değişmeyen: dokunulan işlevlerde yeni dize, innerHTML, satır içi st
   const govde = ["function kartSec(", "function kucukErisim(", "function barIsit(", "function izgaraSonra(", "function yayinKaldir(", "function secKipAyarla("].map((b) => kes(KOD, b)).join("\n");
   for (const yasak of ["L(", "innerHTML", ".style", "kilitliMi", "viral", "fiyat"]) assert.ok(!govde.includes(yasak), yasak);
   assert.ok(!/\.style\b/.test(KOD), "J'de satır içi stil yok");
-  assert.ok(oku("kutuphane.html").includes('<script src="/assets/varlik-kit.js?v=f10" defer></script>'), "varlik-kit.js değişmez");
-  assert.ok(oku("kutuphane.html").includes('/assets/varlik-cop.js?v=f10"') && oku("kutuphane.html").includes('/assets/varlik.js?v=f2"'));
+  assert.ok(oku("kutuphane.html").includes('<script src="/assets/varlik-kit.js?v=f11" defer></script>'), "varlik-kit.js değişmez");
+  assert.ok(oku("kutuphane.html").includes('/assets/varlik-cop.js?v=f10"') && oku("kutuphane.html").includes('/assets/varlik.js?v=f3"'));
 });
 
 test("7 ?v: varlik-sayfa.js f47 + varlik.css f38 (kutuphane TR/EN), aivideo-klip-arayuz.js f37 + VCSS f38 (ai-video TR/EN); başlık notları; eski sürüm yok", () => {
@@ -240,6 +240,6 @@ test("7 ?v: varlik-sayfa.js f47 + varlik.css f38 (kutuphane TR/EN), aivideo-klip
   assert.ok(klip.includes("VCSS = '/assets/varlik.css?v=f51'") && klip.includes("?v=f36: VCSS varlik.css f37'ye eş (ktux11b inceleme") && !klip.includes("VCSS = '/assets/varlik.css?v=f36'"));
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f51" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f35") && !h.includes("aivideo-klip-arayuz.js?v=f34"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f52" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f35") && !h.includes("aivideo-klip-arayuz.js?v=f34"), p);
   }
 });

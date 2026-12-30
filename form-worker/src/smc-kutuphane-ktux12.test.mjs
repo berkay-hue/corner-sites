@@ -325,7 +325,7 @@ test("7 ?v: varlik-sayfa f40, varlik-cop f8, varlik.css f35 (TR/EN), aivideo-kli
     for (const s of ['<link rel="stylesheet" href="/assets/varlik.css?v=f51">', '<script src="/assets/varlik-cop.js?v=f10" defer></script>', '<script src="/assets/varlik-sayfa.js?v=f58" defer></script>']) assert.ok(h.includes(s), p + " " + s);
     for (const e of ["varlik.css?v=f32", "varlik.css?v=f33", "varlik.css?v=f34", "varlik-cop.js?v=f5", "varlik-cop.js?v=f6", "varlik-cop.js?v=f7", "varlik-sayfa.js?v=f37", "varlik-sayfa.js?v=f38", "varlik-sayfa.js?v=f39"]) assert.ok(!h.includes(e), p + " eski " + e);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f51" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f52" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f31") && !h.includes("aivideo-klip-arayuz.js?v=f32") && !h.includes("aivideo-klip-arayuz.js?v=f33"), p); }
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f51'"));
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f58 ") && CSS_HAM.startsWith("/* varlik.css?v=f51 ") && COP.startsWith("/* varlik-cop.js?v=f10 "));
 });

@@ -334,11 +334,11 @@ test("L14 notu: ≤360 px LinkedIn sonuç başlığında başlık bloğu tam sat
 test("?v: studyo-kurgu.js f39 (Görsel/Video TR + EN), hak-cip.js f25 ve studyo.css f29 LinkedIn + Görsel + Video sayfalarında; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f91"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f92"], p);
   }
   for (const p of ["index.html", "en/index.html", "gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f44"], p);
+    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f45"], p);
     assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f58"], p);
   }
 });

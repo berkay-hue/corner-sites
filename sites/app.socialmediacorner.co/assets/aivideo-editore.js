@@ -1,4 +1,4 @@
-/* aivideo-editore.js?v=f6 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
+/* aivideo-editore.js?v=f7 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
    UX bölüm 12 (DIS D09-2/3): ürün adları özel ad, TR ekler tipografik kesme işaretiyle tek kuralda (Editör’de, Editör’e, Kütüphane’ye);
    proje belgesine kaynak işareti (kaynak:'aivideo'; Editör listesinde "AI Video’dan aktarıldı" rozeti E7 editor.js'te bundan okunur).
    Pencere birincili mürekkep ck-btn--birincil KALIR (amber yalnız sayfanın tek data-ck-birincil'inde; avux/edux ayıklandı).
@@ -146,7 +146,7 @@ function kur(o){
     var ad=adYap(s.film.baslik,'AI Video'),yukP;
     if(yuklu&&yuklu.blob===s.r.blob)yukP=Promise.resolve({ok:true,id:yuklu.id});
     else{durumYaz(yerlestir(M.yukle,{y:0}));var sy=-1;
-      yukP=modulAl('varlik.js','f2').then(function(){var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')return {ok:false,hata:{_s:0,error:'network'}};
+      yukP=modulAl('varlik.js','f3').then(function(){var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')return {ok:false,hata:{_s:0,error:'network'}};
         return X.yukle(kayitDosya(s.r.blob,s.r.uzanti),{ad:ad+'.'+(s.r.uzanti==='webm'?'webm':'mp4')},function(a,y){if(a!=='dosya')return;var p=Math.round((y||0)*100);if(Math.floor(p/25)===sy)return;sy=Math.floor(p/25);durumYaz(yerlestir(M.yukle,{y:p}))/* O4: %25 adımlarında (canlı bölge seyrek) */})},
         function(){return {ok:false,hata:{_s:0,error:'network'}}})}
     yukP.then(function(y){

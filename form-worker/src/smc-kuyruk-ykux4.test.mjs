@@ -511,7 +511,7 @@ test("7 kaynak: CSS bloğu (token, kit), satır içi stil / HTML dizesi yok, hak
   for (const f of ["function listeGoster(", "function yeniMetinle(", "function iptalAkis(", "function kaldirildiMi(", "function dugmeSira("]) assert.doesNotMatch(kes(K, f), /style|innerHTML|insertAdjacentHTML/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f53"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[01]"|studyo-kuyruk\.css\?v=f2[78]"|studyo-kuyruk-ornek\.js\?v=f[56]"/, d);

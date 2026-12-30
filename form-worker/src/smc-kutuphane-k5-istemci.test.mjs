@@ -651,7 +651,7 @@ test("TR/EN metinler: kutu, ipucu, düğme, başarı, açılamadı, kütüphane 
   }
 });
 
-test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f2) ile istenir; varlık modülü yoksa yüklenir", async () => {
+test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f3) ile istenir; varlık modülü yoksa yüklenir", async () => {
   const d = belge(), w = { localStorage: depo(), smcHak: { kutuphane: { acik: true } }, ckModul: {} }, yuk = [];
   const U = A.kur({ w, d, OZ: { K: () => ({ klip: false }), istek: () => Promise.resolve({ ok: true, klip: [vk(0, 5)] }) }, KL: KLs,
     yukle: (a, v) => {
@@ -665,9 +665,9 @@ test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f2) ile
   await bekle(6);
   U.dugme(0).bul(x => x.tagName === "button").click();
   await bekle();
-  assert.deepEqual(yuk, ["varlik.js?v=f2", "kutuphane-secici.js?v=f5"]);
+  assert.deepEqual(yuk, ["varlik.js?v=f3", "kutuphane-secici.js?v=f5"]);
   const src = oku("assets/aivideo-klip-arayuz.js");
-  assert.match(src, /SECICI_V = 'f5', VARLIK_V = 'f2', VCSS = '\/assets\/varlik\.css\?v=f51'/);
+  assert.match(src, /SECICI_V = 'f5', VARLIK_V = 'f3', VCSS = '\/assets\/varlik\.css\?v=f51'/);
   /* AI Video inceleme #8: tembel CSS ?v'si Kütüphane sayfalarındaki varlik.css ?v'siyle aynı (eski ?v immutable önbellekte kalır). */
   const vcss = src.match(/VCSS = '([^']+)'/)[1];
   for (const p of ["kutuphane.html", "en/library.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="' + vcss + '">'), p + " varlik.css ?v = VCSS");
@@ -681,7 +681,7 @@ test("?v + CSP: iki AI Video sayfası aivideo-klip f7 + aivideo-klip-arayuz f9; 
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.ok(h.includes('<script src="/assets/aivideo-klip.js?v=f7" defer></script>'), p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f51" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f52" defer></script>'), p);
     assert.ok(!/aivideo-klip\.js\?v=f[0-5]"/.test(h) && !/aivideo-klip-arayuz\.js\?v=f[0-7]"/.test(h), p);
   }
   const av = oku("assets/aivideo.js");

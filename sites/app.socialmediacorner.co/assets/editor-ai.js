@@ -1,4 +1,4 @@
-/* editor-ai.js?v=f4 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
+/* editor-ai.js?v=f5 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
    Bu fazda DOM'a dokunmaz ve kendiliğinden ağ isteği atmaz: istek kurucular gövde döndürür; ağ çağrısı yapan yardımcılar E1a'nın API
    sarmalayıcısını parametre olarak alır: istek(yol, yontem, govde, secenek{signal}) → Promise<JSON + _s (HTTP durum)> (smc-hesap.js
    istek kalıbı; ağ hatasında {error:"network", _s:0}). Kullanıcı ve AI metni yalnız veridir.

@@ -4,7 +4,7 @@
 //     yerel önbellek (yeniden eklemede "süre bilinmiyor" çıkmaz), geçersiz değer gönderilmez.
 // (2) sureTamamlaKur (seçici akışı, DOM'suz): oturum jetonlu kilit, kapanınca devam yok, okuma sırasında eklenen öğe de okunur;
 //     urlSureOku (sahte <video>) ve yuklemeSure (yükleme sonu) davranışı; boyutlu önbellek (id yeniden kullanımı).
-// (3) Kaynak bağlama: seçici + yedek yükleme yolu bu yardımcılarla; varlik.js'e dokunulmaz (?v f2: yalnız dalga1d "Yeniden dene" sözleri).
+// (3) Kaynak bağlama: seçici + yedek yükleme yolu bu yardımcılarla; varlik.js'e dokunulmaz (?v f3: yalnız dalga1d "Yeniden dene" sözleri).
 // Ağ yok; sunucu kuralları varlik.test.mjs'te.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -430,7 +430,7 @@ test('kaynak: dosyaHazirla yükleme sonu yuklemeSure ile (ana yol = yukleKur var
   assert.match(ciplak, /function bitir\(s\)\{son\(\{ok:v\.videoWidth>0,sure:isFinite\(s\)&&s>0\?Math\.floor\(s\*10\)\/10:null\}\)\}/);
 });
 
-test('varlik.js değişmedi: yukle imzası ve ?v f2 (dalga1d yalnız söz; Kütüphane dahil sayfalarda ?v artırmak gerekmesin); editor.js ?v f29 TR/EN', () => {
+test('varlik.js değişmedi: yukle imzası ve ?v f3 (dalga1d yalnız söz; Kütüphane dahil sayfalarda ?v artırmak gerekmesin); editor.js ?v f29 TR/EN', () => {
   const VJ = oku('assets/varlik.js');
   assert.match(VJ, /function guncelle\(id,m\)\{return jsonIstek\('\/app\/varlik\/'\+encodeURIComponent\(id\),'POST',m\)\}/);
   assert.doesNotMatch(VJ, /E6c-ek-3/);
@@ -439,6 +439,6 @@ test('varlik.js değişmedi: yukle imzası ve ?v f2 (dalga1d yalnız söz; Küt�
     const H = oku(p);
     assert.equal(H.split('/assets/editor.js?v=f48" defer').length - 1, 1, p);
     assert.ok(!/\/assets\/editor\.js\?v=f(1[0-8]|[0-9])"/.test(H), p);
-    assert.match(H, /\/assets\/varlik\.js\?v=f2"/, p);
+    assert.match(H, /\/assets\/varlik\.js\?v=f3"/, p);
   }
 });

@@ -375,7 +375,7 @@ test("9 ?v: varlik-sayfa f37, varlik.css f32 (TR/EN), aivideo-klip-arayuz f31 + 
   }
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f51" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f52" defer></script>') && !h.includes("aivideo-klip-arayuz.js?v=f29") && !h.includes("aivideo-klip-arayuz.js?v=f30"), p);
   }
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f51'"));
   assert.ok(SAYFA.startsWith("/* varlik-sayfa.js?v=f58 ") && CSS_HAM.startsWith("/* varlik.css?v=f51 "));

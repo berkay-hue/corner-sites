@@ -80,7 +80,7 @@
       mdOnizHata: 'The preview couldn’t open; you can still save.',
     },
   };
-  const ORAN = '9:16', FPS = 30, AD_MAX = 80, VARLIK_V = 'f2';
+  const ORAN = '9:16', FPS = 30, AD_MAX = 80, VARLIK_V = 'f3';
   const f = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o && o[k] != null ? String(o[k]) : ''));
   const kisalt = (s, n) => { const a = Array.from(String(s == null ? '' : s).replace(/\s+/g, ' ').trim()); return a.length > n ? a.slice(0, n - 1).join('').trim() + '…' : a.join(''); };
   const sureSn = s => Math.max(0.1, Number(s && s.sure) || 3);   // aivideo-pro-arayuz.js zamanla() ile aynı kural

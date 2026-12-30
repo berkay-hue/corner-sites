@@ -317,7 +317,7 @@ test('E2 sözlük: TR/EN aynı anahtar ve yer tutucular; EN Türkçe harf içerm
 });
 
 test('E2 kaynak: ağ yalnız mevcut /gen/tts (yeni uç yok), CSP güvenli', () => {
-  assert.match(SRC, /^\/\* editor-ses\.js\?v=f13 /);
+  assert.match(SRC, /^\/\* editor-ses\.js\?v=f14 /);
   assert.ok(!/innerHTML|eval\(|new Function|\.style\.cssText|setAttribute\('style'/.test(SRC));
   assert.ok(!/\bfetch\(/.test(SRC), 'doğrudan fetch yok (aivideo-seslendir.calistir kullanılır)');
   assert.ok(!/\/gen\/(?!tts)|\/api\//.test(SRC), 'yeni uç yok');
@@ -325,7 +325,7 @@ test('E2 kaynak: ağ yalnız mevcut /gen/tts (yeni uç yok), CSP güvenli', () =
 
 test('E2 sayfalar: AI Video ses modülleri editor-ses.js ve editor.js öncesinde, tek kez', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    const sira = ['aivideo-ses.js?v=f5', 'aivideo-seslendir.js?v=f7', 'aivideo-altyazi.js?v=f1', 'editor-ses.js?v=f13', 'editor.js?v=f48'];
+    const sira = ['aivideo-ses.js?v=f5', 'aivideo-seslendir.js?v=f8', 'aivideo-altyazi.js?v=f1', 'editor-ses.js?v=f14', 'editor.js?v=f48'];
     let onceki = -1;
     for (const s of sira) {
       const i = H.indexOf('/assets/' + s + '"');
@@ -333,7 +333,7 @@ test('E2 sayfalar: AI Video ses modülleri editor-ses.js ve editor.js öncesinde
       onceki = i;
       assert.equal(H.split('/assets/' + s.split('?')[0]).length - 1, 1, dil + ' tek ' + s);
     }
-    assert.match(H, /<script src="\/assets\/editor-ses\.js\?v=f13" defer><\/script>/);
+    assert.match(H, /<script src="\/assets\/editor-ses\.js\?v=f14" defer><\/script>/);
   }
 });
 

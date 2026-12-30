@@ -499,7 +499,7 @@
     var k = hk.kutuphane; if (k && (k.acik === true || k.acik === false)) return k.acik;
     try { return window.sessionStorage.getItem('smc-kutuphane') === '1' ? true : null; } catch (e) { return null; }
   }
-  var KUT_MV = { 'varlik.js': 'f2', 'varlik-yayin.js': 'f2' }, kutP = null;
+  var KUT_MV = { 'varlik.js': 'f3', 'varlik-yayin.js': 'f2' }, kutP = null;
   // varlik.js (liste, küçük resim önbelleği) + varlik-yayin.js (uygunluk, tek uçuş, hata metni) ilk gerekince yüklenir
   function kutModul() {
     if (window.smcVarlik && window.smcVarlik.liste && window.smcVarlikYayin) return Promise.resolve();
