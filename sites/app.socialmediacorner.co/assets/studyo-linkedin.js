@@ -1165,9 +1165,16 @@ function ekBagla(k,n){
   n=n==null?st.i:n;var b=ekBasvuruYap(k);
   if(!b||!st.ds[n])return false;
   st.ek[n]=b;ekKalici(n);S.sonGuncelle();ekDlgKapat();sekmeYaz();if(n===st.i)ekYaz(true);
-  var m=T(ekTurOzne(b)+' gönderiye eklendi. Dosya bu tarayıcıda durur; LinkedIn’e sen eklersin.',ekTurOzne(b)+' attached to the post. The file stays in this browser; you add it on LinkedIn yourself.')+uyariSayMetin((k&&k.sessiz?1:0)+kuralSatir(b).length);
+  var say=uyariSayMetin((k&&k.sessiz?1:0)+kuralSatir(b).length);
+  ekNotlar=[T(ekTurOzne(b)+' gönderiye eklendi. Dosya bu tarayıcıda durur; LinkedIn’e sen eklersin.',ekTurOzne(b)+' attached to the post. The file stays in this browser; you add it on LinkedIn yourself.')+say,
+    T(ekTurOzne(b)+' gönderiye eklendi.',ekTurOzne(b)+' attached to the post.')+say];
+  var m=ekNotlar[S.liKopru.otoMu&&S.liKopru.otoMu()?1:0];
   not(m,'ok');return true;
 }
+/* dalga1a: "LinkedIn'e sen eklersin" yalnız Hızlı paylaşım'da doğru; otomatik yolda dosyayı biz yükleriz. [hızlı, otomatik]; yol değişince
+   satır hâlâ bu iletiyse öteki yolun cümlesine döner */
+var ekNotlar=null;
+function ekNotYol(oto){var e=$('#cubuk-not'),y=oto?1:0;if(ekNotlar&&e&&e.textContent===ekNotlar[1-y])e.textContent=ekNotlar[y]}
 function ekKaldir(){
   var e=st.ek[st.i];if(!e)return;st.ek[st.i]=null;ekKalici(st.i);S.sonGuncelle();sekmeYaz();ekYaz();
   var m=T('Medya gönderiden kaldırıldı. Dosya, süresi dolana kadar “Medya ekle” listesinde durur.','Media removed from the post. The file stays in the “Add media” list until it expires.');not(m,'ok');
@@ -1689,6 +1696,8 @@ S.liKopru={
     })},
   foto:function(){return (g.dr==='hazir'&&g.foto)?{src:gSrc(g.foto),alt:gAlt(g.foto)}:null},
   var:function(){return st.ds.length>0},
+  /* kart paylaşım yolu değişince haber verir; otoMu'yu kart yazar */
+  yolYaz:ekNotYol,
   yenile:null
 };
 function kopruYenile(){if(S.liKopru&&S.liKopru.yenile)try{S.liKopru.yenile()}catch(e){}}

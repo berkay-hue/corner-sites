@@ -148,7 +148,7 @@ test('C7-1 + B2-2c: medya yuvası kartın altında tek satır (Medya ekle + kit 
   assert.match(kur, /if\(vb\)vb\.addEventListener\('click',function\(\)\{if\(md\)md\.focus\(\);ekOlustur\('video'\)\}\);/);
   // yuva tek satır: eski iki sütun/ızgara kuralları ve başlık yok
   for (const eski of ['.li-medya-dugme', '.li-medya-ad', '#d-sonuc>#li-medya']) assert.ok(!KURAL_CSS.includes(eski), eski);
-  assert.match(KURAL_CSS, /#li-medya\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\);margin:var\(--g2\) 0 0;padding:var\(--s1b\) var\(--s2\);border:1px dashed var\(--cizgi-guclu\);border-radius:var\(--ck-r-md\);background:var\(--surface\)\}/);
+  assert.match(KURAL_CSS, /#li-medya\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\);margin:var\(--g2\) 0 0;padding:var\(--s1b\) var\(--s2\);border:1px solid var\(--cizgi-guclu\);border-radius:var\(--ck-r-md\);background:var\(--surface\)\}/);
   assert.match(KURAL_CSS, /#li-md-ac\[aria-expanded="true"\] \.li-md-ok\{transform:rotate\(180deg\)\}/);
 });
 
@@ -217,6 +217,6 @@ test('İnceleme: uyarı kutusu sessiz belirir; ekleme/seçim duyurusu uyarı say
   assert.equal(c.uyariSayMetin(2), ' Göz atman gereken 2 uyarı var.');
   assert.equal(e.uyariSayMetin(1), ' There is 1 warning to check.');
   assert.equal(e.uyariSayMetin(2), ' There are 2 warnings to check.');
-  assert.match(govde(LI, 'function ekBagla('), /\+uyariSayMetin\(\(k&&k\.sessiz\?1:0\)\+kuralSatir\(b\)\.length\);\n  not\(m,'ok'\);return true;/, 'L3: görünür not (role=status) tek duyuru');
+  assert.match(govde(LI, 'function ekBagla('), /var say=uyariSayMetin\(\(k&&k\.sessiz\?1:0\)\+kuralSatir\(b\)\.length\);[\s\S]*\+say\];[\s\S]*\n  not\(m,'ok'\);return true;/, 'L3: görünür not (role=status) tek duyuru');
   assert.match(govde(LI, 'function mkSec('), /m\+=uyariSayMetin\(kuralSatir\(b\)\.length\);\n  if\(ekMetin\)/);
 });

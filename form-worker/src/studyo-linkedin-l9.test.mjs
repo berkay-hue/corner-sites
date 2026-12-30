@@ -284,7 +284,7 @@ test('B2-2b CSS: ≤860 araç çubuğu alt çubuğun üstüne yapışık (alt ç
 test('C1-6 CSS: "Paylaş ↓" varsayılan gizli; yalnız ≤768 ve Yayınla kartı görünürken, satırın sağında; kartın kaydırma payı üst çubuğun altında', () => {
   assert.match(L9_CSS, /#li-arac-paylas\{display:none\}/);
   const m = L9_CSS.match(/@media \(max-width:768px\)\{([^@]*)\}/)[1];
-  assert.match(m, /#d-sonuc:has\(>\.li-yayin:not\(\[hidden\]\)\) #li-arac-paylas\{display:inline-flex;margin-inline-start:auto\}/);
+  assert.match(m, /#d-sonuc:has\(>\.li-yayin:not\(\[hidden\]\)\) #li-arac-paylas:not\(\[data-kart-ekranda\]\)\{display:inline-flex;margin-inline-start:auto\}/);
   assert.match(m, /#li-yayin\{scroll-margin-top:calc\(var\(--st-ust\) \+ var\(--s2\)\)\}/);
 });
 
@@ -435,11 +435,11 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
   assert.ok(!/ style="/.test(arac(TR)) && !/ style="/.test(arac(EN)));
 });
 
-test('L9 ?v: studyo-linkedin.css f60, .js f54, -yayin.js f28 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L9 ?v: studyo-linkedin.css f62, .js f57, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f60"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f55"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f28"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f62"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f57"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f30"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }
 });
