@@ -30,6 +30,7 @@ class E {
   remove() { if (this.parentNode) this.parentNode.cocuk = this.parentNode.cocuk.filter((x) => x !== this); this.parentNode = null; }
   setAttribute(k, v) { this.attrs[k] = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
   click() { (this.dinle.click || []).forEach((f) => f({ target: this })); }
   focus(o) { this.odak = o || {}; }
@@ -58,7 +59,7 @@ function kur({ genis = false, tek = false, en = false, oran = "4:5", sahneler = 
     c.R.liste.appendChild(li); }); };
   c.R.liste = kok.appendChild(el("ol"));
   const g = kok.appendChild(el("details")); g.open = acik; c.R.canliT = g.appendChild(el("canvas", "kr-canli-tasarim"));
-  vm.runInNewContext(["yerTut", "canliAc", "canliEsik", "canliTak", "canliYaz", "canliCiz", "tasarimCiz", "tasarimOran", "uzunNot", "uzunOzetKur", "uzunlar", "uzunOzetYaz", "kesikCiz", "kesikYaz", "oneriSayac", "listeKur"].map(islev).join("\n") + "\n" + satir("var KESIK=") + satir("var KESILEN="), c);
+  vm.runInNewContext(["yerTut", "canliAc", "canliEsik", "canliTak", "canliYaz", "canliCiz", "tasarimCiz", "tasarimOran", "uzunNot", "uzunOzetKur", "uzunlar", "uzunOzetYaz", "kesikCiz", "kesikYaz", "kartIsaret", "oneriSayac", "listeKur"].map(islev).join("\n") + "\n" + satir("var KESIK=") + satir("var KESILEN="), c);
   kok.appendChild(c.uzunOzetKur()); c.listeKur();
   c.tuval = () => c.R.liste.hepsi().filter((e) => e.tagName === "CANVAS"); c.etkin = () => c.R.liste.cocuk.filter((l) => l.var_("kr-etkin")).map((l) => +l.attrs["data-i"]);
   return Object.assign(c, { duy, grup: g });
@@ -175,7 +176,7 @@ test("5f) Alt satır eşiği yazarken tek cümle duyurulur: kesildiyse kesik not
 test("5g) taşıma sonrası kesik notu listeyle birlikte, yeniden duyurulmadan gelir", () => {
   const c = kur({ sahneler: [{ sub: A }, {}] }); c.kesikYaz([true, false]); c.st.sahneler.reverse(); c.listeKur();
   const k = (i) => c.R.liste.cocuk[i].cocuk[2]; assert.ok(!k(0).var_("kr-kesik")); assert.ok(k(1).var_("kr-kesik")); assert.equal(k(1).cocuk[1].textContent, "Sonu kesildi; kısaltırsan tamamı görünür."); assert.deepEqual(c.duy, []);
-  assert.ok(islev("listeKur").includes("if(!VID)kesikYaz()"), "Video değişmez");
+  assert.ok(islev("listeKur").includes("if(!VID){kesikYaz();kartIsaret()}"), "Video değişmez");
 });
 
 /* ---------- 6) sınırlar ve sürüm ---------- */
@@ -183,6 +184,6 @@ test("6) karakter sınırları aynı (160/240, açıklama 2200); CSS yalnız Gö
   assert.ok(KU.includes("s.text,UZ_MET,160,2,") && KU.includes("s.sub,UZ_ALT,240,2,") && /2200/.test(KU));
   assert.ok(!oku("assets/studyo-kurgu.css").includes("gk2ux6"));
   assert.ok(BOLUM.includes("body[data-studyo=gorsel] .kr-vurgula:focus-visible{position:relative;z-index:var(--ck-z-ust)}"), "odak halkası alanın üstünde");
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f89"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f90"), p);
   for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f50"), p);
 });

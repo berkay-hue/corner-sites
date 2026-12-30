@@ -407,6 +407,8 @@ function kartKur(pn){
   var hazir=null,kalan=false,giden=null,gidenPj=null,ridler={};
   /* bekPj = hata kutusundaki dosyanın projesi · arada = gönderim sürerken açıklama, saat ya da kanal değişti (iş bitince sonBak bakar) */
   var bekPj=null,bekTek=false,arada=false;
+  /* bekAck, bekOran = form kilitliyken stüdyo açıklaması ya da oran değişti: ekran giden paylaşımı göstermeye devam eder, iş bitince bekleneniYaz işler */
+  var bekAck=null,bekOran=false;
 
   /* kv2ux5: üç grup, seçim sırasıyla: otomatik (sunucu kuyruğu) → ne zaman (yalnız otomatik) → hızlı paylaş (indir + kopyala + aç) */
   var kf=el('fieldset','cipler kr-yy-kanal');kf.appendChild(el('legend',null,T('Otomatik paylaş','Auto-post')));
@@ -499,8 +501,10 @@ function kartKur(pn){
   ta.addEventListener('input',function(){if(typeof c.ackYaz==='function')c.ackYaz(ta.value);else ackElle=true;formGeri();sayYaz()});
   /* stüdyo açıklaması değişince (kart açıklamasına elle dokunulmadıysa) eşitlenir; kok dinleyicisi tek (dosya sonunda), son kart bağlanır */
   /* kvux9: Video'da Oran değişince 16:9 Shorts uyarısı ve hızlı paylaş ipucu yenilenir (dinleyici dosya sonunda, son kart bağlanır) */
-  oranEsitle=function(){if(k.isConnected&&!form.hidden)ipYaz()};
-  ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')&&ta.value!==t.value){ta.value=t.value;formGeri();sayYaz()}};
+  oranEsitle=function(){if(is){bekOran=true;return}if(k.isConnected&&!form.hidden)ipYaz()};
+  ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')){if(is)bekAck=t.value;else ackAl(t.value)}};
+  function ackAl(v){if(ta.value!==v){ta.value=v;formGeri();sayYaz()}}
+  function bekleneniYaz(){var v=bekAck,o=bekOran;bekAck=null;bekOran=false;if(v!==null&&!ackElle)ackAl(v);if(o)oranEsitle()}
   sayYaz();
   /* GENEL (AI Video): "AI ile üretildi" etiketi (E13), kendi müzik uyarısı, kapak önizlemesi + indir. Köprü sayfalarında yok. */
   var aiK=null;
@@ -736,6 +740,10 @@ function kartKur(pn){
   function odakta(x){for(var n=d.activeElement;n;n=n.parentNode)if(n===x)return true;return false}
   /* odaktaki düğme silinince odak sayfa başına düşer; kullanıcı bu arada başka yere geçtiyse dokunulmaz */
   function odakYok(){var a=d.activeElement;return !a||a===d.body||a.isConnected===false}
+  /* odak x'te ya da boşta: kilitli (inert) alana tıklanınca odak gövdeye değil, kartı saran odaklanabilir kaba (main) düşer */
+  function bosta(x){var a=d.activeElement;return odakYok()||a===x||(a!==k&&a.contains(k))}
+  /* iş bitince boşta kalan odak işi başlatan düğmeye döner; sonuç eylem satırının yerindeyse ya da kullanıcı başka alandaysa dokunulmaz */
+  function odakGeri(b){if(k.isConnected&&!ey.hidden&&bosta())b.focus({preventScroll:true})}
   function gizliMi(x){for(;x&&x!==k;x=x.parentNode)if(x.hidden)return true;return false}
   /* kv2ux2: gizlenen İptal'deki odak işi başlatan düğmeye döner. ac varsa İptal görünür (yalnız kayıt sürerken) */
   function ilOdak(x){if(odakta(x))ilB.focus({preventScroll:true})}
@@ -873,9 +881,9 @@ function kartKur(pn){
     });
     e.appendChild(a);e.appendChild(b);parca.push(e);
     giden=l.map(function(p){return p.k});gidenPj=pj;kalan=false;
-    var ae=d.activeElement,icte=odakta(ey)||odakta(il);
+    var icte=odakta(ey)||odakta(il),bos=bosta();
     ciktiYaz(parca,'ok');ey.hidden=true;nedenP.hidden=true;etiketYaz();
-    if(icte||!ae||ae===d.body)a.focus({preventScroll:true});
+    if(icte||bos)a.focus({preventScroll:true});
     if(icte)gorun(cikti);
   }
   function formaDon(degisen,secimKalsin){
@@ -1175,7 +1183,17 @@ function kartKur(pn){
     if(ad==='plan')ti.focus();else (ui.kanal[dogru(secili())[0].k]||zHemen).focus();
   }
   /* kvux9: iş sürerken ikisi de pasif; iş yokken gonderDurum karar verir */
-  function pasifYap(x){if(x){c.pasif(gb,true);if(pb)c.pasif(pb,true)}else gonderDurum()}
+  function pasifYap(x){alanKilit(x);if(x){c.pasif(gb,true);if(pb)c.pasif(pb,true)}else{gonderDurum();bekleneniYaz()}}
+  /* dalga2c: iş değerleri başta alır; sürerken alanlar da kilitli (inert), ekran giden paylaşımı gösterir. disabled'a dokunulmaz (secili(), ttKilit
+     ve durumYaz onu okur): bitince yalnız burada kilitlenen açılır. İptal ve düğmeler dışarıda; odak kilitlenen alandaysa Yayınla'ya geçer */
+  var KLT=null;
+  function alanKilit(x){
+    if(!x){if(KLT)KLT.forEach(function(e){e.removeAttribute('inert')});KLT=null;return}
+    if(KLT)return;
+    KLT=[kf,zf,hf,ak,aiK&&aiK.l,aiS,kpk,tf,yf].filter(function(e){return e&&!e.hasAttribute('inert')});
+    var ae=d.activeElement;if(ae&&KLT.some(function(e){return e.contains(ae)}))gb.focus({preventScroll:true});
+    KLT.forEach(function(e){e.setAttribute('inert','')});
+  }
   /* kvux9 (AK-H5): tarayıcı video kaydedemiyorsa (videoFormat yok) gönder ve "Yayın kuyruğunda aç" baştan pasif; kanal seçili değilse
      yalnız gönder pasif. Neden görünür satırda ve düğmelerin aria-describedby'ında. Söz Video'nun kayıt hatasıyla aynı (KE.hataMetni) */
   /* kvux11b (kvux11 inceleme #1'in "daha iyi" seçeneği): Stüdyo kurgusunda seslendirme sürerken (KS.sesSuruyor) "Yayın kuyruğunda aç" de
@@ -1454,7 +1472,7 @@ function kartKur(pn){
     var uretildi=hz0?Promise.resolve({blob:hz0.blob,ext:hz0.ext}):M.exportVideo(pj,{signal:ac.signal,onProgress:ilerle});
     function bitir(){
       if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;KE.mesgul(false)}
-      ilKapat();is=false;gb.removeAttribute('aria-busy');pasifYap(false);sonBak();
+      ilKapat();is=false;gb.removeAttribute('aria-busy');pasifYap(false);sonBak();odakGeri(gb);
     }
     uretildi.then(function(r){
       if(c.st!==st0||!k.isConnected)return null;
@@ -1476,7 +1494,7 @@ function kartKur(pn){
         var hm=!metin.trim()?T('Video indirmesi başladı. Paylaşım sayfasını açıp yükle.','The video download started. Open the share page and upload it.'):T('Video indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The video download started. Copy the caption and upload it on the share page.');
         S.durum(hm);
         /* odak yalnız düğmede ya da boştaysa kutuya geçer; kullanıcı başka alanda yazıyorsa çalınmaz */
-        var ae=d.activeElement;if(!ae||ae===d.body||ae===gb)hz.focus({preventScroll:false});return null;
+        if(bosta(gb))hz.focus({preventScroll:false});return null;
       }
       s=dg2;
       if(o.taslak)return taslakYol();
@@ -1552,7 +1570,7 @@ function kartKur(pn){
     }
     function bitir(){
       if(c.st===st0){if(ac&&st0.iptal===ac)st0.iptal=null;KE.mesgul(false)}
-      ilKapat();is=false;pb.removeAttribute('aria-busy');pasifYap(false);
+      ilKapat();is=false;pb.removeAttribute('aria-busy');pasifYap(false);odakGeri(pb);
     }
     uret.then(function(kay){
       var gizli=gz?gz.bitir():false;gz=null;
@@ -1587,7 +1605,7 @@ function kartKur(pn){
       var son=function(){is=false;pasifYap(false);c.pasif(db,false);c.pasif(yb,false)};kuyrugaGit(kay,tid).then(son,son);
     });
     ciktiYaz([m,' ',yb,' ',db],'uyari');
-    var ae=d.activeElement;if(!ae||ae===d.body||ae===pb)yb.focus();
+    if(bosta(pb))yb.focus();
   }
   function yenidenD(){var b=el('button','btn btn-metin kr-yy-tekrar',T('Yeniden kaydet','Record again'));b.type='button';b.addEventListener('click',function(){if(!is)planla()});return b}
   /* proje karşılaştırması: düz nesne ve dizi alan alan; görsel/video öğesi ve ses tamponu başvuruyla (proje() önbellekteki nesneyi verir) */
@@ -1642,7 +1660,7 @@ function kartKur(pn){
     if(taslak&&!planli)o.runAt=null;
     function bitir(){
       if(c.st===st0)KE.mesgul(false);
-      ilKapat();is=false;gb.removeAttribute('aria-busy');pasifYap(false);sonBak();
+      ilKapat();is=false;gb.removeAttribute('aria-busy');pasifYap(false);sonBak();odakGeri(gb);
     }
     var pdf=hz0&&hz0.pdf||null,isPdf=liPdf(s);
     var hzr=hz0?Promise.resolve(hz0.jl):M.exportAllPng(pj).then(function(bl){
@@ -1678,7 +1696,7 @@ function kartKur(pn){
           :n===1?(!metin.trim()?T('Görselin indirmesi başladı. Paylaşım sayfasını açıp yükle.','The image download started. Open the share page and upload it.'):T('Görselin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload it on the share page.'))
           :!metin.trim()?T('Görsellerin indirmesi başladı. Paylaşım sayfasını açıp yükle.','The image download started. Open the share page and upload them.'):T('Görsellerin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload them on the share page.');
         S.durum(hm);
-        var ae=d.activeElement;if(!ae||ae===d.body||ae===gb)hz.focus({preventScroll:false});return null;
+        if(bosta(gb))hz.focus({preventScroll:false});return null;
       }
       s=dg2;
       function yaz(l){sonucYaz(l,o,{dosyalar:dosyalar,elle:eh,pj:pj})}

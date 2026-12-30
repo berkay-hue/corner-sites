@@ -67,11 +67,6 @@
 .kr-panel{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
 .kr-grup{padding-top:var(--s2)}
 .kr-grup>summary{font-size:var(--fs-15)}
-.kr-aktar{display:flex;flex-direction:column;gap:var(--s3);padding:var(--g2);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--yuk-1)}
-.kr-aktar-h{font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
-.kr-aktar-d{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.kr-aktar-d .btn{flex:1 1 auto}
-.kr-aktar-d .kr-aktar-ana{flex-basis:100%}
 .kr-aktar-bilgi{font-variant-numeric:tabular-nums}
 /* kvux4: başarı notundaki sonraki adım bağlantısı ("Paylaşmaya hazır · Yayınla / Paylaş") notun rengini alır, alt çizgisi de (kitin amber
    --ck-link-cizgi'si değil); amber yalnız birincil İndir'de */
@@ -135,6 +130,9 @@
 .kr-yukle .alan-hata:empty{display:none}
 .kr-sahneler{display:flex;flex-direction:column;gap:var(--s3);list-style:none;container:krs/inline-size}
 .kr-sahne-o{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);transition:border-color var(--sure-hizli) var(--egri)}
+/* dalga2c: ekrandaki slaytın kartı (KU kartIsaret): yalnız çizgi, amber değil */
+body[data-studyo=gorsel] .kr-sahne-o[aria-current="true"]{border-color:var(--ink)}
+@media (forced-colors:active){body[data-studyo=gorsel] .kr-sahne-o[aria-current="true"]{border-color:Highlight}}
 /* gkux12: odakta kart kenarı değişmez; tek odak halkası alanın kendi --ck-focus halkası (amber kart + mavi halka iki çerçeveydi) */
 /* dar kartta (360–400px) başlık + araçlar bir satır, süre alanı altta; geniş kartta üçü tek satır */
 .kr-so-ust{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no arac" "sn sn";align-items:center;gap:var(--s1) var(--s2);min-width:0}
@@ -400,6 +398,11 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g>.btn:focus-visible
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-oge .ikon{flex:none}
 /* inceleme: menü paneli kitin açık yüzeyinde; koyu sahnenin açık mavi odak rengi orada 3:1'in altında kalıyordu → odak halkası kitin metin rengi */
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-menu{--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
+/* dalga2c: paylaşım gönderilirken alanlar kilitli (YY alanKilit). Metin ≥4.5:1 kalır; #icerik #icerik eşleşmez, yalnız sayfa kurallarını geçecek ağırlık */
+.kr-yayin .kr-yy-form>[inert]{opacity:.92}
+@media (forced-colors:active){.kr-yayin .kr-yy-form>[inert]{opacity:1}.kr-yayin .kr-yy-form>[inert],.kr-yayin .kr-yy-form>[inert] :not(input:checked+label):not(input:checked+label *):not(#icerik #icerik){color:GrayText;border-color:GrayText}}
+/* dalga2c: altta yer yokken menü yukarı açılır (KE menuYon) */
+body[data-studyo=gorsel] .kr-indir-menu--ust{top:auto;bottom:calc(100% + var(--ck-s4));transform-origin:bottom left}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-yayin-git{flex:1 1 var(--s-px140);min-height:var(--dokunma)}
 body[data-studyo=gorsel] .kr-degis-ac{flex-basis:var(--s-px140)}
 body[data-studyo=gorsel] .kr-oran-k{flex-direction:row;align-items:center;gap:var(--s2)}
@@ -411,9 +414,6 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum>.ipucu{margin:
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-durum>.kr-aktar-hata{--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover)}
 /* inceleme: hata kutusu kitin açık yüzeyinde (Görsel ve Video); "Yeniden dene"nin odak halkası da kitin metin rengi (sahnenin açık mavisi 3:1'in altında) */
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-aktar-hata{--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
-/* kvux4: Video'da hata ve uyarı kutusu "Diğer indirmeler" kartında da kitin yüzeyinde; içindeki çizgili düğme (Yeniden dene / Yeniden indir) kitin metin,
-   kenar ve odak rengini alır (sahnenin açık metni açık temada kutunun açık zemininde okunmuyordu) */
-body[data-studyo=video] .kr-aktar>:is(.kr-aktar-hata,.kr-aktar-uyari){--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
 @media (max-width:600px){
   body:is([data-studyo=video],[data-studyo=gorsel]) .kr-indir-g{flex-basis:100%}
 }

@@ -166,15 +166,15 @@ test("5b) 'Görseli değiştir' kapanınca odak görünür bir düğmeye döner:
 });
 
 /* ---------- 6) bilgi satırı ---------- */
-test("6) bilgi satırı menüyü tekrar etmez: karuselde '1080×1350 · PDF', tek görselde '1080×1350 PNG'; PDF alt başlığı (karar 6) aynı", () => {
+test("6) bilgi satırı menüyü tekrar etmez: karuselde '1080×1350' (dalga2c), tek görselde '1080×1350 PNG'; PDF alt başlığı (karar 6) aynı", () => {
   const y = (tek) => { const g = { VID: false, T: TR, EN: false, R: { aktarBilgi: {} }, st: { tek, t: { aspect: "4:5" }, sahneler: [{}, {}] }, M: MOTOR, KE: {}, oranYaz() {}, tekMi: () => tek }; vm.runInNewContext(fn(KU, "aktarBilgiYaz") + "\naktarBilgiYaz();", g); return g.R.aktarBilgi.textContent; };
-  assert.equal(y(false), "1080×1350 · PDF"); assert.equal(y(true), "1080×1350 PNG"); assert.ok(!KU.includes("İndir’in yanındaki menüde"));
+  assert.equal(y(false), "1080×1350"); assert.equal(y(true), "1080×1350 PNG"); assert.ok(!KU.includes("İndir’in yanındaki menüde"));
   assert.equal(kur().R.indirB.textContent, "İndirPDF"); assert.equal(kur().R.indirB.getAttribute("aria-label"), "İndir, tüm slaytlar: PDF, 7 sayfa");
 });
 
 /* ---------- 7) sürüm ---------- */
 test("7) ?v: KU f82, KE f40 dört sayfada; GC f43 Görsel'de; tembel kurgu-degis f24", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f89", "studyo-kurgu-ek.js?v=f44"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f90", "studyo-kurgu-ek.js?v=f46"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
   for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f50"), p);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

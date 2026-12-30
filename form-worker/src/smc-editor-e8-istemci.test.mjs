@@ -114,7 +114,7 @@ test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Sesle
 });
 
 test('E8 CSS: editor.css değişmez; iki sütun, yapışkan denetçi, 320 px seçim, 3 satır metin, azaltılmış hareket, zorunlu renkler', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f29'), 'editor.css aynı');
+  assert.ok(CSS.startsWith('/* editor.css?v=f31'), 'editor.css aynı');
   assert.ok(!/ed8-/.test(CSS));
   assert.ok(CSS6.startsWith('/* editor-e6.css?v=f9'));
   assert.ok(CSS6.includes('.ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}'));

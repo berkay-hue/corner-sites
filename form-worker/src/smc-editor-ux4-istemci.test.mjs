@@ -536,9 +536,9 @@ test('E4 ?v: editor-ai-panel.js f8 / .css f5, editor.js f29, editor.css f17 — 
   assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f12 '));
   assert.ok(APC.startsWith('/* editor-ai-panel.css?v=f5 '));
   assert.ok(ED.startsWith('/* editor.js?v=f48 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f29 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f31 '));
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
-    for (const v of ['/assets/editor-ai-panel.js?v=f12"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f48"', '/assets/editor.css?v=f29"']) assert.equal(s.split(v).length - 1, 1, v);
+    for (const v of ['/assets/editor-ai-panel.js?v=f12"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f48"', '/assets/editor.css?v=f31"']) assert.equal(s.split(v).length - 1, 1, v);
     assert.ok(!/editor-ai-panel\.js\?v=f[67]"|editor-ai-panel\.css\?v=f[34]"|\/editor\.js\?v=f2[5678]"|\/editor\.css\?v=f1[56]"/.test(s));
   }
 });

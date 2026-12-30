@@ -1,4 +1,4 @@
-/* editor.css?v=f29 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f31 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -193,6 +193,8 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 /* kv2ux5: grup içi aralık tek (--s2), gruplar arası --s4; ızgarada (≥1024) hızlı paylaş alt satırda tam genişlik */
 .ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal:not([hidden]),.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman:not([hidden]){display:flex;flex-direction:column;gap:var(--s2)}
 .ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal>legend,.ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman>legend{margin-bottom:0}
+/* dalga2c: paylaşım gönderilirken alanlar kilitli (YY alanKilit). Metin ≥4.5:1 kalır; #icerik #icerik eşleşmez, yalnız sayfa kurallarını geçecek ağırlık */
+.ed-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.92}
 .ed-yy-kart>.kr-yayin .btn.kr-yy-bag{text-decoration:none}
 .ed-yy-kart>.kr-yayin .kr-yy-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 /* asıl eylem dolu ama nötr (mürekkep): kartın Yayınla'sı ve hızlı paylaşın ilk bağlantısı. Amber sayfanın tek birincilinde (İndir) kalır */
@@ -251,6 +253,7 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-klip-sec{transition:none}
 }
 @media (forced-colors:active){
+  .ed-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:1}.ed-yy-kart>.kr-yayin .kr-yy-form>[inert],.ed-yy-kart>.kr-yayin .kr-yy-form>[inert] :not(input:checked+label):not(input:checked+label *):not(#icerik #icerik){color:GrayText;border-color:GrayText}
   .ed-metin-oge,.ed-disa-panel,.ed-sonuc-uyari,.ed-yy-kart>.kr-yayin,.ed-e2-grup,.ed-e2-onay{border-color:CanvasText}
   .ed-klip-sec[aria-pressed="true"],.ed-sec-tur [aria-pressed="true"]{border-color:Highlight;outline:1px solid Highlight}
   .ed-cakisma{border-color:CanvasText}
