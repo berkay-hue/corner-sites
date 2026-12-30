@@ -329,6 +329,6 @@ test("h) CSS yalnız Görsel'de: 40 px tek satır, gitmeyen soluk ve kesik; ?v",
   assert.match(GC, /\.kr-yy-engel \.kr-yy-duzelt\{min-height:var\(--dokunma\)\}/);
   assert.match(KU, /var gor=!!R\.serit\.offsetParent;if\(!gor&&!ctx\.gidenCiz\)return;/, "şerit gizliyken de kart çizilir");
   assert.match(KU, /'kurgu-degis\.js':'f25'/);
-  for (const h of ["gorsel", "en/visual"]) { const t = oku(h + ".html"); for (const v of ["studyo-kurgu-yayin.js?v=f45", "studyo-kurgu.js?v=f87", "studyo-gorsel.css?v=f48"]) assert.ok(t.includes(v), h + " " + v); }
-  for (const h of ["video", "ai-video", "editor", "en/video", "en/ai-video", "en/editor"]) assert.ok(oku(h + ".html").includes("studyo-kurgu-yayin.js?v=f45"), h);
+  for (const h of ["gorsel", "en/visual"]) { const t = oku(h + ".html"); for (const v of ["studyo-kurgu-yayin.js?v=f46", "studyo-kurgu.js?v=f88", "studyo-gorsel.css?v=f48"]) assert.ok(t.includes(v), h + " " + v); }
+  for (const h of ["video", "ai-video", "editor", "en/video", "en/ai-video", "en/editor"]) assert.ok(oku(h + ".html").includes("studyo-kurgu-yayin.js?v=f46"), h);
 });

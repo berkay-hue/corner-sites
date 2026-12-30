@@ -241,6 +241,35 @@ test("4) yeniden denemenin işe yaramadığı kodlarda düğme yok; giriş bağl
   const d = ksOrtam(); const m = d.ks.sesHata({ kod: "ag" }); d.ks.sesNot(m, "hata"); assert.equal(kutu(d).hidden, true, "örnek hatası (üretim yok)"); assert.equal(d.R.sesNot.textContent, m);
 });
 
+/* ---------- dalga1c · Seslendir'de odak ---------- */
+test("dalga1c 1) 'Seslendir' gizlenince odak kaybolmaz: İptal'e geçer, bitince görünen eyleme; Safari'de (tık odaklamaz) de öyle (TR + EN)", () => {
+  for (const en of [false, true]) for (const odakli of [true, false]) {
+    const o = ksOrtam({ en }), b = o.R.sesOlustur; o.st.ses.rid = "r1"; o.st.ses.ridSon = Date.now() + 6e4;
+    o.K.basla = () => { o.ks.SES.iptal = {}; o.ks.sesYaz(); };
+    if (odakli) b.focus(); b.click();
+    assert.equal(o.K.olustur, 1); assert.equal(b.hidden, true); assert.equal(o.doc.activeElement, iptalB(o), "sürerken İptal'de");
+    for (let i = 0; i < 5; i++) o.ks.SES.tampon[o.st.ses.id + "|s" + i] = { duration: 2 };
+    o.ks.SES.iptal = null; o.ks.sesYaz(); assert.equal(o.doc.activeElement, o.R.sesOnizleB, "bitince Sesli önizlemeyi aç'ta");
+  }
+});
+test("dalga1c 1) modül geç yüklenir: kullanıcı beklerken başka alana geçtiyse odak çalınmaz, geçmediyse İptal'e taşınır", async () => {
+  for (const gecti of [true, false]) {
+    const o = ksOrtam(), b = o.R.sesOlustur; o.st.ses.rid = "r1"; o.st.ses.ridSon = Date.now() + 6e4;
+    o.K.basla = () => setTimeout(() => { o.ks.SES.iptal = {}; o.ks.sesYaz(); }, 5);
+    b.click(); assert.equal(o.doc.activeElement, b); const alan = o.doc.body.appendChild(new E("textarea", o.doc)); if (gecti) alan.focus();
+    await bekle(15); assert.equal(b.hidden, true); assert.equal(o.doc.activeElement, gecti ? alan : iptalB(o));
+  }
+});
+
+/* ---------- dalga1c · kayıt satırı ---------- */
+test("dalga1c 4) kayıt satırı: ad ve kalan süre tek sarmalayıcıda (kendi içinde kırılmaz, bütün iner), İptal yanında; Görsel'de kayıt satırı yok", () => {
+  assert.equal(keOrtam({ vid: false }).kur().k.querySelector(".kr-kayit"), null);
+  { const o = keOrtam(); const { k } = o.kur(), ust = k.querySelector(".kr-kayit-ust"), yazi = ust.querySelector(".kr-kayit-yazi");
+    assert.equal(ust.cocuk[0], yazi); assert.deepEqual(yazi.cocuk.map((c) => c.className), ["kr-kayit-ad", "kr-yuzde"]); assert.equal(ust.cocuk.length, 2); assert.equal(ust.cocuk[1].tagName, "BUTTON"); assert.equal(o.ctx.R.yuzde, yazi.cocuk[1]); }
+  const css = oku("assets/studyo-kurgu.css"), kural = (s) => (new RegExp("(?:^|\\n)\\" + s + "\\{([^}]*)\\}").exec(css) || [])[1] || "";
+  assert.match(kural(".kr-kayit-yazi"), /min-width:0;display:flex;flex-wrap:wrap/); for (const s of [".kr-kayit-ad", ".kr-yuzde"]) assert.match(kural(s), /white-space:nowrap/, s);
+});
+
 /* ---------- 5 · sesli önizleme ---------- */
 test("5) ses hazır: metinde ▶ yok, 'Sesli önizlemeyi aç' yalnız tüm sesler hazırken; tıkta baştan, sesli oynar, önizlemeye kayar (TR + EN)", () => {
   const o = ksOrtam({ hazir: 5 }); const b = o.doc.body.querySelector(".kr-ses-dinle-ac"); assert.ok(b.sinifVar("kr-ses-yeniden"), "içerik genişliği: sütunda esnemez");
@@ -263,6 +292,6 @@ test("5) ses hazır: metinde ▶ yok, 'Sesli önizlemeyi aç' yalnız tüm sesle
 test("kaynak: CSP uyumu ve ?v (ses f14, ek f37) dört sayfada", () => {
   for (const s of [KE, KSK]) assert.ok(!/innerHTML|\.style\.(?!setProperty)|\balert\(/.test(s.replace(/\/\*[\s\S]*?\*\//g, "")));
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p);
-    for (const [f, v] of [["studyo-kurgu-ses.js", "f15"], ["studyo-kurgu-ek.js", "f42"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
-  for (const p of [...readdirSync(S), ...readdirSync(new URL("en/", S)).map((x) => "en/" + x)].filter((x) => x.endsWith(".html"))) assert.ok(!/studyo-kurgu-ses\.js\?v=f1[34]\b|studyo-kurgu-ek\.js\?v=f3[67]\b/.test(oku(p)), p);
+    for (const [f, v] of [["studyo-kurgu-ses.js", "f16"], ["studyo-kurgu-ek.js", "f43"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
+  for (const p of [...readdirSync(S), ...readdirSync(new URL("en/", S)).map((x) => "en/" + x)].filter((x) => x.endsWith(".html"))) assert.ok(!/studyo-kurgu-ses\.js\?v=f1[345]\b|studyo-kurgu-ek\.js\?v=(f3[67]|f42)\b/.test(oku(p)), p);
 });

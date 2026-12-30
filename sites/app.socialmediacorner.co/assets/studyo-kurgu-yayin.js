@@ -1138,6 +1138,9 @@ function kartKur(pn){
       :T('Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin.','Automatic posting is not available right now; you can use quick share.'))
       :v&&v.ok?T('Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin.','There is no open channel for automatic video posting on this account; you can use quick share.')
       :T('Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin.','Automatic posting is not available right now; you can use quick share.');
+    /* dalga1c: liste alındı ama açık kanal yok → bağlantıları görebileceği yer (AI Video ve Editör'ün kartı değişmez; liste alınamadıysa sorun
+       bağlantıda değil, bağlantı yazılmaz) */
+    if(!varOto&&!GENEL&&v&&v.ok){var hb=el('a',null,T('Bağlı hesaplar','Connected accounts'));hb.href=BAGLA;bosP.appendChild(d.createTextNode(' '));bosP.appendChild(hb)}
     bosP.hidden=varOto;
     fmtYok=!GORSEL&&!fmt;
     if(!GORSEL&&(!fmt||fmt.ext==='webm'))igKapat();

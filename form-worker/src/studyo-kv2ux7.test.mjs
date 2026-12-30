@@ -1,6 +1,6 @@
 // node --test src/studyo-kv2ux7.test.mjs — 30.12 Kısa video 2. tur kv2ux7: medya penceresi, stok hatası, Marka özeti
 // (kurgu-degis.js + studyo-kurgu.js + studyo-kurgu.css; Video ile Görsel ortak)
-// a) Medya durumu bir kez: görselsizken üstteki "Görselsiz · renk" yazısı gizli, basılı düğme söyler; "Beğendim" seçenek listesinden çıktı,
+// a) Medya durumu bir kez: görselsizken üstteki "Görselsiz (renk)" yazısı gizli, basılı düğme söyler; "Beğendim" seçenek listesinden çıktı,
 //    sahne başlığının yanında ayrı geçiş düğmesi (tam ad aria-label'da, "Şeritte işaretlenir" notu bağlı).
 // b) Arama sorgusu "Stok ara"nın altında ikinci satırda, kısaltılmadan (60 harf).
 // c) Stok hatası kitin ck-durum'u: neden + "Kod:" + tek eylem. "Yeniden dene" tek istek atar (takılan sayfaya), kendiliğinden tekrar yok, odak kaybolmaz.
@@ -92,7 +92,7 @@ function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu =
     st, M: { aspects: { "4:5": [4, 5], "9:16": [9, 16] }, drawSlide() {} }, S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m) },
     KE: { aktarNot() {}, hataMetni: () => "x", ilerleYaz() {}, mesgul() {}, sure() {}, yerelBirak() {}, vidSekmeVar: () => false },
     R: { liste: null, degisB: opener }, TURLER: ["image/png", "image/jpeg", "image/webp"], MAXB: 5e6, YEREL_N: 0,
-    boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz · renk", "No media · colour")),
+    boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz (renk)", "No media (colour)")),
     kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => !!stok, stokKilit: () => false, ilk4: () => "", DURAK, tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))), tekilK: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))).toLocaleLowerCase("en-US"),
     sahneyeGit: (i) => K.git.push(i), slaytGit() {}, oynatYaz() {}, gorselYenile() {}, guncelle() {}, vidBirak() {} };
   /* stok ucu: yanıt sırayla `stok` dizisinden; her istek K.istek'e yazılır */
@@ -120,7 +120,7 @@ function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu =
 }
 
 /* ---------- a) durum bir kez, Beğendim ayrı ---------- */
-test("a1) görselsiz sahne: üstteki 'Görselsiz · renk' yazısı gizli, durumu basılı düğme söyler; fotoğraflı sahnede yazı görünür", () => {
+test("a1) görselsiz sahne: üstteki 'Görselsiz (renk)' yazısı gizli, durumu basılı düğme söyler; fotoğraflı sahnede yazı görünür", () => {
   for (const vid of [true, false]) {
     const o = ortam({ vid }); o.ac(0);
     assert.equal(o.q(".kr-degis-bilgi").hidden, true); assert.equal(o.q(".kr-degis-renk").getAttribute("aria-pressed"), "true");
@@ -255,7 +255,7 @@ test("e1) kurgu-degis.js kullanıcıya 'indirildi' / 'downloaded' demez (yorumla
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.css f37, studyo-kurgu.js f84 dört sayfada; kurgu-degis.js f25", () => {
   for (const s of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
-    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f37", "studyo-kurgu.js?v=f87"], s);
+    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f38", "studyo-kurgu.js?v=f88"], s);
   }
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

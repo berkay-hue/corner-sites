@@ -190,7 +190,9 @@ function aktarKur(){
 
   if(VID){
     var ky=el('div','kr-kayit');ky.hidden=true;R.kayit=ky;
-    var ku=el('div','kr-kayit-ust');R.yuzde=el('span','kr-yuzde','');ku.appendChild(el('span','kr-kayit-ad',T('Video kaydediliyor','Recording video')));ku.appendChild(R.yuzde);
+    var ku=el('div','kr-kayit-ust');R.yuzde=el('span','kr-yuzde','');
+    /* dalga1c: ad ve kalan süre kırılmaz; dar kartta kalan süre bütün olarak ikinci satıra geçer, İptal sağda kalır */
+    var kz=el('div','kr-kayit-yazi');kz.appendChild(el('span','kr-kayit-ad',T('Video kaydediliyor','Recording video')));kz.appendChild(R.yuzde);ku.appendChild(kz);
     var ip=dugme('btn-hafif btn-kucuk','kapat',T('İptal','Cancel'));ip.addEventListener('click',function(){if(ctx.st.iptal)ctx.st.iptal.abort()});ku.appendChild(ip);R.kayitIptal=ip;
     ky.appendChild(ku);
     var bar=el('div','st-ilerleme kr-cubuk');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');

@@ -100,7 +100,8 @@ function sesKur(){
     sesOto('ses');
   });
   dn.addEventListener('click',function(){if(!pasifMi(dn))sesDinle()});
-  ob.addEventListener('click',function(){if(!pasifMi(ob)){sesCtx();sesOlustur()}});
+  /* dalga1c: seslendirme başlayınca bu düğme gizlenir; odak onda kalsın ki sesYaz "İptal"e taşıyabilsin (Safari tıklanan düğmeyi odaklamaz) */
+  ob.addEventListener('click',function(){if(!pasifMi(ob)){if(ob.focus)ob.focus({preventScroll:true});sesCtx();sesOlustur()}});
   return ic;
 }
 /* B·4: hak bitti paneli — plana göre Pro bağlantısı + herkese ek paket talebi (ödeme akışı yok; hak elle eklenir) */
@@ -249,6 +250,9 @@ function sesYaz(){
   /* hak yoksa (ve oturum yoksa) düğme yerine hak bitti paneli */
   var bitti=!rg&&(SES.hakYok||(hb&&hb.kalan<=0));
   if(sp)sp.textContent=rg?T('Sesi güncelle','Update audio'):yon?(ctx.st.ses.yeniden?T('Yeniden seslendir','Voice again'):T('Seslendir','Voice it')):ctx.st.ses.yeniden?T('Yeniden seslendir (1 hak)','Voice again (1 credit)'):T('Seslendir (1 hak)','Voice it (1 credit)');
+  /* dalga1c: odak "Seslendir"deyken düğme gizleniyorsa aynı yolla "İptal"e geçer. Odak burada okunur: modül geç yüklenirken kullanıcı başka yere
+     geçtiyse odağı çalınmaz */
+  if(is&&!ob.hidden&&d.activeElement===ob)SES.odakIptal=true;
   ob.hidden=is||!e||bitti;pasif(ob,is||!e||bitti);
   if(ctx.R.sesKilit)ctx.R.sesKilit.hidden=ob.hidden;
   if(ctx.R.sesHakNot){ctx.R.sesHakNot.textContent=rg?T('Bu videonun seslendirme oturumu açık; değişiklikler hak harcamaz.','This video’s voiceover session is open; changes don’t use credits.'):yon?T('Seslendirme: Sınırsız · yönetici','Voiceover: Unlimited · admin'):T('1 hak kullanır','Uses 1 credit')+(hb?' · '+T('kalan '+hb.kalan,hb.kalan+' left'):'')}
