@@ -809,6 +809,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #form .st-sayfa-bas p{font:var(--t-13)}
   #form>.st-sayfa-bas+*{margin-top:var(--s5)}
   #form .li-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc((0 - var(--k-1)) * var(--s5)) 0;padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--surface)}
+  /* kilitli formun içi soluk: yapışık çubuk saydam kalıp altındaki satırı göstermesin */
+  #form.ck-kilitli .li-gonder{position:static}
   /* örnek konular: boş konunun altında düz satırlar; konu yazılınca çekilir */
   #form .li-ornek-sira{display:block;margin-top:var(--s3)}
   #form:has(#konu:not(:placeholder-shown)) .li-ornek-sira{display:none}
@@ -913,6 +915,23 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab][aria-selected=true]{border-radius:0;box-shadow:inset 0 -2px 0 var(--ink)}
   #d-sonuc .li-yy-gonder{min-height:52px}
   #son-not a{color:var(--ink)}
+}
+/* kısa telefon ekranı ve ilk ziyaretin çerez bandı: biçim satırı çekilir, örnek kartı biraz kısalır; "Taslak yaz" ekranda kalır (html.ckb-ilk ilk boyamada var, kayma olmaz) */
+@media (max-width:1023px) and (max-height:620px){
+  .ts-gonderi{height:172px}
+  #icerik#icerik #d-bos .ts-sekmeler{display:none}
+}
+@media (max-width:1023px) and (max-height:760px){
+  html:is(.ckb-ilk,.ckb-acik) .ts-gonderi{height:172px}
+  html:is(.ckb-ilk,.ckb-acik) #icerik#icerik #d-bos .ts-sekmeler{display:none}
+}
+/* çok kısa pencere (yatay telefon, %200 yakınlaştırma): form önce, örnek altında (belge sırası) */
+@media (max-width:1023px) and (max-height:500px){
+  #icerik#icerik:has(#d-bos:not([hidden])) .st-izgara>.st-onizle{order:0}
+  #icerik:has(#d-bos:not([hidden])) #form{padding-top:var(--s4)}
+}
+@media (max-width:1023px) and (max-height:650px){
+  html:is(.ckb-ilk,.ckb-acik) #icerik#icerik:has(#d-bos:not([hidden])) .st-izgara>.st-onizle{order:0}
 }
 @media (prefers-reduced-motion:reduce){body[data-ts-ayar] #icerik #form.st-yaz{transition:none}}
 @media (forced-colors:active){
