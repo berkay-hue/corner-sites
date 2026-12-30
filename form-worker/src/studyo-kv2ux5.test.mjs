@@ -288,11 +288,11 @@ test("3.2) Pro metni çiplerin altında, metin aynen; kapalı çipler nedeni oku
 });
 
 /* ---------- dalga1c: açık kanal yokken Bağlı hesaplar ---------- */
-test("dalga1c 6) açık kanal yok: metin aynen, yanında Bağlı hesaplar bağlantısı (tek); kanal varken, liste okunamadığında ve AI Video/Editör kartında yok (TR + EN)", async () => {
+test("dalga1c 6) açık kanal yok: metin aynen, ardında eylemiyle Bağlı hesaplar bağlantısı (tek); kanal varken, liste okunamadığında ve AI Video/Editör kartında yok (TR + EN)", async () => {
   const bos = (k) => k.querySelectorAll("p").find((p) => /açık kanal yok|no open channel/.test(p.textContent)), bag = (p) => p.querySelectorAll("a");
-  for (const [dil, m, ad] of [["tr", "Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin.", "Bağlı hesaplar"], ["en", "There is no open channel for automatic video posting on this account; you can use quick share.", "Connected accounts"]]) {
+  for (const [dil, m, ad] of [["tr", "Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin. Hesaplarını gör:", "Bağlı hesaplar"], ["en", "There is no open channel for automatic video posting on this account; you can use quick share. See your accounts:", "Connected accounts"]]) {
     const o = kopruKur({ dil, liste: "yok" }); assert.ok(await bitene(() => { const p = bos(o.kart); return p && !p.hidden; }));
-    const p = bos(o.kart), a = bag(p); assert.equal(p.textContent, m + " " + ad); assert.equal(a.length, 1); assert.match(a[0].href, /baglantilar|hesap/);
+    const p = bos(o.kart), a = bag(p); assert.equal(p.textContent, m + " " + ad + "."); assert.equal(a.length, 1); assert.match(a[0].href, /baglantilar|hesap/);
     assert.ok(hes(o.kart).hidden, "'Hesap bağla' ile çift yönlendirme yok");
     const g = genelKur({ dil, liste: "yok" }); await bekle(30); const q = bos(g.kart); if (q) assert.equal(bag(q).length, 0, "AI Video / Editör kartı değişmez");
   }
@@ -423,5 +423,5 @@ test("4.4) grup içi aralık --s2 ve gizli grup gizli kalır; eylemler arası --
 /* ---------- ?v ---------- */
 test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f51, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
   for (const [css, tr, en] of [["studyo-video.css?v=f51", "video", "video"], ["studyo-gorsel.css?v=f48", "gorsel", "visual"], ["aivideo.css?v=f71", "ai-video", "ai-video"], ["editor.css?v=f29", "editor", "editor"]])
-    for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f46"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
+    for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f47"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
 });

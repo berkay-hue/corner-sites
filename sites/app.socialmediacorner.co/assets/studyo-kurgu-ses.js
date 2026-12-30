@@ -285,7 +285,7 @@ function sesYaz(){
       :e&&bitti?''
       :e&&!rg?(ctx.st.ses.yeniden?T('Bu videonun seslendirme oturumu bitti; yeniden seslendirme 1 hak kullanır.','This video’s voiceover session has ended; voicing it again uses 1 credit.'):T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'))
       :e?T(e+' sahnenin sesi güncel değil.',e===1?'1 scene’s audio is out of date.':e+' scenes’ audio is out of date.')
-      :T('Sesli önizleme hazır. İndirdiğin video da sesli olur.','Voiced preview ready. Your downloaded video has sound too.');
+      :T('Sesli önizleme hazır. İndirdiğin video da sesli olur.','Voiced preview is ready. Your downloaded video has sound too.');
     if(ctx.R.sesNot.textContent!==m)sesNot(m,e?'':'ok');
   }
   if(ctx.R.oz_ses)ctx.R.oz_ses.textContent=sesOzet();

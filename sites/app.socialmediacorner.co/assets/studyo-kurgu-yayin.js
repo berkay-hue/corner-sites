@@ -1140,7 +1140,7 @@ function kartKur(pn){
       :T('Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin.','Automatic posting is not available right now; you can use quick share.');
     /* dalga1c: liste alındı ama açık kanal yok → bağlantıları görebileceği yer (AI Video ve Editör'ün kartı değişmez; liste alınamadıysa sorun
        bağlantıda değil, bağlantı yazılmaz) */
-    if(!varOto&&!GENEL&&v&&v.ok){var hb=el('a',null,T('Bağlı hesaplar','Connected accounts'));hb.href=BAGLA;bosP.appendChild(d.createTextNode(' '));bosP.appendChild(hb)}
+    if(!varOto&&!GENEL&&v&&v.ok){var hb=el('a',null,T('Bağlı hesaplar','Connected accounts'));hb.href=BAGLA;bosP.appendChild(d.createTextNode(T(' Hesaplarını gör: ',' See your accounts: ')));bosP.appendChild(hb);bosP.appendChild(d.createTextNode('.'))}
     bosP.hidden=varOto;
     fmtYok=!GORSEL&&!fmt;
     if(!GORSEL&&(!fmt||fmt.ext==='webm'))igKapat();

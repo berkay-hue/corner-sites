@@ -285,13 +285,13 @@ test("5) ses hazır: metinde ▶ yok, 'Sesli önizlemeyi aç' yalnız tüm sesle
   o.ks.SES.iptal = {}; o.ks.sesYaz(); assert.equal(b.hidden, true); o.ks.SES.iptal = null;
   o.st.ses.acik = false; o.ks.sesYaz(); assert.equal(b.hidden, true);
   assert.equal(ksOrtam({ hazir: 3 }).doc.body.querySelector(".kr-ses-dinle-ac").hidden, true);
-  const e = ksOrtam({ hazir: 5, en: true }); assert.equal(e.doc.body.querySelector(".kr-ses-dinle-ac").textContent, "Open voiced preview"); assert.equal(e.R.sesNot.textContent, "Voiced preview ready. Your downloaded video has sound too.");
+  const e = ksOrtam({ hazir: 5, en: true }); assert.equal(e.doc.body.querySelector(".kr-ses-dinle-ac").textContent, "Open voiced preview"); assert.equal(e.R.sesNot.textContent, "Voiced preview is ready. Your downloaded video has sound too.");
   assert.ok(!/▶ ile dinle|press ▶/.test(KSK.replace(/\/\*[\s\S]*?\*\//g, "")));
 });
 
 test("kaynak: CSP uyumu ve ?v (ses f14, ek f37) dört sayfada", () => {
   for (const s of [KE, KSK]) assert.ok(!/innerHTML|\.style\.(?!setProperty)|\balert\(/.test(s.replace(/\/\*[\s\S]*?\*\//g, "")));
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p);
-    for (const [f, v] of [["studyo-kurgu-ses.js", "f16"], ["studyo-kurgu-ek.js", "f43"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
+    for (const [f, v] of [["studyo-kurgu-ses.js", "f17"], ["studyo-kurgu-ek.js", "f44"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
   for (const p of [...readdirSync(S), ...readdirSync(new URL("en/", S)).map((x) => "en/" + x)].filter((x) => x.endsWith(".html"))) assert.ok(!/studyo-kurgu-ses\.js\?v=f1[345]\b|studyo-kurgu-ek\.js\?v=(f3[67]|f42)\b/.test(oku(p)), p);
 });
