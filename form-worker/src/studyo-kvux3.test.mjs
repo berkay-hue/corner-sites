@@ -23,6 +23,8 @@ const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
 const TR = oku("video.html"), EN = oku("en/video.html");
 const VC = yorumsuz(oku("assets/studyo-video.css")), K = oku("assets/studyo-kabuk.js"), HAK = oku("assets/hak-cip.js");
+/* tas1: yeni kuruluşun kuralları ortak sahne katmanında */
+const TS = oku("assets/tasarim-sahne.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const SAYFA = [["tr", TR], ["en", EN]];
 const B = 'body[data-studyo="video"] #icerik #form ';
 const IK = 'body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form ';
@@ -35,7 +37,7 @@ function medya(css, bas) {
   for (let k = css.indexOf("{", i); k < css.length; k++) { if (css[k] === "{") der++; else if (css[k] === "}" && --der === 0) return css.slice(css.indexOf("{", i) + 1, k); }
   throw new Error("kapanmayan blok: " + bas);
 }
-const SERIT_M = () => medya(VC, "@media (max-width:1023px){\n  " + IK + ".vd-ornek-serit");
+const SERIT_M = () => medya(VC, "@media (max-width:1023px){\n  \n  " + IK + "textarea.st-konu{height");
 function gonder(html) {
   const i = html.indexOf('<div class="st-gonder">'), j = html.indexOf("</form>", i);
   assert.ok(i > 0 && j > i, "st-gonder bulunamadı");
@@ -48,7 +50,7 @@ test("A1 örnek şeridi: konu alanının hemen altında, Süre'den önce; 3 btn-
     const i = h.indexOf('<div class="vd-ornek-serit" role="group" aria-labelledby="vd-ornek-ad">');
     assert.ok(i > 0, ad + ": şerit var");
     assert.ok(i > h.indexOf('<p class="not" id="aktarim-not" hidden></p>') && i > h.indexOf('id="konu"'), ad + ": konu alanından sonra");
-    assert.ok(i < h.indexOf('<fieldset class="cipler">'), ad + ": Süre'den önce");
+    assert.ok(i < h.indexOf('<fieldset class="cipler" id="ts-sure">'), ad + ": Süre'den önce");
     const s = h.slice(i, h.indexOf("</div>\n        </div>", i));
     const dug = [...s.matchAll(/<button type="button" class="btn btn-cizgi btn-kucuk" data-konu="([^"]+)">[^<]+<\/button>/g)].map((x) => x[1]);
     assert.equal(dug.length, 3, ad + ": 3 düğme");
@@ -64,33 +66,26 @@ test("A1 örnek şeridi: konu alanının hemen altında, Süre'den önce; 3 btn-
   assert.ok(K.includes("konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(x){}"));
 });
 
-test("A1 şerit CSS: yalnız <1024 ilk ekranda; konu doluyken ve kompakt kipte gizli; yatay kaydırma, 44 px; tuvaldeki eş liste <1024'te gizli", () => {
-  assert.ok(VC.includes(B + ".vd-ornek-serit{display:none}"), "≥1024 ve varsayılan: yok");
+test("A1 şerit CSS (tas1: her genişlikte tek örnek listesi): konu doluyken ve kompakt kipte gizli; <1024'te yatay kaydırma, 44 px; tuvaldeki eş liste gizli", () => {
+  assert.ok(VC.includes(B + ".vd-ornek-serit{display:none}"), "varsayılan (kompakt): yok");
   const m = SERIT_M();
-  assert.ok(m.includes(IK + ".vd-ornek-serit{display:grid;gap:var(--s1b);min-width:0}"));
-  assert.ok(m.includes(IK.replace("#form ", '#form:has(#konu:not(:placeholder-shown)):not(:has(.vd-ornek-serit [aria-pressed="true"])) ') + ".vd-ornek-serit{display:none}"), "kullanıcının kendi konusu varken şerit yok (onaysız ezme olmaz); kv2ux3: seçili örnekte kalır");
+  assert.ok(VC.includes(IK + ".vd-ornek-serit{display:grid;gap:var(--s1b);min-width:0}"));
+  assert.ok(VC.includes(IK.replace("#form ", '#form:has(#konu:not(:placeholder-shown)):not(:has(.vd-ornek-serit [aria-pressed="true"])) ') + ".vd-ornek-serit{display:none}"), "kullanıcının kendi konusu varken şerit yok (onaysız ezme olmaz); kv2ux3: seçili örnekte kalır");
   assert.ok(/#form \.vd-ornek-kay\{display:flex;[^}]*overflow-x:auto;/.test(m), "yatay kaydırma");
   assert.ok(m.includes(B + ".vd-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}"), "44 px hedef");
   assert.ok(m.includes("margin-block-start:calc(0px - var(--s1));padding-block:var(--s1);"), "odak halkası üstte kırpılmaz");
-  assert.ok(m.includes('body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #d-bos>.st-ornekler{display:none}'), "tuvaldeki eş liste <1024'te bir kez (şeritte)");
+  assert.ok(TS.includes("#d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"), "tuvaldeki eş liste gizli (örnekler bir kez, şeritte)");
   // görünür şerit kuralları yalnız kompakt dışı
-  for (const sat of m.split("\n").filter((s) => /\.vd-ornek-serit\{display:grid/.test(s))) assert.ok(sat.includes(':not([data-kip="kompakt"])'), sat);
+  for (const sat of VC.split("\n").filter((s) => /\.vd-ornek-serit\{display:grid/.test(s))) assert.ok(sat.includes(':not([data-kip="kompakt"])'), sat);
   for (const h of [TR, EN]) assert.ok(/<textarea class="st-girdi st-konu" id="konu"[^>]* placeholder="[^"]+"/.test(h), "boş olmayan placeholder (:placeholder-shown çalışır)");
   // dar ekranda kaydırma alanı kenardan kenara
   assert.ok(medya(VC, "@media (max-width:672px){").includes(B + ".vd-ornek-kay{margin-inline:calc(0px - var(--vd-ic));padding-inline:var(--vd-ic);scroll-padding-inline:var(--vd-ic)}"));
 });
 
-test("A1 #d-bos: temel order kuralları kalktı; yalnız tek sütunda (kapsayıcı <600) örnekler önizlemeden önce; boş durum kuralları yerinde", () => {
-  const dar = medya(VC, "@container kr (max-width:599px){");
-  assert.equal(dar.trim(), 'body[data-studyo="video"] #icerik #d-bos>.st-ornekler{order:3}\n  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}' +
-    '\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{order:4}', "dar kapsayıcıda örnekler önce (ek3: kartın yer tutucusu kartla aynı sırada)");
-  const bos = VC.replace("@container kr (max-width:599px){" + dar + "}", "").split("\n").filter((s) => s.includes("#d-bos"));
-  assert.ok(bos.length > 5);
-  for (const s of bos) assert.ok(!/[;{]order:/.test(s), "order kaldı: " + s.slice(0, 90));
-  for (const s of ['#d-bos>h2{margin:0;font:var(--t-20-k);', '#d-bos>p{max-width:46ch;', '#d-bos>.st-ornekler{display:flex;', '#d-bos .kr-ornek{align-self:center;']) assert.ok(VC.includes('body[data-studyo="video"] #icerik ' + s), s);
-  // ≥600 kapsayıcıda yerleşim açık grid alanlarıyla (1280 düzeni değişmez)
-  const c = medya(VC, "@container kr (min-width:600px){\n  body[data-studyo=\"video\"] #icerik #d-bos{");
-  for (const s of ["#d-bos>h2{grid-area:2/2/3/3;", "#d-bos>p{grid-area:3/2/4/3}", "#d-bos>.st-ornekler{grid-area:4/2/5/3;", "#d-bos .kr-ornek{grid-area:1/1/-1/2;"]) assert.ok(c.includes(s), s);
+test("A1 #d-bos (tas1): boş durum tek sahnedir; başlık ve açıklama ekran okuyucuda kalır, eski kart düzeni kuralı kalmadı", () => {
+  assert.ok(!/#d-bos ?>?\.(kr-ornek|st-ornekler)/.test(VC) && !VC.includes("@container kr (max-width:599px)"), "eski düzen kalktı");
+  assert.match(TS, /#d-bos>:is\(h2,p\)\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
+  for (const s of TS.split("\n").filter((s) => /#d-bos>:is\(h2,p\)/.test(s))) assert.ok(!/display:none|visibility:hidden/.test(s), "metin ekran okuyucudan gizlenmez");
 });
 
 test("A1 boş durum metni sonucu söyler (TR + EN); 'MP4' geçmez", () => {
@@ -103,47 +98,33 @@ test("A1 boş durum metni sonucu söyler (TR + EN); 'MP4' geçmez", () => {
   }
 });
 
-test("A2 seçili Oran / Sahne görselleri kartı nötr: --ck-surface-3 + --sel-mark 2 px + ✓; amber yok; simge --ink zeminsiz", () => {
-  const sec = B + "#oran-secim .cip input:checked+label,\n" + B + "#gorsel-secim .cip input:checked+label";
-  const ham = oku("assets/studyo-video.css");
-  assert.ok(ham.includes(sec + "{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}"));
-  assert.ok(ham.includes(B + "#oran-secim .cip input:checked+label::after,\n" + B + "#gorsel-secim .cip input:checked+label::after{content:\"\";position:absolute;top:var(--s2);inset-inline-end:var(--s2b);width:var(--s1b);height:var(--s2b);border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}"), "✓ sağ üstte");
-  assert.ok(ham.includes(B + "#oran-secim .cip label,\n" + B + "#gorsel-secim .cip label{position:relative}"), "✓ kartın köşesine göre");
-  assert.ok(VC.includes(B + "#oran-secim .cip input:checked+label::before{color:var(--ink)}"), "Oran simgesi --ink, zemin yok");
-  assert.ok(ham.includes(B + "#oran-secim .cip input:checked:focus-visible+label,\n" + B + "#gorsel-secim .cip input:checked:focus-visible+label{border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}"), "odakta seçim işareti kalır");
-  // formdaki kart kurallarında amber kalmadı (seçili, simge, hover)
-  const kart = VC.split("\n").filter((s) => /#(oran|gorsel)-secim/.test(s));
-  for (const s of kart) assert.ok(!/--accent|--renk-vurgu/.test(s), "amber: " + s.slice(0, 100));
-  // hover seçili kartın işaretini ezmez
-  assert.ok(ham.includes(B + "#oran-secim .cip input:not(:checked):hover+label,\n" + B + "#gorsel-secim .cip input:not([aria-disabled=\"true\"]):not(:checked):hover+label{border-color:var(--edge);background:var(--yuzey-2)}"));
-  // kilitli kesik çizgi ve forced-colors aynen
-  assert.match(VC, /#gorsel-secim \.cip input\[aria-disabled="true"\]\+label\{border-style:dashed;border-color:var\(--line\);background:transparent;color:var\(--ink2\);box-shadow:none\}/);
-  const fc = medya(VC, "@media (forced-colors:active){\n  body[data-studyo=\"video\"] #icerik #form #oran-secim");
-  assert.ok(fc.includes("{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText;box-shadow:none}"));
-  assert.ok(fc.includes("#oran-secim .cip input:checked+label::before{color:HighlightText;background:transparent}"));
-  // kit/temel belirteçler var: --sel-mark (studyo tokens + alias), --ck-surface-3 (kit)
-  assert.match(oku("assets/tokens.css"), /--sel-mark:var\(--ink\)/);
-  assert.match(oku("kit/tokens.css"), /--ck-surface-3:/);
+test("A2 (tas1) seçili Oran / Sahne görselleri nötr: dolu şekil + kalın ad + 2 px mürekkep alt çizgi; kutu ve amber yok", () => {
+  const F = "body[data-studyo] #icerik#icerik #form ", CIFT = F + ":is(#oran-secim,#gorsel-secim) .cip-sira .cip>";
+  assert.ok(TS.includes(CIFT + "input:checked+label{border-bottom-color:var(--ink);background:none;box-shadow:none;font:var(--t-13-k)}"));
+  assert.ok(TS.includes(F + "#oran-secim .cip-sira .cip>input:checked+label::before{border-color:var(--ink);background:var(--ink)}"), "Oran şekli dolar");
+  assert.ok(TS.includes(CIFT + "input:focus-visible+label{border-radius:var(--ck-r-sm);box-shadow:var(--odak-halka)}"), "odakta seçim çizgisi kalır (çizgi kenarlıkta, halka gölgede)");
+  assert.ok(TS.includes(CIFT + "label:hover{border-bottom-color:var(--edge)}")); assert.ok(TS.indexOf(CIFT + "label:hover{") < TS.indexOf(CIFT + "input:checked+label{"), "hover seçiliyi ezmez");
+  assert.ok(!VC.split("\n").some((s) => /#(oran|gorsel)-secim \.cip/.test(s)), "eski kart kuralı kalmadı");
+  /* tek amber: düğme. Sahne katmanı amber boyamaz; zaman çizgisinde --accent beyaza çevrilir */
+  assert.ok(!/var\(--accent|--renk-vurgu/.test(TS));
+  const fc = TS.slice(TS.lastIndexOf("@media (forced-colors:active)"));
+  assert.ok(fc.includes(".cip>input:checked+label{border-bottom:3px solid Highlight;background:Canvas}"));
 });
 
-test("İnceleme 2-4: <1024 konu 3 satır (≥1024 değişmez), şerit adı stilsiz; dar Sahne görselleri kartında ✓ köşede; forced-colors seçili+odakta CanvasText çerçeve", () => {
+test("İnceleme 2-4: <1024 konu 3 satır (≥1024 değişmez), şerit adı stilsiz; forced-colors odakta CanvasText çerçeve", () => {
   const m = SERIT_M();
   assert.ok(m.includes(IK + "textarea.st-konu{height:calc(var(--ck-lh-16) * 3 + var(--s2b) * 2 + 2px)}"), "<1024 konu 3 satır");
   assert.ok(!VC.replace(m, "").includes("textarea.st-konu{height"), "≥1024'te konu yüksekliği değişmez");
   // kv2ux3: field-sizing destekliyse aynı boş boy (3 satır / ≥1024'te rows=4 = 118 px), 7 satıra kadar büyür (studyo-kv2ux3)
   for (const h of [TR, EN]) assert.ok(h.includes('id="konu" name="topic" maxlength="350" rows="4"'), "rows=4 aynen");
   assert.ok(!VC.includes(".vd-ornek-ad{"), "şerit adı görsel stil almaz (.sr)");
-  const ham = oku("assets/studyo-video.css");
-  assert.ok(ham.includes(B + "#gorsel-secim .cip input:checked+label::after{top:var(--s1);inset-inline-end:var(--s1b)}"), "dar kartta ✓ köşede");
-  const fc = medya(VC, "@media (forced-colors:active){\n  body[data-studyo=\"video\"] #icerik #form #oran-secim");
-  assert.ok(fc.includes(B + "#oran-secim .cip input:checked:focus-visible+label,\n  " + B + "#gorsel-secim .cip input:checked:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik);box-shadow:none}"), "forced-colors odak çerçevesi");
+  const fc = TS.slice(TS.lastIndexOf("@media (forced-colors:active)"));
+  assert.ok(fc.includes(":is(#oran-secim,#gorsel-secim,#ts-sure,.st-kut-sira) .cip>input:focus-visible+label{outline:var(--odak-kalin,3px) solid CanvasText;outline-offset:2px}"), "forced-colors odak çerçevesi");
 });
 
-test("GR-A2 örnek ✦ simgesi --ink3, hover'da --ink2 (amber yok)", () => {
-  const D = 'body[data-studyo="video"] #icerik #d-bos';
-  assert.ok(VC.includes(D + " .st-ornek>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}"));
-  assert.ok(VC.includes("@media (hover:hover) and (pointer:fine){" + D + " .st-ornek:hover{border-color:var(--edge);background:var(--yuzey-2)}" + D + " .st-ornek:hover>.ikon{color:var(--ink2)}}"));
-  assert.ok(!VC.split("\n").some((s) => s.includes(".st-ornek") && s.includes("--accent")), "örneklerde amber yok");
+test("GR-A2 (tas1) örnek konular sade çip: amber yok, tuvaldeki ✦ listesi gizli", () => {
+  assert.match(TS, /\.vd-ornek-kay>button\{[^}]*border:1px solid var\(--line\)[^}]*color:var\(--ink2\)/);
+  assert.ok(![...VC.split("\n"), ...TS.split("\n")].some((s) => /st-ornek|vd-ornek/.test(s) && s.includes("--accent")), "örneklerde amber yok");
 });
 
 test("A3 gönder bandı işaretleme: .vd-bant = #uret + #form-not; .vd-akis = #st-form-alt + #turnstile + KVKK (TR + EN)", () => {
@@ -217,7 +198,7 @@ test("A4 EN: \"Match a sample’s style\", \"Privacy notice (KVKK)\" 4 yerde, \"
   assert.ok(!EN.includes("Write like an example"));
   assert.equal((EN.match(/Privacy notice \(KVKK\)<\/a>/g) || []).length, 4);
   assert.ok(!EN.includes("KVKK privacy notice"));
-  assert.ok(EN.includes('<fieldset class="cipler">\n          <legend class="st-etiket">Length</legend>'));
+  assert.ok(EN.includes('<fieldset class="cipler" id="ts-sure">\n          <legend class="st-etiket">Length</legend>'));
   assert.ok(!/>Duration</.test(EN));
   assert.ok(TR.includes("Örnek metinden yaz<span") && TR.includes('<legend class="st-etiket">Süre</legend>'), "TR adları aynen");
 });

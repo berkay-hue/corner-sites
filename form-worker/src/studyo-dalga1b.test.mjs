@@ -41,9 +41,9 @@ test("1) eski yer korunur: klavye açıkken (≤500 px), kompakt kipte, kilitli 
   assert.match(SC, /\.st-toast\{[^}]*bottom:calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\)/, "studyo.css'teki genel yer aynen");
 });
 
-test('2) "Bir örnekle dene" yazıldığı gibi görünür (büyük harfe çevrilmez), metin TR + EN aynen', () => {
-  const k = VC.match(/\nbody\[data-studyo="video"\] #icerik #d-bos \.st-ornekler-ad\{([^}]*)\}/)[1];
-  assert.match(k, /text-transform:none/); assert.match(k, /letter-spacing:0/); assert.doesNotMatch(k, /uppercase/);
+test('2) tas1: örnekler konu alanının altında (tek yerde görünür); tuvaldeki listenin metni TR + EN aynen, büyük harfe çeviren kural yok', () => {
+  assert.ok(oku("assets/tasarim-sahne.css").includes("#d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"));
+  assert.doesNotMatch(VC, /st-ornekler-ad[^}]*uppercase/);
   assert.match(oku("video.html"), /st-ornekler-ad"[^>]*>Bir örnekle dene</); assert.match(oku("en/video.html"), /st-ornekler-ad"[^>]*>Try an example</);
 });
 

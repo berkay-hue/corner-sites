@@ -277,10 +277,10 @@ test("liAnlik/liAyni: kurgunun hâli metin + nesne başvurusu; aynı hâl eşit,
 });
 
 /* ---------- studyo-video.css ---------- */
-test("VC: eski .kr-aktar kart kuralı yok; ızgarada durum bloğu 3. satır (eylemin altı), şerit 4.; uyarı/WebM kutusunda kit renkleri; kayıt sürerken süre bilgisi gizli", () => {
+test("VC: eski .kr-aktar kart kuralı yok; tas1: durum bloğu sağ panelin altında, şerit solda; uyarı/WebM kutusunda kit renkleri; kayıt sürerken süre bilgisi gizli", () => {
   assert.ok(!/\.kr-sahne-k \.kr-aktar\{/.test(VC) && !/\.kr-sahne-k>\.kr-aktar\{/.test(VC), "eski kart kuralı kalktı");
-  assert.ok(VC.includes('  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-aktar-durum{grid-row:3}\n'));
-  assert.match(VC, /\n  body\[data-studyo="video"\] #icerik \.st-onizle \.kr-sahne-k>\.kr-serit\{[^}]*;grid-row:4\}/);
+  assert.ok(oku("assets/tasarim-sahne.css").includes(".kr-sahne-k>.kr-aktar-durum{grid-area:4/3;"));
+  assert.ok(oku("assets/tasarim-sahne.css").includes(".kr-sahne-k>.kr-serit{grid-area:1/1/-1/2;"));
   assert.ok(!VC.includes(".kr-sahne-k>.kr-serit{grid-row:3}") && !VC.includes(".kr-sahne-k>.kr-aktar{grid-row:4}"));
   assert.ok(VC.includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>:is(.kr-aktar-uyari,.kr-webm-uyari){--ink:var(--ck-fg);--ink2:var(--ck-fg-2);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}'));
   assert.ok(VC.includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-aktar-bilgi:has(~.kr-kayit:not([hidden])){display:none}'));

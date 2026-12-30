@@ -21,6 +21,8 @@ const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const UH = oku("assets/ust-hesap.js"), J = oku("assets/smc-hesap.js"), TM = oku("assets/theme.js"), PJ = oku("assets/panel.js"), HA = oku("assets/hesap-ayar.js");
 const HCSS = oku("assets/smc-hesap.css"), VC = oku("assets/studyo-video.css"), GC = oku("assets/studyo-gorsel.css"), KE = oku("assets/studyo-kurgu-ek.js");
+/* tas1: yeni kuruluşun kuralları ortak sahne katmanında */
+const TS = oku("assets/tasarim-sahne.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const yorumsuz = (c) => c.replace(/\/\*[\s\S]*?\*\//g, "");
 const HTML = [];
 (function gez(d) { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) HTML.push(p); } })("");
@@ -197,21 +199,19 @@ test("3a kurgu-ek ornekKur: kr-bos sınıfı ve örnek kart aynı eşzamanlı ad
   const a = f.indexOf("bos.classList.add('kr-bos');"), b = f.indexOf("bos.insertBefore(fig,ornekler||null);");
   assert.ok(a > 0 && b > a);
   assert.ok(!/setTimeout|requestAnimationFrame|\.then\(|await /.test(f.slice(a, b)), "arada zamanlayıcı/söz yok");
-  assert.ok(f.includes("if(!bos||!Mo||bos.querySelector('.kr-ornek'))return;"));
+  /* tas1: video'da örnek canlı sahnedir; kart kurulmaz ama motor bağlanır. Kart zaten varsa yine kurulmaz */
+  const m = f.indexOf("if(!bos||!Mo)return;if(!ctx.M)ctx.M=Mo;"), d = f.indexOf("if(bos.querySelector('.kr-ornek,.ts-sahne'))return;");
+  assert.ok(m > 0 && d > m && a > d);
 });
-test("3b studyo-video.css: yer tutucu kartla aynı ölçü (aynı clamp, 9:16, iç boşluk, alt satır --kontrol-k) ve aynı yerde (dar sütunda order 4, ızgarada 1/1/-1/2)", () => {
+test("3b tas1: /video boş durumunda yer tutucu yok; sahne HTML'de baştan durur, kart ve eski liste hiç yer kaplamaz (TR + EN)", () => {
+  for (const p of ["video.html", "en/video.html"]) {
+    const h = oku(p), b = h.slice(h.indexOf('id="d-bos"'), h.indexOf('id="d-yuk"'));
+    assert.equal(b.split('id="ts-sahne"').length, 2, p);
+  }
   const c = yorumsuz(VC);
-  const Y = 'body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{content:"";box-sizing:content-box;align-self:center;inline-size:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);aspect-ratio:9/16;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) calc(var(--s2) + var(--s2) + var(--kontrol-k));border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2)}';
-  assert.equal(c.split(Y).length - 1, 1);
-  /* ölçü kaynağı kartın kurallarıyla aynı */
-  const cer = /#d-bos \.kr-ornek-cerceve\{width:(clamp\([^;]*\));/.exec(c)[1];
-  assert.ok(Y.includes("inline-size:" + cer + ";"), "çerçeve genişliği aynı");
-  assert.ok(c.includes('#d-bos .kr-ornek{align-self:center;width:auto;max-width:none;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) var(--s2);gap:var(--s2);'), "kart iç boşluk + aralık");
-  assert.ok(oku("assets/studyo-kurgu.css").includes(".kr-ornek-cerceve{--kr-oran:.5625;"), "9:16 = .5625");
-  assert.ok(c.includes('  body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4}\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{order:4}\n'));
-  assert.ok(c.includes('  body[data-studyo="video"] #icerik #d-bos .kr-ornek{grid-area:1/1/-1/2;align-self:center;margin:0}\n  body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{grid-area:1/1/-1/2;margin:0}\n'));
-  /* metin yok (content boş), yeni renk/jeton yok, amber yok */
-  assert.ok(!/--accent|#[0-9a-f]{3,6}\b/i.test(Y));
+  assert.ok(!c.includes("#d-bos:not(.kr-bos)") && !c.includes("#d-bos .kr-ornek"), "eski kart ve yer tutucu kuralı kalmadı");
+  assert.ok(TS.includes("body[data-studyo] #icerik#icerik #d-bos::before{content:none}"));
+  assert.ok(TS.includes("body[data-studyo] #icerik#icerik #d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"));
 });
 test("3c studyo-gorsel.css: kart gelene dek kartlı düzen (:not(.kr-bos)) + aynı boyda yüzey (::after, order yok); simge baştan gizli", () => {
   const c = yorumsuz(GC);
@@ -240,7 +240,7 @@ test("3d inceleme 1: kart hiç gelmezse kr-yok — kurgu-ek load yedeği (kart k
   assert.ok(KJ.includes("function krYok(){try{var b=document.getElementById('d-bos');if(b&&!b.classList.contains('kr-bos'))b.classList.add('kr-yok')}catch(e){}}"));
   for (const x of ["var S=window.Studyo;if(!S){krYok();return}", "var kok=$('#studyo-medya');if(!kok){krYok();return}", "if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function'){krYok();return}"]) assert.ok(KJ.includes(x), x);
   /* yer tutucu ve kartlı düzen seçicilerinin hepsi kr-yok'ta düşer */
-  for (const c of [yorumsuz(VC), yorumsuz(GC)]) { const n = (c.match(/:not\(\.kr-bos\)/g) || []).length; assert.ok(n > 0); assert.equal((c.match(/:not\(\.kr-bos\):not\(\.kr-yok\)/g) || []).length, n); }
+  for (const [c, en] of [[yorumsuz(VC), 0], [yorumsuz(GC), 1]]) { const n = (c.match(/:not\(\.kr-bos\)/g) || []).length; assert.ok(n >= en); assert.equal((c.match(/:not\(\.kr-bos\):not\(\.kr-yok\)/g) || []).length, n); }
 });
 
 /* ---------- 4) panel.js boot.css yedeği ---------- */

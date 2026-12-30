@@ -13,6 +13,8 @@ const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const temiz = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const KC = temiz(oku("assets/studyo-kurgu.css")), VC = temiz(oku("assets/studyo-video.css")), KU = oku("assets/studyo-kurgu.js");
+/* tas1: yeni kuruluşun kuralları ortak sahne katmanında */
+const TS = oku("assets/tasarim-sahne.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const V = 'body[data-studyo="video"] #icerik ', SK = V + ".st-onizle .kr-sahne-k";
 
 function medya(css, bas) {
@@ -114,14 +116,11 @@ test("1.3 yalnız sahne/süre satırı ipucu yazısında; saat mono kalır", () 
   assert.ok(VC.includes(SK + " .kr-meta{font:var(--f-ipucu);font-variant-numeric:tabular-nums}"));
   assert.match(KC, /\.kr-saat\{[^}]*font:var\(--f-sayac\)/);
 });
-test("1.4 geniş ekran: şerit sarmalı ızgara, kare 120 px (16:9'da 84), süre rozeti karenin altında; dar ekranda ve Görsel'de şerit aynı", () => {
-  const g = medya(VC, "@container kr (min-width:900px)");
-  assert.ok(g.includes(SK + ">.kr-serit{--kr-sutun:2;display:grid;grid-template-columns:repeat(var(--kr-sutun),max-content);"));
-  for (const [n, s] of [[5, 3], [7, 4], [9, 5]]) assert.ok(g.includes(`>.kr-serit:has(>li:nth-child(${n})){--kr-sutun:${s}}`), n);
-  assert.ok(g.includes(" .kr-kare{height:var(--s-px120);overflow:visible}"));
-  assert.ok(g.includes(':has(.kr-cerceve[data-aspect="16:9"]) .kr-kare{height:var(--s-px84)}'));
-  assert.ok(g.includes(" .kr-kare-sn{top:100%;right:0;bottom:auto;left:0;margin-top:var(--s1);background:none;color:var(--ink2);text-align:center}"));
-  assert.ok(!KC.includes("--kr-sutun"), "ortak dosya değişmedi");
+test("1.4 (tas1) geniş ekran: şerit solda tek sütun, seçili kare tam görünür; ortak dosyada sütun kuralı yok", () => {
+  const i = TS.indexOf(".kr-sahne-k>.kr-serit{"), k = TS.slice(i, TS.indexOf("}", i));
+  assert.ok(i > TS.indexOf("@media (min-width:1024px){")); assert.match(k, /grid-area:1\/1\/-1\/2/); assert.match(k, /flex-flow:column nowrap/);
+  assert.ok(TS.includes(".kr-kare{box-sizing:border-box;width:auto;height:min(153px,"), "kare 86 px genişliği aşmaz (9:16)");
+  assert.ok(!VC.includes("--kr-sutun") && !KC.includes("--kr-sutun"), "ortak dosya değişmedi");
   assert.ok(islev(KU, "kucukler").includes("(b.offsetHeight||84)*a[0]/a[1]"), "küçük tuval karenin gerçek boyunda");
 });
 test("sahne karesi: süre rozeti tek satır (\"3,5 sn\"); zorlanmış renkte seçili karenin numarası okunur", () => {
@@ -133,7 +132,7 @@ test("1.5 forced-colors: kaydırıcının izi silinmez, odak halkası sistem ren
 });
 test("2.1/2.2 tam ekran: Video'da sahnenin koyu renkleri, kontroller en çok 480 px; ortak dosyada (Görsel) kural yok", () => {
   const T = 'body[data-studyo="video"] .kr-oyn-sar.kr-tam';
-  assert.ok(VC.includes(T + ",\n" + SK + "{color-scheme:dark;"));
+  assert.ok(VC.includes(T + ",\n" + SK + ">:is(.kr-sahne-ust,.kr-serit,.kr-oyn-sar){color-scheme:dark;"));
   assert.ok(VC.includes("background:var(--sahne-bg);color:var(--sahne-ink)}"));
   assert.ok(VC.includes(T + " .kr-kontrol{width:min(100%,480px)}"));
   assert.ok(!/\.kr-tam[^{]*\{[^}]*480px/.test(KC) && !/\.kr-tam[^{]*\{[^}]*--sahne-bg/.test(KC));

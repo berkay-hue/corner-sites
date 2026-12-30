@@ -62,7 +62,7 @@ test("temizlik: birleşen kurallar tek yerde, dosya boyu 83700 baytı aşmaz (da
   assert.ok(Buffer.byteLength(HAM) <= 83700, String(Buffer.byteLength(HAM)));
   for (const s of ["#d-hata>h2", "#d-duvar>h2", "#d-hata .st-hata-alt", "#d-yuk .st-yuk-ust", "#form :is(.st-ornek-acik,.st-kvkk)"]) assert.equal(say(VC, `\n${V} #icerik ${s}{`), 1, s);
   assert.equal(say(VC, `\n${V} #icerik #d-sonuc .st-sonuc-ust{`), 1);
-  assert.match(VC, /\.kr-sahne-k>\.kr-serit\{--kr-sutun:2;display:grid;[^}]*;grid-row:4\}/);
+  assert.ok(!VC.includes("--kr-sutun"), "tas1: sarmalı şerit ızgarası kalktı (şerit tasarim-sahne.css'te tek sütun)");
   assert.match(VC, /#d-sonuc \.st-sonuc-ust\{display:flex;flex-flow:row wrap;[^}]*gap:var\(--s1\) var\(--s3\);--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\);/);
 });
 
