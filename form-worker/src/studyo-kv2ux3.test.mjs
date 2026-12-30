@@ -107,6 +107,7 @@ test("bas 3.1) konu alanı 7 satıra kadar büyür; boş boy aynı (geniş 4, da
 
 test("bas 4.3) dar ekranda üretilirken seçimler tek satır özet; yalnız üretim kartı açıkken", () => {
   const u = 'body[data-studyo="video"]:has(#d-yuk:not([hidden])) #icerik ';
+  for (const s of [".st-brif-bilgi", ".st-brif-cip", ".st-brif-c"]) assert.equal(kural(u + s, DAR).length, 1, s + ": 768 değil 1023'e kadar");
   assert.ok(VC.includes(u + ".st-brif-cip{display:flex")); assert.ok(VC.includes(u + '.st-brif-c+.st-brif-c::before{content:"·"'));
   assert.ok(!duz(UST).some(([b]) => b.startsWith(u)), "geniş ekranda çipler olduğu gibi");
 });
@@ -118,21 +119,22 @@ test("bas 6.1) duvarda gönder bandı yapışmaz; form kilidi (inert + ck-kilitl
   assert.match(kes(KB, "function formDuvar("), /inert/); assert.match(kes(KB, "function formDuvar("), /ck-kilitli/); assert.doesNotMatch(kes(MD, "function videoForm()"), /inert|disabled|ck-kilitli/);
 });
 
-test("bas 6.2) dar ekranda duvar varken form yerine tek satır; konu boşsa satır yok; form DOM'da kalır", () => {
+test("bas 6.2) dar ekranda duvar varken form yerine tek satır; konu boşsa yalnız ayarlar; uzun konu kesilmez; form DOM'da kalır", () => {
   const h = sahne("tr", { konu: "Fırında bir sabah" });
-  assert.equal(h.satir.textContent, "Konun ve ayarların duruyor · Fırında bir sabah"); assert.equal(h.satir.hidden, false); assert.ok(h.iz.cocuk.indexOf(h.satir) < h.iz.cocuk.indexOf(h.form)); assert.ok(h.iz.cocuk.includes(h.form));
-  h.yaz(""); assert.equal(h.satir.hidden, true); h.motor("Yeni"); assert.equal(h.satir.hidden, false); assert.match(h.satir.textContent, / · Yeni$/);
-  assert.equal(sahne("en", { konu: "A" }).satir.textContent, "Your topic and settings are saved · A"); assert.equal(sahne("tr", { duvar: false }).satir, undefined);
+  assert.equal(h.satir.textContent, "Konun ve ayarların duruyor · Fırında bir sabah"); assert.ok(h.iz.cocuk.indexOf(h.satir) < h.iz.cocuk.indexOf(h.form)); assert.ok(h.iz.cocuk.includes(h.form));
+  h.yaz(""); assert.equal(h.satir.textContent, "Ayarların duruyor"); h.motor("Yeni"); assert.match(h.satir.textContent, / · Yeni$/);
+  assert.equal(sahne("en", { konu: "A" }).satir.textContent, "Your topic and settings are still here · A"); assert.equal(sahne("en").satir.textContent, "Your settings are still here"); assert.equal(sahne("tr", { duvar: false }).satir, undefined);
   assert.match(kural('body[data-studyo="video"] #icerik .st-izgara>.vd-konu-satir')[0], /^display:none/, "duvar kuralı dışında kapalı");
   assert.deepEqual(kural(DUVAR + ":has(>.st-onizle>#d-duvar:not([hidden]))>#form", DAR), ["display:none"]); assert.deepEqual(kural("html[data-gs-duvar] " + DUVAR + ">#form", DAR), ["display:none"], "yer tutucuyla aynı anda: kayma yok");
-  assert.deepEqual(kural(DUVAR + ":has(>.st-onizle>#d-duvar:not([hidden]))>.vd-konu-satir:not([hidden])", DAR), ["display:block"]);
+  for (const x of [DUVAR + ":has(>.st-onizle>#d-duvar:not([hidden]))", "html[data-gs-duvar] " + DUVAR]) assert.deepEqual(kural(x + ">.vd-konu-satir", DAR), ["display:block"], "duvarla da yer tutucuyla da açık");
+  const g = kural('body[data-studyo="video"] #icerik .st-izgara>.vd-konu-satir')[0]; assert.match(g, /max-width:none/, "satır ızgara genişliğinde"); assert.doesNotMatch(g, /nowrap|ellipsis|overflow:hidden/, "konu kesilmez");
 });
 
 test("yalnız Video: ortak studyo-medya.js Görsel'de bu işlevi çağırmaz; satır içi stil ve HTML dizesi yok; ?v TR + EN", () => {
   assert.equal(MD.split("videoForm()").length, 3); assert.match(MD, /if\(MOD==='video'&&form&&window\.MutationObserver\)videoForm\(\);/);
   assert.doesNotMatch(kes(MD, "function videoForm()"), /\.style\b|innerHTML|insertAdjacentHTML/);
-  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f44")); assert.ok(h.includes("studyo-medya.js?v=ap28")); }
-  for (const p of ["gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-medya.js?v=ap28"), p); assert.ok(!h.includes("studyo-video.css"), p); }
+  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f45")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
+  for (const p of ["gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-medya.js?v=ap29"), p); assert.ok(!h.includes("studyo-video.css"), p); }
 });
 
 test("bas 1.1: yüksek karşıtlıkta seçili kartın simgesi ve seçili Sektör bölmesi okunur (Highlight / HighlightText)", () => {
