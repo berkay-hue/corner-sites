@@ -85,7 +85,9 @@ test("5) Kütüphane satırının yeri yalnız kutuphane===true hesapta ayrılı
     const hep = c.split("\n").filter((l) => l.startsWith("html[data-gs-kut]")), k = hep.filter((l) => !l.includes(".st-gorsel-not[hidden]")); assert.equal(k.length, 1, g);
     /* gk2ux1: Görsel'de not gizliyken (Görselsiz) aynı yer segmentin altında ayrılır */
     assert.equal(hep.length, g === "gorsel" ? 2 : 1, g);
-    assert.match(k[0], /#gorsel-secim:not\(:has\(\.st-kut-sira\)\) \.st-gorsel-not\{--\w\w-kut-h:calc\(1[68]px \+ 2\.25rem\);margin-top:calc\(/, g); assert.ok(k[0].includes("data-studyo"), g);
+    /* tas1: Kısa video'da satır artık tek dokunma boyu; ayrılan yer de o kadar */
+    assert.match(k[0], g === "video" ? /#gorsel-secim:not\(:has\(\.st-kut-sira\)\) \.st-gorsel-not\{--vd-kut-h:var\(--dokunma\);margin-top:calc\(/
+      : /#gorsel-secim:not\(:has\(\.st-kut-sira\)\) \.st-gorsel-not\{--\w\w-kut-h:calc\(1[68]px \+ 2\.25rem\);margin-top:calc\(/, g); assert.ok(k[0].includes("data-studyo"), g);
   }
 });
 
