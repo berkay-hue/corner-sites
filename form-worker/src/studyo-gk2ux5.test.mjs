@@ -8,7 +8,7 @@ import vm from "node:vm";
 
 const oku = (p) => readFileSync(new URL("../../sites/app.socialmediacorner.co/" + p, import.meta.url), "utf8");
 const KE = oku("assets/studyo-kurgu-ek.js"), KD = oku("assets/kurgu-degis.js"), KU = oku("assets/studyo-kurgu.js"), GC = oku("assets/studyo-gorsel.css"), KC = oku("assets/studyo-kurgu.css");
-const BOLUM = GC.slice(GC.indexOf("8) gk2ux5"));
+const BOLUM = GC.slice(GC.indexOf("8) gk2ux5"), GC.indexOf("/* ---- 10) dalga2a"));
 const TR = (a) => a, EN = (a, b) => b;
 /* işlev kaynağı: tek satırlıksa o satır, değilse satır başı "}"e kadar */
 const fn = (S, ad) => { const i = S.indexOf("\nfunction " + ad + "(") + 1; assert.ok(i > 0, ad); const e = S.indexOf("\n", i); return /[}]$/.test(S.slice(i, e)) && !/^ /.test(S.slice(e + 1, e + 2)) ? S.slice(i, e) : S.slice(i, S.indexOf("\n}", i) + 2); };
@@ -175,6 +175,6 @@ test("6) bilgi satırı menüyü tekrar etmez: karuselde '1080×1350 · PDF', te
 /* ---------- 7) sürüm ---------- */
 test("7) ?v: KU f82, KE f40 dört sayfada; GC f43 Görsel'de; tembel kurgu-degis f24", () => {
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f89", "studyo-kurgu-ek.js?v=f44"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f48"), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f49"), p);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });
