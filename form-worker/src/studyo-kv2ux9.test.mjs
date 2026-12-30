@@ -184,7 +184,7 @@ test("6) duvar ve hata çıkışı ile not düğmesi: 44 px, okunur kenar, ≤60
   assert.ok(!LC.includes("#aktarim-not"), "LinkedIn'e özel kopya kalktı"); assert.ok(temiz(VC).includes(".son-not.ck-uyari"), "Video şeridinde uyarı kendi satırında");
 });
 
-test("?v: studyo-kabuk.js f75 ve studyo.css f58 bütün stüdyo sayfalarında (TR + EN)", () => {
+test("?v: studyo-kabuk.js f76 ve studyo.css f58 bütün stüdyo sayfalarında (TR + EN)", () => {
   for (const h of ["index", "blog", "video", "gorsel", "en/index", "en/blog", "en/video", "en/visual"]) { const s = oku(h + ".html");
-    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f75"], h); assert.match(s, /studyo\.css\?v=f58"/, h); }
+    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f76"], h); assert.match(s, /studyo\.css\?v=f58"/, h); }
 });

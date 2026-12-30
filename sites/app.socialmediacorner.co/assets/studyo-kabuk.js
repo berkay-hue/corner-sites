@@ -1427,19 +1427,24 @@ function konuYaz(q){var t=q&&typeof q.topic==='string'?q.topic.slice(0,KONU_MAX)
   try{konu.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}}
 /* dalga2b: geç gelen taslak, o sırada yazılanı ezmesin. formIz = kabuğun formda bıraktığı son durum (açılışın sonu ve her formAyar): konu, süre ya
    da slayt sayısı, sektör, ton. Taslak geldiğinde form bundan farklıysa kullanıcı değiştirmiştir; taslak açılır, forma dokunulmaz ("Yeniden dene"
-   ve Blog'un bekleyen yoklaması da aynı ize bakar) */
-var formIz=null;
+   ve Blog'un bekleyen yoklaması da aynı ize bakar). formElle = kabuk inmeden yazılmış konu (yavaş ağ): iz açılışın sonunda alındığı için ayrı tutulur */
+var formIz=null,formElle=false;
 function formImza(){return JSON.stringify([konu?konu.value:'',secili('length'),secili('sector'),secili('tone')])}
-function formDegisti(){return formIz!==null&&formIz!==formImza()}
-function formAyar(q){konuYaz(q);formMeta(q);formIz=formImza()}
+function formDegisti(){return formElle||(formIz!==null&&formIz!==formImza())}
+function formAyar(q){konuYaz(q);formMeta(q);formIz=formImza();formElle=false}
+/* dalga2b: yazarken taslak açılıp form çekmeceye kapandıysa (Görsel, Video, Blog) odak sonuç başlığına: "Konu ve ayarlar"da kalsa boşluk tuşu
+   çekmeceyi açardı. Alan hâlâ odaktaysa (LinkedIn, Instagram, Reels) dokunulmaz */
+function odakSonuca(once){if(form&&once&&once!==d.body&&d.activeElement!==once&&form.contains(once))baslikOdak()}
 /* gkux1 (Y2): Geçmiş'teki taslak açılamazsa (bulunamadı, ağ hatası, bu sayfada çözülemedi) bu tarayıcıdaki son kopya aynı taslak
    kimliğini taşıyorsa o açılır; başka taslağın kopyası açılmaz (yanlış içerik göstermektense not) */
 function sonYedek(id){if(D.mesgul||D.kartVar||D.view==='duvar')return false;var k=sonOku();
   if(!k||!Array.isArray(k.r.draft_ids)||k.r.draft_ids.map(String).indexOf(String(id))<0)return false;
   /* not sonuç başlığının altındaki satıra (sonNot) yazılır: form sonuç görünümünde kapalı çekmecede, #aktarim-not orada görünmez */
   var m=T('Geçmiş’teki taslak açılamadı; bu tarayıcıdaki son kopyası açıldı.','The draft from your History couldn’t be opened; the last copy in this browser was opened instead.');
-  var ok=false;try{ok=sonUygula(k,new Date(k.ts).toISOString(),true,m)}catch(e){ok=false}if(!ok)return false;
-  formAyar(k.q);durum(m);return true}
+  /* dalga2b: istek geç düştüyse de yazılan durur (taslakAc ile aynı kural) */
+  var elle=formDegisti(),ao=d.activeElement;
+  var ok=false;try{ok=sonUygula(k,new Date(k.ts).toISOString(),true,m)}catch(e){ok=false}if(!ok){if(!elle)formIz=formImza();return false}
+  odakSonuca(ao);if(!elle)formAyar(k.q);durum(m);return true}
 /* gkux1 (D1): taslak bu sayfada çözülemedi. Başka aracın taslağıysa o araca bağlantı (Geçmiş'teki "Aç" ile aynı adres); bu sayfanın
    (ya da bilinmeyen) türüyse önce yerel kopya, yoksa "açılamadı" + kod */
 function taslakAcilamadi(id,x,kod){
@@ -1501,9 +1506,10 @@ function taslakAc(id,zorla){
     var k={v:1,ts:ts,lang:dilAl(),r:{drafts:[dr],draft_ids:[Number(id)]},q:q,media:media||null};
     var y=zorla?null:sonOku();if(y&&String(y.r.draft_ids)===String(k.r.draft_ids)&&medyaKapsar(y.media,k.media))k.media=y.media;
     var eski=y&&y.ts>ts&&sonFarkli(y,k)&&window.ck&&typeof window.ck.toast==='function'?y:null;
-    var tn=$('#aktarim-tekrar'),to=!!tn&&d.activeElement===tn;
+    var ao=d.activeElement,tn=$('#aktarim-tekrar'),to=!!tn&&ao===tn;
     var elle=formDegisti(); /* sonUygula boş konuyu doldurur: önce bakılır */
-    gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){aktarimBitir();if(to)baslikOdak();if(!elle)formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}else olmadi(x)
+    gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){aktarimBitir();if(to)baslikOdak();else odakSonuca(ao);if(!elle)formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}
+    else{if(!elle)formIz=formImza();olmadi(x)} /* açılamayan taslağın boş konuya yazdığı, kullanıcının yazdığı sayılmaz */
   },function(h){koruK($('#aktarim-not'),function(){acilamadi(h)})});
   function olmadi(x){koruK($('#aktarim-not'),function(){taslakAcilamadi(id,x,'format')})}
   function acilamadi(h){var c=h&&h.kod;
@@ -1582,6 +1588,7 @@ window.smcKabukHak=function(){
 function basla(){
   gonderGozle();sabitGozle();sekmeOrtala();teklifKur();bekleKur();formKur();tekrarKur();
   if(!form){hakHafif();return}
+  formElle=!!konu&&konu.value!==konu.defaultValue&&!!konu.value.trim(); /* dalga2b: kabuk konuya yazmadan önce bakılır */
   aktarimAl();
   if(API&&depo('smc-acik')==='1'){D.acik=true;D.hakBilinmez=true;goster('bos',false)}
   else if(API){D.hakBilinmez=true;goster('bos',false)}

@@ -66,27 +66,30 @@ test("1 çekmece başlığı: yapışkan başlığın boyu kaydırma payına gir
 });
 
 /* ---------- 2: geç taslak ---------- */
-function gecOrtam({ konu0 = "", al } = {}) {
+function gecOrtam({ konu0 = "", al, uygulaHata = 0 } = {}) {
   const grup = { length: ["1", "5", "7"], sector: ["genel", "emlak"], tone: ["samimi", "resmi"] }, rad = {};
   for (const a in grup) { /* tarayıcıdaki gibi: grupta tek seçili */
     let i = 0; const secim = (v) => { i = grup[a].indexOf(v); };
     rad[a] = grup[a].map((v, j) => ({ name: a, value: v, get checked() { return i === j; }, set checked(x) { if (x) secim(v); }, disabled: false, getAttribute: () => null }));
   }
-  const kayit = { uygula: [], tekrar: null, toast: [] };
-  const konu = { value: konu0, dispatchEvent() {} };
-  const form = { dispatchEvent() {}, querySelector: (s) => { const m = /name="(\w+)"\]:checked/.exec(s); return (m && rad[m[1]].find((x) => x.checked)) || null; }, querySelectorAll: (s) => rad[/name="(\w+)"/.exec(s)[1]] };
+  const kayit = { uygula: [], tekrar: null, toast: [], baslik: 0 };
+  const konu = { value: konu0, dispatchEvent() {} }, ozet = {};
+  const form = { contains: (x) => x === konu, dispatchEvent() {}, querySelector: (s) => { const m = /name="(\w+)"\]:checked/.exec(s); return (m && rad[m[1]].find((x) => x.checked)) || null; }, querySelectorAll: (s) => rad[/name="(\w+)"/.exec(s)[1]] };
   const D = { mesgul: false, kartVar: false, view: "bos", sonKayit: null };
   const ctx = {
-    D, konu, form, KONU_MAX: 300, EN: false, cfg: { kind: "carousel", taslakCevir: (x) => ({ text: x.body }), sonVer() {} }, T: (a) => a, d: { activeElement: null }, window: { ck: { toast(o) { kayit.toast.push(o); return { kapat() {} }; } } },
+    D, konu, form, KONU_MAX: 300, EN: false, cfg: { kind: "carousel", taslakCevir: (x) => ({ text: x.body }), sonVer() {} }, T: (a) => a, VK: true, kip: "tam", d: { activeElement: null }, window: { ck: { toast(o) { kayit.toast.push(o); return { kapat() {} }; } } },
     Event: class { constructor(t) { this.type = t; } }, $: (s, k) => (k && k.querySelector ? k.querySelector(s) : null), al, oturumJeton: () => "tok", oturumSina() {}, urlTaslakSil() {}, koruK: (_k, f) => f(), durum() {},
-    aktarimDuyur: (_m, _g, ek) => { kayit.tekrar = ek && ek.tekrar; }, aktarimBirak() {}, aktarimBitir() {}, baslikOdak() {}, taslakAcilamadi() {}, taslakMetaAl: (x) => x.meta || {}, medyaYerel: () => null, dilAl: () => "tr",
-    sonOku: () => kayit.yerel || null, sonFarkli: () => true, medyaKapsar: () => false, sonYaz() {}, sonYedek: () => false,
+    aktarimDuyur: (_m, _g, ek) => { kayit.tekrar = ek && ek.tekrar; }, aktarimBirak() {}, aktarimBitir() {}, baslikOdak() { kayit.baslik++; }, taslakAcilamadi: (id) => { ctx.sonYedek(id); }, taslakMetaAl: (x) => x.meta || {}, medyaYerel: () => null, dilAl: () => "tr",
+    sonOku: () => kayit.yerel || null, sonFarkli: () => true, medyaKapsar: () => false, sonYaz() {},
     /* kabuktaki sonUygula gibi: yalnız boş konu dolar */
-    sonUygula: (k) => { kayit.uygula.push(k); D.sonKayit = k; D.kartVar = true; if (!konu.value.trim()) konu.value = k.q.topic; return true; },
+    sonUygula: (k) => { kayit.uygula.push(k); D.sonKayit = k; D.kartVar = true; if (!konu.value.trim()) konu.value = k.q.topic;
+      if (uygulaHata-- > 0) { D.kartVar = false; D.sonKayit = null; return false; }
+      if (ctx.kip === "tam") { ctx.kip = "kompakt"; if (ctx.d.activeElement === konu) ctx.d.activeElement = ozet; } /* kipYaz */
+      return true; },
   };
   vm.createContext(ctx);
-  vm.runInContext(["function secili(", "function formMeta(", "function konuYaz(", "function formAyar(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc("].map((b) => kes(b)).join("\n") + "\nvar sonDonuk=false;\n" +
-    ["var formIz=", "function formImza(", "function formDegisti("].map((b) => kes(b, false)).join("\n") + "\nthis.f=taslakAc;this.acilis=function(){if(typeof formImza==='function')formIz=formImza()};", ctx);
+  vm.runInContext(["function secili(", "function formMeta(", "function konuYaz(", "function formAyar(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function sonYedek(", "function taslakAc("].map((b) => kes(b)).join("\n") + "\nvar sonDonuk=false;\n" +
+    ["var formIz=", "function formImza(", "function formDegisti(", "function odakSonuca("].map((b) => kes(b, false)).join("\n") + "\nthis.f=taslakAc;this.acilis=function(){if(typeof formImza==='function')formIz=formImza()};", ctx);
   ctx.acilis();
   const sec = (a, v) => rad[a].forEach((x) => { if (x.value === v) x.checked = true; });
   const degerler = () => [konu.value, ...["length", "sector", "tone"].map((a) => rad[a].find((x) => x.checked).value)];
@@ -138,12 +141,47 @@ test("2 Geri al (Geçmiş'ten açılan taslak) aynen: önceki taslağın konusu 
   assert.equal(o.kayit.toast.length, 1); o.kayit.toast[0].eylemFn();
   assert.deepEqual(o.degerler().slice(0, 2), ["Önceki", "5"]);
 });
-test("2 kaynak: iz açılışın sonunda alınır; değişiklik sonUygula'dan (boş konuyu doldurur) önce ölçülür; sonYedek ve Geri al formAyar'ı koşulsuz çağırır", () => {
+test("2 kaynak: iz açılışın sonunda alınır; değişiklik sonUygula'dan (boş konuyu doldurur) önce ölçülür; Geri al formAyar'ı koşulsuz çağırır", () => {
   assert.ok(K.includes("cikisKur();geriYukle();formIz=formImza();"));
+  const b = kes("function basla(");
+  assert.ok(b.indexOf("formElle=!!") > 0 && b.indexOf("formElle=!!") < b.indexOf("aktarimAl();"), "erken yazılan konu, kabuk konuya yazmadan önce ölçülür");
   const t = kes("function taslakAc(");
   assert.ok(t.indexOf("var elle=formDegisti()") > 0 && t.indexOf("var elle=formDegisti()") < t.indexOf("sonUygula(k,") && t.includes("if(!elle)formAyar(q);"));
-  assert.ok(kes("function sonYedek(").includes("formAyar(k.q);durum(m);return true"));
   assert.ok(kes("function gecmisGeriAl(").includes("if(ok){formAyar(y.q);baslikOdak()}"));
+});
+
+/* yerel yedek (taslak açılamadı, bu tarayıcıdaki kopya açıldı) */
+const YEREL = { ts: Date.parse("2026-12-30T07:00:00Z"), r: { draft_ids: [5] }, q: { topic: "Yerel konu", length: 5 } };
+test("2 yerel yedek: istek geç düşerse yazılan konu durur; forma dokunulmadıysa kopyanın konusu ve ayarları gelir", async () => {
+  for (const [yaz, bekle_] of [["Kendi konum", ["Kendi konum", "1"]], [null, ["Yerel konu", "5"]]]) {
+    const e = ertele(), o = gecOrtam({ konu0: "Eski konu", al: () => e.p }); o.kayit.yerel = YEREL;
+    o.ctx.f("5"); if (yaz) o.konu.value = yaz; e.red({ kod: "ag" }); await bekle();
+    assert.equal(o.kayit.uygula.length, 1, "yerel kopya açıldı"); assert.deepEqual(o.degerler().slice(0, 2), bekle_);
+  }
+});
+test("2 yerel yedek: açılamayan taslağın boş konuya yazdığı metin kullanıcı değişikliği sayılmaz", async () => {
+  const o = gecOrtam({ uygulaHata: 1, al: () => Promise.resolve(TASLAK) }); o.kayit.yerel = { ...YEREL, ts: Date.parse("2026-12-30T07:00:00Z") };
+  o.ctx.f("5"); await bekle();
+  assert.equal(o.kayit.uygula.length, 2); assert.deepEqual(o.degerler().slice(0, 2), ["Yerel konu", "5"]);
+});
+test("2 betik geç indiyse: kabuk başlamadan yazılan konu da durur; sonraki açılış yeniden normaldir", async () => {
+  const src = /formElle=!![^;]*;/.exec(K); assert.ok(src);
+  const olc = (konu) => vm.runInNewContext("var formElle;" + src[0] + "formElle", { konu });
+  assert.equal(olc({ value: "Kendi konum", defaultValue: "" }), true);
+  for (const k of [null, { value: "", defaultValue: "" }, { value: "  ", defaultValue: "" }, { value: "a", defaultValue: "a" }]) assert.equal(olc(k), false);
+  const o = gecOrtam({ konu0: "Kendi konum", al: () => Promise.resolve(TASLAK) });
+  vm.runInContext("formElle=true", o.ctx); o.ctx.f("5"); await bekle();
+  assert.equal(o.kayit.uygula.length, 1); assert.equal(o.konu.value, "Kendi konum");
+});
+test("2 odak: yazarken taslak açılıp form çekmeceye kapanınca odak sonuç başlığına gider ('Konu ve ayarlar'da kalsa boşluk tuşu çekmeceyi açardı)", async () => {
+  for (const hata of [false, true]) {
+    const e = ertele(), o = gecOrtam({ al: () => e.p }); o.kayit.yerel = hata ? YEREL : null;
+    o.ctx.f("5"); o.ctx.d.activeElement = o.konu; if (hata) e.red({ kod: "ag" }); else e.coz(TASLAK); await bekle();
+    assert.equal(o.kayit.baslik, 1);
+  }
+  const p = gecOrtam({ al: () => Promise.resolve(TASLAK) }); p.ctx.f("5"); await bekle(); assert.equal(p.kayit.baslik, 0, "odak formda değilse dokunulmaz");
+  const r = gecOrtam({ al: () => Promise.resolve(TASLAK) }); r.ctx.VK = false; r.ctx.kip = ""; r.ctx.d.activeElement = r.konu; r.ctx.f("5"); await bekle();
+  assert.equal(r.kayit.baslik, 0, "form açık kalan sayfalarda (LinkedIn, IG, Reels) odak alanda kalır");
 });
 
 /* ---------- 3: odak ---------- */

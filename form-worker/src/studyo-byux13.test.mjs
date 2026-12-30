@@ -56,7 +56,7 @@ test("a3) ?v: studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Oto
     bj += (h.match(/\/assets\/studyo-blog\.js\?v=f41"/g) || []).length; bc += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
   }
   assert.equal(bj, 2); assert.equal(bc, 4);
-  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); assert.ok(/\/assets\/studyo-kabuk\.js\?v=f75"/.test(h)); }
+  for (const p of ["blog.html", "en/blog.html"]) { const h = oku(p); assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); assert.ok(/\/assets\/studyo-kabuk\.js\?v=f76"/.test(h)); }
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">'), p);
   assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"studyo-blog\.js": "f41"[\s\S]*"studyo-blog\.css": "f56"/);
 });
