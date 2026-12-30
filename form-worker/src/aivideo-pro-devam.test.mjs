@@ -408,8 +408,8 @@ test("dosya: satır içi stil/olay özniteliği/innerHTML yok; TR/EN anahtarlar�
   for (const d of ["tr", "en"]) for (const [k, v] of Object.entries(DV.METIN[d])) assert.equal(v.includes("'"), false, d + "." + k);
   assert.equal(/kota_adet|kota_boyut|Kütüphane dolu|quota is full/i.test(JSON.stringify(DV.METIN)), false, "kota metni Kütüphane'den (varlik.js hataMesaj)");
   assert.ok(s.includes("V.hataMesaj(j || {}, dil)"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.equal(oku(h).split('<script src="/assets/aivideo-editore.js?v=f5" defer></script>').length - 1, 1, h);
-  assert.ok(EDA_SRC.startsWith("/* aivideo-editore.js?v=f5 "), "Editör aktarım modülü değişmedi");
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.equal(oku(h).split('<script src="/assets/aivideo-editore.js?v=f7" defer></script>').length - 1, 1, h);
+  assert.ok(EDA_SRC.startsWith("/* aivideo-editore.js?v=f7 "), "Editör aktarım modülü değişmedi");
   assert.equal(/kilitliMi|viral_?bayrak|aivideo_viral/i.test(s.replace(/\/\*[^]*?\*\//g, "")), false, "Viral bayrağı / kilitliMi'ye dokunulmaz");
 });
 

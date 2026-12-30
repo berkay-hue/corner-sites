@@ -412,12 +412,12 @@ test("5 yayın anı olaylardan (to_state yayinlandi, updated_at değil); user_do
 });
 
 /* ---------- 6 · yükleme hatası ---------- */
-test("6 ayrıntı yüklenemezse 'Gönderi yüklenemedi' + Tekrar dene + Kuyruğa dön (ykux10: ikisi ikincil); liste hatası eski başlıkla (TR + EN)", async () => {
+test("6 ayrıntı yüklenemezse 'Gönderi yüklenemedi' + Yeniden dene + Kuyruğa dön (ykux10: ikisi ikincil); liste hatası eski başlıkla (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ hash: "#is=30", en, hataGet: true }); await k.bekle();
     assert.equal(k.kok.querySelector("h2").textContent, en ? "The post could not be loaded" : "Gönderi yüklenemedi");
-    assert.deepEqual(dugmeler(k.kok), en ? ["Try again", "Back to the queue"] : ["Tekrar dene", "Kuyruğa dön"]);
-    assert.ok(bul(k.kok, en ? "Try again" : "Tekrar dene").classList.contains("btn-cizgi"), "ykux10: Tekrar dene ikincil");
+    assert.deepEqual(dugmeler(k.kok), en ? ["Try again", "Back to the queue"] : ["Yeniden dene", "Kuyruğa dön"]);
+    assert.ok(bul(k.kok, en ? "Try again" : "Yeniden dene").classList.contains("btn-cizgi"), "ykux10: Yeniden dene ikincil");
     const geri = bul(k.kok, en ? "Back to the queue" : "Kuyruğa dön");
     assert.ok(geri.classList.contains("btn-cizgi"));
     assert.match(geri.getAttribute("href"), /#liste$/);
@@ -460,7 +460,7 @@ test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutu
   }
   assert.doesNotMatch(kes(K, "function ayrintiGoster("), /innerHTML|insertAdjacentHTML|\.style\.|'style'|style:/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
   }
 });

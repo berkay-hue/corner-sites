@@ -1,4 +1,5 @@
-/* varlik-kit.js?v=f9 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+/* varlik-kit.js?v=f11 — SMC Kütüphane K4: marka kiti istemcisi (window.smcKit).
+   f11 (dalga1d): yalnız varlik.js sürümü (f3).
    f9 (kt2ux8 inceleme): yalnız seçici sürümü (kutuphane-secici.js f5).
    f8 (kt2ux8): yalnız seçici sürümü (kutuphane-secici.js f4).
    f6 (kt2ux4): #marka-kit gelişinde kaydırma ve odak sayfanındır (a.gelis; odak görünür özet satırında). logoEkle(id): güncel kit
@@ -528,7 +529,7 @@ function tasiSor(c,blob,depo){
   function hata(m){evet.disabled=false;hayir.disabled=false;dur.textContent=m||L('Logo taşınamadı; yeniden dene.','The logo could not be moved; try again.');odak(evet)}
   evet.addEventListener('click',function(){
     if(evet.disabled)return;evet.disabled=true;hayir.disabled=true;dur.textContent=L('Taşınıyor…','Moving…');
-    (yuklenenId?Promise.resolve(yuklenenId):modulAl('varlik.js','f1').then(function(){
+    (yuklenenId?Promise.resolve(yuklenenId):modulAl('varlik.js','f3').then(function(){
       var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')throw {m:null};
       return X.yukle(blob,{logo:true,ad:'Logo'}).then(function(r){
         if(!r||!r.ok||!idNorm(r.id))throw {m:r&&r.hata&&typeof X.hataMesaj==='function'?X.hataMesaj(r.hata,DIL):null};

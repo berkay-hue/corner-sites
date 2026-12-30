@@ -533,7 +533,7 @@ function kartKur(pn){
           c.pasif(ev,false);c.pasif(hy,false);
           if(y.data&&y.data.ok){aiTercih=v;aiTercihP=Promise.resolve(v);aiS.hidden=true;aiK.k.focus();
             S.durum(v==='ac'?T('Kaydedildi: AI ile ürettiğin paylaşımlara etiket eklenecek.','Saved: the label will be added to posts you make with AI.'):T('Kaydedildi: AI ile ürettiğin paylaşımlara etiket eklenmeyecek.','Saved: the label won’t be added to posts you make with AI.'));return}
-          aiH.textContent=hataKodu(y)==='email_unverified'?c.DOGRULA:T('Tercihin kaydedilemedi; bu paylaşımda uygulandı. Tekrar dene.','Your choice couldn’t be saved; it was applied to this post. Try again.');aiH.hidden=false;
+          aiH.textContent=hataKodu(y)==='email_unverified'?c.DOGRULA:T('Tercihin kaydedilemedi; bu paylaşımda uygulandı. Yeniden dene.','Your choice couldn’t be saved; it was applied to this post. Try again.');aiH.hidden=false;
         });
       };
       ev.addEventListener('click',function(){sec('ac')});hy.addEventListener('click',function(){sec('kapali')});
@@ -860,7 +860,7 @@ function kartKur(pn){
     var ind=l.some(function(x){return x.tur==='indir'}),asil=ortak?l[0]:l.filter(function(x){return x.tur==='tekrar'})[0]||l.filter(function(x){return x.tur==='indir'})[0];
     if(asil)alt.push(eylemD(asil,o,'btn-cizgi'));
     if(o.dosyalar){
-      if(o.hazir&&!GENEL&&l.some(function(x){return x.tur!=='indir'&&x.tur!=='kuyruk'}))ust.push(el('p','kr-yy-hazir',gorselTek()?T('Görselin hazır; tekrar denersen yeniden hazırlanmaz.','Your image is ready; if you try again, it won’t be prepared again.'):GORSEL?T('Görsellerin hazır; tekrar denersen yeniden hazırlanmaz.','Your images are ready; if you try again, they won’t be prepared again.'):T('Videon hazır; tekrar denersen yeniden kaydedilmez.','Your video is ready; if you try again, it won’t be recorded again.')));
+      if(o.hazir&&!GENEL&&l.some(function(x){return x.tur!=='indir'&&x.tur!=='kuyruk'}))ust.push(el('p','kr-yy-hazir',gorselTek()?T('Görselin hazır; yeniden denersen bir daha hazırlanmaz.','Your image is ready; if you try again, it won’t be prepared again.'):GORSEL?T('Görsellerin hazır; yeniden denersen bir daha hazırlanmaz.','Your images are ready; if you try again, they won’t be prepared again.'):T('Videon hazır; yeniden denersen bir daha kaydedilmez.','Your video is ready; if you try again, it won’t be recorded again.')));
       if(!(asil&&asil.tur==='indir'))alt.push(dosyaD(o,ind&&!asil));
     }
     if(o.kuyruk&&!(ortak&&asil&&asil.tur==='kuyruk')){var kb=kuyrukBag();kb.className='btn btn-metin btn-kucuk kr-yy-bag';alt.push(kb)}

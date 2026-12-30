@@ -468,7 +468,7 @@ function sitelerKur(v){
       :T('Henüz bağlı site yok. ','No site is connected yet. '),bag(OTO,T('Site bağla','Connect a site'))]);
   }else{webD='hazir';siteNot(null)}
 }
-function tekrarDugme(){var b=el('button','btn btn-cizgi btn-kucuk bl-yy-tekrar',T('Tekrar dene','Try again'));b.type='button';b.addEventListener('click',function(){listeYaz(true,true)});return b}
+function tekrarDugme(){var b=el('button','btn btn-cizgi btn-kucuk bl-yy-tekrar',T('Yeniden dene','Try again'));b.type='button';b.addEventListener('click',function(){listeYaz(true,true)});return b}
 function girisNot(){siteNot([T('Web sitene göndermek için giriş yap. ','Sign in to send to your website. '),bag(GIRIS,T('Giriş yap','Sign in'))])}
 /* byux9 inceleme 2: "Tekrar dene" kutuyla birlikte silinir; odak önce yükleniyor satırına, sonuç gelince eyleme (hata: yeni Tekrar dene,
    hazır: Değiştir, not: bağlantısı; hiçbiri yoksa kart başlığı). Yalnız kullanıcının başlattığı yeniden denemede (odak) */
@@ -622,7 +622,7 @@ function webGonder(onayli){
   var si=seciliSite();
   if(webD!=='hazir'||!si){
     var m=webD==='giris'?hataMetni('auth'):webD==='plan'?hataMetni('plan_required'):webD==='bos'?T('Önce bir site bağla.','Connect a site first.')
-      :webD==='bekle'?T('Bağlı siteler okunuyor; biraz bekle.','Reading your connected sites; wait a moment.'):T('Site listesi alınamadı. Tekrar dene.','The site list could not be loaded. Try again.');
+      :webD==='bekle'?T('Bağlı siteler okunuyor; biraz bekle.','Reading your connected sites; wait a moment.'):T('Site listesi alınamadı. Yeniden dene.','The site list could not be loaded. Try again.');
     hataYaz(m);return;
   }
   /* byux7 inceleme 1: başlık alanı en çok 90: boşsa kendi cümlesi ve odak alana (sunucunun 'title' kodu eski metinle kalır) */

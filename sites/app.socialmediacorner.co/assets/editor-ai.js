@@ -1,4 +1,4 @@
-/* editor-ai.js?v=f3 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
+/* editor-ai.js?v=f5 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
    Bu fazda DOM'a dokunmaz ve kendiliğinden ağ isteği atmaz: istek kurucular gövde döndürür; ağ çağrısı yapan yardımcılar E1a'nın API
    sarmalayıcısını parametre olarak alır: istek(yol, yontem, govde, secenek{signal}) → Promise<JSON + _s (HTTP durum)> (smc-hesap.js
    istek kalıbı; ağ hatasında {error:"network", _s:0}). Kullanıcı ve AI metni yalnız veridir.
@@ -21,7 +21,7 @@ var M={
   tr:{
     ag:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',
     zaman:'Yanıt gecikti; yeniden dene.',
-    oturum:'Oturumun sona erdi. Yeniden giriş yapıp tekrar dene.',
+    oturum:'Oturumun sona erdi. Giriş yapıp yeniden dene.',
     kredi_on:'Kredin yetmiyor',
     kredi_gerekli:': bu işlem {gerekli} kredi ister',
     kredi_bakiye:', kalan {bakiye}',
@@ -52,7 +52,7 @@ var M={
     not_ready:'Editör şu an hazırlanıyor. Biraz sonra yeniden dene.',
     gecmis_hazir_degil:'Sürüm geçmişi henüz hazır değil. Biraz sonra yeniden dene.',
     istek_bozuk:'İstek hazırlanamadı. Sayfayı yenileyip yeniden dene.',
-    ozet_bozuk:'Klip özeti okunamadı. Klipleri yeniden analiz edip tekrar dene.',
+    ozet_bozuk:'Klip özeti okunamadı. Klipleri bir daha analiz edip yeniden dene.',
     hedef:'Hedef süreyi seç: 15, 30 ya da 60 saniye.',
     platform:'Listeden bir platform seç.',
     amac:'Amaç en çok 300 karakter olabilir.',
@@ -60,7 +60,7 @@ var M={
     duzelt_istek:'Düzeltme isteği 1 ile 300 karakter arasında olmalı.',
     geri_not:'Not en çok 500 karakter olabilir.',
     kilit_kisa:'Kilitli bir öğe 0,3 saniyeden kısa. Uzat ya da kilidini aç.',
-    ozet_eksik:'Bir klibin özeti eksik. Klipleri yeniden analiz edip tekrar dene.',
+    ozet_eksik:'Bir klibin özeti eksik. Klipleri bir daha analiz edip yeniden dene.',
     sure_disi:'Bir klibin kesimi dosyanın süresini aşıyor. Kesimi düzeltip yeniden dene.',
     cok_klip:'AI en çok 40 klip grubuyla çalışır. Bazı klipleri çıkarıp yeniden dene.',
     cok_metin:'AI en çok 30 metinle çalışır. Bazı metinleri çıkarıp yeniden dene.',

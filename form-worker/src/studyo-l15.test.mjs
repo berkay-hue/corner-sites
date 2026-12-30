@@ -267,7 +267,7 @@ const YON = { left: 1e6, cap: 1e6, plan: "enterprise", yonetici: true, tur: "vid
 const PRO = { left: 27, cap: 40, plan: "pro", tur: "video_gorsel", ay: AY({ used: 4, limit: 60 }, { used: 3, limit: 30 }) };
 
 test("yönetici: form '1 hak', özet 'Yeniden üret' eki ve adı, hata 'Tekrar dene · 1 hak' eki yok (TR + EN)", () => {
-  for (const [lang, tekrar, tekrarAd, tekrarYeni, yenAd] of [["tr", "Tekrar dene · 1 hak", "Tekrar dene, 1 hak", "Tekrar dene", "Yeniden üret"],
+  for (const [lang, tekrar, tekrarAd, tekrarYeni, yenAd] of [["tr", "Tekrar dene · 1 hak", "Tekrar dene, 1 hak", "Yeniden dene", "Yeniden üret"],
     ["en", "Try again · 1 credit", "Try again, 1 credit", "Try again", "Regenerate"]]) {
     const o = hakCip(lang, { hata: [tekrar, tekrarAd] });
     o.H.yaz(YON);
@@ -312,7 +312,7 @@ test("yönetici: hak-cip 'Tekrar dene · 1 hak' metni kabuktaki hata düğmesi m
 });
 
 test("yönetici: başka metinli hata düğmeleri (ör. 'Konuyu düzenle', 'Yeniden dene') ve özet çubuğu olmayan sayfa etkilenmez", () => {
-  for (const m of ["Konuyu düzenle", "Sayfayı yenile", "Tekrar dene", "Yeniden dene"]) {
+  for (const m of ["Konuyu düzenle", "Sayfayı yenile", "Yeniden dene"]) {
     const o = hakCip("tr", { hata: [m, null], brif: false });
     o.H.yaz(YON);
     assert.equal(o.ht.textContent, m);
@@ -334,11 +334,11 @@ test("L14 notu: ≤360 px LinkedIn sonuç başlığında başlık bloğu tam sat
 test("?v: studyo-kurgu.js f39 (Görsel/Video TR + EN), hak-cip.js f25 ve studyo.css f29 LinkedIn + Görsel + Video sayfalarında; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f90"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f92"], p);
   }
   for (const p of ["index.html", "en/index.html", "gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f43"], p);
+    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f45"], p);
     assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f58"], p);
   }
 });

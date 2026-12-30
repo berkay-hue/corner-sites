@@ -285,18 +285,18 @@ test("5 metin: değişen betiklerde kullanıcı dizeleri tabanla aynı (yeni diz
 /* ---------- 6) ?v ---------- */
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm yok; theme.js panel.js yedeği, MV hesap-ayar", () => {
   /* [yeni, eski, yükleyen HTML (kit/assets dışı)] */
-  const V = { "theme.js": ["f28", "f27", 59], "panel.js": ["f28", "f27", 59], "ust-hesap.js": ["f55", "f54", 43], "smc-hesap.js": ["f117", "f116", 33], "smc-hesap.css": ["f75", "f74", 12],
+  const V = { "theme.js": ["f30", "f29", 59], "panel.js": ["f30", "f29", 59], "ust-hesap.js": ["f57", "f56", 43], "smc-hesap.js": ["f119", "f118", 33], "smc-hesap.css": ["f75", "f74", 12],
     "studyo-video.css": ["f51", "f50", 2], "studyo-gorsel.css": ["f50", "f49", 2],
-    "studyo-kurgu.js": ["f90", "f89", 4], "studyo-kurgu-ek.js": ["f46", "f45", 4] };
+    "studyo-kurgu.js": ["f92", "f91", 4], "studyo-kurgu-ek.js": ["f48", "f47", 4] };
   for (const [f, [y, e, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }
     assert.equal(say, n, f);
     assert.ok(!HTML.some((p) => oku(p).includes(`/assets/${f}?v=${e}"`)), f + " eski " + e);
   }
-  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f28"]);
-  assert.ok(J.includes("var MV={'hesap-giris.js':'f8','hesap-ayar.js':'f18','hesap-kurulum.js':'f7'}"));
+  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f30"]);
+  assert.ok(J.includes("var MV={'hesap-giris.js':'f10','hesap-ayar.js':'f18','hesap-kurulum.js':'f7'}"));
   /* hak-yonetici V tablosu: ust-hesap.js ve smc-hesap.js yeni sürüm başta */
   const HY = readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8");
-  assert.ok(HY.includes('"ust-hesap.js": ["f55", "f54", "f53", ') && HY.includes('"smc-hesap.js": ["f117", "f116", "f115", "f114", "f113", '));
+  assert.ok(HY.includes('"ust-hesap.js": ["f57", "f56", "f55", "f54", "f53", ') && HY.includes('"smc-hesap.js": ["f119", "f118", "f117", "f116", "f115", "f114", "f113", '));
 });

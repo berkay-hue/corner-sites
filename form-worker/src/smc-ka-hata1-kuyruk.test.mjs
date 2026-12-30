@@ -300,7 +300,7 @@ test("hesap-1: taslak yolu da güncellenir, onaya gitmez (EN not)", async () => 
   assert.equal(k.db.length, 1); assert.equal(k.db[0].body, "Düzeltilmiş metin"); assert.equal(k.db[0].state, "taslak");
   assert.match(k.kok.querySelector(".ck-uyari").textContent, /already saved.*latest changes/);
 });
-test("hesap-1: güncelleme olmazsa açıkça söylenir, onaya gitmez, metin formda kalır; Tekrar dene tamamlar", async () => {
+test("hesap-1: güncelleme olmazsa açıkça söylenir, onaya gitmez, metin formda kalır; Yeniden dene tamamlar", async () => {
   const k = await dusmus({ dusur: { "PUT /publish/jobs/99": { once: 1 } } });
   await yazGonder(k, "Düzeltilmiş metin");
   assert.equal(k.db[0].state, "taslak"); assert.equal(k.istek.some((x) => /submit/.test(x)), false);

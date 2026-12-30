@@ -178,7 +178,7 @@ var TEKRAR_HAK=T('Tekrar dene · 1 hak','Try again · 1 credit');
 function bedelYaz(yon){
   [].forEach.call(d.querySelectorAll('.st-bedel,.st-brif-bedel'),function(b){if(b.classList.contains('st-bedel'))b.textContent=T('1 hak','1 credit');b.hidden=yon});
   var by=d.getElementById('brif-yeniden');if(by)by.setAttribute('aria-label',yon?T('Yeniden üret','Regenerate'):T('Yeniden üret, 1 hak','Regenerate, 1 credit'));
-  var ht=d.getElementById('hata-tekrar');if(yon&&ht&&ht.textContent===TEKRAR_HAK){ht.textContent=T('Tekrar dene','Try again');ht.removeAttribute('aria-label')}
+  var ht=d.getElementById('hata-tekrar');if(yon&&ht&&ht.textContent===TEKRAR_HAK){ht.textContent=T('Yeniden dene','Try again');ht.removeAttribute('aria-label')}
 }
 /* /gen/quota yanıtı → durum (studyo-kabuk.js hakAl ile aynı daraltma: girişliyken kalan = aylık LinkedIn+Blog ∧ günlük) */
 function durumAl(r,tur){

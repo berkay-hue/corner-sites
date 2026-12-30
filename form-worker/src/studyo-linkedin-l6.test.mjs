@@ -247,7 +247,7 @@ test('C4-1: iş yayınlanmaya başladıysa (409 state) cancel hatası toast\'ta 
   t.toast[0].eylemFn(); await bekleN();
   assert.equal(t.toast[1].tur, 'hata');
   assert.equal(t.toast[1].metin, 'Geri alınamadı: bir sorun oldu.', 'inceleme #3: kısa, kodsuz');
-  assert.equal(t.toast[1].eylem, 'Tekrar dene');
+  assert.equal(t.toast[1].eylem, 'Yeniden dene');
   t.toast[1].eylemFn(); await bekleN();
   assert.equal(t.say('POST /publish/jobs/77/cancel'), 2);
   assert.equal(t.toast[2].metin, 'Geri alındı; gönderi paylaşılmayacak.');
@@ -375,7 +375,7 @@ const DALLAR = [
   ['ac (not_connected)', (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'not_connected' }] : null), 'Kod: not_connected',
     'Bağlı LinkedIn hesabı yok. Önce hesabını bağla.', ['Hesap bağla', 'A']],
   ['ac (ağ)', (yol) => (yol === '/publish/jobs' ? 'RED' : null), 'Kod: network',
-    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', ['Tekrar dene', 'BUTTON']],
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', ['Yeniden dene', 'BUTTON']],
   ['gonder (500)', (yol) => (/\/submit$/.test(yol) ? [500, { ok: false, error: 'server' }] : null), 'Kod: server · 500',
     null, ['Kuyrukta gör', 'A']],
   ['onay (ağ)', (yol) => (/\/approve$/.test(yol) ? 'RED' : null), 'Kod: network',
@@ -454,7 +454,7 @@ test('C4-2: kod tek yerde — kabuk ckHata metne "(Kod: 500)" eklese de hata kut
   assert.equal(t4.toast[1].eylem, 'Kuyrukta gör');
 });
 
-test('C4-2: "Tekrar dene" iş açmayı yeniden dener (odak birincile geçer); kullanıcı yolu değiştirince hata kalkar', async () => {
+test('C4-2: "Yeniden dene" iş açmayı yeniden dener (odak birincile geçer); kullanıcı yolu değiştirince hata kalkar', async () => {
   let n = 0;
   const t = kur({ yanit: (yol) => (yol === '/publish/jobs' && n++ === 0 ? 'RED' : null) });
   await bekleN();
@@ -610,7 +610,7 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
 
 test('L6 ?v: studyo-linkedin.css f64, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f64'], ['studyo-linkedin-yayin.js', 'f30']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f64'], ['studyo-linkedin-yayin.js', 'f32']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -691,7 +691,7 @@ test('hata4: onay isteği işin özetini ve saatini gorulen ile gönderir; eski 
   assert.deepEqual(Object.keys(onayGovde(e)[0]), ['run_at']);
 });
 
-test('hata4: 409 changed → sessizce yeniden onaylanmaz; kart ne olduğunu söyler, kuyruğa yol verir, Tekrar dene yok', async () => {
+test('hata4: 409 changed → sessizce yeniden onaylanmaz; kart ne olduğunu söyler, kuyruğa yol verir, Yeniden dene yok', async () => {
   for (const en of [false, true]) {
     const t = kur({ en, yanit: isYanit(JOB(), [409, { ok: false, error: 'changed', job: JOB({ ozet: 'o2' }) }]) });
     await bekleN(); t.oto(); gb(t).focus(); gb(t).click(); await bekleN();

@@ -975,7 +975,7 @@ window.smcAdminBasla=function(api){
         /* mesajlar hiç yüklenmediyse "yükleniyor" satırı hata + Tekrar dene ile değişir (yoklama başarılı olunca da akış çizilir) */
         var ol=$('#ad-sohbet-akis');
         if(mod==='ilk'&&!ol.getAttribute('data-k')){
-          var li=el('li','ad-bos ad-sohbet-yhata'),tb=el('button','btn btn-cizgi','Tekrar dene');tb.type='button';
+          var li=el('li','ad-bos ad-sohbet-yhata'),tb=el('button','btn btn-cizgi','Yeniden dene');tb.type='button';
           tb.addEventListener('click',function(){ol.textContent='';ol.appendChild(el('li','ad-bos','Mesajlar yükleniyor…'));$('#ad-sohbet-detay').setAttribute('aria-busy','true');odakVer(['#ad-sohbet-baslik']);sohbetDetay('ilk')});
           ol.textContent='';li.appendChild(el('span',null,shHataMetin(j)));li.appendChild(tb);ol.appendChild(li);
         }

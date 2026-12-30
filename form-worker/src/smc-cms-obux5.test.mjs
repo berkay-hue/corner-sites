@@ -98,8 +98,8 @@ const gorunen = (k) => (k.sinifli("eylemler")[0] || new Dugum("div")).childNodes
 const DURUMLAR = [
   /* [ad, site, limits, beklenen sınıf, başlık TR, birincil TR, data-eylem, görünen eylemler TR, ipucu] */
   ["duraklatildi", { state: "duraklatildi" }, {}, "ck-uyari cms-durum-k", "Duraklatıldı: yeni yazı hazırlanmaz.", "Devam ettir", "devam", ["Ayarları düzenle", "Diğer"], ""],
-  ["hata-auth", { state: "hata", last_error: "auth" }, {}, "ck-uyari ck-uyari--hata cms-durum-k", "Siteye gönderilemiyor", "Tekrar dene", "devam", ["Ayarları düzenle", "Diğer"], "Anahtar değiştiyse siteyi kaldırıp yeni anahtarla bağlaman gerekir."],
-  ["hata-timeout", { state: "hata", last_error: "timeout" }, {}, "ck-uyari ck-uyari--hata cms-durum-k", "Siteye gönderilemiyor", "Tekrar dene", "devam", ["Ayarları düzenle", "Diğer"], ""],
+  ["hata-auth", { state: "hata", last_error: "auth" }, {}, "ck-uyari ck-uyari--hata cms-durum-k", "Siteye gönderilemiyor", "Yeniden dene", "devam", ["Ayarları düzenle", "Diğer"], "Anahtar değiştiyse siteyi kaldırıp yeni anahtarla bağlaman gerekir."],
+  ["hata-timeout", { state: "hata", last_error: "timeout" }, {}, "ck-uyari ck-uyari--hata cms-durum-k", "Siteye gönderilemiyor", "Yeniden dene", "devam", ["Ayarları düzenle", "Diğer"], ""],
   ["eposta", { state: "duraklatildi", last_error: "email_unverified" }, {}, "ck-uyari ck-uyari--uyari cms-durum-k", "E-posta adresin doğrulanmadı", "Ayarlar sayfasına git", "hesap", ["Doğruladım, devam ettir", "Ayarları düzenle", "Diğer"], ""],
   ["plan-dustu", { state: "duraklatildi", last_error: "plan_frequency", per_week: 3, days: [1, 3, 5] }, { per_week_max: 2 }, "ck-uyari ck-uyari--uyari cms-durum-k", "Sıklığı düşürüp devam ettir", "Ayarları düzenle", "ayar", ["Diğer"], ""],
   ["plan-uygun", { state: "duraklatildi", last_error: "plan_frequency", per_week: 2 }, { per_week_max: 2 }, "ck-uyari cms-durum-k", "Sıklık artık planına uygun", "Şimdi devam ettir", "devam", ["Ayarları düzenle", "Diğer"], ""],
@@ -472,12 +472,12 @@ test("10b ?v: cms.js f35 (2 sayfa) ve studyo-blog.css f49 (4 sayfa); eski sürü
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length;
     css += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f44" defer></script>'), p);
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f46" defer></script>'), p);
     assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">'), p);
     assert.ok(oku(p).includes('cms.css?v=f23'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
@@ -542,7 +542,7 @@ test("11c e-posta: Değiştir de pasif (neden uyarının metni), tık formu açm
   assert.ok(c.kartNot["1"].bag, "uyarı kutusu yokken Hesap bağlantısı notta");
 });
 
-test("11d A5.1: anahtar hatasında Tekrar dene başarılıysa not yine reddedilirse yapılacağı söyler; öteki hatalarda yalnız \"Yeniden etkin.\"", async () => {
+test("11d A5.1: anahtar hatasında Yeniden dene başarılıysa not yine reddedilirse yapılacağı söyler; öteki hatalarda yalnız \"Yeniden etkin.\"", async () => {
   for (const [le, ek] of [["auth", true], ["forbidden", true], ["timeout", false]]) for (const en of [false, true]) {
     const c = yukle({ en }); kokKur(c); const s = site({ state: "hata", last_error: le }); hazirla(c, [s], []);
     c.yanit = () => ({ _s: 200, ok: true, site: site() });

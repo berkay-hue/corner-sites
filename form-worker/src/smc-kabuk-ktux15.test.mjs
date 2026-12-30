@@ -57,11 +57,11 @@ test("3 footer'daki çerez düğmesi sayfa dilini taşır (EN en, TR tr); metin 
 });
 
 test("4 ?v: studyo.css f58 (53), panel.js f28 (59), theme.js f28 (59); theme.js yedeği aynı panel.js sürümü", () => {
-  for (const [ad, v, n] of [["studyo.css", "f58", 53], ["panel.js", "f28", 59], ["theme.js", "f28", 59]]) {
+  for (const [ad, v, n] of [["studyo.css", "f58", 53], ["panel.js", "f30", 59], ["theme.js", "f30", 59]]) {
     const re = new RegExp(`/assets/${ad.replace(".", "\\.")}\\?v=([a-z0-9]+)`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + ad); say++; }
     assert.equal(say, n, ad);
   }
-  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f28"]);
+  assert.deepEqual(TM.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f30"]);
 });

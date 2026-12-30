@@ -1,4 +1,4 @@
-/* editor-disa.js?v=f8 — SMC Editör E1b+E2+E6c+E6c-ek: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f10 — SMC Editör E1b+E2+E6c+E6c-ek: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
    klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (E6c: destekleyen
    tarayıcıda yalnız kullanılan [bas, bit] aralıkları Range + AivideoMux demux + WebCodecs AudioDecoder ile çözülür; olmazsa
@@ -55,7 +55,7 @@
     gercek_zaman:'Bu tarayıcıda dışa aktarma gerçek zamanlı kayıtla yapılır: video süresi kadar sürer, sekmeyi açık tut.',
     aac_yok:'Bu tarayıcı AAC ses kodlamıyor; ses için gerçek zamanlı kayıt kullanılıyor.',
     ses_eklenemedi:'Bu tarayıcıda ses kodlanamıyor; video sessiz dışa aktarılacak.',
-    logo_eksik:'Logo yüklenmedi; video logosuz dışa aktarılacak. Logoyu kapatıp yeniden açarak tekrar dene.',
+    logo_eksik:'Logo yüklenmedi; video logosuz dışa aktarılacak. Logoyu kapatıp aç, sonra yeniden dene.',
     webm:'Bu tarayıcı MP4 kaydetmiyor; dosya WebM olarak inecek.',
     kalite_720:'Bu cihaz 1080p kodlamıyor; video 720p dışa aktarılacak.',
     klip_hata:'{n}. klip okunamadı; dışa aktarma durdu. Yeniden dene.',

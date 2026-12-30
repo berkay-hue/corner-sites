@@ -205,10 +205,11 @@
   hata2 (p98→p99): VJ p8→p9 (Projeler: çıkıp dönünce Geri al ve silme hatası satırı yeni listeye getirir).
   hata2 inceleme (p99→p100): VJ p9→p10 (kod aynı, yeniden sürüm).
   hata4 (p100→p101): VJ p10→p11 (Projeler: silme hatasında satır yerine döner, yüklü sayfalar, kaydırma ve odak korunur).
-  hata4 inceleme (p101→p102): VJ p11→p12 (kod aynı, yeniden sürüm). */
+  hata4 inceleme (p101→p102): VJ p11→p12 (kod aynı, yeniden sürüm).
+  dalga1d (p102→p104): V p52→p54, VA p77→p79, VJ p12→p14, VD p12→p14 (yalnız metin: "Tekrar dene" → "Yeniden dene"; EN aynı). */
 (function (w, d) {
   'use strict';
-  var V = 'p52', VC = 'p58', VA = 'p77', VK = 'p20', VJ = 'p12', VD = 'p12', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p54', VC = 'p58', VA = 'p79', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -331,9 +332,9 @@
       y.hidden = false; b.removeAttribute('aria-busy'); b.removeAttribute('aria-label');
     }
   }
-  var HATA = { vp_zaman: ['Yükleme beklenenden uzun sürdü. Bağlantını kontrol edip tekrar dene.', 'Loading took longer than expected. Check your connection and try again.'],
-    vp_betik: ['Bağlantını kontrol edip tekrar dene.', 'Check your connection and try again.'],
-    vp_hak: ['Hesap bilgin alınamadı. Bağlantını kontrol edip tekrar dene.', 'We couldn’t load your account details. Check your connection and try again.'] };
+  var HATA = { vp_zaman: ['Yükleme beklenenden uzun sürdü. Bağlantını kontrol edip yeniden dene.', 'Loading took longer than expected. Check your connection and try again.'],
+    vp_betik: ['Bağlantını kontrol edip yeniden dene.', 'Check your connection and try again.'],
+    vp_hak: ['Hesap bilgin alınamadı. Bağlantını kontrol edip yeniden dene.', 'We couldn’t load your account details. Check your connection and try again.'] };
   var KOD = { vp_zaman: 'VP-ZMN', vp_betik: 'VP-BTK', vp_hak: 'VP-HAK' };   // AX11 O16: görünen kod (pro-arayüz KOD eşleminin kapı kısmı)
   function ikonKutu() {   // kit i-uyari simgesi ikon dairesinde (pro-arayüz durum('hata') ile aynı); süs, aria-hidden
     if (typeof d.createElementNS !== 'function') return null;
@@ -365,7 +366,7 @@
     k.setAttribute('data-kod', kod); ic.setAttribute('role', 'alert');
     ic.appendChild(el('h2', 'ck-durum__baslik', EN ? 'Viral Pro couldn’t load' : 'Viral Pro açılamadı'));
     ic.appendChild(el('p', 'ck-durum__metin', HATA[kod][EN ? 1 : 0]));
-    [[EN ? 'Try again' : 'Tekrar dene', 'btn btn-ana', function () { try { w.location.reload(); } catch (e) { /* sessiz */ } }],
+    [[EN ? 'Try again' : 'Yeniden dene', 'btn btn-ana', function () { try { w.location.reload(); } catch (e) { /* sessiz */ } }],
       [EN ? 'Back to AI Video' : 'AI Video’ya dön', 'btn btn-cizgi', donus]].forEach(function (x, i) {
       var b = el('button', x[1], x[0]);
       b.type = 'button';

@@ -39,7 +39,7 @@
       b: 'B kancasını dene', a: 'A kancasına dön', kancaNot: 'Kanca seçimi deneysel, garanti değil.',
       bDuyur: 'B kancası açılış sahnesine kondu.', aDuyur: 'A kancası geri kondu.',
       viral_hak: 'Viral video hakkın kalmadı.', viral_kilit: 'Viral video deneme hesabında ve süresi biten denemede açık değil.',
-      isleniyor: 'Bu proje için viral video zaten hazırlanıyor; biraz sonra tekrar dene.',
+      isleniyor: 'Bu proje için viral video zaten hazırlanıyor; biraz sonra yeniden dene.',
       yarBirlikte: 'Viral video varsayılan olarak Standart modla üretilir. Yaratıcı ile birlikte seçersen Yaratıcı kredisi ve 1 Viral hakkı düşer.' },
     en: { etiket: 'Viral video (experimental)', kisa: 'The viral choice is experimental, not a guarantee. Uses 1 Viral video.',
       nasil: 'Short scenes and an opening picked from 3–5 hook candidates.', daha: 'More', dahaAd: 'More about viral video',

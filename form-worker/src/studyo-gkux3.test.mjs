@@ -207,7 +207,7 @@ test("yukle: q.scene_images D.son.q ve sonKaydet'e girer; POST gövdesine ve cfg
   assert.equal("scene_images" in a.kayit.goster, false, "sayfa modülü istek gövdesini görür");
   assert.equal(a.D.son.q.scene_images, "stok");
   assert.equal(a.kayit.sonKaydet.scene_images, "stok");
-  assert.equal("scene_images" in a.D.sonGovde, false, "Tekrar dene gövdesi değişmez");
+  assert.equal("scene_images" in a.D.sonGovde, false, "Yeniden dene gövdesi değişmez");
   const b = await kos("");
   assert.equal("scene_images" in b.D.son.q, false, "LinkedIn/Blog: alan yok");
 });
@@ -283,7 +283,7 @@ test("D3: kilit ya da görsel arama yoksa ertelenen seçim düşer; plan hatası
   assert.equal(o.gYok.checked, true, "düşen seçim sonradan uygulanmaz");
   const h = kurguOrtam({ durum: "bekle" });
   h.f.gSec("stok"); h.ortam.durum = "hata"; h.f.gYaz();
-  assert.equal(h.f.gBek(), "stok", "plan hatası: Tekrar dene ile açılabilir");
+  assert.equal(h.f.gBek(), "stok", "plan hatası: Yeniden dene ile açılabilir");
   h.ortam.durum = "acik"; h.f.gYaz(); assert.equal(h.gStok.checked, true);
   const a = kurguOrtam({ durum: "acik" });
   a.f.gSec("stok"); assert.equal(a.gStok.checked, true); assert.equal(a.f.gBek(), "");
@@ -403,8 +403,8 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f90", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f78", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f92", p); say.kurgu++; }
     }
   };
   gez("");

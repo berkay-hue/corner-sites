@@ -457,8 +457,8 @@ test("istemci: rozet metni deneysel + garanti değil, jeton yolu, kanca seçici 
   assert.match(AR, /S\.kancaDegis\(x\.text,k,REELS\)/);
   assert.match(LI, /S\.kancaDegis\(x\.text,k\)/);
   const html = read("../../sites/app.socialmediacorner.co/index.html");
-  assert.match(html, /studyo-kabuk\.js\?v=f76/);
-  assert.match(html, /studyo-linkedin\.js\?v=f59/);
+  assert.match(html, /studyo-kabuk\.js\?v=f78/);
+  assert.match(html, /studyo-linkedin\.js\?v=f61/);
 });
 
 test("istemci kancaDegis: ilk satır değişir, tek paragrafta ilk cümle, boş kanca dokunmaz, satır sonu düzleşir", () => {

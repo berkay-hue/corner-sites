@@ -272,7 +272,7 @@ for (const dil of ['tr', 'en']) {
     assert.equal(r.hata.metin, en ? 'You’ve used this month’s voiceover credits.' : 'Bu ayın seslendirme hakların bitti.');
     r = await dene(sahteYanit(502, { error: 'tts_hata' }), 912, JETON);
     assert.equal(r.hata.kod, 'tts_hata');
-    assert.equal(r.hata.metin, en ? 'Couldn’t get the audio; try again.' : 'Ses alınamadı, tekrar dene.');
+    assert.equal(r.hata.metin, en ? 'Couldn’t get the audio; try again.' : 'Ses alınamadı, yeniden dene.');
     r = await dene(null, 913, '');
     assert.equal(r.hata.kod, 'oturum');
     assert.equal(r.hata.metin, en ? 'Sign in to use voiceover.' : 'Seslendirme için giriş yap.');
@@ -317,7 +317,7 @@ test('E2 sözlük: TR/EN aynı anahtar ve yer tutucular; EN Türkçe harf içerm
 });
 
 test('E2 kaynak: ağ yalnız mevcut /gen/tts (yeni uç yok), CSP güvenli', () => {
-  assert.match(SRC, /^\/\* editor-ses\.js\?v=f12 /);
+  assert.match(SRC, /^\/\* editor-ses\.js\?v=f14 /);
   assert.ok(!/innerHTML|eval\(|new Function|\.style\.cssText|setAttribute\('style'/.test(SRC));
   assert.ok(!/\bfetch\(/.test(SRC), 'doğrudan fetch yok (aivideo-seslendir.calistir kullanılır)');
   assert.ok(!/\/gen\/(?!tts)|\/api\//.test(SRC), 'yeni uç yok');
@@ -325,7 +325,7 @@ test('E2 kaynak: ağ yalnız mevcut /gen/tts (yeni uç yok), CSP güvenli', () =
 
 test('E2 sayfalar: AI Video ses modülleri editor-ses.js ve editor.js öncesinde, tek kez', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    const sira = ['aivideo-ses.js?v=f5', 'aivideo-seslendir.js?v=f6', 'aivideo-altyazi.js?v=f1', 'editor-ses.js?v=f12', 'editor.js?v=f48'];
+    const sira = ['aivideo-ses.js?v=f5', 'aivideo-seslendir.js?v=f8', 'aivideo-altyazi.js?v=f1', 'editor-ses.js?v=f14', 'editor.js?v=f48'];
     let onceki = -1;
     for (const s of sira) {
       const i = H.indexOf('/assets/' + s + '"');
@@ -333,7 +333,7 @@ test('E2 sayfalar: AI Video ses modülleri editor-ses.js ve editor.js öncesinde
       onceki = i;
       assert.equal(H.split('/assets/' + s.split('?')[0]).length - 1, 1, dil + ' tek ' + s);
     }
-    assert.match(H, /<script src="\/assets\/editor-ses\.js\?v=f12" defer><\/script>/);
+    assert.match(H, /<script src="\/assets\/editor-ses\.js\?v=f14" defer><\/script>/);
   }
 });
 
@@ -352,7 +352,10 @@ test('E2 AI Video modülleri ve editor-cizelge değişmedi', () => {
     try { taban = execFileSync('git', ['-C', ag, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
     catch (_) { return; } // git yoksa (paket) atla
   }
-  const fark = execFileSync('git', ['-C', ag, 'diff', '--name-only', taban, '--', ...dosyalar], { encoding: 'utf8' }).trim();
+  /* dalga1d: "Tekrar dene" → "Yeniden dene" sözü ve ?v/sürüm notu bu dosyalarda da değişti; yalnız bu fark hoş görülür (commit'ten sonra fark zaten boş) */
+  const yalin = (s) => s.replace(/^\/\* (\S+?\.js)\?v=\w+/, '/* $1').replace(/^ {3}f\d+ \(dalga1d\):.*\n/m, '').replace(/'(varlik|varlik-kit)\.js','f\d+'/g, "'$1.js'").replace(/([Tt])ekrar (dene)/g, (_, t, d) => (t === 'T' ? 'Y' : 'y') + 'eniden ' + d);
+  const fark = execFileSync('git', ['-C', ag, 'diff', '--name-only', taban, '--', ...dosyalar], { encoding: 'utf8' }).trim().split('\n').filter(Boolean)
+    .filter((p) => yalin(execFileSync('git', ['-C', ag, 'show', taban + ':' + p], { encoding: 'utf8' })) !== yalin(readFileSync(ag + '/' + p, 'utf8'))).join(' ');
   assert.equal(fark, '', 'değişmemeli: ' + fark);
   // API yüzeyi editörün dayandığı işlevleri hâlâ sunar
   for (const ad of ['parcaGecerli', 'sentezHam', 'sentezHamDilimli', 'seslendirmeYerlestir', 'soldur', 'limitle']) assert.equal(typeof S[ad], 'function', ad);

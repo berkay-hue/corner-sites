@@ -37,7 +37,7 @@
       devamBaslik: 'Bu videoyla devam et', kutuphane: 'Kütüphane’ye kaydet', kutHazirla: 'Video hazırlanıyor; bitince Kütüphane’ye kaydedilecek.',
       kutYukle: 'Kütüphane’ye kaydediliyor… %{y}', kutTamam: 'Kütüphane’ye kaydedildi.', kutZaten: 'Bu video Kütüphane’nde zaten kayıtlı.', ac: 'Aç',
       kutVazgecti: 'Video hazırlanmadı; Kütüphane’ye kaydedilmedi.', kutAc: 'Kütüphane’yi aç', yenidenDene: 'Yeniden dene',
-      ag: 'Bağlantı kurulamadı; tekrar dene.', genel: 'Bir sorun çıktı; biraz sonra tekrar dene.', kutHata: 'Kütüphane’ye kaydedilemedi',
+      ag: 'Bağlantı kurulamadı; yeniden dene.', genel: 'Bir sorun çıktı; biraz sonra yeniden dene.', kutHata: 'Kütüphane’ye kaydedilemedi',
       kutHataDuyur: 'Kütüphane’ye kaydedilemedi. {m}', etiket: 'Viral Pro', adYok: 'Viral Pro videosu',
       mdAc: 'Metni düzelt', mdOzet: 'Ücretsiz', mdOzetTaslak: 'Kaydedilmedi', mdGiris: 'Videodaki yazıları düzelt. Çizim, süre ve sahne sırası aynı kalır.',
       mdAd: 'Video adı', mdAdYardim: 'Projeler’de ve paylaşımda da bu ad görünür.', mdSahne: 'Sahne {n} · {d}', mdSecenekler: 'Seçenek adları',
@@ -80,7 +80,7 @@
       mdOnizHata: 'The preview couldn’t open; you can still save.',
     },
   };
-  const ORAN = '9:16', FPS = 30, AD_MAX = 80, VARLIK_V = 'f1';
+  const ORAN = '9:16', FPS = 30, AD_MAX = 80, VARLIK_V = 'f3';
   const f = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o && o[k] != null ? String(o[k]) : ''));
   const kisalt = (s, n) => { const a = Array.from(String(s == null ? '' : s).replace(/\s+/g, ' ').trim()); return a.length > n ? a.slice(0, n - 1).join('').trim() + '…' : a.join(''); };
   const sureSn = s => Math.max(0.1, Number(s && s.sure) || 3);   // aivideo-pro-arayuz.js zamanla() ile aynı kural

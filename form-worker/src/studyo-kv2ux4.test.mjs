@@ -245,7 +245,7 @@ test("1) tablo: HATA sözlüğündeki her kodun tek nedeni ve tek eylemi var; bi
     assert.equal(cz[0].textContent, ad, ne); assert.ok(cz[0].sinifVar(sinif), ne);
     assert.ok(x.eylem.length <= 2 && x.eylem.every((b) => b === cz[0] || (b.sinifVar("btn-metin") && b.sinifVar("kr-yy-dosya"))), ne + ": yanında yalnız dosyayı indirme");
     assert.equal(x.c.querySelectorAll(".btn-ana").length, 0);
-    assert.equal(!!x.c.querySelector(".kr-yy-hazir"), !["kr-yy-dosya"].includes(sinif) && !/^Kuyrukta|^Open the queue/.test(ad), ne + ": 'tekrar denersen' sözü yalnız yeniden denenecek hatada");
+    assert.equal(!!x.c.querySelector(".kr-yy-hazir"), !["kr-yy-dosya"].includes(sinif) && !/^Kuyrukta|^Open the queue/.test(ad), ne + ": 'yeniden denersen' sözü yalnız yeniden denenecek hatada");
   }
 });
 

@@ -303,7 +303,7 @@ test("2c yeniden deneme (başarısız) aynı kural; TikTok hesabı okunamazsa ku
   const t = kur({ hash: "#is=50", isler: [tt] }); await t.bekle();
   const kap = t.kok.querySelector(".kq-onay"), kutu = kap.querySelector(".kq-onay-kutu");
   const tb = kap.querySelectorAll("button").find((b) => b.textContent === "Onayla ve planla");
-  assert.deepEqual(kutular(kap.querySelector(".kq-tt-onay")), ["uyari: TikTok hesap bilgisi alınamadı; hesap okunmadan onaylanamaz. Tekrar dene"]);
+  assert.deepEqual(kutular(kap.querySelector(".kq-tt-onay")), ["uyari: TikTok hesap bilgisi alınamadı; hesap okunmadan onaylanamaz. Yeniden dene"]);
   kutu.checked = true; kutu.dispatchEvent({ type: "change", target: kutu });
   assert.equal(tb.getAttribute("aria-disabled"), "true", "hesap okunmadan pasif");
   // neden TikTok bilgi alanında (kilit notu): ipucu gizli, düğmenin açıklaması cümle + bilgi alanı
@@ -408,7 +408,7 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);

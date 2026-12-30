@@ -397,10 +397,10 @@ test('H4 aralikDestek / aralikYokla: özellik denetimi (AudioDecoder + EncodedAu
 test('E6c ?v: editor-oynat f5, editor-disa f6 (iki sayfada aynı); başlıklar eşleşir', () => {
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
     assert.ok(s.includes('/assets/editor-oynat.js?v=f5"'));
-    assert.ok(s.includes('/assets/editor-disa.js?v=f8"'));
+    assert.ok(s.includes('/assets/editor-disa.js?v=f10"'));
   }
   assert.ok(oku('assets/editor-oynat.js').startsWith('/* editor-oynat.js?v=f5'));
-  assert.ok(DISA_SRC.startsWith('/* editor-disa.js?v=f8'));
+  assert.ok(DISA_SRC.startsWith('/* editor-disa.js?v=f10'));
 });
 
 test('H4 sesHazirla: geçici hata (ağ, 5xx, yarım gövde) bir kez yeniden denenir; iki kez olursa uzun kaynakta ses_aralik_yok + anlaşılır metin', async () => {

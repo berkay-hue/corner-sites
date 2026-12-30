@@ -818,7 +818,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
     assert.equal(H.split('/assets/editor-disa-pencere.js?v=f13" defer></script>').length - 1, 1, dil + ' js');
     assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f6">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f13'));
+    assert.ok(i('/assets/editor-disa.js?v=f10') < i('/assets/editor-disa-pencere.js?v=f13'));
     assert.ok(i('/assets/editor-disa-pencere.js?v=f13') < i('/assets/editor.js?v=f48'));
     assert.ok(i('/assets/editor-e6.css?v=f9') < i('/assets/editor-disa-pencere.css?v=f6'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-boyut', 'ed-dp-liste', 'ed-dp-cubuk',

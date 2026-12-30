@@ -233,7 +233,7 @@ test("İnceleme #3 goster: odak kaybında kompaktta adaylar [başlık, #brif-duz
   const g = kes(K, "function goster(");
   assert.ok(g.includes("if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VK&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));"));
   const aday = (VK, kip, h) => [h, VK && kip === "kompakt" && "BD", "KONU"].filter(Boolean);
-  assert.deepEqual(aday(true, "kompakt", undefined), ["BD", "KONU"], "hata → Tekrar dene (yuk): h1'e değil Konu ve ayarlar'a");
+  assert.deepEqual(aday(true, "kompakt", undefined), ["BD", "KONU"], "hata → Yeniden dene (yuk): h1'e değil Konu ve ayarlar'a");
   assert.deepEqual(aday(false, "kompakt", undefined), ["KONU"]); assert.deepEqual(aday(true, "tam", "#hata-baslik"), ["#hata-baslik", "KONU"]);
 });
 
@@ -329,11 +329,11 @@ function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = ne
 test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f76"/), 20);
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f76")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f41"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f41")/), 0);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f78"/), 20);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f78")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f43"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f43")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=f56"/), 4);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f56")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); }
 });

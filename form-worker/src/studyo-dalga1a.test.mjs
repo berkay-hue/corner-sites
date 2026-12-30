@@ -243,9 +243,9 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
   vm.runInNewContext(kes(KABUK, 'function stokHataMetni(') + kes(LI, 'function kodla('), c);
   const son = kes(KABUK, 'function stokOtomatik(').match(/\{photos:\[\],[^}]*\}/g).pop();
   const r = vm.runInNewContext('(function(e){return ' + son + '})', c)({ kod: 'genel', status: 503 });
-  assert.equal(r.kod, 'genel'); assert.equal(c.kodla(r.hata, r), 'Görseller yüklenemedi. Bağlantını kontrol edip tekrar dene.');
+  assert.equal(r.kod, 'genel'); assert.equal(c.kodla(r.hata, r), 'Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene.');
 });
 
 test('?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm)', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f64', 'studyo-linkedin.js?v=f59', 'studyo-linkedin-yayin.js?v=f30']);
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f64', 'studyo-linkedin.js?v=f61', 'studyo-linkedin-yayin.js?v=f32']);
 });

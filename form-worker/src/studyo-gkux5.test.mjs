@@ -293,12 +293,12 @@ test("DG-A6-2: bad_input + field konu/amaç/örnek dışında (length, kind, sec
     assert.deepEqual(o.kayit.goster, ["bad_input_alan"], String(field)); assert.deepEqual(o.kayit.alan, []);
   }
   const t = hataOrtam(); t.ctx.hataIsle({ kod: "bad_input", field: "topic" });
-  assert.deepEqual(t.kayit.goster, []); assert.deepEqual(t.kayit.alan, [["konu", "Gönderdiğin bilgi kabul edilmedi. Konuyu kontrol edip tekrar dene."]]);
-  const g = hataOrtam(); g.ctx.hataIsle({ kod: "bad_input", field: "goal" }); assert.deepEqual(g.kayit.alan, [["hedef", "Amaç kabul edilmedi; kısaltıp tekrar dene."]]);
+  assert.deepEqual(t.kayit.goster, []); assert.deepEqual(t.kayit.alan, [["konu", "Gönderdiğin bilgi kabul edilmedi. Konuyu kontrol edip yeniden dene."]]);
+  const g = hataOrtam(); g.ctx.hataIsle({ kod: "bad_input", field: "goal" }); assert.deepEqual(g.kayit.alan, [["hedef", "Amaç kabul edilmedi; kısaltıp yeniden dene."]]);
   const c = hataOrtam(); c.ctx.hataIsle({ kod: "bad_input", field: "length", charged: true }); assert.deepEqual(c.kayit.goster, ["bad_input_alan-charged"]);
   const { HATA } = hataOrtam();
-  assert.deepEqual({ ...HATA.bad_input_alan }, { b: "Gönderdiğin bilgi kabul edilmedi.", m: "Sayfayı yenileyip tekrar dene.", e: "yenile", kod: "bad_input" });
-  assert.deepEqual({ ...HATA.bad_input }, { b: "Gönderdiğin bilgi kabul edilmedi.", m: "Konuyu kontrol edip tekrar dene.", e: "duzenle" }, "eski kayıt aynen");
+  assert.deepEqual({ ...HATA.bad_input_alan }, { b: "Gönderdiğin bilgi kabul edilmedi.", m: "Sayfayı yenileyip yeniden dene.", e: "yenile", kod: "bad_input" });
+  assert.deepEqual({ ...HATA.bad_input }, { b: "Gönderdiğin bilgi kabul edilmedi.", m: "Konuyu kontrol edip yeniden dene.", e: "duzenle" }, "eski kayıt aynen");
 });
 
 test("DG-A6-2 hataGoster: bad_input_alan → düğme 'Sayfayı yenile' (data-e=yenile), kod satırı 'Kod: bad_input · İstek no: …' (LinkedIn ayrıştırıcısı bozulmaz)", () => {
@@ -313,7 +313,7 @@ test("DG-A6-2 hataGoster: bad_input_alan → düğme 'Sayfayı yenile' (data-e=y
     ctx.hataGoster("bad_input_alan", true, false);
     assert.equal(el["#hata-tekrar"].textContent, en ? "Refresh page" : "Sayfayı yenile");
     assert.equal(el["#hata-tekrar"].getAttribute("data-e"), "yenile");
-    assert.equal(el["#hata-metin"].textContent, en ? "Refresh the page and try again." : "Sayfayı yenileyip tekrar dene.");
+    assert.equal(el["#hata-metin"].textContent, en ? "Refresh the page and try again." : "Sayfayı yenileyip yeniden dene.");
     assert.equal(el["#hata-kod"].textContent, (en ? "Code: bad_input · Request ID: " : "Kod: bad_input · İstek no: ") + ctx.D.rid);
     assert.equal(el["#hata-hak"].textContent, en ? "No credit used." : "Hakkın düşmedi.", "hak metni aynen");
     assert.equal(ctx.D.hata, "bad_input_alan");
@@ -351,7 +351,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo.css f42 (53; g
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f78", p); say.kabuk++; }
       for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f58", p); say.css++; }
     }
   };

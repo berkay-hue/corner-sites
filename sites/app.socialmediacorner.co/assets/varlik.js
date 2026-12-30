@@ -1,4 +1,4 @@
-/* varlik.js?v=f1 — SMC Kütüphane (K2): marka varlıkları API sarmalayıcısı. K3/K5/E1 de bunu kullanır.
+/* varlik.js?v=f3 — SMC Kütüphane (K2): marka varlıkları API sarmalayıcısı. K3/K5/E1 de bunu kullanır.
    Sözleşme form-worker/src/varlik.js (K1): GET/POST /app/varlik, PUT /:id/dosya + /:id/kucuk, GET /:id(/kucuk|/imza),
    POST /:id (ad/etiket), POST /:id/sil. Bayrak kapalıyken her uç 404 not_found; R2 yoksa 503 not_ready.
    - Yükleme sırası: POST (satır) -> PUT dosyanın kendisi (File belleğe okunmaz, XHR ilerleme) -> PUT küçük resim (hata ölümcül değil).
@@ -20,7 +20,7 @@
     kota_adet:'Kütüphane dolu: en fazla {max} dosya. Yer açmak için eski dosyaları silin.',
     kota_boyut:'Depolama kotası doldu (en fazla {max}). Yer açmak için eski dosyaları silin.',
     mime:'Bu dosya türü desteklenmiyor. PNG, JPEG, WebP, SVG logo, MP4, MOV, WebM ya da PDF seçin.',
-    icerik:'Dosyanın içeriği uzantısıyla uyuşmuyor. Dosyayı yeniden kaydedip tekrar deneyin.',
+    icerik:'Dosyanın içeriği uzantısıyla uyuşmuyor. Dosyayı bir daha kaydedip yeniden deneyin.',
     rate:'Bugünkü yükleme sınırına ulaştınız ({max} dosya). Yarın yeniden deneyin.',
     not_ready:'Kütüphane depolaması henüz hazır değil. Biraz sonra yeniden deneyin.',
     not_found:'Dosya bulunamadı; silinmiş olabilir. Listeyi yenileyin.',

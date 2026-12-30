@@ -285,13 +285,13 @@ test("b6) ara ipucu (A6-6) byux15'te kalktı (meta siteye gidiyor); kapak varsa 
 
 /* ---------- c) hata sözleşmesi ---------- */
 const durumOku = (kap) => { const v = kap.querySelector(".ck-durum"); return v && { sinif: v.className, cocuk: v.cocuk.map((c) => c.className), baslik: v.querySelector(".ck-durum__baslik").textContent, metin: v.querySelector(".ck-durum__metin").textContent, kod: v.querySelector(".ck-durum__kod").textContent, eylem: (v.querySelector(".ck-durum__eylem") || { cocuk: [] }).cocuk.map((x) => x.textContent) }; };
-test("c1) liste hatası: ck-durum 'Site listesi alınamadı' + neden + ayrı Kod: satırı + tek 'Tekrar dene' (yeniden okur); kod metinde yok (TR + EN)", async () => {
+test("c1) liste hatası: ck-durum 'Site listesi alınamadı' + neden + ayrı Kod: satırı + tek 'Yeniden dene' (yeniden okur); kod metinde yok (TR + EN)", async () => {
   for (const en of [false, true]) {
     const y = await kurY({ en, liste: [[500, { ok: false, error: "server" }]] });
     const d = durumOku(y.$(".bl-yy-liste-hata"));
     assert.deepEqual(d, { sinif: "ck-durum ck-durum--hata bl-yy-durum", cocuk: ["ck-durum__baslik", "ck-durum__metin", "ck-durum__kod", "ck-durum__eylem"],
       baslik: en ? "Couldn’t load your sites" : "Site listesi alınamadı", metin: en ? "Something went wrong. Try again in a moment." : "Bir sorun oldu. Biraz sonra yeniden dene.",
-      kod: en ? "Code: server · 500" : "Kod: server · 500", eylem: [en ? "Try again" : "Tekrar dene"] });
+      kod: en ? "Code: server · 500" : "Kod: server · 500", eylem: [en ? "Try again" : "Yeniden dene"] });
     assert.equal(y.$(".bl-yy-liste-hata").className, "not not-hata bl-yy-liste-hata"); assert.equal(y.$(".bl-yy-liste-hata").getAttribute("role"), null);
     assert.equal(y.$(".bl-yy-site-not").hidden, true, "aynı şey iki yerde yazılmaz");
     const n = y.k.istek.length; y.$(".bl-yy-liste-hata button").click(); await bekle(10);
@@ -445,10 +445,10 @@ test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f49 (B
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-7])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f20"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f22"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f20" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f22" defer></script>'), p);
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">'), p);
 });
 
@@ -484,7 +484,7 @@ test("g1) inceleme 1: Değiştir kapalıyken gün / saat hatası (istemci ve sun
   }
 });
 
-test("g2) inceleme 2: liste 'Tekrar dene' ile odak yükleniyor satırına; yine hata → yeni Tekrar dene (başlık + nedeni okur); hazır → Değiştir", async () => {
+test("g2) inceleme 2: liste 'Yeniden dene' ile odak yükleniyor satırına; yine hata → yeni Yeniden dene (başlık + nedeni okur); hazır → Değiştir", async () => {
   const y = await kurY({ liste: [[500, { ok: false, error: "server" }], [500, { ok: false, error: "server" }]] });
   const doc = y.kart.doc;
   let b = y.$(".bl-yy-liste-hata button");
@@ -492,7 +492,7 @@ test("g2) inceleme 2: liste 'Tekrar dene' ile odak yükleniyor satırına; yine 
   for (const id of b.getAttribute("aria-describedby").split(" ")) assert.ok(y.$("#" + id), id);
   b.click(); assert.equal(doc.activeElement, y.$(".bl-yy-yukleniyor"), "yüklenirken"); assert.equal(y.$(".bl-yy-yukleniyor").tabIndex, -1);
   await bekle(10);
-  b = y.$(".bl-yy-liste-hata button"); assert.equal(doc.activeElement, b, "ikinci hata: yeni Tekrar dene");
+  b = y.$(".bl-yy-liste-hata button"); assert.equal(doc.activeElement, b, "ikinci hata: yeni Yeniden dene");
   b.click(); await bekle(10);
   assert.equal(y.$(".bl-yy-ozet").hidden, false); assert.equal(doc.activeElement, y.$("#bl-yy-degistir"), "hazır: Değiştir");
   /* açılıştaki ilk okuma odak taşımaz */

@@ -51,7 +51,7 @@ function oge(tag, id) {
 }
 
 /* =====================================================================================================================
-   DG-A1: Tekrar dene aynı rid (kabuk yukle + istekKur + hataIsle + hataGoster + tekrarKur gerçek kaynaktan)
+   DG-A1: Yeniden dene aynı rid (kabuk yukle + istekKur + hataIsle + hataGoster + tekrarKur gerçek kaynaktan)
    ===================================================================================================================== */
 const RID_KOD = ["var HATA=", "function istekKur(", "function yukle(", "function hataIsle(", "function hataGoster(", "function tekrarKur("].map((b) => kes(K, b)).join("\n");
 const SAYFALAR = [
@@ -92,7 +92,7 @@ const LLM500 = { hata: { kod: "llm_fail", status: 500, charged: true, left: 27, 
 const BASARI = { ok: { ok: true, drafts: [{ text: "x" }], left: 26, cap: 40 } };
 
 for (const sayfa of SAYFALAR) {
-  test(`DG-A1 ${sayfa.ad} (${sayfa.yol}): iki kez 500 llm_fail charged:true → Tekrar dene aynı rid; başarı aynı rid; başarıdan sonraki üretim yeni rid`, async () => {
+  test(`DG-A1 ${sayfa.ad} (${sayfa.yol}): iki kez 500 llm_fail charged:true → Yeniden dene aynı rid; başarı aynı rid; başarıdan sonraki üretim yeni rid`, async () => {
     const o = ridOrtam({ sayfa, yanitlar: [LLM500, LLM500, BASARI, BASARI] });
     await o.uret();
     assert.equal(o.E["#hata-tekrar"].getAttribute("data-e"), "sunucu");
@@ -133,7 +133,7 @@ test("DG-A1 hata kartı metinleri DEĞİŞMEDİ: faturalı hatada 'Tekrar dene �
 test("DG-A1 bağlantı hatası (istemci) eskisi gibi: aynı rid, her istemci tekrarında sayaç artar; ardından sunucu hatasında da rid aynı", async () => {
   const AG = { hata: { kod: "ag" } };
   const o = ridOrtam({ sayfa: SAYFALAR[2], yanitlar: [AG, AG, LLM500, BASARI] });
-  await o.uret(); assert.equal(o.E["#hata-tekrar"].textContent, "Tekrar dene"); assert.equal(o.E["#hata-tekrar"].getAttribute("data-e"), "istemci");
+  await o.uret(); assert.equal(o.E["#hata-tekrar"].textContent, "Yeniden dene"); assert.equal(o.E["#hata-tekrar"].getAttribute("data-e"), "istemci");
   await o.tekrar(); assert.equal(o.ctx.D.deneme, 1);
   await o.tekrar(); assert.equal(o.ctx.D.deneme, 2);
   assert.equal(o.E["#hata-tekrar"].getAttribute("data-e"), "sunucu");
@@ -141,7 +141,7 @@ test("DG-A1 bağlantı hatası (istemci) eskisi gibi: aynı rid, her istemci tek
   assert.equal(o.K.govde.length, 4); assert.equal(new Set(o.K.govde.map((g) => g.rid)).size, 1, "dört gövdede tek rid");
 });
 
-test("DG-A1 inceleme #3: 200 + boş taslak → hata kartı; Tekrar dene yeni rid (sunucu eskisini başarılı saydı); o rid faturalı hatada da korunur", async () => {
+test("DG-A1 inceleme #3: 200 + boş taslak → hata kartı; Yeniden dene yeni rid (sunucu eskisini başarılı saydı); o rid faturalı hatada da korunur", async () => {
   const BOS = { ok: { ok: true, drafts: [], left: 26, cap: 40 } };
   for (const sayfa of SAYFALAR) {
     const o = ridOrtam({ sayfa, yanitlar: [BOS, LLM500, LLM500, BASARI] });
@@ -163,7 +163,7 @@ test("DG-A1 kaynak: tekrarKur'da rid sıfırlama ve uuid yok; yeni rid yalnız b
   const tk = yorumsuz(kes(K, "function tekrarKur("));
   assert.ok(tk.includes("if(e==='istemci')D.deneme++;else D.deneme=0;\n  \n  if(!D.rid&&D.sonGovde)D.sonGovde.rid=D.rid=uuid();\n  yukle(D.sonGovde);"));
   /* inceleme #3: tek uuid yeri koşullu (rid yalnız başarı dalı sıfırladıysa); rid sıfırlama yok */
-  assert.equal((tk.match(/uuid\(/g) || []).length, 1); assert.ok(!/D\.rid=null/.test(tk), "Tekrar dene rid sıfırlamaz");
+  assert.equal((tk.match(/uuid\(/g) || []).length, 1); assert.ok(!/D\.rid=null/.test(tk), "Yeniden dene rid sıfırlamaz");
   assert.equal((yorumsuz(K).match(/D\.rid=null/g) || []).length, 1, "tek sıfırlama yeri");
   assert.ok(kes(K, "function yukle(").includes("D.deneme=0;D.rid=null;uretMesgul(false);uretBitti();"), "başarı dalı");
   assert.ok(kes(K, "function istekKur(").includes("rid:D.rid||(D.rid=uuid())"));
@@ -217,7 +217,7 @@ test("Y1 Görsel tek görsel: brifAd başlığa dokunmaz (biçim değişse de 'K
   ctx.f(true); assert.equal(h.textContent, "Konu ve ayarlar"); assert.equal(el.attrs["aria-label"], "Görsel özeti");
   ctx.f(false); assert.equal(h.textContent, "Konu ve ayarlar"); assert.equal(el.attrs["aria-label"], "Karusel özeti");
   for (const x of ["Videoyu düzenle", "Karuseli düzenle", "Görseli düzenle", "'Edit video'", "'Edit carousel'", "'Edit image'", "T('Düzenle','Edit')", "Düzenle’yi", "Open Edit"]) assert.ok(!K.includes(x), x);
-  assert.ok(kes(K, "function brifYaz0(").includes("kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.')"));
+  assert.ok(kes(K, "function brifYaz0(").includes("kotaBaslik()+T('. “Konu ve ayarlar”ı açıp yeniden dene.','. Open “Topic & settings” to try again.')"));
   assert.ok(kes(K, "function brifYaz0(").includes("if(VG)brifAd(tk);"));
 });
 
@@ -315,7 +315,7 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
    ?v
    ===================================================================================================================== */
 test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap29", "ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
+  const V = { "studyo-kabuk.js": ["f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap29", "ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

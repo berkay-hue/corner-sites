@@ -174,7 +174,7 @@ test("6) bilgi satırı menüyü tekrar etmez: karuselde '1080×1350' (dalga2c),
 
 /* ---------- 7) sürüm ---------- */
 test("7) ?v: KU f82, KE f40 dört sayfada; GC f43 Görsel'de; tembel kurgu-degis f24", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f90", "studyo-kurgu-ek.js?v=f46"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f92", "studyo-kurgu-ek.js?v=f48"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
   for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f50"), p);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

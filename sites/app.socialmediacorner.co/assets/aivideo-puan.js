@@ -78,12 +78,12 @@
       var k = r && r.kod, s = r && r.durum;
       if (k === 'email_unverified') return T('Puanı kaydetmek için e-postanı doğrula.', 'Verify your email to save your rating.');
       if ((k === 'migration_pending' || s === 503) && kisa) return T('Puanlama şu an bakımda.', 'Ratings are under maintenance right now.');
-      if (k === 'migration_pending' || s === 503) return T('Puanlama şu an bakımda; birazdan tekrar dene.', 'Ratings are under maintenance; try again shortly.');
+      if (k === 'migration_pending' || s === 503) return T('Puanlama şu an bakımda; birazdan yeniden dene.', 'Ratings are under maintenance; try again shortly.');
       if (k === 'daily_limit' || s === 429) return T('Bugünkü puanlama sınırına ulaştın (300); yarın devam edebilirsin.', 'You reached today\'s rating limit (300); you can continue tomorrow.');
       if (k === 'not_found' || s === 404) return T('Bu proje için puan kaydedilemiyor.', 'Ratings can\'t be saved for this project.');
       if (k === 'oturum' || s === 401) return T('Puan kaydı için yeniden giriş yap.', 'Sign in again to save ratings.');
-      if (k === 'too_large' || s === 413 || (r && r.field === 'not')) return T('Not çok uzun; kısaltıp tekrar dene.', 'The note is too long; shorten it and try again.');
-      if (s === 400 || k === 'invalid') return T('Puan kaydedilemedi; seçimini değiştirip tekrar dene.', 'Couldn\'t save the rating; change your choice and try again.');
+      if (k === 'too_large' || s === 413 || (r && r.field === 'not')) return T('Not çok uzun; kısaltıp yeniden dene.', 'The note is too long; shorten it and try again.');
+      if (s === 400 || k === 'invalid') return T('Puan kaydedilemedi; seçimini değiştirip yeniden dene.', 'Couldn\'t save the rating; change your choice and try again.');
       if (k === 'zaman' || k === 'ag') return T('Bağlantı kurulamadı; puanın kaydedilmedi.', 'Couldn\'t connect; your rating wasn\'t saved.');
       return T('Puan şu an kaydedilemedi.', 'Couldn\'t save the rating right now.');
     }

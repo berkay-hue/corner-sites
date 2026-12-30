@@ -330,7 +330,7 @@ function kur(){
   /* dışa açık arayüz kancaları (window.SMCSes) */
   API.ac=sesAc;API.kapat=sesKapat;API.satirYaz=satirYaz;API.forma=forma;API.formdan=formdan;API.hataGoster=hataGoster;API.notYaz=function(m,t){notYaz(satirNot,m,t)};
   API.depoKapat=function(){zorla=true;depoYok=true};API.depoAc=function(){zorla=false;depoYok=false;bellek=null};
-  API.sunucuHata=function(){notYaz(satirNot,'Marka sesi kabul edilmedi. Profili düzenleyip tekrar dene.','hata');ac.focus()};
+  API.sunucuHata=function(){notYaz(satirNot,'Marka sesi kabul edilmedi. Profili düzenleyip yeniden dene.','hata');ac.focus()};
   satirYaz();
   /* stüdyo sayfaları (#ses-sec var): çipler seçimden gelir; IG/Reels: eski davranış, profil sektörü */
   if(!secimKur())sektorUygula(oku());

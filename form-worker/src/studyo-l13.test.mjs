@@ -85,7 +85,7 @@ function sahne({ en = false, li = false, kind = "linkedin", tok = true, cevrim =
   return { ctx, f: ctx.f, D, form, gonder, uret, kayit, uy };
 }
 
-test("A2-1: quota 500 — birincilin hemen üstünde ck-uyari--uyari (başlık, kısa neden, Kod: 500, tek Tekrar dene); #uret aria-disabled; görsel notu kısa", () => {
+test("A2-1: quota 500 — birincilin hemen üstünde ck-uyari--uyari (başlık, kısa neden, Kod: 500, tek Yeniden dene); #uret aria-disabled; görsel notu kısa", () => {
   const s = sahne();
   s.D.hakHata = "genel"; s.D.hakKod = 500;
   assert.equal(s.f.kotaUyariYaz(), true, "ilk görünüş true (bir kez duyurulur)");
@@ -100,7 +100,7 @@ test("A2-1: quota 500 — birincilin hemen üstünde ck-uyari--uyari (başlık, 
     ["ck-uyari__baslik", "Plan bilgisi alınamadı"],
     ["ck-uyari__metin", "Kalan hakkını göremiyoruz; üretim kapalı."],
     ["ck-durum__kod", "Kod: 500"],
-    ["ck-uyari__eylem", "Tekrar dene"],
+    ["ck-uyari__eylem", "Yeniden dene"],
   ]);
   const b = g.children[3].children;
   assert.equal(b.length, 1, "tek eylem");
@@ -141,7 +141,7 @@ test("A2-1: kod sözleşmesi — ağ: network, zaman aşımı: timeout, çevrimd
   assert.equal(e.f.hakNotMetni({ vid: true }), "The “With images” and “With video” options need your plan details.");
 });
 
-test("A2-1: Tekrar dene — sorgu başlar, kayıtlı not işlevleri 'bekle'ye çevirir, düğme aria-busy (etiket aynı), sonuç gelince uyarı kalkar ve odak birincile", () => {
+test("A2-1: Yeniden dene — sorgu başlar, kayıtlı not işlevleri 'bekle'ye çevirir, düğme aria-busy (etiket aynı), sonuç gelince uyarı kalkar ve odak birincile", () => {
   const s = sahne();
   s.D.hakHata = "genel"; s.D.hakKod = 500; s.f.kotaUyariYaz();
   let yazildi = 0; const yaz = () => { yazildi++; };
@@ -152,7 +152,7 @@ test("A2-1: Tekrar dene — sorgu başlar, kayıtlı not işlevleri 'bekle'ye ç
   b.focus(); b.click();
   assert.equal(s.kayit.quota, 1); assert.equal(s.D.hakTekrar, true); assert.equal(yazildi, 1);
   assert.equal(b.getAttribute("aria-busy"), "true"); assert.equal(b.getAttribute("aria-disabled"), "true");
-  assert.equal(b.textContent, "Tekrar dene", "meşgulde etiket değişmez (K2)");
+  assert.equal(b.textContent, "Yeniden dene", "meşgulde etiket değişmez (K2)");
   assert.deepEqual(s.kayit.durum, ["Plan bilgisi alınıyor…"]);
   b.click(); assert.equal(s.kayit.quota, 1, "sorgu sürerken ikinci tık yok sayılır");
   // başarı: quotaSor başarı yolu hakHata'yı temizler, aria-disabled'ı kaldırır, sonra kotaUyariYaz
@@ -163,7 +163,7 @@ test("A2-1: Tekrar dene — sorgu başlar, kayıtlı not işlevleri 'bekle'ye ç
   assert.equal(s.uret.getAttribute("aria-disabled"), null);
 });
 
-test("A2-1: kilitli üret'e dokunma/Enter → odak uyarının Tekrar dene düğmesine; uyarı yokken kotaOdak false", () => {
+test("A2-1: kilitli üret'e dokunma/Enter → odak uyarının Yeniden dene düğmesine; uyarı yokken kotaOdak false", () => {
   const s = sahne();
   assert.equal(s.f.kotaOdak(), false);
   s.D.hakHata = "genel"; s.D.hakKod = 500; s.f.kotaUyariYaz();
@@ -172,7 +172,7 @@ test("A2-1: kilitli üret'e dokunma/Enter → odak uyarının Tekrar dene düğm
   assert.deepEqual(s.kayit.cekAc, [], "tam kipte çekmece yok");
 });
 
-test("inceleme #1: kompakt kipte (video/görsel sonuç görünümü) kotaOdak önce çekmeceyi tetikleyiciyle açar, odak Tekrar dene'ye; açıksa yeniden açmaz", () => {
+test("inceleme #1: kompakt kipte (video/görsel sonuç görünümü) kotaOdak önce çekmeceyi tetikleyiciyle açar, odak Yeniden dene'ye; açıksa yeniden açmaz", () => {
   const s = sahne({ kompakt: true });
   s.D.hakHata = "genel"; s.D.hakKod = 500; s.f.kotaUyariYaz();
   const brif = oge("button", "brif-yeniden");
@@ -186,7 +186,7 @@ test("inceleme #1: kompakt kipte (video/görsel sonuç görünümü) kotaOdak ö
 test("inceleme #1 kaynak: brif 'Yeniden üret' kilitliyken görünür neden (#brif-kota, aria-describedby) ve pencere yakalaması kotaOdak(by)", () => {
   assert.ok(KABUK.includes("var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;"));
   const b = kes(KABUK, "function brifYaz0(");
-  assert.ok(b.includes("var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul&&!kn0);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}"));
+  assert.ok(b.includes("var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul&&!kn0);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp yeniden dene.','. Open “Topic & settings” to try again.'):''}"));
   assert.ok(b.includes("if(kn0)yu.setAttribute('aria-describedby','brif-mesgul');else if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')"), "kvux6: kayıt/ses nedeni önce");
   const f = kes(KABUK, "function formKur(");
   const satir = f.split("\n").find((x) => x.includes("window.addEventListener('click'"));
@@ -219,7 +219,7 @@ test("L13 ölçümü: çekmece perdesi body'nin başında — eşit z katmanınd
   assert.ok(oku("assets/studyo-kurgu.css").includes("[data-cekmece=acik] .st-cek-perde{display:block;position:fixed;inset:0;z-index:var(--ck-z-side);"));
 });
 
-test("inceleme #4: Tekrar dene başarısı tek duyuru — form altı satırı kalan hakkı söylüyorsa sessiz, söylemiyorsa 'Plan bilgisi alındı.'; görsel notu okunmaz", () => {
+test("inceleme #4: Yeniden dene başarısı tek duyuru — form altı satırı kalan hakkı söylüyorsa sessiz, söylemiyorsa 'Plan bilgisi alındı.'; görsel notu okunmaz", () => {
   const kos = (fa) => {
     const durumlar = []; let zam = null;
     const ctx = { D: { hakTekrar: true }, durum: (m) => durumlar.push(m), T: (t) => t, $: (q) => (q === "#st-form-alt" ? fa : { textContent: "Görsel notu" }), setTimeout: (f) => { zam = f; } };
@@ -355,7 +355,7 @@ test("A1-3: #hedef hata metni alanın adıyla — LinkedIn 'Amaç en çok … ka
   const d = kes(KABUK, "function dogrula(");
   assert.ok(d.includes("var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' en çok '+cfg.hedefMax+' karakter olabilir.',ha[1]+' can be at most '+cfg.hedefMax+' characters.'))"));
   assert.ok(!KABUK.includes("T('Hedef en çok '"));
-  assert.ok(KABUK.includes("T(ha[0]+' kabul edilmedi; kısaltıp tekrar dene.',ha[1]+' wasn’t accepted; shorten it and try again.')"));
+  assert.ok(KABUK.includes("T(ha[0]+' kabul edilmedi; kısaltıp yeniden dene.',ha[1]+' wasn’t accepted; shorten it and try again.')"));
   // TR ve EN etiketleri hata metnindeki adla uyumlu
   assert.ok(oku("index.html").includes('for="hedef">Gönderinin amacı <span class="zor">(isteğe bağlı)</span>'));
   assert.ok(oku("en/index.html").includes('for="hedef">Goal of the post <span class="zor">(optional)</span>'));
@@ -396,8 +396,8 @@ test("?v: studyo-kabuk.js f46 ve studyo-kurgu.js f39 her HTML'de (TR + en/) tek 
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], g = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f76", p);
-    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f90", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f78", p);
+    for (const x of g) assert.equal(x, "/assets/studyo-kurgu.js?v=f92", p);
     say.kabuk += k.length; say.kurgu += g.length;
   }
   assert.deepEqual(say, { kabuk: 20, kurgu: 4 });

@@ -346,10 +346,10 @@ test('fyux9 ?v: fiyat-plan.js fp6, fiyat-plan.css f19 (TR + EN + PIN), ust-hesap
   for (const dil of ['tr', 'en']) {
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.js?v=fp6" defer'));
     assert.ok(SAYFA[dil].includes('/assets/fiyat-plan.css?v=f19"'));
-    assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f55" defer'));
+    assert.ok(SAYFA[dil].includes('/assets/ust-hesap.js?v=f57" defer'));
     assert.ok(!/fiyat-plan\.js\?v=fp[45]"|fiyat-plan\.css\?v=f18"|ust-hesap\.js\?v=f36"/.test(SAYFA[dil]));
   }
   assert.match(PIN, /"fiyat-plan\.js": "fp6"/);
   assert.match(PIN, /"fiyat-plan\.css": "f19"/);
-  assert.match(PIN, /"ust-hesap\.js": "f55"/);
+  assert.match(PIN, /"ust-hesap\.js": "f57"/);
 });

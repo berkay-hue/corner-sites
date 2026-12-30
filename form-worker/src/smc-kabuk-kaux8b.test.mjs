@@ -90,7 +90,7 @@ test("2b) hata yolları aynı: 401, 500, 503 not_ready, bozuk gövde ve ağ hata
   const z = sayfa(), p = z.k.hakSor(); z.zaman.at(-1).f(); await assert.rejects(p); assert.ok(z.kota()[0].iptal);
 });
 
-test("2c) yalnız ilk sorgu alır: Tekrar dene, çevrimiçi olma ve bfcache tazelemesi her seferinde yeni istek; açılış sorguları hakSor'dan geçer", () => {
+test("2c) yalnız ilk sorgu alır: Yeniden dene, çevrimiçi olma ve bfcache tazelemesi her seferinde yeni istek; açılış sorguları hakSor'dan geçer", () => {
   const s = sayfa(); s.k.hakSor(); s.k.hakSor(); s.k.hakSor(); assert.equal(s.kota().length, 3);
   // ilk sorgu söz yokken yapıldıysa sonradan beliren söz de alınmaz
   const g = sayfa({ erken: "" }); g.k.hakSor(); let ip = 0; g.w.smcOnIstek = { quota: { p: Promise.resolve(), ayni: () => true, iptal: () => ip++ } }; g.k.hakSor(); assert.equal(g.kota().length, 2);

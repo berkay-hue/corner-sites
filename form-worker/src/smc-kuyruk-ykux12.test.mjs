@@ -483,7 +483,7 @@ test("8 kaynak: CSS (başlık nowrap + eş boy, --ink daire, amber yok, Ekle ba�
   for (const f of ["takvimGoster", "cip", "haftaOk", "yolIkon", "haftaAraligi"]) assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f43"|studyo-kuyruk\.css\?v=f40"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");

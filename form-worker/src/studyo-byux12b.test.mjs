@@ -305,10 +305,10 @@ function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = ne
 test("?v: studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f41"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f41")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f43"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f43")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=f56"/), 4);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f56")/), 0);
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f76"/), 20);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); }
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f78"/), 20);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); }
 });
