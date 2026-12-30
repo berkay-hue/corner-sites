@@ -784,7 +784,7 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 /* gönderi görseli: kutusuz küçük kareler (çizimler degradeyle); seçili = kalın ad + alt çizgi */
 #form #gorsel-secim .cip-sira{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);padding:0;border:0;background:none;box-shadow:none}
 #form #gorsel-secim .cip{display:block;min-width:0}
-#form #gorsel-secim .cip>label{position:relative;display:block;box-sizing:border-box;height:100%;min-height:104px;padding:60px 0 var(--s2);border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:var(--t-13);text-align:left}
+#form #gorsel-secim .cip>label{position:relative;display:block;box-sizing:border-box;height:100%;min-height:104px;padding:60px 0 6px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:var(--t-13);text-align:left}
 #form #gorsel-secim .cip>label small{display:block;color:var(--ink2);font:var(--t-12)}
 #form #gorsel-secim .cip>input:checked+label{border-bottom-color:var(--ink);background:none;box-shadow:none;color:var(--ink);font:var(--t-13-k)}
 #form #gorsel-secim .cip>label::before{content:"";position:absolute;inset:0 0 auto;box-sizing:border-box;height:50px;border-radius:var(--ck-r-sm)}
@@ -830,10 +830,11 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab][aria-selected=true]{border-radius:0;box-shadow:0 2px 0 var(--ink)}
 
   /* yükleme, hata, duvar: kart taslağın duracağı yerde; soldaki 112 px şerit payı korunur, ekran sıçramaz */
-  #icerik .st-izgara>.st-onizle:has(>:is(#d-yuk,#d-hata):not([hidden])){padding:var(--s6) var(--s6) var(--s6) calc(var(--s6) + 112px + var(--s5))}
-  #icerik .st-izgara>.st-onizle:has(>#d-duvar:not([hidden])){padding:var(--s6)}
+  #icerik .st-izgara>.st-onizle:has(>#d-yuk:not([hidden])){padding:var(--s6) var(--s6) var(--s6) calc(var(--s6) + 112px + var(--s5))}
+  #icerik .st-izgara>.st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){padding:var(--s6)}
   #icerik .st-onizle>:is(#d-yuk,#d-hata,#d-duvar):not([hidden]){flex:none;box-sizing:border-box;height:auto;min-height:0;margin:auto}
-  #icerik .st-onizle>#d-yuk:not([hidden]){display:block;padding:0}
+  #icerik .st-onizle>#d-yuk:not([hidden]){gap:var(--s3);padding:0;border:0;border-radius:0;background:none}
+  #icerik #d-yuk .st-ilerleme{background:var(--line)}
 
   /* sonuç: şerit | taslak | paylaş */
   body[data-ts-sonuc] #icerik .st-izgara>.st-onizle{grid-column:1/-1;overflow:hidden}
@@ -889,13 +890,14 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 }
 /* telefon ve tablet: önce kısalan örnek gönderi ve biçimler, sonra form */
 @media (max-width:1023px){
+  #icerik{background:var(--ck-surface-3)}
   #icerik:has(#d-bos:not([hidden])){position:relative;padding-top:73px}
-  #icerik:has(#d-bos:not([hidden])) #form .st-sayfa-bas{position:absolute;inset:0 0 auto;box-sizing:border-box;height:73px;padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
+  #icerik:has(#d-bos:not([hidden])) #form .st-sayfa-bas{position:absolute;inset:0 0 auto;box-sizing:border-box;height:73px;padding:var(--s3) max(var(--s4),calc((100% - 640px)/2));border-bottom:1px solid var(--line);background:var(--surface)}
   #icerik:has(#d-bos:not([hidden])) .st-izgara{display:flex;flex-direction:column;gap:0}
   #icerik:has(#d-bos:not([hidden])) .st-izgara>*{align-self:stretch;box-sizing:border-box;width:100%;max-width:none}
   #icerik#icerik:has(#d-bos:not([hidden])) .st-izgara>.st-onizle{order:-1;padding:0;background:var(--ck-surface-3)}
   #icerik #d-bos:not([hidden]){display:block;box-sizing:border-box;width:100%;max-width:none;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none}
-  #d-bos .ts-sahne[data-tur=linkedin]{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:592px;margin-inline:auto;padding:var(--s3) var(--s4) var(--s4)}
+  #d-bos .ts-sahne[data-tur=linkedin]{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:672px;margin-inline:auto;padding:var(--s3) var(--s4) var(--s4)}
   #d-bos .ts-sahne[data-tur=linkedin]>*{box-sizing:border-box;width:100%}
   #d-bos .ts-sekmeler{order:2;margin-top:var(--s3)}
   .ts-gonderi{display:flex;flex-direction:column;height:204px}
