@@ -327,11 +327,14 @@ function formAlt(k, dugme) {
   const kalan = d.lim < 0 ? "Sınırsız" : d.lim > 0 ? `Bu ay ${Math.max(0, d.lim - d.kul)} hakkınız kaldı` : "";
   return `<div class="form-alt">${dugme}${kalan ? `<p class="kalan num">${kalan}</p>` : ""}</div>`;
 }
+// Araç → Eğitim dersi: sayfa açıklamasının sonundaki "Nasıl kullanılır?" (data-eg'yi app.js yakalar). takip.js ve fireflies.js C.egBag ile kullanır.
+const EG_DERS = { rakip: "rakip-analizi", seo: "seo-analizi", takip: "rakip-radari", sekans: "mesaj-sekansi", briefing: "toplanti-hazirligi", fireflies: "gorusme-analizi" };
+const egBag = k => (EG_DERS[k] ? ` <a class="linkbtn" href="#/egitim" data-eg="${k === "briefing" && C.BRF_SEKME === "toplu" ? "toplu-hazirlik" : EG_DERS[k]}">Nasıl kullanılır?</a>` : "");
 function toolShell(k, form, intro, right = "") {
   const m = MOD[k];
   // Gönder alanlı formda kalan hak ve engel nedeni düğmenin yanında; üstteki not ve sayaç tekrarlanmaz
   const fa = form.includes('class="form-alt');
-  shell(`${ph("", esc(intro || m.d), right)}${fa ? "" : gate(k)}
+  shell(`${ph("", `${esc(intro || m.d)}${egBag(k)}`, right)}${fa ? "" : gate(k)}
   <div class="tool"><div class="tool-l"><div class="card pad">${fa ? "" : quota(k)}${form}</div>${gecmisKutu(k)}</div><section class="card out" id="out" aria-live="polite" aria-label="${esc(mad(k))} sonucu"></section></div>`);
   renderJob(k);
   gecmisYukle(k);
@@ -611,7 +614,7 @@ function ffResult(j) {
   </div>`;
 }
 // Saniyelik sayaç yukarıdaki setInterval ile modül kurulunca başlar (iş yalnız araç rotasında çizilir).
-const dis = { poll, iade, gecmisKaydet, geriAlBildir, trKaynak, isOdak, formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
+const dis = { egBag, poll, iade, gecmisKaydet, geriAlBildir, trKaynak, isOdak, formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
 Object.assign(C, dis);
 return dis;
 }
