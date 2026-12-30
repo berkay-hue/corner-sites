@@ -1707,6 +1707,12 @@ function sahneKur(){
   window.addEventListener('pageshow',ciz);
   if(!ko.value.trim()&&($('input[name=gorsel]:checked',f)||{}).value==='yok')son='hikaye|yok|';
   ciz();
+  /* Adreste kayıtlı taslak varken ya da son sonuç geri gelirken örnek görünmez (tasarim-sahne.css: data-hazir yoksa sahne gizli, zemin kalır);
+     taslak gelirse yerini sonuç alır. Açılamazsa (konu notu çıkar) ya da yanıt gecikirse örnek görünür. Kural Kısa video ile aynı. */
+  var bos=$('#d-bos'),uyari=$('#aktarim-not'),geldi=performance.now();
+  function taslakYolda(){return !(bos&&bos.hidden)&&/[?&](taslak|draft)=/.test(location.search)&&!(uyari&&!uyari.hidden)&&performance.now()-geldi<12000}
+  function goster(){if(taslakYolda())return void setTimeout(goster,150);S0.setAttribute('data-hazir','')}
+  if(d.readyState==='complete')goster();else d.addEventListener('DOMContentLoaded',function(){setTimeout(goster,0)});
 }
 
 /* li2ux3 DZ-8: araç çubuğu yalnız metin bölümünde yapışır. Kartın altındaki medya kutusunu CSS ayırır (.li-metin); kartın İÇİNDEKİ medya

@@ -97,8 +97,8 @@ test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; (tas3) 
   assert.match(cip, /flex:none/); assert.match(cip, /min-height:var\(--dokunma\)/, 'hedef ≥ 44 (kaba) / kit dokunma');
   assert.match(cip, /color:var\(--ink\)/); assert.ok(!/accent/.test(cip), 'çip amber almaz (§2.1)');
   for (const [ad, s] of SAYFA) assert.match(s, /<textarea class="st-girdi st-konu" id="konu"[^>]* placeholder="[^"]+"/, ad + ': :placeholder-shown için yer tutucu');
-  // 1280 sağ bölme kuralları aynen
-  assert.ok(KURAL_CSS.includes('#d-bos .st-ornekler{display:grid;gap:0;width:100%;max-width:none;margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden;text-align:left}'));
+  // tas3: örnek konular ≥1024'te formda düz satırlar; sahnedeki eski liste kuralları kalktı
+  assert.ok(KURAL_CSS.includes('#form .li-ornek-cipler{display:flex;flex-direction:column;gap:0;')); assert.ok(!/#d-bos \.st-ornekler\{/.test(KURAL_CSS));
 });
 
 /* ---------- A1-2 + N5: yazı tarzı örneği ---------- */
