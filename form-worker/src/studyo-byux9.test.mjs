@@ -445,11 +445,11 @@ test("f2) ?v: studyo-blog-yayin.js f15 (byux15; TR + EN), studyo-blog.css f49 (B
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f([1-9]|1[0-7])"/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-6])"/, p);
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f20"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f54"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f20"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f55"/g) || []).length;
   }
   assert.equal(yy, 2); assert.equal(sb, 4);
   for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f20" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f54">'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f55">'), p);
 });
 
 test("f3) kaynak: innerHTML / satır içi stil / confirm yok; hak, plan ve kayıt metinleri bayt bayt; push gövdesi alanları aynı", () => {

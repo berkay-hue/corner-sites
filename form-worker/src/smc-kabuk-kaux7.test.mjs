@@ -224,7 +224,9 @@ test("5) Sunucu 403 email_unverified, Ayarlar doğrulama kutusu metni ve hak/öd
   assert.ok(HA.includes("t('E-posta adresin henüz doğrulanmadı. İçerik üretmek için e-postandaki bağlantıya tıkla; bağlantı 24 saat geçerli.')"));
   assert.ok(HA.includes("t('Doğrulama e-postasını yeniden gönder')"));
   for (const p of ["hesap/ayarlar.html", "en/hesap/settings.html"]) assert.ok(oku(p).includes('<div class="bildirim bildirim-uyari" id="a-dogrula" role="status" hidden></div>'), p);
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "studyo-kabuk.js": ["a125bee289889928", K], "smc-hesap.js": ["878965080635a8b5", J] };
+  /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
+     hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "studyo-kabuk.js": ["60fa349c061b75c7", K], "smc-hesap.js": ["878965080635a8b5", J] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad);
 });
 
@@ -233,7 +235,7 @@ test("6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "studyo-kabuk.js": ["f72", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
+  const V = { "studyo-kabuk.js": ["f73", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

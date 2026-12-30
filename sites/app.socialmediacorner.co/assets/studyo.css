@@ -591,6 +591,11 @@ html[data-on-dogrula-not] #form-not:empty:not(#st-dogrula-not+#form-not){display
 
 /* hata + duvar */
 .st-hata-alt{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
+/* kv2ux9: hata kartı ile duvarın çıkışı (Son taslağa dön) ve formun üstündeki taslak notunun eylemi: 44 px, okunur kenar, telefonda tam genişlik */
+.btn.son-don,#aktarim-not .ck-uyari__eylem>.btn{min-height:var(--dokunma);border-color:var(--edge)}
+#aktarim-not .ck-uyari__eylem{margin-top:var(--s2)}
+#aktarim-not .ck-uyari__eylem>.btn{background:var(--surface)}
+@media (max-width:600px){.btn.son-don,#aktarim-not .ck-uyari__eylem>.btn{width:100%}}
 .st-kod{font:var(--f-sayac);color:var(--ink3)}
 .st-dokum{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--s-px160),1fr));gap:var(--s3);width:100%;max-width:var(--s-px620)}
 .st-dokum div{padding:var(--s3) var(--g2);border-radius:var(--r-m);background:var(--yuzey-2);border:1px solid var(--line)}
@@ -788,10 +793,18 @@ dialog.kr-buyut-dlg::backdrop{background:var(--renk-perde-60)}
    Başlık kalan genişlikte sarar (320 EN "Your carousel draft"): Yeni taslak + ⋯ alta düşmez, bilgi satırı hep başlığın hemen altında */
 .st-sonuc-ust>.son-bas{flex:1 1 0;min-width:0}
 @media (max-width:600px){#d-sonuc .st-sonuc-ust:has(>.son-bas){flex-wrap:wrap;row-gap:var(--s1)}.st-sonuc-ust>.son-bas{display:contents}.st-sonuc-ust>.son-bas>:not(.son-not){flex:1 1 0;min-width:0;overflow-wrap:break-word}.st-sonuc-ust>.son-bas>.son-not{order:1;flex:1 1 100%}}
-/* kayıt hatası .not satırında (Video başlık şeridi: koyu sahne) kod satırın rengini alır; kitin --ck-mute'u orada 2,9:1 kalıyordu */
-.son-not.not-uyari .ck-durum__kod{color:inherit}
-/* kayıt hatasının eylemleri (Tekrar dene + Geçmişi aç / Giriş yap) aynı hizada; eylemdeki bağlantı satır içi değil, kendi hedefini --hedef ile alır */
-.son-not .ck-uyari__eylem{align-items:center}.son-not .ck-uyari__eylem a{display:inline-flex;align-items:center;min-block-size:var(--hedef,24px);margin-block:0;padding-block:0}
+/* kv2ux9 (8.2): kayıt uyarısı her araçta kit uyarı kutusu ve sonucu aşağı itmez: solda metin, altında küçük satır (kod + Geçmişi aç), sağda tek eylem.
+   Kesik kopya notu (metin kutunun doğrudan çocuğu) sarar */
+.st-sonuc-ust .son-not.ck-uyari{margin-block-start:var(--s2)}
+.son-not.ck-uyari:has(>.ck-uyari__govde){flex-wrap:nowrap;align-items:flex-start;padding-block:var(--s2)}
+.son-not>.ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--s3)}
+.son-not__alt{grid-column:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);font:var(--t-12)}
+.son-not .ck-uyari__eylem{grid-column:2;grid-row:1/span 2;align-items:center;margin:0}
+/* Video'nun koyu şeridi düğmeleri sahne rengine boyar; uyarı kutusu temanın kendi zemininde durduğu için düğmesi de tema renginde */
+body #icerik #d-sonuc .st-sonuc-ust .son-not .ck-uyari__eylem>.btn{background:transparent;border-color:var(--edge);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){body #icerik #d-sonuc .st-sonuc-ust .son-not .ck-uyari__eylem>.btn:hover{background:var(--yuzey-hover)}}
+/* eylem bağlantısı kendi hedefini --hedef ile alır; küçük satırdaki bağlantının hedefi yukarıdaki --hedef-pay ile taşar, satırı uzatmaz */
+.son-not .ck-uyari__eylem a{display:inline-flex;align-items:center;min-block-size:var(--hedef,24px);margin-block:0;padding-block:0}
 .bl-mp4{margin-top:var(--s3);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .bl-mp4[hidden]{display:none}
 .bl-mp4-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}

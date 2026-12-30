@@ -21,6 +21,9 @@
 .bl-sayfa form.st-yaz>fieldset,
 .bl-sayfa form.st-yaz>.ses-satir{margin:0;padding:var(--s3) 0;border:0;border-top:1px solid var(--line)}
 .bl-sayfa form.st-yaz>.st-alan:first-child{border-top:0}
+/* kv2ux9: açılamayan taslağın notu formun üstünde; ardındaki konu alanı yine ilk bölüm (üst çizgi yok) */
+.bl-sayfa form.st-yaz>#aktarim-not{margin:var(--s3) 0 0}
+.bl-sayfa form.st-yaz>#aktarim-not+.st-alan{border-top:0}
 .bl-sayfa form.st-yaz>.st-acilir{margin:0;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 .bl-sayfa form.st-yaz>.st-acilir>summary{min-height:40px}
 @media (pointer:coarse){.bl-sayfa form.st-yaz>.st-acilir>summary{min-height:var(--hedef,var(--dokunma))}} /* Faz 7 C4: dokunmada 44 */

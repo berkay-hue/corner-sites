@@ -71,7 +71,7 @@ test("a2) ?v: studyo-blog.js f32 (TR + EN); eski f31 ve öncesi hiçbir HTML'de 
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-9]|3[01])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f40"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f54"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f40"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f55"/g) || []).length;
   }
   assert.deepEqual([bj, sb], [2, 4]);
   for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f40" defer></script>'), p);

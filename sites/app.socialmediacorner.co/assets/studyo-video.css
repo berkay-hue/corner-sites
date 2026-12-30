@@ -622,13 +622,15 @@ body[data-studyo="video"] #icerik .kr-sahne-alt>:not(.btn){order:1;flex-basis:10
 @media (max-width:768px){body[data-studyo="video"] #icerik .kr-sahne-alt>.btn,body[data-studyo="video"] #icerik .kr-grup .kr-arac .btn{flex:1 1 auto}}
 /* durum notları (Son taslağın · Temizle, Geçmiş'e kaydedildi · Planla, kopyalama sonucu) koyu başlık şeridinde tek satır meta */
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s0) var(--s3)}
-body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta:not(:has(>.not:not(:empty):not([hidden]))){display:none}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta:not(:has(>:is(.not,.son-not):not(:empty):not([hidden]))){display:none}
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.not{min-height:0;margin:0;padding:0;border-radius:0;background:transparent;box-shadow:none;font:var(--t-13);color:var(--sahne-ink2)}
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.not:empty,body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.not[hidden]{display:none}
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.not:is(.not-ok,.not-hata,.not-uyari){color:var(--sahne-ink)}
-body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta a,body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta .son-temizle{color:var(--sahne-ink);text-decoration:underline;text-underline-offset:2px}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a:not(.ck-uyari a),.son-temizle){color:var(--sahne-ink);text-decoration:underline;text-underline-offset:2px}
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta .son-temizle{padding:0 var(--s1)}
-@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta a:hover,body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta .son-temizle:hover{color:var(--sahne-ink);text-decoration-thickness:2px}}
+/* kv2ux9: kayıt uyarısı koyu şeritte kit kutusu */
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.son-not.ck-uyari{flex:1 1 100%;margin-block-start:0}
+@media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a:not(.ck-uyari a),.son-temizle):hover{color:var(--sahne-ink);text-decoration-thickness:2px}}
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a,.son-temizle):focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 @media (max-width:768px){
   body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta{order:4;flex-basis:100%}

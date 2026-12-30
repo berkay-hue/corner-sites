@@ -49,7 +49,7 @@ const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""))
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
   "function kayitNot(", "function kayitNot0(", "function kayitBilgiMetin(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
-  "function kayitSimge(", "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
+  "function uyariSimge(", "function kayitSimge(", "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
 function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = { kind: "carousel", sonVer() {}, taslakId: (ids) => ids[0], kayitPlanla: false }, fetchFn = null } = {}) {
@@ -76,7 +76,7 @@ function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = {
   vm.runInContext(KOD.map((b) => kes(KABUK, b)).join("\n") + "\nthis.f={sonNot:sonNot,sonNotKaldir:sonNotKaldir,kayitNot:kayitNot,silinmeAn:silinmeAn,kayitHataEk:kayitHataEk,medyaGonder:medyaGonder,kayitTekrar:kayitTekrar};", ctx);
   return { f: ctx.f, ctx, kok, ust, h, yt, kn, bul, k, belge };
 }
-const b0p = (s) => s.bul("#kayit-hata").children[2];
+const b0p = (s) => s.bul("#kayit-hata").children[1];
 const bekleMikro = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const TS = Date.parse("2026-12-26T11:05:00Z"); // İstanbul 26 Aralık 14:05 → silinme 29 Aralık 14:05
 /* Testin saati: sahnedeki kod gerçek takvimi değil bunu okur (29 Aralık 14:05'ten sonra da aynı sonuç) */
@@ -186,7 +186,7 @@ test("Kayıt hatası (girişli üretim, draft_ids yok): aynı satır ck-uyari--u
   const kh = s.bul("#kayit-hata");
   assert.equal(kh.className, "ck-uyari__govde");
   assert.equal(gorunen(p), "Bu taslak Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.");
-  assert.equal(s.bul("#kayit-tekrar"), null, "yeniden kayıt ucu yok: Tekrar dene yok");
+  assert.equal(s.bul("#kayit-tekrar"), null, "yeniden kayıt ucu yok: Yeniden dene yok");
   assert.equal(s.f.kayitHataEk(), " Bu taslak Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.");
   assert.ok(/durum\(\(cfg\.hazirMetin\?[^\n]*\)\+kayitHataEk\(\)\);/.test(kes(KABUK, "function yukle(")), "tek duyuru: hazır + hata");
   // sonra başarılı kayıt: uyarı kalkar, satır olağan sınıfa döner
@@ -197,9 +197,9 @@ test("Kayıt hatası (girişli üretim, draft_ids yok): aynı satır ck-uyari--u
   // geri yükleme (ts var) ve eski yerel kayıt: hata sayılmaz
   const g = sahne(); g.f.kayitNot({ drafts: [{}] }, false, TS);
   assert.equal(g.bul("#son-not"), null);
-  // Video başlık şeridinde kendi .not-uyari sınıfı (kit kutusu şeritte düzleşmez)
+  // kv2ux9: Video başlık şeridinde de aynı kit kutusu (simgesiz .not-uyari kalktı)
   const v = sahne({ yer: "video" }); v.f.kayitNot({ drafts: [{}] });
-  assert.equal(v.bul("#son-not").className, "not son-not not-uyari");
+  assert.equal(v.bul("#son-not").className, "son-not ck-uyari ck-uyari--uyari");
   // EN + son kaydı olmayan sayfa
   const e = sahne({ en: true, cfg: { kind: "x", taslakId: (ids) => ids[0] } }); e.f.kayitNot({ drafts: [{}] });
   assert.equal(gorunen(e.bul("#son-not")), "This draft couldn’t be saved to History.");
@@ -226,7 +226,7 @@ test("İnceleme 6: ayraçlardan önce bölünmez boşluk (satır '· Geçmişi a
   assert.equal((b.match(/\\u00a0· /g) || []).length, 11);
 });
 
-test("Medya kaydı hatası: ağ → uyarı + kod + 'Tekrar dene' (btn-cizgi), tek duyuru; Tekrar dene aynı kaydı yollar, düğme yeniden çizilmez; başarı satırı geri getirir", async () => {
+test("Medya kaydı hatası: ağ → uyarı + kod + 'Yeniden dene' (btn-cizgi), tek duyuru; Yeniden dene aynı kaydı yollar, düğme yeniden çizilmez; başarı satırı geri getirir", async () => {
   let cevap = () => Promise.reject(new Error("ag"));
   const s = sahne({ fetchFn: (u, o) => cevap(u, o) });
   s.f.kayitNot({ drafts: [{}], draft_ids: [555] }, false, TS);
@@ -237,21 +237,21 @@ test("Medya kaydı hatası: ağ → uyarı + kod + 'Tekrar dene' (btn-cizgi), te
   assert.equal(p.className, "son-not ck-uyari ck-uyari--uyari");
   assert.equal(s.bul("#kayit-bilgi").hidden, true);
   assert.equal(s.bul("#son-not-m"), null, "byux10: yazılma günü bilgi parçasında (o da gizli); uyarıda yalnız hata");
-  assert.equal(gorunen(p), "Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.Kod: networkTekrar deneGeçmişi aç");
-  // inceleme 4: bilgi parçası gizliyken Geçmişi aç uyarının eyleminde kalır (taslak Geçmiş'te duruyor)
+  assert.equal(gorunen(p), "Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor.Kod: networkGeçmişi açYeniden dene");
+  // inceleme 4: bilgi parçası gizliyken Geçmişi aç uyarının ikinci satırında, kodun yanında kalır (taslak Geçmiş'te duruyor)
   assert.equal(s.bul("#kayit-hata a").href, "/hesap/gecmis");
   assert.equal(s.bul("#kayit-hata a").parentNode, b0p(s));
   const b = s.bul("#kayit-tekrar");
   assert.equal(b.className, "btn btn-cizgi btn-kucuk");
   assert.equal(b.type, "button");
   assert.equal(b.parentNode.className, "ck-uyari__eylem");
-  assert.equal(s.bul("#kayit-hata").children[1].className, "ck-durum__kod");
+  assert.equal(b0p(s).className, "son-not__alt"); assert.equal(b0p(s).children[0].className, "ck-durum__kod");
   assert.deepEqual(s.k.durum, ["Son düzenlemen Geçmiş’e kaydedilemedi; bu tarayıcıda duruyor."]);
   assert.equal(s.k.ls.get("studyo-medya-555"), JSON.stringify({ scenes: [1] }), "yerel kopya duruyor");
   // otomatik ikinci hata yeniden duyurulmaz
   s.ctx.medyaB["555"] = { scenes: [2] }; s.f.medyaGonder("555", false); await bekleMikro();
   assert.equal(s.k.durum.length, 1);
-  // Tekrar dene (hâlâ hata): düğme aynı, meşgul; sonuç bir kez duyurulur
+  // Yeniden dene (hâlâ hata): düğme aynı, meşgul; sonuç bir kez duyurulur
   const b2 = s.bul("#kayit-tekrar"), n0 = s.k.fetch.length;
   b2.tikla(); b2.tikla();
   assert.equal(s.k.fetch.length, n0 + 1, "meşgulken ikinci tık yeni istek açmaz");
@@ -338,8 +338,9 @@ test("AK-A5-3 tek Planla + Y4 terim: MD cfg kayitPlanla:false; karusel kipinde '
 test("O8: satır içi bağlantı en az --hedef (--hedef-pay kalıbı); başlık bloğu kalan genişliği alır, ≤600 bilgi satırı tam genişlik", () => {
   assert.ok(SC.includes(".son-not a,.son-not .son-temizle{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}"));
   assert.ok(SC.includes(".st-sonuc-ust>.son-bas{flex:1 1 0;min-width:0}"));
-  assert.ok(SC.includes(".son-not.not-uyari .ck-durum__kod{color:inherit}"), "Video şeridinde kod okunur (kontrast)");
-  assert.ok(SC.includes(".son-not .ck-uyari__eylem{align-items:center}.son-not .ck-uyari__eylem a{display:inline-flex;align-items:center;min-block-size:var(--hedef,24px);margin-block:0;padding-block:0}"), "eylem bağlantısı düğmeyle hizalı, hedef ≥ --hedef");
+  /* kv2ux9: Video şeridinde de kit kutusu; kodun rengi kitten, .not-uyari istisnası kalktı */
+  assert.ok(!SC.includes(".son-not.not-uyari"));
+  assert.ok(SC.includes(".son-not .ck-uyari__eylem a{display:inline-flex;align-items:center;min-block-size:var(--hedef,24px);margin-block:0;padding-block:0}"), "bağlantılar satırla hizalı, hedef ≥ --hedef");
   assert.ok(SC.includes("@media (max-width:600px){#d-sonuc .st-sonuc-ust:has(>.son-bas){flex-wrap:wrap;row-gap:var(--s1)}.st-sonuc-ust>.son-bas{display:contents}.st-sonuc-ust>.son-bas>:not(.son-not){flex:1 1 0;min-width:0;overflow-wrap:break-word}.st-sonuc-ust>.son-bas>.son-not{order:1;flex:1 1 100%}}"), "inceleme 5: başlık sarar, Yeni taslak + ⋯ alta düşmez");
 });
 
@@ -353,9 +354,9 @@ test("?v: studyo-kabuk.js f46 (20 sayfa), studyo-medya.js ap17 (4 sayfa), studyo
   const say = { k: 0, m: 0, c: 0 };
   for (const p of htmller()) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f72", p); say.k++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f73", p); say.k++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap29", p); say.m++; }
-    for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f56", p); say.c++; }
+    for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f57", p); say.c++; }
   }
   assert.equal(say.k, 20); assert.equal(say.m, 4); assert.ok(say.c >= 53, JSON.stringify(say));
 });

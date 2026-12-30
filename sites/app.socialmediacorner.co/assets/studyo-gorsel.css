@@ -547,10 +547,9 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-ac{display:inl
 /* gkux4 GR-A3-2 / GR-A5-3 (O3): Yayınla düğmesine sayfa amberi yok; dolguyu ve pasif görünümü panel.js birincil seçimi + panel.css / studyo.css verir */
 
 /* ---------- 5) gkux6 ---------- */
-/* DG-A4-1 notu: #aktarim-not kit bilgi uyarısı (ck-uyari ck-uyari--bilgi, H). İçerik kabukta düz metin + bağlantı + ck-durum__kod olarak yazılır:
-   satır akışı için blok; Rakip Radarı notu (.st-benzer) kendi esnek düzeninde kalır. Duyuru kabuktan tek kez (#durum). */
+/* DG-A4-1 notu: #aktarim-not kit bilgi uyarısı (ck-uyari ck-uyari--bilgi, H). Taslak notunda içerik kabukta kit yapısıyla (simge, metin,
+   ck-durum__kod, eylem) kurulur ve formun üstüne geçer (kv2ux9); Rakip Radarı notu (.st-benzer) kendi esnek düzeninde kalır. Duyuru kabuktan tek kez (#durum). */
 body[data-studyo=gorsel] #aktarim-not.ck-uyari{margin:0;overflow-wrap:anywhere}
-body[data-studyo=gorsel] #aktarim-not.ck-uyari:not(.st-benzer){display:block}
 /* GR-A3-6: sonuçta yapışkan brif (kompakt) odakla gelinen öğeyi örtmez: kaydırma payı üst çubuk + brif yüksekliği (--brif-h, kabuk ResizeObserver) */
 :root:has(>body[data-studyo=gorsel][data-kip=kompakt]){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
 

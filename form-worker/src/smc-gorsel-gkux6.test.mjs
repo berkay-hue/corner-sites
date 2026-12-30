@@ -160,15 +160,16 @@ test("AK-A6-2 / GR-A6-3: duvar çıkışları çerçevesiz bölüm (üst çizgi 
 });
 
 /* ---------- 4) açma notu ---------- */
-test("DG-A4-1 notu: #aktarim-not kit bilgi uyarısı (ck-uyari ck-uyari--bilgi), konu alanının altında; blok akış, Rakip Radarı notu esnek kalır (TR + EN)", () => {
+test("DG-A4-1 notu: #aktarim-not kit bilgi uyarısı (ck-uyari ck-uyari--bilgi), konu alanının altında; düzen kitten (TR + EN)", () => {
   for (const [ad, h] of SAYFA) {
     assert.ok(h.includes('<p class="ck-uyari ck-uyari--bilgi" id="aktarim-not" hidden></p>'), ad);
     assert.ok(!h.includes('class="not" id="aktarim-not"'), ad + ": eski .not kalmadı");
     assert.ok(h.indexOf('id="aktarim-not"') > h.indexOf('id="konu-hata"'), ad);
   }
   assert.equal(kural(GC, "body[data-studyo=gorsel] #aktarim-not.ck-uyari"), "margin:0;overflow-wrap:anywhere");
-  assert.equal(kural(GC, "body[data-studyo=gorsel] #aktarim-not.ck-uyari:not(.st-benzer)"), "display:block");
-  /* öbür araç sayfaları kendi .not notunu korur (kapsam yalnız Görsel) */
+  /* kv2ux9: not her araçta kit yapısında (simge + gövde); esnek yatay düzen kitten gelir, blok akış istisnası kalktı */
+  assert.ok(!temiz(GC).includes("#aktarim-not.ck-uyari:not(.st-benzer)"));
+  /* öbür araç sayfalarında HTML aynı; sınıfı not yazılınca kabuk verir (kv2ux9) */
   for (const f of ["video.html", "index.html", "blog.html"]) assert.ok(oku(f).includes('<p class="not" id="aktarim-not" hidden></p>'), f);
 });
 
@@ -176,12 +177,12 @@ function notOrtam(en = false) {
   const kayit = { durum: [] };
   const eleman = (tag) => { const e = { tagName: tag, cocuk: [], hidden: true, className: "", href: "" };
     Object.defineProperty(e, "textContent", { get() { return e.cocuk.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }, set(v) { e.cocuk = v === "" ? [] : [String(v)]; } });
-    e.appendChild = (c) => { e.cocuk.push(c.metinDugumu != null ? c.metinDugumu : c); return c; }; return e; };
+    Object.defineProperty(e, "firstChild", { get: () => e.cocuk[0] || null }); e.setAttribute = () => {}; e.appendChild = (c) => { e.cocuk.push(c.metinDugumu != null ? c.metinDugumu : c); return c; }; return e; };
   const not = eleman("p");
-  const ctx = { D: {}, d: { createElement: eleman, createTextNode: (t) => ({ metinDugumu: t }) }, T: (tr, e) => (en ? e : tr), hesapYol: () => (en ? "/en/hesap/login" : "/hesap/giris"),
+  const ctx = { D: {}, NS: "svg", form: null, aktarimSinif: null, d: { createElement: eleman, createElementNS: (n, t) => eleman(t), createTextNode: (t) => ({ metinDugumu: t }) }, T: (tr, e) => (en ? e : tr), hesapYol: () => (en ? "/en/hesap/login" : "/hesap/giris"),
     $: (s) => (s === "#aktarim-not" ? not : null), durum: (m) => kayit.durum.push(m) };
   vm.createContext(ctx);
-  vm.runInContext([kes(K, "function el("), kes(K, "function aktarimNot("), kes(K, "function aktarimDuyur(")].join("\n"), ctx);
+  vm.runInContext([kes(K, "function el("), kes(K, "function uyariSimge("), kes(K, "function aktarimUst("), kes(K, "function aktarimNot("), kes(K, "function aktarimDuyur(")].join("\n"), ctx);
   return { ctx, not, kayit };
 }
 test("DG-A4-1 notu: Geçmiş'ten açma notları ekran okuyucuya bir kez söylenir (aktarimDuyur → #durum); not görünür olur, giriş bağlantısı aynen", () => {
@@ -189,8 +190,9 @@ test("DG-A4-1 notu: Geçmiş'ten açma notları ekran okuyucuya bir kez söyleni
     const o = notOrtam(en), m = en ? "Sign in to open the draft from your History." : "Geçmiş’teki taslağı açmak için giriş yap.";
     o.ctx.aktarimDuyur(m, true);
     assert.equal(o.not.hidden, false);
-    assert.equal(o.not.cocuk[0], m);
-    assert.equal(o.not.cocuk[2].textContent, en ? "Sign in" : "Giriş yap");
+    const [simge, govde] = o.not.cocuk;
+    assert.equal(simge.tagName, "svg");
+    assert.deepEqual(govde.cocuk.map((c) => c.className + "|" + c.textContent), ["ck-uyari__metin|" + m, "ck-uyari__eylem|" + (en ? "Sign in" : "Giriş yap")]);
     assert.deepEqual(o.kayit.durum, [m], "tek duyuru");
   }
   const tA = kes(K, "function taslakAc(");
@@ -222,15 +224,15 @@ test("kaynak: gkux6 bölümünde satır içi stil ve HTML dizesi yok; sayfaya ö
 });
 
 test("?v: studyo-gorsel.css f37 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
-  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f43">'), ad);
+  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f44">'), ad);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f72", p); n++; }
-    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f43", p);
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f73", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f44", p);
   }
   assert.equal(n, 20);
 });
