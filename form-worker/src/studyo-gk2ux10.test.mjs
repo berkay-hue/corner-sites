@@ -150,6 +150,20 @@ for (const vid of [false, true]) for (const dil of ["tr", "en"]) test("1a) başk
   const i = kanal(k, vid ? "ig_reels" : "ig_post"); i.focus(); sec(k, i.value, true);
   assert.equal(hizli(k).hidden, true, "kutu kapandı"); assert.equal(hizli(k).cocuk.length, 0); assert.equal(r.d.activeElement, i);
 });
+/* inceleme 1: gönderim sürerken çipler açık; kutu süren gönderimindir, başka çipe dokununca silinmez, iş bitince de durur */
+for (const vid of [false, true]) test("1a2) yükleme sürerken başka kanala dokunmak o gönderimin Hızlı paylaş kutusunu silmez; bitince seçim değişirse kapanır (" + (vid ? "Video" : "Görsel") + ")", async () => {
+  const r = kopruKur({ vid, medya: true, n: 2 }), k = r.kart, oto = vid ? "ig_reels" : "ig_carousel", baska = vid ? "ig_story" : "ig_post";
+  let birak; const kapi = new Promise((c) => { birak = c; }), asil = r.ctx.fetch;
+  r.ctx.fetch = (u, o) => (/\/publish\/media/.test(String(u)) ? kapi.then(() => asil(u, o)) : asil(u, o));
+  await secili(k, ["tt_elle", oto]); gonderD(k).click();
+  for (let i = 0; i < 200 && hizli(k).hidden; i++) await bekle(2);
+  await bekle(20); assert.ok(!hizli(k).hidden && hizli(k).textContent, "önkoşul: kutu yüklemeden önce açık"); assert.equal(gonderD(k).getAttribute("aria-busy"), "true", "önkoşul: iş sürüyor");
+  const once = hizli(k).textContent; assert.ok(kanal(k, baska), baska + " çipi var"); sec(k, baska, true);
+  assert.equal(hizli(k).hidden, false, "süren gönderimin kutusu durur"); assert.equal(hizli(k).textContent, once);
+  birak(); for (let i = 0; i < 400 && gonderD(k).getAttribute("aria-busy"); i++) await bekle(2);
+  assert.equal(gonderD(k).getAttribute("aria-busy"), null, "iş bitti"); assert.equal(hizli(k).hidden, false, "iş bitince de duruyor"); assert.ok(hizli(k).textContent);
+  sec(k, baska, !kanal(k, baska).checked); assert.equal(hizli(k).hidden, true, "iş yokken seçim değişince kapanır");
+});
 test("1b) gönderim biterken seçimin koddan kalkması kutuyu kapatmaz; aynı kanal yeniden paylaşılınca kutu yine gelir", async () => {
   const r = kopruKur({ medya: true }), k = r.kart; await secili(k, ["tt_elle"]); await gonder(k);
   await bekle(60); assert.equal(hizli(k).hidden, false, "sonuç duruyor");
@@ -188,8 +202,9 @@ for (const EN of [false, true]) test("3) ilk4 I/ı ve İ/i harflerine dokunmaz; 
 });
 
 /* ---------- 4) CSS ---------- */
-test("4a) \"Önizleme\" etiketi küçülmez ve satır atlamaz; uzun ölçü yazısı kısalır", () => {
+test("4a) \"Önizleme\" etiketi küçülmez ve satır atlamaz; uzun ölçü yazısı kesilmez, alt satıra geçer", () => {
   assert.ok(GC.includes("body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-baslik{flex:none;white-space:nowrap}"));
+  assert.ok(GC.includes("body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto;white-space:normal;text-align:end}"));
 });
 test("4b) \"Ne zaman?\" seçimi form dilimleriyle aynı çizgiyi taşır; odakta ortak halka, zorlanmış renkte sistem rengi kalır", () => {
   const s = "body[data-studyo=\"gorsel\"] #icerik .kr-panel>.kr-yayin .kr-yy-zaman .cip input:checked:not(:focus-visible)+label{box-shadow:var(--yuk-1),inset 0 -2px 0 var(--ink)}", i = GC.indexOf(s);
@@ -201,9 +216,9 @@ test("4c) temizlik: kullanılmayan .kr-aktar ve ezilen .st-bas payı geri gelmez
 });
 
 /* ---------- 5) sürüm ---------- */
-test("5) ?v: KU f86, YY f44, GC f47; yükleyen her sayfada tek sürüm (TR + EN)", () => {
+test("5) ?v: KU f87, YY f45, GC f48; yükleyen her sayfada tek sürüm (TR + EN)", () => {
   const tek = (p, a, v) => assert.deepEqual([...new Set(oku(p).match(new RegExp("/assets/" + a.replace(/\./g, "\\.") + "\\?v=\\w+", "g")))], ["/assets/" + a + "?v=" + v], p + " " + a);
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) tek(p, "studyo-kurgu.js", "f86");
-  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) tek(p, "studyo-kurgu-yayin.js", "f44");
-  for (const p of ["gorsel.html", "en/visual.html"]) tek(p, "studyo-gorsel.css", "f47");
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) tek(p, "studyo-kurgu.js", "f87");
+  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) tek(p, "studyo-kurgu-yayin.js", "f45");
+  for (const p of ["gorsel.html", "en/visual.html"]) tek(p, "studyo-gorsel.css", "f48");
 });

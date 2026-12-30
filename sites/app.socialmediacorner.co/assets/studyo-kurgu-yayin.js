@@ -1096,8 +1096,9 @@ function kartKur(pn){
   function cip(p,sira){
     var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;
     var l=el('label',null,p.ad);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);sira.appendChild(s);ui.kanal[p.k]=i;
-    /* gk2ux10: kanal değişince önceki kanalın "Hızlı paylaş" kutusu da kapanır; odak seçimde kalır */
-    i.addEventListener('change',function(){hataYaz('');kalan=false;hzSil();formaDon(p.k);durumYaz()});return i;
+    /* gk2ux10: kanal değişince önceki kanalın "Hızlı paylaş" kutusu da kapanır; odak seçimde kalır. Gönderim sürerken
+       kutu o gönderimindir, durur: silinirse yönerge ve bağlantı geri gelmezdi */
+    i.addEventListener('change',function(){hataYaz('');kalan=false;if(!is)hzSil();formaDon(p.k);durumYaz()});return i;
   }
   /* kv2ux5: açık otomatik kanal var ama hiçbirine hesap bağlı değil → çiplerin altında "Hesap bağla" (gönderim beklemeden). Yalnız Video ve
      Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş).

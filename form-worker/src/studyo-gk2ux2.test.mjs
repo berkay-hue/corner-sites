@@ -137,7 +137,7 @@ test("9.2) tek görsel: Tam ekran 'Önizleme' satırında, tam ekrandayken kontr
   assert.match(kes(KU, "function tamYaz(on){", "\n}\n"), /classList\.toggle\('kr-tam',on\);\n  buyutYer\(on\);/);
   assert.ok(KU.includes("T('Görsel önizlemesi · tam ekran','Image preview · full screen')"), "tek görselde pencere adı karusel demez");
   assert.ok(BOLUM.includes(G + ".kr-kontrol>.kr-saat[hidden]~.kr-buyut-d{margin-inline-start:auto}"), "çıkış düğmesi giriş gibi sağda");
-  assert.match(BOLUM, /\.kr-sahne-ust:has\(>\.kr-buyut-d\)>\.kr-meta\{margin-inline-start:auto\}/);
+  assert.match(BOLUM, /\.kr-sahne-ust:has\(>\.kr-buyut-d\)>\.kr-meta\{margin-inline-start:auto;white-space:normal;text-align:end\}/);
 });
 test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not alanın altında (yalnız ≥1024 ve geniş kart)", () => {
   const m = ortam("@media (min-width:1024px)"), c = m.slice(m.indexOf("@container krs (min-width:480px){"));
@@ -146,6 +146,6 @@ test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not 
   assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
 });
 test("?v: studyo-gorsel.css f37, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f47\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f86\""), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f48\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f87\""), p);
 });

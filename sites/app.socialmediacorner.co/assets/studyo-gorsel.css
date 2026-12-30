@@ -561,9 +561,9 @@ body[data-studyo=gorsel] #aktarim-not.ck-uyari{margin:0;overflow-wrap:anywhere}
 body[data-studyo=gorsel] .kr-kontrol>.kr-saat{flex:1;text-align:center}
 /* tek görselde Tam ekran "Önizleme" satırının sağında (studyo-kurgu.js buyutYer) */
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d){flex-wrap:nowrap;align-items:center}
-/* gk2ux10: dar ekranda "Önizleme" harf harf bölünmez; uzun ölçü yazısı kısalır */
+/* gk2ux10: dar ekranda "Önizleme" harf harf bölünmez; uzun ölçü yazısı kesilmez, ikinci satıra geçer (Tam ekran düğmesi 44 px, satır büyümez) */
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-baslik{flex:none;white-space:nowrap}
-body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto}
+body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto;white-space:normal;text-align:end}
 /* gk2ux4: Önceki, Sonraki ve Tam ekran her genişlikte 44 px (≥1024'te payı --gs-kr-pay'de) */
 body[data-studyo=gorsel] .kr-kontrol>.kr-ikon-d,
 body[data-studyo=gorsel] .kr-sahne-ust>.kr-ikon-d{min-height:var(--dokunma)}

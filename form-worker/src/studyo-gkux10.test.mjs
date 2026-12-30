@@ -299,7 +299,7 @@ test("g1) ?v: tembel kurgu-degis.js f6 (studyo-kurgu.js MV), studyo-kurgu.js f39
   assert.match(KU, /var MV=\{'kurgu-degis\.js':'f25',/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f86"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f87"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f37"], p);
     assert.ok(!h.includes("studyo-kurgu.js?v=f32") && !h.includes("studyo-kurgu.css?v=f7"), p);
   }
