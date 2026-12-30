@@ -92,7 +92,7 @@ function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu =
     st, M: { aspects: { "4:5": [4, 5], "9:16": [9, 16] }, drawSlide() {} }, S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m) },
     KE: { aktarNot() {}, hataMetni: () => "x", ilerleYaz() {}, mesgul() {}, sure() {}, yerelBirak() {}, vidSekmeVar: () => false },
     R: { liste: null, degisB: opener }, TURLER: ["image/png", "image/jpeg", "image/webp"], MAXB: 5e6, YEREL_N: 0,
-    boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz (renk)", "No media (colour)")),
+    boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz (renk)", "No media (color)")),
     kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => !!stok, stokKilit: () => false, ilk4: () => "", DURAK, tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))), tekilK: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))).toLocaleLowerCase("en-US"),
     sahneyeGit: (i) => K.git.push(i), slaytGit() {}, oynatYaz() {}, gorselYenile() {}, guncelle() {}, vidBirak() {} };
   /* stok ucu: yanıt sırayla `stok` dizisinden; her istek K.istek'e yazılır */
@@ -255,7 +255,7 @@ test("e1) kurgu-degis.js kullanıcıya 'indirildi' / 'downloaded' demez (yorumla
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.css f37, studyo-kurgu.js f84 dört sayfada; kurgu-degis.js f25", () => {
   for (const s of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
-    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f41", "studyo-kurgu.js?v=f94"], s);
+    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f41", "studyo-kurgu.js?v=f96"], s);
   }
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f27',"));
 });

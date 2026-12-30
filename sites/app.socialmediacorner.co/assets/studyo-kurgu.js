@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f27','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'},LZ={},LZB={};
 /* dalga2c: ola(true) yükleme sürerken (düğmesi beklemede), ola(false) modül gelince ya da gelmeyince */
 function tembel(ad,kap,cb,ola){
   if(LZ[ad]){cb(LZ[ad]);return}
@@ -851,10 +851,10 @@ function ozetYaz(){
 }
 /* İndir'in bilgi satırı (aria-describedby). kvux13: Video'da tekrar yok (oran ve çözünürlük meta satırında): "Kayıt videonun süresi kadar sürer
    (15 sn) · sesli/sessiz"; ses durumu Ses kartının durumundan (sesBilgi). Tarayıcı video kaydedemiyorsa satır gizli (yerine neden notu, aktarKur) */
-/* dalga2c: Görsel'in karuselinde yalnız ölçü; biçim düğmenin rozetinde ve menüde (PNG inince satır "PDF" demeye devam ediyordu) */
+/* dalga3c: Görsel'de satır yok: ölçü önizlemenin üstünde (R.meta), biçim düğmenin rozetinde. Öğe DOM'da kalır (ctx.aktar kapsayıcıyı ondan bulur) */
 function aktarBilgiYaz(){
-  if(!R.aktarBilgi||!st)return;var a=M.aspects[st.t.aspect];
-  if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':a[0]+'×'+a[1];return}
+  if(!R.aktarBilgi||!st)return;
+  if(!VID){R.aktarBilgi.textContent='';R.aktarBilgi.hidden=true;if(R.indirB)dby(R.indirB,R.aktarBilgi.id,false);return}
   if(!M.videoFormat()){R.aktarBilgi.textContent='';R.aktarBilgi.hidden=true;return}
   var s=sn(st.toplam),m=T('Kayıt videonun süresi kadar sürer ('+s+') · ','Recording takes as long as the video ('+s+') · ')+sesBilgi();
   if(R.aktarBilgi.textContent!==m)R.aktarBilgi.textContent=m;
@@ -902,7 +902,7 @@ function tasarimKur(){
   f1.appendChild(g1);ic.appendChild(f1);
 
   /* gkux11 (O11): oran kartları kalktı; oran yalnız önizlemenin altındaki seçimle (eylemKur), not kirpNotKur'da */
-  var f3=alanGrubu(T('Renk paleti','Colour palette'),'kr-paletler');var g3=el('div','kr-palet-izgara');R.paletRadyo=[];
+  var f3=alanGrubu(T('Renk paleti','Color palette'),'kr-paletler');var g3=el('div','kr-palet-izgara');R.paletRadyo=[];
   M.palettes.forEach(function(p){
     var sw=el('span','kr-renk');sw.setAttribute('aria-hidden','true');sw.style.setProperty('--p-bg',p.bg);sw.style.setProperty('--p-fg',p.fg);sw.style.setProperty('--p-ac',p.accent);
     sw.appendChild(el('span','kr-renk-ac'));sw.appendChild(el('span','kr-renk-fg'));
@@ -913,13 +913,13 @@ function tasarimKur(){
   f3.appendChild(g3);
   var vk=el('div','kr-vurgu');
   var vid='kr-'+MOD+'-vurgu',vi=el('input','kr-vurgu-g');vi.type='color';vi.id=vid;
-  var vl=el('label','kr-vurgu-l',T('Kendi vurgu rengin','Your own accent colour'));vl.htmlFor=vid;
+  var vl=el('label','kr-vurgu-l',T('Kendi vurgu rengin','Your own accent color'));vl.htmlFor=vid;
   vi.value=st.t.vurgu||(bul(M.palettes,paletId())||{}).accent||'#8a63f2';
   vi.addEventListener('input',function(){st.t.vurgu=vi.value.toLocaleLowerCase('en-US');sifirYaz();guncelle()});
-  vi.addEventListener('change',function(){tercihYaz();S.durum(T('Vurgu rengi değişti.','Accent colour changed.'))});
+  vi.addEventListener('change',function(){tercihYaz();S.durum(T('Vurgu rengi değişti.','Accent color changed.'))});
   R.vurgu=vi;vk.appendChild(vi);vk.appendChild(vl);
-  var sf=dugme('btn-hafif btn-kucuk kr-sifir','tekrar',T('Sıfırla','Reset'),T('Renkleri şablona döndür','Reset colours to the template'));
-  sf.addEventListener('click',function(){st.t.vurgu='';st.t.paletSecildi=false;st.t.palette='';paletRadyoYaz();sifirYaz();guncelle({tercih:true});S.durum(T('Renkler şablona döndü.','Colours reset to the template.'));vi.focus()});
+  var sf=dugme('btn-hafif btn-kucuk kr-sifir','tekrar',T('Sıfırla','Reset'),T('Renkleri şablona döndür','Reset colors to the template'));
+  sf.addEventListener('click',function(){st.t.vurgu='';st.t.paletSecildi=false;st.t.palette='';paletRadyoYaz();sifirYaz();guncelle({tercih:true});S.durum(T('Renkler şablona döndü.','Colors reset to the template.'));vi.focus()});
   R.sifir=sf;vk.appendChild(sf);
   f3.appendChild(vk);ic.appendChild(f3);
   paletRadyoYaz();sifirYaz();
@@ -1616,7 +1616,7 @@ function gorselSatir0(s,i){
    ←/→ ve Önceki/Sonraki sahne değiştirir; Esc, Kapat, Bitti ve tarayıcının Geri tuşu kapatır; odak açan düğmeye döner. */
 var DG=null,DG_T=0,YEREL_N=0;
 function medyaTur(s){return s.video&&s.video.hazir?'video':s.gorsel?(s.gorsel.kaynak==='varlik'?'varlik':s.gorsel.yerel?'yerel':'foto'):(s.bekleyen||s.vbekleyen)?'bekle':s.varlikYok?'silik':'yok'}
-function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğraf','Photo'):t==='yerel'?T('Kendi dosyan','Your file'):t==='varlik'?T('Kütüphanenden','From your library'):t==='silik'?kutYokMetni():t==='bekle'?T('Yükleniyor…','Loading…'):T('Görselsiz (renk)','No media (colour)')}
+function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğraf','Photo'):t==='yerel'?T('Kendi dosyan','Your file'):t==='varlik'?T('Kütüphanenden','From your library'):t==='silik'?kutYokMetni():t==='bekle'?T('Yükleniyor…','Loading…'):T('Görselsiz (renk)','No media (color)')}
 /* kvux10 (AK-E1): görselsiz sahnenin karesi videodaki zeminin renginde (seçilen palet ya da şablonun varsayılanı); CSP uyumlu CSS değişkeni.
    Kart şablonu tuvali vurgu rengiyle boyar (palet zemini yalnız ortadaki kartta), kare de vurgu renginde. Palet ya da şablon değişince guncelle
    satırları yeniden kurmadan kareleri tazeler */

@@ -122,7 +122,7 @@ test("c1) Tasarım'da oran kartı yok: alanlar Şablon + Renk paleti (vurgu ve S
   assert.equal(radyo.filter((i) => i.name.endsWith("-sablon")).length, 2); assert.equal(radyo.filter((i) => i.name.endsWith("-palet")).length, 2);
   assert.ok(R.vurgu && R.sifir, "Kendi vurgu rengin + Sıfırla duruyor");
   assert.equal(R.kirpNot, undefined, "oran notu Tasarım'da kurulmuyor");
-  assert.deepEqual(tasarim({ en: true }).ic.querySelectorAll("legend").map((l) => l.textContent), ["Template", "Colour palette"]);
+  assert.deepEqual(tasarim({ en: true }).ic.querySelectorAll("legend").map((l) => l.textContent), ["Template", "Color palette"]);
   assert.deepEqual(tasarim({ vid: true }).ic.querySelectorAll("legend").map((l) => l.textContent), ["Şablon", "Renk paleti"], "Video'da da");
   for (const s of ["secim('oran'", "'kr-oranlar'", "'kr-oran-izgara'", "kr-oran-sekil", "'Reels · Hikâye'"]) assert.ok(!KU.includes(s), s);
   assert.ok(KU.includes("M.templates.forEach(function(tp){") && KU.includes("M.palettes.forEach(function(p){"), "seçenekler motorun tam listesinden");
@@ -212,8 +212,8 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f94"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f96"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'}"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f27','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'}"));
 });

@@ -16,7 +16,7 @@ test("dalga1c 2) sesli önizleme bildirimi: '▶ ile dinle' yok (düğmenin adı
 });
 
 test("dalga1c 3) görselsiz sahnenin tek adı: satırdaki tür ile Değiştir penceresindeki düğme aynı (TR + EN)", () => {
-  for (const [en, ad] of [[false, "Görselsiz (renk)"], [true, "No media (colour)"]]) {
+  for (const [en, ad] of [[false, "Görselsiz (renk)"], [true, "No media (color)"]]) {
     const c = { T: (t, e) => (en ? e : t), kutYokMetni: () => "silindi" }; vm.runInNewContext(satir(KU, "function medyaAd(t)"), c);
     assert.equal(c.medyaAd("yok"), ad); assert.equal(c.medyaAd("foto"), en ? "Photo" : "Fotoğraf"); assert.ok(KD.includes(ad), "pencere düğmesi");
   }
@@ -36,7 +36,7 @@ test("dalga1c 5) stok boş sonucu tek öneri cümlesi taşır (ikincisi eklenmez
 
 test("dalga1c ?v: değişen dosyalar yükleyen TÜM sayfalarda tek ve yeni sürümde; MV kurgu-ses-ui f5, kurgu-degis f25", () => {
   const dort = ["gorsel.html", "video.html", "en/visual.html", "en/video.html"], sekiz = [...dort, "ai-video.html", "editor.html", "en/ai-video.html", "en/editor.html"];
-  for (const [f, v, l] of [["studyo-kurgu.js", "f94", dort], ["studyo-kurgu.css", "f41", dort], ["studyo-kurgu-ek.js", "f48", dort], ["studyo-kurgu-ses.js", "f21", dort], ["studyo-kurgu-yayin.js", "f51", sekiz]])
+  for (const [f, v, l] of [["studyo-kurgu.js", "f96", dort], ["studyo-kurgu.css", "f41", dort], ["studyo-kurgu-ek.js", "f48", dort], ["studyo-kurgu-ses.js", "f21", dort], ["studyo-kurgu-yayin.js", "f53", sekiz]])
     for (const s of l) assert.deepEqual([...new Set(oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=\\w+", "g")))], ["/assets/" + f + "?v=" + v], s);
-  assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'") && KU.includes("'kurgu-degis.js':'f25'"));
+  assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'") && KU.includes("'kurgu-degis.js':'f27'"));
 });

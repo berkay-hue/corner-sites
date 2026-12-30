@@ -89,7 +89,7 @@ function ortam({ vid = false, en = false, n = 7, begen = [] } = {}) {
     st, M: { aspects: { "4:5": [4, 5], "9:16": [9, 16] }, drawSlide() {} }, S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m) },
     KE: { aktarNot() {}, hataMetni: () => "x", ilerleYaz() {}, mesgul() {}, sure() {}, yerelBirak() {}, vidSekmeVar: () => false },
     R: { liste: null, degisB: opener }, TURLER: ["image/png", "image/jpeg", "image/webp"], MAXB: 5e6, YEREL_N: 0,
-    boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz (renk)", "No media (colour)")),
+    boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz (renk)", "No media (color)")),
     kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => false, stokKilit: () => false, ilk4: () => "", tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))), tekilK: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))).toLocaleLowerCase("en-US"),
     sahneyeGit: (i) => K.git.push(i), slaytGit() {}, oynatYaz() {}, gorselYenile() {}, guncelle() {}, vidBirak() {} };
   const window = { addEventListener() {}, smcGeri: 0 };
@@ -203,7 +203,7 @@ test("b5) art arda Sonraki pencereyi kapatmaz: Bitti'ye dönüşten sonra 400 ms
   const durum = (x) => x.dlg().querySelectorAll("p.sr").find((p) => p.getAttribute("role") === "status").textContent;
   const t = ortam(); t.ac(4); t.q(".kr-degis-snr").click(); await bekle(40); assert.doesNotMatch(durum(t), /Son slayt/);
   t.q(".kr-degis-snr").click(); await bekle(40); assert.equal(durum(t), "7. slayt: Metin 7 · Görselsiz (renk). Son slayt; Bitti pencereyi kapatır.");
-  const e = ortam({ en: true }); e.ac(5); e.dlg().yay("keydown", { key: "ArrowRight" }); await bekle(40); assert.equal(durum(e), "Slide 7: Metin 7 · No media (colour). Last slide; Done closes this window.");
+  const e = ortam({ en: true }); e.ac(5); e.dlg().yay("keydown", { key: "ArrowRight" }); await bekle(40); assert.equal(durum(e), "Slide 7: Metin 7 · No media (color). Last slide; Done closes this window.");
   const v = ortam({ vid: true, n: 2 }); v.ac(0); v.q(".kr-degis-snr").click(); await bekle(40); assert.match(durum(v), /\. Son sahne; Bitti pencereyi kapatır\.$/);
   /* sonda açılınca da ilk 400 ms tık kapatmaz (açan çift tıkın ikinci tıkı) */
   const a = ortam(); a.ac(6); a.q(".kr-degis-snr").click(); assert.equal(a.dlg().open, true); a.ilerle(); a.q(".kr-degis-snr").click(); assert.equal(a.dlg().open, false);
@@ -296,10 +296,10 @@ test("b4) KC: pencere içindeki kit düğmesi kitin yazı rengini alır (taban b
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: tembel kurgu-degis.js f6 (studyo-kurgu.js MV), studyo-kurgu.js f39 + studyo-kurgu.css f13 Görsel + Video (TR + EN); eski yok", () => {
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f25',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f27',/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f94"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f96"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f41"], p);
     assert.ok(!h.includes("studyo-kurgu.js?v=f32") && !h.includes("studyo-kurgu.css?v=f7"), p);
   }

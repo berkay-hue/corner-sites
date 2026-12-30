@@ -97,9 +97,9 @@ test("1e) Video menüsü aynı: tek satırlı 'Bu kare (PNG)', ikinci satır ve 
 });
 
 /* ---------- 2) yer ---------- */
-test("2) hazırlanırken not satırı bilgi satırının yerine geçer: kutu dolgusu ve en az yüksekliği yok, gizlenen metin ekran okuyucuda kalır; yalnız Görsel", () => {
+test("2) hazırlanırken not satırının yeri ayrılı (dalga3c: ölçü satırı kalktı): kutu dolgusu ve en az yüksekliği yok, gizlenen metin ekran okuyucuda kalır; yalnız Görsel", () => {
   assert.match(BOLUM, /body\[data-studyo=gorsel\] \.kr-aktar-durum>\.kr-aktar-not\{min-height:0;padding:0;border:0;/);
-  assert.match(BOLUM, /:has\(>\.kr-aktar-not:not\(:empty\)\)>:is\(\.kr-aktar-bilgi,\.st-neden\),/); assert.ok(BOLUM.includes("clip-path:inset(50%)"));
+  assert.match(BOLUM, /\.kr-aktar-durum\{position:relative;min-height:var\(--ck-lh-12\)\}[\s\S]*:has\(>\.kr-aktar-not:not\(:empty\)\)>\.st-neden\{/); assert.ok(BOLUM.includes("clip-path:inset(50%)"));
   for (const s of BOLUM.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").slice(1).filter((x) => /\{/.test(x))) assert.ok(s.startsWith("body[data-studyo=gorsel] "), s);
   assert.ok(!KC.includes("gk2ux5"), "Video'nun CSS'i değişmez");
 });
@@ -166,15 +166,15 @@ test("5b) 'Görseli değiştir' kapanınca odak görünür bir düğmeye döner:
 });
 
 /* ---------- 6) bilgi satırı ---------- */
-test("6) bilgi satırı menüyü tekrar etmez: karuselde '1080×1350' (dalga2c), tek görselde '1080×1350 PNG'; PDF alt başlığı (karar 6) aynı", () => {
+test("6) alttaki bilgi satırı Görsel'de yok (dalga3c: ölçü önizlemenin üstünde); PDF alt başlığı (karar 6) aynı", () => {
   const y = (tek) => { const g = { VID: false, T: TR, EN: false, R: { aktarBilgi: {} }, st: { tek, t: { aspect: "4:5" }, sahneler: [{}, {}] }, M: MOTOR, KE: {}, oranYaz() {}, tekMi: () => tek }; vm.runInNewContext(fn(KU, "aktarBilgiYaz") + "\naktarBilgiYaz();", g); return g.R.aktarBilgi.textContent; };
-  assert.equal(y(false), "1080×1350"); assert.equal(y(true), "1080×1350 PNG"); assert.ok(!KU.includes("İndir’in yanındaki menüde"));
+  assert.equal(y(false), ""); assert.equal(y(true), ""); assert.ok(!KU.includes("İndir’in yanındaki menüde"));
   assert.equal(kur().R.indirB.textContent, "İndirPDF"); assert.equal(kur().R.indirB.getAttribute("aria-label"), "İndir, tüm slaytlar: PDF, 7 sayfa");
 });
 
 /* ---------- 7) sürüm ---------- */
 test("7) ?v: KU f82, KE f40 dört sayfada; GC f43 Görsel'de; tembel kurgu-degis f24", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f94", "studyo-kurgu-ek.js?v=f48"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f52"), p);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f96", "studyo-kurgu-ek.js?v=f48"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f54"), p);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f27',"));
 });

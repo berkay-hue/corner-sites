@@ -706,6 +706,15 @@ function kartKur(pn){
   var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));
   /* kvux9: pasifken tıklama gönderim yapmaz (kit aria-disabled tıklamayı zaten keser); neden görünür satırda, aria-describedby ile okunur */
   gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
+  /* dalga3c: hesapsızken neden satırı telefonda düğmenin bir ekran üstünde kalır; pasif düğmeye basınca satır görünür, odak "Hesap bağla"ya
+     geçer. Kit pasif düğmenin tıklamasını document yakalamasında keser, bu yüzden window'da dinlenir; kart sayfadan çıktıysa dinleyici düşer */
+  var hesKilit=false;
+  function hesGit(e){
+    if(!k.isConnected){window.removeEventListener('click',hesGit,true);return}
+    if(!hesKilit||!gb.contains(e.target))return;
+    var a=hesP.querySelector('a');if(a)a.focus({preventScroll:true,focusVisible:true});gorun(hesP);
+  }
+  if(!GENEL&&window.addEventListener)window.addEventListener('click',hesGit,true);
   /* Yayın kuyruğunda aç (kvux9; eski adı "Kuyrukta planla"): çıktı tarayıcıda saklanır (IndexedDB 'smc-ek', studyo-kurgu.js ekKaydet) ve
      yayın kuyruğunun formu ?ek=<id> ile bu medya seçili açılır; tarih, kanal ve biçim orada seçilir. Bu adımda sunucuya bir şey gitmez.
      Sayfa değiştiği için simge dış bağlantı (metnin ardında) */
@@ -1110,7 +1119,8 @@ function kartKur(pn){
   }
   /* kv2ux5: açık otomatik kanal var ama hiçbirine hesap bağlı değil → çiplerin altında "Hesap bağla" (gönderim beklemeden). Yalnız Video ve
      Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş).
-     hesapNo: yalnız son okumanın cevabı yazılır (sekmeye art arda dönünce geç gelen eski cevap yenisini ezmesin) */
+     hesapNo: yalnız son okumanın cevabı yazılır (sekmeye art arda dönünce geç gelen eski cevap yenisini ezmesin).
+     dalga3c: satır açılıp kapanınca Yayınla'nın pasifliği de tazelenir (gonderDurum); gönderim sürerken pasifYap(false) tazeler */
   var hesapNo=0;
   function hesapYaz(pl){
     var ad=Object.keys(pl);hesapNo++;hesP.hidden=true;hesapYenile=null;if(GENEL||!ad.length)return;
@@ -1119,7 +1129,7 @@ function kartKur(pn){
       var yok=!!l&&!hesapVar(l,ad);
       if(yok&&!hesP.firstChild){var a=yolBag('not_connected');hesP.appendChild(d.createTextNode(T('Otomatik paylaşım için bağlı hesabın yok. ','You have no connected account for auto-posting. ')));hesP.appendChild(a)}
       if(!yok&&odakta(hesP)&&ui.ilk)ui.ilk.focus({preventScroll:true});
-      hesP.hidden=!yok;otoDby(hesP.id,yok);girisYaz();
+      hesP.hidden=!yok;otoDby(hesP.id,yok);girisYaz();gonderDurum();
     })}
     hesapYenile=bak;bak();
   }
@@ -1201,16 +1211,20 @@ function kartKur(pn){
      düğmeye (kayıt zaten olmaz, ses nedeni yazılmaz). Yayınla seslendirmede pasif olmaz (amber birincil; kanal ve biçim nedeni kendi):
      tıklanınca kapı (gonder → KS.sesHazirMi) kayıt başlatmaz, aynı sözü S.durum ile duyurur (hata satırı yazılmaz: bekleme hata değil).
      Seslendirme başlayınca/bitince KS.sesIzle haber verir; kart DOM'dan çıktıysa dinleyici düşer */
+  /* dalga3c: hiçbir otomatik kanala hesap bağlı değilken (hesP görünür) yalnız otomatik kanal seçiliyse Yayınla da pasif: istek sunucuda zaten
+     reddedilirdi. Neden, çiplerin altındaki "Hesap bağla" satırı; düğme ona aria-describedby ile bağlanır, ikinci cümle yazılmaz. Hızlı paylaş
+     kanalı da seçiliyse açık kalır (hesapsız kanal sonuçta "Hesap bağla" ile yazılır). Hesap okunamadıysa satır yok, düğme açık */
   function sesSurer(){return !GORSEL&&!!pb&&!!c.KS&&typeof c.KS.sesSuruyor==='function'&&c.KS.sesSuruyor()}
   function gonderDurum(){
     if(is)return;
-    var m=fmtYok?fmtSoz()
-      :!secili().length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
+    var sl=secili(),m=fmtYok?fmtSoz()
+      :!sl.length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
+    var hy=!m&&!hesP.hidden&&!elleL(sl).length;hesKilit=hy;
     var mk=!fmtYok&&sesSurer()?c.KS.sesNeden('gonder'):'';
     if(nedenG.textContent!==m)nedenG.textContent=m;if(nedenK.textContent!==mk)nedenK.textContent=mk;
     var ar=m&&mk?' ':'';if(nedenA.textContent!==ar)nedenA.textContent=ar;
     nedenP.hidden=!!giden||!(m||mk);
-    c.pasif(gb,!!m);dby(gb,nedenG.id,!!m);dby(gb,nedenK.id,!!mk);
+    c.pasif(gb,!!m||hy);dby(gb,nedenG.id,!!m);dby(gb,hesP.id,hy);dby(gb,nedenK.id,!!mk);
     if(pb){c.pasif(pb,fmtYok||!!mk);dby(pb,nedenG.id,fmtYok);dby(pb,nedenK.id,!!mk)}
   }
   if(!GORSEL&&pb&&c.KS&&typeof c.KS.sesIzle==='function')c.KS.sesIzle(function(){if(!k.isConnected)return false;gonderDurum()});
@@ -1260,7 +1274,8 @@ function kartKur(pn){
      kopyalamayla ilgili sözleri ve düğmeleri yeniler; bağlantılar ve indirme düğmeleri yerinde kalır, odak oynamaz, yeniden duyurulmaz */
   function hizliYaz(l,dosyalar,metin,pdf){
     while(hz.firstChild)hz.removeChild(hz.firstChild);
-    var hh=el('h4','kr-yy-hz-baslik',T('Hızlı paylaş','Quick share'));hh.id=on+'hz-h';hz.appendChild(hh);
+    /* dalga3c: Video ve Görsel'de çip grubunun başlığı da "Hızlı paylaş"; kutununki yalnız adı olarak kalır (aria-labelledby), ikinci kez yazılmaz */
+    var hh=el('h4',GENEL?'kr-yy-hz-baslik':'sr',T('Hızlı paylaş','Quick share'));hh.id=on+'hz-h';hz.appendChild(hh);
     var metinAl=function(){return GENEL?metin:ta.value},bos=!metinAl().trim(),yz=[];
     var cok=dosyalar.length>1,ad=dosyalar[0][1];
     /* metni açıklamanın dolu ya da boş oluşuna bağlı satır */

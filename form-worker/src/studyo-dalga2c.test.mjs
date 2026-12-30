@@ -136,9 +136,9 @@ test("3b) araya giren işin kilidini açmaz; yalnız kendi pasif yaptığını a
   b.removeAttribute("aria-disabled"); o.api.hazirlik(true); o.st.mesgul = true; o.api.hazirlik(false); assert.ok(kilitli(o).every(Boolean));
   assert.match(KU, /ctx\.aktar=function\(fn\)\{.*m\[fn\]\(\)\},KE\.hazirlik\)\};/);
 });
-test("3c) karusel notunda yalnız ölçü; tek görselde PNG kalır", () => {
+test("3c) Görsel'de alttaki ölçü satırı yok (dalga3c: ölçü önizlemenin üstünde, biçim düğmenin rozetinde)", () => {
   const s = fn(KU, "aktarBilgiYaz"), yaz = (tek) => { const c = { VID: false, st: { tek, t: { aspect: "4:5" } }, M: { aspects: { "4:5": [1080, 1350] } }, R: { aktarBilgi: { textContent: "" } }, KE: {}, T: (a) => a, tekMi: () => tek }; vm.runInNewContext(s + "\naktarBilgiYaz();", c); return c.R.aktarBilgi.textContent; };
-  assert.equal(yaz(false), "1080×1350"); assert.equal(yaz(true), "1080×1350 PNG");
+  assert.equal(yaz(false), ""); assert.equal(yaz(true), "");
 });
 
 /* ---------- 4) seçilen slaytın kartı ---------- */
@@ -165,6 +165,6 @@ test("5) .kr-aktar, -h ve -d kuralları yok ve bu sınıfları basan kod yok; ku
 test("6) ?v: yükleyen her sayfada yeni sürüm (TR + EN)", () => {
   const say = (l, s) => { for (const p of l) assert.ok(oku(p).includes("/assets/" + s), p + " " + s); };
   const GV = ["video.html", "gorsel.html", "en/video.html", "en/visual.html"];
-  for (const s of ["studyo-kurgu.js?v=f94", "studyo-kurgu-ek.js?v=f48", "studyo-kurgu.css?v=f41", "studyo-kurgu-yayin.js?v=f51"]) say(GV, s);
-  say(["ai-video.html", "en/ai-video.html"], "aivideo.css?v=f73"); say(["editor.html", "en/editor.html"], "editor.css?v=f31"); say(["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"], "studyo-kurgu-yayin.js?v=f51");
+  for (const s of ["studyo-kurgu.js?v=f96", "studyo-kurgu-ek.js?v=f48", "studyo-kurgu.css?v=f41", "studyo-kurgu-yayin.js?v=f53"]) say(GV, s);
+  say(["ai-video.html", "en/ai-video.html"], "aivideo.css?v=f73"); say(["editor.html", "en/editor.html"], "editor.css?v=f31"); say(["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"], "studyo-kurgu-yayin.js?v=f53");
 });
