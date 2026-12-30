@@ -51,14 +51,14 @@ function kur({ genis = false, tek = false, en = false, oran = "4:5", sahneler = 
   const d = { activeElement: null, getElementById: (id) => kok.hepsi().find((e) => e.id === id) || null };
   const c = { VID: false, MOD: "gorsel", UZ_MET: 70, UZ_ALT: 120, el, dugme, d, Math, String, GENIS: { matches: genis }, R: {}, cizim: [], boy: [], window: { scrollBy() {} }, T: (t, e) => (en ? e : t), S: { durum: (m) => duy.push(m) },
     M: { aspects: { "4:5": [1080, 1350], "1:1": [1080, 1080], "16:9": [1920, 1080], "9:16": [1080, 1920] }, drawSlide: (ctx, p, i) => c.cizim.push([ctx.tuval, i]) },
-    proje: () => ({}), boyut: (cv, a, w) => c.boy.push([cv, Math.round(w * 10) / 10]), st: { t: { aspect: oran }, slayt: 0, tek, sahneler: sahneler.map((s) => ({ text: "", sub: "", ...s })) }, koruCiz: (k, f) => f() };
+    proje: () => ({}), boyut: (cv, a, w) => c.boy.push([cv, Math.round(w * 10) / 10]), st: { t: { aspect: oran }, slayt: 0, tek, sahneler: sahneler.map((s) => ({ text: "", sub: "", ...s })) }, koruCiz: (k, f) => f(), dby() {} };
   c.listeCiz = () => { c.R.liste.textContent = ""; c.st.sahneler.forEach((s, i) => { const li = el("li", "kr-sahne-o"); li.setAttribute("data-i", i);
     if (!tek) li.appendChild(el("div", "kr-so-ust")).appendChild(el("h4"));
     for (const x of ["m", "a"]) { const k = li.appendChild(el("div", "kr-yazi")), t = k.appendChild(el("textarea")), n = k.appendChild(el("p", "kr-yazi-not")); t.id = `kr-gorsel-${x}-${i}`; n.hidden = !(x === "a" && s.sub.length > 120); }
     c.R.liste.appendChild(li); }); };
   c.R.liste = kok.appendChild(el("ol"));
   const g = kok.appendChild(el("details")); g.open = acik; c.R.canliT = g.appendChild(el("canvas", "kr-canli-tasarim"));
-  vm.runInNewContext(["yerTut", "canliAc", "canliEsik", "canliTak", "canliYaz", "canliCiz", "tasarimCiz", "tasarimOran", "uzunNot", "uzunOzetKur", "uzunlar", "uzunOzetYaz", "kesikCiz", "kesikYaz", "listeKur"].map(islev).join("\n") + "\n" + satir("var KESIK="), c);
+  vm.runInNewContext(["yerTut", "canliAc", "canliEsik", "canliTak", "canliYaz", "canliCiz", "tasarimCiz", "tasarimOran", "uzunNot", "uzunOzetKur", "uzunlar", "uzunOzetYaz", "kesikCiz", "kesikYaz", "oneriSayac", "listeKur"].map(islev).join("\n") + "\n" + satir("var KESIK=") + satir("var KESILEN="), c);
   kok.appendChild(c.uzunOzetKur()); c.listeKur();
   c.tuval = () => c.R.liste.hepsi().filter((e) => e.tagName === "CANVAS"); c.etkin = () => c.R.liste.cocuk.filter((l) => l.var_("kr-etkin")).map((l) => +l.attrs["data-i"]);
   return Object.assign(c, { duy, grup: g });
@@ -113,10 +113,18 @@ test("4) iç boşluk 390'da --s3, geniş kartta --s4; başlık satırı kendi y�
   for (const h of ["video.html", "en/video.html"]) assert.ok(!oku(h).includes("studyo-gorsel.css"), h);
 });
 
+test("4b) dar ekranda önizleme satırı kart içinde yapışık, odaktaki alan altında durur; alçak pencerede brif bandı yapışmaz; yüksek karşıtlıkta eksi boşluk yok", () => {
+  const dar = BOLUM.slice(BOLUM.indexOf("@media (max-width:1023px){"), BOLUM.indexOf("@media (max-width:1023px) and (max-height:520px){"));
+  assert.match(dar, /\.kr-so-ust\.kr-canli-var\{position:sticky;top:var\(--gs-yapis\);z-index:var\(--ck-z-ust\)/); assert.match(dar, /\.kr-sahne-o>\.kr-canli\{position:sticky/); assert.match(dar, /width:100%;height:4\.5rem;max-width:none;object-fit:contain/); assert.match(dar, /:is\(textarea,\.kr-vurgula\)\{scroll-margin-top:/);
+  const alcak = BOLUM.slice(BOLUM.indexOf("(max-height:520px){")); assert.match(alcak, /\.st-brif\{position:static\}/); assert.match(alcak, /--gs-yapis:var\(--st-ust,48px\)/);
+  const fc = BOLUM.slice(BOLUM.lastIndexOf("@media (forced-colors:active){")); assert.match(fc, /\.kr-so-ust\{margin-block:0\}/); assert.match(fc, /\.kr-vurgula\{margin-block:0\}/);
+  assert.match(BOLUM, /\.kr-vurgula:focus-visible::after\{[^}]*outline:var\(--odak-kalin\) solid var\(--focus\)\}/);
+});
+
 /* ---------- 5) uzun metin ---------- */
 const U = "x".repeat(71), A = "y".repeat(121);
 test("5a) tek özet: kaç slaytta uzun olduğunu ve ilkine götüren düğmeyi yazar; 1'de tekil; 0'da ve tek görselde gizli; canlı bölge değil", () => {
-  for (const [sah, tr, trB, en, enB] of [[[{}, { text: U }, { sub: A }, { text: U, sub: A }], "3 slaytta metin uzun.", "İlkine git", "Text is long on 3 slides.", "Go to the first"], [[{ text: U }, {}], "1 slaytta metin uzun.", "Slayta git", "Text is long on 1 slide.", "Go to it"]])
+  for (const [sah, tr, trB, en, enB] of [[[{}, { text: U }, { sub: A }, { text: U, sub: A }], "3 slaytta metin uzun.", "İlkine git", "3 slides have long text.", "Go to first"], [[{ text: U }, {}], "1 slaytta metin uzun.", "Slayta git", "1 slide has long text.", "Go to slide"]])
     for (const e of [false, true]) { const c = kur({ en: e, sahneler: sah }); assert.equal(c.R.uzunOzet.hidden, false); assert.equal(c.R.uzunMetin.textContent, e ? en : tr); assert.equal(c.R.uzunB.textContent, e ? enB : trB); assert.equal(c.R.uzunOzet.attrs.role, "note"); assert.equal(c.R.uzunOzet.getAttribute("aria-live"), null); }
   assert.equal(kur({ sahneler: [{ text: "x".repeat(70), sub: "y".repeat(120) }] }).R.uzunOzet.hidden, true, "sınırın kendisi uzun değil");
   assert.equal(kur({ tek: true, sahneler: [{ text: U }] }).R.uzunOzet.hidden, true);
@@ -126,7 +134,8 @@ test("5a) tek özet: kaç slaytta uzun olduğunu ve ilkine götüren düğmeyi y
 test("5b) düğme ilk uzun alana götürür: önce Ekran metni, o kısaysa Alt satır", () => {
   for (const [s, id] of [[{ text: U, sub: A }, "kr-gorsel-m-1"], [{ sub: A }, "kr-gorsel-a-1"]]) {
     const c = kur({ sahneler: [{}, s, { text: U }] }); c.R.uzunB.click();
-    assert.deepEqual(c.R.liste.hepsi().filter((e) => e.odak).map((e) => e.id), [id]); assert.equal(c.d.getElementById(id).kaydi.block, "center");
+    assert.deepEqual(c.R.liste.hepsi().filter((e) => e.odak).map((e) => e.id), [id]); const t = c.d.getElementById(id), li = t.closest("li"); assert.equal(li.kaydi.block, "start", "kartın başı ve önizleme görünür"); assert.equal(t.kaydi.block, "nearest");
+    const g = kur({ genis: true, sahneler: [{}, s] }); g.R.uzunB.click(); assert.equal(g.d.getElementById(id).kaydi.block, "center"); assert.equal(g.d.getElementById(id).closest("li").kaydi, undefined);
   }
 });
 test("5c) alan notu iki alanda da aynı kısa cümle; uyarı tonu yalnız kesilince, not yalnız etkin kartta", () => {
@@ -153,11 +162,27 @@ test("5e) kesilince alan notu değişir, düzelince geri döner; yalnız yazıla
   assert.ok(islev("kucukler").includes("if(VID)M.drawSlide(cv.getContext('2d'),p,i);else kesik[i]=kesikCiz(cv.getContext('2d'),p,i)") && islev("kucukler").includes("if(!VID)kesikYaz(kesik);"));
 });
 
+test("5f) Alt satır eşiği yazarken tek cümle duyurulur: kesildiyse kesik notu, değilse uzun notu; Ekran metni hemen duyurulur", () => {
+  for (const kes of [true, false]) {
+    const c = kur({ sahneler: [{}] }), k = c.R.liste.cocuk[0].cocuk[2], ta = k.cocuk[0], n = k.cocuk[1], say = el("span"); c.d.activeElement = ta; ta.value = A; n.textContent = c.uzunNot("a");
+    c.oneriSayac(ta, say, n, 120, "Alt satır", true); assert.deepEqual(c.duy, [], "çizim beklenir");
+    c.kesikYaz([kes]); c.kesikYaz([kes]); assert.deepEqual(c.duy, ["Alt satır: " + (kes ? "Sonu kesildi; kısaltırsan tamamı görünür." : "Kısaltırsan daha büyük görünür.")]);
+  }
+  const c = kur({ sahneler: [{}] }), k = c.R.liste.cocuk[0].cocuk[1]; k.cocuk[0].value = U; c.oneriSayac(k.cocuk[0], el("span"), k.cocuk[1], 70, "Ekran metni", true); assert.equal(c.duy.length, 1);
+  const g = kur({ sahneler: [{}] }), a = g.R.liste.cocuk[0].cocuk[2]; g.d.activeElement = a.cocuk[0]; a.cocuk[0].value = A; g.oneriSayac(a.cocuk[0], el("span"), a.cocuk[1], 120, "Alt satır", true);
+  a.cocuk[0].value = "kısa"; g.oneriSayac(a.cocuk[0], el("span"), a.cocuk[1], 120, "Alt satır", true); g.kesikYaz([false]); assert.deepEqual(g.duy, [], "çizimden önce kısaldıysa sessiz");
+});
+test("5g) taşıma sonrası kesik notu listeyle birlikte, yeniden duyurulmadan gelir", () => {
+  const c = kur({ sahneler: [{ sub: A }, {}] }); c.kesikYaz([true, false]); c.st.sahneler.reverse(); c.listeKur();
+  const k = (i) => c.R.liste.cocuk[i].cocuk[2]; assert.ok(!k(0).var_("kr-kesik")); assert.ok(k(1).var_("kr-kesik")); assert.equal(k(1).cocuk[1].textContent, "Sonu kesildi; kısaltırsan tamamı görünür."); assert.deepEqual(c.duy, []);
+  assert.ok(islev("listeKur").includes("if(!VID)kesikYaz()"), "Video değişmez");
+});
+
 /* ---------- 6) sınırlar ve sürüm ---------- */
-test("6) karakter sınırları aynı (160/240, açıklama 2200); CSS yalnız Görsel'in dosyasında; ?v f76/f40", () => {
+test("6) karakter sınırları aynı (160/240, açıklama 2200); CSS yalnız Görsel'in dosyasında; ?v f77/f41", () => {
   assert.ok(KU.includes("s.text,UZ_MET,160,2,") && KU.includes("s.sub,UZ_ALT,240,2,") && /2200/.test(KU));
   assert.ok(!oku("assets/studyo-kurgu.css").includes("gk2ux6"));
   assert.ok(BOLUM.includes("body[data-studyo=gorsel] .kr-vurgula:focus-visible{position:relative;z-index:var(--ck-z-ust)}"), "odak halkası alanın üstünde");
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f76"), p);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f40"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f77"), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f41"), p);
 });

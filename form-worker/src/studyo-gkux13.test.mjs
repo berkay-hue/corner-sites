@@ -49,7 +49,7 @@ const el = (tag, cls, metin) => { const e = new E(tag, cls); if (metin != null) 
 /* yaziAlani + oneriSayac + uzunNot + dby gerçek kaynaktan; S.durum duyuruları toplanır */
 function alan({ tur = "m", vid = false, en = false, deger = "", oneri = 70, max = 160 } = {}) {
   const duy = [];
-  const g = { el, MOD: vid ? "video" : "gorsel", VID: vid, T: en ? TEN : T, R: {}, st: null, S: { durum: (m) => duy.push(m) }, tekil: (i) => "Slayt " + (i + 1),
+  const g = { el, MOD: vid ? "video" : "gorsel", VID: vid, T: en ? TEN : T, R: {}, UZ_ALT: 120, st: null, S: { durum: (m) => duy.push(m) }, tekil: (i) => "Slayt " + (i + 1),
     guncelle() {}, sesOto() {}, uzunOzetYaz() {} /* gk2ux6: listenin üstündeki özet, davranışı studyo-gk2ux6 */, setTimeout: () => 0, clearTimeout() {}, Array };
   vm.runInNewContext(DBY + fn("function uzunNot(") + fn("function oneriSayac(") + fn("function yaziAlani(") + "function vurgulaDugme(){return el('button','kr-vurgula')}" /* davranışı studyo-kv2ux6 */ +
     `\nthis.k=yaziAlani(0,${JSON.stringify(tur)},${JSON.stringify(en ? (tur === "m" ? "Screen text" : "Sub line") : (tur === "m" ? "Ekran metni" : "Alt satır"))},${JSON.stringify(deger)},${oneri},${max},2,function(){});`, g);
@@ -182,7 +182,7 @@ test("g1) ?v: studyo-kurgu.js f39 + studyo-kurgu.css f13 yalnız Görsel + Video
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f76"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f33"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f77"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f33"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });

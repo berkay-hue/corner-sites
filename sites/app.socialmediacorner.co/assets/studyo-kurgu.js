@@ -1205,7 +1205,7 @@ var KESIK=T('Sonu kesildi; kısaltırsan tamamı görünür.','The end is cut of
 /* gkux13 (GR-A3-5, O9 yumuşak sınır): Ekran metni (UZ_MET) ve Alt satır (UZ_ALT) öneri sınırıdır, hata değil. Aşınca sayaç (Video'da uyarı tonu, .kr-sayac-uzun)
    öne çıkar, altında motorun gerçek davranışı yazar: studyo-motor.js fit() yazıyı sığana dek (minSize'a kadar) küçültür, kaç karakterde başladığı şablona ve
    orana göre değişir ("küçülebilir"); alt satır o boyda da sığmazsa sonu "…" ile kesilir. Ekran metni 160 karakter içinde kesilmiyor (beş şablon × üç oran ölçüldü).
-   Not canlı bölge değil: eşik aşıldığı an S.durum ile bir kez duyurulur (duyur yalnız yazarken), alan notu aria-describedby ile okur.
+   Not canlı bölge değil: eşik aşıldığı an S.durum ile bir kez duyurulur (duyur yalnız yazarken), alan notu aria-describedby ile okur (Görsel'de Alt satır: kesikYaz).
    Sayım O9: UTF-16 .length, maxLength ile aynı ölçü (emoji 2 sayılır; sayaç 160'ta durmayı açıklar). Sınır değerleri ve maxLength aynı. */
 function uzunNot(tur){
   if(!VID)return T('Kısaltırsan daha büyük görünür.','Shorter text shows larger.');
@@ -1217,7 +1217,9 @@ function oneriSayac(ta,say,not,max,etiket,duyur){
   say.textContent=n+' / '+max;say.classList.toggle('kr-sayac-uzun',uzun);
   if(uzun===once)return;
   not.hidden=!uzun;dby(ta,not.id,uzun);
-  if(uzun&&duyur)S.durum(etiket+': '+not.textContent);
+  if(!uzun||!duyur)return;
+  /* Görsel'in Alt satırı: kesilip kesilmediği çizimde belli olur; tek cümleyi kesikYaz duyurur */
+  if(!VID&&max===UZ_ALT)R.altDuy=ta;else S.durum(etiket+': '+not.textContent);
 }
 /* gk2ux6: uzun metinli slaytların tek özeti + ilkine götüren düğme. Canlı bölge değil: sınır aşıldığı an oneriSayac bir kez duyurur. Tek görselde yok */
 function uzunOzetKur(){
@@ -1226,15 +1228,18 @@ function uzunOzetKur(){
   b.addEventListener('click',function(){
     var i=uzunlar()[0],s=st.sahneler[i];if(!s)return;
     var t=R.liste.querySelector('[data-i="'+i+'"] #kr-'+MOD+'-'+(String(s.text||'').length>UZ_MET?'m':'a')+'-'+i);if(!t)return;
-    t.focus({preventScroll:true});t.scrollIntoView({block:'center'});
+    t.focus({preventScroll:true});
+    if(GENIS&&GENIS.matches){t.scrollIntoView({block:'center'});return}
+    /* dar ekranda kartın başı (canlı önizleme) da görünür */
+    t.closest('li').scrollIntoView({block:'start'});t.scrollIntoView({block:'nearest'});
   });
   return k;
 }
 function uzunlar(){var a=[];st.sahneler.forEach(function(s,i){if(String(s.text||'').length>UZ_MET||String(s.sub||'').length>UZ_ALT)a.push(i)});return a}
 function uzunOzetYaz(){
   var k=R.uzunOzet;if(!k||!st)return;var n=st.tek?0:uzunlar().length;
-  if(n){R.uzunMetin.textContent=T(n+' slaytta metin uzun.',n===1?'Text is long on 1 slide.':'Text is long on '+n+' slides.');
-    R.uzunB.textContent=n===1?T('Slayta git','Go to it'):T('İlkine git','Go to the first')}
+  if(n){R.uzunMetin.textContent=T(n+' slaytta metin uzun.',n===1?'1 slide has long text.':n+' slides have long text.');
+    R.uzunB.textContent=n===1?T('Slayta git','Go to slide'):T('İlkine git','Go to first')}
   if(k.hidden===!n)return;
   /* kutu listenin üstünde belirir ya da kalkar: yazılan alan yerinden oynamasın */
   var a=d.activeElement;yerTut(R.liste&&R.liste.contains(a)?a:null,function(){k.hidden=!n});
@@ -1246,16 +1251,20 @@ function kesikCiz(c,p,i){
   try{M.drawSlide(c,p,i)}finally{delete c.fillText}
   return say>(String(s.text||'')+' '+String(s.sub||'')).split(/\s+/).filter(function(t){return t==='…'}).length;
 }
+/* son çizimin sonucu slaytla birlikte taşınır: liste yeniden kurulunca (taşıma, silme) not sönüp geri gelmez. kesik yoksa saklanan sonuç sessizce yazılır */
+var KESILEN=new WeakMap();
 function kesikYaz(kesik){
   if(!R.liste)return;
   st.sahneler.forEach(function(s,i){
+    if(kesik)KESILEN.set(s,!!kesik[i]);
     var ta=d.getElementById('kr-'+MOD+'-a-'+i),k=ta&&ta.parentNode,n=k&&k.querySelector('.kr-yazi-not');if(!n)return;
-    var v=!!kesik[i]&&!n.hidden;if(v===k.classList.contains('kr-kesik'))return;
-    k.classList.toggle('kr-kesik',v);n.textContent=v?KESIK:uzunNot('a');
-    if(v&&d.activeElement===ta)S.durum(T('Alt satır','Sub line')+': '+KESIK);
+    var v=!!KESILEN.get(s)&&!n.hidden,yeni=v!==k.classList.contains('kr-kesik'),bekler=!!kesik&&R.altDuy===ta;
+    if(bekler)R.altDuy=null;
+    if(yeni){k.classList.toggle('kr-kesik',v);n.textContent=v?KESIK:uzunNot('a')}
+    if(kesik&&!n.hidden&&d.activeElement===ta&&(bekler||yeni&&v))S.durum(T('Alt satır','Sub line')+': '+n.textContent);
   });
 }
-function listeKur(){koruCiz(R.liste,listeCiz);canliTak();uzunOzetYaz()}
+function listeKur(){koruCiz(R.liste,listeCiz);canliTak();uzunOzetYaz();if(!VID)kesikYaz()}
 function listeCiz(){
   var ol=R.liste;ol.textContent='';var n=st.sahneler.length;
   st.sahneler.forEach(function(s,i){
