@@ -16,14 +16,22 @@ test("1) bildirim yapışkan bandın üstünde: bant boyu, bandı büyüten uyar
   assert.ok(g, "<1024 bloğunda bildirim kuralı var");
   const alt = g.slice(0, g.indexOf("}"));
   assert.match(alt, /^bottom:calc\(/);
-  for (const p of ["var(--vd-alt,0px)", "var(--vd-bant-h)", "var(--vd-ek,0px)", "env(safe-area-inset-bottom,0px)", "var(--cerez-h,0px)", "var(--s2)"]) assert.equal(say(alt, p), 1, p);
+  for (const p of ["var(--vd-alt,0px)", "var(--vd-bant-h)", "var(--vd-ek)", "env(safe-area-inset-bottom,0px)", "var(--cerez-h,0px)", "var(--s2)"]) assert.equal(say(alt, p), 1, p);
   assert.match(blok(TEL), /\n {2}html\{--vd-alt:var\(--alt-bar\)\}/, "≤860 alt sekme çubuğu da eklenir");
   assert.doesNotMatch(blok(DAR), /--vd-alt:/, "861–1023'te alt sekme çubuğu yok");
 });
 
 test("1) bandın içinde görünen uyarı ya da not varsa pay büyür (plan uyarısı, #form-not, e-posta doğrulama notu)", () => {
-  assert.ok(VC.includes("\nhtml:has(.vd-bant>:is(.ck-uyari,.not):not(:empty,[hidden])){--vd-ek:var(--vd-uyari-h)}"));
+  assert.ok(VC.includes("--vd-ek:calc(var(--vd-ek-u,0px) + var(--vd-ek-d,0px) + var(--vd-ek-n,0px))}"), "paylar toplanır (iki not birlikte görünebilir)");
+  for (const k of ["html:has(#st-kota-uyari:not([hidden])){--vd-ek-u:var(--vd-uyari-h)}", "html:has(#st-dogrula-not:not([hidden])){--vd-ek-d:var(--vd-not-h)}", "html:has(#form-not:not(:empty,[hidden])){--vd-ek-n:var(--vd-not-h)}"]) assert.equal(say(VC, "\n" + k), 1, k);
   for (const h of ["video.html", "en/video.html"]) assert.match(oku(h), /class="vd-bant">\s*<button[^>]*id="uret"[\s\S]*?<\/button>\s*<p class="not" id="form-not" role="alert"><\/p>\s*<\/div>/, h);
+});
+
+test("1) kaydırma payı bildirimle aynı toplamı okur: not görünürken Tab odağı bandın altında kalmaz (WCAG 2.4.11)", () => {
+  const paylar = VC.match(/scroll-padding-bottom:calc\([^;}]*var\(--vd-bant-h\)[^;}]*/g) || [];
+  assert.equal(paylar.length, 2, "<1024 ve ≤860 blokları");
+  for (const p of paylar) assert.equal(say(p, "var(--vd-ek)"), 1, p);
+  assert.doesNotMatch(VC, /#st-kota-uyari[^{}]*\{[^}]*scroll-padding-bottom/, "ayrı uyarı kuralı kalmadı");
 });
 
 test("1) eski yer korunur: klavye açıkken (≤500 px), kompakt kipte, kilitli formda ve hak duvarında kural yok", () => {
@@ -45,7 +53,7 @@ test('3) "devamı" dokunma alanı 44 px; satır içi kalır, satır boyu değiş
   for (const p of ['content:""', "position:absolute", "top:50%", "left:50%", "width:max(100%,var(--dokunma))", "height:var(--dokunma)", "transform:translate(-50%,-50%)"]) assert.ok(a.includes(p), p);
 });
 
-test("?v: studyo-video.css f50, studyo-araclar.css f16 (TR + EN), eskisi kalmadı", () => {
-  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f50"), 1, h); assert.equal(say(t, "studyo-video.css?v=f49"), 0, h); }
-  for (const h of ["reels-kanca-uretici.html", "instagram-aciklama-uretici.html", "en/reels-hook-generator.html", "en/instagram-caption-generator.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-araclar.css?v=f16"), 1, h); assert.equal(say(t, "studyo-araclar.css?v=f15"), 0, h); }
+test("?v: studyo-video.css f51, studyo-araclar.css f17 (TR + EN), eskisi kalmadı", () => {
+  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f51"), 1, h); assert.equal(say(t, "studyo-video.css?v=f50"), 0, h); }
+  for (const h of ["reels-kanca-uretici.html", "instagram-aciklama-uretici.html", "en/reels-hook-generator.html", "en/instagram-caption-generator.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-araclar.css?v=f17"), 1, h); assert.equal(say(t, "studyo-araclar.css?v=f16"), 0, h); }
 });

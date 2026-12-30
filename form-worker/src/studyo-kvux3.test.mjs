@@ -186,12 +186,12 @@ test("A3 bant CSS: kutular varsayılan display:contents; <1024 ilk ekranda yaln�
   const y = medya(VC, "@media (max-width:1023px) and (min-height:501px){");
   assert.ok(y.includes(IK + ".vd-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}"));
   assert.ok(y.includes('html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + '), "kaydırma payı bant kadar");
-  assert.ok(y.includes('html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + var(--vd-uyari-h) + '), "plan uyarısı bantta iken pay artar");
+  assert.ok(y.includes("scroll-padding-bottom:calc(var(--vd-bant-h) + var(--vd-ek) + ") && VC.includes("\nhtml:has(#st-kota-uyari:not([hidden])){--vd-ek-u:var(--vd-uyari-h)}"), "plan uyarısı bantta iken pay artar");
   const a = medya(VC, "@media (max-width:860px) and (min-height:501px){");
   assert.ok(a.includes(IK + ".vd-bant{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}"), "≤860 alt sekme çubuğunun üstünde");
   assert.ok(a.includes("scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + "));
   // bant yüksekliği: 48 px düğme + 2 × 8 px iç boşluk + 1 px çizgi = 65 ≤ 80 (boş #form-not görünmez)
-  assert.ok(VC.includes('html:has(>body[data-studyo="video"]){--vd-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);--vd-uyari-h:calc(var(--s9) * 3)}'));
+  assert.ok(VC.includes('html:has(>body[data-studyo="video"]){--vd-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);--vd-uyari-h:calc(var(--s9) + var(--s8) + var(--s7));'));
   const tk = oku("assets/tokens.css"), px = (ad) => +tk.match(new RegExp(`${ad}:(\\d+)px`))[1];
   assert.ok(px("--s-px48") + 2 * px("--s2") + 1 <= 80, "bant ≤ 80 px");
   assert.ok(VC.includes(B + ".st-gonder #form-not:empty{display:none}"), "boş not yer tutmaz");
@@ -249,6 +249,6 @@ test("amber: formda tek amber birincil (#uret); satır içi stil ve HTML dizesi 
 test("kvux3 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f50">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f51">'), ad);
   }
 });

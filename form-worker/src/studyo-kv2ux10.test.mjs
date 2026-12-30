@@ -1,6 +1,6 @@
 // kv2ux10 · Bekleme iskeleti ve iç temizlik (video.html + en/video.html + studyo-video.css; JS ve sunucu değişmez):
 // iskelet sonuca benzer (seçilen oranda bir kare + dört sahne satırı, aşama listesi yok); konu hatası görünürken ipucu gizli, sayaç sağda;
-// tekrar eden kurallar birleşti, dosya baytı artmadı. ?v: studyo-video.css f50.
+// tekrar eden kurallar birleşti, dosya baytı artmadı. ?v: studyo-video.css f51.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -66,6 +66,6 @@ test("temizlik: birleşen kurallar tek yerde, dosya önceki boyu (79754 bayt) a�
   assert.match(VC, /#d-sonuc \.st-sonuc-ust\{display:flex;flex-flow:row wrap;[^}]*gap:var\(--s1\) var\(--s3\);--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\);/);
 });
 
-test("?v: studyo-video.css f50 TR + EN; eski sürüm yok", () => {
-  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f50"], ad);
+test("?v: studyo-video.css f51 TR + EN; eski sürüm yok", () => {
+  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f51"], ad);
 });
