@@ -111,7 +111,8 @@ test("a1) karusel (TR + EN): pencerenin hiçbir metninde sahne/scene yok; şerit
   assert.equal(o.q(".kr-degis-serit").getAttribute("aria-label"), "Slaytlar");
   assert.equal(o.q(".kr-degis-sec-h").textContent, "Bu slayt için");
   assert.equal(o.q(".kr-degis-ipucu").textContent, "← → ile slaytlar arasında geç · Esc kapatır");
-  assert.equal(o.q(".kr-degis-begen").textContent.replace("✓", ""), "Bu slaytı beğendim");
+  /* kv2ux7: görünen metin kısa, tam ad aria-label */
+  assert.equal(o.q(".kr-degis-begen").textContent.replace("✓", ""), "Beğendim"); assert.equal(o.q(".kr-degis-begen").getAttribute("aria-label"), "Bu slaytı beğendim");
   assert.equal(o.q(".kr-degis-no").textContent, "1. slayt / 7");
   /* gezinince de (orta ve son slayt, beğenili) sahne yok */
   o.q(".kr-degis-snr").click(); o.q(".kr-degis-begen").click(); assert.doesNotMatch(o.tumMetin(), /sahne/i);
@@ -121,7 +122,8 @@ test("a1) karusel (TR + EN): pencerenin hiçbir metninde sahne/scene yok; şerit
   assert.equal(e.q(".kr-degis-serit").getAttribute("aria-label"), "Slides");
   assert.equal(e.q(".kr-degis-sec-h").textContent, "For this slide");
   assert.equal(e.q(".kr-degis-ipucu").textContent, "Use ← → to move between slides · Esc closes");
-  assert.equal(e.q(".kr-degis-begen").textContent.replace("✓", ""), "Keep this slide");
+  /* kv2ux7: görünen metin kısa, tam ad aria-label */
+  assert.equal(e.q(".kr-degis-begen").textContent.replace("✓", ""), "Keep"); assert.equal(e.q(".kr-degis-begen").getAttribute("aria-label"), "Keep this slide");
   for (let k = 0; k < 6; k++) e.q(".kr-degis-snr").click(); assert.doesNotMatch(e.tumMetin(), /scene/i);
 });
 
@@ -131,10 +133,12 @@ test("a2) Video (TR + EN): aynı pencere sahne der (slayt yok)", () => {
   assert.equal(o.q(".kr-degis-serit").getAttribute("aria-label"), "Sahneler");
   assert.equal(o.q(".kr-degis-sec-h").textContent, "Bu sahne için");
   assert.equal(o.q(".kr-degis-ipucu").textContent, "← → ile sahneler arasında geç · Esc kapatır");
-  assert.equal(o.q(".kr-degis-begen").textContent.replace("✓", ""), "Bu sahneyi beğendim");
+  /* kv2ux7: görünen metin kısa, tam ad aria-label */
+  assert.equal(o.q(".kr-degis-begen").textContent.replace("✓", ""), "Beğendim"); assert.equal(o.q(".kr-degis-begen").getAttribute("aria-label"), "Bu sahneyi beğendim");
   const e = ortam({ vid: true, n: 5, en: true }); e.ac(0);
   assert.doesNotMatch(e.tumMetin(), /slide/i); assert.equal(e.q(".kr-degis-sec-h").textContent, "For this scene");
-  assert.equal(e.q(".kr-degis-begen").textContent.replace("✓", ""), "Keep this scene");
+  /* kv2ux7: görünen metin kısa, tam ad aria-label */
+  assert.equal(e.q(".kr-degis-begen").textContent.replace("✓", ""), "Keep"); assert.equal(e.q(".kr-degis-begen").getAttribute("aria-label"), "Keep this scene");
 });
 
 /* ---------- b) tek kapatma ---------- */
@@ -221,7 +225,7 @@ test("c1) Bu slaytı beğendim: aria-pressed geçişli btn-cizgi + ✓ (basılı
   b = o.q(".kr-degis-begen");
   assert.equal(o.konum(), 2, "slayt değişmez"); assert.equal(o.st.sahneler[2].begen, true);
   assert.equal(b.getAttribute("aria-pressed"), "true"); assert.equal(b.querySelector(".kr-degis-begen-tik").hidden, false);
-  assert.equal(b.textContent, "✓Bu slaytı beğendim", "ad sabit; ✓ yalnız görsel işaret");
+  assert.equal(b.textContent, "✓Beğendim", "ad sabit; ✓ yalnız görsel işaret"); assert.equal(b.getAttribute("aria-label"), "Bu slaytı beğendim");
   assert.equal(o.doc.activeElement, b, "odak yeniden çizimde aynı düğmede");
   assert.ok(kare().querySelector(".kr-degis-tik"), "şeritte ✓"); assert.match(kare().getAttribute("aria-label"), / · hazır$/);
   b.click(); b = o.q(".kr-degis-begen");
@@ -293,11 +297,11 @@ test("b4) KC: pencere içindeki kit düğmesi kitin yazı rengini alır (taban b
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: tembel kurgu-degis.js f6 (studyo-kurgu.js MV), studyo-kurgu.js f39 + studyo-kurgu.css f13 Görsel + Video (TR + EN); eski yok", () => {
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f21',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f23',/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f79"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f33"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f81"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f35"], p);
     assert.ok(!h.includes("studyo-kurgu.js?v=f32") && !h.includes("studyo-kurgu.css?v=f7"), p);
   }
 });

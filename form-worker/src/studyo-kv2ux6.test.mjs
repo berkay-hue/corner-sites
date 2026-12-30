@@ -205,8 +205,8 @@ test("4) kart iç boşluğu yalnız Video'da; küçük resim en çok 92 px; tuva
   assert.equal(kural(VB + ".kr-canli-var>:is(.kr-gorsel-kucuk,.kr-medya-renk)"), "display:none");
   for (const x of ["'yukari',null", "'asagi',null", "'btn-hafif kr-ikon-d kr-sil','sil',null"]) assert.ok(islev("listeCiz").includes(x), x);
 });
-test("5) ?v: studyo-kurgu.js f79 ve studyo-kurgu.css f33 dört sayfada", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("/assets/studyo-kurgu.js?v=f79"), p); assert.ok(h.includes("/assets/studyo-kurgu.css?v=f33"), p); }
+test("5) ?v: studyo-kurgu.js f81 ve studyo-kurgu.css f35 dört sayfada", () => {
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("/assets/studyo-kurgu.js?v=f81"), p); assert.ok(h.includes("/assets/studyo-kurgu.css?v=f35"), p); }
 });
 
 test("4b dar kart (320): not düğmeleri aynı satırda kalır, 'Ekran metni' etiketi bölünmez", async () => {
