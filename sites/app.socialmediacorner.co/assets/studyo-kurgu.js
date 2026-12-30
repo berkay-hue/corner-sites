@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f5','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -1608,7 +1608,7 @@ function gorselSatir0(s,i){
    ←/→ ve Önceki/Sonraki sahne değiştirir; Esc, Kapat, Bitti ve tarayıcının Geri tuşu kapatır; odak açan düğmeye döner. */
 var DG=null,DG_T=0,YEREL_N=0;
 function medyaTur(s){return s.video&&s.video.hazir?'video':s.gorsel?(s.gorsel.kaynak==='varlik'?'varlik':s.gorsel.yerel?'yerel':'foto'):(s.bekleyen||s.vbekleyen)?'bekle':s.varlikYok?'silik':'yok'}
-function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğraf','Photo'):t==='yerel'?T('Kendi dosyan','Your file'):t==='varlik'?T('Kütüphanenden','From your library'):t==='silik'?kutYokMetni():t==='bekle'?T('Yükleniyor…','Loading…'):T('Görselsiz · renk','No media · colour')}
+function medyaAd(t){return t==='video'?T('Video','Video'):t==='foto'?T('Fotoğraf','Photo'):t==='yerel'?T('Kendi dosyan','Your file'):t==='varlik'?T('Kütüphanenden','From your library'):t==='silik'?kutYokMetni():t==='bekle'?T('Yükleniyor…','Loading…'):T('Görselsiz (renk)','No media (colour)')}
 /* kvux10 (AK-E1): görselsiz sahnenin karesi videodaki zeminin renginde (seçilen palet ya da şablonun varsayılanı); CSP uyumlu CSS değişkeni.
    Kart şablonu tuvali vurgu rengiyle boyar (palet zemini yalnız ortadaki kartta), kare de vurgu renginde. Palet ya da şablon değişince guncelle
    satırları yeniden kurmadan kareleri tazeler */
@@ -1620,7 +1620,7 @@ function medyaSatir(s,i){
   var u=t==='video'?s.video.poster:(t==='foto'||t==='yerel'||t==='varlik')?s.gorsel.thumb:'';
   if(u){var im=el('img','kr-gorsel-kucuk');im.src=u;im.alt='';im.width=44;im.height=44;im.decoding='async';k.appendChild(im)}
   else{var sw=el('span','kr-medya-renk'+(t==='silik'?' kr-varlik-yok':''));sw.setAttribute('aria-hidden','true');if(t==='video')sw.appendChild(ikon('video'));else if(t==='silik')sw.appendChild(ikon('resim'));else if(t==='yok')medyaRenk(sw);k.appendChild(sw)}
-  var bl=el('div','kr-medya-bilgi');bl.appendChild(el('span','kr-medya-tur',t==='yok'?T('Düz renk zemin','Plain colour'):medyaAd(t)));
+  var bl=el('div','kr-medya-bilgi');bl.appendChild(el('span','kr-medya-tur',medyaAd(t)));
   if(t==='video')bl.appendChild(satirKunye(s.video.user,s.video.user_url,s.video.url));else if(t==='foto')bl.appendChild(satirKunye(s.gorsel.photographer,s.gorsel.photographer_url,s.gorsel.url));else if(t==='varlik')bl.appendChild(kunye(s.gorsel));
   /* klip sahneden belirgin kısa: başa sarar. İpucu künyenin kardeşi (künye tek satır + üç nokta; içine konursa kesilir) */
   s.vkisa=t==='video'&&vidSureSinif(s.video,s)>=2;

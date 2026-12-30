@@ -167,8 +167,8 @@ test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — kaydırıcı, ka
 test("kvux10 ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (Video + Görsel, TR + EN); eski sürüm yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f37"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f87"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f39"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f89"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f22") && !h.includes("studyo-kurgu.js?v=f50"), p);
   }
 });

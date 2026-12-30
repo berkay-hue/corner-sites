@@ -79,8 +79,10 @@
 /* kvux10 (GR-C8): kayıt kutusu nötr zeminde, yüzde mürekkep renginde; amber yalnız çubuğun dolu kısmında (ve birincil İndir'de) */
 .kr-kayit{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r-m);background:var(--sunken)}
 .kr-kayit-ust{display:flex;align-items:center;gap:var(--s2)}
-.kr-kayit-ad{font:var(--t-14-k);color:var(--ink)}
-.kr-yuzde{margin-right:auto;font:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--sayi);color:var(--ink);font-variant-numeric:tabular-nums}
+/* dalga1c: ad ile "%17 · yaklaşık 13 sn kaldı" ayrı ayrı kırılmaz; sığmayınca kalan süre bütün olarak alt satıra iner */
+.kr-kayit-yazi{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;column-gap:var(--s2)}
+.kr-kayit-ad{font:var(--t-14-k);color:var(--ink);white-space:nowrap}
+.kr-yuzde{white-space:nowrap;font:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--sayi);color:var(--ink);font-variant-numeric:tabular-nums}
 .kr-cubuk{height:var(--s1b);background:var(--surface)}
 .kr-cubuk span{transition:width var(--sure-250) linear}
 .kr-hata{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}

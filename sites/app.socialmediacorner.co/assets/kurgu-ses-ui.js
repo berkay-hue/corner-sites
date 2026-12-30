@@ -70,7 +70,7 @@ function sesOlustur(){
     if(ilkHata){m=sesHata(ilkHata.e,ilkHata.i);sesNot(m,'uyari')}
     else if(uzun.length){m=T(uzun.map(function(i){return tekil(i)}).join(', ')+' sesi 15 sn’yi aşıyor ve sonu kesilir; metni kısalt.',uzun.map(function(i){return tekil(i)}).join(', ')+' audio runs past 15 s and gets cut; shorten the text.');sesNot(m,'uyari')}
     else if((m=sesTasma())){sesNot(m,'uyari')}
-    else{m=T('Sesli önizleme hazır — ▶ ile dinle','Voiced preview ready — press ▶ to listen');sesNot('');S.toast(m)}
+    else{m=T('Sesli önizleme hazır.','Voiced preview is ready.');sesNot('');S.toast(m)}
     S.durum(m);
     /* E4: başa sar, büyük düğme "Sesli oynat ▶" */
     if(ctx.st.oynat){try{ctx.st.oynat.pause();ctx.st.oynat.seek(0)}catch(x){}zamanda(0,ctx.st.toplam,true);if(ctx.R.buyuk)ctx.R.buyuk.setAttribute('data-yazi',T('Sesli oynat ▶','Play with sound ▶'));oynatYaz()}
