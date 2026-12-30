@@ -88,7 +88,7 @@ function gecOrtam({ konu0 = "", al, uygulaHata = 0 } = {}) {
       return true; },
   };
   vm.createContext(ctx);
-  vm.runInContext(["function secili(", "function formMeta(", "function konuYaz(", "function formAyar(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function sonYedek(", "function taslakAc("].map((b) => kes(b)).join("\n") + "\nvar sonDonuk=false;\n" +
+  vm.runInContext(["function secili(", "function formMeta(", "function konuYaz(", "var FORM_AYAR=", "function formFark(", "function formAyar(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function sonYedek(", "function taslakAc("].map((b) => kes(b)).join("\n") + "\nvar sonDonuk=false;\n" +
     ["var formIz=", "function formImza(", "function formDegisti(", "function odakSonuca("].map((b) => kes(b, false)).join("\n") + "\nthis.f=taslakAc;this.acilis=function(){if(typeof formImza==='function')formIz=formImza()};", ctx);
   ctx.acilis();
   const sec = (a, v) => rad[a].forEach((x) => { if (x.value === v) x.checked = true; });
@@ -148,7 +148,7 @@ test("2 kaynak: iz açılışın sonunda alınır; değişiklik sonUygula'dan (b
   const t = kes("function taslakAc(");
   assert.ok(t.indexOf("var elle=formDegisti()") > 0 && t.indexOf("var elle=formDegisti()") < t.indexOf("sonUygula(k,") && t.includes("if(!elle)formAyar(q);"));
   const g = kes("function gecmisGeriAl(");
-  assert.ok(g.indexOf("var elle=formDegisti()") > 0 && g.indexOf("var elle=formDegisti()") < g.indexOf("sonUygula(") && g.includes("if(!elle)formAyar(y.q)"));
+  assert.ok(g.indexOf("var fark=formFark()") > 0 && g.indexOf("var fark=formFark()") < g.indexOf("sonUygula(") && g.includes("if(!fark.konu)formAyar(y.q,fark.ayar)"));
 });
 
 /* yerel yedek (taslak açılamadı, bu tarayıcıdaki kopya açıldı) */

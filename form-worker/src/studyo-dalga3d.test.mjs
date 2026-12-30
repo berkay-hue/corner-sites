@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 const KOK = process.env.DALGA3D_ASSETS ? pathToFileURL(process.env.DALGA3D_ASSETS) : new URL("../../sites/app.socialmediacorner.co/assets/", import.meta.url);
 const oku = (f) => readFileSync(new URL(f, KOK), "utf8");
-const K = oku("studyo-kabuk.js"), Y = oku("studyo-linkedin-yayin.js"), KU = oku("studyo-kurgu.js"), H = oku("smc-hesap.js"), G = oku("giris-kapisi.js"), SC = oku("studyo.css");
+const K = oku("studyo-kabuk.js"), UH = oku("ust-hesap.js"), Y = oku("studyo-linkedin-yayin.js"), KU = oku("studyo-kurgu.js"), H = oku("smc-hesap.js"), G = oku("giris-kapisi.js"), SC = oku("studyo.css");
 function kes(src, bas) {
   const i = src.indexOf("\n" + bas);
   assert.ok(i >= 0, "bulunamadı: " + bas);
@@ -20,13 +20,13 @@ function kes(src, bas) {
 }
 
 /* ---------- 1 ---------- */
-function geriOrtam(elle, { ok = true } = {}) {
+function geriOrtam(elle, { ok = true, ayar = [] } = {}) {
   const iz = [];
   let fn;
   const ctx = {
     window: { ck: { toast: (o) => { fn = o.eylemFn; return {}; } } }, T: (a) => a, $: () => null, D: { sonKayit: 7, view: "sonuc", mesgul: false }, gecBek: null, sonDonuk: false,
-    gecBekBitir() {}, formDegisti: () => { iz.push("bak"); return elle; }, sonUygula: () => { iz.push("uygula"); return ok; }, sonYaz: () => iz.push("yaz"),
-    formAyar: (q) => iz.push(["form", q.topic]), baslikOdak: () => iz.push("odak"),
+    gecBekBitir() {}, formFark: () => { iz.push("bak"); return { konu: elle, ayar }; }, sonUygula: () => { iz.push("uygula"); return ok; }, sonYaz: () => iz.push("yaz"),
+    formAyar: (q, koru) => iz.push(["form", q.topic].concat(koru)), baslikOdak: () => iz.push("odak"),
   };
   vm.runInNewContext(kes(K, "function gecmisGeriAl(") + "\ngecmisGeriAl({ts:1,q:{topic:'eski'}});", ctx);
   fn();
@@ -36,6 +36,29 @@ test("1 Geri al: form dokunulmadıysa taslağın konusu gelir; elle yazıldıysa
   assert.deepEqual(geriOrtam(false), ["bak", "uygula", "yaz", ["form", "eski"], "odak"]);
   assert.deepEqual(geriOrtam(true), ["bak", "uygula", "yaz", "odak"]);
   assert.deepEqual(geriOrtam(false, { ok: false }), ["bak", "uygula"]);
+  assert.deepEqual(geriOrtam(false, { ayar: ["tone"] }), ["bak", "uygula", "yaz", ["form", "eski", "tone"], "odak"]);
+});
+/* gerçek gecmisGeriAl + formFark + formAyar; form: konu ve üç ayar */
+function gercekGeri(degis) {
+  let fn;
+  const f = { length: "7", sector: "saas", tone: "samimi" }, konu = { value: "geçmişteki", dispatchEvent() {} };
+  const ctx = {
+    window: { ck: { toast: (o) => { fn = o.eylemFn; return {}; } } }, T: (a) => a, $: () => null, D: { sonKayit: 7, view: "sonuc", mesgul: false }, sonDonuk: false, konu, KONU_MAX: 600, Event: class {},
+    secili: (a) => f[a], formMeta: (q) => { for (const a of ["length", "sector", "tone"]) if (q && q[a] != null) f[a] = String(q[a]); },
+    sonUygula: () => { if (!konu.value) konu.value = "eski"; return true; }, sonYaz() {}, baslikOdak() {},
+  };
+  const v = (b) => (K.includes("\n" + b) ? kes(K, b) : "");
+  vm.runInNewContext(["function konuYaz(", "var formIz=", "function formImza(", "function formDegisti(", "var FORM_AYAR=", "function formFark(", "function formAyar(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl("].map(v).join("\n") +
+    "\nformIz=formImza();gecmisGeriAl({ts:1,q:{topic:'eski',length:3,sector:'eticaret',tone:'resmi'}});this.degisti=formDegisti;", ctx);
+  degis(f, konu);
+  fn();
+  return { konu: konu.value, ...f, elle: ctx.degisti() };
+}
+test("1 Geri al: yalnız ayar değiştiyse konu ve öteki ayarlar önceki taslağın, değişen ayar kullanıcının; konu yazıldıysa form olduğu gibi", () => {
+  assert.deepEqual(gercekGeri(() => {}), { konu: "eski", length: "3", sector: "eticaret", tone: "resmi", elle: false });
+  assert.deepEqual(gercekGeri((f) => { f.tone = "esprili"; }), { konu: "eski", length: "3", sector: "eticaret", tone: "esprili", elle: true });
+  assert.deepEqual(gercekGeri((f) => { f.length = "5"; f.sector = "finans"; }), { konu: "eski", length: "5", sector: "finans", tone: "resmi", elle: true });
+  assert.deepEqual(gercekGeri((f, k) => { k.value = "yeni"; f.tone = "esprili"; }), { konu: "yeni", length: "7", sector: "saas", tone: "esprili", elle: true });
 });
 
 /* ---------- 2: yazanlar ---------- */
@@ -51,9 +74,15 @@ const YAZAN = {
     vm.runInNewContext(G, { window: w, location: { ...l, hostname: "app.socialmediacorner.co", hash: "", replace: (u) => { git = u; } }, URLSearchParams, document: { documentElement: { classList: { add() {} }, setAttribute() {} }, querySelector: () => null, currentScript: null, addEventListener() {} }, localStorage: depo, sessionStorage: depo });
     return git;
   },
+  /* süresi dolmuş oturum: jeton var, /auth/me 401 */
+  "401 (ust-hesap)": (l) => {
+    let git;
+    vm.runInNewContext(kes(UH, "function meIsle(") + "\nmeIsle({_s:401})", { tokenSil() {}, yerelTemizle() {}, yerBirak() {}, ipucuSil() {}, document: { querySelector: () => ({}) }, sessionStorage: { setItem() {} }, location: { ...l, replace: (u) => { git = u; } }, URLSearchParams });
+    return git;
+  },
 };
 const rAl = (u) => new URL(u, "https://x.test").searchParams.get("r");
-test("2 giriş bağlantısı: dört yazan da taslak kimliğini dönüş yoluna koyar (TR + EN, ?draft= de ?taslak= olur)", () => {
+test("2 giriş bağlantısı: beş yazan da taslak kimliğini dönüş yoluna koyar (TR + EN, ?draft= de ?taslak= olur)", () => {
   for (const [ad, f] of Object.entries(YAZAN)) {
     assert.equal(rAl(f(konum("/video", "?taslak=555"), false)), "/video?taslak=555", ad);
     assert.equal(rAl(f(konum("/en/video", "?draft=42&x=1"), true)), "/en/video?taslak=42", ad);

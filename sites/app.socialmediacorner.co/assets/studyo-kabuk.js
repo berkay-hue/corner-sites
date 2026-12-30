@@ -1447,7 +1447,15 @@ function konuYaz(q){var t=q&&typeof q.topic==='string'?q.topic.slice(0,KONU_MAX)
 var formIz=null,formElle=false;
 function formImza(){return JSON.stringify([konu?konu.value:'',secili('length'),secili('sector'),secili('tone')])}
 function formDegisti(){return formElle||(formIz!==null&&formIz!==formImza())}
-function formAyar(q){konuYaz(q);formMeta(q);formIz=formImza();formElle=false}
+/* dalga3d: konu ve ayarlar ayrı ayrı bakılır (Geri al): konu elle değişti mi, hangi ayarlar elle değişti (süre ya da slayt, sektör, ton) */
+var FORM_AYAR=['length','sector','tone'];
+function formFark(){var e=formIz?JSON.parse(formIz):null,s=JSON.parse(formImza());
+  return {konu:formElle||(!!e&&e[0]!==s[0]),ayar:FORM_AYAR.filter(function(a,i){return !!e&&e[i+1]!==s[i+1]})}}
+/* koru: elle değişmiş ayarlar (formFark). Taslağın değeri bunlara yazılmaz; izde eski değerleri kalır, yani elle değişmiş sayılmaya devam eder */
+function formAyar(q,koru){var e=koru&&koru.length&&formIz?JSON.parse(formIz):null,m=q;
+  if(e&&q){m={};FORM_AYAR.forEach(function(a){if(koru.indexOf(a)<0)m[a]=q[a]})}
+  konuYaz(q);formMeta(m);formIz=formImza();formElle=false;
+  if(e){var s=JSON.parse(formIz);FORM_AYAR.forEach(function(a,i){if(koru.indexOf(a)>=0)s[i+1]=e[i+1]});formIz=JSON.stringify(s)}}
 /* dalga2b: yazarken taslak açılıp form çekmeceye kapandıysa (Görsel, Video, Blog) odak sonuç başlığına: "Konu ve ayarlar"da kalsa boşluk tuşu
    çekmeceyi açardı. Alan hâlâ odaktaysa (LinkedIn, Instagram, Reels) dokunulmaz */
 function odakSonuca(once){if(form&&once&&once!==d.body&&d.activeElement!==once&&form.contains(once))baslikOdak()}
@@ -1502,9 +1510,10 @@ function gecmisGeriAl(y){var ck=window.ck;if(!ck||typeof ck.toast!=='function')r
   b.api=ck.toast({metin:T('Geçmiş’teki taslak açıldı.','The draft from your History is open.'),eylem:T('Geri al','Undo'),odakGeri:$('#sonuc-baslik')||null,eylemFn:function(){
     if(gecBek!==b)return;gecBek=null;
     if(D.mesgul||D.view==='duvar'||D.sonKayit!==b.k)return;
-    /* dalga3d: form silmeden sonra elle değiştiyse yazılan durur, yalnız taslak geri gelir (sonUygula boş konuyu doldurduğu için önce bakılır) */
-    var elle=formDegisti(),ok=false;sonDonuk=true;try{ok=sonUygula(y,new Date(y.ts).toISOString());if(ok)sonYaz()}catch(e){ok=false}sonDonuk=false;
-    if(ok){if(!elle)formAyar(y.q);baslikOdak()}}});return true}
+    /* dalga3d: taslak açıldıktan sonra konu elle yazıldıysa form olduğu gibi durur, yalnız taslak geri gelir; yalnız ayar değiştiyse konu
+       önceki taslağın konusu olur, elle değişen ayar durur (sonUygula boş konuyu doldurduğu için önce bakılır) */
+    var fark=formFark(),ok=false;sonDonuk=true;try{ok=sonUygula(y,new Date(y.ts).toISOString());if(ok)sonYaz()}catch(e){ok=false}sonDonuk=false;
+    if(ok){if(!fark.konu)formAyar(y.q,fark.ayar);baslikOdak()}}});return true}
 /* zorla: sayfa modülü (blog bekleyen yoklaması) eski geri getirilmiş sonucun yerine yeni taslağı açar */
 /* zorla: sayfanın kendi "taslağı aç" yolu (Blog); adresteki ?taslak='a dokunmaz */
 function taslakAc(id,zorla){
