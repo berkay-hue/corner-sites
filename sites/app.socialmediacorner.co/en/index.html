@@ -32,7 +32,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f62">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f18">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f66">
+<link rel="stylesheet" href="/assets/tasarim-sahne.css?v=f1">
+<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f67">
 </head>
 <body>
 <script src="/assets/panel.js?v=f30" async></script>
@@ -61,7 +62,7 @@
     <noscript><p class="not not-uyari">This tool needs JavaScript.</p></noscript>
     <div class="st-izgara">
       <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
-        <div class="st-sayfa-bas"><div><h1 id="h-index" tabindex="-1">LinkedIn post</h1><p>Three drafts from one topic: story, list, opinion.</p></div></div>
+        <div class="st-sayfa-bas"><div><h1 id="h-index" tabindex="-1">LinkedIn post</h1><p>Three drafts from one topic: story, list, opinion.</p></div><div class="ts-brif"><span class="ts-brif-konu" id="ts-brif-konu"></span><button type="button" class="btn btn-cizgi btn-kucuk ts-ayar-ac" id="ts-ayar-ac" aria-expanded="false" aria-controls="form">Topic &amp; settings</button></div><button type="button" class="btn btn-cizgi btn-kucuk ts-ayar-kapat" id="ts-ayar-kapat">Close</button></div>
         <div class="st-alan">
           <label class="st-etiket" for="konu">What should we write about?</label>
           <textarea class="st-girdi st-konu" id="konu" name="topic" rows="4" required placeholder="E.g. We hired our first intern; what we learned in week one" aria-describedby="konu-sayac konu-hata"></textarea>
@@ -154,10 +155,16 @@
       </form>
       <div class="st-onizle" aria-label="Preview">
         <div class="st-yuzey st-durum-k" id="d-bos">
-          <div class="lk-hayalet" aria-hidden="true">
-            <div class="lk-h-sekme"><span>Story</span><span>List</span><span>Opinion</span></div>
-            <div class="lk-h-kart"><div class="lk-h-bas"><span class="lk-h-av"></span><div class="lk-h-ad"><span class="lk-h-c k"></span><span class="lk-h-c o"></span></div></div><span class="lk-h-c u"></span><span class="lk-h-c"></span><span class="lk-h-c o"></span><span class="lk-h-c u"></span><span class="lk-h-c k"></span></div>
-          </div>
+          <section class="ts-sahne" id="ts-sahne" data-tur="linkedin" aria-label="Post preview">
+            <div class="ts-ust"><span class="ts-etiket">Sample</span><span class="ts-not" aria-live="polite">Write your topic; the post takes shape here.</span></div>
+            <div class="ts-sekmeler" role="tablist" aria-label="Draft format"><button type="button" role="tab" id="ts-s0" data-bicim="hikaye" aria-controls="ts-govde" aria-selected="true" tabindex="0">Story</button><button type="button" role="tab" id="ts-s1" data-bicim="liste" aria-controls="ts-govde" aria-selected="false" tabindex="-1">List</button><button type="button" role="tab" id="ts-s2" data-bicim="gorus" aria-controls="ts-govde" aria-selected="false" tabindex="-1">Opinion</button></div>
+            <article class="ts-gonderi">
+              <div class="ts-kim"><span class="ts-av" aria-hidden="true">SB</span><div><b>Sample Brand</b><span>Preview</span><span>now</span></div></div>
+              <div class="ts-govde" id="ts-govde" role="tabpanel" aria-labelledby="ts-s0"></div>
+              <figure class="ts-gorsel" hidden><span aria-hidden="true"></span><figcaption></figcaption></figure>
+              <div class="ts-tepki" aria-hidden="true"><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>Like</span><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg>Comment</span><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Repost</span><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Send</span></div>
+            </article>
+          </section>
           <h2>Your first LinkedIn draft will appear here</h2>
           <p>Write your topic or start with a ready one; the draft comes the way it will look on LinkedIn.</p>
           <div class="st-ornekler">
@@ -466,8 +473,9 @@
 <script src="/assets/hak-cip.js?v=f47" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f82" defer></script>
 <script src="/assets/ust-hesap.js?v=f58" defer></script>
-<script src="/assets/studyo-linkedin.js?v=f63" defer></script>
+<script src="/assets/studyo-linkedin.js?v=f64" defer></script>
 <script src="/assets/studyo-linkedin-yayin.js?v=f36" defer></script>
+<script src="/assets/tasarim-sahne.js?v=f1" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>
 </html>
