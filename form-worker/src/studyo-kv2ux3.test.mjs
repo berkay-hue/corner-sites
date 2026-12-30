@@ -54,7 +54,7 @@ test("bas 1.1) iki seçici dili: kısa seçenek bölmeli ray (Sektör dahil), a�
   assert.match(kural(ray)[0], /background:var\(--sunken\)/); assert.match(kural(ray + " .cip label")[0], /background:transparent/);
   assert.match(kural(ray + " .cip input:checked+label")[0], /background:var\(--segment-secili\)/); assert.match(kural(ray + " .cip input:focus-visible+label")[0], /--odak-halka/);
   /* tas1: açıklamalı seçenek kutusuz: üstte şekil, altında ad + açıklama; seçili = dolu şekil/kalın ad + altta mürekkep çizgi */
-  assert.ok(TS.includes("#form #gorsel-secim .cip-sira .cip>label{padding:52px 0 var(--s2);text-align:left}"));
+  assert.ok(TS.includes("#form #gorsel-secim .cip-sira .cip>label{padding:var(--ts-resim) 0 var(--s2);text-align:left}"));
   assert.ok(TS.includes(":is(#oran-secim,#gorsel-secim) .cip-sira .cip>input:checked+label{border-bottom-color:var(--ink);background:none;box-shadow:none;font:var(--t-13-k)}"));
   assert.ok(TS.includes(".cip>label>.vd-gorsel-ikon{display:none}"), "kilitte tek simge: kilit"); assert.ok(!/st-gorsel-kilit[^}]*display:none/.test(TS));
   for (const [dil, h] of Object.entries(HTML)) {
