@@ -1115,7 +1115,11 @@ function kartKur(pn){
     var l=el('label',null,p.ad);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);sira.appendChild(s);ui.kanal[p.k]=i;
     /* gk2ux10: kanal değişince önceki kanalın "Hızlı paylaş" kutusu da kapanır; odak seçimde kalır. Gönderim sürerken
        kutu o gönderimindir, durur: silinirse yönerge ve bağlantı geri gelmezdi */
-    i.addEventListener('change',function(){hataYaz('');kalan=false;if(!is)hzSil();formaDon(p.k);durumYaz()});return i;
+    /* dalga3e: işaretlenen kanal hesap satırını çıkarır ya da değiştirirse söz bir kez duyurulur (Yayınla bu yüzden kapanabilir) */
+    i.addEventListener('change',function(){
+      var h0=hesSoz();hataYaz('');kalan=false;if(!is)hzSil();formaDon(p.k);durumYaz();
+      var h1=hesSoz();if(i.checked&&h1&&h1!==h0)S.durum(h1);
+    });return i;
   }
   /* kv2ux5: açık otomatik kanal var ama hiçbirine hesap bağlı değil → çiplerin altında "Hesap bağla" (gönderim beklemeden). Yalnız Video ve
      Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş).
@@ -1127,6 +1131,7 @@ function kartKur(pn){
   function hesapsiz(l){return l.filter(function(p){return !hesapVar(hesL,[p.p])})}
   /* seçili otomatik kanalların hiçbirinin hesabı yok mu (seçili kanal yokken: hiçbir platformun hesabı yok mu) */
   function hesKapali(sl){var o=dogru(sl);return !!hesL&&(o.length?hesapsiz(o).length===o.length:!hesapVar(hesL,hesAd))}
+  function hesSoz(){return hesP.hidden||!hesM?'':hesM.textContent.trim()}
   function hesapSatir(){
     var hic=!!hesL&&!hesapVar(hesL,hesAd),ek=hesL&&!hic?hesapsiz(dogru(secili())):[],ad=[];
     ek.forEach(function(p){if(ad.indexOf(PL_AD[p.p])<0)ad.push(PL_AD[p.p])});

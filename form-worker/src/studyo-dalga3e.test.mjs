@@ -238,6 +238,12 @@ test("1) hesap sorgusu hata verirse ya da sürerken düğme kilitli kalmaz", asy
   let coz; const s = kopruKur({ sahne: { bagBekle: new Promise((r) => { coz = r; }) } }); await yalniz(s, ["youtube"]); await bekle(20); assert.equal(pasif(gonderD(s.kart)), false);
   coz(BAGLI); assert.ok(await bitene(() => pasif(gonderD(s.kart))));
 });
+test("1) hesap satırı kanal işaretlenince bir kez duyurulur; ilk yüklemede, kaldırınca ve söz aynıyken duyurulmaz", async () => {
+  const o = kopruKur({ sahne: { bag: BAGLI } }), say = () => o.duy.filter((x) => /bağlı hesabın yok/.test(x)); await yalniz(o, ["ig_reels"]); await bekle(30); assert.deepEqual(say(), []);
+  sec(o.kart, "youtube", true); assert.deepEqual(say(), ["YouTube Shorts için bağlı hesabın yok."]); sec(o.kart, "ig_reels", false); sec(o.kart, "ig_reels", true); assert.equal(say().length, 1, "satır aynı");
+  sec(o.kart, "tiktok", true); assert.equal(say().length, 2, "yeni eksik kanal"); sec(o.kart, "tiktok", false); assert.equal(say().length, 2, "kaldırınca susar");
+  const h = kopruKur({ sahne: { bag: [] } }); await yalniz(h, ["ig_reels"]); assert.ok(await bitene(() => pasif(gonderD(h.kart)))); sec(h.kart, "youtube", true); assert.ok(!h.duy.some((x) => /bağlı hesabın yok/.test(x)), "genel cümle zaten ekranda");
+});
 test("1) AI Video ve Editör'ün yayın kartı aynı: hesap satırı yok, düğme açık", async () => {
   const g = genelKur({ sahne: { bag: BAGLI } }); await yalniz(g, ["youtube"]); await bekle(20);
   assert.equal(pasif(gonderD(g.kart)), false); assert.equal(hes(g.kart).hidden, true); assert.ok(!g.istek.some((x) => x.yol === "/app/connections"));
