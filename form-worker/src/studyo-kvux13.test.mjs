@@ -320,7 +320,7 @@ test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
     assert.ok(s.includes("/assets/studyo-kurgu.js?v=f87\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f42\""), h + " ek");
-    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f49\""), h + " vc");
+    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f51\""), h + " vc");
   }
   const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;
   const gez = (d) => readdirSync(new URL(d, kok), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));

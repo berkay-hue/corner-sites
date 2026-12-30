@@ -103,11 +103,14 @@ body[data-studyo="video"] #icerik #form .st-gonder{position:sticky;bottom:0;z-in
 /* kv2ux3 (bas 6.1): duvarda form kilitli, düğme çalışmaz: gönder bandı yapışmaz, içeriğin üstünü örtmez */
 body[data-studyo="video"] #icerik #form.ck-kilitli .st-gonder{position:static}
 body[data-studyo="video"] #icerik #form .st-gonder #form-not:empty{display:none}
-/* kvux3 (AK-A3, Görsel gkux2 kalıbı): gönder bandının iki parçası. ≥1024'te ve çekmecede (kompakt) ikisi de görünmez kutu: .st-gonder'in
-   çocukları eskisi gibi tek bantta (boş #form-not görünmez). <1024 ilk ekranda yalnız .vd-bant (#uret + #form-not) alt çubuğun üstüne yapışır;
-   .vd-akis (hak satırı #st-form-alt, #turnstile, KVKK satırı) akışta, formun sonunda kalır. Metinler aynen, yalnız yerleri değişti. */
+/* kvux3 (AK-A3, Görsel gkux2 kalıbı): gönder bandının iki parçası. ≥1024'te ve kompaktta ikisi de görünmez kutu;
+   <1024'te .vd-bant (#uret + #form-not) alt çubuğun üstüne yapışır, .vd-akis akışta, formun sonunda kalır. */
 /* bant yüksekliği (48 px düğme + iki iç boşluk + üst çizgi) kökte: scroll-padding-bottom html üzerinde okunur */
-html:has(>body[data-studyo="video"]){--vd-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);--vd-uyari-h:calc(var(--s9) * 3)}
+html:has(>body[data-studyo="video"]){--vd-bant-h:calc(var(--s-px48) + var(--s2) + var(--s2) + 1px);--vd-uyari-h:calc(var(--s9) + var(--s8) + var(--s7));--vd-not-h:calc(var(--s9) + var(--s7));--vd-ek:calc(var(--vd-ek-u,0px) + var(--vd-ek-d,0px) + var(--vd-ek-n,0px))}
+/* bandı büyüten her not kendi payını ekler; bildirim yeri ve kaydırma payı aynı --vd-ek toplamını okur */
+html:has(#st-kota-uyari:not([hidden])){--vd-ek-u:var(--vd-uyari-h)}
+html:has(#st-dogrula-not:not([hidden])){--vd-ek-d:var(--vd-not-h)}
+html:has(#form-not:not(:empty,[hidden])){--vd-ek-n:var(--vd-not-h)}
 body[data-studyo="video"] #icerik #form :is(.vd-bant,.vd-akis){display:contents}
 /* örnek konu şeridi (AK-A1): yalnız <1024 ilk ekranda (≥1024'te örnekler tuvalde görünür); davranış kabuktaki [data-konu] bağı */
 body[data-studyo="video"] #icerik #form .vd-ornek-serit{display:none}
@@ -150,19 +153,20 @@ body[data-studyo="video"] #icerik #d-bos .st-ornek[aria-pressed="true"]:focus-vi
 body[data-studyo="video"] #icerik #d-bos .st-ornek[aria-pressed="true"]{border:2px solid Highlight}}
 /* kendi cümleni yazdıysan tuvaldeki örnekler de çekilir (yeri kalır, tuval oynamaz): yanlışlıkla basınca yazdığın silinmez */
 body[data-studyo="video"]:not([data-kip="kompakt"]):has(#konu:not(:placeholder-shown)):not(:has(#d-bos .st-ornek[aria-pressed="true"])) #icerik #d-bos .st-ornekler{visibility:hidden}
-/* kv2ux3 (bas 6.2): satırın görünümü; yalnız aşağıdaki <1024 duvar kuralıyla açılır. Uzun konu kesilmez, alta sarar: form kapalıyken yazdığın metin yalnız burada okunur */
+/* kv2ux3 (bas 6.2): satırın görünümü; yalnız <1024 duvar kuralıyla açılır. Uzun konu kesilmez, alta sarar */
 body[data-studyo="video"] #icerik .st-izgara>.vd-konu-satir{display:none;box-sizing:border-box;width:100%;max-width:none;margin:0;padding:var(--s3) var(--s4);border-block:1px solid var(--line);background:var(--surface);color:var(--ink2);font:var(--t-13-o);overflow-wrap:anywhere}
 body[data-studyo="video"] #icerik .vd-konu-satir>b{color:var(--ink);font-weight:var(--w-600)}
 /* yapışma yalnız yeterli yükseklikte (≤500 px yatay telefonda bant akışta kalır); kaydırma payı bant (+ plan uyarısı) kadar */
 @media (max-width:1023px) and (min-height:501px){
+  /* dalga1b: bildirim yapışkan bandın üstünde; klavye, kompakt, kilit ve duvarda eski yeri */
+  body[data-studyo="video"]:not([data-kip="kompakt"]):has(#form:not(.ck-kilitli)):has(#d-duvar[hidden]) :is(.ck-toast-bolge,#toast){bottom:calc(var(--vd-alt,0px) + var(--vd-bant-h) + var(--vd-ek) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2))}
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
-  html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
-  html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + var(--vd-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+  html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--vd-bant-h) + var(--vd-ek) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
 }
 @media (max-width:860px) and (min-height:501px){
+  html{--vd-alt:var(--alt-bar)}
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
-  html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
-  html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + var(--vd-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
+  html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + var(--vd-ek) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
 }
 /* kv2ux3 (bas 6.1): kilitli formda bant da yapışmaz (aynı özgüllük, sırayla kazanır) */
 body[data-studyo="video"] #icerik #form.ck-kilitli .vd-bant{position:static}
@@ -194,7 +198,7 @@ body[data-studyo="video"] #icerik #d-bos>.st-simge{display:none}
 body[data-studyo="video"] #icerik #d-bos>h2{margin:0;font:var(--t-20-k);letter-spacing:var(--ls-n02);color:var(--ink);text-wrap:balance}
 body[data-studyo="video"] #icerik #d-bos>p{max-width:46ch;margin:0;font-size:var(--ck-fs-14);line-height:var(--ck-lh-14);color:var(--ink2)}
 body[data-studyo="video"] #icerik #d-bos>.st-ornekler{display:flex;flex-direction:column;align-items:stretch;gap:var(--s1b);width:100%;max-width:none;margin:var(--s2b) 0 0}
-body[data-studyo="video"] #icerik #d-bos .st-ornekler-ad{margin:0 0 var(--s0);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3);text-align:left}
+body[data-studyo="video"] #icerik #d-bos .st-ornekler-ad{margin:0 0 var(--s0);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:0;text-transform:none;color:var(--ink3);text-align:left}
 body[data-studyo="video"] #icerik #d-bos .st-ornek{display:flex;align-items:center;justify-content:flex-start;gap:var(--s2b);width:100%;min-height:44px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-align:left;white-space:normal;cursor:pointer;transition:border-color var(--sure-hizli),background-color var(--sure-hizli),transform var(--sure-hizli)}
 body[data-studyo="video"] #icerik #d-bos .st-ornek>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}
 body[data-studyo="video"] #icerik #d-bos .st-ornek>span{flex:1 1 auto;min-width:0}
@@ -207,8 +211,7 @@ body[data-studyo="video"] #icerik #d-bos .kr-ornek{align-self:center;width:auto;
 body[data-studyo="video"] #icerik #d-bos .kr-ornek-cerceve{width:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);border-radius:var(--ck-r-lg);box-shadow:0 0 0 1px var(--sahne-cizgi)}
 body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt{max-width:264px;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--renk-sahne-ink3)}
 body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt>span{min-width:0}
-/* ek3 (CLS): örnek kartı studyo-kurgu-ek.js ornekKur ilk boyamadan sonra ekler (kr-bos sınıfıyla birlikte); o ana dek aynı boyda koyu kart yeri
-   tutar: çerçeve genişliği (yukarıdaki clamp) × 16/9 + iç boşluk + alt satır (--kontrol-k: düğme yüksekliği). Kart gelince yer tutucu kalkar;
+/* ek3 (CLS): örnek kartını studyo-kurgu-ek.js ornekKur ilk boyamadan sonra ekler (kr-bos); o ana dek aynı boyda koyu kart yer tutar, kart gelince kalkar;
    hiç gelmeyecekse de (ek3 inceleme 1: kurgu/motor yüklenemedi, studyo-kurgu*.js kr-yok ekler) */
 body[data-studyo="video"] #icerik #d-bos:not(.kr-bos):not(.kr-yok)::before{content:"";box-sizing:content-box;align-self:center;inline-size:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);aspect-ratio:9/16;margin:var(--s3b) 0 0;padding:var(--s3b) var(--s3b) calc(var(--s2) + var(--s2) + var(--kontrol-k));border-radius:var(--ck-r-lg);background:var(--sahne-bg);box-shadow:var(--yuk-2)}
 /* tek sütunda (kapsayıcı <600: dar masaüstü, yakınlaştırma, klasik kaydırma çubuğu) örnekler önizlemeden önce: kurgu-ek .kr-ornek'i listenin önüne ekler */
@@ -492,7 +495,7 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta{font:var(--f-i
 }
 /* kvux5 (AK-D1): telefonda (≤600) oynatıcı, üst çubuk + yapışkan brif (--brif-h, kabuk ResizeObserver) + --kr-pay (360 px) kadar küçülür:
    üretimden sonra kabuk sonuç başlığına kaydırınca İndir ilk ekranda, alt sekme çubuğunun üstünde. Pay = sonuç başlığı ve bilgi satırı +
-   ÖNİZLEME satırı + oynatıcı denetimleri + İndir (390×844 ölçümü; plandaki 300 px İndir'i alt çubuğun altında bırakıyordu). Dikey oynatıcı
+   ÖNİZLEME satırı + oynatıcı denetimleri + İndir (390×844 ölçümü). Dikey oynatıcı
    360 px'in altına inmez (kısa ekranda kaydırılır). kv2ux1 (1.2): Geçmiş'ten açılışta kabuk kaydırmaz; üstteki başlık ve not satırı
    da sığsın diye pay 360 px, sahne aralıkları bir basamak dar. Tam ekran (.kr-tam) kendi kuralında kalır; studyo-kurgu.css ortak ≤860 kuralı değişmez */
 @media (max-width:600px){

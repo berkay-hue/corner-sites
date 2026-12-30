@@ -207,7 +207,9 @@ body[data-arac="reels"] .ar-hayalet,body[data-arac="reels"] #d-bos .st-ornekler{
 .ar-govde:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin));border-radius:var(--ck-r-md)}
 .ar-govde b{font-weight:var(--w-600)}
 .ar-etiket{color:var(--accent-strong)}
-.ar-devam{display:inline;padding:0;border:0;background:none;color:var(--ink3);font:inherit;cursor:pointer}
+.ar-devam{position:relative;display:inline;padding:0;border:0;background:none;color:var(--ink3);font:inherit;cursor:pointer}
+/* dokunma alanı 44 px; satır boyu değişmez */
+.ar-devam::after{content:"";position:absolute;top:50%;left:50%;width:max(100%,var(--dokunma));height:var(--dokunma);transform:translate(-50%,-50%)}
 .ar-devam:hover{color:var(--ink);text-decoration:underline}
 .ar-devam:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--ck-r-xs)}
 .ar-kat{display:block;height:0;margin:var(--s1b) 0;border-top:1px dashed var(--cizgi-guclu)}
