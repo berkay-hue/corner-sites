@@ -233,16 +233,15 @@ body[data-studyo="video"] #icerik #d-yuk{width:100%;max-width:680px;min-height:0
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust{min-height:28px}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust p{font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-sure:empty{display:none}
-/* kv2ux10 (4.2): iskelet sonuca benzer: seçilen oranda kare + dört sahne satırı */
+/* kv2ux10 (4.2): iskelet sonuca benzer: seçilen oranda kare + boyunu paylaşan dört sahne satırı */
 body[data-studyo="video"] #icerik #d-yuk .yuk-isk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--s4)}
-body[data-studyo="video"] #icerik #d-yuk .yuk-isk>div{display:grid;align-content:space-between;gap:var(--s2)}
+body[data-studyo="video"] #icerik #d-yuk .yuk-isk>div{display:grid;gap:var(--s2)}
 body[data-studyo="video"] #icerik #d-yuk .isk-kutu{height:auto;aspect-ratio:9/16;border-radius:var(--ck-r-md)}
-body[data-studyo="video"] #icerik #d-yuk .isk-satir .isk-kutu{flex:none;height:var(--s-px48);border-radius:var(--ck-r-sm)}
+body[data-studyo="video"] #icerik #d-yuk .isk-satir .isk-kutu{flex:none;height:100%;min-height:var(--s-px36);border-radius:var(--ck-r-sm)}
 body[data-studyo="video"]:has(#o-11:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:1}
 body[data-studyo="video"]:has(#o-45:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:4/5}
 body[data-studyo="video"]:has(#o-169:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:16/9}
 body[data-studyo="video"]:not(:has(#o-916:checked)) #icerik #d-yuk .yuk-isk{grid-template-columns:repeat(2,minmax(0,1fr))}
-body[data-studyo="video"]:not(:has(#o-916:checked)) #icerik #d-yuk .isk-satir .isk-kutu{height:var(--s-px36)}
 @media (max-width:599px){body[data-studyo="video"]:has(#o-169:checked) #icerik #d-yuk .yuk-isk{grid-template-columns:minmax(0,1fr)}}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}
 body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto}

@@ -1,6 +1,6 @@
 // kv2ux10 · Bekleme iskeleti ve iç temizlik (video.html + en/video.html + studyo-video.css; JS ve sunucu değişmez):
 // iskelet sonuca benzer (seçilen oranda bir kare + dört sahne satırı, aşama listesi yok); konu hatası görünürken ipucu gizli, sayaç sağda;
-// tekrar eden kurallar birleşti, dosya baytı artmadı. ?v: studyo-video.css f46.
+// tekrar eden kurallar birleşti, dosya baytı artmadı. ?v: studyo-video.css f47.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -34,6 +34,9 @@ test("4.2 oran: kare ve satır küçükleri seçilen orana uyar; 16:9 dar ekrand
   }
   assert.ok(VC.includes(`${V}${Y}.isk-kutu{height:auto;aspect-ratio:9/16;`));
   assert.ok(VC.includes(`${V}${Y}.yuk-isk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);`));
+  // satırlar karenin boyunu paylaşır: küçükler geniş ekranda büyür, araları açılmaz
+  assert.ok(VC.includes(`${V}${Y}.yuk-isk>div{display:grid;gap:var(--s2)}`));
+  assert.ok(VC.includes(`${V}${Y}.isk-satir .isk-kutu{flex:none;height:100%;min-height:var(--s-px36);`));
   assert.ok(VC.includes(`${V}:not(:has(#o-916:checked))${Y}.yuk-isk{grid-template-columns:repeat(2,minmax(0,1fr))}`));
   assert.ok(VC.includes(`@media (max-width:599px){${V}:has(#o-169:checked)${Y}.yuk-isk{grid-template-columns:minmax(0,1fr)}}`));
 });
@@ -63,6 +66,6 @@ test("temizlik: birleşen kurallar tek yerde, dosya önceki boyu (79754 bayt) a�
   assert.match(VC, /#d-sonuc \.st-sonuc-ust\{display:flex;flex-flow:row wrap;[^}]*gap:var\(--s1\) var\(--s3\);--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\);/);
 });
 
-test("?v: studyo-video.css f46 TR + EN; eski sürüm yok", () => {
-  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f46"], ad);
+test("?v: studyo-video.css f47 TR + EN; eski sürüm yok", () => {
+  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f47"], ad);
 });
