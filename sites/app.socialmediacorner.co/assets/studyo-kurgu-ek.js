@@ -70,7 +70,7 @@ function ogeAlt(id,n,i,tek){
 function ogeYaz(){var o=ctx.R.ogeler,st=ctx.st;if(!o||!st)return;
   /* tek slayda inmiş karuselde "Tüm slaytlar" ile "Bu slayt" aynı dosya: toplu satır gizlenir (kit okları görünmeyeni atlar) */
   o.forEach(function(x){if(x.id==='hepsi')x.li.hidden=st.sahneler.length===1;var m=ogeAlt(x.id,st.sahneler.length,st.slayt||0,x.tek);if(x.alt.textContent!==m)x.alt.textContent=m})}
-/* dalga2c: kısa pencerede menünün son satırı ekranın altında kalıyordu: altta yer yoksa ve üstte varsa yukarı açılır. Kitin tıklama dinleyicisinden
+/* dalga2c: kısa pencerede menünün son satırı ekranın altında kalıyordu: altta yer yoksa ve üst daha genişse yukarı açılır. Kitin tıklama dinleyicisinden
    önce çalışır (panel henüz kapalı); satır sırası değişmez. Altta sabit duran sekme çubuğu ve çerez bandı, üstte yapışkan çubuklar düşülür */
 function menuYon(g,p){
   if(!p.hidden)return;
@@ -78,7 +78,9 @@ function menuYon(g,p){
   var k=g.getBoundingClientRect(),cs=getComputedStyle(d.documentElement),sk=d.querySelector('.st-sekme');
   function px(ad){return parseFloat(cs.getPropertyValue(ad))||0}
   var alt=window.innerHeight-px('--cerez-h')-(sk?sk.offsetHeight:0)-k.bottom,ust=k.top-(px('--st-ust')||48)-px('--brif-h');
-  if(alt<h&&ust>=h)p.classList.add('kr-indir-menu--ust');
+  if(alt<h&&ust>alt)p.classList.add('kr-indir-menu--ust');
+  /* iki yön de dar (telefon yan yatık): geniş yöne açılır, kit açınca sayfa menünün tamamı görünecek kadar kayar (çubuklar scroll-padding'de) */
+  if(alt<h&&ust<h)setTimeout(function(){if(!p.hidden)p.scrollIntoView({block:'nearest'})},0);
 }
 function indirKur(){
   var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),sc=secenekler(tek),ana=sc[0];
@@ -330,7 +332,7 @@ function hazirlik(x){
     if(HZR||ctx.st&&ctx.st.mesgul)return;
     HZR=aktarDugmeler().filter(function(b){return !pasifMi(b)});HZR.forEach(function(b){pasif(b,true)});
     if(ctx.R.indirB)ctx.R.indirB.setAttribute('aria-busy','true');
-    mesgulSoz(true,VID?MESGUL_KISA:ctx.MESGUL_NEDEN,false);return;
+    mesgulSoz(true,T('İndirme hazırlanıyor.','Preparing the download.'),false);return;
   }
   var l=HZR;HZR=null;if(!l||ctx.st&&ctx.st.mesgul)return;
   l.forEach(function(b){pasif(b,false)});if(ctx.R.indirB)ctx.R.indirB.removeAttribute('aria-busy');mesgulSoz(false,'',false);

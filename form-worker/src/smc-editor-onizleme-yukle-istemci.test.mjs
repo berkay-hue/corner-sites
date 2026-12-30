@@ -469,12 +469,12 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
 
 test('?v: editor.js f41, editor.css f29, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
   assert.ok(ED.startsWith('/* editor.js?v=f48 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f30 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f31 '));
   assert.ok(oku('assets/editor-disa-pencere.js').startsWith('/* editor-disa-pencere.js?v=f13 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
     assert.equal(h.split('/assets/editor.js?v=f48" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor.css?v=f30"').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.css?v=f31"').length - 1, 1, f);
     assert.equal(h.split('/assets/editor-disa-pencere.js?v=f13" defer').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f3[0-3]"|\/assets\/editor\.css\?v=f1[6-9]"|\/assets\/editor-disa-pencere\.js\?v=f1[0-2]"/.test(h), f + ' eski ?v');
   }

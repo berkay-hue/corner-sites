@@ -365,7 +365,7 @@ test('editor.js: sonucKur çağrısı istek (a.istek) ve dışa aktarılan oran�
   assert.doesNotMatch(sk, /innerHTML|outerHTML|insertAdjacentHTML|\.style\.|\.on[a-z]+\s*=|setAttribute\('style'|fetch\(|autoplay:|\.play\(\)/);
   assert.ok(sk.includes("o.istek('/app/connections','GET')"));
   // Safari/Firefox tarayıcı uyarısı ve studyo-kurgu-yayin ?v dokunulmadı
-  for (const h of Object.values(SAYFA)) assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f48" defer').length - 1, 1);
+  for (const h of Object.values(SAYFA)) assert.equal(h.split('/assets/studyo-kurgu-yayin.js?v=f49" defer').length - 1, 1);
 });
 
 test('editor.css E11: dosya sonunda bölüm; önizleme sabit yükseklik + oran kutusu; kanal bağlantısı 44 px dokunmatik; yayın kartı tek sütun; Kanallar 2×2; renk yok', () => {
@@ -415,10 +415,10 @@ test('TR/EN: E11 metinleri iki dilde, yer tutucular eşit; EN Türkçe harfsiz, 
 
 test('?v: editor.js f41, editor.css f29 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
   assert.ok(ED.startsWith('/* editor.js?v=f48 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f30 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f31 '));
   for (const [dil, h] of Object.entries(SAYFA)) {
     assert.equal(h.split('/assets/editor.js?v=f48" defer').length - 1, 1, dil);
-    assert.equal(h.split('/assets/editor.css?v=f30"').length - 1, 1, dil);
+    assert.equal(h.split('/assets/editor.css?v=f31"').length - 1, 1, dil);
     assert.ok(!h.includes('editor.js?v=f40') && !h.includes('editor.css?v=f26'), dil + ' eski ?v');
   }
 });

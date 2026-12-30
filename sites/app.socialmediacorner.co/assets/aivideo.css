@@ -365,10 +365,11 @@
 .av-yy-kart>.kr-yayin .kr-yy-tt>legend{margin:0;padding:0 var(--s1)}
 .av-yy-kart>.kr-yayin .kr-yy-tt-alt{padding-left:var(--s4)}
 /* kv2ux5: grup içi aralık tek (--s2), gruplar arası --s4; ızgarada (≥1024) hızlı paylaş alt satırda tam genişlik */
-/* dalga2c: paylaşım gönderilirken alanlar kilitli (YY alanKilit) */
-.av-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.6}
 .av-yy-kart>.kr-yayin .kr-yy-form>:is(.kr-yy-kanal,.kr-yy-zaman):not([hidden]){display:flex;flex-direction:column;gap:var(--s2)}
 .av-yy-kart>.kr-yayin .kr-yy-form>:is(.kr-yy-kanal,.kr-yy-zaman)>legend{margin-bottom:0}
+/* dalga2c: paylaşım gönderilirken alanlar kilitli (YY alanKilit). Metin ≥4.5:1 kalır; #icerik #icerik eşleşmez, yalnız sayfa kurallarını geçecek ağırlık */
+.av-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.92}
+@media (forced-colors:active){.av-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:1}.av-yy-kart>.kr-yayin .kr-yy-form>[inert],.av-yy-kart>.kr-yayin .kr-yy-form>[inert] :not(input:checked+label):not(input:checked+label *):not(#icerik #icerik){color:GrayText;border-color:GrayText}}
 .av-yy-kart>.kr-yayin .btn.kr-yy-bag{text-decoration:none}
 .av-yy-kart>.kr-yayin .kr-yy-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 /* asıl eylem dolu ama nötr (mürekkep): kartın Yayınla'sı ve hızlı paylaşın ilk bağlantısı. Amber sayfanın tek birincilinde (İndir) kalır */

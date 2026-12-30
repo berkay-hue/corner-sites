@@ -14,7 +14,8 @@ const fn = (S, ad) => { const i = S.indexOf("\nfunction " + ad + "(") + 1; asser
 const bekle = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const dilim = (p, a, b) => { const s = readFileSync(new URL(p, import.meta.url), "utf8"), i = s.indexOf(a), j = s.indexOf(b); assert.ok(i > 0 && j > i, p); return s.slice(i, j); };
 
-const Y = new Function("vm", "YY", "TOK", "bekle", dilim("./studyo-gk2ux10.test.mjs", "/* ---------- sahte DOM", '/* ---------- 1) "Hızlı') + "\nreturn {E,kopruKur,kanal,secili,gonderD};")(vm, YY, "a".repeat(43), bekle);
+const yKur = (ek) => new Function("vm", "YY", "TOK", "bekle", dilim("./studyo-gk2ux10.test.mjs", "/* ---------- sahte DOM", '/* ---------- 1) "Hızlı').replace("const ctx = { document: d,", "const ctx = { " + ek + "document: d,") + "\nreturn {E,kopruKur,kanal,secili,gonderD};")(vm, YY, "a".repeat(43), bekle);
+const Y = yKur("");
 const I = new Function("vm", "KE", "KD", "fn", "TR", "EN", dilim("./studyo-gk2ux5.test.mjs", "class E {", "/* ---------- 1) menü") + "\nreturn {E,kur,belge};")(vm, KE, KD, fn, (a) => a, (a, b) => b);
 
 /* ---------- 1) gönderim kilidi ---------- */
@@ -59,22 +60,53 @@ test("1e) giden gövde: gecikmeli ve kilitli gönderim, gecikmesizle aynı", asy
   const kos = async (gec) => { const r = Y.kopruKur({ medya: true, n: 3 }), birak = gec ? geciken(r) : null; await Y.secili(r.kart, ["ig_carousel", "linkedin"]); Y.gonderD(r.kart).click(); await bekle(20); if (birak) birak(); await bitene(r.kart); return JSON.stringify(govde(r).map((g) => ({ ...g, rid: 0, run_at: 0 }))); }; /* rid rastgele, run_at şimdi */
   const a = await kos(false), b = await kos(true); assert.ok(a.length > 50); assert.equal(b, a);
 });
-test("1f) kilitli alan soluk görünür (Görsel/Video, AI Video, Editör)", () => {
-  assert.ok(KC.includes(".kr-yayin .kr-yy-form>[inert]{opacity:.6}"));
-  assert.ok(js("aivideo.css").includes(".av-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.6}")); assert.ok(js("editor.css").includes(".ed-yy-kart>.kr-yayin .kr-yy-form>[inert]{opacity:.6}"));
+test("1f) kilitli alan soluk ama okunur; forced-colors'ta soldurma yok, GrayText (Görsel/Video, AI Video, Editör)", () => {
+  for (const [c, on] of [[KC, ".kr-yayin "], [js("aivideo.css"), ".av-yy-kart>.kr-yayin "], [js("editor.css"), ".ed-yy-kart>.kr-yayin "]]) {
+    const a = on + ".kr-yy-form>[inert]"; const i = c.indexOf("\n" + a + "{opacity:.92}\n"), f = c.indexOf(a + "{opacity:1}" + a + "," + a + " :not(input:checked+label):not(input:checked+label *):not(#icerik #icerik){color:GrayText;border-color:GrayText}", i);
+    assert.ok(i > 0 && f > i, on); assert.equal(c.split(a + "{opacity").length, 3, on + " tek soldurma"); assert.ok(c.slice(c.lastIndexOf("@media", f), f).startsWith("@media (forced-colors:active){"), on + " forced-colors içinde");
+  }
+});
+/* stüdyo açıklaması (.kr-ack) formun dışında ve gönderim sürerken açık */
+function ackKur(r) { const a = r.d.createElement("textarea"); a.className = "kr-ack"; r.d.body.cocuk[0].appendChild(a); return (v) => { a.value = v; a.dispatchEvent({ type: "input", bubbles: true, target: a }); }; }
+const kartAck = (k) => k.hepsi().find((e) => e.nodeType === 1 && e.tagName === "TEXTAREA");
+test("1g) gönderim sürerken stüdyo açıklaması değişirse kart giden metni gösterir, bitince yenisi gelir; gövdeye girmez", async () => {
+  const r = Y.kopruKur({ medya: true, n: 1 }), k = r.kart, yaz = ackKur(r), birak = geciken(r); await Y.secili(k, ["ig_post"]); const ta = kartAck(k); yaz("İlk metin"); assert.equal(ta.value, "İlk metin", "önkoşul: eşitleniyor");
+  Y.gonderD(k).click(); await bekle(20); yaz("İkinci"); yaz("Üçüncü"); assert.equal(ta.value, "İlk metin", "kilitliyken değişmez");
+  birak(); await bitene(k); assert.equal(ta.value, "Üçüncü"); assert.equal(govde(r).length, 1); assert.ok(JSON.stringify(govde(r)).includes("İlk metin") && !JSON.stringify(govde(r)).includes("Üçüncü"));
+});
+test("1h) hatada ve \"Yayın kuyruğunda aç\" sonunda da bekleyen açıklama işlenir", async () => {
+  const r = Y.kopruKur({ medya: true, n: 1, yayin500: true }), k = r.kart, yaz = ackKur(r), birak = geciken(r); await Y.secili(k, ["ig_post"]); yaz("Bir");
+  Y.gonderD(k).click(); await bekle(20); yaz("İki"); assert.equal(kartAck(k).value, "Bir"); birak(); await bitene(k); assert.equal(kartAck(k).value, "İki"); assert.match(k.querySelector(".kr-yy-cikti").textContent, /server_error/);
+  let red; const r2 = yKur("indexedDB: {}, ").kopruKur({ vid: true, medya: true, kopru: (c) => { c.ekKaydet = () => Promise.resolve("x"); c.M.exportVideo = () => new Promise((_c, x) => { red = x; }); } }), k2 = r2.kart, yaz2 = ackKur(r2); await Y.secili(k2, ["ig_reels"]); yaz2("Bir");
+  const pb = k2.querySelectorAll("button").find((b) => /Yayın kuyruğunda aç/.test(b.textContent)); pb.click(); await bekle(20); assert.ok(alanlar(k2).every(inertMi), "önkoşul: kilitli"); yaz2("İki"); assert.equal(kartAck(k2).value, "Bir");
+  r2.d.activeElement = r2.d.body; red(new Error("x")); await bekle(20); assert.ok(alanlar(k2).every((e) => !inertMi(e))); assert.equal(kartAck(k2).value, "İki"); assert.notEqual(r2.d.activeElement, r2.d.body, "odak boşta kalmaz");
+});
+test("1i) kilitli alana tıklanıp odak saran kaba düşerse: başarıda \"Kuyrukta gör\", hatada Yayınla; başka alandaki odak çalınmaz", async () => {
+  for (const [yayin500, baska] of [[false, false], [true, false], [false, true], [true, true]]) {
+    const r = Y.kopruKur({ medya: true, n: 1, yayin500 }), k = r.kart, birak = geciken(r); await Y.secili(k, ["ig_post"]); Y.gonderD(k).click(); await bekle(20);
+    let hedef = r.d.body.cocuk[0]; if (baska) { hedef = r.d.createElement("input"); r.d.body.cocuk[0].appendChild(hedef); } hedef.focus();
+    birak(); await bitene(k); const o = r.d.activeElement;
+    if (baska) assert.equal(o, hedef); else if (yayin500) assert.equal(o, Y.gonderD(k)); else assert.equal(o.textContent, "Kuyrukta gör");
+  }
+});
+test("1j) gönderim sürerken Oran değişirse formun ipuçları iş bitince yenilenir", () => {
+  assert.match(YY, /oranEsitle=function\(\)\{if\(is\)\{bekOran=true;return\}/); assert.match(YY, /else\{gonderDurum\(\);bekleneniYaz\(\)\}\}/); assert.match(YY, /if\(o\)oranEsitle\(\)\}/);
+  assert.equal(YY.split("is=false;").length - 1, YY.split(/is=false;(?:[gp]b\.removeAttribute\('aria-busy'\);)?pasifYap\(false\)/).length - 1, "her bitiş pasifYap(false)'tan geçer");
 });
 
 /* ---------- 2) menünün yönü ---------- */
 function yon({ ust, vh = 800, cerez = 0, sekme = 0, brif = 0, acik = false }) {
-  const sinif = new Set(["kr-indir-menu"]), p = { hidden: !acik, get offsetHeight() { return this.hidden ? 0 : 176; }, classList: { add: (x) => sinif.add(x), remove: (x) => sinif.delete(x) } };
-  const c = { p, g: { getBoundingClientRect: () => ({ top: ust, bottom: ust + 44 }) }, window: { innerHeight: vh }, d: { documentElement: {}, querySelector: (s) => (s === ".st-sekme" && sekme ? { offsetHeight: sekme } : null) },
+  const sinif = new Set(["kr-indir-menu"]), p = { hidden: !acik, get offsetHeight() { return this.hidden ? 0 : 176; }, scrollIntoView: (o) => { p.kay = o; }, classList: { add: (x) => sinif.add(x), remove: (x) => sinif.delete(x) } };
+  let sonra = null; const c = { setTimeout: (f) => { sonra = f; }, p, g: { getBoundingClientRect: () => ({ top: ust, bottom: ust + 44 }) }, window: { innerHeight: vh }, d: { documentElement: {}, querySelector: (s) => (s === ".st-sekme" && sekme ? { offsetHeight: sekme } : null) },
     getComputedStyle: () => ({ getPropertyValue: (a) => ({ "--cerez-h": cerez + "px", "--st-ust": "48px", "--brif-h": brif + "px" })[a] || "" }) };
-  vm.runInNewContext(fn(KE, "menuYon") + "\nmenuYon(g,p);", c); assert.equal(p.hidden, !acik, "ölçüm paneli açık bırakmaz"); return sinif.has("kr-indir-menu--ust");
+  vm.runInNewContext(fn(KE, "menuYon") + "\nmenuYon(g,p);", c); assert.equal(p.hidden, !acik, "ölçüm paneli açık bırakmaz"); if (sonra) { sonra(); assert.equal(p.kay, undefined, "kapalı menü sayfayı kaydırmaz"); p.hidden = false; sonra(); }
+  const y = sinif.has("kr-indir-menu--ust"); return p.kay ? [y, p.kay.block] : y;
 }
 test("2a) altta yer varsa aşağı, yoksa ve üstte varsa yukarı; çerez bandı ve sekme çubuğu düşülür", () => {
   assert.equal(yon({ ust: 300 }), false); assert.equal(yon({ ust: 626 }), true, "ölçülen kusur: 1280x800"); assert.equal(yon({ ust: 560, vh: 720 }), true);
   assert.equal(yon({ ust: 500, vh: 740 }), false); assert.equal(yon({ ust: 500, vh: 740, cerez: 60 }), true); assert.equal(yon({ ust: 500, vh: 740, sekme: 56 }), true);
-  assert.equal(yon({ ust: 150, vh: 360 }), false, "üstte de yer yoksa aşağı kalır"); assert.equal(yon({ ust: 230, vh: 440, brif: 40 }), false, "yapışkan brif çubuğunun altına girmez");
+  assert.deepEqual(yon({ ust: 150, vh: 360 }), [false, "nearest"], "iki yön de dar: geniş yön + sayfa menüye kayar"); assert.deepEqual(yon({ ust: 230, vh: 440, brif: 40 }), [false, "nearest"], "yapışkan brif çubuğu üstten düşülür");
+  assert.deepEqual(yon({ ust: 200, vh: 340 }), [true, "nearest"], "üst daha geniş");
 });
 test("2b) yalnız Görsel'de, panel açılmadan önce; satır sırası aynı", () => {
   const s = fn(KE, "indirKur"); assert.match(s, /if\(!VID\)ok\.addEventListener\('click',function\(\)\{menuYon\(g,p\)\}\);/);
@@ -95,6 +127,7 @@ for (const gelir of [true, false]) test("3a) modül yüklenirken İndir ve menü
   const o = I.kur(), t = tembelKur(o, gelir), kap = { querySelector: () => null };
   t.c.tembel("kurgu-degis.js", kap, (m) => m.pdfAktar(), o.api.hazirlik);
   assert.ok(kilitli(o).every(Boolean), "yüklenirken pasif"); assert.equal(o.R.indirB.getAttribute("aria-busy"), "true");
+  assert.match(fn(KE, "hazirlik"), /T\('İndirme hazırlanıyor\.','Preparing the download\.'\)/); assert.doesNotMatch(fn(KE, "hazirlik"), /MESGUL_/);
   await t.bitir(); assert.ok(kilitli(o).every((x) => !x), "açıldı"); assert.equal(o.R.indirB.getAttribute("aria-busy"), null);
   assert.deepEqual(t.c.cagri, gelir ? ["pdf"] : []); assert.equal(t.c.hata.length, gelir ? 0 : 1);
 });
@@ -132,6 +165,6 @@ test("5) .kr-aktar, -h ve -d kuralları yok ve bu sınıfları basan kod yok; ku
 test("6) ?v: yükleyen her sayfada yeni sürüm (TR + EN)", () => {
   const say = (l, s) => { for (const p of l) assert.ok(oku(p).includes("/assets/" + s), p + " " + s); };
   const GV = ["video.html", "gorsel.html", "en/video.html", "en/visual.html"];
-  for (const s of ["studyo-kurgu.js?v=f90", "studyo-kurgu-ek.js?v=f45", "studyo-kurgu.css?v=f40", "studyo-kurgu-yayin.js?v=f48"]) say(GV, s);
-  say(["ai-video.html", "en/ai-video.html"], "aivideo.css?v=f72"); say(["editor.html", "en/editor.html"], "editor.css?v=f30"); say(["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"], "studyo-kurgu-yayin.js?v=f48");
+  for (const s of ["studyo-kurgu.js?v=f90", "studyo-kurgu-ek.js?v=f46", "studyo-kurgu.css?v=f41", "studyo-kurgu-yayin.js?v=f49"]) say(GV, s);
+  say(["ai-video.html", "en/ai-video.html"], "aivideo.css?v=f73"); say(["editor.html", "en/editor.html"], "editor.css?v=f31"); say(["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"], "studyo-kurgu-yayin.js?v=f49");
 });
