@@ -69,6 +69,6 @@ test("7) 16:9 slayt yan sütunlarla daralmaz: kontrol satırı altta, payı slay
   assert.equal(say(b, "{--kr-pay:calc(var(--gs-kr-pay) + var(--dokunma) + var(--s3))}"), 1);
   assert.ok(oku("assets/studyo-kurgu.js").includes("R.cerceve.setAttribute('data-aspect',st.t.aspect)"));
 });
-test("?v: studyo-gorsel.css f50, TR + EN tek sürüm", () => {
-  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f50"], h);
+test("?v: studyo-gorsel.css f51, TR + EN tek sürüm", () => {
+  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f51"], h);
 });

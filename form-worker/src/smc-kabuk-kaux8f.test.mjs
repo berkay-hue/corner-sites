@@ -31,17 +31,17 @@ async function ac(yanit, o = {}) {
   w.window = w;
   if (!o.istekYok) w.smcHakIstek = Object.assign(() => ({}), { ilk: (t) => { sayac.ilk++; assert.equal(t, TOK); return yanit === null ? null : yanit instanceof Error ? Promise.reject(yanit) : o.gec ? o.gec.then(() => yanit) : Promise.resolve(yanit); } });
   vm.runInNewContext(JS, w); if (!o.gec) await dur();
-  return { odakla: (v) => { doc.activeElement = v ? alan : {}; }, al: () => ozn["data-gs-duvar"], din, pen, sayac, sure };
+  return { odakla: (v) => { doc.activeElement = v ? alan : {}; }, al: () => ozn["data-gs-duvar"], din, pen, sayac, get sure() { return sure.slice(1); } }; /* ilk süre dalga1f'nin data-gs-bekle işaretinin */
 }
 
 /* ================= sayfa ================= */
 test("1) iki sayfada betik giris-kapisi.js'ten hemen sonra, gövdeden önce ve eşzamanlı; Video'da aynı betik (kaux8g), Studio'da yok", () => {
   assert.ok(existsSync(new URL("assets/studyo-gorsel-erken.js", S)));
   for (const [ad, h] of SAYFA) {
-    assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f4"><\/script>/, ad);
+    assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f5"><\/script>/, ad);
     assert.equal(h.split("studyo-gorsel-erken.js").length, 2, ad);
     assert.ok(h.indexOf("studyo-gorsel-erken.js") < h.indexOf("<body"), ad);
-    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f50"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-7]"|studyo-gorsel-erken\.js\?v=f[1-3]"/.test(h), ad);
+    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f51"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-7]"|studyo-gorsel-erken\.js\?v=f[1-4]"/.test(h), ad);
     /* duvar formdan sonraki .st-onizle'nin doğrudan çocuğu ve gizli başlar: iskelet kuralı buna dayanır */
     assert.match(h, /class="st-yuzey st-durum-k" id="d-duvar" hidden/, ad);
   }

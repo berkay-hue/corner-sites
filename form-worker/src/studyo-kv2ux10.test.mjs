@@ -1,6 +1,6 @@
 // kv2ux10 · Bekleme iskeleti ve iç temizlik (video.html + en/video.html + studyo-video.css; JS ve sunucu değişmez):
 // iskelet sonuca benzer (seçilen oranda bir kare + dört sahne satırı, aşama listesi yok); konu hatası görünürken ipucu gizli, sayaç sağda;
-// tekrar eden kurallar birleşti, dosya baytı artmadı. ?v: studyo-video.css f51.
+// tekrar eden kurallar birleşti, dosya baytı artmadı. ?v: studyo-video.css f52.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -58,14 +58,14 @@ test("3.2 konu hatası: ipucu yalnız hata görünürken gizli, sayaç sağda; t
   }
 });
 
-test("temizlik: birleşen kurallar tek yerde, dosya önceki boyu (79754 bayt) aşmaz", () => {
-  assert.ok(Buffer.byteLength(HAM) <= 79754, String(Buffer.byteLength(HAM)));
+test("temizlik: birleşen kurallar tek yerde, dosya boyu 80800 baytı aşmaz (dalga1f: 79754 + hak bekleme kuralı ve 320 px bloğu)", () => {
+  assert.ok(Buffer.byteLength(HAM) <= 80800, String(Buffer.byteLength(HAM)));
   for (const s of ["#d-hata>h2", "#d-duvar>h2", "#d-hata .st-hata-alt", "#d-yuk .st-yuk-ust", "#form :is(.st-ornek-acik,.st-kvkk)"]) assert.equal(say(VC, `\n${V} #icerik ${s}{`), 1, s);
   assert.equal(say(VC, `\n${V} #icerik #d-sonuc .st-sonuc-ust{`), 1);
   assert.match(VC, /\.kr-sahne-k>\.kr-serit\{--kr-sutun:2;display:grid;[^}]*;grid-row:4\}/);
   assert.match(VC, /#d-sonuc \.st-sonuc-ust\{display:flex;flex-flow:row wrap;[^}]*gap:var\(--s1\) var\(--s3\);--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\);/);
 });
 
-test("?v: studyo-video.css f51 TR + EN; eski sürüm yok", () => {
-  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f51"], ad);
+test("?v: studyo-video.css f52 TR + EN; eski sürüm yok", () => {
+  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f52"], ad);
 });
