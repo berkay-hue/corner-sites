@@ -25,6 +25,9 @@ test("1) bandı büyüten her not kendi payını ekler (plan uyarısı, e-posta 
   const b = blok(DAR, BILDIRIM);
   assert.ok(b.includes("--gs-ek:calc(var(--gs-ek-u,0px) + var(--gs-ek-d,0px) + var(--gs-ek-n,0px))"));
   for (const [k, v] of [["#st-kota-uyari:not([hidden])", "--gs-ek-u:var(--gs-uyari-h)"], ["#st-dogrula-not:not([hidden])", "--gs-ek-d:var(--gs-not-h)"], ["#form-not:not(:empty,[hidden])", "--gs-ek-n:var(--gs-not-h)"]]) assert.ok(b.includes("html:has(" + k + "):has(>body[data-studyo=gorsel]){" + v + "}"), k);
+  // odaklanan alan da aynı payla bandın üstünde durur
+  for (const [bas, on] of [[DAR, ""], [TEL, "var(--alt-bar) + "]]) assert.ok(blok(bas, "scroll-padding-bottom").includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(" + on + "var(--gs-bant-h) + var(--gs-ek) + "), bas);
+  assert.equal(say(GC, "scroll-padding-bottom:"), 2);
   for (const h of ["gorsel.html", "en/visual.html"]) assert.match(oku(h), /class="gs-bant">\s*<button[^>]*id="uret"[\s\S]*?<\/button>\s*<p class="not" id="form-not" role="alert"><\/p>\s*<\/div>/, h);
 });
 test("3) sonuçtaki kapalı ayar satırları eşit: üst ve alt boşluk aynı, ortak 16 px geri çekme burada 8 px", () => {
@@ -53,11 +56,19 @@ test("7) kısa pencerede slayt 200 px'in altına inmez, iskelet ile sonuç aynı
   const b = blok(KISA, "--gs-kr-pay");
   assert.match(b, /--gs-kr-pay:min\(calc\([^;]*\),calc\(100dvh - var\(--s-px200\)\)\)\}/);
   assert.equal(say(GC, KISA), 1);
-  for (const l of b.split("\n").filter((x) => x.includes(".kr-oyn-sar"))) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)"), l);
+  for (const l of b.split("\n").filter((x) => x.includes(".kr-oyn-sar") && !x.includes("{--kr-pay:"))) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)"), l);
   assert.equal(govde(b, "body[data-studyo=gorsel] #icerik .st-onizle .kr-kare"), govde(b, "body[data-studyo=gorsel] #d-yuk .isk-serit>.isk"));
   assert.equal(say(b, "grid-template-columns:minmax(var(--dokunma),1fr)"), 1, "‹ › 44 px'ten dar sütuna düşmez");
   assert.doesNotMatch(b.slice(b.indexOf("{")), /[{;]order:|overflow|max-height/);
 });
-test("?v: studyo-gorsel.css f49, TR + EN tek sürüm", () => {
-  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f49"], h);
+test("7) 16:9 slayt yan sütunlarla daralmaz: kontrol satırı altta, payı slayttan düşülür", () => {
+  const b = blok(KISA, "--gs-kr-pay"), G169 = ':not(:has(>.kr-cerceve[data-aspect="16:9"]))';
+  const yan = b.split("\n").filter((l) => l.includes(".kr-oyn-sar:not(.kr-tam)"));
+  assert.equal(yan.length, 7);
+  for (const l of yan) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)" + G169), l);
+  assert.equal(say(b, "{--kr-pay:calc(var(--gs-kr-pay) + var(--dokunma) + var(--s3))}"), 1);
+  assert.ok(oku("assets/studyo-kurgu.js").includes("R.cerceve.setAttribute('data-aspect',st.t.aspect)"));
+});
+test("?v: studyo-gorsel.css f50, TR + EN tek sürüm", () => {
+  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f50"], h);
 });
