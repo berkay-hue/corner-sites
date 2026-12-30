@@ -372,7 +372,7 @@ test("6) ?v: hak-cip.js f35 (41), ust-hesap.js f43 (43), smc-hesap.js f109 (33),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "hak-cip.js": ["f45", 41], "ust-hesap.js": ["f57", 43], "smc-hesap.js": ["f119", 33], "cms.js": ["f46", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f100", 2] };
+  const V = { "hak-cip.js": ["f45", 41], "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "cms.js": ["f46", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f100", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

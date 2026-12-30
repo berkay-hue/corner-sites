@@ -1668,7 +1668,10 @@ function aramaMetni(v){
 /* giriş sayfası; bu modülün sayfalarından (görsel/video, TR/EN) ?r= ile geri dönülür (kabuktaki hesapYol ile aynı biçim) */
 /* Ayarlar sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
 function hesapYolu(){return EN?'/en/hesap/settings':'/hesap/ayarlar'}
-function girisYol(){var y=location.pathname.replace(/\.html$/,''),b=EN?'/en/hesap/login':'/hesap/giris';return /^\/(en\/)?(video|gorsel|visual)$/.test(y)?b+'?r='+encodeURIComponent(y):b}
+/* dalga3d: adresteki ?taslak= kimliği dönüş yoluna girer (kabuk hesapYol ile aynı biçim) */
+function girisYol(){var y=location.pathname.replace(/\.html$/,''),b=EN?'/en/hesap/login':'/hesap/giris',t='';
+  try{var q=new URLSearchParams(location.search);t=(q.get('taslak')||q.get('draft')||'').trim()}catch(e){}
+  return /^\/(en\/)?(video|gorsel|visual)$/.test(y)?b+'?r='+encodeURIComponent(y+(/^[1-9]\d{0,14}$/.test(t)?'?taslak='+t:'')):b}
 function stokYonu(){var a=st.t.aspect;return a==='16:9'?'landscape':a==='1:1'?'square':'portrait'}
 /* Faz 11: stok ızgarası burada kalır (seçici kurgu-degis.js'te; tıklama/odak o modüle gider) */
 function stokTik(fn,a,b){var m=degisM();if(m)m[fn](a,b)}

@@ -578,12 +578,14 @@ function studyoBasla(){
 function meIsle(j){
   if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
   if(j._s===401){tokenSil();yerelTemizle();yerBirak();ipucuSil();
-    /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
+    /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri. dalga3d: adresteki taslak kimliği de taşınır (giris-kapisi.js ile aynı kural) */
     if(document.querySelector('script[src^="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);
       /* kaux3 (HR-2, HR-6, UX-3a): giriş sayfası hesap sayfalarındaki oturumBitti (smc-hesap.js) ile aynı notu gösterir; metin TR yazılır,
          giriş sayfasında smc-hesap.js dile göre çevirir (çıkış notu gibi) */
       try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Oturumun sona erdi. Yeniden giriş yap.','uyari',null]))}catch(e){}
-      location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
+      var don=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');
+      try{var tq=new URLSearchParams(location.search),tk=(tq.get('taslak')||tq.get('draft')||'').trim();if(/^[1-9]\d{0,14}$/.test(tk))don+='?taslak='+tk}catch(e){}
+      location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(don));return}
     durum('misafir');uyelikYaz('acik');return}
   if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){yerBirak();durum('misafir');uyelikYaz('kapali');return}
   /* ağ ya da beklenmeyen hata: üye görünümü kalır, avatar genel ikon. kaux3 (HI-4): bağlantı gelince (online) bir kez yeniden sorulur.

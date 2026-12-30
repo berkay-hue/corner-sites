@@ -246,8 +246,10 @@ var HESAP_VAR='smc-hesap-var';
 function hesapIsaret(v){try{var l=depo('l');if(!l)return;if(v)l.setItem(HESAP_VAR,'1');else l.removeItem(HESAP_VAR)}catch(e){}}
 function notBirak(tr,tur,p){try{sessionStorage.setItem('smc-hesap-not',JSON.stringify([tr,tur||'ok',p||null]))}catch(e){}}
 function notAl(){try{var v=sessionStorage.getItem('smc-hesap-not');if(!v)return;sessionStorage.removeItem('smc-hesap-not');var a=JSON.parse(v);if(Array.isArray(a)&&typeof a[0]==='string')bildir(a[0],a[1],a[2])}catch(e){}}
-/* A3: ?r= yalnız aynı kökenli, beyaz listedeki yol olabilir ("/" ile başlar; "//" ve "/\\" R_RE'den geçemez). */
-function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||''}catch(e){}return (R_RE.test(r)&&!ACIK_SAYFA.test(r)&&r!==location.pathname.replace(/\.html$/,''))?r:''}
+/* A3: ?r= yalnız aynı kökenli, beyaz listedeki yol olabilir ("/" ile başlar; "//" ve "/\\" R_RE'den geçemez).
+   dalga3d: yolun sonunda tek bir ?taslak=<kimlik> olabilir (biçim studyo-kabuk.js TASLAK_RE); yol denetimleri onsuz yapılır. */
+var R_TASLAK=/\?taslak=[1-9]\d{0,14}$/;
+function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||''}catch(e){}var y=r.replace(R_TASLAK,'');return (R_RE.test(y)&&!ACIK_SAYFA.test(y)&&y!==location.pathname.replace(/\.html$/,''))?r:''}
 function rEk(p){var r=donusR();return r?p+'?r='+encodeURIComponent(r):p}
 function girisYolu(){return yol('giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'))}
 /* 08.12: girişten sonra Genel bakış; ?r= önceliklidir */

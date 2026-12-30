@@ -16,19 +16,20 @@ var D={anon:null,left:null,cap:3,reset:'',hakScope:'user',hakBilinmez:true,acik:
 var cfg=null,uretEsitle=function(){};
 
 /* ---- metinler (EN karşılıkları smc-en.js sözlüğünden) ---- */
+/* dalga3d: başlıklar (b) noktasız; konu alanının altında gövdeyle birleşince cümle olur (hataCumle) */
 var HATA={
-  bad_input:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Konuyu kontrol edip yeniden dene.','Check the topic and try again.'),e:'duzenle'},
+  bad_input:{b:T('Gönderdiğin bilgi kabul edilmedi','What you sent wasn’t accepted'),m:T('Konuyu kontrol edip yeniden dene.','Check the topic and try again.'),e:'duzenle'},
   /* gkux5 DG-A6-2: field konu/amaç/örnek metin dışında (length, kind, sector, tone, lang…): kullanıcının düzelteceği alan yok, sayfa yenilenir (origin yolu) */
-  bad_input_alan:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Sayfayı yenileyip yeniden dene.','Refresh the page and try again.'),e:'yenile',kod:'bad_input'},
-  origin:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Sayfayı yenileyip yeniden dene.','Refresh the page and try again.'),e:'yenile'},
-  bot:{b:T('Doğrulama tamamlanamadı.','The check couldn’t be completed.'),m:T('Doğrulamayı yeniledik; yeniden dene. Bir uygulamanın içindeki tarayıcıdaysan sayfayı Safari ya da Chrome’da aç.','We’ve reset it; try again. If you’re in a browser inside another app, open the page in Safari or Chrome.'),e:'sunucu'},
-  refused:{b:T('Bu konuyla taslak üretilemedi, konuyu değiştir.','No drafts could be written for this topic; change the topic.'),m:T('Konuyu başka sözcüklerle ya da başka bir açıdan yaz.','Put it in other words or take another angle.'),e:'duzenle'},
+  bad_input_alan:{b:T('Gönderdiğin bilgi kabul edilmedi','What you sent wasn’t accepted'),m:T('Sayfayı yenileyip yeniden dene.','Refresh the page and try again.'),e:'yenile',kod:'bad_input'},
+  origin:{b:T('Bir sorun oldu','Something went wrong'),m:T('Sayfayı yenileyip yeniden dene.','Refresh the page and try again.'),e:'yenile'},
+  bot:{b:T('Doğrulama tamamlanamadı','The check couldn’t be completed'),m:T('Doğrulamayı yeniledik; yeniden dene. Bir uygulamanın içindeki tarayıcıdaysan sayfayı Safari ya da Chrome’da aç.','We’ve reset it; try again. If you’re in a browser inside another app, open the page in Safari or Chrome.'),e:'sunucu'},
+  refused:{b:T('Bu konuyla taslak üretilemedi, konuyu değiştir','No drafts could be written for this topic; change the topic'),m:T('Konuyu başka sözcüklerle ya da başka bir açıdan yaz.','Put it in other words or take another angle.'),e:'duzenle'},
   /* kv2ux9 (5.1): üretim hatasında ne olduğu başlıkta, sonraki adım gövdede; hak satırı e'den gelir, aynı */
   llm_fail:{b:T('Taslak yazılamadı','We couldn’t write the draft'),m:T('Yapay zekâ yanıt vermedi. Konun duruyor; yeniden deneyebilirsin.','The AI didn’t respond. Your topic is still here; you can try again.'),e:'sunucu'},
-  llm_busy:{b:T('Yoğunluk var, 1 dakika sonra dene.','It’s busy right now; try again in a minute.'),m:'',e:'sunucu'},
-  ag:{b:T('Bağlantı yok.','No connection.'),m:T('İnternete bağlanınca yeniden dene.','Try again once you’re online.'),e:'istemci'},
-  zaman:{b:T('Yanıt gelmedi.','No response came back.'),m:T('Konun duruyor; yeniden deneyebilirsin.','Your topic is still here; you can try again.'),e:'istemci'},
-  genel:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Biraz sonra yeniden dene.','Try again a bit later.'),e:'sunucu'}
+  llm_busy:{b:T('Yoğunluk var, 1 dakika sonra dene','It’s busy right now; try again in a minute'),m:'',e:'sunucu'},
+  ag:{b:T('Bağlantı yok','No connection'),m:T('İnternete bağlanınca yeniden dene.','Try again once you’re online.'),e:'istemci'},
+  zaman:{b:T('Yanıt gelmedi','No response came back'),m:T('Konun duruyor; yeniden deneyebilirsin.','Your topic is still here; you can try again.'),e:'istemci'},
+  genel:{b:T('Bir sorun oldu','Something went wrong'),m:T('Biraz sonra yeniden dene.','Try again a bit later.'),e:'sunucu'}
 };
 /* L12: döküm hücresi yer tutucuları: YEN = günlük yenilenme (gece yarısı + kalan süre), AY_YEN = aylık hakkın somut yenilenme tarihi
    (hak-cip.js ayYenile ile aynı hesap), BITIS = deneme bitişi. e = duvarın eylemi (duvarEylem): giris → kayıt + giriş, planlar → Planları karşılaştır.
@@ -64,8 +65,10 @@ var DUVAR={
 };
 /* A15: giriş/kayıt bağlantısı; ?r= smc-hesap.js R_RE kuralına uyarsa eklenir (giris-kapisi.js ile aynı yol biçimi) */
 var DONUS_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar|ai-video|kutuphane|library|editor)?$/;
-function hesapYol(kayit){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'),b=EN?(kayit?'/en/hesap/register':'/en/hesap/login'):(kayit?'/hesap/kayit':'/hesap/giris');
-  return DONUS_RE.test(y)?b+'?r='+encodeURIComponent(y):b}
+/* dalga3d: adresteki ?taslak= kimliği de dönüş yoluna girer (yalnız TASLAK_RE biçimi; smc-hesap.js donusR aynı biçimi arar) */
+function hesapYol(kayit){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'),b=EN?(kayit?'/en/hesap/register':'/en/hesap/login'):(kayit?'/hesap/kayit':'/hesap/giris'),t='';
+  try{var q=new URLSearchParams(location.search);t=(q.get('taslak')||q.get('draft')||'').trim()}catch(e){}
+  return DONUS_RE.test(y)?b+'?r='+encodeURIComponent(y+(/^[1-9]\d{0,14}$/.test(t)?'?taslak='+t:'')):b}
 function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
 var KAYNAK={top:'top',error:'error',limit:'limit',footer:'footer',result:'result',cap:'cap'};
 
@@ -460,6 +463,17 @@ function alanGoster(a){
   var b=a.closest('.st-alan');if(!b||b.offsetHeight>window.innerHeight/2)b=a;
   b.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'});
 }
+/* dalga3d: ayar satırını kullanıcı açınca içerik yapışkan üret bandının altında kalıyordu. Satır içeriğiyle birlikte görünür olana kadar
+   kaydırılır; sığmıyorsa satırın başı üstte kalır (nearest), zaten görünüyorsa kaydırma olmaz. Yalnız özet satırına basınca (klavye dahil):
+   sayfanın kendi açtığı satır (formAc, odakla açılan alan) ve ilk yükleme kaydırmaz */
+function acilirGoster(e){
+  var o=e.target&&e.target.closest&&e.target.closest('summary'),dt=o&&o.parentNode;
+  if(!dt||dt.open||!dt.matches('details.st-acilir')||!dt.scrollIntoView)return;
+  requestAnimationFrame(function(){if(!dt.open)return;
+    /* Blog, geniş ekran: KVKK notu da bandın üstüne yapışır; scroll-padding yalnız bandı sayar, notun payı burada eklenir */
+    var n=$('#form>.st-kvkk');dt.style.setProperty('--st-ac-pay',n&&getComputedStyle(n).position==='sticky'?(n.offsetHeight||0)+'px':'0px');
+    dt.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})});
+}
 /* alanı göster ve odakla: kompakt kipte çekmeceyi açar (doğrulama/hata yolları buradan geçer) */
 function formAc(odak,tetik){
   odak=odak||konu;if(VK&&kip==='kompakt'&&!cek.acik)cekAc(tetik);
@@ -473,6 +487,7 @@ function formAc(odak,tetik){
 
 /* ---- form ---- */
 var form,konu,konuSay,konuHataEl,stil,stilSay,stilHataEl,hedef,hedefHataEl,uretB,formNotEl;
+function hataCumle(h){return h.b+'.'+(h.m?' '+h.m:'')}
 function alanHata(inp,hEl,m){if(!hEl)return;hEl.textContent=m||'';hEl.hidden=!m;if(!inp)return;if(m)inp.setAttribute('aria-invalid','true');else inp.removeAttribute('aria-invalid')}
 function formNot(m,tur){if(!formNotEl)return;formNotEl.textContent=m||'';dogrulaAcik=!!m&&m===DOGRULA_SOZ;if(dogrulaAcik)dogrulaBag(formNotEl);formNotEl.className='not'+(m&&tur?' not-'+tur:'');dogrulaNotEsitle()}
 /* kaux7 (OZ-1.3, STD §5 ★): doğrulanmamış üye (/auth/me email_verified:false; ust-hesap.js window.smcUye + 'smc-uye') üretimde 403 email_unverified
@@ -861,7 +876,7 @@ function hataIsle(h){
     if(k==='slow_down'){formNot(T('İstek çok hızlı geldi. Birkaç saniye sonra yeniden dene.','The request came in too fast. Try again in a few seconds.'),'uyari');return}
     if(h.field==='goal'&&hedef){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' kabul edilmedi; kısaltıp yeniden dene.',ha[1]+' wasn’t accepted; shorten it and try again.'));formAc(hedef);return}
     if((h.field==='style'||k==='too_large')&&stil&&stil.value.trim()){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin kabul edilmedi; kısaltıp yeniden dene.','The example text wasn’t accepted; shorten it and try again.'));formAc(stil);return}
-    alanHata(konu,konuHataEl,k==='too_large'?T('Metin çok uzun. Konuyu kısalt.','The text is too long. Shorten the topic.'):HATA.bad_input.b+' '+HATA.bad_input.m);formAc(konu);return}
+    alanHata(konu,konuHataEl,k==='too_large'?T('Metin çok uzun. Konuyu kısalt.','The text is too long. Shorten the topic.'):hataCumle(HATA.bad_input));formAc(konu);return}
   if(k==='bad_input'){hataGoster('bad_input_alan'+(h.charged?'-charged':''),true,s);return}
   hataGoster(k+(h.charged?'-charged':''),true,s);
 }
@@ -904,7 +919,7 @@ function hataKodYaz(kodAd,kod,rid){var p=$('#hata-kod');if(!p)return;p.textConte
 function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('click',function(){
   var e=b.getAttribute('data-e');
   /* doğrulayıcı K6: 422 refused/bad_input → konu alanı aria-invalid + aria-describedby'deki #konu-hata metni; yazınca temizlenir (:611) */
-  if(e==='duzenle'){var hh=HATA[D.hata]||HATA.genel;goster(D.kartVar?'sonuc':'bos',false);alanHata(konu,konuHataEl,hh.b+(hh.m?' '+hh.m:''));formAc(konu,b);konu.select();return}
+  if(e==='duzenle'){var hh=HATA[D.hata]||HATA.genel;goster(D.kartVar?'sonuc':'bos',false);alanHata(konu,konuHataEl,hataCumle(hh));formAc(konu,b);konu.select();return}
   if(e==='yenile'){oturumDepo('smc-konu',konu.value);location.reload();return}
   if(D.left!==null&&D.left<=0&&!D.hakBilinmez){hakYok();return}
   /* kvux2 DG-A1: sunucu hatasından sonra "Tekrar dene" son gövdeyi aynı istek kimliğiyle gönderir. Faturalı başarısız denemeden sonra
@@ -1195,6 +1210,7 @@ function formKur(){
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
   if(hedef)hedef.addEventListener('input',function(){var s=$('#hedef-sayac');if(s)sayacYaz(hedef,s,cfg&&cfg.hedefMax||200)});
+  form.addEventListener('click',acilirGoster);
   form.addEventListener('change',ozetYaz);
   /* Turnstile ilk etkileşimde yüklenir (araç açık bilinmiyorsa bile; görünmez kip) */
   var tsIlk=function(){if(D.acik)tsYukle();form.removeEventListener('focusin',tsIlk)};form.addEventListener('focusin',tsIlk);
@@ -1431,7 +1447,15 @@ function konuYaz(q){var t=q&&typeof q.topic==='string'?q.topic.slice(0,KONU_MAX)
 var formIz=null,formElle=false;
 function formImza(){return JSON.stringify([konu?konu.value:'',secili('length'),secili('sector'),secili('tone')])}
 function formDegisti(){return formElle||(formIz!==null&&formIz!==formImza())}
-function formAyar(q){konuYaz(q);formMeta(q);formIz=formImza();formElle=false}
+/* dalga3d: konu ve ayarlar ayrı ayrı bakılır (Geri al): konu elle değişti mi, hangi ayarlar elle değişti (süre ya da slayt, sektör, ton) */
+var FORM_AYAR=['length','sector','tone'];
+function formFark(){var e=formIz?JSON.parse(formIz):null,s=JSON.parse(formImza());
+  return {konu:formElle||(!!e&&e[0]!==s[0]),ayar:FORM_AYAR.filter(function(a,i){return !!e&&e[i+1]!==s[i+1]})}}
+/* koru: elle değişmiş ayarlar (formFark). Taslağın değeri bunlara yazılmaz; izde eski değerleri kalır, yani elle değişmiş sayılmaya devam eder */
+function formAyar(q,koru){var e=koru&&koru.length&&formIz?JSON.parse(formIz):null,m=q;
+  if(e&&q){m={};FORM_AYAR.forEach(function(a){if(koru.indexOf(a)<0)m[a]=q[a]})}
+  konuYaz(q);formMeta(m);formIz=formImza();formElle=false;
+  if(e){var s=JSON.parse(formIz);FORM_AYAR.forEach(function(a,i){if(koru.indexOf(a)>=0)s[i+1]=e[i+1]});formIz=JSON.stringify(s)}}
 /* dalga2b: yazarken taslak açılıp form çekmeceye kapandıysa (Görsel, Video, Blog) odak sonuç başlığına: "Konu ve ayarlar"da kalsa boşluk tuşu
    çekmeceyi açardı. Alan hâlâ odaktaysa (LinkedIn, Instagram, Reels) dokunulmaz */
 function odakSonuca(once){if(form&&once&&once!==d.body&&d.activeElement!==once&&form.contains(once))baslikOdak()}
@@ -1454,7 +1478,7 @@ function taslakAcilamadi(id,x,kod){
     durum(T('Bu taslak başka bir araçta üretildi. ','This draft was made with another tool. ')+ad+'.');return}
   if(sonYedek(id))return;
   /* yeniden denemek işe yaramaz: yol Geçmiş'e döner (kayıt satırındaki "Geçmişi aç" ile aynı adres ve ad) */
-  var m=T('Taslak bu sayfada açılamadı.','The draft couldn’t be opened on this page.');
+  var m=T('Taslak bu sayfada açılamadı','The draft couldn’t be opened on this page');
   aktarimNot(m,false,{href:EN?'/en/hesap/history':'/hesap/gecmis',metin:T('Geçmişi aç','Open History'),kod:kod,gecici:1});durum(m)}
 /* gkux1 (Y3): Geçmiş'teki taslak yerel son taslağın yerine geçer. Yerelde daha yeni ve farklı (başka taslak ya da farklı kurgu) bir
    son taslak varsa açılış hemen uygulanır ve "Geri al" bildirimi verilir (O6, sonTemizle kalıbı); Geri al yerel taslağı (medyasıyla)
@@ -1486,8 +1510,10 @@ function gecmisGeriAl(y){var ck=window.ck;if(!ck||typeof ck.toast!=='function')r
   b.api=ck.toast({metin:T('Geçmiş’teki taslak açıldı.','The draft from your History is open.'),eylem:T('Geri al','Undo'),odakGeri:$('#sonuc-baslik')||null,eylemFn:function(){
     if(gecBek!==b)return;gecBek=null;
     if(D.mesgul||D.view==='duvar'||D.sonKayit!==b.k)return;
-    var ok=false;sonDonuk=true;try{ok=sonUygula(y,new Date(y.ts).toISOString());if(ok)sonYaz()}catch(e){ok=false}sonDonuk=false;
-    if(ok){formAyar(y.q);baslikOdak()}}});return true}
+    /* dalga3d: taslak açıldıktan sonra konu elle yazıldıysa form olduğu gibi durur, yalnız taslak geri gelir; yalnız ayar değiştiyse konu
+       önceki taslağın konusu olur, elle değişen ayar durur (sonUygula boş konuyu doldurduğu için önce bakılır) */
+    var fark=formFark(),ok=false;sonDonuk=true;try{ok=sonUygula(y,new Date(y.ts).toISOString());if(ok)sonYaz()}catch(e){ok=false}sonDonuk=false;
+    if(ok){if(!fark.konu)formAyar(y.q,fark.ayar);baslikOdak()}}});return true}
 /* zorla: sayfa modülü (blog bekleyen yoklaması) eski geri getirilmiş sonucun yerine yeni taslağı açar */
 /* zorla: sayfanın kendi "taslağı aç" yolu (Blog); adresteki ?taslak='a dokunmaz */
 function taslakAc(id,zorla){

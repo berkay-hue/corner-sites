@@ -284,7 +284,7 @@ function hataOrtam() {
     alanHata: (inp, el, m) => kayit.alan.push([inp && inp.id, m]), formAc() {}, hataGoster: (k) => kayit.goster.push(k),
   };
   vm.createContext(ctx);
-  vm.runInContext(kes(KABUK, "function hataIsle(") + "\nthis.hataIsle=hataIsle;", ctx);
+  vm.runInContext(kes(KABUK, "function hataCumle(") + "\n" + kes(KABUK, "function hataIsle(") + "\nthis.hataIsle=hataIsle;", ctx);
   return { ctx, kayit, HATA };
 }
 test("DG-A6-2: bad_input + field konu/amaç/örnek dışında (length, kind, sector, yok) → hata ekranı 'Sayfayı yenile' (bad_input_alan); konu alanı aynen", () => {
@@ -297,8 +297,8 @@ test("DG-A6-2: bad_input + field konu/amaç/örnek dışında (length, kind, sec
   const g = hataOrtam(); g.ctx.hataIsle({ kod: "bad_input", field: "goal" }); assert.deepEqual(g.kayit.alan, [["hedef", "Amaç kabul edilmedi; kısaltıp yeniden dene."]]);
   const c = hataOrtam(); c.ctx.hataIsle({ kod: "bad_input", field: "length", charged: true }); assert.deepEqual(c.kayit.goster, ["bad_input_alan-charged"]);
   const { HATA } = hataOrtam();
-  assert.deepEqual({ ...HATA.bad_input_alan }, { b: "Gönderdiğin bilgi kabul edilmedi.", m: "Sayfayı yenileyip yeniden dene.", e: "yenile", kod: "bad_input" });
-  assert.deepEqual({ ...HATA.bad_input }, { b: "Gönderdiğin bilgi kabul edilmedi.", m: "Konuyu kontrol edip yeniden dene.", e: "duzenle" }, "eski kayıt aynen");
+  assert.deepEqual({ ...HATA.bad_input_alan }, { b: "Gönderdiğin bilgi kabul edilmedi", m: "Sayfayı yenileyip yeniden dene.", e: "yenile", kod: "bad_input" });
+  assert.deepEqual({ ...HATA.bad_input }, { b: "Gönderdiğin bilgi kabul edilmedi", m: "Konuyu kontrol edip yeniden dene.", e: "duzenle" }, "eski kayıt aynen");
 });
 
 test("DG-A6-2 hataGoster: bad_input_alan → düğme 'Sayfayı yenile' (data-e=yenile), kod satırı 'Kod: bad_input · İstek no: …' (LinkedIn ayrıştırıcısı bozulmaz)", () => {
@@ -351,8 +351,8 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo.css f42 (53; g
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f78", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f60", p); say.css++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f80", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f62", p); say.css++; }
     }
   };
   gez("");

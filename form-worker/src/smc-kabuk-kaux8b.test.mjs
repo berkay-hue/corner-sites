@@ -137,7 +137,7 @@ const HTML = (() => { const l = []; const gez = (d) => { for (const a of readdir
 test("4a) Stüdyo sayfaları (TR + EN, 18): data-erken=\"me quota\", kapı K'den önce; K ile HC aynı sayfada hakkı iki kez istemez", () => {
   const L = HTML.filter((p) => { const h = oku(p); return h.includes("/assets/studyo-kabuk.js?v=") && h.includes("/assets/giris-kapisi.js?v="); });
   assert.equal(L.length, 18); assert.equal(L.filter((p) => p.startsWith("en/")).length, 9);
-  for (const p of L) { const h = oku(p); const ek = h.includes("id=\"hak\"") ? " paylas" : ""; /* kaux8c, kaux8d: açılış yanıtı AI Video betikleri ve hak hapıyla paylaşılır */ assert.ok(h.includes('<script src="/assets/giris-kapisi.js?v=g10" data-erken="me quota' + ek + '"></script>'), p); assert.ok(h.indexOf("giris-kapisi.js") < h.indexOf("studyo-kabuk.js"), p); }
+  for (const p of L) { const h = oku(p); const ek = h.includes("id=\"hak\"") ? " paylas" : ""; /* kaux8c, kaux8d: açılış yanıtı AI Video betikleri ve hak hapıyla paylaşılır */ assert.ok(h.includes('<script src="/assets/giris-kapisi.js?v=g12" data-erken="me quota' + ek + '"></script>'), p); assert.ok(h.indexOf("giris-kapisi.js") < h.indexOf("studyo-kabuk.js"), p); }
   assert.ok(kes(HC, "function tazele(){", "\n}").includes("smcKabukHak"), "HC Stüdyo'da soruyu kabuğa bırakır");
 });
 
