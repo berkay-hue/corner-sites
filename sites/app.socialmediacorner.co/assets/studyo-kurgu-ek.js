@@ -117,10 +117,62 @@ function kaynakKur(){
   var kb=el('div','kr-kaynak-ust');kb.appendChild(el('p','st-etiket',T('Görsel kaynakları','Image credits')));
   var kc=dugme('btn-cizgi kr-kaynak-kopya',null,T('Kopyala','Copy'),T('Görsel kaynaklarını kopyala','Copy image credits'));
   kc.addEventListener('click',function(){var m=kaynakMetni();if(!m)return;S.kopyala(m,function(){bildir(T('Görsel kaynakları kopyalandı.','Image credits copied.'))},function(){S.durum(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))})});
-  kb.appendChild(kc);kn.appendChild(kb);
+  if(VID)kb.appendChild(kc);
+  kn.appendChild(kb);
   ctx.R.kaynakMetin=el('p','kr-kaynak-metin');kn.appendChild(ctx.R.kaynakMetin);
   kn.appendChild(el('p','ipucu',T('Paylaşırken gönderi açıklamasına eklemen iyi olur.','It’s good practice to add this to your post caption.')));
+  if(!VID)kaynakEylem(kn,kc);
   return kn;
+}
+/* gk2ux8: Görsel'de künye tek dokunuşla açıklamaya eklenir (yanında "Kopyala" metin düğmesi). Sonuç açıklaması ve Yayınla kartı ctx.ackYaz ile
+   birlikte değişir. 2200'ü aşacaksa eklenmez, nedeni görünür; metinde zaten varsa düğme "Eklendi" der. Slaytların fotoğrafı değiştiyse eski künye
+   satırının yerine yenisi yazılır. KA = blok, KT = açık "Geri al" bildirimi */
+var KA=null,KT=null,ACK_EN=2200;
+var KSATIR=EN?/^Photos? by .+ on Pexels$/m:/^Fotoğraf(?:lar)?: .+ \(Pexels\)$/m;
+function ackAl(){return String((ctx.st&&ctx.st.aciklama)||'')}
+function kaynakEkli(a,m){return !!m&&a.split('\n').some(function(x){return x.trim()===m})}
+function kaynakYeni(a,m){if(KSATIR.test(a))return a.replace(KSATIR,function(){return m});var b=a.replace(/\s+$/,'');return b?b+'\n\n'+m:m}
+function ktAcik(){var e=KT&&KT.api&&KT.api.el;return !!(e&&e.isConnected)}
+function ktKapat(){var b=KT;KT=null;if(b&&b.api&&typeof b.api.kapat==='function')b.api.kapat()}
+function kaynakEylem(kn,kc){
+  var ey=el('div','kr-kaynak-eylem'),b=dugme('btn-cizgi kr-kaynak-ekle','ekle',T('Açıklamaya ekle','Add to caption'));
+  b.addEventListener('click',kaynakEkle);
+  kc.classList.remove('btn-cizgi');kc.classList.add('btn-metin');
+  ey.appendChild(b);ey.appendChild(kc);kn.appendChild(ey);
+  var u=el('p','not not-uyari kr-kaynak-sigmaz');u.id='kr-'+MOD+'-kaynak-sigmaz';u.hidden=true;kn.appendChild(u);
+  KA={b:b,u:u};
+}
+function sigmazYaz(fazla){
+  var u=KA.u,m=fazla>0?T('Eklenmedi: açıklama 2200 karakter sınırını '+fazla+' karakter aşardı. Açıklamayı kısaltıp yeniden ekle.','Not added: the caption would be '+fazla+(fazla===1?' character':' characters')+' over the 2,200 limit. Shorten it, then add again.'):'';
+  if(u.textContent!==m)u.textContent=m;u.hidden=!m;dby(KA.b,u.id,!!m);return m;
+}
+/* künye ya da açıklama değişince düğme ve uyarı yenilenir (KU kaynakYaz ve açıklama alanı) */
+function kaynakDurum(){
+  if(!KA||!ctx.st)return;
+  var m=kaynakMetni(),a=ackAl(),ekli=kaynakEkli(a,m),sp=KA.b.querySelector('span'),y=ekli?T('Eklendi','Added'):T('Açıklamaya ekle','Add to caption');
+  if(sp&&sp.textContent!==y)sp.textContent=y;
+  pasif(KA.b,ekli);KA.b.classList.toggle('kr-kaynak-var',ekli);
+  if(!KA.u.hidden)sigmazYaz(m&&!ekli?kaynakYeni(a,m).length-ACK_EN:0);
+  if(KT&&(KT.st!==ctx.st||!kaynakEkli(a,KT.m)))ktKapat();
+}
+function kaynakEkle(){
+  var m=kaynakMetni(),a=ackAl();if(!m||pasifMi(KA.b)||kaynakEkli(a,m))return;
+  var y=kaynakYeni(a,m),f=y.length-ACK_EN;
+  if(f>0){S.durum(sigmazYaz(f));return}
+  sigmazYaz(0);ktKapat();ctx.ackYaz(y);kaynakDurum();
+  var ck=window.ck,s=T('Görsel kaynakları açıklamaya eklendi.','Image credits added to the caption.');
+  if(!(ck&&typeof ck.toast==='function')){S.durum(s);return}
+  S.toast('');
+  var g={st:ctx.st,once:a,sonra:y,m:m,api:null};KT=g;
+  g.api=ck.toast({metin:s,tur:'basari',eylem:T('Geri al','Undo'),odakGeri:KA.b,eylemFn:function(){kaynakGeri(g)}});
+}
+/* Geri al: o arada yazılan metne dokunulmaz, yalnız eklenen künye satırı çıkar */
+function kaynakGeri(g){
+  if(KT===g)KT=null;
+  if(ctx.st!==g.st)return;
+  var a=ackAl();if(!kaynakEkli(a,g.m))return;
+  ctx.ackYaz(a===g.sonra?g.once:a.split('\n').filter(function(x){return x.trim()!==g.m}).join('\n').replace(/\s+$/,''));
+  kaynakDurum();S.durum(T('Görsel kaynakları açıklamadan çıkarıldı.','Image credits removed from the caption.'));
 }
 function aktarKur(){
   silBitir();kayitSifirla();
@@ -246,7 +298,7 @@ function aktarHata(baslik,aciklama,kod,fn,odak,baska){
 }
 /* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
 var SONB=null;
-function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')SONB=ck.toast({metin:m,tur:'basari'});else S.toast(m)}
+function bildir(m){var ck=window.ck;if((SB||ktAcik())&&ck&&typeof ck.toast==='function')SONB=ck.toast({metin:m,tur:'basari'});else S.toast(m)}
 /* gk2ux5: Görsel'de yeni indirme başlarken önceki "indirmesi başladı" bildirimi kapanır (hata kutusunun yanında eski başarı kalmasın). "Geri al"
    bildirimine dokunulmaz */
 function bildirKapat(){if(VID)return;S.toast('');if(SONB&&typeof SONB.kapat==='function')SONB.kapat();SONB=null}
@@ -547,7 +599,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,kaynakDurum:kaynakDurum,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();

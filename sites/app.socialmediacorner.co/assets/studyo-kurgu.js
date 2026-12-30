@@ -28,7 +28,7 @@ get DENEME_BITTI(){return DENEME_BITTI},kilitSatir:kilitSatir,kaynakMetni:kaynak
 get YEREL_N(){return YEREL_N},set YEREL_N(v){YEREL_N=v},medyaTur:medyaTur,medyaAd:medyaAd,odakHedef:odakHedef,gorselYenile:gorselYenile,aramaMetni:aramaMetni,stokYonu:stokYonu,stokHata:stokHata,stokYayin:stokYayin,
 get OTO(){return OTO},gorselNesne:gorselNesne,baskaDugme:baskaDugme,vidBirak:vidBirak,baskaVideo:baskaVideo,gTercih:gTercih,
 vidSureBak:vidSureBak,vidSnParam:vidSnParam,vidGecerli:vidGecerli,vidKirpilir:vidKirpilir,vidSureSinif:vidSureSinif,pxSrc:pxSrc,vidAc:vidAc,vidKoy:vidKoy,izgaraYaz:izgaraYaz,stokIstek:stokIstek,sesSureUzat:sesSureUzat,liIsaret:liIsaret,sn:sn,
-kayitZamanla:kayitZamanla,zamanda:zamanda,ozetYaz:ozetYaz,tekMi:tekMi,yayinaGit:yayinaGit,
+kayitZamanla:kayitZamanla,zamanda:zamanda,ozetYaz:ozetYaz,tekMi:tekMi,yayinaGit:yayinaGit,ackYaz:ackYaz,pdfYap:pdfYap,
 kutAcik:kutAcik,kutDurum:kutDurum,varlikId:varlikId,varlikRef:varlikRef,varlikSrc:varlikSrc,varlikKoy:varlikKoy,varlikAl:varlikAl,varlikBirak:varlikBirak,kutSec:kutSec,kutAc:kutAc,kutDugme:kutDugme,kutYokMetni:kutYokMetni,
 get STOK_ONB(){return STOK_ONB}};
 var KS=S.kurguSes(ctx),KE=S.kurguEk(ctx);
@@ -58,6 +58,22 @@ function tembel(ad,kap,cb){
   });
 }
 function degisM(){return LZ['kurgu-degis.js']}
+/* gk2ux8: Yayınla kartının hazır JPEG'lerinden PDF (LinkedIn belgesi). Üretici PDF indirmeyle aynı (kurgu-degis.js pdfYap); slaytlar yeniden
+   çizilmez. Modül ya da dosya okunamazsa reddeder, kart görselleri indirir. tembel() kullanılmaz: bekleyen tıklamanın yerini almasın */
+function pdfYap(bl){
+  var ad='kurgu-degis.js',Y=window.ckModulAl||function(a,v){return import('/assets/'+a+'?v='+v)};
+  return Promise.resolve(LZ[ad]||Y(ad,MV[ad])).then(function(){
+    if(!LZ[ad]){var m=window.ckModul&&window.ckModul['kurgu-degis'];if(!m)throw new Error('module_load');LZ[ad]=m.kur(ctx)}
+    var sy=[],z=Promise.resolve();
+    bl.forEach(function(b){z=z.then(function(){return jpegBas(b.slice(0,65536))}).then(function(ab){
+      var j=LZ[ad].jpegBilgi(new Uint8Array(ab));if(!j||!j.w||!j.h)throw new Error('pdf_hata');sy.push({jpg:b,w:j.w,h:j.h,n:j.n})})});
+    return z.then(function(){return LZ[ad].pdfYap(sy)});
+  });
+}
+function jpegBas(b){
+  if(typeof b.arrayBuffer==='function')return b.arrayBuffer();
+  return new Promise(function(ok,red){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){red(new Error('pdf_hata'))};r.readAsArrayBuffer(b)});
+}
 function kapOf(b){return b&&b.parentNode||R.eylem||kok}
 function degisAc(i,b){tembel('kurgu-degis.js',kapOf(b),function(m){m.degisAc(i,b)})}
 function secici(i,b,tur){tembel('kurgu-degis.js',kapOf(b),function(m){m.secici(i,b,tur)})}
@@ -1460,7 +1476,8 @@ function kaynakMetni(){
   if(v.length)p.push(EN?(v.length===1?'Video by ':'Videos by ')+v.join(', ')+' on Pexels':(v.length===1?'Video: ':'Videolar: ')+v.join(', ')+' (Pexels)');
   return p.join(' · ');
 }
-function kaynakYaz(){if(!R.kaynak||!st)return;var m=kaynakMetni();R.kaynak.hidden=!m;R.kaynakMetin.textContent=m}
+function kaynakYaz(){if(!R.kaynak||!st)return;var m=kaynakMetni();R.kaynak.hidden=!m;R.kaynakMetin.textContent=m;kaynakBak()}
+function kaynakBak(){if(typeof KE.kaynakDurum==='function')KE.kaynakDurum()}
 function dis(a,href,metin){a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=metin;return a}
 function kunye(g){
   if(g&&g.kaynak==='varlik')return el('p','kr-gorsel-kunye',g.alt||T('Kütüphanendeki görsel','Image from your library'));
@@ -2374,6 +2391,13 @@ function ackSinir(m,duyur){var a=AK;if(!a||!st)return;
       :T('Açıklama Geçmiş’e kaydedilmiyor; bu tarayıcıda tamamı durur.','History doesn’t keep this caption; the full text stays in this browser.');
     if(a.kn.textContent!==t)a.kn.textContent=t}
   if(uzun===!a.kn.hidden)return;a.kn.hidden=!uzun;dby(a.ta,a.kn.id,uzun);if(uzun&&duyur)S.durum(a.kn.textContent)}
+/* gk2ux8: açıklama başka yerden değişince (Yayınla kartı, "Açıklamaya ekle") tek yol alanın kendi input dinleyicisi: durum, sayaç, Geçmiş kaydı ve
+   kart (YY ackEsitle) aynı anda yenilenir. Değer aynıysa hiçbir şey yapılmaz: iki alan birbirini tetiklemez, imleç yerinde kalır */
+function ackYaz(v){
+  v=String(v==null?'':v);if(!st||st.aciklama===v)return;
+  if(AK&&AK.ta.isConnected){AK.ta.value=v;AK.ta.dispatchEvent(new Event('input',{bubbles:true}));return}
+  st.aciklama=v;senkron();ozetYaz();kayitZamanla();kaynakBak();
+}
 function aciklamaKur(arac){
   var ic=el('div'),id='kr-'+MOD+'-aciklama';
   var bas=el('div','kr-yazi-ust');var l=el('label','kr-yazi-l',T('Açıklama metni','Caption text'));l.htmlFor=id;bas.appendChild(l);
@@ -2381,7 +2405,7 @@ function aciklamaKur(arac){
   var ta=el('textarea','st-girdi kr-ta kr-ack');ta.id=id;ta.rows=7;ta.maxLength=UZ_ACK+200;ta.value=st.aciklama;ta.setAttribute('aria-describedby',id+'-say');
   /* gkux15 (D8 istemci, O9 yumuşak sınır): Geçmiş kaydı açıklamayı kısaltırsa alanın altında kaç karakterin gittiği yazar (ackSinir), metin kesilmez */
   var kn=el('p','kr-yazi-not');kn.id=id+'-kayit';kn.hidden=true;AK={ta:ta,kn:kn};
-  ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);ackZamanla();senkron();ozetYaz();kayitZamanla()});
+  ta.addEventListener('input',function(){st.aciklama=ta.value;sayacYaz(ta,say,UZ_ACK);ackZamanla();senkron();ozetYaz();kayitZamanla();kaynakBak()});
   ic.appendChild(ta);ic.appendChild(kn);sayacYaz(ta,say,UZ_ACK);ackSinir(ackOlc(),false);
   if(arac){arac.classList.add('kr-arac');ic.appendChild(arac)}
   return ic;

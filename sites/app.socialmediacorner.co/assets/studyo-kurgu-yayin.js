@@ -494,11 +494,13 @@ function kartKur(pn){
   }
   /* sayaç gönderilecek metni sayar: GENEL kipte etiket işaretliyse "AI ile üretildi" eki de dahil (gonder() aynı uzunlukla denetler) */
   function sayYaz(){var u=uzunluk(aiK&&aiK.k.checked?aiEkle(ta.value,EN):ta.value);say.textContent=u+' / '+lim;say.classList.toggle('sayac-uyari',u>lim);plUyar()}
-  ta.addEventListener('input',function(){ackElle=true;formGeri();sayYaz()});
+  /* gk2ux8: sonuçtaki "Gönderi açıklaması" ile bu alan tek metin (köprü ackYaz): son yazılan ikisinde de durur ve Geçmiş'e o kaydedilir.
+     GENEL kipte köprü yok; alan eskisi gibi yalnız bu kartın */
+  ta.addEventListener('input',function(){if(typeof c.ackYaz==='function')c.ackYaz(ta.value);else ackElle=true;formGeri();sayYaz()});
   /* stüdyo açıklaması değişince (kart açıklamasına elle dokunulmadıysa) eşitlenir; kok dinleyicisi tek (dosya sonunda), son kart bağlanır */
   /* kvux9: Video'da Oran değişince 16:9 Shorts uyarısı ve hızlı paylaş ipucu yenilenir (dinleyici dosya sonunda, son kart bağlanır) */
   oranEsitle=function(){if(k.isConnected&&!form.hidden)ipYaz()};
-  ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')){ta.value=t.value;formGeri();sayYaz()}};
+  ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')&&ta.value!==t.value){ta.value=t.value;formGeri();sayYaz()}};
   sayYaz();
   /* GENEL (AI Video): "AI ile üretildi" etiketi (E13), kendi müzik uyarısı, kapak önizlemesi + indir. Köprü sayfalarında yok. */
   var aiK=null;
@@ -921,9 +923,14 @@ function kartKur(pn){
     if(zPlan.checked){ti.min=istDeger(Date.now()+ERKEN);ti.max=istDeger(Date.now()+uzak()-60000)}
   }
   function yalnizElle(s){return s.length>0&&!dogru(s).length}
+  /* gk2ux8: LinkedIn'e 2+ slayt PDF belgesi olarak gider (kaydırmalı gönderi); tek görsel ve öteki hızlı kanallar görsel dosyası alır */
+  function liPdf(s){return GORSEL&&typeof c.pdfYap==='function'&&!!c.st&&c.st.sahneler.length>1&&s.some(function(p){return p.p==='linkedin'})}
+  /* PDF'in yanında görsel dosyası isteyen hızlı kanalların adı: "TikTok" / "Instagram ve TikTok" */
+  function gorAd(l){return l.filter(function(p){return p.p!=='linkedin'}).map(function(p){return p.ad}).join(T(' ve ',' and '))}
   function etiketYaz(){
     var s=secili(),sp=gb.querySelector('span');
     var m=yalnizElle(s)?(GORSEL?(gorselTek()?T('Görseli indir ve paylaş','Download and share image'):T('Görselleri indir ve paylaş','Download and share images')):T('Videoyu indir ve paylaş','Download and share video')):kalan&&s.length?T('Yalnız kalanları dene','Try only the remaining ones'):taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');
+    if(liPdf(s)&&yalnizElle(s))m=s.length>1?T('Dosyaları indir ve paylaş','Download and share files'):T('PDF’i indir ve paylaş','Download and share PDF');
     if(sp)sp.textContent=m;
   }
   /* açıklama sınırı: seçili kanallardan (Hikâye hariç) en düşüğü */
@@ -948,6 +955,8 @@ function kartKur(pn){
     var ot=[],ip=gorselTek()?T('Görsel cihazına iner, açılan sayfada yüklersin.','The image saves to your device; upload it on the page that opens.')
       :GORSEL?T('Görseller cihazına iner, açılan sayfada yüklersin.','The images save to your device; upload them on the page that opens.')
       :T('Video cihazına iner, açılan sayfada yüklersin.','The video saves to your device; upload it on the page that opens.');
+    if(liPdf(eh))ip=eh.length>1?T('LinkedIn için slaytlar tek PDF olarak, '+gorAd(eh)+' için görseller ayrı ayrı cihazına iner.','For LinkedIn, the slides save as one PDF; for '+gorAd(eh)+', the images save separately.')
+      :T('Slaytlar tek PDF olarak cihazına iner, LinkedIn’de belge olarak yüklersin.','The slides save as one PDF; upload it to LinkedIn as a document.');
     if(GORSEL&&dg.some(function(p){return p.f==='carousel'})){var n=c.st?c.st.sahneler.length:0;
       if(n>KARUSEL_EN)ot.push(T('Karusele ilk '+KARUSEL_EN+' slayt girer.','Only the first '+KARUSEL_EN+' slides go into the carousel.'))}
     if(GORSEL)gidenYaz(dg,ot);
@@ -1210,14 +1219,26 @@ function kartKur(pn){
     dosyalar.forEach(function(x,i){z=z.then(function(){c.indir(x[0],x[1]);return i<dosyalar.length-1?c.bekle(400):null})});
     return z.then(function(){if(b)c.pasif(b,false)});
   }
+  /* "Belge ekle" adı ve yeri LinkedIn Yardım a518909, a528176 ile doğrulandı (30.12) */
+  function pdfAdim(l,dosyalar,bos,pdf){
+    if(pdf.hata){
+      var h=el('p','not not-uyari kr-yy-hz-adim',T('PDF hazırlanamadı. Bunun yerine '+dosyalar.length+' görselin indirmesi başladı; ','Couldn’t prepare the PDF. The download of '+dosyalar.length+' images started instead; ')
+        +(bos?T('açılan sayfada görselleri yükle. ','upload them on the page that opens. '):T('açılan sayfada görselleri yükle ve açıklamayı yapıştır. ','upload them on the page that opens and paste the caption. ')));
+      h.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+'pdf_hata'));hz.appendChild(h);return}
+    hz.appendChild(el('p','kr-yy-hz-adim',T('PDF indirmesi başladı. LinkedIn’de Belge ekle’yi seç, PDF’i yükle.','PDF download started. On LinkedIn, choose Add a document and upload the PDF.')+(bos?'':T(' Sonra açıklamayı yapıştır.',' Then paste the caption.'))));
+    hz.appendChild(el('p','ipucu kr-yy-hz-yer',T('Belge ekle, gönderi penceresinde “Daha fazla” (+) altında; telefonda adı “Belge”. LinkedIn bir de başlık ister.','Add a document is under “More” (+) in the post window; on a phone it’s called “Document”. LinkedIn also asks for a title.')));
+    if(pdf.gor)hz.appendChild(el('p','kr-yy-hz-adim',T(gorAd(l)+' için '+dosyalar.length+' görselin indirmesi de başladı. Açılan sayfada görselleri yükle.','The download of '+dosyalar.length+' images for '+gorAd(l)+' started too. Upload them on the page that opens.')));
+  }
   /* hızlı paylaş kutusu (kv2ux4): kanal başına "Kopyala ve LinkedIn’i aç" (yeni sekme) en üstte; "yeniden indir" ve "Yalnız kopyala" altında metin düğmesi.
-     dosyalar: [[blob, ad], …] (video tek, görsel slayt başına) */
-  function hizliYaz(l,dosyalar,metin){
+     dosyalar: [[blob, ad], …] (video tek, görsel slayt başına). pdf (gk2ux8, LinkedIn + 2+ slayt): {d:[blob, ad], gor:görseller de indi} ya da
+     PDF hazırlanamadıysa {hata:true} (o zaman görseller iner) */
+  function hizliYaz(l,dosyalar,metin,pdf){
     while(hz.firstChild)hz.removeChild(hz.firstChild);
     var hh=el('h4','kr-yy-hz-baslik',T('Hızlı paylaş','Quick share'));hh.id=on+'hz-h';hz.appendChild(hh);
     var bos=!metin.trim();
     var cok=dosyalar.length>1,ad=dosyalar[0][1];
-    hz.appendChild(el('p','kr-yy-hz-adim',(GORSEL?(cok?T(dosyalar.length+' görselin indirmesi başladı ('+ad+' …). ','The download of '+dosyalar.length+' images started ('+ad+' …). '):T('Görselin indirmesi başladı ('+ad+'). ','The image download started ('+ad+'). '))
+    if(pdf)pdfAdim(l,dosyalar,bos,pdf);
+    else hz.appendChild(el('p','kr-yy-hz-adim',(GORSEL?(cok?T(dosyalar.length+' görselin indirmesi başladı ('+ad+' …). ','The download of '+dosyalar.length+' images started ('+ad+' …). '):T('Görselin indirmesi başladı ('+ad+'). ','The image download started ('+ad+'). '))
       :T('Video indirmesi başladı ('+ad+'). ','The video download started ('+ad+'). '))+
       (GORSEL?(cok?(bos?T('Açılan sayfada görselleri yükle.','On the page that opens, upload the images.'):T('Açılan sayfada görselleri yükle ve açıklamayı yapıştır.','On the page that opens, upload the images and paste the caption.'))
         :(bos?T('Açılan sayfada görseli yükle.','On the page that opens, upload the image.'):T('Açılan sayfada görseli yükle ve açıklamayı yapıştır.','On the page that opens, upload the image and paste the caption.')))
@@ -1227,7 +1248,8 @@ function kartKur(pn){
     var dn=el('p','sr kr-yy-hz-ses'),dt=0;dn.setAttribute('role','status');
     function soyle(m,hata){clearTimeout(dt);dn.className=hata?'not not-uyari kr-yy-hz-ses':'sr kr-yy-hz-ses';dn.textContent='';dt=setTimeout(function(){dn.textContent=m},30)}
     function kopya(b){
-      S.kopyala(metin,function(){var sp=b&&b.querySelector('span');if(sp){sp.textContent=T('Kopyalandı','Copied');setTimeout(function(){sp.textContent=T('Yalnız kopyala','Copy only')},2500)}soyle(T('Açıklama kopyalandı.','Caption copied.'))},
+      /* gk2ux8: kutu açıkken açıklama değiştiyse (ör. görsel kaynakları eklendi) alandaki son metin kopyalanır */
+      S.kopyala(!GENEL&&ta.value.trim()?ta.value:metin,function(){var sp=b&&b.querySelector('span');if(sp){sp.textContent=T('Kopyalandı','Copied');setTimeout(function(){sp.textContent=T('Yalnız kopyala','Copy only')},2500)}soyle(T('Açıklama kopyalandı.','Caption copied.'))},
         function(){soyle(T('Kopyalanamadı; açıklamayı kutudan seçip kopyala.','Could not copy; select the caption in the box and copy it.'),true)});
     }
     var ul=el('ul','kr-yy-hz-bag');
@@ -1240,7 +1262,9 @@ function kartKur(pn){
     });
     hz.appendChild(ul);
     var sira=el('div','kr-yy-hz-sira');
-    var ib=c.dugme('btn-metin kr-yy-indir','indir',GORSEL?(cok?T('Görselleri yeniden indir','Download the images again'):T('Görseli yeniden indir','Download the image again')):T('Videoyu yeniden indir','Download the video again'));
+    if(pdf&&pdf.d){var pb=c.dugme('btn-metin kr-yy-pdf','indir',T('PDF’i yeniden indir','Download the PDF again'));
+      pb.addEventListener('click',function(){if(!c.pasifMi(pb))topluIndir([pdf.d],pb)});sira.appendChild(pb)}
+    var ib=c.dugme('btn-metin kr-yy-indir','indir',pdf&&pdf.d&&!pdf.gor?T('Görselleri indir','Download the images'):GORSEL?(cok?T('Görselleri yeniden indir','Download the images again'):T('Görseli yeniden indir','Download the image again')):T('Videoyu yeniden indir','Download the video again'));
     ib.addEventListener('click',function(){if(!c.pasifMi(ib))topluIndir(dosyalar,ib)});sira.appendChild(ib);
     if(!bos){var kb=el('button','btn btn-metin kr-yy-kopya');kb.type='button';kb.appendChild(kopyaIkon());kb.appendChild(el('span',null,T('Yalnız kopyala','Copy only')));kb.addEventListener('click',function(){kopya(kb)});sira.appendChild(kb)}
     hz.appendChild(sira);hz.appendChild(dn);hz.hidden=false;
@@ -1605,22 +1629,38 @@ function kartKur(pn){
       if(c.st===st0)KE.mesgul(false);
       ilKapat();is=false;gb.removeAttribute('aria-busy');pasifYap(false);sonBak();
     }
-    (hz0?Promise.resolve(hz0.jl):M.exportAllPng(pj).then(function(bl){
+    var pdf=hz0&&hz0.pdf||null,isPdf=liPdf(s);
+    var hzr=hz0?Promise.resolve(hz0.jl):M.exportAllPng(pj).then(function(bl){
       if(!bl||!bl.length)throw new Error('bos');
       /* sırayla çevir: büyük tuvaller aynı anda belleği şişirmesin */
       var jl=[],z=Promise.resolve();
       bl.forEach(function(x){z=z.then(function(){return jpeg(x).then(function(j){jl.push(j)})})});
       return z.then(function(){return jl});
-    })).then(function(jl){
+    });
+    /* gk2ux8: PDF aynı JPEG'lerden kurulur; kurulamazsa iş durmaz, görseller iner */
+    if(isPdf&&!pdf)hzr=hzr.then(function(jl){
+      if(c.st!==st0||!k.isConnected)return jl;
+      ilAdim(gb,T('PDF hazırlanıyor…','Preparing the PDF…'));
+      return Promise.resolve().then(function(){return c.pdfYap(jl)}).then(function(b){pdf=b&&b.size?b:null},function(){pdf=null}).then(function(){return jl});
+    });
+    hzr.then(function(jl){
       if(c.st!==st0||!k.isConnected)return null;
       if(jl.some(function(b){return !b||!b.size})){hataKutu({l:[{kod:'empty'}],dene:gb});return null}
       if(!hz0)hazir=hz0={st:st0,pj:pj,jl:jl,urls:null,urlT:0};
+      if(pdf)hz0.pdf=pdf;
       var dosyalar=jl.map(function(b,i){return [b,dosyaAdi(c.slug(),c.iki(i+1),n)]}),dg2=dogru(s),eh=elleL(s),indi=false;
       /* görseller tek kez iner (hızlı paylaş, taslak ve yedek yol ortak) */
-      function indirBir(){if(!indi){indi=true;return topluIndir(dosyalar,null)}return Promise.resolve()}
-      if(eh.length){indirBir();hizliYaz(eh,dosyalar,metin)}
+      var once=null,pd=!isPdf?null:pdf?{d:[pdf,'smc-'+c.slug()+'.pdf'],gor:eh.length>1}:{hata:true};
+      function indirBir(){
+        if(indi)return Promise.resolve();indi=true;
+        return once?once.then(function(){return c.bekle(400)}).then(function(){return topluIndir(dosyalar,null)}):topluIndir(dosyalar,null);
+      }
+      /* PDF varsa önce o iner; görseller yalnız başka hızlı kanal da seçiliyse */
+      if(eh.length){if(pd&&pd.d){once=topluIndir([pd.d],null);if(pd.gor)indirBir()}else indirBir();hizliYaz(eh,dosyalar,metin,pd)}
       if(!dg2.length){
-        var hm=n===1?(!metin.trim()?T('Görselin indirmesi başladı. Paylaşım sayfasını açıp yükle.','The image download started. Open the share page and upload it.'):T('Görselin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload it on the share page.'))
+        var hm=pd&&pd.d?T('PDF indirmesi başladı. LinkedIn’de Belge ekle’yi seç, PDF’i yükle.','PDF download started. On LinkedIn, choose Add a document and upload the PDF.')+(pd.gor?T(' '+gorAd(eh)+' için görsellerin indirmesi de başladı.',' The image download for '+gorAd(eh)+' started too.'):'')
+          :pd?T('PDF hazırlanamadı. Bunun yerine görsellerin indirmesi başladı.','Couldn’t prepare the PDF. The image download started instead.')
+          :n===1?(!metin.trim()?T('Görselin indirmesi başladı. Paylaşım sayfasını açıp yükle.','The image download started. Open the share page and upload it.'):T('Görselin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload it on the share page.'))
           :!metin.trim()?T('Görsellerin indirmesi başladı. Paylaşım sayfasını açıp yükle.','The image download started. Open the share page and upload them.'):T('Görsellerin indirmesi başladı. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The image download started. Copy the caption and upload them on the share page.');
         S.durum(hm);
         var ae=d.activeElement;if(!ae||ae===d.body||ae===gb)hz.focus({preventScroll:false});return null;

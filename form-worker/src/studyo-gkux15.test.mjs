@@ -185,7 +185,7 @@ function ackKur({ en = false, taslak = "555", deger = "", sinir = 2200 } = {}) {
   const k = { durum: [], kayit: 0, zaman: [] };
   const c = { MOD: "gorsel", UZ_ACK: 2200, MEDYA_STR: 2200, T: (tr, e) => (en ? e : tr), st: { aciklama: deger }, String, Array, k,
     el: (t, cl, m) => { const e = new E(t); if (cl) e.className = cl; if (m != null) e.textContent = m; return e },
-    senkron() {}, ozetYaz() {}, kayitZamanla() { k.kayit++ }, taslakNo: () => taslak,
+    senkron() {}, ozetYaz() {}, kaynakBak() {}, kayitZamanla() { k.kayit++ }, taslakNo: () => taslak,
     /* sunucuya giden kopya: açıklama küçültmeyle `sinir` karaktere iner (11 slayt + Pexels ölçümünde ~939) */
     medyaAl: () => ({ caption: c.st.aciklama.slice(0, Math.min(2200, c.sinir)) }), sinir, Math,
     setTimeout: (f) => { k.zaman.push(f); return k.zaman.length }, clearTimeout: () => { k.zaman.length = 0 },
@@ -424,6 +424,6 @@ test("6) satır içi stil / HTML dizesi yok; ?v artışı (studyo-kurgu f39, stu
   assert.doesNotMatch(yeni, /\.style\b|innerHTML|insertAdjacentHTML|setAttribute\('style'|<(p|div|span|a|b|strong|br)[\s>/]/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.match(h, /studyo-kurgu\.js\?v=f83"/, p); assert.match(h, /studyo-kabuk\.js\?v=f74"/, p); assert.match(h, /studyo-medya\.js\?v=ap29"/, p);
+    assert.match(h, /studyo-kurgu\.js\?v=f84"/, p); assert.match(h, /studyo-kabuk\.js\?v=f74"/, p); assert.match(h, /studyo-medya\.js\?v=ap29"/, p);
   }
 });
