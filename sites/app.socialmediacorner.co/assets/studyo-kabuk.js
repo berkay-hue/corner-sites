@@ -163,7 +163,12 @@ var toastT=null;
 function toast(m){var e=$('#toast');if(!e)return;clearTimeout(toastT);e.textContent=m||'';e.classList.toggle('acik',!!m);if(m)toastT=setTimeout(function(){e.classList.remove('acik');e.textContent=''},3600)}
 function kopyala(t,ok,fail){
   function yedek(){
-    try{var ta=el('textarea','sr');ta.value=t;ta.setAttribute('readonly','');ta.setAttribute('aria-hidden','true');d.body.appendChild(ta);ta.select();var r=d.execCommand('copy');d.body.removeChild(ta);if(r)ok();else fail()}catch(e){fail()}
+    /* li2ux10 (li2ux2 notu): gizli alan seçilince odak düğmeden çıkar, alan kalkınca gövdeye düşerdi: kopyalamadan önceki öğeye döner */
+    var o=d.activeElement,ta=el('textarea','sr'),r=false;
+    try{ta.value=t;ta.setAttribute('readonly','');ta.setAttribute('aria-hidden','true');d.body.appendChild(ta);ta.select();r=d.execCommand('copy')}catch(e){r=false}
+    if(ta.parentNode)ta.parentNode.removeChild(ta);
+    if(o&&o!==d.body&&o.isConnected&&o.focus)try{o.focus({preventScroll:true})}catch(e){}
+    if(r)ok();else fail()
   }
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,yedek)}else yedek();
 }
@@ -457,19 +462,23 @@ function formAc(odak,tetik){
 /* ---- form ---- */
 var form,konu,konuSay,konuHataEl,stil,stilSay,stilHataEl,hedef,hedefHataEl,uretB,formNotEl;
 function alanHata(inp,hEl,m){if(!hEl)return;hEl.textContent=m||'';hEl.hidden=!m;if(!inp)return;if(m)inp.setAttribute('aria-invalid','true');else inp.removeAttribute('aria-invalid')}
-function formNot(m,tur){if(!formNotEl)return;formNotEl.textContent=m||'';formNotEl.className='not'+(m&&tur?' not-'+tur:'');dogrulaNotEsitle()}
+function formNot(m,tur){if(!formNotEl)return;formNotEl.textContent=m||'';dogrulaAcik=!!m&&m===DOGRULA_SOZ;if(dogrulaAcik)dogrulaBag(formNotEl);formNotEl.className='not'+(m&&tur?' not-'+tur:'');dogrulaNotEsitle()}
 /* kaux7 (OZ-1.3, STD §5 ★): doğrulanmamış üye (/auth/me email_verified:false; ust-hesap.js window.smcUye + 'smc-uye') üretimde 403 email_unverified
    alır. Aynı cümle Üret'e basmadan Üret'in altında görünür (#st-dogrula-not, .not.not-uyari; canlı bölge değil, açılışta okunmaz) ve #uret'in
    aria-describedby'ına bağlanır. Düğme pasif olmaz, karar sunucuda; Üret'e basınca 403 cümlesi #form-not'ta (role=alert) bugünkü gibi duyurulur,
    o sürece not gizlenir (aynı cümle iki kez görünmez) ve bağ #form-not'a geçer. Doğrulanınca (tazelemede email_verified:true) not ve bağ kalkar.
+   li2ux10 (6.2): sayfa başındaki bant uzun cümleyi zaten söyler; Üret'in altındaki not kısa bir cümledir. İki yerde de "Ayarlar’ı aç" bağlantısı var.
    Hak satırına (#st-form-alt) ve uretAciklama'nın kimliklerine dokunulmaz; doğrulanmış ya da misafirde not hiç oluşmaz. */
 var DOGRULA_SOZ=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.');
-var dogrulaGerek=false,dogrulaNotEl=null;
+var DOGRULA_KISA=T('Üretmeden önce e-postanı doğrula.','Verify your email before generating.');
+var dogrulaGerek=false,dogrulaNotEl=null,dogrulaAcik=false;
+function dogrulaBag(p){var a=d.createElement('a');a.href=T('/hesap/ayarlar#a-dogrula','/en/hesap/settings#a-dogrula');a.textContent=T('Ayarlar’ı aç','Open Settings');
+  p.textContent+=' ';p.appendChild(a)}
 function dogrulaNotEsitle(){
   if(!uretB||!formNotEl)return;
-  var ayni=formNotEl.textContent===DOGRULA_SOZ;
+  var ayni=dogrulaAcik;
   if(dogrulaGerek&&!dogrulaNotEl&&formNotEl.parentNode){dogrulaNotEl=d.createElement('p');dogrulaNotEl.className='not not-uyari st-dogrula-not';dogrulaNotEl.id='st-dogrula-not';
-    dogrulaNotEl.textContent=DOGRULA_SOZ;formNotEl.parentNode.insertBefore(dogrulaNotEl,formNotEl)}
+    dogrulaNotEl.textContent=DOGRULA_KISA;dogrulaBag(dogrulaNotEl);formNotEl.parentNode.insertBefore(dogrulaNotEl,formNotEl)}
   if(dogrulaNotEl)dogrulaNotEl.hidden=!dogrulaGerek||ayni;
   var l=(uretB.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!=='st-dogrula-not'&&x!=='form-not'});
   if(dogrulaGerek)l.push(ayni?'form-not':'st-dogrula-not');
@@ -479,7 +488,7 @@ function dogrulaNotEsitle(){
 /* kaux7 inceleme #2: 403 cümlesi #form-not'ta dururken adres doğrulanırsa (tazeleme email_verified:true) bayat "önce doğrula" uyarısı da silinir.
    Yalnız açık true'da: alanı göndermeyen eski sunucuda ya da misafirde 403 cümlesi yerinde kalır. */
 function dogrulaUye(u){dogrulaGerek=!!(u&&typeof u==='object'&&u.email_verified===false);
-  if(u&&typeof u==='object'&&u.email_verified===true&&formNotEl&&formNotEl.textContent===DOGRULA_SOZ){formNot('');return}
+  if(u&&typeof u==='object'&&u.email_verified===true&&formNotEl&&dogrulaAcik){formNot('');return}
   dogrulaNotEsitle()}
 function cp(s){return Array.from(s).length}
 function sayacYaz(inp,say,max){if(!inp||!say)return;var n=inp.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
@@ -620,7 +629,7 @@ function yukle(q){
     if(!ds.length){hataGoster('llm_fail',true,false);return}
     /* gkux3: istekteki görsel seçimi sonuçla saklanır (sunucuya gitmez; brif "Ayarları değiştirdin" ve kayıt için) */
     var qs=q;if(gi){qs={};for(var a in q)qs[a]=q[a];qs.scene_images=gi}
-    D.kartVar=true;D.son={r:r,q:qs};
+    D.kartVar=true;D.son={r:r,q:qs};sonDegisti();aktarimBitir();
     cfg.goster(r,q);goster('sonuc',true);
     sonKaydet(r,qs);
     kayitNot(r);
@@ -697,6 +706,9 @@ function planlaGoster(){var a=$('#kayit-planla');if(!a)return;var k=$('#kayit-pl
    27 Aralık 14:05’e kadar duruyor · Geçmişi aç" (igux9 dili: gün sayısı değil kesin silinme anı). Eski yeşil şerit (#kayit-not, sayfa sonu)
    kabukça boş ve gizli tutulur (HTML aynı; #hakem onun yanına kurulur). ts: kaydın anı (geri yüklemede k.ts, Geçmiş'ten açılışta
    created_at); yoksa şimdi (yeni üretim, refine). Kayıt yapılamadıysa (girişli üretim, yanıtta draft_ids yok) aynı satır uyarı olur. */
+/* li2ux10: ekrandaki sonuç değişince (yeni üretim, Temizle, geri yükleme) numara artar; eski sonuçtan başlayan bir düzenlemenin geç yanıtı
+   (Studyo.refine) yeni sonucun ya da boş ekranın kayıt satırına yazamaz */
+function sonDegisti(){D.sonNo=(D.sonNo||0)+1}
 function kayitNot(r,tek,ts){var n=$('#kayit-not');if(n){n.textContent='';n.hidden=true}koruK($('#son-not'),function(){kayitNot0(r,tek,ts)})}
 function kayitNot0(r,tek,ts){D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)hakemGizle();D.kayitHata=null;D.kayitIds=null;
   var kb=$('#kayit-bilgi');if(kb&&kb.parentNode)kb.parentNode.removeChild(kb);
@@ -763,14 +775,20 @@ function kesikOzet(m){var k=m&&m.kesik;if(!k||typeof k!=='object'||Array.isArray
   var n1=m.scenes.length,n0=Number(k.sahne),s=Array.isArray(k.sub)?k.sub.length:0;n0=Number.isInteger(n0)&&n0>n1?n0:n1;
   return n0>n1||s>0?{n0:n0,n1:n1,sub:s}:null}
 function kayitHataEk(){var h=D.kayitHata;return h&&h.tur==='kayit'?' '+kayitHataMetin(h):''}
+/* li2ux10 (DZ-5): uyarı kutusunun simgesi (kit: simge kutunun ilk çocuğu); düz not satırında ve hata bitince yok */
+function kayitSimge(p,uyari){var s=p&&p.querySelector('.ck-ikon');
+  if(!uyari){if(s)s.parentNode.removeChild(s);return}
+  if(!s){s=d.createElementNS(NS,'svg');s.setAttribute('class','ck-ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+    var y=d.createElementNS(NS,'path');y.setAttribute('d','M12 4 2.8 20h18.4zM12 10v4.5M12 17.2v.1');s.appendChild(y)}
+  if(p.firstChild!==s)p.insertBefore(s,p.firstChild)}
 function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),sm=$('#son-not-m'),kh=$('#kayit-hata');
   if(!h){if(kh&&kh.parentNode)kh.parentNode.removeChild(kh);if(kb)kb.hidden=false;if(sm)sm.hidden=false;
-    if(p){p.className=satirSinif;if(!p.firstChild&&p.parentNode)p.parentNode.removeChild(p)}return}
+    if(p){kayitSimge(p,false);p.className=satirSinif;if(!p.firstChild&&p.parentNode)p.parentNode.removeChild(p)}return}
   p=p||sonSatir();if(!p)return;var uy=/(^| )not( |$)/.test(satirSinif)?satirSinif+' not-uyari':'son-not ck-uyari ck-uyari--uyari';
   if(!kh){kh=el('span');kh.id='kayit-hata';p.insertBefore(kh,kb?kb.nextSibling:sm?sm.nextSibling:p.firstChild)}
   /* kvux8 inceleme #3: eksik kopya hata değil; bilgi parçası (Geçmişi aç, Videoya çevir, Planla dahil) görünür kalır, uyarı metni onun ardından
      tek parça (ck-uyari__metin, esnek değil: satır dar gelince kendi satırına iner); eylem yok, Geçmişi aç bilgi parçasında */
-  if(h.tur==='kesik'){kh.className='ck-uyari__metin';kh.textContent=kayitHataMetin(h);if(kb)kb.hidden=false;if(sm)sm.hidden=false;p.className=uy;return}
+  if(h.tur==='kesik'){kh.className='ck-uyari__metin';kh.textContent=kayitHataMetin(h);if(kb)kb.hidden=false;if(sm)sm.hidden=false;p.className=uy;kayitSimge(p,/ck-uyari/.test(uy));return}
   kh.className='ck-uyari__govde';kh.textContent='';kh.appendChild(el('span','ck-uyari__metin',kayitHataMetin(h)));
   if(h.kod)kh.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+h.kod));
   /* eylemler: Tekrar dene (geçici hata), Giriş yap (401), Geçmişi aç (medya hatasında taslak Geçmiş'te durur; bilgi parçası gizliyken bağlantı kaybolmaz; 404'te yok) */
@@ -780,7 +798,7 @@ function kayitHataYaz(){var h=D.kayitHata,p=$('#son-not'),kb=$('#kayit-bilgi'),s
   if(h.tur==='medya'&&h.oturum){var g=el('a',null,T('Giriş yap','Sign in'));g.href=hesapYol(false);e.appendChild(g)}
   else if(h.tur==='medya'&&h.kod!=='404'){var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';e.appendChild(a)}
   if(e.firstChild)kh.appendChild(e);
-  if(kb)kb.hidden=true;if(sm)sm.hidden=true;p.className=uy}
+  if(kb)kb.hidden=true;if(sm)sm.hidden=true;p.className=uy;kayitSimge(p,/ck-uyari/.test(uy))}
 var hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};
 /* medya kaydı sonucu (yalnız en son istek, sayfa açıkken; id satırdaki taslaklardan biriyse) */
 function medyaHata(id,no,kalici,kod,tekrar,m){if(kalici||medyaS[id]!==no||!D.kayitIds||D.kayitIds.indexOf(id)<0)return;
@@ -986,7 +1004,7 @@ function bekleKur(){
 
 /* ---- hak sorgusu ---- */
 /* doğrulayıcı K5: API yoksa ya da araç açılmadıysa (not_ready) Görselli notu 12 sn "Plan bilgisi alınıyor…"da kalmasın; hak bilindi sayılır ('yok') */
-function hakKapali(){D.hakSoruluyor=false;hakGeldi=true;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'kapali'}}))}catch(e){}}
+function hakKapali(){D.kapali=true;D.hakSoruluyor=false;hakGeldi=true;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'kapali'}}))}catch(e){}}
 /* doğrulayıcı K1/K2: Tekrar dene sonucu #durum (role=status) ile duyurulur; Görselli notu canlı bölge değil (radyo değişiminde çift okuma olmasın) */
 /* L13 inceleme #4 (§2.2 tek duyuru): Tekrar dene artık plan uyarısında; başarıda görsel notu okunmaz. Form altı satırı (#st-form-alt,
    aria-live) kalan hakkı zaten söylüyorsa ikinci duyuru yok; söylemiyorsa (misafir, hak bilinmez) tek cümle. Bir tur sonra: hakYaz satırı yazsın */
@@ -1035,7 +1053,7 @@ function quotaSor(ilk,donus){
   D.hakSoruluyor=true;
   return D.hakSoz=hakSor().then(function(r){
     D.hakSoruluyor=false;D.hakHata='';
-    D.acik=true;depo('smc-acik','1');hakAl(r);avBildir(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
+    D.acik=true;D.kapali=false;depo('smc-acik','1');hakAl(r);avBildir(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
     try{d.dispatchEvent(new CustomEvent('studyo:hak'))}catch(e){}
     hakTekrarDuyur();
     if(ilk&&D.view==='duvar'&&D.scope==='yakinda')goster(D.kartVar?'sonuc':'bos',false);
@@ -1267,7 +1285,9 @@ function sonSatir(){var p=$('#son-not');if(p)return p;var b=sonBas(),kn=$('#kayi
   if(b&&kn&&b.ust.contains(kn)){satirSinif='not son-not';p=el('p',satirSinif);kn.parentNode.insertBefore(p,kn)}
   else if(b&&b.grup){
     var bas=b.h.parentNode.classList&&b.h.parentNode.classList.contains('son-bas')?b.h.parentNode:null;
-    if(!bas){bas=el('div','son-bas');b.h.parentNode.insertBefore(bas,b.h);bas.appendChild(b.h)}
+    if(!bas){bas=el('div','son-bas');b.h.parentNode.insertBefore(bas,b.h);
+      /* li2ux10 (DZ-6): odaktaki başlık taşınınca tarayıcı odağı düşürür; yeni sonuçta odak başlıkta kalır */
+      var od=d.activeElement===b.h;bas.appendChild(b.h);if(od&&d.activeElement!==b.h)try{b.h.focus({preventScroll:true})}catch(e){}}
     satirSinif='ck-meta son-not';p=el('p',satirSinif);bas.appendChild(p)}
   else if(b){satirSinif='ck-meta son-not';p=el('p',satirSinif);b.ust.parentNode.insertBefore(p,b.ust.nextSibling)}
   else{if(!kn||!kn.parentNode)return null;satirSinif='not son-not';p=el('p',satirSinif);kn.parentNode.insertBefore(p,kn)}
@@ -1299,7 +1319,7 @@ function sonTemizle(){
   if(ert)sonYaz();else sonSil();
   sonDonuk=true;try{if(cfg&&typeof cfg.temizle==='function')cfg.temizle()}catch(e){}sonDonuk=false;
   if(ert)D.sonKayit=null;
-  sonNotKaldir();D.kartVar=false;D.son=null;D.sonGovde=null;D.hakemAcik=false;hakemGizle();var kn=$('#kayit-not');if(kn)kn.hidden=true;sonKoru();
+  sonNotKaldir();sonDegisti();D.kartVar=false;D.son=null;D.sonGovde=null;D.hakemAcik=false;hakemGizle();var kn=$('#kayit-not');if(kn)kn.hidden=true;sonKoru();
   goster('bos',false);if(konu)konu.focus();
   if(!ert){durum(T('Son taslak temizlendi.','The last draft was cleared.'));return}
   /* tek duyuru: bildirim kendi canlı bölgesinden okunur (S.durum yazılmaz) */
@@ -1324,23 +1344,32 @@ function sonKoru(){
       if(x[1]==='hata-son')yer.insertBefore(b,$('.st-kod',yer));else yer.parentNode.insertBefore(b,yer.nextSibling)}
     b.hidden=!D.kartVar});
 }
+/* li2ux10 (CK-21): okumak adresi değiştirmez; ?taslak= taslak açılınca ya da sonucu kesinleşince silinir (urlTaslakSil). Ağ hatasında
+   kalır: "Tekrar dene" de sayfayı yenilemek de aynı taslağı açar */
 function urlTaslak(){var v='';
-  try{var q=new URLSearchParams(location.search);if(!q.has('taslak')&&!q.has('draft'))return '';v=q.get('taslak')||q.get('draft')||'';q.delete('taslak');q.delete('draft');var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){return ''}
-  v=v.trim();return TASLAK_RE.test(v)?v:''}
-/* gkux1: ek = {href, metin} (taslağın kendi aracına bağlantı) ya da {kod} (kit ck-durum__kod; kod yalnız burada) */
+  try{var q=new URLSearchParams(location.search);if(!q.has('taslak')&&!q.has('draft'))return '';v=q.get('taslak')||q.get('draft')||''}catch(e){return ''}
+  v=v.trim();if(TASLAK_RE.test(v))return v;urlTaslakSil();return ''}
+function urlTaslakSil(){try{var q=new URLSearchParams(location.search);if(!q.has('taslak')&&!q.has('draft'))return;q.delete('taslak');q.delete('draft');
+  var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}}
+/* gkux1: ek = {href, metin} (taslağın kendi aracına ya da Geçmiş'e çıkış; li2ux10 CK-24: ikincil düğme), {tekrar} ("Tekrar dene"), {ag} (ağ hatası notu: sonuç gelince aktarimBitir gizler) ya da {kod} (kit ck-durum__kod; kod yalnız burada) */
 function aktarimNot(m,giris,ek){var n=$('#aktarim-not');if(!n)return;n.textContent=m;if(giris){var a=el('a',null,T('Giriş yap','Sign in'));a.href=hesapYol(false);n.appendChild(d.createTextNode(' '));n.appendChild(a)}
-  if(ek&&ek.href){var l=el('a',null,ek.metin);l.href=ek.href;n.appendChild(d.createTextNode(' '));n.appendChild(l)}
+  if(ek&&ek.href){var l=el('a','btn btn-cizgi btn-kucuk',ek.metin);l.href=ek.href;n.appendChild(d.createTextNode(' '));n.appendChild(l)}
+  if(ek&&ek.tekrar){var b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';b.id='aktarim-tekrar';
+    b.addEventListener('click',function(){if(b.getAttribute('aria-busy')==='true')return;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');ek.tekrar()});
+    n.appendChild(d.createTextNode(' '));n.appendChild(b)}
   if(ek&&ek.kod){n.appendChild(d.createTextNode(' '));n.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+ek.kod))}
-  n.hidden=false}
+  D.agNot=ek&&ek.ag?m:'';n.hidden=false}
 /* gkux6 (DG-A4-1 notu): Geçmiş'ten açma notu ekran okuyucuya da bir kez söylenir (#durum; not canlı bölge değil, hidden→görünür geçişi
    güvenilir okunmaz). Başka araç ve "açılamadı" yolları durum()'u zaten kendileri çağırır (gkux1 inceleme #6) */
-function aktarimDuyur(m,giris){aktarimNot(m,giris);durum(m)}
+function aktarimDuyur(m,giris,ek){aktarimNot(m,giris,ek);durum(m)}
+/* li2ux10: ekrana sonuç geldi; adresteki taslak ve ağ hatası notu (düğmeli ya da düğmesiz) geçersizdir; başka notlara dokunulmaz */
+function aktarimBitir(){urlTaslakSil();var n=$('#aktarim-not');if(n&&D.agNot&&n.textContent.indexOf(D.agNot)===0){n.textContent='';n.hidden=true}D.agNot=''}
 function geriYukle(){if(!sonAcik()||!form)return;var id=urlTaslak();if(id){taslakAc(id);return}
   if(aktarildi||D.view==='duvar'||D.kartVar||D.mesgul)return;var k=sonOku();if(k)sonUygula(k,new Date(k.ts).toISOString())}
 /* sessiz: duyuruyu çağıran yapar (Geri al bildirimi kendi canlı bölgesidir, O5; yerel kopya yedeğinde kendi metni) */
 /* gkux15 inceleme B3: cfg.sonVer geri yüklemede kaybolan bir şeyi (yalnız o sekmedeki görsel) metinle döndürürse duyuruya eklenir (O5 tek duyuru) */
 function sonUygula(k,tarih,sessiz,notMetin){
-  var r=k.r,q=k.q||{};D.kartVar=true;D.son={r:r,q:q};D.sonKayit=k;
+  var r=k.r,q=k.q||{};sonDegisti();D.kartVar=true;D.son={r:r,q:q};D.sonKayit=k;
   if(konu&&!konu.value.trim()&&typeof q.topic==='string'){konu.value=q.topic.slice(0,KONU_MAX);konuSayacYaz()}
   try{cfg.goster(r,q,{geri:true})}catch(e){D.kartVar=false;D.son=null;D.sonKayit=null;return false}
   goster('sonuc',false);kayitNot(r,false,k.ts);
@@ -1422,13 +1451,16 @@ function gecmisGeriAl(y){var ck=window.ck;if(!ck||typeof ck.toast!=='function')r
     var ok=false;sonDonuk=true;try{ok=sonUygula(y,new Date(y.ts).toISOString());if(ok)sonYaz()}catch(e){ok=false}sonDonuk=false;
     if(ok){formAyar(y.q);baslikOdak()}}});return true}
 /* zorla: sayfa modülü (blog bekleyen yoklaması) eski geri getirilmiş sonucun yerine yeni taslağı açar */
+/* zorla: sayfanın kendi "taslağı aç" yolu (Blog); adresteki ?taslak='a dokunmaz */
 function taslakAc(id,zorla){
+  var bit=zorla?function(){}:urlTaslakSil,gecmis={href:EN?'/en/hesap/history':'/hesap/gecmis',metin:T('Geçmişi aç','Open History')};
   if(!oturumJeton()){aktarimDuyur(T('Geçmiş’teki taslağı açmak için giriş yap.','Sign in to open the draft from your History.'),true);return}
   al('/app/drafts/'+id,12000).then(function(j){
-    if(D.mesgul||(D.kartVar&&!zorla))return;var x=j&&j.draft;if(!x||typeof x.body!=='string'){taslakAcilamadi(id,null,'format');return}
+    if(D.mesgul||(D.kartVar&&!zorla)){var t=$('#aktarim-tekrar');if(!D.mesgul)aktarimBitir();else if(t){t.removeAttribute('aria-busy');t.removeAttribute('aria-disabled')}return}
+    bit();var x=j&&j.draft;if(!x||typeof x.body!=='string'){olmadi(null);return}
     var dr=null;if(typeof cfg.taslakCevir==='function'){try{dr=cfg.taslakCevir(x)}catch(e){dr=null}}
     else if(x.platform===cfg.kind){if(cfg.kind==='blog'){var i=x.body.indexOf('\n\n');dr=i>0?{title:x.body.slice(0,i).replace(/^#+\s*/,'').trim(),meta:'',text:x.body.slice(i+2)}:{title:'',meta:'',text:x.body}}else dr={text:x.body}}
-    if(!dr){taslakAcilamadi(id,x,'format');return}
+    if(!dr){olmadi(x);return}
     var meta=taslakMetaAl(x),media=meta.media&&typeof meta.media==='object'?meta.media:medyaYerel(id);
     var ts=Date.parse(String(x.created_at||'').replace(' ','T')+'Z');if(!isFinite(ts))ts=Date.now();
     /* gkux1: brif ayarları (sunucunun meta'ya yazdığı süre ya da slayt sayısı, sektör, ton) konuyla birlikte q'ya; sonKaydet'in alanlarıyla aynı */
@@ -1436,12 +1468,18 @@ function taslakAc(id,zorla){
     var k={v:1,ts:ts,lang:dilAl(),r:{drafts:[dr],draft_ids:[Number(id)]},q:q,media:media||null};
     var y=zorla?null:sonOku();if(y&&String(y.r.draft_ids)===String(k.r.draft_ids)&&medyaKapsar(y.media,k.media))k.media=y.media;
     var eski=y&&y.ts>ts&&sonFarkli(y,k)&&window.ck&&typeof window.ck.toast==='function'?y:null;
-    gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}
-  },function(h){var c=h&&h.kod;
+    var tn=$('#aktarim-tekrar'),to=!!tn&&d.activeElement===tn;
+    gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){aktarimBitir();if(to)baslikOdak();formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}else olmadi(x)
+  },function(h){koruK($('#aktarim-not'),function(){acilamadi(h)})});
+  function olmadi(x){koruK($('#aktarim-not'),function(){taslakAcilamadi(id,x,'format')})}
+  function acilamadi(h){var c=h&&h.kod;
     if(c==='auth'||c==='login_required'||c==='invalid'){oturumSina();aktarimDuyur(T('Oturumun kapanmış; taslağı açmak için yeniden giriş yap.','Your session has ended; sign in again to open the draft.'),true);return}
-    if(sonYedek(id))return;
-    if(c==='not_found')aktarimDuyur(T('Taslak bulunamadı ya da 3 günlük saklama süresi doldu.','The draft wasn’t found, or its 3-day storage has ended.'));
-    else aktarimDuyur(T('Taslak şu an açılamadı; biraz sonra sayfayı yenile.','The draft couldn’t be opened right now; refresh the page in a moment.'))});
+    if(sonYedek(id)){bit();return}
+    if(c==='not_found'){bit();aktarimDuyur(T('Taslak bulunamadı ya da 3 günlük saklama süresi doldu.','The draft wasn’t found, or its 3-day storage has ended.'),false,gecmis)}
+    /* üretim sürerken düğme yok; ekranda yeni sonuç varsa eski taslağın ağ hatası söylenmez (yanıt geldiğinde de uygulanmaz) */
+    else if(D.mesgul)aktarimDuyur(T('Taslak şu an açılamadı; biraz sonra sayfayı yenile.','The draft couldn’t be opened right now; refresh the page in a moment.'),false,{ag:1});
+    else if(D.kartVar&&!zorla)aktarimBitir();
+    else aktarimDuyur(T('Taslak şu an açılamadı. Bağlantını kontrol edip tekrar dene.','The draft couldn’t be opened right now. Check your connection and try again.'),false,{ag:1,tekrar:function(){taslakAc(id,zorla)}})}
 }
 function medyaYerel(id){return jsonOku('studyo-medya-'+id)}
 function medyaYerelYaz(id,m){if(m==null)depo('studyo-medya-'+id,null);else try{localStorage.setItem('studyo-medya-'+id,JSON.stringify(m))}catch(e){}}
@@ -1694,6 +1732,8 @@ function gorselSecim(fs,ayar){
   function notYaz(){if(not)koruK(not.parentNode,notYaz0)}
   function notYaz0(){var x=stokDurum(),kl=stokDenemeKalan();not.textContent='';hakTekrarKoy(not,x==='hata'&&!harcaP?guncelle:null);
     if(harcaP){not.textContent=MESGUL;return}
+    /* li2ux10 (1.2, 7.3): ayar.sade'de (LinkedIn) seçimi yineleyen not yok; araç kapalıyken "taslak görselsiz hazırlanır" denmez */
+    if(ayar.sade&&(x==='acik'&&!stk.checked||x==='yok'&&D.kapali))return;
     if(x==='acik'){not.textContent=stk.checked
       ?T('Taslak hazır olunca '+bir+' Pexels stok fotoğraflarından otomatik eklenir; istersen değiştirir ya da kaldırırsın.','When the draft is ready, '+bir+' are added automatically from Pexels stock photos; you can change or remove them.')
       :T('Taslak yalnız metinle hazırlanır. Görsel istersen “Görselli”yi seç.','The draft is text only. Pick “With images” if you want photos.');return}
@@ -1736,7 +1776,7 @@ function gorselSecim(fs,ayar){
 window.Studyo={
   kaydet:function(c){cfg=c;if(c.hedefMax==null)c.hedefMax=0},
   uret:uret,
-  refine:function(q){return post('/gen/refine',q,30000).then(function(r){hakAl(r);hakYaz();kayitNot(r,true);var a=r&&r.drafts&&r.drafts[0];return {text:a&&typeof a.text==='string'?a.text:null,say:a&&typeof a.say==='string'?a.say:null,flags:a&&Array.isArray(a.flags)?a.flags.slice(0,5):[]}})},
+  refine:function(q){var no=D.sonNo;return post('/gen/refine',q,30000).then(function(r){hakAl(r);hakYaz();if(no===D.sonNo)kayitNot(r,true);var a=r&&r.drafts&&r.drafts[0];return {text:a&&typeof a.text==='string'?a.text:null,say:a&&typeof a.say==='string'?a.say:null,flags:a&&Array.isArray(a.flags)?a.flags.slice(0,5):[]}})},
   hak:function(){return {left:D.left,cap:D.cap,reset:D.reset,scope:D.hakScope,bilinmez:D.hakBilinmez,plan:D.plan||null,ay:D.ay||null,ses:D.ses||null,yonetici:!!D.yonetici}},
   stok:stokAra,
   /* 25.11: deneme görselini harca; ok → {stock_trial:{limit,used}} ya da {unlimited:true} */

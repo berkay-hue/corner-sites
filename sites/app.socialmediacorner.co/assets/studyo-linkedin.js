@@ -269,8 +269,17 @@ function gorunurTut(a){
   var tr=b.getBoundingClientRect(),ar=a.getBoundingClientRect(),fark=Math.ceil(ar.bottom+12-tr.top);
   if(tr.height&&fark>0&&ar.right>tr.left&&ar.left<tr.right)window.scrollBy(0,fark)}
 function toastAc(o){var ck=window.ck,api=null;if(ck&&typeof ck.toast==='function')api=ck.toast(o);else S.toast(o.metin);
-  var a=d.activeElement;if(api&&a&&a!==d.body)rAF(function(){rAF(function(){gorunurTut(a)})});
+  var a=d.activeElement;if(api)rAF(function(){rAF(function(){if(a&&a!==d.body)gorunurTut(a);paylasTut()})});
   return api}
+/* li2ux10 (DZ-9): bildirim Paylaş kartının düğmelerini örtüyorsa (genişlikten bağımsız, ölçülür) sayfa düğmeler bildirimin üstünde kalacak kadar kayar.
+   Metnin başı üst çubuğun altına girecekse ya da metin düzenleniyorsa kaydırılmaz */
+function paylasTut(){
+  var b=d.querySelector('.ck-toast-bolge'),k=$('#li-yayin'),g=$('#li-govde'),u=d.querySelector('.st-ust');
+  if(st.duzen||!b||!k||!g||!b.querySelector('.ck-toast:not([data-cikis])'))return;
+  var tr=b.getBoundingClientRect(),fark=0;if(!tr.height)return;
+  $$('a[href],button',k).forEach(function(e){var r=e.getBoundingClientRect();
+    if(r.height&&r.top<tr.bottom&&r.bottom+8>tr.top&&r.left<tr.right&&r.right>tr.left)fark=Math.max(fark,Math.ceil(r.bottom+8-tr.top))});
+  if(fark>0&&g.getBoundingClientRect().top-fark>=(u?u.getBoundingClientRect().bottom:0))window.scrollBy(0,fark)}
 /* li2ux5: kalıcı kopyalama uyarısı Vazgeç ve Bitti'yi örtüyorsa toast çubuğun üstüne kalkar (--li-kh; toast kapanınca kendiliğinden biter) */
 function khYukselt(api){
   var t=api&&api.el,a=$('#li-arac'),b=t&&t.closest&&t.closest('.ck-toast-bolge');if(!b||!a)return;
@@ -671,7 +680,7 @@ function gIndir(b){
 function gKur(){
   var fs=$('#gorsel-secim');
   /* eski kabuk önbellekte kalırsa sayfa yine kurulsun (görsel seçeneği çalışmaz) */
-  if(fs&&typeof S.gorselSecim==='function')secim=S.gorselSecim(fs,{anahtar:'smc-gorsel-linkedin',birim:T('gönderi görseli','post images'),degis:function(t){
+  if(fs&&typeof S.gorselSecim==='function')secim=S.gorselSecim(fs,{anahtar:'smc-gorsel-linkedin',sade:true,birim:T('gönderi görseli','post images'),degis:function(t){
     if(t!=='yok')return;
     /* üretim sürerken Görselsiz seçildi: bu istekte görsel aranmaz; arama/yükleme sürüyorsa iptal */
     if(gIs)gIs.gorselli=false;

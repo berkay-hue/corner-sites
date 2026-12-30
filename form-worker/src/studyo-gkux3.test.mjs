@@ -191,7 +191,7 @@ test("yukle: q.scene_images D.son.q ve sonKaydet'e girer; POST gövdesine ve cfg
       D, T: (a) => a, T0: 0, Date, window: {},
       cfg: { yol: "/gen/video", ms: 1, goster: (rr, q) => { kayit.goster = JSON.parse(JSON.stringify(q)); } },
       secili: (ad) => (ad === "scene_images" ? secim : ""),
-      sonBekBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster() {}, yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, $: () => null, hakAl() {}, depo() {}, gunAl: () => "", uretBitti() {},
+      sonBekBitir() {}, sonDegisti() {}, aktarimBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster() {}, yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, $: () => null, hakAl() {}, depo() {}, gunAl: () => "", uretBitti() {},
       hataGoster() {}, hataIsle() {}, sonKoru() {}, kayitNot() {}, kayitHataEk: () => "",
       tsAl: () => Promise.resolve("tok"), post: (yol, q) => { kayit.post = JSON.parse(JSON.stringify(q)); return Promise.resolve(r); },
       sonKaydet: (rr, q) => { kayit.sonKaydet = JSON.parse(JSON.stringify(q)); },
@@ -223,7 +223,7 @@ test("AK-A4-1: sonKaydet q.scene_images'ı saklar (yalnız metin); sonUygula cfg
     dilAl: () => "tr", konuSay: null, T: (a) => a, sonNotKaldir() {}, sonNot: () => sira.push("sonNot"), sonKoru() {}, sonTarih: () => "", durum() {}, sayacYaz() {}, konuSayacYaz() {},
     goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"), kesikAcilis: () => "", // kvux8: eksik kopya açılış notu (studyo-kvux8 9c)
   };
-  const kod = ["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
+  const kod = ["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonDegisti(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={sonKaydet:sonKaydet,sonUygula:sonUygula};", ctx);
   ctx.f.sonKaydet({ drafts: [{ a: 1 }], draft_ids: [9] }, { topic: "K", length: "7", sector: "Genel", tone: "samimi", scene_images: "stok", anon: "x", rid: "y" });
@@ -403,7 +403,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo-kurgu.js f39 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f70", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f72", p); say.kabuk++; }
       for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f77", p); say.kurgu++; }
     }
   };

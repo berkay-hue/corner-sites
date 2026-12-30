@@ -102,6 +102,8 @@ function domOge(tag, id) {
     addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, tikla() { (this.dinle.click || []).forEach((f) => f()); },
     appendChild(c) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); this.children.push(c); c.parentNode = this; return c; },
     insertBefore(c, ref) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; },
+    /* li2ux10: kayitSimge kutunun simgesini böyle arar */
+    querySelector(s) { const c = s.slice(1); return this.children.find((x) => x.classList.contains(c) || (x.attrs.class || "").split(" ").includes(c)) || null; },
     removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; return c; },
     get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; },
     get firstChild() { return this.children[0] || null; },
@@ -115,7 +117,7 @@ const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""))
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
   "function kayitNot(", "function kayitNot0(", "function kayitBilgiMetin(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
-  "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kesikAcilis(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
+  "function kayitSimge(", "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kesikAcilis(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
 function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = { kind: "carousel", sonVer() {}, taslakId: (ids) => ids[0], kayitPlanla: false }, fetchFn = null } = {}) {
@@ -523,7 +525,7 @@ test("10) kaynak: medyaGonder başarıda kaydı medyaTamam'a verir; yeni bloklar
 });
 
 test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo-medya.js ap23 (Video + Görsel, TR + EN); eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20"] };
+  const V = { "studyo-kabuk.js": ["f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20"] };
   const htm = []; const gez = (u) => { for (const a of readdirSync(u)) { const p = new URL(a, u); if (statSync(p).isDirectory()) { if (!/^(kit|assets|w)$/.test(a)) gez(new URL(a + "/", u)); } else if (a.endsWith(".html")) htm.push(p); } };
   gez(S);
   const say = {};
@@ -533,5 +535,5 @@ test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo
   assert.ok(say["studyo-kabuk.js"] >= 20, "kabuk sayfaları: " + say["studyo-kabuk.js"]);
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-medya.js"], 4);
   for (const f of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(f);
-    assert.ok(h.includes("studyo-kurgu.js?v=f77") && h.includes("studyo-medya.js?v=ap27") && h.includes("studyo-kabuk.js?v=f70"), f); }
+    assert.ok(h.includes("studyo-kurgu.js?v=f77") && h.includes("studyo-medya.js?v=ap27") && h.includes("studyo-kabuk.js?v=f72"), f); }
 });

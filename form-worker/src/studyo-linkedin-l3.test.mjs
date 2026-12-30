@@ -253,7 +253,7 @@ test('B6-1: Kopyala — etiket 2,4 sn "Kopyalandı ✓" (✓ aria-hidden), tek c
   assert.deepEqual(o4.kaydir, [], 'yatayda çakışmıyorsa (genişte sağ alt toast) kaydırma yok');
   const o5 = ortam({ odak: { top: 728, bottom: 772, left: 16, right: 120 }, toastYok: true }); o5.c.toastAc({ metin: 'x' });
   assert.deepEqual(o5.kaydir, [], 'görünür toast yoksa kaydırma yok');
-  assert.match(govde(LI, 'function toastAc('), /rAF\(function\(\)\{rAF\(function\(\)\{gorunurTut\(a\)\}\)\}\)/, 'kit --ck-toast-pay ve yerleşim bittikten sonra ölçülür');
+  assert.match(govde(LI, 'function toastAc('), /rAF\(function\(\)\{rAF\(function\(\)\{if\(a&&a!==d\.body\)gorunurTut\(a\);paylasTut\(\)\}\)\}\)/, 'kit --ck-toast-pay ve yerleşim bittikten sonra ölçülür');
   // inceleme #1: odak yalnız kaybolduysa ve sonuç seçili sekmedeyse düğmeye döner (başka sekmede yazan kullanıcının odağı çalınmaz)
   assert.match(govde(LI, 'function refine('), /var ak=d\.activeElement;if\(n===st\.i&&btn&&btn\.focus&&\(!ak\|\|ak===d\.body\|\|!ak\.isConnected\)\)btn\.focus\(\);\n    geriSun\(/);
   assert.ok(!/if\(btn&&btn\.focus\)btn\.focus\(\);\n    geriSun/.test(LI));
@@ -346,9 +346,9 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3+L4+L5 ?v: studyo-linkedin.css f56, .js f52, -yayin.js f28 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4+L5 ?v: studyo-linkedin.css f58, .js f54, -yayin.js f28 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f56'], ['studyo-linkedin.js', 'f52'], ['studyo-linkedin-yayin.js', 'f28']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f58'], ['studyo-linkedin.js', 'f54'], ['studyo-linkedin-yayin.js', 'f28']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
