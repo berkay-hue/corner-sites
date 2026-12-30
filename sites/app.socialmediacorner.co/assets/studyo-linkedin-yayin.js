@@ -42,7 +42,10 @@ function ikon(ad){
 function dugme(cls,ik,metin){var b=el('button','btn '+cls);b.type='button';if(ik)b.appendChild(ikon(ik));b.appendChild(el('span',null,metin));return b}
 function pasif(b,x){if(x)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
 function pasifMi(b){return b.getAttribute('aria-disabled')==='true'}
-function girisYol(){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');return (EN?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(y)}
+/* dalga3d: adresteki ?taslak= kimliği dönüş yoluna girer (kabuk hesapYol ile aynı biçim) */
+function girisYol(){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'),t='';
+  try{var q=new URLSearchParams(location.search);t=(q.get('taslak')||q.get('draft')||'').trim()}catch(e){}
+  return (EN?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(y+(/^[1-9]\d{0,14}$/.test(t)?'?taslak='+t:''))}
 function hesapYolu(){return EN?'/en/hesap/settings':'/hesap/ayarlar'}
 
 /* ---- API (studyo-kurgu-yayin.js ile aynı kalıp; oturum kabuktan) ---- */

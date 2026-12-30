@@ -329,8 +329,8 @@ function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = ne
 test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f78"/), 20);
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f78")/), 0);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f79"/), 20);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f79")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=f43"/), 2);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f43")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=f56"/), 4);

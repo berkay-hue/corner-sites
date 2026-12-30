@@ -1184,6 +1184,10 @@ dialog.ses-dlg>.dlg{padding-bottom:0;scroll-padding-block:var(--s4) calc(var(--d
 /* silme onayı da solda ikincil, sağda tehlike; ≤560'ta kit onay penceresi gibi tehlike üstte */
 .ses-onay{margin-bottom:var(--s5)}
 @media (max-width:860px){dialog.ses-dlg{--ses-yan:var(--s4)}}
+/* dalga3d: 561–860'ta genel dialog kuralı (margin:auto 0 0) 560 px'lik pencereyi sola yaslıyordu; alttan açılır, yatayda ortalanır */
+@media (min-width:561px) and (max-width:860px){dialog.ses-dlg{margin-inline:auto}}
+/* dalga3d: açılan ayar satırı kaydırılırken yapışkan KVKK notunun payı (Blog, geniş ekran; değeri studyo-kabuk.js acilirGoster yazar) */
+details.st-acilir{scroll-margin-bottom:var(--st-ac-pay,0px)}
 @media (max-width:560px){
   dialog#ses .ses-altlik{flex-direction:row}
   dialog#ses .ses-altlik>.btn{flex:1;width:auto}

@@ -188,8 +188,8 @@ test("7g) 'bulunamadı', 'açılamadı' ve 'başka araç' notları yeni sonuç g
 test("7e) yeniden denemede taslak gelir ama ekrana çizilemezse meşgul düğme kalmaz: 'açılamadı' + Geçmiş + kod", async () => {
   const o = taslakKur({ uygula: () => false, yanit: (i) => (i === 1 ? Promise.reject({ kod: "genel" }) : Promise.resolve(TASLAK)) }); o.f.ac("555"); await mikro();
   o.dugme()[0].tikla(); await mikro();
-  assert.equal(o.bul("aktarim-tekrar"), null); assert.equal(o.n.hidden, false); assert.equal(o.n.textContent, "Taslak bu sayfada açılamadı.Kod: formatGeçmişi aç"); assert.equal(o.dugme()[0].href, "/hesap/gecmis");
-  assert.equal(o.k.durum.at(-1), "Taslak bu sayfada açılamadı.");
+  assert.equal(o.bul("aktarim-tekrar"), null); assert.equal(o.n.hidden, false); assert.equal(o.n.textContent, "Taslak bu sayfada açılamadıKod: formatGeçmişi aç"); assert.equal(o.dugme()[0].href, "/hesap/gecmis");
+  assert.equal(o.k.durum.at(-1), "Taslak bu sayfada açılamadı");
 });
 test("8) başka aracın taslağı: çıkış ikincil düğme (btn-cizgi, amber değil); dokunma boyu ve 390'da tam genişlik ortak dosyada (kv2ux9: studyo.css)", async () => {
   const o = taslakKur({ yanit: () => Promise.resolve({ ok: true, draft: { ...TASLAK.draft, platform: "blog" } }) }); o.f.ac("555"); await mikro();

@@ -3,7 +3,7 @@
 //     generate.js draftBody gövdesinden çözülür, medya sonVer'e gider; q konu + meta'daki length/sector/tone ile dolar.
 // D2: Video sayfasında sahneler ayrı ayrı gelir (tek boş sahneye yığılma yok), süre meta.length'ten sahnelere bölünür.
 // Hata metni ikiye ayrıldı: başka aracın taslağı → "Bu taslak başka bir araçta üretildi." + o aracın bağlantısı (smc-hesap.js studyoHref
-//     eşlemesi); bu sayfada çözülemeyen → "Taslak bu sayfada açılamadı." + ck-durum__kod.
+//     eşlemesi); bu sayfada çözülemeyen → "Taslak bu sayfada açılamadı" + ck-durum__kod.
 // Y2: açılamayınca (bulunamadı, ağ hatası, çözülemedi) aynı kimlikli yerel son kopya açılır. Y3: yerelde daha yeni ve farklı son taslak
 //     varsa Geçmiş'teki açılır + "Geri al" bildirimi; Geri al yerel taslağı ekrana ve kayda geri koyar.
 // Kabuk fonksiyonları kaynaktan kesilip küçük sahte ortamda çalıştırılır (studyo-l14.test.mjs deseni); studyo-medya.js bütün olarak yüklenir.
@@ -257,15 +257,15 @@ test("D1 eşleme smc-hesap.js studyoHref / STUDYO ile aynı (yol + tür)", () =>
     ["gorsel", "video", "video", "reels", "ig", "ig", "", "linkedin", "blog", ""]);
 });
 
-test("D1 açılamadı: bu sayfanın türü ama çözülemiyor ya da gövde yok → 'Taslak bu sayfada açılamadı.' + ck-durum__kod (TR/EN)", async () => {
+test("D1 açılamadı: bu sayfanın türü ama çözülemiyor ya da gövde yok → 'Taslak bu sayfada açılamadı' + ck-durum__kod (TR/EN)", async () => {
   const o = kabukOrtam({ al: tamam(satir({ body: "" })) });
   await o.ac("555");
-  assert.equal(o.notMetin(), "Taslak bu sayfada açılamadı.");
+  assert.equal(o.notMetin(), "Taslak bu sayfada açılamadı");
   assert.deepEqual(o.notOgeler(), [{ tag: "span", cls: "ck-durum__kod", metin: "Kod: format", href: "" }, { tag: "a", cls: "btn btn-cizgi btn-kucuk", metin: "Geçmişi aç", href: "/hesap/gecmis" }], "neden, kod, sonra tek eylem: Geçmiş (inceleme #8; sıra kv2ux9)");
-  assert.deepEqual(o.kayit.durum, ["Taslak bu sayfada açılamadı."]);
+  assert.deepEqual(o.kayit.durum, ["Taslak bu sayfada açılamadı"]);
   const e = kabukOrtam({ en: true, al: () => Promise.resolve({ ok: true, draft: { id: 555 } }) });
   await e.ac("555");
-  assert.equal(e.notMetin(), "The draft couldn’t be opened on this page.");
+  assert.equal(e.notMetin(), "The draft couldn’t be opened on this page");
   assert.deepEqual(e.notOgeler().map((x) => x.metin + "|" + x.href), ["Code: format|", "Open History|/en/hesap/history"]);
 });
 
@@ -397,7 +397,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (TR + en/), studyo-medya.js
   const say = { kabuk: 0, medya: 0 }, medyaSayfa = [];
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f78", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f79", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap29", p); say.medya++; medyaSayfa.push(p); }
   }
   assert.deepEqual(say, { kabuk: 20, medya: 4 });

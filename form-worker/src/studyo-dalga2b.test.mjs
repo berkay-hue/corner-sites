@@ -141,13 +141,14 @@ test("2 Geri al (Geçmiş'ten açılan taslak) aynen: önceki taslağın konusu 
   assert.equal(o.kayit.toast.length, 1); o.kayit.toast[0].eylemFn();
   assert.deepEqual(o.degerler().slice(0, 2), ["Önceki", "5"]);
 });
-test("2 kaynak: iz açılışın sonunda alınır; değişiklik sonUygula'dan (boş konuyu doldurur) önce ölçülür; Geri al formAyar'ı koşulsuz çağırır", () => {
+test("2 kaynak: iz açılışın sonunda alınır; değişiklik sonUygula'dan (boş konuyu doldurur) önce ölçülür; Geri al da yazılanı ezmez (dalga3d)", () => {
   assert.ok(K.includes("cikisKur();geriYukle();formIz=formImza();"));
   const b = kes("function basla(");
   assert.ok(b.indexOf("formElle=!!") > 0 && b.indexOf("formElle=!!") < b.indexOf("aktarimAl();"), "erken yazılan konu, kabuk konuya yazmadan önce ölçülür");
   const t = kes("function taslakAc(");
   assert.ok(t.indexOf("var elle=formDegisti()") > 0 && t.indexOf("var elle=formDegisti()") < t.indexOf("sonUygula(k,") && t.includes("if(!elle)formAyar(q);"));
-  assert.ok(kes("function gecmisGeriAl(").includes("if(ok){formAyar(y.q);baslikOdak()}"));
+  const g = kes("function gecmisGeriAl(");
+  assert.ok(g.indexOf("var elle=formDegisti()") > 0 && g.indexOf("var elle=formDegisti()") < g.indexOf("sonUygula(") && g.includes("if(!elle)formAyar(y.q)"));
 });
 
 /* yerel yedek (taslak açılamadı, bu tarayıcıdaki kopya açıldı) */
