@@ -373,12 +373,12 @@ test("6) ?v: hak-cip.js f35 (41), ust-hesap.js f43 (43), smc-hesap.js f109 (33),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "hak-cip.js": ["f45", 41], "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "cms.js": ["f46", 2], "editor-ai-panel.js": ["f13", 2], "aivideo.js": ["f101", 2] };
+  const V = { "hak-cip.js": ["f45", 41], "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "cms.js": ["f46", 2], "editor-ai-panel.js": ["f14", 2], "aivideo.js": ["f102", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
     for (const p of html) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
-  assert.ok(EAP.startsWith("/* editor-ai-panel.js?v=f13 "));
+  assert.ok(EAP.startsWith("/* editor-ai-panel.js?v=f14 "));
 });

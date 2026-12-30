@@ -424,7 +424,7 @@ test("4.4) grup içi aralık --s2 ve gizli grup gizli kalır; eylemler arası --
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f56, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
-  for (const [css, tr, en] of [["studyo-video.css?v=f56", "video", "video"], ["studyo-gorsel.css?v=f55", "gorsel", "visual"], ["aivideo.css?v=f73", "ai-video", "ai-video"], ["editor.css?v=f31", "editor", "editor"]])
-    for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f54"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
+test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f57, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
+  for (const [css, tr, en] of [["studyo-video.css?v=f57", "video", "video"], ["studyo-gorsel.css?v=f56", "gorsel", "visual"], ["aivideo.css?v=f73", "ai-video", "ai-video"], ["editor.css?v=f31", "editor", "editor"]])
+    for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f55"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
 });

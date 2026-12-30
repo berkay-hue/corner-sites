@@ -311,7 +311,7 @@ test("4) EN arayüz metninde 'colour' yok; eşleşme sözcükleri ve sohbet pake
 /* ---------- ?v ---------- */
 test("?v: değişen dosyalar yükleyen her sayfada tek ve yeni sürümle", () => {
   const VG = ["video", "gorsel", "en/video", "en/visual"], AE = ["ai-video", "editor", "en/ai-video", "en/editor"];
-  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f54", [...VG, ...AE]], ["studyo-kurgu.js", "f99", VG], ["studyo-gorsel.css", "f55", ["gorsel", "en/visual"]], ["studyo-video.css", "f56", ["video", "en/video"]],
-    ["chatbot.js", "f65", ["chatbot", "en/chatbot"]], ["aivideo.js", "f101", ["ai-video", "en/ai-video"]], ["editor-ai-panel.js", "f13", ["editor", "en/editor"]]])
+  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", [...VG, ...AE]], ["studyo-kurgu.js", "f100", VG], ["studyo-gorsel.css", "f56", ["gorsel", "en/visual"]], ["studyo-video.css", "f57", ["video", "en/video"]],
+    ["chatbot.js", "f66", ["chatbot", "en/chatbot"]], ["aivideo.js", "f102", ["ai-video", "en/ai-video"]], ["editor-ai-panel.js", "f14", ["editor", "en/editor"]]])
     for (const p of sayfa) assert.deepEqual([...new Set(oku(p + ".html").match(new RegExp("/" + f.replace(".", "\\.") + "\\?v=\\w+", "g")))], [`/${f}?v=${v}`], p);
 });
