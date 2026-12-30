@@ -207,8 +207,8 @@ test("4a) \"Önizleme\" etiketi küçülmez ve satır atlamaz; uzun ölçü yaz�
   assert.ok(GC.includes("body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto;white-space:normal;text-align:end}"));
 });
 test("4b) \"Ne zaman?\" seçimi form dilimleriyle aynı çizgiyi taşır; odakta ortak halka, zorlanmış renkte sistem rengi kalır", () => {
-  const s = "body[data-studyo=\"gorsel\"] #icerik .kr-panel>.kr-yayin .kr-yy-zaman .cip input:checked:not(:focus-visible)+label{box-shadow:var(--yuk-1),inset 0 -2px 0 var(--ink)}", i = GC.indexOf(s);
-  assert.ok(i > 0); assert.ok(GC.slice(0, i).trimEnd().endsWith("@media not (forced-colors:active){"));
+  const s = "body[data-studyo=\"gorsel\"] #icerik .kr-panel>.kr-yayin .kr-yy-zaman .cip input:checked:not(:focus-visible)+label{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}", i = GC.indexOf(s);
+  assert.ok(i > 0); assert.ok(GC.slice(GC.lastIndexOf("\n}", i), i).includes("@media not (forced-colors:active){")); // dalga2a: aynı blokta sönük/başparmak renkleri de var
 });
 test("4c) temizlik: kullanılmayan .kr-aktar ve ezilen .st-bas payı geri gelmez; hiçbir sayfa ya da betik kr-aktar kullanmaz", () => {
   assert.ok(!/\.kr-aktar(?![\w-])/.test(GC)); assert.equal((GC.match(/main#icerik \.st-bas\{[^}]*padding/g) || []).length, 1);
@@ -216,9 +216,9 @@ test("4c) temizlik: kullanılmayan .kr-aktar ve ezilen .st-bas payı geri gelmez
 });
 
 /* ---------- 5) sürüm ---------- */
-test("5) ?v: KU f88, YY f46, GC f48; yükleyen her sayfada tek sürüm (TR + EN)", () => {
+test("5) ?v: KU f88, YY f46, GC f50; yükleyen her sayfada tek sürüm (TR + EN)", () => {
   const tek = (p, a, v) => assert.deepEqual([...new Set(oku(p).match(new RegExp("/assets/" + a.replace(/\./g, "\\.") + "\\?v=\\w+", "g")))], ["/assets/" + a + "?v=" + v], p + " " + a);
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) tek(p, "studyo-kurgu.js", "f89");
   for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) tek(p, "studyo-kurgu-yayin.js", "f47");
-  for (const p of ["gorsel.html", "en/visual.html"]) tek(p, "studyo-gorsel.css", "f48");
+  for (const p of ["gorsel.html", "en/visual.html"]) tek(p, "studyo-gorsel.css", "f50");
 });

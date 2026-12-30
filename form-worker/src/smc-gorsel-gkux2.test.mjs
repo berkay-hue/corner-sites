@@ -82,9 +82,9 @@ test("1d-2) plan bilgisi alınamadıysa kabuk uyarısı bantta (#uret'in üstü)
   const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
   assert.ok(m.includes("#form .gs-bant>.st-kota-uyari .ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;"));
   assert.ok(m.includes("#form .gs-bant>.st-kota-uyari .ck-uyari__eylem{grid-column:2;grid-row:1/span 3;margin-top:0}"));
-  assert.ok(medya(GC, "@media (max-width:1023px) and (min-height:501px){").includes("html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-uyari-h) + "));
+  assert.ok(medya(GC, "@media (max-width:1023px) and (min-height:501px){").includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-ek) + ")); // dalga2a: uyarı, doğrulama notu ve form hatası aynı payda
   const a = medya(GC, "@media (max-width:860px) and (min-height:501px){");
-  assert.ok(a.includes("html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + var(--gs-uyari-h) + "));
+  assert.ok(a.includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + var(--gs-bant-h) + var(--gs-ek) + "));
   assert.ok(GC.includes("--gs-uyari-h:calc(var(--s9) * 3)}"));
 });
 
@@ -173,6 +173,6 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
 test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f48">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f50">'), ad);
   }
 });

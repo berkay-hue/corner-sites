@@ -52,7 +52,7 @@ test("D5: iskelet kutuları (gk2ux4: kapak + küçük slaytlar + kart sütunu) .
   assert.ok(SC.includes(".isk-izgara .isk{aspect-ratio:9/16;height:auto}"));
   assert.ok(SC.includes(".isk-izgara.kare .isk{aspect-ratio:4/5}"));
   // sayfa kuralı oranı/yüksekliği ezmez
-  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>|\.isk-serit>\.isk\{flex:none;height:var\(--s-px84\);aspect-ratio:9\/16;/.test(r)); // gk2ux4: .isk-yan kart sütunu; ≥1024 küçük slaytlar sonuçtaki .kr-kare ölçüsünde (84 px, 9:16)
+  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>|\.isk-serit>\.isk\{flex:none;height:var\(--s-px84\);aspect-ratio:9\/16;/.test(r) && !/#d-yuk \.isk-serit>\.isk\{height:var\(--s9\)$/.test(r)); // dalga2a: <900 yükseklikte küçük slaytlar sonuçla birlikte alçalır; gk2ux4: .isk-yan kart sütunu; ≥1024 küçük slaytlar sonuçtaki .kr-kare ölçüsünde (84 px, 9:16)
   assert.ok(iskKural.length > 0);
   for (const r of iskKural) assert.ok(!/(aspect-ratio|[{;]height:|min-height:)/.test(r), "GC iskelet ölçüsüne dokunmaz: " + r.trim());
 });
@@ -137,8 +137,10 @@ test("GR-A5-2: kanal çipleri çoklu seçim gibi — ray yok, saran haplar, seç
   const fc = medya(GC, "@media (forced-colors:active)");
   assert.ok(fc.includes(K + " .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}"), fc);
   // zaman seçimi (radyo) için sayfada ayrı kural yok: studyo.css segment rayı geçerli
-  // (yalnız yerleşim: ızgara sütunu ve kv2ux5 grup içi aralığı; gk2ux10: seçilinin ink alt çizgisi, form dilimleriyle aynı)
-  assert.ok(!/kr-yy-zaman[^{]*\{/.test(temiz(GC).replace(/\.kr-yy-form>\.kr-yy-zaman\{grid-column:2\}/, "").replace(/\.kr-yy-form>:is\(\.kr-yy-kanal,\.kr-yy-zaman\)(:not\(\[hidden\]\)\{display:flex;flex-direction:column;gap:var\(--s2\)\}|>legend\{margin-bottom:0\})/g, "").replace(/\.kr-yy-zaman \.cip input:checked:not\(:focus-visible\)\+label\{box-shadow:var\(--yuk-1\),inset 0 -2px 0 var\(--ink\)\}/, "")), "Hemen/Planla segmentte");
+  // (yalnız yerleşim: ızgara sütunu ve kv2ux5 grup içi aralığı; gk2ux10 + dalga2a: nötr ray, başparmak ve ink alt çizgi, form dilimleriyle aynı)
+  const izinli = [" .cip-sira{border-radius:var(--ck-r-md);background:var(--ck-surface-3)}", " .cip label{border-radius:var(--ck-r);font-weight:var(--ck-fw-orta)}", " .cip input:not(:checked,:hover)+label{color:var(--ck-mute)}", " .cip input:checked+label{background:var(--ck-seg-thumb);color:var(--ck-fg)}", " .cip input:checked:not(:focus-visible)+label{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}"].map((x) => 'body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-zaman' + x);
+  for (const k of izinli) assert.equal(GC.split(k).length - 1, 1, k);
+  assert.ok(!/kr-yy-zaman[^{]*\{/.test(izinli.reduce((g, k) => g.replace(k, ""), temiz(GC)).replace(/\.kr-yy-form>\.kr-yy-zaman\{grid-column:2\}/, "").replace(/\.kr-yy-form>:is\(\.kr-yy-kanal,\.kr-yy-zaman\)(:not\(\[hidden\]\)\{display:flex;flex-direction:column;gap:var\(--s2\)\}|>legend\{margin-bottom:0\})/g, "")), "Hemen/Planla segmentte");
   // işaretleme aynı: kanallar checkbox, zaman radyo (studyo-kurgu-yayin.js değişmez)
   assert.ok(YY.includes("var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;"));
   assert.ok(YY.includes("function radyo(deger,metin,secili){var s=el('span','cip'),i=el('input');i.type='radio';"));
@@ -154,7 +156,7 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
 test("Video sayfası studyo-gorsel.css yüklemez (Üretiliyor satırı kvux1'de aynı kalıba geçti); ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f48">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f50">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);
