@@ -1,4 +1,4 @@
-/* editor-ai-panel.js?v=f12 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f14 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır (kaux4: başarılı AI yanıtından sonra
@@ -189,7 +189,7 @@ var M={
     ornek1:'Shorten the first scene',
     ornek2:'Add a call to action at the end',
     ornek3:'Smooth the transitions',
-    gorsel_uyari:'This looks like a picture edit; the Editor cannot change colours, clothing, objects or faces. Nothing was sent and no credits were used.',
+    gorsel_uyari:'This looks like a picture edit; the Editor cannot change colors, clothing, objects or faces. Nothing was sent and no credits were used.',
     yine_gonder:'Send anyway',
     tumunu_ac:'Unlock all',
     tumu_acildi:'All items unlocked. Items AI can change: {n}. Press Ctrl+Z or ⌘Z to undo.',

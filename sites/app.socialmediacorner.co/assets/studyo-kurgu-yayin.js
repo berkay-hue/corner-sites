@@ -963,7 +963,7 @@ function kartKur(pn){
     ipYaz();
     tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
     sinirYaz();if(zPlan.checked&&!ti.value)ti.value=istDeger(Date.now()+60*60000);if(zPlan.checked)farkYaz();
-    etiketYaz();girisYaz();gonderDurum();
+    etiketYaz();hesapSatir();girisYaz();gonderDurum();
   }
   /* hızlı paylaş ipucu + kvux9 16:9 Shorts uyarısı: kanal ve oran değişince (oranEsitle, dosya sonu) yeniden yazılır */
   function ipYaz(){
@@ -1086,7 +1086,7 @@ function kartKur(pn){
     var oto=[],hz=[];
     PL.forEach(function(p){var i=ui.kanal[p.k];if(!i||i.disabled)return;var ad=PL_AD[p.p],l=p.elle?hz:oto;if(l.indexOf(ad)<0)l.push(ad)});
     /* kvux9 inceleme #2: tarayıcı video kaydedemiyorsa neden formdan önce, giriş metninin yerinde uyarı olarak durur (alttaki satır kalır) */
-    var m=fmtYok?fmtSoz():hesP.hidden?girisMetni(oto,hz,taslakMi(),gorselTek()):'';girisP.textContent=m;girisP.hidden=!m;
+    var m=fmtYok?fmtSoz():hesP.hidden||!hesKapali(secili())?girisMetni(oto,hz,taslakMi(),gorselTek()):'';girisP.textContent=m;girisP.hidden=!m;
     girisP.className=fmtYok?'not not-uyari kr-yy-giris':'ipucu kr-yy-giris';
   }
   function fmtSoz(){var KE=c.KE;return KE&&KE.hataMetni?KE.hataMetni({message:'video_unsupported'}):T('Bu tarayıcı video kaydını desteklemiyor.','This browser can’t record video.')}
@@ -1115,21 +1115,37 @@ function kartKur(pn){
     var l=el('label',null,p.ad);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);sira.appendChild(s);ui.kanal[p.k]=i;
     /* gk2ux10: kanal değişince önceki kanalın "Hızlı paylaş" kutusu da kapanır; odak seçimde kalır. Gönderim sürerken
        kutu o gönderimindir, durur: silinirse yönerge ve bağlantı geri gelmezdi */
-    i.addEventListener('change',function(){hataYaz('');kalan=false;if(!is)hzSil();formaDon(p.k);durumYaz()});return i;
+    /* dalga3e: işaretlenen kanal hesap satırını çıkarır ya da değiştirirse söz bir kez duyurulur (Yayınla bu yüzden kapanabilir) */
+    i.addEventListener('change',function(){
+      var h0=hesSoz();hataYaz('');kalan=false;if(!is)hzSil();formaDon(p.k);durumYaz();
+      var h1=hesSoz();if(i.checked&&h1&&h1!==h0)S.durum(h1);
+    });return i;
   }
   /* kv2ux5: açık otomatik kanal var ama hiçbirine hesap bağlı değil → çiplerin altında "Hesap bağla" (gönderim beklemeden). Yalnız Video ve
      Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş).
      hesapNo: yalnız son okumanın cevabı yazılır (sekmeye art arda dönünce geç gelen eski cevap yenisini ezmesin).
-     dalga3c: satır açılıp kapanınca Yayınla'nın pasifliği de tazelenir (gonderDurum); gönderim sürerken pasifYap(false) tazeler */
-  var hesapNo=0;
+     dalga3c: satır açılıp kapanınca Yayınla'nın pasifliği de tazelenir (gonderDurum); gönderim sürerken pasifYap(false) tazeler.
+     dalga3e: denetim kanal bazında. hesL son okunan hesap listesi (okunamadıysa null: satır yok, düğme açık), hesAd kullanılabilir otomatik
+     platformlar. Hiçbirinin hesabı yoksa genel cümle; bazılarının varsa yalnız seçili hesapsız kanallar adıyla yazılır. */
+  var hesapNo=0,hesL=null,hesAd=[],hesM=null;
+  function hesapsiz(l){return l.filter(function(p){return !hesapVar(hesL,[p.p])})}
+  /* seçili otomatik kanalların hiçbirinin hesabı yok mu (seçili kanal yokken: hiçbir platformun hesabı yok mu) */
+  function hesKapali(sl){var o=dogru(sl);return !!hesL&&(o.length?hesapsiz(o).length===o.length:!hesapVar(hesL,hesAd))}
+  function hesSoz(){return hesP.hidden||!hesM?'':hesM.textContent.trim()}
+  function hesapSatir(){
+    var hic=!!hesL&&!hesapVar(hesL,hesAd),ek=hesL&&!hic?hesapsiz(dogru(secili())):[],ad=[];
+    ek.forEach(function(p){if(ad.indexOf(PL_AD[p.p])<0)ad.push(PL_AD[p.p])});
+    var m=hic?T('Otomatik paylaşım için bağlı hesabın yok. ','You have no connected account for auto-posting. ')
+      :ad.length?T(adDiz(ad)+' için bağlı hesabın yok. ','You have no connected account for '+adDiz(ad)+'. '):'';
+    if(m){if(!hesM){hesM=hesP.appendChild(d.createTextNode(''));hesP.appendChild(yolBag('not_connected'))}if(hesM.textContent!==m)hesM.textContent=m}
+    else if(odakta(hesP)&&ui.ilk)ui.ilk.focus({preventScroll:true});
+    hesP.hidden=!m;PL.forEach(function(p){if(!p.elle&&ui.kanal[p.k])dby(ui.kanal[p.k],hesP.id,hic||ek.indexOf(p)>=0)});
+  }
   function hesapYaz(pl){
-    var ad=Object.keys(pl);hesapNo++;hesP.hidden=true;hesapYenile=null;if(GENEL||!ad.length)return;
+    hesAd=Object.keys(pl);hesapNo++;hesL=null;hesP.hidden=true;hesapYenile=null;if(GENEL||!hesAd.length)return;
     function bak(){var no=++hesapNo;hesapAl().then(function(l){
       if(!k.isConnected||no!==hesapNo)return;
-      var yok=!!l&&!hesapVar(l,ad);
-      if(yok&&!hesP.firstChild){var a=yolBag('not_connected');hesP.appendChild(d.createTextNode(T('Otomatik paylaşım için bağlı hesabın yok. ','You have no connected account for auto-posting. ')));hesP.appendChild(a)}
-      if(!yok&&odakta(hesP)&&ui.ilk)ui.ilk.focus({preventScroll:true});
-      hesP.hidden=!yok;otoDby(hesP.id,yok);girisYaz();gonderDurum();
+      hesL=l;hesapSatir();girisYaz();gonderDurum();
     })}
     hesapYenile=bak;bak();
   }
@@ -1213,13 +1229,14 @@ function kartKur(pn){
      Seslendirme başlayınca/bitince KS.sesIzle haber verir; kart DOM'dan çıktıysa dinleyici düşer */
   /* dalga3c: hiçbir otomatik kanala hesap bağlı değilken (hesP görünür) yalnız otomatik kanal seçiliyse Yayınla da pasif: istek sunucuda zaten
      reddedilirdi. Neden, çiplerin altındaki "Hesap bağla" satırı; düğme ona aria-describedby ile bağlanır, ikinci cümle yazılmaz. Hızlı paylaş
-     kanalı da seçiliyse açık kalır (hesapsız kanal sonuçta "Hesap bağla" ile yazılır). Hesap okunamadıysa satır yok, düğme açık */
+     kanalı da seçiliyse açık kalır (hesapsız kanal sonuçta "Hesap bağla" ile yazılır). Hesap okunamadıysa satır yok, düğme açık.
+     dalga3e: seçili otomatik kanalların hiçbirinin hesabı yoksa da pasif; biri hesaplıysa açık, eksik kanal satırda adıyla durur */
   function sesSurer(){return !GORSEL&&!!pb&&!!c.KS&&typeof c.KS.sesSuruyor==='function'&&c.KS.sesSuruyor()}
   function gonderDurum(){
     if(is)return;
     var sl=secili(),m=fmtYok?fmtSoz()
       :!sl.length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
-    var hy=!m&&!hesP.hidden&&!elleL(sl).length;hesKilit=hy;
+    var hy=!m&&!elleL(sl).length&&hesKapali(sl);hesKilit=hy;
     var mk=!fmtYok&&sesSurer()?c.KS.sesNeden('gonder'):'';
     if(nedenG.textContent!==m)nedenG.textContent=m;if(nedenK.textContent!==mk)nedenK.textContent=mk;
     var ar=m&&mk?' ':'';if(nedenA.textContent!==ar)nedenA.textContent=ar;

@@ -314,7 +314,9 @@ test("3.1) açık platform var, bağlı hesap yok: 'Hesap bağla' gönderim bekl
 test("3.1) satır yalnız gerçekten hesap yokken: bağlı, yenilenmesi gereken, okunamayan ve kapalı platformda çıkmaz", async () => {
   const say = async (o) => { assert.ok(await bitene(() => o.kart.querySelector(".kr-yy-bekle") == null || !gonderD(o.kart).hidden)); await bekle(30); return hes(o.kart).hidden; };
   assert.equal(await say(kopruKur({ sahne: { bag: [{ platform: "instagram", status: "connected" }] } })), true, "bağlı");
-  assert.equal(await say(kopruKur({ sahne: { bag: [{ platform: "tiktok", status: "error" }] } })), true, "yenilenmeli ≠ yok");
+  /* dalga3e: denetim kanal bazında; hesabı yenilenecek kanal seçiliyken bakılır */
+  const y = kopruKur({ sahne: { bag: [{ platform: "tiktok", status: "error" }] } }); assert.ok(await bitene(() => kanal(y.kart, "tiktok")));
+  sec(y.kart, "tiktok", true); sec(y.kart, "ig_reels", false); assert.equal(await say(y), true, "yenilenmeli ≠ yok");
   assert.equal(await say(kopruKur({})), true, "okunamadı → iddia yok");
   assert.equal(await say(kopruKur({ liste: "yok", sahne: { bag: [] } })), true, "açık platform yok → bağlansa da paylaşamaz");
   assert.equal(await say(kopruKur({ sahne: { bag: [{ platform: "instagram", status: "revoked" }] } })), false, "bağlantısı kesilmiş = yok");
@@ -354,6 +356,7 @@ test("inceleme 3) bağlı hesap yokken giriş 'otomatik paylaş' demez; hesap ba
     const sahne = { bag: [] }, o = kopruKur({ dil, sahne }); assert.ok(await bitene(() => !hes(o.kart).hidden));
     assert.equal(giris(o.kart).hidden, true); assert.equal(giris(o.kart).textContent, "");
     sec(o.kart, "tiktok", true); assert.equal(giris(o.kart).hidden, true, "seçim değişince de geri gelmez");
+    sec(o.kart, "tiktok", false); /* dalga3e: hesapsız TikTok seçili kalsa satır onu adıyla söylerdi */
     sahne.bag = [{ platform: "instagram", status: "connected" }]; o.d.visibilityState = "visible"; o.d.dinle.visibilitychange.forEach((f) => f());
     assert.ok(await bitene(() => hes(o.kart).hidden)); assert.equal(giris(o.kart).hidden, false); assert.match(giris(o.kart).textContent, dil === "tr" ? /otomatik paylaş/ : /automatically/);
   }
@@ -421,7 +424,7 @@ test("4.4) grup içi aralık --s2 ve gizli grup gizli kalır; eylemler arası --
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f55, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
-  for (const [css, tr, en] of [["studyo-video.css?v=f55", "video", "video"], ["studyo-gorsel.css?v=f54", "gorsel", "visual"], ["aivideo.css?v=f73", "ai-video", "ai-video"], ["editor.css?v=f31", "editor", "editor"]])
-    for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f53"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
+test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f57, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
+  for (const [css, tr, en] of [["studyo-video.css?v=f57", "video", "video"], ["studyo-gorsel.css?v=f56", "gorsel", "visual"], ["aivideo.css?v=f73", "ai-video", "ai-video"], ["editor.css?v=f31", "editor", "editor"]])
+    for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f55"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
 });

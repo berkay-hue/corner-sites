@@ -354,8 +354,9 @@ test("5a) Hak/ödeme/yasal dizeleri değişmedi (taban 1fd2beaf ile aynı özet)
   /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
      hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
   // dalga1d: studyo-kabuk.js özeti yalnız "…tekrar deneyebilirsin." → "…yeniden deneyebilirsin." için yenilendi; hak, ödeme ve yasal cümleler bayt bayt aynı
+  // dalga3e: editor-ai-panel.js özeti yalnız gorsel_uyari EN metnindeki "colours" → "colors" için yenilendi; TR ve kredi cümlesi aynı
   const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["c99a2897143d5ac2", K], "smc-hesap.js": ["878965080635a8b5", J],
-    "cms.js": ["0dd84c6a1b574bed", CM], "editor-ai-panel.js": ["6a647fc6e32b31b8", EAP], "aivideo.js": ["72eb1088049210cc", AV] };
+    "cms.js": ["0dd84c6a1b574bed", CM], "editor-ai-panel.js": ["17aee05a3d130663", EAP], "aivideo.js": ["72eb1088049210cc", AV] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad);
 });
 
@@ -372,12 +373,12 @@ test("6) ?v: hak-cip.js f35 (41), ust-hesap.js f43 (43), smc-hesap.js f109 (33),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "hak-cip.js": ["f45", 41], "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "cms.js": ["f46", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f100", 2] };
+  const V = { "hak-cip.js": ["f45", 41], "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "cms.js": ["f46", 2], "editor-ai-panel.js": ["f14", 2], "aivideo.js": ["f102", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
     for (const p of html) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
-  assert.ok(EAP.startsWith("/* editor-ai-panel.js?v=f12 "));
+  assert.ok(EAP.startsWith("/* editor-ai-panel.js?v=f14 "));
 });
