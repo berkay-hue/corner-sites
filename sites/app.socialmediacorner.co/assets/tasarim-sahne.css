@@ -65,21 +65,21 @@ body[data-studyo] #icerik#icerik #form #konu{font-size:16px}
   body[data-studyo][data-kip=kompakt] #icerik#icerik .st-izgara>.st-onizle:has(>#d-sonuc:not([hidden])){overflow:hidden;container-type:normal}
   body[data-studyo] #icerik#icerik #d-sonuc:not([hidden]):has(.kr-sahne-k){position:relative;display:grid;box-sizing:border-box;width:100%;max-width:none;height:100%;margin:0;padding:0;gap:0;background:none;grid-template:auto auto minmax(0,1fr) auto/calc(112px + var(--s6)) minmax(0,1fr) var(--ts-panel)}
   body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)>*{grid-column:3}
-  body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)::before{content:"";grid-area:1/1/-1/3;background:var(--ts-zemin)}
-  body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)::after{content:"";grid-area:1/3/-1/4;border-left:1px solid var(--line);background:var(--surface)}
+  body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)::before{content:"";grid-area:1/1/-1/3;border-right:1px solid var(--line);background:var(--ts-zemin)}
+  body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)::after{content:"";grid-area:1/3/-1/4;background:var(--surface)}
   body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k) :is(#studyo-medya,.kr,.kr-izgara,.kr-sahne-k){display:contents}
-  body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)>.st-sonuc-ust{grid-row:1;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--s2);min-width:0;min-height:60px;box-sizing:border-box;margin:0;padding:var(--s3) var(--s5);border:0;background:none;color:var(--ink)}
-  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-sahne-ust{grid-area:1/1/auto/3;align-self:start;display:flex;align-items:center;box-sizing:border-box;min-width:0;height:60px;margin:0;padding:0 var(--s6)}
+  body[data-studyo] #icerik#icerik #d-sonuc:has(.kr-sahne-k)>.st-sonuc-ust{grid-row:1;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--s2);min-width:0;min-height:60px;box-sizing:border-box;margin:0;padding:var(--s3) var(--s5);border:0;background:var(--surface);color:var(--ink)}
+  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-sahne-ust{grid-area:1/1/auto/3;z-index:1;align-self:start;display:flex;align-items:center;box-sizing:border-box;min-width:0;height:60px;margin:0;padding:0 var(--s6)}
   body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit{grid-area:1/1/-1/2;align-self:stretch;display:flex;flex-flow:column nowrap;align-items:flex-start;justify-content:safe center;gap:min(12px,1.4vh);box-sizing:border-box;width:100%;height:100%;margin:0;padding:60px 0 76px 46px;overflow:hidden auto;scrollbar-width:none}
   body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare{box-sizing:border-box;width:auto;height:min(153px,(100dvh - 300px)/var(--ts-n,7));padding:0;border:0;border-radius:var(--ck-r-sm);overflow:visible}
   body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare canvas{width:auto;height:100%;border-radius:var(--ck-r-sm)}
   #d-sonuc .kr-serit:has(>li:nth-child(5)){--ts-n:5}#d-sonuc .kr-serit:has(>li:nth-child(6)){--ts-n:6}#d-sonuc .kr-serit:has(>li:nth-child(7)){--ts-n:7}#d-sonuc .kr-serit:has(>li:nth-child(8)){--ts-n:8}
-  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){grid-area:1/2/-1/3;display:grid;grid-template-rows:minmax(0,1fr) 60px;place-items:center;box-sizing:border-box;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:60px var(--s6) var(--s4) var(--s5);border:0;background:none;container-type:size}
+  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){grid-area:1/2/-1/3;display:grid;grid-template-rows:minmax(0,1fr) 60px;place-items:center;gap:0;box-sizing:border-box;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:60px var(--s6) var(--s4) var(--s5);border:0;background:var(--ts-zemin);container-type:size}
   body[data-studyo] #icerik#icerik #d-sonuc .kr-oyn-sar:not(.kr-tam)>.kr-cerceve{width:min(100cqw,(100cqh - 60px)*var(--kr-oran,.5625));max-width:none;height:auto;max-height:none;margin:0;border-radius:var(--ts-kose);box-shadow:none}
   body[data-studyo] #icerik#icerik #d-sonuc .kr-oyn-sar:not(.kr-tam)>.kr-kontrol{align-self:end;width:min(100%,560px);max-width:none;margin:0}
-  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem{grid-area:2/3;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);box-sizing:border-box;width:100%;max-width:none;margin:0;padding:0 var(--s5) var(--s4);border-bottom:1px solid var(--line)}
-  body[data-studyo] #icerik#icerik #d-sonuc .kr-izgara>.kr-panel{grid-area:3/3;z-index:1;box-sizing:border-box;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:var(--s2) var(--s5) var(--s6);border:0;background:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;container:kr/inline-size}
-  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-aktar-durum{grid-area:4/3;z-index:1;margin:0;padding:var(--s2) var(--s5)}
+  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem{grid-area:2/3;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);box-sizing:border-box;width:100%;max-width:none;margin:0;padding:0 var(--s5) var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
+  body[data-studyo] #icerik#icerik #d-sonuc .kr-izgara>.kr-panel{grid-area:3/3;z-index:1;box-sizing:border-box;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:var(--s2) var(--s5) var(--s6);border:0;background:var(--surface);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;container:kr/inline-size}
+  body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-aktar-durum{grid-area:4/3;z-index:1;margin:0;padding:var(--s2) var(--s5);background:var(--surface)}
 
   /* durumlar: yükleme örnekle aynı çerçeve; hata ve hak bitti sahnenin ortasında tek kart */
   body[data-studyo] #icerik#icerik .st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){display:flex;overflow-y:auto}
@@ -99,7 +99,7 @@ body[data-studyo] #icerik#icerik #form #konu{font-size:16px}
   #d-bos .ts-serit{display:none}
   .ts-alt{justify-self:center;width:100%;max-width:560px}
 }
-body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-ust,body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-ust *{font:var(--t-13);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+@media (min-width:1024px){body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-ust,body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-ust *{font:var(--t-13);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}}
 
 /* ---------- seçiciler kutusuz: şekil + yazı; seçilen = dolu şekil, kalın ad, altta mürekkep çizgi ---------- */
 body[data-studyo] #icerik#icerik #form :is(#oran-secim,#gorsel-secim) .cip-sira{display:grid;gap:0 var(--s2);align-items:start;padding:0;border:0;background:none;box-shadow:none}
@@ -122,8 +122,8 @@ body[data-studyo] #icerik#icerik #form #gorsel-secim .cip-sira .cip>label::befor
 body[data-studyo] #icerik#icerik #form #gorsel-secim .cip:has(#g-yok) label::before{background:linear-gradient(var(--ink),var(--ink)) 10px 10px/56% 6px no-repeat,linear-gradient(var(--ink3),var(--ink3)) 10px 22px/70% 3px no-repeat,linear-gradient(var(--ink3),var(--ink3)) 10px 30px/42% 3px no-repeat,var(--sunken)}
 body[data-studyo] #icerik#icerik #form #gorsel-secim .cip:is(:has(#g-stok),:has(#g-video)) label::before{background:radial-gradient(circle at 74% 30%,#f7efdf 0 5px,transparent 5.6px),radial-gradient(60% 70% at 24% 112%,#4b5a54 0 99%,transparent),radial-gradient(70% 60% at 82% 118%,#73827b 0 99%,transparent),linear-gradient(#bccbd0,#e8dcc7)}
 body[data-studyo] #icerik#icerik #form #gorsel-secim .cip-sira .cip:has(#g-video)>input+label::after{content:"";display:block;position:absolute;top:22px;left:50%;inset-inline-end:auto;width:14px;height:16px;margin:0;border:0;opacity:1;background:#fff;-webkit-mask:none;mask:none;clip-path:polygon(0 0,100% 50%,0 100%);transform:translate(-40%,-50%);filter:drop-shadow(0 0 1px #000)}
-/* kilitli seçenek: soluk mürekkep + kilit simgesi */
-body[data-studyo] #icerik#icerik #form #gorsel-secim .cip>input[aria-disabled=true]+label{color:var(--ink2)}
+/* kilitli seçenek: soluk mürekkep + kilit simgesi + kesik alt çizgi (yalnız renge bağlı kalmaz) */
+body[data-studyo] #icerik#icerik #form #gorsel-secim .cip>input[aria-disabled=true]+label{border-bottom:2px dashed var(--edge);color:var(--ink2)}
 /* Kütüphanemi kullan: çerçevesiz onay satırı */
 body[data-studyo] #icerik#icerik #form .st-kut-sira{margin-top:var(--s2)}
 body[data-studyo] #icerik#icerik #form .st-kut-sira .cip>label{position:relative;display:block;width:auto;max-width:none;padding:var(--s1) 0 var(--s1) 30px;border:0;background:none;box-shadow:none;color:var(--ink);text-align:left;white-space:normal}
@@ -160,6 +160,7 @@ body[data-studyo=video] #icerik#icerik #form #ts-sure .cip>label:hover{color:var
 /* zaman çizgisi beyaz: amber yalnız İndir düğmesinde */
 body[data-studyo=video] #icerik#icerik .kr-kaydir{--accent:var(--renk-beyaz);--accent-isaret:var(--renk-beyaz)}
 @media (min-width:1024px){
+  body[data-studyo=video]:not([data-kip=kompakt]) #icerik#icerik #form{--vd-ic:var(--s5)}
   body[data-studyo=video] #icerik#icerik #d-sonuc .st-sonuc-ust>h2{grid-area:1/1;color:var(--ink);font:var(--t-16-k)}
   body[data-studyo=video] #icerik#icerik #d-sonuc .st-sonuc-ust>.st-sonuc-meta{grid-area:2/1}
   body[data-studyo=video] #icerik#icerik #d-sonuc .st-sonuc-ust>:is(#yeni-taslak,.son-menu){grid-area:1/2/3/3;align-self:center}
@@ -185,4 +186,5 @@ body[data-studyo=video] #icerik#icerik .kr-kaydir{--accent:var(--renk-beyaz);--a
   body[data-studyo] #icerik#icerik #form :is(#oran-secim,#gorsel-secim) .cip-sira .cip>input:checked+label{border-bottom:3px solid Highlight;background:Canvas}
   body[data-studyo] #icerik#icerik #form #oran-secim .cip-sira .cip>label::before{border-color:CanvasText}
   body[data-studyo] #icerik#icerik #form #oran-secim .cip-sira .cip>input:checked+label::before,body[data-studyo=video] #icerik#icerik #form #ts-sure .cip>input:checked+label::before,body[data-studyo=video] #icerik#icerik #form #ts-sure .cip:has(~.cip input:checked)>label::before{background:Highlight;forced-color-adjust:none}
+  body[data-studyo] #icerik#icerik #form :is(#oran-secim,#gorsel-secim,#ts-sure,.st-kut-sira) .cip>input:focus-visible+label{outline:var(--odak-kalin,3px) solid CanvasText;outline-offset:2px}
 }
