@@ -6,7 +6,7 @@ var MK=window.ckModul=window.ckModul||{};if(MK['kurgu-degis'])return;
 MK['kurgu-degis']={kur:function(ctx){
 var AZ=ctx.AZ,EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,aramaMetni=ctx.aramaMetni,baskaDugme=ctx.baskaDugme,baskaVideo=ctx.baskaVideo,bekle=ctx.bekle,boyut=ctx.boyut,d=ctx.d,dby=ctx.dby,
 denemeDurum=ctx.denemeDurum,denemeKalan=ctx.denemeKalan,dis=ctx.dis,dugme=ctx.dugme,el=ctx.el,gTercih=ctx.gTercih,girisYol=ctx.girisYol,gorselNesne=ctx.gorselNesne,gorselYenile=ctx.gorselYenile,guncelle=ctx.guncelle,iki=ctx.iki,
-ikon=ctx.ikon,ilk4=ctx.ilk4,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
+ikon=ctx.ikon,ilk4=ctx.ilk4,DURAK=ctx.DURAK,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
 odakHedef=ctx.odakHedef,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,proje=ctx.proje,sahneNo=ctx.sahneNo,sahneyeGit=ctx.sahneyeGit,slaytGit=ctx.slaytGit,slug=ctx.slug,stokHata=ctx.stokHata,stokKilit=ctx.stokKilit,
 stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,tekilK=ctx.tekilK,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
 var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,bildirKapat=KE.bildirKapat||function(){},hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
@@ -381,7 +381,7 @@ function degisYaz(){
   function ek(b,key){b.setAttribute('data-dg',key);x.sec.appendChild(b);return b}
   if(stokVar()){
     var sb=ek(dugme('btn-cizgi kr-degis-stok','arama',T('Stok ara','Search stock')),'stok');sb.setAttribute('aria-haspopup','dialog');
-    var q=s.q||VID&&(ilk4(s.text)||ilk4(s.sub))||ctx.st.q||ctx.st.konu||'';
+    var q=VID?s.q||ilk4(s.text)||ilk4(s.sub)||ctx.st.q||ctx.st.konu||'':slaytArama(s).q;
     /* kv2ux7: sorgu düğme adının altında, ikinci satırda ve kısaltılmadan */
     if(q){var sm=el('span','kr-degis-stok-m');sm.appendChild(sb.lastChild);sm.appendChild(el('span','kr-degis-q','“'+q+'”'));sb.appendChild(sm)}
     sb.addEventListener('click',function(){secici(i,sb,t==='video'?'video':t==='foto'?'foto':undefined)});
@@ -457,7 +457,7 @@ function seciciKur(){
   x.giris=el('a','btn btn-cizgi',T('Giriş yap','Sign in'));x.giris.hidden=true;he.appendChild(x.giris);x.govde.appendChild(x.hata);
   x.daha=dugme('btn-cizgi kr-stok-daha',null,T('Daha fazla göster','Show more'));x.daha.hidden=true;ic.appendChild(x.daha);
   var alt=el('div','kr-stok-alt');
-  x.vazgec=dugme('btn-hafif kr-stok-vazgec',null,T('Görselsiz devam','Continue without an image'));alt.appendChild(x.vazgec);
+  x.vazgec=dugme('btn-hafif kr-stok-vazgec',null,T('Vazgeç','Cancel'));alt.appendChild(x.vazgec);
   var pk=el('p','kr-stok-pexels');x.pkM=el('span',null,T('Fotoğraflar ','Photos provided by '));pk.appendChild(x.pkM);pk.appendChild(dis(el('a'),ctx.PX,'Pexels'));if(!EN)pk.appendChild(d.createTextNode(' sağlıyor'));
   alt.appendChild(pk);ic.appendChild(alt);
   d.body.appendChild(dlg);
@@ -594,20 +594,37 @@ function sec(p,b){
   };
   im.src=u;
 }
+/* gk2ux7 (7.1) Görsel ve karusel: arama slayttan en çok 4 anlamlı kelimeyle başlar (konu cümlesi uzun ve belirsiz sonuç getiriyordu).
+   Sıra: slaytın İngilizce sorgusu, slaytın metni, taslağın sorgusu, konu, başlık. Hiçbirinde 3 harfli anlamlı kelime yoksa aynı sırayla 2 harfliler
+   ("AI", "3D"). en: sorgu İngilizce, stok ucuna lang=en gider */
+/* metnin ilk 4 anlamlı kelimesi, yazıldığı gibi (küçük harfe çevirmek "Instagram"ı "ınstagram" yapıyordu); ek ve olumsuzluk ("Instagram'da", "don't") atılır */
+function anlamli(t,enAz){
+  return String(t||'').normalize('NFC').replace(/[\p{L}]+n['’]t(?![\p{L}])/giu,' ').replace(/([\p{L}\p{N}])['’][\p{L}]+/gu,'$1 ').split(/[^\p{L}\p{M}\p{N}]+/u).filter(function(x){
+    return x.length>=(enAz||3)&&/\p{L}/u.test(x)&&!DURAK[x.toLocaleLowerCase('tr')]&&!DURAK[x.toLocaleLowerCase('en')]}).slice(0,4).join(' ');
+}
+function kisalt(v){v=aramaMetni(v);return v.split(' ').length<=4?v:anlamli(v)||v.split(' ').slice(0,4).join(' ')}
+function slaytArama(s){
+  if(s.q)return {q:kisalt(s.q),en:true};
+  var st=ctx.st,q=anlamli(s.text)||anlamli(s.sub);if(q)return {q:q,en:false};
+  if(st.q)return {q:kisalt(st.q),en:true};
+  var ad=st.taslak&&st.taslak.title;
+  return {q:anlamli(st.konu)||anlamli(ad)||anlamli(s.text,2)||anlamli(s.sub,2)||anlamli(st.konu,2)||anlamli(ad,2),en:false};
+}
 function secici(i,tetik,tur){
   if(!ctx.st||!ctx.st.sahneler[i])return;
   var x=seciciKur(),s=ctx.st.sahneler[i];x.i=i;x.acan=tetik;x.odak=null;
   /* E5: video sayfasında Video/Fotoğraf sekmesi; varsayılan: satırın türü, yoksa formdaki tercih */
   var vs=vidSekmeVar();x.sekme.hidden=!vs;
   turSec(vs?(tur||(s.video&&s.video.hazir?'video':s.gorsel?'foto':gTercih()==='video'?'video':'foto')):'foto');
-  /* ön değer: sahnenin İngilizce q'su (video ve karusel), video sayfasında yoksa sahne metninin ilk 4 anlamlı kelimesi, sonra taslağın İngilizce q'su */
-  var sq=s.q||(VID?(ilk4(s.text)||ilk4(s.sub)):'');
-  var on=sq||ctx.st.q||ctx.st.konu||aramaMetni(ctx.st.taslak&&ctx.st.taslak.title)||aramaMetni(s.text)||aramaMetni(s.sub);
-  x.qEn=s.q&&on===s.q||!sq&&ctx.st.q&&on===ctx.st.q?on:'';
-  /* ön değerin kaynağı kipe göre söylenir: konu varsa videonun/karuselin konusu, yoksa içerik; boşsa hiç anılmaz */
-  var kay=!on?'':sq?(VID?T('Arama kutusu bu sahneden dolduruldu; istersen değiştir. ','The search is prefilled from this scene; change it if you like. '):T('Arama kutusu bu slayttan dolduruldu; istersen değiştir. ','The search is prefilled from this slide; change it if you like. ')):ctx.st.konu&&!ctx.st.q?(VID?T('Arama kutusu videonun konusuyla dolu; istersen değiştir. ','The search starts with your video’s topic; change it if you like. '):T('Arama kutusu karuselin konusuyla dolu; istersen değiştir. ','The search starts with your carousel’s topic; change it if you like. ')):T('Arama kutusu içerikten dolduruldu; istersen değiştir. ','The search is prefilled from your content; change it if you like. ');
-  x.hedef.textContent=vs?T(tekil(i)+' için arka plan. '+kay+'Sen seçmedikçe değişmez.','Background for '+tekilK(i)+'. '+kay+'Nothing changes unless you pick one.'):T(tekil(i)+' için arka plan. '+kay+'Sen seçmedikçe görsel eklenmez.','Background for '+tekilK(i)+'. '+kay+'Nothing is added unless you pick a photo.');
-  x.vazgec.textContent=s.gorsel||s.video&&s.video.hazir?T('Vazgeç','Cancel'):T('Görselsiz devam','Continue without an image');
+  /* ön değer. Video: sahnenin İngilizce q'su, yoksa sahne metninin ilk 4 anlamlı kelimesi, sonra taslağın q'su ve konu. Görsel: slaytArama */
+  var on;
+  if(VID){
+    var sq=s.q||ilk4(s.text)||ilk4(s.sub);
+    on=sq||ctx.st.q||ctx.st.konu||aramaMetni(ctx.st.taslak&&ctx.st.taslak.title)||aramaMetni(s.text)||aramaMetni(s.sub);
+    x.qEn=s.q&&on===s.q||!sq&&ctx.st.q&&on===ctx.st.q?on:'';
+  }else{var sa=slaytArama(s);on=sa.q;x.qEn=sa.en?on:''}
+  /* gk2ux7 (7.1): kısa not; arama boşsa değiştirme cümlesi yok (kutunun altında "bir kelime yaz" var) */
+  x.hedef.textContent=T((VID?(i+1)+'. sahnenin':tekMi()?'Görselin':(i+1)+'. slaytın')+' arka planı.'+(on?' Aramayı değiştirebilirsin.':''),'Background for '+tekilK(i)+'.'+(on?' You can change the search.':''));
   var dn=denemeDurum()==='var';x.deneme.hidden=!dn;
   if(dn){var kl=denemeKalan();x.denemeB.textContent=T(kl+' deneme görseli hakkın var','You have '+kl+' trial image'+(kl===1?'':'s'))}
   x.q.value=on;
