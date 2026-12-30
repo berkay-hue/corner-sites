@@ -246,6 +246,6 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
   assert.equal(r.kod, 'genel'); assert.equal(c.kodla(r.hata, r), 'Görseller yüklenemedi. Bağlantını kontrol edip tekrar dene.');
 });
 
-test('?v: studyo-linkedin.css f62, .js f57, -yayin.js f30 (TR + EN tek sürüm)', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f62', 'studyo-linkedin.js?v=f57', 'studyo-linkedin-yayin.js?v=f30']);
+test('?v: studyo-linkedin.css f63, .js f58, -yayin.js f30 (TR + EN tek sürüm)', () => {
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f63', 'studyo-linkedin.js?v=f58', 'studyo-linkedin-yayin.js?v=f30']);
 });
