@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f20','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f21','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -579,19 +579,22 @@ function eylemKur(){
 /* tek duyuru: "Oran: 1:1"; kırpma notu görünürse kısa eki de söylenir (not canlı bölge değil) */
 function oranDuyuru(a){
   var m=T('Oran: ','Aspect ratio: ')+a;
-  if(R.kirpNot&&!R.kirpNot.hidden)m+=VID?T('. Fotoğraf ve videolar kırpılır.','. Photos and videos are cropped.'):T('. Fotoğraflar kırpılır.','. Photos are cropped.');
+  if(R.kirpNot&&!R.kirpNot.hidden)m+=VID?T('. Fotoğraf ve videolar kırpılır.','. Photos and videos are cropped.'):R.kirpTek?T('. Fotoğraf kırpılır.','. The photo is cropped.'):T('. Fotoğraflar kırpılır.','. Photos are cropped.');
   return m;
 }
 /* gk2ux5: "Fotoğrafları gözden geçir": görseli olan ilk slaytın "Görseli değiştir" penceresi; kapanınca odak düğmeye döner (degisAc) */
 function kirpGozden(b){for(var i=0;i<st.sahneler.length;i++)if(st.sahneler[i].gorsel||st.sahneler[i].bekleyen)return degisAc(i,b)}
 /* oran değişince ve kırpılan medya varsa görünür; görünürken oran seçimini aria-describedby ile açıklar (kirpNot) */
+/* tekil/çoğul: kırpılan fotoğraf sayısına göre (karuselde de tek fotoğraf olabilir); kirpNot tazeler */
+function kirpSoz(t){return t?[T('Oran değişti, fotoğraf kırpıldı.','Aspect ratio changed; the photo was cropped.'),T('Fotoğrafı gözden geçir','Review photo')]
+  :[T('Oran değişti, fotoğraflar kırpıldı.','Aspect ratio changed; photos were cropped.'),T('Fotoğrafları gözden geçir','Review photos')]}
 function kirpNotKur(){
   /* gk2ux5: Görsel'de not kit bilgi kutusu + tek eylem; açıklama kimliği yalnız metinde (düğmenin adı oranın açıklamasına karışmasın) */
   if(!VID){
-    var k=el('div','ck-uyari kr-kirp-not'),g=el('div','ck-uyari__govde'),e=el('div','ck-uyari__eylem'),tk=tekMi();k.appendChild(ikon('bilgi','ck-ikon'));
-    var m=el('p','ck-uyari__metin',tk?T('Oran değişti, fotoğraf kırpıldı.','Aspect ratio changed, the photo was cropped.'):T('Oran değişti, fotoğraflar kırpıldı.','Aspect ratio changed, photos were cropped.'));
-    var b=dugme('btn-cizgi btn-kucuk kr-kirp-gozden',null,tk?T('Fotoğrafı gözden geçir','Review photo'):T('Fotoğrafları gözden geçir','Review photos'));
-    b.addEventListener('click',function(){kirpGozden(b)});m.id='kr-'+MOD+'-kirp-not';R.kirpMetin=m;k.hidden=true;
+    var k=el('div','ck-uyari kr-kirp-not'),g=el('div','ck-uyari__govde'),e=el('div','ck-uyari__eylem');k.appendChild(ikon('bilgi','ck-ikon'));
+    var m=el('p','ck-uyari__metin',kirpSoz(false)[0]);
+    var b=dugme('btn-cizgi btn-kucuk kr-kirp-gozden',null,kirpSoz(false)[1]);
+    b.addEventListener('click',function(){kirpGozden(b)});m.id='kr-'+MOD+'-kirp-not';R.kirpMetin=m;R.kirpAd=b.querySelector('span')||b;k.hidden=true;
     e.appendChild(b);g.appendChild(m);g.appendChild(e);k.appendChild(g);R.kirpNot=k;return k;
   }
   R.kirpNot=el('p','ipucu kr-kirp-not',T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'));
@@ -923,6 +926,7 @@ function kirpNot(){
   var a=st.t.aspect;
   /* gkux11: guncelle'den de çağrılır; taslağın ilk oranına dönülünce ya da kırpılacak medya kalmayınca kapanır */
   R.kirpNot.hidden=a===st.ilkOran||!st.sahneler.some(function(s){return s.gorsel||s.bekleyen||s.video&&vidKirpilir(s.video,a)});
+  if(R.kirpMetin){R.kirpTek=st.sahneler.filter(function(s){return s.gorsel||s.bekleyen}).length===1;var soz=kirpSoz(R.kirpTek);if(R.kirpMetin.textContent!==soz[0]){R.kirpMetin.textContent=soz[0];R.kirpAd.textContent=soz[1]}}
   dby(R.oranSel,(R.kirpMetin||R.kirpNot).id,!R.kirpNot.hidden);
 }
 if(OC&&VID){

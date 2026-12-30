@@ -83,6 +83,14 @@ test("1d) tek görselde yalnız PNG ve PDF", () => {
   const o = kur({ tek: true, n: 1 }); assert.deepEqual(o.oge().map(satir), [["PNG", "tek görsel", "resim"], ["PDF", "tek sayfa", "belge"]]);
   assert.deepEqual(kur({ tek: true, n: 1, en: true }).oge().map(satir).map((x) => x.slice(0, 2)), [["PNG", "single image"], ["PDF", "one page"]]);
 });
+test("1f) tek slayda inmiş karusel: 'Tüm slaytlar' satırı gizli, slayt eklenince geri gelir; PDF bildirimi sayfa saymaz ('1 pages' yok)", async () => {
+  for (const en of [false, true]) {
+    const o = kur({ en, n: 2, M: MOTOR }), gor = () => [...o.R.ogeler].filter((x) => !x.li.hidden).map((x) => x.id); assert.deepEqual(gor(), ["pdf", "hepsi", "tek"]);
+    const s = o.st.sahneler.pop(); o.api.indirYaz(1); assert.deepEqual(gor(), ["pdf", "tek"]);
+    o.kd.pdfAktar(); await bekle(); assert.deepEqual(o.K.acik.map((x) => x.m), [en ? "PDF download started (2 KB)." : "PDF indirmesi başladı (2 KB)."]);
+    o.st.sahneler.push(s); o.api.indirYaz(2); assert.deepEqual(gor(), ["pdf", "hepsi", "tek"]);
+  }
+});
 test("1e) Video menüsü aynı: tek satırlı 'Bu kare (PNG)', ikinci satır ve ek düğme yok", () => {
   const o = kur({ vid: true }); assert.deepEqual(o.oge().map((x) => x.textContent), ["Bu kare (PNG)"]);
   assert.equal(o.g.querySelectorAll("kr-indir-alt").length, 0); assert.equal(o.baska(), null); assert.equal(o.R.ogeler, null); assert.equal(o.R.anaOge, null); o.api.ogeYaz();
@@ -135,12 +143,26 @@ test("4d) ikinci yolu olmayan hata ek düğmeyi göstermez", () => {
 
 /* ---------- 5) kırpma notu ---------- */
 test("5) kırpma notu kit bilgi kutusu + tek eylem; ilk görselli slaytın penceresini açar; oran seçimine yalnız metin bağlanır; duyuru yerinde", () => {
-  const k = (tek, sahneler) => { const doc = belge(), g = { ...arac(doc), VID: false, MOD: "gorsel", T: TR, R: {}, tekMi: () => tek, st: { sahneler }, ac: [], degisAc(i, b) { g.ac.push([i, b]); } }; vm.runInNewContext(fn(KU, "kirpGozden") + "\n" + fn(KU, "kirpNotKur") + "\nkirpNotKur();", g); return g; };
-  const g = k(false, [{}, { gorsel: {} }, { gorsel: {} }]), n = g.R.kirpNot, b = n.querySelector("kr-kirp-gozden");
+  const k = (sahneler, en) => { const doc = belge(), g = { ...arac(doc), VID: false, MOD: "gorsel", T: en ? EN : TR, R: { oranSel: null }, dby() {}, vidKirpilir: () => false, st: { sahneler, ilkOran: "4:5", t: { aspect: "9:16" } }, ac: [], degisAc(i, b) { g.ac.push([i, b]); } };
+    vm.runInNewContext(["kirpGozden", "kirpSoz", "kirpNotKur", "kirpNot", "oranDuyuru"].map((a) => fn(KU, a)).join("\n") + "\nkirpNotKur();kirpNot();", g); return g; };
+  const yazi = (g) => [g.R.kirpMetin.textContent, g.R.kirpNot.querySelector("kr-kirp-gozden").textContent, g.oranDuyuru("9:16")];
+  const g = k([{}, { gorsel: {} }, { gorsel: {} }]), n = g.R.kirpNot, b = n.querySelector("kr-kirp-gozden");
   assert.ok(n.var_("ck-uyari")); assert.equal(n.cocuk[0].ad, "bilgi"); assert.match(KU, /\n  bilgi:'M/); assert.ok(g.R.kirpMetin.var_("ck-uyari__metin")); assert.ok(!g.R.kirpMetin.contains(b));
   assert.equal(b.textContent, "Fotoğrafları gözden geçir"); assert.ok(b.var_("btn-cizgi") && !b.var_("btn-ana")); b.click(); assert.deepEqual(g.ac, [[1, b]]);
-  const t = k(true, [{ bekleyen: 1 }]); assert.equal(t.R.kirpMetin.textContent, "Oran değişti, fotoğraf kırpıldı."); assert.equal(t.R.kirpNot.querySelector("kr-kirp-gozden").textContent, "Fotoğrafı gözden geçir");
+  /* tekil/çoğul fotoğraf sayısından: yedi slaytlı karuselde de tek fotoğraf olabilir; fotoğraf kaldırılınca metin, düğme ve duyuru birlikte değişir */
+  g.st.sahneler[2] = {}; g.kirpNot(); assert.deepEqual(yazi(g), ["Oran değişti, fotoğraf kırpıldı.", "Fotoğrafı gözden geçir", "Oran: 9:16. Fotoğraf kırpılır."]);
+  g.st.sahneler[2] = { bekleyen: 1 }; g.kirpNot(); assert.equal(yazi(g)[2], "Oran: 9:16. Fotoğraflar kırpılır.");
+  assert.deepEqual(yazi(k([{ bekleyen: 1 }], true)), ["Aspect ratio changed; the photo was cropped.", "Review photo", "Aspect ratio: 9:16. The photo is cropped."]);
+  assert.deepEqual(yazi(k([{ gorsel: {} }, { gorsel: {} }], true)), ["Aspect ratio changed; photos were cropped.", "Review photos", "Aspect ratio: 9:16. Photos are cropped."]);
   assert.ok(fn(KU, "kirpNot").includes("dby(R.oranSel,(R.kirpMetin||R.kirpNot).id,!R.kirpNot.hidden);"));
+});
+
+test("5b) 'Görseli değiştir' kapanınca odak görünür bir düğmeye döner: açan düğme gizlenmişse satırın düğmesi, o da yoksa üstteki düğme", () => {
+  const i = KD.indexOf("  function kapandi(){"), src = KD.slice(i, KD.indexOf("\n  }", i) + 4);
+  const dene = (acan, satirda) => { const odak = [], b = (ad, gor) => ({ ad, isConnected: true, getClientRects: () => (gor ? [1] : []), focus() { odak.push(ad); } });
+    const g = { clearTimeout() {}, d: { documentElement: { classList: { remove() {} } } }, x: { i: 1, acan: b("acan", acan) }, ctx: { R: { degisB: b("ust", true), liste: { querySelector: () => ({ querySelector: () => (satirda == null ? null : b("satir", satirda)) }) } } } };
+    vm.runInNewContext(src + "\nkapandi();", g); return odak; };
+  assert.deepEqual(dene(true, true), ["acan"]); assert.deepEqual(dene(false, true), ["satir"]); assert.deepEqual(dene(false, false), ["ust"]); assert.deepEqual(dene(false, null), ["ust"]);
 });
 
 /* ---------- 6) bilgi satırı ---------- */
@@ -151,8 +173,8 @@ test("6) bilgi satırı menüyü tekrar etmez: karuselde '1080×1350 · PDF', te
 });
 
 /* ---------- 7) sürüm ---------- */
-test("7) ?v: KU f78, KE f39 dört sayfada; GC f42 Görsel'de; tembel kurgu-degis f20", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f78", "studyo-kurgu-ek.js?v=f39"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f42"), p);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f20',"));
+test("7) ?v: KU f79, KE f40 dört sayfada; GC f43 Görsel'de; tembel kurgu-degis f21", () => {
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f79", "studyo-kurgu-ek.js?v=f40"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f43"), p);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f21',"));
 });

@@ -184,7 +184,7 @@ function pdfSlayt(p,i,W,H){
 }
 function pdfAktar(){
   if(ctx.st.mesgul)return;
-  var M=ctx.M,p=proje(),n=ctx.st.sahneler.length,tk=tekMi(),ad='smc-'+slug()+'.pdf',hazir=false;
+  var M=ctx.M,p=proje(),n=ctx.st.sahneler.length,tk=bizimTek(n),ad='smc-'+slug()+'.pdf',hazir=false;
   var hz=tk?T('PDF hazırlanıyor…','Preparing the PDF…'):T(n+' sayfalık PDF hazırlanıyor…','Preparing a '+n+'-page PDF…');
   bildirKapat();mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
   Promise.resolve(M&&typeof M.ready==='function'?M.ready():null).then(function(){
@@ -255,7 +255,9 @@ function degisKur(){
     clearTimeout(ctx.DG_T);d.documentElement.classList.remove('kr-degis-acik');
     if(x.hist){x.hist=false;try{if(history.state&&history.state.krDegis)geriGit()}catch(e){}}
     var o=x.acan;x.acan=null;if(x.sessiz){x.sessiz=false;return}
-    if(!(o&&o.isConnected)){var li=ctx.R.liste&&ctx.R.liste.querySelector('[data-i="'+x.i+'"]');o=li&&li.querySelector('.kr-gorsel-degis')||ctx.R.degisB}
+    /* gk2ux5 inceleme: açan düğme gizlenmiş olabilir (kırpma notu, son fotoğraf kaldırılınca kapanır); görünmeyene odak verilemez */
+    var gor=function(e){return !!(e&&e.isConnected&&e.getClientRects().length)};
+    if(!gor(o)){var li=ctx.R.liste&&ctx.R.liste.querySelector('[data-i="'+x.i+'"]');o=li&&li.querySelector('.kr-gorsel-degis');if(!gor(o))o=ctx.R.degisB}
     if(o&&o.isConnected&&o.focus)o.focus();
   }
   x.kapandi=kapandi;

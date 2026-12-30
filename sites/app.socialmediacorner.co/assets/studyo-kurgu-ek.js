@@ -64,11 +64,12 @@ function ogeAd(o,tek){return !VID&&tek&&o.id==='tek'?'PNG':o.ad}
 function ogeAlt(id,n,i,tek){
   if(tek)return id==='pdf'?T('tek sayfa','one page'):T('tek görsel','single image');
   if(id==='pdf')return T('tek dosya, LinkedIn belgesi için','one file, for a LinkedIn document');
-  if(id==='hepsi')return T(n+' dosya, Instagram için',n+(n===1?' file':' files')+', for Instagram');
+  if(id==='hepsi')return T(n+' dosya, Instagram için',n+' files, for Instagram');
   return T((i+1)+'. slayt','slide '+(i+1));
 }
 function ogeYaz(){var o=ctx.R.ogeler,st=ctx.st;if(!o||!st)return;
-  o.forEach(function(x){var m=ogeAlt(x.id,st.sahneler.length,st.slayt||0,x.tek);if(x.alt.textContent!==m)x.alt.textContent=m})}
+  /* tek slayda inmiş karuselde "Tüm slaytlar" ile "Bu slayt" aynı dosya: toplu satır gizlenir (kit okları görünmeyeni atlar) */
+  o.forEach(function(x){if(x.id==='hepsi')x.li.hidden=st.sahneler.length===1;var m=ogeAlt(x.id,st.sahneler.length,st.slayt||0,x.tek);if(x.alt.textContent!==m)x.alt.textContent=m})}
 function indirKur(){
   var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),sc=secenekler(tek),ana=sc[0];
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
@@ -89,7 +90,7 @@ function indirKur(){
     var li=el('li'),x=el('button','ck-acilir__oge kr-indir-oge');x.type='button';x.setAttribute('data-indir',o.id);
     x.appendChild(ikon(o.ikon));
     if(VID)x.appendChild(el('span',null,o.ad));
-    else{var y=el('span','kr-indir-y'),alt=el('span','kr-indir-alt');y.appendChild(el('span','kr-indir-oad',ogeAd(o,tek)));y.appendChild(alt);x.appendChild(y);R.ogeler.push({id:o.id,tek:tek,alt:alt})}
+    else{var y=el('span','kr-indir-y'),alt=el('span','kr-indir-alt');y.appendChild(el('span','kr-indir-oad',ogeAd(o,tek)));y.appendChild(alt);x.appendChild(y);R.ogeler.push({id:o.id,tek:tek,alt:alt,li:li})}
     x.addEventListener('click',function(){if(pasifMi(x))return;ok.focus();ctx.aktar(o.fn)});
     if(o===ana)R.anaOge=x;else R[o.ref]=x;li.appendChild(x);ul.appendChild(li);
   });
