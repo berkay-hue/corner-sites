@@ -49,3 +49,20 @@ test("tas1 forced-colors: seçili ve odak işareti renkten bağımsız", () => {
   const f = TS.slice(TS.lastIndexOf("@media (forced-colors:active)"));
   assert.match(f, /solid Highlight/); assert.match(f, /solid CanvasText/);
 });
+test("tas1 §2.7: kayıtlı taslak ya da son sonuç açılırken örnek yanıp sönmez; taslak açılamazsa örnek görünür", () => {
+  assert.ok(TS.includes("#d-bos .ts-sahne:not([data-hazir]){visibility:hidden}"));
+  for (const [d, h] of Object.entries(HTML)) assert.ok(!h.includes("data-hazir"), d);
+  assert.ok(JS.includes("S.hasAttribute('data-hazir')&&!durdu"), "gizliyken oynamaz");
+  const g = JS.slice(JS.indexOf("function taslakYolda()"), JS.indexOf("})();", JS.indexOf("function taslakYolda()")));
+  const kos = ({ arama = "", bos = false, not = true, hazir = "loading" }) => {
+    const ol = [], kuyruk = [], S = { a: 0, setAttribute() { this.a = 1; } }, B = { hidden: bos }, U = { hidden: not }, L = { search: arama };
+    let z = 0;
+    new Function("S", "bos", "uyari", "location", "document", "setTimeout", "performance", "geldi", "kendi", "oynat", g)(
+      S, B, U, L, { readyState: hazir, addEventListener: (_, f) => ol.push(f) }, (f) => kuyruk.push(f), { now: () => z }, 0, () => false, () => {});
+    return { S, U, L, dcl: () => ol.forEach((f) => f()), adim: (ms) => { z += ms; kuyruk.splice(0).forEach((f) => f()); } };
+  };
+  let k = kos({}); assert.equal(k.S.a, 0); k.dcl(); k.adim(0); assert.equal(k.S.a, 1, "taslak yoksa hemen");
+  k = kos({ arama: "?taslak=8" }); k.dcl(); k.adim(0); k.adim(150); assert.equal(k.S.a, 0, "taslak yolda"); k.U.hidden = false; k.adim(150); assert.equal(k.S.a, 1, "not çıkınca");
+  k = kos({ arama: "?draft=8" }); k.dcl(); k.adim(0); k.L.search = ""; k.adim(150); assert.equal(k.S.a, 1, "adresten silinince");
+  k = kos({ arama: "?taslak=8" }); k.dcl(); k.adim(0); k.adim(12000); assert.equal(k.S.a, 1, "yanıt gecikince");
+});

@@ -5,6 +5,7 @@
 @media (min-width:1800px){:root{--ts-panel:440px}}
 /* sahne parçaları */
 #d-bos .ts-sahne{display:grid;min-width:0;min-height:0;text-align:left}
+#d-bos .ts-sahne:not([data-hazir]){visibility:hidden}
 .ts-ust{display:flex;align-items:center;gap:var(--s3);min-width:0;font:var(--t-13)}
 .ts-etiket{flex:none;padding:var(--s0) var(--s2);border:1px solid var(--edge);border-radius:var(--ck-r-sm);color:var(--ink);font:var(--t-12-k)}
 .ts-not{overflow:hidden;color:var(--ink2);text-overflow:ellipsis;white-space:nowrap}

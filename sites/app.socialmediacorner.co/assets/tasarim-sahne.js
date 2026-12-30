@@ -71,7 +71,7 @@ function adim(z){if(!oynar)return;t+=Math.min(.1,(z-son)/1000);son=z;if(t>=sureT
 function oynat(a){oynar=a;S.classList.toggle('ts-oynuyor',a);if(oyn&&VID)oyn.setAttribute('aria-label',a?T('Örneği duraklat','Pause the sample'):T('Örneği oynat','Play the sample'));cancelAnimationFrame(raf);if(a){son=performance.now();raf=requestAnimationFrame(adim)}}
 /* Kullanıcı bir sahne seçince örnek durur; kendiliğinden yalnız geniş ekranda ve hareket isteniyorsa oynar */
 function elle(){durdu=true;if(oynar)oynat(false)}
-function kendi(){return VID&&!durdu&&!az.matches&&genis.matches&&!document.hidden&&S.offsetWidth>0}
+function kendi(){return VID&&S.hasAttribute('data-hazir')&&!durdu&&!az.matches&&genis.matches&&!document.hidden&&S.offsetWidth>0}
 if(VID&&oyn)oyn.addEventListener('click',function(){durdu=oynar;oynat(!oynar)});
 qa('[data-yon]',S).forEach(function(b){b.addEventListener('click',function(){var n=p.scenes.length;elle();git((idx()+ +b.dataset.yon+n)%n)})});
 serit.addEventListener('keydown',function(e){
@@ -85,5 +85,11 @@ document.addEventListener('visibilitychange',function(){if(document.hidden){if(o
 new ResizeObserver(boyutla).observe(sar);
 if(bos)new MutationObserver(function(){if(bos.hidden){if(oynar)oynat(false);return}kur();boyutla();if(!oynar&&kendi())oynat(true)}).observe(bos,{attributes:true,attributeFilter:['hidden']});
 var hazir=M.ready&&M.ready();kur();if(hazir&&hazir.then)hazir.then(boyutla);
-if(kendi())oynat(true);
+/* Adreste kayıtlı taslak varken ya da son sonuç geri gelirken örnek gösterilmez (css: data-hazir yoksa sahne gizli, zemin kalır): taslak gelirse yerini sonuç alır.
+   Taslak açılamazsa (not çıkar ya da adresten silinir) veya yanıt gecikirse örnek görünür */
+var geldi=performance.now(),uyari=document.getElementById('aktarim-not');
+function taslakYolda(){return !(bos&&bos.hidden)&&/[?&](taslak|draft)=/.test(location.search)&&!(uyari&&!uyari.hidden)&&performance.now()-geldi<12000}
+function goster(){if(taslakYolda())return void setTimeout(goster,150);S.setAttribute('data-hazir','');if(!(bos&&bos.hidden)&&kendi())oynat(true)}
+/* sayfa betikleri son sonucu DOMContentLoaded'a dek geri yükler: örnek ondan önce açılmaz */
+if(document.readyState==='complete')goster();else document.addEventListener('DOMContentLoaded',function(){setTimeout(goster,0)});
 })();
