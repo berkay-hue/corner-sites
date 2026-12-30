@@ -1015,7 +1015,7 @@ function kartKur(pn){
       if(is)return;
       if(az){
         kr0.checked=false;if(po&&!po.disabled)po.checked=true;
-        hataYaz('');kalan=false;formaDon('ig_post');durumYaz();
+        hataYaz('');kalan=false;hzSil();formaDon('ig_post');durumYaz();
         var h=po&&!po.disabled?po:kr0;h.focus();
       }else{
         var os=c.R&&c.R.oranSel;if(!os)return;
@@ -1077,11 +1077,12 @@ function kartKur(pn){
   /* ykux6: seçilen günün ofsetiyle fark satırı (yaz saati olan cihazda gün değişince fark değişebilir) */
   ti.addEventListener('input',function(){formGeri();farkYaz()});ti.addEventListener('change',function(){formGeri();farkYaz()});
   function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
-  /* sonuç alanı: [metin, düğüm…] */
+  /* sonuç alanı: [metin, düğüm…]. Yeni sonuç yazılınca bekleyen ilerleme duyurusu düşer: "Yükleniyor…" hatadan sonra okunmasın (gk2ux10) */
   function ciktiYaz(parcalar,tur){
     while(cikti.firstChild)cikti.removeChild(cikti.firstChild);
     cikti.className='not kr-yy-cikti'+(tur?' not-'+tur:'');
     (parcalar||[]).forEach(function(x){if(x==null)return;cikti.appendChild(typeof x==='string'?d.createTextNode(x):x)});
+    if(parcalar)S.durum('');
   }
   function kapat(i){i.checked=false;i.disabled=true;i.parentNode.classList.add('cip-kapali')}
   /* WebM: Instagram (otomatik ve hızlı) kapanır. kvux4: Video'da İndir'in altındaki WebM kutusu (KE, c.R.webmU) görünürken uzun uyarı
@@ -1095,7 +1096,9 @@ function kartKur(pn){
   function cip(p,sira){
     var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;
     var l=el('label',null,p.ad);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);sira.appendChild(s);ui.kanal[p.k]=i;
-    i.addEventListener('change',function(){hataYaz('');kalan=false;formaDon(p.k);durumYaz()});return i;
+    /* gk2ux10: kanal değişince önceki kanalın "Hızlı paylaş" kutusu da kapanır; odak seçimde kalır. Gönderim sürerken
+       kutu o gönderimindir, durur: silinirse yönerge ve bağlantı geri gelmezdi */
+    i.addEventListener('change',function(){hataYaz('');kalan=false;if(!is)hzSil();formaDon(p.k);durumYaz()});return i;
   }
   /* kv2ux5: açık otomatik kanal var ama hiçbirine hesap bağlı değil → çiplerin altında "Hesap bağla" (gönderim beklemeden). Yalnız Video ve
      Görsel: AI Video ve Editör aynı satırı kartın dışında kendisi yazar. pl: kullanılabilir otomatik platformlar (Pro gerekliyse boş).

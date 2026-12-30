@@ -9,14 +9,14 @@
 
 /* ---------- 0) sayfa kabuğu: içerik kenardan kenara ---------- */
 body[data-studyo=gorsel] main#icerik{max-width:none;padding-top:0;padding-inline:0}
-body[data-studyo=gorsel] main#icerik .st-bas{max-width:none;margin:0;padding:var(--s4) var(--st-kenar) var(--s3)}
+body[data-studyo=gorsel] main#icerik .st-bas{max-width:none;margin:0;padding:var(--s3) var(--st-kenar)}
 body[data-studyo=gorsel] main#icerik noscript .not{display:block;margin:var(--s3) var(--st-kenar)}
 @media (min-width:769px){
   body[data-studyo=gorsel] main#icerik{padding-bottom:0}
 }
 
 /* h1 görünür (24/32); tanıtım p kompakt kipte ve ≥1024'te görsel olarak gizli, ekran okuyucuya açık */
-body[data-studyo=gorsel] main#icerik .st-bas{padding-block:var(--s3);border-bottom:1px solid var(--line);background:var(--surface)}
+body[data-studyo=gorsel] main#icerik .st-bas{border-bottom:1px solid var(--line);background:var(--surface)}
 body[data-studyo=gorsel][data-kip=kompakt] main#icerik .st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 @media (min-width:1024px){
   body[data-studyo=gorsel] main#icerik .st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -405,7 +405,6 @@ body[data-studyo=gorsel] .st-onizle .kr-sahne-k{color-scheme:dark;
 body[data-studyo=gorsel] .kr-oyn-sar.kr-tam,
 body[data-studyo=gorsel] .kr-buyut-dlg{border-radius:0}
 body[data-studyo=gorsel] .kr-oyn-sar.kr-tam>.kr-kontrol{width:min(100%,max(var(--s-px200),calc((100dvh - var(--s-px96)) * var(--kr-oran))))}
-body[data-studyo=gorsel] .st-onizle .kr-aktar{border-radius:var(--ck-r-lg);box-shadow:none}
 
 /* 4d) yedek görünüm (kurgu devralmazsa studyo-medya.js çizer): koyu şeritte kartlar + açıklama */
 body[data-studyo=gorsel] #sb-yer{gap:var(--s3)}
@@ -481,6 +480,10 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:c
 @media (forced-colors:active){
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
 }
+/* gk2ux10: "Ne zaman?" seçimi yalnız dolgu farkıyla (koyu temada 1,39) ayrılıyordu; form dilimlerindeki alt çizgi burada da var */
+@media not (forced-colors:active){
+  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-zaman .cip input:checked:not(:focus-visible)+label{box-shadow:var(--yuk-1),inset 0 -2px 0 var(--ink)}
+}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali{opacity:.55}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali input,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali label{cursor:not-allowed}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b)}
@@ -515,7 +518,7 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel{margin:0}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel[hidden],body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden[hidden]{display:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-slayt,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-engel .kr-yy-duzelt{min-height:var(--dokunma)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden{display:flex;flex-direction:column;gap:var(--s1b);min-width:0}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-soz{margin:0;font-variant-numeric:tabular-nums}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-soz{font-variant-numeric:tabular-nums}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-giden-sira{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s1);height:40px;overflow:hidden}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kucuk{flex:none;box-sizing:border-box;width:auto;height:40px;border:1px solid var(--edge);border-radius:var(--r-s)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kucuk-yok{border-style:dashed;opacity:.35}
@@ -558,7 +561,9 @@ body[data-studyo=gorsel] #aktarim-not.ck-uyari{margin:0;overflow-wrap:anywhere}
 body[data-studyo=gorsel] .kr-kontrol>.kr-saat{flex:1;text-align:center}
 /* tek görselde Tam ekran "Önizleme" satırının sağında (studyo-kurgu.js buyutYer) */
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d){flex-wrap:nowrap;align-items:center}
-body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto}
+/* gk2ux10: dar ekranda "Önizleme" harf harf bölünmez; uzun ölçü yazısı kesilmez, ikinci satıra geçer (Tam ekran düğmesi 44 px, satır büyümez) */
+body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-baslik{flex:none;white-space:nowrap}
+body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto;white-space:normal;text-align:end}
 /* gk2ux4: Önceki, Sonraki ve Tam ekran her genişlikte 44 px (≥1024'te payı --gs-kr-pay'de) */
 body[data-studyo=gorsel] .kr-kontrol>.kr-ikon-d,
 body[data-studyo=gorsel] .kr-sahne-ust>.kr-ikon-d{min-height:var(--dokunma)}

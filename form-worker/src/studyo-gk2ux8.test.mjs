@@ -292,13 +292,13 @@ test("3e) kit bildirimi yoksa durum satırı söyler; Kopyala metin düğmesi ol
 });
 
 /* ---------- 4) CSS ve sürüm ---------- */
-test("4) GC gk2ux8 bölümü yalnız Görsel'de; ?v: KU f85, KE f42, YY f43, GC f46; tembel kurgu-degis f25", () => {
+test("4) GC gk2ux8 bölümü yalnız Görsel'de; ?v: KU f87, KE f42, YY f45, GC f48; tembel kurgu-degis f25", () => {
   const b = GC.slice(GC.indexOf("9) gk2ux8")).replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(GC.includes("9) gk2ux8"));
   for (const l of b.split("\n").filter((x) => x.includes("{"))) assert.ok(l.startsWith("body[data-studyo=gorsel] "), l);
   assert.match(b, /\.kr-kaynak-eylem \.btn\{min-height:var\(--dokunma\)\}/);
   const say = (p, a) => assert.deepEqual([...new Set(oku(p).match(new RegExp("/assets/" + a.replace(/[.?]/g, "\\$&") + "\\?v=\\w+", "g")))].length, 1, p + " " + a);
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f85", "studyo-kurgu-ek.js?v=f42"]) { assert.ok(oku(p).includes("/assets/" + a + '"'), p + a); say(p, a.split("?")[0]); }
-  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) { assert.ok(oku(p).includes('/assets/studyo-kurgu-yayin.js?v=f43"'), p); say(p, "studyo-kurgu-yayin.js"); }
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f46"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f87", "studyo-kurgu-ek.js?v=f42"]) { assert.ok(oku(p).includes("/assets/" + a + '"'), p + a); say(p, a.split("?")[0]); }
+  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) { assert.ok(oku(p).includes('/assets/studyo-kurgu-yayin.js?v=f45"'), p); say(p, "studyo-kurgu-yayin.js"); }
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f48"), p);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

@@ -25,23 +25,23 @@ const KONU = {
     "A guide to building trust on LinkedIn for exporters", "The first 30 days of a new beauty salon", "AI in 3D", "Product photos that lower the return rate in e-commerce", "A summer menu announcement for restaurants", "7 ways for accounting offices to win clients"],
 };
 const ALTIN = [
-  [0,"Online mağazada sepet terkini azaltmak için 5 pratik adım","online mağazada sepet terkini"],
-  [0,"Instagram'da satış artırmanın yolları","ınstagram satış artırmanın yolları"],
-  [0,"LINKEDIN PROFİLİNİ güçlendir","lınkedın profilini güçlendir"],
-  [0,"Sepeti *geri* kazan","sepeti geri kazan"],
-  [0,"Metin 1","metin"],
+  [0,"Online mağazada sepet terkini azaltmak için 5 pratik adım","Online mağazada sepet terkini"],
+  [0,"Instagram'da satış artırmanın yolları","Instagram satış artırmanın yolları"],
+  [0,"LINKEDIN PROFİLİNİ güçlendir","LINKEDIN PROFİLİNİ güçlendir"],
+  [0,"Sepeti *geri* kazan","Sepeti geri kazan"],
+  [0,"Metin 1","Metin"],
   [0,"Ne?",""],
   [0,"5 practical steps to reduce cart abandonment","practical steps reduce cart"],
-  [0,"Don't lose your customers","don lose customers"],
+  [0,"Don't lose your customers","Don lose customers"],
   [0,"",""],
-  [1,"Online mağazada sepet terkini azaltmak için 5 pratik adım","online mağazada sepet terkini"],
-  [1,"Instagram'da satış artırmanın yolları","instagram satış artırmanın yolları"],
-  [1,"LINKEDIN PROFİLİNİ güçlendir","linkedin profi̇li̇ni̇ güçlendir"],
-  [1,"Sepeti *geri* kazan","sepeti geri kazan"],
-  [1,"Metin 1","metin"],
+  [1,"Online mağazada sepet terkini azaltmak için 5 pratik adım","Online mağazada sepet terkini"],
+  [1,"Instagram'da satış artırmanın yolları","Instagram satış artırmanın yolları"],
+  [1,"LINKEDIN PROFİLİNİ güçlendir","LINKEDIN PROFİLİNİ güçlendir"],
+  [1,"Sepeti *geri* kazan","Sepeti geri kazan"],
+  [1,"Metin 1","Metin"],
   [1,"Ne?",""],
   [1,"5 practical steps to reduce cart abandonment","practical steps reduce cart"],
-  [1,"Don't lose your customers","don lose customers"],
+  [1,"Don't lose your customers","Don lose customers"],
   [1,"",""],
 ];
 const say = (q) => q.split(" ").filter(Boolean).length;
@@ -77,7 +77,7 @@ test("1b2) kelimeler yazıldığı gibi kalır: I → ı ve İ → i̇ olmaz; ek
   assert.equal(tr({ text: "🎉Kampanya başladı🎉" }).q, "Kampanya başladı");
   for (const f of [tr, en]) for (const t of ["Instagram", "IKEA", "İNDİRİM", "Influencer"]) assert.equal(f({ text: t }).q, t);
 });
-test("1b3) Video'nun kısaltması bu fazda değişmedi (gerçek ilk4, taban c890d15bf çıktıları)", () => {
+test("1b3) Video'nun kısaltması (gerçek ilk4): kelimeler aynı, gk2ux10'dan beri yazıldığı gibi (Instagram → ınstagram olmaz)", () => {
   const v = (EN) => { const c = { EN }; vm.runInNewContext(DURAK + "\n" + islev(KU, "ilk4"), c); return c.ilk4; }, tr = v(false), en = v(true);
   for (const [f, t, b] of ALTIN) assert.equal((f ? en : tr)(t), b, t);
 });
@@ -145,7 +145,7 @@ test("4c) alanı yalnız Görsel gönderir; motor yalnız durağan çizimde uygu
 /* ---------- 5) ?v ---------- */
 test("5) ?v: studyo-kurgu.js f84, studyo-kurgu.css f37 (Görsel + Video), studyo-motor.js f12 (Blog dahil), tembel kurgu-degis.js f25", () => {
   const dort = ["gorsel.html", "video.html", "en/video.html", "en/visual.html"];
-  for (const p of dort) { const h = oku(p); for (const x of ["studyo-kurgu.js?v=f85", "studyo-kurgu.css?v=f37"]) assert.ok(h.includes(x), p + x); }
+  for (const p of dort) { const h = oku(p); for (const x of ["studyo-kurgu.js?v=f87", "studyo-kurgu.css?v=f37"]) assert.ok(h.includes(x), p + x); }
   for (const p of [...dort, "blog.html", "en/blog.html"]) assert.ok(oku(p).includes("studyo-motor.js?v=f12"), p);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

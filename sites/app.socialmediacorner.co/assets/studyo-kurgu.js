@@ -419,12 +419,13 @@ function durumKur(det){
 /* E5: taslağın İngilizce stok sorgusu (sunucu llm qOk ile aynı süzgeç); ekranda gösterilmez, yalnız aramaya gider */
 var Q_RE=/^[A-Za-z0-9 ,'&-]{2,60}$/;
 function qOk(v){v=typeof v==='string'?v.replace(/\s+/g,' ').trim():'';return Q_RE.test(v)?v:''}
-/* sahne metninden ilk 4 anlamlı kelime (q yoksa seçicinin ön değeri) */
+/* sahne metninden ilk 4 anlamlı kelime (q yoksa seçicinin ön değeri). Yazım aynı kalır: küçük harfe çevirince Instagram → ınstagram,
+   İstanbul → i̇stanbul oluyordu (gk2ux10); durak kelime iki dilin küçük harfiyle bakılır (kurgu-degis.js anlamli ile aynı) */
 var DURAK={};('ve ile bir bu şu o için da de mi ne çok gibi daha en her ama veya ya hem kadar sonra önce olan olarak nasıl neden artık bile siz sen biz ben size sana bize bizim sizin senin '+
   'the a an and or of to in on for with is are be your you it this that our we how why what from at by as not no more most').split(' ').forEach(function(w){DURAK[w]=1});
 function ilk4(t){
-  var w=String(t||'').replace(/\*/g,' ').toLocaleLowerCase(EN?'en':'tr').split(/[\s.,;:!?…"“”'’‘()\[\]{}\/|#@+=<>–—-]+/);
-  return w.filter(function(x){return x.length>=3&&!DURAK[x]&&!/^\d+$/.test(x)}).slice(0,4).join(' ');
+  var w=String(t||'').replace(/\*/g,' ').split(/[\s.,;:!?…"“”'’‘()\[\]{}\/|#@+=<>–—-]+/);
+  return w.filter(function(x){return x.length>=3&&!DURAK[x.toLocaleLowerCase('tr')]&&!DURAK[x.toLocaleLowerCase('en')]&&!/^\d+$/.test(x)}).slice(0,4).join(' ');
 }
 
 /* ================= DÜZENLEYİCİ ================= */
