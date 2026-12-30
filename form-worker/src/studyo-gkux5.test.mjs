@@ -352,7 +352,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo.css f42 (53; g
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
       for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f78", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f59", p); say.css++; }
+      for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f60", p); say.css++; }
     }
   };
   gez("");
