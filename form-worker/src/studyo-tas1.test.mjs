@@ -66,3 +66,22 @@ test("tas1 §2.7: kayıtlı taslak ya da son sonuç açılırken örnek yanıp s
   k = kos({ arama: "?draft=8" }); k.dcl(); k.adim(0); k.L.search = ""; k.adim(150); assert.equal(k.S.a, 1, "adresten silinince");
   k = kos({ arama: "?taslak=8" }); k.dcl(); k.adim(0); k.adim(12000); assert.equal(k.S.a, 1, "yanıt gecikince");
 });
+test("tas1 inceleme B1/B2/B8/B9: sonuç sütunu kaymaz, eylem düğmeleri sığar, hak bitince gönder bandı altta, çerez boşluğu sayfayı uzatmaz", () => {
+  assert.match(G, /#icerik#icerik\{[^}]*overflow:clip\}/);
+  assert.match(TS, /\.kr-izgara>\.kr-panel\{[^}]*position:relative/);
+  assert.match(TS, /\.kr-eylem\{[^}]*flex-flow:row wrap/);
+  assert.match(TS, /#form\.ck-kilitli \.st-gonder\{position:sticky\}/);
+  assert.match(TS, /#form\.ck-kilitli>\.st-gonder\[inert\]\{opacity:1\}/, "soluk bandın altından form yazısı geçmez");
+  assert.match(TS, /@media \(min-width:1024px\) and \(min-height:720px\)\{body\[data-studyo\]:has\(#icerik #d-bos \.ts-sahne\) \.ckb-bosluk\{display:none\}\}/);
+});
+test("tas1 inceleme B3/B5: motor yoksa boş durum yazısı görünür; alçak dar ekranda form önce gelir", () => {
+  assert.ok(JS.includes("S.hidden=true;return"));
+  assert.ok(TS.includes("#d-bos .ts-sahne[hidden]{display:none}"));
+  assert.ok(TS.includes("#d-bos:not(:has(>.ts-sahne[hidden]))>:is(h2,p)"));
+  assert.match(TS, /@media \(max-width:1023px\) and \(max-height:560px\)\{[^@]*order:0\}/);
+});
+test("tas1 inceleme B4/B6: taslak gecikince iskelet ve durum yazısı; tuvalin adı seçili kareyi söyler; TR + EN", () => {
+  assert.ok(JS.includes("T('Taslak açılıyor…','Opening draft…')")); assert.match(JS, /data-yolda/);
+  assert.match(TS, /\[data-yolda\]:not\(\[data-hazir\]\)/);
+  assert.match(JS, /Canlı önizleme: /); assert.match(JS, /Live preview: /); assert.match(JS, /Örnek önizleme: /); assert.match(JS, /Sample preview: /);
+});

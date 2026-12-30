@@ -1,6 +1,6 @@
 // kv2ux10 · Bekleme iskeleti ve iç temizlik (video.html + en/video.html + studyo-video.css; JS ve sunucu değişmez):
 // iskelet sonuca benzer (seçilen oranda bir kare + dört sahne satırı, aşama listesi yok); konu hatası görünürken ipucu gizli, sayaç sağda;
-// tekrar eden kurallar birleşti; dosya boyunun tavanı temizlik testinde. ?v: studyo-video.css f57.
+// tekrar eden kurallar birleşti; dosya boyunun tavanı temizlik testinde. ?v: studyo-video.css f58.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

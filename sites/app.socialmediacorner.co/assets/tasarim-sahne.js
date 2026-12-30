@@ -2,7 +2,9 @@
    hakka ve yayına dokunmaz, ağ çağrısı yapmaz. data-tur="video" | "gorsel"; metinler T(tr,en). Stil: tasarim-sahne.css */
 (function(){'use strict';
 var S=document.getElementById('ts-sahne'),M=window.SmcMotor,f=document.getElementById('form'),konu=document.getElementById('konu');
-if(!S||!M||!f||!konu)return;
+if(!S)return;
+/* motor gelmezse sahne kalkar, başlık ve açıklama görünür (css) */
+if(!M||!f||!konu){S.hidden=true;return}
 var EN=document.documentElement.lang==='en',T=function(tr,en){return EN?en:tr};
 var tur=S.dataset.tur,VID=tur==='video';
 var q=function(s,k){return (k||document).querySelector(s)},qa=function(s,k){return [].slice.call((k||document).querySelectorAll(s))};
@@ -48,11 +50,12 @@ function kur(){
   S.classList.toggle('ts-canli',!!k);etiket.textContent=k?T('Canlı önizleme','Live preview'):T('Örnek','Sample');
   not.textContent=(VID?'≈ '+adet+T(' sahne · ',' scenes · ')+n+T(' sn',' s'):adet===1?T('Tek görsel','Single image'):adet+T(' slayt',' slides'))+' · '+oran;
   var a=M.aspects[oran];S.style.setProperty('--ts-oran',a[0]/a[1]);S.style.setProperty('--ts-adet',adet);S.dataset.oran=oran;S.dataset.adet=adet;
-  tuval.setAttribute('aria-label',(k?T('Canlı önizleme: ','Live preview: '):T('Örnek önizleme: ','Sample preview: '))+duz(sahne[0].text));
   if(yeni){sira=n+'|'+adet;seritKur(adet);t=VID?Math.min(sn*.55,1.6):0}
   kareler().forEach(function(b,i){b.setAttribute('aria-label',kareAdi(i))});
-  suan=-1;boyutla();
+  suan=-1;boyutla();adla();
 }
+/* Önizlemenin adı ekrandaki sahneyi söyler; kendiliğinden oynarken değişmez */
+function adla(){tuval.setAttribute('aria-label',(S.classList.contains('ts-canli')?T('Canlı önizleme: ','Live preview: '):T('Örnek önizleme: ','Sample preview: '))+kareAdi(idx()))}
 function planla(){clearTimeout(bekle);bekle=setTimeout(function(){requestAnimationFrame(kur)},120)}
 function boy(c,en){var a=M.aspects[p.aspect],o=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.round(Math.min(a[0],en*o))),h=Math.round(w*a[1]/a[0]);if(c.width!==w||c.height!==h){c.width=w;c.height=h}}
 function boyutla(){if(!p||!S.offsetWidth)return;boy(tuval,tuval.clientWidth||300);
@@ -66,13 +69,13 @@ function ciz(){var i=idx(),x=tuval.getContext('2d'),bas=0;
   qa('.ts-dilim',cizgi).forEach(function(d,n){var s=p.scenes[n].secs;d.style.setProperty('--dolu',Math.max(0,Math.min(1,VID?(t-bas)/s:n<=i?1:0)).toFixed(3));bas+=s});
   yaz(saat,VID?dk(t)+' / '+dk(Math.round(sureT())):(i+1)+' / '+p.scenes.length);
   if(i!==suan){suan=i;var odak=serit.contains(document.activeElement);kareler().forEach(function(b,n){if(n===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');if(!odak)b.tabIndex=n===i?0:-1})}}
-function git(i){t=0;for(var n=0;n<i;n++)t+=p.scenes[n].secs;if(VID)t+=Math.min(p.scenes[i].secs*.55,1.6);ciz()}
+function git(i){t=0;for(var n=0;n<i;n++)t+=p.scenes[n].secs;if(VID)t+=Math.min(p.scenes[i].secs*.55,1.6);ciz();adla()}
 function adim(z){if(!oynar)return;t+=Math.min(.1,(z-son)/1000);son=z;if(t>=sureT())t=0;if(S.offsetWidth)ciz();raf=requestAnimationFrame(adim)}
 function oynat(a){oynar=a;S.classList.toggle('ts-oynuyor',a);if(oyn&&VID)oyn.setAttribute('aria-label',a?T('Örneği duraklat','Pause the sample'):T('Örneği oynat','Play the sample'));cancelAnimationFrame(raf);if(a){son=performance.now();raf=requestAnimationFrame(adim)}}
 /* Kullanıcı bir sahne seçince örnek durur; kendiliğinden yalnız geniş ekranda ve hareket isteniyorsa oynar */
 function elle(){durdu=true;if(oynar)oynat(false)}
 function kendi(){return VID&&S.hasAttribute('data-hazir')&&!durdu&&!az.matches&&genis.matches&&!document.hidden&&S.offsetWidth>0}
-if(VID&&oyn)oyn.addEventListener('click',function(){durdu=oynar;oynat(!oynar)});
+if(VID&&oyn)oyn.addEventListener('click',function(){durdu=oynar;oynat(!oynar);adla()});
 qa('[data-yon]',S).forEach(function(b){b.addEventListener('click',function(){var n=p.scenes.length;elle();git((idx()+ +b.dataset.yon+n)%n)})});
 serit.addEventListener('keydown',function(e){
   var b=kareler(),i=b.indexOf(document.activeElement),n=b.length,y={ArrowDown:i+1,ArrowRight:i+1,ArrowUp:i-1,ArrowLeft:i-1,Home:0,End:n-1}[e.key];
@@ -87,7 +90,9 @@ if(bos)new MutationObserver(function(){if(bos.hidden){if(oynar)oynat(false);retu
 var hazir=M.ready&&M.ready();kur();if(hazir&&hazir.then)hazir.then(boyutla);
 /* Adreste kayıtlı taslak varken ya da son sonuç geri gelirken örnek gösterilmez (css: data-hazir yoksa sahne gizli, zemin kalır): taslak gelirse yerini sonuç alır.
    Taslak açılamazsa (not çıkar ya da adresten silinir) veya yanıt gecikirse örnek görünür */
-var geldi=performance.now(),uyari=document.getElementById('aktarim-not');
+var geldi=performance.now(),uyari=document.getElementById('aktarim-not'),yol=S.querySelector('.ts-ust').appendChild(el('span','ts-yol'));
+/* yanıt hemen gelmezse sahnenin yerinde iskelet ve durum yazısı */
+yol.setAttribute('role','status');setTimeout(function(){if(!taslakYolda())return;S.setAttribute('data-yolda','');yol.textContent=T('Taslak açılıyor…','Opening draft…')},400);
 function taslakYolda(){return !(bos&&bos.hidden)&&/[?&](taslak|draft)=/.test(location.search)&&!(uyari&&!uyari.hidden)&&performance.now()-geldi<12000}
 function goster(){if(taslakYolda())return void setTimeout(goster,150);S.setAttribute('data-hazir','');if(!(bos&&bos.hidden)&&kendi())oynat(true)}
 /* sayfa betikleri son sonucu DOMContentLoaded'a dek geri yükler: örnek ondan önce açılmaz */

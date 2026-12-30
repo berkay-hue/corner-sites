@@ -84,8 +84,8 @@ test("A1 şerit CSS (tas1: her genişlikte tek örnek listesi): konu doluyken ve
 
 test("A1 #d-bos (tas1): boş durum tek sahnedir; başlık ve açıklama ekran okuyucuda kalır, eski kart düzeni kuralı kalmadı", () => {
   assert.ok(!/#d-bos ?>?\.(kr-ornek|st-ornekler)/.test(VC) && !VC.includes("@container kr (max-width:599px)"), "eski düzen kalktı");
-  assert.match(TS, /#d-bos>:is\(h2,p\)\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
-  for (const s of TS.split("\n").filter((s) => /#d-bos>:is\(h2,p\)/.test(s))) assert.ok(!/display:none|visibility:hidden/.test(s), "metin ekran okuyucudan gizlenmez");
+  assert.match(TS, /#d-bos:not\(:has\(>\.ts-sahne\[hidden\]\)\)>:is\(h2,p\)\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
+  for (const s of TS.split("\n").filter((s) => /#d-bos\S*>:is\(h2,p\)/.test(s))) assert.ok(!/display:none|visibility:hidden/.test(s), "metin ekran okuyucudan gizlenmez");
 });
 
 test("A1 boş durum metni sonucu söyler (TR + EN); 'MP4' geçmez", () => {
