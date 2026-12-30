@@ -608,9 +608,9 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
 });
 
-test('L6 ?v: studyo-linkedin.css f62, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L6 ?v: studyo-linkedin.css f64, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f62'], ['studyo-linkedin-yayin.js', 'f30']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f64'], ['studyo-linkedin-yayin.js', 'f30']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

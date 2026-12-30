@@ -754,3 +754,13 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 @media (forced-colors:active){
   .li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle{border-color:Highlight}
 }
+
+/* ================= dalga1e · telefonda sonuçta form kapalı =================
+   ≤1023'te sonuç hazırken konu formu tek satır (studyo-linkedin.js formKatla): sonuç ilk ekranda. Görünüş li2ux8 satırının aynısı. */
+.li-konu-not{display:none}
+@media (max-width:1023px){
+  .st-izgara:has(>.st-onizle[data-gorunum="sonuc"])>#form .li-konu-satir{display:flex;align-items:center;gap:var(--s3);min-width:0;margin-top:var(--s3)}
+  main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="sonuc"])>#form:has(.li-konu-satir):not([data-sonuc-acik])>.st-sayfa-bas~*{display:none}
+  /* plan bilgisi alınamadı: uyarı kapalı formda kalır, kısa hali satırın altında */
+  #form .li-konu-not:not([hidden]){display:block;margin:var(--s2) 0 0}
+}

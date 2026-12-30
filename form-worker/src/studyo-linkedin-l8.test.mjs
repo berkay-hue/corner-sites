@@ -395,10 +395,10 @@ test('L8 değişmeyen: silme onayı (metni li2ux7 dosya adlı), saklama/gizlilik
   assert.match(LI, /function ekDb\(\)\{return new Promise\(function\(ok,red\)\{/);
 });
 
-test('L8 ?v: studyo-linkedin.css f62, .js f57 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L8 ?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f62"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f57"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f64"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f59"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });

@@ -374,7 +374,7 @@ test("L3 notu CSS: kalıcı bildirim varken #icerik alt boşluğu bildirim payı
 });
 
 /* ---- ?v ---- */
-test("?v: studyo-kabuk.js f46 her HTML'de; studyo-linkedin.js f57/.css f62 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f46 her HTML'de; studyo-linkedin.js f59/.css f64 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -382,8 +382,8 @@ test("?v: studyo-kabuk.js f46 her HTML'de; studyo-linkedin.js f57/.css f62 TR + 
   for (const p of html) {
     const h = oku(p);
     for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f74", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f57", p); say.li++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f62", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f59", p); say.li++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f64", p); say.licss++; }
   }
   assert.deepEqual(say, { kabuk: 20, li: 2, licss: 2 });
 });
