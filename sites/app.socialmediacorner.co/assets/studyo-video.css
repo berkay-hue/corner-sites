@@ -17,11 +17,22 @@ body[data-studyo="video"] #icerik #form{--vd-ic:16px;gap:var(--s3b);padding:var(
 body[data-studyo="video"] #icerik #form .st-cek-bas{top:calc(-1 * var(--vd-ic));margin:calc((0 - var(--k-1)) * var(--vd-ic)) calc((0 - var(--k-1)) * var(--vd-ic)) 0;padding:var(--s2) var(--vd-ic)}
 body[data-studyo="video"] #icerik #form .st-alan{display:flex;flex-direction:column;gap:var(--s1b)}
 body[data-studyo="video"] #icerik #form textarea.st-konu{min-height:76px;resize:vertical}
+/* kv2ux3 (bas 3.1): konu yazdıkça büyür, 7 satırda durur. Boş boy aynı: 4 satır (<1024 ilk ekranda 3). Desteklemeyen tarayıcıda sabit boy */
+@supports (field-sizing:content){
+  body[data-studyo="video"] #icerik #form textarea.st-konu{field-sizing:content;min-height:calc(var(--ck-lh-16) * 4 + var(--s2b) * 2 + 2px);max-height:calc(var(--ck-lh-16) * 7 + var(--s2b) * 2 + 2px)}
+}
 body[data-studyo="video"] #icerik #form .st-alt .ipucu{margin:0}
-/* bölüm etiketleri: küçük, büyük harf, sakin */
+/* kv2ux3 (bas 1.5): bölüm etiketleri konu etiketiyle aynı biçimde (.st-etiket: 13 px, --ink, cümle düzeni); burada yalnız sıkı aralık */
 body[data-studyo="video"] #icerik #form>.cipler>legend,
-body[data-studyo="video"] #icerik #form .st-acilir-ic .cipler>legend{margin-bottom:var(--s1b);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3)}
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cipler>legend{margin-bottom:var(--s1b)}
 
+/* kv2ux3 (bas 1.1): formda iki seçici dili: kısa seçenek = bölmeli ray (Süre, Sektör, Ton), açıklamalı seçenek = kart (Oran, Sahne görselleri).
+   Sektör 8 seçenekli: hap yerine aynı ray, satıra sığmayan bölme alt satıra iner */
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5)){gap:var(--s0);padding:var(--s0);border-radius:var(--r-m);background:var(--sunken)}
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5))>.cip{flex:1 1 auto}
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5)) .cip label{min-height:var(--kontrol-k);padding:0 var(--s2b);border-color:transparent;border-radius:var(--r-s);background:transparent}
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5)) .cip input:checked+label{background:var(--segment-secili);box-shadow:var(--yuk-1)}
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5)) .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
 /* Oran + Sahne görselleri: bölmeli çubuk yerine seçim kartları */
 body[data-studyo="video"] #icerik #form #oran-secim .st-bolum,
 body[data-studyo="video"] #icerik #form #gorsel-secim .st-bolum{gap:var(--s1b);padding:0;border-radius:0;background:transparent}
@@ -38,7 +49,20 @@ body[data-studyo="video"] #icerik #form #oran-secim .cip label::before{content:"
 body[data-studyo="video"] #icerik #form #oran-secim label[for="o-11"]::before{width:16px;height:16px}
 body[data-studyo="video"] #icerik #form #oran-secim label[for="o-45"]::before{width:15px;height:19px}
 body[data-studyo="video"] #icerik #form #oran-secim label[for="o-169"]::before{width:22px;height:12px}
-body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{padding:var(--s-px7) var(--s1b);gap:var(--s0)}
+/* kv2ux3 (bas 1.1): Sahne görselleri Oran kartının düzeninde: simge, ad, alt satır solda, ✓ sağ üstte. Üç sütun dar formda ~115 px (320'de ~92):
+   simge yanda sığmaz, üstte durur; 480 px ve üstü tek sütunlu formda (<1024) Oran gibi solda. Kilitliyken simgenin yerini kilit alır */
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{align-items:flex-start;justify-content:flex-start;gap:1px;padding:var(--s2) var(--s2);text-align:left}
+body[data-studyo="video"] #icerik #form #gorsel-secim .st-gorsel-ad{display:contents}
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip label .ikon{width:var(--s4b);height:var(--s4b);flex:none;margin-bottom:var(--s0);color:var(--ink3)}
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label .ikon{color:var(--ink)}
+body[data-studyo="video"] #icerik #form #gorsel-secim:is([data-durum="kilit"],[data-durum="yok"]) .cip input[aria-disabled="true"]+label .vd-gorsel-ikon{display:none}
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip label small{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:359px){body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{padding-inline:var(--s1b)}}
+@media (min-width:480px) and (max-width:1023px){
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto;column-gap:var(--s2b);align-content:center;align-items:center;justify-items:start;padding:var(--s-px7) var(--s2b)}
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip label .ikon{grid-column:1;grid-row:1/3;justify-self:center;margin-bottom:0}
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip label small{grid-column:2;grid-row:2}
+}
 @media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #form #oran-secim .cip input:not(:checked):hover+label,
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:not([aria-disabled="true"]):not(:checked):hover+label{border-color:var(--edge);background:var(--yuzey-2)}}
 /* kvux3 (AK-A2 = GR-A1): seçili kart Görsel'in nötr dilinde: ikincil dolgu (kit --ck-surface-3) + 2 px mürekkep kenar (1 px kenar + iç çizgi,
@@ -49,7 +73,7 @@ body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label,
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::after,
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label::after{content:"";position:absolute;top:var(--s2);inset-inline-end:var(--s2b);width:var(--s1b);height:var(--s2b);border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-/* Sahne görselleri kartı dar ve ortalı (320'de ~92 px, yan boşluk 6 px): ✓ köşeye yakın durur, başlığa değmez */
+/* Sahne görselleri kartı dar (320'de ~92 px): ✓ simge satırının sağında, köşeye yakın durur, başlığa değmez */
 body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label::after{top:var(--s1);inset-inline-end:var(--s1b)}
 body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:var(--ink)}
 body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label small,
@@ -74,6 +98,8 @@ body[data-studyo="video"] #icerik #form .ses-satir{gap:var(--s1b);margin:calc(0p
 body[data-studyo="video"] #icerik #form .ses-durum{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
 /* gönder: denetçinin altına yapışık */
 body[data-studyo="video"] #icerik #form .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);gap:var(--s2);margin:auto calc((0 - var(--k-1)) * var(--vd-ic)) 0;padding:var(--s3) var(--vd-ic) calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+/* kv2ux3 (bas 6.1): duvarda form kilitli, düğme çalışmaz: gönder bandı yapışmaz, içeriğin üstünü örtmez */
+body[data-studyo="video"] #icerik #form.ck-kilitli .st-gonder{position:static}
 body[data-studyo="video"] #icerik #form .st-gonder .st-uret{width:100%}
 body[data-studyo="video"] #icerik #form .st-gonder #form-not:empty{display:none}
 body[data-studyo="video"] #icerik #form .st-kvkk{margin:0;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
@@ -87,12 +113,16 @@ body[data-studyo="video"] #icerik #form :is(.vd-bant,.vd-akis){display:contents}
 body[data-studyo="video"] #icerik #form .vd-ornek-serit{display:none}
 @media (max-width:1023px){
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-ornek-serit{display:grid;gap:var(--s1b);min-width:0}
-  /* konu yazılmışsa şerit kalkar: örnek düğmesi alanı onaysız ezer; alan boşken yine görünür */
-  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form:has(#konu:not(:placeholder-shown)) .vd-ornek-serit{display:none}
-  /* ilk ekranda Sahne görselleri bandın üstünde kalsın: konu alanı 3 satır (≥1024'te 4 satır, değişmez); şerit adı yalnız ekran okuyucuda (.sr) */
+  /* konu yazılmışsa şerit kalkar: örnek düğmesi alanı onaysız ezer; alan boşken yine görünür. kv2ux3 (bas 2.1): alanda yazan bir örneğin
+     kendisiyse (aria-pressed, studyo-medya.js) ezilecek yazı yok; şerit seçiliyle kalır, form oynamaz */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form:has(#konu:not(:placeholder-shown)):not(:has(.vd-ornek-serit [aria-pressed="true"])) .vd-ornek-serit{display:none}
+  /* ilk ekranda Sahne görselleri bandın üstünde kalsın: konu alanı 3 satır (≥1024'te 4 satır, değişmez) */
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form textarea.st-konu{height:calc(var(--ck-lh-16) * 3 + var(--s2b) * 2 + 2px)}
+  @supports (field-sizing:content){body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form textarea.st-konu{height:auto;min-height:calc(var(--ck-lh-16) * 3 + var(--s2b) * 2 + 2px)}}
   body[data-studyo="video"] #icerik #form .vd-ornek-kay{display:flex;gap:var(--s2);min-width:0;margin-block-start:calc(0px - var(--s1));padding-block:var(--s1);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
   body[data-studyo="video"] #icerik #form .vd-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}
+  /* kv2ux3 (bas 1.3): şeridin görünür adı satırın içinde, ilk düğmenin solunda; satır yüksekliği aynı (grup adı #vd-ornek-ad ekran okuyucuda) */
+  body[data-studyo="video"] #icerik #form .vd-ornek-et{flex:none;align-self:center;font:var(--t-13-o);color:var(--ink3);white-space:nowrap}
   /* tuvaldeki örnek listesi şeridin eşi: <1024'te bir kez görünür (şeritte) */
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #d-bos>.st-ornekler{display:none}
   /* yapışkan bant: .st-gonder görünmez kutu olur, bandın sınırı formun kendisi */
@@ -111,6 +141,18 @@ body[data-studyo="video"] #icerik #form .vd-ornek-serit{display:none}
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{margin-inline:calc(0px - var(--vd-ic));padding-inline:var(--vd-ic)}
   body[data-studyo="video"] #icerik #form .vd-ornek-kay{margin-inline:calc(0px - var(--vd-ic));padding-inline:var(--vd-ic);scroll-padding-inline:var(--vd-ic)}
 }
+/* kv2ux3 (bas 2.1): konusu alanda yazan örnek seçili okunur (kartlarla aynı nötr dil: mürekkep çerçeve + ikincil dolgu; kutu ölçüsü değişmez) */
+body[data-studyo="video"] #icerik #form .vd-ornek-kay>.btn[aria-pressed="true"],
+body[data-studyo="video"] #icerik #d-bos .st-ornek[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+body[data-studyo="video"] #icerik #form .vd-ornek-kay>.btn[aria-pressed="true"]:focus-visible,
+body[data-studyo="video"] #icerik #d-bos .st-ornek[aria-pressed="true"]:focus-visible{box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
+@media (forced-colors:active){body[data-studyo="video"] #icerik #form .vd-ornek-kay>.btn[aria-pressed="true"],
+body[data-studyo="video"] #icerik #d-bos .st-ornek[aria-pressed="true"]{border:2px solid Highlight}}
+/* kendi cümleni yazdıysan tuvaldeki örnekler de çekilir (yeri kalır, tuval oynamaz): yanlışlıkla basınca yazdığın silinmez */
+body[data-studyo="video"]:not([data-kip="kompakt"]):has(#konu:not(:placeholder-shown)):not(:has(#d-bos .st-ornek[aria-pressed="true"])) #icerik #d-bos .st-ornekler{visibility:hidden}
+/* kv2ux3 (bas 6.2): satırın görünümü; yalnız aşağıdaki <1024 duvar kuralıyla açılır */
+body[data-studyo="video"] #icerik .st-izgara>.vd-konu-satir{display:none;box-sizing:border-box;width:100%;margin:0;padding:var(--s3) var(--s4);border-block:1px solid var(--line);background:var(--surface);color:var(--ink2);font:var(--t-13-o);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-studyo="video"] #icerik .vd-konu-satir>b{color:var(--ink);font-weight:var(--w-600)}
 /* yapışma yalnız yeterli yükseklikte (≤500 px yatay telefonda bant akışta kalır); kaydırma payı bant (+ plan uyarısı) kadar */
 @media (max-width:1023px) and (min-height:501px){
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .vd-bant{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
@@ -122,6 +164,8 @@ body[data-studyo="video"] #icerik #form .vd-ornek-serit{display:none}
   html:has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
   html:has(#st-kota-uyari:not([hidden])):has(>body[data-studyo="video"]:not([data-kip="kompakt"])){scroll-padding-bottom:calc(var(--alt-bar) + var(--vd-bant-h) + var(--vd-uyari-h) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--toast-h,0px) + var(--s4))}
 }
+/* kv2ux3 (bas 6.1): kilitli formda bant da yapışmaz (aynı özgüllük, sırayla kazanır) */
+body[data-studyo="video"] #icerik #form.ck-kilitli .vd-bant{position:static}
 
 /* ---------- 2 · tam kip (üretimden önce) ---------- */
 body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface);box-shadow:none;padding-inline:max(var(--vd-ic),calc((100% - var(--s-px640)) / var(--k-2)))}
@@ -241,6 +285,11 @@ body[data-studyo="video"] #icerik #d-duvar .cikis{padding:var(--s3) 0 0;border:0
   html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-onizle:has(>#d-duvar[hidden])::after{content:"";position:absolute;top:calc(var(--s4) + var(--s6) + 1px);left:50%;width:calc(100% - 2 * var(--s4) - 2 * var(--s6) - 2px);max-width:calc(920px - 2 * var(--s6) - 2px);height:calc(var(--vd-duvar-h) - 2 * var(--s6) - 2px);transform:translateX(-50%);
     background:linear-gradient(90deg,var(--iskelet) 0,var(--iskelet-parlak) 40%,var(--iskelet) 80%);background-size:300% 100%;animation:st-parla var(--sure-1600) ease-in-out infinite;
     --vd-dolu:linear-gradient(var(--renk-siyah),var(--renk-siyah));-webkit-mask:var(--vd-dolu) 0 0/40px 40px no-repeat,var(--vd-dolu) 0 58px/48% 16px no-repeat,var(--vd-dolu) 0 97px/100% 10px no-repeat,var(--vd-dolu) 0 117px/88% 10px no-repeat,var(--vd-dolu) 0 137px/48% 10px no-repeat,var(--vd-dolu) 0 160px/100% 70px no-repeat,var(--vd-dolu) 0 246px/136px 44px no-repeat,var(--vd-dolu) left 0 bottom 131px/32% 14px no-repeat,var(--vd-dolu) left 0 bottom 101px/94% 10px no-repeat,var(--vd-dolu) left 0 bottom 81px/96% 10px no-repeat,var(--vd-dolu) left 0 bottom 61px/46% 10px no-repeat,var(--vd-dolu) 0 100%/73px 44px no-repeat;mask:var(--vd-dolu) 0 0/40px 40px no-repeat,var(--vd-dolu) 0 58px/48% 16px no-repeat,var(--vd-dolu) 0 97px/100% 10px no-repeat,var(--vd-dolu) 0 117px/88% 10px no-repeat,var(--vd-dolu) 0 137px/48% 10px no-repeat,var(--vd-dolu) 0 160px/100% 70px no-repeat,var(--vd-dolu) 0 246px/136px 44px no-repeat,var(--vd-dolu) left 0 bottom 131px/32% 14px no-repeat,var(--vd-dolu) left 0 bottom 101px/94% 10px no-repeat,var(--vd-dolu) left 0 bottom 81px/96% 10px no-repeat,var(--vd-dolu) left 0 bottom 61px/46% 10px no-repeat,var(--vd-dolu) 0 100%/73px 44px no-repeat}
+  /* kv2ux3 (bas 6.2): hak duvarı (ve yerini tutan iskelet) varken doldurulamayan form yerine tek satır: "Konun ve ayarların duruyor · konu".
+     Form DOM'da kalır, duvar kalkınca aynı değerlerle döner; konu boşsa satır da yok (studyo-medya.js hidden yazar) */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara:has(>.st-onizle>#d-duvar:not([hidden]))>#form,
+  html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>#form{display:none}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara:has(>.st-onizle>#d-duvar:not([hidden]))>.vd-konu-satir:not([hidden]){display:block}
 }
 @media (max-width:1023px){
   html[lang=en][data-gs-duvar=demo]{--vd-duvar-h:703px}
@@ -358,6 +407,11 @@ body[data-studyo="video"] #icerik .st-brif-d{min-height:var(--kontrol);padding:0
 body[data-studyo="video"] #icerik .st-brif-bedel{background:var(--renk-akim-16)}
 @media (max-width:768px){
   body[data-studyo="video"] #icerik .st-brif-cip{display:none}
+  /* kv2ux3 (bas 4.3): üretilirken konunun altında tek satır özet: "30 sn · 9:16 · Görselsiz" (çiplerin kendisi, sade metin); sonuçta yine gizli */
+  body[data-studyo="video"]:has(#d-yuk:not([hidden])) #icerik .st-brif-bilgi{flex-direction:column;align-items:flex-start;gap:var(--s0)}
+  body[data-studyo="video"]:has(#d-yuk:not([hidden])) #icerik .st-brif-cip{display:flex;flex:none;gap:0;max-width:100%}
+  body[data-studyo="video"]:has(#d-yuk:not([hidden])) #icerik .st-brif-c{padding:0;border-radius:0;background:transparent}
+  body[data-studyo="video"]:has(#d-yuk:not([hidden])) #icerik .st-brif-c+.st-brif-c::before{content:"·";padding-inline:var(--s1b)}
   /* kvux5 (AK-C1): konu tek satır; uzun ya da İngilizce konu brifi büyütüp sahneyi aşağı itmez. Tam metin title'da ve "Konu ve ayarlar" çekmecesinde */
   body[data-studyo="video"] #icerik .st-brif-konu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
   body[data-studyo="video"] #icerik .st-brif-ic{gap:var(--s2)}
@@ -610,6 +664,10 @@ body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a,.son-temizle):fo
   body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label small,
   body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label small,
   body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:HighlightText;background:transparent}
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label .ikon{color:HighlightText}
+  /* kv2ux3: Sektör rayının seçili bölmesi de aynı çift (sayfadaki açık zemin üstünde yazı kaybolmasın) */
+  body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5)) .cip input:checked+label{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText;box-shadow:none}
+  body[data-studyo="video"] #icerik #form .st-acilir-ic .cip-sira:has(.cip:nth-of-type(5)) .cip input:checked:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik)}
   /* seçili ve odaklı kart: Highlight zeminde Highlight halka seçilmez; ayrık CanvasText çerçeve */
   body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked:focus-visible+label,
   body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik);box-shadow:none}

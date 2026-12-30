@@ -525,7 +525,7 @@ test("10) kaynak: medyaGonder başarıda kaydı medyaTamam'a verir; yeni bloklar
 });
 
 test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo-medya.js ap23 (Video + Görsel, TR + EN); eski yok", () => {
-  const V = { "studyo-kabuk.js": ["f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20"] };
+  const V = { "studyo-kabuk.js": ["f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52"], "studyo-kurgu.js": ["f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49"], "studyo-medya.js": ["ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20"] };
   const htm = []; const gez = (u) => { for (const a of readdirSync(u)) { const p = new URL(a, u); if (statSync(p).isDirectory()) { if (!/^(kit|assets|w)$/.test(a)) gez(new URL(a + "/", u)); } else if (a.endsWith(".html")) htm.push(p); } };
   gez(S);
   const say = {};
@@ -535,5 +535,5 @@ test("11) ?v: studyo-kabuk.js f55 (tüm sayfalar), studyo-kurgu.js f52 ve studyo
   assert.ok(say["studyo-kabuk.js"] >= 20, "kabuk sayfaları: " + say["studyo-kabuk.js"]);
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-medya.js"], 4);
   for (const f of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(f);
-    assert.ok(h.includes("studyo-kurgu.js?v=f79") && h.includes("studyo-medya.js?v=ap27") && h.includes("studyo-kabuk.js?v=f72"), f); }
+    assert.ok(h.includes("studyo-kurgu.js?v=f79") && h.includes("studyo-medya.js?v=ap28") && h.includes("studyo-kabuk.js?v=f72"), f); }
 });

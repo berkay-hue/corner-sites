@@ -153,6 +153,32 @@ function formKatla(){
   var sy=$('#konu-sayac');if(sy)new MutationObserver(yaz).observe(sy,{childList:true,characterData:true,subtree:true});
 }
 
+/* ---- kv2ux3: Kısa video formu (yalnız Video) ---- */
+if(MOD==='video'&&form&&window.MutationObserver)videoForm();
+function videoForm(){
+  var ko=$('#konu'),sy=$('#konu-sayac'),iz=form.parentNode,no=$('#gorsel-not'),sat=null,ozu=null;if(!ko)return;
+  /* bas 6.2: dar ekranda duvar varken formun yerine geçen satır; görünürlüğü CSS verir (duvarla aynı karede), burada metin; konu boşsa satır yok */
+  if(iz&&iz.classList.contains('st-izgara')&&$('#d-duvar')){
+    sat=el('p','vd-konu-satir');sat.appendChild(el('b',null,T('Konun ve ayarların duruyor','Your topic and settings are saved')));
+    sat.appendChild(d.createTextNode(' · '));ozu=el('span');sat.appendChild(ozu);iz.insertBefore(sat,form)}
+  /* bas 2.1: konu bir örneğin kendisiyse o örnek seçili (aria-pressed); CSS şeridi bununla açık tutar, kendi cümlende örnekler çekilir */
+  function konuYaz(){
+    var v=ko.value.replace(/\s+/g,' ').trim();
+    Array.prototype.forEach.call(d.querySelectorAll('#form .vd-ornek-kay>button,#d-bos .st-ornek'),function(b){b.setAttribute('aria-pressed',v&&b.getAttribute('data-konu')===v?'true':'false')});
+    if(sat){ozu.textContent=v;sat.hidden=!v}
+  }
+  /* bas 1.6: Görselsiz seçiliyken kartın kendi alt satırını yineleyen cümle yazılmaz; plan bilgisi kalır, kalan yoksa satır gizli.
+     Metni motor yazar (studyo-kurgu.js gNotYaz); kilit, bekleme, hata ve Görselli/Videolu notları aynen */
+  var FAZLA=T('Sahneler yalnız metin ve renkle hazırlanır. Görsel istersen “Görselli”yi seç.','Scenes use text and color only. Pick “With images” if you want photos.');
+  function notYaz(){
+    var t=no.textContent;if(t.indexOf(FAZLA)===0){t=t.slice(FAZLA.length).trim();no.textContent=t}
+    if(no.hidden!==!t)no.hidden=!t;
+  }
+  konuYaz();ko.addEventListener('input',konuYaz);
+  if(sy)new MutationObserver(konuYaz).observe(sy,{childList:true,characterData:true,subtree:true});
+  if(no){notYaz();new MutationObserver(notYaz).observe(no,{childList:true,characterData:true,subtree:true})}
+}
+
 /* ---- yedek görünüm: S3b motoru devralmazsa ---- */
 function yedekCiz(t){
   var y=$('#sb-yer');if(!y)return;y.textContent='';y.hidden=false;

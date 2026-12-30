@@ -12,6 +12,7 @@
 //         scroll-padding-bottom bant kadar; bant ≤ 80 px; ≥1024 ve çekmece düzeni değişmez.
 // (AK-A4, yalnız EN) "Match a sample’s style", "Privacy notice (KVKK)" (4 yer, K7), "Duration" → "Length".
 // (DG-A2) örnek konudan süre ifadesi çıktı. (Y2) Yeni taslak simgesi "+".
+// kv2ux3: seçili örnekte şerit kalır (aria-pressed), satır içinde görünür "Örnek:" (.vd-ornek-et).
 // ?v: studyo-video.css f33 (video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -67,7 +68,7 @@ test("A1 şerit CSS: yalnız <1024 ilk ekranda; konu doluyken ve kompakt kipte g
   assert.ok(VC.includes(B + ".vd-ornek-serit{display:none}"), "≥1024 ve varsayılan: yok");
   const m = SERIT_M();
   assert.ok(m.includes(IK + ".vd-ornek-serit{display:grid;gap:var(--s1b);min-width:0}"));
-  assert.ok(m.includes(IK.replace("#form ", "#form:has(#konu:not(:placeholder-shown)) ") + ".vd-ornek-serit{display:none}"), "yazılmış konu varken şerit yok (onaysız ezme olmaz)");
+  assert.ok(m.includes(IK.replace("#form ", '#form:has(#konu:not(:placeholder-shown)):not(:has(.vd-ornek-serit [aria-pressed="true"])) ') + ".vd-ornek-serit{display:none}"), "kullanıcının kendi konusu varken şerit yok (onaysız ezme olmaz); kv2ux3: seçili örnekte kalır");
   assert.ok(/#form \.vd-ornek-kay\{display:flex;[^}]*overflow-x:auto;/.test(m), "yatay kaydırma");
   assert.ok(m.includes(B + ".vd-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}"), "44 px hedef");
   assert.ok(m.includes("margin-block-start:calc(0px - var(--s1));padding-block:var(--s1);"), "odak halkası üstte kırpılmaz");
@@ -129,6 +130,7 @@ test("İnceleme 2-4: <1024 konu 3 satır (≥1024 değişmez), şerit adı stils
   const m = SERIT_M();
   assert.ok(m.includes(IK + "textarea.st-konu{height:calc(var(--ck-lh-16) * 3 + var(--s2b) * 2 + 2px)}"), "<1024 konu 3 satır");
   assert.ok(!VC.replace(m, "").includes("textarea.st-konu{height"), "≥1024'te konu yüksekliği değişmez");
+  // kv2ux3: field-sizing destekliyse aynı boş boy (3 satır / ≥1024'te rows=4 = 118 px), 7 satıra kadar büyür (studyo-kv2ux3)
   for (const h of [TR, EN]) assert.ok(h.includes('id="konu" name="topic" maxlength="350" rows="4"'), "rows=4 aynen");
   assert.ok(!VC.includes(".vd-ornek-ad{"), "şerit adı görsel stil almaz (.sr)");
   const ham = oku("assets/studyo-video.css");
@@ -247,6 +249,6 @@ test("amber: formda tek amber birincil (#uret); satır içi stil ve HTML dizesi 
 test("kvux3 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f43">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f44">'), ad);
   }
 });
