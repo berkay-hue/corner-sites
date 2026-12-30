@@ -706,6 +706,15 @@ function kartKur(pn){
   var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));
   /* kvux9: pasifken tıklama gönderim yapmaz (kit aria-disabled tıklamayı zaten keser); neden görünür satırda, aria-describedby ile okunur */
   gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
+  /* dalga3c: hesapsızken neden satırı telefonda düğmenin bir ekran üstünde kalır; pasif düğmeye basınca satır görünür, odak "Hesap bağla"ya
+     geçer. Kit pasif düğmenin tıklamasını document yakalamasında keser, bu yüzden window'da dinlenir; kart sayfadan çıktıysa dinleyici düşer */
+  var hesKilit=false;
+  function hesGit(e){
+    if(!k.isConnected){window.removeEventListener('click',hesGit,true);return}
+    if(!hesKilit||!gb.contains(e.target))return;
+    var a=hesP.querySelector('a');if(a)a.focus({preventScroll:true,focusVisible:true});gorun(hesP);
+  }
+  if(!GENEL&&window.addEventListener)window.addEventListener('click',hesGit,true);
   /* Yayın kuyruğunda aç (kvux9; eski adı "Kuyrukta planla"): çıktı tarayıcıda saklanır (IndexedDB 'smc-ek', studyo-kurgu.js ekKaydet) ve
      yayın kuyruğunun formu ?ek=<id> ile bu medya seçili açılır; tarih, kanal ve biçim orada seçilir. Bu adımda sunucuya bir şey gitmez.
      Sayfa değiştiği için simge dış bağlantı (metnin ardında) */
@@ -1210,7 +1219,7 @@ function kartKur(pn){
     if(is)return;
     var sl=secili(),m=fmtYok?fmtSoz()
       :!sl.length?T('Önce en az bir kanal seç.','Choose at least one channel first.'):'';
-    var hy=!m&&!hesP.hidden&&!elleL(sl).length;
+    var hy=!m&&!hesP.hidden&&!elleL(sl).length;hesKilit=hy;
     var mk=!fmtYok&&sesSurer()?c.KS.sesNeden('gonder'):'';
     if(nedenG.textContent!==m)nedenG.textContent=m;if(nedenK.textContent!==mk)nedenK.textContent=mk;
     var ar=m&&mk?' ':'';if(nedenA.textContent!==ar)nedenA.textContent=ar;

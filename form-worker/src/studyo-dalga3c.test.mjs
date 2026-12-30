@@ -156,9 +156,10 @@ function kopruKur({ dil = "tr", vid = true, liste = "medya", fmt = "mp4", aspect
     sessionStorage: { getItem: (k) => (k === "smc-oturum" ? TOK : null) }, localStorage: { getItem: () => null },
     Studyo: { kurguKopru: kopru, durum: (m) => duy.push(m), kopyala: (m, ok, red) => { pano.push(m); if (kopya) ok && ok(); else red && red(); }, dil: () => dil } };
   ctx.window = ctx;
+  const pencere = []; ctx.addEventListener = (t, f, y) => { if (t === "click" && y === true) pencere.push(f); }; ctx.removeEventListener = (t, f) => { const i = pencere.indexOf(f); if (i >= 0) pencere.splice(i, 1); };
   vm.runInNewContext(YY, ctx, { filename: "studyo-kurgu-yayin.js" });
   const kart = panel.querySelector(".kr-yayin");
-  return { d, kart, duy, istek, isler, ekler, inen, pano, uretim, location, kopru, kok };
+  return { d, kart, duy, istek, isler, ekler, inen, pano, uretim, location, kopru, kok, pencere };
 }
 /* GENEL kip (AI Video / Editör): window.SmcYayin.ac */
 function genelKur({ dil = "tr", liste = "medya", sahne = {} } = {}) {
@@ -213,6 +214,18 @@ test("1) hızlı paylaş etkilenmez: hesapsızken elle kanal seçiliyse Yayınla
     const e = elleKanal(o.kart).value; sec(o.kart, e, true); assert.equal(pasif(gonderD(o.kart)), false); assert.ok(!dby(gonderD(o.kart)).includes(hes(o.kart).id));
     sec(o.kart, IG(vid), false); assert.equal(pasif(gonderD(o.kart)), false, "yalnız elle kanal");
     sec(o.kart, IG(vid), true); sec(o.kart, e, false); assert.equal(pasif(gonderD(o.kart)), true);
+  }
+});
+test("1) hesapsızken pasif Yayınla'ya basınca odak 'Hesap bağla'ya geçer; öteki durumlarda odak oynamaz, kart gidince dinleyici düşer", async () => {
+  for (const vid of [true, false]) {
+    const o = kopruKur({ vid, sahne: { bag: [] } }); await yalnizIg(o, vid); assert.ok(await bitene(() => pasif(gonderD(o.kart))));
+    const gb = gonderD(o.kart), bas = (x) => { gb.focus(); [...o.pencere].forEach((f) => f({ target: x })); return o.d.activeElement; };
+    const a = hes(o.kart).querySelector("a");
+    assert.equal(bas(gb.querySelector("span")), a, "düğmenin içine basış"); assert.equal(yazma(o), 0);
+    assert.equal(bas(planlaD(o.kart)), gb, "başka düğme etkilemez");
+    const e = elleKanal(o.kart).value; sec(o.kart, e, true); assert.equal(bas(gb), gb, "düğme açıkken odak oynamaz");
+    sec(o.kart, e, false); sec(o.kart, IG(vid), false); assert.equal(bas(gb), gb, "kanal yok nedeni düğmenin altında");
+    o.kart.remove(); [...o.pencere].forEach((f) => f({ target: gb })); assert.equal(o.pencere.length, 0);
   }
 });
 test("1) hesap başka sekmede bağlanınca düğme kendiliğinden açılır; istek o ana dek gitmez", async () => {
