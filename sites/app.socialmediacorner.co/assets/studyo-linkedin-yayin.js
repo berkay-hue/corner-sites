@@ -305,11 +305,18 @@ function basla(){
   var atla=d.getElementById('li-arac-paylas');
   if(atla)atla.addEventListener('click',function(){if(kart.hidden)return;var az=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     try{h.focus({preventScroll:true})}catch(_f){h.focus()}if(kart.scrollIntoView)kart.scrollIntoView({block:'start',behavior:az?'auto':'smooth'})});
-  /* dalga1a: kart ekrandayken "Paylaş ↓" gidecek yer göstermez, gizlenir (kartın başlığı görünmeden sayılmaz: alttaki 160 px alt çubuk + başlık payı); odak ondaysa kart başlığına geçer */
-  if(atla&&window.IntersectionObserver)new window.IntersectionObserver(function(l){
-    if(!l[l.length-1].isIntersecting){atla.removeAttribute('data-kart-ekranda');return}
-    if(d.activeElement===atla)try{h.focus({preventScroll:true})}catch(_f){h.focus()}
-    atla.setAttribute('data-kart-ekranda','')},{rootMargin:'0px 0px -160px 0px'}).observe(kart);
+  /* dalga1a + dalga3a: birincil düğme ekrandayken "Paylaş ↓" gidecek yer göstermez, gizlenir. Kartın başı görünüp düğme aşağıda kaldıkça durur.
+     Üç birincilden biri görünür, gizli olan "ekranda değil" bildirir. Alttaki 112 px: alt gezinme (56) + düğmenin boyu.
+     Odak "Paylaş ↓"daysa body'ye düşmez, kart başlığına geçer (sayfa kaymaz). */
+  if(atla&&window.IntersectionObserver){
+    var gorBir=[],goz=new window.IntersectionObserver(function(l){
+      l.forEach(function(e){gorBir=gorBir.filter(function(x){return x!==e.target});if(e.isIntersecting)gorBir.push(e.target)});
+      if(!gorBir.length){atla.removeAttribute('data-kart-ekranda');return}
+      if(d.activeElement===atla)try{h.focus({preventScroll:true})}catch(_f){h.focus()}
+      atla.setAttribute('data-kart-ekranda','');
+    },{rootMargin:'0px 0px -112px 0px'});
+    [gb,kg,lr].forEach(function(x){goz.observe(x)});
+  }
 
   var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false,tarihKutu=null,kutuBagli=null;
   /* li2ux4 Y-1: medyalı gönderi en çok kaç gün sonrasına planlanır; publish-media.js MEDIA_PLAN_DAYS ile aynı, sunucu max_days dönerse o yazılır */

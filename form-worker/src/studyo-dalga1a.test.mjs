@@ -79,7 +79,7 @@ function kur(o = {}) {
   const win = { Studyo: S, open: () => null, dinle: {}, addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); } };
   if (o.ckHata) win.ckHata = { metin: (d, t) => t + ' (Kod: ' + d + ')', metinKod: (d, t) => t + ' (Kod: ' + d + ')' };
   if (!o.toastYok) win.ck = { baslat() {}, toast: (x) => { const api = { kapandi: false, kapat() { api.kapandi = true; } }; toast.push(Object.assign(x, { api })); return api; } };
-  if (o.gozcu !== false) win.IntersectionObserver = class { constructor(f, s) { this.f = f; this.s = s; gozcu.push(this); } observe(x) { this.x = x; } };
+  if (o.gozcu !== false) win.IntersectionObserver = class { constructor(f, s) { this.f = f; this.s = s; gozcu.push(this); } observe(x) { (this.xs = this.xs || []).push(x); } };
   const loc = { pathname: '/', href: '' };
   const fetch = (u, opt) => {
     const yol = String(u).replace('https://api.ornek.test', ''), y = (opt && opt.method) || 'GET';
@@ -155,15 +155,16 @@ test('3: medya satırı düz çizgi; kesik çerçeve yalnız yükleme alanında'
   assert.ok(!/#li-medya[^{]*\{[^}]*dashed/.test(CSS));
 });
 
-test('4: "Paylaş ↓" kart ekrandayken gizlenir, çıkınca döner; odak ondaysa kart başlığına geçer, sayfa kaymaz', async () => {
+test('4: "Paylaş ↓" birincil düğme ekrandayken gizlenir, çıkınca döner (dalga3a: kart değil düğme izlenir); odak ondaysa kart başlığına geçer, sayfa kaymaz', async () => {
   const t = kur(); await bekleN();
-  assert.equal(t.gozcu.length, 1); const g = t.gozcu[0];
-  assert.ok(g.x === t.kart); assert.equal(g.s.rootMargin, '0px 0px -160px 0px');
-  g.f([{ isIntersecting: false }]); assert.ok(!t.atla.hasAttribute('data-kart-ekranda'));
-  gb(t).focus(); g.f([{ isIntersecting: false }, { isIntersecting: true }]);
-  assert.ok(t.atla.hasAttribute('data-kart-ekranda')); assert.ok(t.belge.activeElement === gb(t), 'başka yerdeki odağa dokunulmaz');
-  g.f([{ isIntersecting: false }]); assert.ok(!t.atla.hasAttribute('data-kart-ekranda'));
-  t.atla.focus(); g.f([{ isIntersecting: true }]);
+  assert.equal(t.gozcu.length, 1); const g = t.gozcu[0], b = gb(t);
+  assert.ok(!g.xs.includes(t.kart) && g.xs.includes(b)); assert.equal(g.s.rootMargin, '0px 0px -112px 0px');
+  const f = (...l) => g.f(l.map((v) => ({ target: b, isIntersecting: v })));
+  f(false); assert.ok(!t.atla.hasAttribute('data-kart-ekranda'));
+  b.focus(); f(false, true);
+  assert.ok(t.atla.hasAttribute('data-kart-ekranda')); assert.ok(t.belge.activeElement === b, 'başka yerdeki odağa dokunulmaz');
+  f(false); assert.ok(!t.atla.hasAttribute('data-kart-ekranda'));
+  t.atla.focus(); f(true);
   assert.ok(t.belge.activeElement === t.id('li-yy-h')); assert.equal(t.id('li-yy-h').odakSecenek.preventScroll, true);
   assert.match(CSS, /#li-arac-paylas\{display:none\}/); assert.match(CSS, /#li-arac-paylas:not\(\[data-kart-ekranda\]\)\{display:inline-flex/);
   const e = kur({ gozcu: false }); await bekleN(); assert.ok(!e.atla.hasAttribute('data-kart-ekranda'), 'gözcü yoksa düğme önceki gibi');
@@ -247,5 +248,5 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
 });
 
 test('?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm)', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f64', 'studyo-linkedin.js?v=f61', 'studyo-linkedin-yayin.js?v=f32']);
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f65', 'studyo-linkedin.js?v=f62', 'studyo-linkedin-yayin.js?v=f33']);
 });

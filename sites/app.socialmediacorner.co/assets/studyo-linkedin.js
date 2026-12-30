@@ -1570,6 +1570,7 @@ function formKatla(){
   function yaz(){
     var s=sonucta(),a=f.hasAttribute(s?'data-sonuc-acik':'data-form-acik'),k=ko.value.replace(/\s+/g,' ').trim();
     me.textContent=s&&k?T('Konu: ','Topic: ')+k:SAF.konuSatir(ko.value,EN);
+    me.hidden=a; /* dalga3a: form açıkken konu zaten alanında yazılı */
     dg.textContent=a?T('Formu gizle','Hide form'):s?T('Konu ve ayarlar','Topic & settings'):T('Formu göster','Show form');
     dg.setAttribute('aria-expanded',a?'true':'false');
     /* plan bilgisi alınamadı uyarısı (kabuk #st-kota-uyari) kapalı formun içinde kalır: başlığı satırın altında söylenir (#brif-kota ile aynı söz) */
