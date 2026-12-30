@@ -22,7 +22,7 @@ var AZ=S.azHareket();
 if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function'){krYok();return}
 var ctx={S:S,T:T,el:el,d:d,EN:EN,MOD:MOD,VID:VID,ikon:ikon,dugme:dugme,ipucuVer:ipucuVer,pasif:pasif,dby:dby,pasifMi:pasifMi,dk:dk,get DOGRULA(){return DOGRULA},tekil:tekil,tekilK:tekilK,get M(){return M},set M(v){M=v},get st(){return st},
 get R(){return R},bul:bul,oynatYaz:oynatYaz,sesOlustur:sesOlustur,grup:grup,guncelle:guncelle,hesapYolu:hesapYolu,girisYol:girisYol,$:$,AZ:AZ,get TURLER(){return TURLER},get MAXB(){return MAXB},nedenP:nedenP,
-get MESGUL_NEDEN(){return MESGUL_NEDEN},sureSoz:sureSoz,iki:iki,get marka(){return marka},proje:proje,sahneNo:sahneNo,boyut:boyut,slug:slug,indir:indir,bekle:bekle,ilk4:ilk4,sahneyeGit:sahneyeGit,slaytGit:slaytGit,
+get MESGUL_NEDEN(){return MESGUL_NEDEN},sureSoz:sureSoz,iki:iki,get marka(){return marka},proje:proje,sahneNo:sahneNo,boyut:boyut,slug:slug,indir:indir,bekle:bekle,ilk4:ilk4,get DURAK(){return DURAK},sahneyeGit:sahneyeGit,slaytGit:slaytGit,
 get sesTampon(){return sesTampon},get sesCtx(){return sesCtx},listeKur:listeKur,get PX(){return PX},get SK(){return SK},set SK(v){SK=v},stokVar:stokVar,stokKilit:stokKilit,denemeDurum:denemeDurum,denemeKalan:denemeKalan,
 get DENEME_BITTI(){return DENEME_BITTI},kilitSatir:kilitSatir,kaynakMetni:kaynakMetni,dis:dis,kunye:kunye,vidKunye:vidKunye,get DG(){return DG},set DG(v){DG=v},get DG_T(){return DG_T},set DG_T(v){DG_T=v},
 get YEREL_N(){return YEREL_N},set YEREL_N(v){YEREL_N=v},medyaTur:medyaTur,medyaAd:medyaAd,odakHedef:odakHedef,gorselYenile:gorselYenile,aramaMetni:aramaMetni,stokYonu:stokYonu,stokHata:stokHata,stokYayin:stokYayin,
@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f24','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -406,9 +406,8 @@ function qOk(v){v=typeof v==='string'?v.replace(/\s+/g,' ').trim():'';return Q_R
 /* sahne metninden ilk 4 anlamlı kelime (q yoksa seçicinin ön değeri) */
 var DURAK={};('ve ile bir bu şu o için da de mi ne çok gibi daha en her ama veya ya hem kadar sonra önce olan olarak nasıl neden artık bile siz sen biz ben size sana bize bizim sizin senin '+
   'the a an and or of to in on for with is are be your you it this that our we how why what from at by as not no more most').split(' ').forEach(function(w){DURAK[w]=1});
-/* dil: metnin dili sayfadan farklıysa ('en' = İngilizce stok sorgusu; Türkçe küçültme I → ı yapar) */
-function ilk4(t,dil){
-  var w=String(t||'').replace(/\*/g,' ').toLocaleLowerCase(dil||(EN?'en':'tr')).split(/[\s.,;:!?…"“”'’‘()\[\]{}\/|#@+=<>–—-]+/);
+function ilk4(t){
+  var w=String(t||'').replace(/\*/g,' ').toLocaleLowerCase(EN?'en':'tr').split(/[\s.,;:!?…"“”'’‘()\[\]{}\/|#@+=<>–—-]+/);
   return w.filter(function(x){return x.length>=3&&!DURAK[x]&&!/^\d+$/.test(x)}).slice(0,4).join(' ');
 }
 

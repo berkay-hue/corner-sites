@@ -10,12 +10,12 @@ const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const KU = oku("assets/studyo-kurgu.js"), KC = oku("assets/studyo-kurgu.css"), KD = oku("assets/kurgu-degis.js"), MO = oku("assets/studyo-motor.js");
 const islev = (src, ad) => { const a = src.indexOf("function " + ad + "("); assert.ok(a >= 0, ad); const s = src.indexOf("\n", a), ilk = src.slice(a, s); return ilk.endsWith("}") ? ilk : src.slice(a, src.indexOf("\n}", a) + 2); };
-const DURAK = KU.slice(KU.indexOf("var DURAK="), KU.indexOf("/* dil: metnin dili"));
+const DURAK = KU.slice(KU.indexOf("var DURAK="), KU.indexOf("function ilk4("));
 
 /* ---------- 1) stok araması (7.1) ---------- */
 function arama(EN, st) {
   const c = { EN, ctx: { st: { q: "", konu: "", taslak: null, ...st } } };
-  vm.runInNewContext([DURAK, islev(KU, "ilk4"), islev(KU, "aramaMetni"), islev(KD, "kisalt"), islev(KD, "slaytArama")].join("\n"), c);
+  vm.runInNewContext([DURAK, islev(KU, "aramaMetni"), islev(KD, "anlamli"), islev(KD, "kisalt"), islev(KD, "slaytArama")].join("\n"), c);
   return (s) => ({ ...c.slaytArama({ text: "", sub: "", ...s }) });
 }
 const KONU = {
@@ -24,6 +24,26 @@ const KONU = {
   en: ["5 practical steps to reduce cart abandonment in your online store", "How do small businesses plan a social media calendar?", "Ways to cut appointment cancellations at dental clinics", "Why a loyalty card works for your coffee shop",
     "A guide to building trust on LinkedIn for exporters", "The first 30 days of a new beauty salon", "AI in 3D", "Product photos that lower the return rate in e-commerce", "A summer menu announcement for restaurants", "7 ways for accounting offices to win clients"],
 };
+const ALTIN = [
+  [0,"Online mağazada sepet terkini azaltmak için 5 pratik adım","online mağazada sepet terkini"],
+  [0,"Instagram'da satış artırmanın yolları","ınstagram satış artırmanın yolları"],
+  [0,"LINKEDIN PROFİLİNİ güçlendir","lınkedın profilini güçlendir"],
+  [0,"Sepeti *geri* kazan","sepeti geri kazan"],
+  [0,"Metin 1","metin"],
+  [0,"Ne?",""],
+  [0,"5 practical steps to reduce cart abandonment","practical steps reduce cart"],
+  [0,"Don't lose your customers","don lose customers"],
+  [0,"",""],
+  [1,"Online mağazada sepet terkini azaltmak için 5 pratik adım","online mağazada sepet terkini"],
+  [1,"Instagram'da satış artırmanın yolları","instagram satış artırmanın yolları"],
+  [1,"LINKEDIN PROFİLİNİ güçlendir","linkedin profi̇li̇ni̇ güçlendir"],
+  [1,"Sepeti *geri* kazan","sepeti geri kazan"],
+  [1,"Metin 1","metin"],
+  [1,"Ne?",""],
+  [1,"5 practical steps to reduce cart abandonment","practical steps reduce cart"],
+  [1,"Don't lose your customers","don lose customers"],
+  [1,"",""],
+];
 const say = (q) => q.split(" ").filter(Boolean).length;
 test("1a) TR/EN 10'ar konuda arama en çok 4 kelime ve boş değil; slayt metninden, konudan ve başlıktan", () => {
   for (const [dil, l] of Object.entries(KONU)) {
@@ -32,18 +52,34 @@ test("1a) TR/EN 10'ar konuda arama en çok 4 kelime ve boş değil; slayt metnin
       assert.ok(say(r.q) >= 1 && say(r.q) <= 4, dil + " " + k + " → " + r.q); assert.equal(r.en, false); assert.equal(r.q, r.q.trim());
     }
   }
-  assert.equal(arama(false, { konu: KONU.tr[0] })({}).q, "online mağazada sepet terkini");
+  assert.equal(arama(false, { konu: KONU.tr[0] })({}).q, "Online mağazada sepet terkini");
   assert.equal(arama(true, { konu: KONU.en[0] })({}).q, "practical steps reduce cart");
-  assert.equal(arama(false, { konu: "AI ile 3D" })({}).q, "AI ile 3D", "anlamlı kelime yoksa metnin ilk kelimeleri");
+  assert.equal(arama(false, { konu: "AI ile 3D" })({}).q, "AI 3D", "3 harfli kelime yoksa 2 harfliler");
 });
 test("1b) sıra: slaytın sorgusu, slayt metni, taslak sorgusu, konu; İngilizce sorgu en=true ve bozulmadan 4 kelimeye iner", () => {
   const f = arama(false, { q: "INSTAGRAM INSIGHTS ON a big laptop screen", konu: "Konu cümlesi" });
   assert.deepEqual(f({ q: "coffee shop", text: "Kahve" }), { q: "coffee shop", en: true });
   assert.deepEqual(f({ q: "Team in a meeting" }), { q: "Team in a meeting", en: true }, "4 kelime olduğu gibi");
   assert.deepEqual(f({ q: "woman packing an online order in a small store" }), { q: "woman packing online order", en: true });
-  assert.deepEqual(f({ text: "Sepeti *geri* kazan" }), { q: "sepeti geri kazan", en: false });
-  assert.deepEqual(f({}), { q: "instagram insights big laptop", en: true }, "I → ı olmaz");
+  assert.deepEqual(f({ text: "Sepeti *geri* kazan" }), { q: "Sepeti geri kazan", en: false });
+  assert.deepEqual(f({}), { q: "INSTAGRAM INSIGHTS big laptop", en: true }, "ON durak kelime; yazım aynı");
   assert.deepEqual(arama(false, {})({}), { q: "", en: false }, "hiç metin yoksa boş");
+});
+test("1b2) kelimeler yazıldığı gibi kalır: I → ı ve İ → i̇ olmaz; ek, olumsuzluk, emoji ve yalnız durak kelimeli slayt", () => {
+  const tr = arama(false, { konu: "Kahve dükkânı" }), en = arama(true, { konu: "Coffee shop" });
+  assert.equal(tr({ text: "Instagram'da satış artırmanın yolları" }).q, "Instagram satış artırmanın yolları");
+  assert.equal(tr({ text: "LINKEDIN PROFİLİNİ güçlendir" }).q, "LINKEDIN PROFİLİNİ güçlendir");
+  assert.equal(tr({ text: "Influencer İLE BİR iş birliği" }).q, "Influencer birliği", "büyük harfli durak kelime de düşer");
+  assert.equal(en({ text: "İyi bir PROFİLİNİ hazırla" }).q, "İyi PROFİLİNİ hazırla", "İngilizce sayfada Türkçe metin");
+  assert.equal(en({ text: "Don't lose your customers" }).q, "lose customers"); assert.equal(en({ text: "You can’t skip Instagram’s rules" }).q, "skip Instagram rules");
+  assert.equal(tr({ text: "Ankara’dan 'kahve' siparişi" }).q, "Ankara kahve siparişi");
+  for (const t of ["🎉 🎉", "🎉🎉🎉", "Ne?", "10", "…"]) assert.equal(tr({ text: t }).q, "Kahve dükkânı", t);
+  assert.equal(tr({ text: "🎉Kampanya başladı🎉" }).q, "Kampanya başladı");
+  for (const f of [tr, en]) for (const t of ["Instagram", "IKEA", "İNDİRİM", "Influencer"]) assert.equal(f({ text: t }).q, t);
+});
+test("1b3) Video'nun kısaltması bu fazda değişmedi (gerçek ilk4, taban c890d15bf çıktıları)", () => {
+  const v = (EN) => { const c = { EN }; vm.runInNewContext(DURAK + "\n" + islev(KU, "ilk4"), c); return c.ilk4; }, tr = v(false), en = v(true);
+  for (const [f, t, b] of ALTIN) assert.equal((f ? en : tr)(t), b, t);
 });
 test("1c) düğmenin ikinci satırı ve seçici aynı işlevi kullanır; Video sırası eskisi gibi", () => {
   assert.ok(islev(KD, "degisYaz").includes("var q=VID?s.q||ilk4(s.text)||ilk4(s.sub)||ctx.st.q||ctx.st.konu||'':slaytArama(s).q;"));
@@ -71,6 +107,7 @@ test("2) stok seçicinin çıkışı her durumda Vazgeç / Cancel; sonuç duyuru
 test("3) yalnız yatay oranda numara ve ✓ küçük resmin altındaki satırda; dikey ve karede köşede", () => {
   const Y = ".kr-degis-serit[data-yon=yatay] ";
   assert.ok(KC.includes(Y + ".kr-degis-kare canvas{grid-column:1/-1}")); assert.ok(KC.includes(Y + ":is(.kr-degis-kno,.kr-degis-tik){position:static}")); assert.ok(KC.includes(Y + ".kr-degis-tik{grid-column:3;margin-block:calc(0px - var(--s1));margin-inline-end:calc(var(--s-px5) - var(--s1))}"), "✓ satırı büyütmez: şerit yüksekliği işaretlenince değişmez");
+  assert.ok(KC.includes(Y + ".kr-degis-kmet{grid-area:3/1/auto/-1}"), "başlık kendi satırında");
   assert.match(KC, /\n\.kr-degis-kno\{position:absolute;/); assert.match(KC, /\n\.kr-degis-tik\{position:absolute;/);
   assert.ok(islev(KD, "degisYaz").includes("setAttribute('data-yon',a[0]>a[1]?'yatay':a[0]<a[1]?'dikey':'kare')"));
 });
@@ -106,9 +143,9 @@ test("4c) alanı yalnız Görsel gönderir; motor yalnız durağan çizimde uygu
 });
 
 /* ---------- 5) ?v ---------- */
-test("5) ?v: studyo-kurgu.js f82, studyo-kurgu.css f36 (Görsel + Video), studyo-motor.js f11 (Blog dahil), tembel kurgu-degis.js f24", () => {
+test("5) ?v: studyo-kurgu.js f83, studyo-kurgu.css f37 (Görsel + Video), studyo-motor.js f12 (Blog dahil), tembel kurgu-degis.js f25", () => {
   const dort = ["gorsel.html", "video.html", "en/video.html", "en/visual.html"];
-  for (const p of dort) { const h = oku(p); for (const x of ["studyo-kurgu.js?v=f82", "studyo-kurgu.css?v=f36"]) assert.ok(h.includes(x), p + x); }
-  for (const p of [...dort, "blog.html", "en/blog.html"]) assert.ok(oku(p).includes("studyo-motor.js?v=f11"), p);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f24',"));
+  for (const p of dort) { const h = oku(p); for (const x of ["studyo-kurgu.js?v=f83", "studyo-kurgu.css?v=f37"]) assert.ok(h.includes(x), p + x); }
+  for (const p of [...dort, "blog.html", "en/blog.html"]) assert.ok(oku(p).includes("studyo-motor.js?v=f12"), p);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

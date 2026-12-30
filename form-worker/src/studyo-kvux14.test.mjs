@@ -205,10 +205,10 @@ test("kaynak: yardımcı küçük, CSP uyumlu (innerHTML/eval/satır içi stil y
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-motor.js f11 (Video, Görsel, Blog; TR + EN); eski f1–f9 hiçbir HTML'de kalmadı", () => {
+test("?v: studyo-motor.js f12 (Video, Görsel, Blog; TR + EN); eski f1–f9 hiçbir HTML'de kalmadı", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html", "blog.html", "en/blog.html"]) {
     const s = oku(h);
-    assert.equal(s.split('<script src="/assets/studyo-motor.js?v=f11" defer></script>').length - 1, 1, h);
+    assert.equal(s.split('<script src="/assets/studyo-motor.js?v=f12" defer></script>').length - 1, 1, h);
   }
   const gez = (d) => readdirSync(new URL(d, S), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));
   for (const f of gez("")) assert.ok(!/studyo-motor\.js\?v=f[1-9]"/.test(oku(f)), f);

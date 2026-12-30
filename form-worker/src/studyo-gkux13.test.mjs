@@ -107,7 +107,7 @@ test("b2) Alt satır 120 eşiği; Video notu '…' kesmesini de söyler; Görsel
 test("b3) metin motorun gerçek davranışıyla uyumlu: fit() minSize'a kadar küçültür, sığmazsa son satırı '…' ile keser (motor değişmedi)", () => {
   assert.ok(MO.includes("if (!test(hi)) { while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (test(mid)) lo = mid; else hi = mid - 1; } } else lo = hi;"), "ikili aramayla küçültme");
   assert.ok(MO.includes("if (L.length > maxN) { L = L.slice(0, maxN); cut = true; }") && MO.includes("ln.items.push({ t: '…', hl: false, x: ln.w, w: ew, j: toks.length });"), "sığmayınca '…'");
-  for (const h of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(h).includes("/assets/studyo-motor.js?v=f11"), "motor ?v aynı: " + h);
+  for (const h of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(h).includes("/assets/studyo-motor.js?v=f12"), "motor ?v aynı: " + h);
 });
 test("b4) KC: uyarı sayacı --ck-warn + kalın (renk görmeyen için de ayrışır), not --ck-warn ipucu yazısı; aşınca sayaç odak dışında da görünür; eski hata kuralı kurgu alanından kalktı", () => {
   assert.equal(kural(KC, ".kr-yazi .sayac.kr-sayac-uzun"), "color:var(--ck-warn);font-weight:var(--w-600)");
@@ -182,7 +182,7 @@ test("g1) ?v: studyo-kurgu.js f39 + studyo-kurgu.css f13 yalnız Görsel + Video
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f82"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f36"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f83"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f37"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });

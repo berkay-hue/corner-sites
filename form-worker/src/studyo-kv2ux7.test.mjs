@@ -60,7 +60,8 @@ class E {
   querySelectorAll(sel) { return this.hepsi().filter((e) => e.uyar(sel)); }
 }
 /* gk2ux7: Görsel aramayı ilk4 ile kısaltır; gerçek işlev KU'dan okunur (sahte "Metin N" slaytları anlamsız sayılır, konuya düşer) */
-const ILK4 = (() => { const c = { EN: false, r: null }, d = KU.match(/var DURAK=[^\n]*(?:\n(?!function)[^\n]*)*/)[0], i = KU.indexOf("function ilk4("); vm.runInNewContext(d + "\n" + KU.slice(i, KU.indexOf("\n}", i) + 2) + "\nr=ilk4;", c); return c.r; })();
+/* gk2ux7: Görsel araması gerçek durak kelimelerle; "metin" de eklenir ki "Metin N" slaytlarında sorgu konudan gelsin */
+const DURAK = (() => { const c = {}, i = KU.indexOf("var DURAK="); vm.runInNewContext(KU.slice(i, KU.indexOf("function ilk4(")), c); return { ...c.DURAK, metin: 1 }; })();
 class Dlg extends E {
   constructor(doc, cls) { super("dialog", doc, cls); this.open = false; }
   showModal() { this.open = true; }
@@ -92,7 +93,7 @@ function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu =
     KE: { aktarNot() {}, hataMetni: () => "x", ilerleYaz() {}, mesgul() {}, sure() {}, yerelBirak() {}, vidSekmeVar: () => false },
     R: { liste: null, degisB: opener }, TURLER: ["image/png", "image/jpeg", "image/webp"], MAXB: 5e6, YEREL_N: 0,
     boyut() {}, proje: () => ({}), medyaTur: (s) => (s.gorsel ? "foto" : "yok"), medyaAd: (t) => (t === "foto" ? T("Fotoğraf", "Photo") : T("Görselsiz · renk", "No media · colour")),
-    kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => !!stok, stokKilit: () => false, ilk4: (t) => (vid || /^Metin \d/.test(t || "") ? "" : ILK4(t)), tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))), tekilK: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))).toLocaleLowerCase("en-US"),
+    kunye: () => el("p"), vidKunye: () => el("p"), stokVar: () => !!stok, stokKilit: () => false, ilk4: () => "", DURAK, tekil: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))), tekilK: (i) => (vid ? T((i + 1) + ". sahne", "Scene " + (i + 1)) : T((i + 1) + ". slayt", "Slide " + (i + 1))).toLocaleLowerCase("en-US"),
     sahneyeGit: (i) => K.git.push(i), slaytGit() {}, oynatYaz() {}, gorselYenile() {}, guncelle() {}, vidBirak() {} };
   /* stok ucu: yanıt sırayla `stok` dizisinden; her istek K.istek'e yazılır */
   if (stok) {
@@ -252,9 +253,9 @@ test("e1) kurgu-degis.js kullanıcıya 'indirildi' / 'downloaded' demez (yorumla
 });
 
 /* ---------- f) ?v ---------- */
-test("f1) ?v: studyo-kurgu.css f36, studyo-kurgu.js f82 dört sayfada; kurgu-degis.js f24", () => {
+test("f1) ?v: studyo-kurgu.css f37, studyo-kurgu.js f83 dört sayfada; kurgu-degis.js f25", () => {
   for (const s of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
-    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f36", "studyo-kurgu.js?v=f82"], s);
+    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f37", "studyo-kurgu.js?v=f83"], s);
   }
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f24',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });

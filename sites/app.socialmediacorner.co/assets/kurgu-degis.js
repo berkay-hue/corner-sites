@@ -6,7 +6,7 @@ var MK=window.ckModul=window.ckModul||{};if(MK['kurgu-degis'])return;
 MK['kurgu-degis']={kur:function(ctx){
 var AZ=ctx.AZ,EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,aramaMetni=ctx.aramaMetni,baskaDugme=ctx.baskaDugme,baskaVideo=ctx.baskaVideo,bekle=ctx.bekle,boyut=ctx.boyut,d=ctx.d,dby=ctx.dby,
 denemeDurum=ctx.denemeDurum,denemeKalan=ctx.denemeKalan,dis=ctx.dis,dugme=ctx.dugme,el=ctx.el,gTercih=ctx.gTercih,girisYol=ctx.girisYol,gorselNesne=ctx.gorselNesne,gorselYenile=ctx.gorselYenile,guncelle=ctx.guncelle,iki=ctx.iki,
-ikon=ctx.ikon,ilk4=ctx.ilk4,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
+ikon=ctx.ikon,ilk4=ctx.ilk4,DURAK=ctx.DURAK,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
 odakHedef=ctx.odakHedef,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,proje=ctx.proje,sahneNo=ctx.sahneNo,sahneyeGit=ctx.sahneyeGit,slaytGit=ctx.slaytGit,slug=ctx.slug,stokHata=ctx.stokHata,stokKilit=ctx.stokKilit,
 stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,tekilK=ctx.tekilK,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
 var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,bildirKapat=KE.bildirKapat||function(){},hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
@@ -595,15 +595,20 @@ function sec(p,b){
   im.src=u;
 }
 /* gk2ux7 (7.1) Görsel ve karusel: arama slayttan en çok 4 anlamlı kelimeyle başlar (konu cümlesi uzun ve belirsiz sonuç getiriyordu).
-   Sıra: slaytın İngilizce sorgusu, slaytın metni, taslağın sorgusu, konu, başlık. Hiçbirinde anlamlı kelime yoksa ("AI", "3D") slayt metninin
-   ilk 4 kelimesi. en: sorgu İngilizce, stok ucuna lang=en gider */
-function kisalt(v){v=aramaMetni(v);return v.split(' ').length<=4?v:ilk4(v,'en')||v.split(' ').slice(0,4).join(' ')}
+   Sıra: slaytın İngilizce sorgusu, slaytın metni, taslağın sorgusu, konu, başlık. Hiçbirinde 3 harfli anlamlı kelime yoksa aynı sırayla 2 harfliler
+   ("AI", "3D"). en: sorgu İngilizce, stok ucuna lang=en gider */
+/* metnin ilk 4 anlamlı kelimesi, yazıldığı gibi (küçük harfe çevirmek "Instagram"ı "ınstagram" yapıyordu); ek ve olumsuzluk ("Instagram'da", "don't") atılır */
+function anlamli(t,enAz){
+  return String(t||'').normalize('NFC').replace(/[\p{L}]+n['’]t(?![\p{L}])/giu,' ').replace(/([\p{L}\p{N}])['’][\p{L}]+/gu,'$1 ').split(/[^\p{L}\p{M}\p{N}]+/u).filter(function(x){
+    return x.length>=(enAz||3)&&/\p{L}/u.test(x)&&!DURAK[x.toLocaleLowerCase('tr')]&&!DURAK[x.toLocaleLowerCase('en')]}).slice(0,4).join(' ');
+}
+function kisalt(v){v=aramaMetni(v);return v.split(' ').length<=4?v:anlamli(v)||v.split(' ').slice(0,4).join(' ')}
 function slaytArama(s){
   if(s.q)return {q:kisalt(s.q),en:true};
-  var st=ctx.st,q=ilk4(s.text)||ilk4(s.sub);if(q)return {q:q,en:false};
+  var st=ctx.st,q=anlamli(s.text)||anlamli(s.sub);if(q)return {q:q,en:false};
   if(st.q)return {q:kisalt(st.q),en:true};
   var ad=st.taslak&&st.taslak.title;
-  return {q:ilk4(st.konu)||ilk4(ad)||aramaMetni(s.text||s.sub||st.konu||ad).split(' ').slice(0,4).join(' '),en:false};
+  return {q:anlamli(st.konu)||anlamli(ad)||anlamli(s.text,2)||anlamli(s.sub,2)||anlamli(st.konu,2)||anlamli(ad,2),en:false};
 }
 function secici(i,tetik,tur){
   if(!ctx.st||!ctx.st.sahneler[i])return;
