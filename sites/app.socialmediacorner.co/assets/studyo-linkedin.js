@@ -1563,7 +1563,8 @@ function sesGrupKur(){
 function formKatla(){
   var f=$('#form'),b=f&&f.querySelector('.st-sayfa-bas'),du=$('#d-duvar'),ko=$('#konu'),o=$('.st-onizle'),an=$('#aktarim-not');
   if(!b||!du||!ko||!window.MutationObserver)return;
-  var sat=el('div','li-konu-satir'),me=el('p','li-konu-metin'),dg=el('button','btn btn-cizgi btn-kucuk li-konu-ac');
+  var sat=el('div','li-konu-satir'),me=el('p','li-konu-metin'),dg=el('button','btn btn-cizgi btn-kucuk li-konu-ac'),sn=el('p','not not-uyari li-konu-not');
+  var ek=false;sn.id='li-konu-not';sn.hidden=true;
   dg.type='button';dg.setAttribute('aria-controls','form');
   function sonucta(){return !!o&&du.hidden&&o.getAttribute('data-gorunum')==='sonuc'}
   function yaz(){
@@ -1571,7 +1572,11 @@ function formKatla(){
     me.textContent=s&&k?T('Konu: ','Topic: ')+k:SAF.konuSatir(ko.value,EN);
     dg.textContent=a?T('Formu gizle','Hide form'):s?T('Konu ve ayarlar','Topic & settings'):T('Formu göster','Show form');
     dg.setAttribute('aria-expanded',a?'true':'false');
-    if(s)dg.removeAttribute('aria-describedby');else dg.setAttribute('aria-describedby','duvar-baslik');
+    /* plan bilgisi alınamadı uyarısı (kabuk #st-kota-uyari) kapalı formun içinde kalır: başlığı satırın altında söylenir (#brif-kota ile aynı söz) */
+    var uy=$('#st-kota-uyari'),ub=$('#st-kota-uyari-b'),u=s&&!a&&!!uy&&!uy.hidden&&!!ub;
+    if(u&&!ek){ek=true;b.appendChild(sn)}
+    sn.hidden=!u;sn.textContent=u?ub.textContent+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):'';
+    if(s&&!u)dg.removeAttribute('aria-describedby');else dg.setAttribute('aria-describedby',u?'li-konu-not':'duvar-baslik');
   }
   function sonucAc(a){if(a)f.setAttribute('data-sonuc-acik','');else f.removeAttribute('data-sonuc-acik');yaz()}
   dg.addEventListener('click',function(){
@@ -1592,7 +1597,12 @@ function formKatla(){
     /* geniş ekranda yazarken ekran daralırsa form elin altından kapanmaz */
     f.addEventListener('focusin',function(e){if(sonucta()&&!b.contains(e.target)&&!f.hasAttribute('data-sonuc-acik'))sonucAc(true)});
     /* konu alanının notu (aktarım, açılamayan taslak) kapalı formda kaybolmaz */
-    if(an)new MutationObserver(function(){if(!an.hidden&&sonucta())sonucAc(true)}).observe(an,{attributes:true,attributeFilter:['hidden']});
+    if(an)new MutationObserver(function(){if(!an.hidden&&sonucta())sonucAc(true)}).observe(an,{attributes:true,attributeFilter:['hidden'],childList:true});
+    /* uyarı ilk hatada, bu olaydan hemen sonra kurulur: o zaman izlenmeye başlar */
+    var iz=null;d.addEventListener('studyo:hak',function(){setTimeout(function(){
+      var u=$('#st-kota-uyari');if(u&&u!==iz){iz=u;new MutationObserver(yaz).observe(u,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true})}
+      yaz();
+    },0)});
   }
   /* ekran 1024'ü geçince (tablet döner, pencere büyür) satır CSS ile kalkar ve tarayıcı odağı bazen olaydan önce, bazen sonra body'ye bırakır:
      odak düğmedeyken kaybolduysa duvar başlığına (form kilitli), sonuçta konuya geçer. Kullanıcı kendisi çıktıysa (düğme görünürken blur) dokunulmaz.
@@ -1733,8 +1743,10 @@ S.kaydet({
   yuk:[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[10,'Hikâye, liste ve görüş taslakları yazılıyor…','Writing story, list and opinion drafts…'],[22,'Son kontroller yapılıyor…','Running final checks…'],[36,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
   goster:function(r,q,o){
     st.q=q;st.tonlar=[];st.ds=r.drafts.slice(0,3).map(function(x){return {angle:x.angle,text:typeof x.text==='string'?x.text:''}});
-    /* dalga1e: ≤1023'te form kapalı başlar; kabuk görünümü değiştirip başlığa kaydırmadan önce (formKatla satırı yeniler) */
-    $('#form').removeAttribute('data-sonuc-acik');
+    /* dalga1e: ≤1023'te form kapalı başlar; kabuk görünümü değiştirip başlığa kaydırmadan önce (formKatla satırı yeniler). Taslak geç geldiyse
+       ve kullanıcı o sırada formun alanlarındaysa açık kalır: odak kaybolmaz */
+    var kf=$('#form'),ka=d.activeElement;
+    kf.toggleAttribute('data-sonuc-acik',!!(o&&o.geri)&&kf.contains(ka)&&!kf.querySelector('.st-sayfa-bas').contains(ka));
     st.i=0;st.acik=false;geriHepsiKapat();st.tids=[];rfIptal();if(st.duzen)duzenBitir();
     /* L14: geri getirilen kayıtta elle değişen sekmenin sunucu metni (x.sunucu) korunur: kuyruk notu ve düzenlendi işareti kalır */
     st.ilk=st.ds.map(function(x,n){var y=r.drafts[n];return o&&o.geri&&y&&typeof y.sunucu==='string'?y.sunucu:x.text});st.sunucu=st.ilk.slice();
