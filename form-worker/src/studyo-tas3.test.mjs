@@ -22,14 +22,14 @@ test('tas3 ızgara: üst şerit + sahne + panel; yükseklik pencereye sığar, �
   assert.ok(!/#icerik#icerik#icerik/.test(CSS), 'kimlik en çok iki kez yinelenir');
 });
 test('tas3 açılış: 112 px biçim şeridi + 600 px gönderi (≥1800 680); eski boş durum listesi sahnede görünmez, kısa pencerede konu 88 px', () => {
-  assert.match(T3, /#d-bos \.ts-sahne\[data-tur=linkedin\]\{[^}]*grid-template:60px minmax\(0,1fr\) 44px\/112px minmax\(0,1fr\)/);
+  assert.match(T3, /#d-bos \.ts-sahne\[data-tur=linkedin\]\{[^}]*grid-template:60px minmax\(0,1fr\) 44px\/var\(--lk-serit\) minmax\(0,1fr\)/);
   assert.ok(T3.includes('#d-bos .ts-gonderi{grid-area:2/2;place-self:center;width:min(100%,600px)}'));
   assert.match(T3, /@media \(min-width:1800px\)\{\s*#d-bos \.ts-gonderi,body\[data-ts-sonuc\] #icerik #li-panel>\*\{width:min\(100%,680px\)\}/);
   assert.ok(T3.includes('#icerik #d-bos>:is(.st-simge,.st-ornekler){display:none}'));
   assert.ok(T3.includes('@media (min-width:1024px) and (max-height:920px){#form #konu{height:88px;min-height:88px}}'));
 });
 test('tas3 sonuç: taslak şeridi | taslak | paylaş; taslak kendi sütununda kayar; Paylaş tek başına üstte 48 px (telefonda 52)', () => {
-  assert.match(T3, /#d-sonuc:not\(\[hidden\]\)\{[^}]*grid-template:auto minmax\(0,1fr\) auto\/calc\(112px \+ var\(--s6\)\) minmax\(0,1fr\) var\(--ts-panel\)/);
+  assert.match(T3, /#d-sonuc:not\(\[hidden\]\)\{[^}]*grid-template:auto minmax\(0,1fr\) auto\/calc\(var\(--lk-serit\) \+ var\(--s6\)\) minmax\(0,1fr\) var\(--ts-panel\)/);
   assert.match(T3, /#d-sonuc>#li-panel\{[^}]*overflow-y:auto/);
   assert.ok(T3.includes('#d-sonuc .li-yy-gonder{order:-1;width:100%;min-height:48px}') && T3.includes('#d-sonuc .li-yy-gonder{min-height:52px}'));
 });
