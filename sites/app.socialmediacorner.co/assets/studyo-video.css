@@ -511,7 +511,7 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta{font:var(--f-i
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k:has(.kr-cerceve[data-aspect="16:9"])>.kr-serit{--kr-sutun:2}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-kare{height:var(--s-px120);overflow:visible}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k:has(.kr-cerceve[data-aspect="16:9"]) .kr-kare{height:var(--s-px84)}
-  /* dalga3b: 8+ sahnede sütun artar, kare küçülür (hedef ≥44 px): 12 sahne 3-6 satır yerine 2 (16:9 4) */
+  /* dalga3b: 8+ sahnede sütun artar, kare küçülür (hedef ≥44 px): 12 sahne 3-6 satır yerine 2 (1:1 3, 16:9 4) */
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-serit:has(>li:nth-child(11)){--kr-sutun:6}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-serit:has(>li:nth-child(11)) .kr-kare{height:calc(var(--s-px120) - var(--s4))}
   body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k:has(.kr-cerceve[data-aspect="4:5"])>.kr-serit:has(>li:nth-child(8)){--kr-sutun:5}

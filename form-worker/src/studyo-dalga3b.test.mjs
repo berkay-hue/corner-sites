@@ -58,7 +58,8 @@ class E {
   constructor(tag, cls, K) { this.tagName = String(tag).toUpperCase(); this.className = cls || ""; this.K = K; this.cocuk = []; this.parentNode = null; this.oz = {}; this._t = ""; this._g = false; this.style = { setProperty() {} }; }
   get classList() { const e = this, l = () => e.className.split(/\s+/).filter(Boolean); return { contains: (x) => l().includes(x), add(...x) { e.className = [...new Set([...l(), ...x])].join(" "); }, remove(...x) { e.className = l().filter((y) => !x.includes(y)).join(" "); }, toggle(x, v) { (v ?? !l().includes(x)) ? this.add(x) : this.remove(x); } }; }
   canli() { for (let e = this; e; e = e.parentNode) { const a = e.oz["aria-live"] || (e.oz.role === "status" ? "polite" : ""); if (a) return a !== "off" ? e : null; } return null; }
-  gizliMi() { for (let e = this; e; e = e.parentNode) if (e._g) return true; return false; }
+  gizliMi() { for (let e = this; e; e = e.parentNode) if (e._g || (e.tagName === "DETAILS" && !e.open)) return true; return false; }
+  closest(s) { for (let e = this; e; e = e.parentNode) if (e.tagName === s.toUpperCase()) return e; return null; }
   duyur(m) { const c = this.canli(); if (m && c && this.K.kur && !this.gizliMi()) this.K.duy.push(m); }
   get hidden() { return this._g; } set hidden(v) { const once = this._g; this._g = !!v; if (once && !v && this.oz.role === "status") this.duyur(this.textContent); }
   get textContent() { return this._t + this.cocuk.map((c) => c.textContent).join(""); }
@@ -71,16 +72,16 @@ class E {
   querySelector(s) { return this.hepsi().find((e) => (s[0] === "." ? e.classList.contains(s.slice(1)) : e.tagName === s.toUpperCase())) || null; }
   querySelectorAll() { return []; }
 }
-async function sesTuru({ en = false, hata = null, tasma = 1 } = {}) {
+async function sesTuru({ en = false, hata = null, tasma = 1, hedef = 0, kart = true } = {}) {
   const K = { duy: [], toast: [], durum: [], kur: false }, el = (t, c, m) => { const e = new E(t, c, K); if (m != null) e.textContent = m; return e; };
   const T = en ? (a, b) => b : (a) => a, body = el("body");
   const d = { body, activeElement: null, createElement: (t) => el(t), createTextNode: (m) => el("#text", "", m), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
-  const st = { mesgul: false, iptal: null, oynat: null, ses: { acik: true, id: en ? "en-US-Kadin" : "tr-TR-Kadin", rid: "", ridSon: 0 }, sahneler: [{ text: "a", secs: 3 }, { text: "b", secs: 3 }] }, R = {};
+  const st = { hedef, mesgul: false, iptal: null, oynat: null, ses: { acik: true, id: en ? "en-US-Kadin" : "tr-TR-Kadin", rid: "", ridSon: 0 }, sahneler: [{ text: "a", secs: 3 }, { text: "b", secs: 3 }] }, R = {};
   const durum = (m) => { K.durum.push(m); K.duy.push(m); };
   const window = { Studyo: {} };
   const dugme = (c, ik, m) => el("button", c, m);
-  const ctx = { EN: en, MOD: "video", VID: true, T, d, el, dugme, ikon: () => el("svg"), pasif() {}, pasifMi: () => false, dby() {}, nedenP: () => null, ipucuVer() {}, bul: (l, id) => l.find((x) => x.id === id) || null,
-    grup: (ad, b, ic) => { const g = el("details"); g.appendChild(el("summary", null, b)); g.appendChild(ic); return g; }, dk: String, sn: String, tekil: (i) => i + 1 + ". sahne", girisYol: () => "/giris", hesapYolu: () => "/hesap",
+  const ctx = { EN: en, DOGRULA: en ? "Verify your email." : "E-postanı doğrula.", MOD: "video", VID: true, T, d, el, dugme, ikon: () => el("svg"), pasif() {}, pasifMi: () => false, dby() {}, nedenP: () => null, ipucuVer() {}, bul: (l, id) => l.find((x) => x.id === id) || null,
+    grup: (ad, b, ic) => { const g = el("details"); g.open = kart; g.appendChild(el("summary", null, b)); g.appendChild(ic); return g; }, dk: String, sn: String, tekil: (i) => i + 1 + ". sahne", girisYol: () => "/giris", hesapYolu: () => "/hesap",
     guncelle: () => ks.sesYaz(), oynatYaz() {}, vidSureBak() {}, sesSureUzat() {}, zamanda() {}, ozetYaz() {}, kayitZamanla() {}, sesOlustur() {},
     S: { durum, toast: (m) => { K.toast.push(m); K.duy.push(m); }, azHareket: () => true, hak: () => ({ plan: "basic" }), oturumJeton: () => "tok", mesgulAyar() {} },
     M: { videoFormat: () => ({ ext: "mp4" }), audioContext: () => ({ state: "running", decodeAudioData: (ab, ok) => ok({ duration: tasma, length: 1, sampleRate: 1, numberOfChannels: 1 }) }) }, get st() { return st; }, get R() { return R; } };
@@ -123,13 +124,25 @@ test("madde 5: 15 sn uyarısı, iptal, kapalı servis, hak bitti ve genel hata b
   }
 });
 
+test("madde 5: Ses kartı kapalıyken (not satırı çizilmez) uyarılar #durum'dan tam bir kez okunur", async () => {
+  for (const en of [false, true]) for (const [ad, sec] of [["giriş", { hata: { error: "login_required", s: 401 } }], ["doğrulama", { hata: { error: "email_unverified" } }], ["kapalı servis", { hata: { error: "tts_kapali" } }], ["15 sn", { tasma: 16 }], ["taşma", { tasma: 8, hedef: 6 }]]) {
+    const o = await sesTuru({ en, kart: false, ...sec });
+    assert.equal(o.K.durum.length, 1, ad + " " + JSON.stringify(o.K.durum));
+    assert.deepEqual(o.K.duy, o.K.durum, ad); assert.ok(o.K.durum[0], ad);
+    const a = await sesTuru({ en, ...sec });
+    assert.equal(a.K.durum.length, 0, ad + ": kart açıkken not satırı okur"); assert.ok(a.K.duy.length >= 1, ad);
+  }
+  const b = await sesTuru({ kart: false });
+  assert.deepEqual(b.K.duy, ["Sesli önizleme hazır."]);
+});
+
 test("madde 5: sonraki değişiklikte ipucu yine okunur (canlı bölge kapalı kalmaz)", async () => {
   const o = await sesTuru(); o.K.duy.length = 0;
   o.ks.sesNot("deneme"); assert.equal(o.R.sesNot.getAttribute("aria-live"), "polite"); assert.deepEqual(o.K.duy, ["deneme"]);
 });
 
 test("?v: dalga3b dosyaları TR ve EN sayfalarda yeni sürümde", () => {
-  for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f54"), p); assert.ok(!h.includes("studyo-video.css?v=f53"), p); }
-  for (const p of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-kurgu.js?v=f93") && h.includes("studyo-kurgu-ses.js?v=f20"), p); assert.ok(!/studyo-kurgu\.js\?v=f92|studyo-kurgu-ses\.js\?v=f19/.test(h), p); }
-  assert.ok(KU.includes("'kurgu-ses-ui.js':'f6'"));
+  for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f55"), p); assert.ok(!h.includes("studyo-video.css?v=f54"), p); }
+  for (const p of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-kurgu.js?v=f94") && h.includes("studyo-kurgu-ses.js?v=f21"), p); assert.ok(!/studyo-kurgu\.js\?v=f9[23]|studyo-kurgu-ses\.js\?v=f(19|20)/.test(h), p); }
+  assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'"));
 });

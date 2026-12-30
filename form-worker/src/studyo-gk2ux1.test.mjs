@@ -164,6 +164,6 @@ test("11.1, 12.2) boşluklar s2/s3; kütüphane satırının yeri notla ve not g
   assert.ok(k[1].includes(":has(>.st-gorsel-not[hidden])>.st-bolum{--gs-kut-h:calc(16px + 2.25rem);margin-bottom:calc(var(--s2) + var(--gs-kut-h))}"));
 });
 test("?v: sayfalar yeni sürümleri çağırır", () => {
-  for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f52", "studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f93", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
-  for (const h of [oku("video.html"), oku("en/video.html")]) for (const v of ["studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f93", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
+  for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f52", "studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f94", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
+  for (const h of [oku("video.html"), oku("en/video.html")]) for (const v of ["studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f94", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
 });

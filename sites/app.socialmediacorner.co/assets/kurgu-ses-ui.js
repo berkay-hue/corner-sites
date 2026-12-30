@@ -79,7 +79,7 @@ function sesOlustur(){
     if(ctx.st!==bu)return;
     KS.SES.sus=true;
     if(e&&e.kod==='iptal'){if(!ctx.st.ses.acik)return;sesNot('');S.durum(T('Seslendirme iptal edildi.','Voiceover cancelled.'));return}
-    if(e&&e.kod==='tts_kapali'){KS.SES.durum='kapali';ctx.st.ses.acik=false;sesNot(sesHata(e));guncelle();return}
+    if(e&&e.kod==='tts_kapali'){KS.SES.durum='kapali';ctx.st.ses.acik=false;sesNot(sesHata(e));sesDuyur(sesHata(e));guncelle();return}
     if(e&&e.kod==='ses_hak_yok'){KS.SES.hakYok=true;if(e.plan)KS.SES.hakPlan=String(e.plan);if(typeof e.kalan==='number')sesKalanYaz(e.kalan);sesNot('');S.durum(sesHata(e));return}
     if(e&&e.kod==='hak_onay_gerek'){bu.ses.rid='';bu.ses.ridSon=0;sesNot('');S.durum(T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'));return}
     if(e&&(e.kod==='ses_oturum_bitti'||e.kod==='rid_gecersiz')){bu.ses.rid='';bu.ses.ridSon=0;bu.ses.yeniden=true;sesNot('');S.durum(sesHata(e));return}
@@ -95,9 +95,9 @@ function sesOlustur(){
     }
   });
 }
-/* dalga3b: tur sonu tek kanaldan okunur. Not satırı canlı bölge; görünüyorsa kendisi okur, hata kutusu açıkken (not gizli) #durum okur.
+/* dalga3b: tur sonu tek kanaldan okunur. Not satırı canlı bölge; görünüyorsa kendisi okur, hata kutusu açıkken (not gizli) ya da Ses kartı kapalıyken #durum okur.
    Tur biterken sesYaz'ın yazdığı ipucu ve hak bitti paneli görünür ama okunmaz (KS.SES.sus) */
-function sesDuyur(m){if(!ctx.R.sesNot||ctx.R.sesNot.hidden)S.durum(m)}
+function sesDuyur(m){var n=ctx.R.sesNot,k=n&&n.closest('details');if(!n||n.hidden||(k&&!k.open))S.durum(m)}
 /* kvux6 (DG-B2, Y4): seslendirme sürerken kabuk bilir: sayfadan çıkışta "Seslendirme sürüyor…" onayı, brif "Yeniden üret" pasif.
    İşaret döngünün sonunda kalkar; kurgu yeniden kurulup seslendirme durdurulduysa da (sesDur → SES.iptal boş) kalkar, yeni tur sürüyorsa kalmaz */
 function sesIsaret(x){if(typeof S.mesgulAyar==='function')S.mesgulAyar('ses',x)}
