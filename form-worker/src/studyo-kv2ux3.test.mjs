@@ -133,7 +133,7 @@ test("bas 6.2) dar ekranda duvar varken form yerine tek satır; konu boşsa yaln
 test("yalnız Video: ortak studyo-medya.js Görsel'de bu işlevi çağırmaz; satır içi stil ve HTML dizesi yok; ?v TR + EN", () => {
   assert.equal(MD.split("videoForm()").length, 3); assert.match(MD, /if\(MOD==='video'&&form&&window\.MutationObserver\)videoForm\(\);/);
   assert.doesNotMatch(kes(MD, "function videoForm()"), /\.style\b|innerHTML|insertAdjacentHTML/);
-  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f48")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
+  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f49")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
   for (const p of ["gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-medya.js?v=ap29"), p); assert.ok(!h.includes("studyo-video.css"), p); }
 });
 

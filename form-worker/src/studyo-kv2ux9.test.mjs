@@ -7,7 +7,7 @@ import vm from "node:vm";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
-const K = oku("assets/studyo-kabuk.js"), SC = oku("assets/studyo.css"), VC = oku("assets/studyo-video.css"), LC = oku("assets/studyo-linkedin.css");
+const K = oku("assets/studyo-kabuk.js"), SC = oku("assets/studyo.css"), VC = oku("assets/studyo-video.css"), LC = oku("assets/studyo-linkedin.css"), B = oku("assets/studyo-blog.js"), L = oku("assets/studyo-linkedin.js");
 const temiz = (c) => c.replace(/\/\*[\s\S]*?\*\//g, "");
 function kes(src, bas) {
   const i = src.indexOf("\n" + bas); assert.ok(i >= 0, "bulunamadı: " + bas);
@@ -134,6 +134,23 @@ test("6) düğmesiz sade not: boş eylem kutusu yok; ağ notu kalkınca sayfanı
   b.tikla(); b.tikla(); assert.equal(n, 1); assert.equal(b.getAttribute("aria-busy"), "true");
 });
 
+test("6b) sayfanın kendi notu (Blog'da yarıda kalan taslak, LinkedIn'de Geçmiş eki) aynı kutuda: simge, metin, düğme; Blog'unki yeni sonuçta kalkar (TR + EN)", () => {
+  for (const en of [false, true]) {
+    const o = notKur({ en }), S = { T: (a, e) => (en ? e : a), aktarimNot: o.f.not }; let girdi = 0;
+    class Event { constructor(t) { this.type = t; } }
+    const konu = o.bul("konu"); konu.dispatchEvent = () => girdi++;
+    const ctx = { S, T: S.T, $: o.$, Event }; vm.runInNewContext(kes(B, "function bekleyenNot(") + "\nthis.f=bekleyenNot;", ctx);
+    ctx.f(" Kafe "); assert.equal(o.form.children[0], o.n); assert.equal(o.n.className, "ck-uyari ck-uyari--bilgi");
+    assert.deepEqual(parca(o.n.children[1]), ["ck-uyari__metin", "ck-uyari__eylem"]);
+    const b = o.n.children[1].children[1].children[0]; assert.equal(b.className, "btn btn-cizgi btn-kucuk"); assert.equal(b.type, "button"); assert.equal(b.textContent, en ? "Write again on the same topic" : "Aynı konuyla yeniden yaz");
+    b.tikla(); assert.equal(konu.value, "Kafe"); assert.equal(girdi, 1); assert.equal(o.belge.activeElement, konu); assert.equal(o.n.hidden, true);
+    ctx.f(""); assert.deepEqual(parca(o.n.children[1]), ["ck-uyari__metin"]); assert.equal(o.n.hidden, false); o.f.bitir(); assert.equal(o.n.hidden, true);
+    o.f.not("Ek açıldı."); o.f.bitir(); assert.equal(o.n.hidden, false, "kalıcı not üretimden sonra da doğru");
+  }
+  assert.ok(/durum:durum,aktarimNot:aktarimNot,/.test(K)); assert.ok(L.includes("S.aktarimNot(m);S.durum(m)"));
+  for (const s of [B, L]) assert.ok(!/aktarim-not'\)[^;]*;[^]{0,80}n\.textContent=[^']/.test(s), "gri satıra elle yazım yok");
+});
+
 /* ---------- 5 + 6) kaydedilemedi ---------- */
 function kayitKur(h, en = false) {
   const o = dom(), p = o.og("p", "son-not"), kb = o.og("span", "kayit-bilgi"); p.className = "ck-meta son-not"; p.appendChild(kb); o.belge.body.appendChild(p);
@@ -167,7 +184,7 @@ test("6) duvar ve hata çıkışı ile not düğmesi: 44 px, okunur kenar, ≤60
   assert.ok(!LC.includes("#aktarim-not"), "LinkedIn'e özel kopya kalktı"); assert.ok(temiz(VC).includes(".son-not.ck-uyari"), "Video şeridinde uyarı kendi satırında");
 });
 
-test("?v: studyo-kabuk.js f73 ve studyo.css f57 bütün stüdyo sayfalarında (TR + EN)", () => {
+test("?v: studyo-kabuk.js f74 ve studyo.css f58 bütün stüdyo sayfalarında (TR + EN)", () => {
   for (const h of ["index", "blog", "video", "gorsel", "en/index", "en/blog", "en/video", "en/visual"]) { const s = oku(h + ".html");
-    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f73"], h); assert.match(s, /studyo\.css\?v=f57"/, h); }
+    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f74"], h); assert.match(s, /studyo\.css\?v=f58"/, h); }
 });

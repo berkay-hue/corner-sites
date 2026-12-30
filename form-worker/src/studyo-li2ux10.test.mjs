@@ -135,7 +135,7 @@ function taslakKur({ yanit, uygula = () => true, search = "?taslak=555&x=1", en 
     URLSearchParams, window: { innerWidth: 1280, ckOdak: null }, durum: (m) => k.durum.push(m), koruK: (x, f) => f(), hesapYol: () => "/hesap/giris", oturumJeton: () => "t", oturumSina() {},
     al: (u) => { k.al.push(u); return yanit(k.al.length); }, sonYedek: () => false, taslakMetaAl: (x) => x.meta || {}, medyaYerel: () => null, dilAl: () => "tr", sonOku: () => null, gecBekBitir() {}, formAyar() {}, sonYaz() {},
     sonUygula: () => { k.uygula++; return D.kartVar = uygula(k.uygula); } };
-  vm.runInNewContext(["var TASLAK_RE=", "function urlTaslak(", "function urlTaslakSil(", "function uyariSimge(", "function aktarimUst(", "function aktarimNot(", "function aktarimDuyur(", "function aktarimBitir(", "var ARAC=", "function aracKind(", "function taslakArac(", "function taslakAcilamadi(", "function baslikOdak(", "function taslakAc("].map((b) => kes(K, b)).join("\n") +
+  vm.runInNewContext(["var TASLAK_RE=", "function urlTaslak(", "function urlTaslakSil(", "function uyariSimge(", "function aktarimUst(", "function aktarimNot(", "function aktarimDuyur(", "function aktarimBitir(", "function aktarimBirak(", "var ARAC=", "function aracKind(", "function taslakArac(", "function taslakAcilamadi(", "function baslikOdak(", "function taslakAc("].map((b) => kes(K, b)).join("\n") +
     "\nthis.f={ac:taslakAc,url:urlTaslak,bitir:aktarimBitir};", ctx);
   return { ...o, n, h, k, D, loc, f: ctx.f, dugme: () => { const c = []; (function gez(x) { for (const y of x.children) { if (/^(A|BUTTON)$/.test(y.tagName)) c.push(y); gez(y); } })(n); return c; } };
 }
@@ -145,7 +145,7 @@ test("7) ağ hatası: 'Yeniden dene' çıkar, ?taslak= adreste kalır; ikinci de
   assert.equal(o.f.url(), "555"); assert.equal(o.loc.search, "?taslak=555&x=1", "okumak silmez");
   o.f.ac("555"); await mikro();
   assert.equal(o.loc.search, "?taslak=555&x=1"); assert.equal(o.n.hidden, false);
-  assert.match(o.n.textContent, /^Taslak şu an açılamadı\. Bağlantını kontrol edip tekrar dene\.Yeniden dene$/);
+  assert.match(o.n.textContent, /^Taslak şu an açılamadı\. Bağlantını kontrol edip yeniden dene\.Yeniden dene$/);
   const [b] = o.dugme(); assert.equal(b.id, "aktarim-tekrar"); assert.equal(b.className, "btn btn-cizgi btn-kucuk");
   b.focus(); b.tikla(); b.tikla(); assert.equal(b.getAttribute("aria-busy"), "true"); await mikro();
   assert.equal(o.k.al.length, 2, "çift tık tek istek"); assert.equal(o.k.uygula, 1); assert.equal(o.loc.search, "?x=1"); assert.equal(o.n.hidden, true); assert.equal(o.belge.activeElement, o.h);
@@ -170,6 +170,20 @@ test("7c) üretim sürerken düşen istek: düğmesiz ağ notu sonuç gelince ad
 test("7d) istek düşmeden yeni sonuç ekrana geldiyse ağ notu hiç yazılmaz", async () => {
   let red; const o = taslakKur({ yanit: () => new Promise((_, r) => { red = r; }) }); o.f.ac("555"); o.D.kartVar = true; red({ kod: "genel" }); await mikro();
   assert.equal(o.n.hidden, true); assert.deepEqual(o.k.durum, []); assert.equal(o.loc.search, "?x=1");
+});
+test("7f) 'Yeniden dene' beklerken yeni sonuç geldiyse not kalkar; odak silinen düğmedeyse sonuç başlığına geçer, başka yerdeyse çalınmaz (yanıt gelse de düşse de)", async () => {
+  for (const duser of [false, true]) for (const odakta of [true, false]) {
+    let ok, red; const o = taslakKur({ yanit: (i) => (i === 1 ? Promise.reject({ kod: "genel" }) : new Promise((a, b) => { ok = a; red = b; })) }); o.f.ac("555"); await mikro();
+    const b = o.dugme()[0], baska = o.og("button"); o.belge.body.appendChild(baska); (odakta ? b : baska).focus(); b.tikla();
+    o.D.kartVar = true; if (duser) red({ kod: "genel" }); else ok(TASLAK); await mikro();
+    assert.equal(o.n.hidden, true); assert.equal(o.k.uygula, 0, "yeni sonucun üstüne yazılmaz"); assert.equal(o.belge.activeElement, odakta ? o.h : baska);
+  }
+});
+test("7g) 'bulunamadı', 'açılamadı' ve 'başka araç' notları yeni sonuç gelince kalkar (kv2ux9 inceleme)", async () => {
+  const blog = { ok: true, draft: { ...TASLAK.draft, platform: "blog" } };
+  for (const s of [{ yanit: () => Promise.reject({ kod: "not_found" }) }, { yanit: () => Promise.resolve(TASLAK), uygula: () => false }, { yanit: () => Promise.resolve(blog) }]) {
+    const o = taslakKur(s); o.f.ac("555"); await mikro(); assert.equal(o.n.hidden, false); o.f.bitir(); assert.equal(o.n.hidden, true); assert.equal(o.n.textContent, "");
+  }
 });
 test("7e) yeniden denemede taslak gelir ama ekrana çizilemezse meşgul düğme kalmaz: 'açılamadı' + Geçmiş + kod", async () => {
   const o = taslakKur({ uygula: () => false, yanit: (i) => (i === 1 ? Promise.reject({ kod: "genel" }) : Promise.resolve(TASLAK)) }); o.f.ac("555"); await mikro();

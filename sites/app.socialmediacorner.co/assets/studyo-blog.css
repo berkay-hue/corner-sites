@@ -61,10 +61,6 @@
    "Markdown kopyala" (studyo-blog-yayin.js birincilYaz #uret'e btn-ink verir: panel.js onu aday saymaz). Pasif/meşgul görünüm studyo.css'te kalır */
 .bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
 @media (hover:hover) and (pointer:fine){.bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
-/* byux2 (byux1 inceleme #7): yarıda kalan taslak notunun tek eylemi metnin altında, sola hizalı; masaüstünde ≥ 32 px, dokunmada 44; gri notta düğme olarak okunsun diye --edge kenar + --surface dolgu */
-.bl-sayfa #aktarim-not:not([hidden]):has(>.btn){display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
-.bl-sayfa #aktarim-not>.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol));border-color:var(--edge);background:var(--surface)}
-@media (hover:hover) and (pointer:fine){.bl-sayfa #aktarim-not>.btn-kucuk:hover{background:var(--yuzey-hover)}}
 
 /* --- tuval --- */
 #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{position:static;top:auto;min-width:0;padding:var(--s4);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1px) 0 0/16px 16px}

@@ -408,7 +408,7 @@ test("4.4) grup içi aralık --s2 ve gizli grup gizli kalır; eylemler arası --
 });
 
 /* ---------- ?v ---------- */
-test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f48, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
-  for (const [css, tr, en] of [["studyo-video.css?v=f48", "video", "video"], ["studyo-gorsel.css?v=f44", "gorsel", "visual"], ["aivideo.css?v=f71", "ai-video", "ai-video"], ["editor.css?v=f29", "editor", "editor"]])
+test("?v: studyo-kurgu-yayin.js f39 (8 sayfa), studyo-video.css f49, studyo-gorsel.css f37, aivideo.css f71, editor.css f29; TR + EN", () => {
+  for (const [css, tr, en] of [["studyo-video.css?v=f49", "video", "video"], ["studyo-gorsel.css?v=f45", "gorsel", "visual"], ["aivideo.css?v=f71", "ai-video", "ai-video"], ["editor.css?v=f29", "editor", "editor"]])
     for (const p of [tr + ".html", "en/" + en + ".html"]) for (const v of [css, "studyo-kurgu-yayin.js?v=f41"]) assert.equal(oku(p).split("/assets/" + v + '"').length - 1, 1, p + " " + v);
 });

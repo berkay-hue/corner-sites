@@ -498,13 +498,13 @@ test("7 değişmeyenler + ?v: cms.js f36 (Otomatik blog TR + EN), studyo-blog.cs
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f44")/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f55")/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f55"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f56")/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
   }
   assert.deepEqual([js, sb, cc], [2, 4, 2]);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
   assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f55"/);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f56"/);
 });
 
 /* inceleme #2–#6 */

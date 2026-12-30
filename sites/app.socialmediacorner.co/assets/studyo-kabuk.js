@@ -1357,7 +1357,7 @@ function urlTaslak(){var v='';
   v=v.trim();if(TASLAK_RE.test(v))return v;urlTaslakSil();return ''}
 function urlTaslakSil(){try{var q=new URLSearchParams(location.search);if(!q.has('taslak')&&!q.has('draft'))return;q.delete('taslak');q.delete('draft');
   var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}}
-/* gkux1: ek = {href, metin} (taslağın kendi aracına ya da Geçmiş'e çıkış; li2ux10 CK-24: ikincil düğme), {tekrar} ("Yeniden dene"), {ag} (ağ hatası notu: sonuç gelince aktarimBitir gizler) ya da {kod} (kit ck-durum__kod; kod yalnız burada) */
+/* gkux1: ek = {href, metin} (taslağın kendi aracına ya da Geçmiş'e çıkış; li2ux10 CK-24: ikincil düğme), {tekrar} ("Yeniden dene"), {eylem:{metin,tikla}} (sayfanın kendi düğmesi), {ag, gecici} (yeni sonuç gelince geçersizleşen not: aktarimBitir gizler) ya da {kod} (kit ck-durum__kod; kod yalnız burada) */
 /* kv2ux9 (8.1): not konu alanının altında kayboluyordu; formun üstünde kit bilgi kutusu (simge, metin, kod, eylem). Sayfa başlığı ve çekmece
    başlığı yerinde kalır. Not yalnız gerekiyorsa taşınır: yeniden denemede düğmedeki odak düşmez */
 function aktarimUst(n){if(!form)return;var y=form.firstElementChild;while(y&&(y===n||/(^| )st-(cek|sayfa)-bas( |$)/.test(y.className))){if(y===n)return;y=y.nextElementSibling}form.insertBefore(n,y)}
@@ -1368,15 +1368,18 @@ function aktarimNot(m,giris,ek){var n=$('#aktarim-not');if(!n)return;
   if(ek&&ek.kod)g.appendChild(el('span','ck-durum__kod',T('Kod: ','Code: ')+ek.kod));
   if(giris){var a=el('a','btn btn-cizgi btn-kucuk',T('Giriş yap','Sign in'));a.href=hesapYol(false);e.appendChild(a)}
   if(ek&&ek.href){var l=el('a','btn btn-cizgi btn-kucuk',ek.metin);l.href=ek.href;e.appendChild(l)}
+  if(ek&&ek.eylem){var y=el('button','btn btn-cizgi btn-kucuk',ek.eylem.metin);y.type='button';y.addEventListener('click',ek.eylem.tikla);e.appendChild(y)}
   if(ek&&ek.tekrar){var b=el('button','btn btn-cizgi btn-kucuk',T('Yeniden dene','Try again'));b.type='button';b.id='aktarim-tekrar';
     b.addEventListener('click',function(){if(b.getAttribute('aria-busy')==='true')return;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');ek.tekrar()});e.appendChild(b)}
   if(e.firstChild)g.appendChild(e);n.appendChild(g);
-  D.agNot=ek&&ek.ag?m:'';n.hidden=false}
+  D.agNot=ek&&(ek.ag||ek.gecici)?m:'';n.hidden=false}
 /* gkux6 (DG-A4-1 notu): Geçmiş'ten açma notu ekran okuyucuya da bir kez söylenir (#durum; not canlı bölge değil, hidden→görünür geçişi
    güvenilir okunmaz). Başka araç ve "açılamadı" yolları durum()'u zaten kendileri çağırır (gkux1 inceleme #6) */
 function aktarimDuyur(m,giris,ek){aktarimNot(m,giris,ek);durum(m)}
-/* li2ux10: ekrana sonuç geldi; adresteki taslak ve ağ hatası notu (düğmeli ya da düğmesiz) geçersizdir; başka notlara dokunulmaz */
+/* li2ux10: ekrana sonuç geldi; adresteki taslak ve geçici not (ağ hatası, bulunamadı, başka araç, yarıda kalan taslak) geçersizdir; başka notlara dokunulmaz */
 function aktarimBitir(){urlTaslakSil();var n=$('#aktarim-not');if(n&&D.agNot&&n.textContent.indexOf(D.agNot)===0){n.textContent='';n.hidden=true;if(aktarimSinif!==null)n.className=aktarimSinif}D.agNot=''}
+/* kv2ux9 inceleme: "Yeniden dene" beklerken yeni sonuç geldiyse not kalkar; odak silinen düğmedeyse sonuç başlığına geçer */
+function aktarimBirak(){var t=$('#aktarim-tekrar'),o=!!t&&d.activeElement===t;aktarimBitir();if(o)baslikOdak()}
 function geriYukle(){if(!sonAcik()||!form)return;var id=urlTaslak();if(id){taslakAc(id);return}
   if(aktarildi||D.view==='duvar'||D.kartVar||D.mesgul)return;var k=sonOku();if(k)sonUygula(k,new Date(k.ts).toISOString())}
 /* sessiz: duyuruyu çağıran yapar (Geri al bildirimi kendi canlı bölgesidir, O5; yerel kopya yedeğinde kendi metni) */
@@ -1425,12 +1428,12 @@ function sonYedek(id){if(D.mesgul||D.kartVar||D.view==='duvar')return false;var 
 function taslakAcilamadi(id,x,kod){
   var a=x?taslakArac(x):'',bu=aracKind(cfg&&cfg.kind);
   if(a&&bu&&a!==bu&&ARAC[a]){var orn=ORNEK_KIP&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)),ad=T(ARAC[a][2]+' aracında aç','Open it in '+ARAC[a][3]);
-    aktarimNot(T('Bu taslak başka bir araçta üretildi.','This draft was made with another tool.'),false,{href:ARAC[a][EN?1:0]+'?taslak='+id+(orn?'#ornek':''),metin:ad});
+    aktarimNot(T('Bu taslak başka bir araçta üretildi.','This draft was made with another tool.'),false,{href:ARAC[a][EN?1:0]+'?taslak='+id+(orn?'#ornek':''),metin:ad,gecici:1});
     durum(T('Bu taslak başka bir araçta üretildi. ','This draft was made with another tool. ')+ad+'.');return}
   if(sonYedek(id))return;
   /* yeniden denemek işe yaramaz: yol Geçmiş'e döner (kayıt satırındaki "Geçmişi aç" ile aynı adres ve ad) */
   var m=T('Taslak bu sayfada açılamadı.','The draft couldn’t be opened on this page.');
-  aktarimNot(m,false,{href:EN?'/en/hesap/history':'/hesap/gecmis',metin:T('Geçmişi aç','Open History'),kod:kod});durum(m)}
+  aktarimNot(m,false,{href:EN?'/en/hesap/history':'/hesap/gecmis',metin:T('Geçmişi aç','Open History'),kod:kod,gecici:1});durum(m)}
 /* gkux1 (Y3): Geçmiş'teki taslak yerel son taslağın yerine geçer. Yerelde daha yeni ve farklı (başka taslak ya da farklı kurgu) bir
    son taslak varsa açılış hemen uygulanır ve "Geri al" bildirimi verilir (O6, sonTemizle kalıbı); Geri al yerel taslağı (medyasıyla)
    ekrana ve kayda geri koyar. Kit bildirimi yoksa eski davranış (yalnız açılış). */
@@ -1466,10 +1469,10 @@ function gecmisGeriAl(y){var ck=window.ck;if(!ck||typeof ck.toast!=='function')r
 /* zorla: sayfa modülü (blog bekleyen yoklaması) eski geri getirilmiş sonucun yerine yeni taslağı açar */
 /* zorla: sayfanın kendi "taslağı aç" yolu (Blog); adresteki ?taslak='a dokunmaz */
 function taslakAc(id,zorla){
-  var bit=zorla?function(){}:urlTaslakSil,gecmis={href:EN?'/en/hesap/history':'/hesap/gecmis',metin:T('Geçmişi aç','Open History')};
+  var bit=zorla?function(){}:urlTaslakSil,gecmis={href:EN?'/en/hesap/history':'/hesap/gecmis',metin:T('Geçmişi aç','Open History'),gecici:1};
   if(!oturumJeton()){aktarimDuyur(T('Geçmiş’teki taslağı açmak için giriş yap.','Sign in to open the draft from your History.'),true);return}
   al('/app/drafts/'+id,12000).then(function(j){
-    if(D.mesgul||(D.kartVar&&!zorla)){var t=$('#aktarim-tekrar');if(!D.mesgul)aktarimBitir();else if(t){t.removeAttribute('aria-busy');t.removeAttribute('aria-disabled')}return}
+    if(D.mesgul||(D.kartVar&&!zorla)){var t=$('#aktarim-tekrar');if(!D.mesgul)aktarimBirak();else if(t){t.removeAttribute('aria-busy');t.removeAttribute('aria-disabled')}return}
     bit();var x=j&&j.draft;if(!x||typeof x.body!=='string'){olmadi(null);return}
     var dr=null;if(typeof cfg.taslakCevir==='function'){try{dr=cfg.taslakCevir(x)}catch(e){dr=null}}
     else if(x.platform===cfg.kind){if(cfg.kind==='blog'){var i=x.body.indexOf('\n\n');dr=i>0?{title:x.body.slice(0,i).replace(/^#+\s*/,'').trim(),meta:'',text:x.body.slice(i+2)}:{title:'',meta:'',text:x.body}}else dr={text:x.body}}
@@ -1491,8 +1494,8 @@ function taslakAc(id,zorla){
     if(c==='not_found'){bit();aktarimDuyur(T('Taslak bulunamadı ya da 3 günlük saklama süresi doldu.','The draft wasn’t found, or its 3-day storage has ended.'),false,gecmis)}
     /* üretim sürerken düğme yok; ekranda yeni sonuç varsa eski taslağın ağ hatası söylenmez (yanıt geldiğinde de uygulanmaz) */
     else if(D.mesgul)aktarimDuyur(T('Taslak şu an açılamadı; biraz sonra sayfayı yenile.','The draft couldn’t be opened right now; refresh the page in a moment.'),false,{ag:1});
-    else if(D.kartVar&&!zorla)aktarimBitir();
-    else aktarimDuyur(T('Taslak şu an açılamadı. Bağlantını kontrol edip tekrar dene.','The draft couldn’t be opened right now. Check your connection and try again.'),false,{ag:1,tekrar:function(){taslakAc(id,zorla)}})}
+    else if(D.kartVar&&!zorla)aktarimBirak();
+    else aktarimDuyur(T('Taslak şu an açılamadı. Bağlantını kontrol edip yeniden dene.','The draft couldn’t be opened right now. Check your connection and try again.'),false,{ag:1,tekrar:function(){taslakAc(id,zorla)}})}
 }
 function medyaYerel(id){return jsonOku('studyo-medya-'+id)}
 function medyaYerelYaz(id,m){if(m==null)depo('studyo-medya-'+id,null);else try{localStorage.setItem('studyo-medya-'+id,JSON.stringify(m))}catch(e){}}
@@ -1796,7 +1799,7 @@ window.Studyo={
   stokKullan:function(id){return post('/gen/stock/use',id?{id:id}:{},10000).then(function(r){if(r&&r.stock_trial){stokDenemeAl(r.stock_trial);if(r.stock_trial.used>=r.stock_trial.limit)D.stock=false}return r},function(e){if(e&&e.stock_trial)stokDenemeAl(e.stock_trial);if(e&&e.trial_used)D.stock=false;throw e})},
   /* AI Video F5: tek Turnstile yükleyicisi paylaşılır (aivideo.js #turnstile kutusunu kendisi kurar) */
   ts:{al:tsAl,sifirla:tsSifirla},
-  hakYaz:hakYaz,brif:brifYaz,brifYaz:brifYaz,uretEtiket:uretEtiket,formAc:function(){formAc(konu)},planlaYaz:planlaYaz,kancaDegis:kancaDegis,olay:olay,hata:hataIsle,kopyala:kopyala,toast:toast,durum:durum,dil:dilAl,T:T,goster:goster,
+  hakYaz:hakYaz,brif:brifYaz,brifYaz:brifYaz,uretEtiket:uretEtiket,formAc:function(){formAc(konu)},planlaYaz:planlaYaz,kancaDegis:kancaDegis,olay:olay,hata:hataIsle,kopyala:kopyala,toast:toast,durum:durum,aktarimNot:aktarimNot,dil:dilAl,T:T,goster:goster,
   D:D,el:el,$:$,$$:$$,depo:depo,oturumDepo:oturumDepo,yenMetin:yenMetin,cp:cp,azHareket:azHareket,
   /* ortak görsel yardımcıları (Görselli/Görselsiz; yukarıdaki blok) */
   gorselSecim:gorselSecim,stokDurum:stokDurum,hakHataMetni:hakHataMetni,hakTekrarDugme:hakTekrarDugme,hakTekrarKoy:hakTekrarKoy,
