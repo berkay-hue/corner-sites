@@ -285,6 +285,8 @@ body[data-studyo="video"] #icerik #d-duvar .cikis{padding:var(--s3) 0 0;border:0
    Yeri baştan ayrılır: işareti studyo-gorsel-erken.js açılıştaki hak yanıtından yazar, kabuk hakkı öğrenince (duvarla aynı karede) kaldırır; yukarıdaki
    kural aynı sırayı sürdürür. Boylar duvarın kapsam, dil ve genişliğe göre ölçülen boyudur. İskelet süstür: ekran okuyucuya bir şey söylemez */
 @media (max-width:1023px){
+  /* dalga1f: hak yoldayken alttaki boş önizleme çizilmez; duvar alttan taşınmaz, tepede doğar (CLS .69 -> .003; studyo-gorsel-erken.js) */
+  html[data-gs-bekle] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}
   html[data-gs-duvar]{--vd-duvar-h:521px}
   html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden]){order:-1;position:relative}
   html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle>#d-bos{display:none}
@@ -429,6 +431,18 @@ body[data-studyo="video"] #icerik .st-brif-bedel{background:var(--renk-akim-16)}
   body[data-studyo="video"] #icerik .st-brif-bilgi{flex-basis:100%}
   body[data-studyo="video"] #icerik .st-brif-eylem{flex:1 1 auto}
   body[data-studyo="video"] #icerik .st-brif-eylem .st-brif-d{flex:1 1 0}
+}
+/* dalga1f, 320: brif düğmeleri metne göre pay alır ("Regenerate · 1 credit" kenara dayanıyordu) */
+@media (max-width:359px){
+  body[data-studyo="video"] #icerik .st-brif-eylem .st-brif-d{flex:1 1 auto;padding-inline:var(--s2);gap:var(--s1)}
+  body[data-studyo="video"] #icerik .st-brif-bedel{margin-left:var(--s0)}
+}
+/* <390 sürgü 28-98 px kalıyordu: süre altına iner, satır boyu aynı */
+@media (max-width:389px){
+  body[data-studyo="video"] #icerik .kr-kontrol{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-columns:auto;grid-auto-flow:column}
+  body[data-studyo="video"] #icerik .kr-kontrol>*{grid-row:1}
+  body[data-studyo="video"] #icerik .kr-kontrol>.kr-kaydir{grid-column:2;align-self:start;width:100%;margin-block:calc(0px - var(--s2)) var(--s2)}
+  body[data-studyo="video"] #icerik .kr-kontrol>.kr-saat{grid-column:2;place-self:end center;pointer-events:none}
 }
 
 /* ---------- 7 · sonuç: koyu sahne + düzenleme kartları ---------- */

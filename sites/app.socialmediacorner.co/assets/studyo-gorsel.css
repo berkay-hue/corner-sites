@@ -199,8 +199,9 @@ body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::after{content
 /* gkux16 inceleme 4 (gk2ux1: iç boşluk her genişlikte aynı): ≤560 dar segmentte "Carousel (5–10 slides)" iç boşluğa yapışıyordu (320'de metin 141 px, alan 139); iç boşluk daralır,
    büyük yazıda metin iki satıra ortalanarak sarar (kit nowrap'ı yalnız burada; chatbot.css C1 kalıbı). Metinler K1 gereği aynı. */
 body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"]{min-height:44px;padding:var(--ck-s4) var(--ck-s8);font-weight:var(--ck-fw-orta);white-space:normal;text-align:center}
-/* gk2ux1: 336 px panelde eş sütun İngilizce karusel adını iki satıra kırıyordu; >560'ta sütunlar metne göre, iki ad da tek satır */
-@media (min-width:561px){body[data-studyo=gorsel] .gs-bicim .ck-seg--tam{grid-auto-columns:auto}}
+/* gk2ux1: 336 px panelde eş sütun İngilizce karusel adını iki satıra kırıyordu; sütunlar metne göre, iki ad da tek satır.
+   dalga1f: aynı kırılma 320-360'ta da vardı (sütun 141-161 px); kural artık her genişlikte. */
+body[data-studyo=gorsel] .gs-bicim .ck-seg--tam{grid-auto-columns:auto}
 /* gk2ux1: panelin düğme sıfırlaması kit katmanını eziyordu (seçili olmayan metin mürekkep, 400); öteki iki segmentle aynı */
 @media not (forced-colors:active){body[data-studyo=gorsel] .gs-bicim .ck-seg>[role="radio"]:not([aria-checked="true"],:hover){color:var(--ck-mute)}}
 /* Faz 8 C3: örnek rozeti ortak 20px kalıbında (studyo.css .kr-rozet: 0 8px, 12/500); yalnız konum burada */

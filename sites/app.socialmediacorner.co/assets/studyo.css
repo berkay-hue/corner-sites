@@ -1165,7 +1165,7 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 
 /* A4: ses, teklif ve stok diyaloğu ≤560 alt levha (≤520 tam ekran kuralını ve ses-dlg genişliğini ezer); büyütme tam ekran kalır */
 @media (max-width:560px){
-  dialog.ses-dlg,dialog#teklif,dialog.kr-stok-dlg{width:100%;max-width:none;height:auto;max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  dialog.ses-dlg,dialog#teklif,dialog.kr-stok-dlg{width:100%;max-width:none;height:fit-content;max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
   dialog.kr-stok-dlg{height:calc(100dvh - var(--s5))}
   dialog.ses-dlg>.dlg,dialog#teklif>.dlg,dialog.kr-stok-dlg>.dlg{height:auto;max-height:inherit;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px));border-radius:var(--r-xl) var(--r-xl) 0 0}
   dialog.kr-stok-dlg>.dlg{height:100%}

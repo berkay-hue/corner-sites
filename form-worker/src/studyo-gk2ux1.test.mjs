@@ -136,7 +136,7 @@ test("inceleme 3) aria-describedby yalnız görünen parçaları okutur; hatanı
 });
 test("inceleme 2, 4, 5, 7) Biçim 44 px ve tek satır; sayaç ipucunun satırında sağda; forced-colors'ta ek alt çizgi yok", () => {
   assert.match(kural(G + '.gs-bicim .ck-seg>[role="radio"]'), /^min-height:44px;/);
-  assert.ok(GC.includes("@media (min-width:561px){" + G + ".gs-bicim .ck-seg--tam{grid-auto-columns:auto}}"));
+  assert.equal(kural(G + ".gs-bicim .ck-seg--tam"), "grid-auto-columns:auto"); /* dalga1f: her genişlikte; 320-360 EN iki satıra düşüyordu */
   assert.equal(kural(G + "#form .st-alt>*"), "grid-area:1/1"); assert.equal(kural(G + "#form .st-alt>#konu-sayac"), "justify-self:end");
   assert.equal(kural(G + "#form .st-alt:is([data-sayac],:has(>:is(.sayac-yakin,.sayac-uyari)))>#gs-konu-ipucu"), "visibility:hidden");
   assert.ok(GC.includes("@media not (forced-colors:active){" + G + '.gs-bicim .ck-seg>[role="radio"][aria-checked="true"]{'));
@@ -164,6 +164,6 @@ test("11.1, 12.2) boşluklar s2/s3; kütüphane satırının yeri notla ve not g
   assert.ok(k[1].includes(":has(>.st-gorsel-not[hidden])>.st-bolum{--gs-kut-h:calc(16px + 2.25rem);margin-bottom:calc(var(--s2) + var(--gs-kut-h))}"));
 });
 test("?v: sayfalar yeni sürümleri çağırır", () => {
-  for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f50", "studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f92", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
+  for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f52", "studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f92", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
   for (const h of [oku("video.html"), oku("en/video.html")]) for (const v of ["studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f92", "studyo-kurgu-ek.js?v=f48"]) assert.ok(h.includes(v), v);
 });
