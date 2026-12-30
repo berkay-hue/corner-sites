@@ -734,12 +734,5 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 }
 
 /* ================= li2ux10 · kabuk mesajları =================
-   Boş görsel notu yer tutmaz. Kayıt uyarısı (ck-uyari) başlığa yapışmaz. Açılamayan taslağın çıkışı ("Tekrar dene", "Geçmişi aç",
-   "Blog aracında aç") cümlenin altında, dokunma boyunda; telefonda tam genişlik. */
+   Boş görsel notu yer tutmaz. Kayıt uyarısının boşluğu ve açılamayan taslağın çıkış düğmesi ortak yerde: studyo.css (kv2ux9). */
 #gorsel-not:empty{display:none}
-.st-sonuc-ust .son-not.ck-uyari{margin-block-start:var(--s2)}
-#aktarim-not>.btn{min-height:var(--dokunma);border-color:var(--edge)}
-#aktarim-not:not([hidden]):has(>.btn){display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
-@media (max-width:600px){
-  #aktarim-not>.btn{width:100%}
-}

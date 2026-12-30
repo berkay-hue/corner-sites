@@ -146,16 +146,14 @@ test("a6) forced-colors: gönder ButtonFace/ButtonText/ButtonText kenar, pasif G
   assert.ok(fc.includes(".bl-sayfa .bl-yayin .bl-yy-rozet{border:1px solid CanvasText}"));
 });
 
-test("a7) byux1'den kalanlar: kart içi bağlantı ≥ --hedef; iskelet iç kart değil, düzeyler ayrışır; 'Aynı konuyla yeniden yaz' ≥ 32 px ve metnin altında", () => {
+test("a7) byux1'den kalanlar: kart içi bağlantı ≥ --hedef; iskelet iç kart değil, düzeyler ayrışır; 'Aynı konuyla yeniden yaz' düğmesinin özel kuralı yok (kabuk notu)", () => {
   assert.equal(kural(yayinB, ".bl-sayfa .bl-yayin .bl-yy-bag", 1), "color:inherit;text-decoration:underline;text-underline-offset:2px");
   assert.ok(yayinB.includes(".bl-sayfa .bl-yayin .bl-yy-bag{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}"));
   assert.equal(kural(bolum1, ".bl-sayfa .bl-isk.isk-kart"), "gap:var(--s6);margin-top:var(--s2);padding:0;border:0;border-radius:0");
   assert.match(kural(bolum1, ".bl-sayfa .bl-isk>.isk-satir:first-child .isk-bas"), /height:var\(--s7\)/);
   assert.match(kural(bolum1, ".bl-sayfa .bl-isk>.isk-satir+.isk-satir .isk-bas"), /height:var\(--s5\)/);
   assert.ok(ST.includes(".isk-sat{height:var(--s3)}"), "gövde satırı 12 px (s7 32 > s5 20 > s3 12)");
-  assert.equal(kural(bolum1, ".bl-sayfa #aktarim-not:not([hidden]):has(>.btn)"), "display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)");
-  assert.equal(kural(bolum1, ".bl-sayfa #aktarim-not>.btn-kucuk"), "min-height:max(var(--ck-h-sm),var(--kontrol));border-color:var(--edge);background:var(--surface)");
-  assert.ok(bolum1.includes("@media (hover:hover) and (pointer:fine){.bl-sayfa #aktarim-not>.btn-kucuk:hover{background:var(--yuzey-hover)}}"), "üstüne gelince yüzey değişir");
+  assert.ok(!bolum1.includes("#aktarim-not>.btn") && !bolum1.includes("#aktarim-not:not("), "kv2ux9: not kabuğun kit kutusunda; düğme ölçüsü ve hover studyo.css'te");
 });
 
 test("a8) kapsam: 1. bölüm ve yayın kartı kuralları yalnız Blog yazısı seçicileri (.bl-*/#uret değil .bo-*); satır içi stil yok", () => {
@@ -242,7 +240,7 @@ test("c) ?v: studyo-blog.css f30 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; b
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f54"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
     yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f20"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);

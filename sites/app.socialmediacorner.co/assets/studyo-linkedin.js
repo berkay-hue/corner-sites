@@ -1264,11 +1264,10 @@ function ekKur(){
         if(!ek.donen)return;ek.donen=null;
         var id=eid;
         ekGetir(id).then(function(k){
-          var m,n=$('#aktarim-not');
+          var m;
           if(k){mkKaynak('medya');mkSec(k);m=T('Hazırladığın medya “Kendi medyan” bölümünde seçildi; taslak oluşunca gönderiye eklenir.','The media you made is selected under “Your media”; it is attached to the post when the draft is ready.')}
           else m=T('Hazırladığın medya bu tarayıcıda duruyor. Bir gönderi taslağı oluşturunca “Medya ekle” ile ekleyebilirsin.','The media you made is kept in this browser. Once you create a post draft, you can attach it with “Add media”.');
-          if(n){n.textContent=m;n.hidden=false}
-          S.durum(m);
+          S.aktarimNot(m);S.durum(m);
         });
       },0);
     }

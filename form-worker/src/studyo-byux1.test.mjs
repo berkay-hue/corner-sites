@@ -105,7 +105,7 @@ test("a) iskelet: kapsayıcı div.bl-isk.isk-kart aria-hidden (isk sınıfı yok
     assert.equal((k[1].match(/<div class="isk-satir"><div>/g) || []).length, 4, ad + ": 4 grup");
     const y = h.match(/id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">(.*?)<\/svg>/);
     assert.equal(y[1], '<path d="M12 5v14M5 12h14"/>', ad + ": + simgesi");
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f40" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f20" defer></script>'), ad + " ?v");
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f20" defer></script>'), ad + " ?v");
     assert.ok(!/studyo-blog\.js\?v=f(1[3-9]|20)"|studyo-blog-yayin\.js\?v=f[1-9]"/.test(h), ad + ": eski ?v yok");
   }
 });
@@ -126,7 +126,9 @@ function kurB({ en = false, depo = {}, oturum = null, motor = null } = {}) {
     cp: (s) => Array.from(String(s || "")).length, mesgulAyar() {}, sonGuncelle() {}, medyaKaydet() {}, olay() {},
     depo(a, v) { if (arguments.length > 1) { if (v == null) delete depo[a]; else depo[a] = v; return; } return depo[a] ?? null; },
     toast(m) { k.toast.push(m); }, durum(m) { k.durum.push(m); }, kopyala(t, ok) { k.pano.push(t); ok(); },
-    oturumJeton: () => oturum, al() { k.al++; return new Promise(() => {}); }, taslakAc() {}, stokSrc: () => "", stokDurum: () => "kapali",
+    oturumJeton: () => oturum, al() { k.al++; return new Promise(() => {}); }, taslakAc() {},
+    /* kabuğun notu (gerçeği studyo-kv2ux9.test.mjs'te): metin + sayfanın düğmesi */
+    aktarimNot(m, giris, ek) { const n = b.querySelector("#aktarim-not"); k.not = ek; n.textContent = m; if (ek.eylem) { const y = el("button", "btn btn-cizgi btn-kucuk", ek.eylem.metin); y.type = "button"; y.addEventListener("click", ek.eylem.tikla); n.appendChild(y); } n.hidden = false; }, stokSrc: () => "", stokDurum: () => "kapali",
   };
   const URLs = { createObjectURL: (x) => { k.ind.push(x); return "blob:x"; }, revokeObjectURL() {} };
   const ctx = { Studyo: S, document: doc, Event: class { constructor(t) { this.type = t; } }, Blob, URL: URLs, setTimeout, clearTimeout, Promise, Array, Math, String, Number, JSON, Date, Object, RegExp, Error };
@@ -222,8 +224,8 @@ test("b7) yarıda kalan taslak: kısa not + tek eylem 'Aynı konuyla yeniden yaz
     const b = kurB({ en, depo }); b.basla(); await bekle(5);
     const n = b.$("#aktarim-not"), dg = n.querySelector("button");
     assert.equal(n.hidden, false);
-    assert.equal(n.textContent, en ? "Your previous draft wasn’t finished (you left the page). Write again on the same topic" : "Önceki taslağın tamamlanmadı (sayfadan ayrılmıştın). Aynı konuyla yeniden yaz");
-    assert.equal(dg.className, "btn btn-cizgi btn-kucuk"); assert.equal(dg.type, "button");
+    assert.equal(n.textContent, en ? "Your previous draft wasn’t finished (you left the page).Write again on the same topic" : "Önceki taslağın tamamlanmadı (sayfadan ayrılmıştın).Aynı konuyla yeniden yaz");
+    assert.equal(b.k.not.gecici, 1, "yeni yazı gelince kalkar"); assert.equal(dg.className, "btn btn-cizgi btn-kucuk"); assert.equal(dg.type, "button");
     const konu = b.$("#konu"); let girdi = 0; konu.addEventListener("input", () => girdi++);
     dg.click();
     assert.equal(konu.value, "Kafe sadakat programı"); assert.equal(girdi, 1); assert.equal(b.doc.activeElement, konu);

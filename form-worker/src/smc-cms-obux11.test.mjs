@@ -489,7 +489,7 @@ test("6 CSS: önizleme tipografisi, kontrol satırı .bo-sayfa altında (blog.ht
   assert.doesNotMatch(JS, /\.style\.|setAttribute\('style'/);
 });
 
-test("7 değişmeyenler + ?v: cms.js f36 (Otomatik blog TR + EN), studyo-blog.css f50 (4 sayfa), cms.css f21 aynen; eski f35 / f49 hiçbir HTML'de yok; pinler", () => {
+test("7 değişmeyenler + ?v: cms.js f36 (Otomatik blog TR + EN), studyo-blog.css f49 (4 sayfa), cms.css f21 aynen; eski f35 / f49 hiçbir HTML'de yok; pinler", () => {
   assert.match(JS, /var PRO_CAGRI=L\('Pro’ya geç · 3\.299 TL\/ay, KDV dahil','Upgrade to Pro · \$79\/mo, VAT included'\);/);
   /* Esc'nin bugünkü davranışı: kit zinciri yoksa panel keydown, varsa ckOdak.aciklik (ikisi de birak üzerinden kapat) */
   assert.match(JS, /panel\.addEventListener\('keydown',function\(e\)\{if\(e\.key!=='Escape'\|\|e\.defaultPrevented\|\|panel\.hidden\|\|\(window\.ckOdak&&window\.ckOdak\.aciklik\)\)return;e\.preventDefault\(\);birak\(/);
@@ -498,13 +498,13 @@ test("7 değişmeyenler + ?v: cms.js f36 (Otomatik blog TR + EN), studyo-blog.cs
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f44")/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f54")/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f54"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f56")/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
   }
   assert.deepEqual([js, sb, cc], [2, 4, 2]);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
   assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f54"/);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f56"/);
 });
 
 /* inceleme #2–#6 */

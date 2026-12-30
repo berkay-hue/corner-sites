@@ -309,12 +309,12 @@ test("8 değişmeyenler + ?v: cms.js f38, cms.css f23 (Otomatik blog TR + EN), s
   let js = 0, cc = 0, sb = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f44")/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=(?!f23")/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f54")/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f54"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f44")/, p); assert.doesNotMatch(h, /\/assets\/cms\.css\?v=(?!f23")/, p); assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f56")/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
   assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f54"/);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f56"/);
   /* değişmeyenler: hak/plan/kilit dizeleri ve PRO_CAGRI, satır içi stil / innerHTML yok, yeni kurallarda amber ve !important yok */
   for (const x of ["PLAN_KILIT_AKTIF", "PLAN_DUSTU", "PRO_CAGRI"]) assert.ok(JS.includes(x), x);
   assert.doesNotMatch(JS.replace(/\/\*[\s\S]*?\*\//g, ""), /innerHTML|\.style\.|setAttribute\('style'/);

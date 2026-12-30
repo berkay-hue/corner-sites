@@ -160,7 +160,7 @@ test("kvux7 kapsam: kvux5 ve kvux4 korunur; satır içi stil yok; açıklamalar 
 
 test("kvux7 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of [["tr", TR], ["en", EN]]) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f47">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f49">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });

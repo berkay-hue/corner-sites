@@ -350,7 +350,9 @@ test("6) VE-8: smc-avpt iki YEREL_TAM listesinde (UH + J birebir); hak-cip.js an
 const HAK_ODEME_YASAL = /hak|kald|plan|ödem|öde|fiyat|abonel|fatura|iade|yasal|gizlilik|koşul|sözleşme|kvkk|çerez|credit|quota|payment|pay |price|pricing|billing|subscri|invoice|refund|legal|privacy|terms|cookie|remaining|left/i;
 const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)) { const t = m[0], i = t.slice(1, -1); if (/ |[^\x00-\x7f]/.test(i) && HAK_ODEME_YASAL.test(i)) out.push(t); } return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16); };
 test("7) Hak/ödeme/yasal metin değişmedi: anahtar sözcüklü dizelerin özeti taban (b233b7e3) ile aynı", () => {
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["a125bee289889928", K], "smc-hesap.js": ["878965080635a8b5", J] };
+  /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
+     hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["60fa349c061b75c7", K], "smc-hesap.js": ["878965080635a8b5", J] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad + ": hak/ödeme/yasal dizesi değişti; bilerek değiştirdiysen beklenen özeti metinOzet ile yeniden hesapla");
 });
 
@@ -359,7 +361,7 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f43", 41], "studyo-kabuk.js": ["f72", 20], "smc-hesap.js": ["f117", 33] };
+  const V = { "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f43", 41], "studyo-kabuk.js": ["f74", 20], "smc-hesap.js": ["f117", 33] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

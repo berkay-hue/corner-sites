@@ -71,10 +71,10 @@ test("a2) ?v: studyo-blog.js f32 (TR + EN); eski f31 ve öncesi hiçbir HTML'de 
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-9]|3[01])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f40"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f54"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f41"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
   }
   assert.deepEqual([bj, sb], [2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f40" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>'), p);
 });
 
 /* ---------- b) worker ---------- */
@@ -294,7 +294,7 @@ function kurB({ en = false } = {}) {
     T: (tr, e) => (en ? e : tr), $: (s, r) => (r || b).querySelector(s), el, dil: () => (en ? "en" : "tr"), kaydet(c) { cfg = c; },
     cp: (s) => Array.from(String(s || "")).length, mesgulAyar() {}, sonGuncelle() { k.son++; }, medyaKaydet(id, m) { k.medya.push([id, m]); }, olay() {},
     depo: (a, v) => { if (v === undefined) return a in k.depo ? k.depo[a] : null; if (v === null) delete k.depo[a]; else k.depo[a] = v; return null; },
-    toast(m) { k.toast.push(m); }, durum(m) { k.durum.push(m); }, kopyala(t, ok) { ok(); },
+    toast(m) { k.toast.push(m); }, aktarimNot(m) { const n = b.querySelector("#aktarim-not"); n.textContent = m; n.hidden = false; }, durum(m) { k.durum.push(m); }, kopyala(t, ok) { ok(); },
     oturumJeton: () => null, al() { return new Promise(() => {}); }, taslakAc() {}, stokSrc: (f) => (f && f.src && f.src.medium) || "", stokDurum: () => "acik",
     stokKunye: () => el("p", "st-stok-kunye", "Fotoğraf: Pexels"), stokKunyeHtml: () => "Pexels", stokKunyeMd: () => "Pexels",
   };

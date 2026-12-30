@@ -843,13 +843,11 @@ function temizle(){
 function bekleyenGorselsiz(ist){var v=S.depo(BEK);if(!v)return;try{var j=JSON.parse(v);if(j&&typeof j==='object'){j.ist=!!ist;S.depo(BEK,JSON.stringify(j))}}catch(e){}}
 function konuAyni(a,b){a=String(a||'').trim().toLocaleLowerCase(EN?'en':'tr');b=String(b||'').trim().toLocaleLowerCase(EN?'en':'tr');if(!a||!b)return false;return a===b||a.indexOf(b)===0||b.indexOf(a)===0}
 /* byux1 (A8-3): tek eylem konuyu forma geri yazar; üretimi başlatmaz, hak düşmez */
-function bekleyenNot(konu){var n=$('#aktarim-not');if(!n)return;
-  n.textContent=T('Önceki taslağın tamamlanmadı (sayfadan ayrılmıştın).','Your previous draft wasn’t finished (you left the page).');
-  konu=String(konu||'').trim();
-  if(konu){var b=el('button','btn btn-cizgi btn-kucuk',T('Aynı konuyla yeniden yaz','Write again on the same topic'));b.type='button';
-    b.addEventListener('click',function(){var k=$('#konu');if(!k)return;k.value=konu;k.dispatchEvent(new Event('input',{bubbles:true}));n.hidden=true;n.textContent='';k.focus()});
-    n.appendChild(d.createTextNode(' '));n.appendChild(b)}
-  n.hidden=false}
+/* kv2ux9 inceleme: not kabuğun kit bilgi kutusunda (formun üstünde, simge + metin + düğme); yeni yazı gelince kalkar */
+function bekleyenNot(konu){konu=String(konu||'').trim();
+  S.aktarimNot(T('Önceki taslağın tamamlanmadı (sayfadan ayrılmıştın).','Your previous draft wasn’t finished (you left the page).'),false,{gecici:1,
+    eylem:konu?{metin:T('Aynı konuyla yeniden yaz','Write again on the same topic'),tikla:function(){var k=$('#konu'),n=$('#aktarim-not');if(!k)return;
+      k.value=konu;k.dispatchEvent(new Event('input',{bubbles:true}));if(n){n.hidden=true;n.textContent=''}k.focus()}}:null})}
 function bekleyenYokla(){
   var v=S.depo(BEK);if(!v)return;S.depo(BEK,null);
   var j=null;try{j=JSON.parse(v)}catch(e){}

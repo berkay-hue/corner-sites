@@ -351,7 +351,9 @@ test("4c) AI Video: plan sonu (ac), yaratıcı sahne hazırlığı durunca (dur)
 const HAK_ODEME_YASAL = /hak|kald|plan|ödem|öde|fiyat|abonel|fatura|iade|yasal|gizlilik|koşul|sözleşme|kvkk|çerez|credit|quota|payment|pay |price|pricing|billing|subscri|invoice|refund|legal|privacy|terms|cookie|remaining|left/i;
 const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g)) { const t = m[0], i = t.slice(1, -1); if (/ |[^\x00-\x7f]/.test(i) && HAK_ODEME_YASAL.test(i)) out.push(t); } return createHash("sha256").update(out.join("\n")).digest("hex").slice(0, 16); };
 test("5a) Hak/ödeme/yasal dizeleri değişmedi (taban 1fd2beaf ile aynı özet): UH, HC, K, J, CM, editor-ai-panel, aivideo", () => {
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["a125bee289889928", K], "smc-hesap.js": ["878965080635a8b5", J],
+  /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
+     hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["60fa349c061b75c7", K], "smc-hesap.js": ["878965080635a8b5", J],
     "cms.js": ["0dd84c6a1b574bed", CM], "editor-ai-panel.js": ["6a647fc6e32b31b8", EAP], "aivideo.js": ["72eb1088049210cc", AV] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad);
 });

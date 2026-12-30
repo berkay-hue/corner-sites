@@ -330,7 +330,7 @@ test("L15 eki kabuk: çıkış onayında 'Onayla' → köprü işareti silinir (
   assert.ok(oku("assets/studyo-kurgu.js").includes("if(v.defaultPrevented||v.button||v.metaKey||v.ctrlKey||v.shiftKey||v.altKey)return;try{sessionStorage.removeItem(LI_DONUS)}catch(x){}"));
 });
 
-test("?v: smc-ses.js f12 (12 sayfa), studyo-kabuk.js f46 her HTML'de, studyo-linkedin.css f58 (TR + EN); eski sürüm yok", () => {
+test("?v: smc-ses.js f12 (12 sayfa), studyo-kabuk.js f46 her HTML'de, studyo-linkedin.css f60 (TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -338,8 +338,8 @@ test("?v: smc-ses.js f12 (12 sayfa), studyo-kabuk.js f46 her HTML'de, studyo-lin
   for (const p of html) {
     const h = oku(p);
     for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f12", p); say.ses++; }
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f72", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f58", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f74", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f60", p); say.licss++; }
   }
   assert.equal(say.ses, 12);
   assert.equal(say.licss, 2);
