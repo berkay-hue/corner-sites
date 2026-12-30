@@ -191,7 +191,7 @@ function bilgiOrtam({ vid = true, en = false, ext = "mp4", ses = {}, sahne = 5 }
   vm.createContext(c); vm.runInContext(islev(KU, "aktarBilgiYaz") + islev(KU, "sesBilgi") + "\nthis.yaz=aktarBilgiYaz;", c);
   c.yaz(); return R.aktarBilgi;
 }
-test("aktarBilgiYaz (Video): tekrar yok — 'Kayıt videonun süresi kadar sürer (15 sn) · sesli/sessiz'; ses durumu Ses kartından; kayıt yoksa satır gizli; Görsel metni aynı (TR + EN)", () => {
+test("aktarBilgiYaz (Video): tekrar yok — 'Kayıt videonun süresi kadar sürer (15 sn) · sesli/sessiz'; ses durumu Ses kartından; kayıt yoksa satır gizli; Görsel'de satır yok (TR + EN)", () => {
   assert.equal(bilgiOrtam().textContent, "Kayıt videonun süresi kadar sürer (15 sn) · sessiz", "seslendirme kapalı");
   const hepsi = [0, 1, 2, 3, 4];
   assert.equal(bilgiOrtam({ ses: { acik: true, tampon: hepsi } }).textContent, "Kayıt videonun süresi kadar sürer (15 sn) · sesli");
@@ -206,8 +206,8 @@ test("aktarBilgiYaz (Video): tekrar yok — 'Kayıt videonun süresi kadar süre
   assert.equal(bilgiOrtam({ en: true, ses: { acik: true, tampon: [0, 1, 2, 3], eksik: [4] } }).textContent, "Recording takes as long as the video (15 s) · 1 scene silent");
   const y = bilgiOrtam({ ext: null }); assert.equal(y.hidden, true); assert.equal(y.textContent, "", "kayıt süresi bilgisi yok");
   for (const b of [bilgiOrtam(), bilgiOrtam({ en: true })]) assert.ok(!/1080|1920|×/.test(b.textContent), "oran/çözünürlük meta satırında, burada tekrar yok");
-  assert.equal(bilgiOrtam({ vid: false }).textContent, "1080×1350");
-  assert.equal(bilgiOrtam({ vid: false, en: true }).textContent, "1080×1350");
+  const g = bilgiOrtam({ vid: false }); assert.equal(g.textContent, ""); assert.equal(g.hidden, true, "dalga3c: Görsel'de alttaki ölçü satırı yok");
+  assert.equal(bilgiOrtam({ vid: false, en: true }).textContent, "");
   /* ozetYaz ve ses listesi geldiğinde tazelenir; KS dokunulmadı (sesOzet dışa açılmadı, SES/sesEksik zaten açık) */
   assert.ok(islev(KU, "ozetYaz").includes("\n  aktarBilgiYaz();\n}"));
   assert.ok(KU.includes("seslerAl().then(function(){if(st&&R.sesGrup===sg){sesYaz();aktarBilgiYaz();"));
@@ -319,7 +319,7 @@ const HTML = { "video.html": 1, "en/video.html": 1, "gorsel.html": 0, "en/visual
 test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-video.css f35 (Video); eski sürüm hiçbir yerde kalmadı", () => {
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
-    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f94\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f48\""), h + " ek");
+    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f95\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f48\""), h + " ek");
     if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f55\""), h + " vc");
   }
   const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;

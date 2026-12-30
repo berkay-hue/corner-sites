@@ -143,6 +143,6 @@ test("madde 5: sonraki değişiklikte ipucu yine okunur (canlı bölge kapalı k
 
 test("?v: dalga3b dosyaları TR ve EN sayfalarda yeni sürümde", () => {
   for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f55"), p); assert.ok(!h.includes("studyo-video.css?v=f54"), p); }
-  for (const p of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-kurgu.js?v=f94") && h.includes("studyo-kurgu-ses.js?v=f21"), p); assert.ok(!/studyo-kurgu\.js\?v=f9[23]|studyo-kurgu-ses\.js\?v=f(19|20)/.test(h), p); }
+  for (const p of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-kurgu.js?v=f95") && h.includes("studyo-kurgu-ses.js?v=f21"), p); assert.ok(!/studyo-kurgu\.js\?v=f9[23]|studyo-kurgu-ses\.js\?v=f(19|20)/.test(h), p); }
   assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'"));
 });

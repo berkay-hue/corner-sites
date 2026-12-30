@@ -372,7 +372,7 @@ function degisYaz(){
   x.metin.textContent=String(s.text||'').replace(/\*/g,'')||T('(Ekran metni boş)','(No screen text)');
   x.bilgi.textContent='';x.bilgi.hidden=t==='yok';x.bilgi.appendChild(el('span','kr-medya-tur',medyaAd(t)));
   if(t==='video')x.bilgi.appendChild(vidKunye(s.video));else if(t==='foto'||t==='varlik')x.bilgi.appendChild(kunye(s.gorsel));
-  else if(t==='silik')x.bilgi.appendChild(el('p','kr-varlik-yok-not',T('Görsel kütüphaneden silindi. Başka bir görsel seç ya da renkle devam et.','Image was removed from your library. Pick another image or continue with colour.')));
+  else if(t==='silik')x.bilgi.appendChild(el('p','kr-varlik-yok-not',T('Görsel kütüphaneden silindi. Başka bir görsel seç ya da renkle devam et.','Image was removed from your library. Pick another image or continue with color.')));
   /* seçenekler */
   /* Başka görsel/video yüklenirken düğme meşgul kalsın: aynı sahnede seçenekler yeniden kurulmaz */
   var mesgul=x.secI===i&&x.sec.querySelector('[aria-busy="true"]');x.secI=i;
@@ -398,13 +398,13 @@ function degisYaz(){
   yb.addEventListener('click',function(){degisHata('');x.dosya.click()});
   /* K3: Kütüphanem — yalnız bayrak açıkken (smcHak.kutuphane.acik===true) */
   if(ctx.kutAcik&&ctx.kutAcik()){var kb=ek(dugme('btn-cizgi kr-degis-kutuphane','kutuphane',T('Kütüphanem','My library')),'kutuphane');kb.setAttribute('aria-haspopup','dialog');kb.addEventListener('click',function(){degisHata('');ctx.kutSec(i,kb)})}
-  var rb=ek(dugme('btn-cizgi kr-degis-renk','tasarim',T('Görselsiz (renk)','No media (colour)')),'renk');rb.setAttribute('aria-pressed',t==='yok'?'true':'false');
+  var rb=ek(dugme('btn-cizgi kr-degis-renk','tasarim',T('Görselsiz (renk)','No media (color)')),'renk');rb.setAttribute('aria-pressed',t==='yok'?'true':'false');
   rb.addEventListener('click',function(){
     if(!ctx.st||ctx.st.sahneler[i]!==s)return;
     yerelBirak(s);if(s.video){vidBirak(s.video.el);s.video=null}
     s.gorsel=null;s.bekleyen=null;s.vbekleyen=null;s.elle=true;s.oto=false;s.begen=true;
     gorselYenile(i);guncelle();degisYaz();
-    degisDurum(tk?T('Görsel arka plansız; tema rengi kullanılır.','The image has no background; the theme colour is used.'):T(tekil(i)+' görselsiz; tema rengi kullanılır.',tekil(i)+' has no media; the theme colour is used.'));
+    degisDurum(tk?T('Görsel arka plansız; tema rengi kullanılır.','The image has no background; the theme color is used.'):T(tekil(i)+' görselsiz; tema rengi kullanılır.',tekil(i)+' has no media; the theme color is used.'));
   });
   /* gkux10: geçişli düğme; ad sabit, durum aria-pressed (ekran okuyucu "basılı" der) + görünür ✓ */
   var gb=dugme('btn-cizgi kr-degis-begen',null,T('Beğendim','Keep'));gb.setAttribute('data-dg','begen');

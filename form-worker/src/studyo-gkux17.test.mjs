@@ -292,11 +292,11 @@ test("d3) meşgulken ana parça aria-busy, ▾ ve tüm menü öğeleri (PDF dahi
 });
 
 /* ---------- e) KU + Video ---------- */
-test("e1) KU: bilgi satırı '1080×1350' (gk2ux5: ayrıntı menüde; dalga2c: biçim rozette), tek görselde '1080×1350 PNG' aynı; belge simgesi; MV kurgu-degis f9", () => {
-  assert.ok(KU.includes("if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':a[0]+'×'+a[1];return}"), "gk2ux5: menüyle tekrar eden cümle yok");
+test("e1) KU: Görsel'de alttaki bilgi satırı yok (dalga3c: ölçü önizlemenin üstünde); belge simgesi; MV kurgu-degis f9", () => {
+  assert.ok(KU.includes("if(!VID){R.aktarBilgi.textContent='';R.aktarBilgi.hidden=true;"), "dalga3c: menüyle ve ölçüyle tekrar eden satır yok");
   assert.ok(!KU.includes("dosyalar sırayla iner"), "ana tık artık PNG dizisi değil");
   assert.ok(KU.includes("  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',\n"));
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f26',"));
   assert.ok(KU.includes("ctx.aktar=function(fn){if(sesliMi())sesCtx();tembel('kurgu-degis.js',kapOf(R.aktarBilgi),function(m){m[fn]()},KE.hazirlik)};"), "pdfAktar aynı tembel yoldan");
 });
 
@@ -334,7 +334,7 @@ test("f1) kaynak: CSP uyumu, ağ/kütüphane/sunucu yok, motor değişmedi; PNG 
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.css f17 (Görsel + Video, TR + EN; inceleme sonrası bir kez daha), tembel kurgu-degis.js f10; eski sürüm hiçbir HTML'de yok; motor f8 aynı", () => {
-  const V = { "studyo-kurgu.js": ["f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
+  const V = { "studyo-kurgu.js": ["f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41"], "studyo-kurgu-ek.js": ["f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f13"], "studyo-kurgu.css": ["f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -350,5 +350,5 @@ test("g1) ?v: studyo-kurgu.js f45 (kvux2), studyo-kurgu-ek.js f15, studyo-kurgu.
     if (/studyo-motor\.js\?v=/.test(h)) assert.match(h, /studyo-motor\.js\?v=f12"/, p);
   }
   assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu.css"], 4);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',") && !/'kurgu-degis\.js':'f[89]'/.test(KU));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f26',") && !/'kurgu-degis\.js':'f[89]'/.test(KU));
 });

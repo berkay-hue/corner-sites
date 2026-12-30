@@ -228,7 +228,7 @@ test("c2) video satırı: 'silik' türünde img yok, renk kutusu uyarı sınıfl
 test("c3) silinmiş metinleri TR/EN eş; pencere notu ve marka yedeği aynı", () => {
   assert.match(KURGU, /function kutYokMetni\(\)\{return T\('Görsel kütüphaneden silindi','Image was removed from your library'\)\}/);
   assert.match(EK, /T\('Görsel kütüphaneden silindi','Image was removed from your library'\)/);
-  assert.match(DEGIS, /T\('Görsel kütüphaneden silindi\. Başka bir görsel seç ya da renkle devam et\.','Image was removed from your library\. Pick another image or continue with colour\.'\)/);
+  assert.match(DEGIS, /T\('Görsel kütüphaneden silindi\. Başka bir görsel seç ya da renkle devam et\.','Image was removed from your library\. Pick another image or continue with color\.'\)/);
   assert.match(DEGIS, /return !!z\.begen\|\|t==='video'\|\|t==='foto'\|\|t==='yerel'\|\|t==='varlik'\}/);
   // varlik blob'u revoke edilmez, varlik.js'e bırakılır
   assert.doesNotMatch(KURGU.slice(KURGU.indexOf("function varlikKoy"), KURGU.indexOf("function kutAc(")), /revokeObjectURL/);
@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f94", "studyo-kurgu-ek.js": "f48", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f41" };
+  const BEK = { "studyo-kurgu.js": "f95", "studyo-kurgu-ek.js": "f48", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f41" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {
@@ -422,7 +422,7 @@ test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
     }
   }
   const mv = vm.runInNewContext("(" + satir(KURGU, "var MV=").match(/MV=(\{[^}]*\})/)[1] + ")");
-  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f25", "kurgu-ses-ui.js": "f7", "varlik.js": "f3", "kutuphane-secici.js": "f5" });
+  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f26", "kurgu-ses-ui.js": "f7", "varlik.js": "f3", "kutuphane-secici.js": "f5" });
   for (const p of ["kutuphane.html", "en/library.html"]) assert.match(oku(p), /\/assets\/varlik\.js\?v=f3"/, p);
   assert.ok(existsSync(new URL("assets/kutuphane-secici.js", kok)));
   assert.match(SECICI, /MK\['kutuphane-secici'\]=\{kur:function\(ctx\)\{/);
