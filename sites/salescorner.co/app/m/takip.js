@@ -1,7 +1,7 @@
 // Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, odakVer } = C;
+const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, egBag, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, odakVer } = C;
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
@@ -305,7 +305,7 @@ function pageTakip() {
     : TK.err ? hataKutu({ baslik: "Takipler yüklenemedi", metin: TK.err, yenile: "data-tk-yenile", cls: "hk-c", kod: TK.kod, tekrar: TK.tekrar })
     : !TK.list.length && !TK.edit ? `<div class="card pad empty tk-bos"><div class="big" aria-hidden="true">${ic("radar", 20)}</div><h3>Henüz takip edilen firma yok</h3><p>Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p>${kapali || dolu ? "" : `<button type="button" class="btn btn-p btn-s bos-a" data-tk-new>${ic("plus", 16)}Firma ekle</button>`}${kapali ? "" : hak}</div>`
     : `${tkOzet(gor)}${gor.length > 1 ? tkAraKutu() : ""}${gor.length ? `<div class="rows tk-list">${(TK_ILK = gor.find(tkSorunlu) || null, gor.map(tkKart).join(""))}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}${gor.length > 1 ? tkAraBos : ""}`;
-  shell(`${ph(mad("takip"), esc(MOD.takip.d), sag)}${gate("takip")}
+  shell(`${ph(mad("takip"), esc(MOD.takip.d) + egBag("takip"), sag)}${gate("takip")}
     ${TK.edit ? tkForm(TK.edit.id ? TK.edit : null) : ""}
     ${liste}
     ${Array.isArray(TK.list) && !TK.list.length && !TK.edit ? "" : `<p class="hint tk-not">Her firma haftada bir otomatik taranır. İsterseniz “Şimdi tara” ile elle de başlatabilirsiniz (firma başına 20 saatte bir).</p>`}

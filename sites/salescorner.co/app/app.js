@@ -51,6 +51,7 @@ const P = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h3.5v-6h5v6H18a1 1 0 0 0 1-1V9.5"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  kitap: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
@@ -98,7 +99,7 @@ const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
 // Modül dışı sayfa/plan adları da tek kaynaktan: menü, başlık, plan kartı ve SSS aynı adı kullanır.
 // Plan eylemi tek adla: birincil "Plan seç" (deneme/süre doldu), ikincil "Planı değiştir" (ücretli plan); plan kartında
 // abonelik yoksa "Bu planı seç", abonelik varsa "Plan değişikliği iste" (aktif abonelikte yeni ödeme alınmaz, talep ekibe gider).
-const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klasör", fiyatlar: "Planlar ve fiyatlar", hesap: "Hesabım", admin: "Yönetim", davet: "Ekip daveti", sogukArama: SOGUK_ARAMA,
+const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klasör", egitim: "Eğitim", fiyatlar: "Planlar ve fiyatlar", hesap: "Hesabım", admin: "Yönetim", davet: "Ekip daveti", sogukArama: SOGUK_ARAMA,
   planSec: "Plan seç", planDegis: "Planı değiştir", planBuSec: "Bu planı seç", planIste: "Plan değişikliği iste",
   denemeBitti: "Deneme bitti" };
 // T13 P2: araç başına tek ad (MODS.ad); menü, h1, kırıntı, sekme başlığı, sonuç başlığı ve paylaşım başlığı yalnız mad(k)'dan okunur.
@@ -674,7 +675,7 @@ function panelGecmisHtml(c) {
 function pgBos() {
   const ilk = S.ben?.aktif ? MODS.find(m => m.k !== "takip" && durum(m.k).ok) : null;
   const ey = ilk ? `<a class="linkbtn" href="#/${ilk.k}">${esc(mad(ilk.k))} başlat</a>` : planCta("linkbtn");
-  return `<div class="pc-bos"><p class="hint">${ilk ? "Henüz çalışma yok; bir aracı çalıştırdığınızda sonuç burada görünür." : "Henüz çalışma yok."}</p>${ey}</div>`;
+  return `<div class="pc-bos"><p class="hint">${ilk ? "Henüz çalışma yok; bir aracı çalıştırdığınızda sonuç burada görünür." : "Henüz çalışma yok."}</p>${ey}<a class="linkbtn" href="#/egitim">Eğitime bak</a></div>`;
 }
 async function panelGecmis() {
   const box = document.getElementById("son-gecmis");
@@ -737,11 +738,11 @@ function izinYok(n) {
   srDuyur("Bu sayfayı görme yetkiniz yok.");
   hataOdak(".izin-yok", "#iy-t", { ilk: false }); // Tur 32 A2: rota başlığından yetki yok başlığına; Tur 35 A2: doğrudan açılışta odak yerinde (ilk Tab "İçeriğe geç")
 }
-const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: mad("davet"), klasor: mad("klasor") };
+const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: mad("davet"), klasor: mad("klasor"), egitim: mad("egitim") };
 // Üst bardaki sayfa adı (tek h1). Klasör adı ekibe göre değişir.
 const barAd = r => (MOD[r] ? mad(r) : TITLES[r] || "");
 // Rota → içerik genişliği (.wrap sınıfı)
-const EN = { panel: "wide", klasor: "wide", rakip: "wide", sekans: "wide", seo: "wide", briefing: "wide", fireflies: "wide", admin: "wide", hesap: "split" };
+const EN = { panel: "wide", klasor: "wide", rakip: "wide", sekans: "wide", seo: "wide", briefing: "wide", fireflies: "wide", admin: "wide", egitim: "wide", hesap: "split" };
 
 // ---------- Giriş ekranları ---------- Koyu temada açık renkli logo. <source media> elle temaya göre (boot.js ckTema.logoMedia): Koyu "screen", Açık "not all",
 // Sistem "screen and (prefers-color-scheme: dark)"; baskı her temada açık logo. Tema değişince boot.js [data-logo-koyu] kaynaklarını yerinde günceller.
@@ -1050,6 +1051,7 @@ function shell(content) {
     <nav class="nav" aria-label="Sayfalar">
       ${navGrupH("calisma")}${nav("panel", mad("panel"), "home")}
       ${nav("klasor", klasorAd(), "folder")}
+      ${nav("egitim", mad("egitim"), "kitap", null, `${mad("egitim")}: araçları adım adım öğrenin`)}
       ${grup("pazar")}
       ${grup("gorusme")}
       ${navGrupH("hesap")}
@@ -1116,6 +1118,7 @@ function errorPage() {
     <nav class="nav" aria-label="Sayfalar">
       ${navGrupH("calisma")}${nav("panel", mad("panel"), "home")}
       ${nav("klasor", mad("klasor"), "folder")}
+      ${nav("egitim", mad("egitim"), "kitap")}
       ${grup("pazar")}
       ${grup("gorusme")}
       ${navGrupH("hesap")}
@@ -1221,6 +1224,8 @@ function pagePanel() {
 
 // ---------- Size özel → m/ozel.js (rotaya ilk girişte yüklenir) ----------
 function pageOzel() { return modSayfa("ozel", "pageOzel"); }
+// ---------- Eğitim → m/egitim.js (ders metinleri m/egitim-icerik.js) ----------
+function pageEgitim() { return modSayfa("egitim", "pageEgitim"); }
 // Teklif formu aynı origin/sekmede (/iletisim): oturum localStorage'da, "Panele dön" görünür; dönüş adresi sessionStorage'da. iyzico abonelik
 // (bayrak kapalıysa eski teklif akışı): ödeme sayfası /api/app/odeme/sayfa, dönüş ?odeme=tamam|hata#/hesap.
 const ODEME_PLAN = new Set(["baslangic", "profesyonel", "ekip"]);
@@ -1405,6 +1410,7 @@ const cekirdek = () => CEK || (CEK = {
   SB_ANON, PAY_URL,
   // Tur 29: m/is.js'in çekirdekten okudukları (is kurulunca kendi dışa açtıklarını bu nesneye ekler)
   STEPS, GM_MODS, gmUid, gmRpc, gecmisListe, panelGecmis, paySec, STATUS, readJSON, seoResult, tbCiz, tkSonuc, M, FF_AYAR, gecmisAc, formDoldur, gmListeHtml,
+  PAGES, // m/egitim.js: ders düğmesi yalnız var olan rotaya çizilir
   get yaziSay() { return yaziSay; }, // Tur 37 PerfJS P5: arka plan tazelemesi kullanıcı yazarken yeniden çizmez
   get GECMIS() { return GECMIS; }, set GECMIS(v) { GECMIS = v; },
   get GM_OTO() { return GM_OTO; }, set GM_OTO(v) { GM_OTO = v; },
@@ -1427,10 +1433,17 @@ const cekirdek = () => CEK || (CEK = {
 // T12: Hesabım sekmeli; bağlamlı bağlantılar (data-hs="firma|ekip|plan") ilgili sekmeyi açar. Yalnız bellekte; URL'ye ve depoya yazılmaz.
 let HS_SEKME = "";
 document.addEventListener("click", e => { const a = e.target.closest?.("a[data-hs]"); if (a) HS_SEKME = a.dataset.hs; });
+// Eğitim dersine derin bağlantı (href="#/egitim" data-eg="<ders id>"): m/egitim.js okur ve siler. Eğitim açıkken adres değişmez (hashchange yok): sayfa burada çizilir.
+document.addEventListener("click", e => {
+  const a = e.target.closest?.("a[data-eg]");
+  if (!a) return;
+  store.set("egitim_ac", a.dataset.eg);
+  if (route === "egitim" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); render(); window.scrollTo(0, 0); odakVer(["#eg-ders-t"]); }
+});
 // Başarısız modül isteğini bazı tarayıcılar önbellekte tutar; "Tekrar dene" aynı adresi değil yeni bir adresi ister.
 const modQ = ad => [MOD_V && "v=" + encodeURIComponent(MOD_V), M_HATA[ad] && "r=" + M_HATA[ad]].filter(Boolean).join("&");
 // Sayfa modülü başka modülün işlevini çekirdek vekiliyle eşzamanlı çağırıyorsa (Ekip, ödeme formu, paylaşım kutusu, is) önce o kurulur; zincir modYukle'de.
-const MOD_BAG = { hesap: ["ekip", "odeme", "paylas", "form"], fiyatlar: ["odeme"], rakip: ["paylas"], sekans: ["paylas"], seo: ["paylas"], briefing: ["paylas"], fireflies: ["paylas"], paylas: ["is"], ekip: ["is", "form"], takip: ["is", "form"], odeme: ["form"], yonetim: ["form"] };
+const MOD_BAG = { egitim: ["egitim-icerik"], hesap: ["ekip", "odeme", "paylas", "form"], fiyatlar: ["odeme"], rakip: ["paylas"], sekans: ["paylas"], seo: ["paylas"], briefing: ["paylas"], fireflies: ["paylas"], paylas: ["is"], ekip: ["is", "form"], takip: ["is", "form"], odeme: ["form"], yonetim: ["form"] };
 function modYukle(ad) {
   if (M[ad]) return Promise.resolve(M[ad]);
   const q = modQ(ad);
@@ -1439,7 +1452,7 @@ function modYukle(ad) {
     .catch(err => { delete M_SOZ[ad]; M_HATA[ad] = (M_HATA[ad] || 0) + 1; throw err; }));
 }
 // Bağlantı (ya da Ara düğmesi) üzerine gelince veya klavyeyle odaklanınca modül dosyası önceden indirilir; aynı adres olduğu için rotaya girince önbellekten gelir. Kurulum (default) yine rotada yapılır.
-const ROTA_MOD = { rakip: "rakip", sekans: "sekans", ozel: "ozel", seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim", klasor: "ekip", davet: "ekip" };
+const ROTA_MOD = { rakip: "rakip", sekans: "sekans", ozel: "ozel", egitim: "egitim", seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim", klasor: "ekip", davet: "ekip" };
 const ISINAN = new Set();
 let ISIT_BEK = "", SON_UZERI = null, ISIT_BOS = null, ISIT_SON = null; // ISIT_BOS: son bakılan, bağlantı/palet/çıkış olmayan hedef (Tur 35 4e)
 function modIsit(e) {
@@ -1512,7 +1525,7 @@ function authSayfa(fn, tekrar = false) {
     if (odakKayip()) odakVer(tekrar ? [b, t] : [t, b], true);
   });
 }
-const PAGES = { giris: () => authSayfa("pageGiris"), kayit: () => authSayfa("pageKayit"), sifre: () => authSayfa("pageSifre"), "yeni-sifre": () => authSayfa("pageYeniSifre"), panel: pagePanel, rakip: pageRakip, sekans: pageSekans, seo: pageSeo, briefing: pageBriefing, fireflies: pageFireflies, takip: pageTakip, fiyatlar: pageFiyatlar, hesap: pageHesap, admin: pageAdmin, ozel: pageOzel, davet: pageDavet, klasor: pageKlasor };
+const PAGES = { egitim: pageEgitim, giris: () => authSayfa("pageGiris"), kayit: () => authSayfa("pageKayit"), sifre: () => authSayfa("pageSifre"), "yeni-sifre": () => authSayfa("pageYeniSifre"), panel: pagePanel, rakip: pageRakip, sekans: pageSekans, seo: pageSeo, briefing: pageBriefing, fireflies: pageFireflies, takip: pageTakip, fiyatlar: pageFiyatlar, hesap: pageHesap, admin: pageAdmin, ozel: pageOzel, davet: pageDavet, klasor: pageKlasor };
 
 // ---------- Genel olaylar ----------
 document.addEventListener("focusin", e => { if (e.target.matches?.("[data-pay-in]")) e.target.select(); });

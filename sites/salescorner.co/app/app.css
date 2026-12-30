@@ -21,6 +21,7 @@
    Uygulama bileşenleri (bölüm başlığını bu dosyada arayın): .btn + .btn-p birincil / .btn-g ikincil / .btn-t metin / .btn-d tehlike / .btn-s küçük / .btn-w tam genişlik (Düğmeler)
    · .fgrp form grubu, .form (Form) · .msg satır içi ileti, .pill hap (Mesaj/hap) · .side .nav sol menü, .top üst bar, .crumb konum (Çerçeve)
    · .menu-p açılır menü · .card kart, .stat istatistik · .tool araç ekranı · .fy fiyatlar · .hs Hesabım bölüm gezgini · .row liste satırı
+   · .eg Eğitim sayfası: .eg-nav ders listesi, .eg-ders ders görünümü, .eg-ilerleme ilerleme satırı (Eğitim)
    · .isk iskelet, .hk hata kutusu (K7 Durumlar) · .toast bildirim yığını · .pal komut paleti · .tbl tablo.
    Ortak durum kalıpları: yükleniyor = .isk, hata = .hk (Tekrar dene), boş = başlık + tek eylem, kilit = .mq + plan kutusu. */
 *,*::before,*::after{box-sizing:border-box}
@@ -1227,14 +1228,14 @@ button.rw:disabled:hover{background:none}
 @media (min-width:1280px) and (max-height:860px){
   .nav a{height:32px}
 }
-/* Mobil çekmece: kısa ekranda (390×667) menü iç kaydırmasız sığar */
-@media (max-width:860px) and (max-height:700px){
+/* Mobil çekmece: seyrek düzende en dolu menü (yönetici, 13 öğe) 776 px ister; altında sıkışır, 390×667 iç kaydırmasız sığar */
+@media (max-width:860px) and (max-height:780px){
   .side .nav{gap:0;padding:var(--ck-s2) 0 var(--ck-s4)}
   .side .nav a{height:35px;min-height:35px}
   .side .nav-h{padding:var(--ck-s4) var(--ck-s16) 1px}
 }
-/* Çekmece taşan yükseklikte (en dolu menü 638 px'te sığar; altında kayar) son öğe alt kenara yapışmasın — kaydırma sonunda 16 px boşluk. Sığan yükseklikte dolgu 4 px kalır (iç kaydırma oluşmaz) */
-@media (max-width:860px) and (max-height:636px){.side .nav{padding-bottom:var(--ck-s16)}}
+/* Çekmece taşan yükseklikte (dokunmatikte en dolu menü 666 px'te sığar; altında kayar) son öğe alt kenara yapışmasın — kaydırma sonunda 16 px boşluk. Sığan yükseklikte dolgu 4 px kalır (iç kaydırma oluşmaz) */
+@media (max-width:860px) and (max-height:665px){.side .nav{padding-bottom:var(--ck-s16)}}
 /* Çekmece kabı yalnız transform (+ visibility) ile kayar, düzen tetikleyen özellik geçişi yok; aç/kapa sırasında iç düzen ve boyama kapta kalır.
    Yalnız ≤860: 861+ rayında menü ipuçları position:fixed — kap içerme bağlamı olursa ipuçları kırpılırdı. Kapat düğmesi ipucu (altta, sağa yaslı) kabın içinde kalır */
 @media (max-width:860px){.side{contain:layout paint}}
@@ -1265,10 +1266,13 @@ button.rw:disabled:hover{background:none}
 @media (pointer:coarse) and (max-width:860px){
   .side .nav a{height:44px;min-height:44px}
 }
-/* Grup başlıkları arttı (Hizmetler, Hesap, Yönetici) — 390×667 dokunmatikte 44 px öğelerle çekmece yine kaydırmasız sığar */
-@media (pointer:coarse) and (max-width:860px) and (max-height:700px){
+/* Dokunmatikte 44 px öğelerle grup başlıkları kısalır: menü 682 px'ten itibaren kaydırmasız sığar */
+@media (pointer:coarse) and (max-width:860px) and (max-height:780px){
   .side .nav-h{padding:var(--ck-s2) var(--ck-s16) 0;line-height:var(--fs-micro)}
 }
+/* 390×667 dokunmatik, yalnız yönetici menüsü (13 öğe): ilk grup başlığı gizlenir (rayda da gizli), 44 px öğelerle sığar */
+@media (pointer:coarse) and (max-width:860px) and (max-height:681px){.side .nav:has(a[href="#/admin"])>.nav-h:first-child{display:none}}
+@media (pointer:coarse) and (max-width:860px) and (min-height:666px) and (max-height:681px){.side .nav{padding-bottom:var(--ck-s2)}}
 /* 390'da üst bar (menü + arama + plan + yeni + profil) başlığı ezmesin — plan çipi "9 gün" kısalır (tam ad ekran okuyucuda), kırıntı taşarsa kırpılır */
 @media (max-width:430px){
   .bar-r{gap:var(--ck-s4)}
@@ -1640,10 +1644,77 @@ details.menu:not([open])>.menu-p{display:none}
   .sk-how summary,.sk-st summary{padding-block:var(--pad-dokun)}
   .hs-dt>summary,.tk-son>summary,.fy-fark>summary{min-height:44px}
   label.chk{padding-block:var(--pad-dokun)}
-  .side .nav a{height:44px} /* kısa ekran (≤700 yükseklik) 35 px kuralını dokunmatikte ezer; menü kayar */
+  .side .nav a{height:44px} /* kısa ekran (≤780 yükseklik) 35 px kuralını dokunmatikte ezer; menü kayar */
   .stat .stat-h .linkbtn{min-height:44px;margin-block:calc(0px - var(--ck-s16))}
   .crumb a,.oz-pf .linkbtn{display:inline-flex;align-items:center;min-height:44px;margin-block:calc(0px - var(--ck-s12))}
   .pw button{top:0;bottom:0;min-width:44px}
+}
+/* ---------- Eğitim (m/egitim.js) ---------- Geniş ekranda liste + ders; ≤860 data-gor hangisinin göründüğünü söyler */
+.eg-ilerleme{display:flex;align-items:center;gap:var(--ck-s12);margin-bottom:var(--ck-s16);font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--fg-2);font-variant-numeric:tabular-nums}
+.eg-ilerleme p{margin:0}
+.eg-ilerleme .meter{max-width:200px}
+.eg{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);gap:var(--ck-s24);align-items:start}
+.eg-nav{--h2-fs:var(--fs-meta);--h2-lh:var(--lh-meta);--h2-ls:0;--h2-m:var(--ck-s16) 0 var(--ck-s4);position:sticky;top:calc(var(--bar) + var(--ck-s16));max-height:calc(100dvh - var(--bar) - var(--ck-s32));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--ck-s4) var(--ck-s4)}
+.eg-nav>h2:first-child{--h2-m:0 0 var(--ck-s4)}
+.eg-nav h2{padding:0 var(--ck-s12);color:var(--mute);font-weight:var(--fw-500)}
+.eg-nav ul{display:grid;gap:var(--ck-s2);margin:0;padding:0;list-style:none}
+.eg-nav button{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:var(--ck-s8);width:100%;min-height:36px;padding:var(--ck-s8) var(--ck-s12);border:0;border-radius:var(--ck-r-ms);background:none;color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body);text-align:start;cursor:pointer}
+.eg-nav button:hover{background:var(--hover);color:var(--fg)}
+.eg-nav button[aria-current]{background:var(--sel-row);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--sel-mark)}
+.eg-ns{font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-400);color:var(--mute);font-variant-numeric:tabular-nums}
+.eg-ni{display:inline-flex;color:var(--ok)}
+.eg-ders{min-width:0;padding:var(--ck-s24);--h2-m:var(--ck-s8) 0 var(--ck-s4)}
+.eg-geri,.eg-devam{display:none}
+.eg-bas{margin:var(--ck-s16) 0 0}
+.eg-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ck-s4) var(--ck-s12);min-height:20px;margin:0;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
+#eg-ders-t{width:fit-content;max-width:100%;text-wrap:balance}
+.eg-ozet{margin:0;max-width:70ch;color:var(--fg-2);text-wrap:pretty}
+.eg-hak{display:flex;align-items:flex-start;gap:var(--ck-s8);margin:var(--ck-s12) 0 0;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
+.eg-hak>.ico{flex:none;margin-top:1px}
+.eg-hak b{color:var(--fg);font-weight:var(--fw-600)}
+.eg-b{margin-top:var(--ck-s24)}
+.eg-b>h3{margin:0 0 var(--ck-s8)}
+.eg-b>p{margin:0 0 var(--ck-s8);max-width:70ch;text-wrap:pretty}
+.eg-b>ol,.eg-b>ul{display:grid;gap:var(--ck-s8);margin:0;padding-inline-start:var(--ck-s24);max-width:70ch}
+.eg-b>ol>li::marker{font-weight:var(--fw-600);color:var(--mute)}
+.eg-b>ul>li::marker{color:var(--mute)}
+.eg-et{font-weight:var(--fw-600);color:var(--fg)}
+.eg-tus{margin:0 var(--ck-s2);vertical-align:baseline}
+.eg-ipucu{margin:var(--ck-s24) 0 0;max-width:70ch}
+.eg-ipucu .eg-et{color:inherit}
+.eg-ipucu h3{margin:0 0 var(--ck-s4);font-size:inherit;line-height:inherit}
+.eg-ipucu p{margin:0}
+.eg-ipucu p+p{margin-top:var(--ck-s4)}
+.eg-ipucu ul{display:grid;gap:var(--ck-s4);margin:0;padding-inline-start:var(--ck-s16)}
+.eg-tablo td{height:auto;padding-block:var(--ck-s8);vertical-align:top}
+.eg-b>.faq{margin-top:0}
+.eg-ey{display:flex;flex-wrap:wrap;gap:var(--ck-s8);margin-top:var(--ck-s32)}
+.eg-tik[aria-pressed="true"]>.ico{color:var(--ok)}
+.eg-git{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ck-s8);margin-top:var(--ck-s24);padding-top:var(--ck-s24);border-top:1px solid var(--line)}
+.eg-git>.btn{flex-direction:column;align-items:flex-start;gap:0;padding-block:var(--ck-s8);text-align:start}
+.eg-git>.eg-so{grid-column:2;align-items:flex-end;text-align:end}
+.eg-gy{font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-400)}
+.eg-git>.btn-g .eg-gy{color:var(--mute)}
+@media (max-width:860px){
+  .eg{grid-template-columns:minmax(0,1fr)}
+  .eg[data-gor="liste"]>.eg-ders,.eg[data-gor="ders"]>.eg-nav{display:none}
+  .eg[data-gor="liste"]>.eg-devam{display:block}
+  .eg-nav{position:static;max-height:none;overflow:visible;padding:0}
+  .eg-nav button{min-height:44px}
+  .eg-geri{display:inline-flex;align-items:center;min-height:44px;margin-bottom:var(--ck-s8)}
+  .eg-ders{padding:var(--ck-s8) var(--ck-s16) var(--ck-s16)}
+}
+@media (max-width:560px){
+  .eg-tablo:has(>.ck-tablo--kart){overflow:visible;background:none;border:0;box-shadow:none}
+  .eg-ey>.btn{flex:1 1 100%}
+}
+@media (pointer:coarse){
+  .eg-nav button{min-height:44px}
+}
+@media print{
+  .eg{display:block}
+  .eg[data-gor]>.eg-ders{display:block} /* kâğıt ≤860 sayılır: liste görünümünde de ders basılır */
+  .eg-nav,.eg-geri,.eg-ey,.eg-git,.eg-bas,.eg[data-gor]>.eg-devam{display:none}
 }
 /* Yapışkan üst çubuk odaklanan alanı örtmesin (2.4.11): klavye/kaydırma hedefi çubuğun altında durur */
 html{scroll-padding-top:calc(var(--bar) + var(--ck-s8))}
@@ -1698,7 +1769,7 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
 @media (forced-colors:active){
   select.in:is(*,:disabled,[aria-invalid=true],:user-invalid){appearance:auto;-webkit-appearance:auto;background-image:none} /* Zorunlu renklerde sistem oku */
   :root :focus-visible{outline-color:Highlight}
-  .nav a[aria-current=page],.hs-nav button[aria-current],.hs-nav button[aria-selected="true"],.tabs button:is([aria-selected=true],[aria-current],[aria-pressed=true]),.seg>button:is([aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true]),.bill button[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
+  .nav a[aria-current=page],.hs-nav button[aria-current],.eg-nav button[aria-current],.hs-nav button[aria-selected="true"],.tabs button:is([aria-selected=true],[aria-current],[aria-pressed=true]),.seg>button:is([aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true]),.bill button[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
   .gm-l .rw[aria-current],.ff-list>.rw[aria-pressed=true],.pal-o[aria-selected=true],.adm-tbl tbody tr.adm-on{outline:2px solid Highlight;outline-offset:-2px} /* Aynı seçili satır kalıbı */
   .pal-g:has(input:focus-visible){border-bottom:2px solid Highlight}
   .menu-p,.nav a::after,.side-dar::after,.toast,.pal,.oz-bar{border:1px solid CanvasText}

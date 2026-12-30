@@ -1,7 +1,7 @@
 // Sales Corner paneli · "fireflies" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, MOD, S, api, bindFfKey, durum, esc, ffConnect, fmtDT, formAlt, gate, hataKutu, ic, mad, ph, render, setMsg, shell, sk, startSync, toolShell, trKaynak, odakVer } = C;
+const { JOBS, MOD, S, api, bindFfKey, durum, egBag, esc, ffConnect, fmtDT, formAlt, gate, hataKutu, ic, mad, ph, render, setMsg, shell, sk, startSync, toolShell, trKaynak, odakVer } = C;
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
@@ -19,7 +19,7 @@ async function loadFF(force) {
 function pageFireflies() {
   const b = S.ben;
   if (!b.fireflies) {
-    shell(`${ph(mad("fireflies"), esc(MOD.fireflies.d))}${gate("fireflies")}${ffConnect()}`);
+    shell(`${ph(mad("fireflies"), esc(MOD.fireflies.d) + egBag("fireflies"))}${gate("fireflies")}${ffConnect()}`);
     return bindFfKey(render);
   }
   const hkT = document.activeElement?.matches?.(".hk-t"); // Tur 32 B9: yeniden çizim hata başlığındaki odağı koparırsa yeni başlığa döner

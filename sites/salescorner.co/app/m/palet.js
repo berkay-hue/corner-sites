@@ -7,7 +7,7 @@ const palNorm = s => String(s || "").toLocaleLowerCase("tr").normalize("NFD").re
 function palOgeler() {
   // Tur 36 A1: her sayfa menüdeki grubuyla (g → NAV_H): aramasız listede grup başlıkları çekmece/dar menüyle aynı ad ve sırada
   const b = S.ben || {}, r = (g, k, ad, i, d) => ({ t: "rota", g, k, ad, i, d, git: () => go(k) });
-  const o = [r("calisma", "panel", mad("panel"), "home"), r("calisma", "klasor", klasorAd(), "folder")];
+  const o = [r("calisma", "panel", mad("panel"), "home"), r("calisma", "klasor", klasorAd(), "folder"), r("calisma", "egitim", mad("egitim"), "kitap", "Araçları adım adım öğrenin")];
   for (const g of ["pazar", "gorusme"]) for (const m of MODS) if (m.grup === g) o.push(r(g, m.k, mad(m.k), m.ik, m.kisa || ""));
   o.push(r("hesap", "hesap", mad("hesap"), "user"), r("hesap", "fiyatlar", mad("fiyatlar"), "card"), r("hesap", "ozel", mad("ozel"), "zap", "Size özel otomasyon ve entegrasyon"));
   if (b.admin) o.push(r("hesap", "admin", mad("admin"), "shield", "Kullanıcılar, planlar ve kullanım"));
