@@ -163,15 +163,15 @@ function kaynakEkle(){
   var ck=window.ck,s=T('Görsel kaynakları açıklamaya eklendi.','Image credits added to the caption.');
   if(!(ck&&typeof ck.toast==='function')){S.durum(s);return}
   S.toast('');
-  var g={st:ctx.st,once:a,sonra:y,m:m,api:null};KT=g;
+  var g={st:ctx.st,once:a,sonra:y,m:m,eski:(a.match(KSATIR)||[''])[0],api:null};KT=g;
   g.api=ck.toast({metin:s,tur:'basari',eylem:T('Geri al','Undo'),odakGeri:KA.b,eylemFn:function(){kaynakGeri(g)}});
 }
-/* Geri al: o arada yazılan metne dokunulmaz, yalnız eklenen künye satırı çıkar */
+/* Geri al: o arada yazılan metne dokunulmaz, yalnız eklenen künye satırı çıkar (eski künyenin yerine yazıldıysa eskisi döner) */
 function kaynakGeri(g){
   if(KT===g)KT=null;
   if(ctx.st!==g.st)return;
   var a=ackAl();if(!kaynakEkli(a,g.m))return;
-  ctx.ackYaz(a===g.sonra?g.once:a.split('\n').filter(function(x){return x.trim()!==g.m}).join('\n').replace(/\s+$/,''));
+  ctx.ackYaz(a===g.sonra?g.once:g.eski?a.split('\n').map(function(x){return x.trim()===g.m?g.eski:x}).join('\n'):a.split('\n').filter(function(x){return x.trim()!==g.m}).join('\n').replace(/\s+$/,''));
   kaynakDurum();S.durum(T('Görsel kaynakları açıklamadan çıkarıldı.','Image credits removed from the caption.'));
 }
 function aktarKur(){

@@ -216,6 +216,24 @@ test("2f) kutu açıkken açıklama değişirse 'Yalnız kopyala' alandaki son m
   const { r } = pdfli(); await secili(r.kart, ["linkedin"]); await gonder(r.kart); yaz(r.kart.querySelectorAll("textarea")[0], "son metin");
   hizli(r.kart).querySelector(".kr-yy-kopya").click(); assert.equal(r.kop.at(-1), "son metin");
 });
+test("2h) kutu açıkken açıklama boşalırsa eski metin kopyalanmaz: adım, bağlantı ve 'Yalnız kopyala' yenilenir; yazınca geri gelir; düğümler ve odak yerinde; TR + EN", async () => {
+  for (const o of [{}, { dil: "en" }, { vid: true }, { pdfHata: true }, { n: 1 }]) {
+    const { r } = pdfli(o), en = o.dil === "en"; await secili(r.kart, ["linkedin"]); await gonder(r.kart);
+    const ta = r.kart.querySelectorAll("textarea")[0], kutu = hizli(r.kart), a = kutu.querySelector(".kr-yy-ac"), ib = kutu.querySelector(".kr-yy-indir"), ilk = kutu.textContent, ilkD = dugmeler(r.kart), duy = r.duy.length;
+    const yap = en ? /paste the caption/ : /açıklamayı yapıştır/, kop = en ? "Copy only" : "Yalnız kopyala";
+    assert.match(adimlar(r.kart)[0], yap); assert.match(a.textContent, en ? /^Copy and open/ : /^Kopyala ve /);
+    ta.focus(); yaz(ta, "  "); a.click(); assert.deepEqual(r.kop, [], "boş açıklama kopyalanmaz");
+    assert.ok(!yap.test(kutu.textContent), kutu.textContent); assert.ok(!dugmeler(r.kart).includes(kop)); assert.match(a.textContent, en ? /^Open/ : /^LinkedIn/); assert.equal(a.querySelector("svg"), null);
+    yaz(ta, "yeni"); assert.equal(kutu.textContent, ilk); assert.deepEqual(dugmeler(r.kart), ilkD); a.click(); kutu.querySelector(".kr-yy-kopya").click(); assert.deepEqual(r.kop, ["yeni", "yeni"]);
+    assert.equal(kutu.querySelector(".kr-yy-ac"), a); assert.equal(kutu.querySelector(".kr-yy-indir"), ib); assert.equal(r.d.activeElement, ta); assert.equal(r.duy.length, duy, "yeniden duyurulmaz");
+  }
+});
+test("2i) açıklama boşken açılan kutu, sonuçtaki 'Gönderi açıklaması' yazılınca kopyalama eylemlerini alır", async () => {
+  const { r } = pdfli(); r.kopru.st.aciklama = ""; const ta = r.kart.querySelectorAll("textarea")[0]; yaz(ta, ""); await secili(r.kart, ["linkedin"]); await gonder(r.kart);
+  assert.deepEqual(dugmeler(r.kart), ["PDF’i yeniden indir", "Görselleri indir"]);
+  const e = esitKur(); await secili(e.kart, ["linkedin"]); yaz(e.ku, ""); await gonder(e.kart); assert.ok(!dugmeler(e.kart).includes("Yalnız kopyala"));
+  yaz(e.ku, "sonuçtan"); assert.equal(e.yy.value, "sonuçtan"); assert.ok(dugmeler(e.kart).includes("Yalnız kopyala")); hizli(e.kart).querySelector(".kr-yy-ac").click(); assert.equal(e.kop.at(-1), "sonuçtan");
+});
 test("2g) KU pdfYap: gerçek kurgu-degis üreticisiyle geçerli PDF (sayfa sayısı = slayt); bozuk JPEG'de reddeder", async () => {
   const jpg = (w, h) => new Blob([new Uint8Array([0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 17, 0, 2, 17, 0, 3, 17, 0, 0xFF, 0xD9])], { type: "image/jpeg" });
   const kd = vm.createContext({ Blob, Uint8Array, Math, String }); vm.runInContext(KD.match(/^var [^\n]*PDF_PT=[^\n]*/m)[0] + "\n" + ["pdfBayt", "pdfSayi", "jpegBilgi", "pdfYap"].map((a) => fn(KD, a)).join("\n"), kd);
@@ -264,6 +282,7 @@ test("3c) künye metinde zaten varsa düğme baştan 'Eklendi'; fotoğraf deği�
 });
 test("3d) Geri al'dan önce yazılan metin kaybolmaz; kullanıcı künyeyi silerse ya da taslak değişirse bildirim kapanır", () => {
   let o = ekKur(); o.b.click(); o.ctx.st.aciklama += "\nyeni satır"; o.K.toast[0].o.eylemFn(); assert.equal(o.ctx.st.aciklama, "Metin\n\nyeni satır");
+  o = ekKur({ ack: "Metin\n\nFotoğraf: Eski (Pexels)\n#etiket" }); o.b.click(); o.ctx.st.aciklama += "\nson"; o.K.toast[0].o.eylemFn(); assert.equal(o.ctx.st.aciklama, "Metin\n\nFotoğraf: Eski (Pexels)\n#etiket\nson", "yerine yazılan eski künye geri gelir");
   o = ekKur(); o.b.click(); o.ctx.st.aciklama = "Metin"; o.api.kaynakDurum(); assert.equal(o.K.toast[0].acik, false);
   o = ekKur(); o.b.click(); o.ctx.st = { ...o.ctx.st, aciklama: "Başka" }; o.api.kaynakDurum(); assert.equal(o.K.toast[0].acik, false); o.K.toast[0].o.eylemFn(); assert.equal(o.ctx.st.aciklama, "Başka");
 });
@@ -273,13 +292,13 @@ test("3e) kit bildirimi yoksa durum satırı söyler; Kopyala metin düğmesi ol
 });
 
 /* ---------- 4) CSS ve sürüm ---------- */
-test("4) GC gk2ux8 bölümü yalnız Görsel'de; ?v: KU f84, KE f41, YY f42, GC f44; tembel kurgu-degis f25", () => {
+test("4) GC gk2ux8 bölümü yalnız Görsel'de; ?v: KU f85, KE f42, YY f43, GC f46; tembel kurgu-degis f25", () => {
   const b = GC.slice(GC.indexOf("9) gk2ux8")).replace(/\/\*[\s\S]*?\*\//g, ""); assert.ok(GC.includes("9) gk2ux8"));
   for (const l of b.split("\n").filter((x) => x.includes("{"))) assert.ok(l.startsWith("body[data-studyo=gorsel] "), l);
   assert.match(b, /\.kr-kaynak-eylem \.btn\{min-height:var\(--dokunma\)\}/);
   const say = (p, a) => assert.deepEqual([...new Set(oku(p).match(new RegExp("/assets/" + a.replace(/[.?]/g, "\\$&") + "\\?v=\\w+", "g")))].length, 1, p + " " + a);
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f84", "studyo-kurgu-ek.js?v=f41"]) { assert.ok(oku(p).includes("/assets/" + a + '"'), p + a); say(p, a.split("?")[0]); }
-  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) { assert.ok(oku(p).includes('/assets/studyo-kurgu-yayin.js?v=f42"'), p); say(p, "studyo-kurgu-yayin.js"); }
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f44"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f85", "studyo-kurgu-ek.js?v=f42"]) { assert.ok(oku(p).includes("/assets/" + a + '"'), p + a); say(p, a.split("?")[0]); }
+  for (const p of ["video.html", "gorsel.html", "ai-video.html", "editor.html", "en/video.html", "en/visual.html", "en/ai-video.html", "en/editor.html"]) { assert.ok(oku(p).includes('/assets/studyo-kurgu-yayin.js?v=f43"'), p); say(p, "studyo-kurgu-yayin.js"); }
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f46"), p);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f25',"));
 });
