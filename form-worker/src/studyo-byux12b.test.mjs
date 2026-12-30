@@ -309,6 +309,6 @@ test("?v: studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomati
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f40")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=f54"/), 4);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f54")/), 0);
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f71"/), 20);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f72"/), 20);
   for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f40" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f54">')); }
 });

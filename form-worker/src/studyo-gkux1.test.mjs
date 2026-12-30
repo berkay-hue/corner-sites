@@ -286,7 +286,7 @@ test("Y2 yedek: bulunamadı / ağ hatası / çözülemedi → aynı kimlikli yer
   assert.equal(b.notMetin(), "Taslak bulunamadı ya da 3 günlük saklama süresi doldu.");
   const g = kabukOrtam({ al: () => Promise.reject({ kod: "genel" }) });
   await g.ac("555");
-  assert.equal(g.notMetin(), "Taslak şu an açılamadı; biraz sonra sayfayı yenile.");
+  assert.equal(g.notMetin(), "Taslak şu an açılamadı. Bağlantını kontrol edip tekrar dene.");
   assert.deepEqual(g.notOgeler().map((x) => x.tag + "|" + x.metin), ["button|Tekrar dene"], "li2ux10 (CK-21)");
   // oturum kapandıysa yedek yok: giriş bağlantısı
   const a = kabukOrtam({ al: () => Promise.reject({ kod: "auth" }), ls: { "studyo-son-carousel": yerel(555, Date.now() - 3600e3) } });
@@ -395,7 +395,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (TR + en/), studyo-medya.js
   const say = { kabuk: 0, medya: 0 }, medyaSayfa = [];
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f71", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f72", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap27", p); say.medya++; medyaSayfa.push(p); }
   }
   assert.deepEqual(say, { kabuk: 20, medya: 4 });

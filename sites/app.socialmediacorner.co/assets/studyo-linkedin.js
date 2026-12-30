@@ -271,7 +271,7 @@ function gorunurTut(a){
 function toastAc(o){var ck=window.ck,api=null;if(ck&&typeof ck.toast==='function')api=ck.toast(o);else S.toast(o.metin);
   var a=d.activeElement;if(api)rAF(function(){rAF(function(){if(a&&a!==d.body)gorunurTut(a);paylasTut()})});
   return api}
-/* li2ux10 (DZ-9): dar ekranda bildirim Paylaş kartının düğmelerini örterdi; sayfa düğmeler bildirimin üstünde kalacak kadar kayar.
+/* li2ux10 (DZ-9): bildirim Paylaş kartının düğmelerini örtüyorsa (genişlikten bağımsız, ölçülür) sayfa düğmeler bildirimin üstünde kalacak kadar kayar.
    Metnin başı üst çubuğun altına girecekse ya da metin düzenleniyorsa kaydırılmaz */
 function paylasTut(){
   var b=d.querySelector('.ck-toast-bolge'),k=$('#li-yayin'),g=$('#li-govde'),u=d.querySelector('.st-ust');

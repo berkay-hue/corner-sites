@@ -178,7 +178,7 @@ function notOrtam(en = false) {
     Object.defineProperty(e, "textContent", { get() { return e.cocuk.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }, set(v) { e.cocuk = v === "" ? [] : [String(v)]; } });
     e.appendChild = (c) => { e.cocuk.push(c.metinDugumu != null ? c.metinDugumu : c); return c; }; return e; };
   const not = eleman("p");
-  const ctx = { d: { createElement: eleman, createTextNode: (t) => ({ metinDugumu: t }) }, T: (tr, e) => (en ? e : tr), hesapYol: () => (en ? "/en/hesap/login" : "/hesap/giris"),
+  const ctx = { D: {}, d: { createElement: eleman, createTextNode: (t) => ({ metinDugumu: t }) }, T: (tr, e) => (en ? e : tr), hesapYol: () => (en ? "/en/hesap/login" : "/hesap/giris"),
     $: (s) => (s === "#aktarim-not" ? not : null), durum: (m) => kayit.durum.push(m) };
   vm.createContext(ctx);
   vm.runInContext([kes(K, "function el("), kes(K, "function aktarimNot("), kes(K, "function aktarimDuyur(")].join("\n"), ctx);
@@ -194,7 +194,7 @@ test("DG-A4-1 notu: Geçmiş'ten açma notları ekran okuyucuya bir kez söyleni
     assert.deepEqual(o.kayit.durum, [m], "tek duyuru");
   }
   const tA = kes(K, "function taslakAc(");
-  for (const m of ["Geçmiş’teki taslağı açmak için giriş yap.", "Oturumun kapanmış; taslağı açmak için yeniden giriş yap.", "Taslak bulunamadı ya da 3 günlük saklama süresi doldu.", "Taslak şu an açılamadı; biraz sonra sayfayı yenile."])
+  for (const m of ["Geçmiş’teki taslağı açmak için giriş yap.", "Oturumun kapanmış; taslağı açmak için yeniden giriş yap.", "Taslak bulunamadı ya da 3 günlük saklama süresi doldu.", "Taslak şu an açılamadı; biraz sonra sayfayı yenile.", "Taslak şu an açılamadı. Bağlantını kontrol edip tekrar dene."])
     assert.ok(tA.includes("aktarimDuyur(T('" + m + "'"), "duyurulur: " + m);
   assert.ok(!/aktarimNot\(/.test(tA), "taslakAc'ta duyurusuz not kalmadı");
   /* başka araç ve 'açılamadı' yolları durum()'u kendisi çağırır: çift duyuru yok */
@@ -229,7 +229,7 @@ test("?v: studyo-gorsel.css f37 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f71", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f72", p); n++; }
     for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f41", p);
   }
   assert.equal(n, 20);

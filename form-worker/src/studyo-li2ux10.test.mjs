@@ -127,16 +127,16 @@ test("6) toast Paylaş düğmesini örtüyorsa sayfa tam o kadar kayar; örtmüy
 });
 
 /* ---------- 7 + 8) açılamayan taslak ---------- */
-function taslakKur({ yanit, search = "?taslak=555&x=1", en = false, ornek = false } = {}) {
+function taslakKur({ yanit, uygula = () => true, search = "?taslak=555&x=1", en = false, ornek = false } = {}) {
   const o = dom(), n = o.og("p", "aktarim-not"), h = o.og("h2", "sonuc-baslik"); n.hidden = true; o.belge.body.appendChild(n); o.belge.body.appendChild(h);
   const k = { durum: [], al: [], uygula: 0 }, D = { mesgul: false, kartVar: false };
   const loc = { search, pathname: en ? "/en/" : "/", hash: ornek ? "#ornek" : "" };
   const ctx = { d: o.belge, $: o.$, el: o.el, T: (a, e) => (en ? e : a), EN: en, D, cfg: { kind: "linkedin", sonVer() {} }, ORNEK_KIP: ornek, location: loc, history: { state: null, replaceState: (a, b, u) => { loc.search = (u.match(/\?[^#]*/) || [""])[0]; } },
     URLSearchParams, window: { innerWidth: 1280, ckOdak: null }, durum: (m) => k.durum.push(m), koruK: (x, f) => f(), hesapYol: () => "/hesap/giris", oturumJeton: () => "t", oturumSina() {},
     al: (u) => { k.al.push(u); return yanit(k.al.length); }, sonYedek: () => false, taslakMetaAl: (x) => x.meta || {}, medyaYerel: () => null, dilAl: () => "tr", sonOku: () => null, gecBekBitir() {}, formAyar() {}, sonYaz() {},
-    sonUygula: () => { k.uygula++; D.kartVar = true; return true; } };
+    sonUygula: () => { k.uygula++; return D.kartVar = uygula(k.uygula); } };
   vm.runInNewContext(["var TASLAK_RE=", "function urlTaslak(", "function urlTaslakSil(", "function aktarimNot(", "function aktarimDuyur(", "function aktarimBitir(", "var ARAC=", "function aracKind(", "function taslakArac(", "function taslakAcilamadi(", "function baslikOdak(", "function taslakAc("].map((b) => kes(K, b)).join("\n") +
-    "\nthis.f={ac:taslakAc,url:urlTaslak};", ctx);
+    "\nthis.f={ac:taslakAc,url:urlTaslak,bitir:aktarimBitir};", ctx);
   return { ...o, n, h, k, D, loc, f: ctx.f, dugme: () => n.children.filter((c) => /^(A|BUTTON)$/.test(c.tagName)) };
 }
 const TASLAK = { ok: true, draft: { id: 555, platform: "linkedin", body: "Metin", topic: "K" } };
@@ -145,7 +145,7 @@ test("7) ağ hatası: 'Tekrar dene' çıkar, ?taslak= adreste kalır; ikinci den
   assert.equal(o.f.url(), "555"); assert.equal(o.loc.search, "?taslak=555&x=1", "okumak silmez");
   o.f.ac("555"); await mikro();
   assert.equal(o.loc.search, "?taslak=555&x=1"); assert.equal(o.n.hidden, false);
-  assert.match(o.n.textContent, /^Taslak şu an açılamadı; biraz sonra sayfayı yenile\. Tekrar dene$/);
+  assert.match(o.n.textContent, /^Taslak şu an açılamadı\. Bağlantını kontrol edip tekrar dene\. Tekrar dene$/);
   const [b] = o.dugme(); assert.equal(b.id, "aktarim-tekrar"); assert.equal(b.className, "btn btn-cizgi btn-kucuk");
   b.focus(); b.tikla(); b.tikla(); assert.equal(b.getAttribute("aria-busy"), "true"); await mikro();
   assert.equal(o.k.al.length, 2, "çift tık tek istek"); assert.equal(o.k.uygula, 1); assert.equal(o.loc.search, "?x=1"); assert.equal(o.n.hidden, true); assert.equal(o.belge.activeElement, o.h);
@@ -156,6 +156,26 @@ test("7b) kayıt yoksa parametre silinir ve 'Geçmişi aç' çıkar; geçersiz k
     const [a] = o.dugme(); assert.equal(o.dugme().length, 1); assert.equal(a.href, en ? "/en/hesap/history" : "/hesap/gecmis"); assert.equal(a.textContent, en ? "Open History" : "Geçmişi aç"); assert.equal(o.loc.search, "?x=1");
   }
   const g = taslakKur({ search: "?taslak=abc" }); assert.equal(g.f.url(), ""); assert.equal(g.loc.search, "");
+});
+test("7c) üretim sürerken düşen istek: düğmesiz ağ notu sonuç gelince adresle birlikte kalkar; başka not kalır (TR + EN)", async () => {
+  for (const en of [false, true]) {
+    const o = taslakKur({ en, yanit: () => Promise.reject({ kod: "genel" }) }); o.D.mesgul = true; o.f.ac("555"); await mikro();
+    assert.equal(o.dugme().length, 0); assert.equal(o.n.hidden, false); assert.equal(o.loc.search, "?taslak=555&x=1");
+    assert.equal(o.n.textContent, en ? "The draft couldn’t be opened right now; refresh the page in a moment." : "Taslak şu an açılamadı; biraz sonra sayfayı yenile.");
+    o.D.mesgul = false; o.D.kartVar = true; o.f.bitir();
+    assert.equal(o.n.hidden, true); assert.equal(o.n.textContent, ""); assert.equal(o.loc.search, "?x=1");
+    o.n.textContent = "Konu aktarıldı."; o.n.hidden = false; o.f.bitir(); assert.equal(o.n.hidden, false, "başka not");
+  }
+});
+test("7d) istek düşmeden yeni sonuç ekrana geldiyse ağ notu hiç yazılmaz", async () => {
+  let red; const o = taslakKur({ yanit: () => new Promise((_, r) => { red = r; }) }); o.f.ac("555"); o.D.kartVar = true; red({ kod: "genel" }); await mikro();
+  assert.equal(o.n.hidden, true); assert.deepEqual(o.k.durum, []); assert.equal(o.loc.search, "?x=1");
+});
+test("7e) yeniden denemede taslak gelir ama ekrana çizilemezse meşgul düğme kalmaz: 'açılamadı' + Geçmiş + kod", async () => {
+  const o = taslakKur({ uygula: () => false, yanit: (i) => (i === 1 ? Promise.reject({ kod: "genel" }) : Promise.resolve(TASLAK)) }); o.f.ac("555"); await mikro();
+  o.dugme()[0].tikla(); await mikro();
+  assert.equal(o.bul("aktarim-tekrar"), null); assert.equal(o.n.hidden, false); assert.equal(o.n.textContent, "Taslak bu sayfada açılamadı. Geçmişi aç Kod: format"); assert.equal(o.dugme()[0].href, "/hesap/gecmis");
+  assert.equal(o.k.durum.at(-1), "Taslak bu sayfada açılamadı.");
 });
 test("8) başka aracın taslağı: çıkış ikincil düğme (btn-cizgi, amber değil); dokunma boyu ve 390'da tam genişlik LC'de", async () => {
   const o = taslakKur({ yanit: () => Promise.resolve({ ok: true, draft: { ...TASLAK.draft, platform: "blog" } }) }); o.f.ac("555"); await mikro();
@@ -193,7 +213,7 @@ test("11) kopyala yedeği: gizli alan kalkınca odak kopyalama düğmesinde; yaz
 });
 
 /* ---------- ?v ---------- */
-test("?v: kabuk f71 bütün sayfalarda tek; LinkedIn js f53 + css f57 TR + EN", () => {
+test("?v: kabuk f72 bütün sayfalarda tek; LinkedIn js f54 + css f58 TR + EN", () => {
   for (const h of ["index.html", "en/index.html", "blog.html", "video.html", "gorsel.html", "instagram-aciklama-uretici.html", "reels-kanca-uretici.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-kabuk\.js\?v=[^"&]+/g))], [oku("index.html").match(/studyo-kabuk\.js\?v=[^"&]+/)[0]], h);
-  for (const h of ["index.html", "en/index.html"]) for (const [a, v] of [["studyo-kabuk.js", 71], ["studyo-linkedin.js", 53], ["studyo-linkedin.css", 57]]) { const m = oku(h).match(new RegExp(a.replace(".", "\\.") + "\\?v=\\w*?f(\\d+)")); assert.ok(m && +m[1] >= v, h + " " + a); }
+  for (const h of ["index.html", "en/index.html"]) for (const [a, v] of [["studyo-kabuk.js", 72], ["studyo-linkedin.js", 54], ["studyo-linkedin.css", 58]]) { const m = oku(h).match(new RegExp(a.replace(".", "\\.") + "\\?v=\\w*?f(\\d+)")); assert.ok(m && +m[1] >= v, h + " " + a); }
 });
