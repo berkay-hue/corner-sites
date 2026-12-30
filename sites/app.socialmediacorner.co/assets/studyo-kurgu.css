@@ -216,7 +216,8 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 .kr-stok-yukleniyor{opacity:.55;cursor:progress}
 .kr-stok-bos{display:flex;flex-direction:column;gap:var(--s1);padding:var(--g3) var(--g2);border:1px dashed var(--edge);border-radius:var(--r-m);text-align:center}
 .kr-stok-bos-b{font:var(--t-14-k);color:var(--ink)}
-.kr-stok-hata{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
+.kr-stok-hata{padding:var(--s4) var(--s2)}
+.kr-stok-hata[hidden],.kr-degis-bilgi[hidden]{display:none}
 .kr-stok-daha{align-self:center}
 .kr-stok-alt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
 .kr-stok-pexels{font:var(--t-14-o);color:var(--ink2)}
@@ -491,6 +492,9 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-sahne{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
 .kr-degis-cv{display:block;width:var(--dg-w,var(--s-px320));max-width:100%;height:auto;border-radius:var(--r-l);background:var(--sunken);box-shadow:var(--yuk-2)}
 .kr-degis-yan{display:flex;flex-direction:column;gap:var(--s3);min-width:0;padding:var(--g2);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);align-self:start}
+.kr-degis-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2)}
+.kr-degis-begen{min-width:8rem;min-height:var(--dokunma);justify-content:center}
+.kr-degis-begen-not{flex-basis:100%;margin:0;text-align:end}
 .kr-degis-no{margin:0;font:var(--t-16-k)}
 .kr-degis-metin{margin:0;color:var(--ink);font-size:var(--fs-15);line-height:var(--ck-lh-14);overflow-wrap:anywhere}
 .kr-degis-bilgi{display:flex;flex-direction:column;gap:var(--s0);padding:var(--s2) var(--s3);border-radius:var(--r-m);background:var(--sunken)}
@@ -498,12 +502,13 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-sec-h{margin:var(--s1) 0 0;font:var(--f-ipucu);font-weight:var(--w-600);color:var(--ink2)}
 .kr-degis-sec{display:flex;flex-direction:column;gap:var(--s2)}
 .kr-degis-sec .btn{justify-content:flex-start;width:100%;min-height:var(--dokunma);text-align:left}
-.kr-degis-q{margin-left:auto;padding-left:var(--s2);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink3);font-weight:var(--w-400);font-size:var(--fs-13)}
+.kr-degis-stok-m{display:flex;flex-direction:column;flex:1;min-width:0;gap:var(--s0);padding-block:var(--s1)}
+.kr-degis-q{white-space:normal;overflow-wrap:anywhere;color:var(--ink3);font-weight:var(--w-400);font-size:var(--fs-13)}
 .kr-degis-sec .kr-degis-kilit{padding:var(--s2) var(--s3);border-radius:var(--r-m);background:var(--sunken)}
 /* gkux12 (O3): basılı "Görselsiz (renk)" ve "beğendim" nötr; ✓ ikisinde de satırın sonunda */
 .kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]{border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 .kr-degis-renk[aria-pressed="true"]::after{content:"✓"/"";margin-inline-start:auto;font-weight:var(--w-600)}
-.kr-degis-begen-tik{order:1;margin-inline-start:auto;font-weight:var(--w-600)}
+.kr-degis-begen-tik{font-weight:var(--w-600)}
 .kr-degis-hata:empty{display:none}
 .kr-degis-not{margin:0}
 .kr-degis-alt{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--g2);padding:var(--s2) var(--g2);padding-bottom:max(var(--s2),env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}

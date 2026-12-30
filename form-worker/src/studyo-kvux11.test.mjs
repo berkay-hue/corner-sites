@@ -408,7 +408,7 @@ test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), hak met
 
 /* ---------- ?v ---------- */
 test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f56 (kvux13), studyo-kurgu-ses.js f11 (kvux11b), studyo-kurgu-ek.js f23 (kvux13; Video + Görsel, TR + EN), studyo-kurgu-yayin.js f27 (kvux11b; Video, Görsel, AI Video, Editör); tembel kurgu-degis.js f17; eski (main ve ara sürüm) yok", () => {
-  const V = { "studyo-kabuk.js": ["f72", "f71", "f70", "f69", "f68", "f67", ["f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55"]], "studyo-kurgu.js": ["f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", ["f69", "f68", "f67", "f66", "f65", "f64", "f63", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f60"]], "studyo-kurgu-ses.js": ["f15", ["f14", "f13", "f12", "f11", "f10", "f9", "f8", "f7"]], "studyo-kurgu-yayin.js": ["f41", ["f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23"]], "studyo-kurgu-ek.js": ["f40", "f39", "f38", ["f37", "f36", "f35", "f34", "f33", "f32", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f27"]] };
+  const V = { "studyo-kabuk.js": ["f72", "f71", "f70", "f69", "f68", "f67", ["f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55"]], "studyo-kurgu.js": ["f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", ["f69", "f68", "f67", "f66", "f65", "f64", "f63", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f60"]], "studyo-kurgu-ses.js": ["f15", ["f14", "f13", "f12", "f11", "f10", "f9", "f8", "f7"]], "studyo-kurgu-yayin.js": ["f41", ["f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23"]], "studyo-kurgu-ek.js": ["f40", "f39", "f38", ["f37", "f36", "f35", "f34", "f33", "f32", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f27"]] };
   const html = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } }; gez("");
   const say = {};
   for (const p of html) {
@@ -421,5 +421,5 @@ test("?v: studyo-kabuk.js f57 (tüm sayfalar), studyo-kurgu.js f56 (kvux13), stu
     }
   }
   assert.ok(say["studyo-kabuk.js"] >= 20, String(say["studyo-kabuk.js"])); assert.equal(say["studyo-kurgu.js"], 4); assert.equal(say["studyo-kurgu-ses.js"], 4); assert.equal(say["studyo-kurgu-ek.js"], 4); assert.equal(say["studyo-kurgu-yayin.js"], 8);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f21','kurgu-ses-ui.js':'f3',") && !/'kurgu-degis\.js':'f1[56]'/.test(KU));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f22','kurgu-ses-ui.js':'f3',") && !/'kurgu-degis\.js':'f1[56]'/.test(KU));
 });

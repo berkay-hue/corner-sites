@@ -63,7 +63,8 @@ test("a3) Medyayı değiştir: açık slayt karesi nötr, 'hazır' ✓ rozeti se
   const b = kural(KC, '.kr-degis-renk[aria-pressed="true"],.kr-degis-begen[aria-pressed="true"]');
   assert.equal(b, "border-color:var(--sel-mark);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)");
   assert.ok(kural(KC, '.kr-degis-renk[aria-pressed="true"]::after').startsWith('content:"✓"/"";margin-inline-start:auto'));
-  assert.ok(kural(KC, ".kr-degis-begen-tik").startsWith("order:1;margin-inline-start:auto"));
+  /* kv2ux7: beğen artık satır değil, sahne başlığının yanındaki geçiş düğmesi; ✓ metnin başında */
+  assert.equal(kural(KC, ".kr-degis-begen-tik"), "font-weight:var(--w-600)");
   /* KD aynı: beğendim ✓'si span, renk düğmesinde ✓ yok (CSS çizer) */
   assert.ok(KD.includes("var gt=el('span','kr-degis-begen-tik','✓');gt.setAttribute('aria-hidden','true');"));
   assert.ok(KD.includes("rb.setAttribute('aria-pressed',t==='yok'?'true':'false');"));
@@ -194,7 +195,7 @@ test("g1) gkux11'de kalkan oran kartlarının CSS'i KC'den silindi; işaretleme 
 test("h1) ?v: studyo-kurgu.css f13 Görsel + Video (TR + EN); eski f8/f9/f10 yok; KC yalnız bu 4 sayfada", () => {
   for (const p of SAYFALAR) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f33"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f34"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f8") && !h.includes("studyo-kurgu.css?v=f9") && !h.includes("studyo-kurgu.css?v=f10"), p);
   }
 });
