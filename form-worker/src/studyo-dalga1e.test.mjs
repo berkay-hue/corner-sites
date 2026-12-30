@@ -13,12 +13,13 @@ const govde = (ad) => { const i = LI.indexOf('\nfunction ' + ad + '('), j = LI.i
 const SAF = { konuSatir: (k, en) => (k ? (en ? 'Your topic: ' : 'Konun duruyor: ') + k : (en ? 'Your topic form is right here.' : 'Konu formu burada duruyor.')) };
 
 function sayfa(en, deger, gorunum = 'bos') {
-  const gozcu = [], dis = {}, D = { activeElement: null, body: {}, addEventListener(t, f) { (dis[t] = dis[t] || []).push(f); } };
+  const gozcu = [], dis = {}, D = { activeElement: null, querySelector: () => null, addEventListener(t, f) { (dis[t] = dis[t] || []).push(f); } };
   const oge = (ek) => Object.assign({ a: {}, d: {}, c: [], hidden: false, value: '', textContent: '', setAttribute(k, v) { this.a[k] = v; }, getAttribute(k) { return k in this.a ? this.a[k] : null; },
-    hasAttribute(k) { return k in this.a; }, removeAttribute(k) { delete this.a[k]; }, toggleAttribute(k) { if (k in this.a) delete this.a[k]; else this.a[k] = ''; }, appendChild(x) { this.c.push(x); }, contains(x) { return x === this || this.c.some((y) => y.contains(x)); },
+    hasAttribute(k) { return k in this.a; }, removeAttribute(k) { delete this.a[k]; }, toggleAttribute(k) { if (k in this.a) delete this.a[k]; else this.a[k] = ''; }, appendChild(x) { this.c.push(x); }, querySelector: () => null, insertBefore(x) { this.c.push(x); }, contains(x) { return x === this || this.c.some((y) => y.contains(x)); },
     addEventListener(t, f, y) { (this.d[t] = this.d[t] || []).push([f, y]); }, olay(t, e) { (this.d[t] || []).forEach(([f]) => f(e || {})); }, focus() { D.activeElement = this; }, getClientRects() { return this.kutusuz ? [] : [1]; } }, ek);
   class MO { constructor(f) { this.f = f; } observe(o, s) { gozcu.push([o, this.f, s]); } }
   const tetik = (o) => gozcu.filter((x) => x[0] === o).forEach((x) => x[1]());
+  D.body = oge();
   const bas = oge(), db = oge(), gm = oge({ matches: false }), form = oge({ querySelector: (x) => (x === '.st-sayfa-bas' ? bas : null) }), du = oge({ hidden: true }), ko = oge({ value: deger }), sy = oge(), an = oge({ hidden: true });
   let uy = null; const ub = oge();
   let bekle = false; const sira = [];
@@ -107,7 +108,7 @@ test('ekran 1024’ü geçince satırdaki odak konuya geçer', () => {
 });
 
 test('CSS: kapanma yalnız ≤1023 + sonuç görünümü + satır varken; geniş ekran kuralı yok', () => {
-  const i = LC.indexOf('dalga1e'); assert.ok(i > 0); const b = LC.slice(i), g = b.split('\n').filter((l) => l.includes('data-sonuc-acik'));
+  const i = LC.indexOf('dalga1e'); assert.ok(i > 0); const b = LC.slice(i, LC.indexOf('/* ================= tas3 · Sahne önde')), g = b.split('\n').filter((l) => l.includes('data-sonuc-acik'));
   assert.equal(g.length, 1); for (const p of [':has(>.st-onizle[data-gorunum="sonuc"])', ':has(.li-konu-satir)', ':not([data-sonuc-acik])', 'display:none']) assert.ok(g[0].includes(p), p);
   assert.match(b, /@media \(max-width:1023px\)\{\n/); assert.ok(!/\(min-width/.test(b));
   assert.equal((LC.match(/data-sonuc-acik/g) || []).length, 1);
@@ -116,5 +117,5 @@ test('CSS: kapanma yalnız ≤1023 + sonuç görünümü + satır varken; geniş
 
 test('formKatla: satır içi stil ve HTML dizesi yok; ?v TR + EN tek sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde('formKatla')));
-  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f66', 'studyo-linkedin.js?v=f63'], ad);
+  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f67', 'studyo-linkedin.js?v=f64'], ad);
 });

@@ -1670,11 +1670,11 @@ function sahneKur(){
   };
   /* hikâye örneği sayfanın kendisinde durur: ilk boyamada kart dolu, betik gelince kaymaz */
   ORNEK.hikaye=$$('p',gv).map(function(p){return p.textContent});
-  /* iskelet: bölüm adı + satır genişlikleri (yüzde) */
+  /* iskelet: bölüm adı + satır genişlikleri (css: .ts-en-1 en kısa … .ts-en-5 en uzun) */
   var IZ={
-    hikaye:[[T('Nasıl başladı','How it started'),[96,82]],[T('Ne değişti','What changed'),[92,98,54]],[T('Ne öğrendik','What we learned'),[70]]],
-    liste:[['1.',[78]],['2.',[88]],['3.',[64]],['4.',[80]]],
-    gorus:[[T('Karşı çıktığın düşünce','The view you disagree with'),[94,60]],[T('Senin görüşün','Your view'),[98,86,40]],[T('Okura soru','A question for readers'),[52]]]
+    hikaye:[[T('Nasıl başladı','How it started'),[5,4]],[T('Ne değişti','What changed'),[5,5,2]],[T('Ne öğrendik','What we learned'),[3]]],
+    liste:[['1.',[4]],['2.',[4]],['3.',[3]],['4.',[4]]],
+    gorus:[[T('Karşı çıktığın düşünce','The view you disagree with'),[5,2]],[T('Senin görüşün','Your view'),[5,4,1]],[T('Okura soru','A question for readers'),[2]]]
   };
   function koy(e,m){if(e.textContent!==m)e.textContent=m}
   function ciz(){
@@ -1689,7 +1689,7 @@ function sahneKur(){
       gv.appendChild(el('p','ts-kanca',k));
       IZ[bicim].forEach(function(b){
         var x=el('div','ts-iz'+(bicim==='liste'?' ts-iz-li':'')),y=el('span','ts-iz-sat');
-        b[1].forEach(function(w){var c=el('i');c.style.setProperty('--en',w+'%');y.appendChild(c)});
+        b[1].forEach(function(w){y.appendChild(el('i','ts-en-'+w))});
         x.appendChild(el('span','ts-iz-ad',b[0]));x.appendChild(y);gv.appendChild(x)});
     }
     gr.hidden=g==='yok';

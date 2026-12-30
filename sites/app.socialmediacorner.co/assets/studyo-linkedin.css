@@ -741,7 +741,6 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 #icerik #d-bos>:is(.st-simge,.st-ornekler){display:none}
 #icerik #d-bos>:is(h2,p){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #icerik#icerik .st-sayfa-bas h1{font-weight:700;letter-spacing:-.025em}
-#form #konu{font-size:16px}
 :root{--lk-golge:0 1px 2px rgb(10 10 20/.06),0 22px 48px -28px rgb(10 10 20/.3)}
 .ts-ayar-kapat,.ts-brif{display:none}
 
@@ -758,7 +757,9 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 .ts-iz{display:grid;gap:8px;margin:0 0 20px}
 .ts-iz-ad{color:var(--ink2);font:var(--t-12-k)}
 .ts-iz-sat{display:grid;gap:9px}
-.ts-iz-sat i{display:block;width:var(--en);height:9px;border-radius:2px;background:var(--line)}
+.ts-iz-sat i{display:block;width:95%;height:9px;border-radius:2px;background:var(--line)}
+/* iskelet satırlarının boyu */
+.ts-iz-sat>.ts-en-1{width:40%}.ts-iz-sat>.ts-en-2{width:55%}.ts-iz-sat>.ts-en-3{width:68%}.ts-iz-sat>.ts-en-4{width:83%}
 .ts-iz-li{grid-template-columns:18px 1fr;align-items:center}
 .ts-gorsel{margin:0}
 .ts-gorsel[hidden]{display:none}
@@ -802,13 +803,13 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #icerik>*{grid-column:1/-1;grid-row:2}
   #icerik>.st-izgara{display:contents}
   #icerik .st-izgara>.st-onizle{grid-area:3/1;position:static;box-sizing:border-box;height:100%;min-height:0;margin:0;padding:0;border:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-  #icerik #form.st-yaz{grid-area:3/2;position:static;box-sizing:border-box;width:auto;height:100%;min-height:0;margin:0;padding:0 var(--s5);border-left:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #icerik #form.st-yaz{--lk-k:var(--s5);grid-area:3/2;position:static;box-sizing:border-box;width:auto;height:100%;min-height:0;margin:0;padding:0 var(--s5);border-left:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   #form .st-sayfa-bas{position:absolute;z-index:var(--ck-z-ust);inset:0 0 auto;box-sizing:border-box;height:var(--ts-bas);padding:0 var(--s6);display:flex;align-items:center;gap:var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
   #form .st-sayfa-bas>div:first-child{display:flex;flex:none;align-items:baseline;gap:var(--s4)}
   #form .st-sayfa-bas :is(h1,p){margin:0}
   #form .st-sayfa-bas p{font:var(--t-13)}
   #form>.st-sayfa-bas+*{margin-top:var(--s5)}
-  #form .li-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc((0 - var(--k-1)) * var(--s5)) 0;padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--surface)}
+  #form .li-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc((0 - var(--k-1)) * var(--lk-k)) 0;padding:var(--s3) var(--lk-k);border-top:1px solid var(--line);background:var(--surface)}
   /* kilitli formun içi soluk: yapışık çubuk saydam kalıp altındaki satırı göstermesin */
   #form.ck-kilitli .li-gonder{position:static}
   /* örnek konular: boş konunun altında düz satırlar; konu yazılınca çekilir */

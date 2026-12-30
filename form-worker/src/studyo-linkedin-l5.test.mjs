@@ -20,7 +20,7 @@ const TR = oku('index.html');
 const EN = oku('en/index.html');
 const SAYFA = [['TR', TR], ['EN', EN]];
 const KURAL_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-const L5_CSS = CSS.slice(CSS.lastIndexOf('/*', CSS.indexOf('L5 · Yayınla kartı')));
+const L5_CSS = CSS.slice(CSS.lastIndexOf('/*', CSS.indexOf('L5 · Yayınla kartı')), CSS.indexOf('/* ================= tas3 · Sahne önde'));
 
 function govde(src, bas) {
   const i = src.indexOf(bas);
@@ -499,7 +499,7 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), saat ipucu (ykux6: 
 
 test('L5 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f66'], ['studyo-linkedin.js', 'f63'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f67'], ['studyo-linkedin.js', 'f64'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

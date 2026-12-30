@@ -345,7 +345,7 @@ test('B4-5 (+L9 B2-3): Ton menüsü kit açılırı (data-ck-acilir + data-ck-ac
 });
 
 test('B4-5 CSS: seçili ton nötr (✓ + --w-600, --ink; amber yok), açık tetikleyici --yuzey-hover, panel yukarı/aşağı, forced Highlight (L9: değer satırı yok)', () => {
-  const l2 = CSS.slice(CSS.indexOf('L2 · Kısalt/Uzat/Ton'));
+  const l2 = CSS.slice(CSS.indexOf('L2 · Kısalt/Uzat/Ton'), CSS.indexOf('/* ================= tas3 · Sahne önde'));
   assert.ok(l2.length > 100);
   assert.match(l2, /#li-tm \.ck-acilir__oge\[aria-current="true"\]\{font-weight:var\(--w-600\);color:var\(--ink\)\}/);
   assert.match(l2, /#li-tm \.li-ton-isaret\{[^}]*visibility:hidden\}/);
@@ -357,8 +357,8 @@ test('B4-5 CSS: seçili ton nötr (✓ + --w-600, --ink; amber yok), açık teti
   assert.match(l2, /@media \(forced-colors:active\)\{[^@]*#li-tm \.ck-acilir__oge\[aria-current="true"\]\{forced-color-adjust:none;background:Highlight;color:HighlightText\}/);
   assert.match(l2, /#li-arac \.ikon\.li-don\{animation:st-don var\(--sure-1000\) linear infinite\}/);
   assert.ok(!/accent/.test(l2), 'L2 kurallarında amber yok');
-  // panel yönü: üstte yer yoksa aşağı
-  assert.match(govde(LI, 'function tonYon('), /classList\.toggle\('li-ton-panel--alt',r\.top<260&&window\.innerHeight-r\.bottom>r\.top\)/);
+  // panel yönü: üstte yer yoksa aşağı (tas3: sınır kayan metin sütunu, yoksa pencere)
+  assert.match(govde(LI, 'function tonYon('), /var y=r\.top-kaydirUst\(\);p\.classList\.toggle\('li-ton-panel--alt',y<260&&kaydirAlt\(\)-r\.bottom>y\)/);
 });
 
 test('B4-7 + yerleşim: araç çubuğu → #li-arac-not (hak notu) → #li-arac-durum (gizli kutu) → #cubuk-not (TR + EN)', () => {
@@ -401,7 +401,7 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
 
 test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f66'], ['studyo-linkedin.js', 'f63'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f67'], ['studyo-linkedin.js', 'f64'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
