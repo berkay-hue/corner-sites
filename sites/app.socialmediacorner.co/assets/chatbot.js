@@ -1065,7 +1065,7 @@ window.smcBotBasla=function(api){
       'niyetler.#.cevap':{bos:T('Botun bu soruya ne yazacağını yaz.','Write what the bot should reply.'),uzun:kar(T('Cevap','The reply'),SN.CEVAP)},
       'web.alanlar':{bos:T('En az bir alan adı ekle ya da web kanalını kapat.','Add at least one domain or turn off the web channel.'),fazla:f(T('En çok {n} alan adı ekleyebilirsin.','You can add up to {n} domains.'),{n:SN.ALAN})},
       'web.alanlar.#':{bicim:T('Geçerli bir alan adı yaz, ör. ornek.com','Enter a valid domain, e.g. example.com')},
-      'web.gorunum.renk':{bicim:T('Renk kodunu 6 haneli yaz, ör. #4f46e5','Enter a 6-digit colour code, e.g. #4f46e5')},
+      'web.gorunum.renk':{bicim:T('Renk kodunu 6 haneli yaz, ör. #4f46e5','Enter a 6-digit color code, e.g. #4f46e5')},
       'web.gorunum.baslik':{uzun:kar(T('Sohbet başlığı','The chat title'),SN.BASLIK)},
       'ai.persona':{uzun:kar('Persona',SN.PERSONA)},
       'ai.bilgi':{uzun:kar(T('Bilgi tabanı','The knowledge base'),SN.BILGI)}
@@ -1118,7 +1118,7 @@ window.smcBotBasla=function(api){
     var m={ad:T('Bot adı','Bot name'),karsilama:T('Karşılama mesajı','Welcome message'),geri_donus:T('Anlamadığında yazacağı mesaj','Message when it doesn\'t understand'),
       devir_mesaji:T('Ekibe aktarırken yazacağı mesaj','Message when handing off to your team'),bulunamazsa:T('Cevap bulunamadığında','When nothing matches'),menu:T('Menü butonları','Menu buttons'),bildirim_eposta:T('Bildirim e-postası','Notification email'),
       niyetler:T('Hazır cevaplar','Quick replies'),'ai.persona':'Persona','ai.bilgi':T('Bilgi tabanı','Knowledge base'),
-      'web.alanlar':T('Alan adları','Domains'),'web.gorunum.renk':T('Renk','Colour'),'web.gorunum.baslik':T('Sohbet başlığı','Chat title')};
+      'web.alanlar':T('Alan adları','Domains'),'web.gorunum.renk':T('Renk','Color'),'web.gorunum.baslik':T('Sohbet başlığı','Chat title')};
     var p=a.split('.');while(p.length){var k=p.join('.');if(m[k])return m[k];p.pop()}return a;
   }
 
@@ -2424,13 +2424,13 @@ window.smcBotBasla=function(api){
     var ham=String(g.renk||''),gec=RENK_RE.test(ham),ilk=gec?ham.toLocaleLowerCase('en-US'):'#4f46e5';
     var kg=S.bot&&S.bot.web&&S.bot.web.gorunum&&S.bot.web.gorunum.renk,sonGecerli=gec?ilk:(RENK_RE.test(kg||'')?kg.toLocaleLowerCase('en-US'):'#4f46e5');
     var rid=yid('renk');
-    var pk=h('input',{type:'color',class:'cb-renk',value:sonGecerli,'aria-label':T('Renk seçici','Colour picker')});
+    var pk=h('input',{type:'color',class:'cb-renk',value:sonGecerli,'aria-label':T('Renk seçici','Color picker')});
     var mt=h('input',{type:'text',id:rid,class:'kutu cb-renk-metin',maxlength:'7',autocomplete:'off',spellcheck:'false',autocapitalize:'off',
       placeholder:'#4f46e5','aria-describedby':rid+'-hata '+rid+'-k'});
     mt.value=gec||!ham?ilk:ham;
     var hata=h('p',{class:'alan-hata',id:rid+'-hata'});
     var kn=h('div',{class:'cb-renk-uyari-k',id:rid+'-k','aria-live':'polite'});
-    var hz=h('div',{class:'cb-renk-hazir',role:'group','aria-label':T('Hazır renkler','Preset colours')});
+    var hz=h('div',{class:'cb-renk-hazir',role:'group','aria-label':T('Hazır renkler','Preset colors')});
     RENK_HAZIR.forEach(function(rk){
       var b=h('button',{type:'button',class:'cb-renk-orn','aria-pressed':'false','aria-label':rk[1],'data-ipucu':rk[1]+' · '+rk[0],'data-renk':rk[0]},ikon('tamam'));
       b.style.setProperty('--cb-renk',rk[0]);b.style.setProperty('--cb-renk-yazi',renkYazi(rk[0]));
@@ -2441,7 +2441,7 @@ window.smcBotBasla=function(api){
     function kontrastYaz(v){var dus=!!v&&renkKontrast(v)<4.5;if(kn.dus===dus)return;kn.dus=dus;bosalt(kn);
       if(dus){var ik=ikon('uyari');ik.setAttribute('class','cb-ikon ck-ikon');
         kn.appendChild(h('div',{class:'ck-uyari ck-uyari--uyari cb-renk-uyari'},ik,h('div',{class:'ck-uyari__govde'},
-          h('p',{class:'ck-uyari__metin',text:T('Bu renkte sohbet başlığı zor okunur. Daha koyu bir ton ya da hazır renklerden birini seç.','The chat title is hard to read on this colour. Pick a darker shade or one of the preset colours.')}))))}}
+          h('p',{class:'ck-uyari__metin',text:T('Bu renkte sohbet başlığı zor okunur. Daha koyu bir ton ya da hazır renklerden birini seç.','The chat title is hard to read on this color. Pick a darker shade or one of the preset colors.')}))))}}
     function gecersizYaz(){hazirYaz('');kontrastYaz('');mt.setAttribute('aria-invalid','true');hata.textContent=nedenMetni('bicim','web.gorunum.renk')}
     function uygula(v){var w=S.tas.web.gorunum,ayni=w.renk===v;w.renk=v;sonGecerli=v;pk.value=v;hataSil(mt);hazirYaz(v);kontrastYaz(v);
       if(!ayni){onIzleKanal();degisti()}}
@@ -2463,7 +2463,7 @@ window.smcBotBasla=function(api){
     pk.addEventListener('input',function(){var v=pk.value.toLocaleLowerCase('en-US');mt.value=v;uygula(v)});
     kaydetAlan('web.gorunum.renk',mt,hata);
     if(gec||!ham){hazirYaz(ilk);kontrastYaz(ilk)}else gecersizYaz();
-    return h('div',{class:'alan-k cb-renk-alan'},h('label',{class:'etiket','for':rid,text:T('Renk','Colour')}),h('div',{class:'cb-renk-sira'},pk,mt),hz,hata,kn);
+    return h('div',{class:'alan-k cb-renk-alan'},h('label',{class:'etiket','for':rid,text:T('Renk','Color')}),h('div',{class:'cb-renk-sira'},pk,mt),hz,hata,kn);
   }
   function kanallarCiz(p){
     var w=S.tas.web||(S.tas.web={aktif:false,alanlar:[],gorunum:{renk:'#4f46e5',konum:'sag',baslik:''}});

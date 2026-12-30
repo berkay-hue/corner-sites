@@ -428,7 +428,7 @@ test("B-6/2: geçersiz kod değişimde mevcut hata satırına yazılır, aria-in
   assert.equal(o.mt.value, "#be123c");
   assert.equal(o.S.tas.web.gorunum.renk, "#be123c");
   // hata metni insan dili, iki dilde aynı noktalama, kabul edilen biçimle uyumlu (inceleme 12)
-  assert.ok(JS.includes("'web.gorunum.renk':{bicim:T('Renk kodunu 6 haneli yaz, ör. #4f46e5','Enter a 6-digit colour code, e.g. #4f46e5')}"));
+  assert.ok(JS.includes("'web.gorunum.renk':{bicim:T('Renk kodunu 6 haneli yaz, ör. #4f46e5','Enter a 6-digit color code, e.g. #4f46e5')}"));
 });
 
 test("inceleme 1: taslakta geçersiz kod varken alan yeniden çizilince kutu ham değeri ve hatayı gösterir, hazır renk seçili değil", () => {
@@ -544,7 +544,7 @@ test("değişmeyenler: web.gorunum alanları ve varsayılanlar, renkYazi, RENK_R
 test("?v: chatbot.css f48, chatbot.js f51, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f64" defer'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f65" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     for (const [d, l] of [["chatbot.css", ["f45", "f46", "f47"]], ["chatbot.js", ["f48", "f49", "f50"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
   }

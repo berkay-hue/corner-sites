@@ -1226,7 +1226,7 @@ function sahnelerKur(){
   var ic=el('div');
   ic.appendChild(el('p','ipucu',VID?T('Kelimeyi seçip “Vurgula”ya bas ya da *yıldız* içine yaz.','Select a word and press “Highlight”, or type it between *stars*.')
     :T('Kelimeyi seç, “Vurgula”ya bas.','Select a word, then “Highlight”.')));
-  if(!VID)ic.appendChild(uzunOzetKur());
+  ic.appendChild(uzunOzetKur());
   var ol=el('ol','kr-sahneler');R.liste=ol;ic.appendChild(ol);
   var ek=dugme('btn-cizgi btn-kucuk kr-ekle','ekle',VID?T('Sahne ekle','Add scene'):T('Slayt ekle','Add slide'));R.ekle=ek;ek.hidden=!!st.tek;
   ek.addEventListener('click',function(){
@@ -1256,7 +1256,7 @@ function uzunNot(tur){
   return T('Biraz uzun; sahnede yazı küçülebilir.','A bit long; the text may get smaller in the scene.');
 }
 function oneriSayac(ta,say,not,max,etiket,duyur){
-  var n=ta.value.length,uzun=n>max,once=!not.hidden;
+  var n=ta.value.length,uzun=n>max,once=VID?say.classList.contains('kr-sayac-uzun'):!not.hidden;
   say.textContent=n+' / '+max;say.classList.toggle('kr-sayac-uzun',uzun);
   if(uzun===once)return;
   not.hidden=!uzun;dby(ta,not.id,uzun);
@@ -1267,10 +1267,12 @@ function oneriSayac(ta,say,not,max,etiket,duyur){
 /* gk2ux6: uzun metinli slaytların tek özeti + ilkine götüren düğme. Canlı bölge değil: sınır aşıldığı an oneriSayac bir kez duyurur. Tek görselde yok */
 function uzunOzetKur(){
   var k=el('div','ck-uyari kr-uzun-ozet'),b=dugme('btn-hafif btn-kucuk',null,'');k.setAttribute('role','note');k.hidden=true;
-  R.uzunMetin=el('p','kr-uzun-m');R.uzunB=b;k.appendChild(R.uzunMetin);k.appendChild(b);R.uzunOzet=k;
+  R.uzunMetin=el('p','kr-uzun-m');R.uzunB=b;k.appendChild(R.uzunMetin);
+  if(VID){R.uzunAlt=el('p','kr-uzun-m');k.appendChild(R.uzunAlt)}
+  k.appendChild(b);R.uzunOzet=k;
   b.addEventListener('click',function(){
-    var i=uzunlar()[0],s=st.sahneler[i];if(!s)return;
-    var t=R.liste.querySelector('[data-i="'+i+'"] #kr-'+MOD+'-'+(String(s.text||'').length>UZ_MET?'m':'a')+'-'+i);if(!t)return;
+    var o=VID?uzunToplu():null,l=o?o.m.concat(o.a):uzunlar(),i=Math.min.apply(null,l),s=st.sahneler[i];if(!s)return;
+    var t=R.liste.querySelector('[data-i="'+i+'"] #kr-'+MOD+'-'+((o?o.m.indexOf(i)>=0:String(s.text||'').length>UZ_MET)?'m':'a')+'-'+i);if(!t)return;
     t.focus({preventScroll:true});
     if(GENIS&&GENIS.matches){t.scrollIntoView({block:'center'});return}
     /* dar ekranda kartın başı (canlı önizleme) da görünür */
@@ -1279,8 +1281,31 @@ function uzunOzetKur(){
   return k;
 }
 function uzunlar(){var a=[];st.sahneler.forEach(function(s,i){if(String(s.text||'').length>UZ_MET||String(s.sub||'').length>UZ_ALT)a.push(i)});return a}
+/* dalga3e (Video): aynı uyarı her sahne kartında yineleniyordu. Bir alan iki ya da daha çok sahnede uzunsa cümle listenin üstünde bir kez, sahne
+   numaralarıyla yazılır; karttaki not gizlenir (aria-describedby ile yine okunur), turuncu sayaç kalır. Tek sahnede uyarı kartında */
+function uzunToplu(){
+  var o={m:[],a:[]};st.sahneler.forEach(function(s,i){if(String(s.text||'').length>UZ_MET)o.m.push(i);if(String(s.sub||'').length>UZ_ALT)o.a.push(i)});
+  if(o.m.length<2)o.m=[];if(o.a.length<2)o.a=[];return o;
+}
+/* [0,1,2,4] → "1–3, 5" */
+function noDiz(l){
+  var a=[];for(var i=0;i<l.length;){var j=i;while(l[j+1]===l[j]+1)j++;if(j-i<2)j=i;a.push(l[i]+1+(j>i?'–'+(l[j]+1):''));i=j+1}
+  return a.join(', ');
+}
+function uzunOzetVid(){
+  var k=R.uzunOzet,o=uzunToplu(),a=d.activeElement;
+  function yazP(p,l,m){p.hidden=!l.length;if(l.length)p.textContent=m+T(' Sahne ',' Scenes ')+noDiz(l)+'.'}
+  yerTut(R.liste&&R.liste.contains(a)?a:null,function(){
+    yazP(R.uzunMetin,o.m,T('Ekran metni biraz uzun; sahnede yazı küçülebilir.','Screen text is a bit long; it may get smaller in the scene.'));
+    yazP(R.uzunAlt,o.a,T('Alt satır biraz uzun; sahnede yazı küçülebilir, sığmazsa sonu “…” ile kesilir.','Sub line is a bit long; it may get smaller in the scene and is cut off with “…” if it still doesn’t fit.'));
+    R.uzunB.textContent=T('İlkine git','Go to first');k.hidden=!(o.m.length||o.a.length);
+    ['m','a'].forEach(function(t){st.sahneler.forEach(function(s,i){
+      var n=R.liste&&R.liste.querySelector('#kr-'+MOD+'-'+t+'-'+i+'-not');if(n)n.hidden=o[t].length>0||String((t==='m'?s.text:s.sub)||'').length<=(t==='m'?UZ_MET:UZ_ALT);
+    })});
+  });
+}
 function uzunOzetYaz(){
-  var k=R.uzunOzet;if(!k||!st)return;var n=st.tek?0:uzunlar().length;
+  var k=R.uzunOzet;if(!k||!st)return;if(VID){uzunOzetVid();return}var n=st.tek?0:uzunlar().length;
   if(n){R.uzunMetin.textContent=T(n+' slaytta metin uzun.',n===1?'1 slide has long text.':n+' slides have long text.');
     R.uzunB.textContent=n===1?T('Slayta git','Go to slide'):T('İlkine git','Go to first')}
   if(k.hidden===!n)return;

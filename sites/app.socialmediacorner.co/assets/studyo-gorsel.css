@@ -552,7 +552,6 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kucuk-art{flex:non
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli:focus{outline:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-baslik{margin:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-adim{color:var(--ink2)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-bag{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0;padding:0;list-style:none}
