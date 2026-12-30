@@ -65,32 +65,39 @@ function sesOlustur(){
   })});
   z.then(function(){
     if(ctx.st!==bu)return;
+    KS.SES.sus=true;
     ctx.st.ses.geri=false;sesBuda();
     var m;
     if(ilkHata){m=sesHata(ilkHata.e,ilkHata.i);sesNot(m,'uyari')}
     else if(uzun.length){m=T(uzun.map(function(i){return tekil(i)}).join(', ')+' sesi 15 sn’yi aşıyor ve sonu kesilir; metni kısalt.',uzun.map(function(i){return tekil(i)}).join(', ')+' audio runs past 15 s and gets cut; shorten the text.');sesNot(m,'uyari')}
     else if((m=sesTasma())){sesNot(m,'uyari')}
-    else{m=T('Sesli önizleme hazır.','Voiced preview is ready.');sesNot('');S.toast(m)}
-    S.durum(m);
+    else{m=T('Sesli önizleme hazır.','Voiced preview is ready.');sesNot('');S.toast(m);m=''}
+    if(m)sesDuyur(m);
     /* E4: başa sar, büyük düğme "Sesli oynat ▶" */
     if(ctx.st.oynat){try{ctx.st.oynat.pause();ctx.st.oynat.seek(0)}catch(x){}zamanda(0,ctx.st.toplam,true);if(ctx.R.buyuk)ctx.R.buyuk.setAttribute('data-yazi',T('Sesli oynat ▶','Play with sound ▶'));oynatYaz()}
   },function(e){
     if(ctx.st!==bu)return;
-    if(e&&e.kod==='iptal'){if(!ctx.st.ses.acik)return;sesNot(T('Seslendirme iptal edildi; hazır olan sahnelerin sesi duruyor.','Voiceover cancelled; scenes already voiced keep their audio.'));S.durum(T('Seslendirme iptal edildi.','Voiceover cancelled.'));return}
-    if(e&&e.kod==='tts_kapali'){KS.SES.durum='kapali';ctx.st.ses.acik=false;sesNot(sesHata(e));guncelle();S.durum(sesHata(e));return}
+    KS.SES.sus=true;
+    if(e&&e.kod==='iptal'){if(!ctx.st.ses.acik)return;sesNot('');S.durum(T('Seslendirme iptal edildi.','Voiceover cancelled.'));return}
+    if(e&&e.kod==='tts_kapali'){KS.SES.durum='kapali';ctx.st.ses.acik=false;sesNot(sesHata(e));guncelle();return}
     if(e&&e.kod==='ses_hak_yok'){KS.SES.hakYok=true;if(e.plan)KS.SES.hakPlan=String(e.plan);if(typeof e.kalan==='number')sesKalanYaz(e.kalan);sesNot('');S.durum(sesHata(e));return}
     if(e&&e.kod==='hak_onay_gerek'){bu.ses.rid='';bu.ses.ridSon=0;sesNot('');S.durum(T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'));return}
     if(e&&(e.kod==='ses_oturum_bitti'||e.kod==='rid_gecersiz')){bu.ses.rid='';bu.ses.ridSon=0;bu.ses.yeniden=true;sesNot('');S.durum(sesHata(e));return}
-    var m=sesHata(e,e&&e.i);sesNot(m,sesBag(e)?'uyari':'hata',sesBag(e));S.durum(m);
+    var m=sesHata(e,e&&e.i);sesNot(m,sesBag(e)?'uyari':'hata',sesBag(e));sesDuyur(m);
   }).then(function(){
     if(KS.SES.iptal===ac)KS.SES.iptal=null;
     if(!KS.SES.iptal)sesIsaret(false);
-    if(ctx.st===bu){sesYaz();ozetYaz();kayitZamanla();
+    if(ctx.st===bu)sesYaz();
+    KS.SES.sus=false;
+    if(ctx.st===bu){ozetYaz();kayitZamanla();
       /* üretim sürerken değişen metin/ses: bu turda denenmemiş eksik varsa (oturum açıkken) bir kez daha */
       if(ctx.st.ses.acik&&ridGecerli()&&sesEksik().some(function(i){return !denenen[ctx.st.ses.id+'|'+sesMetni(ctx.st.sahneler[i])]}))sesOto('metin');
     }
   });
 }
+/* dalga3b: tur sonu tek kanaldan okunur. Not satırı canlı bölge; görünüyorsa kendisi okur, hata kutusu açıkken (not gizli) #durum okur.
+   Tur biterken sesYaz'ın yazdığı ipucu ve hak bitti paneli görünür ama okunmaz (KS.SES.sus) */
+function sesDuyur(m){if(!ctx.R.sesNot||ctx.R.sesNot.hidden)S.durum(m)}
 /* kvux6 (DG-B2, Y4): seslendirme sürerken kabuk bilir: sayfadan çıkışta "Seslendirme sürüyor…" onayı, brif "Yeniden üret" pasif.
    İşaret döngünün sonunda kalkar; kurgu yeniden kurulup seslendirme durdurulduysa da (sesDur → SES.iptal boş) kalkar, yeni tur sürüyorsa kalmaz */
 function sesIsaret(x){if(typeof S.mesgulAyar==='function')S.mesgulAyar('ses',x)}
