@@ -327,7 +327,7 @@ test('inceleme #2: ek bulunamadı / hazırlanamadı uyarısı bilgi kutusunda ik
         assert.ok(!cik.className.includes('not-uyari'));
         assert.deepEqual(t.indirilen, []);
         // inen dosya yok: "Dosyayı tekrar indir" ve stok "Fotoğrafı aç" yok; yalnız kopyala + LinkedIn'i aç
-        assert.deepEqual(hz.querySelector('div.li-yy-hz-sira').children.map((x) => x.className), ['btn btn-cizgi li-yy-kopya']);
+        assert.deepEqual(hz.querySelector('div.li-yy-hz-sira').children.map((x) => x.className), [kopyaOk ? 'btn btn-cizgi li-yy-kopya' : 'btn btn-ana li-yy-bir li-yy-kopya']); // dalga1a: kopya olmadıysa birincil kopyala
         // tek duyuru: ana bilgi + uyarı bir S.durum'da; ikinci (gizli) duyuru yok
         assert.equal(t.durum.length, 1);
         assert.ok(t.durum[0].endsWith(' ' + (en ? enM : tr)), t.durum[0]);
@@ -398,9 +398,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f60, -yayin.js f28 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f61, -yayin.js f29 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f60'], ['studyo-linkedin-yayin.js', 'f28']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f61'], ['studyo-linkedin-yayin.js', 'f29']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

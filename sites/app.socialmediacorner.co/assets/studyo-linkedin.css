@@ -435,7 +435,7 @@
    Medya yuvası metin bölümünün altında, ek satırıyla (#li-ek-alt) aynı yerde: ek yokken tek satır "Medya ekle" + "Diğer ▾" (kit açılırı:
    Karusel oluştur, Video oluştur), ek varken gizli (değiştir/kaldır ek satırında; aynı eylem iki kez sunulmaz). Başlıklar cümle düzeni,
    Inter, --ink2; büyük harf + mono yalnız sayı/kod. Rehber uyarıları tek ck-uyari--uyari kutusu. */
-#li-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--g2) 0 0;padding:var(--s1b) var(--s2);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
+#li-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--g2) 0 0;padding:var(--s1b) var(--s2);border:1px solid var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
 #li-medya[hidden],.li-sahne.li-ek-var #li-medya{display:none}
 /* Diğer paneli tetikleyiciye değil satırın başına bağlı: 320 px'te kitin 240 px alt sınırı sağdan taşmaz (kit dosyası değişmez) */
 #li-medya{position:relative}
@@ -478,9 +478,10 @@
 .li-yayin .li-yy-hz-adim{margin:0;padding-inline-start:var(--s4)}
 .li-yayin .li-yy-hz-adim>li+li{margin-top:var(--s1)}
 .li-yayin .li-yy-hz-sira{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
-.li-yayin .li-yy-hz-sira .btn{min-height:var(--dokunma);background:var(--surface)}
+.li-yayin .li-yy-hz-sira .btn{min-height:var(--dokunma)}
+.li-yayin .li-yy-hz-sira .btn:not([data-ck-birincil]){background:var(--surface)}
 .li-yayin .btn.li-yy-ac{text-decoration:none}
-@media (hover:hover) and (pointer:fine){.li-yayin .li-yy-hz-sira .btn:hover{background:var(--yuzey-hover)}}
+@media (hover:hover) and (pointer:fine){.li-yayin .li-yy-hz-sira .btn:not([data-ck-birincil]):hover{background:var(--yuzey-hover)}}
 @media (max-width:599px){
   .li-yayin .li-yy-hz-sira .btn{flex:1 1 100%;justify-content:center}
 }
@@ -576,7 +577,7 @@
 @media (max-width:768px){
   #li-arac{gap:var(--s1)}
   #li-arac .btn{padding:0 var(--s2)}
-  #d-sonuc:has(>.li-yayin:not([hidden])) #li-arac-paylas{display:inline-flex;margin-inline-start:auto}
+  #d-sonuc:has(>.li-yayin:not([hidden])) #li-arac-paylas:not([data-kart-ekranda]){display:inline-flex;margin-inline-start:auto}
   #li-yayin{scroll-margin-top:calc(var(--st-ust) + var(--s2))}
 }
 /* 390'da tek satır: Kopyala ve Düzenle yalnız yazı (simgesiz), ayraç yok; ad aynı kalır */
@@ -736,3 +737,17 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 /* ================= li2ux10 · kabuk mesajları =================
    Boş görsel notu yer tutmaz. Kayıt uyarısının boşluğu ve açılamayan taslağın çıkış düğmesi ortak yerde: studyo.css (kv2ux9). */
 #gorsel-not:empty{display:none}
+
+/* ================= dalga1a · medyalı sonuç kısalır =================
+   Geniş ekranda medya önizlemesi en çok 336 px: 1280×800'de araç çubuğu ilk ekranda kalır. Oran korunur (stok fotoğraf da kırpılmaz,
+   sığdırılır). ≤520 sınırları yukarıda. */
+@media (min-width:1024px){
+  .li-ek video,.li-ek-kar img,.li-kart .li-gorsel img{max-height:336px}
+  .li-kart .li-gorsel img{object-fit:contain}
+}
+/* "…devamını gör": görünmez dokunma alanı 44 px, satır boyu değişmez */
+.li-devam{position:relative}
+.li-devam::after{content:"";position:absolute;inset-inline:0;top:50%;height:var(--dokunma);transform:translateY(-50%)}
+/* elle düzenlerken belirgin olan "Bitti", "Vazgeç" sakin kalır; amber sayfanın birincilinindir */
+.li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle{border-color:var(--ink);background:var(--surface);color:var(--ink);font-weight:var(--w-600)}
+.li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle:is(:hover,:focus-visible){background:var(--yuzey-hover)}

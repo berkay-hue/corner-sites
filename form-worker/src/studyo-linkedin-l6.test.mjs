@@ -416,8 +416,8 @@ test('C4-2: dört aşamanın hatası (aç/gönder/onay/medya) tek yerde — ck-u
     const son = t.durum.filter((x) => !/…$/.test(x));
     assert.deepEqual(son, [m], ad);
     assert.equal(t.kart.querySelector('p.li-yy-hata').hidden, true, ad);
-    // li2ux2: hesap bağlı değilken odak yeni birincile ("Hesap bağla") geçer; assert.ok: düğüm ağacı fark çıktısına dökülmesin
-    assert.ok(t.belge.activeElement === (eylem && eylem[0] === 'Hesap bağla' ? hk.querySelector('a.li-yy-bir') : gb(t)), ad);
+    // li2ux2: hesap bağlı değilken (dalga1a: gönderi zaten kuyruktayken de) odak yeni birincile geçer; assert.ok: düğüm ağacı fark çıktısına dökülmesin
+    assert.ok(t.belge.activeElement === (eylem && (eylem[0] === 'Hesap bağla' || kod === 'Kod: duplicate') ? hk.querySelector('a.li-yy-bir') : gb(t)), ad);
     assert.equal(gb(t).getAttribute('aria-disabled'), null, ad + ': birincil yeniden etkin');
     assert.equal(t.toast.length, 0, ad + ': hata toast\'a gitmez');
   }
@@ -608,9 +608,9 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
 });
 
-test('L6 ?v: studyo-linkedin.css f60, -yayin.js f28 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L6 ?v: studyo-linkedin.css f61, -yayin.js f29 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f60'], ['studyo-linkedin-yayin.js', 'f28']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f61'], ['studyo-linkedin-yayin.js', 'f29']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
@@ -803,9 +803,13 @@ test('li2ux2 CK-18: hesap bağlı değilken "Hesap bağla" DOM\'da ilk birincil 
   }
   const d = kur({ yanit: (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'duplicate' }] : null) });
   await bekleN(); d.oto(); gb(d).focus(); gb(d).click(); await bekleN();
-  assert.ok(d.belge.activeElement === gb(d), 'öteki hatada odak yerinde');
-  assert.deepEqual(adaylar(d), [gb(d)]);
-  assert.ok(cik(d).querySelector('a.li-yy-bag'));
+  // dalga1a: aynı metin zaten kuyruktaysa sıradaki iş kuyruktur (ayrıntı studyo-dalga1a.test.mjs)
+  assert.ok(d.belge.activeElement === adaylar(d)[0] && adaylar(d)[0].className.includes('li-yy-kuyruga'), 'duplicate: odak kuyruk bağlantısında');
+  const o = kur({ yanit: (yol) => (/\/submit$/.test(yol) ? [500, { ok: false, error: 'server' }] : null) });
+  await bekleN(); o.oto(); gb(o).focus(); gb(o).click(); await bekleN();
+  assert.ok(o.belge.activeElement === gb(o), 'öteki hatada odak yerinde');
+  assert.deepEqual(adaylar(o), [gb(o)]);
+  assert.ok(cik(o).querySelector('a.li-yy-bag'));
 });
 
 /* ---------------- li2ux4: planla ve gönderim dürüst ---------------- */
