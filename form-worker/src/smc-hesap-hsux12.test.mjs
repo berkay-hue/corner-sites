@@ -215,10 +215,10 @@ test("?v: smc-hesap.js f103 (33 HTML) TR + EN; eski sürüm hiçbir HTML'de yok;
   gez(KOK);
   const say = { j: 0, en: 0 };
   for (const p of sayfalar) { const h = oku(p);
-    const n = (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f120" defer><\/script>/g) || []).length;
+    const n = (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f121" defer><\/script>/g) || []).length;
     say.j += n; if (p.startsWith("en/")) say.en += n;
-    assert.ok(!/smc-hesap\.js\?v=(?!f120")/.test(h), p); }
+    assert.ok(!/smc-hesap\.js\?v=(?!f121")/.test(h), p); }
   assert.deepEqual(say, { j: 33, en: 16 });
   for (const f of ["hak-yonetici-istemci.test.mjs", "smc-aivideo-ax19.test.mjs"])
-    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f120", "f119", "f118", "f117", "f116", "f115", "f114", "f113", "f112", "f111", "f110", "f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98",'), f);
+    assert.ok(readFileSync(new URL("./" + f, import.meta.url), "utf8").includes('"smc-hesap.js": ["f121", "f120", "f119", "f118", "f117", "f116", "f115", "f114", "f113", "f112", "f111", "f110", "f109", "f108", "f107", "f106", "f105", "f104", "f103", "f102", "f101", "f100", "f99", "f98",'), f);
 });
