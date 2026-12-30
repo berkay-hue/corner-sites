@@ -152,7 +152,7 @@ test("4 dizeler bayt bayt aynı: bu turda değişen seo-analiz.js / palet.js / u
   assert.deepEqual(h(UH), [18, "457bc2a2084542a4"]);
 });
 test("4 ?v: seo-analiz.js f25 (2), studyo-blog.css f56 (4), ust-hesap.js f53 (43); palet.js f29 ust-hesap.js'te (import + MOD_V + başlık notları); eski sürüm yok", () => {
-  const V = { "seo-analiz.js": ["f25", "f24", 2], "studyo-blog.css": ["f56", "f55", "f54", 4], "ust-hesap.js": ["f55", "f54", 43] }, say = {};
+  const V = { "seo-analiz.js": ["f25", "f24", 2], "studyo-blog.css": ["f56", "f55", 4], "ust-hesap.js": ["f55", "f54", 43] }, say = {};
   for (const p of HTML) {
     const h = oku(p);
     for (const [f, [yeni, eski]] of Object.entries(V)) {

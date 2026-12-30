@@ -294,7 +294,7 @@ function kurB({ en = false } = {}) {
     T: (tr, e) => (en ? e : tr), $: (s, r) => (r || b).querySelector(s), el, dil: () => (en ? "en" : "tr"), kaydet(c) { cfg = c; },
     cp: (s) => Array.from(String(s || "")).length, mesgulAyar() {}, sonGuncelle() { k.son++; }, medyaKaydet(id, m) { k.medya.push([id, m]); }, olay() {},
     depo: (a, v) => { if (v === undefined) return a in k.depo ? k.depo[a] : null; if (v === null) delete k.depo[a]; else k.depo[a] = v; return null; },
-    toast(m) { k.toast.push(m); }, durum(m) { k.durum.push(m); }, kopyala(t, ok) { ok(); },
+    toast(m) { k.toast.push(m); }, aktarimNot(m) { const n = b.querySelector("#aktarim-not"); n.textContent = m; n.hidden = false; }, durum(m) { k.durum.push(m); }, kopyala(t, ok) { ok(); },
     oturumJeton: () => null, al() { return new Promise(() => {}); }, taslakAc() {}, stokSrc: (f) => (f && f.src && f.src.medium) || "", stokDurum: () => "acik",
     stokKunye: () => el("p", "st-stok-kunye", "Fotoğraf: Pexels"), stokKunyeHtml: () => "Pexels", stokKunyeMd: () => "Pexels",
   };
