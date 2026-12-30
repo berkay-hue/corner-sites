@@ -70,7 +70,7 @@ function ridOrtam({ sayfa, yanitlar, en = false }) {
     D: { anon: null, left: 27, cap: 40, hakBilinmez: false, rid: null, deneme: 0, kartVar: false, istek: 0, plan: null }, cfg, T: (tr, e) => (en ? e : tr), $: (s) => E[s] || null,
     window: {}, Date, JSON, Object, Promise, Array, Math, form: null, hedef: null, stil: null, STIL_MAX: 1500, T0: 0,
     anonAl: () => "anon-1", uuid, dilAl: () => (en ? "en" : "tr"), konuDeger: () => "Sepet terkini azaltmak", secili: () => "", retAl: () => null,
-    sonBekBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster: (v) => K2.goster.push(v), yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, uretBitti() {}, sonKoru() {},
+    sonBekBitir() {}, sonDegisti() {}, aktarimBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster: (v) => K2.goster.push(v), yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, uretBitti() {}, sonKoru() {},
     tsAl: () => Promise.resolve("ts"), hakAl() {}, depo() {}, gunAl: () => "", sonKaydet() {}, kayitNot() {}, kayitHataEk: () => "", ayBilgi: () => null,
     oturumSina() {}, duvarGoster() {}, formNot() {}, alanHata() {}, formAc() {}, hedefAd: () => ["", ""], hakYok() { K2.hakYok = true; }, oturumDepo() {}, location: {}, konu: {},
     // byux10: kod satırı hataKodYaz(kodAd, kod, rid) ile öğelere bölünür (studyo-byux10.test.mjs); burada argümanlar eski tek satır biçiminde okunur
@@ -315,7 +315,7 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
    ?v
    ===================================================================================================================== */
 test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
+  const V = { "studyo-kabuk.js": ["f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

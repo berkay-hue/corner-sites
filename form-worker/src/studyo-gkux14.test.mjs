@@ -34,6 +34,8 @@ function domOge(tag, id) {
     addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, tikla() { (this.dinle.click || []).forEach((f) => f()); },
     appendChild(c) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); this.children.push(c); c.parentNode = this; return c; },
     insertBefore(c, ref) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; },
+    /* li2ux10: kayitSimge kutunun simgesini böyle arar */
+    querySelector(s) { const c = s.slice(1); return this.children.find((x) => x.classList.contains(c) || (x.attrs.class || "").split(" ").includes(c)) || null; },
     removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; return c; },
     get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; },
     get firstChild() { return this.children[0] || null; },
@@ -47,7 +49,7 @@ const gorunen = (e) => (e.hidden ? "" : e._t + e.children.map(gorunen).join(""))
 
 const KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
   "function kayitNot(", "function kayitNot0(", "function kayitBilgiMetin(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(", "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(",
-  "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
+  "function kayitSimge(", "function kayitHataYaz(", "var hasOwn=", "function medyaHata(", "function medyaTamam(", "function kayitTekrar(", "function medyaGonder(", "function medyaYerelYaz("];
 
 /* yer: grup (Görsel/LinkedIn/IG/Reels: iki uca yaslı başlık satırı), video (kayıt notu başlık şeridinde), blog (sarmalı satır) */
 function sahne({ yer = "grup", en = false, jeton = "tok", ornek = false, cfg = { kind: "carousel", sonVer() {}, taslakId: (ids) => ids[0], kayitPlanla: false }, fetchFn = null } = {}) {
@@ -351,7 +353,7 @@ test("?v: studyo-kabuk.js f46 (20 sayfa), studyo-medya.js ap17 (4 sayfa), studyo
   const say = { k: 0, m: 0, c: 0 };
   for (const p of htmller()) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f70", p); say.k++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f71", p); say.k++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap27", p); say.m++; }
     for (const x of h.match(/\/assets\/studyo\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo.css?v=f56", p); say.c++; }
   }

@@ -149,6 +149,10 @@ function formKur(en = false, ilkDesc = null) {
   const not = () => kap.children.find((c) => c.id === "st-dogrula-not") || null;
   return { kap, uret, alt, fn, not, ctx, desc: () => uret.getAttribute("aria-describedby") };
 }
+/* li2ux10: üretimden önceki not kısa cümle + "Ayarlar’ı aç" bağlantısı; 403 cümlesi aynen kalır, sonuna aynı bağlantı eklenir */
+const KISA_TR = "Üretmeden önce e-postanı doğrula.", KISA_EN = "Verify your email before generating.";
+const BAG_TR = " Ayarlar’ı aç", BAG_EN = " Open Settings";
+const bagDogru = (p, en) => { assert.equal(p.children.length, 1); assert.equal(p.children[0].tagName, "A"); assert.equal(p.children[0].href, en ? "/en/hesap/settings#a-dogrula" : "/hesap/ayarlar#a-dogrula"); };
 test("4a) K: doğrulanmamış üye → not Üret'in altında baştan görünür, #uret aria-describedby'ında; düğme pasif değil; hak satırı aynı", () => {
   for (const en of [false, true]) {
     const x = formKur(en, "st-form-alt");
@@ -156,7 +160,7 @@ test("4a) K: doğrulanmamış üye → not Üret'in altında baştan görünür,
     const n = x.not();
     assert.ok(n, "not oluştu");
     assert.equal(n.tagName, "P"); assert.equal(n.className, "not not-uyari st-dogrula-not"); assert.equal(n.hidden, false);
-    assert.equal(n.textContent, en ? YENI_EN : YENI_TR);
+    assert.equal(n.textContent, en ? KISA_EN + BAG_EN : KISA_TR + BAG_TR); bagDogru(n, en);
     assert.equal(n.getAttribute("role"), null, "canlı bölge değil (açılışta okunmaz)");
     assert.deepEqual(x.kap.children.map((c) => c.id), ["uret", "st-form-alt", "st-dogrula-not", "form-not"], "Üret'in altında, #form-not'tan önce");
     assert.equal(x.desc(), "st-form-alt st-dogrula-not", "öteki kimlik korunur");
@@ -175,7 +179,7 @@ test("4b) K: Üret → 403 email_unverified → not gizlenir, bağ #form-not'a; 
   x.ctx.formNot(""); /* dogrula() başta temizler */
   assert.equal(x.not().hidden, false);
   x.ctx.formNot(x.ctx.SOZ, "uyari"); /* 403 yolu (bugünkü gibi role=alert'te) */
-  assert.equal(x.fn.textContent, YENI_TR); assert.equal(x.fn.className, "not not-uyari");
+  assert.equal(x.fn.textContent, YENI_TR + BAG_TR); bagDogru(x.fn, false); assert.equal(x.fn.className, "not not-uyari");
   assert.equal(x.not().hidden, true, "aynı cümle iki kez görünmez");
   assert.equal(x.desc(), "form-not");
   x.ctx.formNot("Başka bir hata.", "hata");
@@ -193,7 +197,7 @@ test("4d) K (inceleme #2): 403 cümlesi dururken doğrulanınca #form-not temizl
   for (const u of [{ id: 7 }, null]) {
     const x = formKur(false);
     x.ctx.dogrulaUye({ email_verified: false }); x.ctx.formNot(x.ctx.SOZ, "uyari"); x.ctx.dogrulaUye(u);
-    assert.equal(x.fn.textContent, YENI_TR, JSON.stringify(u) + ": 403 cümlesi kalır");
+    assert.equal(x.fn.textContent, YENI_TR + BAG_TR, JSON.stringify(u) + ": 403 cümlesi kalır");
   }
   const z = formKur(false);
   z.ctx.dogrulaUye({ email_verified: false }); z.ctx.formNot("Başka bir hata.", "hata"); z.ctx.dogrulaUye({ email_verified: true });
@@ -229,7 +233,7 @@ test("6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "studyo-kabuk.js": ["f70", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
+  const V = { "studyo-kabuk.js": ["f71", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

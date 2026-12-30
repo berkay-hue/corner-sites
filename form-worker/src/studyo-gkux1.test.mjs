@@ -123,6 +123,7 @@ test("D2 süre bölme (inceleme #5): yarım saniyelik adımlar, artan baştaki s
 function eleman(tag) {
   const e = { tagName: tag, className: "", href: "", cocuk: [], attrs: {} };
   Object.defineProperty(e, "textContent", { get() { return e.cocuk.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }, set(v) { e.cocuk = v === "" ? [] : [String(v)]; } });
+  e.addEventListener = () => {}; e.setAttribute = (k, v) => { e.attrs[k] = String(v); };
   e.appendChild = (c) => { e.cocuk.push(c.metinDugumu != null ? c.metinDugumu : c); return c; };
   return e;
 }
@@ -139,7 +140,7 @@ function kabukOrtam({ kind = "carousel", mod = "gorsel", en = false, toast = tru
   const konu = { value: "", focus() {}, dispatchEvent(e) { if (e.type === "input") kayit.konuOlay++; return true; } };
   const ctx = {
     D, cfg, EN: en, d: belge, form, Event: class { constructor(t, o) { this.type = t; this.bubbles = !!(o && o.bubbles); } }, ORNEK_KIP: !!ornek, location: { hash: ornek, pathname: "/gorsel", search: "" }, JSON, Number, String, Array, Date, Math, isFinite,
-    T: (tr, e) => (en ? e : tr), azHareket: () => true, konu, KONU_MAX: 300, hesapYol: () => "/hesap/giris",
+    T: (tr, e) => (en ? e : tr), koruK: (k, f) => f(), azHareket: () => true, konu, KONU_MAX: 300, hesapYol: () => "/hesap/giris",
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     window: { ck, ckOdak: null, innerWidth: 1280 },
     $: (s) => (s === "#aktarim-not" ? not : s === "#sonuc-baslik" ? baslik : null),
@@ -148,7 +149,7 @@ function kabukOrtam({ kind = "carousel", mod = "gorsel", en = false, toast = tru
     sonUygula: (k, tarih, sessiz, notMetin) => { kayit.uygula.push({ k: JSON.parse(JSON.stringify(k)), sessiz: !!sessiz, not: notMetin || "" }); D.sonKayit = k; D.kartVar = true; D.view = "sonuc"; return true; },
   };
   const kod = ["function el(", "function depo(", "function dilAl(", "var SON_GUN=", "function sonAnah(", "function jsonOku(", "function sonAcik(", "function sonMedya(",
-    "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "function aktarimDuyur(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
+    "var sonDonuk=", "function sonYaz(", "function sonOku(", "function urlTaslakSil(", "function aktarimNot(", "function aktarimDuyur(", "function aktarimBitir(", "function baslikOdak(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
     "function taslakAcilamadi(", "function medyaKapsar(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={taslakAc:taslakAc,taslakArac:taslakArac,ARAC:ARAC,gecBekBitir:gecBekBitir};", ctx);
@@ -228,13 +229,13 @@ test("D1 başka araç: not + o aracın bağlantısı (studyoHref eşlemesi, TR/E
   assert.equal(o.kayit.uygula.length, 0);
   assert.equal(o.not.hidden, false);
   assert.equal(o.notMetin(), "Bu taslak başka bir araçta üretildi.");
-  assert.deepEqual(o.notOgeler(), [{ tag: "a", cls: "", metin: "Kısa video aracında aç", href: "/video?taslak=556" }]);
+  assert.deepEqual(o.notOgeler(), [{ tag: "a", cls: "btn btn-cizgi btn-kucuk", metin: "Kısa video aracında aç", href: "/video?taslak=556" }]);
   assert.deepEqual(o.kayit.durum, ["Bu taslak başka bir araçta üretildi. Kısa video aracında aç."], "ekran okuyucuya da duyurulur (inceleme #6)");
   assert.equal(o.konu.value, "", "açılmayan taslak formu değiştirmez");
   const v = kabukOrtam({ kind: "video", mod: "video", en: true, ornek: "#ornek", al: tamam(satir()) });
   await v.ac("555");
   assert.equal(v.notMetin(), "This draft was made with another tool.");
-  assert.deepEqual(v.notOgeler(), [{ tag: "a", cls: "", metin: "Open it in Images & carousels", href: "/en/visual?taslak=555#ornek" }]);
+  assert.deepEqual(v.notOgeler(), [{ tag: "a", cls: "btn btn-cizgi btn-kucuk", metin: "Open it in Images & carousels", href: "/en/visual?taslak=555#ornek" }]);
   const r = kabukOrtam({ al: tamam(satir({ platform: "instagram", meta: { kind: "reels" } })) });
   await r.ac("555");
   assert.equal(r.notOgeler()[0].href, "/reels-kanca-uretici?taslak=555");
@@ -258,7 +259,7 @@ test("D1 açılamadı: bu sayfanın türü ama çözülemiyor ya da gövde yok �
   const o = kabukOrtam({ al: tamam(satir({ body: "" })) });
   await o.ac("555");
   assert.equal(o.notMetin(), "Taslak bu sayfada açılamadı.");
-  assert.deepEqual(o.notOgeler(), [{ tag: "a", cls: "", metin: "Geçmişi aç", href: "/hesap/gecmis" }, { tag: "span", cls: "ck-durum__kod", metin: "Kod: format", href: "" }], "yol Geçmiş'e (inceleme #8), kod en sonda");
+  assert.deepEqual(o.notOgeler(), [{ tag: "a", cls: "btn btn-cizgi btn-kucuk", metin: "Geçmişi aç", href: "/hesap/gecmis" }, { tag: "span", cls: "ck-durum__kod", metin: "Kod: format", href: "" }], "yol Geçmiş'e (inceleme #8), kod en sonda");
   assert.deepEqual(o.kayit.durum, ["Taslak bu sayfada açılamadı."]);
   const e = kabukOrtam({ en: true, al: () => Promise.resolve({ ok: true, draft: { id: 555 } }) });
   await e.ac("555");
@@ -286,6 +287,7 @@ test("Y2 yedek: bulunamadı / ağ hatası / çözülemedi → aynı kimlikli yer
   const g = kabukOrtam({ al: () => Promise.reject({ kod: "genel" }) });
   await g.ac("555");
   assert.equal(g.notMetin(), "Taslak şu an açılamadı; biraz sonra sayfayı yenile.");
+  assert.deepEqual(g.notOgeler().map((x) => x.tag + "|" + x.metin), ["button|Tekrar dene"], "li2ux10 (CK-21)");
   // oturum kapandıysa yedek yok: giriş bağlantısı
   const a = kabukOrtam({ al: () => Promise.reject({ kod: "auth" }), ls: { "studyo-son-carousel": yerel(555, Date.now() - 3600e3) } });
   await a.ac("555");
@@ -393,7 +395,7 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (TR + en/), studyo-medya.js
   const say = { kabuk: 0, medya: 0 }, medyaSayfa = [];
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f70", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f71", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap27", p); say.medya++; medyaSayfa.push(p); }
   }
   assert.deepEqual(say, { kabuk: 20, medya: 4 });

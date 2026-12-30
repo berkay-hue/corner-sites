@@ -41,6 +41,8 @@ function oge(tag, id) {
     addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, ates(t, e) { (this.dinle[t] || []).forEach((f) => f(e || {})); },
     appendChild(c) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); this.children.push(c); c.parentNode = this; return c; },
     insertBefore(c, ref) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; },
+    /* li2ux10: kayitSimge kutunun simgesini böyle arar */
+    querySelector(s) { const c = s.slice(1); return this.children.find((x) => x.classList.contains(c) || (x.attrs.class || "").split(" ").includes(c)) || null; },
     removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; return c; },
     get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; },
     get firstChild() { return this.children[0] || null; }, get firstElementChild() { return this.children.find((c) => c.tagName !== "#TEXT") || null; },
@@ -98,7 +100,7 @@ test("G2-2 yukGoster: ≤1023 VK olmayan sayfada en yakın kenara; Video/Görsel
 /* ---------- A8-2: kayıt satırı tek cümle ---------- */
 const KAYIT_KOD = ["function sonNotKaldir(", "var NS=", "function noktaIkon(", "function sonBas(", "function sonMenu(", "function sonMenuGoster(", "var satirSinif=", "function sonSatir(", "function sonNot(",
   "function kayitNot(", "function kayitNot0(", "function kayitBilgiMetin(", "var SAAT_YON_BIR=", "function saatYon(", "function silinmeAn(", "function kayitBekleniyor(", "function kayitHataMetin(", "var SAYI_EK=", "function sayiEk(",
-  "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(", "function kayitHataYaz("];
+  "function kesikMetin(", "function kesikOzet(", "function kayitHataEk(", "function kayitSimge(", "function kayitHataYaz("];
 function satirSahne({ en = false } = {}) {
   const kok = oge("div", "d-sonuc"), ust = oge("div"), h = oge("h2", "sonuc-baslik"), yt = oge("button", "yeni-taslak"), kn = oge("p", "kayit-not");
   ust.className = "st-sonuc-ust"; ust.jc = "space-between"; h.textContent = "Blog taslağın"; ust.appendChild(h); ust.appendChild(yt); kok.appendChild(ust); kok.appendChild(kn);
@@ -371,8 +373,8 @@ test("byux10 inceleme #2 çip: dokunuşta konu ekran dışındaysa (IG/Reels: ö
 function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) { if (!/^(assets|kit|fonts|img)$/.test(f)) htmlGez(new URL(f + "/", dir), l); } else if (f.endsWith(".html")) l.push(readFileSync(p, "utf8")); } return l; }
 test("?v: studyo-kabuk.js f62 (byux12a; byux10 f60) kabuk yükleyen her sayfada (20, TR + EN); eski sürüm yok", () => {
   const H = htmlGez(SITE);
-  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f70")).length;
+  const say = H.filter((h) => h.includes("/assets/studyo-kabuk.js?v=f71")).length;
   assert.equal(say, 20);
-  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f70")/.test(h)).length, 0);
-  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f70"));
+  assert.equal(H.filter((h) => /studyo-kabuk\.js\?v=(?!f71")/.test(h)).length, 0);
+  for (const h of [TR, EN]) assert.ok(h.includes("/assets/studyo-kabuk.js?v=f71"));
 });

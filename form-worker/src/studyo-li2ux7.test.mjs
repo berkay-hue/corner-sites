@@ -129,7 +129,7 @@ test('4.3: sektör kutusu kit ck-secim içinde, boş seçenek "Belirtme / Not se
   assert.ok(SES.includes("ses-sektor"), 'alan kimliği smc-ses.js ile aynı');
 });
 
-test('li2ux7 ?v: studyo.css f56, studyo-linkedin.js f52, .css f56, smc-ses.js f12', () => {
+test('li2ux7 ?v: studyo.css f56, studyo-linkedin.js f53, .css f57, smc-ses.js f12', () => {
   for (const p of [...TR, ...EN]) { const s = oku(p); assert.ok(s.includes('/assets/studyo.css?v=f56"') && s.includes('/assets/smc-ses.js?v=f12"'), p); }
-  for (const p of ['index.html', 'en/index.html']) { const s = oku(p); assert.ok(s.includes('/assets/studyo-linkedin.js?v=f52"') && s.includes('/assets/studyo-linkedin.css?v=f56"'), p); }
+  for (const p of ['index.html', 'en/index.html']) { const s = oku(p); assert.ok(s.includes('/assets/studyo-linkedin.js?v=f53"') && s.includes('/assets/studyo-linkedin.css?v=f57"'), p); }
 });

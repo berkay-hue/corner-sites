@@ -138,7 +138,7 @@ test("studyo-araclar.js: /gen/refine — Reels'te uzat yok, say gönderilir; kab
   assert.match(JS, /if\(REELS&&op==='lengthen'\)return;/);
   assert.match(JS, /var q=\{anon:S\.D\.anon\|\|'',op:op,kind:REELS\?'reels':'caption',text:t,lang:S\.dil\(\)\};/);
   assert.match(JS, /if\(REELS\)q\.say=s;/);
-  assert.match(KABUK, /refine:function\(q\)\{return post\('\/gen\/refine',q,30000\)\.then\(function\(r\)\{[^\n]*say:a&&typeof a\.say==='string'\?a\.say:null,flags:a&&Array\.isArray\(a\.flags\)\?a\.flags\.slice\(0,5\):\[\]\}/);
+  assert.match(KABUK, /refine:function\(q\)\{var no=D\.sonNo;return post\('\/gen\/refine',q,30000\)\.then\(function\(r\)\{[^\n]*say:a&&typeof a\.say==='string'\?a\.say:null,flags:a&&Array\.isArray\(a\.flags\)\?a\.flags\.slice\(0,5\):\[\]\}/);
   // marka sesi hatası hata kartı yerine ses satırına gider (kabuk kancası)
   assert.match(KABUK, /if\(cfg&&typeof cfg\.hataIsle==='function'&&cfg\.hataIsle\(h\)\)return;/);
   assert.match(JS, /hataIsle:function\(h\)\{\n\s*if\(h&&h\.kod==='bad_input'&&\/\^voice\/\.test\(h\.field\|\|''\)\)/);
@@ -263,7 +263,7 @@ test("dtux3 yerel son kayıt (VE-2): elle düzenleme, Kısalt/Uzat/Ton, geri al 
   assert.match(JS, /sec\(i,false\);kalici\(i\);not\(T\('Geri alındı\.','Undone\.'\),'ok'\);/);
   assert.match(JS, /x\.text=y;bayrakTazele\(x\);st\.acik=true;ciz\(\);geriYaz\(\);kalici\(st\.i\);/);
   // kabuk refine yanıtında önce kayıt notunu (taslakId → yeni kimlik), sonra sayfanın then'ini çalıştırır
-  assert.match(KABUK, /refine:function\(q\)\{return post\('\/gen\/refine',q,30000\)\.then\(function\(r\)\{hakAl\(r\);hakYaz\(\);kayitNot\(r,true\);/);
+  assert.match(KABUK, /refine:function\(q\)\{var no=D\.sonNo;return post\('\/gen\/refine',q,30000\)\.then\(function\(r\)\{hakAl\(r\);hakYaz\(\);if\(no===D\.sonNo\)kayitNot\(r,true\);/);
   assert.match(KABUK, /function sonMetin\(i,text,id,sunucu\)\{/);
   // yeni sonuç gelirken açık düzenleme önce (eski taslaklarla) kapanır ve kayda yazılmaz: eski metin yeni ilk taslağın üstüne geçmez
   const g = JS.slice(JS.indexOf("goster:function(r,q,o){"), JS.indexOf("/* sunucu sözleşmesi: caption"));

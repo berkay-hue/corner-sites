@@ -167,11 +167,6 @@
 #ses-satir #ses-ac{flex:none}
 #ses-satir #ses-ac.btn-metin{margin-inline-start:calc(0px - var(--s2b) - 1px)}/* bağlantı görünümü: metin "·" ayracından bir boşluk sonra başlar (dolgu+kenar kadar sola) */
 
-/* --- deneme şeridi: büyük kart yerine ince bant --- */
-#icerik #uy-kart{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b) var(--g2);max-width:none;margin:0;padding:var(--s2) var(--lk-tuval);border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--yuzey-2);box-shadow:none}
-#icerik #uy-kart[hidden]{display:none}
-#uy-kart h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
 /* --- tuval --- */
 #icerik .st-onizle{display:flex;flex-direction:column;padding:var(--lk-tuval);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1.5px) 0 0/16px 16px}
 #icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){position:static}
@@ -234,7 +229,6 @@
   #icerik{--lk-tuval:24px;display:grid;grid-template-columns:var(--yaz-en) minmax(0,1fr);grid-template-rows:auto 1fr auto}
   #icerik>*{grid-column:2}
   #icerik>.st-izgara{display:contents}
-  #icerik #uy-kart{grid-row:1}
   #icerik .st-onizle{grid-column:2;grid-row:2}
   #form.st-yaz{grid-column:1;grid-row:1 / -1;align-self:start;position:sticky;top:var(--st-ust);height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));padding:0 var(--lk-k);border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   body:has(>.bant:not([hidden])) #form.st-yaz{height:calc(100vh - var(--st-ust) - 28px - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - 28px - var(--cerez-h,0px))}
@@ -255,7 +249,7 @@
 @media (max-width:599px){
 }
 @media (forced-colors:active){
-  #form.st-yaz,#icerik #uy-kart,.lk-h-kart,.lk-h-av,#li-arac,#li-medya{border-color:CanvasText}
+  #form.st-yaz,.lk-h-kart,.lk-h-av,#li-arac,#li-medya{border-color:CanvasText}
   .lk-h-c{background:GrayText}
   #d-bos .st-ornek:focus-visible{outline-color:Highlight}
 }
@@ -263,7 +257,7 @@
   #icerik{display:block}
   #form.st-yaz{position:static;height:auto;overflow:visible}
   #li-arac{position:static;box-shadow:none}
-  .lk-hayalet,#icerik #uy-kart{display:none}
+  .lk-hayalet{display:none}
 }
 
 /* --- formdaki "Gönderi görseli › Kendi medyan" (06.12): bu tarayıcıdaki medyadan seç ya da cihazdan yükle --- */
@@ -406,7 +400,6 @@
 @media (forced-colors:active){
   .li-yayin .btn.li-yy-gonder:not([data-ck-birincil]),.li-yayin .btn.li-yy-gonder:not([data-ck-birincil]):not(:disabled):not([aria-disabled="true"]):hover{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText}
   .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){forced-color-adjust:none;background:Canvas;border:2px dashed GrayText;color:GrayText}
-  .li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .li-isk-sekme,.li-isk-tepki{border-color:CanvasText}
 }
 
@@ -738,4 +731,15 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
    daha kısa ekranda çekirdek duvar başlığına kaydırır) */
 @media (max-width:1023px) and (min-height:640px){
   .st-izgara>#form:has(.li-konu-satir):not([data-form-acik])~.st-onizle #duvar-baslik{scroll-margin-top:100vh}
+}
+
+/* ================= li2ux10 · kabuk mesajları =================
+   Boş görsel notu yer tutmaz. Kayıt uyarısı (ck-uyari) başlığa yapışmaz. Açılamayan taslağın çıkışı ("Tekrar dene", "Geçmişi aç",
+   "Blog aracında aç") cümlenin altında, dokunma boyunda; telefonda tam genişlik. */
+#gorsel-not:empty{display:none}
+.st-sonuc-ust .son-not.ck-uyari{margin-block-start:var(--s2)}
+#aktarim-not>.btn{min-height:var(--dokunma);border-color:var(--edge)}
+#aktarim-not:not([hidden]):has(>.btn){display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
+@media (max-width:600px){
+  #aktarim-not>.btn{width:100%}
 }
