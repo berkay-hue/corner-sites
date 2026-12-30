@@ -235,7 +235,7 @@ test("6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "studyo-kabuk.js": ["f74", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
+  const V = { "studyo-kabuk.js": ["f76", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

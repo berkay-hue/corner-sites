@@ -229,10 +229,10 @@ test("İnceleme #2 yazı yazılırken Görselsiz → Görselli geri alınır (is
 });
 
 /* ---------- inceleme #3: kayıp odak Blog kompaktta "Konu ve ayarlar"a ---------- */
-test("İnceleme #3 goster: odak kaybında Blog kompaktta adaylar [başlık, #brif-duzenle, konu]; Video/Görsel ve tam kip [başlık, konu] aynen", () => {
+test("İnceleme #3 goster: odak kaybında kompaktta adaylar [başlık, #brif-duzenle, konu] (Blog; dalga2b ile Video/Görsel de: konu kapalı çekmecede inert); tam kip ve öteki sayfalar [başlık, konu]", () => {
   const g = kes(K, "function goster(");
-  assert.ok(g.includes("if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VB&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));"));
-  const aday = (VB, kip, h) => [h, VB && kip === "kompakt" && "BD", "KONU"].filter(Boolean);
+  assert.ok(g.includes("if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VK&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));"));
+  const aday = (VK, kip, h) => [h, VK && kip === "kompakt" && "BD", "KONU"].filter(Boolean);
   assert.deepEqual(aday(true, "kompakt", undefined), ["BD", "KONU"], "hata → Tekrar dene (yuk): h1'e değil Konu ve ayarlar'a");
   assert.deepEqual(aday(false, "kompakt", undefined), ["KONU"]); assert.deepEqual(aday(true, "tam", "#hata-baslik"), ["#hata-baslik", "KONU"]);
 });
@@ -257,12 +257,12 @@ function kipOrtam({ vb, once = "tam", odakFormda = true, view = "yuk" }) {
   ctx.f();
   return { bd, form, govde, kaydir: () => kaydir };
 }
-test("O1 Blog: ilk üretimde (tam → kompakt) odak formdaysa 'Konu ve ayarlar'a geçer (preventScroll); dışarıdaysa, geri gelen sonuçta ve Video/Görsel'de dokunulmaz", () => {
+test("O1 Blog: ilk üretimde (tam → kompakt) odak formdaysa 'Konu ve ayarlar'a geçer (preventScroll); dışarıdaysa, geri gelen sonuçta dokunulmaz (dalga2b: Video ve Görsel'de de aynı)", () => {
   const b = kipOrtam({ vb: true });
   assert.equal(JSON.stringify(b.bd.odak), '[{"preventScroll":true}]'); assert.ok(b.form.hasAttribute("inert")); assert.equal(b.govde.getAttribute("data-kip"), "kompakt"); assert.equal(b.kaydir(), 1);
   assert.deepEqual(kipOrtam({ vb: true, odakFormda: false }).bd.odak.length, 0, "odak formda değilse (ör. örnek çipi, brif) dokunulmaz");
   assert.deepEqual(kipOrtam({ vb: true, once: "" }).bd.odak.length, 0, "sayfa açılışında geri gelen sonuç (ilk kip) odak taşımaz");
-  assert.deepEqual(kipOrtam({ vb: false }).bd.odak.length, 0, "Video/Görsel aynen");
+  assert.equal(JSON.stringify(kipOrtam({ vb: false }).bd.odak), '[{"preventScroll":true}]', "dalga2b: Video/Görsel'de odak gövdeye düşmez");
   assert.deepEqual(kipOrtam({ vb: true, once: "kompakt", view: "yuk" }).bd.odak.length, 0, "kompakt → kompakt (Yeniden üret) odak brifte kalır");
 });
 
@@ -329,8 +329,8 @@ function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = ne
 test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski sürüm hiçbir HTML'de yok", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f74"/), 20);
-  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f74")/), 0);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f76"/), 20);
+  assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f76")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=f41"/), 2);
   assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f41")/), 0);
   assert.equal(say(/\/assets\/studyo-blog\.css\?v=f56"/), 4);

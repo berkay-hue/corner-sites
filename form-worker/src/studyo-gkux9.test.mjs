@@ -282,7 +282,7 @@ test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f39"], p);
   }
   let n = 0;
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f74", yol); n++; } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", yol); n++; } } } };
   gez("");
   assert.equal(n, 20, "studyo-kabuk.js yükleyen 20 HTML");
 });

@@ -187,10 +187,12 @@ function hakYaz(){
     tur:cfg?AY_TUR[cfg.yol]||'':'linkedin_blog',dv:DUVAR});
 }
 /* yapışkan gönder çubuğu (#form içinde, alta yapışık) odaklanan alanı örtmesin: yüksekliği --gonder-h (kökte; form.style adlı alanla gölgelenir) formun scroll-padding-bottom'una girer (WCAG 2.4.11) */
-/* Faz 6: aynı biçimde formun yapışkan başlığı (.st-sayfa-bas, yalnız position:sticky iken) --form-bas-h ile scroll-padding-top'a girer */
+/* Faz 6: aynı biçimde formun yapışkan başlığı (.st-sayfa-bas, yalnız position:sticky iken) --form-bas-h ile scroll-padding-top'a girer.
+   dalga2b: çekmecenin yapışkan başlığı (.st-cek-bas) da sayılır; yoksa "Konu boş" kaydırması konuyu bu başlığın arkasında bırakıyordu */
+function formBasYaz(){var h=0;['.st-sayfa-bas','.st-cek-bas'].forEach(function(s){var b=$('#form '+s);if(b&&getComputedStyle(b).position==='sticky')h=Math.max(h,b.offsetHeight||0)});document.documentElement.style.setProperty('--form-bas-h',h+'px')}
 function gonderGozle(){var f=$('#form'),g=f&&$('.st-gonder',f),b=f&&$('.st-sayfa-bas',f),k=document.documentElement.style;if(!f||!window.ResizeObserver)return;
   if(g)new ResizeObserver(function(){k.setProperty('--gonder-h',(g.offsetHeight||0)+'px')}).observe(g);
-  if(b)new ResizeObserver(function(){k.setProperty('--form-bas-h',(getComputedStyle(b).position==='sticky'?b.offsetHeight||0:0)+'px')}).observe(b)}
+  if(b)new ResizeObserver(formBasYaz).observe(b)}
 
 /* ---- görünümler: bos | yuk | sonuc | hata | duvar ---- */
 var GOR=['bos','yuk','sonuc','hata','duvar'];
@@ -208,8 +210,8 @@ function goster(v,odak){
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
   /* byux12a inceleme #3: Blog kompakt kipte konu kapalı çekmecede (inert); kayıp odak h1'e düşmesin, özetteki "Konu ve ayarlar"a gider
-     (ilk üretim ve Vazgeç ile aynı yer). Video ve Görsel aynen */
-  if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VB&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));
+     (ilk üretim ve Vazgeç ile aynı yer). dalga2b: Video ve Görsel'de de (aynı çekmece) */
+  if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,VK&&kip==='kompakt'&&$('#brif-duzenle'),konu].filter(Boolean));
 }
 /* byux10 (A2-1, kit STANDART kilitli özellik: form doldurulamaz): duvar görünürken (hak, deneme, giriş, kapasite, çok yakında) form inert;
    tek çıkış duvarın kendi eylemi (birincil). LinkedIn, IG ve Reels'te sayfa başlığı (h1, .st-sayfa-bas) formun içinde: orada formun
@@ -318,9 +320,9 @@ var SM=d.body&&d.body.getAttribute('data-studyo'),VB=SM==='blog',VK=SM==='video'
 function kipYaz(){
   if(!VK||!form)return;
   var v=D.view,k=v==='sonuc'||v==='yuk'||(v!=='bos'&&v!=='duvar'&&D.kartVar)?'kompakt':'tam',once=kip,vOnce=kipGor;kipGor=v;
-  /* byux12a (Blog): ilk üretimde odak formdaydı (yazı düğmesi); form kapalı çekmecede inert olunca odak gövdeye düşmesin: özetteki "Konu ve ayarlar"a
-     geçer (Vazgeç'in dönüş yeriyle aynı; yükleniyor durumu #yuk-metin'den duyurulur). Video ve Görsel'de davranış aynen (ORTAK karar ayrı iş) */
-  if(k!==once){var odakFormda=VB&&once==='tam'&&k==='kompakt'&&form.contains(d.activeElement);kip=k;d.body.setAttribute('data-kip',k);
+  /* byux12a (Blog), dalga2b (Video ve Görsel): ilk üretimde odak formdaydı (yazı düğmesi); form kapalı çekmecede inert olunca odak gövdeye düşmesin: özetteki "Konu ve ayarlar"a
+     geçer (Vazgeç'in dönüş yeriyle aynı; yükleniyor durumu #yuk-metin'den duyurulur) */
+  if(k!==once){var odakFormda=once==='tam'&&k==='kompakt'&&form.contains(d.activeElement);kip=k;d.body.setAttribute('data-kip',k);
     if(k==='kompakt'){if(!cek.acik)form.setAttribute('inert','')}else{if(cek.acik)cekKapat(true);form.removeAttribute('inert')}
     if(once==='tam'&&k==='kompakt')try{window.scrollTo(0,0)}catch(e){}
     if(odakFormda){var bd=$('#brif-duzenle');if(bd)try{bd.focus({preventScroll:true})}catch(e){}}}
@@ -363,7 +365,7 @@ function brifKur(){
   var bas=el('div','st-cek-bas'),h=el('h2','st-cek-baslik',T('Konu ve ayarlar','Topic & settings'));h.id='cek-baslik';h.tabIndex=-1;
   var x=el('button','btn btn-cizgi btn-kucuk st-cek-kapat',T('Kapat','Close'));x.type='button';x.id='cek-kapat';
   x.addEventListener('click',function(){cekKapat()});
-  bas.appendChild(h);bas.appendChild(x);form.insertBefore(bas,form.firstChild);
+  bas.appendChild(h);bas.appendChild(x);form.insertBefore(bas,form.firstChild);if(window.ResizeObserver)new ResizeObserver(formBasYaz).observe(bas);
   /* L13 ölçümü: perde ile çekmece aynı z katmanında (--ck-z-side-ust = --ck-z-side); perde body sonunda olunca DOM sırasıyla formun ÜSTÜNE
      çiziliyordu (çekmecedeki her dokunuş perdeye gidip çekmeceyi kapatıyordu). Perde body'nin başına: eşit z'de form üstte kalır */
   var p=el('div','st-cek-perde');p.setAttribute('aria-hidden','true');p.addEventListener('click',function(){cekKapat()});d.body.insertBefore(p,d.body.firstChild);cek.perde=p;
@@ -450,6 +452,14 @@ function cekKapat(sessiz){
     var h=gor(t)?t:kip==='kompakt'&&gor($('#brif-duzenle'))?$('#brif-duzenle'):konu;if(h)try{h.focus({preventScroll:true})}catch(e){}
     var O=window.ckOdak;if(O&&O.odakKayip&&O.odakKayip())O.odakVer(['#brif-duzenle',konu])}
 }
+/* dalga2b: odak zaten alandayken (Ctrl/⌘+Enter) focus() kaydırmaz, çekmecede de preventScroll var: boş alan ve hata cümlesi ekranın dışında
+   kalıyordu. Etiket, alan ve hata cümlesi (.st-alan) birlikte görünür olana kadar kaydırılır; görünüyorsa kaydırma olmaz (nearest). Blok
+   ekranın yarısından uzunsa yalnız alan. Yapışkan başlık ve alt çubuk payı CSS'te (scroll-padding: html, #form) */
+function alanGoster(a){
+  if(!a||a===d.body||!/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||'')||!a.scrollIntoView)return;
+  var b=a.closest('.st-alan');if(!b||b.offsetHeight>window.innerHeight/2)b=a;
+  b.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'});
+}
 /* alanı göster ve odakla: kompakt kipte çekmeceyi açar (doğrulama/hata yolları buradan geçer) */
 function formAc(odak,tetik){
   odak=odak||konu;if(VK&&kip==='kompakt'&&!cek.acik)cekAc(tetik);
@@ -458,6 +468,7 @@ function formAc(odak,tetik){
   if(yukNotEl&&!yukNotEl.hidden&&odak&&odak.id==='cek-baslik')form.scrollTop=0;
   var a=odak&&odak.closest&&odak.closest('details');if(a)a.open=true;
   if(odak)try{odak.focus(VK&&kip==='kompakt'?{preventScroll:true}:undefined)}catch(e){odak.focus()}
+  alanGoster(odak);
 }
 
 /* ---- form ---- */
@@ -1414,15 +1425,26 @@ function formMeta(q){if(!form||!q)return;var deg=false;
    taslağın konusuyla üretir. input olayı sayacı ve brifi yeniler. Form yalnız taslak ekrana geldikten sonra değişir (açılamazsa form aynı kalır). */
 function konuYaz(q){var t=q&&typeof q.topic==='string'?q.topic.slice(0,KONU_MAX):'';if(!konu||!t||konu.value===t)return;konu.value=t;
   try{konu.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}}
-function formAyar(q){konuYaz(q);formMeta(q)}
+/* dalga2b: geç gelen taslak, o sırada yazılanı ezmesin. formIz = kabuğun formda bıraktığı son durum (açılışın sonu ve her formAyar): konu, süre ya
+   da slayt sayısı, sektör, ton. Taslak geldiğinde form bundan farklıysa kullanıcı değiştirmiştir; taslak açılır, forma dokunulmaz ("Yeniden dene"
+   ve Blog'un bekleyen yoklaması da aynı ize bakar). formElle = kabuk inmeden yazılmış konu (yavaş ağ): iz açılışın sonunda alındığı için ayrı tutulur */
+var formIz=null,formElle=false;
+function formImza(){return JSON.stringify([konu?konu.value:'',secili('length'),secili('sector'),secili('tone')])}
+function formDegisti(){return formElle||(formIz!==null&&formIz!==formImza())}
+function formAyar(q){konuYaz(q);formMeta(q);formIz=formImza();formElle=false}
+/* dalga2b: yazarken taslak açılıp form çekmeceye kapandıysa (Görsel, Video, Blog) odak sonuç başlığına: "Konu ve ayarlar"da kalsa boşluk tuşu
+   çekmeceyi açardı. Alan hâlâ odaktaysa (LinkedIn, Instagram, Reels) dokunulmaz */
+function odakSonuca(once){if(form&&once&&once!==d.body&&d.activeElement!==once&&form.contains(once))baslikOdak()}
 /* gkux1 (Y2): Geçmiş'teki taslak açılamazsa (bulunamadı, ağ hatası, bu sayfada çözülemedi) bu tarayıcıdaki son kopya aynı taslak
    kimliğini taşıyorsa o açılır; başka taslağın kopyası açılmaz (yanlış içerik göstermektense not) */
 function sonYedek(id){if(D.mesgul||D.kartVar||D.view==='duvar')return false;var k=sonOku();
   if(!k||!Array.isArray(k.r.draft_ids)||k.r.draft_ids.map(String).indexOf(String(id))<0)return false;
   /* not sonuç başlığının altındaki satıra (sonNot) yazılır: form sonuç görünümünde kapalı çekmecede, #aktarim-not orada görünmez */
   var m=T('Geçmiş’teki taslak açılamadı; bu tarayıcıdaki son kopyası açıldı.','The draft from your History couldn’t be opened; the last copy in this browser was opened instead.');
-  var ok=false;try{ok=sonUygula(k,new Date(k.ts).toISOString(),true,m)}catch(e){ok=false}if(!ok)return false;
-  formAyar(k.q);durum(m);return true}
+  /* dalga2b: istek geç düştüyse de yazılan durur (taslakAc ile aynı kural) */
+  var elle=formDegisti(),ao=d.activeElement;
+  var ok=false;try{ok=sonUygula(k,new Date(k.ts).toISOString(),true,m)}catch(e){ok=false}if(!ok){if(!elle)formIz=formImza();return false}
+  odakSonuca(ao);if(!elle)formAyar(k.q);durum(m);return true}
 /* gkux1 (D1): taslak bu sayfada çözülemedi. Başka aracın taslağıysa o araca bağlantı (Geçmiş'teki "Aç" ile aynı adres); bu sayfanın
    (ya da bilinmeyen) türüyse önce yerel kopya, yoksa "açılamadı" + kod */
 function taslakAcilamadi(id,x,kod){
@@ -1484,8 +1506,10 @@ function taslakAc(id,zorla){
     var k={v:1,ts:ts,lang:dilAl(),r:{drafts:[dr],draft_ids:[Number(id)]},q:q,media:media||null};
     var y=zorla?null:sonOku();if(y&&String(y.r.draft_ids)===String(k.r.draft_ids)&&medyaKapsar(y.media,k.media))k.media=y.media;
     var eski=y&&y.ts>ts&&sonFarkli(y,k)&&window.ck&&typeof window.ck.toast==='function'?y:null;
-    var tn=$('#aktarim-tekrar'),to=!!tn&&d.activeElement===tn;
-    gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){aktarimBitir();if(to)baslikOdak();formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}else olmadi(x)
+    var ao=d.activeElement,tn=$('#aktarim-tekrar'),to=!!tn&&ao===tn;
+    var elle=formDegisti(); /* sonUygula boş konuyu doldurur: önce bakılır */
+    gecBekBitir();if(sonUygula(k,new Date(ts).toISOString(),!!eski)){aktarimBitir();if(to)baslikOdak();else odakSonuca(ao);if(!elle)formAyar(q);sonYaz();if(eski)gecmisGeriAl(eski)}
+    else{if(!elle)formIz=formImza();olmadi(x)} /* açılamayan taslağın boş konuya yazdığı, kullanıcının yazdığı sayılmaz */
   },function(h){koruK($('#aktarim-not'),function(){acilamadi(h)})});
   function olmadi(x){koruK($('#aktarim-not'),function(){taslakAcilamadi(id,x,'format')})}
   function acilamadi(h){var c=h&&h.kod;
@@ -1564,6 +1588,7 @@ window.smcKabukHak=function(){
 function basla(){
   gonderGozle();sabitGozle();sekmeOrtala();teklifKur();bekleKur();formKur();tekrarKur();
   if(!form){hakHafif();return}
+  formElle=!!konu&&konu.value!==konu.defaultValue&&!!konu.value.trim(); /* dalga2b: kabuk konuya yazmadan önce bakılır */
   aktarimAl();
   if(API&&depo('smc-acik')==='1'){D.acik=true;D.hakBilinmez=true;goster('bos',false)}
   else if(API){D.hakBilinmez=true;goster('bos',false)}
@@ -1572,7 +1597,7 @@ function basla(){
   quotaSor(true);
   window.addEventListener('online',function(){if(D.hakHata&&!D.hakSoruluyor)quotaSor(false)});
   if(cfg&&cfg.basla)cfg.basla();
-  cikisKur();geriYukle();
+  cikisKur();geriYukle();formIz=formImza();
 }
 
 /* ---- ortak görsel yardımcıları (Görselli/Görselsiz; blog, LinkedIn, görsel, video aynı API) ----
