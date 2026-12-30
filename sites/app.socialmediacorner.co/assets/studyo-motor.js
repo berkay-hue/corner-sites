@@ -492,7 +492,7 @@
       const kb = prog(t, 0, 0.7, E.outExpo);
       ctx.fillStyle = css(P.accentInk); rr(ctx, L.x, L.y0 + 9, Math.max(0.1, 72 * kb), 10, 5); ctx.fill();
       const ka = prog(t, 0.12, 0.5, E.outCubic);
-      if (ka > 0) {
+      if (ka > 0 && !P.tek) {
         const w = txt(ctx, pad2(a.idx + 1), L.x + 96 - (1 - ka) * 16, L.y0 + 26, fontStr(800, 30, 'sans'), css(P.accentInk), ka, 'left', 2);
         txt(ctx, '/ ' + pad2(a.n), L.x + 96 + w + 10 - (1 - ka) * 16, L.y0 + 26, fontStr(600, 30, 'sans'), css(P.fg), ka * 0.45, 'left', 1);
       }
@@ -540,7 +540,7 @@
       // Büyük filigran numara (paralaks)
       const bs = Math.min(P.H * 0.42, P.W * 0.56);
       ctx.save(); ctx.globalAlpha = (1 - ex) * prog(t, 0, 0.6) * (P.dark ? 0.05 : 0.055);
-      txt(ctx, pad2(a.idx + 1), P.W - 36 + (1 - ein) * P.W * 0.08 - ex * P.W * 0.12, P.H * 0.5 + bs * 0.36, fontStr(800, bs, 'sans'), css(P.fg), 1, 'right', -bs * 0.04);
+      if (!P.tek) txt(ctx, pad2(a.idx + 1), P.W - 36 + (1 - ein) * P.W * 0.08 - ex * P.W * 0.12, P.H * 0.5 + bs * 0.36, fontStr(800, bs, 'sans'), css(P.fg), 1, 'right', -bs * 0.04);
       ctx.restore();
       ctx.translate((1 - ein) * P.W * 0.1 - ex * P.W * 0.24, 0);
       ctx.globalAlpha = (1 - ex) * prog(t, 0, 0.45);
@@ -560,7 +560,7 @@
     chrome: function (ctx, P, c) {
       const S = P.S;
       brand(ctx, P, S.x, S.y, { h: 60, color: P.fg });
-      txt(ctx, pad2(c.i + 1) + ' / ' + pad2(c.n), S.r, S.y + 40, fontStr(600, 26, 'sans'), css(P.fg), 0.55, 'right', 1.5);
+      if (!P.tek) txt(ctx, pad2(c.i + 1) + ' / ' + pad2(c.n), S.r, S.y + 40, fontStr(600, 26, 'sans'), css(P.fg), 0.55, 'right', 1.5);
       const y = S.b - 34;
       if (P.showProgress) dots(ctx, S.x, y, c.n, c.i, c.stat ? 1 : c.k, c.stat ? -1 : c.prev, css(P.accent), css(P.fg, 0.18), 12, 'left');
       if (c.stat && c.i < c.n - 1) swipeHint(ctx, P, S.r, y, css(P.fg), css(P.accent), css(P.onAccent));
@@ -630,7 +630,7 @@
     layout: function (P, i) {
       const S = P.S, sc = P.scenes[i], serif = P.font === 'serif';
       const boxW = P.aspect === '16:9' ? Math.min(S.w * 0.7, 1180) : S.w * 0.96;
-      const top = S.y + 140, bot = S.b - 150, avail = bot - top, kick = 86;
+      const top = S.y + 140, bot = S.b - 150, avail = bot - top, kick = P.tek ? 0 : 86;
       const sub = sc.sub ? fit(tokenize(sc.sub, false, P.lang, false), { fam: 'sans', weight: 400, maxSize: 34, minSize: 26, lh: 1.5, maxW: Math.min(boxW, 780), maxH: avail * 0.3, maxLines: 5 }) : null;
       const subH = sub ? sub.height + 56 : 0;
       const head = fit(tokenize(sc.text, false, P.lang, false), { fam: P.font, weight: serif ? 400 : 700, hlItalic: serif, maxSize: bySize(P, { '9:16': 120, '1:1': 92, '4:5': 104, '16:9': 100 }), minSize: 46, lh: serif ? 1.1 : 1.06, ls: serif ? -0.012 : -0.028, maxW: boxW, maxH: avail - kick - subH, maxLines: 8, balance: true, cap: capOf(P.font) });
@@ -642,7 +642,7 @@
       ctx.save();
       if (a.exit > 0) { ctx.globalAlpha = 1 - E.outCubic(clamp(a.exit * 1.4, 0, 1)); ctx.translate(0, -22 * E.outCubic(a.exit)); }
       const ka = prog(t, 0.05, 0.7, E.outCubic);
-      if (ka > 0) {
+      if (ka > 0 && !P.tek) {
         txt(ctx, pad2(a.idx + 1) + '.', L.x, L.y0 + 32 + (1 - ka) * 12, serif ? fontStr(400, 42, 'serif', true) : fontStr(700, 34, 'sans'), css(P.accentInk), ka, 'left', 0);
       }
       drawText(ctx, head, L.x, L.y0 + L.kick, {
@@ -659,7 +659,7 @@
       const S = P.S, fg = css(P.fg);
       const label = P.brand.name || P.brand.handle || '';
       if (label) txt(ctx, label, S.x, S.y + 26, fontStr(700, 24, 'sans'), fg, 0.88, 'left', 1.2, S.w * 0.6);
-      txt(ctx, pad2(c.i + 1) + ' — ' + pad2(c.n), S.r, S.y + 26, fontStr(500, 22, 'sans'), fg, 0.55, 'right', 2);
+      if (!P.tek) txt(ctx, pad2(c.i + 1) + ' — ' + pad2(c.n), S.r, S.y + 26, fontStr(500, 22, 'sans'), fg, 0.55, 'right', 2);
       const lp = c.stat ? 1 : prog(c.gt, 0, 1.4, E.outQuart);
       ctx.fillStyle = css(P.fg, 0.2); ctx.fillRect(S.x, S.y + 54, S.w * lp, 2);
       const by = S.b - 74;
@@ -795,7 +795,7 @@
       lang: p.lang === 'en' ? 'en' : 'tr', autoHl: p.autoHighlight !== false,
       brand: { name: String(b.name || '').trim().slice(0, 60), handle: fmtHandle(b.handle) },
       logo: isDrawable(p.logo) ? p.logo : null, bgImage: isDrawable(p.bgImage) ? p.bgImage : null, bg0: isDrawable(p.bgImage) ? p.bgImage : null,
-      scenes: scenes, starts: starts, total: acc, showProgress: p.showProgress !== false
+      scenes: scenes, starts: starts, total: acc, showProgress: p.showProgress !== false, tekG: p.tek === true, tek: false
     };
   }
 
@@ -816,6 +816,8 @@
     if (stat) { i = clamp(Math.floor(+slideIdx) || 0, 0, n - 1); local = Infinity; gt = null; }
     else { gt = clamp(+t || 0, 0, P.total); i = sceneIndex(P, gt); local = gt - P.starts[i]; }
     const dur = P.scenes[i].secs;
+    // Tek görsel (karusel değil): sayfa göstergesi yok (nokta, şerit, 01 / 01). Yalnız durağan çizim ve tek sahne; video ile çok slayt aynı kalır.
+    P.tek = stat && n === 1 && P.tekG; if (P.tek) P.showProgress = false;
     // Arka plan: sahnenin kendi görseli (scenes[].image), yoksa genel bgImage. Geçişte görsel değişiyorsa çapraz geçiş.
     const cur = P.scenes[i].img || P.bg0, inTr = !stat && i > 0 && local < T.tr, prv = inTr ? (P.scenes[i - 1].img || P.bg0) : cur;
     if (prv !== cur) {

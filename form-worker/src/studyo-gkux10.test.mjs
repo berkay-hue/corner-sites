@@ -277,11 +277,10 @@ test("e1) Esc ve cancel pencereyi kapatır, odak açan düğmeye döner (orta ve
 });
 
 /* ---------- f) stok seçici metinleri ---------- */
-test("f1) stok seçici: vazgeç, silinmiş slayt ve arama ön değeri notları karuselde slayt, Video'da sahne der", () => {
+test("f1) stok seçici: vazgeç ve silinmiş slayt notları karuselde slayt, Video'da sahne der", () => {
   const cifler = [
     ["Görsel eklenmedi; sahne görselsiz kalır.", "Görsel eklenmedi; slayt görselsiz kalır.", "No image added; the scene stays without one.", "No image added; the slide stays without one."],
     ["Deneme görseli kullanıldı; sahne silindiği için görsel eklenmedi.", "Deneme görseli kullanıldı; slayt silindiği için görsel eklenmedi.", "Trial image used; the scene was deleted, so no image was added.", "Trial image used; the slide was deleted, so no image was added."],
-    ["Arama kutusu bu sahneden dolduruldu; istersen değiştir. ", "Arama kutusu bu slayttan dolduruldu; istersen değiştir. ", "The search is prefilled from this scene; change it if you like. ", "The search is prefilled from this slide; change it if you like. "],
   ];
   for (const [vtr, gtr, ven, gen] of cifler) assert.ok(KD.includes(`VID?T('${vtr}','${ven}'):T('${gtr}','${gen}')`), gtr);
   /* kipe bağlı olmayan "sahne/scene" metni kalmadı: her T(...) içindeki sahne/scene ya VID dalında ya Video'ya özgü */
@@ -297,11 +296,11 @@ test("b4) KC: pencere içindeki kit düğmesi kitin yazı rengini alır (taban b
 
 /* ---------- g) ?v ---------- */
 test("g1) ?v: tembel kurgu-degis.js f6 (studyo-kurgu.js MV), studyo-kurgu.js f39 + studyo-kurgu.css f13 Görsel + Video (TR + EN); eski yok", () => {
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f23',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f24',/);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f81"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f35"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f82"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f36"], p);
     assert.ok(!h.includes("studyo-kurgu.js?v=f32") && !h.includes("studyo-kurgu.css?v=f7"), p);
   }
 });

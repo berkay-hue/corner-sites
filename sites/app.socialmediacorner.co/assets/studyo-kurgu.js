@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f23','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f24','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -295,6 +295,8 @@ function proje(ek){
   ek=ek||{};var tp=ek.template||st.t.template,pid=ek.template&&!st.t.paletSecildi?tplO(tp).palette:paletId();
   return {template:tp,aspect:ek.aspect||st.t.aspect,palette:st.t.vurgu?{id:pid,accent:st.t.vurgu}:pid,
     brand:{name:st.t.ad,handle:st.t.kulp},logo:marka.logo,bgImage:marka.arka,lang:EN?'en':'tr',
+    /* gk2ux7: tek slaytlık görselde motor sayfa göstergesi çizmez; Video ve çok slaytta alan yok sayılır */
+    tek:!VID&&st.sahneler.length===1,
     scenes:st.sahneler.map(function(s){return {text:s.text,sub:s.sub,secs:VID?s.secs:0,image:s.video&&s.video.hazir?s.video.el:(s.gorsel?s.gorsel.img:null),audio:ek.template?null:sesTampon(s)}})};
 }
 function baslangiclar(){var a=[],t=0;st.sahneler.forEach(function(s){a.push(t);t+=VID?s.secs:0});st.basla=a;st.toplam=t}
@@ -404,8 +406,9 @@ function qOk(v){v=typeof v==='string'?v.replace(/\s+/g,' ').trim():'';return Q_R
 /* sahne metninden ilk 4 anlamlı kelime (q yoksa seçicinin ön değeri) */
 var DURAK={};('ve ile bir bu şu o için da de mi ne çok gibi daha en her ama veya ya hem kadar sonra önce olan olarak nasıl neden artık bile siz sen biz ben size sana bize bizim sizin senin '+
   'the a an and or of to in on for with is are be your you it this that our we how why what from at by as not no more most').split(' ').forEach(function(w){DURAK[w]=1});
-function ilk4(t){
-  var w=String(t||'').replace(/\*/g,' ').toLocaleLowerCase(EN?'en':'tr').split(/[\s.,;:!?…"“”'’‘()\[\]{}\/|#@+=<>–—-]+/);
+/* dil: metnin dili sayfadan farklıysa ('en' = İngilizce stok sorgusu; Türkçe küçültme I → ı yapar) */
+function ilk4(t,dil){
+  var w=String(t||'').replace(/\*/g,' ').toLocaleLowerCase(dil||(EN?'en':'tr')).split(/[\s.,;:!?…"“”'’‘()\[\]{}\/|#@+=<>–—-]+/);
   return w.filter(function(x){return x.length>=3&&!DURAK[x]&&!/^\d+$/.test(x)}).slice(0,4).join(' ');
 }
 

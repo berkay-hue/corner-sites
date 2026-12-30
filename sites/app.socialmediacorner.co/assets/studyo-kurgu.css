@@ -488,6 +488,12 @@ dialog.kr-degis[open]{display:block}
 .kr-degis-kno{position:absolute;top:var(--s2);left:var(--s2);min-width:var(--s5);padding:0 var(--s-px5);border-radius:var(--r-hap);background:var(--renk-perde-70);color:var(--renk-beyaz);font:var(--t-12-k);text-align:center}
 .kr-degis-tik{position:absolute;top:var(--s2);right:var(--s2);display:inline-flex;align-items:center;justify-content:center;width:var(--s5);height:var(--s5);border-radius:50%;background:var(--ok-soft);color:var(--ok-on-soft);box-shadow:0 0 0 1px var(--ok);font:var(--t-12-k)}
 .kr-degis-kmet{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}
+/* gk2ux7 (6.2): yatay oranda küçük resim alçak, köşedeki rozetler başlığını örtüyor; numara ve ✓ resmin altındaki satıra iner */
+.kr-degis-serit[data-yon=yatay] .kr-degis-kare{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.kr-degis-serit[data-yon=yatay] .kr-degis-kare canvas{grid-column:1/-1}
+.kr-degis-serit[data-yon=yatay] :is(.kr-degis-kno,.kr-degis-tik){position:static}
+.kr-degis-serit[data-yon=yatay] .kr-degis-kmet{justify-self:start}
+.kr-degis-serit[data-yon=yatay] .kr-degis-tik{grid-column:3;margin-block:calc(0px - var(--s1));margin-inline-end:calc(var(--s-px5) - var(--s1))}
 .kr-degis-govde{display:grid;grid-template-columns:minmax(0,1fr) minmax(var(--s-px300),var(--s-px380));gap:var(--g3);min-height:0;padding:var(--g2) var(--g3);overflow:auto}
 .kr-degis-sahne{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
 .kr-degis-cv{display:block;width:var(--dg-w,var(--s-px320));max-width:100%;height:auto;border-radius:var(--r-l);background:var(--sunken);box-shadow:var(--yuk-2)}
