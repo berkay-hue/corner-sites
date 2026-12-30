@@ -10,7 +10,7 @@ var API_T=(function(){var m=d.querySelector('meta[name="api-base"]');return m?St
 var STUDYO_SES=['tr-TR-Kadin','tr-TR-Erkek','tr-TR-KadinB','tr-TR-ErkekB','en-US-Kadin','en-US-Erkek','en-US-Anlatici','en-GB-Erkek','de-DE-Kadin','es-ES-Erkek','fr-FR-Erkek','ar-SA-Erkek'];
 var TTS_MAX=1500,TTS_ID=/^[a-z]{2}-[A-Z]{2}-[A-Za-z]{2,30}$/,RID_RE=/^[A-Za-z0-9_-]{8,160}\.[A-Za-z0-9_-]{22}$/,RID_OM=24*3600*1000-5*60*1000;
 /* E3: liste sunucudan gelir (dile göre yuvalar); uç yoksa arayüz dilinin iki varsayılan yuvası. Eski kimlikler yeni yuvaya döner. */
-var SES={durum:'bilinmiyor',uretildi:false,P:null,iptal:null,dinle:null,dinleKaynak:null,tampon:{},oto:0,
+var SES={durum:'bilinmiyor',sus:false,uretildi:false,P:null,iptal:null,dinle:null,dinleKaynak:null,tampon:{},oto:0,
   liste:EN?[{id:'en-US-Kadin',dil:'en',ad:'Hope',cinsiyet:'kadin',yerel:true},{id:'en-US-Erkek',dil:'en',ad:'Mark',cinsiyet:'erkek',yerel:true}]
           :[{id:'tr-TR-Kadin',dil:'tr',ad:'Derya',cinsiyet:'kadin',yerel:true},{id:'tr-TR-Erkek',dil:'tr',ad:'Adam',cinsiyet:'erkek',yerel:true}]};
 var SES_ALIAS={'tr-TR-Sarah':'tr-TR-Kadin','tr-TR-Adam':'tr-TR-Erkek','en-US-Alice':'en-US-Kadin','en-US-George':'en-GB-Erkek','fr-FR-Kadin':'fr-FR-Erkek'};
@@ -140,8 +140,9 @@ function sesOto(neden){
 }
 /* kullanıcı jesti içinde önizleme ses bağlamını uyandır */
 function sesCtx(){var c=ctx.M&&ctx.M.audioContext&&ctx.M.audioContext();if(c&&c.state!=='running'){try{c.resume()}catch(e){}}return c}
-function sesNot(m,tur,giris){
-  if(!ctx.R.sesNot)return;var hk=sesHataAc(m,tur,giris);ctx.R.sesNot.hidden=hk;ctx.R.sesNot.textContent='';ctx.R.sesNot.className='not kr-ses-not'+(m&&tur?' not-'+tur:'');
+/* sus: metin görünür, ekran okuyucu okumaz (aynı anda başka kanal okuyor) */
+function sesNot(m,tur,giris,sus){
+  if(!ctx.R.sesNot)return;ctx.R.sesNot.setAttribute('aria-live',sus?'off':'polite');var hk=sesHataAc(m,tur,giris);ctx.R.sesNot.hidden=hk;ctx.R.sesNot.textContent='';ctx.R.sesNot.className='not kr-ses-not'+(m&&tur?' not-'+tur:'');
   if(!m||hk)return;ctx.R.sesNot.appendChild(el('span',null,m));
   if(giris){ctx.R.sesNot.appendChild(d.createTextNode(' '));var hs=giris==='hesap',a=el('a',null,hs?T('Ayarlar sayfasına git','Go to Settings'):T('Giriş yap','Sign in'));a.href=hs?hesapYolu():girisYol();ctx.R.sesNot.appendChild(a)}
 }
@@ -257,6 +258,7 @@ function sesYaz(){
   if(ctx.R.sesKilit)ctx.R.sesKilit.hidden=ob.hidden;
   if(ctx.R.sesHakNot){ctx.R.sesHakNot.textContent=rg?T('Bu videonun seslendirme oturumu açık; değişiklikler hak harcamaz.','This video’s voiceover session is open; changes don’t use credits.'):yon?T('Seslendirme: Sınırsız · yönetici','Voiceover: Unlimited · admin'):T('1 hak kullanır','Uses 1 credit')+(hb?' · '+T('kalan '+hb.kalan,hb.kalan+' left'):'')}
   if(ctx.R.sesPanel){
+    if(ctx.R.sesPanel.hidden)ctx.R.sesPanel.setAttribute('aria-live',SES.sus?'off':'polite');
     ctx.R.sesPanel.hidden=!(acik&&ctx.st.ses.acik&&bitti&&e&&!is);
     if(!ctx.R.sesPanel.hidden){
       var pl=(hb&&hb.plan)||SES.hakPlan||(S.hak&&S.hak().plan)||'';
@@ -286,7 +288,7 @@ function sesYaz(){
       :e&&!rg?(ctx.st.ses.yeniden?T('Bu videonun seslendirme oturumu bitti; yeniden seslendirme 1 hak kullanır.','This video’s voiceover session has ended; voicing it again uses 1 credit.'):T('Seslendirmek için düğmeye bas — 1 hak kullanır.','Press to voice — uses 1 credit.'))
       :e?T(e+' sahnenin sesi güncel değil.',e===1?'1 scene’s audio is out of date.':e+' scenes’ audio is out of date.')
       :T('Sesli önizleme hazır. İndirdiğin video da sesli olur.','Voiced preview is ready. Your downloaded video has sound too.');
-    if(ctx.R.sesNot.textContent!==m)sesNot(m,e?'':'ok');
+    if(ctx.R.sesNot.textContent!==m)sesNot(m,e?'':'ok',false,SES.sus);
   }
   if(ctx.R.oz_ses)ctx.R.oz_ses.textContent=sesOzet();
 }

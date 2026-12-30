@@ -138,8 +138,8 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f64", 2], "cms.js": ["f46", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f22", 2], "studyo-kurgu-ses.js": ["f19", 4],
-    "studyo-kurgu-yayin.js": ["f51", 8], "studyo-kurgu.js": ["f92", 4], "studyo-linkedin-yayin.js": ["f34", 2], "aivideo-vp-kapi.js": ["p104", 2] };
+  const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f64", 2], "cms.js": ["f46", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f22", 2], "studyo-kurgu-ses.js": ["f21", 4],
+    "studyo-kurgu-yayin.js": ["f51", 8], "studyo-kurgu.js": ["f94", 4], "studyo-linkedin-yayin.js": ["f34", 2], "aivideo-vp-kapi.js": ["p104", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
