@@ -384,7 +384,8 @@ test("9.1) tek canlı bölge: sonuç ya da hata cümlesi S.durum ile ikinci kez 
     const o = kopruKur(ayar); await hazirKart(o, ayar.kan);
     if (ayar.pl) { planlaD(o.kart).click(); await bitene(() => cikti(o.kart).textContent); } else await yayinla(o);
     const c = cikti(o.kart).textContent; assert.ok(c, JSON.stringify(ayar));
-    assert.ok(o.duy.every((x) => !c.includes(x.trim())), JSON.stringify(ayar) + " → " + o.duy.join(" | "));
+    // gk2ux10: sondaki boş duyuru söz değil, sırada bekleyen adım duyurusunu siler
+    assert.ok(o.duy.filter((x) => x.trim()).every((x) => !c.includes(x.trim())), JSON.stringify(ayar) + " → " + o.duy.join(" | "));
     assert.equal(new Set(o.duy).size, o.duy.length, "adım da bir kez");
     assert.equal(o.kart.querySelectorAll("div").filter((x) => x.getAttribute("aria-live") || x.getAttribute("role") === "status").length, 1);
     assert.notEqual(o.d.activeElement, cikti(o.kart), "kutu odaklanıp ikinci kez okunmaz");
@@ -461,7 +462,7 @@ test("kapanan kart hazır dosyayı bırakır (AI Video, Editör)", async () => {
 test("?v: studyo-kurgu-yayin.js f39 (Video, Görsel, AI Video, Editör; TR + EN); eski yok", () => {
   for (const f of ["video", "en/video", "gorsel", "en/visual", "ai-video", "en/ai-video", "editor", "en/editor"]) {
     const h = readFileSync(new URL("../../sites/app.socialmediacorner.co/" + f + ".html", import.meta.url), "utf8");
-    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f43"], f);
+    assert.deepEqual(h.match(/studyo-kurgu-yayin\.js\?v=\w+/g), ["studyo-kurgu-yayin.js?v=f44"], f);
   }
 });
 

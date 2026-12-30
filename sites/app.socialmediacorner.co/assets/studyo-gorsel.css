@@ -480,6 +480,10 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:c
 @media (forced-colors:active){
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
 }
+/* gk2ux10: "Ne zaman?" seçimi yalnız dolgu farkıyla (koyu temada 1,39) ayrılıyordu; form dilimlerindeki alt çizgi burada da var */
+@media not (forced-colors:active){
+  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-zaman .cip input:checked:not(:focus-visible)+label{box-shadow:var(--yuk-1),inset 0 -2px 0 var(--ink)}
+}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali{opacity:.55}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali input,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali label{cursor:not-allowed}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b)}
@@ -557,6 +561,8 @@ body[data-studyo=gorsel] #aktarim-not.ck-uyari{margin:0;overflow-wrap:anywhere}
 body[data-studyo=gorsel] .kr-kontrol>.kr-saat{flex:1;text-align:center}
 /* tek görselde Tam ekran "Önizleme" satırının sağında (studyo-kurgu.js buyutYer) */
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d){flex-wrap:nowrap;align-items:center}
+/* gk2ux10: dar ekranda "Önizleme" harf harf bölünmez; uzun ölçü yazısı kısalır */
+body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-baslik{flex:none;white-space:nowrap}
 body[data-studyo=gorsel] .kr-sahne-ust:has(>.kr-buyut-d)>.kr-meta{margin-inline-start:auto}
 /* gk2ux4: Önceki, Sonraki ve Tam ekran her genişlikte 44 px (≥1024'te payı --gs-kr-pay'de) */
 body[data-studyo=gorsel] .kr-kontrol>.kr-ikon-d,

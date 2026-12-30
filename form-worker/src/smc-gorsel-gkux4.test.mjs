@@ -137,8 +137,8 @@ test("GR-A5-2: kanal çipleri çoklu seçim gibi — ray yok, saran haplar, seç
   const fc = medya(GC, "@media (forced-colors:active)");
   assert.ok(fc.includes(K + " .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}"), fc);
   // zaman seçimi (radyo) için sayfada ayrı kural yok: studyo.css segment rayı geçerli
-  // (yalnız yerleşim: ızgara sütunu ve kv2ux5 grup içi aralığı)
-  assert.ok(!/kr-yy-zaman[^{]*\{/.test(temiz(GC).replace(/\.kr-yy-form>\.kr-yy-zaman\{grid-column:2\}/, "").replace(/\.kr-yy-form>:is\(\.kr-yy-kanal,\.kr-yy-zaman\)(:not\(\[hidden\]\)\{display:flex;flex-direction:column;gap:var\(--s2\)\}|>legend\{margin-bottom:0\})/g, "")), "Hemen/Planla segmentte");
+  // (yalnız yerleşim: ızgara sütunu ve kv2ux5 grup içi aralığı; gk2ux10: seçilinin ink alt çizgisi, form dilimleriyle aynı)
+  assert.ok(!/kr-yy-zaman[^{]*\{/.test(temiz(GC).replace(/\.kr-yy-form>\.kr-yy-zaman\{grid-column:2\}/, "").replace(/\.kr-yy-form>:is\(\.kr-yy-kanal,\.kr-yy-zaman\)(:not\(\[hidden\]\)\{display:flex;flex-direction:column;gap:var\(--s2\)\}|>legend\{margin-bottom:0\})/g, "").replace(/\.kr-yy-zaman \.cip input:checked:not\(:focus-visible\)\+label\{box-shadow:var\(--yuk-1\),inset 0 -2px 0 var\(--ink\)\}/, "")), "Hemen/Planla segmentte");
   // işaretleme aynı: kanallar checkbox, zaman radyo (studyo-kurgu-yayin.js değişmez)
   assert.ok(YY.includes("var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;"));
   assert.ok(YY.includes("function radyo(deger,metin,secili){var s=el('span','cip'),i=el('input');i.type='radio';"));
