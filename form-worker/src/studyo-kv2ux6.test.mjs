@@ -1,5 +1,5 @@
 // kv2ux6 · Video sahne kartı (studyo-kurgu.js + studyo-kurgu.css, YALNIZ istemci): odaktaki kartta tek canlı küçük resim, "Vurgula" düğmesi,
-// "Medya ekle" / "Değiştir" adları, nötr "Alakasız mı?" notu, tek satır künye, kart iç boşluğu. Görsel aynı kodu paylaşır ve değişmez.
+// "Medya ekle" / "Değiştir" adları, nötr "Alakasız mı?" notu, tek satır künye, kart iç boşluğu. Görsel aynı kodu paylaşır; ona özgü davranış studyo-gk2ux6'da.
 // İşlevler gerçek kaynaktan alınır, küçük sahte DOM ile vm'de çalışır. Ağ/AI yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -47,12 +47,12 @@ const dugme = (cls, ikon, metin, ad) => { const b = el("button", "btn " + cls); 
 /* ---------- 1) canlı küçük resim ---------- */
 function kur({ VID = true, n = 3 } = {}) {
   const kok = el("body"); kok.kok = true;
-  const c = { VID, el, R: {}, cizim: [], boy: [], kaydir: [], Math, window: { scrollBy: (o) => c.kaydir.push(o) },
+  const c = { VID, el, GENIS: null, tasarimCiz() {}, R: {}, cizim: [], boy: [], kaydir: [], Math, window: { scrollBy: (o) => c.kaydir.push(o) },
     M: { aspects: { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080] }, drawSlide: (ctx, p, i) => c.cizim.push([ctx.tuval, i]) },
     proje: () => ({}), boyut: (cv, a, w) => c.boy.push([a, w]), st: { t: { aspect: "9:16" }, sahneler: Array.from({ length: n }, (_, i) => ({ text: "s" + i })) } };
   c.ciz = () => { c.R.liste.textContent = ""; c.st.sahneler.forEach((s, i) => { const li = el("li", "kr-sahne-o"); li.setAttribute("data-i", i); const k = el("div", "kr-so-medya"); k.appendChild(el("span", "kr-medya-renk")); li.appendChild(k); c.R.liste.appendChild(li); }); };
   c.R.liste = kok.appendChild(el("ol")); c.ciz();
-  vm.runInNewContext(["canliAc", "canliTak", "canliCiz"].map(islev).join("\n"), c);
+  vm.runInNewContext(["yerTut", "canliAc", "canliTak", "canliYaz", "canliCiz"].map(islev).join("\n"), c);
   c.tuvaller = () => c.R.liste.hepsi().filter((e) => e.tagName === "CANVAS");
   c.etkin = () => c.R.liste.cocuk.filter((l) => l.sinifVar("kr-etkin")).map((l) => +l.attrs["data-i"]);
   return c;
@@ -83,14 +83,12 @@ test("1c) uzun kenar her oranda 92 px; kart boyu değişince tıklanan alan yeri
   const alan = el("textarea"); let k = 0; alan.getBoundingClientRect = () => ({ top: k++ ? 340 : 400 });
   c.canliAc(1, alan); assert.equal(c.kaydir.length, 1); assert.equal(c.kaydir[0].top, -60); assert.equal(c.kaydir[0].behavior, "instant");
 });
-test("1d) yazarken guncelle içinde, film şeridinin beklemesinden önce çizilir; liste ve satır yenilenince yeniden takılır; Görsel'de hiç yok", () => {
+test("1d) yazarken guncelle içinde, film şeridinin beklemesinden önce çizilir; liste ve satır yenilenince yeniden takılır", () => {
   assert.ok(islev("guncelle").includes("daireYaz();canliCiz();ozetYaz();kucuklerZamanla();"));
   assert.ok(islev("kucukler").includes("canliCiz();"));
   assert.ok(islev("listeKur").includes("koruCiz(R.liste,listeCiz);canliTak()"));
   assert.ok(islev("gorselYenile").includes("if(R.canliS===sx)canliTak();"));
   assert.ok(islev("listeCiz").includes("if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return;\n      canliAc(i,e.target);"));
-  const c = kur({ VID: false }); c.canliAc(0, el("textarea")); c.canliTak(); c.canliCiz();
-  assert.equal(c.tuvaller().length, 0); assert.deepEqual(c.etkin(), []); assert.deepEqual(c.cizim, []);
 });
 
 /* ---------- 2) Vurgula ---------- */
@@ -146,10 +144,9 @@ test("2d) kelime yoksa ve 160 sınırında metin değişmez, nedeni söylenir", 
   const a = vurgu({ deger: "", b: 0, s: 0 }); a.b.click(); assert.equal(a.ta.value, ""); assert.deepEqual(a.duy, ["Önce vurgulanacak kelimeyi seç."]);
   const b = vurgu({ max: 14 }); b.b.click(); assert.equal(b.ta.value, "Satış iki kat"); assert.deepEqual(b.duy, ["Vurgu için yer kalmadı; metni biraz kısalt."]);
 });
-test("2e) yalnız Video ve yalnız Ekran metni (Alt satır motorda vurgu almaz); ipucu iki yolu da söyler, Görsel ipucu aynı", () => {
-  assert.ok(islev("yaziAlani").includes("if(VID&&tur==='m')bas.insertBefore(vurgulaDugme(ta,i),say);"));
+test("2e) yalnız Ekran metni (Alt satır motorda vurgu almaz); Video ipucu iki yolu da söyler", () => {
+  assert.ok(islev("yaziAlani").includes("if(tur==='m')bas.insertBefore(vurgulaDugme(ta,i),say);"));
   assert.ok(KU.includes("Kelimeyi seçip “Vurgula”ya bas ya da *yıldız* içine yaz.") && KU.includes("Select a word and press “Highlight”, or type it between *stars*."));
-  assert.ok(KU.includes(":T('*kelime* yazarsan o kelime vurgulanır.','Write *word* to highlight it.')"));
   assert.ok(kural(".kr-vurgula").startsWith("display:none;min-height:var(--dokunma)")); assert.equal(kural(".kr-etkin .kr-vurgula"), "display:inline-flex");
   assert.ok(KC.includes('\n  .kr-vurgula[aria-pressed="true"]{border:2px solid Highlight}'), "yüksek karşıtlıkta basılı hâl");
 });
@@ -208,8 +205,8 @@ test("4) kart iç boşluğu yalnız Video'da; küçük resim en çok 92 px; tuva
   assert.equal(kural(VB + ".kr-canli-var>:is(.kr-gorsel-kucuk,.kr-medya-renk)"), "display:none");
   for (const x of ["'yukari',null", "'asagi',null", "'btn-hafif kr-ikon-d kr-sil','sil',null"]) assert.ok(islev("listeCiz").includes(x), x);
 });
-test("5) ?v: studyo-kurgu.js f75 ve studyo-kurgu.css f33 dört sayfada", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("/assets/studyo-kurgu.js?v=f75"), p); assert.ok(h.includes("/assets/studyo-kurgu.css?v=f33"), p); }
+test("5) ?v: studyo-kurgu.js f77 ve studyo-kurgu.css f33 dört sayfada", () => {
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("/assets/studyo-kurgu.js?v=f77"), p); assert.ok(h.includes("/assets/studyo-kurgu.css?v=f33"), p); }
 });
 
 test("4b dar kart (320): not düğmeleri aynı satırda kalır, 'Ekran metni' etiketi bölünmez", async () => {

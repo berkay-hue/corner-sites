@@ -49,9 +49,9 @@ const el = (tag, cls, metin) => { const e = new E(tag, cls); if (metin != null) 
 /* yaziAlani + oneriSayac + uzunNot + dby gerçek kaynaktan; S.durum duyuruları toplanır */
 function alan({ tur = "m", vid = false, en = false, deger = "", oneri = 70, max = 160 } = {}) {
   const duy = [];
-  const g = { el, MOD: vid ? "video" : "gorsel", VID: vid, T: en ? TEN : T, R: {}, st: null, S: { durum: (m) => duy.push(m) }, tekil: (i) => "Slayt " + (i + 1),
-    guncelle() {}, sesOto() {}, setTimeout: () => 0, clearTimeout() {}, Array };
-  vm.runInNewContext(DBY + fn("function uzunNot(") + fn("function oneriSayac(") + fn("function yaziAlani(") + "function vurgulaDugme(){return el('button','kr-vurgula')}" /* kv2ux6: yalnız Video'da; davranışı studyo-kv2ux6 */ +
+  const g = { el, MOD: vid ? "video" : "gorsel", VID: vid, T: en ? TEN : T, R: {}, UZ_ALT: 120, st: null, S: { durum: (m) => duy.push(m) }, tekil: (i) => "Slayt " + (i + 1),
+    guncelle() {}, sesOto() {}, uzunOzetYaz() {} /* gk2ux6: listenin üstündeki özet, davranışı studyo-gk2ux6 */, setTimeout: () => 0, clearTimeout() {}, Array };
+  vm.runInNewContext(DBY + fn("function uzunNot(") + fn("function oneriSayac(") + fn("function yaziAlani(") + "function vurgulaDugme(){return el('button','kr-vurgula')}" /* davranışı studyo-kv2ux6 */ +
     `\nthis.k=yaziAlani(0,${JSON.stringify(tur)},${JSON.stringify(en ? (tur === "m" ? "Screen text" : "Sub line") : (tur === "m" ? "Ekran metni" : "Alt satır"))},${JSON.stringify(deger)},${oneri},${max},2,function(){});`, g);
   const k = g.k, ta = k.bul("textarea"), say = k.hepsi().find((e) => e.className === "sayac" || e.className.startsWith("sayac ")), not = k.hepsi().find((e) => e.className === "kr-yazi-not");
   return { k, ta, say, not, duy };
@@ -88,18 +88,18 @@ test("b1) 70'e kadar normal; 71 ve üstünde uyarı (kr-sayac-uzun), hata sını
   const a = alan({ deger: "x".repeat(70) });
   assert.deepEqual(durum(a), { sayac: "70 / 70", uzun: false, hata: false, not: null, db: "kr-gorsel-m-0-say", invalid: null });
   a.ta.yaz("x".repeat(101));
-  assert.deepEqual(durum(a), { sayac: "101 / 70", uzun: true, hata: false, not: "Biraz uzun; slaytta yazı küçülebilir.", db: "kr-gorsel-m-0-say kr-gorsel-m-0-not", invalid: null });
+  assert.deepEqual(durum(a), { sayac: "101 / 70", uzun: true, hata: false, not: "Kısaltırsan daha büyük görünür.", db: "kr-gorsel-m-0-say kr-gorsel-m-0-not", invalid: null });
   a.ta.yaz("x".repeat(60));
   assert.deepEqual(durum(a), { sayac: "60 / 70", uzun: false, hata: false, not: null, db: "kr-gorsel-m-0-say", invalid: null }, "kısalınca not ve describedby kalkar");
   assert.equal(a.ta.value.length, 60, "metin kesilmez");
 });
-test("b2) Alt satır 120 eşiği; metin '…' kesmesini de söyler; Video'da 'sahnede'; EN eşleri", () => {
+test("b2) Alt satır 120 eşiği; Video notu '…' kesmesini de söyler; Görsel'de iki alan aynı kısa cümle (kesilme gk2ux6'da motordan okunur); EN eşleri", () => {
   const a = alan({ tur: "a", oneri: 120, max: 240, deger: "y".repeat(121) });
-  assert.deepEqual(durum(a), { sayac: "121 / 120", uzun: true, hata: false, not: "Biraz uzun; slaytta yazı küçülebilir, sığmazsa sonu “…” ile kesilir.", db: "kr-gorsel-a-0-say kr-gorsel-a-0-not", invalid: null });
+  assert.deepEqual(durum(a), { sayac: "121 / 120", uzun: true, hata: false, not: "Kısaltırsan daha büyük görünür.", db: "kr-gorsel-a-0-say kr-gorsel-a-0-not", invalid: null });
   assert.equal(alan({ vid: true, deger: "x".repeat(80) }).not.textContent, "Biraz uzun; sahnede yazı küçülebilir.");
   assert.equal(alan({ vid: true, tur: "a", oneri: 120, max: 240 }).not.textContent, "Biraz uzun; sahnede yazı küçülebilir, sığmazsa sonu “…” ile kesilir.");
-  assert.equal(alan({ en: true }).not.textContent, "A bit long; the text may get smaller on the slide.");
-  assert.equal(alan({ en: true, tur: "a", oneri: 120, max: 240 }).not.textContent, "A bit long; the text may get smaller on the slide and is cut off with “…” if it still doesn’t fit.");
+  assert.equal(alan({ en: true }).not.textContent, "Shorter text shows larger.");
+  assert.equal(alan({ en: true, tur: "a", oneri: 120, max: 240 }).not.textContent, "Shorter text shows larger.");
   assert.equal(alan({ en: true, vid: true }).not.textContent, "A bit long; the text may get smaller in the scene.");
   assert.equal(alan({ en: true, vid: true, tur: "a", oneri: 120, max: 240 }).not.textContent, "A bit long; the text may get smaller in the scene and is cut off with “…” if it still doesn’t fit.");
   const v = alan({ vid: true, deger: "x".repeat(80) }); assert.equal(v.ta.id, "kr-video-m-0"); assert.equal(v.ta.getAttribute("aria-describedby"), "kr-video-m-0-say kr-video-m-0-not");
@@ -131,15 +131,15 @@ test("b5) O9 sayım UTF-16 .length: 40 emoji = 80 / 70 uyarı (maxLength 160 ile
 test("c1) eşik aşıldığı an S.durum bir kez: 71, 72, 73 tek duyuru; altına inip yeniden aşınca bir kez daha; kısalırken duyuru yok", () => {
   const a = alan({ deger: "x".repeat(70) });
   for (const n of [71, 72, 73]) a.ta.yaz("x".repeat(n));
-  assert.deepEqual(a.duy, ["Ekran metni: Biraz uzun; slaytta yazı küçülebilir."]);
+  assert.deepEqual(a.duy, ["Ekran metni: Kısaltırsan daha büyük görünür."]);
   a.ta.yaz("x".repeat(65)); assert.equal(a.duy.length, 1, "altına inince duyuru yok (not kalkar)");
   a.ta.yaz("x".repeat(90)); assert.equal(a.duy.length, 2);
   assert.deepEqual(alan({ en: true, tur: "a", oneri: 120, max: 240, deger: "x" }).duy, []);
-  const e = alan({ en: true, deger: "x" }); e.ta.yaz("x".repeat(71)); assert.deepEqual(e.duy, ["Screen text: A bit long; the text may get smaller on the slide."]);
+  const e = alan({ en: true, deger: "x" }); e.ta.yaz("x".repeat(71)); assert.deepEqual(e.duy, ["Screen text: Shorter text shows larger."]);
 });
 test("c2) zaten uzun metinle kurulunca (liste yeniden çizimi, taslak açılışı) not görünür ama duyuru yok; not canlı bölge değil", () => {
   const a = alan({ deger: "x".repeat(101) });
-  assert.equal(durum(a).not, "Biraz uzun; slaytta yazı küçülebilir."); assert.deepEqual(a.duy, []);
+  assert.equal(durum(a).not, "Kısaltırsan daha büyük görünür."); assert.deepEqual(a.duy, []);
   assert.equal(a.not.getAttribute("role"), null); assert.equal(a.not.getAttribute("aria-live"), null);
   assert.ok(fn("function yaziAlani(").includes("k.appendChild(ta);k.appendChild(not);oneriSayac(ta,say,not,oneri,etiket,false);"), "ilk yazım duyurusuz");
   assert.ok(fn("function yaziAlani(").includes("yaz(ta.value);oneriSayac(ta,say,not,oneri,etiket,true);"), "yazarken duyurulu");
@@ -182,7 +182,7 @@ test("g1) ?v: studyo-kurgu.js f39 + studyo-kurgu.css f13 yalnız Görsel + Video
   const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name;
     if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); }
     else if (f.name.endsWith(".html")) { const h = oku(yol); const j = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g), c = h.match(/\/assets\/studyo-kurgu\.css\?v=[A-Za-z0-9]+/g);
-      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f75"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f33"], yol); yukleyen.push(yol); } } } };
+      if (j || c) { assert.deepEqual(j, ["/assets/studyo-kurgu.js?v=f77"], yol); assert.deepEqual(c, ["/assets/studyo-kurgu.css?v=f33"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
 });
