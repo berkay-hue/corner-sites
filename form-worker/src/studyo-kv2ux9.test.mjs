@@ -186,5 +186,5 @@ test("6) duvar ve hata çıkışı ile not düğmesi: 44 px, okunur kenar, ≤60
 
 test("?v: studyo-kabuk.js f76 ve studyo.css f60 bütün stüdyo sayfalarında (TR + EN)", () => {
   for (const h of ["index", "blog", "video", "gorsel", "en/index", "en/blog", "en/video", "en/visual"]) { const s = oku(h + ".html");
-    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f81"], h); assert.match(s, /studyo\.css\?v=f62"/, h); }
+    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f82"], h); assert.match(s, /studyo\.css\?v=f62"/, h); }
 });

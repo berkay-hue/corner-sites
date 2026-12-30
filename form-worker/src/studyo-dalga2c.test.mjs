@@ -142,16 +142,16 @@ test("3c) Görsel'de alttaki ölçü satırı yok (dalga3c: ölçü önizlemenin
 });
 
 /* ---------- 4) seçilen slaytın kartı ---------- */
-function isaret({ tek = false, vid = false, slayt = 0 } = {}) {
+function isaret({ tek = false, vid = false, uzun = false, slayt = 0 } = {}) {
   const kart = [0, 1, 2].map(() => ({ a: {}, setAttribute(k, v) { this.a[k] = v; }, removeAttribute(k) { delete this.a[k]; } }));
-  const c = { VID: vid, st: { tek, slayt }, R: { liste: { querySelectorAll: (s) => (s === ".kr-sahne-o" ? kart : []) } } }; vm.createContext(c); vm.runInContext(fn(KU, "kartIsaret"), c);
-  return { git: (i) => { c.st.slayt = i; c.kartIsaret(); return kart.map((k) => k.a["aria-current"] || null); } };
+  const c = { VID: vid, katli: () => uzun, sahneNo: (t) => t, st: { tek, slayt, oynat: { time: slayt } }, R: { liste: { querySelectorAll: (s) => (s === ".kr-sahne-o" ? kart : []) } } }; vm.createContext(c); vm.runInContext(fn(KU, "kartIsaret"), c);
+  return { git: (i) => { c.st.slayt = i; c.st.oynat.time = i; c.kartIsaret(); return kart.map((k) => k.a["aria-current"] || null); } };
 }
-test("4) ekrandaki slaytın kartı tek başına aria-current; tek görselde ve Video'da yok; çizgi amber değil", () => {
+test("4) ekrandaki slaytın kartı tek başına aria-current; tek görselde ve kısa Video listesinde yok, uzun Video listesinde var (dalga3f); çizgi amber değil", () => {
   const o = isaret(); assert.deepEqual(o.git(0), ["true", null, null]); assert.deepEqual(o.git(2), [null, null, "true"]);
-  assert.deepEqual(isaret({ tek: true }).git(0), [null, null, null]); assert.deepEqual(isaret({ vid: true }).git(1), [null, null, null]);
+  assert.deepEqual(isaret({ tek: true }).git(0), [null, null, null]); assert.deepEqual(isaret({ vid: true }).git(1), [null, null, null]); assert.deepEqual(isaret({ vid: true, uzun: true }).git(1), [null, "true", null]);
   assert.ok(fn(KU, "slaytCiz").includes("kartIsaret()")); assert.ok(fn(KU, "listeKur").includes("kartIsaret()"));
-  assert.ok(KC.includes('body[data-studyo=gorsel] .kr-sahne-o[aria-current="true"]{border-color:var(--ink)}')); assert.ok(KC.includes('.kr-sahne-o[aria-current="true"]{border-color:Highlight}'));
+  assert.ok(KC.includes(':is(body[data-studyo=gorsel],.kr-katli) .kr-sahne-o[aria-current="true"]{border-color:var(--ink)}')); assert.ok(KC.includes('.kr-sahne-o[aria-current="true"]{border-color:Highlight}'));
 });
 
 /* ---------- 5) ölü kurallar ---------- */
@@ -165,6 +165,6 @@ test("5) .kr-aktar, -h ve -d kuralları yok ve bu sınıfları basan kod yok; ku
 test("6) ?v: yükleyen her sayfada yeni sürüm (TR + EN)", () => {
   const say = (l, s) => { for (const p of l) assert.ok(oku(p).includes("/assets/" + s), p + " " + s); };
   const GV = ["video.html", "gorsel.html", "en/video.html", "en/visual.html"];
-  for (const s of ["studyo-kurgu.js?v=f101", "studyo-kurgu-ek.js?v=f49", "studyo-kurgu.css?v=f42", "studyo-kurgu-yayin.js?v=f55"]) say(GV, s);
+  for (const s of ["studyo-kurgu.js?v=f102", "studyo-kurgu-ek.js?v=f50", "studyo-kurgu.css?v=f43", "studyo-kurgu-yayin.js?v=f55"]) say(GV, s);
   say(["ai-video.html", "en/ai-video.html"], "aivideo.css?v=f73"); say(["editor.html", "en/editor.html"], "editor.css?v=f31"); say(["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"], "studyo-kurgu-yayin.js?v=f55");
 });

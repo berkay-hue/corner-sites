@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f28','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f29','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'},LZ={},LZB={};
 /* dalga2c: ola(true) yükleme sürerken (düğmesi beklemede), ola(false) modül gelince ya da gelmeyince */
 function tembel(ad,kap,cb,ola){
   if(LZ[ad]){cb(LZ[ad]);return}
@@ -522,6 +522,7 @@ function sahneKur(){
     r.addEventListener('pointerup',birak);
     r.addEventListener('pointercancel',birak);
     r.addEventListener('input',function(){if(st.oynat){st.oynat.seek(+r.value);zamanda(+r.value,st.toplam,true)}});
+    r.addEventListener('change',onizKart);
     r.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();oynatDurdur()}});
     R.kaydir=r;kn.appendChild(r);
     R.saat=el('span','kr-saat','0:00 / 0:00');R.saat.setAttribute('aria-hidden','true');kn.appendChild(R.saat);
@@ -647,7 +648,7 @@ function tusla(e){
   if(e.key===' '||e.key==='Spacebar'){if(VID){e.preventDefault();oynatDurdur()}return}
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();var y=e.key==='ArrowRight'?1:-1;
-    if(VID&&st.oynat){st.oynat.seek(st.oynat.time+y);zamanda(st.oynat.time,st.toplam,true)}else if(!VID)slaytGit(st.slayt+y);
+    if(VID&&st.oynat){st.oynat.seek(st.oynat.time+y);zamanda(st.oynat.time,st.toplam,true);onizKart()}else if(!VID)slaytGit(st.slayt+y);
   }
 }
 
@@ -731,8 +732,10 @@ function zamanda(t,top,zorla){
   R.kaydir.style.setProperty('--kr-dolu',(top?Math.min(100,t/top*100):0).toFixed(2)+'%');
   var s=Math.floor(t);
   if(s!==sonSn||zorla){sonSn=s;R.saat.textContent=sure(t)+' / '+sure(top);R.kaydir.setAttribute('aria-valuetext',sureSoz(t)+' / '+sureSoz(top))}
-  var i=sahneNo(t);if(i!==sonI){sonI=i;aktifKare(i);tuvalEtiket();if(st.oynat&&!st.oynat.playing)daireYaz()}
+  var i=sahneNo(t);if(i!==sonI){sonI=i;aktifKare(i);kartIsaret();tuvalEtiket();if(st.oynat&&!st.oynat.playing)daireYaz()}
 }
+/* dalga3f: ok tuşu ya da kaydırıcıyla gidilen sahnenin kartı açılır; oynarken kartlar kendiliğinden açılıp kapanmaz */
+function onizKart(){if(st&&st.oynat&&!st.oynat.playing)kartAc(sahneNo(st.oynat.time))}
 function oynatDurdur(){
   if(!st||!st.oynat||st.mesgul)return;
   if(st.oynat.playing)st.oynat.pause();
@@ -771,10 +774,10 @@ function slaytCiz(){
   dby(R.onceki,R.sira.id,st.slayt<=0);dby(R.sonraki,R.sira.id,st.slayt>=n-1);
   aktifKare(st.slayt);kartIsaret();seritGoster();tuvalEtiket();
 }
-/* dalga2c: ekrandaki slaytın kartı listede de işaretli (nötr çizgi, KC); tek görselde seçilecek kart yok */
+/* dalga2c: ekrandaki slaytın kartı listede de işaretli (nötr çizgi, KC); tek görselde seçilecek kart yok. dalga3f: Video'da yalnız uzun listede (kartı elle kapatan da sırasını görür) */
 function kartIsaret(){
-  if(VID||!R.liste)return;
-  R.liste.querySelectorAll('.kr-sahne-o').forEach(function(x,k){if(!st.tek&&k===st.slayt)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
+  if(!R.liste)return;var i=!VID?st.slayt:!katli()?-1:st.oynat?sahneNo(st.oynat.time):0;
+  R.liste.querySelectorAll('.kr-sahne-o').forEach(function(x,k){if(!st.tek&&k===i)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
 }
 function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();tasarimCiz();kartAc(st.slayt);if(KE.ogeYaz)KE.ogeYaz()}
 
@@ -1356,10 +1359,10 @@ function satirMetni(s){
   return t[0]||t[1];
 }
 function kartDugme(i){
-  var b=el('button','btn btn-hafif kr-ac'),no=el('span','kr-no'),ad=el('span','kr-ac-ad',T('. sahne','Scene '));
+  var b=el('button','btn btn-hafif kr-ac'),no=el('span','kr-no'),kn=el('span','kr-ac-no',String(i+1));
   b.type='button';b.id='kr-'+MOD+'-ac-'+i;b.setAttribute('aria-controls','kr-'+MOD+'-govde-'+i);
-  if(!VID)ad.textContent=T('. slayt','Slide ');
-  if(EN){no.appendChild(ad);no.appendChild(d.createTextNode(String(i+1)))}else{no.appendChild(d.createTextNode(String(i+1)));no.appendChild(ad)}
+  /* kapalıyken yalnız rakam görünür; ekran okuyucu her durumda tam adı tek parça okur ("3. slayt") */
+  kn.setAttribute('aria-hidden','true');no.appendChild(kn);no.appendChild(el('span','kr-ac-ad',tekil(i)));
   b.appendChild(no);
   ['kr-ac-m','kr-ac-u','kr-ac-sn'].forEach(function(c){b.appendChild(d.createTextNode(' '));b.appendChild(el('span',c))});
   b.appendChild(ikon('asagi','kr-ac-ok'));
@@ -1387,6 +1390,7 @@ function satirlarYaz(){
         if(u.length>1){var f=el('span',null,'+'+(u.length-1));f.setAttribute('aria-hidden','true');x.appendChild(f);x.appendChild(el('span','sr',', '+u.slice(1).join(', ')))}}
     }
   });
+  if(VID)kartIsaret();
 }
 /* i. kartı açar, önceki kapanır. alan: ekranda yerinde kalacak öğe (yoksa odaktaki). Odak kapanan kartın içindeyse o kartın satır düğmesine geçer */
 function kartAc(i,alan){

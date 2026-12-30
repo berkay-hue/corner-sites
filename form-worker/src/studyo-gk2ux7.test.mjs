@@ -145,7 +145,7 @@ test("4c) alanı yalnız Görsel gönderir; motor yalnız durağan çizimde uygu
 /* ---------- 5) ?v ---------- */
 test("5) ?v: studyo-kurgu.js f84, studyo-kurgu.css f37 (Görsel + Video), studyo-motor.js f12 (Blog dahil), tembel kurgu-degis.js f25", () => {
   const dort = ["gorsel.html", "video.html", "en/video.html", "en/visual.html"];
-  for (const p of dort) { const h = oku(p); for (const x of ["studyo-kurgu.js?v=f101", "studyo-kurgu.css?v=f42"]) assert.ok(h.includes(x), p + x); }
+  for (const p of dort) { const h = oku(p); for (const x of ["studyo-kurgu.js?v=f102", "studyo-kurgu.css?v=f43"]) assert.ok(h.includes(x), p + x); }
   for (const p of [...dort, "blog.html", "en/blog.html"]) assert.ok(oku(p).includes("studyo-motor.js?v=f12"), p);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f28',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });

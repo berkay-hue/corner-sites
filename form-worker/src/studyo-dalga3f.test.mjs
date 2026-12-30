@@ -58,7 +58,7 @@ class E {
   get innerText() { return this.hidden ? "" : [this._t, ...this.cocuk.filter((c) => !c.hidden).map((c) => (c.nodeType === 3 ? c.textContent : c.innerText))].join(""); }
 }
 const islev = (ad) => { const i = KU.indexOf(`function ${ad}(`); assert.ok(i >= 0, ad); let k = KU.indexOf("{", i), n = 0; for (let j = k; ; j++) { if (KU[j] === "{") n++; else if (KU[j] === "}" && !--n) return KU.slice(i, j + 1); } };
-const ISLER = ["katli", "acikYaz", "kartUyari", "satirMetni", "kartDugme", "satirlarYaz", "kartAc", "kartDegis"];
+const ISLER = ["katli", "acikYaz", "kartUyari", "satirMetni", "tekMi", "tekil", "kartIsaret", "onizKart", "kartDugme", "satirlarYaz", "kartAc", "kartDegis"];
 /* listeCiz'in kart iskeletiyle aynı yapı: üst satır (düğme, süre, araçlar) + gövde */
 function kur({ vid = false, n = 10, en = false, secili = 0, tek = false } = {}) {
   const d = { activeElement: null }; d.createElement = (t) => new E(t, d); d.createTextNode = (t) => new Tx(t); d.body = new E("body", d);
@@ -85,6 +85,8 @@ function kur({ vid = false, n = 10, en = false, secili = 0, tek = false } = {}) 
   return { d, st, R, c, log, KESILEN, ciz, li, dg, acik: () => li().map((x, i) => (x.querySelector(".kr-ac") && !x.sinifVar("kr-kapali") ? i : -1)).filter((i) => i >= 0) };
 }
 
+/* ekran okuyucunun okuduğu ad: gizli ve aria-hidden parçalar dışarıda */
+const okunan = (b) => { const y = (x) => (x.nodeType === 3 ? x.textContent : x.hidden || x.getAttribute("aria-hidden") === "true" ? "" : [x._t, ...x.cocuk.map(y)].join("")); return y(b).replace(/\s+/g, " ").trim(); };
 test("1a) eşik: Görsel 8, Video 12; altında ve tek görselde düzen aynı kalır (düğme yok)", () => {
   for (const [o, bek] of [[{ n: 7 }, false], [{ n: 8 }, true], [{ n: 10, tek: true }, false], [{ vid: true, n: 11 }, false], [{ vid: true, n: 12 }, true]]) {
     const t = kur(o); assert.equal(t.c.katli(), bek, JSON.stringify(o)); assert.equal(t.R.liste.sinifVar("kr-katli"), bek);
@@ -98,10 +100,12 @@ test("1b) kapalı satır gerçek düğme: aria-expanded + aria-controls, numara,
     const t = kur({ vid: true, n: 12, en }), b = t.dg(3);
     assert.equal(b.tagName, "BUTTON"); assert.equal(b.type, "button"); assert.equal(b.getAttribute("aria-expanded"), "false"); assert.equal(t.dg(0).getAttribute("aria-expanded"), "true");
     const g = t.R.liste.hepsi().find((x) => x.id === b.getAttribute("aria-controls")); assert.ok(g && g.hidden && t.li()[3].contains(g));
-    assert.equal(b.innerText.replace(/\s+/g, " ").trim(), en ? "Scene 4 Başlık 4 3 sec" : "4. sahne Başlık 4 3 sn");
+    assert.equal(okunan(b), en ? "Scene 4 Başlık 4 3 sec" : "4. sahne Başlık 4 3 sn");
     t.st.sahneler[3].text = ""; t.c.satirlarYaz(); assert.ok(b.innerText.includes(en ? "No text" : "Metin yok"));
   }
-  assert.match(kur({ n: 10 }).dg(1).innerText.replace(/\s+/g, " ").trim(), /^2\. slayt Başlık 2$/);
+  const g = kur({ n: 10 }).dg(1); assert.equal(okunan(g), "2. slayt Başlık 2");
+  assert.equal(g.querySelector(".kr-ac-no").textContent, "2"); assert.equal(g.querySelector(".kr-ac-ad").textContent, "2. slayt", "ad tek parça");
+  assert.ok(KC.includes(".kr-sahne-o:not(.kr-kapali) .kr-ac-no{display:none}"), "açıkken rakam iki kez görünmez");
 });
 test("1c) tık: yalnız o kart açılır, önizleme aynı sıraya gider, tıklanan satır yerinde tutulur; ikinci tık kapatır", () => {
   for (const vid of [false, true]) {
@@ -141,6 +145,24 @@ test("1g) önizlemeden seçim, 'İlkine git' ve medya odağı kartı açar", () 
   assert.match(KC, /\.kr-katli \.kr-ac\{[^}]*min-height:var\(--dokunma\)/); assert.match(KC, /\[hidden\]\{display:none\}/);
   assert.match(KC, /\.kr-ac>\.kr-no\{flex:none;overflow:visible/);
 });
+test("1h) Video: ok tuşu ve kaydırıcı gidilen sahnenin kartını açar; oynarken açılıp kapanmaz", () => {
+  const t = kur({ vid: true, n: 12 }); t.st.oynat.time = 6; t.c.onizKart(); assert.deepEqual(t.acik(), [6]);
+  t.st.oynat.time = 9; t.st.oynat.playing = true; t.c.onizKart(); assert.deepEqual(t.acik(), [6], "oynarken yerleşim kıpırdamaz");
+  const k = kur({ vid: true, n: 11 }); k.st.oynat.time = 4; k.c.onizKart(); assert.deepEqual(k.acik(), []);
+  assert.ok(islev("tusla").includes("zamanda(st.oynat.time,st.toplam,true);onizKart()}")); assert.ok(KU.includes("r.addEventListener('change',onizKart);"));
+  assert.ok(!islev("zamanda").includes("kartAc"), "oynatma döngüsü kart açmaz");
+});
+test("1i) Video uzun listede ekrandaki sahnenin satırı aria-current ile işaretli; kısa listede işaret yok", () => {
+  const im = (t) => t.li().map((x, i) => (x.getAttribute("aria-current") === "true" ? i : -1)).filter((i) => i >= 0);
+  const t = kur({ vid: true, n: 12, secili: 3 }); assert.deepEqual(im(t), [3]); t.st.oynat.time = 7; t.c.kartIsaret(); assert.deepEqual(im(t), [7]);
+  t.st.sahneler.pop(); t.c.kartIsaret(); assert.deepEqual(im(t), [], "eşik altında eski işaret kalmaz");
+  const g = kur({ n: 5, secili: 2 }); g.c.kartIsaret(); assert.deepEqual(im(g), [2]);
+  assert.ok(islev("zamanda").includes("aktifKare(i);kartIsaret();")); assert.ok(KC.includes(':is(body[data-studyo=gorsel],.kr-katli) .kr-sahne-o[aria-current="true"]{border-color:var(--ink)}'));
+});
+test("1j) uyarısız satırda metin iki ızgara satırını kaplar; zorunlu renklerde satır çerçevesi tek", () => {
+  assert.ok(KC.includes(".kr-ac-m:has(+.kr-ac-u[hidden]){grid-row:1/-1}")); assert.ok(KC.includes("@media (forced-colors:active){.kr-kapali .kr-ac{border-color:Canvas}}"));
+  const b = kur({ n: 10 }).dg(2), s = b.cocuk.map((x) => x.className).filter(Boolean); assert.equal(s.indexOf("kr-ac-u"), s.findIndex((x) => /^kr-ac-m\b/.test(x)) + 1, "uyarı metnin hemen ardında");
+});
 test("2) Görsel ≤600: slayt yüksekliği görünür alandan türetilir, iskelet kapağı aynı ölçüde; Video'ya dokunmaz", () => {
   const i = GC.indexOf("/* dalga3f:"), b = GC.slice(i, GC.indexOf("\n}\n", i)); assert.ok(i > 0 && b.includes("@media (max-width:600px)"));
   assert.ok(b.includes("--gs-yuk:max(240px,100vh - ")); assert.ok(b.includes("--gs-yuk:max(240px,100svh - "));
@@ -150,13 +172,13 @@ test("2) Görsel ≤600: slayt yüksekliği görünür alandan türetilir, iskel
 });
 test("3) yeniden deneme düğmesi 'Yeniden dene · 1 hak'; eski sözcük kodda yok, hak notu aynen", () => {
   for (const f of ["studyo-kabuk.js", "hak-cip.js", "smc-app.js", "smc-en.js"]) {
-    const s = oku("assets/" + f); assert.ok(/Yeniden dene(?:,| ·) 1 hak/.test(s), f); assert.ok(!/Tekrar dene(?:,| ·) 1 hak/.test(s), f);
+    const s = oku("assets/" + f); assert.ok(/Yeniden dene(?:,| ·) 1 hak/.test(s), f); assert.ok(!/Tekrar dene(?:,| ·) 1 hak|createTextNode\('Tekrar dene/.test(s), f);
   }
   const K = oku("assets/studyo-kabuk.js"); assert.ok(K.includes("Yeniden dene, 1 hak") && K.includes("Try again"));
 });
 test("4) ?v: değişen dosyalar tüm sayfalarda yeni sürüm", () => {
-  for (const [f, v, l] of [["studyo-kurgu.js", "f101", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu-ek.js", "f49", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu.css", "f42", ["video", "gorsel", "en/video", "en/visual"]],
-    ["studyo-gorsel.css", "f57", ["gorsel", "en/visual"]], ["studyo-kabuk.js", "f81", ["index", "en/index", "video", "en/visual"]], ["hak-cip.js", "f46", ["index", "en/index", "gorsel", "en/video"]], ["smc-en.js", "ak8", ["en/index"]]])
+  for (const [f, v, l] of [["studyo-kurgu.js", "f102", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu-ek.js", "f50", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu.css", "f43", ["video", "gorsel", "en/video", "en/visual"]],
+    ["studyo-gorsel.css", "f58", ["gorsel", "en/visual"]], ["studyo-kabuk.js", "f82", ["index", "en/index", "video", "en/visual"]], ["hak-cip.js", "f47", ["index", "en/index", "gorsel", "en/video"]], ["smc-en.js", "ak9", ["en/index"]]])
     for (const p of l) { const x = [...oku(p + ".html").matchAll(new RegExp("/" + f.replace(".", "\\.") + "\\?v=([a-z0-9]+)", "g"))].map((m) => m[1]); if (f === "smc-en.js" && !x.length) continue; assert.deepEqual([...new Set(x)], [v], `${p} ${f}`); }
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f28',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });

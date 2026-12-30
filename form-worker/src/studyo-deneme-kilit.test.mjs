@@ -73,15 +73,15 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f62", "studyo-kabuk.js": "f81", "hak-cip.js": "f46", "studyo-araclar.js": "f20", "studyo-araclar.css": "f17", "studyo-kurgu.js": "f101", "studyo-medya.js": "ap29", "studyo-motor.js": "f12",
+    "studyo.css": "f62", "studyo-kabuk.js": "f82", "hak-cip.js": "f47", "studyo-araclar.js": "f20", "studyo-araclar.css": "f17", "studyo-kurgu.js": "f102", "studyo-medya.js": "ap29", "studyo-motor.js": "f12",
     "studyo-blog.js": "f43", "studyo-linkedin.js": "f63", "smc-ses.js": "f14", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f121", "ust-hesap.js": "f58", "studyo-hesap.css": "f19",
     "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f66", "theme.js": "f30", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f75", "chatbot.js": "f66", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f46", "seo-analiz.js": "f27",
-    "studyo-kuyruk.js": "f54", "studyo-video.css": "f57", "studyo-gorsel.css": "f57", "smc-admin.js": "a49", "smc-app.css": "f7",
+    "studyo-kuyruk.js": "f54", "studyo-video.css": "f57", "studyo-gorsel.css": "f58", "smc-admin.js": "a49", "smc-app.css": "f7",
     "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f56",
-    "panel.js": "f30", "boot.css": "f5", "studyo-kurgu.css": "f42", "studyo-kurgu-ses.js": "f21", "studyo-kurgu-ek.js": "f49", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
-    "smc-en.js": "ak8", "bilesenler.css": "f4",
+    "panel.js": "f30", "boot.css": "f5", "studyo-kurgu.css": "f43", "studyo-kurgu-ses.js": "f21", "studyo-kurgu-ek.js": "f50", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
+    "smc-en.js": "ak9", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp6",
     "rakip-radar.js": "f27", "rakip-radar.css": "f15", "rakip-radar-ornek.js": "f1",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */

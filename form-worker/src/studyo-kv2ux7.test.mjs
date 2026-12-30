@@ -255,7 +255,7 @@ test("e1) kurgu-degis.js kullanıcıya 'indirildi' / 'downloaded' demez (yorumla
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.css f37, studyo-kurgu.js f84 dört sayfada; kurgu-degis.js f25", () => {
   for (const s of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
-    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f42", "studyo-kurgu.js?v=f101"], s);
+    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f43", "studyo-kurgu.js?v=f102"], s);
   }
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f28',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });

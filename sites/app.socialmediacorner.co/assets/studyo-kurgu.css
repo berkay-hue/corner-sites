@@ -131,8 +131,8 @@
 .kr-sahneler{display:flex;flex-direction:column;gap:var(--s3);list-style:none;container:krs/inline-size}
 .kr-sahne-o{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);transition:border-color var(--sure-hizli) var(--egri)}
 /* dalga2c: ekrandaki slaytın kartı (KU kartIsaret): yalnız çizgi, amber değil */
-body[data-studyo=gorsel] .kr-sahne-o[aria-current="true"]{border-color:var(--ink)}
-@media (forced-colors:active){body[data-studyo=gorsel] .kr-sahne-o[aria-current="true"]{border-color:Highlight}}
+:is(body[data-studyo=gorsel],.kr-katli) .kr-sahne-o[aria-current="true"]{border-color:var(--ink)}
+@media (forced-colors:active){:is(body[data-studyo=gorsel],.kr-katli) .kr-sahne-o[aria-current="true"]{border-color:Highlight}}
 /* gkux12: odakta kart kenarı değişmez; tek odak halkası alanın kendi --ck-focus halkası (amber kart + mavi halka iki çerçeveydi) */
 /* dar kartta (360–400px) başlık + araçlar bir satır, süre alanı altta; geniş kartta üçü tek satır */
 .kr-so-ust{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no arac" "sn sn";align-items:center;gap:var(--s1) var(--s2);min-width:0}
@@ -160,8 +160,11 @@ body[data-studyo] .kr-sahne-o.kr-kapali{padding:0}
 body[data-studyo] .kr-kapali>.kr-so-ust{display:block;margin:0}
 .kr-katli .kr-kapali .kr-ac{display:grid;grid-template-columns:var(--s5) minmax(0,1fr) auto auto;grid-template-areas:"no m sn ok" "no u sn ok";align-content:center;gap:0 var(--s2);width:100%;margin:0;padding:var(--s1) var(--s3);border-radius:inherit}
 .kr-ac>.kr-no{flex:none;overflow:visible;font-variant-numeric:tabular-nums}
+.kr-sahne-o:not(.kr-kapali) .kr-ac-no{display:none}
 .kr-kapali .kr-ac-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .kr-ac-m{grid-area:m;min-width:0;font:var(--t-13);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* uyarısız satırda metin iki ızgara satırını kaplar: numara ve okla aynı hizada */
+.kr-ac-m:has(+.kr-ac-u[hidden]){grid-row:1/-1}
 .kr-ac-m.kr-ac-bos{color:var(--ink3)}
 .kr-ac-u{grid-area:u;display:inline-flex;align-items:center;gap:var(--s1);min-width:0;font:var(--t-12);color:var(--ck-warn)}
 .kr-ac-u svg{flex:none;width:var(--s3b);height:var(--s3b)}
@@ -172,6 +175,7 @@ body[data-studyo] .kr-kapali>.kr-so-ust{display:block;margin:0}
   .kr-katli .kr-kapali .kr-ac{grid-template-columns:var(--s5) minmax(0,1fr) auto auto auto;grid-template-areas:"no m u sn ok"}
 }
 @media (prefers-reduced-motion:reduce){.kr-ac-ok{transition:none}}
+@media (forced-colors:active){.kr-kapali .kr-ac{border-color:Canvas}}
 .kr-sil:not([aria-disabled="true"]):hover{color:var(--danger);background:var(--danger-soft)}
 .kr-yazi{display:flex;flex-direction:column;gap:var(--s1)}
 .kr-yazi-ust{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
