@@ -46,8 +46,9 @@ test('1) sonuç hazırken form kapalı: satırda konu ve "Konu ve ayarlar"; duva
 
 test('2) düğme formu açar, odak konuya gider, metin aynı kalır; kapatınca odak düğmede', () => {
   const x = sayfa(false, 'Konu metni'); x.git('sonuc'); x.dg.focus();
-  x.dg.olay('click'); assert.equal(x.D.activeElement, x.ko); assert.equal(x.ko.value, 'Konu metni');
-  x.dg.focus(); x.dg.olay('click'); assert.deepEqual([x.acik(), x.D.activeElement === x.dg, x.ko.value], [false, true, 'Konu metni']);
+  assert.equal(x.me.hidden, false);
+  x.dg.olay('click'); assert.equal(x.me.hidden, true, 'dalga3a: form açıkken konu satırı yok'); assert.equal(x.dg.hidden, false); assert.equal(x.D.activeElement, x.ko); assert.equal(x.ko.value, 'Konu metni');
+  x.dg.focus(); x.dg.olay('click'); assert.equal(x.me.hidden, false); assert.deepEqual([x.acik(), x.D.activeElement === x.dg, x.ko.value], [false, true, 'Konu metni']);
 });
 
 test('1) yeni sonuç, geçmişten ve son taslaktan dönüş kapalı başlar: cfg.goster kabuğun kaydırmasından önce kapatır', () => {
@@ -68,7 +69,7 @@ test('3) üretim sürerken, hatada ve vazgeçince form açık; hatadan "Son tasl
 test('3) hak duvarı li2ux8 davranışını korur: "Formu göster", kendi özniteliği, duvar başlığına bağlı', () => {
   const x = sayfa(false, 'k'); x.git('sonuc'); x.git('yuk'); x.git('duvar');
   assert.deepEqual([x.dg.textContent, x.me.textContent, x.dg.a['aria-describedby']], ['Formu göster', 'Konun duruyor: k', 'duvar-baslik']);
-  x.dg.olay('click'); assert.ok(x.form.hasAttribute('data-form-acik')); assert.notEqual(x.D.activeElement, x.ko, 'duvarda alanlar kilitli: odak taşınmaz');
+  assert.equal(x.me.hidden, false); x.dg.olay('click'); assert.equal(x.me.hidden, true); assert.ok(x.form.hasAttribute('data-form-acik')); assert.notEqual(x.D.activeElement, x.ko, 'duvarda alanlar kilitli: odak taşınmaz');
   x.tikla('#duvar-son'); x.git('sonuc'); assert.deepEqual([x.form.hasAttribute('data-form-acik'), x.acik(), x.dg.textContent], [false, false, 'Konu ve ayarlar']);
 });
 
@@ -115,5 +116,5 @@ test('CSS: kapanma yalnız ≤1023 + sonuç görünümü + satır varken; geniş
 
 test('formKatla: satır içi stil ve HTML dizesi yok; ?v TR + EN tek sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde('formKatla')));
-  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f64', 'studyo-linkedin.js?v=f61'], ad);
+  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f66', 'studyo-linkedin.js?v=f63'], ad);
 });

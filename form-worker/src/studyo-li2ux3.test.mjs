@@ -89,7 +89,7 @@ test('DZ-8: açık "Metni ayarla" menüsü varken çubuk yer değiştirmez (men�
 });
 test('?v: studyo-linkedin.css f64, .js f59; eski sürüm kalmadı (TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.ok(s.includes('studyo-linkedin.css?v=f64') && s.includes('studyo-linkedin.js?v=f61'), ad);
+    assert.ok(s.includes('studyo-linkedin.css?v=f66') && s.includes('studyo-linkedin.js?v=f63'), ad);
     assert.ok(!/studyo-linkedin\.(?:css\?v=f4[0-4]|js\?v=f4[0-3])\b/.test(s), ad);
   }
 });

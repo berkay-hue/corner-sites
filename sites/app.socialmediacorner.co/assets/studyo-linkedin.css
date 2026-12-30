@@ -764,3 +764,16 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   /* plan bilgisi alınamadı: uyarı kapalı formda kalır, kısa hali satırın altında */
   #form .li-konu-not:not([hidden]){display:block;margin:var(--s2) 0 0}
 }
+
+/* ================= dalga3a · sonuç görünümü =================
+   Telefonda stok fotoğraf da karusel gibi en çok 320 px (oran korunur, kırpılmaz; geniş ekran sınırı dalga1a'da).
+   Form açıkken konu satırı kalkar, "Formu gizle" sayfa başlığının yanına çıkar. */
+@media (max-width:1023px){
+  .li-kart .li-gorsel img{max-height:320px;object-fit:contain}
+  #form .li-konu-satir .li-konu-metin[hidden]{display:none}
+  #form .st-sayfa-bas:has(>.li-konu-satir>.li-konu-metin[hidden]){display:flex;align-items:flex-start;gap:var(--s3)}
+  #form .st-sayfa-bas:has(>.li-konu-satir>.li-konu-metin[hidden])>div:first-child{flex:1 1 0;min-width:0}
+  #icerik #form .st-sayfa-bas>.li-konu-satir:has(>.li-konu-metin[hidden]){margin-top:0}
+}
+/* 360 telefonda çubuk "Paylaş ↓" ile sayfayı 9 px taşırıyordu; düğme artık daha uzun durduğu için "Metni ayarla"nın yıldızı burada da kalkar (yazı kalır) */
+@media (max-width:374px){#li-ton>.ikon:first-child{display:none}}
