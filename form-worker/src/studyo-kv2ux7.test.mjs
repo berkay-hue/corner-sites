@@ -40,6 +40,7 @@ class E {
   yay(t, ek = {}) { const e = { target: this, key: ek.key, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ek }; (this.dinle[t] || []).forEach((f) => f(e)); return e; }
   click() { this.yay("click"); }
   focus() { this.doc.activeElement = this; }
+  scrollIntoView() { this.kaydi = (this.kaydi || 0) + 1; }
   select() {}
   getContext() { return {}; }
   getClientRects() { return [1]; }
@@ -73,7 +74,7 @@ function belge() {
 }
 
 /* ---------- ortam: pencere modülü + paylaşılan durum ---------- */
-function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu = "sepet" } = {}) {
+function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu = "sepet", deneme = null } = {}) {
   const doc = belge(), K = { istek: [], git: [], durum: [], toast: [], geri: 0, saat: 1e6 };
   const T = en ? (tr, e) => e : (tr) => tr;
   const el = (tag, cls, metin) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (metin != null) e.textContent = metin; return e; };
@@ -99,16 +100,20 @@ function ortam({ vid = false, en = false, n = 7, begen = [], stok = null, konu =
     ctx.izgaraYaz = () => {}; ctx.denemeDurum = () => ""; ctx.denemeKalan = () => 0; ctx.gTercih = () => ""; ctx.vidSekmeVar = () => false; ctx.girisYol = () => "/giris"; ctx.aramaMetni = (t) => t || "";
     ctx.stokHata = (e) => "Hata metni " + e.kod;
   }
+  /* deneme: harcama ucu bu hatayla döner; resim() yüklemeyi tamamlar */
+  if (deneme) { ctx.denemeDurum = () => "var"; ctx.denemeKalan = () => 1; ctx.S.stokKullan = () => Promise.reject(deneme); }
+  const resimler = []; class Image { constructor() { this.naturalWidth = 10; resimler.push(this); } }
   const window = { addEventListener() {}, smcGeri: 0 };
   const history = { state: null, pushState(s) { this.state = s; }, back() { K.geri++; this.state = null; } };
-  vm.runInNewContext(KD, { window, document: doc, history, Date: { now: () => K.saat }, Promise, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), URL, Image: class {} });
+  vm.runInNewContext(KD, { window, document: doc, history, Date: { now: () => K.saat }, Promise, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), URL, Image });
+  ctx.odakHedef = () => (ctx.DG ? ctx.DG.dlg.querySelector('[data-dg="stok"]') : null);
   const api = window.ckModul["kurgu-degis"].kur(ctx);
   const dlg = () => doc.body.querySelector("dialog.kr-degis");
   const q = (s) => dlg().querySelector(s);
   /* pencerenin tüm metni: görünür + aria-label + sr (gizli sr dahil; ekran okuyucu da duyar) */
   const tumMetin = () => { const d = dlg(); return [d.textContent, ...d.querySelectorAll("[aria-label]").map((e) => e.getAttribute("aria-label")), ...d.querySelectorAll("[data-ipucu]").map((e) => e.getAttribute("data-ipucu"))].join(" | "); };
   const konum = () => q(".kr-degis-serit").querySelectorAll(".kr-degis-kare").findIndex((b) => b.hasAttribute("aria-current"));
-  return { api, ctx, st, doc, K, opener, dlg, q, tumMetin, konum, ilerle: (ms = 500) => { K.saat += ms; }, ac: (i = 0) => { opener.focus(); api.degisAc(i, opener); } };
+  return { resim: () => resimler.at(-1).onload(), api, ctx, st, doc, K, opener, dlg, q, tumMetin, konum, ilerle: (ms = 500) => { K.saat += ms; }, ac: (i = 0) => { opener.focus(); api.degisAc(i, opener); } };
 }
 
 /* ---------- a) durum bir kez, Beğendim ayrı ---------- */
@@ -190,6 +195,7 @@ test("c3) sonraki sayfa takılırsa Yeniden dene o sayfayı ister (önbellekteki
 test("c4) işe yaramayacaksa Yeniden dene yok: günlük kişisel hak ve hazır değil; oturum düştüyse yalnız Giriş yap", async () => {
   const gorunen = async (h) => { const o = ortam({ stok: [h] }), d = await hatali(o); return d.querySelector(".ck-durum__eylem").cocuk.filter((z) => !z.hidden).map((z) => z.textContent); };
   assert.deepEqual(await gorunen({ kod: "limit" }), []); assert.deepEqual(await gorunen({ kod: "not_ready" }), []);
+  assert.deepEqual(await gorunen({ kod: "email_unverified" }), []); assert.deepEqual(await gorunen({ kod: "bad_input" }), []);
   assert.deepEqual(await gorunen({ kod: "login_required" }), ["Giriş yap"]);
   assert.deepEqual(await gorunen({ kod: "limit", per: "hour" }), ["Yeniden dene"]); assert.deepEqual(await gorunen({ kod: "limit", scope: "global" }), ["Yeniden dene"]);
 });
@@ -198,6 +204,39 @@ test("c5) stok penceresi kapanınca odak Stok ara düğmesine, medya penceresi k
   const o = ortam({ vid: true, stok: [HATA] }), d = await hatali(o);
   d.querySelector(".kr-stok-kapat").click(); assert.equal(d.open, false); assert.ok(o.doc.activeElement.sinifVar("kr-degis-stok"));
   o.q(".kr-degis-kapat").click(); await bekle(); assert.equal(o.dlg().open, false); assert.equal(o.doc.activeElement, o.opener);
+});
+
+test("c6) 'Daha fazla göster' takılırsa: beklerken düğme görünür ve ikinci tık istek atmaz; hatada odak Yeniden dene'de, kutu görünür alana kayar", async () => {
+  const o = ortam({ vid: true, stok: [{ photos: [{ id: 1 }], next: true }, HATA] }), d = await hatali(o), daha = d.querySelector(".kr-stok-daha"), k = d.querySelector(".kr-stok-hata");
+  daha.focus(); daha.click(); daha.click();
+  assert.equal(daha.hidden, false); assert.equal(o.doc.activeElement, daha); assert.equal(daha.getAttribute("aria-busy"), "true"); await bekle();
+  assert.equal(o.K.istek.length, 2); assert.equal(k.hidden, false); assert.ok(k.kaydi >= 1);
+  assert.equal(o.doc.activeElement, k.querySelector("button")); assert.equal(daha.hidden, true); assert.equal(daha.hasAttribute("aria-busy"), false);
+});
+
+test("c7) sonraki sayfa boş dönüp liste biterse odak gizlenen düğmede kalmaz", async () => {
+  for (const foto of [true, false]) {
+    const o = ortam({ stok: [{ photos: [{ id: 1 }], next: true }, { photos: [] }] }), d = await hatali(o), daha = d.querySelector(".kr-stok-daha");
+    let f = null; if (foto) { f = o.ctx.el("button", "kr-stok-foto"); d.querySelector(".kr-stok-izgara").appendChild(f); }
+    daha.focus(); daha.click(); await bekle(); assert.equal(daha.hidden, true);
+    if (foto) assert.equal(o.doc.activeElement, f); else assert.ok(o.doc.activeElement.sinifVar("kr-stok-arab"));
+  }
+});
+
+test("c8) seçerken oturum düşerse başlık ve neden eklemeyi anlatır, eylem Giriş yap (btn sınıfıyla); yeni aramada başlık geri döner", async () => {
+  for (const [en, bas, m, ara] of [[false, "Görsel eklenemedi", "Görsel eklemek için giriş yap.", "Arama yapılamadı"], [true, "Couldn’t add the image", "Sign in to add an image.", "Search didn’t work"]]) {
+    const o = ortam({ en, stok: [{ photos: [{ id: 1 }] }, HATA], deneme: { kod: "login_required" } }), d = await hatali(o), k = d.querySelector(".kr-stok-hata");
+    o.api.sec({ id: 1, src: { large: "x" } }, o.ctx.el("button", "kr-stok-foto")); o.resim(); await bekle();
+    assert.equal(k.querySelector(".ck-durum__baslik").textContent, bas); assert.equal(k.querySelector(".ck-durum__metin").textContent, m);
+    const g = k.querySelector(".ck-durum__eylem").cocuk.filter((z) => !z.hidden); assert.equal(g.length, 1); assert.equal(g[0].tagName, "A"); assert.ok(g[0].sinifVar("btn") && g[0].sinifVar("btn-cizgi"));
+    d.querySelector(".kr-stok-q").value = "masa"; d.querySelector("form").yay("submit"); await bekle(); assert.equal(k.querySelector(".ck-durum__baslik").textContent, ara);
+  }
+});
+
+test("c9) açan düğme bu arada yeniden çizildiyse odak medya penceresindeki yeni Stok ara'ya döner", async () => {
+  const o = ortam({ stok: [HATA] }), d = await hatali(o), eski = o.q(".kr-degis-stok"); eski.remove();
+  const yeni = o.ctx.el("button", "btn"); yeni.setAttribute("data-dg", "stok"); o.dlg().appendChild(yeni);
+  d.querySelector(".kr-stok-kapat").click(); assert.equal(o.doc.activeElement, yeni);
 });
 
 /* ---------- d) + e) metin ---------- */
@@ -209,9 +248,9 @@ test("e1) kurgu-degis.js kullanıcıya 'indirildi' / 'downloaded' demez (yorumla
 });
 
 /* ---------- f) ?v ---------- */
-test("f1) ?v: studyo-kurgu.css f34, studyo-kurgu.js f80 dört sayfada; kurgu-degis.js f22", () => {
+test("f1) ?v: studyo-kurgu.css f35, studyo-kurgu.js f81 dört sayfada; kurgu-degis.js f23", () => {
   for (const s of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
-    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f34", "studyo-kurgu.js?v=f80"], s);
+    const h = oku(s); assert.deepEqual(h.match(/studyo-kurgu\.(?:css|js)\?v=[a-z0-9]+/g).sort(), ["studyo-kurgu.css?v=f35", "studyo-kurgu.js?v=f81"], s);
   }
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f22',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f23',"));
 });

@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f80", "studyo-kurgu-ek.js": "f40", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f34" };
+  const BEK = { "studyo-kurgu.js": "f81", "studyo-kurgu-ek.js": "f40", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f35" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {
@@ -422,7 +422,7 @@ test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
     }
   }
   const mv = vm.runInNewContext("(" + satir(KURGU, "var MV=").match(/MV=(\{[^}]*\})/)[1] + ")");
-  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f22", "kurgu-ses-ui.js": "f3", "varlik.js": "f1", "kutuphane-secici.js": "f5" });
+  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f23", "kurgu-ses-ui.js": "f3", "varlik.js": "f1", "kutuphane-secici.js": "f5" });
   for (const p of ["kutuphane.html", "en/library.html"]) assert.match(oku(p), /\/assets\/varlik\.js\?v=f1"/, p);
   assert.ok(existsSync(new URL("assets/kutuphane-secici.js", kok)));
   assert.match(SECICI, /MK\['kutuphane-secici'\]=\{kur:function\(ctx\)\{/);
