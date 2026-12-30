@@ -1662,14 +1662,14 @@ function sahneKur(){
   var S0=$('#ts-sahne'),ko=$('#konu'),f=$('#form');if(!S0||!ko||!f)return;
   var et=$('.ts-etiket',S0),nt=$('.ts-not',S0),gv=$('.ts-govde',S0),gr=$('.ts-gorsel',S0),fc=$('figcaption',S0),sk=$$('[role=tab]',S0),bicim='hikaye',son='';
   var ORNEK=EN?{
-    hikaye:['We measured the wrong thing for three months.','Every Monday we looked at new sign-ups and felt good. Half of those people were gone before week two.','One afternoon we called ten people who had left. Nine said the same thing: “I didn’t know what to do on day one.”','We cut the welcome screen down to a single step. No new features, no extra ad budget.','Sometimes growing means taking away, not adding.','What did you take away last?'],
     liste:['4 small changes that keep new members past week one:','1. Cut the welcome screen down to one step.','2. Show a first result within five minutes.','3. On day three, ask “how is it going?” and don’t sell.','4. Call everyone who leaves. Don’t defend, take notes.','Which one are you missing?'],
     gorus:['New sign-ups are the most comforting number a team can look at, and the most misleading.','They tell you how many people walked in, not how many stayed.','The first question on Monday shouldn’t be “How many came?” but “Who stayed, and why?”','Do you agree?']
   }:{
-    hikaye:['Üç ay boyunca yanlış şeyi ölçtük.','Her pazartesi yeni üye sayısına bakıp seviniyorduk. Oysa gelenlerin yarısı ikinci haftayı görmeden ayrılıyordu.','Bir öğleden sonra ayrılan on kişiyi aradık. Dokuzu aynı şeyi söyledi: “İlk gün ne yapacağımı bilemedim.”','Karşılama ekranını tek adıma indirdik. Yeni özellik yazmadık, reklam bütçesine dokunmadık.','Bazen büyümek, eklemek değil azaltmak demek.','Siz en son neyi azalttınız?'],
     liste:['Yeni üyeyi ilk haftada kaybetmemek için 4 küçük değişiklik:','1. Karşılama ekranını tek adıma indir.','2. İlk sonucu beş dakikada göster.','3. Üçüncü gün “nasıl gidiyor?” diye sor, satış yapma.','4. Ayrılan herkesi ara, savunma yapma, not al.','Hangisi sizde eksik?'],
     gorus:['Yeni üye sayısı, bir ekibin bakabileceği en rahatlatıcı ve en yanıltıcı rakam.','Kapıdan kaç kişinin girdiğini anlatır; kaçının kaldığını anlatmaz.','Pazartesi toplantısının ilk sorusu “Kaç kişi geldi?” değil, “Kim kaldı, neden?” olmalı.','Katılıyor musunuz?']
   };
+  /* hikâye örneği sayfanın kendisinde durur: ilk boyamada kart dolu, betik gelince kaymaz */
+  ORNEK.hikaye=$$('p',gv).map(function(p){return p.textContent});
   /* iskelet: bölüm adı + satır genişlikleri (yüzde) */
   var IZ={
     hikaye:[[T('Nasıl başladı','How it started'),[96,82]],[T('Ne değişti','What changed'),[92,98,54]],[T('Ne öğrendik','What we learned'),[70]]],
@@ -1705,6 +1705,7 @@ function sahneKur(){
   /* hazır konu ve geri getirilen konu alana kodla yazılır; kabuk her seferinde sayacı yeniler */
   var sy=$('#konu-sayac');if(sy&&window.MutationObserver)new MutationObserver(ciz).observe(sy,{childList:true,characterData:true,subtree:true});
   window.addEventListener('pageshow',ciz);
+  if(!ko.value.trim()&&($('input[name=gorsel]:checked',f)||{}).value==='yok')son='hikaye|yok|';
   ciz();
 }
 

@@ -797,6 +797,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #icerik#icerik{position:relative;display:grid;box-sizing:border-box;grid-template:var(--ts-bas) auto minmax(0,1fr)/minmax(0,1fr) var(--ts-panel);width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:560px;margin:0;padding:0;overflow:hidden}
   #icerik::before{content:"";grid-area:1/1/2/-1;border-bottom:1px solid var(--line);background:var(--surface)}
   body:has(>.bant:not([hidden])) #icerik#icerik{height:calc(100dvh - var(--st-ust) - 28px - var(--cerez-h,0px))}
+  /* çerez şeridi boyu #icerik'ten düşüldü; ayrıca sayfa sonuna boşluk eklenirse sayfa boş yere kayar */
+  @media (min-height:700px){.ckb-bosluk{display:none}}
   #icerik>*{grid-column:1/-1;grid-row:2}
   #icerik>.st-izgara{display:contents}
   #icerik .st-izgara>.st-onizle{grid-area:3/1;position:static;box-sizing:border-box;height:100%;min-height:0;margin:0;padding:0;border:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -847,6 +849,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   /* uzun taslakta sütunun altına yapışan çubuk metnin üstünde kalır (li-arac--yapisik: studyo-linkedin.js aracSerbest); yerindeyken zeminsiz */
   body[data-ts-sonuc] #icerik #li-arac{bottom:calc(0px - var(--s6))}
   body[data-ts-sonuc] #icerik #li-arac.li-arac--yapisik{border-top:1px solid var(--line);border-radius:0;background:var(--ck-surface-3)}
+  /* zemin sütunun soluna kadar uzar: altından geçen satır yarım kesilmez */
+  body[data-ts-sonuc] #li-arac.li-arac--yapisik::before{content:"";position:absolute;z-index:-1;inset:-1px -1px 0 -100vw;border-top:1px solid var(--line);background:var(--ck-surface-3)}
   body[data-ts-sonuc] #li-arac .st-arac-ayr{visibility:hidden}
   body[data-ts-sonuc] #icerik #li-medya{padding:var(--s3) 0 0;border-top:1px solid var(--line);border-radius:0}
   body[data-ts-sonuc] #icerik #d-sonuc>.st-sonuc-ust{grid-row:1;padding:var(--s5) var(--s5) var(--s4);border-bottom:1px solid var(--line)}
