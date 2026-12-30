@@ -739,15 +739,18 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 #gorsel-not:empty{display:none}
 
 /* ================= dalga1a · medyalı sonuç kısalır =================
-   Geniş ekranda medya önizlemesi en çok 336 px: 1280×800'de araç çubuğu ilk ekranda kalır. Oran korunur (stok fotoğraf da kırpılmaz,
-   sığdırılır). ≤520 sınırları yukarıda. */
+   Geniş ekranda medya önizlemesi en çok 336 px (stok 324: altında kaynak satırı var): 1280×800'de araç çubuğu ilk ekranda kalır.
+   Oran korunur (stok fotoğraf da kırpılmaz, sığdırılır). ≤520 sınırları yukarıda. */
 @media (min-width:1024px){
-  .li-ek video,.li-ek-kar img,.li-kart .li-gorsel img{max-height:336px}
-  .li-kart .li-gorsel img{object-fit:contain}
+  .li-ek video,.li-ek-kar img{max-height:336px}
+  .li-kart .li-gorsel img{max-height:324px;object-fit:contain}
 }
 /* "…devamını gör": görünmez dokunma alanı 44 px, satır boyu değişmez */
 .li-devam{position:relative}
 .li-devam::after{content:"";position:absolute;inset-inline:0;top:50%;height:var(--dokunma);transform:translateY(-50%)}
 /* elle düzenlerken belirgin olan "Bitti", "Vazgeç" sakin kalır; amber sayfanın birincilinindir */
-.li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle{border-color:var(--ink);background:var(--surface);color:var(--ink);font-weight:var(--w-600)}
+.li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle{border-color:var(--ink);background:var(--surface);color:var(--ink)}
 .li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle:is(:hover,:focus-visible){background:var(--yuzey-hover)}
+@media (forced-colors:active){
+  .li-metin:has(#li-duzen:not([hidden])) #li-arac #li-duzenle{border-color:Highlight}
+}

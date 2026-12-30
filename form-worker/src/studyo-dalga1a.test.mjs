@@ -119,8 +119,8 @@ const adim1 = (t) => t.kart.querySelector('.li-yy-hz-kopya').textContent;
 const DUP = (y) => (y === '/publish/jobs' ? [409, { ok: false, error: 'duplicate' }] : null);
 async function hizliPaylas(o) { const t = kur(o); await bekleN(); t.hizli(); gb(t).focus(); gb(t).click(); await bekleN(); return t; }
 
-test('1: ≥1024 px video, karusel ve stok en çok 336 px, oran korunur; ≤520 sınırları ve taban kuralları aynı', () => {
-  const m = CSS.match(/@media \(min-width:1024px\)\{\s*\.li-ek video,\.li-ek-kar img,\.li-kart \.li-gorsel img\{max-height:336px\}\s*\.li-kart \.li-gorsel img\{object-fit:contain\}\s*\}/);
+test('1: ≥1024 px video, karusel ve stok en çok 336 / 324 px, oran korunur; ≤520 sınırları ve taban kuralları aynı', () => {
+  const m = CSS.match(/@media \(min-width:1024px\)\{\s*\.li-ek video,\.li-ek-kar img\{max-height:336px\}\s*\.li-kart \.li-gorsel img\{max-height:324px;object-fit:contain\}\s*\}/);
   assert.ok(m);
   assert.ok(m.index > CSS.indexOf('.li-ek-kar img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain}'), 'taban kuraldan sonra');
   assert.ok(CSS.includes('.li-ek video{display:block;width:100%;max-height:520px;'));
@@ -158,7 +158,7 @@ test('3: medya satırı düz çizgi; kesik çerçeve yalnız yükleme alanında'
 test('4: "Paylaş ↓" kart ekrandayken gizlenir, çıkınca döner; odak ondaysa kart başlığına geçer, sayfa kaymaz', async () => {
   const t = kur(); await bekleN();
   assert.equal(t.gozcu.length, 1); const g = t.gozcu[0];
-  assert.ok(g.x === t.kart); assert.equal(g.s.rootMargin, '0px 0px -96px 0px');
+  assert.ok(g.x === t.kart); assert.equal(g.s.rootMargin, '0px 0px -160px 0px');
   g.f([{ isIntersecting: false }]); assert.ok(!t.atla.hasAttribute('data-kart-ekranda'));
   gb(t).focus(); g.f([{ isIntersecting: false }, { isIntersecting: true }]);
   assert.ok(t.atla.hasAttribute('data-kart-ekranda')); assert.ok(t.belge.activeElement === gb(t), 'başka yerdeki odağa dokunulmaz');
@@ -189,9 +189,12 @@ test('5: kopya baştan olduysa birincil "LinkedIn\'i yeniden aç"; geç gelen ko
   assert.equal(birinciller(t).length, 1); assert.ok(birinciller(t)[0] === lr(t)); assert.equal(kb(t).className, 'btn btn-cizgi li-yy-kopya');
   const g = await hizliPaylas({ kopyaRed: true, kopyaElle: true });
   assert.ok(birinciller(g)[0] === kb(g) && g.belge.activeElement === kb(g));
-  g.kopyalar[0][0]();
+  const ses = () => g.kart.querySelector('p.li-yy-hz-ses').textContent, n = g.durum.length;
+  assert.equal(ses(), ''); g.kopyalar[0][0](); assert.equal(ses(), 'Metin kopyalandı.', 'düzelen durum söylenir'); assert.equal(g.durum.length, n, 'ikinci S.durum yok');
   assert.equal(birinciller(g).length, 1); assert.ok(birinciller(g)[0] === lr(g)); assert.ok(g.belge.activeElement === lr(g));
   assert.equal(kb(g).textContent, 'Metni tekrar kopyala');
+  const e = await hizliPaylas({ en: true, kopyaRed: true, kopyaElle: true }); e.kopyalar[0][0](); assert.equal(e.kart.querySelector('p.li-yy-hz-ses').textContent, 'Text copied.');
+  const x = await hizliPaylas({ kopyaRed: true, kopyaElle: true }); x.metinYap('Başka metin.'); x.kopyalar[0][0](); assert.ok(birinciller(x)[0] === gb(x), 'kutu kalktıysa geç kopya bir şey değiştirmez');
   const m = await hizliPaylas({ kopyaRed: true }); m.metinYap('Yeni metin.');
   assert.equal(birinciller(m).length, 1); assert.ok(birinciller(m)[0] === gb(m), 'metin değişti: yeniden paylaş'); assert.equal(lr(m).className, 'btn btn-ana li-yy-bir li-yy-yeniden');
 });
@@ -223,9 +226,10 @@ test('Otomatik yol: başarılı yayında birincil "Kuyrukta gör"; kopya düzeni
   assert.equal(birinciller(t).length, 1); assert.ok(birinciller(t)[0].className.includes('li-yy-kuyrukta')); assert.ok(lr(t).hidden); assert.equal(kb(t), null);
 });
 
-test('7: düzenlerken "Bitti" çerçeveli ve kalın, "Vazgeç" sakin; amber yok', () => {
+test('7: düzenlerken "Bitti" çerçeveli, "Vazgeç" sakin; amber yok; zorunlu renklerde de ayrılır', () => {
   const m = CSS.match(/\.li-metin:has\(#li-duzen:not\(\[hidden\]\)\) #li-arac #li-duzenle\{([^}]*)\}/);
-  assert.equal(m[1], 'border-color:var(--ink);background:var(--surface);color:var(--ink);font-weight:var(--w-600)');
+  assert.equal(m[1], 'border-color:var(--ink);background:var(--surface);color:var(--ink)');
+  assert.match(CSS, /@media \(forced-colors:active\)\{\s*\.li-metin:has\(#li-duzen:not\(\[hidden\]\)\) #li-arac #li-duzenle\{border-color:Highlight\}\s*\}/);
   assert.ok(!/#li-vazgec[^{]*\{[^}]*(accent|border-color:var\(--ink\))/.test(CSS));
 });
 
@@ -242,6 +246,6 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
   assert.equal(r.kod, 'genel'); assert.equal(c.kodla(r.hata, r), 'Görseller yüklenemedi. Bağlantını kontrol edip tekrar dene.');
 });
 
-test('?v: studyo-linkedin.css f61, .js f56, -yayin.js f29 (TR + EN tek sürüm)', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f61', 'studyo-linkedin.js?v=f56', 'studyo-linkedin-yayin.js?v=f29']);
+test('?v: studyo-linkedin.css f62, .js f57, -yayin.js f30 (TR + EN tek sürüm)', () => {
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f62', 'studyo-linkedin.js?v=f57', 'studyo-linkedin-yayin.js?v=f30']);
 });

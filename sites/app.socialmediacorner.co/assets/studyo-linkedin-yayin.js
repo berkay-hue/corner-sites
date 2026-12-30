@@ -305,11 +305,11 @@ function basla(){
   var atla=d.getElementById('li-arac-paylas');
   if(atla)atla.addEventListener('click',function(){if(kart.hidden)return;var az=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     try{h.focus({preventScroll:true})}catch(_f){h.focus()}if(kart.scrollIntoView)kart.scrollIntoView({block:'start',behavior:az?'auto':'smooth'})});
-  /* dalga1a: kart ekrandayken "Paylaş ↓" gidecek yer göstermez, gizlenir (alt çubuğun arkası sayılmaz); odak ondaysa kart başlığına geçer */
+  /* dalga1a: kart ekrandayken "Paylaş ↓" gidecek yer göstermez, gizlenir (kartın başlığı görünmeden sayılmaz: alttaki 160 px alt çubuk + başlık payı); odak ondaysa kart başlığına geçer */
   if(atla&&window.IntersectionObserver)new window.IntersectionObserver(function(l){
     if(!l[l.length-1].isIntersecting){atla.removeAttribute('data-kart-ekranda');return}
     if(d.activeElement===atla)try{h.focus({preventScroll:true})}catch(_f){h.focus()}
-    atla.setAttribute('data-kart-ekranda','')},{rootMargin:'0px 0px -96px 0px'}).observe(kart);
+    atla.setAttribute('data-kart-ekranda','')},{rootMargin:'0px 0px -160px 0px'}).observe(kart);
 
   var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false,tarihKutu=null,kutuBagli=null;
   /* li2ux4 Y-1: medyalı gönderi en çok kaç gün sonrasına planlanır; publish-media.js MEDIA_PLAN_DAYS ile aynı, sunucu max_days dönerse o yazılır */
@@ -691,8 +691,8 @@ function basla(){
   }
   /* metin panoya girdi: ilk adım, düğmenin adı ve birincil birlikte döner */
   function kopyalandiYaz(b){
-    var x=hz.querySelector('.li-yy-hz-kopya'),sp=hz.querySelector('.li-yy-kopya span');if(!x)return;
-    x.textContent=yapistirAdim(true);if(sp&&!b)sp.textContent=T('Metni tekrar kopyala','Copy the text again');kopyaDuzen(true);
+    var x=hz.querySelector('.li-yy-hz-kopya'),sp=hz.querySelector('.li-yy-kopya span');if(!x)return false;
+    x.textContent=yapistirAdim(true);if(sp&&!b)sp.textContent=T('Metni tekrar kopyala','Copy the text again');kopyaDuzen(true);return true;
   }
   function kopya(b,sessiz){
     var t=k.metin(true);
@@ -729,10 +729,12 @@ function basla(){
     if(!String(t).trim()){hataYaz(hataMetni('body'));return}
     /* L2 B5-2: 3000 üstünde birincil pasif (gbYaz); LinkedIn bu metni zaten kabul etmez */
     if(uzunluk(t)>LIM){gbYaz();return}
-    var kopyalandi=kopyalaHemen(t),odakKopya=false;
+    var kopyalandi=kopyalaHemen(t),odakKopya=false,cizildi=false;
     /* senkron kopya olmadıysa pano API'si; o da olmazsa adım metni "Metni kopyala"ya bas der (yapıştır demez). Ayrı hata duyurusu yok:
        bitti'deki tek S.durum aynı şeyi söyler (inceleme #8, L3 tek duyuru) */
-    if(!kopyalandi)S.kopyala(t,function(){kopyalandi=true;var od=odakKopya&&d.activeElement===hz.querySelector('.li-yy-kopya');kopyalandiYaz();if(od)lr.focus()},function(){});
+    if(!kopyalandi)S.kopyala(t,function(){kopyalandi=true;var od=odakKopya&&d.activeElement===hz.querySelector('.li-yy-kopya');var kutuda=kopyalandiYaz()&&cizildi;if(od)lr.focus();
+      /* kutu "Metni kopyala"ya bas demişti: düzelen durum bir kez söylenir. Kutu henüz yoksa bitti'deki duyuru yeter */
+      if(kutuda)duyur(T('Metin kopyalandı.','Text copied.'))},function(){});
     /* açılır pencere engeline takılmamak için sekme tıklamayla aynı anda açılır; ek dosya sonra iner */
     try{window.open(PAYLAS,'_blank','noopener')}catch(_w){}
     var foto=k.foto(),ek=k.ek(),bas=anahtar;
@@ -741,7 +743,7 @@ function basla(){
       mesgul(false);gbYaz();
       /* ek hazırlanırken sekme/taslak/sonuç değiştiyse eski dosya inmez, kutu çizilmez */
       if(anahtar!==bas)return;
-      hizliYaz(dosya,dosya||uyari?null:foto,kopyalandi,uyari);gbYaz();medyaYaz();
+      hizliYaz(dosya,dosya||uyari?null:foto,kopyalandi,uyari);cizildi=true;gbYaz();medyaYaz();
       /* odak sıradaki işe */
       if(!kopyalandi&&d.activeElement===lr){odakKopya=true;hz.querySelector('.li-yy-kopya').focus()}
       var m=kopyalandi?T('LinkedIn’i açtık; metni yapıştırıp paylaş. Sekme gelmediyse “LinkedIn’i yeniden aç”a bas.','We opened LinkedIn; paste the text and post. If the tab didn’t appear, press “Open LinkedIn again”.')
