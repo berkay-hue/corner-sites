@@ -546,7 +546,7 @@ function sil(i){
   var gs=ctx.st.sahneler.splice(i,1)[0];
   if(!VID&&ctx.st.slayt>=ctx.st.sahneler.length)ctx.st.slayt=ctx.st.sahneler.length-1;
   listeKur();guncelle({yapi:true});
-  var j=Math.min(i,ctx.st.sahneler.length-1);
+  var j=Math.min(i,ctx.st.sahneler.length-1);ctx.kartAc(j);
   var t=ctx.R.liste.querySelector('[data-i="'+j+'"] textarea');if(t)t.focus({preventScroll:false});
   var m=T(tekil(i)+' silindi.',tekil(i)+' deleted.'),ck=window.ck;
   if(!(ck&&typeof ck.toast==='function')){silBirak(gs);S.durum(m);return}
@@ -569,6 +569,7 @@ function silGeriAl(b){
   var k=Math.min(b.i,st.sahneler.length);st.sahneler.splice(k,0,b.s);
   listeKur();guncelle({yapi:true});
   if(!VID)slaytGit(k);else sahneyeGit(k);
+  ctx.kartAc(k);
   var t=ctx.R.liste.querySelector('[data-i="'+k+'"] textarea');
   /* kit toast'u eylemden sonra odağı odakGeri'ye taşır: geri gelen öğenin metin alanı */
   if(t){b.o.odakGeri=t;t.focus({preventScroll:false})}

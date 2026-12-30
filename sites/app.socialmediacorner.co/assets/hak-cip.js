@@ -172,9 +172,9 @@ function odakTasi(){var a=d.activeElement;if(!a||!k||typeof k.contains!=='functi
   ['hesap-dugme','icerik'].some(function(i){var x=d.getElementById(i);if(!x||typeof x.focus!=='function'||x.getClientRects&&!x.getClientRects().length)return false;x.focus();return d.activeElement===x})}
 /* L15 (#1033 ile tutarlılık): yönetici hesabında (sınırsız) düğmelerdeki "1 hak" eki gösterilmez: form düğmesi (.st-bedel; sonuçta
    "Yeni taslaklar yaz"), Görsel/Video özet çubuğundaki "Yeniden üret" (.st-brif-bedel + erişilebilir ad) ve hata kartındaki
-   "Tekrar dene · 1 hak" (studyo-kabuk.js yazar; her görünüm değişiminde bu modülü yeniden çağırır, yani yazımdan sonra buraya gelir).
+   "Yeniden dene · 1 hak" (studyo-kabuk.js yazar; her görünüm değişiminde bu modülü yeniden çağırır, yani yazımdan sonra buraya gelir).
    Yönetici olmayanda metin, erişilebilir ad ve hak miktarı aynen. */
-var TEKRAR_HAK=T('Tekrar dene · 1 hak','Try again · 1 credit');
+var TEKRAR_HAK=T('Yeniden dene · 1 hak','Try again · 1 credit');
 function bedelYaz(yon){
   [].forEach.call(d.querySelectorAll('.st-bedel,.st-brif-bedel'),function(b){if(b.classList.contains('st-bedel'))b.textContent=T('1 hak','1 credit');b.hidden=yon});
   var by=d.getElementById('brif-yeniden');if(by)by.setAttribute('aria-label',yon?T('Yeniden üret','Regenerate'):T('Yeniden üret, 1 hak','Regenerate, 1 credit'));

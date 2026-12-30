@@ -37,7 +37,7 @@ var ACIS=[{"id":"hikaye","no":"01","ad":"Hikâye","alt":"Bir anla açılır, bir
 var ACIS_R=[{id:'soru',no:'01',ad:'Soru',alt:'Bir soruyla durdurur.'},{id:'iddia',no:'02',ad:'İddia',alt:'Net bir iddiayla açılır.'},{id:'merak',no:'03',ad:'Merak',alt:'Merak boşluğu bırakır.'}],ACI_R={soru:ACIS_R[0],iddia:ACIS_R[1],merak:ACIS_R[2]};
 /* okuma süresi: kelime / ~2,5 kelime/sn, en az 1 sn (12 kelime → 4,8 → ~5 sn) */
 function reelsSn(t){var k=String(t||'').trim().split(/\s+/).filter(Boolean).length;return Math.max(1,Math.round(k/2.5))}
-/* G5 hata sözlüğü (K:575-592). e: eylem türü. sunucu = yeni istek, "Tekrar dene │ 1 hak"; istemci = aynı rid, bedelsiz */
+/* G5 hata sözlüğü (K:575-592). e: eylem türü. sunucu = yeni istek, "Yeniden dene │ 1 hak"; istemci = aynı rid, bedelsiz */
 var HATA={
  bad_input:{b:'Gönderdiğin bilgi kabul edilmedi.',m:'Konuyu kontrol edip yeniden dene.',e:'duzenle'},
  origin:{b:'Bir sorun oldu.',m:'Sayfayı yenileyip yeniden dene.',e:'yenile'},
@@ -493,8 +493,8 @@ function hataGoster(kod,odak,sayac){
   else if(h.e==='istemci'&&D.deneme<1)b.textContent='Yeniden dene';
   else{
     var ay=el('span','ayirici','│');ay.setAttribute('aria-hidden','true');
-    b.appendChild(d.createTextNode('Tekrar dene '));b.appendChild(ay);b.appendChild(d.createTextNode(' '));b.appendChild(el('span','bedel','1 hak'));
-    b.setAttribute('aria-label','Tekrar dene, 1 hak');
+    b.appendChild(d.createTextNode('Yeniden dene '));b.appendChild(ay);b.appendChild(d.createTextNode(' '));b.appendChild(el('span','bedel','1 hak'));
+    b.setAttribute('aria-label','Yeniden dene, 1 hak');
   }
   $('.sessiz',P.hata).hidden=kod==='refused';
   /* tur-5: istemci hatasında istek sunucuya ulaşmadı; İngilizce kod, istek no yok */

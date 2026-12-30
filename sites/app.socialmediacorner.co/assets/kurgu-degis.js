@@ -529,7 +529,7 @@ function planKilidi(e){
   var x=ctx.SK;S.D.stock=false;S.D.stokKilit=true;
   if(e&&e.trial_used){var t=S.D.stokDeneme;if(!t||!(t.used>=t.limit))S.D.stokDeneme={limit:t&&t.limit>0?t.limit:1,used:t&&t.limit>0?t.limit:1}}
   x.odak=null;stokYayin();
-  if(ctx.DG&&ctx.DG.dlg.open)x.odak=odakHedef(x.i);else{var li=ctx.R.liste&&ctx.R.liste.querySelector('[data-i="'+x.i+'"]');x.odak=li&&li.querySelector('.kr-kilit-bag')||ctx.R.liste&&ctx.R.liste.querySelector('.kr-kilit-bag')}
+  if(ctx.DG&&ctx.DG.dlg.open)x.odak=odakHedef(x.i);else{ctx.kartAc(x.i);var li=ctx.R.liste&&ctx.R.liste.querySelector('[data-i="'+x.i+'"]');x.odak=li&&li.querySelector('.kr-kilit-bag')||ctx.R.liste&&ctx.R.liste.querySelector('.kr-kilit-bag')}
   var m=stokHata(e);x.kapat();S.durum(m);if(e&&e.trial_used)S.toast(m);
 }
 /* deneme hakkı harcanamadıysa (ağ, zaman aşımı, oturum, sunucu): görsel eklenmez, seçici açık kalır */

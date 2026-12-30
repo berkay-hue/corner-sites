@@ -110,14 +110,14 @@ for (const sayfa of SAYFALAR) {
   });
 }
 
-test("DG-A1 hata kartı metinleri DEĞİŞMEDİ: faturalı hatada 'Tekrar dene · 1 hak' + aria-label + #hata-hak; kodda istek no aynı rid (TR + EN)", async () => {
+test("DG-A1 hata kartı metinleri DEĞİŞMEDİ: faturalı hatada 'Yeniden dene · 1 hak' + aria-label + #hata-hak; kodda istek no aynı rid (TR + EN)", async () => {
   for (const en of [false, true]) {
     const o = ridOrtam({ sayfa: SAYFALAR[0], yanitlar: [LLM500, LLM500], en });
     await o.uret();
     const rid = o.K.govde[0].rid;
     for (let i = 0; i < 2; i++) {
-      assert.equal(o.E["#hata-tekrar"].textContent, en ? "Try again · 1 credit" : "Tekrar dene · 1 hak");
-      assert.equal(o.E["#hata-tekrar"].getAttribute("aria-label"), en ? "Try again, 1 credit" : "Tekrar dene, 1 hak");
+      assert.equal(o.E["#hata-tekrar"].textContent, en ? "Try again · 1 credit" : "Yeniden dene · 1 hak");
+      assert.equal(o.E["#hata-tekrar"].getAttribute("aria-label"), en ? "Try again, 1 credit" : "Yeniden dene, 1 hak");
       assert.equal(o.E["#hata-hak"].textContent, en ? "This attempt used 1 credit. 27 of today’s 40 left." : "Bu deneme 1 hak kullandı. Bugün 40 hakkından 27 kaldı.");
       assert.equal(o.E["#hata-kod"].textContent, (en ? "Code: llm_fail · Request ID: " : "Kod: llm_fail · İstek no: ") + rid);
       if (!i) await o.tekrar();
@@ -126,7 +126,7 @@ test("DG-A1 hata kartı metinleri DEĞİŞMEDİ: faturalı hatada 'Tekrar dene �
   }
   /* kaynak: metin satırları bayt bayt aynı */
   const hg = kes(K, "function hataGoster(");
-  assert.ok(hg.includes("else{b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Tekrar dene, 1 hak','Try again, 1 credit'))}"));
+  assert.ok(hg.includes("else{b.textContent=T('Yeniden dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Yeniden dene, 1 hak','Try again, 1 credit'))}"));
   assert.ok(hg.includes(":h.e==='istemci'?T('Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez.','We can’t tell yet whether a credit was used. Trying again sends the same request; you won’t be charged twice.'):T('Hakkın düşmedi.','No credit used.');"));
 });
 
@@ -315,7 +315,7 @@ test("AK-D2 yayinaGit: odak Video'da da .kr-yy-baslik (kart başlığı), kart g
    ?v
    ===================================================================================================================== */
 test("?v: studyo-kabuk.js f50, studyo-medya.js ap21, studyo-kurgu.js f45 yükleyen her HTML'de (TR + EN); eski sürüm yok", () => {
-  const V = { "studyo-kabuk.js": ["f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap29", "ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f100", "f99", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
+  const V = { "studyo-kabuk.js": ["f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48"], "studyo-medya.js": ["ap29", "ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap19"], "studyo-kurgu.js": ["f102", "f101", "f100", "f99", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

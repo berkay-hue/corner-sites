@@ -59,7 +59,7 @@ function kur({ genis = false, tek = false, en = false, oran = "4:5", sahneler = 
     c.R.liste.appendChild(li); }); };
   c.R.liste = kok.appendChild(el("ol"));
   const g = kok.appendChild(el("details")); g.open = acik; c.R.canliT = g.appendChild(el("canvas", "kr-canli-tasarim"));
-  vm.runInNewContext(["yerTut", "canliAc", "canliEsik", "canliTak", "canliYaz", "canliCiz", "tasarimCiz", "tasarimOran", "uzunNot", "uzunOzetKur", "uzunlar", "uzunOzetYaz", "kesikCiz", "kesikYaz", "kartIsaret", "oneriSayac", "listeKur"].map(islev).join("\n") + "\n" + satir("var KESIK=") + satir("var KESILEN="), c);
+  vm.runInNewContext(["yerTut", "canliAc", "canliEsik", "canliTak", "canliYaz", "canliCiz", "tasarimCiz", "tasarimOran", "uzunNot", "uzunOzetKur", "uzunlar", "uzunOzetYaz", "kesikCiz", "kesikYaz", "kartIsaret", "oneriSayac", "katli", "satirlarYaz", "kartAc", "listeKur"].map(islev).join("\n") + "\n" + satir("var KESIK=") + satir("var KESILEN="), c);
   kok.appendChild(c.uzunOzetKur()); c.listeKur();
   c.tuval = () => c.R.liste.hepsi().filter((e) => e.tagName === "CANVAS"); c.etkin = () => c.R.liste.cocuk.filter((l) => l.var_("kr-etkin")).map((l) => +l.attrs["data-i"]);
   return Object.assign(c, { duy, grup: g });
@@ -184,6 +184,6 @@ test("6) karakter sınırları aynı (160/240, açıklama 2200); CSS yalnız Gö
   assert.ok(KU.includes("s.text,UZ_MET,160,2,") && KU.includes("s.sub,UZ_ALT,240,2,") && /2200/.test(KU));
   assert.ok(!oku("assets/studyo-kurgu.css").includes("gk2ux6"));
   assert.ok(BOLUM.includes("body[data-studyo=gorsel] .kr-vurgula:focus-visible{position:relative;z-index:var(--ck-z-ust)}"), "odak halkası alanın üstünde");
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f100"), p);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f56"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f102"), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f58"), p);
 });

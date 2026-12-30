@@ -266,8 +266,8 @@ const AY = (lb, vg) => ({ linkedin_blog: lb, video_gorsel: vg });
 const YON = { left: 1e6, cap: 1e6, plan: "enterprise", yonetici: true, tur: "video_gorsel", ay: AY({ used: 4, limit: null, ek: 0, sinirsiz: true }, { used: 3, limit: null, ek: 0, sinirsiz: true }) };
 const PRO = { left: 27, cap: 40, plan: "pro", tur: "video_gorsel", ay: AY({ used: 4, limit: 60 }, { used: 3, limit: 30 }) };
 
-test("yönetici: form '1 hak', özet 'Yeniden üret' eki ve adı, hata 'Tekrar dene · 1 hak' eki yok (TR + EN)", () => {
-  for (const [lang, tekrar, tekrarAd, tekrarYeni, yenAd] of [["tr", "Tekrar dene · 1 hak", "Tekrar dene, 1 hak", "Yeniden dene", "Yeniden üret"],
+test("yönetici: form '1 hak', özet 'Yeniden üret' eki ve adı, hata 'Yeniden dene · 1 hak' eki yok (TR + EN)", () => {
+  for (const [lang, tekrar, tekrarAd, tekrarYeni, yenAd] of [["tr", "Yeniden dene · 1 hak", "Yeniden dene, 1 hak", "Yeniden dene", "Yeniden üret"],
     ["en", "Try again · 1 credit", "Try again, 1 credit", "Try again", "Regenerate"]]) {
     const o = hakCip(lang, { hata: [tekrar, tekrarAd] });
     o.H.yaz(YON);
@@ -283,8 +283,8 @@ test("yönetici: form '1 hak', özet 'Yeniden üret' eki ve adı, hata 'Tekrar d
   assert.equal(m.bedel.hidden, true);
 });
 
-test("yönetici olmayan: metin, erişilebilir ad ve hak miktarı AYNEN ('1 hak', 'Yeniden üret, 1 hak', 'Tekrar dene · 1 hak')", () => {
-  for (const [lang, bedel, yenAd, tekrar, tekrarAd] of [["tr", "1 hak", "Yeniden üret, 1 hak", "Tekrar dene · 1 hak", "Tekrar dene, 1 hak"],
+test("yönetici olmayan: metin, erişilebilir ad ve hak miktarı AYNEN ('1 hak', 'Yeniden üret, 1 hak', 'Yeniden dene · 1 hak')", () => {
+  for (const [lang, bedel, yenAd, tekrar, tekrarAd] of [["tr", "1 hak", "Yeniden üret, 1 hak", "Yeniden dene · 1 hak", "Yeniden dene, 1 hak"],
     ["en", "1 credit", "Regenerate, 1 credit", "Try again · 1 credit", "Try again, 1 credit"]]) {
     for (const st of [PRO, { ...PRO, plan: "enterprise", ay: AY({ used: 1, limit: 1e6 }, { used: 1, limit: 1e6 }) }, { bel: true }, { left: 0, plan: "demo", tur: "video_gorsel", ay: AY({ used: 4, limit: 4 }, { used: 1, limit: 1 }) }]) {
       const o = hakCip(lang, { hata: [tekrar, tekrarAd] });
@@ -304,7 +304,7 @@ test("yönetici olmayan: metin, erişilebilir ad ve hak miktarı AYNEN ('1 hak',
   assert.equal(o.by.getAttribute("aria-label"), "Yeniden üret, 1 hak");
 });
 
-test("yönetici: hak-cip 'Tekrar dene · 1 hak' metni kabuktaki hata düğmesi metniyle birebir aynı (kabuk değişirse bu test kırılır)", () => {
+test("yönetici: hak-cip 'Yeniden dene · 1 hak' metni kabuktaki hata düğmesi metniyle birebir aynı (kabuk değişirse bu test kırılır)", () => {
   const K = oku("assets/studyo-kabuk.js"), H = oku("assets/hak-cip.js");
   const m = H.match(/var TEKRAR_HAK=(T\('[^']+','[^']+'\));/);
   assert.ok(m, "hak-cip TEKRAR_HAK");
@@ -334,11 +334,11 @@ test("L14 notu: ≤360 px LinkedIn sonuç başlığında başlık bloğu tam sat
 test("?v: studyo-kurgu.js f39 (Görsel/Video TR + EN), hak-cip.js f25 ve studyo.css f29 LinkedIn + Görsel + Video sayfalarında; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f100"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f102"], p);
   }
   for (const p of ["index.html", "en/index.html", "gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f45"], p);
+    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f47"], p);
     assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f62"], p);
   }
 });

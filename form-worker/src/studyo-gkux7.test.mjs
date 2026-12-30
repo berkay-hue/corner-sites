@@ -190,7 +190,7 @@ function keOrtam({ vid = false, n = 7, en = false, kit = true } = {}) {
   window.ck = ck; window.MutationObserver = MO;
   const ctx = { T: en ? TEN : T, EN: en, VID: vid, MOD: vid ? "video" : "gorsel", d: doc, st, el: el(doc), dugme: dugmeF(doc), ikon: () => new E("svg", doc), pasif, pasifMi, dby() {}, nedenP() {},
     S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m), kopyala: (m, ok) => { K.kopya.push(m); ok(); } },
-    M: { videoFormat: () => (vid ? { ext: "webm" } : null) }, R: { liste, ekle }, listeKur, guncelle() {}, oynatYaz() {},
+    M: { videoFormat: () => (vid ? { ext: "webm" } : null) }, R: { liste, ekle }, listeKur, kartAc() {} /* dalga3f: 7 slaytta (eşiğin altında) kart kapanmaz */, guncelle() {}, oynatYaz() {},
     slaytGit: (j) => { st.slayt = j; K.git.push(["slayt", j]); }, sahneyeGit: (j) => K.git.push(["sahne", j]),
     tekil: (i) => (vid ? (en ? "Scene " + (i + 1) : (i + 1) + ". sahne") : (en ? "Slide " + (i + 1) : (i + 1) + ". slayt")), tekilK: (i) => (vid ? (en ? "Scene " + (i + 1) : (i + 1) + ". sahne") : (en ? "Slide " + (i + 1) : (i + 1) + ". slayt")).toLocaleLowerCase("en-US"),
     kaynakMetni: () => "Foto: Ayşe (Pexels)", AZ: false, vidBirak: (v) => K.vidBirak.push(v), varlikBirak: (id) => K.varlik.push(id), stokVar: () => true, denemeDurum: () => "",
@@ -332,8 +332,8 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 test("f1) ?v: studyo-kurgu.js f39 + studyo-kurgu-ek.js f11 (Görsel + Video, TR + EN); tembel kurgu-degis.js f6 (gkux10); eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f100"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f48"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f102"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f50"], p);
   }
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f27',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f29',/);
 });

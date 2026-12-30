@@ -63,7 +63,8 @@ function hakParca(src) {
 test("b1) K8: hak, kota, ücret, plan metinleri tabanla aynı (HTML TR+EN, K, MD, KU, KE, KD)", () => {
   /* kaux2: ?v sürümleri özetten çıkarılır (hak-cip.js / studyo-kabuk.js / ust-hesap.js gibi script src'leri "hak" sözcüğüyle eşleşiyordu;
      her ?v artışı özeti bozuyordu). Sürümsüz özet taban c8b014f0, origin/main 26b28c288 ve bu dalda aynı: metin değişmedi. */
-  const BEK = { "gorsel.html": "b53438751cc5cd47", "en/visual.html": "bfe43cd19326f724", "assets/studyo-kabuk.js": "72c3c3e0e5033652", "assets/studyo-medya.js": "e3b0c44298fc1c14",
+  // dalga3f: özet yalnız düğme sözü "Tekrar dene · 1 hak" → "Yeniden dene · 1 hak" (ve aria adı) için yenilendi; hak sayısı ve öteki hak, ödeme, yasal cümleler bayt bayt aynı
+  const BEK = { "gorsel.html": "b53438751cc5cd47", "en/visual.html": "bfe43cd19326f724", "assets/studyo-kabuk.js": "f03f890a4679b3be", "assets/studyo-medya.js": "e3b0c44298fc1c14",
     "assets/studyo-kurgu.js": "5e037dd1b22d26bb", "assets/studyo-kurgu-ek.js": "996ab181db810dcb", "assets/kurgu-degis.js": "ec40d76aca027bc2" }; /* gk2ux7: yalnız "için arka plan." → "arka planı." (görselin arka planı; "plan" sözcüğüyle eşleşiyor, hak metni değil). gk2ux8: KE özeti yalnız iki "Image credits …" duyurusu eklendiği için yenilendi ("credit" = görsel künyesi); tabandaki 3 dize aynen */
   for (const [f, h] of Object.entries(BEK)) assert.equal(hakParca(oku(f)), h, f);
 });
@@ -227,7 +228,7 @@ test("e2) KU: tek görselde gezinme (‹ › sayaç), şerit, Slayt ekle, satır
   assert.ok(!KU.includes("' PNG':"), "dalga3c: alttaki ölçü satırı yok (biçim düğmenin rozetinde)");
   assert.ok(KU.includes("if(st.tek)kr.setAttribute('data-tek','');"));
   assert.ok(KU.includes("tekMi:tekMi,"), "ctx'e açık (KE, KD)");
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f27',"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });
 
 /* ---------- KE: İndir tek PNG ---------- */
@@ -271,8 +272,8 @@ test("g2) KD degisYaz: tek görselde şerit/sayaç/Önceki/sıra gizli, 'Bu gör
 
 /* ---------- ?v ---------- */
 test("h1) ?v: değişen dosyalar tüm HTML'de yeni sürümde, eski yok (TR + EN)", () => {
-  const V = { "studyo-kabuk.js": ["f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap29", "ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f100", "f99", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
-    "studyo-gorsel.css": ["f56", "f55", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f20", "f21"], "studyo-kurgu.css": ["f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
+  const V = { "studyo-kabuk.js": ["f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f46", "f47", "f48"], "studyo-medya.js": ["ap29", "ap28", "ap27", "ap26", "ap25", "ap24", "ap23", "ap22", "ap21", "ap20", "ap17", "ap18", "ap19"], "studyo-kurgu.js": ["f102", "f101", "f100", "f99", "f96", "f95", "f94", "f93", "f92", "f91", "f90", "f89", "f88", "f87", "f86", "f85", "f84", "f83", "f82", "f81", "f80", "f79", "f78", "f77", "f76", "f75", "f74", "f73", "f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f60", "f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f42", "f43", "f39", "f40", "f41"], "studyo-kurgu-ek.js": ["f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f27", "f26", "f25", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f15", "f14", "f11", "f12", "f13"],
+    "studyo-gorsel.css": ["f58", "f57", "f56", "f55", "f52", "f51", "f50", "f49", "f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f26", "f25", "f24", "f23", "f22", "f20", "f21"], "studyo-kurgu.css": ["f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", "f31", "f30", "f29", "f28", "f27", "f24", "f23", "f22", "f21", "f20", "f19", "f18", "f17", "f16", "f13", "f14", "f15"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

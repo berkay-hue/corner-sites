@@ -174,7 +174,7 @@ test("6) alttaki bilgi satırı Görsel'de yok (dalga3c: ölçü önizlemenin ü
 
 /* ---------- 7) sürüm ---------- */
 test("7) ?v: KU f82, KE f40 dört sayfada; GC f43 Görsel'de; tembel kurgu-degis f24", () => {
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f100", "studyo-kurgu-ek.js?v=f48"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f56"), p);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f27',"));
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) for (const a of ["studyo-kurgu.js?v=f102", "studyo-kurgu-ek.js?v=f50"]) assert.ok(oku(p).includes("/assets/" + a), p + " " + a);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f58"), p);
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });

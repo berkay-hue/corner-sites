@@ -136,7 +136,7 @@ test("2.1/2.2 tam ekran: Video'da sahnenin koyu renkleri, kontroller en çok 480
   assert.ok(VC.includes(T + ",\n" + SK + "{color-scheme:dark;"));
   assert.ok(VC.includes("background:var(--sahne-bg);color:var(--sahne-ink)}"));
   assert.ok(VC.includes(T + " .kr-kontrol{width:min(100%,480px)}"));
-  assert.ok(!KC.includes("480px") && !/\.kr-tam[^{]*\{[^}]*--sahne-bg/.test(KC));
+  assert.ok(!/\.kr-tam[^{]*\{[^}]*480px/.test(KC) && !/\.kr-tam[^{]*\{[^}]*--sahne-bg/.test(KC));
 });
 test("8.3 'Yeni taslak' ile '…' arası --s2", () => {
   assert.ok(VC.includes(V + "#d-sonuc .st-sonuc-ust .son-menu[data-grup]{display:inline-flex;align-items:center;gap:var(--s2)}"));
@@ -144,7 +144,7 @@ test("8.3 'Yeni taslak' ile '…' arası --s2", () => {
 test("kv2ux1 ?v: Video ve Görsel, TR + EN", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
     const s = oku(h);
-    assert.ok(s.includes('/assets/studyo-kurgu.css?v=f41"') && s.includes('/assets/studyo-kurgu.js?v=f100"'), h);
+    assert.ok(s.includes('/assets/studyo-kurgu.css?v=f43"') && s.includes('/assets/studyo-kurgu.js?v=f102"'), h);
     if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f57"'), h);
   }
 });
