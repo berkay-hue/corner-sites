@@ -84,7 +84,7 @@ function kur({ en = false, konu = '', arama = '' } = {}) {
   ['Üç ay boyunca yanlış şeyi ölçtük.', 'İkinci satır.'].forEach((m) => gv.appendChild(oge('p', '', m)));
   ko.value = konu; not.hidden = true; let zaman = 0; const kuyruk = [];
   const sec = { '#ts-sahne': S0, '#konu': ko, '#form': f, '#d-bos': bos, '#aktarim-not': not, '.ts-etiket': et, '.ts-not': nt, '.ts-govde': gv, '.ts-gorsel': gr, figcaption: fc, 'input[name=gorsel]:checked': g };
-  vm.runInNewContext(govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'complete', addEventListener() {} },
+  vm.runInNewContext(govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'interactive', addEventListener() {} } /* gerçek açılış: kabuk DOMContentLoaded içinden çağırır, yeni dinleyici çalışmaz */,
     window: { addEventListener() {} }, location: { search: arama }, performance: { now: () => zaman }, setTimeout: (fn) => kuyruk.push(fn) });
   return { S0, ko, f, bos, not, et, nt, gv, gr, fc, sk, g, ilerle(ms) { zaman += ms; kuyruk.splice(0).forEach((x) => x()); } };
 }
@@ -114,7 +114,7 @@ test('tas3 davranış: görsel seçimi örnekte yer açar, "görsel yok"ta kapan
 test('tas3 kayıtlı taslak: adreste taslak varken örnek görünmez; açılamazsa ya da 12 sn geçerse görünür; bağlantısız açılışta hemen', () => {
   assert.ok(ORTAK.includes('#d-bos .ts-sahne:not([data-hazir]){visibility:hidden}'));
   const h = (s) => 'data-hazir' in s.S0.oz;
-  assert.equal(h(kur()), true);
+  const acilis = kur(); assert.equal(h(acilis), false); acilis.ilerle(0); assert.equal(h(acilis), true, 'bağlantısız açılışta örnek görünür');
   let s = kur({ arama: '?taslak=9' }); assert.equal(h(s), false); s.ilerle(150); assert.equal(h(s), false); s.not.hidden = false; s.ilerle(150); assert.equal(h(s), true);
   s = kur({ en: true, arama: '?draft=9' }); s.ilerle(150); assert.equal(h(s), false); s.ilerle(12000); assert.equal(h(s), true);
 });
