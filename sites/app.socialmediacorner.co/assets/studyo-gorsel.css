@@ -661,3 +661,10 @@ body[data-studyo=gorsel] .kr-aktar-durum:has(>.st-neden:not([hidden]))>.kr-aktar
 body[data-studyo=gorsel] .ck-uyari.kr-kirp-not{--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
 body[data-studyo=gorsel] .ck-uyari.kr-kirp-not[hidden]{display:none}
 body[data-studyo=gorsel] :is(.kr-aktar-baska,.kr-kirp-gozden){min-height:var(--dokunma)}
+
+/* ---- 9) gk2ux8: görsel kaynakları eylem satırı, LinkedIn PDF adımı ---- */
+body[data-studyo=gorsel] .kr-kaynak-eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
+body[data-studyo=gorsel] .kr-kaynak-eylem .btn{min-height:var(--dokunma)}
+/* eklendiyse + işareti kalkar: söz durum söylüyor, eylem değil */
+body[data-studyo=gorsel] .kr-kaynak-var .ikon{display:none}
+body[data-studyo=gorsel] .kr-yy-hz-yer{margin:0}
