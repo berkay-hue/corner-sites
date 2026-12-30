@@ -39,7 +39,8 @@ class N {
   closest(sec) { const m = /^\[role="(\w+)"\]$/.exec(sec); for (let a = this; a && a.getAttribute; a = a.parentNode) if (m && a.getAttribute('role') === m[1]) return a; return null; }
   contains(x) { for (let a = x; a; a = a.parentNode) if (a === this) return true; return false; }
   tum() { return this.children.flatMap((c) => [c, ...c.tum()]); }
-  uyar(p) { const m = /^([a-z0-9]*)((?:\.[\w-]+)*)$/i.exec(p); const tag = m[1], cls = m[2].split('.').filter(Boolean);
+  uyar(p) { const oz = /^\[([\w-]+)\]$/.exec(p); if (oz) return (x) => x.tagName !== '#TEXT' && x.hasAttribute(oz[1]);
+    const m = /^([a-z0-9]*)((?:\.[\w-]+)*)$/i.exec(p); const tag = m[1], cls = m[2].split('.').filter(Boolean);
     return (x) => x.tagName !== '#TEXT' && (!tag || x.tagName === tag.toUpperCase()) && cls.every((c) => x.classList.contains(c)); }
   querySelectorAll(s) { const parca = s.trim().split(/\s+/).map((p) => this.uyar(p)); const son = parca.pop();
     return this.tum().filter((x) => { if (!son(x)) return false; let i = parca.length - 1, a = x.parentNode; while (i >= 0 && a && a !== this.parentNode) { if (parca[i](a)) i--; a = a.parentNode; } return i < 0; }); }
@@ -92,7 +93,8 @@ function kur(o = {}) {
       : ozel || [200, yol === '/publish/jobs' ? { ok: true, job: { id: 77 } } : yol === '/publish/media' ? { ok: true, url: 'https://m.ornek.test/a' } : { ok: true }];
     return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) });
   };
-  const c = { window: win, document: belge, location: loc, fetch, clearTimeout: () => {}, setTimeout: (f, ms) => (ms >= 5000 ? (zamanlar.push([f, ms]), 0) : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
+  belge.documentElement = yap('html');
+  const c = { getComputedStyle: () => ({ getPropertyValue: () => '' }), window: win, document: belge, location: loc, fetch, clearTimeout: () => {}, setTimeout: (f, ms) => (ms >= 5000 ? (zamanlar.push([f, ms]), 0) : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
   vm.createContext(c);
   vm.runInContext(YY, c);
   const kart = belge.getElementById('li-yayin');
@@ -247,6 +249,6 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
   assert.equal(r.kod, 'genel'); assert.equal(c.kodla(r.hata, r), 'Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene.');
 });
 
-test('?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm)', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f65', 'studyo-linkedin.js?v=f62', 'studyo-linkedin-yayin.js?v=f33']);
+test('?v: studyo-linkedin.css, .js ve -yayin.js TR + EN tek sürüm', () => {
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f66', 'studyo-linkedin.js?v=f63', 'studyo-linkedin-yayin.js?v=f34']);
 });

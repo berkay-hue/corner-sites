@@ -131,5 +131,5 @@ test('4.3: sektör kutusu kit ck-secim içinde, boş seçenek "Belirtme / Not se
 
 test('li2ux7 ?v: studyo.css f60, studyo-linkedin.js f59, .css f64, smc-ses.js f12', () => {
   for (const p of [...TR, ...EN]) { const s = oku(p); assert.ok(s.includes('/assets/studyo.css?v=f60"') && s.includes('/assets/smc-ses.js?v=f14"'), p); }
-  for (const p of ['index.html', 'en/index.html']) { const s = oku(p); assert.ok(s.includes('/assets/studyo-linkedin.js?v=f62"') && s.includes('/assets/studyo-linkedin.css?v=f65"'), p); }
+  for (const p of ['index.html', 'en/index.html']) { const s = oku(p); assert.ok(s.includes('/assets/studyo-linkedin.js?v=f63"') && s.includes('/assets/studyo-linkedin.css?v=f66"'), p); }
 });

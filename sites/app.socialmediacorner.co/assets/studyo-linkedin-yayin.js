@@ -306,16 +306,30 @@ function basla(){
   if(atla)atla.addEventListener('click',function(){if(kart.hidden)return;var az=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     try{h.focus({preventScroll:true})}catch(_f){h.focus()}if(kart.scrollIntoView)kart.scrollIntoView({block:'start',behavior:az?'auto':'smooth'})});
   /* dalga1a + dalga3a: birincil düğme ekrandayken "Paylaş ↓" gidecek yer göstermez, gizlenir. Kartın başı görünüp düğme aşağıda kaldıkça durur.
-     Üç birincilden biri görünür, gizli olan "ekranda değil" bildirir. Alttaki 112 px: alt gezinme (56) + düğmenin boyu.
+     İzlenen, kartın o anki [data-birincil] öğeleridir (paylaş, kuyrukta gör, yeniden aç, hesap bağla, hata kutusunun eylemi, metni kopyala);
+     gizli olan "ekranda değil" bildirir. Birincil eklenince, kalkınca ya da çerez bandı açılıp kapanınca gözlemci yeniden kurulur; ilk
+     bildirimi hepsini birlikte verir, arada durum değişmez. Alttaki 112 px: alt gezinme (56) + düğmenin boyu; üstüne bandın boyu.
      Odak "Paylaş ↓"daysa body'ye düşmez, kart başlığına geçer (sayfa kaymaz). */
   if(atla&&window.IntersectionObserver){
-    var gorBir=[],goz=new window.IntersectionObserver(function(l){
-      l.forEach(function(e){gorBir=gorBir.filter(function(x){return x!==e.target});if(e.isIntersecting)gorBir.push(e.target)});
-      if(!gorBir.length){atla.removeAttribute('data-kart-ekranda');return}
-      if(d.activeElement===atla)try{h.focus({preventScroll:true})}catch(_f){h.focus()}
-      atla.setAttribute('data-kart-ekranda','');
-    },{rootMargin:'0px 0px -112px 0px'});
-    [gb,kg,lr].forEach(function(x){goz.observe(x)});
+    var goz=null,gozL=[],gozPay=-1,gozZ=0,kok=d.documentElement;
+    var gozKur=function(){
+      var l=[].slice.call(kart.querySelectorAll('[data-birincil]')),pay=112+Math.ceil(parseFloat(getComputedStyle(kok).getPropertyValue('--cerez-h'))||0);
+      if(goz&&pay===gozPay&&l.length===gozL.length&&l.every(function(x,i){return x===gozL[i]}))return;
+      if(goz)goz.disconnect();gozL=l;gozPay=pay;
+      var gorBir=[];
+      goz=new window.IntersectionObserver(function(b){
+        b.forEach(function(e){gorBir=gorBir.filter(function(x){return x!==e.target});if(e.isIntersecting)gorBir.push(e.target)});
+        if(!gorBir.length){atla.removeAttribute('data-kart-ekranda');return}
+        if(d.activeElement===atla)try{h.focus({preventScroll:true})}catch(_f){h.focus()}
+        atla.setAttribute('data-kart-ekranda','');
+      },{rootMargin:'0px 0px -'+pay+'px 0px'});
+      l.forEach(function(x){goz.observe(x)});
+    };
+    gozKur();
+    if(window.MutationObserver){
+      new MutationObserver(gozKur).observe(kart,{childList:true,subtree:true,attributes:true,attributeFilter:['data-birincil']});
+      new MutationObserver(function(){clearTimeout(gozZ);gozZ=setTimeout(gozKur,150)}).observe(kok,{attributes:true,attributeFilter:['class','style']});
+    }
   }
 
   var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null,tarihH=false,tarihKutu=null,kutuBagli=null;

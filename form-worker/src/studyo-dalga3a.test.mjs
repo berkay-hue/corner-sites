@@ -13,22 +13,57 @@ const SAYFA = [['TR', oku('index.html')], ['EN', oku('en/index.html')]];
 /* bas'tan sonraki ilk { ile eşi arası */
 function kes(s, bas) { const a = s.indexOf(bas); assert.ok(a >= 0, bas); let i = s.indexOf('{', a), d = 0; for (; i < s.length; i++) { if (s[i] === '{') d++; else if (s[i] === '}' && !--d) break; } return s.slice(a, i + 1); }
 
-function gozcu() {
-  const D = { activeElement: null }, a = {}; let io;
+function gozcu(cerez = '') {
+  const D = { activeElement: null, documentElement: { cerez } }, a = {}, ios = [], mos = [], bekleyen = [];
   const atla = { setAttribute(k, v) { a[k] = v; }, removeAttribute(k) { delete a[k]; } };
-  const h = { focus(o) { D.activeElement = h; h.o = o; } }, kart = {}, gb = { ad: 'gb' }, kg = { ad: 'kg' }, lr = { ad: 'lr' };
-  class IO { constructor(f, s) { this.f = f; this.s = s; this.xs = []; io = this; } observe(x) { this.xs.push(x); } }
-  vm.runInNewContext(kes(YY, 'if(atla&&window.IntersectionObserver)'), { atla, window: { IntersectionObserver: IO }, d: D, h, kart, gb, kg, lr });
-  return { io, D, atla, h, kart, gb, kg, lr, gizli: () => 'data-kart-ekranda' in a, bildir: (...l) => io.f(l.map(([target, isIntersecting]) => ({ target, isIntersecting }))) };
+  const h = { focus(o) { D.activeElement = h; h.o = o; } }, dugme = (ad) => ({ ad });
+  const gb = dugme('gb'), kg = dugme('kg'), lr = dugme('lr'), hb = dugme('hb');
+  const kart = { birincil: [hb, gb, kg, lr], querySelectorAll(s) { assert.equal(s, '[data-birincil]'); return kart.birincil; } };
+  class IO { constructor(f, s) { this.f = f; this.s = s; this.xs = []; ios.push(this); } observe(x) { this.xs.push(x); } disconnect() { this.bitti = true; } }
+  class MO { constructor(f) { this.f = f; mos.push(this); } observe(x, o) { this.x = x; this.o = o; } }
+  vm.runInNewContext(kes(YY, 'if(atla&&window.IntersectionObserver)'), { atla, window: { IntersectionObserver: IO, MutationObserver: MO }, MutationObserver: MO, d: D, h, kart,
+    getComputedStyle: (e) => ({ getPropertyValue: (k) => (k === '--cerez-h' ? e.cerez : '') }), setTimeout: (f) => bekleyen.push(f), clearTimeout() { bekleyen.length = 0; } });
+  const son = () => ios.at(-1);
+  return { D, atla, h, kart, gb, kg, lr, hb, dugme, ios, son, gizli: () => 'data-kart-ekranda' in a,
+    bildir: (...l) => son().f(l.map(([target, isIntersecting]) => ({ target, isIntersecting }))),
+    kartDegisti() { mos.find((m) => m.x === kart).f(); },
+    bant(v) { D.documentElement.cerez = v; mos.find((m) => m.x === D.documentElement).f(); bekleyen.splice(0).forEach((f) => f()); }, mos };
 }
 
-test('1: kartın kendisi değil üç birincil düğme izlenir; alt pay alt gezinme + düğme boyu', () => {
+test('1: kartın kendisi değil bütün birincil düğmeleri izlenir ("Hesap bağla" dahil); alt pay alt gezinme + düğme boyu', () => {
   const g = gozcu();
-  assert.ok(g.io.xs.length === 3 && [g.gb, g.kg, g.lr].every((x) => g.io.xs.includes(x)) && !g.io.xs.includes(g.kart));
-  assert.equal(g.io.s.rootMargin, '0px 0px -112px 0px');
-  g.bildir([g.gb, false], [g.kg, false], [g.lr, false]); assert.equal(g.gizli(), false, 'düğme aşağıdayken "Paylaş ↓" durur');
+  assert.ok(g.son().xs.length === 4 && [g.hb, g.gb, g.kg, g.lr].every((x) => g.son().xs.includes(x)));
+  assert.equal(g.son().s.rootMargin, '0px 0px -112px 0px');
+  g.bildir([g.hb, false], [g.gb, false], [g.kg, false], [g.lr, false]); assert.equal(g.gizli(), false, 'düğme aşağıdayken "Paylaş ↓" durur');
+  g.bildir([g.hb, true]); assert.equal(g.gizli(), true, 'hesap bağlı değilken amber "Hesap bağla"dır');
+  g.bildir([g.hb, false]); assert.equal(g.gizli(), false, 'düğme ekrandan çıkınca döner');
   g.bildir([g.gb, true]); assert.equal(g.gizli(), true);
-  g.bildir([g.gb, false]); assert.equal(g.gizli(), false, 'düğme ekrandan çıkınca döner');
+});
+
+test('1: sonradan gelen birincil (hata kutusunda "Kuyrukta gör" / "Hesap bağla", "Metni kopyala") izlenir, kalkan bırakılır', () => {
+  /* karttaki her birincil aynı öznitelikle işaretlidir; gözlemci onu izler */
+  assert.match(YY, /if\(kuyrukta\)\{[^}]*setAttribute\('data-birincil',''\)/);
+  assert.match(YY, /if\(bagla\)\{[^}]*setAttribute\('data-birincil',''\)/);
+  assert.match(kes(YY, 'function kopyaDuzen('), /if\(ana\)x\.setAttribute\('data-birincil',''\);else x\.removeAttribute\('data-birincil'\)/);
+  assert.match(YY, /hb\.setAttribute\('data-birincil',''\)/);
+  for (const ad of ['Kuyrukta gör', 'Hesap bağla', 'Metni kopyala']) {
+    const g = gozcu(), y = g.dugme(ad), ilk = g.son();
+    const mo = g.mos.find((m) => m.x === g.kart).o;
+    assert.ok(mo.childList && mo.subtree && mo.attributeFilter.join() === 'data-birincil');
+    g.kartDegisti(); assert.equal(g.ios.length, 1, 'aynı küme: yeniden kurulmaz');
+    g.kart.birincil = [g.hb, y, g.gb, g.kg]; g.kartDegisti();
+    assert.ok(ilk.bitti && g.son() !== ilk && g.son().xs.includes(y) && !g.son().xs.includes(g.lr), ad);
+    g.bildir([g.hb, false], [y, true], [g.gb, false], [g.kg, false]); assert.equal(g.gizli(), true, ad);
+    /* kutu kalkınca eski düğme "ekranda" sayılı kalmaz; ilk bildirime dek durum değişmez */
+    g.kart.birincil = [g.hb, g.gb, g.kg, g.lr]; g.kartDegisti(); assert.equal(g.gizli(), true, 'arada yanıp sönmez');
+    g.bildir([g.hb, false], [g.gb, false], [g.kg, false], [g.lr, false]); assert.equal(g.gizli(), false, ad);
+  }
+});
+
+test('1: çerez bandı açıkken alt pay bandın boyunu da sayar; kapanınca 112 px\'e döner', () => {
+  const g = gozcu('143.4px'); assert.equal(g.son().s.rootMargin, '0px 0px -256px 0px');
+  g.bant('143.4px'); assert.equal(g.ios.length, 1);
+  g.bant(''); assert.equal(g.ios.length, 2); assert.ok(g.ios[0].bitti); assert.equal(g.son().s.rootMargin, '0px 0px -112px 0px'); assert.equal(g.son().xs.length, 4);
 });
 
 test('1: birincil değişirken (paylaşınca) sıra ne olursa olsun gizli kalır; odak body\'ye düşmez', () => {
