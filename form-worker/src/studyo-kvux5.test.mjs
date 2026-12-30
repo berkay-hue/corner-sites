@@ -170,7 +170,7 @@ test("İnceleme 1: tek birincil — tam kipte hata: formun düğmesi; kompakt ki
 });
 
 test("İnceleme 4: hata/duvar başlığının kaydırma payı kart üst boşluğu + simge + aralık (kart üst çubuğun altında kesik kalmaz)", () => {
-  for (const r of [V + "#d-hata>h2{scroll-margin-top:calc(var(--s6b) + var(--s8) + var(--s2b))}", V + "#d-duvar>h2{scroll-margin-top:calc(var(--s6) + var(--s8) + var(--s3))}"]) {
+  for (const r of [V + "#d-hata>h2{margin:0;scroll-margin-top:calc(var(--s6b) + var(--s8) + var(--s2b));", V + "#d-duvar>h2{margin:0;scroll-margin-top:calc(var(--s6) + var(--s8) + var(--s3));"]) {
     assert.equal(VC.split(r).length, 2, "tek kural: " + r);
     assert.ok(ustDuzey(VC, r.slice(0, r.indexOf("{"))), "üst düzeyde (her genişlikte)");
   }
@@ -185,9 +185,7 @@ test("İnceleme 4: hata/duvar başlığının kaydırma payı kart üst boşluğ
 });
 
 test("GR-G1 hata kartında eylem satırı sola hizalı (çekirdekteki ortalama kalkar), Görsel eşi", () => {
-  assert.equal(kural(VC, V + "#d-hata .st-hata-alt"), "width:100%;margin-top:var(--s1b)");
-  const i = VC.indexOf(V + "#d-hata .st-hata-alt{justify-content:flex-start;align-items:center}");
-  assert.ok(i > VC.indexOf(V + "#d-hata .st-hata-alt{width:100%"), "ilk kuraldan sonra");
+  assert.equal(kural(VC, V + "#d-hata .st-hata-alt"), "width:100%;margin-top:var(--s1b);justify-content:flex-start;align-items:center");
   assert.ok(GC.includes("body[data-studyo=gorsel] #d-hata .st-hata-alt{justify-content:flex-start;align-items:center}"));
 });
 
@@ -201,7 +199,7 @@ test("kvux5 kapsam: kvux2/kvux3 kuralları yerinde; satır içi stil yok", () =>
 
 test("kvux5 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f45">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f46">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });

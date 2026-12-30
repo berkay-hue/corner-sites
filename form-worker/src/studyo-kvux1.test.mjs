@@ -81,8 +81,9 @@ test("B1 #d-yuk: odak nötr (--sahne-odak üçlüsü), ray --yuzey-2 sahne çuku
   assert.ok(SAHNE.includes("--ck-focus:var(--sahne-odak)"));
 });
 
-test("B2 iskelet: TR + EN .isk isk-kutu ×4, .isk-izgara aria-busy; sahne eşlemesi; azaltılmış harekette ışıltı yok, yüksek karşıtlıkta çerçeve", () => {
-  const izgara = '<div class="isk-izgara" aria-busy="true"><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span><span class="isk isk-kutu"></span></div>';
+test("B2 iskelet (kv2ux10: bir kare + dört sahne satırı): TR + EN .yuk-isk aria-busy; sahne eşlemesi; azaltılmış harekette ışıltı yok, yüksek karşıtlıkta çerçeve", () => {
+  const satir = '<div class="isk-satir"><span class="isk isk-kutu"></span><div><span class="isk isk-sat o"></span><span class="isk isk-sat k"></span></div></div>';
+  const izgara = '<div class="yuk-isk" aria-busy="true"><span class="isk isk-kutu"></span><div>' + satir.repeat(4) + '</div></div>';
   for (const [ad, h] of [["video.html", TR], ["en/video.html", EN]]) {
     const y = h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"'));
     assert.ok(y.includes(izgara), ad);
@@ -91,10 +92,10 @@ test("B2 iskelet: TR + EN .isk isk-kutu ×4, .isk-izgara aria-busy; sahne eşlem
   assert.ok(YUK.includes("--iskelet:var(--renk-sahne-cukur)") && YUK.includes("--iskelet-parlak:var(--renk-sahne-hover)"));
   assert.match(SC, /\.isk\{[^}]*background:linear-gradient\(90deg,var\(--iskelet\) 0,var\(--iskelet-parlak\) 40%,var\(--iskelet\) 80%\)[^}]*animation:st-parla/);
   assert.match(SC, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.isk\{animation:none;background:var\(--iskelet\)\}/);
-  assert.match(VC, /@media \(forced-colors:active\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.isk-kutu\{background:Canvas;border:1px solid GrayText\}/);
-  // oran: 9:16 dört sütun, 1:1 / 4:5 kare oranı, 16:9 iki sütun
-  assert.match(VC, /#d-yuk \.isk-izgara\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(VC, /:has\(#o-169:checked\) #icerik #d-yuk \.isk-izgara\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(VC, /@media \(forced-colors:active\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.isk\{background:Canvas;border:1px solid GrayText\}/);
+  // oran: 9:16 dar kare sütunu, öteki oranlarda iki eş sütun
+  assert.match(VC, /#d-yuk \.yuk-isk\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
+  assert.match(VC, /:not\(:has\(#o-916:checked\)\) #icerik #d-yuk \.yuk-isk\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
   assert.match(VC, /:has\(#o-11:checked\) #icerik #d-yuk \.isk-kutu\{aspect-ratio:1\}/);
 });
 
@@ -130,7 +131,7 @@ test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-vi
     const h = readFileSync(p, "utf8");
     const t = h.match(/\/assets\/tokens\.css\?v=[a-z0-9]+/g) || [], v = h.match(/\/assets\/studyo-video\.css\?v=[a-z0-9]+/g) || [];
     if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f21"], p); tk++; }
-    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f45"], p); vd++; }
+    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f46"], p); vd++; }
   }
   assert.ok(tk >= 58, "tokens.css " + tk);
   assert.equal(vd, 2);
