@@ -51,7 +51,7 @@ test("aivideo.js: paylaş kartına aiUretim filmden (SmcAvPlatform.aiUretimMi) g
   assert.ok(KART.includes("c.AI=!!o.aiEtiketi;c.AIU=o.aiUretim===true;"));
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    assert.ok(h.indexOf("/assets/aivideo-platform.js?v=f2") < h.indexOf("/assets/aivideo.js?v=f98"), f);
+    assert.ok(h.indexOf("/assets/aivideo-platform.js?v=f2") < h.indexOf("/assets/aivideo.js?v=f99"), f);
   }
 });
 
@@ -120,7 +120,7 @@ test("kuyruk: TikTok/YouTube işinde ai_uretim varsa etiket kilitli, not görün
   assert.ok(KUYRUK.includes("ytOn.ai_uretim === true ? h('p', { class: 'ipucu kq-yt-aiu'"));
   for (const f of ["yayin-kuyrugu.html", "en/publish-queue.html"]) {
     const html = oku(f);
-    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f52"), f);
+    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f53"), f);
     assert.ok(!html.includes("studyo-kuyruk.js?v=f51"), f);
   }
   const kod = KUYRUK.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f5','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f25','kurgu-ses-ui.js':'f5','varlik.js':'f2','kutuphane-secici.js':'f5'},LZ={},LZB={};
 /* dalga2c: ola(true) yükleme sürerken (düğmesi beklemede), ola(false) modül gelince ya da gelmeyince */
 function tembel(ad,kap,cb,ola){
   if(LZ[ad]){cb(LZ[ad]);return}
@@ -625,7 +625,7 @@ function kirpNotKur(){
    başlığına (tabIndex=-1) geçer. Kart henüz kurulmadıysa (yayın modülü gelmedi) tek satır durum. */
 function yayinaGit(){
   var k=R.kr&&R.kr.querySelector('.kr-yayin'),h=k&&k.querySelector('.kr-yy-baslik');
-  if(!k||k.hidden||!h){S.durum(T('Yayınla kartı henüz hazır değil; birazdan tekrar dene.','The Publish card isn’t ready yet; try again in a moment.'));return}
+  if(!k||k.hidden||!h){S.durum(T('Yayınla kartı henüz hazır değil; birazdan yeniden dene.','The Publish card isn’t ready yet; try again in a moment.'));return}
   try{h.focus({preventScroll:true})}catch(e){h.focus()}
   if(k.scrollIntoView)k.scrollIntoView({block:'start',behavior:AZ?'auto':'smooth'});
 }
@@ -1735,10 +1735,10 @@ function stokHata(e){
   if(k==='login_required')return T('Görsel aramak için giriş yap.','Sign in to search images.');
   if(k==='email_unverified')return DOGRULA;
   if(k==='plan')return e.trial_used?DENEME_BITTI+'.':T('Görsel arama Pro ve Enterprise planlarında var.','Image search comes with the Pro and Enterprise plans.');
-  if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra tekrar dene.','This hour’s image search limit is reached; try again a little later.');
-  if(k==='limit')return e.scope==='global'?T('Görsel arama bugün çok yoğun. Biraz sonra tekrar dene.','Image search is very busy today. Try again a little later.'):T('Bugünkü görsel arama hakkın doldu; yarın yenilenir.','You’ve used today’s image searches; they renew tomorrow.');
+  if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra yeniden dene.','This hour’s image search limit is reached; try again a little later.');
+  if(k==='limit')return e.scope==='global'?T('Görsel arama bugün çok yoğun. Biraz sonra yeniden dene.','Image search is very busy today. Try again a little later.'):T('Bugünkü görsel arama hakkın doldu; yarın yenilenir.','You’ve used today’s image searches; they renew tomorrow.');
   if(k==='bad_input')return T('Aramayı 1 ile 100 karakter arasında yaz.','Keep the search between 1 and 100 characters.');
-  return T('Görseller yüklenemedi. Bağlantını kontrol edip tekrar dene.','Couldn’t load images. Check your connection and try again.');
+  return T('Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene.','Couldn’t load images. Check your connection and try again.');
 }
 /* stok seçici araması / ızgara / video seçimi Faz 11'de tembel kurgu-degis.js'e taşındı */
 /* kota yanıtı stock bilgisini getirir; durum değişince yalnız görsel satırları yeniden çizilir (yazılan metne dokunulmaz).
@@ -1779,7 +1779,7 @@ function otoNot(tur,m,ek){
 }
 function planBag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;return a}
 function otoTekrar(o){
-  var b=dugme('btn-cizgi btn-kucuk','tekrar',T('Tekrar dene','Try again'));
+  var b=dugme('btn-cizgi btn-kucuk','tekrar',T('Yeniden dene','Try again'));
   b.addEventListener('click',function(){
     if(!otoGecerli(o)||o.harciyor)return;o.bozuk={};
     var n=o.vid?vidAra(o):otoAra(o);if(n&&n.focus)n.focus();
@@ -1900,7 +1900,7 @@ function otoBitti(o,eklenen,olmadi){
   if(!otoGecerli(o))return;
   if(!olmadi){otoTemiz(o);if(eklenen)S.durum(T(kartAd(eklenen)+' görsel eklendi. İstersen değiştir ya da kaldır.','Images added to '+kartAd(eklenen)+'. You can change or remove them.'));return}
   var m=eklenen?T(kartAd(olmadi)+' görsel eklenemedi; fotoğraflar yüklenmedi.','Couldn’t add images to '+kartAd(olmadi)+'; the photos didn’t load.')
-    :T('Görseller yüklenemedi. Bağlantını kontrol edip tekrar dene.','Couldn’t load images. Check your connection and try again.');
+    :T('Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene.','Couldn’t load images. Check your connection and try again.');
   otoNot(eklenen?'uyari':'hata',m,otoTekrar(o));S.durum(m);
 }
 /* deneme: yalnız ilk kart/sahne; fotoğraf önce yüklenir (bozuk fotoğraf hakkı yakmasın), sonra S.stokHarca */
@@ -1932,7 +1932,7 @@ function otoDeneme(o){
   /* Tekrar dene: aynı fotoğraf nesnesi (aynı id yeniden harcanmaz) */
   if(o.secilen&&o.secilenIm){harca(o.secilen,o.secilenIm);return n}
   otoYukle(o,function(){return otoGecerli(o)},function(p,im){
-    if(!p){var e=T('Deneme görseli yüklenemedi. Bağlantını kontrol edip tekrar dene.','Couldn’t load the trial image. Check your connection and try again.');otoNot('hata',e,otoTekrar(o));S.durum(e);return}
+    if(!p){var e=T('Deneme görseli yüklenemedi. Bağlantını kontrol edip yeniden dene.','Couldn’t load the trial image. Check your connection and try again.');otoNot('hata',e,otoTekrar(o));S.durum(e);return}
     o.secilen=p;o.secilenIm=im;harca(p,im);
   },'',s);
   return n;
@@ -2424,7 +2424,7 @@ function aciklamaKur(arac){
 function onizlemeHatasi(det,sorun){
   var n=el('div','not not-hata kr-hata');n.setAttribute('role','alert');
   n.appendChild(el('span',null,T('Önizleme açılamadı; sahneleri aşağıda düz liste olarak görüyorsun.','The preview couldn’t open; the scenes are listed below as plain text.')));
-  var b=dugme('btn-cizgi btn-kucuk','tekrar',T('Tekrar dene','Try again'));
+  var b=dugme('btn-cizgi btn-kucuk','tekrar',T('Yeniden dene','Try again'));
   b.addEventListener('click',function(){
     try{kur(det);var y=$('#sb-yer');if(y){y.textContent='';y.hidden=true}n.remove();if(R.tuval)R.tuval.focus({preventScroll:true});otoKontrol()}
     catch(x){aracGeri();var kr=kok.querySelector('.kr');if(kr)kr.remove();var yer=kok.querySelector('.st-motor-yer');if(yer)yer.hidden=true;S.durum(T('Önizleme yine açılamadı.','The preview still couldn’t open.'))}

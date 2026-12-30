@@ -286,12 +286,12 @@ test("3 #yeni, #gecmis, ?taslak, ?ek, ?kutuphane: form yerine aynı kilit kartı
   assert.ok(!tt.istek.some((x) => x.includes("/publish/tiktok/creator")), "creator isteği yok");
   const ttNot = tt.kok.querySelectorAll(".ck-uyari--uyari").find((x) => x.textContent.startsWith("Otomatik paylaşım Pro planda."));
   assert.ok(ttNot && ttNot.textContent === "Otomatik paylaşım Pro planda. Planları gör", "TikTok kilit notu");
-  assert.ok(!gorunurDugmeler(tt.kok).includes("Tekrar dene"));
+  assert.ok(!gorunurDugmeler(tt.kok).includes("Yeniden dene"));
   // plan bu arada düştüyse (creator 403): aynı not, Tekrar dene yok
   const tt2 = kur({ plan: null, yazma403: true, hash: "#duzenle=45", isler: ttIs, platformlar: ["linkedin", "instagram", "tiktok"] }); await tt2.bekle();
   assert.ok(tt2.istek.some((x) => x.includes("/publish/tiktok/creator")));
   assert.ok(tt2.kok.querySelectorAll(".ck-uyari--uyari").some((x) => x.textContent === "Otomatik paylaşım Pro planda. Planları gör"), "creator 403 → kilit notu");
-  assert.ok(!gorunurDugmeler(tt2.kok).includes("Tekrar dene"));
+  assert.ok(!gorunurDugmeler(tt2.kok).includes("Yeniden dene"));
   // Pro: form açılır (değişmedi)
   const p = kur({ plan: null, hash: "#yeni" }); await p.bekle();
   assert.ok(p.kok.querySelector("form"));
@@ -366,7 +366,7 @@ test("4b doğrudan ayrıntı: plan bir kez liste yanıtından öğrenilir (paral
 });
 
 /* ---------- 5 ---------- */
-test("5 403 plan_required: formda 'Tekrar dene' yok + Planları gör (metin aynen); onayda bağlantı; sonra kilit oturumda kalır", async () => {
+test("5 403 plan_required: formda 'Yeniden dene' yok + Planları gör (metin aynen); onayda bağlantı; sonra kilit oturumda kalır", async () => {
   const k = kur({ plan: null, yazma403: true, hash: "#yeni" }); await k.bekle();
   const form = k.kok.querySelector("form");
   const metin = form.querySelector("#kq-metin"); metin.value = "Plan bu arada düştü.";
@@ -376,7 +376,7 @@ test("5 403 plan_required: formda 'Tekrar dene' yok + Planları gör (metin ayne
   const kutu = k.kok.querySelector(".bildirim-hata");
   assert.ok(kutu, "hata kutusu");
   assert.equal(kutu.textContent, "Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene. (Kod: plan_required) Planları gör");
-  assert.equal(kutu.querySelectorAll("button").length, 0, "Tekrar dene yok");
+  assert.equal(kutu.querySelectorAll("button").length, 0, "Yeniden dene yok");
   assert.equal(kutu.querySelector("a").getAttribute("href"), "/fiyatlar#pl-pro");
   // düğmeler pasif (aria-disabled + nedeni kutu); yeniden basınca istek atılmaz, mesaj yerinde kalır
   assert.equal(kutu.getAttribute("id"), "kq-form-plan");
@@ -429,7 +429,7 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f53"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");

@@ -120,7 +120,7 @@ test("sürücü: TR/EN parite — HATA, ADIM, MESAJ aynı anahtarlar, boş metin
 test("vpux24 U4.1: başlık alan kodların (e-posta, meşgul, ret, geçersiz istem) metni kısa, tek cümle ya da iki, TR/EN eşli; ProHata aynı metni taşır", () => {
   const BEK = {
     tr: { email_unverified: "Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.", pro_mesgul: "Aynı anda tek Pro video hazırlanabilir.",
-      refused: "Anlatımı değiştirip tekrar dene.", bad_input: "3 ile 2000 karakter arasında bir anlatım yaz." },
+      refused: "Anlatımı değiştirip yeniden dene.", bad_input: "3 ile 2000 karakter arasında bir anlatım yaz." },
     en: { email_unverified: "You can resend the verification email from Settings.", pro_mesgul: "Only one Pro video can be prepared at a time.",
       refused: "Change the description and try again.", bad_input: "Write a description between 3 and 2000 characters." },
   };
@@ -129,7 +129,7 @@ test("vpux24 U4.1: başlık alan kodların (e-posta, meşgul, ret, geçersiz ist
     assert.equal(S.ProHata(k, 409, null, dil === "en").metin, v);
   }
   // öteki kodların metni değişmedi (sınır/tavan/hak metinleri dahil)
-  assert.equal(S.HATA.tr.llm_busy, "Model şu anda yoğun. Birkaç dakika sonra tekrar dene.");
+  assert.equal(S.HATA.tr.llm_busy, "Model şu anda yoğun. Birkaç dakika sonra yeniden dene.");
   assert.equal(S.HATA.tr.pro_gunluk, "Bugünkü Pro video sınırına ulaştın. Sınırın her gece 00:00’da (Türkiye saati) sıfırlanır.");
   assert.equal(S.HATA.en.deneme_yok, "There is no free retry left for this job.");
 });

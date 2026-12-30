@@ -1,4 +1,4 @@
-/* aivideo-editore.js?v=f5 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
+/* aivideo-editore.js?v=f6 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
    UX bölüm 12 (DIS D09-2/3): ürün adları özel ad, TR ekler tipografik kesme işaretiyle tek kuralda (Editör’de, Editör’e, Kütüphane’ye);
    proje belgesine kaynak işareti (kaynak:'aivideo'; Editör listesinde "AI Video’dan aktarıldı" rozeti E7 editor.js'te bundan okunur).
    Pencere birincili mürekkep ck-btn--birincil KALIR (amber yalnız sayfanın tek data-ck-birincil'inde; avux/edux ayıklandı).
@@ -51,10 +51,10 @@ var METIN={
     gitmez:'Editör’de ayrı düzenlenemeyenler',gitmezL:['Sahne yazıları videoya işlenir: Editör’de görünür, yazı olarak değiştirilemez (üstüne yeni yazı ekleyebilirsin).','Animasyon, geçiş, kamera ve stil ayarları videoya işlenmiş gelir.','Müzik ve seslendirme ayrı iz olarak gelmez; videonun sesiyle birlikte gelir.'],
     kota:'Video Kütüphane kotandan düşer. Değişiklik için AI Video’ya dönüp yeniden aktarabilirsin.',tamam:'Aktar ve Editör’ü aç',iptal:'Vazgeç',
     disa:'Önce video dışa aktarılıyor; bitince Kütüphane’ye yüklenecek.',yukle:'Kütüphane’ye yükleniyor… %{y}',proje:'Editör projesi açılıyor…',acil:'Editör açılıyor…',
-    ag:'Bağlantı kurulamadı; tekrar dene.',oturum:'Oturumun sona ermiş; yeniden giriş yapıp tekrar dene.',kapali:'Kütüphane ya da Editör bu hesapta açık değil.',
+    ag:'Bağlantı kurulamadı; yeniden dene.',oturum:'Oturumun sona ermiş; giriş yapıp yeniden dene.',kapali:'Kütüphane ya da Editör bu hesapta açık değil.',
     plan:'Editör Pro planında. Planını yükseltip tekrar dene.',planB:'Planları gör',limit:'Editör proje sınırına ({max}) ulaştın; Editör’den eski bir projeyi silip tekrar dene.',
-    kota413:'Kütüphane kotan ya da dosya sınırı aşıldı. Kütüphane’den yer açıp tekrar dene ya da 720p ile dışa aktar.',genel:'Aktarım tamamlanamadı; tekrar dene.',
-    yuklendi:' Video Kütüphane’ne kaydedildi; tekrar denersen yeniden yüklenmez.',vazgecti:'Dışa aktarma bitmedi; aktarım yapılmadı.',uygun:'Bu proje Editör’e aktarılamıyor.'},
+    kota413:'Kütüphane kotan ya da dosya sınırı aşıldı. Kütüphane’den yer açıp tekrar dene ya da 720p ile dışa aktar.',genel:'Aktarım tamamlanamadı; yeniden dene.',
+    yuklendi:' Video Kütüphane’ne kaydedildi; yeniden denersen bir daha yüklenmez.',vazgecti:'Dışa aktarma bitmedi; aktarım yapılmadı.',uygun:'Bu proje Editör’e aktarılamıyor.'},
   en:{dugme:'Edit in Editor',aciklama:'Cut and reorder the scenes as separate clips in Editor.',kilitNot:'Editor is on the Pro plan: upgrade to cut and reorder scenes in Editor.',
     baslik:'Edit in Editor',giris:'The video is exported on this device, uploaded to your Library and opened as a new Editor project. Your AI Video project does not change.',
     gelen:'What comes across',gelenL:['Scene order: each scene is a separate clip ({n} scenes)','The length of every scene (total {s})','Ratio: {o}','Scene text, images and video clips: inside the video'],
@@ -146,7 +146,7 @@ function kur(o){
     var ad=adYap(s.film.baslik,'AI Video'),yukP;
     if(yuklu&&yuklu.blob===s.r.blob)yukP=Promise.resolve({ok:true,id:yuklu.id});
     else{durumYaz(yerlestir(M.yukle,{y:0}));var sy=-1;
-      yukP=modulAl('varlik.js','f1').then(function(){var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')return {ok:false,hata:{_s:0,error:'network'}};
+      yukP=modulAl('varlik.js','f2').then(function(){var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')return {ok:false,hata:{_s:0,error:'network'}};
         return X.yukle(kayitDosya(s.r.blob,s.r.uzanti),{ad:ad+'.'+(s.r.uzanti==='webm'?'webm':'mp4')},function(a,y){if(a!=='dosya')return;var p=Math.round((y||0)*100);if(Math.floor(p/25)===sy)return;sy=Math.floor(p/25);durumYaz(yerlestir(M.yukle,{y:p}))/* O4: %25 adımlarında (canlı bölge seyrek) */})},
         function(){return {ok:false,hata:{_s:0,error:'network'}}})}
     yukP.then(function(y){

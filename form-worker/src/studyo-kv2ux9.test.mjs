@@ -70,11 +70,11 @@ test("2) yapay zekâ yanıt vermediğinde ve süre dolduğunda kart ne olduğunu
   for (const en of [false, true]) {
     const a = hataKart("llm_fail", en);
     assert.equal(a.b, en ? "We couldn’t write the draft" : "Taslak yazılamadı"); assert.equal(a.m.hidden, false);
-    assert.equal(a.m.textContent, en ? "The AI didn’t respond. Your topic is still here; you can try again." : "Yapay zekâ yanıt vermedi. Konun duruyor; tekrar deneyebilirsin.");
+    assert.equal(a.m.textContent, en ? "The AI didn’t respond. Your topic is still here; you can try again." : "Yapay zekâ yanıt vermedi. Konun duruyor; yeniden deneyebilirsin.");
     assert.equal(a.k.kod, "llm_fail"); assert.equal(a.d.textContent, en ? "Try again · 1 credit" : "Tekrar dene · 1 hak");
     const z = hataKart("zaman", en);
     assert.equal(z.b, en ? "No response came back." : "Yanıt gelmedi."); assert.equal(z.m.hidden, false);
-    assert.equal(z.m.textContent, en ? "Your topic is still here; you can try again." : "Konun duruyor; tekrar deneyebilirsin."); assert.equal(z.k.kod, "timeout");
+    assert.equal(z.m.textContent, en ? "Your topic is still here; you can try again." : "Konun duruyor; yeniden deneyebilirsin."); assert.equal(z.k.kod, "timeout");
   }
 });
 
@@ -186,5 +186,5 @@ test("6) duvar ve hata çıkışı ile not düğmesi: 44 px, okunur kenar, ≤60
 
 test("?v: studyo-kabuk.js f76 ve studyo.css f58 bütün stüdyo sayfalarında (TR + EN)", () => {
   for (const h of ["index", "blog", "video", "gorsel", "en/index", "en/blog", "en/video", "en/visual"]) { const s = oku(h + ".html");
-    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f76"], h); assert.match(s, /studyo\.css\?v=f58"/, h); }
+    assert.deepEqual([...new Set(s.match(/studyo-kabuk\.js\?v=\w+/g))], ["studyo-kabuk.js?v=f77"], h); assert.match(s, /studyo\.css\?v=f58"/, h); }
 });

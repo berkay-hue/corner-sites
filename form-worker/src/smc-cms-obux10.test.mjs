@@ -108,7 +108,7 @@ const KILIT_M = ["Web sitene bağlan, blog yazıları planladığın gün ve saa
 const YAK_B = ["Otomatik blog yakında", "Blog autopilot is coming soon"];
 const YAK_M = ["Web sitene otomatik blog yazısı gönderme yakında açılıyor. Hesabın hazır; şimdilik Stüdyo’yu kullanmaya devam edebilirsin.", "Automatic blog posts to your website are coming soon. Your account is ready; for now you can keep using Studio."];
 
-test("1 A6.2 / G7.1 / E7.2: yüklenemedi → ck-durum--hata (ikon, h2 başlık, kodsuz metin, tek Tekrar dene, ayrı Kod satırı; kabuk biçimi)", async () => {
+test("1 A6.2 / G7.1 / E7.2: yüklenemedi → ck-durum--hata (ikon, h2 başlık, kodsuz metin, tek Yeniden dene, ayrı Kod satırı; kabuk biçimi)", async () => {
   const durumlar = [
     [{ _s: 500, ok: false, error: "server" }, "Sunucuda bir sorun oldu. Biraz sonra yeniden dene.", "Something went wrong on our side. Try again shortly.", "500 · server"],
     [{ _s: 0 }, "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.", "Couldn’t reach the server. Check your connection and retry.", "network"],
@@ -131,11 +131,11 @@ test("1 A6.2 / G7.1 / E7.2: yüklenemedi → ck-durum--hata (ikon, h2 başlık, 
     assert.equal(k.childNodes[4].textContent, (en ? "Code: " : "Kod: ") + kod);
     const d = dugmeler(k);
     assert.equal(d.length, 1, "en çok 1 eylem");
-    assert.deepEqual([d[0].tagName, d[0].className, d[0].textContent], ["BUTTON", "btn btn-cizgi", en ? "Try again" : "Tekrar dene"]);
+    assert.deepEqual([d[0].tagName, d[0].className, d[0].textContent], ["BUTTON", "btn btn-cizgi", en ? "Try again" : "Yeniden dene"]);
   }
 });
 
-test("2 G7.2: ilk yüklemede duyuru #cms-durum'dan (role=status, alert yok); Tekrar dene sonrası hata role=alert + odak yeni Tekrar dene'de; başarıda içerik", async () => {
+test("2 G7.2: ilk yüklemede duyuru #cms-durum'dan (role=status, alert yok); Yeniden dene sonrası hata role=alert + odak yeni Yeniden dene'de; başarıda içerik", async () => {
   const c = yukle();
   c.yanit = () => ({ _s: 500, error: "server" });
   await c.yukle(false);
@@ -150,7 +150,7 @@ test("2 G7.2: ilk yüklemede duyuru #cms-durum'dan (role=status, alert yok); Tek
   const k2 = KAPI(c);
   assert.equal(k2.getAttribute("role"), "alert", "kullanıcı eyleminden sonra alert");
   const t2 = dugmeler(k2)[0];
-  assert.equal(c.document.activeElement, t2, "odak yeni Tekrar dene'de");
+  assert.equal(c.document.activeElement, t2, "odak yeni Yeniden dene'de");
   /* yine Tekrar dene, bu kez başarı: hata kutusu gider, sayfa çizilir */
   c.yanit = () => ({ _s: 200, ok: true, providers: [WP], unsupported: [], sites: [], posts: [], limits: { sites: 1, used: 0, per_week_max: 3 }, quota: { lb_used: 0, lb_limit: 20 } });
   t2.click(); await bosalt();
@@ -158,7 +158,7 @@ test("2 G7.2: ilk yüklemede duyuru #cms-durum'dan (role=status, alert yok); Tek
   assert.equal(c.GV.sinifli("cms-bos").length, 1);
 });
 
-test("2b inceleme #5: Tekrar dene sonrası 403 → izin kartı role=alert, odak başlıkta; yakında (503) → odak başlıkta; odak gövde kabında kalmaz", async () => {
+test("2b inceleme #5: Yeniden dene sonrası 403 → izin kartı role=alert, odak başlıkta; yakında (503) → odak başlıkta; odak gövde kabında kalmaz", async () => {
   for (const [y, sinif, rol] of [[{ _s: 403, error: "forbidden" }, "sheet ck-durum ck-durum--izin cms-sayfa-durum", "alert"], [{ _s: 503, error: "not_ready" }, "sheet ck-durum cms-sayfa-durum", null]]) {
     const c = yukle();
     c.yanit = () => ({ _s: 500, error: "server" });
@@ -366,11 +366,11 @@ test("10 ?v: cms.js f35, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f4
   for (const u of html) {
     const h = readFileSync(u, "utf8");
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(2\d|3[0-3])"|\/assets\/cms\.css\?v=f(1\d|20)"|\/assets\/studyo-blog\.css\?v=f(3\d|4[0-7])"/, String(u));
-    js += (h.match(/\/assets\/cms\.js\?v=f44"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f45"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f44" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f45" defer></script>'), p);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f44"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f56"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f45"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f56"/);
 });

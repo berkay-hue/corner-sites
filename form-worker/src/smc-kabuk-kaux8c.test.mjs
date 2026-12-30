@@ -135,7 +135,7 @@ test("3a) ödeme dönüşü (bekliyor, 20 sn) ve hatadan sonraki viral sorusu pa
   const h = sayfa(), p = h.vir.al(); h.kota()[0].red(new TypeError("ag")); await dur(); h.kota()[1].red(new TypeError("ag")); assert.equal(await p, null); h.vir.al(); assert.equal(h.kota().length, 3);
 });
 
-test("3b) kabuğun sonraki sorguları (Tekrar dene, çevrimiçi, dönüş) paylaşım açıkken de her seferinde yeni istek", async () => {
+test("3b) kabuğun sonraki sorguları (Yeniden dene, çevrimiçi, dönüş) paylaşım açıkken de her seferinde yeni istek", async () => {
   const s = sayfa(); s.k(); s.kota()[0].ok(yanit(200, KOTA)); await dur(); s.k(); s.k(); assert.equal(s.kota().length, 3);
 });
 
@@ -143,7 +143,7 @@ test("3b) kabuğun sonraki sorguları (Tekrar dene, çevrimiçi, dönüş) payla
 const HTML = (() => { const l = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) l.push(p); } }; gez(""); return l; })();
 test("4a) paylaşım AI Video TR + EN'de (kaux8d: hak hapı olan öteki Stüdyo sayfalarında da); değişen betikler iki dilde aynı sürümde, kapı hepsinden önce", () => {
   assert.deepEqual(HTML.filter((p) => /data-erken="[^"]*paylas/.test(oku(p))), HTML.filter((p) => { const h = oku(p); return h.includes("/assets/studyo-kabuk.js?v=") && h.includes("id=\"hak\""); }));
-  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); for (const v of ["aivideo-ozel.js?v=f16", "aivideo-viral.js?v=f16", "aivideo-vp-kapi.js?v=p102", "hak-cip.js?v=f43"]) assert.ok(h.indexOf("/assets/giris-kapisi.js?v=g10") < h.indexOf("/assets/" + v), p + " " + v); }
+  for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); for (const v of ["aivideo-ozel.js?v=f16", "aivideo-viral.js?v=f17", "aivideo-vp-kapi.js?v=p103", "hak-cip.js?v=f44"]) assert.ok(h.indexOf("/assets/giris-kapisi.js?v=g10") < h.indexOf("/assets/" + v), p + " " + v); }
 });
 
 const hcAnon = (yerel, ek = {}) => { const c = { localStorage: depo(yerel, ek.yazilmaz), Uint8Array, Array, crypto: "crypto" in ek ? ek.crypto : globalThis.crypto }; vm.runInNewContext(kes(HC, "var YED;", "}}return a}") + "\nthis.anon=anon;", c); return c; };

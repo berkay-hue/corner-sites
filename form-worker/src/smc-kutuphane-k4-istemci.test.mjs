@@ -319,7 +319,7 @@ test("d1) taşı: yerel logo + kitte logo yok → bir kez sorulur; düğmesiz hi
   /* Taşı düğmesi: yükle + TAM YAZIM PUT (koyu logo ve font korunur) */
   const [evet] = kut[0].dugmeler(); assert.equal(evet.textContent, "Kütüphaneye taşı");
   evet.click(); await bekle(10);
-  assert.deepEqual(z.moduller, ["varlik.js?v=f1"]);
+  assert.deepEqual(z.moduller, ["varlik.js?v=f2"]);
   assert.equal(yuklenen.length, 1); assert.equal(yuklenen[0][0], taslak.logo); assert.equal(yuklenen[0][1].logo, true);
   const put = z.istekler.find((i) => i.yontem === "PUT");
   assert.deepEqual(put.govde, { logo_id: 77, logo_koyu_id: 5, renkler: [], font_baslik: "serif", font_govde: null });
@@ -435,11 +435,11 @@ test("c7) kitBagla varlik-kit.js'yi yalnız kütüphane bayrağı açıkken yük
     const d = belge("tr"), yuk = [], bag = [];
     const w = { smcHak: hak, ckModulAl(a, v) { yuk.push(a + "?v=" + v); w.smcKit = { aiBagla: (c) => bag.push(c) }; return Promise.resolve() } };
     const c = { o: { renk: { girdiler: [{ value: "#000000" }] } } };
-    vm.runInNewContext(govde + ";kitBagla(c);", { w, d, c, Promise, KIT_V: "f9", EN: false, aiAcik: () => true, logoDogrula() {}, sonTaslaklar() {}, duyur() {} });
+    vm.runInNewContext(govde + ";kitBagla(c);", { w, d, c, Promise, KIT_V: "f10", EN: false, aiAcik: () => true, logoDogrula() {}, sonTaslaklar() {}, duyur() {} });
     return { d, yuk, bag, c };
   };
   const a = kur({ kutuphane: { acik: true } }); await bekle();
-  assert.deepEqual(a.yuk, ["varlik-kit.js?v=f9"]); assert.equal(a.bag.length, 1); assert.deepEqual(a.c.ilk, ["#000000"]);
+  assert.deepEqual(a.yuk, ["varlik-kit.js?v=f10"]); assert.equal(a.bag.length, 1); assert.deepEqual(a.c.ilk, ["#000000"]);
   const b = kur({ kutuphane: { acik: false } }); await bekle();
   assert.deepEqual(b.yuk, [], "bayrak kapalı → modül yüklenmez");
   assert.equal((b.d._l["smc:kutuphane"] || []).length, 0, "dinleyici de kurulmaz");
@@ -452,7 +452,7 @@ test("c7) kitBagla varlik-kit.js'yi yalnız kütüphane bayrağı açıkken yük
   for (const hak of [undefined, {}]) {
     const u = kur(hak); await bekle(); assert.deepEqual(u.yuk, []);
     u.d.olay("smc:kutuphane", { acik: true }); await bekle();
-    assert.deepEqual(u.yuk, ["varlik-kit.js?v=f9"], "smcHak henüz yok → olay true ile yüklenir");
+    assert.deepEqual(u.yuk, ["varlik-kit.js?v=f10"], "smcHak henüz yok → olay true ile yüklenir");
   }
 });
 
@@ -462,10 +462,10 @@ test("c6) aivideo.js bağı: tek satırlık kitBagla, aiAcik arkasında, ilk ren
   assert.match(b, /^function kitBagla\(c\)\{if\(!aiAcik\(\)\)return;c\.ilk=c\.o\.renk\.girdiler\.map/);
   assert.ok(b.includes("Y('varlik-kit.js',KIT_V)") && b.includes("K.aiBagla(c)"));
   assert.ok(!/fetch\(/.test(b), "aivideo.js kit için ağa çıkmaz");
-  assert.match(AV, /var KIT_V='f9';function kitBagla/);
+  assert.match(AV, /var KIT_V='f10';function kitBagla/);
   assert.ok(AV.includes("f.appendChild(ak.kok);kitBagla({o:o,s:s,sonK:sonK,f:f,ay:ay});"));
   assert.equal((AV.match(/kitBagla\(/g) || []).length, 2, "tanım + tek çağrı");
-  assert.match(KIT_SRC, /^\/\* varlik-kit\.js\?v=f9 /, "KIT_V dosya sürümüyle aynı");
+  assert.match(KIT_SRC, /^\/\* varlik-kit\.js\?v=f10 /, "KIT_V dosya sürümüyle aynı");
 });
 
 /* ---------- e) studyo-kurgu-ek.js markaKur ---------- */
@@ -475,7 +475,7 @@ function kurguOrtam({ kd, marka = {}, kit = { logo_id: 31 }, durum = "acik" } = 
   const smcKit = { yukle: () => { yuk.push(1); return Promise.resolve({ durum, kit }) } };
   class Image { set src(u) { this._s = u; this.naturalWidth = 10; setTimeout(() => this.onload && this.onload(), 0) } get src() { return this._s } }
   const window = { ckModulAl: (a, v) => { window.yuklenen = a + "?v=" + v; window.smcKit = smcKit; return Promise.resolve() }, yuklenen: null };
-  const kod = "var KN=null,KD=false,KIT_V='f9';var MY={},MBEK={};" + kes(EK, "function kitDoldur(") + kes(EK, "function markaBirak(") + kes(EK, "function markaVarlik(") + "\nthis.kitDoldur=kitDoldur;this.markaVarlik=markaVarlik;this.MBEK=MBEK;this.KNal=function(){return KN};this.KNkur=function(k){KN=k}";
+  const kod = "var KN=null,KD=false,KIT_V='f10';var MY={},MBEK={};" + kes(EK, "function kitDoldur(") + kes(EK, "function markaBirak(") + kes(EK, "function markaVarlik(") + "\nthis.kitDoldur=kitDoldur;this.markaVarlik=markaVarlik;this.MBEK=MBEK;this.KNal=function(){return KN};this.KNkur=function(k){KN=k}";
   const g = { ctx, d: doc, window, Image, URL: { revokeObjectURL() {} }, Promise, setTimeout, T: (a) => a, guncelle: () => {}, markaYokMetni: () => "yok", S: { durum: (m) => durumlar.push(m), toast() {} } };
   vm.runInNewContext(kod, g);
   const kn = new E("p", doc); kn.hidden = true; g.KNkur(kn);
@@ -495,9 +495,9 @@ test("e1) markaKur: kutDurum false → eski akış (modül yüklenmez, ağ yok);
   assert.equal(c.window.yuklenen, null);
 });
 
-test("e2) markaKur: kutDurum true + boş logo → kit logosu (varlik-kit.js?v=f9), not görünür, kayıt bayrağı; kit yok/404 → sessiz", async () => {
+test("e2) markaKur: kutDurum true + boş logo → kit logosu (varlik-kit.js?v=f10), not görünür, kayıt bayrağı; kit yok/404 → sessiz", async () => {
   const a = kurguOrtam({ kd: true }); a.g.kitDoldur(); await bekle(15);
-  assert.equal(a.window.yuklenen, "varlik-kit.js?v=f9");
+  assert.equal(a.window.yuklenen, "varlik-kit.js?v=f10");
   assert.deepEqual(a.src, [31]); assert.equal(a.marka.logoVarlik, 31); assert.equal(a.marka.logoKit, true);
   assert.equal(a.marka.logoAd, "Marka kiti"); assert.equal(a.kn.hidden, false);
   assert.deepEqual(a.durumlar, [], "geri yükleme gibi sessiz (toast/durum yok)");
@@ -545,13 +545,13 @@ test("e5) markaKur metni: not TR/EN eş ve 'değiştir' Kütüphane kartına gid
 test("f1) ?v: Kütüphane sayfaları varlik-kit f1 + varlik-sayfa f7 (K2) + varlik.css f4; ai-video aivideo f39; 4 stüdyo sayfası kurgu-ek f9", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const H = oku(p);
-    const a = H.indexOf('/assets/varlik.js?v=f1"'), b = H.indexOf('<script src="/assets/varlik-kit.js?v=f9" defer></script>'), c = H.indexOf('/assets/varlik-sayfa.js?v=f58"');
+    const a = H.indexOf('/assets/varlik.js?v=f2"'), b = H.indexOf('<script src="/assets/varlik-kit.js?v=f10" defer></script>'), c = H.indexOf('/assets/varlik-sayfa.js?v=f58"');
     assert.ok(a > 0 && b > a && c > b, p + ": varlik → varlik-kit → varlik-sayfa");
     assert.ok(H.includes('href="/assets/varlik.css?v=f51"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo.js?v=f98"'), p);
-  for (const p of ["gorsel.html", "video.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes('/assets/studyo-kurgu-ek.js?v=f46"'), p);
-  assert.match(EK, /KIT_V='f9'/);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo.js?v=f99"'), p);
+  for (const p of ["gorsel.html", "video.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes('/assets/studyo-kurgu-ek.js?v=f47"'), p);
+  assert.match(EK, /KIT_V='f10'/);
 });
 
 test("f2) Kütüphane kartı: CSP uyumu (innerHTML/confirm/alert/satır içi stil yok), TR/EN eş metinler", () => {

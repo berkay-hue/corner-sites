@@ -75,7 +75,7 @@ var HATA={
   changed:T('Bu gönderi başka bir ekranda değişti, o yüzden onaylanmadı. Güncel hâline kuyrukta bak.','This post was changed on another screen, so it wasn’t approved. Check the current version in the queue.'),
   state:T('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.','The status of this post changed in the meantime. Refresh to see the current version.'),
   limit:T('Kuyrukta en çok 100 açık gönderi olabilir. Önce bazılarını yayınla ya da iptal et.','The queue can hold at most 100 open posts. Publish or cancel some first.'),
-  rid:T('Bu istek daha önce kullanıldı. Formu yeniden açıp tekrar dene.','This request was already used. Reopen the form and try again.'),
+  rid:T('Bu istek daha önce kullanıldı. Formu kapatıp aç, sonra yeniden dene.','This request was already used. Reopen the form and try again.'),
   duplicate:T('Bu metin bu hesapta zaten planlı ya da yayınlanmış.','This text is already scheduled or published on this account.'),
   not_connected:T('Bağlı LinkedIn hesabı yok. Önce hesabını bağla.','No LinkedIn account is connected. Connect your account first.'),
   body:T('Gönderi metni boş olamaz.','The post text cannot be empty.'),
@@ -88,15 +88,15 @@ var HATA={
   reconnect_required:T('Bu hesabın paylaşım izni yok. Hesabı yeniden bağla.','This account has no posting permission. Reconnect the account.'),
   network:T('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.','Could not connect. Check your connection and try again.'),
   email_unverified:DOGRULA,
-  li_opts:T('LinkedIn medya ayarları geçersiz. Medyayı yeniden ekleyip tekrar dene.','The LinkedIn media settings are invalid. Attach the media again and retry.'),
+  li_opts:T('LinkedIn medya ayarları geçersiz. Medyayı kaldırıp ekle, sonra yeniden dene.','The LinkedIn media settings are invalid. Attach the media again and retry.'),
   li_title:T('PDF belge başlığı geçersiz: metnin ilk satırı 1–200 karakter olmalı, < ve > içermemeli.','The PDF document title is invalid: the first line of the text must be 1–200 characters without < or >.'),
   li_items:T('Çoklu görsel gönderisi 2–10 görsel ister.','A multi-image post needs 2–10 images.'),
-  media_url:T('Medya bağlantısı geçersiz. Medyayı yeniden ekleyip tekrar dene.','The media link is invalid. Attach the media again and retry.'),
+  media_url:T('Medya bağlantısı geçersiz. Medyayı kaldırıp ekle, sonra yeniden dene.','The media link is invalid. Attach the media again and retry.'),
   media_type:T('Bu medya türü LinkedIn’de desteklenmiyor.','This media type is not supported on LinkedIn.'),
   size:T('Medya dosyası 25 MB sınırını aşıyor. Daha küçük bir dosya kullan ya da “Kendin paylaş”ı seç.','The media file is over the 25 MB limit. Use a smaller file or choose “Post yourself”.'),
   rate:T('Bugünkü medya yükleme sınırına ulaştın. Yarın yeniden dene ya da “Kendin paylaş”ı seç.','You reached today’s media upload limit. Try again tomorrow or choose “Post yourself”.'),
   ek_yok:T('Ek dosya bu tarayıcıda bulunamadı. Medyayı yeniden ekle ya da kaldır.','The attachment was not found in this browser. Attach the media again or remove it.'),
-  hazirla:T('Medya hazırlanamadı. Tekrar dene; olmazsa “Kendin paylaş”ı seç.','The media could not be prepared. Try again; if it still fails, choose “Post yourself”.')
+  hazirla:T('Medya hazırlanamadı. Yeniden dene; olmazsa “Kendin paylaş”ı seç.','The media could not be prepared. Try again; if it still fails, choose “Post yourself”.')
 };
 /* yalin: HTTP kodu metne eklenmez (L6 hata kutusu kodu ayrı ck-durum__kod satırında gösterir) */
 function hataMetni(kod,durum,yalin){
@@ -422,7 +422,7 @@ function basla(){
     if(x.kod==='run_at'&&!alanda)tarihKutu=function(){if(tek)mp.textContent=tek;else sonucSil()};
     var kd=el('p','ck-durum__kod',T('Kod: ','Code: ')+kodYaz(x));g.appendChild(kd);
     var a=yolBag(x.kod),ac=x.asama==='ac'||x.asama==='medya';
-    if(!a&&ac&&tekrarMi(x)){a=dugme('btn-cizgi btn-kucuk li-yy-tekrar',null,T('Tekrar dene','Try again'));
+    if(!a&&ac&&tekrarMi(x)){a=dugme('btn-cizgi btn-kucuk li-yy-tekrar',null,T('Yeniden dene','Try again'));
       /* kutu yeniden kurulurken odak kaybolmasın: düğme silinmeden önce birincile geçer (meşgulken aria-busy okur) */
       a.addEventListener('click',function(){if(is||!otoMu())return;hataYaz('');gb.focus();otoPaylas()})}
     else if(!a&&(!ac||x.kod==='duplicate'))a=kuyrukBag();
@@ -895,7 +895,7 @@ function basla(){
         :kod==='network'?T('Geri alınamadı: bağlantı kurulamadı.','Couldn’t undo: no connection.')
         :tk?T('Geri alınamadı: bir sorun oldu.','Couldn’t undo: something went wrong.')
         :T('Geri alınamadı. ','Couldn’t undo. ')+hataMetni(kod,y.status,true);
-      toastAc({tur:'hata',metin:m,eylem:tk?T('Tekrar dene','Try again'):KUYRUK_AD,
+      toastAc({tur:'hata',metin:m,eylem:tk?T('Yeniden dene','Try again'):KUYRUK_AD,
         eylemFn:tk?function(){iptal(jid)}:function(){location.href=KUYRUK}});
     });
   }

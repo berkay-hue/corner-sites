@@ -115,14 +115,14 @@ function hataGoster(bilgi){
   else if(k==='seo_limit'){b=T('Bugünkü analiz hakkın doldu','You’ve used today’s analyses');m=T('Günde '+(e.limit||'')+' SEO analizi yapabilirsin; hakların yarın yenilenir. Daha fazlası için planını yükseltebilirsin.','Your plan includes '+(e.limit||'')+' SEO analyses a day; they renew tomorrow. Upgrade your plan for more.');aks.push(['a',T('Planları gör','See plans'),PLAN,true]);tekrar=false}
   else if(k==='trial_ended'){b=T('Deneme süren bitti','Your trial has ended');m=T('SEO analizine devam etmek için bir plan seç.','Choose a plan to keep using SEO analysis.');aks.push(['a',T('Planları gör','See plans'),PLAN,true]);tekrar=false}
   else if(k==='email_unverified'){b=T('E-posta adresin doğrulanmadı','Your email isn’t verified');m=DOGRULA;aks.push(['a',T('Ayarlar sayfasına git','Go to Settings'),HESAP,true]);tekrar=false}
-  else if(k==='bad_url'){b=T('Bu adres analiz edilemiyor','This address can’t be analysed');m=URL_NEDEN[e.reason]||T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
+  else if(k==='bad_url'){b=T('Bu adres analiz edilemiyor','This address can’t be analysed');m=URL_NEDEN[e.reason]||T('Adresi kontrol edip yeniden dene.','Check the address and try again.')}
   else if(k==='fetch_failed'){b=T('Sayfa okunamadı','We couldn’t read the page');m=cekNeden(e.reason)+' '+hakNotu(e)}
-  else if(k==='llm_busy'||k==='llm_limit'){b=T('Yapay zekâ şu an yoğun','The AI is busy right now');m=T('Birkaç dakika sonra tekrar dene.','Try again in a few minutes.')+' '+hakNotu(e)}
+  else if(k==='llm_busy'||k==='llm_limit'){b=T('Yapay zekâ şu an yoğun','The AI is busy right now');m=T('Birkaç dakika sonra yeniden dene.','Try again in a few minutes.')+' '+hakNotu(e)}
   else if(k==='refused'){b=T('Bu sayfa için öneri üretilemedi','We couldn’t write suggestions for this page');m=T('Yapay zekâ bu içerik için yanıt vermedi. Başka bir sayfa dene.','The AI declined this content. Try another page.')+' '+hakNotu(e)}
-  else if(k==='zaman'){b=T('Analiz çok uzun sürdü','The analysis took too long');m=T('Bağlantı zaman aşımına uğradı. Tekrar dene.','The connection timed out. Please try again.')}
-  else if(k==='ag'){b=T('Bağlantı kurulamadı','Couldn’t connect');m=T('İnternet bağlantını kontrol edip tekrar dene.','Check your internet connection and try again.')}
-  else if(k==='too_large'||k==='bad_input'){b=T('İstek geçersiz','Invalid request');m=T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
-  else{b=T('Bir şeyler ters gitti','Something went wrong');m=T('Analiz tamamlanamadı. Biraz sonra tekrar dene.','The analysis couldn’t finish. Please try again shortly.');
+  else if(k==='zaman'){b=T('Analiz çok uzun sürdü','The analysis took too long');m=T('Bağlantı zaman aşımına uğradı. Yeniden dene.','The connection timed out. Please try again.')}
+  else if(k==='ag'){b=T('Bağlantı kurulamadı','Couldn’t connect');m=T('İnternet bağlantını kontrol edip yeniden dene.','Check your internet connection and try again.')}
+  else if(k==='too_large'||k==='bad_input'){b=T('İstek geçersiz','Invalid request');m=T('Adresi kontrol edip yeniden dene.','Check the address and try again.')}
+  else{b=T('Bir şeyler ters gitti','Something went wrong');m=T('Analiz tamamlanamadı. Biraz sonra yeniden dene.','The analysis couldn’t finish. Please try again shortly.');
     if(k==='llm_fail'&&typeof e.charged==='boolean')m+=' '+hakNotu(e)}
   /* Faz 10 (C): HTTP kodu varsa metin ortak window.ckHata ile "… (Kod: 500)" / "(Code: 500)"; tekrar edilebilir hatada mesaj +
      "Tekrar dene" ortak ckHata.satir ile (TEKRARSIZ 400/401/403/404/422'de düğme yok). ckHata yoksa yerel düğme. */
@@ -132,7 +132,7 @@ function hataGoster(bilgi){
   if(tekrar&&H&&H.satir){mp.textContent='';mp.hidden=true;
     var hs=H.satir(a,{mesaj:m,kod:e.durum||0,tekrar:function(){gonder()},dil:dl}),
       tb=hs&&hs.querySelector('.ck-hata-tekrar');if(tb)tb.className='btn btn-cizgi ck-hata-tekrar'}
-  else if(tekrar){var t=el('button','btn btn-cizgi',T('Tekrar dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
+  else if(tekrar){var t=el('button','btn btn-cizgi',T('Yeniden dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
   var birincil=false;
   aks.forEach(function(x){var ana=x[3]&&!birincil,l=el('a','btn '+(ana?'btn-ana':'btn-cizgi'),x[1]);if(ana){birincil=true;l.setAttribute('data-birincil','')}l.href=x[2];a.appendChild(l)});
   if(k==='bad_url'){var dz=el('button','btn btn-cizgi',T('Adresi düzelt','Edit the address'));dz.type='button';dz.addEventListener('click',function(){inp.focus();inp.select()});a.appendChild(dz)}

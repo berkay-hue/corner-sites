@@ -594,8 +594,8 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
     ["kutuphane.html", "varlik-yayin.js", "f2"], ["en/library.html", "varlik-yayin.js", "f2"],
     ["kutuphane.html", "varlik-sayfa.js", "f58"], ["en/library.html", "varlik-sayfa.js", "f58"],
     ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m5"], ["en/publish-queue.html", "studyo-medya-sec.js", "m5"],
-    ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f52"], ["en/publish-queue.html", "studyo-kuyruk.js", "f52"],
-    ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f49"]),
+    ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f53"], ["en/publish-queue.html", "studyo-kuyruk.js", "f53"],
+    ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f50"]),
   ];
   for (const [s, dosya, v] of bekl) {
     const h = oku(s);
@@ -608,6 +608,6 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
     assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f58"), s);
     assert.match(h, /<script src="\/assets\/varlik-yayin\.js\?v=f2" defer><\/script>/);
   }
-  assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f1', 'varlik-yayin\.js': 'f2' \}/);
+  assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f2', 'varlik-yayin\.js': 'f2' \}/);
   for (const [ad, src] of [["varlik-yayin.js", VY_SRC], ["medya-sec", MS_SRC], ["varlik-sayfa", SAYFA]]) assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|outerHTML/, ad);
 });

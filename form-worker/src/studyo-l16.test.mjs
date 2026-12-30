@@ -337,8 +337,8 @@ test("?v: smc-ses.js f12 (12 sayfa), studyo-kabuk.js f46 her HTML'de, studyo-lin
   const say = { ses: 0, kabuk: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f12", p); say.ses++; }
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f13", p); say.ses++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f77", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f64", p); say.licss++; }
   }
   assert.equal(say.ses, 12);

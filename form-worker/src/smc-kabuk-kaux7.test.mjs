@@ -226,7 +226,8 @@ test("5) Sunucu 403 email_unverified, Ayarlar doğrulama kutusu metni ve hak/öd
   for (const p of ["hesap/ayarlar.html", "en/hesap/settings.html"]) assert.ok(oku(p).includes('<div class="bildirim bildirim-uyari" id="a-dogrula" role="status" hidden></div>'), p);
   /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
      hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "studyo-kabuk.js": ["60fa349c061b75c7", K], "smc-hesap.js": ["878965080635a8b5", J] };
+  // dalga1d: studyo-kabuk.js özeti yalnız "…tekrar deneyebilirsin." → "…yeniden deneyebilirsin." için yenilendi; hak, ödeme ve yasal cümleler bayt bayt aynı
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "studyo-kabuk.js": ["c99a2897143d5ac2", K], "smc-hesap.js": ["878965080635a8b5", J] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad);
 });
 
@@ -235,7 +236,7 @@ test("6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "studyo-kabuk.js": ["f76", 20], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43] };
+  const V = { "studyo-kabuk.js": ["f77", 20], "smc-hesap.js": ["f118", 33], "ust-hesap.js": ["f56", 43] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -243,5 +244,5 @@ test("6) ?v: studyo-kabuk.js f68 (20), smc-hesap.js f111 (33), ust-hesap.js f47 
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["index.html", "en/index.html"], ["video.html", "en/video.html"], ["gorsel.html", "en/visual.html"], ["hesap/ayarlar.html", "en/hesap/settings.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f55" defer'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f56" defer'), x);
 });

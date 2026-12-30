@@ -201,16 +201,16 @@ function refineHata(h){
   if(k==='login_required')return S.DUVAR.giris.b;
   if(k==='trial_ended')return S.DUVAR.deneme.h+'.';
   if(k==='limit')return h.scope==='global'?S.DUVAR.global.b:S.SINIR;
-  if(k==='bad_input'&&/^voice/.test(f)){try{if(window.SMCSes&&SMCSes.sunucuHata)SMCSes.sunucuHata()}catch(e){}return T('Marka sesi kabul edilmedi. Profili düzenleyip tekrar dene.','Your brand voice wasn’t accepted. Edit the profile and try again.')}
+  if(k==='bad_input'&&/^voice/.test(f)){try{if(window.SMCSes&&SMCSes.sunucuHata)SMCSes.sunucuHata()}catch(e){}return T('Marka sesi kabul edilmedi. Profili düzenleyip yeniden dene.','Your brand voice wasn’t accepted. Edit the profile and try again.')}
   if(k==='bad_input'&&f==='text')return REELS?T('Ekran metni düzenlenemedi; 1–80 karakter olmalı.','The on-screen text couldn’t be edited; it must be 1–80 characters.'):T('Metin düzenlenemedi; 1–2.200 karakter olmalı.','The text couldn’t be edited; it must be 1–2,200 characters.');
   if(k==='bad_input'&&f==='say')return T('Konuşma satırı düzenlenemedi; 1–200 karakter olmalı.','The spoken line couldn’t be edited; it must be 1–200 characters.');
   if(k==='bad_input'&&f==='anon')return GUN_NEDEN;
   if(k==='llm_busy')return T('Yoğunluk var, 1 dakika sonra dene.','It’s busy right now; try again in a minute.');
-  if(k==='ag')return T('Bağlantı yok. İnternete bağlanınca tekrar dene.','No connection. Try again once you’re online.');
-  if(k==='zaman')return T('Yanıt gelmedi. Biraz sonra tekrar dene.','No response came back. Try again a bit later.');
+  if(k==='ag')return T('Bağlantı yok. İnternete bağlanınca yeniden dene.','No connection. Try again once you’re online.');
+  if(k==='zaman')return T('Yanıt gelmedi. Biraz sonra yeniden dene.','No response came back. Try again a bit later.');
   if(k==='not_ready')return T('Araç henüz açılmadı.','The tool isn’t open yet.');
   /* Faz 10: genel hatada HTTP kodu ortak yardımcıyla eklenir (ckHata.metin); yoksa yerel metin */
-  var t=T('Bu sefer olmadı, tekrar dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.'),H=window.ckHata;
+  var t=T('Bu sefer olmadı, yeniden dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.'),H=window.ckHata;
   return H&&H.metin?H.metin(h,t):t;
 }
 /* Faz 5 C-2: devre dışı düğmenin görünür nedeni + aria-describedby (öteki kimlikler korunur) */
@@ -261,7 +261,7 @@ function refine(op,ton,btn){
   var tid=Number(st.tids[st.i]);if(tid>0&&Number.isSafeInteger(tid))q.draft_id=tid;
   sesEkle(q);
   /* sunucu refine toplamı 3.400 karakter (metin + konuşma + marka sesi); aşarsa istek atmadan söyle, hak düşmez */
-  if(uz(t)+uz(q.say||'')+sesBoy(q.voice)>3400){not(T('Marka sesiyle birlikte metin çok uzun; biraz kısaltıp tekrar dene.','Together with your brand voice the text is too long; shorten it a little and try again.'),'hata');return}
+  if(uz(t)+uz(q.say||'')+sesBoy(q.voice)>3400){not(T('Marka sesiyle birlikte metin çok uzun; biraz kısaltıp yeniden dene.','Together with your brand voice the text is too long; shorten it a little and try again.'),'hata');return}
   /* dtux3 (HI-7): ilerleme ve sonuç yalnız görünür #cubuk-not'ta (role=status) duyurulur; ikinci duyuru yok */
   /* hata2: sonuç isteğin başladığı taslağa (n) yazılır. Yeni üretim ya da Temizle st.rfI'yi boşaltır: geç yanıt bayattır, hiçbir şeye yazmaz;
      meşgul hâli eski istek dönene kadar kalır (ikinci istek onunla karışmasın) */

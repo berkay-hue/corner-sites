@@ -677,7 +677,7 @@ function paletHata(){
   m=H&&H.metin?H.metin('module_load',m):m+T(' (Kod: module_load)',' (Code: module_load)');
   if(!ck||typeof ck.toast!=='function')return;
   if(palToast&&typeof palToast.kapat==='function'){try{palToast.kapat()}catch(e){}}
-  palToast=ck.toast({metin:m,tur:'hata',eylem:T('Tekrar dene','Try again'),eylemFn:function(){palToast=null;paletAc(null)}})||null;
+  palToast=ck.toast({metin:m,tur:'hata',eylem:T('Yeniden dene','Try again'),eylemFn:function(){palToast=null;paletAc(null)}})||null;
 }
 function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
@@ -801,7 +801,7 @@ function hataAlani(x){if(!x||typeof x!=='object')return '';var v=[x.error,x.hata
 function metinKod(x,temel,dil){
   var k=kod(x),e=en(dil),t=String(temel==null?'':temel).trim();
   if(k===401||(k===403&&/session|token|unauthor/i.test(hataAlani(x))))t=e?'Your session has ended. Log in again.':'Oturumun sona erdi. Yeniden giriş yap.';
-  else if(k===429)t=e?'Too many attempts. Try again in a few minutes.':'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.';
+  else if(k===429)t=e?'Too many attempts. Try again in a few minutes.':'Çok fazla deneme yapıldı. Birkaç dakika sonra yeniden dene.';
   else if(k===422&&(!t||GENEL.test(t)))t=e?'The server rejected this request. Check what you entered and try again.':'Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene.';
   return metin(k,t,dil);
 }
@@ -815,7 +815,7 @@ function satir(kap,o){
   var s=d.createElement('span');s.textContent=metinKod(o.kod,o.mesaj,o.dil);p.appendChild(s);
   if(typeof o.tekrar==='function'&&TEKRARSIZ.indexOf(k)<0){
     var b=d.createElement('button');b.type='button';b.className='ck-btn ck-btn--kucuk ck-hata-tekrar';
-    b.textContent=en(o.dil)?'Try again':'Tekrar dene';
+    b.textContent=en(o.dil)?'Try again':'Yeniden dene';
     b.addEventListener('click',function(){kap.setAttribute('aria-busy','true');var O=window.ckOdak;if(O&&d.activeElement===b)O.odakVer([kap]);if(p.parentNode)p.parentNode.removeChild(p);var bit=function(){kap.setAttribute('aria-busy','false')},r;try{r=o.tekrar()}catch(e){bit();throw e}if(r&&typeof r.then==='function')r.then(bit,bit);else bit()});
     p.appendChild(b);
   }

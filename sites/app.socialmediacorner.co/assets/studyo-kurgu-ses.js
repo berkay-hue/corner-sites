@@ -396,25 +396,25 @@ function sesHata(e,i){var m=sesHataMetni(e,i);sonHata={m:m,kod:e&&e.kod?String(e
 function sesHataMetni(e,i){
   var k=e&&e.kod;
   if(k==='tts_kapali')return T('Seslendirme yakında.','Voiceover coming soon.');
-  if(k==='not_ready')return T('Seslendirme şu an kullanılamıyor. Biraz sonra tekrar dene.','Voiceover isn’t available right now. Try again a little later.');
+  if(k==='not_ready')return T('Seslendirme şu an kullanılamıyor. Biraz sonra yeniden dene.','Voiceover isn’t available right now. Try again a little later.');
   if(k==='login_required')return T('Seslendirme için giriş yap.','Sign in to use voiceover.');
   if(k==='email_unverified')return ctx.DOGRULA;
-  if(k==='tts_limit')return e.scope==='user'?T('Bugünkü sahne sesi sınırına ulaştın; yarın yenilenir.','You’ve hit today’s scene-audio limit; it renews tomorrow.'):e.scope==='month'?T('Bu ayın toplam seslendirme kotası doldu.','This month’s total voiceover quota is used up.'):e.scope==='ornek'?T('Bugünkü ücretsiz ses örneği sınırına ulaştın; yarın yenilenir.','You’ve hit today’s free voice-sample limit; it renews tomorrow.'):e.scope==='user_month'?T('Bu ayki seslendirme karakter sınırına ulaştın.','You’ve reached this month’s voiceover character limit.'):e.scope==='ornek_month'?T('Bu ayki ücretsiz ses örneği sınırına ulaştın; gelecek ay yenilenir.','You’ve reached this month’s free voice sample limit; it resets next month.'):e.scope==='ornek_global'?T('Ses örnekleri şu an çok yoğun. Biraz sonra tekrar dene.','Voice samples are very busy right now. Try again a little later.'):T('Seslendirme şu an çok yoğun. Biraz sonra tekrar dene.','Voiceover is very busy right now. Try again a little later.');
+  if(k==='tts_limit')return e.scope==='user'?T('Bugünkü sahne sesi sınırına ulaştın; yarın yenilenir.','You’ve hit today’s scene-audio limit; it renews tomorrow.'):e.scope==='month'?T('Bu ayın toplam seslendirme kotası doldu.','This month’s total voiceover quota is used up.'):e.scope==='ornek'?T('Bugünkü ücretsiz ses örneği sınırına ulaştın; yarın yenilenir.','You’ve hit today’s free voice-sample limit; it renews tomorrow.'):e.scope==='user_month'?T('Bu ayki seslendirme karakter sınırına ulaştın.','You’ve reached this month’s voiceover character limit.'):e.scope==='ornek_month'?T('Bu ayki ücretsiz ses örneği sınırına ulaştın; gelecek ay yenilenir.','You’ve reached this month’s free voice sample limit; it resets next month.'):e.scope==='ornek_global'?T('Ses örnekleri şu an çok yoğun. Biraz sonra yeniden dene.','Voice samples are very busy right now. Try again a little later.'):T('Seslendirme şu an çok yoğun. Biraz sonra yeniden dene.','Voiceover is very busy right now. Try again a little later.');
   if(k==='ses_hak_yok')return e.plan==='demo'||e.plan==='free'?T('Seslendirme Basic ve Pro planlarda.','Voiceover comes with Basic and Pro.'):T('Bu ayın seslendirme hakların bitti.','You’ve used this month’s voiceover credits.');
   if(k==='ses_oturum_bitti'||k==='rid_gecersiz')return T('Bu videonun seslendirme oturumu bitti; yeniden seslendirme 1 hak kullanır.','This video’s voiceover session has ended; voicing it again uses 1 credit.');
   if(k==='tts_hata'){var nd=e.neden;
     if(nd==='ses_yok')return T('Bu ses artık sunulmuyor, başka ses seç.','This voice is no longer offered; pick another one.');
     if(nd==='kredi')return T('Seslendirme servisi bu ay doldu; yöneticiye bildirildi.','The voiceover service is used up for this month; the admin has been notified.');
     if(nd==='anahtar')return T('Seslendirme yapılandırması hatalı (yönetici).','Voiceover is misconfigured (admin).');
-    if(nd==='yogun')return T('Servis yoğun, birkaç saniye sonra tekrar dene.','The service is busy; try again in a few seconds.');
-    return T('Ses alınamadı, tekrar dene.','Couldn’t get the audio; try again.');
+    if(nd==='yogun')return T('Servis yoğun, birkaç saniye sonra yeniden dene.','The service is busy; try again in a few seconds.');
+    return T('Ses alınamadı, yeniden dene.','Couldn’t get the audio; try again.');
   }
   if(k==='coz')return T('Ses çözülemedi (tarayıcı).','The audio couldn’t be decoded (browser).');
   if(k==='metin_uzun'||k==='too_large')return T((i!=null?tekil(i)+' metni':'Metin')+' seslendirme için çok uzun; kısalt.',(i!=null?tekil(i)+' text':'The text')+' is too long for voiceover; shorten it.');
   if(k==='metin_bos')return T((i!=null?tekil(i)+' için ':'')+'okunacak metin yok.','There’s no text to read'+(i!=null?' for '+tekil(i).toLocaleLowerCase('en-US'):'')+'.');
   if(k==='ses_gecersiz')return T('Bu ses kullanılamıyor; başka bir ses seç.','This voice isn’t available; pick another one.');
-  if(k==='ag'||k==='zaman')return T('Seslendirme sunucusuna ulaşılamadı. Bağlantını kontrol edip tekrar dene.','Couldn’t reach the voiceover service. Check your connection and try again.');
-  return T('Ses oluşturulamadı. Tekrar dene.','Couldn’t create the audio. Try again.');
+  if(k==='ag'||k==='zaman')return T('Seslendirme sunucusuna ulaşılamadı. Bağlantını kontrol edip yeniden dene.','Couldn’t reach the voiceover service. Check your connection and try again.');
+  return T('Ses oluşturulamadı. Yeniden dene.','Couldn’t create the audio. Try again.');
 }
 /* ölçülen kelime/sn dile göre cihazda yürüyen ortalama (son ~20 ölçüm; değerler 1,6..3,4). Sunucuya hız ipucu gitmediği
    için yalnız saklanır. Kelime sayımı gen-prompt kelimeSay ile aynı. */

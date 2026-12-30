@@ -152,7 +152,7 @@ test("AK-G3: Dinle kartın içinde — işaretleme KS'de aynı (sarmalayıcı = 
 test("kvux7 kapsam: kvux5 ve kvux4 korunur; satır içi stil yok; açıklamalar yerinde", () => {
   assert.ok(VC.includes("--kr-pay:360px"), "kvux5 --kr-pay");
   assert.ok(VC.includes(".st-onizle:has(>:is(#d-hata,#d-duvar):not([hidden])){order:-1}"), "kvux5 hata/duvar order");
-  for (const h of [TR, EN]) assert.ok(/id="hata-tekrar"[^>]*data-birincil-yedek/.test(h) || /data-birincil-yedek[^>]*id="hata-tekrar"/.test(h), "kvux5 Tekrar dene yedek birincil");
+  for (const h of [TR, EN]) assert.ok(/id="hata-tekrar"[^>]*data-birincil-yedek/.test(h) || /data-birincil-yedek[^>]*id="hata-tekrar"/.test(h), "kvux5 Yeniden dene yedek birincil");
   assert.ok(YY.includes("var webmP=el('p','ipucu kr-yy-webm',webmSoz());webmP.id=on+'webm';webmP.hidden=true;kf.appendChild(webmP);"), "kvux4 WEBM_SOZ Yayınla kartında");
   for (const h of [TR, EN]) assert.ok(!/class="[^"]*kr-(yayin|ses-kart)[^"]*"[^>]*style=/.test(h));
   assert.ok(HAM.includes("kvux7 (AK-G3 = GR-D1)") && HAM.includes("kvux7 (AK-H1 = GR-E2") && HAM.includes("kvux7 (AK-H2 = GR-E1"), "açıklamalar");

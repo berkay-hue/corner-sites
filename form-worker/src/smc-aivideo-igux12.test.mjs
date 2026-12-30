@@ -180,11 +180,11 @@ test('uçtan uca: editore=1 → gerçek "Editör’de düzenle" penceresi 1 kez 
 });
 
 test('kapsam: aivideo-editore.js f5 aynen (içerik ve ?v), hak-cip.js/kabuk dokunulmadı; edOto yalnız aivideo.js açılışında; dize ve satır içi stil yok', () => {
-  assert.ok(EDS.startsWith('/* aivideo-editore.js?v=f5 '));
+  assert.ok(EDS.startsWith('/* aivideo-editore.js?v=f6 '));
   for (const [ad, H] of [['ai-video.html', oku('ai-video.html')], ['en/ai-video.html', oku('en/ai-video.html')]]) {
-    assert.equal(H.split('<script src="/assets/aivideo.js?v=f98" defer></script>').length - 1, 1, ad);
+    assert.equal(H.split('<script src="/assets/aivideo.js?v=f99" defer></script>').length - 1, 1, ad);
     assert.ok(!H.includes('/assets/aivideo.js?v=f85"'), ad + ' eski');
-    assert.ok(H.includes('/assets/aivideo-editore.js?v=f5"') && H.indexOf('/assets/aivideo-editore.js?v=f5"') < H.indexOf('/assets/aivideo.js?v=f98"'), ad + ' sıra');
+    assert.ok(H.includes('/assets/aivideo-editore.js?v=f6"') && H.indexOf('/assets/aivideo-editore.js?v=f6"') < H.indexOf('/assets/aivideo.js?v=f99"'), ad + ' sıra');
   }
   const e = islev('edOto');
   assert.ok(!/innerHTML|style\.|T\(|'[^']*\s[^']*'/.test(e.replaceAll("'.av-ed-dugme'", '').replaceAll("'dialog[open]'", '').replaceAll("'smc:editor'", '').replaceAll("'function'", '')), 'kullanıcı metni / stil yok');

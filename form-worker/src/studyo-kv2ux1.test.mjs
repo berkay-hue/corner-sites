@@ -144,7 +144,7 @@ test("8.3 'Yeni taslak' ile '…' arası --s2", () => {
 test("kv2ux1 ?v: Video ve Görsel, TR + EN", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
     const s = oku(h);
-    assert.ok(s.includes('/assets/studyo-kurgu.css?v=f41"') && s.includes('/assets/studyo-kurgu.js?v=f90"'), h);
+    assert.ok(s.includes('/assets/studyo-kurgu.css?v=f41"') && s.includes('/assets/studyo-kurgu.js?v=f91"'), h);
     if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f51"'), h);
   }
 });

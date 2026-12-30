@@ -53,7 +53,7 @@ test('aracKilit: öncelik meşgul > uzun (>3000) > bugün taslak yok; gün bilin
   assert.equal(SAF.aracKilit({ n: 120, sinir: 100, son: b, bugun: b }), 'uzun', 'sınır parametreyle');
 });
 
-test('rfDurum: yeniden denenebilir kodlar hata + Tekrar dene; sınır kodları uyarı, eylemsiz; kod yalnız HTTP durumu', () => {
+test('rfDurum: yeniden denenebilir kodlar hata + Yeniden dene; sınır kodları uyarı, eylemsiz; kod yalnız HTTP durumu', () => {
   for (const [h, tur, tekrar, kod] of [
     [{ kod: 'llm_busy', status: 503 }, 'hata', true, '503'],
     [{ kod: 'llm_fail', status: 502 }, 'hata', true, '502'],
@@ -231,7 +231,7 @@ test('B4-2: meşgulde basılan düğmenin etiketi aynı, simgesi dönen yay; kar
   assert.ok(!LI.includes('Önceki istek sürüyor.'));
 });
 
-test('B4-3: yeniden denenebilir hatada ck-uyari--hata + ck-durum__kod + "Tekrar dene" (aynı op/ton ile 1 istek); metin aynen', async () => {
+test('B4-3: yeniden denenebilir hatada ck-uyari--hata + ck-durum__kod + "Yeniden dene" (aynı op/ton ile 1 istek); metin aynen', async () => {
   const { c, D, istek, duyuru, cevapVer } = ortam({ cevap: () => Promise.reject({ kod: 'llm_busy', status: 503 }) });
   c.refine('tone', 'cesur', D.ton);
   await bekle();
@@ -242,7 +242,7 @@ test('B4-3: yeniden denenebilir hatada ck-uyari--hata + ck-durum__kod + "Tekrar 
   assert.equal(D.cubuk.m, '');
   assert.deepEqual(duyuru.slice(-1), ['Ton değiştirilemedi. Yoğunluk var, 1 dakika sonra dene.'], 'tek duyuru');
   const tekrar = p.find((x) => x.tagName === 'button');
-  assert.equal(tekrar.textContent, 'Tekrar dene');
+  assert.equal(tekrar.textContent, 'Yeniden dene');
   assert.equal(tekrar.className, 'btn btn-cizgi btn-kucuk');
   cevapVer(() => Promise.resolve({ text: 'yeni' }));
   tekrar.click();
@@ -255,7 +255,7 @@ test('B4-3: yeniden denenebilir hatada ck-uyari--hata + ck-durum__kod + "Tekrar 
   // ağ hatası: kodsuz; boş yanıt: llm_fail
   const a = ortam({ cevap: () => Promise.reject({ kod: 'ag' }) }); a.c.refine('shorten', null, a.D.kisalt); await bekle();
   assert.equal(a.D.kutu.tum().filter((x) => x.cls.has('ck-durum__kod')).length, 0);
-  assert.ok(a.D.kutu.tum().some((x) => x.textContent === 'Tekrar dene'));
+  assert.ok(a.D.kutu.tum().some((x) => x.textContent === 'Yeniden dene'));
   const b = ortam({ cevap: () => Promise.resolve({ text: null }) }); b.c.refine('shorten', null, b.D.kisalt); await bekle();
   assert.equal(b.D.kutu.className, 'li-arac-durum ck-uyari ck-uyari--hata');
   // EN
@@ -316,7 +316,7 @@ test('inceleme: Ton sekme başına (st.tonlar); refine tonu yalnız seçili sekm
   assert.match(LI, /goster:function\(r,q,o\)\{\s*st\.q=q;st\.tonlar=\[\];/);
 });
 
-test('inceleme: elle düzenleme başlayınca eski refine hatası (Tekrar dene) kalkar', () => {
+test('inceleme: elle düzenleme başlayınca eski refine hatası (Yeniden dene) kalkar', () => {
   assert.match(LI, /\$\('#li-duzen'\)\.addEventListener\('input',function\(\)\{if\(st\.ds\[st\.i\]\)st\.ds\[st\.i\]\.text=this\.value;boyDuz\(this\);hataSil\(\);olcuYaz\(\)\}\);/);
 });
 
@@ -401,7 +401,7 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
 
 test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f64'], ['studyo-linkedin.js', 'f59'], ['studyo-linkedin-yayin.js', 'f30']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f64'], ['studyo-linkedin.js', 'f60'], ['studyo-linkedin-yayin.js', 'f31']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

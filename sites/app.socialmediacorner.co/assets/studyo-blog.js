@@ -620,7 +620,7 @@ function gNot(m,tur,tekrar){
   if(!m){n.hidden=true;n.removeAttribute('aria-busy');return}
   n.hidden=false;n.appendChild(el('span',null,m));
   if(tur==='bekle')n.setAttribute('aria-busy','true');else n.removeAttribute('aria-busy');
-  if(tekrar){var b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';
+  if(tekrar){var b=el('button','btn btn-cizgi btn-kucuk',T('Yeniden dene','Try again'));b.type='button';
     b.addEventListener('click',function(){n.focus();tekrar()});n.appendChild(b)}
 }
 /* günlük kişi limiti (429 scope:user) yarın yenilenir: Tekrar dene yok; genel yoğunlukta (global) var. Eski kabuk scope dönmezse metinden ayırt edilir */
@@ -911,9 +911,9 @@ function dby(b,id,on){if(!b)return;var l=(b.getAttribute('aria-describedby')||''
   if(on)l.push(id);if(l.length)b.setAttribute('aria-describedby',l.join(' '));else b.removeAttribute('aria-describedby')}
 function mp4Yap(b){
   if(!st.md||vid.ac||b.getAttribute('aria-disabled')==='true')return;
-  if(!window.SmcMotor||typeof SmcMotor.exportVideo!=='function'){not(T('Video aracı yüklenemedi; sayfayı yenileyip tekrar dene.','The video tool didn’t load; refresh the page and try again.'),'hata');return}
+  if(!window.SmcMotor||typeof SmcMotor.exportVideo!=='function'){not(T('Video aracı yüklenemedi; sayfayı yenileyip yeniden dene.','The video tool didn’t load; refresh the page and try again.'),'hata');return}
   var fmt=vidFmt();if(!fmt){not(T('Bu tarayıcı video kaydını desteklemiyor; Chrome, Edge ya da güncel Safari dene.','This browser can’t record video; try Chrome, Edge or a recent Safari.'),'uyari');return}
-  if(g.harciyor||S.stokHarciyor&&S.stokHarciyor()){not(T('Görseller ekleniyor; bitince tekrar dene.','Images are being added; try again when they’re done.'),'uyari');return}
+  if(g.harciyor||S.stokHarciyor&&S.stokHarciyor()){not(T('Görseller ekleniyor; bitince yeniden dene.','Images are being added; try again when they’re done.'),'uyari');return}
   var ac=window.AbortController?new AbortController():{signal:null,abort:function(){}};vid.ac=ac;
   var k=vidKutu(),pr=k&&$('#bl-mp4-pr'),yz=k&&$('.bl-mp4-yuzde',k);
   function yuzde(x){var v=Math.max(0,Math.min(100,Math.round(x*100)));if(pr)pr.value=v;if(yz)yz.textContent=v+'%'}
@@ -933,7 +933,7 @@ function mp4Yap(b){
     bit();
     if(sorun&&sorun.name==='AbortError'){not(T('Video iptal edildi.','Video cancelled.'));return}
     var ms=sorun&&sorun.message;
-    not(ms==='video_unsupported'?T('Bu tarayıcı video kaydını desteklemiyor; Chrome, Edge ya da güncel Safari dene.','This browser can’t record video; try Chrome, Edge or a recent Safari.'):T('Video oluşturulamadı; tekrar dene.','The video couldn’t be created; try again.'),'hata');
+    not(ms==='video_unsupported'?T('Bu tarayıcı video kaydını desteklemiyor; Chrome, Edge ya da güncel Safari dene.','This browser can’t record video; try Chrome, Edge or a recent Safari.'):T('Video oluşturulamadı; yeniden dene.','The video couldn’t be created; try again.'),'hata');
   });
 }
 

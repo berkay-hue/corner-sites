@@ -110,7 +110,7 @@ test("AK-I2 duvar çıkışları çerçevesiz, üst çizgili (Görsel eşi); met
 });
 
 test("AK-I3 #hata-tekrar çizgili (btn-cizgi), etiket aynı; sayfada btn-ana sayısı bir azaldı", () => {
-  for (const [ad, h, m] of [["tr", TR, "Tekrar dene"], ["en", EN, "Try again"]]) {
+  for (const [ad, h, m] of [["tr", TR, "Yeniden dene"], ["en", EN, "Try again"]]) {
     assert.ok(h.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-cizgi" id="hata-tekrar" data-birincil-yedek>${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
     assert.equal((h.match(/data-birincil-yedek/g) || []).length, 1, ad + ": sayfada tek yedek");
     assert.ok(!/class="btn btn-ana" id="hata-tekrar"/.test(h), ad);
@@ -154,17 +154,17 @@ function isaretle(ogeler) {
 function dugmeler({ gorunum, kompakt = false, uretPasif = false }) {
   /* kompakt kipte #uret "Konu ve ayarlar" çekmecesinde: kapalıyken çizilmez */
   const uret = new E("st-uret", { type: "submit", ...(uretPasif ? { "aria-disabled": "true" } : {}) }, { formda: true, gorunur: !kompakt, ad: "Video taslağı yaz" });
-  const tekrar = new E("btn btn-cizgi", { "data-birincil-yedek": "" }, { gorunur: gorunum === "hata", ad: "Tekrar dene" });
+  const tekrar = new E("btn btn-cizgi", { "data-birincil-yedek": "" }, { gorunur: gorunum === "hata", ad: "Yeniden dene" });
   const sonTaslak = new E("btn btn-cizgi", {}, { gorunur: gorunum === "hata" && kompakt, ad: "Son taslağa dön" });
   const indir = new E("btn btn-ana kr-indir-d", {}, { gorunur: gorunum === "sonuc", ad: "İndir" });
   return [uret, tekrar, sonTaslak, indir];
 }
 
-test("İnceleme 1: tek birincil — tam kipte hata: formun düğmesi; kompakt kipte ya da #uret pasifken hata: Tekrar dene; sonuçta İndir yedekten önce", () => {
+test("İnceleme 1: tek birincil — tam kipte hata: formun düğmesi; kompakt kipte ya da #uret pasifken hata: Yeniden dene; sonuçta İndir yedekten önce", () => {
   assert.ok(PJ.includes("var SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type=\"submit\"]','[data-birincil-yedek]'];"), "panel.js sırası aynı");
-  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata" })), { b: "Video taslağı yaz", n: 1 }, "tam kip: çizgili Tekrar dene amber olmaz");
-  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata", kompakt: true })), { b: "Tekrar dene", n: 1 }, "kompakt kip: hata ekranı birincilsiz kalmaz");
-  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata", uretPasif: true })), { b: "Tekrar dene", n: 1 }, "#uret pasif");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata" })), { b: "Video taslağı yaz", n: 1 }, "tam kip: çizgili Yeniden dene amber olmaz");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata", kompakt: true })), { b: "Yeniden dene", n: 1 }, "kompakt kip: hata ekranı birincilsiz kalmaz");
+  assert.deepEqual(isaretle(dugmeler({ gorunum: "hata", uretPasif: true })), { b: "Yeniden dene", n: 1 }, "#uret pasif");
   assert.deepEqual(isaretle(dugmeler({ gorunum: "sonuc", kompakt: true })), { b: "İndir", n: 1 }, "gizli kartın yedeği aday değil");
   assert.deepEqual(isaretle(dugmeler({ gorunum: "bos" })), { b: "Video taslağı yaz", n: 1 });
 });

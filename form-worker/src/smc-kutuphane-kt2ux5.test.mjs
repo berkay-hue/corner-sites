@@ -156,6 +156,6 @@ test("?v: varlik.css f43, varlik-sayfa.js f52, aivideo-klip-arayuz.js f42 (VCSS 
     assert.ok(h.includes('/assets/varlik.css?v=f51"') && h.includes('/assets/varlik-sayfa.js?v=f58"'), p);
     assert.ok(!/varlik\.css\?v=f4[12]"|varlik-sayfa\.js\?v=f5[01]"/.test(h), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f50"'), p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo-klip-arayuz.js?v=f51"'), p);
   assert.ok(oku("assets/aivideo-klip-arayuz.js").includes("VCSS = '/assets/varlik.css?v=f51'"));
 });

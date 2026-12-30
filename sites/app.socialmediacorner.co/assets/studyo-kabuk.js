@@ -17,18 +17,18 @@ var cfg=null,uretEsitle=function(){};
 
 /* ---- metinler (EN karşılıkları smc-en.js sözlüğünden) ---- */
 var HATA={
-  bad_input:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Konuyu kontrol edip tekrar dene.','Check the topic and try again.'),e:'duzenle'},
+  bad_input:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Konuyu kontrol edip yeniden dene.','Check the topic and try again.'),e:'duzenle'},
   /* gkux5 DG-A6-2: field konu/amaç/örnek metin dışında (length, kind, sector, tone, lang…): kullanıcının düzelteceği alan yok, sayfa yenilenir (origin yolu) */
-  bad_input_alan:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Sayfayı yenileyip tekrar dene.','Refresh the page and try again.'),e:'yenile',kod:'bad_input'},
-  origin:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Sayfayı yenileyip tekrar dene.','Refresh the page and try again.'),e:'yenile'},
-  bot:{b:T('Doğrulama tamamlanamadı.','The check couldn’t be completed.'),m:T('Doğrulamayı yeniledik; tekrar dene. Bir uygulamanın içindeki tarayıcıdaysan sayfayı Safari ya da Chrome’da aç.','We’ve reset it; try again. If you’re in a browser inside another app, open the page in Safari or Chrome.'),e:'sunucu'},
+  bad_input_alan:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Sayfayı yenileyip yeniden dene.','Refresh the page and try again.'),e:'yenile',kod:'bad_input'},
+  origin:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Sayfayı yenileyip yeniden dene.','Refresh the page and try again.'),e:'yenile'},
+  bot:{b:T('Doğrulama tamamlanamadı.','The check couldn’t be completed.'),m:T('Doğrulamayı yeniledik; yeniden dene. Bir uygulamanın içindeki tarayıcıdaysan sayfayı Safari ya da Chrome’da aç.','We’ve reset it; try again. If you’re in a browser inside another app, open the page in Safari or Chrome.'),e:'sunucu'},
   refused:{b:T('Bu konuyla taslak üretilemedi, konuyu değiştir.','No drafts could be written for this topic; change the topic.'),m:T('Konuyu başka sözcüklerle ya da başka bir açıdan yaz.','Put it in other words or take another angle.'),e:'duzenle'},
   /* kv2ux9 (5.1): üretim hatasında ne olduğu başlıkta, sonraki adım gövdede; hak satırı e'den gelir, aynı */
-  llm_fail:{b:T('Taslak yazılamadı','We couldn’t write the draft'),m:T('Yapay zekâ yanıt vermedi. Konun duruyor; tekrar deneyebilirsin.','The AI didn’t respond. Your topic is still here; you can try again.'),e:'sunucu'},
+  llm_fail:{b:T('Taslak yazılamadı','We couldn’t write the draft'),m:T('Yapay zekâ yanıt vermedi. Konun duruyor; yeniden deneyebilirsin.','The AI didn’t respond. Your topic is still here; you can try again.'),e:'sunucu'},
   llm_busy:{b:T('Yoğunluk var, 1 dakika sonra dene.','It’s busy right now; try again in a minute.'),m:'',e:'sunucu'},
-  ag:{b:T('Bağlantı yok.','No connection.'),m:T('İnternete bağlanınca tekrar dene.','Try again once you’re online.'),e:'istemci'},
-  zaman:{b:T('Yanıt gelmedi.','No response came back.'),m:T('Konun duruyor; tekrar deneyebilirsin.','Your topic is still here; you can try again.'),e:'istemci'},
-  genel:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Biraz sonra tekrar dene.','Try again a bit later.'),e:'sunucu'}
+  ag:{b:T('Bağlantı yok.','No connection.'),m:T('İnternete bağlanınca yeniden dene.','Try again once you’re online.'),e:'istemci'},
+  zaman:{b:T('Yanıt gelmedi.','No response came back.'),m:T('Konun duruyor; yeniden deneyebilirsin.','Your topic is still here; you can try again.'),e:'istemci'},
+  genel:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Biraz sonra yeniden dene.','Try again a bit later.'),e:'sunucu'}
 };
 /* L12: döküm hücresi yer tutucuları: YEN = günlük yenilenme (gece yarısı + kalan süre), AY_YEN = aylık hakkın somut yenilenme tarihi
    (hak-cip.js ayYenile ile aynı hesap), BITIS = deneme bitişi. e = duvarın eylemi (duvarEylem): giris → kayıt + giriş, planlar → Planları karşılaştır.
@@ -417,7 +417,7 @@ function brifYaz0(){
   /* kvux6 (Y4): kayıt sürerken Yeniden üret ve "Konu ve ayarlar" pasif; seslendirme sürerken yalnız Yeniden üret. Tek neden #brif-mesgul
      (kota uyarısı o sürede gizli: çekmece zaten açılamaz ya da sorun iş bitince yine görünür) */
   var kn0=kilitNeden(),km=$('#brif-mesgul');if(km){km.hidden=!kn0;km.textContent=kn0?KILIT_SOZ[kn0]:''}
-  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul&&!kn0);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp tekrar dene.','. Open “Topic & settings” to try again.'):''}
+  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul&&!kn0);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. “Konu ve ayarlar”ı açıp yeniden dene.','. Open “Topic & settings” to try again.'):''}
   var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata||kn0)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
     if(kn0)yu.setAttribute('aria-describedby','brif-mesgul');else if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
   var du=$('#brif-duzenle');if(du){var dk=kn0==='kayit';if(dk)du.setAttribute('aria-disabled','true');else du.removeAttribute('aria-disabled');
@@ -858,9 +858,9 @@ function hataIsle(h){
   if(k==='email_unverified'){goster(D.kartVar?'sonuc':'bos',false);durum('');formNot(DOGRULA_SOZ,'uyari');return}
   if(k==='too_large'||k==='slow_down'||(k==='bad_input'&&/^(topic|goal|style)$/.test(h.field||''))){
     goster(D.kartVar?'sonuc':'bos',false);durum('');
-    if(k==='slow_down'){formNot(T('İstek çok hızlı geldi. Birkaç saniye sonra tekrar dene.','The request came in too fast. Try again in a few seconds.'),'uyari');return}
-    if(h.field==='goal'&&hedef){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' kabul edilmedi; kısaltıp tekrar dene.',ha[1]+' wasn’t accepted; shorten it and try again.'));formAc(hedef);return}
-    if((h.field==='style'||k==='too_large')&&stil&&stil.value.trim()){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin kabul edilmedi; kısaltıp tekrar dene.','The example text wasn’t accepted; shorten it and try again.'));formAc(stil);return}
+    if(k==='slow_down'){formNot(T('İstek çok hızlı geldi. Birkaç saniye sonra yeniden dene.','The request came in too fast. Try again in a few seconds.'),'uyari');return}
+    if(h.field==='goal'&&hedef){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' kabul edilmedi; kısaltıp yeniden dene.',ha[1]+' wasn’t accepted; shorten it and try again.'));formAc(hedef);return}
+    if((h.field==='style'||k==='too_large')&&stil&&stil.value.trim()){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin kabul edilmedi; kısaltıp yeniden dene.','The example text wasn’t accepted; shorten it and try again.'));formAc(stil);return}
     alanHata(konu,konuHataEl,k==='too_large'?T('Metin çok uzun. Konuyu kısalt.','The text is too long. Shorten the topic.'):HATA.bad_input.b+' '+HATA.bad_input.m);formAc(konu);return}
   if(k==='bad_input'){hataGoster('bad_input_alan'+(h.charged?'-charged':''),true,s);return}
   hataGoster(k+(h.charged?'-charged':''),true,s);
@@ -875,7 +875,7 @@ function hataGoster(kod,odak,hakBilgi){
   var b=$('#hata-tekrar');b.setAttribute('data-e',h.e);b.removeAttribute('aria-label');
   if(h.e==='duzenle')b.textContent=T('Konuyu düzenle','Edit topic');
   else if(h.e==='yenile')b.textContent=T('Sayfayı yenile','Refresh page');
-  else if(h.e==='istemci'&&D.deneme<1)b.textContent=T('Tekrar dene','Try again');
+  else if(h.e==='istemci'&&D.deneme<1)b.textContent=T('Yeniden dene','Try again');
   else{b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Tekrar dene, 1 hak','Try again, 1 credit'))}
   hataKodYaz(T('Kod','Code'),h.e==='istemci'?(k==='zaman'?'timeout':'network'):(h.kod||k),h.e==='istemci'?'':D.rid);
   goster('hata',odak);durum(h.b);
@@ -966,7 +966,7 @@ var ROL={isletme:'işletme',ajans:'ajans',serbest:'serbest'};
 function RIZA(){return 'Evet — metin v1 (https://app.socialmediacorner.co/'+(EN?'en/privacy':'kvkk')+')'}
 function gonder(tur,o){var f=tur==='bekleme'?[['E-posta',o.email],['Ad',o.name],['Rol',ROL[o.role]||''],['Açık rıza',o.consent?RIZA():''],['Ticari ileti izni',o.marketing?'Evet — v1':'']]:[['E-posta',o.email],['Ad',o.name],['Şirket',o.company],['Sektör',o.sector],['Kaynak',o.src],['Dil',dilAl()]];
   return post('/submit',{page:tur==='bekleme'?'/bekleme-listesi':'/teklif',fields:f.filter(function(x){return x[1]}),hp:o.website||''},15000)}
-function gonderHata(h){var k=h&&h.kod;return k==='rate'?T('Kısa sürede çok gönderim oldu. Birkaç dakika sonra tekrar dene.','Too many submissions in a short time. Try again in a few minutes.'):k==='ag'?T('Bağlantı yok. İnternete bağlanınca tekrar dene.','No connection. Try again once you’re online.'):k==='zaman'?T('Yanıt gelmedi. Biraz sonra tekrar dene.','No response came back. Try again a bit later.'):T('Gönderilemedi. Alanları kontrol edip tekrar dene.','Couldn’t send. Check the fields and try again.')}
+function gonderHata(h){var k=h&&h.kod;return k==='rate'?T('Kısa sürede çok gönderim oldu. Birkaç dakika sonra yeniden dene.','Too many submissions in a short time. Try again in a few minutes.'):k==='ag'?T('Bağlantı yok. İnternete bağlanınca yeniden dene.','No connection. Try again once you’re online.'):k==='zaman'?T('Yanıt gelmedi. Biraz sonra yeniden dene.','No response came back. Try again a bit later.'):T('Gönderilemedi. Alanları kontrol edip yeniden dene.','Couldn’t send. Check the fields and try again.')}
 function alanlar(f){var o={};$$('input[name],textarea[name],select[name]',f).forEach(function(x){if(x.type==='checkbox')o[x.name]=x.checked;else if(x.type!=='radio'||x.checked)o[x.name]=x.value});return o}
 function pasif(b){return b.getAttribute('aria-disabled')==='true'}
 function epostaBak(inp,hataEl){var v=inp.value.trim(),ok=v.length>0&&inp.checkValidity();
@@ -1632,7 +1632,7 @@ function secenekAd(o,bas){var v=o&&o.vid;return T(v?'Görselli ve Videolu seçen
 function hakNotMetni(o){return T(secenekAd(o)+' için plan bilgisi gerekiyor.',secenekAd(o,1)+(o&&o.vid?' need':' needs')+' your plan details.')}
 /* uyarının tek eylemi. yaz: sayfaların kayıtlı not işlevleri (hakTekrarKoy; sorgu başlayınca notu 'bekle'ye çevirir), ayrıca yaz verilebilir.
    Düğme sorgu boyunca yerinde kalır (aria-busy), odak düğmede; sonuç #durum'da duyurulur */
-function hakTekrarDugme(yaz){var b=el('button','btn btn-cizgi btn-kucuk st-gorsel-tekrar',T('Tekrar dene','Try again'));b.type='button';
+function hakTekrarDugme(yaz){var b=el('button','btn btn-cizgi btn-kucuk st-gorsel-tekrar',T('Yeniden dene','Try again'));b.type='button';
   b.addEventListener('click',function(){if(D.hakSoruluyor||pasif(b))return;D.hakTekrar=true;quotaSor(false);
     KOTA_YAZ.concat(typeof yaz==='function'?[yaz]:[]).forEach(function(f){try{f()}catch(e){}});kotaUyariYaz();durum(T('Plan bilgisi alınıyor…','Checking your plan…'))});return b}
 /* doğrulayıcı K2: notun eylemi radyoların aria-describedby'ı olan notun İÇİNDE değil, hemen ardındaki .st-gorsel-eylem'de durur
@@ -1667,10 +1667,10 @@ function stokHataMetni(e){
   /* GET /gen/stock ve POST /gen/stock/use da kapıda (403 email_unverified) */
   if(k==='email_unverified')return DOGRULA_SOZ;
   if(k==='plan')return e.trial_used?DENEME_BITTI+'.':T('Görsel arama Pro ve Enterprise planlarında var.','Image search comes with the Pro and Enterprise plans.');
-  if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra tekrar dene.','This hour’s image search limit is reached; try again a little later.');
-  if(k==='limit')return e.scope==='trial'?T('Deneme görsel aramaları şu an çok yoğun. Biraz sonra tekrar dene ya da giriş yap.','Trial image search is very busy right now. Try again a little later or sign in.'):e.scope==='global'?T('Görsel arama bugün çok yoğun. Biraz sonra tekrar dene.','Image search is very busy today. Try again a little later.'):T('Bugünkü görsel arama hakkın doldu; yarın yenilenir.','You’ve used today’s image searches; they renew tomorrow.');
+  if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra yeniden dene.','This hour’s image search limit is reached; try again a little later.');
+  if(k==='limit')return e.scope==='trial'?T('Deneme görsel aramaları şu an çok yoğun. Biraz sonra yeniden dene ya da giriş yap.','Trial image search is very busy right now. Try again a little later or sign in.'):e.scope==='global'?T('Görsel arama bugün çok yoğun. Biraz sonra yeniden dene.','Image search is very busy today. Try again a little later.'):T('Bugünkü görsel arama hakkın doldu; yarın yenilenir.','You’ve used today’s image searches; they renew tomorrow.');
   if(k==='bad_input')return T('Aramayı 1 ile 100 karakter arasında yaz.','Keep the search between 1 and 100 characters.');
-  return T('Görseller yüklenemedi. Bağlantını kontrol edip tekrar dene.','Couldn’t load images. Check your connection and try again.');
+  return T('Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene.','Couldn’t load images. Check your connection and try again.');
 }
 /* deneme hakkı harcanamadı (kurgu kullanHata ile aynı metinler) */
 function stokHarcaHataMetni(e){
@@ -1678,8 +1678,8 @@ function stokHarcaHataMetni(e){
   if(k==='plan')return stokHataMetni(e);
   if(k==='login_required')return T('Görsel eklemek için giriş yap.','Sign in to add an image.');
   if(k==='not_ready')return T('Görsel ekleme şu an kullanılamıyor; görsel eklenmedi.','Adding images isn’t available right now; no image was added.');
-  if(k==='zaman'||k==='ag')return T('Bağlantı kurulamadı; görsel eklenmedi. Bağlantını kontrol edip tekrar dene.','Couldn’t connect; no image was added. Check your connection and try again.');
-  return T('Deneme görseli şu an eklenemedi; görsel eklenmedi. Biraz sonra tekrar dene.','The trial image couldn’t be added right now; no image was added. Try again in a moment.');
+  if(k==='zaman'||k==='ag')return T('Bağlantı kurulamadı; görsel eklenmedi. Bağlantını kontrol edip yeniden dene.','Couldn’t connect; no image was added. Check your connection and try again.');
+  return T('Deneme görseli şu an eklenemedi; görsel eklenmedi. Biraz sonra yeniden dene.','The trial image couldn’t be added right now; no image was added. Try again in a moment.');
 }
 /* arama metni: vurgu yıldızları atılır, ≤100 karakter, sözcük sınırında kısaltılır */
 function stokAramaMetni(v){

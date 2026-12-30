@@ -255,11 +255,11 @@ test('D09-1 pencere birincili mürekkep ck-btn--birincil KALIR (amber/data-ck-bi
 test('?v: aivideo.js f56, aivideo.css f38, aivideo-arayuz.js f14, aivideo-editore.js f3 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f98"', '/assets/aivideo.css?v=f73"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-editore.js?v=f5"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f99"', '/assets/aivideo.css?v=f73"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-editore.js?v=f6"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f55"', '/assets/aivideo.css?v=f35"', '/assets/aivideo-arayuz.js?v=f13"', '/assets/aivideo-editore.js?v=f2"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f30') < H.indexOf('/assets/aivideo-editore.js?v=f5') && H.indexOf('/assets/aivideo-editore.js?v=f5') < H.indexOf('/assets/aivideo.js?v=f98'), h + ' sıra');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f30') < H.indexOf('/assets/aivideo-editore.js?v=f6') && H.indexOf('/assets/aivideo-editore.js?v=f6') < H.indexOf('/assets/aivideo.js?v=f99'), h + ' sıra');
   }
-  assert.ok(ED.startsWith('/* aivideo-editore.js?v=f5'));
+  assert.ok(ED.startsWith('/* aivideo-editore.js?v=f6'));
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(kes(oku('assets/aivideo-arayuz.js'), 'function disaIlerleme(') + kes(oku('assets/aivideo-arayuz.js'), 'function disaDosyalar(')), 'HTML dizesi / satır içi stil yok');
 });
@@ -271,11 +271,11 @@ test('inceleme 1: hata/iptal sonucu çubukta görünür kalır (IL.sonuc: ilerle
     const il = AR.disaIlerleme({}), [m, pr, bt] = il.kok.children;
     il.goster(true); il.yaz(0.4, 'kodlama'); il.bant('Bu sekmeyi açık tut; arka planda dışa aktarma duraklar.');
     il.goster(false); il.bant('');
-    il.sonuc('Video kodlanamadı; 720p ile tekrar dene.', 'hata');
+    il.sonuc('Video kodlanamadı; 720p ile yeniden dene.', 'hata');
     assert.equal(il.kok.hidden, false); assert.equal(il.kok.hasAttribute('data-sonuc'), true);
     assert.equal(m.hidden, true); assert.equal(pr.hidden, true);
     assert.equal(bt.hidden, false); assert.equal(bt.className, 'ck-uyari ck-uyari--hata av-durum av-disa-bant');
-    assert.equal(bt.sinifli('ck-uyari__metin')[0].textContent, 'Video kodlanamadı; 720p ile tekrar dene.');
+    assert.equal(bt.sinifli('ck-uyari__metin')[0].textContent, 'Video kodlanamadı; 720p ile yeniden dene.');
     il.sonuc('Dışa aktarma iptal edildi.', 'bilgi'); assert.equal(bt.className, 'ck-uyari av-durum av-disa-bant', 'kullanıcının kendi iptali bilgi tonu');
     for (const e of [il.kok, ...il.kok.children]) assert.equal(e.getAttribute('aria-live'), null, 'duyuru notYaz ile bir kez');
     il.sifirla();

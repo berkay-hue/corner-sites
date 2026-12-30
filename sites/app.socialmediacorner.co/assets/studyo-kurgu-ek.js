@@ -387,14 +387,14 @@ function hataMetni(sorun){var t=hataMetniYerel(sorun),H=window.ckHata;return H&&
 function hataMetniYerel(sorun){
   var k=sorun&&sorun.message;
   if(k==='video_unsupported')return T('Bu tarayıcı video kaydını desteklemiyor; ekrandaki kareyi PNG olarak indirebilirsin.','This browser can’t record video; you can still download the frame on screen as PNG.');
-  if(k==='empty_video')return T('Kayıt boş çıktı. Sekmeyi açık tutup tekrar dene.','The recording came out empty. Keep the tab open and try again.');
+  if(k==='empty_video')return T('Kayıt boş çıktı. Sekmeyi açık tutup yeniden dene.','The recording came out empty. Keep the tab open and try again.');
   /* kvux4: kurgu-degis.js videoAktar'ın kodları (motorun reddi: NotSupportedError → kodek, SecurityError → tuval, öteki → kayit_hata) */
   if(k==='kodek')return T('Tarayıcın bu video biçimini kaydedemedi. Chrome ya da Safari’nin güncel sürümüyle yeniden dene.','Your browser couldn’t record this video format. Try again with an up-to-date Chrome or Safari.');
   if(k==='tuval')return T('Bir sahnedeki görsel ya da klip güvenlik nedeniyle kayda alınamadı. Son eklediğin medyayı “Medyayı değiştir”den değiştirip yeniden dene.','An image or clip in one of the scenes couldn’t be recorded for security reasons. Swap the media you added most recently with “Swap media” and try again.');
   if(k==='kayit_hata')return T('Tarayıcı kaydı yarıda kesti. Yeniden dene; olmazsa bu kareyi PNG olarak indir.','Your browser stopped the recording partway. Try again, or download this frame as PNG.');
   /* kv2ux8: Video'da menü yalnız ekrandaki kareyi indirir; Görsel'de tüm slaytlar iner, söz orada çoğul kalır */
-  if(VID)return T('Dışa aktarılamadı. Tekrar dene; olmazsa bu kareyi PNG olarak indir.','Export failed. Try again, or download this frame as PNG.');
-  return T('Dışa aktarılamadı. Tekrar dene; olmazsa kareleri PNG olarak indir.','Export failed. Try again, or download the frames as PNG.');
+  if(VID)return T('Dışa aktarılamadı. Yeniden dene; olmazsa bu kareyi PNG olarak indir.','Export failed. Try again, or download this frame as PNG.');
+  return T('Dışa aktarılamadı. Yeniden dene; olmazsa kareleri PNG olarak indir.','Export failed. Try again, or download the frames as PNG.');
 }
 /* Marka */
 function markaKur(){
@@ -415,7 +415,7 @@ function markaKur(){
   if(ctx.marka.logoKit)KN.hidden=false;kitDoldur();
   return ic;
 }
-var KN=null,KD=false,KIT_V='f9';
+var KN=null,KD=false,KIT_V='f10';
 function kitDoldur(){
   if(KD)return;var kd=ctx.kutDurum?ctx.kutDurum():false;if(kd===false)return;
   if(kd!==true){d.addEventListener('smc:kutuphane',function f(){d.removeEventListener('smc:kutuphane',f);if(ctx.kutDurum()===true)kitDoldur()});return}

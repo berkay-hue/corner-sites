@@ -247,7 +247,7 @@ test("ptYerel: gövde 4000 kod noktasında kesilir, emoji ortadan bölünmez", (
   assert.equal(Array.from(g).length, 4000); assert.equal(g.length, 8000); assert.ok(!/[\uD800-\uDBFF]$/.test(g));
 });
 
-test("aivideo.js posttanDoldur: govde yalnız ptYerel doluysa gider; eski sunucu 413'te bir kez govde'siz yeniden istenir; hata yolu ve Tekrar dene aynen", () => {
+test("aivideo.js posttanDoldur: govde yalnız ptYerel doluysa gider; eski sunucu 413'te bir kez govde'siz yeniden istenir; hata yolu ve Yeniden dene aynen", () => {
   assert.ok(AV.includes("var gv=ptYerel(pk),pg=function(g){var x={mod:'posttan',kaynak:pk,dil:o.dil.value};if(g)x.govde=g;return istek(x,30000)};"));
   assert.ok(AV.includes("pg(gv).catch(function(r){if(gv&&r&&r.kod==='too_large')return pg('');throw r}).then(function(y){bitir();var b=y&&y.brif;"));
   assert.ok(AV.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)});notOdak(e,gel)});"));
@@ -279,8 +279,8 @@ test("?v: palet.js f27 → ust-hesap.js f45 (43 sayfa, TR + EN); aivideo.js f88 
     const h = oku(p);
     assert.ok(!/ust-hesap\.js\?v=f3[123]"/.test(h), p);
     assert.ok(!/aivideo\.js\?v=f8[567]"/.test(h), p);
-    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f55"/g) || []).length;
-    av += (h.match(/\/assets\/aivideo\.js\?v=f98"/g) || []).length;
+    uh += (h.match(/\/assets\/ust-hesap\.js\?v=f56"/g) || []).length;
+    av += (h.match(/\/assets\/aivideo\.js\?v=f99"/g) || []).length;
   }
   assert.equal(uh, 43); assert.equal(av, 2);
 });

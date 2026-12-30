@@ -307,7 +307,7 @@ test('C6-2: #li-ek-yuk-durum (role=status) kutuların hemen altında; üst not y
   assert.ok(!/(\.not|\.li-ek-yuk-durum):empty\{display:none\}/.test(KURAL_CSS));
 });
 
-test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Tekrar dene" (aynı kutu); Tekrar dene odağı kutuya verip dosya seçicisini açar', () => {
+test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Yeniden dene" (aynı kutu); Yeniden dene odağı kutuya verip dosya seçicisini açar', () => {
   const c = baglam({ kutular: ['karusel', 'video'] });
   const yd = c.kayit(new E('div'), 'li-ek-yuk-durum');
   c.yukDurum('Dosya hazırlanıyor…');
@@ -323,7 +323,7 @@ test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Tekrar de
   assert.equal(g.children[0].className, 'ck-uyari__metin'); assert.equal(g.children[0].textContent, 'Tek video seç.');
   const ey = g.children[1]; assert.equal(ey.className, 'ck-uyari__eylem');
   const tk = ey.firstChild;
-  assert.equal(tk.className, 'btn btn-cizgi btn-kucuk'); assert.equal(tk.textContent, 'Tekrar dene'); assert.equal(tk.getAttribute('data-ek-tekrar'), 'video');
+  assert.equal(tk.className, 'btn btn-cizgi btn-kucuk'); assert.equal(tk.textContent, 'Yeniden dene'); assert.equal(tk.getAttribute('data-ek-tekrar'), 'video');
   BAG.odak = null; BAG.tik = [];
   c.yukTekrar(tk);
   const vk = c.$('.li-ek-kutu[data-ek-sec="video"]');
@@ -354,7 +354,7 @@ test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Tekrar de
   const yk = govde(LI, 'function ekYukle(');
   assert.ok(yk.includes("if(h){nt(h,'hata','baska');return}"), 'tür/karışım/sayı hatası: başka dosya');
   assert.ok(yk.includes("function(h2){bitir();nt(yukHata(h2),'hata',yukEylem(h2))}"));
-  assert.ok(govde(LI, 'function yukHata(').includes("T('Dosya eklenemedi. Tekrar dene.','The file couldn’t be added. Try again.')"), 'genel hata metni aynen');
+  assert.ok(govde(LI, 'function yukHata(').includes("T('Dosya eklenemedi. Yeniden dene.','The file couldn’t be added. Try again.')"), 'genel hata metni aynen');
   assert.equal(BAG.not, null, 'açık (ya da bilinmeyen) pencerede sayfa notu yazılmaz');
   // inceleme #4: pencere kapalıyken gelen hata kapalı pencereye yazılmaz, sayfa notunda duyurulur
   const ck = baglam({ kutular: ['video'] }); const y5 = ck.kayit(new E('div'), 'li-ek-yuk-durum'); const dl = ck.kayit(new E('dialog'), 'li-ek-dlg'); dl.open = false;
@@ -398,7 +398,7 @@ test('L8 değişmeyen: silme onayı (metni li2ux7 dosya adlı), saklama/gizlilik
 test('L8 ?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
     assert.equal(s.split('/assets/studyo-linkedin.css?v=f64"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f59"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f60"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=(f2[789]|f3[01])"/.test(s) && !/studyo-linkedin\.js\?v=(f2[89]|f3[012])"/.test(s), ad);
   }
 });

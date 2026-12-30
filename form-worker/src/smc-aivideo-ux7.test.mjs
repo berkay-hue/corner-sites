@@ -46,7 +46,7 @@ const PL = { paletCoz: (f) => (f.palet === 'bozuk' ? { zemin: 'red', vurgu: '#12
 test('ön koşul: aivideo.js ≤889 satır, sözdizimi geçerli; modül ağ/HTML dizesi/satır içi stil kullanmaz', () => {
   assert.ok(JS.split('\n').length <= 889, 'aivideo.js satır bütçesi');
   assert.doesNotThrow(() => new Function(JS));
-  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f8 /);
+  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f9 /);
   assert.doesNotMatch(SRC, /\bfetch\s*\(|XMLHttpRequest|innerHTML|outerHTML|insertAdjacentHTML|cssText|setAttribute\('style'|\.style\.(?!setProperty\('--avp-r')/);
   assert.equal((SRC.match(/style\.setProperty\(/g) || []).length, 1, 'renk yalnız --avp-r özel özelliğiyle');
 });
@@ -94,7 +94,7 @@ test('O2 yükleme: 3 satırlık ck-iskelet (aria-hidden), liste aria-busy, durum
   assert.ok(!t.includes("T('Yükleniyor…','Loading…')"), 'eski tek satır yükleniyor metni kalktı');
 });
 
-test('O3 boş durum: ck-durum (ikon + başlık + neden + tek eylem "Yeni video başlat" = birincil); hata: ck-durum--hata + Tekrar dene', () => {
+test('O3 boş durum: ck-durum (ikon + başlık + neden + tek eylem "Yeni video başlat" = birincil); hata: ck-durum--hata + Yeniden dene', () => {
   for (const [en, b, m, e] of [[false, 'Henüz proje yok', /burada proje olarak durur/, 'Yeni video başlat'], [true, 'No projects yet', /kept here as a project/, 'Start a new video']]) {
     const T = TL.kur({ d, EN: en, PL }), kap = d.createElement('div'); let n = 0;
     const btn = T.bos(kap, () => n++);
@@ -107,7 +107,7 @@ test('O3 boş durum: ck-durum (ikon + başlık + neden + tek eylem "Yeni video b
     btn.click(); assert.equal(n, 1);
     const hk = d.createElement('div'); let r = 0; const tb = T.hata(hk, () => r++);
     assert.equal(hk.className, 'ck-durum av-taslak-durum ck-durum--hata'); assert.equal(hk.getAttribute('role'), 'alert');
-    assert.equal(tb.textContent, en ? 'Try again' : 'Tekrar dene'); assert.equal(tb.className, 'btn btn-cizgi'); tb.click(); assert.equal(r, 1);
+    assert.equal(tb.textContent, en ? 'Try again' : 'Yeniden dene'); assert.equal(tb.className, 'btn btn-cizgi'); tb.click(); assert.equal(r, 1);
     assert.doesNotMatch(hk.textContent, /\(|depolaması kapalı olabilir\)/, 'teknik parantez yok');
     T.bitti(d.createElement('ul'), kap); assert.equal(kap.className, 'av-taslak-durum'); assert.equal(kap.hidden, true);
   }
@@ -196,14 +196,14 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
 
 test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f51; aivideo.css f31, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f8" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f98" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f9" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f99" defer></script>'));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f73">'));
     assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f30" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);
   }
 });
 
-test('inceleme 1: "Tekrar dene" kutuyu boşaltırken odak bölüm başlığına geçer (BODY\'ye düşmez); odak dışarıdaysa dokunulmaz', async () => {
+test('inceleme 1: "Yeniden dene" kutuyu boşaltırken odak bölüm başlığına geçer (BODY\'ye düşmez); odak dışarıdaysa dokunulmaz', async () => {
   const T = TL.kur({ d, EN: false, PL }), sec = d.createElement('section'), h = d.createElement('h2'), ul = d.createElement('ul'), kap = d.createElement('div');
   sec.appendChild(h); sec.appendChild(kap); sec.appendChild(ul);
   const b = T.hata(kap, () => T.yukleniyor(ul, kap)); b.focus();

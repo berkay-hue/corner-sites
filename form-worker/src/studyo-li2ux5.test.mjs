@@ -149,7 +149,7 @@ function aracOrtam(o = {}) {
 }
 const dugme = () => oge({ removeAttribute(k) { delete this.ozellik[k]; } });
 
-test('DZ-10: hata kutusunun başlığı hangi işin olmadığını söyler; alt cümle, kod ve "Tekrar dene" aynı', async () => {
+test('DZ-10: hata kutusunun başlığı hangi işin olmadığını söyler; alt cümle, kod ve "Yeniden dene" aynı', async () => {
   const B = { shorten: ['Kısaltılamadı', 'Couldn’t shorten'], lengthen: ['Uzatılamadı', 'Couldn’t lengthen'], tone: ['Ton değiştirilemedi', 'Couldn’t change the tone'] };
   for (const en of [false, true]) for (const op of Object.keys(B)) {
     const x = aracOrtam({ en });
@@ -159,7 +159,7 @@ test('DZ-10: hata kutusunun başlığı hangi işin olmadığını söyler; alt 
     assert.equal(x.kutu[0].metin, 'Yoğunluk var, 1 dakika sonra dene.');
     assert.equal(x.kutu[0].kod, 503);
     assert.equal(x.duyuru.at(-1), B[op][en ? 1 : 0] + '. Yoğunluk var, 1 dakika sonra dene.', 'ekran okuyucu da hangi işin olmadığını duyar');
-    assert.equal(x.kutu[0].eylem.yazi, en ? 'Try again' : 'Tekrar dene');
+    assert.equal(x.kutu[0].eylem.yazi, en ? 'Try again' : 'Yeniden dene');
   }
 });
 

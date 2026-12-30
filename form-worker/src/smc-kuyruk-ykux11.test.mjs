@@ -400,7 +400,7 @@ test("5 kaynak: CSS bloğu 23 (satır ailesi kuyruk kapsamında, 390'da 2 satır
   for (const f of ["satir", "kanalIkon", "metaParcalar", "gunBaslik", "uzakSinir", "listeSinir"]) assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f53"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f43"|studyo-kuyruk\.css\?v=f40"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");

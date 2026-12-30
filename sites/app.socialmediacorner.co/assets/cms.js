@@ -320,7 +320,7 @@ function yukle(sessiz,odak){
     if(j._s===403&&j.error==='forbidden'){durumYaz(g,durumKutu('izin',L('Bu bölümü görme yetkin yok','You don’t have access to this section'),L('Hesap sahibine ya da yöneticine danış.','Ask the account owner or your admin.'),'403 · forbidden',null,rol),odak);return}
     var hk=String(j.error||(j._s===0?'network':'server'));if(!/^[a-z0-9_]{1,40}$/i.test(hk))hk=String(j._s||'network');
     /* A6.2 / G7.1 (O5, O6): kabuk hatasıyla aynı yapı: başlık, metin (kodsuz), tek eylem "Tekrar dene", ayrı satırda kod (kabuk biçimi "HTTP · iç kod") */
-    var t=el('button','btn btn-cizgi',L('Tekrar dene','Try again'),{type:'button','data-odak-anahtar':'cms-tekrar'});
+    var t=el('button','btn btn-cizgi',L('Yeniden dene','Try again'),{type:'button','data-odak-anahtar':'cms-tekrar'});
     t.addEventListener('click',function(){yukle(false,true)});
     /* tekrar sonrası hata: odak yeni "Tekrar dene"de (gövde kabından; uyarı bir kez okunur, yeniden denemek tek Enter) */
     durumYaz(g,durumKutu('hata',L('Otomatik blog yüklenemedi','Blog autopilot couldn’t be loaded'),hataSade(hk),(j._s>0&&String(j._s)!==hk?j._s+' · ':'')+hk,t,rol),odak,t);
@@ -1451,7 +1451,7 @@ function siteKart(s){
     var ue=el('div','ck-uyari__eylem'),bas=oncelikliSorun().ss===s,bk=bas?'btn btn-ana btn-kucuk':'btn btn-cizgi btn-kucuk',bo=function(o){if(bas)o['data-birincil']='';return o};
     if(sr0.eylem==='hesap')birincil=el('a',bk,L('Ayarlar sayfasına git','Go to Settings'),bo({href:HESAP,'data-eylem':'hesap'}));
     else if(sr0.eylem==='ayar'){birincil=el('button',bk,L('Ayarları düzenle','Edit settings'),bo({type:'button','aria-expanded':'false','data-eylem':'ayar'}));acanlar.push(birincil)}
-    else{var rb=birincil=el('button',bk,sr0.eylem==='tekrar'?L('Tekrar dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),bo({type:'button','data-eylem':'devam'}));
+    else{var rb=birincil=el('button',bk,sr0.eylem==='tekrar'?L('Yeniden dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),bo({type:'button','data-eylem':'devam'}));
       rb.addEventListener('click',function(){durum(s,'resume',rb)})}
     ue.appendChild(birincil);uk.appendChild(ue);kart._durumB=birincil;
   }

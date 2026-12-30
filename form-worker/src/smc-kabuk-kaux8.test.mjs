@@ -310,7 +310,7 @@ test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi
 
 /* ================= 8) ?v ================= */
 test("8) ?v: kapı ve kabuk betikleri tüm yükleyicilerde tek sürüm (TR + EN); eski yok", () => {
-  const V = { "giris-kapisi.js": ["g10", 40], "smc-hesap.js": ["f117", 33], "ust-hesap.js": ["f55", 43], "hak-cip.js": ["f43", 41], "studyo-kabuk.js": ["f76", 20] };
+  const V = { "giris-kapisi.js": ["g10", 40], "smc-hesap.js": ["f118", 33], "ust-hesap.js": ["f56", 43], "hak-cip.js": ["f44", 41], "studyo-kabuk.js": ["f77", 20] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"); let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }

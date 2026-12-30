@@ -27,11 +27,11 @@ var KOD={
 };
 var HATA={
   not_found:['AI Video bu hesapta açık değil.','AI Video is not enabled for this account.'],login_required:['Oturumun kapanmış; yeniden giriş yap.','Your session has ended; please sign in again.'],
-  not_ready:['Servis şu an hazır değil; birazdan tekrar dene.','The service is not ready; try again shortly.'],bad_input:['Bir alan geçersiz; konuyu ve ayarları kontrol et.','A field is invalid; check the topic and settings.'],
+  not_ready:['Servis şu an hazır değil; birazdan yeniden dene.','The service is not ready; try again shortly.'],bad_input:['Bir alan geçersiz; konuyu ve ayarları kontrol et.','A field is invalid; check the topic and settings.'],
   too_large:['İstek çok büyük; konuyu ve rakamları kısalt.','The request is too large; shorten the topic and figures.'],trial_ended:['Deneme süren bitti; devam etmek için paket seç.','Your trial has ended; choose a plan to continue.'],
-  plan:['Bu özellik paketinde yok; paketini yükselt.','This feature is not in your plan; upgrade to use it.'],migration_pending:['Bakım sürüyor; birkaç dakika sonra tekrar dene.','Maintenance in progress; try again in a few minutes.'],
-  daily_usd_cap:['Bugünkü AI kapasitesi doldu; yarın tekrar dene.','Today\'s AI capacity is used up; try again tomorrow.'],quota:['Bu ayki video hakkın bitti.','Your video allowance for this month is used up.'],
-  bot:['Güvenlik doğrulaması geçilemedi; sayfayı yenileyip tekrar dene.','Security check failed; reload the page and try again.'],llm_busy:['AI şu an yoğun; biraz sonra tekrar dene.','AI is busy right now; try again shortly.'],
+  plan:['Bu özellik paketinde yok; paketini yükselt.','This feature is not in your plan; upgrade to use it.'],migration_pending:['Bakım sürüyor; birkaç dakika sonra yeniden dene.','Maintenance in progress; try again in a few minutes.'],
+  daily_usd_cap:['Bugünkü AI kapasitesi doldu; yarın yeniden dene.','Today\'s AI capacity is used up; try again tomorrow.'],quota:['Bu ayki video hakkın bitti.','Your video allowance for this month is used up.'],
+  bot:['Güvenlik doğrulaması geçilemedi; sayfayı yenileyip yeniden dene.','Security check failed; reload the page and try again.'],llm_busy:['AI şu an yoğun; biraz sonra yeniden dene.','AI is busy right now; try again shortly.'],
   llm_timeout:['AI zamanında yanıt vermedi.','AI did not respond in time.'],llm_fail:['AI geçerli bir plan üretemedi.','AI could not produce a valid plan.'],invalid_output:['AI geçerli bir plan üretemedi.','AI could not produce a valid plan.'],
   refused:['AI bu konuyu işlemedi; konuyu değiştirip dene.','AI declined this topic; try a different one.'],
   email_unverified:['Önce e-posta adresini doğrula. Doğrulama e-postasını Ayarlar sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from Settings.'],
@@ -226,7 +226,7 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
       b.href = EN ? '/en/pricing' : '/fiyatlar';
       b.setAttribute('data-ck-yukselt', '');
     } else if (e && (typeof e.tekrar === 'function' || (e.yazi && typeof e.fn === 'function'))) {
-      b = el('button', 'btn ' + (e.tekrar && e.birincil === true ? 'btn-ana' : 'btn-cizgi') + ' btn-kucuk', e.tekrar ? (EN ? 'Try again' : 'Tekrar dene') : e.yazi);
+      b = el('button', 'btn ' + (e.tekrar && e.birincil === true ? 'btn-ana' : 'btn-cizgi') + ' btn-kucuk', e.tekrar ? (EN ? 'Try again' : 'Yeniden dene') : e.yazi);
       b.type = 'button';
       if (e.tekrar && e.birincil === true) b.setAttribute('data-birincil', '');
       b.addEventListener('click', e.tekrar || e.fn);

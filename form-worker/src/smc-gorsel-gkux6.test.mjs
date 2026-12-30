@@ -74,8 +74,8 @@ test("inceleme #1: <1024 duvar görünürken formun bandı akışta (uzun duvar 
   for (const [ad, h] of SAYFA) assert.ok(h.indexOf('<div class="gs-bant">') > h.indexOf('<form class="st-yaz" id="form"') && h.indexOf('<div class="gs-bant">') < h.indexOf('<div class="st-onizle"'), ad + ": bant formun içinde");
 });
 
-test("GR-A6-2 (O4): hata kartında 'Tekrar dene' çizgili (btn-cizgi), birincil formun 'Karusel yaz'ı; metin ve bedel etiketi kabukta aynen (TR + EN)", () => {
-  for (const [ad, h, m] of [["tr", TR, "Tekrar dene"], ["en", EN, "Try again"]]) {
+test("GR-A6-2 (O4): hata kartında 'Yeniden dene' çizgili (btn-cizgi), birincil formun 'Karusel yaz'ı; metin ve bedel etiketi kabukta aynen (TR + EN)", () => {
+  for (const [ad, h, m] of [["tr", TR, "Yeniden dene"], ["en", EN, "Try again"]]) {
     assert.ok(h.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-cizgi" id="hata-tekrar">${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
     const kart = h.slice(h.indexOf('id="d-hata"'), h.indexOf('id="d-duvar"'));
     assert.ok(!/btn-ana|data-birincil/.test(kart), ad + ": hata kartında birincil aday yok");
@@ -115,7 +115,7 @@ function panelIsaretle(ogeler) {
 /* Görsel sayfasının aday düğmeleri: HTML'deki sınıf ve özniteliklerle */
 function sayfaDugmeleri({ gorunum, uretPasif = false, eylem = null, teklif = true, yedek = false, bekleme = false, riza = false }) {
   const uret = new E("st-uret", { type: "submit", ...(uretPasif ? { "aria-disabled": "true" } : {}) }, { formda: true, ad: "Karusel yaz" });
-  const tekrar = new E("btn btn-cizgi", {}, { gorunur: gorunum === "hata", ad: "Tekrar dene" });
+  const tekrar = new E("btn btn-cizgi", {}, { gorunur: gorunum === "hata", ad: "Yeniden dene" });
   const planlar = new E("btn btn-ana", { "data-birincil": "" }, { gorunur: gorunum === "duvar" && eylem === "planlar", ad: "Planları karşılaştır" });
   const listeye = new E("btn btn-ana", { type: "submit", ...(riza ? {} : { "aria-disabled": "true" }) }, { formda: true, gorunur: gorunum === "duvar" && bekleme, ad: "Listeye ekle" });
   const teklifB = new E("btn btn-cizgi", { "data-teklif": "limit", ...(yedek ? { "data-birincil-yedek": "" } : {}) }, { gorunur: gorunum === "duvar" && teklif, ad: "Teklif al" });
@@ -129,7 +129,7 @@ test("O4 + gkux5 inceleme #4: tek birincil — hata: Karusel yaz; plan/deneme du
   assert.ok(K.includes("if(tb&&VG)tb.toggleAttribute('data-birincil-yedek',sc==='kapasite');"));
   assert.ok(K.includes("VG=SM==='gorsel'"));
   const d = (o) => panelIsaretle(sayfaDugmeleri(o))();
-  assert.deepEqual(d({ gorunum: "hata" }), { b: "Karusel yaz", n: 1 }, "hata ekranında birincil formun düğmesi (çizgili Tekrar dene aday değil)");
+  assert.deepEqual(d({ gorunum: "hata" }), { b: "Karusel yaz", n: 1 }, "hata ekranında birincil formun düğmesi (çizgili Yeniden dene aday değil)");
   assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, eylem: "planlar" }), { b: "Planları karşılaştır", n: 1 }, "duvarın eylemi Teklif al'dan önce");
   assert.deepEqual(d({ gorunum: "duvar", uretPasif: true, yedek: true }), { b: "Teklif al", n: 1 }, "kapasite duvarı birincilsiz kalmaz");
   assert.deepEqual(d({ gorunum: "duvar", uretPasif: true }), { b: null, n: 0 }, "günlük sınır / genel kapasite: satış teklifi amber olmaz (\"Senden istenen: hiçbir şey\")");
@@ -231,7 +231,7 @@ test("?v: studyo-gorsel.css f37 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'
   let n = 0;
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", p); n++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f77", p); n++; }
     for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f50", p);
   }
   assert.equal(n, 20);

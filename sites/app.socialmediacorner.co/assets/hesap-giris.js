@@ -22,7 +22,7 @@ if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 10
 "Güvenlik doğrulaması yüklenemedi.":"The security check couldn’t load.",
 "Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.":"The security check isn’t finished yet. Wait a few seconds and try again.",
 "Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.":"The security check couldn’t be completed. Wait a moment and try again.",
-"Güvenlik doğrulaması başarısız oldu. Doğrulamayı yeniden tamamlayıp tekrar dene.":"The security check failed. Complete it again and retry.",
+"Güvenlik doğrulaması başarısız oldu. Doğrulamayı tamamlayıp yeniden dene.":"The security check failed. Complete it again and retry.",
 "Bu e-posta zaten kayıtlı.":"This email is already registered.",
 "Çok fazla deneme yapıldı. Biraz sonra yeniden dene.":"Too many attempts. Try again in a little while.",
 "{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.":"{e} is verified. You can now create content in the Studio.",
@@ -123,7 +123,7 @@ function kayitKur(){
         bildir('Kayıt tamamlanamadı. Sayfayı yenileyip yeniden dene.','hata');return;
       }
       if(j._s===429){bildir('Çok fazla deneme yapıldı. Biraz sonra yeniden dene.','hata');return}
-      if(j._s===403&&j.error==='bot'){bildir('Güvenlik doğrulaması başarısız oldu. Doğrulamayı yeniden tamamlayıp tekrar dene.','hata');tsOdak('');return}
+      if(j._s===403&&j.error==='bot'){bildir('Güvenlik doğrulaması başarısız oldu. Doğrulamayı tamamlayıp yeniden dene.','hata');tsOdak('');return}
       if(bolumYok(j)){uyelikKapali();return}
       genelHata(j);
     });

@@ -234,8 +234,8 @@ test("e3) Yayınla / Paylaş: kartı açmaz, ona götürür — odak kart başl�
   assert.equal(o.doc.activeElement, o.h); assert.equal(JSON.stringify(o.h.odakSecenek), JSON.stringify({ preventScroll: true }));
   assert.equal(JSON.stringify(o.K.kaydir), JSON.stringify([{ block: "start", behavior: "smooth" }])); assert.deepEqual(o.K.durum, []);
   assert.equal(JSON.stringify(yayinOrtam({ az: true }).K.kaydir), JSON.stringify([{ block: "start", behavior: "auto" }]));
-  for (const x of [yayinOrtam({ kart: false }), yayinOrtam({ gizli: true })]) { assert.deepEqual(x.K.durum, ["Yayınla kartı henüz hazır değil; birazdan tekrar dene."]); assert.equal(x.doc.activeElement, null); }
-  assert.ok(KU.includes("T('Yayınla kartı henüz hazır değil; birazdan tekrar dene.','The Publish card isn’t ready yet; try again in a moment.')"));
+  for (const x of [yayinOrtam({ kart: false }), yayinOrtam({ gizli: true })]) { assert.deepEqual(x.K.durum, ["Yayınla kartı henüz hazır değil; birazdan yeniden dene."]); assert.equal(x.doc.activeElement, null); }
+  assert.ok(KU.includes("T('Yayınla kartı henüz hazır değil; birazdan yeniden dene.','The Publish card isn’t ready yet; try again in a moment.')"));
   const YY = oku("assets/studyo-kurgu-yayin.js"); assert.ok(YY.includes("var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';h.tabIndex=-1;"), "kart başlığı odak alabilir (YY değişmedi)");
 });
 
@@ -277,12 +277,12 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f90"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f46"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f91"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f47"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f41"], p);
   }
   let n = 0;
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f76", yol); n++; } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[a-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f77", yol); n++; } } } };
   gez("");
   assert.equal(n, 20, "studyo-kabuk.js yükleyen 20 HTML");
 });

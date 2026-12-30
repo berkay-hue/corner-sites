@@ -1,0 +1,119 @@
+// node --test src/dalga1d-yeniden-dene.test.mjs — dalga1d: bütün araçlarda tek söz "Yeniden dene". Ağ yok.
+// 1) Arayüz dizelerinde "Tekrar dene" / "tekrar deneyin" yalnız gerekçeli listede (hak, kota, ödeme cümleleri; Berkay kararı olmadan değişmez) + kit kopyası.
+// 2) O cümleler bayt bayt eski hâlinde; hak-cip.js eşlemesi (TEKRAR_HAK) kabuktaki düğmeyle aynı söz.
+// 3) Anlamı başka olan "tekrar" sözleri (yeniden deneme değil) olduğu gibi.
+// 4) EN karşılığı aynı: "Yeniden dene" düğmesinin yanında "Try again"; smc-en.js anahtarları yeni sözle eşleşir.
+// 5) ?v: değişen dosyaların eski sürümü hiçbir html/js'te kalmaz.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+
+const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+const oku = (p) => readFileSync(new URL(p, S), "utf8");
+function gez(k) {
+  return readdirSync(new URL(k, S)).flatMap((a) => (statSync(new URL(k + a, S)).isDirectory() ? gez(k + a + "/") : /\.(js|html)$/.test(a) ? [k + a] : []));
+}
+const DOSYA = gez("");
+// blok yorumu ('image/*' gibi MIME dizeleri yorum sayılmaz), satır başı // ve HTML yorumu
+const kod = (p) => oku(p).replace(/(?<![\w'"*])\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ").replace(/<!--[\s\S]*?-->/g, " ");
+const ESKI = /tekrar\s+dene/gi; // dene, deneyin, denersen, deneyebilirsin
+
+const KALAN = {
+  "assets/hak-cip.js": ["Tekrar dene · 1 hak"],
+  "assets/studyo-kabuk.js": ["Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez."],
+  "assets/smc-app.js": ["Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez.", "Tekrar dene, 1 hak"],
+  "assets/smc-en.js": ["Tekrar denersen aynı istek gider; hak iki kez düşmez.", "Tekrar dene, 1 hak"],
+  "assets/aivideo-editore.js": [],
+  "assets/chatbot-paket.js": [],
+};
+const SAYI = {
+  "assets/aivideo-editore.js": 3,
+  "assets/aivideo-pro-arayuz.js": 1,
+  "assets/chatbot-paket.js": 1,
+  "assets/hak-cip.js": 1,
+  "assets/smc-app.js": 3,
+  "assets/smc-en.js": 2,
+  "assets/studyo-kabuk.js": 3,
+  "assets/studyo-kuyruk.js": 1
+};
+
+test("1) kalan 'Tekrar dene' yalnız gerekçeli dosyalarda ve sayısı sabit", () => {
+  const bulunan = {};
+  for (const p of DOSYA) {
+    if (p.startsWith("kit/")) continue; // kit kopyası (kaynak kit/panel): bu işte değişmez
+    const n = (kod(p).match(ESKI) || []).length;
+    if (n) bulunan[p] = n;
+  }
+  assert.deepEqual(bulunan, SAYI);
+});
+
+test("2) hak, kota ve ödeme cümleleri bayt bayt eski hâlinde", () => {
+  for (const [p, l] of Object.entries(KALAN)) for (const s of l) assert.ok(oku(p).includes(s), `${p}: ${s}`);
+  assert.ok(oku("assets/aivideo-editore.js").includes("Kütüphane’den yer açıp tekrar dene ya da 720p ile dışa aktar."));
+  const h = oku("assets/hak-cip.js");
+  assert.match(h, /textContent===TEKRAR_HAK/);
+  const odeme = readFileSync(new URL("./odeme.js", import.meta.url), "utf8");
+  assert.ok((odeme.match(ESKI) || []).length >= 4, "odeme.js sunucu cümleleri yerinde");
+});
+
+test("3) anlamı başka olan 'tekrar' sözleri değişmedi", () => {
+  const hepsi = DOSYA.filter((p) => p.startsWith("assets/")).map(oku).join("\n");
+  for (const s of ["Metni tekrar kopyala", "Tekrar gönder", "Tekrar oynat"]) assert.ok(hepsi.includes(s), s);
+});
+
+test("4) EN aynı: düğme çifti ve sözlük anahtarları", () => {
+  const hepsi = DOSYA.filter((p) => /^assets\/.*\.js$/.test(p)).map((p) => [p, kod(p)]);
+  let n = 0;
+  for (const [p, s] of hepsi) for (const m of s.matchAll(/\b[TL]\('Yeniden dene','([^']*)'\)/g)) { n++; assert.equal(m[1], "Try again", p); }
+  assert.ok(n >= 15, `düğme çifti sayısı ${n}`);
+  assert.match(oku("assets/smc-en.js"), /'Yeniden dene':'Try again'/);
+  assert.doesNotMatch(oku("assets/smc-en.js"), /'Tekrar dene':/);
+  for (const p of DOSYA.filter((p) => /^en\/.*\.html$/.test(p))) assert.doesNotMatch(kod(p), /(yeniden|tekrar) dene/i, p);
+});
+
+const V = {
+  "aivideo-brif.js": ["f12", "f13"],
+  "aivideo-editore.js": ["f5", "f6"],
+  "aivideo-puan.js": ["f11", "f12"],
+  "aivideo-seslendir.js": ["f6", "f7"],
+  "aivideo-taslak-liste.js": ["f8", "f9"],
+  "aivideo-viral.js": ["f16", "f17"],
+  "aivideo-vp-kapi.js": ["p102", "p103"],
+  "aivideo.js": ["f98", "f99"],
+  "cms.js": ["f44", "f45"],
+  "editor-ai.js": ["f3", "f4"],
+  "editor-disa.js": ["f8", "f9"],
+  "hak-cip.js": ["f43", "f44"],
+  "hesap-giris.js": ["f8", "f9"],
+  "panel.js": ["f28", "f29"],
+  "theme.js": ["f28", "f29"],
+  "seo-analiz.js": ["f25", "f26"],
+  "smc-admin.js": ["a47", "a48"],
+  "smc-en.js": ["ak5", "ak6"],
+  "smc-hesap.js": ["f117", "f118"],
+  "smc-ses.js": ["f12", "f13"],
+  "studyo-araclar.js": ["f18", "f19"],
+  "studyo-blog-yayin.js": ["f20", "f21"],
+  "studyo-blog.js": ["f41", "f42"],
+  "studyo-kabuk.js": ["f76", "f77"],
+  "studyo-kurgu-ek.js": ["f46", "f47"],
+  "studyo-kurgu-ses.js": ["f17", "f18"],
+  "studyo-kurgu-yayin.js": ["f49", "f50"],
+  "studyo-kurgu.js": ["f90", "f91"],
+  "studyo-kuyruk.js": ["f52", "f53"],
+  "studyo-linkedin-yayin.js": ["f30", "f31"],
+  "studyo-linkedin.js": ["f59", "f60"],
+  "ust-hesap.js": ["f55", "f56"],
+  "varlik.js": ["f1", "f2"],
+  "varlik-kit.js": ["f9", "f10"],
+  "aivideo-klip-arayuz.js": ["f50", "f51"],
+  "editor-ses.js": ["f12", "f13"],
+};
+test("5) ?v: eski sürüm hiçbir sayfada ve zincirde yok, yenisi yükleniyor", () => {
+  const html = DOSYA.filter((p) => p.endsWith(".html") && !p.startsWith("kit/")).map(oku).join("\n");
+  const hepsi = html + DOSYA.filter((p) => /^assets\/.*\.js$/.test(p)).map(oku).join("\n");
+  for (const [f, [eski, yeni]] of Object.entries(V)) {
+    assert.ok(!new RegExp(`[/"']${f.replace(".", "\\.")}\\?v=${eski}(?![0-9])`).test(hepsi), `${f} ${eski} kaldı`);
+    if (new RegExp(`/${f.replace(".", "\\.")}\\?v=`).test(html)) assert.ok(html.includes(`/${f}?v=${yeni}`), `${f} ${yeni} yok`);
+  }
+});

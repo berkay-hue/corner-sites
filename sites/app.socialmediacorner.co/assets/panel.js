@@ -398,7 +398,7 @@
     if(H&&typeof H.satir==='function')return H.satir(kap,{mesaj:m,kod:'module_load',tekrar:tekrar});
     var p=kap.querySelector(':scope>.ck-hata-satir')||el('p','ck-hata ck-hata-satir');p.setAttribute('role','alert');p.textContent='';
     p.appendChild(el('span',null,m+(EN?' (Code: ':' (Kod: ')+'module_load)'));
-    if(typeof tekrar==='function'){var b=el('button','ck-btn ck-btn--kucuk ck-hata-tekrar',EN?'Try again':'Tekrar dene');b.type='button';
+    if(typeof tekrar==='function'){var b=el('button','ck-btn ck-btn--kucuk ck-hata-tekrar',EN?'Try again':'Yeniden dene');b.type='button';
       b.addEventListener('click',function(){if(p.parentNode)p.parentNode.removeChild(p);tekrar()});p.appendChild(b)}
     if(p.parentNode!==kap)kap.appendChild(p);
     return p;

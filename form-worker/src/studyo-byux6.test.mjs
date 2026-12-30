@@ -153,9 +153,9 @@ test("e) hata ve duvar: sola hizalı, ≤ 560 px, aynı üst boşluk --s4; Kod a
   assert.ok(!SBy.includes("clamp(0px,var(--s-vh8),var(--s11))") || SBy.indexOf("clamp(0px,var(--s-vh8),var(--s11))") > SBy.indexOf(".bo-sayfa"), "blogda değişken üst boşluk yok (yalnız .bo-*)");
 });
 
-test("e) hata ve duvar iskeleti ve sabit metinleri aynen (metinler kabukta); Tekrar dene ile Kod aynı .st-hata-alt içinde", () => {
+test("e) hata ve duvar iskeleti ve sabit metinleri aynen (metinler kabukta); Yeniden dene ile Kod aynı .st-hata-alt içinde", () => {
   for (const [h, ad, dil] of SAYFA) {
-    assert.ok(h.includes('<h2 id="hata-baslik" tabindex="-1"></h2>\n          <p id="hata-metin"></p>\n          <p class="ipucu" id="hata-hak"></p>\n          <div class="st-hata-alt"><button type="button" class="btn btn-ana" id="hata-tekrar">' + (dil === "tr" ? "Tekrar dene" : "Try again") + '</button><p class="st-kod" id="hata-kod"></p></div>'), ad);
+    assert.ok(h.includes('<h2 id="hata-baslik" tabindex="-1"></h2>\n          <p id="hata-metin"></p>\n          <p class="ipucu" id="hata-hak"></p>\n          <div class="st-hata-alt"><button type="button" class="btn btn-ana" id="hata-tekrar">' + (dil === "tr" ? "Yeniden dene" : "Try again") + '</button><p class="st-kod" id="hata-kod"></p></div>'), ad);
     assert.ok(h.includes(dil === "tr" ? '<p class="ipucu" id="duvar-taslak" hidden>Bugün ürettiğin taslaklar duruyor. Kopyalamak hak istemez.</p>' : '<p class="ipucu" id="duvar-taslak" hidden>'), ad);
     assert.ok(h.includes('<dl class="st-dokum" id="duvar-dokum" hidden></dl>'), ad);
   }
@@ -180,7 +180,7 @@ test("f) ?v: studyo-blog.css f31 (blog TR + EN, Otomatik blog TR + EN), studyo-b
     assert.doesNotMatch(h, /studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
   }
   for (const [h, ad] of SAYFA) {
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f41" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f42" defer></script>'), ad);
     assert.doesNotMatch(h, /studyo-blog\.js\?v=f(1[0-9]|20)"/, ad);
   }
 });

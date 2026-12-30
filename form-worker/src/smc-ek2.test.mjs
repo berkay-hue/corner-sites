@@ -147,12 +147,13 @@ test("3 palet.js kaynak: ipucu yalnız hidden ile (satır içi stil yok), karar 
 test("4 dizeler bayt bayt aynı: bu turda değişen seo-analiz.js / palet.js / ust-hesap.js T/L çiftlerinin özeti tabanla (origin/main 3d998ddb) aynı", () => {
   const DZ = (s) => [...s.matchAll(/\b[TL]\('((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1] + "\u0001" + m[2]);
   const h = (s) => { const l = DZ(s); return [l.length, crypto.createHash("sha256").update(l.join("\u0002")).digest("hex").slice(0, 16)]; };
-  assert.deepEqual(h(SJ), [103, "3bfb87c87a29bb4e"]);
+  // dalga1d: seo-analiz.js (7) ve ust-hesap.js (1) özetleri yalnız TR dizelerinde "tekrar dene" → "yeniden dene" için yenilendi (EN eşleri ve çift sayısı aynı)
+  assert.deepEqual(h(SJ), [103, "c34dd2964a8c2083"]);
   assert.deepEqual(h(PL), [6, "1c6a01c7df8c1502"]);
-  assert.deepEqual(h(UH), [18, "457bc2a2084542a4"]);
+  assert.deepEqual(h(UH), [18, "4d08c3f585b0d338"]);
 });
-test("4 ?v: seo-analiz.js f25 (2), studyo-blog.css f56 (4), ust-hesap.js f53 (43); palet.js f29 ust-hesap.js'te (import + MOD_V + başlık notları); eski sürüm yok", () => {
-  const V = { "seo-analiz.js": ["f25", "f24", 2], "studyo-blog.css": ["f56", "f55", 4], "ust-hesap.js": ["f55", "f54", 43] }, say = {};
+test("4 ?v: seo-analiz.js f26 (2), studyo-blog.css f56 (4), ust-hesap.js f56 (43); palet.js f29 ust-hesap.js'te (import + MOD_V + başlık notları); eski sürüm yok", () => {
+  const V = { "seo-analiz.js": ["f26", "f25", 2], "studyo-blog.css": ["f56", "f55", 4], "ust-hesap.js": ["f56", "f55", 43] }, say = {};
   for (const p of HTML) {
     const h = oku(p);
     for (const [f, [yeni, eski]] of Object.entries(V)) {
@@ -163,12 +164,12 @@ test("4 ?v: seo-analiz.js f25 (2), studyo-blog.css f56 (4), ust-hesap.js f53 (43
     }
   }
   assert.deepEqual(Object.values(V).map((x) => x[2]), Object.keys(V).map((f) => say[f]));
-  for (const p of ["seo-analizi.html", "en/seo-analysis.html"]) assert.ok(oku(p).includes('<script src="/assets/seo-analiz.js?v=f25" defer></script>'), p);
+  for (const p of ["seo-analizi.html", "en/seo-analysis.html"]) assert.ok(oku(p).includes('<script src="/assets/seo-analiz.js?v=f26" defer></script>'), p);
   assert.ok(UH.includes("try{p=Y?Y('palet.js','f29'):import('/assets/palet.js?v=f29')}"));
   assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
   assert.ok(UH.includes("ckModulAl('palet.js','f29')") && PL.includes("ckModulAl('palet.js','f29')") && PL.includes("Y('palet-veri.js','f11')"));
   assert.doesNotMatch(UH + PL, /'palet\.js','f2[78]'|palet\.js\?v=f2[78]|MOD_V\['palet\.js'\]='f2[78]'/);
   const PIN = readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8");
-  assert.match(PIN, /"ust-hesap\.js": "f55"/); assert.match(PIN, /"seo-analiz\.js": "f25"/); assert.match(PIN, /"studyo-blog\.css": "f56"/);
-  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"ust-hesap\.js": \["f55", "f54", "f53", "f52", /);
+  assert.match(PIN, /"ust-hesap\.js": "f56"/); assert.match(PIN, /"seo-analiz\.js": "f26"/); assert.match(PIN, /"studyo-blog\.css": "f56"/);
+  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"ust-hesap\.js": \["f56", "f55", "f54", "f53", "f52", /);
 });

@@ -353,6 +353,6 @@ test('editor.css: kullanılmayan .ed-yukleme kuralı yok ve editor.js bu sınıf
     assert.equal(H.split('/assets/editor.css?v=f31"').length - 1, 1, p);
     assert.equal(H.split('/assets/editor.js?v=f48" defer').length - 1, 1, p);
     assert.ok(!/editor\.css\?v=f6"|editor\.js\?v=f17"/.test(H), p);
-    assert.ok(H.includes('/assets/editor-disa.js?v=f8"') && H.includes('/assets/editor-e6.css?v=f9"') && H.includes('/assets/varlik.js?v=f1"'), p + ' öbür ?v değişmedi');
+    assert.ok(H.includes('/assets/editor-disa.js?v=f9"') && H.includes('/assets/editor-e6.css?v=f9"') && H.includes('/assets/varlik.js?v=f2"'), p + ' öbür ?v değişmedi');
   }
 });

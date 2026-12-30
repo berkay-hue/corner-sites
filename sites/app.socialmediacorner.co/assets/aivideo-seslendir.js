@@ -114,7 +114,7 @@
     const n = Number.isInteger(i) && i >= 0 ? i + 1 : null;
     switch (kod) {
       case 'tts_kapali': return T('Seslendirme yakında.', 'Voiceover coming soon.');
-      case 'not_ready': return T('Seslendirme şu an kullanılamıyor. Biraz sonra tekrar dene.', 'Voiceover isn’t available right now. Try again a little later.');
+      case 'not_ready': return T('Seslendirme şu an kullanılamıyor. Biraz sonra yeniden dene.', 'Voiceover isn’t available right now. Try again a little later.');
       case 'login_required': case 'oturum': return T('Seslendirme için giriş yap.', 'Sign in to use voiceover.');
       case 'email_unverified': return T('E-postanı doğrula, sonra seslendirme kullanılabilir.', 'Verify your email to use voiceover.');
       case 'tts_limit':
@@ -123,8 +123,8 @@
         if (sc === 'ornek') return T('Bugünkü ücretsiz ses örneği sınırına ulaştın; yarın yenilenir.', 'You’ve hit today’s free voice-sample limit; it renews tomorrow.');
         if (sc === 'user_month') return T('Bu ayki seslendirme karakter sınırına ulaştın.', 'You’ve reached this month’s voiceover character limit.');
         if (sc === 'ornek_month') return T('Bu ayki ücretsiz ses örneği sınırına ulaştın; gelecek ay yenilenir.', 'You’ve reached this month’s free voice sample limit; it resets next month.');
-        if (sc === 'ornek_global') return T('Ses örnekleri şu an çok yoğun. Biraz sonra tekrar dene.', 'Voice samples are very busy right now. Try again a little later.');
-        return T('Seslendirme şu an çok yoğun. Biraz sonra tekrar dene.', 'Voiceover is very busy right now. Try again a little later.');
+        if (sc === 'ornek_global') return T('Ses örnekleri şu an çok yoğun. Biraz sonra yeniden dene.', 'Voice samples are very busy right now. Try again a little later.');
+        return T('Seslendirme şu an çok yoğun. Biraz sonra yeniden dene.', 'Voiceover is very busy right now. Try again a little later.');
       case 'ses_hak_yok':
         if (e && (e.plan === 'demo' || e.plan === 'free')) return T('Seslendirme Basic ve Pro planlarda.', 'Voiceover comes with Basic and Pro.');
         return T('Bu ayın seslendirme hakların bitti.', 'You’ve used this month’s voiceover credits.');
@@ -134,8 +134,8 @@
         if (nd === 'ses_yok') return T('Bu ses artık sunulmuyor, başka ses seç.', 'This voice is no longer offered; pick another one.');
         if (nd === 'kredi') return T('Seslendirme servisi bu ay doldu; yöneticiye bildirildi.', 'The voiceover service is used up for this month; the admin has been notified.');
         if (nd === 'anahtar') return T('Seslendirme yapılandırması hatalı (yönetici).', 'Voiceover is misconfigured (admin).');
-        if (nd === 'yogun') return T('Servis yoğun, birkaç saniye sonra tekrar dene.', 'The service is busy; try again in a few seconds.');
-        return T('Ses alınamadı, tekrar dene.', 'Couldn’t get the audio; try again.');
+        if (nd === 'yogun') return T('Servis yoğun, birkaç saniye sonra yeniden dene.', 'The service is busy; try again in a few seconds.');
+        return T('Ses alınamadı, yeniden dene.', 'Couldn’t get the audio; try again.');
       case 'coz': return T('Ses çözülemedi (tarayıcı).', 'The audio couldn’t be decoded (browser).');
       case 'metin_uzun': case 'too_large':
         return n ? T('Sahne ' + n + ' metni seslendirme için çok uzun; kısalt.', 'Scene ' + n + ' text is too long for voiceover; shorten it.')
@@ -146,11 +146,11 @@
         return n ? T('Sahne ' + n + ' için okunacak metin yok.', 'There’s no text to read for scene ' + n + '.')
           : T('Okunacak metin yok.', 'There’s no text to read.');
       case 'ses_gecersiz': return T('Bu ses kullanılamıyor; başka bir ses seç.', 'This voice isn’t available; pick another one.');
-      case 'ag': case 'zaman': return T('Seslendirme sunucusuna ulaşılamadı. Bağlantını kontrol edip tekrar dene.', 'Couldn’t reach the voiceover service. Check your connection and try again.');
+      case 'ag': case 'zaman': return T('Seslendirme sunucusuna ulaşılamadı. Bağlantını kontrol edip yeniden dene.', 'Couldn’t reach the voiceover service. Check your connection and try again.');
       case 'hak_onay_gerek': return T('Seslendirme için onay gerekiyor; düğmeye basıp onayla — 1 hak kullanır.', 'Voiceover needs your confirmation; press the button and confirm — uses 1 credit.');
       case 'iptal': return T('Seslendirme iptal edildi; hazır olan sahnelerin sesi duruyor.', 'Voiceover cancelled; scenes already voiced keep their audio.');
-      case 'rid_yok': return T('Seslendirme oturumu açılamadı; tekrar dene.', 'Couldn’t open the voiceover session; try again.');
-      default: return T('Ses oluşturulamadı. Tekrar dene.', 'Couldn’t create the audio. Try again.');
+      case 'rid_yok': return T('Seslendirme oturumu açılamadı; yeniden dene.', 'Couldn’t open the voiceover session; try again.');
+      default: return T('Ses oluşturulamadı. Yeniden dene.', 'Couldn’t create the audio. Try again.');
     }
   }
 

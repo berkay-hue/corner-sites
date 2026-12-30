@@ -171,7 +171,7 @@ test('B2-1/B8-2 panel.js ile: sonuçta tek data-ck-birincil "LinkedIn\'de payla�
 
 test('B2-1/B8-2 işaretleme: yayın kartı birincili data-birincil; #hata-tekrar data-birincil (TR + EN); kabuk #hata-tekrar metni aynen', () => {
   assert.match(YY, /var gb=dugme\('btn-ana li-yy-gonder','yukle',T\('LinkedIn’de paylaş','Share on LinkedIn'\)\);\n[^\n]*\n  gb\.setAttribute\('data-birincil',''\);/);
-  for (const [ad, s, m] of [['TR', TR, 'Tekrar dene'], ['EN', EN, 'Try again']]) {
+  for (const [ad, s, m] of [['TR', TR, 'Yeniden dene'], ['EN', EN, 'Try again']]) {
     assert.ok(s.includes(`<div class="st-hata-alt"><button type="button" class="btn btn-ana" id="hata-tekrar" data-birincil>${m}</button><p class="st-kod" id="hata-kod"></p></div>`), ad);
     assert.ok(!/class="[^"]*btn-ana[^"]*" id="li-kopya"/.test(s), ad + ': Kopyala artık btn-ana değil (ikinci dolgu adayı yok)');
   }
@@ -438,8 +438,8 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
 test('L9 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
     assert.equal(s.split('/assets/studyo-linkedin.css?v=f64"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f59"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f30"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f60"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f31"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }
 });

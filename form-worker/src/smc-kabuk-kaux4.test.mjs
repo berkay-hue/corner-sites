@@ -353,7 +353,8 @@ const metinOzet = (src) => { const out = []; for (const m of src.matchAll(/'(?:[
 test("5a) Hak/ödeme/yasal dizeleri değişmedi (taban 1fd2beaf ile aynı özet): UH, HC, K, J, CM, editor-ai-panel, aivideo", () => {
   /* kv2ux9: üretim hatası gövdesi geldi ("Yapay zekâ yanıt vermedi…"). Süzgeç "Yapay " içindeki "pay " parçasını yakaladığı için özet değişti;
      hak, ödeme ve yasal cümleler bayt bayt aynı (eklenen tek dize bu, silinen yok). */
-  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["60fa349c061b75c7", K], "smc-hesap.js": ["878965080635a8b5", J],
+  // dalga1d: studyo-kabuk.js özeti yalnız "…tekrar deneyebilirsin." → "…yeniden deneyebilirsin." için yenilendi; hak, ödeme ve yasal cümleler bayt bayt aynı
+  const BEK = { "ust-hesap.js": ["9a8ed0b4defd24f7", UH], "hak-cip.js": ["3bfaf2b85ba4c187", HC], "studyo-kabuk.js": ["c99a2897143d5ac2", K], "smc-hesap.js": ["878965080635a8b5", J],
     "cms.js": ["0dd84c6a1b574bed", CM], "editor-ai-panel.js": ["6a647fc6e32b31b8", EAP], "aivideo.js": ["72eb1088049210cc", AV] };
   for (const [ad, [oz, src]] of Object.entries(BEK)) assert.equal(metinOzet(src), oz, ad);
 });
@@ -371,7 +372,7 @@ test("6) ?v: hak-cip.js f35 (41), ust-hesap.js f43 (43), smc-hesap.js f109 (33),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "hak-cip.js": ["f43", 41], "ust-hesap.js": ["f55", 43], "smc-hesap.js": ["f117", 33], "cms.js": ["f44", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f98", 2] };
+  const V = { "hak-cip.js": ["f44", 41], "ust-hesap.js": ["f56", 43], "smc-hesap.js": ["f118", 33], "cms.js": ["f45", 2], "editor-ai-panel.js": ["f12", 2], "aivideo.js": ["f99", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

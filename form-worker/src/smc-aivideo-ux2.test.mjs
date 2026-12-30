@@ -112,10 +112,10 @@ test('A03: hazırlanırken açılacak düzende iskelet — çip + iki sütunlu k
   assert.match(CSS, /@media \(max-width:1023px\)\{\.av-isk-tuval\{height:min\(60vh,28rem\)\}\}/);
 });
 
-test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 yalnız ck-durum__kod, Tekrar dene sayfayı yeniler', () => {
+test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 yalnız ck-durum__kod, Yeniden dene sayfayı yeniler', () => {
   const src = islev('yuklenemedi');
   assert.ok(!/Hata kodu|Error code|AV-[YM]\b/.test(src), 'kod metinde değil');
-  for (const [tur, kod, metin] of [[undefined, 'AV-001', 'AI Video yüklenemedi. Bağlantını kontrol edip tekrar dene.'], ['motor', 'AV-002', 'Önizleme motoru yüklenemedi; tekrar dene.']]) {
+  for (const [tur, kod, metin] of [[undefined, 'AV-001', 'AI Video yüklenemedi. Bağlantını kontrol edip yeniden dene.'], ['motor', 'AV-002', 'Önizleme motoru yüklenemedi; yeniden dene.']]) {
     const kok = document.createElement('div'); let yen = 0;
     const location = { reload: () => yen++ };
     new Function('document', 'kok', 'BR', 'EN', 'location', yardim + "function T(a,b){return EN?b:a}function dugme(){}" + src + ';yuklenemedi(' + JSON.stringify(tur) + ')')(globalThis.document, kok, BR, false, location);
@@ -125,7 +125,7 @@ test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 ya
     const g = u.children[0];
     assert.equal(g.children[0].textContent, metin);
     assert.equal(g.children[1].className, 'ck-durum__kod'); assert.equal(g.children[1].textContent, 'Kod: ' + kod, 'AX8 (O16): kit/Editör kalıbı');
-    const b = g.children[2].children[0]; assert.equal(b.textContent, 'Tekrar dene'); assert.equal(b.className, 'btn btn-cizgi btn-kucuk');
+    const b = g.children[2].children[0]; assert.equal(b.textContent, 'Yeniden dene'); assert.equal(b.className, 'btn btn-cizgi btn-kucuk');
     b.olay('click'); assert.equal(yen, 1);
   }
   const kok = document.createElement('div');
@@ -148,14 +148,14 @@ test('O14/B08 (AX6 ile): Paylaş kartı düzenleyici yokken gizli; indir önde +
   assert.ok(!TR.includes('Türkiye saatiyle en geç 6 gün sonrasına planla') && !EN.includes('up to 6 days ahead in Türkiye time'), 'açıklama HTML\'den kalktı (aivideo-paylas.js YAZI.hazir)');
 });
 
-test('A04 yedek: aivideo-brif.js yüklenmezse de kit hata uyarısı (biçimsiz düz metin yok), Tekrar dene küçük çizgi düğme', () => {
+test('A04 yedek: aivideo-brif.js yüklenmezse de kit hata uyarısı (biçimsiz düz metin yok), Yeniden dene küçük çizgi düğme', () => {
   const kok = document.createElement('div'); let yen = 0;
   const dugme = (y, s, f) => { const b = document.createElement('button'); b.className = 'btn ' + s; b.textContent = y; b.addEventListener('click', f); return b; };
   new Function('document', 'kok', 'BR', 'EN', 'location', 'dugme', yardim + "function T(a,b){return EN?b:a}" + islev('yuklenemedi') + ";yuklenemedi('motor')")(globalThis.document, kok, {}, false, { reload: () => yen++ }, dugme);
   const u = kok.children[0];
   assert.equal(u.getAttribute('role'), 'alert', 'sayfa düzeyi hata: duyur() bölgesi yok (sözleşme istisnası yorumda)');
   assert.equal(u.className, 'ck-uyari ck-uyari--hata av-durum');
-  assert.equal(u.children[0].className, 'ck-uyari__metin'); assert.equal(u.children[0].textContent, 'Önizleme motoru yüklenemedi; tekrar dene.');
+  assert.equal(u.children[0].className, 'ck-uyari__metin'); assert.equal(u.children[0].textContent, 'Önizleme motoru yüklenemedi; yeniden dene.');
   assert.equal(u.children[1].className, 'btn btn-cizgi btn-kucuk'); u.children[1].olay('click'); assert.equal(yen, 1);
   assert.ok(!JS.includes("'av-yuklenemedi'"), 'stilsiz yedek sınıfı kalktı');
   assert.ok(JS.includes('bilinçli istisna'), 'rol istisnası belgelenir');
@@ -182,7 +182,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f98" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f99" defer></script>'));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f73">'));
   }
 });

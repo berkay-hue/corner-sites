@@ -131,7 +131,7 @@ test("3a) paylaşım: AI Video + hak hapı olan 16 Stüdyo sayfası (TR + EN eş
   const L = HTML.filter((p) => oku(p).includes('data-erken="me quota paylas"'));
   assert.equal(L.length, 18); assert.equal(L.filter((p) => p.startsWith("en/")).length, L.length / 2);
   for (const p of ["fiyatlar.html", "en/pricing.html"]) { assert.ok(!oku(p).includes('id="hak"')); assert.ok(!oku(p).includes("paylas\""), p); }
-  for (const p of L) { const h = oku(p); assert.ok(h.includes("/assets/hak-cip.js?v=f43") && h.indexOf("giris-kapisi.js") < h.indexOf("hak-cip.js"), p); }
+  for (const p of L) { const h = oku(p); assert.ok(h.includes("/assets/hak-cip.js?v=f44") && h.indexOf("giris-kapisi.js") < h.indexOf("hak-cip.js"), p); }
 });
 
 test("3b) tür: sayfa işareti (data-studyo / data-arac) kabuğun AY_TUR'u ile aynı", () => {

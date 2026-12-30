@@ -80,14 +80,14 @@ test('2) "Konuyu değiştir", alana odak ve yeni not formu açar; satırın dü�
 });
 
 test('inceleme O1: plan bilgisi alınamayınca kapalı formda satırın altında kısa durum; form açılınca, düzelince ve duvarda yok (TR + EN)', () => {
-  for (const [en, bas, metin] of [[false, 'Plan bilgisi alınamadı', 'Plan bilgisi alınamadı. “Konu ve ayarlar”ı açıp tekrar dene.'], [true, 'We couldn’t check your plan', 'We couldn’t check your plan. Open “Topic & settings” to try again.']]) {
+  for (const [en, bas, metin] of [[false, 'Plan bilgisi alınamadı', 'Plan bilgisi alınamadı. “Konu ve ayarlar”ı açıp yeniden dene.'], [true, 'We couldn’t check your plan', 'We couldn’t check your plan. Open “Topic & settings” to try again.']]) {
     const x = sayfa(en, 'k'); x.git('sonuc'); assert.equal(x.sn.hidden, true);
     x.hak(true, bas); assert.deepEqual([x.sn.hidden, x.sn.textContent, x.dg.a['aria-describedby'], x.sn.id, x.acik()], [false, metin, 'li-konu-not', 'li-konu-not', false]);
     x.dg.olay('click'); assert.deepEqual([x.sn.hidden, x.dg.hasAttribute('aria-describedby')], [true, false], 'uyarının kendisi formda görünür');
     x.dg.olay('click'); assert.equal(x.sn.hidden, false); x.hak(false); assert.deepEqual([x.sn.hidden, x.dg.hasAttribute('aria-describedby')], [true, false]);
     x.hak(true, bas); x.git('duvar'); assert.deepEqual([x.sn.hidden, x.dg.a['aria-describedby']], [true, 'duvar-baslik']);
   }
-  const y = sayfa(false, 'k'); y.hak(true, 'Bağlantı yok'); y.git('sonuc'); assert.equal(y.sn.textContent, 'Bağlantı yok. “Konu ve ayarlar”ı açıp tekrar dene.', 'hata sonuçtan önce geldiyse de');
+  const y = sayfa(false, 'k'); y.hak(true, 'Bağlantı yok'); y.git('sonuc'); assert.equal(y.sn.textContent, 'Bağlantı yok. “Konu ve ayarlar”ı açıp yeniden dene.', 'hata sonuçtan önce geldiyse de');
 });
 
 test('inceleme O2: geç gelen taslak, alanda yazan kullanıcının formunu kapatmaz; yeni üretim her zaman kapatır', () => {
@@ -115,5 +115,5 @@ test('CSS: kapanma yalnız ≤1023 + sonuç görünümü + satır varken; geniş
 
 test('formKatla: satır içi stil ve HTML dizesi yok; ?v TR + EN tek sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde('formKatla')));
-  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f64', 'studyo-linkedin.js?v=f59'], ad);
+  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f64', 'studyo-linkedin.js?v=f60'], ad);
 });

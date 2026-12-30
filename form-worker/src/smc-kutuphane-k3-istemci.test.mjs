@@ -122,7 +122,7 @@ test("a3) Kütüphane düğmeleri yalnız kutAcik() arkasında (kurgu, kurgu-ek,
 
 /* ---------- b) varlikId / varlikRef / varlikSrc ---------- */
 function kurguYardim(win) {
-  const c = { window: win, MV: { "varlik.js": "f1" }, kirp: (s, n) => String(s == null ? "" : s).slice(0, n), Promise, Error, Number };
+  const c = { window: win, MV: { "varlik.js": "f2" }, kirp: (s, n) => String(s == null ? "" : s).slice(0, n), Promise, Error, Number };
   vm.createContext(c);
   vm.runInContext([satir(KURGU, "var VR_RE="), kes(KURGU, "function kutAcik()"), kes(KURGU, "function kutDurum()"), kes(KURGU, "function varlikId(v)"),
     kes(KURGU, "function varlikRef(r)"), kes(KURGU, "function altTemiz(a)"), kes(KURGU, "function varlikAl()"), kes(KURGU, "function varlikSrc(ref)"),
@@ -172,7 +172,7 @@ test("b3) varlikSrc: blob: URL döner; blob: dışı, ret ve bozuk başvuru redd
 
 test("b4) varlikAl: modül yüklenemezse ret ve sonraki denemede yeniden yükler", async () => {
   let n = 0; const win = {};
-  win.ckModulAl = (a, v) => { n++; assert.equal(a, "varlik.js"); assert.equal(v, "f1"); if (n === 1) return Promise.reject(new Error("ag")); win.smcVarlik = { blobUrl: () => Promise.resolve("blob:x") }; return Promise.resolve() };
+  win.ckModulAl = (a, v) => { n++; assert.equal(a, "varlik.js"); assert.equal(v, "f2"); if (n === 1) return Promise.reject(new Error("ag")); win.smcVarlik = { blobUrl: () => Promise.resolve("blob:x") }; return Promise.resolve() };
   const c = kurguYardim(win);
   await assert.rejects(c.varlikAl());
   await new Promise((r) => setTimeout(r, 0));
@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f90", "studyo-kurgu-ek.js": "f46", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f41" };
+  const BEK = { "studyo-kurgu.js": "f91", "studyo-kurgu-ek.js": "f47", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f41" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {
@@ -422,8 +422,8 @@ test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
     }
   }
   const mv = vm.runInNewContext("(" + satir(KURGU, "var MV=").match(/MV=(\{[^}]*\})/)[1] + ")");
-  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f25", "kurgu-ses-ui.js": "f5", "varlik.js": "f1", "kutuphane-secici.js": "f5" });
-  for (const p of ["kutuphane.html", "en/library.html"]) assert.match(oku(p), /\/assets\/varlik\.js\?v=f1"/, p);
+  assert.deepEqual({ ...mv }, { "kurgu-degis.js": "f25", "kurgu-ses-ui.js": "f5", "varlik.js": "f2", "kutuphane-secici.js": "f5" });
+  for (const p of ["kutuphane.html", "en/library.html"]) assert.match(oku(p), /\/assets\/varlik\.js\?v=f2"/, p);
   assert.ok(existsSync(new URL("assets/kutuphane-secici.js", kok)));
   assert.match(SECICI, /MK\['kutuphane-secici'\]=\{kur:function\(ctx\)\{/);
   assert.match(SECICI, /yb\.href=EN\?'\/en\/library':'\/kutuphane'/);

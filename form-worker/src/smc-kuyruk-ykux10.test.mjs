@@ -277,7 +277,7 @@ test("2c inceleme 2: sekmeden geçişte odak yükleme araç çubuğundaki aynı 
 
 /* ---------- 3 · hata ---------- */
 const kutu = (k) => k.kok.querySelector(".kq-durum-kutu");
-test("3a liste yüklenemedi: ck-durum--hata (ikon, başlık, metin, ikincil Tekrar dene, ayrı kod satırı); araç çubuğu yerinde ve düğmesiz; vurgulu düğme yok (TR + EN)", async () => {
+test("3a liste yüklenemedi: ck-durum--hata (ikon, başlık, metin, ikincil Yeniden dene, ayrı kod satırı); araç çubuğu yerinde ve düğmesiz; vurgulu düğme yok (TR + EN)", async () => {
   for (const en of [false, true]) for (const hs of ["#liste", "#takvim"]) {
     const k = kur({ en, hash: hs, listeHata: "server" }); await k.bekle();
     const b = kutu(k);
@@ -286,12 +286,12 @@ test("3a liste yüklenemedi: ck-durum--hata (ikon, başlık, metin, ikincil Tekr
     assert.deepEqual(b.children.map((c) => c.className), ["ck-durum__ikon", "ck-durum__baslik", "ck-durum__metin", "ck-durum__eylem kq-dugmeler", "ck-durum__kod"]);
     assert.equal(b.children[0].getAttribute("aria-hidden"), "true"); assert.equal(b.children[0].children[0].tagName, "SVG");
     assert.equal(b.children[1].tagName, "H2"); assert.equal(b.children[1].textContent, en ? "The queue could not be loaded" : "Kuyruk yüklenemedi");
-    assert.equal(b.children[2].textContent, en ? "There was a problem on the server. Try again in a moment." : "Sunucuda bir sorun oldu. Biraz sonra tekrar dene.", "cümle düğme adıyla aynı");
+    assert.equal(b.children[2].textContent, en ? "There was a problem on the server. Try again in a moment." : "Sunucuda bir sorun oldu. Biraz sonra yeniden dene.", "cümle düğme adıyla aynı");
     assert.equal(b.children[4].textContent, en ? "Code: server" : "Kod: server");
     assert.doesNotMatch(b.children[2].textContent, /Kod|Code|\(/, "kod metinde değil, ayrı satırda");
     const t = dugmeler(b);
-    assert.deepEqual(t.map((x) => x.textContent), [en ? "Try again" : "Tekrar dene"]);
-    assert.equal(t[0].className, "btn btn-cizgi", "Tekrar dene ikincil");
+    assert.deepEqual(t.map((x) => x.textContent), [en ? "Try again" : "Yeniden dene"]);
+    assert.equal(t[0].className, "btn btn-cizgi", "Yeniden dene ikincil");
     assert.equal(k.kok.querySelectorAll(".btn-ana").length, 0, "sayfada dolgulu (vurgulu) düğme yok");
     const u = ust(k);
     assert.equal(k.kok.children[0], u, "araç çubuğu yerinde");
@@ -301,23 +301,23 @@ test("3a liste yüklenemedi: ck-durum--hata (ikon, başlık, metin, ikincil Tekr
   }
 });
 
-test("3b role=alert yalnız Tekrar dene'den sonra: yine olmazsa alert, düzelince liste; sonraki ilk hata yine sessiz", async () => {
+test("3b role=alert yalnız Yeniden dene'den sonra: yine olmazsa alert, düzelince liste; sonraki ilk hata yine sessiz", async () => {
   const k = kur({ listeHata: "server" }); await k.bekle();
   assert.equal(kutu(k).getAttribute("role"), null);
-  bul(k.kok, "Tekrar dene").click(); await k.ilerlet();
+  bul(k.kok, "Yeniden dene").click(); await k.ilerlet();
   assert.equal(kutu(k).getAttribute("role"), "alert", "eylemden sonra");
   assert.equal(k.kok.querySelectorAll('[role="alert"]').length, 1);
-  k.ayar.listeHata = null; bul(k.kok, "Tekrar dene").click(); await k.bekle();
+  k.ayar.listeHata = null; bul(k.kok, "Yeniden dene").click(); await k.bekle();
   assert.equal(kutu(k), null); assert.ok(k.kok.querySelector(".kq-tablo"));
   k.ayar.listeHata = "server"; await k.git("#takvim");
   assert.equal(kutu(k).getAttribute("role"), null, "gezinmeyle gelen hata sessiz");
   assert.ok(/role: uyar \? 'alert' : null/.test(kes(K, "function sayfaHata(")));
 });
 
-test("3b2 inceleme 1: Tekrar dene'ye basınca düğme hemen 'Deneniyor…' + aria-busy; hızlı gelen hata eski kutuyu en az 400 ms tutar (iskelet çizilmez), sonra alert + 'Son deneme' + odak yeni Tekrar dene'de (TR + EN)", async () => {
+test("3b2 inceleme 1: Yeniden dene'ye basınca düğme hemen 'Deneniyor…' + aria-busy; hızlı gelen hata eski kutuyu en az 400 ms tutar (iskelet çizilmez), sonra alert + 'Son deneme' + odak yeni Yeniden dene'de (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ en, listeHata: "server" }); await k.bekle();
-    const eski = kutu(k), dg = bul(k.kok, en ? "Try again" : "Tekrar dene");
+    const eski = kutu(k), dg = bul(k.kok, en ? "Try again" : "Yeniden dene");
     assert.equal(eski.querySelector(".kq-son-deneme"), null, "ilk hatada son deneme satırı yok");
     dg.focus(); dg.click();
     assert.equal(dg.textContent, en ? "Retrying…" : "Deneniyor…"); assert.equal(dg.getAttribute("aria-busy"), "true");
@@ -330,28 +330,28 @@ test("3b2 inceleme 1: Tekrar dene'ye basınca düğme hemen 'Deneniyor…' + ari
     assert.equal(yuk(k), null, "bekleyen iskelet çizimi iptal");
     assert.equal(yeni.querySelector(".kq-son-deneme").textContent, en ? "Last attempt: 12:00" : "Son deneme: 12:00");
     assert.deepEqual(yeni.children.map((c) => c.className).slice(-2), ["ck-durum__kod", "kq-son-deneme"]);
-    assert.equal(BELGE.aktif.textContent, en ? "Try again" : "Tekrar dene", "odak başlığa atlamaz, yeni Tekrar dene'de");
+    assert.equal(BELGE.aktif.textContent, en ? "Try again" : "Yeniden dene", "odak başlığa atlamaz, yeni Yeniden dene'de");
     assert.equal(BELGE.aktif.getAttribute("aria-busy"), null);
   }
 });
 
-test("3b3 inceleme 4: başarılı Tekrar dene izi siler — aynı turda sonradan gelen ilk hata alert almaz", async () => {
+test("3b3 inceleme 4: başarılı Yeniden dene izi siler — aynı turda sonradan gelen ilk hata alert almaz", async () => {
   const k = kur({ listeHata: "server" }); await k.bekle();
-  k.ayar.listeHata = null; bul(k.kok, "Tekrar dene").click(); await k.ilerlet();
+  k.ayar.listeHata = null; bul(k.kok, "Yeniden dene").click(); await k.ilerlet();
   assert.ok(k.kok.querySelector(".kq-tablo"));
   assert.match(kes(K, "function bitti("), /tekrar = null;/);
   k.ayar.listeHata = "server"; await k.git("#takvim");
   assert.equal(kutu(k).getAttribute("role"), null);
 });
 
-test("3c ağ hatası ve ayrıntı hatası: metin 'tekrar dene'; ayrıntıda Tekrar dene + Kuyruğa dön (ikisi ikincil), araç çubuğu yok (TR + EN)", async () => {
+test("3c ağ hatası ve ayrıntı hatası: metin 'yeniden dene'; ayrıntıda Yeniden dene + Kuyruğa dön (ikisi ikincil), araç çubuğu yok (TR + EN)", async () => {
   for (const en of [false, true]) {
     const yk = kur({ en, ag: true }); await yk.bekle();
-    assert.equal(kutu(yk).children[2].textContent, en ? "Could not connect. Check your connection and try again." : "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
+    assert.equal(kutu(yk).children[2].textContent, en ? "Could not connect. Check your connection and try again." : "Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.");
     assert.equal(kutu(yk).querySelector(".ck-durum__kod").textContent, en ? "Code: network" : "Kod: network");
     const a = kur({ en, hash: "#is=41", isHata: true }); await a.bekle();
     assert.equal(kutu(a).querySelector("h2").textContent, en ? "The post could not be loaded" : "Gönderi yüklenemedi");
-    assert.deepEqual(dugmeler(kutu(a)).map((x) => x.textContent + "|" + x.className), en ? ["Try again|btn btn-cizgi", "Back to the queue|btn btn-cizgi"] : ["Tekrar dene|btn btn-cizgi", "Kuyruğa dön|btn btn-cizgi"]);
+    assert.deepEqual(dugmeler(kutu(a)).map((x) => x.textContent + "|" + x.className), en ? ["Try again|btn btn-cizgi", "Back to the queue|btn btn-cizgi"] : ["Yeniden dene|btn btn-cizgi", "Kuyruğa dön|btn btn-cizgi"]);
     assert.equal(ust(a), undefined);
   }
   // HATA tablosu (form ve plan metinleri) değişmedi: yalnız sayfa hatası cümlesi düğme adına eşlendi
@@ -359,7 +359,7 @@ test("3c ağ hatası ve ayrıntı hatası: metin 'tekrar dene'; ayrıntıda Tekr
   assert.ok(K.includes("plan_required: L('Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene.', 'Auto-sharing is on the Pro plan. Upgrade your plan, then try again.')"));
 });
 
-test("3d bulunamadı: ck-durum--hata, Tekrar dene yok (sonuç değişmez), ikincil Kuyruğa dön, kod satırı (TR + EN)", async () => {
+test("3d bulunamadı: ck-durum--hata, Yeniden dene yok (sonuç değişmez), ikincil Kuyruğa dön, kod satırı (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ en, hash: "#is=999" }); await k.bekle();
     const b = kutu(k);
@@ -461,7 +461,7 @@ test("6 kaynak: CSS bloğu (token, gradyan yok, ≤ 560 dikey 48 px, kod satır�
   assert.match(K, /var YUK_MS = 300,/);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f52"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f53"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3\d"|studyo-kuyruk\.css\?v=f3[0-6]"/, d);
   }
