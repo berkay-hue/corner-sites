@@ -93,18 +93,18 @@ test("a1) indirKur: bölünmüş düğme — ana parça tek birincil (btn-ana + 
   assert.equal(ok.getAttribute("aria-controls"), "kr-gorsel-indir-menu"); assert.equal(ok.getAttribute("aria-expanded"), "false"); assert.equal(ok.getAttribute("aria-label"), "Diğer indirme seçenekleri");
   assert.equal(ok.cocuk[0].ad, "asagi"); assert.equal(ok.hidden, false);
   assert.ok(p.sinifVar("ck-acilir__panel") && p.sinifVar("ck-acilir__panel--sol")); assert.equal(p.id, "kr-gorsel-indir-menu"); assert.equal(p.hidden, true);
-  const ogeler = p.querySelectorAll("ck-acilir__oge"); assert.equal(ogeler.length, 2);
-  assert.deepEqual(ogeler.map((x) => x.textContent), ["Tüm slaytlar (PNG)", "Bu slayt (PNG)"]); assert.deepEqual(ogeler.map((x) => x.getAttribute("data-indir")), ["hepsi", "tek"]);
-  assert.equal(ogeler[1].tagName, "BUTTON"); assert.equal(ogeler[1].type, "button"); assert.equal(ogeler[1].cocuk[0].ad, "resim"); assert.equal(ogeler[0].cocuk[0].ad, "resim");
+  const ogeler = p.querySelectorAll("ck-acilir__oge"); assert.equal(ogeler.length, 3);
+  assert.deepEqual(ogeler.map((x) => x.textContent), ["PDFtek dosya, LinkedIn belgesi için", "Tüm slaytlar (PNG)7 dosya, Instagram için", "Bu slayt (PNG)1. slayt"]); assert.deepEqual(ogeler.map((x) => x.getAttribute("data-indir")), ["pdf", "hepsi", "tek"]);
+  assert.equal(ogeler[1].tagName, "BUTTON"); assert.equal(ogeler[1].type, "button"); assert.deepEqual(ogeler.map((x) => x.cocuk[0].ad), ["belge", "resimler", "resim"], "gk2ux5: üç satır üç ayrı simge");
   assert.equal(ogeler[0].getAttribute("aria-haspopup"), null, "seçince kit paneli kapatır");
-  assert.equal(o.ctx.R.indirB, ana); assert.equal(o.ctx.R.pdfB, ana); assert.equal(o.ctx.R.hepsiB, ogeler[0]); assert.equal(o.ctx.R.pngB, ogeler[1]); assert.equal(o.ctx.R.indirOk, ok); assert.equal(o.ctx.R.indirG, g);
+  assert.equal(o.ctx.R.indirB, ana); assert.equal(o.ctx.R.pdfB, ana); assert.equal(o.ctx.R.hepsiB, ogeler[1]); assert.equal(o.ctx.R.pngB, ogeler[2]); assert.equal(o.ctx.R.indirOk, ok); assert.equal(o.ctx.R.indirG, g);
   const e = ortam({ en: true }); const ge = e.api.indirKur();
   assert.equal(ge.cocuk[0].getAttribute("aria-label"), "Download, all slides: PDF, 7 pages"); assert.equal(ge.cocuk[1].getAttribute("aria-label"), "More download options");
-  assert.deepEqual(ge.querySelectorAll("ck-acilir__oge").map((x) => x.textContent), ["All slides (PNG)", "This slide (PNG)"]);
+  assert.deepEqual(ge.querySelectorAll("ck-acilir__oge").map((x) => x.textContent), ["PDFone file, for a LinkedIn document", "All slides (PNG)7 files, for Instagram", "This slide (PNG)slide 1"]);
 });
 
 test("a2) ana tık Tümü (PDF) (pdfAktar, gkux17); menü öğeleri odağı ▾'ya verir ve PNG'leri / bu slaytı indirir; pasifken bir şey yapmaz", () => {
-  const o = ortam(); const g = o.api.indirKur(); o.eylem.appendChild(g); const [ana, ok, p] = g.cocuk; const [hepsi, oge] = p.querySelectorAll("ck-acilir__oge");
+  const o = ortam(); const g = o.api.indirKur(); o.eylem.appendChild(g); const [ana, ok, p] = g.cocuk; const [, hepsi, oge] = p.querySelectorAll("ck-acilir__oge");
   ana.click(); assert.deepEqual(o.K.aktar, ["pdfAktar"]);
   oge.focus(); oge.click(); assert.deepEqual(o.K.aktar, ["pdfAktar", "pngAktar"]); assert.equal(o.doc.activeElement, ok, "odak gizlenen panelde kalmaz");
   hepsi.focus(); hepsi.click(); assert.deepEqual(o.K.aktar, ["pdfAktar", "pngAktar", "hepsiAktar"]); assert.equal(o.doc.activeElement, ok);
@@ -112,7 +112,7 @@ test("a2) ana tık Tümü (PDF) (pdfAktar, gkux17); menü öğeleri odağı ▾'
 });
 
 test("a3) seçenekler tek listede: ana = ilk, menü = geri kalanı; gkux17 'Tümü (PDF)' başta; kit yoksa ▾ gizli", () => {
-  assert.ok(KE.includes(",tek=tekMi(),sc=secenekler(tek),ana=sc[0];") /* gkux16/17: tek görselde ana tık tek PNG */ && KE.includes("sc.slice(1).forEach(function(o){"));
+  assert.ok(KE.includes(",tek=tekMi(),sc=secenekler(tek),ana=sc[0];") /* gkux16/17: tek görselde ana tık tek PNG */ && KE.includes("(VID?sc.slice(1):sc).forEach(function(o){") /* gk2ux5: Görsel menüsü ana biçimi de adıyla gösterir */);
   assert.ok(/var INDIR=\[\n  \{id:'pdf',fn:'pdfAktar'/.test(KE) && KE.includes("{id:'hepsi',fn:'hepsiAktar'") && KE.includes("{id:'tek',fn:'pngAktar'"));
   const o = ortam({ kit: false }); const g = o.api.indirKur(); assert.equal(g.cocuk[1].hidden, true); g.cocuk[0].click(); assert.deepEqual(o.K.aktar, ["pdfAktar"]);
   assert.ok(g.sinifVar("kr-indir-g--tek"), "inceleme: ▾ gizliyken ana parça tek düğme gibi yuvarlak köşeli");
@@ -193,7 +193,7 @@ test("d1) aktarHata: iş düğmesi menü öğesiyse Yeniden dene odağı ▾'ya 
   /* ▾ gizliyse (kit yok) öğe aynen kalır */
   const z = ortam({ kit: false }); const gz = z.api.indirKur(); z.eylem.appendChild(gz); z.doc.body.appendChild(z.api.aktarKur());
   z.api.aktarHata("x", "", "png_fail", () => {}, z.ctx.R.pngB); z.doc.body.querySelector("kr-aktar-yeniden").click(); assert.equal(z.doc.activeElement, z.ctx.R.pngB);
-  const KD = oku("assets/kurgu-degis.js"); assert.ok(KD.includes("pngKod(e),function(){pngAktar(i)},ctx.R.pngB)") && KD.includes("'indir_hata',hepsiAktar,ctx.R.hepsiB)"), "gkux7 kodları (png_fail/png_hata/indir_hata) aynı");
+  const KD = oku("assets/kurgu-degis.js"); assert.ok(KD.includes("pngKod(e),function(){pngAktar(i)},ctx.R.pngB,") && KD.includes("'indir_hata',hepsiAktar,ctx.R.hepsiB,"), "gkux7 kodları (png_fail/png_hata/indir_hata) aynı");
 });
 
 /* ---------- e) KU ---------- */
@@ -277,8 +277,8 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f77"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f38"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f78"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f39"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f33"], p);
   }
   let n = 0;

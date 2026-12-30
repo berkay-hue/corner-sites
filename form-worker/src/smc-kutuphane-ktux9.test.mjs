@@ -373,7 +373,7 @@ test("10 ?v: kutuphane TR/EN varlik.css f30 + varlik-kit f3 + varlik-sayfa f35; 
   }
   for (const [s, f, v] of [["editor.html", "editor-ses.js", "f12"], ["en/editor.html", "editor-ses.js", "f12"], ["ai-video.html", "aivideo.js", "f98"], ["en/ai-video.html", "aivideo.js", "f98"],
     ["ai-video.html", "aivideo-klip-arayuz.js", "f50"], ["en/ai-video.html", "aivideo-klip-arayuz.js", "f50"],
-    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f38"], [s, "studyo-kurgu.js", "f77"]])]) {
+    ...["gorsel.html", "video.html", "en/video.html", "en/visual.html"].flatMap((s) => [[s, "studyo-kurgu-ek.js", "f39"], [s, "studyo-kurgu.js", "f78"]])]) {
     const m = oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=(\\w+)", "g")) || [];
     assert.equal(m.length, 1, s + " " + f); assert.equal(m[0].split("?v=")[1], v, s + " " + f);
   }

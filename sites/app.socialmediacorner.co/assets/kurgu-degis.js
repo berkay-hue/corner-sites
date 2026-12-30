@@ -9,7 +9,7 @@ denemeDurum=ctx.denemeDurum,denemeKalan=ctx.denemeKalan,dis=ctx.dis,dugme=ctx.du
 ikon=ctx.ikon,ilk4=ctx.ilk4,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
 odakHedef=ctx.odakHedef,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,proje=ctx.proje,sahneNo=ctx.sahneNo,sahneyeGit=ctx.sahneyeGit,slaytGit=ctx.slaytGit,slug=ctx.slug,stokHata=ctx.stokHata,stokKilit=ctx.stokKilit,
 stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,tekilK=ctx.tekilK,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
-var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
+var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,bildirKapat=KE.bildirKapat||function(){},hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
 vidAc=ctx.vidAc,vidGecerli=ctx.vidGecerli,vidKirpilir=ctx.vidKirpilir,vidKoy=ctx.vidKoy,vidSnParam=ctx.vidSnParam,vidSureSinif=ctx.vidSureSinif,pxSrc=ctx.pxSrc;
 /* ---- dışa aktarma (düğmeler studyo-kurgu-ek.js aktarKur'da) ---- */
 /* kvux4: video dışa aktarması gkux7 sözleşmesinde. Bitiş durumları tek tabloda (kvux YOL §kvux4):
@@ -80,16 +80,20 @@ function pngKod(sorun){return sorun&&sorun.message==='png_fail'?'png_fail':'png_
 function tekMi(){return !!(ctx.tekMi&&ctx.tekMi())}
 /* gk2ux3 (Y3): Görsel'de tek slayt da tek görseldir; dosya numarasız, metin tekil (Video'nun tek sahnesi aynı kalır) */
 function bizimTek(n){return tekMi()||(!VID&&n===1)}
+/* gk2ux5: Görsel'de hata kutusunun ikinci yolu: istenen biçim olmadıysa ötekiyle tek tıkta indir. Tek slaytta PNG'nin ötekisi PDF, PDF'inki PNG */
+function pngYolu(n){return VID?null:bizimTek(n)?{ad:T('PNG olarak indir','Download as PNG'),fn:pngAktar}:{ad:T('PNG olarak indir','Download as PNG'),fn:hepsiAktar}}
+function pdfYolu(){return VID?null:{ad:T('PDF olarak indir','Download as PDF'),fn:pdfAktar}}
+function slaytYolu(n){return bizimTek(n)?pdfYolu():{ad:T('Yalnız bu slaytı indir','Download only this slide'),fn:pngAktar}}
 function pngAktar(ix){
   if(ctx.st.mesgul)return;
   var n=ctx.st.sahneler.length,i=typeof ix==='number'&&ix>=0&&ix<n?ix:(VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt);
-  mesgul(true,true);aktarNot('');aktarHata('');
+  bildirKapat();mesgul(true,true);aktarNot('');aktarHata('');
   var tk=bizimTek(n);
   ctx.M.exportPng(proje(),i).then(function(b){
     indir(b,'smc-'+slug()+(tk?'':'-'+iki(i+1))+'.png');
     bildir(tk?T('PNG indirmesi başladı.','PNG download started.'):VID?T((i+1)+'. sahnenin PNG indirmesi başladı.','Scene '+(i+1)+' PNG download started.'):T((i+1)+'. slaytın PNG indirmesi başladı.','Slide '+(i+1)+' PNG download started.'));
   },function(e){
-    aktarHata(tk?T('PNG oluşturulamadı.','Couldn’t create the PNG.'):VID?T((i+1)+'. sahnenin PNG’si oluşturulamadı.','Couldn’t create the PNG for scene '+(i+1)+'.'):T((i+1)+'. slaytın PNG’si oluşturulamadı.','Couldn’t create the PNG for slide '+(i+1)+'.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):tk?T('Tarayıcı görseli dosyaya çeviremedi.','Your browser couldn’t turn the image into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),pngKod(e),function(){pngAktar(i)},ctx.R.pngB);
+    aktarHata(tk?T('PNG oluşturulamadı.','Couldn’t create the PNG.'):VID?T((i+1)+'. sahnenin PNG’si oluşturulamadı.','Couldn’t create the PNG for scene '+(i+1)+'.'):T((i+1)+'. slaytın PNG’si oluşturulamadı.','Couldn’t create the PNG for slide '+(i+1)+'.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):tk?T('Tarayıcı görseli dosyaya çeviremedi.','Your browser couldn’t turn the image into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),pngKod(e),function(){pngAktar(i)},ctx.R.pngB,pdfYolu());
   }).then(function(){mesgul(false)});
 }
 function hepsiAktar(){
@@ -97,16 +101,16 @@ function hepsiAktar(){
   var s=slug(),n=ctx.st.sahneler.length,hz=T(n+' slayt hazırlanıyor…','Preparing '+n+(n===1?' slide…':' slides…')),k=0,hazir=false,tk=bizimTek(n);
   if(tk)hz=T('Görsel hazırlanıyor…','Preparing the image…');
   /* başlangıç ayrı bir olay: bir kez duyurulur (başarı bitişte yalnız bildirimde) */
-  mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
+  bildirKapat();mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
   ctx.M.exportAllPng(proje()).then(function(bl){
     hazir=true;var z=Promise.resolve();
     bl.forEach(function(b,i){z=z.then(function(){indir(b,'smc-'+s+(tk?'':'-'+iki(i+1))+'.png');k=i+1;aktarNot(T((i+1)+' / '+bl.length+' dosya…',(i+1)+' / '+bl.length+(bl.length===1?' file…':' files…')));return i<bl.length-1?bekle(400):null})});
     return z.then(function(){aktarNot('');bildir(tk?T('PNG indirmesi başladı.','PNG download started.'):T(bl.length+' dosyanın indirmesi başlatıldı; tarayıcı izin sorarsa “İzin ver”i seç.','Started downloading '+bl.length+(bl.length===1?' file':' files')+'; if your browser asks, choose “Allow”.'))});
   }).catch(function(e){
     aktarNot('');
-    if(hazir)aktarHata(T('İndirme yarıda kaldı.','The download stopped partway.'),T(k+' / '+n+' dosyanın indirmesi başladı; gerisi başlatılamadı.','Started '+k+' of '+n+' downloads; the rest couldn’t start.'),'indir_hata',hepsiAktar,ctx.R.hepsiB);
-    else if(tk)aktarHata(T('PNG oluşturulamadı.','Couldn’t create the PNG.'),T('Tarayıcı görseli dosyaya çeviremedi.','Your browser couldn’t turn the image into a file.'),pngKod(e),hepsiAktar,ctx.R.hepsiB);
-    else aktarHata(T('PNG dosyaları oluşturulamadı.','Couldn’t create the PNG files.'),T('Tarayıcı slaytları dosyaya çeviremedi.','Your browser couldn’t turn the slides into files.'),pngKod(e),hepsiAktar,ctx.R.hepsiB);
+    if(hazir)aktarHata(T('İndirme yarıda kaldı.','The download stopped partway.'),T(k+' / '+n+' dosyanın indirmesi başladı; gerisi başlatılamadı.','Started '+k+' of '+n+' downloads; the rest couldn’t start.'),'indir_hata',hepsiAktar,ctx.R.hepsiB,slaytYolu(n));
+    else if(tk)aktarHata(T('PNG oluşturulamadı.','Couldn’t create the PNG.'),T('Tarayıcı görseli dosyaya çeviremedi.','Your browser couldn’t turn the image into a file.'),pngKod(e),hepsiAktar,ctx.R.hepsiB,slaytYolu(n));
+    else aktarHata(T('PNG dosyaları oluşturulamadı.','Couldn’t create the PNG files.'),T('Tarayıcı slaytları dosyaya çeviremedi.','Your browser couldn’t turn the slides into files.'),pngKod(e),hepsiAktar,ctx.R.hepsiB,slaytYolu(n));
   }).then(function(){mesgul(false)});
 }
 /* gkux17 (K2, Berkay kararı): "Tümü (PDF)" tamamen istemcide. Motorun PNG'siyle aynı çizim (SmcMotor.drawSlide = exportPng'nin renderFrame'i,
@@ -182,7 +186,7 @@ function pdfAktar(){
   if(ctx.st.mesgul)return;
   var M=ctx.M,p=proje(),n=ctx.st.sahneler.length,tk=tekMi(),ad='smc-'+slug()+'.pdf',hazir=false;
   var hz=tk?T('PDF hazırlanıyor…','Preparing the PDF…'):T(n+' sayfalık PDF hazırlanıyor…','Preparing a '+n+'-page PDF…');
-  mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
+  bildirKapat();mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
   Promise.resolve(M&&typeof M.ready==='function'?M.ready():null).then(function(){
     if(!M||typeof M.drawSlide!=='function'||!n)throw pdfHata();
     var a=M.aspects&&(M.aspects[p.aspect]||M.aspects['9:16']);if(!a)throw pdfHata();
@@ -196,8 +200,8 @@ function pdfAktar(){
     bildir(tk?T('PDF indirmesi başladı ('+boyut+').','PDF download started ('+boyut+').'):T('PDF indirmesi başladı: '+n+' sayfa, '+boyut+'.','PDF download started: '+n+' pages, '+boyut+'.'));
   }).catch(function(){
     aktarNot('');
-    if(hazir)aktarHata(T('PDF indirmesi başlatılamadı.','Couldn’t start the PDF download.'),T('Dosya hazırdı ama tarayıcı indirmeyi başlatmadı.','The file was ready, but your browser didn’t start the download.'),'indir_hata',pdfAktar,ctx.R.pdfB);
-    else aktarHata(T('PDF oluşturulamadı.','Couldn’t create the PDF.'),tk?T('Tarayıcı görseli PDF’e çeviremedi.','Your browser couldn’t turn the image into a PDF.'):T('Tarayıcı slaytları PDF’e çeviremedi.','Your browser couldn’t turn the slides into a PDF.'),'pdf_hata',pdfAktar,ctx.R.pdfB);
+    if(hazir)aktarHata(T('PDF indirmesi başlatılamadı.','Couldn’t start the PDF download.'),T('Dosya hazırdı ama tarayıcı indirmeyi başlatmadı.','The file was ready, but your browser didn’t start the download.'),'indir_hata',pdfAktar,ctx.R.pdfB,pngYolu(n));
+    else aktarHata(T('PDF oluşturulamadı.','Couldn’t create the PDF.'),tk?T('Tarayıcı görseli PDF’e çeviremedi.','Your browser couldn’t turn the image into a PDF.'):T('Tarayıcı slaytları PDF’e çeviremedi.','Your browser couldn’t turn the slides into a PDF.'),'pdf_hata',pdfAktar,ctx.R.pdfB,pngYolu(n));
   }).then(function(){mesgul(false)});
 }
 /* ---- görsel değiştir penceresi ----

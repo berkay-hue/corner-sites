@@ -43,7 +43,7 @@ var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
-var MV={'kurgu-degis.js':'f19','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
+var MV={'kurgu-degis.js':'f20','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'},LZ={},LZB={};
 function tembel(ad,kap,cb){
   if(LZ[ad]){cb(LZ[ad]);return}
   LZB[ad]=cb;if(LZB[ad+'_y'])return;LZB[ad+'_y']=1;
@@ -176,7 +176,9 @@ var IK={
   kutuphane:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
   uyari:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01',
   vurgu:'M9.5 11.5 16 5l4 4-6.5 6.5zM9.5 11.5 8 15l2 2 3.5-1.5M8 15l-3 4h4l1-2M13 20h7',
-  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'
+  belge:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  resimler:'M3 8h13v12H3zM7 8V4h14v12h-5M3 17l4-4 3 3 2-2 4 4',
+  bilgi:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01'
 };
 
 function ikon(ad,cls){
@@ -580,9 +582,19 @@ function oranDuyuru(a){
   if(R.kirpNot&&!R.kirpNot.hidden)m+=VID?T('. Fotoğraf ve videolar kırpılır.','. Photos and videos are cropped.'):T('. Fotoğraflar kırpılır.','. Photos are cropped.');
   return m;
 }
+/* gk2ux5: "Fotoğrafları gözden geçir": görseli olan ilk slaytın "Görseli değiştir" penceresi; kapanınca odak düğmeye döner (degisAc) */
+function kirpGozden(b){for(var i=0;i<st.sahneler.length;i++)if(st.sahneler[i].gorsel||st.sahneler[i].bekleyen)return degisAc(i,b)}
 /* oran değişince ve kırpılan medya varsa görünür; görünürken oran seçimini aria-describedby ile açıklar (kirpNot) */
 function kirpNotKur(){
-  R.kirpNot=el('p','ipucu kr-kirp-not',VID?T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'):T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos are cropped to fit. Fix any with “Swap media” if needed.'));
+  /* gk2ux5: Görsel'de not kit bilgi kutusu + tek eylem; açıklama kimliği yalnız metinde (düğmenin adı oranın açıklamasına karışmasın) */
+  if(!VID){
+    var k=el('div','ck-uyari kr-kirp-not'),g=el('div','ck-uyari__govde'),e=el('div','ck-uyari__eylem'),tk=tekMi();k.appendChild(ikon('bilgi','ck-ikon'));
+    var m=el('p','ck-uyari__metin',tk?T('Oran değişti, fotoğraf kırpıldı.','Aspect ratio changed, the photo was cropped.'):T('Oran değişti, fotoğraflar kırpıldı.','Aspect ratio changed, photos were cropped.'));
+    var b=dugme('btn-cizgi btn-kucuk kr-kirp-gozden',null,tk?T('Fotoğrafı gözden geçir','Review photo'):T('Fotoğrafları gözden geçir','Review photos'));
+    b.addEventListener('click',function(){kirpGozden(b)});m.id='kr-'+MOD+'-kirp-not';R.kirpMetin=m;k.hidden=true;
+    e.appendChild(b);g.appendChild(m);g.appendChild(e);k.appendChild(g);R.kirpNot=k;return k;
+  }
+  R.kirpNot=el('p','ipucu kr-kirp-not',T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'));
   R.kirpNot.id='kr-'+MOD+'-kirp-not';R.kirpNot.hidden=true;return R.kirpNot;
 }
 /* gkux9: "Yayınla / Paylaş" kartı açmaz, ona götürür: kart görünür alana kayar (kartın scroll-margin'i; azaltılmış harekette anında), odak kart
@@ -735,7 +747,7 @@ function slaytCiz(){
   dby(R.onceki,R.sira.id,st.slayt<=0);dby(R.sonraki,R.sira.id,st.slayt>=n-1);
   aktifKare(st.slayt);seritGoster();tuvalEtiket();
 }
-function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();tasarimCiz()}
+function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();tasarimCiz();if(KE.ogeYaz)KE.ogeYaz()}
 
 /* film şeridi */
 function seritKur(){koruCiz(R.serit,seritCiz)}
@@ -812,7 +824,7 @@ function ozetYaz(){
    (15 sn) · sesli/sessiz"; ses durumu Ses kartının durumundan (sesBilgi). Tarayıcı video kaydedemiyorsa satır gizli (yerine neden notu, aktarKur) */
 function aktarBilgiYaz(){
   if(!R.aktarBilgi||!st)return;var a=M.aspects[st.t.aspect];
-  if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':T(a[0]+'×'+a[1]+' · tek PDF; ayrı PNG’ler İndir’in yanındaki menüde',a[0]+'×'+a[1]+' · one PDF; separate PNGs in the menu next to Download');return}
+  if(!VID){R.aktarBilgi.textContent=st.tek?a[0]+'×'+a[1]+' PNG':a[0]+'×'+a[1]+' · PDF';return}
   if(!M.videoFormat()){R.aktarBilgi.textContent='';R.aktarBilgi.hidden=true;return}
   var s=sn(st.toplam),m=T('Kayıt videonun süresi kadar sürer ('+s+') · ','Recording takes as long as the video ('+s+') · ')+sesBilgi();
   if(R.aktarBilgi.textContent!==m)R.aktarBilgi.textContent=m;
@@ -911,7 +923,7 @@ function kirpNot(){
   var a=st.t.aspect;
   /* gkux11: guncelle'den de çağrılır; taslağın ilk oranına dönülünce ya da kırpılacak medya kalmayınca kapanır */
   R.kirpNot.hidden=a===st.ilkOran||!st.sahneler.some(function(s){return s.gorsel||s.bekleyen||s.video&&vidKirpilir(s.video,a)});
-  dby(R.oranSel,R.kirpNot.id,!R.kirpNot.hidden);
+  dby(R.oranSel,(R.kirpMetin||R.kirpNot).id,!R.kirpNot.hidden);
 }
 if(OC&&VID){
   oranCipYaz(ORANLAR.indexOf(tercihOku().aspect)>=0?tercihOku().aspect:'9:16');

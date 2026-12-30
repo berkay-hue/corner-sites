@@ -645,3 +645,20 @@ body[data-studyo=gorsel] .kr-yazi.kr-kesik .sayac.kr-sayac-uzun{color:var(--ck-w
   body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-so-ust{margin-block:0}
   body[data-studyo=gorsel] #icerik .kr-sahne-o .kr-vurgula{margin-block:0}
 }
+
+/* ---- 8) gk2ux5: indir menüsü, hazırlanma satırı, hata çıkışı, kırpma notu ---- */
+/* menü satırı: ad + ne indiği; ikon ilk satırla hizalı. Panel en uzun satır kadar geniş (kitin üst sınırı geçerli) */
+body[data-studyo=gorsel] .kr-indir-menu{width:max-content}
+body[data-studyo=gorsel] .kr-indir-oge{align-items:flex-start;padding-block:var(--s2)}
+body[data-studyo=gorsel] .kr-indir-y{display:flex;flex-direction:column;min-width:0;text-align:start}
+body[data-studyo=gorsel] .kr-indir-oad{font-weight:var(--w-600)}
+body[data-studyo=gorsel] .kr-indir-alt{font:var(--t-13);color:var(--ck-fg-2)}
+/* hazırlanırken satırın yeri sabit: ilerleme (ya da kısa meşgul sözü) bilgi satırının yerine geçer; gizlenenler ekran okuyucuda kalır (aria-describedby) */
+body[data-studyo=gorsel] .kr-aktar-durum{position:relative}
+body[data-studyo=gorsel] .kr-aktar-durum>.kr-aktar-not{min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font:var(--f-ipucu);font-variant-numeric:tabular-nums}
+body[data-studyo=gorsel] .kr-aktar-durum:has(>.kr-aktar-not:not(:empty))>:is(.kr-aktar-bilgi,.st-neden),
+body[data-studyo=gorsel] .kr-aktar-durum:has(>.st-neden:not([hidden]))>.kr-aktar-bilgi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* hata ve kırpma kutusu kitin yüzeyinde: metin, kenar ve odak rengi kitten */
+body[data-studyo=gorsel] .ck-uyari.kr-kirp-not{--ink:var(--ck-fg);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}
+body[data-studyo=gorsel] .ck-uyari.kr-kirp-not[hidden]{display:none}
+body[data-studyo=gorsel] :is(.kr-aktar-baska,.kr-kirp-gozden){min-height:var(--dokunma)}

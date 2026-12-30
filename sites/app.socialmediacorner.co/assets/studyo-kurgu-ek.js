@@ -42,7 +42,7 @@ slaytGit=ctx.slaytGit,stokVar=ctx.stokVar,tekil=ctx.tekil,vidBirak=ctx.vidBirak;
    (R.pdfB / R.hepsiB / R.pngB; ana parçaysa ana düğme, menü öğesiyse öğe → odakYeri ▾). Tek görselde sıra secenekler()'de: tek PNG ana, "PDF" menüde. */
 var INDIR=[
   {id:'pdf',fn:'pdfAktar',ref:'pdfB',ikon:'belge',ad:'PDF',kisa:function(){return 'PDF'},ek:function(n){return T('tüm slaytlar: PDF, '+n+' sayfa','all slides: PDF, '+n+(n===1?' page':' pages'))}},
-  {id:'hepsi',fn:'hepsiAktar',ref:'hepsiB',ikon:'resim',ad:T('Tüm slaytlar (PNG)','All slides (PNG)')},
+  {id:'hepsi',fn:'hepsiAktar',ref:'hepsiB',ikon:'resimler',ad:T('Tüm slaytlar (PNG)','All slides (PNG)')},
   {id:'tek',fn:'pngAktar',ref:'pngB',ikon:'resim',ad:T('Bu slayt (PNG)','This slide (PNG)')}
 ];
 /* kvux13: Video'nun seçenekleri: ana tık video (rozet MP4/WebM, indirYaz), ▾ menüsünde o anki kare PNG. Tarayıcı video kaydedemiyorsa yalnız kare PNG
@@ -58,6 +58,17 @@ function secenekler(tek){if(VID)return vidFormat()?VINDIR:VINDIR.slice(1);return
    (amber değil). Menü kit açılırı: data-ck-acilir + -liste (Enter/Space/↓ ile açılınca odak ilk öğede, oklar öğeler arasında, Esc ve dışarı
    tıklama kapatır, Esc odağı ▾'ya döndürür). Öğe seçilince odak ▾'ya döner (öğe gizlenen panelde kalmaz), iş başlar; panel kit'çe kapanır. */
 function tekMi(){return !!(ctx.tekMi&&ctx.tekMi())}
+/* gk2ux5: Görsel'in menü satırı iki satırlı: ad + ne indiği ("7 dosya, Instagram için"). Slayt sayısı ve ekrandaki slayt değişince ogeYaz tazeler
+   (indirYaz ve slaytGit). Video'nun menüsü tek satırlı kalır (R.ogeler yok) */
+function ogeAd(o,tek){return !VID&&tek&&o.id==='tek'?'PNG':o.ad}
+function ogeAlt(id,n,i,tek){
+  if(tek)return id==='pdf'?T('tek sayfa','one page'):T('tek görsel','single image');
+  if(id==='pdf')return T('tek dosya, LinkedIn belgesi için','one file, for a LinkedIn document');
+  if(id==='hepsi')return T(n+' dosya, Instagram için',n+(n===1?' file':' files')+', for Instagram');
+  return T((i+1)+'. slayt','slide '+(i+1));
+}
+function ogeYaz(){var o=ctx.R.ogeler,st=ctx.st;if(!o||!st)return;
+  o.forEach(function(x){var m=ogeAlt(x.id,st.sahneler.length,st.slayt||0,x.tek);if(x.alt.textContent!==m)x.alt.textContent=m})}
 function indirKur(){
   var R=ctx.R,id='kr-'+MOD+'-indir-menu',tek=tekMi(),sc=secenekler(tek),ana=sc[0];
   var g=el('div','ck-acilir kr-indir-g');R.indirG=g;
@@ -72,12 +83,17 @@ function indirKur(){
   ok.appendChild(ikon('asagi'));R.indirOk=ok;g.appendChild(ok);
   var p=el('div','ck-acilir__panel ck-acilir__panel--sol kr-indir-menu');p.id=id;p.hidden=true;
   var ul=el('ul','ck-acilir__liste');
-  sc.slice(1).forEach(function(o){
+  /* gk2ux5: Görsel'de ana tıkın biçimi de menüde (üç yol yan yana, her birinin ne indirdiği yazılı); işin düğmesi (R[ref]) yine ana parça */
+  R.ogeler=VID?null:[];R.anaOge=null;
+  (VID?sc.slice(1):sc).forEach(function(o){
     var li=el('li'),x=el('button','ck-acilir__oge kr-indir-oge');x.type='button';x.setAttribute('data-indir',o.id);
-    x.appendChild(ikon(o.ikon));x.appendChild(el('span',null,o.ad));
+    x.appendChild(ikon(o.ikon));
+    if(VID)x.appendChild(el('span',null,o.ad));
+    else{var y=el('span','kr-indir-y'),alt=el('span','kr-indir-alt');y.appendChild(el('span','kr-indir-oad',ogeAd(o,tek)));y.appendChild(alt);x.appendChild(y);R.ogeler.push({id:o.id,tek:tek,alt:alt})}
     x.addEventListener('click',function(){if(pasifMi(x))return;ok.focus();ctx.aktar(o.fn)});
-    R[o.ref]=x;li.appendChild(x);ul.appendChild(li);
+    if(o===ana)R.anaOge=x;else R[o.ref]=x;li.appendChild(x);ul.appendChild(li);
   });
+  ogeYaz();
   p.appendChild(ul);g.appendChild(p);
   /* kit yoksa menü açılamaz (ya da menüde seçenek yok: video kaydedemeyen tarayıcıda Video): ▾ gizlenir, ana tık yine çalışır; ana parça tek
      düğme gibi tüm köşeleri yuvarlak (kr-indir-g--tek) */
@@ -90,6 +106,7 @@ function indirYaz(n){var R=ctx.R,a=INDIR[0],b=R.indirB;if(!R.indirEk)return;
   /* kvux13: Video'da rozet kaydın biçimi (MP4 / WebM), ad "İndir, video: MP4"; kv2ux8: kayıt yoksa ad "Bu kareyi indir (PNG)" (indirKur), rozet gizli */
   if(VID){var f=vidFormat(),bc=f?(f.ext==='mp4'?'MP4':'WebM'):'';R.indirEk.textContent=bc;R.indirEk.hidden=!f;
     if(b){if(f)b.setAttribute('aria-label',T('İndir, video: ','Download, video: ')+bc);else b.removeAttribute('aria-label')}return}
+  if(R.ogeler)ogeYaz();
   if(tekMi()){R.indirEk.textContent='PNG';if(b)b.setAttribute('aria-label',T('İndir, PNG','Download, PNG'));return}
   R.indirEk.textContent=a.kisa(n);if(b)b.setAttribute('aria-label',T('İndir','Download')+', '+a.ek(n))}
 /* Görsel kaynakları: sahnelere Pexels fotoğrafı eklenince görünür; künye paylaşırken açıklamaya kopyalanır (iki sayfada da panelde, Gönderi açıklamasının
@@ -139,8 +156,12 @@ function aktarKur(){
   var h2=null;
   if(VID){h2=dugme('btn-cizgi btn-kucuk kr-aktar-kare','indir',T('Bu kareyi indir (PNG)','Download this frame (PNG)'));h2.hidden=true;
     h2.addEventListener('click',function(){var b=AH.odak;if(ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');ctx.aktar('pngAktar')});he.appendChild(h2)}
+  /* gk2ux5: Görsel'de hatadan başka biçime tek tık (PDF olmadıysa PNG, toplu PNG olmadıysa yalnız bu slayt); adı ve işi aktarHata'nın o parametresi verir */
+  var h3=null;
+  if(!VID){h3=dugme('btn-cizgi btn-kucuk kr-aktar-baska',null);var h3s=el('span');h3.appendChild(h3s);h3.hidden=true;
+    h3.addEventListener('click',function(){var f=AH.fn2,b=AH.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');f()});he.appendChild(h3)}
   hg.appendChild(hb);hg.appendChild(hm);hg.appendChild(hkod);hg.appendChild(he);hk.appendChild(hg);k.appendChild(hk);
-  AH={k:hk,b:hb,m:hm,kod:hkod,y:hy,kare:h2,fn:null,odak:null};
+  AH={k:hk,b:hb,m:hm,kod:hkod,y:hy,kare:h2,baska:h3,baskaS:h3s,fn:null,fn2:null,odak:null};
   /* kvux4: uyarı kutusu (yalnız Video; kit ck-uyari--uyari, rol yok: duyuru aktarUyari'dan S.durum ile bir kez) + eylem "Yeniden indir".
      kvux13: eylemin adı ve ikinci (metin) eylem aktarUyari'nin o parametresiyle seçilir (LinkedIn köprüsü) */
   AU=null;
@@ -203,30 +224,36 @@ function gizliIzle(){
   return {bitir:function(){if(d.removeEventListener)d.removeEventListener('visibilitychange',f);if(d.hidden)o.gizli=true;return o.gizli}};
 }
 function aktarNot(m,tur){ctx.R.aktarNot.textContent=m||'';ctx.R.aktarNot.className='not kr-aktar-not'+(m&&tur?' not-'+tur:'')}
-/* gkux7: aktarHata(baslik, aciklama, kod, yenidenFn, odakDugme) kutuyu gösterir ve bir kez duyurur; aktarHata('') gizler */
+/* gkux7: aktarHata(baslik, aciklama, kod, yenidenFn, odakDugme, baska) kutuyu gösterir ve bir kez duyurur; aktarHata('') gizler.
+   gk2ux5: baska = {ad, fn}: "Yeniden dene"nin yanındaki ikinci yol (yalnız Görsel) */
 var AH=null;
 /* kv2ux8: videonun kaydedilemediği kodlar (kurgu-degis.js videoAktar); yalnız bunlarda "Bu kareyi indir (PNG)" görünür (PNG hatasında aynı işi önermez) */
 var KAYIT_KOD={video_unsupported:1,empty_video:1,kodek:1,tuval:1,kayit_hata:1};
 /* gkux9: işin düğmesi ▾ menüsündeki bir öğeyse (gizlenen panelde) odak ▾'ya gider */
 function odakYeri(b){var ok=ctx.R.indirOk;return b&&typeof b.closest==='function'&&b.closest('.ck-acilir__panel')&&ok&&ok.isConnected&&!ok.hidden?ok:b}
-function aktarHata(baslik,aciklama,kod,fn,odak){
+function aktarHata(baslik,aciklama,kod,fn,odak,baska){
   if(!AH)return;var ic=AH.k.contains(d.activeElement);odak=odakYeri(odak);
-  if(!baslik){AH.k.hidden=true;AH.fn=null;AH.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
+  if(!baslik){AH.k.hidden=true;AH.fn=null;AH.fn2=null;AH.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
   AH.b.textContent=baslik;AH.m.textContent=aciklama||'';AH.m.hidden=!aciklama;
   AH.kod.textContent=kod?T('Kod: ','Code: ')+kod:'';AH.kod.hidden=!kod;AH.fn=typeof fn==='function'?fn:null;AH.odak=odak||null;
   var kr=!!(AH.kare&&KAYIT_KOD[kod]===1);AH.y.hidden=!AH.fn;if(AH.kare)AH.kare.hidden=!kr;
-  AH.k.querySelector('.ck-uyari__eylem').hidden=!AH.fn&&!kr;AH.k.hidden=false;
+  AH.fn2=AH.baska&&baska&&typeof baska.fn==='function'?baska.fn:null;if(AH.baska){AH.baska.hidden=!AH.fn2;AH.baskaS.textContent=AH.fn2?baska.ad:''}
+  AH.k.querySelector('.ck-uyari__eylem').hidden=!AH.fn&&!kr&&!AH.fn2;AH.k.hidden=false;
   /* inceleme: düğme oynatıcıda, kutu kartın altında; görünür alanda değilse kutu yakına kaydırılır (odak düğmede kalır) */
   if(AH.k.scrollIntoView)try{AH.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
   S.durum(baslik+(aciklama?' '+aciklama:''));
 }
 /* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
-function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'basari'});else S.toast(m)}
+var SONB=null;
+function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')SONB=ck.toast({metin:m,tur:'basari'});else S.toast(m)}
+/* gk2ux5: Görsel'de yeni indirme başlarken önceki "indirmesi başladı" bildirimi kapanır (hata kutusunun yanında eski başarı kalmasın). "Geri al"
+   bildirimine dokunulmaz */
+function bildirKapat(){if(VID)return;S.toast('');if(SONB&&typeof SONB.kapat==='function')SONB.kapat();SONB=null}
 /* kvux4: mesgul(x, kisa): kisa=true ise iş kayıt bloğunu (İptal) açmıyor (Video'da "Bu kareyi PNG indir"); söz İptal'den söz etmez.
    Görsel'de söz hep ctx.MESGUL_NEDEN. Yeni iş başlarken eski uyarı kutusu (Yeniden indir) kapanır: başka işin sonucuyla yan yana kalmaz.
    kvux6 inceleme #4: video kaydı sürerken (kilit) kartın meşgul sözü gizli, İndir düğmeleri eylem satırındaki tek kayıt nedenine bağlı */
 var MESGUL_KISA=T('Dışa aktarma sürüyor; bitince açılır.','Export in progress; available again when it finishes.');
-function aktarDugmeler(){return [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i})}
+function aktarDugmeler(){return [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB,ctx.R.pdfB,ctx.R.indirB,ctx.R.anaOge,ctx.R.indirOk].filter(function(b,i,a){return b&&a.indexOf(b)===i})}
 function mesgulSoz(x,metin,kl){var mn='kr-'+MOD+'-mesgul',kid='kr-'+MOD+'-kayit-neden';nedenP(mn,ctx.R.aktarNot,metin,x&&!kl);
   aktarDugmeler().forEach(function(b){dby(b,mn,x&&!kl);dby(b,kid,kl)})}
 function mesgul(x,kisa){ctx.st.mesgul=x;var kl=!!(x&&VID&&!kisa);
@@ -519,7 +546,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();

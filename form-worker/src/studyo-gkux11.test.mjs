@@ -140,16 +140,17 @@ test("c2) oran yalnız önizleme altındaki select ile: eylemKur'da tek seçim (
   vm.runInNewContext(fn("function oranSec(") + fn("function oranCipYaz(") + "\noranSec('1:1');", g);
   assert.equal(g.st.t.aspect, "1:1"); assert.equal(sel.value, "1:1"); assert.deepEqual(iz, { guncelle: 1, kirp: 1, oranYaz: 1 });
 });
-test("c3) oran notu oran satırının altında (eylemKur → durum bloğu (kvux13: iki sayfada) → kirpNotKur); medya kırpılınca görünür; TR + EN, Görsel 'Medyayı değiştir' der", () => {
+test("c3) oran notu oran satırının altında (eylemKur → durum bloğu (kvux13: iki sayfada) → kirpNotKur); medya kırpılınca görünür; TR + EN, Görsel 'Fotoğrafları gözden geçir' düğmesi verir (gk2ux5)", () => {
   const sk = fn("function sahneKur(){");
   const i1 = sk.indexOf("k.appendChild(eylemKur());"), i2 = sk.indexOf("k.appendChild(kirpNotKur());"), i3 = sk.indexOf("  k.appendChild(aktarKur());"), i4 = sk.indexOf("var sr=el('ol','kr-serit')");
   assert.ok(i1 > 0 && i1 < i3 && i3 < i2 && i2 < i4, [i1, i3, i2, i4].join(","));
-  const kur = (vid, en) => { const doc = belge(), g = { el: elF(doc), R: {}, VID: vid, MOD: vid ? "video" : "gorsel", T: en ? TEN : T }; vm.runInNewContext(fn("function kirpNotKur(){") + "\nthis.n=kirpNotKur();", g); return g; };
+  const kur = (vid, en) => { const doc = belge(), g = { el: elF(doc), R: {}, VID: vid, MOD: vid ? "video" : "gorsel", T: en ? TEN : T, tekMi: () => false, ikon: (ad, c) => elF(doc)("svg", c), dugme: (c, i, m) => elF(doc)("button", "btn " + c, m) }; vm.runInNewContext(fn("function kirpNotKur(){") + "\nthis.n=kirpNotKur();", g); return g; };
   const a = kur(false, false);
-  assert.equal(a.n, a.R.kirpNot); assert.equal(a.n.hidden, true); assert.ok(a.n.sinifVar("ipucu") && a.n.sinifVar("kr-kirp-not")); assert.equal(a.n.tagName, "P");
-  assert.equal(a.n.id, "kr-gorsel-kirp-not"); assert.equal(kur(true, false).n.id, "kr-video-kirp-not");
-  assert.equal(a.n.textContent, "Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.");
-  assert.equal(kur(false, true).n.textContent, "Aspect ratio changed; photos are cropped to fit. Fix any with “Swap media” if needed.");
+  assert.equal(a.n, a.R.kirpNot); assert.equal(a.n.hidden, true); assert.ok(a.n.sinifVar("ck-uyari") && a.n.sinifVar("kr-kirp-not")); assert.equal(kur(true, false).n.tagName, "P"); /* gk2ux5: Görsel'de kit bilgi kutusu, Video'da ipucu satırı aynı */
+  const met = (x) => x.R.kirpMetin;
+  assert.equal(met(a).id, "kr-gorsel-kirp-not"); assert.ok(kur(true, false).n.sinifVar("ipucu")); assert.equal(kur(true, false).n.id, "kr-video-kirp-not");
+  assert.equal(met(a).textContent, "Oran değişti, fotoğraflar kırpıldı.");
+  assert.equal(met(kur(false, true)).textContent, "Aspect ratio changed, photos were cropped.");
   assert.equal(kur(true, false).n.textContent, "Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.");
   assert.ok(!KU.includes("Gerekirse karttan değiştir") && !KU.includes("Swap one from its card"));
   /* kirpNot görünürlüğü: kırpılan medya varken görünür ve oran seçimini açıklar; medya kalmayınca kapanır, bağ da kalkar */
@@ -211,8 +212,8 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f77"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f78"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
-  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f19','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'}"));
+  assert.ok(KU.includes("var MV={'kurgu-degis.js':'f20','kurgu-ses-ui.js':'f3','varlik.js':'f1','kutuphane-secici.js':'f5'}"));
 });
