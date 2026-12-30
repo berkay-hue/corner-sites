@@ -133,7 +133,7 @@ function taslakKur({ yanit, uygula = () => true, search = "?taslak=555&x=1", en 
   const loc = { search, pathname: en ? "/en/" : "/", hash: ornek ? "#ornek" : "" };
   const ctx = { d: o.belge, NS: "svg", form: null, aktarimSinif: null, $: o.$, el: o.el, T: (a, e) => (en ? e : a), EN: en, D, cfg: { kind: "linkedin", sonVer() {} }, ORNEK_KIP: ornek, location: loc, history: { state: null, replaceState: (a, b, u) => { loc.search = (u.match(/\?[^#]*/) || [""])[0]; } },
     URLSearchParams, window: { innerWidth: 1280, ckOdak: null }, durum: (m) => k.durum.push(m), koruK: (x, f) => f(), hesapYol: () => "/hesap/giris", oturumJeton: () => "t", oturumSina() {},
-    al: (u) => { k.al.push(u); return yanit(k.al.length); }, sonYedek: () => false, taslakMetaAl: (x) => x.meta || {}, medyaYerel: () => null, dilAl: () => "tr", sonOku: () => null, gecBekBitir() {}, formAyar() {}, sonYaz() {},
+    al: (u) => { k.al.push(u); return yanit(k.al.length); }, sonYedek: () => false, taslakMetaAl: (x) => x.meta || {}, medyaYerel: () => null, dilAl: () => "tr", sonOku: () => null, gecBekBitir() {}, formAyar() {}, formDegisti: () => false /* dalga2b: elle yazım yok */, sonYaz() {},
     sonUygula: () => { k.uygula++; return D.kartVar = uygula(k.uygula); } };
   vm.runInNewContext(["var TASLAK_RE=", "function urlTaslak(", "function urlTaslakSil(", "function uyariSimge(", "function aktarimUst(", "function aktarimNot(", "function aktarimDuyur(", "function aktarimBitir(", "function aktarimBirak(", "var ARAC=", "function aracKind(", "function taslakArac(", "function taslakAcilamadi(", "function baslikOdak(", "function taslakAc("].map((b) => kes(K, b)).join("\n") +
     "\nthis.f={ac:taslakAc,url:urlTaslak,bitir:aktarimBitir};", ctx);

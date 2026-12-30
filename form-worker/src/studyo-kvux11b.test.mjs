@@ -408,10 +408,10 @@ test("2) 'Yeni taslak' kurguyu kaybettirmez: yalnız formu açar (kompakt kipte 
   const fa = kes(K, "function formAc(");
   for (const y of ["yukle(", "uret(", "cfg.goster", "goster(", "temizle", "sonSil", "D.son=", "post("]) assert.ok(!fa.includes(y), y);
   const olay = []; const konu = { focus: (o) => olay.push(["odak", o]), closest: () => null, select() {} };
-  const c = { VK: true, kip: "kompakt", cek: { acik: false }, konu, yukNotEl: null /* byux12a: neden satırı yalnız Blog kilidinde */, cekAc: (t) => olay.push(["cekAc", t]) };
+  const c = { VK: true, kip: "kompakt", cek: { acik: false }, konu, yukNotEl: null /* byux12a: neden satırı yalnız Blog kilidinde */, cekAc: (t) => olay.push(["cekAc", t]), alanGoster: (a) => assert.equal(a, konu) /* dalga2b: yalnız kaydırır */ };
   vm.createContext(c); vm.runInContext(fa + "\nthis.f=formAc;", c);
   c.f(konu, "yd"); assert.deepEqual(olay.map((x) => x[0]), ["cekAc", "odak"]);
-  const c2 = { VK: false, kip: "tam", cek: { acik: false }, konu, yukNotEl: null, cekAc: () => olay.push(["cekAc2"]) }; vm.createContext(c2); vm.runInContext(fa + "\nthis.f=formAc;", c2);
+  const c2 = { VK: false, kip: "tam", cek: { acik: false }, konu, yukNotEl: null, cekAc: () => olay.push(["cekAc2"]), alanGoster() {} }; vm.createContext(c2); vm.runInContext(fa + "\nthis.f=formAc;", c2);
   olay.length = 0; c2.f(konu, "yd"); assert.deepEqual(olay.map((x) => x[0]), ["odak"], "tam kipte yalnız odak");
   /* gecBekBitir yalnız Geçmiş "Geri al" bildirimini kapatır */
   assert.equal(kes(K, "function gecBekBitir(").trim(), "function gecBekBitir(){var b=gecBek;if(!b)return;gecBek=null;if(b.api&&b.api.kapat&&b.api.el&&b.api.el.isConnected)try{b.api.kapat()}catch(e){}}");
