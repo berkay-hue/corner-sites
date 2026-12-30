@@ -118,3 +118,12 @@ test('tas3 kayıtlı taslak: adreste taslak varken örnek görünmez; açılamaz
   let s = kur({ arama: '?taslak=9' }); assert.equal(h(s), false); s.ilerle(150); assert.equal(h(s), false); s.not.hidden = false; s.ilerle(150); assert.equal(h(s), true);
   s = kur({ en: true, arama: '?draft=9' }); s.ilerle(150); assert.equal(h(s), false); s.ilerle(12000); assert.equal(h(s), true);
 });
+test('tas3 dar ve zorunlu renkler: 320\'de üç biçim adı tam okunur; küçük görsel kareleri zorunlu renkte de çizilir', () => {
+  const dar = T3.slice(T3.indexOf('@media (max-width:359px){'));
+  assert.ok(dar.startsWith('@media (max-width:359px){'));
+  assert.ok(dar.includes('grid-template-columns:repeat(3,auto)'), 'sütun genişliği adına göre');
+  assert.ok(dar.includes('#icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab]{gap:var(--s1b);white-space:nowrap}'));
+  const zr = T3.slice(T3.lastIndexOf('@media (forced-colors:active){'));
+  assert.match(zr, /#gorsel-secim \.cip>label::before\{[^}]*forced-color-adjust:none\}/);
+  assert.match(zr, /\.cip:has\(#g-yok\)>label::before\{border:1px solid CanvasText/);
+});

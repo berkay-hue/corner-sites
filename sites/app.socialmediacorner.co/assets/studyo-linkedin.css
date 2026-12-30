@@ -918,6 +918,11 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #d-sonuc .li-yy-gonder{min-height:52px}
   #son-not a{color:var(--ink)}
 }
+/* 320'de üç ad da tam okunur: sütun genişliği adına göre */
+@media (max-width:359px){
+  #icerik#icerik :is(.ts-sekmeler,#sekmeler:not([hidden])){grid-template-columns:repeat(3,auto);justify-content:space-between;gap:var(--s1)}
+  #icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab]{gap:var(--s1b);white-space:nowrap}
+}
 /* kısa telefon ekranı ve ilk ziyaretin çerez bandı: biçim satırı çekilir, örnek kartı biraz kısalır; "Taslak yaz" ekranda kalır (html.ckb-ilk ilk boyamada var, kayma olmaz) */
 @media (max-width:1023px) and (max-height:620px){
   .ts-gonderi{height:172px}
@@ -945,5 +950,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab]{border-bottom:3px solid Canvas}
   #icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab][aria-selected=true]{border-bottom-color:Highlight}
   #form #gorsel-secim .cip>label{border-bottom:3px solid Canvas}
+  /* küçük kareler degradeyle çizili: bu kipte de çizilsin */
+  #form #gorsel-secim .cip>label::before{--ink:CanvasText;--ink3:GrayText;forced-color-adjust:none}
+  #form #gorsel-secim .cip:has(#g-yok)>label::before{border:1px solid CanvasText;background-color:Canvas}
   #form #gorsel-secim .cip>input:checked+label{border-bottom-color:Highlight}
 }
