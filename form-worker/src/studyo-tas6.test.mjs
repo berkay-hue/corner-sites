@@ -58,7 +58,7 @@ const SEC = {
   "#li-yayin :is(.li-yy-cikti>.ck-uyari--hata,.li-yy-hata:not([hidden]),.li-yy-hizli:not([hidden]))": (n) => ic(n, "li-yayin") && ((n.sinif("ck-uyari--hata") && !!n.parentNode.sinif("li-yy-cikti")) || (bir("li-yy-hata", "li-yy-hizli")(n) && !n.hidden)),
   "#son-menu[data-grup]": (n) => n.id === "son-menu" && n.hasAttribute("data-grup"), ".li-konu-ac": bir("li-konu-ac"), ".li-metin": bir("li-metin"), ".st-bedel": bir("st-bedel"),
 };
-["li-arac", "d-sonuc", "uret", "yeni-taslak", "li-arac-paylas", "li-arac-not", "li-kopya", "konu"].forEach((i) => (SEC[`#${i}`] = (n) => n.id === i));
+["li-arac", "d-sonuc", "uret", "yeni-taslak", "li-arac-paylas", "li-arac-not", "li-kopya", "konu", "li-arac-durum"].forEach((i) => (SEC[`#${i}`] = (n) => n.id === i));
 
 function kur({ az = false, genis = false, kisa = false, yatay = false, en = false, menu = false, bagla = false } = {}) {
   Dugum.odak = null; Dugum.tasima = 0;
@@ -82,7 +82,7 @@ function kur({ az = false, genis = false, kisa = false, yatay = false, en = fals
   ctx.window = { matchMedia: (q) => { if (q === "(prefers-reduced-motion: reduce)") return { matches: az }; if (q === "(min-width:560px) and (max-height:500px)") return yt; assert.equal(q, "(min-height:501px)"); return yk; }, smcBirincil: () => birincil++ };
   vm.createContext(ctx); vm.runInContext(J, ctx);
   const tel = ctx.telKur(sat, gm, (a) => acik.push(a), ctx);
-  return { b, sat, ust, yeni, arac, metin, sonuc, yayin, eylem, hesap, hb, gonder, kopya, uret, konu, acik, tel, bak: () => izle.forEach((f) => f()), birincil: () => birincil,
+  return { b, sat, ust, yeni, arac, metin, sonuc, yayin, eylem, hesap, hb, gonder, kopya, uret, konu, acik, tel, bak: (kay = []) => izle.forEach((f) => f(kay)), birincil: () => birincil,
     genislik: (g) => { gm.matches = g; gm.f(); }, boy: (k, y = false) => { yk.matches = !k; yt.matches = y; yk.f(); yt.f(); } };
 }
 const sira = (n) => n.ch.filter((x) => x.nodeType === 1).map((x) => x.id || x.className);
@@ -159,6 +159,17 @@ test("tas6 çubuktan paylaşınca çıkan hata, tarih hatası ve hızlı paylaş
   c.gonder.click(); c.bak(); t2.click(); const kc = kutu(c, "li-yy-hata"); c.bak(); assert.equal(kc.kaydi, undefined);
   /* başarıda (düğme "Kuyrukta gör"e döndü) istek biter: sonradan çıkan kutu kaydırmaz */
   const e = kur(); e.tel(true, false); e.gonder.click(); e.gonder.hidden = true; e.bak(); const ke = kutu(e, "li-yy-hata"); e.bak(); assert.equal(ke.kaydi, undefined);
+});
+test("tas9 yatay telefon: araç hatası çıkınca kutu bir kez görünür alana kaydırılır, odak düğmede kalır; ilerleme yazısı, ilgisiz değişiklik, dik telefon ve masaüstü sayfayı oynatmaz", () => {
+  const dene = (a, { tur = "hata", kendi = true, gizli = false } = {}) => {
+    const o = kur(a); o.tel(true, false); o.kopya.focus();
+    const k = o.metin.ch.find((x) => x.id === "li-arac-durum"); k.hidden = gizli; k.setAttribute("data-tur", tur);
+    o.bak([{ target: kendi ? k : o.kopya }]); o.bak([{ target: o.kopya }]); assert.equal(Dugum.odak, o.kopya); return k.kaydi;
+  };
+  const Y = { kisa: true, yatay: true };
+  assert.deepEqual(dene(Y), [{ block: "nearest", behavior: "smooth" }]); assert.deepEqual(dene({ ...Y, az: true }), [{ block: "nearest", behavior: "auto" }]);
+  assert.equal(dene(Y, { tur: "bilgi" }), undefined); assert.equal(dene(Y, { kendi: false }), undefined); assert.equal(dene(Y, { gizli: true }), undefined);
+  assert.equal(dene({}), undefined, "dik telefon"); assert.equal(dene({ kisa: true }), undefined, "klavye açık"); assert.equal(dene({ ...Y, genis: true }), undefined, "masaüstü");
 });
 test("tas6 css: paylaşım sürerken ilerleme yazısı düğmelerin üstünde tek satır, düğmeler bir arada; sayfa ve bildirim payı çubukla uzar", () => {
   assert.match(kural("#li-arac[data-li-alt]>.li-yy-asama:not(:empty)"), /flex:0 0 100%;margin:0;.*font:var\(--t-12\)/);

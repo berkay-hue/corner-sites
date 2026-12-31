@@ -70,3 +70,12 @@ test('tas9 yatay telefon: sekme yönü ve Paylaş yeri aynı ölçüye bakar', (
   assert.ok(LI.includes("matchMedia('(min-width:1024px),(min-width:560px) and (max-height:500px)')"));
   assert.ok(TEL.includes("matchMedia('(min-width:560px) and (max-height:500px)')"));
 });
+test('tas9 yatay telefon: hata ve uyarı kutusu alt menünün üstünde, eylemi yazının yanında; düzenlerken kartın eni, %200 yazıda taslak adı değişmez', () => {
+  const b = medya(YATAY);
+  assert.ok(kural(b, '#li-arac-durum').includes('scroll-margin-bottom:calc(var(--li-dip) + var(--s2))'));
+  assert.ok(kural(b, '#li-olcu').includes('scroll-margin-bottom:calc(var(--li-dip) + 8rem)'), 'Düzenle\'den sonra sayaç kutunun altında kalmaz');
+  assert.ok(kural(b, "#icerik #d-sonuc .li-metin>#li-arac-durum:has(.btn-ana)").includes('bottom:calc(var(--li-dip) + var(--s2))'));
+  assert.ok(kural(b, '#li-arac-durum>.ck-uyari__govde:has(>.ck-uyari__eylem)').includes('grid-template-columns:minmax(0,1fr) auto'));
+  assert.ok(kural(b, '#d-sonuc #li-panel>.li-metin').includes('/minmax(0,1fr) minmax(145px,auto)'), 'araç sütunu düzenlerken daralmaz');
+  assert.ok(kural(b, '#icerik #d-sonuc:not([hidden])').includes('grid-template-columns:max(var(--lk-serit),5.5rem) minmax(0,1fr)'));
+});

@@ -63,17 +63,23 @@ function telKur(sat,gm,sonucAc,Y){
      (arada başka taslağa geçildiyse kaydırılmaz). Yalnız kaydırır: odak ve duyuru yayın kartının işi. Yakalama evresinde dinlenir ki düğmenin kendi işinden önce işaretlensin. */
   var iste=false;
   so.addEventListener('click',function(e){if(e.target.closest('#sekmeler'))iste=false;else if(e.target.closest('#li-arac[data-li-alt]>:is(.li-yy-gonder,.li-yy-yeniden)'))iste=true},true);
+  function kaydir(k){k.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
   function goster(){
     if(!iste)return;
     var k=$('#li-yayin :is(.li-yy-cikti>.ck-uyari--hata,.li-yy-hata:not([hidden]),.li-yy-hizli:not([hidden]))'),g=$('.li-yy-gonder',ar);
-    if(k){iste=false;k.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+    if(k){iste=false;kaydir(k)}
     else if(!g||g.hidden)iste=false;
   }
+  /* yatay telefonda araç sütunu yerinde kalır, "Metni ayarla" hatası uzun kartın altında çıkar: kutu bir kez görünür alana kaydırılır, odak düğmede kalır */
+  function aracHata(kay){
+    if(!yt||!yt.matches||gm.matches)return;
+    var k=$('#li-arac-durum');
+    if(k&&!k.hidden&&k.getAttribute('data-tur')==='hata'&&kay.some(function(r){return r.target===k}))kaydir(k)}
   if(yk&&yk.addEventListener)yk.addEventListener('change',esle);
   if(yt&&yt.addEventListener)yt.addEventListener('change',esle);
   if(gm.addEventListener)gm.addEventListener('change',esle);
   /* yayın kartı, kabuk menüsü ve hesap durumu sonradan gelir. Yalnız yeri değişecek öğe taşınır, döngü olmaz */
-  new MutationObserver(function(){if(son[0]){esle();goster()}}).observe(so,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(function(kay){if(son[0]){esle();goster();aracHata(kay)}}).observe(so,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   return function(s,a,w){son=[s,a,!!w];esle()};
 }
 window.smcLiTelefon=telKur;

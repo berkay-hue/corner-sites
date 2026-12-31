@@ -115,7 +115,7 @@ test('tas7 beklerken ekran 1024 altına inerse kapanan formdaki odak Vazgeç\'e 
   };
   assert.equal(kos('konu'), true); assert.equal(kos('govde'), true); assert.equal(kos('menu'), false); assert.equal(kos('konu', false), false); assert.equal(kos('konu', true, false), false);
 });
-test('tas7 sürümler: LinkedIn sayfası TR + EN css f72, js f69; yalnız bu iki dosya', () => {
+test('tas7 sürümler: LinkedIn sayfası TR + EN aynı css ve js sürümünü yükler', () => {
   for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f73"')); assert.ok(h.includes('studyo-linkedin.js?v=f70"')); }
   assert.ok(JS.split('\n').length <= 2000);
 });
