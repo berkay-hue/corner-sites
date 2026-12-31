@@ -12,7 +12,7 @@ test('tas9 bölme: telefon düzeni kendi dosyasında, kabuktan sonra ve studyo-l
     const s = [...h.matchAll(/<script src="\/assets\/([\w-]+\.js)\?v=(\w+)" defer><\/script>/g)].map((m) => m[1]);
     const i = s.indexOf('studyo-linkedin-telefon.js');
     assert.ok(i > s.indexOf('studyo-kabuk.js') && s[i + 1] === 'studyo-linkedin.js', dil);
-    assert.equal(h.split('/assets/studyo-linkedin-telefon.js?v=f2"').length - 1, 1, dil);
+    assert.equal(h.split('/assets/studyo-linkedin-telefon.js?v=f4"').length - 1, 1, dil);
   }
   assert.ok(!/function (?:telKur|tasi)\(/.test(LI), 'eski yerinde kopyası yok');
   assert.ok(LI.split('\n').length <= 2000 && TEL.split('\n').length <= 2000);
@@ -64,7 +64,7 @@ test('tas9 yatay telefon: taslaklar solda, araçlar sağda üst çubuğun altın
   assert.ok(!/position:fixed|(?:^|[;{\s])order:|bottom:0/.test(b), 'görünen sıra belge sırası');
   assert.ok(b.includes('#li-arac>#li-arac-paylas{display:inline-flex}'), 'Paylaş araçların içinde görünür');
   assert.ok(b.includes('@media (forced-colors:active){#icerik#icerik #d-sonuc>#sekmeler>[role=tab][aria-selected=true]{box-shadow:none}}'), 'seçili işaret tek çizgi');
-  assert.ok(kural(b, '#li-arac #li-ton-menu>ul').includes('grid-template-columns:repeat(2,'), 'menü alçak ekrana sığar');
+  assert.ok(kural(b, '#li-arac #li-ton-menu>ul').includes('grid-template-columns:repeat(var(--li-ton-sut,2),minmax(var(--li-ton-en,132px),auto))'), 'menü alçak ekrana sığar');
 });
 test('tas9 yatay telefon: sekme yönü ve Paylaş yeri aynı ölçüye bakar', () => {
   assert.ok(LI.includes("matchMedia('(min-width:1024px),(min-width:560px) and (max-height:500px)')"));

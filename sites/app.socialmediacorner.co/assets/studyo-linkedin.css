@@ -1062,6 +1062,11 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 @media (min-width:1024px) and (max-width:1279px){#d-yuk{--bk-sat:5}}
 @media (min-width:1800px){.li-bk-orta>*{width:min(100%,680px)}}
 @media (max-width:1023px){
+  /* tas11: form ile önizleme alanı beklerken kutu çizmez; yerlerine tek bekleme ekranı gelir, eski kutular ekranın bir ucundan ötekine
+     taşınmaz. Kart, basılan andaki örnek kartın (o görünmüyorsa konu alanının) yerinden iner: tasiGel, studyo-linkedin-telefon.js */
+  main#icerik>.st-izgara>.st-onizle[data-gorunum="yuk"],main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir){display:contents}
+  #yuk-metin{min-height:var(--ck-lh-14)}
+  #d-yuk .li-kart{position:relative;z-index:var(--ck-z-ic)}
   /* #turnstile .li-gonder'in içinde: doğrulama beklerken de çıkabilir, o yüzden yalnız kardeşleri gizlenir; boşken yer tutmaz */
   main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~:not(.li-gonder),main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~.li-gonder>:not(#turnstile){display:none}
   main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~.li-gonder>#turnstile{margin-top:calc(0px - var(--yaz-ara))}
@@ -1135,7 +1140,7 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #icerik #d-sonuc .li-metin>#li-arac-durum:has(.btn-ana){bottom:calc(var(--li-dip) + var(--s2))}
   #li-arac-durum>.ck-uyari__govde:has(>.ck-uyari__eylem){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3)}
   #li-arac-durum .ck-uyari__eylem{grid-area:1/2/span 3;align-self:center;margin:0}
-  #icerik #d-sonuc .li-metin>#li-arac{position:sticky;top:calc(var(--st-ust) + var(--s2));bottom:auto;grid-area:1/2/-1/3;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:var(--s1);padding:0;border:0;background:none;box-shadow:none}
+  #icerik #d-sonuc .li-metin>#li-arac{position:sticky;top:calc(var(--st-ust) + var(--s2));bottom:auto;grid-area:1/2/-1/3;display:var(--li-ad,flex);grid-template-columns:repeat(2,auto);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:var(--s1);padding:0;border:0;background:none;box-shadow:none}
   #li-arac :is(.btn,#li-ton){width:100%;justify-content:flex-start;padding:0 var(--s3)}
   #li-arac>#li-kopya:not(:hover,:focus-visible){border-color:var(--edge);background:var(--surface)}
   #d-sonuc:has(>.li-yayin:not([hidden])) #li-arac>#li-arac-paylas{display:inline-flex}
@@ -1144,5 +1149,32 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   /* menü araçların soluna, iki sütunla açılır: altı da ekranda kalır */
   #li-arac>#li-tm{position:static}
   #li-arac #li-ton-menu:not([hidden]){inset:0 calc(100% + var(--s2)) auto auto}
-  #li-arac #li-ton-menu>ul{display:grid;grid-template-columns:repeat(2,minmax(132px,auto))}
+  #li-arac #li-ton-menu>ul{display:grid;grid-template-columns:repeat(var(--li-ton-sut,2),minmax(var(--li-ton-en,132px),auto));white-space:var(--li-ton-sar,normal)}
+  /* tas11 · alttaki yer dört satıra yetmezse (çerez bandı açık ya da ekran çok alçak) araçlar iki satıra iner: Kopyala, Düzenle / Metni ayarla,
+     Paylaş. Soldan sağa okunan sıra yine belge sırasıdır; menü üç (700 ve üstünde dört) sütuna yayılır */
+  @media (min-width:700px){#d-sonuc{--li-ton-gen:4}}
+  @media (max-height:372px){#d-sonuc #li-arac{--li-ad:grid;--li-ton-sut:var(--li-ton-gen,3);--li-ton-en:min-content;--li-ton-sar:nowrap}}
+  @media (max-height:440px){.ckb-acik #d-sonuc #li-arac{--li-ad:grid;--li-ton-sut:var(--li-ton-gen,3);--li-ton-en:min-content;--li-ton-sar:nowrap}}
+  /* 640 altında yan sütun metni ezer: araçlar gönderinin altında tek satır olur, menünün (açıksa bandın) hemen üstünde yapışık durur */
+  @media (max-width:639px) and (max-height:372px){
+    :root:has(#d-sonuc:not([hidden])){--li-arac-ust:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + 1px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--s2))}
+    body:has(#d-sonuc:not([hidden])) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}
+    main #d-sonuc #li-panel>.li-metin{grid-template:none/minmax(0,1fr)}
+    #d-sonuc #li-panel>.li-metin>#li-arac{--li-ad:flex;grid-area:auto;top:auto;bottom:var(--li-dip);z-index:var(--ck-z-ust);flex-direction:row;justify-content:space-between;gap:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg)}
+    #li-arac :is(.btn,#li-ton){width:auto;padding:0 var(--s2)}
+    /* menü çubuğun üstüne açılır; bant da açıksa kalan yere sığar, gerisi kendi içinde kayar */
+    #li-arac #li-ton-menu:not([hidden]){inset:auto 0 calc(100% + var(--s1)) auto;box-sizing:border-box;max-height:calc(100vh - var(--st-ust) - var(--li-arac-ust) - var(--s2));overflow-y:auto}
+    #d-sonuc #li-panel>.li-metin>#li-arac-durum:has(.btn-ana){bottom:calc(var(--li-arac-ust) + var(--s2))}
+    @supports (height:100svh){#li-arac #li-ton-menu:not([hidden]){max-height:calc(100svh - var(--st-ust) - var(--li-arac-ust) - var(--s2))}}
+  }
+}
+/* tas11 · koyu temada çerçeveli düğmelerin ve seçili olmayan taslak küçüklerinin kenarı zeminde kayboluyordu (1,03–1,24): 3'ün üstüne çıkar.
+   Yalnız telefon ve tablet; açılış, araçların çerçevesiz düğmeleri, kenarı zaten --edge olan Vazgeç, açık tema ve zorlanmış renkler aynı kalır. light-dark() temayı
+   kökteki color-scheme'den okur (tokens.css); desteklemeyen tarayıcıda eski kenar kalır */
+@supports (color:light-dark(Canvas,Canvas)){
+  @media screen and (max-width:1023px) and (forced-colors:none){
+    #icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi,#li-arac-paylas,#yuk-vazgec),
+    #li-ek-dlg#li-ek-dlg .btn-cizgi,
+    #icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before{border-color:light-dark(var(--line),var(--edge))}
+  }
 }

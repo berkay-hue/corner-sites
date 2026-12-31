@@ -1646,7 +1646,7 @@ function formKatla(){
       if(!yazimda()){yaz();return}
       var dar=!!gm&&!gm.matches,ak=d.activeElement;bekleYaz();kapali=basildi;sonucAc(true);bz=Date.now();if(!dar)return;
       /* telefonda form kapanır: ekran sonuçtaki gibi baştan başlar, odak kapanan alanda kalmaz, ekrandaki tek düğmeye geçer */
-      window.scrollTo({top:0,behavior:'instant'});if(vz&&(!ak||ak===d.body||f.contains(ak)))vz.focus({preventScroll:true});
+      window.scrollTo({top:0,behavior:'instant'});if(tel&&tel.gel)tel.gel();if(vz&&(!ak||ak===d.body||f.contains(ak)))vz.focus({preventScroll:true});
     }).observe(o,{attributes:true,attributeFilter:['data-gorunum']});
     /* Vazgeç basılan düğmenin yerine gelir: çift dokunuş ve basılı Enter üretimi durdurmaz. "Yeniden yaz"dan sonra Vazgeç formu kapalı, odağı o düğmede bırakır */
     if(vz){d.addEventListener('click',function(e){if(e.detail>0&&Date.now()-bz<400&&vz.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
