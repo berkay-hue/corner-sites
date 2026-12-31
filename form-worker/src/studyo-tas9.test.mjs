@@ -64,7 +64,7 @@ test('tas9 yatay telefon: taslaklar solda, araçlar sağda üst çubuğun altın
   assert.ok(!/position:fixed|(?:^|[;{\s])order:|bottom:0/.test(b), 'görünen sıra belge sırası');
   assert.ok(b.includes('#li-arac>#li-arac-paylas{display:inline-flex}'), 'Paylaş araçların içinde görünür');
   assert.ok(b.includes('@media (forced-colors:active){#icerik#icerik #d-sonuc>#sekmeler>[role=tab][aria-selected=true]{box-shadow:none}}'), 'seçili işaret tek çizgi');
-  assert.ok(kural(b, '#li-arac #li-ton-menu>ul').includes('grid-template-columns:repeat(2,'), 'menü alçak ekrana sığar');
+  assert.ok(kural(b, '#li-arac #li-ton-menu>ul').includes('grid-template-columns:repeat(var(--li-ton-sut,2),minmax(var(--li-ton-en,132px),auto))'), 'menü alçak ekrana sığar');
 });
 test('tas9 yatay telefon: sekme yönü ve Paylaş yeri aynı ölçüye bakar', () => {
   assert.ok(LI.includes("matchMedia('(min-width:1024px),(min-width:560px) and (max-height:500px)')"));

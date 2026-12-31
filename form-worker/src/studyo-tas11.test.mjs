@@ -51,3 +51,17 @@ test('tas11 basış: ekran başa geldikten sonra aynı karede ölçülür; telef
   assert.ok(LI.includes("window.scrollTo({top:0,behavior:'instant'});if(tel&&tel.gel)tel.gel();if(vz&&"));
   assert.ok(!/setTimeout|requestAnimationFrame/.test(TEL.slice(TEL.indexOf('function tasiGel'), TEL.indexOf('function yaz('))));
 });
+
+/* ---- 2) çerez bandı ---- */
+const YATAY = '@media (min-width:560px) and (max-width:1023px) and (max-height:500px)', IKI = '{--li-ad:grid;--li-ton-sut:var(--li-ton-gen,3);--li-ton-en:min-content;--li-ton-sar:nowrap}';
+test('tas11 çerez: bant açıkken yatay telefonda araçlar iki satır; bant kapalıyken eski dört satır kalır', () => {
+  assert.deepEqual(ust('.ckb-acik #d-sonuc #li-arac' + IKI), [YATAY, '@media (max-height:440px)']);
+  const g = CSS.match(/#icerik #d-sonuc \.li-metin>#li-arac\{position:sticky;[^}]*\}/)[0];
+  assert.ok(g.includes('display:var(--li-ad,flex)') && g.includes('grid-template-columns:repeat(2,auto)') && g.includes('flex-direction:column'));
+  { const blok = CSS.slice(CSS.indexOf(g)); assert.ok(!/(?<![-\w])order:|auto-flow/.test(blok), 'görünen sıra belge sırası'); }
+  assert.ok(CSS.includes('minmax(var(--li-ton-en,132px),auto));white-space:var(--li-ton-sar,normal)}'), 'bant kapalıyken menü aynı');
+});
+test('tas11 çerez: araçların belge sırası Kopyala, Düzenle, Metni ayarla, Paylaş; bandın kendisine kural yazılmaz', () => {
+  for (const h of Object.values(HTML)) { const y = ['li-kopya', 'li-duzenle', 'li-ton', 'li-arac-paylas'].map((i) => h.indexOf(`id="${i}"`)); assert.ok(y[0] > 0); assert.deepEqual(y, [...y].sort((a, b) => a - b)); }
+  assert.deepEqual(CSS.match(/\.ckb(?!-acik|-ilk)[\w-]*/g), ['.ckb-bosluk'], 'bant kuralları ana dalla aynı'); assert.ok(!/--cerez-h\s*:/.test(CSS), 'bandın boyunu yalnız panel.js yazar');
+});
