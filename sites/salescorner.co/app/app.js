@@ -1224,7 +1224,7 @@ function pagePanel() {
 
 // ---------- Size özel → m/ozel.js (rotaya ilk girişte yüklenir) ----------
 function pageOzel() { return modSayfa("ozel", "pageOzel"); }
-// ---------- Eğitim → m/egitim.js (ders metinleri m/egitim-icerik.js) ----------
+// ---------- Eğitim → m/egitim.js (ders metinleri m/egitim-icerik.js, video kaydı m/egitim-video.js) ----------
 function pageEgitim() { return modSayfa("egitim", "pageEgitim"); }
 // Teklif formu aynı origin/sekmede (/iletisim): oturum localStorage'da, "Panele dön" görünür; dönüş adresi sessionStorage'da. iyzico abonelik
 // (bayrak kapalıysa eski teklif akışı): ödeme sayfası /api/app/odeme/sayfa, dönüş ?odeme=tamam|hata#/hesap.
@@ -1443,11 +1443,13 @@ document.addEventListener("click", e => {
 // Başarısız modül isteğini bazı tarayıcılar önbellekte tutar; "Tekrar dene" aynı adresi değil yeni bir adresi ister.
 const modQ = ad => [MOD_V && "v=" + encodeURIComponent(MOD_V), M_HATA[ad] && "r=" + M_HATA[ad]].filter(Boolean).join("&");
 // Sayfa modülü başka modülün işlevini çekirdek vekiliyle eşzamanlı çağırıyorsa (Ekip, ödeme formu, paylaşım kutusu, is) önce o kurulur; zincir modYukle'de.
-const MOD_BAG = { egitim: ["egitim-icerik"], hesap: ["ekip", "odeme", "paylas", "form"], fiyatlar: ["odeme"], rakip: ["paylas"], sekans: ["paylas"], seo: ["paylas"], briefing: ["paylas"], fireflies: ["paylas"], paylas: ["is"], ekip: ["is", "form"], takip: ["is", "form"], odeme: ["form"], yonetim: ["form"] };
+const MOD_BAG = { egitim: ["egitim-icerik", "egitim-video"], hesap: ["ekip", "odeme", "paylas", "form"], fiyatlar: ["odeme"], rakip: ["paylas"], sekans: ["paylas"], seo: ["paylas"], briefing: ["paylas"], fireflies: ["paylas"], paylas: ["is"], ekip: ["is", "form"], takip: ["is", "form"], odeme: ["form"], yonetim: ["form"] };
+// Seçimli bağımlılık: yüklenemezse sayfa onsuz açılır (Eğitim videosuz çalışır)
+const MOD_SECIMLI = new Set(["egitim-video"]);
 function modYukle(ad) {
   if (M[ad]) return Promise.resolve(M[ad]);
   const q = modQ(ad);
-  return M_SOZ[ad] || (M_SOZ[ad] = Promise.all([import(`./m/${ad}.js${q ? "?" + q : ""}`), ...(MOD_BAG[ad] || []).map(modYukle)])
+  return M_SOZ[ad] || (M_SOZ[ad] = Promise.all([import(`./m/${ad}.js${q ? "?" + q : ""}`), ...(MOD_BAG[ad] || []).map(x => (MOD_SECIMLI.has(x) ? modYukle(x).catch(() => {}) : modYukle(x)))])
     .then(([m]) => (M[ad] = m.default(cekirdek())))
     .catch(err => { delete M_SOZ[ad]; M_HATA[ad] = (M_HATA[ad] || 0) + 1; throw err; }));
 }

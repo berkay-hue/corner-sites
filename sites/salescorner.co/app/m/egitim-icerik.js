@@ -130,7 +130,7 @@ const DERSLER = [
   // ---------- Pazar ve rakipler ----------
   {
     id: "rakip-analizi", grup: "pazar", baslik: "Rakip Analizi", sure: 2, arac: "rakip", ac: { rota: "rakip" },
-    ozet: "Firmanızı 1–5 rakiple karşılaştıran, düzenlenebilir bir sunum alın.",
+    ozet: "Firmanızı 1–5 rakiple karşılaştıran bir sunum alın.",
     bloklar: [
       { tip: "metin", baslik: "Ne işe yarar", p: ["Rakip Analizi, sitenizi ve verdiğiniz rakip sitelerini inceleyip bir karşılaştırma sunumu hazırlar. Yeni bir pazara girerken, teklif öncesinde ya da konumunuzu gözden geçirirken kullanın."] },
       { tip: "liste", baslik: "Başlamadan önce", ogeler: [
@@ -153,12 +153,12 @@ const DERSLER = [
         "Karşılaştırma ve SWOT analizi",
         "Rekabet avantajınız, öneriler ve aksiyon planı",
         "KPI önerileri ve görüşmede kullanılacak satış rehberi",
-        "[[Sunumu aç]] ile sunum, [[Google Slides'ta düzenle]] ile düzenlenebilir sürüm, [[PDF indir]] ile PDF kopyası",
+        "[[Sunumu aç]] ile sunum, [[PDF indir]] ile PDF kopyası. Düzenlemek için [[Google Slides'ta düzenle]] ile açıp kendi Google hesabınızda bir kopya oluşturun",
       ] },
       { tip: "ipucu", baslik: "İpuçları", ogeler: [
         "Aynı müşteriye satan, sizinle benzer ölçekteki doğrudan rakipleri seçin.",
         "Blog ya da kampanya sayfası yerine kurumsal ana sayfayı verin.",
-        "Eksik kalan bilgileri sunumda kendiniz tamamlayın.",
+        "Eksik kalan bilgileri sunumun kendi hesabınızdaki kopyasında tamamlayın.",
         "Sunumu yapay zekâ hazırlar. Fiyat, müşteri ve rakam gibi bilgileri paylaşmadan önce doğrulayın.",
       ] },
       { tip: "tablo", baslik: "Sık görülen mesajlar", sutunlar: ["Mesaj", "Ne yapmalı"], satirlar: [
@@ -183,7 +183,7 @@ const DERSLER = [
         "[[Düzeltilmesi gerekenler]] bölümünden başlayarak sayfanızı düzenleyin.",
       ] },
       { tip: "liste", baslik: "Sonuçta ne alırsınız", ogeler: [
-        "100 üzerinden puan: 70 ve üstü iyi, 45–69 arası orta düzeydedir.",
+        "100 üzerinden puan; sonuç başlığındaki rozet sayfanın düzeyini söyler.",
         "[[Puan dağılımı]]: puanın hangi bölümlerden geldiği.",
         "[[Anahtar kelimeler]]: kelime listesi; veri bulunduğunda tahmini arama hacmi, rekabet ve arama niyetiyle birlikte.",
         "[[Hazır içerik önerisi]]: meta etiketleri ve makale taslağı. Her ikisini de kopyalayabilirsiniz.",
@@ -255,7 +255,7 @@ const DERSLER = [
     id: "mesaj-sekansi", grup: "satis", baslik: "Mesaj Sekansı", sure: 2, arac: "sekans", ac: { rota: "sekans" },
     ozet: "Firmanıza göre yazılmış, sırayla gönderilecek ilk temas mesajlarını hazırlayın.",
     bloklar: [
-      { tip: "metin", baslik: "Ne işe yarar", p: ["Mesaj Sekansı, web sitenizi ya da bir tanıtım metninizi okuyup birbirini izleyen satış mesajları yazar. Metinleri düzenler, kopyalar ya da kullandığınız gönderim aracına aktarırsınız. Panel bu mesajları sizin yerinize müşterilere göndermez."] },
+      { tip: "metin", baslik: "Ne işe yarar", p: ["Mesaj Sekansı, web sitenizi ya da bir tanıtım metninizi okuyup birbirini izleyen satış mesajları yazar. Metinleri sunumdan okur, düzenler ve kullandığınız gönderim aracına kopyalarsınız. Panel bu mesajları sizin yerinize müşterilere göndermez."] },
       { tip: "adimlar", baslik: "Adım adım", ogeler: [
         "Menüden [[Mesaj Sekansı]] sayfasını açın.",
         "[[Firma adı]] alanını doldurun.",
@@ -268,11 +268,9 @@ const DERSLER = [
       ] },
       { tip: "metin", baslik: "Beklerken", p: ["Yazım genellikle 3–4 dakika sürer. Tarayıcı sekmesini açık tutun. Tarayıcı sekmesi yenilenirse izleme kaldığı yerden sürer."] },
       { tip: "liste", baslik: "Sonuçta ne alırsınız", ogeler: [
-        "[[Sekans adımları]] altında sırayla gönderilecek mesajlar; her birini [[Metni göster]] ile okursunuz",
-        "[[Sekansı aç]] ile sunum olarak görüntülediğiniz, [[Düzenle]] ile Google Slides'ta değiştirdiğiniz doküman",
-        "[[Dışa aktar]] bölümünde [[Tümünü kopyala]], [[CSV]] (adımların tablosu), [[Apollo CSV]] ve [[Lemlist CSV]] (kişi aktarma şablonu)",
-        "Sekansta e-posta adımı varsa [[E-posta taslağı (.eml)]] düğmesi. İndirilen ilk e-posta Outlook'ta taslak olarak açılır; diğer programlarda metni kopyalayın",
-        "[[Nasıl içe aktarılır?]] altında Apollo ve Lemlist için aktarma adımları",
+        "Sunumda gün gün e-posta ve LinkedIn mesajları; varsa soğuk arama metni ve itiraz yanıtları",
+        "[[Sekansı aç]] ile sunum olarak görüntülediğiniz, [[Düzenle]] ile Google Slides'ta değiştirdiğiniz doküman. Müşteriye göndermeden önce sunumun bir kopyasını oluşturup onu paylaşın",
+        "Hedefleme filtreleri varsa sunumda Apollo için uygulama rehberi",
       ] },
       { tip: "ipucu", baslik: "İpuçları", ogeler: [
         "Notlar alanında kime ulaşmak istediğinizi açıkça yazın. Örnek: “Üretim firmalarının satın alma müdürlerine yazıyorum. Benzer iki müşterimiz var. Kısa ve resmi olsun.”",
@@ -454,9 +452,9 @@ const DERSLER = [
     id: "klasor-paylasim", grup: "cikti", baslik: "Klasör ve paylaşım linki", sure: 2, ac: { rota: "klasor" },
     ozet: "Çıktıları saklayın, ekibinizle ortak kullanın ve hesabı olmayanlara linkle gösterin.",
     bloklar: [
-      { tip: "metin", baslik: "Ne işe yarar", p: ["[[Klasör]], saklamak istediğiniz çıktıları tutar. Bir ekipteyseniz klasör ortaktır. Paylaşım linki ise bir çıktıyı paneli kullanmayan birine göstermenizi sağlar. İkisi de kullanım hakkı düşürmez.", "Klasöre çıktının metin kopyası kaydedilir; sunum dosyasının kendisi değil, varsa bağlantısı saklanır. Rakip Radarı sonuçları klasöre kaydedilmez ve linkle paylaşılmaz."] },
+      { tip: "metin", baslik: "Ne işe yarar", p: ["[[Klasör]], saklamak istediğiniz çıktıları tutar. Bir ekipteyseniz klasör ortaktır. Paylaşım linki ise bir çıktıyı paneli kullanmayan birine göstermenizi sağlar. İkisi de kullanım hakkı düşürmez.", "Klasöre çıktının metin kopyası kaydedilir; sunum dosyasının kendisi değil, varsa bağlantısı saklanır. Mesaj Sekansı kaydında mesajların metni yerine sunumun bağlantısı bulunabilir; mesajları o sunumdan okursunuz. Rakip Radarı sonuçları klasöre kaydedilmez ve linkle paylaşılmaz."] },
       { tip: "adimlar", baslik: "Bir çıktıyı kaydedin", ogeler: [
-        "Hazır sonucun altındaki [[Klasöre kaydet]] düğmesine basın.",
+        "Hazır sonuçtaki [[Klasöre kaydet]] düğmesine basın.",
         "Kayıt onayını görünce [[Klasörü aç]] ile klasöre geçin.",
         "Kaydı okumak için [[Aç]] düğmesine basın.",
         "Metni başka yerde kullanacaksanız [[Metni kopyala]] düğmesine basın.",
@@ -651,7 +649,7 @@ const DERSLER = [
         { s: "Beklerken başka sayfaya geçebilir miyim?", c: "Evet, panelin içinde gezinebilirsiniz. Tarayıcı sekmesini açık tutun. SEO Analizi, Toplantı Hazırlığı ve Görüşme Analizi sürerken tarayıcı sekmesini yenilemeyin." },
         { s: "Dün aldığım sonucu nerede bulurum?", c: "Aracın sayfasındaki [[Son çalışmalar]] listesinde. Liste son 3 günü gösterir; daha uzun saklamak için sonucu klasöre kaydedin." },
         { s: "Çıktılardaki bilgiler kesin mi?", c: "Hayır. Çıktıları yapay zekâ hazırlar; eksik, eski ya da hatalı bilgi olabilir. Müşteriye söylemeden ya da göndermeden önce önemli bilgileri doğrulayın." },
-        { s: "Hazırlanan sunumu değiştirebilir miyim?", c: "Evet. Rakip Analizi sonucunda [[Google Slides'ta düzenle]], Mesaj Sekansı sonucunda [[Düzenle]] düğmesini kullanın. Toplantı Hazırlığı sonucundaki [[Düzenle]] sunumun düzenleme görünümünü açar." },
+        { s: "Hazırlanan sunumu değiştirebilir miyim?", c: "Evet. Mesaj Sekansı sonucunda [[Düzenle]] düğmesini kullanın. Rakip Analizi sunumunu [[Google Slides'ta düzenle]] ile açın, kendi Google hesabınızda bir kopya oluşturup onu değiştirin. Toplantı Hazırlığı sonucundaki [[Düzenle]] sunumun düzenleme görünümünü açar." },
         { s: "Sunuma kendi logomu koyabilir miyim?", c: "Etkin bir Profesyonel, Ekip ya da Özel planınız varsa evet. Hesabım › [[Firma profili]] sekmesindeki [[Sunum logosu]] bölümünü kullanın." },
         { s: "Bir seferde kaç firma için hazırlık yapabilirim?", c: "Toplu listeyle en çok 20 firma. Tamamlanan her firma bir hak kullanır." },
       ] },
