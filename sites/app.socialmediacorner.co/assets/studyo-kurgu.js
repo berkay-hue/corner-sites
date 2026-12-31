@@ -10,16 +10,14 @@
    gkux17 (K2): karuselde İndir ana tıkı "Tümü (PDF)" (kurgu-degis.js pdfAktar, istemcide); bilgi satırı "tek PDF; ayrı PNG'ler yandaki menüde",
    belge simgesi (IK.belge) menüdeki PDF seçeneği için. */
 (function(){'use strict';
-/* ek3 inceleme 1: kurulum erken dönerse örnek kart gelmez: #d-bos yer tutucusu hemen bırakılır (kr-yok; studyo-kurgu-ek.js load yedeğiyle aynı) */
-function krYok(){try{var b=document.getElementById('d-bos');if(b&&!b.classList.contains('kr-bos'))b.classList.add('kr-yok')}catch(e){}}
-var S=window.Studyo;if(!S){krYok();return}
+var S=window.Studyo;if(!S)return;
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
-var kok=$('#studyo-medya');if(!kok){krYok();return}
+var kok=$('#studyo-medya');if(!kok)return;
 var MOD=kok.getAttribute('data-mod')==='gorsel'?'gorsel':'video',VID=MOD==='video';
 var AZ=S.azHareket();
 /* Faz 9: seslendirme ve ek bölümler ayrı dosyalarda (studyo-kurgu-ses.js, studyo-kurgu-ek.js; bu dosyadan önce defer yüklenir).
    Paylaşılan kapanış durumu ctx ile verilir (getter/setter); davranış aynı. Dosyalar yoksa olay iptal edilmez, studyo-medya yedeği çizilir. */
-if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function'){krYok();return}
+if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function')return;
 var ctx={S:S,T:T,el:el,d:d,EN:EN,MOD:MOD,VID:VID,ikon:ikon,dugme:dugme,ipucuVer:ipucuVer,pasif:pasif,dby:dby,pasifMi:pasifMi,dk:dk,get DOGRULA(){return DOGRULA},tekil:tekil,tekilK:tekilK,get M(){return M},set M(v){M=v},get st(){return st},
 get R(){return R},bul:bul,oynatYaz:oynatYaz,sesOlustur:sesOlustur,grup:grup,guncelle:guncelle,hesapYolu:hesapYolu,girisYol:girisYol,$:$,AZ:AZ,get TURLER(){return TURLER},get MAXB(){return MAXB},nedenP:nedenP,
 get MESGUL_NEDEN(){return MESGUL_NEDEN},sureSoz:sureSoz,iki:iki,get marka(){return marka},proje:proje,sahneNo:sahneNo,boyut:boyut,slug:slug,indir:indir,bekle:bekle,ilk4:ilk4,get DURAK(){return DURAK},sahneyeGit:sahneyeGit,slaytGit:slaytGit,
@@ -39,7 +37,7 @@ if(typeof KS.sesIzle==='function')KS.sesIzle(function(){aktarBilgiYaz()});
 ctx.kok=kok;S.kurguKopru=ctx;
 var ridGecerli=KS.ridGecerli,sesCtx=KS.sesCtx,sesDur=KS.sesDur,sesDur2=KS.sesDur2,sesHakBilgi=KS.sesHakBilgi,sesKartKur=KS.sesKartKur,sesOto=KS.sesOto,sesTampon=KS.sesTampon,
 sesVarsayilan=KS.sesVarsayilan,sesYaz=KS.sesYaz,seslerAl=KS.seslerAl;
-var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.kaynakKur,markaKur=KE.markaKur,ornekKur=KE.ornekKur,sil=KE.sil,sure=KE.sure,tasi=KE.tasi,vidSekmeVar=KE.vidSekmeVar,yerelBirak=KE.yerelBirak;
+var aktarKur=KE.aktarKur,indirKur=KE.indirKur,indirYaz=KE.indirYaz,kaynakKur=KE.kaynakKur,markaKur=KE.markaKur,sil=KE.sil,sure=KE.sure,tasi=KE.tasi,vidSekmeVar=KE.vidSekmeVar,yerelBirak=KE.yerelBirak;
 /* Faz 11: tembel modüller (ilk tıklamada import(); boşta panel.js önceden alır). kurgu-degis.js: aktarma işi, görsel değiştir
    penceresi, stok seçici, LinkedIn'e ekle. kurgu-ses-ui.js: seslendirme üretimi + "Dinle". Yüklenemezse ckModulHata satırı
    ("Tekrar dene" tek istek atar). Aynı anda gelen tıklamalarda son tıklama geçerli. ?v sürümü burada (MV). */
@@ -2554,8 +2552,7 @@ var sonucEl=$('#d-sonuc');
 if(sonucEl&&window.MutationObserver){
   new MutationObserver(function(){if(sonucEl.hidden&&st&&st.oynat&&st.oynat.playing){st.oynat.pause();oynatYaz()}}).observe(sonucEl,{attributes:true,attributeFilter:['hidden']});
 }
-
-if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',ornekKur);else ornekKur();
+if(!M)M=window.SmcMotor;
 
 /* ══ LinkedIn gönderisine ekle (05.12) — AYRI BLOK ══
    LinkedIn sekmesinden “Karusel oluştur / Video oluştur” ile gelindiyse (sekme oturumunda 'studyo-li-donus' işareti)
