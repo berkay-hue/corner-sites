@@ -945,7 +945,7 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   .li-konu-bedel{padding:var(--s0) var(--s1b);border-radius:var(--r-hap);background:var(--sunken);color:var(--ink2);font:var(--t-12);white-space:nowrap}
   #form [data-li-ust] .son-menu{flex:none}
   /* sonuca dönünce sayfa başa gelir: konu satırı üst çubuğun altında yarım kalmaz */
-  #form:not([data-form-acik])~.st-onizle #sonuc-baslik{scroll-margin-top:100vh}
+  #form~.st-onizle #sonuc-baslik{scroll-margin-top:100vh}
   /* 2 · kayıt satırı ve üç taslak */
   .st-onizle[data-gorunum="sonuc"]{--li-dip:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
   #icerik .st-onizle[data-gorunum="sonuc"]{padding:0}
