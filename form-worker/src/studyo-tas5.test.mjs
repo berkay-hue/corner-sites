@@ -54,7 +54,8 @@ test("tas5 kuruluş: telefon düzeni yalnız Görsel'de ve <1024'te; taban kural
   const bas = B.indexOf("@media (max-width:1023px){"); assert.ok(bas > 0);
   assert.ok(B.slice(0, bas).includes("body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}"));
   for (const m of B.matchAll(/@media ([^{]+)\{/g)) assert.match(m[1], /^\((max-width:\d+px|max-height:\d+px|min-width:861px|forced-colors:active|prefers-reduced-motion:reduce)\)|^screen and \(min-height:501px\)/, m[1]);
-  assert.doesNotMatch(B, /!important|[{;]order:|min-width:(1024|1[1-9]\d\d)px|100vw/);
+  const bant = ".st-onizle:has(>#d-bos:not([hidden])){order:0}"; assert.equal(B.split(bant).length, 2, "tek order:0: çerez bandı açıkken DOM sırasına döner");
+  assert.doesNotMatch(B.replace(bant, ""), /!important|[{;]order:|min-width:(1024|1[1-9]\d\d)px|100vw/);
 });
 test("tas5 slayt ölçüsü: görünür yükseklikten türetilir (100vh → 100svh), çerez bandı düşülür, dikey kaydırma sayfada kalır", () => {
   assert.ok(B.indexOf("--gt-boy:100vh") < B.indexOf("--gt-boy:100svh")); assert.ok(B.includes("--gt-bant:max(0px,var(--cerez-h,0px) - 24px)"));
@@ -74,4 +75,16 @@ test("tas5 indirme ilerlemesi: yapışık çubuğun hemen üstünde okunur; büy
 test("tas5 üst satır: tas4'ün taşıma betiği Görsel'de de çalışır, şeride karışmaz; iki dilde de sayfa yeni sürümleri yükler", () => {
   assert.ok(TS.includes("var GOR=b.dataset.studyo==='gorsel';")); assert.ok(TS.includes("if(GOR)return;"));
   for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f61", "studyo-kurgu.js?v=f105", "tasarim-sahne.js?v=f5"]) assert.ok(h.includes(v), v);
+});
+test("tas5 açılış + çerez bandı: yalnız bant açıkken sahne formun altına iner, konu alanı açıkta kalır; bant kapalıyken kural yok", () => {
+  const b = B.slice(B.indexOf("@media (max-width:767px){"), B.indexOf("body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}"));
+  assert.match(b, /html\.ckb-acik:not\(\[data-gs-bekle\]\)[^{]*\.st-onizle:has\(>#d-bos:not\(\[hidden\]\)\)\{order:0\}/);
+  assert.match(b, /\.gs-bant\{bottom:calc\(var\(--gt-dip\) \+ var\(--gt-bant\)\)\}/);
+  for (const m of b.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)) assert.ok(m[1].includes("html.ckb-acik"), m[1]);
+});
+test("tas5 Kısa video: hak beklenirken gizlenen sahnenin yeri, sahnenin kendi boyuyla tutulur (CLS .42 -> 0)", () => {
+  const VC = oku("assets/studyo-video.css"), SC = oku("assets/tasarim-sahne.css");
+  assert.ok(VC.includes('@media (min-height:561px){html[data-gs-bekle] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara::before{content:"";flex:none;order:-1;height:calc(96px + clamp(212px,30dvh,340px) + var(--s1));'));
+  assert.ok(SC.includes("44px clamp(212px,30dvh,340px) 52px"), "boy sahnenin satırlarından gelir: 44 + 52 = 96");
+  for (const h of ["video.html", "en/video.html"].map(oku)) assert.ok(h.includes("studyo-video.css?v=f61"));
 });

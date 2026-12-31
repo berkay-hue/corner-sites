@@ -190,6 +190,9 @@ body[data-studyo="video"] #icerik #d-duvar .cikis{padding:var(--s3) 0 0;border:0
 @media (max-width:1023px){
   /* dalga1f: hak yoldayken alttaki boş önizleme çizilmez; duvar alttan taşınmaz, tepede doğar (CLS .69 -> .003; studyo-gorsel-erken.js) */
   html[data-gs-bekle] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}
+  /* tas5: o sırada sahnenin yeri boş zeminle tutulur, sahne gelince form aşağı itilmez (CLS .42 -> 0); boy tasarim-sahne.css #d-bos .ts-sahne ile aynı.
+     Sahnenin formun altında durduğu kısa ekranda (≤560) yer tutulmaz */
+  @media (min-height:561px){html[data-gs-bekle] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara::before{content:"";flex:none;order:-1;height:calc(96px + clamp(212px,30dvh,340px) + var(--s1));background:var(--ck-surface-3,var(--sunken))}}
   html[data-gs-duvar]{--vd-duvar-h:521px}
   html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden]){order:-1;position:relative}
   html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle>#d-bos{display:none}

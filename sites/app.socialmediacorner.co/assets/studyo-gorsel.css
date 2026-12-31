@@ -669,6 +669,18 @@ body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-kontrol>.kr-saat{flex:1 1 a
    Kısa video ile aynı aile (studyo-video.css bölüm 9): üstte tek ince satır, altında parmakla kayan büyük slayt + kumanda + küçük slayt şeridi,
    menü çubuğunun üstünde yapışık İndir / Paylaş; metin, tasarım ve kalan ayarlar aşağıda çizgiyle ayrılan düz gruplar.
    Kaydırma ve yandaki slaytlar: studyo-kurgu.js; üst satır: tasarim-sahne.js. ≥1024 düzeni tasarim-sahne.css + bölüm 11'de, burası ona dokunmaz */
+/* açılışta çerez bandı açıkken: kısa telefondaki sıra kullanılır (biçim ve konu üstte, örnek sahne formun altında), Üret bandı çerez bandına yaslanır.
+   Bant kapanınca açılış eski yerine döner; bandın kendisi değişmez */
+@media (max-width:767px){
+  html.ckb-acik:not([data-gs-bekle]) body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){order:0}
+  html.ckb-acik body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-izgara.st-izgara::before{content:none}
+  html.ckb-acik body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{bottom:calc(var(--gt-dip) + var(--gt-bant))}
+}
+@media (max-width:767px) and (max-height:640px){
+  html.ckb-acik body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-bas{padding-block:var(--s2)}
+  html.ckb-acik body[data-studyo=gorsel]:not([data-kip=kompakt]) #icerik#icerik #form.st-yaz{--yaz-ara:10px;padding-top:var(--s2)}
+  html.ckb-acik body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
 @media (max-width:1023px){
   /* --gt-bant: açık çerez bandı; --cerez-h bu sayfada banttan 24px yüksek (studyo-kurgu.js). --gt-ser: şerit karesinin boyu */

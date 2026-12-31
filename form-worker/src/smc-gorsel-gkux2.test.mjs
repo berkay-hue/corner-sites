@@ -144,8 +144,10 @@ test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sı
   /* tas2: kısa ekranda önce konu (order:0); hak yanıtı beklenirken sahnenin yeri ayrılır (::before order:-1) */
   const kisa = "@media (max-width:1023px) and (max-height:760px){html:not([data-gs-bekle]) body[data-studyo=gorsel] main#icerik#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){order:0}}";
   const bekle = '::before{content:"";display:block;flex:none;order:-1;height:calc(96px + clamp(212px,30dvh,340px) + var(--s1));';
-  for (const s of [kisa, bekle]) assert.equal(GC.split(s).length, 2, s.slice(0, 60));
-  assert.ok(!/(^|[;{\s])order\s*:/.test(GC.replace(ist, "").replace(yer, "").replace(kisa, "").replace(bekle, "")), "order kalmadı");
+  /* tas5: telefonda yalnız çerez bandı açıkken aynı DOM sırası (order:0) */
+  const bant = "html.ckb-acik:not([data-gs-bekle]) body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){order:0}";
+  for (const s of [kisa, bekle, bant]) assert.equal(GC.split(s).length, 2, s.slice(0, 60));
+  assert.ok(!/(^|[;{\s])order\s*:/.test(GC.replace(ist, "").replace(yer, "").replace(kisa, "").replace(bekle, "").replace(bant, "")), "order kalmadı");
 });
 
 test("3) terim: kart → slayt (TR), cards → slides (EN); EN örnek metin akordeonu \"Match a sample’s style\"", () => {

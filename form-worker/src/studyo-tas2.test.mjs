@@ -92,7 +92,7 @@ const G = "body[data-studyo=gorsel] #icerik#icerik ";
 const orta = (sorgu, iz) => { let i = -1; while ((i = GC.indexOf("@media " + sorgu + "{", i + 1)) >= 0) { let d = 0, j = GC.indexOf("{", i); const b = j; do { if (GC[j] === "{") d++; else if (GC[j] === "}") d--; j++; } while (d); const p = GC.slice(b + 1, j - 1); if (p.includes(iz)) return p; } assert.fail("@media yok: " + sorgu + " / " + iz); };
 test("tas2 telefon sonucu yerini tas5'e bıraktı: eski ≤600 düzeni kalmadı", () => {
   assert.doesNotMatch(GC, /--gs-yuk|grid-area:1\/1\/auto\/-1|--gs-pay/);
-  assert.ok(GC.includes("/* ---------- 12 · tas5"));
+  assert.ok(GC.includes("--gt-slayt:max("));
 });
 test("tas2 kısa telefon (≤760 px boy): konu formu sahneden önce gelir; hak beklenirken kural çalışmaz", () => {
   const b = orta("(max-width:1023px) and (max-height:760px)", "order:0");
