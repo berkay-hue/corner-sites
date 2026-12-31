@@ -13,25 +13,25 @@ const yuk = (h) => h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"'));
 const DAR = TS.slice(TS.indexOf("@media (max-width:1023px)", TS.indexOf(".bk-cubuk>#yuk-vazgec"))), GENIS = TS.slice(TS.indexOf("@media (min-width:1024px)", TS.indexOf(".bk-cubuk>#yuk-vazgec")));
 
 /* betiği sahte DOM'da koşar: seçimler ve kayıtlı tercih verilir, motorun çağrıları toplanır */
-function kos({ video = true, en = false, secim = {}, konu = "Yeni müşteri nasıl bulunur?", depo = "{}", cip = [], tek = false } = {}) {
-  const cizim = [], gz = [], stil = {};
+function kos({ video = true, en = false, secim = {}, konu = "Yeni müşteri nasıl bulunur?", depo = "{}", cip = [], tek = false, en_px = 390, sy = 0 } = {}) {
+  const cizim = [], gz = [], stil = {}, kay = [], durum = { sonuc: false };
   const el = (ad) => ({ ad, kids: [], className: "", hidden: false, style: { setProperty(k, v) { this[k] = v; } }, clientWidth: 100, getContext() { return this; }, appendChild(x) { this.kids.push(x); return x; }, set textContent(v) { this.t = v; this.kids = []; }, get textContent() { return this.t || ""; } });
   const cer = el("cer"), bil = el("bilgi"), ser = el("serit"), ko = { value: konu };
   ser.querySelectorAll = () => ser.kids.map((li) => li.kids[0]);
-  const y = { hidden: true, offsetWidth: 300, dataset: {}, style: { setProperty(k, v) { stil[k] = v; } }, querySelector: (s) => ({ ".bk-cerceve": cer, ".bk-serit": ser, ".bk-bilgi": bil })[s] };
+  const y = { hidden: true, yine: false, toggleAttribute(a, v) { assert.equal(a, "data-yine"); this.yine = v; }, offsetWidth: 300, dataset: {}, style: { setProperty(k, v) { stil[k] = v; } }, querySelector: (s) => ({ ".bk-cerceve": cer, ".bk-serit": ser, ".bk-bilgi": bil })[s] };
   const aspects = { "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "16:9": [1920, 1080] };
   const M = { aspects, templates: [{ id: "kinetik", palette: "a" }, { id: "kart", palette: "a" }], palettes: [{ id: "a" }, { id: "b" }], draw: (c, p, t) => cizim.push(["draw", c, p, t]), drawSlide: (c, p, i) => cizim.push(["slide", c, p, i]), ready: () => null };
   const document = {
     body: { dataset: { studyo: video ? "video" : "gorsel" } }, documentElement: { lang: en ? "en" : "tr" }, createElement: el,
     getElementById: (id) => ({ "d-yuk": y, konu: ko })[id] || null,
-    querySelector: (s) => { if (s === "#gs-uzunluk input") return video ? null : { name: "uz" }; if (s.startsWith("#gs-bicim")) return tek ? {} : null; const m = s.match(/name="([^"]+)"\]:checked/); return m && secim[m[1]] ? { value: secim[m[1]] } : null; },
+    querySelector: (s) => { if (s === "#d-sonuc .kr") return durum.sonuc ? {} : null; if (s === "#gs-uzunluk input") return video ? null : { name: "uz" }; if (s.startsWith("#gs-bicim")) return tek ? {} : null; const m = s.match(/name="([^"]+)"\]:checked/); return m && secim[m[1]] ? { value: secim[m[1]] } : null; },
     querySelectorAll: () => cip.map((x) => ({ lastChild: { textContent: x } })),
   };
   class MO { constructor(f) { gz.push(f); } observe() {} }
-  const window = { Studyo: { depo: () => depo }, SmcMotor: M, MutationObserver: MO, devicePixelRatio: 2 };
+  const window = { Studyo: { depo: () => depo }, SmcMotor: M, MutationObserver: MO, devicePixelRatio: 2, innerWidth: en_px, scrollY: sy, scrollTo: (o) => kay.push(o) };
   vm.runInNewContext(BET, { window, document, MutationObserver: MO, Math, JSON });
   const bas = () => { y.hidden = false; gz[0](); };
-  return { y, ser, bil, cer, stil, cizim, bas, ko, secim };
+  return { y, ser, bil, cer, stil, cizim, bas, ko, secim, kay, durum };
 }
 
 test("tas8 1) Kısa video: çerçeve seçilen oranda; ilk kare kullanıcının konusu, öteki sahneler boş; şerit seçilen süreye göre", () => {
@@ -67,9 +67,17 @@ test("tas8 5) yeniden üretince çerçeve yeni seçimle baştan kurulur, kareler
   assert.equal(h.ser.kids.length, 4); assert.equal(h.stil["--bk-oran"], 1); assert.equal(h.cizim[0][2].scenes[0].text, "İkinci konu burada", "vurgu işareti ve satır sonu temizlenir");
   const u = kos({ konu: "a".repeat(200) }); u.bas(); assert.equal(u.cizim[0][2].scenes[0].text.length, 89);
 });
-test("tas8 betik yalnız çizer: ağ, depo yazımı, zamanlayıcı, odak, kaydırma ve durum metnine dokunmaz; motor ya da kap yoksa sessizce durur", () => {
+test("tas8 5) yeniden üretme: <1024'te kaydırılmış sonuçtan bekleme başa döner, çerçeve sonuçtaki kaydırma payını düşer; ≥1024 ve başta kaydırma yok", () => {
+  const a = kos({ sy: 640 }); a.bas(); assert.deepEqual(JSON.parse(JSON.stringify(a.kay)), [{ top: 0, behavior: "instant" }]); assert.equal(a.y.yine, false, "ilk üretim");
+  a.y.hidden = true; a.durum.sonuc = true; a.bas(); assert.equal(a.y.yine, true, "sonuç varken yeniden üretme");
+  for (const o of [{ sy: 0 }, { sy: 640, en_px: 1024 }]) { const h = kos(o); h.bas(); assert.equal(h.kay.length, 0); }
+  assert.equal((BET.match(/scroll\w*\(/g) || []).length, 1);
+  assert.ok(TS.includes("@media (max-width:767px) and (prefers-reduced-motion:no-preference){#d-yuk[data-yine]{--bk-kay:calc(10px + (var(--bk-ust) + var(--s1))/2)}}"));
+  assert.ok(TS.includes("@media (min-width:768px) and (max-width:1023px){body[data-studyo=gorsel] #d-yuk[data-yine]{--bk-kay:0px}}"));
+});
+test("tas8 betik yalnız çizer: ağ, depo yazımı, zamanlayıcı, odak ve durum metnine dokunmaz; motor ya da kap yoksa sessizce durur", () => {
   assert.ok(BET.length > 1000);
-  assert.doesNotMatch(BET, /fetch\(|XMLHttp|setItem|setTimeout|setInterval|requestAnimationFrame|\.focus\(|scroll|innerHTML|yuk-metin|yuk-sure|vazgec|addEventListener/);
+  assert.doesNotMatch(BET, /fetch\(|XMLHttp|setItem|setTimeout|setInterval|requestAnimationFrame|\.focus\(|innerHTML|yuk-metin|yuk-sure|vazgec|addEventListener/);
   vm.runInNewContext(BET, { window: { MutationObserver: class {} }, document: {} });
   for (const s of ["index.html", "en/index.html"]) { const h = oku(s); assert.ok(!h.includes("studyo-kurgu-ek.js"), s); assert.ok(!/class="bk-/.test(h), s + ": LinkedIn'in bekleme ekranı aynı"); }
 });
@@ -90,7 +98,7 @@ test("tas8 işaretleme: DOM sırası = görünen sıra (sahne, durum, süre, Vaz
   assert.ok(!y.some((x) => / style=|onclick=/.test(x))); assert.doesNotMatch(TS.slice(TS.indexOf("#d-yuk .bk-sahne")), /\.bk-[a-z]+[^{}]*\{[^}]*[;{]order:/);
 });
 test("tas8 hareket ve görünürlük: tek yavaş hareket, az harekette yok; yüksek karşıtlıkta çizgili; amber kullanılmaz", () => {
-  assert.equal((TS.match(/animation:bk-gez/g) || []).length, 1); assert.ok(TS.includes("@media (prefers-reduced-motion:reduce){#d-yuk .bk-serit>li+li canvas{animation:none;opacity:.5}}"));
+  assert.equal((TS.match(/animation:bk-gez/g) || []).length, 1); assert.ok(TS.includes("@media (prefers-reduced-motion:reduce){body[data-studyo=video] #d-yuk{--bk-kay:2px}#d-yuk .bk-serit>li+li canvas{animation:none;opacity:.5}}"));
   assert.ok(TS.includes("#d-yuk :is(.bk-cerceve,.bk-serit>li){outline:1px solid CanvasText}"));
   assert.doesNotMatch(TS.slice(TS.indexOf("#d-yuk .bk-sahne")), /\.bk-[^{}]*\{[^}]*var\(--(accent|marka)/);
 });

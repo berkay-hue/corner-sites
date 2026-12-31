@@ -611,7 +611,9 @@ function boy(t){var a=M.aspects[p.aspect],w=Math.max(2,Math.round(Math.min(a[0],
 function ciz(){if(!p||y.hidden||!y.offsetWidth)return;
   [[ana,0],[yan,1]].concat([].map.call(serit.querySelectorAll('canvas'),function(t,i){return [t,i]})).forEach(function(z){
     if(!z[0].clientWidth)return;boy(z[0]);try{if(VID&&!z[1])M.draw(z[0].getContext('2d'),p,1.6);else M.drawSlide(z[0].getContext('2d'),p,z[1])}catch(e){}})}
-new MutationObserver(function(){if(!y.hidden)kur()}).observe(y,{attributes:true,attributeFilter:['hidden']});
+/* yeniden üretme: sonuçta aşağı kaydırılmış olabilir; çerçeve ve durum birlikte görünsün diye bekleme başa döner */
+function gir(){if(y.hidden)return;y.toggleAttribute('data-yine',!!document.querySelector('#d-sonuc .kr'));if(window.innerWidth<1024&&window.scrollY)window.scrollTo({top:0,behavior:'instant'});kur()}
+new MutationObserver(gir).observe(y,{attributes:true,attributeFilter:['hidden']});
 if(window.ResizeObserver)new ResizeObserver(ciz).observe(c);
 var h=M.ready&&M.ready();if(h&&h.then)h.then(ciz);if(!y.hidden)kur();
 })();
