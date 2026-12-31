@@ -35,8 +35,11 @@ test("1) kaydırma payı bildirimle aynı toplamı okur: not görünürken Tab o
 });
 
 test("1) eski yer korunur: klavye açıkken (≤500 px), kompakt kipte, kilitli formda ve hak duvarında kural yok", () => {
-  assert.equal(say(VC, ".ck-toast-bolge"), 1, "tek kural, yalnız min-height:501px bloğunda");
-  assert.equal(say(VC, "#toast"), 1);
+  /* tas4: sonuçta (kompakt) yapışık çubuğun üstüne kaldıran ikinci kural; o da yalnız min-height:501px'te */
+  const TAS4 = '@media screen and (min-height:501px){body[data-studyo="video"][data-kip="kompakt"]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){';
+  assert.equal(say(VC, TAS4), 1, "sonuç kuralı");
+  assert.equal(say(VC, ".ck-toast-bolge"), 2, "açılışta tek kural, yalnız min-height:501px bloğunda + sonuç kuralı");
+  assert.equal(say(VC, "#toast"), 2);
   for (const x of [':not([data-kip="kompakt"])', ":has(#form:not(.ck-kilitli))", ":has(#d-duvar[hidden])"]) assert.ok(BILDIRIM.includes(x));
   assert.match(SC, /\.st-toast\{[^}]*bottom:calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\)/, "studyo.css'teki genel yer aynen");
 });
@@ -53,7 +56,7 @@ test('3) "devamı" dokunma alanı 44 px; satır içi kalır, satır boyu değiş
   for (const p of ['content:""', "position:absolute", "top:50%", "left:50%", "width:max(100%,var(--dokunma))", "height:var(--dokunma)", "transform:translate(-50%,-50%)"]) assert.ok(a.includes(p), p);
 });
 
-test("?v: studyo-video.css f58, studyo-araclar.css f17 (TR + EN), eskisi kalmadı", () => {
-  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f58"), 1, h); assert.equal(say(t, "studyo-video.css?v=f53"), 0, h); }
+test("?v: studyo-video.css f60, studyo-araclar.css f17 (TR + EN), eskisi kalmadı", () => {
+  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f60"), 1, h); assert.equal(say(t, "studyo-video.css?v=f53"), 0, h); }
   for (const h of ["reels-kanca-uretici.html", "instagram-aciklama-uretici.html", "en/reels-hook-generator.html", "en/instagram-caption-generator.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-araclar.css?v=f17"), 1, h); assert.equal(say(t, "studyo-araclar.css?v=f16"), 0, h); }
 });

@@ -100,3 +100,33 @@ function goster(){if(taslakYolda())return void setTimeout(goster,150);S.setAttri
 /* sayfa betikleri son sonucu DOMContentLoaded'a dek geri yükler: örnek ondan önce açılmaz */
 if(document.readyState==='complete')goster();else document.addEventListener('DOMContentLoaded',function(){setTimeout(goster,0)});
 })();
+/* tas4: Kısa video sonucu telefonda ve tablette (<1024). Tuval ilk ekranın kahramanı: ayar, yeniden üret, Geçmiş ve Yeni taslak tek ince
+   satırda ikon düğme olur, sahne şeridi oynatıcının hemen altına geçer. DOM da taşınır ki Tab sırası görünen sırayla aynı kalsın;
+   ≥1024'te ve sonuç kapanınca her öğe eski yerine döner. Yalnız yer değişir: olaylar, kimlikler ve adlar kabuğun ve kurgunundur.
+   Yapışık İndir / Paylaş çubuğu css'te (studyo-video.css bölüm 9) */
+(function(){'use strict';
+var b=document.body,sonuc=document.getElementById('d-sonuc'),medya=document.getElementById('studyo-medya'),yeni=document.getElementById('yeni-taslak');
+if(b.dataset.studyo!=='video'||!sonuc||!medya||!yeni||!window.MutationObserver)return;
+var dar=window.matchMedia('(max-width:1023px)'),EN=document.documentElement.lang==='en',NS='http://www.w3.org/2000/svg',yer=null;
+function ikon(yollar){var s=document.createElementNS(NS,'svg');s.setAttribute('class','ikon vd-i');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+  yollar.forEach(function(y){var p=document.createElementNS(NS,'path');p.setAttribute('d',y);s.appendChild(p)});return s}
+/* odaktaki öğe taşınınca tarayıcı odağı düşürür */
+function tasi(oge,is){var a=document.activeElement,od=a&&a!==b&&oge.contains(a),sol=oge.scrollLeft;is();if(sol)oge.scrollLeft=sol;if(od&&document.activeElement!==a)a.focus({preventScroll:true})}
+/* özet satırı: görünen yazı ikonla değişir, düğmenin adı ve "1 hak" bedeli kalır */
+function brifKur(){var ey=document.querySelector('.st-brif-eylem');if(!ey||ey.hasAttribute('data-vd'))return ey;ey.setAttribute('data-vd','');
+  [['brif-duzenle',['M4 7h10M18 7h2M4 17h2M10 17h10','M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4']],['brif-yeniden',['M20 11a8 8 0 0 0-14.3-4.3L3.5 9M3.5 4v5h5M4 13a8 8 0 0 0 14.3 4.3l2.2-2.3M20.5 20v-5h-5']]].forEach(function(x){
+    var d=document.getElementById(x[0]),m=d&&d.firstChild;if(!m||m.nodeType!==3)return;
+    var y=document.createElement('span');y.className='vd-yazi';d.insertBefore(y,m);y.appendChild(m);d.insertBefore(ikon(x[1]),y);d.title=y.textContent});
+  var a=document.createElement('a');a.className='btn btn-cizgi st-brif-d vd-gecmis';a.href=EN?'/en/hesap/history':'/hesap/gecmis';a.title=EN?'History':'Geçmiş';a.setAttribute('aria-label',a.title);
+  a.appendChild(ikon(['M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.8v4.5H8','M12 7.5V12l3 2']));ey.appendChild(a);return ey}
+function yerles(){var ey=brifKur(),ac=dar.matches&&!sonuc.hidden&&b.dataset.kip==='kompakt';
+  /* "Son taslak seçenekleri" menüsü (#son-menu) varsa Yeni taslak onun içindedir, ikisi birlikte taşınır */
+  var o=document.querySelector('#son-menu[data-grup]')||yeni;
+  if(ey&&ac&&!ey.contains(o)){if(!yer){yer=document.createComment('vd');o.parentNode.insertBefore(yer,o)}tasi(o,function(){ey.appendChild(o)})}
+  else if(!ac&&yer){tasi(o,function(){yer.parentNode.insertBefore(o,yer)});yer.parentNode.removeChild(yer);yer=null}
+  if(!yeni.title)yeni.title=yeni.textContent.trim();
+  var k=medya.querySelector('.kr-sahne-k'),s=k&&k.querySelector(':scope>.kr-serit'),e=k&&k.querySelector(':scope>.kr-eylem');
+  if(s&&e){if(dar.matches){if(s.nextElementSibling!==e)tasi(s,function(){k.insertBefore(s,e)})}else if(k.lastElementChild!==s)tasi(s,function(){k.appendChild(s)})}}
+var g=new MutationObserver(yerles);g.observe(b,{attributes:true,attributeFilter:['data-kip']});g.observe(sonuc,{attributes:true,attributeFilter:['hidden']});g.observe(medya,{childList:true});
+dar.addEventListener('change',yerles);yerles();
+})();

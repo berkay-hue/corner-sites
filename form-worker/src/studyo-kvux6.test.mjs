@@ -389,7 +389,7 @@ test("CSS: Oran pasif görünümü (kesikli kenar, devre dışı yüzey), neden 
   const m = CSS.slice(CSS.indexOf("@media (max-width:860px){"));
   assert.ok(m.includes("body[data-studyo=video] #icerik .st-brif-bilgi:has(>.st-brif-degisti:not([hidden])){flex-wrap:wrap;row-gap:var(--s0)}"));
   assert.ok(m.includes("body[data-studyo=video] #icerik .st-brif-bilgi>.st-brif-degisti{flex:1 1 100%}"));
-  assert.ok(!oku("assets/studyo-video.css").includes("brif-mesgul"), "kvux5'in dosyasına dokunulmadı");
+  assert.equal(oku("assets/studyo-video.css").split("brif-mesgul").length - 1, 1, "yalnız tas4'ün telefonda notu ekran okuyucuya bırakan kuralı");
 });
 
 test("kaynak: CSP uyumu (innerHTML / satır içi stil / yerel onay yok), motor ve Blog mp4 aynı, hak metinleri yeni sözlerde yok", () => {

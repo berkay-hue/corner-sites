@@ -102,12 +102,12 @@ test("1.2 ≤600: başlık yalnız ekran okuyucuda, pay 360 px, üst satır ve s
   const b = VC.slice(VC.indexOf(SK + " .kr-baslik{")); const r = b.slice(0, b.indexOf("}"));
   assert.ok(r.includes("position:absolute;width:1px;height:1px") && r.includes("clip-path:inset(50%)") && !r.includes("display:none"), r);
   assert.match(KU, /kr-baslik/);
-  const m = medya(VC, "@media (max-width:600px)");
-  assert.ok(m.includes(SK + "{gap:var(--s3);padding-top:var(--s1)}"));
-  assert.ok(m.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{--kr-pay:360px;"));
-  assert.ok(m.includes(V + "#d-sonuc .st-sonuc-ust{padding-block:var(--s1)}"));
-  assert.ok(m.includes(V + "#d-sonuc .st-sonuc-meta>.not{font:var(--t-12)}"));
-  const t = medya(VC, "@media (min-width:360px) and (max-width:600px)");
+  /* tas4: aralıklar <1024 bloğunda; tuval boyu --vd-yer formülünden */
+  const m = medya(VC, "@media (max-width:1023px)");
+  assert.ok(m.includes(SK + "{gap:0;padding:var(--s1) var(--st-kenar) var(--s3)}"));
+  assert.ok(m.includes(V + "#d-sonuc .st-sonuc-ust{position:relative;min-height:0;padding:0 var(--st-kenar)}"));
+  assert.ok(m.includes(V + "#d-sonuc .st-sonuc-meta>.not{font:var(--t-12);text-align:center}"));
+  const t = medya(VC, "@media (min-width:390px) and (max-width:600px)");
   assert.ok(t.includes(':lang(tr) #icerik #d-sonuc #kayit-bilgi-m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;flex:0 1 auto;min-width:0;overflow:hidden}'));
   assert.ok(t.includes("#kayit-bilgi>:not(#kayit-bilgi-m){flex:none}"), "bağlantı kırpılmaz");
   assert.ok(!t.includes(":lang(en)"));
@@ -144,6 +144,6 @@ test("kv2ux1 ?v: Video ve Görsel, TR + EN", () => {
   for (const h of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) {
     const s = oku(h);
     assert.ok(s.includes('/assets/studyo-kurgu.css?v=f44"') && s.includes('/assets/studyo-kurgu.js?v=f104"'), h);
-    if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f58"'), h);
+    if (h.includes("video")) assert.ok(s.includes('/assets/studyo-video.css?v=f60"'), h);
   }
 });
