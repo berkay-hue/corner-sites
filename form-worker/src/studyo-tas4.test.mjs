@@ -111,7 +111,7 @@ test("tas4 ayarlar: kart yerine düz gruplar; 12+ sahnenin katlı düzenine doku
   assert.equal((B9.match(/\.kr-sahneler(?!:not\(\.kr-katli\))/g) || []).length, 0);
 });
 test("tas4 ?v: tasarim-sahne.js f5, studyo-video.css f61 (TR + EN), tasarim-sahne.css değişmedi", () => {
-  for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f6"], ["studyo-video.css", "f62"], ["tasarim-sahne.css", "f2"]]) {
+  for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f6"], ["studyo-video.css", "f63"], ["tasarim-sahne.css", "f4"]]) {
     const b = h.match(new RegExp(f.replace(".", "\\.") + "\\?v=f\\d+", "g")); assert.deepEqual(b, [`${f}?v=${v}`], d);
   }
 });

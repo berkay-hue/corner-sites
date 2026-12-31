@@ -37,43 +37,35 @@ function yuk(html) {
   return html.slice(i, j);
 }
 
-test("D5: iskelet kutuları (gk2ux4: kapak + küçük slaytlar + kart sütunu) .isk sınıfıyla çizilir; ızgara aria-busy, 4:5 oranı studyo.css'teki .isk-izgara.kare .isk kuralından (TR + EN)", () => {
+test("D5 (tas8): bekleme ekranında uydurma gri kutu yok; çerçeve ve şerit gelecek sonucun yerinde, içini motor çizer; durum metni #yuk-metin'de kalır (TR + EN)", () => {
   for (const [ad, h] of SAYFA) {
     const y = yuk(h);
-    const izg = y.match(/<div class="isk-izgara kare"([^>]*)>(.*?)<\/div>/);
-    assert.ok(izg, ad + ": ızgara");
-    assert.equal(izg[1], ' aria-busy="true"', ad + ": ızgarada aria-busy");
-    assert.equal(izg[2], '<span class="isk isk-kutu isk-kapak"></span><span class="isk-serit">' + '<span class="isk isk-kutu"></span>'.repeat(10) + '</span><span class="isk-yan">' + '<span class="isk"></span>'.repeat(3) + "</span>", ad + ": kutuların hepsinde .isk");
-    assert.ok(!/class="isk-kutu"/.test(h), ad + ": .isk'siz kutu kalmadı");
+    assert.ok(y.includes('<div class="bk-sahne"><div class="bk-orta"><div class="bk-cerceve" aria-hidden="true"></div><p class="bk-bilgi"></p></div><ol class="bk-serit" aria-hidden="true"></ol></div>'), ad + ": sahne");
+    assert.ok(!/class="[^"]*\bisk\b|isk-izgara|isk-kutu/.test(y), ad + ": eski iskelet kutusu kalmadı");
     assert.ok(y.includes('<p id="yuk-metin" role="status">'), ad + ": ilerleme metni #yuk-metin'de kalır");
   }
-  // oran ve zemin kabukta (değişmedi): .isk zemini + parıltı, kare ızgarada 4:5 ve yükseklik auto (120 px'i ezer)
+  // kabuğun iskelet kuralları değişmedi (LinkedIn ve blog kullanır)
   assert.match(SC, /\n\.isk\{display:block;[^}]*background:linear-gradient\(/);
   assert.ok(SC.includes(".isk-izgara .isk{aspect-ratio:9/16;height:auto}"));
   assert.ok(SC.includes(".isk-izgara.kare .isk{aspect-ratio:4/5}"));
-  // sayfa kuralı oranı/yüksekliği ezmez
-  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>|\.isk-serit>\.isk\{flex:none;height:var\(--s-px84\);aspect-ratio:9\/16;/.test(r) && !/#d-yuk>\.isk-izgara\.kare(::before|::after)?\{/.test(r)); /* tas2: ≥1024 iskeleti ızgaranın kendi ::before/::after'ı (şerit + 4:5 slayt); kutuların ölçüsü yine kabuktan */ // dalga2a: <900 yükseklikte küçük slaytlar sonuçla birlikte alçalır; gk2ux4: .isk-yan kart sütunu; ≥1024 küçük slaytlar sonuçtaki .kr-kare ölçüsünde (84 px, 9:16)
-  assert.ok(iskKural.length > 0);
-  for (const r of iskKural) assert.ok(!/(aspect-ratio|[{;]height:|min-height:)/.test(r), "GC iskelet ölçüsüne dokunmaz: " + r.trim());
+  // oran tek yerden (--bk-oran) gelir; sayfa kuralı çerçevenin boyunu elle yazmaz
+  const k = temiz(GC).split("}").filter((r) => /\.bk-cerceve[^{]*\{/.test(r));
+  assert.ok(k.length > 0);
+  for (const r of k) assert.ok(!/(aspect-ratio|[{;]height:|min-height:)/.test(r), "GC çerçeve ölçüsüne dokunmaz: " + r.trim());
 });
 
-test("AK-A2-3: Vazgeç ilerleme satırında, metnin sağında (btn-cizgi btn-kucuk); kartın dibinde ayrı düğme yok (TR + EN)", () => {
+test("AK-A2-3 (tas8): Vazgeç durum bloğunda, metnin ardında (btn-cizgi); kartın dibinde ayrı düğme yok (TR + EN)", () => {
   for (const [ad, h, metin] of SAYFA) {
     const y = yuk(h);
-    const ust = y.match(/<div class="st-yuk-ust">(.*?)<\/div>/);
-    assert.ok(ust, ad + ": .st-yuk-ust");
-    assert.equal(ust[1], '<span class="st-cark" aria-hidden="true"></span>' + ust[1].match(/<p id="yuk-metin" role="status">[^<]*<\/p>/)[0] +
-      '<button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">' + metin + "</button>", ad + ": çark + metin + Vazgeç sırası");
+    assert.match(y, new RegExp('<div class="bk-cubuk"><div class="st-ilerleme" aria-hidden="true"><span></span></div><div class="bk-yazi"><p id="yuk-metin" role="status">[^<]+</p><p class="st-yuk-sure" id="yuk-sure"></p></div><button type="button" class="btn btn-cizgi" id="yuk-vazgec">' + metin + "</button></div>"), ad + ": ilerleme + metin + süre + Vazgeç sırası");
     assert.equal((h.match(/id="yuk-vazgec"/g) || []).length, 1, ad + ": tek Vazgeç");
     assert.ok(!/btn-hafif btn-kucuk" id="yuk-vazgec"/.test(h), ad + ": eski btn-hafif Vazgeç kalmadı");
     // Vazgeç canlı bölgenin (#yuk-metin) içinde değil: duyuruya düğme adı karışmaz
     assert.ok(!/<p id="yuk-metin"[^>]*>[^<]*<button/.test(y), ad);
   }
-  assert.equal(kural(GC, "body[data-studyo=gorsel] #d-yuk .st-yuk-ust>#yuk-vazgec"), "flex:none;margin-inline-start:auto");
-  assert.equal(kural(GC, "body[data-studyo=gorsel] #d-yuk .st-yuk-ust>p"), "flex:1 1 0;min-width:0");
-  assert.ok(!GC.includes("#yuk-vazgec{align-self:flex-start}"), "eski 'altta, sola yaslı' kuralı kalktı");
-  // satırın kendisi kabukta esnek kutu (değişmedi)
-  assert.ok(SC.includes(".st-yuk-ust{display:flex;align-items:center;gap:var(--s3)}"));
+  const TS = oku("assets/tasarim-sahne.css");
+  assert.equal(kural(TS, "#d-yuk .bk-yazi"), "flex:1 1 0;min-width:0", "metin esner, düğme yerinde kalır");
+  assert.match(kural(TS, "#d-yuk .bk-cubuk>#yuk-vazgec"), /^flex:none;min-height:var\(--dokunma\)/);
 });
 
 test("GR-A2-2 / GR-A3-2: GC #brif-yeniden'i boyamaz; dolgu panel.js tek birincil seçiminden, pasif görünüm studyo.css .btn[aria-disabled]'dan", () => {
@@ -107,9 +99,9 @@ test("GR-A3-9: forced-colors'ta brif çipleri CanvasText sınırlı", () => {
   assert.ok(fc.includes("body[data-studyo=gorsel] main#icerik .st-brif-c{border:1px solid CanvasText}"), fc);
 });
 
-test("İnceleme: forced-colors'ta iskelet kutuları dolgusuz, çerçeveli (kabuk .isk GrayText dolgusu ezilir)", () => {
-  const fc = medya(GC, "@media (forced-colors:active)");
-  assert.ok(fc.includes("body[data-studyo=gorsel] #d-yuk .isk{background:Canvas;border:1px solid GrayText}"), fc);
+test("İnceleme (tas8): forced-colors'ta bekleme çerçevesi ve küçük slaytlar çerçeveli, dolgusuz", () => {
+  const fc = medya(oku("assets/tasarim-sahne.css"), "@media (forced-colors:active)");
+  assert.ok(fc.includes("#d-yuk :is(.bk-cerceve,.bk-serit>li){outline:1px solid CanvasText}"), fc);
 });
 
 test("İnceleme: kapalı kanal çipi (cip-kapali) üstüne gelince zemin değiştirmez", () => {
@@ -156,10 +148,10 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
 test("Video sayfası studyo-gorsel.css yüklemez (Üretiliyor satırı kvux1'de aynı kalıba geçti); ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f62">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f63">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);
   // bu faz yalnız Görsel'di; Video'nun Üretiliyor ekranı sonradan kvux1'de aynı kalıba geçti (Vazgeç ilerleme satırında, btn-cizgi): studyo-kvux1.test.mjs
-  assert.ok(oku("video.html").includes('<p id="yuk-metin" role="status">Konunu okuyoruz…</p><button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">Vazgeç</button></div>'));
+  assert.ok(oku("video.html").includes('<p class="st-yuk-sure" id="yuk-sure"></p></div><button type="button" class="btn btn-cizgi" id="yuk-vazgec">Vazgeç</button></div>')); // tas8: iki sayfada aynı durum bloğu
 });

@@ -165,6 +165,6 @@ test("5) .kr-aktar, -h ve -d kuralları yok ve bu sınıfları basan kod yok; ku
 test("6) ?v: yükleyen her sayfada yeni sürüm (TR + EN)", () => {
   const say = (l, s) => { for (const p of l) assert.ok(oku(p).includes("/assets/" + s), p + " " + s); };
   const GV = ["video.html", "gorsel.html", "en/video.html", "en/visual.html"];
-  for (const s of ["studyo-kurgu.js?v=f106", "studyo-kurgu-ek.js?v=f52", "studyo-kurgu.css?v=f44", "studyo-kurgu-yayin.js?v=f55"]) say(GV, s);
+  for (const s of ["studyo-kurgu.js?v=f106", "studyo-kurgu-ek.js?v=f54", "studyo-kurgu.css?v=f44", "studyo-kurgu-yayin.js?v=f55"]) say(GV, s);
   say(["ai-video.html", "en/ai-video.html"], "aivideo.css?v=f73"); say(["editor.html", "en/editor.html"], "editor.css?v=f31"); say(["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"], "studyo-kurgu-yayin.js?v=f55");
 });

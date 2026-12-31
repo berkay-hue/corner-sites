@@ -57,6 +57,6 @@ test('3) "devamı" dokunma alanı 44 px; satır içi kalır, satır boyu değiş
 });
 
 test("?v: studyo-video.css f61, studyo-araclar.css f17 (TR + EN), eskisi kalmadı", () => {
-  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f62"), 1, h); assert.equal(say(t, "studyo-video.css?v=f53"), 0, h); }
+  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f63"), 1, h); assert.equal(say(t, "studyo-video.css?v=f53"), 0, h); }
   for (const h of ["reels-kanca-uretici.html", "instagram-aciklama-uretici.html", "en/reels-hook-generator.html", "en/instagram-caption-generator.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-araclar.css?v=f17"), 1, h); assert.equal(say(t, "studyo-araclar.css?v=f16"), 0, h); }
 });

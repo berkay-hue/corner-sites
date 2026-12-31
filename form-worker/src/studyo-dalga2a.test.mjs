@@ -60,7 +60,7 @@ test("7) kısa pencerede slayt sahnenin kalan boyundan gelir (tas2): kontrol sat
   for (const l of b.split("\n").filter((x) => x.includes(".kr-oyn-sar"))) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)"), l);
   assert.ok(oku("assets/tasarim-sahne.css").includes(".kr-sahne-k>.kr-oyn-sar:not(.kr-tam){grid-area:1/2/-1/3;display:grid;grid-template-rows:minmax(0,1fr) 60px;"), "60 px kontrol satırı gerçekten ayrılır");
   assert.doesNotMatch(GC, /--gs-kr-pay/);
-  assert.match(GC, /#d-yuk>\.isk-izgara\.kare::after\{height:min\(96%,720px\);aspect-ratio:var\(--ts-isk-oran\);max-width:100%\}/);
+  assert.ok(oku("assets/tasarim-sahne.css").includes("#d-yuk .bk-cerceve{width:min(100cqw,(100cqh - 60px)*var(--bk-oran,.5625))}"), "tas8: bekleme çerçevesi sonuçla aynı formülden");
   assert.match(GC, /\.kr-kontrol>\.kr-ikon-d,\n[^{]*\{min-height:var\(--dokunma\)\}/, "‹ › 44 px");
 });
 test("7) 16:9 slayt yan sütunlarla daralmaz: her oranda tek sütun, kontrol satırı altta", () => {
@@ -69,5 +69,5 @@ test("7) 16:9 slayt yan sütunlarla daralmaz: her oranda tek sütun, kontrol sat
   assert.ok(oku("assets/studyo-kurgu.js").includes("R.cerceve.setAttribute('data-aspect',st.t.aspect)"));
 });
 test("?v: studyo-gorsel.css f52, TR + EN tek sürüm", () => {
-  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f62"], h);
+  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f63"], h);
 });

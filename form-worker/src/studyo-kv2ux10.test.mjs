@@ -12,39 +12,32 @@ const HTML = [["video.html", oku("video.html")], ["en/video.html", oku("en/video
 const V = 'body[data-studyo="video"]', Y = " #icerik #d-yuk ";
 const say = (h, x) => h.split(x).length - 1;
 
-test("4.2 iskelet: bir büyük kare + dört sahne satırı; aşama listesi, metin ve satır içi stil yok; TR ile EN aynı", () => {
+test("4.2 bekleme (tas8): seçilen oranda çerçeve + sahne şeridi; HTML'de uydurma içerik, aşama listesi ve satır içi stil yok; TR ile EN aynı", () => {
   const govde = HTML.map(([ad, h]) => {
-    const i = h.indexOf('<div class="yuk-isk" aria-busy="true">'), kart = h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"'));
-    assert.ok(i > h.indexOf('id="d-yuk"') && i < h.indexOf('id="d-sonuc"'), ad);
-    const b = h.slice(i, h.indexOf("\n", i));
-    assert.match(b, /^<div class="yuk-isk" aria-busy="true"><span class="isk isk-kutu"><\/span><div><div class="isk-satir">/, ad);
-    assert.equal(say(b, 'class="isk-satir"'), 4, ad); assert.equal(say(b, "isk-kutu"), 5, ad); assert.equal(say(b, "isk-sat "), 8, ad);
+    const kart = h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"')), i = kart.indexOf('<div class="bk-sahne">'), b = kart.slice(i, kart.indexOf("\n", i));
+    assert.ok(i > 0, ad);
     assert.equal(b.replace(/<[^>]*>/g, "").trim(), "", ad + ": metin yok");
-    assert.ok(!/<(ol|ul|li)\b|✓|style=/.test(kart), ad + ": aşama listesi yok");
-    assert.ok(!kart.includes("isk-izgara"), ad + ": eski dörtlü ızgara kalktı");
+    assert.ok(!/<li\b|✓|style=/.test(kart), ad + ": aşama listesi yok");
+    assert.ok(!/isk-izgara|yuk-isk|isk-satir/.test(kart), ad + ": eski iskeletler kalktı");
     return b;
   });
   assert.equal(govde[0], govde[1]);
 });
 
-test("4.2 oran: kare ve satır küçükleri seçilen orana uyar; 16:9 dar ekranda kare üstte", () => {
-  for (const [id, o] of [["o-11", "1"], ["o-45", "4/5"], ["o-169", "16/9"]]) {
-    assert.ok(VC.includes(`${V}:has(#${id}:checked)${Y}.isk-kutu{aspect-ratio:${o}}`), id);
-    for (const [ad, h] of HTML) assert.ok(h.includes(`id="${id}"`), ad + " " + id);
-  }
-  assert.ok(VC.includes(`${V}${Y}.isk-kutu{height:auto;aspect-ratio:9/16;`));
-  assert.ok(VC.includes(`${V}${Y}.yuk-isk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);`));
-  // satırlar karenin boyunu paylaşır: küçükler geniş ekranda büyür, araları açılmaz
-  assert.ok(VC.includes(`${V}${Y}.yuk-isk>div{display:grid;gap:var(--s2)}`));
-  assert.ok(VC.includes(`${V}${Y}.isk-satir .isk-kutu{flex:none;height:100%;min-height:var(--s-px36);`));
-  assert.ok(VC.includes(`${V}:not(:has(#o-916:checked))${Y}.yuk-isk{grid-template-columns:repeat(2,minmax(0,1fr))}`));
-  assert.ok(VC.includes(`@media (max-width:599px){${V}:has(#o-169:checked)${Y}.yuk-isk{grid-template-columns:minmax(0,1fr)}}`));
+test("4.2 oran (tas8): çerçeve seçilen orana uyar, oran motorun tablosundan gelir; küçük sahneler sonuçtaki gibi 9:16", () => {
+  const KE = oku("assets/studyo-kurgu-ek.js"), TS = oku("assets/tasarim-sahne.css");
+  for (const id of ["o-11", "o-45", "o-169"]) for (const [ad, h] of HTML) assert.ok(h.includes(`id="${id}"`), ad + " " + id);
+  assert.ok(KE.includes("var oran=secili('kr_oran')||tr.aspect;if(!M.aspects[oran])oran=VID?'9:16':'4:5';"));
+  assert.ok(KE.includes("var a=M.aspects[oran];y.style.setProperty('--bk-oran',a[0]/a[1])"));
+  assert.ok(TS.includes("#d-yuk .bk-cerceve{position:relative;flex:none;aspect-ratio:var(--bk-oran,.5625);"));
+  assert.ok(VC.includes(`${V}${Y}.bk-serit>li{aspect-ratio:9/16}`));
 });
 
-test("4.2 azaltılmış harekette parıltı yok; yüksek karşıtlıkta bütün iskelet parçaları boş çerçeve", () => {
-  assert.match(SC, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.isk\{animation:none;background:var\(--iskelet\)\}/);
-  assert.ok(!/\.(yuk-isk|isk[a-z-]*)[^{}]*\{[^}]*animation/.test(VC), "Video kendi parıltısını eklemez");
-  assert.ok(VC.includes(`${V}${Y}.isk{background:Canvas;border:1px solid GrayText}`));
+test("4.2 azaltılmış harekette aydınlanma yok; yüksek karşıtlıkta çerçeve ve kareler çizgili", () => {
+  const TS = oku("assets/tasarim-sahne.css");
+  assert.ok(TS.includes("@media (prefers-reduced-motion:reduce){#d-yuk .bk-serit>li+li canvas{animation:none;opacity:.5}}"));
+  assert.ok(!/\.bk-[a-z]+[^{}]*\{[^}]*animation/.test(VC), "Video kendi hareketini eklemez");
+  assert.ok(TS.includes("#d-yuk :is(.bk-cerceve,.bk-serit>li){outline:1px solid CanvasText}"));
 });
 
 test("3.2 konu hatası: ipucu yalnız hata görünürken gizli, sayaç sağda; textarea hatayı aria-describedby ile gösterir", () => {
@@ -60,12 +53,13 @@ test("3.2 konu hatası: ipucu yalnız hata görünürken gizli, sayaç sağda; t
 
 test("temizlik: birleşen kurallar tek yerde, dosya boyu 83700 baytı aşmaz (dalga3b: 80786 + tam ekran yedeği, orta genişlik oynatıcı, odak halkası ve çok sahneli şerit)", () => {
   assert.ok(Buffer.byteLength(HAM) <= 83700, String(Buffer.byteLength(HAM)));
-  for (const s of ["#d-hata>h2", "#d-duvar>h2", "#d-hata .st-hata-alt", "#d-yuk .st-yuk-ust", "#form :is(.st-ornek-acik,.st-kvkk)"]) assert.equal(say(VC, `\n${V} #icerik ${s}{`), 1, s);
+  for (const s of ["#d-hata>h2", "#d-duvar>h2", "#d-hata .st-hata-alt", "#form :is(.st-ornek-acik,.st-kvkk)"]) assert.equal(say(VC, `\n${V} #icerik ${s}{`), 1, s);
+  assert.equal(say(VC, `\n${V} #icerik #d-yuk .bk-sahne{`), 1);
   assert.equal(say(VC, `\n${V} #icerik #d-sonuc .st-sonuc-ust{`), 1);
   assert.ok(!VC.includes("--kr-sutun"), "tas1: sarmalı şerit ızgarası kalktı (şerit tasarim-sahne.css'te tek sütun)");
   assert.match(VC, /#d-sonuc \.st-sonuc-ust\{display:flex;flex-flow:row wrap;[^}]*gap:var\(--s1\) var\(--s3\);--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\);/);
 });
 
 test("?v: studyo-video.css f61 TR + EN; eski sürüm yok", () => {
-  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f62"], ad);
+  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f63"], ad);
 });

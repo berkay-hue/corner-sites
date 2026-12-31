@@ -33,7 +33,7 @@ test("madde 1: ≤389 denetim düzeni body altındaki tam ekran diyaloğunda da 
 test("madde 2: <1024 tek sütunda oynatıcı ekran yüksekliğine göre küçülür; tas1: ≥1024'te çerçeve sahnenin kalan boyuna sığar", () => {
   /* tas4: <1024'te tek formül; boy ekranda kalan yerden (100svh eksi üst çubuk, özet, kayıt satırı, yapışık çubuk) gelir */
   const b = bloklar(VC, "@media (max-width:1023px)").filter((x) => x.includes("--vd-yer:"));
-  assert.equal(b.length, 1);
+  assert.equal(b.length, 2); assert.ok(b[1].includes("#d-yuk{--vd-yer:"), "tas8: ikinci blok yalnız bekleme çerçevesi");
   assert.match(b[0], /--vd-boy:100svh[^]*--vd-yer:calc\(var\(--vd-boy\) - var\(--st-ust\) - var\(--brif-h,49px\)/);
   assert.ok(b[0].includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(360px,"), "360 px taban, tam ekran hariç");
   assert.ok(TS.includes(".kr-oyn-sar:not(.kr-tam)>.kr-cerceve{width:min(100cqw,(100cqh - 60px)*var(--kr-oran,.5625));"), "kumanda satırı düşülür");
@@ -144,7 +144,7 @@ test("madde 5: sonraki değişiklikte ipucu yine okunur (canlı bölge kapalı k
 });
 
 test("?v: dalga3b dosyaları TR ve EN sayfalarda yeni sürümde", () => {
-  for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f62"), p); assert.ok(!h.includes("studyo-video.css?v=f54"), p); }
+  for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f63"), p); assert.ok(!h.includes("studyo-video.css?v=f54"), p); }
   for (const p of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-kurgu.js?v=f106") && h.includes("studyo-kurgu-ses.js?v=f21"), p); assert.ok(!/studyo-kurgu\.js\?v=f9[23]|studyo-kurgu-ses\.js\?v=f(19|20)/.test(h), p); }
   assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'"));
 });

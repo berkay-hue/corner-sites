@@ -292,6 +292,6 @@ test("5) ses hazır: metinde ▶ yok, 'Sesli önizlemeyi aç' yalnız tüm sesle
 test("kaynak: CSP uyumu ve ?v (ses f14, ek f37) dört sayfada", () => {
   for (const s of [KE, KSK]) assert.ok(!/innerHTML|\.style\.(?!setProperty)|\balert\(/.test(s.replace(/\/\*[\s\S]*?\*\//g, "")));
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) { const h = oku(p);
-    for (const [f, v] of [["studyo-kurgu-ses.js", "f21"], ["studyo-kurgu-ek.js", "f52"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
+    for (const [f, v] of [["studyo-kurgu-ses.js", "f21"], ["studyo-kurgu-ek.js", "f54"]]) { const x = [...h.matchAll(new RegExp(f.replace(".", "\\.") + "\\?v=(\\w+)", "g"))].map((m) => m[1]); assert.ok(x.length && x.every((q) => q === v), p + " " + f); } }
   for (const p of [...readdirSync(S), ...readdirSync(new URL("en/", S)).map((x) => "en/" + x)].filter((x) => x.endsWith(".html"))) assert.ok(!/studyo-kurgu-ses\.js\?v=f1[345]\b|studyo-kurgu-ek\.js\?v=(f3[67]|f42)\b/.test(oku(p)), p);
 });
