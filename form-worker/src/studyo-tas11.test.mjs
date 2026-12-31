@@ -65,3 +65,24 @@ test('tas11 çerez: araçların belge sırası Kopyala, Düzenle, Metni ayarla, 
   for (const h of Object.values(HTML)) { const y = ['li-kopya', 'li-duzenle', 'li-ton', 'li-arac-paylas'].map((i) => h.indexOf(`id="${i}"`)); assert.ok(y[0] > 0); assert.deepEqual(y, [...y].sort((a, b) => a - b)); }
   assert.deepEqual(CSS.match(/\.ckb(?!-acik|-ilk)[\w-]*/g), ['.ckb-bosluk'], 'bant kuralları ana dalla aynı'); assert.ok(!/--cerez-h\s*:/.test(CSS), 'bandın boyunu yalnız panel.js yazar');
 });
+
+/* ---- 3) 568x320 ve öteki çok alçak ekranlar ---- */
+const DAR = '@media (max-width:639px) and (max-height:372px)';
+test('tas11 alçak ekran: 372 ve altında bant kapalıyken de araçlar iki satır; 844x390 ve 667x375 bant kapalıyken eski düzende', () => {
+  assert.deepEqual(ust('#d-sonuc #li-arac' + IKI), [YATAY, '@media (max-height:372px)']);
+  assert.ok(CSS.includes('@media (max-height:372px){#d-sonuc #li-arac' + IKI));
+});
+test('tas11 alçak ekran: 640 altında araçlar gönderinin altında tek satır, menünün hemen üstünde yapışık; bildirim ve hata çubuğun üstünde', () => {
+  const s = '#d-sonuc #li-panel>.li-metin>#li-arac{--li-ad:flex;'; assert.deepEqual(ust(s), [YATAY, DAR]);
+  const b = CSS.slice(CSS.indexOf(DAR)), al = (x) => { const i = b.indexOf(x + '{'); assert.ok(i > 0, x); return b.slice(i, b.indexOf('}', i)); };
+  const a = al('#d-sonuc #li-panel>.li-metin>#li-arac');
+  for (const p of ['grid-area:auto', 'top:auto', 'bottom:var(--li-dip)', 'flex-direction:row', 'background:var(--bg)']) assert.ok(a.includes(p), p);
+  const ustu = b.slice(0, 900); assert.ok(ustu.includes('--li-arac-ust:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + 1px)'), 'bant boyu hesapta');
+  assert.ok(ustu.includes('scroll-padding-bottom:calc(var(--li-arac-ust) + var(--s2))'), 'odak çubuğun altında kalmaz');
+  assert.ok(al(':is(.ck-toast-bolge,#toast)').includes('bottom:calc(var(--li-arac-ust)'));
+  assert.ok(al('#d-sonuc #li-panel>.li-metin>#li-arac-durum:has(.btn-ana)').includes('bottom:calc(var(--li-arac-ust)'));
+});
+test('tas11 alçak ekran: Metni ayarla menüsü üst çubukla araç çubuğu arasına sığar, gerisi içinde kayar; önce vh sonra svh', () => {
+  const b = CSS.slice(CSS.indexOf(DAR)), vh = b.indexOf('max-height:calc(100vh - var(--st-ust) - var(--li-arac-ust)'), svh = b.indexOf('@supports (height:100svh){#li-arac #li-ton-menu:not([hidden]){max-height:calc(100svh - var(--st-ust) - var(--li-arac-ust)');
+  assert.ok(vh > 0 && svh > vh); assert.ok(b.slice(vh, svh).includes('overflow-y:auto'));
+});

@@ -1150,8 +1150,21 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #li-arac>#li-tm{position:static}
   #li-arac #li-ton-menu:not([hidden]){inset:0 calc(100% + var(--s2)) auto auto}
   #li-arac #li-ton-menu>ul{display:grid;grid-template-columns:repeat(var(--li-ton-sut,2),minmax(var(--li-ton-en,132px),auto));white-space:var(--li-ton-sar,normal)}
-  /* tas11 · alttaki yer dört satıra yetmezse (çerez bandı açık) araçlar iki satıra iner: Kopyala, Düzenle / Metni ayarla,
+  /* tas11 · alttaki yer dört satıra yetmezse (çerez bandı açık ya da ekran çok alçak) araçlar iki satıra iner: Kopyala, Düzenle / Metni ayarla,
      Paylaş. Soldan sağa okunan sıra yine belge sırasıdır; menü üç (700 ve üstünde dört) sütuna yayılır */
   @media (min-width:700px){#d-sonuc{--li-ton-gen:4}}
+  @media (max-height:372px){#d-sonuc #li-arac{--li-ad:grid;--li-ton-sut:var(--li-ton-gen,3);--li-ton-en:min-content;--li-ton-sar:nowrap}}
   @media (max-height:440px){.ckb-acik #d-sonuc #li-arac{--li-ad:grid;--li-ton-sut:var(--li-ton-gen,3);--li-ton-en:min-content;--li-ton-sar:nowrap}}
+  /* 640 altında yan sütun metni ezer: araçlar gönderinin altında tek satır olur, menünün (açıksa bandın) hemen üstünde yapışık durur */
+  @media (max-width:639px) and (max-height:372px){
+    :root:has(#d-sonuc:not([hidden])){--li-arac-ust:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + 1px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--s2))}
+    body:has(#d-sonuc:not([hidden])) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}
+    main #d-sonuc #li-panel>.li-metin{grid-template:none/minmax(0,1fr)}
+    #d-sonuc #li-panel>.li-metin>#li-arac{--li-ad:flex;grid-area:auto;top:auto;bottom:var(--li-dip);z-index:var(--ck-z-ust);flex-direction:row;justify-content:space-between;gap:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg)}
+    #li-arac :is(.btn,#li-ton){width:auto;padding:0 var(--s2)}
+    /* menü çubuğun üstüne açılır; bant da açıksa kalan yere sığar, gerisi kendi içinde kayar */
+    #li-arac #li-ton-menu:not([hidden]){inset:auto 0 calc(100% + var(--s1)) auto;box-sizing:border-box;max-height:calc(100vh - var(--st-ust) - var(--li-arac-ust) - var(--s2));overflow-y:auto}
+    #d-sonuc #li-panel>.li-metin>#li-arac-durum:has(.btn-ana){bottom:calc(var(--li-arac-ust) + var(--s2))}
+    @supports (height:100svh){#li-arac #li-ton-menu:not([hidden]){max-height:calc(100svh - var(--st-ust) - var(--li-arac-ust) - var(--s2))}}
+  }
 }
