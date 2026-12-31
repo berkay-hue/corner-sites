@@ -7,6 +7,11 @@
    Örnek satır: linkedin:{tr:'0a1b2c3d 4e5f6a7b 8c9d0e1f 1:12'}, */
 var VIDEO={
   baglama:{tr:'72391bd1 307a0a2a 5490b52c 1:06'},
+  gorsel:{tr:'3fd9c4c9 2f2ffd3d f8b67b71 1:25'},
+  'kisa-video':{tr:'c4193be2 a7f71c1d 9c91d06c 1:25'},
+  'ai-video':{tr:'ae273cf8 6e20b8bc 2d306db6 1:27'},
+  editor:{tr:'117e25f4 aed9fcff 7a1ce5f4 1:32'},
+  chatbot:{tr:'ce22f394 3acef192 c1a02ea4 1:29'},
 };
 var d=document,EN=d.documentElement.lang==='en',DIL=EN?'en':'tr',ANAHTAR='smc-rehber';
 function T(t,e){return EN?e:t}

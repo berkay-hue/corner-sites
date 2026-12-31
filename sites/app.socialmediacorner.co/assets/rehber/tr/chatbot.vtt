@@ -1,0 +1,87 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.006
+Bu derste sitene
+gelenlerin sorularını senin
+
+00:00:03.006 --> 00:00:06.250
+yerine cevaplayan bir
+sohbet botu kuruyorsun.
+
+00:00:06.350 --> 00:00:08.550
+Kurulum üç kısa adımdan oluşur.
+
+00:00:08.550 --> 00:00:13.320
+Önce botuna bir ad ver, sonra
+soruları nasıl cevaplayacağını seç.
+
+00:00:13.420 --> 00:00:16.488
+Hazır cevap yalnız senin
+yazdıklarını söyler.
+
+00:00:16.488 --> 00:00:20.445
+Karma ise bulamadığı soruda AI'a geçer.
+
+00:00:20.545 --> 00:00:24.845
+İleri'ye bas. Sıfırdan yazmamak
+için Hazır şablonla başla
+
+00:00:24.845 --> 00:00:28.155
+seçeneğini işaretle, yine İleri'ye bas.
+
+00:00:28.255 --> 00:00:33.748
+Sitenin alan adını yaz ve Enter'a bas.
+Bot yalnız bu listedeki sitelerde çalışır.
+
+00:00:33.748 --> 00:00:36.345
+Sonra Botu oluştur'a bas.
+
+00:00:36.445 --> 00:00:40.601
+Botun hazır. Üstteki kartta boş
+yerleri doldur düğmesine bas;
+
+00:00:40.601 --> 00:00:43.395
+senden bilgi bekleyen cevaplar listelenir.
+
+00:00:43.495 --> 00:00:47.610
+Çalışma saatleri cevabını
+aç ve kendi saatlerini yaz.
+
+00:00:47.610 --> 00:00:50.460
+Öteki cevapları da böyle doldur.
+
+00:00:50.560 --> 00:00:54.730
+Sonra Kaydet'e bas. Yanında
+Kaydedildi yazısını görürsün.
+
+00:00:54.830 --> 00:00:59.790
+Şimdi botunu dene. Test alanına
+müşterin gibi bir soru yaz ve gönder;
+
+00:00:59.790 --> 00:01:02.680
+cevabı hemen aynı pencerede görünür.
+
+00:01:02.780 --> 00:01:05.855
+Botu sitene eklemek için
+Kanallar sekmesini aç.
+
+00:01:05.855 --> 00:01:09.521
+Siten hangi altyapıda, listeden onu seç.
+
+00:01:09.621 --> 00:01:12.816
+Kodu kopyala'ya bas ve
+altındaki adımları izle.
+
+00:01:12.816 --> 00:01:16.306
+Siteni başkası yönetiyorsa kodu ona ilet.
+
+00:01:16.406 --> 00:01:19.614
+Gelen konuşmaları Gelen sekmesinde okur,
+
+00:01:19.614 --> 00:01:23.571
+cevaplanamayan soruları
+İstatistik sekmesinde bulursun.
+
+00:01:23.671 --> 00:01:29.116
+Şimdi sıra sende: botunu kur,
+boş yerleri doldur ve ona ilk sorunu sor.
