@@ -92,7 +92,7 @@ test('tas7 "Yeniden yaz"dan sonra Vazgeç: eski taslak kapalı formla döner, od
   const i = akis(); i.git('yuk'); i.saat += 1000; i.tikla(i.vz); i.gor = 'bos'; i.bosalt(); assert.deepEqual(i.sonucAc, [true]);
 });
 test('tas7 üst satırın eylemleri üretim sürerken pasif, bitince açılır', () => {
-  assert.ok(JS.includes("sat.toggleAttribute('data-li-bekle',w);ye.disabled=w;if(dg)dg.disabled=w;")); assert.ok(JS.includes("dg=$('.li-konu-ac',sat)"));
+  const TEL = oku('assets/studyo-linkedin-telefon.js'); assert.ok(TEL.includes("sat.toggleAttribute('data-li-bekle',w);ye.disabled=w;if(dg)dg.disabled=w;")); assert.ok(TEL.includes("dg=$('.li-konu-ac',sat)"));
 });
 test('tas7 telefonda doğrulama kutusu (#turnstile) beklerken gizlenen atanın içinde kalmaz; boşken kartı kaydırmaz', () => {
   const k = T7.split('\n').filter((x) => x.includes('[data-gorunum="yuk"])>#form') && x.includes('{display:none}'));
@@ -116,7 +116,7 @@ test('tas7 beklerken ekran 1024 altına inerse kapanan formdaki odak Vazgeç\'e 
   assert.equal(kos('konu'), true); assert.equal(kos('govde'), true); assert.equal(kos('menu'), false); assert.equal(kos('konu', false), false); assert.equal(kos('konu', true, false), false);
 });
 test('tas7 sürümler: LinkedIn sayfası TR + EN css f72, js f69; yalnız bu iki dosya', () => {
-  for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f72"')); assert.ok(h.includes('studyo-linkedin.js?v=f69"')); }
+  for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f72"')); assert.ok(h.includes('studyo-linkedin.js?v=f70"')); }
   assert.ok(JS.split('\n').length <= 2000);
 });
 test('tas7 %200 yakınlaştırma (195 px): üç biçim ve taslak adı simgenin altına iner, "paylaş" kendi satırında; kural dar kalır', () => {

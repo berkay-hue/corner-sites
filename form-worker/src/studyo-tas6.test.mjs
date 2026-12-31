@@ -9,7 +9,9 @@ const oku = (y) => readFileSync(new URL(y, KOK), "utf8");
 const CSS = oku("assets/studyo-linkedin.css"), JS = oku("assets/studyo-linkedin.js"), HTML = [["tr", oku("index.html")], ["en", oku("en/index.html")]];
 const B = CSS.slice(CSS.indexOf("tas6 · telefon ve tablet sonucu"), CSS.indexOf("@media (prefers-reduced-motion:reduce){body[data-ts-ayar]"));
 const DAR = B.slice(B.indexOf("@media (max-width:1023px){"), B.indexOf("\n}", B.indexOf("@media (max-width:1023px){")));
-const J = JS.slice(JS.indexOf("/* tas6: telefon ve tablet sonucu"), JS.indexOf("/* tas3: açılış sahnesi"));
+/* tas9: telefon düzeni kendi dosyasında; simge() studyo-linkedin.js'te kaldı */
+const TEL = oku("assets/studyo-linkedin-telefon.js");
+const J = JS.slice(JS.indexOf("function simge("), JS.indexOf("/* tas3: açılış sahnesi")) + TEL.slice(TEL.indexOf("/* tas6: telefon ve tablet sonucu"), TEL.indexOf("\nwindow.smcLiTelefon="));
 /* seçicinin gövdesi; seçici tam yazılır, bulunamazsa test düşer */
 const kural = (s, b = DAR) => { const i = b.indexOf(`\n  ${s}{`); assert.ok(i >= 0, `kural yok: ${s}`); return b.slice(i + s.length + 4, b.indexOf("}", i)); };
 
@@ -79,7 +81,7 @@ function kur({ az = false, genis = false, kisa = false, en = false, menu = false
     MutationObserver: class { constructor(f) { izle.push(f); } observe(k, a) { this.a = a; } } };
   ctx.window = { matchMedia: (q) => { if (q === "(prefers-reduced-motion: reduce)") return { matches: az }; assert.equal(q, "(min-height:501px)"); return yk; }, smcBirincil: () => birincil++ };
   vm.createContext(ctx); vm.runInContext(J, ctx);
-  const tel = ctx.telKur(sat, gm, (a) => acik.push(a));
+  const tel = ctx.telKur(sat, gm, (a) => acik.push(a), ctx);
   return { b, sat, ust, yeni, arac, metin, sonuc, yayin, eylem, hesap, hb, gonder, kopya, uret, konu, acik, tel, bak: () => izle.forEach((f) => f()), birincil: () => birincil,
     genislik: (g) => { gm.matches = g; gm.f(); }, boy: (k) => { yk.matches = !k; yk.f(); } };
 }
@@ -179,7 +181,7 @@ test("tas6 css: ölçüler yalnız <1024'te; genel tek kural eklenen düğmeleri
 });
 test("tas6 yasal ve bedel metni yerinde; ?v TR/EN aynı", () => {
   for (const [dil, h] of HTML) {
-    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f72") && h.includes("/assets/studyo-linkedin.js?v=f69"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
+    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f72") && h.includes("/assets/studyo-linkedin.js?v=f70"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
     assert.ok(!h.includes("li-konu-yeniden"), "üst satır düğmeleri betikten gelir: betiksiz sayfada ölü düğme yok");
   }
   assert.ok(!/fetch\(|\/api\//.test(J), "bu kuruluş ağ çağrısı yapmaz"); assert.ok(!/innerHTML|\.style\b/.test(J));
