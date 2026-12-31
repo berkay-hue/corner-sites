@@ -528,7 +528,7 @@ function sahneKur(){
     sb.addEventListener('click',sessizDegis);R.sesB=sb;kn.appendChild(sb);
   }else{
     var g=dugme('btn-cizgi kr-ikon-d','geri',null,T('Önceki slayt','Previous slide'));g.addEventListener('click',function(){if(!pasifMi(g))slaytGit(st.slayt-1)});R.onceki=g;kn.appendChild(g);
-    R.sira=el('span','kr-saat');R.sira.id='kr-'+MOD+'-sira';kn.appendChild(R.sira);
+    R.sira=el('span','kr-saat');R.sira.id='kr-'+MOD+'-sira';R.sira.setAttribute('aria-live','polite');kn.appendChild(R.sira);
     var n=dugme('btn-cizgi kr-ikon-d','ileri',null,T('Sonraki slayt','Next slide'));n.addEventListener('click',function(){if(!pasifMi(n))slaytGit(st.slayt+1)});R.sonraki=n;kn.appendChild(n);
     /* gkux16: tek görselde gezinecek slayt yok: ‹ › ve sayaç gizli; Tam ekran "Önizleme" satırında (gk2ux2, buyutYer) */
     if(st.tek){g.hidden=true;R.sira.hidden=true;n.hidden=true}
