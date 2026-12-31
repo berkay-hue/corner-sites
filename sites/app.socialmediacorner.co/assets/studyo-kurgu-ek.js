@@ -612,7 +612,10 @@ function ciz(){if(!p||y.hidden||!y.offsetWidth)return;
   [[ana,0],[yan,1]].concat([].map.call(serit.querySelectorAll('canvas'),function(t,i){return [t,i]})).forEach(function(z){
     if(!z[0].clientWidth)return;boy(z[0]);try{if(VID&&!z[1])M.draw(z[0].getContext('2d'),p,1.6);else M.drawSlide(z[0].getContext('2d'),p,z[1])}catch(e){}})}
 /* yeniden üretme: sonuçta aşağı kaydırılmış olabilir; çerçeve ve durum birlikte görünsün diye bekleme başa döner */
-function gir(){if(y.hidden)return;y.toggleAttribute('data-yine',!!document.querySelector('#d-sonuc .kr'));if(window.innerWidth<1024&&window.scrollY)window.scrollTo({top:0,behavior:'instant'});kur()}
+function basa(){if(!y.hidden&&window.innerWidth<1024&&window.scrollY)window.scrollTo({top:0,behavior:'instant'})}
+function gir(){if(y.hidden)return;y.toggleAttribute('data-yine',!!document.querySelector('#d-sonuc .kr'));basa();kur()}
+/* ayar çekmecesinden üretince çekmecenin geçmiş kaydı geri alınır; tarayıcı eski kaydırmayı o anda geri yükler */
+window.addEventListener('popstate',function(){if(!y.hidden)requestAnimationFrame(basa)});
 new MutationObserver(gir).observe(y,{attributes:true,attributeFilter:['hidden']});
 if(window.ResizeObserver)new ResizeObserver(ciz).observe(c);
 var h=M.ready&&M.ready();if(h&&h.then)h.then(ciz);if(!y.hidden)kur();

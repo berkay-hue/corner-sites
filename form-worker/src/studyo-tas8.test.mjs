@@ -14,7 +14,7 @@ const DAR = TS.slice(TS.indexOf("@media (max-width:1023px)", TS.indexOf(".bk-cub
 
 /* betiği sahte DOM'da koşar: seçimler ve kayıtlı tercih verilir, motorun çağrıları toplanır */
 function kos({ video = true, en = false, secim = {}, konu = "Yeni müşteri nasıl bulunur?", depo = "{}", cip = [], tek = false, en_px = 390, sy = 0 } = {}) {
-  const cizim = [], gz = [], stil = {}, kay = [], durum = { sonuc: false };
+  const cizim = [], gz = [], stil = {}, kay = [], olay = {}, durum = { sonuc: false };
   const el = (ad) => ({ ad, kids: [], className: "", hidden: false, style: { setProperty(k, v) { this[k] = v; } }, clientWidth: 100, getContext() { return this; }, appendChild(x) { this.kids.push(x); return x; }, set textContent(v) { this.t = v; this.kids = []; }, get textContent() { return this.t || ""; } });
   const cer = el("cer"), bil = el("bilgi"), ser = el("serit"), ko = { value: konu };
   ser.querySelectorAll = () => ser.kids.map((li) => li.kids[0]);
@@ -28,10 +28,10 @@ function kos({ video = true, en = false, secim = {}, konu = "Yeni müşteri nas�
     querySelectorAll: () => cip.map((x) => ({ lastChild: { textContent: x } })),
   };
   class MO { constructor(f) { gz.push(f); } observe() {} }
-  const window = { Studyo: { depo: () => depo }, SmcMotor: M, MutationObserver: MO, devicePixelRatio: 2, innerWidth: en_px, scrollY: sy, scrollTo: (o) => kay.push(o) };
-  vm.runInNewContext(BET, { window, document, MutationObserver: MO, Math, JSON });
+  const window = { Studyo: { depo: () => depo }, SmcMotor: M, MutationObserver: MO, devicePixelRatio: 2, innerWidth: en_px, scrollY: sy, scrollTo: (o) => kay.push(o), addEventListener: (t, f) => { olay[t] = f; } };
+  vm.runInNewContext(BET, { window, document, MutationObserver: MO, Math, JSON, requestAnimationFrame: (f) => f() });
   const bas = () => { y.hidden = false; gz[0](); };
-  return { y, ser, bil, cer, stil, cizim, bas, ko, secim, kay, durum };
+  return { y, ser, bil, cer, stil, cizim, bas, ko, secim, kay, durum, olay };
 }
 
 test("tas8 1) Kısa video: çerçeve seçilen oranda; ilk kare kullanıcının konusu, öteki sahneler boş; şerit seçilen süreye göre", () => {
@@ -72,12 +72,17 @@ test("tas8 5) yeniden üretme: <1024'te kaydırılmış sonuçtan bekleme başa 
   a.y.hidden = true; a.durum.sonuc = true; a.bas(); assert.equal(a.y.yine, true, "sonuç varken yeniden üretme");
   for (const o of [{ sy: 0 }, { sy: 640, en_px: 1024 }]) { const h = kos(o); h.bas(); assert.equal(h.kay.length, 0); }
   assert.equal((BET.match(/scroll\w*\(/g) || []).length, 1);
+  a.kay.length = 0; a.olay.popstate(); assert.equal(a.kay.length, 1, "çekmecenin geçmiş kaydı geri alınınca eski kaydırma geri gelmez");
+  a.kay.length = 0; a.y.hidden = true; a.olay.popstate(); assert.equal(a.kay.length, 0, "bekleme yokken geri tuşuna karışılmaz");
   assert.ok(TS.includes("@media (max-width:767px) and (prefers-reduced-motion:no-preference){#d-yuk[data-yine]{--bk-kay:calc(10px + (var(--bk-ust) + var(--s1))/2)}}"));
   assert.ok(TS.includes("@media (min-width:768px) and (max-width:1023px){body[data-studyo=gorsel] #d-yuk[data-yine]{--bk-kay:0px}}"));
+  assert.ok(TS.includes("@media (min-width:861px) and (max-width:1023px) and (prefers-reduced-motion:no-preference){body[data-studyo] #d-yuk:not([data-yine]),body[data-studyo=video] #d-yuk[data-yine]{--bk-kay:2px}}"));
+  assert.ok(TS.includes("@media (max-width:389px) and (prefers-reduced-motion:reduce){body[data-studyo=video] #d-yuk{--bk-kay:8px}}") && TS.includes("@media (max-width:359px) and (prefers-reduced-motion:reduce){body[data-studyo=gorsel] #d-yuk{--bk-kay:8px}}"));
 });
 test("tas8 betik yalnız çizer: ağ, depo yazımı, zamanlayıcı, odak ve durum metnine dokunmaz; motor ya da kap yoksa sessizce durur", () => {
   assert.ok(BET.length > 1000);
-  assert.doesNotMatch(BET, /fetch\(|XMLHttp|setItem|setTimeout|setInterval|requestAnimationFrame|\.focus\(|innerHTML|yuk-metin|yuk-sure|vazgec|addEventListener/);
+  assert.doesNotMatch(BET, /fetch\(|XMLHttp|setItem|setTimeout|setInterval|\.focus\(|innerHTML|yuk-metin|yuk-sure|vazgec/);
+  assert.deepEqual(BET.match(/addEventListener\('\w+'/g), ["addEventListener('popstate'"]);
   vm.runInNewContext(BET, { window: { MutationObserver: class {} }, document: {} });
   for (const s of ["index.html", "en/index.html"]) { const h = oku(s); assert.ok(!h.includes("studyo-kurgu-ek.js"), s); assert.ok(!/class="bk-/.test(h), s + ": LinkedIn'in bekleme ekranı aynı"); }
 });
