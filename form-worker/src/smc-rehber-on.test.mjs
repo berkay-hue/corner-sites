@@ -92,7 +92,7 @@ test("RH5 sayfa: satır içi stil/betik/on* yok, noindex ve dil bağları doğru
     assert.ok(!/<video|data-aivideo|data-kutuphane|data-editor/.test(g), dil);
     assert.ok(!/viral pro/i.test(g), dil);
     assert.match(h, /data-korumali/);
-    for (const v of ["rehber.css", "rehber.js"]) assert.equal((h.match(new RegExp(`/assets/${v.replace(".", "\\.")}\\?v=f1"`, "g")) || []).length, 1, v);
+    for (const [v, s] of [["rehber.css", "f1"], ["rehber.js", "f2"]]) assert.equal((h.match(new RegExp(`/assets/${v.replace(".", "\\.")}\\?v=${s}"`, "g")) || []).length, 1, v);
   }
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(JS));
   assert.match(CSS, /forced-colors:active/); assert.ok(!/linear-gradient|backdrop-filter|--accent\b/.test(CSS));
@@ -142,7 +142,7 @@ function kur({ dil = "tr", hash = "", depo = null, video = "", depoHata = false 
   const din = {}, saklanan = { "smc-rehber": depo }, location = { hash };
   const localStorage = { getItem(k) { if (depoHata) throw Error("kapalı"); return saklanan[k] ?? null; }, setItem(k, v) { if (depoHata) throw Error("kapalı"); saklanan[k] = v; } };
   const document = { documentElement: { lang: dil }, querySelector: (s) => kok.querySelector(s), querySelectorAll: (s) => kok.querySelectorAll(s), getElementById: (i) => kok.hepsi().find((o) => o.oz.id === i) || null, createElement: (a) => new Oge(a) };
-  vm.runInNewContext(JS.replace("var VIDEO={", "var VIDEO={" + video), { document, location, localStorage, window: { addEventListener(t, f) { din[t] = f; } } });
+  vm.runInNewContext(JS.replace(/var VIDEO=\{[\s\S]*?\n\};/, () => "var VIDEO={" + video + "\n};"), { document, location, localStorage, window: { addEventListener(t, f) { din[t] = f; } } });
   return { D, K, ac, rh, dilBag, saklanan, git(h) { location.hash = h; din.hashchange(); }, acik: () => D.filter((d) => !d.hidden).map((d) => d.oz.id), simdi: () => K.filter((k) => k.oz["aria-current"]).map((k) => k.oz["data-konu"]), ders: (i) => D[ID.indexOf(i)], ilerleme: () => document.getElementById("rh-ilerleme-metin").textContent };
 }
 
@@ -173,7 +173,7 @@ test("RH9 video: satırı olmayan derste hiçbir kutu yok; satır eklenince o di
   const video = 'linkedin:{tr:"aaaaaaaa bbbbbbbb cccccccc 1:12"},';
   assert.equal(kur({ video }).rh.querySelector("video"), null, "açılmayan dersin videosu kurulmaz");
   assert.equal(kur({ hash: "#linkedin", video, dil: "en" }).rh.querySelector("video"), null, "öteki dilin videosu gösterilmez");
-  if (!Object.keys(TABLO).length) for (const id of ID) assert.equal(kur({ hash: "#" + id }).rh.querySelector("figure"), null, id);
+  for (const id of ID) assert.equal(kur({ hash: "#" + id }).rh.querySelector("figure"), null, id);
   const s = kur({ hash: "#linkedin", video }), v = s.rh.querySelector("video"), t = s.rh.querySelector("track");
   assert.equal(v.controls, true); assert.equal(v.preload, "none"); assert.ok("playsinline" in v.oz); assert.ok(!v.autoplay && !("autoplay" in v.oz));
   assert.equal(v.src, "/assets/rehber/tr/linkedin.mp4?v=aaaaaaaa"); assert.equal(v.poster, "/assets/rehber/tr/linkedin.jpg?v=cccccccc"); assert.equal(v.oz["aria-label"], "LinkedIn gönderisi videosu");
