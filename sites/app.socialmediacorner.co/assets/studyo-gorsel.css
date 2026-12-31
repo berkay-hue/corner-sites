@@ -471,12 +471,6 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-ac{display:inl
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-sira .btn,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-bag>li{flex:1 1 100%}
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-hz-bag .btn{width:100%;justify-content:center}
 }
-@media (min-width:1024px){
-  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s6);row-gap:var(--s4)}
-  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>*{grid-column:1/-1}
-  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>.kr-yy-kanal:not(.kr-yy-kanal-hz){grid-column:1}
-  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form>.kr-yy-zaman{grid-column:2}
-}
 @media (max-width:768px){
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin{padding:var(--s3b)}
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-gonder{flex:1 1 100%}
@@ -664,6 +658,6 @@ body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-kontrol>.kr-saat{flex:1 1 a
 /* dar ekranda sonuç: sahne kenardan kenara, açık zeminde; kutu ve çerçeve yok */
 @media (max-width:1023px){
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k .kr-eylem .btn:not([data-ck-birincil]){border-color:var(--edge);background:var(--surface);color:var(--ink)}
-  body[data-studyo=gorsel] #icerik#icerik#icerik .st-onizle .kr-sahne-k{margin-inline:calc(0px - var(--st-kenar));width:auto;max-width:none;padding:var(--s2) var(--st-kenar) var(--s4);border:0;border-radius:0;background:var(--ts-zemin);box-shadow:none}
+  body[data-studyo=gorsel] #icerik#icerik#icerik .st-onizle .kr-sahne-k{margin-inline:calc(0px - var(--st-kenar));width:auto;max-width:none;padding:var(--s2) var(--st-kenar) var(--s3);border:0;border-radius:0;background:var(--ts-zemin);box-shadow:none}
   body[data-studyo=gorsel] #icerik .kr-sahne-ust,body[data-studyo=gorsel] #icerik .kr-sahne-ust *{font:var(--t-13);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
 }

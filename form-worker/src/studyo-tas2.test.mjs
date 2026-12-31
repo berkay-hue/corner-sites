@@ -84,3 +84,7 @@ test("tas2 forced-colors: seçili deste ve odak renkten bağımsız", () => {
   const f = GC.slice(GC.indexOf("@media (forced-colors:active){\n  body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk"));
   assert.match(f, /:checked\+label\{border-bottom:3px solid Highlight\}/); assert.match(f, /:focus-visible\+label\{outline:var\(--odak-kalin,3px\) solid CanvasText/);
 });
+test("tas2 dar panel: Yayınla formu her genişlikte tek sütun; 390 sonuçta sahnenin alt boşluğu sayfayı uzatmaz", () => {
+  assert.doesNotMatch(GC, /\.kr-yy-form\{[^}]*grid-template-columns/);
+  assert.match(GC, /\.st-onizle \.kr-sahne-k\{margin-inline:calc\(0px - var\(--st-kenar\)\);width:auto;max-width:none;padding:var\(--s2\) var\(--st-kenar\) var\(--s3\)/);
+});
