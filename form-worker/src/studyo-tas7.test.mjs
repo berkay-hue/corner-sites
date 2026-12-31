@@ -98,3 +98,8 @@ test('tas7 sürümler: LinkedIn sayfası TR + EN css f71, js f68; yalnız bu iki
   for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f71"')); assert.ok(h.includes('studyo-linkedin.js?v=f68"')); }
   assert.ok(JS.split('\n').length <= 2000);
 });
+test('tas7 %200 yakınlaştırma (195 px): üç biçim ve taslak adı simgenin altına iner, "paylaş" kendi satırında; kural dar kalır', () => {
+  const m = T7.slice(T7.indexOf('@media (max-width:260px){')); assert.ok(m.startsWith('@media'));
+  assert.match(m, /:is\(\.ts-sekmeler,#sekmeler,\.li-bk-sekme\)>:is\(\[role=tab\],\.li-bk-tur\)\{flex-direction:column;[^}]*min-width:0/);
+  assert.match(m, /#li-arac\[data-li-alt\]>:is\(\.li-yy-bir,\.li-yy-gonder\)\{flex-basis:100%\}/);
+});

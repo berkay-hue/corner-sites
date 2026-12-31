@@ -1101,3 +1101,10 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   .li-bk-cubuk .st-ilerleme span{background:Highlight}
   .li-bk-medya:not([hidden]){border-block:1px solid CanvasText}
 }
+/* %200 yakınlaştırılmış telefon (195 px): üç ad yan yana sığmıyordu, sayfa yana kayıyordu; küçük sayfa adın üstüne çıkar */
+@media (max-width:260px){
+  #icerik#icerik :is(.ts-sekmeler,#sekmeler,.li-bk-sekme)>:is([role=tab],.li-bk-tur){flex-direction:column;justify-content:center;min-width:0;padding-inline:0;padding-block:var(--s1)}
+  #d-sonuc>#sekmeler .li-dz-ikon{inset:var(--s1) 0 auto auto}
+  #li-arac[data-li-alt]>:is(.li-yy-bir,.li-yy-gonder){flex-basis:100%}
+  #icerik#icerik #li-arac[data-li-alt]{padding-inline:var(--s2)}
+}
