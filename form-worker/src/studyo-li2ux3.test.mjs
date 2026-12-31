@@ -33,9 +33,9 @@ test('DZ-1 CSS: ölçü solda, araçlar sağda tek satır; not ve durum tam geni
   assert.ok(!/#li-arac\{[^}]*align-self:center/.test(CSS) && !/li-arac-not\{[^}]*(?:align-self|text-align):center/.test(CSS), 'ortalama kalmadı');
   assert.ok(!CSS.includes('#d-sonuc>.li-arac'), 'eski üst öğe seçicisi kalmadı');
 });
-test('DZ-2: sonuç görünümünde nokta deseni yok; boş ve yükleme durumu studyo.css desenini korur', () => {
-  assert.match(CSS, /#icerik \.st-onizle\[data-gorunum="sonuc"\]\{background-image:none\}/);
-  assert.equal(CSS.split('background-image:none').length - 1, 1);
+test('DZ-2: (tas3) sahne zemini her durumda düz --ck-surface-3, nokta deseni yok', () => {
+  assert.ok(CSS.includes('\n#icerik .st-onizle{display:flex;flex-direction:column;padding:var(--lk-k);background:var(--ck-surface-3)}'), 'background kısaltması deseni de kaldırır');
+  assert.ok(!/\.st-onizle[^{}]*\{[^}]*(?:radial-gradient|background-image)/.test(CSS));
 });
 test('DZ-28: araç düğmeleri dinlenmede çerçevesiz; hover, odak ve açık menüde belirir', () => {
   assert.match(CSS, /#li-arac \.btn-cizgi:not\(:hover,:focus-visible,\[aria-expanded="true"\]\)\{border-color:transparent\}/);
@@ -65,16 +65,19 @@ test('DZ-4: önce ses profili, yoksa hesap adı ve baş harfi, o da yoksa bugün
 });
 
 /* çubuk 50 px, pay 16 px, pencere 800: yapıştığı yer 734–784 */
-function serbest(ust, onceden, menu) {
+function serbest(ust, onceden, menu, panel) {
   const kls = new Set(onceden ? ['li-arac--serbest'] : []);
-  const a = { offsetHeight: 50, querySelector: (x) => (menu && x === '[aria-expanded="true"]' ? {} : null), classList: { remove: (x) => kls.delete(x), toggle: (x, v) => { if (v) kls.add(x); else kls.delete(x); } } };
+  const a = { offsetHeight: 50, getBoundingClientRect: () => ({ bottom: 0 }), querySelector: (x) => (menu && x === '[aria-expanded="true"]' ? {} : null), classList: { remove: (x) => kls.delete(x), toggle: (x, v) => { if (v) kls.add(x); else kls.delete(x); } } };
   const m = ust === null ? { getClientRects: () => [] } : { getClientRects: () => [1], getBoundingClientRect: () => ({ top: ust }) };
-  const c = { $: () => a, $$: () => [m], window: { innerHeight: 800 }, getComputedStyle: () => ({ bottom: kls.size ? 'auto' : '16px' }) };
-  vm.createContext(c); vm.runInContext(govde(LI, 'function aracSerbest(') + '\naracSerbest()', c);
+  /* tas3: ≥1024'te metin sütunu (#li-panel) kendi içinde kayar; alt sınır o zaman pencere değil sütun */
+  const p = panel && { scrollHeight: 900, clientHeight: 500, getBoundingClientRect: () => ({ top: 57, bottom: panel }) };
+  const c = { $: (x) => (x === '#li-panel' ? p : a), $$: () => [m], window: { innerHeight: 800 }, getComputedStyle: (x) => (x === p && p ? { overflowY: 'auto', paddingBottom: '24px' } : { bottom: kls.size ? 'auto' : '16px' }) };
+  vm.createContext(c); vm.runInContext(LI.match(/\nfunction kaydirAlt\(.*\n/)[0] + govde(LI, 'function aracSerbest(') + '\naracSerbest()', c);
   return kls.has('li-arac--serbest');
 }
 test('DZ-8: kart içi medya çubuğun yapıştığı yere değince çubuk bırakır, geri çıkınca yeniden yapışır', () => {
   assert.deepEqual([900, 784, 783, 740, 100, -500].map((y) => serbest(y)), [false, false, true, true, true, true]);
+  assert.deepEqual([600, 560, 559, 100].map((y) => serbest(y, false, false, 600)), [false, false, true, true], 'tas3: sınır sütunun içi (600 - 24 - 16)');
   assert.equal(serbest(783, true), true, 'serbestken pay sınıfsız okunur');
   assert.equal(serbest(900, true), false);
   assert.equal(serbest(null, true), false, 'görünür medya yoksa çubuk yapışkan');
@@ -89,7 +92,7 @@ test('DZ-8: açık "Metni ayarla" menüsü varken çubuk yer değiştirmez (men�
 });
 test('?v: studyo-linkedin.css f64, .js f59; eski sürüm kalmadı (TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.ok(s.includes('studyo-linkedin.css?v=f66') && s.includes('studyo-linkedin.js?v=f63'), ad);
+    assert.ok(s.includes('studyo-linkedin.css?v=f68') && s.includes('studyo-linkedin.js?v=f65'), ad);
     assert.ok(!/studyo-linkedin\.(?:css\?v=f4[0-4]|js\?v=f4[0-3])\b/.test(s), ad);
   }
 });

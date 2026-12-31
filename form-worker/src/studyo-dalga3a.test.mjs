@@ -79,7 +79,7 @@ test('1: birincil değişirken (paylaşınca) sıra ne olursa olsun gizli kalır
 });
 
 test('2: ≤1023 stok fotoğraf en çok 320 px, kırpılmaz; geniş ekran sınırı ayrı (324)', () => {
-  const m = kes(CSS.slice(CSS.lastIndexOf('@media (max-width:1023px){')), '@media');
+  const m = kes(CSS.slice(CSS.lastIndexOf('@media (max-width:1023px){', CSS.indexOf('.li-kart .li-gorsel img{max-height:320px'))), '@media');
   assert.ok(m.includes('.li-kart .li-gorsel img{max-height:320px;object-fit:contain}'));
   assert.match(CSS, /@media \(min-width:1024px\)\{[^@]*\.li-kart \.li-gorsel img\{max-height:324px;object-fit:contain\}/);
 });

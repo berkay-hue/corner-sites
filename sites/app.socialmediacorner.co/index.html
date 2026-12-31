@@ -33,7 +33,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f62">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f18">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f66">
+<link rel="stylesheet" href="/assets/tasarim-sahne.css?v=f2">
+<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f68">
 </head>
 <body>
 <script src="/assets/panel.js?v=f30" async></script>
@@ -62,7 +63,7 @@
     <noscript><p class="not not-uyari">Bu araç JavaScript ile çalışır.</p></noscript>
     <div class="st-izgara">
       <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
-        <div class="st-sayfa-bas"><div><h1 id="h-index" tabindex="-1">LinkedIn gönderisi</h1><p>Bir konudan üç taslak: hikâye, liste, görüş.</p></div></div>
+        <div class="st-sayfa-bas"><div><h1 id="h-index" tabindex="-1">LinkedIn gönderisi</h1><p>Bir konudan üç taslak: hikâye, liste, görüş.</p></div><div class="ts-brif"><span class="ts-brif-konu" id="ts-brif-konu"></span><button type="button" class="btn btn-cizgi btn-kucuk ts-ayar-ac" id="ts-ayar-ac" aria-expanded="false" aria-controls="form">Konu ve ayarlar</button></div><button type="button" class="btn btn-cizgi btn-kucuk ts-ayar-kapat" id="ts-ayar-kapat">Kapat</button></div>
         <div class="st-alan">
           <label class="st-etiket" for="konu">Ne hakkında yazalım?</label>
           <textarea class="st-girdi st-konu" id="konu" name="topic" rows="4" required placeholder="Örn. Ekibimize ilk stajyerimizi aldık; ilk haftada öğrendiklerimiz" aria-describedby="konu-sayac konu-hata"></textarea>
@@ -155,10 +156,16 @@
       </form>
       <div class="st-onizle" aria-label="Önizleme">
         <div class="st-yuzey st-durum-k" id="d-bos">
-          <div class="lk-hayalet" aria-hidden="true">
-            <div class="lk-h-sekme"><span>Hikâye</span><span>Liste</span><span>Görüş</span></div>
-            <div class="lk-h-kart"><div class="lk-h-bas"><span class="lk-h-av"></span><div class="lk-h-ad"><span class="lk-h-c k"></span><span class="lk-h-c o"></span></div></div><span class="lk-h-c u"></span><span class="lk-h-c"></span><span class="lk-h-c o"></span><span class="lk-h-c u"></span><span class="lk-h-c k"></span></div>
-          </div>
+          <section class="ts-sahne" id="ts-sahne" data-tur="linkedin" aria-label="Gönderi önizlemesi">
+            <div class="ts-ust"><span class="ts-etiket">Örnek</span><span class="ts-not" aria-live="polite">Konunu yaz, gönderi burada şekillensin.</span></div>
+            <div class="ts-sekmeler" role="tablist" aria-label="Taslak biçimi"><button type="button" role="tab" id="ts-s0" data-bicim="hikaye" aria-controls="ts-govde" aria-selected="true" tabindex="0">Hikâye</button><button type="button" role="tab" id="ts-s1" data-bicim="liste" aria-controls="ts-govde" aria-selected="false" tabindex="-1">Liste</button><button type="button" role="tab" id="ts-s2" data-bicim="gorus" aria-controls="ts-govde" aria-selected="false" tabindex="-1">Görüş</button></div>
+            <article class="ts-gonderi">
+              <div class="ts-kim"><span class="ts-av" aria-hidden="true">ÖM</span><div><b>Örnek Marka</b><span>Önizleme</span><span>şimdi</span></div></div>
+              <div class="ts-govde" id="ts-govde" role="tabpanel" aria-labelledby="ts-s0"><p class="ts-kanca">Üç ay boyunca yanlış şeyi ölçtük.</p><p>Her pazartesi yeni üye sayısına bakıp seviniyorduk. Oysa gelenlerin yarısı ikinci haftayı görmeden ayrılıyordu.</p><p>Bir öğleden sonra ayrılan on kişiyi aradık. Dokuzu aynı şeyi söyledi: “İlk gün ne yapacağımı bilemedim.”</p><p>Karşılama ekranını tek adıma indirdik. Yeni özellik yazmadık, reklam bütçesine dokunmadık.</p><p>Bazen büyümek, eklemek değil azaltmak demek.</p><p>Siz en son neyi azalttınız?</p></div>
+              <figure class="ts-gorsel" hidden><span aria-hidden="true"></span><figcaption></figcaption></figure>
+              <div class="ts-tepki" aria-hidden="true"><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>Beğen</span><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg>Yorum yap</span><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Yeniden paylaş</span><span><svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Gönder</span></div>
+            </article>
+          </section>
           <h2>İlk LinkedIn taslağın burada görünecek</h2>
           <p>Konunu yaz ya da hazır bir konuyla başla; taslak LinkedIn’deki görünümüyle gelir.</p>
           <div class="st-ornekler">
@@ -466,7 +473,7 @@
 <script src="/assets/hak-cip.js?v=f47" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f82" defer></script>
 <script src="/assets/ust-hesap.js?v=f58" defer></script>
-<script src="/assets/studyo-linkedin.js?v=f63" defer></script>
+<script src="/assets/studyo-linkedin.js?v=f65" defer></script>
 <script src="/assets/studyo-linkedin-yayin.js?v=f36" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>

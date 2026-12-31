@@ -83,10 +83,13 @@ test('A1-1 davranış: kabuğun [data-konu] işleyicisi (belge geneli) form çip
   for (const [ad, s] of SAYFA) for (const k of bosListe(s)) assert.ok(k.length <= 300, ad + ': hazır konu KONU_MAX içinde');
 });
 
-test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; ≥1024 form çipleri yok (sağ bölme aynen); ≤1023 boş sağ bölme (aynı liste) gizli; yatay kaydırma', () => {
+test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; (tas3) ≥1024 çipler formun içinde; ≤1023 (tas3) örnek gönderi formun üstünde, aynı konu listesi orada görünmez; yatay kaydırma', () => {
   assert.ok(L10_CSS.includes('#konu:not(:placeholder-shown)~.li-ornek-sira{display:none}'));
-  assert.ok(L10_CSS.includes('@media (min-width:1024px){.li-ornek-sira{display:none}}'));
-  assert.ok(L10_CSS.includes('@media (max-width:1023px){#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}}'));
+  const genis = KURAL_CSS.slice(KURAL_CSS.indexOf('#form .li-ornek-sira{display:block;margin-top:var(--s3)}')); assert.ok(genis.length > 60 && genis.length < KURAL_CSS.length);
+  assert.ok(genis.includes('#form:has(#konu:not(:placeholder-shown)) .li-ornek-sira{display:none}'), 'konu dolunca geniş ekranda da gizli');
+  assert.ok(!/\.st-onizle:has\(>#d-bos:not\(\[hidden\]\)\)\{display:none\}/.test(KURAL_CSS));
+  assert.ok(KURAL_CSS.includes('#icerik#icerik:not(:has(#d-bos[hidden])) .st-izgara>.st-onizle{order:-1;min-height:var(--lk-sahne-boy);padding:0;background:var(--ck-surface-3)}'));
+  assert.ok(KURAL_CSS.includes('#icerik #d-bos>:is(.st-simge,.st-ornekler){display:none}'));
   const c = L10_CSS.match(/\.li-ornek-cipler\{([^}]+)\}/)[1];
   assert.match(c, /display:flex/); assert.match(c, /overflow-x:auto/); assert.match(c, /scroll-snap-type:x proximity/);
   assert.match(c, /padding:calc\(var\(--odak-kalin\) \+ var\(--odak-aralik\)\) var\(--lk-k\)/, 'inceleme 3: kaydırma şeridi dikeyde kırpar; dolgu odak halkasını (kalınlık + aralık) taşır');
@@ -94,8 +97,8 @@ test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; ≥1024
   assert.match(cip, /flex:none/); assert.match(cip, /min-height:var\(--dokunma\)/, 'hedef ≥ 44 (kaba) / kit dokunma');
   assert.match(cip, /color:var\(--ink\)/); assert.ok(!/accent/.test(cip), 'çip amber almaz (§2.1)');
   for (const [ad, s] of SAYFA) assert.match(s, /<textarea class="st-girdi st-konu" id="konu"[^>]* placeholder="[^"]+"/, ad + ': :placeholder-shown için yer tutucu');
-  // 1280 sağ bölme kuralları aynen
-  assert.ok(KURAL_CSS.includes('#d-bos .st-ornekler{display:grid;gap:0;width:100%;max-width:none;margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden;text-align:left}'));
+  // tas3: örnek konular ≥1024'te formda düz satırlar; sahnedeki eski liste kuralları kalktı
+  assert.ok(KURAL_CSS.includes('#form .li-ornek-cipler{display:flex;flex-direction:column;gap:0;')); assert.ok(!/#d-bos \.st-ornekler\{/.test(KURAL_CSS));
 });
 
 /* ---------- A1-2 + N5: yazı tarzı örneği ---------- */
@@ -285,7 +288,7 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
 
 test('L10 ?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f66'], ['studyo-linkedin.js', 'f63']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f68'], ['studyo-linkedin.js', 'f65']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

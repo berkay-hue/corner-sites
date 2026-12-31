@@ -16,11 +16,12 @@ const SAF = vm.runInNewContext('(function(){' + saf('sesOzetAd') + '\n' + saf('k
 
 /* küçük DOM: öğe + öznitelik + olay + gözlemci */
 function dom() {
-  const gozcu = [], D = { activeElement: null, body: {} };
+  const gozcu = [], D = { activeElement: null, querySelector: () => null, addEventListener() {} };
   const oge = (ek) => Object.assign({ a: {}, d: {}, c: [], hidden: false, value: '', textContent: '', setAttribute(k, v) { this.a[k] = v; }, hasAttribute(k) { return k in this.a; },
-    removeAttribute(k) { delete this.a[k]; }, toggleAttribute(k) { if (k in this.a) delete this.a[k]; else this.a[k] = ''; }, appendChild(x) { this.c.push(x); },
+    removeAttribute(k) { delete this.a[k]; }, toggleAttribute(k) { if (k in this.a) delete this.a[k]; else this.a[k] = ''; }, appendChild(x) { this.c.push(x); }, getAttribute(k) { return k in this.a ? this.a[k] : null; }, querySelector: () => null, insertBefore(x) { this.c.push(x); }, contains(x) { return x === this || this.c.includes(x); },
     addEventListener(t, f) { (this.d[t] = this.d[t] || []).push(f); }, olay(t) { (this.d[t] || []).forEach((f) => f()); }, focus() { D.activeElement = this; }, getClientRects() { return this.kutusuz ? [] : [1]; }, closest: () => null }, ek);
   class MO { constructor(f) { this.f = f; } observe(o, s) { gozcu.push([o, this.f, s]); } }
+  D.body = oge();
   return { oge, D, MO, gozcu, tetik: (o) => gozcu.filter((x) => x[0] === o).forEach((x) => x[1]()) };
 }
 
@@ -140,7 +141,7 @@ test('7.1) satır, kabuğun duvarda inert yapmadığı tek form parçasında; me
   for (const m of ['Konun duruyor: ', 'Your topic: ', 'Konu formu burada duruyor.', 'Your topic form is right here.', "'Formu göster','Show form'", "'Formu gizle','Hide form'"]) assert.ok(LI.includes(m) && MD.replace(/"/g, "'").includes(m.replace(/"/g, "'")), m);
 });
 test('7.1) CSS: form yalnız ≤1023 + duvar + satır varken + kapalıyken gizli; geniş ekranda satır yok; düğme 44 px', () => {
-  const i = LC.indexOf('.li-konu-satir{display:none}'), b = LC.slice(i); assert.ok(i > 0);
+  const i = LC.indexOf('.li-konu-satir{display:none}'), b = LC.slice(i, LC.indexOf('/* ================= tas3 · Sahne önde')); assert.ok(i > 0);
   assert.ok(b.startsWith('.li-konu-satir{display:none}\n@media (max-width:1023px){\n'));
   const g = b.split('\n').filter((l) => l.includes(':not(.st-sayfa-bas){display:none}')); assert.equal(g.length, 1);
   for (const p of [':has(>.st-onizle>#d-duvar:not([hidden]))', ':has(.li-konu-satir)', ':not([data-form-acik])']) assert.ok(g[0].includes(p), p);
@@ -151,5 +152,5 @@ test('kurulum: iki iş de kur() içinde, l10Kur’dan sonra, birer kez; satır i
   for (const f of ['sesGrupYaz', 'sesNotAc', 'sesGrupKur', 'formKatla']) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde(f)), f);
 });
 test('?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eskisi yok)', () => {
-  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f66', 'studyo-linkedin.js?v=f63'], ad); }
+  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f68', 'studyo-linkedin.js?v=f65'], ad); }
 });

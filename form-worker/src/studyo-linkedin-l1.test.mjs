@@ -37,7 +37,7 @@ test('B2-2a/B3-4 + B4-1 (+L7): (li2ux3) sonuç sırası kart → ölçü → ara
     assert.ok(panel.includes('id="li-medya"'), ad + ': medya satırı panelde, kartın altında');
     assert.ok(!b.slice(b.indexOf('id="cubuk-not"')).includes('id="li-medya"'), ad + ': medya satırı Yayınla kartının (cubuk-not sonrası) altında değil');
     assert.ok(panel.includes('id="li-gorsel-alt"') && panel.includes('id="li-ek-alt"'), ad + ': ek/görsel satırı metin bölümünün altında, panelde');
-    assert.ok(!/\border\s*:/.test(CSS.slice(CSS.indexOf('L1 ·'))), 'sıra order ile değil');
+    assert.ok(!/\border\s*:/.test(CSS.slice(CSS.indexOf('L1 ·'), CSS.indexOf('/* ================= tas3 · Sahne önde'))), 'sıra order ile değil');
   }
   // Yayınla kartı #cubuk-not'un SONRASINA girer (öncesine değil)
   assert.match(YY, /cn\.parentNode\.insertBefore\(kart,cn\.nextSibling\);/);
@@ -140,7 +140,7 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f66'], ['studyo-linkedin.js', 'f63'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f68'], ['studyo-linkedin.js', 'f65'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

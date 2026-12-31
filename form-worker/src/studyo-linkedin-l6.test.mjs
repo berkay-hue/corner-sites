@@ -591,7 +591,7 @@ test('C8-2: PDF biçiminde belge başlığı salt okunur (metnin ilk satırı); 
 
 /* ---------------- CSS, değişmeyen, ?v ---------------- */
 test('CSS: özette seçimler gizli; sonuç kutusu kit ck-uyari; belge başlığı değeri --ink kalın; amber yok', () => {
-  const l6 = CSS.slice(CSS.indexOf('L6 · Otomatik paylaşım sonrası'));
+  const l6 = CSS.slice(CSS.indexOf('L6 · Otomatik paylaşım sonrası'), CSS.indexOf('/* ================= tas3 · Sahne önde'));
   const k = l6.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(k, /\.li-yayin\.li-yy--ozet :is\(\.li-yy-yol,\.li-yy-medya,\.li-yy-kilit,\.li-yy-zaman,\.li-yy-bicim,\.li-yy-belge,\.li-yy-hata,\.li-yy-uzun\)\{display:none\}/);
   assert.match(k, /\.li-yayin \.li-yy-belge-ad\{color:var\(--ink\);font-weight:var\(--w-600\)\}/);
@@ -610,7 +610,7 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
 
 test('L6 ?v: studyo-linkedin.css f64, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f66'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f68'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

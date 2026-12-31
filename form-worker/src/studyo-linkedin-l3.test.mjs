@@ -338,7 +338,7 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
   assert.match(y, /var fk=!!kh&&!!\(k\.farkli&&k\.farkli\(\)\);kqNot\.hidden=!fk;if\(fk\)kq\.setAttribute\('aria-describedby',kqNot\.id\);else kq\.removeAttribute\('aria-describedby'\);/);
   assert.match(govde(YY, 'function yenile('), /kuyrukYaz\(\);/);
   assert.match(LI, /farkli:function\(\)\{return sunucudanFarkli\(st\.i\)\}/);
-  const l3 = CSS.slice(CSS.indexOf('L3 · Tek duyuru'));
+  const l3 = CSS.slice(CSS.indexOf('L3 · Tek duyuru'), CSS.indexOf('/* ================= tas3 · Sahne önde'));
   assert.match(l3, /\.li-yayin \.li-yy-kuyruk-not\{margin:0;padding:var\(--s1\) var\(--s2b\) var\(--s2\);color:var\(--ink2\)\}/);
   assert.ok(!/grid-template-areas:"kq gb"/.test(CSS), 'iki düğmeli ayak ızgarası kalktı (L5 C1-3)');
   assert.ok(!/\border\s*:/.test(l3));
@@ -348,7 +348,7 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
 
 test('L3+L4+L5 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f66'], ['studyo-linkedin.js', 'f63'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f68'], ['studyo-linkedin.js', 'f65'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

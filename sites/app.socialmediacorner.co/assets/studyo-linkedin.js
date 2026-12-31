@@ -1578,13 +1578,55 @@ function formKatla(){
     if(u&&!ek){ek=true;b.appendChild(sn)}
     sn.hidden=!u;sn.textContent=u?ub.textContent+T('. “Konu ve ayarlar”ı açıp yeniden dene.','. Open “Topic & settings” to try again.'):'';
     if(s&&!u)dg.removeAttribute('aria-describedby');else dg.setAttribute('aria-describedby',u?'li-konu-not':'duvar-baslik');
+    esle();
   }
+  /* tas3: ≥1024'te sonuçta form sağdan çekmece. Durum tek yerde (sonucta + data-sonuc-acik); body öznitelikleri, üst şerit ve arka planın
+     inert'i yalnız esle'de yazılır. Üretim başlayınca görünüm 'yuk' olur: çekmece kendiliğinden kapanır, aynı form yine sağ panel. */
+  var gm=window.matchMedia&&window.matchMedia('(min-width:1024px)'),ac=$('#ts-ayar-ac'),kp=$('#ts-ayar-kapat'),bk=$('#ts-brif-konu'),mu=[];
+  function durgun(ust){
+    [].forEach.call(ust.children,function(x){
+      if(x===f||x.inert||/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE|DIALOG)$/.test(x.tagName)||x.matches('[aria-live],[role=status],[role=alert],.ck-toast,.ckb,.ckb-bosluk'))return;
+      if(x.contains(f)||x.querySelector('dialog,[aria-live],.ck-toast')){durgun(x);return}
+      x.inert=true;mu.push(x)})}
+  function cekmecede(){return d.body.hasAttribute('data-ts-ayar')}
+  function esle(){
+    var s=sonucta(),c=s&&!!gm&&gm.matches&&f.hasAttribute('data-sonuc-acik'),B=d.body,uy=$('#st-kota-uyari'),ub=$('#st-kota-uyari-b'),k=ko.value.replace(/\s+/g,' ').trim();
+    if(bk){bk.textContent=uy&&!uy.hidden&&ub?ub.textContent+T('. “Konu ve ayarlar”ı açıp yeniden dene.','. Open “Topic & settings” to try again.'):k;bk.title=k}
+    if(ac)ac.setAttribute('aria-expanded',c?'true':'false');
+    if(s!==B.hasAttribute('data-ts-sonuc'))B.toggleAttribute('data-ts-sonuc',s);
+    /* paylaş sırası: birincil önce, "Diğer" sonda; klavye sırası görünen sırayla aynı (kart studyo-linkedin-yayin.js'te bir kez kurulur) */
+    var dy=s&&$('#li-yayin .li-yy-diger');if(dy&&dy.nextElementSibling)dy.parentNode.appendChild(dy);
+    if(c===cekmecede())return;
+    B.toggleAttribute('data-ts-ayar',c);
+    if(c)durgun(B);else mu.splice(0).forEach(function(x){x.inert=false});
+    [['role','dialog'],['aria-modal','true'],['aria-labelledby','h-index']].forEach(function(x){if(c)f.setAttribute(x[0],x[1]);else f.removeAttribute(x[0])});
+  }
+  /* odak, çekmeceyi açan düğmeye döner */
+  function cekKapat(){if(!cekmecede())return;sonucAc(false);if(ac)ac.focus({preventScroll:true})}
+  if(ac)ac.addEventListener('click',function(){sonucAc(true);f.scrollTop=0;ko.focus({preventScroll:true})});
+  if(kp)kp.addEventListener('click',cekKapat);
+  d.addEventListener('keydown',function(e){
+    if(!cekmecede()||e.defaultPrevented||d.querySelector('dialog[open]'))return;
+    if(e.key==='Escape'){if(e.isComposing)return;e.preventDefault();cekKapat();return}
+    /* açık çerez bandı çekmecenin yanında kullanılır: Tab ikisi arasında döner, arkadaki sayfaya çıkmaz */
+    if(e.key!=='Tab')return;
+    var g=[f].concat($$('.ckb')).map(function(k){return $$('a[href],button,input,select,textarea,summary,[tabindex]',k).filter(function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[inert]')})}).filter(function(l){return l.length});
+    g.some(function(l,n){
+      if(l[e.shiftKey?0:l.length-1]!==d.activeElement)return false;
+      var y=g[(n+(e.shiftKey?g.length-1:1))%g.length];e.preventDefault();y[e.shiftKey?y.length-1:0].focus();return true});
+  });
+  /* perdeye basış: arka plan inert, hedef formu saran öğe olur */
+  d.addEventListener('pointerdown',function(e){if(cekmecede()&&e.target!==f&&e.target.contains&&e.target.contains(f)){e.preventDefault();cekKapat()}});
+  /* 1024 eşiği: genişlerken çekmece yalnız odak formdaysa açık kalır; daralırken form olduğu gibi sürer, arka plan serbest kalır */
+  function esikGec(){if(gm.matches&&sonucta()&&f.hasAttribute('data-sonuc-acik')&&!f.contains(d.activeElement))sonucAc(false);else esle()}
+  if(gm&&gm.addEventListener)gm.addEventListener('change',esikGec);
+  /* özniteliği kabuk geçişindeki goster da yazar: ardından data-gorunum değişir, aşağıdaki gözlemci yaz'ı çağırır (ayrı gözlemci yok) */
   function sonucAc(a){if(a)f.setAttribute('data-sonuc-acik','');else f.removeAttribute('data-sonuc-acik');yaz()}
   dg.addEventListener('click',function(){
     if(!sonucta()){f.toggleAttribute('data-form-acik');yaz();return}
     var a=!f.hasAttribute('data-sonuc-acik');sonucAc(a);if(a)ko.focus();
   });
-  sat.appendChild(me);sat.appendChild(dg);b.appendChild(sat);yaz();
+  sat.appendChild(me);sat.appendChild(dg);b.insertBefore(sat,b.querySelector('.ts-brif'));yaz();
   new MutationObserver(function(){
     if(du.hidden){f.removeAttribute('data-form-acik');if(d.activeElement===dg)ko.focus()}
     yaz();
@@ -1608,7 +1650,7 @@ function formKatla(){
   /* ekran 1024'ü geçince (tablet döner, pencere büyür) satır CSS ile kalkar ve tarayıcı odağı bazen olaydan önce, bazen sonra body'ye bırakır:
      odak düğmedeyken kaybolduysa duvar başlığına (form kilitli), sonuçta konuya geçer. Kullanıcı kendisi çıktıysa (düğme görünürken blur) dokunulmaz.
      Pencere odaksızken focus/blur olayı gelmez: odak hâlâ düğmedeyse bayrak aranmaz; pencere değişince gelen blur bayrağı silmez. */
-  var gm=window.matchMedia&&window.matchMedia('(min-width:1024px)'),db=$('#duvar-baslik'),od=false;
+  var db=$('#duvar-baslik'),od=false;
   function odakGec(){var a=d.activeElement;var s=sonucta();if((du.hidden&&!s)||dg.getClientRects().length||(a!==dg&&!(od&&(!a||a===d.body))))return;od=false;(s?ko:db).focus({preventScroll:true})}
   if(gm&&gm.addEventListener&&db){
     dg.addEventListener('focus',function(){od=true});
@@ -1620,21 +1662,89 @@ function formKatla(){
   var sy=$('#konu-sayac');if(sy)new MutationObserver(yaz).observe(sy,{childList:true,characterData:true,subtree:true});
 }
 
+/* tas3: açılış sahnesi. Boşken örnek gönderi, konu yazılınca aynı biçimde iskelet. Yalnız çizer: forma, taslağa ve üretime dokunmaz;
+   biçim sekmesi de yalnız örneği değiştirir (yapay zekâ zaten üç biçimi birlikte yazar). */
+function sahneKur(){
+  var S0=$('#ts-sahne'),ko=$('#konu'),f=$('#form');if(!S0||!ko||!f)return;
+  var et=$('.ts-etiket',S0),nt=$('.ts-not',S0),gv=$('.ts-govde',S0),gr=$('.ts-gorsel',S0),fc=$('figcaption',S0),sk=$$('[role=tab]',S0),bicim='hikaye',son='';
+  var ORNEK=EN?{
+    liste:['4 small changes that keep new members past week one:','1. Cut the welcome screen down to one step.','2. Show a first result within five minutes.','3. On day three, ask “how is it going?” and don’t sell.','4. Call everyone who leaves. Don’t defend, take notes.','Which one are you missing?'],
+    gorus:['New sign-ups are the most comforting number a team can look at, and the most misleading.','They tell you how many people walked in, not how many stayed.','The first question on Monday shouldn’t be “How many came?” but “Who stayed, and why?”','Do you agree?']
+  }:{
+    liste:['Yeni üyeyi ilk haftada kaybetmemek için 4 küçük değişiklik:','1. Karşılama ekranını tek adıma indir.','2. İlk sonucu beş dakikada göster.','3. Üçüncü gün “nasıl gidiyor?” diye sor, satış yapma.','4. Ayrılan herkesi ara, savunma yapma, not al.','Hangisi sizde eksik?'],
+    gorus:['Yeni üye sayısı, bir ekibin bakabileceği en rahatlatıcı ve en yanıltıcı rakam.','Kapıdan kaç kişinin girdiğini anlatır; kaçının kaldığını anlatmaz.','Pazartesi toplantısının ilk sorusu “Kaç kişi geldi?” değil, “Kim kaldı, neden?” olmalı.','Katılıyor musunuz?']
+  };
+  /* hikâye örneği sayfanın kendisinde durur: ilk boyamada kart dolu, betik gelince kaymaz */
+  ORNEK.hikaye=$$('p',gv).map(function(p){return p.textContent});
+  /* iskelet: bölüm adı + satır genişlikleri (css: .ts-en-1 en kısa … .ts-en-5 en uzun) */
+  var IZ={
+    hikaye:[[T('Nasıl başladı','How it started'),[5,4]],[T('Ne değişti','What changed'),[5,5,2]],[T('Ne öğrendik','What we learned'),[3]]],
+    liste:[['1.',[4]],['2.',[4]],['3.',[3]],['4.',[4]]],
+    gorus:[[T('Karşı çıktığın düşünce','The view you disagree with'),[5,2]],[T('Senin görüşün','Your view'),[5,4,1]],[T('Okura soru','A question for readers'),[2]]]
+  };
+  function koy(e,m){if(e.textContent!==m)e.textContent=m}
+  function ciz(){
+    var k=ko.value.replace(/\*/g,'').replace(/\s+/g,' ').trim(),g=($('input[name=gorsel]:checked',f)||{}).value||'yok',im=bicim+'|'+g+'|'+k;
+    if(im===son)return;son=im;
+    S0.classList.toggle('ts-canli',!!k);
+    koy(et,k?T('Canlı önizleme','Live preview'):T('Örnek','Sample'));
+    koy(nt,k?T('Metni yapay zekâ yazacak; bu, taslağın iskeleti.','AI will write the text; this is the outline of your draft.'):T('Konunu yaz, gönderi burada şekillensin.','Write your topic; the post takes shape here.'));
+    gv.textContent='';
+    if(!k)ORNEK[bicim].forEach(function(p,i){gv.appendChild(el('p',i?'':'ts-kanca',p))});
+    else{
+      gv.appendChild(el('p','ts-kanca',k));
+      IZ[bicim].forEach(function(b){
+        var x=el('div','ts-iz'+(bicim==='liste'?' ts-iz-li':'')),y=el('span','ts-iz-sat');
+        b[1].forEach(function(w){y.appendChild(el('i','ts-en-'+w))});
+        x.appendChild(el('span','ts-iz-ad',b[0]));x.appendChild(y);gv.appendChild(x)});
+    }
+    gr.hidden=g==='yok';
+    koy(fc,g==='medya'?T('Seçtiğin medya burada durur','The media you pick goes here'):T('Konuna uygun stok fotoğraf burada durur','A stock photo that fits your topic goes here'));
+  }
+  function sec(b){bicim=b.dataset.bicim;sk.forEach(function(x){var a=x===b;x.setAttribute('aria-selected',a?'true':'false');x.tabIndex=a?0:-1});gv.setAttribute('aria-labelledby',b.id);ciz()}
+  sk.forEach(function(b,i){
+    b.addEventListener('click',function(){sec(b)});
+    b.addEventListener('keydown',function(e){
+      var n=sk.length,h=/^Arrow(Right|Down)$/.test(e.key)?(i+1)%n:/^Arrow(Left|Up)$/.test(e.key)?(i+n-1)%n:e.key==='Home'?0:e.key==='End'?n-1:-1;
+      if(h<0)return;e.preventDefault();sk[h].focus();sec(sk[h])})});
+  f.addEventListener('input',ciz);f.addEventListener('change',ciz);
+  /* hazır konu ve geri getirilen konu alana kodla yazılır; kabuk her seferinde sayacı yeniler */
+  var sy=$('#konu-sayac');if(sy&&window.MutationObserver)new MutationObserver(ciz).observe(sy,{childList:true,characterData:true,subtree:true});
+  window.addEventListener('pageshow',ciz);
+  if(!ko.value.trim()&&($('input[name=gorsel]:checked',f)||{}).value==='yok')son='hikaye|yok|';
+  ciz();
+  /* Adreste kayıtlı taslak varken ya da son sonuç geri gelirken örnek görünmez (tasarim-sahne.css: data-hazir yoksa sahne gizli, zemin kalır);
+     taslak gelirse yerini sonuç alır. Açılamazsa (konu notu çıkar) ya da yanıt gecikirse örnek görünür. Kural Kısa video ile aynı. */
+  var bos=$('#d-bos'),uyari=$('#aktarim-not'),geldi=performance.now();
+  function taslakYolda(){return !(bos&&bos.hidden)&&/[?&](taslak|draft)=/.test(location.search)&&!(uyari&&!uyari.hidden)&&performance.now()-geldi<12000}
+  function goster(){if(taslakYolda())return void setTimeout(goster,150);S0.setAttribute('data-hazir','')}
+  /* bu işlev kabuğun DOMContentLoaded işleyicisi İÇİNDE çalışır: burada eklenen DOMContentLoaded dinleyicisi hiç çağrılmaz.
+     Son sonuç aynı işleyicide, bundan hemen sonra geri yüklenir; bu yüzden bir tur sonra bakılır */
+  setTimeout(goster,0);
+  /* yanıt gecikirse zemin boş kalmaz: kart iskeleti + tek durum sözü (ortak dosyanın .ts-yol kuralı) */
+  var yol=$('.ts-ust',S0).appendChild(el('span','ts-yol'));yol.setAttribute('role','status');
+  setTimeout(function(){if(!taslakYolda())return;S0.setAttribute('data-yolda','');yol.textContent=T('Taslak açılıyor…','Opening draft…')},400);
+}
+
 /* li2ux3 DZ-8: araç çubuğu yalnız metin bölümünde yapışır. Kartın altındaki medya kutusunu CSS ayırır (.li-metin); kartın İÇİNDEKİ medya
    (stok görsel, karusel, video) çubuğun yapıştığı yere girince li-arac--serbest yapışkanlığı bırakır, çubuk kendi yerine döner.
    Yer değişmez (yapışkan öğe akışta yerini korur), bu yüzden sınıf ölçüyü geri beslemez. */
+/* tas3: ≥1024'te taslak kendi sütununda kayar: görünür alanın sınırı pencere değil o sütun */
+function kaydirAlt(){var p=$('#li-panel');return p&&getComputedStyle(p).overflowY==='auto'?p.getBoundingClientRect().bottom-parseFloat(getComputedStyle(p).paddingBottom):window.innerHeight}
+function kaydirUst(){var p=$('#li-panel');return p&&getComputedStyle(p).overflowY==='auto'?p.getBoundingClientRect().top:0}
 function aracSerbest(){
   var a=$('#li-arac');if(!a||!a.classList)return;
   /* "Metni ayarla" açıkken çubuk yer değiştirmez: menü elin altından kaçmaz; kapanınca ilk kaydırmada kural sürer */
   if(a.querySelector('[aria-expanded="true"]'))return;
-  var m=$$('#li-gorsel-alan,#li-ek-alan').filter(function(x){return x.getClientRects().length})[0],s=false;
+  var m=$$('#li-gorsel-alan,#li-ek-alan').filter(function(x){return x.getClientRects().length})[0],s=false,p=$('#li-panel');
   if(m){
     /* serbestken bottom:auto olur: yapışma payı sınıfsız okunur */
     a.classList.remove('li-arac--serbest');
     var pay=parseFloat(getComputedStyle(a).bottom)||0;
-    s=m.getBoundingClientRect().top<window.innerHeight-pay;
+    s=m.getBoundingClientRect().top<kaydirAlt()-pay;
   }
   a.classList.toggle('li-arac--serbest',s);
+  a.classList.toggle('li-arac--yapisik',!s&&!!p&&p.scrollHeight>p.clientHeight+1&&a.getBoundingClientRect().bottom>=kaydirAlt()-(parseFloat(getComputedStyle(a).bottom)||0)-1);
 }
 function aracIzle(){
   var bek=0,p=$('#li-panel'),R=window.requestAnimationFrame;if(!p||!R)return;
@@ -1645,9 +1755,12 @@ function aracIzle(){
 
 function kur(){
   kartBas();gKur();
-  var s=$('#sekmeler');
+  var s=$('#sekmeler'),yn=window.matchMedia&&window.matchMedia('(min-width:1024px)');
+  /* tas3: ≥1024'te taslak şeridi dikey (solda), altında üç sütun; dört ok da çalışır */
+  function sekmeYon(){s.setAttribute('aria-orientation',yn&&yn.matches?'vertical':'horizontal')}
+  sekmeYon();if(yn&&yn.addEventListener)yn.addEventListener('change',sekmeYon);
   s.addEventListener('keydown',function(e){var n=st.ds.length;if(!n)return;var i=st.i;
-    if(e.key==='ArrowRight')i=(i+1)%n;else if(e.key==='ArrowLeft')i=(i-1+n)%n;else if(e.key==='Home')i=0;else if(e.key==='End')i=n-1;else return;
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')i=(i+1)%n;else if(e.key==='ArrowLeft'||e.key==='ArrowUp')i=(i-1+n)%n;else if(e.key==='Home')i=0;else if(e.key==='End')i=n-1;else return;
     e.preventDefault();sec(i,true)});
   $('#li-kopya').addEventListener('click',function(){
     if(st.duzen)duzenBitir();var t=metin(),b=this;
@@ -1673,14 +1786,14 @@ function kur(){
     var m=!!(tm&&tt&&tm.contains(b));if(m)tt.focus();refine(b.getAttribute('data-op'),null,m?tt:b)})});
   $$('#li-tm [data-ton]').forEach(function(b){b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;if(tt)tt.focus();refine('tone',b.getAttribute('data-ton'),tt)})});
   /* panel yönü: çubuk alta yapışıkken yukarı açılır; üstte yer yoksa (dar ekranda çubuk sayfanın başında) aşağı */
-  function tonYon(){var p=$('#li-ton-menu');if(!p||!tt)return;var r=tt.getBoundingClientRect();p.classList.toggle('li-ton-panel--alt',r.top<260&&window.innerHeight-r.bottom>r.top)}
+  function tonYon(){var p=$('#li-ton-menu');if(!p||!tt)return;var r=tt.getBoundingClientRect();var y=r.top-kaydirUst();p.classList.toggle('li-ton-panel--alt',y<260&&kaydirAlt()-r.bottom>y)}
   function tonKapali(e){if(!tt||!tt.contains(e.target))return;if(e.type==='keydown'&&!/^(ArrowDown|ArrowUp|Enter| )$/.test(e.key))return;
     /* açmadan önce kilit tazelenir (gün dönmüş olabilir); yeni kilitlendiyse neden bir kez duyurulur */
     var once=tt.getAttribute('aria-disabled')==='true';aracYaz();
     if(tt.getAttribute('aria-disabled')!=='true'){tonYon();return}e.preventDefault();e.stopPropagation();if(!once)S.durum(kilitNeden(kilitAl()))}
   if(tm){tm.addEventListener('click',tonKapali,true);tm.addEventListener('keydown',tonKapali,true)}
   /* L3 B4-4: kalıcı #li-geri düğmesi yok; geri al toast'ta (geriSun) */
-  ekKur();mkKur();l9Kur();l10Kur();sesGrupKur();formKatla();
+  ekKur();mkKur();l9Kur();l10Kur();sesGrupKur();formKatla();sahneKur();
   /* sekmeye dönünce kilit tazelenir: gece yarısı geçtiyse araçlar basılmadan önce kilitli ve nedenli görünür */
   d.addEventListener('visibilitychange',function(){if(!d.hidden&&st.ds.length)aracYaz()});
   window.addEventListener('focus',function(){if(st.ds.length)aracYaz()});
