@@ -2,6 +2,7 @@
    Ölçü ve ekran kanıtı tarayıcıda; burada kuruluşu taşıyan sözleşme sabitlenir. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { readFileSync } from "node:fs";
 const KOK = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (y) => readFileSync(new URL(y, KOK), "utf8");
@@ -51,4 +52,18 @@ test("tas10 küçük telefon: ≤389'da sonuç sayfanın başında açılır (ka
 test("tas10 kayıt satırı: 'Geçmişi aç' her telefonda en az 44 px yüksek hedef, satır boyu değişmez", () => {
   for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{padding-block:14px;margin-block:-14px}"), ad);
   assert.ok(!VC.includes("--vd-not:40px")); assert.ok(!GC.includes("--gt-not:40px"));
+});
+
+/* ---- madde 3: slayt duyurusu ---- */
+const KU = oku("assets/studyo-kurgu.js");
+const satir = (bas) => { const i = KU.indexOf(bas); assert.ok(i >= 0, bas); assert.equal(KU.indexOf(bas, i + 1), -1); return KU.slice(i, KU.indexOf("\n", i)); };
+test("tas10 slayt duyurusu: slayt değişince bir kez 'Slayt 2 / 7' (EN 'Slide 2 / 7'); uçta kalan tuş ve aynı küçük slayt susar", () => {
+  const kur = (en) => { const g = { log: [], st: { slayt: 0, sahneler: Array(7).fill({}) }, T: (t, e) => en ? e : t, slaytGit: (i) => { g.st.slayt = Math.max(0, Math.min(6, i)); } }; g.S = { durum: (m) => g.log.push(m) }; vm.runInNewContext(satir("function gez(i,dx){"), g); return g; };
+  const t = kur(false); t.gez(1); assert.deepEqual(t.log, ["Slayt 2 / 7"]); t.gez(1); t.gez(0); t.gez(-1); assert.deepEqual(t.log, ["Slayt 2 / 7", "Slayt 1 / 7"]); t.gez(9); t.gez(7); assert.equal(t.log.at(-1), "Slayt 7 / 7"); assert.equal(t.log.length, 3);
+  const e = kur(true); e.gez(1); assert.deepEqual(e.log, ["Slide 2 / 7"]);
+});
+test("tas10 slayt duyurusu: ‹ ›, yandaki slayt, kaydırma, ok tuşu ve küçük slayt duyurur; Kısa video'da ve oynatmada duyuru yok", () => {
+  assert.equal(KU.match(/\bgez\(/g).length, 7, "tanım + altı kullanıcı yolu"); assert.ok(!satir("function slaytGit(i,dx){").includes("durum("), "ekleme, kart odağı ve çekmece slaytGit'i doğrudan çağırır: duyuru yok");
+  for (const x of ["if(!pasifMi(g))gez(st.slayt-1)", "if(!pasifMi(n))gez(st.slayt+1)", "if(!surdu)gez(st.slayt+y)", "gez(st.slayt+(x<0?1:-1),x)", "else if(!VID)gez(st.slayt+y);", "if(VID)sahneyeGit(i);else gez(i)});"]) assert.equal(KU.split(x).length, 2, x);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.match(oku(p), /id="durum"[^>]*role="status"|role="status"[^>]*id="durum"/, p);
 });

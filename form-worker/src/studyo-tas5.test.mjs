@@ -10,14 +10,14 @@ const GC = oku("assets/studyo-gorsel.css"), KU = oku("assets/studyo-kurgu.js"), 
 const B = GC.slice(GC.indexOf("/* ---------- 12 · tas5"));
 const kes = (k, a, z) => { const i = k.indexOf(a); assert.ok(i >= 0, a); const j = k.indexOf(z, i); assert.ok(j > i, z); return k.slice(i, j + z.length); };
 const YAN = kes(KU, "function yanVar(){", "function esikDegis()").replace(/function esikDegis\(\)$/, "");
-const GIT = kes(KU, "function slaytGit(i,dx){", "\n");
+const GIT = kes(KU, "function gez(i,dx){", "\n") + kes(KU, "function slaytGit(i,dx){", "\n");
 
 /* yandaki slaytlar ve kaydırma: gerçek kod, küçük sahte çerçeve ile */
 function kur({ dar = true, tam = false, az = false, n = 5, slayt = 0 } = {}) {
   const mk = () => ({ ch: [], at: {}, din: {}, offsetWidth: 330, sinif: new Set(), stil: {}, hidden: false,
     setAttribute(k, v) { this.at[k] = String(v); }, getAttribute(k) { return this.at[k]; }, addEventListener(t, f) { this.din[t] = f; }, appendChild(c) { this.ch.push(c); }, setPointerCapture() {}, getContext: () => ({}) });
   const c = mk(); c.classList = { add: (x) => c.sinif.add(x), remove: (x) => c.sinif.delete(x) }; c.style = { setProperty: (k, v) => { c.stil[k] = v; (c.iz ||= []).push(v); } };
-  const cizim = [], g = { R: { cerceve: c }, st: { slayt, t: { aspect: "4:5" }, sahneler: Array.from({ length: n }, () => ({})) }, GENIS: { matches: !dar }, AZ: az, KE: {}, KAYIT: [],
+  const cizim = [], g = { R: { cerceve: c }, st: { slayt, t: { aspect: "4:5" }, sahneler: Array.from({ length: n }, () => ({})) }, GENIS: { matches: !dar }, AZ: az, KE: {}, KAYIT: [], DUYUR: [], T: (t) => t, S: { durum: (m) => g.DUYUR.push(m) },
     tamMi: () => tam, el: (t, s) => Object.assign(mk(), { className: s }), proje: () => ({}), boyut() {}, M: { drawSlide: (_, _p, i) => cizim.push(i) },
     slaytCiz: () => g.yanCiz(), tasarimCiz: () => g.KAYIT.push("tasarim"), kartAc: (i) => g.KAYIT.push("kart" + i), Math, Number };
   vm.runInNewContext(YAN + GIT, g); g.yanKur(c);
@@ -74,7 +74,7 @@ test("tas5 indirme ilerlemesi: yapışık çubuğun hemen üstünde okunur; büy
 });
 test("tas5 üst satır: tas4'ün taşıma betiği Görsel'de de çalışır, şeride karışmaz; iki dilde de sayfa yeni sürümleri yükler", () => {
   assert.ok(TS.includes("var GOR=b.dataset.studyo==='gorsel';")); assert.ok(TS.includes("if(GOR)return;"));
-  for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f64", "studyo-kurgu.js?v=f106", "tasarim-sahne.js?v=f6"]) assert.ok(h.includes(v), v);
+  for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f64", "studyo-kurgu.js?v=f107", "tasarim-sahne.js?v=f6"]) assert.ok(h.includes(v), v);
 });
 test("tas5 açılış + çerez bandı: yalnız bant açıkken sahne formun altına iner, konu alanı açıkta kalır; bant kapalıyken kural yok", () => {
   const b = B.slice(B.indexOf("@media (max-width:767px){"), B.indexOf("body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}"));
