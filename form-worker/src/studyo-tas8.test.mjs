@@ -102,3 +102,7 @@ test("tas8 ?v: değişen dosyaların sürümü TR + EN tek; değişmeyen ortak b
   }
   for (const s of ["index.html", "en/index.html"]) assert.deepEqual(v(oku(s), "tasarim-sahne.css"), ["tasarim-sahne.css?v=f3"], s);
 });
+test("tas8 yanında: Görsel'de ≥1024 indir menüsü açıkken sağ panelin üstünde; kapalıyken katman aynı", () => {
+  const ORT = GC.match(/@media \(min-width:1024px\)\{body\[data-studyo=gorsel\] #icerik#icerik #d-sonuc \.kr-sahne-k>\.kr-eylem:has\(\.kr-indir-menu:not\(\[hidden\]\)\)\{z-index:calc\(var\(--ck-z-ic\) \+ 1\)\}\}/);
+  assert.ok(ORT); assert.match(TS, /#d-sonuc \.kr-izgara>\.kr-panel\{[^}]*z-index:var\(--ck-z-ic\)/, "panelin katmanı değişmedi");
+});
