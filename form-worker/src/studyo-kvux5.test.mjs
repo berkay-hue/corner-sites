@@ -48,11 +48,11 @@ function ustDuzey(css, secici) {
   return der === 0;
 }
 
-test("AK-D1 (tas4) <1024: oynatıcı boyu ekranda kalan yerden; 360 px taban; tam ekran hariç", () => {
+test("AK-D1 (tas4) <1024: oynatıcı boyu ekranda kalan yerden; 140 px taban; tam ekran hariç", () => {
   const m = medya(VC, "@media (max-width:1023px)");
   const sar = V + ".st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam)", sec = sar + " .kr-cerceve";
   assert.ok(kural(m, sar).startsWith("--vd-yer:calc(var(--vd-boy) - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--vd-bant) - var(--s2));"));
-  assert.equal(kural(m, sec), "width:min(100%,max(360px,var(--vd-yer) - 92px,min(var(--vd-yer) - 52px,500px),min(var(--vd-yer),412px))*var(--kr-oran));margin-inline:auto");
+  assert.equal(kural(m, sec), "width:min(100%,max(130px,var(--vd-yer) - 92px,min(var(--vd-yer) - 52px,500px),min(var(--vd-yer),412px))*var(--kr-oran));margin-inline:auto");
   assert.ok(!ustDuzey(VC, sec), "yalnız medya içinde");
   /* ortak ≤860 kuralı ve tam ekran kuralı değişmez */
   assert.ok(KC.includes("@media (max-width:860px){\n  .kr-sahne-k{padding:var(--s3)}\n  .kr-cerceve{width:min(100%,calc(max(50vh,100vh - var(--s-px220)) * var(--kr-oran)));width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * var(--kr-oran)))}"));
@@ -198,7 +198,7 @@ test("kvux5 kapsam: kvux2/kvux3 kuralları yerinde; satır içi stil yok", () =>
 
 test("kvux5 ?v: studyo-video.css f33 video TR + EN; eski sürüm yok", () => {
   for (const [ad, h] of SAYFA) {
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f63">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-video.css?v=f65">'), ad);
     assert.equal((h.match(/studyo-video\.css\?v=/g) || []).length, 1, ad);
   }
 });
