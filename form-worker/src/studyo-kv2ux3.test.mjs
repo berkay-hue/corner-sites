@@ -9,6 +9,8 @@ import vm from "node:vm";
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const VC = oku("assets/studyo-video.css").replace(/\/\*[\s\S]*?\*\//g, ""), MD = oku("assets/studyo-medya.js"), KU = oku("assets/studyo-kurgu.js"), KB = oku("assets/studyo-kabuk.js");
+/* tas1: yeni kuruluşun kuralları ortak sahne katmanında */
+const TS = oku("assets/tasarim-sahne.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const HTML = { tr: oku("video.html"), en: oku("en/video.html") };
 const B = 'body[data-studyo="video"] #icerik #form ', IK = 'body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form ';
 const DUVAR = 'body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara';
@@ -51,9 +53,10 @@ test("bas 1.1) iki seçici dili: kısa seçenek bölmeli ray (Sektör dahil), a�
   const ray = B + ".st-acilir-ic .cip-sira:has(.cip:nth-of-type(5))";
   assert.match(kural(ray)[0], /background:var\(--sunken\)/); assert.match(kural(ray + " .cip label")[0], /background:transparent/);
   assert.match(kural(ray + " .cip input:checked+label")[0], /background:var\(--segment-secili\)/); assert.match(kural(ray + " .cip input:focus-visible+label")[0], /--odak-halka/);
-  const k = B + "#gorsel-secim .cip label";
-  assert.ok(kural(k).some((g) => /align-items:flex-start/.test(g) && /text-align:left/.test(g))); assert.ok(kural(k, "@media (min-width:480px) and (max-width:1023px)").some((g) => /grid-template-columns:24px/.test(g)));
-  assert.ok(kural(B + '#gorsel-secim:is([data-durum="kilit"],[data-durum="yok"]) .cip input[aria-disabled="true"]+label .vd-gorsel-ikon').includes("display:none"), "kilitte tek simge: kilit");
+  /* tas1: açıklamalı seçenek kutusuz: üstte şekil, altında ad + açıklama; seçili = dolu şekil/kalın ad + altta mürekkep çizgi */
+  assert.ok(TS.includes("#form #gorsel-secim .cip-sira .cip>label{padding:var(--ts-resim) 0 var(--s2);text-align:left}"));
+  assert.ok(TS.includes(":is(#oran-secim,#gorsel-secim) .cip-sira .cip>input:checked+label{border-bottom-color:var(--ink);background:none;box-shadow:none;font:var(--t-13-k)}"));
+  assert.ok(TS.includes(".cip>label>.vd-gorsel-ikon{display:none}"), "kilitte tek simge: kilit"); assert.ok(!/st-gorsel-kilit[^}]*display:none/.test(TS));
   for (const [dil, h] of Object.entries(HTML)) {
     const f = h.slice(h.indexOf('id="gorsel-secim"'), h.indexOf("</fieldset>", h.indexOf('id="gorsel-secim"')));
     assert.equal(f.split('class="ikon vd-gorsel-ikon"').length, 4, dil); assert.equal(f.split('class="st-gorsel-ad"').length, 4, dil); assert.equal(f.split('class="ikon st-gorsel-kilit"').length, 3, dil);
@@ -93,8 +96,8 @@ test("bas 2.1) örnek seçilince şerit kalır ve seçili okunur; kendi cümlend
     h.yaz("  "); assert.deepEqual(secili(h), []);
   }
   assert.doesNotMatch(kes(MD, "function videoForm()"), /ko\.value\s*=[^=]/, "bu işlev konuyu hiç değiştirmez");
-  assert.deepEqual(kural(IK.replace("#form ", '#form:has(#konu:not(:placeholder-shown)):not(:has(.vd-ornek-serit [aria-pressed="true"])) ') + ".vd-ornek-serit", DAR), ["display:none"]);
-  assert.deepEqual(kural('body[data-studyo="video"]:not([data-kip="kompakt"]):has(#konu:not(:placeholder-shown)):not(:has(#d-bos .st-ornek[aria-pressed="true"])) #icerik #d-bos .st-ornekler'), ["visibility:hidden"], "tuvaldeki örnekler de basılamaz, yeri kalır");
+  assert.deepEqual(kural(IK.replace("#form ", '#form:has(#konu:not(:placeholder-shown)):not(:has(.vd-ornek-serit [aria-pressed="true"])) ') + ".vd-ornek-serit"), ["display:none"], "tas1: her genişlikte");
+  assert.ok(TS.includes("#d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"), "tuvaldeki örnekler de basılamaz");
   assert.match(VC, /forced-colors:active\)\{body\[data-studyo="video"\] #icerik #form \.vd-ornek-kay>\.btn\[aria-pressed="true"\][^}]*Highlight/);
 });
 
@@ -133,12 +136,12 @@ test("bas 6.2) dar ekranda duvar varken form yerine tek satır; konu boşsa yaln
 test("yalnız Video: ortak studyo-medya.js Görsel'de bu işlevi çağırmaz; satır içi stil ve HTML dizesi yok; ?v TR + EN", () => {
   assert.equal(MD.split("videoForm()").length, 3); assert.match(MD, /if\(MOD==='video'&&form&&window\.MutationObserver\)videoForm\(\);/);
   assert.doesNotMatch(kes(MD, "function videoForm()"), /\.style\b|innerHTML|insertAdjacentHTML/);
-  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f57")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
+  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f58")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
   for (const p of ["gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-medya.js?v=ap29"), p); assert.ok(!h.includes("studyo-video.css"), p); }
 });
 
 test("bas 1.1: yüksek karşıtlıkta seçili kartın simgesi ve seçili Sektör bölmesi okunur (Highlight / HighlightText)", () => {
   const f = VC.slice(VC.lastIndexOf("@media (forced-colors:active)"));
-  assert.ok(f.includes('#gorsel-secim .cip input:checked+label .ikon{color:HighlightText}'));
+  assert.ok(TS.slice(TS.lastIndexOf("@media (forced-colors:active)")).includes(":is(#oran-secim,#gorsel-secim) .cip-sira .cip>input:checked+label{border-bottom:3px solid Highlight;background:Canvas}"), "tas1: seçili 3 px Highlight çizgi");
   assert.match(f, /\.cip-sira:has\(\.cip:nth-of-type\(5\)\) \.cip input:checked\+label\{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText/);
 });

@@ -277,10 +277,10 @@ test("liAnlik/liAyni: kurgunun hâli metin + nesne başvurusu; aynı hâl eşit,
 });
 
 /* ---------- studyo-video.css ---------- */
-test("VC: eski .kr-aktar kart kuralı yok; ızgarada durum bloğu 3. satır (eylemin altı), şerit 4.; uyarı/WebM kutusunda kit renkleri; kayıt sürerken süre bilgisi gizli", () => {
+test("VC: eski .kr-aktar kart kuralı yok; tas1: durum bloğu sağ panelin altında, şerit solda; uyarı/WebM kutusunda kit renkleri; kayıt sürerken süre bilgisi gizli", () => {
   assert.ok(!/\.kr-sahne-k \.kr-aktar\{/.test(VC) && !/\.kr-sahne-k>\.kr-aktar\{/.test(VC), "eski kart kuralı kalktı");
-  assert.ok(VC.includes('  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-aktar-durum{grid-row:3}\n'));
-  assert.match(VC, /\n  body\[data-studyo="video"\] #icerik \.st-onizle \.kr-sahne-k>\.kr-serit\{[^}]*;grid-row:4\}/);
+  assert.ok(oku("assets/tasarim-sahne.css").includes(".kr-sahne-k>.kr-aktar-durum{grid-area:4/3;"));
+  assert.ok(oku("assets/tasarim-sahne.css").includes(".kr-sahne-k>.kr-serit{grid-area:1/1/-1/2;"));
   assert.ok(!VC.includes(".kr-sahne-k>.kr-serit{grid-row:3}") && !VC.includes(".kr-sahne-k>.kr-aktar{grid-row:4}"));
   assert.ok(VC.includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>:is(.kr-aktar-uyari,.kr-webm-uyari){--ink:var(--ck-fg);--ink2:var(--ck-fg-2);--line:var(--ck-line-strong);--yuzey-hover:var(--ck-hover);--ck-focus:var(--ck-fg);--focus:var(--ck-focus)}'));
   assert.ok(VC.includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-aktar-bilgi:has(~.kr-kayit:not([hidden])){display:none}'));
@@ -319,8 +319,8 @@ const HTML = { "video.html": 1, "en/video.html": 1, "gorsel.html": 0, "en/visual
 test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-video.css f35 (Video); eski sürüm hiçbir yerde kalmadı", () => {
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
-    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f102\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f50\""), h + " ek");
-    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f57\""), h + " vc");
+    assert.ok(s.includes("/assets/studyo-kurgu.js?v=f102\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f51\""), h + " ek");
+    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f58\""), h + " vc");
   }
   const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;
   const gez = (d) => readdirSync(new URL(d, kok), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));

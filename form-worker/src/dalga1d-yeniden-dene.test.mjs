@@ -95,7 +95,7 @@ const V = {
   "studyo-blog-yayin.js": ["f20", "f21", "f22"],
   "studyo-blog.js": ["f41", "f42", "f43"],
   "studyo-kabuk.js": ["f80", "f81", "f82"],
-  "studyo-kurgu-ek.js": ["f48", "f49", "f50"],
+  "studyo-kurgu-ek.js": ["f49", "f50", "f51"],
   "studyo-kurgu-ses.js": ["f19", "f20", "f21"],
   "studyo-kurgu-yayin.js": ["f53", "f54", "f55"],
   "studyo-kurgu.js": ["f100", "f101", "f102"],

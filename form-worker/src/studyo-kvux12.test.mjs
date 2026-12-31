@@ -55,7 +55,7 @@ test("GR-C6: şerit koyu sahne kartında; --ink / --bg orada sahne belirteçleri
   assert.ok(i >= 0 && j > i, "şerit sahne kartından sonra kurulur");
   assert.ok(KU.slice(j, KU.indexOf("\n", j)).includes("k.appendChild(sr)"), "şerit sahne kartına eklenir");
   const VC = temiz(oku("assets/studyo-video.css")), GC = temiz(oku("assets/studyo-gorsel.css"));
-  const v = kural(VC, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k'), g = kural(GC, "body[data-studyo=gorsel] .st-onizle .kr-sahne-k");
+  const v = kural(VC, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>:is(.kr-sahne-ust,.kr-serit,.kr-oyn-sar)'), g = kural(GC, "body[data-studyo=gorsel] .st-onizle .kr-sahne-k");
   for (const r of [v, g]) { assert.match(r, /--ink:var\(--sahne-ink\)/); assert.match(r, /--bg:var\(--sahne-bg\)/); assert.match(r, /background:var\(--sahne-bg\)/); }
 });
 

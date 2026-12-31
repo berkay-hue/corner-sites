@@ -35,6 +35,8 @@ S.kurguEk=function(ctx){
 var $=ctx.$,AZ=ctx.AZ,EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,boyut=ctx.boyut,d=ctx.d,dby=ctx.dby,denemeDurum=ctx.denemeDurum,dugme=ctx.dugme,el=ctx.el,guncelle=ctx.guncelle,ikon=ctx.ikon,
 ipucuVer=ctx.ipucuVer,kaynakMetni=ctx.kaynakMetni,listeKur=ctx.listeKur,nedenP=ctx.nedenP,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,sahneyeGit=ctx.sahneyeGit,
 slaytGit=ctx.slaytGit,stokVar=ctx.stokVar,tekil=ctx.tekil,vidBirak=ctx.vidBirak;
+/* tas1: yeni video taslağının varsayılan paleti krem. Taslakta kayıtlı palet kimliği ("marka" dahil) aynen okunur; gönderi ve blog motor varsayılanında kalır */
+if(VID&&window.SmcMotor)window.SmcMotor.templates.forEach(function(t){if(t.id==='kinetik')t.palette='krem'});
 /* ---- dışa aktarma ---- */
 /* gkux9 (AK-A3-1, AK-A5-1, GR-A5-1): İndir seçenekleri tek listede. Ana tık listenin ilki, ▾ menüsü geri kalanı (aynı sırayla).
    gkux17 (K2): Tümü (PDF) listenin başında: ana tık o ("İndir" + rozet "PDF", ad indirYaz'da), "Tüm slaytlar (PNG)" ve "Bu slayt (PNG)" menüde;
@@ -590,8 +592,10 @@ function ornekProje(){
     scenes:sc.map(function(x){return {text:x[0],sub:x[1],secs:VID?x[2]:0}})};
 }
 function ornekKur(){
-  var bos=$('#d-bos'),Mo=window.SmcMotor;if(!bos||!Mo||bos.querySelector('.kr-ornek'))return;
-  if(!ctx.M)ctx.M=Mo;var p=ornekProje(),a=Mo.aspects[p.aspect];
+  var bos=$('#d-bos'),Mo=window.SmcMotor;if(!bos||!Mo)return;if(!ctx.M)ctx.M=Mo;
+  /* tas1: video sayfasında örnek, canlı sahnedir (tasarim-sahne.js); ikinci örnek kart kurulmaz */
+  if(bos.querySelector('.kr-ornek,.ts-sahne'))return;
+  var p=ornekProje(),a=Mo.aspects[p.aspect];
   bos.classList.add('kr-bos');
   var fig=el('figure','kr-ornek');
   var cer=el('div','kr-ornek-cerceve');cer.style.setProperty('--kr-oran',String(a[0]/a[1]));

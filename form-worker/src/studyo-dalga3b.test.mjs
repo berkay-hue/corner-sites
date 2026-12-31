@@ -7,6 +7,8 @@ import vm from "node:vm";
 const KOK = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, KOK), "utf8");
 const HAM = oku("assets/studyo-video.css"), VC = HAM.replace(/\/\*[\s\S]*?\*\//g, "");
+/* tas1: yeni kuruluşun kuralları ortak sahne katmanında */
+const TS = oku("assets/tasarim-sahne.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const KSU = oku("assets/kurgu-ses-ui.js"), KSK = oku("assets/studyo-kurgu-ses.js"), KU = oku("assets/studyo-kurgu.js");
 const V = 'body[data-studyo="video"]', SK = `${V} #icerik .st-onizle .kr-sahne-k`;
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,28 +30,28 @@ test("madde 1: ≤389 denetim düzeni body altındaki tam ekran diyaloğunda da 
   assert.ok(KU.includes("kr-buyut-dlg"), "yedek diyalog duruyor");
 });
 
-test("madde 2: 601–1023 tek sütunda oynatıcı ekran yüksekliğine göre küçülür; ≤600 ve iki sütun kuralı aynı", () => {
+test("madde 2: 601–1023 tek sütunda oynatıcı ekran yüksekliğine göre küçülür; tas1: ≥1024'te çerçeve sahnenin kalan boyuna sığar", () => {
   const b = bloklar(VC, "@media (min-width:601px) and (max-width:1023px)").filter((x) => x.includes("--kr-pay"));
   assert.equal(b.length, 1);
   assert.match(b[0], /@container kr \(max-width:899\.98px\)\{/);
   assert.ok(b[0].includes(`${SK} .kr-oyn-sar:not(.kr-tam) .kr-cerceve{--kr-pay:`));
   assert.match(b[0], /width:min\(100%,calc\(max\(360px,100vh - [^;]*\);width:min\(100%,calc\(max\(360px,100svh - /, "svh bilmeyen tarayıcıya vh yedeği");
-  assert.ok(VC.includes(`${SK} .kr-cerceve{--kr-pay:300px}`));
+  assert.ok(TS.includes(".kr-oyn-sar:not(.kr-tam)>.kr-cerceve{width:min(100cqw,(100cqh - 60px)*var(--kr-oran,.5625));"), "kumanda satırı düşülür");
 });
 
 test("madde 3: tuval klavye odağında halka çerçeve gölgesinin altında kalmaz; forced-colors'ta outline", () => {
   const taban = VC.indexOf(`${SK} .kr-cerceve{border-radius`), halka = VC.indexOf(`${SK} .kr-cerceve:has(.kr-tuval:focus-visible){box-shadow:var(--odak-halka)`);
   assert.ok(taban >= 0 && halka > taban);
+  assert.ok(TS.includes(".kr-oyn-sar:not(.kr-tam)>.kr-cerceve:has(.kr-tuval:focus-visible){box-shadow:var(--odak-halka)}"), "≥1024: gölgesiz çerçevede de halka");
   assert.ok(bloklar(VC, "@media (forced-colors:active)").some((b) => b.includes(`${V} .kr-cerceve:has(.kr-tuval:focus-visible){outline:var(--odak-kalin) solid Highlight`)));
 });
 
-test("madde 4: 8+ sahnede sütun artar, kare küçülür; ≤7 kuralları aynı", () => {
-  const g = bloklar(VC, "@container kr (min-width:900px)").join("\n");
-  const s = (o, n) => `${SK}:has(.kr-cerceve[data-aspect="${o}"])>.kr-serit:has(>li:nth-child(${n}))`;
-  assert.ok(g.includes(`${SK}>.kr-serit:has(>li:nth-child(11)){--kr-sutun:6}`));
-  for (const [o, n, k] of [["4:5", 8, 5], ["4:5", 11, 6], ["1:1", 8, 5], ["16:9", 8, 3]]) assert.ok(g.includes(`${s(o, n)}{--kr-sutun:${k}}`), `${o} ${n}`);
-  for (const k of [`:has(>li:nth-child(5)){--kr-sutun:3}`, `:has(>li:nth-child(7)){--kr-sutun:4}`, `:has(>li:nth-child(9)){--kr-sutun:5}`]) assert.ok(g.includes(`${SK}>.kr-serit${k}`), k);
-  assert.ok(!/nth-child\([1-7]\)\)[^{]*\.kr-kare\{/.test(g), "7 ve altı sahnede kare boyu değişmez");
+test("madde 4 (tas1): şerit solda tek sütun; sahne arttıkça kare küçülür, 8'den sonra sütun kendi içinde kayar", () => {
+  const i = TS.indexOf(".kr-sahne-k>.kr-serit{"), k = TS.slice(i, TS.indexOf("}", i));
+  assert.ok(i > 0); assert.match(k, /flex-flow:column nowrap/); assert.match(k, /overflow:hidden auto/);
+  assert.ok(TS.includes("height:min(153px,(100dvh - 300px)/var(--ts-n,7))"));
+  for (const n of [5, 6, 7, 8]) assert.ok(TS.includes(`#d-sonuc .kr-serit:has(>li:nth-child(${n})){--ts-n:${n}}`), String(n));
+  assert.ok(!VC.includes("--kr-sutun"), "sarmalı ızgara kalktı");
 });
 
 /* ---------- madde 5: ses bitince tek duyuru ---------- */
@@ -142,7 +144,7 @@ test("madde 5: sonraki değişiklikte ipucu yine okunur (canlı bölge kapalı k
 });
 
 test("?v: dalga3b dosyaları TR ve EN sayfalarda yeni sürümde", () => {
-  for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f57"), p); assert.ok(!h.includes("studyo-video.css?v=f54"), p); }
+  for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.ok(h.includes("studyo-video.css?v=f58"), p); assert.ok(!h.includes("studyo-video.css?v=f54"), p); }
   for (const p of ["video.html", "en/video.html", "gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-kurgu.js?v=f102") && h.includes("studyo-kurgu-ses.js?v=f21"), p); assert.ok(!/studyo-kurgu\.js\?v=f9[23]|studyo-kurgu-ses\.js\?v=f(19|20)/.test(h), p); }
   assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'"));
 });

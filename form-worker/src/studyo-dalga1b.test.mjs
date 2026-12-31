@@ -41,9 +41,9 @@ test("1) eski yer korunur: klavye açıkken (≤500 px), kompakt kipte, kilitli 
   assert.match(SC, /\.st-toast\{[^}]*bottom:calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\)/, "studyo.css'teki genel yer aynen");
 });
 
-test('2) "Bir örnekle dene" yazıldığı gibi görünür (büyük harfe çevrilmez), metin TR + EN aynen', () => {
-  const k = VC.match(/\nbody\[data-studyo="video"\] #icerik #d-bos \.st-ornekler-ad\{([^}]*)\}/)[1];
-  assert.match(k, /text-transform:none/); assert.match(k, /letter-spacing:0/); assert.doesNotMatch(k, /uppercase/);
+test('2) tas1: örnekler konu alanının altında (tek yerde görünür); tuvaldeki listenin metni TR + EN aynen, büyük harfe çeviren kural yok', () => {
+  assert.ok(oku("assets/tasarim-sahne.css").includes("#d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"));
+  assert.doesNotMatch(VC, /st-ornekler-ad[^}]*uppercase/);
   assert.match(oku("video.html"), /st-ornekler-ad"[^>]*>Bir örnekle dene</); assert.match(oku("en/video.html"), /st-ornekler-ad"[^>]*>Try an example</);
 });
 
@@ -53,7 +53,7 @@ test('3) "devamı" dokunma alanı 44 px; satır içi kalır, satır boyu değiş
   for (const p of ['content:""', "position:absolute", "top:50%", "left:50%", "width:max(100%,var(--dokunma))", "height:var(--dokunma)", "transform:translate(-50%,-50%)"]) assert.ok(a.includes(p), p);
 });
 
-test("?v: studyo-video.css f57, studyo-araclar.css f17 (TR + EN), eskisi kalmadı", () => {
-  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f57"), 1, h); assert.equal(say(t, "studyo-video.css?v=f53"), 0, h); }
+test("?v: studyo-video.css f58, studyo-araclar.css f17 (TR + EN), eskisi kalmadı", () => {
+  for (const h of ["video.html", "en/video.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-video.css?v=f58"), 1, h); assert.equal(say(t, "studyo-video.css?v=f53"), 0, h); }
   for (const h of ["reels-kanca-uretici.html", "instagram-aciklama-uretici.html", "en/reels-hook-generator.html", "en/instagram-caption-generator.html"]) { const t = oku(h); assert.equal(say(t, "/assets/studyo-araclar.css?v=f17"), 1, h); assert.equal(say(t, "studyo-araclar.css?v=f16"), 0, h); }
 });

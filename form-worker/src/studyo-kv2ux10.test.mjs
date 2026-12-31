@@ -1,6 +1,6 @@
 // kv2ux10 · Bekleme iskeleti ve iç temizlik (video.html + en/video.html + studyo-video.css; JS ve sunucu değişmez):
 // iskelet sonuca benzer (seçilen oranda bir kare + dört sahne satırı, aşama listesi yok); konu hatası görünürken ipucu gizli, sayaç sağda;
-// tekrar eden kurallar birleşti; dosya boyunun tavanı temizlik testinde. ?v: studyo-video.css f57.
+// tekrar eden kurallar birleşti; dosya boyunun tavanı temizlik testinde. ?v: studyo-video.css f58.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -62,10 +62,10 @@ test("temizlik: birleşen kurallar tek yerde, dosya boyu 83700 baytı aşmaz (da
   assert.ok(Buffer.byteLength(HAM) <= 83700, String(Buffer.byteLength(HAM)));
   for (const s of ["#d-hata>h2", "#d-duvar>h2", "#d-hata .st-hata-alt", "#d-yuk .st-yuk-ust", "#form :is(.st-ornek-acik,.st-kvkk)"]) assert.equal(say(VC, `\n${V} #icerik ${s}{`), 1, s);
   assert.equal(say(VC, `\n${V} #icerik #d-sonuc .st-sonuc-ust{`), 1);
-  assert.match(VC, /\.kr-sahne-k>\.kr-serit\{--kr-sutun:2;display:grid;[^}]*;grid-row:4\}/);
+  assert.ok(!VC.includes("--kr-sutun"), "tas1: sarmalı şerit ızgarası kalktı (şerit tasarim-sahne.css'te tek sütun)");
   assert.match(VC, /#d-sonuc \.st-sonuc-ust\{display:flex;flex-flow:row wrap;[^}]*gap:var\(--s1\) var\(--s3\);--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\);/);
 });
 
-test("?v: studyo-video.css f57 TR + EN; eski sürüm yok", () => {
-  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f57"], ad);
+test("?v: studyo-video.css f58 TR + EN; eski sürüm yok", () => {
+  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f58"], ad);
 });

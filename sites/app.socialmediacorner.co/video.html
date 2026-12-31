@@ -34,7 +34,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f62">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
 <link rel="stylesheet" href="/assets/studyo-kurgu.css?v=f43">
-<link rel="stylesheet" href="/assets/studyo-video.css?v=f57">
+<link rel="stylesheet" href="/assets/studyo-video.css?v=f58">
+<link rel="stylesheet" href="/assets/tasarim-sahne.css?v=f2">
 </head>
 <body data-studyo="video">
 <script src="/assets/panel.js?v=f30" async></script>
@@ -80,7 +81,7 @@
             <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Muhasebe yazılımında ay sonu kapanışı 3 adımda">Ay sonu kapanışı 3 adımda</button>
           </div>
         </div>
-        <fieldset class="cipler">
+        <fieldset class="cipler" id="ts-sure">
           <legend class="st-etiket">Süre</legend>
           <div class="cip-sira st-bolum">
             <span class="cip"><input type="radio" name="length" id="u-15" value="15"><label for="u-15">15 sn<small>kısa kanca</small></label></span>
@@ -161,6 +162,17 @@
       </form>
       <div class="st-onizle" aria-label="Önizleme">
         <div class="st-yuzey st-durum-k" id="d-bos">
+          <section class="ts-sahne" id="ts-sahne" data-tur="video" aria-label="Canlı önizleme">
+            <div class="ts-ust"><span class="ts-etiket">Örnek</span><span class="ts-not"></span></div>
+            <ol class="ts-serit" aria-label="Sahneler"></ol>
+            <div class="ts-tuval-sar"><canvas class="ts-tuval" role="img" aria-label="Örnek önizleme"></canvas></div>
+            <div class="ts-alt">
+              <button type="button" class="ts-oynat" aria-label="Örneği oynat"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ts-i-oyn" d="M8 5v14l11-7z"/><path class="ts-i-dur" d="M8 5v14M16 5v14"/></svg></button>
+              <button type="button" class="ts-yon" data-yon="-1" aria-label="Önceki sahne"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <button type="button" class="ts-yon" data-yon="1" aria-label="Sonraki sahne"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>
+              <div class="ts-cizgi" aria-hidden="true"></div><span class="ts-saat"></span>
+            </div>
+          </section>
           <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></span>
           <h2>Video taslağın burada görünecek</h2>
           <p>Sahneleri, sürelerini ve gönderi açıklamasını yazarız; sen düzenler, videoyu indirir ya da paylaşırsın.</p>
@@ -402,8 +414,9 @@
 <script src="/assets/ust-hesap.js?v=f58" defer></script>
 <script src="/assets/studyo-medya.js?v=ap29" defer></script>
 <script src="/assets/studyo-motor.js?v=f12" defer></script>
+<script src="/assets/tasarim-sahne.js?v=f2" defer></script>
 <script src="/assets/studyo-kurgu-ses.js?v=f21" defer></script>
-<script src="/assets/studyo-kurgu-ek.js?v=f50" defer></script>
+<script src="/assets/studyo-kurgu-ek.js?v=f51" defer></script>
 <script src="/assets/studyo-kurgu.js?v=f102" defer></script>
 <script src="/assets/aivideo-platform.js?v=f2" defer></script>
 <script src="/assets/studyo-kurgu-yayin.js?v=f55" defer></script>

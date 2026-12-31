@@ -59,7 +59,7 @@ test("C2 (O7): sahnede pasif düğme düz kenarlı; kilitli seçenek (.cip / .kr
   assert.ok(VC.includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .btn:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]):not(.cip *){border-style:solid}'));
   // genel pasif kural (kesik) kabukta aynı; sahne kuralı yalnız .btn'yi ve yalnız .kr-sahne-k'yi kapsar
   assert.match(SC, /\.btn:disabled,\.btn\[aria-disabled="true"\]:not\(\[aria-busy="true"\]\)\{background:var\(--disabled-alan,var\(--sunken\)\);border-color:var\(--line\);border-style:dashed;/);
-  assert.match(VC, /#gorsel-secim \.cip input\[aria-disabled="true"\]\+label\{border-style:dashed;/);
+  assert.ok(oku("assets/tasarim-sahne.css").includes("#gorsel-secim .cip>input[aria-disabled=true]+label{border-bottom:2px dashed var(--edge);color:var(--ink2)}"), "tas1: kilitli seçenekte kesik alt çizgi");
   assert.match(yorumsuz(oku("assets/studyo-kurgu.css")), /\.kr-gorsel-kilit\{[^}]*border:1px dashed var\(--line\)/);
   assert.equal((VC.match(/border-style:solid/g) || []).length, 1, "düz kenar kuralı tek");
   // yüksek karşıtlık: kesik çizgi gidince pasif işareti GrayText (studyo-kurgu.css .kr-ikon-d kalıbı)
@@ -131,7 +131,7 @@ test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-vi
     const h = readFileSync(p, "utf8");
     const t = h.match(/\/assets\/tokens\.css\?v=[a-z0-9]+/g) || [], v = h.match(/\/assets\/studyo-video\.css\?v=[a-z0-9]+/g) || [];
     if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f21"], p); tk++; }
-    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f57"], p); vd++; }
+    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f58"], p); vd++; }
   }
   assert.ok(tk >= 58, "tokens.css " + tk);
   assert.equal(vd, 2);
