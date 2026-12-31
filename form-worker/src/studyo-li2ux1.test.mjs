@@ -79,7 +79,7 @@ test('Medya listesi: formda ≤1023 2 satır, geniş ekranda ve pencerede 4; giz
 
 test('Dar ekran: (tas3) açılışta örnek gönderi formun üstünde; liste doluyken hazır konu çipleri gizli', () => {
   assert.ok(!/\.st-onizle:has\(>#d-bos:not\(\[hidden\]\)\)\{display:none\}/.test(CSS), 'tas3: açılış önizlemesi gizlenmez');
-  assert.ok(CSS.includes('#icerik#icerik:has(#d-bos:not([hidden])) .st-izgara>.st-onizle{order:-1;padding:0;background:var(--ck-surface-3)}'));
+  assert.ok(CSS.includes('#icerik#icerik:not(:has(#d-bos[hidden])) .st-izgara>.st-onizle{order:-1;min-height:var(--lk-sahne-boy);padding:0;background:var(--ck-surface-3)}'));
   assert.ok(CSS.includes('@media (max-width:1023px){#form:has(#li-mk:not([hidden]) #li-mk-sec:not([hidden]) #li-mk-liste:not([hidden])) .li-ornek-sira{display:none}}'), 'seçim yapılınca seçici kapanır: çipler geri gelir');
   for (const [ad, s] of SAYFA) assert.match(s, /id="li-mk-sec">[\s\S]*?id="li-mk-liste"[\s\S]*?id="li-mk-dosya"/, ad + ': liste seçicinin içinde');
 });
