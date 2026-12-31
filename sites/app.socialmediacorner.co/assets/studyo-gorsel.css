@@ -684,14 +684,13 @@ body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-kontrol>.kr-saat{flex:1 1 a
 body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
 @media (max-width:1023px){
   /* --gt-bant: açık çerez bandı; --cerez-h bu sayfada banttan 24px yüksek (studyo-kurgu.js). --gt-ser: şerit karesinin boyu */
-  body[data-studyo=gorsel]{--gt-boy:100vh;--gt-bar:68px;--gt-not:28px;--gt-ser:84px;--gt-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px));--gt-bant:max(0px,var(--cerez-h,0px) - 24px);
+  body[data-studyo=gorsel]{--gt-boy:100vh;--gt-bar:68px;--gt-not:44px;--gt-ser:84px;--gt-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px));--gt-bant:max(0px,var(--cerez-h,0px) - 24px);
     --gt-yer:calc(var(--gt-boy) - var(--st-ust,48px) - var(--brif-h,49px) - var(--gt-not) - var(--gt-bar) - var(--gt-dip) - var(--gt-bant) - var(--s2));
     /* slaytın boyu: önce kumanda ve şerit de sığar; kısa ekranda önce şerit, sonra kumanda aşağıda kalır */
     --gt-slayt:max(200px,var(--gt-yer) - 64px - var(--gt-ser),min(var(--gt-yer) - 52px,320px),min(var(--gt-yer),240px))}
   @supports (height:1svh){body[data-studyo=gorsel]{--gt-boy:100svh}}
   @media (min-width:861px){body[data-studyo=gorsel]{--gt-dip:env(safe-area-inset-bottom,0px);--gt-ray:var(--kb-ray)}}
-  @media (max-width:389px){body[data-studyo=gorsel]{--gt-not:40px}}
-  @media (max-width:559px){body[data-studyo=gorsel]:has(#kayit-avpt:not([hidden])){--gt-not:40px}}
+  @media (max-width:359px){body[data-studyo=gorsel]{--gt-not:40px}}
   @media (max-height:800px){body[data-studyo=gorsel]{--gt-ser:64px}}
 
   /* üst satır */
@@ -780,8 +779,9 @@ body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
   body[data-studyo=gorsel] #icerik#icerik .kr-sahneler:not(.kr-katli){gap:0}
   body[data-studyo=gorsel] #icerik#icerik .kr-sahneler:not(.kr-katli)>.kr-sahne-o{padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 }
+/* en dar telefon: kayıt satırında "Geçmişi aç" varken Geçmiş simgesi yer tutmaz; satır yoksa simge kalır */
 @media (max-width:359px){
-  body[data-studyo=gorsel] #icerik#icerik:has(#d-sonuc:not([hidden])) .vd-gecmis,body[data-studyo=gorsel] #icerik#icerik .kr-sahne-k>.kr-eylem .kr-indir-ek,body[data-studyo=gorsel] #icerik#icerik .kr-sahne-k>.kr-eylem>.kr-yayin-git>.ikon{display:none}
+  body[data-studyo=gorsel] #icerik#icerik:has(#d-sonuc:not([hidden]) #kayit-bilgi:not([hidden])>a) .vd-gecmis,body[data-studyo=gorsel] #icerik#icerik .kr-sahne-k>.kr-eylem .kr-indir-ek,body[data-studyo=gorsel] #icerik#icerik .kr-sahne-k>.kr-eylem>.kr-yayin-git>.ikon{display:none}
 }
 /* 320'nin %200 yakınlaştırması: konu kendi satırında, düğmeler altında */
 @media (max-width:259px){
