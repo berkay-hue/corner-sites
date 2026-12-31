@@ -55,7 +55,7 @@ test("GR-C6: şerit koyu sahne kartında; --ink / --bg orada sahne belirteçleri
   assert.ok(i >= 0 && j > i, "şerit sahne kartından sonra kurulur");
   assert.ok(KU.slice(j, KU.indexOf("\n", j)).includes("k.appendChild(sr)"), "şerit sahne kartına eklenir");
   const VC = temiz(oku("assets/studyo-video.css")), GC = temiz(oku("assets/studyo-gorsel.css"));
-  const v = kural(VC, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>:is(.kr-sahne-ust,.kr-serit,.kr-oyn-sar)'), g = kural(GC, "body[data-studyo=gorsel] .st-onizle .kr-sahne-k");
+  const v = kural(VC, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>:is(.kr-sahne-ust,.kr-serit,.kr-oyn-sar)'), g = kural(GC, "body[data-studyo=gorsel] .kr-oyn-sar.kr-tam,\nbody[data-studyo=gorsel] .kr-buyut-dlg"); /* tas2: Görsel'de koyu sahne yalnız tam ekranda; sayfada şerit açık zeminde */
   for (const r of [v, g]) { assert.match(r, /--ink:var\(--sahne-ink\)/); assert.match(r, /--bg:var\(--sahne-bg\)/); assert.match(r, /background:var\(--sahne-bg\)/); }
 });
 
@@ -98,7 +98,7 @@ test("kvux10 / kvux6 kuralları korunur", () => {
 test("kvux12 ?v: studyo-kurgu.css f25 (Video + Görsel, TR + EN); eski f23 / f24 yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f43"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f44"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f23") && !h.includes("studyo-kurgu.css?v=f24"), p);
   }
 });

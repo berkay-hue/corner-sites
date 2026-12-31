@@ -41,7 +41,7 @@ test("1) iki sayfada betik giris-kapisi.js'ten hemen sonra, gövdeden önce ve e
     assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f6"><\/script>/, ad);
     assert.equal(h.split("studyo-gorsel-erken.js").length, 2, ad);
     assert.ok(h.indexOf("studyo-gorsel-erken.js") < h.indexOf("<body"), ad);
-    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f58"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-7]"|studyo-gorsel-erken\.js\?v=f[1-5]"/.test(h), ad);
+    assert.ok(h.includes('/assets/studyo-gorsel.css?v=f60"'), ad); assert.ok(!/studyo-gorsel\.css\?v=f2[0-7]"|studyo-gorsel-erken\.js\?v=f[1-5]"/.test(h), ad);
     /* duvar formdan sonraki .st-onizle'nin doğrudan çocuğu ve gizli başlar: iskelet kuralı buna dayanır */
     assert.match(h, /class="st-yuzey st-durum-k" id="d-duvar" hidden/, ad);
   }
@@ -109,7 +109,10 @@ test("7) yer yalnız <1024 px'te ve işaret varken ayrılır; son yerleşimin gk
   const bizim = parca.filter((p) => p.includes("data-gs-duvar"));
   assert.ok(bizim.length >= 5);
   for (const p of bizim) assert.match(p.slice(0, p.indexOf("{")), /max-width:(1023|379|349)px/);
-  assert.equal(bizim.join("").split("data-gs-duvar").length, D.split("data-gs-duvar").length, "medya sorgusu dışında kural yok");
+  /* tas2: tek istisna, hak bitmişken örnek sahnenin her genişlikte gizlenmesi */
+  let dis = D; for (const p of parca) dis = dis.replace(p, "");
+  const disK = dis.split("}").filter((r) => r.includes("data-gs-duvar")).map((r) => r.trim());
+  assert.equal(disK.length, 1); assert.match(disK[0], /^html\[data-gs-duvar\][^{]*#d-bos\{display:none$/);
   /* gk2ux1: ilk blok artık "boş önizleme <1024'te yok" kuralının :not([data-gs-duvar]) dışlaması; iskelet kuralları kendi bloğunda */
   const b = bizim.find((p) => p.includes("--gs-duvar-h")); assert.ok(b);
   assert.match(b, /\.st-onizle:has\(>#d-duvar\[hidden\]\)\{order:-1;position:relative\}/);

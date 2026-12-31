@@ -269,7 +269,6 @@ test("3) Görsel'de alttaki satır boş ve gizli, İndir ona bağlanmaz; Video'n
 test("4) Görsel örnek etiketleri Video ile aynı biçimde: büyük harf ve mono yok", () => {
   const kural = (s) => { const i = GC.indexOf(s + "{"); assert.ok(i >= 0, s); return GC.slice(i, GC.indexOf("}", i)); };
   assert.ok(kural("#form .gs-ornek-ad").includes("font:var(--t-13-o)"));
-  const b = kural("#d-bos .st-ornekler-ad"); assert.ok(b.includes("var(--govde)") && b.includes("text-transform:none") && b.includes("letter-spacing:0"));
   assert.doesNotMatch(GC, /(gs-ornek-ad|st-ornekler-ad)[^{}]*\{[^}]*(uppercase|--mono)/);
 });
 
@@ -280,7 +279,7 @@ test("5) EN metinlerde tek yazım 'color'", () => {
 
 /* ---------- ?v ---------- */
 test("?v: değişen dosyalar yükleyen her sayfada tek ve yeni sürümle", () => {
-  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", ["gorsel", "video", "editor", "ai-video", "en/visual", "en/video", "en/editor", "en/ai-video"]], ["studyo-kurgu.js", "f102", ["gorsel", "video", "en/visual", "en/video"]], ["studyo-gorsel.css", "f58", ["gorsel", "en/visual"]]])
+  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", ["gorsel", "video", "editor", "ai-video", "en/visual", "en/video", "en/editor", "en/ai-video"]], ["studyo-kurgu.js", "f104", ["gorsel", "video", "en/visual", "en/video"]], ["studyo-gorsel.css", "f60", ["gorsel", "en/visual"]]])
     for (const p of sayfa) { const l = oku(p + ".html").match(new RegExp("/" + f.replace(".", "\\.") + "\\?v=\\w+", "g")); assert.deepEqual([...new Set(l)], [`/${f}?v=${v}`], p); }
   assert.match(KU, /'kurgu-degis\.js':'f29'/);
 });

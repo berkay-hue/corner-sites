@@ -161,14 +161,15 @@ test("kvux10 kapsam: Görsel'de kurulan öğeler değişmez — kaydırıcı, ka
   assert.ok(islev(KU, "gorselSatir0").startsWith("function gorselSatir0(s,i){\n  if(VID)return medyaSatir(s,i);"));
   /* değişen kurallar Görsel'e özgü değil; Görsel'in kendi stil dosyası bu sınıflara dokunmaz */
   const GC = temiz(oku("assets/studyo-gorsel.css"));
-  for (const c of [".kr-kaydir", ".kr-kayit", ".kr-yuzde", ".kr-ses-kutu", ".kr-ses-ac", ".kr-sn-l", ".kr-medya-renk"]) assert.ok(!GC.includes(c), c);
+  assert.deepEqual(GC.split("}").filter((r) => r.includes(".kr-kaydir")).map((r) => r.slice(r.indexOf("{") + 1)), ["--accent:var(--ink);--accent-isaret:var(--ink)"], "tas2: yalnız rengi nötr, ölçüsüne dokunmaz");
+  for (const c of [".kr-kayit", ".kr-yuzde", ".kr-ses-kutu", ".kr-ses-ac", ".kr-sn-l", ".kr-medya-renk"]) assert.ok(!GC.includes(c), c);
 });
 
 test("kvux10 ?v: studyo-kurgu.css f23, studyo-kurgu.js f51 (Video + Görsel, TR + EN); eski sürüm yok", () => {
   for (const p of SAYFA) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f43"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f102"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f44"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f104"], p);
     assert.ok(!h.includes("studyo-kurgu.css?v=f22") && !h.includes("studyo-kurgu.js?v=f50"), p);
   }
 });

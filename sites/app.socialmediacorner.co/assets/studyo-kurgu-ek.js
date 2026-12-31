@@ -1,4 +1,4 @@
-/* Stüdyo · Kurgu — ek bölümler: dışa aktarma düğmeleri, marka alanları, sahne taşı/sil, örnek kurgu
+/* Stüdyo · Kurgu — ek bölümler: dışa aktarma düğmeleri, marka alanları, sahne taşı/sil
    (Faz 9'da studyo-kurgu.js'ten ayrıldı). Kurgu'dan önce defer yüklenir; kurgu S.kurguEk(ctx) ile çağırır.
    Faz 11: aktarma işi, görsel değiştir penceresi ve stok seçici tembel kurgu-degis.js modülünde (ctx.aktar / degisAc / secici).
    K4: Marka bölümünde logo boşsa marka kitinden dolar (varlik-kit.js f1, yalnız kutDurum()===true; kapalıysa eski akış).
@@ -26,10 +26,6 @@
    Gönderi açıklamasının önünde (studyo-kurgu.js). aktarUyari'nin eylem adı ve ikinci eylemi seçilebilir (LinkedIn köprüsü: "Yeniden kaydet" /
    "Bu hâliyle ekle"; videoAktar'da eskisi gibi "Yeniden indir"). */
 (function(){'use strict';
-/* ek3 inceleme 1: #d-bos yer tutucusu (studyo-video.css / studyo-gorsel.css :not(.kr-bos):not(.kr-yok)) örnek kart hiç gelmezse kalıcı kalmaz.
-   ornekKur defer sırasında ya da DOMContentLoaded'da çalışır; load'da kart kurulmamışsa (studyo-kurgu.js ya da motor yüklenemedi, kurgu erken
-   döndü) kr-yok eklenir, boş durum ek3 öncesi düzenine döner (simge + metin). Kart kurulduysa (kr-bos) hiçbir şey yapılmaz */
-try{window.addEventListener('load',function(){var b=document.getElementById('d-bos');if(b&&!b.classList.contains('kr-bos'))b.classList.add('kr-yok')})}catch(e){}
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
 var $=ctx.$,AZ=ctx.AZ,EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,boyut=ctx.boyut,d=ctx.d,dby=ctx.dby,denemeDurum=ctx.denemeDurum,dugme=ctx.dugme,el=ctx.el,guncelle=ctx.guncelle,ikon=ctx.ikon,
@@ -580,60 +576,7 @@ function silGeriAl(b){
 function yerelBirak(s){if(s&&s.gorsel&&s.gorsel.yerel){try{URL.revokeObjectURL(s.gorsel.src)}catch(e){}}else if(s&&s.gorsel&&s.gorsel.kaynak==='varlik'&&ctx.varlikBirak)ctx.varlikBirak(s.gorsel.varlik)}
 function vidSekmeVar(){return !!(VID&&typeof S.stok==='function'&&stokVar()&&denemeDurum()!=='var')}
 function sure(n){n=Math.round(+n||0);return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
-/* ================= BOŞ DURUM: ÖRNEK ================= */
-function ornekProje(){
-  var sc=VID
-    ?(EN?[['Build a morning routine in *3 steps*','Five minutes before coffee',3],['1. Keep your phone *away*','No notifications for 30 minutes',2.5],['2. Write down *one task*','The rest can wait',2.5],['Save it, try it *tomorrow*','',2.5]]
-        :[['Sabah rutinini *3 adımda* kur','Kahveden önce 5 dakika',3],['1. Telefonu *uzak tut*','İlk 30 dakika bildirim yok',2.5],['2. Günün *tek işini* yaz','Gerisi bekleyebilir',2.5],['Kaydet, *yarın* dene','',2.5]])
-    :(EN?[['What to write in the *first DM*?','Swipe →'],['Use their *name* first','A short, warm opener'],['Ask *one* question','Make it easy to answer'],['Then give *value*','A tip or an example'],['*Save* this list','You’ll need it later']]
-        :[['İlk mesaja *ne yazmalı?*','Kaydır →'],['Önce *adıyla* seslen','Kısa ve sıcak bir giriş'],['Tek bir *soru* sor','Cevaplaması kolay olsun'],['Sonra *değer* kat','Bir ipucu ya da örnek'],['Bu listeyi *kaydet*','Sonra lazım olacak']]);
-  return {template:VID?'kinetik':'kart',aspect:VID?'9:16':'4:5',palette:VID?'marka':'mercan',lang:EN?'en':'tr',
-    brand:{name:T('Örnek Marka','Sample Brand'),handle:EN?'samplebrand':'ornekmarka'},
-    scenes:sc.map(function(x){return {text:x[0],sub:x[1],secs:VID?x[2]:0}})};
-}
-function ornekKur(){
-  var bos=$('#d-bos'),Mo=window.SmcMotor;if(!bos||!Mo)return;if(!ctx.M)ctx.M=Mo;
-  /* tas1: video sayfasında örnek, canlı sahnedir (tasarim-sahne.js); ikinci örnek kart kurulmaz */
-  if(bos.querySelector('.kr-ornek,.ts-sahne'))return;
-  var p=ornekProje(),a=Mo.aspects[p.aspect];
-  bos.classList.add('kr-bos');
-  var fig=el('figure','kr-ornek');
-  var cer=el('div','kr-ornek-cerceve');cer.style.setProperty('--kr-oran',String(a[0]/a[1]));
-  var cv=el('canvas','kr-ornek-tuval');cv.setAttribute('role','img');
-  /* gkux16 inceleme 5: Görsel'de Biçim "Tek görsel" (#d-bos[data-bicim=tek], studyo-medya.js) seçiliyken örnek tek kart: kanca + öz mesaj + çağrı
-     aynı kartta, dönmez, oynat düğmesi yok; ekran okuyucu metni görünenle aynı. Karusele dönünce 5 slayt kaldığı yerden değil baştan döner. */
-  var KAR=p.scenes,TEK=[{text:T('İlk mesajda önce *adıyla* seslen','In a first DM, open with their *name*'),sub:T('Sonra tek, kolay bir soru sor. Kaydet!','Then ask one easy question. Save this!'),secs:0}],tekO=false;
-  function etiketYaz(){cv.setAttribute('aria-label',VID?T('Örnek video önizlemesi: sabah rutini, 4 sahne.','Sample video preview: a morning routine in 4 scenes.'):tekO?T('Örnek görsel önizlemesi: ilk mesaj ipucu, tek görsel.','Sample image preview: a first-message tip, single image.'):T('Örnek karusel önizlemesi: ilk mesaj ipuçları, 5 slayt.','Sample carousel preview: first-message tips, 5 slides.'))}
-  etiketYaz();
-  cer.appendChild(cv);cer.appendChild(el('span','kr-rozet',T('Örnek','Sample')));fig.appendChild(cer);
-  var cap=el('figcaption','kr-ornek-alt');
-  cap.appendChild(el('span',null,VID?T('Örnek önizleme · taslağın böyle oynar','Sample preview · your draft plays like this'):T('Slaytların böyle görünür','Your slides look like this')));
-  var tg=dugme('btn-hafif btn-kucuk kr-ikon-d',null,null,'');cap.appendChild(tg);fig.appendChild(cap);
-  var ornekler=bos.querySelector('.st-ornekler');bos.insertBefore(fig,ornekler||null);
-
-  var oyn=null,zam=0,i=0,calis=!AZ,kullanici=false;
-  function ciz(){boyut(cv,p.aspect,cv.clientWidth||220,720);Mo.drawSlide(cv.getContext('2d'),p,i)}
-  function dugmeYaz(){tg.textContent='';tg.appendChild(ikon(calis?'dur':'oynat',calis?'':'ikon-dolu'));var e=calis?T('Örneği duraklat','Pause sample'):T('Örneği oynat','Play sample');tg.setAttribute('aria-label',e);ipucuVer(tg,e)}
-  function bas(){
-    if(VID){if(oyn)oyn.resume()}
-    else{clearInterval(zam);if(tekO)return;/* gk2ux1: <1024'te boş önizleme görünmez; görünmeyen tuvale çizim yok */zam=setInterval(function(){if(!cv.clientWidth)return;i=(i+1)%p.scenes.length;ciz()},2400)}
-  }
-  function dur(){if(VID){if(oyn)oyn.pause()}else clearInterval(zam)}
-  if(VID){
-    oyn=Mo.play(cv,p,{autoplay:calis,loop:true,width:0});
-    if(!calis){var P0=p.scenes[0].secs;oyn.seek(P0*0.7)}
-  }else{ciz();Mo.ready().then(ciz,ciz);if(calis)bas()}
-  if(window.ResizeObserver)new ResizeObserver(function(){if(oyn)oyn.resize();else ciz()}).observe(cer);
-  dugmeYaz();
-  tg.addEventListener('click',function(){calis=!calis;kullanici=true;if(calis)bas();else dur();dugmeYaz()});
-  function bicimUyg(){var tk=!VID&&bos.getAttribute('data-bicim')==='tek';if(tk===tekO)return;tekO=tk;p.scenes=tk?TEK:KAR;i=0;etiketYaz();
-    tg.hidden=tk;if(tk||bos.hidden)dur();else if(calis)bas();ciz()}
-  bicimUyg();
-  if(window.MutationObserver)new MutationObserver(function(m){if(m.some(function(x){return x.attributeName==='data-bicim'}))bicimUyg();if(bos.hidden)dur();else if(calis)bas()}).observe(bos,{attributes:true,attributeFilter:['hidden','data-bicim']});
-  d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
-  void kullanici;
-}
-return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,kaynakDurum:kaynakDurum,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,hazirlik:hazirlik,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,indirKur:indirKur,indirYaz:indirYaz,kaynakKur:kaynakKur,kaynakDurum:kaynakDurum,aktarNot:aktarNot,aktarHata:aktarHata,aktarUyari:aktarUyari,aktarHazir:aktarHazir,gizliIzle:gizliIzle,WEBM_SOZ:WEBM_B+' '+WEBM_M,WEBM_IG:WEBM_IG,bildir:bildir,bildirKapat:bildirKapat,ogeYaz:ogeYaz,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,hazirlik:hazirlik,kayitBitti:kayitBitti,kayitKilitli:function(){return !!KL},sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();

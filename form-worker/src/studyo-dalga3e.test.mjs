@@ -311,7 +311,7 @@ test("4) EN arayüz metninde 'colour' yok; eşleşme sözcükleri ve sohbet pake
 /* ---------- ?v ---------- */
 test("?v: değişen dosyalar yükleyen her sayfada tek ve yeni sürümle", () => {
   const VG = ["video", "gorsel", "en/video", "en/visual"], AE = ["ai-video", "editor", "en/ai-video", "en/editor"];
-  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", [...VG, ...AE]], ["studyo-kurgu.js", "f102", VG], ["studyo-gorsel.css", "f58", ["gorsel", "en/visual"]], ["studyo-video.css", "f58", ["video", "en/video"]],
+  for (const [f, v, sayfa] of [["studyo-kurgu-yayin.js", "f55", [...VG, ...AE]], ["studyo-kurgu.js", "f104", VG], ["studyo-gorsel.css", "f60", ["gorsel", "en/visual"]], ["studyo-video.css", "f58", ["video", "en/video"]],
     ["chatbot.js", "f66", ["chatbot", "en/chatbot"]], ["aivideo.js", "f102", ["ai-video", "en/ai-video"]], ["editor-ai-panel.js", "f14", ["editor", "en/editor"]]])
     for (const p of sayfa) assert.deepEqual([...new Set(oku(p + ".html").match(new RegExp("/" + f.replace(".", "\\.") + "\\?v=\\w+", "g")))], [`/${f}?v=${v}`], p);
 });

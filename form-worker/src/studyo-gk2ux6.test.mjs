@@ -118,7 +118,7 @@ test("4b) dar ekranda önizleme satırı kart içinde yapışık, odaktaki alan 
   const dar = BOLUM.slice(BOLUM.indexOf("@media (max-width:1023px){"), BOLUM.indexOf("@media (max-width:1023px) and (max-height:520px){"));
   assert.match(dar, /\.kr-so-ust\.kr-canli-var\{position:sticky;top:var\(--gs-yapis\);z-index:var\(--ck-z-ust\)/); assert.match(dar, /\.kr-sahne-o>\.kr-canli\{position:sticky/); assert.match(dar, /width:100%;height:4\.5rem;max-width:none;object-fit:contain/); assert.match(dar, /:is\(textarea,\.kr-vurgula\)\{scroll-margin-top:/);
   const alcak = BOLUM.slice(BOLUM.indexOf("(max-height:520px){")); assert.match(alcak, /\.st-brif\{position:static\}/); assert.match(alcak, /--gs-yapis:var\(--st-ust,48px\)/);
-  const fc = BOLUM.slice(BOLUM.lastIndexOf("@media (forced-colors:active){")); assert.match(fc, /\.kr-so-ust\{margin-block:0\}/); assert.match(fc, /\.kr-vurgula\{margin-block:0\}/);
+  const fc = BOLUM.slice(BOLUM.indexOf("@media (forced-colors:active){"), BOLUM.indexOf("/* ---- 8) gk2ux5")); assert.match(fc, /\.kr-so-ust\{margin-block:0\}/); assert.match(fc, /\.kr-vurgula\{margin-block:0\}/);
   assert.match(BOLUM, /\.kr-vurgula:focus-visible::after\{[^}]*outline:var\(--odak-kalin\) solid var\(--focus\)\}/);
 });
 
@@ -184,6 +184,6 @@ test("6) karakter sınırları aynı (160/240, açıklama 2200); CSS yalnız Gö
   assert.ok(KU.includes("s.text,UZ_MET,160,2,") && KU.includes("s.sub,UZ_ALT,240,2,") && /2200/.test(KU));
   assert.ok(!oku("assets/studyo-kurgu.css").includes("gk2ux6"));
   assert.ok(BOLUM.includes("body[data-studyo=gorsel] .kr-vurgula:focus-visible{position:relative;z-index:var(--ck-z-ust)}"), "odak halkası alanın üstünde");
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f102"), p);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f58"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f104"), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f60"), p);
 });

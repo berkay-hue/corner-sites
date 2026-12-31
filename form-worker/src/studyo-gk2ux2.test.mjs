@@ -50,16 +50,20 @@ function sahne({ genis = true, vid = false, tek = false, mm = true } = {}) {
   return { g, mq, k, ust, kontrol, b, sr, kare, sira: () => k.cocuk.map((c) => c.sinif) };
 }
 
-test("1.1) ≥1024: iki sütun (~400 px + kalan); <1024'e ve Video'ya kural yok", () => {
-  const m = ortam("@media (min-width:1024px)");
-  assert.ok(m.includes(G + "#icerik .st-onizle .kr-izgara{grid-template-columns:clamp(var(--s-px320),44%,var(--s-px400)) minmax(0,1fr);gap:var(--s4)}"));
+test("1.1) sonuç yerleşimi ortak sahnede (tas2): sahne solda, ayar paneli sağda; bu bölümde ızgara, order ve öteki stüdyo yok", () => {
+  const ts = oku("assets/tasarim-sahne.css");
+  assert.ok(ts.includes("body[data-studyo] #icerik#icerik #d-sonuc:not([hidden]):has(.kr-sahne-k){position:relative;display:grid;"), "sonuç ızgarası"); // slayt şeridi | sahne | ayar paneli
+  assert.ok(ts.includes("grid-template:auto auto minmax(0,1fr) auto/calc(112px + var(--s6)) minmax(0,1fr) var(--ts-panel)}"));
+  assert.ok(ts.includes("body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){grid-area:1/2/-1/3;display:grid;grid-template-rows:minmax(0,1fr) 60px;"), "sahne sütunu boydan boya");
+  assert.doesNotMatch(BOLUM, /grid-template-columns|position:sticky/);
   for (const l of BOLUM.split("\n").filter((x) => x.includes("{") && !/^\s*(\/\*|@)/.test(x))) for (const s of l.slice(0, l.indexOf("{")).split(/,(?![^(]*\))/)) assert.ok(s.trim().startsWith("body[data-studyo=gorsel] "), s);
   assert.doesNotMatch(BOLUM, /[{;]order:/, "görsel sıra DOM'da kurulur");
   assert.doesNotMatch(KC, /gk2ux2/); assert.doesNotMatch(oku("assets/studyo-video.css"), /gk2ux2/);
 });
-test("1.1) sütun yapışır: top brif yüksekliğini sayar, pencere <700 px ise yapışmaz, iç kaydırma yok", () => {
-  assert.equal(ortam("@media (min-width:1024px) and (min-height:700px)").trim(), G + "#icerik .st-onizle .kr-sahne-k{position:sticky;top:min(calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3)),calc(100dvh - var(--kr-boy,0px) - var(--cerez-h,0px) - var(--s3)))}");
-  assert.equal((BOLUM.match(/position:sticky/g) || []).length, 1);
+test("1.1) önizleme sayfayla kaymaz (tas2): pencere boyunu ortak sahne tutar, çerez bandı düşülür; bu bölümde iç kaydırma yok", () => {
+  const ts = oku("assets/tasarim-sahne.css");
+  assert.ok(ts.includes("height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:560px;margin:0;padding:0;overflow:clip}"), "pencere sabit");
+  assert.match(ts, /#d-sonuc \.kr-izgara>\.kr-panel\{grid-area:3\/3;[^}]*overflow-y:auto;overscroll-behavior:contain/); // yalnız panel kayar
   assert.doesNotMatch(BOLUM, /overflow|max-height/);
 });
 test("1.1) sütun uzayınca (not, hata, çerez bandı) altı ekranda kalır: boyu --kr-boy'a yazılır; Video'da ve eski tarayıcıda yazılmaz", () => {
@@ -72,13 +76,13 @@ test("1.1) sütun uzayınca (not, hata, çerez bandı) altı ekranda kalır: boy
   }
   assert.match(KU, /R\.ro\.observe\(R\.cerceve\);boyIzle\(\);/); assert.match(KU, /R\.boyRo\.disconnect\(\)/);
 });
-test("1.1) İndir ilk ekranda kesilmez: slayt payı 20 px daha büyük", () => {
-  assert.match(ortam("@media (min-width:1024px)"), /--kr-pay:var\(--gs-kr-pay\)\}/);
-  // gk2ux4: 44 px düğmelerin 12 px'i de payda (iskeletle ortak değer)
-  assert.match(GC, /--gs-kr-pay:[^;}]*var\(--s-px360\) \+ 2 \* var\(--s3\) \+ var\(--s5\)/);
+test("1.1) İndir ilk ekranda: slayt sahnenin kalan yüksekliğine sığar, eylemler yanındaki panelde", () => {
+  assert.match(GC, /\.kr-cerceve\{grid-area:1\/1;width:min\(100cqw,\(100cqh - 60px\)\*var\(--kr-oran,\.8\)\)\}/);
+  assert.match(GC, /#d-sonuc \.kr-eylem>\.kr-oran-k\{display:flex/);
+  assert.ok(oku("assets/tasarim-sahne.css").includes("body[data-studyo] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem{grid-area:2/3;"), "eylemler panelin üst satırında, kaymaz");
 });
-test("1.2) kontrol satırı slayt genişliğinde; oran sarmala yalnız Görsel'de yazılır, tam ekran kuralına karışmaz", () => {
-  assert.ok(ortam("@media (min-width:1024px)").includes(".kr-oyn-sar:not(.kr-tam)>.kr-kontrol{align-self:center;width:min(100%,max(var(--s-px200),calc(min(100dvh - var(--kr-pay),900px) * var(--kr-oran))))}"));
+test("1.2) kontrol satırı slaytın altında ortalı; oran sarmala yalnız Görsel'de yazılır, tam ekran kuralına karışmaz", () => {
+  assert.match(GC, /\.kr-oyn-sar:not\(\.kr-tam\)>\.kr-kontrol:not\(\[hidden\]\)\{grid-area:2\/1;display:flex;align-items:center;align-self:end;justify-self:center;width:min\(100%,560px\)\}/); // tas2: slaytın altında, ortada tek satır
   const kos = (VID) => {
     const yaz = [], hedef = (ad) => ({ style: { setProperty: (k, v) => yaz.push([ad, k, v]) }, setAttribute() {} });
     vm.runInNewContext(kes(KU, "function oranYaz(){", "\nfunction tuvalEtiket(){") + "\noranYaz();", { VID, M: { aspects: { "4:5": [1080, 1350] } }, st: { t: { aspect: "4:5" } }, R: { cerceve: hedef("cerceve"), serit: hedef("serit"), sar: hedef("sar") } });
@@ -126,7 +130,7 @@ test("1.5) eşik geçilince şerit taşınır; odak ve şerit kaydırması korun
   a.g.R = {}; don[1](); /* kurgu kapalıyken hata yok */
 });
 test("4.3) ≥1024: açık Tasarım grubunda alt pay var", () => {
-  assert.ok(ortam("@media (min-width:1024px)").includes(G + ".kr-grup[open]{padding-bottom:var(--s4)}"));
+  assert.ok(GC.includes(G + ".kr-panel>.kr-grup[open]{padding-block-end:var(--s4)}"));
 });
 test("9.2) tek görsel: Tam ekran 'Önizleme' satırında, tam ekrandayken kontrolde; odak düğmede kalır. Karusel ve Video aynı", () => {
   const a = sahne({ tek: true }); a.g.buyutYer(false);
@@ -139,13 +143,12 @@ test("9.2) tek görsel: Tam ekran 'Önizleme' satırında, tam ekrandayken kontr
   assert.ok(BOLUM.includes(G + ".kr-kontrol>.kr-saat[hidden]~.kr-buyut-d{margin-inline-start:auto}"), "çıkış düğmesi giriş gibi sağda");
   assert.match(BOLUM, /\.kr-sahne-ust:has\(>\.kr-buyut-d\)>\.kr-meta\{margin-inline-start:auto;white-space:normal;text-align:end\}/);
 });
-test("kart: sağ sütunda etiket alanın solunda, sayaç etiketin altında, not alanın altında (yalnız ≥1024 ve geniş kart)", () => {
-  const m = ortam("@media (min-width:1024px)"), c = m.slice(m.indexOf("@container krs (min-width:480px){"));
-  assert.ok(c.includes(":is(.kr-sahne-o,.kr-so-govde)>.kr-yazi{display:grid;grid-template-columns:var(--s-px84) minmax(0,1fr);column-gap:var(--s2)}"));
-  assert.ok(c.includes(".kr-yazi-not{grid-column:2}"));
-  assert.match(c, /\.kr-yazi-ust\{[^}]*flex-direction:column[^}]*min-height:var\(--dokunma\)/); assert.doesNotMatch(c, /position:absolute/, "WCAG 1.4.12: sayaç etiketin üstüne binmez");
+test("kart: dar ayar panelinde etiket üstte, sayaç etiketin yanında; sayaç hiçbir yerde etiketin üstüne binmez (WCAG 1.4.12)", () => {
+  assert.doesNotMatch(GC, /\.kr-yazi\{[^}]*grid-template-columns/);
+  assert.ok(GC.split("}").some((x) => /\.kr-yazi-ust[^{]*\{/.test(x)), "etiket satırının kuralı var");
+  for (const r of GC.split("}").filter((x) => /\.kr-yazi-ust[^{]*\{/.test(x))) assert.doesNotMatch(r, /position:absolute/);
 });
 test("?v: studyo-gorsel.css f37, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f58\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f102\""), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f60\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f104\""), p);
 });

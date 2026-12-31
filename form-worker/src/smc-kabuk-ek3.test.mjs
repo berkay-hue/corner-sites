@@ -194,14 +194,9 @@ test("2f smc-hesap.css: yer yalnız html[data-on-a-dogrula] altında, kutu gizli
 });
 
 /* ---------- 3) /video, /gorsel boş durum ---------- */
-test("3a kurgu-ek ornekKur: kr-bos sınıfı ve örnek kart aynı eşzamanlı adımda gelir (yer tutucu ile kart arasında ara kare yok)", () => {
-  const f = govde(KE, "function ornekKur(){");
-  const a = f.indexOf("bos.classList.add('kr-bos');"), b = f.indexOf("bos.insertBefore(fig,ornekler||null);");
-  assert.ok(a > 0 && b > a);
-  assert.ok(!/setTimeout|requestAnimationFrame|\.then\(|await /.test(f.slice(a, b)), "arada zamanlayıcı/söz yok");
-  /* tas1: video'da örnek canlı sahnedir; kart kurulmaz ama motor bağlanır. Kart zaten varsa yine kurulmaz */
-  const m = f.indexOf("if(!bos||!Mo)return;if(!ctx.M)ctx.M=Mo;"), d = f.indexOf("if(bos.querySelector('.kr-ornek,.ts-sahne'))return;");
-  assert.ok(m > 0 && d > m && a > d);
+test("3a tas2: örnek kart (ornekKur) ve sınıfları hiçbir dosyada kalmadı; motoru sonuç akışı bağlar (studyo-kurgu.js)", () => {
+  for (const a of ["studyo-kurgu-ek.js", "studyo-kurgu.js"]) assert.doesNotMatch(oku("assets/" + a), /ornekKur|ornekProje|krYok|kr-yok|kr-bos|kr-ornek/, a);
+  assert.ok(oku("assets/studyo-kurgu.js").includes("window.SmcMotor"));
 });
 test("3b tas1: /video boş durumunda yer tutucu yok; sahne HTML'de baştan durur, kart ve eski liste hiç yer kaplamaz (TR + EN)", () => {
   for (const p of ["video.html", "en/video.html"]) {
@@ -213,34 +208,19 @@ test("3b tas1: /video boş durumunda yer tutucu yok; sahne HTML'de baştan durur
   assert.ok(TS.includes("body[data-studyo] #icerik#icerik #d-bos::before{content:none}"));
   assert.ok(TS.includes("body[data-studyo] #icerik#icerik #d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"));
 });
-test("3c studyo-gorsel.css: kart gelene dek kartlı düzen (:not(.kr-bos)) + aynı boyda yüzey (::after, order yok); simge baştan gizli", () => {
-  const c = yorumsuz(GC);
-  assert.ok(c.includes("body[data-studyo=gorsel] main#icerik #d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>.st-simge{display:none}"));
-  const Y = 'body[data-studyo=gorsel] main#icerik #d-bos:not(.kr-bos):not(.kr-yok)::after{content:"";box-sizing:border-box;align-self:center;inline-size:100%;max-inline-size:220px;aspect-ratio:4/5;margin:var(--s3) 0 calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k)));border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}';
-  assert.equal(c.split(Y).length - 1, 1);
-  assert.ok(c.includes("main#icerik #d-bos>.kr-ornek{position:relative;isolation:isolate;align-self:center;width:100%;max-width:220px;margin-top:var(--s3);gap:var(--s2b)}"), "kartın tek sütun ölçüsü");
-  const blok = c.slice(c.indexOf("@container kr (min-width:560px){"), c.indexOf("@container kr (min-width:760px){"));
-  for (const s of ["#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok)){display:grid;", "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>h2{grid-area:h}", "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>p{grid-area:p}",
-    "#d-bos:is(:has(>.kr-ornek),:not(.kr-bos):not(.kr-yok))>.st-ornekler{grid-area:e;", "#d-bos:has(>.kr-ornek)>.kr-ornek{grid-area:o;align-self:center;max-width:none;margin:0 6% 0 0;width:auto}",
-    "#d-bos:not(.kr-bos):not(.kr-yok)::after{grid-area:o;justify-self:stretch;inline-size:auto;max-inline-size:none;margin:0 6% calc(var(--s2b) + max(calc(var(--ck-lh-12) + var(--ck-lh-12)),var(--kontrol-k))) 0}"]) assert.ok(blok.includes(s), s);
-  assert.ok(oku("assets/studyo-kurgu-ek.js").includes("ornekProje") && /aspect:VID\?'9:16':'4:5'/.test(KE), "Görsel örneği 4:5");
-  assert.ok(!/#d-bos:not\(\.kr-bos\)::before/.test(c), "Görsel'de yer tutucu yalnız ::after");
+test("3c tas2: /gorsel boş durumunda sahne HTML'de baştan durur; yer tutucu ve eski kart kuralı yok (TR + EN)", () => {
+  for (const p of ["gorsel.html", "en/visual.html"]) {
+    const h = oku(p), b = h.slice(h.indexOf('id="d-bos"'), h.indexOf('id="d-yuk"'));
+    assert.equal(b.split('id="ts-sahne"').length, 2, p); assert.ok(b.includes('data-tur="gorsel"'), p);
+  }
+  assert.doesNotMatch(yorumsuz(GC), /kr-bos|kr-ornek|kr-yok/); assert.doesNotMatch(yorumsuz(oku("assets/studyo-kurgu.css")), /kr-bos|kr-ornek|kr-yok/);
 });
 
-test("3d inceleme 1: kart hiç gelmezse kr-yok — kurgu-ek load yedeği (kart kurulduysa dokunmaz) ve kurgu.js erken dönüşleri; seçiciler kr-yok'ta bırakır", () => {
-  const ust = KE.slice(KE.indexOf("(function(){'use strict';") + 25, KE.indexOf("var S=window.Studyo;if(!S)return;"));
-  for (const [sinif, bek] of [[[], ["kr-yok"]], [["kr-bos"], ["kr-bos"]]]) {
-    const l = new Set(sinif), b = { classList: { contains: (x) => l.has(x), add: (x) => l.add(x) } }, dn = {};
-    vm.runInNewContext(ust, { window: { addEventListener: (o, f) => { dn[o] = f; } }, document: { getElementById: (i) => (i === "d-bos" ? b : null) } });
-    assert.deepEqual(Object.keys(dn), ["load"]); dn.load(); assert.deepEqual([...l], bek);
-  }
-  /* sahte ortamda (addEventListener yok) hata atmaz */
-  vm.runInNewContext(ust, { window: {}, document: {} });
+test("3d inceleme 1: stüdyo betiği gelmezse kurgu dosyaları sessizce çıkar; örnek sahne onlara bağlı değil", () => {
+  vm.runInNewContext(KE, { window: {}, document: {} });
   const KJ = oku("assets/studyo-kurgu.js");
-  assert.ok(KJ.includes("function krYok(){try{var b=document.getElementById('d-bos');if(b&&!b.classList.contains('kr-bos'))b.classList.add('kr-yok')}catch(e){}}"));
-  for (const x of ["var S=window.Studyo;if(!S){krYok();return}", "var kok=$('#studyo-medya');if(!kok){krYok();return}", "if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function'){krYok();return}"]) assert.ok(KJ.includes(x), x);
-  /* yer tutucu ve kartlı düzen seçicilerinin hepsi kr-yok'ta düşer */
-  for (const [c, en] of [[yorumsuz(VC), 0], [yorumsuz(GC), 1]]) { const n = (c.match(/:not\(\.kr-bos\)/g) || []).length; assert.ok(n >= en); assert.equal((c.match(/:not\(\.kr-bos\):not\(\.kr-yok\)/g) || []).length, n); }
+  for (const x of ["var S=window.Studyo;if(!S)return;", "var kok=$('#studyo-medya');if(!kok)return;", "if(typeof S.kurguSes!=='function'||typeof S.kurguEk!=='function')return;"]) assert.ok(KJ.includes(x), x);
+  assert.doesNotMatch(oku("assets/tasarim-sahne.js"), /window\.Studyo|kurguEk/);
 });
 
 /* ---------- 4) panel.js boot.css yedeği ---------- */
@@ -286,8 +266,8 @@ test("5 metin: değişen betiklerde kullanıcı dizeleri tabanla aynı (yeni diz
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm yok; theme.js panel.js yedeği, MV hesap-ayar", () => {
   /* [yeni, eski, yükleyen HTML (kit/assets dışı)] */
   const V = { "theme.js": ["f30", "f29", 59], "panel.js": ["f30", "f29", 59], "ust-hesap.js": ["f58", "f57", 43], "smc-hesap.js": ["f121", "f120", 33], "smc-hesap.css": ["f75", "f74", 12],
-    "studyo-video.css": ["f58", "f57", 2], "studyo-gorsel.css": ["f58", "f57", 2],
-    "studyo-kurgu.js": ["f102", "f101", 4], "studyo-kurgu-ek.js": ["f51", "f50", 4] };
+    "studyo-video.css": ["f58", "f57", 2], "studyo-gorsel.css": ["f60", "f59", 2],
+    "studyo-kurgu.js": ["f104", "f103", 4], "studyo-kurgu-ek.js": ["f52", "f51", 4] };
   for (const [f, [y, e, n]] of Object.entries(V)) {
     let say = 0;
     for (const p of HTML) { const m = oku(p).match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || []; if (!m.length) continue; assert.deepEqual(m, [`/assets/${f}?v=${y}`], p + " " + f); say++; }

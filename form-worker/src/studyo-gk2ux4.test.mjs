@@ -30,13 +30,13 @@ const kurallar = (sorgu, parca) => KURAL.filter(([q, s]) => q === sorgu && s.inc
 const DAR = "@media (max-width:1023px)", GENIS = "@media (min-width:1024px)";
 
 test("8.1) tam ekran (tarayıcı ve pencere yedeği) koyu sahne belirteçlerini alır; forced-colors'ta Canvas", () => {
-  const T = [G + " .kr-oyn-sar.kr-tam", G + " .kr-buyut-dlg", G + " .st-onizle .kr-sahne-k"].join(",");
+  const T = [G + " .kr-oyn-sar.kr-tam", G + " .kr-buyut-dlg"].join(","); /* tas2: sayfadaki sahne açık zeminde, koyu belirteçler yalnız tam ekranda */
   const k = KURAL.find(([q, s]) => q === "" && s === T);
   assert.ok(k, "ortak kural yok");
   for (const p of ["color-scheme:dark", "--ink:var(--sahne-ink)", "--surface:var(--sahne-yuzey)", "background:var(--sahne-bg)", "color:var(--sahne-ink)"]) assert.ok(k[2].includes(p), p);
   const f = KURAL.find(([q, s]) => q === "@media (forced-colors:active)" && s === T);
   assert.ok(f && f[2].includes("--sunken:Canvas"));
-  assert.ok(KURAL.some(([q, s, g]) => q === "" && s === G + " .kr-oyn-sar.kr-tam," + G + " .kr-buyut-dlg" && g === "border-radius:0"));
+  assert.ok(KURAL.some(([q, s, g]) => q === "" && s === G + " .kr-oyn-sar.kr-tam," + G + " .kr-buyut-dlg" && /^border-radius:0;?$/.test(g)));
 });
 test("8.2) tam ekranda kontrol satırı slaytın genişliğinde, 200 px'in altına inmez", () => {
   const [k] = kurallar("", ".kr-oyn-sar.kr-tam>.kr-kontrol");
@@ -72,38 +72,31 @@ test("6.1) küçük slayt sayısı seçimle aynı (5, 7, 10); tek görselde şer
   assert.deepEqual([5, 7, 10, 1].map(gorunen), [5, 7, 10, 0]);
   for (const h of [TR, EN]) assert.deepEqual([...h.matchAll(/name="length" id="u-(\d+)" value="(\d+)"/g)].map((x) => x[1] + "=" + x[2]), ["1=1", "5=5", "7=7", "10=10"]);
 });
-test("6.1) kapak boyu sonuçtaki ilk slaytla aynı paydan; ≥1024 sütun ölçüsü sonuçla aynı", () => {
+test("6.1) kapak boyu <1024'te sonuçtaki ilk slaytla aynı paydan; ≥1024'te iskelet sahnenin 112 px şerit + slayt kurulumunda (tas2)", () => {
   assert.equal(kurallar("", "#d-yuk .isk-kapak")[0][2], "width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * .8))");
-  const g = kurallar(GENIS, "#d-yuk .isk-izgara.kare")[0][2];
-  assert.ok(g.includes("--kr-pay:var(--gs-kr-pay)"));
-  const sutun = /grid-template-columns:(clamp\([^;]*?minmax\(0,1fr\))/;
-  assert.equal(g.match(sutun)[1], kurallar(GENIS, ".kr-izgara")[0][2].match(sutun)[1]);
-  assert.ok(kurallar(GENIS, ".kr-cerceve")[0][2].includes("--kr-pay:var(--gs-kr-pay)"));
-  assert.deepEqual(kurallar("@media (min-width:861px)", "#d-yuk").map((x) => x[2]), ["--kr-pay:var(--s-px400)", "width:min(100%,calc(min(100dvh - var(--kr-pay),var(--s-px900)) * .8))"]);
+  const g = KURAL.find(([q, s]) => q === GENIS && s.endsWith("#d-yuk>.isk-izgara.kare"))[2];
+  assert.ok(g.includes("grid-template:minmax(0,1fr)/112px minmax(0,1fr)"));
+  assert.match(oku("assets/tasarim-sahne.css"), /112px/);
 });
 
-test("6.1 inceleme) ≥1024: küçük slaytlar sonuçtaki şeritle aynı yerde ve boyda (üstte kontrol satırının payı)", () => {
-  const g = kurallar(GENIS, "#d-yuk .isk-serit").map((x) => x[2]);
-  assert.equal(g.length, 2);
-  for (const p of ["justify-content:flex-start", "gap:var(--s2)", "margin:calc(var(--dokunma) + var(--s4)) ", "overflow:hidden"]) assert.ok(g[0].includes(p), p);
-  assert.ok(g[1].startsWith("flex:none;height:var(--s-px84);aspect-ratio:9/16"));
-  const KR = oku("assets/studyo-kurgu.css");
-  assert.match(KR, /\n\.kr-serit\{--kr-oran:\.5625;display:flex;gap:var\(--s2\);/);
-  assert.match(KR, /\n\.kr-kare\{[^}]*height:var\(--s-px84\);aspect-ratio:var\(--kr-oran\)/);
+test("6.1 inceleme) ≥1024: iskeletin küçük slaytları solda dikey, tek görselde yok; slayt sonuçla aynı 4:5 çerçevede", () => {
+  const al = (s) => KURAL.filter(([q, x]) => q === GENIS && x.endsWith(s)).map((x) => x[2]).join(";");
+  assert.match(al("#d-yuk>.isk-izgara.kare::before"), /width:56px/); assert.match(al("#d-yuk>.isk-izgara.kare::after"), /aspect-ratio:var\(--ts-isk-oran\)/);
+  assert.ok(KURAL.some(([q, s, g]) => q === GENIS && s.includes(":has(#u-1:checked)") && s.endsWith("::before") && g === "visibility:hidden"));
 });
 
 test("8.1) hata ve duvar başlığı kaydırılınca simge üst çubuğun altında kalmaz", () => {
   assert.match(kurallar("", "#hata-baslik")[0][1], /:is\(#hata-baslik,#duvar-baslik\)$/);
   assert.match(kurallar("", "#hata-baslik")[0][2], /^scroll-margin-top:calc\(/);
 });
-test("9.2) ≥1024: duvar varken bant yapışkan değil; duvar yokken kural yok", () => {
-  const [k, ...baska] = kurallar(GENIS, "#form .st-gonder").filter((x) => x[2] === "position:static");
-  assert.ok(k && !baska.length); assert.ok(k[1].includes("#d-duvar:not([hidden])") && k[1].includes(":not([data-kip=kompakt])"));
+test("9.2) ≥1024: duvar varken bant panelin altında durur, düğme etkisiz ve bandın arkası opak (tas2)", () => {
+  const k = KURAL.filter(([q, s]) => q === GENIS && s.includes("#form.ck-kilitli"));
+  assert.deepEqual(k.map((x) => x[2]), ["position:sticky", "opacity:1", "opacity:.4"]);
+  assert.ok(k.every((x) => x[1].includes(":not([data-kip=kompakt])")));
 });
-test("Ek) Önceki, Sonraki ve Tam ekran 44 px; ≥1024’te payı slayt boyundan düşülür", () => {
+test("Ek) Önceki, Sonraki ve Tam ekran 44 px", () => {
   const [k] = kurallar("", ".kr-kontrol>.kr-ikon-d");
   assert.ok(k[1].includes(".kr-sahne-ust>.kr-ikon-d")); assert.equal(k[2], "min-height:var(--dokunma)");
-  assert.ok(KURAL.some(([q, s, g]) => q === GENIS && s === G && g.includes("+ 2 * var(--s3) + ")));
 });
 
 test("9.1) form <1024'te duvarda ve duvar iskeletinde gizli; satır yoksa (JS çalışmazsa) ya da açılınca görünür", () => {
@@ -165,6 +158,6 @@ test("9.1) katlama yalnız Görsel'de kurulur (BIC dalı); medya uç birimi değ
 });
 
 test("?v: studyo-gorsel.css f37 (Görsel), studyo-medya.js ap29 (Görsel + Video), TR + EN", () => {
-  for (const h of [TR, EN]) assert.equal(h.split("studyo-gorsel.css?v=f58").length, 2);
+  for (const h of [TR, EN]) assert.equal(h.split("studyo-gorsel.css?v=f60").length, 2);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) { const h = oku(p); assert.equal(h.split("studyo-medya.js?v=ap29").length, 2, p); assert.ok(!/studyo-medya\.js\?v=ap2[56]|studyo-gorsel\.css\?v=f3[34]/.test(h), p); }
 });

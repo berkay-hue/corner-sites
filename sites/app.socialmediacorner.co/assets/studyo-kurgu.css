@@ -259,21 +259,6 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
   dialog.kr-stok-dlg .dlg{height:100%;max-height:100%;border-radius:0;padding:var(--g2)}
 }
 .kr-arac{margin-top:var(--s1)}
-/* boş durum örneği */
-.kr-bos .kr-ornek{order:3;width:100%;max-width:var(--s-px300);display:flex;flex-direction:column;gap:var(--s2)}
-.kr-bos>p{order:2}
-.kr-bos>.st-simge{order:0}
-.kr-bos>h2{order:1}
-.kr-bos>.st-ornekler{order:4}
-.kr-ornek-cerceve{--kr-oran:.5625;position:relative;width:100%;aspect-ratio:var(--kr-oran);border-radius:var(--r-m);overflow:hidden;background:var(--ters-bg);box-shadow:var(--yuk-2)}
-.kr-ornek-tuval{display:block;width:100%;height:100%}
-.kr-rozet{position:absolute;top:var(--s2b);left:var(--s2b);display:inline-flex;align-items:center;height:20px;min-height:20px;padding:0 var(--s2);border-radius:var(--ck-r-full);font:var(--t-12-o);white-space:nowrap;background:var(--renk-perde-60);color:var(--renk-beyaz);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-.kr-ornek-alt{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);font:var(--f-ipucu);color:var(--ink3)}
-@container kr (min-width:620px){
-  .kr-bos{display:grid;grid-template-columns:minmax(0,1fr) minmax(var(--s-px180),var(--s-px240));grid-template-areas:"s o" "h o" "p o" "e e";column-gap:var(--g4);row-gap:var(--g2);align-content:center;align-items:start}
-  .kr-bos>.st-simge{grid-area:s}.kr-bos>h2{grid-area:h}.kr-bos>p{grid-area:p}.kr-bos>.st-ornekler{grid-area:e;max-width:none}
-  .kr-bos .kr-ornek{grid-area:o;align-self:center;max-width:none}
-}
 @container kr (min-width:640px){
   .kr-izgara{grid-template-columns:minmax(0,1.35fr) minmax(var(--s-px280),1fr)}
 }
@@ -289,7 +274,6 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 @media (max-width:860px){
   .kr-sahne-k{padding:var(--s3)}
   .kr-cerceve{width:min(100%,calc(max(50vh,100vh - var(--s-px220)) * var(--kr-oran)));width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * var(--kr-oran)))}
-  .kr-bos .kr-ornek{max-width:var(--s-px220);align-self:center}
 }
 @media (prefers-reduced-motion:reduce){
   .kr-buyuk:hover,.kr-stok-foto:hover{transform:none}

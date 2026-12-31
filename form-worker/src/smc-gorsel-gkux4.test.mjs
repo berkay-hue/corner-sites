@@ -52,7 +52,7 @@ test("D5: iskelet kutuları (gk2ux4: kapak + küçük slaytlar + kart sütunu) .
   assert.ok(SC.includes(".isk-izgara .isk{aspect-ratio:9/16;height:auto}"));
   assert.ok(SC.includes(".isk-izgara.kare .isk{aspect-ratio:4/5}"));
   // sayfa kuralı oranı/yüksekliği ezmez
-  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>|\.isk-serit>\.isk\{flex:none;height:var\(--s-px84\);aspect-ratio:9\/16;/.test(r) && !/#d-yuk \.isk-serit>\.isk\{height:var\(--s9\)$/.test(r)); // dalga2a: <900 yükseklikte küçük slaytlar sonuçla birlikte alçalır; gk2ux4: .isk-yan kart sütunu; ≥1024 küçük slaytlar sonuçtaki .kr-kare ölçüsünde (84 px, 9:16)
+  const iskKural = temiz(GC).split("}").filter((r) => /\.isk(-kutu)?\b[^{]*\{/.test(r) && !/isk-izgara\.kare\{|\.isk-yan>|\.isk-serit>\.isk\{flex:none;height:var\(--s-px84\);aspect-ratio:9\/16;/.test(r) && !/#d-yuk>\.isk-izgara\.kare(::before|::after)?\{/.test(r)); /* tas2: ≥1024 iskeleti ızgaranın kendi ::before/::after'ı (şerit + 4:5 slayt); kutuların ölçüsü yine kabuktan */ // dalga2a: <900 yükseklikte küçük slaytlar sonuçla birlikte alçalır; gk2ux4: .isk-yan kart sütunu; ≥1024 küçük slaytlar sonuçtaki .kr-kare ölçüsünde (84 px, 9:16)
   assert.ok(iskKural.length > 0);
   for (const r of iskKural) assert.ok(!/(aspect-ratio|[{;]height:|min-height:)/.test(r), "GC iskelet ölçüsüne dokunmaz: " + r.trim());
 });
@@ -156,7 +156,7 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
 test("Video sayfası studyo-gorsel.css yüklemez (Üretiliyor satırı kvux1'de aynı kalıba geçti); ?v studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f58">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f60">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);

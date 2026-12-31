@@ -32,7 +32,9 @@ test("tas1 varsayılan palet yalnız örnekte ve yeni kinetik videoda krem", () 
   assert.ok(JS.includes("palette:VID?'krem'"));
 });
 test("tas1 dosya sınırı: --ts-* tanımı yalnız ortak sahne css'inde; ortak js form, taslak, hak ve ağa dokunmaz; HTML dizesi ve amber yok", () => {
-  for (const f of readdirSync(new URL("assets/", KOK)).filter((x) => x.endsWith(".css") && x !== "tasarim-sahne.css")) assert.ok(!/--ts-[a-z]+:/.test(oku("assets/" + f)), f);
+  for (const f of readdirSync(new URL("assets/", KOK)).filter((x) => x.endsWith(".css") && !["tasarim-sahne.css", "studyo-gorsel.css"].includes(x))) assert.ok(!/--ts-[a-z]+:/.test(oku("assets/" + f)), f);
+  /* tas2: Görsel yalnız kendi zemin tonlarını verir; ölçüler (panel, başlık, satır…) ortak dosyada kalır */
+  assert.deepEqual([...oku("assets/studyo-gorsel.css").matchAll(/--ts-([a-z-]+):/g)].map((m) => m[1]), ["zemin", "iz", "isk", "golge", "isk-oran"]);
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML|insertAdjacentHTML|outerHTML|\.submit\(/.test(JS));
   assert.ok(!/var\(--accent/.test(TS));
   for (const [d, h] of Object.entries(HTML)) assert.ok(!/ style="/.test(h.slice(h.indexOf('id="ts-sahne"'), h.indexOf('id="d-yuk"'))), d);
@@ -55,7 +57,7 @@ test("tas1 §2.7: kayıtlı taslak ya da son sonuç açılırken örnek yanıp s
   assert.ok(JS.includes("S.hasAttribute('data-hazir')&&!durdu"), "gizliyken oynamaz");
   const g = JS.slice(JS.indexOf("function taslakYolda()"), JS.indexOf("})();", JS.indexOf("function taslakYolda()")));
   const kos = ({ arama = "", bos = false, not = true, hazir = "loading" }) => {
-    const ol = [], kuyruk = [], S = { a: 0, setAttribute() { this.a = 1; } }, B = { hidden: bos }, U = { hidden: not }, L = { search: arama };
+    const ol = [], kuyruk = [], S = { a: 0, setAttribute() { this.a = 1; }, hasAttribute: () => false }, B = { hidden: bos }, U = { hidden: not }, L = { search: arama };
     let z = 0;
     new Function("S", "bos", "uyari", "location", "document", "setTimeout", "performance", "geldi", "kendi", "oynat", g)(
       S, B, U, L, { readyState: hazir, addEventListener: (_, f) => ol.push(f) }, (f) => kuyruk.push(f), { now: () => z }, 0, () => false, () => {});
