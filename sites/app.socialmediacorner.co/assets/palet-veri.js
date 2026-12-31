@@ -1,4 +1,4 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f11')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f12')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
@@ -18,13 +18,13 @@ function oge(ad,aciklama,grup,calis,yol,dil){ad=metin(ad);if(!ad||!GRUP[grup]||t
 /* ray yoksa (Planlar): rayın sabit kopyası [grup, ad, yol, koşul]; AI Video F5: 'av' satırı yalnız bayrak açık görülmüşse
    (sessionStorage smc-aivideo = '1', hak-cip.js yazar; rayda da bağlantı bayrak kapalıyken hidden ve listeye girmez) */
 var YEDEK=EN?[
-  ['Workspace','Overview','/en/overview'],['Workspace','Content history','/en/hesap/history'],
+  ['Workspace','Overview','/en/overview'],['Workspace','Content history','/en/hesap/history'],['Workspace','User guide','/en/guide'],
   ['Create','LinkedIn post','/en/'],['Create','Instagram caption','/en/instagram-caption-generator'],['Create','Reels hook','/en/reels-hook-generator'],
   ['Create','Short video','/en/video'],['Create','AI Video','/en/ai-video','av'],['Create','Editor','/en/editor','ed'],['Create','Images & carousels','/en/visual'],['Create','Blog post','/en/blog'],['Create','SEO analysis','/en/seo-analysis'],
   ['Automate','Blog autopilot','/en/blog-autopilot'],['Automate','Publishing queue','/en/publish-queue'],['Automate','Chatbot','/en/chatbot'],['Automate','Competitor Radar','/en/competitor-radar'],
   ['Brand','Brand voice','/en/hesap/setup'],['Brand','Connected accounts','/en/hesap/connections'],['Brand','Library','/en/library','ku']
 ]:[
-  ['Çalışma alanı','Genel bakış','/genel-bakis'],['Çalışma alanı','İçerik geçmişi','/hesap/gecmis'],
+  ['Çalışma alanı','Genel bakış','/genel-bakis'],['Çalışma alanı','İçerik geçmişi','/hesap/gecmis'],['Çalışma alanı','Kullanım rehberi','/rehber'],
   ['Oluştur','LinkedIn gönderisi','/'],['Oluştur','Instagram açıklaması','/instagram-aciklama-uretici'],['Oluştur','Reels kancası','/reels-kanca-uretici'],
   ['Oluştur','Kısa video','/video'],['Oluştur','AI Video','/ai-video','av'],['Oluştur','Editör','/editor','ed'],['Oluştur','Görsel ve karusel','/gorsel'],['Oluştur','Blog yazısı','/blog'],['Oluştur','SEO analizi','/seo-analizi'],
   ['Otomasyon','Otomatik blog','/blog-otomatik'],['Otomasyon','Yayın kuyruğu','/yayin-kuyrugu'],['Otomasyon','Chatbot','/chatbot'],['Otomasyon','Rakip Radarı','/rakip-radari'],
@@ -34,7 +34,8 @@ var YEDEK=EN?[
 var ESAN={'/rakip-radari':'rakip radar competitor rss','/en/competitor-radar':'rakip radar competitor rss',
   '/ai-video':'ai video yapay zeka animasyon motion','/en/ai-video':'ai video artificial intelligence animation motion',
   '/kutuphane':'kütüphane kutuphane varlık logo görsel dosya library asset','/en/library':'library assets logo images files media kütüphane',
-  '/editor':'editör editor video kurgu montaj kes böl zaman çizelgesi','/en/editor':'editor video edit trim split timeline montaj'};
+  '/editor':'editör editor video kurgu montaj kes böl zaman çizelgesi','/en/editor':'editor video edit trim split timeline montaj',
+  '/rehber':'rehber yardım yardim nasıl nasil öğren ogren ders eğitim egitim help guide','/en/guide':'guide help how to learn lesson tutorial support rehber'};
 function avAcik(){try{return sessionStorage.getItem('smc-aivideo')==='1'}catch(e){return false}}
 function kuAcik(){try{return sessionStorage.getItem('smc-kutuphane')==='1'}catch(e){return false}} /* K2: 'ku' satırı yalnız Kütüphane bayrağı açık görülmüşse (hak-cip.js yazar) */
 function edAcik(){try{return sessionStorage.getItem('smc-editor')==='1'}catch(e){return false}} /* E1a: 'ed' satırı yalnız Editör bayrağı açık görülmüşse */

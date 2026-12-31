@@ -1,0 +1,76 @@
+/* rehber1: Kullanım rehberi (/rehber, /en/guide). Solda konu listesi, sağda seçili konu; dar ekranda liste düğmeyle açılır.
+   Renk, ölçü ve yazı yalnız belirteçten gelir; tek dolu düğme açık dersin "ilgili ekranı aç" bağlantısıdır (panel.js data-ck-birincil). */
+.rh-duzen{display:grid;gap:var(--g2);min-width:0}
+.rh-yan,.rh-dersler{min-width:0}
+.rh [hidden]{display:none}
+.rh .ikon{flex:none;width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* konu listesi */
+.rh-ac{display:flex;width:100%;min-height:var(--dokunma);justify-content:flex-start;gap:var(--s2);text-align:start}
+.rh-ac-ad{flex:none;color:var(--ink2)}
+.rh-ac-simdi{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh-ac[aria-expanded="true"]>.ikon{transform:rotate(180deg)}
+.rh-liste{display:grid;gap:var(--s4)}
+.rh-ac:not([hidden])+.rh-liste{margin-top:var(--s3)}
+.rh-ac[aria-expanded="false"]:not([hidden])+.rh-liste{display:none}
+.rh-ilerleme{display:grid;gap:var(--s2);color:var(--ink2);font:var(--t-13)}
+.rh-grup-ad{padding-inline:var(--s2);color:var(--ink2);font:var(--t-12-o)}
+.rh-grup ul{display:grid;gap:var(--s0);margin:var(--s1) 0 0;padding:0;list-style:none}
+.rh-konu{display:flex;align-items:center;gap:var(--s2);min-height:var(--dokunma);padding:var(--s1) var(--s2);border-radius:var(--ck-r-md);color:var(--ink2);font:var(--t-14);text-decoration:none}
+.rh-konu-ad{flex:1;min-width:0;overflow-wrap:anywhere}
+.rh-konu[aria-current="true"]{background:var(--sunken);color:var(--ink);font:var(--t-14-k)}
+.rh-isaret,.rh-kutu{display:grid;flex:none;place-items:center;width:18px;height:18px;border:1px solid var(--ink3)}
+.rh-isaret{order:1;border-radius:var(--ck-r-full)}
+.rh-konu:not(.rh-konu--tamam) .rh-isaret,.rh-tamam:not([aria-pressed="true"]) .rh-kutu>.ikon{visibility:hidden}
+.rh-kutu{border-radius:var(--ck-r)}
+.rh-isaret>.ikon,.rh-kutu>.ikon{width:12px;height:12px;stroke-width:3}
+.rh-konu--tamam .rh-isaret,.rh-tamam[aria-pressed="true"] .rh-kutu{border-color:var(--ok);background:var(--ok);color:var(--surface)}
+@media (hover:hover) and (pointer:fine){.rh-konu:hover{background:var(--yuzey-hover);color:var(--ink)}}
+.rh-konu:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:-2px}
+
+/* ders */
+.rh-dersler{display:grid;gap:var(--g2)}
+.rh-ders{display:grid;gap:var(--s4);padding:var(--s4);scroll-margin-top:calc(var(--dokunma) + var(--s3))}
+.rh-ders-bas{display:grid;justify-items:start;gap:var(--s3)}
+.rh-baslik-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0}
+.rh-ders h2{min-width:0;color:var(--ink);font:var(--f-h2);overflow-wrap:anywhere}
+.rh-ders h2:focus{outline:none}
+.rh-ders h3{color:var(--ink);font:var(--t-14-k)}
+.rh-hedef{max-width:60ch;color:var(--ink2);font:var(--t-16);text-wrap:pretty}
+.rh-video{display:grid;gap:var(--s2);margin:0}
+.rh-video video{display:block;width:100%;height:auto;aspect-ratio:16/9;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken)}
+.rh-video figcaption{color:var(--ink2);font:var(--t-13)}
+.rh-video-hata{display:grid;place-content:center;justify-items:center;gap:var(--s3);aspect-ratio:16/9;padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);color:var(--ink);font:var(--t-14);text-align:center}
+.rh-adimlar{display:grid;gap:var(--s4);margin:0;padding:0;counter-reset:adim;list-style:none}
+.rh-adimlar>li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--s3);counter-increment:adim}
+.rh-adimlar>li::before{content:counter(adim);display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--sunken);color:var(--ink);font:var(--t-13-k);font-variant-numeric:tabular-nums}
+.rh-adimlar p{max-width:64ch;padding-top:var(--s0);color:var(--ink);font:var(--t-16);overflow-wrap:anywhere;text-wrap:pretty}
+.rh-not{display:grid;gap:var(--s2);padding:var(--s3) var(--s4);border-radius:var(--ck-r-md);background:var(--sunken)}
+.rh-not p{max-width:68ch;color:var(--ink2);font:var(--t-14);overflow-wrap:anywhere;text-wrap:pretty}
+.rh-not b{color:var(--ink)}
+.rh-ayak{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);padding-top:var(--s4);border-top:1px solid var(--line)}
+.rh-tamam{gap:var(--s2)}
+.rh-gecis{display:flex;flex-wrap:wrap;gap:var(--s2);margin-inline-start:auto}
+.rh-git,.rh-ayak .btn{min-height:var(--dokunma)}
+
+@media (min-width:1024px){
+  .rh-duzen{grid-template-columns:240px minmax(0,1fr);gap:var(--s6);align-items:start}
+  .rh-yan{position:sticky;top:calc(var(--st-ust) + var(--s4));max-height:calc(100dvh - var(--st-ust) - 2*var(--s4) - var(--cerez-h,0px));overflow-y:auto;scrollbar-width:thin}
+  .rh-ac{display:none}
+  .rh-ac:not([hidden])+.rh-liste,.rh-ac[aria-expanded="false"]:not([hidden])+.rh-liste{display:grid;margin-top:0}
+  .rh-konu{min-height:var(--kontrol)}
+  /* konu değişince sayfa başlığı da görünür kalsın: liste ile ders aynı hizada başlar */
+  .rh-ders{gap:var(--s5);padding:var(--s5);scroll-margin-top:calc(var(--dokunma) + var(--s6) + var(--s4))}
+}
+@media (min-width:1024px) and (pointer:coarse){.rh-konu{min-height:var(--dokunma)}}
+@media (max-width:560px){
+  .rh-git,.rh-tamam{width:100%}
+  .rh-gecis{width:100%}
+  .rh-gecis .btn{flex:1}
+}
+@media (forced-colors:active){
+  .rh-konu[aria-current="true"]{outline:2px solid Highlight;outline-offset:-2px}
+  .rh-not{border:1px solid CanvasText}
+  .rh-isaret,.rh-kutu,.rh-adimlar>li::before{border-color:CanvasText}
+  .rh-konu--tamam .rh-isaret,.rh-tamam[aria-pressed="true"] .rh-kutu{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText}
+}

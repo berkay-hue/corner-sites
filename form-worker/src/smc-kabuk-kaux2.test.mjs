@@ -340,7 +340,7 @@ test("5) Çıkış location.replace: UH (#cikis/[data-cikis]), J (#cikis, Ayarla
 
 /* ---------- 6) VE-8 ---------- */
 test("6) VE-8: smc-avpt iki YEREL_TAM listesinde (UH + J birebir); hak-cip.js anahtarı aynı ad", () => {
-  for (const src of [UH, J]) assert.ok(src.includes("'smc-editor','smc-viralpro','smc-avpt'];"));
+  for (const src of [UH, J]) assert.ok(src.includes("'smc-editor','smc-viralpro','smc-avpt','smc-rehber'];"));
   assert.ok(HC.includes("var AVPT='smc-avpt'"));
 });
 
@@ -363,7 +363,7 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f58", 43], "hak-cip.js": ["f47", 41], "studyo-kabuk.js": ["f82", 20], "smc-hesap.js": ["f121", 33] };
+  const V = { "ust-hesap.js": ["f59", 45], "hak-cip.js": ["f47", 43], "studyo-kabuk.js": ["f82", 20], "smc-hesap.js": ["f122", 35] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -371,5 +371,5 @@ test("8) ?v: ust-hesap.js f41 (43), hak-cip.js f33 (41), studyo-kabuk.js f64 (20
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["gorsel.html", "en/visual.html"], ["video.html", "en/video.html"]])
-    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f58" defer') && oku(x).includes('/assets/hak-cip.js?v=f47" defer'), x);
+    for (const x of [p, en]) assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f59" defer') && oku(x).includes('/assets/hak-cip.js?v=f47" defer'), x);
 });

@@ -35,8 +35,8 @@ const tanim = (ad) => [...TOK.matchAll(new RegExp(`--${ad}:([^;}]+)`, "g"))].map
 /* ---------- 1) preconnect: karar bekliyor ---------- */
 const API = "https://api.socialmediacorner.co";
 const STATIK = ["kosullar.html", "kvkk.html", "en/terms.html", "en/privacy.html", "404.html", "en/404.html"];
-test("1 preconnect zemini: 53 sayfada (TR + EN) meta api-base tam API alanı, statik 6 sayfada yok; CSP connect-src API alanını içerir", () => {
-  assert.equal(HTML.length, 59);
+test("1 preconnect zemini: 55 sayfada (TR + EN) meta api-base tam API alanı, statik 6 sayfada yok; CSP connect-src API alanını içerir", () => {
+  assert.equal(HTML.length, 61);
   let say = 0;
   for (const p of HTML) {
     const m = [...oku(p).matchAll(/<meta name="api-base" content="([^"]*)">/g)].map((x) => x[1]);
@@ -44,7 +44,7 @@ test("1 preconnect zemini: 53 sayfada (TR + EN) meta api-base tam API alanı, st
     assert.deepEqual(m, [API], p);
     say++;
   }
-  assert.equal(say, 53);
+  assert.equal(say, 55);
   assert.ok(HTML.some((p) => p.startsWith("en/") && !STATIK.includes(p)), "EN sayfalar dahil");
   const csp = [...oku("_headers").matchAll(/Content-Security-Policy: (.+)/g)].map((m) => m[1]);
   assert.ok(csp.length >= 1);
@@ -105,7 +105,7 @@ test("5 Çıkış yap kontrastı: --danger açık #fff ve hover zemininde, koyu 
   assert.ok(oran(D[1], Y[1]) >= 4.5 && oran(D[1], H[1]) >= 4.5, `koyu ${oran(D[1], Y[1]).toFixed(2)} / ${oran(D[1], H[1]).toFixed(2)}`);
   assert.ok(oran(D[2], Y[2]) >= 4.5, "sistem koyu");
 });
-test("5 Çıkış yap: menüsü olan 43 sayfada menüde tek Çıkış (#cikis ya da [data-cikis]), metin aynı, menüde amber yok", () => {
+test("5 Çıkış yap: menüsü olan 45 sayfada menüde tek Çıkış (#cikis ya da [data-cikis]), metin aynı, menüde amber yok", () => {
   let say = 0;
   for (const p of HTML) {
     const h = oku(p), i = h.indexOf('<div class="st-menu" id="hesap-menu"');
@@ -117,7 +117,7 @@ test("5 Çıkış yap: menüsü olan 43 sayfada menüde tek Çıkış (#cikis ya
     assert.ok(!/data-ck-birincil/.test(m), p);
     say++;
   }
-  assert.equal(say, 43);
+  assert.equal(say, 45);
 });
 
 /* ---------- 6) yasal Kısaca ---------- */
@@ -130,7 +130,7 @@ test("6 yasal Kısaca kartı: başlık margin-top:0, .belge h2 kuralından sonra
 
 /* ---------- 7) ?v ---------- */
 test("7 ?v: panel.css f22 (59), studyo.css f62 (53), smc-app.css f7 (6) TR + EN; eski sürüm yok", () => {
-  const V = { "panel.css": ["f22", 59], "studyo.css": ["f62", 53], "smc-app.css": ["f7", 6] };
+  const V = { "panel.css": ["f22", 61], "studyo.css": ["f62", 55], "smc-app.css": ["f7", 6] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`"/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;

@@ -159,9 +159,9 @@ var dil=root.getAttribute('lang')==='en'?'en':'tr';
 var SAYFA=body.getAttribute('data-sayfa')||'';
 var KORUMALI=body.hasAttribute('data-korumali');
 var T0=Date.now();
-var YOL={genel:['/genel-bakis','/en/overview'],giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot'],radar:['/rakip-radari','/en/competitor-radar'],aivideo:['/ai-video','/en/ai-video'],kutuphane:['/kutuphane','/en/library'],editor:['/editor','/en/editor']};
+var YOL={genel:['/genel-bakis','/en/overview'],giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot'],radar:['/rakip-radari','/en/competitor-radar'],aivideo:['/ai-video','/en/ai-video'],kutuphane:['/kutuphane','/en/library'],editor:['/editor','/en/editor'],rehber:['/rehber','/en/guide']};
 var ACIK_SAYFA=/\/(giris|kayit|sifre-unuttum|sifre-yenile|eposta-dogrula|login|register|forgot-password|reset-password|verify-email)$/;
-var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|genel-bakis|overview|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar|ai-video|kutuphane|library|editor)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|genel-bakis|overview|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar|ai-video|kutuphane|library|editor|rehber|guide)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var meta=d.querySelector('meta[name="api-base"]');
 var API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCKHOST=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
@@ -247,11 +247,12 @@ function hesapIsaret(v){try{var l=depo('l');if(!l)return;if(v)l.setItem(HESAP_VA
 function notBirak(tr,tur,p){try{sessionStorage.setItem('smc-hesap-not',JSON.stringify([tr,tur||'ok',p||null]))}catch(e){}}
 function notAl(){try{var v=sessionStorage.getItem('smc-hesap-not');if(!v)return;sessionStorage.removeItem('smc-hesap-not');var a=JSON.parse(v);if(Array.isArray(a)&&typeof a[0]==='string')bildir(a[0],a[1],a[2])}catch(e){}}
 /* A3: ?r= yalnız aynı kökenli, beyaz listedeki yol olabilir ("/" ile başlar; "//" ve "/\\" R_RE'den geçemez).
-   dalga3d: yolun sonunda tek bir ?taslak=<kimlik> olabilir (biçim studyo-kabuk.js TASLAK_RE); yol denetimleri onsuz yapılır. */
-var R_TASLAK=/\?taslak=[1-9]\d{0,14}$/;
-function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||''}catch(e){}var y=r.replace(R_TASLAK,'');return (R_RE.test(y)&&!ACIK_SAYFA.test(y)&&y!==location.pathname.replace(/\.html$/,''))?r:''}
+   dalga3d: yolun sonunda tek bir ?taslak=<kimlik> olabilir (biçim studyo-kabuk.js TASLAK_RE); yol denetimleri onsuz yapılır.
+   rehber1: yalnız Kullanım rehberi yolunda sonda bir konu işareti (#konu) olabilir; giriş sonrası aynı konu açılır (giris-kapisi.js ile aynı kural). */
+var R_TASLAK=/\?taslak=[1-9]\d{0,14}$/,R_REHBER=/^(\/rehber|\/en\/guide)#[a-z-]{2,20}$/;
+function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||''}catch(e){}var y=R_REHBER.test(r)?r.replace(/#.*$/,''):r.replace(R_TASLAK,'');return (R_RE.test(y)&&!ACIK_SAYFA.test(y)&&y!==location.pathname.replace(/\.html$/,''))?r:''}
 function rEk(p){var r=donusR();return r?p+'?r='+encodeURIComponent(r):p}
-function girisYolu(){return yol('giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'))}
+function girisYolu(){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');if(R_REHBER.test(y+location.hash))y+=location.hash;return yol('giris')+'?r='+encodeURIComponent(y)}
 /* 08.12: girişten sonra Genel bakış; ?r= önceliklidir */
 function hedefYol(){return donusR()||yol('genel')}
 function oturumBitti(){tokenSil();yerelTemizle();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
@@ -674,7 +675,7 @@ function oturumKur(u){
    yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,
    çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi.
    ust-hesap.js aynı listeyi kullanır; ikisi birlikte değişir. ek3: kabuk ipucu (smc-kabuk-ipucu; ust-hesap.js yazar, theme.js okur) da silinir */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','smc-kabuk-ipucu','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','smc-kabuk-ipucu','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt','smc-rehber'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});

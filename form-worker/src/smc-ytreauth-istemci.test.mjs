@@ -6,7 +6,7 @@
 //    Planları gör işaretsiz; Instagram'da .btn-ink, Faz 8, ve kopmuş hesap varken Planları gör birincil olmaz), Bağlantıyı kaldır, kod yalnız Ayrıntılar'da; tık mevcut bağlan akışına (izinsiz:
 //    sunucu önceden verilmiş paylaşım iznini kendisi yine ister). hsux6: sync kartı "Bağlı" + soluk satır, uyarı/eylem/birincil yok. TR + EN.
 // 3) Genel bakış: satır rozeti + "Yeniden bağla"; Sıradaki adım kopmuş hesap varsa yalnız onları "Bağlantı koptu" / "Yeniden bağla" ile anar.
-// 4) ?v: smc-hesap.js f80 yükleyen 33 sayfada (TR + EN), eski f79 yok.
+// 4) ?v: smc-hesap.js f80 yükleyen 35 sayfada (TR + EN), eski f79 yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -207,12 +207,12 @@ test("ytreauth EN sözlüğü: yeni dizelerin hepsi çevrili; HTML dizesi ve sat
   assert.doesNotMatch(YARDIM, /innerHTML|style/);
 });
 
-test("ytreauth ?v: smc-hesap.js f80 yükleyen 33 sayfada (TR + EN), eski f79 yok", () => {
+test("ytreauth ?v: smc-hesap.js f80 yükleyen 35 sayfada (TR + EN), eski f79 yok", () => {
   const sayfalar = [];
   const gez = (u, onek = "") => { for (const f of readdirSync(u)) { const s = statSync(new URL(f, u)); if (s.isDirectory()) { if (!["assets", "kit", "demo"].includes(f)) gez(new URL(f + "/", u), onek + f + "/"); } else if (f.endsWith(".html")) sayfalar.push(onek + f); } };
   gez(KOK);
   let n = 0;
   for (const p of sayfalar) { const h = oku(p); if (!h.includes("smc-hesap.js")) continue; n++;
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f121" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f79"), p); }
-  assert.equal(n, 33);
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f122" defer></script>'), p); assert.ok(!h.includes("smc-hesap.js?v=f79"), p); }
+  assert.equal(n, 35);
 });

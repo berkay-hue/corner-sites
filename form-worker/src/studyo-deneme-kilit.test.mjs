@@ -75,7 +75,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const beklenen = {
     "studyo.css": "f62", "studyo-kabuk.js": "f82", "hak-cip.js": "f47", "studyo-araclar.js": "f20", "studyo-araclar.css": "f17", "studyo-kurgu.js": "f108", "studyo-medya.js": "ap29", "studyo-motor.js": "f12",
     "studyo-blog.js": "f43", "studyo-linkedin.js": "f72", "studyo-linkedin-telefon.js": "f4", "smc-ses.js": "f14", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f121", "ust-hesap.js": "f58", "studyo-hesap.css": "f19",
+    "smc-hesap.js": "f122", "ust-hesap.js": "f59", "studyo-hesap.css": "f19",
     "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f76", "theme.js": "f30", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f75", "chatbot.js": "f66", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f46", "seo-analiz.js": "f27",
     "studyo-kuyruk.js": "f54", "studyo-video.css": "f65", "studyo-gorsel.css": "f65", "smc-admin.js": "a49", "smc-app.css": "f7",
@@ -138,8 +138,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   }
   assert.ok(sayi["studyo.css"] >= 31, `studyo.css ${sayi["studyo.css"]} sayfada`);
   assert.equal(sayi["studyo-kabuk.js"], 20);
-  /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en) + 2 Editör (E1a, TR+en); fiyat sayfalarında #hak yok, betik de yok */
-  assert.equal(sayi["hak-cip.js"], 41);
+  /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en) + 2 Editör (E1a, TR+en) + 2 Kullanım rehberi (rehber1, TR+en); fiyat sayfalarında #hak yok, betik de yok */
+  assert.equal(sayi["hak-cip.js"], 43);
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
   /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */

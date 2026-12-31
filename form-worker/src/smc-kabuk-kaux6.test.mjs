@@ -225,7 +225,7 @@ for (const en of [false, true]) {
   const L = en ? "EN" : "TR", AYAR = en ? /^(Theme|Density):|^Türkçe$/ : /^(Tema|Yoğunluk):|^English$/;
   test(`3 ${L} boş sorgu (birincilli sayfa): ayar satırı yok, eylem ≤ 2, ilk seçili satır "Birincil eyleme git", Sayfalar ikinci grup`, async () => {
     const P = await palet({ en, birincil: true, ed: "1" });
-    assert.equal(P.ctx.istenen, "palet-veri.js f11");
+    assert.equal(P.ctx.istenen, "palet-veri.js f12");
     const R = P.satirlar();
     assert.equal(R.filter((r) => AYAR.test(r.ad)).length, 0, "Tema/Yoğunluk/Dil yok");
     const ey = R.filter((r) => r.grup === (en ? "Actions" : "Eylemler")).map((r) => r.ad);
@@ -348,16 +348,16 @@ test("4 yeni sekme notu var olan dizeyle aynı (editor.js yeni_sekme, studyo-blo
 
 /* ---------- 5) ?v ---------- */
 test("5 ?v: ust-hesap.js f45 (43), studyo-kabuk.js f66 (20), studyo.css f46 (53); palet.js f27 + palet-veri.js f11 zinciri; eski sürüm yok", () => {
-  const V = { "ust-hesap.js": ["f58", 43], "studyo-kabuk.js": ["f82", 20], "studyo.css": ["f62", 53] };
+  const V = { "ust-hesap.js": ["f59", 45], "studyo-kabuk.js": ["f82", 20], "studyo.css": ["f62", 55] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
-  assert.ok(UH.includes("try{p=Y?Y('palet.js','f29'):import('/assets/palet.js?v=f29')}"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
-  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f29')"));
-  assert.ok(PV.includes("ckModulAl('palet-veri.js','f11')"));
+  assert.ok(UH.includes("try{p=Y?Y('palet.js','f30'):import('/assets/palet.js?v=f30')}"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f30';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f12';"));
+  assert.ok(PL.includes("Y('palet-veri.js','f12')") && PL.includes("ckModulAl('palet.js','f30')"));
+  assert.ok(PV.includes("ckModulAl('palet-veri.js','f12')"));
   assert.ok(!/'palet\.js','f2[56]'|palet\.js\?v=f2[56]\b|'palet-veri\.js','f(9|10)'|\]='f(9|10|25|26)'/.test(UH + PL + PV));
 });
