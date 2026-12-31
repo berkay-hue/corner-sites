@@ -631,7 +631,7 @@ body[data-studyo=gorsel] #icerik .st-onizle .kr-kaydir{--accent:var(--ink);--acc
   body[data-studyo=gorsel] #icerik#icerik #d-yuk>.isk-izgara.kare{display:grid;grid-row:4;grid-template:minmax(0,1fr)/112px minmax(0,1fr);gap:0;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:0;border:0;background:none}
   body[data-studyo=gorsel] #icerik#icerik #d-yuk>.isk-izgara.kare>*{display:none}
   body[data-studyo=gorsel] #d-yuk>.isk-izgara.kare::before,body[data-studyo=gorsel] #d-yuk>.isk-izgara.kare::after{content:"";place-self:center;border-radius:var(--ck-r-sm);background:var(--ts-isk)}
-  body[data-studyo=gorsel] #d-yuk>.isk-izgara.kare::before{width:56px;height:min(92%,560px);-webkit-mask:repeating-linear-gradient(#000 0 calc(20% - 12px),transparent 0 20%);mask:repeating-linear-gradient(#000 0 calc(20% - 12px),transparent 0 20%)} /* lint-izin: maske alfası, ekrana boyanmaz */
+  body[data-studyo=gorsel] #d-yuk>.isk-izgara.kare::before{width:56px;height:min(92%,560px);-webkit-mask:repeating-linear-gradient(var(--ink) 0 calc(20% - 12px),transparent 0 20%);mask:repeating-linear-gradient(var(--ink) 0 calc(20% - 12px),transparent 0 20%)}
   body[data-studyo=gorsel] #d-yuk>.isk-izgara.kare::after{height:min(96%,720px);aspect-ratio:var(--ts-isk-oran);max-width:100%}
   body[data-studyo=gorsel]:has(#u-1:checked) #d-yuk>.isk-izgara.kare::before{visibility:hidden}
   /* sonuç */
