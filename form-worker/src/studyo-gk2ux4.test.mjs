@@ -147,6 +147,6 @@ test("9.1) katlama yalnız Görsel'de kurulur (BIC dalı); medya uç birimi değ
 });
 
 test("?v: studyo-gorsel.css f37 (Görsel), studyo-medya.js ap29 (Görsel + Video), TR + EN", () => {
-  for (const h of [TR, EN]) assert.equal(h.split("studyo-gorsel.css?v=f63").length, 2);
+  for (const h of [TR, EN]) assert.equal(h.split("studyo-gorsel.css?v=f64").length, 2);
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) { const h = oku(p); assert.equal(h.split("studyo-medya.js?v=ap29").length, 2, p); assert.ok(!/studyo-medya\.js\?v=ap2[56]|studyo-gorsel\.css\?v=f3[34]/.test(h), p); }
 });

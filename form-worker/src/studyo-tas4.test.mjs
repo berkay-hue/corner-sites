@@ -92,7 +92,7 @@ test("tas4 tuval: boy ekranda kalan yerden gelir, tam ekran hariç", () => {
   assert.ok(DAR.includes("--vd-yer:calc(var(--vd-boy) - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--vd-bant) - var(--s2))"), "açık çerez bandı da düşülür");
   assert.ok(DAR.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(360px,"));
   assert.ok(DAR.includes("--vd-boy:100vh;") && DAR.includes("@supports (height:1svh){") && DAR.includes("--vd-boy:100svh}"), "svh bilmeyen tarayıcıda vh");
-  assert.match(DAR, /@media \(max-height:500px\) and \(min-width:560px\)\{[^}]*\.kr-cerceve\{width:min\(100%,max\(240px,/, "yatay telefonda tuval tek ekrana sığar");
+  assert.match(B9, /@media \(max-width:1023px\) and \(min-width:560px\) and \(max-height:500px\)\{/, "yatay telefon: çerçeve solda, eylemler sağda (ayrıntı: studyo-tas10)");
 });
 test("tas4 yapışık çubuk: İndir ve Paylaş 52 px, alt sekme çubuğu + safe-area + çerez bandı kadar yukarıda; alçak pencerede (≤500, klavye/yatay) akışta", () => {
   assert.ok(DAR.includes("--vd-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))")); assert.ok(DAR.includes("--vd-kon:calc(var(--vd-dip) + var(--vd-bant))"));
@@ -111,7 +111,7 @@ test("tas4 ayarlar: kart yerine düz gruplar; 12+ sahnenin katlı düzenine doku
   assert.equal((B9.match(/\.kr-sahneler(?!:not\(\.kr-katli\))/g) || []).length, 0);
 });
 test("tas4 ?v: tasarim-sahne.js f5, studyo-video.css f61 (TR + EN), tasarim-sahne.css değişmedi", () => {
-  for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f6"], ["studyo-video.css", "f63"], ["tasarim-sahne.css", "f4"]]) {
+  for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f6"], ["studyo-video.css", "f64"], ["tasarim-sahne.css", "f4"]]) {
     const b = h.match(new RegExp(f.replace(".", "\\.") + "\\?v=f\\d+", "g")); assert.deepEqual(b, [`${f}?v=${v}`], d);
   }
 });

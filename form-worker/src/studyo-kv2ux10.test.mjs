@@ -61,5 +61,5 @@ test("temizlik: birleşen kurallar tek yerde, dosya boyu 83700 baytı aşmaz (da
 });
 
 test("?v: studyo-video.css f61 TR + EN; eski sürüm yok", () => {
-  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f63"], ad);
+  for (const [ad, h] of HTML) assert.deepEqual(h.match(/studyo-video\.css\?v=f\d+/g), ["studyo-video.css?v=f64"], ad);
 });
