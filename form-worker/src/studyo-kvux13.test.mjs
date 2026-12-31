@@ -218,8 +218,8 @@ test("ozetYaz meta (AK-D1 eki): Video '5 sahne · 15 sn' + .kr-meta-ek (' · 9:1
   const oz = islev(KU, "ozetYaz");
   assert.ok(oz.includes("if(VID){R.meta.textContent=birim(st.sahneler.length)+' · '+sn(st.toplam);R.meta.appendChild(el('span','kr-meta-ek',oe))}else R.meta.textContent=birim(st.sahneler.length)+oe;"));
   assert.ok(oz.includes("var a=M.aspects[st.t.aspect],oe=' · '+st.t.aspect+' · '+a[0]+'×'+a[1];"));
-  const m = VC.indexOf("@media (max-width:600px){"), son = VC.indexOf("\n}", m);
-  assert.ok(m > 0 && VC.slice(m, son).includes('body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta-ek{display:none}'), "telefonda ek gizli");
+  /* tas4: <1024'te sahne üst satırı (meta ile birlikte) yalnız ekran okuyucuda; oran "Oran" seçiminde görünür */
+  assert.ok(VC.includes('.kr-sahne-k .kr-sahne-ust{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}'));
   assert.ok(!/kr-meta-ek/.test(oku("assets/studyo-gorsel.css")), "Görsel'de ek yok");
 });
 
@@ -305,8 +305,8 @@ test("inceleme #1: kayıt bloğu açılınca görünür alana kaydırılır (mes
   o.api.mesgul(true, true); await Promise.resolve(); await Promise.resolve(); assert.equal(kay.length, 1, "kısa iş (kare PNG) kayıt bloğunu açmaz, kaydırmaz"); o.api.mesgul(false);
   const g = keOrtam({ vid: false }); g.kur(); const gk = g.ctx.R.kayit; let n = 0; if (gk) { gk.scrollIntoView = () => n++; } g.api.mesgul(true); await Promise.resolve(); assert.equal(n, 0, "Görsel");
   assert.ok(islev(KE, "kayitGor").includes("if(!KL||!k||k.hidden||!k.scrollIntoView)return;"));
-  assert.ok(VC.includes('  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-kayit{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4))}'));
-  const kk = VC.indexOf(".kr-aktar-durum>.kr-kayit{scroll-margin-bottom"), m = VC.lastIndexOf("\n@media ", kk); assert.ok(m > 0 && VC.startsWith("\n@media (max-width:600px){\n", m) && !VC.slice(m, kk).includes("\n}"), "≤600 bloğunda");
+  /* tas4: payı kök kaydırma payı verir (alt sekme + yapışık İndir/Paylaş çubuğu + çerez bandı), kayıt bloğu dahil her öğeye */
+  assert.ok(VC.includes('.kr-eylem){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + 68px + var(--cerez-h,0px) + var(--s3))}'));
 });
 test("inceleme #3: seslendirme başlayınca/bitince bilgi satırı tazelenir (KS.sesIzle → aktarBilgiYaz; KS değişmedi)", () => {
   assert.ok(KU.includes("ctx.KS=KS;ctx.KE=KE;\n/* kvux13 inceleme #3:") && KU.includes("if(typeof KS.sesIzle==='function')KS.sesIzle(function(){aktarBilgiYaz()});"));
@@ -320,7 +320,7 @@ test("?v: studyo-kurgu.js f56, studyo-kurgu-ek.js f23 (Video + Görsel), studyo-
   for (const [h, vid] of Object.entries(HTML)) {
     const s = oku(h);
     assert.ok(s.includes("/assets/studyo-kurgu.js?v=f104\""), h + " kurgu"); assert.ok(s.includes("/assets/studyo-kurgu-ek.js?v=f52\""), h + " ek");
-    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f58\""), h + " vc");
+    if (vid) assert.ok(s.includes("/assets/studyo-video.css?v=f59\""), h + " vc");
   }
   const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url), eski = /studyo-kurgu\.js\?v=f5[0-5]\b|studyo-kurgu-ek\.js\?v=f(1\d|2[012])\b|studyo-video\.css\?v=f(2\d|3[0-4])\b/;
   const gez = (d) => readdirSync(new URL(d, kok), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (["assets", "kit", "node_modules"].includes(x.name) ? [] : gez(d + x.name + "/")) : x.name.endsWith(".html") ? [d + x.name] : []));

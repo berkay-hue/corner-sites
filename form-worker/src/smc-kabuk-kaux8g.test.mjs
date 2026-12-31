@@ -36,7 +36,7 @@ test("1) iki Video sayfasında ortak betik giris-kapisi.js'ten hemen sonra, eşz
   for (const [ad, h] of SAYFA) {
     assert.match(h, /<script src="\/assets\/giris-kapisi\.js\?v=\w+"[^>]*><\/script>\n<script src="\/assets\/studyo-gorsel-erken\.js\?v=f6" data-son="video"><\/script>/, ad);
     assert.equal(h.split("studyo-gorsel-erken.js").length, 2, ad); assert.ok(h.indexOf("studyo-gorsel-erken.js") < h.indexOf("<body"), ad);
-    assert.ok(h.includes('/assets/studyo-video.css?v=f58"'), ad); assert.ok(!/studyo-video\.css\?v=f(\d|[1234]\d|5[0-3])"/.test(h), ad);
+    assert.ok(h.includes('/assets/studyo-video.css?v=f59"'), ad); assert.ok(!/studyo-video\.css\?v=f(\d|[1234]\d|5[0-3])"/.test(h), ad);
     assert.match(h, /id="d-duvar" hidden/, ad);
   }
   for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(!/studyo-gorsel-erken\.js\?v=f6" data-son/.test(oku(p)), p);

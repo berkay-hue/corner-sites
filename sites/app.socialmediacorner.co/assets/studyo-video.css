@@ -326,19 +326,6 @@ body[data-studyo="video"] #icerik .st-brif-bedel{background:var(--renk-akim-16)}
   body[data-studyo="video"] #icerik .st-brif-cip{display:none}
   /* kvux5 (AK-C1): konu tek satır; uzun ya da İngilizce konu brifi büyütüp sahneyi aşağı itmez. Tam metin title'da ve "Konu ve ayarlar" çekmecesinde */
   body[data-studyo="video"] #icerik .st-brif-konu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
-  body[data-studyo="video"] #icerik .st-brif-ic{gap:var(--s2)}
-  body[data-studyo="video"] #icerik .st-brif-d{padding:0 var(--s2b)}
-}
-@media (max-width:480px){
-  body[data-studyo="video"] #icerik .st-brif-ic{flex-wrap:wrap}
-  body[data-studyo="video"] #icerik .st-brif-bilgi{flex-basis:100%}
-  body[data-studyo="video"] #icerik .st-brif-eylem{flex:1 1 auto}
-  body[data-studyo="video"] #icerik .st-brif-eylem .st-brif-d{flex:1 1 0}
-}
-/* dalga1f, 320: brif düğmeleri metne göre pay alır ("Regenerate · 1 credit" kenara dayanıyordu) */
-@media (max-width:359px){
-  body[data-studyo="video"] #icerik .st-brif-eylem .st-brif-d{flex:1 1 auto;padding-inline:var(--s2);gap:var(--s1)}
-  body[data-studyo="video"] #icerik .st-brif-bedel{margin-left:var(--s0)}
 }
 /* <390 sürgü 28-98 px kalıyordu: süre altına iner, satır boyu aynı. dalga3b: tam ekran yedeği body altındaki diyalogda */
 @media (max-width:389px){
@@ -404,26 +391,8 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-akt
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* kv2ux1 (1.3): "5 sahne · 15 sn" ipucu yazısında; font kısaltması rakam hizasını sıfırladığı için yeniden verilir; saat ve sayaç mono kalır */
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta{font:var(--f-ipucu);font-variant-numeric:tabular-nums}
-/* kvux5 (AK-D1): telefonda (≤600) oynatıcı, üst çubuk + yapışkan brif (--brif-h, kabuk ResizeObserver) + --kr-pay (360 px) kadar küçülür:
-   üretimden sonra kabuk sonuç başlığına kaydırınca İndir ilk ekranda, alt sekme çubuğunun üstünde. Pay = sonuç başlığı ve bilgi satırı +
-   ÖNİZLEME satırı + oynatıcı denetimleri + İndir (390×844 ölçümü). Dikey oynatıcı
-   360 px'in altına inmez (kısa ekranda kaydırılır). kv2ux1 (1.2): Geçmiş'ten açılışta kabuk kaydırmaz; üstteki başlık ve not satırı
-   da sığsın diye pay 360 px, sahne aralıkları bir basamak dar. Tam ekran (.kr-tam) kendi kuralında kalır; studyo-kurgu.css ortak ≤860 kuralı değişmez */
-@media (max-width:600px){
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{gap:var(--s3);padding-top:var(--s1)}
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam){gap:var(--s2)}
-  /* kvux13 (AK-D1 eki): telefonda meta satırı yalnız "5 sahne · 15 sn"; oran ve çözünürlük (.kr-meta-ek, studyo-kurgu.js ozetYaz) ≥601'de */
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-meta-ek{display:none}
-  /* kvux13 inceleme #1: kayıt bloğu açılınca görünür alana kaydırılır (studyo-kurgu-ek.js kayitGor); alt sekme çubuğunun arkasında kalmasın */
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-kayit{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4))}
-  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{--kr-pay:360px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))}
-}
-/* dalga3b: 601-1023'te tek sütunda oynatıcı da ekran boyuna göre küçülür, İndir ilk ekranda kalır */
-@media (min-width:601px) and (max-width:1023px){
-  @container kr (max-width:899.98px){
-    body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{--kr-pay:360px;width:min(100%,calc(max(360px,100vh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)));width:min(100%,calc(max(360px,100svh - var(--st-ust) - var(--brif-h,0px) - var(--kr-pay)) * var(--kr-oran)))}
-  }
-}
+/* kvux13 inceleme #1: kayıt bloğu açılınca görünür alana kaydırılır (studyo-kurgu-ek.js kayitGor); yapışık çubuğun arkasında kalmasın (tas4) */
+@media (max-width:1023px){body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar-durum>.kr-kayit{scroll-margin-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + 68px + var(--s4))}}
 /* düzenleme paneli: açık tuvalde kartlar */
 body[data-studyo="video"] #icerik .st-onizle .kr-panel{display:flex;flex-direction:column;gap:var(--s2b);margin:0;padding:var(--s5) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) var(--s2)}
 body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup{margin:0;padding:var(--s0) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
@@ -545,17 +514,8 @@ body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta .son-temizle{padding:0
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.son-not.ck-uyari{flex:1 1 100%;margin-block-start:0}
 @media (hover:hover) and (pointer:fine){body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a:not(.ck-uyari a),.son-temizle):hover{color:var(--sahne-ink);text-decoration-thickness:2px}}
 body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta :is(a,.son-temizle):focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-@media (max-width:768px){
-  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta{order:4;flex-basis:100%}
-}
-
-/* kv2ux1 (1.2): telefonda Geçmiş notu 12 px; Türkçede tek satır: sığmazsa sonu üç noktayla kısalır, saklama tarihi ve bağlantı kalır.
-   İngilizce uzun tarihte ve 360 px'ten dar ekranda iki satıra iner, İndir yine ilk ekranda */
-@media (max-width:600px){
-  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust{padding-block:var(--s1)}
-  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.not{font:var(--t-12)}
-}
-@media (min-width:360px) and (max-width:600px){
+/* kv2ux1 (1.2): kayıt notu Türkçede tek satır: sığmazsa sonu üç noktayla kısalır */
+@media (min-width:390px) and (max-width:600px){
   body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi{display:flex;gap:var(--s2);min-width:0}
   body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi-m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;flex:0 1 auto;min-width:0;overflow:hidden}
   body[data-studyo="video"]:lang(tr) #icerik #d-sonuc #kayit-bilgi>:not(#kayit-bilgi-m){flex:none}
@@ -586,3 +546,76 @@ body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust h2:focus,body[data-stud
 .ck-uyari.kr-uzun-ozet:not([hidden]){display:grid;justify-items:start;gap:var(--s1);margin:0;padding-bottom:0}
 .kr-uzun-m{margin:0;font:var(--t-13-k)}
 .kr-uzun-ozet .btn{margin-left:calc(0px - var(--s3))}
+
+/* ---------- 9 · tas4: telefon ve tablet sonucu (<1024) ----------
+   Üstte tek ince satır, altında büyük tuval + kumanda + kayan sahne şeridi, ekranın altında (menü çubuğunun üstünde) yapışık İndir / Paylaş;
+   kalan ayarlar aşağıda çizgiyle ayrılan düz gruplar. Yer değişimleri: tasarim-sahne.js. ≥1024 düzeni tasarim-sahne.css'te, burası ona dokunmaz */
+body[data-studyo="video"] .vd-i,body[data-studyo="video"] .vd-gecmis{display:none}
+@media (max-width:1023px){
+  body[data-studyo="video"][data-kip="kompakt"]{--vd-bar:68px;--vd-not:28px;--vd-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))}
+  @media (min-width:861px){body[data-studyo="video"][data-kip="kompakt"]{--vd-dip:env(safe-area-inset-bottom,0px);--vd-ray:var(--kb-ray)}}
+  @media (max-width:389px){body[data-studyo="video"][data-kip="kompakt"]{--vd-not:40px}}
+  /* üst satır */
+  body[data-studyo="video"][data-kip="kompakt"] #icerik:has(#d-sonuc:not([hidden]))>.st-bas{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body[data-studyo="video"][data-kip="kompakt"] #icerik .st-brif{padding-inline-end:var(--s1)}
+  body[data-studyo="video"] #icerik .st-brif-ic{gap:var(--s2);min-height:48px;padding:0}
+  body[data-studyo="video"] #icerik .st-brif-konu{font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
+  body[data-studyo="video"] #icerik .st-brif-eylem{flex:none;flex-wrap:nowrap;gap:0}
+  body[data-studyo="video"] #icerik .st-brif-eylem .btn{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:var(--s1);min-width:var(--dokunma);min-height:var(--dokunma);padding:0 var(--s1);border-color:transparent;background:transparent;color:var(--ink)}
+  body[data-studyo="video"] #icerik .st-brif-eylem .btn[hidden]{display:none}
+  body[data-studyo="video"] #icerik .st-brif-eylem .btn[aria-disabled="true"]{color:var(--ink2)}
+  body[data-studyo="video"] #icerik .st-brif-eylem .ikon{display:block;flex:none;width:20px;height:20px}
+  body[data-studyo="video"] #icerik .st-brif-eylem :is(.vd-yazi,#yeni-taslak>span){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body[data-studyo="video"] #icerik .st-brif-bedel{margin:0;padding:0 var(--s1);white-space:nowrap}
+  body[data-studyo="video"] #icerik .st-brif-eylem .son-menu{display:inline-flex}
+  body[data-studyo="video"] #icerik:has(#d-sonuc:not([hidden])) .vd-gecmis{display:inline-flex}
+
+  /* sahne: kayıt satırı, tuval, kumanda, şerit */
+  body[data-studyo="video"] #icerik .st-onizle:has(>#d-sonuc:not([hidden])){container-type:normal}
+  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust{position:relative;min-height:0;padding:0 var(--st-kenar)}
+  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust h2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta{min-height:var(--vd-not);justify-content:center}
+  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.not{font:var(--t-12);text-align:center}
+  body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-meta>.son-not.ck-uyari{margin-block:var(--s2)}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{gap:0;padding:var(--s1) var(--st-kenar) var(--s3)}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-sahne-ust{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  /* boy: ekranda kalan yer. Uzun ekranda kumanda ve şeridin başı da görünür, kısa ekranda önce şerit, sonra kumanda aşağıda kalır */
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam){--vd-yer:calc(100svh - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--s2));gap:0;width:100%;max-width:none;margin:0}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(360px,var(--vd-yer) - 92px,min(var(--vd-yer) - 52px,500px),min(var(--vd-yer),412px))*var(--kr-oran));margin-inline:auto}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k :is(.kr-kontrol,.kr-eylem,.kr-aktar-durum,.kr-kirp-not){box-sizing:border-box;width:min(100%,480px);margin-inline:auto}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-kontrol{min-height:52px}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-serit{gap:var(--s2);margin:0 calc(0px - var(--st-kenar));padding:var(--s1) var(--st-kenar) var(--s4);scroll-padding-inline:var(--st-kenar);scrollbar-width:none}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-serit>li:first-child{margin-inline-start:auto}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-serit>li:last-child{margin-inline-end:auto}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-serit .kr-kare{height:104px;border-radius:var(--ck-r-sm);opacity:1}
+
+  /* yapışık çubuk: iki düğme sabit, zemini eylem satırının ::before'u */
+  @media (min-height:501px){
+    body[data-studyo="video"][data-kip="kompakt"] #icerik{--vd-kon:calc(var(--vd-dip) + var(--cerez-h,0px));--vd-en:min(100vw - var(--vd-ray,0px) - 2*var(--st-kenar),480px);--vd-sol:calc((100vw + var(--vd-ray,0px) - var(--vd-en))/2)}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem::before{content:"";position:fixed;z-index:var(--ck-z-yapiskan);inset:auto 0 var(--vd-kon) var(--vd-ray,0px);height:var(--vd-bar);border-top:1px solid var(--line);background:var(--bg)}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>:is(.kr-indir-g,.kr-yayin-git){position:fixed;z-index:var(--ck-z-yapiskan);bottom:calc(var(--vd-kon) + var(--s2));box-sizing:border-box;height:52px;margin:0}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>.kr-indir-g{left:var(--vd-sol);width:var(--vd-en)}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem:has(>.kr-yayin-git:not([hidden]))>.kr-indir-g{width:calc(var(--vd-en)*.54 - var(--s2))}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>.kr-yayin-git{left:calc(var(--vd-sol) + var(--vd-en)*.54);width:calc(var(--vd-en)*.46);padding-inline:var(--s2);background:var(--surface)}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem .kr-indir-g>.btn{min-height:52px}
+    body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem .kr-indir-menu{top:auto;bottom:calc(100% + var(--s2));transform-origin:bottom left}
+    body[data-studyo="video"][data-kip="kompakt"] #icerik:has(.kr-eylem) .st-onizle{padding-bottom:var(--vd-bar)}
+    :root:has(>body[data-studyo="video"][data-kip="kompakt"] .kr-eylem){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + 68px + var(--cerez-h,0px) + var(--s3))}
+  }
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem{align-items:center;padding-bottom:var(--s4)}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>.kr-degis-ac{flex:1 1 0;padding-inline:var(--s2)}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>.kr-oran-k{flex:1 1 0}
+  body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>.kr-oran-k>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* ayarlar: kart yok, kenardan kenara düz gruplar */
+  body[data-studyo="video"] #icerik .st-onizle .kr-panel{gap:0;padding:0;background:var(--surface);container:kr/inline-size}
+  body[data-studyo="video"] #icerik .st-onizle .kr-panel>:is(details.kr-grup,.kr-ses-kart,.kr-yayin){padding-inline:max(var(--st-kenar),calc((100% - 640px)/2));border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+  body[data-studyo="video"] #icerik .kr-sahneler:not(.kr-katli){gap:0}
+  body[data-studyo="video"] #icerik .kr-sahneler:not(.kr-katli)>.kr-sahne-o{padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+  /* küçük resim + künye bir satır, "Kütüphanem | Medya ekle" altında yan yana (biri tek başına sarmaz) */
+  @media (max-width:599px){body[data-studyo="video"] #icerik .kr-so-medya .kr-medya-bilgi{flex-basis:60%}
+  body[data-studyo="video"] #icerik .kr-so-medya .kr-gorsel-degis{flex:1 1 auto;white-space:nowrap}}
+}
+@media (max-width:359px){
+  body[data-studyo="video"] #icerik:has(#d-sonuc:not([hidden])) .vd-gecmis,body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem .kr-indir-ek,body[data-studyo="video"] #icerik .kr-sahne-k>.kr-eylem>.kr-yayin-git>.ikon{display:none}
+}

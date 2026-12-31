@@ -70,9 +70,10 @@ test("2) telefonda ses, teklif ve stok pencereleri alttan açılır: boy içerik
 test("3) Görsel biçim sütunları her genişlikte metne göre", () => {
   assert.equal(medya(GC, "body[data-studyo=gorsel] .gs-bicim .ck-seg--tam{grid-auto-columns:auto}"), "");
 });
-test("4, 5) dar telefon: ≤359 brif düğmeleri metne göre pay alır; ≤389 süre sürgünün altında, sürgü aradaki yeri doldurur (360 ve 375 px'lik telefonlar dahil)", () => {
+test("4, 5) dar telefon: brif düğmeleri tek satırda ikon (tas4); ≤389 süre sürgünün altında, sürgü aradaki yeri doldurur (360 ve 375 px'lik telefonlar dahil)", () => {
   const V = 'body[data-studyo="video"] #icerik ';
-  assert.equal(medya(VC, V + ".st-brif-eylem .st-brif-d{flex:1 1 auto;padding-inline:var(--s2);gap:var(--s1)}"), "@media (max-width:359px)");
+  /* tas4: <1024'te brif düğmeleri 44 px ikon düğme, sıra her genişlikte tek satır */
+  assert.ok(VC.includes(V + ".st-brif-eylem .btn{display:inline-flex;flex:none;") && VC.includes(V + ".st-brif-eylem{flex:none;flex-wrap:nowrap;gap:0}"));
   for (const k of [".kr-kontrol{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-columns:auto;grid-auto-flow:column}",
     ".kr-kontrol>.kr-kaydir{grid-column:2;align-self:start;width:100%;margin-block:calc(0px - var(--s2)) var(--s2)}", ".kr-kontrol>.kr-saat{grid-column:2;place-self:end center;pointer-events:none}"])
     assert.equal(medya(VC, V + k), "@media (max-width:389px)", k);
