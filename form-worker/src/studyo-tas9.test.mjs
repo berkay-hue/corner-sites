@@ -26,3 +26,31 @@ test('tas9 bölme: dosya yüklenince tek ad sunar; parçalar yoksa sessizce vazg
   assert.ok(LI.includes('tel=window.smcLiTelefon?window.smcLiTelefon(sat,gm,sonucAc,{$:$,$$:$$,el:el,T:T,simge:simge}):null;'));
   assert.ok(LI.includes('if(tel)tel(s,a,w);'));
 });
+
+/* ---- masaüstünde kart yeri ---- */
+const CSS = oku('assets/studyo-linkedin.css').replace(/\/\*[\s\S]*?\*\//g, '');
+/** medya sorgusu başlığı tam eşleşen blokların içi (iç içe ayraç sayılır) */
+function medya(sorgu) {
+  let cik = '', i = -1;
+  while ((i = CSS.indexOf('@media ' + sorgu + '{', i + 1)) >= 0) {
+    let j = CSS.indexOf('{', i) + 1, n = 1; const b = j;
+    while (n) { const c = CSS[j++]; if (c === '{') n++; else if (c === '}') n--; }
+    cik += CSS.slice(b, j - 1) + '\n';
+  }
+  return cik;
+}
+const kural = (blok, sec) => { const m = blok.split('\n').filter((l) => l.trim().startsWith(sec + '{')); assert.equal(m.length, 1, sec); return m[0]; };
+
+test('tas9 masaüstü: bekleme, sonuç ve taslak sütunu aynı üst paydan başlar; taslağın boyu kartı oynatmaz', () => {
+  const b = medya('(min-width:1024px)');
+  const panel = kural(b, 'body[data-ts-sonuc] #icerik #d-sonuc>#li-panel'), orta = kural(b, '.li-bk-orta');
+  for (const k of [panel, orta]) {
+    assert.ok(!/justify-content|align-content|place-content/.test(k), 'dikey ortalama yok');
+    assert.ok(k.includes('padding:var(--s6) var(--s6) var(--s6) var(--s5)') && k.includes('overflow-y:auto'), 'aynı pay, uzun taslak kesilmez');
+  }
+  for (const sec of ['body[data-ts-sonuc] #icerik#icerik #d-sonuc>#sekmeler:not([hidden])', '#icerik#icerik #d-yuk>.li-bk-sekme']) {
+    const k = kural(b, sec); assert.ok(k.includes('justify-content:flex-start') && k.includes('padding:var(--s6) 0 0 calc(var(--s6) + var(--s0))'), sec);
+  }
+  assert.ok(kural(b, 'body[data-ts-sonuc] #icerik #d-sonuc>.st-sonuc-ust').includes('padding:var(--s6) '));
+  assert.ok(!/\.li-bk-cubuk\{[^}]*height:\d/.test(CSS), 'kartı ortalamak için verilen sabit boylar kalmadı');
+});
