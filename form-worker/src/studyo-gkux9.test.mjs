@@ -277,7 +277,7 @@ test("g2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), PNG motoru ve adla
 test("h1) ?v: studyo-kurgu.js f39 (gkux13), studyo-kurgu-ek.js f11, studyo-kurgu.css f13 (gkux13) (Görsel + Video, TR + EN); studyo-kabuk.js f46 her yükleyen HTML'de; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f105"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f106"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f52"], p);
     assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.css\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.css?v=f44"], p);
   }

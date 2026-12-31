@@ -144,6 +144,6 @@ test("kart: dar ayar panelinde etiket üstte, sayaç etiketin yanında; sayaç h
   for (const r of GC.split("}").filter((x) => /\.kr-yazi-ust[^{]*\{/.test(x))) assert.doesNotMatch(r, /position:absolute/);
 });
 test("?v: studyo-gorsel.css f37, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f61\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f105\""), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f62\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f106\""), p);
 });

@@ -413,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f105", "studyo-kurgu-ek.js": "f52", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f44" };
+  const BEK = { "studyo-kurgu.js": "f106", "studyo-kurgu-ek.js": "f52", "studyo-medya.js": "ap29", "studyo-kurgu.css": "f44" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {
