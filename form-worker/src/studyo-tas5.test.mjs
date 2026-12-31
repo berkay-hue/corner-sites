@@ -66,6 +66,11 @@ test("tas5 yapışık çubuk: İndir ve Paylaş menü çubuğunun üstünde, yal
   assert.match(y, /\.kr-indir-g[^{]*\{[^}]*position:fixed/); assert.match(y, /\.kr-yayin-git[^{]*\{[^}]*position:fixed|:is\([^)]*\.kr-yayin-git[^)]*\)\{[^}]*position:fixed/);
   assert.ok(y.includes("scroll-padding-bottom:")); assert.ok(y.includes(":is(.ck-toast-bolge,#toast){bottom:calc(var(--gt-dip) + var(--gt-bant) + var(--gt-bar) + var(--s2))}"));
 });
+test("tas5 indirme ilerlemesi: yapışık çubuğun hemen üstünde okunur; büyük başlık yüklemede de çekilir, sonuç gelince satır zıplamaz", () => {
+  const y = B.slice(B.indexOf("@media screen and (min-height:501px){"));
+  assert.match(y, /\.kr-mesgul \.kr-aktar-durum:has\(>\.kr-aktar-not:not\(:empty\)\)\{position:fixed;[^}]*bottom:calc\(var\(--gt-kon\) \+ var\(--gt-bar\)\)/);
+  assert.ok(B.includes(":has(:is(#d-sonuc,#d-yuk):not([hidden]))>.st-bas"));
+});
 test("tas5 üst satır: tas4'ün taşıma betiği Görsel'de de çalışır, şeride karışmaz; iki dilde de sayfa yeni sürümleri yükler", () => {
   assert.ok(TS.includes("var GOR=b.dataset.studyo==='gorsel';")); assert.ok(TS.includes("if(GOR)return;"));
   for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f61", "studyo-kurgu.js?v=f105", "tasarim-sahne.js?v=f5"]) assert.ok(h.includes(v), v);

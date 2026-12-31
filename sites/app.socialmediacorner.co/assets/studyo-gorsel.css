@@ -683,7 +683,7 @@ body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
   @media (max-height:800px){body[data-studyo=gorsel]{--gt-ser:64px}}
 
   /* üst satır */
-  body[data-studyo=gorsel][data-kip=kompakt] #icerik#icerik:has(#d-sonuc:not([hidden]))>.st-bas{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body[data-studyo=gorsel][data-kip=kompakt] #icerik#icerik:has(:is(#d-sonuc,#d-yuk):not([hidden]))>.st-bas{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   body[data-studyo=gorsel][data-kip=kompakt] #icerik#icerik .st-brif{padding-block:0;padding-inline-end:var(--s1)}
   body[data-studyo=gorsel] #icerik#icerik .st-brif-ic{flex-wrap:nowrap;gap:var(--s2);min-height:48px;padding:0}
   body[data-studyo=gorsel] #icerik#icerik .st-brif-konu{flex:1 1 0;min-width:0;font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
@@ -747,6 +747,8 @@ body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
     body[data-studyo=gorsel] #icerik#icerik .kr-sahne-k>.kr-eylem .kr-indir-menu{top:auto;bottom:calc(100% + var(--s2));transform-origin:bottom left}
     body[data-studyo=gorsel][data-kip=kompakt] #icerik#icerik:has(.kr-eylem){padding-bottom:calc(var(--gt-kon) + var(--gt-bar) + var(--s4))}
     :root:has(>body[data-studyo=gorsel][data-kip=kompakt] .kr-eylem){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + 68px + var(--cerez-h,0px) + var(--s3))}
+    /* indirme ilerlemesi çubuğun hemen üstünde okunur: İndir artık sayfanın her yerinden basılır */
+    body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-mesgul .kr-aktar-durum:has(>.kr-aktar-not:not(:empty)){position:fixed;z-index:var(--ck-z-yapiskan);left:var(--gt-ray,0px);right:0;bottom:calc(var(--gt-kon) + var(--gt-bar));width:auto;margin:0;padding:var(--s2) var(--s4);border-top:1px solid var(--line);background:var(--bg);text-align:center}
     /* bildirim yapışık çubuğun üstünde durur */
     body[data-studyo=gorsel][data-kip=kompakt]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){bottom:calc(var(--gt-dip) + var(--gt-bant) + var(--gt-bar) + var(--s2))}
   }
