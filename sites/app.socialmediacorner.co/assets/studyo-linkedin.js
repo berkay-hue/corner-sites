@@ -1585,7 +1585,7 @@ function formKatla(){
   var gm=window.matchMedia&&window.matchMedia('(min-width:1024px)'),ac=$('#ts-ayar-ac'),kp=$('#ts-ayar-kapat'),bk=$('#ts-brif-konu'),mu=[];
   function durgun(ust){
     [].forEach.call(ust.children,function(x){
-      if(x===f||x.inert||/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE|DIALOG)$/.test(x.tagName)||x.matches('[aria-live],[role=status],[role=alert],.ck-toast,.cerez,#cerez'))return;
+      if(x===f||x.inert||/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE|DIALOG)$/.test(x.tagName)||x.matches('[aria-live],[role=status],[role=alert],.ck-toast,.ckb,.ckb-bosluk'))return;
       if(x.contains(f)||x.querySelector('dialog,[aria-live],.ck-toast')){durgun(x);return}
       x.inert=true;mu.push(x)})}
   function cekmecede(){return d.body.hasAttribute('data-ts-ayar')}
@@ -1594,9 +1594,12 @@ function formKatla(){
     if(bk){bk.textContent=uy&&!uy.hidden&&ub?ub.textContent+T('. “Konu ve ayarlar”ı açıp yeniden dene.','. Open “Topic & settings” to try again.'):k;bk.title=k}
     if(ac)ac.setAttribute('aria-expanded',c?'true':'false');
     if(s!==B.hasAttribute('data-ts-sonuc'))B.toggleAttribute('data-ts-sonuc',s);
+    /* paylaş sırası: birincil önce, "Diğer" sonda; klavye sırası görünen sırayla aynı (kart studyo-linkedin-yayin.js'te bir kez kurulur) */
+    var dy=s&&$('#li-yayin .li-yy-diger');if(dy&&dy.nextElementSibling)dy.parentNode.appendChild(dy);
     if(c===cekmecede())return;
     B.toggleAttribute('data-ts-ayar',c);
     if(c)durgun(B);else mu.splice(0).forEach(function(x){x.inert=false});
+    [['role','dialog'],['aria-modal','true'],['aria-labelledby','h-index']].forEach(function(x){if(c)f.setAttribute(x[0],x[1]);else f.removeAttribute(x[0])});
   }
   /* odak, çekmeceyi açan düğmeye döner */
   function cekKapat(){if(!cekmecede())return;sonucAc(false);if(ac)ac.focus({preventScroll:true})}
@@ -1605,16 +1608,19 @@ function formKatla(){
   d.addEventListener('keydown',function(e){
     if(!cekmecede()||e.defaultPrevented||d.querySelector('dialog[open]'))return;
     if(e.key==='Escape'){if(e.isComposing)return;e.preventDefault();cekKapat();return}
-    if(e.key!=='Tab'||!f.contains(d.activeElement))return;
-    var l=$$('a[href],button,input,select,textarea,summary,[tabindex]',f).filter(function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[inert]')}),i=l[0],z=l[l.length-1];
-    if(e.shiftKey?d.activeElement===i:d.activeElement===z){e.preventDefault();(e.shiftKey?z:i).focus()}
+    /* açık çerez bandı çekmecenin yanında kullanılır: Tab ikisi arasında döner, arkadaki sayfaya çıkmaz */
+    if(e.key!=='Tab')return;
+    var g=[f].concat($$('.ckb')).map(function(k){return $$('a[href],button,input,select,textarea,summary,[tabindex]',k).filter(function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[inert]')})}).filter(function(l){return l.length});
+    g.some(function(l,n){
+      if(l[e.shiftKey?0:l.length-1]!==d.activeElement)return false;
+      var y=g[(n+(e.shiftKey?g.length-1:1))%g.length];e.preventDefault();y[e.shiftKey?y.length-1:0].focus();return true});
   });
   /* perdeye basış: arka plan inert, hedef formu saran öğe olur */
   d.addEventListener('pointerdown',function(e){if(cekmecede()&&e.target!==f&&e.target.contains&&e.target.contains(f)){e.preventDefault();cekKapat()}});
   /* 1024 eşiği: genişlerken çekmece yalnız odak formdaysa açık kalır; daralırken form olduğu gibi sürer, arka plan serbest kalır */
   function esikGec(){if(gm.matches&&sonucta()&&f.hasAttribute('data-sonuc-acik')&&!f.contains(d.activeElement))sonucAc(false);else esle()}
   if(gm&&gm.addEventListener)gm.addEventListener('change',esikGec);
-  new MutationObserver(yaz).observe(f,{attributes:true,attributeFilter:['data-sonuc-acik']});
+  /* özniteliği kabuk geçişindeki goster da yazar: ardından data-gorunum değişir, aşağıdaki gözlemci yaz'ı çağırır (ayrı gözlemci yok) */
   function sonucAc(a){if(a)f.setAttribute('data-sonuc-acik','');else f.removeAttribute('data-sonuc-acik');yaz()}
   dg.addEventListener('click',function(){
     if(!sonucta()){f.toggleAttribute('data-form-acik');yaz();return}
@@ -1715,6 +1721,9 @@ function sahneKur(){
   /* bu işlev kabuğun DOMContentLoaded işleyicisi İÇİNDE çalışır: burada eklenen DOMContentLoaded dinleyicisi hiç çağrılmaz.
      Son sonuç aynı işleyicide, bundan hemen sonra geri yüklenir; bu yüzden bir tur sonra bakılır */
   setTimeout(goster,0);
+  /* yanıt gecikirse zemin boş kalmaz: kart iskeleti + tek durum sözü (ortak dosyanın .ts-yol kuralı) */
+  var yol=$('.ts-ust',S0).appendChild(el('span','ts-yol'));yol.setAttribute('role','status');
+  setTimeout(function(){if(!taslakYolda())return;S0.setAttribute('data-yolda','');yol.textContent=T('Taslak açılıyor…','Opening draft…')},400);
 }
 
 /* li2ux3 DZ-8: araç çubuğu yalnız metin bölümünde yapışır. Kartın altındaki medya kutusunu CSS ayırır (.li-metin); kartın İÇİNDEKİ medya

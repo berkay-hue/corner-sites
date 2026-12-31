@@ -52,8 +52,14 @@ test('tas3 kutusuz seçimler: seçili = kalın ad + 2 px mürekkep çizgi, amber
 });
 test('tas3 telefon: sahne formun üstünde 204 px; kısa pencerede form önce', () => {
   const m = T3.slice(T3.indexOf('@media (max-width:1023px){'));
-  assert.match(m, /\.st-onizle\{order:-1;/); assert.match(m, /\.ts-gonderi\{[^}]*height:204px\}/);
+  assert.match(m, /\.st-onizle\{order:-1;/); assert.match(m, /\.ts-gonderi\{[^}]*height:var\(--lk-ornek-boy\)\}/);
+  assert.ok(m.includes(':root{--lk-ornek-boy:204px;--lk-sahne-boy:350px}'));
   assert.match(m, /\(max-height:500px\)\{[^}]*\.st-onizle\{order:0\}/);
+  /* inceleme B1: HTML parça parça inerken form önce çizilip kaymasın. Düzen #d-bos beklenmeden açık, sahnenin yeri ::before ile ayrılır */
+  assert.ok(!T3.includes('#icerik:has(#d-bos:not([hidden]))') && m.includes('#icerik:not(:has(#d-bos[hidden]))'), 'kapı varsayılan açık');
+  assert.match(m, /\.st-izgara:not\(:has\(>\.st-onizle\)\)::before\{content:"";order:-1;flex:none;height:var\(--lk-sahne-boy\)\}/);
+  assert.match(m, /\.st-izgara>\.st-onizle\{order:-1;min-height:var\(--lk-sahne-boy\)/);
+  assert.equal(m.split('.st-izgara:not(:has(>.st-onizle))::before{content:none}').length - 1, m.split('.st-izgara>.st-onizle{order:0}').length - 1, 'form önce olan hâllerde yer ayrılmaz');
 });
 test('tas3 sayfalar: iki dilde aynı kuruluş; örnek metinler kendi dilinde; satır içi stil yok; form ve durum sırası yerinde', () => {
   const iskelet = (h) => (h.match(/<[a-z]+|class="[^"]*"|id="[^"]*"|role="[^"]*"/g) || []).join(' ');
@@ -79,14 +85,14 @@ function oge(etiket, sinif, metin) {
   return e;
 }
 function kur({ en = false, konu = '', arama = '' } = {}) {
-  const S0 = oge('section'), ko = oge('textarea'), f = oge('form'), bos = oge('div'), not = oge('p'), et = oge('span', '', en ? 'Sample' : 'Örnek'), nt = oge('span'), gv = oge('div'), gr = oge('figure'), fc = oge('figcaption');
+  const S0 = oge('section'), ko = oge('textarea'), f = oge('form'), bos = oge('div'), not = oge('p'), et = oge('span', '', en ? 'Sample' : 'Örnek'), nt = oge('span'), gv = oge('div'), gr = oge('figure'), fc = oge('figcaption'), ust = oge('div');
   const sk = ['hikaye', 'liste', 'gorus'].map((b, i) => { const x = oge('button'); x.dataset.bicim = b; x.oz.id = 'ts-s' + i; return x; }), g = { value: 'yok' };
   ['Üç ay boyunca yanlış şeyi ölçtük.', 'İkinci satır.'].forEach((m) => gv.appendChild(oge('p', '', m)));
   ko.value = konu; not.hidden = true; let zaman = 0; const kuyruk = [];
-  const sec = { '#ts-sahne': S0, '#konu': ko, '#form': f, '#d-bos': bos, '#aktarim-not': not, '.ts-etiket': et, '.ts-not': nt, '.ts-govde': gv, '.ts-gorsel': gr, figcaption: fc, 'input[name=gorsel]:checked': g };
+  const sec = { '#ts-sahne': S0, '#konu': ko, '#form': f, '#d-bos': bos, '#aktarim-not': not, '.ts-ust': ust, '.ts-etiket': et, '.ts-not': nt, '.ts-govde': gv, '.ts-gorsel': gr, figcaption: fc, 'input[name=gorsel]:checked': g };
   vm.runInNewContext(govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'interactive', addEventListener() {} } /* gerçek açılış: kabuk DOMContentLoaded içinden çağırır, yeni dinleyici çalışmaz */,
-    window: { addEventListener() {} }, location: { search: arama }, performance: { now: () => zaman }, setTimeout: (fn) => kuyruk.push(fn) });
-  return { S0, ko, f, bos, not, et, nt, gv, gr, fc, sk, g, ilerle(ms) { zaman += ms; kuyruk.splice(0).forEach((x) => x()); } };
+    window: { addEventListener() {} }, location: { search: arama }, performance: { now: () => zaman }, setTimeout: (fn, ms) => kuyruk.push([zaman + (ms || 0), fn]) });
+  return { S0, ko, f, bos, not, et, nt, gv, gr, fc, sk, g, ust, ilerle(ms) { zaman += ms; const v = kuyruk.splice(0); kuyruk.push(...v.filter((x) => x[0] > zaman)); v.filter((x) => x[0] <= zaman).forEach((x) => x[1]()); } };
 }
 test('tas3 davranış: boşken örnek; konu yazılınca kendi konusu + seçili biçimin iskeleti; silinince örnek döner', () => {
   for (const en of [false, true]) {
@@ -117,6 +123,36 @@ test('tas3 kayıtlı taslak: adreste taslak varken örnek görünmez; açılamaz
   const acilis = kur(); assert.equal(h(acilis), false); acilis.ilerle(0); assert.equal(h(acilis), true, 'bağlantısız açılışta örnek görünür');
   let s = kur({ arama: '?taslak=9' }); assert.equal(h(s), false); s.ilerle(150); assert.equal(h(s), false); s.not.hidden = false; s.ilerle(150); assert.equal(h(s), true);
   s = kur({ en: true, arama: '?draft=9' }); s.ilerle(150); assert.equal(h(s), false); s.ilerle(12000); assert.equal(h(s), true);
+});
+test('tas3 geciken taslak (B8): 400 ms sonra iskelet + tek durum sözü; bağlantısız açılışta hiç yazılmaz', () => {
+  let s = kur({ arama: '?taslak=9' }); const yol = s.ust.cocuk[0];
+  assert.ok(yol.sinif.has('ts-yol')); assert.equal(yol.oz.role, 'status');
+  s.ilerle(399); assert.ok(!('data-yolda' in s.S0.oz)); s.ilerle(1); assert.ok('data-yolda' in s.S0.oz); assert.equal(yol.textContent, 'Taslak açılıyor…');
+  s = kur({ en: true, arama: '?draft=9' }); s.ilerle(400); assert.equal(s.ust.cocuk[0].textContent, 'Opening draft…');
+  s = kur(); s.ilerle(500); assert.ok(!('data-yolda' in s.S0.oz)); assert.equal(s.ust.cocuk[0].textContent, '');
+  assert.match(CSS, /\[data-yolda\]:not\(\[data-hazir\]\) \.ts-gonderi\{position:relative;visibility:visible\}/);
+});
+test('tas3 çekmece + çerez bandı (B3, B6): bant durgunlaşmaz, Tab ikisi arasında döner; form açıkken iletişim kutusudur', () => {
+  const f = govde('formKatla');
+  assert.ok(f.includes("[role=alert],.ck-toast,.ckb,.ckb-bosluk'"));
+  assert.ok(f.includes("[['role','dialog'],['aria-modal','true'],['aria-labelledby','h-index']]") && f.includes('else f.removeAttribute(x[0])'));
+  for (const d of ['tr', 'en']) assert.ok(/<h1[^>]*id="h-index"/.test(HTML[d]), d);
+  const b = f.indexOf("if(e.key!=='Tab')return;"), son = 'return true});', kod = f.slice(b, f.indexOf(son, b) + son.length);
+  const tus = (ad) => ({ ad, tabIndex: 0, getClientRects: () => [1], closest: () => null, focus() { d.activeElement = this; } });
+  const form = ['f1', 'f2', 'f3'].map(tus), bant = ['b1', 'b2'].map(tus), d = { activeElement: null };
+  const bas = (bantli, odak, shiftKey) => {
+    let durdu = false; d.activeElement = [...form, ...bant].find((x) => x.ad === odak);
+    vm.runInNewContext('(function(){' + kod + '})()', { d, f: 'F', e: { key: 'Tab', shiftKey, preventDefault() { durdu = true; } }, $$: (sec, k) => (sec === '.ckb' ? (bantli ? ['B'] : []) : k === 'F' ? form : bant) });
+    return durdu ? d.activeElement.ad : 'doğal';
+  };
+  assert.equal(bas(false, 'f3', false), 'f1'); assert.equal(bas(false, 'f1', true), 'f3'); assert.equal(bas(false, 'f2', false), 'doğal');
+  assert.equal(bas(true, 'f3', false), 'b1'); assert.equal(bas(true, 'b2', false), 'f1'); assert.equal(bas(true, 'f1', true), 'b2'); assert.equal(bas(true, 'b1', true), 'f3');
+});
+test('tas3 inceleme: paylaş sırası DOM\'da da birincil önce (B7); 3000 aşımında Düzenle altta kalır (B10); zorunlu renkte harfler okunur (B5)', () => {
+  assert.ok(govde('formKatla').includes("$('#li-yayin .li-yy-diger');if(dy&&dy.nextElementSibling)dy.parentNode.appendChild(dy)"));
+  assert.match(T3, /\.li-metin>#li-arac-durum:has\(\.btn-ana\)\{position:sticky;/); assert.match(T3, /:has\(>#li-arac-durum \.btn-ana\) #li-arac\{position:static\}/);
+  assert.ok(T3.slice(T3.lastIndexOf('@media (forced-colors:active)')).includes('.ts-av,#d-sonuc .li-av{border:1px solid CanvasText;background:Canvas;color:CanvasText}'));
+  assert.equal(govde('formKatla').split("attributeFilter:['data-sonuc-acik']").length - 1, 0, 'kendi yazdığı öznitelik için gözlemci yok (B15)');
 });
 test('tas3 dar ve zorunlu renkler: 320\'de üç biçim adı tam okunur; küçük görsel kareleri zorunlu renkte de çizilir', () => {
   const dar = T3.slice(T3.indexOf('@media (max-width:359px){'));
