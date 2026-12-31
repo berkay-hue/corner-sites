@@ -598,8 +598,9 @@ function kur(){
   var sn=+secili('length')||30,n=VID?{15:4,60:10}[sn]||6:tek?1:+(uz&&secili(uz.name))||7;
   var oran=secili('kr_oran')||tr.aspect;if(!M.aspects[oran])oran=VID?'9:16':'4:5';
   var s=bul(M.templates,tr.template)||bul(M.templates,VID?'kinetik':'kart')||M.templates[0],pal=bul(M.palettes,tr.palette)?tr.palette:s.palette;
-  var k=(konu.value||'').replace(/[*]/g,'').replace(/\s+/g,' ').trim(),d=[];
-  for(var i=0;i<n;i++)d.push({text:i?'':k.length>90?k.slice(0,88)+'…':k,sub:'',secs:VID?sn/n:0});
+  var k=(konu.value||'').replace(/[*]/g,'').replace(/\s+/g,' ').trim(),kh=Array.from(k),d=[];
+  if(kh.length>90)k=kh.slice(0,88).join('').replace(/\s+\S*$/,'')+'…';
+  for(var i=0;i<n;i++)d.push({text:i?'':k,sub:'',secs:VID?sn/n:0});
   p={template:s.id,aspect:oran,palette:tr.vurgu?{id:pal,accent:tr.vurgu}:pal,lang:EN?'en':'tr',brand:{name:tr.ad||'',handle:tr.kulp||''},tek:n===1,showProgress:!VID,scenes:d};
   var a=M.aspects[oran];y.style.setProperty('--bk-oran',a[0]/a[1]);y.style.setProperty('--ts-n',n<5?7:Math.min(n,8));y.dataset.adet=n;yan.hidden=VID||n<2;
   var cip=[].map.call(document.querySelectorAll('.st-brif-cip .st-brif-c'),function(x){return (x.lastChild&&x.lastChild.textContent||'').trim()}).filter(Boolean);
@@ -613,9 +614,11 @@ function ciz(){if(!p||y.hidden||!y.offsetWidth)return;
     if(!z[0].clientWidth)return;boy(z[0]);try{if(VID&&!z[1])M.draw(z[0].getContext('2d'),p,1.6);else M.drawSlide(z[0].getContext('2d'),p,z[1])}catch(e){}})}
 /* yeniden üretme: sonuçta aşağı kaydırılmış olabilir; çerçeve ve durum birlikte görünsün diye bekleme başa döner */
 function basa(){if(!y.hidden&&window.innerWidth<1024&&window.scrollY)window.scrollTo({top:0,behavior:'instant'})}
-function gir(){if(y.hidden)return;y.toggleAttribute('data-yine',!!document.querySelector('#d-sonuc .kr'));basa();kur()}
-/* ayar çekmecesinden üretince çekmecenin geçmiş kaydı geri alınır; tarayıcı eski kaydırmayı o anda geri yükler */
-window.addEventListener('popstate',function(){if(!y.hidden)requestAnimationFrame(basa)});
+var girT=0;
+function gir(){if(y.hidden)return;girT=Date.now();y.toggleAttribute('data-yine',!!document.querySelector('#d-sonuc .kr'));basa();kur()}
+/* ayar çekmecesinden üretince çekmecenin geçmiş kaydı geri alınır; tarayıcı eski kaydırmayı o anda geri yükler.
+   Yalnız üretimin başındaki ilk geri alma: beklerken açılıp kapanan çekmece kullanıcının kaydırmasını bozmaz */
+window.addEventListener('popstate',function(){if(!y.hidden&&Date.now()-girT<1000){girT=0;requestAnimationFrame(basa)}});
 new MutationObserver(gir).observe(y,{attributes:true,attributeFilter:['hidden']});
 if(window.ResizeObserver)new ResizeObserver(ciz).observe(c);
 var h=M.ready&&M.ready();if(h&&h.then)h.then(ciz);if(!y.hidden)kur();

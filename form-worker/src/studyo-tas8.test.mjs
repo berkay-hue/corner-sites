@@ -14,7 +14,7 @@ const DAR = TS.slice(TS.indexOf("@media (max-width:1023px)", TS.indexOf(".bk-cub
 
 /* betiği sahte DOM'da koşar: seçimler ve kayıtlı tercih verilir, motorun çağrıları toplanır */
 function kos({ video = true, en = false, secim = {}, konu = "Yeni müşteri nasıl bulunur?", depo = "{}", cip = [], tek = false, en_px = 390, sy = 0 } = {}) {
-  const cizim = [], gz = [], stil = {}, kay = [], olay = {}, durum = { sonuc: false };
+  const saat = { t: 5000 }, cizim = [], gz = [], stil = {}, kay = [], olay = {}, durum = { sonuc: false };
   const el = (ad) => ({ ad, kids: [], className: "", hidden: false, style: { setProperty(k, v) { this[k] = v; } }, clientWidth: 100, getContext() { return this; }, appendChild(x) { this.kids.push(x); return x; }, set textContent(v) { this.t = v; this.kids = []; }, get textContent() { return this.t || ""; } });
   const cer = el("cer"), bil = el("bilgi"), ser = el("serit"), ko = { value: konu };
   ser.querySelectorAll = () => ser.kids.map((li) => li.kids[0]);
@@ -29,9 +29,9 @@ function kos({ video = true, en = false, secim = {}, konu = "Yeni müşteri nas�
   };
   class MO { constructor(f) { gz.push(f); } observe() {} }
   const window = { Studyo: { depo: () => depo }, SmcMotor: M, MutationObserver: MO, devicePixelRatio: 2, innerWidth: en_px, scrollY: sy, scrollTo: (o) => kay.push(o), addEventListener: (t, f) => { olay[t] = f; } };
-  vm.runInNewContext(BET, { window, document, MutationObserver: MO, Math, JSON, requestAnimationFrame: (f) => f() });
+  vm.runInNewContext(BET, { window, document, MutationObserver: MO, Math, JSON, Date: { now: () => saat.t }, requestAnimationFrame: (f) => f() });
   const bas = () => { y.hidden = false; gz[0](); };
-  return { y, ser, bil, cer, stil, cizim, bas, ko, secim, kay, durum, olay };
+  return { y, ser, bil, cer, stil, cizim, bas, ko, secim, kay, durum, olay, saat };
 }
 
 test("tas8 1) Kısa video: çerçeve seçilen oranda; ilk kare kullanıcının konusu, öteki sahneler boş; şerit seçilen süreye göre", () => {
@@ -66,6 +66,8 @@ test("tas8 5) yeniden üretince çerçeve yeni seçimle baştan kurulur, kareler
   h.y.hidden = true; h.cizim.length = 0; h.secim.length = "15"; h.secim.kr_oran = "1:1"; h.ko.value = "İkinci *konu*\n burada"; h.bas();
   assert.equal(h.ser.kids.length, 4); assert.equal(h.stil["--bk-oran"], 1); assert.equal(h.cizim[0][2].scenes[0].text, "İkinci konu burada", "vurgu işareti ve satır sonu temizlenir");
   const u = kos({ konu: "a".repeat(200) }); u.bas(); assert.equal(u.cizim[0][2].scenes[0].text.length, 89);
+  const e = kos({ konu: "ab ".repeat(28) + "sonu😀cu " + "z".repeat(20) }); e.bas(); assert.equal(e.cizim[0][2].scenes[0].text, "ab ".repeat(28).trim() + "…", "uzun konu sözcük sınırında kesilir");
+  const f = kos({ konu: "a".repeat(87) + "😀".repeat(9) }); f.bas(); assert.equal(f.cizim[0][2].scenes[0].text, "a".repeat(87) + "😀…", "simge ortadan bölünmez");
 });
 test("tas8 5) yeniden üretme: <1024'te kaydırılmış sonuçtan bekleme başa döner, çerçeve sonuçtaki kaydırma payını düşer; ≥1024 ve başta kaydırma yok", () => {
   const a = kos({ sy: 640 }); a.bas(); assert.deepEqual(JSON.parse(JSON.stringify(a.kay)), [{ top: 0, behavior: "instant" }]); assert.equal(a.y.yine, false, "ilk üretim");
@@ -73,7 +75,8 @@ test("tas8 5) yeniden üretme: <1024'te kaydırılmış sonuçtan bekleme başa 
   for (const o of [{ sy: 0 }, { sy: 640, en_px: 1024 }]) { const h = kos(o); h.bas(); assert.equal(h.kay.length, 0); }
   assert.equal((BET.match(/scroll\w*\(/g) || []).length, 1);
   a.kay.length = 0; a.olay.popstate(); assert.equal(a.kay.length, 1, "çekmecenin geçmiş kaydı geri alınınca eski kaydırma geri gelmez");
-  a.kay.length = 0; a.y.hidden = true; a.olay.popstate(); assert.equal(a.kay.length, 0, "bekleme yokken geri tuşuna karışılmaz");
+  a.olay.popstate(); assert.equal(a.kay.length, 1, "yalnız ilk geri alma"); a.y.hidden = true; a.bas(); a.kay.length = 0; a.saat.t += 1500; a.olay.popstate(); assert.equal(a.kay.length, 0, "beklerken açılıp kapanan çekmece kaydırmayı bozmaz");
+  a.kay.length = 0; a.y.hidden = true; a.bas(); a.kay.length = 0; a.y.hidden = true; a.olay.popstate(); assert.equal(a.kay.length, 0, "bekleme yokken geri tuşuna karışılmaz");
   assert.ok(TS.includes("@media (max-width:767px) and (prefers-reduced-motion:no-preference){#d-yuk[data-yine]{--bk-kay:calc(10px + (var(--bk-ust) + var(--s1))/2)}}"));
   assert.ok(TS.includes("@media (min-width:768px) and (max-width:1023px){body[data-studyo=gorsel] #d-yuk[data-yine]{--bk-kay:0px}}"));
   assert.ok(TS.includes("@media (min-width:861px) and (max-width:1023px) and (prefers-reduced-motion:no-preference){body[data-studyo] #d-yuk:not([data-yine]),body[data-studyo=video] #d-yuk[data-yine]{--bk-kay:2px}}"));
@@ -86,15 +89,22 @@ test("tas8 betik yalnız çizer: ağ, depo yazımı, zamanlayıcı, odak ve duru
   vm.runInNewContext(BET, { window: { MutationObserver: class {} }, document: {} });
   for (const s of ["index.html", "en/index.html"]) { const h = oku(s); assert.ok(!h.includes("studyo-kurgu-ek.js"), s); assert.ok(!/class="bk-/.test(h), s + ": LinkedIn'in bekleme ekranı aynı"); }
 });
-test("tas8 3) <1024: durum cümlesi + süre + Vazgeç yapışık çubuğun yerinde; kısa ekranda akışta; ölçüler sonucun değişkenlerinden", () => {
+test("tas8 3) <1024: durum cümlesi + süre + Vazgeç yapışık çubuğun yerinde; kısa ekranda akışta ve ekranın altına yapışık; ölçüler sonucun değişkenlerinden", () => {
   assert.match(DAR, /@media screen and \(min-height:501px\)\{\s*#d-yuk \.bk-cubuk\{position:fixed;z-index:var\(--ck-z-yapiskan\);inset:auto 0 var\(--bk-kon\) var\(--bk-ray,0px\);min-height:var\(--bk-bar\)\}/);
   assert.match(DAR, /#yuk-vazgec\{min-height:52px;/);
+  assert.match(DAR, /#d-yuk \.bk-cubuk\{position:sticky;z-index:var\(--ck-z-yapiskan\);bottom:var\(--bk-kon\);/);
   assert.match(VC, /#d-yuk\{--vd-yer:[^}]*--bk-ust:var\(--vd-not\);--bk-bar:var\(--vd-bar\);--bk-kon:calc\(var\(--vd-dip\) \+ var\(--vd-bant\)\)/);
   assert.match(GC, /#d-yuk\{[^}]*--bk-ust:var\(--gt-not\);--bk-bar:var\(--gt-bar\);--bk-kon:calc\(var\(--gt-dip\) \+ var\(--gt-bant\)\)/);
 });
 test("tas8 4) ≥1024: çerçeve sonuçla aynı formülden, durum bloğu sonuç panelinin sütununda", () => {
   assert.ok(GENIS.includes("minmax(0,1fr)/calc(112px + var(--s6)) minmax(0,1fr) var(--ts-panel)")); assert.ok(GENIS.includes("#d-yuk .bk-cubuk{grid-area:1/3;"));
+  assert.ok(GENIS.includes('#d-yuk[data-adet="10"] .bk-serit>li{height:min(153px,(100% - 9*var(--ts-ara))/10)}'), "on karenin onuncusu kesilmez");
   assert.ok(GENIS.includes("#d-yuk .bk-cerceve{width:min(100cqw,(100cqh - 60px)*var(--bk-oran,.5625))}"));
+});
+test("tas8 seçimler tek yerde: üst satırda çip varken çerçevenin altındaki yazı görünmez, yeri durur; beklerken Üret amber değil (LinkedIn dışında)", () => {
+  assert.ok(TS.includes("@media (min-width:600px) and (max-width:1023px){body[data-studyo=gorsel] #d-yuk .bk-bilgi{visibility:hidden}}"));
+  assert.ok(TS.includes("@media (min-width:769px) and (max-width:1023px){body[data-studyo=video] #d-yuk .bk-bilgi{visibility:hidden}}"));
+  assert.ok(TS.includes("body:is([data-studyo=video],[data-studyo=gorsel]):has(#d-yuk:not([hidden])) #uret[aria-busy=true]{background:var(--sunken);"));
 });
 test("tas8 işaretleme: DOM sırası = görünen sıra (sahne, durum, süre, Vazgeç); dört sayfada aynı; order ve satır içi stil yok", () => {
   const y = Object.values(HTML).map((h) => yuk(h).replace(/>[^<]+</g, "><"));

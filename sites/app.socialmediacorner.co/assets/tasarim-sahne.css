@@ -224,7 +224,8 @@ body[data-studyo] #icerik#icerik .st-onizle>#d-yuk:not([hidden]){display:block;g
   #d-yuk .bk-cerceve{width:var(--bk-en)}
   #d-yuk .bk-serit{gap:var(--s2);max-width:100%;width:max-content;padding:var(--s1) 0 var(--s4)}
   #d-yuk .bk-serit>li{height:var(--bk-ser)}
-  #d-yuk .bk-cubuk{padding:0 var(--st-kenar) var(--s2);background:var(--bk-zemin,var(--bg))}
+  /* 500 px ve altı (klavye açık, %200 yakınlaştırma): çubuk akıştaki yerini korur, ekranın altından çıkınca yapışır; Vazgeç hep görünür */
+  #d-yuk .bk-cubuk{position:sticky;z-index:var(--ck-z-yapiskan);bottom:var(--bk-kon);padding:0 var(--st-kenar) var(--s2);background:var(--bk-zemin,var(--bg))}
   #d-yuk .bk-cubuk .st-ilerleme{margin:0 calc(0px - var(--st-kenar)) var(--s2);flex-basis:calc(100% + 2*var(--st-kenar))}
   #d-yuk .bk-cubuk>#yuk-vazgec{min-height:52px;padding-inline:var(--s4)}
   @media screen and (min-height:501px){
@@ -240,6 +241,7 @@ body[data-studyo] #icerik#icerik .st-onizle>#d-yuk:not([hidden]){display:block;g
   #d-yuk .bk-cerceve{width:min(100cqw,(100cqh - 60px)*var(--bk-oran,.5625))}
   #d-yuk .bk-serit{grid-area:1/1;flex-direction:column;align-items:flex-start;justify-content:safe center;gap:var(--ts-ara);height:100%;min-height:0;padding:var(--ts-satir) 0 var(--ts-alt-pay) var(--ts-sol-pay);overflow:hidden}
   #d-yuk .bk-serit>li{height:min(153px,(100dvh - 300px)/var(--ts-n,7));max-width:150px}
+  #d-yuk[data-adet="10"] .bk-serit>li{height:min(153px,(100% - 9*var(--ts-ara))/10)} /* on kare boşluklarıyla birlikte sığar, sonuncusu kesilmez */
   #d-yuk .bk-cerceve>.bk-yan,#d-yuk .bk-bilgi{display:none} /* aynı seçimler bu genişlikte üst satırda çip olarak yazılı */
   #d-yuk .bk-cubuk{grid-area:1/3;flex-flow:column nowrap;align-items:stretch;gap:0;background:var(--surface)}
   #d-yuk .bk-cubuk .st-ilerleme{flex:none}
@@ -249,6 +251,11 @@ body[data-studyo] #icerik#icerik .st-onizle>#d-yuk:not([hidden]){display:block;g
   #d-yuk .bk-cubuk>#yuk-vazgec{margin:0 var(--s5)}
 }
 @media (max-width:1023px){#d-yuk .bk-orta{display:contents}}
+/* seçimler üst satırda çip olarak yazılıysa çerçevenin altında ikinci kez yazılmaz; satırın yeri durur, çerçeve oynamaz */
+@media (min-width:600px) and (max-width:1023px){body[data-studyo=gorsel] #d-yuk .bk-bilgi{visibility:hidden}}
+@media (min-width:769px) and (max-width:1023px){body[data-studyo=video] #d-yuk .bk-bilgi{visibility:hidden}}
+/* beklerken ayar çekmecesindeki Üret basılamaz: amber dolgusunu bırakır */
+body:is([data-studyo=video],[data-studyo=gorsel]):has(#d-yuk:not([hidden])) #uret[aria-busy=true]{background:var(--sunken);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
 /* yeniden üretmede kayıt satırı iki satıra taşar, başlığı yarı boyu kadar indirir; kaydırma da o kadar artar.
    Video'da 560'tan, Görsel'de 768'den sonra taşmaz; Görsel 768'de kaydırma hiç olmaz */
 @media (max-width:767px) and (prefers-reduced-motion:no-preference){#d-yuk[data-yine]{--bk-kay:calc(10px + (var(--bk-ust) + var(--s1))/2)}}
