@@ -74,8 +74,8 @@ if(acDugme){acDugme.hidden=false;acDugme.addEventListener('click',function(){acD
   acDugme.parentNode.addEventListener('keydown',function(e){if(e.key==='Escape'&&acDugme.getAttribute('aria-expanded')==='true'){listeKapat();acDugme.focus()}})}
 [].forEach.call(kok.querySelectorAll('[data-tamamla]'),function(b){b.hidden=false});
 var il=d.getElementById('rh-ilerleme');if(il)il.hidden=false;
-/* tanınmayan işaret (ör. #icerik, "İçeriğe geç") açık konuyu değiştirmez */
-window.addEventListener('hashchange',function(){var id=hashKonu();if(id)ac(id,true)});
+/* işaretsiz adrese dönülünce (geri düğmesi) ilk konu açılır; tanınmayan işaret (ör. #icerik, "İçeriğe geç") açık konuyu değiştirmez */
+window.addEventListener('hashchange',function(){var id=hashKonu()||(location.hash?'':idler[0]);if(id)ac(id,true)});
 window.addEventListener('storage',function(e){if(e.key===ANAHTAR||e.key===null){tamam=oku();tamamCiz()}});
 tamamCiz();ac(hashKonu()||idler[0],false);
 })();
