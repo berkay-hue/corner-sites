@@ -646,7 +646,8 @@ body[data-studyo="video"] .vd-i,body[data-studyo="video"] .vd-gecmis{display:non
   body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-cerceve{grid-area:1/1/span 4/2;width:calc(var(--yt-boy)*var(--bk-oran));max-width:calc(100% - 2*var(--yt-yan));margin:0 var(--yt-yan);clip-path:inset(-24px -36px)}
   body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-bilgi{grid-area:1/2;visibility:visible;justify-content:flex-start;min-height:clamp(36px,var(--yt-yer) - 130px,44px)}
   body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-serit{grid-area:2/2;width:100%;margin:0;padding:var(--s1) 0;overflow:hidden}
-  body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-serit>li{height:var(--yt-ser);--ts-no:var(--s4)}
+  body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-serit>li{height:var(--yt-ser)}
+  body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-serit .bk-no{min-width:var(--s4);height:var(--s4)}
   body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-cubuk{grid-area:3/2;position:static;padding:0;background:none}
   body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-cubuk .st-ilerleme{flex-basis:100%;margin:0 0 var(--yt-ara)}
   body[data-studyo="video"] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-cubuk>#yuk-vazgec{min-height:var(--dokunma)}

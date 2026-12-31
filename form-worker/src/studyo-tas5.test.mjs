@@ -74,7 +74,7 @@ test("tas5 indirme ilerlemesi: yapışık çubuğun hemen üstünde okunur; büy
 });
 test("tas5 üst satır: tas4'ün taşıma betiği Görsel'de de çalışır, şeride karışmaz; iki dilde de sayfa yeni sürümleri yükler", () => {
   assert.ok(TS.includes("var GOR=b.dataset.studyo==='gorsel';")); assert.ok(TS.includes("if(GOR)return;"));
-  for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f64", "studyo-kurgu.js?v=f107", "tasarim-sahne.js?v=f6"]) assert.ok(h.includes(v), v);
+  for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f65", "studyo-kurgu.js?v=f108", "tasarim-sahne.js?v=f6"]) assert.ok(h.includes(v), v);
 });
 test("tas5 açılış + çerez bandı: yalnız bant açıkken sahne formun altına iner, konu alanı açıkta kalır; bant kapalıyken kural yok", () => {
   const b = B.slice(B.indexOf("@media (max-width:767px){"), B.indexOf("body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}"));
@@ -86,7 +86,7 @@ test("tas5 Kısa video: hak beklenirken gizlenen sahnenin yeri, sahnenin kendi b
   const VC = oku("assets/studyo-video.css"), SC = oku("assets/tasarim-sahne.css");
   assert.ok(VC.includes('@media (min-height:561px){html[data-gs-bekle] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara::before{content:"";flex:none;order:-1;height:calc(96px + clamp(212px,30dvh,340px) + var(--s1));'));
   assert.ok(SC.includes("44px clamp(212px,30dvh,340px) 52px"), "boy sahnenin satırlarından gelir: 44 + 52 = 96");
-  for (const h of ["video.html", "en/video.html"].map(oku)) assert.ok(h.includes("studyo-video.css?v=f64"));
+  for (const h of ["video.html", "en/video.html"].map(oku)) assert.ok(h.includes("studyo-video.css?v=f65"));
 });
 test("tas5 küçük slaytlar: kare slaytın kendi oranını alır (9:16'ya sıkışmaz), dokunma eni en az 44px", () => {
   const k = B.match(/>\.kr-serit \.kr-kare\{[^}]*\}/)[0];

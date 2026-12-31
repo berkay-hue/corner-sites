@@ -34,7 +34,7 @@ test("tas10 yatay telefon: bekleme aynı kareyi aynı yerde kurar; durum ve Vazg
     assert.ok(y.includes("padding:calc(var(--s6) + var(--s1)) var(--st-kenar)") && /-not:28px;/.test(y), ad + ": kayıt satırının yeri baştan ayrılır");
     assert.ok(y.includes(".bk-bilgi{grid-area:1/2;visibility:visible;"), ad); assert.ok(y.includes(".bk-cubuk{grid-area:3/2;position:static;"), ad);
     assert.ok(y.includes(">#yuk-vazgec{min-height:var(--dokunma)}"), ad);
-    assert.ok(y.includes(".bk-serit>li{height:var(--yt-ser);--ts-no:var(--s4)}"), ad + ": sıra rozeti dar kareden taşmaz");
+    assert.ok(y.includes(".bk-serit .bk-no{min-width:var(--s4);height:var(--s4)}"), ad + ": sıra rozeti dar kareden taşmaz");
   }
 });
 
