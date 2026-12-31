@@ -53,7 +53,7 @@ test("GR-C6: etkin kare çerçevesi --ink (amber yok), numara rozeti dolu --ink 
 test("GR-C6: şerit koyu sahne kartında; --ink / --bg orada sahne belirteçleri (Video + Görsel), çerçeve ve rozet koyu zeminde açık", () => {
   const i = KU.indexOf("var k=el('div','kr-sahne-k');"), j = KU.indexOf("var sr=el('ol','kr-serit')");
   assert.ok(i >= 0 && j > i, "şerit sahne kartından sonra kurulur");
-  assert.ok(KU.slice(j, KU.indexOf("\n", j)).includes("k.appendChild(sr)"), "şerit sahne kartına eklenir");
+  assert.ok(KU.slice(j, j + 700).includes("k.insertBefore(sr,"), "şerit sahne kartına eklenir");
   const VC = temiz(oku("assets/studyo-video.css")), GC = temiz(oku("assets/studyo-gorsel.css"));
   const v = kural(VC, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>:is(.kr-sahne-ust,.kr-serit,.kr-oyn-sar)'), g = kural(GC, "body[data-studyo=gorsel] .kr-oyn-sar.kr-tam,\nbody[data-studyo=gorsel] .kr-buyut-dlg"); /* tas2: Görsel'de koyu sahne yalnız tam ekranda; sayfada şerit açık zeminde */
   for (const r of [v, g]) { assert.match(r, /--ink:var\(--sahne-ink\)/); assert.match(r, /--bg:var\(--sahne-bg\)/); assert.match(r, /background:var\(--sahne-bg\)/); }

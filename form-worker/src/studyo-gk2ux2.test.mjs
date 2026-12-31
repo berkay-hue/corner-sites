@@ -101,7 +101,7 @@ test("1.3, 1.4) nokta dizisi hiçbir genişlikte kurulmaz; ‹ › sayaç, şeri
   };
   const m = { matches: true };
   assert.equal(git(m, { left: 390, right: 440 }), 170); assert.equal(git(m, { left: -30, right: 20 }), 70); assert.equal(git(m, { left: 50, right: 100 }), 100);
-  assert.equal(git({ matches: false }, { left: 390, right: 440 }), 100, "<1024 aynı"); assert.equal(git(null, { left: 390, right: 440 }), 100, "Video aynı");
+  assert.equal(git({ matches: false }, { left: 390, right: 440 }), 330, "<1024: seçili kare ortalanır (tas5)"); assert.equal(git(null, { left: 390, right: 440 }), 100, "Video aynı");
 });
 test("1.4) yazmak elle kaydırılan şeridi geri atlatmaz; slayt değişince ve şerit yeniden kurulunca kare görünür olur", () => {
   let w = 0; const st = { slayt: 0 }, kare = (l) => ({ getBoundingClientRect: () => ({ left: l, right: l + 50, width: 50 }) });
@@ -113,21 +113,16 @@ test("1.4) yazmak elle kaydırılan şeridi geri atlatmaz; slayt değişince ve 
   R.seritI = -1; R.serit.scrollLeft = 0; g.seritGoster(); assert.equal(R.serit.scrollLeft, 80);
   assert.match(KU, /sonI=-1;R\.seritI=-1;aktifKare\(/);
 });
-test("1.5) ≥1024: slayt → kontrol → şerit → eylemler DOM'da; <1024'te ve Video'da şerit sonda", () => {
-  const a = sahne(); a.g.seritYer(); assert.equal(a.mq.q, "(min-width: 1024px)");
-  assert.deepEqual(a.sira(), ["kr-sahne-ust", "kr-oyn-sar", "kr-serit", "kr-eylem", "kr-kirp"]);
-  const ESKI = ["kr-sahne-ust", "kr-oyn-sar", "kr-eylem", "kr-kirp", "kr-serit"];
-  for (const o of [{ genis: false }, { vid: true }, { mm: false }]) { const b = sahne(o); b.g.seritYer(); assert.deepEqual(b.sira(), ESKI, JSON.stringify(o)); assert.equal(b.k.tasima, 0); assert.equal(b.mq.dinle.length, o.genis === false ? 2 : 0, "seritYer + canliEsik (gk2ux6)"); }
-  assert.match(kes(KU, "function sahneKur(){", "\n}\n"), /k\.appendChild\(sr\);\n  seritYer\(\);seritKur\(\);/);
+test("1.5) her genişlikte slayt → kontrol → şerit → eylemler DOM'da; Video'da şerit sonda (tas5)", () => {
+  assert.match(kes(KU, "function sahneKur(){", "\n}\n"), /k\.insertBefore\(sr,VID\?null:k\.querySelector\('\.kr-eylem'\)\);seritKur\(\);/);
+  assert.doesNotMatch(KU, /seritYer/, "eşikte taşıma yok: yer tek");
 });
-test("1.5) eşik geçilince şerit taşınır; odak ve şerit kaydırması korunur, gereksiz taşıma yok", () => {
-  const a = sahne({ genis: false }), don = a.mq.dinle[0]; a.g.seritYer(); assert.equal(don[0], "change");
-  a.kare.focus(); a.sr.scrollLeft = 64; a.mq.matches = true; don[1]();
-  assert.equal(a.sira()[2], "kr-serit"); assert.equal(D.activeElement, a.kare); assert.equal(a.kare.odakSec.preventScroll, true); assert.equal(a.sr.scrollLeft, 64);
-  don[1](); assert.equal(a.k.tasima, 1);
-  a.mq.matches = false; don[1](); assert.equal(a.sira()[4], "kr-serit"); assert.equal(D.activeElement, a.kare);
-  D.activeElement = a.b; a.mq.matches = true; don[1](); assert.equal(D.activeElement, a.b, "şerit dışındaki odağa dokunulmaz");
-  a.g.R = {}; don[1](); /* kurgu kapalıyken hata yok */
+test("1.5) eşik geçilince şerit yerinde kalır, odağı ve kaydırması bozulmaz; yandaki slaytlar yenilenir", () => {
+  const a = sahne({ genis: false }), don = a.mq.dinle[0]; assert.equal(don[0], "change"); assert.equal(a.mq.q, "(min-width: 1024px)"); assert.equal(a.mq.dinle.length, 2, "esikDegis + canliEsik (gk2ux6)");
+  let ciz = 0; Object.assign(a.g, { kay() {}, yanCiz() { ciz++; }, seritGoster() { ciz++; } }); a.g.R.yan = [];
+  a.kare.focus(); a.mq.matches = true; don[1](); assert.equal(ciz, 2); assert.equal(D.activeElement, a.kare); assert.equal(a.k.tasima, 0);
+  for (const o of [{ vid: true }, { mm: false }]) assert.equal(sahne(o).mq.dinle.length, 0);
+  a.g.R = {}; don[1](); a.g.R = null; don[1](); /* kurgu kapalıyken hata yok */ assert.equal(ciz, 2);
 });
 test("4.3) ≥1024: açık Tasarım grubunda alt pay var", () => {
   assert.ok(GC.includes(G + ".kr-panel>.kr-grup[open]{padding-block-end:var(--s4)}"));
@@ -149,6 +144,6 @@ test("kart: dar ayar panelinde etiket üstte, sayaç etiketin yanında; sayaç h
   for (const r of GC.split("}").filter((x) => /\.kr-yazi-ust[^{]*\{/.test(x))) assert.doesNotMatch(r, /position:absolute/);
 });
 test("?v: studyo-gorsel.css f37, studyo-kurgu.js f71 (Görsel + Video, TR + EN)", () => {
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f60\""), p);
-  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f104\""), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f61\""), p);
+  for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f105\""), p);
 });

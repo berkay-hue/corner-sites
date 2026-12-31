@@ -506,6 +506,7 @@ function sahneKur(){
     var b=el('button','kr-buyuk');b.type='button';b.appendChild(ikon('oynat','ikon-dolu'));b.setAttribute('aria-label',T('Önizlemeyi oynat','Play preview'));
     b.addEventListener('click',function(){oynatDurdur();R.tuval.focus({preventScroll:true})});R.buyuk=b;cer.appendChild(b);
   }
+  if(!VID&&!st.tek)yanKur(cer);
   /* C1·6: çerçeve + kontroller tek sarmalda; tam ekran (ya da iPhone'da diyalog) bu sarmalı büyütür, oynatıcı aynı kalır */
   var sar=el('div','kr-oyn-sar');R.sar=sar;sar.appendChild(cer);k.appendChild(sar);
   oranYaz();
@@ -542,22 +543,51 @@ function sahneKur(){
   /* gkux11: oran notu oran satırının altında (Tasarım'daki oran kartları kalktı); Görsel'de durum bloğundan sonra, İndir bilgisi düğmesine yakın kalır */
   k.appendChild(kirpNotKur());
 
-  var sr=el('ol','kr-serit');sr.setAttribute('aria-label',VID?T('Sahnelere git','Go to scene'):T('Slaytlara git','Go to slide'));R.serit=sr;sr.hidden=!!st.tek;k.appendChild(sr);
-  seritYer();seritKur();
+  var sr=el('ol','kr-serit');sr.setAttribute('aria-label',VID?T('Sahnelere git','Go to scene'):T('Slaytlara git','Go to slide'));R.serit=sr;sr.hidden=!!st.tek;
+  /* Görsel'de şerit kontrolün hemen altında, eylemlerin önünde (her genişlikte): odak sırası = görünen sıra. Video'nunkini tasarim-sahne.js taşır */
+  k.insertBefore(sr,VID?null:k.querySelector('.kr-eylem'));seritKur();
   return k;
 }
-/* gk2ux2 (Görsel): ≥1024'te sonuç iki sütun (studyo-gorsel.css); şerit kontrolün hemen altına, eylemlerin önüne geçer. <1024'te yeri sonda kalır.
-   Görsel sıra `order` ile değil DOM'da kurulur (odak sırası = görsel sıra); eşikte taşınırken odak ve şeridin kaydırması korunur. */
+/* tas5 (Görsel, <1024): slaytlar parmakla kayar, öncekinin ve sonrakinin kenarı görünür. İkinci bir durum yok: seçili slayt yine st.slayt, onu
+   yalnız slaytGit değiştirir. Yandaki iki tuval süs (aria-hidden); ≥1024'te, tam ekranda ve tek görselde ne görünür ne çizilir. */
 var GENIS=!VID&&window.matchMedia?window.matchMedia('(min-width: 1024px)'):null;
-function seritYer(){
-  if(!GENIS||!R||!R.serit||!R.sahneK)return;
-  var k=R.sahneK,sr=R.serit,once=GENIS.matches?k.querySelector('.kr-eylem'):null;
-  if(sr.nextElementSibling===once)return;
-  var a=d.activeElement,odak=a&&sr.contains(a)?a:null,sol=sr.scrollLeft;
-  k.insertBefore(sr,once);sr.scrollLeft=sol;
-  if(odak)odak.focus({preventScroll:true});
+function yanVar(){return !!(R&&R.yan&&GENIS&&!GENIS.matches&&!tamMi())}
+function cek(x){R.cerceve.style.setProperty('--kr-cek',x+'px')}
+/* çerçeve `x` px uzaktan yerine kayar; az harekette doğrudan yerinde */
+function kay(x){
+  var c=R.cerceve;c.classList.remove('kr-gecis');
+  if(AZ||!x){cek(0);return}
+  cek(x);void c.offsetWidth;c.classList.add('kr-gecis');cek(0);
 }
-if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',seritYer);else if(GENIS.addListener)GENIS.addListener(seritYer)}
+function yanKur(c){
+  var s=null,surdu=false;
+  R.yan=[-1,1].map(function(y){
+    var cv=el('canvas','kr-yan');cv.setAttribute('aria-hidden','true');cv.setAttribute('data-yon',y);cv.hidden=true;
+    cv.addEventListener('click',function(){if(!surdu)slaytGit(st.slayt+y)});c.appendChild(cv);return cv});
+  c.addEventListener('pointerdown',function(e){surdu=false;s=!e.button&&e.isPrimary!==false&&yanVar()?{id:e.pointerId,x:e.clientX,t:e.timeStamp,dx:0}:null});
+  c.addEventListener('pointermove',function(e){
+    if(!s||e.pointerId!==s.id)return;
+    var x=e.clientX-s.x;if(!surdu){if(Math.abs(x)<8)return;surdu=true;c.classList.remove('kr-gecis');try{c.setPointerCapture(s.id)}catch(h){}}
+    if(x>0?st.slayt<=0:st.slayt>=st.sahneler.length-1)x*=.3;
+    s.dx=x;cek(x);
+  });
+  var birak=function(e){
+    if(!s||e.pointerId!==s.id)return;
+    var x=s.dx,hiz=Math.abs(x)/Math.max(1,e.timeStamp-s.t);s=null;if(!surdu)return;
+    if(e.type==='pointerup'&&(Math.abs(x)>c.offsetWidth*.22||(hiz>.35&&Math.abs(x)>24)))slaytGit(st.slayt+(x<0?1:-1),x);else kay(x);
+  };
+  c.addEventListener('pointerup',birak);c.addEventListener('pointercancel',birak);
+}
+function yanCiz(){
+  if(!R||!R.yan)return;
+  var on=yanVar(),p=on?proje():null;R.yanI=st.slayt+st.t.aspect;
+  R.yan.forEach(function(cv){
+    var i=st.slayt+Number(cv.getAttribute('data-yon'));cv.hidden=!on||!st.sahneler[i];if(cv.hidden)return;
+    boyut(cv,st.t.aspect);try{M.drawSlide(cv.getContext('2d'),p,i)}catch(e){}
+  });
+}
+function esikDegis(){if(!st||!R||!R.yan)return;kay(0);yanCiz();R.seritI=-1;seritGoster()}
+if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',esikDegis);else if(GENIS.addListener)GENIS.addListener(esikDegis)}
 /* gk2ux6: canlı küçük resim yalnız <1024'te (genişte önizleme zaten yanda); eşikte takılır ya da kalkar */
 if(GENIS){if(GENIS.addEventListener)GENIS.addEventListener('change',canliEsik);else if(GENIS.addListener)GENIS.addListener(canliEsik)}
 /* gk2ux2: sol sütunun boyu --kr-boy'a yazılır; indirme notu, hata ya da kırpma notu sütunu uzatınca (çerez bandı açıkken de) yapışma noktası
@@ -684,7 +714,7 @@ function dlgAc(){
 }
 function tamYaz(on){
   if(!R.sar)return;R.sar.classList.toggle('kr-tam',on);
-  buyutYer(on);
+  buyutYer(on);kay(0);yanCiz();
   var b=R.buyutB;if(b){b.textContent='';b.appendChild(ikon(on?'kucult':'buyut'));var e=on?T('Tam ekrandan çık','Exit full screen'):T('Tam ekran','Full screen');b.setAttribute('aria-label',e);ipucuVer(b,e)}
   var bu=st;requestAnimationFrame(function(){if(!st||st!==bu)return;if(st.oynat)st.oynat.resize();else slaytCiz()});
 }
@@ -770,14 +800,14 @@ function slaytCiz(){
   pasif(R.onceki,st.slayt<=0);pasif(R.sonraki,st.slayt>=n-1);
   /* Faz 5 C-2: uçtaki ok kapalıyken nedeni görünür sayaç söyler */
   dby(R.onceki,R.sira.id,st.slayt<=0);dby(R.sonraki,R.sira.id,st.slayt>=n-1);
-  aktifKare(st.slayt);kartIsaret();seritGoster();tuvalEtiket();
+  aktifKare(st.slayt);kartIsaret();seritGoster();tuvalEtiket();if(R.yan&&R.yanI!==st.slayt+st.t.aspect)yanCiz();
 }
 /* dalga2c: ekrandaki slaytın kartı listede de işaretli (nötr çizgi, KC); tek görselde seçilecek kart yok. dalga3f: Video'da yalnız uzun listede (kartı elle kapatan da sırasını görür) */
 function kartIsaret(){
   if(!R.liste)return;var i=!VID?st.slayt:!katli()?-1:st.oynat?sahneNo(st.oynat.time):0;
   R.liste.querySelectorAll('.kr-sahne-o').forEach(function(x,k){if(!st.tek&&k===i)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
 }
-function slaytGit(i){st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();tasarimCiz();kartAc(st.slayt);if(KE.ogeYaz)KE.ogeYaz()}
+function slaytGit(i,dx){var o=st.slayt;st.slayt=Math.max(0,Math.min(st.sahneler.length-1,i));slaytCiz();o=st.slayt-o;if(yanVar()&&(o||dx))kay((dx||0)+(Math.abs(o)===1?o*(R.cerceve.offsetWidth+8):0));tasarimCiz();kartAc(st.slayt);if(KE.ogeYaz)KE.ogeYaz()}
 
 /* film şeridi */
 function seritKur(){koruCiz(R.serit,seritCiz)}
@@ -800,16 +830,17 @@ function aktifKare(i){
 /* gk2ux2: 400 px'lik sütunda uzun şerit taşar; oklarla gidilen kare görünür kalsın (yalnız şerit kayar, sayfa kaymaz).
    Yalnız slayt değişince ya da şerit yeniden çizilince: elle kaydırılan şerit yazarken geri atlamaz */
 function seritGoster(){
-  var sr=R.serit,b=(R.kareler||[])[st.slayt];if(!GENIS||!GENIS.matches||!sr||!b||R.seritI===st.slayt)return;
+  var sr=R.serit,b=(R.kareler||[])[st.slayt];if(!GENIS||!sr||!b||R.seritI===st.slayt)return;
   var s=sr.getBoundingClientRect(),k=b.getBoundingClientRect();if(!s.width)return;
   R.seritI=st.slayt;
-  if(k.left<s.left)sr.scrollLeft-=s.left-k.left;else if(k.right>s.right)sr.scrollLeft+=k.right-s.right;
+  if(!GENIS.matches)sr.scrollLeft+=(k.left+k.right-s.left-s.right)/2; /* tas5: telefonda seçili kare ortada */
+  else if(k.left<s.left)sr.scrollLeft-=s.left-k.left;else if(k.right>s.right)sr.scrollLeft+=k.right-s.right;
 }
 var kucukT=0;
 function kucuklerZamanla(){clearTimeout(kucukT);kucukT=setTimeout(kucukler,200)}
 function kucukler(){
   if(!st||!R.serit||!R.serit.isConnected)return;
-  canliCiz();
+  canliCiz();yanCiz();
   /* gk2ux3: şerit gizliyken de Görsel'in kartı güncel kalır (kareler çizilir, şablon önizlemeleri çizilmez) */
   var gor=!!R.serit.offsetParent;if(!gor&&!ctx.gidenCiz)return;
   var p=proje(),kesik=[];

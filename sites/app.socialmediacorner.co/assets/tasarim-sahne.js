@@ -100,13 +100,14 @@ function goster(){if(taslakYolda())return void setTimeout(goster,150);S.setAttri
 /* sayfa betikleri son sonucu DOMContentLoaded'a dek geri yükler: örnek ondan önce açılmaz */
 if(document.readyState==='complete')goster();else document.addEventListener('DOMContentLoaded',function(){setTimeout(goster,0)});
 })();
-/* tas4: Kısa video sonucu telefonda ve tablette (<1024). Tuval ilk ekranın kahramanı: ayar, yeniden üret, Geçmiş ve Yeni taslak tek ince
+/* tas4: Kısa video ve (tas5) Görsel sonucu telefonda ve tablette (<1024). Tuval ilk ekranın kahramanı: ayar, yeniden üret, Geçmiş ve Yeni taslak tek ince
    satırda ikon düğme olur, sahne şeridi oynatıcının hemen altına geçer. DOM da taşınır ki Tab sırası görünen sırayla aynı kalsın;
    ≥1024'te ve sonuç kapanınca her öğe eski yerine döner. Yalnız yer değişir: olaylar, kimlikler ve adlar kabuğun ve kurgunundur.
-   Yapışık İndir / Paylaş çubuğu css'te (studyo-video.css bölüm 9) */
+   Yapışık İndir / Paylaş çubuğu css'te (studyo-video.css bölüm 9, studyo-gorsel.css bölüm 12). Görsel'in slayt şeridini kurgu kendi yerine koyar */
 (function(){'use strict';
 var b=document.body,sonuc=document.getElementById('d-sonuc'),medya=document.getElementById('studyo-medya'),yeni=document.getElementById('yeni-taslak');
-if(b.dataset.studyo!=='video'||!sonuc||!medya||!yeni||!window.MutationObserver)return;
+var GOR=b.dataset.studyo==='gorsel';
+if((!GOR&&b.dataset.studyo!=='video')||!sonuc||!medya||!yeni||!window.MutationObserver)return;
 var dar=window.matchMedia('(max-width:1023px)'),EN=document.documentElement.lang==='en',NS='http://www.w3.org/2000/svg',yer=null;
 function ikon(yollar){var s=document.createElementNS(NS,'svg');s.setAttribute('class','ikon vd-i');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
   yollar.forEach(function(y){var p=document.createElementNS(NS,'path');p.setAttribute('d',y);s.appendChild(p)});return s}
@@ -125,6 +126,7 @@ function yerles(){var ey=brifKur(),ac=dar.matches&&!sonuc.hidden&&b.dataset.kip=
   if(ey&&ac&&!ey.contains(o)){if(!yer){yer=document.createComment('vd');o.parentNode.insertBefore(yer,o)}tasi(o,function(){ey.appendChild(o)})}
   else if(!ac&&yer){tasi(o,function(){yer.parentNode.insertBefore(o,yer)});yer.parentNode.removeChild(yer);yer=null}
   if(!yeni.title)yeni.title=yeni.textContent.trim();
+  if(GOR)return;
   var k=medya.querySelector('.kr-sahne-k'),s=k&&k.querySelector(':scope>.kr-serit'),e=k&&k.querySelector(':scope>.kr-eylem');
   if(s&&e){if(dar.matches){if(s.nextElementSibling!==e)tasi(s,function(){k.insertBefore(s,e)})}else if(k.lastElementChild!==s)tasi(s,function(){k.appendChild(s)})}}
 var g=new MutationObserver(yerles);g.observe(b,{attributes:true,attributeFilter:['data-kip']});g.observe(sonuc,{attributes:true,attributeFilter:['hidden']});g.observe(medya,{childList:true});

@@ -92,7 +92,8 @@ test("1d-3) kısa ekran (yükseklik ≤500, yatay telefon): bant yapışmaz, kay
   const kosulsuz = GC.split(/@media \(max-width:(1023|860)px\) and \(min-height:501px\)\{/)[0];
   assert.ok(!/\.gs-bant\{[^}]*position:sticky/.test(kosulsuz), "koşulsuz yapışkan bant yok");
   assert.ok(!/body\[data-studyo=gorsel\]:not\(\[data-kip=kompakt\]\)\)\{scroll-padding-bottom/.test(kosulsuz), "koşulsuz kaydırma payı yok");
-  assert.equal((GC.match(/and \(min-height:501px\)\{/g) || []).length, 2);
+  assert.equal((GC.match(/and \(max-width:\d+px\) and \(min-height:501px\)\{|@media \(max-width:\d+px\) and \(min-height:501px\)\{/g) || []).length, 2);
+  assert.equal((GC.match(/@media screen and \(min-height:501px\)\{/g) || []).length, 1, "tas5: sonucun yapışkan İndir / Paylaş çubuğu da yalnız uzun ekranda");
 });
 
 test("1e) ≥1024 ve çekmece düzeni değişmedi: eski yapışkan .st-gonder kuralları aynen", () => {
@@ -176,6 +177,6 @@ test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN 
 test("?v: studyo-gorsel.css her iki sayfada tek ve güncel", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f60">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f61">'), ad);
   }
 });

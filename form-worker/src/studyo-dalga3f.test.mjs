@@ -163,12 +163,11 @@ test("1j) uyarısız satırda metin iki ızgara satırını kaplar; zorunlu renk
   assert.ok(KC.includes(".kr-ac-m:has(+.kr-ac-u[hidden]){grid-row:1/-1}")); assert.ok(KC.includes("@media (forced-colors:active){.kr-kapali .kr-ac{border-color:Canvas}}"));
   const b = kur({ n: 10 }).dg(2), s = b.cocuk.map((x) => x.className).filter(Boolean); assert.equal(s.indexOf("kr-ac-u"), s.findIndex((x) => /^kr-ac-m\b/.test(x)) + 1, "uyarı metnin hemen ardında");
 });
-test("2) Görsel ≤600: slayt yüksekliği görünür alandan türetilir, iskelet kapağı aynı ölçüde; Video'ya dokunmaz", () => {
-  const i = GC.indexOf("/* dalga3f:"), b = GC.slice(i, GC.indexOf("\n}\n", i)); assert.ok(i > 0 && b.includes("@media (max-width:600px)"));
-  assert.ok(b.includes("--gs-yuk:max(240px,100vh - ")); assert.ok(b.includes("--gs-yuk:max(240px,100svh - "));
-  assert.equal(b.split("var(--gs-yuk)").length - 1, 2); assert.ok(b.includes(".kr-cerceve{width:min(100%,calc(var(--gs-yuk) * var(--kr-oran)))}")); assert.ok(b.includes("#d-yuk .isk-izgara .isk-kapak"));
-  assert.ok(b.split("\n").filter((x) => x.includes("{") && !x.includes("@")).every((x) => x.includes("data-studyo=gorsel")));
-  assert.ok(!/display:none/.test(b), "bilgi silinmez");
+test("2) Görsel <1024 (tas5): slayt yüksekliği görünür alandan türetilir, iskelet kapağı aynı ölçüde; Video'ya dokunmaz", () => {
+  const i = GC.indexOf("/* ---------- 12 · tas5"), b = GC.slice(i); assert.ok(i > 0 && b.includes("@media (max-width:1023px){"));
+  assert.ok(b.includes("--gt-boy:100vh;")); assert.ok(b.includes("@supports (height:1svh){body[data-studyo=gorsel]{--gt-boy:100svh}}")); assert.ok(b.includes("--gt-slayt:max(200px,"));
+  assert.ok(b.includes("var(--gt-slayt)*var(--kr-oran)")); assert.ok(b.includes("#d-yuk .isk-izgara .isk-kapak{width:min(100% - 26px,var(--gt-slayt)*.8)}"));
+  assert.ok(b.split("\n").filter((x) => /\{/.test(x) && !/^\s*(@|\/\*)/.test(x)).every((x) => x.includes("data-studyo=gorsel")));
 });
 test("3) yeniden deneme düğmesi 'Yeniden dene · 1 hak'; eski sözcük kodda yok, hak notu aynen", () => {
   for (const f of ["studyo-kabuk.js", "hak-cip.js", "smc-app.js", "smc-en.js"]) {
@@ -177,8 +176,8 @@ test("3) yeniden deneme düğmesi 'Yeniden dene · 1 hak'; eski sözcük kodda y
   const K = oku("assets/studyo-kabuk.js"); assert.ok(K.includes("Yeniden dene, 1 hak") && K.includes("Try again"));
 });
 test("4) ?v: değişen dosyalar tüm sayfalarda yeni sürüm", () => {
-  for (const [f, v, l] of [["studyo-kurgu.js", "f104", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu-ek.js", "f52", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu.css", "f44", ["video", "gorsel", "en/video", "en/visual"]],
-    ["studyo-gorsel.css", "f60", ["gorsel", "en/visual"]], ["studyo-kabuk.js", "f82", ["index", "en/index", "video", "en/visual"]], ["hak-cip.js", "f47", ["index", "en/index", "gorsel", "en/video"]], ["smc-en.js", "ak9", ["en/index"]]])
+  for (const [f, v, l] of [["studyo-kurgu.js", "f105", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu-ek.js", "f52", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu.css", "f44", ["video", "gorsel", "en/video", "en/visual"]],
+    ["studyo-gorsel.css", "f61", ["gorsel", "en/visual"]], ["studyo-kabuk.js", "f82", ["index", "en/index", "video", "en/visual"]], ["hak-cip.js", "f47", ["index", "en/index", "gorsel", "en/video"]], ["smc-en.js", "ak9", ["en/index"]]])
     for (const p of l) { const x = [...oku(p + ".html").matchAll(new RegExp("/" + f.replace(".", "\\.") + "\\?v=([a-z0-9]+)", "g"))].map((m) => m[1]); if (f === "smc-en.js" && !x.length) continue; assert.deepEqual([...new Set(x)], [v], `${p} ${f}`); }
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });

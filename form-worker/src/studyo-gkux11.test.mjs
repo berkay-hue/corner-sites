@@ -189,7 +189,7 @@ test("d1) nokta dizisi yok; ortak CSS aynı", () => {
 test("d2) '‹ 1 / 7 ›' ve film şeridi kalır", () => {
   const sk = fn("function sahneKur(){");
   assert.ok(sk.includes("R.sira=el('span','kr-saat');") && sk.includes("T('Önceki slayt','Previous slide')") && sk.includes("T('Sonraki slayt','Next slide')"));
-  assert.ok(sk.includes("seritYer();seritKur();"));
+  assert.ok(sk.includes("k.insertBefore(sr,VID?null:k.querySelector('.kr-eylem'));seritKur();"));
   const sc = fn("function slaytCiz(){"); assert.ok(sc.includes("R.sira.textContent=(st.slayt+1)+' / '+n;"));
 });
 
@@ -212,7 +212,7 @@ test("e1) '…birini sil.' (sen dili); karuselde 'kart' yerine 'slayt' (Video'da
 /* ---------- f) ?v ---------- */
 test("f1) ?v: studyo-kurgu.js f39 Görsel + Video (TR + EN), başka HTML yüklemiyor; tembel modül sürümleri (MV) aynı; eski yok", () => {
   const yukleyen = [];
-  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f104"], yol); yukleyen.push(yol); } } } };
+  const gez = (d) => { for (const f of readdirSync(new URL(d, S), { withFileTypes: true })) { const yol = d + f.name; if (f.isDirectory()) { if (!/^(kit|assets|_|\.)/.test(f.name)) gez(yol + "/"); } else if (f.name.endsWith(".html")) { const h = oku(yol); const m = h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g); if (m) { assert.deepEqual(m, ["/assets/studyo-kurgu.js?v=f105"], yol); yukleyen.push(yol); } } } };
   gez("");
   assert.deepEqual(yukleyen.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29','kurgu-ses-ui.js':'f7','varlik.js':'f3','kutuphane-secici.js':'f5'}"));
