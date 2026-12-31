@@ -6,6 +6,7 @@
    Dosyalar: assets/rehber/<dil>/<ders>.mp4 · .vtt · .jpg. Satırı olmayan derste (ya da dilde) video alanı hiç çizilmez.
    Örnek satır: linkedin:{tr:'0a1b2c3d 4e5f6a7b 8c9d0e1f 1:12'}, */
 var VIDEO={
+  baglama:{tr:'72391bd1 307a0a2a 5490b52c 1:06'},
 };
 var d=document,EN=d.documentElement.lang==='en',DIL=EN?'en':'tr',ANAHTAR='smc-rehber';
 function T(t,e){return EN?e:t}
