@@ -19,7 +19,6 @@ test('tas11 basış: beklerken form ve önizleme sarmalı kutu çizmez, yalnız 
   const s = 'main#icerik>.st-izgara>.st-onizle[data-gorunum="yuk"],main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir){display:contents}';
   assert.equal(CSS.split(s).length, 2);
   assert.ok(ust(s).some((m) => m.includes('max-width:1023px')), '≥1024 değişmez');
-  assert.equal((CSS.match(/display:contents/g) || []).filter(Boolean).length >= 1, true);
   assert.ok(!/\[data-gorunum="(?:sonuc|bos|hata)"\][^{}]*\{display:contents\}/.test(CSS));
   assert.match(CSS, /#yuk-metin\{min-height:var\(--ck-lh-14\)\}/, 'durum yazısı gelince satır kaymaz');
 });
@@ -89,16 +88,16 @@ test('tas11 alçak ekran: Metni ayarla menüsü üst çubukla araç çubuğu ara
 
 /* ---- 4) koyu tema ---- */
 test('tas11 koyu tema: çerçeveli düğme ve seçili olmayan taslak kenarı --edge; 1024 ve üstü, açılış, açık tema ve zorlanmış renkler dışarıda', () => {
-  const b = CSS.slice(CSS.indexOf('@media screen and (max-width:1023px) and (forced-colors:none) and (prefers-color-scheme:dark)')), ort = [...b.matchAll(/@media ([^{]*)\{/g)].map((m) => m[1]);
-  assert.deepEqual(ort, ['screen and (max-width:1023px) and (forced-colors:none) and (prefers-color-scheme:dark)', 'screen and (max-width:1023px) and (forced-colors:none)']);
-  const kok = [':root:not([data-theme="light"])', ':root[data-theme="dark"]'];
-  const sec = [...b.matchAll(/\{\s*([^{}]*)\{([^}]*)\}/g)]; assert.equal(sec.length, 2);
-  sec.forEach((m, i) => {
-    assert.equal(m[2], 'border-color:var(--edge)');
-    const l = m[1].split(',\n').map((x) => x.trim()); assert.equal(l.length, 3); for (const x of l) assert.ok(x.startsWith(kok[i] + ' '), x);
-    for (const p of [':is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi)', '#li-ek-dlg .btn-cizgi', ':is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before']) assert.ok(m[1].includes(p), p);
-    assert.ok(!/d-bos|ts-sekmeler|d-hata/.test(m[1]));
-  });
+  const m = CSS.match(/@supports \(color:light-dark\(Canvas,Canvas\)\)\{\s*@media ([^{]*)\{\s*([^{}]*)\{([^}]*)\}\s*\}\s*\}/); assert.ok(m, 'tek blok; desteklemeyen tarayıcıda hiç uygulanmaz');
+  assert.equal(m[1], 'screen and (max-width:1023px) and (forced-colors:none)');
+  assert.equal(m[3], 'border-color:light-dark(var(--line),var(--edge))', 'açık temada kenar eskisi gibi --line');
+  assert.deepEqual(m[2].split(',\n').map((x) => x.trim()), ['#icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi,#li-arac-paylas,#yuk-vazgec)', '#li-ek-dlg#li-ek-dlg .btn-cizgi', '#icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before']);
+  assert.equal(CSS.split('light-dark(var(').length, 2);
+  assert.ok(!/prefers-color-scheme|\[data-theme/.test(CSS), 'dosyada ayrı koyu blok yok');
+});
+test('tas11 koyu tema: tokens.css color-scheme değerini iki koyu yolda da kurar (light-dark bunu okur)', () => {
+  const T = oku('assets/tokens.css'); assert.match(T, /:root\s*\{[^}]*color-scheme:\s*light/);
+  for (const k of [':root:not([data-theme="light"])', ':root[data-theme="dark"]']) { const i = T.indexOf(k); assert.ok(i > 0, k); assert.match(T.slice(i, T.indexOf('}', i)), /color-scheme:\s*dark/, k); }
 });
 test('tas11 koyu tema: --edge koyu zeminlerde en az 3, eski --line altındaydı', () => {
   const T = readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/tokens.css', import.meta.url), 'utf8');

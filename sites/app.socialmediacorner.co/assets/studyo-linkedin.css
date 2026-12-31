@@ -1169,14 +1169,12 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   }
 }
 /* tas11 · koyu temada çerçeveli düğmelerin ve seçili olmayan taslak küçüklerinin kenarı zeminde kayboluyordu (1,03–1,24): 3'ün üstüne çıkar.
-   Yalnız telefon ve tablet; açılış, araç çubuğunun çerçevesiz düğmeleri, açık tema ve zorlanmış renkler aynı kalır */
-@media screen and (max-width:1023px) and (forced-colors:none) and (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) #icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi),
-  :root:not([data-theme="light"]) #li-ek-dlg#li-ek-dlg .btn-cizgi,
-  :root:not([data-theme="light"]) #icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before{border-color:var(--edge)}
-}
-@media screen and (max-width:1023px) and (forced-colors:none){
-  :root[data-theme="dark"] #icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi),
-  :root[data-theme="dark"] #li-ek-dlg#li-ek-dlg .btn-cizgi,
-  :root[data-theme="dark"] #icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before{border-color:var(--edge)}
+   Yalnız telefon ve tablet; açılış, araçların çerçevesiz düğmeleri, kenarı zaten --edge olan Vazgeç, açık tema ve zorlanmış renkler aynı kalır. light-dark() temayı
+   kökteki color-scheme'den okur (tokens.css); desteklemeyen tarayıcıda eski kenar kalır */
+@supports (color:light-dark(Canvas,Canvas)){
+  @media screen and (max-width:1023px) and (forced-colors:none){
+    #icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi,#li-arac-paylas,#yuk-vazgec),
+    #li-ek-dlg#li-ek-dlg .btn-cizgi,
+    #icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before{border-color:light-dark(var(--line),var(--edge))}
+  }
 }
