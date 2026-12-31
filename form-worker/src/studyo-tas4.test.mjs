@@ -95,10 +95,10 @@ test("tas4 tuval: boy ekranda kalan yerden gelir, tam ekran hariç", () => {
 test("tas4 yapışık çubuk: İndir ve Paylaş 52 px, alt sekme çubuğu + safe-area + çerez bandı kadar yukarıda; alçak pencerede (≤500, klavye/yatay) akışta", () => {
   assert.ok(DAR.includes("--vd-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))")); assert.ok(DAR.includes("--vd-kon:calc(var(--vd-dip) + var(--cerez-h,0px))"));
   assert.ok(DAR.includes("--vd-dip:env(safe-area-inset-bottom,0px);--vd-ray:var(--kb-ray)"), "861–1023: alt çubuk yok, sol ray var");
-  const i = DAR.indexOf("@media (min-height:501px){"), f = DAR.indexOf("position:fixed;z-index:var(--ck-z-yapiskan)");
+  const i = DAR.indexOf("@media screen and (min-height:501px){"), f = DAR.indexOf("position:fixed;z-index:var(--ck-z-yapiskan)");
   assert.ok(i > 0 && f > i); assert.ok(!DAR.slice(0, i).includes("position:fixed"));
   assert.ok(DAR.includes(V + ".kr-sahne-k>.kr-eylem>:is(.kr-indir-g,.kr-yayin-git){position:fixed;z-index:var(--ck-z-yapiskan);bottom:calc(var(--vd-kon) + var(--s2));box-sizing:border-box;height:52px;margin:0}"));
-  assert.ok(DAR.includes(".st-onizle{padding-bottom:var(--vd-bar)}"), "sayfa sonu çubuğun altında kalmaz"); assert.ok(DAR.includes("scroll-padding-bottom:"), "odak çubuğun altında kalmaz");
+  assert.ok(DAR.includes("#icerik:has(.kr-eylem){padding-bottom:calc(var(--vd-kon) + var(--vd-bar) + var(--s4))}"), "sayfa sonu çubuğun altında kalmaz"); assert.ok(DAR.includes("scroll-padding-bottom:"), "odak çubuğun altında kalmaz");
   assert.ok(DAR.includes(".kr-indir-menu{top:auto;bottom:calc(100% + var(--s2))"), "indirme menüsü yukarı açılır");
   for (const c of ["kr-indir-g", "kr-yayin-git", "kr-indir-menu", "kr-eylem", "kr-serit", "kr-sahne-k"]) assert.ok(KU.includes(c), c);
 });
@@ -110,4 +110,14 @@ test("tas4 ?v: tasarim-sahne.js f3, studyo-video.css f59 (TR + EN), tasarim-sahn
   for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f3"], ["studyo-video.css", "f59"], ["tasarim-sahne.css", "f2"]]) {
     const b = h.match(new RegExp(f.replace(".", "\\.") + "\\?v=f\\d+", "g")); assert.deepEqual(b, [`${f}?v=${v}`], d);
   }
+});
+
+test("tas4 — bildirim yapışık çubuğun üstünde, kayıt sürerken üst satır taşmaz", () => {
+  assert.ok(DAR.includes('body[data-studyo="video"][data-kip="kompakt"]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){bottom:calc(var(--vd-dip) + var(--cerez-h,0px) + var(--vd-bar) + var(--s2))}'));
+  assert.ok(DAR.includes("html.ckb-acik body[data-studyo=\"video\"] #icerik .kr-sahne-k>.kr-eylem::before{bottom:calc(var(--vd-kon) - 24px);height:calc(var(--vd-bar) + 24px)}"));
+  assert.match(DAR, /#brif-mesgul\{position:absolute;width:1px;height:1px[^}]*clip-path:inset\(50%\)/);
+});
+
+test("tas4: akışta kalan (alçak ekran) eylem satırında Medyayı değiştir ve Oran kesilmeden alt satıra geçer", () => {
+  assert.ok(DAR.includes(".kr-eylem>.kr-degis-ac{flex:1 1 140px;") && DAR.includes(".kr-eylem>.kr-oran-k{flex:1 1 120px}"));
 });

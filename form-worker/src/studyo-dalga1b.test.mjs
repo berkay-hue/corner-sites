@@ -35,8 +35,11 @@ test("1) kaydırma payı bildirimle aynı toplamı okur: not görünürken Tab o
 });
 
 test("1) eski yer korunur: klavye açıkken (≤500 px), kompakt kipte, kilitli formda ve hak duvarında kural yok", () => {
-  assert.equal(say(VC, ".ck-toast-bolge"), 1, "tek kural, yalnız min-height:501px bloğunda");
-  assert.equal(say(VC, "#toast"), 1);
+  /* tas4: sonuçta (kompakt) yapışık çubuğun üstüne kaldıran ikinci kural; o da yalnız min-height:501px'te */
+  const TAS4 = '@media screen and (min-height:501px){body[data-studyo="video"][data-kip="kompakt"]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){';
+  assert.equal(say(VC, TAS4), 1, "sonuç kuralı");
+  assert.equal(say(VC, ".ck-toast-bolge"), 2, "açılışta tek kural, yalnız min-height:501px bloğunda + sonuç kuralı");
+  assert.equal(say(VC, "#toast"), 2);
   for (const x of [':not([data-kip="kompakt"])', ":has(#form:not(.ck-kilitli))", ":has(#d-duvar[hidden])"]) assert.ok(BILDIRIM.includes(x));
   assert.match(SC, /\.st-toast\{[^}]*bottom:calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\)/, "studyo.css'teki genel yer aynen");
 });
