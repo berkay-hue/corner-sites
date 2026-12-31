@@ -272,7 +272,7 @@ test('B2-2b CSS: (tas6) <1024 araç çubuğu alt çubuğun üstünde sabit (alt 
   assert.ok(L9_CSS.includes(`.st-onizle[data-gorunum="sonuc"]{--li-dip:${DIP})}`));
   assert.match(L9_CSS, /#icerik#icerik #li-arac\[data-li-alt\]\{position:fixed;inset:auto 0 var\(--li-dip\);z-index:var\(--ck-z-yapiskan\)/);
   // çubuğun üst kenarı tek değişkende (52 + 2 × 8 + 1 = 69 px); odak payı açık bildirim payını (--toast-h) korur; iki toast da çubuğun üstünde
-  assert.ok(L9_CSS.includes(`:root:has(#li-arac[data-li-alt]){--li-arac-ust:${DIP} + 69px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}`));
+  assert.ok(L9_CSS.includes(`:root:has(#li-arac[data-li-alt]){--li-arac-ust:${DIP} + var(--li-arac-boy,69px));scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}`));
   assert.ok(L9_CSS.includes('body:has(#li-arac[data-li-alt]) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}'));
   assert.match(oku('assets/panel.css'), /html:root\{scroll-padding-bottom:calc\([^}]*var\(--toast-h,0px\)/, 'panel.css formülü (ezilen) --toast-h taşır');
   // st.css A7 kalıbı (yapışkan gönder) aynen; kalıp li.css'te kopyalandı
@@ -435,8 +435,8 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
 
 test('L9 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f69"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f66"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f70"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f67"').length - 1, 1, ad);
     assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f36"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }

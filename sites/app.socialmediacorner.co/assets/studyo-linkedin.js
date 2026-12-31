@@ -1683,7 +1683,7 @@ function telKur(sat,gm,sonucAc){
   ge.href=T('/hesap/gecmis','/en/hesap/history');ge.title=ga;ge.setAttribute('aria-label',ga);ge.appendChild(simge(['M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.8v4.5H8','M12 7.5V12l3 2']));
   sat.appendChild(ye);sat.appendChild(ge);
   /* aynı üretim düğmesi çalışır; form önce açılır ki eksik alan ya da kilit nedeni görünsün (üretim başlayınca form zaten açılır) */
-  ye.addEventListener('click',function(){sonucAc(true);if(ur.disabled||ur.getAttribute('aria-disabled')==='true')$('#konu').focus();else ur.click()});
+  ye.addEventListener('click',function(){sonucAc(true);if(ur.disabled||ur.getAttribute('aria-disabled')==='true')$('#konu').focus();else{ur.focus({preventScroll:true});ur.click()}});
   /* yer değiştiren her öğe eski yerinde bir işaret bırakır */
   function gotur(x,hedef,once){
     if(!x||yer.some(function(k){return k.x===x}))return;
@@ -1722,10 +1722,20 @@ function telKur(sat,gm,sonucAc){
     if(al)ar.classList.remove('li-arac--serbest','li-arac--yapisik');
     oncelik(al);
   }
+  /* çubuktan paylaşınca hata ya da hızlı paylaşım adımları yayın kartında, çubuğun altında kalır: ilk çıkan kutu bir kez görünür alana kaydırılır
+     (arada başka taslağa geçildiyse kaydırılmaz). Yalnız kaydırır: odak ve duyuru yayın kartının işi. Yakalama evresinde dinlenir ki düğmenin kendi işinden önce işaretlensin. */
+  var iste=false;
+  so.addEventListener('click',function(e){if(e.target.closest('#sekmeler'))iste=false;else if(e.target.closest('#li-arac[data-li-alt]>:is(.li-yy-gonder,.li-yy-yeniden)'))iste=true},true);
+  function goster(){
+    if(!iste)return;
+    var k=$('#li-yayin :is(.li-yy-cikti>.ck-uyari--hata,.li-yy-hata:not([hidden]),.li-yy-hizli:not([hidden]))'),g=$('.li-yy-gonder',ar);
+    if(k){iste=false;k.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+    else if(!g||g.hidden)iste=false;
+  }
   if(yk&&yk.addEventListener)yk.addEventListener('change',esle);
   if(gm.addEventListener)gm.addEventListener('change',esle);
   /* yayın kartı, kabuk menüsü ve hesap durumu sonradan gelir. Yalnız yeri değişecek öğe taşınır, döngü olmaz */
-  new MutationObserver(function(){if(son[0])esle()}).observe(so,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(function(){if(son[0]){esle();goster()}}).observe(so,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   return function(s,a){son=[s,a];esle()};
 }
 

@@ -854,6 +854,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 /* paylaş: tek birincil üstte ve tam genişlikte, "Diğer" hemen altında (her genişlik) */
 #d-sonuc .li-yy-eylem{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
 #d-sonuc .li-yy-gonder{order:-1;width:100%;min-height:48px}
+/* tas6: telefonda yapışık çubuğa taşınınca belge sırasında durur (ilerleme yazısı üstte, düğmeler tek satırda) */
+#d-sonuc #li-arac>.li-yy-gonder{order:0}
 #d-sonuc .li-yy-diger-ac{width:100%}
 #d-sonuc .li-yy-rozet{display:none}
 @media (min-width:1800px){
@@ -984,9 +986,11 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #li-arac[data-li-alt] :is(#li-duzenle,#li-ton)>.ikon:first-child{display:block;width:22px;height:22px;margin:0}
   #li-arac[data-li-alt] #li-ton>.st-rf-ok{display:none}
   #li-arac[data-li-alt] #li-ton-menu{inset:auto 0 calc(100% + var(--s3)) auto}
-  #li-arac[data-li-alt]>.li-yy-asama:not(:empty){flex:0 0 100%;margin:0;color:var(--ink2);text-align:center}
+  #li-arac[data-li-alt]>.li-yy-asama:not(:empty){flex:0 0 100%;margin:0;color:var(--ink2);font:var(--t-12);text-align:center}
   #li-arac[data-li-alt]>.li-yy-gonder:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
-  :root:has(#li-arac[data-li-alt]){--li-arac-ust:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + 69px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}
+  :root:has(#li-arac[data-li-alt]){--li-arac-ust:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--li-arac-boy,69px));scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}
+  /* paylaşım sürerken ilerleme yazısı ince bir satır açar; toast ve sayfa payı çubukla birlikte uzar */
+  :root:has(#li-arac[data-li-alt]>.li-yy-asama:not([hidden],:empty)){--li-arac-boy:93px}
   body:has(#li-arac[data-li-alt]) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}
   body:has(#li-arac[data-li-alt]) #icerik{padding-bottom:calc(var(--li-arac-ust) + var(--ck-toast-pay,0px) + var(--s4))}
   /* düzenlerken yalnız Vazgeç + Bitti, yazılarıyla */
