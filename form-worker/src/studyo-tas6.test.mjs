@@ -9,7 +9,9 @@ const oku = (y) => readFileSync(new URL(y, KOK), "utf8");
 const CSS = oku("assets/studyo-linkedin.css"), JS = oku("assets/studyo-linkedin.js"), HTML = [["tr", oku("index.html")], ["en", oku("en/index.html")]];
 const B = CSS.slice(CSS.indexOf("tas6 · telefon ve tablet sonucu"), CSS.indexOf("@media (prefers-reduced-motion:reduce){body[data-ts-ayar]"));
 const DAR = B.slice(B.indexOf("@media (max-width:1023px){"), B.indexOf("\n}", B.indexOf("@media (max-width:1023px){")));
-const J = JS.slice(JS.indexOf("/* tas6: telefon ve tablet sonucu"), JS.indexOf("/* tas3: açılış sahnesi"));
+/* tas9: telefon düzeni kendi dosyasında; simge() studyo-linkedin.js'te kaldı */
+const TEL = oku("assets/studyo-linkedin-telefon.js");
+const J = JS.slice(JS.indexOf("function simge("), JS.indexOf("/* tas3: açılış sahnesi")) + TEL.slice(TEL.indexOf("/* tas6: telefon ve tablet sonucu"), TEL.indexOf("\nwindow.smcLiTelefon="));
 /* seçicinin gövdesi; seçici tam yazılır, bulunamazsa test düşer */
 const kural = (s, b = DAR) => { const i = b.indexOf(`\n  ${s}{`); assert.ok(i >= 0, `kural yok: ${s}`); return b.slice(i + s.length + 4, b.indexOf("}", i)); };
 
@@ -56,9 +58,9 @@ const SEC = {
   "#li-yayin :is(.li-yy-cikti>.ck-uyari--hata,.li-yy-hata:not([hidden]),.li-yy-hizli:not([hidden]))": (n) => ic(n, "li-yayin") && ((n.sinif("ck-uyari--hata") && !!n.parentNode.sinif("li-yy-cikti")) || (bir("li-yy-hata", "li-yy-hizli")(n) && !n.hidden)),
   "#son-menu[data-grup]": (n) => n.id === "son-menu" && n.hasAttribute("data-grup"), ".li-konu-ac": bir("li-konu-ac"), ".li-metin": bir("li-metin"), ".st-bedel": bir("st-bedel"),
 };
-["li-arac", "d-sonuc", "uret", "yeni-taslak", "li-arac-paylas", "li-arac-not", "li-kopya", "konu"].forEach((i) => (SEC[`#${i}`] = (n) => n.id === i));
+["li-arac", "d-sonuc", "uret", "yeni-taslak", "li-arac-paylas", "li-arac-not", "li-kopya", "konu", "li-arac-durum"].forEach((i) => (SEC[`#${i}`] = (n) => n.id === i));
 
-function kur({ az = false, genis = false, kisa = false, en = false, menu = false, bagla = false } = {}) {
+function kur({ az = false, genis = false, kisa = false, yatay = false, en = false, menu = false, bagla = false } = {}) {
   Dugum.odak = null; Dugum.tasima = 0;
   const D = (t, i, c, ...k) => { const n = new Dugum(t, i, c); k.forEach((x) => n.appendChild(x)); return n; };
   const bedel = D("span", "", "st-bedel"); bedel.textContent = " 3 kredi ";
@@ -71,22 +73,32 @@ function kur({ az = false, genis = false, kisa = false, en = false, menu = false
   const hesap = D("div", "hesap", "li-yy-hesap"), hb = ana(D("a", "hb", "btn btn-ana li-yy-bir")); if (bagla) hesap.appendChild(hb);
   const eylem = D("div", "eylem", "li-yy-eylem", asama, gonder), yayin = D("section", "li-yayin", "", hesap, eylem);
   const sonuc = D("div", "d-sonuc", "", ust, metin, yayin), b = D("body", "", "", D("form", "form", "", sat, konu, uret), sonuc);
-  const gm = { matches: genis, addEventListener: (_, f) => (gm.f = f) }, yk = { matches: !kisa, addEventListener: (_, f) => (yk.f = f) }, izle = [], acik = [];
+  const gm = { matches: genis, addEventListener: (_, f) => (gm.f = f) }, yk = { matches: !kisa, addEventListener: (_, f) => (yk.f = f) }, yt = { matches: yatay, addEventListener: (_, f) => (yt.f = f) }, izle = [], acik = [];
   const bul = (s, c) => { assert.ok(SEC[s], `bilinmeyen seçici: ${s}`); return (c || b).hepsi().filter((n) => n.nodeType === 1 && n !== c && SEC[s](n)); };
   let birincil = 0;
   const ctx = { EN: en, T: (t, e) => (en ? e : t), $: (s, c) => bul(s, c)[0] || null, $$: bul, el: (t, c) => new Dugum(t, "", c || ""),
     d: { body: b, createElementNS: (_, t) => new Dugum(t), createComment: () => { const n = new Dugum("!"); n.nodeType = 8; return n; }, get activeElement() { return Dugum.odak || b; } },
     MutationObserver: class { constructor(f) { izle.push(f); } observe(k, a) { this.a = a; } } };
-  ctx.window = { matchMedia: (q) => { if (q === "(prefers-reduced-motion: reduce)") return { matches: az }; assert.equal(q, "(min-height:501px)"); return yk; }, smcBirincil: () => birincil++ };
+  ctx.window = { matchMedia: (q) => { if (q === "(prefers-reduced-motion: reduce)") return { matches: az }; if (q === "(min-width:560px) and (max-height:500px)") return yt; assert.equal(q, "(min-height:501px)"); return yk; }, smcBirincil: () => birincil++ };
   vm.createContext(ctx); vm.runInContext(J, ctx);
-  const tel = ctx.telKur(sat, gm, (a) => acik.push(a));
-  return { b, sat, ust, yeni, arac, metin, sonuc, yayin, eylem, hesap, hb, gonder, kopya, uret, konu, acik, tel, bak: () => izle.forEach((f) => f()), birincil: () => birincil,
-    genislik: (g) => { gm.matches = g; gm.f(); }, boy: (k) => { yk.matches = !k; yk.f(); } };
+  const tel = ctx.telKur(sat, gm, (a) => acik.push(a), ctx);
+  return { b, sat, ust, yeni, arac, metin, sonuc, yayin, eylem, hesap, hb, gonder, kopya, uret, konu, acik, tel, bak: (kay = []) => izle.forEach((f) => f(kay)), birincil: () => birincil,
+    genislik: (g) => { gm.matches = g; gm.f(); }, boy: (k, y = false) => { yk.matches = !k; yt.matches = y; yk.f(); yt.f(); } };
 }
 const sira = (n) => n.ch.filter((x) => x.nodeType === 1).map((x) => x.id || x.className);
 const ILK = { ust: ["sonuc-baslik", "yeni-taslak", "meta"], metin: ["kart", "li-olcu", "li-arac", "li-arac-not", "li-arac-durum"], arac: ["li-kopya", "li-duzenle", "li-tm", "li-arac-paylas"], eylem: ["asama", "gonder"] };
 const ayni = (o, m) => Object.entries(ILK).forEach(([k, v]) => assert.deepEqual(sira(o[k]), v, `${m}: ${k}`));
 
+test("tas9 yatay telefon: Paylaş araçların içinde kalır, dik telefona dönünce çubuğa çıkar; klavye açık dar ekranda ve masaüstünde eskisi gibi", () => {
+  const o = kur({ kisa: true, yatay: true }); o.tel(true, false);
+  assert.equal(o.arac.parentNode, o.metin); assert.deepEqual(sira(o.arac), ILK.arac); assert.deepEqual(sira(o.metin), ILK.metin);
+  assert.ok(o.sat.hasAttribute("data-li-ust"), "üst satır yine kısa");
+  const p = o.arac.ch.find((x) => x.id === "li-arac-paylas"); p.focus();
+  o.boy(false); assert.equal(o.arac.parentNode, o.sonuc); assert.ok(o.arac.hasAttribute("data-li-alt"));
+  o.boy(true, true); assert.deepEqual(sira(o.arac), ILK.arac); assert.deepEqual(sira(o.metin), ILK.metin); assert.equal(Dugum.odak, p, "odak elde kalır");
+  o.boy(true, false); assert.equal(p.parentNode, o.metin, "klavye açık 390: Paylaş gönderinin altında, araçların dışında");
+  o.genislik(true); ayni(o, "masaüstü");
+});
 test("tas6 üst satır: konu, yeniden yaz (bedeliyle), Geçmiş ve Yeni taslak tek satırda, hepsinin adı var (TR/EN); menülü hâl birlikte taşınır", () => {
   for (const en of [false, true]) for (const menu of [false, true]) {
     const o = kur({ en, menu }); o.tel(true, false);
@@ -148,6 +160,17 @@ test("tas6 çubuktan paylaşınca çıkan hata, tarih hatası ve hızlı paylaş
   /* başarıda (düğme "Kuyrukta gör"e döndü) istek biter: sonradan çıkan kutu kaydırmaz */
   const e = kur(); e.tel(true, false); e.gonder.click(); e.gonder.hidden = true; e.bak(); const ke = kutu(e, "li-yy-hata"); e.bak(); assert.equal(ke.kaydi, undefined);
 });
+test("tas9 yatay telefon: araç hatası çıkınca kutu bir kez görünür alana kaydırılır, odak düğmede kalır; ilerleme yazısı, ilgisiz değişiklik, dik telefon ve masaüstü sayfayı oynatmaz", () => {
+  const dene = (a, { tur = "hata", kendi = true, gizli = false } = {}) => {
+    const o = kur(a); o.tel(true, false); o.kopya.focus();
+    const k = o.metin.ch.find((x) => x.id === "li-arac-durum"); k.hidden = gizli; k.setAttribute("data-tur", tur);
+    o.bak([{ target: kendi ? k : o.kopya }]); o.bak([{ target: o.kopya }]); assert.equal(Dugum.odak, o.kopya); return k.kaydi;
+  };
+  const Y = { kisa: true, yatay: true };
+  assert.deepEqual(dene(Y), [{ block: "nearest", behavior: "smooth" }]); assert.deepEqual(dene({ ...Y, az: true }), [{ block: "nearest", behavior: "auto" }]);
+  assert.equal(dene(Y, { tur: "bilgi" }), undefined); assert.equal(dene(Y, { kendi: false }), undefined); assert.equal(dene(Y, { gizli: true }), undefined);
+  assert.equal(dene({}), undefined, "dik telefon"); assert.equal(dene({ kisa: true }), undefined, "klavye açık"); assert.equal(dene({ ...Y, genis: true }), undefined, "masaüstü");
+});
 test("tas6 css: paylaşım sürerken ilerleme yazısı düğmelerin üstünde tek satır, düğmeler bir arada; sayfa ve bildirim payı çubukla uzar", () => {
   assert.match(kural("#li-arac[data-li-alt]>.li-yy-asama:not(:empty)"), /flex:0 0 100%;margin:0;.*font:var\(--t-12\)/);
   assert.ok(CSS.includes("\n#d-sonuc #li-arac>.li-yy-gonder{order:0}\n"), "kartın order:-1 kuralı çubukta geçmez");
@@ -179,7 +202,7 @@ test("tas6 css: ölçüler yalnız <1024'te; genel tek kural eklenen düğmeleri
 });
 test("tas6 yasal ve bedel metni yerinde; ?v TR/EN aynı", () => {
   for (const [dil, h] of HTML) {
-    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f72") && h.includes("/assets/studyo-linkedin.js?v=f69"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
+    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f74") && h.includes("/assets/studyo-linkedin.js?v=f70"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
     assert.ok(!h.includes("li-konu-yeniden"), "üst satır düğmeleri betikten gelir: betiksiz sayfada ölü düğme yok");
   }
   assert.ok(!/fetch\(|\/api\//.test(J), "bu kuruluş ağ çağrısı yapmaz"); assert.ok(!/innerHTML|\.style\b/.test(J));

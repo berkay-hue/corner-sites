@@ -41,13 +41,14 @@ const T_TR = (tr) => tr;
 
 const kayit = (kanal, link) => ({ tur: "x", kaynak: { firma: "Rakip A.Ş.", kanal, baslik: "Başlık", link, metin: "Metin" }, ts: Date.now() });
 const LI_SRC = { linkedin: LI, blog: BL };
+const LI_TEL = oku("assets/studyo-linkedin-telefon.js"); // tas9: studyo-linkedin.js'ten ayrılan telefon düzeni
 class Ev { constructor(type, o) { this.type = type; this.bubbles = !!(o && o.bubbles) } }
 
 test("benzerUygula yalnız IG/Reels cfg'sinde, S.kaydet nesnesinin içinde; LinkedIn, blog ve studyo-motor/kurgu/medya kancasız (B4)", () => {
   const k = AR.indexOf("S.kaydet({"), b = AR.indexOf("benzerUygula:function");
   assert.equal(AR.split("benzerUygula:function").length - 1, 1);
   assert.ok(k >= 0 && b > k && AR.indexOf("kind:REELS?'reels':'ig'", k) > k && AR.indexOf("kind:REELS?'reels':'ig'", k) < b, "araclar: cfg içinde");
-  for (const [ad, src] of Object.entries(LI_SRC)) {
+  for (const [ad, src] of Object.entries({ ...LI_SRC, telefon: LI_TEL })) {
     assert.doesNotMatch(src, /benzerUygula/, ad);
     assert.ok(src.split("\n").length <= 2000, ad + ": ≤2000 satır");
   }

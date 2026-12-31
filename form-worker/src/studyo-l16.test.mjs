@@ -339,7 +339,7 @@ test("?v: smc-ses.js f12 (12 sayfa), studyo-kabuk.js f46 her HTML'de, studyo-lin
     const h = oku(p);
     for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f14", p); say.ses++; }
     for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f82", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f72", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f74", p); say.licss++; }
   }
   assert.equal(say.ses, 12);
   assert.equal(say.licss, 2);
