@@ -313,8 +313,8 @@ body[data-studyo=gorsel] main#icerik .st-sonuc-ust h2{font:var(--t-16-k);letter-
 /* dalga3f: 390x844'te İndir kaydırmadan, alt çubuğun üstünde görünür: kayıt notu tek satır, üst boşluk dar, slayt kalan yüksekliğe sığar.
    --gs-yuk iskelet kapağında da kullanılır: sonuç gelince yer oynamaz */
 @media (max-width:600px){
-  body[data-studyo=gorsel]{--gs-yuk:max(240px,100vh - var(--st-ust,48px) - var(--brif-h,0px) - var(--gs-pay,300px))}
-  @supports (height:1svh){body[data-studyo=gorsel]{--gs-yuk:max(240px,100svh - var(--st-ust,48px) - var(--brif-h,0px) - var(--gs-pay,300px))}}
+  body[data-studyo=gorsel]{--gs-yuk:max(240px,100vh - var(--st-ust,48px) - var(--brif-h,0px) - var(--gs-pay,307px))}
+  @supports (height:1svh){body[data-studyo=gorsel]{--gs-yuk:max(240px,100svh - var(--st-ust,48px) - var(--brif-h,0px) - var(--gs-pay,307px))}}
   body[data-studyo=gorsel][data-kip=kompakt] main#icerik .st-izgara>.st-onizle{padding-top:var(--s1)}
   body[data-studyo=gorsel] main#icerik .st-sonuc{gap:var(--s2)}
   body[data-studyo=gorsel] #icerik #d-sonuc .son-not:not(.ck-uyari){gap:0 var(--s1);font:var(--t-12)}
@@ -664,10 +664,12 @@ body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-kontrol>.kr-saat{flex:1 1 a
   body[data-studyo=gorsel] #icerik .kr-sahne-ust,body[data-studyo=gorsel] #icerik .kr-sahne-ust *{font:var(--t-13);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
 }
 /* kısa telefon (375x667, 360x640, %200 yakınlaştırma): konu alanı yapışkan Üret bandının altında kalmasın, sahne formun altına iner */
-@media (max-width:1023px) and (max-height:760px){html:not([data-gs-bekle]) body[data-studyo=gorsel] #icerik#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){order:0}}
+@media (max-width:1023px) and (max-height:760px){html:not([data-gs-bekle]) body[data-studyo=gorsel] main#icerik#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){order:0}}
 /* telefon sonucu: slayt sahnenin en üstünde ve büyük; ölçü, ‹ sayaç › ve Tam ekran altında tek satır (İndir yine ilk ekranda) */
 @media (max-width:600px){
   body[data-studyo=gorsel][data-kip=kompakt] #icerik#icerik>.st-bas{min-height:44px;padding-block:var(--s1)}
+  /* iskelet kapağı, gelecek slaytın yerine yakın durur */
+  body[data-studyo=gorsel] #icerik#icerik #d-yuk .isk-izgara.kare{margin-block-start:calc(0px - var(--s1) - var(--s6))}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc.st-sonuc .kr-sahne-k{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);padding-block:var(--s2) var(--s3)}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>*{grid-column:1/-1}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){display:contents}
@@ -687,3 +689,5 @@ body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-kontrol>.kr-saat{flex:1 1 a
 @media (min-width:1024px){
   body[data-studyo=gorsel]:not([data-kip=kompakt]) #icerik#icerik #form>.st-gonder::before{content:"";position:absolute;inset:auto 0 100%;height:var(--s6);background:linear-gradient(transparent,var(--surface));pointer-events:none}
 }
+/* hak yanıtı beklenirken (data-gs-bekle) ya da HTML yarımken sahnenin yeri boş zeminle ayrılır: sahne gelince form aşağı itilmez (390 px'te .42 kayma vardı) */
+@media (max-width:1023px) and (min-height:761px){:is(html[data-gs-bekle] body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-izgara,html:not([data-gs-bekle]) body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-izgara:not(:has(>.st-onizle)))::before{content:"";display:block;flex:none;order:-1;height:calc(96px + clamp(212px,30dvh,340px) + var(--s1));background:var(--ts-zemin)}}
