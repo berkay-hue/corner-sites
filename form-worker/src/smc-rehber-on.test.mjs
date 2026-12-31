@@ -183,3 +183,23 @@ test("RH9 video: satırı olmayan derste hiçbir kutu yok; satır eklenince o di
   v.ates("error"); const h = s.rh.querySelector(".rh-video-hata"); assert.equal(v.hidden, true); assert.equal(h.hidden, false); assert.match(h.textContent, /Video yüklenemedi\. Adımları aşağıdan izleyebilirsin\./);
   h.querySelector("button").ates("click"); assert.equal(v.hidden, false); assert.equal(h.hidden, true); assert.equal(v.yuk, 1); assert.equal(v.oynadi, 1);
 });
+
+// RH4 ekran adını panelin herhangi bir yerinde arar; burada ad, dersin açtığı sayfanın kendi HTML'inde ya da o sayfanın yüklediği js'te olmalı.
+test("RH10 ekran adları dersin kendi sayfasından gelir; adım listesi liste olarak okunur, JS kapalıyken metin doğruyu söyler", () => {
+  const norm = (s) => s.replace(/\\u([0-9a-f]{4})/gi, (_, k) => String.fromCharCode(parseInt(k, 16))).replace(/&amp;/g, "&").replace(/&nbsp;|\u00a0/g, " ").replace(/&#39;|&rsquo;|\\'|’/g, "'");
+  const jsler = (s) => [...s.matchAll(/\/assets\/([\w-]+\.js)/g)].map((m) => m[1]).filter((a) => a !== "rehber.js" && existsSync(join(KOK, "assets", a)));
+  const yok = [];
+  for (const dil of ["tr", "en"]) {
+    for (const d of dersler(H[dil])) {
+      const git = /<a class="btn btn-ana rh-git" href="([^"]+)"/.exec(d.h)[1].split(/[#?]/)[0];
+      const sayfa = oku(existsSync(join(KOK, git + ".html")) ? git + ".html" : join(git, "index.html"));
+      const kume = new Set(jsler(sayfa)); if (d.id === "kurulum") kume.add("hesap-kurulum.js"); // smc-hesap.js adı parçalı kurup yükler for (const a of kume) jsler(oku("assets/" + a)).forEach((x) => kume.add(x));
+      const kaynak = norm(sayfa + [...kume].map((a) => oku("assets/" + a)).join("\n"));
+      for (const m of d.h.matchAll(/<b>([^<]+)<\/b>/g)) if (!kaynak.includes(norm(m[1]))) yok.push(`${dil} ${d.id}: ${m[1]}`);
+      assert.match(d.h, /<ol class="rh-adimlar" role="list">/, "list-style:none Safari'de liste bilgisini siler");
+    }
+    const ns = /<noscript>([\s\S]*?)<\/noscript>/.exec(H[dil].slice(H[dil].indexOf('id="icerik"')))[1];
+    assert.match(ns, dil === "tr" ? /Adımları okuyabilirsin/ : /You can read the steps/);
+  }
+  assert.deepEqual(yok, []);
+});
