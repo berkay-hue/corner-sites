@@ -60,6 +60,8 @@
   try{var kq=new URLSearchParams(L.search).get('konu');if(kq){kq=kq.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,300);if(kq)sessionStorage.setItem('smc-konu',kq);}}catch(e){}
   /* dalga3d: adresteki taslak kimliği (?taslak= / ?draft=, yalnız rakam) dönüş yolunda korunur; girişten sonra aynı taslak açılır */
   try{var tq=new URLSearchParams(L.search),t=(tq.get('taslak')||tq.get('draft')||'').trim();if(/^[1-9]\d{0,14}$/.test(t))yol+='?taslak='+t}catch(e){}
+  /* rehber1: Kullanım rehberinde seçili konu (#konu) dönüş yolunda korunur; girişten sonra aynı konu açılır (smc-hesap.js R_REHBER ile aynı kural) */
+  if(/^(\/rehber|\/en\/guide)#[a-z-]{2,20}$/.test(yol+L.hash))yol+=L.hash;
   /* hsux1 (Ç1, YOL §2-3): bu cihazda daha önce oturum açıldıysa (smc-hesap.js 'smc-hesap-var' = "1", e-posta/kimlik tutmaz) girişe, yoksa kayda */
   var gir=false;try{gir=window.localStorage.getItem('smc-hesap-var')==='1'}catch(e){}
   L.replace((gir?(en?'/en/hesap/login':'/hesap/giris'):(en?'/en/hesap/register':'/hesap/kayit'))+'?r='+encodeURIComponent(yol));

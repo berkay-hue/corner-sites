@@ -330,7 +330,7 @@ function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.remov
 /* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
    birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır.
    ek3: kabuk ipucu (smc-kabuk-ipucu, aşağıda) da listede: çıkışta ve hesap değişiminde (sahipBak) önceki kullanıcının ray/uyarı izi kalmaz */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','smc-kabuk-ipucu','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','smc-kabuk-ipucu','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro','smc-avpt','smc-rehber'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
@@ -585,6 +585,8 @@ function meIsle(j){
       try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Oturumun sona erdi. Yeniden giriş yap.','uyari',null]))}catch(e){}
       var don=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');
       try{var tq=new URLSearchParams(location.search),tk=(tq.get('taslak')||tq.get('draft')||'').trim();if(/^[1-9]\d{0,14}$/.test(tk))don+='?taslak='+tk}catch(e){}
+      /* rehber1: Kullanım rehberinde seçili konu da taşınır (giris-kapisi.js ile aynı kural) */
+      if(/^(\/rehber|\/en\/guide)#[a-z-]{2,20}$/.test(don+location.hash))don+=location.hash;
       location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(don));return}
     durum('misafir');uyelikYaz('acik');return}
   if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready')){yerBirak();durum('misafir');uyelikYaz('kapali');return}
@@ -666,7 +668,7 @@ menuKur();teklifKur();studyoBasla();
 /* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K alan içinde de; "/" alan dışında ve değiştiricisiz
    (TR klavyede Shift+7 olduğundan Shift serbest).
    Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
-   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f29') ile yüklenir; önce basılırsa yüklenince açılır.
+   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f30') ile yüklenir; önce basılırsa yüklenince açılır.
    Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene".
    Açık modal varken (dialog[open] ya da [aria-modal="true"]: mobil ray/menü çekmecesi panel.js, brif çekmecesi studyo-kabuk.js)
    "/" de Ctrl/⌘K de palet AÇMAZ: arka plan inert, palet çekmecenin altında kalırdı. Kütüphane "/" araması (varlik-sayfa.js)
@@ -685,13 +687,13 @@ function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
   /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok); ortak yükleyici yoksa doğrudan import */
   var Y=window.ckModulAl,p;
-  try{p=Y?Y('palet.js','f29'):import('/assets/palet.js?v=f29')}catch(e){p=Promise.reject(e)}
+  try{p=Y?Y('palet.js','f30'):import('/assets/palet.js?v=f30')}catch(e){p=Promise.reject(e)}
   p.catch(function(){palYuk=false;window.smcPaletBekle=null;paletHata()});
 }
 /* boşta yalnız önceden al (yürütme yok): palet + veri modülü HTTP önbelleğine girer, ilk açılış beklemez */
 function paletOnceAl(){
   var Y=window.ckYukle;if(!Y||!Y.on||window.smcPalet)return;
-  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';
+  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f30';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f12';
   Y.on('palet.js');Y.on('palet-veri.js');
 }
 function paletAc(o){
