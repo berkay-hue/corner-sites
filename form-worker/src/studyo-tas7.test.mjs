@@ -71,14 +71,14 @@ function akis({ dar = true, odak = 'form' } = {}) {
   const vz = oge('vazgec'), yeniden = oge('yeniden'), f = oge('form'), konu = oge('konu'), d = oge('belge'); d.body = oge('body');
   d.activeElement = odak === 'form' ? konu : odak === 'body' ? d.body : oge('baska');
   let goz;
-  vm.runInNewContext(JS.slice(i, son), { $: (x) => (x === '#yuk-vazgec' ? vz : x === '.li-konu-yeniden' ? yeniden : null), d, f, o: {}, sat: {}, gm: { matches: !dar }, window: { scrollTo() { s.kay++; } }, Date: { now: () => s.saat },
+  vm.runInNewContext(JS.slice(i, son), { $: (x) => (x === '#yuk-vazgec' ? vz : x === '.li-konu-yeniden' ? yeniden : null), d, f, o: {}, sat: {}, gm: { matches: !dar }, tel: s.tel = { gel() { s.gel = (s.gel || 0) + 1; } }, window: { scrollTo() { s.kay++; } }, Date: { now: () => s.saat },
     MutationObserver: class { constructor(g) { goz = g; } observe() {} }, setTimeout: (g) => s.is.push(g), yazimda: () => s.gor === 'yuk', sonucta: () => s.gor === 'sonuc', yaz() {}, bekleYaz() {}, sonucAc: (v) => s.sonucAc.push(v) });
   s.git = (g) => { s.gor = g; goz(); }; s.bosalt = () => { while (s.is.length) s.is.shift()(); };
   s.tikla = (hedef, sec) => { const e = { detail: 1, target: Object.assign(hedef, { closest: (x) => (sec && x === sec ? hedef : null) }), dur: false, preventDefault() {}, stopImmediatePropagation() { this.dur = true; } }; for (const g of d.dis.click) { g(e); if (e.dur) return false; } (hedef.dis?.click || []).forEach((g) => g(e)); return true; };
   return Object.assign(s, { vz, yeniden, d });
 }
 test('tas7 basış: telefonda ekran başa gelir, kapanan formdaki odak Vazgeç\'e geçer; başka yerdeki odak ve geniş ekran yerinde kalır', () => {
-  const t = akis(); t.git('yuk'); assert.equal(t.d.activeElement.ad, 'vazgec'); assert.equal(t.kay, 1); assert.deepEqual(t.sonucAc, [true], 'vazgeç ve hatada form açık döner');
+  const t = akis(); t.git('yuk'); assert.equal(t.d.activeElement.ad, 'vazgec'); assert.equal(t.kay, 1); assert.equal(t.gel, 1, 'tas11: kart yerine iner'); assert.deepEqual(t.sonucAc, [true], 'vazgeç ve hatada form açık döner');
   const u = akis({ odak: 'menu' }); u.git('yuk'); assert.equal(u.d.activeElement.ad, 'baska');
   const g = akis({ dar: false }); g.git('yuk'); assert.equal(g.d.activeElement.ad, 'konu'); assert.equal(g.kay, 0);
 });
@@ -116,7 +116,7 @@ test('tas7 beklerken ekran 1024 altına inerse kapanan formdaki odak Vazgeç\'e 
   assert.equal(kos('konu'), true); assert.equal(kos('govde'), true); assert.equal(kos('menu'), false); assert.equal(kos('konu', false), false); assert.equal(kos('konu', true, false), false);
 });
 test('tas7 sürümler: LinkedIn sayfası TR + EN aynı css ve js sürümünü yükler', () => {
-  for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f74"')); assert.ok(h.includes('studyo-linkedin.js?v=f70"')); }
+  for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f75"')); assert.ok(h.includes('studyo-linkedin.js?v=f71"')); }
   assert.ok(JS.split('\n').length <= 2000);
 });
 test('tas7 %200 yakınlaştırma (195 px): üç biçim ve taslak adı simgenin altına iner, "paylaş" kendi satırında; kural dar kalır', () => {

@@ -202,7 +202,7 @@ test("tas6 css: ölçüler yalnız <1024'te; genel tek kural eklenen düğmeleri
 });
 test("tas6 yasal ve bedel metni yerinde; ?v TR/EN aynı", () => {
   for (const [dil, h] of HTML) {
-    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f74") && h.includes("/assets/studyo-linkedin.js?v=f70"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
+    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f75") && h.includes("/assets/studyo-linkedin.js?v=f71"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
     assert.ok(!h.includes("li-konu-yeniden"), "üst satır düğmeleri betikten gelir: betiksiz sayfada ölü düğme yok");
   }
   assert.ok(!/fetch\(|\/api\//.test(J), "bu kuruluş ağ çağrısı yapmaz"); assert.ok(!/innerHTML|\.style\b/.test(J));

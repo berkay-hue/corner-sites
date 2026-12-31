@@ -1062,6 +1062,11 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 @media (min-width:1024px) and (max-width:1279px){#d-yuk{--bk-sat:5}}
 @media (min-width:1800px){.li-bk-orta>*{width:min(100%,680px)}}
 @media (max-width:1023px){
+  /* tas11: form ile önizleme alanı beklerken kutu çizmez; yerlerine tek bekleme ekranı gelir, eski kutular ekranın bir ucundan ötekine
+     taşınmaz. Kart, basılan andaki örnek kartın (o görünmüyorsa konu alanının) yerinden iner: tasiGel, studyo-linkedin-telefon.js */
+  main#icerik>.st-izgara>.st-onizle[data-gorunum="yuk"],main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir){display:contents}
+  #yuk-metin{min-height:var(--ck-lh-14)}
+  #d-yuk .li-kart{position:relative;z-index:1}
   /* #turnstile .li-gonder'in içinde: doğrulama beklerken de çıkabilir, o yüzden yalnız kardeşleri gizlenir; boşken yer tutmaz */
   main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~:not(.li-gonder),main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~.li-gonder>:not(#turnstile){display:none}
   main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~.li-gonder>#turnstile{margin-top:calc(0px - var(--yaz-ara))}

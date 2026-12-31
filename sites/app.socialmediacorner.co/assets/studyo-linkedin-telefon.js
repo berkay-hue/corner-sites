@@ -75,12 +75,32 @@ function telKur(sat,gm,sonucAc,Y){
     if(!yt||!yt.matches||gm.matches)return;
     var k=$('#li-arac-durum');
     if(k&&!k.hidden&&k.getAttribute('data-tur')==='hata'&&kay.some(function(r){return r.target===k}))kaydir(k)}
+  /* tas11: basış anı. Bekleme kartı, basarken ekranda duran örnek kartın yerinden, o görünmüyorsa kullanıcının yazdığı konunun yerinden kendi
+     yerine iner: ekran tek karede değişir, göz kartı kaybetmez. Az hareket seçiliyse kart yerinde açılır. */
+  var bas=null,az=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  ur.addEventListener('click',function(){
+    bas=null;if(gm.matches)return;
+    [$('#d-bos .ts-gonderi'),$('#konu')].some(function(x){
+      var r=x&&x.getClientRects().length&&x.getBoundingClientRect();
+      if(!r||r.top<40||r.top+60>window.innerHeight)return false;
+      bas={y:r.top,z:Date.now()};return true})
+  },true);
+  function tasiGel(){
+    var b=bas,k=$('#d-yuk .li-kart');bas=null;
+    if(!b||!k||!k.animate||!az||az.matches||Date.now()-b.z>1500)return;
+    var f=b.y-k.getBoundingClientRect().top;
+    if(Math.abs(f)<9)return;
+    k.animate([{transform:'translateY('+Math.round(f)+'px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'});
+    k=$('#d-yuk .li-bk-sekme');if(k&&f<0)k.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:260}) // kart sekmelerin üstünden geçerken etiketler yarım görünmesin
+  }
   if(yk&&yk.addEventListener)yk.addEventListener('change',esle);
   if(yt&&yt.addEventListener)yt.addEventListener('change',esle);
   if(gm.addEventListener)gm.addEventListener('change',esle);
   /* yayın kartı, kabuk menüsü ve hesap durumu sonradan gelir. Yalnız yeri değişecek öğe taşınır, döngü olmaz */
   new MutationObserver(function(kay){if(son[0]){esle();goster();aracHata(kay)}}).observe(so,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
-  return function(s,a,w){son=[s,a,!!w];esle()};
+  function yaz(s,a,w){son=[s,a,!!w];esle()}
+  yaz.gel=tasiGel;
+  return yaz;
 }
 window.smcLiTelefon=telKur;
 })();

@@ -250,5 +250,5 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
 });
 
 test('?v: studyo-linkedin.css, .js ve -yayin.js TR + EN tek sürüm', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f74', 'studyo-linkedin.js?v=f70', 'studyo-linkedin-yayin.js?v=f36']);
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f75', 'studyo-linkedin.js?v=f71', 'studyo-linkedin-yayin.js?v=f36']);
 });
