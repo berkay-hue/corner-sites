@@ -121,9 +121,9 @@ test("tas8 ?v: değişen dosyaların sürümü TR + EN tek; değişmeyen ortak b
   const v = (h, d) => [...new Set(h.match(new RegExp(d.replace(/\./g, "\\.") + "\\?v=\\w+", "g")))];
   for (const [ad, h] of Object.entries(HTML)) {
     const s = ad.includes("video") ? "studyo-video.css" : "studyo-gorsel.css";
-    assert.deepEqual([v(h, s), v(h, "studyo-kurgu-ek.js"), v(h, "tasarim-sahne.css"), v(h, "tasarim-sahne.js")], [[s + "?v=f63"], ["studyo-kurgu-ek.js?v=f53"], ["tasarim-sahne.css?v=f3"], ["tasarim-sahne.js?v=f6"]], ad);
+    assert.deepEqual([v(h, s), v(h, "studyo-kurgu-ek.js"), v(h, "tasarim-sahne.css"), v(h, "tasarim-sahne.js")], [[s + "?v=f63"], ["studyo-kurgu-ek.js?v=f54"], ["tasarim-sahne.css?v=f4"], ["tasarim-sahne.js?v=f6"]], ad);
   }
-  for (const s of ["index.html", "en/index.html"]) assert.deepEqual(v(oku(s), "tasarim-sahne.css"), ["tasarim-sahne.css?v=f3"], s);
+  for (const s of ["index.html", "en/index.html"]) assert.deepEqual(v(oku(s), "tasarim-sahne.css"), ["tasarim-sahne.css?v=f4"], s);
 });
 test("tas8 yanında: Görsel'de ≥1024 indir menüsü açıkken sağ panelin üstünde; kapalıyken katman aynı", () => {
   const ORT = GC.match(/@media \(min-width:1024px\)\{body\[data-studyo=gorsel\] #icerik#icerik #d-sonuc \.kr-sahne-k>\.kr-eylem:has\(\.kr-indir-menu:not\(\[hidden\]\)\)\{z-index:var\(--ck-z-yapiskan\)\}\}/);
