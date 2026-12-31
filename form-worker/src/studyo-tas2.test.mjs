@@ -90,14 +90,9 @@ test("tas2 dar panel: Yayınla formu her genişlikte tek sütun; 390 sonuçta sa
 });
 const G = "body[data-studyo=gorsel] #icerik#icerik ";
 const orta = (sorgu, iz) => { let i = -1; while ((i = GC.indexOf("@media " + sorgu + "{", i + 1)) >= 0) { let d = 0, j = GC.indexOf("{", i); const b = j; do { if (GC[j] === "{") d++; else if (GC[j] === "}") d--; j++; } while (d); const p = GC.slice(b + 1, j - 1); if (p.includes(iz)) return p; } assert.fail("@media yok: " + sorgu + " / " + iz); };
-test("tas2 telefon sonucu (≤600): slayt en üstte tam genişlikte; ölçü ile ‹ sayaç › ⛶ altında tek satır; başlık yalnız okuyucuda; İndir payı 307", () => {
-  const b = orta("(max-width:600px)", "#d-sonuc.st-sonuc .kr-sahne-k{display:grid");
-  assert.ok(b.includes(G + "#d-sonuc.st-sonuc .kr-sahne-k{display:grid;grid-template-columns:minmax(0,1fr) auto;"));
-  assert.ok(b.includes(G + "#d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){display:contents}"), "tam ekranda dokunulmaz");
-  assert.ok(b.includes(".kr-oyn-sar:not(.kr-tam)>.kr-cerceve{grid-area:1/1/auto/-1;justify-self:center}"));
-  assert.ok(b.includes(".kr-sahne-k>.kr-sahne-ust{grid-area:2/1;")); assert.ok(b.includes(".kr-oyn-sar:not(.kr-tam)>.kr-kontrol{grid-area:2/2;"));
-  assert.match(b, /\.kr-sahne-ust>\.kr-baslik\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/); assert.doesNotMatch(b, /\.kr-baslik\{[^}]*display:none/);
-  assert.ok(GC.includes("var(--gs-pay,307px)"));
+test("tas2 telefon sonucu yerini tas5'e bıraktı: eski ≤600 düzeni kalmadı", () => {
+  assert.doesNotMatch(GC, /--gs-yuk|grid-area:1\/1\/auto\/-1|--gs-pay/);
+  assert.ok(GC.includes("--gt-slayt:max("));
 });
 test("tas2 kısa telefon (≤760 px boy): konu formu sahneden önce gelir; hak beklenirken kural çalışmaz", () => {
   const b = orta("(max-width:1023px) and (max-height:760px)", "order:0");

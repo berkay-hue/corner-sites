@@ -94,7 +94,7 @@ test("2) Tasarım açıkken seçili slayt 120 px boyda; kapalıyken çizilmez; y
   for (const [o, w] of [["4:5", 96], ["1:1", 120], ["9:16", 67.5], ["16:9", 213.3]]) {
     const c = kur({ acik: true, oran: o }); c.cizim.length = 0; c.st.slayt = 2; c.tasarimCiz(); assert.equal(c.cizim.length, 1); assert.equal(c.cizim[0][1], 2, "seçili slayt"); assert.equal(c.boy.at(-1)[1], w, o + ": boy 120 px");
   }
-  assert.ok(islev("canliCiz").includes("{\n  tasarimCiz();"), "her çizimde güncel"); assert.ok(islev("slaytGit").includes("slaytCiz();tasarimCiz()"));
+  assert.ok(islev("canliCiz").includes("{\n  tasarimCiz();"), "her çizimde güncel"); assert.ok(/slaytCiz\(\);.*tasarimCiz\(\);kartAc/.test(islev("slaytGit")));
   assert.ok(islev("grup").includes("if(!VID&&ad==='tasarim')g.addEventListener('toggle',tasarimCiz);"));
   assert.ok(islev("tasarimKur").includes("if(!VID){var tc=R.canliT=el('canvas','kr-canli-tasarim');tc.setAttribute('aria-hidden','true');ic.appendChild(tc)}"));
   assert.ok(BOLUM.includes("max-height:7.5rem") && BOLUM.includes("@media (min-width:1024px){.kr-canli-tasarim{display:none}}"));
@@ -184,6 +184,6 @@ test("6) karakter sınırları aynı (160/240, açıklama 2200); CSS yalnız Gö
   assert.ok(KU.includes("s.text,UZ_MET,160,2,") && KU.includes("s.sub,UZ_ALT,240,2,") && /2200/.test(KU));
   assert.ok(!oku("assets/studyo-kurgu.css").includes("gk2ux6"));
   assert.ok(BOLUM.includes("body[data-studyo=gorsel] .kr-vurgula:focus-visible{position:relative;z-index:var(--ck-z-ust)}"), "odak halkası alanın üstünde");
-  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f104"), p);
-  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f60"), p);
+  for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-kurgu.js?v=f106"), p);
+  for (const p of ["gorsel.html", "en/visual.html"]) assert.ok(oku(p).includes("/assets/studyo-gorsel.css?v=f62"), p);
 });

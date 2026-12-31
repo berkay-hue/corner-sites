@@ -54,7 +54,9 @@ test("1d) kişi yazarken hak bitti yanıtı gelirse kutu çizilmeden bekler, kab
 });
 test("1e) Video CSS'i yalnız <1024 px'te ve yalnız boş önizlemeyi gizler; form gizlenmez, duvar iskeleti durur", () => {
   const k = 'html[data-gs-bekle] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){display:none}';
-  assert.match(medya(VC, k), /max-width:1023px/); assert.equal(VC.split("data-gs-bekle").length, 2);
+  assert.match(medya(VC, k), /max-width:1023px/); assert.equal(VC.split("data-gs-bekle").length, 3);
+  // tas5: ikinci geçiş, gizlenen sahnenin yerini tutan kuraldır (yer kayması .42 -> 0)
+  assert.match(VC, /@media \(min-height:561px\)\{html\[data-gs-bekle\] body\[data-studyo="video"\]:not\(\[data-kip="kompakt"\]\) #icerik \.st-izgara::before\{/);
   assert.ok(VC.includes('html[data-gs-duvar] body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden]){order:-1;position:relative}'));
   for (const p of ["video.html", "en/video.html"]) { const h = oku(p); assert.match(h, /id="d-bos"/, p); assert.ok(h.indexOf("studyo-gorsel-erken.js?v=f6") < h.indexOf("<body"), p); }
 });

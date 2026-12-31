@@ -19,7 +19,8 @@ test("1) bildirim yapışkan bandın üstünde: bant, notlar, çerez bandı ve g
   for (const p of ["var(--gs-alt,0px)", "var(--gs-bant-h)", "var(--gs-ek)", "env(safe-area-inset-bottom,0px)", "var(--cerez-h,0px)", "var(--s2)"]) assert.equal(say(alt, p), 1, p);
   assert.ok(blok(TEL, "--gs-alt").includes("html:has(>body[data-studyo=gorsel]){--gs-alt:var(--alt-bar)}"));
   assert.equal(say(GC, "--gs-alt:"), 1, "861–1023'te alt sekme çubuğu yok");
-  assert.equal(say(GC, ".ck-toast-bolge"), 1, "sonuçta, kilitte, duvarda, ≤500 px yükseklikte ve ≥1024'te bildirim eski yerinde");
+  assert.equal(say(GC, ".ck-toast-bolge"), 2, "kilitte, duvarda, ≤500 px yükseklikte ve ≥1024'te bildirim eski yerinde; ikincisi tas5 sonucunun yapışkan çubuğu");
+  assert.ok(GC.includes("body[data-studyo=gorsel][data-kip=kompakt]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){bottom:"), "tas5 sonuç");
 });
 test("1) bandı büyüten her not kendi payını ekler (plan uyarısı, e-posta doğrulama, form hatası)", () => {
   const b = blok(DAR, BILDIRIM);
@@ -27,7 +28,8 @@ test("1) bandı büyüten her not kendi payını ekler (plan uyarısı, e-posta 
   for (const [k, v] of [["#st-kota-uyari:not([hidden])", "--gs-ek-u:var(--gs-uyari-h)"], ["#st-dogrula-not:not([hidden])", "--gs-ek-d:var(--gs-not-h)"], ["#form-not:not(:empty,[hidden])", "--gs-ek-n:var(--gs-not-h)"]]) assert.ok(b.includes("html:has(" + k + "):has(>body[data-studyo=gorsel]){" + v + "}"), k);
   // odaklanan alan da aynı payla bandın üstünde durur
   for (const [bas, on] of [[DAR, ""], [TEL, "var(--alt-bar) + "]]) assert.ok(blok(bas, "scroll-padding-bottom").includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(" + on + "var(--gs-bant-h) + var(--gs-ek) + "), bas);
-  assert.equal(say(GC, "scroll-padding-bottom:"), 2);
+  assert.equal(say(GC, "scroll-padding-bottom:"), 3, "üçüncüsü tas5 sonucu");
+  assert.ok(GC.includes(":root:has(>body[data-studyo=gorsel][data-kip=kompakt] .kr-eylem){scroll-padding-bottom:"));
   for (const h of ["gorsel.html", "en/visual.html"]) assert.match(oku(h), /class="gs-bant">\s*<button[^>]*id="uret"[\s\S]*?<\/button>\s*<p class="not" id="form-not" role="alert"><\/p>\s*<\/div>/, h);
 });
 test("3) sonuçtaki kapalı ayar satırları eşit: üst ve alt boşluk aynı, ortak 16 px geri çekme burada 8 px", () => {
@@ -67,5 +69,5 @@ test("7) 16:9 slayt yan sütunlarla daralmaz: her oranda tek sütun, kontrol sat
   assert.ok(oku("assets/studyo-kurgu.js").includes("R.cerceve.setAttribute('data-aspect',st.t.aspect)"));
 });
 test("?v: studyo-gorsel.css f52, TR + EN tek sürüm", () => {
-  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f60"], h);
+  for (const h of ["gorsel.html", "en/visual.html"]) assert.deepEqual([...new Set(oku(h).match(/studyo-gorsel\.css\?v=\w+/g))], ["studyo-gorsel.css?v=f62"], h);
 });
