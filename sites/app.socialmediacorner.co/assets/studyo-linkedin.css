@@ -1067,11 +1067,11 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 @media (max-width:1023px){
   main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~:not(#turnstile){display:none}
   #form [data-li-bekle] .btn:is(:disabled,[aria-disabled="true"]){border-color:transparent;background:transparent;color:var(--ink3);opacity:1}
-  #icerik #d-yuk:not([hidden]){--bk-sa:var(--ck-lh-16);--bk-sat:8;gap:0;min-height:0;margin:0;padding:var(--s6) 0 0;border:0;border-radius:0;background:none;scroll-margin-top:100vh}
+  #icerik #d-yuk:not([hidden]){--bk-sa:var(--ck-lh-16);--bk-sat:8;--bk-ara:calc(var(--bk-sa)/2);--bk-ust:var(--s6);gap:0;min-height:0;margin:0;padding:var(--bk-ust) 0 0;border:0;border-radius:0;background:none;scroll-margin-top:100vh}
   body:has(#d-yuk:not([hidden])),#icerik:has(#d-yuk:not([hidden])){background:var(--ck-surface-3)}
   .li-bk-orta{padding:var(--s2) max(var(--s2),calc(50% - var(--lk-sut-yari)))}
   #icerik .li-bk-govde{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
-  .li-bk-konu:not(:empty)+i,.li-bk-govde i:nth-of-type(4){margin-top:calc(var(--bk-sa)/2)}
+  .li-bk-konu:not(:empty)+i,.li-bk-govde i:nth-of-type(4){margin-top:var(--bk-ara)}
   .li-bk-medya:not([hidden]){height:168px}
   .li-bk-cubuk{margin-top:var(--s2);padding:0 var(--s2) var(--s2)}
   #yuk-vazgec{min-height:52px;margin-top:var(--s2)}
@@ -1086,14 +1086,14 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   body:has(#d-yuk:not([hidden])) #icerik{padding-bottom:calc(var(--li-arac-ust) + var(--ck-toast-pay,0px) + var(--s4))}
 }
 @media (min-width:861px) and (max-width:1023px) and (min-height:501px){.li-bk-cubuk{left:var(--kb-ray)}}
-@media (max-width:359px){#icerik #d-yuk:not([hidden]){padding-top:40px}}
+@media (max-width:359px){#icerik #d-yuk:not([hidden]){--bk-ust:40px}}
 @media (prefers-reduced-motion:no-preference){
-  .li-bk-govde i::after{animation:li-bk-yaz calc(4*var(--sure-1000)) linear forwards}
-  .li-bk-govde i:nth-of-type(2)::after{animation-delay:calc(4*var(--sure-1000))}
-  .li-bk-govde i:nth-of-type(3)::after{animation-delay:calc(8*var(--sure-1000))}
-  .li-bk-govde i:nth-of-type(4)::after{animation-delay:calc(11*var(--sure-1000))}
-  .li-bk-govde i:nth-of-type(5)::after{animation-delay:calc(15*var(--sure-1000))}
-  .li-bk-govde i:nth-of-type(6)::after{animation-delay:calc(19*var(--sure-1000))}
+  .li-bk-govde i::after{--bk-hiz:calc(4*var(--sure-1000));animation:li-bk-yaz var(--bk-hiz) var(--bk-gec,0s) linear forwards}
+  .li-bk-govde i:nth-of-type(2){--bk-gec:calc(4*var(--sure-1000))}
+  .li-bk-govde i:nth-of-type(3){--bk-gec:calc(8*var(--sure-1000))}
+  .li-bk-govde i:nth-of-type(4){--bk-gec:calc(11*var(--sure-1000))}
+  .li-bk-govde i:nth-of-type(5){--bk-gec:calc(15*var(--sure-1000))}
+  .li-bk-govde i:nth-of-type(6){--bk-gec:calc(19*var(--sure-1000))}
 }
 @keyframes li-bk-yaz{to{clip-path:inset(0)}}
 @media (forced-colors:active){

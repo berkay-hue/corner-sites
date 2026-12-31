@@ -48,7 +48,7 @@ test('tas7 §7.4 tek ağır yazılma hareketi, yalnız hareket serbestken; parı
   assert.equal(T7.split('@keyframes').length, 2);
   const i = T7.indexOf('@media (prefers-reduced-motion:no-preference){');
   assert.ok(i > 0 && !/animation/.test(T7.slice(0, i)), 'hareket yalnız bu blokta');
-  assert.ok(!/infinite|shimmer/.test(T7)); assert.match(T7, /li-bk-yaz calc\(4\*var\(--sure-1000\)\) linear forwards/);
+  assert.ok(!/infinite|shimmer/.test(T7)); assert.match(T7, /--bk-hiz:calc\(4\*var\(--sure-1000\)\);animation:li-bk-yaz var\(--bk-hiz\) var\(--bk-gec,0s\) linear forwards/);
 });
 test('tas7 §7.5 Vazgeç en az 44/52 px ve amber değil; pasif üretme düğmesi amber kalmaz', () => {
   assert.match(T7, /#yuk-vazgec\{min-height:var\(--dokunma\)\}/); assert.match(T7, /#yuk-vazgec\{min-height:52px/);
