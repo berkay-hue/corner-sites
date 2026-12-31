@@ -92,7 +92,7 @@ test("RH5 sayfa: satır içi stil/betik/on* yok, noindex ve dil bağları doğru
     assert.ok(!/<video|data-aivideo|data-kutuphane|data-editor/.test(g), dil);
     assert.ok(!/viral pro/i.test(g), dil);
     assert.match(h, /data-korumali/);
-    for (const [v, s] of [["rehber.css", "f1"], ["rehber.js", "f4"]]) assert.equal((h.match(new RegExp(`/assets/${v.replace(".", "\\.")}\\?v=${s}"`, "g")) || []).length, 1, v);
+    for (const [v, s] of [["rehber.css", "f1"], ["rehber.js", "f5"]]) assert.equal((h.match(new RegExp(`/assets/${v.replace(".", "\\.")}\\?v=${s}"`, "g")) || []).length, 1, v);
   }
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(JS));
   assert.match(CSS, /forced-colors:active/); assert.ok(!/linear-gradient|backdrop-filter|--accent\b/.test(CSS));
